@@ -50,9 +50,9 @@
     it.o.layers.mask = it.mask; if (it.inkO) it.inkO.layers.mask = it.inkMask; const st = state.get(it.o); if (st) st.live = 1; it.gone = true;
     const I = it.batch.mesh.geometry.index; I.array.fill(I.array[it.at], it.at, it.at + it.n); I.needsUpdate = true; }
   B.away = () => away;
-  B.clear = function () { for (const b of B.batches) { for (const it of b.items) if (!it.gone) { it.o.layers.mask = it.mask; if (it.inkO) it.inkO.layers.mask = it.inkMask; } S.gfx.scene.remove(b.mesh); b.mesh.geometry.dispose(); } B.batches = []; items = []; queue = []; B.n = 0; };
+  B.clear = function () { for (const b of B.batches) { for (const it of b.items) if (!it.gone) { it.o.layers.mask = it.mask; if (it.inkO) it.inkO.layers.mask = it.inkMask; } S.gfx.scene.remove(b.mesh); b.mesh.geometry.dispose(); } B.batches = []; items = []; queue = []; B.n = 0; for (const r of gone) hideAll(r); };   /* (what stood in a place she has left was in a batch, and must not come back with it) */
   B.why = o => { const st = state.get(o); return !fits(o) ? 'unfit' : !st ? 'unseen' : st.live ? 'live' : 'alone'; };
-  B.set = (on, keep) => { B.on = on; if (!on) { B.clear(); if (away && !keep) comeHome(); } };
+  B.set = (on, keep) => { B.on = on; if (!on) { B.clear(); for (const r of [...gone]) { const q = keep && away && span(r), e = r.matrixWorld.elements; if (q && homeD({ x: e[12] + q[0], z: e[14] + q[1] }) === 0) continue; showAll(r); } if (away && !keep) comeHome(); } };
   const im = new THREE.Matrix4(), box = new THREE.Box3();
   // the village and its wood are always there, and everywhere else is built hundreds of metres from them: when she is
   // elsewhere none of it is drawn (nor is where each piece stands worked out again every frame)
@@ -70,6 +70,21 @@
   function farCopies() {   // copies of things (pines, tufts, stones) beyond where the air closes: not drawn at all
     const p = S.actors.player.pos, lim = Math.max(190, S.gfx.scene.fog ? S.gfx.scene.fog.far * 1.15 : 400); for (const o of insts) { let c = o.userData.span; if (!c) { box.makeEmpty(); const st = Math.max(1, Math.floor(o.count / 60)); for (let i = 0; i < o.count; i += st) { o.getMatrixAt(i, im); im.premultiply(o.matrixWorld); box.expandByPoint(v.setFromMatrixPosition(im)); } c = o.userData.span = [box.min.x - 12, box.max.x + 12, box.min.z - 12, box.max.z + 12]; }
       const d = Math.hypot(Math.max(c[0] - p.x, 0, p.x - c[1]), Math.max(c[2] - p.z, 0, p.z - c[3])), far = d > lim; if (far && !o.userData.farOff && o.layers.mask) { o.userData.farOff = o.layers.mask; o.layers.mask = 0; for (const k of o.children) { k.userData.farOff = k.layers.mask; k.layers.mask = 0; } } else if (!far && o.userData.farOff) { o.layers.mask = o.userData.farOff; o.userData.farOff = 0; for (const k of o.children) if (k.userData.farOff) { k.layers.mask = k.userData.farOff; k.userData.farOff = 0; } } } }
+  // places she has been to stay built, hundreds of metres from one another: whatever stands further off than the air lets
+  // anyone see, from her and from the camera both, is not drawn until she is back near it
+  const spans = new WeakMap(), gone = new Set(); let elseT = 0;
+  function span(r) {   // how big a thing is and where its middle is from its own corner; null for what must always be drawn (the sky, the mountains, whatever follows the camera)
+    if (spans.has(r)) return spans.get(r); let ok = true; box.makeEmpty(); const c = new THREE.Vector3(), sph = new THREE.Sphere();
+    r.updateWorldMatrix(false, true); r.traverse(o => { if (!ok || !(o.isMesh || o.isSprite || o.isPoints || o.isLine) || o.isInstancedMesh && o.userData.isInk) return; if (o.isInstancedMesh) { const st = Math.max(1, Math.floor(o.count / 40)); for (let i = 0; i < o.count; i += st) { o.getMatrixAt(i, im); im.premultiply(o.matrixWorld); box.expandByPoint(c.setFromMatrixPosition(im)); } return; }
+      if (o.isSprite) { box.expandByPoint(c.setFromMatrixPosition(o.matrixWorld)); return; } if (!o.frustumCulled && !o.userData.dyn) { ok = false; return; } const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); sph.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (!(sph.radius < 170)) { ok = false; return; } box.expandByPoint(c.copy(sph.center).addScalar(sph.radius)); box.expandByPoint(c.copy(sph.center).addScalar(-sph.radius)); });
+    const e = r.matrixWorld.elements, out = !ok || box.isEmpty() ? null : [(box.min.x + box.max.x) / 2 - e[12], (box.min.z + box.max.z) / 2 - e[14], Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2]; const q = out && out[2] < 260 ? out : null; spans.set(r, q); return q; }
+  const hideAll = r => r.traverse(o => { if (o.layers.mask && !o.userData.farOff) { o.userData.elseOff = o.layers.mask; o.layers.mask = 0; } });
+  const showAll = r => { gone.delete(r); spans.delete(r); r.traverse(o => { if (o.userData.elseOff) { if (!o.layers.mask) o.layers.mask = o.userData.elseOff; o.userData.elseOff = 0; } }); };
+  function elsewhere() {
+    const p = S.actors.player.pos, c = S.gfx.camera.position, lim = Math.max(240, S.gfx.scene.fog ? S.gfx.scene.fog.far * 1.2 : 400), who = new Set([S.gfx.sky, S.actors.player.fig.group]); for (const n of S.actors.npcs) who.add(n.fig.group); for (const w of S.actors.wolves) if (w.g) who.add(w.g);
+    for (const r of S.gfx.scene.children) { if (who.has(r) || r.isLight || r.userData.isInk || !r.visible && !gone.has(r)) continue; const q = span(r); if (!q) continue; const e = r.matrixWorld.elements, x = e[12] + q[0], z = e[14] + q[1], far = Math.min(Math.hypot(x - p.x, z - p.z), Math.hypot(x - c.x, z - c.z)) - q[2] > lim;
+      if (far && !gone.has(r)) { gone.add(r); hideAll(r); } else if (!far && gone.has(r)) showAll(r); } }
+  B.elsewhere = r => r ? [gone.has(r), span(r)] : gone.size; B.lookAgain = () => { elseT = 0; };
   // the small parts of someone far off (an eyelash, a buckle, a ring): once a part would not cover a pixel or so, it is left out
   B.small = function (fig, d) {
     const step = d < 14 ? 0 : Math.round(d / 6); if (fig.smallAt === step) return; fig.smallAt = step;
@@ -79,5 +94,6 @@
     if (!B.on || !S.actors.player || !S.story.ready) return; { const d = homeD(S.actors.player.pos); if (away && d < 190) comeHome(); else if (!away && d > 210 && S.cam.mode === 'follow') { B.clear(); leave(); } } scanT -= dt; if (scanT <= 0) { scanT = queue.length ? 0.5 : 2.2; if (!queue.length) scan(); }
     if (queue.length) { let v0 = 0; while (queue.length && v0 < 6) { build(queue.shift()); v0++; } }   // a few a frame: never a hitch
     const n = items.length; if (n) { const k = Math.ceil(n / 3); let dead = false; for (let i = 0; i < k; i++) { const it = items[look = (look + 1) % n]; if (it.gone) { dead = true; continue; } const o = it.o; const why = o.material !== it.mat ? 'mat' : o.geometry !== it.geo ? 'geo' : it.mat.transparent ? 'clear' : hex(it.mat.color) !== it.hex ? 'colour' : it.mat.emissiveIntensity !== it.ei || hex(it.mat.emissive) !== it.eh ? 'glow' : !same(it.m, o.matrixWorld.elements) ? 'moved' : !shown(o) ? 'hidden' : it.inkO && !it.inkO.visible ? 'ink' : ''; if (why) { it.why = why; out(it); dead = true; } } if (dead) { items = items.filter(q => !q.gone); B.n = items.length; } }
+    elseT -= dt; if (elseT <= 0) { elseT = 0.8; elsewhere(); }
     instT -= dt; if (instT <= 0) { instT = 0.7; farCopies(); const far = [40, 50, 70, 90, 130][S.gfx.tier], c = S.gfx.camera.position; for (const b of B.batches) if (b.ink) { const s = b.mesh.geometry.boundingSphere; b.ink.visible = s.center.distanceTo(c) - s.radius < far; } } };
 })(window.SH);

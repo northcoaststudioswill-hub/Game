@@ -83,6 +83,20 @@
     for (let y = 0; y < N; y++) pImg.data.set(pBuf.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4);   // the GPU's rows are upside down
     canvas.getContext('2d').putImageData(pImg, 0, 0);
   };
+  // a portrait taken in a little studio of its own, for someone who is not here to be seen (or whom this machine cannot
+  // afford to draw twice): their own head, in the mood of the line, against the dark. look: what they look like (see rig.js)
+  const sitters = new Map(); let room = null, lamp = null;
+  G.headshot = function (key, look, expr, canvas) {
+    if (!room) { room = new THREE.Scene(); lamp = new THREE.DirectionalLight('#fff0dc', 2.6); lamp.position.set(2.4, 3, 4); room.add(lamp, lamp.target); room.add(new THREE.HemisphereLight('#c8c4f0', '#4a3a58', 1.5)); }
+    const C = G.camera, was = C.position.clone(), fp = G.fadeP.value.clone(); let f = sitters.get(key), n = 2;
+    if (!f) { if (sitters.size > 14) { const [k0, f0] = sitters.entries().next().value; room.remove(f0.group); sitters.delete(k0); } f = S.rig.build('', Object.assign({}, look, { idle: null, carry: null })); room.add(f.group); f.group.rotation.y = -0.42; sitters.set(key, f); n = 24; }
+    for (const q of sitters.values()) q.group.visible = q === f; C.position.set(0, 1.5, 2); C.updateMatrixWorld(); f.anim.speed = 0; for (let i = 0; i < n + 10; i++) { f.anim.storyExpr = 'calm'; f.st.blinkT = 2; f.st.look = [0, 0]; f.st.lookT = 9; f.update(1 / 30); } for (let i = 0; i < 30; i++) f.J.headRig.update(S.rig.EXPR[expr] || {}, 0, 0, 0, 0, 1 / 30);   /* the mood is in the face; the hands stay down */ C.position.copy(was); C.updateMatrixWorld(); G.fadeP.value.set(0, 0, 0);
+    room.updateMatrixWorld(true); const R = G.renderer, N = canvas.width; if (!rtP || rtP.width !== N) { if (rtP) rtP.dispose(); rtP = new THREE.WebGLRenderTarget(N, N, { samples: 4 }); rtP.texture.colorSpace = THREE.SRGBColorSpace; pBuf = new Uint8Array(N * N * 4); pImg = new ImageData(N, N); pCam = new THREE.PerspectiveCamera(24, 1, 0.05, 200); }
+    const hr = f.J.headR, h = new THREE.Vector3(0, hr * 0.85, 0).applyMatrix4(f.J.head.matrixWorld); pCam.position.set(h.x, h.y - hr * 0.05, h.z + hr * 10); pCam.lookAt(h.x, h.y - hr * 0.6, h.z);
+    const auto = R.shadowMap.autoUpdate, cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha(); R.shadowMap.autoUpdate = false; R.setClearColor('#000000', 0); R.setRenderTarget(rtP); R.clear(); R.render(room, pCam); R.readRenderTargetPixels(rtP, 0, 0, N, N, pBuf); R.setRenderTarget(null); R.setClearColor(cc, ca); R.shadowMap.autoUpdate = auto; G.fadeP.value.copy(fp);
+    const c = document.createElement('canvas'); c.width = c.height = N; for (let y = 0; y < N; y++) pImg.data.set(pBuf.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4); c.getContext('2d').putImageData(pImg, 0, 0);
+    const g = canvas.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); const gr = g.createRadialGradient(N * 0.5, N * 0.4, 4, N * 0.5, N * 0.5, N * 0.7); gr.addColorStop(0, '#4a4080'); gr.addColorStop(1, '#141028'); g.fillStyle = gr; g.fillRect(0, 0, N, N); g.drawImage(c, 0, 0); return true;
+  };
   // drawing: through the post pipeline when the picture setting can afford it, plainly otherwise
   const plain = G.render;
   G.render = function () {

@@ -102,8 +102,8 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 - Keep polishing the playable slice before adding more. Film each part (step frames, screenshot, look) as well as testing it.
 - Wren overhaul: movement, physical combat, archery, her outfits and her walk and run are done (`tests/feel-*.js`; look at
   her with `tests/booth.js`). Her jump, landing, ledge-climb and face are done too
-  (`tests/feel-jump.js`; look at her faces with `tests/faces.js`). Still to do: everyone else's faces are painted on the
-  front of the head only, so they are blank from the side; Wren's is sculpted (`head.js`).
+  (`tests/feel-jump.js`; look at her faces with `tests/faces.js`). Everyone has a sculpted head now, cut
+  to four kinds (`HD.PROTO` in `head.js`: heroine, pretty, elder, cute); check with `tests/heads.js`, look with `tests/people.js`.
 - A character rebuild in a more polished anime-styled look, Wren first.
 
 **Ideas noticed but not requested:**
@@ -111,6 +111,12 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 - Mobile frame rate is unknown; there is an `?fps` flag.
 
 ## Recent history (newest first)
+
+- **Everyone's faces, the Five's house, and places she has left:** `head.js` builds the whole cast (the old painted ball is
+  gone; the canvas face in `rig.js` is only for portraits); beards grow off the jaw; `lod` draws a far face as one shape.
+  Portraits for anyone without a drawn one are taken in a studio (`G.headshot` in `post.js`; `tests/portraits.js`).
+  `house.js` is furnished (`couch`, `windowOn`, a corner for each of the Five). `batch.js` `elsewhere`: a place over ~240 m
+  from both her and the camera is not drawn (the Dawnhold used to be drawn from the city).
 
 - **The Climb, faces, and four places dressed:** jumping in `actors.js` (`jump`, `climbFall`, `catchLedge`, `mantle`,
   `landMark`) with its poses in `rig.js` (`air`, `mantle`): the rooftops and the glass pit use the same rules, so run

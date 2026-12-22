@@ -231,38 +231,15 @@
     if (L.sculpt && !SK) { S.head.neck(J, L, H, H * 0.08); S.head.shoulders(J, L, H, shW, torsoLen); }   // a real neck, the slope of the shoulders, collarbones where the neckline is open
     else { const neckM = loft([[H * 0.024 * (1 + B * 0.3), -H * 0.01], [H * 0.021 * (1 + B * 0.3), H * 0.03], [H * 0.02, H * 0.055]], L.skin, { ink: false, skin: true }); J.neck.add(neckM); }
     J.headR = headR;
-    if (L.sculpt) { J.headRig = S.head.build(J, L, headR, 'heroine'); J.headM = J.headRig.head; }   // a sculpted head on face bones (src/head.js)
-    else {
-    const head = M(shapeHead(new THREE.SphereGeometry(headR, 32, 24), headR, P), L.skin, { skin: true, inkW: 0.6 });   /* a finer line round the face */ head.position.y = headR * 0.95; head.receiveShadow = false; J.head.add(head); J.headM = head;   // a face takes no cast shadows: it stays clean, as drawn
-    for (const sd of [-1, 1]) { const e = M(new THREE.SphereGeometry(headR * 0.2, 8, 6), L.skin, { ink: false, skin: true }); e.scale.set(0.45, 1, 0.75); e.position.set(sd * headR * 0.9, headR * 0.92, -headR * 0.05); J.head.add(e); e.receiveShadow = false; }
-    }
-    // the face, painted: a shell over the front of the head that carries the drawn eyes, brows, mouth and colour
-    const fc = document.createElement('canvas'); fc.width = fc.height = 512; const ftex = new THREE.CanvasTexture(fc); ftex.colorSpace = THREE.SRGBColorSpace; ftex.anisotropy = 8;
-    const fg = shapeHead(new THREE.SphereGeometry(headR * 1.006, 32, 24, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.18, Math.PI * 0.62), headR * 1.006, P);
-    { const pp = fg.attributes.position, uv = fg.attributes.uv; for (let i = 0; i < pp.count; i++) uv.setXY(i, 0.5 + pp.getX(i) / (2 * headR), 0.5 + pp.getY(i) / (2.2 * headR)); uv.needsUpdate = true; }   // drawn as seen from the front, never stretched round the head
-    const face = new THREE.Mesh(fg, new THREE.MeshToonMaterial({ map: ftex, transparent: true, alphaTest: 0.03, gradientMap: S.gfx.gmapSkin, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); face.position.y = headR * 0.95; face.renderOrder = 2; face.receiveShadow = false; if (!L.sculpt) J.head.add(face);   /* the sculpted heads keep the canvas only for the little portraits */
-    if (style === 'heroine' && !L.sculpt) {   // a slim nose: a ridge from between the eyes down to a small soft tip, so she has a profile
-      const ng = new THREE.CylinderGeometry(headR * 0.03, headR * 0.05, headR * 0.36, 8); ng.translate(0, -headR * 0.18, 0); const nose = M(ng, L.skin, { ink: false, skin: true });
-      nose.rotation.x = -0.32; nose.position.set(0, headR * 0.95 - headR * 0.06, headR * 0.83); J.head.add(nose);
-      nose.material = nose.material.clone(); nose.material.transparent = true; nose.renderOrder = 3; nose.receiveShadow = false;   /* drawn after the painted face, not under it, and no hair shadow on it */
-      const tip = M(new THREE.SphereGeometry(headR * 0.055, 10, 8), L.skin, { ink: false, skin: true }); tip.scale.set(1.05, 0.8, 0.9); tip.position.set(0, headR * 0.95 - headR * 0.42, headR * 0.92); J.head.add(tip); tip.material = nose.material; tip.renderOrder = 3; tip.receiveShadow = false;
-    }
-    if (style !== 'heroine' && !L.sculpt) {   // a small, straight nose: barely there from the front, a real profile from the side (a touch longer on the men); the heroines' is painted
-      const nose = M(new THREE.SphereGeometry(headR * 0.1, 10, 8), L.skin, { ink: false, skin: true }); nose.scale.set(style === 'heroine' ? 0.5 : 0.55, style === 'heroine' ? 0.9 : 0.8, cute ? 1.25 : style === 'heroine' ? 1.45 : 1.5); nose.rotation.x = -0.35;
-      nose.position.set(0, headR * 0.95 - headR * (cute ? 0.33 : 0.3), headR * 0.86); J.head.add(nose);
-    }
+    J.headRig = S.head.build(J, L, headR, style); J.headM = J.headRig.head;   // a sculpted head on face bones, cut to who they are (src/head.js)
+    // a drawing of the same face, for the little portraits in the talking box
+    const fc = document.createElement('canvas'); fc.width = fc.height = 512; const ftex = new THREE.CanvasTexture(fc);
     J.face = { canvas: fc, tex: ftex, key: '', cute, style };
     if (L.glasses) {   // little round spectacles, sitting on the painted eyes, with a bridge and arms back to the ears
-      const gm = S.gfx.glow('#c8a050'), E = EYES[style], gy = headR * 0.95 + E.ey * headR;
+      const gm = S.gfx.glow('#c8a050'), HR = J.headRig.P, E = { ew: HR.eyeR, ex: HR.eyeX, ey: HR.eyeY }, gy = headR * 0.95 + E.ey * headR;
       for (const sd of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(headR * E.ew * 1.35, headR * 0.02, 4, 18), gm); r.position.set(sd * headR * E.ex * 0.98, gy, headR * 0.99); J.head.add(r);
         const arm = new THREE.Mesh(new THREE.CylinderGeometry(headR * 0.012, headR * 0.012, headR * 0.8, 4), gm); arm.rotation.x = Math.PI / 2; arm.position.set(sd * headR * 0.82, gy + headR * 0.02, headR * 0.55); J.head.add(arm); }
       const br = new THREE.Mesh(new THREE.TorusGeometry(headR * 0.08, headR * 0.016, 4, 8, Math.PI), gm); br.position.set(0, gy + headR * 0.04, headR * 1.0); J.head.add(br);
-    }
-    if (L.beard) {   // a full beard under the jaw and up the cheeks, in tufts; the moustache is painted
-      const bg = new THREE.Group(); bg.position.set(0, headR * 0.95 - headR * 0.95, headR * 0.3); J.head.add(bg);
-      const main = M(new THREE.SphereGeometry(headR * 0.62, 16, 12), L.beard); main.scale.set(1.12, 0.95, 0.78); bg.add(main);
-      for (const sd of [-1, 0, 1]) { const t = M(new THREE.ConeGeometry(headR * 0.22, headR * 0.5, 8), L.beard, { ink: false }); t.rotation.x = Math.PI; t.position.set(sd * headR * 0.28, -headR * 0.62, headR * 0.05 - Math.abs(sd) * headR * 0.08); t.rotation.z = sd * 0.25; bg.add(t); }
-      for (const sd of [-1, 1]) { const s = M(new THREE.SphereGeometry(headR * 0.3, 10, 8), L.beard, { ink: false }); s.scale.set(0.6, 1.3, 0.9); s.position.set(sd * headR * 0.62, headR * 0.45, -headR * 0.2); bg.add(s); }
     }
 
     // ---- hair: a crown shaped to a hairline, then the locks
@@ -744,8 +721,8 @@
       const geo = new THREE.SphereGeometry(r * 1.08, 28, 20), p = geo.attributes.position, v = V();
       for (let i = 0; i < p.count; i++) {
         v.fromBufferAttribute(p, i); const nx = v.x / r, ny = v.y / r, nz = v.z / r;
-        let line = nz > 0.15 ? 0.42 - Math.pow(Math.abs(nx - 0.1), 2) * 0.35 - (style === 'messy' ? 0.08 : 0) : nz > -0.05 ? 0.25 : nz > -0.35 ? 0.0 : -0.6;   // over the brow; clear of the cheeks; over the ears; down to the nape
-        if (style === 'swept' && nz > 0.15) line = 0.62;
+        let line = nz > 0.15 ? 0.42 - Math.pow(Math.abs(nx - 0.1), 2) * 0.35 - (style === 'messy' ? 0.08 : 0) : nz > -0.05 ? 0.12 : nz > -0.35 ? -0.12 : -0.6;   // over the brow; clear of the cheeks; over the ears; down to the nape
+        if (style === 'swept' && nz > 0.15) line = 0.62 - 0.5 * S.smooth(S.clamp((Math.abs(nx) - 0.5) / 0.3, 0, 1));   /* swept back from the brow, but not bare at the temples */
         if (ny < line) v.multiplyScalar(0.55);   // tucked deep inside the skull, out of sight (the face is flattened, so not just under the skin)
         p.setXYZ(i, v.x * 0.94, v.y * 1.03, v.z);
       }
@@ -801,7 +778,7 @@
       for (let i = 0; i < 5; i++) { const a = -1.0 + i * 0.5; lock({ at: at(Math.sin(a) * 0.75, 0.6 - Math.abs(a) * 0.1, -Math.cos(a) * 0.78), dir: V(Math.sin(a) * 0.55, -0.35 + (i % 2) * 0.3, -0.8), len: r * 0.6 * m, w0: r * 0.22, w1: r * 0.02, n: 3, stiff: 0.66, col: i % 2 ? hc : hd }); }
       for (let i = 0; i < 3; i++) lock({ at: at(-0.3 + i * 0.3, 1.05, -0.1), dir: V(-0.3 + i * 0.3, 0.6, -0.8), len: r * 0.45 * m, w0: r * 0.18, w1: r * 0.02, n: 2, stiff: 0.75, col: hl });
     } else if (style === 'bald') {
-      for (const sd of [-1, 1]) { const s = M(new THREE.SphereGeometry(r * 0.4, 10, 8), hc); s.scale.set(0.55, 0.9, 1.1); s.position.set(sd * r * 0.85, r * 1.05, -r * 0.3); J.head.add(s); }
+      for (const sd of [-1, 1]) { for (const [y, z, k] of [[0.98, -0.28, 0.24], [0.86, -0.48, 0.3], [1.02, -0.6, 0.34], [0.74, -0.7, 0.28], [1.16, -0.42, 0.24]]) { const s = M(new THREE.IcosahedronGeometry(r * k, 1), hc, { flat: true, inkW: 0.5 }); s.scale.set(0.6, 1, 1.1); s.position.set(sd * r * (0.86 + z * 0.12 + 0.06), r * y, r * z); J.head.add(s); } }   // tufts over his ears and round the back
     }
   }
 
@@ -1275,6 +1252,7 @@
     if (fig.isPlayer) a.expr = m === 'hurt' ? 'hurt' : m === 'bow' ? 'aim' : (m === 'attack' || a.armed) ? 'fierce' : (a.storyExpr || 'calm');   // in a fight, her face fights too
     else a.expr = a.storyExpr || 'calm';
     paintFace(fig, bl, mo, Math.round(S.clamp(st.look[0] * -2.5, -1, 1)), Math.round(S.clamp(st.look[1] * 2.5, -1, 1)));
+    if (J.headRig && !fig.isPlayer) J.headRig.lod((fig.far || 0) > (S.gfx.T ? S.gfx.T.face : 9) + 1);
     if (J.headRig && (fig.far || 0) < (S.gfx.T ? S.gfx.T.face : 9)) { const ex = EXPR[a.expr] || EXPR.calm, sp = !!a.speaking;   /* the face bones only near the camera */   // speech as syllables: an open-close rhythm with a little irregularity, the lips rounding and widening
       // lip sync from the line itself, at a speaking pace: each letter a mouth shape (open on the vowels, rounded on o
       // and u, wide on e and i, closed on m, b and p, a pause at a comma or a stop); a nod on '!', a tilt on '?'
