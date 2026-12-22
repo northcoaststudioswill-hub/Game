@@ -613,7 +613,7 @@ const inPage = function (cfg) {
   await page.addInitScript(clock);
   await page.addInitScript(fs.readFileSync(path.join(__dirname, 'pad.js'), 'utf8'));
   await page.goto('file://' + path.resolve(__dirname, '..', process.env.PAGE || 'game.html') + '?new&quality=low');
-  await page.waitForFunction('window.__done === true', null, { timeout: 180000 });
+  await page.waitForFunction('window.__done === true && !window.__api.G.unpolished?.length', null, { timeout: 180000 }); // the title goes on building faces
   const save = arg('--save', null); // start from a save written by an earlier run (--saves dir keeps one per morning)
   if (save) await page.evaluate((s) => { localStorage.setItem('lhd-district-v1', s); window.__api.load(true); window.__api.startDay(false); }, fs.readFileSync(save, 'utf8'));
   await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null });

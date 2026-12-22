@@ -152,6 +152,37 @@ export const POST = {
     not: '“Dear friend.” That’s not me. I’m the one they cross the road from.',
     label: ['Third crate along. You can’t miss it. People do', 'For the one who was running out before noon when it wasn’t the fashion'],
   },
+  // over the canal, where nobody had had a letter for forty-one years
+  marrow: {
+    note: ['Mind the edge with it.', 'I’ve wrapped it in oilcloth. It’s only going over the bridge. I didn’t know what the custom was.', 'If they ask what they owe, tell them they can come and hold a rope.'],
+    thanks: ['With a stamp on. …You lick that, do you? The whole city’s been licking those?', 'I’ll read it on the gate. I do all my reading on the gate. It’s mostly the gate.', 'You walked it over. In your hand. Just walked it over. …I’m all right. Mind the edge.'],
+    late: 'Late? I’ll tell you about late, some time.', broke: 'It’s come a long way. So it’s dropped a bit off. So have I.', not: 'I’m the lock. Nobody writes to a lock.',
+  },
+  jory: {
+    note: ['I’ve never sent one before so I’ve put my name on all the sides.', 'Please could you look UP when you go past with it.', 'I’ve put in a drawing of you putting this in your bag. You’ll have to tell me if I got it right.'],
+    thanks: ['Is it for ME me? Or for the house?', 'It’s from over there. It was over there this MORNING. That’s mad.', 'I’m going to put it in the book. I’m going to put YOU in the book, giving it me. Hold still.'],
+    late: 'I saw you coming with it. I saw you from the bed. You stopped to talk to somebody for nine minutes.', broke: 'It’s all right, I’ve got a tin for bits.', not: 'I wish! But I’ve seen who. I see everybody. I’m not allowed to say.',
+  },
+  nettle: {
+    note: ['Eat something before you carry it. I can tell when you haven’t.', 'It’s warm. If it isn’t warm, warm it.', 'There’s two in there. One’s for whoever’s standing next to them.'],
+    thanks: ['Can’t open it, I’ve got fish on my hands. Read me the first bit. …Oh, go on. That’s lovely. Read it again.', 'A letter! What do you do, do you answer them? Straight away? Or do you let it stand?', 'I’ll prop it by the pot. It’ll smell of eel by Thursday. Everything does. You do.'],
+    late: 'It’ll have been thinking, then. Things are better for a bit of standing.', broke: 'In it goes. No, I’m joking. …I’m half joking.', not: 'If it doesn’t say eel, it isn’t me.',
+  },
+  osric: {
+    note: ['TELL THEM IT’S HEAVY. No. That’s this one. TELL THEM IT’S LIGHT.', 'Made it out of what was there. It’s nearly all spoons.', 'Don’t knock it. If you do, knock it hard, it likes that.'],
+    thanks: ['WHAT? …Oh! It’s WRITTEN DOWN! Well, that’s marvellous. I can hear every word of it.', 'You needn’t shout. I mean, thank you. I’ve no idea how loud I’m being.', 'Who’s it from? No, don’t tell me, I’ll only get it wrong. SHOW me.'],
+    late: 'IS IT LATE? What for?', broke: 'Oh, that’s nothing. Leave it. I’ll have that back together before it knows.', not: 'EH? …No. NO. NOT ME. Lovely paper, though.',
+  },
+  mina: {
+    note: ['I’ve written the time on it. It’s ten past four.', 'It doesn’t matter when.', 'There’s an hour in this. It’s one I wasn’t using.'],
+    thanks: ['How quiet it is, a letter. You’d never know it was there. I shall enjoy knowing.', 'I’ll put it with the others. There aren’t any others. I’ll put it where they’d be.', 'Somebody sat down, and thought of me, and it took them a page. That’s twelve minutes, at least. Thank you for bringing me twelve minutes.'],
+    late: 'It isn’t late here. Look. Ten past four.', broke: 'It stopped being one thing, that’s all. Now it’s several. Put it down gently.', not: 'No. But leave it with me an hour, if you like. It might feel at home.',
+  },
+  dob: {
+    note: ['Found it. Dried it. It’s theirs. I looked at it a while, first, I’ll be honest.', 'It came down in the spring. I’ve been meaning to say.', 'If they cry, that’s the right one.'],
+    thanks: ['It came the dry way. I’ve never had one come the dry way.', 'It’s got my name on it. I’ve things with all sorts of names on. I’ve never had one with mine.', 'I’ll keep it with the lost ones, so they can see how it’s done.'],
+    late: 'Things get here when they get here. It’s a slow bit of water.', broke: 'I’ve got the other half of one of those. No, I have. Hang on.', not: 'I’ll hold on to it, if nobody claims it. …No, you’re right. You hold on to it. That’s you.',
+  },
 };
 
 /* ---------------------------------------------------------------- what is sent */

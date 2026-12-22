@@ -19,6 +19,9 @@ export class Things {
     const T = W.buildings.find((b) => b.type === 'tavern'), H = W.buildings.find((b) => b.type === 'watch');
     this.hatches = [[T, -3.35], [H, -3.75]].map(([b, x]) => { const at = W._localPos(b, x, 0.62), out = W._localPos(b, x, 1.75), stand = W._localPos(b, x, 1.45); W.resolve(out, 0.35); return { at, out, stand, yaw: b.yaw, b, x }; });
     for (const h of this.hatches) { k.at(h.b.pos.x, 0, h.b.pos.z, h.b.yaw, () => this._hatch(k, h.x)); W.obstacles.push({ x: h.at.x, z: h.at.z, r: 0.62 }); }
+    // and over the canal, drawn only from there
+    const Q = W.quarter; this.far = new THREE.Group(); this.far.name = 'post:low'; this.group.add(this.far);
+    if (Q?.homes) { const l = this._kit(); for (const b of Object.values(Q.homes)) { const d = b.door, yaw = b.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw), cx = d.outside.x - fx * 1.4, cz = d.outside.z - fz * 1.4; l.at(cx, b.pos.y, cz, yaw, () => this._slot(l, b)); this.boxes.set(b.name, new THREE.Vector3(cx + Math.cos(yaw) * SLOT[0] + fx * 0.2, b.pos.y + SLOT[1], cz - Math.sin(yaw) * SLOT[0] + fz * 0.2)); } const s = Q.stations.find((x) => x.group === 'dobseat'); if (s) this.boxes.set('boat', s.approach.clone()); if (l.bins.size) { l.flush(this.far, W.mat); for (const m of this.far.children) m.updateMatrixWorld(); } }
     k.flush(this.group, W.mat); for (const m of this.group.children) m.updateMatrixWorld();
     this.letter = this._mesh((l) => { l.use(tint(F.paint, '#efe6d0', { r: 0.95 })); l.box(0, 0, 0, 0.19, 0.12, 0.012); l.use(tint(F.paint, '#a8321f')); l.cyl(0, -0.01, 0.006, 0.014, 0.012, 0.004, 8); });
   }
@@ -92,7 +95,7 @@ export class Things {
     for (let i = 0; i < Math.min(3, n); i++) { const m = this.letter.clone(); m.position.copy(v); this.group.add(m); this.fly.push({ m, a: v.clone(), b: to.clone(), t: -i * 0.09 }); }
   }
   update(dt) {
-    this.pack();
+    this.pack(); this.far.visible = this.G.player.pos.x < -36 && this.G.player.pos.x > -400;
     for (const f of this.fly) { f.t += dt / 0.26; const t = Math.max(0, Math.min(1, f.t)), m = f.m; m.visible = f.t > 0; m.position.lerpVectors(f.a, f.b, t); m.position.y += Math.sin(t * PI) * 0.12; m.rotation.set(0.6 * (1 - t), Math.atan2(f.b.x - f.a.x, f.b.z - f.a.z) + PI, (1 - t) * 1.4); m.scale.setScalar(t > 0.85 ? Math.max(0.1, (1 - t) / 0.15) : 1); m.updateMatrix(); if (f.t >= 1) this.group.remove(m); }
     if (this.fly.length) this.fly = this.fly.filter((f) => f.t < 1);
   }

@@ -64,7 +64,7 @@ export class Hud {
     if (at) {
       const real = typeof g.pos === 'function' ? g.pos() : g.pos, d = Math.hypot(at.x - P.pos.x, at.z - P.pos.z), far_ = !real || Array.isArray(real) || !G.gap ? d : G.gap(P.pos, real.pos || real), a = Math.atan2(at.x - P.pos.x, at.z - P.pos.z) - (G.cam.yaw + Math.PI);
       arrow.style.transform = `rotate(${(-a).toFixed(2)}rad)`; text(far, far_ > 4 ? `${Math.round(far_)} m` : 'here'); // through the door, if there's one between
-      this.goal.position.set(at.x, (at.y > 0.5 ? at.y : 0) + 2.15, at.z);
+      this.goal.position.set(at.x, (at.y > 0.5 ? at.y : G.world.floor(at.x, at.z)) + 2.15, at.z);
       this.goal.visible = d > 3 && !iconNear(at, 1.4, this.goal); this.goal.userData.dim = this.t.objective > 0 ? 0.95 : 0.6;
       if (this.t.objective > 0 && d > 6 && playing) G.arrows.put('goal', 'goal', this.goal.position, '');
     } else { this.goal.visible = false; text(far, ''); arrow.style.transform = ''; }

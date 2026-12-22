@@ -176,7 +176,7 @@ export class RescueSprint {
     const c = this.cur.c, G = this.game;
     if (!this.mark) { this.mark = iconSprite('key', 1.3); G.scene.add(this.mark); }
     this.mark.visible = !this.holding;
-    this.mark.position.copy(c.pos).setY(1.1 + 0.05 * Math.sin(performance.now() / 160));
+    this.mark.position.copy(c.pos).setY(c.pos.y + 1.1 + 0.05 * Math.sin(performance.now() / 160));
     if (!this.holding) G.arrows.put('rescue', 'key', this.mark.position, c.trust ? first(c) : 'Run down');
   }
 
@@ -251,7 +251,7 @@ class Cart {
     for (let i = 1; i < this.path.length; i++) {
       const a = this.path[i - 1], b = this.path[i], l = a.distanceTo(b);
       if (s <= l || i === this.path.length - 1) {
-        this.group.position.lerpVectors(a, b, l ? Math.min(1, s / l) : 1);
+        this.group.position.lerpVectors(a, b, l ? Math.min(1, s / l) : 1); this.group.position.y = this.game.world.floor(this.group.position.x, this.group.position.z);
         if (l > 0.01) {
           const d = Math.atan2(b.x - a.x, b.z - a.z) - this.group.rotation.y;
           this.group.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (was === 0 ? 1 : Math.min(1, dt * 4));

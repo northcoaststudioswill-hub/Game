@@ -11,7 +11,7 @@ import { SACK, EMPTY, POST } from './words.js';
 import { DEAD } from './dead.js';
 import { Mend } from './mend.js';
 import { KEY_OF } from '../cast.js';
-import { parseActivity } from '../schedule.js';
+import { describe, parseActivity } from '../schedule.js';
 import { navigate, setFocus, follow } from '../ui/nav.js';
 import { iconURL } from '../ui/icons.js';
 import { clock as hhmm } from '../wait.js';
@@ -110,8 +110,9 @@ export class Table {
 
   /** Where somebody is expected at an hour: { pos, text }. */
   at(c, h) {
-    const G = this.G, W = G.world, a = parseActivity(c.stopped ? 'home' : c.wantAt(h)), mean = (g) => { const l = W.stations.filter((s) => s.group === g); const p = l[0].pos.clone().multiplyScalar(0); l.forEach((s) => p.add(s.pos)); return p.multiplyScalar(1 / l.length); }, b = (n) => W.buildings.find((x) => x.name === n).door.outside;
+    const G = this.G, W = G.world, a = parseActivity(c.stopped ? 'home' : c.wantAt(h)), mean = (g) => { const l = W.stations.filter((s) => s.group === g); if (!l.length) return c.awake ? c.pos : W.heart.pos; const p = l[0].pos.clone().multiplyScalar(0); l.forEach((s) => p.add(s.pos)); return p.multiplyScalar(1 / l.length); }, b = (n) => W.buildings.find((x) => x.name === n).door.outside;
     if (c.stopped) return { pos: this.J.restingPlace(c).mark, text: 'has stopped' };
+    if (c.low && a.kind !== 'ritual' && a.kind !== 'ward') { const g = a.group && W.gatherings.find((x) => x.id === a.group); return a.kind === 'home' && c.home ? { pos: c.home.door.outside, text: 'at home', home: true } : { pos: g ? g.center : a.group ? mean(a.group) : c.awake ? c.pos : (c.home?.door.outside || W.heart.pos), text: `${describe(a)}, over the canal` }; }
     switch (a.kind) {
       case 'home': return c.home ? { pos: c.home.door.outside, text: 'at home', home: true } : { pos: this.J.things.tin, text: 'by the crates' };
       case 'recharge': return { pos: W.heart.pos.clone().set(-3.5, 0, 3.5), text: 'at the stools' };
@@ -177,6 +178,7 @@ export class Table {
     if (j.sign) add('sign', 'To be signed for. It has to go into their hand. Knock, if they’re in.');
     if (j.turn) add('key', `${J.first(j.to)} is running short. With this by ${clock(j.by)} they’ll last the day. Without it, they won’t.`);
     if (!out.length) add(J.through(j) ? 'offer' : 'deliver', J.through(j) ? 'It’ll go through the slot by the door, whoever’s in or out.' : 'Too big for the slot. Into their hands, or on the step if they’re in.');
+    if (J.byId(j.to)?.low) add('goal', 'It’s for the Low Water. That’s a good step: out by the west street, and over the bridge. It needn’t be today.');
     return out.join('');
   }
   _card() {
@@ -192,10 +194,11 @@ export class Table {
   /** The plaza from above, with the round on it. */
   _map(cv, sel) {
     const G = this.G, W = G.world, w = cv.clientWidth || 340, h = cv.clientHeight || 210; if (!w || !h) return; const dpr = Math.min(2.5, devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr); g.translate(w / 2, h / 2); const k = Math.min(w / 66, h / 56);
-    const X = (p) => p.x * k, Z = (p) => p.z * k; g.strokeStyle = '#c9b07c'; g.fillStyle = '#f3e8cd'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 19 * k, 0, 7); g.fill(); g.stroke();
+    const over = (p) => p.x < -40, X = (p) => Math.max(-31, p.x) * k, Z = (p) => (over(p) ? p.z * 0.4 : p.z) * k; // the Low Water is off the edge of it g.strokeStyle = '#c9b07c'; g.fillStyle = '#f3e8cd'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 19 * k, 0, 7); g.fill(); g.stroke();
     for (const [x, z, a, b] of [[17, -3, 12, 6], [-29, -3, 12, 6], [-3, 17, 6, 8], [-3, -25, 6, 8]]) { g.fillRect(x * k, z * k, a * k, b * k); }
     g.font = `600 ${Math.max(10, k * 2.6)}px "Alegreya Sans", "Avenir Next", "Segoe UI", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const bag = this.J.carrying(), home = sel.anon ? null : this.J.byId(sel.to)?.home, at = new Set([G.home, ...bag.filter((j) => !j.anon).map((j) => this.J.byId(j.to)?.home)]);
     for (const b of W.buildings) { if (!b.name) continue; g.save(); g.translate(X(b.pos), Z(b.pos)); g.rotate(-b.yaw); g.fillStyle = b === G.home ? '#d8a08c' : at.has(b) ? '#d9b46a' : '#dccba2'; g.strokeStyle = '#a98a56'; g.fillRect((-b.width / 2 + 0.3) * k, -5 * k, (b.width - 0.6) * k, 5 * k); g.strokeRect((-b.width / 2 + 0.3) * k, -5 * k, (b.width - 0.6) * k, 5 * k); g.restore(); if (at.has(b) || b === home) { const l = Math.hypot(b.pos.x, b.pos.z), q = 1 + 6.6 / l; g.textAlign = b.pos.x > 6 ? 'left' : b.pos.x < -6 ? 'right' : 'center'; g.fillStyle = b === G.home ? '#8c3b2a' : '#4a3522'; g.fillText(b === G.home ? 'home' : b.name, b.pos.x * q * k, b.pos.z * q * k); g.textAlign = 'center'; } }
+    if (bag.some((j) => this.J.byId(j.to)?.low)) { g.fillStyle = '#4a3522'; g.fillText('over the canal', -27 * k, -6 * k); }
     g.fillStyle = '#c1934c'; g.beginPath(); g.arc(0, 0, 3 * k, 0, 7); g.fill(); g.fillStyle = '#f6ead2'; g.beginPath(); g.arc(0, 0, 1.4 * k, 0, 7); g.fill();
     const plan = this.plan(), start = G.home.door.outside; g.strokeStyle = '#8c3b2a'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(X(start), Z(start)); let p = start; for (const s of plan) { const mx = (p.x + s.pos.x) / 2, mz = (p.z + s.pos.z) / 2, m = Math.hypot(mx, mz) || 1, out = m < 7 ? 8.5 / m : 1; g.quadraticCurveTo((2 * mx * out - mx) * k, (2 * mz * out - mz) * k, X(s.pos), Z(s.pos)); p = s.pos; } g.stroke(); g.setLineDash([]);
     const who = !sel.anon && !plan.some((s) => s.j === sel) ? (this.J.through(sel) ? this.J.whereTo(sel) : this.at(this.J.byId(sel.to), Math.max(6.5, G.hour + 0.4)).pos) : null, dot = (q, c, t, r) => { g.fillStyle = '#fff6df'; g.beginPath(); g.arc(X(q), Z(q), r + 1.5, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(X(q), Z(q), r, 0, 7); g.fill(); g.fillStyle = '#fff6df'; if (t) { g.font = `700 ${r * 1.25}px sans-serif`; g.fillText(t, X(q), Z(q) + 0.5); } };

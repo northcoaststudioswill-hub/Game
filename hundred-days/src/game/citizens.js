@@ -68,7 +68,7 @@ export class Body {
   setVisible(v) { this.visible = v; this.cur.char.group.visible = v; }
   play(name, opts) { this.anim.play(name, opts); }
   overlay(name, fade = 0.4) { if (this.lying) name = name === 'talk' ? 'murmur' : null; if ((this.anim.overlay?.name || null) !== name || (name && this.anim.overlay.target === 0)) this.anim.setOverlay(name, fade); }
-  sync() { const g = this.cur.char.group; g.position.copy(this.pos); g.rotation.y = this.yaw; }
+  sync() { if (this.env.floor) this.pos.y = this.env.floor(this.pos.x, this.pos.z); const g = this.cur.char.group; g.position.copy(this.pos); g.rotation.y = this.yaw; }
   update(dt) {
     this.sync();
     this.anim.update(dt);
@@ -88,7 +88,7 @@ export class Citizen {
     this.world = game.world;
     this.dna = dna;
     this.base = { energy: dna.condition.energy };
-    this.env = { ground: () => this.world.ground(), seatY: 0.46, surfaceY: 0, targets: {} };
+    this.env = { ground: (x, z) => this.world.ground(x, z), floor: (x, z) => this.world.floor(x, z), seatY: 0.46, surfaceY: 0, targets: {} };
     this.body = new Body(game.scene, dna, this.env, { lod: true });
     this.home = home; // building with a door, or null (sleeps out)
     this.schedule = SCHEDULES[schedule] || SCHEDULES.worker;
@@ -199,7 +199,7 @@ export class Citizen {
     if (act.kind === 'seat') { const s = freeStation(act.group === 'bench' ? 'bench' : act.group); return s && { station: s }; }
     if (act.kind === 'stand') { const s = freeStation(act.group); return s && { station: s }; }
     if (act.kind === 'social') {
-      const spots = W.gatherings.filter((g) => (act.group ? g.id === act.group : !['tavern', 'market'].includes(g.id)) && g.slots.some((s) => !s.occupant));
+      const spots = W.gatherings.filter((g) => (act.group ? g.id === act.group : !['tavern', 'market'].includes(g.id) && !g.zone) && g.slots.some((s) => !s.occupant));
       if (!spots.length) return null;
       // join circles that already have people first
       spots.sort((a, b) => b.slots.filter((s) => s.occupant).length - a.slots.filter((s) => s.occupant).length + (this.rng.next() - 0.5) * 1.5);
@@ -211,8 +211,8 @@ export class Citizen {
       return free.length ? { slot: free[0], gather: null } : null;
     }
     if (act.kind === 'spot') { const s = this.game.campaign.spot(act.clip ? `${act.group}:${act.clip}` : act.group); return s.occupant && s.occupant !== this ? { point: (s.approach || s.pos).clone() } : s.kind ? { station: s } : { slot: s, gather: null }; }
-    if (act.kind === 'patrol') return { point: W.randomPoint(this.rng) };
-    return { point: W.randomPoint(this.rng) };
+    if (act.kind === 'patrol') return { point: W.randomPoint(this.rng, this) };
+    return { point: W.randomPoint(this.rng, this) };
   }
 
   /** Begin a new activity from wherever the citizen is now. */
@@ -239,7 +239,7 @@ export class Citizen {
   }
 
   _wanderNow() {
-    this._walk(this.world.randomPoint(this.rng), () => { this.state = 'idle'; this.timer = this.rng.range(3, 9); this.body.play('idle'); });
+    this._walk(this.world.randomPoint(this.rng, this), () => { this.state = 'idle'; this.timer = this.rng.range(3, 9); this.body.play('idle'); });
   }
 
   _walk(dest, then) {
@@ -411,7 +411,7 @@ export class Citizen {
     if (this.chatWith) { L.target = pl.headPos(L.target || new THREE.Vector3()); L.weight = Math.min(1, L.weight + dt * 3); }
     else if (dp < 2.6 && this.state !== 'seated' || dp < 1.8) { L.target = pl.headPos(L.target || new THREE.Vector3()); L.weight = Math.min(0.85, L.weight + dt * 2); }
     else if (this.act?.kind === 'ritual' && this.state === 'social') { L.target = (L.target || new THREE.Vector3()).set(0, 3.55, 0); L.weight = Math.min(1, L.weight + dt * 2); }
-    else if (this.gather && (this.state === 'social' || this.state === 'seated')) { L.target = (L.target || new THREE.Vector3()).copy(this.gather.center).setY(1.5); L.weight = Math.min(0.7, L.weight + dt * 2); }
+    else if (this.gather && (this.state === 'social' || this.state === 'seated')) { L.target = (L.target || new THREE.Vector3()).copy(this.gather.center).setY(this.gather.center.y + 1.5); L.weight = Math.min(0.7, L.weight + dt * 2); }
     else L.weight = Math.max(0, L.weight - dt * 1.5);
   }
 

@@ -6,9 +6,24 @@
  *   scene          a campaign scene; its choices set `flag` to
  *                    given   it has arrived              kept   it stays in the bag, to go back to the sender
  *   back           [label, what the sender says, trust] once it is `kept`
+ *   after          who mentions it afterwards, when it has arrived    any   it waits for `when`, however late
  *   lapse          what is heard if nothing was done about it by the next day anyone was about
  */
 export const PIECES = [
+  {
+    id: 'bundle', flag: 'p_bundle', day: 24, any: true, when: (S) => S.bridge === 'down', from: null, to: 'marrow', what: 'a bundle marked LOW WATER, HOLD', size: 2, note: 'It was under the dead letters, done up in tape: “HOLD FOR BRIDGE”. It’s Anselm’s writing. He must have re-tied it every spring. You can tell by the knots.', label: 'I’ve got some post for this side',
+    scene: [
+      ['marrow', 'Have you? What, today’s?', 'Not today’s.'],
+      ['-', 'You put it down on the lock beam and undo the tape. There are two hundred and six of them. The one on top says “back by teatime”.', '…'],
+      ['marrow', 'So that’s what he was holding up. He’d stand there at the end of your street, and hold them up one at a time, so we could see they’d come. The first year we thought he was being cruel.', 'And after that?'],
+      ['marrow', 'After that we used to wave. …Some of these are to people who’ve stopped. Some of these are to people I haven’t thought of since I was nineteen.'],
+      { choose: [
+        ['I’ll take them round, door by door.', [['marrow', 'No. You’ve carried them far enough. I’ll do it tonight, with a lamp. I’d like to see whose windows come on.']], { p_bundle: 'given' }, { trust: { marrow: 2 } }],
+        ['I’m sorry they’re late.', [['marrow', 'They are, a bit. What’s owing on them?', 'Nothing. It’s been paid.'], ['marrow', 'Who by? …By him. Every spring? The daft old — every SPRING? Give it here. Give them all here.']], { p_bundle: 'given' }, { trust: { marrow: 2 } }],
+      ] },
+    ],
+    after: ['nettle', 'There were lamps lit all along the lane last night, and people sat out on their steps, reading. Somebody’s mother wants to know if they’ve got their scarf on. It was a Tuesday in the Year of the Plums. I said I’d ask.'],
+  },
   {
     id: 'notice', flag: 'p_notice', day: 14, from: 'vesna', to: 'corra', what: 'a notice, from the Watch', size: 1, note: 'Regulation. It says the crates are to be cleared by Friday. I’ve addressed it as slowly as I could. V.H.', label: 'There’s something for you, from the Watch',
     scene: [

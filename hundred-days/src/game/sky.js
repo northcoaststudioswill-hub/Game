@@ -366,12 +366,12 @@ export class Sky {
         const s = h.shadow; s.mapSize.set(512, 512); s.camera.near = 1.25; s.bias = -0.002; s.normalBias = 0.06; s.radius = 3;
         s.camera.layers.enable(SHADOW_LAYER); s.camera.layers.enable(BODY_SHADOW);
       }
-      const on = !!this.heartShadows && h.castShadow && this.night > 0.04, sun = this.sun.shadow;
+      const on = !!this.heartShadows && !world.away && h.castShadow && this.night > 0.04, sun = this.sun.shadow;
       sun.autoUpdate = !on && !this.still && !this.turns;
       if (this.still) this._relay(sun, focus);
       else if (this.turns && !on) this._everyOther(sun);
       if (h.castShadow) {
-        h.shadow.intensity = this.heartShadows ? smooth(0.04, 0.4, this.night) * 0.85 : 0; h.shadow.autoUpdate = false;
+        h.shadow.intensity = this.heartShadows && !world.away ? smooth(0.04, 0.4, this.night) * 0.85 : 0; h.shadow.autoUpdate = false;
         // at night the moon's shadows and the Heartwell's are redrawn on alternate frames, so neither costs a full frame
         if (on) { this._tick = !this._tick; if (this._tick) h.shadow.needsUpdate = true; else sun.needsUpdate = true; }
         if (!h.shadow.map) h.shadow.needsUpdate = true;

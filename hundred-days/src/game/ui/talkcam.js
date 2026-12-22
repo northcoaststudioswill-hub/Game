@@ -108,7 +108,7 @@ export class TalkCam {
     // breathing and small nods are followed softly, never one to one
     if (!c.f || c.of !== p) { c.f = (c.f || V()).copy(f); c.of = p; } else c.f.lerp(f, 1 - Math.exp(-dt * 3.5));
     const push = calm() ? 0 : Math.min(1, c.t / 14) * 0.07;
-    this.pos.set(c.f.x + p.off[0] * (1 - push), Math.max(0.35, c.f.y + p.off[1] * (1 - push)), c.f.z + p.off[2] * (1 - push));
+    this.pos.set(c.f.x + p.off[0] * (1 - push), Math.max(G.world.floor(c.f.x + p.off[0], c.f.z + p.off[2]) + 0.35, c.f.y + p.off[1] * (1 - push)), c.f.z + p.off[2] * (1 - push));
     this.m.lookAt(this.pos, c.f, camera.up); this.q.setFromRotationMatrix(this.m);
     const th = Math.tan((p.fov * Math.PI) / 360), ny = 1 - (this.free.top + (this.room - this.free.top) * 0.47) * 2;
     camera.quaternion.copy(this.q); camera.rotateY(Math.atan(p.nx * th * camera.aspect)); camera.rotateX(-Math.atan(ny * th));

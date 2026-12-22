@@ -24,7 +24,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /** Above the ruled line, if the council chooses the List. */
 const LISTED = ['fen', 'vesna', 'rosamund', 'brann', 'ulric', 'ione', 'odile', 'perrin', 'kesh', 'casimir', 'penwick'];
 /** People later scenes are built on: they can fall, but not stop for good. */
-const NEEDED = ['brann', 'fen', 'quill', 'casimir', 'vesna', 'tamsin', 'kesh'];
+const NEEDED = ['brann', 'fen', 'quill', 'casimir', 'vesna', 'tamsin', 'kesh', 'marrow', 'nettle', 'mina', 'jory'];
 const NEEDS_TRUST = { list: 4, open: 3 };
 
 export const nextDayAfter = (day) => CAMPAIGN_DAYS.find((d) => d > day) || 100;
@@ -261,6 +261,7 @@ export class Campaign {
   /** A standing place for a scene: 'records:2' is the third place outside the Hall of Records. */
   spot(id) {
     const indoors = this.G.rooms?.spot(id); if (indoors) return indoors; // 'slack:n' in the tavern, 'ward:n' at the Mender's (rooms/)
+    const over = this.G.low?.spot(id); if (over) return over; // 'canal', 'windlass', 'footing:n', 'quay:n', 'chapel:n' (quarter/low.js)
     if (this.slots.has(id)) return this.slots.get(id);
     const [name, n = 0] = id.split(':'), W = this.G.world, V = (x, z) => new THREE.Vector3(x, 0, z);
     const door = { records: 'Hall of Records', mender: 'The Mender', watch: 'Watch House', tavern: 'The Slack Spring', copperleaf: 'Copperleaf', workshop: 'Gearwright Hall', home: 'Rookery Row' }[name];
@@ -336,7 +337,7 @@ export class Campaign {
       break;
     }
     if (n.choose) {
-      const opts = n.choose.map(([label, reply, flags, eff]) => [label, () => {
+      const opts = n.choose.map(([label, reply, flags, eff]) => [val(label, this.S, this), () => {
         this._set(R.b, flags); this._effects(eff);
         R.held = true; // chosen: closing the panel now still finishes the scene
         R.queue.unshift(...(reply || []));
@@ -369,6 +370,7 @@ export class Campaign {
     if (n.do === 'gauge') G.guide.note('gauge');
     if (n.do === 'race') { const c = this.run.c; this._endScene(); G.closeDialog(); G.errands.dare(c, n.to); return true; }
     if (n.do === 'needle') { this._endScene(); G.closeDialog(); this._needle(); return true; }
+    if (n.do === 'bridge') { this._endScene(); G.closeDialog(); G.low.lowerBridge(); return true; }
     if (n.do === 'midnight') { this._endScene(); G.closeDialog(); G.fadeOut(() => { G.hour = 23.97; G.player.state = 'free'; }); return true; }
     return false;
   }
@@ -408,6 +410,7 @@ export class Campaign {
     const S = this.S, day = this.G.day;
     if (day < 22) return 0;
     let r = 0.2 + 0.4 * R;
+    if (S.low === 'book') r *= 0.93; if (S.low === 'asking') r += 0.03; // sixty-one more to share with, or sixty-one who know how
     if (S.policy === 'list') r *= S.place === 'given' ? 0.6 : 1.25;
     if (S.policy === 'need') r *= 0.85;
     if (S.line === 'told' || S.line === 'given') r += 0.05;
@@ -415,8 +418,8 @@ export class Campaign {
     return r;
   }
   /** How many run down today, and who is likeliest. */
-  falls(n) { const S = this.S; if (this.G.day < 30) return n; return Math.max(0, Math.min(4, n + (['kept', 'lost'].includes(S.line) ? 1 : 0) - (S.policy === 'need' ? 1 : 0))); }
-  weight(c) { const S = this.S; return S.policy === 'list' ? (LISTED.includes(this.key(c)) ? 0 : 3) : S.policy === 'shares' && c.arch === 'elder' ? 3 : 0; }
+  falls(n) { const S = this.S; if (this.G.day < 30) return n; return Math.max(0, Math.min(4, n + (['kept', 'lost'].includes(S.line) ? 1 : 0) - (S.policy === 'need' ? 1 : 0) - (S.low === 'asking' ? 1 : 0))); }
+  weight(c) { const S = this.S; if (c.low) return S.engine === 'low' ? -9 : S.low === 'apart' ? 1 : -1; return S.policy === 'list' ? (LISTED.includes(this.key(c)) ? 0 : 3) : S.policy === 'shares' && c.arch === 'elder' ? 3 : 0; }
 
   /* ------------------------------------------------------------ the days between */
 
@@ -498,7 +501,7 @@ export class Campaign {
   _dawn() {
     const G = this.G, S = this.S, day = G.day, D = DAYS[day], pass = this.passed, ch = this.chapter;
     S.dawned = day; this.passed = null;
-    const unheard = NEWS.filter(([d, who, , yes, no]) => d > S.news && d < day && !this.c(who).stopped && (yes || no)).filter(([, , cond, , no]) => this.holds(cond) || no);
+    const unheard = NEWS.filter(([d, who, , yes, no]) => d > S.news && d < day && this.c(who) && !this.c(who).stopped && (yes || no)).filter(([, , cond, , no]) => this.holds(cond) || no);
     S.news = Math.max(S.news, day - 1);
     const told = unheard.filter(([, who]) => this.c(who).trust || day > 20).slice(-4).map(([, , cond, yes, no]) => (this.holds(cond) ? yes : no));
     if (day === 1 && !S.done.parcel) { this._card(COLD_OPEN); return; }
@@ -552,7 +555,7 @@ export class Campaign {
       const to = bag && G.courier.byId(bag.to);
       if (bag && !(late && to.state === 'inside' && !to.home)) {
         const slot = G.courier.through(bag) && !to.stopped;
-        return { text: slot ? (to.home ? `Post ${bag.item} for ${to.name} through the door at ${to.home.name}.` : `Put ${bag.item} for ${to.name} in the tin by the crates.`) : `Take ${bag.item} to ${to.name}${to.stopped ? ', who has stopped' : to.state === 'inside' && to.home ? `, at ${to.home.name}` : ''}.`, pos: slot ? G.courier.whereTo(bag) : this.whereabouts(to), who: slot ? null : to };
+        return { text: slot ? (to.home ? `Post ${bag.item} for ${to.name} through the door at ${to.home.name}.` : `Put ${bag.item} for ${to.name} in ${to.low ? 'the bucket on the red boat, over the canal' : 'the tin by the crates'}.`) : `Take ${bag.item} to ${to.name}${to.stopped ? ', who has stopped' : to.state === 'inside' && to.home ? `, at ${to.home.name}` : ''}.`, pos: slot ? G.courier.whereTo(bag) : this.whereabouts(to), who: slot ? null : to };
       }
       if (!late && G.courier.table().some((j) => j.due <= G.day && G.courier.fits(j))) return { text: 'There’s still post on your table, up at Rookery Row.', pos: G.rooms.home.deskAt };
       if (late) return { text: 'Go home to Rookery Row, and rest.', pos: G.rooms.home.bed.approach };

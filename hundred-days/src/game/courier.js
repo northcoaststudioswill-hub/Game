@@ -130,7 +130,7 @@ export class Courier {
     // and somebody in the open with something in their hand; whoever has something the courier needs, and doesn't trust her yet, first
     const wary = this.game.quest?.wary?.() || [], one = wary.length ? wary[day % wary.length] : null, n = day < 4 ? 2 : 1 + (day % 2);
     for (let k = 0, tries = 0; k < n && tries < 40; tries++) {
-      const from = !k && one && !used.has(one.dna.id) ? one : r.pick(cs), to = r.pick(cs); if (from === to || used.has(from.dna.id)) continue;
+      const from = !k && one && !used.has(one.dna.id) ? one : r.pick(cs), to = r.pick(cs); if (from === to || (to.low && r.next() < 0.7) || used.has(from.dna.id)) continue;
       used.add(from.dna.id); const big = r.next() < 0.35; this._add({ id: `${day}-${k}`, from: from.dna.id, to: to.dna.id, item: r.pick(big ? PARCELS : LETTERS), size: big ? 2 : 1, state: 'offered', day, ask: r.int(0, ASK.length - 1) }); k++;
     }
   }
@@ -150,23 +150,25 @@ export class Courier {
       if (t === 'L') return put(from, to, { item: r.pick(LETTERS), ...o });
       if (t === 'P') return put(from, to, { item: r.pick(PARCELS), size: 2, due: day + 1, ...o });
       if (t === 'G') return put(from, to, { item: r.pick(GLASS), size: 2, glass: true, ...o });
-      if (t === 'W') { const l = HEAVY.filter((x) => ok(x[1]) && x[1] !== to), q = HEAVY[o.n] || r.pick(l.length ? l : HEAVY), who = to || r.pick(KEYS.filter((k) => ok(k) && k !== q[1])); return put(q[1], who, { item: q[0], size: 4, note: q[2], due: day + 2 }); }
+      if (t === 'W') { const l = HEAVY.filter((x) => ok(x[1]) && x[1] !== to), q = HEAVY[o.n] || r.pick(l.length ? l : HEAVY), who = to || r.pick(KEYS.filter((k) => ok(k) && !this.who(k).low && k !== q[1])); return put(q[1], who, { item: q[0], size: 4, note: q[2], due: day + 2 }); }
       if (t === 'S') { const q = pickFrom(STOPPED); return q && put(q[1], q[2], { item: q[0], size: 2, stopped: true, note: q[3], due: day + 2 }); }
       if (t === 'Q') { const q = QUIET[(o.n ?? r.int(0, QUIET.length - 1)) % QUIET.length]; return ok(q[0]) && ok(q[1]) && ok(q[2]) ? put(q[0], q[1], { item: q[3], size: 1, quiet: CAST[q[2]].id, note: q[4], seenLine: q[5], due: day + 1 }) : null; }
       if (t === 'H') { const q = pickFrom(HOT); return q && put(q[1], q[2], { item: q[0], size: 2, hot: true, note: q[3] }); }
-      if (t === '?') { const keys = KEYS.filter((k) => ok(k) && k !== from), k = to || r.pick(keys), l = POST[k].label; return put(from || r.pick(keys.filter((x) => x !== k)), k, { item: 'a letter with no name on it', label: l[r.int(0, l.length - 1)], anon: true, due: day + 3 }); }
+      if (t === '?') { const keys = KEYS.filter((k) => ok(k) && k !== from && POST[k].label), k = to || r.pick(keys), l = POST[k].label; return put(from || r.pick(keys.filter((x) => x !== k)), k, { item: 'a letter with no name on it', label: l[r.int(0, l.length - 1)], anon: true, due: day + 3 }); }
       if (t === 'T') { const e = this._flagging(day); if (!e) return null; const giver = r.pick(keysNot(ok, e.key)); return put(giver, e.key, { item: 'a spare turn, in a tin', turn: true, by: Math.max(8, Math.floor(e.hour)), falls: e.hour, note: r.pick(TURN_NOTES) }); }
       return null;
     };
     const keysNot = (f, k) => KEYS.filter((x) => f(x) && x !== k);
     const piece = (p) => { const S1 = S, from = typeof p.from === 'function' ? p.from(S1) : p.from, to = typeof p.to === 'function' ? p.to(S1) : p.to; const j = this._add({ id: `p-${p.id}`, from: from ? CAST[from].id : null, to: CAST[to].id, item: p.what, size: p.size, state: 'table', day, due: day + 9, note: p.note, piece: p.id, sign: p.sign }); if (from) used.add(j.from); this.pieces[p.id] = { day }; };
-    const due = PIECES.filter((p) => !this.pieces[p.id] && day >= p.day && day < p.day + 8 && (!p.when || p.when(S, G.campaign)) && (typeof p.to === 'function' || ok(p.to)) && (!p.from || typeof p.from === 'function' || ok(p.from)));
-    const plan = PACKED[day];
+    const due = PIECES.filter((p) => !this.pieces[p.id] && day >= p.day && (p.any || day < p.day + 8) && (!p.when || p.when(S, G.campaign)) && (typeof p.to === 'function' || ok(p.to)) && (!p.from || typeof p.from === 'function' || ok(p.from)));
+    const plan = PACKED[day], over = KEYS.filter((k) => this.who(k)?.low && ok(k));
     if (plan) { for (const [a, b, t, o] of plan) if (a === '!') { const p = due.find((q) => q.id === b); if (p) piece(p); } else kind(a || null, b || null, t, { ...o }); return used; }
     if (day < 3 || day >= 100) return used;
     due.slice(0, 1).forEach(piece);
+    // one for the other side of the bridge, or from it; it can wait a day or two, and it had better
+    if (over.length) { const k = r.pick(over), here = KEYS.filter((x) => ok(x) && !this.who(x).low), out = r.next() < 0.7; kind(out ? r.pick(here) : k, out ? k : r.pick(here), out && r.next() < 0.3 ? 'P' : 'L', { due: day + 2 }); }
     // ordinary days: a few letters (two of them, if it can be managed, for the same door), a parcel, and something with a mind of its own
-    const alive = KEYS.filter(ok), any = (not) => { for (let i = 0; i < 20; i++) { const k = r.pick(alive); if (k !== not && !used.has(CAST[k].id)) return k; } return null; };
+    const alive = KEYS.filter((k) => ok(k) && !this.who(k).low), any = (not) => { for (let i = 0; i < 20; i++) { const k = r.pick(alive); if (k !== not && !used.has(CAST[k].id)) return k; } return null; };
     const letters = day < 6 ? 3 : 4; let door = null, last = null;
     for (let i = 0; i < letters; i++) { const same = i === 1 && door ? alive.filter((k) => CAST[k].home === door && k !== last) : null, to = same?.length ? r.pick(same) : r.pick(alive), from = any(to); if (!from) break; door ||= CAST[to].home; last = to; kind(from, to, 'L', i === 0 && r.next() < 0.75 ? { by: r.pick([7.5, 8, 8, 8.5, 9]) } : i === 2 && day > 18 && r.next() < 0.4 ? { sign: true } : {}); }
     const pool = [day >= 3 && 'G', day >= 6 && 'H', day >= 6 && 'S', day >= 11 && 'W', day >= 11 && '?', day >= 15 && 'Q', 'P'].filter(Boolean), odd = r.pick(pool), odd2 = r.pick(pool.filter((x) => x !== odd));
@@ -177,9 +179,9 @@ export class Courier {
   /** Somebody who is going to run down today, late enough in it to be reached first: { key, hour }. */
   _flagging(day) {
     const G = this.game, r = makeRng(day * 4241 + 7), list = G.events.fallen(day, G.reserveNow(), r), out = [];
-    for (const c of list) { const hour = 9 + r.next() * 8; if (hour > 10) out.push({ key: KEY_OF[c.dna.id], hour }); }
+    for (const c of list) { const hour = 9 + r.next() * 8; if (hour > 10 && !c.low) out.push({ key: KEY_OF[c.dna.id], hour }); }
     // before the falls begin in earnest: whoever leaks worst is living close to the edge already (see step)
-    if (!out.length) { const weak = G.citizens.filter((c) => !c.stopped && !G.campaign.needs(c) && ['elder', 'outcast', 'youth', 'scholar'].includes(c.arch)); if (weak.length) out.push({ key: KEY_OF[r.pick(weak).dna.id], hour: 12.8 + r.next() * 2.5 }); }
+    if (!out.length) { const weak = G.citizens.filter((c) => !c.stopped && !c.low && !G.campaign.needs(c) && ['elder', 'outcast', 'youth', 'scholar'].includes(c.arch)); if (weak.length) out.push({ key: KEY_OF[r.pick(weak).dna.id], hour: 12.8 + r.next() * 2.5 }); }
     return out.sort((a, b) => a.hour - b.hour)[0] || null;
   }
   /** Days go by in a summary. If they were spent carrying, what was waiting has gone where it was going. */
@@ -228,7 +230,7 @@ export class Courier {
   askLine(job) {
     const to = this.byId(job.to);
     if (job.ret) return `Since you’re going back that way… would you take ${job.item} to ${to.name.split(' ')[0]}? Tell them it’s my answer.`;
-    const hint = to.home ? `${to.home.name}, if they’re not about.` : 'They keep to the plaza.';
+    const hint = to.home ? `${to.home.name}, if they’re not about.` : to.low ? 'The red boat, over the canal. Knock on the side.' : 'They keep to the plaza.';
     return ASK[(job.ask + job.day) % ASK.length].replace('{item}', job.item).replace('{to}', to.name).replace('{hint}', hint);
   }
   /** What someone says with it in their hands. */
@@ -276,7 +278,9 @@ export class Courier {
 
   /* ------------------------------------------------------------ at doors */
 
-  /** Letters that can go through a slot from here, by building. */
+  /** Where somebody's letters go: a house's slot, a tin nailed up by the crates, a bucket on a boat. */
+  slotOf(c) { return c.home ? c.home.name : c.low ? 'boat' : 'crates'; }
+  /** Can it go through a slot? */
   through(j) { return this.size(j) === 1 && !j.sign && !j.turn && !j.quiet && !j.piece && !j.anon; }
   doorDrops() { return this.carrying().map((j) => ({ job: j, c: this.byId(j.to) })).filter(({ job, c }) => !this.through(job) && !job.sign && !job.turn && !job.quiet && !job.piece && !job.anon && c.home && !c.stopped && c.state === 'inside'); }
 
@@ -287,10 +291,10 @@ export class Courier {
     if (G.rooms.of(P.pos)) { if (G.room?.id === 'home') this.desk.interactables(offer, score); }
     else {
       // through the slot, all for this house at once
-      const slots = new Map(); for (const j of bag) if (this.through(j)) { const c = this.byId(j.to), b = c.home ? c.home.name : 'crates'; if (!slots.has(b)) slots.set(b, []); slots.get(b).push(j); }
+      const slots = new Map(); for (const j of bag) if (this.through(j)) { const c = this.byId(j.to), b = this.slotOf(c); if (!slots.has(b)) slots.set(b, []); slots.get(b).push(j); }
       for (const [name, js] of slots) {
-        const at = this.things.boxes.get(name); if (!at) continue; const house = name === 'crates' ? null : G.world.buildings.find((b) => b.name === name), stand = house ? house.door.stand : at, gone = js.every((j) => this.byId(j.to).stopped);
-        offer(Math.max(score(stand, 1.7), score(at, 1.7)) + 0.5, { label: gone ? `Post ${the(js[0].item)}, all the same` : js.length > 1 ? `Post ${['', '', 'both', 'all three', 'all four', 'all five'][js.length] || `all ${js.length}`} at ${name === 'crates' ? 'the crates' : name}` : house ? `Post ${the(js[0].item)} at ${name}` : `Put ${the(js[0].item)} in Corra’s tin`, act: () => this._post(js, at) });
+        const at = this.things.boxes.get(name); if (!at) continue; const house = this.byId(js[0].to).home, stand = house ? house.door.stand : at, tin = name === 'boat' ? 'Dob’s bucket' : 'Corra’s tin', gone = js.every((j) => this.byId(j.to).stopped);
+        offer(Math.max(score(stand, 1.7), score(at, 1.7)) + 0.5, { label: gone ? `Post ${the(js[0].item)}, all the same` : js.length > 1 ? `Post ${['', '', 'both', 'all three', 'all four', 'all five'][js.length] || `all ${js.length}`} ${house ? `at ${name}` : `in ${tin}`}` : house ? `Post ${the(js[0].item)} at ${name}` : `Put ${the(js[0].item)} in ${tin}`, act: () => this._post(js, at) });
       }
       for (const { job, c } of this.doorDrops()) {
         const s = c.home.door.stand; if (!job.hot || !job.cold) offer(score(s, 1.6) + 0.42, { label: `Knock for ${this.first(job.to)}`, act: () => this._knock(c, s) });
@@ -319,7 +323,7 @@ export class Courier {
   /* ------------------------------------------------------------ the apprentice */
 
   /** Give one thing to Tamsin to run round with. */
-  canSend(j) { return this.gains.has('tamsin') && !this.out && this.size(j) <= 2 && !j.sign && !j.quiet && !j.piece && !j.anon && !j.turn && !j.stopped && this.game.hour < 17 && ['tamsin'].every((k) => CAST[k].id !== j.to) && !this.byId(j.to).stopped; }
+  canSend(j) { return this.gains.has('tamsin') && !this.out && this.size(j) <= 2 && !j.sign && !j.quiet && !j.piece && !j.anon && !j.turn && !j.stopped && this.game.hour < 17 && CAST.tamsin.id !== j.to && !this.byId(j.to).low && !this.byId(j.to).stopped; }
   send(j) { j.state = 'tamsin'; delete j.ord; this.out = { job: j, at: this.game.hour + 1.2 + (j.item.length % 5) * 0.15, day: this.game.day }; }
   _tamsinBack(quiet) {
     const o = this.out; this.out = null; if (!o) return; const j = this.jobs.find((q) => q.id === o.job.id) || o.job; if (j.state !== 'tamsin') return; const late = j.by && o.at > j.by; this.complete(j, false, 'tamsin'); const t = this.who('tamsin'); if (t) this.game.bond(t, 1, 'round', true);
@@ -341,7 +345,7 @@ export class Courier {
   }
 
   /** Where the person this is for can be found now. */
-  whereTo(j) { const c = this.byId(j.to); if (c.stopped) return this.restingPlace(c).mark; if (this.through(j)) return c.home ? c.home.door.outside : this.things.tin; return c.awake || !c.home ? c.pos : c.home.door.outside; }
+  whereTo(j) { const c = this.byId(j.to); if (c.stopped) return this.restingPlace(c).mark; if (this.through(j)) return c.home ? c.home.door.outside : this.things.boxes.get(this.slotOf(c)) || c.pos; return c.awake || !c.home ? c.pos : c.home.door.outside; }
 
   /** Markers above people, edge arrows for off-screen recipients, and an eye over anyone who mustn't look. */
   update() {
@@ -359,8 +363,8 @@ export class Courier {
       if (!m || m.userData.icon !== kind) { if (m) this.group.remove(m); m = iconSprite(kind); this.group.add(m); this.markers.set(id, m); }
       const at = kind === 'deliver' && (c.stopped || this.through(j) || !c.awake) ? this.whereTo(j) : null;
       m.visible = eye ? c.awake && c.pos.distanceTo(G.player.pos) < 24 : !!at || c.awake;
-      if (at && (c.home || at !== c.pos)) m.position.copy(at).setY(2 + Math.sin(t * 2.5 + id.length) * 0.03);
-      else if (c.awake) m.position.copy(c.pos).setY(c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2.5 + id.length) * 0.03);
+      if (at && (c.home || at !== c.pos)) m.position.copy(at).setY((c.home ? c.home.door.outside.y : c.low ? at.y : 0) + 2 + Math.sin(t * 2.5 + id.length) * 0.03);
+      else if (c.awake) m.position.copy(c.pos).setY(c.pos.y + c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2.5 + id.length) * 0.03);
       if (kind === 'deliver') { m.userData.dim = j === nx ? 1 : 0.7; if (j === nx) G.arrows.put('next-door', 'deliver', m.position, c.name.split(' ')[0]); }
     }
   }
@@ -383,13 +387,14 @@ export class Courier {
   }
   heading() { const s = this.round.stride; return `<span>Satchel ${this.used}/${this.cap}</span>${s ? `<em class="stride" title="In step">${'◆'.repeat(s)}<i>${'◆'.repeat(5 - s)}</i></em>` : ''}`; }
   satchel(where) {
-    const bag = this.carrying(), nx = this.next(), row = (j) => { const c = this.byId(j.to), st = this.state(j); return `<li class="${j === nx ? 'next' : ''}"><b>${j.item}</b>${j.anon ? '' : ` for ${c.name}`}<small>${[c.stopped && !j.anon ? this.restingPlace(c).sub : j.anon ? '' : this.through(j) ? (c.home ? c.home.name : 'the tin by the crates') : where(c), st].filter(Boolean).join(' · ')}</small></li>`; };
+    const bag = this.carrying(), nx = this.next(), row = (j) => { const c = this.byId(j.to), st = this.state(j); return `<li class="${j === nx ? 'next' : ''}"><b>${j.item}</b>${j.anon ? '' : ` for ${c.name}`}<small>${[c.stopped && !j.anon ? this.restingPlace(c).sub : j.anon ? '' : this.through(j) ? (c.home ? c.home.name : c.low ? 'the red boat' : 'the tin by the crates') : where(c), st].filter(Boolean).join(' · ')}</small></li>`; };
     return bag.slice(0, 4).map(row).join('') + (bag.length > 4 ? `<li><small>and ${bag.length - 4} more</small></li>` : '') + this.dead.carried() + (this.out ? `<li><b>${this.out.job.item}</b> with Tamsin<small>on the run</small></li>` : '');
   }
   /** Something about the post that this person has been wanting to say. */
   remark(c) {
     const day = this.game.day, k = KEY_OF[c.dna.id];
     for (const p of PIECES) if (p.lapse && p.lapse[0] === k && ['lapse', 'held'].includes(this.pieces[p.id]?.end) && this.pieces[p.id].day < day && !this.pieces[p.id].said) { this.pieces[p.id].said = 1; return p.lapse[1]; }
+    for (const p of PIECES) if (p.after && p.after[0] === k && this.pieces[p.id]?.end === 'given' && this.pieces[p.id].day < day && !this.pieces[p.id].said) { this.pieces[p.id].said = 1; return p.after[1]; }
     const m = (c.memory || []).filter((e) => HEARD[e.kind] && !e.said && day - e.day <= 6 && (e.kind === 'clean' ? true : day > e.day)).pop(); if (!m) return null; m.said = true;
     const l = HEARD[m.kind], line = l[(c.dna.seed + m.day) % l.length], it = m.item ? the(m.item) : 'it'; const s = line.replaceAll('{it}', it).replaceAll('{x}', m.who ? this.first(m.who) : 'them'); return s[0].toUpperCase() + s.slice(1);
   }
