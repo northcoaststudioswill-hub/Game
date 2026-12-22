@@ -94,7 +94,7 @@
   // the portrait is live when the speaker is here to be seen: a small render of their own face, refreshed while they talk
   let liveFig = null;
   setInterval(() => { if (!liveFig || !$('dialog').classList.contains('show') || !S.gfx.bust) return; try { S.gfx.bust(liveFig, $('d-face')); } catch (e) { liveFig = null; } }, 110);
-  const CAST = { herald: 'guard', baker: 'folk5', keeper: 'folk1' };   // who plays those who speak from out of sight
+  const CAST = { mind: 'caelum', herald: 'guard', baker: 'folk5', keeper: 'folk1' };   // who plays those who speak from out of sight
   function portrait(who, expr) {
     const c = $('d-face'); if (c.width !== 168) { c.width = c.height = 168; }
     const sp = who === 'wren' ? S.actors.player : S.actors.npcs.find(n => n.id === who);
@@ -103,9 +103,9 @@
     const id = FACE[who];
     const bg = (gg, N) => { const gr = gg.createRadialGradient(N * 0.5, N * 0.4, 2, N * 0.5, N * 0.5, N * 0.7); gr.addColorStop(0, who === 'rowan' ? '#5a4a2a' : '#2e2858'); gr.addColorStop(1, '#100c20'); gg.fillStyle = gr; gg.fillRect(0, 0, N, N); };
     if (who === 'vael') { g.fillStyle = '#06040e'; g.fillRect(0, 0, 84, 84); const gr = g.createRadialGradient(42, 42, 14, 42, 42, 34); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.45, 'rgba(240,232,255,1)'); gr.addColorStop(1, 'rgba(138,106,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 84, 84); g.fillStyle = '#000'; g.beginPath(); g.arc(42, 42, 19, 0, 6.3); g.fill(); return; }   // the Eclipse: a black disc ringed in white fire
-    if (id && S.faces && S.faces.has(id)) { const p = S.faces.draw(id, null, bg); g.drawImage(p, 0, 0, 84, 84); }
-    else {   // no drawn portrait: one is taken in the studio, of them if they have been met, or of whoever they are cast as
-      const n = S.actors.npcs.find(q => q.id === who), L = n && n.fig && n.fig.L, cast = CAST[who] || who; if (L || S.rig.LOOKS[cast]) { try { if (S.gfx.headshot(who, L || S.rig.LOOKS[cast], expr, c)) return; } catch (e) { console.warn('portrait:', e); } g.setTransform(2, 0, 0, 2, 0, 0); }
+    {   // one is taken in the studio, of them as they look now if they have been met, or of whoever they are cast as: the same face she sees when they stand before her
+      const n = sp || S.actors.npcs.find(q => q.id === (CAST[who] || who)), L = n && n.fig && n.fig.L, cast = CAST[who] || who; if (L || S.rig.LOOKS[cast]) { try { if (S.gfx.headshot(who, L || S.rig.LOOKS[cast], expr, c)) return; } catch (e) { console.warn('portrait:', e); } g.setTransform(2, 0, 0, 2, 0, 0); }
+      if (id && S.faces && S.faces.has(id)) { const p = S.faces.draw(id, null, bg); g.drawImage(p, 0, 0, 84, 84); return; }   // (the drawn ones, if the studio cannot)
       bg(g, 84); g.fillStyle = '#1a1630'; g.beginPath(); g.ellipse(42, 90, 36, 28, 0, 0, 6.3); g.fill(); g.beginPath(); g.moveTo(42, 12); g.bezierCurveTo(70, 18, 66, 56, 62, 74); g.lineTo(22, 74); g.bezierCurveTo(18, 56, 14, 18, 42, 12); g.fill(); g.fillStyle = '#08060f'; g.beginPath(); g.ellipse(42, 46, 14, 20, 0, 0, 6.3); g.fill(); }   // no one she has ever seen: a hood, and the dark in it
   }
   // a line of dialogue: typed out, then a tap to go on
