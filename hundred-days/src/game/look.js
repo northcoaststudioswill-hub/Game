@@ -211,6 +211,12 @@ C.opaque_fragment += `
   gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(12.0)); // keeps a single hot sample from defeating the multisampling
 #endif
 `;
+// the glare of a lamp on wet stone rolls off instead of burning out
+C.lights_fragment_end += `
+#if defined( USE_FOG ) && defined( STANDARD ) && ! defined( USE_SKINNING )
+  if (uSurface.x > 0.002) { vec3 s = reflectedLight.directSpecular; reflectedLight.directSpecular = s / (1.0 + max(s.r, max(s.g, s.b)) * 2.2 * uSurface.x); }
+#endif
+`;
 C.lights_physical_fragment = SURFACE + C.lights_physical_fragment;
 // Lights that throw nothing here cost nothing here: lamps by day or out of reach, the Heartwell's shadow by day, and
 // the sun on faces turned away from it (three.js itself shades and filters shadows for all of them, everywhere).

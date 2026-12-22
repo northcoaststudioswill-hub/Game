@@ -66,7 +66,7 @@ function lib() {
   P.count = (detail) => { // layers and texture reads, scene then each post pass
     const post = G.post, V = r.getDrawingBufferSize(new THREE.Vector2()), out = { passes: {} }, auto = r.shadowMap.autoUpdate;
     out.draws = out.tris = 0; const shot = () => { const p = G.post.render; G.post.render = function (...a) { p.apply(this, a); out.draws += r.info.render.calls / 4; out.tris += r.info.render.triangles / 4; }; __step(4); delete G.post.render; }; shot(); // four real frames: shadow maps may take turns
-    { const ry = r.shadowMap.enabled; r.info.reset(); r.shadowMap.autoUpdate = false; const h = G.world.heart.light.shadow, n = h.needsUpdate, sn = G.sky.sun.shadow.needsUpdate; h.needsUpdate = false; G.sky.sun.shadow.needsUpdate = false; r.setRenderTarget(post.q.on ? post.t.scene : null); r.render(G.scene, G.camera); out.sceneDraws = r.info.render.calls; out.sceneTris = r.info.render.triangles; r.setRenderTarget(null); h.needsUpdate = n; G.sky.sun.shadow.needsUpdate = sn; r.shadowMap.enabled = ry; }
+    { const ry = r.shadowMap.enabled; r.info.reset(); r.shadowMap.autoUpdate = false; const h = G.world.heart.light.shadow, n = h.needsUpdate, sn = G.sky.sun.shadow.needsUpdate; h.needsUpdate = false; G.sky.sun.shadow.needsUpdate = false; r.setRenderTarget(post.t ? post.t.scene : null); r.render(G.scene, G.camera); out.sceneDraws = r.info.render.calls; out.sceneTris = r.info.render.triangles; r.setRenderTarget(null); h.needsUpdate = n; G.sky.sun.shadow.needsUpdate = sn; r.shadowMap.enabled = ry; }
     r.shadowMap.autoUpdate = false;
     const keep = [...mats()].map((m) => [m, m.blending, m.blendSrc, m.blendDst, m.blendEquation, m.blendSrcAlpha, m.blendDstAlpha, m.alphaToCoverage, m.premultipliedAlpha]);
     // the programs must be the ones the frame uses: warm the count target's variants first, then count
@@ -84,7 +84,7 @@ function lib() {
     for (const [m, ...k] of keep) [m.blending, m.blendSrc, m.blendDst, m.blendEquation, m.blendSrcAlpha, m.blendDstAlpha, m.alphaToCoverage, m.premultipliedAlpha] = k;
     r.setClearColor(old, oa); T.dispose();
     const px = V.x * V.y; out.postReads = 0;
-    if (post.q.on) {
+    if (post.t) {
       const pass = post._pass.bind(post); post._pass = (mat, target, source) => {
         pass(mat, target, source); const w = target ? target.width : V.x, h = target ? target.height : V.y, C = rt(w, h); C.texture.colorSpace = target ? '' : r.outputColorSpace; r.setRenderTarget(C); r.render(post.view, post.cam); setCount(true); r.setRenderTarget(C); r.render(post.view, post.cam); const [, n] = avg(C); setCount(false); C.dispose();
         out.passes[mat.name] = +(((out.passes[mat.name] || 0) + n * w * h / px)).toFixed(3); out.postReads += n * w * h / px; r.setRenderTarget(target);
@@ -145,7 +145,7 @@ function lib() {
     console.log(`scripted minute (${level}): tick median ${f(R.median, 2)} ms, slowest 1% ${f(R.p1, 1)} ms, over 8 ms ${R.over8}, over 16.7 ms ${R.over16}, over 50 ms ${R.over50}\n  worst [ms, frame]: ${JSON.stringify(R.worst)}`);
     await browser.close(); return;
   }
-  console.log('view      level     draws  tris K (scene)   layers  reads/px scene+post   soft ms   near citizens K');
+  console.log('view      level     draws  tris K (scene)   layers  reads/px scene+post   soft ms   near citizens K   (640x400)');
   for (const level of levels) {
     let page = await open(level, true); out[level] = { load: page.loadMs };
     for (const [name, v] of Object.entries(VIEWS)) {

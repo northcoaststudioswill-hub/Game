@@ -293,6 +293,8 @@ export class Kit {
   /** Geometry of a bin's steady ('idx'), fading ('idf') or shadow ('sh') triangles; `share` reuses its vertices. */
   geometry(b, list = 'idx', share = null) {
     const g = new THREE.BufferGeometry(), A = (a, s, norm) => new THREE.BufferAttribute(a, s, norm), count = { idx: b.ni, idf: b.nf, sh: b.ns }[list], ix = b[list].slice(0, count);
+    // last made, first drawn: trimmings and furniture before the walls they stand against, so less of the wall is shaded twice
+    if (list === 'idx') for (let i = 0, j = count - 3; i < j; i += 3, j -= 3) for (let k = 0; k < 3; k++) { const t = ix[i + k]; ix[i + k] = ix[j + k]; ix[j + k] = t; }
     if (share) for (const a of list === 'sh' ? ['position', 'aFx', 'aMat'] : Object.keys(share.attributes)) g.setAttribute(a, share.attributes[a]);
     else {
       g.setAttribute('position', A(b.pos.slice(0, b.n * 3), 3)); g.setAttribute('normal', A(b.nrm.slice(0, b.n * 4), 4, true)); g.setAttribute('uv', A(b.uv.slice(0, b.n * 2), 2));

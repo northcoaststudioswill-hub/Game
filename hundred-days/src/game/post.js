@@ -134,11 +134,21 @@ void main() {
     vec4 q = texture2D(tMap, uv); float sz = unpackZ(q.gb), gap = c.w - sz;
     if (gap > 0.0 && gap < 0.35 + t * 0.35 && q.a < 0.5) {
       float edge = smoothstep(0.0, 0.08, min(uv.x, 1.0 - uv.x)) * smoothstep(0.0, 0.08, 1.0 - uv.y);
-      gl_FragColor = vec4(min(texture2D(tScene, uv).rgb, vec3(1.1)), clamp(amount * edge, 0.0, 0.75)); return;
+      vec3 lit = texture2D(tScene, uv).rgb; lit *= 0.92 / (1.0 + 0.7 * max(lit.r, max(lit.g, lit.b))); // lamps and the core glow in it, they don't burn
+      gl_FragColor = vec4(lit, clamp(amount * edge, 0.0, 0.72)); return;
     }
     t = t * 1.28 + 0.05;
   }
 }`;
+
+// what the stones scatter: across a little, down the picture more. Weighed by how much each point reflects, so walls and feet lend nothing
+const MIRROR_BLUR = /* glsl */`
+uniform sampler2D tMap; uniform vec2 uDir; varying vec2 vUv;
+void main() {
+  vec4 c = texture2D(tMap, vUv); if (c.a <= 0.0) { gl_FragColor = vec4(0.0); return; }
+  vec3 s = c.rgb * c.a; float w = 1.0, n = c.a;
+  for (int i = -4; i <= 4; i++) { if (i == 0) continue; float k = exp(-float(i * i) * 0.13); vec4 q = texture2D(tMap, vUv + uDir * float(i)); if (q.a <= 0.0) continue; s += q.rgb * q.a * k; n += q.a * k; w += k; }
+  gl_FragColor = vec4(s / n, n / w);}`;
 
 const FOCUS_IN = /* glsl */`
 uniform sampler2D tMap, tScene; uniform vec4 uFocus; varying vec2 vUv; // depth, range, amount
@@ -254,7 +264,9 @@ export class Post {
     const T = this.t;
     if (T && T.scene.width === w && T.scene.height === h) return T;
     this._free();
-    const q = this.q, dense = h / innerHeight > 1.6, samples = Math.min(this.maxSamples, dense ? Math.min(2, q.samples) : q.samples);
+    const q = this.q, dense = h / innerHeight > 1.6, // twice the screen's own pixels needs half the smoothing
+      samples = Math.min(this.maxSamples, dense ? Math.min(2, q.samples) : q.samples);
+    this.samples = samples;
     if (!q.on) { // finished colours, as if drawn to the screen: three.js puts the tone curve in the materials for a target marked like this
       const scene = new THREE.WebGLRenderTarget(w, h, { samples, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: this.r.outputColorSpace, internalFormat: 'RGBA8' }); scene.isXRRenderTarget = true;
       return (this.t = { scene });
@@ -267,7 +279,7 @@ export class Post {
     const bytes = { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
     const t = this.t = { scene, aoA: at(2, bytes), aoB: at(2, bytes), g4: at(4, light), g8: at(8, light), g16: at(16, light), g32: at(32, light), u16: at(16, light), u8: at(8, light), u4: at(4, light) };
     if (q.shafts) { t.shafts = at(4, { type: THREE.UnsignedByteType }); t.shaftsB = at(4, { type: THREE.UnsignedByteType }); }
-    if (q.mirror) t.mirror = at(2);
+    if (q.mirror) { t.mirror = at(2); t.mirrorB = at(2); }
     if (q.dof) { t.focA = at(2); t.focB = at(2); }
     return t;
   }
@@ -289,7 +301,7 @@ export class Post {
     else {
       go(this._mat('ao', AO, { SAMPLES: q.ao, TURNS: q.ao > 7 ? '4.0' : '2.0' }), T.aoA); go(this._mat('aoBlur', AO_BLUR), T.aoB); go(this._mat('first', DOWN, { FIRST: '' }), T.g4); go(this._mat('down', DOWN), T.g8); go(this._mat('up', UP), T.u8);
       if (q.shafts) { go(this._mat('shafts', SHAFTS), T.shafts); go(this._mat('soften', DOWN), T.shaftsB); }
-      if (q.mirror) go(this._mat('mirror', MIRROR), T.mirror);
+      if (q.mirror) { go(this._mat('mirror', MIRROR), T.mirror); go(this._mat('mirrorBlur', MIRROR_BLUR), T.mirrorB); }
       if (q.dof) { go(this._mat('focusIn', FOCUS_IN), T.focA); go(this._mat('focus', FOCUS_BLUR), T.focB); }
       go(this._mat('final', FINAL, this._defs()), null);
     }
@@ -357,7 +369,8 @@ export class Post {
     const wet = q.mirror && S.uSurface.value.x > 0.03;
     if (wet) {
       u.uInvView.value.copy(cam.matrixWorld); u.uProjView.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-      this._pass(this._mat('mirror', MIRROR), T.mirror, T.aoA); u.tMirror.value = T.mirror.texture;
+      this._pass(this._mat('mirror', MIRROR), T.mirror, T.aoA); const soak = this._mat('mirrorBlur', MIRROR_BLUR);
+      u.uDir.value.set(1.1 / T.mirror.width, 0); this._pass(soak, T.mirrorB, T.mirror); u.uDir.value.set(0, 1.7 / T.mirror.height * Math.max(1, T.mirror.height / 400)); this._pass(soak, T.mirror, T.mirrorB); u.tMirror.value = T.mirror.texture;
     }
     // conversations: everything well behind the speakers goes soft
     const soft = q.dof && talk > 0.02;

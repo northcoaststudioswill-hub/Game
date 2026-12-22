@@ -851,7 +851,7 @@ function tick(now) {
   updateScene(scene); sortFrom(camera);
   G.stats.ms = G.stats.ms * 0.9 + (performance.now() - t0) * 0.1;
   G.post.render(G.sky, { talk: T.on?.plan ? smooth01(T.in) : 0, focus: T.on?.plan ? T.face.distanceTo(camera.position) : 3.5, mist: Math.max(G.weather.level, 1 - Math.min(1, Math.abs(hour - 5.8) / 1.6)) });
-  G.ui.after(canvas, camera);
+  G.ui.after(canvas, camera); G.world.fadeLevels = G.post.samples > 3 ? 4 : 2;
   if (unshow || G.unpolished.length) if (!G.finishing && G.frame % 3 === 0) polish();
   autoQuality(gap, performance.now() - t0, paused);
   if (++G.frame % 6 === 0) updateHud(it);

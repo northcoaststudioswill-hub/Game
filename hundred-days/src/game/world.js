@@ -117,7 +117,7 @@ export class District {
     this.glow = shared.uGlow.value;
     this.solids = [];
     this.props = [{ caps: [], fade: 1 }]; // id 0 never fades
-    this.fades = shared.uFade.value.fill(1);
+    this.fades = shared.uFade.value.fill(1); this.fadeLevels = 4; // samples per pixel, set by the picture quality
     this.time = 0; this.age = -1;
     this.focus = new THREE.Vector3(0, 0, 99);
     this.k = new Kit(); this.k.rng = makeRng(seed * 7 + 1); this.k.smokes = [];
@@ -814,7 +814,9 @@ export class District {
           if (f < want) want = f;
         }
       }
-      if (want < 0.18) want = 0; // so little of it left is only a grain over what's behind
+      // Rest only on whole numbers of samples (half, a quarter ...): anything between them shows as a grain that stays
+      // for as long as the camera stands still. A little reluctance keeps it from hopping between two of them.
+      const L = this.fadeLevels; if (want > 0 && want < 1) { if (p.aim === undefined || Math.abs(want - p.aim) > 0.68 / L) p.aim = Math.round(want * L) / L; want = p.aim; } else p.aim = want;
       if (want !== p.fade) {
         p.fade = snap ? want : p.fade + (want - p.fade) * (want < p.fade ? out : back);
         if (Math.abs(p.fade - want) < 0.004) p.fade = want;

@@ -587,7 +587,7 @@ export const PIECES = {
         if (!far && (it.fasten === 'laces' || it.height === 'ankle')) { const top = Math.min(topY - 0.008 * H, yJ + 0.1 * H); for (let i = 0; i < 6; i++) { const y0 = lerp(yJ + 0.03 * H, top, i / 6), y1 = lerp(yJ + 0.03 * H, top, (i + 1) / 6); for (const s of [1, -1]) { const P = [], Ww = []; for (let k = 0; k <= 3; k++) { const a = lerp(-0.42, 0.42, k / 3) * s, y = lerp(y0, y1, k / 3), p = shaft.at(a, y, V()); p.addScaledVector(shaft.normal(a, y, V()), 0.0018); P.push(p); Ww.push(wF(0, y)); } C.cord(P, Ww, 0.0012 * H, finish('#c9b48c', 'cotton'), { sides: 3 }); } } }
         if (!far && it.fasten === 'buckles') for (const u of [0.12, 0.42, 0.9]) { const y = lerp(yJ + 0.034 * H, topY, u); O.cuff(shaft, y - 0.005 * H, y + 0.005 * H, t, { lift: 0.0028 }); C.solid(torus(0.006 * H, 0.0013 * H, 4, 4), O.metal, wF(0, y), seatOn(shaft, sx * 1.25, y, 0.004)); }
         if (it.cloth) O.thick([sh], over + 0.006 * H);
-        O.thick([sh], over + 0.005 * H);
+        O.thick([sh], over + (it.cuff === 'yes' ? 0.0115 : 0.005) * H); // a turned-down cuff stands out: coat fronts go round it
         if (it.height === 'knee' || O.legs) O.hide('shin_' + sd);
       } else if (!far) { C.solid(rbox(0.014 * H, 0.0035 * H, 0.013 * H, 0.001), O.metal, [ft, 1], new THREE.Matrix4().makeRotationX(0.5).setPosition(cx, yJ + 0.0015 * H, 0.043 * H)); }
       O.thick([ft], 0.008);
