@@ -42,7 +42,7 @@ function grime(base, o = {}) {
     let own = 7; const mine = () => { own = (own * 16807) % 2147483647; return own / 2147483647; };   // for what is new here, so the shared sequence is left alone
     const joints = []; joints.n = o.joints;
     const marks = [];
-    for (let i = 0; i < (o.blots ?? 500); i++) { const k = rnd(), a = (k > 0.55 ? 0.05 : 0.13) * rnd(), x = rnd() * w, y = rnd() * h, sw = 2 + rnd() * (o.size ?? 22), sh = 1 + rnd() * (o.size ?? 22) * 0.6; marks.push([k > 0.55 ? 0 : 1, a, x, y, sw * 1.7, sh * 2.1, i % 3]); }
+    for (let i = 0; i < (o.blots ?? 500); i++) { const k = rnd(), a = (k > 0.55 ? 0.05 : 0.13) * rnd(), x = rnd() * w, y = rnd() * h, sw = 2 + rnd() * (o.size ?? 22), sh = 1 + rnd() * (o.size ?? 22) * 0.6; marks.push([k > 0.55 ? 0 : 1, a, x, y, 6 + sw * 2.1, 9 + sh * 3.6, i % 3]); }
     const streaks = []; if (o.streaks) for (let i = 0; i < o.streaks; i++) { const x = rnd() * w; streaks.push([x, 2 + rnd() * 6, h * (0.3 + rnd() * 0.7)]); }
     if (o.joints) { const n = o.joints; for (let r = 0; r < n; r++) { const y = r * h / n; for (let x = (r % 2) * (w / n / 2); x < w; x += w / n * (0.8 + rnd() * 0.5)) joints.push([x, y]); } }
     // each stone its own shade, a lit top edge and a dark foot
@@ -51,7 +51,7 @@ function grime(base, o = {}) {
       g.fillStyle = v > 0.5 ? `rgba(255,240,220,${(v - 0.5) * 0.12})` : `rgba(0,0,0,${(0.5 - v) * 0.3})`; g.fillRect(x, y, nx - x, hh);
       g.fillStyle = 'rgba(255,240,220,.07)'; g.fillRect(x + 1, y + 1, nx - x - 2, 2); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + 1, y + hh - 3, nx - x - 2, 2);
     });
-    for (const [k, a, x, y, sw, sh, v] of marks) { g.globalAlpha = Math.min(1, a * 3); const e = stain(k)[v]; g.drawImage(e, x, y, sw, sh); if (x + sw > w) g.drawImage(e, x - w, y, sw, sh); if (y + sh > h) g.drawImage(e, x, y - h, sw, sh); }
+    for (const [k, a, x, y, sw, sh, v] of marks) { g.globalAlpha = a * 1.5; const e = stain(k)[v]; g.drawImage(e, x, y, sw, sh); if (x + sw > w) g.drawImage(e, x - w, y, sw, sh); if (y + sh > h) g.drawImage(e, x, y - h, sw, sh); }
     g.globalAlpha = 1;
     // fine grit, so a wall close to the camera isn't a smooth sheet
     for (let i = 0; i < 700; i++) { const v = mine(); g.fillStyle = v > 0.5 ? 'rgba(255,240,220,.05)' : 'rgba(0,0,0,.11)'; g.fillRect(mine() * w, mine() * h, 1, 1); }
