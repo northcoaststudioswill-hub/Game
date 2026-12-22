@@ -6,6 +6,7 @@ import { mendTide, MAXTIDE } from './tides.js';
 import { mendMast } from './forge.js';
 import { mendRoad, mendRoadLed } from './road.js';
 import { mend as mendKid } from './kid.js';
+import { mend as mendTale } from './tale.js';
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null),
   num = (v, d, a = -1e9, b = 1e9) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d),
   only = (L, T) => [...new Set((Array.isArray(L) ? L : []).filter((k) => Object.hasOwn(T, k)))],
@@ -85,5 +86,6 @@ export function mendLedger(l) {
     ...(l.road ? { road: mendRoadLed(l.road) } : {}),
     mast: mendMast(l.mast),
     ...(l.kid ? { kid: mendKid(l.kid) } : {}),
+    ...(l.tale ? { tale: mendTale(l.tale) || undefined } : {}),
   };
 }

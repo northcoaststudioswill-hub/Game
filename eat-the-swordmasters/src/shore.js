@@ -173,7 +173,11 @@ export class Shore {
     const c = this.c,
       nu = c.home.filter((k) => !(this.S.said[k] || {}).s?.length);
     $('sh-t').textContent = T.placeName(c);
-    $('sh-s').textContent = nu.length ? T.talkOf(nu[0]).here : this.kept ? this.kept.hint() : '';
+    $('sh-s').textContent = nu.length
+      ? T.talkOf(nu[0]).here
+      : this.kept && !(this.story && this.story.slip) // once there is writing in the sand, that is the one line there is
+        ? this.kept.hint()
+        : '';
     $('sh-name').className = 'on';
     this.nameT = 4;
     this.giftUI();
@@ -619,7 +623,8 @@ gl_FragColor=vec4(q,1.);}`,
       name: () => MASTERS[k].name,
       desc: () => '',
       verb: () => (this.act && !this.act.done && this.act.m.who.includes(k) ? 'Listen to' : 'Talk to'),
-      new: () => (this.act && !this.act.done && this.act.m.who.includes(k)) || T.waiting(this.c, k),
+      new: () =>
+        (this.act && !this.act.done && this.act.m.who.includes(k)) || !!(this.story && this.story.has(k)) || T.waiting(this.c, k),
       use: () => this.talkTo(k),
     });
     return A;
@@ -1507,6 +1512,7 @@ gl_FragColor=vec4(q,1.);}`,
         null,
       );
     }
+    if (this.story && this.story.talk(k)) return;
     const r = T.talk(this.c, k),
       A = this.who(k);
     this.S.walk = k; // the last person you spoke to is the one who walks you to the stair

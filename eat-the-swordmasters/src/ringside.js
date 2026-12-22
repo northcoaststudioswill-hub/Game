@@ -232,7 +232,7 @@ export class Ringside {
     c.world.set(...this.scene(f.s));
     c.dress(o.sim);
     const k = f.s.k === 'r' ? f.s.foes.flat().find((q) => MASTERS[q] || q === 'pell') : f.s.a[0];
-    c.A.music(MASTERS[k] || k === 'pell' ? k : c.world.id, 2);
+    c.A.music(f.tune || (MASTERS[k] || k === 'pell' ? k : c.world.id), 2);
     if (f.k === 'drill') {
       f.coach = new Coach(o.sim);
       f.speed = f.speed || 1;
@@ -305,6 +305,7 @@ export class Ringside {
   result(f, won) {
     this.ended();
     if (this.c.sim() instanceof RingSim) won = this.c.sim().won === 1;
+    if (f.k === 'tale') return f.then(won); // part of somebody's story, and no business of the slates
     const c = this.c,
       sim = c.sim(),
       g = this.g,
