@@ -16,7 +16,8 @@ const ang = (dx, dz) => Math.atan2(dx, dz);
 export class Sim {
   constructor(o = {}) {
     this.seed = o.seed ?? 1;
-    this.diff = DIFFS[o.diff || 'swim'];
+    this.diff = DIFFS[o.diff] || DIFFS.swim;
+    this.assist = 1; // parry window multiplier from the options
     this.ev = [];
     this.t = 0;
     this.gt = 0;
@@ -93,7 +94,7 @@ export class Sim {
   }
   get parryWin() {
     const p = this.p;
-    return 0.17 * this.diff.parry * (p.mut.eye ? 1.35 : 1) * (p.lesson.reed ? 1.45 : 1);
+    return 0.17 * this.assist * this.diff.parry * (p.mut.eye ? 1.35 : 1) * (p.lesson.reed ? 1.45 : 1);
   }
   get meterCap() {
     return this.p.meterMax + (this.p.lesson.lamp ? 1 : 0);
@@ -226,21 +227,27 @@ export class Sim {
   step(inp) {
     const p = this.p;
     this.t += DT;
-    if (inp.guardP) {
-      p.buf = 'guard';
-      p.bufT = 0.16;
-    }
-    if (inp.atk) {
+    // a defensive press outranks a cut or an art pressed with it or waiting, and waits long enough to outlast being hurt or a dash
+    const def = p.buf === 'guard' || p.buf === 'dash';
+    if (inp.atk && !def) {
       p.buf = 'atk';
       p.bufT = 0.26;
     }
-    if (inp.dash) {
-      p.buf = 'dash';
-      p.bufT = 0.2;
-    }
-    if (inp.tech) {
+    if (inp.tech && !def) {
       p.buf = 'tech';
       p.bufT = 0.2;
+    }
+    if (inp.guardP) {
+      if (this.lateParry()) p.buf = null;
+      else {
+        p.buf = 'guard';
+        p.bufT = 0.27;
+      }
+    }
+    if (inp.dash) {
+      p.buf = 'dash';
+      p.bufT = 0.27;
+      p.dashTo = inp.dashTo ?? null;
     }
     if (this.stop > 0) {
       this.stop -= DT;
@@ -303,12 +310,12 @@ export class Sim {
     const ml = hyp(inp.mx, inp.mz),
       mx = ml > 1 ? inp.mx / ml : inp.mx,
       mz = ml > 1 ? inp.mz / ml : inp.mz,
-      moving = ml > 0.15,
-      dir = moving ? ang(mx, mz) : null;
-    let sp = 0;
+      moving = ml > 0.15;
+    let dir = moving ? ang(mx, mz) : null,
+      sp = 0;
     const canAct = p.st === 'free' || p.st === 'guard' || (p.st === 'atk' && p.t > p.c.pre + p.c.act);
     // parry and dash cancel everything except being hurt, so the game never ignores a defensive press
-    if (p.buf === 'guard' && (canAct || p.st === 'atk')) {
+    if (p.buf === 'guard' && (canAct || p.st === 'atk' || p.st === 'cast')) {
       p.buf = null;
       p.st = 'guard';
       p.t = 0;
@@ -318,8 +325,9 @@ export class Sim {
       const e = this.threat();
       if (e) p.a = ang(e.x - p.x, e.z - p.z);
       this.emit('guard', {});
-    } else if (p.buf === 'dash' && p.dash > 0 && (canAct || p.st === 'atk')) {
+    } else if (p.buf === 'dash' && p.dash > 0 && (canAct || p.st === 'atk' || p.st === 'cast')) {
       p.buf = null;
+      dir = p.dashTo ?? dir;
       p.dash--;
       if (p.dashCd <= 0) p.dashCd = p.mut.slick ? 0.32 : 0.55;
       p.st = 'dash';
@@ -373,6 +381,12 @@ export class Sim {
         this.emit('swing', { n: p.combo, a: p.a, c: p.c });
       }
     }
+    // still holding the button after a parry, a dash or a cut: keep blocking. Only a fresh press can parry.
+    if (p.st === 'free' && inp.guard && p.buf == null) {
+      p.st = 'guard';
+      p.win = this.parryWin;
+      p.t = p.win + DT;
+    }
     if (p.st === 'free') {
       sp = 6.3;
       if (moving) p.a += clamp(wrap(dir - p.a), -0.3, 0.3);
@@ -422,7 +436,7 @@ export class Sim {
       }
       if (p.t > 0.42 && !e.ate) {
         e.ate = true;
-        this.bite(e);
+        if (this.alive(e)) this.bite(e);
       }
       if (p.t > 0.62) {
         p.st = 'free';
@@ -580,7 +594,7 @@ export class Sim {
       }
   }
   hurt(e, dmg, post, a, how) {
-    if (!this.alive(e)) return;
+    if (!this.alive(e) || this.p.st === 'dead') return;
     if (e.st === 'broken') dmg *= 1.5;
     if (this.p.lesson.puppet && e.hp >= e.max && how !== 'ink') dmg *= 1.7;
     if (this.nurseOf(e)) {
@@ -613,6 +627,7 @@ export class Sim {
       const n = e.k === 'first' ? (e.hp < e.max * 0.34 ? 3 : e.hp < e.max * 0.67 ? 2 : 1) : e.hp < e.max * 0.55 ? 2 : 1;
       if (n > e.phase) {
         e.phase = n;
+        e.y = 0;
         e.atk = null;
         e.st = 'roar';
         e.t = 0;
@@ -630,6 +645,7 @@ export class Sim {
         e.t = 0;
         e.stagT = heavy ? 0.42 : 0.26;
         e.atk = null;
+        e.y = 0;
       }
       const kb = (heavy ? 7 : 3.4) * (e.d.heavy ? 0.3 : 1);
       e.vx = Math.sin(a) * kb;
@@ -643,6 +659,7 @@ export class Sim {
   brk(e) {
     e.st = 'broken';
     e.t = 0;
+    e.y = 0;
     e.bit = e.ate = false;
     e.atk = null;
     e.post = e.postMax;
@@ -741,6 +758,7 @@ export class Sim {
           if (!e.master) {
             e.st = 'stag';
             e.stagT = 1;
+            e.y = 0;
             e.t = 0;
             e.atk = null;
           }
@@ -791,7 +809,7 @@ export class Sim {
   // returns 'miss' | 'parry' | 'guard' | 'hurt'
   strike(dmg, red, from, sx, sz) {
     const p = this.p;
-    if (p.st === 'dead') return 'miss';
+    if (p.st === 'dead' || this.state === 'choice') return 'miss';
     if (p.st === 'dash' || p.inv > 0) {
       if (p.st === 'dash' && !p.slipped) {
         p.slipped = true;
@@ -813,8 +831,25 @@ export class Sim {
       this.damage(d, a, true);
       return 'guard';
     }
+    const hp = p.hp,
+      streak = p.streak;
     this.damage(dmg, a, false);
+    p.late = red && !p.mut.tongue ? null : { t: this.t, d: hp - p.hp, a, from, dmg, streak };
     return 'hurt';
+  }
+  // A parry pressed up to 50 ms after the hit still counts: about what a screen and a thumb add between seeing and pressing.
+  lateParry() {
+    const p = this.p,
+      L = p.late;
+    p.late = null;
+    if (!L || p.st !== 'hurt' || this.t - L.t > 0.05 * this.assist + 1e-6 || p.lastGuard < 0.32) return false;
+    p.hp += L.d;
+    this.stats.hurt -= L.d;
+    p.streak = L.streak;
+    p.inv = 0.1;
+    this.parried(L.a);
+    if (L.from && this.enemies.includes(L.from)) this.deflected(L.from, L);
+    return true;
   }
   parried(a) {
     const p = this.p;
@@ -1088,6 +1123,7 @@ export class Sim {
         e.st = 'stag';
         e.t = 0;
         e.stagT = 0.6;
+        e.y = 0;
         e.atk = null;
         e.vx = -Math.sin(e.a) * 5;
         e.vz = -Math.cos(e.a) * 5;
