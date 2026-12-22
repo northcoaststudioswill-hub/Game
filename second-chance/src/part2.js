@@ -509,8 +509,8 @@
       ['vo', 'At dusk the fog came up off the river, and with it the feeling of a bill on the mat that nobody has opened yet.', () => F.burned],
       ['vo', 'At dusk the fog came up off the river, and with it the feeling of having been paid for something I\'d rather not have sold.', () => !F.burned]] },
     { at: [-11.2, 1.6, 12.8], look: [-5.6, 1.35, 10.9], to: [-10.8, 1.6, 12.6], lookTo: [-8.2, 1.35, 10.3], fov: 40,
-      setup: () => { pl.place(-3.6, 0, 11.4, -PI * 0.6); pl.setState('scripted'); pl.scriptRate = 12; pl.script = t => P.run(t * 6.5, 0.32); },
-      tick: (t, dt, dur) => { const k = SC.clamp(t / dur, 0, 1); pl.pos.x = -3.6 - 5.4 * k; pl.pos.z = 11.4 - 1.2 * k; }, lines: [
+      setup: () => { pl.place(-3.6, 0, 10.8, -PI * 0.6); pl.setState('scripted'); pl.scriptRate = 12; pl.script = t => P.run(t * 6.5, 0.32); },
+      tick: (t, dt, dur) => { const k = SC.clamp(t / dur, 0, 1); pl.pos.x = -3.6 - 5.4 * k; pl.pos.z = 10.8 - 1.2 * k; }, lines: [
       ['vo', 'So I went down to Nell\'s. When the fog comes in like that, I like to be somewhere with coffee and witnesses.']] }] }));
   SC.cineDef('tue.open', () => ({ title: 'Tuesday: the cold open', music: 'street', shots: [
     { card: 'TUESDAY  \u00b7  11:20 PM  \u00b7  FERRY STREET', at: [9, 1.7, 9.2], look: [-9.2, 3.4, 17.9], to: [6, 1.8, 9.8], fov: 44, lines: [
