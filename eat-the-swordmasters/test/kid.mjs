@@ -222,6 +222,10 @@ export function rooms(sk, q, N, ev = {}) {
           sim.ev.length = 0;
           const k = sim.kid;
           if (k) {
+            if (k.st !== 'now' && k.st !== 'thrown') {
+              ev.frames = (ev.frames || 0) + 1;
+              if (k.z > p.z && k.z - p.z < 1.5 && Math.abs(k.x - p.x) < 0.75) ev.before = (ev.before || 0) + 1;
+            }
             // is it standing on somebody else's mark at the moment it lands?
             for (const e of sim.enemies)
               if (e.st === 'glint' && e.atk && e.atk.shape && sim.glint - e.t < 0.02 && e.mk !== k) {
@@ -368,7 +372,13 @@ if (what === 'duel') {
   ok('every lesson', K.LESSONS_.every((h) => lessons[h]), K.LESSONS_.filter((h) => !lessons[h])); // prettier-ignore
   // the three that need an unusual hunt
   const odd = (d, o) => K.habit(K.blank(), { kill: 40, ...d }, { how: 'won', time: 400, ...o }, () => 0.01);
-  ok('and the odd ones', odd({ parry: 60, slip: 1 }) === 'wait' && odd({}, { bare: 1 }) === 'bare' && odd({ hurt: 600 }) === 'limp' && odd({}, { time: 120 }) === 'fast');
+  ok(
+    'and the odd ones',
+    odd({ parry: 60, slip: 1 }) === 'wait' &&
+      odd({}, { bare: 1 }) === 'bare' &&
+      odd({ hurt: 600 }) === 'limp' &&
+      odd({}, { time: 120 }) === 'fast',
+  );
   const M = [...T.MOMENTS, ...T.ROWS].map((m) => m.id),
     miss = M.filter((m) => !said[m]);
   ok(`${M.length} moments, all of them reachable`, !miss.length, miss);
@@ -493,6 +503,11 @@ if (what === 'duel') {
     'it hits, falls, gets up, dodges, answers',
     ['hit', 'bite', 'toss', 'down', 'up', 'slip', 'parry', 'saved', 'both'].every((k) => ev[k]),
     ev,
+  );
+  ok(
+    'it is hardly ever between you and the camera',
+    ev.before / ev.frames < 0.04,
+    `${((ev.before / ev.frames) * 100).toFixed(1)}% of the time`,
   );
   // it never finishes anybody
   const sim = new Sim({ seed: 5 });

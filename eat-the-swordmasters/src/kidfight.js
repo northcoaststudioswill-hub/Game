@@ -335,12 +335,16 @@ export function step(S) {
 }
 // people are solid to it. It is not solid to them
 function shove(S, k, p) {
+  // and never in front of you, from where the camera is
+  const sx = k.x - p.x,
+    sz = k.z - p.z;
+  if (k.st !== 'now' && sz > 0 && sz < 2.1 && Math.abs(sx) < 1.35) k.x += (sx >= 0 ? 1 : -1) * 5.5 * DT;
   for (const o of [p, ...S.enemies]) {
     if (o.st === 'dead' || o.y > 0.6 || o.off) continue;
     const dx = k.x - o.x,
       dz = k.z - o.z,
       d = hyp(dx, dz) || 0.01,
-      m = (o === p ? 0.95 : o.r + 0.35) - d;
+      m = (o === p ? 1.1 + 0.08 * k.q.age : o.r + 0.35) - d;
     if (m > 0) ((k.x += (dx / d) * m * 0.5), (k.z += (dz / d) * m * 0.5));
   }
 }

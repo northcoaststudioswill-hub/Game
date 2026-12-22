@@ -118,6 +118,7 @@ export class Kid {
     A.top = () => [1.5, 2.2, 2.4, 2.95][k.age] * A.S + A.y;
     A.o.act = 'idle';
     this.ai = { do: 'idle', t: 0.8, way: null };
+    this.row = T.row(k, this.ctx(S));
     this.cloth(S, x + (S.tall ? 1.5 : 1.7), z + (S.tall ? 0.9 : 0.4));
     if (k.age > 1) this.oldstick(S, x - 1.1, z - 0.7);
     A.thing = S.thing({
@@ -422,7 +423,7 @@ export class Kid {
       return;
     }
     // it is coming with you
-    if (this.up) {
+    if (this.up && !this.row) {
       const [sx, sz] = S.L.stair;
       if (this.go(S, A, sx + 1.15, sz + 1.75, 5.2, dt)) {
         A.a = k.mood === 'itchy' ? 0.3 * sin(t * 5) : 0;
@@ -459,6 +460,19 @@ export class Kid {
           this.say(any(['All right.', 'You can stay.', 'You breathe loudly.']), A);
           S.fresh();
         }
+      }
+      return;
+    }
+    // two people have hold of it, and it is waiting for somebody to come and settle it
+    if (this.row && k.said[this.row.id]) this.row = null;
+    const lead = this.row && S.who(this.row.who[0]),
+      than = this.row && S.who(this.row.who[1]);
+    if (lead && than) {
+      const a = atan2(than.x - lead.x, than.z - lead.z),
+        d = (lead.thing ? lead.thing.r : 0.8) + 1.1;
+      if (this.go(S, A, lead.x + sin(a) * d, lead.z + cos(a) * d, 3, dt, 0.5)) {
+        A.o.act = 'thinking';
+        A.a = (t % 5 < 2.5 ? a : a + PI) * 0.4;
       }
       return;
     }
@@ -708,6 +722,7 @@ export class Kid {
     // it cannot be down here and practising up there as well, unless somebody has asked you to look
     if (this.instead && !(run.seek || []).includes('student') && !run.met.includes('student')) run.met.push('student');
     K.seat(run, this.k);
+    this.fresh = run;
   }
   install() {
     const q = K.seated(this.k);
@@ -722,7 +737,8 @@ export class Kid {
     this.rig0();
     if (!run || run.below || run.kidL) return;
     this.install();
-    if (fresh && !run.rush) {
+    if (fresh && this.fresh === run) {
+      this.fresh = null;
       const g = K.unwrap(k, sim.p);
       if (g) {
         this.save();
@@ -897,7 +913,8 @@ export class Kid {
       if (this.r) this.r.vis(false);
       return;
     }
-    if (!this.r) this.r = new KidRig(c.scene, this.look());
+    // a little smaller up here than on the sand, so that there is never a doubt whose fight it is
+    if (!this.r) this.r = new KidRig(c.scene, { ...this.look(), size: [1, 0.96, 0.88, 0.82][this.k.age] });
     const r = this.r,
       o = this.o,
       p = sim.p;

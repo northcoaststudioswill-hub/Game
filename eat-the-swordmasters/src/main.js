@@ -661,7 +661,7 @@ function home(o = {}) {
     kid.tidy();
     if (o.from !== 'new') dress(you, Object.keys((r.p && r.p.mut) || {}));
     you.setBlade(sim.p.blade);
-    grow.dress(o.from !== 'new' ? r.eaten || [] : null);
+    grow.dress(o.from !== 'new' && o.from !== 'lesson' ? r.eaten || [] : null);
     if (o.from !== 'new' && r.p) sim.p.fus = { ...r.p.fus };
     dressUp();
     world.set('tide');

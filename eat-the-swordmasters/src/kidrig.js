@@ -78,7 +78,8 @@ export class KidRig extends Rig {
     super(scene);
     this.l = l;
     const a = clamp(l.age | 0, 0, 3),
-      z = (this.z = SIZE[a]),
+      f = l.size || 1,
+      z = (this.z = Object.fromEntries(Object.entries(SIZE[a]).map(([k, v]) => [k, k === 'ey' ? v : v * f]))),
       c = SKIN[a],
       ac = ACCENT[l.style] || ACCENT.quick;
     this.a0 = a;
@@ -152,7 +153,7 @@ export class KidRig extends Rig {
     this.fh = V(-0.4, 0.5, 0.2);
     this.blink = 2;
     this.spin = 0;
-    if (l.size) this.k = l.size;
+    this.sword.scale.setScalar(f);
   }
   // what it has made of the way you fight, growing on it
   marks(a, l, r, h, acc, skin) {

@@ -661,6 +661,11 @@ function today(K, c) {
   const P = soon.length ? soon : L;
   return P.length ? P[(c.day * 5 + K.n) % P.length] : null;
 }
+// two people are telling it opposite things today, if they are
+export const row = (K, c) => {
+  const m = K.st === 'here' && K.mood !== 'sulk' && today(K, c);
+  return m && m.who ? m : null;
+};
 // Talk to it. Marks what was said. Returns { id, lines, end } where end is true if nothing should be asked after it
 export function talk(K, c) {
   const v = { who: WHO[K.whom] || 'somebody', old: oldName(K), name: NAMES[(K.n - 1) % NAMES.length] },
