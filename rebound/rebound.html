@@ -24883,7 +24883,11 @@ const boot = () => {
     else { const l = $('#loading'); if (l) { l.classList.remove('done'); l.querySelector('p').textContent = 'Could not start: ' + e.message; } }
   }
 };
-if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', boot); else boot();
+// signs, murals and posters are painted once, while the world is built, so the lettering has to be here first. A slow or
+// blocked font server costs 2.5 seconds at most, then it starts with the fallback letters
+const lettering = Promise.race([Promise.all(['900 40px Bungee', '700 21px Rubik'].map((f) => document.fonts.load(f))).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
+const start = () => lettering.then(boot);
+if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', start); else start();
 return {  };
 })();
 </script>
