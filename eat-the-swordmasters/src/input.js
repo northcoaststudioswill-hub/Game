@@ -95,43 +95,62 @@ const SAY = {
     Semicolon: ';',
     Quote: "'",
   },
+  REST = ['D-pad up', 'D-pad down', 'D-pad left', 'D-pad right', 'Home', 'Left stick', 'Right stick'],
+  // what each maker calls the same twelve buttons
   PADS = [
-    'A',
-    'B',
-    'X',
-    'Y',
-    'LB',
-    'RB',
-    'LT',
-    'RT',
-    'View',
-    'Start',
-    'L3',
-    'R3',
-    'D-pad up',
-    'D-pad down',
-    'D-pad left',
-    'D-pad right',
-    'Home',
-  ];
+    ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3', ...REST],
+    ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L2', 'R2', 'Create', 'Options', 'L3', 'R3', ...REST],
+    ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', 'Minus', 'Plus', 'L3', 'R3', ...REST],
+    ['Bottom button', 'Right button', 'Left button', 'Top button', 'L1', 'R1', 'L2', 'R2', 'Select', 'Start', 'L3', 'R3', ...REST],
+  ]; // prettier-ignore
+// whose pad it is, from what it calls itself. 3: nobody we know, so the picture says where the button is and not what is written on it
+export const makerOf = (id) =>
+  /054c|dualsense|dualshock|playstation|^wireless controller/i.test(id)
+    ? 1
+    : /057e|nintendo|joy-?con|pro controller/i.test(id)
+      ? 2
+      : !id || /045e|xbox|xinput|x-box|360/i.test(id)
+        ? 0
+        : 3;
+let maker = 0,
+  forced = null; // chosen in the options
+export const madeBy = () => forced ?? maker;
+export function pretend(m) {
+  forced = [0, 1, 2, 3].includes(m) ? m : null;
+  relabel();
+}
 export const nameOf = (c) =>
-  typeof c === 'number' ? PADS[c] || 'Button ' + c : SAY[c] || c.replace(/^(Key|Digit)/, '').replace('Numpad', 'Num ');
+  typeof c === 'number' ? PADS[madeBy()][c] || 'Button ' + c : SAY[c] || c.replace(/^(Key|Digit)/, '').replace('Numpad', 'Num ');
+// the same thing as a picture: one letter of a font that is only pictures of buttons (tools/padfont.py)
+export const picOf = (c) => (PADS[0][c] ? String.fromCharCode(0xe000 + 32 * madeBy() + c) : nameOf(c));
+// and back into words, for anybody who is having it read to them
+export const words = (s) =>
+  String(s).replace(
+    /[\ue000-\ue07f]/g,
+    (c) => ` ${PADS[(c.charCodeAt(0) - 0xe000) >> 5][(c.charCodeAt(0) - 0xe000) & 31] || ''} `,
+  );
+// menus: yes is the bottom button, and no is the one to the right of it. Except on the pads where everybody has learned the opposite
+const OK = [0, 0, 1, 0],
+  BACK = [1, 1, 0, 1];
+export const feel = { swipe: true, buzz: true, stick: 0 }; // stick: 1, move with the right one
 export const LABEL = {
   kb: {},
   pad: {},
   touch: { move: 'Drag on the left', atk: 'Cut', guard: 'Parry', dash: 'Dash', tech: 'Art', swap: 'the art name' },
 };
 function relabel() {
-  const two = (L) => L.slice(0, 2).map(nameOf).join(' or '),
+  const two = (L, f = nameOf) => L.slice(0, 2).map(f).join(' or '),
     M = binds.kb;
   const mv = [M.up, M.left, M.down, M.right].map((L) => nameOf(L[0]));
   LABEL.kb.move = mv.every((s) => s.length === 1) ? mv.join('') : mv.join(', ');
-  LABEL.pad.move = 'Left stick';
+  LABEL.pad.move = picOf(feel.stick ? 18 : 17);
+  LABEL.pad.ok = picOf(OK[madeBy()]);
+  LABEL.pad.back = picOf(BACK[madeBy()]);
   for (const a of ['atk', 'guard']) LABEL.kb[a] = two(M[a]);
   for (const a of ['dash', 'tech', 'swap']) LABEL.kb[a] = nameOf(M[a][0]);
-  for (const a in binds.pad) LABEL.pad[a] = a === 'guard' ? two(binds.pad[a]) : nameOf(binds.pad[a][0]);
+  for (const a in binds.pad) LABEL.pad[a] = a === 'guard' ? two(binds.pad[a], picOf) : picOf(binds.pad[a][0]);
 }
-relabel();
+
 // the next key, mouse button or pad button goes to f instead of the game. Escape gives null.
 let grab = null;
 export const capture = (d, f) => {
@@ -154,10 +173,12 @@ const down = new Set(),
 let mouse = null,
   mouseT = -9,
   padPrev = [],
+  padAt = -1, // which one is being held
+  padWas = {},
   onDev = () => {},
   pnav = 0,
   nub = null;
-export const feel = { swipe: true, buzz: true };
+relabel();
 const setDev = (d) => {
   if (d !== device) {
     device = d;
@@ -405,30 +426,52 @@ export function touchState(dash, art, eat) {
   c.textContent = eat ? 'Eat' : 'Cut';
   c.classList.toggle('eat', eat);
 }
+// every pad there is, a real one, with a number even if the browser has not given it one
+export function padsOf() {
+  let L = [];
+  try {
+    L = navigator.getGamepads ? [...navigator.getGamepads()] : [];
+  } catch (e) {} // some windows are not allowed to ask
+  return L.map((g, i) => (g && g.index === undefined ? ((g.index = i), g) : g)).filter(
+    (g) => g && g.connected && g.buttons.length > 9,
+  );
+}
 export function poll(toWorld) {
   // toWorld(px,py) -> angle from player, or null
   let x = (isDown('right') || down.has('ArrowRight') ? 1 : 0) - (isDown('left') || down.has('ArrowLeft') ? 1 : 0),
     z = (isDown('down') || down.has('ArrowDown') ? 1 : 0) - (isDown('up') || down.has('ArrowUp') ? 1 : 0);
   inp.aim = null;
   if (device === 'kb' && mouse && performance.now() - mouseT < 4000) inp.aim = toWorld(mouse[0], mouse[1]);
-  const gps = navigator.getGamepads ? navigator.getGamepads() : [];
-  let gp = null;
-  for (const g of gps)
-    if (g && g.connected && g.buttons.length > 9) {
+  const gps = padsOf();
+  // the one somebody has just touched. Some machines have a pad that is not a pad, and it comes first
+  let gp = gps.find((g) => g.index === padAt) || gps[0];
+  for (const g of gps) {
+    const b = g.buttons.map((q) => q.pressed || q.value > 0.4),
+      was = padWas[g.index] || [];
+    if (g !== gp && (b.some((v, i) => v && !was[i]) || Math.hypot(g.axes[0] || 0, g.axes[1] || 0) > 0.6)) {
       gp = g;
-      break;
+      padPrev = was;
     }
+    padWas[g.index] = b;
+  }
   if (gp) {
-    const b = gp.buttons.map((q) => q.pressed || q.value > 0.4),
+    if (gp.index !== padAt || maker !== makerOf(gp.id)) {
+      padAt = gp.index;
+      maker = makerOf(gp.id);
+      relabel();
+      onDev(device);
+    }
+    const lx = feel.stick ? 2 : 0,
+      b = padWas[gp.index],
       e = (i) => b[i] && !padPrev[i],
       hit = (a) => binds.pad[a].some(e),
-      l = Math.hypot(gp.axes[0] || 0, gp.axes[1] || 0),
+      l = Math.hypot(gp.axes[lx] || 0, gp.axes[lx + 1] || 0),
       // one round dead zone, and full speed a little before the rim
       k = l < 0.2 ? 0 : Math.min(1, (l - 0.2) / 0.7) / l,
-      ax = (gp.axes[0] || 0) * k,
-      ay = (gp.axes[1] || 0) * k,
-      rx = gp.axes[2] || 0,
-      ry = gp.axes[3] || 0;
+      ax = (gp.axes[lx] || 0) * k,
+      ay = (gp.axes[lx + 1] || 0) * k,
+      rx = gp.axes[2 - lx] || 0,
+      ry = gp.axes[3 - lx] || 0;
     if (grab && grab.d === 'pad') {
       const i = b.findIndex((v, j) => v && !padPrev[j]);
       if (i >= 0) take('pad', i);
@@ -442,9 +485,9 @@ export function poll(toWorld) {
       if (Math.hypot(rx, ry) > 0.5) inp.aim = Math.atan2(rx, ry);
       for (const a in binds.pad) if (hit(a)) press(a);
       hold.guard = binds.pad.guard.some((i) => b[i]);
-      // menus always answer to the bottom button and the right one, whatever they do in a fight
-      if (e(0)) inp.ok = true;
-      if (e(1)) inp.back = true;
+      // menus always answer to the same two, whatever they do in a fight
+      if (e(OK[madeBy()])) inp.ok = true;
+      if (e(BACK[madeBy()])) inp.back = true;
       if (b.some((v, i) => v && !padPrev[i])) inp.any = true;
       const now = performance.now();
       if (Math.hypot(x, z) > 0.6) {
@@ -477,8 +520,8 @@ export function rumble(s, w, ms) {
   try {
     if (device === 'touch') return void (navigator.vibrate && navigator.vibrate(Math.min(60, ms * 0.4)));
     if (device !== 'pad') return;
-    for (const g of navigator.getGamepads())
-      if (g && g.vibrationActuator)
+    for (const g of padsOf())
+      if (g.index === padAt && g.vibrationActuator)
         g.vibrationActuator.playEffect('dual-rumble', { strongMagnitude: s, weakMagnitude: w, duration: ms }).catch(() => {});
   } catch (e) {}
 }

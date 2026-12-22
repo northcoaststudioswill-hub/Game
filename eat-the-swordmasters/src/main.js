@@ -3590,6 +3590,7 @@ const saveOpt = () => store.set({ opt });
 // ---------------------------------------------------------------- wiring
 I.init(canvas, () => !panel && (!!run || mode === 'shore'));
 const dev = (d) => {
+  O.redraw();
   document.body.dataset.dev = d;
   lastH = '';
 };

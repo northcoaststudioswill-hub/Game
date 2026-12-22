@@ -35,6 +35,14 @@ const f = (n, file, w) =>
   `@font-face{font-family:${n};font-weight:${w};font-display:block;src:url(data:font/woff2;base64,${fs.readFileSync(`node_modules/@fontsource/${file}`).toString('base64')}) format("woff2")}`;
 const fonts =
   f('Dela', 'dela-gothic-one/files/dela-gothic-one-latin-400-normal.woff2', 400) +
+  // pictures of pad buttons, in both, so that they turn up wherever a button is named
+  // Once for each weight, because a browser only looks in the face that matches
+  [['Dela', 400], ...[500, 600, 700].map((w) => ['Familjen', w])]
+    .map(
+      ([n, w]) =>
+        `@font-face{font-family:${n};font-weight:${w};font-display:block;size-adjust:142%;unicode-range:U+E000-E07F;src:url(data:font/woff2;base64,${fs.readFileSync('src/shippads.woff2').toString('base64')}) format("woff2")}`,
+    )
+    .join('') +
   ['500', '600', '700'].map((w) => f('Familjen', `familjen-grotesk/files/familjen-grotesk-latin-${w}-normal.woff2`, w)).join('');
 // The title is only words, so it is painted first. Nearly two megabytes of script is then run as one function, which the browser skims
 // on the way past instead of reading twice, once there is something to look at

@@ -366,6 +366,89 @@ if (part('trouble')) {
   ok('a browser that cannot draw is told so, kindly', /cannot draw/.test(bl), bl);
   errs.splice(0, errs.length, ...errs.filter((e) => !/for a test|WebGL|cannot read|Context Lost/i.test(e)));
 }
+if (part('pads')) {
+  const p = await open(b, { save: { ...SAVE, run: null, led: { ...SAVE.led, blades: ['drowned', 'needle'] } }, viewport: { width: 900, height: 560 } }); // prettier-ignore
+  const r = await p.evaluate(() => {
+    const mk = (index, id) => ({ index, id, connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), hum: 0, get vibrationActuator() { return { playEffect: () => (this.hum++, Promise.resolve()) }; } }); // prettier-ignore
+    window.P = [
+      mk(0, 'Some wheel'),
+      mk(1, 'DualSense Wireless Controller (Vendor: 054c)'),
+      mk(2, 'Pro Controller (Vendor: 057e)'),
+      mk(3, 'Xbox Wireless Controller'),
+    ];
+    navigator.getGamepads = () => [P[0], null, P[1], P[2], P[3]];
+    window.tap = (g, i) => { P[g].buttons[i].pressed = true; adv(1, null, false); P[g].buttons[i].pressed = false; adv(1, null, false); }; // prettier-ignore
+    const I = __ets.I,
+      o = [],
+      name = () =>
+        I.words(I.LABEL.pad.atk + I.LABEL.pad.ok)
+          .replace(/\s+/g, ' ')
+          .trim();
+    for (const g of [0, 1, 2, 3]) {
+      tap(g, 4);
+      o.push(name());
+    }
+    // yes and no on the pads that have them the other way about
+    __ets.larder();
+    tap(2, 0);
+    const shut = __ets.panel;
+    return [o.join(), shut, I.device];
+  });
+  ok('four pads plugged in: the one in your hands is the one that counts, by its own names', r[0] === 'Left button Bottom button,Square Cross,Y A,X A' && r[1] !== 'larder' && r[2] === 'pad', r.join(' | ')); // prettier-ignore
+  const h = await p.evaluate(() => {
+    P[2].hum = P[3].hum = 0;
+    __ets.goto(0, 1);
+    adv(40, null, false);
+    tap(3, 4);
+    const s = __ets.sim;
+    s.p.inv = 0;
+    s.damage(5, 0, false);
+    adv(2, null, false);
+    return [P[2].hum, P[3].hum > 0];
+  });
+  ok('it hums in the hands it is in, and nobody else’s', h[0] === 0 && h[1], h.join());
+  // two people, two pads, first to three. The one on the right has moved the buttons about
+  const d = await p.evaluate(async () => {
+    const G = __ets,
+      I = G.I;
+    I.rebind('pad', 'atk', 3);
+    G.home({ from: 'new' });
+    adv(80, null, false);
+    const D = G.ring.duo;
+    D.with = [1, 3];
+    D.blade = ['drowned', 'needle'];
+    const note = (() => {
+      const B = document.createElement('div'),
+        F = document.createElement('div');
+      D.setup(B, F, G.ring.ui);
+      return I.words(B.textContent).replace(/\s+/g, ' ');
+    })();
+    D.start();
+    adv(80, null, false);
+    let n = 0;
+    const won = () => D.P.wins.join('');
+    for (; n < 40000 && !(Math.max(...D.P.wins) >= 3); n++) {
+      const [a, z] = D.P.S,
+        A = a.p,
+        Z = z.p;
+      // the left one stands there. The right one walks up and cuts
+      P[1].axes[0] = 0;
+      const dx = Z.x - A.x,
+        dz = Z.z - A.z,
+        l = Math.hypot(dx, dz) || 1;
+      P[3].axes[0] = l > 1.6 ? -dx / l : 0;
+      P[3].axes[1] = l > 1.6 ? -dz / l : 0;
+      P[3].buttons[3].pressed = n % 24 === 0;
+      P[3].buttons[2].pressed = false;
+      adv(1, null, false);
+    }
+    const w = won();
+    adv(200, null, false);
+    I.setBinds(null);
+    return [w, n, G.mode, note.includes('Triangle cuts') || note.includes('Y cuts')];
+  });
+  ok('two people with a pad each play it to the end, and buttons that were moved stay moved', d[0] === '03' && d[3], d.join()); // prettier-ignore
+}
 if (part('sizes')) {
   // every front screen, at sizes nobody tests. Nothing off the side, and the way back always there
   const p = await open(b, { save: SAVE }),

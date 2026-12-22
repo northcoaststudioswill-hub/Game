@@ -72,6 +72,7 @@ function live(p, hunts, floors, won) {
     'and still does after a trip through a file',
     old.every((s) => has(mend(JSON.parse(JSON.stringify(p))), s.id)),
   );
+  STEPS.forEach((s) => (p.open[s.id] ??= 0)); // whatever else is new this round has been and gone
   STEPS.push({ id: 'x1', at: 'home', since: 2, when: () => true }, { id: 'x2', at: 'home', since: 2, when: () => true });
   ok('but what is new to everybody is new to them', !has(p, 'x1') && !has(p, 'x2'));
   p.homes++;
@@ -161,7 +162,7 @@ const q = await p.evaluate(async () => {
   r.hint = $('#sh-s').textContent;
   return r;
 });
-ok('the first title asks one thing', q.title.join() === 'b-new,b-opt', q.title);
+ok('the first title asks one thing', q.title.join() === 'b-new,b-opt,b-saves,b-about', q.title);
 ok('after the first room there is nothing to choose but what to grow', q.after1[0] !== 'doors' && q.after1[2] === 1, q.after1);
 ok('and the cards say only what they do', !q.kin && q.words < 75, q.words);
 ok('after the second, two ways on', q.after2.join() === 'doors,2', q.after2);
