@@ -99,8 +99,8 @@ export function gaitSpec(phi, g) {
     const cc = Math.cos(TAU * (ph - 0.02)), late = Math.cos(TAU * (ph - 0.085)), later = Math.cos(TAU * (ph - 0.15));
     const sw = g.armSwing * (1 - 0.8 * hang);
     s['upperArm_' + side] = [sw * cc * (cc < 0 ? 1.05 : 0.95) + 3 + g.lean * 0.4 - g.run * 6, 6 - 5 * cc, 4 + g.run * 7 + hang * 3];
-    s['foreArm_' + side] = [-(g.elbow + (1 - hang) * (6 + sw * 0.5 + g.run * 12) * (0.5 - 0.5 * late)), 14 + g.run * 12, 0];
-    s['hand_' + side] = [4 * later, 0, -7 + 5 * later];
+    s['foreArm_' + side] = [-(g.elbow + (1 - hang) * (6 + sw * 0.5 + g.run * 12) * (0.5 - 0.5 * late)), g.run * 20 + (1 - g.run) * (12 - 30 * (0.5 - 0.5 * late)), 0];
+    s['hand_' + side] = [4 * later, 0, -9 + 7 * later];
     s['clav_' + side] = [0, -sw * 0.14 * cc, g.shoulders + (hang ? -3 * hang : 0)];
   };
   arm('L', phi, 0);
@@ -111,7 +111,7 @@ export function gaitSpec(phi, g) {
   // spring in the step: between push-off and landing both feet may leave the ground
   const half = (phi * 2) % 1;
   s.air = (g.run * 0.03 + (g.bounce > 0.016 ? (g.bounce - 0.012) * 0.5 : 0)) * bump(half, 0.93, 0.13);
-  s.hL = g.run > 0.5 ? 'fist' : 'relaxed';
-  s.hR = g.run > 0.5 ? 'fist' : 'relaxed';
+  s.hL = g.run > 0.5 ? 'fist' : 'swing';
+  s.hR = g.run > 0.5 ? 'fist' : 'swing';
   return expand(s);
 }

@@ -22,7 +22,7 @@ export class Uses {
     });
     if (k === 'kesh' && L.knows('king') && !S.king && G.day <= 14) add('Left pocket, Kesh', () => { this._set('early:king', { king: 'pocket' }, ['king', 'king2']); G.bond(c, 1, 'scene'); G.bond(C.c('dmitri'), 1, 'scene'); say('I haven’t the faintest idea what you —. …Sixty years I’ve known Dmitri, and it’s taken you one morning. Give it back to them. Say it was under the bench.'); });
     if (k === 'kesh' && L.knows('clutch') && !S.clutch && S.done.parcel) add('Open it now. It’s about the winding shaft', () => {
-      this._set('early:letter', { clutch: true }, ['drawing', 'evasion', 'notyet', 'letter']); this._early('confession'); G.bond(c, 2, 'scene'); L.finished('letter');
+      this._set('early:letter', { clutch: true }, ['drawing', 'evasion', 'letter']); this._early('confession'); G.bond(c, 2, 'scene'); L.finished('letter');
       say('Is it? …It’s still sealed. How would you — no. Give me my glasses. …“They’re the best crew I ever saw.” Oh, you old fool, Hale. …Take this lump of iron to Brann. “Don’t let them put it on the boy.” You tell him that first, before he sees what’s in your hand.');
     });
     if (k === 'corra' && L.knows('corra') && G.day < 14 && !S.corra && !S.fell) add('On the fourteenth, sit down before noon. There’ll be a frost', () => {

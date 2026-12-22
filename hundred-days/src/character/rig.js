@@ -53,9 +53,9 @@ export function measure(dna) {
     rForeArm: 0.0175 * H * girth,
     rThigh: 0.034 * H * girth,
     rShin: 0.0235 * H * girth,
-    chestW: H * (0.0865 - 0.012 * (fig - 0.4)) * (0.55 + 0.45 * b.shoulders) * wide,
+    chestW: H * (0.0875 - 0.012 * (fig - 0.4)) * (0.55 + 0.45 * b.shoulders) * wide,
     chestD: H * (0.058 - 0.003 * (fig - 0.4)) * deep,
-    waistW: H * (0.0655 - 0.016 * (fig - 0.4)) * (0.84 + 0.42 * k),
+    waistW: H * (0.0632 - 0.016 * (fig - 0.4)) * (0.84 + 0.42 * k),
     waistD: H * (0.0455 - 0.006 * (fig - 0.4)) * (0.86 + 0.38 * k),
     pelvisW: H * (0.0815 + 0.008 * (fig - 0.4)) * b.hips * (0.91 + 0.24 * k),
     pelvisD: 0.0545 * H * (0.9 + 0.28 * k),
@@ -144,6 +144,8 @@ function jointTable(M) {
     add(`sc${n}c`, `sc${n}b`, [0, -SCARF[n] * M.H, 0], null);
   }
   add('bag', 'hips', [M.pelvisW * 0.8, 0.03 * M.H, -M.pelvisD * 0.9], null);
+  // hair that swings a little behind the head (hair.js weights it from the ears down)
+  add('hair', 'head', [0, 0.52 * hh, -0.1 * M.headD], null);
   add('cane', 'root', [-M.shoulderX * 1.15, M.H * 0.47, M.footLen * 0.8], null);
   return J;
 }

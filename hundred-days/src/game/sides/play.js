@@ -16,13 +16,15 @@ import { GREET, UNCANNY } from './lines.js';
 
 const TAKES = ['fight', 'wind', 'climb'];
 export const leaves = (n) => !!n && typeof n === 'object' && !Array.isArray(n) && TAKES.some((k) => n[k]);
+/** Several nodes, not one line. A line may begin with null: whoever the scene belongs to. */
+export const isList = (n) => Array.isArray(n) && typeof n[0] !== 'string' && !(n[0] === null && typeof n[1] === 'string');
 export const isAct = (n) => !!n && typeof n === 'object' && !Array.isArray(n) && !n.choose;
 
 export const play = {
   /** Things that happen between two lines. Returns true if the page has been left. */
   sideAct(b, n) {
     const G = this.G, S = this.S;
-    if (n.stand || n.uncanny || n.power || n.promise) this.sideEffects(n);
+    if ((n.stand || n.uncanny || n.power || n.promise) && !(n.trust || n.all || (n.energy && !leaves(n)))) this.sideEffects(n); // (_effects has done it, with the rest)
     if (n.warn) this.warn(n.warn, n.text, n.until ?? G.day);
     if (n.safe) this.safe(n.safe);
     if (n.lose) this.lose(n.lose, n.why);
@@ -34,7 +36,7 @@ export const play = {
   sideDo(what) {
     const S = this.S, G = this.G;
     if (what === 'arm') { if (G.fight) G.fight.armed = true; }
-    if (what === 'bridgeUp') { S.bridge = 'up'; S.at.bridge = G.day; for (const k of MEMBERS.share) this.safe(k); G.low?.sync(); G.sound.at?.('creak', -47, 0); G.rumble(0.8, 0.5, 900); }
+    if (what === 'bridgeUp') { S.bridge = 'up'; S.at.bridge = G.day; for (const c of G.low?.people || []) this.safe(this.key(c)); G.low?.sync(); G.sound.at?.('creak', -47, 0); G.rumble(0.8, 0.5, 900); }
     if (what === 'castOut') { this.stand(S.side || S.double, -4); this.stand(S.double, -4); S.side = null; S.double = null; }
     if (what === 'markCorra') this.warnQuiet('corra', 'They’ve been put out of the Watch House, and below a line of seven.', 69);
     if (what === 'warnFen') this.warnQuiet('fen', 'They haven’t slept for days, and nobody has made them stop.', 69);
@@ -109,6 +111,27 @@ export const play = {
       G.rumble(0.15, 0.3, 300); ui.say(c, { watch: 'With me. Eyes front. …Sit. I’ll stand here, and look as if you were under arrest.', share: 'There. …You went a bit pink. It wears off. I’ve done it three times today.', mend: 'Give me your back. Hold still. Quarter turns. There. You’d let it go down to nothing, you would.' }[ask[0]]); ui.refresh();
     }]);
     return out;
+  },
+
+  /* ------------------------------------------------------------ things too good to miss by accident */
+
+  /** Somebody who was waiting outside knocks, when she goes to bed without having seen them (a beat's `knock`). */
+  knock() {
+    const G = this.G, b = this.current().find((q) => q.knock && q.day === G.day); if (!b || G.hour < 15) return false;
+    if (G.player.state === 'seated') G.player.standUp?.();
+    G.closeDialog(); G.sound.fx?.('knock', { gain: 0.5 }); G.toast('There’s somebody at the door.');
+    G.later(900, () => { if (!G.dialog && this.open(b)) this.play(b, null); }); return true;
+  },
+  /** Somebody comes for her, wherever she is, in the last of the time (a beat's `fetch`: { who, at, hour, to, line, yes, no }). Once. */
+  fetch(ctx) {
+    const G = this.G, P = G.player, S = this.S; if (G.dialog || G.fadeTo || G.ended || this.away || this.muted || P.state !== 'free' && P.state !== 'seated' || G.action?.busy || G.fight?.busy || P.move.high) return;
+    const b = this.current().find((q) => q.fetch && q.day === G.day && ctx.hour >= q.fetch.at && !S.fetched?.[q.id]); if (!b) return;
+    const F = b.fetch, to = this.spot(F.to), c = this.c(F.who); if (P.pos.distanceTo(to.pos) < 11) return;
+    (S.fetched ||= {})[b.id] = G.day; G.sound.bell?.(1);
+    G.panel(c && !c.stopped ? c.name : 'A child you half know', 'out of breath', `<p>“${F.line}”</p>`, [[F.yes, () => { G.closeDialog(); G.fadeOut(() => {
+      G.wait?.stop(); if (P.seat) { P.seat.occupant = null; P.seat = null; } P.move.reset(); P.body.pos.copy(to.pos); P.body.yaw = Math.atan2(-to.pos.x, -to.pos.z); P.body.play('idle', { fade: 0 }); P.state = 'free'; G.cam.yaw = P.body.yaw + Math.PI; G.cam.cur = null;
+      G.hour = Math.max(G.hour, F.hour); for (const q of G.citizens) if (!q.busy && !q.chatWith && q.state !== 'rundown') q.placeForHour(G.hour); G.save();
+    }); }], [F.no, () => G.closeDialog()]]);
   },
 
   /* ------------------------------------------------------------ leaving the page, and coming back to it */

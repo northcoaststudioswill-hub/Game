@@ -23,13 +23,13 @@ export const NONE_BEATS = [
         ['Put four.', [['ulric', 'Yes. They’d know if it weren’t. …I shall put it on one side of the paper. On the other I’ll put the three hundred and eighty.']], { post2: 'true' }, { stand: { share: 1, mend: 1 }, trust: { ulric: 2 } }],
         ['Put “go to bed”.', [['ulric', 'That’s not a figure. …It’s an answer, though, isn’t it? I’ll put it down. I’ll put it down in ink.']], { post2: 'kind' }, { stand: { share: 1, mend: 1 }, trust: { fen: 2 } }],
       ] },
-    ]],
+    ], { day: 50 }],
     ['vesna', 'watch', 'From the Records', [
       { do: 'give' },
       ['vesna', 'It’s a table of how many people have been hurt at the stools. By week. It’s all noughts. They’ve ruled a line under it, and they’ve written, “Well stood.”', '…'],
       ['vesna', 'Nobody’s ever sent me a nought before. …It’s a funny thing, courier. We’re none of us speaking. And I’ve never known so much about how everybody is.'],
       { set: { post3: 'yes' }, stand: { watch: 1, share: 1 } },
-    ]],
+    ], { main: false, eve: true }],
   ]),
   {
     id: 'n_corner', day: 50, main: true, until: 59, when: none, who: (S, C) => C.firstOf('rosamund', 'corra', 'vesna'), spot: 'post', hours: [6.5, 19.5], label: 'You’re walking people home',
@@ -68,7 +68,7 @@ export const NONE_BEATS = [
   },
   /* ---------------------------------------------------------- whoever isn't being looked after, in any life */
   {
-    id: 'lookin', day: 60, main: true, until: 69, when: (S, C) => !!S.mark && !!S.danger[S.mark] && alive(C, S.mark) && !S.out && !(S.side === 'watch' && S.mark === 'corra') && !(S.side === 'share' && S.mark === 'ulric') && !(S.side === 'mend' && S.mark === 'fen'), who: (S) => S.mark, spot: 'benches:4', hours: [6.5, 21], label: 'I was passing',
+    id: 'lookin', day: 60, main: true, until: 69, when: (S, C) => !!S.mark && !!S.danger[S.mark] && alive(C, S.mark) && !(S.side === 'watch' && S.mark === 'corra') && !(S.side === 'share' && S.mark === 'ulric') && !(S.side === 'mend' && S.mark === 'fen'), who: (S) => S.mark, spot: 'benches:4', hours: [6.5, 21], label: 'I was passing',
     goal: (S, C) => `${C.first(S.mark)} has been seen sitting down a good deal, and won’t see the seventieth like that. Look in on them, by the benches.`,
     scene: [
       (S) => [S.mark, { dmitri: 'Don’t get up. I shan’t. I’ve told my legs a joke and I’m waiting for them to get it.', perrin: 'Friend. Sit. I’ve nothing to sell you. I’ve been trying to think of a price for that.', lunet: 'I’ve threaded this needle. It took me the whole morning. Would you look at it? I’m so proud of it. I can’t lift it.', bastien: 'I’m not tired. I’m resting on purpose. It’s training.', corra: 'You’ve got a passing sort of face on. You weren’t passing.' }[S.mark] || 'I’m perfectly all right. I’ve only sat down. …I sat down yesterday.', '…'],

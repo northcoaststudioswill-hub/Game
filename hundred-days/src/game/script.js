@@ -104,8 +104,8 @@ export const BEATS = [
     ],
   },
   {
-    id: 'steps', day: 1, eve: true, after: ['count'], who: 'rosamund', spot: 'home', hours: [18, 21.5], label: 'Are you looking for someone?', soon: 'the night watch comes round',
-    goal: 'The night watch is trying the doors at Rookery Row.',
+    id: 'steps', day: 1, main: true, knock: true, after: ['count'], who: 'rosamund', spot: 'home', hours: [17.5, 23], label: 'Are you looking for someone?', soon: 'the night watch comes round',
+    goal: 'It’s getting dark. Somebody’s going along Rookery Row, trying all the door handles. Go home, and see who.',
     scene: [
       ['rosamund', 'Only the handles. It’s what I do. Nine years, and tonight’s the first night they’ve all been unlocked.', 'All of them?'],
       ['rosamund', 'All the way from the tavern. And the curtains open. I think they’d like somebody to look in. …Yours was locked.'],
@@ -240,7 +240,7 @@ export const BEATS = [
     ],
   },
   { id: 'lamps2', day: 6, eve: true, after: ['lamps'], place: 'post', hours: [18.6, 20.4], goal: 'Take a flame from Rosamund and run it round the lamps, before half past eight.', timed: true, test: (S, C) => !C.G.action.enabled || C.G.action.lamprun.stats.nights > 0 },
-  { id: 'winding10', day: 10, main: true, only: true, place: 'heart', hours: [11.7, 12.6], timed: true, soon: 'the winding', goal: (S, C) => (C.G.hour < 11.65 ? 'The winding is at noon, at the Heartwell. The morning is yours.' : 'Stand with the others at the Heartwell for the winding.'), test: (S, C) => C.atWinding(), over: 12.6, done: 'The keepers heave. From a bench, quietly, Kesh calls the time. The whole crew pretends not to be following.' },
+  { id: 'winding10', day: 10, main: true, only: true, place: 'heart', hours: [11.7, 12.6], fetch: { who: 'quill', at: 11.3, hour: 11.9, to: 'heart:2', line: 'There you are! It’s the winding. It’s the first one since the needle, and everyone’s going, and you’re not there. I’ve been to your door. I’ve been to your door twice.', yes: 'Go with Quill, to the Heartwell', no: 'You go on. I’ll follow' }, timed: true, soon: 'the winding', goal: (S, C) => (C.G.hour < 11.65 ? 'The winding is at noon, at the Heartwell. The morning is yours.' : 'Stand with the others at the Heartwell for the winding.'), test: (S, C) => C.atWinding(), over: 12.6, done: 'The keepers heave. From a bench, quietly, Kesh calls the time. The whole crew pretends not to be following.' },
   {
     id: 'brann', day: 10, main: true, until: 39, after: ['winding10'], who: 'brann', spot: 'north', hours: [12.5, 21], label: 'You didn’t go in with the others',
     goal: (S, C) => (C.G.day === 10 ? 'Brann stayed behind when the others left, on the north side of the Heartwell. See what he’s looking at.' : 'Ask Brann what he was looking at. He’s on the north side of the Heartwell, in the afternoons.'), skip: (S, C) => C.G.quest.stage > 0,
@@ -445,7 +445,7 @@ export const BEATS = [
 
   /* ------------------------------------------------------------ IV. Halfway */
   {
-    id: 'beacons', day: 40, eve: true, until: 49, who: 'rosamund', spot: 'post', hours: [18.6, 21.2], label: 'You keep looking up', when: (S, C) => C.G.action.enabled && !C.c('rosamund').stopped, soon: 'the night watch, and the dark street',
+    id: 'beacons', day: 60, eve: true, until: 69, who: 'rosamund', spot: 'post', hours: [18.6, 21.2], label: 'You keep looking up', when: (S, C) => C.G.action.enabled && !C.c('rosamund').stopped, soon: 'the night watch, and the dark street',
     goal: 'Three lamps are out on the north street, and Rosamund has roped it off. She’s at the Watch House, looking at the roofs.',
     scene: [
       ['rosamund', 'North street’s shut. I’ve put a rope across it. It’s too dark to walk down, and you can’t see to mend a lamp when there’s no lamp to see by.', 'And the roofs?'],
@@ -457,8 +457,7 @@ export const BEATS = [
     id: 'drawing', day: 40, main: true, until: 49, who: 'hollis', spot: 'records:1', hours: [6, 18], label: 'I came at once',
     goal: 'Hollis Quarry has found something. The Hall of Records, AT ONCE.',
     scene: [
-      (S, C) => ['hollis', `It’s the old drawings! ${C.G.quest.given.includes('drawings') || C.G.quest.have.includes('drawings') ? 'My other copy. I always make two, in case somebody nice asks for one. ' : ''}Look. No, the other way up. Here’s the crank, here’s the shaft, here’s the Heartwell. And here, where the one joins on to the other…`, 'There’s nothing there.'],
-      ['hollis', 'There’s nothing there! It’s been scraped out. So I went and looked at the real one. I crawled underneath. I’m not built for underneath. Courier, the winding shaft stops a hand’s breadth short. It isn’t joined on to anything.', 'Then every winding…'],
+      ['hollis', 'It’s the old drawings! Look. No, the other way up. Here’s the crank, here’s the shaft. And here, where the one joins on to the other: nothing! It’s been scraped out. So I crawled underneath and looked at the real one. Courier, it stops a hand’s breadth short. It isn’t joined on to anything.', 'Then every winding…'],
       ['hollis', 'Every tenth day, for as long as anybody can remember, they’ve been turning a handle in the air. I wanted to tell somebody. And then I wanted very much not to. …Nobody’s been behind that ring but Brann.'],
     ],
   },
@@ -469,15 +468,8 @@ export const BEATS = [
       ['-', 'He puts the file down very carefully, as if it might go off.', 'Wait'],
       ['brann', 'Who’s been under there?', 'Did you know, Brann?'],
       ['brann', 'It’s old work. Old work’s full of gaps. I’m busy, courier.', 'Your bench is empty.'],
-      ['brann', '…Kesh was the keeper. You ask Kesh.'],
-    ],
-  },
-  {
-    id: 'notyet', day: 40, eve: true, until: 49, after: ['evasion'], who: 'kesh', spot: 'benches', hours: [12, 21.5], label: 'Brann says to ask you',
-    goal: 'Kesh is by the benches, with a parcel they haven’t opened.',
-    scene: [
-      ['kesh', 'Does he? …I’ve had this on my knee eleven times. Quill’s keeping a tally.', 'You know what it says.'],
-      ['kesh', 'I know who sent it, and I know when, and I can count. Come on the fiftieth. I’ll have my good glasses, and I’ll have worked myself up to it.'],
+      ['brann', '…Kesh was the keeper. You ask Kesh.', 'Ask Kesh'],
+      ['-', 'Kesh is on a bench across the way, with a parcel they haven’t opened. They’ve heard. “Not today,” says Kesh. “I know who sent it, and I can count. Come on the fiftieth. I’ll have my good glasses, and I’ll have worked myself up to it.”'],
     ],
   },
   {
@@ -606,7 +598,7 @@ export const BEATS = [
     ],
   },
   {
-    id: 'night', day: 80, crowd: 'stools', main: true, only: true, who: 'vesna', spot: 'stools', cast: { perrin: 'stools:2', bastien: 'stools:3', ione: 'stools:4', quill: 'stools:1' }, hours: [17.5, 23], label: 'I’m here', timed: true, soon: 'dusk, at the stools',
+    id: 'night', day: 80, crowd: 'stools', main: true, only: true, fetch: { who: 'bastien', at: 19.6, hour: 19.7, to: 'stools:5', line: 'Vesna says NOW. Vesna doesn’t say now. There’s hundreds of them, and nobody’s talking. Come on. Come ON.', yes: 'Run', no: 'Tell Vesna I can’t' }, who: 'vesna', spot: 'stools', cast: { perrin: 'stools:2', bastien: 'stools:3', ione: 'stools:4', quill: 'stools:1' }, hours: [17.5, 23], label: 'I’m here', timed: true, soon: 'dusk, at the stools',
     goal: (S, C) => (C.G.hour < 17.5 ? 'Vesna wants you at the stools by dusk. Winding at noon.' : 'There’s a crowd at the stools. Stand with Vesna.'),
     scene: [
       ['vesna', 'Get behind me, courier. …No. All right. Beside me.', '…'],
@@ -844,7 +836,7 @@ export function ending(S, C) {
   else if (S.kesh === 'talk' && chose) out.push('Kesh Dunmore called the last winding, on the ninetieth day, forty turns and not one of them late. The next evening, on the bench, with a grandchild on either side, Kesh got to the end of what they were saying.');
   else if (S.kesh === 'wound') out.push('Fen wound Kesh every night at nine, to the end, for love. Kesh never got to the last word. There was a letter about it, in pencil. You have it still.');
   else if (S.kesh === 'unsent') out.push('There was a letter for Fen, in pencil, that never got there. In all your years it’s the only one.');
-  for (const l of S.losses) if (l.why) out.push(`${C.name(l.key)} ${l.why}.`);
+  for (const l of S.losses) if (l.why && !l.still) out.push(`${C.name(l.key)} ${l.why}.`);
   if (S.lost) out.push(`${C.name(S.lost)} wasn’t there to see it. ${lost > 1 ? `${lost - 1 === 1 ? 'One other' : `${lost - 1} others`} from the plaza had stopped before the end. ` : ''}${lost > 1 ? 'Their names were' : 'Their name was'} read out first.`);
   else if (lost > 0) out.push(`${lost === 1 ? 'One person' : `${lost} people`} from the plaza had stopped before the end. ${lost > 1 ? 'Their names were' : 'Their name was'} read out first.`);
   else out.push(`Of the plaza, nobody ${chose ? 'else ' : ''}was missing. Vesna counted twice.`);

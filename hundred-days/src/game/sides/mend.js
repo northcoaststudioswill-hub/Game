@@ -48,7 +48,7 @@ export const MEND_BEATS = [
       ['kesh', 'So there is. That’s what’s wrong with Fen’s way, you know. I don’t say it isn’t right. But there’s no bottom to it. You could pour a person in there and never hear the splash.', 'You mean Fen'],
       ['kesh', 'I mean anyone who’s good at it. …Give it here, then. I’ll put it on my knee, and I’ll say it helped, and you’ll tell Fen to sit down. That’s the trade.'],
       { set: { oil2: 'traded' }, trust: { kesh: 1 } },
-    ]],
+    ], { main: false, eve: true }],
   ]),
   /* ---------------------------------------------------------- job: climbing */
   {

@@ -52,7 +52,7 @@ const inPage = function (cfg) {
   /** Read and answer until the scene (or panel) is over. */
   async function readOut() {
     let n = 0;
-    while (((G.dialog && (G.campaign.run || G.dialog.panel)) || G.campaign.away) && n++ < 400) { if (!G.dialog) { await sleep(20); continue; } est.words += document.querySelector('#dlgText').textContent.split(/\s+/).length + 4; await choose(); await sleep(15); }
+    while (((G.dialog && (G.campaign.run || G.dialog.panel)) || G.campaign.away) && n++ < 400) { if (!G.dialog) { await sleep(20); continue; } { const t = document.querySelector('#dlgText').textContent.replace(/[“”\s]/g, ''), o = btns().map(label); if (t.length < 2 && t !== '…' || o.some((x) => !x.trim()) || /undefined|\[object|NaN|null/.test(t + o.join())) L.push(`BAD PAGE in ${G.campaign.run?.b.id}: “${t.slice(0, 60)}” ${o.join('|')}`); } est.words += document.querySelector('#dlgText').textContent.split(/\s+/).length + 4; await choose(); await sleep(15); }
   }
   const go = (p, off = 1) => { est.metres += G.gap(p, G.player.pos) * 1.15; const v = p.clone(); const d = v.length() || 1; v.x += (v.x / d) * off * (d < 5 ? 1 : -1); v.z += (v.z / d) * off * (d < 5 ? 1 : -1); G.world.resolve(v, 0.3); G.player.body.pos.copy(v).setY(0); };
   const free = async () => { if (G.dialog?.panel) await readOut(); const t = Date.now(); while (G.player.state !== 'free' || G.fadeTo) { if (G.dialog?.panel) await readOut(); if (Date.now() - t > 12000) return until(() => false, 1, 'free'); await sleep(20); } return true; };

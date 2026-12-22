@@ -130,11 +130,12 @@ export const OUT_BEATS = [
 ];
 
 export function outEnding(S, C, days, turned) {
-  const here = (k) => alive(C, k), gone = S.losses.map((l) => C.first(l.key));
+  const here = (k) => alive(C, k), gone = S.losses.filter((l) => !l.still).map((l) => C.first(l.key)), back = S.losses.filter((l) => l.still).map((l) => C.first(l.key)); // the grey gives people back
   return { id: 'out', out: true, title: 'Day one hundred and one', paras: [
     'It’s light. It’s coming in at the window, on the crack in the ceiling, and it’s the wrong light. It’s later in the year than you’ve ever seen it.',
     'There’s no parcel on the shelf. There’s a key on the bed beside you, where you’d let go of it. It’s only a key. You lie there, and you wait to know what happens next, and you don’t.',
     `${gone.length ? `They aren’t all there. ${gone.join(' and ')} ${gone.length > 1 ? 'aren’t' : 'isn’t'} coming back; it goes on from here, and it goes on without them. Somebody has put out ${gone.length > 1 ? 'their cups' : 'a cup'} anyway.` : 'You’d counted them, last night, before you slept, and then Vesna counted them, and then Quill did. It’s everybody. It’s never been everybody.'} ${here('ulric') ? 'Ulric has been at the board since six with a piece of chalk, and hasn’t written anything. “I’ve no figure,” says Ulric, to anyone who’ll listen. “I haven’t the least idea.” You’ve never seen anyone so happy.' : ''}`,
+    back.length ? `The grey’s gone back the way it came. It left people standing about, all down the west street, finishing what they’d been saying. ${back.slice(0, 3).join(' and ')} walked in for breakfast, and wanted to know why everybody was crying.` : 'The grey’s gone back the way it came, out past the last houses, and it’s left the streets very clean.',
     `The third ring’s leaning on The Slack Spring. ${here('casimir') ? 'Casimir’s given it to the children to roll.' : 'Somebody has hung washing on it.'} There’ll be a winding on the hundred and tenth, and Fen’s written who’s behind the ring that week, and there’s no list for the handles. You just turn up. If you’re short, you say so.`,
     `${here('kesh') ? 'Kesh Dunmore is on the bench, with their face in the sun. “You’ve done this before,” says Kesh, not opening their eyes. “I’ve done yesterday,” you say. “I’ve not done today.”' : 'You sit on Kesh’s bench for a while. It’s got a good view of nothing in particular.'}`,
     'And then there’s a knock. It’s Tamsin, with the bag. It’s full. People have been writing all night; nobody could think what else to do with themselves. The one on the top’s for you. It’s got tomorrow’s date on it.',

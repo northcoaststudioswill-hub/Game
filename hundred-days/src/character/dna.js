@@ -91,7 +91,7 @@ export const REPAIR_STYLES = ['none', 'gold', 'brass', 'staples'];
 export const GARMENTS = {
   shirt:     { slot: 'under',  label: 'Shirt / blouse', params: { sleeve: ['long', 'rolled', 'short'], collar: ['high', 'open', 'band', 'ruff', 'low'], fit: ['regular', 'fitted', 'loose'], puff: ['no', 'yes'] } },
   waistcoat: { slot: 'mid',    label: 'Waistcoat / bodice', params: { cut: ['fitted', 'long', 'double', 'bodice'], lapel: ['no', 'yes'] } },
-  jacket:    { slot: 'outer',  label: 'Jacket / coat', params: { cut: ['cropped', 'hip', 'frock', 'tailcoat', 'coat', 'courier', 'tunic', 'cardigan'], worn: ['closed', 'open'], lapel: ['plain', 'trim'], cuffs: ['plain', 'deep', 'fur'], edge: ['fine', 'wide'], patches: ['no', 'yes'], epaulets: ['no', 'yes'], belted: ['no', 'yes'] } },
+  jacket:    { slot: 'outer',  label: 'Jacket / coat', params: { cut: ['cropped', 'hip', 'frock', 'tailcoat', 'coat', 'courier', 'tunic', 'cardigan'], worn: ['closed', 'open'], lapel: ['plain', 'trim'], cuffs: ['plain', 'deep', 'fur'], edge: ['fine', 'wide'], patches: ['no', 'yes'], epaulets: ['no', 'yes'], yoke: ['no', 'yes'], belted: ['no', 'yes'] } },
   robe:      { slot: 'outer',  label: 'Scholar robe', params: { cut: ['full', 'open'], hood: ['no', 'yes'] } },
   trousers:  { slot: 'legs',   label: 'Trousers', params: { fit: ['fitted', 'loose', 'wide', 'breeches', 'shorts'], cuffs: ['no', 'yes'], stripe: ['no', 'yes'], patches: ['no', 'yes'] } },
   skirt:     { slot: 'legs2',  label: 'Skirt', params: { length: ['calf', 'knee', 'ankle'], cut: ['straight', 'full'], tiers: ['no', 'yes'] } },
@@ -195,7 +195,7 @@ export function sanitizeDNA(input) {
     for (const [p, opts] of Object.entries(def.params)) item[p] = oneOf(g[p], opts);
     if (PATTERNS.includes(g.pattern) && g.pattern !== 'none') item.pattern = g.pattern;
     if (STUFFS.includes(g.stuff)) item.stuff = g.stuff;
-    for (const k of ['alt', 'alt2', 'buttons', 'cuff', 'trim2']) if (typeof g[k] === 'string' && HEX.test(g[k])) item[k] = g[k].toLowerCase();
+    for (const k of ['alt', 'alt2', 'buttons', 'cuff', 'trim2', 'lining']) if (typeof g[k] === 'string' && HEX.test(g[k])) item[k] = g[k].toLowerCase();
     out.outfit.push(item);
   }
   return out;
@@ -214,7 +214,7 @@ export const PRESETS = {
     face: { width: 0.92, length: 1.04, jaw: 0.82, chin: 0.9, cheek: 0.75, eyeSize: 1.12, eyeSpacing: 1.02, browHeight: 0.3, nose: 0.9, mouth: 0.95, fullness: 0.42, ridge: 0.12, lips: 1.08, noseWidth: 0.82, noseShape: -0.35, eyeTilt: 0.3, hood: 0.22, lash: 0.65, browThick: 0.75, browArch: 0.6, cleft: 0 },
     finish: { porcelain: '#e4d0bc', gloss: 0.75, metal: 'copper', frame: '#3b2f2a', paint: 'tears', paintColor: '#355a8f', blush: 0.4, lip: '#b0605c', brow: '#2b211d', cracks: 0.1, repairs: 'gold' },
     eyes: { iris: '#5ab0d6' },
-    hair: { style: 'bob', color: '#22191a' },
+    hair: { style: 'bob', color: '#33232a' },
     outfit: HAND_DRESSED.ilse,
     persona: { confidence: 0.55, vigor: 0.8, anxiety: 0.35, discipline: 0.45, grace: 0.75, age: 0.25 },
     condition: { energy: 0.92, legDamage: 0, armDamage: 0, wear: 0.15 },
