@@ -182,11 +182,11 @@ export class Sim {
     if (B.open)
       e.next =
         typeof B.open === 'object' ? B.open : e.d.strings.find((s) => (B.open === 'opener' ? s.opener : s === e.d.strings[0]));
-    if (B.tell) e.tell = 1;
+    if (B.tell) e.tell = B.tell;
     (B.with || []).forEach((k, i) => {
       const a = this.spawn(k, (i ? -1 : 1) * 3.4, -3.8);
       a.vow = e.id;
-      a.hp = a.max = a.max * 0.7;
+      a.hp = a.max = a.max * 0.8;
       a.cool += 1 + i;
     });
   }
@@ -205,7 +205,6 @@ export class Sim {
     if (c.k === 'hands') {
       [-1, 1].forEach((s) => {
         const a = this.spawn('skit', clamp(e.x + s * 2.6, -9, 9), clamp(e.z - 1, -6, 6));
-        a.hp = a.max = a.max * 0.7;
         a.vow = e.id;
         a.strung = 1;
       });
@@ -715,8 +714,9 @@ export class Sim {
         p.poised = p.still = 0;
       }
       if (e.gift) {
-        k *= 4;
+        k *= 8;
         e.gift = 0;
+        e.post += e.postMax * 0.5;
         this.emit('gift', { e });
       }
       this.hurt(e, c.dmg * k, c.dmg * (c.post ?? 0.62), p.a, c.heavy ? 'heavy' : 'cut');
@@ -908,7 +908,7 @@ export class Sim {
         const m = this.enemies.find((o) => o.id === e.vow);
         if (m && this.alive(m) && m.st !== 'broken') {
           this.emit('vow', { e: m, from: e });
-          m.post += m.postMax * 0.3;
+          m.post += m.postMax * (e.strung ? 0.1 : 0.2);
           m.postT = 2;
           if (m.post >= m.postMax) this.brk(m);
         }
@@ -1430,12 +1430,12 @@ export class Sim {
     if (!this.alive(e) || e.st === 'broken' || e.st === 'roar') return;
     if (e.atk) e.atk.par = true;
     e.postT = 1.6;
-    const tell = e.tell ? 2.6 : 1;
     if (e.tell) {
-      e.tell = 0;
+      e.tell--;
       this.emit('told', { e });
+      return this.brk(e);
     }
-    e.post += (15 + s.dmg * 0.55) * (this.p.mut.brittle ? 1.3 : 1) * (s.big || 1) * tell * ((this.bond && this.bond.parry) || 1);
+    e.post += (15 + s.dmg * 0.55) * (this.p.mut.brittle ? 1.3 : 1) * (s.big || 1) * ((this.bond && this.bond.parry) || 1);
     if (e.post >= e.postMax) return this.brk(e);
     if (!e.master) {
       if (!e.d.heavy && !e.elite) {

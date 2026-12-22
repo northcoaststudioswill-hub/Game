@@ -174,9 +174,9 @@ export function resolve(sim, run, fx, rnd) {
 // Everything here is worked out from the run itself (who sits where, who you ate, who you spared), so it is the same after a
 // reload and the same for a bot. Each result is promised in HEARD or TERMS before it happens.
 //   with   they refuse to fight alone. Beating a companion shakes the master's stance
-//   tell   you were told their first move: parry it and most of their stance goes
+//   tell   you were told how they start: your first two parries break their stance outright
 //   parry  clean parries count for more all fight
-//   open   a different first move        gift   your first cut does four times the harm
+//   open   a different first move        gift   your first cut does eight times the harm and half breaks their stance
 //   call   somebody turns up at the second lesson: spare hands, the Hand itself, or a friend
 //   hp     a limp, or a full stomach      plain  neither side uses its tricks
 export function did(run, k) {
@@ -197,13 +197,13 @@ export function bond(run, f = run.floor) {
   const said = (run.terms || {})[k];
   if (k === 'abbot') {
     if (ate) return { id: 'novices', with: ['clam', 'clam'] };
-    return pv === 'toad' ? { id: 'judged', parry: 1.5 } : { id: 'told', open: 'first', tell: 1 };
+    return pv === 'toad' ? { id: 'judged', parry: 3 } : { id: 'told', open: 'first', tell: 2 };
   }
   if (k === 'cook') {
     if (ate) return { id: 'pot', open: 'opener' };
     return said === 'no'
       ? { id: 'refused', open: 'opener', post: 0.75 }
-      : { id: 'supper', terms: 1, hp: said ? 1.12 : 1, feed: said === 'yes' };
+      : { id: 'supper', terms: 1, hp: said ? 1.08 : 1, feed: said === 'yes' };
   }
   if (k === 'thread') {
     if (ate) return (run.came || {})[k] ? { id: 'limp', hp: 0.85 } : { id: 'early', early: 1 };
@@ -216,7 +216,7 @@ export function bond(run, f = run.floor) {
   if (k === 'lamp' || k === 'moth') {
     if (pv === 'puppet') return ate ? { id: 'hand', call: 'hand' } : { id: 'walkon', call: 'walkon' };
     if (ate) return { id: 'half', with: ['half'] };
-    return said === 'yes' ? { id: 'plain', terms: 1, plain: 1, hp: 0.8 } : { id: 'show', terms: 1 };
+    return said === 'yes' ? { id: 'plain', terms: 1, plain: 1, hp: 0.92 } : { id: 'show', terms: 1 };
   }
   return null;
 }

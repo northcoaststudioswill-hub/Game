@@ -362,6 +362,7 @@ function cont() {
   const s = store.get().run;
   if (!s) return begin();
   run = s;
+  run.seats = run.seats || FLOORS.map((f) => f.master);
   if (run.v !== 2) {
     run.v = 2;
     run.door = 'hunt';
@@ -1395,6 +1396,7 @@ function onEvent(v) {
       I.rumble(1, 0.4, 160);
       break;
     case 'glint': {
+      if (!e.atk) break; // broken in the same instant
       A.play(v.red ? 'red' : 'glint');
       const s = e.atk.s,
         q = s.echo ? [e.ex, e.ez] : [e.x, e.z];

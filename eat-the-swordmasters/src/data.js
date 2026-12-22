@@ -183,8 +183,8 @@ export const ENEMIES = {
     heavy: 1,
     cd: [1.6, 2.6],
     strings: [
-      { range: 8, steps: [{ pre: 0.45, shape: line(7.4, 1.0), dmg: 9, lunge: 1.4, rec: 0.9 }] },
-      { range: 5, steps: [{ pre: 0.4, shape: arc(3.0, 2.2), dmg: 9, lunge: 1.8, rec: 0.9 }] },
+      { range: 8, steps: [{ pre: 0.45, shape: line(7.4, 1.0), dmg: 7, lunge: 1.4, rec: 0.9 }] },
+      { range: 5, steps: [{ pre: 0.4, shape: arc(3.0, 2.2), dmg: 7, lunge: 1.8, rec: 0.9 }] },
     ],
   },
 };
@@ -318,32 +318,32 @@ export const MASTERS = {
     eat: 'It takes a long time. Inside the shell is another, and inside that a soft old man humming a hymn. You know the hymn now.',
     spare: 'He turns the broken plate over in his hands. "Air," he says, astonished. "It gets in."',
     strings: [
-      { range: 5, steps: [{ pre: 0.62, shape: arc(4.2, 2.9), dmg: 17, lunge: 1, rec: 0.8 }] },
+      { range: 5, steps: [{ pre: 0.62, shape: arc(4.2, 2.9), dmg: 16, lunge: 1, rec: 0.8 }] },
       {
         range: 5,
         steps: [
-          { pre: 0.55, shape: arc(4.2, 2.9), dmg: 14, lunge: 1, rec: 0.1 },
-          { pre: 0.4, shape: arc(4.2, 2.9), dmg: 14, lunge: 1, rec: 0.1, flip: 1 },
-          { pre: 0.6, shape: disc(3.7), red: 1, dmg: 22, rec: 1.1 },
+          { pre: 0.55, shape: arc(4.2, 2.9), dmg: 13, lunge: 1, rec: 0.1 },
+          { pre: 0.4, shape: arc(4.2, 2.9), dmg: 13, lunge: 1, rec: 0.1, flip: 1 },
+          { pre: 0.6, shape: disc(3.7), red: 1, dmg: 21, rec: 1.1 },
         ],
       },
-      { range: 11, w: 0.9, steps: [{ pre: 0.62, shape: line(9.5, 2.3), charge: 1, red: 1, dmg: 20, rec: 1.0 }] },
+      { range: 11, w: 0.9, steps: [{ pre: 0.62, shape: line(9.5, 2.3), charge: 1, red: 1, dmg: 19, rec: 1.0 }] },
       {
         p: 2,
         range: 13,
         w: 1.3,
         steps: [
-          { pre: 0.6, ring: { v: 6, max: 11 }, dmg: 13, rec: 0.1 },
-          { pre: 0.5, ring: { v: 6, max: 11 }, dmg: 13, rec: 0.1 },
-          { pre: 0.6, ring: { v: 6, max: 11 }, red: 1, dmg: 16, rec: 1.2 },
+          { pre: 0.6, ring: { v: 6, max: 11 }, dmg: 12, rec: 0.1 },
+          { pre: 0.5, ring: { v: 6, max: 11 }, dmg: 12, rec: 0.1 },
+          { pre: 0.6, ring: { v: 6, max: 11 }, red: 1, dmg: 15, rec: 1.2 },
         ],
       },
       {
         p: 2,
         range: 13,
         steps: [
-          { pre: 0.55, shape: disc(3.0), leap: 1, red: 1, dmg: 20, rec: 0.1 },
-          { pre: 0.35, shape: disc(3.0), leap: 1, red: 1, dmg: 20, rec: 1.2 },
+          { pre: 0.55, shape: disc(3.0), leap: 1, red: 1, dmg: 19, rec: 0.1 },
+          { pre: 0.35, shape: disc(3.0), leap: 1, red: 1, dmg: 19, rec: 1.2 },
         ],
       },
       {
@@ -352,9 +352,9 @@ export const MASTERS = {
         range: 14,
         w: 1.2,
         steps: [
-          { pre: 0.6, shape: line(11, 2.2), charge: 1, roll: 1, red: 1, dmg: 17, rec: 0.1 },
-          { pre: 0.4, shape: line(11, 2.2), charge: 1, roll: 1, red: 1, dmg: 17, rec: 0.1 },
-          { pre: 0.5, shape: line(11, 2.2), charge: 1, roll: 1, big: 3, dmg: 15, rec: 1.3 },
+          { pre: 0.6, shape: line(11, 2.2), charge: 1, roll: 1, red: 1, dmg: 16, rec: 0.1 },
+          { pre: 0.4, shape: line(11, 2.2), charge: 1, roll: 1, red: 1, dmg: 16, rec: 0.1 },
+          { pre: 0.5, shape: line(11, 2.2), charge: 1, roll: 1, big: 3, dmg: 14, rec: 1.3 },
         ],
       },
     ],
@@ -431,7 +431,7 @@ export const MASTERS = {
   cook: {
     name: 'Auntie Salt',
     epithet: 'She would like to know how you intend to season her',
-    hp: 790,
+    hp: 800,
     post: 240,
     speed: 2.9,
     r: 1.1,
@@ -446,39 +446,39 @@ export const MASTERS = {
       {
         range: 4.6,
         steps: [
-          { pre: 0.36, shape: arc(3.1, 1.7), dmg: 9, lunge: 1.4, rec: 0.03 },
-          { pre: 0.1, shape: arc(3.1, 1.7), dmg: 9, lunge: 1.2, flip: 1, rec: 0.03 },
-          { pre: 0.36, shape: arc(3.5, 2.4), dmg: 14, lunge: 1.4, rec: 1.0 },
+          { pre: 0.36, shape: arc(3.1, 1.7), dmg: 8, lunge: 1.4, rec: 0.03 },
+          { pre: 0.1, shape: arc(3.1, 1.7), dmg: 8, lunge: 1.2, flip: 1, rec: 0.03 },
+          { pre: 0.36, shape: arc(3.5, 2.4), dmg: 13, lunge: 1.4, rec: 1.0 },
         ],
       },
-      { range: 13, w: 0.8, steps: [{ pre: 0.5, zones: { n: 4, r: 1.7 }, red: 1, dmg: 16, rec: 0.7 }] },
+      { range: 13, w: 0.8, steps: [{ pre: 0.5, zones: { n: 4, r: 1.7 }, red: 1, dmg: 15, rec: 0.7 }] },
       {
         range: 5,
         steps: [
-          { pre: 0.55, shape: arc(4.1, 2.9), dmg: 14, lunge: 0.8, rec: 0.1 },
-          { pre: 0.4, ring: { v: 5.4, max: 9 }, dmg: 11, rec: 1.0 },
+          { pre: 0.55, shape: arc(4.1, 2.9), dmg: 13, lunge: 0.8, rec: 0.1 },
+          { pre: 0.4, ring: { v: 5.4, max: 9 }, dmg: 10, rec: 1.0 },
         ],
       },
       // a plate goes out and comes back. You may send it back either time
-      { range: 13, w: 0.9, steps: [{ pre: 0.5, proj: { n: 1, speed: 9.5, back: 0.75, r: 0.5 }, dmg: 11, rec: 0.8 }] },
-      { opener: 1, range: 30, steps: [{ pre: 0.9, zones: { n: 7, r: 1.5 }, red: 1, dmg: 13, rec: 1.0 }] },
+      { range: 13, w: 0.9, steps: [{ pre: 0.5, proj: { n: 1, speed: 9.5, back: 0.75, r: 0.5 }, dmg: 10, rec: 0.8 }] },
+      { opener: 1, range: 30, steps: [{ pre: 0.9, zones: { n: 7, r: 1.5 }, red: 1, dmg: 12, rec: 1.0 }] },
       {
         p: 2,
         range: 5,
         w: 1.3,
         steps: [
-          { pre: 0.3, shape: arc(3.1, 1.7), dmg: 9, lunge: 1.4, rec: 0 },
-          { pre: 0.08, shape: arc(3.1, 1.7), dmg: 9, lunge: 1.2, flip: 1, rec: 0 },
-          { pre: 0.08, shape: arc(3.1, 1.7), dmg: 9, lunge: 1.2, rec: 0 },
-          { pre: 0.5, shape: disc(3.5), red: 1, dmg: 17, rec: 1.2 },
+          { pre: 0.3, shape: arc(3.1, 1.7), dmg: 8, lunge: 1.4, rec: 0 },
+          { pre: 0.08, shape: arc(3.1, 1.7), dmg: 8, lunge: 1.2, flip: 1, rec: 0 },
+          { pre: 0.08, shape: arc(3.1, 1.7), dmg: 8, lunge: 1.2, rec: 0 },
+          { pre: 0.5, shape: disc(3.5), red: 1, dmg: 16, rec: 1.2 },
         ],
       },
       {
         p: 2,
         range: 11,
         steps: [
-          { pre: 0.55, shape: line(8.6, 2.1), charge: 1, red: 1, dmg: 18, rec: 0.05 },
-          { pre: 0.3, zones: { n: 5, r: 1.6 }, red: 1, dmg: 14, rec: 0.9 },
+          { pre: 0.55, shape: line(8.6, 2.1), charge: 1, red: 1, dmg: 17, rec: 0.05 },
+          { pre: 0.3, zones: { n: 5, r: 1.6 }, red: 1, dmg: 13, rec: 0.9 },
         ],
       },
       {
@@ -487,8 +487,8 @@ export const MASTERS = {
         range: 13,
         w: 1.2,
         steps: [
-          { pre: 0.5, proj: { n: 3, spread: 0.9, speed: 9, back: 0.8, r: 0.5 }, dmg: 10, rec: 0.5 },
-          { pre: 0.4, shape: arc(4.1, 2.9), dmg: 14, lunge: 2.4, rec: 1.0 },
+          { pre: 0.5, proj: { n: 3, spread: 0.9, speed: 9, back: 0.8, r: 0.5 }, dmg: 9, rec: 0.5 },
+          { pre: 0.4, shape: arc(4.1, 2.9), dmg: 13, lunge: 2.4, rec: 1.0 },
         ],
       },
     ],
@@ -1119,21 +1119,21 @@ export const TERMS = {
   cook: {
     text: ['She puts a bowl down in front of you, and one in front of herself.', '"Nobody fights hungry in my kitchen."'],
     opts: [
-      { t: 'Eat with her', d: 'Heal fully. So does she: 12% more health.', id: 'yes' },
+      { t: 'Eat with her', d: 'Heal fully. So does she: 8% more health.', id: 'yes' },
       { t: 'Leave it', d: 'She takes it personally. Her stance is 25% weaker, and she starts with the pot.', id: 'no' },
     ],
   },
   lamp: {
     text: ['"I would like to see you without all of it," they say. "Shall we put the lights out?"'],
     opts: [
-      { t: 'Lights out', d: 'You use no arts. They drop no fire, and have 20% less health.', id: 'yes' },
+      { t: 'Lights out', d: 'You use no arts. They drop no fire, and have 8% less health.', id: 'yes' },
       { t: 'Leave them on', d: 'You both fight as you are.', id: 'no' },
     ],
   },
   moth: {
     text: ['"Could we try it plain?" she says. "No dust. No tricks. I have never dared."'],
     opts: [
-      { t: 'Plain', d: 'You use no arts. She uses no dust, and has 20% less health.', id: 'yes' },
+      { t: 'Plain', d: 'You use no arts. She uses no dust, and has 8% less health.', id: 'yes' },
       { t: 'The full show', d: 'You both fight as you are.', id: 'no' },
     ],
   },
