@@ -58,7 +58,7 @@ export class Body {
     const from = this.cur, to = on ? this.near : this.far;
     const b = from.anim.base;
     to.anim.play(b.name, { fade: 0, from: b.t });
-    if (from.anim.overlay) to.anim.setOverlay(from.anim.overlay.name, 0);
+    to.anim.overlay = null; if (from.anim.overlay?.target > 0) { to.anim.setOverlay(from.anim.overlay.name, 0); to.anim.overlay.t = from.anim.overlay.t; to.anim.overlay.w = 1; }
     to.anim.look = from.anim.look;
     to.anim.env = from.anim.env;
     from.char.group.visible = false;

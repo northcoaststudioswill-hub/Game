@@ -32,6 +32,9 @@ function runaway(R, dt, { roll, label, got, late, owner, pts = 0.8, hold = 13 })
   if (R.left !== undefined && (R.left -= dt) <= 0) R.over = true;
 }
 
+/** Whoever was held up goes on with what they were carrying. */
+function onward(R, over, slow) { const c = R.M.a, s = R.life._of('unload').filter((q) => !q.occupant && flat(q.pos, c.pos) > 4)[0]; if (!R.has(c) || c.chatWith || !s) return; R.held.delete(c); R.life.start(c, { name: 'onward', a: { say: 'carrying on', trip: [] }, over, slow, stops: [{ pos: s.pos.clone(), yaw: s.yaw, t: 1.5, clip: over === 'carryCrate' ? 'setDown' : 'idle' }] }); }
+
 export const MOMENTS = {
   hat: {
     ch: [1, 5], h: [8, 18], w: 2, again: 30, when: (G) => !G.weather.raining && G.weather.snow < 0.2,
@@ -126,12 +129,14 @@ export const MOMENTS = {
       const left = R.things.filter((m) => m.visible), rate = R.turned ? 0.3 : 2.4; if ((R.k = (R.k || 0) + dt) > rate && R.t > 2) { R.k = 0; const m = left[0]; if (m) { m.visible = false; R.G.sound.fx?.('mug', { gain: 0.05, rate: 0.8 }); } }
       R.offer = !R.turned && R.t > 0.8 && left.length > 1 ? { pos: R.at, r: 2.6, label: 'Help pick them up', act: () => { R.turned = true; R.join('gather', 2.6, 'Bless you. They’re only a bit cobbled.', c, 1); } } : null; if (!left.length && (R.z = (R.z || 0) + dt) > 1) R.over = true;
     },
+    end(R) { onward(R, 'carryCrate'); },
   },
   stuck: {
     ch: [1, 5], h: [8, 18], w: 14, again: 24, cast: (M) => (M.a = M.near((c) => c.doing?.name === 'barrow' && c.doing.i === 1 && c.state === 'walk', 11, true)),
     begin(R) { const c = R.M.a; R.at = c.pos.clone(); R.go(c, { pos: c.pos.clone(), yaw: c.body.yaw, t: 40, clip: 'heave' }); R.y = c.body.yaw; R.say(c, 'It’s the drain. It’s always the drain. It waits for me.'); },
     step(R, dt) { const c = R.M.a; if (!R.has(c)) return (R.over = true); if (R.free) { if ((R.k -= dt) < 0) R.over = true; return; } if (R.t > 26) { R.free = 1; R.k = 1; }
       const side = V(R.at.x + Math.sin(R.y) * 1.0 + Math.cos(R.y) * 0.75, R.at.z + Math.cos(R.y) * 1.0 - Math.sin(R.y) * 0.75); R.offer = { pos: side, r: 2.4, label: 'Lend a hand', act: () => { R.offer = null; R.free = 1; R.k = 3.6; R.join('heaveSelf', 2.2, 'Out she comes! You’re stronger than you look. You look like a coat.', c, 1); } }; },
+    end(R) { onward(R, 'pushBarrow', 0.86); },
   },
   picture: {
     ch: [3, 6], h: [9, 17], w: 1.4, when: (G, L) => !L.wet, cast: (M) => { M.a = M.near((c) => ['hollis', 'bastien', 'ulric'].includes(M.life.key(c)), 24); M.g = M.a && M.some((c) => c !== M.a, 20, 3); return M.g; },
