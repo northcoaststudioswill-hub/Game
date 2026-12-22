@@ -85,6 +85,7 @@ export const LOW_BEATS = [
         ['Mostly we say we’re fine.', [['nettle', 'All of you? At the same time? …That must be exhausting.']], { tally: 'ate' }, { trust: { nettle: 2 } }],
         ['I’m short.', [['-', 'You hadn’t known you were going to say it. It comes out very small. Nobody turns round. Somebody puts a bowl into your hands, and somebody else moves up.', '…'], ['nettle', 'There. That’s the hard bit done. You can live here now.']], { tally: 'asked' }, { trust: { nettle: 3, dob: 1 }, energy: 0.3 }],
       ] },
+      ['nettle', 'Now, if you’re stopping. Marrow Tench wants another pair of hands on that lock, and won’t say so, which is against the law. And somebody ought to go and shout at Osric Thole, in the foundry. Ask about the wheel. They’ll say it’s finished.'],
     ],
   },
   {
