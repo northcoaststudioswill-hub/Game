@@ -22,7 +22,7 @@ export const play = {
   /** Things that happen between two lines. Returns true if the page has been left. */
   sideAct(b, n) {
     const G = this.G, S = this.S;
-    if (n.stand || n.uncanny || n.power || n.promise) this.sideEffects(n);
+    if ((n.stand || n.uncanny || n.power || n.promise) && !(n.trust || n.all || (n.energy && !leaves(n)))) this.sideEffects(n); // (_effects has done it, with the rest)
     if (n.warn) this.warn(n.warn, n.text, n.until ?? G.day);
     if (n.safe) this.safe(n.safe);
     if (n.lose) this.lose(n.lose, n.why);
