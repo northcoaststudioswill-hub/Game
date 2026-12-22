@@ -15,6 +15,7 @@ export class Arrows {
   flush(camera, show) {
     const W = innerWidth, H = innerHeight, r = parseFloat(document.documentElement.style.fontSize) || 16;
     const L = r * 3.4, R = W - L, T = r * (W < H ? 11 : 6.4), B = H - r * (W < H ? 13 : 6), used = [];
+    if (this.n = ((this.n || 0) + 1) % 15, this.n === 1 || !this.hud) this.hud = document.querySelector('#top').getBoundingClientRect(); // the plates at the upper left are not theirs
     for (const [id, w] of this.want) {
       let on = show && w.seen; w.seen = false;
       if (!on && !this.pool.has(id)) { this.want.delete(id); continue; }
@@ -30,6 +31,7 @@ export class Arrows {
           if (!behind) a = Math.atan2(y - H / 2, x - W / 2);
           const cx = (L + R) / 2, cy = (T + B) / 2, k = Math.min((R - L) / 2 / Math.max(1e-3, Math.abs(Math.cos(a))), (B - T) / 2 / Math.max(1e-3, Math.abs(Math.sin(a))));
           x = cx + Math.cos(a) * k; y = cy + Math.sin(a) * k;
+          if (x < this.hud.right + r * 2.4 && y < this.hud.bottom + r * 2.4) y = this.hud.bottom + r * 2.4;
           for (let n = 0; n < 6 && used.some((u) => Math.hypot(u[0] - x, u[1] - y) < r * 3.2); n++) { if (Math.abs(Math.cos(a)) * (B - T) > Math.abs(Math.sin(a)) * (R - L)) y += r * 3.4 * (y > cy ? -1 : 1); else x += r * 4 * (x > cx ? -1 : 1); }
           used.push([x, y]);
         }

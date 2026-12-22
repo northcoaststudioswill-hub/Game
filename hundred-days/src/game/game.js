@@ -617,7 +617,7 @@ function closeMenu() {
   if (!G.started) {
     G.started = true; G.cam.cur = null;
     if (!$('#fade').classList.contains('on')) morningCard();
-    toast(G.input.mode === 'pad' ? 'Left stick to walk, A to talk, X for your journal, Menu for everything else.' : 'WASD to walk, drag to look, E to talk, J for your journal, Esc for the menu.');
+    toast(G.input.mode === 'touch' ? 'Drag on the left to walk, on the right to look. The round buttons act and run.' : G.input.mode === 'pad' ? 'Left stick to walk, A to talk, X for your journal, Menu for everything else.' : 'WASD to walk, drag to look, E to talk, J for your journal, Esc for the menu.');
   }
 }
 function toggleFullscreen() {

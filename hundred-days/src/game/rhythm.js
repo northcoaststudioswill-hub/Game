@@ -28,19 +28,19 @@ const CSS = `
 #rhythm{position:fixed;inset:0;pointer-events:none;color:#f6ead2;text-align:center;font-family:var(--sans)}
 #rhythm .rw{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,94vw);pointer-events:auto;cursor:pointer;touch-action:none}
 #rhythm.tap{pointer-events:auto;touch-action:none}
-#rhythm .rt{display:inline-block;background:#1b1512e6;border:1px solid var(--brass2);border-radius:10px;padding:6px 16px 7px;margin-bottom:8px}
-#rhythm .rt b{display:block;font:600 21px/1.2 var(--serif)}
-#rhythm .rt span{display:block;font:500 14px/1.35 var(--sans);color:#ead9b8}
+#rhythm .rt{display:inline-block;border:1px solid transparent;border-image:var(--inkF) 22 fill/1rem/0 stretch;padding:.5rem 1.5rem .6rem;margin-bottom:8px}
+#rhythm .rt b{display:block;font:600 1.3rem/1.2 var(--serif)}
+#rhythm .rt span{display:block;font:500 .96rem/1.35 var(--sans);color:#ead9b8}
 #rhythm .rd{position:relative;width:${SIZE}px;height:${SIZE}px;margin:0 auto}
 #rhythm canvas{width:100%;height:100%;display:block}
 #rhythm .rk{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:44px;height:44px;border-radius:9px;background:var(--parch);color:var(--ink);font:800 20px var(--sans)}
 #rhythm .rk.hit{transform:translate(-50%,-50%) scale(1.18)}
-body.pad #rhythm .rk{border-radius:50%;background:#3d9b35;color:#fff}
+body.pad #rhythm .rk{border-radius:50%;background:#2c7a2a;color:#fff;box-shadow:inset 0 0 0 2px #ffffff30,0 0 0 1px #0008}
 #rhythm.tap .rk{font-size:14px;border-radius:50%}
 #rhythm .rf{position:absolute;left:0;right:0;top:58px;font:700 17px/1.4 var(--sans)}
 #rhythm .rf span{background:#17110de6;border-radius:8px;padding:2px 9px}
 #rhythm .rf span:empty{display:none}
-#rhythm .rl{display:inline-flex;gap:7px;align-items:center;margin-top:6px;padding:3px 12px;border-radius:999px;background:#1b1512d9;border:0;color:#ead9b8;font:500 13px var(--sans);cursor:pointer;pointer-events:auto}
+#rhythm .rl{display:inline-flex;gap:7px;align-items:center;margin-top:6px;padding:3px 12px;border-radius:999px;background:#1a120dee;border:1px solid var(--brass2);color:#ead9b8;font:500 .88rem var(--sans);cursor:pointer;pointer-events:auto}
 #rhythm .rl .gp,body.pad #rhythm .rl .kb{display:none} body.pad #rhythm .rl .gp{display:inline-grid}
 @media (min-width:1000px){#rhythm .rw{left:calc(50% + 270px);bottom:7vh}} /* beside the courier, so the crank stays in view */
 @media (max-height:560px){#rhythm .rt{position:absolute;right:calc(50% + ${SIZE / 2 - 8}px);bottom:80px;width:230px}#rhythm .rl{position:absolute;right:calc(50% + ${SIZE / 2 - 8}px);bottom:36px;white-space:nowrap}}

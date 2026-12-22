@@ -68,11 +68,12 @@ export class TalkCam {
     dist = over ? Math.max(gap + 0.55, Math.min(dist, gap + 1.15)) : Math.max(0.95, Math.min(dist, 1.9));
     const angles = over ? [0.3, 0.38, 0.24, 0.5, 0.7] : [0.42, 0.55, 0.3, 0.75, 0.18];
     const sides = c.side ? [c.side] : [1, -1]; let best = null;
-    for (const s of sides) for (const [i, a] of angles.entries()) {
+    const off = wrap(faceYaw - toO), swung = Math.abs(off) > 0.5 && c.shot === 'single' ? [off * 0.8, off, off * 0.55] : []; // half turned away: come round to where the face is
+    for (const s of sides) for (const [i, a] of [...angles, ...swung].entries()) {
       // on the answer the same side of the line is the other hand
-      const yaw = toO + a * s * (talkTo ? -1 : 1);
+      const yaw = toO + (i < angles.length ? a * s * (talkTo ? -1 : 1) : a);
       const pitch = Math.max(-0.35, Math.min(0.45, Math.atan2(dy * (over ? 0.8 : 0.35), gap) + (over ? 0.1 : 0.02)));
-      const r = this._score(S, yaw, pitch, dist, [subject, other]); r.pen += i * 0.06 + Math.max(0, Math.abs(wrap(yaw - faceYaw)) - 0.75) * 0.9 + (s === 1 ? 0 : 0.02);
+      const r = this._score(S, yaw, pitch, dist, [subject, other]); r.pen += Math.min(i, 5) * 0.06 + Math.max(0, Math.abs(wrap(yaw - faceYaw)) - 0.6) * 1.6 + (s === 1 ? 0 : 0.02);
       if (!best || r.pen < best.pen) best = { ...r, yaw, pitch, s, a, dist };
     }
     c.side ||= best.s;

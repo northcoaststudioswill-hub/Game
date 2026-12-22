@@ -12,6 +12,7 @@ export class Ending {
   get open() { return !this.el.hidden; }
 
   _set() {
+    this.game.ui.notices.clear();
     const G = this.game, src = $('#endText').textContent, page = $('#endPage');
     // whole sentences, gathered into short paragraphs
     const parts = src.includes('\n') ? src.split(/\n+/) : (src.match(/[^.!?…]+[.!?…]+[”’"]*\s*/g) || [src]).reduce((a, s) => { const l = a[a.length - 1]; if (l && l.length + s.length < 190) a[a.length - 1] = l + s; else a.push(s); return a; }, []);

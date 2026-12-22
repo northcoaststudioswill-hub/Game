@@ -92,7 +92,7 @@ export class RescueSprint {
     this.waiting.set(best, null);
     this.cur = { c: best, limit, left: limit, wind: 0, tick: 0 };
     (this.cart ||= new Cart(G)).come(best.pos);
-    G.toast(`${cap(nameOf(best))} has run down by ${placeName(best.pos)}. The Watch’s cart is on its way. Get there first!`);
+    G.toast(`${cap(nameOf(best))} has run down by ${placeName(best.pos)}. The Watch’s cart is on its way. Get there first!`, { now: true });
     G.rumble(0.5, 0.5, 260); setTimeout(() => G.rumble(0.5, 0.5, 260), 420);
     G.sound.voice(best.dna.seed, 3, 0.1);
   }

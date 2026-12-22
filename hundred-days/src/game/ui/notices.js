@@ -22,11 +22,11 @@ export class Notices {
     if (!this.now && this.gap <= 0) this._show(this.queue.shift());
   }
   _show(t) { this.now = t; this.left = this.full = read(t); this.el.textContent = t; this.el.classList.add('on'); this.gap = 0; }
-  clear() { this.queue.length = 0; this.left = Math.min(this.left, 0.2); }
+  clear() { this.queue.length = 0; this.now = null; this.gap = 0; this.el.classList.remove('on'); }
 
   /** The day card, over black. Resolves the fade when it is done or a button is pressed. */
   dayCard({ title, sub = '', note = '', frac = 1, number = '', hold = 3.2 }) {
-    const c = this.card; c.hidden = false; c.classList.remove('off');
+    this.clear(); const c = this.card; c.hidden = false; c.classList.remove('off');
     c.querySelector('h2').textContent = title; c.querySelector('p').textContent = sub; c.querySelector('small').textContent = note;
     this.cardO = { frac, number, t: 0, hold: hold + note.length * 0.03 };
     const f = $('#fade'); if (!f.classList.contains('on')) { f.style.transition = 'none'; f.classList.add('on'); f.offsetWidth; f.style.transition = ''; } // straight to black
@@ -48,6 +48,8 @@ export class Notices {
       if (o.t > o.hold || (o.t > 0.5 && I && ['interact', 'cancel', 'menu'].some((k) => I.pressed.has(k)))) { I?.pressed.clear(); this._endCard(); }
       return;
     }
+    // a page is open: whatever there is to say waits until it is closed
+    const page = this.game.dialog && !this.game.dialog.c; if (page) { this.el.classList.remove('on'); return; } if (this.now && !this.el.classList.contains('on')) this.el.classList.add('on');
     if (this.now) {
       this.left -= dt * (this.queue.length ? 1.6 : 1);
       if (this.left <= 0) { this.now = null; this.el.classList.remove('on'); this.gap = 0.35; }

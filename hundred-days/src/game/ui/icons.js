@@ -117,7 +117,7 @@ export function fitIcons(camera, player, viewH, { hide = false, only = null } = 
     s.scale.setScalar(((size * S) / (2 * 54) / viewH) * d * k);
     let want = hide && u.icon !== only ? 0 : u.dim;
     if (near < 2.4 && u.icon !== 'race') want *= Math.max(0, (near - 1.5) / 0.9);
-    if (d < 1.6) want = 0;
+    if (d < 2.6) want *= Math.max(0, (d - 1.8) / 0.8);
     if (d > 26 && u.icon !== 'key' && u.icon !== 'race' && u.icon !== 'goal') want *= Math.max(0.0, 1 - (d - 26) / 10);
     s.material.opacity += (want - s.material.opacity) * 0.2;
     if (s.material.opacity < 0.01) s.material.opacity = 0;
