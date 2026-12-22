@@ -64,7 +64,7 @@ const hang = (k, R, x, z, n, c = CREAM) => {
 };
 const BAND = [0xff3b2f, 0x23c7c0, 0xff7fb4, 0xffc400, 0x7b5cff, 0x9be04a, 0xff5a3c, 0x3f7bff];
 // nine places laid round the table, which is the floor
-const PLACES = `float r=length(v/vec2(${RX.toFixed(2)},${RZ.toFixed(2)}));p=max(L(r-.93,.008),L(r-.46,.005));p=max(p,L(r-.44,.004)*step(.35,fract(atan(v.x,v.y)*9.)));for(int i=0;i<9;i++){float a=(float(i)+.5)/9.*TA+3.14159;vec2 c=vec2(sin(a)*6.1,cos(a)*4.1);float d=length(v-c);p=max(p,max(L(d-.78,.035),L(d-.5,.02)));vec2 q=rot(v-c,-a);p=max(p,F(max(abs(abs(q.x)-1.08)-.035,abs(q.y)-.46)));}`;
+const PLACES = `float r=length(v/vec2(${RX.toFixed(2)},${RZ.toFixed(2)}));p=max(L(r-.93,.008),L(r-.27,.005));p=max(p,L(r-.25,.004)*step(.35,fract(atan(v.x,v.y)*9.)));for(int i=0;i<9;i++){float a=(float(i)+.5)/9.*TA+3.14159;vec2 c=vec2(sin(a)*4.6,cos(a)*3.55);float d=length(v-c);p=max(p,max(L(d-.78,.035),L(d-.5,.02)));vec2 q=rot(v-c,-a);p=max(p,F(max(abs(abs(q.x)-1.08)-.035,abs(q.y)-.46)));}`;
 const rooms = [
   {
     // the other side of the bottom step

@@ -148,7 +148,7 @@ export const GOALS = {
       if (g.v >= g.need) {
         g.open = 0;
         g.done = 1;
-        sim.emit('goal', { k: 'hold', x: g.x, z: g.z });
+        sim.emit('goal', { x: g.x, z: g.z });
         for (const e of L) leave(sim, e);
         sim.shots = sim.shots.filter((s) => s.own);
         sim.zones = [];
@@ -225,8 +225,8 @@ export const GOALS = {
         L.forEach((e, i) => {
           const a = ((i + 0.5) / L.length) * TAU + Math.PI;
           Object.assign(e, {
-            x: Math.sin(a) * 7.6,
-            z: Math.cos(a) * 5.3,
+            x: Math.sin(a) * 6.3,
+            z: Math.cos(a) * 5.0,
             a: a + Math.PI,
             i,
             cool: 1e9,

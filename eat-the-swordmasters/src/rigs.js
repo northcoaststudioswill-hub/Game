@@ -1353,7 +1353,7 @@ class Urchin extends Foe {
       hot = e.st === 'pre' || e.st === 'glint';
     this.rl.position.y = 1.0 - this.low * 0.3;
     this.rl.rotateX(sp * dt * 1.1 + (hot ? dt * 16 : 0));
-    const k = hot && e.atk && e.atk.s.shape.t === 'disc' ? 0.78 : e.st === 'act' ? 1.35 : 1 + 0.03 * sin(t * 3);
+    const k = hot && e.atk && (e.atk.s.shape || e.atk.s.show || {}).t === 'disc' ? 0.78 : e.st === 'act' ? 1.35 : 1 + 0.03 * sin(t * 3);
     this.sc = damp(this.sc || 1, k, e.st === 'act' ? 60 : 12, dt);
     this.rl.scale.setScalar(this.sc);
     this.ey.visible = sp < 5;

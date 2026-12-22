@@ -16,7 +16,8 @@ import * as O from './options.js';
 import * as X from './access.js';
 import { mendRun, mendLedger } from './save.js';
 import { warm } from './warm.js';
-import { Depths, GLY } from './depths.js'; // tides, special rooms, people who come back, and under the bottom step
+import { Depths, GLY } from './depths.js';
+import { thrownHat } from './deeprigs.js'; // tides, special rooms, people who come back, and under the bottom step
 const $ = (id) => document.getElementById(id),
   KEY = 'eat-the-swordmasters.v1',
   store = {
@@ -468,7 +469,7 @@ const depths = new Depths({
   wipe,
   banner,
   float,
-  sh,
+  sh: (v) => sh(v),
   load,
   snap,
   wipeRigs,
@@ -2227,7 +2228,7 @@ function field(dt) {
   for (let i = 0; i < shotM.length; i++) {
     const s = L[i];
     let m = shotM[i];
-    const ty = s ? (s.wave ? 'w' : s.own ? 'o' : 'e') : null;
+    const ty = s ? (s.wave ? 'w' : s.own ? 'o' : s.back && s.e.k === 'nobody' ? 'h' : 'e') : null;
     if (m && m.userData.ty !== ty) {
       scene.remove(m);
       m = shotM[i] = null;
@@ -2236,7 +2237,9 @@ function field(dt) {
     if (!m) {
       m = s.wave
         ? new THREE.Mesh(waveG, new THREE.MeshBasicMaterial({ color: 0x7de3ff, side: THREE.DoubleSide, toneMapped: false }))
-        : orbM(s.own);
+        : ty === 'h'
+          ? thrownHat()
+          : orbM(s.own);
       m.userData.ty = ty;
       m.traverse((o) => {
         o.frustumCulled = false;

@@ -34,32 +34,14 @@ function hat(rig, r, band, to, o = {}) {
     st = o.m || rig.m(o.c ?? STRAW, { shade: o.sh ?? 0xc9772f, rim: 0xffffff, gloss: 0.985 }),
     bm = rig.m(band, { shade: C(band).multiply(C(0x8a5a92)) });
   g.add(part(hatGeo(r, o.h), st, {}));
-  g.add(
-    part(new THREE.CylinderGeometry(0.3 * r, 0.47 * r, 0.16 * r, 16, 1, true), bm, {
-      p: [0, 0.41 * r * (o.h || 1), 0],
-      out: false,
-      sh: false,
-    }),
-  );
+  const h = o.h || 1,
+    at = (q, y, flat) => (flat && q.rotateX(PI / 2), q.translate(0, y, 0)),
+    B0 = [at(new THREE.CylinderGeometry(0.3 * r, 0.47 * r, 0.16 * r, 16, 1, true), 0.41 * r * h)];
   for (const k of [0.68, 0.9])
-    g.add(
-      part(new THREE.TorusGeometry(k * r, 0.016 * r, 4, 22), bm, {
-        p: [0, (0.2 - (k - 0.68) * 0.62) * r * (o.h || 1) + 0.02, 0],
-        r: [PI / 2, 0, 0],
-        out: false,
-        sh: false,
-      }),
-    );
+    B0.push(at(new THREE.TorusGeometry(k * r, 0.016 * r, 4, 22), (0.2 - (k - 0.68) * 0.62) * r * h + 0.02, 1));
   // the brim is bound in the same cloth, so a stack of them still reads as nine from above
-  if (o.bound)
-    g.add(
-      part(new THREE.TorusGeometry(1.05 * r, 0.062 * r, 6, 26), bm, {
-        p: [0, 0.02, 0],
-        r: [PI / 2, 0, 0],
-        out: false,
-        sh: false,
-      }),
-    );
+  if (o.bound) B0.push(at(new THREE.TorusGeometry(1.05 * r, 0.062 * r, 6, 26), 0.02, 1));
+  g.add(part(merge(B0), bm, { out: false, sh: false }));
   (to || rig.g).add(g);
   return g;
 }
@@ -69,15 +51,13 @@ function sandal(m, strap, s = 1) {
   sole.rotateX(PI / 2);
   sole.scale(1, 0.34, 1);
   g.add(part(sole, m, { p: [0, 0.05, 0] }));
-  for (const k of [-1, 1])
-    g.add(
-      part(new THREE.CapsuleGeometry(0.03, 0.16, 3, 6), strap, {
-        p: [0.055 * k, 0.12, 0.05],
-        r: [PI / 2 - 0.4, 0, 0.6 * k],
-        out: false,
-        sh: false,
-      }),
-    );
+  const S = [-1, 1].map((k) =>
+    new THREE.CapsuleGeometry(0.03, 0.16, 3, 6)
+      .rotateX(PI / 2 - 0.4)
+      .rotateY(0.6 * k)
+      .translate(0.055 * k, 0.12, 0.05),
+  );
+  g.add(part(merge(S), strap, { out: false, sh: false }));
   g.scale.setScalar(s);
   return g;
 }
@@ -964,6 +944,14 @@ class Snail extends Rig {
     });
     this.sk.done();
   }
+}
+// a hat on its way out, or on its way home. Gold all round, because it can be turned aside
+export function thrownHat() {
+  const g = new THREE.Group(),
+    gold = ink(0xffc400, { glow: 0.7, rim: 0xffffff });
+  g.add(part(hatGeo(0.46, 2), ink(STRAW, { glow: 0.4 }), { sh: false }));
+  g.add(part(new THREE.TorusGeometry(0.5, 0.07, 6, 22).rotateX(PI / 2).scale(1, 2, 1), gold, { sh: false }));
+  return g;
 }
 Object.assign(RIGS, {
   hat: (s) => new HatOnly(s),
