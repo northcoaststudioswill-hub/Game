@@ -324,6 +324,46 @@ const CHECKS = [
     const r = await p.evaluate(() => [document.body.classList.contains('close'), window.__api.RUN().pace < 0.6]);
     if (r[0]) return 'soft-focus blur still on with less motion';
     return p.errs.length ? p.errs[0] : true;
+  }],
+  // the sound engine (src/audio.js) cannot be listened to here, so it is metered: a counter on the audio thread sees
+  // every sample of the final output, and an analyser gives the spectrum
+  ['sound: silent until the click, never clips, a blast hits, underwater is dull, mute is silent', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testAudio': 'full' } });
+    if (await p.evaluate(() => !window.NH_AUDIO || NH_AUDIO.on || !!NH_AUDIO.ctx())) return 'the sound engine is missing or started before the click';
+    await FLOOD.start(p); await wait(p, 1500);
+    const up = await p.evaluate(async () => {
+      const A = window.NH_AUDIO; if (!A.on || !window.__nhAudio.on()) return 'engine not running after the click'; const an = A.tap(), ac = A.ctx();
+      const code = "registerProcessor('nh-meter', class extends AudioWorkletProcessor { constructor() { super(); this.pk = 0; this.s = 0; this.n = 0; this.over = 0; this.port.onmessage = () => { this.port.postMessage({ peak: this.pk, rms: Math.sqrt(this.s / Math.max(1, this.n)), over: this.over }); this.pk = 0; this.s = 0; this.n = 0; }; } process(inputs) { const inp = inputs[0]; for (let c = 0; c < inp.length; c++) { const d = inp[c]; for (let i = 0; i < d.length; i++) { const v = d[i] < 0 ? -d[i] : d[i]; if (v > this.pk) this.pk = v; if (v >= 0.999) this.over++; this.s += v * v; this.n++; } } return true; } });";
+      await ac.audioWorklet.addModule('data:application/javascript;base64,' + btoa(code));
+      const w = new AudioWorkletNode(ac, 'nh-meter', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' }); an.connect(w);
+      window.__win = () => new Promise((res) => { w.port.onmessage = (e) => res(e.data); w.port.postMessage(1); });
+      window.__hi = () => { const f = new Float32Array(an.frequencyBinCount); an.getFloatFrequencyData(f); const hz = ac.sampleRate / an.fftSize; let hi = 0; for (let i = 1; i < f.length; i++) if (i * hz > 2000) hi += Math.pow(10, f[i] / 10); return hi; };
+      // a steady hiss fed into the world bus, so the underwater test has known highs to lose
+      const nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; const ns = ac.createBufferSource(), ng = ac.createGain(); ns.buffer = nb; ns.loop = true; ng.gain.value = 0; ns.connect(ng); ng.connect(A.world); ns.start(); window.__hiss = ng.gain;
+      window.__G().earT = 0; return true; });
+    if (up !== true) return up;
+    const win = async (ms) => { await p.evaluate(() => window.__win()); await wait(p, ms); return p.evaluate(() => window.__win()); };
+    const highs = async () => { let s = 0; for (let i = 0; i < 10; i++) { await wait(p, 200); s += await p.evaluate(() => window.__hi()); } return s / 10; };
+    const fixed0 = await p.evaluate(() => NH_AUDIO.stats.fixed);
+    const amb = await win(4000); if (!(amb.rms > 0.002)) return 'the ship is silent: rms ' + amb.rms; if (amb.over || amb.peak > 0.99) return 'ambient bed clips: peak ' + amb.peak;
+    await p.evaluate(() => { window.__G().earT = 0; window.__hiss.value = 0.08; }); await wait(p, 800); const dryHi = await highs(); // (he wakes with ringing ears, which also dulls the world: clear that first)
+    // under the surface: the highs go
+    await p.evaluate(() => { const G = window.__G(), D = window.__DECKS, E = G.ezra; window.__home = [E.deck, E.x, E.z]; if (E.deck !== 'E') { E.m.root.parent.remove(E.m.root); E.deck = 'E'; D.E.group.add(E.m.root); window.__api.showDeck('E'); } let bx = 80; for (let x = 10; x < 90; x += 2) if (window.__api.depth('E', x, G.t, 10) > window.__api.depth('E', bx, G.t, 10)) bx = x; E.x = bx; E.z = 10; G.trail.length = 0; window.__br = setInterval(() => { G.breath = Math.max(G.breath, 0.9); }, 100); });
+    await p.waitForFunction(() => window.__G().underK > 0.95, null, { timeout: 30000 }).catch(() => {}); await wait(p, 1500); const uw = await p.evaluate(() => ({ k: window.__G().underK, lv: NH_AUDIO.levels() })); if (!(uw.k > 0.8)) return 'could not get under water for the test: ' + JSON.stringify(uw.k);
+    const wetHi = await highs(); await p.evaluate(() => { window.__hiss.value = 0; }); if (!(wetHi < dryHi / 8)) return 'underwater is not muffled: highs ' + dryHi.toExponential(2) + ' -> ' + wetHi.toExponential(2);
+    if (!(uw.lv.under > 0.1)) return 'no underwater layer: ' + JSON.stringify(uw.lv);
+    await p.evaluate(() => { clearInterval(window.__br); const G = window.__G(), D = window.__DECKS, E = G.ezra, h = window.__home; G.breath = 1; if (E.deck !== h[0]) { E.m.root.parent.remove(E.m.root); E.deck = h[0]; D[h[0]].group.add(E.m.root); window.__api.showDeck(h[0]); } E.x = h[1]; E.z = h[2]; G.trail.length = 0; G.earT = 0; });
+    await wait(p, 2500); const calm = await win(2000);
+    // a blast five metres away, then one two decks off
+    await p.evaluate(() => { window.__win(); const E = window.__G().ezra; window.__nhAudio.blast(E.deck, E.x + 5, E.z, 1); }); await wait(p, 1200); const bl = await p.evaluate(() => window.__win());
+    if (!(bl.peak > 0.3 && bl.peak > calm.peak * 1.5)) return 'the blast has no transient: peak ' + bl.peak.toFixed(3) + ' against ' + calm.peak.toFixed(3) + ' before it';
+    if (bl.over || bl.peak > 0.99) return 'the blast clips: peak ' + bl.peak;
+    await wait(p, 5000); await p.evaluate(() => { const E = window.__G().ezra; window.__nhAudio.blast(E.deck === 'A' || E.deck === 'B' ? 'D' : 'A', 46, 10, 1); }); const far = await win(2500); if (far.over || far.peak > 0.99) return 'the far blast clips';
+    // mute
+    await p.click('#mute'); await wait(p, 1200); const mu = await win(2000); await p.click('#mute'); if (mu.peak > 0.001) return 'sound while muted: peak ' + mu.peak;
+    const st = await p.evaluate(() => Object.assign({}, NH_AUDIO.stats));
+    if (st.fixed !== fixed0 || st.fixed > 220) return 'the engine grew its standing nodes: ' + fixed0 + ' -> ' + st.fixed; if (st.voices > 14) return 'too many voices at once: ' + st.voices; if (st.blasts < 2) return 'blasts did not reach the engine';
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 

@@ -31,6 +31,7 @@ for src in sorted((ROOT / 'src').glob('*.src.html')):
     html = src.read_text()
     html = html.replace('<!--ROSTER-->', '<script>\n' + roster + '\n</script>')
     html = html.replace('<!--PEOPLE-->', '<script>\n' + (ROOT / 'src' / 'greybox-moves.js').read_text() + '\n' + (ROOT / 'src' / 'rig.js').read_text() + '\n' + (ROOT / 'src' / 'post.js').read_text() + '\n</script>\n<script>\n' + people + '\n' + (ROOT / 'src' / 'anim.js').read_text() + '\n' + (ROOT / 'src' / 'avatar.js').read_text() + '\n</script>' + (AVATARS if src.name.split('.')[0] in AVATAR_PAGES else ''))
+    html = html.replace('<!--AUDIO-->', '<script>\n' + (ROOT / 'src' / 'audio.js').read_text() + '\n</script>')  # procedural sound engine (NH_AUDIO)
     html = html.replace('HERO_B64', b64('hero.jpg'))
     html = re.sub(r'TH_([a-z]+)', lambda m: b64('thumb-%s.jpg' % m.group(1)), html)
     out = ROOT / src.name.replace('.src.html', '.html')
