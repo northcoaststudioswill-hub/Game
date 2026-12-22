@@ -933,6 +933,58 @@ const CHECKS = [
     const l1 = await p.evaluate(() => ({ hung: window.__night.state().hung, boats: window.__api.boats().map((x) => x.seats), sheet: window.__night.sheet() }));
     if (!l1.hung || l1.hung.indexOf('Lifeboat 4') < 0 || l1.boats[3] !== 0 || !(l1.boats[2] >= 5) || !/could not be lowered/.test(l1.sheet)) return 'the port boats were not lost to the list ' + JSON.stringify([l1.hung, l1.boats]);
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['the flood: water pools low, doors hold it, it falls down stairwells, flows downhill, follows the night\'s curve, and trims the ship', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': '' } }); await FLOOD.start(p); await wait(p, 600);
+    const J = JSON.stringify, ev = (f, a) => p.evaluate(f, a);
+    if (!(await ev(() => !!(window.__flood && window.__flood.state().live && typeof window.flowAt === 'function' && typeof window.floodHot === 'function')))) return 'the flood model is not running';
+    const setT = async (t) => { await ev((t) => { const G = window.__G(); G.t = t; G.breath = 1; window.__api.RUN().breach2 = null; window.__flood.snap(); }, t); await wait(p, 500); };
+    // settled in open space the model is the old curve: the corridor centre line reads the same with and without z
+    await setT(330); await FLOOD.tp(p, 20, 10, 'C');
+    const eq = await ev(() => { const G = window.__G(), o = []; for (const x of [44, 52, 60, 70]) o.push([x, +window.__api.depthAt('C', x, G.t, 10).toFixed(3), +window.__api.depth('C', x, G.t).toFixed(3)]); return o; });
+    if (!eq.every((q) => Math.abs(q[1] - q[2]) < 0.12)) return 'settled water does not match the night\'s curve on the centre line ' + J(eq);
+    // the list: deeper to starboard, and the low side is wet ahead of the centre-line front while the high side is dry
+    const li = await ev(() => { const G = window.__G(), f = window.__flood, t = G.t; let xf = 0; for (let x = 80; x > 12; x -= 1) if (window.__api.depth('C', x, t) <= 0) { xf = x; break; }
+      return { xf, lo: f.level('C', 60.5, 15.5), hi: f.level('C', 60.5, 4.5), aheadLo: f.level('C', xf - 2.5, 16.5), aheadMid: f.level('C', xf - 2.5, 10), aheadHi: f.level('C', xf - 2.5, 3.5), list: f.state().list }; });
+    if (!(li.lo > li.hi + 0.5)) return 'water is not deeper on the low side of a listing deck ' + J(li);
+    if (!(li.aheadLo > 0.1 && li.aheadHi === 0 && li.aheadMid < li.aheadLo)) return 'the low side does not flood first ' + J(li);
+    const cells = await ev(() => { const c = window.__flood.cells('C'); return { n: c.h.length, wet: c.h.filter((h) => h > 0.01).length, open: c.open.filter(Boolean).length }; });
+    if (!(cells.n === 1840 && cells.wet > 100 && cells.wet < cells.open)) return 'per-cell levels look wrong ' + J(cells);
+    // a shut cabin door holds the corridor back; opened, the corridor drops, the room fills through the doorway, and they level out
+    await setT(430);
+    const cd = await ev(() => { const W = window.__api.WX(), f = window.__flood; let bi = -1, bv = 0; W.doors.forEach((d, i) => { if (d.open || !d.pool) return; const v = f.level('C', d.dr.x, d.dr.z - d.dr.inward * 0.8); if (v > bv) { bv = v; bi = i; } }); const d = W.doors[bi]; return d && { i: bi, rect: d.rect, door: d.dr }; }); if (!cd) return 'no held cabin tonight';
+    const lv = () => ev((c) => { const f = window.__flood, cx = (c.rect[0] + c.rect[2]) / 2, cz = (c.rect[1] + c.rect[3]) / 2, fl = f.flow('C', c.door.x, c.door.z + c.door.inward * 0.6), mid = f.flow('C', cx, cz + c.door.inward * 2);
+      return { hin: f.level('C', cx, cz) - f.sea('C', cx, cz), hout: f.level('C', c.door.x, c.door.z - c.door.inward * 0.8) - f.sea('C', c.door.x, c.door.z - c.door.inward * 0.8), in: f.level('C', cx, cz), near: f.level('C', c.door.x, c.door.z + c.door.inward * 1.5), out: f.level('C', c.door.x, c.door.z - c.door.inward * 0.8), inward: fl[1] * c.door.inward, mid: Math.hypot(mid[0], mid[1]), hot: f.hot('C').filter((h) => h.kind === 'door' && Math.abs(h.x - c.door.x) < 1.6 && Math.abs(h.z - c.door.z) < 0.6).map((h) => h.speed) }; }, cd);
+    const h0 = await lv(); if (!(h0.in === 0 && h0.out > 1.2)) return 'the shut door is not holding a head of water ' + J(h0);
+    await ev((i) => { window.__G().running = false; window.__flood.burst(i); window.__flood.run(2); }, cd.i); const h1 = await lv();
+    if (!(h1.near > 0.05 && h1.out < h0.out - 0.1)) return 'opening the door did not let the corridor into the room ' + J([h0, h1]);
+    if (!(h1.inward > 1 && h1.hot.length && Math.max.apply(null, h1.hot) > h1.mid)) return 'the flow is not fastest through the doorway, into the room ' + J(h1);
+    await ev(() => window.__flood.run(25)); const h2 = await lv(); if (!(Math.abs(h2.hin - h2.hout) < 0.3 && Math.abs(h2.hin) < 0.4 && h2.in > 0.3)) return 'room and corridor did not level out ' + J(h2);
+    // a mound of water runs away downhill on both sides
+    await ev(() => { window.__G().running = true; }); await setT(250);
+    const fd = await ev(() => { const f = window.__flood; window.__G().running = false; f.pour('D', 26, 9, 29, 11, 1.6, 0.6); f.run(1.0); const a = f.flow('D', 24.5, 10), c = f.flow('D', 30.5, 10); return { left: a[0], right: c[0] }; });
+    if (!(fd.left < -0.15 && fd.right > 0.15)) return 'water does not run away from a mound ' + J(fd);
+    // water at a stair mouth on a dry deck goes down the stairwell to the deck below
+    await ev(() => { window.__G().running = true; }); await setT(200);
+    const st = await ev(() => { const f = window.__flood; window.__G().running = false; const d0 = f.level('D', 22.5, 14.5), v0 = f.state().decks.D.vol; f.pour('C', 21, 13, 23, 15, 1.0, 2.5, true); f.run(3); const hot = f.hot('C').filter((h) => h.kind === 'stair' || h.kind === 'fall').length;
+      return { d0, d1: f.level('D', 22.5, 14.5), v0, v1: f.state().decks.D.vol, hot, c: f.level('C', 22.5, 14.5) }; });
+    if (!(st.d0 === 0 && st.d1 > 0.03 && st.v1 > st.v0 + 1 && st.hot > 0)) return 'water did not go down the stairwell to the deck below ' + J(st);
+    // the sheet: one mesh per deck, drawn from the model; the old pool meshes are not drawn
+    await ev(() => { window.__G().running = true; }); await setT(340); await FLOOD.tp(p, 50, 10, 'C'); await wait(p, 1500);
+    const sh = await ev(() => { const W = window.__DECKS.C.water, P = window.__api.WX().pools; return { vis: W.visible, tris: W.geometry.drawRange.count / 3, pools: P.filter((q) => q.mesh && q.mesh.visible).length, shader: !!W.material.isShaderMaterial }; });
+    if (!(sh.vis && sh.shader && sh.tris > 300 && sh.tris < 3200 && sh.pools === 0)) return 'the deck sheet is not drawn from the model ' + J(sh);
+    await ev(() => window.__flood.debug(true)); await p.waitForFunction(() => { const m = window.__flood.FL.dbgM; return !!(m && m.parent); }, null, { timeout: 15000 }).catch(() => {}); const dbg = await ev(() => { const m = window.__flood.FL.dbgM, on = !!(m && m.parent); window.__flood.debug(false); return on; }); if (!dbg) return 'the debug overlay did not appear';
+    // trim and list grow as she floods
+    const att = async (t) => { await setT(t); await wait(p, 900); return ev(() => { const pv = window.__DECKS.C.group.parent.parent; return [Math.abs(pv.rotation.z), Math.abs(pv.rotation.x)]; }); };
+    const a1 = await att(230), a2 = await att(380), a3 = await att(462);
+    if (!(a1[0] > 0.01 && a2[0] > a1[0] * 1.3 && a3[0] > a2[0] * 2.5 && a2[1] > a1[1])) return 'trim and list do not grow with the flood ' + J([a1, a2, a3]);
+    // depthAt stays cheap
+    const cost = await ev(() => window.__flood.cost(150000)); if (!(cost.nsModel < cost.nsOld * 2.5 + 400)) return 'depthAt got slow ' + J(cost);
+    // the whole night, model alone: the water aboard follows the sea's curve
+    const night = await ev(() => { const G = window.__G(), f = window.__flood; G.running = false; G.t = 180; f.snap(); const out = []; for (let k = 0; k < 14; k++) { f.advance(30, 0.65); const s = f.state(); let V = 0, S = 0, mx = 0; for (const d in s.decks) { V += s.decks[d].vol; S += s.decks[d].sea; mx = Math.max(mx, s.decks[d].maxSpeed); } out.push([Math.round(G.t), +(V / S).toFixed(3), mx]); } return out; });
+    if (!night.every((q) => q[1] > 0.86 && q[1] < 1.08 && q[2] < 9)) return 'the water aboard does not follow the night\'s curve ' + J(night);
+    if (!(night[night.length - 1][0] > 440)) return 'the fast night did not reach the end ' + J(night[night.length - 1]);
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 

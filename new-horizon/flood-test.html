@@ -10931,8 +10931,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function flowAt(dk, x, z, t) {
     var c;
     if (FLOW_SRC) { c = FLOW_SRC(dk, x, z, t) || [0, 0]; c = [c[0] || 0, c[1] || 0]; }
-    else {
-      c = curVec(dk, x, z, t);
+    else c = curVec(dk, x, z, t);
+    {
       for (var i = 0; i < SURGE.length; i++) { var S2 = SURGE[i]; if (S2.dk !== dk || (S2.band && (z < S2.band[0] || z > S2.band[1]))) continue; var b = (S2.x - x) * S2.dir; if (b > -5 && b < 0.6) c[0] += S2.dir * (b > 0 ? 1 - b / 0.6 : 1 + b / 5) * 2.2 * S2.g.scale.y; }
     }
     if (EZ.testFlow) { c[0] += EZ.testFlow[0]; c[1] += EZ.testFlow[1]; }
@@ -12273,6 +12273,336 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   })();
   window.__water = { state: function () { var D = DECKS[G.ezra.deck], V = W2.U.uDist.value; return { ok: W2.ok, tier: W2.tier, shader: !!(D.water.material && D.water.material.isShaderMaterial), sheet: D.water.visible, caustic: !!(D.caustic && D.caustic.visible), dist: V.filter(function (q) { return q.z > 0; }).length, lamps: W2.U.uLampC.value.filter(function (c) { return c.r + c.g + c.b > 0.02; }).length, wall: D.w2U ? D.w2U.uWallK.value : 0, seaTris: sea.geometry.index.count / 3, sea: sea.visible, sky: OUT.sky.visible, seaY: OUT.seaY, boats: OUT.U.uBoat.value.filter(function (b) { return b.w > 0; }).length, rings: ripples.filter(function (q) { return q.m.visible; }).length }; } };
   // ================= end THE WATER II =================
+  // ================= THE FLOOD (agent/flood): where the water is, where it is going, and what it does to the ship =================
+  // The old flood was a function of x and the clock. This keeps that curve as the SEA LEVEL the ship is sinking into
+  // and puts a small model on top of it: each deck is a 92 x 20 grid of 1 m cells that hold water. Water moves between
+  // neighbouring cells through whatever is open (walls stop it, door gaps pass it, a shut door holds it), downhill along
+  // the list and the trim, with momentum, so it sloshes, runs as a front, piles against the low side and rebounds.
+  // It comes in where the sea can reach: stairwells and hatches (from the deck below once that is full), corridor vents,
+  // seams along the hull, the damaged end, bomb holes. It leaves down stairwells to a deck that still has room.
+  // Left alone in open space the model settles on exactly the old curve, so the night's timing is unchanged; what is new
+  // is everything that happens on the way there.
+  //   depthAt(dk, x, t, z)   as before. With z, at the present time, it reads the model; without z (or for another time)
+  //                          it is the old centre-line curve, which is what plans and forecasts use.
+  //   flowAt(dk, x, z, t)    water velocity in m/s on the deck plane: [vx, vz] (a shared array: copy it if you keep it)
+  //   floodHot(dk)           where the fast water is right now: [{ x, z, vx, vz, speed, kind }] kind: door|stair|fall|breach
+  //   floodAir(dk, x, z)     headroom in metres between the water and the deckhead at that spot (<= 0: none)
+  //   window.__flood         test hook; localStorage nh.floodDebug=1 paints the cells, levels and flow on the deck
+  var FL = { NX: 92, NZ: 20, N: 1840, GC: 4.2, live: false, pin: false, dbg: false, decks: {}, clock: 0, rr: 0, lastT: null, g: null, LT: 0, hot: {}, hotT: 0, fallT: 0, forces: [], out: [0, 0], falls: null, fdt: 0.016, fnow: 0,
+    att: { list: 0, trim: 0, hang: 0, rel: 0, lurchSeen: 0, mz: 0, fill: 0 }, stats: { steps: 0, ms: 0 } };
+  (function () { try { FL.dbg = localStorage.getItem('nh.floodDebug') === '1'; FL.pin = localStorage.getItem('nh.floodPin') === '1'; FL.off = localStorage.getItem('nh.floodOff') === '1'; } catch (e) {} })(); // nh.floodOff=1: the old flood, untouched (for comparing)
+  // the sea's head over the deck along x: the old curve, but allowed to go negative ahead of the front (how far the floor still is above the water)
+  function flHeadX(dk, x, t) {
+    var D = DECKS[dk], sx = RUN.sink === 'stern' ? x : RUN.sink === 'roll' ? 30 + (100 - x) * 0.45 : RUN.sink === 'break' ? Math.min(100, Math.abs(x - 46) * 1.7) : (100 - x), f = Math.min(D.start + sx / 100 * D.spread, D.cap); f = T_START + (f - T_START) * (RUN.floodK || 1);
+    var b2 = RUN.breach2; if (b2 && dk !== 'A') f = Math.min(f, Math.max(b2.t0, D.start * 0.75 + b2.t0 * 0.4) + Math.abs(x - b2.x) / 100 * D.spread * 0.8);
+    var u = (t - f + 25) / 65 * 2.2; if (u > 2.2) u = 2.2;
+    if (t > BREAK) { var post = Math.min(1.6, (t - BREAK) / 30 * 1.2); if (u < 0) u = Math.min(0, u + post * 4); u += post; }
+    return u;
+  }
+  function flMake(dk) { var N = FL.N, f = function () { return new Float32Array(N); };
+    return { dk: dk, open: new Uint8Array(N), kind: new Int16Array(N), stair: new Uint8Array(N), hull: new Uint8Array(N), held: new Uint8Array(N), ex: f(), ez: f(), h: f(), dev: f(), ab: f(), u: f(), w: f(), ks: f(), kd: f(), vx: f(), vz: f(), ch: f(), dq: f(), fall: f(),
+      cu: new Float32Array(93), cc: new Float32Array(92), cr: new Float32Array(92), cn: new Int16Array(N * 12), dirty: true, built: -9, last: 0, any: false, vol: 0, tgt: 0, sig: '', nOpen: 0, statics: false }; }
+  // a stairwell's shaft is walled off from the deck; the water gets in and out at its mouth, the strip of floor in front of the near end (and, for the open grand stair, the well itself)
+  function flWellCells(w) { var out = [], NX = FL.NX, xm = Math.floor(w.xn - w.dir * 0.5), zj, xi; for (zj = Math.floor(w.z0); zj < Math.ceil(w.z1); zj++) { out.push(xm + zj * NX); for (xi = Math.floor(w.x0); xi < Math.ceil(w.x1); xi++) if (xi !== xm) out.push(xi + zj * NX); } return out; }
+  function flTight(tag) { return (tag >= 40 && tag < 50) || (tag >= 70 && tag < 80); } // watertight doors and shut cabin doors hold water; wreckage does not
+  // what is floor, what is wall, what is open between cells, and where the sea can get in. Redone when a door or a wall changes.
+  function flEdges(F) {
+    var D = DECKS[F.dk], NX = FL.NX, NZ = FL.NZ, lab = D.lab, i, j, c, p, q;
+    if (!F.statics) { F.statics = true; F.nOpen = 0;
+      for (j = 0; j < NZ; j++) for (i = 0; i < NX; i++) { c = i + j * NX; var n0 = 0, kd = 0; for (q = 0; q < 4; q++) { var L = lab[(2 * i + (q & 1)) + (2 * j + (q >> 1)) * GW]; if (L) { n0++; if (!kd) kd = L; } } F.open[c] = n0 >= 2 ? 1 : 0; F.kind[c] = kd; if (F.open[c]) F.nOpen++; }
+      for (c = 0; c < FL.N; c++) { i = c % NX; j = (c / NX) | 0; F.hull[c] = F.open[c] && (i === 0 || j === 0 || i === NX - 1 || j === NZ - 1 || !F.open[c - 1] || !F.open[c + 1] || !F.open[c - NX] || !F.open[c + NX]) ? 1 : 0; F.stair[c] = 0; }
+      STAIRWELLS.forEach(function (w) { if (w.decks.indexOf(F.dk) >= 0) flWellCells(w).forEach(function (cc) { if (F.open[cc]) F.stair[cc] = 1; }); });
+      (STAIRS || []).forEach(function (st) { if (/^L-/.test(st.id) && st.at[F.dk]) { var cc = (st.at[F.dk][0] | 0) + (st.at[F.dk][1] | 0) * NX; if (F.open[cc]) F.stair[cc] = 1; } });
+    }
+    var bl = D.blocked, leak = 0.03;
+    for (j = 0; j < NZ; j++) for (i = 0; i < NX; i++) { c = i + j * NX; var ex = 0, ez = 0;
+      if (F.open[c] && i < NX - 1 && F.open[c + 1]) { for (p = 2 * j; p < 2 * j + 2; p++) { if (D.vW[2 * i + 1 + p * (GW - 1)]) continue; var tg = bl ? Math.max(flTight(bl[2 * i + 1 + p * GW]) ? bl[2 * i + 1 + p * GW] : 0, flTight(bl[2 * i + 2 + p * GW]) ? bl[2 * i + 2 + p * GW] : 0) : 0; ex += tg ? (tg < 50 ? leak : 0) : 0.5; } }
+      if (F.open[c] && j < NZ - 1 && F.open[c + NX]) { for (p = 2 * i; p < 2 * i + 2; p++) { if (D.hW[p + (2 * j + 1) * GW]) continue; var tg2 = bl ? Math.max(flTight(bl[p + (2 * j + 1) * GW]) ? bl[p + (2 * j + 1) * GW] : 0, flTight(bl[p + (2 * j + 2) * GW]) ? bl[p + (2 * j + 2) * GW] : 0) : 0; ez += tg2 ? (tg2 < 50 ? leak : 0) : 0.5; } }
+      F.ex[c] = ex; F.ez[c] = ez; }
+    // where the sea gets in (ks) and where water above sea level can get away (kd)
+    var E0 = F.dk === 'E', sinkX = function (x) { return RUN.sink === 'stern' ? x : RUN.sink === 'break' ? Math.abs(x - 46) * 1.7 : 100 - x; }, b2 = RUN.breach2;
+    for (c = 0; c < FL.N; c++) { if (!F.open[c]) { F.ks[c] = F.kd[c] = 0; continue; } i = c % NX; var ks = 0, kdr = 0.02;
+      if (E0) { ks = 0.5; kdr = 0.3; }
+      if (F.kind[c] === -1) { ks = Math.max(ks, 0.7); kdr = Math.max(kdr, 0.06); }
+      if (F.hull[c]) { ks = Math.max(ks, sinkX(i + 0.5) < 14 || (b2 && F.dk !== 'A' && Math.abs(i + 0.5 - b2.x) < 3) ? 1.2 : 0.1); kdr = Math.max(kdr, 0.05); }
+      if (F.stair[c]) { ks = 1.6; kdr = Math.max(kdr, 0.08); } // (what a stair mouth sheds goes down the stairwell: flFalls)
+      F.ks[c] = ks; F.kd[c] = kdr; }
+    // a shut watertight door cuts the corridor on its shallow side off from the sea: that stretch only gets what leaks past
+    (G.doors || []).forEach(function (dr) { if (dr.dk !== F.dk || !dr.stuck) return; var s = depthAt0(dr.dk, dr.x + 1.2, G.t) > depthAt0(dr.dk, dr.x - 1.2, G.t) ? -1 : 1, i0 = (dr.x | 0);
+      for (var zj = Math.floor(dr.z0); zj < Math.ceil(dr.z1); zj++) for (var xi = i0; xi >= 0 && xi < NX; xi += s) { var cc = xi + zj * NX; if (!F.open[cc] || F.kind[cc] !== -1) break; if (!F.stair[cc]) F.ks[cc] = 0; } });
+    F.held.fill(0); WX.pools.forEach(function (pl) { if (pl.dk !== F.dk || pl.mode !== 'hold') return; for (var zj = Math.max(0, Math.floor(pl.z0)); zj < Math.min(NZ, Math.ceil(pl.z1)); zj++) for (var xi = Math.max(0, Math.floor(pl.x0)); xi < Math.min(NX, Math.ceil(pl.x1)); xi++) { F.ks[xi + zj * NX] = 0; F.held[xi + zj * NX] = 1; } });
+    // which cells share each corner of a cell without a wall between: the sheet is continuous across those and broken at walls
+    var cn = F.cn, T = 0.1;
+    for (c = 0; c < FL.N; c++) { if (!F.open[c]) continue; i = c % NX; j = (c / NX) | 0;
+      for (q = 0; q < 4; q++) { var dx = q & 1 ? 1 : -1, dz = q >> 1 ? 1 : -1, hn = i + dx >= 0 && i + dx < NX ? c + dx : -1, vn = j + dz >= 0 && j + dz < NZ ? c + dz * NX : -1, dn = hn >= 0 && vn >= 0 ? c + dx + dz * NX : -1;
+        var eh = hn >= 0 ? F.ex[dx > 0 ? c : hn] : 0, ev = vn >= 0 ? F.ez[dz > 0 ? c : vn] : 0, hOK = eh > T, vOK = ev > T, dOK = false;
+        if (dn >= 0) { var e1 = F.ez[dz > 0 ? hn : dn], e2 = F.ex[dx > 0 ? vn : dn]; dOK = (hOK && e1 > T) || (vOK && e2 > T); }
+        cn[c * 12 + q * 3] = hOK ? hn : -1; cn[c * 12 + q * 3 + 1] = vOK ? vn : -1; cn[c * 12 + q * 3 + 2] = dOK ? dn : -1; } }
+    // the open edges and the floor cells as short lists: the step only walks these
+    var nx = 0, nz = 0, no = 0; for (c = 0; c < FL.N; c++) { if (F.ex[c] > 0) nx++; if (F.ez[c] > 0) nz++; if (F.open[c]) no++; }
+    if (!F.lx || F.lx.length !== nx) F.lx = new Int16Array(nx); if (!F.lz || F.lz.length !== nz) F.lz = new Int16Array(nz); if (!F.oc || F.oc.length !== no) F.oc = new Int16Array(no);
+    nx = nz = no = 0; for (c = 0; c < FL.N; c++) { if (F.ex[c] > 0) F.lx[nx++] = c; if (F.ez[c] > 0) F.lz[nz++] = c; if (F.open[c]) F.oc[no++] = c; }
+    F.dirty = false; F.built = FL.clock; F.calm = 0;
+  }
+  function flSig() { var s = WX.pools.length, i, D = G.doors || []; for (i = 0; i < WX.pools.length; i++) if (WX.pools[i].mode === 'hold') s = s * 31 + WX.pools[i].x0 * 7 + WX.pools[i].z0; for (i = 0; i < D.length; i++) s = s * 2 + (D[i].stuck ? 1 : 0); return s; } // a number that changes when a held room or a shut door does
+  // the sea's head at every column, and for every cell: its head over the cell centre (ab) and how much the floor tilts across the cell (r)
+  function flHeads(F, t, snap) {
+    var NX = FL.NX, NZ = FL.NZ, cu = F.cu, cc = F.cc, cr = F.cr, i, j, c, LT = FL.LT, rz = Math.abs(LT) * 0.5, h = F.h, dev = F.dev, any = false, vol = 0, tgt = 0;
+    for (i = 0; i <= NX; i++) cu[i] = flHeadX(F.dk, i, t);
+    for (i = 0; i < NX; i++) { cc[i] = flHeadX(F.dk, i + 0.5, t); cr[i] = Math.abs(cu[i + 1] - cu[i]) * 0.5; }
+    for (j = 0; j < NZ; j++) { var L = (j + 0.5 - 10) * LT, lz = rz; if (L > 1.4) { L = 1.4; lz = 0; } else if (L < -1.4) { L = -1.4; lz = 0; }
+      for (i = 0; i < NX; i++) { c = i + j * NX; if (!F.open[c]) continue; var ab = cc[i] + L, r = cr[i] + lz + 0.01, eq = ab >= r ? ab : ab > -r ? (ab + r) * (ab + r) / (4 * r) : 0, hh = h[c];
+        if (snap) { hh = h[c] = eq; }
+        F.ab[c] = ab; dev[c] = (hh >= r ? hh : 2 * Math.sqrt(hh * r) - r) - ab; if (hh > 0.004) any = true; vol += hh; tgt += eq; } }
+    F.any = any; F.vol = vol; F.tgt = tgt;
+  }
+  // pools are the old set pieces' private water: a held cabin stays dry, a rising room or a bomb hole pushes its level into the model
+  function flPools(F) {
+    var NX = FL.NX, NZ = FL.NZ, LT = FL.LT, h = F.h;
+    for (var n = 0; n < WX.pools.length; n++) { var p = WX.pools[n]; if (p.dk !== F.dk) continue; var i0 = Math.max(0, Math.floor(p.x0 + 0.01)), i1 = Math.min(NX, Math.ceil(p.x1 - 0.01)), j0 = Math.max(0, Math.floor(p.z0 + 0.01)), j1 = Math.min(NZ, Math.ceil(p.z1 - 0.01)), mid = (p.z0 + p.z1) / 2;
+      for (var j = j0; j < j1; j++) for (var i = i0; i < i1; i++) { var c = i + j * NX; if (!F.open[c]) continue;
+        if (p.mode === 'hold') { if (h[c] > p.lvl) { h[c] = p.lvl; F.dev[c] = -F.ab[c] - 0.01; } continue; }
+        if (p.lvl <= 0.02) continue; var pl = p.lvl + (j + 0.5 - mid) * LT; if (p.kind === 'atr') pl = Math.min(pl, Math.max(F.ab[c], 0) + 1.2);
+        if (pl > h[c]) { h[c] = pl; F.dev[c] = pl - F.ab[c]; F.any = true; } } }
+    for (var k = FL.forces.length - 1; k >= 0; k--) { var f = FL.forces[k]; if (f.dk !== F.dk) continue; for (var zj = f.z0; zj < f.z1; zj++) for (var xi = f.x0; xi < f.x1; xi++) { var cc = xi + zj * NX; if (cc < 0 || cc >= FL.N || !F.open[cc]) continue; var lv = (f.abs ? 0 : Math.max(F.ab[cc], 0)) + f.head; if (lv > h[cc]) { h[cc] = lv; F.dev[cc] = lv - F.ab[cc]; F.any = true; } } }
+  }
+  function flStep(F, dt, t) {
+    var NX = FL.NX, N = FL.N, h = F.h, dev = F.dev, U = F.u, W = F.w, ex = F.ex, ez = F.ez, dq = F.dq, GC = FL.GC, c, n, e, dH, uu, hup, fl, cap, open = F.open;
+    flHeads(F, t, FL.pin); if (FL.pin) { U.fill(0); W.fill(0); F.vx.fill(0); F.vz.fill(0); F.ch.fill(0); flPools(F); return; }
+    flPools(F);
+    if (!F.any && F.tgt <= 0) return;
+    dq.fill(0);
+    var lx = F.lx, lz = F.lz, oc = F.oc, k, hc, hn;
+    for (k = 0; k < lx.length; k++) { c = lx[k]; n = c + 1; hc = h[c]; hn = h[n]; if (hc < 0.004 && hn < 0.004) { U[c] = 0; continue; } e = ex[c]; dH = dev[c] - dev[n]; uu = U[c] + dt * GC * dH; hup = uu > 0 ? hc : hn;
+      if (hup < 0.004) U[c] = 0; else { if (hup > 3) hup = 3; uu /= 1 + dt * (0.4 + 0.08 / (hup * hup + 0.02)); if (uu > 5) uu = 5; else if (uu < -5) uu = -5; fl = uu * hup * e * dt; cap = hup * 0.24; if (fl > cap) fl = cap; else if (fl < -cap) fl = -cap; U[c] = uu; dq[c] -= fl; dq[n] += fl; } }
+    for (k = 0; k < lz.length; k++) { c = lz[k]; n = c + NX; hc = h[c]; hn = h[n]; if (hc < 0.004 && hn < 0.004) { W[c] = 0; continue; } e = ez[c]; dH = dev[c] - dev[n]; uu = W[c] + dt * GC * dH; hup = uu > 0 ? hc : hn;
+      if (hup < 0.004) W[c] = 0; else { if (hup > 3) hup = 3; uu /= 1 + dt * (0.4 + 0.08 / (hup * hup + 0.02)); if (uu > 5) uu = 5; else if (uu < -5) uu = -5; fl = uu * hup * e * dt; cap = hup * 0.24; if (fl > cap) fl = cap; else if (fl < -cap) fl = -cap; W[c] = uu; dq[c] -= fl; dq[n] += fl; } }
+    var ks = F.ks, kd = F.kd, vx = F.vx, vz = F.vz, ch = F.ch, fall = F.fall, idt = 1 / dt, d, q, hh, sp, act = 0;
+    for (k = 0; k < oc.length; k++) { c = oc[k]; hh = h[c] + dq[c]; if (hh < 0) hh = 0; d = dev[c]; q = 0;
+      if (d < 0) { if (ks[c] > 0 && !(F.stair[c] && fall[c] > 0)) { q = -d * ks[c]; if (q > 0.25) q = 0.25; hh += q * dt; } }
+      else if (hh > 0 && kd[c] > 0) { q = (d > 0.5 ? 0.5 : d) * kd[c] * dt; if (q > hh) q = hh; hh -= q; q = 0; }
+      if (hh > 4) { d = F.ab[c] + 0.8; if (d < 4) d = 4; if (hh > d) hh = d; } // a deck cannot hold more than its height
+      h[c] = hh; d = dq[c]; if (d < 0) d = -d; d = d * idt + q; if (d > act) act = d;
+      if (hh > 0.03) { vx[c] = 0.5 * ((c % NX ? U[c - 1] * Math.min(1, ex[c - 1] * 2) : 0) + U[c] * Math.min(1, ex[c] * 2)); vz[c] = 0.5 * ((c >= NX ? W[c - NX] * Math.min(1, ez[c - NX] * 2) : 0) + W[c] * Math.min(1, ez[c] * 2)); sp = Math.abs(vx[c]) + Math.abs(vz[c]); d = Math.abs(dq[c]) * idt; ch[c] = Math.min(1.3, (sp > 0.3 ? (sp - 0.3) * 0.4 : 0) + (d > 0.05 ? (d - 0.05) * 1.2 : 0) + q * 0.7 + fall[c] * 1.5); }
+      else { vx[c] = vz[c] = 0; ch[c] = fall[c] > 0.02 ? 0.8 : 0; }
+    }
+    F.calm = act < 0.004 ? (F.calm || 0) + 1 : 0; FL.stats.steps++;
+  }
+  // water at an open stair mouth, a hatch or the atrium rail goes down to the deck below while that deck has room for it
+  function flFallZones() {
+    var out = [], NX = FL.NX;
+    var add = function (up, lo, cells, cellsLo, kind, x, z) { out.push({ up: up, lo: lo, cells: cells, lo2: cellsLo || cells, kind: kind, x: x, z: z, rate: 0 }); };
+    STAIRWELLS.forEach(function (w) { for (var k = 0; k < w.decks.length - 1; k++) { add(w.decks[k + 1], w.decks[k], flWellCells(w), null, 'stair', w.xn - w.dir * 0.5, w.zc); var zz = out[out.length - 1]; zz.pour = w.id === 'S-G'; zz.lx = w.xn + w.dir * 0.7; zz.lz = (w.z0 + w.zc) / 2; } });
+    (STAIRS || []).forEach(function (st) { if (!/^L-/.test(st.id)) return; var ks = ORDER.filter(function (k) { return st.at[k]; }); for (var k = 0; k < ks.length - 1; k++) { var a = st.at[ks[k + 1]], b = st.at[ks[k]]; add(ks[k + 1], ks[k], [(a[0] | 0) + (a[1] | 0) * NX], [(b[0] | 0) + (b[1] | 0) * NX], 'hatch', a[0], a[1]); out[out.length - 1].lx = b[0]; out[out.length - 1].lz = b[1]; } });
+    return out;
+  }
+  function flFalls(dt) {
+    var Z = FL.falls || (FL.falls = flFallZones()), i, k;
+    for (i = 0; i < ORDER.length; i++) FL.decks[ORDER[i]].fall.fill(0);
+    for (i = 0; i < Z.length; i++) { var z = Z[i], Fu = FL.decks[z.up], Fl = FL.decks[z.lo], tot = 0;
+      for (k = 0; k < z.cells.length; k++) { var cu = z.cells[k], cl = z.lo2[k]; if (!Fu.open[cu] || !Fl.open[cl] || Fl.held[cl] || Fu.held[cu]) continue; var hu = Fu.h[cu]; if (hu < 0.03) continue; var dl = Fl.h[cl] > 0.004 ? Fl.dev[cl] : -1, k2 = Math.max(Fu.dev[cu] * 2, Fl.ab[cl] < 0.1 ? 0.75 : -dl - 0.25, z.pour && WX.pour && dl < 0.5 ? 0.6 : 0); if (k2 <= 0.02 || Fl.h[cl] > 2.6) continue; if (k2 > 1) k2 = 1; // it falls if it is above its own deck's sea level, or the deck below is dry or short of its own, or the grand stair is pouring
+        var amt = hu * Math.min(0.6, 1.4 * dt) * k2; Fu.h[cu] = hu - amt; Fl.h[cl] += amt; var rate = amt / dt; Fu.fall[cu] = rate; Fl.fall[cl] = Math.max(Fl.fall[cl], rate); tot += rate; Fl.any = true; }
+      z.rate = tot; }
+  }
+  function flListTan(t) { return Math.tan(THREE.MathUtils.degToRad(Math.min(t < BREAK ? (RUN.sink === 'roll' ? 21 : 15) : (RUN.sink === 'roll' ? 32 : 24), listDeg(t) * 0.8))); } // the list as the ship group will have it at t (same formula as syncMeshes)
+  function flSnap(t) { if (!TUT) { LIST_TAN = flListTan(t); FL.LT = LIST_TAN / VIS; } ORDER.forEach(function (dk) { var F = FL.decks[dk]; if (F.dirty) flEdges(F); flHeads(F, t, true); F.u.fill(0); F.w.fill(0); F.vx.fill(0); F.vz.fill(0); F.ch.fill(0); F.fall.fill(0); flPools(F); flHeads(F, t, false); F.last = FL.clock; }); FL.forces.length = 0; }
+  function flInit() { FL.g = G; FL.falls = null; FL.hot = {}; FL.clock = 0; FL.att.list = FL.att.trim = FL.att.hang = FL.att.rel = 0; ORDER.forEach(function (dk) { var F = FL.decks[dk] || (FL.decks[dk] = flMake(dk)); F.statics = false; F.dirty = true; F.h.fill(0); }); flSnap(G.t); FL.live = true; FL.lastT = G.t; FL.sig = flSig(); }
+  function flTick(dt) {
+    if (FL.off) return;
+    var t = G.t, t0 = FL.prof ? performance.now() : 0; FL.LT = LIST_TAN / VIS;
+    if (FL.g !== G || !FL.live) flInit();
+    var sig = flSig(); if (sig !== FL.sig) { FL.sig = sig; for (var oi = 0; oi < 5; oi++) FL.decks[ORDER[oi]].dirty = true; }
+    if (t < FL.lastT - 1e-6 || t - FL.lastT > 0.75) flSnap(t); // the clock was moved (a test, a skip): start again from the settled state
+    FL.lastT = t; FL.clock += dt;
+    for (var p = WX.pools.length - 1; p >= 0; p--) if (WX.pools[p].mesh) WX.pools[p].mesh.visible = false; // the one sheet draws pools now
+    for (var k = FL.forces.length - 1; k >= 0; k--) if ((FL.forces[k].t -= dt) <= 0) FL.forces.splice(k, 1);
+    var F = FL.decks[ORDER[FL.rr = (FL.rr + 1) % 5]];
+    if (F.dirty || FL.clock - F.built > 2) flEdges(F);
+    // one deck a turn; at most two steps a turn (on a slow frame the water runs a little slow rather than costing more); a deck where nothing is moving is only looked at now and then
+    var el = FL.clock - F.last; if (F.calm > 8 && (FL.turn = ((FL.turn || 0) + 1) % 4) && !FL.forces.length && !WX.pools.length) el = 0;
+    if (el > 0) { F.last = FL.clock; if (el > 0.25) el = 0.25; var n = el > 0.1 ? Math.ceil(el / 0.085) : 1; for (var s = 0; s < n; s++) flStep(F, el / n, t); }
+    if ((FL.fallT += dt) >= 0.15) { flFalls(FL.fallT); FL.fallT = 0; }
+    if ((FL.hotT -= dt) <= 0) { FL.hotT = 0.3; flHotScan(G.ezra.deck); }
+    flMoments(dt); flAttitude(dt);
+    if (FL.prof) FL.stats.ms += performance.now() - t0;
+  }
+  // ---- reading the model
+  var depthAt0 = depthAt;
+  depthAt = function (dk, x, t, z) {
+    if (z == null || !FL.live || t !== G.t) return depthAt0(dk, x, t, z);
+    var i = x | 0, j = z | 0; if (x < 0 || i >= 92 || z < 0 || j >= 20) return depthAt0(dk, x, t, z);
+    var F = FL.decks[dk], c = i + j * 92; if (!F.open[c]) return depthAt0(dk, x, t, z);
+    var d = 0;
+    if (F.h[c] > 0.004) { var L = (z - 10) * FL.LT; if (L > 1.4) L = 1.4; else if (L < -1.4) L = -1.4; d = flHeadX(dk, x, t) + L + F.dev[c]; if (d < 0) d = 0; }
+    if (WX.pools.length) d = poolDepth(dk, x, z, d);
+    return d;
+  };
+  var curVec0 = curVec;
+  function flFlowAt(dk, x, z, t) {
+    var o = FL.out, c0 = curVec0(dk, x, z, t == null ? G.t : t); o[0] = c0[0]; o[1] = c0[1];
+    if (FL.live) { var i = x | 0, j = z | 0; if (x >= 0 && i < 92 && z >= 0 && j < 20) { var F = FL.decks[dk], c = i + j * 92, vx = F.vx[c], vz = F.vz[c]; o[0] += vx > 2.6 ? 2.6 : vx < -2.6 ? -2.6 : vx; o[1] += vz > 2.6 ? 2.6 : vz < -2.6 ? -2.6 : vz; } }
+    return o;
+  }
+  // what pushes people about is the old current plus the model's flow once it is strong enough to matter (a door rush, a wave, a lurch): a gentle drift does not slide anyone's feet. Floating things take all of it.
+  curVec = function (dk, x, z, t) { var c0 = curVec0(dk, x, z, t); if (!FL.live) return c0; var i = x | 0, j = z | 0; if (x < 0 || i >= 92 || z < 0 || j >= 20) return c0; var F = FL.decks[dk], c = i + j * 92, vx = F.vx[c], vz = F.vz[c], sp = Math.abs(vx) + Math.abs(vz);
+    if (!FL.raw) { if (sp < 0.4) return c0; var k = (sp - 0.4) / sp; vx *= k; vz *= k; } c0[0] += vx > 2.6 ? 2.6 : vx < -2.6 ? -2.6 : vx; c0[1] += vz > 2.6 ? 2.6 : vz < -2.6 ? -2.6 : vz; return c0; };
+  var debrisPhys0 = debrisPhys; debrisPhys = function (dt, t) { FL.raw = true; try { debrisPhys0(dt, t); } finally { FL.raw = false; } };
+  function floodAir(dk, x, z) { return DECKS[dk].H - depthAt(dk, x, G.t, z) * VIS; }
+  function flHotScan(dk) {
+    var F = FL.decks[dk], out = FL.hot[dk] || (FL.hot[dk] = []), NX = FL.NX, c, n, sp; out.length = 0; out.at = FL.clock; if (!F || !F.any) return out;
+    for (c = 0; c < FL.N; c++) { if (!F.open[c]) continue; var i = c % NX, j = (c / NX) | 0;
+      if (F.ex[c] > 0 && F.kind[c] !== F.kind[c + 1]) { sp = Math.abs(F.u[c]); if (sp > 0.45 && (F.u[c] > 0 ? F.h[c] : F.h[c + 1]) > 0.05) out.push({ x: i + 1, z: j + 0.5, vx: F.u[c], vz: 0, speed: sp, kind: 'door' }); }
+      if (F.ez[c] > 0 && F.kind[c] !== F.kind[c + NX]) { sp = Math.abs(F.w[c]); if (sp > 0.45 && (F.w[c] > 0 ? F.h[c] : F.h[c + NX]) > 0.05) out.push({ x: i + 0.5, z: j + 1, vx: 0, vz: F.w[c], speed: sp, kind: 'door' }); }
+      if (F.fall[c] > 0.04) out.push({ x: i + 0.5, z: j + 0.5, vx: 0, vz: 0, speed: Math.min(4, 1 + F.fall[c] * 4), kind: F.h[c] > 1.2 || !F.stair[c] ? 'fall' : 'stair' });
+    }
+    WX.pools.forEach(function (p) { if (p.dk === dk && p.kind === 'breach') out.push({ x: (p.x0 + p.x1) / 2, z: (p.z0 + p.z1) / 2, vx: 0, vz: 0, speed: 1.5, kind: 'breach' }); });
+    out.sort(function (a, b) { return b.speed - a.speed; }); if (out.length > 14) out.length = 14; return out;
+  }
+  function floodHot(dk) { var o = FL.hot[dk]; if (!FL.live) return []; if (!o || FL.clock - o.at > 0.5) o = flHotScan(dk); return o; }
+  // ---- moments: what the model is doing near you, shown with the spray, splashes and sounds that were already there
+  function flSpray(x, y, z, vx, vy, vz, n) { var S = SPRAY; if (!S.pts.visible) return; for (var q = 0; q < n; q++) { var i = S.i = (S.i + 1) % S.n; S.life[i] = 0.5 + Math.random() * 0.4; S.pos[i * 3] = x + (Math.random() - 0.5) * 0.08; S.pos[i * 3 + 1] = y; S.pos[i * 3 + 2] = z + (Math.random() - 0.5) * 0.08; S.vel[i * 3] = vx * (0.7 + Math.random() * 0.6) + (Math.random() - 0.5) * 0.5; S.vel[i * 3 + 1] = vy + Math.random() * 0.8; S.vel[i * 3 + 2] = vz * (0.7 + Math.random() * 0.6) + (Math.random() - 0.5) * 0.5; } }
+  function flDoorHead(dr) { var zm = (dr.z0 + dr.z1) / 2, a = depthAt(dr.dk, dr.x + 1.1, G.t, zm), b = depthAt(dr.dk, dr.x - 1.1, G.t, zm); return a - b; }
+  function flDoorFail(dr) {
+    var E = G.ezra, hd = flDoorHead(dr), deep = hd > 0 ? 1 : -1, zm = (dr.z0 + dr.z1) / 2;
+    dr.forced = true; dr.stuck = false; unblock(dr.dk, dr.tag); recomputeFlows(); dr.failed = true;
+    if (dr.dk === E.deck) { for (var sb = 0; sb < 5; sb++) splash(dr.dk, dr.x + (Math.random() - 0.5), zm + (Math.random() - 0.5), 30, 1.5); creakBig(); G.shake = Math.max(G.shake, Math.abs(dr.x - E.x) < 12 ? 1.0 : 0.4);
+      if (Math.abs(dr.x - E.x) < 16) { say('Bulkhead', 'The watertight door gives way. Everything it was holding back comes through.'); G.wideT = Math.max(G.wideT || 0, 1.6); } }
+  }
+  function flMoments(dt) {
+    var E = G.ezra, dk = E.deck, D = DECKS[dk], F = FL.decks[dk], t = G.t;
+    // a watertight door holding a head of water: jets from its edges toward the dry side; too much for too long and it goes
+    var GD = G.doors || [], gi, q, n, top;
+    for (gi = 0; gi < GD.length; gi++) { var dr = GD[gi]; if (!dr.stuck) { dr.failT = 0; continue; } var hd = flDoorHead(dr), ah = Math.abs(hd);
+      if (ah > 1.25 && (!RUN.forced || FL.forceFail)) { dr.failT = (dr.failT || 0) + dt; if (dr.failT > 3.5) { flDoorFail(dr); continue; } } else dr.failT = 0;
+      if (dr.dk !== dk || ah < 0.25 || Math.abs(dr.x - E.x) > 16) continue; var s = hd > 0 ? -1 : 1; top = Math.min(D.H - 0.15, Math.max(depthAt(dk, dr.x + 1.1, t, 10), depthAt(dk, dr.x - 1.1, t, 10)) * VIS); n = Math.min(5, Math.round(ah * 3 * (0.5 + Math.random())));
+      for (q = 0; q < n; q++) { var edge = Math.random() < 0.5; flSpray(dr.x + s * 0.12, Math.random() * top, edge ? dr.z0 + 0.14 : dr.z1 - 0.14, s * (1.6 + ah * 1.6), 0.2, (edge ? 1 : -1) * 0.5, 1); }
+      if (ah > 0.9 && (dr.groanT = (dr.groanT || 0) - dt) <= 0) { dr.groanT = 5 + Math.random() * 4; creakBig(); } }
+    // a shut cabin door with the corridor leaning on it: water through the gap at the sill and up the frame
+    for (gi = 0; gi < WX.doors.length; gi++) { var cd = WX.doors[gi]; if (cd.open || cd.dk !== dk || !cd.pool || Math.abs(cd.dr.x - E.x) > 12) continue; var od = depthAt(dk, cd.dr.x, t, cd.dr.z - cd.dr.inward * 0.6); if (od < 0.35) continue;
+      n = Math.random() < Math.min(0.9, od * 0.5) ? 2 : 0; top = Math.min(D.H - 0.2, od * VIS); for (q = 0; q < n; q++) flSpray((Math.random() < 0.5 ? cd.dr.x0 + 0.05 : cd.dr.x1 - 0.05), Math.random() * top, cd.dr.z + cd.dr.inward * 0.08, 0, 0.1, cd.dr.inward * (1.2 + od), 1); }
+    // fast water through a door gap throws spray; water going down a stairwell roars
+    var hot = FL.hot[dk]; if (hot) for (var i = 0; i < hot.length; i++) { var hs = hot[i]; if (Math.abs(hs.x - E.x) > 14) continue;
+      if (hs.kind === 'door' && hs.speed > 1.1 && Math.random() < dt * hs.speed * 5) splash(dk, hs.x + (Math.random() - 0.5) * 0.5, hs.z + (Math.random() - 0.5) * 0.5, 4, 0.5 + hs.speed * 0.25);
+      else if ((hs.kind === 'stair' || hs.kind === 'fall') && Math.random() < dt * 14) splash(dk, hs.x + (Math.random() - 0.5), hs.z + (Math.random() - 0.5), 5, 0.9); }
+    // water coming down a stairwell or a hatch from the deck above: a falling column where it lands (three at most, only while it runs)
+    var Z = FL.falls || [], cols = FL.cols || (FL.cols = []), n = 0, zi;
+    for (zi = 0; zi < Z.length && n < 3; zi++) { var z = Z[zi]; if (z.lo !== dk || z.rate < 0.08 || (z.pour && WX.pour)) continue; var lx = z.lx == null ? z.x : z.lx, lz = z.lz == null ? z.z : z.lz; if (Math.abs(lx - E.x) > 22) continue;
+      var cm = cols[n]; if (!cm) { cm = cols[n] = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.5, 1, 10, 1, true), POUR.M); cm.matrixAutoUpdate = true; }
+      if (cm.parent !== D.group) D.group.add(cm); var kq = Math.min(1.6, 0.6 + z.rate * 0.5) * (z.kind === 'hatch' ? 0.7 : 1.3); cm.visible = true; cm.position.set(lx, D.H / 2, lz); cm.scale.set(kq * (0.9 + Math.sin(t * 31 + n) * 0.08), D.H, kq * (0.9 + Math.cos(t * 27 + n) * 0.08)); n++;
+      if (Math.random() < dt * 20) splash(dk, lx + (Math.random() - 0.5) * 0.8, lz + (Math.random() - 0.5) * 0.8, 6, 1.3); }
+    for (zi = n; zi < cols.length; zi++) if (cols[zi].visible) cols[zi].visible = false;
+    if (n) POUR.M.opacity = Math.max(POUR.M.opacity, 0.6);
+  }
+  // ---- the ship's attitude: she hangs while the water inside her catches up, then goes over a little further all at once
+  var listDeg0 = listDeg;
+  listDeg = function (t) { var v = listDeg0(t); return G && FL.live && Math.abs(t - G.t) < 0.5 ? Math.max(0, v + FL.att.list) : v; };
+  // trim: a little more of it all night so the low end really is lower, and steepening hard in the last half minute so the plunge is the end of a slide
+  var trimDeg0 = trimDeg; trimDeg = function (t) { var v = trimDeg0(t); if (TUT || FL.off) return v; return t < BREAK ? v * 1.8 : 10.8 + (v - 6) * 0.85 + (t > 430 ? (t - 430) * (t - 430) / 1600 * 18 : 0); };
+  FL.groans = [438, 449, 458, 465];
+  function flAttitude(dt) {
+    var A = FL.att, t = G.t;
+    if (!TUT && !G.cine) for (var gi = 0; gi < FL.groans.length; gi++) if (t >= FL.groans[gi] && A['gr' + gi] !== G) { A['gr' + gi] = G; if (t < FL.groans[gi] + 3) { creakBig(); G.shake = Math.max(G.shake, 0.55 + gi * 0.15); G.slosh = 1; flSlosh(0.6, (RUN.sink === 'stern' ? -1 : 1) * (0.8 + gi * 0.3)); } } // the last minute: she groans and settles by the head, and everything aboard runs that way if (TUT || RUN.forced && !FL.forceAtt) { A.list = 0; return; }
+    if (TUT || (RUN.forced && !FL.forceAtt)) { A.list = 0; return; } // test nights keep the plain list
+    var L0 = listDeg0(t); if (A.prev == null || A.g !== G || Math.abs(L0 - A.prev) > 0.5) { A.prev = L0; if (A.g !== G) { A.g = G; A.hang = 0; A.kick = 0; A.cur = 0; A.thr = 1.1; A.fs = 0; } }
+    A.hang += Math.max(0, L0 - A.prev) * 0.75; A.prev = L0;
+    if ((G.lurch || 0) > 0.9) { if (!A.lurchSeen) { A.lurchSeen = 1; A.kick = 0.35 + A.hang * 0.35; A.hang = 0; A.thr = 0.8 + Math.random() * 0.8; flSlosh(1.3); } } else if ((G.lurch || 0) < 0.4) A.lurchSeen = 0;
+    if (A.hang > A.thr && G.lurchT > 0.2 && !G.cine) G.lurchT = 0.1; // overdue: the next lurch comes now
+    A.kick *= Math.exp(-dt * 0.5);
+    // free surface: the water lying against the low side holds her over a little further
+    if ((A.fsT = (A.fsT || 0) - dt) <= 0) { A.fsT = 0.5; var m = 0, v = 0; ['D', 'C', 'B'].forEach(function (k) { var F = FL.decks[k], h = F.h; for (var c = 0; c < FL.N; c += 3) if (h[c] > 0.01) { m += h[c] * (((c / 92) | 0) - 9.5); v += h[c]; } }); A.mz = v > 1 ? m / v : 0; A.fill = Math.min(1, v / 1500); }
+    A.fs += (Math.max(-1, Math.min(1, A.mz / 3)) * A.fill * 1.2 - A.fs) * Math.min(1, dt * 0.8);
+    var tgt = -A.hang + A.kick + A.fs; A.cur += (tgt - A.cur) * Math.min(1, dt * (tgt > A.cur ? 3.5 : 1.2)); A.list = A.cur;
+  }
+  // a shove to all the water aboard, toward the low side: the lurch
+  function flSlosh(k, kx) { ORDER.forEach(function (dk) { var F = FL.decks[dk]; if (!F.any) return; for (var c = 0; c < FL.N; c++) if (F.h[c] > 0.03) { if (F.ez[c] > 0.1) F.w[c] += k; if (kx && F.ex[c] > 0.1) F.u[c] += kx; } }); }
+  // ---- the old set pieces hand their water over to the model
+  var wxTick0 = wxTick; wxTick = function (dt) { wxTick0(dt); for (var i = 0; i < 5; i++) { var U = DECKS[ORDER[i]].holdU; if (U) for (var j = 0; j < 4; j++) U.value[j].set(0, 0, 0, 0); } flTick(dt); }; // (held cabins are dry in the model itself; the sheet no longer needs holes cut in it)
+  var recomputeFlows0 = recomputeFlows; recomputeFlows = function (only) { if (FL.live) ORDER.forEach(function (k) { if (!only || only === k) FL.decks[k].dirty = true; }); return recomputeFlows0(only); };
+  var burstCabin0 = burstCabin; burstCabin = function (cd, byEzra) { burstCabin0(cd, byEzra); if (FL.live && cd.pool && cd.pool.kind === 'burst') { dropPool(cd.pool); cd.pool = null; } }; // the corridor fills the cabin through the doorway now
+  var rrOpen0 = rrOpen; rrOpen = function () { var R = WX.rr; rrOpen0(); if (FL.live && R && R.pool) dropPool(R.pool); }; // the room empties through its door
+  var addPool0 = addPool; addPool = function (o) {
+    if (FL.live && o.kind === 'wash' && o.mode === 'fill') { // a wave or a burst pipe: water put into the model once, not a level held
+      var C = WX.cw, i0 = Math.max(0, Math.floor(o.x0)), i1 = Math.min(92, Math.ceil(o.x1)), j0 = Math.max(0, Math.floor(o.z0)), j1 = Math.min(20, Math.ceil(o.z1));
+      if (C && C.dk === o.dk && o.lvl > 1) { var a = C.dir > 0 ? i0 : i1 - 5; FL.forces.push({ dk: o.dk, x0: a, x1: a + 5, z0: j0, z1: j1, head: 2.3, t: 2.6 }); var F = FL.decks[o.dk]; for (var zj = j0; zj < j1; zj++) for (var xi = a; xi < a + 5; xi++) F.u[xi + zj * 92] = C.dir * 3.2; }
+      else FL.forces.push({ dk: o.dk, x0: i0 + 1, x1: i1 - 1, z0: j0 + 1, z1: j1 - 1, head: o.lvl, t: 20 });
+      o.lvl = 0; return o; }
+    return addPool0(o); };
+  // ---- drawing it: the deck's one sheet becomes a quad per floor cell. Cells joined by an opening share their corner heights,
+  // so the surface is continuous through a doorway and steps at a wall; each corner sits where the model's level meets the tilted floor.
+  function flSheetGeo(F, W) {
+    var n = F.nOpen, pos = new Float32Array(n * 12), fs = new Float32Array(n * 8), idx = new Uint16Array(n * 6), sc = F.sc = new Int16Array(n), q = 0;
+    for (var c = 0; c < FL.N; c++) { if (!F.open[c]) continue; var i = c % 92, j = (c / 92) | 0; sc[q] = c;
+      for (var k = 0; k < 4; k++) { pos[(q * 4 + k) * 3] = i + (k & 1); pos[(q * 4 + k) * 3 + 1] = -0.08; pos[(q * 4 + k) * 3 + 2] = j + (k >> 1); }
+      idx[q * 6] = q * 4; idx[q * 6 + 1] = q * 4 + 2; idx[q * 6 + 2] = q * 4 + 1; idx[q * 6 + 3] = q * 4 + 1; idx[q * 6 + 4] = q * 4 + 2; idx[q * 6 + 5] = q * 4 + 3; q++; }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aFS', new THREE.BufferAttribute(fs, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(46, 1, 10), 52); g.setDrawRange(0, 0); F.dr = new Uint8Array(n); F.geo0 = W.geometry; W.geometry = g; W.position.set(0, 0, 0); W.rotation.set(0, 0, 0); F.geo = g;
+  }
+  FL.Lz = new Float32Array(21); FL.tp = [];
+  var w2Sheet0 = w2Sheet; w2Sheet = function (dk, t, sl) {
+    var F = FL.decks[dk], D = DECKS[dk], W = D.water, U = D.w2U;
+    if (!FL.live || TUT || !F) { if (F && F.geo) { W.visible = false; return false; } return w2Sheet0(dk, t, sl); }
+    if (!F.geo) flSheetGeo(F, W); if (W.rotation.x) W.rotation.x = 0;
+    var now = performance.now(), fdt = Math.min(0.1, (now - (F.sheetAt || 0)) / 1000); F.sheetAt = now; var ke = Math.min(1, fdt * 9);
+    var pos = W.geometry.attributes.position, fs = W.geometry.attributes.aFS, pa = pos.array, fa = fs.array, sc = F.sc, n = sc.length, h = F.h, dev = F.dev, cn = F.cn, cu = F.cu, LT = FL.LT, Lz = FL.Lz, ch = F.ch, vxs = F.vx, any = false, dr = F.dr, chg = false, maxY = D.H - 0.02, sg = SURGE.length > 0, tp = FL.tp, q, c, v, i, j, o, y, m, b, sum, nn, base, dc, chv, slope, po, sbA = 0, sbB = 0;
+    for (j = 0; j <= 20; j++) { var L = (j - 10) * LT; Lz[j] = L > 1.4 ? 1.4 : L < -1.4 ? -1.4 : L; }
+    tp.length = 0; for (i = 0; i < WX.pools.length; i++) { var P = WX.pools[i]; if (P.dk === dk && P.mode !== 'hold' && P.lvl > 0.04) tp.push(P); }
+    for (q = 0; q < n; q++) { c = sc[q]; o = q * 12;
+      var wetC = h[c] > 0.004;
+      if (!wetC) { b = c * 12; var nb = false; for (v = 0; v < 12; v++) { m = cn[b + v]; if (m >= 0 && h[m] > 0.004) { nb = true; break; } } // dry, and nothing wet joins it: under the floor
+        if (!nb) { if (pa[o + 1] > -0.079 || pa[o + 4] > -0.079 || pa[o + 7] > -0.079 || pa[o + 10] > -0.079) { for (v = 0; v < 4; v++) { po = o + v * 3 + 1; pa[po] += (-0.08 - pa[po]) * Math.min(1, ke * 2.5); if (pa[po] < -0.075) pa[po] = -0.08; } any = true; if (!dr[q]) { dr[q] = 1; chg = true; } } else if (dr[q]) { dr[q] = 0; chg = true; } continue; } }
+      any = true; if (!dr[q]) { dr[q] = 1; chg = true; } i = c % 92; j = (c / 92) | 0; dc = dev[c]; chv = ch[c] + sl * 0.3; if (chv > 1.3) chv = 1.3; slope = vxs[c] * 0.12; if (slope > 0.35) slope = 0.35; else if (slope < -0.35) slope = -0.35;
+      if (sg) { sbA = flSurgeBump(dk, i, j); sbB = flSurgeBump(dk, i + 1, j); if (sbA + sbB > 0) chv = Math.min(1.3, chv + (sbA + sbB) * 0.6); }
+      var py = -1; if (tp.length) for (m = 0; m < tp.length; m++) { var P2 = tp[m]; if (i + 0.5 > P2.x0 && i + 0.5 < P2.x1 && j + 0.5 > P2.z0 && j + 0.5 < P2.z1) py = Math.max(py, (P2.lvl + (j + 0.5 - (P2.z0 + P2.z1) / 2) * LT) * VIS); }
+      for (v = 0; v < 4; v++) { base = cu[i + (v & 1)] + Lz[j + (v >> 1)]; sum = wetC ? base + dc : -0.3; nn = 1; b = c * 12 + v * 3; // every cell round a corner gives it the same height, wet or dry, so the water's edge runs smoothly across cells
+        m = cn[b]; if (m >= 0) { sum += h[m] > 0.004 ? base + dev[m] : -0.3; nn++; } m = cn[b + 1]; if (m >= 0) { sum += h[m] > 0.004 ? base + dev[m] : -0.3; nn++; } m = cn[b + 2]; if (m >= 0) { sum += h[m] > 0.004 ? base + dev[m] : -0.3; nn++; }
+        y = sum / nn * VIS; if (sg) y += v & 1 ? sbB : sbA; if (y < py) y = py; if (y > maxY) y = maxY; else if (y < -0.08) y = -0.08;
+        po = o + v * 3 + 1; pa[po] += (y - pa[po]) * ke; fa[q * 8 + v * 2] = chv; fa[q * 8 + v * 2 + 1] = slope; } }
+    if (W.visible !== any) W.visible = any;
+    if (chg) { var ix = W.geometry.index, ia = ix.array, ni = 0; for (q = 0; q < n; q++) if (dr[q]) { ia[ni] = q * 4; ia[ni + 1] = q * 4 + 2; ia[ni + 2] = q * 4 + 1; ia[ni + 3] = q * 4 + 1; ia[ni + 4] = q * 4 + 2; ia[ni + 5] = q * 4 + 3; ni += 6; } W.geometry.setDrawRange(0, ni); ix.needsUpdate = true; F.tris = ni / 3; } // only the cells that have water in or beside them are drawn
+    if (any) { pos.needsUpdate = true; fs.needsUpdate = true; }
+    D.group.updateWorldMatrix(true, false); U.uDeckInv.value.copy(D.group.matrixWorld).invert(); U.uWetAll.value = 0; return any;
+  };
+  function flSurgeBump(dk, x, j) { var hh = 0; for (var s = 0; s < SURGE.length; s++) { var S2 = SURGE[s]; if (S2.dk !== dk || (S2.band && (j + 0.5 < S2.band[0] || j + 0.5 > S2.band[1]))) continue; var bb = (S2.x - x) * S2.dir; if (bb > -6 && bb < 0.4) hh += (bb > 0 ? 1 - bb / 0.4 : 1 + bb / 6) * 0.9 * S2.g.scale.y; } return hh; }
+  var newGame0 = newGame; newGame = function () { FL.live = false; return newGame0.apply(this, arguments); };
+  // the foam band at the water's edge was drawn for one waterline per deck; with thin water lying about on a tilted floor it needs to be a line, not a carpet
+  W2.FS = W2.FS.replace('smoothstep(0.1, 0.0, d + (fn - 0.5) * 0.09', 'smoothstep(0.045, 0.0, d + (fn - 0.5) * 0.05'); W2.tier = -2;
+  // ---- seeing the model: nh.floodDebug=1 paints it on the deck you are on (cells by depth, red above the sea's level, amber below it,
+  // magenta where a door is holding, arrows for flow, rings on the fast water)
+  function flDebugDraw() {
+    var dk = G.ezra.deck, F = FL.decks[dk], D = DECKS[dk]; if (!F) return;
+    if (!FL.dbgC) { var cv = FL.dbgC = document.createElement('canvas'); cv.width = 920; cv.height = 200; var tx = FL.dbgT = new THREE.CanvasTexture(cv); tx.flipY = false; tx.minFilter = tx.magFilter = THREE.LinearFilter; tx.generateMipmaps = false;
+      var pg = new THREE.PlaneGeometry(92, 20); pg.rotateX(-Math.PI / 2); var uv = pg.attributes.uv; for (var u = 0; u < uv.count; u++) uv.setY(u, 1 - uv.getY(u)); pg.translate(46, 0.06, 10);
+      FL.dbgM = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); FL.dbgM.renderOrder = 60; }
+    if (FL.dbgM.parent !== D.group) D.group.add(FL.dbgM);
+    var x = FL.dbgC.getContext('2d'), S = 10, c, i, j; x.clearRect(0, 0, 920, 200);
+    for (c = 0; c < FL.N; c++) { if (!F.open[c]) continue; i = c % 92; j = (c / 92) | 0; var hh = F.h[c], dv = F.dev[c];
+      if (hh > 0.004) { x.fillStyle = 'rgba(0,' + Math.round(170 - Math.min(1, hh / 3) * 150) + ',255,' + (0.3 + Math.min(0.5, hh * 0.25)).toFixed(2) + ')'; x.fillRect(i * S, j * S, S, S); if (dv > 0.08) { x.fillStyle = 'rgba(255,40,40,' + Math.min(0.7, dv * 0.6).toFixed(2) + ')'; x.fillRect(i * S, j * S, S, S); } else if (dv < -0.08) { x.fillStyle = 'rgba(255,190,40,' + Math.min(0.7, -dv * 0.6).toFixed(2) + ')'; x.fillRect(i * S, j * S, S, S); } }
+      else if (F.ab[c] > 0.05) { x.fillStyle = 'rgba(255,190,40,0.35)'; x.fillRect(i * S + 3, j * S + 3, S - 6, S - 6); }
+      if (F.stair[c]) { x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 1; x.strokeRect(i * S + 1.5, j * S + 1.5, S - 3, S - 3); }
+      x.lineWidth = 2; if (i < 91 && F.open[c + 1] && F.ex[c] < 0.99) { x.strokeStyle = F.ex[c] <= 0 ? 'rgba(20,20,20,.9)' : F.ex[c] < 0.1 ? '#f0f' : 'rgba(120,255,120,.9)'; x.beginPath(); x.moveTo((i + 1) * S, j * S); x.lineTo((i + 1) * S, (j + 1) * S); x.stroke(); }
+      if (j < 19 && F.open[c + 92] && F.ez[c] < 0.99) { x.strokeStyle = F.ez[c] <= 0 ? 'rgba(20,20,20,.9)' : F.ez[c] < 0.1 ? '#f0f' : 'rgba(120,255,120,.9)'; x.beginPath(); x.moveTo(i * S, (j + 1) * S); x.lineTo((i + 1) * S, (j + 1) * S); x.stroke(); }
+      var sp = Math.hypot(F.vx[c], F.vz[c]); if (sp > 0.2) { var k = Math.min(1.6, 0.5 + sp) * S * 0.5 / sp, cx = (i + 0.5) * S, cz = (j + 0.5) * S; x.strokeStyle = sp > 1 ? '#fff' : 'rgba(255,255,255,.7)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(cx - F.vx[c] * k, cz - F.vz[c] * k); x.lineTo(cx + F.vx[c] * k, cz + F.vz[c] * k); x.stroke(); x.fillStyle = '#fff'; x.fillRect(cx + F.vx[c] * k - 1.5, cz + F.vz[c] * k - 1.5, 3, 3); } }
+    (FL.hot[dk] || []).forEach(function (hs) { x.strokeStyle = hs.kind === 'door' ? '#ff0' : hs.kind === 'breach' ? '#f44' : '#0ff'; x.lineWidth = 2; x.beginPath(); x.arc(hs.x * S, hs.z * S, 4 + hs.speed * 2, 0, 6.3); x.stroke(); });
+    x.fillStyle = '#fff'; x.font = '12px monospace'; x.fillText(dk + ' vol ' + F.vol.toFixed(0) + ' / sea ' + F.tgt.toFixed(0) + '  list ' + listDeg(G.t).toFixed(1) + ' (' + FL.att.list.toFixed(2) + ')', 4, 12);
+    FL.dbgT.needsUpdate = true;
+  }
+  var flSync0 = syncMeshes; syncMeshes = function (dt) { flSync0(dt); if (FL.dbg && FL.live && (FL.dbgN = ((FL.dbgN || 0) + 1) % 4) === 0) { try { flDebugDraw(); } catch (e) {} } else if (!FL.dbg && FL.dbgM && FL.dbgM.parent) FL.dbgM.parent.remove(FL.dbgM); };
+  FLOW_SRC = flFlowAt; window.flowAt = flowAt; window.floodHot = floodHot; window.floodAir = floodAir;
+  window.__flood = { FL: FL,
+    state: function () { var o = { live: FL.live, pin: FL.pin, t: G.t, clock: FL.clock, list: listDeg(G.t), list0: listDeg0(G.t), att: { list: FL.att.list, hang: FL.att.hang, kick: FL.att.kick, fs: FL.att.fs }, steps: FL.stats.steps, ms: FL.stats.ms, forces: FL.forces.length, decks: {} };
+      ORDER.forEach(function (k) { var F = FL.decks[k]; if (!F) return; var mx = 0, lag = 0, over = 0, wet = 0; for (var c = 0; c < FL.N; c++) if (F.open[c]) { var s = Math.abs(F.vx[c]) + Math.abs(F.vz[c]); if (s > mx) mx = s; if (F.h[c] > 0.004) { wet++; if (F.dev[c] < lag) lag = F.dev[c]; if (F.dev[c] > over) over = F.dev[c]; } } o.decks[k] = { vol: +F.vol.toFixed(1), sea: +F.tgt.toFixed(1), wet: wet, open: F.nOpen, maxSpeed: +mx.toFixed(2), lag: +lag.toFixed(2), over: +over.toFixed(2) }; }); return o; },
+    cells: function (dk) { var F = FL.decks[dk]; return { nx: 92, nz: 20, open: Array.from(F.open), kind: Array.from(F.kind), h: Array.from(F.h), head: Array.from(F.dev), vx: Array.from(F.vx), vz: Array.from(F.vz), ex: Array.from(F.ex), ez: Array.from(F.ez), ks: Array.from(F.ks) }; },
+    level: function (dk, x, z) { return depthAt(dk, x, G.t, z); }, sea: function (dk, x, z) { var L = Math.max(-1.4, Math.min(1.4, (z - 10) * FL.LT)); return Math.max(0, flHeadX(dk, x, G.t) + L); },
+    flow: function (dk, x, z) { var o = flFlowAt(dk, x, z, G.t); return [o[0], o[1]]; }, hot: function (dk) { return flHotScan(dk).map(function (q) { return { x: q.x, z: q.z, vx: q.vx, vz: q.vz, speed: q.speed, kind: q.kind }; }); },
+    snap: function () { ORDER.forEach(function (k) { FL.decks[k].dirty = true; }); flSnap(G.t); }, pin: function (v) { FL.pin = !!v; }, debug: function (v) { FL.dbg = !!v; },
+    pour: function (dk, x0, z0, x1, z1, head, secs, abs) { FL.forces.push({ dk: dk, x0: x0 | 0, z0: z0 | 0, x1: Math.ceil(x1), z1: Math.ceil(z1), head: head, t: secs || 1, abs: !!abs }); },
+    set: function (dk, x0, z0, x1, z1, h) { var F = FL.decks[dk]; for (var j = z0 | 0; j < z1; j++) for (var i = x0 | 0; i < x1; i++) if (F.open[i + j * 92]) F.h[i + j * 92] = h; flHeads(F, G.t, false); },
+    run: function (secs) { for (var s = 0; s < secs - 1e-6; s += 0.1) { ORDER.forEach(function (k) { var F = FL.decks[k]; if (F.dirty) flEdges(F); flStep(F, 0.1, G.t); F.last = FL.clock; }); flFalls(0.1); for (var q = FL.forces.length - 1; q >= 0; q--) if ((FL.forces[q].t -= 0.1) <= 0) FL.forces.splice(q, 1); } },
+    advance: function (secs, pace) { pace = pace || 0.45; for (var s = 0; s < secs - 1e-6; s += 0.1) { G.t += 0.1 * pace; FL.lastT = G.t; LIST_TAN = flListTan(G.t); FL.LT = LIST_TAN / VIS; ORDER.forEach(function (k) { var F = FL.decks[k]; if (F.dirty) flEdges(F); flStep(F, 0.1, G.t); F.last = FL.clock; }); flFalls(0.1); } },
+    sheetCost: function (dk) { var t0 = performance.now(); for (var i = 0; i < 100; i++) w2Sheet(dk, G.t, 0); return (performance.now() - t0) / 100; },
+    slosh: function (k) { flSlosh(k == null ? 1.3 : k); }, burst: function (i) { burstCabin(WX.doors[i], false); }, doorFail: function (i) { flDoorFail(G.doors[i]); }, force: function (o) { FL.forceFail = !!o.fail; FL.forceAtt = !!o.att; },
+    cost: function (n) { n = n || 200000; var E = G.ezra, t = G.t, s = 0, w; for (w = 0; w < 20000; w++) s += depthAt('C', 4 + (w % 80), t, 3 + (w % 14)) + depthAt0('C', 4 + (w % 80), t, 3 + (w % 14)); var t0 = performance.now(); for (var i = 0; i < n; i++) s += depthAt('C', 4 + (i % 80), t, 3 + (i % 14)); var a = performance.now() - t0; t0 = performance.now(); for (i = 0; i < n; i++) s += depthAt0('C', 4 + (i % 80), t, 3 + (i % 14)); var b = performance.now() - t0; return { nsModel: a / n * 1e6, nsOld: b / n * 1e6, sum: s }; } };
+  // ================= end THE FLOOD =================
   function frame(now) {
     if (PROF.on) { PF('idle'); PROF.frames++; }
     costFrame((now - prev) / 1000);
