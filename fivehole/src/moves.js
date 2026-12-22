@@ -28,8 +28,8 @@ function mvIs(p){return MV[p.st]&&p.st!=='deke'?MV[p.st]:null}
 function startMove(p,k,side){const M=MV[k],f=fwd(p);if(!M||GM.puck.own!==p)return false;const up=k==='spin'&&p.st==='toe'&&p.t<.4,dbl=k==='toe'&&(p.st==='toe'&&p.t>.18||GM.t-(p.toeE||-9)<.35)&&!p.dbl;if(k!=='lax'&&p.cdM>0&&!up&&!dbl)return false;
  /* a second toe drag straight out of the first: back the other way */
  if(dbl)side=-(p.dk||1);p.dbl=dbl;
- side=side||p.dk||1;if(k==='lax'){if(p.lax>0)return false;p.lax=LAXT;p.st='laxup';p.t=0;p.dk=side;p.cdM=M.cd*(1-.1*bl(p,'silk'));p.stam=Math.max(0,p.stam-M.st);mvShow(p,k);fxs2('tick');return true}
- p.st=k;p.t=0;p.dk=side;p.cdM=M.cd*(1-.1*bl(p,'silk'));p.cdD=Math.max(p.cdD,.5);p.mvT=GM.t;p.stam=Math.max(0,p.stam-M.st);p.lax=0;
+ side=side||p.dk||1;if(k==='lax'){if(p.lax>0)return false;p.lax=LAXT;p.st='laxup';p.t=0;p.dk=side;p.cdM=M.cd*(1-.1*bl(p,'silk'))*(1-.34*plG(p,'feather'));p.stam=Math.max(0,p.stam-M.st);mvShow(p,k);fxs2('tick');return true}
+ p.st=k;p.t=0;p.dk=side;p.cdM=M.cd*(1-.1*bl(p,'silk'))*(1-.34*plG(p,'feather'));p.cdD=Math.max(p.cdD,.5);p.mvT=GM.t;p.stam=Math.max(0,p.stam-M.st);p.lax=0;
  /* v0.76 no shove at the start: the body goes over with the puck, through the move (moveShift) */
  p.mvFree=0;if(k==='toe'){p.vx*=.86;p.vz*=.86}else if(k==='spin'){p.vx*=.93;p.vz*=.93}
  if(MVGO[k])MVGO[k](p,side);mvShow(p,k);if(dbl&&p.i===GM.you)p.mvName='DOUBLE TOE DRAG';fxs2('stop');if(p.human==='local'&&!p.lp){life('moves');p.stats.mv++}
@@ -78,7 +78,7 @@ function pokeMod(p,c,ch){const M=mvIs(c);if(M&&M.poke)return-1;if(c.in&&c.in.pro
  else if(fr<.2&&!c.reach&&hyp(c.vx,c.vz)<45)ch*=.7;  /* back half turned: protecting */
  return ch}
 /* how often a body check misses a skater in a move */
-function evadeOf(t){const M=MV[t.st];return Math.max(M?M.ev:0,t.dgT>0?.3:0)}
+function evadeOf(t){const M=MV[t.st];return Math.min(.95,Math.max(M?M.ev:0,t.dgT>0?.3:0)+(M||t.dgT>0?.2*plG(t,'ghost'):0))}
 /* the gesture grammar on the right stick, with the puck. Returns true if it handled the stick. */
 const RMV={path:[],t0:0,rs:0,hold:0,done:false};
 function zoneOf(rx,ry){const m=hyp(rx,ry);if(m<.5)return'';if(Math.abs(rx)>=Math.abs(ry)*1.05)return rx<0?'L':'R';return ry<0?'U':'D'}

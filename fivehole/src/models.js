@@ -510,7 +510,7 @@ function kitSkate(f,dr){const K=kitF(f);draw(K.skate,dr);
 function kitGlove(f,dr){if(f.bare)return;draw(kitF(f).glove,dr)}
 /* goalie gear, hung on the bones: leg pads on the shins, thigh guards, the catching glove and the blocker */
 const GKW=[.97,.97,1];
-function gkGear(k,f,dr){const c=dr||{c:GKW},tc=dr||{c:hex(f.ch.col||'#888888')};mPush();
+function gkGear(k,f,dr){const Q=f.gkm,PD=Q&&Q.p.c?Q.p:null,GV=Q&&Q.v.c?Q.v:null,gl=k==='glove'||k==='blk',c=dr||{c:PD&&!gl?hex(PD.c):GKW},tc=dr||{c:hex(gl&&GV?GV.c:PD&&!gl?PD.c2:f.ch.col||'#888888')};mPush();
  if(k==='pad'){mT(0,-1.3,1.75);mS(3.7,5.6,1.7);draw(MESH.cube,c);mPop();mPush();mT(0,.45,1.6);mS(3.5,1.9,2.2);draw(MESH.cube,c);mT(0,-1.5,.15);mS(1.03,.28,1.03);draw(MESH.cube,tc);mPop();mPush();mT(0,-2.3,1.75);mS(3.75,.5,1.75);draw(MESH.cube,tc)}
  else if(k==='th'){mT(0,-1.7,1.55);mS(3.3,2.9,1.2);draw(MESH.cube,c)}
  else if(k==='glove'){mT(-.4,-3.4,.6);mRZ(-.3);mS(3.4,3.6,1.9);draw(MESH.cube,tc);mT(0,.05,.5);mS(.6,.6,.15);draw(MESH.cube,c)}
@@ -536,7 +536,7 @@ function drawRig(M,S,f,dr){if(f.ik)_mroot.set(RN.m);const c=S.cur,sq=clamp(c.sq,
   if(!L&&!f.ik){const wm=WM[f.ch.wpn];mT(0,-2.9,0);mRX(.2+c.wx);if(wm&&!f.nowpn)draw(wm,dr);
    if(f.trail>0)trailSample(S,Math.max(7,f.ch.W.len))}
   mPop()}
- mT(0,NECK,0);mRY(c.hy);mRX(c.hx);mRZ(c.hz);mS((M.hs||1)*HEADK);{const K=f.kit&&!f.goalie?kitF(f):null;if(K&&K.hat){if(!M.headT0)M.headT0=M.headT();draw(M.headT0,dr);draw(K.hat,dr)}else draw(M.head,dr)}drawFace(M,S,f,dr)}
+ mT(0,NECK,0);mRY(c.hy);mRX(c.hx);mRZ(c.hz);mS((M.hs||1)*HEADK);{const K=f.kit&&!f.goalie?kitF(f):null;if(K&&K.hat){if(!M.headT0)M.headT0=M.headT();draw(M.headT0,dr);draw(K.hat,dr)}else draw(M.head,dr)}drawFace(M,S,f,dr);if(f.gkm&&f.gkm.m.c)drawMask(f.gkm.m)}
 /* one entry point. f: {id,ch,x,y,z,yaw,st,t,...}; o: {c,add,scale,frozen} */
 function drawFighter(f,o){o=o||{};const dt=o.frozen?0:ADT,S=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id];
  aStep(S,f.x,f.z,dt);S.yaw=f.yaw;

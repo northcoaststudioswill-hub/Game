@@ -10,6 +10,17 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.80 — goalies, rare drops, and gear that does something
+- **Saves:** WINDMILL glove grabs, THE SPLITS, a head-first PADDLE save, stacked pads and kicks, picked by where the shot's going. Kick saves and stacks used to hang in the air; every pad is on the ice now.
+- **The second effort.** A stop that leaves a rebound puts him on his knees reaching for it. He can rob you on the second one or smother it.
+- **Four keepers.** Merv naps and takes up most of the net, Pappy stands up and swings his stick, the Elder doesn't move till he has to, Thornback goes everywhere and so does the puck. Pappy and the Elder used to be backups who never played; either one of a side's two can turn up now, and you can ask for yours at the Pro Shop.
+- **Kit for your keeper:** 6 masks, 6 sets of pads, 4 gloves. A little better on the shots they're for.
+- **Rare drops.** After a 3-on-3 win there's a chance of something found nowhere else: two at each rink, 12 in all. 12 in 100 at the Pond up to 32 on the First Ice, and never more than seven wins between them.
+- **Gear that changes how you play:** 5 sticks and 5 pairs of skates that do something and cost you something. THE HOOK pokes further, THE WHIP loads faster, ROCKETS go faster and tire you sooner. Eight are rares, two are in the shop.
+- About as hard to beat as before: level at the Pond, 1 to 4 more stopped in 100 at the Lot and the Dome (roughly 200 minutes of simulated play each).
+
+Checked on the test rig with pictures of every save, and `k80.js`.
+
 ## v0.79 — two pads, three moves, and sticks that bend
 - **TWO PLAYERS** (Pond menu): press A on the other pad and you're in. 1 ON 1 on half the ice, 2 ON 2 and 3 ON 3, against each other or on the same side. P2 picks a skater on their own pad. EVEN SKATERS brings P2 level with P1. The camera stays as close as it can with both of you in it, each pad shakes for its own hits, RUN IT BACK keeps the all-time score.
 - **Three new moves**, bought at the Pro Shop or earned on the Road (steps 18, 24, 32), free to try in FREE SKATE:

@@ -2292,3 +2292,26 @@ Ranks past IMMORTAL: FOLKLORE (16000), OLDER THAN THE POND (30000).
 | THE LONG REACH | One hand on the stick, puck way out wide. In tight it tucks in at the post he just left. | 1600 HC, PROBLEM. Or step 32 |
 
 If you already know one when the Road gets there, it pays you what it costs.
+
+
+## Goalies (v0.80)
+
+| Keeper | Style | |
+|---|---|---|
+| BIG MERV | THE NAP | Takes up most of it. Wakes up for the low ones. |
+| PAPPY | STAND-UP | Learned it before anybody went down. Kicks, stacks, and swings his stick at it. |
+| THE ELDER | STILL | Already there. Does not go looking for a second one. |
+| OLD THORNBACK | THE SHELL | Goes everywhere. So does the puck, off the shell. |
+
+Masks: THE CAGE BUCKET, LANTERN MASK, BAY MASK, STITCHES, THE GOLDEN PERCH, NIGHT SHIFT MASK. Pads: CEREAL BOX, DEEP TEAL, DRAIN, BROWN LEATHER, GAS-N-GO, AURORA. Gloves: THE WAFFLE, BUTTERFLY NET, BLACK HOLE, GOLD GLOVE.
+
+## Rare drops (v0.80)
+
+| Rink | Found there |
+|---|---|
+| THE POND | THE FEATHER (stick) · THE SNOWMAN'S HAT. *He lent it. RUBY says he lent it.* |
+| GAS-N-GO LOT | ROCKETS (skates). *VERN: "I DID NOT PUT FUEL IN THEM. I THOUGHT ABOUT IT."* · THE TILL (goal horn) |
+| THE CAGE | THE HOOK (stick) · HEAVY FEET (skates). *The Champ's. He says he is done with them. He is not.* |
+| THE DOME | THE WHIP (stick) · THE MAYOR'S OWN (sweater). *GLENN: "I HAVE ONE LIKE THAT. HAD."* |
+| THE VALVE WORKS | THE ANVIL (stick) · THE BRAKES (skates). *KAEL: "ANYTHING THAT GOES HAS TO STOP."* |
+| THE FIRST ICE | GHOST BLADES (skates) · OLD LIGHT (trail). *THE ELDER: "I HAVE NOT SEEN THAT SINCE THE FIRST TIME."* |

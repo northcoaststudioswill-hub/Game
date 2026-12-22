@@ -164,7 +164,7 @@ function goaliePose(P,f,Sx,st,T){const t=Sx.t,sd=Sx.seed,near=clamp(1-(f.gd||200
   const u=(t+sd*9)%6,side=Math.floor((t+sd*9)/6)%2?'l':'r',o=side==='l'?'r':'l';if(u<1.8){const k=far*Math.sin(u/1.8*3.14);ov(P,k,{[side+'hz']:1.05,[side+'k']:.25,[side+'hx']:.2,[o+'k']:1.7,[o+'hx']:.9,rr:side==='l'?.18:-.18,rp:.2})}
   else if(u>3.4&&u<4.4){const k=far*Math.sin((u-3.4)*3.14);P.hy+=Math.sin((u-3.4)*12)*.5*k;P.ry=Math.max(P.ry,.4*k)}}}
  const sv=f.sv||'fly',s=f.sd||1,G=s<0;
- const save=(k)=>{switch(sv){
+ const save=(k)=>{if(keeperPose(P,f,k,T,sv,s))return;switch(sv){
    /* butterfly: drop to the knees, pads flared, hands out wide */
    case'fly':ov(P,k,{lhx:1.35,rhx:1.35,lk:2.75,rk:2.75,lhz:.62,rhz:.62,rp:.08,cx:.3,lsx:.8,lsz:1.15,le:.35,rsx:.7,rsz:.75,re:.35,wx:1.4,ry:0});break;
    case'cover':ov(P,k,{lhx:1.35,rhx:1.35,lk:2.75,rk:2.75,lhz:.62,rhz:.62,rp:.28,cx:.45,hx:-.35,lsx:1.2,lsz:.15,le:.1,rsx:.9,rsz:.25,re:.5});break;
@@ -176,6 +176,8 @@ function goaliePose(P,f,Sx,st,T){const t=Sx.t,sd=Sx.seed,near=clamp(1-(f.gd||200
    case'kick':{const a=G?'l':'r',b=G?'r':'l';ov(P,k,{[a+'hz']:1.25,[a+'hx']:.35,[a+'k']:.15,[b+'hx']:1.35,[b+'k']:2.7,[b+'hz']:.3,rr:.35*s,rp:.1,cx:.35,lsx:.7,lsz:1.2,rsx:.7,rsz:1,le:.4,re:.4,hy:.5*s});break}
    /* stack: desperation, both pads stacked, laid out across the crease */
    case'stack':ov(P,k,{rr:1.25*s,rp:.1,lhx:.2,rhx:.35,lk:.4,rk:.2,lhz:.1,rhz:.1,lsx:2.6,rsx:2.4,lsz:.6,rsz:.6,le:.2,re:.2,hx:-.2,hy:.4*s});break}};
+ Sx.gsc=(Sx.gsc||0)+((f.scr&&st==='skate'&&!f.hold?1:0)-(Sx.gsc||0))*Math.min(1,dt*(f.scr?12:4));if(Sx.gsc>.02)scramblePose(P,f,Sx,Sx.gsc);
+ if(st==='skate'&&!f.hold)keeperIdle(P,f,Sx,clamp(((f.gd||0)-180)/60,0,1));
  /* v0.61 the butterfly slide: he's going across hard with the puck in close, so he goes on the lead pad and pushes off the back skate */
  {const on=st==='skate'&&!f.hold&&near>.5&&Math.abs(gv)>34?1:0;Sx.gsl=(Sx.gsl||0)+(on-(Sx.gsl||0))*Math.min(1,dt*(on?16:5));if(on)Sx.gsd=dir;
   if(Sx.gsl>.02){const a=Sx.gsd<0?'l':'r',b=Sx.gsd<0?'r':'l';ov(P,Sx.gsl,{[a+'hx']:1.35,[a+'k']:2.75,[a+'hz']:.7,[b+'hx']:.25,[b+'k']:.2,[b+'hz']:1.42,rr:.12*Sx.gsd,rp:.12,cx:.3,ry:0,lsx:.85,lsz:1.05,le:.35,rsx:.75,rsz:.7,re:.35,wx:1.4})}}
@@ -184,7 +186,7 @@ function goaliePose(P,f,Sx,st,T){const t=Sx.t,sd=Sx.seed,near=clamp(1-(f.gd||200
   if(Sx.gvh>.02){const a=Sx.gvs<0?'l':'r',b=Sx.gvs<0?'r':'l';ov(P,Sx.gvh*(1-(Sx.gsl||0)),{[a+'hx']:.7,[a+'k']:1.35,[a+'hz']:.3,[b+'hx']:1.35,[b+'k']:2.75,[b+'hz']:.5,rr:.24*Sx.gvs,rp:.1,cx:.22,ry:0,lsx:.75,lsz:.5,le:1.15,rsx:.75,rsz:.35,re:.95,wx:1.3})}}
  if(st==='gsave'){const lag=f.miss?.08:0,inn=ss(lag,lag+.09,T),out=ss(.42,.62,T);save(f.hold&&sv!=='glove'?inn:inn*(1-out));
   /* v0.61 getting back up: one skate under him first, the other knee stays down a beat */
-  if(!f.hold&&(sv==='fly'||sv==='kick'||sv==='stack')){Sx.grT=t;Sx.grS=s;const b=G?'r':'l';ov(P,inn*out,{[b+'hx']:1.3,[b+'k']:2.6,[b+'hz']:.4,rr:-.1*s,rp:.14})}
+  if(!f.hold&&(sv==='fly'||sv==='kick'||sv==='stack'||sv==='split'||sv==='paddle')){Sx.grT=t;Sx.grS=s;const b=G?'r':'l';ov(P,inn*out,{[b+'hx']:1.3,[b+'k']:2.6,[b+'hz']:.4,rr:-.1*s,rp:.14})}
   if(f.hold&&sv==='glove')ov(P,ss(.25,.45,T),{lsx:1.1,lsz:2.1,le:.7,lsy:0,rr:0,cz:0,hx:-.2,hy:-.5});}
  else if(f.hold){if(sv==='glove')ov(P,1,{lsx:1.1,lsz:2.1,le:.7,lsy:0,hx:-.2,hy:-.5});else{const k0=sv;f.sv='cover';save(1);f.sv=k0}}
  if(st==='skate'&&Sx.grT!==undefined&&t-Sx.grT<.3&&t>=Sx.grT){const k=1-ss(.02,.3,t-Sx.grT),b=Sx.grS<0?'r':'l';ov(P,k,{[b+'hx']:1.3,[b+'k']:2.6,[b+'hz']:.4,rr:-.1*Sx.grS,rp:.14})}
@@ -495,7 +497,7 @@ function drawSkater(f,o){o=o||{};if(f.st==='emote'||f.st==='celeb'&&!f.hug&&NOST
  const dr=(o.c||o.add)?{c:o.c,add:o.add}:null,sc=M.s*(o.scale||1)*(f.big||1)*(f.goalie?Math.min(1,SKALE):SKALE);
  if(!o.noshadow)shadow(f.x,f.z,6.4*sc);
  /* the stick: plan the blade, ease it there (or lock it to the puck), hang the shaft off it toward the hands */
- f.edge=!f.goalie&&!f.land&&CARRY[f.st||'skate']?1:0;let stk=null;const wm=WM[f.ch.wpn];
+ f.edge=f.goalie?(f.st==='gsave'&&GEDGE[f.sv]?1:0):!f.land&&CARRY[f.st||'skate']?1:0;let stk=null;const wm=WM[f.ch.wpn];
  if(!f.goalie&&!f.nowpn&&wm&&!NOSTK[f.st]){const pl=stickPlan(f,Sx),ks=SKALE*(f.big||1)*(o.scale||1);
   if(!Sx.bl||dt<=0&&!Sx.bl){Sx.bl=pl.B.slice();Sx.bt=pl.t.slice()}
   const kb=pl.snap?Math.min(1,dt*(f.st==="follow"?58:45)):Math.min(1,dt*24);Sx.bl=v3.lerp(Sx.bl,pl.B,kb);Sx.bt=v3.norm(v3.lerp(Sx.bt,pl.t,Math.min(1,dt*18)));

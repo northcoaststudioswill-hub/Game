@@ -10,7 +10,7 @@ const NET={room:null,user:null,db:null,uid:null,me:null,peers:[],err:'',lag:0,w:
  hubPeers(){if(!NET.room||SCR!=='hub')return[];const out=[];for(const p of NET.peers){const h=NET.hp[p.peer];if(h&&p.w==='hub')out.push(h)}return out}};
 const PH=['intro','faceoff','live','goal','over','fight'];
 /* the goalie's save kind, so a guest sees the same glove, kick or stack the host does */
-const SVK=['fly','glove','blk','body','kick','stack','cover'];
+const SVK=['fly','glove','blk','body','kick','stack','cover','mill','split','paddle'];
 const STS=['skate','wind','follow','pass','poke','check','deke','down','celeb','sad','box','stand','gsave','gdown','fidle','fjab','fhay','fduck','fhurt','toe','btl','spin','laxup','stag','fblk','fgrab','fthr','fsp','fsup','fko','draw','pin','kick','fslap','fors'];
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;
 const clean=(s,n)=>String(s||'').toUpperCase().replace(/[^A-Z0-9 .'-]/g,'').slice(0,n||10);
