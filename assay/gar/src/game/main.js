@@ -1641,12 +1641,17 @@ const CLOSE = [
   ['SORREL, E. House Violet.', 'roster', 0], ['"Origin unverified.', 'roster', 1], ['Removal. They have a furnace word', 'roster', 2],
   ['A strongbox, not locked.', 'wagers', 0], ['A column for each Assayer', 'wagers', 1], ['They are not grading the Assay. They are delivering it.', 'wagers', 2],
   ['Tucked under the top log', 'gauge', 0], ['"Stack pressure, two. It has held', 'gauge', 1], ['I put it in my collar with the page and the washer', 'collar', 0], ['Dorian Aldane\'s bread. Half a heel', 'heel', 0],
+  ['I close it. The needle falls to two', 'needle', 0], ['Shut, and holding at two.', 'needle', 1], ['A low whistle from the pump house', 'needle', 2],
+  ['A white crate on a gilt cord', 'drop', 0], ['Lamp oil. A second cook-pot.', 'drop', 1], ['Their captain\'s tent.', 'ranks', 0], ['A cadet asleep with her boots on', 'letter', 0], ['Their cook-fire is an Assayer\'s lamp', 'lampfire', 0], ['House Teal\'s dead, behind', 'tcairns', 0], ['It is the same sum below.', 'tcairns', 1],
+  ['He does not look up from his slate.', 'corin', 0], ['Six cairns. Two of them', 'cairns28', 0], ['Whoever is selling the watch', 'cairns28', 1],
+  ['Four pairs of boots on a rack', 'rack', 0], ['Thirty days they have hung over us', 'rack', 1], ['The Assayers\' own standard.', 'eyecloth', 0], ['Crates, counted and sealed.', 'victor', 0], ['Four hundred and eighty cadets came out', 'victor', 1], ['I tear the page out', 'collar30', 0],
+  ['The cache. A white ribbon', 'cache', 0], ['Nine of ours now', 'cairns49', 0], ['Not one has BALANCED', 'cairns49', 1],
 ];
 const SIGHT = [
   ['There is a note pinned to the frame', 'I have a tin', 'invoice'], ['So she is watching.', 'She watched the furnace', 'auditor2'],
   ['Two standards, and a gap for a third.', 'They called us to a furnace', 'furnace'], ['Tomorrow I take the keep, and they pin the sun', 'I go to work for', 'auditor2', 'That was always'],
 ];
-const PAPER = new Set(['gradebook', 'roster', 'wagers', 'gauge', 'glass']);
+const PAPER = new Set(['ranks', 'letter', 'collar30', 'gradebook', 'roster', 'wagers', 'gauge', 'glass']);
 // a thing he has seen before, brought up by a line that speaks of it: [words, the word it comes on, still, seconds]
 function closeTo(text) {
   const c = text && !Array.isArray(text) && CLOSE.find(x => text.startsWith(x[0]));
@@ -2271,9 +2276,9 @@ async function nightAct(n) {
     K.pos.set(s.at[0], 0, s.at[1] - 0.25); K.facing = Math.atan2(3.3 - K.pos.x, 9.6 - K.pos.z); K.sit = true; K.place(); K.anim.replant(); if (K.c.sockets.blade) K.c.sockets.blade.group.visible = false;
     G.cam.cut([[3.1, 2.3, 12.9], [K.pos.x, 0.75, K.pos.z]], [[3.2, 1.5, 12.0], [K.pos.x, 0.8, K.pos.z]], 30);   /* from between the two tents */
   }
-  if (s.scene === 'valve') valveScene(s);
+  if (s.scene === 'valve') valveScene(s); if (s.scene === 'pole') poleScene(s);
   await talkLines(s.lines, null, W.room.kind === 'stack' ? [null, () => G.cam.cut(...thinkShot(K))] : undefined); if (G.walk !== W) return;
-  W.shotOf = null; W.read.add(s.id);
+  W.shotOf = null; W.after1?.(); W.after1 = null; W.read.add(s.id);
   if (s.then === 'dark') { nightDark(); await wait(1.4); await talkLines(s.after); if (G.walk !== W) return; }
   if (s.then === 'run') nightRun();
   if (s.then === 'climb') return stackClimb();
@@ -2366,12 +2371,27 @@ function valveScene(s) {
   // then her alone, and his hand (OURS)
   const tall = camera.aspect < 0.8, w2 = tall ? 0.86 : 0.42, d2 = tall ? 1.3 : 0.75;   /* on a phone held upright there is room for one of them: her */
   const two = () => G.cam.cut([p(-0.25, -1.5, 1.72), p(d2, w2, 1.5)], [p(-0.2, -1.3, 1.7), p(d2, w2 + 0.03, 1.5)], 14);
-  const her = () => G.cam.cut([p(0.15, 1.65, 1.62), p(1.5, 0.86, 1.5)], [p(0.25, 1.55, 1.6), p(1.5, 0.88, 1.5)], 12);
+  const her = () => G.cam.cut([p(0.2, -0.32, 1.62), p(1.5, 0.94, 1.5)], [p(0.3, -0.2, 1.6), p(1.5, 0.94, 1.5)], 12);   /* from by his shoulder: from the other side a tread of the stack's stair stood out of her mouth */
   const him = () => G.cam.cut([p(-0.55, -1.15, 1.7), p(0, 0, 1.62)], [p(-0.5, -1.0, 1.7), p(0, 0, 1.62)], 8);
   const L = s.lines, T = L.find(x => x.choice).choice, say = (k) => L[k][1]; W.shotOf = {};
   const put = (fn, ...t) => { for (const x of t) W.shotOf[x] = fn; };
   put(two, say(2), say(3), say(6)); put(her, say(4), say(8)); put(him, say(5), say(7));
   put(her, T[0].then[1][1], T[1].then[1][1]); put(back, T[0].then[0][1], T[1].then[0][1]); put(him, T[0].then[2][1]); put(two, T[0].then[3][1]);
+}
+// their standard: both hands on the pole; then down among the ones asleep, all of them breathing together (the words are the
+// scene's; that the picture goes there on them is OURS)
+function poleScene(s) {
+  const W = G.walk, K = G.kael, I = G.world.island, st = I.stdAt, bd = K.c.sockets.blade, b0 = bd?.group.visible;
+  const d = Math.hypot(st[0] - s.at[0], st[1] - s.at[1]) || 1, f = [(st[0] - s.at[0]) / d, (st[1] - s.at[1]) / d], r = [f[1], -f[0]];
+  K.pos.set(st[0] - f[0] * 0.47, 0, st[1] - f[1] * 0.47); K.facing = Math.atan2(f[0], f[1]); K.place(); K.anim.replant(); K.pose = 'pole'; K.holding = true; if (bd) bd.group.visible = false;
+  const y = K.pos.y, p = (a, b, h) => [st[0] + f[0] * a + r[0] * b, y + h, st[1] + f[1] * a + r[1] * b], q = (x, h, z) => [I.at[0] + x, y + h, I.at[1] + z];
+  W.shotOf = { [s.lines[0][1]]: () => G.cam.cut([p(0.75, 1.25, 1.18), p(-0.18, 0, 1.36)], [p(0.62, 1.02, 1.3), p(-0.18, 0, 1.42)], 5),
+    [s.lines[1][1]]: () => { W.breath = G.t; G.cam.cut([q(12.3, 1.7, -1.5), q(10.3, 0.1, 2.6)], [q(12.0, 1.35, -1.0), q(10.3, 0.1, 2.5)], 9); } };
+  for (const g of W.guards) if (Math.hypot(g.f.pos.x - st[0], g.f.pos.z - st[1]) < 9) g.f.c.root.visible = false;
+  // he stands where his two hands are on it, whatever the pose makes of his reach
+  const hp = new THREE.Vector3(), hq = new THREE.Vector3(), B = K.c.bones, grip = () => { if (G.t - t0 > 1.6) return; B.fI2R ? B.fI2R.getWorldPosition(hp) : B.handR.getWorldPosition(hp); (B.fI2L || B.handL).getWorldPosition(hq); hp.add(hq).multiplyScalar(0.5); K.pos.x += (st[0] - hp.x) * 0.3; K.pos.z += (st[1] - hp.z) * 0.3; K.place(); }, t0 = G.t;
+  const t = setInterval(() => { if (G.walk !== W) { K.holding = false; K.pose = null; I.breathe(0); if (bd) bd.group.visible = b0; return clearInterval(t); } grip(); I.breathe(W.breath ? 0.5 - 0.5 * Math.cos((G.t - W.breath) * 1.75) : 0); }, 30);
+  W.after1 = () => { clearInterval(t); I.breathe(0); for (const g of W.guards) g.f.c.root.visible = true; K.pose = null; K.holding = false; if (bd) bd.group.visible = b0; };
 }
 // the lamps go out, one after another. The picket at the standard goes to see why; the others are tired
 function nightDark() {

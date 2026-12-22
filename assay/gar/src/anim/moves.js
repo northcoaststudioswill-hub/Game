@@ -832,6 +832,9 @@ export function moveList(def, J) {
     // one hand folded, the other up and ticking off: the oil, the flasks, the days (Corin counts)
     stances.count = { ...stances.fold, spine: [2, -3, 0], neck: [6, 0, 0], head: [6, 8, 0],
       R: hand([-0.08, -0.12, 0.34], [0.15, 0.55, 0.82], [0.95, 0, -0.2], [-0.8, -0.5, -0.2]), gripR: 0.55 };
+    // both hands on a standard's pole, stood in the ground in front of him (night twenty-five)
+    stances.pole = { hips: [0, -0.04, 0.02], hipRot: [0, 0, 0], spine: [5, 0, 0], neck: [-2, 0, 0], head: [-6, 0, 0], ...wide,
+      R: hand([-0.045, -0.05, 0.36], [0.25, 0.05, 0.97], [0.97, 0, -0.25], [-0.7, -0.6, -0.2]), L: hand([0.06, -0.33, 0.35], [-0.25, 0.0, 0.97], [-0.97, 0, -0.25], [0.7, -0.6, -0.2]), gripR: 0.95, gripL: 0.95 };
     // ---- how each of the camp talks and listens (OURS: staging, read from each one's own lines; used by talkLines in game/main.js)
     const hangR = hand([-0.24, -0.56, 0.05], [0.03, -0.98, 0.15], [1, 0, 0.1], [-0.7, -0.3, -0.6]), hangL = hand([0.24, -0.56, 0.05], [-0.03, -0.98, 0.15], [-1, 0, 0.1], [0.7, -0.3, -0.6]);
     const ft = { fL: ft0('L', [0.01, 0, 0.03], 6), fR: ft0('R', [-0.01, 0, -0.03], -10) };

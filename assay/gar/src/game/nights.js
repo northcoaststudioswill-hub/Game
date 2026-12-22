@@ -57,7 +57,7 @@ export const NIGHTS = {
             { id: 'gauge', name: 'Then watch the gauge. It will drop to two and hold.', line: null, text: '', then: [n('I close it. The needle falls to two, shivers, and holds.'), s('The apprentice', '...Two. It held. How did you know it would hold?'), s('Kael', 'Somebody has to care whether it does.'), n('I heard her write that down.')] },
             { id: 'nothing', name: 'One saw nothing. Neither did you.', line: null, text: '', then: [n('I close it. The needle falls to two and holds.'), s('The apprentice', 'Granted. One is very good at seeing nothing. It is most of the training.')] }] }],
         after: [n('Across the island House Teal\'s lamps go amber, and then out, one after another, like a tier at last bell.')] },
-      { id: 'std', at: [8.75, -0.6], label: 'House Teal\'s standard', verb: 'Take it', hold: true, then: 'run', need: (W) => W.dark, done: (W) => W.run, doneLines: [],
+      { id: 'std', at: [8.75, -0.6], label: 'House Teal\'s standard', verb: 'Take it', hold: true, scene: 'pole', then: 'run', need: (W) => W.dark, done: (W) => W.run, doneLines: [],
         early: [n('Four lamps and a picket standing on it. Not while they can see.')],
         lines: [n('I take the pole in both hands. It is lighter than a valve wheel.'),
           n('Thirty cadets asleep around it who would have killed me for it at noon. In the dark they are only breathing. Everybody breathes the same in the dark.'),

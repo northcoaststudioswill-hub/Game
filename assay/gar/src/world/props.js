@@ -457,7 +457,7 @@ export function buildProps() {
     at: [ix, iz], lampAt: L.lamps.map(([dx, dz]) => [ix + dx, iz + dz]), stdAt: [ix + L.stand[0], iz + L.stand[1]], pumpAt: [ix + P[0], iz + P[1]],
     // the lamps: lit as they always are, or out for an hour; the light they throw is only paid for on the night he is there
     lamps(lit, night = false) { lampOn.emissiveIntensity = lit ? 2.4 : 0; lampOn.color.set(lit ? '#ffe090' : '#3a3830'); for (const l of lampL) l.intensity = lit && night ? l.userData.I : 0; ipump.userData.needle.rotation.z = lit ? -0.6 : 0.9; },
-    standard(v) { istd.visible = v; }, sleepers(v) { asleep.visible = v; },
+    standard(v) { istd.visible = v; }, sleepers(v) { asleep.visible = v; }, breathe(k) { asleep.scale.y = 1 + 0.055 * k; asleep.position.y = -height(ix + L.stand[0], iz + L.stand[1]) * 0.055 * k; },
   };
   // cloth moves in the wind, from the pole out
   group.traverse(o => {

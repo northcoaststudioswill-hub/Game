@@ -400,7 +400,7 @@ export class Fighter {
     if (W.walkable(nx, nz)) { this.pos.x = nx; this.pos.z = nz; }
     else if (this.air && this.boots && W.walkable(this.pos.x, this.pos.z) && this.edgeSkim(sdt)) { /* flying into the edge: he turns along it and keeps his speed */ }
     else { this.vel.multiplyScalar(0.3); if (!W.walkable(this.pos.x, this.pos.z)) { /* pushed in by a hit: back out toward the ford */ const ar = W.arena; if (ar) { this.pos.x += (ar.x - this.pos.x) * 0.02; this.pos.z += (ar.z - this.pos.z) * 0.02; } else if (W.inside === 'keep') { this.pos.x *= 0.98; this.pos.z += (-90 - this.pos.z) * 0.02; } else this.pos.x *= 0.98; } }
-    if (!this.perch) for (const [bx, bz, br] of W.blockers) {   /* one sat on a thing is not pushed off it */
+    if (!this.perch && !this.holding) for (const [bx, bz, br] of W.blockers) {   /* one sat on a thing, or with his hands on it, is not pushed off it */
       const dx = this.pos.x - bx, dz = this.pos.z - bz, d = Math.hypot(dx, dz), r = br + 0.35;
       if (d < r && d > 1e-4) { this.pos.x = bx + dx / d * r; this.pos.z = bz + dz / d * r; }
     }
