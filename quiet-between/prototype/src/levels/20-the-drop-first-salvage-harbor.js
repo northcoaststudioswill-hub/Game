@@ -174,7 +174,7 @@ if (HL) {
   HBS.flame = new THREE.Mesh(new THREE.ConeGeometry(.8, 3, 10), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: .8 })); HBS.flame.rotation.x = Math.PI; HBS.flame.position.y = -.9; HBS.gannetShip.add(HBS.flame);
   $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'SUIT FILTER';
   E({ id: 'gannet', trigger: () => HBS.gannetLanded, cp: { x: 0, z: -24 },
-    spawn() { spawnEnemy('rival', 10, -13); spawnEnemy('rival', 12.5, -16); spawnEnemy('rivalGun', 13, -11); spawnEnemy('rival', 8, -20.5); HBS.boss = spawnEnemy('boss', 11, -18.5); },
+    spawn() { spawnEnemy('rival', 10, -13); spawnEnemy('rival', 12.5, -16); spawnEnemy('rivalGun', 13, -11); spawnEnemy('rival', 8, -20.5); HBS.boss = spawnEnemy('boss', 11, -18.5); for (const e of enemies) GANNET.dress(e); }, // the same crew, and the same captain, as the cold open
     start() {
       objective('The Gannet\'s crew wants your haul');
       say(L('FLETCHER!', 'That\'s Gannet salvage, Cordon. Put it down and walk back to your skiff.'),
