@@ -433,6 +433,8 @@ export class Campaign {
     const L = held ? null : G.rooms.letter(true); // once; after that it's on her wall
     const lines = [];
     if (L) lines.push(`<p><small>${L[0].startsWith('no') || L[0] === 'the crates' ? 'On the doorstep' : `Under the door, from ${L[0]}`}</small><br>${L[1]}</p>`);
+    const post = G.courier.table().filter((j) => j.due <= day);
+    if (post.length && early) lines.push(`<p>On the table still: ${post.map((j) => `${j.item}${j.anon ? '' : ` for ${this.first(G.courier.byId(j.to))}`}`).join(', ')}.</p>`);
     if (left.length) lines.push(`<p><b>It won’t keep:</b> ${left.map((b) => this.goalOf(b)).join(' ')}</p>`);
     // what would lapse if the days went by, said plainly before the choice
     const lapse = later.filter((b) => lastDay(b) < next);
@@ -476,6 +478,7 @@ export class Campaign {
         if (!G.projects.menderOpen && G.events.wontWake(c, d, R) && this.stop(this.key(c), d)) lost.push(this.name(this.key(c)));
       }
     }
+    G.courier.pass(stance);
     if (stance === 'carry') { n = runs; S.carried = (S.carried || 0) + runs; }
     if (stance === 'mend') S.helped = (S.helped || 0) + n;
     if (stance === 'lamps') {
@@ -547,7 +550,11 @@ export class Campaign {
     const b = list[0] || (bag && wait && wait.hours[0] - h > 0.6 ? null : wait);
     if (!b) {
       const to = bag && G.courier.byId(bag.to);
-      if (bag && !(late && to.state === 'inside' && !to.home)) return { text: `Take ${bag.item} to ${to.name}${to.stopped ? ', who has stopped' : to.state === 'inside' && to.home ? `, at ${to.home.name}` : ''}.`, pos: this.whereabouts(to), who: to };
+      if (bag && !(late && to.state === 'inside' && !to.home)) {
+        const slot = G.courier.through(bag) && !to.stopped;
+        return { text: slot ? (to.home ? `Post ${bag.item} for ${to.name} through the door at ${to.home.name}.` : `Put ${bag.item} for ${to.name} in the tin by the crates.`) : `Take ${bag.item} to ${to.name}${to.stopped ? ', who has stopped' : to.state === 'inside' && to.home ? `, at ${to.home.name}` : ''}.`, pos: slot ? G.courier.whereTo(bag) : this.whereabouts(to), who: slot ? null : to };
+      }
+      if (!late && G.courier.table().some((j) => j.due <= G.day && G.courier.fits(j))) return { text: 'There’s still post on your table, up at Rookery Row.', pos: G.rooms.home.deskAt };
       if (late) return { text: 'Go home to Rookery Row, and rest.', pos: G.rooms.home.bed.approach };
       // the long form once a day; after that she knows
       if (this._freeDay === G.day && this._freeSaid !== this.goalText) return { text: 'The day is yours.', pos: null };
@@ -558,11 +565,9 @@ export class Campaign {
     const pos = b.pos ? b.pos(S, this) : c ? this.whereabouts(c) : b.place ? this.spot(b.place).pos : null;
     return { text: this.goalOf(b), pos: pos || null, who: c, beat: b.id };
   }
-  /** The parcel to point at: the nearest when it is chosen, and then that one until it is delivered. */
+  /** The parcel to point at. */
   _nextParcel() {
-    const J = this.G.courier, bag = J.carrying(), P = this.G.player.pos, far = (j) => this.G.gap(this.whereabouts(J.byId(j.to)), P);
-    this._bag = bag.find((j) => j.id === this._bag)?.id ?? bag.sort((a, b) => far(a) - far(b))[0]?.id;
-    return bag.find((j) => j.id === this._bag);
+    return this.G.courier.next(); // in the order she packed them
   }
   /** Is anyone about who wants something? Looked up now and then, and slow to change its mind. */
   _offers() {

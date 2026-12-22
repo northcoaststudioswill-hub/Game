@@ -381,9 +381,6 @@ function findInteractable() {
   if (G.day >= 100 && G.hour >= 19 && !G.sacrifice) offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.25, { label: 'Give the Heartwell your own spring', act: offerSpring });
   G.rooms.interactables(offer, score); // doors, and what there is to do behind them
   offer(score(G.world.noticeBoard.pos, 2.0), { label: 'Read the notice board', act: readNotices });
-  for (const { job, c } of G.courier.doorDrops()) {
-    offer(score(c.home.door.stand, 1.6) + 0.35, { label: `Leave ${job.item} at ${c.name}’s door`, act: () => { G.courier.complete(job, false); const f = G.courier.byId(job.from); if (f) remember(f, { kind: 'sent', who: job.to, item: job.item }); G.sound.click(); toast(`Left at ${c.home.name}. ${c.name.split(' ')[0]} will find it in the morning.`); } });
-  }
   return pickOf(list.sort((a, b) => b.s - a.s));
 }
 const sameThing = (a, b) => a.label === b.label && a.who === b.who;
@@ -564,7 +561,7 @@ function openChat(c) {
   if (!c.trust) c.metNow = true;
   // talk makes an acquaintance; past that it takes things done, or time
   if (c.talkedDay !== G.day) { if (!c.trust) c.trust = 1; else bond(c, 0.35, 'talk'); c.talkedDay = G.day; }
-  const mem = c.metNow ? null : memoryLine(c, G.day, (id) => G.courier.byId(id)?.name.split(' ')[0] || 'them');
+  const mem = c.metNow ? null : G.courier.remark(c) || memoryLine(c, G.day, (id) => G.courier.byId(id)?.name.split(' ')[0] || 'them');
   say(c, lineFor('greet', c, personOf(c), G, mem));
   renderChat(c);
 }
@@ -578,25 +575,24 @@ function say(c, text) {
 }
 const courierUI = {
   say: (c, t) => say(c, t), refresh: () => { if (G.dialog?.c) renderChat(G.dialog.c); },
-  deliver(job) {
+  /** One thing or several, into their hands. first: said before the rest. */
+  deliver(jobs, first = '') {
     const d = G.dialog; if (!d) return;
-    G.courier.complete(job, true);
-    remember(d.c, { kind: 'got', who: job.from, item: job.item });
-    const from = G.courier.byId(job.from); if (from) remember(from, { kind: 'sent', who: job.to, item: job.item });
-    G.courier.returnJob(job);
+    const said = jobs.map((job) => G.courier.thanksLine(job, G.courier.complete(job, true)));
+    G.courier.returnJob(jobs[0]);
     d.giving = { t: 0 }; G.rumble(0.15, 0.35, 160);
     G.player.body.play('exchange', { fade: 0.25 });
-    say(d.c, G.courier.thanksLine(job));
+    say(d.c, `${first ? `${first} ` : ''}${said[0]}${said[1] ? ` …And another! ${said[1]}` : ''}`);
     renderChat(d.c);
-    toast(`Delivered: ${job.item}. ${G.courier.delivered} parcel${G.courier.delivered === 1 ? '' : 's'} carried so far.`);
+    const left = G.courier.carrying().length; if (left || G.courier.delivered === 1) toast(G.courier.delivered === 1 ? 'Delivered. One parcel carried so far.' : `Delivered. ${left} still in the bag.`);
   },
   offer(job) {
     const d = G.dialog; if (!d) return;
     d.n++;
     say(d.c, G.courier.askLine(job));
-    const full = G.courier.carrying().length >= 3;
+    const full = !G.courier.fits(job);
     const opts = [
-      [full ? 'My satchel is full' : 'I’ll take it', () => {
+      [full ? 'There’s no room in the bag' : 'I’ll take it', () => {
         if (!full && G.courier.accept(job)) { say(d.c, 'Thank you. Mind it doesn’t rattle.'); G.sound.click(); }
         else say(d.c, 'Another time, then.');
         renderChat(d.c);
@@ -634,7 +630,7 @@ function closeDialog() {
   G.campaign?.closed();
   $('#dialog').hidden = true;
   if (!d) return;
-  G.dialog = null;
+  G.dialog = null; d.screen?.closed();
   if (d.c) { d.c.endChat(); }
   if (G.player.state === 'chat') { G.player.state = 'free'; G.player.body.overlay(null); }
 }
@@ -665,7 +661,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function openJournal() {
   if (G.dialog) return;
   const Q = G.quest, tasks = [];
-  for (const j of G.courier.carrying()) { const c = G.courier.byId(j.to); tasks.push(`Deliver ${j.item} to ${c.name}${c.stopped ? `. ${c.name.split(' ')[0]} has stopped: leave it ${G.courier.restingPlace(c).where}, or take it back to ${G.courier.byId(j.from).name}` : c.state === 'inside' ? ` (at home, ${c.home.name})` : ''}.`); }
+  for (const j of G.courier.carrying()) { const c = G.courier.byId(j.to); if (j.anon) { tasks.push(`Deliver a letter with no name on it: “${j.label}”. Ask whoever you think it means.`); continue; } tasks.push(`Deliver ${j.item} to ${c.name}${c.stopped ? `. ${c.name.split(' ')[0]} has stopped: leave it ${G.courier.restingPlace(c).where}, or take it back to ${G.courier.byId(j.from).name}` : c.state === 'inside' ? ` (at home, ${c.home.name})` : ''}.`); }
   tasks.push(...G.errands.journal());
   if (Q.stage === 1) {
     const left = PARTS.filter((p) => !Q.given.includes(p.id) && !Q.have.includes(p.id)).map((p) => `${p.item.replace(/^an? |^the /, '')} (${Q.whoHas(p)})`);
@@ -751,10 +747,10 @@ const partOfDay = (h) => (h < 5 ? 'Night' : h < 8 ? 'Dawn' : h < 12 ? 'Morning' 
 function updateHud(it) {
   const R = reserve(), P = G.player;
   G.guide.update();
-  const sat = G.courier.carrying().map((j) => { const c = G.courier.byId(j.to); return `<li><b>${j.item}</b> for ${c.name}<small>${c.stopped ? G.courier.restingPlace(c).sub : c.state === 'inside' ? `at home, ${c.home.name}` : describe(c.act || parseActivity('wander'))}</small></li>`; }).join('');
+  const sat = G.courier.satchel((c) => (c.state === 'inside' ? `at home, ${c.home.name}` : describe(c.act || parseActivity('wander'))));
   G.ui.hud.draw({
     day: G.day, clock: `${fmtHour(G.hour)} · ${partOfDay(G.hour)}${G.speed > 1 ? ` · ×${G.speed}` : ''}`, reserve: R, bonus: G.quest.bonus ? plural(G.quest.bonus, 'day') : '', energy: P.energy, cap: P.cap(R), prompt: it?.label, other: G.others && it ? G.others[(G.others.findIndex((o) => o.label === it.label && o.who === it.who) + 1) % G.others.length]?.label : '',
-    satchel: sat + G.campaign.carried() + G.quest.satchel() + G.errands.carried() + G.projects.carried() + G.stories.carried() + G.action.carried(), known: `${G.citizens.filter((c) => c.trust).length}/${G.citizens.length} known`,
+    bag: G.courier.heading(), satchel: sat + G.campaign.carried() + G.quest.satchel() + G.errands.carried() + G.projects.carried() + G.stories.carried() + G.action.carried(), known: `${G.citizens.filter((c) => c.trust).length}/${G.citizens.length} known`,
   });
   if (params.has('debug')) $('#debug').textContent = `${G.stats.fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}K tris · sim ${G.stats.ms.toFixed(1)} ms · heroes ${G.citizens.filter((c) => c.body.isNear).length} · ${G.quality} ${G.post.w}×${G.post.h} of ${canvas.width}×${canvas.height} · ${G.pace.state}`;
 }
@@ -802,7 +798,7 @@ function tick(now) {
   // dialogue input
   if (G.dialog && !paused) {
     const d = G.dialog;
-    G.ui.dialogue.input(I, closeDialog);
+    if (d.screen) { d.screen.update(rawDt); d.screen.input(I); } else G.ui.dialogue.input(I, closeDialog);
     if (G.dialog?.c) {
       G.dialog.talkT -= dt;
       if (G.dialog.talkT <= 0) G.dialog.c.body.overlay('listen', 0.5);

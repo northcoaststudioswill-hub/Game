@@ -122,6 +122,7 @@ export const BEATS = [
       ['-', 'They go off along the east street. You can hear the handles, one after another, all the way down.', 'Listen'],
     ],
   },
+  { id: 'table', day: 2, main: true, only: true, over: 12, goal: 'There’s a flour sack on your step, with POST chalked on it. See what’s in it, at the sorting table by your door.', pos: (S, C) => C.G.rooms.home.deskAt, test: (S, C) => !!C.G.courier.told.table },
   {
     id: 'queue', day: 2, main: true, who: 'vesna', spot: 'stools', hours: [6, 18], label: 'Trouble, Sergeant?',
     goal: 'Vesna Hask of the Watch can’t settle the queue, at the stools round the Heartwell. Lend a hand.',
@@ -178,6 +179,7 @@ export const BEATS = [
       ] },
     ],
   },
+  { id: 'whistle', day: 4, main: true, only: true, over: 11, goal: 'There’s a note on this morning’s sack about your whistle. It’s on its hook, by the door of your room.', pos: (S, C) => C.G.rooms.home.hookAt, test: (S, C) => C.G.courier.gains.has('whistle') },
   {
     id: 'tamsin', day: 4, main: true, who: 'tamsin', spot: 'home', hours: [6, 18], label: 'Are you following me?',
     goal: 'Have a word with whoever’s been following you. They’re outside your door.',
@@ -231,6 +233,7 @@ export const BEATS = [
     ],
   },
   { id: 'oil2', day: 6, main: true, until: 21, after: ['oil'], goal: (S, C) => (C.G.projects.mender.carry && C.G.projects.mender.carry + C.G.projects.mender.delivered >= 3 ? 'Take the clock oil to Fen, at the Mender’s.' : `Ask the three merchants for clock oil: Odile, Perrin and Lunet, at the stalls on the south side (${C.G.projects.mender.carry + C.G.projects.mender.delivered} of 3).`), pos: (S, C) => C.oilPos(), test: (S, C) => C.G.projects.menderOpen, done: 'The Mender’s lamp stays lit all night. It can be seen from your window.' },
+  { id: 'crate', day: 6, eve: true, until: 21, goal: 'The Hall of Records has sent you a crate. It’s by the sorting table, in your room. See what’s in it.', pos: (S, C) => C.G.rooms.home.deskAt, test: (S, C) => !!C.G.courier.dead.S.opened },
   {
     id: 'lamps', day: 6, eve: true, who: 'rosamund', spot: 'post', hours: [18.6, 20.4], label: 'You’re short of a lamp or two',
     goal: 'Rosamund, of the night watch, is short of a runner. The Watch House, on the north side.', soon: 'the night watch lights the lamps', skip: (S, C) => C.G.action.lamprun.stats.nights > 0,
@@ -846,7 +849,7 @@ export function ending(S, C) {
   if (S.last.perrin === 'sent' && here('odile')) bits.push('Odile Ember and Perrin Fallow are still haggling.');
   if (G.projects.menderOpen) bits.push('The Mender never closed its door.');
   if (G.projects.musicOn) bits.push('The music box played at The Slack Spring, and people danced to it, badly.');
-  bits.push(...G.stories.endings().slice(0, 4));
+  bits.push(...G.courier.ending(), ...G.stories.endings().slice(0, 4));
   if (bits.length) out.push(bits.join(' '));
   const vow = { carry: 'You’d told Dmitri you would deliver the letters.', mend: 'You’d told Dmitri you would find someone who could mend it.', unsure: 'You’d told Dmitri you didn’t know what you’d do with a hundred days.' }[S.vow];
   out.push(`${vow ? `${vow} ` : ''}You carried ${carried} parcel${carried === 1 ? '' : 's'}${helped ? `, gave away a turn of your own wind ${helped === 1 ? 'once' : `${helped} times`}` : ''}${lastPost ? `, and brought in the last post, ${lastPost} letter${lastPost === 1 ? '' : 's'}, all of ${lastPost === 1 ? 'it' : 'them'} delivered` : ''}. ${id === 'nobody' ? 'You never lost one. You never asked what was in one, either.' : 'You never lost one.'}${S.kesh === 'unsent' ? ' You only kept it.' : ''}`);

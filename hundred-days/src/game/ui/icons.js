@@ -52,10 +52,20 @@ const GLYPH = {
     g.fillStyle = INK; for (let i = 0; i < 5; i++) for (let k = 0; k < 4; k++) if ((i + k) % 2) g.fillRect(-15 + i * 8, -26 + k * 9, 8, 9);
     g.restore(); g.stroke();
   },
+  // the post (trade/): how a thing wants to be carried
+  quest(g) { g.lineWidth = 6; g.beginPath(); g.arc(0, -9, 11, Math.PI * 1.02, Math.PI * 2.32); g.quadraticCurveTo(0, 4, 0, 10); g.stroke(); disc(g, 0, 21, 4); },
+  glass(g) { g.beginPath(); g.moveTo(-15, -22); g.lineTo(15, -22); g.quadraticCurveTo(15, 1, 0, 3); g.quadraticCurveTo(-15, 1, -15, -22); g.closePath(); g.fillStyle = '#a9c6cc'; g.fill(); g.stroke(); line(g, [0, 3, 0, 20]); line(g, [-11, 21, 11, 21]); g.lineWidth = 3; line(g, [4, -22, 0, -13, 6, -8, 2, -1]); },
+  heavy(g) { g.fillStyle = INK; g.beginPath(); g.moveTo(-13, -8); g.lineTo(13, -8); g.lineTo(21, 21); g.lineTo(-21, 21); g.closePath(); g.fill(); g.lineWidth = 5; g.beginPath(); g.arc(0, -15, 7, 0, 7); g.stroke(); },
+  hot(g) { g.fillStyle = '#b98f56'; g.beginPath(); g.moveTo(-19, 2); g.lineTo(19, 2); g.quadraticCurveTo(17, 21, 0, 21); g.quadraticCurveTo(-17, 21, -19, 2); g.closePath(); g.fill(); g.stroke(); g.lineWidth = 3.5; for (const x of [-9, 0, 9]) { g.beginPath(); g.moveTo(x, -4); g.bezierCurveTo(x - 7, -11, x + 7, -15, x, -23); g.stroke(); } },
+  cog(g) { g.fillStyle = BRASS; g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, w = 0.24; g.lineTo(Math.cos(a - w) * 17, Math.sin(a - w) * 17); g.lineTo(Math.cos(a - w * 0.7) * 24, Math.sin(a - w * 0.7) * 24); g.lineTo(Math.cos(a + w * 0.7) * 24, Math.sin(a + w * 0.7) * 24); g.lineTo(Math.cos(a + w) * 17, Math.sin(a + w) * 17); } g.closePath(); g.fill(); g.stroke(); g.fillStyle = PARCH; disc(g, 0, 0, 7); g.beginPath(); g.arc(0, 0, 7, 0, 7); g.stroke(); },
+  clock(g) { g.beginPath(); g.arc(0, 0, 21, 0, 7); g.stroke(); line(g, [0, -13, 0, 0, 9, 6]); g.fillStyle = RUST; disc(g, 0, 0, 3.4); },
+  eye(g) { g.fillStyle = '#fff6df'; g.beginPath(); g.moveTo(-25, 0); g.quadraticCurveTo(0, -25, 25, 0); g.quadraticCurveTo(0, 25, -25, 0); g.closePath(); g.fill(); g.strokeStyle = '#fff6df'; g.stroke(); g.fillStyle = '#7c2a18'; disc(g, 0, 0, 9.5); g.fillStyle = '#1a0c06'; disc(g, 0, 0, 4.5); },
+  shut(g) { g.beginPath(); g.moveTo(-23, -3); g.quadraticCurveTo(0, 17, 23, -3); g.stroke(); for (const [x, y, a, b] of [[-15, 5, -20, 14], [-5, 9, -7, 19], [5, 9, 7, 19], [15, 5, 20, 14]]) line(g, [x, y, a, b]); },
+  sign(g) { g.save(); g.rotate(0.7); g.fillStyle = '#efe6d0'; g.beginPath(); g.moveTo(0, 20); g.quadraticCurveTo(-13, -4, 0, -27); g.quadraticCurveTo(13, -4, 0, 20); g.fill(); g.stroke(); line(g, [0, -16, 0, 26]); g.restore(); g.lineWidth = 3; g.beginPath(); g.moveTo(-22, 22); g.bezierCurveTo(-10, 12, -4, 28, 14, 20); g.stroke(); },
   // where the current objective is
   goal(g) { g.fillStyle = BRASS; g.beginPath(); g.moveTo(0, -23); g.lineTo(15, 0); g.lineTo(0, 23); g.lineTo(-15, 0); g.closePath(); g.fill(); g.stroke(); g.fillStyle = BRASS_L; g.beginPath(); g.moveTo(0, -13); g.lineTo(8, 0); g.lineTo(0, 13); g.lineTo(-8, 0); g.closePath(); g.fill(); },
 };
-const FACE = { key: [RUST, '#7c2a18'], lamp: ['#46301f', '#24170f'] };
+const FACE = { eye: [RUST, '#7c2a18'], key: [RUST, '#7c2a18'], lamp: ['#46301f', '#24170f'] };
 
 function disc(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
 function line(g, p) { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); }

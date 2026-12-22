@@ -43,7 +43,8 @@ export class Player {
       let mx = input.move.x, my = input.move.y;
       const m = Math.min(1, Math.hypot(mx, my));
       const tired = this.energy < 0.15;
-      const run = input.run && m > 0.5 && !tired;
+      const bag = this.game.courier?.round; // what she is carrying, and how well it is going (trade/round.js)
+      const run = input.run && m > 0.5 && !tired && bag?.canRun !== false;
       if (m > 0.08) {
         // camera-relative direction
         const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
@@ -55,7 +56,7 @@ export class Player {
         const nominal = B.anim.strideLength(clip) / B.anim.clipDur(CLIPS[clip]);
         // a run gathers way over the first second; a walk at full stick is a courier's walk, not a stroll
         this.pace = run ? Math.min(1, this.pace + dt) : 0;
-        const k = run ? 1 + 0.2 * this.pace : Math.max(0.45, m) * 1.12;
+        const k = (run ? 1 + 0.2 * this.pace : Math.max(0.45, m) * 1.12) * (bag ? bag.pace(run) : 1);
         B.anim.base.speed = k;
         const facing = Math.max(0, Math.cos(Math.min(Math.abs(d), Math.PI / 2)));
         const sp = nominal * k * (0.35 + 0.65 * facing);
@@ -109,7 +110,7 @@ export class Player {
       this.rationed = ctx.ration && this.drawn >= ctx.ration - 1e-4;
     }
     else if (this.state === 'seated') this.energy = Math.max(0, this.energy - hoursDt * 0.01);
-    else this.energy = Math.max(0, this.energy - hoursDt * (0.035 + (this.moving === 2 ? 0.09 : this.moving ? 0.02 : 0)));
+    else this.energy = Math.max(0, this.energy - hoursDt * (0.035 + (this.moving === 2 ? 0.09 : this.moving ? 0.02 : 0) * (this.moving && this.game.courier ? this.game.courier.round.effort(this.moving === 2) : 1)));
     if (ctx.day >= 100 && ctx.hour >= 18) this.energy = Math.max(0.03, this.energy); // on the last night there is always an arm to hold
     if (this.energy > cap) this.energy = Math.max(cap, this.energy - hoursDt * 0.2);
     this.dna.condition.energy = Math.max(0.12, this.energy);
