@@ -6,7 +6,9 @@ let pass = 0, fail = 0; const ck = (ok, msg) => { ok ? pass++ : fail++; out((ok 
 const err = () => g.playtest.errors.length + S.errors.length; const e0 = err();
 const toasts = []; const t0 = g.toast.bind(g); g.toast = (p, text, k) => { toasts.push(text); return t0(p, text, k); };
 g.state.hour = 10; S.step(10);
-for (let i = 0; i < 40 && (!g.state.moving || g.state.moving.none); i++) { g.state.moving = null; g.moving.roll(); }
+// always the hardest route: past the corner of the cafe (which job came up used to decide whether this passed)
+const hard = () => { const J = g.state.moving; return J && !J.none && g.npcs.byId[J.npc].def.home === 'res3' && g.npcs.byId[J.to].def.home === 'inn'; };
+for (let i = 0; i < 2000 && !hard(); i++) { g.state.moving = null; g.moving.roll(); }
 const J = g.state.moving; const gap = () => Math.hypot(P[0].pos.x - P[1].pos.x, P[0].pos.z - P[1].pos.z);
 const lift = () => { S.place(0, J.x + 1.2, J.z, -Math.PI / 2); S.place(1, J.x - 1.2, J.z, Math.PI / 2); S.step(5); S.press(0, 'x'); S.step(20); S.press(1, 'x'); S.step(20); };
 lift(); ck(g.moving.held.length === 2, 'both of you lift an end');

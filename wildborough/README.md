@@ -974,6 +974,7 @@ Still nothing new, only what was there, looked at harder.
   the audience and really play: a bow that crosses the strings, a horn at the lips, sticks on a drum. The bandstand has balusters, a
   scalloped valance and music stands.
 * **Cost:** triangles and draw calls within about 4% of round 47.
-* Tests: `t49.mjs` (now 23 checks), `trafficaudit.mjs`, `roadblocks.mjs`. `t44` (one player leads a two-person carry) fails about one
-  run in four, in round 47 as well.
+* Tests: `t49.mjs` (now 23 checks), `trafficaudit.mjs`, `roadblocks.mjs`.
+* **Moving day:** if you only held on while your partner led, any corner between you stopped you dead and the furniture dropped on 5 of
+  the 11 routes (in round 47 too). You now follow your partner round the corner: no drops on any route (`moveaudit.mjs`).
 

@@ -77,10 +77,28 @@ export class Moving {
   // one of you snagging a fence post or a lamp at a corner is tugged round it instead of the sofa crashing down at once.
   // Heading deliberately away from your partner isn't tugged: pulling apart on purpose still sets it down.
   tug(p, tx = 0, tz = 0) {
-    if (this.held.length < 2 || !this.held.includes(p)) return null;
+    if (this.held.length < 2 || !this.held.includes(p)) { if (this.held.length < 2) this.trails = null; return null; }
+    // footprints: where each of you has just been, a step at a time
+    const T = this.trails || (this.trails = new Map()), mine = T.get(p) || T.set(p, []).get(p), e = mine[mine.length - 1];
+    if (!e || Math.hypot(e[0] - p.pos.x, e[1] - p.pos.z) > 0.35) { mine.push([p.pos.x, p.pos.z]); if (mine.length > 24) mine.shift(); }
     const o = this.held.find((q) => q !== p); const dx = o.pos.x - p.pos.x, dz = o.pos.z - p.pos.z, d = Math.hypot(dx, dz);
     if (d < 2.4) return null; const sp = Math.hypot(tx, tz); if (sp > 0.5 && (tx * dx + tz * dz) / (sp * d) < -0.3) return null;
-    const k = Math.min(2.6, (d - 2.4) * 2.2) / d; return [dx * k, dz * k];
+    const pull = Math.min(2.6, (d - 2.4) * 2.2);
+    // just holding on: head for your partner, or if a wall is in the way, for their latest footprint you can walk straight to, so
+    // you go round the corner they went round (you used to be dragged at the wall and stop dead)
+    const f = T.get(o);
+    if (sp < 0.3 && f && f.length > 1 && !this.canWalk(p, o.pos.x, o.pos.z)) {
+      let at = 0, m = 1e9; f.forEach((q, k) => { const a = Math.hypot(q[0] - p.pos.x, q[1] - p.pos.z); if (a < m) { m = a; at = k; } }); // how far along their steps you are: never go back
+      let q = f[Math.min(f.length - 1, m < 0.5 ? at + 1 : at)]; for (let k = f.length - 1; k > at; k -= 2) if (this.canWalk(p, f[k][0], f[k][1])) { q = f[k]; break; }
+      const x = q[0] - p.pos.x, z = q[1] - p.pos.z, L = Math.hypot(x, z); if (L > 0.15) return [x / L * pull, z / L * pull];
+    }
+    return [dx / d * pull, dz / d * pull];
+  }
+  /** Can you walk straight from where you stand to (x, z)? */
+  canWalk(p, x, z) {
+    const col = this.game.world.col, dx = x - p.pos.x, dz = z - p.pos.z, n = Math.ceil(Math.hypot(dx, dz) / 0.4), q = this._q || (this._q = { x: 0, z: 0 });
+    for (let i = 1; i < n; i++) { q.x = p.pos.x + dx * i / n; q.z = p.pos.z + dz * i / n; if (col.resolve(q, 0.3, Math.max(this.game.world.height(q.x, q.z), p.pos.y - 0.4), 1.7, 'world')) return false; }
+    return true;
   }
   pace(p) {
     if (!this.held.includes(p)) return 1;

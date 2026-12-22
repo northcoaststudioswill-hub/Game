@@ -208,3 +208,5 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 - `trafficaudit.mjs [seconds]`: lets the town's own cars drive, then prints how much of the time a wheel is off the road, how far, how
   often they stand still and how often they turn round.
 - `roadblocks.mjs`: lists anything solid within a van's width of the middle of a road.
+- `moveaudit.mjs [shard of]`: moving day on every route between two homes, one player leading and the other only holding on.
+- `t44.mjs` now always uses the hardest route (past the cafe corner); before, which job came up decided whether it passed.
