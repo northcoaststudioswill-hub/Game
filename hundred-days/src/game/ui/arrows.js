@@ -10,7 +10,7 @@ const v = new THREE.Vector3(), f = new THREE.Vector3();
 
 export class Arrows {
   constructor(el) { this.el = el; this.want = new Map(); this.pool = new Map(); }
-  put(id, kind, pos, label = '', { main = true } = {}) { const w = this.want.get(id) || {}; w.kind = kind; (w.pos ||= new THREE.Vector3()).copy(pos); w.label = label; w.main = main; w.seen = true; this.want.set(id, w); }
+  put(id, kind, pos, label = '', { main = true } = {}) { const w = this.want.get(id) || {}; w.kind = kind; { const at = window.__game.lead?.(pos) || pos; (w.pos ||= new THREE.Vector3()).copy(at); if (at !== pos) w.pos.y = 1.9; } w.label = label; w.main = main; w.seen = true; this.want.set(id, w); }
 
   flush(camera, show) {
     const W = innerWidth, H = innerHeight, r = parseFloat(document.documentElement.style.fontSize) || 16;

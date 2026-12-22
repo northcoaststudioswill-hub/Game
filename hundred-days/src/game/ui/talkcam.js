@@ -45,7 +45,7 @@ export class TalkCam {
     const W = this.game.world, cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp;
     const room = W.rayLimit(from, dx, dy, dz, dist, 0.22); let pen = (dist - room) * 2.2;
     const cam = this.tmp.set(from.x + dx * room, 0, from.z + dz * room), len = Math.hypot(dx, dz) * room;
-    for (const o of W.obstacles) { const vx = o.x - from.x, vz = o.z - from.z, t = (vx * dx + vz * dz) / Math.max(1e-3, Math.hypot(dx, dz)); if (t > 0 && t < len + 0.3) { const off = Math.abs(vx * dz - vz * dx) / Math.max(1e-3, Math.hypot(dx, dz)) - (o.r || 0); if (off < 0.15) pen += o.bench ? 0.15 : 0.5; } }
+    for (const o of W.space(from).obstacles) { const vx = o.x - from.x, vz = o.z - from.z, t = (vx * dx + vz * dz) / Math.max(1e-3, Math.hypot(dx, dz)); if (t > 0 && t < len + 0.3) { const off = Math.abs(vx * dz - vz * dx) / Math.max(1e-3, Math.hypot(dx, dz)) - (o.r || 0); if (off < 0.15) pen += o.bench ? 0.15 : 0.5; } }
     for (const o of this.game.citizens) {
       if (skip.includes(o) || !o.awake) continue;
       const vx = o.pos.x - from.x, vz = o.pos.z - from.z, h = Math.max(1e-3, Math.hypot(dx, dz)), t = (vx * dx + vz * dz) / h;

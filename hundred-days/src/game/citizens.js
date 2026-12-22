@@ -117,6 +117,7 @@ export class Citizen {
   /** Start of day or after loading: put the citizen where their schedule says, without walking there. */
   placeForHour(hour) {
     this._release();
+    this.env.surfaceY = 0;
     const act = parseActivity(this.wantAt(hour));
     this.actKey = act.key; this.act = act;
     if (act.kind === 'home' && this.home) return this._goInside(true);
@@ -143,7 +144,7 @@ export class Citizen {
   /* ---------------- running down and being helped ---------------- */
 
   runDown() {
-    this._release();
+    this._release(); this.env.surfaceY = 0;
     this.path = null;
     this.state = 'rundown';
     this.body.overlay(null);
@@ -185,7 +186,8 @@ export class Citizen {
   /* ---------------- planning ---------------- */
 
   _chooseTarget(act) {
-    const W = this.world;
+    const W = this.world, indoors = this.game.rooms?.target(this, act);
+    if (indoors !== undefined) return indoors;
     const freeStation = (group) => {
       const list = W.stations.filter((s) => s.group === group && !s.occupant);
       if (!list.length) return null;
@@ -208,7 +210,7 @@ export class Citizen {
       const free = W.ritualSlots.filter((s) => !s.occupant).sort((a, b) => a.pos.distanceTo(this.pos) - b.pos.distanceTo(this.pos));
       return free.length ? { slot: free[0], gather: null } : null;
     }
-    if (act.kind === 'spot') { const s = this.game.campaign.spot(act.clip ? `${act.group}:${act.clip}` : act.group); return s.occupant && s.occupant !== this ? { point: s.pos.clone() } : { slot: s, gather: null }; }
+    if (act.kind === 'spot') { const s = this.game.campaign.spot(act.clip ? `${act.group}:${act.clip}` : act.group); return s.occupant && s.occupant !== this ? { point: (s.approach || s.pos).clone() } : s.kind ? { station: s } : { slot: s, gather: null }; }
     if (act.kind === 'patrol') return { point: W.randomPoint(this.rng) };
     return { point: W.randomPoint(this.rng) };
   }
@@ -220,6 +222,7 @@ export class Citizen {
     this.recharged ||= false;
     if (this.state === 'seated' || this.state === 'sitdown') { this.state = 'standup'; this.body.play('standUp', { fade: 0.25 }); return; }
     if (this.state === 'inside') { this._exitHome(); return; }
+    if (this.state === 'bed') { this.env.surfaceY = 0; const b = this.bed; if (b) this.body.pos.copy(b.approach); this.body.play('idle', { fade: 0.5 }); }
     this._goTo(act);
   }
 
@@ -251,7 +254,12 @@ export class Citizen {
 
   _arriveStation(s, act, instant = false) {
     this.claim = s; s.occupant = this;
+    if (s.kind === 'bed') { // lying down, resting (rooms/mender.js)
+      this.bed = s; this.env.surfaceY = s.seatY; this.body.pos.copy(s.pos); this.body.yaw = s.yaw;
+      this.state = 'bed'; this.body.play('sleep', { fade: instant ? 0 : 0.6, from: this.rng.next() * 4 }); return;
+    }
     if (s.kind === 'seat') {
+      this.gather = act.kind === 'social' || act.kind === 'spot' ? s.gather || null : null;
       this.env.seatY = s.seatY;
       this.body.pos.copy(s.pos); this.body.yaw = s.yaw;
       const seatedClip = act.kind === 'recharge' ? 'recharge' : 'sit';
@@ -373,6 +381,7 @@ export class Citizen {
         if (this.timer <= 0) { this.state = 'exit'; this.path = [this.home.door.outside.clone()]; this.then = () => this._goTo(this.act); B.play('walk', { fade: 0.3 }); this.speed = B.anim.strideLength('walk') / B.anim.clipDur(CLIPS.walk); }
         break;
       case 'exit': this._stepWalk(dt, ctx, true); break;
+      case 'seated': if (this.gather && !this.chatWith) this._stepSocial(dt, ctx); break;
       case 'social': if (this.gather) this._stepSocial(dt, ctx); break;
       case 'getup':
         if (B.anim.base.t >= B.anim.clipDur(B.anim.base.clip) - 0.02) { B.play('idle', { fade: 0.3 }); this.state = 'idle'; this.timer = 0; this.actKey = null; }
@@ -401,7 +410,7 @@ export class Citizen {
     if (this.chatWith) { L.target = pl.headPos(L.target || new THREE.Vector3()); L.weight = Math.min(1, L.weight + dt * 3); }
     else if (dp < 2.6 && this.state !== 'seated' || dp < 1.8) { L.target = pl.headPos(L.target || new THREE.Vector3()); L.weight = Math.min(0.85, L.weight + dt * 2); }
     else if (this.act?.kind === 'ritual' && this.state === 'social') { L.target = (L.target || new THREE.Vector3()).set(0, 3.55, 0); L.weight = Math.min(1, L.weight + dt * 2); }
-    else if (this.gather && this.state === 'social') { L.target = (L.target || new THREE.Vector3()).copy(this.gather.center).setY(1.5); L.weight = Math.min(0.7, L.weight + dt * 2); }
+    else if (this.gather && (this.state === 'social' || this.state === 'seated')) { L.target = (L.target || new THREE.Vector3()).copy(this.gather.center).setY(1.5); L.weight = Math.min(0.7, L.weight + dt * 2); }
     else L.weight = Math.max(0, L.weight - dt * 1.5);
   }
 
@@ -412,8 +421,10 @@ export class Citizen {
     tmp.subVectors(p, B.pos); tmp.y = 0;
     const dist = tmp.length();
     const last = this.path.length === 1;
+    for (const q of [p, this.path[1]]) if (q?.door && Math.hypot(q.x - B.pos.x, q.z - B.pos.z) < 2.7) { q.door.want = 1; q.door.hold = Math.max(q.door.hold, 0.9); }
     if (dist < (last ? 0.08 : 0.45)) {
       this.path.shift();
+      if (p.portal) { B.pos.copy(p.portal); B.yaw = p.yaw; p.open.want = 1; p.open.hold = 1.4; } // through the door
       if (!this.path.length) { if (last) B.pos.x = p.x, B.pos.z = p.z; const t = this.then; this.then = null; this.state = 'idle'; t?.(); }
       return;
     }
@@ -453,7 +464,7 @@ export class Citizen {
     if (g._tick !== ctx.frame) {
       g._tick = ctx.frame;
       g.t = (g.t || 0) - dt;
-      const members = g.slots.map((s) => s.occupant).filter((o) => o && o.state === 'social');
+      const members = g.slots.map((s) => s.occupant).filter((o) => o && (o.state === 'social' || o.state === 'seated') && !o.chatWith);
       if (g.t <= 0 || !members.includes(g.speaker)) { g.speaker = members.length > 1 ? members[Math.floor(Math.random() * members.length)] : null; g.t = 3 + Math.random() * 4; }
     }
     const alone = g.slots.filter((s) => s.occupant).length < 2;

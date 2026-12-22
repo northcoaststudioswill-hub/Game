@@ -38,7 +38,7 @@ export class Events {
    */
   override(c, hour) {
     const day = this.game.day;
-    if (this.carried.length && this.isCarried(c, hour)) return 'home';
+    if (this.carried.length && this.isCarried(c, hour)) return this.carried.find((e) => e.id === c.dna.id).ward ? 'ward' : 'home';
     if (day >= 100 && hour >= VIGIL_START) return 'ritual';
     const wanted = this.game.campaign?.override(c, hour); // a scene is waiting for them (campaign.js)
     if (day === LANTERN_DAY && wanted) return wanted;
@@ -51,6 +51,7 @@ export class Events {
       const curfew = 21 - (0.3 - R) * 15; // 21:00 falling to 16:30
       if (hour >= curfew && c.scheduleName !== 'nightwatch') return 'home';
     }
+    const inside = this.game.rooms?.override(c, hour); if (inside) return inside; // resting at the Mender's, or working there
     // rain: the old and the comfortable go in; benches empty into the tavern
     if (G_rain(this.game)) {
       const a = activityAt(c.schedule, hour, c.offset);
@@ -98,12 +99,13 @@ export class Events {
   carryOff(c, absHour) {
     this.settle(c);
     this.carried = this.carried.filter((e) => e.id !== c.dna.id);
-    this.carried.push({ id: c.dna.id, from: absHour, until: this.game.day >= 100 ? 99 * 24 + VIGIL_START : this.game.day * 24 + 6, safe: !!this.game.projects?.menderOpen });
+    const free = !!this.game.projects?.menderOpen && this.game.rooms?.cots.some((s) => !s.occupant);
+    this.carried.push({ id: c.dna.id, ward: free, from: absHour, until: this.game.day >= 100 ? 99 * 24 + VIGIL_START : this.game.day * 24 + 6, safe: !!this.game.projects?.menderOpen });
     this._indoors(c);
   }
   isCarried(c, hour) { const t = this._abs(hour); return this.carried.some((e) => e.id === c.dna.id && t >= e.from && t < e.until); }
   /** Off the street at once, whether or not they have a home of their own. */
-  _indoors(c) { c.act = parseActivity('home'); c.actKey = 'home'; c.path = null; c._goInside(true); }
+  _indoors(c) { if (this.carried.find((e) => e.id === c.dna.id)?.ward) { c.path = null; c.placeForHour(this.game.hour); return; } c.act = parseActivity('home'); c.actKey = 'home'; c.path = null; c._goInside(true); }
 
   /** In the last weeks, some don't wake. True if they stopped. */
   _wake(c, ctx) {
@@ -122,15 +124,15 @@ export class Events {
       if (e.done || h < e.hour || h > 19.5) continue;
       const c = G.citizens.find((q) => q.dna.id === e.id);
       // only out in the open, not mid-door or mid-conversation; try again a little later otherwise
-      if (!c.awake || c.chatWith || !['walk', 'idle', 'station', 'social', 'turn'].includes(c.state)) { e.hour = h + 0.25; continue; }
+      if (!c.awake || c.chatWith || G.world.roomAt(c.pos.x, c.pos.z) || !['walk', 'idle', 'station', 'social', 'turn'].includes(c.state)) { e.hour = h + 0.25; continue; }
       e.done = true;
       c.runDown();
       if (c.pos.distanceTo(G.player.pos) < 25) G.toast?.(`${c.trust ? c.name.split(' ')[0] : 'Someone'} has run down by ${placeName(c.pos)}.`);
     }
     // four in the afternoon: if the Mender is open, the run-down are carried there and wound
     if (G.projects?.menderOpen && h >= 16 && h < 17) for (const c of G.citizens) if (c.state === 'rundown' && !G.action?.rescue.winding(c)) {
-      this.settle(c); c.revive(); c.placeForHour(h);
-      if (c.trust) G.toast?.(`The Mender’s people carried ${c.name.split(' ')[0]} in and wound them.`);
+      this.settle(c); const rest = G.rooms?.admit(c); c.revive(); c.placeForHour(h);
+      if (c.trust) G.toast?.(`The Mender’s people carried ${c.name.split(' ')[0]} in and wound them.${rest ? ' They’re resting there.' : ''}`);
     }
     // eight in the evening: the Watch carries the run-down home. In the last weeks, some don't wake.
     // (a rescue still running is let finish)
@@ -184,6 +186,7 @@ export class Events {
 }
 
 export function placeName(p) {
+  if (p.x > 500) return 'one of the tables';
   const r = Math.hypot(p.x, p.z);
   if (r < 5.5) return 'the Heartwell';
   if (r < 11) return 'the benches';

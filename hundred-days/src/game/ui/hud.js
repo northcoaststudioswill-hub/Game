@@ -23,7 +23,7 @@ export class Hud {
     if (line) this.goals[slot] = { line, pos }; else delete this.goals[slot];
   }
   get current() { return this.goals.main || this.goals.guide || null; }
-  _where(p) { if (typeof p === 'function') p = p(); if (!p) return null; if (Array.isArray(p)) return this.at.set(p[0], 0, p[1]); return this.at.copy(p.pos || p); }
+  _where(p) { if (typeof p === 'function') p = p(); if (!p) return null; if (Array.isArray(p)) return this.at.set(p[0], 0, p[1]); return this.at.copy(this.game.lead ? this.game.lead(p.pos || p) : p.pos || p); }
 
   /** o: { day, clock, reserve, bonus, energy, cap, satchel (html), known, prompt, touch, running } */
   draw(o) {
