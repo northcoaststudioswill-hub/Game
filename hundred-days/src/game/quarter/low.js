@@ -71,7 +71,7 @@ export class Low {
   /** What the calendar makes of them: they set out early for anything on the plaza, and at the end they stay there. */
   override(c, hour) {
     const G = this.G, S = G.campaign.S, d = G.day;
-    if (S.moved && d >= 88 && hour >= 9 && hour < 20) return (hour * 0.5 + c.dna.seed) % 2 < 1 ? 'social' : 'seat:bench';
+    if (S.moved && d >= 90 && hour >= 9 && hour < 20) return (hour * 0.5 + c.dna.seed) % 2 < 1 ? 'social' : 'seat:bench';
     return null;
   }
 
@@ -92,7 +92,7 @@ export class Low {
   update(dt, ctx) {
     if (this.falling) this._fall(dt);
     const S = this.G.campaign.S; // somebody with a ladle, until somebody looks up
-    this.Q.signal = !this.open && ctx.day >= 24 && !S.missed?.signal ? (Math.sin(this.Q.time * 5) > 0 && Math.sin(this.Q.time * 0.9) > -0.3 ? 2.6 : 0) : undefined;
+    this.Q.signal = !this.open && ctx.day >= 14 && !S.missed?.signal ? (Math.sin(this.Q.time * 5) > 0 && Math.sin(this.Q.time * 0.9) > -0.3 ? 2.6 : 0) : undefined;
     if (this.Q.engine !== (S.engine || null)) this.Q.engine = S.engine || null;
     if (this.open) this.works.update(dt, ctx);
   }

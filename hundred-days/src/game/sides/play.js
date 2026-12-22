@@ -1,0 +1,141 @@
+/**
+ * What scenes about the sides can ask of the game, besides talk. Mixed into the campaign (campaign.js `_act`).
+ *
+ *   { warn: key, text, until }     someone can be lost, said plainly       { lose: key, why }   someone is
+ *   { safe: key }                                                          { learn: id, line }  known for ever (G.loop)
+ *   { stand: { watch: 1 } }        how a side thinks of her
+ *   { fight: { foes, place, mortal, can }, won, lost, spared…, talk }      the key (G.fight); `talk` where there is no fighting
+ *   { wind: { title, beats, bpm, hint, seed, pass }, good, poor }          the winding rhythm (rhythm.js)
+ *   { climb: { at, name, task, label, limit }, won, lost }                 up on the roofs, by a time (move/high.js)
+ *   { do: 'arm' | 'bridgeUp' | 'castOut' | 'markCorra' | … }
+ *
+ * The last three leave the page: the scene is put by, and goes on where it was with whatever came of it.
+ */
+import { MEMBERS, POLICY_OF, SIDES, SIDE_NAME, sideOf } from './nodes.js';
+import { GREET, UNCANNY } from './lines.js';
+
+const TAKES = ['fight', 'wind', 'climb'];
+export const leaves = (n) => !!n && typeof n === 'object' && !Array.isArray(n) && TAKES.some((k) => n[k]);
+export const isAct = (n) => !!n && typeof n === 'object' && !Array.isArray(n) && !n.choose;
+
+export const play = {
+  /** Things that happen between two lines. Returns true if the page has been left. */
+  sideAct(b, n) {
+    const G = this.G, S = this.S;
+    if (n.stand || n.uncanny || n.power || n.promise) this.sideEffects(n);
+    if (n.warn) this.warn(n.warn, n.text, n.until ?? G.day);
+    if (n.safe) this.safe(n.safe);
+    if (n.lose) this.lose(n.lose, n.why);
+    if (n.learn) { G.loop?.learn?.(n.learn, n.line); S.learned = { ...S.learned, [n.learn]: G.day }; }
+    if (n.do) this.sideDo(n.do);
+    if (leaves(n)) { this._leave(b, n); return true; }
+    return false;
+  },
+  sideDo(what) {
+    const S = this.S, G = this.G;
+    if (what === 'arm') { if (G.fight) G.fight.armed = true; }
+    if (what === 'bridgeUp') { S.bridge = 'up'; S.at.bridge = G.day; for (const k of MEMBERS.share) this.safe(k); G.low?.sync(); G.sound.at?.('creak', -47, 0); G.rumble(0.8, 0.5, 900); }
+    if (what === 'castOut') { this.stand(S.side || S.double, -4); this.stand(S.double, -4); S.side = null; S.double = null; }
+    if (what === 'markCorra') this.warnQuiet('corra', 'They’ve been put out of the Watch House, and below a line of seven.', 69);
+    if (what === 'warnFen') this.warnQuiet('fen', 'They haven’t slept for days, and nobody has made them stop.', 69);
+    if (what === 'loseMarrow') this.lose('marrow', 'is standing at the lock, with one hand on the gate, beside a lamp that’s still going');
+  },
+  sideEffects(e) {
+    const S = this.S, said = [];
+    if (e.promise) S.promised = { ...S.promised, [e.promise]: this.G.day };
+    if (e.uncanny) S.uncanny = (S.uncanny || 0) + (this.life > 1 ? e.uncanny : 0);
+    if (e.power) { S.policy = POLICY_OF[e.power]; S.at.policy = this.G.day; if (this.G.day >= 60 && this.G.day < 70) this.markSomeone(); }
+    for (const [k, n] of Object.entries(e.stand || {})) if (n && SIDES.includes(k)) { const was = this.stand(k); if (this.stand(k, n) !== was && Math.abs(n) >= 2) said.push(`${SIDE_NAME[k][0].toUpperCase()}${SIDE_NAME[k].slice(1)} ${n > 3 ? 'will not forget that' : n > 0 ? 'thinks better of you' : n < -3 ? 'has finished with you' : 'thinks worse of you'}.`.replace('Menders thinks', 'Menders think').replace('Menders has', 'Menders have')); }
+    if (said.length) this.G.toast(said.join(' '));
+  },
+  warnQuiet(key, text, until) { const c = this.c(key); if (c && !c.stopped) this.S.danger[key] = { text, until, day: this.G.day }; },
+  /** In a life without a side, or one that has just changed it: whoever the city is being least careful of. */
+  markSomeone() {
+    const S = this.S; if (S.mark) return; const k = this.leastSafe(); if (!k) return;
+    S.mark = k; this.warnQuiet(k, 'They’ve been sitting down a good deal. They won’t see the seventieth as things are.', 69);
+  },
+  /** For the page at bed, and the journal. */
+  dangers() { return Object.entries(this.S.danger).filter(([k]) => this.c(k) && !this.c(k).stopped).map(([k, d]) => `<b>${this.name(k)} is in danger.</b> ${d.text} <small>${d.until > this.G.day ? `(before day ${d.until + 1})` : '(tonight)'}</small>`); },
+  sideNote() {
+    const S = this.S, T = S.standing; if (this.G.day < 22 && !S.side) return '';
+    const word = (n) => (n >= 4 ? 'one of their own' : n >= 2 ? 'a friend' : n >= 0 ? 'nobody much' : n > -4 ? 'not to be trusted' : 'an enemy');
+    return `<b>${S.out ? 'All three, at once.' : S.side ? `You’re with ${SIDE_NAME[S.side]}.` : 'You’re on nobody’s side.'}</b> To ${SIDES.map((s) => `${SIDE_NAME[s]} you’re ${word(T[s])}`).join('; to ')}.${S.double ? ` ${SIDE_NAME[S.double][0].toUpperCase()}${SIDE_NAME[S.double].slice(1)} still think you’re theirs.` : ''}`;
+  },
+
+  /* ------------------------------------------------------------ how people greet her for it */
+
+  sideGreet(c) {
+    const S = this.S, k = this.key(c), day = this.G.day, L = GREET[k], s = sideOf(k), said = (S.said ||= {});
+    if ((S.uncanny || 0) >= 2 && UNCANNY[k] && !said[`u${k}`]) { said[`u${k}`] = day; return UNCANNY[k]; }
+    if (!L || !s || day < 30 || S.out) return null;
+    const n = this.stand(s), lv = n <= -4 ? 'shut' : n <= -2 ? 'cold' : n >= 2 && S.side === s ? 'warm' : S.side && S.side !== s ? 'with' : null;
+    if (!lv || !L[lv]) return null;
+    const last = said[`${lv}${k}`]; if (last && day - last < 20) return null;
+    said[`${lv}${k}`] = day; const all = L[lv].split('|'); return all[Math.floor(day / 10) % all.length];
+  },
+  /** What a side does for a friend, once a day, and doesn't for anybody it has finished with. */
+  sideOptions(c, ui) {
+    const S = this.S, G = this.G, k = this.key(c), out = [], day = G.day, P = G.player; if (day < 30) return out;
+    const ask = { vesna: ['watch', 'Could you walk me to a stool?'], rosamund: ['watch', 'Could you walk me to a stool?'], corra: ['share', 'I’m short'], ulric: ['share', 'I’m short'], nettle: ['share', 'I’m short'], fen: ['mend', 'Could you look at my spring?'], quill: ['mend', 'Could you look at my spring?'] }[k];
+    if (!ask || (S.asks ||= {})[ask[0]] === day || P.energy > P.cap(G.reserveNow()) * 0.85) return out;
+    const n = this.stand(ask[0]);
+    out.push([ask[1], () => {
+      S.asks[ask[0]] = day;
+      if (n <= -2) { ui.say(c, { watch: 'No. There’s an order, and it’s got your name on it, and I’d have to read it out. Don’t make me read it out.', share: 'I heard you. …I’d give it to anyone who said that. It’s only that you’ve said such a lot of things.', mend: 'You’re walking. You’re talking. There’s nine that aren’t. Wait there. …You’ll be waiting a while.' }[ask[0]]); ui.refresh(); return; }
+      if (n < 1) { ui.say(c, { watch: 'I’m not a cab. …Go on, then. As far as the lamp.', share: 'Are you? Here. It’s not much. That’s sort of the idea.', mend: 'Sit. Up. Sit. You’re tired, that’s all it is. Next.' }[ask[0]]); P.energy = Math.min(P.cap(G.reserveNow()), P.energy + 0.08); ui.refresh(); return; }
+      P.energy = Math.min(P.cap(G.reserveNow()), P.energy + 0.25); if (ask[0] === 'watch') { P.drawn = 0; P.rationed = false; }
+      G.rumble(0.15, 0.3, 300); ui.say(c, { watch: 'With me. Eyes front. …Sit. I’ll stand here, and look as if you were under arrest.', share: 'There. …You went a bit pink. It wears off. I’ve done it three times today.', mend: 'Give me your back. Hold still. Quarter turns. There. You’d let it go down to nothing, you would.' }[ask[0]]); ui.refresh();
+    }]);
+    return out;
+  },
+
+  /* ------------------------------------------------------------ leaving the page, and coming back to it */
+
+  _leave(b, n) {
+    const G = this.G, R = this.run, run = G.run, kept = { b, c: R?.c || null, queue: R ? R.queue : [], after: R?.after || null };
+    this.run = null; this.away = { b, day: G.day };
+    G.closeDialog();
+    const back = (nodes) => { if (G.run !== run || !this.away) return; this._return(kept, (nodes || []).filter(Boolean)); };
+    if (this.auto) { const w = this.auto(n); setTimeout(() => back(n[w] || (w === 'lost' || w === 'poor' ? n.lost || n.poor : n.won || n.good)), 0); return; } // tools/bot.cjs
+    G.later(60, () => { if (n.fight) this._fight(n, back); else if (n.wind) this._windIt(n, back); else this._climb(n, kept, back); });
+  },
+  /** Once whatever it was has let go of her: the rest of the scene, beside whoever it was with, or on a page by itself. */
+  _return(kept, nodes) {
+    const G = this.G, run = G.run, P = G.player;
+    const open = () => {
+      if (G.run !== run || !this.away) return;
+      if (G.dialog || G.fadeTo || G.paused || (P.state !== 'free' && P.state !== 'chat')) { setTimeout(open, 120); return; }
+      this.away = null;
+      const c = kept.c, near = c && !c.stopped && c.awake && c.state !== 'rundown' && c.pos.distanceTo(P.pos) < 3.6 && !P.move.high;
+      if (near) { G.dialog = { c, n: 0, name: c.name, sub: '' }; c.startChat(P); } else G.dialog = { panel: true };
+      P.state = 'chat';
+      this.run = { ...kept, c: near ? c : null, queue: [...nodes, ...kept.queue], held: true, d: G.dialog };
+      this._step();
+    };
+    open();
+  },
+  async _fight(n, back) {
+    const G = this.G, F = G.fight; let how = null;
+    if (F?.start) { try { how = await F.start({ music: true, ...n.fight }); } catch (e) { console.warn('fight', e); } }
+    if (how) { this.S.fights = (this.S.fights || 0) + 1; }
+    back(!how ? n.talk || n.won : n[how] || (how === 'lost' || how === 'fled' ? n.lost : n.won));
+  },
+  _windIt(n, back) {
+    const A = this.G.action, w = n.wind;
+    if (!A.enabled || !A.rhythm.play({ falter: 0, doubles: 0.08, ...w, onHit: () => { this.G.world.flare = Math.min(0.6, (this.G.world.flare || 0) + 0.1); } }, (score) => back(score >= (w.pass ?? 0.5) ? n.good : n.poor))) back(n.good);
+  },
+  /** Somewhere on the roofs, before a clock runs out. The run belongs to move/high.js, like the ones it has already. */
+  _climb(n, kept, back) {
+    const G = this.G, H = G.high, k = n.climb;
+    if (!H || !G.action.enabled) { back(n.won); return; }
+    H.cancel(); H._ready(); const at = H.at(k.at).clone(), limit = k.limit * ({ off: 1, some: 1.15, lots: 1.6 }[G.player.move.help] || 1); let left = limit, over = false;
+    const done = (nodes) => { if (over) return; over = true; H.end(); kept.after = () => H._down(); back(nodes); };
+    H.run = {
+      name: k.name, mark: at, task: k.task,
+      update: (dt) => { left -= dt; H.hud({ title: k.name, text: `${Math.round(at.distanceTo(G.player.pos))} m · ${Math.max(0, Math.ceil(left))} s`, frac: left / limit, tone: left < 20 ? 'warn' : null }); if (left <= 0) done(n.lost); },
+      prompt: (p) => (p.distanceTo(at) < 2.3 ? { label: k.label, act: () => done(n.won) } : null),
+      stop: () => { if (!over) { over = true; this.away = null; } }, // the day changed, or something else took over: the scene can be begun again
+    };
+    G.toast(k.task);
+  },
+};
