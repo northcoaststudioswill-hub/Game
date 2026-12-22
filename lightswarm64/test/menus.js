@@ -6,7 +6,7 @@ for(const [nm,w,h] of [['phone',430,932],['desk',1440,900],['land',932,430]]){
  const ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:1});await ctx.addInitScript(()=>{window.__onboard=1});
  const p=await ctx.newPage();p.on('pageerror',e=>errs.push(nm+': '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(nm+': '+m.text())});
  await p.goto('file://'+require('path').resolve(__dirname,'../index.html'));await p.waitForTimeout(1200);
- const S=()=>p.evaluate(()=>__ls.G.s),k=async(key,n=1)=>{for(let i=0;i<n;i++){await p.keyboard.press(key);await p.waitForTimeout(60)}};
+ const S=()=>p.evaluate(()=>__ls.G.s),k=async(key,n=1)=>{for(let i=0;i<n;i++){await p.keyboard.press(key);await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await p.waitForTimeout(30)}};
  const shot=async s=>{await p.waitForTimeout(350);await p.screenshot({path:`${OUT}/m-${nm}-${s}.png`})};
  ok(await S()==='welcome',nm+' first launch shows welcome');await shot('welcome');
  await k('Enter');ok(await S()==='name',nm+' make profile -> name');

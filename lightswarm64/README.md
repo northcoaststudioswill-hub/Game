@@ -133,6 +133,19 @@ anything with a lantern in it, and characters the source games base on real peop
   credits, profiles, plus the profile's name in the corner (tap it to switch). On short or wide screens it goes into
   two columns. Every new screen has a tappable BACK button.
 
+### The interface (`src/ui.js`, `src/fonts.js`)
+
+- **Every menu and the in-game display were redrawn** to match the 3D picture: chunky rounded buttons, soft panels, a
+  proper logo. The buttons, taps and layout of what goes where are the same.
+- **Real portraits and icons.** All 47 keepers have a face now, in the picker, the radio, the story, profiles and while
+  you play. Every sprout, item and upgrade has a 3D icon instead of a letter. They are photographs of the game's own
+  models, taken once the first time each is needed.
+- **Wide screens** use the space: the keeper picker is faces on the left, the keeper in the middle, details on the right.
+- **Touch buttons** match, and show their own cooldown. In landscape the display no longer draws them twice.
+- The super's band sits under the keeper's face instead of across it.
+- Two typefaces are packed into the file: Lilita One and Fredoka, both under the SIL Open Font License (`fonts/`).
+- Quick double taps on a key count as two on a slow device (they used to count as one).
+
 ### Moves and effects (`src/moves.js`, `src/things.js`)
 
 - **Every keeper's A move is its own now.** Seventeen used to share one stomp and sixteen one throw. Names and
@@ -251,6 +264,7 @@ Open from the start (`src/roster.js`), each with a move, a passive, two supers a
   renderer's state object is named `GL3` instead of `RN` (the cartridge's rules already use `RN`), shapes are rounder,
   and the drawing itself moved to `gfx.js`. Rootdeep 64's own copy is untouched.
 - `src/gfx.js` (shaders, lights, shadows, glow, quality levels) and `src/land.js` (grounds, grass, air, colours): new.
+- `src/ui.js` (type, buttons, portraits, the display and the main menus), `src/fonts.js` and `fonts/`: new.
 - `src/moves.js` (the 47 moves, how they are acted, particles, beams, super landings) and `src/things.js` (the little
   models): new.
 - `src/deep.js` (evolutions, the newer finds, tasks, Guardian attacks): new.
@@ -269,6 +283,7 @@ Open from the start (`src/roster.js`), each with a move, a passive, two supers a
 - `src/engine.js` also reserves the space under the picture for phone controls only when a touch screen is seen.
 - `test/trail.js` (a fresh save starts with Will and three places, lighting a place opens its neighbours,
   milestones bring keepers, a save from before keeps everything, a new profile starts fresh).
+- `test/look.js` (typefaces load, all 85 portraits and icons are made, no words run off four shapes of screen).
 - `test/moves.js` (every A move goes off, cleans up after itself, and is measured against the others).
 - `test/gfx.js` (every place at every picture quality, the WebGL 1 fallback, AUTO stepping down).
 - `test/deep.js` (every evolution, find, task and Guardian attack; about a minute).
@@ -369,6 +384,9 @@ Moves pass (`test/moves.js`, same setup): all 47 go off and clean up with no scr
 times the damage a second of the weakest before; now about 7 times, with Marcus's and Gas Guy's clouds still at the top.
 In the middle case a move does somewhat more than it used to, but the bot's results barely moved: 25 of 48 runs won
 over six places, Guardian fights about 30 seconds.
+
+Interface passes (`test/look.js`, same setup): 85 portraits and icons made, with and without WebGL2, and nothing written
+off the edge at four screen sizes. Drawing the display costs the same as the old one did.
 
 Not checked yet: whether the new keepers and places are fun (the balance pass only compares them with a bot), a person playing a full expedition, every keeper's move and both
 supers for each, a real phone, a real controller, sound, and frame rate on a phone (the test machine renders in

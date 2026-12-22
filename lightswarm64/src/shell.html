@@ -22,19 +22,21 @@ body{font-family:"Arial Black","Avenir Next","Trebuchet MS",Arial,sans-serif;col
 #pad{position:absolute;inset:0;pointer-events:none;display:none}
 body.touch #pad{display:block}
 #stickzone{position:absolute;left:0;bottom:0;width:50%;height:70%;pointer-events:auto}
-#stickbase{position:absolute;left:92px;bottom:92px;top:auto;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;
- background:rgba(232,228,245,.10);border:2px solid rgba(232,228,245,.28)}
-#stickbase:not(.on){top:auto !important;left:92px !important;margin:0 0 0 -52px;bottom:40px}
-#nub{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,217,77,.55);border:2px solid rgba(20,12,24,.6)}
-.tb{position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:15px;
- color:#1a1020;border:2px solid rgba(20,12,24,.65);opacity:.6}
-.tb.on{opacity:1;transform:scale(.93)}
-.tb[data-b=a]{right:22px;bottom:30px;width:84px;height:84px;background:#e23b5e;color:#fff;font-size:26px}
-.tb[data-b=b]{right:122px;bottom:22px;width:66px;height:66px;background:#8a80b8;color:#fff;font-size:21px}
-.tb[data-b=sel]{right:40px;bottom:132px;width:70px;height:70px;background:#c060ff;color:#fff;font-size:12px}
-.tb[data-b=sel].ready{background:#f8e060;color:#281c30;opacity:1;animation:rdy .5s ease-in-out infinite alternate}
+#stickbase{position:absolute;left:92px;bottom:92px;top:auto;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;
+ background:radial-gradient(circle,rgba(160,150,230,.10) 40%,rgba(160,150,230,.24) 100%);box-shadow:inset 0 0 0 2px rgba(232,228,245,.32),0 3px 12px rgba(4,3,14,.35)}
+#stickbase:not(.on){top:auto !important;left:92px !important;margin:0 0 0 -56px;bottom:36px}
+#nub{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:linear-gradient(#fff0a0,#ffd23f 45%,#ffb52a);box-shadow:0 4px 0 #b8650c,inset 0 2px 0 rgba(255,255,255,.7);opacity:.85}
+.tb{position:absolute;pointer-events:auto;display:flex;align-items:center;justify-content:center;border-radius:50%;font:400 15px LsTitle,"Arial Black",sans-serif;
+ color:#fff;--c:#8a80d8;--d:#5a4ea8;--l:#2c2460;background:linear-gradient(var(--c),var(--d));box-shadow:0 5px 0 var(--l),0 8px 12px rgba(4,3,14,.4),inset 0 2px 0 rgba(255,255,255,.4);text-shadow:0 2px 0 rgba(20,8,30,.45);opacity:.82}
+.tb::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(12,9,30,.66) calc(var(--p,0)*360deg),transparent 0)}
+body.portrait.touch{background:linear-gradient(#07050e 45%,#221b50)}
+.tb.on{opacity:1;transform:translateY(4px);box-shadow:0 1px 0 var(--l),inset 0 2px 0 rgba(255,255,255,.3)}
+.tb[data-b=a]{right:22px;bottom:32px;width:84px;height:84px;--c:#ff7a90;--d:#e02c58;--l:#7a0c2c;font-size:32px}
+.tb[data-b=b]{right:122px;bottom:24px;width:66px;height:66px;font-size:25px}
+.tb[data-b=sel]{right:40px;bottom:136px;width:70px;height:70px;--c:#c890ff;--d:#8a3ce0;--l:#401480;font-size:15px}
+.tb[data-b=sel].ready{--c:#fff0a0;--d:#ffb52a;--l:#b8650c;color:#3a1c08;text-shadow:none;opacity:1;animation:rdy .5s ease-in-out infinite alternate}
 @keyframes rdy{from{transform:scale(1)}to{transform:scale(1.1)}}
-.tb[data-b=start]{right:calc(14px + env(safe-area-inset-right,0px));top:calc(34px + env(safe-area-inset-top,0px));width:64px;height:28px;border-radius:14px;background:#3a3050;color:#fff;font-size:10px;opacity:.6}
+.tb[data-b=start]{right:calc(14px + env(safe-area-inset-right,0px));top:calc(38px + env(safe-area-inset-top,0px));width:66px;height:28px;border-radius:14px;--c:#554c94;--d:#352e68;--l:#15112e;font-size:13px;opacity:.75}
 /* portrait: the picture sits on top and the controls get their own deck below, like a handheld */
 body.portrait #pad{top:auto}
 body.portrait #stickzone{width:50%;height:38%}
@@ -49,6 +51,7 @@ body.portrait .tb[data-b=start]{top:auto;bottom:250px;left:auto;right:24px;margi
 </div>
 <script>
 'use strict';
+/*@include fonts.js*/
 /*@include engine.js*/
 /*@include gfx.js*/
 /*@include land.js*/
@@ -74,6 +77,7 @@ body.portrait .tb[data-b=start]{top:auto;bottom:250px;left:auto;right:24px;margi
 /*@include moves.js*/
 /*@include trail.js*/
 /*@include menus.js*/
+/*@include ui.js*/
 /*@include main.js*/
 </script>
 </body>

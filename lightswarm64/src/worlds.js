@@ -278,5 +278,5 @@ function buildWorlds(){let b,h;const M=f=>{const b=new MB();f(b);return b.done()
  /* blink: turns up behind you */
  for(const e of N.en){if(e.gone||!e.D.blink||e.stun>0)continue;e.bt-=dt;if(e.bt<=0){e.bt=e.D.blink*R(.8,1.3);const d=e.D.boss?60:36;N.fx.push({k:'poof',x:e.x,y:e.y,t:0});e.x=P.x-P.fx*d+R(-8,8);e.y=P.y-P.fy*d+R(-8,8);N.fx.push({k:'poof',x:e.x,y:e.y,t:0});say('blink',.1,()=>snd(1400,.06,300,'sine',.04))}}
  if(N.bark){N.bark.t+=dt;if(N.bark.t>3.6)N.bark=null}}}
-{const _h=hudChaos;hudChaos=function(N,W){_h(N,W);const b=N.bark;if(!b)return;const a=Math.min(1,b.t*4,(3.6-b.t)*3);hx.globalAlpha=Math.max(0,a);const y=HH-168,L=wrap(b.s,W-24,1);r('rgba(8,6,16,.82)',4,y-4,W-8,20+L.length*10);r(b.c,4,y-4,3,20+L.length*10);
+{const _h=hudChaos;hudChaos=function(N,W){_h(N,W);const b=N.bark;if(!b)return;const a=Math.min(1,b.t*4,(3.6-b.t)*3);hx.globalAlpha=Math.max(0,a);const y=HH-168,L=wrap(b.s,W-24,1);card(4,y-4,W-8,20+L.length*10);rbox(b.c,7,y,2.4,12+L.length*10,1.2);
  text(b.n,12,y,1,'#ff8aa0',null);L.forEach((l,i)=>text(l,12,y+11+i*10,1,'#ffffff',null));hx.globalAlpha=1}}

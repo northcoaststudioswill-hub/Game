@@ -18,7 +18,7 @@ const CUR={},PREV={},PR={};for(const b of BTN){CUR[b]=false;PREV[b]=false;PR[b]=
 const keys={left:false,right:false,up:false,down:false,sel:false}; /* held, for the cartridge */
 const MOVE={x:0,y:0};
 let rep={dir:'',t:0,fire:''};
-window.addEventListener('keydown',e=>{KEYS[e.code]=true;KEYP[e.code]=true;anyInput=true;lastDev='keys';if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab','Enter'].includes(e.code))e.preventDefault();audioWake()});
+window.addEventListener('keydown',e=>{KEYS[e.code]=true;if(!e.repeat)KEYP[e.code]=true;anyInput=true;lastDev='keys';if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab','Enter'].includes(e.code))e.preventDefault();audioWake()});
 window.addEventListener('keyup',e=>{KEYS[e.code]=false});
 window.addEventListener('blur',()=>{for(const k in KEYS)KEYS[k]=false});
 
@@ -46,7 +46,7 @@ let HIT=[];
 function hitbox(x,y,w,h,on,set){HIT.push({x,y,w,h,on,set})}
 
 function axis(v){return Math.abs(v)<.22?0:v}
-function pollInput(dt){const K={};for(const k in KEYS)if(KEYS[k])K[k]=1;for(const k in KEYP)K[k]=1;for(const k in KEYP)delete KEYP[k]; /* a tap shorter than a frame still counts */
+function pollInput(dt){const K={};for(const k in KEYS)if(KEYS[k])K[k]=1;const F={};for(const k in KEYP)K[k]=F[k]=1;for(const k in KEYP)delete KEYP[k]; /* a tap shorter than a frame still counts */
  let mx=0,my=0;
  const kl=K.KeyA||K.ArrowLeft,kr=K.KeyD||K.ArrowRight,ku=K.KeyW||K.ArrowUp,kd=K.KeyS||K.ArrowDown;
  let c={a:!!(K.KeyZ||K.KeyJ||K.Space),b:!!(K.KeyX||K.KeyK||K.Backspace),sel:!!(K.KeyC||K.KeyV||K.KeyQ||K.Tab),start:!!(K.Enter||K.KeyP||K.Escape),left:!!kl,right:!!kr,up:!!ku,down:!!kd};
@@ -65,7 +65,9 @@ function pollInput(dt){const K={};for(const k in KEYS)if(KEYS[k])K[k]=1;for(cons
   c.a=c.a||pc.a;c.b=c.b||pc.b;c.sel=c.sel||pc.sel;c.start=c.start||pc.start;c.left=c.left||ax<-.5;c.right=c.right||ax>.5;c.up=c.up||ay<-.5;c.down=c.down||ay>.5}
  /* the move vector: full speed in any direction once the stick is past the dead zone (the cartridge walked at one speed) */
  const l=Math.hypot(mx,my);if(l>.3){MOVE.x=mx/l;MOVE.y=my/l}else{MOVE.x=0;MOVE.y=0}
- for(const b of BTN){CUR[b]=c[b];PR[b]=CUR[b]&&!PREV[b];PREV[b]=CUR[b]}
+ /* two quick taps in back-to-back frames are two presses, even though the key never looked up in between */
+ const nw={a:F.KeyZ||F.KeyJ||F.Space,b:F.KeyX||F.KeyK||F.Backspace,sel:F.KeyC||F.KeyV||F.KeyQ||F.Tab,start:F.Enter||F.KeyP||F.Escape,left:F.KeyA||F.ArrowLeft,right:F.KeyD||F.ArrowRight,up:F.KeyW||F.ArrowUp,down:F.KeyS||F.ArrowDown};
+ for(const b of BTN){CUR[b]=c[b];PR[b]=CUR[b]&&(!PREV[b]||!!nw[b]);PREV[b]=CUR[b]}
  keys.left=c.left;keys.right=c.right;keys.up=c.up;keys.down=c.down;keys.sel=c.sel;
  if(c.a||c.start||l>.3)anyInput=true;
  /* menus auto-repeat on a held direction */

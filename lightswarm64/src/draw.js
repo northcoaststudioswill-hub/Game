@@ -17,24 +17,14 @@
 'use strict';
 /* ---------- the HUD's cartridge space ---------- */
 let HW=240,HH=300,HK=1,MX=0,CW=240,GT=0;
-const FPX=[0,6.5,9,13,17,23];
-const FAM='"Arial Black","Avenir Next Heavy","Trebuchet MS",Arial,sans-serif';
 function hudSpace(){HK=Math.min(VW/240,VH/250);HW=VW/HK;HH=VH/HK;H=clamp(Math.round(HH),200,420)}
-const fnt=sz=>{hx.font='900 '+FPX[sz]+'px '+FAM};
-function tw(s,sz){fnt(sz);return hx.measureText(s).width}
 function r(c,x,y,w,h){hx.fillStyle=c;hx.fillRect(x,y,w,h)}
-function text(s,x,y,sz,col,ol){fnt(sz);hx.textBaseline='top';hx.textAlign='left';if(ol!==null){hx.lineJoin='round';hx.lineWidth=Math.max(1.6,FPX[sz]*.3);hx.strokeStyle=ol||'#141018';hx.strokeText(s,x,y)}hx.fillStyle=col;hx.fillText(s,x,y)}
-function ctext(s,y,sz,col,ol){text(s,CW/2-tw(s,sz)/2,y,sz,col,ol)}
 /* text squeezed to fit a width, as the cartridge did with g.scale */
-function ftext(s,x,y,sz,col,ol,mw){const w=tw(s,sz);if(w<=mw){text(s,x,y,sz,col,ol);return}hx.save();hx.translate(x,0);hx.scale(mw/w,1);text(s,0,y,sz,col,ol);hx.restore()}
 function wrap(s,mw,sz){const o=[];let l='';for(const w of String(s).split(' ')){const t=l?l+' '+w:w;if(tw(t,sz)>mw&&l){o.push(l);l=w}else l=t}if(l)o.push(l);return o}
 function circ(c,x,y,rad){hx.fillStyle=c;hx.beginPath();hx.arc(x,y,rad,0,7);hx.fill()}
 /* a sprout as a flat icon: body, two eyes, a leaf */
-function spr2(x,y,t,s){s=s||1;const T=TYPES[t];circ(K,x,y,4.6*s);circ(T.c,x,y,3.6*s);circ(T.l,x-1.2*s,y-1.4*s,1.1*s);r(K,x-1.6*s,y-.6*s,.9*s,1.6*s);r(K,x+.8*s,y-.6*s,.9*s,1.6*s);r('#2c6030',x-.3*s,y-6.4*s,.7*s,2.4*s);circ('#58c048',x+1.4*s,y-6.6*s,1.4*s)}
 /* a keeper's face tag: their colour and their initial */
-function face(h,x,y,s){r(K,x-1,y-1,s+2,s+2);r(h.col,x,y,s,s);const i=h.n[0],z=s>=18?3:2;text(i,x+s/2-tw(i,z)/2,y+s/2-FPX[z]*.55,z,'#ffffff')}
 /* pick tiles and menu rows (the cartridge's tile) */
-function tile(x,y,w,h,on){r(on?'#ffd23f':'#14101e',x,y,w,h);r(on?'#fff3b0':'#1f2236',x+1,y+1,w-2,h-2);if(!on)r('#2a2c46',x+1,y+1,w-2,1)}
 /* tap targets, registered in cartridge units and stored in HUD units for input.js */
 function hb(x,y,w,h,on,set){hitbox((x+MX)*HK,y*HK,w*HK,h*HK,on,set)}
 
@@ -201,124 +191,15 @@ function drawScene(dt){GT=G.t;const s=G.s;ADT=s==='cards'||s==='pause'?0:dt;
  if(s==='play'||s==='cards'||s==='pause')drawField(s==='play'?dt:0);
  else if(s==='super'){const u=G.su;drawField(0,{a:.9-u.t*.35})}
  else if(s==='place'){const op=PLACES.filter(placeOpen),p=op[G.li]||op[0];drawCamp(dt,G.hid,.2,80,0,.18,p&&p.id)}
- else if(s==='pick'){const h=HERO[G.si];drawCamp(dt,heroOpen(h)?h.id:SV.hero,.2,80,0,.18)}
+ else if(s==='pick'){const h=HERO[G.si];drawCamp(dt,heroOpen(h)?h.id:SV.hero,isWide()?-.02:-.04,isWide()?66:92,0,.18)}
  else drawCamp(dt,SV.hero,s==='title'?.35:0,s==='title'?150:120)}
 
 /* ---------- HUD ---------- */
 function drawHud(){hx.setTransform(1,0,0,1,0,0);hx.clearRect(0,0,hudCv.width,hudCv.height);HIT=[];hudSpace();
  hx.setTransform(hudS*HK,0,0,hudS*HK,0,0);MX=0;CW=HW;
  switch(G.s){case 'play':hudPlay();break;case 'cards':hudPlay(1);menuCards();break;case 'pause':hudPlay(1);menuPause();break;case 'super':menuSuper();break;
-  default:{r('rgba(8,6,24,'+(G.s==='title'?0:G.s==='pick'||G.s==='place'||G.s==='codex'?.35:.74)+')',0,0,HW,HH);MX=(HW-240)/2;CW=240;hx.translate(MX,0);
+  default:{r('rgba(8,6,24,'+(G.s==='title'?0:G.s==='pick'||G.s==='avatar'||G.s==='codex'?.08:G.s==='profiles'||G.s==='welcome'||G.s==='story'?.3:.62)+')',0,0,HW,HH);MX=(HW-240)/2;CW=240;hx.translate(MX,0);
    (XDRAW[G.s]||({title:menuTitle,story:menuStory,how:menuHow,pick:menuPick,place:menuPlace,trail:menuTrail,shop:menuShop,report:menuReport})[G.s])()}}}
-function hudPlay(under){const N=RN,M=mul(),W=HW;if(!N)return;
- /* projected words: what buddies say going home, the keeper's own line */
- {const seen=new Set();for(const f of N.fx)if(f.k==='txt'){if(N.supQ>0){if(seen.has(f.s))continue;seen.add(f.s)}const p=project(f.x,14+f.t*14,f.y);if(p)text(f.s,p.x/HK-tw(f.s,1)/2,p.y/HK,1,f.c)}}
- if(!under&&N.say&&!N.ban&&!N.dead){const p=project(N.P.x,30,N.P.y);if(p){const s=N.say.s,w2=Math.min(W-6,tw(s,1)+8),px=p.x/HK,py=p.y/HK,bx=Math.max(3,Math.min(W-w2-3,px-w2/2)),by=Math.max(46,py-16);hx.globalAlpha=Math.min(1,N.say.t*4);
-  r(K,bx-1,by-1,w2+2,13);r('#ffffff',bx,by,w2,11);r('#ffffff',px-1,by+11,3,3);ftext(s,bx+4,by+2,1,'#281c30',null,w2-8);hx.globalAlpha=1}}
- const fl=N.fx.find(f=>f.k==='flash');if(fl){hx.globalAlpha=Math.max(0,1-fl.t/.4);r('#ffffff',0,0,W,HH);hx.globalAlpha=1}
- hudChaos(N,W);
- if(N.hurtT>0)r('rgba(255,60,90,'+(N.hurtT*.8).toFixed(2)+')',0,0,W,HH);
- if(N.hp<N.max*.3&&!N.dead&&!N.won){const a=(.12+.08*Math.sin(GT*8)).toFixed(2),c='rgba(255,60,90,'+a+')';r(c,0,0,W,3);r(c,0,HH-3,W,3);r(c,0,0,3,HH);r(c,W-3,0,3,HH)}
- /* top bar: xp, light, super, clock, calm */
- r(K,0,0,W,3);r('#3a3060',0,0,W,2);r('#a8f080',0,0,W*Math.min(1,N.xp/N.need),2);r('rgba(12,10,24,.72)',0,3,W,22);
- r(K,4,6,5,9);r('#f8e060',5,8,3,6);r('#c04848',5,6,3,2);r(K,12,6,62,8);r('#3a2a2a',13,7,60,6);const f=N.hp/N.max;r(f<.3?'#ff5a6e':'#f8e060',13,7,60*f,6);r('#fff8c0',13,7,60*f,1);
- const sf=Math.min(1,N.sm/N.smNeed),full=sf>=1;r(K,12,15,62,5);r('#2a2040',13,16,60,3);r(full?(((GT*6)|0)%2?'#fff8a0':'#f8a030'):'#c060ff',13,16,60*sf,3);r(full?'#f8e060':'#c060ff',5,16,3,3);
- text('LV'+N.lv,78,5,1,'#a8f080',null);if(N.notes>0)text('NOTES '+Math.ceil(N.notes),78,15,1,'#a8f080',null);
- const tl=N.boss||N.won?'GUARDIAN':mmss(BOSS_AT-N.t);text(tl,W/2+22-tw(tl,2)/2,6,2,N.boss?'#ff70a0':BOSS_AT-N.t<30?'#f8e060':'#ffffff');
- const cs=String(N.calm);text(cs,W-5-tw(cs,2),6,2,'#a8f080');circ('#f85888',W-tw(cs,2)-14,11,2.2);circ('#f85888',W-tw(cs,2)-10,11,2.2);hx.fillStyle='#f85888';hx.beginPath();hx.moveTo(W-tw(cs,2)-16.4,11.6);hx.lineTo(W-tw(cs,2)-7.6,11.6);hx.lineTo(W-tw(cs,2)-12,16);hx.fill();
- if(under)return;
- /* the swarm you have built, and what you carry */
- let x=4;for(let t=0;t<6;t++)if(N.w[t]){const ev=N.evo&&N.evo[t];r(ev?'rgba(90,64,8,.85)':'rgba(12,10,24,.6)',x-1,27,13,16);if(ev)r('#ffd23f',x-1,26,13,1);spr2(x+5.5,37,t,ev?1:.85);for(let i=0;i<N.w[t];i++)r('#f8e060',x+i*2+1,40,1,2);x+=15}
- for(const p of PS)if(N.p[p.id]){r('rgba(12,10,24,.6)',x-1,27,13,16);const s=p.n[0];text(s,x+5.5-tw(s,1)/2,31,1,'#a8f080',null);for(let i=0;i<N.p[p.id];i++)r('#a8f080',x+i*2+1,40,1,2);x+=15}
- for(const q of RL)if(N.r[q.id]&&x<W-14){r('rgba(40,30,8,.7)',x-1,27,13,16);r('#f8e060',x-1,42,13,1);const s=q.n[0];text(s,x+5.5-tw(s,1)/2,31,1,'#f8a030',null);x+=15}
- if(full&&!N.won&&((GT*3)|0)%3){const s=bn('sel')+': '+supName(N.h,N.sk);ctext(s,N.boss?HH-76:HH-56,1,'#f8e060')}
- if(N.pop){const u=N.pop.t,k=u<.15?u/.15*1.3:u<.25?1.3-(u-.15)*3:1,a=Math.min(1,(1.6-u)*3);hx.save();hx.globalAlpha=Math.max(0,a);hx.translate(W/2,N.ob||N.dareT>0?78:62);hx.scale(k,k);text(N.pop.s,-tw(N.pop.s,3)/2,-8,3,'#f8e060','#141018');hx.restore();hx.globalAlpha=1}
- if(N.rad&&!N.dead){const q=N.rad,u=q.t,sl=u<.25?(1-u/.25):u>3.9?(u-3.9)/.3:0,y=HH-68-(N.boss?24:0),X=-sl*W;r(K,X+3,y-1,W-6,22);r('#16222c',X+4,y,W-8,20);face(q.h,X+5,y+1,18);
-  text(q.h.n,X+30,y+2,1,'#f8e060',null);if(((u*6)|0)%2)r('#58c048',X+W-12,y+3,4,4);ftext(q.s,X+30,y+11,1,'#ffffff',null,W-38)}
- if(N.boss){const b=N.boss,w=W-40;r(K,19,HH-52,w+2,8);r('#3a2040',20,HH-51,w,6);r('#c060ff',20,HH-51,w*Math.max(0,b.hp/b.max),6);r('#f0c8ff',20,HH-51,w*Math.max(0,b.hp/b.max),1);ctext((EN[PL().g].n||PL().g)+'  DIM GUARDIAN',HH-63,1,'#f0c8ff')}
- /* A and B: what they do and when they are back */
- const btn=(bx,lab,nm,cd,fu,col)=>{const y=HH-40,rd=cd<=0;r(K,bx,y,72,16);r(rd?col:'#2a2238',bx+1,y+1,70,14);if(!rd)r('#4a4068',bx+1,y+1,70*(1-cd/fu),14);text(lab,bx+4,y+2,2,rd?'#fff':'#8f86a8',rd?K:null);ftext(nm,bx+16,y+4,1,rd?'#fff':'#8f86a8',null,52)};
- btn(4,bn('b'),'WHISTLE',N.bCd,12*M.cd,'#3a3050');btn(W-76,bn('a'),N.h.an,N.aCd,N.h.acd*M.cd,'#e23b5e');
- if(N.ban){const b=N.ban,a=Math.min(1,b.t*3,(b.T-b.t)*4),y=HH*.26;hx.globalAlpha=Math.max(0,a);r('rgba(12,10,24,.82)',0,y-4,W,b.b?32:20);r('#f8e060',0,y-4,W,1);r('#f8e060',0,y+(b.b?27:15),W,1);ctext(b.a,y,2,'#f8e060');if(b.b){const s=b.b;if(tw(s,1)>W-8)ftext(s,4,y+15,1,'#ffffff',null,W-8);else ctext(s,y+15,1,'#ffffff',null)}hx.globalAlpha=1}
- if(N.won&&N.won>4.2){hx.globalAlpha=Math.min(1,(N.won-4.2)*2);r('#ffffff',0,0,W,HH);hx.globalAlpha=1}
- if(N.dead>.5){r('rgba(8,6,20,'+Math.min(.8,(N.dead-.5)).toFixed(2)+')',0,0,W,HH);if(N.dead>1){ctext('THE LIGHT WENT OUT',HH/2-10,3,'#c8c0d8');ctext('SKILL ISSUE',HH/2+14,4,'#ff3060','#141018')}}
-}
-
 /* ---------- menus (cartridge layouts, 240 wide) ---------- */
-function head(t,sub){r('#1d2b18',-MX,0,HW,20);r('#f8e060',-MX,20,HW,1);r(K,-MX,21,HW,1);spr2(10,13,2,.9);text(t,20,5,2,'#f8e060');if(sub)text(sub,235-tw(sub,1),7,1,'#a8f080',null)}
-function hint(s,y){ctext(s,y||HH-13,1,'#8f86a8',null)}
-function menuTitle0(){const cy=HH*.3;
- ctext('LIGHTSWARM',Math.max(6,cy-70),5,'#f8e060','#403010');ctext('64',Math.max(6,cy-70)+25,3,'#ffd890','#403010');
- ctext('AN EXPEDITION FROM SUNKEEP',Math.max(56,cy-20),1,'#a8f080',null);
- const M=TMENU(),y0=Math.min(HH-M.length*21-22,HH*.56);M.forEach((m,i)=>{const on=i===G.mi,y=y0+i*21;tile(44,y,152,18,on);text(m,120-tw(m,1)/2,y+5,1,on?'#281c30':'#d8d0ec',null);hb(44,y,152,18,on,()=>{G.mi=i})});
- text('SEEDS '+SV.seeds+'   RANK '+krOf(SV.stat.calm)[0],5,HH-14,1,'#f8e060',null);const b=SV.wins?'GUARDIANS LIT '+SV.wins:SV.best.t?'BEST '+mmss(SV.best.t):'ROOTDEEP 64 ENGINE';text(b,235-tw(b,1),HH-14,1,'#8f86a8',null)}
-function menuStory(){const p=STORY[G.ip],y=HH*.46;r('rgba(8,6,24,.6)',-MX,y-8,HW,HH-y);
- if(p[1]){r('#f8e060',30,y,tw(p[1],1)+8,12);text(p[1],34,y+3,1,'#281c30',null)}
- wrap(p[0],184,1).forEach((l,i)=>text(l,30,y+18+i*12,1,'#ffffff',null));
- hint(bn('a')+': GO ON    '+bn('b')+': SKIP    '+(G.ip+1)+' / '+STORY.length)}
-function menuHow(){head('HOW IT WORKS');const L=['STICK: WALK. THAT IS ALL YOU STEER.','THE SPROUTS THROW LIGHT BY THEMSELVES.','LIT BUDDIES GO HOME CALM AND LEAVE MOTES.','MOTES LEVEL YOU UP: PICK 1 OF 3.',bn('a')+": YOUR KEEPER'S OWN MOVE.",bn('b')+': WHISTLE. CALLS EVERY MOTE, SHOVES THE DARK.',bn('sel')+': YOUR SUPER, WHEN ITS BAR IS FULL.','YOUR LIGHT IS YOUR LIFE. IT SHRINKS AS IT DIMS.','A LV 5 SPROUT AND ITS PAIR FROM HOME EVOLVE.','RED ON THE GROUND: GET OUT OF IT.','AT 5:00 THE GUARDIAN WAKES. LIGHT IT.',"THE KEEPER'S TRAIL OPENS PEOPLE, SPROUTS, ITEMS.",'SEEDS BUY LASTING UPGRADES AT SUNKEEP.',(bn('start'))+': PAUSE.'];
- const dy=Math.min(18,(HH-46)/L.length);L.forEach((l,i)=>{const y=28+i*dy;r('#f8e060',6,y+3,3,3);ftext(l,13,y,1,'#ffffff',null,222)});hint(bn('a')+': BACK')}
-function menuPick(){head('WHO CARRIES THE LIGHT?',HERO.filter(heroOpen).length+' / '+HERO.length);const h=HERO[G.si],open=heroOpen(h),C=6,cw=36.6,chh=15,nr=Math.ceil(HERO.length/C),vr=Math.max(3,Math.min(nr,Math.floor((HH-190)/(chh+3)))),sr=Math.floor(G.si/C),r0=Math.max(0,Math.min(nr-vr,sr-((vr/2)|0)));
- if(r0>0)text('^',118,21,1,'#f8e060',null);if(r0+vr<nr)text('v',118,25+vr*(chh+3)-3,1,'#f8e060',null);
- HERO.forEach((q,i)=>{const rw=(i/C)|0;if(rw<r0||rw>=r0+vr)return;const x=5+(i%C)*(cw+1.6),y=25+(rw-r0)*(chh+3),on=i===G.si,un=heroOpen(q);tile(x,y,cw,chh,on);
-  if(un){r(q.col,x+2,y+2,3,chh-4);ftext(q.n,x+7,y+4,1,on?'#281c30':'#d8d0ec',null,cw-9);const rk=rankOf(q.id);for(let k=0;k<rk-1;k++)r('#f8a030',x+cw-5-k*4,y+1,3,2)}
-  else{const s='?';text(s,x+cw/2-tw(s,2)/2,y+3,2,on?'#281c30':'#585070',null)}
-  hb(x,y,cw,chh,on,()=>{G.si=i})});
- let y=25+vr*(chh+3)+8;r('rgba(8,6,24,.78)',-MX,y-6,HW,HH-y+6);
- text(open?h.n:'???',8,y,2,'#f8e060');const rk=rankOf(h.id);if(open){const s='RANK '+rk+' / 5';text(s,232-tw(s,1),y+3,1,'#f8a030',null)}y+=15;
- const line=(s,c,mw=224,x=8)=>{wrap(s,mw,1).forEach(l=>{if(y<HH-26)text(l,x,y,1,c,null);y+=10})};
- line(h.tag,'#a8f080');y+=2;
- if(!open){const q=GOALS.find(o=>o.id===h.goal),[a,b]=q.p(SV.stat);line('ON THE TRAIL: '+q.n,'#ff8aa0');line(q.d+'.','#ffffff');const f=q.f||String;line(f(Math.min(a,b))+' / '+f(b),'#8f86a8')}
- else{spr2(13,y+4,h.st,.8);text('LEADS WITH '+TYPES[h.st].n+' SPROUTS',22,y,1,'#ffffff',null);y+=12;{const sw=SIGW[h.id];if(sw){text('AUTO',8,y,1,'#9ffcff',null);line(sw.n,'#ffffff',200,30)}}line(h.pas,'#d8d0ec');y+=2;
-  text(bn('a'),8,y,1,'#ff8aa0',null);line(h.an+': '+h.ad,'#ffffff',200,26);y+=2;const sk=supOf(h);text('SUPER',8,y,1,'#f8e060',null);if(rk>=3){const s2=bn('sel')+': '+supName(h,1-sk);text(s2,232-tw(s2,1),y,1,'#8f86a8',null)}y+=10;line(supName(h,sk)+': '+(sk?h.sd2:h.sd),'#ffffff');y+=2;
-  if(BIO[h.id]){const L=wrap(BIO[h.id],224,1);if(y+2+L.length*10<=HH-26){y+=2;line(BIO[h.id],'#c8b8e0')}}
-  if(rk<5&&y<HH-26){const c=SV.mast[h.id]||0;line('RANK '+(rk+1)+' AT '+MR[rk]+' CALMED ('+c+'): '+(rk===2?h.s2:MRW[rk].toUpperCase()),'#8f86a8')}}
- if(G.noteT>0){r('#0c0a1c',-MX,HH-28,HW,14);ctext(G.note,HH-26,1,'#ff8aa0',null)}hint(open?bn('a')+': GO    '+bn('b')+': BACK':bn('b')+': BACK')}
-function menuTrail(){const n=GOALS.filter(q=>SV.done[q.id]).length;head("KEEPER'S TRAIL",n+' / '+GOALS.length);const rh=31,vis=Math.max(3,Math.floor((HH-56)/rh)),top=cl(G.gi-((vis/2)|0),0,Math.max(0,GOALS.length-vis));
- for(let i=top;i<Math.min(GOALS.length,top+vis);i++){const q=GOALS[i],y=25+(i-top)*rh,on=i===G.gi,dn=!!SV.done[q.id],[a,b]=q.p(SV.stat),f=q.f||String;tile(5,y,230,rh-3,on);hb(5,y,230,rh-3,on,()=>{G.gi=i});
-  r(K,9,y+4,9,9);r(dn?'#58c048':on?'#c8b060':'#2a2c46',10,y+5,7,7);if(dn){r('#ffffff',11,y+8,2,2);r('#ffffff',13,y+9,1,2);r('#ffffff',14,y+6,2,4)}
-  text(q.n,22,y+4,1,on?'#281c30':dn?'#a8f080':'#f8e060',null);const pg=dn?'DONE':f(Math.min(a,b))+' / '+f(b);text(pg,230-tw(pg,1),y+4,1,on?'#281c30':'#8f86a8',null);
-  ftext(q.d,22,y+15,1,on?'#4a3a50':'#a8a0c0',null,206);if(!dn){r(K,22,y+25,206,2);r('#58c048',22,y+25,206*Math.min(1,a/b),2)}}
- const q=GOALS[G.gi];r('#0c0a1c',-MX,HH-30,HW,30);if(G.noteT>0)ctext(G.note,HH-27,1,'#a8f080',null);else ftext('REWARD: '+q.rw.toUpperCase(),Math.max(4,120-tw('REWARD: '+q.rw.toUpperCase(),1)/2),HH-27,1,'#ff8aa0',null,232);hint(bn('a')+': BACK')}
-function menuShop(){head('SUNKEEP');const s=String(SV.seeds);text('SEEDS '+s,232-tw('SEEDS '+s,1),7,1,'#f8e060',null);const rh=Math.min(40,Math.floor((HH-52)/UPS.length));
- UPS.forEach((u,i)=>{const y=25+i*rh,on=i===G.ui,lv=SV.up[u.id];tile(5,y,230,rh-3,on);hb(5,y,230,rh-3,on,()=>{G.ui=i});text(u.n,10,y+4,1,on?'#281c30':'#f8e060',null);if(rh>=30)text(u.d,10,y+16,1,on?'#4a3a50':'#a8a0c0',null);
-  for(let k=0;k<3;k++){r(K,170+k*8,y+4,6,6);r(k<lv?'#58c048':on?'#c8b060':'#2a2c46',171+k*8,y+5,4,4)}const c=lv>=3?'MAX':String(u.c[lv]);text(c,230-tw(c,1),y+4,1,on?'#281c30':SV.seeds>=u.c[lv]||lv>=3?'#a8f080':'#8f86a8',null)});
- if(G.noteT>0)ctext(G.note,HH-26,1,'#ff8aa0',null);hint(bn('a')+': BUY    '+bn('b')+': BACK')}
-function menuCards(){r('rgba(8,6,24,.78)',0,0,HW,HH);MX=(HW-240)/2;CW=240;hx.translate(MX,0);const n=G.cards.length,chh=Math.min(64,Math.floor((HH-62)/Math.max(3,n))),y0=(HH-(n*(chh+4))-34)/2+26;
- const t=G.find?'A FIND FROM THE VALLEY':G.gift?'A GIFT OF LIGHT':'LEVEL '+RN.lv+'!';ctext(t,y0-24,tw(t,3)>232?2:3,'#f8e060');
- G.cards.forEach((c,i)=>{const y=y0+i*(chh+4),on=i===G.ci,sl=Math.max(0,1-((G.ct||0)-i*.07)/.22),ofs=sl*sl*HW;hx.save();hx.translate(ofs,0);tile(8,y,224,chh,on);if(c.k==='r'||c.k==='e'){const gc=c.k==='e'?((GT*5|0)%2?'#ffffff':'#ffd23f'):'#f8a030',gw=c.k==='e'?2:1;r(gc,8,y,224,gw);r(gc,8,y+chh-gw,224,gw)}r(on?'#281c30':'#0c0a1c',12,y+4,22,chh-8);
-  if(c.k==='w'||c.k==='e')spr2(23,y+chh/2+2,c.t,c.k==='e'?1.9:1.4);else{const s=c.k==='p'?c.p.n[0]:c.k==='r'?c.r.n[0]:'+';text(s,23-tw(s,2)/2,y+chh/2-5,2,c.k==='r'?'#f8a030':c.k==='b'?'#ff8aa0':'#a8f080',null)}
-  text(cardName(c),39,y+5,chh>=50?2:1,on?'#281c30':'#f8e060',null);const s=cardSub(c);if(s)text(s,227-tw(s,1),y+6,1,on?'#a02848':s==='NEW'?'#ff8aa0':'#a8f080',null);
-  wrap(cardDesc(c),186,1).slice(0,chh>=50?3:2).forEach((l,k)=>text(l,39,y+(chh>=50?21:17)+k*11,1,on?'#281c30':'#d8d0ec',null));hx.restore();hb(8,y,224,chh,on,()=>{G.ci=i})});
- const f=G.lock>0?'...':bn('a')+': TAKE IT'+(RN.rr>0&&G.cards[0].k!=='b'&&G.cards[0].k!=='r'?'    '+bn('sel')+': REROLL ('+RN.rr+')':'');ctext(f,Math.min(HH-13,y0+n*(chh+4)+3),1,'#c8c0d8',null)}
-function menuPause0(){r('rgba(8,6,24,.8)',0,0,HW,HH);MX=(HW-240)/2;CW=240;hx.translate(MX,0);const y=HH*.2;ctext('PAUSED',y,3,'#f8e060');
- ['RESUME','START OVER','GO HOME'].forEach((m,i)=>{const on=i===G.pi;tile(54,y+26+i*21,132,18,on);text(m,120-tw(m,1)/2,y+31+i*21,1,on?'#281c30':'#d8d0ec',null);hb(54,y+26+i*21,132,18,on,()=>{G.pi=i})});
- const N=RN;let yy=y+98;for(let t=0;t<6;t++)if(N.w[t]&&yy<HH-14){spr2(20,yy+4,t,.8);text(WP[t].n+'  LV '+N.w[t],30,yy,1,'#ffffff',null);yy+=12}for(const p of PS)if(N.p[p.id]&&yy<HH-14){text(p.n+'  LV '+N.p[p.id],30,yy,1,'#a8f080',null);yy+=12}for(const q of RL)if(N.r[q.id]&&yy<HH-14){text(q.n,30,yy,1,'#f8a030',null);yy+=12}}
-function menuPlace(){head('WHERE TO?',(HERO.find(h=>h.id===G.hid)||{n:''}).n);const op=PLACES.filter(placeOpen),rh=Math.min(56,Math.floor((HH-60)/Math.max(op.length,PLACES.length)));let y=26;
- PLACES.forEach(p=>{const i=op.indexOf(p),open=i>=0,on=open&&i===G.li;tile(5,y,230,rh-3,on);
-  if(open){hb(5,y,230,rh-3,on,()=>{G.li=i});text(p.n,10,y+4,1,on?'#281c30':'#f8e060',null);const w=SV.stat.winsAt&&SV.stat.winsAt[p.id];if(w)text('LIT',230-tw('LIT',1),y+4,1,on?'#281c30':'#a8f080',null);
-   const g='GUARDIAN: '+(EN[p.g].n||p.g);text(g,10,y+15,1,on?'#a02848':'#ff8aa0',null);if(rh>=44)wrap(p.d,214,1).slice(0,Math.floor((rh-30)/10)).forEach((l,k)=>text(l,10,y+27+k*10,1,on?'#4a3a50':'#a8a0c0',null))}
-  else{text('???',10,y+4,1,'#585070',null);const q=GOALS.find(o=>o.id===p.goal);if(q)ftext('ON THE TRAIL: '+q.n,10,y+15,1,'#8f86a8',null,214)}
-  y+=rh});
- hint(bn('a')+': GO    '+bn('b')+': BACK')}
 /* the super: the cartridge's cut-in (bands in the keeper's colour, the name slamming in), over the keeper in 3D */
 const SUPLINE={will:'I JUST HAD AN IDEA.',marcus:'BRO.',erin:'GOOD BOY.',derek:'ON TIME. EVERY TIME.',mama:"RUBY. MOMMY'S BUSY.",corbin:'CAN I GET A KISS?',scout:'WRITING THAT DOWN.',ranger:'MIND YOUR HEADS.',bibi:'THE COALITION HOLDS.',bottie:'OOPS IN ADVANCE.',louie:'WOOF.',king:'KNEEL, LITTLE ONES.',pip:'ALL THE STARS!',elder:'THE ROOTS REMEMBER.',points:'IS THAT A DAB?',grok:'HUNGRY.',fable:'ONCE UPON A TIME.',astra:'I AM ONE OF THE STARS.'};
-function menuSuper(){const u=G.su,h=u.h,t=u.t,W=HW,cy=HH/2,e=Math.min(1,t/.16),sl=(1-e)*W*1.4,sn=supName(h,u.k),bh=56;
- /* one band in the keeper's colour, the super's name, who, and their line. Nothing else. */
- hx.globalAlpha=.55*e;r('#08060c',0,0,W,HH);hx.globalAlpha=1;
- hx.save();hx.translate(W/2,cy);hx.rotate(-.12);r(h.col,-W+sl,-bh/2,W*2,bh);hx.globalAlpha=.35;r('#ffffff',-W+sl,-bh/2,W*2,3);hx.globalAlpha=1;hx.restore();
- CW=W;if(t>.16){const z=tw(sn,4)>W-12?3:4;ctext(sn,cy-12,z,'#ffffff','#141018')}
- if(t>.3)ctext(h.n,cy-bh/2-16,1,'#ffffff','#141018');
- if(t>.75){const l=u.k?h.q2:SUPLINE[h.id]||'';if(l)ctext(l,cy+bh/2+14,tw(l,2)>W-8?1:2,'#f8e060','#141018')}
- hb(0,0,W,HH,true,()=>{})}
-function menuReport(){const R_=G.rep;head('EXPEDITION REPORT');let y=Math.max(28,HH*.12);
- const PQ=placeOf(R_.pl),gn=(EN[PQ.g].n||PQ.g).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());ctext(R_.won?(PQ.id==='hollow'?'THE HOLLOW REMEMBERS':'THE '+PQ.sig+' IS HOME'):'THE LIGHT WENT OUT',y,R_.won&&tw('THE '+PQ.sig+' IS HOME',3)>232?2:3,R_.won?'#f8e060':'#c8c0d8');y+=20;
- wrap(R_.won?PQ.rw[R_.first?0:1]:R_.t>=BOSS_AT?'So close. '+gn+' was awake. Louie dragged you home by the collar.':'Louie dragged you home by the collar. The sprouts walked back by themselves.',220,1).forEach(l=>{ctext(l,y,1,'#ffffff',null);y+=11});y+=6;
- [['LASTED',mmss(R_.t)],['BUDDIES CALMED',String(R_.calm)],['LEVEL',String(R_.lv)]].forEach(q=>{tile(30,y,180,15,0);text(q[0],36,y+4,1,'#d8d0ec',null);text(q[1],204-tw(q[1],1),y+4,1,'#f8e060',null);y+=17});
- tile(30,y,180,19,1);text('SEEDS HOME',36,y+6,1,'#281c30',null);const s='+'+R_.seeds;text(s,204-tw(s,2),y+4,2,'#281c30',null);y+=25;
- if(R_.rec.length&&y<HH-40){ctext('NEW RECORD: '+R_.rec.join(', '),y,1,'#ff8aa0',null);y+=13}
- if(R_.kr&&y<HH-40){const k=R_.kr,s='KEEPER RANK '+k[0];text(s,30,y,1,R_.kup?'#f8e060':'#d8d0ec',null);r(K,110,y+2,100,6);r('#2a2c46',111,y+3,98,4);r('#f8a030',111,y+3,98*k[1]/k[2],4);y+=12;if(R_.kup){ctext('RANK UP!  +'+R_.kpay+' SEEDS',y,1,'#f8e060',null);y+=12}}
- if(R_.rank&&y<HH-40){ftext(R_.hero.n+' IS RANK '+R_.rank+': '+MRW[R_.rank-1].toUpperCase(),10,y,1,'#f8a030',null,220);y+=13}
- for(const q of R_.un)if(y<HH-40){r('#1d2b18',10,y-2,220,13);r('#58c048',10,y-2,2,13);ftext('TRAIL: '+q.rw.toUpperCase(),16,y+1,1,'#a8f080',null,212);y+=15}
- let x=120-(R_.w.filter(v=>v).length*14)/2;if(y<HH-40)for(let t=0;t<6;t++)if(R_.w[t]){if(R_.evo&&R_.evo[t])circ('#ffd23f',x+6,y+10,7.5);spr2(x+6,y+10,t,1);x+=14}
- if(G.lock<=0){ctext(bn('a')+': GO AGAIN',HH-28,2,'#f8e060');hint(bn('b')+': SUNKEEP ('+SV.seeds+' SEEDS)    '+bn('sel')+': TITLE',HH-12)}}

@@ -150,8 +150,8 @@ function deepDraw(N){const P=N.P;if(!MESH.strip){const b=new MB();b.quad([-.5,0,
 {const _d=drawChaos3D;drawChaos3D=function(N){_d(N);deepDraw(N)}}
 /* the task at the top, and an arrow when it is off the screen */
 function deepHud(N,W){const o=N.ob;
- if(N.dareT>0){r('rgba(40,8,16,.8)',W/2-52,46,104,13);r('#ff5a60',W/2-52,57,104*N.dareT/28,2);const s='DARE  '+Math.ceil(N.dareT);text(s,W/2-tw(s,1)/2,48,1,'#ffb0a0',null)}
- if(!o)return;const s=OBI[o.k][0]+'  '+Math.ceil(o.T-o.t),w=tw(s,1)+14,late=o.T-o.t<7&&((GT*5)|0)%2;r('rgba(12,10,24,.82)',W/2-w/2,46,w,13);r(o.k==='dare'?'#ff5a60':'#a8f080',W/2-w/2,57,w*(o.k==='dare'?1-o.t/o.T:Math.min(1,o.p)),2);text(s,W/2-tw(s,1)/2,48,1,late?'#ff8aa0':'#f8e060',null);
+ if(N.dareT>0){rbox('rgba(70,12,28,.88)',W/2-52,45,104,16,6);bar(W/2-46,57,92,1.8,N.dareT/28,'#ffb0a0','#ff3a50');const s='DARE  '+Math.ceil(N.dareT);text(s,W/2-tw(s,1)/2,48,1,'#ffb0a0',null)}
+ if(!o)return;const s=OBI[o.k][0]+'  '+Math.ceil(o.T-o.t),w=Math.max(70,tw(s,1)+18),late=o.T-o.t<7&&((GT*5)|0)%2;rbox('rgba(26,21,58,.92)',W/2-w/2,45,w,16,6);bar(W/2-w/2+6,57,w-12,1.8,o.k==='dare'?1-o.t/o.T:Math.min(1,o.p),o.k==='dare'?'#ffb0a0':'#d8ffa8',o.k==='dare'?'#ff3a50':'#58c048');text(s,W/2-tw(s,1)/2,48,1,late?'#ff8aa0':'#f8e060',null);
  const p=project(o.x,8,o.y),px=p?p.x/HK:W/2,py=p?p.y/HK:HH;if(p&&px>8&&px<W-8&&py>50&&py<HH-46)return;
  const cx=W/2,cy=HH*.46,a=Math.atan2((p?py:HH)-cy,(p?px:W/2)-cx),k=Math.min((W/2-16)/Math.max(.01,Math.abs(Math.cos(a))),(HH*.46-66)/Math.max(.01,Math.abs(Math.sin(a)))),x=cx+Math.cos(a)*k,y=cy+Math.sin(a)*k,b=1+.15*Math.sin(GT*8);
  hx.save();hx.translate(x,y);hx.rotate(a);hx.scale(b,b);hx.beginPath();hx.moveTo(10,0);hx.lineTo(-6,-8);hx.lineTo(-2,0);hx.lineTo(-6,8);hx.closePath();hx.lineWidth=3;hx.strokeStyle='#141018';hx.stroke();hx.fillStyle=o.k==='dare'?'#ff5a60':'#a8f080';hx.fill();hx.restore()}
