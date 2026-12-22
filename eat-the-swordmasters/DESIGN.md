@@ -14,29 +14,41 @@ what it is; make it deeper, richer and better made. He plays on a computer and i
 7. One self-contained `dist/index.html`: no external requests, no alert/confirm/prompt, audio and fullscreen only after a click, localStorage in try/catch. Old saves (`eat-the-swordmasters.v1`) must keep loading: add fields, never rename.
 8. Everything works with keyboard and mouse, gamepad, and touch, at 390x844, 740x360 and 1280x720. Tap targets 44px, no text under 13px.
 
-## This round: the big one
-Will asked for "a massive super upgrade". Everything he has said so far, which outranks anything below:
+## This round: longer, and finished
+He asked for the game to be "bigger longer and a full release". What he has said before still outranks anything below:
 - What he loves most is "the swords and how they hit". Never dull it.
-- The hero should be "really slimy". He has asked for this from the start.
-- He hated bodies that looked amateur (human arms and shoulders), a game that was hard to control, and not knowing what to do.
-- "Take risks." "Don't be forced into a box." "Deeper and more rewarding." He likes this game as it is: grow it, do not replace it.
+- The hero should be "really slimy", and is now. Any new limb, on anybody, has to be as good as the hero's: he hates amateur bodies, arms and shoulders above all.
+- He hated a game that was hard to control, and not knowing what to do.
+- "Take risks." "Deeper and more rewarding." He likes this game as it is: grow it, do not replace it.
+- Nobody has played the last round yet, only bots. So do not build on the belief that any of it feels right.
 
-Nobody has told us yet whether the last round was too much at once. So: every new thing must arrive when a player is ready for it, one
-at a time, and explain itself by being used. If a first-time player can see it in their first two hunts, it needs a very good reason.
+Where it stands, measured: a full climb is about 5 minutes of fighting (three rooms and a master, five floors), 12 masters, 20 small creatures, 6 swords,
+43 mutations. There is a coast, a secret floor, a student, a ring. There is no shape to the whole, no real last ending, no credits, no way to move a save.
+Longer means more that is worth doing, never more health on the same foes, more walking, or the same room again.
 
-Four pieces are being built at once, each in its own branch:
-- **road**: a second journey, along the coast. Save key `led.road`, `run.road`.
-- **kid**: the student you raise. `led.kid`, `run.kid`.
-- **ring**: duels, trials, replays, the picture book. `led.ring`.
-- **slime**: the hero's body, the look of everything, pacing, phones, speed. `led.pace`.
+Four pieces, each in its own branch. Stay inside yours: the names in brackets are who owns what when it could be either.
+- **upper**: the stair goes on. Floors six to eight and the true last ending. Files `upper*.js`, saves `led.upper`, `run.upper`. (Owns everything above the chair.)
+- **wide**: the five floors we have, longer and more various, and new swords. Files `wide*.js`, `led.wide`, `run.wide`. (Owns rooms per floor, doors, swords.)
+- **tale**: the shape of the whole game from first launch to the last ending, always knowing what to do next, and all new music and sound. Files `tale*.js`, `led.tale`. (Owns goals shown to the player, chapters, score.js, audio.js.)
+- **ship**: everything that makes it a release, and the game's one tester of the whole. Files `ship*.js`, `led.ship`. (Owns title, options, saves, build, test runner, balance of things already in the game.)
 
-What went wrong last time when four branches met, so do not repeat it:
-- Two people used the same field on the same object for different things (`squid.worn`). Prefix fields you add to shared objects.
-- A local variable hid an import (`D`), and renamed parameters left dead names behind. `npx eslint src` catches undefined names: run it.
-- Tests pressed once where two presses were now needed. Write tests against outcomes, with loops, not exact press counts.
-- Tuning foes for one mode broke another. If you change a shared number, run `test/deep.mjs` and `test/bot.mjs` too, and say so.
-- `src/main.js` is where everything collides. Hook in with one object made once (see `depths`, `grow`, `pay`) and one-line calls.
-`src/deeds.js` stays the one record of what the player has done. `node test/all.mjs` must pass before you finish: 330 checks today.
+Lengths to aim for, measured with bots plus the time menus and talk take: a first full climb of five floors 15 to 20 minutes; to the top of
+eight 25 to 35; from first launch to the true ending 8 to 12 hours for an ordinary player. A hunt can always be left and picked up again: he plays on a phone.
+The first hunt stays short and simple. Length arrives with the player (`src/unfold.js`).
+
+What went wrong when four branches met before, so do not repeat it:
+- The same name used for two things on a shared object, three rounds running (`squid.worn`, `grow`, `sim.look`). Prefix every field you add to `sim`, `sim.p`, `run`, a rig or `led` with your branch's name.
+- Two pieces both showing something new on the same day. Everything new goes through `unfold`, one thing a visit.
+- A shared number changed for one mode broke another. If you must change one, run `test/bot.mjs`, `test/deep.mjs`, `test/road.mjs` and say so.
+- Tests that glance once for something that shows for a moment. Test outcomes, in loops.
+- `src/main.js` is where everything collides. Hook in with one object made once (see `depths`, `coast`, `ring`, `kid`) and one-line calls.
+
+Replays: a fight is its start and what was pressed.
+- Files that decide a fight import `{ Exact as Math }` from `./exact.js`, and never use `Math.random`, `Date` or `performance`.
+- Anything that lasts and changes a fight goes in `KEEP`, `SIDE` or `RUN` in `src/replay.js`. New foes must pass `mendStart` there. Add a case to `test/replay.mjs`.
+- Ground is `sim.A`, never `ARENA`. New ground goes in `LAND` in `src/roadsim.js` or the same shape.
+
+`node test/all.mjs` must pass before you finish: 610 checks today. The page must stay under 3 MB, and under 1 MB sent.
 
 ## When things turn up
 `src/unfold.js` is the one table of what a player meets and in what order. Nothing new shows before its turn, one idea at a time, and a save
@@ -46,6 +58,7 @@ from before never loses what it had. To add a feature:
 2. Ask `unfold.has('road')` in `main.js` (or pass `has: (k) => unfold.has(k)` to your object) before you show anything of it.
    `unfold.fresh('road')` is true at the moment it opens, so put it in front of them then. An id that is not in the table is always on.
 Then run `node test/unfold.mjs`, and `node test/hunts.mjs new` to read the log of what a new player meets, hunt by hunt.
+Give anything new this round `since: 3` and leave `ROUND` alone, so that people with older saves meet it one thing at a time too. Test that.
 Aim for nothing at all in the first two hunts, and at most two new things in any later one.
 
 ## Panels and bodies
@@ -64,7 +77,8 @@ You cannot play it in real time, so prove things:
 - `node build.mjs`, then `node test/shots.mjs 'tag:js'` for screenshots (they land in `out/`). `G` is `window.__ets`; `adv(n)` steps n frames. **Look at the pictures** with the Read tool. A thing you have not looked at is not done.
 - `node test/bot.mjs 24` for balance: better skill must do better, every difficulty finishes, `new @ swim` dies about 1 to 3 times a run.
 - `node test/play.mjs eat|spare|rush good swim 55` plays the real page; `FROM=3` starts at floor 4. `node test/input.mjs`, `node test/audio.mjs`.
-- Four agents share 4 cores. Run at most two test processes at once, each under a minute, always with `timeout`.
+- Four agents share 4 cores. Run at most two test processes at once, each about a minute, always with `timeout`, and split anything longer into parts that run side by side. Run the whole suite rarely, with `SLOW=5`, in the background.
+- Never delete with a variable in the path (`rm $X/*`). Write to a new folder instead.
 
 ## Sharing the code
 Work only in your own worktree and branch. Commit often with plain messages. Do not push, do not merge, do not publish, do not touch other folders.
