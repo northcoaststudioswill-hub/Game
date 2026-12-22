@@ -79,7 +79,7 @@ export class RescueSprint {
   }
 
   /** Less slack as the days go: half as much again as the run takes at first, a quarter near the end. */
-  _limit(run, day) { const k = Math.max(0, Math.min(1, (day - 14) / 80)); return 6 - 1.5 * k + run * (1.6 - 0.32 * k) + WIND; }
+  _limit(run, day) { const k = Math.max(0, Math.min(1, (day - 14) / 80)); return 5.2 - 1.4 * k + run * (1.55 - 0.3 * k) + WIND; }
 
   _next(ctx) {
     const G = this.game, P = G.player;

@@ -110,6 +110,7 @@ export class Player {
     }
     else if (this.state === 'seated') this.energy = Math.max(0, this.energy - hoursDt * 0.01);
     else this.energy = Math.max(0, this.energy - hoursDt * (0.035 + (this.moving === 2 ? 0.09 : this.moving ? 0.02 : 0)));
+    if (ctx.day >= 100 && ctx.hour >= 18) this.energy = Math.max(0.03, this.energy); // on the last night there is always an arm to hold
     if (this.energy > cap) this.energy = Math.max(cap, this.energy - hoursDt * 0.2);
     this.dna.condition.energy = Math.max(0.12, this.energy);
     if (this._gaitE === undefined || Math.abs(this._gaitE - this.energy) > 0.08) { this._gaitE = this.energy; B.anim.updateGait(); }

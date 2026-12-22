@@ -1,5 +1,6 @@
 // Plays the game the way a person does: only through the simulated Xbox pad (tools/pad.js).
-//   node tools/player.cjs helpful|average|careless [--from day] [--to day] [--only 14,30] [--seed n] [--fps 30] [--log file.json] [-v]
+//   node tools/player.cjs helpful|average|careless [--from day] [--to day] [--seed n] [--fps 30] [--log file.json] [--saves dir] [-v]
+//   node tools/player.cjs average --lamps 6,30,59     only the lamp round, on the evenings of those days
 // It reads the game's state to decide what to do, and never writes it. Time is simulated: the page's clock,
 // timers and animation frames advance together, so one real second plays many, through the game's own tick.
 // Prints a line per played day (see COLS) and writes everything it noticed to the log.
@@ -271,16 +272,17 @@ const inPage = function (cfg) {
     if (!LR.run) { const w = G.projects.watchC; const r = yield* talkTo(w); if (r !== 'ok') return r; if (!(yield* say(/runner tonight/))) { yield* leave(); return 'fail'; } yield* say(/Give me the flame/); yield* wait(0.5); }
     if (!LR.run) return 'fail';
     const t0 = now(), N = LR.tonight.route.length;
+    let least = 1; const flame = () => { if (LR.run) least = Math.min(least, LR.run.flame / LR.run.cap); return false; };
     while (LR.run) {
       const left = LR.tonight.route.filter((i) => !LR.tonight.lit.includes(i));
       // a careful player follows the pointer, the others run for whichever looks nearest
       const i = cfg.mode === 'helpful' ? LR.run.next ?? left[0] : [...left].sort((a, b) => flat(LR.lamps[a], P.pos) - flat(LR.lamps[b], P.pos))[0];
       const at0 = LR.run.at.get(i); if (!at0) break;
       const n0 = LR.tonight.lit.length;
-      yield* go(at0, { calm: true, reach: 0.1, max: 40, done: () => !LR.run || LR.tonight.lit.length > n0 || /Rekindle/.test(G.prompt?.label || '') });
+      yield* go(at0, { calm: true, reach: 0.1, max: 40, done: () => flame() || !LR.run || LR.tonight.lit.length > n0 || /Rekindle/.test(G.prompt?.label || '') });
       if (!LR.run) break; yield* wait(MODE.react * 0.4); if (/Rekindle/.test(G.prompt?.label || '')) yield* press(0); yield* wait(0.05);
     }
-    D.lamp = `${LR.tonight?.lit.length}/${N}`; note('lamps', `${D.lamp} in ${(now() - t0).toFixed(0)} s, ${LR.tonight?.done}`); yield* wait(0.5); return 'ok';
+    D.lamp = `${LR.tonight?.lit.length}/${N}`; note('lamps', `${D.lamp} in ${(now() - t0).toFixed(0)} s, ${LR.tonight?.done}${G.weather.level > 0.3 ? ', wet' : ''}, flame ${Math.round(100 * least)}% at its lowest`); yield* wait(0.5); return 'ok';
   }
   // someone who wouldn't part with a thing for Brann: worth going out of the way for
   const wary = (c) => (G.quest.wary?.().includes(c) && Object.keys(G.quest.refused || {}).some((id) => G.quest.holder(PARTS.find((p) => p.id === id)) === c) ? 30 : 0);
@@ -490,10 +492,19 @@ const inPage = function (cfg) {
     }
     D = null; if (G.ended) { yield* wait(8); L.push('ENDING ' + document.querySelector('#ending').dataset.ending + ': ' + document.querySelector('#ending h2').textContent + '\n' + document.querySelector('#endText').textContent.replace(/^/gm, '  ')); }
   }
+  function* lampsOnly() {
+    yield* wait(1); let n = 0; while (!G.started && n++ < 10) { yield* press(0); yield* wait(0.6); }
+    for (const d of cfg.lamps) {
+      D = null; window.__api.jumpTo(d); G.hour = 18.75; C.S.dawned = d; yield* wait(4); if (G.dialog) { yield* scene(); yield* leave(); }
+      D = COUNT(); for (const c of G.citizens) if (c === G.projects.watchC) c.placeForHour(G.hour);
+      for (let k = 0; k < 3 && !(A.lamprun.tonight?.done); k++) { const r = yield* lampRun(); if (r !== 'ok') yield* wait(2); }
+      D = null; yield* wait(1);
+    }
+  }
   window.__play = async () => {
     // nobody is watching: everything runs but the drawing of it
     G.renderer.render = () => {}; G.post.render = () => {}; G.air.update = () => {}; G.sound.voice = () => {}; G.sound.update = () => {}; G.heroCap = 0;
-    const run = game(); let t = V.real.now();
+    const run = cfg.lamps ? lampsOnly() : game(); let t = V.real.now();
     for (let r = run.next(); !r.done; r = run.next()) {
       V.step(1000 / cfg.fps); watch();
       if (V.real.now() - t > 250) { await new Promise((q) => V.real.st(q, 0)); t = V.real.now(); }
@@ -514,7 +525,7 @@ const inPage = function (cfg) {
   await page.waitForFunction('window.__done === true', null, { timeout: 180000 });
   const save = arg('--save', null); // start from a save written by an earlier run (--saves dir keeps one per morning)
   if (save) await page.evaluate((s) => { localStorage.setItem('lhd-district-v1', s); window.__api.load(true); window.__api.startDay(false); }, fs.readFileSync(save, 'utf8'));
-  await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, live: +arg('--live', 0) });
+  await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null });
   const from = +arg('--from', 0); if (from) await page.evaluate((d) => { window.__api.jumpTo(d); }, from);
   await page.evaluate(() => { window.__v.start(); });
   const saves = arg('--saves', null); if (saves) fs.mkdirSync(saves, { recursive: true });

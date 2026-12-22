@@ -770,7 +770,11 @@ function tick(now) {
   // the prompt is looked up every third frame, and always afresh when the button goes down
   const act = I.pressed.has('interact');
   if (paused || G.dialog || G.action.busy || G.fadeTo) G.prompt = null;
-  else if (act || G.frame % 3 === 0) G.prompt = findInteractable();
+  else if (act || G.frame % 3 === 0) {
+    const shown = G.prompt, now = findInteractable();
+    // what was on the screen when the button went down is what happens, even if they have just walked on
+    G.prompt = act && shown?.who && !(now && sameThing(now, shown)) && P.state === 'free' && shown.who.awake && shown.who.state !== 'rundown' && shown.who.pos.distanceTo(P.pos) < 3.2 ? shown : now;
+  }
   if (G.prompt && !G.dialog && (I.pressed.has('altL') || I.pressed.has('altR'))) otherPrompt(I.pressed.has('altL') ? -1 : 1);
   const it = G.prompt;
   if (it && act) { it.act(); G.prompt = G.picked = null; }
