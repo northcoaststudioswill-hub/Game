@@ -3343,7 +3343,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var tb = lsGet('nh.testBomber'), tp = lsGet('nh.testPieces2'), off = TUT || RUN.forced;
     RUN.bomber = null;
     if (!TUT && (!off || tb)) {
-      var lastLook = +(lsGet('nh.lastBomberLook') || -1), li = Math.floor(Math.random() * BM_LOOKS.length); if (li === lastLook) li = (li + 1) % BM_LOOKS.length;
+      var li = 1;   // one fixed man every night: Rafael Duarte, in his grey coat. Ezra never learns the name during the sinking
       RUN.bomber = { look: li, beats: shuf(['against', 'case', 'leaves', 'watches']).slice(0, rndOf([0, 0, 1, 1, 1, 2, 2, 3])), evid: shuf(['case', 'wire', 'detonator', 'plan']).slice(0, rndOf([0, 0, 1, 1, 2, 3])), bold: Math.random() < 0.6, outcome: rndOf(['runs', 'drops', 'struggle', 'crowd']), first: 15 + Math.random() * 70 };
       if (tb) { RUN.bomber.beats = tb === 'none' ? [] : tb.split(','); RUN.bomber.evid = tb === 'none' ? [] : ['case', 'wire', 'detonator', 'plan']; RUN.bomber.bold = true; RUN.bomber.first = 2; }
       try { localStorage.setItem('nh.lastBomberLook', String(li)); } catch (e) {}
