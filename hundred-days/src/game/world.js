@@ -607,7 +607,8 @@ export class District {
     for (const o of this.obstacles) {
       const t = L2 > 0 ? Math.max(0, Math.min(1, ((o.x - a.x) * dx + (o.z - a.z) * dz) / L2)) : 0;
       const cx = a.x + dx * t - o.x, cz = a.z + dz * t - o.z;
-      if (cx * cx + cz * cz < (o.r + inflate) ** 2) return false;
+      // (someone already standing close by a thing can still walk away from it)
+      if (cx * cx + cz * cz < (o.r + inflate) ** 2 && !(t === 0 && cx * cx + cz * cz > (o.r + 0.2) ** 2)) return false;
     }
     const n = Math.ceil(Math.sqrt(L2) / 0.8);
     for (let i = 1; i < n; i++) if (!this.inWalkable(a.x + (dx * i) / n, a.z + (dz * i) / n, 0.2)) return false;

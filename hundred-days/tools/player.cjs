@@ -101,11 +101,11 @@ const inPage = function (cfg) {
       while (path.length > 1 && flat(P.pos, path[0]) < 0.7) path.shift();
       const w = path[0] || goal; let yaw = Math.atan2(w.x - P.pos.x, w.z - P.pos.z) + (d > 2.5 ? wob : 0);
       // people in the way
-      if (d > 2) for (const c of G.citizens) { if (!c.awake || c === target) continue; const e = flat(c.pos, P.pos); if (e > 1.3) continue; const a = wrap(Math.atan2(c.pos.x - P.pos.x, c.pos.z - P.pos.z) - yaw); if (Math.abs(a) < 0.7) yaw += (a >= 0 ? -1 : 1) * 0.7; }
+      if (d > 2) for (const c of G.citizens) { if (!c.awake || c === target || c === target.who) continue; const e = flat(c.pos, P.pos); if (e > 1.3) continue; const a = wrap(Math.atan2(c.pos.x - P.pos.x, c.pos.z - P.pos.z) - yaw); if (Math.abs(a) < 0.7) yaw += (a >= 0 ? -1 : 1) * 0.7; }
       if (now() < sideT) yaw += side;
       if (now() - stuckT > 1.6) {
         if (flat(P.pos, stuckAt) < 0.35 && d > reach) {
-          stucks++; D && D.stuck++; note('stuck', `at ${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)} going to ${target?.name || `${goal.x.toFixed(1)},${goal.z.toFixed(1)}`} (${d.toFixed(1)} m left), prompt ${G.prompt?.label}`);
+          stucks++; D && D.stuck++; note('stuck', `at ${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)} going to ${target?.called || target?.name || `${goal.x.toFixed(1)},${goal.z.toFixed(1)}`} (${d.toFixed(1)} m left), prompt ${G.prompt?.label}`);
           side = (stucks % 2 ? 1 : -1) * 1.5; sideT = now() + 0.8;
           if (stucks > 4) { rest(); return 'stuck'; }
         }
@@ -117,7 +117,7 @@ const inPage = function (cfg) {
       if (Math.abs(rel) > 0.75) turning = true; else if (Math.abs(rel) < 0.2) turning = false;
       look(turning ? Math.max(-0.75, Math.min(0.75, -rel * 1.1)) : 0, 0);
       set(7, run && d > 5 && P.energy > (A.rescue.cur || A.lamprun.run || G.errands.race ? 0.05 : 0.35) ? 1 : 0);
-      if (now() - t0 > max) { rest(); note('slow', `gave up walking to ${target?.name || 'a place'} after ${max} s, ${d.toFixed(1)} m left`); return 'time'; }
+      if (now() - t0 > max) { rest(); note('slow', `gave up walking to ${target?.called || target?.name || 'a place'} after ${max} s, ${d.toFixed(1)} m left`); return 'time'; }
       yield;
     }
   }
@@ -137,7 +137,7 @@ const inPage = function (cfg) {
   /** Walk up to something and press A when the prompt says the right thing. */
   function* use(target, match, { max = 75, tries = 3 } = {}) {
     const ok = () => G.prompt && (match instanceof RegExp ? match.test(G.prompt.label) : typeof match === 'function' ? match(G.prompt) : G.prompt.label === match);
-    const want = typeof match === 'function' ? `talk to ${target.name}` : String(match);
+    const want = typeof match === 'function' ? `talk to ${target.called || target.name}` : String(match);
     for (let n = 0; n < tries; n++) {
       let wrongT = 0, wrong = null;
       const r = yield* go(target, { max, done: () => { const p = spotOf(target); if (!p) return false; if (ok()) return true; const d = flat(p, P.pos); if (d < 1.7) { wrongT += dt; if (G.prompt) wrong = G.prompt.label; if (wrongT > 0.35 && G.others?.some((o) => (match instanceof RegExp ? match.test(o.label) : typeof match === 'function' ? match(o) : o.label === match))) return true; } return wrongT > 1.4; } });
@@ -191,7 +191,7 @@ const inPage = function (cfg) {
   function* talkTo(c) {
     if (!c || c.stopped || !c.awake || c.state === 'rundown') return 'lost';
     for (let k = 0; k < 3; k++) {
-      const r = yield* use(c, promptOn(c), { max: 60, tries: 3 });
+      const r = yield* use(Object.assign(() => (c.awake ? c.pos : null), { who: c, called: c.name }), promptOn(c), { max: 60, tries: 3 });
       if (r === 'dialog' && G.dialog?.c !== c) { yield* scene(); yield* leave(); continue; }
       if (r !== 'ok' && r !== 'dialog') return r;
       if (!G.dialog) { yield* wait(0.2); if (!G.dialog) { note('dead', `pressed A for ${c.name}: nothing. prompt ${G.prompt?.label}, player ${P.state}, wait ${G.wait?.on}, busy ${A.busy}, owner ${A.owner}, ${c.state}`); continue; } }
