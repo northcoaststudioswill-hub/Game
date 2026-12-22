@@ -11,6 +11,7 @@
  * Everything is deterministic per day. Errands that aren't finished lapse at midnight.
  */
 import * as THREE from 'three';
+import { iconSprite } from './ui/icons.js';
 import { makeRng } from '../core/rng.js';
 
 const MESSAGES = [
@@ -75,17 +76,6 @@ function glintTex() {
   g.beginPath(); g.moveTo(-26, 0); g.lineTo(26, 0); g.moveTo(0, -26); g.lineTo(0, 26); g.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-function bubbleTex() {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d'); g.translate(32, 30);
-  g.shadowColor = '#000a'; g.shadowBlur = 6;
-  g.fillStyle = '#e9f0f2'; g.strokeStyle = '#2b3a44'; g.lineWidth = 3;
-  g.beginPath(); g.ellipse(0, -2, 22, 16, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  g.beginPath(); g.moveTo(-6, 12); g.lineTo(-12, 24); g.lineTo(4, 13); g.fill();
-  g.shadowBlur = 0; g.fillStyle = '#2b3a44'; g.font = 'bold 22px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('…', 0, -4);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
 export class Errands {
   constructor(game) {
     this.game = game;
@@ -93,7 +83,7 @@ export class Errands {
     this.quarrel = null;
     this.stats = { done: 0, races: 0, quarrels: 0 };
     this.group = new THREE.Group(); game.scene.add(this.group);
-    this.tex = { glint: glintTex(), bubble: bubbleTex() };
+    this.tex = { glint: glintTex() };
     this.sprites = new Map();
     this.race = null;
   }
@@ -227,11 +217,10 @@ export class Errands {
   }
   _raceMarker(p) {
     if (!this.raceSprite) {
-      this.raceSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.game.courier.tex.deliver, depthTest: false, transparent: true }));
-      this.raceSprite.renderOrder = 10; this.raceSprite.scale.setScalar(0.6); this.group.add(this.raceSprite);
+      this.raceSprite = iconSprite('race', 1.25); this.group.add(this.raceSprite);
     }
     this.raceSprite.visible = !!p;
-    if (p) this.raceSprite.position.copy(p).setY(2.4);
+    if (p) this.raceSprite.position.copy(p).setY(1.9);
   }
   _updateRace(dt) {
     const R = this.race, G = this.game;
@@ -391,15 +380,22 @@ export class Errands {
       if (e.state === 'offered' && c.awake && !G.courier.markers.has(e.from)) want.set('o' + e.id, { kind: 'bubble', c });
       if (e.type === 'lost' && e.state === 'active') want.set('g' + e.id, { kind: 'glint', p: new THREE.Vector3(e.spot[0], 0.12, e.spot[1]) });
     }
+    if (q && !q.over && !q.done) want.set('quarrel', { kind: 'quarrel', p: q.spot });
+    if (this.race) G.arrows.put('race', 'race', this.raceSprite.position, 'Finish');
     for (const [id, s] of this.sprites) if (!want.has(id)) { this.group.remove(s); this.sprites.delete(id); }
     const t = performance.now() / 1000;
     for (const [id, w] of want) {
       let s = this.sprites.get(id);
-      if (!s) { s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex[w.kind], depthTest: w.kind === 'glint', transparent: true, depthWrite: false, blending: w.kind === 'glint' ? THREE.AdditiveBlending : THREE.NormalBlending })); s.renderOrder = 10; this.group.add(s); this.sprites.set(id, s); }
+      if (!s) {
+        if (w.kind !== 'glint') s = iconSprite(w.kind);
+        else { s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tex.glint, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.renderOrder = 10; }
+        this.group.add(s); this.sprites.set(id, s);
+      }
       if (w.kind === 'bubble') {
-        s.scale.setScalar(0.26);
-        s.position.copy(w.c.pos).setY(w.c.body.H * (w.c.state === 'seated' ? 0.82 : 1.08) + 0.3 + Math.sin(t * 2 + id.length) * 0.04);
+        s.position.copy(w.c.pos).setY(w.c.body.H * (w.c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2 + id.length) * 0.03);
         s.visible = w.c.awake;
+      } else if (w.kind === 'quarrel') {
+        s.position.copy(w.p).setY(2.05 + Math.sin(t * 7) * 0.02);
       } else {
         const d = P.pos.distanceTo(w.p);
         const tw = 0.5 + 0.5 * Math.sin(t * 5 + id.length * 3);

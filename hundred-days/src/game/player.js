@@ -25,7 +25,8 @@ export class Player {
     this.body.play('idle', { fade: 0 });
   }
   get pos() { return this.body.pos; }
-  headPos(out) { return this.body.headPos(out); }
+  /** Where others look: her eyes. */
+  headPos(out) { out = this.body.headPos(out); out.y += this.body.char.M.headH * 0.3; return out; }
 
   /** Energy cap follows the Heartwell: a failing reserve can't wind anyone fully. */
   cap(reserve) { return 0.35 + 0.65 * reserve; }
@@ -137,15 +138,14 @@ export class FollowCam {
     this.pivot = new THREE.Vector3();
     this._focus = new THREE.Vector3();
     this._p = new THREE.Vector3();
-    this.blend = 0;
     this.idle = 9; // seconds since the camera was last steered
   }
   /**
    * focus: the courier's chest. auto: { moving: 0 still, 1 walking, 2 running; yaw }.
-   * shot: optional { focus, yaw, dist, pitch } the camera eases toward (conversations); the
-   * player's own orbit settings are kept and restored afterwards.
+   * Conversations have a camera of their own (ui/talkcam.js); this one carries on underneath, with
+   * `quiet` set so that only one of them decides what fades.
    */
-  update(dt, focus, input, auto, shot = null) {
+  update(dt, focus, input, auto) {
     const steered = Math.abs(input.look.x) + Math.abs(input.look.y) > 1e-4;
     this.idle = steered ? 0 : this.idle + dt;
     this.yaw += input.look.x;
@@ -156,21 +156,11 @@ export class FollowCam {
     if (snap) { this.cur = focus.clone(); this.zoomed = this.dist; this.run = 0; this.curDist = this.side = undefined; }
     this.zoomed += (this.dist - this.zoomed) * ease(12, dt);
     this.run += ((auto && auto.moving === 2 ? 1 : 0) - this.run) * ease(1.8, dt);
-    this.blend += ((shot ? 1 : 0) - this.blend) * ease(2.8, dt);
-    if (shot) this.shot = shot;
-    if (this.blend < 0.001) this.shot = null;
-    if (!this.shot) this._auto(dt, auto);
+    this._auto(dt, auto);
 
-    let yaw = this.yaw, pitch = this.pitch, dist = this.zoomed * (1 + 0.14 * this.run);
-    let lift = 0.3, side = this.camera.aspect > 1 ? 0.2 + 0.075 * Math.min(dist, 6) : 0; // portrait screens keep her centred
-    const f = this._focus.copy(focus);
-    if (this.shot) {
-      const s = this.shot, b = this.blend;
-      f.lerp(s.focus, b);
-      yaw += wrap(s.yaw - yaw) * b; pitch += (s.pitch - pitch) * b; dist += (s.dist - dist) * b;
-      lift *= 1 - b; side *= 1 - b;
-    }
-    this._place(dt, f, yaw, pitch, dist, lift, side, snap);
+    const dist = this.zoomed * (1 + 0.14 * this.run);
+    const side = this.camera.aspect > 1 ? 0.2 + 0.075 * Math.min(dist, 6) : 0; // portrait screens keep her centred
+    this._place(dt, this._focus.copy(focus), this.yaw, this.pitch, dist, 0.3, side, snap);
   }
   _auto(dt, auto) {
     // gently swing behind the player while they walk, once the camera has been left alone for a moment
@@ -208,8 +198,8 @@ export class FollowCam {
     cam.position.set(p.x + dx * this.curDist, p.y + dy * this.curDist, p.z + dz * this.curDist);
     cam.position.y = Math.max(0.25, cam.position.y);
     cam.lookAt(p);
-    const fov = (cam.userData.fov || 50) + 3.5 * this.run * (1 - this.blend);
+    const fov = (cam.userData.fov || 50) + 3.5 * this.run;
     if (Math.abs(fov - cam.fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix(); }
-    W.updateFades(dt, cam.position, this._p.set(c.x, c.y - 0.1, c.z), snap);
+    if (!this.quiet) W.updateFades(dt, cam.position, this._p.set(c.x, c.y - 0.1, c.z), snap);
   }
 }

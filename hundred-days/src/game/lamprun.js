@@ -16,6 +16,7 @@
  * made at any point holds only what was truly earned.
  */
 import * as THREE from 'three';
+import { iconSprite } from './ui/icons.js';
 import { makeRng } from '../core/rng.js';
 import { CLIPS } from '../animation/clips.js';
 import { LANTERN_DAY } from './weather.js';
@@ -56,7 +57,6 @@ export class LampRun {
     this.tex = {
       flame: tex(64, 96, (g) => { g.shadowColor = '#ff8a20'; g.shadowBlur = 14; g.fillStyle = '#ffb040'; drop(g, 32, 66, 17, 50); g.fill(); g.shadowBlur = 0; g.fillStyle = '#fff0b8'; drop(g, 32, 69, 9, 27); g.fill(); }),
       glow: tex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,214,140,1)'); r.addColorStop(0.25, 'rgba(255,170,80,.5)'); r.addColorStop(1, 'rgba(255,130,40,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }),
-      marker: tex(64, 64, (g) => { g.shadowColor = '#000a'; g.shadowBlur = 6; g.fillStyle = '#3a2110'; g.strokeStyle = '#ffcf6a'; g.lineWidth = 3; g.beginPath(); g.arc(32, 32, 24, 0, 7); g.fill(); g.stroke(); g.shadowBlur = 0; g.fillStyle = '#ffb648'; drop(g, 32, 39, 10, 27); g.fill(); }),
     };
     this.markers = new Map();
     this.halos = new Map();
@@ -256,7 +256,6 @@ export class LampRun {
     if (this._speed0 > 1) this._setSpeed(this._speed0);
     this._speed0 = 0;
     this.game.action?.hud('lamprun', null);
-    this._arrows([]);
   }
   /** Aborted from outside (switched off, new game, a new day): nothing half-earned stays behind. */
   cancel() {
@@ -342,23 +341,16 @@ export class LampRun {
     for (const i of left) { const l = this.lamps[i]; want.set(i, { x: l.x, y: 2.15, z: l.z, main: i === R.next, arrow: true }); }
     if (ctx && this.offering) {
       const s = this._source(); want.set('src', { x: s.at.x, y: s.y, z: s.at.z, main: true });
-      const w = G.projects.watchC; if (w?.awake && !w.busy && w.state !== 'rundown' && !G.courier.markers.has(w.dna.id)) want.set('watch', { x: w.pos.x, y: w.body.H * 1.08 + 0.62, z: w.pos.z, main: true });
+      const w = G.projects.watchC; if (w?.awake && !w.busy && w.state !== 'rundown' && !G.courier.markers.has(w.dna.id)) want.set('watch', { x: w.pos.x, y: w.body.H * 1.08 + 0.34, z: w.pos.z, main: true });
     }
-    for (const [k, m] of this.markers) if (!want.has(k)) { this.group.remove(m); m.material.dispose(); this.markers.delete(k); }
-    const arrows = [], v = new THREE.Vector3();
+    for (const [k, m] of this.markers) if (!want.has(k)) { this.group.remove(m); this.markers.delete(k); }
     for (const [k, w] of want) {
-      let m = this.markers.get(k); if (!m) { m = this._sprite(this.tex.marker, { over: true }); this.markers.set(k, m); this.group.add(m); }
-      m.position.set(w.x, w.y + Math.sin(t * 2.5 + w.x) * 0.06, w.z);
-      const d = camera ? camera.position.distanceTo(m.position) : 10;
-      m.scale.setScalar(k === 'watch' ? 0.3 : Math.max(0.42, d * 0.038) * (w.main ? 1.25 + 0.1 * Math.sin(t * 5) : 0.85)); m.material.opacity = w.main ? 1 : 0.65;
+      let m = this.markers.get(k); if (!m) { m = iconSprite('lamp'); this.markers.set(k, m); this.group.add(m); }
+      m.position.set(w.x, w.y - 0.2 + Math.sin(t * 2.5 + w.x) * 0.05, w.z);
+      m.userData.size = w.main ? 1.2 + 0.06 * Math.sin(t * 5) : 0.85; m.userData.dim = w.main ? 1 : 0.7;
       m.visible = !G.dialog || k !== 'watch';
-      if (!w.arrow || !camera || G.dialog) continue;
-      v.copy(m.position).project(camera);
-      if (v.z <= 1 && Math.abs(v.x) <= 0.92 && Math.abs(v.y) <= 0.88) continue;
-      const s = v.z > 1 ? -1 : 1, a = Math.atan2(v.y * s, v.x * s), e = 0.84 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
-      arrows.push({ x: Math.cos(a) * e, y: Math.max(-0.7, Math.min(0.62, Math.sin(a) * e)), a, main: w.main, text: `${Math.round(flat(P.pos, w))} m` });
+      if (w.arrow) G.arrows.put(`lamp-${k}`, 'lamp', m.position, `${Math.round(flat(P.pos, w))} m`, { main: w.main });
     }
-    this._arrows(arrows);
     // the lantern in her hand, its light on the stones, and the small one earned for her belt
     const fl = R ? Math.max(0, R.flame / R.cap) : 0, flick = 1 + 0.07 * Math.sin(t * 17) + 0.05 * Math.sin(t * 29) - (fl < 0.28 ? 0.25 * Math.random() : 0);
     if (R) { const L = this._hang('hand', 'hand_R', new THREE.Vector3(0, -0.075, 0.01), 1.15); this._burn(L, 0.35 + 0.65 * fl, flick); } else if (this.hand) this.hand.visible = false;
@@ -370,24 +362,6 @@ export class LampRun {
   _burn(L, k, flick) {
     const { flame, glow } = L.userData;
     flame.scale.set(0.075 * (0.6 + 0.4 * k), 0.125 * k * flick, 1); glow.scale.setScalar(0.9 * k * flick); glow.material.opacity = 0.75;
-  }
-
-  /** Edge arrows, like the courier's: brass for the suggested lamp, fainter for the others. */
-  _arrows(list) {
-    if (!this.el) {
-      if (!list.length) return;
-      this.el = document.createElement('div'); this.el.className = 'hud'; this.el.style.cssText = 'position:fixed;inset:0;pointer-events:none'; document.querySelector('#arrows').after(this.el);
-    }
-    while (this.el.children.length < list.length) {
-      const d = document.createElement('div'); d.style.cssText = 'position:fixed;width:0;height:0;text-shadow:0 1px 3px #000c';
-      d.innerHTML = '<i style="position:absolute;left:-13px;top:-13px;width:26px;height:26px;background:#ff9d3c;clip-path:polygon(100% 50%,0 0,25% 50%,0 100%)"></i><span style="position:absolute;left:-40px;width:80px;top:14px;text-align:center;font:600 12px var(--sans);color:#ffe3a8"></span>';
-      this.el.append(d);
-    }
-    [...this.el.children].forEach((d, k) => {
-      const a = list[k]; d.hidden = !a; if (!a) return;
-      d.style.left = `${(a.x * 0.5 + 0.5) * 100}%`; d.style.top = `${(-a.y * 0.5 + 0.5) * 100}%`; d.style.opacity = a.main ? 1 : 0.45;
-      d.firstChild.style.transform = `rotate(${-a.a}rad) scale(${a.main ? 1.15 : 0.7})`; d.lastChild.textContent = a.main ? a.text : '';
-    });
   }
 
   /* ---------------- hooks ---------------- */

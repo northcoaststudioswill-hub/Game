@@ -180,3 +180,5 @@ export function nextStory(c) {
   if (told >= unlocked || told >= list.length) return null;
   return { text: list[told], idx: told };
 }
+/** What someone has already told the courier about themselves (for the journal). */
+export function toldStories(c) { return (STORIES[c.dna.id] || STORIES[c.arch] || STORIES.worker).slice(0, c.told || 0); }

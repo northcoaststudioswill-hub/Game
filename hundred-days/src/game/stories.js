@@ -13,6 +13,7 @@
  */
 import * as THREE from 'three';
 import { CLIPS } from '../animation/clips.js';
+import { iconSprite } from './ui/icons.js';
 
 const nth = (G, arch, i = 0) => G.citizens.filter((c) => c.arch === arch && c.dna.id !== 'brann' && c.dna.id !== 'casimir')[i];
 /** States that have to play out before a story can send someone anywhere. */
@@ -373,10 +374,8 @@ export class Stories {
     const t = performance.now() / 1000;
     for (const [id, c] of want) {
       let sp = this.sprites.get(id);
-      if (!sp) { sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex(), depthTest: false, transparent: true })); sp.renderOrder = 10; this.group.add(sp); this.sprites.set(id, sp); }
-      sp.scale.setScalar(0.24);
-      sp.position.copy(c.pos).setY(c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.34 + Math.sin(t * 2.2 + id.length) * 0.04);
-      sp.material.rotation = Math.sin(t) * 0.2;
+      if (!sp) { sp = iconSprite('star'); this.group.add(sp); this.sprites.set(id, sp); }
+      sp.position.copy(c.pos).setY(c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2.2 + id.length) * 0.03);
     }
   }
 
@@ -416,18 +415,4 @@ export class Stories {
     this.keepsakes = s.keepsakes || [];
   }
   reset() { this.cancel(); this.state = {}; this.keepsakes = []; }
-}
-
-let _star;
-function starTex() {
-  if (_star) return _star;
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d'); g.translate(32, 32);
-  g.shadowColor = '#000a'; g.shadowBlur = 6;
-  g.fillStyle = '#ffd86a'; g.strokeStyle = '#6a4a12'; g.lineWidth = 2.5;
-  g.beginPath();
-  for (let i = 0; i < 10; i++) { const r = i % 2 ? 9 : 22, a = (i / 10) * Math.PI * 2 - Math.PI / 2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-  g.closePath(); g.fill(); g.stroke();
-  _star = new THREE.CanvasTexture(c); _star.colorSpace = THREE.SRGBColorSpace;
-  return _star;
 }
