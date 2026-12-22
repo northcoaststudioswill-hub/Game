@@ -575,3 +575,14 @@ The old cold open began with a controls card and a walk to a box, with the first
 - Tuning: `COW` in the console (`COW.push = 4`, `COW.runV`, `COW.every`, ...). State: `COS`.
 - **A Loud Knock opens faster.** The inner hatch opens after about six seconds, not 25 to 45, and there's a man behind it. Quill's "Check your line" talk moved to his last conversation before hold two.
 - **The DOWN counter is gone.** It had shown 0 everywhere since the tally was dropped; the panel now shows a number only in Midwatch (brought out) and on the tug (hours).
+
+### The opening, second pass (22 Dec)
+Measured with a new autopilot mode that plays like a first-timer (`NOVICE=1 node ../tests/chapter-finish.cjs 8765 coldopen`): the first version was over in two minutes, the fight that teaches the wind lasted seven seconds, and nobody was ever in danger.
+- **First boot.** The flight over Meridian is under 12 seconds (was 17) and says "Tap to skip" on a phone. A brand-new player's menu has no title or blurb: Play dives from orbit through the cloud into the frozen swing. The name of the game appears once, as the skiff breaks out of the storm at the end.
+- **The wreck** has a second wave, led by a man behind a hull plate. The plate is a sail.
+- **The yard:** partway through, lightning drops the beacon mast across the fight. It flattens whoever is under it and stays as something to vault.
+- **The span** is new: a bridge of rock over a drop, with a gunman on the far side and gusts too strong to stand in. Cross from plate to plate between them. A shove near the side sends a man over (he's clipped on).
+- **Fletcher** lasts about twice as long. At half he recognises her and calls two of his crew; a gust that takes him, and the last blow, land in slow motion. Each time she goes down he comes back with less health and softer hits. His crew get him off the edge, and the Gannet is seen leaving during the run.
+- **The run:** the wreck's hull tears away around her. Ambient radio and sky chatter are off for the whole mission.
+- Tuning: `COW.spanPush`, `COW.spanEvery`.
+

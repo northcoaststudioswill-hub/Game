@@ -13,7 +13,8 @@ function begin() {
     'The Patient Ox. A stolen hauler the size of a district, pointed at six hundred thousand people. That isn\'t a crime. That\'s a bullet with a mortgage.');
   hint(`${KEY.move} · ${KEY.look}`, 6);
 }
-$('start').onclick = begin;
+// a first game goes straight from the planet to the fight on it (title-view's dive); everyone else just starts
+$('start').onclick = () => { if (CO && !SAVE.coldOpen && window.QB_TITLE && QB_TITLE.dive && G.phase === 'title' && !/[?&]nocine/.test(location.search)) { audio(); SFX.rumble(1.6); noise(1.5, .5, 700); $('title').classList.add('diving'); QB_TITLE.dive(begin); } else begin(); };
 $('retry').onclick = () => { if (G.reloadOnRetry) { location.reload(); return; } $('dead').hidden = true; restartEncounter(); };
 $('again').onclick = () => { if (location.hash.slice(1) === MISSION) location.reload(); else location.hash = MISSION; }; // by name: Continue already points at the next chapter
 const NEXT = { coldopen: ['ox', 'Fifty days earlier'], ox: ['berth', 'Chapter Two'], berth: ['ff2', 'Harbor · Day 63'], ff2: ['medals', 'Interlude · Medals'], medals: ['midwatch', 'Chapter Three'], midwatch: ['struck', 'Chapter Four'], struck: ['tug', 'To the Second Opinion'], harbor: ['tug', 'Back to the tug'], terra: ['tug', 'Back to the tug'], landing: ['tug', 'Back to the tug'], run: ['tug', 'Back to the tug'], daily: ['tug', 'Back to the tug'], outworks: ['tug', 'Back to the tug'], outpost: ['tug', 'Back to the tug'], escape: ['tug', 'Back to the tug'], orbit: ['tug', 'Back to the tug'] }[MISSION];

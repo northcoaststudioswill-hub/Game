@@ -117,6 +117,15 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 @keyframes coachin{from{opacity:0;transform:translateX(-50%) scale(1.25)}}
 .b.call{background:#ffb347d0!important;border-color:#fff!important;opacity:1!important;animation:callp .5s ease-in-out infinite alternate}
 @keyframes callp{to{box-shadow:0 0 0 12px #ffb34744,0 0 26px #ffb347;transform:scale(1.1)}}
+#ffCard.low{top:auto;bottom:9%;font-size:min(3.4vw,22px);padding:7px 18px}
+#title.first:not(.chapters-open) h1,#title.first:not(.chapters-open) #tsub,#title.first:not(.chapters-open) #tblurb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#title.first:not(.chapters-open) #tkick,#title.first:not(.chapters-open) #ctl,#title.first:not(.chapters-open) #padPrompt{display:none!important}
+#title.first:not(.chapters-open){justify-content:flex-end!important;align-content:end!important;padding-bottom:max(5vh,env(safe-area-inset-bottom))}
+#title.diving{pointer-events:none}#title.diving>*{opacity:0!important;transition:opacity .25s}
+#dive{position:fixed;inset:0;z-index:40;background:#d9cda8;opacity:0;pointer-events:none}
+#titleDrop{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(#0000 30%,#0006);pointer-events:none}
+#titleDrop b{font-family:var(--sign,inherit);font-weight:700;text-transform:uppercase;color:#14110d;font-size:min(9.4vw,96px);letter-spacing:.04em;opacity:0;transform:scale(1.12);transition:opacity .25s,transform 4.5s cubic-bezier(.1,.7,.2,1),letter-spacing 4.5s cubic-bezier(.1,.7,.2,1);white-space:nowrap}
+#titleDrop.on b{opacity:1;transform:none;letter-spacing:.12em}
 /* a staged moment: nothing on screen but the picture and the line */
 .cine #hp,.cine #count,.cine #obj,.cine #haul,.cine #stick,.cine #bR,.cine #hint,.cine #tip,.cine .b:not(.call){opacity:0!important;pointer-events:none}
 @media (max-width:520px) and (orientation:portrait){#coach{white-space:normal;width:82vw;top:30%}}

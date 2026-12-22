@@ -247,13 +247,14 @@ if (HB && !LD) {
     if (d > 0) { const k = smooth(0, 50, d), n = fbm(x * .014, z * .014); h = k * (2.5 + 11 * n) + smooth(0, 20, d) * Math.sin(x * .11 + z * .05 + n * 6) * (.6 + 1.4 * n); }
     if (HL) h = lerp(h, -2.6, smooth(20.5, 34, x));
     if (CO) h = lerp(h, -46, smooth(-101, -160, z)); // the edge: the land falls away and the storm wall stands clear from its foot up
+    if (CO) h -= 26 * smooth(-54.5, -60, z) * (1 - smooth(-70, -75, z)); // the cut: bare rock and a long way down, crossed by one bridge (22c dresses the sides)
     return h - .04; };
   TERRA.h = hgt;
   const S = COARSE ? 150 : 210, geo = new THREE.PlaneGeometry(900, 900, S, S); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, -60);
   const P = geo.attributes.position, col = new Float32Array(P.count * 3), salt = new THREE.Color(1.32, 1.27, 1.12), wet = new THREE.Color(.62, .6, .52), c = new THREE.Color();
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), y = hgt(x, z); P.setY(i, y);
     const sn = fbm(x * .05 + 40, z * .05), shore = HL ? smooth(15, 21, x) * (1 - smooth(23, 27, x)) : 0;
-    c.setRGB(1, 1, 1).lerp(salt, clamp(smooth(.58, .72, sn) * .8 + shore * .7, 0, 1)).lerp(wet, smooth(-.5, -2, y) * .6).multiplyScalar(.85 + fbm(x * .2, z * .2) * .3); col.set([c.r, c.g, c.b], i * 3); }
+    c.setRGB(1, 1, 1).lerp(salt, clamp(smooth(.58, .72, sn) * .8 + shore * .7, 0, 1)).lerp(wet, smooth(-.5, -2, y) * .6).multiplyScalar(.85 + fbm(x * .2, z * .2) * .3); if (CO && z > -80 && z < -50) c.multiplyScalar(lerp(1, .1, smooth(-1, -9, y))); col.set([c.r, c.g, c.b], i * 3); }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
   const gt = TEX.ground.clone(); gt.needsUpdate = true; gt.repeat.set(150, 150);
   TERRA.mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: gt, vertexColors: true, roughness: 1, metalness: 0 })); TERRA.mesh.receiveShadow = true; scene.add(TERRA.mesh);

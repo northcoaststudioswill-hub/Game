@@ -14,6 +14,7 @@ deryaA = spawnAlly('DERYA', { suit: 0x1e6a6a, trim: 0x203034, visor: 0x40fff0, s
 $('start').disabled = false; $('start').textContent = MD.go;
 // ---- the main menu: Play or Continue, New game, Chapter select, Settings
 { const hasSave = !!(SAVE.at || SAVE.coldOpen), T = $('title');
+  T.classList.toggle('first', CO && !hasSave); // a first game: no name yet. The cold open earns it, and says it at the end
   $('start').textContent = hasSave ? 'Continue' : 'Play'; $('tnew').hidden = !hasSave;
   const focus = id => { if (window.QB_GP && QB_GP.GP.on) QB_GP.setFocus($(id) || null); };
   $('tchap').onclick = () => { T.classList.add('chapters-open'); SFX.ui(); focus('tchapBack'); T.scrollTop = 0; };

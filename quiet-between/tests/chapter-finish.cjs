@@ -4,6 +4,7 @@
 //   node ../tests/chapter-finish.cjs 8765 harbor terra          (just these)
 //   LOG=1 prints the autopilot's whole log · REAL=1 plays at normal speed with drawing on · SEED=7 · CHOICE=last|0|1 · SHOT=dir keeps
 //   a picture of the last frame · SAVE='{"tug":{}}' adds to the starting save · MAX=1500 game seconds before giving up
+//   NOVICE=1 plays like a first-timer (slow, misses most dodges, rarely sprints)
 //   LOSE=1 loses every fight once before winning it · SLOW=1 hears every line out before moving on · LOOT=n picks up n things first
 //   RELOAD=60 reloads the page once, 60 game seconds in, and plays on from what the save remembers · DROP=drop-daily takes that terminal on the tug
 //   CHAIN=20 plays on from the first chapter named through the game's own buttons and hand-overs, carrying the save, for 20 chapters
@@ -18,7 +19,7 @@ const mmss = t => { const s = Math.round(t); return `${Math.floor(s / 60)}:${Str
     p.on('pageerror', e => errs.push(e.message + ' @' + ((e.stack || '').split('\n')[1] || '').trim().slice(0, 90))); p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 160)); });
     const save = carry || { coldOpen: 1, onboarded: 1, tutDone: 1, weekDone: 1, hours: 300, ...JSON.parse(E.SAVE || '{}') }; await p.addInitScript(sim); await p.addInitScript(s => { if (!localStorage.getItem('qb-save')) localStorage.setItem('qb-save', s); }, JSON.stringify(save));
     const start = async () => { await p.waitForFunction(() => window.QB && !document.getElementById('start').disabled, null, { timeout: 240000 }); if (!E.REAL) await p.evaluate(s => QBSIM.takeOver(s), SEED); await p.evaluate(() => document.getElementById('start').click());
-      if (E.REAL) await p.waitForFunction(() => QB.G.phase === 'play', null, { timeout: 120000 }); await p.evaluate(c => { window.BOTCFG = c; }, { choice: E.CHOICE === undefined ? 0 : E.CHOICE, loot: E.LOOT === undefined ? 3 : +E.LOOT, lose: !!E.LOSE, slow: !!E.SLOW, drop: E.DROP }); await p.evaluate(bot); };
+      if (E.REAL) await p.waitForFunction(() => QB.G.phase === 'play', null, { timeout: 120000 }); await p.evaluate(c => { window.BOTCFG = c; }, { choice: E.CHOICE === undefined ? 0 : E.CHOICE, loot: E.LOOT === undefined ? 3 : +E.LOOT, lose: !!E.LOSE, novice: !!E.NOVICE, slow: !!E.SLOW, drop: E.DROP }); await p.evaluate(bot); };
     let how = '', s = null, tot = 0, downs = 0, seen = 0, beaten = 0, reloads = 0, n = 0, quiet = [], w0 = Date.now(), shown = 0;
     const flush = async () => { if (!E.LOG) return; const L = await p.evaluate(k => BOT.L.slice(k), shown).catch(() => []); shown += L.length; for (const l of L) console.log('   ' + l); };
     try { await p.goto(`http://localhost:${PORT}/index.html?nocine#${h}`); await start();

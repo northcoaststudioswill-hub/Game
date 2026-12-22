@@ -111,14 +111,14 @@ export function start(ctx) {
   // ---- the opening: a short flight round Meridian before the title shows (once a session; any button, key or tap skips).
   // Three shots: along the turning hull; round to the forward cap and the Berth Hall's window; back and up until Harbor
   // fills the bottom of the frame, settling into the title's own drift. Positions are in Meridian's frame (x along the drum).
-  const CINE = window.QB_CINE = { on: false, t: 0, len: 17 };
+  const CINE = window.QB_CINE = { on: false, t: 0, len: 11.6 };
   const SHOTS = [
-    { t0: 0, t1: 6.2, p0: [40, 41, 27], p1: [-8, 38, 31], q0: [-22, 20, -4], q1: [-62, 16, -6] },
-    { t0: 6.2, t1: 11.4, p0: [112, 40, 62], p1: [96, 30, 44], q0: [44, 0, 0], q1: [48, 3, 0] },
-    { t0: 11.4, t1: 17, p0: [74, 34, 74], p1: null, q0: [22, 0, 0], q1: null }];
-  const LINES = [[.8, 5.7, 'Meridian. Six voyage ships, welded end to end.'],
-    [6.6, 11, 'Twenty kilometres of patched hull, turning once every two minutes. Six hundred thousand people live on the inside of it.'],
-    [11.8, 16.4, 'And below her, Harbor: the world they crossed ten light-years to settle, and gave up on nearly three hundred years ago.']];
+    { t0: 0, t1: 4.2, p0: [40, 41, 27], p1: [-8, 38, 31], q0: [-22, 20, -4], q1: [-62, 16, -6] },
+    { t0: 4.2, t1: 7.8, p0: [112, 40, 62], p1: [96, 30, 44], q0: [44, 0, 0], q1: [48, 3, 0] },
+    { t0: 7.8, t1: 11.6, p0: [74, 34, 74], p1: null, q0: [22, 0, 0], q1: null }];
+  const LINES = [[.6, 4, 'Meridian. Six hundred thousand people, in six old ships welded end to end.'],
+    [4.5, 7.6, 'They crossed ten light-years to live on the world below her.'],
+    [8.1, 11.3, 'They gave up on it nearly three hundred years ago. It\'s called Harbor.']];
   const ease = k => k * k * (3 - 2 * k), V = (a) => M.localToWorld(new THREE.Vector3(...a)), _p = new THREE.Vector3(), _q = new THREE.Vector3();
   let capEl = null, barsEl = null, skipEl = null, fadeEl = null;
   function cineEnd() { if (!CINE.on) return; CINE.on = false; document.documentElement.classList.remove('cine');
@@ -129,7 +129,7 @@ export function start(ctx) {
     CINE.on = true; try { sessionStorage.setItem('qb-cine', '1'); } catch (e) { }
     document.documentElement.classList.add('cine');
     const mk = (id, html) => { const el = document.createElement('div'); el.id = id; el.innerHTML = html; document.body.appendChild(el); return el; };
-    barsEl = mk('cineBars', '<i></i><i></i>'); capEl = mk('cineCap', ''); skipEl = mk('cineSkip', 'Any button · skip'); fadeEl = mk('cineFade', '');
+    barsEl = mk('cineBars', '<i></i><i></i>'); capEl = mk('cineCap', ''); skipEl = mk('cineSkip', matchMedia('(pointer: coarse)').matches ? 'Tap to skip' : 'Any button · skip'); fadeEl = mk('cineFade', '');
     // any key, click or tap skips; it doesn't also press whatever the title has focused
     const eat = e => { if (!CINE.on) return; e.preventDefault(); e.stopImmediatePropagation(); cineEnd(); };
     addEventListener('keydown', eat, { capture: true }); addEventListener('pointerdown', eat, { capture: true });
@@ -137,7 +137,7 @@ export function start(ctx) {
   } else document.documentElement.classList.remove('cine');
 
   // the drawing: while the title is up, this scene replaces the level's
-  let t = 0, last = performance.now();
+  let t = 0, last = performance.now(), dive = null;
   ctx.TITLE_VIEW = () => {
     const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now; t += dt;
     drum.rotation.x += SPIN * dt; // the hull turns about the axis; the Spine and docks stay put
@@ -155,13 +155,17 @@ export function start(ctx) {
       // a quick dip to black at each cut
       const cut = SHOTS.slice(1).reduce((m, s) => Math.min(m, Math.abs(ct - s.t0)), 9); fadeEl.style.opacity = cut < .35 ? 1 - cut / .35 : ct < .6 ? 1 - ct / .6 : 0;
       const line = LINES.find(([a0, a1]) => ct > a0 && ct < a1); capEl.textContent = line ? line[2] : ''; capEl.classList.toggle('on', !!line);
-      skipEl.classList.toggle('on', ct > 1.2);
+      skipEl.classList.toggle('on', ct > .8);
       if (ct >= CINE.len) cineEnd();
     }
+    if (dive) { // Play, for somebody who has never played: straight down through the cloud and into the fight
+      dive.t += dt; const k = Math.min(1, dive.t / 1.25), c = planet.getWorldPosition(new THREE.Vector3()), r = (planet.geometry.parameters.radius || 1) * planet.getWorldScale(_q).x, d = cam.position.clone().sub(c), alt = d.length() - r;
+      cam.position.copy(c).addScaledVector(d.normalize(), r + alt * (1 - .97 * k * k * k)); _q.set(0, -10 * wide, 0).lerp(c, Math.min(1, k * 1.6)); cam.lookAt(_q); cam.rotateZ(k * k * .5); dive.el.style.opacity = Math.max(0, (k - .45) / .5);
+      if (k >= 1) { const D = dive; dive = null; D.done(); D.el.style.transition = 'opacity .5s'; requestAnimationFrame(() => requestAnimationFrame(() => { D.el.style.opacity = 0; })); setTimeout(() => D.el.remove(), 900); return true; } }
     cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
     renderer.setRenderTarget(null); renderer.render(scene, cam);
     return true;
   };
   document.documentElement.classList.add('title-space');
-  window.QB_TITLE = { scene, cam, planet, M }; // for scripted checks
+  window.QB_TITLE = { scene, cam, planet, M, dive(done) { if (dive) return; const el = document.createElement('div'); el.id = 'dive'; document.body.appendChild(el); dive = { t: 0, done, el }; } }; // for scripted checks
 }

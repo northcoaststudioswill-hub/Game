@@ -4,7 +4,7 @@
 //   BOT.L        the log: objectives, lines, choices, downs, no-progress notes
 //   BOT.stats()  downs, enemies fought, longest quiet stretches, and what it is trying to do
 //   window.BOTCFG = { choice: 0 | 'last' | n, loot: how many bits of salvage to pick up first, lose: true to lose every fight once, slow: true to
-//   hear every line out before moving on }
+//   hear every line out before moving on, novice: true for a first-time player }
 window.BOT = (() => {
   const CFG = Object.assign({ choice: 0, loot: 3 }, window.BOTCFG || {}), L = [], M = QB.MISSION, $ = id => document.getElementById(id), now = () => QB.G.t || 0;
   const log = s => { L.push(`[${now().toFixed(1)}] ${s}`); };
@@ -35,6 +35,7 @@ window.BOT = (() => {
   function steer(tx, tz, sprint) { const p = QB.player, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz) || 1, y = QB.camYaw, m = d < .5 && !sprint ? Math.max(.45, d / .5) : 1;
     const fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y);
     QB.stick.x = (dx * rx + dz * rz) / d * m; QB.stick.y = (dx * fx + dz * fz) / d * m; QB.G.sprintHeld = !!sprint; }
+  const running_ = () => !!(window.COS && COS.run && COS.run.on && now() % 6 > 1.5);
   function halt() { QB.stick.x = QB.stick.y = 0; QB.G.sprintHeld = false; }
   // walk to within `reach` of a point; true when there
   function go(x, z, reach = 1, hurry = true) {
@@ -45,7 +46,7 @@ window.BOT = (() => {
     if (!k) k = Math.min(1, P.length - 1); if (k > 1) P.splice(0, k - 1);
     const [tx, tz] = P[Math.min(1, P.length - 1)], td = Math.hypot(tx - p.x, tz - p.z);
     if (P.length <= 2 && td < .25) { halt(); if (!plan.got && plan.short > .5 && waitNote !== goalNote) { waitNote = goalNote; log(`  waiting: no way through to ${x.toFixed(1)},${z.toFixed(1)} yet (${plan.short.toFixed(1)} m short at ${p.x.toFixed(1)},${p.z.toFixed(1)})`); } return false; }
-    steer(tx, tz, hurry && td > 3.2 && (p.stam === undefined || p.stam > .25)); return false; }
+    steer(tx, tz, hurry && (!CFG.novice || running_()) && td > 3.2 && (p.stam === undefined || p.stam > .25)); return false; }
   function note(s) { if (s !== goalNote) { goalNote = s; waitNote = ''; log('  ' + s); } }
 
   // ---- using things
@@ -67,11 +68,13 @@ window.BOT = (() => {
   // ---- fighting
   // CFG.lose: stand there and lose the first try at every fight, then win it: finds what a restart throws away
   const lost = {}, lose = {};
+  // CFG.novice: someone who has never played. Half a second behind, dodges one swing in three, taps slowly, stands about when the objective changes, seldom sprints
+  const nov = {}; const roll = (e, odds) => { const k = e.state + '|' + Math.round(((now() - e.st) || 0) * 4); if (e.__rk !== k) { e.__rk = k; e.__rv = Math.random() < odds; } return e.__rv; };
   function fight(near, d) { const p = QB.player, e = near, E = QB.G.enc; if (CFG.lose && E && !E.done && !lost[E.id]) { const L0 = lose[E.id] = lose[E.id] || { t: now(), n: deaths }; if (deaths > L0.n) lost[E.id] = 1; else if (now() - L0.t > 60) { lost[E.id] = 1; log('  ' + E.id + ' could not put her down in a minute'); } else return halt(); } p.yaw = Math.atan2(e.x - p.x, e.z - p.z); const wind = e.T.windup || .4;
     const threat = QB.enemies.find(q => q.alive && q.state === 'windup' && Math.hypot(q.x - p.x, q.z - p.z) < 2.9 && q.st > (q.T.windup || .4) * .5) || QB.enemies.find(q => q.alive && q.chg && q.chg.t > .6 && Math.hypot(q.x - p.x, q.z - p.z) < 9);
-    if (threat && now() > (fight.dodge || 0)) { fight.dodge = now() + .5; const a = Math.atan2(threat.x - p.x, threat.z - p.z) + (threat.chg ? Math.PI / 2 : Math.PI); steer(p.x + Math.sin(a) * 3, p.z + Math.cos(a) * 3, false); QB.press('dodge'); return; }
+    if (threat && now() > (fight.dodge || 0) && (!CFG.novice || roll(threat, .34))) { fight.dodge = now() + .5; const a = Math.atan2(threat.x - p.x, threat.z - p.z) + (threat.chg ? Math.PI / 2 : Math.PI); steer(p.x + Math.sin(a) * 3, p.z + Math.cos(a) * 3, false); QB.press('dodge'); return; }
     if (d > 1.45) { if (clear(p.x, p.z, e.x, e.z)) { if (now() < unstick) return steer(p.x + side * 3, p.z + .5, false); steer(e.x, e.z, d > 5 && !e.T.ranged); } else go(e.x, e.z, 1.2, d > 5); return; }
-    halt(); if (now() > nextAtk) { QB.press(e.state === 'stagger' && e.hp > 16 ? 'shove' : 'atk'); nextAtk = now() + .32; } }
+    halt(); if (now() > nextAtk) { QB.press(e.state === 'stagger' && e.hp > 16 ? 'shove' : 'atk'); nextAtk = now() + (CFG.novice ? .5 + Math.random() * .5 : .32); } }
 
   // ---- what each chapter asks for, in the order its objectives ask for it. Every entry is a thing the player is told about.
   const near2 = (x, z, r) => Math.hypot(QB.player.x - x, QB.player.z - z) < r;
@@ -139,12 +142,13 @@ window.BOT = (() => {
 
   function tick() {
     const G = QB.G, p = QB.player, dt = now() - prevT; prevT = now(); G.useHeld = false;
-    const o = ($('obj') || {}).textContent || ''; if (o && o !== lastObj) { if (o.replace(/[\d:]+/g, '') !== lastObj.replace(/[\d:]+/g, '')) { event('objective'); log('OBJECTIVE ' + o); } lastObj = o; }
+    const o = ($('obj') || {}).textContent || ''; if (o && o !== lastObj) { if (o.replace(/[\d:]+/g, '') !== lastObj.replace(/[\d:]+/g, '')) { event('objective'); log('OBJECTIVE ' + o); if (CFG.novice && !running_()) nov.wait = now() + 2; } lastObj = o; }
     const c = ($('cap') || {}).textContent || ''; if (c && c !== lastCap) { lastCap = c; event('line'); log('  say: ' + c.slice(0, 130)); }
     const h = ($('hint') || {}).textContent || ''; if (h && h !== lastHint) { lastHint = h; log('  hint: ' + h.slice(0, 90)); }
     for (const e of QB.enemies) { if (!seen.has(e)) { seen.add(e); } if (!e.alive || e.fled) beaten.add(e); if (e.alive && !free(e.x, e.z, .05) && !e.outside && !e.thru) { e.__out = (e.__out || 0) + dt; if (e.__out > 2 && !e.__said) { e.__said = 1; log(`  OUTSIDE: ${e.type} standing outside the walkable floor at ${e.x.toFixed(1)},${e.z.toFixed(1)} state ${e.state}`); } } else e.__out = 0; }
     if ($('dead') && !$('dead').hidden) { halt(); if (deadT === null) { deadT = now(); deaths++; event('down'); log(`DOWN (${deaths}) at ${p.x.toFixed(1)},${p.z.toFixed(1)} in ${G.enc ? G.enc.id + (G.enc.done ? ' (over)' : '') : 'no fight'} · enemies ${QB.enemies.filter(e => e.alive).length} · "${($('deadline') || {}).textContent || ''}"`); deadT = performance.now(); } else if (performance.now() - deadT > 1500) { deadT = null; $('retry').click(); } return; }
     deadT = null;
+    if (CFG.novice && now() < (nov.wait || 0) && !QB.enemies.some(e => e.alive && Math.hypot(e.x - p.x, e.z - p.z) < 5)) { halt(); return; }
     const ch = $('choice'); if (ch && !ch.hidden) { halt(); if (!choiceT) choiceT = performance.now(); if (performance.now() - choiceT < 1200) return; const os = [...ch.querySelectorAll('.opt,button')].filter(b => !b.disabled); if (os.length) { const k = CFG.choice === 'last' ? os.length - 1 : Math.min(+CFG.choice || 0, os.length - 1); log('CHOICE ' + (($('chq') || {}).textContent || '').slice(0, 120) + ' -> ' + os[k].textContent.slice(0, 70)); event('choice'); choiceT = 0; os[k].click(); } return; } choiceT = 0;
     if (G.phase !== 'play' || G.paused) { halt(); return; }
     if ($('panel') && !$('panel').hidden) return panel();
