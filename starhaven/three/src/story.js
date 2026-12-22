@@ -490,6 +490,7 @@
   St.jumpDawn = () => run(dawnArrive);   // for tests: straight to the top of the Stair
   async function dawnArrive() {
     S.dawn.build(); const a = A(), p = a.player, D = DZ(); S.save.reach('jumpDawn');
+    F.painted = null;   // (kept from last time in the save: she has not painted for him yet, this time, or he has nothing left to ask and the story stops here)
     St.step = 'dawnhold'; St.forceHour = null; F.armed = 0;
     for (const n of a.npcs) { n.hidden = true; n.walkTo = null; }   // (and nobody still walking to somewhere in the last place: Rowan was, up the Stair, and was gone from his own welcome)
     for (const w of a.wolves) if (!w.gone) { w.gone = true; S.gfx.scene.remove(w.g); } S.ui.boss(null); S.cam.lock = null;
@@ -541,7 +542,8 @@
   async function talkMaid(n) {
     if (F.dressed) { await lines([['maid', 'You look like you were born to it, my lady.', 'smile'], ['wren', 'I was born in a cottage with a hole in the roof.']]); return; }
     await lines([['maid', 'My lady Aurelle. Arms up, if you please. Those boots will have to go, I\'m afraid. And the bow.', 'smile'], ['wren', 'It was my father\'s.', 'sad'], ['maid', 'Then I\'ll keep it somewhere safe. Nothing in the Dawnhold is ever lost.']]);
-    await S.ui.fade(true); A().dressPlayer(AURELLE); if (S.dawn.gown) S.dawn.gown.visible = false;
+    await S.ui.fade(true); { const r = A().npcs.find(q => q.id === 'rowan'); if (r && r.walkTo) { r.pos.set(r.walkTo.x, 0, r.walkTo.z); r.walkTo = null; r.yaw = -Math.PI / 2; } }   // dressing takes time: he is on his terrace by now, however quickly she goes to him
+    A().dressPlayer(AURELLE); if (S.dawn.gown) S.dawn.gown.visible = false;
     // a tall gilt mirror on a stand; she sees herself, and turns, once, the way you do in a new dress
     { const D = DZ(), p = A().player; p.pos.set(-15.4, 0, D + 4.6); p.yaw = -0.6; const mx = -15.4 + Math.sin(-0.6) * 1.6, mz = D + 4.6 + Math.cos(-0.6) * 1.6;
       if (!S.dawn.mirror) { const g = new THREE.Group(); g.position.set(mx, 0, mz); g.rotation.y = -0.6 + Math.PI; S.gfx.scene.add(g); S.dawn.mirror = g;
@@ -840,7 +842,7 @@
     await theRoof(); });
   async function ch1Begin() {
     const a = A(), p = a.player; S.dawn.build(); const D = DZ(); S.save.reach('jumpCh1');
-    St.step = 'ch1'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; F.dressed = 1; F.ranDark = 1; p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = !St.busy;
+    F.mural = null; St.step = 'ch1'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; F.dressed = 1; F.ranDark = 1; p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = !St.busy;
     for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0; setButtons(false);
     A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; S.ui.wings();
     await S.ui.page('CHAPTER 1 · ASHES', null, 'Three months in the Dawnhold, where it is always morning. She paints the winter wood, over and over, and wears the name Aurelle like a borrowed coat. Then, one morning that is exactly like every other morning, someone comes to collect a debt.');
