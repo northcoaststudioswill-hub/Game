@@ -184,9 +184,9 @@ export class FollowCam {
     // up on the roofs: further back, looking a little down and ahead of her, so the next edge is in the picture
     const up = auto?.up || 0; this.up = (this.up || 0) + (up - (this.up || 0)) * ease(1.6, dt); this.far = (this.far || 0) + ((auto?.vista || 0) - (this.far || 0)) * ease(0.7, dt);
     if (snap) { this.up = up; this.far = 0; }
-    const dist = Math.min(this.zoomed * (1 + 0.14 * this.run + 0.16 * this.up + 0.75 * this.far), room ? room.camDist : 99);
+    const dist = Math.min(this.zoomed * (1 + 0.14 * this.run + 0.16 * this.up + 0.75 * this.far), room ? room.camDist : auto?.near || 99);
     const lead = (this.lead ||= new THREE.Vector3()), on = this.up * (auto?.moving ? 1 : 0.25) * 1.15; if (auto) lead.x += (Math.sin(auto.yaw) * on - lead.x) * ease(2.2, dt), lead.z += (Math.cos(auto.yaw) * on - lead.z) * ease(2.2, dt);
-    if (this.up > 0.01) this._focus.copy(focus).add(lead); else this._focus.copy(focus);
+    if (this.up > 0.01) { const n = Math.hypot(lead.x, lead.z), f = n > 0.05 ? Math.min(1, Math.max(0, this.world.rayLimit(focus, lead.x / n, 0, lead.z / n, n + 0.4, 0.1) - 0.4) / n) : 0; this.room = (this.room ?? 1) + (f - (this.room ?? 1)) * ease(f < (this.room ?? 1) ? 16 : 2, dt); this._focus.copy(focus).addScaledVector(lead, this.room); } else this._focus.copy(focus);
     if (this.idle > 1.1 && auto && !room) { const want = auto.pitch ?? null; if (want !== null) { this.pitch += (want - this.pitch) * ease(0.9, dt); this.tipped = true; } else if (this.tipped) { this.pitch += (0.23 - this.pitch) * ease(1.2, dt); if (Math.abs(this.pitch - 0.23) < 0.02) this.tipped = false; } } else if (this.idle < 0.05 && !up) this.tipped = false;
     const side = this.camera.aspect > 1 ? 0.2 + 0.075 * Math.min(dist, 6) : 0; // portrait screens keep her centred
     this.fall = auto?.fall || 0; this._place(dt, this._focus, this.yaw, this.pitch, dist, 0.3, side, snap);

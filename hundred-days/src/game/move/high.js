@@ -136,7 +136,7 @@ export class High {
       update: () => {
         B.wait = 1e9; const p = G.player.pos, d = B.p.distanceTo(p); if (!told && (d < 26 || G.frame % 600 === 0)) { told = true; G.toast(LINES.bird[0]); }
         this.run.mark = d < 40 || told ? B.p : null; if (B.t < 1) return;
-        if (i < 3 && d < 2.5) { i++; this.world.birds._fly(B, perch[i].clone(), true); G.toast(LINES.bird[i]); G.sound.fx?.('wings', { gain: 0.5 }); this._ready(); }
+        if (i < 3 && d < 2.5) { i++; this.world.birds._fly(B, perch[i].clone(), true); G.toast(LINES.bird[i], { now: true }); G.sound.fx?.('wings', { gain: 0.5 }); this._ready(); }
       },
       prompt: (p) => (i === 3 && B.t >= 1 && B.p.distanceTo(p) < 1.7 ? { label: 'Take the letter off its leg', act: () => { S.bird = 2; const r = this.run; this.run = null; r.stop(); G.openPanel('Number nine', 'Posted in the spring, in Anselm’s writing', LINES.letter); G.sound.fx?.('paper', { gain: 0.5 }); G.save(); } } : null),
       stop: () => { B.wait = 6; },
@@ -154,16 +154,17 @@ export class High {
     G.fadeOut(() => {
       const P = G.player, yaw = this.R.climbs.find((q) => q.id === K.legs[0][3]).yaw; this._ready(); const s = V(Math.cos(yaw), 0, -Math.sin(yaw)), back = V(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(-0.7);
       this.world.resolve(P.body.pos.copy(foot).add(back).addScaledVector(s, 0.7), 0.1); P.body.pos.copy(foot).add(back).addScaledVector(s, 0.6); P.body.pos.y = 0; P.move.reset(); P.move.aloft = !this.world.inWalkable(P.pos.x, P.pos.z, 0.1); P.body.yaw = yaw; P.state = 'free'; G.cam.yaw = yaw + Math.PI + 0.4; G.cam.cur = null;
-      const start = foot.clone().addScaledVector(s, -0.25), drop = this._lift(c, start, yaw), T = this._track(K.legs, start), end = T.end, k = K.pace * (1 - Math.min(0.12, G.day * 0.0016)) * T.time; let t = -2.4, said = 0, over = 0; S.races++;
+      const start = foot.clone().addScaledVector(s, -0.25), drop = this._lift(c, start, yaw), T = this._track(K.legs, start), end = T.end, k = K.pace * (1 - Math.min(0.12, G.day * 0.0016)) * T.time; let t = -2.4, said = 0, over = 0; S.races++; const by = [...K.by.map(([x, z]) => V(x, this.F.floor(x, z, 40), z)), end];
       this.run = {
-        name: 'Finish', mark: end, task: `Race Tamsin over the tops, to ${K.to}.`,
+        name: by.length > 1 ? 'This way' : 'Finish', mark: by[0], task: `Race Tamsin over the tops, to ${K.to}.`,
         update: (dt) => {
           t += dt; if (over) { over += dt; if (over > 7 || flat(P.pos, c.pos) > 18) { this.run = null; drop(); } return; }
-          if (t > -1.2 && !said) { said = 1; G.toast('Steady…'); G.rumble(0, 0.3, 90); } if (t > 0 && said === 1) { said = 2; G.toast('Go!'); G.rumble(0.3, 0.7, 220); }
+          if (t > -1.2 && !said) { said = 1; G.toast('Steady…', { now: true }); G.rumble(0, 0.3, 90); } if (t > 0 && said === 1) { said = 2; G.toast('Go!', { now: true }); G.rumble(0.3, 0.7, 220); }
           const u = Math.max(0, t) * (T.time / k); this._follow(c, T, u); const left = Math.max(0, 1 - u / T.time);
           this.hud({ title: `To ${K.to}`, text: `${t < 0 ? 'Wait for it' : `Tamsin has ${Math.ceil(left * k)} s to go`}`, frac: left, tone: left < 0.25 ? 'warn' : null });
-          const won = t > 0 && P.pos.distanceTo(end) < 2, lost = u >= T.time; if (!won && !lost) return;
-          over = 0.01; this.hud(null); this.run.mark = null; if (won) { S.wins++; S.best[n] = Math.min(S.best[n] || 999, Math.round(t * 10) / 10); } G.bond(c, won ? 2.5 : 2, 'race'); c.env.loose = 0; c.env.reach = null; c.body.play('idle', { fade: 0.3 }); c.body.overlay(won ? 'laugh' : 'celebrate', 0.3); G.later(2500, () => c.body.overlay(null, 0.5)); G.toast(`Tamsin: “${LINES.race[won ? 'won' : 'lost'][n]}”`); G.sound.voice(c.dna.seed, 5, 0.07); G.save();
+          if (by.length > 1 && t > 0 && flat(P.pos, by[0]) < 3.6 && Math.abs(P.pos.y - by[0].y) < 2.5) { by.shift(); this.run.mark = by[0]; if (by.length === 1) this.run.name = 'Finish'; G.sound.click(); G.rumble(0.1, 0.4, 120); }
+          const won = t > 0 && by.length === 1 && P.pos.distanceTo(end) < 2, lost = u >= T.time; if (!won && !lost) return;
+          over = 0.01; this.hud(null); this.run.mark = null; if (won) { S.wins++; S.best[n] = Math.min(S.best[n] || 999, Math.round(t * 10) / 10); } G.bond(c, won ? 2.5 : 2, 'race'); c.env.loose = 0; c.env.reach = null; c.body.play('idle', { fade: 0.3 }); c.body.overlay(won ? 'laugh' : 'celebrate', 0.3); G.later(2500, () => c.body.overlay(null, 0.5)); this.last = { n, t, k, won }; G.toast(`Tamsin: “${LINES.race[won ? 'won' : 'lost'][n]}”`); G.sound.voice(c.dna.seed, 5, 0.07); G.save();
         }, stop: () => { this.hud(null); drop(); },
       };
     });
@@ -206,7 +207,7 @@ export class High {
           this.hud({ title: sees ? 'Keep off the street' : P.pos.y < 1.4 ? 'Get up on the roofs' : 'Unseen', text: d > 20 ? 'You’re losing them' : `Penwick is ${Math.round(d)} m off`, frac: 1 - sus, tone: sus > 0.45 || away > 3 ? 'warn' : null });
           const to = way[i + 1]; if (wait > 0) { wait -= dt; turn += dt; if (i && wait > 1) c.body.yaw += Math.sin(turn * 1.7) * dt * 1.9; if (c.body.anim.base.name !== 'idle') c.body.play('idle', { fade: 0.3 }); return; }
           const y = Math.atan2(to.x - c.pos.x, to.z - c.pos.z); c.body.yaw += wrap(y - c.body.yaw) * Math.min(1, dt * 5); if (c.body.anim.base.name !== 'walk') c.body.play('walk', { fade: 0.3 }); const v = 1.25 * dt; c.body.pos.x += Math.sin(y) * v; c.body.pos.z += Math.cos(y) * v;
-          if (flat(c.pos, to) < 0.2) { i++; wait = i === 2 || i === 4 ? 6 : 3; if (i === way.length - 1) { phase = 1; c.body.setVisible(false); this.run.mark = chim; this.run.name = 'Chimney'; G.toast(L.inside); G.sound.fx?.('doorShut', { gain: 0.4 }); } }
+          if (flat(c.pos, to) < 0.2) { i++; wait = i === 2 || i === 4 ? 6 : 3; if (i === way.length - 1) { phase = 1; c.body.setVisible(false); this.run.mark = chim; this.run.name = 'Chimney'; G.toast(L.inside, { now: true }); G.sound.fx?.('doorShut', { gain: 0.4 }); } }
         },
         prompt: (p) => (phase === 1 && flat(p, chim) < 1.9 ? { label: 'Listen at the chimney', act: () => { this.end({ shadow: 'unseen' }); G.panel('Copperleaf', 'On the roof, by the warm chimney', L.heard, [['Go quietly', () => G.closeDialog()]]); } } : null),
         stop: () => { c.body.overlay(null, 0.3); drop(); },
@@ -219,11 +220,11 @@ export class High {
     const G = this.G, P = G.player, spots = [[8, -2.6, -3.0], [5, 0, -4.5], [2, -1.4, -4.5], [11, 0, -4.5]].map((q) => this.at(q)), lit = [], cap = 78; let flame = cap; G.toast(L.start); this.S.beacons = 0; this.S.spots = spots.map((s) => [s.x, s.y, s.z]);
     const finish = () => { const n = lit.length; this.S.beacons = n; this.end({ beacons: n === 4 ? 'all' : n ? 'some' : 'none' }); const w = G.campaign.c('rosamund'); if (w && !w.stopped && n) G.bond(w, n === 4 ? 3 : 1.5, 'lamps'); G.panel('The roof lights', n === 4 ? 'All four' : n ? `${['', 'One', 'Two', 'Three'][n]} of the four` : 'Out', n === 4 ? L.all : n ? L.some : L.none, [['Go down', () => G.closeDialog()]]); };
     this.run = {
-      beat, name: 'Roof light', task: 'Carry Rosamund’s flame over the roofs to the four old signal lamps.', fell: (m) => { flame -= Math.min(20, 5 + m * 1.6); G.toast(L.fell); },
+      beat, name: 'Roof light', task: 'Carry Rosamund’s flame over the roofs to the four old signal lamps.', fell: (m) => { flame -= Math.min(20, 5 + m * 1.6); G.toast(L.fell, { now: true }); },
       update: (dt) => {
         G.action.lamprun._hang?.('highLamp', 'hand_L', V(0, -0.1, 0), 1); flame -= dt * (1 + 0.25 * P.move.wet); const next = spots.filter((_, i) => !lit.includes(i)).sort((a, b) => a.distanceTo(P.pos) - b.distanceTo(P.pos))[0]; this.run.mark = next;
         this.hud({ title: `The flame · ${lit.length} of 4`, text: flame < 14 ? 'It’s guttering' : `${Math.ceil(flame)} s of it left`, frac: flame / cap, tone: flame < 14 ? 'warn' : null }); if (flame <= 0) { finish(); return; }
-        for (const [i, s] of spots.entries()) if (!lit.includes(i) && s.distanceTo(P.pos) < 1.7) { lit.push(i); this.S.beacons = lit.length; this.S.lit = [...lit]; flame = Math.min(cap, flame + 24); G.sound.kindle?.(lit.length); G.rumble(0.2, 0.5, 200); if (lit.length === 4) { finish(); return; } G.toast(L.lit[lit.length - 1]); }
+        for (const [i, s] of spots.entries()) if (!lit.includes(i) && s.distanceTo(P.pos) < 1.7) { lit.push(i); this.S.beacons = lit.length; this.S.lit = [...lit]; flame = Math.min(cap, flame + 24); G.sound.kindle?.(lit.length); G.rumble(0.2, 0.5, 200); if (lit.length === 4) { finish(); return; } G.toast(L.lit[lit.length - 1], { now: true }); }
       }, stop: () => { const l = G.action.lamprun.highLamp; if (l) l.visible = false; },
     };
   }

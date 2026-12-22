@@ -41,7 +41,7 @@ export function buildRoutes(W) {
   k.cast = cast;
 
   // two gables nobody had looked at from up here
-  for (const [i, y, h, D, fin] of [[1, 8.9, 1.7, 8.6, tint(F.brick, '#93584a')], [2, 6.5, 3.1, 9, tint(F.plaster, '#bc9861')]]) for (const s of [-1, 1]) { k.use(fin); const X = 3.8, p = [at(i, s * X, y, 0), at(i, s * X, y, -D), at(i, s * X, y + h, -D / 2)].map((v) => v.toArray()); k.tri3(...(s > 0 ? p : [p[1], p[0], p[2]])); }
+  for (const [i, y, h, D, fin] of [[1, 8.9, 1.7, 8.6, tint(F.brick, '#93584a')], [2, 6.5, 3.1, 9, tint(F.plaster, '#bc9861')]]) for (const s of [-1, 1]) { k.use(fin); const X = 3.8, p = [at(i, s * X, y, 0), at(i, s * X, y, -D), at(i, s * X, y + h, -D / 2)].map((v) => v.toArray()); k.tri3(...(s > 0 ? p : [p[1], p[0], p[2]])); if (i === 1) k.at(B[1].pos.x, 0, B[1].pos.z, B[1].yaw, () => k.box(s * 3.76, 8.8, -4.4, 0.12, 0.34, 8.8, 'lrfk')); }
 
   // and a coping round the Watch House's flat roof, where the lead stopped short of the wall
   { const g = B[9]; k.at(g.pos.x, 0, g.pos.z, g.yaw, () => { k.use(tint(F.paint, '#a5a9aa', { r: 0.85 })); for (const s of [-1, 1]) k.rbox(s * 3.74, 7.13, -4.6, 0.3, 0.34, 8.9, 0.02, true); k.rbox(0, 7.13, -8.88, 7.6, 0.34, 0.3, 0.02, true); }); }
@@ -59,10 +59,12 @@ export function buildRoutes(W) {
   climb('south-row', 'ladder', 18, [[-3.3, 0, 0.58], [-3.3, 6.12, 0.58]], IN);
   climb('west-row', 'ladder', 21, [[3.4, 0, 0.58], [3.4, 6.3, 0.58]], IN);
   climb('north-row', 'ladder', 27, [[3.4, 0, 0.58], [3.4, 6.3, 0.58]], IN);
+  climb('steps', 'ladder', 19, [[1.5, 0, 0.58], [1.5, 9.15, 0.58]], IN);
+  climb('gate', 'ladder', 13, [[-3.4, 0, 0.58], [-3.4, 8.95, 0.58]], IN);
   climb('east-row', 'ladder', 15, [[-3.4, 0, 0.58], [-3.4, 6.3, 0.58]], IN);
   // hoists: the loads that used to go up are long gone; the counterweights still come down
   climb('exchange', 'lift', 17, [[-2.9, 0.1, 0.95], [-2.9, 13.2, 0.95]], IN);
-  climb('canal', 'lift', 23, [[2.9, 0.1, 0.95], [2.9, 13.1, 0.95]], IN);
+  climb('canal', 'lift', 23, [[1.75, 0.1, 0.95], [1.75, 13.9, 0.95]], IN);
 
   /* ---------------- from roof to roof ---------------- */
   climb('r0', 'ladder', 14, [[4.12, 8.4, -4.2], [4.12, 12.45, -4.2]], Rt); // Rookery Row to the tall house
@@ -82,17 +84,20 @@ export function buildRoutes(W) {
 
   /* ---------------- over the streets ---------------- */
   span(k, R, at(0, -3.95, 8.72, -3.4), at(11, 4.2, 8.98, -3.4), 'plank');
-  span(k, R, at(5, 2.7, 9.42, -4.6), at(6, -3.6, 9.5, -4.6), 'pipe');
+  span(k, R, at(5, 2.7, 9.42, -5.6), at(6, -3.6, 9.15, -5.4), 'pipe');
   span(k, R, at(8, 3.9, 6.62, -3.0), null, 'jetty', at(9, -3.6, 7.2, -3.0), 2.75);
   span(k, R, at(9, -3.6, 7.3, -3.0), null, 'jetty', at(8, 3.9, 6.62, -3.0), 3.05, -0.55);
   const rope = (id, a, b, o = {}) => { const r = { id, a, b, sag: 0.02 * a.distanceTo(b), ...o }; R.ropes.push(r); line(k, r); };
-  rope('letters', at(2, 3.55, 11.4, -4.5), at(3, -2.0, 11.2, -4.0)); // Tallow House to The Slack Spring
+  rope('letters', at(2, 3.55, 11.65, -4.5), at(3, -2.0, 11.2, -4.0)); // Tallow House to The Slack Spring
   rope('answers', at(3, -2.0, 11.7, -2.6), at(2, 3.3, 9.9, -2.3)); // and back
   // the long lines, over the back lots from one street to the next
-  rope('south-east', at(17, 0, 17.95, -7.8), at(15, 0, 11.2, -5.2));
-  rope('south-west', at(19, 3.0, 13.6, -5.9), at(21, -2.25, 9.9, -7.3));
-  rope('east-north', at(13, -3.0, 13.4, -5.9), at(27, 2.25, 9.65, -7.3));
-  rope('west-north', at(23, 0.75, 16.65, -7.8), at(25, -3.0, 12.5, -7.3));
+  rope('south-east', at(17, 0, 18.0, -2.0), at(15, -0.5, 11.35, -5.0));
+  rope('south-west', at(19, 3.0, 13.7, -2.0), at(21, 1.5, 11.7, -4.4), { h: 3.1 });
+  rope('east-north', at(13, -3.0, 12.85, -0.8), at(27, -2.5, 10.85, -5.0), { h: 3.1 });
+  rope('west-north', at(23, 3.0, 15.05, -3.2), at(25, -2.5, 13.2, -2.0));
+  // and from the eaves down to the street, for whoever is in a hurry
+  rope('gate', V(37.4, 9.6, 3.5), V(43.8, 2.35, 0.4)); rope('towpath', V(-36.4, 9.6, 3.5), V(-42.3, 2.35, 0.4)); rope('barricade', V(3.5, 9.6, -37.4), V(0.4, 2.35, -43.8)); rope('north', V(-3.5, 12.4, -40.4), V(-0.4, 2.35, -45));
+  { const b = R.belfry, y = Math.atan2(2.4 - b.x, 14.4 - b.z); rope('bell', V(b.x + Math.sin(y) * 1.2, 13.45, b.z + Math.cos(y) * 1.2), V(2.4, 2.35, 14.4)); } // from under the bell to the market, right over everybody
 
   // the iron rails on the low walls are thin, but nobody goes through them
   for (const [i, side, d] of [[0, 1], [1, -1], [2, -1]]) { const a = [0, PI / 2, PI, -PI / 2][i], c = Math.cos(a), s = Math.sin(a); R.low.push({ x: c * 23.6 - s * 3.2 * side, z: s * 23.6 + c * 3.2 * side, c, s, hw: 3.75, hd: 0.16, y: 1.38 }); void d; }
@@ -179,7 +184,7 @@ function line(k, r) {
   const p = [], n = 14; for (let i = 0; i <= n; i++) { const v = onRope(r, i / n, V()); p.push([v.x, v.y, v.z]); }
   k.with({ chunk: r.len > 20 ? 'mid' : null, cast: false }, () => { k.use(tint(F.cloth, '#c2a673')); k.tube(p, 0.03, 5); });
   const yaw = Math.atan2(r.b.x - r.a.x, r.b.z - r.a.z);
-  for (const [q, s] of [[r.a, -1], [r.b, 1]]) k.at(q.x, q.y, q.z, yaw, () => { // the posts it is tied to
-    const h = 2.25 + (s < 0 ? 0.2 : 0.15); k.use(SPAR); k.box(0.5, -h / 2 + 0.15, s * 0.12, 0.13, h + 0.3, 0.13, 'lrtfk'); k.at(0.5, -0.65, s * 0.55, 0, () => k.box(0, 0, 0, 0.09, 1.75, 0.09, 'lrfk'), s * 0.55); k.box(0.2, 0.06, s * 0.12, 0.72, 0.1, 0.1, 'lrtbfk'); k.use(F.iron); k.ball(0, 0.0, s * 0.03, 0.075, 8); if (s < 0) k.at(0.5, -0.75, -0.2, PI, () => plate(k, 0));
+  for (const [q, s] of [[r.a, -1], [r.b, 1]]) if (!(r.id === 'bell' && s < 0)) k.at(q.x, q.y, q.z, yaw, () => { // the posts it is tied to
+    const h = (s < 0 ? r.h || (r.a.y - r.b.y > 6 && r.len < 14 ? 3.0 : 2.25) : 2.25) + (s < 0 ? 0.2 : 0.15); k.use(SPAR); k.box(0.5, -h / 2 + 0.15, s * 0.12, 0.13, h + 0.3, 0.13, 'lrtfk'); k.at(0.5, -0.65, s * 0.55, 0, () => k.box(0, 0, 0, 0.09, 1.75, 0.09, 'lrfk'), s * 0.55); k.box(0.2, 0.06, s * 0.12, 0.72, 0.1, 0.1, 'lrtbfk'); k.use(F.iron); k.ball(0, 0.0, s * 0.03, 0.075, 8); if (s < 0) k.at(0.5, -0.75, -0.2, PI, () => plate(k, 0));
   });
 }

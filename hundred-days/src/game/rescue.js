@@ -90,7 +90,7 @@ export class RescueSprint {
     let best = null, bt = Infinity;
     for (const [c, w] of this.waiting) if (w !== null) { const t = this._runTime(c); if (t < bt) { bt = t; best = c; } }
     if (!best) return;
-    const limit = this._limit(bt, ctx.day) + (P.state === 'seated' ? 2 : 0);
+    const limit = this._limit(bt, ctx.day) + (P.state === 'seated' ? 2 : 0) + (P.move?.high ? 4 : 0); // up from a bench, or down from a roof
     if (P.energy < 0.2 + limit * RUN_COST) return;
     this.waiting.set(best, null);
     this.cur = { c: best, limit, left: limit, wind: 0, tick: 0 };

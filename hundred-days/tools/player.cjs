@@ -1,6 +1,8 @@
 // Plays the game the way a person does: only through the simulated Xbox pad (tools/pad.js).
 //   node tools/player.cjs helpful|average|careless [--from day] [--to day] [--seed n] [--fps 30] [--log file.json] [--saves dir] [-v]
 //   node tools/player.cjs average --lamps 6,30,59     only the lamp round, on the evenings of those days
+//   node tools/player.cjs careless --capers bird,race0,shadow --runs 5 [--help off|some|lots]   the pieces on the roofs, that many times
+//   node tools/player.cjs average --routes 3           from one end of town to another, by the street and over the roofs
 // It reads the game's state to decide what to do, and never writes it. Time is simulated: the page's clock,
 // timers and animation frames advance together, so one real second plays many, through the game's own tick.
 // Prints a line per played day (see COLS) and writes everything it noticed to the log.
@@ -156,6 +158,89 @@ const inPage = function (cfg) {
     return 'fail';
   }
 
+  /* ---------------- over the roofs ---------------- */
+  // the way is worked out (tools/roofs.js), the hands are not: she aims a little off, and presses early or late
+  const MV = P.move; let net = null; const roofs = () => (net ||= window.__buildRoofs({ step: 1 }));
+  const HAND = { helpful: { aim: 0.05, press: 0.05, forget: 0, look: 0.15 }, average: { aim: 0.09, press: 0.11, forget: 0.05, look: 0.3 }, careless: { aim: 0.17, press: 0.2, forget: 0.16, look: 0.5 } }[cfg.mode];
+  const steer = (yaw, mag = 1) => { const rel = wrap(yaw - (G.cam.yaw + Math.PI)); stick(-Math.sin(rel) * mag, -Math.cos(rel) * mag); look(Math.abs(rel) > 0.9 ? Math.max(-0.8, Math.min(0.8, -rel)) : 0, 0); };
+  /** Up from the street to where a climb starts: some are in the gardens, over the wall. */
+  function* toFoot(c) {
+    const f = c.foot, a = Math.abs(f.x) > Math.abs(f.z), q = G.world.inWalkable(f.x, f.z, 0.1) ? null : new THREE.Vector3(a ? f.x : Math.sign(f.x) * 1.7, 0, a ? Math.sign(f.z) * 1.7 : f.z);
+    if (P.pos.y < 0.3 && (q ? flat(P.pos, f) > 2.6 || G.world.inWalkable(P.pos.x, P.pos.z, 0) : flat(P.pos, f) > 1)) { const r = yield* go(q || f, { reach: q ? 0.7 : 0.6, max: 40, calm: true }); if (!['ok'].includes(r)) return r; }
+    if (q) { const t0 = now(); let t = 0; while (flat(P.pos, f) > 0.75 && now() - t0 < 9) { steer(Math.atan2(f.x - P.pos.x, f.z - P.pos.z)); set(7, flat(P.pos, f) > 1.6 ? 1 : 0); if (now() - t0 > 1.6 && now() > t) { t = now() + 0.8; set(1, 1); yield* wait(0.08); set(1, 0); } yield; } rest(); }
+    return 'ok';
+  }
+  /** Over the roofs to a point. done(): stop early. */
+  function* over(dest, { done = null, max = 150 } = {}) {
+    const N = roofs(), t0 = now(); let tries = 0, st = { falls: 0, slips: 0, jumps: 0, short: 0 }; const s0 = { ...MV.stats }, here = () => (MV.high || (!G.world.inWalkable(P.pos.x, P.pos.z, 0) && P.pos.y > -1));
+    const out = (r) => { rest(); set(1, 0); st.falls = MV.stats.falls - s0.falls; st.slips = MV.stats.slips - s0.slips; st.t = now() - t0; return Object.assign(st, { r }); };
+    while (tries++ < 12) {
+      if (done?.()) return out('ok'); if (now() - t0 > max) return out('time'); const d = spotOf(dest); if (!d) return out('lost');
+      let from = P.pos.clone(), legs = null;
+      if (P.pos.y < 1.2) { // the nearest way up that leads there quickest
+        let best = null, bc = 1e9; for (const [c, h] of N.heads) { if (c.open || c.foot.y > 0.2) continue; const f = N.nodes.find((n) => n.tag === c.id + ':foot'), q = N.path(f, d); if (!q) continue; const w = flat(P.pos, c.foot) / 3.6 + q.cost + (!G.world.inWalkable(P.pos.x, P.pos.z, 0) && flat(P.pos, c.foot) > 4 ? 9 : 0); void h; if (w < bc) { bc = w; best = [c, q]; } }
+        if (!best) return out('no way'); const r = yield* toFoot(best[0]); if (r !== 'ok') { if (r === 'over') return out(r); continue; } legs = best[1].legs;
+      } else { const q = N.path({ x: from.x, y: from.y, z: from.z }, d); if (!q) return out('no way'); legs = q.legs; }
+      let off = false, wob = 0, seen = 0; void here;
+      for (let i = 0; i < legs.length && !off; i++) {
+        const L1 = legs[i], next = legs[i + 1]; if (L1.how === 'walk' && next?.how === 'walk' && !(L1.e.to.tag || next.e.to.tag) && Math.abs(L1.y - next.y) < 0.6 && i % 2 === 0) continue; // people cut corners
+        const lt = now(); let pressed = false, tEdge = 0, stuckAt = P.pos.clone(), stuckT = now();
+        const fell = () => P.pos.y < Math.min(L1.y, L1.from.y) - 1.7 && !['climb', 'down', 'rope'].includes(L1.how) && P.state === 'free';
+        while (true) {
+          if (G.dialog) return out('dialog'); if (G.fadeTo || G.ended || P.state === 'collapsed') return out('over'); if (done?.()) return out('ok'); if (now() - t0 > max) return out('time');
+          if (cfg.trace && now() > (st.tr || 0)) { st.tr = now() + 1; L.push(`  . ${(now() - t0).toFixed(1)}s ${L1.how} to ${L1.x.toFixed(1)},${L1.y.toFixed(1)},${L1.z.toFixed(1)} at ${P.pos.x.toFixed(1)},${P.pos.y.toFixed(1)},${P.pos.z.toFixed(1)} ${P.state}/${MV.mode}`); }
+          if (now() > seen) { seen = now() + 0.35; wob = gauss() * HAND.aim; }
+          const dd = flat(P.pos, L1); if (P.state === 'free' && fell()) { off = true; st.short++; break; }
+          if (now() - lt > 7 + (L1.e.cost || 1) * 2.5) { off = true; note('roof', `gave up on a ${L1.how}${L1.e.c ? ' ' + L1.e.c.id : ''} from ${L1.from.x.toFixed(1)},${L1.from.y.toFixed(1)},${L1.from.z.toFixed(1)} to ${L1.x.toFixed(1)},${L1.y.toFixed(1)},${L1.z.toFixed(1)}; at ${P.pos.x.toFixed(1)},${P.pos.y.toFixed(1)},${P.pos.z.toFixed(1)} ${P.state}/${MV.mode} hint ${MV.look()}`); break; }
+          const toward = Math.atan2(L1.x - P.pos.x, L1.z - P.pos.z);
+          if (L1.how === 'walk') { if (dd < (L1.e.to.tag === 'span' || next?.how !== 'walk' ? 0.4 : 0.75) && Math.abs(P.pos.y - L1.y) < 1) break; steer(toward + (dd > 1 ? wob : 0), dd < 0.8 ? 0.6 : 1); set(7, dd > 0.7 && P.energy > 0.17 ? 1 : 0); }
+          else if (L1.how === 'jump') {
+            const [ex, ez] = L1.e.from, ed = Math.hypot(ex - P.pos.x, ez - P.pos.z);
+            if (P.state === 'free' && dd < 1.1 && Math.abs(P.pos.y - L1.y) < 0.9) break; if (P.state === 'move') { st.jumps += pressed === true ? 1 : 0; if (pressed === true) pressed = 'air'; set(1, 0); steer(L1.e.yaw); set(7, 1); if (MV.mode === 'climb') { steer(MV.c.yaw); if (L1.e.c && L1.e.c !== MV.c) { off = true; break; } } yield; continue; }
+            if (pressed === 'air') { if (Math.abs(P.pos.y - L1.y) < 1.2 && dd < 3) break; off = true; break; }
+            if (!tEdge) tEdge = 0.35 + gauss() * HAND.press * 4.2; // metres before the edge she means to press at
+            if (ed > 0.9 && !pressed) steer(Math.atan2(ex - P.pos.x, ez - P.pos.z) + wob * 0.6); else steer(L1.e.yaw + wob); set(7, rnd() < HAND.forget * 0.02 ? 0 : 1);
+            if (!pressed && (ed < tEdge || MV._edge(P.body.yaw, 1.5) < tEdge)) { pressed = true; if (rnd() > HAND.forget) { set(1, 1); const u = now() + 0.09; while (now() < u) yield; set(1, 0); } }
+            if (now() - lt > 2.4 && P.state === 'free' && (!L1._again || now() > L1._again)) { L1._again = now() + 1; steer(L1.e.yaw); set(1, 1); const u = now() + 0.09; while (now() < u) yield; set(1, 0); }
+          } else if (L1.how === 'up') { if (P.state === 'free' && Math.abs(P.pos.y - L1.y) < 0.7 && dd < 1.2) break; steer(L1.e.yaw + wob * 0.4); set(7, 1); if (P.state === 'free' && now() - lt > HAND.look && (!L1._t || now() > L1._t)) { L1._t = now() + 0.7; set(1, 1); const u = now() + 0.09; while (now() < u) yield; set(1, 0); } }
+          else if (L1.how === 'climb' || L1.how === 'down') {
+            const c = L1.e.c, up = L1.how === 'climb', end = up ? c.head : c.foot; if (P.state === 'free' && Math.abs(P.pos.y - end.y) < 0.8 && flat(P.pos, end) < 1.5 && now() - lt > 0.5) break;
+            if (P.state === 'free') { const s1 = up ? c.foot : c.head, ds = flat(P.pos, s1); if (ds > 0.5) steer(Math.atan2(s1.x - P.pos.x, s1.z - P.pos.z), 0.6); else steer(up ? c.yaw : c.yaw + Math.PI, 0.35); set(7, 0); if (ds < 0.95 && now() - lt > HAND.look && (!L1._t || now() > L1._t)) { L1._t = now() + 0.8; steer(up ? c.yaw : c.yaw + Math.PI, 0.9); yield; set(1, 1); const u = now() + 0.09; while (now() < u) yield; set(1, 0); } }
+            else { steer(up ? c.yaw : c.yaw + Math.PI); if (c.kind !== 'lift') set(7, 1); }
+          } else if (L1.how === 'rope') {
+            const r = L1.e.r; if (P.state === 'free' && dd < 3 && now() - lt > 1.2) break;
+            if (P.state === 'free') { const ax = r.a.x - Math.sin(r.yaw) * 0.4, az = r.a.z - Math.cos(r.yaw) * 0.4, ds = Math.hypot(ax - P.pos.x, az - P.pos.z); if (ds > 0.7) steer(Math.atan2(ax - P.pos.x, az - P.pos.z)); else steer(r.yaw, 0.35); set(7, 0); if (ds < 1.0 && (!L1._t || now() > L1._t)) { L1._t = now() + 0.9; set(1, 1); const u = now() + 0.09; while (now() < u) yield; set(1, 0); } }
+          }
+          if (P.state === 'free' && now() - stuckT > 1.5) { if (flat(P.pos, stuckAt) < 0.25 && L1.how === 'walk') { off = true; st.stuck = (st.stuck || 0) + 1; note('roof', `stuck walking to ${L1.x.toFixed(1)},${L1.y.toFixed(1)},${L1.z.toFixed(1)} at ${P.pos.x.toFixed(1)},${P.pos.y.toFixed(1)},${P.pos.z.toFixed(1)}`); steer(rnd() * 6); set(7, 0); yield* wait(0.5); break; } stuckAt.copy(P.pos); stuckT = now(); }
+          yield;
+        }
+        set(1, 0);
+      }
+      if (!off) { if (!done) return out('ok'); const t = now(); while (now() - t < 1.4 && !done() && P.state !== 'move') { const q = spotOf(dest); if (!q) break; steer(Math.atan2(q.x - P.pos.x, q.z - P.pos.z), 0.7); set(7, 0); yield; } }
+      while (P.state === 'move') { steer(MV.mode === 'climb' ? MV.c.yaw : MV.yaw); yield; } rest(); yield* wait(HAND.look);
+    }
+    return out('gave up');
+  }
+  /** Whatever is going on up there: to the mark, and A when it says so. */
+  function* caper() {
+    const H = G.high, r0 = H.run; if (!r0) return null; const t0 = now(), s0 = { ...MV.stats }; let n = 0;
+    while (H.run === r0 && n++ < 900 && now() - t0 < 260) {
+      if (G.dialog) { yield* scene(); continue; } if (G.fadeTo) { yield; continue; }
+      const label1 = G.prompt?.label || ''; if (MV.high && /^(Take the letter|Listen at|Tell Corra)/.test(label1)) { yield* wait(MODE.react); yield* press(0); yield* wait(0.3); continue; }
+      if (/^Hold to free/.test(label1)) { rest(); set(0, 1); const w = now(); while (H.run === r0 && now() - w < 7) yield; set(0, 0); continue; }
+      const m = r0.mark; if (!m) { yield; continue; }
+      if (r0.name === 'Penwick') { // along with them, a little ahead, wherever there is roof
+        if (P.pos.y < 2) { const c = MV.R.climbs.find((q) => q.id === 'tallow'); yield* over(c.head, { max: 20 }); continue; }
+        const a = Math.atan2(m.x, m.z), q = new THREE.Vector3(Math.sin(a) * 21.5, 9, Math.cos(a) * 21.5); if (flat(P.pos, q) > 3 && flat(P.pos, m) > 7) yield* over(q, { max: 14, done: () => flat(P.pos, m) < 7 || r0.name !== 'Penwick' }); else { rest(); yield* wait(0.6); } continue;
+      }
+      if (r0.name === 'The clock' && cfg.mode !== 'careless') { /* they read the bar */ }
+      if (m.y < 1.3) { const d0 = m.clone(); yield* go(d0, { reach: 2.0, max: 20, calm: true, run: false, done: () => m.distanceTo(d0) > 1 || flat(P.pos, d0) < 2.1 }); yield* wait(0.4); continue; }
+      const k = m.clone(); const res = yield* over(() => (H.run === r0 ? r0.mark : null), { max: 120, done: () => H.run !== r0 || !r0.mark || r0.mark.distanceTo(k) > 0.8 || (P.pos.distanceTo(r0.mark) < 1.35 && P.state === 'free') }); if (res.r === 'no way') { note('fail', 'no way over the roofs to ' + r0.name); return null; } yield* wait(0.2);
+    }
+    rest(); set(0, 0); yield* wait(0.3); if (G.dialog?.panel) yield* scene();
+    return { t: now() - t0, falls: MV.stats.falls - s0.falls, slips: MV.stats.slips - s0.slips, leaps: MV.stats.leaps - s0.leaps, left: H.run === r0 };
+  }
+
   /* ---------------- talking ---------------- */
   const label = (o) => o[0].replace(/<[^>]+>/g, '');
   function* choose(i) {
@@ -219,7 +304,7 @@ const inPage = function (cfg) {
       const lab = typeof b.label === 'function' ? b.label(C.S, C) : b.label;
       const r = yield* talkTo(c); if (r !== 'ok') return r;
       if (!(yield* say(lab))) { note('fail', `${b.id}: “${lab}” is not offered by ${c.name}; has ${G.dialog?.opts?.map(label).join(' | ')}`); D.fails++; yield* leave(); return 'fail'; }
-      yield* scene(); yield* leave(); yield* settle(); return 'ok';
+      yield* scene(); yield* leave(); yield* settle(); if (G.high?.run && !G.high.run.perch) { const c1 = yield* caper(); D.capers.push(`${b.id}:${C.S[b.id]}`); note('caper', `${b.id}: ${C.S[b.id]} ${JSON.stringify(c1)}`); } return 'ok';
     }
     if (b.scene && b.place) { const r = yield* use(C.spot(b.place).pos, b.label); if (r !== 'ok') return r; yield* scene(); yield* leave(); yield* settle(); return 'ok'; }
     const S = C.S;
@@ -501,7 +586,7 @@ const inPage = function (cfg) {
     const r = yield* talkTo(c); if (r !== 'ok') { fail('v' + c.dna.id, `visit: ${r}`); return r; } const ok = yield* say(/^I came to see/); note('visit', `${c.name}: ${ok ? 'glad of it' : 'no option'}`); if (!ok) fail('v' + c.dna.id, 'visit: no option'); yield* leave(); return 'ok';
   }
 
-  const COUNT = () => ({ doors: 0, day: G.day, t0: now(), min: 0, idle: 0, gap: 0, hurried: 0, metres: 0, low: 1, presses: 0, words: 0, wrong: 0, stuck: 0, retries: 0, fails: 0, cycled: 0, tight: 0, parcels: 0, errands: 0, chats: 0, winds: 0, winding: 0, rescues: [], races: [], lamp: '', notes: {}, doneBefore: Object.keys(C.S.done), missBefore: Object.keys(C.S.missed), trust0: Object.fromEntries(G.citizens.map((c) => [first(c), c.trust])) });
+  const COUNT = () => ({ capers: [], doors: 0, day: G.day, t0: now(), min: 0, idle: 0, gap: 0, hurried: 0, metres: 0, low: 1, presses: 0, words: 0, wrong: 0, stuck: 0, retries: 0, fails: 0, cycled: 0, tight: 0, parcels: 0, errands: 0, chats: 0, winds: 0, winding: 0, rescues: [], races: [], lamp: '', notes: {}, doneBefore: Object.keys(C.S.done), missBefore: Object.keys(C.S.missed), trust0: Object.fromEntries(G.citizens.map((c) => [first(c), c.trust])) });
   function close() {
     D.min = (now() - D.t0) / 60; const S = C.S;
     D.done = Object.keys(S.done).filter((k) => !D.doneBefore.includes(k)); D.missed = Object.keys(S.missed).filter((k) => !D.missBefore.includes(k));
@@ -520,6 +605,26 @@ const inPage = function (cfg) {
     }
     D = null; if (G.ended) { yield* wait(8); L.push('ENDING ' + document.querySelector('#ending').dataset.ending + ': ' + document.querySelector('#ending h2').textContent + '\n' + document.querySelector('#endText').textContent.replace(/^/gm, '  ')); }
   }
+  function* capersOnly() {
+    yield* wait(1); let n = 0; while (!G.started && n++ < 10) { yield* press(0); yield* wait(0.6); } MV.help = cfg.help; roofs();
+    const DAY = { bird: 3, race0: 6, race1: 12, race2: 20, shadow: 22, notice: 36, beacons: 40, clock: 88 }, HOUR = { bird: 9, race0: 9, race1: 9, race2: 9 };
+    for (const id of cfg.capers) for (let k = 0; k < cfg.runs; k++) {
+      window.__api.jumpTo(DAY[id]); C.muted = true; C.S.dawned = DAY[id]; G.hour = HOUR[id] || 18.7; yield* wait(2.5); if (G.dialog) { yield* scene(); yield* leave(); } D = COUNT(); G.high.cancel(); G.high.S = { ...G.high._fresh(), bird: id === 'bird' ? 0 : 2 }; C.S[id] = undefined; P.energy = 0.9; yield* settle();
+      if (id === 'bird') { let q = 0; while (!G.high.run && q++ < 900) yield; } else if (id.startsWith('race')) { G.high.race(C.c('tamsin'), +id[4]); } else { P.body.pos.set(6.5, 0, -14); G.high.begin(id, id); }
+      yield* wait(1.2); let q = 0; while (!G.high.run && q++ < 200) yield; const w0 = G.high.S.wins; if (id.startsWith('race')) yield* wait(1.4 + MODE.react); const r = yield* caper(); const res = id === 'bird' ? G.high.S.bird : id.startsWith('race') ? (G.high.S.wins > w0 ? 'won' : 'lost') + (G.high.last ? ` ${G.high.last.t.toFixed(0)} of ${G.high.last.k.toFixed(0)}` : '') : C.S[id];
+      L.push(`CAPER ${id} ${cfg.mode} ${res} ${r ? `${r.t.toFixed(0)}s falls ${r.falls} slips ${r.slips} leaps ${r.leaps}${r.left ? ' LEFT RUNNING' : ''}` : 'nothing'}`); D = null; G.high.cancel(); yield* wait(0.5); if (G.dialog) yield* leave();
+    }
+  }
+  function* routesOnly() {
+    yield* wait(1); let n = 0; while (!G.started && n++ < 10) { yield* press(0); yield* wait(0.6); } roofs(); MV.help = cfg.help;
+    const R = [['Exchange end to Eastgate', [2, 0, 43], [43, 0, 2], 'gate'], ['canal end to the north barricade', [-43, 0, -2], [-2, 0, -43], 'north'], ['south row to the canal', [-2, 0, 43], [-43, 0, 2], 'towpath'], ['Eastgate to the north barricade', [43, 0, -2], [2, 0, -43], 'barricade']];
+    for (const [name, a, b, ends] of cfg.only ? R.filter((q) => q[3] === cfg.only) : R) for (let k = 0; k < cfg.runs; k++) {
+      window.__api.jumpTo(8); C.muted = true; C.S.dawned = 8; yield* wait(2); if (G.dialog) { yield* scene(); yield* leave(); } { const h0 = G.hour; let q = 0; while ((G.hour === h0 || G.dialog || G.ui.notices.holding || G.fadeTo) && q++ < 600) { if (G.dialog) { yield* scene(); yield* leave(); } yield; } } G.high.S.bird = 2; G.high.cancel(); D = COUNT(); const put = () => { P.body.pos.set(...a); P.move.reset(); P.energy = 0.95; G.cam.cur = null; }, B = new THREE.Vector3(...b);
+      put(); let t = now(); yield* go(B, { reach: 1.5, max: 60, calm: true }); const street = now() - t; put(); yield* wait(0.3); t = now();
+const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e, { max: 90 }); const roofT = now() - t; yield* go(B, { reach: 1.5, max: 25, calm: true });
+      L.push(`ROUTE ${name}: street ${street.toFixed(1)} s, roofs ${(now() - t).toFixed(1)} s (${roofT.toFixed(1)} to above it; falls ${r.falls}, slips ${r.slips}, ${r.r})`); D = null;
+    }
+  }
   function* lampsOnly() {
     yield* wait(1); let n = 0; while (!G.started && n++ < 10) { yield* press(0); yield* wait(0.6); }
     for (const d of cfg.lamps) {
@@ -532,7 +637,7 @@ const inPage = function (cfg) {
   window.__play = async () => {
     // nobody is watching: everything runs but the drawing of it
     G.renderer.render = () => {}; G.post.render = () => {}; G.air.update = () => {}; G.sound.voice = () => {}; G.sound.update = () => {}; G.heroCap = 0;
-    const run = cfg.lamps ? lampsOnly() : game(); let t = V.real.now();
+    const run = cfg.capers ? capersOnly() : cfg.routes ? routesOnly() : cfg.lamps ? lampsOnly() : game(); let t = V.real.now();
     for (let r = run.next(); !r.done; r = run.next()) {
       V.step(1000 / cfg.fps); watch();
       if (V.real.now() - t > 250) { await new Promise((q) => V.real.st(q, 0)); t = V.real.now(); }
@@ -553,7 +658,8 @@ const inPage = function (cfg) {
   await page.waitForFunction('window.__done === true', null, { timeout: 180000 });
   const save = arg('--save', null); // start from a save written by an earlier run (--saves dir keeps one per morning)
   if (save) await page.evaluate((s) => { localStorage.setItem('lhd-district-v1', s); window.__api.load(true); window.__api.startDay(false); }, fs.readFileSync(save, 'utf8'));
-  await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null });
+  await page.evaluate(fs.readFileSync(path.join(__dirname, 'roofs.js'), 'utf8'));
+  await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), help: arg('--help', 'some'), only: arg('--only', null), trace: process.argv.includes('--trace') });
   const from = +arg('--from', 0); if (from) await page.evaluate((d) => { window.__api.jumpTo(d); }, from);
   await page.evaluate(() => { window.__v.start(); });
   const saves = arg('--saves', null); if (saves) fs.mkdirSync(saves, { recursive: true });
@@ -561,11 +667,11 @@ const inPage = function (cfg) {
   let seen = 0, shown = 0; const all = [], days = [];
   const poll = async () => {
     const r = await page.evaluate(([a, b]) => ({ l: window.__log.slice(a), d: window.__days.slice(b), s: localStorage.getItem('lhd-district-v1') }), [seen, shown]);
-    seen += r.l.length; shown += r.d.length; for (const x of r.l) { all.push(x); if (verbose || /ENDING/.test(x)) console.log('   ' + x); }
+    seen += r.l.length; shown += r.d.length; for (const x of r.l) { all.push(x); if (verbose || /ENDING|^CAPER|^ROUTE/.test(x)) console.log('   ' + x); }
     for (const d of r.d) { days.push(d); console.log(row(d)); }
     if (saves && r.d.length && r.s) fs.writeFileSync(path.join(saves, `${mode}-${JSON.parse(r.s).day}.json`), r.s);
   };
-  const row = (d) => `d${String(d.day).padEnd(3)} ${d.min.toFixed(1).padStart(5)} min | idle ${d.idle > 0 ? (d.idle / 60).toFixed(1) : '0'} gap ${d.gap.toFixed(0)}s (${d.gapBefore || ''}) | ${d.metres.toFixed(0)} m | low ${(d.low * 100).toFixed(0)}% winds ${d.winds} (${d.winding.toFixed(0)}s) | ≥3 ${d.friends3} ≥5 ${d.friends5} known ${d.known} | done ${d.done.join(' ')}${d.missed.length ? ' MISSED ' + d.missed.join(' ') : ''} | retry ${d.retries} wrong ${d.wrong} cycled ${d.cycled} doors ${d.doors} stuck ${d.stuck} fail ${d.fails} tight ${d.tight.toFixed(0)}s | par ${d.delivered} err ${d.errands} resc ${d.rescues.join('')} race ${d.races.join('')} lamp ${d.lamp} | to ${d.endHour}h | ${d.words} w | cpu ${d.cpu}s`;
+  const row = (d) => `d${String(d.day).padEnd(3)} ${d.min.toFixed(1).padStart(5)} min | idle ${d.idle > 0 ? (d.idle / 60).toFixed(1) : '0'} gap ${d.gap.toFixed(0)}s (${d.gapBefore || ''}) | ${d.metres.toFixed(0)} m | low ${(d.low * 100).toFixed(0)}% winds ${d.winds} (${d.winding.toFixed(0)}s) | ≥3 ${d.friends3} ≥5 ${d.friends5} known ${d.known} | done ${d.done.join(' ')}${d.missed.length ? ' MISSED ' + d.missed.join(' ') : ''} | retry ${d.retries} wrong ${d.wrong} cycled ${d.cycled} doors ${d.doors} stuck ${d.stuck} fail ${d.fails} tight ${d.tight.toFixed(0)}s | par ${d.delivered} err ${d.errands} resc ${d.rescues.join('')} race ${d.races.join('')} lamp ${d.lamp}${d.capers?.length ? ' ' + d.capers.join(' ') : ''} | to ${d.endHour}h | ${d.words} w | cpu ${d.cpu}s`;
   const t0 = Date.now(); let on = true;
   const loop = (async () => { while (on) { await new Promise((r) => setTimeout(r, 2000)); try { await poll(); } catch (e) { /* */ } } })();
   const stop = setTimeout(() => browser.close(), +arg('--limit', 1500) * 1000);

@@ -20,7 +20,7 @@ import { onClimb, onRope } from './routes.js';
 
 const V = () => new THREE.Vector3(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const GRAV = 13, UPV = 4.65; // a leap: 0.83 m high, 0.72 s on the level
-const REACH = 2.25;         // the highest ledge her hands find from standing
+const REACH = 2.6;          // the highest ledge her hands find from standing
 const HELP = { off: { wide: 0.2, auto: 0, stretch: 1.06, wait: 0.5 }, some: { wide: 0.42, auto: 3.0, stretch: 1.16, wait: 1.5 }, lots: { wide: 0.75, auto: 4.6, stretch: 1.4, wait: 2.4 } };
 const KEY = 'lhd-climb';
 
@@ -100,7 +100,10 @@ export class Mover {
         // keep to it: along the edge if she is going along it
         const e = 0.3; let best = null; for (const s of [0.5, -0.5, 1.0, -1.0, 1.35, -1.35]) { const a = Math.atan2(dx, dz) + s, x = x0 + Math.sin(a) * l * Math.cos(s), z = z0 + Math.cos(a) * l * Math.cos(s); if (ok(x, z) === 1 && ok(x + Math.sin(a) * e, z + Math.cos(a) * e) !== 0) { best = [x, z]; break; } }
         if (best) { [nx, nz] = best; r = 1; } else { this.teeter = Math.min(0.6, this.teeter + dt * 2); this.blockT = Math.min(0.4, this.blockT + dt * 2); nx = x0; nz = z0; r = 1; }
-      } else if (r < 0) { if (ok(x0 + dx, z0) === 1) { nz = z0; r = 1; } else if (ok(x0, z0 + dz) === 1) { nx = x0; r = 1; } else { nx = x0; nz = z0; } }
+      } else if (r < 0) { // along the wall, whichever way it runs
+        const a0 = Math.atan2(dx, dz); nx = x0; nz = z0;
+        for (const s of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35]) { const q = l * Math.max(0.3, Math.cos(s)), x = x0 + Math.sin(a0 + s) * q, z = z0 + Math.cos(a0 + s) * q; if (ok(x, z) === 1) { nx = x; nz = z; break; } }
+      }
       p.x = nx; p.z = nz;
     }
     this.teeter = Math.max(0, this.teeter - dt); this.blockT = Math.max(0, this.blockT - dt);
@@ -128,8 +131,9 @@ export class Mover {
   /** The button. */
   leap(yaw, m, run, sp) {
     const p = this.pos, F = this.F;
-    const c = this._climbAt(yaw, 1.15, 0.15) || this._climbHead(yaw); if (c) return this._mount(c.c || c, c.c ? 1 : 0);
-    const r = this._ropeAt(); if (r) return this._hook(r);
+    const r = this._ropeAt(), c = this._climbAt(yaw, 1.15, 0.15) || this._climbHead(yaw), far = c && Math.hypot((c.c ? c.c.head : c.foot).x - p.x, (c.c ? c.c.head : c.foot).z - p.z); // a line and a ladder side by side: whichever she faces
+    if (r && (!c || Math.cos(wrap(r.yaw - yaw)) > 0.4 || Math.hypot(r.a.x - p.x, r.a.z - p.z) < far)) return this._hook(r);
+    if (c) return this._mount(c.c || c, c.c ? 1 : 0);
     const q = this._probe(yaw, run ? 1.25 : 0.85); if (q && this._over(q, yaw, sp, REACH)) return true;
     const edge = this.aloft ? this._edge(yaw, this.H.wait) : 9;
     // down the slates
@@ -355,12 +359,12 @@ export class Mover {
   _mount(c, from) {
     const P = this.P, B = P.body, p = this.pos; this._enter('climb'); this.stats.climbs++; this.c = c; this.yaw = c.yaw; this.jerk = 0;
     const T = onClimb(c, c.len, V());
-    this.s = from ? c.len - 0.25 : clamp(p.y - c.pts[0].y, 0, c.len - 0.6); if (c.kind === 'lift') this.dir = from ? -1 : 1; else this.dir = 0;
+    this.vy = 0; this.s = from ? c.len - 0.25 : clamp(p.y - c.pts[0].y, 0, c.len - 0.6); if (c.kind === 'lift') this.dir = from ? -1 : 1; else this.dir = 0;
     this.join = { t: 0, x: p.x, y: p.y, z: p.z, T: from ? 0.55 : 0.3 }; void T; B.play(c.kind === 'lift' ? 'hoist' : 'ladder', { fade: 0.22 }); this.sfx('grab'); P.game.high?.seen(c.kind === 'lift' ? 'lift' : 'climb'); this.log?.push(['climb', c.id, from]);
   }
   _climb(dt, input) {
     const P = this.P, B = P.body, c = this.c, p = this.pos, st = this._stick(input), J = this.join, E = P.env; J.t = Math.min(J.T, J.t + dt);
-    if (c.kind === 'lift') { const near = Math.min(this.s, c.len - this.s); this.vy = clamp((this.vy || 0) + dt * 6, 0.6, 5.2) ; const v = Math.min(this.vy, 0.7 + near * 3.2); this.s = clamp(this.s + this.dir * v * dt, 0, c.len); }
+    if (c.kind === 'lift') { const near = this.dir > 0 ? c.len - this.s : this.s; this.vy = clamp((this.vy || 0) + dt * 9, 0.6, 7.6); const v = Math.min(this.vy, 0.8 + near * 3.6); this.s = clamp(this.s + this.dir * v * dt, 0, c.len); }
     else {
       const dot = Math.cos(wrap(st.yaw - c.yaw)); let up = st.m > 0.25 ? (Math.abs(dot) > 0.4 ? Math.sign(dot) * st.m : Math.abs(st.y) > 0.3 ? st.y : 0) : 0; if (J.t < J.T) up = Math.max(0, up) && 0;
       const v = (input.run ? 2.75 : 1.85) * (0.8 + 0.2 * this.k) * (1 - 0.18 * this.wet) * (P.energy < 0.12 ? 0.75 : 1) * (up < 0 ? 1.25 : 1); this.s = clamp(this.s + up * v * dt, 0, c.len); this.dir = up; P.energy = Math.max(0.03, P.energy - Math.abs(up) * v * dt * 0.0012);
@@ -393,7 +397,7 @@ export class Mover {
 
   /* ------------------------------------------------------------ lines */
 
-  _ropeAt() { const p = this.pos; return this.R.ropes.find((r) => { const d = Math.hypot(r.a.x - p.x, r.a.z - p.z); return d < 1.7 && r.a.y - p.y > 0.9 && r.a.y - p.y < 3.2; }) || null; }
+  _ropeAt() { const p = this.pos; return this.R.ropes.find((r) => { const d = Math.hypot(r.a.x - p.x, r.a.z - p.z); return d < 1.7 && r.a.y - p.y > 0.9 && r.a.y - p.y < 3.4; }) || null; }
   _hook(r) {
     const p = this.pos, x0 = p.x, y0 = p.y, z0 = p.z, q = onRope(r, 0.9 / r.len, V()), yaw = r.yaw, H = this.hands, s = Math.sin(yaw), c = Math.cos(yaw); this.stats.lines++; this.P.game.high?.seen('rope');
     H.L.copy(q).add(_a.set(c * 0.07, 0.0, -s * 0.07)); H.R.copy(q).add(_a.set(-c * 0.07, 0.0, s * 0.07)); this.log?.push(['rope', r.id]);
@@ -401,7 +405,7 @@ export class Mover {
     return true;
   }
   _rope(dt) {
-    const P = this.P, B = P.body, r = this.r, p = this.pos, q = _a, left = (1 - this.t) * r.len, top = r.len > 20 ? 11.5 : 6.5; this.speed = Math.min(left < 5 ? 3.2 + left * 1.3 : top, this.speed + dt * 7.5); this.t += (this.speed * dt) / r.len; onRope(r, this.t, q);
+    const P = this.P, B = P.body, r = this.r, p = this.pos, q = _a, left = (1 - this.t) * r.len, top = r.len > 20 ? 21 : 9; this.speed = Math.min(left < 9 ? 4.2 + left * 1.9 : top, this.speed + dt * 14); this.t += (this.speed * dt) / r.len; onRope(r, this.t, q);
     p.set(q.x, q.y - 2.02, q.z); B.yaw += wrap(r.yaw - B.yaw) * Math.min(1, dt * 10); const s = Math.sin(r.yaw), c = Math.cos(r.yaw), H = this.hands; H.L.set(q.x + c * 0.07, q.y, q.z - s * 0.07); H.R.set(q.x - c * 0.07, q.y, q.z + s * 0.07); P.env.reach = { hand_L: { p: H.L, w: 1 }, hand_R: { p: H.R, w: 1 } };
     this.sfx('whirr', this.speed / top); if (P.game.frame % 6 === 0) P.game.rumble?.(0.05, 0.12 + 0.2 * (this.speed / top), 90);
     if ((1 - this.t) * r.len < 1.1) { const g = this.F.floor(p.x + s * 0.4, p.z + c * 0.4, p.y + 0.6); this._launch({ yaw: r.yaw, v: 2.6, vy: Math.max(0.6, (g - p.y) * 3 + 1.6) }); this.free = false; }
@@ -429,8 +433,8 @@ export class Mover {
 
   /** What the camera should know (FollowCam.update). */
   view(moving) {
-    const p = this.pos, M = this.mode, high = this.owns ? smooth(1.5, 4.5, p.y) : 0, away = M === 'climb' || M === 'rope';
-    return { moving: M ? 2 : moving, yaw: M === 'climb' ? this.c.yaw : M === 'rope' ? this.yaw + 0.42 : M ? this.yaw : this.P.body.yaw, up: high, swing: M === 'climb' ? 1.6 : M === 'rope' ? 1.4 : 0, fall: M === 'air' || M === 'slide' || M === 'rope' ? 1 : 0, pitch: high > 0.3 ? (M === 'climb' ? (this.c.kind === 'lift' ? 0.3 : 0.12) : M === 'rope' ? 0.0 : 0.36) : M === 'climb' ? 0.12 : null, vista: !moving && !M && p.y > 10.8 && away === false && this.still > 1.2 ? 1 : 0 };
+    const p = this.pos, M = this.mode, b = this.R.belfry, bell = !M && p.y > 11 && Math.hypot(p.x - b.x, p.z - b.z) < 2.4, high = !this.owns || bell ? 0 : smooth(1.5, 4.5, p.y), away = M === 'climb' || M === 'rope';
+    return { near: bell ? 2.7 : 0, moving: M ? 2 : moving, yaw: M === 'climb' ? this.c.yaw : M === 'rope' ? this.yaw + 0.42 : M ? this.yaw : this.P.body.yaw, up: high, swing: M === 'climb' ? 1.6 : M === 'rope' ? 1.4 : 0, fall: M === 'air' || M === 'slide' || M === 'rope' ? 1 : 0, pitch: bell ? 0.02 : high > 0.3 ? (M === 'climb' ? (this.c.kind === 'lift' ? 0.3 : 0.12) : M === 'rope' ? 0.0 : 0.36) : M === 'climb' ? 0.12 : null, vista: !bell && !moving && !M && p.y > 10.8 && away === false && this.still > 1.2 ? 1 : 0 };
   }
 
   /* ------------------------------------------------------------ what the button would do */
@@ -438,9 +442,9 @@ export class Mover {
   look() {
     const P = this.P; if (P.state !== 'free' || this.mode || this.pos.x < -44 || this.pos.x > 400) return (this.hint = null);
     const yaw = P.body.yaw, p = this.pos, c = this._climbAt(yaw, 1.15, 0.15), names = { ladder: 'Climb', rungs: 'Climb', pipe: 'Climb the pipe', trellis: 'Climb the trellis', lift: 'Ride the hoist' };
+    const r = this._ropeAt(), h = !c && this._climbHead(yaw); if (r && ((!c && !h) || Math.cos(wrap(r.yaw - yaw)) > 0.4)) return (this.hint = 'Slide down the line');
     if (c) return (this.hint = names[c.kind]);
-    if (this._climbHead(yaw)) return (this.hint = 'Climb down');
-    if (this._ropeAt()) return (this.hint = 'Slide down the line');
+    if (h) return (this.hint = 'Climb down');
     const q = this._probe(yaw, 0.95); if (q && q.top - p.y <= REACH && q.top - p.y > 0.3) { const s = Math.sin(yaw), k = Math.cos(yaw); if ((q.end - q.d < 1.35 && q.top - p.y < 1.5 && !q.over && this._landing(p.x + s * (q.end + 0.5), p.z + k * (q.end + 0.5), p.y + 0.3)) && !this._people(p.x + s * q.d, p.z + k * q.d, 0.9)) return (this.hint = 'Over it'); if (this._stand(p.x + s * (q.d + 0.45), p.z + k * (q.d + 0.45), q.top) && !this._people(p.x + s * q.d, p.z + k * q.d, 0.8)) return (this.hint = 'Climb up'); }
     if (this.aloft && this._edge(yaw, 1.2) < 1.3) { const f = this.plan(yaw, P.runSpeed * 1.15, true); if (f?.gap) return (this.hint = f.r.h < p.y - 1.5 ? 'Jump down' : 'Jump'); }
     return (this.hint = null);
