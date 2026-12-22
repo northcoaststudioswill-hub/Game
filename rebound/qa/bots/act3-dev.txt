@@ -1,8 +1,8 @@
 // Dev menu: every Act 3 chapter button lands in its chapter, one after another in the same session, and plays.
 return (async()=>{
 const g=game,A=g.act3,P=g.player,out=[]; const ok=(c,m)=>out.push((c?'PASS ':'FAIL ')+m); A._qa=true; g.dev.enable(); g.dev.render();
-const want={gold:()=>g.cine.on,offer:()=>g.cine.on,crown:()=>g.cine.on&&g.tod.mode==='night',chase:()=>!!A.chase&&A.solo,reveal:()=>/Nana/.test(g.missions.objective().text),rally:()=>/Ask/.test(g.missions.objective().text)&&P.unlocked.board,gate:()=>g.cine.on,works:()=>P.pos.x>3000&&/valves/.test(g.missions.objective().text),clanky:()=>g.works.clanky.live&&g.works.clanky.phase==='fists',clanky2:()=>g.works.clanky.live&&g.works.clanky.phase==='plates'&&P.unlocked.heavy&&!A.solo,end:()=>g.cine.on,credits:()=>!!g.credits};
-const bs=[...document.querySelectorAll('#devList [data-c]')]; ok(bs.length===12,'twelve chapters'); let i=0;
+const want={gold:()=>g.cine.on,offer:()=>g.cine.on,crown:()=>g.cine.on&&g.tod.mode==='night',chase:()=>!!A.chase&&A.solo,reveal:()=>/Nana/.test(g.missions.objective().text),rally:()=>/Ask/.test(g.missions.objective().text)&&P.unlocked.board,gate:()=>g.cine.on,works:()=>P.pos.x>3000&&/valves/.test(g.missions.objective().text),clanky:()=>g.works.clanky.live&&g.works.clanky.phase==='fists',clanky2:()=>g.works.clanky.live&&g.works.clanky.phase==='plates'&&P.unlocked.heavy&&!A.solo,end:()=>g.cine.on,credits:()=>!!g.credits,shift:()=>P.pos.x>3000&&g.shift.open&&g.shift.npc.g.visible&&!A.solo&&!g.works.clanky.live};
+const bs=[...document.querySelectorAll('#devList [data-c]')]; ok(bs.length===13,'thirteen chapters'); let i=0;
 for(const k of Object.keys(want)){ const b=[...document.querySelectorAll('#devList [data-c]')][i++]; b.click(); T.run(k==='gate'?.3:.6); if(k==='gate'){ T.place(-40,.05,-114,Math.PI); T.run(.3); } let q=0; while(!want[k]()&&q++<260) T.frame(); ok(want[k](),k+': '+b.textContent); T.snap('dev_'+k); if(g.dlg) g.endDialog(); if(g.cine.on) g.cine.skip?.(); A.choosing=null; if(g.credits){ g.credits.end(); await new Promise(r=>setTimeout(r,60)); } A.ending=false; P.locked=false; g.talking=false; }
 return out.join('\n');
 })()
