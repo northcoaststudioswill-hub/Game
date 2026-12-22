@@ -15815,7 +15815,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     for (i = 0; G.axes && i < G.axes.length; i++) solMark(G.axes[i].dk, G.axes[i].x, G.axes[i].z);
     for (i = 0; i < ITEMS.length; i++) if (!ITEMS[i].taken) solMark(ITEMS[i].deck, ITEMS[i].x, ITEMS[i].z);
   }
-  function solBusy() { return SOL.off || TUT || !G || !G.running || !!G.cap || !!G.capRoll || !!G.vault || !!G.climb || !!G.cine || !!EZX.perch || !!EZX.cling; }
+  function solBusy() { return SOL.off || TUT || !G || !G.running || !!G.cap || !!G.capRoll || !!G.vault || !!G.climb || !!G.cine || !!EZX.perch || !!EZX.cling || !!WO.s || !!WO.pull || (EZ.forced && EZ.under); } // (out of air, dragged by a breach, or under a full deckhead: nothing unseen stops him)
   // is a body of radius r free to stand at (x, z)? walls and tonight's extras always; the pieces too unless walls is set
   function solFree(dk, x, z, r, walls) { var pr = SOL.pr, D = DECKS[dk]; if (x < 0.6 || x > 91 || z < 0.6 || z > 19.4 || D.lab[cellOf(x, z)] === 0) return false; pr.x = x; pr.z = z; pr.r = r; pr.deck = dk; solCollide0(pr); if (Math.abs(pr.x - x) + Math.abs(pr.z - z) > 0.004) return false; if (walls) return true;
     var bk = SOL.decks[dk].bk[Math.max(0, Math.min(SOL.decks[dk].bk.length - 1, (x / SOL.BW) | 0))]; for (var i = 0; i < bk.length; i++) { var p = bk[i]; if (!solOpen(p) && solDist(p, x, z) < r - 0.02) return false; } return true; }
