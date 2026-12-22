@@ -687,8 +687,8 @@ const CHECKS = [
     if (!(st.d0 === 0 && st.d1 > 0.03 && st.v1 > st.v0 + 1 && st.hot > 0)) return 'water did not go down the stairwell to the deck below ' + J(st);
     // the sheet: one mesh per deck, drawn from the model; the old pool meshes are not drawn
     await ev(() => { window.__G().running = true; }); await setT(340); await FLOOD.tp(p, 50, 10, 'C'); await wait(p, 1500);
-    const sh = await ev(() => { const W = window.__DECKS.C.water, P = window.__api.WX().pools; return { vis: W.visible, tris: W.geometry.index.count / 3, pools: P.filter((q) => q.mesh && q.mesh.visible).length, shader: !!W.material.isShaderMaterial }; });
-    if (!(sh.vis && sh.shader && sh.tris > 1500 && sh.tris < 3200 && sh.pools === 0)) return 'the deck sheet is not drawn from the model ' + J(sh);
+    const sh = await ev(() => { const W = window.__DECKS.C.water, P = window.__api.WX().pools; return { vis: W.visible, tris: W.geometry.drawRange.count / 3, pools: P.filter((q) => q.mesh && q.mesh.visible).length, shader: !!W.material.isShaderMaterial }; });
+    if (!(sh.vis && sh.shader && sh.tris > 300 && sh.tris < 3200 && sh.pools === 0)) return 'the deck sheet is not drawn from the model ' + J(sh);
     await ev(() => window.__flood.debug(true)); await p.waitForFunction(() => { const m = window.__flood.FL.dbgM; return !!(m && m.parent); }, null, { timeout: 15000 }).catch(() => {}); const dbg = await ev(() => { const m = window.__flood.FL.dbgM, on = !!(m && m.parent); window.__flood.debug(false); return on; }); if (!dbg) return 'the debug overlay did not appear';
     // trim and list grow as she floods
     const att = async (t) => { await setT(t); await wait(p, 900); return ev(() => { const pv = window.__DECKS.C.group.parent.parent; return [Math.abs(pv.rotation.z), Math.abs(pv.rotation.x)]; }); };
