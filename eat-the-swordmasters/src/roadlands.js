@@ -3,7 +3,7 @@
 // The outline is worked out in the shader from the same numbers roadsim.js uses, so what you see is exactly what you can stand on.
 import * as THREE from 'three';
 import { C, G, QUAD, TAU, clamp, damp } from './gfx.js';
-import { PAL, BIRD } from './world.js';
+import { PAL, BIRD, OWN } from './world.js';
 import { ROOMSET, SEAT, GLSL, PTS, HAT, lantern, boat, stairway } from './rooms.js';
 import { HUSH } from './scenes.js';
 import { LIFE, Kit, cyl, cone, box, orb, hoop, spun, sword, poly, disc, ribbon } from './kit.js';
@@ -118,6 +118,7 @@ function base(id, sea) {
     return [...walls, top];
   };
 }
+OWN.base = base;
 // every frame: the ground as the sim has it
 const seen = { k: 1, wet: 0, mix: 1, id: null, h: [] };
 export function follow(A, wet, dt) {

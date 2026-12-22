@@ -2,6 +2,7 @@
 // main.js makes one of these and calls: tape, event, next, tick, camera, redraw, keys, build, leave, over, hold. No rules in here.
 import { MASTERS, MUTATIONS, DEEP, BLADES, FLOORS, SEATS, DIFFS, HUNTER } from './data.js';
 import { INKCOL } from './rigs.js';
+import { LAND } from './roadsim.js';
 import { Tape, Reel, open, pack, unpack, check, better, mendStart } from './replay.js';
 import { RingSim, homeground, Coach, match, plainBody } from './ring.js';
 import { TRIAL, startOf, result, marksOf, mendGot, total, shelf } from './trials.js';
@@ -198,6 +199,12 @@ export class Ringside {
   scene(s) {
     const L = s.k === 'r' ? homeground(s) : s.land,
       w = s.k === 'r' ? s.foes[0] : s.a[0];
+    if (s.k !== 'r' && /^[wp]_/.test(L || '')) {
+      // one of the places on the stair (wideground.js)
+      const f = Math.min(4, s.a[1] | 0),
+        q = LAND[L];
+      return [FLOORS[f].id, f + 1, null, q.kind === 'bar' || q.hole || q.x !== 11 ? L : null];
+    }
     if (L) return [L.startsWith('open') ? 'open1' : L, 1, s.k === 'w' || w === 'rest' ? null : w];
     if (s.k !== 'r') {
       const f = Math.min(4, s.a[1] | 0),

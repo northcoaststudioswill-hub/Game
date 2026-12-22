@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { Sim, DT, ARENA } from './sim.js';
 import { GLINT, ENEMIES, MASTERS, TECHS, LESSONS, MUTATIONS, FLOORS, DIFFS, ENDINGS, BLADES, DEEP, SCHOOL } from './data.js';
-import { ROOMS, DOORS, HAZ, TRAITS, offers, claim, seat, resolve } from './run.js';
-import { room, bond, terms, heard, hunt, guestLines, beaten } from './run.js';
+import { rooms, enterRoom, DOORS, TRAITS, offers, claim, seat, resolve } from './run.js';
+import { Wide, WGL } from './wide.js'; // the longer climb: wide*.js
+import { isRival } from './widerivals.js';
+import { WBLADES } from './widedata.js';
+import { bond, terms, heard, hunt, guestLines, beaten } from './run.js';
 import { G, FX, ink, part, V, C, clamp, lerp, damp, TAU } from './gfx.js';
 import { Squid, RIGS, echoRig, INKCOL, Fist } from './rigs.js';
 import { World, PAL } from './world.js';
@@ -395,6 +398,7 @@ function load() {
   }
   you.setBlade(sim.p.blade);
   grow.arm(run, !run.p);
+  wide.loaded(run, !run.p);
   kid.arm(run, !run.p);
   Fg.mend(sim.p);
   sim.p.old = GU.history();
@@ -406,6 +410,7 @@ function wipeRigs() {
   wet.clear();
   stage.stop();
   coast.wipe();
+  wide.wipe();
   fx.off = null;
   depths.undress();
   kid.wipe();
@@ -434,7 +439,7 @@ const F = () =>
     ? { ...FLOORS[run.floor], id: tune(world.id) }
     : { ...FLOORS[run.floor], master: (run.seats || FLOORS.map((f) => f.master))[run.floor] };
 // the room we are in decides what it looks like; the last one is the master's own
-const place = () => world.set(F().id, run.room, run.room >= ROOMS || run.floor > 3 ? F().master : null);
+const place = () => world.set(F().id, run.room, run.room >= rooms(run) ? F().master : null, wide.under(sim));
 let rushNext = false,
   bladePicked = null;
 function pickBlade(rush, then) {
@@ -443,24 +448,26 @@ function pickBlade(rush, then) {
   const L = led();
   if (L.blades.length < 2 && !then) return go();
   $('bl-g').replaceChildren(
-    ...Object.keys(BLADES).map((k) => {
-      const B = BLADES[k],
-        has = L.blades.includes(k),
-        b = el('button', 'pick blade');
-      b.disabled = !has;
-      if (k === L.blade) b.dataset.first = 1;
-      b.append(
-        glyph('b_' + k),
-        el('b', '', has ? B.name : 'Not yet'),
-        el('span', '', has ? B.desc : B.how || `Beat the master of ${SEATN[B.from]}.`),
-      );
-      b.onclick = () => {
-        setLed({ blade: k });
-        A.play('ok');
-        bladePicked ? bladePicked(k) : go();
-      };
-      return GU.bladeCard(b, k, has);
-    }),
+    ...Object.keys(BLADES)
+      .filter((k) => wide.shows(k))
+      .map((k) => {
+        const B = BLADES[k],
+          has = L.blades.includes(k),
+          b = el('button', 'pick blade');
+        b.disabled = !has;
+        if (k === L.blade) b.dataset.first = 1;
+        b.append(
+          glyph('b_' + k),
+          el('b', '', has ? B.name : 'Not yet'),
+          el('span', '', has ? B.desc : B.how || `Beat the master of ${SEATN[B.from]}.`),
+        );
+        b.onclick = () => {
+          setLed({ blade: k });
+          A.play('ok');
+          bladePicked ? bladePicked(k) : go();
+        };
+        return GU.bladeCard(b, k, has);
+      }),
   );
   show('blades');
 }
@@ -472,7 +479,7 @@ function beginRush() {
   run = newRun();
   run.rush = 1;
   grow.ready(run);
-  run.room = ROOMS;
+  run.room = rooms(run);
   run.picks = 2;
   store.set({ run: null });
   load();
@@ -491,6 +498,7 @@ function begin() {
   depths.began(run);
   coast.stair(run);
   kid.began(run);
+  wide.began(run);
   store.set({ run: null });
   load();
   shore.began();
@@ -586,6 +594,7 @@ const grow = new Home({
   has: (k) => unfold.has(k),
 });
 shore.kept = grow;
+shore.shows = (k) => wide.shows(k);
 // what depths.js may touch. It is told: ask, began, room, master, table, prize, met, won, clear, kneel, event, draw, build, shoreStep
 const depths = new Depths({
   scene,
@@ -627,7 +636,7 @@ const depths = new Depths({
   ask: askThem,
   npc: seatThem,
   intro: introduce,
-  next: () => (run.room < ROOMS ? (endMeet(), doors()) : wipe(startRoom)),
+  next: () => (run.room < rooms(run) ? (endMeet(), doors()) : wipe(startRoom)),
   bareHands: () => (you.sword.visible = you.sword2.visible = false),
   friend: (r, x, z, T, k = 'x', a = 0) =>
     friends.push({ r, T, o: { k, x, z, a, y: 0, st: 'idle', t: 0, spawnT: 0, flash: 0, d: MASTERS[k] || {}, r: 0.7 } }),
@@ -656,7 +665,7 @@ const ring = new Ringside({
   shoreDay: () => shore.S.day,
   shown: () => !!news, // something else is already new on the shore today
   shore: () => shore,
-  dress: (s) => depths.dress(s.T, s.goal),
+  dress: (s) => (depths.dress(s.T, s.goal), wide.dress(s)),
   rest: () => ((cine = null), sitDown()),
   setBlade: (k) => you.setBlade(k),
   wipeRigs,
@@ -815,6 +824,48 @@ const kid = new Kid({
     return run;
   },
 });
+const wide = new Wide({
+  scene, cam, fx, world, A, led, opt, still, float, cards, banner, snap,
+  you: () => you,
+  rig: (e) => rigs.get(e.id),
+  sh: (v) => sh(v),
+  setLed: (p) => setLed(p),
+  has: (k) => unfold.has(k),
+  later: (f, ms) => later(f, ms),
+  floorId: () => F().id,
+  fighting: () => mode === 'fight',
+  mode: (m) => ((mode = m), hud()),
+  cine: (q) => (cine = q),
+  ask: askThem,
+  npc: seatThem,
+  prop: (g, id) => npc && errandProps(npc, g, id),
+  endMeet: () => endMeet(),
+  next: () => (run.room < rooms(run) ? (endMeet(), doors()) : wipe(startRoom)),
+  fused: (L, then) => GU.reveals(L, then),
+  wear: (ids) => (dress(you, ids), Fg.fuse(sim.p).forEach((f) => wear(you, f.id, true))),
+  setBlade(k) {
+    sim.p.blade = k;
+    you.setBlade(k);
+    Fg.arm(sim.p, led().mast);
+  },
+  // a sword nobody was carrying
+  found(k, then) {
+    setLed({ blades: [...led().blades, k] });
+    A.sting('chain2');
+    wipe(() => {
+      endMeet();
+      wipeRigs();
+      stage.start('found', { k });
+      cards([BLADES[k].desc, 'It will be waiting on the shore, for your next hunt.'], () => (stage.stop(), (cine = null), sim.clearField(), place(), then()), BLADES[k].name);
+    });
+  },
+  get run() {
+    return run;
+  },
+  get sim() {
+    return sim;
+  },
+}); // prettier-ignore
 let covered = false; // the screen is already hidden, so a scene change need not hide it again
 const wipeOr = (f) => (covered ? f() : wipe(f)),
   menu = () => show(mode === 'shore' ? null : 'title');
@@ -889,23 +940,30 @@ function startRoom() {
   cine = null;
   if (!run.fell) (unfold.tick('rooms'), run.rush || unfold.at('room'));
   run.shy = unfold.shy('pell', 'early');
+  wide.step(run);
   wipeRigs();
-  place();
   snap();
-  if (run.room < ROOMS && run.floor < 4) {
+  if (run.room < rooms(run)) {
+    if (!enterable()) place();
     if (run.door === 'pool') return poolRoom();
     if (run.door === 'stranger') return meet();
+    if (wide.door()) return;
     const d = depths.room();
     if (d === true) return;
-    sim.hunter = run.hunt;
-    if (!d) sim.startWaves(Grow.waves(run, room(Math.random, run)), run.floor, HAZ[run.floor]);
+    if (!d) enterRoom(sim, run, Math.random, Grow.waves);
+    place(); // now that it is known what sort of ground it has
+    fx.off = sim.A.id ? (x, z) => offLand(sim.A, x, z) > -0.2 : null;
+    wide.entered(sim);
     mode = 'fight';
     show(null);
     arr = calm || run.fell ? 0 : ARR;
     A.music(F().id, 1);
-  } else masterIntro();
+  } else (masterIntro(), place());
   hud();
 }
+// is the next thing a fight, on ground of its own? Then the place is made after it
+const enterable = () =>
+  !['pool', 'stranger', 'feast'].includes(run.door) && !run.door.startsWith('e_') && !(run.door === 'stake' && !run.stake);
 let npc = null;
 // whoever is speaking moves with every syllable
 function nod(who, k) {
@@ -979,6 +1037,7 @@ function meet() {
     A.play('ok');
     const ex = resolve(sim, run, o.fx, Math.random);
     depths.met(q, o);
+    wide.spoke(run);
     if (o.fx === 'eatstudent') {
       A.play('bite');
       fx.burst(1.5, 1, 0.7, 34, 0, TAU, 6, INKCOL.skit, { up: 6, s: 0.15, T: 1, spl: 1 });
@@ -987,12 +1046,14 @@ function meet() {
     cards(
       [o.then, ex].filter(Boolean),
       () =>
-        GU.reveals(Fg.fuse(sim.p), () => {
-          run.room++;
-          run.door = 'hunt';
-          run.fell = 0;
-          run.room < ROOMS ? (endMeet(), doors()) : wipe(startRoom);
-        }),
+        wide.finds(() =>
+          GU.reveals(Fg.fuse(sim.p), () => {
+            run.room++;
+            run.door = 'hunt';
+            run.fell = 0;
+            run.room < rooms(run) ? (endMeet(), doors()) : wipe(startRoom);
+          }),
+        ),
       q.name,
     );
   });
@@ -1033,6 +1094,12 @@ function seatThem(L, q) {
     })),
   };
 }
+// what is standing about beside whoever you are talking to
+function errandProps(n, g, id) {
+  void id;
+  scene.add(g);
+  n.L.push({ r: { update() {}, dispose: () => scene.remove(g) }, o: {} });
+}
 function endMeet() {
   depths.tidy();
   if (npc) {
@@ -1055,13 +1122,14 @@ function poolRoom() {
       ripen(true, () => {
         run.room++;
         run.door = 'hunt';
-        run.room < ROOMS ? doors() : wipe(startRoom);
+        run.room < rooms(run) ? doors() : wipe(startRoom);
       }),
     coast.lodging() ? 'A room to let' : 'A quiet pool',
   );
 }
 const GL = {
   ...GLY,
+  ...WGL,
   hunt: 'M8 34q8-18 16 0t16 0M8 22q8-18 16 0t16 0',
   elite: 'M24 5l5 13 14 1-11 9 4 14-12-8-12 8 4-14L5 19l14-1z',
   whet: 'M8 40L36 6l5 5L14 42zM30 38h12',
@@ -1105,15 +1173,16 @@ function doors() {
       return b;
     }),
   );
-  tx($('dr-t'), run.room === ROOMS - 1 ? 'One more room, then the master' : 'Which way?');
+  tx($('dr-t'), run.room === rooms(run) - 1 ? 'One more room, then the master' : 'Which way?');
   show('doors');
 }
 function masterIntro() {
+  wide.owed('door');
   run.unhurt = D.get(run.deeds, 'hurt');
   const k = F().master,
     M = MASTERS[k],
     B = bond(run),
-    e = run.after ? depths.master(B) : sim.startMaster(k, run.floor, B);
+    e = run.after || run.wide ? depths.master(B) : sim.startMaster(k, run.floor, B);
   e.spawnT = 0;
   e.a = 0;
   sim.p.z = 4.4;
@@ -1183,8 +1252,9 @@ function guestLeft(e, how) {
     lines = L.left,
     M = beaten(run, e, how);
   if (M) setLed({ pell: M });
-  if (L.end) sim.p.whet++;
-  parting = { lines, name: L.name || e.d.name, end: L.end, who: e.k };
+  if (L.end && e.hunter) sim.p.whet++;
+  if (isRival(e.k)) wide.rival(e);
+  parting = { lines, name: L.name || e.d.name, end: L.end, who: e.k, ask: L.ask };
 }
 let fist = null;
 const friends = [];
@@ -1430,12 +1500,24 @@ function onClear() {
     const P = parting;
     parting = null;
     return later(
-      () => mode === 'wait' && cards(P.lines, () => (P.end ? cards([P.end], reward, 'The Click') : reward()), P.name, P.who),
+      () =>
+        mode === 'wait' &&
+        cards(
+          P.lines,
+          () =>
+            P.ask
+              ? wide.ask(P, () => wide.finds(reward))
+              : P.end
+                ? cards([P.end], () => wide.finds(reward), P.who === 'pell' ? 'The Click' : P.name)
+                : wide.finds(reward),
+          P.name,
+          P.who,
+        ),
       500,
     );
   }
   later(() => {
-    if (mode === 'wait') reward();
+    if (mode === 'wait') wide.finds(reward);
   }, 700);
 }
 function nextWay() {
@@ -1449,12 +1531,17 @@ function nextWay() {
   run.room++;
   run.fell = 0;
   sim.mercy = 1;
-  if (run.room < ROOMS) doors();
+  if (run.room < rooms(run)) doors();
   else wipe(startRoom);
 }
 // see it take hold before going anywhere
 // some ways of setting out grow two things at a time (growth.js)
-const grown = () => (Grow.twice(run) && run.door === 'hunt' && (run.two = !run.two) ? growCards() : nextWay());
+const grown = () =>
+  run.wtwo && !(run.wtwo = 0)
+    ? growCards()
+    : Grow.twice(run) && run.door === 'hunt' && (run.two = !run.two)
+      ? growCards()
+      : nextWay();
 function takeHold(id, deep) {
   show(null);
   mode = 'grow';
@@ -1473,9 +1560,9 @@ function reward() {
 }
 function growCards() {
   const p = sim.p;
-  const sp = depths.prize();
+  const sp = wide.prize() || depths.prize();
   if (sp) {
-    run.door = 'hunt';
+    if (sp[2] !== 'mut' || run.door !== 'elite') run.door = 'hunt';
     if (!sp[2]) {
       A.play('charge');
       later(() => mode === 'reward' && nextWay(), 1700);
@@ -1817,7 +1904,7 @@ function choose(eat) {
     run.fell = 0;
     sim.mercy = 1;
     if (run.rush) {
-      run.room = ROOMS;
+      run.room = rooms(run);
       run.picks = 2;
       cine = null;
       return wipe(() => {
@@ -1944,6 +2031,7 @@ function endText(id, E) {
 function onDead() {
   if (ring.over('dead')) return;
   if (kid.busy) return kid.beaten();
+  wide.dead();
   mode = 'dead';
   run.deaths++;
   run.fell = (run.fell || 0) + 1;
@@ -2245,6 +2333,7 @@ function onEvent(v) {
   if (!rung || (v.k !== 'guest' && v.k !== 'left')) onBond(v);
   depths.event(v);
   coast.event(v);
+  wide.event(v, sim, !rung && !tut);
   kid.event(v);
   switch (v.k) {
     case 'swing': {
@@ -2653,14 +2742,10 @@ function tickHud() {
     b.classList.toggle('full', v >= 1);
   });
   {
-    const pk = run ? [run.floor, run.room, run.rush].join() : '';
+    const pk = run ? [run.floor, run.room, run.rush, rooms(run)].join() : '';
     if (pk !== progK) {
       progK = pk;
-      $('prog').replaceChildren(
-        ...(run && !run.rush && !run.below && !run.road && run.floor < 4 && !tut
-          ? [0, 1, 2, 3].map((i) => el('i', (i < run.room ? 'done' : i === run.room ? 'now' : '') + (i === 3 ? ' m' : '')))
-          : []),
-      );
+      $('prog').replaceChildren(...(run && !run.rush && !run.below && !run.road && run.floor < 4 && !tut ? wide.dots(run) : []));
     }
   }
   const M = sim.enemies.find((e) => e.master);
@@ -3210,6 +3295,7 @@ function draw(dt) {
   depths.draw(dt, clock);
   ring.draw(dt);
   coast.draw(dt, clock);
+  wide.draw(dt, clock, sim, mode === 'fight' && !!run);
   kid.draw(dt, clock);
   field(dt);
   WF.draw(dt, sim);
@@ -3661,6 +3747,7 @@ function self0() {
   setTimeout(start, 4000);
 }
 window.__ets = {
+  wide,
   get sim() {
     return sim;
   },

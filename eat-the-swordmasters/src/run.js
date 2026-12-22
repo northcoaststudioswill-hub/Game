@@ -10,28 +10,28 @@ import { collector } from './wideerrands.js';
 export { ROOMS, rooms, isPiece, isErrand } from './widerun.js'; // rooms(run) says how many there are on a floor. ROOMS is only how many there used to be
 const ROOMS0 = 3,
   COST = {
-  skit: 1,
-  spear: 1.3,
-  jelly: 1,
-  eel: 1.6,
-  bell: 1.7,
-  shell: 2.2,
-  clam: 1.1,
-  urchin: 1.9,
-  nurse: 1.5,
-  huff: 1.1,
-  angler: 1.6,
-  doze: 1.4,
-  cask: 1.4,
-  pod: 1.4,
-  crock: 1.7,
-  ladle: 1.4,
-  drum: 1.3,
-  stitch: 1.5,
-  kite: 1.3,
-  snuff: 1.4,
-  pane: 1.7,
-};
+    skit: 1,
+    spear: 1.3,
+    jelly: 1,
+    eel: 1.6,
+    bell: 1.7,
+    shell: 2.2,
+    clam: 1.1,
+    urchin: 1.9,
+    nurse: 1.5,
+    huff: 1.1,
+    angler: 1.6,
+    doze: 1.4,
+    cask: 1.4,
+    pod: 1.4,
+    crock: 1.7,
+    ladle: 1.4,
+    drum: 1.3,
+    stitch: 1.5,
+    kite: 1.3,
+    snuff: 1.4,
+    pane: 1.7,
+  };
 const POOL = [
   ['skit', 'skit', 'spear', 'clam', 'huff'],
   ['skit', 'spear', 'jelly', 'shell', 'clam', 'urchin', 'huff'],
@@ -51,7 +51,6 @@ export const DOORS = {
 };
 export function waves(rnd, floor, room, door, more = []) {
   const P = POOL[floor].concat(more, more), // whoever is new turns up more than their share
-   
     n = room === 0 ? 2 : 3,
     W = [];
   for (let j = 0; j < n; j++) {

@@ -391,6 +391,8 @@ export const BIRD = {
   stair: [0x1c0a26, 0xfff7ee],
 };
 const _p = new THREE.Vector3();
+// roadlands.js puts its way of laying other shapes of ground here
+export const OWN = { base: null, sea: { reeds: 'back', abbey: 'back', weir: 'deck', deep: 'open' } };
 export class World {
   constructor(scene) {
     this.scene = scene;
@@ -414,11 +416,13 @@ export class World {
     });
   }
   // room: which of the floor's rooms this is. master: the master's key, when this is their seat.
-  set(id, room = 0, master = null) {
+  // g: the shape of the ground, if it is not the usual oval (LAND in roadsim.js)
+  set(id, room = 0, master = null, g0 = null) {
     const set = ROOMSET[id],
       v = room % set.length,
-      D = master ? SEAT[id] : set[v],
-      key = id + (master || v);
+      D0 = master ? SEAT[id] : set[v],
+      D = g0 && OWN.base && !D0.base ? { ...D0, base: OWN.base(g0, OWN.sea[id] || 'open') } : D0,
+      key = id + (master || v) + (g0 || '');
     if (this.key === key) return this.rest();
     this.id = id;
     this.key = key;

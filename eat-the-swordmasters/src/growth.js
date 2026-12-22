@@ -318,7 +318,10 @@ const NOT = {
 export const pool = (run, p, T) =>
   T.filter(
     (m) =>
-      !p.mut[m.id] && (!m.lock || ((run && run.open) || []).includes(m.lock)) && !((run && NOT[run.way]) || []).includes(m.id),
+      !p.mut[m.id] &&
+      (!m.wide || !!(run && run.wide && run.wide.on.grow)) &&
+      (!m.lock || ((run && run.open) || []).includes(m.lock)) &&
+      !((run && NOT[run.way]) || []).includes(m.id),
   );
 export const waves = (run, W) =>
   run.way === 'loud' && !run.rush && W.length > 1 && !W.some((w) => w[0][0] === '@')
