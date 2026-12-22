@@ -586,3 +586,11 @@ Measured with a new autopilot mode that plays like a first-timer (`NOVICE=1 node
 - **The run:** the wreck's hull tears away around her. Ambient radio and sky chatter are off for the whole mission.
 - Tuning: `COW.spanPush`, `COW.spanEvery`.
 
+### The Wall, the look (22 Dec)
+- **The art kit** (`src/levels/22c-cold-open-kit.js`): torn hull panels, engine nacelles, trusses, tarped sleds, finned blocks and glass-veined rock, each built to fill a blocker's exact space, so how it plays is unchanged. `K.prop(kind, w, h, d, x, z, yaw)`, then `K.flush()` bakes everything since the last flush into one mesh per material.
+- **The light:** a low sun behind her on the way out (`KEY_OFF`), so the foreground is lit against a black storm, and in her eyes on the run home. It goes from gold to ember as the wall closes (`COS.dark`).
+- **The ground** is painted once on a canvas and laid over the sand at 2 x multiply: contact shadow, sled and boot tracks, salt, ripples, rust, lightning scars. Phones draw no real shadows, so the sun's are painted in too, and people get one instanced cast shadow (`K.shades`). It's cut into tiles because a phone keeps no texture wider than 512.
+- **The wind shows:** cloth on everything (`K.flag`), sand streaming along the floor (`K.snakes`), a spinning cup on the far mast, all driven by the same number that throws people.
+- **The storm:** cloud painted from a height map, sunlit while it's far off, with lightning that stays inside it.
+- Also: the lander has frames, stringers and torn lining; a camp, surveyors' cairns and tripods, a clip-on line along the span, standing stones and fused glass at the edge; the acid has a crust and bubbles.
+
