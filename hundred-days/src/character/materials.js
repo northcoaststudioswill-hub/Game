@@ -19,6 +19,10 @@ function clay(m) {
   return m;
 }
 
+/** A face gives back more of the light round it than a coat does, dark glazes most: in shade one still sees who it is. */
+const FILL = `
+{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); reflectedLight.indirectDiffuse *= mix(2.7, 1.35, smoothstep(0.02, 0.42, l)); }`;
+
 export const quality = { level: 'high' };
 const cache = new Map();
 
@@ -143,6 +147,7 @@ float bandAA(float x, float w) { float f = fwidth(x); float d = abs(fract(x) - 0
   else if (p == 6) { float z = abs(fract(q.x / 0.024) - 0.5) * 0.024; k = 0.5 * bandAA((q.y + z) / 0.0075, 0.5); }
   else if (p == 7) { vec2 g = q / 0.024; g.x += 0.5 * mod(floor(g.y), 2.0); vec2 c = fract(g) - 0.5; float f = max(fwidth(q.x), fwidth(q.y)) / 0.024; k = mix(1.0 - smoothstep(0.16 - f, 0.16 + f, length(c)), 0.08, clamp(f * 2.0 - 0.5, 0.0, 1.0)); }
   else if (p == 8) k = bandAA(q.y / 0.034, 0.5);
+  else if (p == 9) k = gl_FrontFacing ? 0.0 : 1.0;
   diffuseColor.rgb = mix(diffuseColor.rgb, vPat.rgb, k);
 }` + CLAY('0.16'))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vMatp.x - 0.06 * gSlope.z * (gSlope.x + gSlope.y), 0.05, 1.0);')
@@ -259,6 +264,7 @@ export function faceMaterial(map, { color, gloss, crackle }) {
         { vec2 k = texture2D(uCrackleMap, vMapUv * 3.6).rg;
           diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.42, 0.31, 0.24), vec3(1.0), k.r) * mix(vec3(0.9, 0.84, 0.76), vec3(1.0), k.g), uCrackle); }`)
       .replace('#include <color_fragment>', '#include <color_fragment>' + CLAY('0.24'))
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + FILL)
       .replace('#include <lights_physical_fragment>', `
         { float g = 1.0 - saturate(dot(normal, normalize(vViewPosition))); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 0.8, 0.7), g * g * 0.75); }
         #include <lights_physical_fragment>`);

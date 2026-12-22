@@ -84,10 +84,10 @@ export class PartBuilder {
     this.wear = wear;
     this.parts = []; // {geo, bone, mat, color, wear, tag}
   }
-  /** geo is in the bone's local space. color: THREE.Color-able. */
+  /** geo is in the bone's local space. color: THREE.Color-able. soft: { bone, w(x, y, z) } gives part of the weight to a second bone; tint: Float32Array shades each vertex. */
   add(geo, bone, mat, color, opts = {}) {
     if (!this.rig.bones[bone]) throw new Error('No bone ' + bone);
-    this.parts.push({ geo, bone, mat, color: new THREE.Color(color), wear: opts.wear ?? 1, tag: opts.tag || bone, grime: opts.grime ?? 1, scratch: opts.scratch ?? 1 });
+    this.parts.push({ geo, bone, mat, color: new THREE.Color(color), wear: opts.wear ?? 1, tag: opts.tag || bone, grime: opts.grime ?? 1, scratch: opts.scratch ?? 1, soft: opts.soft || null, tint: opts.tint || null });
     return geo;
   }
   /** Remove parts whose tag matches (used for selective hiding under clothing). */
@@ -105,6 +105,7 @@ export class PartBuilder {
       if (!g.index) {
         const idx = []; for (let i = 0; i < g.attributes.position.count; i++) idx.push(i); g.setIndex(idx);
       }
+      const soft = part.soft && Float32Array.from({ length: g.attributes.position.count }, (_, i) => part.soft.w(g.attributes.position.getX(i), g.attributes.position.getY(i), g.attributes.position.getZ(i)));
       g.applyMatrix4(bones[part.bone].matrixWorld);
       const n = g.attributes.position.count;
       const pos = g.attributes.position, uv = g.attributes.uv;
@@ -120,10 +121,12 @@ export class PartBuilder {
         const fine = noise3(x * 90, y * 90, z * 90, this.seed + 7);
         let shade = 1 - w * part.grime * Math.max(0, grime - 0.38) * 0.9;
         if (fine > 0.74 - 0.08 * w) shade *= 1 - w * part.scratch * 0.35; // chips / scratches
+        if (part.tint) shade *= part.tint[i];
         colors[i * 3] = part.color.r * shade;
         colors[i * 3 + 1] = part.color.g * shade;
         colors[i * 3 + 2] = part.color.b * (shade * 0.97 + 0.03 * (1 - w));
         si[i * 4] = bi; sw[i * 4] = 1;
+        if (soft && soft[i] > 0.01) { si[i * 4 + 1] = index[part.soft.bone]; sw[i * 4] = 1 - soft[i]; sw[i * 4 + 1] = soft[i]; }
       }
       g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));

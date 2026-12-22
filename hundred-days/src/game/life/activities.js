@@ -18,6 +18,7 @@
  *   h, day  [from, to] hours of the clock, days of the hundred       when   (c, G) => anything else that must be true
  *   air     'dry' (not in rain or on snow), 'cold' (snow, or a bitter evening), 'wet' (only in rain)
  *   shift   [left, ahead] metres from where the place says to stand
+ *   front   out from behind a counter, wherever there is room beside or before it: what the hands do is seen
  *   own     do whatever the schedule entry says ('stand:furnace:work')
  *   set     a thing that is there only while this is being done      say    what the conversation panel says they are doing
  *   out     true: chosen by people out for a walk. Without it, it is only done by whoever is posted at that place
@@ -83,6 +84,9 @@ export const ACTS = {
   polish: { at: 'stall findstall', clip: 'polish', t: [10, 19], w: 2, say: 'polishing a pot that is already clean' },
   hawk: { at: 'stall eelstall soupstall findstall', clip: 'hawk', t: [9, 14], w: 1.7, not: 'lunet', when: lively, voice: 'hawk', say: 'calling the prices' },
   accounts: { at: 'stall lectern clockbench', clip: 'accounts', t: [11, 17], w: 1.8, say: 'doing the accounts' },
+  hawkOut: { at: 'stall', clip: 'hawk', t: [12, 18], w: 2.4, front: 1, not: 'lunet', when: lively, voice: 'hawk', say: 'calling the prices' },
+  polishOut: { at: 'stall', clip: 'polish', t: [14, 22], w: 2, front: 1, air: 'dry', say: 'polishing a pot that is already clean' },
+  accountsOut: { at: 'stall', clip: 'accounts', t: [14, 22], w: 2, front: 1, air: 'dry', say: 'counting the stock' },
   sew: { at: 'stall', clip: 'rubHands', over: 'chin', t: [5, 8], w: 0.6, when: quiet, say: 'minding the stall' },
   browse: { at: 'buy', clip: 'leanRail', t: [9, 15], w: 2.4, out: true, shift: [0, 0.2], who: 'aristocrat scholar youth elder outcast worker', h: [8.2, 18], when: lively, say: 'looking at what’s for sale' },
   barter: { at: 'buy', over: 'tally', t: [7, 11], w: 1, out: true, shift: [0, 0.1], who: 'aristocrat scholar elder worker', h: [8.2, 18], when: lively, say: 'talking somebody down a penny' },
