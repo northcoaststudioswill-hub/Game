@@ -144,7 +144,7 @@ blockquote { margin: .3rem 0 .6rem; padding-left: .9rem; border-left: .18rem sol
 .mbody { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #b08a4c transparent; padding: .3rem .3rem .3rem; } .mbody .tabs { margin: .2rem 0 .7rem; position: sticky; top: -.3rem; background: var(--parch); z-index: 1; } .mbody .tabs button { padding-inline: .8rem; }
 .mbody p { margin: .5rem 0; color: #4a3522; } .mbody .note { font-size: .92rem; color: var(--umber); padding: 0 .7rem; }
 .set, .mbody .seg { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem .8rem; min-height: 2.9rem; border-bottom: 1px solid #d9c394; font: 500 1.08rem/1.25 var(--sans); } .set b { font-weight: 650; color: var(--rust); } .set::after { content: none; }
-.set em { flex: 1; max-width: 11rem; margin-left: auto; height: .7rem; border-radius: .35rem; background: #cdb588; box-shadow: inset 0 0 0 1px #8a6433; overflow: hidden; } .set u { display: block; height: 100%; background: linear-gradient(#e3b86c, #a9772f); } #volume b { min-width: 3.2rem; text-align: right; } #volume { touch-action: none; }
+.set em { flex: 1; max-width: 11rem; margin-left: auto; height: .7rem; border-radius: .35rem; background: #cdb588; box-shadow: inset 0 0 0 1px #8a6433; overflow: hidden; } .set u { display: block; height: 100%; background: linear-gradient(#e3b86c, #a9772f); } .slide b { min-width: 3.2rem; text-align: right; } #volume { touch-action: none; }
 .set.padfocus, .seg button.padfocus, .chips button.padfocus, #mBack.padfocus, .btn.padfocus, .tabs button.padfocus { outline: .19rem solid var(--rust); outline-offset: -.05rem; background: #fdf6e6; border-radius: .22rem; }
 .seg > div { display: flex; gap: .25rem; flex-wrap: wrap; justify-content: flex-end; } .seg button, .chips button, .chips a { padding: .32rem .85rem .38rem; font: 600 1rem/1.25 var(--sans); color: var(--ink); border: 1.5px solid #a9824a; border-radius: .2rem; text-decoration: none; } .seg button.on, .seg button.on.padfocus { background: var(--ink); color: #fff3d8; border-color: var(--ink); } .seg button.on.padfocus { outline-offset: .14rem; }
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; padding: .3rem .1rem .6rem; }
@@ -237,7 +237,9 @@ blockquote { margin: .3rem 0 .6rem; padding-left: .9rem; border-left: .18rem sol
         </div>
         <div data-of="sound">
           <button id="mute" class="set" type="button">Sound: on</button>
-          <button id="volume" class="set" type="button">Volume: 80%</button>
+          <button id="volume" class="set slide" type="button">Volume: 80%</button>
+          <button id="volMusic" class="set slide" type="button">Music: 80%</button>
+          <button id="volFx" class="set slide" type="button">Effects and voices: 80%</button>
           <button id="speechMode" class="set" type="button">Speech: at reading pace</button>
         </div>
         <div data-of="controller">

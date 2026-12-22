@@ -219,7 +219,7 @@ export class LampRun {
     P.body.overlay('point', 0.12); clearTimeout(this._armT); this._armT = setTimeout(() => { if (P.body.anim.overlay?.name === 'point') P.body.overlay(null, 0.3); }, 650);
     G.rumble(0.15, 0.45, 160);
     const n = T.lit.length, N = T.route.length, S = G.sound;
-    if (S.ctx && !S.muted) for (const [k, st] of [[1, 0], [2.76, 0.02]]) S._tone(S.ctx.currentTime + st, { freq: 392 * k * Math.pow(2, [0, 2, 4, 7, 9, 12][Math.min(5, n - 1)] / 12), dur: 0.9 / k, gain: 0.08 / k });
+    S.kindle(n);
     if (n === N) this._finish('full');
     else G.toast(['The wick catches.', 'It takes. The street comes back.', 'Another one. Keep going.', 'Someone at a window looks up.', 'Nearly round.'][Math.min(4, n === N - 1 ? 4 : n - 1)]);
   }
