@@ -314,8 +314,8 @@ export class Sky {
     // light
     this.sun.position.copy(dir); this.sun.color.copy(k.light).lerp(WHITE, gloom * 0.4);
     this.sun.intensity = k.lightI * (1 - fail * 0.22) * (1 - gloom * (1 - LOOK.rain.sun));
-    this.hemi.color.copy(k.fill); this.hemi.groundColor.copy(k.ground);
-    this.hemi.intensity = k.fillI * (1 - fail * 0.12) * (1 + gloom * 0.6 + this._snow * 0.5);
+    this.hemi.color.copy(k.fill); this.hemi.groundColor.copy(k.ground).lerp(col.copy(k.fill).lerp(WHITE, 0.25), this._snow * 0.75); // snow lights things from below
+    this.hemi.intensity = k.fillI * (1 + fail * (0.45 * this.night - 0.12)) * (1 + gloom * 0.9 + this._snow * 0.7);
     this.scene.environmentIntensity = 1;
 
     // grade

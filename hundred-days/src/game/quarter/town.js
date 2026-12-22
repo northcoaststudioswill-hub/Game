@@ -34,12 +34,13 @@ export function buildTown(q) {
   };
   /** Something thin or hanging that fades when it comes between the camera and the courier. caps: capsules [u, y, z, u, y, z, r]. */
   const thing = (caps, fn) => k.with({ prop: q.prop(caps) }, fn);
-  const lamp = (u, z, y, h = 2.7, wallYaw = null) => {
+  /** out: how far in front of a wall its light really stands, so that the wall itself isn't burnt. */
+  const lamp = (u, z, y, h = 2.7, wallYaw = null, out = 0.9) => {
     if (wallYaw === null) { thing([[u, y, z, u, y + h, z, 0.09], [u - 0.34, y + h - 0.2, z, u - 0.34, y + h, z, 0.2]], () => at(u, z, 0, () => { k.use(F.iron); k.lathe([[0.16, 0], [0.16, 0.06], [0.08, 0.14], [0.05, 0.4], [0.042, h - 0.1]], 8); k.tube([[0, h - 0.1, 0], [0.06, h + 0.16, 0], [0.26, h + 0.2, 0], [0.34, h + 0.06, 0]], 0.026, 6, { smooth: 3 }); }, y)); ob(u, z, 0.16); }
     const p = wallYaw === null ? k.world(-u + 0.34, y + h - 0.42, z) : k.world(-u + Math.sin(wallYaw) * 0.5, y + h - 0.42, z + Math.cos(wallYaw) * 0.5);
     if (wallYaw !== null) at(u, z, wallYaw, () => { k.use(F.iron); k.tube([[0, h - 0.3, 0.02], [0, h + 0.1, 0.2], [0, h + 0.12, 0.5]], 0.022, 5, { smooth: 2 }); }, y);
     const i = lamps.length, slot = 12 + (i % 16); k.with({ glow: slot }, () => k.at(p.x, p.y, p.z, i, () => lantern(k, 0, 0, 0, 0.95, { col: '#ffd59a', fin: i % 3 ? F.iron : F.oldbrass })));
-    lamps.push({ x: p.x, z: p.z, y, h, wall: wallYaw !== null, light: { x: p.x + (wallYaw === null ? 0 : Math.sin(wallYaw) * 0.55), z: p.z + (wallYaw === null ? 0 : Math.cos(wallYaw) * 0.55), h, lit: 1, bulb: { position: new THREE.Vector3(p.x, p.y + 0.3, p.z) } }, lit: 1, slot, phase: i * 1.7, death: 0.03 + ((i * 0.37) % 1) * 0.42 });
+    lamps.push({ x: p.x, z: p.z, y, h, wall: wallYaw !== null, light: { x: p.x + (wallYaw === null ? 0 : Math.sin(wallYaw) * out), z: p.z + (wallYaw === null ? 0 : Math.cos(wallYaw) * out), h, lit: 1, bulb: { position: new THREE.Vector3(p.x, p.y + 0.3, p.z) } }, lit: 1, slot, phase: i * 1.7, death: 0.03 + ((i * 0.37) % 1) * 0.42 });
   };
 
   /**
@@ -60,7 +61,8 @@ export function buildTown(q) {
       k.use(r.pick([TARRED, F.timber])); k.at(0, 0, z, 0, () => { for (const x of [-X + 0.07, X - 0.07]) k.box(x, y + fh / 2, 0.02, 0.14, fh, 0.08, 'lrf'); });
     }
     for (const s of [-1, 1]) k.at(s * X, 0, -d / 2, s * PI / 2, () => { const on = sides.includes(s), hs = on ? Array.from({ length: floors }, (_, f) => [-d * 0.24, d * 0.22].map((x) => win(x, 0.9 + (f ? g0 + (f - 1) * fh - 0.2 : 0), 0.85, 1.2))).flat() : []; k.use(gf); wall(k, -d / 2, foot, d / 2, g0, hs.filter((h) => h.y < g0 - 1)); k.use(up); wall(k, -d / 2, g0, d / 2, H, hs.filter((h) => h.y > g0 - 1)); hs.forEach((h) => windowIn(k, h, { ...st, trim: 'none' })); });
-    k.at(0, 0, -d, PI, () => { k.use(gf); wall(k, -X, foot, X, g0); k.use(up); const hs = back ? xs.map((x) => win(x, H - 1.9, 0.9, 1.2)) : []; wall(k, -X, g0, X, H, hs); hs.forEach((h) => windowIn(k, h, { ...st, trim: 'none' })); });
+    k.at(0, 0, -d, PI, () => { k.use(gf); wall(k, -X, foot, X, g0); k.use(up); const hs = back ? Array.from({ length: floors - 1 }, (_, f) => xs.map((x) => win(x, H - 1.9 - f * fh, 0.9, 1.2))).flat() : []; wall(k, -X, g0, X, H, hs); hs.forEach((h) => windowIn(k, h, { ...st, trimF: F.timber, shutters: r.next() < 0.5 ? shut : null }));
+      if (back) { run(k, COURSE, g0 - 0.1, -X, X, COPING, 0, 1.3); if (foot < -2) { run(k, COURSE, -0.12, -X, X, COPING); for (const x of [-X + 0.4, 0, X - 0.4]) { k.use(gf); k.extrude([[-0.34, foot], [0.34, foot], [0.3, 1.2], [0.24, 1.9], [-0.24, 1.9], [-0.3, 1.2]], 0, 0.34, { back: false }); } } } });
     k.at(0, 0, lean * (floors - 1), 0, () => { const D = d + lean * (floors - 1); if (roof === 'z') gableZ(k, w, D, H + 0.05, rh, rf, { wallF: up, over: 0.28 }); else if (roof === 'hip') hip(k, w, D, H + 0.1, rh, rf); else if (roof === 'man') mansard(k, w, D, H + 0.1, 1.9, 0.7, 0.5, rf); else gableX(k, w, D, H + 0.05, rh, rf, { walls: up, over: 0.3 }); });
     k.with({ cast: false }, () => { k.use(up); k.box(0, H + 0.05, -d / 2 + 0.01, w - 0.01, 0.16, d, 'lrfk'); }); // the roof sits on something
     for (let i = 0; i < chim; i++) chimney(k, r.range(-X + 0.8, X - 0.8), H + 0.4, -d / 2 + r.range(-0.8, 0.8), rh + r.range(0.6, 1.3), { pots: r.int(1, 3), smoke: i === 0, w: 0.5 });
@@ -95,7 +97,7 @@ export function buildTown(q) {
   face(E, 55.6, -40, 9.9, -4, 0, WET); face(E, 55.6, 13.7, 40, -4, 0, WET); cope(55.45, 55.95, -40, 9.9, 0.03); cope(55.45, 55.95, 13.7, 40, 0.03);
   for (const s of [-1, 1]) { // where the canal goes under the city
     face(s > 0 ? N : S, s * 36, 46, 57, -4, 3.4, BRICK, [win(0, -4, 7.4, 5.6, { rise: 2.6, d: 3 })]); cope(46, 57, s * 36 - 0.4, s * 36 + 0.4, 3.5, 0.3); k.use(F.black); at(51.5, s * 38.9, s > 0 ? N : S, () => k.card(0, -1, 0, 8, 6));
-    at(51.4, s * 44, s > 0 ? N : S, () => house({ w: 10.6, floors: 2, door: false, up: BRICK, glow: 9 }), 3.4);
+    at(51.4, s * 44, s > 0 ? N : S, () => house({ w: 10.6, floors: 2, door: false, up: BRICK, glow: 9, sides: [-1, 1] }), 3.4);
   }
   k.chunk = 'front'; k.cast = cast0;
   parts.bridge = [];
@@ -124,7 +126,8 @@ export function buildTown(q) {
   face(N, -4.7, 64, 71.5, LOW - 1, 0.55, WET); at(67.8, -4.6, 0, () => { }); k.use(COPING); k.rbox(-67.75, 0.6, -4.62, 7.5, 0.14, 0.32, 0.03);
   face(S, -8.2, 61.5, 92.5, LOW - 1, 0.7, WET, [...[74.3, 78.4, 82.4, 88.6].map((u) => win(77 - u, LOW, 2.6, 2.75, { rise: 1.1, d: 1.7 })), win(77 - 85.6, LOW, 1.86, 3.3, { d: 1.7 })]); face(S, -9.98, 84.6, 86.6, LOW, 1.65, WET);
   // the arches under the lane: the market's back rooms
-  [74.3, 78.4, 82.4, 88.6].forEach((u, i) => { k.with({ glow: 12 + i, lit: 90 }, () => { k.use(tint(F.brick, '#4a342c')); at(u, -9.88, S, () => k.card(0, LOW + 1.3, 0, 2.7, 2.8)); }); });
+  [74.3, 78.4, 82.4, 88.6].forEach((u, i) => { k.with({ glow: 12 + i, lit: 20 }, () => { k.use(tint(F.brick, '#6a4232')); at(u, -9.88, S, () => k.card(0, LOW + 1.3, 0, 2.7, 2.8)); });
+    at(u, -9.6, S, () => { for (const y of [0.95, 1.6]) { k.use(F.darkwood); k.box(0, y, 0, 2.4, 0.06, 0.34, 'tbf'); for (let j = 0; j < 7; j++) { const w = r.range(0.14, 0.26), h = r.range(0.18, 0.42); k.use(r.pick([tint(F.paint, '#8a6a48'), tint(F.wood, '#6b4b34'), tint(F.paint, '#4f6a62'), F.oldbrass, tint(F.cloth, '#8d7a5a')])); k.box(-1.0 + j * 0.33, y + 0.03 + h / 2, 0, w, h, 0.22, 'lrtf'); } } P.cask(k, 0.28, 0.72, '#5d4634'); k.at(0.75, 0, 0.05, 0.2, () => P.crate(k, 0.6, 0.45, 0.4, '#7d6348')); }, LOW); });
   k.use(tint(F.tile, '#7a5044')); // a pentice over the quay, and the lane's edge above it
   for (const [a, b] of [[61.4, 84.55], [86.65, 92.6]]) { k.use(tint(F.tile, '#7a5044')); k.quad([-b, 0.62, -7.55], [-a, 0.62, -7.55], [-a, 1.75, -10.0], [-b, 1.75, -10.0]); k.use(TARRED); k.box(-(a + b) / 2, 0.6, -7.6, b - a, 0.14, 0.08, 'fbt'); } for (let i = 0; i < 13; i++) { const u = 72.2 + i * 1.66; if (Math.abs(u - 85.6) < 1.2) continue; k.tube([[-u, 0.55, -7.65], [-u, 0.0, -8.18]], 0.045, 4); }
   face(S, -10.0, 61.5, 93.5, 1.6, HIGH, WET); cope(62.9, 93.5, -10.15, -9.75, HIGH + 0.05); rail(63, -9.95, 84.4, -9.95, HIGH); rail(86.8, -9.95, 93.4, -9.95, HIGH);
@@ -172,7 +175,7 @@ export function buildTown(q) {
   // weed and tide marks along the walls
   k.with({ cast: false }, () => { k.use(tint(F.plaster, '#3c4a30')); for (const [d, c, a, b] of [[S, 0.93, 70, 86], [N, 16.22, 77, 86], [E, 85.97, 1, 16.2], [W, 69.73, 1, 9.8]]) { const m = (a + b) / 2, L = b - a; const go = () => k.box(0, -3.62, 0.015, L, 0.5, 0.03, 'f'); if (d === S || d === N) at(m, c, d, go); else at(c, m, d, go); } });
   q.sign = { u: 80.2, y: 0.24, z: -7.52, w: 6.6, h: 0.52 }; // what they live by, over the arches
-  buildMarket(q, { k, at, ob, r }); lamp(76.4, -7.62, LOW, 2.7, S); lamp(80.4, -7.62, LOW, 2.7, S); lamp(84.15, -7.62, LOW, 2.7, S); lamp(70.35, -1.6, LOW, 2.7, W);
+  buildMarket(q, { k, at, ob, r, slot: (i) => 12 + ((lamps.length + i) % 16) }); lamp(76.4, -7.62, LOW, 2.7, S, 2.1); lamp(80.4, -7.62, LOW, 2.7, S, 2.1); lamp(84.15, -7.62, LOW, 2.7, S, 1.9); lamp(70.35, -1.6, LOW, 2.7, W);
   buildWheel(q, { k, at, ob, movers, parts, face });
   // boats
   parts.boats = {};
@@ -228,16 +231,26 @@ export function buildTown(q) {
   const L = k.leaves; for (const [u, z, y, s, f] of [[56.9, -8.2, 0, 0.4, '#e8c15a'], [92.0, -7.6, LOW, 0.35], [92.0, 3.6, LOW, 0.3], [70.6, 0.2, LOW, 0.3], [62.4, 18.6, 0, 0.35, '#d98f9a'], [98.2, -15.4, HIGH, 0.45, '#e9e0d4'], [78.4, -15.6, HIGH, 0.3, '#c8574a']]) L.bush(-u, y, z, s, '#5f7a4a', 14, f || null);
   for (let i = 0; i < 90; i++) { const u = r.range(56, 101), z = r.range(-16, 20), d = q.plan.room(-u, z); if (d > 0.03 && d < 0.4) L.tuft(-u, q.plan.floor(-u, z) - 0.01, z, r.range(0.05, 0.12), '#6f8450', 0, 1); }
   L.climb((x, y, z) => new THREE.Vector3(-92.47 + z, y, 4.2 - x), new THREE.Vector3(1, 0, 0), 0.2, LOW + 0.2, 3.6, 2.4, 80, 'ivy');
+  if (q.fireLamp) lamps.push(q.fireLamp);
+  // the land the rest of it stands on: back yards and kitchen gardens that only the roofs can see
+  k.with({ chunk: 'ends', cast: false }, () => {
+    const lot = (u0, u1, z0, z1, y, c) => { k.use(tint(F.soil, c)); k.quad([-u1, y, z1], [-u0, y, z1], [-u0, y, z0], [-u1, y, z0], [[u1, z1], [u0, z1], [u0, z0], [u1, z0]]); };
+    lot(55.9, 108, -40, -22.4, 0.24, '#5f6243'); lot(98.2, 108, -22.4, -15.5, 0.24, '#6a5c48'); lot(55.9, 70.2, 24.5, 40, -0.02, '#646045'); lot(70.2, 108, 22, 40, LOW - 0.03, '#5c6044'); lot(102, 108, -15.5, 22, LOW - 0.03, '#5a5040');
+    for (const [d, c, a, b, y0, y1] of [[N, 39.9, 70, 108, LOW - 0.1, 0.5], [E, 107.8, -16, 40, LOW - 0.1, 0.5], [E, 70.1, 24.5, 40, LOW - 0.1, 0.3], [S, -39.9, 56, 108, 0, 1.3]]) face(d, c, a, b, y0, y1, WET);
+    for (let i = 0; i < 9; i++) { const u = r.range(58, 106), n = i % 2; face(E, u, n ? -38 : 27, n ? -26 : 38, n ? 0.2 : u < 70 ? 0 : LOW, (n ? 0.2 : u < 70 ? 0 : LOW) + 1.3, i % 3 ? WET : BRICK); }
+  });
   return Object.assign(parts, { doors, lamps });
 }
 
 /* -------------------------------------------------------------------- pieces */
 
-function buildMarket(q, { k, at, ob, r }) {
+function buildMarket(q, { k, at, ob, r, slot }) {
   const trades = ['eels', 'soup', 'salvage']; [74.3, 78.4, 82.4].forEach((u, i) => at(u, -7.2, S, () => { // stalls set out in front of the arches
     const t = trades[i], C = [['#48606d', '#b9ae92'], ['#8a4a34', '#c9bb98'], ['#5d6b46', '#b9ae92']][i];
     k.use(tint(F.wood, '#5a4636')); for (const x of [-1.05, 1.05]) k.rbox(x, 1.15, 0.5, 0.08, 2.3, 0.08, 0.012); k.with({ cast: true, prop: q.prop([[u - 1, LOW + 2.35, -6.7, u + 1, LOW + 2.35, -6.7, 0.5]]) }, () => awning(k, 0, 2.6, 2.4, 1.3, C, { drop: 0.3, arms: false }));
-    k.use(tint(F.plank, '#6a5442')); k.box(0, 0.42, 0.32, 2.1, 0.84, 0.6, 'lrfk'); k.use(tint(F.wood, '#7d6348')); k.rbox(0, 0.87, 0.32, 2.3, 0.06, 0.74, 0.012, true);
+    k.with({ glow: slot(i) }, () => { for (const x of [-0.95, 0.95]) lantern(k, x, 1.72, 1.22, 0.62, { col: '#ffd59a', fin: F.oldbrass }); }); k.use(F.iron); for (const x of [-0.95, 0.95]) k.tube([[x, 2.02, 1.22], [x, 2.28, 1.24]], 0.01, 4); // each stall's own light, at the front
+    k.use(tint(F.paint, C[0], { r: 0.7 })); k.box(0, 0.44, 0.625, 1.9, 0.6, 0.02, 'lrtbf'); k.use(tint(F.paint, C[1], { r: 0.7 })); for (const x of [-0.62, 0, 0.62]) k.box(x, 0.44, 0.64, 0.5, 0.44, 0.02, 'lrtbf'); // painted panels
+    k.use(tint(F.plank, '#7d6350')); k.box(0, 0.42, 0.32, 2.1, 0.84, 0.6, 'lrfk'); k.use(tint(F.wood, '#7d6348')); k.rbox(0, 0.87, 0.32, 2.3, 0.06, 0.74, 0.012, true);
     if (t === 'eels') { for (const x of [-0.75, -0.25, 0.3, 0.8]) k.at(x, 0.9, 0.34, r.range(-0.2, 0.2), () => { k.use(tint(F.wood, '#8a7252')); k.box(0, 0.05, 0, 0.42, 0.1, 0.5, 'lrfk'); k.use(tint(F.paint, '#d5dcdc', { r: 0.5 })); k.box(0, 0.09, 0, 0.4, 0.02, 0.48, 't'); k.use(tint(F.paint, x > 0 ? '#7a8790' : '#4d5a52', { r: 0.18, m: 0.3 })); for (let j = 0; j < 3; j++) k.tube([[-0.15 + j * 0.14, 0.12, -0.2], [-0.1 + j * 0.13, 0.13, 0], [-0.16 + j * 0.15, 0.12, 0.2]], [0.03, 0.035, 0.012], 6, { smooth: 2 }); }); k.use(F.iron); k.tube([[-1.05, 2.1, 0.5], [1.05, 2.1, 0.5]], 0.012, 4); k.use(tint(F.paint, '#6d7a80', { r: 0.2, m: 0.3 })); for (let j = 0; j < 7; j++) k.tube([[-0.9 + j * 0.3, 2.08, 0.5], [-0.88 + j * 0.3, 1.86, 0.52], [-0.9 + j * 0.3, 1.62, 0.5]], [0.01, 0.034, 0.01], 6, { smooth: 2 }); }
     if (t === 'soup') { k.use(F.copper); k.at(-0.4, 0.9, 0.3, 0, () => k.lathe([[0.2, 0], [0.3, 0.1], [0.31, 0.34], [0.33, 0.36], [0.29, 0.36], [0.27, 0.3], [0, 0.3]], 18)); k.use(tint(F.paint, '#b08a3c', { r: 0.4 })); k.at(-0.4, 1.19, 0.3, 0, () => k.lathe([[0.28, 0], [0, 0.005]], 14)); k.use(tint(F.paint, '#d8cbb0', { r: 0.4 })); for (let j = 0; j < 9; j++) k.at(0.2 + (j % 3) * 0.24, 0.9 + (j > 5 ? 0.07 : 0), 0.14 + ((j / 3) | 0) % 2 * 0.24, 0, () => k.lathe([[0.05, 0], [0.1, 0.07], [0.09, 0.07], [0, 0.03]], 10)); k.use(F.iron); k.at(-0.4, 0, 0.32, 0, () => { }); }
     if (t === 'salvage') { for (let j = 0; j < 14; j++) k.at(r.range(-1, 1), 0.92, r.range(0.05, 0.6), r.next() * 6, () => { k.use(r.pick([F.brass, F.copper, F.steel, F.oldbrass, RUST])); r.next() < 0.5 ? k.gear(r.range(0.05, 0.12), 10, 0.02, { spokes: 3 }) : P.keyShape(k, r.range(0.7, 1.2)); }, -PI / 2 + r.range(-0.2, 0.2)); k.use(tint(F.paint, '#3f7f86', { r: 0.1 })); for (let j = 0; j < 4; j++) k.at(-0.8 + j * 0.16, 0.9, 0.12, 0, () => k.lathe([[0.04, 0], [0.045, 0.14], [0.015, 0.2], [0.015, 0.25]], 8)); }
@@ -284,7 +297,9 @@ function buildFoundry(q, { k, at, ob, put, face, movers, parts, lamp }) {
   at(94.2, 12.9, 0.5, () => { k.use(tint(F.oldbrass, '#7d6240')); k.at(0, 0.42, 0, 0, () => k.lathe([[0.46, -0.42], [0.42, -0.36], [0.33, 0.0], [0.27, 0.34], [0.16, 0.46], [0, 0.48]], 20), 0.32, 0.2); }, LOW); ob(94.2, 12.9, 0.52);
   at(100.6, 13.2, 0, () => { k.use(tint(F.rubble, '#2f2c2b')); for (let i = 0; i < 44; i++) { const a = k.rng.next() * 6.3, d = Math.sqrt(k.rng.next()) * 0.85; k.at(Math.cos(a) * d, 0.42 * (1 - d) + 0.03, Math.sin(a) * d * 0.7, k.rng.next() * 6, () => k.rbox(0, 0, 0, 0.18, 0.13, 0.16, 0.03, true)); } }, LOW); ob(100.6, 13.2, 0.85);
   at(100.9, 6.0, 0, () => { k.use(tint(F.wood, '#54402f')); k.lathe([[0.3, 0], [0.28, 0.62]], 10); k.use(F.steel); k.rbox(0, 0.72, 0, 0.22, 0.18, 0.62, 0.03, true); k.at(0, 0.76, 0.42, 0, () => k.lathe([[0.075, -0.12], [0.02, 0.16]], 8), E); k.rbox(0, 0.84, 0, 0.27, 0.1, 0.5, 0.02, true); }, LOW); ob(100.9, 6.0, 0.4);
-  lamp(93.0, 14.0, LOW, 2.8, N);
+  lamp(93.0, 14.0, LOW, 2.8, N); lamp(101.95, 6.6, LOW, 3.4, E, 1.4);
+  // the furnace itself lights the yard, for as long as it burns
+  const p = new THREE.Vector3(-99.4, LOW + 1.9, 8.8); q.fireLamp = { x: p.x, z: p.z, y: LOW, h: 1.6, wall: true, fire: true, light: { x: p.x, z: p.z, h: 1.6, lit: 1, bulb: { position: p } }, lit: 1, slot: FIRE, phase: 0, death: -1 };
 }
 
 function buildChapel(q, { k, at, ob, movers, parts, lamp }) { // the Chapel of All Hours: a small front under an old tower, and nineteen clocks

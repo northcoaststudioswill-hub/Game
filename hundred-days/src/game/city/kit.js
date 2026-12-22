@@ -223,7 +223,7 @@ export class Kit {
   cyl(x, y, z, r0, r1, h, seg = 12, cap = true) { return this.at(x, y, z, 0, () => this.lathe(cap ? [[r0, 0], [r1, h], [0, h]] : [[r0, 0], [r1, h]], seg)); }
   ball(x, y, z, r, seg = 12, sy = 1) { if (this.cast && r < 0.06) return this.with({ cast: false }, () => this.ball(x, y, z, r, seg, sy)); if (this.lite) seg = Math.min(seg, 6); const p = [], n = Math.max(3, seg >> 1); for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + (i / n) * Math.PI; p.push([Math.max(0, Math.cos(a) * r), Math.sin(a) * r * sy]); } return this.at(x, y, z, 0, () => this.lathe(p, seg)); }
   /** Bent pipe through points [x, y, z]; r a number or one per point. smooth: subdivisions between points. */
-  tube(points, r, seg = 8, { smooth = 0, caps = false, closed = false } = {}) {
+  tube(points, r, seg = 8, { smooth = 0, caps = false, closed = false, twist = 0 } = {}) { // twist: how far along the lay runs in one turn round (rope)
     if (this.cast && (typeof r === 'number' ? r : r[0]) < 0.016) return this.with({ cast: false }, () => this.tube(points, r, seg, { smooth, caps, closed }));
     if (this.lite) seg = Math.min(seg, 5);
     let pts = points.map((p) => new THREE.Vector3(...p)), rad = (i) => (typeof r === 'number' ? r : r[i]);
@@ -237,7 +237,7 @@ export class Kit {
       if (i === 0) { Nn.set(Math.abs(T.y) > 0.9 ? 1 : 0, Math.abs(T.y) > 0.9 ? 0 : 1, 0); } else { len += prev.distanceTo(pts[i]); }
       Nn.addScaledVector(T, -Nn.dot(T)).normalize(); B.crossVectors(T, Nn); prev.copy(pts[i]);
       const R = rad(i);
-      for (let s = 0; s <= seg; s++) { const a = (s / seg) * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), nx = Nn.x * c + B.x * d, ny = Nn.y * c + B.y * d, nz = Nn.z * c + B.z * d; const j = this.v(pts[i].x + nx * R, pts[i].y + ny * R, pts[i].z + nz * R, nx, ny, nz, len + this.uo, (s / seg) * Math.PI * 2 * R); if (base < 0) base = j; }
+      for (let s = 0; s <= seg; s++) { const a = (s / seg) * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), nx = Nn.x * c + B.x * d, ny = Nn.y * c + B.y * d, nz = Nn.z * c + B.z * d; const j = this.v(pts[i].x + nx * R, pts[i].y + ny * R, pts[i].z + nz * R, nx, ny, nz, len + this.uo + (s / seg) * twist, (s / seg) * Math.PI * 2 * R); if (base < 0) base = j; }
     }
     const w = seg + 1;
     for (let i = 0; i < pts.length - 1; i++) for (let s = 0; s < seg; s++) { const a = base + i * w + s; this.t(a, a + 1, a + w); this.t(a + 1, a + w + 1, a + w); }
