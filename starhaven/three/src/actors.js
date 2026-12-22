@@ -816,7 +816,7 @@
           if (!w.yipped && w.t - w.st > 0.18) { w.yipped = true; S.audio.sfx('yip'); S.fx.shockwave(v3(w.pos.x, w.pos.y + 0.08, w.pos.z), '#ffe8b0', 1.8, 0.5); if (m) handOver(w, m, '#ffe8b0'); }
           if (w.t - w.st > 0.75 * S.diff().windup) { w.state = 'crouch'; w.st = w.t; w.lead = true; S.audio.sfx('growl'); }
         } else if (w.state === 'flank') {   // the other one, running round to the far side of her
-          const m = w.mate, a0 = Math.atan2(p.pos.x - m.pos.x, p.pos.z - m.pos.z), side = Math.sign(S.angDiff(Math.atan2(-dx, -dz), a0)) || 1, off = Math.abs(S.angDiff(Math.atan2(-dx, -dz), a0));
+          const m = w.mate || w, a0 = Math.atan2(p.pos.x - m.pos.x, p.pos.z - m.pos.z), side = Math.sign(S.angDiff(Math.atan2(-dx, -dz), a0)) || 1, off = Math.abs(S.angDiff(Math.atan2(-dx, -dz), a0));
           if (!(m.state === 'call' || m.state === 'crouch' || m.state === 'lunge') || m.dead) falter(w);
           else if (off > 0.35) { const tang = Math.atan2(-dx, -dz) + side * 0.5, tx = p.pos.x + Math.sin(tang) * 4.6 - w.pos.x, tz = p.pos.z + Math.cos(tang) * 4.6 - w.pos.z; w.yaw = S.dampAng(w.yaw, Math.atan2(tx, tz), 12, dt); sp = 6.6; }
           else { w.yaw = S.dampAng(w.yaw, face, 10, dt); if (d > 5.4) sp = 3; }
