@@ -693,7 +693,7 @@ export class District {
     this.flare = this.flare || 0;
     this.mat.core.emissiveIntensity = (0.5 + 1.1 * strength) * beat * last + this.flare * 2.5;
     h.light.intensity = (8 + 60 * night) * strength * beat + this.flare * 40;
-    this.glow[HEART] = (0.15 + 0.95 * strength) * (0.7 + 0.3 * beat) * last + this.flare; this.glow[30] = night * 1.1;
+    this.glow[HEART] = (0.1 + 0.55 * strength) * (0.7 + 0.3 * beat) * last + this.flare; this.glow[30] = night * 1.1;
     if (this.winder.spin > 0) { this.winder.spin = Math.max(0, this.winder.spin - dt * 0.15); this.winder.wheel.rotation.x -= dt * 4 * Math.min(1, this.winder.spin * 3); }
     // failing machinery hesitates: the train sticks, then catches up
     const stick = reserve < 0.4 ? 1 - 0.85 * smooth(0.55, 0.9, Math.sin(this.time * 0.9) * Math.sin(this.time * 0.37 + 1)) * (1 - reserve / 0.4) : 1;

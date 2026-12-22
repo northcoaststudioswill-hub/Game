@@ -23,7 +23,7 @@ export class Movers {
    * Gear in the local xy plane. at: position, or the gear that drives it (then dir says where round it,
    * in radians). spin: turns, radians a second at full strength. group: 'heart' gears slow with the reserve.
    */
-  gear(k, at, r, teeth, d, fin, { spin = 0, dir = 0, dz = 0, group = 'town', spokes = 5, extra = null, cast, ...o } = {}) {
+  gear(k, at, r, teeth, d, fin, { spin = 0, dir = 0, dz = 0, group = 'town', spokes = 5, extra = null, cast = false, ...o } = {}) {
     let pos = at, drive = null;
     if (!Array.isArray(at)) { drive = at; const [x, y, z] = at.pos, D = at.r + r; pos = [x + Math.cos(dir) * D, y + Math.sin(dir) * D, z + dz]; }
     return this.add(k, pos, 'gear', (q) => { q.use(fin); q.gear(r, teeth, d, { spokes, ...o }); extra?.(q); }, { pos, r, teeth, spin, drive, dir, group, cast });

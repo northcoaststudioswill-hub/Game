@@ -261,7 +261,7 @@ const PAINT = {
   },
   /** Dials, 2 x 2: the reserve gauge, a town clock, a sundial, a carved open book. */
   [L.DIAL](g, h) {
-    const c = S / 2; h.fillStyle = grey(0); h.fillRect(0, 0, S, S);
+    const c = S / 2; h.fillStyle = grey(150); h.fillRect(0, 0, S, S);
     const face = (x, y, col) => { g.save(); g.translate(x + c / 2, y + c / 2); g.fillStyle = col; g.fillRect(-c / 2, -c / 2, c, c); };
     face(0, 0, '#efe5cf'); // gauge
     for (let i = 0; i <= 50; i++) { const a = Math.PI * (0.75 + 1.5 * i / 50); g.save(); g.rotate(a); g.fillStyle = i < 10 ? '#a8321f' : '#2a211b'; const big = i % 5 === 0; g.fillRect(big ? 88 : 98, big ? -2.4 : -1.2, big ? 26 : 14, big ? 4.8 : 2.4); g.restore(); }
