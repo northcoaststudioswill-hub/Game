@@ -640,6 +640,8 @@ export function buildK7() {
   const floor = mesh(new THREE.PlaneGeometry(7, 6), std('#ffffff', { map: grime('#4a3e34', { size: 12, joints: 8, rep: [2, 2] }), roughness: 0.9 }), 0, 0, 0, false); floor.rotation.x = -Math.PI / 2; g.add(floor);
   g.add(box(7, 3, 0.25, wallM, 0, 1.5, -3)); g.add(box(0.25, 3, 6, wallM, -3.5, 1.5, 0)); g.add(box(0.25, 3, 6, wallM, 3.5, 1.5, 0));
   g.add(box(7, 0.2, 6, std('#24201c'), 0, 3.0, 0));
+  // the fourth wall, seen only from inside: a close shot has a room behind it, and a wide one from outside still looks in
+  g.add(flat(7, 3, wallM, 0, 1.5, 2.95, Math.PI)); for (const x of [-2.2, 0.2]) g.add(flat(0.1, 3, wood, x, 1.5, 2.94, Math.PI)); g.add(flat(7, 0.09, wood, 0, 1.05, 2.94, Math.PI));
   // pipes under the ceiling
   for (let i = 0; i < 2; i++) { const p = cyl(0.07, 0.07, 7, iron, 0, 2.7 - i * 0.18, -2.75, 8); p.rotation.z = Math.PI / 2; g.add(p); }
   // the bunks against the west wall: Tavi below, Kael above; her sun painted on the wall beside them

@@ -212,3 +212,34 @@ export const TRIMMER = { ...PORTER2, name: 'A lamp trimmer', canon: 'A lamp trim
   hair: { style: 'crop', color: '#d8d0c0', seed: 208 }, palette: { ...PORTER1.palette, cloth: '#6a5a48', under: '#9a8c74', trouser: '#4a4034', mantle: '#4a3e30', leather: '#2e2620' },
   gear: { ...svc, mantle: { drop: 0.1, trim: false, clasp: false }, kit: ['tools', 'keys'] } };
 export const RING_CAST = { porter1: PORTER1, porter2: PORTER2, clerk4: CLERK4, sable: SABLE, kestrel: KESTREL, svc1: VALVEHAND, svc2: PLATES, svc3: TRIMMER };
+
+// ------------------------------------------------------------------ what they wear, in layers (OURS)
+// Set here, after the ring's people are cut from the same patterns, so nobody up there changes with them. Cinderwell:
+// sleeves rolled, loose trousers in turned boots, and one thing each that tells who it is across a square. Seren: a short
+// leather vest, a yellow neckerchief, a painter's pouch. Mara: a long pale apron and the crew's keys. Ivo: a big vest under
+// his goggles. Orin: braces and a shawl. Nell: a white apron to the shin. The Authority: robes to the ground, and gilt.
+const dress = (d, gear, pal = {}) => { d.gear = gear; d.palette = { ...d.palette, ...pal }; };
+const work = { ...civ, cuffs: true, sleeves: { to: 0.2, band: false }, trousers: {}, boots: {} };
+dress(KAEL_BEFORE, { ...work, braces: true, kit: ['tools'] }, { trouser: '#38322c', under: '#46687a' });
+dress(KAEL_DRILL, { ...work, ram: 'L', sword: KAEL_DRILL.gear.sword }, { trouser: '#2e2a28' });
+dress(SEREN, { ...work, scarf: true, vest: { low: 0.02, gap: 0.03, trimMat: 'bronze' }, kit: ['pouch'] }, { trouser: '#3a2c30', under: '#7a4456', cloth: '#7a4456', leather: '#4a3222', scarf: '#d8a83c' });
+dress(MARA, { ...work, apron: { len: 0.14, w: 0.15, m: 'coat' }, kit: ['keys'] }, { trouser: '#3c342c', coat: '#9c8c70', under: '#5c4e40' });
+dress(IVO, { ...work, vest: { low: 0.09 }, scarf: true, kit: ['pouch', 'tools'] }, { trouser: '#3e3a2c', under: '#66743e', scarf: '#8a4a2a' });
+dress(TAVI, { ...civ, braces: true, sleeves: { to: 0.55, band: false, bell: 0.008 }, trousers: { to: 0.5 }, boots: {} }, { trouser: '#40382c', under: '#8a7652' });
+dress(ORIN, { ...work, braces: true, mantle: { drop: 0.1, trim: false, clasp: false, open: true }, kit: ['tools'] }, { trouser: '#383028', mantle: '#6c6250', under: '#544a3c' });
+dress(NELL, { ...work, apron: { len: 0.24, w: 0.16, m: 'coat' }, kit: ['pouch'] }, { trouser: '#3a3e3a', coat: '#c8c4b4', under: '#667468' });
+dress(ILSE, { plate: false, belt: true, sleeves: { m: 'coat', from: -0.1 }, robe: { len: 0.86, open: 0.06, pleats: 11, trim: false, buttons: 0 }, trousers: {}, apron: { len: 0.2, w: 0.13, m: 'mantle' }, kit: ['tools'] }, { coat: '#5e5a66', mantle: '#a09a98', trouser: '#3a3840', under: '#6a6670' });
+dress(CELESTINE, { plate: false, belt: true, trousers: { m: 'coat' }, gorget: {}, sleeves: { bell: 0.026, m: 'coat', trim: true, band: false, from: -0.1 }, robe: { len: 0.97, open: 0.035, pleats: 13, flare: 1.42, buttons: 0, arm: 0.06 }, mantle: { point: 0.06, drop: 0.17 }, sash: { len: 0.36, w: 0.05 }, cape: { ...CELESTINE.gear.cape, w: 0.4, len: 1.1 } },
+  { coat: '#f6f1e6', mantle: '#ece2cc', cloth: '#d0aa58' });
+dress(VALE, { plate: false, belt: true, trousers: {}, boots: {}, gorget: {}, sleeves: { bell: 0.012, m: 'coat', trim: true, band: false, from: -0.1 }, robe: { len: 0.6, open: 0.08, pleats: 9, arm: 0.06, buttons: 5 }, mantle: { drop: 0.12, clasp: false } }, { coat: '#b4b6bc', mantle: '#8c9098', trouser: '#54585e', plate: '#d8d8d4', boot: '#2e2c2c' });
+dress(BRAND, { ...work, vest: { m: 'cloth', low: 0.1, trim: false }, sleeves: { to: 0.24, band: false }, vambrace: { m: 'leather' }, sword: BRAND.gear.sword }, { cloth: '#3a3e48', under: '#5a5e66', trouser: '#2a2a2e' });
+dress(TALLYMAN, { ...civ, trousers: {}, boots: {}, scarf: true, sleeves: { m: 'coat', from: -0.1 }, robe: { len: 0.7, open: 0.07, pleats: 9, trim: false, buttons: 4 }, mantle: { drop: 0.14, trim: false }, kit: ['book', 'keys'] }, { coat: '#44474c', mantle: '#383a3e', trouser: '#2a2a2c' });
+dress(CREW[0], { ...work, vest: { m: 'cloth', trim: false } }, { trouser: '#36302a', cloth: '#4e443a', under: '#62564a' });
+dress(CREW[1], { ...work, braces: true }, { trouser: '#2e3438', under: '#4e626c' });
+dress(CREW[2], { ...work, scarf: true, apron: { bib: false, len: 0.02 } }, { trouser: '#38322a', under: '#5a5042', leather: '#3e2e22' });
+dress(CREW[3], { ...work, vest: { low: 0.04 } }, { trouser: '#403630', under: '#82705c' });
+
+// The Warden who goes into the crew at Last Bell is Brand (canon: he struck Hollis for humming, and put the halberd down within
+// the year). Nobody says so there. It is in the beard, the grey coming, and what his face does after (the look is OURS).
+export const WARDEN_BRAND = { ...WARDEN, canon: 'The Warden who struck Hollis. Look provisional.', skin: BRAND.skin, lip: BRAND.lip, face: { ...BRAND.face, browCol: '#4a4846' }, hair: { style: 'crop', color: '#5e5c5a', seed: 97, beard: true }, expressive: true, rest: 'stern' };
+BEFORE.wardenBrand = WARDEN_BRAND;
