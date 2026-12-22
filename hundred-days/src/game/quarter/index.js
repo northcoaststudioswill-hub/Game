@@ -58,7 +58,8 @@ export class Quarter {
     this.far = new THREE.Group(); this.far.name = 'low water, inner'; this.group.add(this.far); this.far.matrixAutoUpdate = false; this.group.matrixAutoUpdate = false;
     this.fadeMeshes = k.flush(this.group, this.mat);
     for (const m of [...this.group.children]) if (/^(solid|fade):(basin|lane)/.test(m.name)) this.far.add(m); // shadows stay: they are only drawn near the player
-    this.movers.flush(this.group, this.mat); const leaves = k.leaves.flush(this.group); leaves.frustumCulled = true;
+    this.movers.flush(this.group, this.mat);
+    const reach = new THREE.Sphere(new THREE.Vector3(-74, 0, 2), 36); for (const m of this.group.children.slice(-2)) { m.geometry.boundingSphere = reach; m.frustumCulled = true; } // the parts are written round their own origins const leaves = k.leaves.flush(this.group); leaves.frustumCulled = true;
     this.floor_ = floors(this.plan); this.group.add(this.floor_);
     const bed = new THREE.Mesh(new THREE.PlaneGeometry(61, 80).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#1d2320', roughness: 1 })); bed.position.set(-77.6, -4.45, 0); bed.updateMatrix(); bed.matrixAutoUpdate = false; this.group.add(bed);
     this.smokes = k.smokes; this._hands(k.stopped); this._sign(this.sign);
@@ -138,7 +139,7 @@ export class Quarter {
   rayLimit(p, dx, dy, dz, best, margin) {
     if (dy < 0.5) for (let t = 0.35; t < best; t += 0.3) if (p.y + dy * t < this.plan.over(p.x + dx * t, p.z + dz * t) + 0.3) { best = Math.max(0, t - 0.3); break; }
     for (const o of this.solids) {
-      const rx = p.x - o.x, rz = p.z - o.z; if (rx * rx + rz * rz > 260 + best * best) continue;
+      if (o.lift && this.riding) continue; const rx = p.x - o.x, rz = p.z - o.z; if (rx * rx + rz * rz > 260 + best * best) continue;
       const lx = rx * o.c - rz * o.s, lz = rx * o.s + rz * o.c, ux = dx * o.c - dz * o.s, uz = dx * o.s + dz * o.c; let t0 = 0, t1 = best, hit = true;
       for (let a = 0; a < 3 && hit; a++) {
         const q = a === 0 ? lx : a === 1 ? p.y : lz, u = a === 0 ? ux : a === 1 ? dy : uz, lo = a === 0 ? -o.hw - margin : a === 1 ? o.y0 - 1 : -o.depth - margin, hi = a === 0 ? o.hw + margin : a === 1 ? o.h + margin : margin;
@@ -166,8 +167,11 @@ export class Quarter {
   /** Seen from here, is somebody there out of sight behind the canal's houses? */
   hides(cx, x) { return x > -900 && ((cx < -58 && x > -43 && x < 400) || (cx > -40 && cx < 400 && x < -61)); }
   _show(camera) {
+    if (this._seen === undefined) { this._seen = false; this.far.visible = true; this.group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); return; } // the first frame, behind the loading screen, sends all of it to the graphics card, so crossing the bridge doesn't
+    if (!this._seen) { this._seen = true; this.group.traverse((o) => { if (o.isMesh) o.frustumCulled = true; }); this._inner = undefined; }
     const x = camera.position.x, W = this.world, deep = x < -64 && x > -500, inner = x < -26 && x > -500;
     if (inner !== this._inner) { this._inner = inner; this.far.visible = inner; }
+    const cast = x < -8 && x > -500; if (cast !== this._cast) { this._cast = cast; for (const o of this.group.children) if (o.name === 'shadow') o.visible = cast; }
     if (deep !== this._deep) { // the plaza is behind the street's houses from here: only its roofs would show, and they are kept
       this._deep = deep; (this._plaza ||= W.group.children.filter((o) => o !== this.group && !/^(solid|fade):(far|s2|q1|q2)$/.test(o.name) && o.name !== 'ground' && !o.isLight && o.name !== 'shadow')).forEach((o) => { o.visible = !deep; });
       if (!deep) W.winder.group.visible = this.G ? this.G.quest.stage >= 3 : false;

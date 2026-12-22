@@ -19,6 +19,7 @@ const PAGE = 'file://' + path.resolve(__dirname, '..', process.env.PAGE || 'game
 const VIEWS = {
   plaza: [3, 10, 3, 13, 0.25, 0.16, 5], overlook: [3, 10, 3, 13, 2.4, 0.6, 9], street: [3, 10, 22, 0, 1.4, 0.1, 4.6],
   talk: [3, 10, 3, 13, 0.25, 0.16, 5, 1], night: [3, 21.6, 3, 13, 0.25, 0.16, 5], rain: ['rain', 0, 3, 13, 0.25, 0.16, 5],
+  quay: [26, 10, -78, -1.5, 0.3, 0.16, 5], lane: [26, 10, -80, -13, 1.75, 0.12, 5], foot: [26, 10, -59, 3, 2.2, 0.2, 6], quaynight: [26, 21.6, -88, 2, -0.9, 0.2, 7], // over the canal, bridge down
   tavern: [12, 20.5, 'tavern'], attic: [12, 11, 'home'], window: [12, 17, 'home', 0, Math.PI], // looking out of her window, which shows a picture of the plaza
 };
 /* runs in the page before anything else */
@@ -56,6 +57,7 @@ function lib() {
     G.post.render = () => {}; // only the last frames are drawn
     let q = Math.random; let s = 7; Math.random = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     __step(90); const room = typeof x === 'string' && G.rooms[x]; if (typeof x === 'string' && !room) throw new Error('no such room'); if (room) { G.rooms.put(room); if (yaw) G.cam.yaw = yaw; __step(150); Math.random = q; delete G.post.render; __step(12); return; }
+    if (x < -46) { G.campaign._set({ id: 'x' }, { bridge: 'down' }); G.low.sync(); for (const c of G.low.people) c.placeForHour(G.hour); }
     G.player.body.pos.set(x, 0, z); G.cam.yaw = yaw; G.cam.pitch = pitch; G.cam.dist = dist; G.cam.cur = null;
     if (chat) { const c = G.citizens.filter((c) => c.awake && !c.busy && c.state !== 'rundown').sort((a, b) => a.pos.distanceTo(G.player.pos) - b.pos.distanceTo(G.player.pos))[0]; G.player.body.pos.copy(c.pos).x += 1.1; __api.openChat(c); }
     __step(150); Math.random = q; delete G.post.render; __step(2);

@@ -39,6 +39,11 @@ const FINDS = [
   ['label', 'a parcel label', 'A parcel label. The ink’s gone, all but the end: “…OR BY HAND, IF THE BRIDGE IS DOWN.” It’s Anselm’s K.', null, ''],
 ];
 
+const SHORT = {
+  marrow: 'Hold still. …There. Don’t say thank you, it holds up the queue.', jory: 'ME? You’re asking ME? Yes! Hang on! I’ve got LOADS! …Was that enough? You can have the rest!', nettle: 'Good girl. Come here. …That’s it. You said that ever so nicely.',
+  osric: 'WHAT? …I heard. I only wanted to hear you say it again. Give us your key.', mina: 'Of course you are, dear. You’ve been running about. …There. I shan’t be needing it before Thursday.', dob: 'Here. Watch your fingers. …Funny, isn’t it? It’s only a quarter turn. It feels like being handed a coat.',
+};
+
 export class Works {
   constructor(G, Q) {
     this.G = G; this.Q = Q; this.S = fresh(); this.group = new THREE.Group(); G.scene.add(this.group); this.sprites = new Map(); this.busyT = 0;
@@ -132,7 +137,7 @@ export class Works {
   /* ------------------------------------------------------------ the rope lift */
 
   _cage(dt) {
-    const r = this.ride, P = this.G.player; if (!r) { this.Q.cage = (this.S.up ? HIGH : LOW) + 0.06; return; }
+    const r = this.ride, P = this.G.player; this.Q.riding = !!r; if (!r) { this.Q.cage = (this.S.up ? HIGH : LOW) + 0.06; return; }
     r.t += dt; const T = 3.6, a = r.up ? LIFT.low : LIFT.high, b = r.up ? LIFT.high : LIFT.low, step = (p, q, k) => { P.body.pos.x = -(p[0] + (q[0] - p[0]) * k); P.body.pos.z = p[1] + (q[1] - p[1]) * k; }, mid = [LIFT.u, LIFT.z];
     const y0 = (r.up ? LOW : HIGH) + 0.06, y1 = (r.up ? HIGH : LOW) + 0.06;
     if (r.t < 0.8) { step(a, mid, r.t / 0.8); P.lift = y0; this.Q.cage = y0; } else if (r.t < 0.8 + T) { const k = (r.t - 0.8) / T, e = k * k * (3 - 2 * k); step(mid, mid, 0); P.lift = this.Q.cage = y0 + (y1 - y0) * e; if ((r.tick = (r.tick || 0) - dt) < 0) { r.tick = 0.3; this._hear('ratchet', LIFT.u, LIFT.z, { gain: 0.5 }); this.G.rumble(0.15, 0.1, 80); } if (P.body.anim.base.name !== 'idle') P.body.play('idle', { fade: 0.2 }); } else if (r.t < 1.6 + T) { step(mid, b, (r.t - 0.8 - T) / 0.8); P.lift = this.Q.cage = y1; if (P.body.anim.base.name !== 'walk') P.body.play('walk', { fade: 0.2 }); } else { P.lift = undefined; this.ride = null; this.S.up = r.up; P.body.play('idle', { fade: 0.25 }); P.state = 'free'; }
@@ -187,6 +192,8 @@ export class Works {
   options(c, ui) {
     const G = this.G, S = this.S, k = this.key(c), out = [], C = G.campaign, say = (t) => { ui.say(c, t); ui.refresh(); };
     for (const [id, what, , who, line] of FINDS) if (S.finds[id] === 'have' && who === k) out.push([`Is this yours? (${what})`, () => { S.finds[id] = 'given'; G.bond(c, 3.5, 'found'); G.dialog.giving = { t: 0 }; G.player.body.play('exchange', { fade: 0.25 }); G.remember(c, { kind: 'got', who: null, item: what }); say(line); }]);
+    // the law of the place, for whoever has read it: and later on the plaza too, if they took it up
+    const P = G.player, cap = P.cap(G.reserveNow()); if (C.S.tally && (c.low || C.S.low === 'asking') && P.energy < Math.min(0.45, cap - 0.1) && S.askDay !== G.day) out.push(['I’m short', () => { S.askDay = G.day; P.energy = Math.min(cap, P.energy + 0.25); G.rumble(0.2, 0.4, 500); G.sound.click(); G.dialog.giving = { t: 0 }; P.body.play('exchange', { fade: 0.25 }); say(SHORT[k] || 'Oh! …Yes. Of course. Hold still. …I’d been wondering how one did that. You just say it.'); G.toast('A quarter turn, passed along. Nobody writes it down.'); }]);
     if (!C.S.done.crossing && !C.S.missed.crossing) return out;
     if (k === 'marrow') {
       if (!S.lock) out.push(['Could I work the lock?', () => { S.lock = 1; say('Could you? I don’t know. Three things. Nothing opens with water leaning on it, so make it level first. Shut the one behind before you touch the one in front. And don’t run. There’s a barge wants to come down; she’ll move when she sees her way. The blue plates are water, the red are gates.'); ui.toast('The four gear stands on the lockside: red plates for the gates, blue for the water.'); }]);

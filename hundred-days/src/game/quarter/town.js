@@ -89,12 +89,14 @@ export function buildTown(q) {
     const m = s * 9.4; k.with({ cast: false }, () => at(47, m, E, () => { k.use(F.slab); k.rbox(0, 0.12, 0, 13.2, 0.24, 0.5, 0.03); k.rbox(0, 1.0, 0, 13.2, 0.16, 0.42, 0.04, true); for (let i = 0; i < 34; i++) k.at(-6.4 + i * 0.388, 0.24, 0, 0, () => k.lathe([[0.07, 0], [0.11, 0.2], [0.05, 0.46], [0.08, 0.68]], 6)); }));
     const w = k.world(-46.2, 0, s * 5.6); k.leaves.tree(k, w.x, w.z, { y: 0, h: 2.6, spread: 2.0, cards: 150 });
   }
+  k.chunk = 'ends'; const cast0 = k.cast; k.cast = false;
   face(W, 47.3, -40, 40, -4, 0.03, WET); cope(46.9, 47.5, -40, 40, 0.1);
   face(E, 55.6, -40, 9.9, -4, 0, WET); face(E, 55.6, 13.7, 40, -4, 0, WET); cope(55.45, 55.95, -40, 9.9, 0.03); cope(55.45, 55.95, 13.7, 40, 0.03);
   for (const s of [-1, 1]) { // where the canal goes under the city
     face(s > 0 ? N : S, s * 36, 46, 57, -4, 3.4, BRICK, [win(0, -4, 7.4, 5.6, { rise: 2.6, d: 3 })]); cope(46, 57, s * 36 - 0.4, s * 36 + 0.4, 3.5, 0.3); k.use(F.black); at(51.5, s * 38.9, s > 0 ? N : S, () => k.card(0, -1, 0, 8, 6));
     at(51.4, s * 44, s > 0 ? N : S, () => house({ w: 10.6, floors: 2, door: false, up: BRICK, glow: 9 }), 3.4);
   }
+  k.chunk = 'front'; k.cast = cast0;
   parts.bridge = [];
   for (const s of [-1, 1]) at(s < 0 ? 47.2 : 55.7, 0, s < 0 ? E : W, () => { // both ends alike: posts, a beam to haul from, chains
     k.cast = true;
@@ -216,6 +218,9 @@ export function buildTown(q) {
   seat(87.0, 1.9 - 3.5, W, LOW, 'quayseat'); seat(91.9, 1.8, E, LOW, 'quayseat'); seat(81.2, 19.75, N, LOW, 'quayseat'); seat(63.45, 2.5, E, 0, 'quayseat'); seat(74.8, -10.6, N, HIGH, 'laneseat'); seat(88.9, -10.6, N, HIGH, 'laneseat'); q.crateSeat(80.9, -0.55, N, LOW, 'dobseat');
   at(80.9, -0.55, N, () => P.crate(k, 0.62, 0.45, 0.55, '#7d4a34'), LOW);
   k.chunk = null;
+  // walls too thin for the height map, which the camera must stay on this side of
+  const block = (u0, u1, z0, z1, y0, y1, lift = false) => q.solids.push({ x: -(u0 + u1) / 2, z: z1, c: 1, s: 0, hw: (u1 - u0) / 2, depth: z1 - z0, h: y1, y0, lift });
+  block(70, 76.9, 16.15, 16.3, -4, 0.15); block(61.6, 92.5, -10, -8.4, LOW, 1.3, true); block(92.85, 93.2, -10, 4.2, LOW, 2.7); block(61.55, 62.9, -14, -10, 0, HIGH); block(64, 71.4, -4.62, -4.5, LOW, 0.6);
   // green things that never needed asking
   const L = k.leaves; for (const [u, z, y, s, f] of [[56.9, -8.2, 0, 0.4, '#e8c15a'], [92.0, -7.6, LOW, 0.35], [92.0, 3.6, LOW, 0.3], [70.6, 0.2, LOW, 0.3], [62.4, 18.6, 0, 0.35, '#d98f9a'], [98.2, -15.4, HIGH, 0.45, '#e9e0d4'], [78.4, -15.6, HIGH, 0.3, '#c8574a']]) L.bush(-u, y, z, s, '#5f7a4a', 14, f || null);
   for (let i = 0; i < 90; i++) { const u = r.range(56, 101), z = r.range(-16, 20), d = q.plan.room(-u, z); if (d > 0.03 && d < 0.4) L.tuft(-u, q.plan.floor(-u, z) - 0.01, z, r.range(0.05, 0.12), '#6f8450', 0, 1); }
