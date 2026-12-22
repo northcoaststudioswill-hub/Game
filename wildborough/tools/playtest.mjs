@@ -189,7 +189,8 @@ await step('garden', async () => {
 });
 await step('emotes', async () => {
   const r = await ev(() => {
-    const g = WB, [p, q] = g.players; q.teleport(p.pos.x + 1.5, p.pos.y, p.pos.z, 'world');
+    const g = WB, [p, q] = g.players; for (const a of [p, q]) if (a.carry) a.dropCarry(); // no high fives with your hands full
+    q.teleport(p.pos.x + 1.5, p.pos.y, p.pos.z, 'world');
     g.emotes.open(p); const labels = p.dialog.options.map((o) => o.label).join('|');
     p.dialog.options[0].fn(); const hf = p.anim.action;
     return JSON.stringify({ labels, hf, qa: q.anim.action });
