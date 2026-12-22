@@ -17,13 +17,13 @@
  * gives overlapping action and follow-through without extra authoring.
  */
 import * as THREE from 'three';
-import { CLIPS } from './clips.js';
+import { CLIPS, IDLES } from './clips.js';
 import { NEUTRAL, quatFromDeg, HAND_SHAPES, EASE, catmull } from './pose.js';
-import { gaitParams, gaitSpec } from './gait.js';
+import { gaitParams, gaitSpec, bearing } from './gait.js';
 import { EXPRESSIONS, FACE_KEYS } from '../character/face.js';
 import { animateFace } from '../character/faceanim.js';
 import { resolveContacts, updateProxies } from '../physics/capsules.js';
-import { SkirtSim } from '../physics/secondary.js';
+import { SkirtSim, Hangings } from '../physics/secondary.js';
 import { twoBoneIK, plantFoot } from './ik.js';
 import { makeRng } from '../core/rng.js';
 
@@ -100,7 +100,7 @@ export function sampleClip(clip, time, overlap = true) {
 }
 
 function gaitRecord(spec) {
-  const out = { joints: {}, hp: spec.hp, rot: [0, 0, 0], face: { neutral: 1 }, hands: { L: { [spec.hL]: 1 }, R: { [spec.hR]: 1 } }, seat: 0, lie: 0, prop: null, ik: {} };
+  const out = { air: spec.air || 0, joints: {}, hp: spec.hp, rot: [0, 0, 0], face: { neutral: 1 }, hands: { L: { [spec.hL]: 1 }, R: { [spec.hR]: 1 } }, seat: 0, lie: 0, prop: null, ik: {} };
   for (const [j, v] of Object.entries(spec)) if (Array.isArray(v) && j !== 'hp') out.joints[j] = v;
   for (const [j, v] of Object.entries(NEUTRAL)) if (!out.joints[j]) out.joints[j] = v;
   return out;
@@ -161,6 +161,10 @@ export class Animator {
     this.props = { L: null, R: null };
     this.stats = { contacts: 0, worst: 0 };
     this.skirt = new SkirtSim(char);
+    this.hangings = new Hangings(char);
+    const cape = char.dna.outfit.find((g) => g.type === 'cape');
+    this.manner = cape && (cape.style === 'long' || cape.style === 'poncho') ? 'cloaked' : bearing(char.dna);
+    this.cane = char.hasCane ? { pos: new THREE.Vector3(), q: new THREE.Quaternion(), w: 0, ready: false } : null;
     this.extraLimitsOff = false;
     this.manual = null; // manual joint overrides (deg) for extreme-pose tests
     this.updateGait();
@@ -173,7 +177,11 @@ export class Animator {
     this._stride = {};
   }
 
+  /** The clip actually played: standing differs by trade. */
+  _own(clip) { return clip === CLIPS.idle ? IDLES[this.manner] || clip : clip; }
+
   clipDur(clip) {
+    clip = this._own(clip);
     if (clip.gait) { const g = clip.gait === 'run' ? this.gaitRun : this.gaitWalk; return 1 / g.cadence; }
     return clip.dur;
   }
@@ -188,7 +196,7 @@ export class Animator {
     } else { this.prev = null; this.fadeT = 1; }
     this.base = { name, clip, t: from, speed };
     this._yawApplied = 0;
-    if (fade === 0) this.skirt.reset();
+    if (fade === 0) { this.skirt.reset(); this.hangings.reset(); if (this.cane) this.cane.ready = false; }
   }
 
   setOverlay(name, fade = 0.3) {
@@ -201,7 +209,7 @@ export class Animator {
 
   /** Evaluate a layer record for clip state. */
   _evalLayer(L) {
-    const clip = L.clip;
+    const clip = this._own(L.clip);
     if (clip.gait) {
       const g = clip.gait === 'run' ? this.gaitRun : this.gaitWalk;
       const dur = this.clipDur(clip);
@@ -246,7 +254,7 @@ export class Animator {
     // --- advance layers ---
     let rootAdvance = 0, rootYaw = 0;
     if (this.base) {
-      const c = this.base.clip, dur = this.clipDur(c);
+      const c = this._own(this.base.clip), dur = this.clipDur(c);
       const before = this.base.t;
       this.base.t += sdt * this.base.speed;
       if (!c.loop && this.base.t > dur) this.base.t = dur;
@@ -278,7 +286,7 @@ export class Animator {
     for (const rec of [A, P, O]) if (rec) for (const sd of ['L', 'R']) handJoints(sd, rec.hands[sd], rec.joints);
     // every body joint is written every frame (unkeyed joints return to neutral), so nothing
     // from a previous clip or the whole-body rotation can accumulate
-    if (!this._bodyJoints) this._bodyJoints = ch.rig.list.map((b) => b.name).filter((n) => n !== 'root' && !/^(sk\d|jaw|eye_|lid|brow_)/.test(n));
+    if (!this._bodyJoints) this._bodyJoints = ch.rig.list.map((b) => b.name).filter((n) => n !== 'root' && !/^(sk\d|sc\d|bag|cane|jaw|eye_|lid|brow_)/.test(n));
     const joints = new Set([...this._bodyJoints, ...Object.keys(A.joints), ...(P ? Object.keys(P.joints) : []), ...(O ? Object.keys(O.joints) : [])]);
     const addit = this._additive(A, P, fw);
     for (const j of joints) {
@@ -324,6 +332,8 @@ export class Animator {
       }
     }
 
+    if (this.cane) this._holdCane(A, O && ow > 0.3 ? O : null, seat, lie);
+
     // --- collision correction ---
     if (this.correct) this.stats.worst = resolveContacts(ch, 3);
     else this.stats.worst = 0;
@@ -343,7 +353,8 @@ export class Animator {
     // --- secondary motion ---
     B.root.updateMatrixWorld(true);
     updateProxies(ch);
-    if (this.secondaryOn) this.skirt.update(Math.min(dt, 1 / 30) || 1 / 60);
+    if (this.cane) this._placeCane(dt);
+    if (this.secondaryOn) { const h = Math.min(dt, 1 / 30) || 1 / 60; this.skirt.update(h, dt || h); this.hangings.update(h, dt || h); }
     // energy flicker
     const e = ch.dna.condition.energy;
     const flick = e < 0.3 ? (this.rng.next() < 0.06 ? 0.4 : 1) : 1;
@@ -376,13 +387,16 @@ export class Animator {
     const pw = isGait ? 0.35 : 1;
     const t = this.time;
     const breath = Math.sin(t * (2 * Math.PI) / (3.6 - ps.vigor + tired));
-    const slouch = (-b.posture * 5 + ps.age * 5 + tired * 6 + ps.anxiety * 3) * pw;
+    const relaxed = isGait || this.base.name === 'idle';
+    if (relaxed) { const o = this.char.armOut - 4; out.upperArm_L = [0, 0, o]; out.upperArm_R = [0, 0, -o]; }
+    const slouch = (-b.posture * 6 + ps.age * 6 + tired * 6 + ps.anxiety * 3) * pw;
     out.spine1 = [slouch * 0.4, 0, 0];
     out.spine2 = [slouch * 0.3, 0, 0];
-    out.chest = [slouch * 0.2 + breath * 1.1, 0, 0];
-    out.neck = [slouch * 0.2 - ps.confidence * 3 * pw, 0, 0];
+    out.chest = [slouch * 0.2 - breath * 1.3, 0, 0];
+    if (bearing(d) === 'elder') { out.spine2 = [slouch * 0.3 + 9, 0, 0]; out.chest[0] += 7; }
+    out.neck = [slouch * 0.2 - ps.confidence * 3 * pw - (bearing(d) === 'elder' ? 5 : 0), 0, 0];
     out.head = [(-ps.confidence * 4 + ps.anxiety * 4 + tired * 6) * pw - breath * 0.6, 0, 0];
-    const shrug = (ps.anxiety * 4 - ps.confidence * 2 + tired * 3) * pw + breath * 0.8;
+    const shrug = (ps.anxiety * 4 - ps.confidence * 2 + tired * 3) * pw + breath * 1.4;
     out.clav_L = [0, 0, shrug]; out.clav_R = [0, 0, -shrug];
     // tremble: failing energy, anxiety, age
     const tr = Math.max(0, 0.45 - c.energy) * 2 * 1.6 + ps.anxiety * 0.25 + ps.age * 0.3;
@@ -395,7 +409,7 @@ export class Animator {
       out.foreArm_R = [n(7) * tr * 0.6, 0, 0];
     }
     // damaged right arm hangs lower and stiffer
-    if (c.armDamage > 0) { out.upperArm_R = [c.armDamage * 8, 0, c.armDamage * 3]; out.clav_R = [0, 0, -shrug - c.armDamage * 6]; }
+    if (c.armDamage > 0) { out.upperArm_R = [c.armDamage * 8, 0, c.armDamage * 3 + (out.upperArm_R?.[2] || 0)]; out.clav_R = [0, 0, -shrug - c.armDamage * 6]; }
     // damaged left knee: weight shifts onto the right leg when standing
     if (c.legDamage > 0 && !isGait) { out.shin_L = [c.legDamage * 10, 0, 0]; }
     return out;
@@ -466,9 +480,10 @@ export class Animator {
       for (const p of ch.proxies) low = Math.min(low, Math.min(p.wa.y, p.wb.y) - p.r - p.cloth);
       shiftLie = (this.env.surfaceY ?? 0) - low;
     }
-    const target = shiftFeet * feetW + shiftSeat * seat + shiftLie * lie;
+    const air = (this._air = (A.air || 0) * fw * ch.M.H * feetW);
+    const target = (shiftFeet + air) * feetW + shiftSeat * seat + shiftLie * lie;
     // gentle temporal smoothing of the feet term only (stairs), none while scrubbing
-    if (dt > 0 && feetW > 0.99) this.shift += (target - this.shift) * Math.min(1, dt * 14);
+    if (dt > 0 && feetW > 0.99) this.shift += (target - this.shift) * Math.min(1, dt * (air > 0 || A.gait?.g.run ? 26 : 14));
     else this.shift = target;
     B.hips.position.y += this.shift;
     B.root.updateMatrixWorld(true);
@@ -484,7 +499,7 @@ export class Animator {
     ch.group.getWorldQuaternion(yawQ);
     for (const [sd, st] of [['L', sL], ['R', sR]]) {
       // animation's intended lift above the supporting foot
-      const lift = Math.max(0, st.gap - Math.max(0, low));
+      const lift = Math.max(0, st.gap - Math.max(0, low) + (this._air || 0));
       let planted = 1 - sstep(0.008, 0.05, lift);
       if (A.gait) {
         const p = sd === 'L' ? A.gait.phase : (A.gait.phase + 0.5) % 1;
@@ -500,6 +515,48 @@ export class Animator {
       }
       if (!settleOnly) plantFoot(B['foot_' + sd], yawQ, st.n, planted * w * 0.9);
     }
+  }
+
+  /**
+   * The walking stick. While standing or walking the right hand rests on it: it is set down with the
+   * left foot and leaned on. With busy hands it hooks over the hip, seated it stands by the knee.
+   */
+  _holdCane(A, O, seat, lie) {
+    const ch = this.char, H = ch.M.H, C = this.cane, B = ch.rig.bones, root = ch.group.matrixWorld;
+    const len = H * 0.47, name = this.base.name, top = (C.top ||= new THREE.Vector3()), tip = (C.tip ||= new THREE.Vector3());
+    const side = -(ch.M.shoulderX + Math.sin(ch.armOut * D2R) * 0.3 * H + 0.012 * H);
+    const busy = O || (name !== 'idle' && !A.gait && name !== 'sit') || (A.gait && A.gait.g.run) || lie > 0.05;
+    let w = busy ? 0 : 1;
+    if (lie > 0.4) { top.set(-H * 0.32, 0.02 * H, H * 0.1); tip.set(-H * 0.26, 0.012 * H, -H * 0.36); }
+    else if (seat > 0.5 || name === 'sit') { top.set(-H * 0.1, len, H * 0.27); tip.set(-H * 0.105, 0.0, H * 0.3); w *= name === 'sit' && seat > 0.9 ? 1 : 0; }
+    else if (busy) { const y = B.hips.position.y + 0.03 * H; top.set(-ch.M.pelvisW * 0.7 - 0.035 * H, y, 0.02 * H); tip.set(-ch.M.pelvisW * 0.7 - 0.045 * H, y - len * 0.97, -0.1 * H); }
+    else if (A.gait) {
+      // planted while the left foot stands, swung forward with it
+      const p = A.gait.phase, amp = 0.055 * H, st = p < 0.6 ? p / 0.6 : 0, sw = p >= 0.6 ? (p - 0.6) / 0.4 : 0;
+      const z = p < 0.6 ? lerp(amp, -amp, st) : lerp(-amp, amp, sw * sw * (3 - 2 * sw)), up = p >= 0.6 ? 0.03 * H * Math.sin(sw * Math.PI) : 0;
+      tip.set(side + 0.004 * H, up, 0.1 * H + z * 1.5); top.set(side, len + up, 0.085 * H + z * 0.55);
+    } else { tip.set(side - 0.012 * H, 0, 0.17 * H); top.set(side, len, 0.125 * H); }
+    C.w += (w - C.w) * 0.2; if (!C.ready) C.w = w;
+    if (C.w > 0.02 && this.ik) {
+      const hand = B.hand_R, sock = ch.sockets.hand_R, off = sock.pos.clone().applyMatrix4(hand.matrixWorld).sub(hand.getWorldPosition(new THREE.Vector3()));
+      const t = top.clone(); t.y += 0.02 * H;
+      twoBoneIK(B.upperArm_R, B.foreArm_R, hand, t.applyMatrix4(root).sub(off), -1, C.w);
+      const f = {}; handJoints('R', { grip: 1 }, f);
+      for (const j in f) if (B[j]) B[j].quaternion.slerp(quatFromDeg(f[j], new THREE.Quaternion()), C.w);
+    }
+  }
+  _placeCane(dt) {
+    const C = this.cane, ch = this.char, b = ch.rig.bones.cane; if (!C.top) return;
+    if (C.w > 0.5) { // the hand went where it could: the stick goes with it, its foot stays put
+      const g = ch.sockets.hand_R.pos.clone().applyMatrix4(ch.rig.bones.hand_R.matrixWorld).applyMatrix4(new THREE.Matrix4().copy(ch.group.matrixWorld).invert());
+      g.y -= 0.012 * ch.M.H; C.top.lerp(g, C.w);
+      const len = 0.47 * ch.M.H, d = Math.hypot(g.x - C.tip.x, g.z - C.tip.z);
+      C.tip.y = Math.max(C.tip.y, C.top.y - Math.sqrt(Math.max(0, len * len - d * d)));
+    }
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), C.top.clone().sub(C.tip).normalize());
+    const k = C.ready && dt > 0 && C.w < 0.95 ? Math.min(1, dt * 9) : 1;
+    C.pos.lerp(C.top, k); C.q.slerp(q, k); C.ready = true;
+    b.position.copy(C.pos); b.quaternion.copy(C.q); b.updateMatrixWorld(true);
   }
 
   _lookAt(dt) {
@@ -543,7 +600,7 @@ export class Animator {
     this.fadeT = 1;
     this.update(0);
     // let secondary motion (skirts) settle at this frame
-    for (let i = 0; i < settle; i++) this.skirt.update(1 / 30);
+    for (let i = 0; i < settle; i++) { this.skirt.update(1 / 30); this.hangings.update(1 / 30); }
     if (settle) { this.char.group.updateMatrixWorld(true); updateProxies(this.char); this.char.pushout?.update(); }
   }
 }

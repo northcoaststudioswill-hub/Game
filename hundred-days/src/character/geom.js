@@ -11,7 +11,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { fbm3 } from '../core/rng.js';
+import { fbm3, noise3 } from '../core/rng.js';
+import { PART_FINISH } from './materials.js';
 
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
@@ -106,7 +107,7 @@ export class PartBuilder {
       }
       g.applyMatrix4(bones[part.bone].matrixWorld);
       const n = g.attributes.position.count;
-      const pos = g.attributes.position;
+      const pos = g.attributes.position, uv = g.attributes.uv;
       const colors = new Float32Array(n * 3);
       const si = new Uint16Array(n * 4);
       const sw = new Float32Array(n * 4);
@@ -115,8 +116,8 @@ export class PartBuilder {
       for (let i = 0; i < n; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
         // Baked wear: low-frequency grime + high-frequency scratches/chips.
-        const grime = fbm3(x * 9, y * 9, z * 9, this.seed, 3);
-        const fine = fbm3(x * 70, y * 70, z * 70, this.seed + 7, 2);
+        const grime = fbm3(x * 9, y * 9, z * 9, this.seed, 2);
+        const fine = noise3(x * 90, y * 90, z * 90, this.seed + 7);
         let shade = 1 - w * part.grime * Math.max(0, grime - 0.38) * 0.9;
         if (fine > 0.74 - 0.08 * w) shade *= 1 - w * part.scratch * 0.35; // chips / scratches
         colors[i * 3] = part.color.r * shade;
@@ -127,8 +128,15 @@ export class PartBuilder {
       g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
       g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-      if (!byMat.has(part.mat)) byMat.set(part.mat, []);
-      byMat.get(part.mat).push(g);
+      // metal, frame, leather and cloth parts share one mesh, each vertex carrying its own finish
+      const fin = PART_FINISH[part.mat], mat = fin ? 'garment' : part.mat;
+      if (fin) {
+        const mp = new Float32Array(n * 4), pt = new Float32Array(n * 4), dark = part.mat === 'dark' ? 0.012 : 1;
+        for (let i = 0; i < n; i++) { mp.set(fin, i * 4); for (let c = 0; c < 3; c++) colors[i * 3 + c] *= dark; uv.setXY(i, uv.getX(i) * 0.12, uv.getY(i) * 0.12); }
+        g.setAttribute('matp', new THREE.BufferAttribute(mp, 4)); g.setAttribute('pat', new THREE.BufferAttribute(pt, 4));
+      }
+      if (!byMat.has(mat)) byMat.set(mat, []);
+      byMat.get(mat).push(g);
     }
     const meshes = [];
     for (const [matKey, geos] of byMat) {

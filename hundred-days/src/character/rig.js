@@ -25,44 +25,54 @@ const D2R = Math.PI / 180;
 
 /** Derive every length and girth from DNA. Units: metres. */
 export function measure(dna) {
-  const b = dna.body, H = b.height, k = b.build;
-  const girth = 0.82 + 0.5 * k;
+  const b = dna.body, H = b.height, k = b.build, fig = b.figure ?? 0.4; // figure: 0 square, 1 curved
+  const girth = 0.84 + 0.42 * k;
+  const wide = 0.88 + 0.3 * k, deep = 0.86 + 0.36 * k;
   const M = {
-    H,
+    H, girth, figure: fig,
     ankleH: 0.045 * H,
     shin: 0.215 * H * b.legs,
     thigh: 0.235 * H * b.legs,
-    pelvisUp: 0.025 * H,
-    spine1: 0.062 * H * b.torso,
-    spine2: 0.07 * H * b.torso,
-    chest: 0.078 * H * b.torso,
-    chestTop: 0.105 * H * b.torso,
-    neck: 0.04 * H,
-    headH: 0.128 * H * b.head,
-    shoulderX: 0.1 * H * b.shoulders * (0.94 + 0.14 * k),
-    upperArm: 0.168 * H * b.arms,
-    foreArm: 0.148 * H * b.arms,
-    palm: 0.055 * H * b.hands,
-    finger: 0.05 * H * b.hands,
-    hipX: 0.048 * H * b.hips * (0.92 + 0.18 * k),
+    pelvisUp: 0.027 * H,
+    spine1: 0.058 * H * b.torso,
+    spine2: 0.068 * H * b.torso,
+    chest: 0.075 * H * b.torso,
+    chestTop: 0.07 * H * b.torso,
+    neck: 0.054 * H,
+    headH: 0.149 * H * b.head,
+    shoulderX: H * b.shoulders * (0.0965 + 0.012 * k - 0.007 * (fig - 0.4)),
+    upperArm: 0.162 * H * b.arms,
+    foreArm: 0.140 * H * b.arms,
+    palm: 0.052 * H * b.hands,
+    finger: 0.051 * H * b.hands,
+    hipX: 0.047 * H * b.hips * (0.92 + 0.18 * k),
     footLen: 0.112 * H,
     heel: 0.034 * H,
     // girths (radii)
-    rUpperArm: 0.0245 * H * girth,
-    rForeArm: 0.0205 * H * girth,
-    rThigh: 0.033 * H * girth,
-    rShin: 0.024 * H * girth,
-    chestW: 0.088 * H * b.shoulders * (0.9 + 0.32 * k),
-    chestD: 0.058 * H * (0.88 + 0.4 * k),
-    waistW: 0.056 * H * (0.82 + 0.5 * k),
-    waistD: 0.042 * H * (0.85 + 0.4 * k),
-    pelvisW: 0.074 * H * b.hips * (0.9 + 0.28 * k),
-    pelvisD: 0.052 * H * (0.9 + 0.3 * k),
-    handW: 0.044 * H * b.hands * (0.9 + 0.2 * k),
-    headW: 0.049 * H * b.head * dna.face.width,
-    headD: 0.054 * H * b.head,
+    rUpperArm: 0.0225 * H * girth,
+    rForeArm: 0.0175 * H * girth,
+    rThigh: 0.034 * H * girth,
+    rShin: 0.0235 * H * girth,
+    chestW: H * (0.0865 - 0.012 * (fig - 0.4)) * (0.55 + 0.45 * b.shoulders) * wide,
+    chestD: H * (0.058 - 0.003 * (fig - 0.4)) * deep,
+    waistW: H * (0.0655 - 0.016 * (fig - 0.4)) * (0.84 + 0.42 * k),
+    waistD: H * (0.0455 - 0.006 * (fig - 0.4)) * (0.86 + 0.38 * k),
+    pelvisW: H * (0.0815 + 0.008 * (fig - 0.4)) * b.hips * (0.91 + 0.24 * k),
+    pelvisD: 0.0545 * H * (0.9 + 0.28 * k),
+    bust: 0.013 * H * Math.max(0, fig - 0.45) / 0.55,
+    belly: 0.034 * H * (b.belly ?? 0),
+    neckK: 0.86 + 0.3 * k - 0.1 * (fig - 0.4),
+    handW: 0.043 * H * b.hands * (0.9 + 0.2 * k),
+    headW: 0.0565 * H * b.head * dna.face.width,
+    headD: 0.062 * H * b.head,
   };
   M.hipsY = M.ankleH + M.shin + M.thigh + M.pelvisUp;
+  // bind-pose heights of the joints
+  const Y = (M.Y = { hips: M.hipsY, hip: M.hipsY - M.pelvisUp, spine1: M.hipsY + M.pelvisUp + 0.012 * H });
+  Y.spine2 = Y.spine1 + M.spine1; Y.chest = Y.spine2 + M.spine2; Y.waist = Y.spine2 - 0.006 * H;
+  Y.neck = Y.chest + M.chest + M.chestTop * 0.82;
+  Y.clav = Y.chest + M.chest + M.chestTop * 0.5; Y.shoulder = Y.clav - 0.008 * H;
+  Y.knee = Y.hip - M.thigh; Y.ankle = M.ankleH;
   return M;
 }
 
@@ -94,8 +104,8 @@ function jointTable(M) {
   }
   for (const sd of ['L', 'R']) {
     const sx = sd === 'L' ? 1 : -1;
-    add('clav_' + sd, 'chest', [0.018 * M.H * sx, M.chest + M.chestTop * 0.62, -0.004 * M.H], { x: [-15, 15], y: [-20, 15], z: [-10, 30] });
-    add('upperArm_' + sd, 'clav_' + sd, [(M.shoulderX - 0.018 * M.H) * sx, -0.012 * M.H, -0.004 * M.H], { x: [-175, 65], y: [-95, 95], z: [-40, 175] });
+    add('clav_' + sd, 'chest', [0.018 * M.H * sx, M.chest + M.chestTop * 0.5, -0.004 * M.H], { x: [-15, 15], y: [-20, 15], z: [-10, 30] });
+    add('upperArm_' + sd, 'clav_' + sd, [(M.shoulderX - 0.018 * M.H) * sx, -0.008 * M.H, -0.004 * M.H], { x: [-175, 65], y: [-95, 95], z: [-40, 175] });
     add('foreArm_' + sd, 'upperArm_' + sd, [0, -M.upperArm, 0], { x: [-150, 0], y: [-85, 85], z: [-4, 4] });
     add('hand_' + sd, 'foreArm_' + sd, [0, -M.foreArm, 0], { x: [-35, 30], y: [-12, 12], z: [-75, 70] }); // z- flexes toward the palm
     // Fingers: index..pinky spread front-to-back along the palm edge (palm faces -X on the left hand).
@@ -126,8 +136,19 @@ function jointTable(M) {
     add(`sk${i}a`, 'hips', [Math.sin(a) * rx, -0.01 * M.H, Math.cos(a) * rz], { x: [-80, 80], y: [-10, 10], z: [-80, 80] });
     add(`sk${i}b`, `sk${i}a`, [0, -0.13 * M.H, 0], { x: [-60, 60], y: [-10, 10], z: [-60, 60] });
   }
+  // Hanging things, moved by physics/secondary.js: two scarf tails, a bag at the hip, a cane.
+  // tail 0 falls down the chest, tail 1 is thrown over the shoulder and down the back
+  for (const [n, x, z] of [[0, 0.2, M.chestD * 0.7], [1, 0.42, -M.chestD * 0.75]]) {
+    add(`sc${n}a`, 'chest', [x * M.waistW, M.chest + M.chestTop * 0.6, z], null);
+    add(`sc${n}b`, `sc${n}a`, [0, -SCARF[n] * M.H, 0], null);
+    add(`sc${n}c`, `sc${n}b`, [0, -SCARF[n] * M.H, 0], null);
+  }
+  add('bag', 'hips', [M.pelvisW * 0.8, 0.03 * M.H, -M.pelvisD * 0.9], null);
+  add('cane', 'root', [-M.shoulderX * 1.15, M.H * 0.47, M.footLen * 0.8], null);
   return J;
 }
+/** Length of one segment of each scarf tail, in heights. */
+export const SCARF = [0.058, 0.088];
 
 /** Mirror authoring data: right-side joints negate y and z. */
 export function isRight(name) { return name.endsWith('_R'); }
@@ -175,9 +196,14 @@ export function buildSkeleton(dna) {
 export function buildProxies(M) {
   const P = [];
   const cap = (name, bone, a, b, r, group) => P.push({ name, bone, a: new THREE.Vector3(...a), b: new THREE.Vector3(...b), r, cloth: 0, group });
-  cap('pelvis', 'hips', [-M.pelvisW * 0.42, -0.005 * M.H, 0], [M.pelvisW * 0.42, -0.005 * M.H, 0], M.pelvisD * 0.95, 'torso');
+  // the torso ends just inside a hanging arm, so arms rest against the body instead of being held off it
+  const arm = M.shoulderX - M.rUpperArm - 0.002 * M.H;
+  const span = (w, r) => Math.max(0.01, Math.min(w, arm) - r);
+  const pr = M.pelvisD * 0.95, pw = span(M.pelvisW, pr);
+  cap('pelvis', 'hips', [-pw, -0.005 * M.H, 0], [pw, -0.005 * M.H, 0], pr, 'torso');
   cap('waist', 'spine1', [0, 0.01 * M.H, 0], [0, M.spine1 + M.spine2 * 0.5, 0], Math.min(M.waistW, M.waistD) * 1.05, 'torso');
-  cap('chest', 'chest', [-M.chestW * 0.42, M.chest * 0.55, 0.002 * M.H], [M.chestW * 0.42, M.chest * 0.55, 0.002 * M.H], M.chestD * 0.98, 'torso');
+  const cr = M.chestD * 0.98, cw = span(M.chestW, cr);
+  cap('chest', 'chest', [-cw, M.chest * 0.55, 0.002 * M.H], [cw, M.chest * 0.55, 0.002 * M.H], cr, 'torso');
   cap('ribs', 'spine2', [0, M.spine2 * 0.3, 0.004 * M.H], [0, M.spine2 + M.chest * 0.2, 0.004 * M.H], M.chestD * 0.9, 'torso');
   cap('head', 'head', [0, 0.12 * M.headH, 0.15 * M.headD], [0, 0.5 * M.headH, 0], M.headW * 1.0, 'head');
   for (const sd of ['L', 'R']) {

@@ -20,11 +20,40 @@ import { expand, mirrorSpec } from './pose.js';
 
 const K = (t, s, ease = 'inOut') => ({ t, s: expand(s), ease });
 
-const IDLE_A = { hp: [0.004, 0, 0], hips: [0, 2, 1.2], spine1: [1.5, -1, -1], chest: [-1, -1, 0.6], neck: [1, 0, 0], head: [2, 3, 0.5], 'thigh_L': [0, 0, 0.5], 'thigh_R': [-2, 0, -4], 'shin_R': [7, 0, 0], 'foot_R': [-3, 0, 0], face: 'neutral', hL: 'relaxed', hR: 'relaxed' };
+/* Standing. Weight rests on one hip, the other knee is soft, shoulders counter the hips. */
+const STAND = { hp: [0.013, 0, 0], hips: [0, 5, 3.2], spine1: [1, -2, -2.4], spine2: [0, -1.5, -1.6], chest: [-1, -2, 1.6], neck: [1, 0, -0.6], head: [2, 3, -1], thigh_L: [1, 2, -2.6], shin_L: [1, 0, 0], thigh_R: [-9, -9, -4.5], shin_R: [16, 0, 0], foot_R: [-5, 0, 0], upperArm_L: [4, 8, 4], foreArm_L: [-13, 12, 0], upperArm_R: [1, -5, -4], foreArm_R: [-19, -14, 0], face: 'neutral', hL: 'relaxed', hR: 'relaxed' };
+/** Two long rests with a quick change of weight between them. more: joints laid over both. */
+function standing(hold, more = {}, base = STAND) {
+  const a = { ...expand(base), ...expand(more) }, m = { ...mirrorSpec(expand(base)), ...expand(more) };
+  const drift = (s, k) => ({ ...s, head: [s.head[0] + 1.5, s.head[1] + 7 * k, s.head[2] - k], chest: [s.chest[0], s.chest[1] + 1.5 * k, s.chest[2]], hp: [s.hp[0] * 1.12, s.hp[1], s.hp[2]] });
+  const T = hold + 1.1;
+  return [{ t: 0, s: a, ease: 'inOut' }, { t: hold * 0.55, s: drift(a, 1), ease: 'inOut' }, { t: hold, s: a, ease: 'inOut' }, { t: T, s: m, ease: 'inOut' }, { t: T + hold * 0.45, s: drift(m, -1), ease: 'inOut' }, { t: T + hold, s: m, ease: 'inOut' }, { t: 2 * T, s: a, ease: 'inOut' }];
+}
+const idleClip = (hold, more, base) => ({ kind: 'locomotion', loop: true, dur: 2 * (hold + 1.1), keys: standing(hold, more, base) });
+const HIP_L = { upperArm_L: [64, -35, 46], foreArm_L: [-95, 0, 0], hand_L: [0, 0, 20] };
+/** How each trade stands. The animator swaps these in for 'idle' by the citizen's bearing. */
+export const IDLES = {
+  watch: idleClip(6, { ...HIP_L, hL: 'fist', spine1: [-2, 0, 0], chest: [-3, 0, 0] }, { ...STAND, hp: [0.004, 0, 0], hips: [0, 2, 0.8], spine1: [0, 0, -0.6], spine2: [0, 0, -0.4], chest: [-2, -1, 0.4], thigh_L: [0, 6, 4], thigh_R: [-2, -8, -6], shin_R: [4, 0, 0], foot_R: [-2, 0, 0], neck: [-1, 0, 0], head: [0, 5, 0] }),
+  /** Under a cloak the arms stay down. */
+  cloaked: idleClip(6, { 'upperArm_*': [2, 8, 5], 'foreArm_*': [-14, 10, 0], spine1: [-1, 0, 0] }),
+  gentry: idleClip(5, { upperArm_R: [13, 45, -25], foreArm_R: [-118, -20, 0], hand_R: [0, 0, -10], hR: 'cup', upperArm_L: [14, 10, 6], foreArm_L: [-20, 10, 0] }),
+  scholar: idleClip(5, { 'upperArm_*': [-15, -32, 6], 'foreArm_*': [-76, -42, 0], 'hand_*': [0, 0, -8], hL: 'relaxed', hR: 'cup', neck: [5, 0, 0], head: [5, 4, 2] }),
+  merchant: idleClip(4, { ...HIP_L, hL: 'relaxed', upperArm_R: [-4, -8, -8], foreArm_R: [-34, -20, 0], spine1: [-3, 0, 0] }),
+  worker: idleClip(5, { 'upperArm_*': [2, 14, 7], 'foreArm_*': [-24, 18, 0], hL: 'cup', hR: 'cup' }),
+  youth: { kind: 'locomotion', loop: true, dur: 3.6, keys: [
+    K(0, { ...STAND, hips: [0, 8, 4], head: [-4, 14, 3], 'upperArm_*': [-4, 10, 8], 'foreArm_*': [-26, 14, 0], face: 'content' }),
+    K(0.5, { ...STAND, hp: [0.004, 0.012, 0], 'foot_*': [16, 0, 0], thigh_R: [-4, 0, -2], shin_R: [6, 0, 0], head: [-6, 4, 0], 'upperArm_*': [8, 10, 10], 'foreArm_*': [-18, 12, 0], face: 'content' }, 'out'),
+    K(0.95, { ...mirrorSpec(STAND), hips: [0, -8, -4], head: [-2, -16, -3], 'upperArm_*': [2, 10, 8], 'foreArm_*': [-28, 14, 0], face: 'content' }),
+    K(2.1, { ...mirrorSpec(STAND), hips: [0, -8, -4], head: [2, -20, -4], 'upperArm_*': [0, 10, 8], 'foreArm_*': [-30, 14, 0], face: 'neutral' }),
+    K(2.6, { ...STAND, hp: [0, 0.004, 0], thigh_R: [-2, 0, -2], shin_R: [3, 0, 0], head: [-3, 0, 0], 'upperArm_*': [-10, 10, 8], 'foreArm_*': [-24, 14, 0], face: 'joy' }),
+    K(3.6, { ...STAND, hips: [0, 8, 4], head: [-4, 14, 3], 'upperArm_*': [-4, 10, 8], 'foreArm_*': [-26, 14, 0], face: 'content' })] },
+  elder: idleClip(6, { hp: [0.005, -0.012, -0.006], 'shin_*': [12, 0, 0], 'thigh_*': [-9, 4, 2], neck: [-6, 0, 0], head: [-8, 3, 0], upperArm_L: [-4, 8, 5], foreArm_L: [-30, 24, 0], upperArm_R: [-14, 0, -12], foreArm_R: [-30, 0, 0], hR: 'grip' }, { ...STAND, hips: [0, 3, 1.6], spine1: [2, -1, -1], spine2: [1, 0, -0.6], chest: [0, 0, 0.6] }),
+  drifter: idleClip(5, { 'upperArm_*': [-10, -30, 5], 'foreArm_*': [-82, -52, 0], hL: 'cup', hR: 'cup', 'clav_*': [0, -6, 5], neck: [8, 0, 0], head: [6, 5, 2], spine2: [5, 0, 0] }),
+};
 
 export const CLIPS = {
   /* ---------------- locomotion ---------------- */
-  idle: { kind: 'locomotion', loop: true, dur: 5.2, keys: [K(0, IDLE_A), K(2.6, mirrorSpec(IDLE_A)), K(5.2, IDLE_A)] },
+  idle: idleClip(4.4, {}),
   walk: { kind: 'locomotion', loop: true, gait: 'walk', dur: 1.1, keys: [] },
   run: { kind: 'locomotion', loop: true, gait: 'run', dur: 0.72, keys: [] },
   turnLeft: {
@@ -203,9 +232,9 @@ export const CLIPS = {
   /* ---------------- daily life ---------------- */
   sit: {
     kind: 'daily', loop: true, dur: 5, keys: [
-      K(0, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-4, 0, 0], chest: [2, 0, 0], head: [4, 0, 0], 'upperArm_*': [-30, 0, 9], 'foreArm_*': [-52, 14, 0], 'hand_*': [6, 0, -10], face: 'neutral' }),
-      K(2.5, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-3, 0, 0], chest: [3, 0, 0], head: [6, 6, 0], 'upperArm_*': [-30, 0, 9], 'foreArm_*': [-54, 14, 0], 'hand_*': [6, 0, -10], face: 'content' }),
-      K(5, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-4, 0, 0], chest: [2, 0, 0], head: [4, 0, 0], 'upperArm_*': [-30, 0, 9], 'foreArm_*': [-52, 14, 0], 'hand_*': [6, 0, -10], face: 'neutral' }),
+      K(0, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-4, 0, 0], chest: [2, 0, 0], head: [4, 0, 0], 'upperArm_*': [8, 6, 6], 'foreArm_*': [-76, -62, 0], 'hand_*': [0, 0, -10], face: 'neutral' }),
+      K(2.5, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-3, 0, 0], chest: [3, 0, 0], head: [6, 6, 0], 'upperArm_*': [7, 6, 6], 'foreArm_*': [-77, -62, 0], 'hand_*': [0, 0, -10], face: 'content' }),
+      K(5, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-4, 0, 0], chest: [2, 0, 0], head: [4, 0, 0], 'upperArm_*': [8, 6, 6], 'foreArm_*': [-76, -62, 0], 'hand_*': [0, 0, -10], face: 'neutral' }),
     ],
   },
   sitDown: {
@@ -213,7 +242,7 @@ export const CLIPS = {
       K(0, { seat: 0, hp: [0, 0, 0.19] }),
       K(0.55, { seat: 0, hp: [0, -0.07, 0.15], spine1: [26, 0, 0], spine2: [10, 0, 0], head: [-14, 0, 0], 'thigh_*': [-42, 0, 6], 'shin_*': [55, 0, 0], 'upperArm_*': [-24, 0, 10], 'foreArm_*': [-30, 0, 0] }),
       K(1.2, { seat: 0.85, hp: [0, -0.2, 0.04], spine1: [22, 0, 0], spine2: [6, 0, 0], head: [-10, 0, 0], 'thigh_*': [-78, 0, 6], 'shin_*': [84, 0, 0], 'upperArm_*': [-26, 0, 10], 'foreArm_*': [-40, 0, 0] }, 'out'),
-      K(1.8, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-4, 0, 0], chest: [2, 0, 0], head: [4, 0, 0], 'upperArm_*': [-30, 0, 9], 'foreArm_*': [-52, 14, 0], 'hand_*': [6, 0, -10] }),
+      K(1.8, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-4, 0, 0], chest: [2, 0, 0], head: [4, 0, 0], 'upperArm_*': [8, 6, 6], 'foreArm_*': [-76, -62, 0], 'hand_*': [0, 0, -10] }),
     ],
   },
   standUp: null, // reversed sitDown, below
@@ -226,9 +255,9 @@ export const CLIPS = {
   },
   recharge: {
     kind: 'daily', loop: true, dur: 4, recharge: true, keys: [
-      K(0, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-6, 0, 0], head: [10, 0, 0], 'upperArm_R': [-42, -30, 2], 'foreArm_R': [-118, -60, 0], 'hand_R': [0, 0, 6], 'upperArm_L': [-30, 0, 9], 'foreArm_L': [-52, 14, 0], hR: 'open', face: 'weary' }),
-      K(2, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-7, 0, 0], chest: [-2, 0, 0], head: [12, 0, 0], 'upperArm_R': [-42, -30, 2], 'foreArm_R': [-118, -60, 0], 'hand_R': [0, 0, 6], 'upperArm_L': [-30, 0, 9], 'foreArm_L': [-52, 14, 0], hR: 'open', face: 'content' }),
-      K(4, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-6, 0, 0], head: [10, 0, 0], 'upperArm_R': [-42, -30, 2], 'foreArm_R': [-118, -60, 0], 'hand_R': [0, 0, 6], 'upperArm_L': [-30, 0, 9], 'foreArm_L': [-52, 14, 0], hR: 'open', face: 'weary' }),
+      K(0, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-6, 0, 0], head: [10, 0, 0], 'upperArm_R': [-42, -30, 2], 'foreArm_R': [-118, -60, 0], 'hand_R': [0, 0, 6], 'upperArm_L': [8, 6, 6], 'foreArm_L': [-76, -62, 0], 'hand_L': [0, 0, -10], hR: 'open', face: 'weary' }),
+      K(2, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-7, 0, 0], chest: [-2, 0, 0], head: [12, 0, 0], 'upperArm_R': [-42, -30, 2], 'foreArm_R': [-118, -60, 0], 'hand_R': [0, 0, 6], 'upperArm_L': [8, 6, 6], 'foreArm_L': [-76, -62, 0], 'hand_L': [0, 0, -10], hR: 'open', face: 'content' }),
+      K(4, { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [-6, 0, 0], head: [10, 0, 0], 'upperArm_R': [-42, -30, 2], 'foreArm_R': [-118, -60, 0], 'hand_R': [0, 0, 6], 'upperArm_L': [8, 6, 6], 'foreArm_L': [-76, -62, 0], 'hand_L': [0, 0, -10], hR: 'open', face: 'weary' }),
     ],
   },
   read: {

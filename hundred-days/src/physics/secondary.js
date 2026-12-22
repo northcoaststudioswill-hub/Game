@@ -15,7 +15,7 @@ const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), down = new THREE.Ve
 const qh = new THREE.Quaternion(), qa = new THREE.Quaternion(), qinv = new THREE.Quaternion();
 const c1 = new THREE.Vector3(), c2 = new THREE.Vector3(), seg = new THREE.Vector3(), radial = new THREE.Vector3(), sa = new THREE.Vector3(), sb = new THREE.Vector3(), dir = new THREE.Vector3();
 
-const rest = new THREE.Vector3(), goal1 = new THREE.Vector3(), goal2 = new THREE.Vector3(), surf = new THREE.Vector3(), away = new THREE.Vector3();
+const moved = new THREE.Vector3(), rest = new THREE.Vector3(), goal1 = new THREE.Vector3(), goal2 = new THREE.Vector3(), surf = new THREE.Vector3(), away = new THREE.Vector3();
 
 export class SkirtSim {
   constructor(char) {
@@ -26,21 +26,32 @@ export class SkirtSim {
 
   reset() { this.ready = false; }
 
-  update(dt) {
+  /** dt: simulated step (capped); real: time since the last call, so a slow frame doesn't act like a gale. */
+  update(dt, real = dt) {
     const ch = this.char;
     if (!ch.skirt) return;
     const S = ch.skirt, B = ch.rig.bones;
     const hips = B.hips;
     hips.getWorldQuaternion(qh);
-    // legs push the skirt; hands and forearms brush it aside too (a hand never sinks into a coat tail)
-    if (this.proxies !== ch.proxies) { this.proxies = ch.proxies; this.legs = this.legsOnly = null; } // rebuilt character
-    const legs = (this.legs ||= ch.proxies.filter((p) => p.group === 'legL' || p.group === 'legR' || /^(hand|foreArm)_/.test(p.name)));
-    const legsOnly = (this.legsOnly ||= legs.filter((p) => p.group.startsWith('leg')));
+    // legs push the skirt; where a hand rests against it the garment pushout dents the cloth instead
+    if (this.proxies !== ch.proxies) { this.proxies = ch.proxies; this.legs = this.legsOnly = this.press = null; } // rebuilt character
+    const legs = (this.legs ||= ch.proxies.filter((p) => p.group === 'legL' || p.group === 'legR'));
+    const legsOnly = (this.legsOnly ||= legs);
+    // crouching or seated, the cloth lies over the lap where the forearms rest: then they hold it down too
+    const lap = legs.some((p) => /^thigh/.test(p.name) && p.wa.y - p.wb.y < 0.6 * p.wa.distanceTo(p.wb));
+    const press = lap ? (this.press ||= [...legs, ...ch.proxies.filter((p) => /^(hand|foreArm)_/.test(p.name))]) : legs;
     const restDir = rest.copy(down).applyQuaternion(qh); // hanging straight down in the body's frame
     const g = 9.8 * dt * dt;
     const damp = Math.pow(0.12, dt); // velocity retained per frame
     const stiff = 1 - Math.pow(0.02, dt);
     const N = S.cols.length;
+    // the cloth is mostly carried along with the body: only part of its travel is felt as wind
+    const at = hips.getWorldPosition(moved), last = (this.last ||= at.clone());
+    if (this.ready) {
+      moved.sub(last); last.add(moved);
+      if (moved.lengthSq() > 1) this.ready = false;
+      else { moved.multiplyScalar(1 - 0.3 * Math.min(1, dt / Math.max(dt, real))); for (const st of this.cols) { st.p1.add(moved); st.o1.add(moved); st.p2.add(moved); st.o2.add(moved); } }
+    } else last.copy(at);
     for (let i = 0; i < N; i++) {
       const col = S.cols[i], st = this.cols[i];
       const root = B[`sk${i}a`];
@@ -79,7 +90,7 @@ export class SkirtSim {
           const p = k ? st.p2 : st.p1, r = k ? col.r2 : col.r1;
           radial.copy(st.radialOut).multiplyScalar(Math.max(0, r - col.rb));
           const cp = surf.copy(p).add(radial);
-          for (const L of legs) {
+          for (const L of press) {
             closestOnSeg(L.wa, L.wb, cp, c1);
             const rr = L.r + L.cloth + S.clearance * 0.5 + 0.016;
             const d = cp.distanceTo(c1);
@@ -139,6 +150,76 @@ export class SkirtSim {
     const a = S.cols[i], b = S.cols[(i + 1) % S.cols.length];
     const ra = k === 'p1' ? a.r1 : a.r2, rb = k === 'p1' ? b.r1 : b.r2;
     return Math.sqrt(ra * ra + rb * rb - 2 * ra * rb * Math.cos(Math.PI / 4));
+  }
+}
+
+const qb = new THREE.Quaternion(), fwd = new THREE.Vector3(), vel = new THREE.Vector3(), cp = new THREE.Vector3();
+/**
+ * Loose things: scarf tails (three-segment chains that trail in the wind of walking and lie on the
+ * chest or back) and a bag swinging at the hip.
+ */
+export class Hangings {
+  constructor(char) {
+    this.char = char; this.t = char.dna.seed % 7;
+    const B = char.rig.bones;
+    this.chains = char.scarf ? [0, 1].map((n) => ({ n, face: n ? -1 : 1, bones: ['a', 'b', 'c'].map((k) => B[`sc${n}${k}`]), L: char.scarf.L[n], p: [0, 1, 2, 3].map(() => new THREE.Vector3()), o: [0, 1, 2, 3].map(() => new THREE.Vector3()) })) : [];
+    this.bag = char.hasBag ? { bone: B.bag, p: new THREE.Vector3(), o: new THREE.Vector3() } : null;
+    this.ready = false;
+  }
+  reset() { this.ready = false; }
+  update(dt, real = dt) {
+    if (!this.chains.length && !this.bag) return;
+    const ch = this.char, B = ch.rig.bones, H = ch.M.H, g = 9.8 * dt * dt, damp = Math.pow(0.2, dt);
+    this.t += dt;
+    const torso = (this.proxiesOf === ch.proxies ? this.torso : ((this.proxiesOf = ch.proxies), (this.torso = ch.proxies.filter((p) => p.group === 'torso' || /^thigh/.test(p.name)))));
+    if (this.chains.length) {
+      B.chest.getWorldQuaternion(qh); fwd.set(0, 0, 1).applyQuaternion(qh);
+    }
+    for (const c of this.chains) {
+      const root = c.bones[0].getWorldPosition(c.p[0]);
+      if (this.ready && root.distanceToSquared(c.o[0]) > 0.6) this.ready = false; // teleported
+      if (this.ready && real > dt) { moved.subVectors(root, c.o[0]).multiplyScalar(1 - dt / real); for (let i = 1; i < 4; i++) { c.p[i].add(moved); c.o[i].add(moved); } }
+      c.o[0].copy(root);
+      if (!this.ready) for (let i = 1; i < 4; i++) { c.p[i].copy(root).addScaledVector(down, c.L * i); c.o[i].copy(c.p[i]); }
+      // how far the cloth itself sits from the bone, on the outside
+      const off = ch.M.chestD * 0.3 + 0.012 * H;
+      for (let i = 1; i < 4; i++) {
+        const p = c.p[i], o = c.o[i];
+        vel.subVectors(p, o); o.copy(p);
+        const sp = vel.length() / dt, wind = Math.min(0.5, 0.62 * sp * dt);
+        const flut = Math.min(1, sp / 3) * 5 * dt * dt * Math.sin(this.t * 13 + i * 1.7 + c.n * 2);
+        p.addScaledVector(vel, damp * (1 - wind)); p.y -= g * (1 - 0.35 * Math.min(1, sp / 4));
+        seg.set(1, 0, 0).applyQuaternion(qh); p.addScaledVector(seg, flut); p.y += Math.min(1, sp / 3) * 3 * dt * dt * Math.sin(this.t * 17 + i * 2.1);
+      }
+      for (let it = 0; it < 4; it++) for (let i = 1; i < 4; i++) {
+        seg.subVectors(c.p[i], c.p[i - 1]).setLength(c.L); c.p[i].copy(c.p[i - 1]).add(seg);
+        cp.copy(c.p[i]).addScaledVector(fwd, c.face * off);
+        for (const L of torso) {
+          closestOnSeg(L.wa, L.wb, cp, c1); const rr = L.r + Math.min(L.cloth, 0.02) + 0.006 * H, d = cp.distanceTo(c1);
+          if (d < rr) { away.subVectors(cp, c1); const out = away.dot(fwd) * c.face; if (out < 0) away.addScaledVector(fwd, -2 * out * c.face); away.normalize(); c.p[i].addScaledVector(away, (rr - d) * 0.8); cp.copy(c.p[i]).addScaledVector(fwd, c.face * off); }
+        }
+      }
+      for (let i = 0; i < 3; i++) {
+        const b = c.bones[i]; b.parent.getWorldQuaternion(qa); qinv.copy(qa).invert();
+        seg.subVectors(c.p[i + 1], c.p[i]).normalize().applyQuaternion(qinv);
+        b.quaternion.setFromUnitVectors(down, seg); b.updateMatrixWorld(true);
+      }
+    }
+    if (this.bag) {
+      const b = this.bag, R = 0.12 * H, root = b.bone.getWorldPosition(cp);
+      if (!this.ready || root.distanceToSquared(b.p) > 0.5) { b.p.copy(root).addScaledVector(down, R); b.o.copy(b.p); }
+      if (this.ready && b.r) { moved.subVectors(root, b.r).multiplyScalar(1 - 0.25 * Math.min(1, dt / Math.max(dt, real))); b.p.add(moved); b.o.add(moved); }
+      (b.r ||= new THREE.Vector3()).copy(root);
+      vel.subVectors(b.p, b.o); b.o.copy(b.p); b.p.addScaledVector(vel, Math.pow(0.06, dt)); b.p.y -= g;
+      seg.subVectors(b.p, root).normalize();
+      // never far from hanging straight, and never into the hip
+      const k = Math.sqrt(seg.x * seg.x + seg.z * seg.z), lim = 0.2; if (k > lim || seg.y > 0) { seg.x *= lim / k; seg.z *= lim / k; seg.y = -Math.sqrt(1 - lim * lim); }
+      b.p.copy(root).addScaledVector(seg, R);
+      b.bone.parent.getWorldQuaternion(qa); qb.copy(qa);
+      seg.applyQuaternion(qinv.copy(qa).invert());
+      b.bone.quaternion.setFromUnitVectors(down, seg); b.bone.updateMatrixWorld(true);
+    }
+    this.ready = true;
   }
 }
 

@@ -12,6 +12,7 @@
  */
 import { makeRng } from '../core/rng.js';
 import { castHead } from './casting.js';
+import { dressCitizen, HAND_DRESSED } from './wardrobe.js';
 
 export const DNA_VERSION = 1;
 
@@ -26,6 +27,8 @@ export const BODY_RANGES = {
   hands:     { min: 0.8,  max: 1.25, step: 0.01, label: 'Hand size' },
   head:      { min: 0.9,  max: 1.12, step: 0.01, label: 'Head size' },
   hips:      { min: 0.8,  max: 1.25, step: 0.01, label: 'Hip width' },
+  figure:    { min: 0,    max: 1,    step: 0.01, label: 'Figure (square to curved)' },
+  belly:     { min: 0,    max: 1,    step: 0.01, label: 'Paunch' },
   posture:   { min: -1,   max: 1,    step: 0.01, label: 'Posture (slouch to upright)' },
 };
 
@@ -86,22 +89,33 @@ export const REPAIR_STYLES = ['none', 'gold', 'brass', 'staples'];
  * The clothing module implements one builder per type.
  */
 export const GARMENTS = {
-  shirt:     { slot: 'under',  label: 'Shirt / blouse', params: { sleeve: ['long', 'rolled', 'short'], collar: ['high', 'open', 'band'] } },
-  waistcoat: { slot: 'mid',    label: 'Waistcoat / vest', params: { cut: ['fitted', 'long'] } },
-  jacket:    { slot: 'outer',  label: 'Jacket / coat', params: { cut: ['cropped', 'hip', 'frock', 'tailcoat'] } },
-  robe:      { slot: 'outer',  label: 'Scholar robe', params: { cut: ['full', 'open'] } },
-  trousers:  { slot: 'legs',   label: 'Trousers', params: { fit: ['fitted', 'loose'] } },
-  skirt:     { slot: 'legs2',  label: 'Skirt', params: { length: ['calf', 'knee', 'ankle'] } },
-  apron:     { slot: 'over',   label: 'Work apron', params: { length: ['knee', 'calf'] } },
-  boots:     { slot: 'feet',   label: 'Boots', params: { height: ['calf', 'ankle', 'knee'] } },
-  gloves:    { slot: 'hands',  label: 'Gloves', params: {} },
-  scarf:     { slot: 'neck',   label: 'Scarf', params: {} },
+  shirt:     { slot: 'under',  label: 'Shirt / blouse', params: { sleeve: ['long', 'rolled', 'short'], collar: ['high', 'open', 'band', 'ruff', 'low'], fit: ['regular', 'fitted', 'loose'], puff: ['no', 'yes'] } },
+  waistcoat: { slot: 'mid',    label: 'Waistcoat / bodice', params: { cut: ['fitted', 'long', 'double', 'bodice'], lapel: ['no', 'yes'] } },
+  jacket:    { slot: 'outer',  label: 'Jacket / coat', params: { cut: ['cropped', 'hip', 'frock', 'tailcoat', 'coat', 'courier', 'tunic', 'cardigan'], worn: ['closed', 'open'], lapel: ['plain', 'trim'], cuffs: ['plain', 'deep', 'fur'], edge: ['fine', 'wide'], patches: ['no', 'yes'], epaulets: ['no', 'yes'], belted: ['no', 'yes'] } },
+  robe:      { slot: 'outer',  label: 'Scholar robe', params: { cut: ['full', 'open'], hood: ['no', 'yes'] } },
+  trousers:  { slot: 'legs',   label: 'Trousers', params: { fit: ['fitted', 'loose', 'wide', 'breeches', 'shorts'], cuffs: ['no', 'yes'], stripe: ['no', 'yes'], patches: ['no', 'yes'] } },
+  skirt:     { slot: 'legs2',  label: 'Skirt', params: { length: ['calf', 'knee', 'ankle'], cut: ['straight', 'full'], tiers: ['no', 'yes'] } },
+  stockings: { slot: 'hose',   label: 'Stockings', params: {} },
+  bib:       { slot: 'bib',    label: 'Dungaree bib', params: {} },
+  braces:    { slot: 'braces', label: 'Braces', params: {} },
+  apron:     { slot: 'over',   label: 'Work apron', params: { length: ['knee', 'calf'], bib: ['yes', 'no'] } },
+  boots:     { slot: 'feet',   label: 'Boots and shoes', params: { height: ['calf', 'ankle', 'knee', 'shoe'], cuff: ['no', 'yes'], fasten: ['plain', 'laces', 'buckles'], toecap: ['no', 'yes'], slouch: ['no', 'yes'] } },
+  gloves:    { slot: 'hands',  label: 'Gloves', params: { gauntlet: ['no', 'yes'] } },
+  wraps:     { slot: 'wraps',  label: 'Forearm wraps', params: {} },
+  scarf:     { slot: 'neck',   label: 'Scarf', params: { style: ['long', 'wrap'] } },
   cravat:    { slot: 'neck2',  label: 'Cravat', params: {} },
-  belt:      { slot: 'waist',  label: 'Belt', params: { tools: ['no', 'yes'] } },
+  belt:      { slot: 'waist',  label: 'Belt', params: { tools: ['no', 'yes'], keys: ['no', 'yes'], lantern: ['no', 'yes'], wide: ['no', 'yes'], low: ['no', 'yes'] } },
+  sash:      { slot: 'sash',   label: 'Sash', params: { style: ['waist', 'baldric'] } },
+  cape:      { slot: 'cape',   label: 'Cape / shawl', params: { style: ['shawl', 'half', 'poncho', 'long'], ragged: ['no', 'yes'], patches: ['no', 'yes'] } },
+  bag:       { slot: 'bag',    label: 'Carried bag', params: { style: ['satchel', 'ledger', 'roll'] } },
+  cane:      { slot: 'cane',   label: 'Walking stick', params: {} },
   hat:       { slot: 'head',   label: 'Hat', params: { style: ['cap', 'top', 'brimmed', 'beret', 'bowler', 'helmet', 'kerchief', 'shawl', 'turban', 'bonnet'] } },
   glasses:   { slot: 'eyes',   label: 'Spectacles', params: { style: ['round', 'half', 'square', 'monocle', 'goggles'] } },
   armor:     { slot: 'over2',  label: 'Plate harness', params: {} },
 };
+/** Optional looks any garment may carry: a pattern in a second colour, and what it is made of. */
+export const PATTERNS = ['none', 'stripe', 'check', 'pin', 'tick', 'herring', 'dots', 'band'];
+export const STUFFS = ['linen', 'cotton', 'wool', 'felt', 'velvet', 'silk', 'knit', 'leather', 'suede', 'polish'];
 
 function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 function clampGroup(obj, ranges, defaults) {
@@ -123,7 +137,7 @@ export function defaultDNA() {
     name: 'Unnamed Citizen',
     role: 'citizen',
     seed: 1,
-    body: { height: 1.74, build: 0.4, shoulders: 1, torso: 1, arms: 1, legs: 1, hands: 1, head: 1, hips: 1, posture: 0 },
+    body: { height: 1.74, build: 0.4, shoulders: 1, torso: 1, arms: 1, legs: 1, hands: 1, head: 1, hips: 1, figure: 0.4, belly: 0, posture: 0 },
     face: { width: 1, length: 1, jaw: 1, chin: 1, cheek: 0.5, eyeSize: 1, eyeSpacing: 1, browHeight: 0, nose: 1, mouth: 1, fullness: 0.5, ridge: 0.35, lips: 1, noseWidth: 1, noseShape: 0, eyeTilt: 0.15, hood: 0.2, lash: 0.4, browThick: 1, browArch: 0.2, cleft: 0 },
     finish: {
       porcelain: '#efe8dc', gloss: 0.7, metal: 'brass', frame: '#3a3430',
@@ -179,6 +193,9 @@ export function sanitizeDNA(input) {
     seen.add(def.slot);
     const item = { type: g.type, color: col(g.color, '#6b5a48'), trim: col(g.trim, '#b08d57') };
     for (const [p, opts] of Object.entries(def.params)) item[p] = oneOf(g[p], opts);
+    if (PATTERNS.includes(g.pattern) && g.pattern !== 'none') item.pattern = g.pattern;
+    if (STUFFS.includes(g.stuff)) item.stuff = g.stuff;
+    for (const k of ['alt', 'alt2', 'buttons', 'cuff', 'trim2']) if (typeof g[k] === 'string' && HEX.test(g[k])) item[k] = g[k].toLowerCase();
     out.outfit.push(item);
   }
   return out;
@@ -193,56 +210,34 @@ export function hasGarment(dna, type) { return dna.outfit.find((g) => g.type ===
 export const PRESETS = {
   ilse: sanitizeDNA({
     id: 'ilse', name: 'Ilse Varrow', role: 'Courier of the Commons', seed: 1117,
-    body: { height: 1.71, build: 0.08, shoulders: 0.9, torso: 1.04, arms: 1.03, legs: 1.06, hands: 0.92, head: 0.98, hips: 0.95, posture: 0.25 },
+    body: { height: 1.7, build: 0.12, shoulders: 0.94, torso: 0.98, arms: 1.0, legs: 1.05, hands: 0.94, head: 1.02, hips: 0.98, figure: 0.85, belly: 0, posture: 0.3 },
     face: { width: 0.92, length: 1.04, jaw: 0.82, chin: 0.9, cheek: 0.75, eyeSize: 1.12, eyeSpacing: 1.02, browHeight: 0.3, nose: 0.9, mouth: 0.95, fullness: 0.42, ridge: 0.12, lips: 1.08, noseWidth: 0.82, noseShape: -0.35, eyeTilt: 0.3, hood: 0.22, lash: 0.65, browThick: 0.75, browArch: 0.6, cleft: 0 },
     finish: { porcelain: '#e4d0bc', gloss: 0.75, metal: 'copper', frame: '#3b2f2a', paint: 'tears', paintColor: '#355a8f', blush: 0.4, lip: '#b0605c', brow: '#2b211d', cracks: 0.1, repairs: 'gold' },
     eyes: { iris: '#5ab0d6' },
     hair: { style: 'bob', color: '#22191a' },
-    outfit: [
-      { type: 'shirt', color: '#e6dccb', trim: '#9b7b52', sleeve: 'long', collar: 'high' },
-      { type: 'waistcoat', color: '#3d5a6c', trim: '#c49a5a', cut: 'fitted' },
-      { type: 'skirt', color: '#5a3d45', trim: '#c49a5a', length: 'calf' },
-      { type: 'boots', color: '#3a2a22', trim: '#9b7b52', height: 'calf' },
-      { type: 'scarf', color: '#b8543f', trim: '#e0b070' },
-      { type: 'belt', color: '#4a3326', trim: '#c49a5a', tools: 'no' },
-    ],
+    outfit: HAND_DRESSED.ilse,
     persona: { confidence: 0.55, vigor: 0.8, anxiety: 0.35, discipline: 0.45, grace: 0.75, age: 0.25 },
     condition: { energy: 0.92, legDamage: 0, armDamage: 0, wear: 0.15 },
   }),
   brann: sanitizeDNA({
     id: 'brann', name: 'Brann Okafor-Hale', role: 'Mechanic, Iron Quarter', seed: 2203,
-    body: { height: 1.8, build: 0.95, shoulders: 1.24, torso: 0.96, arms: 1.02, legs: 0.93, hands: 1.22, head: 1.04, hips: 1.12, posture: -0.25 },
+    body: { height: 1.8, build: 0.95, shoulders: 1.24, torso: 0.96, arms: 1.02, legs: 0.93, hands: 1.2, head: 1.0, hips: 1.06, figure: 0.08, belly: 0.55, posture: -0.2 },
     face: { width: 1.12, length: 0.96, jaw: 1.22, chin: 1.15, cheek: 0.3, eyeSize: 0.9, eyeSpacing: 0.96, browHeight: -0.4, nose: 1.1, mouth: 1.1, fullness: 0.68, ridge: 0.65, lips: 1.25, noseWidth: 1.35, noseShape: 0.05, eyeTilt: -0.15, hood: 0.3, lash: 0.05, browThick: 1.45, browArch: -0.1, cleft: 0 },
     finish: { porcelain: '#93644a', gloss: 0.35, metal: 'steel', frame: '#2b2c2e', paint: 'soot', paintColor: '#2a2522', blush: 0.05, lip: '#7b4a3a', brow: '#1d1a18', cracks: 0.55, repairs: 'staples', ears: 'brass' },
     eyes: { iris: '#e0a040' },
     hair: { style: 'cropped', color: '#2c2a2a', beard: 'full' },
-    outfit: [
-      { type: 'shirt', color: '#8a8f86', trim: '#5b5a52', sleeve: 'rolled', collar: 'open' },
-      { type: 'trousers', color: '#3f4a52', trim: '#6b6355', fit: 'loose' },
-      { type: 'apron', color: '#6b4a32', trim: '#a8834f', length: 'knee' },
-      { type: 'boots', color: '#2b2420', trim: '#5b4a3a', height: 'ankle' },
-      { type: 'belt', color: '#3a2a20', trim: '#8a8a8a', tools: 'yes' },
-      { type: 'hat', color: '#4a4640', trim: '#5b5a52', style: 'cap' },
-    ],
+    outfit: HAND_DRESSED.brann,
     persona: { confidence: 0.6, vigor: 0.55, anxiety: 0.25, discipline: 0.55, grace: 0.2, age: 0.55 },
     condition: { energy: 0.7, legDamage: 0.15, armDamage: 0, wear: 0.7 },
   }),
   casimir: sanitizeDNA({
     id: 'casimir', name: 'Casimir Vantreuil', role: 'Lord Assessor of Crown Hill', seed: 3301,
-    body: { height: 1.83, build: 0.4, shoulders: 1.02, torso: 1.02, arms: 1, legs: 1.03, hands: 0.98, head: 1, hips: 0.96, posture: 0.85 },
+    body: { height: 1.83, build: 0.4, shoulders: 1.02, torso: 1.02, arms: 1, legs: 1.03, hands: 0.98, head: 1, hips: 0.95, figure: 0.15, belly: 0, posture: 0.85 },
     face: { width: 0.98, length: 1.08, jaw: 1.02, chin: 1.25, cheek: 0.85, eyeSize: 0.95, eyeSpacing: 0.98, browHeight: 0.15, nose: 1.22, mouth: 0.92, fullness: 0.22, ridge: 0.5, lips: 0.75, noseWidth: 0.85, noseShape: 0.55, eyeTilt: 0.1, hood: 0.4, lash: 0.12, browThick: 1.05, browArch: 0.35, cleft: 0.7 },
     finish: { porcelain: '#ebe4d8', gloss: 0.95, metal: 'gold', frame: '#3a2f24', paint: 'filigree', paintColor: '#c8a046', blush: 0.12, lip: '#b07a70', brow: '#6e675e', cracks: 0, repairs: 'none' },
     eyes: { iris: '#7a5cc4' },
     hair: { style: 'swept', color: '#e8e2d4' },
-    outfit: [
-      { type: 'shirt', color: '#f4efe4', trim: '#d8c48a', sleeve: 'long', collar: 'high' },
-      { type: 'waistcoat', color: '#6b1f2a', trim: '#d8b35a', cut: 'long' },
-      { type: 'jacket', color: '#1d2433', trim: '#d8b35a', cut: 'tailcoat' },
-      { type: 'trousers', color: '#d9d0bd', trim: '#b8a070', fit: 'fitted' },
-      { type: 'boots', color: '#161412', trim: '#d8b35a', height: 'knee' },
-      { type: 'gloves', color: '#efe9dc', trim: '#d8b35a' },
-      { type: 'cravat', color: '#f6f1e6', trim: '#d8b35a' },
-    ],
+    outfit: HAND_DRESSED.casimir,
     persona: { confidence: 0.95, vigor: 0.45, anxiety: 0.1, discipline: 0.8, grace: 0.95, age: 0.6 },
     condition: { energy: 1, legDamage: 0, armDamage: 0, wear: 0.02 },
   }),
@@ -282,46 +277,36 @@ export function randomCitizen(seed, archetype) {
   fin.paint = r.pick(PAINT_STYLES); fin.paintColor = r.pick(FABRIC); fin.blush = r.next() * 0.4;
   d.eyes.iris = r.pick(IRIS);
   d.hair.style = r.pick(ROLLED_HAIR); d.hair.color = r.pick(['#22191a', '#3b3632', '#e8e2d4', '#6a4a30', '#2a3340']);
-  const c1 = r.pick(FABRIC), c2 = r.pick(FABRIC), trim = r.pick(['#b08d57', '#c49a5a', '#8a8a8a', '#d8b35a', '#6b6355']);
-  const legs = r.chance(0.4) ? { type: 'skirt', color: c2, trim, length: r.pick(['calf', 'knee', 'ankle']) } : { type: 'trousers', color: c2, trim, fit: r.pick(['fitted', 'loose']) };
-  d.outfit = [{ type: 'shirt', color: r.pick(['#e6dccb', '#c8c0b0', '#8a8f86', '#d8d0c0']), trim, sleeve: r.pick(['long', 'long', 'rolled']), collar: r.pick(['high', 'open', 'band']) }, legs, { type: 'boots', color: '#2b2420', trim, height: r.pick(['ankle', 'calf']) }];
   const c = d.condition;
   switch (type) {
     case 'aristocrat':
       fin.porcelain = '#fbf8f3'; fin.gloss = 0.95; fin.metal = r.pick(['gold', 'brass']); fin.paint = r.pick(['filigree', 'rouge']);
-      d.outfit.push({ type: 'waistcoat', color: c1, trim: '#d8b35a', cut: 'long' }, { type: 'jacket', color: r.pick(['#1d2433', '#46303a', '#2f3340']), trim: '#d8b35a', cut: r.pick(['frock', 'tailcoat']) }, { type: 'cravat', color: '#f6f1e6', trim: '#d8b35a' });
       p.confidence = 0.7 + r.next() * 0.3; p.grace = 0.7 + r.next() * 0.3; b.posture = 0.6 + r.next() * 0.4; c.wear = r.next() * 0.1;
       break;
     case 'worker':
       b.build = 0.6 + r.next() * 0.4; fin.metal = r.pick(['steel', 'iron', 'gunmetal']); fin.gloss = 0.3; fin.paint = r.pick(['none', 'soot']);
-      d.outfit.push({ type: 'apron', color: '#6b4a32', trim: '#a8834f', length: 'knee' }, { type: 'belt', color: '#3a2a20', trim: '#8a8a8a', tools: 'yes' });
-      if (r.chance(0.5)) d.outfit.push({ type: 'hat', color: c1, trim, style: 'cap' });
       c.wear = 0.4 + r.next() * 0.5; fin.cracks = r.next() * 0.6; fin.repairs = r.pick(['staples', 'brass']);
       break;
     case 'soldier':
       b.build = 0.5 + r.next() * 0.4; p.discipline = 0.75 + r.next() * 0.25; b.posture = 0.5 + r.next() * 0.5; fin.metal = 'gunmetal';
-      d.outfit = [{ type: 'shirt', color: '#5a6048', trim: '#b08d57', sleeve: 'long', collar: 'band' }, { type: 'trousers', color: '#3f4436', trim: '#b08d57', fit: 'fitted' }, { type: 'boots', color: '#1e1c1a', trim: '#5b4a3a', height: 'knee' }, { type: 'armor', color: '#5b6066', trim: '#b08d57' }, { type: 'belt', color: '#2a2420', trim: '#b08d57', tools: 'no' }];
       break;
     case 'scholar':
-      d.outfit.push({ type: 'robe', color: r.pick(['#2f3340', '#46303a', '#4a5a3a']), trim: '#c49a5a', cut: r.pick(['full', 'open']) }, { type: 'scarf', color: c1, trim });
       p.grace = 0.5 + r.next() * 0.3; p.vigor = 0.3 + r.next() * 0.3;
       break;
     case 'elder':
       p.age = 0.85 + r.next() * 0.15; b.posture = -0.4 - r.next() * 0.5; c.wear = 0.6 + r.next() * 0.3; fin.cracks = 0.4 + r.next() * 0.5; fin.repairs = r.pick(['gold', 'brass']);
-      d.outfit.push({ type: 'jacket', color: c1, trim, cut: 'hip' }, { type: 'scarf', color: c2, trim });
       break;
     case 'youth':
       b.height = 1.45 + r.next() * 0.15; b.build = r.next() * 0.5; b.head = 1.08 + r.next() * 0.04; p.age = 0; p.vigor = 0.8 + r.next() * 0.2; c.wear = r.next() * 0.2; fin.paint = 'none';
       break;
     case 'outcast':
       c.wear = 0.8 + r.next() * 0.2; c.energy = 0.25 + r.next() * 0.35; fin.cracks = 0.6 + r.next() * 0.4; fin.repairs = 'staples'; fin.metal = 'iron'; p.anxiety = 0.6 + r.next() * 0.4; b.posture = -0.6;
-      d.outfit.push({ type: 'scarf', color: '#5c5248', trim: '#5c5248' }); if (r.chance(0.5)) d.outfit.push({ type: 'jacket', color: '#4a443c', trim: '#4a443c', cut: 'hip' });
       break;
     case 'merchant':
-      d.outfit.push({ type: 'waistcoat', color: c1, trim, cut: 'fitted' }, { type: 'belt', color: '#4a3326', trim, tools: 'no' }, { type: 'hat', color: c2, trim, style: r.pick(['brimmed', 'beret']) });
       p.confidence = 0.5 + r.next() * 0.4;
       break;
   }
+  dressCitizen(d, type, d.seed);
   castHead(d, type, seed);
   return sanitizeDNA(d);
 }

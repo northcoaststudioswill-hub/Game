@@ -47,7 +47,7 @@ export function quatFromDeg(v, q = new THREE.Quaternion()) {
 
 /** Neutral standing pose every clip is layered over (unspecified joints fall back to this). */
 export const NEUTRAL = expand({
-  'upperArm_*': [3, 4, 7], 'foreArm_*': [-12, 8, 0], 'hand_*': [6, 0, -4],
+  'upperArm_*': [3, 6, 4], 'foreArm_*': [-15, 12, 0], 'hand_*': [4, 0, -6],
   'clav_*': [0, 0, 0], 'thigh_*': [0, 0, 2], 'shin_*': [2, 0, 0], 'foot_*': [-1, 0, -2],
 });
 
