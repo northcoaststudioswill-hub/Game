@@ -11497,6 +11497,184 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     next: function (id) { var e = G.byId[id], F = flowFor(e), tg = flowTarget(DECKS[e.deck], F, e.x, e.z, 0); return { safe: F === CW.safe[e.deck], tgt: tg }; },
     queue: function (i) { var Q = CW.q[i]; return Q ? { off: Q.off && Q.off.id, n: Q.n, order: Q.order.slice(), waiting: Q.list.map(function (c) { return c.id; }), broken: Q.broken } : null; } };
   // ================= end THE OTHERS IN THE WATER, AND THE CREW =================
+  // ================= THE TORRENT (agent/torrent): water coming down a stairwell =================
+  // Drawing only: nothing here changes a level, a flow or a timing. The flood model already sends water from a deck down a stair
+  // to the deck below (flFalls; each stair has a zone with a rate). This block draws that water where it really goes:
+  //   over the lip of the upper deck, down the upper flight tread by tread (a film on each tread, a white fall off each nosing),
+  //   across the half landing as a boil, down the lower flight, and out over the floor at the foot as a fan of foam.
+  //   - One mesh per running stair (two at most, the nearest), 28 to 36 quads, one draw call. It takes the place of the stair
+  //     sheet the water's look block laid on the lower flight (that mesh stays, undrawn), so a frame costs the same draw calls.
+  //   - Everything scales with the model's rate down that well: a trickle is a few thin runs of water in the middle of the
+  //     treads; a full flow covers the flight, stands off the treads, is thrown clear of the nosings and goes white.
+  //   - It is built in the lower deck's own space, so it pitches and lists with the ship. Well under the lower deck's water it is not drawn.
+  //   - Spray off the nosings, splashes and a boil at the foot, mist at the foot and the lip when the flow is strong: all from the
+  //     particle pools that were already there (SPRAY, splash, LOOK.dark), fewer on the low tiers.
+  //   - The grand stair's scripted pour (POUR) is drawn the same way while it runs; its flat sheets on the flights and the two
+  //     crossed planes and white disc at its foot are not drawn while this draws that flight.
+  // No new light or pass. Low tier: same mesh, one noise lookup less and no lamps. localStorage nh.torrent=0 gives the old sheet back.
+  // Test hook: window.__torrent (state, wells, step, set).
+  var TOR = { ok: true, on: true, MAX: 2, QMAX: 40, FULL: 3, zs: null, list: [], pool: [], fails: [], tier: -9, test: null, v: new THREE.Vector3(), hide: new THREE.MeshBasicMaterial({ visible: false }) };
+  (function () { try { TOR.on = localStorage.getItem('nh.torrent') !== '0'; } catch (e) {} })();
+  TOR.VS = [
+    'attribute vec4 aUK; varying vec4 vUK; varying vec3 vP; varying float vVl; // aUK: across (-1..1), metres along the path, kind (0 tread, 1 fall, 2 landing, 3 foot), fade',
+    'void main() { vUK = aUK; vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vVl = -mv.z; gl_Position = projectionMatrix * mv; }'].join('\n');
+  TOR.FS = [
+    'uniform sampler2D uNoise; uniform vec3 uAmb, uGlint, fogColor; uniform float uT, uK, uWy, uHw, uOff, fogNear, fogFar;',
+    '#ifndef W_LOW',
+    'uniform vec3 uLampP[4]; uniform vec3 uLampC[4];',
+    '#endif',
+    'varying vec4 vUK; varying vec3 vP; varying float vVl;',
+    'void main() {',
+    ' float u = vUK.x, v = vUK.y, kind = floor(vUK.z + 0.001), lt = (vUK.z - kind) * 1.0204, um = u * uHw, tt = uT * 0.3333; // lt: how far along its own quad (the water clock runs three to the second)',
+    ' float fall = step(0.5, kind) * step(kind, 1.5), flat2 = step(1.5, kind), foot = step(2.5, kind), land = flat2 - foot, tread = 1.0 - fall - flat2;',
+    ' float sp = mix(1.2, 2.8, uK) * (1.0 + fall * 0.9);',
+    // where the water runs: at a trickle a few thin runs that keep their place, at full flow the whole width
+    ' vec4 rv = texture2D(uNoise, vec2(um * 0.55 + 0.31, v * 0.03 + tt * 0.004));',
+    ' float mid = 1.0 - abs(u), wide = smoothstep(0.0, 0.7, uK);',
+    ' float cov = smoothstep(0.0, 0.16, (rv.a - 0.5) * 0.55 + mix(-0.22, 0.6, wide) + mid * mix(0.34, 0.5, wide) - (1.0 - mid) * (1.0 - wide) * 0.3);',
+    ' cov *= smoothstep(0.0, 0.08 + 0.1 * rv.b, mid);',
+    // streaks carried down the flow and drawn out along it; two copies half a cycle apart so the pattern never stretches to nothing
+    ' vec2 sq = vec2(um * 1.7, v * 0.4); float ph = fract(tt * 0.5), ph2 = fract(tt * 0.5 + 0.5), cyc = sp * 0.8;',
+    ' vec4 a = mix(texture2D(uNoise, sq - vec2(0.0, cyc * ph2) + 0.43), texture2D(uNoise, sq - vec2(0.0, cyc * ph)), 1.0 - abs(ph * 2.0 - 1.0));',
+    '#ifdef W_LOW',
+    ' float n = a.b * 0.75 + a.a * 0.25; vec2 g = a.xy - 0.5;',
+    '#else',
+    ' vec4 b = texture2D(uNoise, vec2(um * 2.6 + 0.17, v * 0.7 - tt * sp * 0.85)); float n = a.b * 0.68 + b.a * 0.32; vec2 g = (a.xy - 0.5) + (b.xy - 0.5) * 0.7;',
+    '#endif',
+    // the half landing and the foot: a boil, not a run
+    ' vec2 bq = vP.xz * 1.25; vec4 b1 = texture2D(uNoise, bq + tt * vec2(0.23, 0.16)), b2 = texture2D(uNoise, bq * 0.63 - tt * vec2(0.19, 0.27) + (b1.xy - 0.5) * 0.12);',
+    ' float boil = b1.a * 0.55 + b2.b * 0.45 + sin(tt * 5.0 + b2.a * 9.0) * 0.05;',
+    ' n = mix(n, mix(boil * 0.75 + n * 0.25, n * 0.6 + boil * 0.4, foot), flat2); g = mix(g, (b1.xy - 0.5) * 1.4, flat2);',
+    // white water. Over each nosing it is smooth and dark (glass), it breaks white as it drops, is whitest where it hits the tread below, and runs out streaked to the next nosing
+    ' float brk = fall * mix(-0.16, 0.34, smoothstep(0.0, 0.75, lt)) + tread * mix(0.3, -0.02, smoothstep(0.0, 0.9, lt)) + land * 0.12 + foot * (vUK.w - 0.45) * 0.5;',
+    ' float w0 = mix(0.80, 0.46, uK) - brk;',
+    ' float white = smoothstep(w0 - 0.06, w0 + mix(0.24, 0.4, uK), n);',
+    ' float sub = 1.0 - foot; float wl = vP.y - uWy;', // the lower deck's own water takes it: nothing is drawn under that surface, and it breaks white where it goes in
+    ' white = max(white, sub * (1.0 - smoothstep(0.0, 0.16, wl)) * (0.4 + 0.6 * uK) * smoothstep(0.25, 0.6, n + 0.2));',
+    ' cov *= mix(1.0, smoothstep(-0.03, 0.02, wl), sub);',
+    ' cov = mix(cov, max(cov, smoothstep(0.1, 0.5, uK)), land);',
+    ' float fan = vUK.w * smoothstep(0.08, 0.5, mid + (rv.a - 0.5) * 0.16); cov = mix(cov, fan * smoothstep(0.03, 0.4, uK) * smoothstep(0.62 - 0.5 * uK - vUK.w * 0.2, 0.84 - 0.36 * uK, n + vUK.w * 0.3), foot);',
+    ' cov *= mix(vUK.w, 1.0, foot);',
+    ' if (cov < 0.012) discard;',
+    ' vec3 lit = uAmb * 1.15 + uGlint * 0.22 + 0.025;',
+    '#ifndef W_LOW',
+    ' vec3 lp = vec3(vP.x, vP.y + uOff, vP.z); for (int i = 0; i < 4; i++) { vec3 L = uLampP[i] - lp; float l2 = dot(L, L); lit += uLampC[i] * (0.36 / (1.0 + l2 * 0.05)); }',
+    '#endif',
+    ' lit = min(lit, vec3(1.05));',
+    // the smooth water going over a nosing catches the light in a line; the rest glints where the ripples turn
+    ' float lip = tread * smoothstep(0.8, 0.97, lt) + fall * (1.0 - smoothstep(0.03, 0.22, lt)), gl = smoothstep(0.12, 0.42, g.x * 0.6 + g.y * 0.5);',
+    ' vec3 body = vec3(0.07, 0.26, 0.23) * lit * (0.8 + g.x * 0.9 + fall * 0.35) + (lit + uGlint * 0.3) * (gl * 0.2 + lip * (0.16 + 0.3 * smoothstep(0.35, 0.7, a.b)));',
+    ' vec3 foamC = vec3(0.82, 0.9, 0.89) * (lit * 1.2 + 0.03) * (0.74 + 0.4 * n);',
+    ' vec3 col = mix(body, foamC, white); float alpha = cov * mix(0.42 + 0.42 * uK + lip * 0.14, 0.96, white);',
+    ' gl_FragColor = vec4(mix(col, fogColor, smoothstep(fogNear, fogFar, vVl)), alpha);',
+    '#include <tonemapping_fragment>',
+    '#include <encodings_fragment>',
+    '}'].join('\n');
+  // which wells the model can send water down, each with its flights measured once
+  function torWells() {
+    var Z = FL.falls, out = []; TOR.zs = Z; TOR.pool.forEach(function (m) { m.visible = false; m.tor = null; });
+    (Z || []).forEach(function (z) { if (z.kind !== 'stair') return; var w = null, i;
+      for (i = 0; i < STAIRWELLS.length; i++) { var s = STAIRWELLS[i], k = s.decks.indexOf(z.lo); if (k >= 0 && s.decks[k + 1] === z.up && Math.abs(s.xn + s.dir * 0.7 - z.lx) < 0.01 && Math.abs((s.z0 + s.zc) / 2 - z.lz) < 0.01) { w = s; break; } }
+      if (!w) return; var kk = w.decks.indexOf(z.lo), rise = w.rises[kk], half = rise / 2, n = Math.max(5, Math.round(half / 0.18));
+      out.push({ z: z, w: w, lo: z.lo, up: z.up, ki: kk, rise: rise, half: half, n: n, hw: (w.W / 2 - SW_T) / 2 - 0.03, zA: (w.z0 + w.zc) / 2, zB: (w.zc + w.z1) / 2, f: 0, mesh: null, d: 0, wy: 0, wf: 0, quads: 0, puffT: 0 }); var T = out[out.length - 1], F = FL.decks[z.lo], op = function (x, zz) { return x >= 0 && x < 92 && zz >= 0 && zz < 20 && F.open[(x | 0) + (zz | 0) * 92] ? 1 : 0; };
+      T.s0 = op(w.xn - w.dir * 0.9, T.zA - T.hw - 0.7); T.s1 = op(w.xn - w.dir * 0.9, T.zA + T.hw + 0.7); T.far = op(w.xn - w.dir * 2.2, T.zA) ? 1 : 0.55; }); // the foot's fan stays out of the walls beside and ahead of it
+    TOR.list = out;
+  }
+  function torMesh() {
+    var Q = TOR.QMAX, g = new THREE.BufferGeometry(), ix = new Uint16Array(Q * 6), q;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Q * 12), 3)); g.setAttribute('aUK', new THREE.BufferAttribute(new Float32Array(Q * 16), 4));
+    for (q = 0; q < Q; q++) ix.set([q * 4, q * 4 + 1, q * 4 + 2, q * 4 + 2, q * 4 + 1, q * 4 + 3], q * 6); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 6);
+    var m = new THREE.Mesh(g, TOR.hide); m.visible = false; m.renderOrder = 2; m.tor = null; return m;
+  }
+  function torMat(m) {
+    var tier = NH_GFX.tier, U = { uNoise: W2.U.uNoise, uAmb: W2.U.uAmb, uGlint: LOOK.glint, uLampP: W2.U.uLampP, uLampC: W2.U.uLampC, uT: WATER_T, uK: { value: 0 }, uWy: { value: 0 }, uHw: { value: 0.5 }, uOff: { value: 0 },
+      fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 100 }, fogDensity: { value: 0.01 } };
+    if (m.material && m.material !== TOR.hide) m.material.dispose();
+    m.material = new THREE.ShaderMaterial({ uniforms: U, vertexShader: TOR.VS, fragmentShader: TOR.FS, defines: tier === 0 ? { W_LOW: 1 } : {}, transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide }); m.material.forceSinglePass = true; m.torTier = tier;
+  }
+  // ---- the shape: a strip of quads along the water's path, standing off the stair by its own thickness, thrown off each nosing
+  function torShape(T, m) {
+    var w = T.w, f = T.f, n = T.n, sr = w.run / n, sh = T.half / n, dir = w.dir, xn = w.xn, hw = T.hw, P = m.geometry.attributes.position.array, A = m.geometry.attributes.aUK.array, q = 0, v = 0, i, y, xs, xe;
+    var th = 0.012 + 0.06 * f, thr = Math.min(sr * 0.6, 0.035 + sr * 0.56 * f), wy = T.wy;
+    function quad(x0, y0, x1, y1, zc, h0, h1, kind, f0, f1, zc1) {
+      var o = q * 12, a = q * 16, len = Math.hypot(x1 - x0, y1 - y0), s; if (q >= TOR.QMAX) return;
+      for (s = 0; s < 4; s++) { var far = s >> 1, sd = s & 1 ? 1 : -1; P[o + s * 3] = far ? x1 : x0; P[o + s * 3 + 1] = far ? y1 : y0; P[o + s * 3 + 2] = (far && zc1 != null ? zc1 : zc) + sd * (far ? h1 : h0);
+        A[a + s * 4] = sd; A[a + s * 4 + 1] = far ? v + len : v; A[a + s * 4 + 2] = kind + (far ? 0.98 : 0); A[a + s * 4 + 3] = far ? f1 : f0; }
+      v += len; q++;
+    }
+    // over the lip of the upper deck and down the upper flight to the half landing
+    quad(xn - dir * 0.75, T.rise + th * 0.4, xn, T.rise + th, T.zB, hw, hw, 0, 0, 1);
+    for (i = 0; i < n; i++) { y = T.half + (n - i) * sh + th; xs = xn + dir * (i * sr + (i ? thr : 0)); xe = xn + dir * ((i + 1) * sr + 0.02);
+      quad(xs, y, xe, y, T.zB, hw, hw, 0, 1, 1); quad(xe, y, xn + dir * ((i + 1) * sr + thr), y - sh, T.zB, hw, hw, 1, 1, 1); }
+    // the half landing, across both lanes
+    var xf = (dir > 0 ? w.x1 : w.x0) - dir * 0.05; quad(xn + dir * (w.run - 0.02), T.half + th, xf, T.half + th, w.zc, w.W / 2 - 0.06, w.W / 2 - 0.06, 2, 1, 1);
+    // down the lower flight to the floor
+    for (i = n - 1; i >= 0; i--) { y = (i + 1) * sh + th; xs = xn + dir * ((i + 1) * sr - (i < n - 1 ? thr : 0)); xe = xn + dir * (i * sr - 0.02);
+      quad(xs, y, xe, y, T.zA, hw, hw, 0, 1, 1); quad(xe, y, xn + dir * (i * sr - thr), i ? y - sh : Math.min(y - 0.02, Math.max(0, wy) + 0.02), T.zA, hw, hw, 1, 1, 1); }
+    // the foot: a fan of foam pushed out over the floor (or over the water standing there)
+    var fy = Math.max(0, T.wf) + 0.07, L = (1.1 + 1.7 * f) * T.far, sp = 0.25 + 0.75 * f, x0 = xn + dir * 0.12, a0 = T.s0 * sp, a1 = T.s1 * sp, zm = T.zA + (a1 - a0) * 0.225, ze = T.zA + (a1 - a0) * 0.475;
+    quad(x0, fy, xn - dir * L * 0.45, fy, T.zA, hw + 0.05, hw + (a0 + a1) * 0.225, 3, 1, 0.8, zm); quad(xn - dir * L * 0.45, fy, xn - dir * L, fy, zm, hw + (a0 + a1) * 0.225, hw + (a0 + a1) * 0.475, 3, 0.8, 0, ze);
+    T.quads = q; m.geometry.setDrawRange(0, q * 6); m.geometry.attributes.position.needsUpdate = true; m.geometry.attributes.aUK.needsUpdate = true;
+    m.geometry.boundingSphere.center.set((w.x0 + w.x1) / 2, T.half, w.zc);
+  }
+  // a droplet from the spray pool (it lives in the space of the deck Ezra is on)
+  function torDrop(T, x, y, z, vx, vy, vz) {
+    var S = SPRAY, E = G.ezra; if (!S.pts.visible || S.dk !== E.deck) return; var i = S.i = (S.i + 1) % S.n; S.life[i] = 0.45 + Math.random() * 0.45;
+    S.pos[i * 3] = x; S.pos[i * 3 + 1] = y + DECKS[T.lo].y - DECKS[E.deck].y; S.pos[i * 3 + 2] = z; S.vel[i * 3] = vx; S.vel[i * 3 + 1] = vy; S.vel[i * 3 + 2] = vz;
+  }
+  function torMist(T, x, y, z, vx, f, k) {
+    var c = W2.U.uAmb.value, lum = Math.min(1, 0.22 + (c.r + c.g + c.b) * 0.5), g = (0.62 + Math.random() * 0.14) * lum;
+    lookPuff(LOOK.dark, { dk: T.lo, x: x + lookRnd(0.3), y: y, z: z + lookRnd(T.hw), vx: vx + lookRnd(0.3), vy: 0.25 + Math.random() * 0.5, vz: lookRnd(0.35), life: 1.1 + Math.random() * 1.1, s0: 0.3, s1: 0.9 + f * 0.8, r: g * 0.9, g: g, b: g * 1.03, a: (0.035 + 0.05 * f) * k, drag: 1.6, lift: 0.12 });
+  }
+  function torFx(T, dt) {
+    var w = T.w, f = T.f, dir = w.dir, E = G.ezra, n = T.n, sr = w.run / n, sh = T.half / n, i, c;
+    if (Math.abs(w.xn - E.x) > 16) return; var onLo = T.lo === E.deck, wy = Math.max(0, T.wy), wf = Math.max(0, T.wf);
+    // spray thrown off the nosings of both flights, more of it and further as the flow grows
+    if (f > 0.25) { c = Math.random() < dt * 70 * f ? 1 + ((f * 2.5) | 0) : 0;
+      while (c-- > 0) { i = (Math.random() * n) | 0; var lowF = Math.random() < 0.5, d2 = lowF ? -dir : dir, x = w.xn + dir * (lowF ? i * sr : (i + 1) * sr), y = lowF ? (i + 1) * sh : T.half + (n - i) * sh; if (y < wy - 0.3) continue;
+        torDrop(T, x, y + 0.05, (lowF ? T.zA : T.zB) + lookRnd(T.hw), d2 * (0.7 + f * 1.6 + Math.random() * 0.6), 0.5 + Math.random() * (0.6 + f), lookRnd(0.5)); } }
+    // the foot: splashes where it lands, and mist rolling out along the floor
+    if (onLo && f > 0.12 && Math.random() < dt * (6 + 26 * f)) splash(T.lo, w.xn - dir * (0.1 + Math.random() * 0.5), T.zA + lookRnd(T.hw), 2 + ((f * 4) | 0), 0.45 + f * 0.8);
+    if (f > 0.4) { T.puffT += dt * lookRate() * (f - 0.3) * 16;
+      while (T.puffT > 1) { T.puffT -= 1; if (Math.random() < 0.72) torMist(T, w.xn - dir * (0.1 + Math.random() * 0.6), wf + 0.15, T.zA, -dir * (0.4 + f * 0.7), f, 1); else if (f > 0.6) torMist(T, w.xn + dir * 0.3, T.rise + 0.1, T.zB, dir * 0.3, f, 0.7); else torMist(T, w.xn + dir * (w.run + 0.4), T.half + 0.15, w.zc, 0, f, 0.8); } }
+  }
+  function torTick(dt) {
+    var cols = FL.cols || [], i, j, T, E = G.ezra, dk = E.deck;
+    for (i = 0; i < cols.length; i++) if (cols[i].material === TOR.hide) cols[i].material = POUR.M;
+    for (i = 0; i < POUR.sheets.length; i++) if (POUR.sheets[i].material === TOR.hide) POUR.sheets[i].material = POUR.M;
+    if (!TOR.kids) { TOR.kids = []; Object.keys(POUR.decks).forEach(function (k) { POUR.decks[k].children.forEach(function (c) { TOR.kids.push({ dk: k, m: c, mat: c.material }); }); }); }
+    for (i = 0; i < TOR.kids.length; i++) if (TOR.kids[i].m.material === TOR.hide) TOR.kids[i].m.material = TOR.kids[i].mat;
+    if (!TOR.on || !TOR.ok || !FL.live || TUT) { for (i = 0; i < TOR.pool.length; i++) TOR.pool[i].visible = false; return; }
+    if (TOR.zs !== FL.falls || !FL.falls) { if (!FL.falls) { for (i = 0; i < TOR.pool.length; i++) TOR.pool[i].visible = false; return; } torWells(); }
+    var L = TOR.list, best = [];
+    for (i = 0; i < L.length; i++) { T = L[i]; var rate = T.z.rate, tgt = rate > 0.03 ? Math.min(1, Math.max(0.06, Math.sqrt(rate / TOR.FULL))) : 0;
+      if (T.z.pour && WX.pour) tgt = Math.max(tgt, POUR.M.opacity > 0.3 ? 0.9 : 0); if (TOR.test && TOR.test[0] === i) tgt = TOR.test[1];
+      T.f += (tgt - T.f) * Math.min(1, dt * (tgt > T.f ? 2.4 : 1.3)); if (tgt === 0 && T.f < 0.012) T.f = 0; T.tgt = tgt;
+      var seen = T.f > 0 && DECKS[T.lo].group.visible && Math.abs(T.w.xn - E.x) < 26; T.d = seen ? Math.hypot(T.w.xn - E.x, T.w.zc - E.z) + (T.lo === dk ? 0 : 1) : -1;
+      if (seen) { for (j = best.length; j > 0 && best[j - 1].d > T.d; j--) best[j] = best[j - 1]; best[j] = T; } }
+    if (best.length > TOR.MAX) best.length = TOR.MAX;
+    for (i = 0; i < L.length; i++) { T = L[i]; if (T.mesh && best.indexOf(T) < 0) { T.mesh.visible = false; T.mesh.tor = null; T.mesh = null; } }
+    for (i = 0; i < best.length; i++) { T = best[i]; var m = T.mesh;
+      if (!m) { for (j = 0; j < TOR.pool.length; j++) if (!TOR.pool[j].tor) { m = TOR.pool[j]; break; } if (!m) TOR.pool.push(m = torMesh()); m.tor = T; T.mesh = m; }
+      if (m.torTier !== NH_GFX.tier) torMat(m); var D = DECKS[T.lo]; if (m.parent !== D.group) D.group.add(m);
+      T.wf = T.wy = depthAt(T.lo, T.w.xn - T.w.dir * 1.6, G.t, T.zA) * VIS; torShape(T, m); m.visible = true; // the water standing on the floor past the foot (the cells it lands in hold a heap of their own): the fan rides on it, and nothing of the flight is drawn under it
+      var U = m.material.uniforms; U.uK.value = T.f; U.uWy.value = T.wy - 0.3; U.uHw.value = T.hw; U.uOff.value = D.y - DECKS[dk].y;
+      // the old sheet on the lower flight, and the grand stair's flat pour sheets, are not drawn while this is
+      for (j = 0; j < cols.length; j++) { var cm = cols[j]; if (cm.visible && cm.geometry === WL.plane && T.lo === dk && Math.abs(cm.position.z - T.zA) < 0.02 && Math.abs(cm.position.x - (T.w.xn + T.w.dir * T.w.run / 2)) < 0.4) cm.material = TOR.hide; }
+      if (T.z.pour) { if (POUR.sheets[T.ki * 2]) POUR.sheets[T.ki * 2].material = TOR.hide; if (POUR.sheets[T.ki * 2 + 1]) POUR.sheets[T.ki * 2 + 1].material = TOR.hide; for (j = 0; j < TOR.kids.length; j++) if (TOR.kids[j].dk === T.lo) TOR.kids[j].m.material = TOR.hide; }
+      torFx(T, dt); }
+  }
+  var torWx0 = wxTick; wxTick = function (dt) { torWx0(dt); try { torTick(dt); } catch (err) { TOR.ok = false; if (TOR.fails.length < 4) TOR.fails.push(err.message); if (window.console) console.warn('torrent off: ' + err.message); try { torTick(0); } catch (e2) {} } };
+  // the water standing at the foot is pushed about by what lands in it: rings and a patch of foam in the deck's own sheet
+  var torW2 = w2Tick; w2Tick = function (dk, t, dt) { var r = torW2(dk, t, dt); if (TOR.on && TOR.ok && W2.tier > 0) for (var i = 0; i < TOR.list.length; i++) { var T = TOR.list[i]; if (T.mesh && T.lo === dk && T.f > 0.1 && T.wf > 0.02) w2Dist(T.w.xn - T.w.dir * 0.5, T.zA, 0.5 + T.f * 0.9, -(0.5 + T.f * 0.9), G.ezra); } return r; };
+  window.__torrent = { TOR: TOR,
+    state: function () { var o = { on: TOR.on, ok: TOR.ok, fails: TOR.fails.slice(), wells: TOR.list.length, drawn: 0, quads: 0, maxFlow: 0, oldSheets: 0, list: [] };
+      TOR.list.forEach(function (T, i) { if (T.f > o.maxFlow) o.maxFlow = T.f; if (T.mesh && T.mesh.visible) { o.drawn++; o.quads += T.quads; } if (T.f > 0 || T.z.rate > 0) o.list.push({ i: i, id: T.w.id, up: T.up, lo: T.lo, rate: +T.z.rate.toFixed(3), flow: +T.f.toFixed(3), drawn: !!(T.mesh && T.mesh.visible), quads: T.mesh ? T.quads : 0, wy: +T.wy.toFixed(2) }); });
+      (FL.cols || []).forEach(function (c) { if (c.visible && c.geometry === WL.plane && c.material !== TOR.hide) o.oldSheets++; }); return o; },
+    wells: function () { if (TOR.zs !== FL.falls) torWells(); return TOR.list.map(function (T, i) { return { i: i, id: T.w.id, up: T.up, lo: T.lo, xn: T.w.xn, dir: T.w.dir, run: T.w.run, zA: T.zA, zB: T.zB, zc: T.w.zc, rise: T.rise, steps: T.n }; }); },
+    step: function (dt, n) { for (var i = 0; i < (n || 1); i++) torTick(dt); }, // the test clock: the drawing follows the model without waiting for frames
+    set: function (i, f) { TOR.test = i == null ? null : [i, f]; } }; // hold one well's drawn flow at f (0..1) whatever the model says (screenshots only)
+  // ================= end THE TORRENT =================
   function frame(now) {
     if (EZX.man && !EZX.stepping) { requestAnimationFrame(frame); return; } // (agent/ezra) test clock: window.__ezra.step() drives the frames
     if (PROF.on) { PF('idle'); PROF.frames++; }

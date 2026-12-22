@@ -1465,6 +1465,35 @@ const CHECKS = [
       if (sh !== h1) return kind + ': wrong end sheet ' + J(sh);
     }
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['the torrent: water the model sends down a stair is drawn down both flights, grows with the flow, stops when it stops, pushes at the foot, within its quads, every tier', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': '' } }); await FLOOD.start(p); await wait(p, 600);
+    const J = JSON.stringify, ev = (f, a) => p.evaluate(f, a);
+    const frames = (n) => ev((n) => new Promise((r) => { const f = () => (--n <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+    if (!(await ev(() => !!(window.__torrent && window.__flood && window.__flood.state().live)))) return 'the torrent hook or the flood model is missing';
+    await ev(() => { const G = window.__G(); window.__R.debug.checkShaderErrors = true; G.t = 205; G.breath = 1; G.warm = 1; window.__api.RUN().breach2 = null; window.__flood.snap(); }); await wait(p, 400);
+    const W = await ev(() => window.__torrent.wells().find((w) => w.id === 'S-G' && w.lo === 'D')); if (!W) return 'no grand stair well from C down to D';
+    await FLOOD.tp(p, W.xn - W.dir * 2.2, W.zA - 2.2, 'D'); await frames(4); await ev(() => { window.__G().running = false; });
+    // hold a depth of water at the stair mouth on the deck above for a while (the model's own clock), then let the drawing catch up
+    const hold = (h, secs) => ev(([W, h, secs]) => { const f = window.__flood, d = W.dir, G = window.__G(), x0 = Math.min(W.xn - d * 2, W.xn + d * 0.4), x1 = Math.max(W.xn - d * 2, W.xn + d * 0.4);
+      for (let s = 0; s < secs; s += 0.1) { f.set(W.up, x0, W.zc - 1.6, x1, W.zc + 1.6, h); f.run(0.1); } window.__torrent.step(0.1, 40);
+      const st = window.__torrent.state(), me = st.list.find((q) => q.i === W.i) || { rate: 0, flow: 0, drawn: false, quads: 0 }, T = window.__torrent.TOR.list[W.i], m = T.mesh, c = window.flowAt(W.lo, W.xn - W.dir * 1.5, W.zA, G.t);
+      return { rate: me.rate, flow: me.flow, drawn: me.drawn, quads: me.quads, all: st.drawn, allQuads: st.quads, old: st.oldSheets, ok: st.ok, fails: st.fails, inLower: !!(m && m.parent === window.__DECKS[W.lo].group), tris: m ? m.geometry.drawRange.count / 3 : 0, out: +(c[0] * -W.dir).toFixed(2), pool: window.__api.spray().n }; }, [W, h, secs]);
+    const dry = await hold(0, 0.5); if (!(dry.rate === 0 && dry.flow === 0 && dry.all === 0 && dry.ok)) return 'something is drawn on a dry stair ' + J(dry);
+    const lo = await hold(0.05, 1.5); if (!(lo.rate > 0.03 && lo.flow > 0.05 && lo.flow < 0.5 && lo.drawn && lo.inLower)) return 'a little water down the well is not drawn as a trickle ' + J(lo);
+    const hi = await hold(0.9, 2.5); if (!(hi.rate > lo.rate * 4 && hi.flow > lo.flow + 0.3 && hi.flow > 0.8 && hi.drawn)) return 'the torrent does not grow with the model\'s flow ' + J([lo, hi]);
+    if (!(hi.quads > 20 && hi.quads <= 40 && hi.tris === hi.quads * 2 && hi.all <= 2 && hi.allQuads <= 80 && hi.old === 0 && hi.pool === 600)) return 'the torrent is over its budget, or the old sheet is still drawn under it ' + J(hi);
+    if (!(hi.out > 0.2)) return 'a strong flow down the stair does not push outward at its foot (flowAt) ' + J(hi);
+    // the water stops: the model's rate goes to nothing and the drawing follows it out
+    const off = await ev(([W]) => { const f = window.__flood, d = W.dir; f.set(W.up, 30, 0, 60, 20, 0); f.run(1); window.__torrent.step(0.1, 80); const st = window.__torrent.state(); return { rate: f.FL.falls[W.i].rate, flow: st.maxFlow, drawn: st.drawn, quads: st.quads }; }, [W]);
+    if (!(off.rate === 0 && off.flow === 0 && off.drawn === 0)) return 'the torrent is still drawn after the flow stopped ' + J(off);
+    // every tier compiles it and draws it
+    await ev(([W]) => { window.__torrent.set(W.i, 0.8); window.__G().running = true; }, [W]);
+    for (const t of ['0', '2', '3']) { await ev((t) => window.NH_GFX.set(t), t); await frames(5);
+      const ok = await ev(([W]) => { const G = window.__G(); G.breath = 1; G.warm = 1; const st = window.__torrent.state(), m = window.__torrent.TOR.list[W.i].mesh; return { ok: st.ok, fails: st.fails, drawn: st.drawn, tier: m ? m.torTier : -1, low: !!(m && m.material.defines.W_LOW), bad: window.__R.info.programs.filter((q) => q.diagnostics && !q.diagnostics.runnable).length }; }, [W]);
+      if (!(ok.ok && ok.drawn >= 1 && String(ok.tier) === t && ok.low === (t === '0') && ok.bad === 0)) return 'the torrent does not draw on tier ' + t + ' ' + J(ok); }
+    await ev(() => window.__torrent.set(null));
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 
