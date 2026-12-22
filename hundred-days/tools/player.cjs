@@ -637,6 +637,7 @@ const inPage = function (cfg) {
         { const x = yield* music(); if (x !== 'later') continue; }
         { const x = yield* poke(); if (x !== 'later') continue; }
         { const x = yield* visit(); if (x !== 'later') continue; }
+        { const x = yield* fetch(); if (x !== 'later') continue; }
         if (!late) { const x = yield* tops(); if (x !== 'later') continue; }
         { const x = yield* errand(); if (x !== 'later') continue; }
         if (!late) { const x = yield* chat(); if (x !== 'later') continue; }
@@ -674,6 +675,12 @@ const inPage = function (cfg) {
     if (r.id === 'home') { for (const [p, l] of [[r.wallAt, 'Read the letters on the wall'], [r.shelfAt, 'Look along the shelf'], [r.winAt, 'Look out of the window']]) if (G.day % 3 === ['Read the letters on the wall', 'Look along the shelf', 'Look out of the window'].indexOf(l)) L.push([p.x - r.space.o.x, p.z - r.space.o.z, l]); }
     if (!L.length) return 'later'; const [x, z, l] = L[G.day % L.length], x1 = yield* use(r.space.p(x, z), l, { tries: 2, max: 20 }); if (x1 === 'ok') { yield* wait(0.2); yield* scene(); yield* leave(); } note('room', `${r.id}: ${l}: ${x1}`); return 'ok';
   }
+  /** Somebody is caught in the Stillness: in, a turn, and out. */
+  function* fetch() {
+    const e = G.still?.people.S.caught[0], hurt = cfg.mode === 'careless' ? 1 : (cfg.mode === 'helpful' ? 0.35 : 0.5); if (!e || P.energy < hurt || tired('still' + e.k) || G.day >= 100) return 'later';
+    const p = new THREE.Vector3(e.x, 0, e.z), t0 = now(), r = yield* use(p, /and run$/, { max: 60, tries: 2 }); if (r !== 'ok') { fail('still' + e.k, r); if (G.still.inT) yield* go(new THREE.Vector3(0, 0, 9), { reach: 3, max: 30, calm: true }); return r; }
+    yield* wait(1.2); yield* go(new THREE.Vector3(0, 0, e.z > 0 ? 9 : -9), { reach: 3, max: 30, calm: true }); note('still', `fetched ${e.k} in ${(now() - t0).toFixed(0)} s, energy ${P.energy.toFixed(2)}, ${G.still.stuck ? 'CAUGHT' : 'out'}`); return 'ok';
+  }
   /** Look in on whoever is lying at the Mender's. */
   function* visit() {
     if (!G.rooms || cfg.mode === 'careless') return 'later';
@@ -689,18 +696,23 @@ const inPage = function (cfg) {
     D.done = Object.keys(S.done).filter((k) => !D.doneBefore.includes(k)); D.missed = Object.keys(S.missed).filter((k) => !D.missBefore.includes(k));
     D.friends3 = C.friends(3); D.friends5 = C.friends(5); D.known = G.citizens.filter((c) => c.trust).length; D.stopped = G.events.stopped.length; D.reserve = Math.round(G.reserveNow() * 100); D.endHour = +G.hour.toFixed(1); D.delivered = G.courier.delivered; { const S = J.round.S, R = S.day === D.day ? { n: S.done, l: S.late, b: S.broke, s: S.seen, x: S.best, k: J.round.clean } : J.round.hist.find((h) => h.d === D.day) || { n: 0, x: 0 }; D.round = `${R.n}${R.l ? ` late ${R.l}` : ''}${R.b ? ` broke ${R.b}` : ''}${R.s ? ` seen ${R.s}` : ''} stride ${R.x}${R.k ? ' CLEAN' : ''}`; } D.dl = J.dead.placed.length; D.helped = G.events.helped;
     D.trust = Object.fromEntries(G.citizens.map((c) => [first(c), c.trust])); D.up = Object.fromEntries(Object.entries(D.trust).filter(([k, v]) => v !== D.trust0[k]).map(([k, v]) => [k, v - D.trust0[k]]));
-    delete D.doneBefore; delete D.missBefore; delete D.trust0; days.push(D);
+    delete D.doneBefore; delete D.missBefore; delete D.trust0; D.life = G.loop?.life || 1; days.push(D);
   }
   function* game() {
     // the title: A begins
     yield* wait(1); let n = 0; while (!G.started && n++ < 10) { yield* press(0); yield* wait(0.6); }
+    for (let life = 0; life < cfg.lives; life++) {
     while (!G.ended && !(cfg.to && G.day > cfg.to)) {
       D = COUNT(); idle = false; lastPos.copy(P.pos); lastNew = now();
       const real = V.real.now(); yield* day(); close(); D.cpu = +((V.real.now() - real) / 1000).toFixed(0);
       D = null; for (let i = 0; i < 17; i++) set(i, 0); rest();
       if (cfg.one) return;
     }
-    D = null; if (G.ended) { yield* wait(8); L.push('ENDING ' + document.querySelector('#ending').dataset.ending + ': ' + document.querySelector('#ending h2').textContent + '\n' + document.querySelector('#endText').textContent.replace(/^/gm, '  ')); }
+    D = null; if (!G.ended) break; { let q = 0; while (document.querySelector('#ending').hidden && q++ < 900) yield; yield* wait(6); const o = G.loop.lives[G.loop.lives.length - 1]; if (o) L.push(`LIFE ${o.life} over on day ${o.day}: ${o.ending}, side ${o.side}, ${o.min} min by the game’s clock, lost ${o.lost.map((x) => x.k + (x.still ? '*' : '')).join(' ') || 'nobody'}; ${o.turns.length} turns; knows ${Object.keys(G.loop.D.know).join(' ')}`); L.push('ENDING ' + document.querySelector('#ending').dataset.ending + ': ' + document.querySelector('#ending h2').textContent + '\n' + document.querySelector('#endText').textContent.replace(/^/gm, '  ')); }
+      if (life + 1 >= cfg.lives) break;
+      // the page is read, and A wakes her
+      yield* wait(document.querySelector('#endText').textContent.length / MODE.cps * 0.6); let k = 0; while (G.ended && k++ < 6) { yield* press(0); yield* wait(1); } raced = 0; gaveUp.clear(); asked.clear(); poked.clear(); sorted.clear(); rescued.clear();
+    }
   }
   function* capersOnly() {
     yield* wait(1); let n = 0; while (!G.started && n++ < 10) { yield* press(0); yield* wait(0.6); } MV.help = cfg.help; roofs();
@@ -767,11 +779,11 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
   await page.addInitScript(clock);
   await page.addInitScript(fs.readFileSync(path.join(__dirname, 'pad.js'), 'utf8'));
   await page.goto('file://' + path.resolve(__dirname, '..', process.env.PAGE || 'game.html') + '?new&quality=low');
-  await page.waitForFunction('window.__done === true && !window.__api.G.unpolished?.length', null, { timeout: 180000 }); // the title goes on building faces
+  await page.waitForFunction('window.__done === true && !window.__api.G.unpolished?.length', null, { timeout: 900000 }); // the title goes on building faces
   const save = arg('--save', null); // start from a save written by an earlier run (--saves dir keeps one per morning)
   if (save) await page.evaluate((s) => { localStorage.setItem('lhd-district-v1', s); window.__api.load(true); window.__api.startDay(false); }, fs.readFileSync(save, 'utf8'));
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'roofs.js'), 'utf8'));
-  await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, side: arg('--side', null), live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), spots: +arg('--spots', 0), help: arg('--help', 'some'), only: arg('--only', null), trace: process.argv.includes('--trace') });
+  await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, side: arg('--side', null), live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), spots: +arg('--spots', 0), help: arg('--help', 'some'), only: arg('--only', null), lives: +arg('--lives', 1), trace: process.argv.includes('--trace') });
   const from = +arg('--from', 0); if (from) await page.evaluate((d) => { window.__api.jumpTo(d); }, from);
   await page.evaluate(() => { window.__v.start(); });
   const saves = arg('--saves', null); if (saves) fs.mkdirSync(saves, { recursive: true });
@@ -779,17 +791,18 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
   let seen = 0, shown = 0; const all = [], days = [];
   const poll = async () => {
     const r = await page.evaluate(([a, b]) => ({ l: window.__log.slice(a), d: window.__days.slice(b), s: localStorage.getItem('lhd-district-v1') }), [seen, shown]);
-    seen += r.l.length; shown += r.d.length; for (const x of r.l) { all.push(x); if (verbose || /ENDING|^CAPER|^ROUTE|^SPOT/.test(x)) console.log('   ' + x); }
+    seen += r.l.length; shown += r.d.length; for (const x of r.l) { all.push(x); if (verbose || /ENDING|^LIFE|^CAPER|^ROUTE|^SPOT/.test(x)) console.log('   ' + x); }
     for (const d of r.d) { days.push(d); console.log(row(d)); }
     if (saves && r.d.length && r.s) fs.writeFileSync(path.join(saves, `${mode}-${JSON.parse(r.s).day}.json`), r.s);
   };
-  const row = (d) => `d${String(d.day).padEnd(3)} ${d.min.toFixed(1).padStart(5)} min | idle ${d.idle > 0 ? (d.idle / 60).toFixed(1) : '0'} gap ${d.gap.toFixed(0)}s (${d.gapBefore || ''}) | ${d.metres.toFixed(0)} m | low ${(d.low * 100).toFixed(0)}% winds ${d.winds} (${d.winding.toFixed(0)}s) | ≥3 ${d.friends3} ≥5 ${d.friends5} known ${d.known} | done ${d.done.join(' ')}${d.missed.length ? ' MISSED ' + d.missed.join(' ') : ''} | retry ${d.retries} wrong ${d.wrong} cycled ${d.cycled} doors ${d.doors} stuck ${d.stuck} fail ${d.fails} tight ${d.tight.toFixed(0)}s | round ${d.round} dead ${d.dl}${d.mends ? ` mended ${d.mends}` : ''}${d.whistles ? ` whistled ${d.whistles}` : ''} | par ${d.delivered} err ${d.errands} resc ${d.rescues.join('')} race ${d.races.join('')} lamp ${d.lamp}${d.capers?.length ? ' ' + d.capers.join(' ') : ''} | to ${d.endHour}h | ${d.words} w | cpu ${d.cpu}s`;
+  const row = (d) => `${d.life > 1 ? 'L' + d.life + ' ' : ''}d${String(d.day).padEnd(3)} ${d.min.toFixed(1).padStart(5)} min | idle ${d.idle > 0 ? (d.idle / 60).toFixed(1) : '0'} gap ${d.gap.toFixed(0)}s (${d.gapBefore || ''}) | ${d.metres.toFixed(0)} m | low ${(d.low * 100).toFixed(0)}% winds ${d.winds} (${d.winding.toFixed(0)}s) | ≥3 ${d.friends3} ≥5 ${d.friends5} known ${d.known} | done ${d.done.join(' ')}${d.missed.length ? ' MISSED ' + d.missed.join(' ') : ''} | retry ${d.retries} wrong ${d.wrong} cycled ${d.cycled} doors ${d.doors} stuck ${d.stuck} fail ${d.fails} tight ${d.tight.toFixed(0)}s | round ${d.round} dead ${d.dl}${d.mends ? ` mended ${d.mends}` : ''}${d.whistles ? ` whistled ${d.whistles}` : ''} | par ${d.delivered} err ${d.errands} resc ${d.rescues.join('')} race ${d.races.join('')} lamp ${d.lamp}${d.capers?.length ? ' ' + d.capers.join(' ') : ''} | to ${d.endHour}h | ${d.words} w | cpu ${d.cpu}s`;
   const t0 = Date.now(); let on = true;
   const loop = (async () => { while (on) { await new Promise((r) => setTimeout(r, 2000)); try { await poll(); } catch (e) { /* */ } } })();
   const stop = setTimeout(() => browser.close(), +arg('--limit', 1500) * 1000);
   try { await page.evaluate(() => window.__play()); } catch (e) { errors.push('PLAYER ' + e.message.slice(0, 800)); }
   on = false; await loop; try { await poll(); } catch (e) { /* */ } clearTimeout(stop);
   const out = arg('--log', null); if (out) fs.writeFileSync(out, JSON.stringify({ mode, days, log: all }, null, 1));
+  for (const n of [...new Set(days.map((d) => d.life))]) { const l = days.filter((d) => d.life === n); console.log(`life ${n}: ${l.length} days, ${l.reduce((a, d) => a + d.min, 0).toFixed(0)} minutes`); }
   console.log(`${days.length} days, ${days.reduce((a, d) => a + d.min, 0).toFixed(0)} minutes of play in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   console.log(errors.length ? 'ERRORS\n' + [...new Set(errors)].join('\n') : 'no console errors');
   await browser.close();

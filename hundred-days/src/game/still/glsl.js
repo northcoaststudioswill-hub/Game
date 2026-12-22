@@ -8,7 +8,12 @@
  * uStillMap  field.js
  * look.js puts STILL into every material that has haze, and calls `lhdStill` and `stillPaint`.
  */
-export const UNIFORMS = { uStill: { value: { x: 400, y: 1 / 300, z: 0, w: 0 } }, uStillMe: { value: { x: 0, y: 0, z: 0, w: 0 } }, uStillMap: { value: null } };
+import * as THREE from 'three';
+/** The map, made empty when the page loads and filled in once the city stands (index.js). three.js copies textures (but not plain
+ *  objects) into every material that takes its uniforms from the common list; this stand-in keeps it one texture for all. */
+export const MAP = new THREE.DataTexture(new Uint16Array(256 * 256), 256, 256, THREE.RedFormat, THREE.HalfFloatType);
+MAP.minFilter = MAP.magFilter = THREE.LinearFilter; MAP.needsUpdate = true;
+export const UNIFORMS = { uStill: { value: { x: 400, y: 1 / 300, z: 0, w: 0 } }, uStillMe: { value: { x: 0, y: 0, z: 0, w: 0 } }, uStillMap: { value: Object.create(MAP, { isTexture: { value: false } }) } };
 
 /** For vertex shaders: true where nothing sways. */
 export const STILL_VERT = /* glsl */`
@@ -38,11 +43,12 @@ vec3 stillPaint(vec3 c) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); return
 vec3 stillSky(vec3 c, vec3 d) {
   if (uStill.w < 0.5) return c;
   vec2 a = normalize(d.xz + 1e-4);
-  float n = (stNoise(a * 4.0 + 7.0) - 0.5) * 0.5 + (stNoise(a * 13.0 + 3.0) - 0.5) * 0.2 + (stNoise(a * 47.0 + d.y * 30.0) - 0.5) * 0.06;
-  float top = uStill.z * (1.0 + n) * (1.0 - 0.22 * a.y), k = 1.0 - smoothstep(top * 0.9 - 0.012, top + 0.006, d.y);
-  if (k <= 0.0) return c;
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722)), brush = 0.96 + 0.08 * stNoise(vec2(atan(a.y, a.x) * 5.0, d.y * 90.0));
-  return mix(c, vec3(0.93, 0.955, 1.0) * l * brush * (0.9 - 0.12 * smoothstep(0.0, top, d.y)), k * 0.97);
+  float w = stNoise(a * 47.0 + 3.0), n = (stNoise(a * 3.6 + 7.0) - 0.5) * 0.46 + (stNoise(a * 11.0 + 3.0) - 0.5) * 0.17 + (w - 0.5) * 0.05 + (stNoise(a * 190.0) - 0.5) * 0.02;
+  float top = uStill.z * (1.0 + n) * (1.0 - 0.22 * a.y), e = d.y - top, k = 1.0 - smoothstep(-0.004, 0.0035, e);
+  if (k <= 0.0) return mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), 0.5 * (1.0 - smoothstep(0.0, 0.16, e))); // the blue goes thin before it goes
+  float l = dot(hazeColor(d), vec3(0.2126, 0.7152, 0.0722)) * 0.5 + dot(c, vec3(0.2126, 0.7152, 0.0722)) * 0.16, brush = 0.955 + 0.09 * stNoise(vec2(atan(a.y, a.x) * 7.0, d.y * 120.0)) + 0.05 * stNoise(vec2(atan(a.y, a.x) * 60.0, d.y * 4.0));
+  float torn = smoothstep(-0.016 - 0.02 * w, -0.004, e); // the paper's own thickness, where the paint tore
+  return mix(c, vec3(0.945, 0.965, 1.0) * l * brush * (1.04 - 0.16 * smoothstep(0.0, top, d.y)) * (1.0 + 0.42 * torn), k);
 }`;
 
 /** In look.js's surface code, before the light falls on it. */

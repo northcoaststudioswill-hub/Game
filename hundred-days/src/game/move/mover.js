@@ -120,6 +120,8 @@ export class Mover {
     const n = F.normal(p.x, p.z, y, _n); this.slope = n.y;
     if (n.y < (this.wet > 0.4 && this.help !== 'lots' ? 0.72 : 0.62) && this.up > 1.5) { this.holdT += dt; if (this.holdT > 0.22) { this._slideFrom(Math.atan2(n.x, n.z), 1.2); return true; } } else this.holdT = 0;
     if (this.up < 0.06 && !F.ground(p.x, p.z) && this._kerb(1.3)) this.lost = 0; else if (this.up < 0.06 && !F.ground(p.x, p.z)) { this.lost = (this.lost || 0) + dt; if (this.lost > 0.6) { this.lost = 0; this._scramble(12); return true; } } else this.lost = 0; // behind the houses: no place to be
+    // wedged at street level, behind a cask or a heap of parts: pushing for a second sets her back on the pavement
+    this.wedge = this.up < 0.3 && m > 0.3 && Math.hypot(p.x - x0, p.z - z0) < dt * 0.3 ? (this.wedge || 0) + dt : 0; if (this.wedge > 1) { this.wedge = 0; this.aloft = false; W.resolve(p, P.radius); p.y = F.base(p.x, p.z); return false; }
     if (this.up < 0.06 && W.inWalkable(p.x, p.z, 0.2)) { this.aloft = false; p.y = F.base(p.x, p.z); W.resolve(p, P.radius); }
     const B = P.body, o = B.anim.overlay?.name, worn = this.teeter > 0.25 ? 'teeter' : this.narrow ? 'balance' : null;
     if (worn) B.overlay(worn, 0.25); else if (o === 'balance' || o === 'teeter') B.overlay(null, 0.3);
