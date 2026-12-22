@@ -48,7 +48,8 @@ const inPage = function (cfg) {
   const now = () => V.t / 1000;
   const at = () => `d${G.day} ${G.hour.toFixed(2)}h`;
   const note = (kind, msg) => { const line = `${at()} [${kind}] ${msg}`; L.push(line); if (D) (D.notes[kind] ||= []).push(msg); };
-  const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const flat = (a, b) => (G.gap ? G.gap(a, b) : Math.hypot(a.x - b.x, a.z - b.z)); // through the door, if there is one between
+  const roomOf = (p) => (G.rooms ? G.rooms.of(p) : null);
   const first = (c) => c.name.split(' ')[0];
   const C = G.campaign, P = G.player, A = G.action;
 
@@ -93,6 +94,7 @@ const inPage = function (cfg) {
       if (!calm && A.rescue.cur && wantsRescue()) { rest(); return 'rescue'; }
       if (now() > seen) { seen = now() + M().react; const q = spotOf(target); if (!q) { rest(); return 'lost'; } goal.copy(q); wob = gauss() * M().aim; }
       if (done?.()) { rest(); return 'ok'; }
+      if (roomOf(goal) !== roomOf(P.pos)) { rest(); const r = yield* door(goal); if (r !== 'ok') return r; rp = 0; stuckAt.copy(P.pos); stuckT = now(); continue; }
       const d = flat(P.pos, goal);
       if (d < reach && !done) { rest(); return 'ok'; }
       if (now() > rp) { rp = now() + 0.5; path = G.world.path(P.pos.clone(), goal.clone()); }
@@ -118,6 +120,15 @@ const inPage = function (cfg) {
       if (now() - t0 > max) { rest(); note('slow', `gave up walking to ${target?.name || 'a place'} after ${max} s, ${d.toFixed(1)} m left`); return 'time'; }
       yield;
     }
+  }
+  /** Through a door, the way a player goes: up to it, and A. In or out, whichever the goal needs. */
+  function* door(goal) {
+    const here = roomOf(P.pos), room = here || roomOf(goal), out = !!here;
+    const r = yield* use(out ? here.space.sill : room.space.house.stand, out ? /^(Go outside|Go down to the street)$/ : room.id === 'home' ? 'Go up to your room' : `Go into ${room.name}`, { max: 60 });
+    if (r !== 'ok') return r === 'fail' ? 'stuck' : r;
+    const t0 = now(); while ((G.rooms.trans || P.state === 'door' || roomOf(P.pos) === here) && now() - t0 < 4) yield;
+    if (D) D.doors += out ? 0 : 1; const ok = roomOf(P.pos) !== here; if (!ok) note('fail', `the door of ${room.name} did nothing`);
+    yield* wait(MODE.react); return ok ? 'ok' : 'stuck';
   }
   const M = () => MODE;
   const rescued = new Map();
@@ -413,8 +424,8 @@ const inPage = function (cfg) {
   const early = () => !G.wait && G.hour > 5 && G.hour < (C.busyDay ? 17.5 : 15) && P.energy > 0.3;
   let evening0 = false;
   function* bed() {
-    const day = G.day; const r = yield* use(G.home.door.stand, /^Go home/); if (r !== 'ok') return r;
-    yield* wait(0.3);
+    const day = G.day; const r = yield* (G.rooms ? use(G.rooms.home.bed.approach, /^(Go to bed|Sit on the bed)$/) : use(G.home.door.stand, /^Go home/)); if (r !== 'ok') return r;
+    yield* wait(0.3); { const t = now(); while (G.rooms && !G.dialog && now() - t < 5) yield; } // she sits down first
     if (G.dialog) {
       yield* read(); const o = G.dialog.opts.map(label); let i = o.findIndex((x) => /^Let the days/.test(x));
       if (i >= 0 && !(cfg.live && rnd() < cfg.live)) { yield* choose(i); yield* wait(0.2); if (G.dialog) { yield* read(); const q = G.dialog.opts.map(label); i = q.findIndex((x) => (cfg.mode === 'helpful' ? /ones who run down/ : cfg.mode === 'average' ? /Keep the lamps/ : /Carry the post/).test(x)); if (i < 0) i = 0; yield* choose(i); } }
@@ -455,6 +466,8 @@ const inPage = function (cfg) {
         if (!late && G.quest.stage === 1 && cfg.mode !== 'careless') { const x = yield* winder(); if (x !== 'later') continue; }
         if (rnd() < MODE.story || cfg.mode === 'helpful') { const x = yield* story(); if (x !== 'later') continue; }
         { const x = yield* music(); if (x !== 'later') continue; }
+        { const x = yield* poke(); if (x !== 'later') continue; }
+        { const x = yield* visit(); if (x !== 'later') continue; }
         { const x = yield* errand(); if (x !== 'later') continue; }
         if (!late) { const x = yield* chat(); if (x !== 'later') continue; }
         if (!late && D.winds < 1 && P.energy < cap * 0.75 && !P.rationed) { const x = yield* wind(); if (x === 'ok') continue; }
@@ -473,7 +486,22 @@ const inPage = function (cfg) {
     }
   }
 
-  const COUNT = () => ({ day: G.day, t0: now(), min: 0, idle: 0, gap: 0, hurried: 0, metres: 0, low: 1, presses: 0, words: 0, wrong: 0, stuck: 0, retries: 0, fails: 0, cycled: 0, tight: 0, parcels: 0, errands: 0, chats: 0, winds: 0, winding: 0, rescues: [], races: [], lamp: '', notes: {}, doneBefore: Object.keys(C.S.done), missBefore: Object.keys(C.S.missed), trust0: Object.fromEntries(G.citizens.map((c) => [first(c), c.trust])) });
+  /** The odd things there are to do in a room: one a day in each, for someone who looks about. */
+  const poked = new Set();
+  function* poke() {
+    const r = roomOf(P.pos); if (!r || cfg.mode === 'careless' || poked.has(r.id + G.day)) return 'later'; poked.add(r.id + G.day);
+    const L = { tavern: [[-2.85, 0.1, 'Pour yourself something'], [1.35, 3.95, 'Read the book on the last day'], [-4, -3.9, 'Look at the mugs']], mender: [[-4.05, 0.6, 'Open one of the drawers']], home: [] }[r.id];
+    if (r.id === 'home') { for (const [p, l] of [[r.wallAt, 'Read the letters on the wall'], [r.shelfAt, 'Look along the shelf'], [r.winAt, 'Look out of the window']]) if (G.day % 3 === ['Read the letters on the wall', 'Look along the shelf', 'Look out of the window'].indexOf(l)) L.push([p.x - r.space.o.x, p.z - r.space.o.z, l]); }
+    if (!L.length) return 'later'; const [x, z, l] = L[G.day % L.length], x1 = yield* use(r.space.p(x, z), l, { tries: 2, max: 20 }); if (x1 === 'ok') { yield* wait(0.2); yield* scene(); yield* leave(); } note('room', `${r.id}: ${l}: ${x1}`); return 'ok';
+  }
+  /** Look in on whoever is lying at the Mender's. */
+  function* visit() {
+    if (!G.rooms || cfg.mode === 'careless') return 'later';
+    const c = G.citizens.find((q) => q.state === 'bed' && G.rooms.S.visits[q.dna.id] !== G.day && !tired('v' + q.dna.id)); if (!c) return 'later';
+    const r = yield* talkTo(c); if (r !== 'ok') { fail('v' + c.dna.id, `visit: ${r}`); return r; } const ok = yield* say(/^I came to see/); note('visit', `${c.name}: ${ok ? 'glad of it' : 'no option'}`); if (!ok) fail('v' + c.dna.id, 'visit: no option'); yield* leave(); return 'ok';
+  }
+
+  const COUNT = () => ({ doors: 0, day: G.day, t0: now(), min: 0, idle: 0, gap: 0, hurried: 0, metres: 0, low: 1, presses: 0, words: 0, wrong: 0, stuck: 0, retries: 0, fails: 0, cycled: 0, tight: 0, parcels: 0, errands: 0, chats: 0, winds: 0, winding: 0, rescues: [], races: [], lamp: '', notes: {}, doneBefore: Object.keys(C.S.done), missBefore: Object.keys(C.S.missed), trust0: Object.fromEntries(G.citizens.map((c) => [first(c), c.trust])) });
   function close() {
     D.min = (now() - D.t0) / 60; const S = C.S;
     D.done = Object.keys(S.done).filter((k) => !D.doneBefore.includes(k)); D.missed = Object.keys(S.missed).filter((k) => !D.missBefore.includes(k));
@@ -537,7 +565,7 @@ const inPage = function (cfg) {
     for (const d of r.d) { days.push(d); console.log(row(d)); }
     if (saves && r.d.length && r.s) fs.writeFileSync(path.join(saves, `${mode}-${JSON.parse(r.s).day}.json`), r.s);
   };
-  const row = (d) => `d${String(d.day).padEnd(3)} ${d.min.toFixed(1).padStart(5)} min | idle ${d.idle > 0 ? (d.idle / 60).toFixed(1) : '0'} gap ${d.gap.toFixed(0)}s (${d.gapBefore || ''}) | ${d.metres.toFixed(0)} m | low ${(d.low * 100).toFixed(0)}% winds ${d.winds} (${d.winding.toFixed(0)}s) | ≥3 ${d.friends3} ≥5 ${d.friends5} known ${d.known} | done ${d.done.join(' ')}${d.missed.length ? ' MISSED ' + d.missed.join(' ') : ''} | retry ${d.retries} wrong ${d.wrong} cycled ${d.cycled} stuck ${d.stuck} fail ${d.fails} tight ${d.tight.toFixed(0)}s | par ${d.delivered} err ${d.errands} resc ${d.rescues.join('')} race ${d.races.join('')} lamp ${d.lamp} | to ${d.endHour}h | ${d.words} w | cpu ${d.cpu}s`;
+  const row = (d) => `d${String(d.day).padEnd(3)} ${d.min.toFixed(1).padStart(5)} min | idle ${d.idle > 0 ? (d.idle / 60).toFixed(1) : '0'} gap ${d.gap.toFixed(0)}s (${d.gapBefore || ''}) | ${d.metres.toFixed(0)} m | low ${(d.low * 100).toFixed(0)}% winds ${d.winds} (${d.winding.toFixed(0)}s) | ≥3 ${d.friends3} ≥5 ${d.friends5} known ${d.known} | done ${d.done.join(' ')}${d.missed.length ? ' MISSED ' + d.missed.join(' ') : ''} | retry ${d.retries} wrong ${d.wrong} cycled ${d.cycled} doors ${d.doors} stuck ${d.stuck} fail ${d.fails} tight ${d.tight.toFixed(0)}s | par ${d.delivered} err ${d.errands} resc ${d.rescues.join('')} race ${d.races.join('')} lamp ${d.lamp} | to ${d.endHour}h | ${d.words} w | cpu ${d.cpu}s`;
   const t0 = Date.now(); let on = true;
   const loop = (async () => { while (on) { await new Promise((r) => setTimeout(r, 2000)); try { await poll(); } catch (e) { /* */ } } })();
   const stop = setTimeout(() => browser.close(), +arg('--limit', 1500) * 1000);

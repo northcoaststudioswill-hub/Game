@@ -131,6 +131,8 @@ export class Campaign {
   whoKey(b) { return b.who && val(b.who, this.S, this); }
   /** Everything that can be done now, today's first. */
   current() { return BEATS.filter((b) => this.open(b)); }
+  /** Nothing the day insisted on is still to do. */
+  get dayDone() { return !this.current().some((b) => b.main && !b.idle?.(this.S, this) && (b.day === this.G.day || lastDay(b) === this.G.day)); }
   /** What a goal says: the thing to do and where, with the hour it opens, or the hour it closes once that is near. */
   goalOf(b) {
     const t = val(b.goal, this.S, this), h = this.G.hour;
@@ -257,6 +259,7 @@ export class Campaign {
 
   /** A standing place for a scene: 'records:2' is the third place outside the Hall of Records. */
   spot(id) {
+    const indoors = this.G.rooms?.spot(id); if (indoors) return indoors; // 'slack:n' in the tavern, 'ward:n' at the Mender's (rooms/)
     if (this.slots.has(id)) return this.slots.get(id);
     const [name, n = 0] = id.split(':'), W = this.G.world, V = (x, z) => new THREE.Vector3(x, 0, z);
     const door = { records: 'Hall of Records', mender: 'The Mender', watch: 'Watch House', tavern: 'The Slack Spring', copperleaf: 'Copperleaf', workshop: 'Gearwright Hall', home: 'Rookery Row' }[name];
@@ -426,8 +429,7 @@ export class Campaign {
     const now = main.filter((b) => (b.day === day || lastDay(b) === day) && (day <= 4 || lastDay(b) < next) && (!b.hours || (h >= b.hours[0] - 0.05 && h < b.hours[1])));
     if (early && h < 15 && now.length && G.player.energy > 0.2) { G.toast(`Not yet. ${this.goalOf(now[0])}`); return; }
     const soon = this.upcoming().filter((u) => u.h - h > 0.2), held = day >= 100 || (early && left.some((b) => b.hours && h < b.hours[0]));
-    let L = !held && LETTERS[day] ? LETTERS[day](S, this) : null;
-    if (L && this.G.citizens.some((c) => c.stopped && c.name === L[0])) L = ['nobody', 'There’s nothing under the door tonight. You look twice.'];
+    const L = held ? null : G.rooms.letter(true); // once; after that it's on her wall
     const lines = [];
     if (L) lines.push(`<p><small>${L[0].startsWith('no') || L[0] === 'the crates' ? 'On the doorstep' : `Under the door, from ${L[0]}`}</small><br>${L[1]}</p>`);
     if (left.length) lines.push(`<p><b>It won’t keep:</b> ${left.map((b) => this.goalOf(b)).join(' ')}</p>`);
@@ -435,14 +437,14 @@ export class Campaign {
     const lapse = later.filter((b) => lastDay(b) < next);
     if (!held && lapse.length && next > day + 1) lines.push(`<p><b>If you let the days go by, you’ll miss:</b> ${lapse.map((b) => val(b.goal, S, this)).join(' ')}</p>`);
     const opts = [];
-    const stay = (u) => [`Stay in until ${clock(u.h)}: ${u.what}`, () => { G.closeDialog(); G.fadeOut(() => { G.wait.skip(u.h); G.player.state = 'free'; G.save(); }); }];
+    const stay = (u) => [`Stay in until ${clock(u.h)}: ${u.what}`, () => { G.closeDialog(); G.fadeOut(() => { G.wait.skip(u.h); if (G.player.state !== 'seated') G.player.state = 'free'; G.save(); }); }];
     if (soon.length && (held || early)) opts.push(...soon.slice(0, 2).map(stay));
     if (!held) {
       if (next > day + 1) opts.push([`Let the days go by, until day ${next}: ${DAYS[next].next}`, () => this._chooseStance(next)]);
       opts.push([early ? 'Sleep the day away' : 'Sleep until morning', () => { G.closeDialog(); G.sleep(false); }]);
     }
     opts.push([early ? 'Go out again' : 'Not yet', () => G.closeDialog()]);
-    G.panel('Rookery Row', early ? `Day ${day}, ${clock(h)}` : `The evening of day ${day}`, lines.join('') || `<p>The kettle, the chair, the other chair.${early ? ' It’s light out.' : ''}</p>`, opts);
+    G.panel(G.room?.id === 'home' ? 'Your room' : 'Rookery Row', early ? `Day ${day}, ${clock(h)}` : `The evening of day ${day}`, lines.join('') || `<p>The kettle, the chair, the other chair.${early ? ' It’s light out.' : ''}</p>`, opts);
   }
   _chooseStance(to) {
     const G = this.G, n = to - G.day - 1, list = STANCES.filter((s) => G.day >= (s.from || 0));
@@ -545,7 +547,7 @@ export class Campaign {
     if (!b) {
       const to = bag && G.courier.byId(bag.to);
       if (bag && !(late && to.state === 'inside' && !to.home)) return { text: `Take ${bag.item} to ${to.name}${to.stopped ? ', who has stopped' : to.state === 'inside' && to.home ? `, at ${to.home.name}` : ''}.`, pos: this.whereabouts(to), who: to };
-      if (late) return { text: 'Go home to Rookery Row, and rest.', pos: G.home.door.outside };
+      if (late) return { text: 'Go home to Rookery Row, and rest.', pos: G.rooms.home.bed.approach };
       // the long form once a day; after that she knows
       if (this._freeDay === G.day && this._freeSaid !== this.goalText) return { text: 'The day is yours.', pos: null };
       this._freeDay = G.day;
@@ -557,7 +559,7 @@ export class Campaign {
   }
   /** The parcel to point at: the nearest when it is chosen, and then that one until it is delivered. */
   _nextParcel() {
-    const J = this.G.courier, bag = J.carrying(), P = this.G.player.pos, far = (j) => this.whereabouts(J.byId(j.to)).distanceTo(P);
+    const J = this.G.courier, bag = J.carrying(), P = this.G.player.pos, far = (j) => this.G.gap(this.whereabouts(J.byId(j.to)), P);
     this._bag = bag.find((j) => j.id === this._bag)?.id ?? bag.sort((a, b) => far(a) - far(b))[0]?.id;
     return bag.find((j) => j.id === this._bag);
   }

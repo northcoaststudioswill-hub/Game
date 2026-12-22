@@ -35,7 +35,7 @@ const inPage = function (cfg) {
     let n = 0;
     while (G.dialog && (G.campaign.run || G.dialog.panel) && n++ < 40) { est.words += document.querySelector('#dlgText').textContent.split(/\s+/).length + 4; await choose(); await sleep(15); }
   }
-  const go = (p, off = 1) => { est.metres += Math.hypot(p.x - G.player.pos.x, p.z - G.player.pos.z) * 1.15; const v = p.clone(); const d = v.length() || 1; v.x += (v.x / d) * off * (d < 5 ? 1 : -1); v.z += (v.z / d) * off * (d < 5 ? 1 : -1); G.world.resolve(v, 0.3); G.player.body.pos.copy(v).setY(0); };
+  const go = (p, off = 1) => { est.metres += G.gap(p, G.player.pos) * 1.15; const v = p.clone(); const d = v.length() || 1; v.x += (v.x / d) * off * (d < 5 ? 1 : -1); v.z += (v.z / d) * off * (d < 5 ? 1 : -1); G.world.resolve(v, 0.3); G.player.body.pos.copy(v).setY(0); };
   const free = async () => { if (G.dialog?.panel) await readOut(); const t = Date.now(); while (G.player.state !== 'free' || G.fadeTo) { if (G.dialog?.panel) await readOut(); if (Date.now() - t > 12000) return until(() => false, 1, 'free'); await sleep(20); } return true; };
   /** Move the clock on without walking anyone anywhere. */
   async function clock(h) { if (G.hour >= h) return; est.wait += h - G.hour; while (G.hour < h && !G.ended) { G.hour = Math.min(h, G.hour + 0.4); await sleep(20); for (const c of G.citizens) if (!c.busy && !c.chatWith && c.state !== 'rundown') { const w = c.wantAt(G.hour); if (w !== c.actKey) c.placeForHour(G.hour); } } G.hour = Math.max(G.hour, h); await sleep(40); }

@@ -118,6 +118,7 @@ export class District {
     this.solids = [];
     this.props = [{ caps: [], fade: 1 }]; // id 0 never fades
     this.fades = shared.uFade.value.fill(1);
+    this.rooms = []; // Space per room (rooms/): places a kilometre off that answer the same questions
     this.time = 0; this.age = -1;
     this.focus = new THREE.Vector3(0, 0, 99);
     this.k = new Kit(); this.k.rng = makeRng(seed * 7 + 1); this.k.smokes = [];
@@ -552,10 +553,16 @@ export class District {
 
   /* ------------------------------------------------------------ walkable + collision */
 
+  /** The room a point is in, or null outdoors. Everything below hands over to it. */
+  roomAt(x, z) { return x > 500 ? this.rooms.find((r) => Math.abs(z - r.o.z) < 100) || null : null; }
+  /** Whatever answers for this point: a room, or the district itself. */
+  space(p) { return this.roomAt(p.x, p.z) || this; }
+
   /** Ground for the animator: flat streets and plaza. */
   ground() { return { y: 0, n: UP }; }
 
   inWalkable(x, z, pad = 0) {
+    const room = this.roomAt(x, z); if (room) return room.inWalkable(x, z, pad);
     if (Math.hypot(x, z) < PLAZA_R - pad) return true;
     for (const a of STREET_ANGLES) {
       const c = Math.cos(a), s = Math.sin(a);
@@ -567,6 +574,7 @@ export class District {
 
   /** Push a circle (x,z,radius) out of obstacles and back into the walkable area. Mutates v. */
   resolve(v, radius = 0.28, ignoreBench = false) {
+    const room = this.roomAt(v.x, v.z); if (room) return room.resolve(v, radius, ignoreBench);
     for (let it = 0; it < 2; it++) {
       for (const o of this.obstacles) {
         if (ignoreBench && o.bench) continue;
@@ -594,6 +602,7 @@ export class District {
 
   /** Is the straight segment clear of obstacles (inflated) and inside the walkable area? */
   los(a, b, inflate = 0.35) {
+    const room = this.roomAt(a.x, a.z); if (room !== this.roomAt(b.x, b.z)) return false; if (room) return room.los(a, b, inflate);
     const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz;
     for (const o of this.obstacles) {
       const t = L2 > 0 ? Math.max(0, Math.min(1, ((o.x - a.x) * dx + (o.z - a.z) * dz) / L2)) : 0;
@@ -628,17 +637,29 @@ export class District {
     }
   }
 
-  _nearestNode(p) {
+  _nearestNode(p, W = this) {
     let best = -1, bd = Infinity;
-    this.nav.forEach((n, i) => { const d = n.p.distanceTo(p); if (d < bd && this.los(p, n.p, 0.25)) { bd = d; best = i; } });
-    if (best < 0) this.nav.forEach((n, i) => { const d = n.p.distanceTo(p); if (d < bd) { bd = d; best = i; } });
+    W.nav.forEach((n, i) => { const d = n.p.distanceTo(p); if (d < bd && W.los(p, n.p, 0.25)) { bd = d; best = i; } });
+    if (best < 0) W.nav.forEach((n, i) => { const d = n.p.distanceTo(p); if (d < bd) { bd = d; best = i; } });
     return best;
   }
 
-  /** Path of points from a to b (A* over the graph, then string-pulled). */
+  /**
+   * Path of points from a to b. Between a room and the plaza it goes through the door: the point with
+   * a `portal` is where a walker is carried across to, and points with a `door` swing it open.
+   */
   path(a, b) {
-    if (this.los(a, b, 0.3)) return [b.clone()];
-    const s = this._nearestNode(a), t = this._nearestNode(b), N = this.nav;
+    const A = this.roomAt(a.x, a.z), B = this.roomAt(b.x, b.z);
+    if (A === B) return A ? A.path(a, b) : this._graph(a, b);
+    const out = [], P = (p, o) => out.push(Object.assign(p.clone(), o)); let at = a;
+    if (A) { out.push(...A.path(a, A.inner)); P(A.porch, { door: A.door, portal: A.house.inside, yaw: A.house.yaw + Math.PI, open: A.house }); P(A.outside); at = A.outside; }
+    if (B) { out.push(...this._graph(at, B.outside)); P(B.house.inside, { door: B.house, portal: B.porch, yaw: B.inYaw, open: B.door }); P(B.inner); out.push(...B.path(B.inner, b)); } else out.push(...this._graph(at, b));
+    return out;
+  }
+  /** A* over the waypoints of W (the district, or a room), then string-pulled. */
+  _graph(a, b, W = this) {
+    if (W.los(a, b, 0.3)) return [b.clone()];
+    const s = this._nearestNode(a, W), t = this._nearestNode(b, W), N = W.nav;
     const g = new Map([[s, 0]]), came = new Map(), open = new Set([s]);
     const h = (i) => N[i].p.distanceTo(N[t].p);
     while (open.size) {
@@ -661,7 +682,7 @@ export class District {
     let i = 0;
     while (i < pts.length) {
       let j = pts.length - 1;
-      while (j > i && !this.los(from, pts[j], 0.3)) j--;
+      while (j > i && !W.los(from, pts[j], 0.3)) j--;
       out.push(pts[j]); from = pts[j]; i = j + 1;
     }
     return out;
@@ -757,6 +778,7 @@ export class District {
 
   /** How far a camera may go from a point along a unit direction before buildings, the Heartwell or the ground. */
   rayLimit(p, dx, dy, dz, max, margin = 0.3) {
+    const room = this.roomAt(p.x, p.z); if (room) return room.rayLimit(p, dx, dy, dz, max, margin);
     let best = max;
     if (dy < -1e-4) best = Math.min(best, Math.max(0, (p.y - 0.3) / -dy));
     // the Heartwell: a stepped plinth, the drum, and the cage around the core

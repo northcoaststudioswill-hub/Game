@@ -190,8 +190,8 @@ export class LampRun {
     const low = (ts, cap, drain) => { let f = cap, m = 1; for (const t of ts) { f -= t * drain; m = Math.min(m, f / cap); f = Math.min(cap, f + cap * GAIN); } return m; };
     const A = secs(best.order), B = secs(near);
     let cap = 11;
-    const wet = this.game.weather.level > 0.3;
-    while (cap < 60 && (low(A, cap, 1) < 0.2 || (wet && low(B, cap, RAIN) < 0.03) || low(B, cap, 1) < 0.03 || low(A, cap, RAIN) < 0.03)) cap += 0.5;
+    const wet = this.game.weather.level > 0.3, spare = 0.2 + 0.16 * Math.max(0, 1 - this.game.day / 40); // more to spare on the first rounds
+    while (cap < 60 && (low(A, cap, 1) < spare || (wet && low(B, cap, RAIN) < 0.03) || low(B, cap, 1) < 0.03 || low(A, cap, RAIN) < 0.03)) cap += 0.5;
     cap = Math.min(cap, MAX_BURN / (1 + GAIN * (ids.length - 1)));
     return { cap, between, at, plan: { metres: best.len, seconds: best.len / v, nearest: B.reduce((a, b) => a + b, 0), low: low(A, cap, 1), lowNear: low(B, cap, 1), lowRain: low(A, cap, RAIN) } };
   }
@@ -224,7 +224,7 @@ export class LampRun {
     P.body.overlay('point', 0.12); clearTimeout(this._armT); this._armT = setTimeout(() => { if (P.body.anim.overlay?.name === 'point') P.body.overlay(null, 0.3); }, 650);
     G.rumble(0.15, 0.45, 160);
     const n = T.lit.length, N = T.route.length, S = G.sound;
-    if (S.ctx && !S.muted) for (const [k, st] of [[1, 0], [2.76, 0.02]]) S._tone(S.ctx.currentTime + st, { freq: 392 * k * Math.pow(2, [0, 2, 4, 7, 9, 12][Math.min(5, n - 1)] / 12), dur: 0.9 / k, gain: 0.08 / k });
+    S.kindle(n);
     if (n === N) this._finish('full');
     else G.toast(['The wick catches.', 'It takes. The street comes back.', 'Another one. Keep going.', 'Someone at a window looks up.', 'Nearly round.'][Math.min(4, n === N - 1 ? 4 : n - 1)]);
   }

@@ -22,7 +22,7 @@ export class Wait {
   ask() {
     const G = this.game, opts = this.options();
     G.dialog = { panel: true };
-    G.panel(G.player.seat?.group === 'crate' ? 'A quiet corner' : 'The bench', clock(G.hour), '<p>You could let the time go by from here.</p>', [...opts.map(([l, t]) => [l, () => { G.closeDialog(); this.start(t); }]), ['Get up', () => { G.closeDialog(); G.player.standUp(); }]]);
+    G.panel(G.room?.name || (G.player.seat?.group === 'crate' ? 'A quiet corner' : 'The bench'), clock(G.hour), '<p>You could let the time go by from here.</p>', [...opts.map(([l, t]) => [l, () => { G.closeDialog(); this.start(t); }]), ['Get up', () => { G.closeDialog(); G.player.standUp(); }]]);
   }
   /** pace: how many times faster than usual, at most. */
   start(hour, { pace = 90, slow = 1.6 } = {}) {
@@ -59,7 +59,7 @@ export class Wait {
     for (const e of E.plan) if (!e.done && e.hour >= from && e.hour < hour) {
       const c = G.citizens.find((q) => q.dna.id === e.id); e.done = true; if (!c || c.stopped) continue;
       n++; G.hour = e.hour;
-      if (G.projects.menderOpen) E.settle(c); else E.carryOff(c, (G.day - 1) * 24 + e.hour);
+      if (G.projects.menderOpen) { E.settle(c); G.rooms.admit(c); } else E.carryOff(c, (G.day - 1) * 24 + e.hour);
     }
     for (const c of G.citizens) if (c.state === 'rundown') { n++; if (G.projects.menderOpen) { E.settle(c); c.revive(); } else E.carryOff(c, (G.day - 1) * 24 + from); }
     G.player.energy = Math.max(0.05, G.player.energy - (hour - from) * 0.01);

@@ -30,7 +30,7 @@ const first = (c) => c.name.split(' ')[0];
 const ROLE = { worker: 'a worker', merchant: 'a merchant', scholar: 'a scholar', soldier: 'a watchman', elder: 'an elder', youth: 'a youth', aristocrat: 'one of the gentry', outcast: 'a drifter' };
 const nameOf = (c) => (c.trust ? first(c) : ROLE[c.arch] || 'someone');
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
-const length = (from, pts) => { let l = 0, a = from; for (const p of pts) { l += a.distanceTo(p); a = p; } return l; };
+const length = (from, pts) => { let l = 0, a = from; for (const p of pts) { l += a.distanceTo(p); a = p.portal || p; } return l; };
 
 export class RescueSprint {
   constructor(game) {
@@ -102,7 +102,7 @@ export class RescueSprint {
 
   _run(dt, ctx) {
     const G = this.game, P = G.player, r = this.cur, c = r.c;
-    const d = Math.hypot(P.pos.x - c.pos.x, P.pos.z - c.pos.z);
+    const d = G.gap(P.pos, c.pos);
     const hold = G.input.interactHeld && d < REACH && P.energy > 0.02 && (P.state === 'free' || this.holding);
     if (hold && !this.holding) {
       this.holding = true;
@@ -147,7 +147,7 @@ export class RescueSprint {
     this.cart?.leave(true);
     G.rumble(0.4, 0, 500);
     G.events.carryOff(c, ctx.absHour);
-    G.toast(`The Watch’s cart takes ${c.trust ? first(c) : 'them'} away. They won’t be back before morning.`);
+    G.toast(`The Watch’s cart takes ${c.trust ? first(c) : 'them'} away. ${G.events.carried.some((e) => e.id === c.dna.id && e.ward) ? 'To the Mender’s: there’s a cot free. You could look in.' : 'They won’t be back before morning.'}`);
   }
 
   _letGo() {
@@ -183,7 +183,7 @@ export class RescueSprint {
   journal() {
     const G = this.game, out = [];
     if (this.cur) out.push(`${cap(nameOf(this.cur.c))} has run down by ${placeName(this.cur.c.pos)}. Reach them before the Watch’s cart does.`);
-    for (const e of G.events.carried) { const c = G.citizens.find((q) => q.dna.id === e.id); if (c?.trust && !c.stopped && G.events.isCarried(c)) out.push(`The Watch has ${c.name} until the morning.`); }
+    for (const e of G.events.carried) { const c = G.citizens.find((q) => q.dna.id === e.id); if (c?.trust && !c.stopped && G.events.isCarried(c)) out.push(e.ward ? `${c.name} is resting at the Mender’s until the morning.` : `The Watch has ${c.name} until the morning.`); }
     return out;
   }
 

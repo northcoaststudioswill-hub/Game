@@ -80,7 +80,7 @@ export class Rhythm {
     this.el.hidden = false;
     this.$title.textContent = o.title || 'Winding';
     this.$sub.textContent = o.hint || 'Press when a ring meets the brass.';
-    this._draw();
+    this._draw(); this.game.sound.turning.prepare();
     return true;
   }
 
@@ -126,12 +126,12 @@ export class Rhythm {
 
     const t0 = r.t; r.t += dt;
     // sound: each tick is scheduled a little ahead, so it lands on the beat at any frame rate
-    while (r.sounded < r.ticks?.length && r.ticks[r.sounded].at < r.t + 0.12) { const k = r.ticks[r.sounded++]; this._tick(Math.max(0, k.at - r.t), k); }
+    while (r.sounded < r.ticks?.length && r.ticks[r.sounded].at < r.t + 0.12) { const k = r.ticks[r.sounded++]; this._tick(Math.max(0, k.at - r.t), k, (r.ticks[r.sounded]?.at ?? k.at + 1.4) - k.at); }
     if (!r.result) {
       if (press) this._judge(t0, r.t);
       for (const b of r.beats) if (!b.res && r.t > b.at + b.win) {
         b.res = 'miss'; r.streak = 0; this._say('Missed', 'miss');
-        if (S.ctx && !S.muted) S._burst(S.ctx.currentTime, { freq: 240, q: 1, dur: 0.12, gain: 0.16, type: 'lowpass' });
+        if (S._live) S.turning.miss();
       }
       if (r.t >= r.end) this._showResult();
     } else if ((r.result.t -= dt) <= 0) { this._finish(false); return; }
@@ -160,29 +160,20 @@ export class Rhythm {
     best.res = kind; r.streak++; r.flash = 1; r.flashKind = kind;
     r.turnTo += Math.PI / 6;
     this._say(kind === 'perfect' ? 'Perfect' : 'Good', kind);
-    if (S.ctx && !S.muted) {
-      const t = S.ctx.currentTime, f = 523 * Math.pow(2, [0, 2, 4, 7, 9, 12][Math.min(5, r.streak >> 1)] / 12);
-      S._burst(t, { freq: 1800, q: 3, dur: 0.07, gain: 0.2 });
-      S._tone(t, { freq: kind === 'perfect' ? f : f / 2, dur: kind === 'perfect' ? 0.4 : 0.2, gain: 0.07, type: 'triangle' });
-    }
+    if (S._live) S.turning.hit(r, best, kind); // the courier is playing the tune (sound/music.js)
     if (kind === 'perfect') G.rumble(0.55, 0.45, 120); else G.rumble(0.25, 0.25, 80);
     r.o.onHit?.(kind);
   }
   _say(text, kind) { const r = this.run; r.say = text; r.sayKind = kind; r.sayT = 0.55; }
 
-  _tick(delay, k) {
-    const S = this.game.sound; if (!S.ctx || S.muted) return;
-    const t = S.ctx.currentTime + delay;
-    S._burst(t, { freq: k.count ? 1500 : k.late ? 1900 : 2700, q: 6, dur: 0.05, gain: k.count ? 0.25 : 0.5 });
-    if (!k.count) S._tone(t, { freq: k.late ? 62 : 78, dur: 0.2, gain: 0.45 });
-  }
+  _tick(delay, k, gap) { const S = this.game.sound; if (S._live) S.turning.beat(this.run, k, delay, gap); }
 
   _showResult() {
     const r = this.run, n = this._tally();
     r.result = { t: 1.7 };
     this.$title.textContent = n.score >= 0.85 ? 'It runs like new' : n.score >= 0.5 ? 'It turns' : 'It turns, grudgingly';
     this.$sub.textContent = `${n.perfect} perfect · ${n.good} good · ${n.miss} missed`;
-    if (n.score >= 0.5) this.game.sound.bell(1);
+    if (this.game.sound._live) this.game.sound.turning.end(n.score);
   }
 
   /* ------------------------------------------------------------ the dial */

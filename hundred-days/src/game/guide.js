@@ -18,14 +18,14 @@ const WHERE = {
   wind: (G) => { const s = near(G, G.world.stations.filter((x) => x.group === 'stool' && !x.occupant).map((x) => ({ pos: x.approach }))); return s && s.pos; },
   gauge: () => [0, 3.6],
   bench: (G) => { const s = near(G, G.world.stations.filter((x) => x.group === 'bench' && !x.occupant).map((x) => ({ pos: x.approach }))); return s && s.pos; },
-  rest: (G) => G.home.door.stand,
+  rest: (G) => G.rooms.home.bed.approach,
 };
 
 const GOALS = [
   { id: 'wind', short: 'Wind your spring', text: (k) => `Sit on a brass stool to wind your spring (${k.act}).`, test: (G) => G.player.state === 'seated' && G.player.seat?.group === 'stool' },
   { id: 'gauge', short: 'Read the gauge', text: (k) => `Read the gauge on the Heartwell’s south face (${k.act}).` },
   { id: 'bench', short: 'Let some time pass', text: (k) => `Nothing to do for an hour? Sit on a bench and let the time pass (${k.act}).`, test: (G) => G.wait.on },
-  { id: 'rest', short: 'Go home', text: (k) => `When you’ve had enough of the day, go home to Rookery Row (${k.act}).` },
+  { id: 'rest', short: 'Go home', text: (k, G) => (G.room?.id === 'home' ? `Sit down on the bed (${k.act}).` : `When you’ve had enough of the day, go up to your room at Rookery Row (${k.act}).`) },
 ];
 
 export class Guide {
