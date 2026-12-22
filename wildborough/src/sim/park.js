@@ -86,16 +86,16 @@ export class Park {
     // ---- gate with a painted sign
     const [gx, gz] = C.gate, gy = H(gx, gz), gate = group(game.scene, { p: [gx, gy, gz], r: [0, Math.atan2(C.hub[0] - gx, C.hub[1] - gz), 0] });
     for (const s of [-1, 1]) { part(gate, cyl(0.16, 0.2, 3.6, 12), M('enamel', 'cream'), { p: [s * 2.6, 1.8, 0] }); part(gate, sphere(0.24, 12, 10), M('brass'), { p: [s * 2.6, 3.7, 0] }); col.add({ type: 'circle', x: gx + Math.cos(gate.rotation.y) * s * 2.6, z: gz - Math.sin(gate.rotation.y) * s * 2.6, r: 0.25, y0: gy - 1, y1: gy + 4 }); }
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const x2 = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 384; const x2 = cv.getContext('2d'); x2.scale(4, 4);
     x2.fillStyle = '#2F6F62'; x2.fillRect(0, 0, 512, 96); x2.strokeStyle = '#E8C56A'; x2.lineWidth = 6; x2.strokeRect(6, 6, 500, 84);
     x2.fillStyle = '#FAF6EE'; x2.font = '700 44px Georgia, serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText('COMMUNITY PARK', 256, 50);
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     const board = new THREE.Mesh(roundedBox(5.4, 0.95, 0.12, 0.05), [M('enamel', 'pine'), M('enamel', 'pine'), M('enamel', 'pine'), M('enamel', 'pine'), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 })]);
     board.position.set(0, 3.25, 0); gate.add(board);
     // ---- ice-cream kiosk
-    const [kx, kz] = C.kiosk, ky = H(kx, kz), kiosk = createProp('stall', {}); kiosk.position.set(kx, ky, kz); kiosk.rotation.y = Math.PI / 2; game.scene.add(kiosk);
-    part(kiosk, cone(0.22, 0.6, 12), M('ceramic', 'honey'), { p: [0, 2.9, 0], r: [Math.PI, 0, 0] });
-    for (const [dy, c2] of [[3.3, 'rose'], [3.55, 'mint'], [3.76, 'butter']]) part(kiosk, sphere(0.24 - (dy - 3.3) * 0.12, 12, 10), M('porcelain', c2), { p: [0, dy, 0] });
+    const [kx, kz] = C.kiosk, ky = H(kx, kz), kiosk = createProp('stall', { goods: [['rose', 0.095], ['mint', 0.095], ['butter', 0.095]] }); kiosk.position.set(kx, ky, kz); kiosk.rotation.y = Math.PI / 2; game.scene.add(kiosk);
+    part(kiosk, cone(0.22, 0.6, 12), M('ceramic', 'honey'), { p: [0, 3.18, 0], r: [Math.PI, 0, 0] });
+    for (const [dy, c2] of [[3.56, 'rose'], [3.81, 'mint'], [4.02, 'butter']]) part(kiosk, sphere(0.24 - (dy - 3.56) * 0.12, 16, 12), M('porcelain', c2), { p: [0, dy, 0] });
     col.add({ type: 'box', x: kx, z: kz, hx: 0.7, hz: 1.3, y0: ky - 1, y1: ky + 1.1 });
     game.interactions.add({ id: 'icecream', pos: { x: kx + 1.5, y: ky, z: kz }, r: 2.2, prio: 0.3, label: () => `🍦 Buy an ice cream · ${fmtMoney(6)}`, act: (p) => this.iceCream(p) });
     // ---- animal park
@@ -140,8 +140,8 @@ export class Park {
     for (const s of [-1, 1]) col.add({ type: 'circle', x: sx, z: sz + s * 2.1, r: 0.3, y0: sy - 1, y1: sy + 3.2 });
     this.seats = [-0.9, 0.9].map((oz, i) => {
       const piv = group(frame, { p: [0, 3.1, oz] });
-      for (const s of [-1, 1]) part(piv, cyl(0.015, 0.015, 2.5, 5), M('brass'), { p: [0, -1.25, s * 0.26], cast: false });
-      part(piv, roundedBox(0.36, 0.06, 0.66, 0.03), M('wood', i ? 'coral' : 'mustard'), { p: [0, -2.52, 0] });
+      for (const s of [-1, 1]) part(piv, cyl(0.015, 0.015, 2.5, 5), M('brass'), { p: [0, -1.25, s * 0.35], cast: false });
+      part(piv, roundedBox(0.36, 0.06, 0.82, 0.03), M('wood', i ? 'coral' : 'mustard'), { p: [0, -2.52, 0] });
       const seat = { i, piv, z: sz + oz, rider: null, th: 0, t: 0, amp: 0 };
       game.interactions.add({ id: 'swing' + i, pos: { x: sx, y: sy, z: sz + oz }, r: 1.7, prio: 0.3, label: (p) => (seat.rider || p.emote === 'swing' ? null : 'Have a go on the swing'), act: (p) => this.mount(p, seat) });
       return seat;
@@ -222,9 +222,9 @@ export class Park {
       if (p && p.emote !== 'swing') { this.dismount(p, seat); continue; }
       if (p) {
         seat.t += dt; seat.amp = Math.min(0.8, seat.amp + dt * 0.14); seat.th = Math.sin(seat.t * 2) * seat.amp;
-        const x = C.swings[0] + Math.sin(seat.th) * 2.52, y = this.swingY + 3.1 - Math.cos(seat.th) * 2.52 - 0.43;
+        const x = C.swings[0] + Math.sin(seat.th) * 2.52, y = this.swingY + 3.1 - Math.cos(seat.th) * 2.49 - 0.46;
         p.pos.set(x, y, seat.z); p.vel.set(0, 0, 0); p.yaw = Math.PI / 2;
-        p.ch.root.position.set(x, y, seat.z); p.ch.root.rotation.set(-seat.th, Math.PI / 2, 0);
+        p.ch.root.position.set(x, y, seat.z); p.ch.root.rotation.order = 'YXZ'; p.ch.root.rotation.set(-seat.th, Math.PI / 2, 0); // lean back and forth with the ropes, not side to side
         if (seat.t > 6 && !seat.counted) { seat.counted = true; g.cozy && g.cozy.tick('swing'); }
       } else { seat.th *= Math.max(0, 1 - dt * 0.8); }
       seat.piv.rotation.z = seat.th;
@@ -233,10 +233,10 @@ export class Park {
     const SL = this.slide;
     for (const p of SL.riders.slice()) {
       if (p.emote !== 'slide') { SL.riders = SL.riders.filter((q) => q !== p); continue; }
-      p.slideT += dt; const t = p.slideT; let x, y;
-      if (t < 1.0) { x = SL.x - 1.5 + t * 1.3; y = SL.y + 0.3 + t * 2.0; } else if (t < 1.5) { x = SL.x; y = SL.y + 2.34; } else { const k = Math.min(1, (t - 1.5) / 1.1), e = k * k * (2 - k); x = SL.x + 0.3 + e * 3.6; y = SL.y + 2.3 - e * 2.05; }
-      p.pos.set(x, y, SL.z); p.vel.set(0, 0, 0); p.yaw = Math.PI / 2; p.ch.root.position.set(x, y, SL.z); p.ch.root.rotation.y = Math.PI / 2;
-      if (t > 2.7) { p.emote = null; SL.riders = SL.riders.filter((q) => q !== p); p.pos.set(SL.x + 4.6, SL.y + 0.2, SL.z); p.anim.play('celebrate', 1.2); g.cozy && g.cozy.tick('slide'); }
+      p.slideT += dt; const t = p.slideT; let x, y, tilt = 0;
+      if (t < 1.0) { x = SL.x - 1.5 + t * 1.3; y = SL.y + 0.3 + t * 2.0; } else if (t < 1.5) { x = SL.x; y = SL.y + 2.34; } else { const k = Math.min(1, (t - 1.5) / 1.1), e = k * k * (2 - k); x = SL.x + 0.1 + e * 3.7; y = SL.y + Math.max(0.2, 1.235 - Math.tan(0.52) * (x - SL.x - 1.85)) - 0.05; tilt = x > SL.x + 3.55 ? 0.1 : 0.45; }
+      p.pos.set(x, y, SL.z); p.vel.set(0, 0, 0); p.yaw = Math.PI / 2; p.ch.root.position.set(x, y, SL.z); p.slideTilt = (p.slideTilt || 0) + (tilt - (p.slideTilt || 0)) * Math.min(1, dt * 12); p.ch.root.rotation.order = 'YXZ'; p.ch.root.rotation.set(p.slideTilt, Math.PI / 2, 0); // lie along the chute
+      if (t > 2.7) { p.slideTilt = 0; p.ch.root.rotation.x = 0; p.emote = null; SL.riders = SL.riders.filter((q) => q !== p); p.pos.set(SL.x + 4.6, SL.y + 0.2, SL.z); p.anim.play('celebrate', 1.2); g.cozy && g.cozy.tick('slide'); }
     }
     // roundabout: spins up while anyone is aboard
     const R = this.round, aboard = R.riders.some(Boolean);
@@ -244,7 +244,7 @@ export class Park {
     R.riders.forEach((p, k) => {
       if (!p) return;
       if (p.emote !== 'spin') { R.riders[k] = null; p.pos.set(R.x + Math.sin(R.a + k * Math.PI) * 2.3, R.y + 0.2, R.z + Math.cos(R.a + k * Math.PI) * 2.3); return; }
-      p.spinT += dt; const a = R.a + k * Math.PI, x = R.x + Math.sin(a) * 1.05, z = R.z + Math.cos(a) * 1.05, y = R.y + 0.38 - 0.46 + 0.42;
+      p.spinT += dt; const a = R.a + (k ? Math.PI : Math.PI / 3), x = R.x + Math.sin(a) * 1.02, z = R.z + Math.cos(a) * 1.02, y = R.y + 0.392 - 0.46; // on the deck's edge, between the poles
       p.pos.set(x, y, z); p.vel.set(0, 0, 0); p.yaw = a; p.ch.root.position.set(x, y, z); p.ch.root.rotation.y = a;
       if (p.spinT > 6 && !p.spinDone) { p.spinDone = true; g.cozy && g.cozy.tick('swing'); }
     });

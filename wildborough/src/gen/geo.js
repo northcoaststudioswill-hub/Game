@@ -1,5 +1,6 @@
 // Geometry kit shared by every generator. Soft, sculpted primitives + merging utilities.
 import * as THREE from 'three';
+import { surfaceUV } from '../render/surfaces.js';
 
 const gcache = new Map();
 /** Cache geometry by key so repeated parts share GPU buffers. */
@@ -33,6 +34,8 @@ export function roundedBox(w, h, d, r = 0.1, seg) {
 }
 /** Segment counts are scaled while lowPoly() runs, for copies only ever seen from far off. */
 let segK = 1;
+/** True while building a lighter copy, for shapes that pick their own step counts. */
+export const lowSeg = () => segK < 0.75;
 const lp = (n, min) => (segK === 1 ? n : Math.max(min, Math.round(n * segK)));
 /** Build with fewer segments: the far copy of a tree or bush, 80 m and more away, where a phone can't show a
  *  curve finer than a few steps. Geometry made inside is cached under its own segment counts. */
@@ -84,7 +87,7 @@ export function arch(w, h, depth, key) {
 
 /** Convenience: add a mesh to parent. opts: p:[x,y,z], r:[x,y,z], s: number|[x,y,z], name, shadow */
 export function part(parent, geo, mat, o = {}) {
-  const m = new THREE.Mesh(geo, mat);
+  const m = new THREE.Mesh(surfaceUV(geo, mat, Array.isArray(o.s) ? o.s : undefined), mat);
   if (o.p) m.position.set(o.p[0], o.p[1], o.p[2]);
   if (o.r) m.rotation.set(o.r[0], o.r[1], o.r[2]);
   if (o.s !== undefined) Array.isArray(o.s) ? m.scale.set(o.s[0], o.s[1], o.s[2]) : m.scale.setScalar(o.s);
@@ -131,7 +134,7 @@ export function mergeGeometries(list) {
   m.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   m.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   if (idx) m.setIndex(new THREE.BufferAttribute(idx, 1));
-  m.computeBoundingSphere();
+  m.computeBoundingSphere(); m.userData.suv = list.every((g) => g.userData.suv); // surface coordinates survive being merged again
   return m;
 }
 /**
@@ -146,7 +149,7 @@ export function bakeStatic(root, { shadows = true } = {}) {
     if (!o.isMesh || o.isInstancedMesh || o.userData.keep) return;
     let p = o.parent, skip = false; while (p && p !== root) { if (p.userData.keep) skip = true; p = p.parent; }
     if (skip) return;
-    const g = prepGeo(o.geometry); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    const g = prepGeo(surfaceUV(o.geometry, o.material)); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
     const key = o.material.uuid + (o.castShadow ? 'c' : 'n');
     if (!byMat.has(key)) byMat.set(key, { mat: o.material, cast: o.castShadow, geos: [] });
     byMat.get(key).geos.push(g); remove.push(o);

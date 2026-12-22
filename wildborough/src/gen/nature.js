@@ -2,6 +2,7 @@
 // Each generator returns a Group "prototype"; world scatter turns prototypes into InstancedMeshes.
 import * as THREE from 'three';
 import { M, glowM } from '../render/materials.js';
+import { weldNormals } from '../render/surfaces.js';
 import { part, group, sphere, cyl, cone, capsule, lathe, cached, torus, dome } from './geo.js';
 import { rng, pick, TAU, noise2 } from '../core/util.js';
 
@@ -10,7 +11,7 @@ export function stoneGeo(seed, lump = 0.25) {
   return cached('stone' + seed + lump, () => {
     const g = new THREE.SphereGeometry(1, 22, 14); const p = g.attributes.position; const v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = noise2(v.x * 1.3 + seed, v.z * 1.3 + v.y, seed) * lump + noise2(v.x * 3 + v.y, v.z * 3, seed + 3) * lump * 0.3; v.multiplyScalar(1 + n); v.y = v.y < 0 ? v.y * 0.4 : v.y; p.setXYZ(i, v.x, v.y, v.z); }
-    g.computeVertexNormals(); return g;
+    g.computeVertexNormals(); return weldNormals(g);
   });
 }
 

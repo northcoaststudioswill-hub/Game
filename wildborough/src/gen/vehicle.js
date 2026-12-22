@@ -47,10 +47,11 @@ function plate(body, x, y, z, w, back, key) {
 function wipers(body, y, z, half, len, dark) { for (const s of [-1, 1]) { strut(body, [s * half - 0.05, y, z], [s * half - 0.05 + len, y + len * 0.62, z - len * 0.34], 0.012, dark); part(body, sphere(0.022, 6, 4), dark, { p: [s * half - 0.05, y, z] }); } }
 function exhaust(body, x, y, z, len, r) { part(body, cyl(r, r, len, 8), M('darkMetal'), { p: [x, y, z], r: [Math.PI / 2, 0, 0] }); part(body, torus(r, r * 0.3, 4, 8), M('brass'), { p: [x, y, z - len / 2] }); }
 
+// hands: where the driver's hands go, from the seat (across, up, ahead, 1 = turns like a wheel, 2 = like handlebars); hold: a pillion rider's
 export const VEHICLE_TYPES = {
-  car: { name: 'Pebble Coupe', seats: 2, cargo: 1, maxSpeed: 24, accel: 11, grip: 6.5, turn: 2.2, radius: 1.45, offroad: 0.6, hw: 0.9, hl: 2.05, h: 1.82 },
-  van: { name: 'Burrow Hauler', seats: 2, cargo: 4, maxSpeed: 19, accel: 7.5, grip: 5.5, turn: 1.8, radius: 1.8, offroad: 0.5, hw: 1.05, hl: 2.65, h: 2.5 },
-  scooter: { name: 'Skylark Scooter', seats: 2, cargo: 0, maxSpeed: 17, accel: 10, grip: 8, turn: 2.8, radius: 0.8, offroad: 0.35, hw: 0.36, hl: 0.98, h: 1.2 },
+  car: { name: 'Pebble Coupe', seats: 2, cargo: 1, maxSpeed: 24, accel: 11, grip: 6.5, turn: 2.2, radius: 1.45, offroad: 0.6, hw: 0.9, hl: 2.05, h: 1.82, hands: [0.14, 0.66, 0.73, 1], knee: 0.5 },
+  van: { name: 'Burrow Hauler', seats: 2, cargo: 4, maxSpeed: 19, accel: 7.5, grip: 5.5, turn: 1.8, radius: 1.8, offroad: 0.5, hw: 1.05, hl: 2.65, h: 2.5, hands: [0.16, 0.63, 0.48, 1], knee: 1.05 },
+  scooter: { name: 'Skylark Scooter', seats: 2, cargo: 0, maxSpeed: 17, accel: 10, grip: 8, turn: 2.8, radius: 0.8, offroad: 0.35, hw: 0.36, hl: 0.98, h: 1.2, hands: [0.40, 0.33, 0.70, 2], hold: [0.16, 0.27, 0.34] },
 };
 
 export function createVehicle(cfg) {
@@ -91,7 +92,7 @@ export function createVehicle(cfg) {
     // interior: dashboard, steering wheel
     part(body, roundedBox(1.32, 0.2, 0.22, 0.08), M('ceramic', c.trim), { p: [0, 1.02, 0.66] });
     for (const s of [-1, 1]) part(body, cyl(0.05, 0.05, 0.02, 14), M('porcelain', 'white'), { p: [0.36 + s * 0.08, 1.1, 0.55], r: [Math.PI / 2 - 0.5, 0, 0] });
-    const wheelG = group(body, { p: [0.36, 1.08, 0.42], r: [-1.0, 0, 0] }); part(wheelG, torus(0.15, 0.022, 6, 22), dark); strut(wheelG, [0, 0, 0], [0, -0.3, 0], 0.015, dark);
+    const wheelG = group(body, { p: [0.36, 1.08, 0.35], r: [-1.0, 0, 0] }); part(wheelG, torus(0.15, 0.022, 6, 22), dark); strut(wheelG, [0, 0, 0], [0, -0.3, 0], 0.015, dark);
     // nose and tail
     part(body, roundedBox(0.62, 0.34, 0.08, 0.06), brass, { p: [0, 0.6, 2.05], r: [-0.12, 0, 0] });
     for (let i = 0; i < 6; i++) part(body, roundedBox(0.03, 0.28, 0.04, 0.012), dark, { p: [-0.23 + i * 0.092, 0.6, 2.085], r: [-0.12, 0, 0] });
@@ -195,7 +196,7 @@ export function createVehicle(cfg) {
     part(body, sphere(0.03, 6, 4), brass, { p: [0, 0.71, 0.76] }); part(body, cone(0.045, 0.09, 8), brass, { p: [0.14, 1.12, 0.66], r: [Math.PI / 2, 0, 0] });
     part(body, bx(0.37, 0.02, 0.79), M('enamel', c.trim), { p: [0, 0.795, -0.42] }); // seat piping
     for (const z of [0.7, -0.64]) wheels.push(wheel(root, 0.0001, 0.3, z, 0.3, 0.16, c.trim));
-    for (const [z, pose] of [[-0.2, 'ride'], [-0.6, 'ride']]) { const sg = group(body, { p: [0, 0.9, z] }); seats.push({ node: sg, seatY: 0.02, pose, exit: [1.1, 0, 0] }); }
+    for (const [z, pose] of [[-0.1, 'ride'], [-0.56, 'ride']]) { const sg = group(body, { p: [0, 0.9, z] }); seats.push({ node: sg, seatY: 0.02, pose, exit: [1.1, 0, 0] }); }
   }
   root.traverse((o) => { if (o.isMesh && o.material && !o.material.transparent) { o.castShadow = true; o.receiveShadow = true; } });
   mergeProp(body); for (const w of wheels) mergeProp(w.userData.spin); // ~100 meshes → ~15 per vehicle

@@ -99,7 +99,7 @@ export const PROPS = [
   const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
   // plaza: water in the fountain, a ring of market stalls, masts, pennants and lamp strings
   PROPS.push(['fountainWater', 6, 10, 0, {}]);
-  for (const [x, z, color] of [[16, 17, 'teal'], [12, 21.5, 'mustard'], [-6, 16.5, 'terracotta'], [-2, 21, 'lilac']]) PROPS.push(['stall', x, z, face(x, z, 6, 10), { color }]);
+  for (const [x, z, color] of [[15.35, 16.55, 'teal'], [11.27, 20.1, 'mustard'], [-4.0, 15.4, 'terracotta'], [-0.7, 19.2, 'lilac']]) PROPS.push(['stall', x, z, face(x, z, 6, 10), { color }]);
   const masts = [[-8.4, 13, 'teal'], [20.4, 13, 'mustard'], [-5.4, 21.8, 'coral'], [17.4, 21.8, 'teal']];
   for (const [x, z, color] of masts) {
     PROPS.push(['mast', x, z, 0, { color }]);

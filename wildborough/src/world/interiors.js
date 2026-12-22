@@ -294,7 +294,7 @@ export class Interiors {
     it.spot = spot;
     // seats: chairs at the tables, armchairs by the fire. You sit in them; regulars take the free ones while you're in
     (def.seats || []).forEach((s, k) => {
-      const seat = { x: ox + s[0], z: oz + s[1], y: 0, rot: s[2], out: 0.8, iseat: id };
+      const seat = { x: ox + s[0], z: oz + s[1], y: 0, rot: s[2], out: 0.8, iseat: id, seatY: 0.55 };
       it.seats.push(seat);
       g.interactions.add({ id: `iseat_${id}_${k}`, loc: id, pos: { x: seat.x + Math.sin(s[2]) * 0.55, y: 0, z: seat.z + Math.cos(s[2]) * 0.55 }, r: 1.0, prio: 0.3, label: (p) => this.seatLabel(p, seat), act: (p) => this.sit(p, seat) });
     });

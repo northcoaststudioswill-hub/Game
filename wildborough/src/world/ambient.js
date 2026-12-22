@@ -61,7 +61,7 @@ function cloudGeo(seed) {
     const s = new THREE.IcosahedronGeometry(rad, 2); s.scale(1, 0.72, 0.9);
     s.translate((t - 0.5) * L, rad * 0.25 + rnd() * 3, (rnd() - 0.5) * 10); parts.push([s, [1, 1, 1]]);
   }
-  const base = new THREE.CylinderGeometry(L * 0.42, L * 0.38, 3, 14); base.scale(1, 1, 0.5); parts.push([base, [0.92, 0.92, 0.95]]);
+  const base = new THREE.IcosahedronGeometry(1, 2); base.scale(L * 0.46, 4.2, L * 0.24); base.translate(0, 0.6, 0); parts.push([base, [0.92, 0.92, 0.95]]); // a rounded underside (a flat disc's rim showed as white facets)
   return bake(parts);
 }
 

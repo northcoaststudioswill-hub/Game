@@ -19,6 +19,19 @@ export const COURT_TYPES = {
     look: { outfit: 'casual', primaryColor: 'lilac', secondaryColor: 'butter', hat: 'sunhat', hatColor: 'butter', accessory: ['glasses'], animationPersonality: 'elderly' }, seed: 9202 },
 };
 
+// a woven net: knotted cord you can see through, closing up to a soft haze from far off
+let netMat = null;
+function netMaterial() {
+  if (netMat) return netMat;
+  netMat = new THREE.MeshStandardMaterial({ color: '#FAF6EE', transparent: true, opacity: 1, roughness: 0.9, depthWrite: false, side: THREE.DoubleSide });
+  netMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vNet;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvNet = position.zy;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vNet;').replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 q = vNet / 0.075, w = fwidth(q), g = abs(fract(q) - 0.5); vec2 l = smoothstep(0.5 - 0.10 - w, 0.5 - 0.10 + w, g); float cord = max(l.x, l.y), far = smoothstep(0.25, 0.8, max(w.x, w.y)); diffuseColor.a = mix(cord * 0.92, 0.34, far); }`);
+  };
+  return netMat;
+}
+
 export class Court {
   constructor(game, id, site) {
     this.game = game; this.id = id; this.c = { ...COURT_TYPES[id], ...site }; this.match = null;
@@ -26,17 +39,21 @@ export class Court {
     this.y0 = h + 0.1;
     const root = this.root = group(game.scene, { p: [c.x, h, c.z], name: 'court_' + id });
     // apron + playing surface + lines
-    part(root, roundedBox(c.L * 2 + 6.5, 0.14, c.W * 2 + 6.5, 0.06), M('ceramic', c.apron), { p: [0, 0.0, 0], cast: false });
-    part(root, roundedBox(c.L * 2, 0.04, c.W * 2, 0.01), M('ceramic', c.surface), { p: [0, 0.075, 0], cast: false });
+    part(root, roundedBox(c.L * 2 + 6.5, 0.14, c.W * 2 + 6.5, 0.06), M('court', c.apron === 'pine' ? '#5C8A66' : '#6F9A64'), { p: [0, 0.0, 0], cast: false });
+    part(root, roundedBox(c.L * 2, 0.04, c.W * 2, 0.01), M('court', c.surface), { p: [0, 0.075, 0], cast: false });
     const line = (x, z, lx, lz) => part(root, roundedBox(lx, 0.012, lz, 0.004), M('porcelain', 'white'), { p: [x, 0.1, z], cast: false });
     for (const s of [-1, 1]) { line(s * c.L, 0, 0.09, c.W * 2 + 0.09); line(0, s * c.W, c.L * 2, 0.09); line(s * c.service, 0, 0.07, c.W * 2); }
     if (id === 'tennis') line(0, 0, c.service * 2, 0.07);
-    else { for (const s of [-1, 1]) line(s * (c.service + (c.L - c.service) / 2), 0, c.L - c.service, 0.07); part(root, roundedBox(c.service * 2, 0.042, c.W * 2, 0.01), M('ceramic', 'mint'), { p: [0, 0.077, 0], cast: false }); for (const s of [-1, 1]) line(s * c.service, 0, 0.07, c.W * 2); }
+    else { for (const s of [-1, 1]) line(s * (c.service + (c.L - c.service) / 2), 0, c.L - c.service, 0.07); part(root, roundedBox(c.service * 2, 0.042, c.W * 2, 0.01), M('court', 'mint'), { p: [0, 0.077, 0], cast: false }); for (const s of [-1, 1]) line(s * c.service, 0, 0.07, c.W * 2); }
     // net
     for (const s of [-1, 1]) part(root, cyl(0.06, 0.07, c.netH + 0.25, 10), M('enamel', 'midnight'), { p: [0, (c.netH + 0.25) / 2 + 0.08, s * (c.W + 0.55)] });
-    const netM = new THREE.MeshStandardMaterial({ color: '#FAF6EE', transparent: true, opacity: 0.55, roughness: 0.9 });
+    const netM = netMaterial();
+    part(root, roundedBox(0.035, c.netH - 0.02, 0.12, 0.01), M('porcelain', 'white'), { p: [0, 0.08 + c.netH / 2, 0], cast: false }); // centre strap
+    for (const s of [-1, 1]) { part(root, sphere(0.085, 12, 8), M('brass'), { p: [0, c.netH + 0.34, s * (c.W + 0.55)], cast: false }); part(root, cyl(0.13, 0.15, 0.06, 14), M('brass'), { p: [0, 0.1, s * (c.W + 0.55)], cast: false }); }
     const net = new THREE.Mesh(roundedBox(0.03, c.netH - 0.1, c.W * 2 + 1.1, 0.01), netM); net.position.set(0, 0.08 + (c.netH - 0.1) / 2, 0); root.add(net);
     part(root, roundedBox(0.06, 0.07, c.W * 2 + 1.1, 0.02), M('porcelain', 'white'), { p: [0, 0.08 + c.netH - 0.03, 0], cast: false });
+    // the court is a floor of its own: without this everyone stood ankle-deep in it
+    W.col.add({ type: 'box', x: c.x, z: c.z, hx: c.L + 3.2, hz: c.W + 3.2, y0: h - 1, y1: h + 0.07, walkable: true, ghost: true }); W.col.add({ type: 'box', x: c.x, z: c.z, hx: c.L, hz: c.W, y0: h - 1, y1: h + 0.097, walkable: true, ghost: true });
     W.col.add({ type: 'box', x: c.x, z: c.z, hx: 0.08, hz: c.W + 0.6, y0: h - 1, y1: h + c.netH + 0.1 });
     // sign on the west side
     const sign = group(root, { p: [-c.L - 2.3, 0, -c.W - 1.4] });

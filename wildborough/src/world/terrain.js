@@ -144,7 +144,7 @@ export function createTerrain() {
     const sandW = smoothstep(2.2, 0.8, h), rockW = Math.max(smoothstep(0.45, 0.85, slope), smoothstep(30, 55, h) * 0.6);
     const gw = clamp((1 - sandW) * (1 - rockW * 1.3) * (1 - rm * 1.6), 0, 1);
     const gi = j * N + i; gcol[gi * 3] = tmp.r; gcol[gi * 3 + 1] = tmp.g; gcol[gi * 3 + 2] = tmp.b; grassW[gi] = gw;
-    if (rm > 0) tmp.lerp(cRoad, rm * 0.92);
+    // (the shader lays the road: blending it here, 2 m at a time, left a blurred edge)
     colors[k * 3] = tmp.r; colors[k * 3 + 1] = tmp.g; colors[k * 3 + 2] = tmp.b;
     masks[k * 3] = gw; masks[k * 3 + 1] = rm; masks[k * 3 + 2] = sandW;
   }
@@ -155,11 +155,11 @@ export function createTerrain() {
   // Painted detail up close: lush/dry patches, brush-stroke grain, clover and daisy speckles on grass,
   // enamel cobbles on roads, ripples on sand. All procedural, all in world space.
   mat.onBeforeCompile = (sh) => {
-    seasonUniforms(sh.uniforms);
+    seasonUniforms(sh.uniforms); sh.uniforms.roadC = { value: cRoad };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 wbm; varying vec3 vWm; varying vec3 vWp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWm = wbm; vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWm; varying vec3 vWp; ${SEASON_GLSL}
+      varying vec3 vWm; varying vec3 vWp; uniform vec3 roadC; ${SEASON_GLSL}
       float wbH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float wbN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
         return mix(mix(wbH(i), wbH(i+vec2(1.0,0.0)), f.x), mix(wbH(i+vec2(0.0,1.0)), wbH(i+vec2(1.0,1.0)), f.x), f.y); }`)
@@ -186,10 +186,18 @@ export function createTerrain() {
         c = mix(c, fc, dotS * show);
         // roads: staggered enamel cobbles with soft mortar
         if (rd > 0.01) {
-          vec2 r = P * 1.3; r.x += floor(r.y) * 0.5; vec2 f = fract(r) - 0.5;
-          float mortar = smoothstep(0.38, 0.47, max(abs(f.x), abs(f.y)));
-          vec3 rc = c * (0.9 + wbH(floor(r)) * 0.2) * (1.0 + 0.06 * (0.5 - length(f))); rc = mix(rc, c * 0.74, mortar);
-          c = mix(c, rc, rd * (1.0 - smoothstep(30.0, 90.0, camD)));
+          vec2 r = P * 1.45; r.x += floor(r.y) * 0.5; vec2 id = floor(r), f = fract(r) - 0.5; float h1 = wbH(id), pr = max(fwidth(r.y), 1e-4);
+          // rounded stones: each a little different in tone, lit on its upper edge, with sandy mortar between
+          f += (vec2(wbH(id + 5.3), wbH(id + 9.1)) - 0.5) * 0.05; float e = 0.5 - length(max(abs(f) - vec2(0.26, 0.24), 0.0)) * 2.05, seen = 1.0 - smoothstep(0.12, 0.45, pr);
+          float stone = smoothstep(0.02, 0.02 + max(0.07, pr * 1.2), e);
+          vec3 rc = roadC * (0.84 + h1 * 0.36) * (h1 > 0.86 ? vec3(1.14, 1.04, 0.94) : vec3(1.0)) * (1.0 + (wbN(P * 6.0) - 0.5) * 0.16 * near);
+          rc *= 1.0 + smoothstep(0.30, 0.02, e) * dot(f, vec2(-0.55, -0.85)) * 0.5;
+          rc = mix(mix(roadC * 0.62, vec3(0.30, 0.27, 0.21), 0.35), rc, stone); rc = mix(roadC * 0.97, rc, seen);
+          // the edge follows whole stones, with trodden earth where the grass gives way
+          float rag = (h1 - 0.5) * 0.24 * seen, edge = rd + rag, aa = max(fwidth(rd), 0.015);
+          float earth = smoothstep(0.20, 0.42, rd + (wbN(P * 1.7) - 0.5) * 0.30);
+          c = mix(c, vec3(0.255, 0.185, 0.11) * (0.85 + wbN(P * 5.0) * 0.35), earth * 0.72 * (1.0 - sd * 0.8));
+          c = mix(c, rc, smoothstep(0.50 - aa, 0.50 + aa, edge));
         }
         // sand: wind ripples and grain
         c *= 1.0 + sd * (sin(P.x * 1.4 + P.y * 0.3 + wbN(P * 0.3) * 4.0) * 0.035 + (wbH(floor(P * 7.0)) - 0.5) * 0.06 * near);

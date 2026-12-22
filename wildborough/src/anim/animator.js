@@ -184,6 +184,7 @@ export class Animator {
       this.cur.add('spine', s * 0.25); this.cur.add('shL', -s * 0.3, 0, s * 0.3); this.cur.add('shR', -s * 0.3, 0, -s * 0.3);
     }
     this.snap = false;
+    this.cur.free = !!this.placed && !(this.action && this.action !== 'hug' && this.actionW > 0.3); this.placed = false;
     this.applyLimits(this.cur);
     this.apply(this.cur, ctx);
     this.updateFace(dt, ctx);
@@ -195,7 +196,7 @@ export class Animator {
       if (ctx.grounded === false) return this.air(p, ctx);
       return this.locomotion(p, dt, ctx);
     }
-    if (base === 'drive' || base === 'ride' || base === 'passenger' || base === 'sit' || base === 'bench' || base === 'groundsit') return this.seated(p, base, ctx);
+    if (base === 'drive' || base === 'ride' || base === 'passenger' || base === 'sit' || base === 'bench' || base === 'swing' || base === 'groundsit') return this.seated(p, base, ctx);
     if (base === 'swim') return this.swim(p, dt, ctx);
     if (base === 'climb') return this.climb(p, dt, ctx);
     if (base === 'glide') return this.glide(p, ctx);
@@ -285,15 +286,37 @@ export class Animator {
     p.set('head', -0.1 * r + 0.12 * f, 0, 0);
   }
 
+  /** Put a hand exactly on a point: s 'L'|'R', target in the body's own space (x to the left, y up from the root, z ahead),
+   *  hip = height of the hips, lean = forward lean of the back. Two-bone reach; stretches out straight if it's too far. */
+  reach(p, s, x, y, z, hip, lean = 0) {
+    const d = this.ch.dims, J = this.ch.J, L = this._sh || (this._sh = J.spine.position.y + J.chest.position.y + J['sh' + s].position.y), sz = J['sh' + s].position.z;
+    const a = d.uArm, b = this._fa || (this._fa = Math.max(0.05, -J.wrL.position.y - J.gripL.position.y)), c = Math.cos(lean), q = Math.sin(lean);
+    // the target as the shoulder sees it, once the lean is taken out
+    const ry = y - hip, tx = x - J['sh' + s].position.x, ty = ry * c + z * q - L, tz = z * c - ry * q - sz;
+    const D = clamp(Math.hypot(tx, ty, tz), Math.abs(a - b) + 0.02, a + b - 0.004), e = Math.PI - Math.acos(clamp((a * a + b * b - D * D) / (2 * a * b), -1, 1));
+    const py = -a - b * Math.cos(e), pz = b * Math.sin(e), rz = Math.asin(clamp(tx / -py, -0.98, 0.98)), rx = Math.atan2(tz, ty) - Math.atan2(pz, py * Math.cos(rz));
+    p.set('sh' + s, Math.atan2(Math.sin(rx), Math.cos(rx)), 0, rz); p.set('el' + s, -e, 0, 0); this.placed = true;
+  }
+
   seated(p, base, ctx) {
     const d = this.ch.dims, t = this.t, steer = ctx.steer || 0;
-    const seat = ctx.seatY !== undefined ? ctx.seatY : d.shin + d.ankleH - 0.02;
+    // seatY is the seat's own surface: the hips ride above it by the thickness of a thigh (they used to be sunk into it)
+    const seat = (ctx.seatY !== undefined ? ctx.seatY : d.shin + d.ankleH - 0.02) + (base === 'groundsit' ? 0 : d.limbR * 1.4);
     p.off(0, seat - d.legLen, 0);
-    const thigh = base === 'ride' ? -1.05 : -1.45, knee = base === 'ride' ? 0.95 : 1.4;
+    // ctx.knee: how far the shins fold down (a low car floor or a deck near the ground wants legs out in front)
+    const thigh = base === 'ride' ? (ctx.grip ? -1.5 : -1.05) : -1.45, knee = ctx.knee || (base === 'ride' ? (ctx.grip ? 1.3 : 0.95) : 1.4);
     for (const s of ['L', 'R']) { p.set('hip' + s, thigh, 0, (s === 'L' ? 1 : -1) * 0.07); p.set('kn' + s, knee, 0, 0); p.set('an' + s, -thigh - knee + 0.15, 0, 0); }
     const bump = Math.sin(t * 13) * 0.006 * Math.min(1, ctx.speed || 0);
     p.off(0, seat - d.legLen + bump, 0);
-    if (base === 'drive' || base === 'ride') {
+    if (ctx.grip && base !== 'swing' && base !== 'bench') {
+      // hands on the handlebars, the wheel, or round the driver's waist; they follow the steering
+      const [gx, gy, gz, turn = 0] = ctx.grip, lean = clamp((gz - 0.42) * 1.25, 0, 0.36);
+      p.set('spine', lean, steer * 0.06, 0); p.set('head', -lean * 0.8 - 0.04, steer * 0.25 + this.look[0] * 0.3, 0); p.rig(0, 0, clamp(-steer * (ctx.speed || 0) * 0.012, -0.12, 0.12));
+      for (const [s, k] of [['L', 1], ['R', -1]]) { const w = turn === 1 ? steer * 0.7 : 0; this.reach(p, s, k * gx * Math.cos(w), gy + k * gx * Math.sin(w) * 0.8, gz - (turn === 2 ? k * steer * 0.12 : 0), seat, lean); }
+    } else if (base === 'swing') {
+      p.set('spine', 0.03, 0, 0); p.set('head', this.look[1], this.look[0], 0);
+      for (const [s, k] of [['L', 1], ['R', -1]]) this.reach(p, s, k * 0.35, seat + 0.80, 0.0, seat, 0.03);
+    } else if (base === 'drive' || base === 'ride') {
       const fw = base === 'ride' ? -1.15 : -1.0;
       p.set('shL', fw + steer * 0.28, 0, this.minAb + 0.18); p.set('shR', fw - steer * 0.28, 0, -this.minAb - 0.18);
       p.set('elL', -0.55, 0, 0); p.set('elR', -0.55, 0, 0);
@@ -301,13 +324,17 @@ export class Animator {
       p.rig(0, 0, clamp(-steer * (ctx.speed || 0) * 0.012, -0.12, 0.12));
     } else if (base === 'groundsit') {
       // sitting on the grass: legs out in front, leaning back on both hands
-      for (const s of ['L', 'R']) { p.set('hip' + s, -1.45, 0, (s === 'L' ? 1 : -1) * 0.12); p.set('kn' + s, 0.35, 0, 0); p.set('an' + s, 0.1, 0, 0); }
+      // (legs lie on the ground; one knee drawn up when there's no slide to go down)
+      p.set('hipL', -1.57, 0, 0.12); p.set('knL', 0.03, 0, 0); p.set('anL', 0.12, 0, 0);
+      if (ctx.straight) { p.set('hipR', -1.57, 0, -0.12); p.set('knR', 0.03, 0, 0); p.set('anR', 0.12, 0, 0); } else { p.set('hipR', -2.0, 0, -0.14); p.set('knR', 0.92, 0, 0); p.set('anR', 0.98, 0, 0); }
       p.set('spine', -0.22 + Math.sin(t * 1.2) * 0.015, 0, 0); p.set('chest', -0.05, 0, 0);
       p.set('shL', 0.55, 0, this.minAb + 0.25); p.set('shR', 0.55, 0, -this.minAb - 0.25); p.set('elL', -0.1, 0, 0); p.set('elR', -0.1, 0, 0);
       p.set('head', 0.1 + this.look[1], this.look[0], 0);
     } else if (base === 'bench') {
-      p.set('shL', -0.35, 0, this.minAb + 0.1); p.set('shR', -0.35, 0, -this.minAb - 0.1); p.set('elL', -0.9, 0, 0); p.set('elR', -0.9, 0, 0);
-      p.set('spine', -0.06 + Math.sin(t * 1.6) * 0.01, 0, 0); p.set('head', this.look[1], this.look[0], 0);
+      const back = ctx.recline || 0; // lying back in a deck chair
+      // hands resting on the lap (they used to hover, palms up)
+      for (const [s, k] of [['L', 1], ['R', -1]]) this.reach(p, s, k * 0.115, seat + d.limbR * 1.9, 0.25 - back * 0.3, seat, -0.05 - back);
+      p.set('spine', Math.max(-0.4, -0.05 - back) + Math.sin(t * 1.6) * 0.01, 0, 0); if (back) p.set('chest', -0.05, 0, 0); p.set('head', this.look[1], this.look[0], 0);
     } else {
       p.set('shL', -0.45, 0, this.minAb + 0.12); p.set('shR', -0.45, 0, -this.minAb - 0.12);
       p.set('elL', -1.0, 0, 0); p.set('elR', -1.0, 0, 0);
@@ -420,8 +447,9 @@ export class Animator {
       p.set('spine', 0.05 + hit * 0.08, -0.15 * k, 0); p.set('head', -0.15 * k, 0.1, 0);
     } else if (a === 'hug') { // arms round each other, a little sway, head to one side
       const k = smooth(Math.min(1, at / 0.35)) * (1 - smooth(clamp((at - this.actionDur + 0.35) / 0.35, 0, 1))), sw = Math.sin(at * 2.6) * 0.1 * k;
-      p.set('shL', -1.35 * k, 0, ab * (1 - 0.7 * k)); p.set('shR', -1.35 * k, 0, -ab * (1 - 0.7 * k));
-      p.set('elL', -1.25 * k, 0, 0); p.set('elR', -1.25 * k, 0, 0); p.set('wrL', 0, 0, 0.2 * k); p.set('wrR', 0, 0, -0.2 * k);
+      // one arm over, one under, hands flat on the other's back
+      const D = this.ch.dims, sy = D.legLen + D.torsoL * 0.92; this.reach(p, 'L', 0.15, sy + 0.02, 0.66, D.legLen, 0.1); this.reach(p, 'R', -0.15, sy - 0.26, 0.66, D.legLen, 0.1);
+      for (const j of ['shL', 'shR', 'elL', 'elR']) { const i = JI[j] * 3, side = j === 'shL' ? ab : j === 'shR' ? -ab : 0; p.a[i] *= k; p.a[i + 2] = lerp(side, p.a[i + 2], k); }
       p.set('spine', 0.1 * k, sw, 0); p.set('head', 0.06 * k, 0.4 * k, 0.12 * k);
     } else if (a === 'think') { // hand to chin, head tilted
       const k = smooth(Math.min(1, at / 0.4)) * (1 - smooth(clamp((at - this.actionDur + 0.4) / 0.4, 0, 1)));
@@ -474,10 +502,10 @@ export class Animator {
     const lim = (j, k, lo, hi) => { const i = JI[j] * 3 + k; a[i] = clamp(a[i], lo, hi); };
     for (const s of ['L', 'R']) {
       const sg = s === 'L' ? 1 : -1;
-      lim('el' + s, 0, -2.5, 0.02); lim('el' + s, 1, 0, 0); lim('el' + s, 2, 0, 0);
+      lim('el' + s, 0, p.free ? -2.75 : -2.5, 0.02); lim('el' + s, 1, 0, 0); lim('el' + s, 2, 0, 0);
       lim('kn' + s, 0, -0.02, 2.55); lim('kn' + s, 1, 0, 0); lim('kn' + s, 2, 0, 0);
-      lim('sh' + s, 0, -3.1, 1.1);
-      if (sg > 0) lim('sh' + s, 2, ab, 2.9); else lim('sh' + s, 2, -2.9, -ab);
+      if (!p.free) lim('sh' + s, 0, -3.1, 1.1);
+      if (p.free) { /* hands placed on something: the solver already keeps these sensible */ } else if (sg > 0) lim('sh' + s, 2, ab, 2.9); else lim('sh' + s, 2, -2.9, -ab);
       lim('hip' + s, 0, -2.1, 0.9);
       if (sg > 0) lim('hip' + s, 2, -0.12, 0.8); else lim('hip' + s, 2, -0.8, 0.12);
       lim('an' + s, 0, -1.0, 1.0); lim('wr' + s, 0, -0.9, 0.9); lim('wr' + s, 2, -0.6, 0.6);

@@ -2,7 +2,8 @@
 // createBuilding(cfg) → { root, door:{x,z}, work:{x,z}, size:[w,d], height }
 import * as THREE from 'three';
 import { M, glowM, col, nightGlow } from '../render/materials.js';
-import { part, group, roundedBox, cyl, sphere, torus, cone, dome, arch, lathe } from './geo.js';
+import { part, group, roundedBox, cyl, sphere, torus, cone, dome, arch, lathe , lowSeg } from './geo.js';
+import { layUV } from '../render/surfaces.js';
 import { rng, pick } from '../core/util.js';
 
 const winCache = new Map();
@@ -49,7 +50,7 @@ export function createBuilding(cfg) {
   // foundation
   part(root, roundedBox(W + 0.6, 0.6, D + 0.6, 0.22), M('stone', 'stone'), { p: [0, 0.1, 0] });
   // walls
-  part(root, roundedBox(W, H, D, Math.min(0.6, W * 0.08)), M('porcelain', wallC), { p: [0, 0.4 + H / 2, 0] });
+  part(root, roundedBox(W, H, D, Math.min(0.6, W * 0.08)), M('plaster', wallC), { p: [0, 0.4 + H / 2, 0] });
   // floor bands & cornice
   for (let f = 1; f <= c.floors; f++) part(root, roundedBox(W + 0.2, 0.22, D + 0.2, 0.1), M('enamel', trimC), { p: [0, 0.4 + f * c.floorH - (f === c.floors ? 0 : 0.05), 0] });
   part(root, roundedBox(W + 0.16, 0.5, D + 0.16, 0.2), M('ceramic', trimC), { p: [0, 0.55, 0] }); // skirting
@@ -61,20 +62,53 @@ export function createBuilding(cfg) {
     s.moveTo(-hw, 0); s.quadraticCurveTo(-hw * 0.55, rh * 0.62, 0, rh); s.quadraticCurveTo(hw * 0.55, rh * 0.62, hw, 0); s.lineTo(-hw, 0);
     const g = new THREE.ExtrudeGeometry(s, { depth: D + 0.7, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.12, bevelSegments: 3, curveSegments: 16 });
     g.translate(0, 0, -(D + 0.7) / 2); g.computeVertexNormals();
+    // courses of tiles run down each slope; the flat ends and the underside stay plain
+    const run = []; for (let i = 0, px = 0, py = rh, L = 0; i <= 40; i++) { const t = 1 - i / 40, x = hw * (1 - t), y = 2 * t * (1 - t) * rh * 0.62 + t * t * rh; L += Math.hypot(x - px, y - py); px = x; py = y; run.push([x, L]); }
+    const down = (x) => { const a = Math.min(39.999, Math.abs(x) / hw * 40), i = Math.floor(a); return i >= 40 ? run[40][1] : run[i][1] + (run[i + 1][1] - run[i][1]) * (a - i); };
+    layUV(g, (x, y, z, nx, ny, nz) => (Math.abs(nz) > 0.9 || ny < 0 ? [-99, -99] : [z, down(x) + (x < 0 ? 40 : 0)]));
     part(root, g, roofM, { p: [0, top + 0.05, 0] });
+    // gable ends: the wall carries on up inside the roof's edge, with a tie beam and a king post
+    for (const sd of [1, -1]) {
+      const e = new THREE.Shape(), k = 0.86; e.moveTo(-hw * k, 0.1); e.quadraticCurveTo(-hw * 0.55 * k, rh * 0.62 * k + 0.04, 0, rh * k); e.quadraticCurveTo(hw * 0.55 * k, rh * 0.62 * k + 0.04, hw * k, 0.1); e.lineTo(-hw * k, 0.1);
+      const eg = new THREE.ExtrudeGeometry(e, { depth: 0.08, bevelEnabled: false, curveSegments: 14 }); eg.computeVertexNormals();
+      const end = group(root, { p: [0, top + 0.05, sd * (D / 2 + 0.46)], r: [0, sd > 0 ? 0 : Math.PI, 0] });
+      part(end, eg, M('plaster', wallC), { cast: false });
+      part(end, roundedBox(hw * 2 * k - 0.1, 0.16, 0.14, 0.04), M('enamel', trimC), { p: [0, 0.18, 0.06], cast: false });
+      { const at = 0.42 * hw, tq = 1 - at / (hw * k), py = (2 * tq * (1 - tq) * 0.62 + tq * tq) * rh * k * 1.0 - 0.02; for (const q of [-1, 1]) part(end, roundedBox(0.12, py - 0.2, 0.1, 0.03), M('enamel', trimC), { p: [q * at, 0.2 + (py - 0.2) / 2, 0.07], cast: false }); }
+      part(end, cyl(0.42, 0.42, 0.1, 24), windowM(c.glass), { p: [0, rh * 0.44, 0.08], r: [Math.PI / 2, 0, 0], cast: false }); part(end, torus(0.42, 0.07, 8, 24), M('brass'), { p: [0, rh * 0.44, 0.13], cast: false });
+      part(end, roundedBox(0.84, 0.045, 0.04, 0.01), M('brass'), { p: [0, rh * 0.44, 0.14], cast: false }); part(end, roundedBox(0.045, 0.84, 0.04, 0.01), M('brass'), { p: [0, rh * 0.44, 0.14], cast: false });
+    }
     part(root, cyl(0.16, 0.16, D + 1.0, 14), M('brass'), { p: [0, top + rh + 0.12, 0], r: [Math.PI / 2, 0, 0] });
-    // gable porthole
-    part(root, cyl(0.42, 0.42, 0.15, 24), windowM(c.glass), { p: [0, top + rh * 0.4, D / 2 + 0.33], r: [Math.PI / 2, 0, 0] });
-    part(root, torus(0.42, 0.07, 8, 24), M('brass'), { p: [0, top + rh * 0.4, D / 2 + 0.42] });
   } else if (c.roof === 'dome') {
     part(root, roundedBox(W + 0.3, 0.35, D + 0.3, 0.15), M('enamel', trimC), { p: [0, top + 0.1, 0] });
-    part(root, dome(1, 0, Math.PI * 2, 0, Math.PI / 2, 32, 12), roofM, { p: [0, top + 0.25, 0], s: [Math.min(W, D) * 0.45, Math.min(W, D) * 0.4, Math.min(W, D) * 0.45] });
+    const DR = Math.min(W, D) * 0.45, dg = layUV(dome(1, 0, Math.PI * 2, 0, Math.PI / 2, 40, 14).clone(), (x, y, z) => { const th = Math.acos(Math.min(1, Math.max(0, y))); return [(Math.atan2(z, x) + Math.PI) / (Math.PI * 2) * Math.round(Math.PI * 2 * DR / 0.46) * 0.46, th * DR]; });
+    part(root, dg, roofM, { p: [0, top + 0.25, 0], s: [Math.min(W, D) * 0.45, Math.min(W, D) * 0.4, Math.min(W, D) * 0.45] });
     part(root, cyl(0.12, 0.2, 0.8, 12), M('brass'), { p: [0, top + 0.25 + Math.min(W, D) * 0.4 + 0.3, 0] });
     part(root, sphere(0.25, 14, 10), M('brass'), { p: [0, top + 0.25 + Math.min(W, D) * 0.4 + 0.8, 0] });
   } else if (c.roof === 'barrel') {
-    part(root, cyl(1, 1, 1, 32, false), roofM, { p: [0, top, 0], r: [0, 0, Math.PI / 2], s: [Math.min(D / 2 + 0.4, 3) * 0.55, W + 0.7, (D / 2 + 0.4)] });
+    // a vault that springs from the wall tops, with a gabled end at each side (it used to be a whole barrel, whose lower
+    // half hung down over the end walls)
+    const rz = D / 2 + 0.45, ry = Math.min(D / 2 + 0.4, 3) * 0.62, len = W + 0.8, NS = lowSeg() ? 12 : 22;
+    const pos = [], nor = [], uv = [], idx = []; let L = 0, py = ry, pz = 0; const half = [];
+    for (let i = 0; i <= NS; i++) { const a = i / NS * Math.PI / 2, y = Math.cos(a) * ry, z = Math.sin(a) * rz; L += Math.hypot(y - py, z - pz); py = y; pz = z; half.push([y, z, L]); }
+    for (const sd of [1, -1]) { const o = pos.length / 3; half.forEach(([y, z, l], i) => { const ny = y / (ry * ry), nz = z / (rz * rz), m = Math.hypot(ny, nz); for (const sx of [-1, 1]) { pos.push(sx * len / 2, y, sd * z); nor.push(0, ny / m, sd * nz / m); uv.push(sx * len / 2, l + (sd < 0 ? 40 : 0)); } if (i) { const b = o + i * 2, t = b - 2; sd > 0 ? idx.push(t, b, t + 1, t + 1, b, b + 1) : idx.push(t, t + 1, b, t + 1, b + 1, b); } }); }
+    const vg = new THREE.BufferGeometry(); vg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); vg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); vg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); vg.setIndex(idx); vg.userData.suv = true;
+    part(root, vg, roofM, { p: [0, top + 0.06, 0] });
+    part(root, roundedBox(len, 0.2, rz * 2 + 0.1, 0.08), M('enamel', trimC), { p: [0, top + 0.02, 0] }); // eaves
+    part(root, cyl(0.12, 0.12, len + 0.2, 12), M('brass'), { p: [0, top + ry + 0.1, 0], r: [0, 0, Math.PI / 2] });
+    for (const sd of [1, -1]) {
+      const e = new THREE.Shape(); e.absellipse(0, 0, rz * 0.9, ry * 0.9, 0, Math.PI, false, 0); e.lineTo(rz * 0.9, 0);
+      const outer = new THREE.Shape(); outer.absellipse(0, 0, rz, ry, 0, Math.PI, false, 0); outer.lineTo(rz, 0);
+      const mk = (sh, d) => { const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 26 }); g.computeVertexNormals(); return g; };
+      const end = group(root, { p: [sd * (len / 2 - 0.1), top + 0.06, 0], r: [0, sd * Math.PI / 2, 0] });
+      part(end, mk(outer, 0.12), roofM); part(end, mk(e, 0.06), M('plaster', wallC), { p: [0, 0, 0.12], cast: false });
+      const rw = Math.min(0.5, ry * 0.3), wy = ry * 0.42; part(end, cyl(rw, rw, 0.1, 24), windowM(c.glass), { p: [0, wy, 0.19], r: [Math.PI / 2, 0, 0], cast: false }); part(end, torus(rw, 0.07, 8, 24), M('brass'), { p: [0, wy, 0.24], cast: false });
+      // a fan of glazing bars from the window to the arch, each cut to meet it
+      for (let i = 0; i < 7; i++) { const a = (i + 0.5) / 7 * Math.PI, dx = Math.cos(a), dy = Math.sin(a), A = rz * 0.9, B = ry * 0.9, qa = dx * dx / A / A + dy * dy / B / B, qb = 2 * wy * dy / B / B, qc = wy * wy / B / B - 1, far = (-qb + Math.sqrt(qb * qb - 4 * qa * qc)) / (2 * qa), r0 = rw + 0.06, l = far - r0; if (l > 0.12) part(end, roundedBox(l, 0.09, 0.06, 0.02), M('enamel', trimC), { p: [dx * (r0 + l / 2), wy + dy * (r0 + l / 2), 0.2], r: [0, 0, a], cast: false }); }
+    }
   } else if (c.roof === 'cone') {
-    part(root, cone(Math.max(W, D) * 0.68, Math.max(W, D) * 0.75, 28), roofM, { p: [0, top + Math.max(W, D) * 0.37, 0] });
+    const CR = Math.max(W, D) * 0.68, CH = Math.max(W, D) * 0.75, CL = Math.hypot(CR, CH);
+    part(root, layUV(cone(CR, CH, 32).clone(), (x, y, z, nx, ny) => { if (ny < -0.9) return [-99, -99]; const k = (CH / 2 - y) / CH; return [(Math.atan2(z, x) + Math.PI) * CR * 0.6, k * CL]; }), roofM, { p: [0, top + Math.max(W, D) * 0.37, 0] });
     part(root, sphere(0.22), M('brass'), { p: [0, top + Math.max(W, D) * 0.76, 0] });
   } else { // flat with parapet
     part(root, roundedBox(W + 0.3, 0.6, D + 0.3, 0.2), M('roof', roofC), { p: [0, top + 0.2, 0] });

@@ -933,3 +933,24 @@ Two scripted players explored a fresh game four times over with nobody telling t
 * **Meteor showers:** "Too slow" and "no more star fragments" are said once, not on every press.
 * Tests: `tools/coop-headless/t48.mjs` (29 checks), `camaudit.mjs` (camera angles round every building), `opening.mjs` (the exploring players).
 
+## Round 47: definition – surfaces, brass and bodies that fit (Dec 2026)
+
+No new things, only a closer look at everything already here.
+
+* **Surfaces** (`src/render/surfaces.js`): the shared materials now have a surface of their own, drawn in the shader (no textures to
+  load): wood grain that follows each plank, speckled stone, leafy trees and hedges, scored block walls, scalloped roof tiles, plaza
+  paving, mown felt, court paint and basketwork. Each fades to its average colour with distance, so nothing shimmers. Pieces carry
+  their own coordinates in metres (`surfaceUV`, or `layUV` to lay a pattern out by hand); they survive the town being merged.
+* **Brass is brass.** `M('brass')`, `M('darkMetal')` and `M('ink')` fell back to ivory, so every rail, rim and hinge came out cream.
+* **Roads and plaza:** rounded cobbles with sandy joints and a ragged stone edge onto trodden earth, instead of a blur into the grass.
+* **Rebuilt models:** gable ends with a tie beam and round window, vaulted roofs that spring from the walls (they were whole barrels
+  hanging down over the ends), market stalls with sloping scalloped awnings and crates of produce, a balloon of sixteen sewn gores
+  with a wicker basket, the lighthouse's door, stair windows, gallery and lantern room, mini-golf lanes with timber kerbs, tee mats
+  and number markers, woven court nets, and a proper sling deck chair. Rocks lost their seam and clouds their white facets.
+* **Bodies fit the world:** feet were planted on the terrain hidden under a floor, so everyone stood 11 to 31 cm deep in the plaza,
+  the pier and the courts. Seats ignored the thickness of a leg, so everyone sat sunk into them. Hands now go exactly where they
+  should (`Animator.reach`): swing ropes, handlebars, the wheel, the lap, round each other in a hug. The swing leans back and forth
+  instead of sideways, sliders lie along the chute, and grass no longer grows through the picnic blanket.
+* **Cost:** about 7 to 10% more per frame in town in a software renderer, nothing measurable in the forest.
+* Tests: `tools/coop-headless/t49.mjs` (17 checks) and `fitaudit.mjs`.
+

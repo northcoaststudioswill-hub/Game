@@ -9,6 +9,7 @@ import { createProp } from '../gen/props.js';
 import { createTree, createShrub, createRock, createFlowers, createGrass, createCrystal } from '../gen/nature.js';
 import { bakeStatic, group, lowPoly } from '../gen/geo.js';
 import { rng, dist, segDist, smoothstep } from '../core/util.js';
+import { layUV } from '../render/surfaces.js';
 import { M } from '../render/materials.js';
 
 export const PROP_COLLIDE = { fountain: ['circle', 3.4, 1.0], picnicTable: ['box', 0.95, 0.95, 0.8], telescope: ['circle', 0.3, 1.7], birdbath: ['circle', 0.5, 0.98], deckChair: ['box', 0.32, 0.55, 0.9], board: ['box', 1.1, 0.3, 2.5], bench: ['box', 1.0, 0.35, 0.9], lamppost: ['circle', 0.25, 4], planter: ['box', 1.0, 0.5, 0.7], mailbox: ['circle', 0.3, 1.3], stall: ['box', 1.2, 0.6, 1.0], signpost: ['circle', 0.15, 2.5], crate: ['box', 0.42, 0.42, 0.72], barrel: ['circle', 0.42, 0.9], fence: ['box', 1.55, 0.1, 1.1], tablet: ['box', 0.8, 0.25, 2.3], column: ['circle', 0.55, 5], ruinArch: null, obelisk: ['box', 1.2, 1.2, 8], gate: ['box', 5.5, 1.0, 9], lighthouse: ['circle', 3.2, 20], raceFlag: ['circle', 0.1, 3], pier: null, cafeTable: ['circle', 1.0, 0.95], hedge: ['box', 1.5, 0.45, 1.0], flowerbed: ['box', 1.25, 0.55, 0.32], mast: ['circle', 0.14, 5.3], streetTree: ['circle', 0.8, 0.5], washline: null, bunting: null, fountainWater: null };
@@ -171,7 +172,7 @@ export function createWorld(scene) {
     occupied.push([x, z, type === 'lighthouse' ? 6 : type === 'gate' ? 8 : 2]);
   }
   // plaza: porcelain tile disc
-  const plaza = new THREE.Mesh(new THREE.CylinderGeometry(15, 15.4, 0.3, 64), M('ceramic', 'cream'));
+  const plaza = new THREE.Mesh(layUV(new THREE.CylinderGeometry(15, 15.4, 0.3, 64), (x, y, z) => [x, z]), M('paving', 'cream'));
   plaza.position.set(6, 4.0, 10); plaza.receiveShadow = true; staticG.add(plaza);
   for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(6 + i * 3.6, 0.18, 6, 64), M('ceramic', ['terracotta', 'teal', 'mustard'][i])); r.rotation.x = Math.PI / 2; r.position.set(6, 4.16, 10); staticG.add(r); }
   col.add({ type: 'circle', x: 6, z: 10, r: 15, y0: 3, y1: 4.15, walkable: true, ghost: true });
@@ -247,6 +248,7 @@ export function createWorld(scene) {
 
   // ---- ground cover: dense grass + wildflowers near players, kept off buildings, props, plaza and paving
   const blocked = (x, z) => {
+    if (Math.hypot(x + 13, z - 64) < 2.1) return true; // the picnic blanket
     if (dist(x, z, 6, 10) < 15.8 || dist(x, z, -132, -184) < 21.2) return true;
     for (const [bx, bz, hx, hz] of COMMONS.bare) if (Math.abs(x - bx) < hx && Math.abs(z - bz) < hz) return true;
     const list = col.grid.get(col.key(Math.floor(x / 16), Math.floor(z / 16))); if (!list) return false;

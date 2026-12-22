@@ -155,7 +155,7 @@ const first = firstName;
 // seats you can sit on: how far forward of the piece's centre you sit
 /** What a piece of furniture costs you: Maker perk and town standing take a little off. */
 export const furnCost = (g, def) => Math.round(def.cost * (g.skills && g.skills.any('thrift') ? 0.9 : 1) * (g.standing ? g.standing.discount() : 1));
-export const SEATS = { logBench: 0.05, stumpStool: 0, sofa: 0.05, sectional: 0.1, armchair: 0.05, chair: 0.03, pouf: 0, windowSeat: 0, wickerChair: 0.03, deckChair: 0.1, cosyRocker: 0.05, moonChair: 0.08 };
+export const SEATS = { logBench: 0.05, stumpStool: 0, sofa: 0.05, sectional: 0.1, armchair: 0.05, chair: 0.03, pouf: 0, windowSeat: 0, wickerChair: 0.03, deckChair: 0, cosyRocker: 0.05, moonChair: 0.08 };
 const SHOWS = ['“Kettle & Crumb”: tonight the judges taste eleven identical scones.', '“Coast Watch”: forty minutes of a lighthouse. You watch all of it.', 'The Valley Wireless film hour: a detective, a fog, a missing teapot.', '“Mossback Derby” highlights. The winner crossed the line on Tuesday.', 'A cooking show. Now you\'re hungry.', '“Antiques Up the Lane”: someone\'s gravy boat turns out to be priceless.', 'The weather, read very slowly by a man in a jumper.'];
 const BOOKS = [['The Humming Valley', 'Marguerite\'s margin notes argue with the author on every page.'], ['A Field Guide to Small Brown Birds', 'All of them are, apparently, different.'], ['Forty Soups', 'Soup thirty-one is just soup twelve with a hat on.'], ['The Lighthouse Keeper\'s Almanac', 'Tide tables, and a surprisingly moving chapter about fog.'], ['Glaze & Kiln', 'How the old potters got that particular teal.'], ['The Spire Singers', 'A novel. Everyone is in love with the wrong person until chapter nine.'], ['Knots for Every Occasion', 'You learn one and immediately forget it.'], ['Letters from the Far Coast', 'Somebody\'s aunt had a much more exciting life than they let on.']];
 const PARTY_LINES = { low: ['It\'s… cosy! Very roomy. Lots of floor.', 'You\'ll have it lovely in no time.'], mid: ['What a charming room. Is that new?', 'I could get used to evenings here.'], high: ['I\'m telling everyone about this house.', 'Every corner has something to look at. Wonderful.', 'This is the best-dressed room in the valley.'] };
@@ -365,7 +365,7 @@ export class HomeDecor {
   sit(p, it) {
     const o = this.home.origin, r = it.rec, wide = r.t === 'sofa' || r.t === 'sectional', lat = wide ? (p.slot ? 0.45 : -0.45) : 0, f = SEATS[r.t];
     const cs = Math.cos(r.rot), sn = Math.sin(r.rot);
-    this.game.cozy.sitAt(p, { x: o.x + r.x + cs * lat + sn * f, z: o.z + r.z - sn * lat + cs * f, rot: r.rot, y: 0, out: 1.0 }, it.cols[0]);
+    this.game.cozy.sitAt(p, { x: o.x + r.x + cs * lat + sn * f, z: o.z + r.z - sn * lat + cs * f, rot: r.rot, y: 0, out: 1.0, ...(r.t === 'deckChair' ? { seatY: 0.33, recline: 0.42 } : {}) }, it.cols[0]);
   }
   /** Trophies shown in the trophy cabinet: [name, earned, how]. */
   trophies() {

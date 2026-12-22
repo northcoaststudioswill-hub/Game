@@ -17,7 +17,7 @@ PROPS.forEach(([t, x, z, rot]) => { if (!SEATS.includes(t)) return; const c = PR
 ck(worst < 0.06, `no bench, deck chair or picnic table has a leg in the air (worst ${worst.toFixed(2)} m ${worstAt})`);
 ck(sunkMax < 0.4, `none digs more than 0.4 m into the hillside (deepest ${sunkMax.toFixed(2)} m)`);
 // 2. the seat height the players use is the height the bench is drawn at
-const bad = g.cozy.benches.filter((b) => Math.abs(b.y - (propBaseY(H, PROPS[b.i][0], b.x, b.z, b.rot) + (b.solo ? 0.05 : 0))) > 1e-6);
+const bad = g.cozy.benches.filter((b) => Math.abs(b.y - (propBaseY(H, PROPS[b.i][0], b.x, b.z, b.rot) )) > 1e-6);
 ck(bad.length === 0 && g.cozy.benches.length > 10, `every bench seat sits at the bench's own height (${g.cozy.benches.length} benches)`);
 const pubBad = g.yard.list.filter((it) => it.pub && Math.abs(it.y - (propBaseY(H, 'picnicTable', it.rec.x, it.rec.z, it.rec.rot) + 0.03)) > 1e-6);
 ck(pubBad.length === 0, 'every public picnic table seats people at its own height');

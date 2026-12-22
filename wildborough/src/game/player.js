@@ -201,13 +201,13 @@ export class Player {
     const ctx = { speed: this.mode === 'swim' ? hs : hs, grounded: this.grounded || this.mode === 'swim', vy: this.vel.y, turn, crouch: this.windup > 0 ? 1 : 0, carry: !!this.carry || !!(this.dTray && this.dTray.length) };
     ctx.state = this.mode === 'swim' ? 'swim' : this.mode === 'glide' ? 'glide' : 'loco';
     if (this.emote === 'balloon') { ctx.state = 'loco'; ctx.grounded = true; ctx.speed = 0; ctx.vy = 0; }
-    if (this.emote === 'sit' || this.emote === 'slide') { ctx.state = 'groundsit'; ctx.seatY = 0.14; ctx.speed = 0; }
+    if (this.emote === 'sit' || this.emote === 'slide') { ctx.state = 'groundsit'; ctx.seatY = 0.14; ctx.speed = 0; ctx.straight = this.emote === 'slide'; }
     if (this.emote === 'kneel') { ctx.state = 'groundsit'; ctx.seatY = 0.14; ctx.speed = 0; }
-    if (this.emote === 'bench' || this.emote === 'swing' || this.emote === 'spin' || this.emote === 'stool') { ctx.state = 'bench'; ctx.seatY = 0.46; ctx.speed = 0; }
+    if (this.emote === 'bench' || this.emote === 'swing' || this.emote === 'spin' || this.emote === 'stool') { ctx.state = this.emote === 'swing' ? 'swing' : 'bench'; ctx.seatY = this.benchAt && this.benchAt.b.seatY || 0.46; ctx.speed = 0; if (this.emote === 'spin') ctx.knee = 0.62; if (this.benchAt && this.benchAt.b.recline) { ctx.recline = this.benchAt.b.recline; ctx.knee = 0.85; } }
     if (this.grounded && this.loc === 'world' && hs < 3) {
       const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), w = this.ch.dims.hipW / 2;
-      ctx.groundL = clamp(world.height(p.x + c * w, p.z - sn * w) - p.y, -0.3, 0.3);
-      ctx.groundR = clamp(world.height(p.x - c * w, p.z + sn * w) - p.y, -0.3, 0.3);
+      ctx.groundL = clamp(g.groundAt(p.x + c * w, p.z - sn * w, p.y + 0.05, this.loc) - p.y, -0.3, 0.3);
+      ctx.groundR = clamp(g.groundAt(p.x - c * w, p.z + sn * w, p.y + 0.05, this.loc) - p.y, -0.3, 0.3);
     }
     if (this.prompt && !frozen) { const q = typeof this.prompt.it.pos === 'function' ? this.prompt.it.pos() : this.prompt.it.pos; if (q) { const a = wrapAngle(Math.atan2(q.x - p.x, q.z - p.z) - this.yaw); if (Math.abs(a) < 1.3) ctx.lookAt = [a, 0]; } }
     // left standing for a while, each character falls into their own little habits
@@ -246,7 +246,7 @@ export class Player {
       if (s.pressed.up) RL.tune(this, v);
     }
     this.speed = Math.abs(v.speed);
-    this.anim.update(dt, { state: seat.pose === 'drive' ? 'drive' : seat.pose === 'ride' ? 'ride' : 'passenger', steer: driver ? v.steer : 0, speed: this.speed, seatY: seat.seatY + (v.type === 'scooter' ? 0.12 : 0.02) });
+    this.anim.update(dt, { state: seat.pose === 'drive' ? 'drive' : seat.pose === 'ride' ? 'ride' : 'passenger', steer: driver ? v.steer : 0, speed: this.speed, seatY: seat.seatY + (v.type === 'scooter' ? 0.07 : -0.03), knee: v.spec && v.spec.knee, grip: v.isMount ? null : driver && this.vehicle.seat === 0 ? v.spec.hands : v.spec.hold || null });
     // follow seat
     seat.node.updateWorldMatrix(true, false);
     const m = seat.node.matrixWorld;

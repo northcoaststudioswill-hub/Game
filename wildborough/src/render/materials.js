@@ -1,6 +1,7 @@
 // ENAMEL FRONTIER – centralized material library.
 // Every surface in the game comes from M(kind, color). Materials are cached and shared.
 import * as THREE from 'three';
+import { surfaceShader } from './surfaces.js';
 
 export const PALETTE = {
   // Core palette
@@ -47,7 +48,8 @@ const SEASON_SNOW = `{
   float s = smoothstep(0.25, 0.75, dot(normal, wbUp)) * seasonSnow;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.91, 0.96), s * 0.88);
 }`;
-function addRim(mat, strength, tint = '#FFF4E0', season = '') {
+function addRim(mat, strength, tint = '#FFF4E0', season = '', surf = '') {
+  if (surf) mat.userData.surf = surf;
   mat.userData.rim = { value: strength };
   mat.userData.rimColor = { value: new THREE.Color(tint) };
   mat.onBeforeCompile = (sh) => {
@@ -61,8 +63,9 @@ function addRim(mat, strength, tint = '#FFF4E0', season = '') {
          outgoingLight += rimColor * wbFr * rimStrength * (0.35 + 0.65 * diffuseColor.rgb);
          #include <opaque_fragment>`);
     if (season) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (season === 'veg' ? SEASON_VEG : '') + SEASON_SNOW);
+    if (surf) surfaceShader(sh, surf); // after the season text is in place, so the pattern is painted first and snow lies on top
   };
-  mat.customProgramCacheKey = () => 'rim' + season;
+  mat.customProgramCacheKey = () => 'rim' + season + '/' + surf;
   return mat;
 }
 
@@ -70,14 +73,20 @@ const KINDS = {
   porcelain: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.62, metalness: 0 }), 0.32),
   ceramic: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.32, metalness: 0, envMapIntensity: 0.8 }), 0.28),
   enamel: (c) => addRim(new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.28, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.18, envMapIntensity: 0.9 }), 0.22),
-  roof: (c) => addRim(new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.28, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.18, envMapIntensity: 0.9 }), 0.22, '#FFF4E0', 'snow'),
+  roof: (c) => addRim(new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.28, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.18, envMapIntensity: 0.9 }), 0.22, '#FFF4E0', 'snow', 'roof'),
   brass: (c) => new THREE.MeshStandardMaterial({ color: c || PALETTE.brass, roughness: 0.38, metalness: 0.85, envMapIntensity: 1.0 }),
   darkMetal: (c) => new THREE.MeshStandardMaterial({ color: c || '#2E3138', roughness: 0.48, metalness: 0.7, envMapIntensity: 0.7 }),
   frosted: (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, metalness: 0, transparent: true, opacity: 0.78, envMapIntensity: 1.1 }),
   glass: (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.45, envMapIntensity: 1.4, clearcoat: 1 }),
-  vegetation: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0 }), 0.42, '#FFF0C8', 'veg'),
-  stone: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.86, metalness: 0 }), 0.18, '#FFF4E0', 'snow'),
-  wood: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0 }), 0.2),
+  vegetation: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0 }), 0.42, '#FFF0C8', 'veg', 'veg'),
+  stone: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.86, metalness: 0 }), 0.18, '#FFF4E0', 'snow', 'stone'),
+  wood: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0 }), 0.2, '#FFF4E0', '', 'wood'),
+  // outside walls, plaza paving, mini-golf felt, painted courts and basketwork (patterns in surfaces.js)
+  plaster: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.62, metalness: 0 }), 0.3, '#FFF4E0', '', 'plaster'),
+  paving: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0, envMapIntensity: 0.7 }), 0.14, '#FFF4E0', '', 'paving'),
+  felt: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, metalness: 0, envMapIntensity: 0.4 }), 0.1, '#FFF4E0', '', 'felt'),
+  court: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.78, metalness: 0, envMapIntensity: 0.5 }), 0.08, '#FFF4E0', '', 'court'),
+  wicker: (c) => addRim(new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, metalness: 0 }), 0.2, '#FFF4E0', '', 'wicker'),
   emissive: (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.2, roughness: 0.4 }),
   glowGlass: (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9, roughness: 0.2, transparent: true, opacity: 0.85 }),
   unlit: (c) => new THREE.MeshBasicMaterial({ color: c }),
@@ -86,7 +95,10 @@ const KINDS = {
 
 const cache = new Map();
 /** M('enamel','terracotta') → shared material. Unknown colour names are treated as CSS colours. */
-export function M(kind, color = 'ivory', key = '') {
+// metals and ink carry their own colour: without this they fell back to ivory, so every brass rail and rim came out cream
+const OWN = new Set(['brass', 'darkMetal', 'ink']);
+export function M(kind, color, key = '') {
+  if (color === undefined && !OWN.has(kind)) color = 'ivory';
   const k = kind + '|' + color + '|' + key;
   let m = cache.get(k);
   if (!m) {

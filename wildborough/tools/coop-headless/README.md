@@ -196,3 +196,9 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
   hides them. `VERBOSE=1` names each spot, and `PROPS=cafeTable,stall,streetTree` looks round those instead. Trees out in the wild aren't checked. Give each run a few ids and run them side by side; all at once takes 80 s.
 - `t48.mjs` (29 checks): this round's fixes.
 - `t41.mjs` fails now and then (5 of 32 runs on the round 45 code): the Mayor can be called away before he sits down.
+
+## Round 47: bodies that fit
+
+- `fitaudit.mjs [filter]`: uses every kind of seat, ride and court, then prints the gap between body and seat and between shoe and
+  ground. Ground gaps near 0 are right; a big seat gap on a picnic table only means the bench ends before mid-thigh.
+- `t49.mjs` (17 checks): shoes on six surfaces, the swing, the scooter, the deck chair, no broken positions, roof tiles, brass.

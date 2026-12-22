@@ -590,8 +590,14 @@ F.birdcage = (g, c) => {
   const bird = group(g, { p: [0, 1.34, 0] }); part(bird, sphere(0.06, 10, 8), M('porcelain', 'butter'), { s: [1, 0.9, 1.3] }); part(bird, sphere(0.04, 8, 6), M('porcelain', 'butter'), { p: [0, 0.05, 0.05] }); part(bird, sphere(0.012, 6, 4), M('enamel', 'coral'), { p: [0, 0.05, 0.09] }); bird.userData.swing = true;
 };
 F.deckChair = (g, c) => {
-  const m = M('wood', 'sand'); for (const s of [-1, 1]) { part(g, roundedBox(0.04, 0.04, 1.1, 0.01), m, { p: [s * 0.28, 0.35, 0], r: [0.45, 0, 0] }); part(g, roundedBox(0.04, 0.04, 0.8, 0.01), m, { p: [s * 0.28, 0.3, 0.1], r: [-0.6, 0, 0] }); }
-  for (let i = 0; i < 5; i++) part(g, roundedBox(0.52, 0.015, 0.2, 0.005), M('ceramic', i % 2 ? 'white' : (c.color || 'coral')), { p: [0, 0.18 + i * 0.12, -0.42 + i * 0.19], r: [0.5 - i * 0.1, 0, 0] });
+  // two crossed frames with a length of striped canvas slung between them: low at the seat, long up the back
+  const m = M('wood', 'honey'), bar = (y, z, r = 0.02) => part(g, cyl(r, r, 0.6, 8), m, { p: [0, y, z], r: [0, 0, Math.PI / 2] });
+  const rail = (s, y0, z0, y1, z1, x) => part(g, roundedBox(0.035, 0.05, Math.hypot(y1 - y0, z1 - z0) + 0.04, 0.012), m, { p: [s * x, (y0 + y1) / 2, (z0 + z1) / 2], r: [Math.atan2(y0 - y1, z1 - z0), 0, 0] });
+  for (const s of [-1, 1]) { rail(s, 1.08, -0.56, 0.03, 0.34, 0.3); rail(s, 0.03, -0.46, 0.44, 0.44, 0.26); part(g, cyl(0.022, 0.022, 0.08, 8), M('brass'), { p: [s * 0.29, 0.27, 0.13], r: [0, 0, Math.PI / 2], cast: false }); }
+  bar(1.07, -0.56); bar(0.44, 0.43); bar(0.05, -0.44); bar(0.05, 0.32);
+  const sag = [[0.45, 0.43], [0.37, 0.28], [0.325, 0.10], [0.33, -0.08], [0.42, -0.24], [0.60, -0.36], [0.83, -0.46], [1.07, -0.55]];
+  for (let k = 0; k < 5; k++) for (let i = 0; i < sag.length - 1; i++) { const [y0, z0] = sag[i], [y1, z1] = sag[i + 1]; part(g, roundedBox(0.101, 0.014, Math.hypot(y1 - y0, z1 - z0) + 0.012, 0.005), M('ceramic', k % 2 ? 'white' : (c.color || 'coral')), { p: [(k - 2) * 0.1, (y0 + y1) / 2, (z0 + z1) / 2], r: [Math.atan2(y0 - y1, z1 - z0), 0, 0], cast: k === 2 }); }
+  part(g, capsule(0.055, 0.34, 4, 10), M('ceramic', c.color || 'coral'), { p: [0, 0.98, -0.47], r: [0, 0, Math.PI / 2] }); // head roll
 };
 F.palmPot = (g, c) => {
   pot(g, c.color || 'terracotta', 0.3, 0.45);

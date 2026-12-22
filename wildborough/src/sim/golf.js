@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { COMMONS } from '../world/layout.js';
 import { M } from '../render/materials.js';
-import { part, group, roundedBox, cyl, sphere } from '../gen/geo.js';
+import { part, group, roundedBox, cyl, sphere, torus } from '../gen/geo.js';
 import { fmtMoney } from '../core/util.js';
 
 const R = 0.085, MAXS = 8, FEE = 5;
@@ -27,8 +27,9 @@ export class Golf {
     this.ox = ox; this.oz = oz;
     const root = group(game.scene, { p: [ox, y, oz], name: 'golf' });
     HOLES.forEach((h, hi) => {
-      const felt = M('ceramic', h.color), wall = M('porcelain', 'cream');
+      const felt = M('felt', h.color === 'mint' ? '#7FB98F' : '#93B56C'), wall = M('wood', 'clay'), cap = M('enamel', 'cream');
       for (const [x0, z0, x1, z1] of h.rects) part(root, roundedBox(x1 - x0, 0.05, z1 - z0, 0.01), felt, { p: [(x0 + x1) / 2, 0.03 + hi * 0.0004, (z0 + z1) / 2], cast: false });
+      for (const [x0, z0, x1, z1] of h.rects) W.col.add({ type: 'box', x: ox + (x0 + x1) / 2, z: oz + (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, y0: y - 1, y1: y + 0.055, walkable: true, ghost: true });
       const inside = (x, z) => h.rects.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
       // kerbs along the outline of the union of rectangles
       for (const [x0, z0, x1, z1] of h.rects) for (const [ax, az, bx, bz, nx, nz] of [[x0, z0, x1, z0, 0, -1], [x0, z1, x1, z1, 0, 1], [x0, z0, x0, z1, -1, 0], [x1, z0, x1, z1, 1, 0]]) {
@@ -36,14 +37,17 @@ export class Golf {
         for (let k = 0; k <= n; k++) {
           const t = (k + 0.5) / n, px = ax + (bx - ax) * t, pz = az + (bz - az) * t, open = k < n && !inside(px + nx * 0.1, pz + nz * 0.1);
           if (open && run === null) run = k;
-          if (!open && run !== null) { const a = run / n, b2 = k / n, cx = ax + (bx - ax) * (a + b2) / 2, cz = az + (bz - az) * (a + b2) / 2, l = len * (b2 - a) + 0.14; part(root, roundedBox(nx ? 0.14 : l, 0.2, nx ? l : 0.14, 0.04), wall, { p: [cx + nx * 0.07, 0.1, cz + nz * 0.07] }); run = null; }
+          if (!open && run !== null) { const a = run / n, b2 = k / n, cx = ax + (bx - ax) * (a + b2) / 2, cz = az + (bz - az) * (a + b2) / 2, l = len * (b2 - a) + 0.14; part(root, roundedBox(nx ? 0.14 : l, 0.19, nx ? l : 0.14, 0.03), wall, { p: [cx + nx * 0.07, 0.085, cz + nz * 0.07] }); part(root, roundedBox(nx ? 0.18 : l + 0.04, 0.045, nx ? l + 0.04 : 0.18, 0.02), cap, { p: [cx + nx * 0.07, 0.195, cz + nz * 0.07], cast: false }); run = null; }
         }
       }
-      h.meshes = h.blocks.map(([x0, z0, x1, z1]) => part(root, roundedBox(x1 - x0, 0.26, z1 - z0, 0.05), M('enamel', hi % 2 ? 'coral' : 'mustard'), { p: [(x0 + x1) / 2, 0.15, (z0 + z1) / 2] }));
-      part(root, cyl(0.13, 0.13, 0.012, 16), M('ink'), { p: [h.cup[0], 0.062, h.cup[1]], cast: false });
+      h.meshes = h.blocks.map(([x0, z0, x1, z1]) => part(root, roundedBox(x1 - x0, 0.26, z1 - z0, 0.05), M('wood', hi % 2 ? 'coral' : 'mustard'), { p: [(x0 + x1) / 2, 0.15, (z0 + z1) / 2] }));
+      // the cup's rim, a numbered marker by each tee, and the tee mat
+      part(root, torus(0.145, 0.018, 6, 24), M('porcelain', 'white'), { p: [h.cup[0], 0.064, h.cup[1]], r: [Math.PI / 2, 0, 0], cast: false });
+      part(root, cyl(0.13, 0.13, 0.012, 20), M('ink'), { p: [h.cup[0], 0.062, h.cup[1]], cast: false });
       part(root, cyl(0.012, 0.012, 1.1, 6), M('brass'), { p: [h.cup[0], 0.6, h.cup[1]] });
-      part(root, roundedBox(0.34, 0.2, 0.012, 0.02), M('enamel', 'coral'), { p: [h.cup[0] + 0.18, 1.02, h.cup[1]] });
-      part(root, cyl(0.1, 0.1, 0.01, 12), M('porcelain', 'white'), { p: [h.tee[0], 0.062, h.tee[1]], cast: false });
+      for (const [dx, dy, w2, h2] of [[0.1, 1.03, 0.18, 0.24], [0.24, 1.03, 0.12, 0.17], [0.33, 1.03, 0.08, 0.1]]) part(root, roundedBox(w2, h2, 0.014, 0.006), M('enamel', 'coral'), { p: [h.cup[0] + dx, dy, h.cup[1]], cast: dx < 0.2 }); part(root, sphere(0.03, 8, 6), M('brass'), { p: [h.cup[0], 1.16, h.cup[1]], cast: false });
+      part(root, roundedBox(0.72, 0.012, 0.72, 0.005), M('felt', '#3E7A5C'), { p: [h.tee[0], 0.06, h.tee[1]], cast: false }); part(root, cyl(0.06, 0.06, 0.012, 14), M('porcelain', 'white'), { p: [h.tee[0], 0.068, h.tee[1]], cast: false });
+      { const [x0, z0, x1, z1] = h.rects[0], mx = h.tee[0] - x0 < x1 - h.tee[0] ? x0 - 0.4 : x1 + 0.4, mz = h.tee[1]; part(root, cyl(0.03, 0.035, 0.5, 8), M('wood', 'clay'), { p: [mx, 0.25, mz] }); part(root, cyl(0.17, 0.17, 0.05, 20), M('enamel', 'midnight'), { p: [mx, 0.58, mz], r: [Math.PI / 2, 0, 0] }); part(root, torus(0.17, 0.02, 6, 20), M('brass'), { p: [mx, 0.58, mz], cast: false }); for (const sd of [-1, 1]) for (let k = 0; k <= hi; k++) part(root, sphere(0.024, 8, 6), M('porcelain', 'white'), { p: [mx + ((k % 3) - Math.min(hi, 2) / 2 + (hi > 2 && k > 2 ? (2 - (hi - 3)) / 2 : 0)) * 0.085, 0.58 + (hi > 2 ? (k < 3 ? 0.045 : -0.045) : 0), mz + sd * 0.028], cast: false }); }
     });
     // sign + putter rack at the entrance
     const sx = this.sx = ox - 1.6, sz = this.sz = oz + 6.2;

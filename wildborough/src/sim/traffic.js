@@ -77,7 +77,7 @@ export class Traffic {
       const far = !g.players.some((p) => p && p.loc === 'world' && Math.hypot(p.pos.x - v.x, p.pos.z - v.z) < 120);
       t.ch.root.visible = !far;
       if (far) continue;
-      t.anim.update(dt, { state: 'drive', steer: v.steer, speed: Math.abs(v.speed), seatY: seat.seatY + 0.02 });
+      t.anim.update(dt, { state: 'drive', steer: v.steer, speed: Math.abs(v.speed), seatY: seat.seatY - 0.03, knee: v.spec && v.spec.knee, grip: v.spec && v.spec.hands });
       seat.node.updateWorldMatrix(true, false);
       t.ch.root.position.setFromMatrixPosition(seat.node.matrixWorld);
       t.ch.root.quaternion.setFromRotationMatrix(seat.node.matrixWorld);
