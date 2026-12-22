@@ -91,6 +91,10 @@ export function cloneCharacter(c) {
   // one skeleton for the whole body
   const bones = Object.fromEntries(Object.entries(c.bones).map(([k, b]) => [k, map.get(b)]));
   const skeleton = new THREE.Skeleton(c.skeleton.bones.map(b => map.get(b)), c.skeleton.boneInverses.map(m => m.clone()));
+  // a copy of someone mid-move stands back at rest: his rig is measured from it, and a half turn copied as a quaternion comes
+  // back with x and z turned over, which put the copy head down under the floor
+  root.position.set(0, 0, 0); root.rotation.set(0, 0, 0);
+  for (const [n, p, q] of c.rest || []) { bones[n].position.copy(p); bones[n].quaternion.copy(q); }
   const meshes = [];
   root.traverse(o => {
     if (!o.isMesh) return;
@@ -101,7 +105,7 @@ export function cloneCharacter(c) {
   for (const [k, s] of Object.entries(c.sockets)) sockets[k] = s.isObject3D ? map.get(s) : { ...s, group: map.get(s.group), tip: map.get(s.tip), base: map.get(s.base) };
   const mat = Object.fromEntries(Object.entries(c.mat).map(([k, m]) => [k, made.get(m) || m]));
   return {
-    def: c.def, J: c.J, root, bones, skeleton, meshes, mat, wear, eyes: c.eyes ? c.eyes.map(e => map.get(e)) : null, gear: c.gear,
+    rest: c.rest, def: c.def, J: c.J, root, bones, skeleton, meshes, mat, wear, eyes: c.eyes ? c.eyes.map(e => map.get(e)) : null, gear: c.gear,
     sockets, cape: c.cape, ram: null, own: new Set(made.values()), info: { ...c.info, ms: Math.round(performance.now() - t0), copy: true },
   };
 }

@@ -290,6 +290,7 @@ function* buildSteps(def, opts = {}) {
   root.updateMatrixWorld(true);
   const info = { ms: Math.round(performance.now() - t0), tris: meshes.reduce((s, m) => s + m.geometry.index.count / 3, 0) };
   return {
+    rest: Object.entries(sk.bones).map(([n, b]) => [n, b.position.clone(), b.quaternion.clone()]),   // standing still, for copies (crowd.js)
     def, J, root, bones: sk.bones, skeleton: sk.skeleton, meshes, mat, wear, eyes, gear,
     sockets: gear.sockets, cape: gear.cape, ram: gear.ram, info, expr: hp.expr,
   };
