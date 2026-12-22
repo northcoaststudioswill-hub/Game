@@ -187,8 +187,8 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
   {
     // (on a shirt it is a round band that follows the neck; under plate it runs out wide, where the plate covers its edge)
     const mask = plated ? M.andS(U(0.004), M.slab(J.neck[1] - U(0.03), J.neck[1] + U(0.036)), M.cyl([0, 0, J.neck[2]], U(0.1)))
-      : M.andS(U(0.004), M.slab(-1, J.neck[1] + U(0.034)), M.ell([0, J.neck[1] + U(0.012), J.neck[2] + U(0.012)], [U(0.084), U(0.062), U(0.092)]));
-    plate('collar', { off: plated ? 0.0035 : 0.007, thick: plated ? 0.004 : 0.006, h: plated ? H : H * 0.8, mask, m: 'under', cover: false, flare: 0.003, flareW: 0.02, fixed: { chest: 0.5, neck: 0.5 }, box: bx([0, J.neck[1], J.neck[2]], [U(0.12), U(0.07), U(0.12)]) });
+      : M.andS(U(0.004), M.slab(-1, J.neck[1] + U(0.042)), M.ell([0, J.neck[1] + U(0.012), J.neck[2] + U(0.012)], [U(0.084), U(0.062), U(0.092)]));
+    plate('collar', { off: plated ? 0.0035 : 0.0085, thick: plated ? 0.004 : 0.006, h: plated ? H : H * 0.8, mask, m: 'under', cover: false, flare: 0.003, flareW: 0.02, fixed: plated ? { chest: 0.5, neck: 0.5 } : { chest: 0.65, neck: 0.35 }, box: bx([0, J.neck[1], J.neck[2]], [U(0.12), U(0.07), U(0.12)]) });
   }
   // ---------------- gorget
   if (want('gorget')) {

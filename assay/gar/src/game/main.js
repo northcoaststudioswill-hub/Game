@@ -3324,7 +3324,7 @@ const UPRIGHT = { spine: [4, 0, 0], neck: [0, 0, 0], head: [2, 0, 0] };   // kne
 // down on his knees where the ending wants him, whatever the fight left him doing
 function onKnees(f, pos, facing, pose = 'kneel') {
   f.hp = 0; f.lift = 0; f.air = f.hover = f.hovering = false; f.vy = f.spin = f.tiltP = f.tiltR = 0; f.state = 'cine'; f.action = null; f.pull = null; f.vel.set(0, 0, 0); f.move.set(0, 0);
-  if (pos) f.pos.copy(pos); f.facing = facing; f.poses = f.poses || posesFor(f.c); f.anim.stop(0.01); if (!f.lowered) { f.lowered = true; for (const k of ['kneel', 'bowed']) { const o = f.poses[k]; if (o?.hips) f.poses[k] = { ...o, hips: [o.hips[0], o.hips[1] - 0.08, o.hips[2]] }; } }   /* the kneel was measured in work clothes: in plate the knees stopped short of the ground */
+  if (pos) f.pos.copy(pos); f.facing = facing; f.poses = f.poses || posesFor(f.c); f.anim.stop(0.01);
   f.anim.override = pose === 'kneel' ? { ...f.poses.kneel, ...UPRIGHT } : f.poses[pose]; f.anim.force = true; f.place(); f.anim.replant(); f.anim.cape?.teleport();
 }
 // something that happens part way through a shot, and only while that shot is still up

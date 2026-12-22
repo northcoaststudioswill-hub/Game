@@ -67,12 +67,12 @@ function ownStand(st, id, keepFeet = false) {
 
 // poses for people who are not fighting: standing, kneeling, lying on the table, a hand raised
 export function posesFor(c) {
-  const J = c.J, ky = -J.thighR[1] * 0.42 + 0.045,   // knees on the floor, not in it
+  const J = c.J, ky = -J.thighR[1] * 0.42 - 0.072,   // knees on the floor, not in it and not over it (measured, in work clothes and in plate)
     lie = -(J.pelvis[1] - 0.13), u = (c.def?.height ?? 1.86) / 1.86, us = (v) => v.map(x => x * u);   // a child's reach is shorter
   const feet = { fR: { p: [-0.1, 0.086, 0], yaw: -7 }, fL: { p: [0.1, 0.086, 0.02], yaw: 7 } };
   const arms = { R: hand([-0.2, -0.56, 0.03], [0.05, -1, 0.12], [1, 0, 0], [-0.4, 0, -0.9]), L: hand([0.2, -0.56, 0.03], [-0.05, -1, 0.12], [-1, 0, 0], [0.4, 0, -0.9]), gripR: 0.35, gripL: 0.35 };
   const stand = { hips: [0, -0.01, 0], hipRot: [0, 0, 0], spine: [2, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], ...arms, ...feet };
-  const knees = { fR: { p: [-0.13, 0.15, -0.4], yaw: -6, pitch: 62, knee: [0, -1, 2] }, fL: { p: [0.13, 0.15, -0.42], yaw: 6, pitch: 62, knee: [0, -1, 2] } };   // toes on the floor, not in it
+  const knees = { fR: { p: [-0.13, 0.247 * u, -0.42 * u], yaw: -6, pitch: 62, knee: [0, -1, 2] }, fL: { p: [0.13, 0.247 * u, -0.44 * u], yaw: 6, pitch: 62, knee: [0, -1, 2] } };   // toes on the floor, not in it
   const P = {
     stand,
     // a straighter back, chin up: the Authority, the Wardens
@@ -91,12 +91,12 @@ export function posesFor(c) {
     post: { ...stand, spine: [-2, 0, 0], R: blade([-0.24, -0.34, 0.1], [0, 1, 0.04], [0, 0, 1], [-0.7, -0.4, -0.3]), gripR: 1 },
     kneel: { hips: [0, ky, 0.06], hipRot: [8, 0, 0], spine: [14, 0, 0], neck: [6, 0, 0], head: [8, 0, 0], R: hand([-0.2, -0.5, 0.2], [0, -0.6, 0.8], [1, 0, 0], [-0.6, -0.2, -0.5]), L: hand([0.2, -0.5, 0.2], [0, -0.6, 0.8], [-1, 0, 0], [0.6, -0.2, -0.5]), gripR: 0.4, gripL: 0.4, ...knees },
     // knelt and bent over, the head down
-    bowed: { hips: [0, ky - 0.04, 0.1], hipRot: [14, 0, 0], spine: [34, 0, 0], neck: [14, 0, 0], head: [22, 0, 0], R: hand([-0.18, -0.4, 0.34], [0, -1, 0.3], [1, 0, 0], [-0.6, -0.2, -0.5]), L: hand([0.18, -0.4, 0.34], [0, -1, 0.3], [-1, 0, 0], [0.6, -0.2, -0.5]), gripR: 0.7, gripL: 0.7, ...knees },
+    bowed: { hips: [0, ky, 0.1], hipRot: [14, 0, 0], spine: [34, 0, 0], neck: [14, 0, 0], head: [22, 0, 0], R: hand([-0.18, -0.4, 0.34], [0, -1, 0.3], [1, 0, 0], [-0.6, -0.2, -0.5]), L: hand([0.18, -0.4, 0.34], [0, -1, 0.3], [-1, 0, 0], [0.6, -0.2, -0.5]), gripR: 0.7, gripL: 0.7, ...knees },
     // down on one knee, head low: the right knee on the floor, the left foot planted ahead, a hand on that knee (the porters at a bell)
     bowed1: { hips: [0, ky, 0.02], hipRot: [4, 0, 0], spine: [24, 0, 0], neck: [12, 0, 0], head: [22, 0, 0], R: hand([-0.2, -0.52, 0.16], [0, -1, 0.2], [1, 0, 0], [-0.6, -0.2, -0.5]), L: hand([0.15, -0.42, 0.4], [0, -1, 0.35], [-1, 0, 0], [0.6, -0.2, -0.5]), gripR: 0.5, gripL: 0.75,
       fR: knees.fR, fL: { p: [0.15, 0.086, 0.4], yaw: 8, knee: [0, 0.6, 1] } },
     // folded on the grating, after the butt of the halberd
-    fold: { hips: [0, ky - 0.1, 0.16], hipRot: [24, 6, 0], spine: [44, 0, 6], neck: [12, 0, 0], head: [20, 10, 0], R: hand([-0.1, -0.2, 0.3], [0.6, -0.4, 0.4], [0, 1, 0], [-0.6, -0.2, -0.5]), L: hand([0.1, -0.22, 0.28], [-0.6, -0.4, 0.4], [0, 1, 0], [0.6, -0.2, -0.5]), gripR: 0.8, gripL: 0.8, ...knees },
+    fold: { hips: [0, ky - 0.012, 0.16], hipRot: [24, 6, 0], spine: [44, 0, 6], neck: [12, 0, 0], head: [20, 10, 0], R: hand([-0.1, -0.2, 0.3], [0.6, -0.4, 0.4], [0, 1, 0], [-0.6, -0.2, -0.5]), L: hand([0.1, -0.22, 0.28], [-0.6, -0.4, 0.4], [0, 1, 0], [0.6, -0.2, -0.5]), gripR: 0.8, gripL: 0.8, ...knees },
     // on his back on the table, under the lamp
     lie: { lieFlag: true, hips: [0, lie, -0.55], hipRot: [-88, 0, 0], spine: [-2, 0, 0], neck: [4, 0, 0], head: [6, 0, 0],
       // the arms laid along the sides, elbows down on the boards, palms flat by the thighs: let go, not held
@@ -1050,8 +1050,10 @@ export function makeRecall(renderer, ui, opts = {}) {
       shot([-6.1, 1.5, -1.3], [-8.1, 0.55, -3.0], 1.4);
       actors.seren.face = 'mask'; await narr('She does not open it. There is nobody in the ward tonight.');
       await narr('But she knows where it is now, and what it costs. And that on the day somebody opens it, there will have to be a name.', { score: [[0.3, () => cu('seren', { size: 0.56, to: [-8.5, 0.6, -2.4], a: 24, up: -0.05 })], [0.45, 'seren', { face: 'worry' }], [0.7, 'seren', { face: 'shut' }], [0.88, 'seren', { face: 'set' }]] });
-      pose('seren', 'stand'); look('seren', [-7.0, 1.4, -2.0]);
-      await wait(0.4); cu('seren', { size: 0.56, a: 18 });
+      // she gets up and turns from it, and is on her feet before the camera is put to her face
+      pose('seren', 'stand', 0.6); turn('seren', [-6.6, -1.4]); look('seren', [-6.6, 1.5, -1.4]);
+      shot([-5.6, 1.5, -1.0], [-7.9, 1.15, -3.0], 1.2);
+      await wait(1.3); cu('seren', { size: 0.56, a: 18 });
       await say('seren', 'Somebody will have to answer for it. Let it be somebody who knew.', { still: true, score: [[0, 'seren', { face: 'grief' }], [0.4, 'seren', { face: 'worry' }], [0.52, 'seren', { face: 'set', nod: 0.1 }], [0.55, () => push(0.84, 3)], [0.95, 'seren', { face: 'warm' }]], after: 0.7 });
       veil(true); await wait(1.0);
       await narr('Orin told me once that she had come asking about that line, weeks before I ever touched it. I thought he meant she was curious.');

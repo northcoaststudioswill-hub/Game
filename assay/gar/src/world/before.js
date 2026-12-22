@@ -242,7 +242,7 @@ export function buildSquare() {
     for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(80,50,20,${Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 2 + Math.random() * 18); } });
   pillarTex.repeat.set(2, 1); pillarTex.wrapS = THREE.RepeatWrapping;
   const pillar = cyl(0.62, 0.72, 16, new THREE.MeshBasicMaterial({ map: pillarTex, color: new THREE.Color('#fff6e0').multiplyScalar(1.05), toneMapped: false }), PX, 8, PZ, 32); pillar.castShadow = false; g.add(pillar);
-  for (let y = 0.8; y < 16; y += 1.6) g.add(cyl(0.76, 0.76, 0.12, ironM, PX, y, PZ, 32));
+  for (let y = 0.8; y < 16; y += 1.6) { const b = cyl(0.76, 0.76, 0.12, ironM, PX, y, PZ, 32); b.castShadow = false; g.add(b); }   /* the Pillar casts none, and its hoops alone threw black discs on the house fronts */
   g.add(cyl(1.25, 1.45, 0.6, wallM, PX, 0.3, PZ, 32)); g.add(cyl(1.0, 1.1, 0.3, ironM, PX, 0.75, PZ, 32));
   const pHalo = halo('#fff0c8', 9, 0.32); pHalo.position.set(PX, 4, PZ + 0.6); g.add(pHalo);
   const pl = new THREE.PointLight('#ffe8b8', 26, 28, 1.3); pl.position.set(PX, 4, PZ + 1.4); g.add(pl);
