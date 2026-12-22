@@ -4,8 +4,9 @@ import { FOES, shade } from './below.js';
 import { GOALS } from './goals.js';
 import { school, redden } from './tides.js';
 import * as F from './forge.js';
-export const DT = 1 / 60,
-  ARENA = { x: 11, z: 7.6 };
+import { DT, ARENA } from './arena.js';
+import * as Kid from './kidfight.js';
+export { DT, ARENA };
 const TAU = Math.PI * 2,
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   hyp = Math.hypot;
@@ -53,6 +54,7 @@ export class Sim {
     this.T = {}; // what the tide has changed about this room: rulesFor() in tides.js
     this.goal = null; // what this room asks for besides a fight: goals.js
     this.risen = []; // things that are about to get up again
+    this.kid = null; // the student, if it came: kidfight.js
     this.uid = 1;
     this.stats = { parry: 0, hurt: 0, eaten: 0, slips: 0 };
     this.floor = 0;
@@ -196,6 +198,7 @@ export class Sim {
     this.goal = goal;
     if (goal && GOALS[goal.k].start) GOALS[goal.k].start(this, goal);
     F.fresh(this);
+    if (this.kid) Kid.place(this);
     this.nextWave();
   }
   // B is what bond() in run.js worked out from who you ate and spared. See there for what each field means.
@@ -214,6 +217,7 @@ export class Sim {
     }
     if (B) this.pact(e, B);
     F.fresh(this);
+    if (this.kid) Kid.place(this);
     return e;
   }
   pact(e, B) {
@@ -423,6 +427,7 @@ export class Sim {
     this.gt += DT;
     this.stepPlayer(inp);
     for (const e of this.enemies) this.stepEnemy(e);
+    if (this.kid) Kid.step(this);
     this.stepField();
     if (this.goal && this.state === 'fight') GOALS[this.goal.k].step(this, this.goal);
     this.collide();
@@ -876,6 +881,7 @@ export class Sim {
       }
     }
     e.hp -= dmg;
+    if (this.kid) Kid.saw(this, e, dmg, post);
     e.flash = 0.12;
     e.postT = 1.3;
     if (e.st !== 'broken') e.post += post * (this.p.mut.brittle ? 1.3 : 1);
@@ -1237,6 +1243,8 @@ export class Sim {
     }
     if (!blocked && this.goal) this.goal.hit = 1;
     this.emit(blocked ? 'block' : 'hurt', { d, a });
+    if (this.kid && !blocked && p.hp > 0) Kid.guarded(this, this.foe);
+    if (p.lesson.kid && !blocked) p.slip = 2; // what the student teaches
     if (!blocked && p.hp > 0) F.wounded(this, d, a);
     if (p.hp <= 0) {
       if (p.frenzy > 0) p.hp = 1;
@@ -1520,6 +1528,7 @@ export class Sim {
         this.inShape(A.shape, this.goal.w.x, this.goal.w.z, 0.35)
       )
         GOALS.ward.hit(this, this.goal);
+      if (e.t >= AC && this.kid) Kid.landed(this, e, s);
       if (e.t >= AC) {
         e.st = 'rec';
         e.t = 0;
@@ -1580,6 +1589,7 @@ export class Sim {
       };
     e.atk = { str, i: 0, s: str.steps[0] };
     e.ward = Math.min(e.ward || 0, 1);
+    if (this.kid) Kid.notice(this, e, str);
     this.pre(e);
   }
   watched(e) {
@@ -1602,6 +1612,7 @@ export class Sim {
   }
   deflected(e, s) {
     if (!this.alive(e) || e.st === 'broken' || e.st === 'roar') return;
+    if (this.kid) Kid.saved(this, e);
     if (e.atk) e.atk.par = true;
     e.postT = 1.6;
     if (e.d.sit) return this.sat(e);
