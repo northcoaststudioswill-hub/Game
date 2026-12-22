@@ -916,6 +916,7 @@ function introduce(e, name, epithet, lines) {
   cine = { k: 'master', t: 0, e };
   A.play('gong');
   tx($('mi-n'), name);
+  $('mi-n').style.fontSize = /\S{12,}/.test(name) ? 'clamp(28px,4.3vw,60px)' : '';
   tx($('mi-e'), epithet);
   $('mi-l').replaceChildren(...lines.map((l) => el('p', '', l)));
   show('minfo');
@@ -2540,7 +2541,7 @@ function camera(dt) {
           rest: 2.5,
         }[e.k] || 1.8;
     if (cine.k === 'kneel') {
-      const far = cine.far || 1;
+      const far = cine.far || { horse: 1.18, pen: 1.12, house: 1.5 }[e.k] || 1;
       tp = V(e.x - 1.3 + s, 2.0, e.z + 9.2 * (pt ? 2.25 : 1) * far);
       tl = V(e.x - 1.3, (pt ? -1.4 : 0.35) * far + (cine.up || 0), e.z);
       k = 4;

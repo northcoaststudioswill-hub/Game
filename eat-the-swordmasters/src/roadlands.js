@@ -61,7 +61,7 @@ const seas = {};
 const SEAS = {
   // long combers, all going the same way
   spit: `k=v.y*.62+.5*sin(v.x*.16+uT*.2)+.22*sin(v.x*.5-uT*.5)-uT*.18+rp;l=abs(fract(k)-.5);t=smoothstep(.07,.05,l)*step(.3,fract(v.x*.05+floor(k)*.37));tn=step(.5,fract(k*.5));`,
-  ring: `float an=atan(v.x,v.y*1.4);k=sd(v)*.42-uT*.25+.35*sin(an*5.+uT*.3)+rp;l=abs(fract(k)-.5);t=smoothstep(.055,.04,l)*step(.2,fract(an*1.4+floor(k)*.29));tn=step(.35,fract(k*.5));`,
+  ring: `float an=atan(v.x,v.y*1.4);k=length(v*vec2(1.,1.4))<4.6?length(v*vec2(1.,1.4))*1.1+uT*.7+an*.31831:sd(v)*.42-uT*.25+.35*sin(an*5.+uT*.3)+rp;l=abs(fract(k)-.5);t=smoothstep(.055,.04,l)*step(.2,fract(an*1.4+floor(k)*.29));tn=step(.35,fract(k*.5));`,
   // milk
   bank: `vec2 q=v*vec2(.3,.55);k=sin(q.x+uT*.2+sin(q.y*1.3))+cos(q.y*1.2-uT*.25+sin(q.x*.8))+sd(v)*.18;l=abs(fract(k*.8)-.5);t=smoothstep(.045,.03,l);tn=step(.12,fract(k*.4));`,
   back: `k=h(v*.9)*.5-uT*.3+rp;l=abs(fract(k)-.5);t=smoothstep(.06,.045,l);tn=step(.3,fract(k*.5));`,
@@ -265,12 +265,12 @@ const ringDress = (k, R, P, n) => {
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * TAU + R() * 0.1,
       s = 1.02;
-    k.add(orb(7, 5), i % 4 ? 0xfff6e6 : 0xe4dcd0, { p: [sin(a) * 3.62 * s, -0.12, cos(a) * 2.52 * s], s: [0.3 + R() * 0.16, 0.16 + R() * 0.05, 0.24], r: [0, a, 0] }); // prettier-ignore
+    k.add(orb(7, 5), i % 4 ? 0xfff6e6 : 0xe4dcd0, { p: [sin(a) * 3.22 * s, -0.12, cos(a) * 2.27 * s], s: [0.3 + R() * 0.16, 0.16 + R() * 0.05, 0.24], r: [0, a, 0] }); // prettier-ignore
   }
   for (const [x, z, s] of n ? [[-8.6, -6.2, 1], [8.8, -6.0, 0.95]] : [[-9.4, -5.4, 1]]) letterbox(k, x, z, s, P.prop2, P); // prettier-ignore
   for (let i = 0; i < 7; i++) {
     const a = -1.3 + i * 0.43,
-      x = sin(a) * 11.4,
+      x = sin(a) * 10.4,
       z = -cos(a) * 8.1;
     if (i % 2) k.add(cone(5), mix(P.floor, P.sh, 0.35), { p: [x, -0.2, z], s: [0.7, 1.1 + R() * 0.5, 0.7], sway: 0.3 });
     k.add(orb(8, 6), i % 3 ? 0xffffff : P.prop2, { p: [x + 0.7, 0.05, z + 0.3], s: 0.16, sway: 0.5 });
@@ -306,7 +306,7 @@ const ringM = {
   ...ring[1],
   floor:
     TURF +
-    `p=max(p,L(abs(v.x)-7.6,.035)*step(abs(v.y),4.6));p=max(p,L(abs(v.y)-4.6,.035)*step(abs(v.x),7.6));p=max(p,L(v.x,.035)*step(2.6,abs(v.y))*step(abs(v.y),4.6));`,
+    `p=max(p,L(abs(v.x)-6.8,.035)*step(abs(v.y),4.2));p=max(p,L(abs(v.y)-4.2,.035)*step(abs(v.x),6.8));p=max(p,L(v.x,.035)*step(2.4,abs(v.y))*step(abs(v.y),4.2));`,
   build(k, f, R, P, W) {
     ring[0].build(k, f, R, P, W);
     letterbox(k, 9.2, -5.6, 1, P.prop2, P);

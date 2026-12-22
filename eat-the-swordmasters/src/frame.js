@@ -119,8 +119,8 @@ export class Frame {
         on = A && (e.st === 'pre' || e.st === 'glint' || e.st === 'act'),
         x = on && A.s.echo ? e.ex : e.x,
         z = on && A.s.echo ? e.ez : e.z,
-        h = e.k === 'house' ? 4.6 : e.k === 'horse' ? 3.4 : e.k === 'rest' ? 3.6 : e.master ? 2.8 : 1.9,
-        P = bodyPts(x, z, e.r + 0.35, Math.min(4, h));
+        h = e.k === 'house' ? 5.6 : e.k === 'horse' ? 3.4 : e.k === 'rest' ? 3.6 : e.master ? 2.8 : 1.9,
+        P = bodyPts(x, z, e.r + 0.35, Math.min(5.6, h));
       let w = 30 + Math.hypot(x - p.x, z - p.z);
       if (on) {
         w = e.st === 'pre' ? 10 - e.t : G - e.t;

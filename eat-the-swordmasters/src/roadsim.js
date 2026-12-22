@@ -13,7 +13,7 @@ const TAU = Math.PI * 2,
 // tilt: it leans. wind: it blows. x and z are half sizes, as for the stair
 export const LAND = {
   spit: { kind: 'bar', x: 13, z: 2.75, r: 2.0 },
-  ring: { kind: 'oval', x: 10.6, z: 7.5, hole: [3.6, 2.5] },
+  ring: { kind: 'oval', x: 9.6, z: 6.8, hole: [3.2, 2.25] },
   bank: { kind: 'oval', x: 9.4, z: 6.6 },
   back: { kind: 'oval', x: 10.4, z: 5.6, tilt: 1 },
   deck: { kind: 'bar', x: 11, z: 4.7, r: 1.4, wind: 1 },

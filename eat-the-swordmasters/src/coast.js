@@ -541,10 +541,10 @@ export class Coast {
       e.a = q.who === 'horse' ? PI / 2 : 0;
       Object.assign(
         sim.p,
-        q.who === 'horse' ? { x: -7, z: 0.4, a: PI / 2 } : q.who === 'pen' ? { x: 0, z: 5.2, a: PI } : { z: 4.2 },
+        q.who === 'horse' ? { x: -7, z: 0.4, a: PI / 2 } : q.who === 'pen' ? { x: 0, z: 4.7, a: PI } : { z: 4.2 },
       );
       if (q.who === 'horse') Object.assign(e, { x: 4.5, z: 0, a: -PI / 2 });
-      if (q.who === 'pen') e.z = -5.2;
+      if (q.who === 'pen') e.z = -4.8;
       if (e.gift) sim.heal(30);
       this.x.unhurt();
       c.A.music(q.who, 0);
@@ -878,7 +878,9 @@ export class Coast {
         fx.burst(v.x, 0, v.z, 34, 0, TAU, 5, col.wave ?? 0xffffff, { up: 10, s: 0.17, T: 0.9 });
         break;
       case 'flow':
-        banner('The water is coming in', 'There is less of it for a while');
+        if (e.flowed) float('less of it', p.x, p.z, 'dim');
+        else banner('The water is coming in', 'There is less of it for a while');
+        e.flowed = 1;
         A.play('dash');
         break;
       case 'lean':
@@ -946,6 +948,10 @@ export class Coast {
         A.play('boom');
         sh(0.7);
         this.c.world.hush(PAL[v.id].fog, 1, PAL[v.id].sun);
+        // no ink on the floor of a floor that has gone
+        fx.m4.makeScale(0, 0, 0);
+        for (let i = 0; i < fx.SN; i++) fx.sp.setMatrixAt(i, fx.m4);
+        fx.sp.instanceMatrix.needsUpdate = true;
         banner(T.RESTPHASE[v.id === 'open2' ? 0 : 1], '');
         break;
       case 'bite':

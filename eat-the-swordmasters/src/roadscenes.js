@@ -25,8 +25,8 @@ const raft = (S) =>
         b = g.clone();
       b.setIndex([...g.index.array].reverse());
       b.attributes.normal.array.forEach((v, n, A) => (A[n] = -v));
-      k.add(g, col, { p: [-0.72, y, 0] });
-      k.add(b, C(col).lerp(C(0x9a5a90), 0.3).getHex(), { p: [-0.73, y, 0] });
+      k.add(g, col, { p: [0.62 - r * 0.45, y, -r * 0.89], r: [0, -1.1, 0] });
+      k.add(b, C(col).lerp(C(0x9a5a90), 0.3).getHex(), { p: [0.62 - r * 0.45, y, -r * 0.89 - 0.01], r: [0, -1.1, 0] });
     }
     k.add(orb(8, 6), 0xffc93d, { p: [0.6, 4.0, 0], s: 0.14 });
     k.add(spun('jar', PTS.jar, 10), 0x3b57b0, { p: [1.5, 0.15, -0.6], s: 0.7 });
@@ -87,7 +87,7 @@ SCENES.along = (S, i, d) => {
   }
   shadow(S.you(), true);
   const wet = d.way === 'sand';
-  if (wet) W.dry(false);
+  W.dry(false);
   // a strip to walk along: wet sand, or the top of a cliff
   S.prop((k) => {
     const f = wet ? C(P.floor).lerp(C(0xffe0a8), 0.6).getHex() : P.floor;
@@ -160,6 +160,7 @@ SCENES.carried = (S, i) => {
 SCENES.andback = (S, i, d) => {
   const { world: W, q } = S;
   S.clear();
+  if (W.water) W.water.visible = true;
   shadow(S.you(), true);
   const pt = S.portrait();
   if (i === 0 && d.went) {

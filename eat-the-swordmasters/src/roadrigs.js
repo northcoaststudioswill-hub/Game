@@ -614,7 +614,7 @@ class Horse extends Foe {
     this.lg = this.strands(5, 9, 7, skin);
     this.off = [[-0.52, 0.72], [0.52, 0.72], [-0.52, -0.82], [0.52, -0.82]]; // prettier-ignore
     this.ft = new Feet(this.off, { step: 0.85, T: 0.13, lift: 0.5, lead: 0.1, max: 2 });
-    this.bt = this.off.map(() => {
+    this.boots = this.off.map(() => {
       const b = part(lathe([[0, 0], [0.24, 0], [0.27, 0.08], [0.2, 0.2], [0.16, 0.42], [0.22, 0.48], [0.2, 0.52], [0, 0.5]], 12), br, {}); // prettier-ignore
       this.w.add(b);
       return b;
@@ -727,7 +727,7 @@ class Horse extends Foe {
       }
       E.lerpVectors(A, F, 0.5);
       B.set(E.x + sin(this.a) * (front ? 0.3 : -0.36), E.y + 0.12, E.z + cos(this.a) * (front ? 0.3 : -0.36));
-      const b = this.bt[i];
+      const b = this.boots[i];
       b.position.copy(F);
       b.rotation.set(0, this.a, 0);
       F.y += 0.42;
@@ -818,10 +818,21 @@ class Pen extends Foe {
     this.bd.add(part(merge([-1, 0, 1].map((k) => ball(0.1, 8, 6).translate(0.42 * k, 0.32, 0.78))), cr, { sh: false }));
     // moustache, kept up in case of visitors
     this.ms = [-1, 1].map((k) => {
-      const m = part(bladeGeo(0.72, 0.17, 0.5), cr, { p: [0.05 * k, 0.02, 1.02] });
-      m.rotation.set(0, k > 0 ? PI / 2 : -PI / 2, -1.75 * 1, 'YXZ');
-      this.bd.add(m);
-      return m;
+      const g = new THREE.Group(),
+        b = bladeGeo(0.72, 0.17, 0.5).scale(2.2, 1, 1);
+      b.rotateZ(-PI / 2 - 0.25);
+      if (k < 0) {
+        // the other half is the same half, looked at from the other side
+        const p = b.attributes.position,
+          n = b.attributes.normal,
+          I = b.index.array;
+        for (let i = 0; i < p.count; i++) (p.setX(i, -p.getX(i)), n.setX(i, -n.getX(i)));
+        for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]];
+      }
+      g.add(part(b, cr, {}));
+      g.position.set(0.04 * k, 0.03, 1.06);
+      this.bd.add(g);
+      return g;
     });
     // tall eyes, and a glass for one of them
     this.st = this.strands(2, 7, 7, sh);
@@ -920,7 +931,7 @@ class Pen extends Foe {
     this.bd.position.y = y;
     this.bd.rotation.set(hot(e) ? -0.12 : e.st === 'act' ? 0.16 : 0.03 * sin(t * 1.4), 0, 0.05 * sin(t * 1.1) + lo * 0.08);
     this.stack.rotation.z = -this.lean.x * 0.8 + 0.03 * sin(t * 2.4);
-    this.ms.forEach((m, i) => (m.rotation.x = (i ? 1 : 1) * (0.12 * sin(t * 3 + i) + (e.st === 'glint' ? 0.35 : 0))));
+    this.ms.forEach((m, i) => (m.rotation.z = (i ? -1 : 1) * (0.1 * sin(t * 3) + (e.st === 'glint' ? -0.45 : 0.1))));
     // eyes on stalks, one of them reading
     this.ey.forEach((q, i) => {
       const k = i ? 1 : -1;
@@ -1318,7 +1329,7 @@ class House extends Foe {
       S.set(
         0,
         (u, o) => {
-          const z = 0.95 + (len - 0.95) * u,
+          const z = 0.95 + (len - 0.95) * u + (S === this.mat ? 0.05 * (1 - u) : 0),
             drop = clamp((z - 0.95) / 1.1, 0, 1);
           this.L(0, max(dy, lerp(y + 0.16, dy, ease(drop))) + (this.mk > 0.1 && this.mk < 0.95 ? 0.15 * sin(u * 9 + t * 30) * (1 - this.mk) : 0), z, o); // prettier-ignore
         },
@@ -1476,7 +1487,7 @@ class Rest extends Foe {
     this.foam.position.y = 0.05 * sin(t * 3);
     this.foam.rotation.z = 0.05 * sin(t * 1.9);
     // it looks at you the whole time
-    const ld = t % 4.6 < 0.16 ? 1.6 : lo > 0.4 ? 0.2 : e.st === 'glint' ? -0.95 : hot(e) ? -0.7 : -0.42;
+    const ld = t % 4.6 < 0.16 ? 1.6 : e.st === 'kneel' ? -0.5 : lo > 0.4 ? 0.2 : e.st === 'glint' ? -0.95 : hot(e) ? -0.7 : -0.42;
     this.ey.forEach((q, i) => {
       q.lid.rotation.x = damp(q.lid.rotation.x, ld, 20, dt);
       q.pu.position.x = (i ? -0.05 : 0.05) + 0.05 * sin(t * 0.7);

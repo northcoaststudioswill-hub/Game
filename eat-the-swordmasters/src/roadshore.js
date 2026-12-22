@@ -12,9 +12,9 @@ import { PART } from './growth.js';
 const { sin, cos, PI, max, min, random, hypot } = Math;
 const ease = (u) => ((u = clamp(u, 0, 1)), u * u * (3 - 2 * u));
 
-Object.assign(LAY.wide, { horse: [-5.7, 8.0], pen: [1.0, 7.0], house: [9.4, -8.5], raft: [13.2, 6.6], rest: [-14.2, -7.4] });
-Object.assign(LAY.tall, { horse: [2.0, 13.6], pen: [-4.9, 9.0], house: [-6.7, -12.6], raft: [6.6, 11.6], rest: [8.4, -13.2] });
-Object.assign(SIZE, { horse: 0.6, pen: 0.66, house: 0.62, rest: 0.7 });
+Object.assign(LAY.wide, { horse: [-5.7, 8.0], pen: [1.0, 7.0], house: [9.4, -8.7], raft: [9.1, 7.2], rest: [13.2, -7.8] });
+Object.assign(LAY.tall, { horse: [2.9, 13.9], pen: [-0.9, 11.4], house: [-6.7, -12.6], raft: [6.3, 11.6], rest: [6.2, -15.2] });
+Object.assign(SIZE, { horse: 0.6, pen: 0.66, house: 0.72, rest: 0.7 });
 Object.assign(TALL, { horse: 4.6, pen: 3.6, house: 6.6, rest: 4.6 });
 Object.assign(WIDE, { horse: 1.0, pen: 1.3, house: 1.4, rest: 2 });
 Object.assign(SEE, { horse: 3.6, pen: 2.6, house: 5.4, rest: 4.4, moor: 2.2, brolly: 2.1, bellow: 2.2 });
@@ -52,11 +52,6 @@ P0.own_horse = function (A, x, z) {
     A.x += dir * dt * 2.2;
     if ((A.x - x) * dir > len) ((dir *= -1), (wait = 2.5 + random() * 3));
   };
-  // the groove she has worn
-  const g = new THREE.Mesh(new THREE.PlaneGeometry(len * 2 + 1.6, 0.8).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: C(this.P.wet), toneMapped: false })); // prettier-ignore
-  g.position.set(x, 0.011, z);
-  g.renderOrder = -1;
-  this.g.add(g);
 };
 P0.own_pen = function (A, x, z) {
   const M = this.M;
