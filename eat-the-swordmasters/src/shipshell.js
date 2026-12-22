@@ -4,18 +4,7 @@
 import { Saves, WHY } from './shipsaves.js';
 const w = window,
   d = document,
-  id = (() => {
-    // the same window keeps its name when the page is loaded again, so it is not a stranger to itself
-    try {
-      const k = 'eat-the-swordmasters.me';
-      return (
-        sessionStorage.getItem(k) || (sessionStorage.setItem(k, Math.random().toString(36).slice(2)), sessionStorage.getItem(k))
-      );
-    } catch (e) {
-      return undefined;
-    }
-  })(),
-  saves = new Saves({ ls: () => localStorage, id: id || undefined }),
+  saves = new Saves({ ls: () => localStorage }),
   attrs = (e) => [...e.attributes].map((a) => [a.name, a.value]),
   first = { html: null, body: attrs(d.body), root: attrs(d.documentElement), head: new Set(d.head.childNodes) },
   heard = [];
@@ -126,6 +115,7 @@ own.listen.call(w, 'unhandledrejection', (e) => {
 });
 own.listen.call(w, 'storage', (e) => e.key && /\.open$/.test(e.key) && !dead && saves.taken() && page('other'));
 own.listen.call(d, 'visibilitychange', () => !d.hidden && !dead && saves.taken() && page('other'));
+own.listen.call(w, 'pageshow', (e) => e.persisted && !dead && saves.taken() && page('other'));
 
 // ------------------------------------------------------------ the page
 const SAY = {
