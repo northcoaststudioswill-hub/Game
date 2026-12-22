@@ -1706,8 +1706,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var list = DECKS[e.deck].coll;
     if (e.deck === 'C' && G.jam && !G.jam.open) list = list.concat([G.jam.coll]);
     if (G.extra && G.extra[e.deck].length) list = list.concat(e === G.ezra && !G.vault ? G.extra[e.deck] : G.extra[e.deck].filter(function (b) { return !b.vault; }));
+    var own = e === G.ezra && G.drag ? G.drag.p.coll : null; // the thing he is pushing moves with him: it must not stop him
     for (var i = 0; i < list.length; i++) {
-      var b = list[i];
+      var b = list[i]; if (b === own) continue;
       if (e.x < b.x0 - 1 || e.x > b.x1 + 1 || e.z < b.z0 - 1 || e.z > b.z1 + 1) continue;
       var cx = Math.max(b.x0, Math.min(e.x, b.x1)), cz = Math.max(b.z0, Math.min(e.z, b.z1));
       var dx = e.x - cx, dz = e.z - cz, d2 = dx * dx + dz * dz;
