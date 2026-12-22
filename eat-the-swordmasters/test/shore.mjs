@@ -339,6 +339,7 @@ const v1 = {
   }
   ok('tap to go on', !(await p.st()).panel);
   await p.setViewportSize({ width: 844, height: 390 });
+  await p.waitForTimeout(250);
   await p.t(3);
   ok('turning the phone re-lays the island', await p.g(() => !__ets.shore.tall && __ets.shore.on));
   const up = await p.g(() => __ets.shore.proj(__ets.shore.L.stair[0], 0.6, __ets.shore.L.stair[1]));

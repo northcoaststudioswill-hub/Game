@@ -104,7 +104,7 @@ export class Shore {
     this.lean = 0;
     addEventListener('pointerdown', (e) => {
       if (!this.on || this.panel()) return;
-      if (e.target.id === 'c' || e.target.id === 'pad')
+      if (['c', 'pad', 'touch'].includes(e.target.id))
         this.press = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
     });
     addEventListener('pointerup', (e) => {
@@ -862,7 +862,7 @@ gl_FragColor=vec4(q,1.);}`,
     }
     A.arm = [V(0.8, 0.45, 0.5), V(0.4, 0, 1)];
     A.act = (t) => (A.a = a + 0.12 * sin(t * 0.17));
-    if (this.c.is('cook')) this.bowl(x + 1.5, z + 1.75, this.c.S.seen['cook-first-3'] ? 0 : 1);
+    if (this.c.is('cook')) this.bowl(x + (off ? 0.4 : 1.5), z + 1.9, this.c.S.seen['cook-first-3'] ? 0 : 1);
   }
   bowl(x, z, full) {
     this.put(lathe([[0, 0], [0.18, 0.02], [0.32, 0.2], [0.34, 0.26], [0.28, 0.24], [0, 0.1]], 12), this.M.cream, x, 0, z); // prettier-ignore
@@ -947,7 +947,7 @@ gl_FragColor=vec4(q,1.);}`,
       );
       s.done();
     } else if (k === 'lamp') {
-      this.put(ball(0.34, 12, 9), ink(0x6a5a80), x, 0.42, z);
+      this.put(ball(0.34, 12, 9), ink(0xc9a46a, { shade: 0x6a4a50, gloss: 0.93 }), x, 0.42, z);
       this.put(new THREE.ConeGeometry(0.46, 0.3, 10), M.ink, x, 0.86, z);
       this.put(new THREE.CylinderGeometry(0.3, 0.36, 0.12, 10), M.ink, x, 0.06, z);
     } else if (k === 'first') this.chair(x, z, -0.55);
@@ -1270,7 +1270,11 @@ gl_FragColor=vec4(q,1.);}`,
       const t = this.hit(...this.tap),
         w = t || this.ground2(...this.tap);
       this.tap = null;
-      if (w) this.goal = { t, x: w.x, z: w.z, n: 0, d: 1e9 };
+      if (w) {
+        const e = t ? 0 : this.edge(w.x, w.z) / 0.97, // you can point at the sea, but you stop at it
+          k = e > 1 ? 1 / e : 1;
+        this.goal = { t, x: w.x * k, z: w.z * k, n: 0 };
+      }
       use = i.atk = i.tech = i.dash = false;
     } else if (this.press && this.input.device === 'kb') use = i.atk = false;
     if (i.guardP || hypot(i.mx, i.mz) > 0.2) this.goal = i.guardP ? this.goal : null;
@@ -1287,20 +1291,16 @@ gl_FragColor=vec4(q,1.);}`,
         if (g.t.verb()) use = true;
       } else if ((!g.t && d < 0.25) || (g.n += dt) > 6) this.goal = null;
       else {
-        i.mx = dx / d;
-        i.mz = dz / d;
-        // round the furniture
-        for (const s of this.solid) {
-          if (g.t && hypot(s.x - x, s.z - z) < 0.1) continue;
-          const ax = s.x - p.x,
-            az = s.z - p.z,
-            ad = hypot(ax, az);
-          if (ad < s.r + 1.1 && (ax * i.mx + az * i.mz) / ad > 0.35) {
-            const side = ax * i.mz - az * i.mx > 0 ? 1 : -1;
-            i.mx = lerp(i.mx, (-az / ad) * side, 0.8);
-            i.mz = lerp(i.mz, (ax / ad) * side, 0.8);
-          }
+        // round the furniture. people move, so think again twice a second
+        if (!g.way || g.n > g.re) {
+          g.re = g.n + 0.5;
+          g.way = this.route(p.x, p.z, x, z);
         }
+        while (g.way.length > 1 && hypot(g.way[0][0] - p.x, g.way[0][1] - p.z) < 0.45) g.way.shift();
+        const [wx, wz] = g.way[0] || [x, z],
+          wd = hypot(wx - p.x, wz - p.z) || 1;
+        i.mx = (wx - p.x) / wd;
+        i.mz = (wz - p.z) / wd;
       }
     }
     if (use && near && near.use && near.verb() && !this.hold) {
@@ -1367,7 +1367,7 @@ gl_FragColor=vec4(q,1.);}`,
     sim.ev = [];
     for (const v of ev)
       if (v.k === 'swing') {
-        const a = this.actors.find((q) => MASTERS[q.k] && hypot(q.x - p.x, q.z - p.z) < 3.4);
+        const a = this.actors.find((q) => MASTERS[q.k] && hypot(q.x - p.x, q.z - p.z) < 5);
         if (a && !(this.quip > 0)) {
           this.quip = 2.6;
           this.mutter(a, T.cutLine(a.k, this.swings++));
@@ -1375,6 +1375,53 @@ gl_FragColor=vec4(q,1.);}`,
         }
       }
     return ev;
+  }
+  // a plain search over half-steps of sand, then the corners taken off
+  route(x0, z0, x1, z1) {
+    const q = 0.5,
+      W = 64,
+      at = (x, z) => (Math.round(z / q) + 32) * W + Math.round(x / q) + 32,
+      clear = (x, z) => this.solid.every((s) => hypot(s.x - x, s.z - z) > min(s.r + 0.62, hypot(s.x - x1, s.z - z1) + 0.01)),
+      from = new Map(),
+      goal = at(x1, z1);
+    let open = [at(x0, z0)],
+      best = open[0],
+      bd = 1e9;
+    from.set(open[0], -1);
+    const pt = (n) => [((n % W) - 32) * q, (Math.floor(n / W) - 32) * q];
+    while (open.length && best !== goal) {
+      const nx = [];
+      for (const n of open)
+        for (const m of [n + 1, n - 1, n + W, n - W, n + W + 1, n + W - 1, n - W + 1, n - W - 1]) {
+          if (from.has(m)) continue;
+          const [x, z] = pt(m);
+          if ((this.edge(x, z) > 1.02 && m !== goal) || !clear(x, z)) continue;
+          from.set(m, n);
+          nx.push(m);
+          const d = hypot(x - x1, z - z1);
+          if (d < bd) {
+            bd = d;
+            best = m;
+          }
+        }
+      open = nx;
+    }
+    const P = [];
+    for (let n = best; n !== -1; n = from.get(n)) P.unshift(pt(n));
+    P.shift();
+    // go to the furthest point you can see
+    const see = (b) => {
+      const d = hypot(b[0] - x0, b[1] - z0);
+      for (let u = 0; u < d; u += 0.3) if (!clear(lerp(x0, b[0], u / d), lerp(z0, b[1], u / d))) return false;
+      return true;
+    };
+    let i = 0;
+    for (let j = P.length - 1; j > 0; j--)
+      if (see(P[j])) {
+        i = j;
+        break;
+      }
+    return P.length ? P.slice(i) : [[x1, z1]];
   }
   find(p) {
     let b = null,
