@@ -86,3 +86,6 @@ export class Plan {
     }
   }
 }
+
+/** What people call the part they are standing in. */
+export function lowPlace(p) { const u = -p.x, z = p.z; return u < 56 ? 'the west bridge' : z < -9 ? (u > 91 ? 'the chapel' : u < 63 ? 'the Washers’ Stair' : 'Wash Lane') : u < 71 && z > 4 ? 'the lock' : u < 71 ? 'the bridge foot' : u > 92 ? 'the foundry' : z > 15 ? 'the engine house' : 'the Fish Quay'; }

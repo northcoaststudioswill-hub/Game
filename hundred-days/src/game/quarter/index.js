@@ -83,11 +83,12 @@ export class Quarter {
     b.door = d; this.doors.push(d); this.homes[name] = b;
   }
   seat(x, z, yaw, y, group) { const f = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), pos = new THREE.Vector3(x, y, z); this.stations.push({ id: `low:${group}${this.stations.length}`, kind: 'seat', group, pos, yaw, seatY: y + 0.465, approach: pos.clone().addScaledVector(f, 0.36), occupant: null, zone: 'low' }); }
+  crateSeat(u, z, yaw, y, group) { this.seat(-u, z, yaw, y, group); this.stations.at(-1).seatY = y + 0.455; }
   stand(u, z, yaw, group) { const pos = new THREE.Vector3(-u, this.plan.floor(-u, z), z); this.stations.push({ id: `low:${group}`, kind: 'stand', group, pos, yaw, approach: pos.clone(), occupant: null, zone: 'low' }); }
   _places() {
     const E = Math.PI / 2, W = -E, ring = (id, u, z, n, r = 0.8) => { const c = new THREE.Vector3(-u, this.plan.floor(-u, z), z), slots = Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2 + 0.4, p = new THREE.Vector3(c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r); return { pos: p, yaw: Math.atan2(c.x - p.x, c.z - p.z), occupant: null }; }); this.gatherings.push({ id, center: c, slots, speaker: null, t: 0, zone: 'low' }); };
     this.stand(60.2, 7.75, 0, 'lockgear'); this.stand(74.3, -7.55, 0, 'eelstall'); this.stand(78.4, -7.55, 0, 'soupstall'); this.stand(82.4, -7.55, 0, 'findstall');
-    this.stand(100.2, 6.0, W, 'anvil'); this.stand(99.6, 9.4, W, 'furnace'); this.stand(96.9, -11.4, W, 'clockbench'); this.stand(70.4, -14.15, Math.PI, 'washtub'); this.stand(79.4, 1.05 - 0.7, 0, 'mooring'); this.stand(79.6, 18.9, Math.PI, 'engine');
+    this.stand(100.2, 6.0, W, 'anvil'); this.stand(99.6, 9.4, W, 'furnace'); this.stand(96.85, -11.4, W, 'clockbench'); this.stand(70.4, -14.15, Math.PI, 'washtub'); this.stand(79.4, 1.05 - 0.7, 0, 'mooring'); this.stand(79.6, 18.9, Math.PI, 'engine');
     ring('fishquay', 79.6, -3.2, 5, 0.95); ring('washlane', 80.6, -12.9, 4); ring('bridgefoot', 60.4, 2.0, 4);
   }
 
@@ -109,7 +110,7 @@ export class Quarter {
   }
   /** Waypoints, all joined to what they can see by District._buildNav. */
   waypoints() {
-    return [[47, 0], [50.9, 0], [55.2, 0], [57.5, 0], [61, -1], [61, 3.5], [58, 5], [57.1, 8.4], [61, -6.6], [59.5, -8], [59.5, -11], [59.5, -14.4], [60.2, -15.8], [64.2, -14.6], [64.2, -11.4], [68, -12.8], [72, -12.8], [76, -12.4], [80, -13.8], [83, -12.6], [87, -12.8], [91, -12.8], [94.5, -13], [95.5, -10.6], [95.5, -6], [95.5, -2.5], [95.5, 1], [95.5, 4.8], [97.4, 7.4], [99, 9.6], [96.4, 11.6], [93.4, 8.6], [91.6, 6.6], [89, 6.6], [89.2, 1], [91, -2], [89.4, 11], [89.2, 15], [89.2, 18.4], [87.2, 17.6], [84, 18.4], [79.4, 17.7], [76.2, 18], [73, 18], [69.4, 17.6], [64.6, 15.6], [64.4, 17.8], [60.4, 15.4], [57.1, 15.2], [57.1, 11.8], [57.1, 9.4], [60.4, 6.6], [66, 6.6], [69, 6.4], [63.2, -6.5], [67.8, -6.45], [71.9, -6.4], [73.2, -3], [71.2, -2.4], [77, -4.6], [77, -1.4], [81, -4.8], [82.6, -1.4], [85.4, -5], [85.6, -2], [88.2, -5.4], [88.4, -2.6], [87.6, 9], [91.4, 13]].map(([u, z]) => new THREE.Vector3(-u, this.floor(-u, z), z));
+    return [[47, 0], [50.9, 0], [55.2, 0], [57.5, 0], [61, -1], [61, 3.5], [58, 5], [57.1, 8.4], [61, -6.6], [59.5, -8], [59.5, -11], [59.5, -14.4], [60.2, -15.8], [64.2, -14.6], [64.2, -11.4], [68, -12.8], [72, -12.8], [76, -12.4], [80, -13.8], [83, -12.6], [87, -12.8], [91, -12.8], [94.5, -13], [95.5, -10.6], [95.5, -6], [95.5, -2.5], [95.5, 1], [95.5, 4.8], [97.4, 7.4], [99, 9.6], [96.4, 11.6], [93.4, 8.6], [91.6, 6.6], [89, 6.6], [89.2, 1], [91, -2], [89.4, 11], [89.2, 15], [89.2, 18.4], [87.2, 17.6], [84, 18.4], [79.4, 17.7], [76.2, 18], [73, 18], [69.4, 17.6], [64.6, 15.6], [64.4, 17.8], [60.4, 15.4], [57.1, 15.2], [57.1, 11.8], [57.1, 9.4], [60.4, 6.6], [65.6, 6.9], [69, 6.6], [62.4, 6.6], [63.2, -6.5], [67.8, -6.45], [71.9, -6.4], [73.2, -3], [71.2, -2.4], [77, -4.6], [77, -1.4], [81, -4.8], [82.6, -1.4], [85.4, -5], [85.6, -2], [88.2, -5.4], [88.4, -2.6], [87.6, 9], [91.4, 13]].map(([u, z]) => new THREE.Vector3(-u, this.floor(-u, z), z));
   }
   /** The camera: over the ground, whatever its height, and outside the houses. */
   rayLimit(p, dx, dy, dz, best, margin) {
@@ -165,7 +166,7 @@ export class Quarter {
     const wind = on === 'low' ? 1 : 0.2 + 0.8 * reserve, eve = (hour > 17 && hour < 23.4) || (hour > 4.6 && hour < 7.2) ? 1 : 0.12;
     for (let i = 1; i < 12; i++) { const lit = eve * (((i * 0.61) % 1) < 0.35 + 0.65 * (on === 'low' ? 1 : 1 - smooth(40, 105, day) * 0.8) ? 1 : 0) * Math.max(night, rain * 0.4) * (0.35 + 0.45 * wind); g[i] += (lit - g[i]) * Math.min(1, dt * 2); }
     const lampOn = night > 0.12 ? Math.min(1, (night - 0.12) * 3) : 0;
-    for (const l of this.lamps) { const m = reserve - l.death; l.lit = on === 'low' ? 1 : m < 0 ? 0 : m < 0.02 ? (Math.sin(t * 9 + l.phase * 7) > 0.2 ? 1 : 0.2) : 1; }
+    for (const l of this.lamps) { const m = reserve - l.death; l.lit = on === 'low' ? 1 : m < 0 ? 0 : m < 0.02 ? (Math.sin(t * 9 + l.phase * 7) > 0.2 ? 1 : 0.2) : 1; l.light.lit = l.lit * (l.wall ? 0.6 : 0.9); }
     for (let s = 12; s < 28; s++) { let n = 0, c = 0; for (const l of this.lamps) if (l.slot === s) { n += l.lit; c++; } g[s] = c ? (n / c) * lampOn * (0.45 + 0.4 * wind) * (0.94 + 0.06 * Math.sin(t * 5 + s)) : 0; }
     if (this.signal !== undefined) g[11] = this.signal;
     const burn = (this.fire = this.heat ?? (hour > 6 && hour < 20 ? 1 : 0.35)); g[FIRE] = burn * (0.75 + 0.14 * Math.sin(t * 7.3) + 0.1 * Math.sin(t * 17.1)); flow.uFire.value = g[FIRE] * (0.15 + 0.5 * night); g[ALWAYS] = 0.12 + night * 0.9;
@@ -173,7 +174,7 @@ export class Quarter {
     for (const [n, b] of Object.entries(P.boats)) { const lv = b.level ?? (n === 'cargo' ? y.canal : y.basin), w = t * 0.7 + b.id; T4.makeRotationFromEuler(E3.set(0.012 * Math.sin(w * 1.3), b.yaw, 0.02 * Math.sin(w))).setPosition(-b.u, lv + 0.32 + 0.02 * Math.sin(w * 1.7), b.z); b.out.copy(T4); }
     for (const m of P.gates.upper) this._gate(m, this.gates?.upper || 0); for (const m of P.gates.lower) this._gate(m, this.gates?.lower || 0);
     for (const s of Object.values(P.stands)) { s.G1.out.multiplyMatrices(s.G1.base, R4.makeRotationZ(s.G1.angle)); }
-    this.spin = (this.spin || 0) + dt * (on ? 0.42 * (0.6 + 0.4 * Math.abs(Math.cos(((hour - 3) / 12.4) * Math.PI * 2))) : this.shove || 0); P.wheelM.out.multiplyMatrices(P.wheelM.base, R4.makeRotationZ(this.spin + (on ? 0 : 0.012 * Math.sin(t * 0.8))));
+    if (on) this.running = true; this.spin = (this.spin || 0) + dt * (this.running ? 0.42 * (0.6 + 0.4 * Math.abs(Math.cos(((hour - 3) / 12.4) * Math.PI * 2))) : this.shove || 0); P.wheelM.out.multiplyMatrices(P.wheelM.base, R4.makeRotationZ(this.spin + (this.running ? 0 : 0.012 * Math.sin(t * 0.8))));
     P.valve.out.multiplyMatrices(P.valve.base, R4.makeRotationY(this.turned || 0)); P.cage.out.copy(P.cage.base); P.cage.out.elements[13] = this.cage ?? LOW + 0.06;
     this.movers.update(dt, { strength: 1, town: 1, hour, time: t });
   }

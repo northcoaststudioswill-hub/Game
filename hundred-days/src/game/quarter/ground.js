@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { pavingTexture, noiseField, shared } from '../city/surfaces.js';
 import { makeRng } from '../../core/rng.js';
-import { PADS, U0, U1, Z0, Z1, LOW } from './plan.js';
+import { PADS, U0, U1, Z0, Z1, LOW, HIGH } from './plan.js';
 
 const PAVE_M = 4;
 
@@ -55,6 +55,8 @@ export function floors(plan) {
     for (const [u, z] of [[u0, z1], [u0, z0], [u1, z0], [u1, z1]]) { pos.push(-u, h, z); nrm.push(0, 1, 0); pave.push(L[0], L[1], (i * 1.37) % 4, 0); tint.push(c.r, c.g, c.b); }
     idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
   });
+  // under things: nobody stands there, but one can see in
+  for (const [u0, u1, z0, z1, h] of [[63.9, 70, 4.4, 4.96, 0], [71.4, 92.6, -9.9, -8.19, LOW], [69.9, 71.5, -4.75, -4.39, LOW], [64, 71.6, -8.6, -8.1, LOW], [92.3, 93.6, 4.1, 4.3, LOW], [57.4, 63.1, -17.6, -17.3, HIGH]]) { c.set('#6d6458'); const b = pos.length / 3; for (const [u, z] of [[u0, z1], [u0, z0], [u1, z0], [u1, z1]]) { pos.push(-u, h, z); nrm.push(0, 1, 0); pave.push(1, 0, 0, 0); tint.push(c.r, c.g, c.b); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   const g = new THREE.BufferGeometry(), A = (a, n) => new THREE.BufferAttribute(new Float32Array(a), n); g.setAttribute('position', A(pos, 3)); g.setAttribute('normal', A(nrm, 3)); g.setAttribute('aPave', A(pave, 4)); g.setAttribute('aTint', A(tint, 3)); g.setIndex(idx);
   const m = new THREE.Mesh(g, quayMaterial(plan)); m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'quays'; m.renderOrder = 3; return m;
 }

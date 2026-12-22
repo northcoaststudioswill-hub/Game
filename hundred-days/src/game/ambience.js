@@ -81,7 +81,7 @@ export class Ambience {
     const ch = world.chimneys?.length ? world.chimneys : world.buildings.filter((b) => b.pos).map((b, i) => {
       const lx = ((i * 0.37) % 1 - 0.5) * (b.width - 3); return { x: b.pos.x + Math.cos(b.yaw) * lx - Math.sin(b.yaw) * 4.5, y: b.floors * 3.3 + 4, z: b.pos.z - Math.sin(b.yaw) * lx - Math.cos(b.yaw) * 4.5 };
     });
-    const PUFFS = 7, list = ch.slice(0, 40), sg = quads(list.length * PUFFS, (i) => { const k = i >> 2, c = list[Math.floor(k / PUFFS)]; return [c.x, c.y, c.z, (k % PUFFS) / PUFFS + Math.floor(k / PUFFS)][i & 3]; });
+    const PUFFS = 7, list = ch.slice(0, 48), sg = quads(list.length * PUFFS, (i) => { const k = i >> 2, c = list[Math.floor(k / PUFFS)]; return [c.x, c.y, c.z, (k % PUFFS) / PUFFS + Math.floor(k / PUFFS)][i & 3]; });
     this.smoke = put(scene, sg, airMaterial({
       uniforms: { uAmount: { value: 0 } },
       vertexShader: /* glsl */`attribute vec4 seed; uniform float uTime, uAmount; varying vec2 vP; varying vec3 vRay; varying float vA, vS;
@@ -100,7 +100,7 @@ export class Ambience {
     }), 3);
 
     // contact spots
-    this.max = 24;
+    this.max = 26;
     const cg = new THREE.InstancedBufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 1, 1, 0, 1, 1, 0, -1, -1, 0, -1]), 3)); cg.setIndex([0, 1, 2, 0, 2, 3]);
     this.spot = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4); this.spot.setUsage(THREE.DynamicDrawUsage); cg.setAttribute('spot', this.spot); cg.instanceCount = 0;
     this.contact = put(scene, cg, airMaterial({
@@ -108,7 +108,7 @@ export class Ambience {
       // uCast: which way shadows fall, how long, how dark (Low quality, where people aren't in the shadow map). vQ: metres along and across that way
       vertexShader: `attribute vec4 spot; uniform vec4 uCast; varying vec2 vQ; varying float vA, vR; void main() { float s = sign(spot.w) * 0.5 + 0.5; vR = spot.z; vA = s;
         vQ = vec2(position.x > 0.0 ? max(spot.z, uCast.z * s + 0.35) : -spot.z, position.z * spot.z); vec2 d = uCast.xy, q = d * vQ.x + vec2(-d.y, d.x) * vQ.y;
-        gl_Position = projectionMatrix * viewMatrix * vec4(q.x + spot.x, 0.014, q.y + spot.y, 1.0); }`,
+        gl_Position = projectionMatrix * viewMatrix * vec4(q.x + spot.x, abs(spot.w) - 10.0 + 0.014, q.y + spot.y, 1.0); }`,
       fragmentShader: `uniform float uAmount; uniform vec4 uCast; varying vec2 vQ; varying float vA, vR; void main() { float l = max(0.0, 1.0 - dot(vQ, vQ) / (vR * vR)), t = clamp(vQ.x / max(uCast.z, 0.1), 0.0, 1.0);
         float d = length(vec2(vQ.x - clamp(vQ.x, 0.0, uCast.z), vQ.y)), w = mix(0.17, 0.24, smoothstep(0.0, 0.5, t)) * mix(1.0, 0.62, smoothstep(0.72, 0.86, t));
         float k = max(l * l * uAmount, uCast.w * vA * (1.0 - smoothstep(w * 0.45, w * 1.35, d)) * (1.0 - 0.45 * t)); if (k < 0.004) discard; gl_FragColor = vec4(0.012, 0.012, 0.028, k); }`,
@@ -135,8 +135,8 @@ export class Ambience {
       const d = Math.hypot(b.pos.x - cp.x, b.pos.z - cp.z); if (d > 40) continue;
       a[n * 4] = b.pos.x; a[n * 4 + 1] = b.pos.z; a[n * 4 + 2] = 0.46;
       // someone standing in a house's shade throws no shadow of their own; looked up twice a second
-      if (cast && (b._sunny === undefined || (this._n + n * 7) % 30 === 0)) b._sunny = this.world.rayLimit(eye.set(b.pos.x, 1.1, b.pos.z), D.x, D.y, D.z, 40, 0) > 39;
-      a[n * 4 + 3] = cast && b._sunny ? 1 : -1; n++;
+      if (cast && (b._sunny === undefined || (this._n + n * 7) % 30 === 0)) b._sunny = this.world.rayLimit(eye.set(b.pos.x, b.pos.y + 1.1, b.pos.z), D.x, D.y, D.z, 40, 0) > 39;
+      a[n * 4 + 3] = (cast && b._sunny ? 1 : -1) * (10 + b.pos.y); n++;
     }
     this.contact.geometry.instanceCount = n; this.spot.needsUpdate = true;
     this.contact.material.uniforms.uAmount.value = low ? 0.62 : 0.34 + 0.2 * rain;

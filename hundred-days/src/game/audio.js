@@ -26,6 +26,8 @@ const keep = (key, v) => { try { localStorage.setItem(key, v); } catch (e) { /* 
 
 export class Sound {
   /** ctx: an OfflineAudioContext, to render the game's sound to a file (tools/sound.sh). */
+/** One noise at a place in the world, if anything can be heard. */
+  at(name, x, z, o) { if (this.ctx?.state === 'running' && this.scape.ear) this.scape.at(name, x, z, o); }
   constructor(ctx = null) {
     this.ctx = null; this.mix = null; this.sag = 1; this.nextTick = 0; this.room = null; this.game = null; this.asleep = false;
     this.muted = false; try { this.muted = localStorage.getItem('lhd-muted') === '1'; } catch (e) { /* */ }

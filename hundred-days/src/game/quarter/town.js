@@ -37,7 +37,7 @@ export function buildTown(q) {
     const p = wallYaw === null ? k.world(-u + 0.34, y + h - 0.42, z) : k.world(-u + Math.sin(wallYaw) * 0.5, y + h - 0.42, z + Math.cos(wallYaw) * 0.5);
     if (wallYaw !== null) at(u, z, wallYaw, () => { k.use(F.iron); k.tube([[0, h - 0.3, 0.02], [0, h + 0.1, 0.2], [0, h + 0.12, 0.5]], 0.022, 5, { smooth: 2 }); }, y);
     const i = lamps.length, slot = 12 + (i % 16); k.with({ glow: slot }, () => k.at(p.x, p.y, p.z, i, () => lantern(k, 0, 0, 0, 0.95, { col: '#ffd59a', fin: i % 3 ? F.iron : F.oldbrass })));
-    lamps.push({ x: p.x, z: p.z, y, h, bulb: { position: new THREE.Vector3(p.x, p.y + 0.3, p.z) }, lit: 1, slot, phase: i * 1.7, death: 0.03 + ((i * 0.37) % 1) * 0.42 });
+    lamps.push({ x: p.x, z: p.z, y, h, wall: wallYaw !== null, light: { x: p.x + (wallYaw === null ? 0 : Math.sin(wallYaw) * 0.55), z: p.z + (wallYaw === null ? 0 : Math.cos(wallYaw) * 0.55), h, lit: 1, bulb: { position: new THREE.Vector3(p.x, p.y + 0.3, p.z) } }, lit: 1, slot, phase: i * 1.7, death: 0.03 + ((i * 0.37) % 1) * 0.42 });
   };
 
   /**
@@ -109,18 +109,18 @@ export function buildTown(q) {
   });
   steps('u', 64, 71.5, 0, LOW, -8.2, -4.7, F.slab);
   face(N, -4.7, 64, 71.5, LOW - 1, 0.55, WET); at(67.8, -4.6, 0, () => { }); k.use(COPING); k.rbox(-67.75, 0.6, -4.62, 7.5, 0.14, 0.32, 0.03);
-  face(S, -8.2, 61.5, 92.5, LOW - 1, 0.7, WET, [77.4, 81.0, 85.0, 89].map((u) => win(77 - u + 0, LOW, 2.7, 2.75, { rise: 1.1, d: 1.7 })).map((h, i) => ({ ...h, x: 77 - [74.3, 78.4, 82.4, 88.6][i], y: LOW })));
+  face(S, -8.2, 61.5, 92.5, LOW - 1, 0.7, WET, [...[74.3, 78.4, 82.4, 88.6].map((u) => win(77 - u, LOW, 2.6, 2.75, { rise: 1.1, d: 1.7 })), win(77 - 85.6, LOW, 1.86, 3.3, { d: 1.7 })]); face(S, -9.98, 84.6, 86.6, LOW, 1.65, WET);
   // the arches under the lane: the market's back rooms
   [74.3, 78.4, 82.4, 88.6].forEach((u, i) => { k.with({ glow: 12 + i, lit: 90 }, () => { k.use(tint(F.brick, '#4a342c')); at(u, -9.88, S, () => k.card(0, LOW + 1.3, 0, 2.7, 2.8)); }); });
   k.use(tint(F.tile, '#7a5044')); // a pentice over the quay, and the lane's edge above it
-  k.quad([-92.6, 0.62, -7.55], [-61.4, 0.62, -7.55], [-61.4, 1.75, -10.0], [-92.6, 1.75, -10.0]); k.use(TARRED); k.box(-77, 0.6, -7.6, 31.2, 0.14, 0.08, 'fbt'); for (let i = 0; i < 13; i++) { const u = 72.2 + i * 1.66; k.tube([[-u, 0.55, -7.65], [-u, 0.0, -8.18]], 0.045, 4); }
-  face(S, -10.0, 61.5, 93.5, 1.6, HIGH, WET); cope(62.9, 93.5, -10.15, -9.75, HIGH + 0.05); rail(63, -9.95, 82.6, -9.95, HIGH); rail(85.4, -9.95, 93.4, -9.95, HIGH);
+  for (const [a, b] of [[61.4, 84.55], [86.65, 92.6]]) { k.use(tint(F.tile, '#7a5044')); k.quad([-b, 0.62, -7.55], [-a, 0.62, -7.55], [-a, 1.75, -10.0], [-b, 1.75, -10.0]); k.use(TARRED); k.box(-(a + b) / 2, 0.6, -7.6, b - a, 0.14, 0.08, 'fbt'); } for (let i = 0; i < 13; i++) { const u = 72.2 + i * 1.66; if (Math.abs(u - 85.6) < 1.2) continue; k.tube([[-u, 0.55, -7.65], [-u, 0.0, -8.18]], 0.045, 4); }
+  face(S, -10.0, 61.5, 93.5, 1.6, HIGH, WET); cope(62.9, 93.5, -10.15, -9.75, HIGH + 0.05); rail(63, -9.95, 84.4, -9.95, HIGH); rail(86.8, -9.95, 93.4, -9.95, HIGH);
   // Bridge Foot's edges
   rail(55.9, -8.4, 55.9, -1.95, 0); rail(55.9, 1.95, 55.9, 9.2, 0); face(S, -8.5, 55.6, 57.5, 0, 3, BRICK); face(S, -8.5, 61.5, 64, 0, 1.2, BRICK);
   put(56.6, -8.5, S, 0, { w: 1.9, d: 5.4, floors: 1, door: false, up: BRICK, gf: BRICK, roof: 'x', rh: 1.2, glow: 2, chim: 1 });
   steps('z', -8.5, -14, 0, HIGH, 57.5, 61.5, F.slab); face(W, 61.5, -14, -8.5, 0, HIGH, WET); face(E, 57.5, -14, -8.5, 0, HIGH + 0.4, WET); rail(61.6, -8.7, 61.6, -10.0, 1.6, 0.8);
   at(63.0, -9.2, 0, () => { k.use(COPING); k.box(0, 1.2, 0, 3, 0.1, 1.5, 't'); });
-  lamp(62.9, 4.0, 0); lamp(56.8, -7.4, 0); lamp(63.4, -8.45, 0, 2.6, S);
+  lamp(63.6, 4.35, 0); lamp(56.8, -7.4, 0); lamp(63.4, -8.45, 0, 2.6, S);
   at(58.6, 6.6, 0.5, () => { P.crate(k, 0.7, 0.5, 0.55, '#6d5844'); k.at(0.05, 0.5, 0, 0.3, () => P.crate(k, 0.5, 0.36, 0.45, '#7d6348')); k.at(0.75, 0, 0.1, 0, () => P.cask(k, 0.26, 0.72, '#5d4634')); }); ob(58.3, 6.6, 0.75);
 
   /* ---------------------------------------------------------------- the lock */
@@ -140,7 +140,7 @@ export function buildTown(q) {
       const G1 = movers.gear(k, [0.1, 0.95, 0.12], R, key.includes('gate') ? 30 : 20, 0.1, key.includes('gate') ? F.oldbrass : RUST, { spokes: 5, cast: true }), G2 = movers.gear(k, G1, R / 3, key.includes('gate') ? 10 : 7, 0.12, F.steel, { dir: PI * 0.86, spokes: 3, extra: (g) => { g.use(F.iron); g.tube([[0, 0, 0], [0, 0, 0.16], [0.26, 0, 0.16], [0.26, 0, 0.34]], 0.018, 5); } }); G1.kind = 'crank'; G1.turn = 0; parts.stands[key] = { G1, G2, u }; });
     ob(u, 8.6, 0.55); ob(u - 0.45, 8.6, 0.32); ob(u + 0.45, 8.6, 0.32);
   }
-  lamp(63.6, 5.35, 0, 2.6, null); lamp(56.4, 15.2, 0);
+  lamp(64.6, 5.25, 0, 2.6, null); lamp(56.4, 15.2, 0);
 
   /* ---------------------------------------------------------------- the far lockside */
   put(59.4, 19.0, N, 0, { w: 7.2, d: 6.6, floors: 2, up: BRICK, gf: BRICK, roof: 'z', rh: 2.6, sides: [1], shut: '#4f6b4a', glow: 3 });
@@ -158,7 +158,7 @@ export function buildTown(q) {
   for (const [u, z, d] of [[75.6, 0.93, S], [86.02, 6, E], [81.5, 16.22, N]]) at(u, z, d, () => { k.use(F.iron); for (const e of [-0.2, 0.2]) k.tube([[e, LOW + 0.05, 0.06], [e, -4.3, 0.06]], 0.02, 4); for (let i = 0; i < 6; i++) k.box(0, LOW - 0.2 - i * 0.28, 0.06, 0.4, 0.03, 0.03, 'tf'); });
   // weed and tide marks along the walls
   k.with({ cast: false }, () => { k.use(tint(F.plaster, '#3c4a30')); for (const [d, c, a, b] of [[S, 0.93, 70, 86], [N, 16.22, 77, 86], [E, 85.97, 1, 16.2], [W, 69.73, 1, 9.8]]) { const m = (a + b) / 2, L = b - a; const go = () => k.box(0, -3.62, 0.015, L, 0.5, 0.03, 'f'); if (d === S || d === N) at(m, c, d, go); else at(c, m, d, go); } });
-  buildMarket(q, { k, at, ob, r }); lamp(76.4, -7.62, LOW, 2.7, S); lamp(80.4, -7.62, LOW, 2.7, S); lamp(86.4, -7.62, LOW, 2.7, S); lamp(70.35, -1.6, LOW, 2.7, W);
+  buildMarket(q, { k, at, ob, r }); lamp(76.4, -7.62, LOW, 2.7, S); lamp(80.4, -7.62, LOW, 2.7, S); lamp(84.15, -7.62, LOW, 2.7, S); lamp(70.35, -1.6, LOW, 2.7, W);
   buildWheel(q, { k, at, ob, movers, parts, face });
   // boats
   parts.boats = {};
@@ -177,6 +177,9 @@ export function buildTown(q) {
   put(97.5, -3.0, E, -0.1, { w: 13.6, d: 6, floors: 2, foot: -3, up: TAR, roof: 'x', rh: 2.6, door: false, lean: 0.2, sides: [-1], shut: '#47646a', glow: 6, chim: 2 });
   at(96.9, 2.0, 0, () => { }); lamp(97.45, -2.5, -0.1, 2.7, E);
 
+  // the backs of what lies further on: nobody goes there, but it isn't nothing
+  for (const [u, z, y0, w, f, up] of [[104.5, -5.5, -1, 9, 3, TAR], [105.5, -15.5, HIGH, 9, 2, BRICK], [104.8, 20.6, LOW, 9, 3, BRICK], [104, -24.5, HIGH, 8, 3, tint(F.plaster, '#8d8270')], [96, 26.5, LOW, 9, 3, TAR], [86.5, 32, LOW, 9, 3, BRICK], [76, 31, LOW, 9, 2, tint(F.plaster, '#857a66')], [64.4, 30.5, 0, 9, 3, BRICK]]) put(u, z, u > 100 ? E : N, y0, { w, d: 7, floors: f, up, door: false, roof: r.pick(['x', 'z', 'hip']), foot: -2, glow: 1 + r.int(0, 9) });
+
   /* ---------------------------------------------------------------- Wash Lane and the chapel */
   k.chunk = 'lane';
   put(60.2, -17.4, S, HIGH, { w: 5.4, d: 6, floors: 2, roof: 'z', rh: 2.4, up: tint(F.plank, '#5a4c3e', { r: 0.72 }), shut: '#a5803c', glow: 7, sides: [-1, 1], lean: 0.15 });
@@ -191,11 +194,12 @@ export function buildTown(q) {
   P.laundry(k, [-60, 6.2, -14.8], [-66.5, 5.8, -10.2], 0.4);
   for (const [u, z] of [[70.4, -14.9], [76.9, -14.9]]) washtub(k, at, ob, u, z);
   at(83.6, -15.2, 0, () => { P.firewood(k); }, HIGH); ob(83.6, -15.2, 0.55); at(90.2, -15.3, 0.3, () => { P.crate(k); k.at(-0.7, 0, 0.1, 0.5, () => P.crate(k, 0.5, 0.4, 0.4)); }, HIGH); ob(90.4, -15.3, 0.7);
-  lamp(63.7, -15.7, HIGH, 2.7, S); lamp(70.0, -10.6, HIGH); lamp(76.6, -15.9, HIGH, 2.7, S); lamp(83.3, -15.9, HIGH, 2.7, S); lamp(89.9, -10.6, HIGH);
+  lamp(63.7, -15.7, HIGH, 2.7, S); lamp(70.0, -10.6, HIGH); lamp(76.6, -15.9, HIGH, 2.7, S); lamp(83.3, -15.9, HIGH, 2.7, S); lamp(91.2, -10.6, HIGH);
   buildLift(q, { k, at, ob, movers, parts });
   // seats
   const seat = (u, z, yaw, y, group, look = true) => { if (look) at(u, z, yaw, () => { k.use(DECK); k.rbox(0, 0.42, -0.04, 1.7, 0.07, 0.42, 0.012, true); k.use(tint(F.stone, '#7c7263')); for (const x of [-0.65, 0.65]) k.rbox(x, 0.2, -0.04, 0.26, 0.4, 0.36, 0.03); }, y); for (const x of [-0.42, 0.42]) q.seat(-u + Math.cos(yaw) * x, z - Math.sin(yaw) * x, yaw, y, group); for (const x of [-0.6, 0, 0.6]) q.obstacles.push({ x: -u + Math.cos(yaw) * x, z: z - Math.sin(yaw) * x, r: 0.26, bench: true }); };
-  seat(87.0, 1.9 - 3.5, W, LOW, 'quayseat'); seat(91.9, 1.8, E, LOW, 'quayseat'); seat(81.2, 19.75, N, LOW, 'quayseat'); seat(63.4, 6.2, E, 0, 'quayseat'); seat(74.8, -10.6, N, HIGH, 'laneseat'); seat(87.4, -10.6, N, HIGH, 'laneseat');
+  seat(87.0, 1.9 - 3.5, W, LOW, 'quayseat'); seat(91.9, 1.8, E, LOW, 'quayseat'); seat(81.2, 19.75, N, LOW, 'quayseat'); seat(63.45, 2.5, E, 0, 'quayseat'); seat(74.8, -10.6, N, HIGH, 'laneseat'); seat(88.9, -10.6, N, HIGH, 'laneseat'); q.crateSeat(80.9, -0.55, N, LOW, 'dobseat');
+  at(80.9, -0.55, N, () => P.crate(k, 0.62, 0.45, 0.55, '#7d4a34'), LOW);
   k.chunk = null;
   // green things that never needed asking
   const L = k.leaves; for (const [u, z, y, s, f] of [[56.9, -8.2, 0, 0.4, '#e8c15a'], [92.0, -7.6, LOW, 0.35], [92.0, 3.6, LOW, 0.3], [70.6, 0.2, LOW, 0.3], [62.4, 18.6, 0, 0.35, '#d98f9a'], [98.2, -15.4, HIGH, 0.45, '#e9e0d4'], [78.4, -15.6, HIGH, 0.3, '#c8574a']]) L.bush(-u, y, z, s, '#5f7a4a', 14, f || null);
@@ -215,7 +219,7 @@ function buildMarket(q, { k, at, ob, r }) {
     if (t === 'soup') { k.use(F.copper); k.at(-0.4, 0.9, 0.3, 0, () => k.lathe([[0.2, 0], [0.3, 0.1], [0.31, 0.34], [0.33, 0.36], [0.29, 0.36], [0.27, 0.3], [0, 0.3]], 18)); k.use(tint(F.paint, '#b08a3c', { r: 0.4 })); k.at(-0.4, 1.19, 0.3, 0, () => k.lathe([[0.28, 0], [0, 0.005]], 14)); k.use(tint(F.paint, '#d8cbb0', { r: 0.4 })); for (let j = 0; j < 9; j++) k.at(0.2 + (j % 3) * 0.24, 0.9 + (j > 5 ? 0.07 : 0), 0.14 + ((j / 3) | 0) % 2 * 0.24, 0, () => k.lathe([[0.05, 0], [0.1, 0.07], [0.09, 0.07], [0, 0.03]], 10)); k.use(F.iron); k.at(-0.4, 0, 0.32, 0, () => { }); }
     if (t === 'salvage') { for (let j = 0; j < 14; j++) k.at(r.range(-1, 1), 0.92, r.range(0.05, 0.6), r.next() * 6, () => { k.use(r.pick([F.brass, F.copper, F.steel, F.oldbrass, RUST])); r.next() < 0.5 ? k.gear(r.range(0.05, 0.12), 10, 0.02, { spokes: 3 }) : P.keyShape(k, r.range(0.7, 1.2)); }, -PI / 2 + r.range(-0.2, 0.2)); k.use(tint(F.paint, '#3f7f86', { r: 0.1 })); for (let j = 0; j < 4; j++) k.at(-0.8 + j * 0.16, 0.9, 0.12, 0, () => k.lathe([[0.04, 0], [0.045, 0.14], [0.015, 0.2], [0.015, 0.25]], 8)); }
   }, LOW)); for (const u of [74.3, 78.4, 82.4]) { for (const x of [-0.8, 0, 0.8]) ob(u + x, -6.88, 0.45); }
-  at(85.0, -6.9, 0.2, () => { P.cask(k, 0.3, 0.8, '#54402f'); k.at(0.62, 0, 0.1, 0, () => P.cask(k, 0.26, 0.6, '#6d4e36')); }, LOW); ob(84.8, -6.85, 0.6);
+  at(91.2, -7.4, 0.2, () => { P.cask(k, 0.3, 0.8, '#54402f'); k.at(0.62, 0, 0.1, 0, () => P.cask(k, 0.26, 0.6, '#6d4e36')); }, LOW); ob(90.9, -7.35, 0.6);
   at(72.6, -7.3, 0, () => { for (let i = 0; i < 3; i++) k.at(i * 0.1, i * 0.34, 0, i * 0.2, () => P.crate(k, 0.66, 0.32, 0.5, '#6d5844', { open: i === 2 })); }, LOW); ob(72.6, -7.3, 0.55);
   // nets drying, a heap of rope, eel traps
   at(90.6, -6.4, 0.3, () => { k.use(tint(F.cloth, '#6a5a42')); for (let i = 0; i < 4; i++) k.at(0, 0.05 + i * 0.07, 0, i, () => k.ring(0.34 - i * 0.04, 0.045, 18, 5), PI / 2); for (const [x, z] of [[-0.9, 0], [-0.9, 0.7]]) k.at(x, 0.16, z, 0.4, () => { k.use(tint(F.cloth, '#8a6f48')); k.lathe([[0.12, -0.35], [0.18, -0.1], [0.17, 0.2], [0.05, 0.4]], 9); }, 0, PI / 2); }, LOW); ob(90.9, -6.3, 0.85);
@@ -262,14 +266,14 @@ function buildFoundry(q, { k, at, ob, put, face, movers, parts, lamp }) {
 
 function buildChapel(q, { k, at, ob, movers, parts, lamp }) { // the Chapel of All Hours: a small front under an old tower, and nineteen clocks
   const st = tint(F.stone, '#8f8674'); at(94.6, -16.0, S, () => {
-    const X = 3.5, dr = { ...DOOR }, rose = win(0, 4.4, 2.3, 2.3, { rise: 1.15, d: 0.24 }); k.use(st); wall(k, -X, 0, X, 5.6 + 1.4, [dr, win(-2.2, 1.2, 0.8, 2.2, { rise: 0.4 }), win(2.2, 1.2, 0.8, 2.2, { rise: 0.4 }), rose]); for (const x of [-2.2, 2.2]) windowIn(k, win(x, 1.2, 0.8, 2.2, { rise: 0.4 }), { bars: [2, 5], trim: 'none', lit: 0.9 });
+    const X = 3.5, dr = { ...DOOR }; k.use(st); wall(k, -X, 0, X, 5.6 + 1.4, [dr, win(-2.2, 1.2, 0.8, 2.2, { rise: 0.4 }), win(2.2, 1.2, 0.8, 2.2, { rise: 0.4 })]); for (const x of [-2.2, 2.2]) windowIn(k, win(x, 1.2, 0.8, 2.2, { rise: 0.4 }), { bars: [2, 5], trim: 'none', lit: 0.9 });
     gableZ(k, 7, 5, 7.0, 2.8, tint(F.slate, '#4b525c'), { wallF: st, front: 0.25 }); k.at(0, 0, -5, PI, () => { k.use(st); wall(k, -X, 0, X, 7); }); for (const s of [-1, 1]) k.at(s * X, 0, -2.5, s * E, () => { k.use(st); wall(k, -2.5, 0, 2.5, 7); }); doorway(k, { frame: TARRED }); surround(k, dr, 0.2, 0, 0.09);
-    clock(k, 0, 5.55, -0.06, 1.0, 5.72, movers); // one that goes, and round it the others, all stopped at the same minute
+    clock(k, 0, 5.55, 0.07, 1.0, 5.72, movers); // one that goes, and round it the others, all stopped at the same minute
     const spots = [[-2.75, 5.2, 0.32], [-1.95, 5.95, 0.36], [-1.55, 4.35, 0.27], [-2.6, 4.2, 0.36], [2.7, 5.3, 0.34], [1.9, 6.0, 0.3], [1.6, 4.3, 0.3], [2.55, 4.25, 0.34], [-0.75, 3.55, 0.25], [0.05, 3.35, 0.3], [0.85, 3.6, 0.26], [-2.95, 3.0, 0.25], [2.95, 3.1, 0.27], [-1.15, 7.1, 0.3], [0, 7.35, 0.34], [1.15, 7.1, 0.28], [-1.35, 2.9, 0.22], [1.35, 2.85, 0.22], [0, 8.3, 0.3]];
     spots.forEach(([x, y, R]) => clock(k, x, y, 0.05, R, 0)); q.nineteen = spots.length;
   }, HIGH); q.solids.push({ x: -94.6, z: -16, c: 1, s: 0, hw: 3.5, depth: 6, h: HIGH + 8, y0: HIGH }); q.door('The Chapel of All Hours', -94.6, HIGH, -16, S, { style: 'studded', c: '#4a4038' }, 0);
   lamp(92.0, -15.95, HIGH, 2.9, S); lamp(97.3, -15.95, HIGH, 2.9, S);
-  at(97.4, -11.4, W, () => { k.use(tint(F.wood, '#54402f')); k.rbox(0, 0.05, 0, 0.5, 0.1, 0.4, 0.02); k.lathe([[0.1, 0.1], [0.06, 0.4], [0.07, 0.9]], 8); k.rbox(0, 0.96, 0, 0.62, 0.06, 0.44, 0.012, true); k.use(F.brass); k.at(-0.12, 1.0, 0.02, 0, () => k.gear(0.1, 14, 0.02, { spokes: 4 }), -E); }, HIGH); ob(97.4, -11.4, 0.42);
+  at(97.5, -11.4, W, () => { k.use(tint(F.wood, '#54402f')); k.rbox(0, 0.05, 0, 0.5, 0.1, 0.4, 0.02); k.lathe([[0.1, 0.1], [0.06, 0.4], [0.07, 0.9]], 8); k.rbox(0, 0.96, 0, 0.62, 0.06, 0.44, 0.012, true); k.use(F.brass); k.at(-0.12, 1.0, 0.02, 0, () => k.gear(0.1, 14, 0.02, { spokes: 4 }), -E); }, HIGH); ob(97.55, -11.4, 0.36);
 }
 /** A clock face on a wall: hands stopped at ten past four unless movers drives them. */
 function clock(k, x, y, z, R, hour, movers) {
@@ -281,7 +285,7 @@ function clock(k, x, y, z, R, hour, movers) {
 
 /** Up from the Fish Quay to the lane: a cage on a rope, and a counterweight that has seen better days. */
 function buildLift(q, { k, at, ob, movers, parts }) {
-  const u = 84, z = -9.0; k.use(TARRED); for (const s of [-1, 1]) { k.rbox(-u + s * 0.95, 1.7, z, 0.16, 8.6, 0.16, 0.02); ob(u + s * 0.95, -7.9, 0.12); } k.rbox(-u, 6.0, z, 2.3, 0.22, 0.26, 0.02, true); k.use(F.oldbrass); k.at(-u, 5.72, z, 0, () => k.gear(0.34, 16, 0.08, { spokes: 4 })); k.use(TARRED); k.tube([[-u, 6.0, z], [-u, 5.4, z - 1.4]], 0.07, 5);
+  const u = 85.6, z = -9.0; k.use(TARRED); for (const s of [-1, 1]) { k.rbox(-u + s * 0.95, 1.7, z, 0.16, 8.6, 0.16, 0.02); ob(u + s * 0.95, -7.9, 0.12); } k.rbox(-u, 6.0, z, 2.3, 0.22, 0.26, 0.02, true); k.use(F.oldbrass); k.at(-u, 5.72, z, 0, () => k.gear(0.34, 16, 0.08, { spokes: 4 })); k.use(TARRED); k.tube([[-u, 6.0, z], [-u, 5.4, z - 1.4]], 0.07, 5);
   at(u, z, 0, () => { parts.cage = movers.add(k, [0, 0, 0], 'free', (m) => { m.use(DECK); m.rbox(0, -0.04, 0, 1.6, 0.09, 1.5, 0.012, true); m.use(F.iron); for (const x of [-0.75, 0.75]) for (const d of [-0.68, 0.68]) m.tube([[x, 0, d], [x, 1.05, d]], 0.022, 4); for (const x of [-0.75, 0.75]) m.tube([[x, 1.05, -0.68], [x, 1.05, 0.68]], 0.024, 5); m.tube([[-0.75, 1.0, 0], [0, 2.5, 0], [0.75, 1.0, 0]], 0.016, 4); m.at(0, 2.55, 0, 0, () => m.ring(0.07, 0.02, 8, 4)); m.use(tint(F.cloth, '#8a7a5c')); m.tube([[0, 2.6, 0], [0, 9, 0]], 0.02, 4); }); });
   k.use(TARRED); k.rbox(-u, LOW + 0.02, -8.0, 1.8, 0.06, 0.5, 0.01, true); q.lift = { x: -u, z, low: LOW, high: HIGH };
 }
