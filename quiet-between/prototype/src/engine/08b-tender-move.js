@@ -68,6 +68,8 @@ const tmMixLeg = (p, side, q, w) => { for (const k of ['Leg', 'Knee', 'Ankle', '
 
 function tenderMove(p, s) { const st = s.state;
   if (st === 'charging' && s.mv && s.mv.feet && s.mv.feet.on) return tmStepLegs(p, s, s.mv); // walking a loaded heavy forward
+  if (st === 'charging' && ((s.mv || {}).v || 0) > .04) { const q = JSON.parse(JSON.stringify(p)); tmGait(q, { ...s, guard: true }, s.mv); // nobody near, so no placed feet: her walk under the cocked shoulder
+    p.spine[1] += p.hips[1] - q.hips[1]; for (const k of ['hips', 'lLeg', 'rLeg', 'lKnee', 'rKnee', 'lAnkle', 'rAnkle', 'lToe', 'rToe']) p[k] = q[k]; p.crouch = Math.max(q.crouch, .1); return p; }
   if (FMOVES[st]) return p; // strikes belong to tenderFight
   if (st === 'idle') tmLocomote(p, s, s.mv || {});
   else if (st === 'skid') tmSkid(p, s);
@@ -119,6 +121,8 @@ function tmRest(i) { const F = FSTANCE; return _tRest[i] || (_tRest[i] = i ? leg
 function tmLift(f, T) { f.u = 0; f.T = T; f.fx = f.x; f.fz = f.z; f.fy = f.yaw; f.fp = f.pitch; f.y0 = f.y; }
 function tmStepTick(pl, dt, o) { const mv = pl.mv, S = TMOVE.shuffle, SC = tmScale(), hop = pl.state === 'dodge' && !pl.rolling;
   const F = mv.feet || (mv.feet = { on: false, c: 0, give: 0, l: { x: 0, z: 0, y: 0, yaw: 0, pitch: 0, u: -1, T: .2, st: 0 }, r: { x: 0, z: 0, y: 0, yaw: 0, pitch: 0, u: -1, T: .2, st: 0 } });
+  // put somewhere else in one frame (a cut, a door, a reload): her feet come with her, or the legs would reach back to where they were
+  const jx = pl.x - (mv.ox ?? pl.x), jz = pl.z - (mv.oz ?? pl.z); if (Math.hypot(jx, jz) > Math.max(1, 20 * dt)) { mv.ox = pl.x; mv.oz = pl.z; mv.vx = mv.vz = 0; pl.root.position.set(pl.x, pl.visY || 0, pl.z); for (const f of [F.l, F.r]) for (const k of ['', 'f', 't']) if (f[k + 'x'] !== undefined) { f[k + 'x'] += jx; f[k + 'z'] += jz; } }
   // how she is really moving: over the floor, not what the stick asked for (a wall stops her feet too)
   const vx = clamp((pl.x - (mv.ox ?? pl.x)) / Math.max(dt, 1e-3), -16, 16), vz = clamp((pl.z - (mv.oz ?? pl.z)) / Math.max(dt, 1e-3), -16, 16); mv.ox = pl.x; mv.oz = pl.z; const a = Math.min(1, dt * 22); mv.vx = (mv.vx || 0) + (vx - (mv.vx || 0)) * a; mv.vz = (mv.vz || 0) + (vz - (mv.vz || 0)) * a;
   const V = Math.hypot(mv.vx, mv.vz), cy = Math.cos(pl.yaw), sy = Math.sin(pl.yaw); let tx = V > .08 ? (mv.vx * cy - mv.vz * sy) / V : 0, tz = V > .08 ? (mv.vx * sy + mv.vz * cy) / V : 1; // which way that is from where she faces
@@ -126,7 +130,7 @@ function tmStepTick(pl, dt, o) { const mv = pl.mv, S = TMOVE.shuffle, SC = tmSca
   const run = mv.running = o.inCombat && V > (mv.running ? S.run[1] : S.run[0]) && Math.abs(mv.dir) < S.run[2] * (mv.running ? 1.2 : 1); mv.sh = clamp((mv.sh ?? 1) + (run ? -1 : 1) * dt * 7, 0, 1);
   F.px = pl.x; F.pz = pl.z; F.yaw = pl.yaw; F.vy = pl.visY || 0; F.give = Math.max(0, F.give - dt * 7);
   if (!((o.inCombat && (pl.state === 'idle' || pl.state === 'run' || pl.state === 'charging') && (mv.sh > .001 || !run) && !G.zeroG && !G.burn) || hop)) { F.on = false; return; }
-  if (!F.on) { F.on = true; F.hop = null; F.k = 0; F.c = 0; // take over from wherever the last pose left her feet
+  if (!F.on) { F.on = true; F.hop = null; F.k = 0; F.c = 0; F.go = false; // take over from wherever the last pose left her feet
     for (const [s] of TM_SIDES) { const f = F[s], q = pl.h.parts[s + 'Ankle']; q.updateWorldMatrix(true, false); _tv[0].setFromMatrixPosition(q.matrixWorld); f.x = _tv[0].x; f.z = _tv[0].z; f.y = Math.max(0, _tv[0].y - (FIG.hip - FIG.thigh - FIG.shin) * SC); f.st = .3;
       _tv[1].set(0, 0, 1).transformDirection(q.matrixWorld); f.yaw = pl.yaw + clamp(angDiff(pl.yaw, Math.atan2(_tv[1].x, _tv[1].z)), -1, .6); f.pitch = 0; f.u = -1; if (f.y > .03) { tmLift(f, .16); f.u = .4; } else f.y = 0; } }
   F.k += dt;
