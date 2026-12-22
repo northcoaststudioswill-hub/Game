@@ -432,7 +432,7 @@ class Game {
     this.setDeck(s.deck || 'wheels');
     this.tod.set(s.sky || (this.boss.s.beaten ? 'night' : 'dusk'), true);
     p.pos.copy(p.checkpoint); p.yaw = p.checkYaw; this.moxie.pos.copy(p.pos).add(new THREE.Vector3(1.5, 1, 0));
-    this.camRig.snap(p);
+    this.scenes.heal(); this.camRig.snap(p);
   }
 
   // ---------------------------------------------------------------- menus

@@ -131,7 +131,7 @@ export class TimeOfDay {
     if (mode === 'night' && !this.unlocked) mode = 'dusk'; if (mode === 'dawn' && !this.dawn) mode = 'dusk';
     const T = mode === 'dawn' ? DAWN : mode === 'dusk' ? SCENES : this.table; if (T !== this.table) { this.table = T; this.from = mix({}, this.now, this.now, 0); this.fromN = mix({}, this.nowN, this.nowN, 0); this.move = 0; if (instant) { this.move = 1; mix(this.now, T[this.place], T[this.place], 0); } }
     this.mode = mode; this.target = mode === 'night' ? 1 : 0;
-    if (instant) { this.k = this.target; this.apply(); }
+    if (instant) { this.k = this.target; this.speed = 0.25; this.apply(); }
   }
   // cutscenes only: hold the sky at night amount k with the city's power at p (1 = full); film(null) lets go
   film(k, p = 1) { const was = this._film; this._film = k === null ? null : { k, p }; if (was || this._film) this.apply(); }

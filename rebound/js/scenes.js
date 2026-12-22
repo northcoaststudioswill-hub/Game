@@ -174,8 +174,20 @@ export class Scenes {
       onDone: () => { g.tod.film(null); g.tod.lightsBack(); g.tod.set('night', true); this.end(); after(); } });
   }
 
+  // a game closed in the middle of a scene: the thing was picked up (or the boss beaten) and saved, but what the
+  // scene hands over at its end never was. Loading puts that right, so the story can always carry on.
+  heal() {
+    const g = this.g, s = g.missions.s, E = g.entities, U = g.player.unlocked, big = E.enemies.find((e) => e.kind === 'bulwark');
+    if (s.moe === 'active' && big && !big.alive && !(E.doorbell && !E.doorbell.got)) E.dropDoorbell(big.home.clone()); // the doorbell he dropped, still lying there
+    if (s.moe === 'done') U.rubber = true;
+    if (E.heavyCore.got && s.tower === 'active') { s.tower = 'done'; s.galleria = 'active'; } if (E.heavyCore.got && s.tower === 'done') U.heavy = true;
+    if (E.recover.got && s.galleria === 'active') s.galleria = 'done'; if (s.galleria === 'done') U.sticky = true;
+    if (g.lux.s.met) U.crystal = true;
+    if (g.act3.solo) { Object.assign(g.act3.s.kept, { rubber: true, heavy: true, sticky: true, crystal: true }); g.act3.mask(); } // (Act 3 has them put away: js/act3.js)
+    this.oweGilt = g.boss.s.beaten && !s.giltMet ? 2.5 : 0; // Gilt's visit follows Grimlamp: it plays shortly after loading
+  }
   update(dt) {
-    const g = this.g, s = g.missions.s, P = g.player; void dt;
+    const g = this.g, s = g.missions.s, P = g.player; if (this.oweGilt > 0 && g.state === 'play' && !g.dlg && !g.cine.on && P.grounded && (this.oweGilt -= dt) <= 0) { g.tod.set('night', true); g.gilt.meet(() => g.save()); }
     // through the junkyard gate for the first time
     if (s.moe === 'active' && !s.yard && g.state === 'play' && !g.dlg && !g.cine.on && P.grounded && P.pos.z > 49 && P.pos.z < 90 && P.pos.x > -18 && P.pos.x < 40 && P.pos.y < 2) this.yard();
   }

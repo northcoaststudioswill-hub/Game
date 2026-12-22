@@ -21,5 +21,13 @@ for(const how of ['watched','mashed','skipped']) for(const [n,go,done] of list){
   ok(!bad.length,`${n} ${how} (${len} lines, ${(f/60).toFixed(0)} s)${bad.length?': '+bad.join(', '):''}`); g.boss.s.beaten=n==='lightsBack'?false:g.boss.s.beaten; }
 // the two shutters get their look, and give control back
 for(const [n,go] of [['Galleria shutter',()=>g.missions.event('plateLatched')],['a door',()=>S.cut([P.pos.clone().add(new P.pos.constructor(3,3,3)),P.pos.clone(),P.pos.clone().add(new P.pos.constructor(2,2,2)),P.pos.clone()],1)]]){ go(); const on=g.cine.on; let f=0; while(g.cine.on&&f++<400) T.frame(); ok(on&&!P.locked&&f<260,`${n}: a quick look, then back (${(f/60).toFixed(1)} s)`); }
+// the page closed in the middle of a scene, or before a pick-up: loading puts it right (each was a dead end)
+const base=()=>JSON.parse(JSON.stringify(JSON.parse(localStorage.getItem('rebound-concrete-kingdom-v1')))); g.act3.s={step:'',offer:'',fav:{},prog:{},valves:{},falls:0,kept:null,loaner:false}; g.save(); const lock=()=>Object.assign(P.unlocked,{rubber:false,heavy:false,sticky:false,crystal:false});
+const tryIt=(n,edit,want)=>{ if(g.dlg) g.endDialog(); const s=base(); s.unlocked={board:true}; s.lux={...s.lux,met:false,got:false}; s.boss={...s.boss,beaten:false}; Object.assign(s.missions,{intro:1,moe:'done',tower:'done',galleria:'done',giltMet:false,yard:true}); s.ents.got={}; edit(s); lock(); E.doorbell=null; E.heavyCore.got=false; E.recover.got=false; g.load(s); const r=want(); ok(r===true,`${n}: ${r===true?'put right':JSON.stringify(r)}`); };
+tryIt('Bulwark beaten, doorbell left lying',s=>{ s.missions.moe='active'; s.missions.tower='locked'; s.missions.galleria='locked'; for(const e of E.enemies) s.ents.dead[e.id]=1; },()=>(E.doorbell&&!E.doorbell.got&&/Doorbell/.test(g.missions.objective().text))||g.missions.objective().text);
+tryIt('closed during the Heavy scene',s=>{ s.missions.tower='active'; s.missions.galleria='locked'; s.ents.got.heavyCore=1; },()=>(P.unlocked.heavy&&M2().galleria==='active')||M2());
+tryIt('closed during the Sticky scene',s=>{ s.missions.galleria='active'; s.ents.got.heavyCore=1; s.ents.got.recover=1; },()=>(P.unlocked.sticky&&M2().galleria==='done')||M2());
+tryIt('closed as the lights came back',s=>{ s.lux.met=s.lux.got=true; s.boss.beaten=true; },()=>{ T.place(-14,.05,14,0); T.run(3.4); const on=g.cine.on&&/Gilt Holdings/.test(g.dlg?.lines[0][1]||''); if(g.cine.on) g.cine.skip(); T.run(.2); return (on&&M2().giltMet&&g.act3.ready)||{on,m:M2().giltMet}; });
 return out.join('\n');
+function M2(){ return g.missions.s; }
 })()

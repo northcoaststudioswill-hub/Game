@@ -16,10 +16,8 @@ let lo=9,hi=0; for(let i=0;i<600;i++){ tod.update(1/60); const v=lampI(); lo=Mat
 ok(hi<3.2*0.5, `drained lamps run dim (peak ${hi.toFixed(2)} of 3.2 at full)`);
 ok(lo<hi-0.15, `and brown out now and then (dip to ${lo.toFixed(2)})`);
 // Grimlamp falls
-g.boss.defeat(); tod.update(0.2);
-ok(tod.mode==='night' && tod.target===1 && tod.k>0 && tod.k<0.2, `beating Grimlamp starts the fade to night (k ${tod.k.toFixed(2)})`);
-let t=0; while(tod.k<1 && t<20){ tod.update(0.1); t+=0.1; }
-ok(t>3 && t<10, `the fade takes a few seconds (${t.toFixed(1)} s)`);
+g.missions.s.giltMet=true; g.boss.defeat(); let lp=0; for(let i=0;i<60*30 && g.cine.on;i++){ T.frame(); lp=Math.max(lp,tod._film?.p||0); }
+ok(tod.mode==='night' && tod.k===1 && !tod._film && lp>1, `beating Grimlamp plays the lights coming back (power up to ${lp}), and it's night after`);
 for(let i=0;i<120;i++) tod.update(1/60);
 ok(lampI()>4, `the lamps come back on at full strength (${lampI().toFixed(2)})`);
 ok(g.sky.material.uniforms.night.value===1 && g.scene.fog.color.r<0.1, 'the sky and fog are night');
