@@ -221,6 +221,7 @@ body.focus .pad .fo { background: #fff3dc; box-shadow: 0 0 10px 3px #c9a6ff, 3px
 body.dev-pad .navhint { display: flex; flex-wrap: wrap; }
 .navhint .gp, .navhint kbd { margin-right: 2px; }
 .subhint { position: absolute; right: 60px; top: 16px; color: var(--ink); font-size: 13px; }
+@media (max-width: 560px) { .navhint.subhint { position: static; margin: 0 0 8px; } } /* no room beside the title on a phone held upright */
 .pausehint { margin: -4px 0 6px; color: var(--cream); }
 #menu .foot { display: flex; flex-direction: column; gap: 6px; }
 nav button.nav-focus, .sub .nav-focus { outline: none; }
@@ -862,7 +863,7 @@ body.shopping #hud, body.arcading #hud, body.shopping #touch, body.arcading #tou
 body.shopping #touch *, body.arcading #touch * { pointer-events: none !important; }
 @media (orientation: portrait) { #shopCard { right: 50%; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translate(50%, 20px); } #shopCard.on { transform: translate(50%, 0); } #shopCard ol { max-height: 30vh; } #shopCard.no { animation: none; } }
 @media (max-height: 460px) { #arcade .cab { padding: 5px 14px 6px; border-width: 4px; } #arcade h3 { margin: 0 0 3px; font-size: 16px; } #arcade small { margin-top: 5px; } #arcade canvas { width: min(86vw, calc((100vh - 104px) * 1.333)); } #shopCard ol { max-height: 40vh; padding: 4px 8px; } #shopCard li { padding: 2px 8px; } #shopCard p { padding: 4px 14px; min-height: 0; font-size: 13px; } #shopCard header { padding: 4px 12px; } #shopCard small { padding: 4px 10px 6px; } }
-#wardrobe .wrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; } #wardrobe .wsw i { display: inline-block; width: 16px; height: 16px; margin-right: 7px; vertical-align: -3px; border-radius: 50%; border: 2px solid var(--ink); }
+#wardrobe .wrow { display: flex; flex-wrap: wrap; gap: 8px; } #wardrobe .wsw i { display: inline-block; width: 16px; height: 16px; margin-right: 7px; vertical-align: -3px; border-radius: 50%; border: 2px solid var(--ink); }
 /* Arcadia's cabinet (js/arcade.js) */
 #arcade { position: fixed; inset: 0; z-index: 15; display: none; place-items: center; background: radial-gradient(circle at 50% 45%, rgba(58,20,90,.78), rgba(12,8,24,.96)); } #arcade.on { display: grid; }
 #arcade .cab { padding: 12px 18px 12px; background: #2a2440; border: 5px solid var(--ink); border-radius: 22px 22px 12px 12px; box-shadow: 0 0 0 5px var(--pink), 0 0 60px rgba(255,79,163,.55); text-align: center; } #arcade h3 { margin: 0 0 8px; font: 400 clamp(18px, 3.4vh, 34px) var(--head); color: var(--pink); text-shadow: 3px 3px 0 var(--ink); letter-spacing: 2px; }
@@ -18363,7 +18364,7 @@ class Rep {
   }
   // Pause → Style & Records
   render() {
-    const el = document.getElementById('repBox'); if (!el) return; const p = this.points, r = this.rankOf(p), n = RANKS[r + 1], a = RANKS[r].at, k = n ? (p - a) / (n.at - a) : 1; el.innerHTML = `<header><b>${RANKS[r].name}</b><span>${p.toLocaleString()} REP</span></header><div class="bar"><i style="width:${(k * 100).toFixed(1)}%"></i></div><p>${n ? `<b>${n.at - p}</b> more to <b>${n.name}</b>: ${n.perk.toLowerCase()}` : 'Everybody knows your name'}</p><ul>${this.table().map(([w, v, m]) => `<li class="${v >= m - 0.01 ? 'full' : ''}"><span>${w}</span><i><u style="width:${(v / m * 100).toFixed(0)}%"></u></i></li>`).join('')}</ul>`;
+    const el = document.getElementById('repBox'); if (!el) return; const p = this.points, r = this.rankOf(p), n = RANKS[r + 1], a = RANKS[r].at, k = n ? (p - a) / (n.at - a) : 1; el.innerHTML = `<header><b>${RANKS[r].name}</b><span>${p.toLocaleString()} REP</span></header><div class="bar"><i style="width:${(k * 100).toFixed(1)}%"></i></div><p>${n ? `<b>${n.at - p}</b> more to <b>${n.name}</b>: ${n.perk[0].toLowerCase() + n.perk.slice(1)}` : 'Everybody knows your name'}</p><ul>${this.table().map(([w, v, m]) => `<li class="${v >= m - 0.01 ? 'full' : ''}"><span>${w}</span><i><u style="width:${(v / m * 100).toFixed(0)}%"></u></i></li>`).join('')}</ul>`;
   }
 }
 const UP = V3(0, 1, 0);

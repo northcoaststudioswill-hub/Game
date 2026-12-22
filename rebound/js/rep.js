@@ -109,7 +109,7 @@ export class Rep {
   }
   // Pause → Style & Records
   render() {
-    const el = document.getElementById('repBox'); if (!el) return; const p = this.points, r = this.rankOf(p), n = RANKS[r + 1], a = RANKS[r].at, k = n ? (p - a) / (n.at - a) : 1; el.innerHTML = `<header><b>${RANKS[r].name}</b><span>${p.toLocaleString()} REP</span></header><div class="bar"><i style="width:${(k * 100).toFixed(1)}%"></i></div><p>${n ? `<b>${n.at - p}</b> more to <b>${n.name}</b>: ${n.perk.toLowerCase()}` : 'Everybody knows your name'}</p><ul>${this.table().map(([w, v, m]) => `<li class="${v >= m - 0.01 ? 'full' : ''}"><span>${w}</span><i><u style="width:${(v / m * 100).toFixed(0)}%"></u></i></li>`).join('')}</ul>`;
+    const el = document.getElementById('repBox'); if (!el) return; const p = this.points, r = this.rankOf(p), n = RANKS[r + 1], a = RANKS[r].at, k = n ? (p - a) / (n.at - a) : 1; el.innerHTML = `<header><b>${RANKS[r].name}</b><span>${p.toLocaleString()} REP</span></header><div class="bar"><i style="width:${(k * 100).toFixed(1)}%"></i></div><p>${n ? `<b>${n.at - p}</b> more to <b>${n.name}</b>: ${n.perk[0].toLowerCase() + n.perk.slice(1)}` : 'Everybody knows your name'}</p><ul>${this.table().map(([w, v, m]) => `<li class="${v >= m - 0.01 ? 'full' : ''}"><span>${w}</span><i><u style="width:${(v / m * 100).toFixed(0)}%"></u></i></li>`).join('')}</ul>`;
   }
 }
 const UP = V3(0, 1, 0);

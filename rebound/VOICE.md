@@ -382,6 +382,21 @@ Where a line names a button, say "the button"; the caption shows the right one f
 | `mall_all_5` | Penny | Nine years I've been practising that. My beep's gone all wobbly. |
 | `mall_all_6` | Penny | Here. It's my spare. You'd make a TERRIBLE guard. |
 
+## Rep: the four rank-up scenes
+
+Played once each, when Kip becomes a Local, a Regular, a Somebody and a Legend (`js/rep.js`).
+
+| id | who | line |
+|---|---|---|
+| `rep_1_2` | Kip | Somebody just said my name. And I don't even owe them money. |
+| `rep_2_2` | Kip | "Our kid." |
+| `rep_2_3` | Kip | ...Whose kid? |
+| `rep_3_2` | Pip | IT'S HIM. IT'S ACTUALLY HIM. Be cool. Everybody be COOL. |
+| `rep_3_3` | Kip | Are those... my ears? |
+| `rep_3_4` | Pip | We made them from a sofa! |
+| `rep_4_2` | Kip | That's you. That's you, but BIG. |
+| `rep_4_4` | Kip | A city that never noticed us. Look at it. |
+
 ## Act 3 and the ending
 
 Lines in brackets are captions, not speech, so they aren't listed. Pauses ("...") stay silent.
