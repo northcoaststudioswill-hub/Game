@@ -38,6 +38,7 @@ chk('P2 state untouched by pad 0',Math.abs(c2.mx)<.05,c2);
 /* (the trigger is PASS: the puck has to leave his stick at some point. A mate can send it straight back, so watch the whole time, and start from open play) */
 for(let i=0;i<120&&!(await p.evaluate(()=>GM.phase==='live'&&!GM.foW&&!GM.tie&&GM.P[GM.couch[0].i].st==='skate'));i++)await p.clock.runFor(100);
 await p.evaluate(()=>{window.__left=0;window.__was=0;const s0=stepPuck;stepPuck=function(dt){s0(dt);const c=GM.P[GM.couch[0].i],o=GM.puck.own;if(o===c)__was=1;else if(__was&&(GM.puck.last===c||GM.puck.shooter===c))__left=1}});
+/* (this is about the button: nobody near enough to hit him or take it) */await p.evaluate(()=>{const c=GM.P[GM.couch[0].i];for(const q of GM.P)if(q.team!==c.team)q.box=5});
 const sh=await p.evaluate(()=>{const c=GM.P[GM.couch[0].i];GM.puck.own=c;GM.puck.x=c.x;GM.puck.z=c.z;__pads[1].buttons[7].pressed=true;__pads[1].buttons[7].value=1;return 1});
 for(let i=0;i<8;i++)await p.clock.runFor(60);
 await p.evaluate(()=>{__pads[1].buttons[7].pressed=false;__pads[1].buttons[7].value=0});for(let i=0;i<8;i++)await p.clock.runFor(60);

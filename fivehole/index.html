@@ -642,7 +642,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.76.0';
+const VERSION='0.77.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -2821,7 +2821,7 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
  if(p.feeder){drillFeeder(p,I);return}
  A.t-=dt;
  if(A.shootT>0){A.shootT-=dt;I.bHeld=A.shootT>0;if(!I.bHeld){if(own===p){if(A.sk===1)I.roll=true;else if(A.sk===2)I.slap=true}A.sk=0;if(own!==p)A.shootT=0}}
- if(A.t<=0){A.t=.3-.17*ai+rnd(0,.08);A.turbo=false;const g0=A.gap;A.gap=0;
+ if(A.t<=0){A.t=.3-.17*ai+rnd(0,.08);A.turbo=false;const g0=A.gap;A.gap=0;A.pri=0;/* v0.77 who's going is decided here and holds until the next look (it used to be wiped every frame, and the man on the puck got pushed off it) */
   const gx=d*GX,dg=hyp(gx-p.x,p.z),ms=mates(p),opp=GM.P.filter(q=>q.team!==p.team&&q.box<=0&&q.st!=='down');
   const near=(o,L)=>{let b=null,bd=1e9;for(const q of L){const dd=dist(o,q);if(dd<bd){bd=dd;b=q}}return[b,bd]};
   if(own===p&&aiGiveGo(p,A,I,opp,d,gx,ai,near)){}
@@ -2892,13 +2892,15 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
  /* v0.69 spacing. One man on the puck; everybody else plays a spot. A skater who isn't the one going (not carrying, not first to it, not the one
     pressuring, not taking a pass) keeps his spot off the puck and off his mates: if where he's headed is on top of a teammate or the puck, it's moved
     out to working room on the side he's already on */
- {const pri=A.pri||own===p;A.pri=0;if(!pri&&GM.phase==='live'&&!GM.so&&!GM.dr){
+ {const pri=A.pri||own===p;if(!pri&&GM.phase==='live'&&!GM.so&&!GM.dr){
    const push=(cx,cz,r)=>{let dx=A.tx-cx,dz=A.tz-cz,l=hyp(dx,dz);if(l<r){if(l<1){dx=p.x-cx;dz=p.z-cz;l=hyp(dx,dz);if(l<1){dx=0;dz=p.slot===1?1:-1;l=1}}A.tx=cx+dx/l*r;A.tz=cz+dz/l*r}};
    if(!pk.gown)push(pk.x,pk.z,own&&own.team===p.team?26:22);
    for(const q of GM.P)if(q.team===p.team&&q!==p&&!q.goalie&&q.box<=0&&q.st!=='down'){push(q.x,q.z,24);if(!q.human&&q.ai&&q.i<p.i&&q.ai.tx!==undefined&&!q.ai.wasPri)push(q.ai.tx,q.ai.tz,22)}
    A.tz=clamp(A.tz,-RZ+12,RZ-12);A.wasPri=0}else A.wasPri=1}
  /* v0.68 onside, for every computer skater: the puck goes over the blue line first (the carrier goes when he likes, unless a mate is still in there: then he holds up at the line till they're out) */
  if(offsOn()&&pk.x*d<BLX+1&&A.tx*d>BLX-(own===p?20:5)&&(own!==p||GM.P.some(q=>q.team===p.team&&q!==p&&!q.goalie&&q.box<=0&&q.x*d>BLX+2.5))){/* v0.70 mates ride the line and go the moment it's over; the carrier only holds up for a mate who is properly in there */A.tx=d*(BLX-(own===p?22:own&&own.team===p.team&&p.x*d<BLX-1?5:12));if(own===p){I.wrist=I.slap=I.bHeld=false;A.turbo=false}else if(p.x*d>BLX-2)A.turbo=p.stam>20}
+ /* v0.77 going nowhere with it (wedged on a keeper or a net): step out sideways */
+ if(own===p&&p.st==='skate'){A.stk=hyp(p.vx,p.vz)<9?(A.stk||0)+dt:Math.max(0,(A.stk||0)-dt*2);if(A.stk>1.5){A.stk=0;A.sdT=GM.t+.9;A.sdZ=(p.z>0?1:-1)*(Math.abs(p.z)>60?-1:1)}if(A.sdT>GM.t){A.tx=p.x+d*8;A.tz=p.z+A.sdZ*34}}else A.stk=0;
  const dx=A.tx-p.x,dz=A.tz-p.z,l=hyp(dx,dz);if(l>4){const k=Math.min(1,l/16);I.mx=dx/l*k;I.mz=dz/l*k}else{I.mx=I.mz=0}
  /* v0.40 vision skating (the pad's LT held): face up ice, skate it back. When it runs out, the strafe drops and pivot() opens him up */
  if(own===p&&A.visT>0&&p.st==='skate'){A.visT-=dt;if(GM.P.some(q=>q.team!==p.team&&!q.goalie&&hyp(q.x-p.x,q.z-p.z)<9))A.visT=Math.min(A.visT,.001);const vx=A.vtx-p.x,vz=A.vtz-p.z,vl=hyp(vx,vz);if(vl>3){I.mx=vx/vl;I.mz=vz/vl}I.vision=I.strafe=true;if(A.visT<=0){const d=tdir(p.team);I.mx=d;I.mz=0}}

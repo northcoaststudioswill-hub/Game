@@ -10,6 +10,12 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.77 — somebody go and get it
+- **Computer skaters go for loose pucks again.** Since v0.69 the man picked to go was told to keep his spacing between decisions, so he got pushed off the puck he was going for. In simulated all-computer games about a quarter of live play was a puck nobody touched, once for three and a half minutes. It's now next to none, and shots went from about 6 a minute to 8 to 10. Checkers close on the carrier properly too.
+- Still no bunching: two men from the same side on the puck 1% of the time or less, over hours of play.
+- A computer carrier wedged against a keeper steps out sideways.
+- Win rates, everything owned, computer driving (70 to 90 games a rink): Cage 88%, Dome 86%, Valve Works 64%, First Ice 31%. These replace the ones below.
+
 ## v0.76 — weight: the dekes, the shots and the puck, again
 - **Every deke is four beats now:** sell it the wrong way, plant on the outside skate, bring the puck across with the whole man, drive out. Deke, toe drag, between the legs and spin-o-rama all redone. A toe drag used to carry you about 4 feet sideways; it's 11.
 - **The puck stays where you put it.** After a toe drag or between the legs it used to snap back across your body in a twentieth of a second. It moves at the speed of hands now, always, including a pass gathered in off the skates.

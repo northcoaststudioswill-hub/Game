@@ -14,7 +14,8 @@ const ok=(c,m)=>{if(!c)bad.push(m)};
  await p.keyboard.press('Enter');await p.clock.runFor(900);ok((await st())==='match|','run one now '+await st());
  for(let i=0;i<30;i++){await p.clock.runFor(400);if(await p.evaluate(()=>__fh.GM.phase==='live'))break}
  await p.clock.runFor(600);await p.screenshot({path:OUT+'/fr1_hint.png'});
- await p.keyboard.down('KeyW');await p.clock.runFor(2600);await p.keyboard.up('KeyW');
+ /* the hint wants two seconds of live skating: a whistle or a goal in there doesn't count towards it */
+ await p.keyboard.down('KeyW');for(let i=0,lv=0;i<60&&lv<13;i++){if(await p.evaluate(()=>__fh.GM.phase==='live'&&!__fh.GM.fight))lv++;await p.clock.runFor(200)}await p.keyboard.up('KeyW');
  ok(await p.evaluate(()=>(__fh.GM.skated||0)>=1),'skate hint never cleared');await p.context().close()}
 {const p=await (await b.newContext({...devices['iPhone 13']})).newPage();p.on('pageerror',e=>errs.push('PE '+e.message));
  await p.clock.install();await p.goto(GAME);await p.clock.runFor(2500);

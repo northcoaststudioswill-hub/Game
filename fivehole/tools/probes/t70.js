@@ -10,9 +10,8 @@ const r=await p.evaluate(()=>{const G=GM,T=G.P.filter(q=>q.team===0),O=G.P.filte
  const mine=T.slice().sort((a,b)=>dist(a,O[0])-dist(b,O[0])),out=[];for(const t of mine.slice(1)){const A={};const okk=manMark(t,A,d,O[0],mine,O);const m=G.P[A.mk];out.push({ok:okk,man:m?O.indexOf(m):-1,goalSide:m?Math.hypot(A.tx-gxo,A.tz)<Math.hypot(m.x-gxo,m.z):false,near:m?Math.hypot(A.tx-m.x,A.tz-m.z):99})}return out});
 chk('two markers, two different men',r.length===2&&r[0].ok&&r[1].ok&&r[0].man!==r[1].man&&r[0].man>0&&r[1].man>0,r.map(x=>x.man));chk('goal-side and close',r.every(x=>x.goalSide&&x.near<22),r.map(x=>+x.near.toFixed(1)));
 /* a game between computer teams still has hockey in it */
-await p.evaluate(()=>{__fh.auto();window.__c={n:0,zone:0}});
-for(let i=0;i<600;i++){await p.clock.runFor(100);await p.evaluate(()=>{const G=GM,c=__c;if(G.phase==='over'){c.g=(c.g||0)+G.score[0]+G.score[1];G.score=[0,0];G.phase='faceoff';G.pt=.5;faceoffSpots()}if(G.phase!=='live')return;c.n++;if(Math.abs(G.puck.x)>BLX)c.zone++})}
-const c=await p.evaluate(()=>{const c=__c;c.sog=GM.P.reduce((s,q)=>s+q.stats.sog,0);c.g=(c.g||0)+GM.score[0]+GM.score[1];return c}),m=c.n/600;
+/* shots come in bunches: a minute of play says nothing (2.5 to 9). Fifteen minutes of live play, stepped by hand, without drawing it */
+const c=await p.evaluate(()=>{requestAnimationFrame=()=>0;sfx=function(){};const c={n:0,zone:0,g:0,sog:0},t0=performance.now();while(c.n<15*3600&&performance.now()-t0<70000){startGame({mode:'s3',tier:2,mates:['erin','june'],bet:0,boost:-1});for(const q of GM.P)q.human=null;let k=0;while(GM.phase!=='over'&&k++<36000&&c.n<15*3600){matchStep(DT);GM.ev.length=0;if(GM.phase!=='live')continue;c.n++;if(Math.abs(GM.puck.x)>BLX)c.zone++}c.sog+=GM.P.reduce((s,q)=>s+q.stats.sog,0);c.g+=GM.score[0]+GM.score[1]}return c}),m=c.n/3600;chk('long enough to judge',m>5,+m.toFixed(1));
 chk('shots keep coming',c.sog/m>4,[+(c.sog/m).toFixed(1),'per min']);chk('the puck lives in the attacking ends',100*c.zone/c.n>40,+(100*c.zone/c.n).toFixed(0));
 chk('no caught frame errors',await p.evaluate(()=>(S.errs||[]).length===0));
 console.log(errs.join('\n')||'no errors');console.log(ok&&!errs.length?'PASS':'FAIL');await b.close()})();
