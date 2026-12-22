@@ -467,7 +467,7 @@
   Vt.updateFoe = function (w, dt) {
     if (w.kind === 'tidecaller') return callerUpdate(w, dt);
     const p = A().player, g = w.g, U = g.userData, R = U.R, B = S.brig; w.t += dt; const el = w.t - w.st; w.parryWin = false;
-    const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz), big = w.kind === 'captain', reach = big ? 2.6 : 1.9, sc = big ? 1.45 : 1;
+    const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz), big = w.kind === 'captain', reach = big ? 2.6 : 1.9, sc = big ? 1.45 : 1, wu = (big ? 0.9 : 0.75) * S.diff().windup, coil = (big ? 1.05 : 0.9) * S.diff().windup, sweep = big ? 3.4 : 2.7;
     const ground = () => w.tide ? S.tide.height(w.pos.x, w.pos.z) : 0;
     let tell = 0, breath = 0.4; R.begin();
     if (w.state === 'dead') {   // the sea goes out of it: to its knees, forward, and down into the floor
@@ -481,9 +481,9 @@
       const k = Math.min(1, el / 0.8); g.position.y = ground() - 1.6 + k * 1.6; R.set('chest', 0.5 * (1 - k), 0, 0).set('head', 0.6 * (1 - k), 0, 0).set('shL', 0.1, 0, -0.1).set('elL', -0.3, 0, 0).set('shR', 0.1, 0, 0.1).set('elR', -0.2, 0, 0).set('wrR', -0.2, 0, 0);
       if (el > 0.8) { w.state = 'stalk'; w.st = w.t; R.squash(0.2); } }
     else if (w.state === 'stalk') { w.yaw = S.dampAng(w.yaw, face, 4, dt); if (d > reach - 0.3) sp = big ? 2.0 : 2.3;
-      if (d < reach + 0.3 && el > 0.8 && !A().wolves.some(q => q !== w && q.vault && !q.dead && (q.state === 'windup' || q.state === 'swing'))) { w.state = 'windup'; w.st = w.t; S.fx.warn(w, big ? 0.9 : 0.75); S.audio.sfx('growl'); } }
+      if (d < reach + 0.3 && el > 0.8 && !A().wolves.some(q => q !== w && q.vault && A().attacking(q))) if (reaps(w)) { w.state = 'coil'; w.st = w.t; w.yaw0 = w.yaw; S.fx.warn(w, coil); S.fx.zone(w, coil, sweep, '#ff5a5a'); S.audio.sfx('drag'); } else { w.state = 'windup'; w.st = w.t; S.fx.warn(w, wu); S.audio.sfx('growl'); } }
     else if (w.state === 'windup') {   // the sword back over its shoulder, the shield thrust out, its weight down on the back foot
-      const wu = (big ? 0.9 : 0.75) * S.diff().windup; w.yaw = S.dampAng(w.yaw, face, 8, dt); const k = B.ease.anticip(el / wu); tell = k;
+      w.yaw = S.dampAng(w.yaw, face, 8, dt); const k = B.ease.anticip(el / wu); tell = k;
       R.rootY = -0.12 * k; R.rootZ = -0.08 * k; R.set('chest', -0.18 * k, 0.45 * k, 0).set('spine', 0, 0.2 * k, 0).set('shR', -2.6 * k - 0.25 * (1 - k), 0.2 * k, 0.45 * k + 0.18).set('elR', -0.55 - 0.5 * k, 0, 0).set('wrR', -0.75 + 0.5 * k, 0, 0)
         .set('shL', -0.5 - 0.5 * k, 0.2, -0.15).set('elL', -1.25 + 0.5 * k, 0, 0).set('head', 0.1 * k, -0.3 * k, 0); R.addTo('thR', 0.3 * k, 0, 0); R.addTo('thL', -0.25 * k, 0, 0);
       if (el > wu - 0.25) w.parryWin = true;
@@ -495,7 +495,24 @@
       if (el < 0.2) { w.pos.x += Math.sin(w.yaw) * 5 * dt; w.pos.z += Math.cos(w.yaw) * 5 * dt; }
       if (!w.hitDone && el > 0.12) { w.hitDone = true; R.squash(-0.15); if (d < reach && (dx * Math.sin(w.yaw) + dz * Math.cos(w.yaw)) / d > 0.3 && p.inv <= 0 && p.state !== 'roll' && p.state !== 'parry') A().hurtPlayer(Math.sin(w.yaw), Math.cos(w.yaw)); }
       if (el > 0.6) { w.state = 'stalk'; w.st = w.t; } }
-    else if (w.state === 'stuck' || w.state === 'hurt') { w.pos.x += (w.kx || 0) * dt; w.pos.z += (w.kz || 0) * dt; w.kx = (w.kx || 0) * 0.88; w.kz = (w.kz || 0) * 0.88;
+    // the reaping: for anyone who keeps getting round behind it. It turns its back on her, the shield swung wide, the sword
+    // dragged right round behind it along the floor; and then the whole of it comes round once like a gate. Step back off the
+    // light, or roll in and turn the blade aside; it takes a long time to get its shield up again after
+    else if (w.state === 'coil') { const k = B.ease.anticip(el / (coil * 0.8)); tell = k; w.yaw = w.yaw0 + 1.15 * k;
+      R.rootY = -0.2 * k; R.set('chest', 0.3 * k, 0.75 * k, 0).set('spine', 0.1 * k, 0.4 * k, 0).set('head', 0, -0.9 * k, 0).set('shR', -0.5 * k - 0.25 * (1 - k), 0.9 * k, 0.5 * k + 0.18).set('elR', -0.55 + 0.35 * k, 0, 0).set('wrR', -0.75 + 0.1 * k, 0, 0).set('shL', -0.5 - 0.3 * k, 0.2, -0.15 - 0.85 * k).set('elL', -1.25 + 0.8 * k, 0, 0); R.addTo('thL', -0.35 * k, 0, -0.12 * k); R.addTo('thR', 0.3 * k, 0, 0.12 * k); R.addTo('knL', 0.4 * k, 0, 0);
+      if (Math.random() < dt * 26) { const a = w.yaw + 1.9 + el; S.fx.mote(V(w.pos.x + Math.sin(a) * sweep * 0.55, g.position.y + 0.12, w.pos.z + Math.cos(a) * sweep * 0.55), '#9fe8ff', 0.16, 0.35); }
+      if (el > coil - 0.25) w.parryWin = true;
+      if (el > coil) { w.state = 'reap'; w.st = w.t; w.hitDone = false; S.fx.unwarn(w); S.audio.sfx('swing'); S.audio.sfx('whirl'); S.fx.slash(V(w.pos.x, g.position.y, w.pos.z), w.yaw0, { a0: 2.4, a1: 2.4 - Math.PI * 1.98, tilt: 0.06, r0: 0.6 * sc, r1: sweep - 0.1, y: 0.7 * sc, dur: 0.3, col: '#9fe8ff' }); } }
+    else if (w.state === 'reap') {   // round it goes, the point of the sword a hand above the floor
+      if (el < 0.08) w.parryWin = true; const k = Math.min(1, el / 0.38), turn = S.smooth(k) * Math.PI * 2; w.yaw = w.yaw0 + 1.15 - turn;
+      R.rootY = -0.22; R.set('chest', 0.35, -0.5 * k, 0).set('spine', 0, -0.3 * k, 0).set('head', 0.1, 0, 0).set('shR', -1.1, 0.4 - 0.8 * k, 0.75).set('elR', -0.12, 0, 0).set('wrR', -0.9, 0, 0).set('shL', -0.5, 0.2, -1.0).set('elL', -0.5, 0, 0); R.addTo('thL', -0.4, 0, 0); R.addTo('thR', 0.4, 0, 0); R.addTo('knR', 0.4, 0, 0);
+      if (Math.random() < dt * 50) { const a = w.yaw + 0.5; S.fx.burst(V(w.pos.x + Math.sin(a) * sweep * 0.8, g.position.y + 0.15, w.pos.z + Math.cos(a) * sweep * 0.8), ['#9fe8ff', '#ffffff'], 2, 2, 0.14, { up: 1.2, life: 0.35, grav: 5 }); }
+      if (!w.hitDone && el < 0.36 && A().swept(2.4, -Math.PI * 1.98, el / 0.3, S.angDiff(w.yaw0, face)) && d < sweep && p.inv <= 0 && p.state !== 'roll' && p.state !== 'parry' && !p.air) { w.hitDone = true; A().hurtPlayer(dx / d, dz / d, { k: big ? 1.6 : 1.3 }); }
+      if (el > 0.42) { w.state = 'spent'; w.st = w.t; R.squash(0.15); } }
+    else if (w.state === 'spent') { const k = 1 - S.clamp((el - 0.75) / 0.35, 0, 1); breath = 1;   // leaning on the sword, the shield hanging off its arm
+      R.rootY = -0.2 * k; R.set('chest', 0.5 * k, -0.2 * k, 0).set('head', 0.4 * k, 0, 0).set('shR', -0.6 * k - 0.25 * (1 - k), 0, 0.25).set('elR', -0.5, 0, 0).set('wrR', -0.75 * (1 - k) + 0.3 * k, 0, 0).set('shL', -0.5 * (1 - k) + 0.1 * k, 0.2, -0.15).set('elL', -1.25 + 1.0 * k, 0, 0); R.addTo('thL', -0.3 * k, 0, 0); R.addTo('knL', 0.5 * k, 0, 0);
+      if (el > 1.1) { w.state = 'stalk'; w.st = w.t; } }
+    else if (w.state === 'stuck' || w.state === 'hurt') { A().thrown(w, dt, 6.5, (x, z) => w.tide || Vt.blocked(x, z) ? [x, z] : S.world.resolve(x, z, 0.5));   /* (over an edge, or into the sea: what happens there is settled below) */
       if (w.state === 'stuck') {   // boiled by the ward: the guard drops, it staggers with its arms out and the steam pouring off it
         const sh = Math.sin(w.t * 26) * 0.1; breath = 1; R.rootY = -0.12; R.set('chest', -0.3, sh, sh).set('head', -0.45, sh * 2, 0).set('shL', -0.4, 0, -1.0).set('elL', -0.4, 0, 0).set('shR', -0.4, 0, 1.0).set('elR', -0.4, 0, 0).set('wrR', 0.2, 0, 0); R.addTo('thL', -0.2, 0, 0); tell = 0.5 + sh * 3;
         if (Math.random() < 0.5) S.fx.mote(V(w.pos.x, 1.6 * w.size, w.pos.z), '#ffffff', 0.4, 0.8); }
@@ -503,7 +520,7 @@
       if (el > (w.state === 'stuck' ? 1.6 : 0.3)) { w.state = 'stalk'; w.st = w.t; } }
     if (sp) { w.pos.x += Math.sin(w.yaw) * sp * dt; w.pos.z += Math.cos(w.yaw) * sp * dt; }
     // the tide carries it; past an edge, it is gone into the sea
-    for (const s of Vt.streams) if (onStream(s, w.pos.x, w.pos.z)) { w.pos.x += s.dx * 7 * dt; w.pos.z += s.dz * 7 * dt; if (w.state === 'stalk' || w.state === 'windup') { w.state = 'hurt'; w.st = w.t; S.fx.unwarn(w); } }
+    for (const s of Vt.streams) if (onStream(s, w.pos.x, w.pos.z)) { w.pos.x += s.dx * 7 * dt; w.pos.z += s.dz * 7 * dt; if (w.state === 'stalk' || w.state === 'windup' || w.state === 'coil') { w.state = 'hurt'; w.st = w.t; S.fx.unwarn(w); } }
     if (w.tide) { if (S.tide.blocked(w.pos.x, w.pos.z)) { if (S.tide.seaAt(w.pos.x, w.pos.z) && S.tide.seaAt(w.pos.x + Math.sign(w.kx || 0) * 0.6, w.pos.z + Math.sign(w.kz || 0) * 0.6) && (w.state === 'hurt' || w.state === 'stuck')) { w.state = 'fall'; w.st = w.t; S.fx.unwarn(w); if (w.boss) S.ui.boss(null); S.audio.sfx('yelp'); return; }
         const back = S.world.resolve(w.pos.x - (w.kx || 0) * dt * 2, w.pos.z - (w.kz || 0) * dt * 2, 0.5); w.pos.x = back[0]; w.pos.z = back[1]; if (S.tide.blocked(w.pos.x, w.pos.z)) { w.pos.x -= Math.sin(w.yaw) * sp * dt * 2; w.pos.z -= Math.cos(w.yaw) * sp * dt * 2; } } }   /* the bay: knocked into the sea, it is gone; otherwise the shore holds it */
     else if (!w.free && Vt.blocked(w.pos.x, w.pos.z)) { const n = Vt.floor, lx = w.pos.x - fx(n), F = FLOORS[n]; if (F.gaps.some(gp => inRect(gp, lx, w.pos.z, -0.2))) { w.state = 'fall'; w.st = w.t; S.fx.unwarn(w); if (w.boss) S.ui.boss(null); S.audio.sfx('yelp'); return; }
@@ -613,20 +630,24 @@
     if (w.state !== 'stuck' && w.state !== 'windup' && w.state !== 'swing') { w.state = 'hurt'; w.st = w.t; } w.kx = nx * 1.5; w.kz = nz * 1.5; return true;
   }
   Vt.callerDie = function (w) { w.dead = true; w.state = 'dead'; w.st = w.t; w.hp = 0; S.fx.unwarn(w); S.ui.boss(null); S.audio.sfx('crumble'); S.fx.slow(0.25, 1.0); S.cam.shake(1.2); if (S.cam.lock === w) S.cam.lock = null; for (const o of w.orbs) { S.gfx.scene.remove(o.m); S.gfx.scene.remove(o.ring); } w.orbs = []; };
+  // which blow it is going to be: the reaping for someone who has got round it, and otherwise every third
+  function reaps(w) {
+    if (w.next) { const n = w.next; w.next = null; return n === 'reap'; } const p = A().player, off = Math.abs(S.angDiff(w.yaw, Math.atan2(p.pos.x - w.pos.x, p.pos.z - w.pos.z)));
+    if (off > 0.95) return true; return (w.turnN = (w.turnN || 0) + 1) % 3 === 0; }
   Vt.onParry = function (w, p) { w.state = 'stuck'; w.st = w.t + 0.4; S.fx.unwarn(w); const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; w.kx = dx / d * 4; w.kz = dz / d * 4; };
   Vt.hurt = function (w, dmg, nx, nz, o) {
     if (w.kind === 'tidecaller') return callerHurt(w, dmg, nx, nz, o || {});
     o = o || {}; if (w.dead || w.state === 'rise' || w.state === 'fall') return false;
     const front = -(nx * Math.sin(w.yaw) + nz * Math.cos(w.yaw)) > 0.35;
-    if (front && w.state !== 'stuck' && w.state !== 'hurt' && !o.ward && !o.ctr && !o.fin) {   // the shield takes it, with a splash: get round it, or boil it with a ward
+    if (front && w.state !== 'stuck' && w.state !== 'hurt' && w.state !== 'spent' && w.state !== 'reap' && !(w.state === 'coil' && w.t - w.st > 0.3) && !o.ward && !o.ctr && !o.fin) {   // the shield takes it, with a splash: get round it, or boil it with a ward
       S.audio.sfx('clang'); S.fx.burst(V(w.pos.x + Math.sin(w.yaw) * 0.6, 1.2 * w.size, w.pos.z + Math.cos(w.yaw) * 0.6), ['#9fe8ff', '#ffffff'], 10, 3, 0.15, { life: 0.3 });
       if (!Vt.toldShield) { Vt.toldShield = 1; S.ui.tip('Its shield takes cuts from the front. Get round it, or {paint} a ward in its way to boil it.', 5500); } return false; }
     if (o.ward) { w.state = 'stuck'; w.st = w.t; dmg = Math.max(dmg, 2); }
-    if (w.g.userData.R) w.g.userData.R.flinch(nx, nz, 0.8);
-    w.hp -= dmg; S.fx.flash(w.g, 0.09); S.audio.sfx('hit'); S.fx.burst(V(w.pos.x, 1.1 * w.size, w.pos.z), ['#4ab8d8', '#9fe8ff', '#ffffff'], 12, 3, 0.2, { life: 0.4 });
+    if (w.g.userData.R) w.g.userData.R.flinch(nx, nz, 0.8 * S.clamp((o.kb || 5) / 5, 0.8, 1.7));
+    w.hp -= dmg; S.fx.flash(w.g, 0.09); if (!o.kb) S.audio.sfx('hit'); S.fx.burst(V(w.pos.x, 1.1 * w.size, w.pos.z), ['#4ab8d8', '#9fe8ff', '#ffffff'], 12, 3, 0.2, { life: 0.4 });
     if (w.boss) S.ui.boss(w);
     if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.fx.unwarn(w); S.audio.sfx('crumble'); if (S.cam.lock === w) S.cam.lock = null; if (w.boss) { S.ui.boss(null); S.fx.slow(0.25, 0.8); S.cam.shake(1); } return true; }
-    if (w.state !== 'stuck') { w.state = 'hurt'; w.st = w.t; } w.kx = nx * 3; w.kz = nz * 3; return true;
+    if (w.state !== 'stuck' && !(w.boss && w.state === 'coil')) { w.state = 'hurt'; w.st = w.t; S.fx.unwarn(w); } w.struck = null; { const kb = (w.boss ? 2.2 : 3.4) * (o.kb || 5) / 5; w.kx = nx * kb; w.kz = nz * kb; } return true;   // thrown as hard as the blow; the captain is not stopped once it has begun to turn
   };
 
   // ---------------------------------------------------------------- the Tide paint: a moving stroke of sea-light along the ground

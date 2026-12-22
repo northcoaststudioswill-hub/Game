@@ -51,6 +51,14 @@
         break;
       case 'swing': hiss(0.14, 0.09, 2400, 5200); break;
       case 'hit': tone(180, 0.12, 'square', 0.07, -90); hiss(0.08, 0.08, 900); break;
+      case 'snap': tone(620, 0.05, 'square', 0.05, -380); hiss(0.05, 0.09, 3400, 1500); tone(170, 0.16, 'sawtooth', 0.04, -60, 0.02); break;   // jaws shutting on nothing: a wolf's feint
+      case 'yip': tone(620, 0.09, 'triangle', 0.06, 420); tone(700, 0.13, 'triangle', 0.06, 560, 0.13); break;                         // one wolf to another: your turn
+      case 'whet': tone(880, 0.6, 'sine', 0.03, 1100); tone(1330, 0.6, 'triangle', 0.012, 1500, 0.04); hiss(0.55, 0.03, 2600, 7000); break;   // glass drawn against glass, rising
+      case 'whirl': hiss(0.34, 0.12, 1600, 6200); tone(1500, 0.3, 'sine', 0.03, 900); hiss(0.2, 0.05, 5200, 2200, 0.16); break;         // and let go, all the way round
+      case 'scrape': hiss(0.34, 0.09, 520, 190); tone(74, 0.3, 'sawtooth', 0.045, -22); break;                                          // a brute's foot, raking the ground
+      case 'drag': hiss(0.7, 0.07, 1500, 3600); tone(210, 0.7, 'sawtooth', 0.018, 130); break;                                          // a drowned sword, dragged back along the floor
+      case 'crash': tone(48, 0.7, 'sine', 0.16, -18); hiss(0.35, 0.14, 1400, 200); for (let i = 0; i < 4; i++) tone(260 + Math.random() * 220, 0.09, 'square', 0.028, -140, 0.03 + i * 0.05); hiss(0.8, 0.06, 700, 120, 0.12); break;   // a burnt door, meeting a wall
+      case 'bump': tone(80, 0.24, 'sine', 0.12, -34); hiss(0.14, 0.08, 620, 180); break;                                               // something thrown, meeting something that does not move
       case 'hurt': tone(240, 0.25, 'sawtooth', 0.06, -150); break;
       case 'roll': hiss(0.22, 0.06, 700, 300); break;
       case 'draw': tone(300, 0.4, 'triangle', 0.03, 120); break;
@@ -94,6 +102,16 @@
       case 'owl': tone(420, 0.35, 'sine', 0.012, -40); tone(400, 0.5, 'sine', 0.012, -40, 0.55); break;
       case 'rumble': tone(40, 1.4, 'sine', 0.1, 10); hiss(1.2, 0.06, 250, 80); break;                                       // a wall of ash rising or falling
     }
+  };
+
+  // her blade landing: the bite of the edge, the weight of the arm behind it (lvl 0..3, as heavy as the blow), and the
+  // sound of whatever it was she hit. Never quite the same note twice
+  A.hit = function (mat, lvl) {
+    const j = 0.93 + Math.random() * 0.14; hiss(0.035, 0.055, 5200 * j, 2600); tone((168 - lvl * 16) * j, 0.11 + lvl * 0.025, 'square', 0.058 + lvl * 0.008, -80); hiss(0.07 + lvl * 0.02, 0.07 + lvl * 0.012, 950 * j, 420);
+    if (lvl >= 2) { tone(66 * j, 0.32, 'sine', 0.12, -28); hiss(0.24, 0.07, 420, 120, 0.012); }
+    if (mat === 'glass') { tone(2150 * j, 0.16, 'triangle', 0.02, -500, 0.012); tone(3200 * j, 0.1, 'sine', 0.014, -700, 0.03); hiss(0.1, 0.045, 6400, 3600, 0.015); }
+    else if (mat === 'ash') hiss(0.18, 0.075, 640 * j, 190, 0.01);
+    else if (mat === 'iron') { tone(910 * j, 0.2, 'square', 0.013, -50, 0.004); tone(1370 * j, 0.14, 'triangle', 0.012, -60, 0.008); hiss(0.2, 0.035, 1700, 700, 0.03); }
   };
 
   // ---- the score: each place has its own, made of a soft pad on a slow chord progression and a few plucked notes

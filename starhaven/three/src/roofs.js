@@ -152,14 +152,14 @@
     const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
     const torso = M(new THREE.IcosahedronGeometry(0.42, 0), '#1a1230', { mat: gm(), inkCol: '#b89aff', inkW: 1 }); torso.scale.set(0.9, 1.3, 0.8); torso.position.y = 1.0; body.add(torso);
     const head = M(new THREE.OctahedronGeometry(0.22, 0), '#1a1230', { mat: gm(), inkCol: '#b89aff', inkW: 1 }); head.position.y = 1.65; body.add(head);
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), S.gfx.glow('#c8a8ff')); core.position.set(0, 1.05, 0.25); body.add(core);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), S.gfx.glow('#c8a8ff').clone()); core.position.set(0, 1.05, 0.25); body.add(core);
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), S.gfx.glow('#ffffff')); eye.position.set(0, 1.68, 0.18); body.add(eye);
     const arms = [-1, 1].map(sd => { const a = M(new THREE.ConeGeometry(0.09, 1.1, 4), '#1a1230', { mat: gm(), inkCol: '#b89aff', inkW: 0.8 }); a.position.set(sd * 0.45, 1.05, 0.1); a.rotation.set(-0.6, 0, sd * 0.3); body.add(a); return a; });
     const legs = [-1, 1].map(sd => { const l = M(new THREE.ConeGeometry(0.1, 0.8, 4), '#1a1230', { mat: gm(), inkCol: '#b89aff', inkW: 0.8 }); l.rotation.x = Math.PI; l.position.set(sd * 0.2, 0.4, 0); body.add(l); return l; });
     g.userData = { body, arms, legs, core }; return g;
   }
   // an arena: where glasslings fight (the last roof, or the north wall): its floor, how it holds them, who is counted
-  Rf.ROOF_ARENA = { y: () => Rf.ROOFS[6][4], clamp: (x, z) => Rf.clamp(x, z), foes: () => Rf.foes };
+  Rf.ROOF_ARENA = { y: () => Rf.ROOFS[6][4], clamp: (x, z) => { const c = Rf.clamp(x, z); return [c[0], c[1], c[0] !== x || c[1] !== z]; }, foes: () => Rf.foes };
   Rf.spawn = function (lx, z, arena, ox) {
     arena = arena || Rf.ROOF_ARENA; const g = glassModel(); S.gfx.scene.add(g);
     const w = { id: 'w' + A().wolves.length, kind: 'glassling', mod: Rf, arena, g, pos: V((ox == null ? OX : ox) + lx, arena.y(), z), yaw: 0, hp: 2, maxHp: 2, state: 'climb', t: 0, st: 0, aggro: true, aimY: 1, h: 1.7, size: 0.9, shards: null };
@@ -169,40 +169,55 @@
   Rf.updateFoe = function (w, dt) {
     const p = A().player, g = w.g, U = g.userData, ar = w.arena || Rf.ROOF_ARENA, fy = ar.y(); w.t += dt; const el = w.t - w.st;
     const dx = p.pos.x - w.pos.x, dz = p.pos.z - w.pos.z, d = Math.hypot(dx, dz) || 0.01, face = Math.atan2(dx, dz); w.parryWin = false;
-    const wind = 0.7 * S.diff().windup;
+    const wind = 0.7 * S.diff().windup, coil = Math.max(0.7, 0.9 * S.diff().windup);   // (and the spin is always long enough coming to run out from under)
     if (w.state === 'climb') { g.position.y = fy - 1.8 + Math.min(1, el / 0.9) * 1.8; if (el > 0.9) { w.state = 'stalk'; w.st = w.t; } }
     else if (w.state === 'stalk') { w.yaw = S.dampAng(w.yaw, face, 7, dt); if (d > 1.9) { const sp = 3.0; w.pos.x += dx / d * sp * dt; w.pos.z += dz / d * sp * dt; }
-      if (d < 2.6 && el > 1.0 + (parseInt(w.id.slice(1)) % 3) * 0.35 && !A().wolves.some(q => q !== w && q.kind === 'glassling' && (q.state === 'windup' || q.state === 'strike'))) { w.state = 'windup'; w.st = w.t; S.fx.warn(w, wind); S.audio.sfx('draw'); } }   // one at a time
+      if (d < 2.6 && el > 1.0 + (parseInt(w.id.slice(1)) % 3) * 0.35 && !A().wolves.some(q => q !== w && (q.kind === 'glassling' || q.vault) && A().attacking(q))) if (whirls(w)) { w.state = 'coil'; w.st = w.t; w.sore = false; w.yaw0 = w.yaw; S.fx.warn(w, coil, { col: '#ffb040' }); S.fx.zone(w, coil, WHIRL); S.audio.sfx('whet'); } else { w.state = 'windup'; w.st = w.t; S.fx.warn(w, wind); S.audio.sfx('draw'); } }   // one at a time
     else if (w.state === 'windup') { w.yaw = S.dampAng(w.yaw, face, 10, dt); U.arms.forEach((a, i) => { a.rotation.x = -0.6 - Math.min(1, el / wind) * 1.6; }); if (el > wind - 0.3) w.parryWin = true;
       if (el > wind) { w.state = 'strike'; w.st = w.t; w.hitDone = false; S.fx.unwarn(w); S.audio.sfx('swing'); } }
     else if (w.state === 'strike') { if (el < 0.1) w.parryWin = true; U.arms.forEach(a => { a.rotation.x = -2.2 + Math.min(1, el / 0.2) * 2.6; }); if (el < 0.2) { w.pos.x += Math.sin(w.yaw) * 6 * dt; w.pos.z += Math.cos(w.yaw) * 6 * dt; }
       if (!w.hitDone && el > 0.12) { w.hitDone = true; if (d < 1.7 && (dx * Math.sin(w.yaw) + dz * Math.cos(w.yaw)) / d > 0.4 && p.inv <= 0 && p.state !== 'roll' && p.state !== 'parry') A().hurtPlayer(Math.sin(w.yaw), Math.cos(w.yaw)); }
       if (el > 0.45) { w.state = 'stalk'; w.st = w.t; U.arms.forEach(a => { a.rotation.x = -0.6; }); } }
-    else if (w.state === 'stagger' || w.state === 'bound' || w.state === 'hurt') { w.pos.x += (w.kx || 0) * dt; w.pos.z += (w.kz || 0) * dt; w.kx = (w.kx || 0) * 0.88; w.kz = (w.kz || 0) * 0.88; U.body.rotation.z = Math.sin(w.t * 30) * (w.state === 'bound' ? 0.08 : 0.15);
-      if (el > (w.state === 'bound' ? 2.2 : w.state === 'stagger' ? 1.1 : 0.3)) { w.state = 'stalk'; w.st = w.t; U.body.rotation.z = 0; if (w.bind) { S.gfx.scene.remove(w.bind); w.bind = null; } } }
+    // the other thing it does, when it has been cut and lived, or every so often: it folds down, winds itself round, its arms
+    // out like shears, and then it is all edges, all the way round. There is no parrying that and no getting behind it: back
+    // off the disc of light on the floor, or roll out through it, and then it is spun out, and cannot lift its arms
+    else if (w.state === 'coil') { const k = S.brig.ease.anticip(el / coil); w.yaw = w.yaw0 - 1.7 * k; U.body.position.y = -0.3 * k; U.body.rotation.x = 0.18 * k; U.arms.forEach((a, i) => { const sd = i ? 1 : -1; a.rotation.set(-0.6 + 0.5 * k, 0, sd * (0.3 + 1.2 * k)); a.position.x = sd * (0.45 + 0.3 * k); }); if (Math.random() < dt * 30) { const a = w.t * 9; S.fx.mote(V(w.pos.x + Math.sin(a) * 1.1, fy + 0.7, w.pos.z + Math.cos(a) * 1.1), '#ffe0a0', 0.14, 0.3); }
+      if (el > coil) { w.state = 'whirl'; w.st = w.t; w.hitDone = false; S.fx.unwarn(w); S.audio.sfx('whirl'); S.fx.slash(w.pos, w.yaw0, { a0: -1.7, a1: -1.7 + Math.PI * 1.98, tilt: 0, r0: 0.8, r1: WHIRL - 0.1, y: 0.85, dur: 0.2, col: '#c8a8ff' }); S.fx.shockwave(V(w.pos.x, fy + 0.08, w.pos.z), '#e0c8ff', WHIRL, 0.4); } }
+    else if (w.state === 'whirl') { const k = Math.min(1, el / 0.36); w.yaw = w.yaw0 - 1.7 + S.brig.ease.snap(k) * Math.PI * 4; U.body.position.y = -0.15; U.body.rotation.x = 0;
+      if (!w.hitDone && el < 0.26 && A().swept(-1.7, Math.PI * 1.98, el / 0.2, S.angDiff(w.yaw0, face)) && d < WHIRL && p.inv <= 0 && p.state !== 'roll' && p.state !== 'parry' && !p.air) { w.hitDone = true; A().hurtPlayer(dx / d, dz / d, { k: 1.35 }); }
+      if (el > 0.4) { w.state = 'spent'; w.st = w.t; } }
+    else if (w.state === 'spent') { const k = Math.max(0, 1 - el / SPENT); U.body.position.y = -0.18 * Math.min(1, k * 3); U.body.rotation.x = 0.35 * Math.min(1, k * 3); U.body.rotation.z = Math.sin(w.t * 9) * 0.16 * k; w.yaw += Math.sin(w.t * 6) * dt * 1.5 * k; U.arms.forEach((a, i) => { const sd = i ? 1 : -1; a.rotation.set(-0.1 + Math.sin(w.t * 7 + i) * 0.15 * k, 0, sd * 0.12); a.position.x = sd * 0.45; });
+      if (el > SPENT) { w.state = 'stalk'; w.st = w.t; unfold(U); } }
+    else if (w.state === 'stagger' || w.state === 'bound' || w.state === 'hurt') { A().thrown(w, dt, 5.8, ar.clamp); if (w.state === 'bound' || w.state === 'stagger') U.body.rotation.z = Math.sin(w.t * 30) * (w.state === 'bound' ? 0.08 : 0.15);
+      if (w.state !== 'bound') { const k = Math.max(0, 1 - Math.max(0, el) / 0.32) * Math.min(1.5, w.hitW || 1), sn = Math.sin(w.yaw), cs = Math.cos(w.yaw), hx = w.kx0 || 0, hz = w.kz0 || 0; U.body.rotation.x = (hx * sn + hz * cs) * 0.5 * k; if (w.state === 'hurt') U.body.rotation.z = -(hx * cs - hz * sn) * 0.5 * k + Math.sin(w.t * 34) * 0.06 * k; U.arms.forEach((a, i) => { a.rotation.x = -0.6 - 0.9 * k; a.rotation.z = (i ? 1 : -1) * (0.3 + 0.7 * k); }); }   // bent the way the blow sent it, its arms flung up
+      if (el > (w.state === 'bound' ? 2.2 : w.state === 'stagger' ? 1.1 : 0.3)) { w.state = 'stalk'; w.st = w.t; unfold(U); if (w.bind) { S.gfx.scene.remove(w.bind); w.bind = null; } } }
     else if (w.state === 'shattered') {   // the shards crawl back together, unless the light gets them
       const k = S.clamp((el - 2.4) / 1.2, 0, 1);
-      w.shards.forEach(s => { s.m.position.lerpVectors(s.out, w.pos.clone().setY(fy + 0.2), k * k); s.m.rotation.y += dt * 4; });
+      const fl = Math.min(1, el / 0.3); w.shards.forEach(s => { if (fl < 1) { s.m.position.lerpVectors(s.from, s.out, 1 - (1 - fl) * (1 - fl)); s.m.position.y += Math.sin(fl * Math.PI) * 0.45; s.m.rotation.x += dt * 14; } else s.m.position.lerpVectors(s.out, w.pos.clone().setY(fy + 0.2), k * k); s.m.rotation.y += dt * 4; });   // flung the way the blow went; then, slowly, back
       const lit = S.ash.wardNear(w.pos, 2.4) || w.broken;   // a ward's light over the shards (or Thane's word) and they are gone for good
       if (lit) { w.state = 'dead'; w.dead = true; w.st = w.t; w.shards.forEach(s => { S.fx.burst(s.m.position, ['#c8a8ff', '#ffffff', '#ffe8a0'], 10, 2, 0.15, { life: 0.5 }); S.gfx.scene.remove(s.m); }); S.audio.sfx('crumble'); S.story.event('glassDead', w); }
-      else if (k >= 1) { w.shards.forEach(s => S.gfx.scene.remove(s.m)); w.shards = null; w.hp = 2; w.state = 'stalk'; w.st = w.t; g.visible = true; w.noTarget = false; S.fx.burst(V(w.pos.x, fy + 1, w.pos.z), ['#8a5aff', '#1a1230'], 16, 2.5, 0.2, { life: 0.5 }); S.audio.sfx('ashRise'); S.story.event('glassReform', w); } }
+      else if (k >= 1) { w.shards.forEach(s => S.gfx.scene.remove(s.m)); w.shards = null; w.hp = 2; w.state = 'stalk'; w.st = w.t; w.sore = false; unfold(U); g.visible = true; w.noTarget = false; S.fx.burst(V(w.pos.x, fy + 1, w.pos.z), ['#8a5aff', '#1a1230'], 16, 2.5, 0.2, { life: 0.5 }); S.audio.sfx('ashRise'); S.story.event('glassReform', w); } }
     else if (w.state === 'dead') { if (!w.gone && el > 0.3) { w.gone = true; S.gfx.scene.remove(g); } return; }
     // stay on the roof
     const c = ar.clamp(w.pos.x, w.pos.z); w.pos.x = c[0]; w.pos.z = c[1]; w.pos.y = fy;
     if (w.state !== 'climb') g.position.set(w.pos.x, w.pos.y, w.pos.z); else { g.position.x = w.pos.x; g.position.z = w.pos.z; }
-    g.rotation.y = w.yaw; U.core.material.color.set(w.state === 'windup' ? '#ffffff' : '#c8a8ff');
+    g.rotation.y = w.yaw; U.core.material.color.set(w.state === 'windup' ? '#ffffff' : w.state === 'coil' || w.state === 'whirl' ? '#ffd070' : '#c8a8ff');
     U.legs.forEach((l, i) => { l.rotation.z = (w.state === 'stalk' && d > 1.9) ? Math.sin(w.t * 14 + i * Math.PI) * 0.4 : 0; });
   };
-  Rf.onParry = function (w, p) { w.state = 'stagger'; w.st = w.t; S.fx.unwarn(w); const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; w.kx = dx / d * 4; w.kz = dz / d * 4; };
+  const WHIRL = 2.35, SPENT = 1.0, unfold = U => { U.body.position.y = 0; U.body.rotation.set(0, 0, 0); U.arms.forEach((a, i) => { const sd = i ? 1 : -1; a.rotation.set(-0.6, 0, sd * 0.3); a.position.x = sd * 0.45; }); };
+  Rf.WHIRL = WHIRL; Rf.turnN = 0;
+  // which of the two it is: one she has cut and let live always spins; else every third turn, whichever of them has it
+  function whirls(w) { if (w.sore) return true; if (w.next) { const n = w.next; w.next = null; return n === 'whirl'; } return ++Rf.turnN % 3 === 0; }
+  Rf.onParry = function (w, p) { w.state = 'stagger'; w.st = w.t; w.struck = null; S.fx.unwarn(w); const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; w.kx = dx / d * 4; w.kz = dz / d * 4; w.kx0 = dx / d; w.kz0 = dz / d; w.hitW = 1; };
   Rf.hurt = function (w, dmg, nx, nz, o) {
     if (w.dead || w.state === 'shattered' || w.state === 'climb') return false;
-    w.hp -= dmg; S.fx.flash(w.g, 0.09); S.audio.sfx('hit'); S.fx.burst(V(w.pos.x, w.pos.y + 1.1, w.pos.z), ['#c8a8ff', '#ffffff'], 8, 3, 0.12, { life: 0.3 });
-    if (w.hp > 0) { w.state = 'hurt'; w.st = w.t; w.kx = nx * 3 * (o && o.kb ? o.kb / 5 : 1); w.kz = nz * 3 * (o && o.kb ? o.kb / 5 : 1); return true; }   // (thrown as hard as the blow)
+    w.hp -= dmg; S.fx.flash(w.g, 0.09); if (!(o && o.kb)) S.audio.sfx('hit'); S.fx.burst(V(w.pos.x, w.pos.y + 1.1, w.pos.z), ['#c8a8ff', '#ffffff'], 8, 3, 0.12, { life: 0.3 }); const kw = o && o.kb ? o.kb / 5 : 1;
+    if (w.hp > 0) { if (w.bind) { S.gfx.scene.remove(w.bind); w.bind = null; } S.fx.unwarn(w); w.state = 'hurt'; w.st = w.t; w.sore = true; w.struck = null; w.kx0 = nx; w.kz0 = nz; w.hitW = kw; w.kx = nx * 4.2 * kw; w.kz = nz * 4.2 * kw; return true; }   // (thrown as hard as the blow)
     // shattered: the body flies into shards on the roof
     const ar = w.arena || Rf.ROOF_ARENA, fy = ar.y(); w.state = 'shattered'; w.st = w.t; w.g.visible = false; w.noTarget = true; S.fx.unwarn(w); if (S.cam.lock === w) S.cam.lock = null; S.audio.sfx('crumble');
     if (w.bind) { S.gfx.scene.remove(w.bind); w.bind = null; }
     w.shards = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2 + Math.random(), m = M(new THREE.ConeGeometry(0.12, 0.45, 4), '#1a1230', { mat: gm(), inkCol: '#b89aff', inkW: 0.8 }); m.position.set(w.pos.x, fy + 0.6, w.pos.z); S.gfx.scene.add(m);
-      const out = V(w.pos.x + Math.sin(a) * (0.7 + Math.random() * 0.6), fy + 0.2, w.pos.z + Math.cos(a) * (0.7 + Math.random() * 0.6)); const cl = ar.clamp(out.x, out.z); out.x = cl[0]; out.z = cl[1]; m.position.copy(out); return { m, out }; });
+      const out = V(w.pos.x + Math.sin(a) * (0.6 + Math.random() * 0.5) + nx * 0.7 * kw, fy + 0.2, w.pos.z + Math.cos(a) * (0.6 + Math.random() * 0.5) + nz * 0.7 * kw); const cl = ar.clamp(out.x, out.z); out.x = cl[0]; out.z = cl[1]; return { m, out, from: V(w.pos.x, fy + 0.9, w.pos.z) }; }); S.fx.chips(V(w.pos.x, fy + 1.1, w.pos.z), 'glass', 16, 3.6 + kw, V(nx, 0.3, nz), fy);
     S.fx.burst(V(w.pos.x, fy + 1, w.pos.z), ['#c8a8ff', '#1a1230', '#ffffff'], 24, 4, 0.2, { life: 0.6 }); S.story.event('glassShatter', w); return true;
   };
   // Vesper's shadows: every few seconds they pin one glassling where it stands
@@ -210,8 +225,8 @@
     if (!Rf.fight) return; Rf.bindT = (Rf.bindT || 4) - dt; if (Rf.bindT > 0) return; Rf.bindT = 6 + Math.random() * 2; Rf.bindOne(Rf.foes);
   };
   Rf.bindOne = function (foes) {
-    const p = A().player, live = foes.filter(w => !w.dead && (w.state === 'stalk' || w.state === 'windup')).sort((a, b) => Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z) - Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z));
-    const w = live[0]; if (!w) return; S.fx.unwarn(w); w.state = 'bound'; w.st = w.t; w.kx = w.kz = 0;
+    const p = A().player, live = foes.filter(w => !w.dead && (w.state === 'stalk' || w.state === 'windup' || w.state === 'coil')).sort((a, b) => Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z) - Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z));
+    const w = live[0]; if (!w) return; S.fx.unwarn(w); unfold(w.g.userData); w.state = 'bound'; w.st = w.t; w.kx = w.kz = 0;
     const b = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.08, 6, 20), new THREE.MeshBasicMaterial({ color: '#0e0818', transparent: true, opacity: 0.85 })); b.rotation.x = Math.PI / 2; b.position.set(w.pos.x, w.pos.y + 0.9, w.pos.z); S.gfx.scene.add(b); w.bind = b;
     S.fx.burst(b.position, ['#0e0818', '#4a3a7a'], 14, 2, 0.25, { life: 0.6 }); S.audio.sfx('thud'); S.story.event('vesperBind', w);
   };

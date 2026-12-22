@@ -245,6 +245,11 @@
     const m = new THREE.Mesh(new THREE.PlaneGeometry(big ? 2.0 : 1.3, big ? 0.22 : 0.14), new THREE.MeshBasicMaterial({ map: _slashTex(), color: ctr ? '#9fe8ff' : big ? '#fff0c0' : '#ffffff', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
     m.position.copy(at); m.lookAt(at.x + dir.x, at.y, at.z + dir.z); m.rotateY(Math.PI / 2); m.rotateX((Math.random() - 0.5) * 1.2); S.gfx.scene.add(m);
     let t = 0; const iv = setInterval(() => { t += 0.016; const k = t / 0.16; m.material.opacity = Math.max(0, 1 - k); m.scale.set(1 + k * 0.6, 1 - k * 0.5, 1); if (k >= 1) { clearInterval(iv); S.gfx.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } }, 16); }
+  // the parts of an attack, whatever it is that attacks: while one of them is in one of these, the others hold back
+  const BUSY = new Set(['feint', 'call', 'flank', 'crouch', 'lunge', 'windup', 'strike', 'swing', 'coil', 'whirl', 'reap', 'raise', 'slam', 'brace', 'ram']);
+  // has a blade that turns right round from a0 (through `turn`, k of the way) come past an angle yet? What is drawn is what hits
+  A.swept = (a0, turn, k, ang) => { const two = Math.PI * 2; let u = (ang - a0) * Math.sign(turn) % two; if (u < 0) u += two; return Math.min(1, 0.05 + S.smooth(Math.min(1, k))) * Math.abs(turn) >= Math.min(u, Math.abs(turn) * 0.98); };
+  A.attacking = w => !w.dead && !w.gone && BUSY.has(w.state);
   // each strike, in k (0..1 through it). fx: the blade comes through (the crescent, and what it covers is what it hits);
   // lock..open: committed, the swing can't be dodged out of (a dodge asked for waits for it); chain: the next cut may
   // start; step: how long she travels into it (sp: how fast, for the specials); dur: seconds. The specials that go all
@@ -262,10 +267,10 @@
   // stop: the hitstop (seconds of near-frozen time); shake and kick: the camera, random and along the blow; kb and
   // stag: how far the foe is thrown and how long it reels
   const WEIGHT = [
-    { stop: 0.05, shake: 0.18, kick: 0.05, punch: 0.4, rum: [0.3, 60], kb: 4, stag: 0.32, sparks: 9 },
-    { stop: 0.065, shake: 0.26, kick: 0.07, punch: 0.55, rum: [0.4, 80], kb: 5, stag: 0.38, sparks: 11 },
-    { stop: 0.1, shake: 0.5, kick: 0.12, punch: 0.9, rum: [0.7, 120], kb: 7.5, stag: 0.55, sparks: 18 },
-    { stop: 0.12, shake: 0.62, kick: 0.15, punch: 1.1, rum: [0.85, 140], kb: 8.5, stag: 0.62, sparks: 22 } ];
+    { stop: 0.05, shake: 0.18, kick: 0.06, punch: 0.4, rum: [0.3, 60], kb: 4, stag: 0.32, sparks: 9 },
+    { stop: 0.065, shake: 0.26, kick: 0.09, punch: 0.55, rum: [0.4, 80], kb: 5, stag: 0.38, sparks: 11 },
+    { stop: 0.1, shake: 0.5, kick: 0.16, punch: 0.9, rum: [0.7, 120], kb: 7.5, stag: 0.55, sparks: 18 },
+    { stop: 0.12, shake: 0.62, kick: 0.2, punch: 1.1, rum: [0.85, 140], kb: 8.5, stag: 0.62, sparks: 22 } ];
   A.WEIGHT = WEIGHT;
   // the blow lands: time catches on it, the camera takes it along the line of the blow, the foe shudders
   function feel(w, lvl, dx, dz, killed) {
@@ -276,6 +281,30 @@
     return F;
   }
   A.feel = feel;
+  // what a thing is made of: what it sounds like under the blade, and what flies off it
+  const MADE = { glassling: 'glass', hound: 'glass', herald: 'glass', lampglass: 'glass', lampheart: 'glass', cocoon: 'glass', wisp: 'ash', brute: 'ash', walker: 'ash', warden: 'ash', drowned: 'iron', captain: 'iron', tidecaller: 'iron', spar: 'body' };
+  const madeOf = A.madeOf = w => w.kind ? MADE[w.kind] || 'body' : 'fur';
+  const floorAt = w => w.g && w.kind !== 'wisp' ? w.pos.y || 0 : (w.pos.y || 0) - 1;
+  // thrown by a blow, it goes where the blow sent it, and a wall is a wall: at speed it slams into it and is longer getting
+  // up; and if another of them is in the way, that one takes some of it, and loses whatever it was winding up to do.
+  // solid(x, z) gives back where it may really be
+  A.thrown = function (w, dt, rate, solid) {
+    const kx = w.kx || 0, kz = w.kz || 0, v = Math.hypot(kx, kz), x0 = w.pos.x, z0 = w.pos.z; if (v < 0.05) return; const f = Math.exp(-rate * dt); w.kx = kx * f; w.kz = kz * f;
+    const r = (solid || ((x, z) => S.world.resolve(x, z, 0.5)))(x0 + kx * dt, z0 + kz * dt); w.pos.x = r[0]; w.pos.z = r[1]; if (r[2]) { w.kx *= 0.6; w.kz *= 0.6; }   /* held back from an edge, with nothing there to hit */ if (r[2] || v < 2.6 || w.dead) return;
+    const ux = kx / v, uz = kz / v, went = ((r[0] - x0) * ux + (r[1] - z0) * uz) / (v * dt);
+    if (went < 0.45) { w.kx *= -0.22; w.kz *= -0.22; slammed(w, ux, uz, v); return; }
+    for (const o of A.wolves) { if (o === w || o.dead || o.gone || o.boss || w.struck === o) continue; const dx = o.pos.x - w.pos.x, dz = o.pos.z - w.pos.z, d = Math.hypot(dx, dz); if (d > 0.95 * ((w.size || 1) + (o.size || 1)) / 2 || dx * ux + dz * uz < 0) continue;
+      if (jostle(o, ux * v * 0.6, uz * v * 0.6)) { w.struck = o; w.kx *= 0.35; w.kz *= 0.35; S.audio.sfx('bump'); S.fx.chips(v3(o.pos.x, (o.pos.y || 0) + 0.7, o.pos.z), madeOf(o), 5, 2.5, v3(ux, 0, uz), o.pos.y || 0); } break; }
+  };
+  function slammed(w, ux, uz, v) {
+    w.slamN = (w.slamN || 0) + 1; w.st += 0.35; const y = floorAt(w), at = v3(w.pos.x + ux * 0.4, y + 0.8, w.pos.z + uz * 0.4); S.audio.sfx('bump'); S.fx.chips(at, madeOf(w), 8, 3, v3(-ux * 0.6, 0.2, -uz * 0.6), y);
+    S.fx.burst(at, ['#ffffff', '#e8ecff', '#b8b0d0'], 8, 2.4, 0.2, { up: 0.6, life: 0.45, grav: 3 }); S.fx.shockwave(at, '#ffffff', 1.1, 0.25, true); S.cam.shake(0.22); if (S.cam.kick) S.cam.kick(ux, uz, 0.05 + 0.006 * v); S.input.rumble(0.35, 70); w.shud = Math.max(w.shud || 0, 0.12); w.shudA = 0.05;
+  }
+  // knocked by one of its own: only the light ones, and only from their feet (a brute does not notice)
+  function jostle(o, kx, kz) {
+    if (!(o.kind ? o.kind === 'glassling' || o.kind === 'drowned' : true) || !/circle|prowl|crouch|feint|call|flank|stalk|windup|coil/.test(o.state)) return false;
+    S.fx.unwarn(o); o.warned = false; o.state = 'hurt'; o.st = o.t; o.kx = kx; o.kz = kz; o.stag = 0.4; o.hitW = 0.8; const d = Math.hypot(kx, kz) || 1; o.hnx = o.kx0 = kx / d; o.hnz = o.kz0 = kz / d; return true;
+  }
   function handPos(p, n) { const J = p.fig.J, j = J['wr' + n] || J['el' + n]; return j ? v3().setFromMatrixPosition(j.matrixWorld) : v3(p.pos.x, p.pos.y + 1, p.pos.z); }
   function startLunge(p) {
     p.state = 'lunge'; p.st = p.t; p.k = 0; p.dur = 0.62; p.hit = {}; p.ghosts = 0; p.inv = Math.max(p.inv, 0.32); S.audio.sfx('roll'); S.audio.sfx('swing'); S.cam.punch = 0.8;
@@ -297,7 +326,7 @@
       p.hit[w.id] = 1; const ctr = p.counter > 0, dmg = (p.lvl === 2 ? 3 : 2) * (ctr ? 2 : 1); if (ctr) p.counter = 0; const dx = p.ldx, dz = p.ldz;
       const lvl = p.lvl === 2 || ctr ? 3 : 2, Wt = WEIGHT[lvl];
       const landed = A.hurtWolf(w, dmg, dx, dz, { fin: true, ctr, special: 'lunge', kb: Wt.kb, stag: Wt.stag }); if (landed === false) { S.hud && S.hud.hitMark('block'); continue; }
-      p.ink = Math.min(S.T.inkMax, (p.ink || 0) + 0.34); S.audio.sfx('hit'); S.audio.sfx('thud'); const at = v3(w.pos.x, w.pos.y + 0.8, w.pos.z), dir = v3(dz, 0, -dx);
+      p.ink = Math.min(S.T.inkMax, (p.ink || 0) + 0.34); S.audio.hit(madeOf(w), lvl); const at = v3(w.pos.x, w.pos.y + 0.8, w.pos.z), dir = v3(dz, 0, -dx); S.fx.chips(at, madeOf(w), 6 + lvl * 3, 4.6, v3(dx, 0.1, dz), floorAt(w));
       S.fx.burst(at, ['#fff0c0', '#ffe066', '#ff9a3a'], 18, 6, 0.32, { dir, life: 0.34 }); impact(at, dir, true, ctr); feel(w, lvl, dx, dz, w.dead); if (p.lvl === 2) S.fx.slow(0.3, 0.2); S.hud && S.hud.hitMark('crit');
     }
   }
@@ -368,7 +397,7 @@
       if (par) { parry(p, par); return; } }
     const yaw0 = p.yaw; p.state = 'roll'; p.st = p.t; p.k = 0; p.rollQ = 0; p.pivotT = 0; p.rollV = S.T.rollSpeed * 1.25; p.inv = Math.max(p.inv, 0.34); p.ghosts = 0;
     // a dodge made as a wolf springs (or is about to): time slows, and her next cut counters for double
-    const close = A.wolves.find(w => !w.dead && ((w.state === 'lunge' && w.t - w.st < 0.3) || (w.state === 'crouch' && w.t - w.st > (w.cr || 0.55) - 0.25)) && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 4.2 * (w.size || 1));
+    const close = A.wolves.find(w => !w.dead && ((w.state === 'lunge' && w.t - w.st < 0.3) || (w.state === 'crouch' && w.t - w.st > (w.cr || 0.55) - 0.25) || w.nearHit) && Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z) < 4.2 * (w.size || 1));
     if (close) { p.counter = 1.6; p.inv = Math.max(p.inv, 0.6); S.fx.slow(0.3, 0.45); S.fx.burst(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), ['#3ab8ff', '#9fe8ff'], 16, 3, 0.3, { life: 0.45 }); S.audio.sfx('chime'); S.cam.shake(0.25);
       if (!S.flags.toldCounter) { S.flags.toldCounter = true; S.ui.toast('Perfect dodge! Strike now to counter'); } A.perfect = (A.perfect || 0) + 1; }
     if (mag > 0.2) { p.rdx = mx / mag; p.rdz = mz / mag; } else { p.rdx = Math.sin(p.yaw); p.rdz = Math.cos(p.yaw); }
@@ -420,12 +449,12 @@
       // thrown along the cut: out from her, and on round the way the blade was going
       const ux = dx / (d || 1), uz = dz / (d || 1), tx = uz * swing, tz = -ux * swing, kl = Math.hypot(ux + tx * 0.45, uz + tz * 0.45) || 1, kx = (ux + tx * 0.45) / kl, kz = (uz + tz * 0.45) / kl;
       p.hit[w.id] = 1; const landed = A.hurtWolf(w, dmg, kx, kz, { fin: p.combo === 2, ctr, special: sp, kb: Wt.kb, stag: Wt.stag }); if (landed === false) continue;
-      p.ink = Math.min(S.T.inkMax, (p.ink || 0) + 0.34); S.audio.sfx('hit'); if (lvl >= 2) S.audio.sfx('thud');
+      p.ink = Math.min(S.T.inkMax, (p.ink || 0) + 0.34); S.audio.hit(madeOf(w), lvl);
       // the spark where the edge meets it: on her line to it, at the near side of its body
       const br = Math.max(0.35, d - 0.35 * sz), at = v3(p.pos.x + ux * br, w.pos.y + 0.75 * Math.min(1.4, sz), p.pos.z + uz * br), dir = v3(ux, 0, uz);
       S.fx.burst(at, ctr ? ['#3ab8ff', '#9fe8ff', '#ffffff'] : ['#ffb830', '#ffe066', '#ff7a3a'], Wt.sparks, lvl >= 2 ? 6 : 4, lvl >= 2 ? 0.34 : 0.24, { dir: v3(kx, 0, kz), life: 0.32 });
       S.fx.burst(at, ctr ? '#7fd8ff' : '#ffe066', 1, 0, lvl >= 2 ? 1.6 : 1.0 + lvl * 0.15, { life: 0.12 });   // the white star of the impact itself
-      impact(at, dir, lvl >= 2, ctr);
+      impact(at, dir, lvl >= 2, ctr); S.fx.chips(at, madeOf(w), 4 + lvl * 4, 3 + lvl * 0.8, v3(kx, 0.1, kz), floorAt(w));   // and pieces of whatever it is, thrown the way the blade went
       feel(w, lvl, kx, kz, w.dead);
       if (lvl >= 2) S.fx.shockwave(v3(w.pos.x, w.pos.y + 0.08, w.pos.z), ctr ? '#9fe8ff' : '#ffe8c0', 2.6, 0.45);   // a finisher or a counter lands like one: a ring of dust at its feet
       if (ctr) S.fx.slow(0.35, 0.18);
@@ -695,9 +724,9 @@
       else if (w.state !== 'lunge' && w.state !== 'crouch') { w.kx = nx * 2 * (o.kb || 5) / 5; w.kz = nz * 2 * (o.kb || 5) / 5; if (w.state !== 'pant') { w.state = 'hurt'; w.st = w.t; } S.audio.sfx('growl'); }
       return;
     }
-    const kb = o.kb || 5; w.hp -= dmg; w.flash = 0.15; w.kx = nx * kb; w.kz = nz * kb; w.stag = o.stag || 0.4; w.hitW = kb / 5; w.hnx = nx; w.hnz = nz; w.aggro = true;   /* thrown, and reeling, as hard as the blow */ S.fx.flash(w.g, 0.09); S.fx.unwarn(w);
+    const kb = o.kb || 5; w.hp -= dmg; w.flash = 0.15; w.kx = nx * kb; w.kz = nz * kb; w.stag = o.stag || 0.4; w.hitW = kb / 5; w.hnx = nx; w.hnz = nz; w.aggro = true; w.struck = null; w.lead = false; w.wu = w.cr = 0;   /* thrown, and reeling, as hard as the blow */ S.fx.flash(w.g, 0.09); S.fx.unwarn(w);
     S.fx.burst(v3(w.pos.x, w.pos.y + 0.15, w.pos.z), ['#ffffff', '#e8ecff'], 14, 3, 0.22, { up: 1.6, life: 0.6, grav: 5 });   // the snow bursts up round its feet
-    if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.audio.sfx('yelp'); S.story.event('wolfDown', w); }
+    if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; w.kx *= 1.25; w.kz *= 1.25; S.audio.sfx('yelp'); S.story.event('wolfDown', w); }
     else if (w.hp <= 1 && !w.fled) { w.state = 'flee'; w.st = w.t; w.fled = true; S.audio.sfx('yelp'); S.story.event('wolfFled', w); }
     else { w.state = 'hurt'; w.st = w.t; S.audio.sfx('yelp'); }
   };
@@ -717,11 +746,23 @@
     w.shud -= A.hitstop > 0 ? dt / 0.15 : dt; if (w.shud <= 0 || !w.g || w.dead) { w.shud = 0; return; }   /* (in the hitstop, game time runs at 0.15) */
     const a = (w.shudA || 0.05) * (w.size || 1), s = (Math.random() < 0.5 ? -1 : 1); w.shOx = s * a * (0.5 + Math.random() * 0.5); w.shOz = -s * a * (0.5 + Math.random() * 0.5);
   }
+  // whose turn it is, and what it does with it. The first two springs of a fight are always plain ones, so she has seen the real
+  // thing before she sees the false one; after that a feint or a pair now and then, never two of either in a row
+  const TURNS = ['spring', 'spring', 'feint', 'spring', 'pair', 'spring', 'feint', 'pair'];
+  A.turnN = 0; const feintT = () => 0.42 * S.diff().windup;
+  function wolfTurn(w, p) {
+    let k = w.next || TURNS[A.turnN % TURNS.length]; A.turnN++; w.next = null; w.wu = w.cr = 0; w.lead = false; w.mate = null; w.snapped = w.yipped = false; w.st = w.t;
+    if (k === 'pair') { const m = A.wolves.find(o => o !== w && !o.dead && !o.gone && !o.kind && !o.boss && o.aggro && o.state === 'circle' && Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) < 11); if (m) { w.state = 'call'; w.mate = m; m.mate = w; m.state = 'flank'; m.st = m.t; m.lead = false; m.wu = m.cr = 0; return; } k = 'spring'; }
+    w.state = k === 'feint' ? 'feint' : 'crouch'; if (k !== 'feint') S.audio.sfx('growl');
+  }
+  A.wolfTurn = wolfTurn;
+  function falter(w) { S.fx.unwarn(w); w.warned = false; w.state = 'circle'; w.st = w.t + 0.4; w.mate = null; w.wu = w.cr = 0; A.faltered = (A.faltered || 0) + 1; }   // the one it was hunting with went down: it thinks better of it
+  function handOver(a, b, col) { for (let i = 0; i <= 12; i++) { const k = i / 12; S.fx.burst(v3(S.lerp(a.pos.x, b.pos.x, k), S.lerp(a.pos.y, b.pos.y, k) + 0.35, S.lerp(a.pos.z, b.pos.z, k)), col, 1, 0.1, 0.26, { life: 0.25 + k * 0.4, drag: 1 }); } S.fx.shockwave(v3(b.pos.x, b.pos.y + 0.08, b.pos.z), col, 1.8, 0.5); }   // a thread of light along the snow, from the one whose turn it was to the one whose turn it is
   A.updateWolves = function (dt) {
     const p = A.player;
     for (const w of A.wolves) {
       if (w.shOx || w.shOz) { if (w.g) { w.g.position.x -= w.shOx; w.g.position.z -= w.shOz; } w.shOx = w.shOz = 0; }
-      if (w.gone) continue; if (!w.readable) readable(w); if (w.ring) { const on = !w.dead && !w.gone && (w.aggro || !!w.kind) && w.state !== 'shattered' && w.state !== 'climb'; w.ring.visible = on; if (w.glow) w.glow.visible = on; if (on) { w.ring.position.set(w.pos.x, (w.pos.y || 0) + 0.05, w.pos.z); if (w.glow) w.glow.position.set(w.pos.x, (w.pos.y || 0) + (w.aimY || 0.6), w.pos.z); w.ring.material.opacity = (w.state === 'crouch' || w.state === 'windup' || w.state === 'lunge' || w.state === 'charge' ? 0.7 : 0.28); } }   // brighter as it winds up: the tell
+      if (w.gone) continue; if (!w.readable) readable(w); if (w.ring) { const on = !w.dead && !w.gone && (w.aggro || !!w.kind) && w.state !== 'shattered' && w.state !== 'climb'; w.ring.visible = on; if (w.glow) w.glow.visible = on; if (on) { w.ring.position.set(w.pos.x, (w.pos.y || 0) + 0.05, w.pos.z); if (w.glow) w.glow.position.set(w.pos.x, (w.pos.y || 0) + (w.aimY || 0.6), w.pos.z); w.ring.material.opacity = (A.attacking(w) && w.state !== 'feint' || w.state === 'charge' ? 0.7 : 0.28); } }   // brighter as it winds up: the tell
       if (w.shud > 0) shudder(w, dt);
       if (S.arena && S.arena.on && S.arena.holdFoe(w, dt)) continue;   /* the studio's fight mode can hold a foe still to study her on it */
       if (w.kind) { (w.mod || S.ash).updateFoe(w, dt); continue; }   // the ash, the glass and the spar each move by their own rules if (w.kind) { (w.mod || S.ash).updateFoe(w, dt); continue; }
@@ -731,7 +772,8 @@
       if (w.state === 'dead' && U.R) {   // the Alpha: its legs go, it lies down on its side, and the breath goes out of it
         const R = U.R, k = S.brig.ease.anticip((w.t - w.st) / 0.7); R.begin(); R.rootY = 0.12 * k; R.rootX = 0.6 * k; R.set('fl1', -0.5 * k, 0, 0).set('fr1', -0.7 * k, 0, 0).set('fl2', 0.6 * k, 0, 0).set('fr2', 0.4 * k, 0, 0).set('bl1', 0.9 * k, 0, 0).set('br1', 0.6 * k, 0, 0).set('bl2', -0.9 * k, 0, 0).set('br2', -0.6 * k, 0, 0).set('neck', 0.3 * k, 0, 0.3 * k).set('head', 0.2, 0, 0).set('jaw', 0.25 * k, 0, 0);
         R.tell(0); R.update(dt, { gait: 'quad', breath: Math.max(0, 1 - k) }); R.body.rotation.z = S.damp(R.body.rotation.z, 1.3 * k, 6, dt); R.body.rotation.x = S.damp(R.body.rotation.x, 0, 6, dt); if (w.t - w.st > 4) { w.gone = true; S.gfx.scene.remove(g); } }
-      else if (w.state === 'dead') { U.body.rotation.z = S.damp(U.body.rotation.z, 1.5, 6, dt); U.body.position.y = S.damp(U.body.position.y, -0.35, 6, dt); if (w.t - w.st > 4) { w.gone = true; S.gfx.scene.remove(g); } }
+      else if (w.state === 'dead') { A.thrown(w, dt, 4.5); const el = w.t - w.st, over = (w.hnx || 0) * Math.cos(w.yaw) - (w.hnz || 0) * Math.sin(w.yaw) < -0.1 ? -1 : 1; // it goes the way the blow sent it, over onto that side, and slides
+        if (el < 0.4 && Math.random() < dt * 40) S.fx.burst(v3(w.pos.x, w.pos.y + 0.1, w.pos.z), ['#ffffff', '#e8ecff'], 2, 1.6, 0.18, { up: 0.8, life: 0.4, grav: 4 }); U.body.rotation.z = S.damp(U.body.rotation.z, 1.5 * over, 9, dt); U.body.position.y = el < 3 ? S.damp(U.body.position.y, 0.22, 7, dt) : U.body.position.y - dt * 0.6; U.legs.forEach((l, i) => { l.rotation.x = S.damp(l.rotation.x, i < 2 ? -0.5 : 0.4, 6, dt); }); U.head.rotation.x = S.damp(U.head.rotation.x, 0.25, 6, dt);   /* it lies on the snow (it used to go straight down through it), and later sinks away */ if (w.t - w.st > 4) { w.gone = true; S.gfx.scene.remove(g); } }
       else {
         if (w.boss) { const s = w.size;   // the alpha: asleep at the den until she comes close, then a chain of springs, then winded
           if (w.state === 'sleep') { U.body.position.y = -0.22; U.head.rotation.x = 0.5; U.body.rotation.x = 0.1; if (d < 11 && p.control) wakeBoss(w); }
@@ -760,14 +802,29 @@
           mx += dx / d * (d - want) * 0.4; mz += dz / d * (d - want) * 0.4;
           for (const o of A.wolves) { if (o === w || o.dead || o.kind || !o.aggro) continue; const ox = w.pos.x - o.pos.x, oz = w.pos.z - o.pos.z, od = Math.hypot(ox, oz); if (od < 3.2 && od > 1e-3) { mx += ox / od * (3.2 - od) * 0.9; mz += oz / od * (3.2 - od) * 0.9; } }   // the pack spreads round her, flanking, not bunched
           w.yaw = S.dampAng(w.yaw, Math.atan2(mx, mz), 6, dt); sp = 3.4;
-          const busy = A.wolves.some(o => o !== w && !o.dead && !o.kind && (o.state === 'crouch' || o.state === 'lunge'));   // they take turns: one comes in while the others wait for their opening
-          if (w.t - w.st > 1.6 + (parseInt(w.id.slice(1)) % 3) * 0.7 && d < 8) { if (busy) w.st = w.t - 0.9; else { w.state = 'crouch'; w.st = w.t; S.audio.sfx('growl'); } }
-        } else if (w.state === 'crouch') { const wu = 0.55 * S.diff().windup; if (!w.warned) { w.warned = true; S.fx.warn(w, wu); } w.yaw = S.dampAng(w.yaw, face, 10, dt); if (w.t - w.st > wu) { w.state = 'lunge'; w.st = w.t; w.ldx = dx / d; w.ldz = dz / d; } }
+          const busy = A.wolves.some(o => o !== w && !o.kind && A.attacking(o));   // they take turns: one comes in while the others wait for their opening
+          if (w.t - w.st > 1.6 + (parseInt(w.id.slice(1)) % 3) * 0.7 && d < 8) { if (busy) w.st = w.t - 0.9; else wolfTurn(w, p); }
+        } else if (w.state === 'feint') {   // the false spring: down like the real thing, but its eyes stay gold, no ring closes on the snow, and its head is up, watching what she does. A hop, a snap of the jaws at nothing, and then the real one
+          const c = feintT(), snap = w.t - w.st - c; w.yaw = S.dampAng(w.yaw, face, 10, dt);
+          if (snap > 0 && !w.snapped) { w.snapped = true; w.ldx = dx / d; w.ldz = dz / d; S.audio.sfx('snap'); S.fx.burst(v3(w.pos.x, w.pos.y + 0.1, w.pos.z), ['#ffffff', '#e8ecff'], 10, 2.6, 0.2, { up: 1.2, life: 0.45, grav: 5 }); S.fx.chips(v3(w.pos.x, w.pos.y + 0.2, w.pos.z), 'fur', 5, 2.4, v3(w.ldx, 0, w.ldz), w.pos.y); }
+          if (snap > 0 && snap < 0.16 && d > 2.2) { w.pos.x += w.ldx * 6.5 * dt; w.pos.z += w.ldz * 6.5 * dt; }
+          if (snap > 0.24) { w.state = 'crouch'; w.st = w.t; w.wu = w.cr = 0.42 * S.diff().windup; S.audio.sfx('growl'); }
+        } else if (w.state === 'call') {   // two of them hunting together: this one stops dead, throws its head up and yips, and holds her eye while the other goes round behind her
+          w.yaw = S.dampAng(w.yaw, face, 9, dt); const m = w.mate;
+          if (!w.yipped && w.t - w.st > 0.18) { w.yipped = true; S.audio.sfx('yip'); S.fx.shockwave(v3(w.pos.x, w.pos.y + 0.08, w.pos.z), '#ffe8b0', 1.8, 0.5); if (m) handOver(w, m, '#ffe8b0'); }
+          if (w.t - w.st > 0.75 * S.diff().windup) { w.state = 'crouch'; w.st = w.t; w.lead = true; S.audio.sfx('growl'); }
+        } else if (w.state === 'flank') {   // the other one, running round to the far side of her
+          const m = w.mate, a0 = Math.atan2(p.pos.x - m.pos.x, p.pos.z - m.pos.z), side = Math.sign(S.angDiff(Math.atan2(-dx, -dz), a0)) || 1, off = Math.abs(S.angDiff(Math.atan2(-dx, -dz), a0));
+          if (!(m.state === 'call' || m.state === 'crouch' || m.state === 'lunge') || m.dead) falter(w);
+          else if (off > 0.35) { const tang = Math.atan2(-dx, -dz) + side * 0.5, tx = p.pos.x + Math.sin(tang) * 4.6 - w.pos.x, tz = p.pos.z + Math.cos(tang) * 4.6 - w.pos.z; w.yaw = S.dampAng(w.yaw, Math.atan2(tx, tz), 12, dt); sp = 6.6; }
+          else { w.yaw = S.dampAng(w.yaw, face, 10, dt); if (d > 5.4) sp = 3; }
+        } else if (w.state === 'crouch') { const wu = w.wu || 0.55 * S.diff().windup; if (w.mate && !w.lead && (w.mate.dead || w.mate.state === 'hurt' || w.mate.state === 'flee')) falter(w); else if (!w.warned) { w.warned = true; S.fx.warn(w, wu); } w.yaw = S.dampAng(w.yaw, face, 10, dt); if (w.state === 'crouch' && w.t - w.st > wu) { w.state = 'lunge'; w.st = w.t; w.ldx = dx / d; w.ldz = dz / d; w.wu = w.cr = 0; w.ls = S.clamp((d + 0.7) / 0.38, 11, 15);
+            if (w.lead && w.mate && w.mate.state === 'flank') { const m = w.mate; m.state = 'crouch'; m.st = m.t; m.wu = m.cr = Math.max(0.72, 0.8 * S.diff().windup); handOver(w, m, '#ff5a6a'); S.audio.sfx('growl'); } } }   // as it leaves the ground the other goes down to spring: its ring starts to close as this one lands, and there is time to deal with both, one after the other
         else if (w.state === 'lunge') {
-          w.pos.x += w.ldx * 11 * dt; w.pos.z += w.ldz * 11 * dt; w.yaw = Math.atan2(w.ldx, w.ldz);
+          { const ls = w.ls || 11; w.pos.x += w.ldx * ls * dt; w.pos.z += w.ldz * ls * dt; }   /* as hard as it needs to, to get to where she was: it used to come down short of anyone who simply stood there */ w.yaw = Math.atan2(w.ldx, w.ldz);
           if (d < 0.9 && p.inv <= 0 && p.state !== 'roll') A.hurtPlayer(w.ldx, w.ldz);
-          if (w.t - w.st > 0.38) { w.state = 'circle'; w.st = w.t; }
-        } else if (w.state === 'hurt') { w.pos.x += w.kx * dt; w.pos.z += w.kz * dt; const kd = Math.exp(-7.7 * dt); w.kx *= kd; w.kz *= kd; if (w.t - w.st > (w.stag || 0.4)) { w.state = 'circle'; w.st = w.t; } }   // (the same throw at any frame rate)
+          if (w.t - w.st > 0.38) { w.state = 'circle'; w.st = w.t; if (w.mate && !w.lead) { w.st = w.mate.st = w.t + 0.7; w.mate.mate = null; w.mate = null; } w.lead = false; }   // the hunt over, both need their breath: her opening
+        } else if (w.state === 'hurt') { A.thrown(w, dt, 5.8); if (w.t - w.st > (w.stag || 0.4)) { w.state = 'circle'; w.st = w.t; } }   // (the same throw at any frame rate)
         else if (w.state === 'flee') { w.yaw = S.dampAng(w.yaw, face + Math.PI, 8, dt); sp = 7; if (w.t - w.st > 3.5) { w.gone = true; w.dead = true; S.gfx.scene.remove(g); } }
         if (sp) { w.pos.x += Math.sin(w.yaw) * sp * dt; w.pos.z += Math.cos(w.yaw) * sp * dt; }
         const r = S.world.resolve(w.pos.x, w.pos.z, 0.5); w.pos.x = r[0]; w.pos.z = r[1];
@@ -777,10 +834,14 @@
         const lk = w.state === 'lunge' ? S.clamp((w.t - w.st) / 0.38, 0, 1) : 0;   // the pounce leaves the ground in an arc
         U.body.position.y = w.state === 'crouch' ? -0.18 - Math.sin(w.t * 30) * 0.01 : Math.abs(Math.cos(w.ph)) * 0.04 + Math.sin(lk * Math.PI) * 0.45; U.body.rotation.x = w.state === 'crouch' ? 0.15 : w.state === 'lunge' ? -0.35 + lk * 0.55 : 0;
         if (w.state === 'lunge') U.legs.forEach((l, i) => { l.rotation.x = i < 2 ? -1.0 + lk * 0.6 : 0.9 - lk * 0.4; });   // forelegs reaching, hind legs thrown back
-        U.tail.rotation.x = w.state === 'flee' ? 0.9 : Math.sin(w.t * 3) * 0.15; U.head.rotation.x = w.state === 'crouch' ? 0.35 : 0;
+        U.tail.rotation.z = 0;
+        if (w.state === 'feint') { const sn = w.t - w.st - feintT(), k = Math.min(1, (w.t - w.st) / 0.18), up = sn > 0 ? Math.sin(S.clamp(sn / 0.2, 0, 1) * Math.PI) : 0;   // the forelegs braced and the rump up, like a dog that means to play; the hop, stiff-legged
+          U.body.rotation.x = 0.3 * k - up * 0.45; U.body.position.y = -0.1 * k + up * 0.22; U.legs.forEach((l, i) => { l.rotation.x = i < 2 ? -0.5 * k - up * 0.4 : 0.1 * k + up * 0.3; }); }
+        else if (w.state === 'call') { const k = Math.min(1, (w.t - w.st) / 0.15); U.body.rotation.x = -0.14 * k; U.legs.forEach(l => { l.rotation.x = 0; }); }
+        U.tail.rotation.x = w.state === 'feint' ? 1.0 + Math.sin(w.t * 26) * 0.12 : w.state === 'call' ? 0.7 : w.state === 'flee' ? 0.9 : Math.sin(w.t * 3) * 0.15; U.head.rotation.x = w.state === 'crouch' ? 0.35 : w.state === 'feint' ? (w.snapped && w.t - w.st - feintT() < 0.14 ? 0.25 : -0.5) : w.state === 'call' ? -0.75 : 0;
         U.head.position.y = 0.86 + Math.abs(Math.sin(w.ph)) * 0.035 * Math.min(1, sp / 3);   // the head nods with each stride
         if (U.ears) { w.earT = (w.earT || 0) - dt; if (w.earT < 0) { w.earT = 0.8 + Math.random() * 2.5; w.earK = 1; } w.earK = Math.max(0, (w.earK || 0) - dt * 6); U.ears.forEach((e, i) => e.rotation.z = (i ? -1 : 1) * (0.1 + Math.sin(w.earK * 12) * 0.25 * w.earK)); }   // an ear flicks
-        { const ht = w.t - w.st, hk = w.state === 'hurt' ? Math.max(0, 1 - ht / (w.stag || 0.4)) : 0, hw = w.hitW || 1, fw = (w.hnx || 0) * Math.sin(w.yaw) + (w.hnz || 0) * Math.cos(w.yaw), sd = (w.hnx || 0) * Math.cos(w.yaw) - (w.hnz || 0) * Math.sin(w.yaw);
+        { const ht = Math.max(0, w.t - w.st), hk = w.state === 'hurt' ? Math.max(0, 1 - ht / (w.stag || 0.4)) : 0, hw = w.hitW || 1, fw = (w.hnx || 0) * Math.sin(w.yaw) + (w.hnz || 0) * Math.cos(w.yaw), sd = (w.hnx || 0) * Math.cos(w.yaw) - (w.hnz || 0) * Math.sin(w.yaw);
           U.body.rotation.z = (Math.sin(ht * 32) * 0.2 + sd * 0.4 * Math.min(1.4, hw)) * hk; U.body.rotation.x += fw * 0.35 * Math.min(1.4, hw) * hk; U.body.position.y += Math.sin(Math.min(1, ht / 0.3) * Math.PI) * 0.12 * hw * hk; U.head.rotation.y = Math.sin(w.t * 1.7) * 0.25 * (w.state === 'circle' ? 1 : 0); }   // a flinch and a hop when cut; a head that watches her
         }
       }
@@ -791,11 +852,11 @@
     }
     for (const w of A.wolves) if ((w.shOx || w.shOz) && w.g) { w.g.position.x += w.shOx; w.g.position.z += w.shOz; }
   };
-  A.hurtPlayer = function (nx, nz) {
+  A.hurtPlayer = function (nx, nz, o) {   // o.k: how much harder than most it hits her (thrown further, a longer catch); never more than one blow's worth of hearts
     const p = A.player; if (p.inv > 0 || p.state === 'roll' || S.flags.invulnerable) return;
-    const D = S.diff(); p.hp = Math.max(0, p.hp - D.taken); p.inv = D.inv; p.blink = true; p.state = 'hurt'; p.st = p.t; p.kx = nx * 6; p.kz = nz * 6; S.audio.sfx('hurt'); S.cam.shake(0.5); S.input.rumble(0.7, 200); S.ui.wings();
+    const D = S.diff(); p.hp = Math.max(0, p.hp - D.taken); p.inv = D.inv; p.blink = true; p.state = 'hurt'; p.st = p.t; const hk = o && o.k || 1; p.kx = nx * 6 * hk; p.kz = nz * 6 * hk; S.audio.sfx('hurt'); S.audio.sfx('bump'); S.cam.shake(0.5 * hk); S.input.rumble(Math.min(1, 0.7 * hk), 200); S.ui.wings();
     // it lands on her as hard as hers land on them: a catch in time, the camera knocked the way she is, a spray off her
-    p.combo = 0; p.special = null; p.queued = p.dodgeQ = false; p.strokeQ = false; p.atkQ = 0; A.hitstop = Math.max(A.hitstop || 0, 0.07); if (S.cam.kick) S.cam.kick(nx, nz, 0.14);
+    p.combo = 0; p.special = null; p.queued = p.dodgeQ = false; p.strokeQ = false; p.atkQ = 0; A.hitstop = Math.max(A.hitstop || 0, Math.min(0.12, 0.07 * hk)); if (S.cam.kick) S.cam.kick(nx, nz, 0.14 * hk); S.fx.chips(v3(p.pos.x, p.pos.y + 1.0, p.pos.z), 'body', 5, 3, v3(nx, 0.2, nz), p.pos.y);
     S.fx.burst(v3(p.pos.x, p.pos.y + 1.0, p.pos.z), ['#ffffff', '#ff8a9a', '#ffd0d8'], 12, 3.5, 0.2, { dir: v3(nx, 0.3, nz), life: 0.3 });
     if (p.hp <= 0) S.story.event('down');
   };

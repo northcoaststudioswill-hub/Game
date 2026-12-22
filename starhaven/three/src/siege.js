@@ -224,7 +224,7 @@
       const f = w.hp / w.maxHp;
       if (f < 0.5 && !w.sum1) { w.sum1 = true; go('summon'); }
       else if (f < 0.25 && !w.sum2) { w.sum2 = true; go('summon'); }
-      else if (el > 1.2 && d < 4.4 && !A().wolves.some(q => q.kind === 'glassling' && !q.dead && (q.state === 'windup' || q.state === 'strike'))) { go('windup'); S.fx.warn(w, wind); S.audio.sfx('draw'); w.ph = (w.ph || 0) + 1; }
+      else if (el > 1.2 && d < 4.4 && !A().wolves.some(q => q.kind === 'glassling' && A().attacking(q))) { go('windup'); S.fx.warn(w, wind); S.audio.sfx('draw'); w.ph = (w.ph || 0) + 1; }
       else if (el > 1.8 && d >= 3.6 && d < 7.5 && (w.ph || 0) % 2 === 1) { go('slam'); w.slammed = false; w.ph = (w.ph || 0) + 1; w.slamYaw = face; S.audio.sfx('draw'); }
       else if (el > 2.6 && (d >= 4.4 || (w.ph || 0) % 3 === 2)) { go('rain'); w.rained = false; w.ph = (w.ph || 0) + 1; } }
     else if (w.state === 'windup') {   // coiling: weight down and back, the body turned away, the blade drawn high and wide behind, the empty hand out to aim

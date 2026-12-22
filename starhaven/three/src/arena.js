@@ -99,7 +99,7 @@
 
   // ---------------------------------------------------------------- starting and ending a fight
   let where = null, againT = 0;
-  function setKit() { const F = S.flags, k = Ar.opts.kit; F.toldArrow = F.toldCounter = F.toldParry = 1; Object.assign(S.ash, { toldArmour: 1, toldDeflect: 1, toldGuard: 1 }); S.roofs.toldFar = 1; S.vault.toldShield = 1;   /* no lessons in the studio */
+  function setKit() { const F = S.flags, k = Ar.opts.kit; F.toldArrow = F.toldCounter = F.toldParry = 1; Object.assign(S.ash, { toldArmour: 1, toldDeflect: 1, toldGuard: 1, toldRam: 1 }); S.roofs.toldFar = 1; S.vault.toldShield = 1;   /* no lessons in the studio */
     F.armed = 1; F.canPaint = k !== 'c1' ? 1 : 0; F.dressed = k !== 'c1' ? 1 : 0; F.ranDark = k === 'full' ? 1 : 0; F.silver = k === 'full' ? 1 : 0; }
   function clearFoes() {
     const a = A(); S.ring.endSpar && S.ring.endSpar();

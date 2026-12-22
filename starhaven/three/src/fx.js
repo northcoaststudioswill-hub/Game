@@ -6,15 +6,22 @@
 (function (S) {
   const FX = S.fx = { scale: 1 };
   const v3 = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
-  let sparks = [], slashes = [], rings = [], flashes = [], slowK = 1, slowT = 0, white, dotTex;
+  let sparks = [], slashes = [], rings = [], marks = [], flashes = [], slowK = 1, slowT = 0, white, dotTex, starTex;
+  // the pool is made at the village and waits there between uses, and once she has gone far from the village nothing that
+  // stands in it is drawn any more (batch.js): so whatever comes out of the pool is woken first, wherever she is
+  const wake = o => { if (!o.layers.mask) o.layers.mask = 1; o.matrixWorldAutoUpdate = true; for (const c of o.children) wake(c); return o; };
 
   FX.init = function () {
     const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
     dotTex = new THREE.CanvasTexture(c);
+    {   // the star where a blow meets: long thin points, not a ball
+      const q = document.createElement('canvas'); q.width = q.height = 128; const h = q.getContext('2d'); h.translate(64, 64); h.fillStyle = '#fff'; h.shadowColor = '#fff'; h.shadowBlur = 6; h.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = i % 2 ? 9 : i % 4 ? 30 : i % 8 ? 44 : 60; h.lineTo(Math.cos(a) * r, Math.sin(a) * r); } h.closePath(); h.fill(); starTex = new THREE.CanvasTexture(q); }
     for (let i = 0; i < 90; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, fog: false }));   /* not additive: they have to show on snow */ s.visible = false; s.renderOrder = 30; S.gfx.scene.add(s); sparks.push({ s, vel: v3(), life: 0, max: 1, size: 0.2, drag: 3, grav: 0 }); }
     for (let i = 0; i < 4; i++) slashes.push(makeSlash());
-    for (let i = 0; i < 3; i++) rings.push(makeRing());
+    for (let i = 0; i < 5; i++) rings.push(makeRing());
+    for (let i = 0; i < 4; i++) marks.push(makeMark());
+    makeChips();
     white = new THREE.MeshBasicMaterial({ color: '#ffffff' });
   };
 
@@ -24,9 +31,10 @@
     for (let i = 0; i < n; i++) {
       const p = sparks.find(q => q.life <= 0) || sparks[(Math.random() * sparks.length) | 0];
       const a = Math.random() * Math.PI * 2, e = (Math.random() - 0.3) * 1.4, sp = speed * (0.4 + Math.random() * 0.8);
-      p.s.position.copy(pos); p.vel.set(Math.cos(a) * Math.cos(e) * sp, Math.sin(e) * sp + (o.up || 0), Math.sin(a) * Math.cos(e) * sp);
+      wake(p.s).position.copy(pos); p.vel.set(Math.cos(a) * Math.cos(e) * sp, Math.sin(e) * sp + (o.up || 0), Math.sin(a) * Math.cos(e) * sp);
       if (o.dir) p.vel.addScaledVector(o.dir, speed * 0.8);
       p.life = p.max = (o.life || 0.35) * (0.6 + Math.random() * 0.6); p.size = size * (0.6 + Math.random() * 0.7); p.drag = o.drag || 4; p.grav = o.grav || 0;
+      const star = n === 1 && speed === 0; p.s.material.map = star ? starTex : dotTex; p.s.material.rotation = star ? Math.random() * 3 : 0; if (star) p.size *= 1.35;
       p.s.material.color.set(Array.isArray(col) ? col[i % col.length] : col); p.s.visible = true;
     }
   };
@@ -59,7 +67,7 @@
       pa[i * 6 + 3] = Math.sin(a) * rr1; pa[i * 6 + 4] = 0; pa[i * 6 + 5] = Math.cos(a) * rr1;
     }
     s.m.geometry.attributes.position.needsUpdate = true;
-    s.grp.position.set(fig.x, fig.y + (o.y || 1.05), fig.z); s.grp.rotation.set(0, yaw, 0); s.m.rotation.set(0, 0, o.tilt || 0);
+    wake(s.grp).position.set(fig.x, fig.y + (o.y || 1.05), fig.z); s.grp.rotation.set(0, yaw, 0); s.m.rotation.set(0, 0, o.tilt || 0);
     s.mat.uniforms.col.value.set(o.col || '#ffb830'); s.dur = o.dur || 0.16; s.t = 0; s.life = s.dur + 0.14; s.m.visible = true;
   };
 
@@ -68,13 +76,56 @@
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
     g.strokeStyle = '#ffffff'; g.lineWidth = 10; g.beginPath(); g.arc(64, 64, 56, 0, Math.PI * 2); g.stroke();
     g.lineWidth = 4; g.globalAlpha = 0.5; g.beginPath(); g.arc(64, 64, 44, 0, Math.PI * 2); g.stroke();
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: '#ff4a5a', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: '#ff4a5a', transparent: true, depthWrite: false, fog: false }));   /* not additive: on snow and pale sand it has to be red, not white */
     m.rotation.x = -Math.PI / 2; m.renderOrder = 29; m.visible = false; S.gfx.scene.add(m);
     return { m, who: null, t: 0, dur: 0 };
   }
-  FX.warn = function (who, dur) { const r = rings.find(q => !q.who) || rings[0]; r.who = who; r.t = 0; r.dur = dur; r.m.visible = true; return r; };
+  // red: it can be turned aside. Gold (o.col): it can only be got away from
+  FX.warn = function (who, dur, o) { const r = rings.find(q => q.who === who) || rings.find(q => !q.who) || rings[0]; r.who = who; r.t = 0; r.dur = dur; r.m.material.color.set(o && o.col || '#ff4a5a'); wake(r.m).visible = true; place(r.m, who.pos, 0.06); return r; };
   FX.warnings = () => rings.filter(r => r.who && r.m.visible).map(r => ({ who: r.who, k: r.dur ? r.t / r.dur : 1 }));   // the warning rings on screen now (the blind test bots read these, as a player's eye does)
-  FX.unwarn = function (who) { for (const r of rings) if (r.who === who) { r.who = null; r.m.visible = false; } };
+  FX.unwarn = function (who) { for (const r of rings) if (r.who === who) { r.who = null; r.m.visible = false; } for (const q of marks) if (q.who === who) { q.who = null; q.g.visible = false; } };
+  // laid on the ground as it lies there (the Lamp Road climbs), never on what is past an edge
+  const _n = v3(), _up = v3(0, 0, 1);
+  function place(m, pos, lift) {
+    let hx = 0, hz = 0; if (S.world.height) { const H = S.world.height, x = pos.x, z = pos.z; hx = (H(x + 1, z) - H(x - 1, z)) / 2; hz = (H(x, z + 1) - H(x, z - 1)) / 2; if (!(Math.abs(hx) < 0.35)) hx = 0; if (!(Math.abs(hz) < 0.35)) hz = 0; }
+    m.position.set(pos.x, (pos.y || 0) + lift, pos.z); m.quaternion.setFromUnitVectors(_up, _n.set(-hx, 1, -hz).normalize()); return m;
+  }
+  // ---- where a blow will fall, drawn on the ground while it is wound up: a disc that fills out to the reach of
+  // something that will turn all the way round, or a lane that something will come down, its arrows running along it
+  function makeMark() {
+    const tx = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); return t; }, mat = map => new THREE.MeshBasicMaterial({ map: map || null, color: '#ffb040', transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }), g = new THREE.Group();
+    const edge = new THREE.Mesh(new THREE.RingGeometry(0.965, 1, 56), mat()), fill = new THREE.Mesh(new THREE.CircleGeometry(1, 40), mat(tx(64, 64, c => { const gr = c.createRadialGradient(32, 32, 6, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,0.12)'); gr.addColorStop(0.8, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0.95)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); })));
+    const arrows = tx(64, 64, c => { c.strokeStyle = '#fff'; c.lineWidth = 9; c.beginPath(); c.moveTo(10, 44); c.lineTo(32, 20); c.lineTo(54, 44); c.stroke(); c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#fff'; c.fillRect(0, 0, 4, 64); c.fillRect(60, 0, 4, 64); }); arrows.wrapT = THREE.RepeatWrapping;
+    const lg = new THREE.PlaneGeometry(1, 1); lg.translate(0, 0.5, 0); const lane = new THREE.Mesh(lg, mat(arrows));
+    for (const m of [edge, fill, lane]) { m.renderOrder = 28; g.add(m); } g.visible = false; S.gfx.scene.add(g); return { g, edge, fill, lane, who: null, t: 0, dur: 1, r: 1, len: 0 };
+  }
+  function mark(who, dur, o) { const q = marks.find(m => m.who === who) || marks.find(m => !m.who) || marks[0]; Object.assign(q, { who, dur, t: 0, r: o.r || 0, len: o.len || 0, wid: o.wid || 1, set: 0 }); const ln = !!o.len; q.lane.visible = ln; q.edge.visible = q.fill.visible = !ln; for (const m of [q.edge, q.fill, q.lane]) m.material.color.set(o.col || '#ffb040'); wake(q.g).visible = true; markTick(q, 0); return q; }
+  FX.zone = (who, dur, r, col) => mark(who, dur, { r, col });
+  FX.lane = (who, dur, len, wid, col) => mark(who, dur, { len, wid, col });   // it points where who is facing; .set = 1 once it can no longer turn
+  function markTick(q, dt) {
+    q.t += dt; const k = S.clamp(q.t / q.dur, 0, 1), w = q.who; place(q.g, w.pos, 0.075);
+    if (q.len) { q.g.quaternion.multiply(_qz.setFromAxisAngle(_up, w.yaw + Math.PI)); q.lane.scale.set(q.wid, q.len * S.smooth(Math.min(1, k * 2.2)), 1); q.lane.material.map.repeat.set(1, Math.max(1, q.lane.scale.y / q.wid)); q.lane.material.map.offset.y = -q.t * (1.2 + k * 3); q.lane.material.opacity = q.set ? 0.95 : 0.3 + k * 0.35; }
+    else { q.edge.scale.setScalar(q.r); q.fill.scale.setScalar(Math.max(0.01, q.r * S.smooth(k))); q.edge.material.opacity = 0.9; q.fill.material.opacity = 0.35 + k * 0.4; }
+  }
+  const _qz = new THREE.Quaternion();
+  // ---- what a blow knocks off the thing it hits: hard little pieces that tumble, bounce once and are gone. One draw for all
+  // of them: tufts and snow off a wolf, slivers off the glass, clinker off the ash, scale and spray off the drowned
+  const CHIP = { fur: ['#ffffff', '#d8deee', '#8a92a8'], glass: ['#e8dcff', '#b89aff', '#4a3478'], ash: ['#5a5464', '#2e2834', '#ff8a3a'], iron: ['#9fe8ff', '#8aa4b2', '#ffffff'], wood: ['#6a4632', '#3a2820', '#a87a50'], body: ['#fff0c0', '#ffe066', '#ffffff'] };
+  let chipM = null, chips = [], chipN = 0; const _m4 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _e4 = new THREE.Euler(), _s4 = v3(), _c4 = new THREE.Color();
+  function makeChips() {
+    const N = 64; chipM = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }), N); chipM.frustumCulled = false; chipM.userData.noBatchTree = true; chipM.visible = false; _m4.makeScale(0, 0, 0);
+    for (let i = 0; i < N; i++) { chipM.setMatrixAt(i, _m4); chipM.setColorAt(i, _c4.set('#ffffff')); chips.push({ pos: v3(), vel: v3(), life: 0, max: 1, s: 0.05, spin: 0, a: 0, fy: 0, long: 1 }); } S.gfx.scene.add(chipM);
+  }
+  FX.chips = function (pos, kind, n, speed, dir, floor) {
+    const C = CHIP[kind] || CHIP.body; wake(chipM).visible = true;
+    for (let i = 0; i < n; i++) { const j = chipN = (chipN + 1) % chips.length, c = chips[j], a = Math.random() * 6.283, sp = speed * (0.35 + Math.random() * 0.8); c.pos.copy(pos); c.vel.set(Math.cos(a) * sp * 0.55, (0.35 + Math.random() * 0.7) * speed * 0.6, Math.sin(a) * sp * 0.55); if (dir) c.vel.addScaledVector(dir, sp);
+      c.life = c.max = 0.45 + Math.random() * 0.4; c.s = (kind === 'glass' ? 0.055 : 0.045) * (0.6 + Math.random() * 0.9); c.long = kind === 'glass' || kind === 'wood' ? 2.6 : 1.2; c.a = a; c.spin = 9 + Math.random() * 16; c.fy = floor == null ? pos.y - 1 : floor; chipM.setColorAt(j, _c4.set(C[i % C.length])); }
+    chipM.instanceColor.needsUpdate = true; };
+  function chipTick(dt) {
+    if (!chipM.visible) return; let on = false;
+    chips.forEach((c, i) => { if (c.life <= 0) return; c.life -= dt; on = true; c.vel.y -= 15 * dt; c.pos.addScaledVector(c.vel, dt); if (c.pos.y < c.fy + 0.03 && c.vel.y < 0) { c.pos.y = c.fy + 0.03; c.vel.set(c.vel.x * 0.5, -c.vel.y * 0.35, c.vel.z * 0.5); c.spin *= 0.5; } c.a += c.spin * dt;
+      const s = c.life <= 0 ? 0 : c.s * Math.min(1, c.life / c.max * 2.5); chipM.setMatrixAt(i, _m4.compose(c.pos, _q4.setFromEuler(_e4.set(c.a, c.a * 0.7, 0)), _s4.set(s, s * c.long, s))); });
+    chipM.instanceMatrix.needsUpdate = true; if (!on) chipM.visible = false; }
 
   // ---- a white flash on whatever is struck: every lit part of it swaps to plain white for a few frames
   FX.flash = function (obj, dur) {
@@ -124,10 +175,12 @@
       const k = Math.min(1, s.t / s.dur); s.mat.uniforms.prog.value = 0.05 + S.smooth(k) * 1.0 + Math.max(0, s.t - s.dur) * 4; s.mat.uniforms.fade.value = s.t < s.dur ? 1 : Math.max(0, 1 - (s.t - s.dur) / 0.14);
     }
     for (const r of rings) {
-      if (!r.who) continue; const w = r.who; r.t += dt; const k = S.clamp(r.t / r.dur, 0, 1);
-      const sz = S.lerp(3.6, 1.1, S.smooth(k)); r.m.scale.set(sz, sz, 1); r.m.position.set(w.pos.x, w.pos.y + 0.06, w.pos.z);
+      if (!r.who) continue; const w = r.who; r.t += sdt; const k = S.clamp(r.t / r.dur, 0, 1);
+      const sz = S.lerp(3.6, 1.1, S.smooth(k)); r.m.scale.set(sz, sz, 1); place(r.m, w.pos, 0.06);
       r.m.material.opacity = 0.35 + k * 0.6 + (k > 0.8 ? Math.sin(r.t * 60) * 0.2 : 0);
     }
+    for (const q of marks) if (q.who) markTick(q, sdt);   /* the warnings run on game time too, so they close when the blow comes, through a catch or a slowing */
+    chipTick(sdt);
     for (const f of flashes) { if (f.t <= 0) continue; f.t -= dt; if (f.t <= 0) for (const [o, m] of f.parts) o.material = m; }
   };
 })(window.SH);

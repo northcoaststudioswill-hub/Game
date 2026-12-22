@@ -32,6 +32,7 @@
     return false;
   };
 
+  const FRONTS = [];   // where the burnt houses stand along the street (side, z): what a brute behind its door runs into
   // ---------------------------------------------------------------- the place
   Ash.build = function () {
     if (Ash.built) return; Ash.built = true; const scene = new THREE.Group(); S.gfx.scene.add(scene); const put = (o, lx, z, r) => { o.position.set(AX + lx, 0, z); if (r) o.rotation.y = r; scene.add(o); return o; };
@@ -58,7 +59,7 @@
       for (let i = 0; i < 2; i++) { const wn = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), S.gfx.glow('#e86a28')); wn.position.set(-w / 4 + i * w / 2, h * 0.42, d / 2 + 0.17); g.add(wn); glowAt.push([g, wn.position.x, wn.position.y, wn.position.z + 0.2]); }   /* the glows are gathered into one draw, below */
       return g;
     };
-    for (let z = -26; z < 70; z += 9) { if (z > 40 && z < 72) continue; shell(-11.5, z + 2, 5, 5.5, 6, Math.PI / 2); shell(11.5, z - 1, 5, 6, 6, -Math.PI / 2); }
+    for (let z = -26; z < 70; z += 9) { if (z > 40 && z < 72) continue; shell(-11.5, z + 2, 5, 5.5, 6, Math.PI / 2); shell(11.5, z - 1, 5, 6, 6, -Math.PI / 2); FRONTS.push([-1, z + 2], [1, z - 1]); }
     { scene.updateMatrixWorld(true); const pts = new Float32Array(glowAt.length * 3); glowAt.forEach(([g, x, y, z], i) => { const v = V(x, y, z).applyMatrix4(g.matrixWorld); pts.set([v.x, v.y, v.z], i * 3); });
       const c = document.createElement('canvas'); c.width = c.height = 64; const gx = c.getContext('2d'), gr = gx.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,150,70,0.8)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 64, 64);
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
@@ -292,7 +293,7 @@
         mx += dx / d * (d - 7) * 0.4; mz += dz / d * (d - 7) * 0.4; const m = Math.hypot(mx, mz) || 1; w.pos.x += mx / m * 2.6 * dt; w.pos.z += mz / m * 2.6 * dt;
         w.fireT -= dt; if (w.fireT < 0 && d < 13 && t0() - (Ash.lastFire || -9) > 0.8) { Ash.lastFire = t0(); w.state = 'charge'; w.st = w.t; S.fx.warn(w, 0.7 * S.diff().windup); S.audio.sfx('emberCharge'); }   /* never two at once */
       } else if (w.state === 'charge') { U.core.scale.setScalar(1 + el * 1.6); if (el > 0.7 * S.diff().windup) { U.core.scale.setScalar(1); S.fx.unwarn(w); fire(w, p); w.state = 'drift'; w.st = w.t; w.fireT = (2.2 + Math.random() * 1.4) * S.diff().gap; } }
-      else if (w.state === 'hurt') { w.pos.x += (w.kx || 0) * dt; w.pos.z += (w.kz || 0) * dt; w.kx *= 0.9; w.kz *= 0.9; if (el > 0.35) { w.state = 'drift'; w.st = w.t; } }
+      else if (w.state === 'hurt') { A().thrown(w, dt, 6.3, (x, z) => S.world.resolve(x, z, 0.35)); if (el > 0.35) { w.state = 'drift'; w.st = w.t; } }
       w.yaw = S.dampAng(w.yaw, face, 6, dt);
       const r = S.world.resolve(w.pos.x, w.pos.z, 0.35); w.pos.x = r[0]; w.pos.z = r[1];
       const rise = w.state === 'rise' ? S.smooth(S.clamp(el / 0.6, 0, 1)) : 1;
@@ -313,18 +314,24 @@
       const reach = boss ? 4.0 : 2.7;
       if (boss && w.armour && d > 6 && el > 1.2) { w.state = 'crouch'; w.st = w.t; S.fx.warn(w, 0.8 * S.diff().windup); S.audio.sfx('growl'); }
       else if (boss && !w.armour && (w.cycle || 0) % 3 === 2 && el > 1) { w.state = 'call'; w.st = w.t; S.audio.sfx('howl'); }
-      else if (d < reach) { w.state = 'raise'; w.st = w.t; w.chain = boss ? 2 : 1; S.fx.warn(w, (boss ? 0.8 : 0.75) * S.diff().windup); S.audio.sfx('growl'); }
+      else if (!boss && d > 4.4 && d < 10.5 && el > 1.2 && ramClear(w, p, d)) { w.state = 'brace'; w.st = w.t; w.locked = false; Ash.lastRam = t0(); const wu = braceT(); S.fx.warn(w, wu, { col: '#ffb040' }); S.fx.lane(w, wu, laneLen(w, face), 1.9); S.audio.sfx('scrape'); }   // she is keeping her distance: the door up, and it comes for her
+      else if (d < reach && (boss || !A().wolves.some(q => q !== w && q.kind === 'brute' && A().attacking(q)))) { w.state = 'raise'; w.st = w.t; w.chain = boss ? 2 : 1; S.fx.warn(w, (boss ? 0.8 : 0.75) * S.diff().windup); S.audio.sfx('growl'); }
     } else if (w.state === 'raise') { w.yaw = S.dampAng(w.yaw, face, boss ? 3 : 1.5, dt); if (el > (boss ? 0.8 : 0.75) * S.diff().windup) { w.state = 'slam'; w.st = w.t; slam(w, p); } }
     else if (w.state === 'slam') { if (el > 0.3) { w.chain--; if (w.chain > 0) { w.state = 'raise'; w.st = w.t; S.fx.warn(w, 0.55); w.st -= 0.25; } else { w.state = 'stuck'; w.st = w.t; w.cycle = (w.cycle || 0) + 1; } } }
     else if (w.state === 'stuck') { if (el > (boss ? 1.9 : 1.3)) { w.state = 'walk'; w.st = w.t; } }
     else if (w.state === 'call') { if (el > 1.2) { const n = A().wolves.filter(q => q.kind === 'wisp' && !q.dead).length; for (let i = 0; i < Math.min(2, 3 - n); i++) Ash.spawn('wisp', (i ? 7 : -7), 58 + (i ? 4 : -4), { zone: 'c' }); w.state = 'walk'; w.st = w.t; w.cycle = (w.cycle || 0) + 1; } }
+    else if (w.state === 'brace') {   // the door up in front of it, one foot raking the ground, twice; the lane on the ground turns with it, and then it has chosen, and does not turn any more
+      const wu = braceT(), k = el / wu; if (k < 0.66) w.yaw = S.dampAng(w.yaw, face, 5, dt); else if (!w.locked) { w.locked = true; const q = S.fx.lane(w, wu * 0.34, laneLen(w, w.yaw), 1.9, '#ff5a3a'); q.set = 1; q.t = q.dur; S.audio.sfx('scrape'); }
+      if (Math.random() < dt * 16) S.fx.burst(V(w.pos.x - Math.sin(w.yaw) * 0.7, 0.1, w.pos.z - Math.cos(w.yaw) * 0.7), ['#8a8494', '#c8c0d0', '#ff8a3a'], 2, 1.8, 0.22, { up: 1, life: 0.5, grav: 3, dir: V(-Math.sin(w.yaw), 0, -Math.cos(w.yaw)) });
+      if (k >= 1) { S.fx.unwarn(w); w.state = 'ram'; w.st = w.t; w.cdx = Math.sin(w.yaw); w.cdz = Math.cos(w.yaw); w.hitDone = false; w.ramK = 0; S.audio.sfx('growl'); S.audio.sfx('roll'); } }
+    else if (w.state === 'ram') ram(w, p, dt, el, dx, dz);
     else if (w.state === 'crouch') { w.yaw = S.dampAng(w.yaw, face, 8, dt); if (el > 0.8 * S.diff().windup) { w.state = 'charge'; w.st = w.t; w.cdx = dx / d; w.cdz = dz / d; S.audio.sfx('roll'); } }
     else if (w.state === 'charge') {   // straight at her, fast; it cannot turn
       w.pos.x += w.cdx * 12 * dt; w.pos.z += w.cdz * 12 * dt; w.yaw = Math.atan2(w.cdx, w.cdz);
       if (d < 1.4 * s * 0.6 && p.inv <= 0 && p.state !== 'roll') A().hurtPlayer(w.cdx, w.cdz);
       if (Math.random() < dt * 20) S.fx.burst(V(w.pos.x, 0.2, w.pos.z), ['#8a8494', '#ff8a3a'], 2, 1.5, 0.25, { up: 1, life: 0.5 });
       if (el > 1.1) { w.state = 'walk'; w.st = w.t; w.cycle = (w.cycle || 0) + 1; }
-    } else if (w.state === 'hurt') { w.pos.x += (w.kx || 0) * dt; w.pos.z += (w.kz || 0) * dt; w.kx *= 0.85; w.kz *= 0.85; if (el > 0.3) { w.state = w.prevState === 'stuck' ? 'stuck' : 'walk'; w.st = w.t - (w.prevState === 'stuck' ? 0.6 : 0); } }
+    } else if (w.state === 'hurt') { A().thrown(w, dt, 9.75, (x, z) => S.world.resolve(x, z, 0.55 * s)); if (el > 0.3) { w.state = w.prevState === 'stuck' ? 'stuck' : 'walk'; w.st = w.t - (w.prevState === 'stuck' ? 0.6 : 0); } }
     if (w.bareT > 0) { w.bareT -= dt; if (w.bareT <= 0 && w.hp > 0) { w.armour = true; armourLook(w, true); S.ui.toast('The ash closes over it again.'); } }
     if (sp) { w.pos.x += Math.sin(w.yaw) * sp * dt; w.pos.z += Math.cos(w.yaw) * sp * dt; }
     const r = S.world.resolve(w.pos.x, w.pos.z, 0.55 * s); w.pos.x = r[0]; w.pos.z = r[1];
@@ -333,6 +340,7 @@
     // the body: a heavy walk, the fists up over its head, down with the whole weight
     { const before = Math.sin(w.ph); w.ph += dt * sp * 1.8; if (sp && Math.sign(before) !== Math.sign(Math.sin(w.ph)) && d < 16) S.audio.sfx('stomp'); }
     const rise = w.state === 'rise' ? S.smooth(S.clamp(el / 0.8, 0, 1)) : 1, R = U.R, B = S.brig, brute = w.kind === 'brute'; let tell = 0, breath = 0.4, speed = sp, look = V(p.pos.x, p.pos.y + 1.2, p.pos.z); R.begin();
+    if (w.state !== 'ram') w.nearHit = false;
     const guard = () => { if (brute) R.set('shL', -0.6, 0.15, -0.1).set('elL', -0.95, 0, 0); };   // the door up before it
     if (w.state === 'rise') { const k = 1 - rise; R.set('chest', 0.22 + 0.5 * k, 0, 0).set('shL', -1.6 * k, 0, -0.3).set('shR', -1.9 * k, 0, 0.3).set('elL', -0.6 * k, 0, 0).set('elR', -0.4 * k, 0, 0); }   // clawing up out of the ash
     else if (w.state === 'sleep') { R.rootY = -0.3; R.set('chest', 0.6, 0, 0).set('head', 0.35, 0, 0).set('shL', 0.15, 0, -0.1).set('shR', 0.15, 0, 0.1).set('elL', -0.2, 0, 0).set('elR', -0.2, 0, 0); breath = 1; look = null; }   // slumped on its heap, breathing
@@ -350,6 +358,9 @@
       const pull = Math.max(0, Math.sin(w.t * 5)) * 0.15; R.rootY = -0.3 + pull * 0.4; R.rootZ = 0.25; R.set('chest', 0.82 - pull, 0, Math.sin(w.t * 9) * 0.04).set('head', 0.15, 0, 0).set('shL', -0.5 + pull, 0, -0.25).set('shR', -0.5 + pull, 0, 0.25).set('elL', -0.25, 0, 0).set('elR', -0.25, 0, 0); breath = 1; look = null; }
     else if (w.state === 'crouch') {   // down low with its arms flung back, the head down like a bull
       const k = B.ease.anticip(el / (0.8 * S.diff().windup)); tell = k; R.rootY = -0.3 * k; R.set('chest', 0.22 + 0.55 * k, 0, 0).set('head', -0.2 - 0.3 * k, 0, 0).set('shL', 0.8 * k, 0, -0.3).set('shR', 0.8 * k, 0, 0.3).set('elL', -0.3, 0, 0).set('elR', -0.3, 0, 0); R.addTo('thL', -0.3 * k, 0, 0); }
+    else if (w.state === 'brace') {   // sunk down behind the door, the head just over the top of it, the free fist back, and the foot going
+      const k = B.ease.anticip(el / (braceT() * 0.45)), paw = Math.max(0, Math.sin(el * 11)) * (w.locked ? 0.25 : 1); tell = 0.35 + 0.65 * k; R.rootY = -0.2 * k; R.rootZ = -0.14 * k; R.set('chest', 0.22 + 0.4 * k, 0.25 * k, 0).set('head', -0.2 - 0.3 * k, -0.2 * k, 0).set('shL', -0.6 - 0.75 * k, 0.35 * k, -0.1).set('elL', -0.95 + 0.3 * k, 0, 0).set('shR', 0.95 * k, 0, 0.45 * k).set('elR', -1.0 * k, 0, 0); R.addTo('thR', (0.55 - paw * 0.75) * k, 0, 0); R.addTo('knR', paw * 0.7 * k, 0, 0); R.addTo('thL', -0.35 * k, 0, 0); }
+    else if (w.state === 'ram') { speed = 9; tell = 0.8; R.rootY = -0.14; R.rootZ = 0.18; R.set('chest', 0.72, 0.2, 0).set('head', -0.5, -0.15, 0).set('shL', -1.35, 0.35, -0.1).set('elL', -0.6, 0, 0).set('shR', 0.7 + Math.sin(w.t * 16) * 0.4, 0, 0.4).set('elR', -0.9, 0, 0); }
     else if (w.state === 'charge') { speed = 9; R.set('chest', 0.75, 0, 0).set('head', -0.4, 0, 0).set('shL', 0.9, 0, -0.4).set('shR', 0.9, 0, 0.4).set('elL', -0.4, 0, 0).set('elR', -0.4, 0, 0); tell = 0.4; }
     else if (w.state === 'hurt') { const k = Math.max(0, 1 - el / 0.3); R.set('chest', 0.22 - 0.35 * k, 0, Math.sin(el * 30) * 0.12 * k); guard(); }
     else guard();
@@ -358,8 +369,34 @@
     g.position.set(w.pos.x, -(1 - rise) * 2.2 * (s / 1.25), w.pos.z); g.rotation.y = w.yaw;
     R.tell(tell); R.update(dt, { speed, stride: 1.2, full: 2.2, look, lookMax: 0.5, breath, heavy: 1.7, armSwing: 0.5 });
     if (w.warned && w.state !== 'raise' && w.state !== 'crouch' && w.state !== 'charge') { w.warned = false; }
-    if (w.state !== 'raise' && w.state !== 'crouch' && w.state !== 'charge' && w.state !== 'walk') S.fx.unwarn(w);
+    if (w.state !== 'raise' && w.state !== 'crouch' && w.state !== 'charge' && w.state !== 'walk' && w.state !== 'brace') S.fx.unwarn(w);
   };
+  // ---- the brute's rush, behind its door. It cannot turn once it has started: step off the lane and it goes by, its back to
+  // her; and if there is a wall at the end of the lane, the door goes into it and stays there
+  const RAM = 11.5, braceT = () => 1.0 * S.diff().windup;
+  const solidAt = (x, z) => { const r = S.world.resolve(x, z, 0.65); return Math.hypot(r[0] - x, r[1] - z) > 0.12 || S.world.inAsh(x) && (Ash.blocked(x, z) || houseAt(x, z)); }, houseAt = (x, z) => FRONTS.some(([sd, hz]) => (x - AX) * sd > 7.7 && Math.abs(z - hz) < 2.8);
+  const pitAt = (x, z) => S.world.inAsh(x) && Ash.PITS.some(q => z > q.z0 - 0.5 && z < q.z1 + 0.5 && !(q.painted && x - AX > q.bx0 && x - AX < q.bx1));
+  function laneLen(w, yaw) { const sx = Math.sin(yaw), sz = Math.cos(yaw); let l = 1; while (l < 14 && !solidAt(w.pos.x + sx * l, w.pos.z + sz * l)) l += 0.5; return l + 0.4; }
+  function ramClear(w, p, d) {   // one at a time, not too often, and never when something solid (or a fall) is in between
+    if (t0() - (Ash.lastRam || -9) < 5 * S.diff().gap || A().wolves.some(q => q !== w && q.kind === 'brute' && A().attacking(q))) return false;
+    for (let l = 1; l < d; l += 0.6) { const x = S.lerp(w.pos.x, p.pos.x, l / d), z = S.lerp(w.pos.z, p.pos.z, l / d); if (solidAt(x, z) || pitAt(x, z)) return false; } return true;
+  }
+  function ram(w, p, dt, el, dx, dz) {
+    const v = RAM * Math.min(1, 0.45 + el * 4), nx = w.pos.x + w.cdx * v * dt, nz = w.pos.z + w.cdz * v * dt, r = S.world.resolve(nx, nz, 0.65), wall = ((r[0] - w.pos.x) * w.cdx + (r[1] - w.pos.z) * w.cdz) < v * dt * 0.5 || S.world.inAsh(nx) && Ash.blocked(nx, nz) && !pitAt(nx, nz) || S.world.inAsh(nx) && houseAt(nx, nz) && !houseAt(w.pos.x, w.pos.z) || w.zone === 'b' && (nz < 10.5 || nz > 33.8);
+    const ahead = dx * w.cdx + dz * w.cdz, off = Math.abs(dx * w.cdz - dz * w.cdx); w.yaw = Math.atan2(w.cdx, w.cdz); w.nearHit = ahead > 0 && off < 1.6 && ahead < 1.2 + RAM * 0.3;
+    if (!w.hitDone && ahead > -0.4 && ahead < 1.5 && off < 1.05 && p.inv <= 0 && p.state !== 'roll' && !p.air) { w.hitDone = true; w.ramK = Math.max(w.ramK, 0.9); A().hurtPlayer(w.cdx, w.cdz, { k: 1.7 }); S.audio.sfx('stomp'); S.fx.chips(V(p.pos.x, 1, p.pos.z), 'wood', 8, 4, V(w.cdx, 0.2, w.cdz), 0); }
+    for (const q of A().wolves) if (q !== w && !q.dead && !q.gone && !q.boss && q.rammed !== w.st) { const qx = q.pos.x - w.pos.x, qz = q.pos.z - w.pos.z; if (Math.hypot(qx, qz) < 1.3 && qx * w.cdx + qz * w.cdz > 0) { q.rammed = w.st; A().hurtWolf(q, 1, w.cdx, w.cdz, { fin: true, kb: 8, stag: 0.6 }); } }   // anything of its own that is standing in the way is not standing there afterwards
+    if (wall) return crash(w, p);
+    if (pitAt(nx, nz)) w.ramK = 1; else { w.pos.x = nx; w.pos.z = nz; }
+    if (Math.random() < dt * 40) S.fx.burst(V(w.pos.x, 0.15, w.pos.z), ['#8a8494', '#c8c0d0', '#ff8a3a'], 2, 1.8, 0.26, { up: 1, life: 0.55, grav: 3 }); { const n = Math.floor(el / 0.16); if (n !== w.stepN) { w.stepN = n; S.audio.sfx('stomp'); S.cam.shake(0.12 * S.clamp(1.6 - Math.hypot(dx, dz) / 9, 0, 1)); } }
+    w.ramK += dt / 1.3; if (w.ramK >= 1) { w.state = 'stuck'; w.st = w.t + 0.1; w.nearHit = false; S.audio.sfx('scrape'); }   // spent, bent over its knees, and facing the wrong way
+  }
+  function crash(w, p) {
+    const at = V(w.pos.x + w.cdx * 0.9, 1.1, w.pos.z + w.cdz * 0.9), near = S.clamp(1.5 - Math.hypot(p.pos.x - w.pos.x, p.pos.z - w.pos.z) / 14, 0.2, 1); w.state = 'stuck'; w.st = w.t + 1.2; w.nearHit = false; w.crashed = (w.crashed || 0) + 1; w.hp = Math.max(1, w.hp - 1); S.fx.unwarn(w); S.fx.flash(w.g, 0.09); if (w.g.userData.R) { w.g.userData.R.squash(0.35); w.g.userData.R.flinch(-w.cdx, -w.cdz, 1.4); }
+    S.audio.sfx('crash'); S.cam.shake(0.8 * near); if (S.cam.kick) S.cam.kick(w.cdx, w.cdz, 0.16 * near); S.input.rumble(0.6 * near, 160); A().hitstop = Math.max(A().hitstop || 0, 0.06 * near);
+    S.fx.chips(at, 'wood', 16, 4.5, V(-w.cdx * 0.7, 0.3, -w.cdz * 0.7), 0); S.fx.chips(at, 'ash', 8, 3.5, V(-w.cdx * 0.4, 0.3, -w.cdz * 0.4), 0); S.fx.burst(at, ['#8a8494', '#c8c0d0', '#ff8a3a'], 22, 4.5, 0.34, { up: 1.6, life: 0.8, grav: 3 }); S.fx.shockwave(at, '#ffc890', 2.4, 0.35, true);
+    if (!Ash.toldRam) { Ash.toldRam = 1; S.ui.toast('Its door is fast in the wall. Now!'); }
+  }
   function fire(w, p) {   // an ember, spat at where she is
     const from = V(w.g.position.x, w.g.position.y, w.g.position.z), to = V(p.pos.x, p.pos.y + 1.0, p.pos.z), vel = to.sub(from).normalize().multiplyScalar(8.5);
     const s = S.gfx.glowSprite('#ff8a30', 0.7, 1); s.position.copy(from); S.gfx.scene.add(s);
@@ -392,15 +429,15 @@
       if (o.ward && w.armour) { w.armour = false; w.bareT = 6; armourLook(w, false); w.state = 'stuck'; w.st = w.t; S.fx.burst(V(w.pos.x, 1.6, w.pos.z), ['#ffe8a0', '#ffffff', '#ff8a3a'], 40, 6, 0.35, { life: 0.8 }); S.cam.shake(1); S.fx.slow(0.3, 0.5); S.ui.toast('The paint burns its ash away. Cut it now!'); dmg = 3; }
       if (w.state === 'stuck') dmg = Math.ceil(dmg * 1.5);
     }
-    w.hp -= dmg; S.fx.flash(w.g, 0.09); S.fx.unwarn(w); if (w.g.userData.R) w.g.userData.R.flinch(nx, nz, w.boss ? 0.5 : 0.8);
+    w.hp -= dmg; S.fx.flash(w.g, 0.09); S.fx.unwarn(w); if (w.g.userData.R) w.g.userData.R.flinch(nx, nz, w.boss ? 0.5 : 0.8 * S.clamp((o.kb || 5) / 5, 0.8, 1.7));
     S.fx.burst(V(w.pos.x, w.kind === 'wisp' ? w.g.position.y : 1.0 * w.size, w.pos.z), ['#8a8494', '#c8c0d0', '#ff8a3a'], 12, 3, 0.24, { up: 1.2, life: 0.55, grav: 4 });
     if (w.boss) S.ui.boss(w);
     if (w.hp <= 0) { w.dead = true; w.state = 'dead'; w.st = w.t; S.audio.sfx('crumble'); if (w.boss) S.audio.sfx('howl'); S.fx.burst(V(w.pos.x, 1, w.pos.z), ['#8a8494', '#5a5464', '#ffb060'], w.boss ? 80 : 26, w.boss ? 8 : 4, 0.3, { up: 2, life: 1.2, grav: 2 });
       if (w.boss) { S.ui.boss(null); S.fx.slow(0.25, 1); S.cam.shake(1.2); S.story.event('wardenDown', w); } else Ash.foeDown(w); return true; }
     if (w.boss && !w.half && w.hp <= w.maxHp / 2) { w.half = true; w.armour = true; armourLook(w, true); w.state = 'roar'; w.st = w.t; S.audio.sfx('howl'); S.story.event('wardenHalf', w); return true; }
-    if (w.kind === 'wisp' || (w.kind === 'brute' && w.state !== 'stuck')) { w.prevState = w.state; w.state = 'hurt'; w.st = w.t; const kb = (w.kind === 'wisp' ? (o.arrow ? 9 : 5) : 2) * (o.kb ? o.kb / 5 : 1); w.kx = nx * kb; w.kz = nz * kb; }   // (thrown as hard as the blow: o.kb from her cut's weight)
+    if (w.kind === 'wisp' || (w.kind === 'brute' && w.state !== 'stuck')) { w.prevState = w.state; w.state = 'hurt'; w.st = w.t; w.struck = null; const kb = (w.kind === 'wisp' ? (o.arrow ? 9 : 5) : 2) * (o.kb ? o.kb / 5 : 1); w.kx = nx * kb; w.kz = nz * kb; }   // (thrown as hard as the blow: o.kb from her cut's weight)
     else { w.kx = nx; w.kz = nz; }
-    S.audio.sfx(w.kind === 'wisp' ? 'hit' : 'growl'); return true;
+    if (w.kind !== 'wisp') S.audio.sfx('growl'); else if (!o.kb) S.audio.sfx('hit'); return true;
   };
   // parried: a brute or the Warden thrown off balance, fists wide, open to her blades for a moment
   Ash.onParry = function (w, p) { S.fx.unwarn(w); if (w.kind === 'brute' || w.kind === 'warden') { w.state = 'stuck'; w.st = w.t; w.chain = 0; S.cam.shake(0.4); } };
@@ -507,11 +544,11 @@
         if (Math.abs(s) < 0.45 + sz || Math.sign(s) !== was) {
           // push it back to its own side, and burn it, once per ward
           const out = was * (0.5 + sz + 0.1) - s; w.pos.x += wd.n.x * out; w.pos.z += wd.n.z * out;
-          if (!wd.hit[w.id]) { wd.hit[w.id] = 1; const charging = w.state === 'charge' || w.state === 'lunge';
+          if (!wd.hit[w.id]) { wd.hit[w.id] = 1; const charging = w.state === 'charge' || w.state === 'lunge' || w.state === 'ram';
             S.fx.burst(V(w.pos.x, (w.pos.y || 0) + 1, w.pos.z), ['#fff0c0', '#ffd27a', '#ff8a3a'], 16, 3.5, 0.28, { life: 0.5 }); S.audio.sfx('wardBurn'); S.cam.shake(0.3);
             if (w.kind) (w.mod || Ash).hurt(w, w.kind === 'brute' ? 2 : 1, wd.n.x * was, wd.n.z * was, { ward: true, charging });
             else A().hurtWolf(w, 1, wd.n.x * was, wd.n.z * was);
-            if (w.kind === 'warden' && charging) { w.state = 'stuck'; w.st = w.t; }
+            if ((w.kind === 'warden' || w.kind === 'brute') && charging && !w.dead) { w.state = 'stuck'; w.st = w.t; }
           }
         } else wd.side[w.id] = Math.sign(s) || 1;
       }
