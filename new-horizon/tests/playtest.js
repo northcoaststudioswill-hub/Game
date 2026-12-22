@@ -1091,6 +1091,60 @@ const CHECKS = [
       const ok = await ev(() => ({ st: window.__wl.state(), tier: window.__water.state().tier, bad: window.__R.info.programs.filter((q) => q.diagnostics && !q.diagnostics.runnable).length }));
       if (!(ok.st.shader && ok.st.ok && ok.bad === 0 && String(ok.tier) === t)) return 'the sheet does not draw on tier ' + t + ' ' + J(ok); }
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['ways out: off on calm nights, the last air, sealed and short deaths, air and a blast as ways out, the plunge by place, the sea by warmth and by who he helped', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': '', 'nh.testBombs': '2' } }); await FLOOD.start(p);
+    const ev = (f, a) => p.evaluate(f, a), J = JSON.stringify, st = () => ev(() => window.__ways.state());
+    const sheet = () => ev(() => { const r = document.getElementById('result'), s = document.getElementById('resultSheet'); return r.hidden ? null : { h1: s.querySelector('h1').textContent, lead: [...s.querySelectorAll('p.lead')].map((q) => q.textContent).join(' | ') }; });
+    const spot = async (x, z, sealed) => { await ev(() => { window.__G().t = 445; }); await FLOOD.tp(p, x, z, 'D'); return ev((sealed) => { const W = window.__ways; W.noAirs(); if (sealed) { W.seal('D', 72, 8.6, 72.4, 11.4); W.seal('D', 78, 8.6, 78.4, 11.4); W.seal('D', 72, 8.6, 78.4, 8.9); W.seal('D', 72, 11.1, 78.4, 11.4); } window.__flood.snap(); window.__G().breath = 1; W.step(1.5); window.__G().breath = 1; return window.__swim.state().forced; }, sealed); };
+    const again = async () => { await p.click('#newNight'); await wait(p, 600); };
+    const until = async (f, ms) => { const t0 = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t0 > ms) return null; await wait(p, 400); } };
+    // a calm test night keeps the old ending: out of air is the sheet at once
+    if ((await st()).on) return 'ways out is on during a calm test night';
+    if (!(await spot(60, 10.4, false))) return 'the bunk deck corridor is not full to the ceiling at 445';
+    await ev(() => window.__ways.under()); let sh = await sheet();
+    if (!(sh && /Cold, then dark/.test(sh.lead) && !(await st()).struggling)) return 'a calm night no longer ends at once ' + J(sh);
+    await again(); await ev(() => window.__ways.on(true));
+    // what he could reach from the flooded corridor late on: air on the high side first, a stair further off
+    await spot(60, 10.4, false); const ws = await ev(() => window.__ways.ways());
+    if (!(ws.length && ws[0].kind === 'air' && ws[0].z < 10 && ws[0].d > 2 && ws[0].d < 9 && ws.some((w) => w.kind === 'stair'))) return 'the ways out of the corridor are wrong ' + J(ws.slice(0, 4));
+    // he does nothing: the light is there, the sight closes in, and he dies short of it; the sheet says how far
+    await ev(() => window.__ways.under()); const s1 = await st();
+    if (!(s1.struggling && s1.way && s1.way.kind === 'air' && s1.air > 5 && !(await sheet()))) return 'going under did not start the last air ' + J(s1);
+    await ev(() => window.__ways.step(2.5)); await wait(p, 300); const s2 = await st();
+    if (!(s2.struggling && s2.air < s1.air - 2 && s2.dark > 0.3 && s2.glow > 0.1)) return 'the dark does not close in round the light ' + J(s2);
+    await ev(() => window.__ways.step(8)); sh = await sheet();
+    if (!(sh && sh.h1 === 'The water took you' && /metres short of air under the ceiling/.test(sh.lead) && /Bunk Deck/.test(sh.lead))) return 'no death short of the air ' + J(sh);
+    // shut in with no opening: nothing to reach, a shorter end, and the sheet says so
+    await again(); await ev(() => window.__ways.on(true)); await spot(75, 10.4, true); await ev(() => window.__ways.under()); const s3 = await st();
+    if (!(s3.struggling && !s3.way && s3.air < 4)) return 'a sealed space still offers a way ' + J(s3);
+    await ev(() => window.__ways.step(5)); sh = await sheet();
+    if (!(sh && /no air, no stair and no hole in the hull/.test(sh.lead))) return 'no sealed death ' + J(sh);
+    // swimming for the air: he lives, the night goes on, and it is remembered
+    await again(); await ev(() => window.__ways.on(true)); await spot(60, 10.4, false); await ev(() => { const W = window.__ways; W.auto(true); W.under(); for (let i = 0; i < 40 && !W.state().last; i++) W.step(0.25); }); const s4 = await st();
+    if (!(!s4.struggling && s4.last && s4.last.kind === 'air' && s4.near.length === 1 && !(await sheet()) && await ev(() => window.__G().running))) return 'he did not reach the air ' + J(s4);
+    // drowning in the sealed space when a bomb opens the hull beside it: the water takes him out through the hole
+    // (what else the blast does is rolled: wreckage, a wall, a fire. Up to three nights, so one unlucky roll is not a failure.)
+    let s5 = null; for (let tries = 0; tries < 3 && !(s5 && s5.cine === 'adrift'); tries++) {
+      await ev(() => { window.__ways.auto(false); window.__G().over = true; window.__api.newGame(); window.__api.start(); window.__ways.on(true); }); await wait(p, 500);
+      await spot(75, 10.4, true); await ev(() => { window.__G().warm = 0.9; window.__ways.under(); window.__ways.step(1); }); if (!(await st()).struggling) return 'not struggling before the blast';
+      if (!(await ev(() => window.__ways.bomb('D', 77, 10.5)))) return 'no bomb to stage';
+      await ev(() => { window.__G().warm = 0.9; window.__ways.step(4); }); s5 = await st(); }
+    if (!(s5.cine === 'adrift' && s5.res && s5.res.via === 'blast' && !s5.res.dead)) return 'the blast did not take him out through the hull ' + J(s5);
+    await ev(() => { const G = window.__G(); G.cine.t = G.cine.dur - 0.4; }); await until(sheet, 30000); sh = await sheet();
+    if (!(sh && /a bomb opened the hull beside you/.test(sh.lead) && sh.h1 !== 'Wet sand')) return 'the sheet does not say how he got out ' + J(sh);
+    // the sea: warmth, wreckage, and who is in the boats
+    await ev(() => { window.__api.newGame(); window.__api.start(); window.__ways.on(true); }); await wait(p, 500);
+    const sea = await ev(() => { const G = window.__G(), W = window.__ways, o = {}; G.t = 330; G.warm = 0.8; o.alone = W.sea('hull', 0.15); G.warm = 0.45; o.cold = W.sea('hull', 0.15); G.t = 468; G.warm = 0.5; o.cling = W.sea('free', 0); G.warm = 0.2; o.cold2 = W.sea('free', 0);
+      const e = G.ents.filter((q) => !q.family && q.id !== 'rafael')[0]; e.state = 'escaped'; e.how = 'got a seat in Lifeboat 3'; G.calmed[e.id] = 1; o.hauled = W.sea('free', 0); o.id = e.id; G.shoved[e.id] = 1; o.snub = W.sea('free', 0); delete G.shoved[e.id]; G.warm = 0.05; o.late = W.sea('free', 0); return o; });
+    if (!(sea.alone.kind === 'alone' && sea.cold.dead && sea.cling.kind === 'cling' && sea.cold2.dead && sea.hauled.kind === 'hauled' && sea.hauled.by === sea.id && sea.snub.dead && /Nobody in it reached for you/.test(sea.snub.text) && sea.late.dead && /did not reach you in time/.test(sea.late.text))) return 'the sea does not decide by warmth, wreckage and the boats ' + J(Object.keys(sea).map((k) => [k, sea[k].kind]));
+    // going down with her: the place decides
+    const wh = {}; for (const [k, x, z, dk] of [['free', 56, 2.2, 'A'], ['inside', 79, 10, 'A'], ['falls', 46.5, 2.6, 'A'], ['door', 30, 10, 'A'], ['below', 47, 10, 'B']]) { await FLOOD.tp(p, x, z, dk); wh[k] = await ev(() => { window.__G().t = 468; return window.__ways.where(); }); }
+    if (!(wh.free.via === 'free' && !wh.free.dead && wh.inside.dead && wh.inside.kind === 'inside' && wh.falls.via === 'falls' && wh.door.via === 'door' && wh.below.dead && wh.below.kind === 'below')) return 'the plunge does not go by place ' + J(Object.keys(wh).map((k) => [k, wh[k].via, wh[k].dead]));
+    await FLOOD.tp(p, 79, 10, 'A'); await ev(() => window.__ways.plunge()); await wait(p, 400);
+    const pc = await ev(() => { const G = window.__G(), l = document.getElementById('cineLine').textContent; if (G.cine) G.cine.t = G.cine.dur - 0.3; return l; }); await until(sheet, 30000); sh = await sheet();
+    if (!(/door is uphill/.test(pc) && sh && sh.h1 === 'She took you down with her' && /inside the bridge/.test(sh.lead))) return 'no death inside the bridge ' + J([pc, sh]);
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 
