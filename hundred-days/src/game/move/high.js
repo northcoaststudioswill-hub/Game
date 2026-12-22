@@ -139,16 +139,16 @@ export class High {
     if (G.day === 2 && !G.campaign.S.done.queue && !G.campaign.muted) return;
     const perch = [V(22.4, 1.12, -3.2), this.at([11, 4.0, -6.0]), V(21.62, 8.76, 0.2), this.at([0, 0, -1.0])];
     if (!S.bird) { S.bird = 1; }
-    B.t = 1; B.wait = 1e9; B.down = false; B.p.copy(perch[0]); let i = 0, told = false, shown = 0;
+    B.mine = true; B.t = 1; B.wait = 1e9; B.down = false; B.p.copy(perch[0]); /* nobody else's crumbs */ let i = 0, told = false, shown = 0;
     this.run = {
       name: 'Number nine', task: 'A Post pigeon has come home late. It’s about the east street, on somebody’s wall, or somebody’s roof.', mark: B.p, perch,
       update: () => {
         B.wait = 1e9; const p = G.player.pos, d = B.p.distanceTo(p); if (!told && (d < 26 || G.frame % 600 === 0)) { told = true; shown = this.t + 14; G.toast(LINES.bird[0]); }
-        this.run.mark = d < 13 || this.t < shown ? B.p : null; if (B.t < 1) return; // pointed at for a while, and then left to be noticed
+        this.run.mark = d < 13 || this.t < shown ? B.p : null; if (B.t < 1) return; B.p.copy(perch[i]); // pointed at for a while, and then left to be noticed
         if (i < 3 && d < 2.5) { i++; shown = this.t + 25; this.world.birds._fly(B, perch[i].clone(), true); G.toast(LINES.bird[i], { now: true }); G.sound.fx?.('wings', { gain: 0.5 }); this._ready(); }
       },
       prompt: (p) => (i === 3 && B.t >= 1 && B.p.distanceTo(p) < 1.7 ? { label: 'Take the letter off its leg', act: () => { S.bird = 2; const r = this.run; this.run = null; r.stop(); G.openPanel('Number nine', 'Posted in the spring, in Anselm’s writing', LINES.letter); G.sound.fx?.('paper', { gain: 0.5 }); G.save(); } } : null),
-      stop: () => { B.wait = 6; },
+      stop: () => { B.wait = 6; B.mine = false; },
     };
   }
 

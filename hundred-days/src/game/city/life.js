@@ -34,7 +34,7 @@ export class Birds {
   _perch() { return new THREE.Vector3(...this.r.pick(this.perches)).add(new THREE.Vector3(this.r.range(-0.8, 0.8), 0, 0).applyAxisAngle(v.set(0, 1, 0), this.r.next() * 0)); }
   _fly(b, to, quick) { b.from.copy(b.p); b.to = to; b.t = 0; b.dur = Math.max(1.1, b.from.distanceTo(to) / (quick ? 7.5 : 5)); b.arc = 0.8 + this.r.next() * 2 + (quick ? 1 : 0); b.swing = this.r.range(-2.5, 2.5); }
   /** Somebody is throwing crumbs at [x, z]: those with nothing better to do come down for them, and stay while it lasts. */
-  call(x, z) { let n = 0; for (let i = 0; i < this.mesh.count; i++) { const b = this.b[i]; if (b.t < 1) { if (b.down && Math.hypot(b.to.x - x, b.to.z - z) < 1.3) n++; continue; } if (b.down && Math.hypot(b.p.x - x, b.p.z - z) < 1.5) { n++; b.wait = Math.max(b.wait, 3); b.keen = true; } else if (n < 9 && this.r.next() < 0.06) { n++; b.down = true; this._fly(b, new THREE.Vector3(x + this.r.gauss() * 0.45, 0, z + this.r.gauss() * 0.45)); } } }
+  call(x, z) { let n = 0; for (let i = 0; i < this.mesh.count; i++) { const b = this.b[i]; if (b.mine) continue; if (b.t < 1) { if (b.down && Math.hypot(b.to.x - x, b.to.z - z) < 1.3) n++; continue; } if (b.down && Math.hypot(b.p.x - x, b.p.z - z) < 1.5) { n++; b.wait = Math.max(b.wait, 3); b.keen = true; } else if (n < 9 && this.r.next() < 0.06) { n++; b.down = true; this._fly(b, new THREE.Vector3(x + this.r.gauss() * 0.45, 0, z + this.r.gauss() * 0.45)); } } }
   /** movers: things they fear, [x, z] pairs; quiet: 0..1 how empty the sky has become. */
   update(dt, time, near, night, quiet) {
     const r = this.r, count = Math.round(N * (1 - 0.7 * quiet)); this.mesh.count = count;

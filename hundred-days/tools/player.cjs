@@ -237,7 +237,7 @@ const inPage = function (cfg) {
         const a = Math.atan2(m.x, m.z), q = new THREE.Vector3(Math.sin(a) * 21.5, 9, Math.cos(a) * 21.5); if (flat(P.pos, q) > 3 && flat(P.pos, m) > 7) yield* over(q, { max: 14, done: () => flat(P.pos, m) < 7 || r0.name !== 'Penwick' }); else { rest(); yield* wait(0.6); } continue;
       }
       if (r0.name === 'The clock' && cfg.mode !== 'careless') { /* they read the bar */ }
-      if (m.y < 1.3) { const d0 = m.clone(); yield* go(d0, { reach: 2.0, max: 20, calm: true, run: false, done: () => m.distanceTo(d0) > 1 || flat(P.pos, d0) < 2.1 }); yield* wait(0.4); continue; }
+      if (m.y < 1.3) { if (cfg.trace) L.push(`  bird ${m.x.toFixed(1)},${m.y.toFixed(1)},${m.z.toFixed(1)} me ${P.pos.x.toFixed(1)},${P.pos.y.toFixed(1)},${P.pos.z.toFixed(1)} ${P.state} t${G.world.birds.b[25].t}`); const d0 = m.clone(); yield* go(d0, { reach: 2.0, max: 20, calm: true, run: false, done: () => m.distanceTo(d0) > 1 || flat(P.pos, d0) < 2.1 }); yield* wait(0.4); continue; }
       const k = m.clone(); const res = yield* over(() => (H.run === r0 ? r0.mark : null), { max: 120, done: () => H.run !== r0 || !r0.mark || r0.mark.distanceTo(k) > 0.8 || (P.pos.distanceTo(r0.mark) < 1.35 && P.state === 'free') }); if (res.r === 'no way') { note('fail', 'no way over the roofs to ' + r0.name); return null; } yield* wait(0.2);
     }
     rest(); set(0, 0); yield* wait(0.3); if (G.dialog?.panel) yield* scene();

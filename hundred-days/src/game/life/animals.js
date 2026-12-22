@@ -106,7 +106,7 @@ export class Animals {
   _path(a, x, z) { return this.G.world.path(new THREE.Vector3(a.pos.x, 0, a.pos.z), new THREE.Vector3(x, 0, z)); }
 
   /** A pigeon that means it. swoop(p): true once it has got there; then it goes, with whatever was there. */
-  thief() { const B = this.birds, b = B.b.find((q, i) => i < B.mesh.count && !q.down && q.t >= 1); if (!b) return null; const T = { p: b.p, done: false, got: false, off: false, swoop(at) { if (!T.off) { T.off = true; B._fly(b, at.clone(), true); b.arc = 0.25; b.swing = 0.8; b.dur = Math.max(0.9, b.dur * 0.8); return false; } if (b.t < 0.97) return false; if (!T.got) { T.got = true; B._fly(b, B._perch(), true); b.wait = 14; b.thief = T; } return true; } }; this.crook = { b, T }; return T; }
+  thief() { const B = this.birds, b = B.b.find((q, i) => i < B.mesh.count && !q.down && !q.mine && q.t >= 1); if (!b) return null; const T = { p: b.p, done: false, got: false, off: false, swoop(at) { if (!T.off) { T.off = true; B._fly(b, at.clone(), true); b.arc = 0.25; b.swing = 0.8; b.dur = Math.max(0.9, b.dur * 0.8); return false; } if (b.t < 0.97) return false; if (!T.got) { T.got = true; B._fly(b, B._perch(), true); b.wait = 14; b.thief = T; } return true; } }; this.crook = { b, T }; return T; }
 
   update(dt, ctx) {
     if (dt <= 0) return; const G = this.G, P = G.player; if (this.crook?.T.got && this.crook.b.t >= 1) { this.crook.T.done = true; this.crook = null; }
