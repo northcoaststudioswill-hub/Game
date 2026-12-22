@@ -20,7 +20,7 @@ import { clock } from './wait.js';
 import { REMEMBER } from './loop/words.js';
 import { BEATS, CAMPAIGN_DAYS, CHAPTERS, COLD_OPEN, DAYS, EFFECTS, LETTERS, LOSABLE, NEEDLE, NEWS, STANCES, chapterOf, ending } from './script.js';
 
-import { isAct, leaves, play } from './sides/play.js';
+import { isAct, isList, leaves, play } from './sides/play.js';
 import { TURNED } from './sides/index.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
@@ -375,8 +375,7 @@ export class Campaign {
       if (!R.queue.length) return this._endScene();
       n = this._expand(R.queue.shift());
       if (!n) continue;
-      if (Array.isArray(n) && Array.isArray(n[0])) { R.queue.unshift(...n); continue; }
-      if (Array.isArray(n) && typeof n[0] === 'object') { R.queue.unshift(...n); continue; }
+      if (isList(n)) { R.queue.unshift(...n); continue; }
       if (isAct(n)) { if (this._act(R.b, n)) return; continue; }
       if (Array.isArray(n) && !n[0]) n = [R.b.who ? this.whoKey(R.b) : '-', ...n.slice(1)];
       if (Array.isArray(n) && n[0] !== '-' && (!this.c(n[0]) || this.c(n[0]).stopped)) continue;
@@ -403,7 +402,7 @@ export class Campaign {
     if (last && R.c && n[0] === this.key(R.c)) { this._show(R, n, []); this._flush(R); return this._endScene(true); }
     this._show(R, n, [...(R.known && !R.held && !last ? [[REMEMBER, () => { R.skip = true; this._step(); }]] : []), [n[2] || (last ? 'Leave' : 'Go on'), () => this._step()]]);
   }
-  _peek(R) { const q = R.queue[0]; if (typeof q !== 'function') return q; const n = this._expand(q); if (Array.isArray(n) && typeof n[0] === 'object') { R.queue.splice(0, 1, ...n); return R.queue[0]; } R.queue[0] = n; return n; }
+  _peek(R) { const q = R.queue[0]; if (typeof q !== 'function') return q; const n = this._expand(q); if (isList(n)) { R.queue.splice(0, 1, ...n); return this._peek(R); } R.queue[0] = n; return n; }
   _show(R, n, opts) {
     const G = this.G, note = !n || n[0] === '-', c = note ? null : this.c(n[0]), other = c && c !== R.c;
     G.sceneShow({ voice: c, title: other ? c.name : R.b.title || (R.c ? R.c.name : ''), sub: other ? '' : R.c ? null : '', text: n ? n[1] : '', note, opts });
@@ -443,7 +442,7 @@ export class Campaign {
     if (R.held) { this._flush(R); this.finish(R.b); this.G.save(); if (R.after) this.G.later(50, R.after); }
   }
   _owing(R) {
-    const q = []; for (const n of R.queue) { let e = typeof n === 'function' ? this._expand(n) : n; if (!e) continue; if (Array.isArray(e) && typeof e[0] === 'object' && e[0]) q.push(...e); else q.push(e); }
+    const q = []; for (const n of R.queue) { let e = typeof n === 'function' ? this._expand(n) : n; if (!e) continue; if (isList(e)) q.push(...e); else q.push(e); }
     R.queue = q; const i = q.findIndex((n) => typeof n === 'function' || n?.choose || leaves(n)); if (i < 0) return null;
     for (const n of q.slice(0, i)) if (isAct(n)) this._act(R.b, n);
     return [...(q[i].choose ? [q[i - 1] && Array.isArray(q[i - 1]) ? q[i - 1] : ['-', 'They’re still waiting for you to say.']] : []), ...q.slice(i)];

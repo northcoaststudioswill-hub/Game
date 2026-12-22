@@ -16,6 +16,8 @@ import { GREET, UNCANNY } from './lines.js';
 
 const TAKES = ['fight', 'wind', 'climb'];
 export const leaves = (n) => !!n && typeof n === 'object' && !Array.isArray(n) && TAKES.some((k) => n[k]);
+/** Several nodes, not one line. A line may begin with null: whoever the scene belongs to. */
+export const isList = (n) => Array.isArray(n) && typeof n[0] !== 'string' && !(n[0] === null && typeof n[1] === 'string');
 export const isAct = (n) => !!n && typeof n === 'object' && !Array.isArray(n) && !n.choose;
 
 export const play = {
