@@ -52,6 +52,8 @@ export class Fight {
   peek(arms) { return peek(this.G, arms); }
   get foeKinds() { return [...Object.keys(MIXES), ...Object.keys(KINDS), ...Object.keys(GREY), 'lamplighter']; }
   get kind() { return ASSIST[this.assist]; }
+  /** What a hit is worth: more from people who know what they're doing. */
+  get harm() { return this.kind.harm * ([1, 0.9, 1.15, 1.3][this.level] || 1); }
   get window() { return this.kind.window + (this.knows('hush') && this.foes[0]?.grey ? 0.03 : 0); }
   setAssist(a) { this.assist = ASSIST[a] ? a : 'full'; this._keep(); }
   _keep() { try { localStorage.setItem(KEY, JSON.stringify({ techniques: this.techniques, armed: this._armed, assist: this.assist, taught: this.taught })); } catch (e) { /* */ } }
@@ -89,7 +91,7 @@ export class Fight {
     const G = this.G, P = G.player, o = this.o, I = this.ilse; this.fx ||= new Sparks(G); this.fx.clear(); this.board ||= new Board(this); G.sound.bank?.want(NOISES, true);
     if (this._armed !== true) { this._armed = true; this._keep(); }
     const list = this._list(o.foes); if (!list.length) { this._over('won'); return; }
-    this.stats = { strikes: 0, hits: 0, blocks: 0, parries: 0, dodges: 0, spins: 0, whiffs: 0, lost: 0 }; this.time = 0; this.stop = 0; this.slowT = 0; this.holders = []; this.freeAt = 0; this.target = null; this.asking = null; this.lost = null; this.ended = null; this.fileR = undefined; this.saidT = 0; this.goneT = 0; this.level = Math.max(...list.map((l) => l.level || 1));
+    this.stats = { strikes: 0, hits: 0, blocks: 0, parries: 0, dodges: 0, spins: 0, whiffs: 0, lost: 0 }; this.time = 0; this.stop = 0; this.slowT = 0; this.holders = []; this.freeAt = 0; this.target = null; this.asking = null; this.lost = null; this.ended = null; this.fileR = undefined; this.fileN = 0; this.saidT = 0; this.goneT = 0; this.level = Math.max(...list.map((l) => l.level || 1));
     if (P.seat) { P.seat.occupant = null; P.seat = null; } G.wait?.stop?.(); P.state = 'fight'; P.move.reset(); P.env.surfaceY = 0; P.env.targets = {}; P.body.overlay(null, 0.1); if (!o.again) P.body.play('idle', { fade: 0.2 }); I.reset(); I.grip.put('back');
     const cap = P.cap(G.reserveNow()); this.e0 = o.again ? this.e0 : P.energy; this.cap = cap; I.max = 8; I.turns = Math.max(5, Math.min(8, Math.round(8 * (0.55 + 0.45 * this.e0 / Math.max(0.05, cap)) * 2) / 2)); this.turns0 = I.turns; this.max0 = I.turns;
     // where
@@ -99,7 +101,7 @@ export class Fight {
     this.c = arena; this.R = big ? 13 : 9.5; let yaw = Math.atan2(list[0].cit && !far ? list[0].cit.pos.x - P.pos.x : arena.x - P.pos.x, list[0].cit && !far ? list[0].cit.pos.z - P.pos.z : arena.z - P.pos.z); if (far || o.again || !Number.isFinite(yaw) || Math.hypot(arena.x - P.pos.x, arena.z - P.pos.z) < 0.4) yaw = this._openWay(arena, P.body.yaw);
     if (far || o.again || big) { const q = V(arena.x - Math.sin(yaw) * (big ? 4 : 1.8), 0, arena.z - Math.cos(yaw) * (big ? 4 : 1.8)); G.world.resolve(q, 0.3); P.body.pos.copy(q); P.body.yaw = yaw; G.cam.cur = null; G.cam.yaw = yaw + Math.PI + 0.3; } P.pos.y = G.world.floor(P.pos.x, P.pos.z); P.move.last = null; P.move.aloft = false;
     // who
-    const mid = V((P.pos.x + arena.x) / 2, 0, (P.pos.z + arena.z) / 2); this.clear.start(mid, list.map((l) => l.cit).filter(Boolean));
+    const mid = V((P.pos.x + arena.x) / 2, 0, (P.pos.z + arena.z) / 2); this.clear.start(big ? arena : mid, list.map((l) => l.cit).filter(Boolean), big ? 1.25 : 1);
     this.foes = []; for (const [i, l] of list.entries()) { if (!l.cit && i) await this._frame(); if (this.cancelled) return this._cancelled(); this.foes.push(this._make(l, i, list.length, yaw)); }
     // several at once have less in them each
     const share = [1, 1, 0.78, 0.64, 0.56, 0.5][this.foes.length] || 0.5; for (const f of this.foes) if (!['file', 'lamplighter'].includes(f.kind)) f.max = f.hp = Math.round(f.max * share * 2) / 2;
@@ -115,7 +117,7 @@ export class Fight {
   _dark() { const G = this.G; this._darkOn = true; document.querySelector('#fade').classList.add('on'); return new Promise((r) => G.later(620, r)); }
   _frame() { return new Promise((r) => requestAnimationFrame(() => r())); }
   _make(l, i, n, yaw) {
-    const G = this.G, W = G.world, P = G.player, a = yaw + (n > 1 ? (i / (n - 1) - 0.5) * Math.min(1.9, 0.75 * (n - 1)) : 0), d = l.kind === 'lamplighter' ? 9 : l.kind === 'patient' ? 5 : 3.6 + 0.25 * (i % 2), p = V(P.pos.x + Math.sin(a) * d, 0, P.pos.z + Math.cos(a) * d); W.resolve(p, 0.35);
+    const G = this.G, W = G.world, P = G.player, a = yaw + (n > 1 ? (i / (n - 1) - 0.5) * Math.min(1.9, 0.75 * (n - 1)) : 0), d = l.kind === 'lamplighter' ? 6.4 : l.kind === 'patient' ? 5 : 3.6 + 0.25 * (i % 2), p = V(P.pos.x + Math.sin(a) * d, 0, P.pos.z + Math.cos(a) * d); W.resolve(p, 0.35);
     if (l.kind === 'lamplighter') return new Lamplighter(this, GIANT, { kind: l.kind, level: l.level, at: p });
     const env = l.cit ? l.cit.env : { ground: (x, z) => W.ground(x, z), floor: (x, z) => W.floor(x, z), seatY: 0.46, surfaceY: 0, targets: {} }; let f;
     if (l.cit) {
@@ -137,7 +139,7 @@ export class Fight {
   }
   /** The most open ground near a point: a fight needs somewhere to happen. */
   _room(at, want) {
-    const W = this.G.world; let best = null, bs = -1e9; const test = (x, z) => { const p = V(x, 0, z); W.resolve(p, 0.6); let open = 0; for (let k = 0; k < 12; k++) { const a = k * 0.5236, q = V(p.x + Math.sin(a) * want, 0, p.z + Math.cos(a) * want); if (W.los(p, q, 0.15)) open += 1; else { q.set(p.x + Math.sin(a) * want * 0.5, 0, p.z + Math.cos(a) * want * 0.5); if (W.los(p, q, 0.15)) open += 0.4; } } const s = open - Math.hypot(p.x - at.x, p.z - at.z) * (want > 5 ? 0.12 : 0.42); if (s > bs) { bs = s; best = p; } };
+    const W = this.G.world; let best = null, bs = -1e9; const test = (x, z) => { const p = V(x, 0, z); W.resolve(p, 0.6); let open = 0; for (let k = 0; k < 12; k++) { const a = k * 0.5236, q = V(p.x + Math.sin(a) * want, 0, p.z + Math.cos(a) * want); if (W.los(p, q, 0.15)) open += 1; else { q.set(p.x + Math.sin(a) * want * 0.5, 0, p.z + Math.cos(a) * want * 0.5); if (W.los(p, q, 0.15)) open += 0.4; } } let s = open - Math.hypot(p.x - at.x, p.z - at.z) * (want > 5 ? 0.12 : 0.42); for (const c of W.routes?.climbs || []) if (c.kind === 'lift' && Math.hypot(c.foot.x - p.x, c.foot.z - p.z) < 5.5) s -= 2.5; if (s > bs) { bs = s; best = p; } };
     test(at.x, at.z); for (const r of want > 5 ? [3, 6, 9, 12, 15] : [1.5, 3, 5, 7]) for (let k = 0; k < 10; k++) test(at.x + Math.sin(k * 0.628) * r, at.z + Math.cos(k * 0.628) * r); best.y = W.floor(best.x, best.z); return best;
   }
   _openWay(p, yaw0) { const W = this.G.world; let b = yaw0, bs = -1; for (let k = 0; k < 16; k++) { const a = yaw0 + k * 0.3927; let s = 0; for (let d = 1; d < 7; d++) if (W.los(p, V(p.x + Math.sin(a) * d, 0, p.z + Math.cos(a) * d), 0.2)) s = d; else break; for (let d = 1; d < 4; d++) if (W.los(p, V(p.x - Math.sin(a) * d, 0, p.z - Math.cos(a) * d), 0.2)) s += 0.6; else break; if (s > bs + 0.1) { bs = s; b = a; } } return b; }
@@ -161,7 +163,9 @@ export class Fight {
   nearest(p, max, yaw, wide) { let b = null, bs = 1e9; for (const f of this.foes) { if (!f.live) continue; const d = this.reach(f), a = Math.abs(wrap(Math.atan2(f.pos.x - p.x, f.pos.z - p.z) - yaw)); if (d > max || (a > wide && d > 0.9)) continue; const s = d + a * 1.1 - (f === this.target ? 0.5 : 0); if (s < bs) { bs = s; b = f; } } return b; }
   /** Does she keep her face to them without being told? */
   soft(H) { const T = this.target; if (!T?.live) return false; if (H.guard) return true; return !(T.kind === 'patient' && !T.opened) && this.reach(T) < 7.5; }
-  looking(f) { const c = this.G.camera; _v.copy(f.pos).y += 1; _v.applyMatrix4(c.matrixWorldInverse); if (_v.z > -0.2) return false; const h = Math.tan((c.fov * Math.PI) / 360) * -_v.z; return Math.abs(_v.x) < h * c.aspect * 0.96; }
+  /** Is she looking their way? Hers, not the camera's: something can stand between the two of them. */
+  faced(f) { const v = this.G.cam.yaw + Math.PI, a = Math.atan2(f.pos.x - this.ilse.pos.x, f.pos.z - this.ilse.pos.z); return Math.abs(wrap(a - v)) < 1.12; }
+  looking(f) { const c = this.G.camera; _v.copy(f.pos).y += 1; _v.sub(c.position).applyQuaternion(_q.copy(c.quaternion).invert()); if (_v.z > -0.2) return false; const h = Math.tan((c.fov * Math.PI) / 360) * -_v.z; return Math.abs(_v.x) < h * c.aspect * 0.96; }
   _target(fresh) {
     const H = this.hands, live = this.foes.filter((f) => f.live), T = this.target; if (!live.length) return; const c = this.G.camera, yawC = this.G.cam.yaw + Math.PI, ang = (f) => wrap(Math.atan2(f.pos.x - this.ilse.pos.x, f.pos.z - this.ilse.pos.z) - yawC); void c;
     if (fresh || !T?.live) { this.target = live.sort((a, b) => this.reach(a) + Math.abs(ang(a)) - this.reach(b) - Math.abs(ang(b)))[0]; return; }
@@ -233,7 +237,7 @@ export class Fight {
     this.stop = Math.max(0, this.stop - real); this.slowT = Math.max(0, this.slowT - real); const k = this.stop > 0 ? 0.02 : this.slowT > 0 ? 0.32 : 1, dt = Math.min(0.05, real) * k; this.dt = dt; this.time += dt; this.rate = k;
     if (this.phase === 'on') { this._target(); if (H.wants('strike') || H.m > 0.1) this.idleT = 0; }
     I.B.anim.speed = I.s === 'stiffen' ? 0.001 : k; I.update(dt, H); for (const f of this.foes) { f.body.anim.speed = k; f.update(dt); }
-    if (this.phase === 'on') this.lesson.update(dt); if (this.falling) { for (const q of this.falling) { if (q.done) continue; q.v += 12 * dt; q.m.position.y -= q.v * dt; q.m.rotation.x += (0 - q.m.rotation.x) * Math.min(1, dt * 6); q.m.rotation.z += dt * 2 * (q.v > 0 ? 1 : 0); if (q.m.position.y < q.y) { q.m.position.y = q.y; q.done = true; q.m.rotation.x = 0; this.sfx('fClang', { gain: 0.25, rate: 0.7 }); } q.m.updateMatrixWorld(true); } }
+    this.clear.update(real); if (this.phase === 'on') this.lesson.update(dt); if (this.falling) { for (const q of this.falling) { if (q.done) continue; q.v += 12 * dt; q.m.position.y -= q.v * dt; q.m.rotation.x += (0 - q.m.rotation.x) * Math.min(1, dt * 6); q.m.rotation.z += dt * 2 * (q.v > 0 ? 1 : 0); if (q.m.position.y < q.y) { q.m.position.y = q.y; q.done = true; q.m.rotation.x = 0; this.sfx('fClang', { gain: 0.25, rate: 0.7 }); } q.m.updateMatrixWorld(true); } }
     if (this.lost) { this.lostT += dt; const u = Math.min(1, this.lostT / 0.55), m = this.lostMesh; m.position.lerpVectors(this.lostFrom, this.lost, u); m.position.y += Math.sin(u * Math.PI) * 1.4 * (1 - u * 0.3) + 0.03; m.rotation.set(u < 1 ? this.lostT * 22 : 0, 0.6, 0); m.updateMatrixWorld(true); if (u >= 1 && !this.lostRang) { this.lostRang = true; this.sfx('fClang', { gain: 0.5, rate: 1.1 }); } if (u < 1) this.lostRang = false; if (u >= 1 && G.frame % 26 === 0) this.fx.glint(_v.copy(this.lost).setY(this.lost.y + 0.1)); this.fx.ring(2, this.lost, 0.55, 0.5, { col: '#f3d68f', w: 0.05 }); } else this.fx.rings[2].visible = false;
     for (const f of this.foes) if (!f.cit && f.s !== 'gone') { if (f.pose) f.pose(real * k); else { if (!f.grey) setLevel(f.body, f.pos.distanceTo(G.camera.position), 2 * Math.tan(G.camera.fov * Math.PI / 360) / G.post.h); pose(f.body, real); } }
     // whose weapons leave a mark on the air

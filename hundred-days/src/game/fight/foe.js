@@ -12,14 +12,16 @@ import { CLIPS } from '../../animation/clips.js';
 import { Grip } from './arms.js';
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), rnd = Math.random, D = Math.PI / 180;
+const NOBODY = { id: 'nobody', name: '', seed: 1, persona: {}, condition: {}, outfit: [] };
 export class Foe {
   constructor(F, K, o) {
-    this.F = F; this.G = F.G; this.K = K; this.kind = o.kind; this.level = o.level || 1; this.cit = o.cit || null; this._body = o.body || null; this.env = o.env || this.cit?.env; this.name = o.name || K.name; this.awake = true;
+    this.F = F; this.G = F.G; this.K = K; this.kind = o.kind; this.level = o.level || 1; this.cit = o.cit || null; this._body = o.body || null; this.env = o.env || this.cit?.env; this.name = o.name || K.name; this.awake = true; this.busy = true;
     const L = [0, 0.8, 1, 1.25][this.level] || 1; this.max = this.hp = Math.max(1, Math.round(K.hp * L * F.kind.hp * 2) / 2); this.slow = ([1, 1.15, 1, 0.88][this.level] || 1) * F.kind.tell; this.rest = ([1, 1.15, 1, 0.8][this.level] || 1) * F.kind.rest;
     this.s = 'stance'; this.t = 0; this.cool = 0.6 + rnd() * 0.8; this.side = rnd() < 0.5 ? 1 : -1; this.sideT = 1; this.v = new THREE.Vector3(); this.blocks = 0; this.took = 0; this.tookT = 0; this.glow = 0; this.radius = K.radius || 0.36; this.phase = 0; this.used = {};
     this.grips = (K.arms || []).map((a) => new Grip(this.body, a, 'R', K.mat)); this.main = this.grips.find((g) => g.side === 'R') || null;
   }
   get body() { return this.cit ? this.cit.body : this._body; }
+  get dna() { return this.body.dna || NOBODY; }
   get pos() { return this.body.pos; }
   get live() { return !['beaten', 'gone', 'out'].includes(this.s); }
   get grey() { return !!this.K.grey; }
@@ -49,9 +51,14 @@ export class Foe {
     let want = K.dist, sp = K.speed; if (this.plan) { want = Math.max(1.1, this.plan.reach * 0.86); sp = K.speed * 1.35; this.planT += dt; if (d <= this.plan.reach + (this.plan.dash || 0) * 0.55 && Math.abs(wrap(yaw - this.body.yaw)) < 0.5) { const a = this.plan; this.plan = null; return this.attack(a); } if (this.planT > 3.4) { this.plan = null; this.cool = 0.5; F.done(this); } }
     this.sideT -= dt; if (this.sideT < 0) { this.sideT = 1.2 + rnd() * 2; this.side = rnd() < 0.5 ? 1 : -1; }
     let f = clamp((d - want) * 1.6, -1, 1), s = this.plan ? 0.15 : 0.62; if (Math.abs(d - want) < 0.25) f = 0; if (!this.plan && f > 0.8) s = 0.25; const off = F.spread(this); // round her, away from each other
-    const S = this.side * s + off, vx = Math.sin(yaw) * f + Math.cos(yaw) * S, vz = Math.cos(yaw) * f - Math.sin(yaw) * S, l = Math.hypot(vx, vz), v = Math.min(1, l) * sp * (this.plan ? 1 : 0.8); if (l > 0.05) { this.v.set((vx / l) * v, 0, (vz / l) * v); }
+    const S = this.side * s + off, to = f > 0 && d > 1.8 ? this.way() : yaw, side = this.via && f > 0 ? 0 : S, vx = Math.sin(to) * f + Math.cos(yaw) * side, vz = Math.cos(to) * f - Math.sin(yaw) * side, l = Math.hypot(vx, vz), v = Math.min(1, l) * sp * (this.plan ? 1 : 0.8); if (l > 0.05) { this.v.set((vx / l) * v, 0, (vz / l) * v); }
     if (this.F.blocked(this) && this.sideT < 1) { this.side *= -1; this.sideT = 1.5; }
     this.walk(l > 0.08 ? v : 0);
+  }
+  /** Which way to go to get to her: straight, or round whatever is in between. */
+  way() {
+    const W = this.F.world, I = this.F.ilse.pos, p = this.pos; if ((this.wayT ?? -1) < this.F.time) { this.wayT = this.F.time + 0.3; this.via = W.los(p, I, 0.28) ? null : W.path(p.clone(), I.clone()); }
+    const l = this.via; if (!l) return this.yawTo(I); while (l.length > 1 && Math.hypot(l[0].x - p.x, l[0].z - p.z) < 0.4) l.shift(); return l.length ? this.yawTo(l[0]) : this.yawTo(I);
   }
   /** Feet for however they are being moved. */
   walk(v) { const B = this.body, st = this.stance, A = B.anim; if (v < 0.12) { if (A.base.name !== `fg_${st}`) B.play(`fg_${st}`, { fade: 0.2 }); A.base.speed = 1; return; } const r = wrap(Math.atan2(this.v.x, this.v.z) - B.yaw), d = Math.abs(r) < 0.8 ? 'F' : Math.abs(r) > 2.35 ? 'B' : r > 0 ? 'L' : 'R', n = `fg_${st}_${d}`; if (A.base.name !== n && !(this._turned > this.G.frame)) { this._turned = this.G.frame + 10; B.play(n, { fade: 0.18, from: /_[FBLR]$/.test(A.base.name) ? A.base.t : 0 }); } A.base.speed = clamp(v / 1.7, 0.45, 1.8); }

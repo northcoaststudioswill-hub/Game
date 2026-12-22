@@ -160,7 +160,7 @@ export class Fighter {
       if (this.tire < 1) { this.enter('block'); this._play('fgBlock', 0.03); this.shoved(f, 1.6 + a.dmg); return 'block'; }
       this.tire = 0.4; this.enter('hurt'); this._play('fgHurt', 0.03); this.shoved(f, 3); this.safe = 0.5; F.say('Your arms give. Don’t hold it up for ever.', 1); return 'broke';
     }
-    this.lose(a.dmg * F.kind.harm); this.B.yaw = this.s === 'strike' && this.m?.round ? this.yaw0 : this.B.yaw; this.h = 0; this.swinging = false;
+    this.lose(a.dmg * F.harm); this.B.yaw = this.s === 'strike' && this.m?.round ? this.yaw0 : this.B.yaw; this.h = 0; this.swinging = false;
     if (a.down && this.turns > 0) { this.enter('down'); this._play('fall', 0.06, 0.25); this.shoved(f, 5); } else { this.enter('hurt'); this._play('fgHurt', 0.03); this.shoved(f, a.push ?? 3); }
     this.safe = 0.75; return 'hit';
   }
