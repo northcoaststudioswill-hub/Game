@@ -31,7 +31,7 @@ export const LOOSE = [
   // the skatepark's edge and the court
   ['tin', 37.6, -16.6], ['bottle', 40.6, -16.4], ['cone', 27.6, -16.2], ['ball', 33.6, 33.8], ['bottle', 32.8, 26.2],
   // Gutter Street, the bus stop, Rust Avenue
-  ['cone', -78, 37.6], ['cone', -76.4, 37.9], ['cone', -74.8, 37.5], ['case', -40.4, 32.4], ['bag', -29.6, 27.6], ['bag', -30.4, 27.9], ['box', -31.2, 27.5], ['tin', -12.6, 32.2], ['tyre', -101.6, 22], ['tyre', -101.6, 22.1, 3, 1], ['tyre', -102.2, 23.4], ['pot', -121.8, -24.6], ['pot', -121.9, -27.4], ['bucket', -120.8, -27], ['cone', -104.4, -36], ['cone', -104.2, -34.2],
+  ['cone', -78, 35.4], ['cone', -76.4, 35.7], ['cone', -74.8, 35.3], ['case', -40.4, 32.4], ['bag', -29.6, 27.6], ['bag', -30.4, 27.9], ['box', -31.2, 27.5], ['tin', -12.6, 32.2], ['tyre', -101.6, 22], ['tyre', -101.6, 22.1, 3, 1], ['tyre', -102.2, 23.4], ['pot', -121.8, -24.6], ['pot', -121.9, -27.4], ['bucket', -120.8, -27], ['cone', -104.4, -36], ['cone', -104.2, -34.2],
   // Lot 9 and the canal road
   ['cone', -63.4, -41.2], ['cone', -65, -41.4], ['box', -61.6, -37.4], ['tyre', -57, -55], ['cone', -20.6, -51.4], ['cone', -18.8, -51.6], ['box', 27.6, -51.6], ['box', 28.3, -51.4], ['bag', 45.6, -51.5],
   // the diner, the drive-in, the rail yard
@@ -67,7 +67,8 @@ export class Loose {
       const cx = cam.x - b.p.x, cz = cam.z - b.p.z; b.dd = cx * cx + cz * cz; if (b.dd > 14400) { if (b.awake || b.moved > 0) this.reset(b); continue; } b.hit -= dt;
       if (!quiet && b.hit <= 0) {
         const dx = b.p.x - kp.x, dz = b.p.z - kp.z, R = b.K[1] + 0.42, d2 = dx * dx + dz * dz;
-        if (d2 < R * R && b.p.y > kp.y - 0.35 && b.p.y < kp.y + 1.5 && P.state !== 'grind') { const d = Math.sqrt(d2) || 0.01, spin = P.spinT > 0 ? 7 : 0; if (hv > 1.2 || spin) { const f = Math.min(1.25, 0.85 + hv * 0.03); this.shove(b, P.vel.x * f + dx / d * (1.6 + spin), P.vel.z * f + dz / d * (1.6 + spin), 1.6 + Math.min(4.2, hv * 0.32) + spin * 0.4, 'kip'); } else { b.p.x += dx / d * (R - d); b.p.z += dz / d * (R - d); } }
+        if (d2 < R * R && b.p.y > kp.y - 0.35 && b.p.y < kp.y + 1.5 && P.state !== 'grind') { const d = Math.sqrt(d2) || 0.01, spin = P.spinT > 0 ? 7 : 0; if (hv > 1.2 || spin) { const f = Math.min(1.25, 0.85 + hv * 0.03), sd = (dx * P.vel.z - dz * P.vel.x > 0 ? 1 : -1) * Math.min(4, 1 + hv * 0.3) / (hv || 1); // and off to the side it was hit on, clear of the line
+          this.shove(b, P.vel.x * f + dx / d * (1.6 + spin) + P.vel.z * sd, P.vel.z * f + dz / d * (1.6 + spin) - P.vel.x * sd, 1.6 + Math.min(4.2, hv * 0.32) + spin * 0.4, 'kip'); } else { b.p.x += dx / d * (R - d); b.p.z += dz / d * (R - d); } }
         else if (!M.away && M.state !== 'ridden' && M.state !== 'carried') { const mx = b.p.x - M.pos.x, mz = b.p.z - M.pos.z, r2 = b.K[1] + 0.5; if (mx * mx + mz * mz < r2 * r2 && Math.abs(b.p.y - M.pos.y) < 0.9 && M.vel.length() > 2.5) this.shove(b, M.vel.x * 0.8, M.vel.z * 0.8, 2.2, 'moxie'); }
         if (van && b.hit <= 0 && Math.abs(b.p.x - van.x) < 2.4 && Math.abs(b.p.z - van.z) < 2.4) this.shove(b, (b.p.x - van.x) * 2.5, (b.p.z - van.z) * 2.5, 3.2, 'van');
       }

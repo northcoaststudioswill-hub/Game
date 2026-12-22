@@ -31,6 +31,26 @@ there are no asset files.
 
 ## Status (Dec 22 2026)
 
+### Street life: the world gets on with its day
+
+- **132 people** (`js/townsfolk.js`, parts in `js/folkparts.js`), up from 36, and in every district past the tunnels too, not
+  just the city. Eight species, dozens of outfits, elbows and knees, faces that blink and talk. Everyone is doing something:
+  keeping stall, queueing, busking, sweeping, fishing, sunbathing, chasing each other, waiting for a train that isn't
+  coming. They watch Kip, wave, jump aside, cheer a big line and wince at a bail.
+- **They talk** (`js/chatter.js`): over 200 lines in small speech bubbles. Gossip follows the story (the doorbell, the dark, the
+  gold, the missing ball), pairs have conversations you can overhear, and the named characters call out as Kip goes by.
+- **Sixteen dogs and cats** (`js/pets.js`). On foot, press the grab button beside one to pet it: ten bolts the first time, 150 for all of
+  them. Dogs without a lead follow Kip for a bit.
+- **Over 100 loose things** (`js/loose.js`): cones, boxes, melons, beach balls, flowerpots. Kip, Moxie and the van send them flying; they
+  never slow a ride, and each is worth a little mid-combo.
+- **Walls** (`js/dressing.js`): murals and faded adverts on the Galleria, bill posters, vents, lamps, ivy, washing across the alleys, and
+  about 80 windows with somebody in: dancing, cooking, watching telly, a cat on the sill.
+- **Far off** (`js/skylife.js`): the el behind Warehouse Row, the Moxie Cola blimp, a banner plane, a balloon, big birds, a goods train.
+- **Sound** (`js/soundscape.js`): market murmur, buskers' tunes that get louder as you walk up, gulls, crickets, a bell.
+- **Routines** (`js/routines.js`): Dot, Fig, Bramble, Bea and Penny practise when Kip leaves them alone, and roll back when he comes over.
+- **It costs no more to draw:** the city's heaviest meshes are now split by area, so the plaza frame is about 420k triangles, the
+  same as before. Bot: `qa/bots/streetlife.txt`.
+
 ### The crew: new characters, and entrances for the rivals and the Crown
 
 - **Twenty characters rebuilt** to match Moe and Nana (`js/crew.js`, `js/neighbours.js`): Cal, Flicker, Marquee, all ten
@@ -1393,6 +1413,9 @@ visited; from the city it points at the right tunnel.
 | `main.js` | Game bootstrap, renderer and quality, atmosphere, menus, save/load, main loop, service hooks |
 | `scenes.js` | Acts 1 and 2's scenes, the transformation every new form shares, quick cutaways to doors |
 | `cast.js` | Moe and Nana, and the kit every character is built from: eyes, ink lines, shading, blinking, dropping detail far off |
+| `folkparts.js` · `chatter.js` · `pets.js` | The townsfolk's species, clothes, faces and props · speech bubbles and every line in them · dogs and cats |
+| `loose.js` · `dressing.js` | Things that go flying when hit · murals, posters, wall fittings, washing, people at windows |
+| `skylife.js` · `soundscape.js` · `routines.js` | Distant traffic · ambient sound by place · what named characters do when left alone |
 | `crew.js` · `neighbours.js` | The rivals, Cal, Flicker and Marquee, with the acting system they share · the other seven locals |
 | `entrances.js` | How each rival arrives the first time; the Crown's roll-call, fly-overs and coronation |
 | `act3.js` | Act Three's director: one saved step at a time, every scene, the contract choice, the chase, the favours, the gate |
@@ -1412,7 +1435,7 @@ visited; from the city it points at the right tunnel.
 | `letters.js` | C-O-M-B-O letters: four sets of five floating letters along one line each, a 12-second clock from the first, 50 bolts a set, saved once done |
 | `firstday.js` | The First Day: Nana calls Kip over after the Opening Line, a five-line voiced camera tour of the city, then grind the fountain rim, bank a 1,000-point combo and follow a bolt trail to Moe |
 | `plaza.js` | The plaza's furniture: market stalls, planters, a granite ledge, a manual pad, picnic tables, benches, a food cart and a phone booth; each piece only goes down on clear ground and is noted for streets.txt |
-| `townsfolk.js` | Townsfolk: 35 instanced people walking routes and standing at spots; they watch Kip, hop aside and cheer big combos; distance-culled |
+| `townsfolk.js` | Townsfolk: routes, spots, what each person is doing (`ACTS`: a pose is 19 numbers), and how they react to Kip |
 | `places.js` | Places: 22 named zones, the title card on first arrival (name only on later visits), counted, saved; fast travel to them from the City Map |
 | `diy.js` | Grout's DIY: three pours east of the flyover (each its own hidden meshes, colliders and rails until poured), Grout, the mixer, the cement bags, the three asks and their scenes, saved |
 | `photos.js` | Photo shoots: Pinch's three tripods, the 40-second shoot with its pink frame, the shot rendered from the tripod's camera into a small JPEG (polaroid, album, saved) |
