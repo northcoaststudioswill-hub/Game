@@ -8,6 +8,7 @@ import { buildCharacter, buildCharacterAsync } from '../char/builder.js';
 import { setFaceRes } from '../char/face.js';
 import { setFaceCap, setMouth } from '../char/expression.js';
 import { lighten, join, cloneCharacter } from '../char/crowd.js';
+import { sift, figure, makeRanks } from '../char/ranks.js';
 import { KAEL, VANT, CAPTAIN, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN } from '../char/defs.js';
 import { buildFord } from '../world/ford.js';
 import { bakeStill } from '../world/surfaces.js';
@@ -24,6 +25,7 @@ import { welcome } from './welcome.js';
 import { accountsMenu } from './accounts.js';
 import { makeRing, ringTally, ringDone } from './ringplay.js';
 import { Animator } from '../anim/animator.js';
+import { runPose } from '../anim/moves.js';
 import { Cape } from '../anim/cloth.js';
 import { buildHub } from './hub.js';
 import { makeInserts } from '../world/inserts.js';
@@ -925,6 +927,7 @@ async function enterRoom(i, resumed = false) {
   if (G.walk) campDone();   /* whatever way a night was left, it is put away */
   clearFoes(); hideVant(); if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; }
   const SET = room.set ? BOSSES[room.set] : null, NIGHT = room.kind === 'night' ? NIGHTS[room.id] : null;
+  if (SET && !RANKS) { buildRanks(); warmAll(); }   /* behind the dark, not in the middle of a line */
   housePool(SET?.sash || null); cloak(!!(run.cloak || SET?.cloakOn || NIGHT?.cloakOn));
   G.world.setInterior(room.kind === 'pairing' ? 'pairing' : SET?.keep || NIGHT?.keep ? 'keep' : false);
   treadClear(...(A.c || [0, 0]));
@@ -955,14 +958,14 @@ async function enterRoom(i, resumed = false) {
     await wait(0.25);
     if (SET) {
       // a set battle: its own card and the lines that open it
-      G.mode = 'intro'; ui.setVeil(false); ui.card(SET.title, SET.sub, 2.6, ui.cal(room.day));
+      G.mode = 'intro'; muster({ n: 70, near: 2.2 }); ui.setVeil(false); ui.card(SET.title, SET.sub, 2.6, ui.cal(room.day));
       G.cam.cut([[K.pos.x + 3, 6.5, K.pos.z + 10], [A.c[0], 0.8, A.c[1]]], [[K.pos.x + 1.5, 4, K.pos.z + 7], [A.c[0], 1, A.c[1]]], 7);
       await wait(2.6);
       bookStory(G.ledger, room.set, SET.title, SET.sub, SET.intro); saveLedger(G.ledger);
       for (const t of SET.intro) { const T = readT(t, 3.0);
-        if (t === SET.intro[1]) { G.cam.cut(closeUp(K, 3.4, 0.9, -0.1), closeUp(K, 2.0, 0.5, 0), T + 0.4); }   /* "not one of them knows what I am": his face, and them behind it (OURS) */
+        if (t === SET.intro[1]) { G.cam.cut(closeUp(K, 5.4, 1.9, 0.9), closeUp(K, 2.0, 0.5, 0), T + 0.4); }   /* "not one of them knows what I am": his face, and them behind it (OURS) */
         ui.caption(t, T); await wait(T); }
-      ui.flash(); G.cam.shake(0.3);
+      lampCrowd(false); ui.flash(); G.cam.shake(0.3);
       startFight(); room.t0 = G.t; return;
     }
     Audio.play(room.time === 'dawn' ? 'dawn' : 'horn', room.type === 'battle' ? 0 : 3); if (room.time === 'thunder') setTimeout(() => G.world.lightning({ near: false }), 900);
@@ -1018,7 +1021,7 @@ async function roomCleared() {
   if (K.alive() && K.state !== 'down') K.act('flick', { force: true });
   ui.hud(false);
   const SET = R.set ? BOSSES[R.set] : null;
-  if (SET) { bookStory(G.ledger, R.set, SET.title, SET.sub, SET.outro); saveLedger(G.ledger); Audio.play('win'); ui.card(SET.win, null, 2.4); await wait(2.6); G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 8); for (const t of SET.outro) { if (t === SET.outro[1]) G.cam.cut(closeUp(K, 1.7, -0.5, 0.02), closeUp(K, 1.45, -0.35, 0), 6);   /* the name he bought: close on the face that goes with it (OURS) */ await capW(t, 3.2, 3.2); } ui.clearCaption(); G.cam.release(); }
+  if (SET) { bookStory(G.ledger, R.set, SET.title, SET.sub, SET.outro); saveLedger(G.ledger); Audio.play('win'); ui.card(SET.win, null, 2.4); await wait(2.6); G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 8); for (const t of SET.outro) { if (t === SET.outro[1]) { muster({ n: 70, up: true, near: 1.9 }); G.cam.cut(closeUp(K, 5.0, -1.5, 1.0), closeUp(K, 1.5, -0.4, 0), readT(t, 3.2) + 0.3); }   /* the name he bought: every fist up behind him, and then the face that goes with it (OURS) */ await capW(t, 3.2, 3.2); } ui.clearCaption(); lampCrowd(false); G.cam.release(); }
   else await aftermath(R, A);
   if (R.reward === 'bread') await bread(0.34, 'A third of his health comes back.');
   else {
@@ -1654,6 +1657,7 @@ const SIGHT = [
 ];
 const PAPER = new Set(['ranks', 'letter', 'collar30', 'gradebook', 'roster', 'wagers', 'gauge', 'glass']);
 // a thing he has seen before, brought up by a line that speaks of it: [words, the word it comes on, still, seconds]
+const nearShow = (k, n, d) => { if (!G.ins) G.ins = makeInserts({ shadows: !P.noShadow }); G.ins.show(k, n, d); };
 function closeTo(text) {
   const c = text && !Array.isArray(text) && CLOSE.find(x => text.startsWith(x[0]));
   if (!c) { G.ins?.hide(); return; }
@@ -2313,24 +2317,69 @@ async function lampCircle() {
 // it behind the ones he can speak to, and Teal stands further out. Clones of the cadet lines, posed once and left standing
 // (a draw each, nothing per frame). Ours: how many, and where; canon is the forty and the thirty, on their feet.
 let CROWD = null;
-function lampCrowd(on, ring) {
-  if (!on) { if (CROWD) for (const q of [...CROWD.v, ...CROWD.t]) q.c.root.visible = false; return; }
-  const n = qName === 'mobile' ? 5 : 10;
-  if (!CROWD) {
-    CROWD = { v: [], t: [] };
-    for (const [key, pool, off] of [['v', G.vpool, 2], ['t', G.pool, 5]]) {
-      const base = pool.slice(0, 2).map(f => f.c).filter(Boolean); if (!base.length) continue;
-      for (let i = 0; i < n; i++) {
-        const c = cloneCharacter(base[i % base.length]), hc = new THREE.Color(HAIR[(i * 5 + off) % HAIR.length]);
-        for (const k of ['hair', 'hairS']) c.mat[k]?.color.copy(hc); c.mat.hairCap?.color.copy(hc).multiplyScalar(0.9);
-        for (const k of ['skin', 'face']) c.mat[k]?.color.multiplyScalar(0.88 + ((i * 7) % 6) * 0.04);
-        if (c.sockets.blade) c.sockets.blade.group.visible = false;
-        if (qName === 'mobile') c.root.traverse(o => { o.castShadow = false; });   /* phones: the ones at the back of the ring cast no shadow */
-        scene.add(c.root); c.root.visible = false; const an = new Animator(c, { scene, cape: false }); const Ps = posesFor(c);
-        CROWD[key].push({ c, an, pose: [Ps.stand, Ps.tall, Ps.clasp][i % 3] });
-      }
+function buildCrowd() {
+  if (CROWD) return; const n = qName === 'mobile' ? 5 : 10;
+  CROWD = { v: [], t: [] }; const sash = G.house; if (sash) housePool(null);   /* the crowd is Violet and Teal, whoever has come for the valley that day */
+  for (const [key, pool, off] of [['v', G.vpool, 2], ['t', G.pool, 5]]) {
+    const base = pool.slice(0, 2).map(f => f.c).filter(Boolean); if (!base.length) continue;
+    for (let i = 0; i < n; i++) {
+      const c = cloneCharacter(base[i % base.length]), hc = new THREE.Color(HAIR[(i * 5 + off) % HAIR.length]);
+      for (const k of ['hair', 'hairS']) c.mat[k]?.color.copy(hc); c.mat.hairCap?.color.copy(hc).multiplyScalar(0.9);
+      for (const k of ['skin', 'face']) c.mat[k]?.color.multiplyScalar(0.88 + ((i * 7) % 6) * 0.04);
+      if (c.sockets.blade) c.sockets.blade.group.visible = false;
+      if (qName === 'mobile') c.root.traverse(o => { o.castShadow = false; });   /* phones: the ones at the back of the ring cast no shadow */
+      scene.add(c.root); c.root.visible = false; const an = new Animator(c, { scene, cape: false }); const Ps = posesFor(c);
+      CROWD[key].push({ c, an, pose: [Ps.stand, Ps.tall, Ps.clasp][i % 3] });
     }
   }
+  if (sash) housePool(sash);
+}
+// the ranks behind them (char/ranks.js): each figure is a cadet of the crowd, stood in a pose and gathered into one still body
+let RANKS = null;
+function buildRanks() {
+  buildCrowd(); if (RANKS || !CROWD.v.length || !CROWD.t.length) return; const figs = {}, cell = qName === 'mobile' ? 0.038 : 0.028;
+  for (const [key, list] of [['v', CROWD.v], ['t', CROWD.t]]) for (const [j, q] of list.slice(0, 2).entries()) {
+    const was = q.c.root.visible; q.c.root.visible = true; const parts = sift(q.c, { skip: q.c.sockets.blade?.group, cell }), Ps = posesFor(q.c), take = (k, pose) => { q.an.override = pose; q.an.force = true; q.an.replant?.(); q.an.update(1 / 60); q.an.update(1 / 60); figs[k] = figure(q.c, parts); };
+    q.c.root.position.set(0, -50, 0); q.c.root.rotation.set(0, 0, 0); q.an.rig.ground = () => -50;
+    take(key + j, j ? Ps.clasp : Ps.stand); take(key + (j + 2), j ? Ps.tall : { ...Ps.clasp, head: [4, 9, 0], hipRot: [0, -5, 0] });
+    take(key + 'r' + j, { ...Ps.stand, spine: [-4, j ? 6 : -4, 0], head: [-10, 0, 0], R: handAt([-0.13, 0.56, 0.1], [0.05, 1, 0.05], [0, 0, 1], [-1, 0.1, 0.1]), gripR: 1 });   /* a fist up */
+    if (key === 't' && !j) for (let i = 0; i < 4; i++) take('tw' + i, { ...runPose(q.c.def, i / 4, 1.5), spine: [7, 0, 0], neck: [-2, 0, 0], head: [-3, 0, 0], R: handAt([-0.2, -0.5, [0.18, 0, -0.18, 0][i]], [0.05, -1, 0.3], [1, 0, 0], [-0.4, 0, -0.9]), L: handAt([0.2, -0.5, [-0.18, 0, 0.18, 0][i]], [-0.05, -1, 0.3], [-1, 0, 0], [0.4, 0, -0.9]), gripR: 0.5, gripL: 0.5 });
+    q.an.override = q.pose; q.c.root.visible = was;
+  }
+  RANKS = makeRanks(scene, figs, { max: 80, shadows: qName !== 'mobile', height: (x, z) => G.world.height(x, z) });
+}
+// somewhere a person can stand: out of the water, and not in a tent or a tree
+const dry = (x, z, pad = 0.36) => G.world.inside ? G.world.walkable(x, z) : G.world.waterDepth(x, z) < 0.02 && !G.world.blockers.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + pad);
+const rankOf = (team, i, up) => ({ k: team + (up && i % 4 ? 'r' + (i % 2) : (i * 7 + (i >> 2)) % 4), s: 0.95 + ((i * 37) % 11) * 0.009, w: 0.97 + ((i * 13) % 7) * 0.01, shade: 0.82 + ((i * 29) % 9) * 0.03, ph: ((i * 61) % 97) / 97, lift: up ? 5.2 : 0 });
+// Called out behind him: n of them in ranks at his back (or anywhere `at` says), facing `yaw`. The first few are the full bodies
+function muster({ n = 70, teal = 0.43, at = G.kael.pos, yaw = G.kael.facing, near = 2.6, wide = 11, gap = 0, up = false, front = true, face = null, ok = null } = {}) {
+  buildRanks(); if (!RANKS) return; const fx = Math.sin(yaw), fz = Math.cos(yaw), sx = fz, sz = -fx, out = [], use = { v: 0, t: 0 }; let made = 0;
+  for (let r = 0; r < 14 && made < n; r++) { const cols = Math.floor((wide * (0.62 + r * 0.09)) / 1.02);
+    for (let c = 0; c <= cols && made < n; c++) {
+      const h = Math.sin(r * 12.9 + c * 78.2) * 43758.5, j = h - Math.floor(h), u = (c - cols / 2) * 1.02 + (r % 2) * 0.5 + (j - 0.5) * 0.34, b = near + r * 1.12 + Math.abs(u) * 0.05 + ((j * 7) % 1) * 0.3;
+      if (gap && Math.abs(u) < gap) continue; const x = at.x - fx * b + sx * u, z = at.z - fz * b + sz * u; if (!dry(x, z) || (ok && !ok(x, z))) continue;
+      const team = ((made * 0.618) % 1) < teal ? 't' : 'v', way = (face ? Math.atan2(face.x - x, face.z - z) : yaw) + (j - 0.5) * 0.3, q = front && !up && r < 2 && CROWD[team][use[team]]; made++;
+      if (q) { use[team]++; q.c.root.visible = true; q.c.root.position.set(x, G.world.height(x, z), z); q.c.root.rotation.y = way; q.an.override = q.pose; q.an.force = true; q.an.replant?.(); q.an.update(1 / 60); q.an.update(1 / 60); q.c.root.visible = true; continue; }
+      out.push({ ...rankOf(team, made, up), x, z, yaw: way });
+    } }
+  for (const key of ['v', 't']) for (let k = use[key]; k < CROWD[key].length; k++) CROWD[key][k].c.root.visible = false;
+  RANKS.set(out, G.t); return out.length;
+}
+// Teal's people, over the ford and up into the camp after their standard
+function crossing(n = 30) {
+  buildRanks(); if (!RANKS) return; for (const q of [...CROWD.v, ...CROWD.t]) q.c.root.visible = false;
+  const out = []; for (let i = 0; i < n; i++) { const r = rankOf('t', i), c = i % 5, w = Math.floor(i / 5), h = Math.sin(i * 12.9) * 43758.5, j = h - Math.floor(h), x = -3.4 + c * 1.55 + (j - 0.5) * 0.7, z = 0.6 - w * 1.75 - ((j * 7) % 1) * 0.9; out.push({ ...r, x, z, yaw: 0, to: [x * 0.8 + 1.4, 5.6 - w * 0.2, 0.9 + j * 0.15, 0] }); }
+  RANKS.set(out, G.t);
+}
+// nobody of the crowd in the way of a lens that goes from a to b looking at c
+function partCrowd(a, b, c, r = 0.75) {
+  const near = (x, z) => [a, b].some(p => { const dx = c[0] - p[0], dz = c[2] - p[2], L = dx * dx + dz * dz, u = Math.max(-0.1, Math.min(0.8, ((x - p[0]) * dx + (z - p[2]) * dz) / L)); return Math.hypot(x - p[0] - dx * u, z - p[2] - dz * u) < r; });
+  for (const q of [...CROWD.v, ...CROWD.t]) if (q.c.root.visible && near(q.c.root.position.x, q.c.root.position.z)) q.c.root.visible = false;
+  if (RANKS?.on) RANKS.set(RANKS.who().filter(q => !near(q.x, q.z)), G.t);
+}
+function lampCrowd(on, ring) {
+  if (!on) { if (CROWD) for (const q of [...CROWD.v, ...CROWD.t]) q.c.root.visible = false; if (RANKS?.on) { RANKS.clear(); G.world.camp.taken('teal', false); } return; }
+  buildRanks();
   const [FX, FZ] = ring.c, use = { v: 0, t: 0 };
   for (let i = 0; i < 48; i++) {
     const row = i % 2, key = row ? 't' : 'v'; if (use[key] >= CROWD[key].length) continue;
@@ -2342,6 +2391,11 @@ function lampCrowd(on, ring) {
     q.an.override = q.pose; q.an.force = true; q.an.replant?.(); q.an.update(1 / 60); q.an.update(1 / 60);
   }
   for (const key of ['v', 't']) for (let k = use[key]; k < CROWD[key].length; k++) CROWD[key][k].c.root.visible = false;
+  // and the rest of the count: forty of Violet round it, thirty of Teal behind them at the edge of the light
+  if (RANKS) { const more = [], want = { v: 40 - use.v - ring.taken.length, t: 30 - use.t }, r0 = Math.max(...ring.r) + 0.8;
+    for (let row = 0; row < 5; row++) { const r = r0 + row * 0.95, m = Math.floor(r * 6.28 / 0.98); for (let i = 0; i < m; i++) { const key = want.v > 0 ? 'v' : 't'; if (want[key] <= 0) break; const h = Math.sin(row * 7.7 + i * 91.3) * 9731.7, j = h - Math.floor(h), a = (i * 0.618 % 1) * Math.PI * 2 + row * 0.4, R = r + (j - 0.5) * 0.35, x = FX + Math.sin(a) * R, z = FZ + Math.cos(a) * R;
+      if (!dry(x, z) || more.some(q => Math.hypot(q.x - x, q.z - z) < 0.72)) continue; want[key]--; more.push({ ...rankOf(key, more.length + 3), x, z, yaw: Math.atan2(FX - x, FZ - z) + (j - 0.5) * 0.3 }); } }
+    RANKS.set(more, G.t); }
 }
 // the name, said at the fire. The right one is fought there; a wrong one is fought on the ridge, against three
 async function lampName() {
@@ -3310,7 +3364,7 @@ async function bossRoom(room, A) {
     mend(L); crownOn(L, false); if (L.c.sockets.blade) L.c.sockets.blade.group.scale.set(1, 1, 0.16); L.anim.look = null; L.anim.update(1 / 60); L.anim.update(1 / 60); L.anim.cape?.teleport(); L.c.expr?.show('grief');
   }
   ui.foe(B.foe[0], B.foe[1], B.foe[2] || 'Guard'); ui.place(...B.place);
-  if (room.set === 'lamp' && !wrong) { G.world.campFire('lit'); lampCrowd(true, { c: [cx, cz], r: [(B.r || A.r) + 1.0, (B.r || A.r) + 2.3], taken: [], edge: true }); }   /* the circle: they watch it */
+  if (room.set === 'lamp' && !wrong) { G.world.campFire('lit'); ringUp(); }   /* the circle: they watch it */
   G.mode = 'intro';
   bookStory(G.ledger, room.set, B.title, B.sub, B.intro.filter(Boolean));
   for (const q of B.foes) bookNote(G.ledger, { key: `set:${room.set}/${q.id}`, kind: 'folk', label: q.name, where: B.place.join(' · ') }, '', B.sub);
@@ -3323,6 +3377,8 @@ async function bossRoom(room, A) {
 }
 // Each of them is met in their own way: the words are canon and unchanged; where the camera stands, who moves and
 // when, the weather and the light are ours. Whatever a set does not name falls back to the plain three shots.
+const ringUp = () => { const A = ARENAS.circle, B = BOSSES.lamp, r = B.r || A.r; lampCrowd(true, { c: B.c || A.c, r: [r + 1.0, r + 2.3], taken: [], edge: true }); };
+const R_WRONG = (room) => room.arena !== 'circle';
 async function bossStage(room, B, A, fs, dir, perp) {
   const K = G.kael, run = G.run, set = room.set, F = fs[0];
   const mid = K.pos.clone().lerp(F.pos, 0.5), gy = G.world.height(mid.x, mid.z);
@@ -3368,9 +3424,12 @@ async function bossStage(room, B, A, fs, dir, perp) {
       beat(T * 0.5, () => fs.forEach((f, i) => cue(f, { look: () => fs[1 - i].headPos() }))); beat(T * 0.5 + 1.1, () => fs.forEach(f => cue(f, { look: () => K.headPos(), face: 'mask' }))); }
     await say1(1);
   } else if (set === 'lamp') {   /* across the fire: he is lit from below, and he is looking at the man he owes */
-    const T = readT(B.intro[1], 2.9); G.cam.cut(closeUp(F, 2.6, 0.75, -0.22), closeUp(F, 1.7, 0.45, -0.1), T + 0.6);
+    const T = readT(B.intro[1], 2.9), fa = G.world.camp.fireAt; G.cam.cut(closeUp(F, 2.6, 0.75, -0.22), closeUp(F, 1.7, 0.45, -0.1), T + 0.6);
+    if (!R_WRONG(room)) {   /* where he ate: on the far side of it, seen over the flames, and nobody else in the picture but the ones behind him */
+      const [cx, cz] = B.c || A.c, u = new THREE.Vector3(cx - fa.x, 0, cz - fa.z).normalize(), sd = new THREE.Vector3(u.z, 0, -u.x), q = fa.clone().addScaledVector(u, 1.35); put(F, q); F.facing = Math.atan2(-u.x, -u.z); put(F, q); K.c.root.visible = false; F.anim.override = { ...posesFor(F.c).clasp, spine: [9, 0, 0], head: [10, 0, 0] }; F.anim.force = true; if (F.c.sockets.blade) F.c.sockets.blade.group.visible = false; cue(F, { look: fa.clone().setY(fa.y + 0.35), face: 'worry' });
+      const h = head(F), p = (b, s, y) => [fa.x - u.x * b + sd.x * s, fa.y + y, fa.z - u.z * b + sd.z * s]; const c0 = p(3.1, 1.0, 0.85), c1 = p(2.5, 0.8, 0.8); if (CROWD) partCrowd(c0, c1, h.toArray(), 0.95); const m = h.clone().lerp(fa, 0.42).setY(h.y - 0.78).toArray(); G.cam.cut([c0, m], [c1, m], T + 0.6); }
     beat(T * 0.5, () => cue(F, { look: () => K.headPos(), face: 'fear' })); beat(T * 0.5 + 0.9, () => cue(F, { face: 'worry' }));   /* his eyes come up off the ground, and he wishes they had not */
-    await say1(1);
+    await say1(1); K.c.root.visible = true; if (!R_WRONG(room)) { ringUp(); F.anim.override = null; stand(F, 'meet'); F.anim.force = true; if (F.c.sockets.blade) F.c.sockets.blade.group.visible = true; put(F, start[0]); F.facing = Math.atan2(K.pos.x - F.pos.x, K.pos.z - F.pos.z); put(F, start[0]); }
   } else if (set === 'assayer') {   /* he came down from the dais: from the sky above him down onto his face */
     const hp = head(F), T = readT(B.intro[1], 2.9);
     cue(F, { look: () => K.headPos(), face: 'cool' }); cue(K, { look: () => F.headPos() });
@@ -3464,19 +3523,29 @@ function endShot(R, B, F, i, T) {
       G.cam.cut([at(4.0, 1.0, 0.86), look], [at(3.4, 0.6, 0.72), look], T + 0.4);
       const lay = (f, sg) => { const q = f.pos.clone().addScaledVector(fw, 0.56).addScaledVector(sd, sg * 0.15); layBlade(f, q.x, q.z, f.facing + sg * 0.5 + Math.PI / 2, 0.24);   /* on top of the grass, not lost in it */ f.anim.override = { ...f.poses.kneel, spine: [16, 0, 0], neck: [0, 0, 0], head: [2, 0, 0] }; f.anim.force = true; };
       beat(T * 0.2, () => { lay(b, 1); cue(b, { look: () => a.headPos(), face: 'grief' }); }); beat(T * 0.45, () => cue(a, { look: () => b.headPos(), face: 'worry' })); beat(T * 0.6, () => { lay(a, -1); cue(a, { face: 'grief' }); }); }
-    else if (i === 1) low(K, 2.8, 0.9, 0.2, 2.1, 0.6, 0.06); else low(K, 1.7, -0.45, 0.02, 1.45, -0.3, 0);
+    else if (i === 1) {   /* their standard, planted among ours, with the river behind it; and then who is coming over the river */
+      const s = G.world.camp.taken('teal', true), at = onWord(B.outro[1], 'THIRTY', T), y = s.y; for (const f of G.foes) f.c.root.visible = false; K.c.root.visible = false; crossing(30);
+      G.cam.cut([[s.x + 1.3, y + 1.5, s.z + 4.6], [s.x - 1.5, y + 1.9, s.z - 2.6]], [[s.x + 0.9, y + 1.6, s.z + 4.1], [s.x - 1.5, y + 1.75, s.z - 2.6]], at + 0.3);
+      beat(at, () => G.cam.cut([[5.2, 2.5, 11.6], [-0.4, 0.5, -1.5]], [[4.3, 2.1, 10.6], [-0.2, 0.6, -1.5]], T - at + 0.4)); }
+    else { K.c.root.visible = true; muster({ n: 70 });   /* and they are behind him: his face first, then how many */
+      G.cam.cut(closeUp(K, 1.7, -0.5, 0.02), closeUp(K, 4.6, -1.3, 0.95), T + 0.4); }
     return true;
   }
   if (S === 'assayer') {
-    if (i === 0) { low(F, 2.5, 0.9, 0.25, 1.6, 0.45, 0.08); beat(T * 0.62, () => cue(F, { look: () => K.headPos(), face: 'fury' })); }
+    if (i === 0) { low(F, 2.5, 0.9, 0.25, 1.6, 0.45, 0.08); 
+      const a = onWord(B.outro[0], 'THE WHOLE', T), b = onWord(B.outro[0], 'NOBODY', T), h = head(F), fw = F.forward(), sd = new THREE.Vector3(fw.z, 0, -fw.x), p = (d, s, y) => [h.x - fw.x * d + sd.x * s, h.y + y, h.z - fw.z * d + sd.z * s], k = K.headPos(); muster({ n: 60, near: 1.6, face: F.pos });
+      beat(a, () => { G.world.lightning({ near: false, r: 30 }); G.cam.cut([p(2.6, 1.3, 1.0), [k.x, k.y - 0.2, k.z]], [p(2.1, 1.1, 0.9), [k.x, k.y - 0.2, k.z]], b - a + 0.3);   /* over his head: everybody who is looking */
+        beat(b - a, () => { cue(F, { look: () => K.headPos(), face: 'fury' }); low(F, 1.9, 0.5, 0.1, 1.5, 0.4, 0.06, T - b + 0.4); }); }); }
     else if (i === 1) { G.run.cloak = true; cloak(true); if (F.anim.cape && !F.bare) { F.anim.cape.mesh.removeFromParent(); F.bare = true; } low(K, 2.8, 0.9, 0.2, 2.1, 0.6, 0.08); }
-    else { cue(K, null); low(K, -2.6, 0.7, 0.35, -4.4, 1.2, 1.1); }   /* from behind him, the white of it, going away */
+    else {   /* from behind him, the white of it, going away; and then from the front, who is going with him */
+      cue(K, null); F.c.root.visible = false; F.c.sockets.blade?.group && (F.c.sockets.blade.group.visible = false); K.facing = Math.PI / 2 - 0.25; K.place(); K.anim.replant(); K.anim.cape?.teleport(); const a = onWord(B.outro[2], 'AND STARTED', T); lampCrowd(false);
+      low(K, -2.6, 0.7, 0.35, -3.6, 1.0, 0.8, a + 0.4); beat(a, () => { muster({ n: 60, near: 1.9 }); G.world.lightning({ near: false, r: 30 }); low(K, 2.2, 0.6, 0.05, 4.4, 1.2, 0.8, T - a + 0.4); }); }
     return true;
   }
   if (S === 'keep' && COURT) {
     const q = COURT[0], ct = G.world.keep.court, h = head(F);
-    if (i === 0) { const hilt = F.pos.clone().addScaledVector(F.forward(), 1.6); hilt.y += 0.55; cue(F, { look: hilt }); low(F, 2.3, 0.8, -0.1, 1.6, 0.5, -0.12); }
-    else if (i === 1) {   /* past his shoulder, up the steps: she is on her feet */
+    if (i === 0) { const hilt = F.pos.clone().addScaledVector(F.forward(), 1.6); hilt.y += 0.55; cue(F, { look: hilt }); low(F, 2.3, 0.8, -0.1, 1.6, 0.5, -0.12); const a = onWord(B.outro[0], 'IT BREAKS', T); beat(a, () => { nearShow('broken', 0, T - a); Audio.play('parry', 0.5); }); beat(T - 0.05, () => G.ins?.hide()); }
+    else if (i === 1) { G.ins?.hide();   /* past his shoulder, up the steps: she is on her feet */
       const Ps = posesFor(q.c); q.an.override = { ...Ps.stand, spine: [2, 0, 0] }; q.an.force = true; q.c.root.position.set(ct.seat[0], ct.y, ct.seat[1] + 0.62); q.an.replant?.(); q.face = 'stern';
       beat(T * 0.55, () => { q.an.override = { ...Ps.stand, spine: [17, 0, 0], neck: [4, 0, 0], head: [2, 0, 0] }; q.an.force = true; q.face = 'cool'; });
       const to = [ct.seat[0], ct.y + 1.35, ct.seat[1] + 0.6]; cue(F, { look: new THREE.Vector3(...to) });
@@ -3492,12 +3561,28 @@ function endShot(R, B, F, i, T) {
   }
   return false;
 }
+// what is said over Corin, and where each of it is looked at from (OURS): him and the fire and all of them; the blade a yard
+// from his hand; his face; Kael's; and, after it is settled, the ones who only looked at each other
+function lampShots(F) {
+  const K = G.kael, fa = G.world.camp.fireAt, h = head(F), u = fa.clone().sub(F.pos).setY(0).normalize(), sd = new THREE.Vector3(u.z, 0, -u.x), p = (b, s, y) => [F.pos.x + u.x * b + sd.x * s, F.pos.y + y, F.pos.z + u.z * b + sd.z * s], g = F.c.sockets.blade.group.position;
+  F.facing = Math.atan2(K.pos.x - F.pos.x, K.pos.z - F.pos.z); F.place(); F.anim.replant();
+  return [
+    () => G.cam.cut([p(-3.1, 1.0, 1.7), p(2.2, -0.2, 0.75)], [p(-2.6, 0.8, 1.55), p(2.2, -0.2, 0.75)], 9),
+    () => { K.c.root.visible = false; const d = new THREE.Vector3(g.x - F.pos.x, 0, g.z - F.pos.z).normalize(), e = K.pos.clone().sub(F.pos).setY(0).normalize(), c = (b, w, y) => [F.pos.x + d.x * b + e.x * w, F.pos.y + y, F.pos.z + d.z * b + e.z * w], l = c(0.45, 0.15, 0.2); G.cam.cut([c(2.7, 1.5, 1.45), l], [c(2.3, 1.25, 1.2), l], 9); },   /* down onto the grass between him and it */
+    () => G.cam.cut(closeUp(F, 2.0, 0.7, -0.1), closeUp(F, 1.5, 0.5, -0.08), 11),
+    () => { K.c.root.visible = true; G.cam.cut(closeUp(K, 2.3, 0.6, -0.1), closeUp(K, 1.7, 0.4, -0.04), 9); },
+    null,
+    () => { const [cx, cz] = ARENAS.circle.c, a = Math.atan2(fa.x - cx, fa.z - cz) + 1.15, q = (r, w, y) => [cx + Math.sin(a + w) * r, fa.y + y, cz + Math.cos(a + w) * r]; K.c.root.visible = F.c.root.visible = false; if (RANKS) for (const [i, o] of RANKS.who().entries()) o.yaw += i % 2 ? 0.75 : -0.75; [...CROWD.v, ...CROWD.t].forEach((o, i) => { o.c.root.rotation.y += i % 2 ? 0.7 : -0.7; o.an.force = true; o.an.replant?.(); }); G.cam.cut([q(1.2, 0, 1.5), q(7, -0.1, 1.15)], [q(1.5, 0.1, 1.5), q(7, 0.3, 1.15)], 9); },
+    () => { K.c.root.visible = F.c.root.visible = true; G.cam.cut(closeUp(K, 2.0, -0.5, 0.02), closeUp(K, 1.6, -0.35, 0), 11); },
+  ];
+}
 async function bossOut() {
   const R = G.room, B = BOSSES[R.set], K = G.kael, run = G.run, F = G.foes[0];
   G.mode = 'cine'; Audio.play('win'); K.move.set(0, 0); ui.hud(false); input.showTouch(false); ui.sub(null);
   G.time.slow = 1.2;
   await hush(3);
   if (B.fin) { ui.fin(...B.fin); const v = Voice.len(null, B.fin[1]) + Voice.len(null, B.fin[2]); await wait(Math.max(2.4, v ? v + 0.4 : 0)); }   /* both of its lines heard out */
+  if (B.keep) { if (!G.ins) G.ins = makeInserts({ shadows: !P.noShadow }); G.ins.warm(B.pinned ? ['sunpin', 'keys'] : ['broken']); }
   G.cue.clear(); endStage(R, B, F);
   G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 4.2);
   await wait(1.4);
@@ -3505,7 +3590,7 @@ async function bossOut() {
   if (B.after) {   /* said over him, with a choice in it */
     G.cam.cut(closeUp(F, 3.0, 1.0, 0.5), closeUp(F, 2.4, 0.7, 0.4), 12);
     G.bookCtx = { key: `set:${R.set}/${B.foes[0].id}`, kind: 'folk', label: B.foes[0].name, where: B.place.join(' · ') };
-    await talkLines(B.after(!!R.wrong), F); G.mode = 'cine'; G.bookCtx = null; G.bookNew = 0; saveLedger(G.ledger);
+    await talkLines(B.after(!!R.wrong), F, R.set === 'lamp' && !R.wrong ? lampShots(F) : undefined); K.c.root.visible = F.c.root.visible = true; G.mode = 'cine'; G.bookCtx = null; G.bookNew = 0; saveLedger(G.ledger);
   } else { bookStory(G.ledger, R.set, B.title, B.sub, B.outro); saveLedger(G.ledger); }
   if (B.pinned) await pinOut(B, F);
   else if (!B.after) for (let i = 0; i < B.outro.length; i++) {
@@ -3534,6 +3619,8 @@ async function pinOut(B, F) {
   const K = G.kael, ct = G.world.keep.court, her = COURT?.[0];
   F.lift = 0; F.air = false; F.vy = 0; F.state = 'cine'; F.action = null; F.vel.set(0, 0, 0); F.anim.stop(0.05); F.poses = F.poses || posesFor(F.c); F.anim.override = F.poses.kneel; F.anim.force = true; F.place(); F.anim.replant();
   K.lift = 0; K.air = false; K.hover = false; K.vy = 0; K.place();
+  // "in front of everyone": both Houses down the two sides of the yard, turned to it
+  buildRanks(); if (RANKS) { const all = []; for (const s of [-1, 1]) for (let r = 0; r < 2; r++) for (let c = 0; c < 8; c++) { const x = KEEP.x + s * (KEEP.hw - 0.35 - r * 0.85), z = KEEP.z - KEEP.hd + 1.0 + c * 0.88 + r * 0.4 + ((c * 7 + r) % 3) * 0.07; if (Math.hypot(x - K.pos.x, z - K.pos.z) < 1.7 || (s < 0 && Math.abs(z - KEEP.z + 1.6) < 1.35) || Math.hypot(x - F.pos.x, z - F.pos.z) < 1.5) continue; all.push({ ...rankOf(s < 0 ? 't' : 'v', all.length + 1), x, z, yaw: Math.atan2(KEEP.x - x, (K.pos.z - z) * 0.5) }); } RANKS.set(all, G.t); }
   const line = async (i, dt = 3.2) => { const T = readT(B.outro[i], dt); ui.caption(B.outro[i], T); await wait(T); };
   { const look = F.pos.clone().lerp(K.pos, 0.35).setY(F.pos.y + 0.9), a = F.pos.clone().sub(K.pos).setY(0).normalize(), s = new THREE.Vector3(a.z, 0, -a.x);
     const at = (b, w, h) => [look.x - a.x * b + s.x * w, look.y + h, look.z - a.z * b + s.z * w];
@@ -3552,7 +3639,8 @@ async function pinOut(B, F) {
   K.update(1 / 60);
   { const h = head(K), s = new THREE.Vector3(toDais.z, 0, -toDais.x), m = h.clone().addScaledVector(toDais, 0.3).setY(h.y + 0.12);
     G.cam.cut([[m.x + s.x * 2.7 - toDais.x * 0.7, m.y + 0.05, m.z + s.z * 2.7 - toDais.z * 0.7], [m.x, m.y, m.z]], [[m.x + s.x * 2.3 - toDais.x * 0.55, m.y, m.z + s.z * 2.3 - toDais.z * 0.55], [m.x, m.y - 0.02, m.z]], 9); }
-  await line(1, 4);
+  if (her) { const t = B.outro[1], T = readT(t, 4), a = onWord(t, 'PINNED', T) - 0.2, b = onWord(t, 'SHE LOOKED', T) - 0.1; beat(a, () => nearShow('sunpin', 0, b - a)); beat(b, () => { G.ins?.hide(); const hh = head({ c: her.c }), k = head(K), s = new THREE.Vector3(toDais.z, 0, -toDais.x); G.cam.cut([[k.x - toDais.x * 0.55 + s.x * 0.62, k.y + 0.2, k.z - toDais.z * 0.55 + s.z * 0.62], [hh.x, hh.y - 0.05, hh.z]], [[k.x - toDais.x * 0.4 + s.x * 0.5, k.y + 0.24, k.z - toDais.z * 0.4 + s.z * 0.5], [hh.x, hh.y - 0.03, hh.z]], T - b + 0.4); }); }
+  await line(1, 4); G.ins?.hide();
   { const h = head(K), s = new THREE.Vector3(toDais.z, 0, -toDais.x), hh = her ? head({ c: her.c }) : h;
     G.cam.cut([[h.x - toDais.x * 0.9 - s.x * 0.7, h.y + 0.25, h.z - toDais.z * 0.9 - s.z * 0.7], [hh.x, hh.y - 0.05, hh.z]], [[h.x - toDais.x * 0.8 - s.x * 0.55, h.y + 0.2, h.z - toDais.z * 0.8 - s.z * 0.55], [hh.x, hh.y - 0.02, hh.z]], 9); }
   if (her) { const T = readT(B.outro[2], 4); her.face = 'cool'; beat(T * 0.16, () => { her.face = 'worry'; }); beat(T * 0.42, () => { her.face = 'mask'; }); beat(T * 0.6, () => { her.face = 'cool'; }); }   /* "you remind me of someone": for a breath she nearly has it. Then: no */
@@ -3560,7 +3648,8 @@ async function pinOut(B, F) {
   // the keys, in front of everyone: back and up, the whole keep
   { const c = K.pos.clone().addScaledVector(toDais, 0.3), s = new THREE.Vector3(toDais.z, 0, -toDais.x);
     G.cam.cut([[c.x - toDais.x * 4 + s.x * 2, c.y + 2.2, c.z - toDais.z * 4 + s.z * 2], [c.x, c.y + 1.1, c.z]], [[c.x - toDais.x * 8 + s.x * 3.5, c.y + 5.5, c.z - toDais.z * 8 + s.z * 3.5], [c.x + toDais.x * 2, c.y + 1.4, c.z + toDais.z * 2]], 7); }
-  await line(3);
+  { const t = B.outro[3], T = readT(t, 3.2), a = onWord(t, 'IN FRONT', T) - 0.1; if (her) { nearShow('keys', 0, a); Audio.play('laid', 0.7); beat(a, () => G.ins?.hide()); } }
+  await line(3); G.ins?.hide();
   if (her) her.face = null; K.anim.override = null;
 }
 
@@ -3570,7 +3659,7 @@ G.renderer = renderer; G.scene = scene;
 // the graphics card can drop the page (memory, a tab in the background): say so instead of freezing on a black screen
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); let d = document.getElementById('gllost'); if (!d) { d = document.body.appendChild(document.createElement('div')); d.id = 'gllost'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;padding:12px 16px;background:#5a1a12;color:#f2ead6;font:14px/1.5 monospace;z-index:999;text-align:center'; } d.textContent = 'The graphics were lost (the device ran short of memory). Waiting for them to come back; if they do not, reload the page. Progress is saved.'; });
 renderer.domElement.addEventListener('webglcontextrestored', () => document.getElementById('gllost')?.remove());
-G.dev = { closeUp, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
+G.dev = { closeUp, muster, ranks: () => RANKS, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
 G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); putDown(f, null); } } };
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
 G.bot = !!Q.get('bot');
@@ -3801,11 +3890,11 @@ function loop(now) {
   { const on = G.cam.shot ? 1 : 0, k = G.key; k.intensity += (on * 1.5 - k.intensity) * Math.min(1, dt * 4);
     if (on) { const f = G.cam.focus, c = camera.position, side = new THREE.Vector3(c.z - f.z, 0, f.x - c.x).normalize(); k.position.copy(c).addScaledVector(side, 1.5).add(new THREE.Vector3(0, 2.5, 0)); k.target.position.copy(f); } }
   G.world.focus(camera.position, other ? K.pos.clone().lerp(other, 0.3) : K.pos);
-  G.world.update(G.t, dt); if (!G.world.inside) { treadAll(dt); treadTick(dt); }
+  G.world.update(G.t, dt); if (!G.world.inside) { treadAll(dt); treadTick(dt); } RANKS?.tick(G.t);
   if (COURT && G.world.inside === 'keep') { const K = G.kael; for (const q of COURT) { q.an.look = K.pos.clone().setY(K.pos.y + 1.5); q.c.expr?.update(dt, q.face || q.c.def.rest || 'mask', false); q.an.update(dt); } }
   G.world.airy(G.mode !== 'fight');
   if (G.mode === 'fight' && input.mode !== ui.mode) ui.hint(input.mode);
-  if (!G.el) { const w = K.c.wear, want = G.mode === 'cine' && (G.enc === 'duel' || G.room?.kind === 'pairing') ? 0 : K.fury >= 100 ? 0.55 + Math.sin(G.t * 6) * 0.25 : K.fury >= 50 ? 0.18 + Math.sin(G.t * 4) * 0.08 : 0; w.uTele.value += (want - w.uTele.value) * Math.min(1, dt * 8); }
+  if (!G.el) { const w = K.c.wear, want = G.mode === 'cine' || G.mode === 'intro' ? 0 : K.fury >= 100 ? 0.55 + Math.sin(G.t * 6) * 0.25 : K.fury >= 50 ? 0.18 + Math.sin(G.t * 4) * 0.08 : 0; w.uTele.value += (want - w.uTele.value) * Math.min(1, dt * 8); }
   // the picture tightens in the big moments: the count, a full reserve, slow motion, a man nearly down
   { const want = G.el ? 1 : Math.max(G.time.slow > 0 ? 0.7 : 0, G.mode === 'fight' && K.fury >= 100 ? 0.3 : 0, G.mode === 'fight' && K.hp < K.maxHp * 0.3 ? 0.6 : 0);
     G.tense = (G.tense || 0) + (want - (G.tense || 0)) * Math.min(1, dt * (want > (G.tense || 0) ? 9 : 2.5)); ui.tension(G.tense, G.t); }

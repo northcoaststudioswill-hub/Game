@@ -8,6 +8,7 @@ import { washerGeo } from './washer.js';
 import { boardBars } from './props.js';
 import { MORE } from './closeups.js';
 import { RINGS } from './ringclose.js';
+import { KEEPS } from './keepclose.js';
 
 const D = Math.PI / 180;
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -132,7 +133,7 @@ const SETS = {
   heel: ['lamp', (g) => { g.add(cloth('#8d8576')); const t = ticket(0.4, 0.28); t.material.color.set('#b7a27c'); t.position.set(0, 0.012, 0.03); t.rotation.z = 0.16; g.add(t); const l = loaf(0.72, 1); l.position.set(0, 0.012, 0); l.rotation.y = Math.PI + 0.5; g.add(l); return [[[0.12, 0.4, 0.56], [0.04, 0.24, 0.35], [0, 0.04, 0]]]; }],
 };
 const KIT = { std, mesh, box, tex, flat, clerk, scrawl, paper, INK, wood, darkWood, slate, sheet, cloth, earth, grass, planks, flask, loaf, washer, seal, sun, rnd };
-Object.assign(SETS, MORE(KIT), RINGS(KIT));
+Object.assign(SETS, MORE(KIT), RINGS(KIT), KEEPS({ ...KIT, washer }));
 const BOARD = (at) => { const y = 1.16 - (91 + (at - 1) * 28) / 512 * 1.08; return [[[0.5, 0.75, 2.45], [0.28, 0.7, 2.05], [0, 0.6, 0]], [[-0.1, y + 0.05, 1.5], [-0.3, y + 0.03, 1.05], [-0.36, y, 0]]]; };
 
 export function makeInserts({ shadows = true } = {}) {
@@ -156,6 +157,7 @@ export function makeInserts({ shadows = true } = {}) {
       if (S[0] === 'ring') {   /* the fourth ring at night: its lamps, and pale stone giving the light back. On the floor from above, on the wall from the front */
         const low = /^(boots|knuckles)$/.test(k) || (k === 'aldane' && n) || (k === 'sorrel' && n === 1); key.color.set('#ffe9cc'); key.position.set(-1.2, low ? 1.6 : 1.7, low ? 1.5 : 2.0); key.target.position.set(0, low ? 0 : /aldane|sorrel/.test(k) ? 1.1 : 0.35, 0); key.intensity *= low ? 1.5 : 2.6; if (k === 'aldane' && n) key.intensity *= n === 2 ? 0.3 : 0.38; sky.color.set('#a9c4cc'); sky.groundColor.set('#6a5a48'); sky.intensity = k === 'aldane' && n ? 0.55 : 1.05; }
       if (k === 'foundry') { key.position.set(-1.0, 1.5, 1.9); key.intensity *= 5; sky.intensity = 1.5; key.target.position.y = 0.2; } if (S[0] === 'night') { scene.background.set('#060812'); key.position.set(-0.6, 0.6, 2.4); key.color.set('#ffdcae'); key.intensity *= 2.2; key.target.position.y = 0.8; }
+      if (/^(keys|sunpin|broken)$/.test(k)) { const st = k !== 'broken'; scene.background.set(st ? '#7fa6d2' : '#6d6a58'); key.position.set(-1.1, 1.5, st ? 1.9 : 0.9); key.target.position.y = st ? 0.12 : 0; key.intensity *= st ? 1.5 : 0.85; key.color.set('#fff4de'); sky.color.set('#dfeaf6'); sky.intensity = 1.35; }   /* noon, on the keep */
       if (S[0] === 'moon') { key.color.set('#a9bfe8'); key.intensity *= 0.85; sky.intensity *= 0.85; scene.background.set('#090b12'); }
       I.base = key.intensity; I.lamp = !day && !/moon|ring|night/.test(S[0]); I.n = n; I.key = k; I.t = 0; I.dur = dur; I.shot = sets[k].shots[n] || sets[k].shots[0]; I.update(0); return true;
     },

@@ -473,6 +473,7 @@ export function buildProps() {
     // the camp as it is on a day: the board as painted that morning, the cairns, the standards taken. 0: as the fights have it
     day(d) { bag.visible = d === 3; if (d) store.userData.less.visible = d < 28; inside[1].userData.slate.visible = d < 28; inside[1].userData.boot.visible = d === 28;
       const n = d >= 49 ? 9 : d >= 26 ? 6 : 2; for (const [c, k] of later) c.visible = n >= k; for (const [s, k] of won) s.visible = d >= k; board.userData.paint(d >= 49 ? { violet: 1 } : d >= 28 ? { violet: 4 } : { violet: 11, teal: 2 }); },
+    taken(h, v) { const w = won[h === 'teal' ? 0 : 1]; w[0].visible = v; return w[0].position; },   // a House's standard, planted in Violet's camp for the shot that says so
     woodTaken(v) { for (const l of wood.userData.top) l.visible = !v; },
     pump(t, f) { turn = t; flow = f; },
     fireAt: new THREE.Vector3(3.3, height(3.3, 9.6), 9.6), woodAt: [8.8, 6.4], pumpAt: [-6.4, 10.8],
