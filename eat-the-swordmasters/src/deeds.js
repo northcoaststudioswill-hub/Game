@@ -3,8 +3,10 @@
 //   deeds.parry, .slip, .kill, .kill_skit, .eat, .break, .hurt (damage taken), .tech, .tech_reed, .cut, .heavy
 //   deeds.master_reed, .ate_reed, .spared_reed, .clean_reed (beaten without being hurt), .died, .floor (furthest, 1 to 5)
 //   deeds.hunt, .won, .rush (Five courses finished), .end_school, .door_elite, .met_student, .blade_needle (masters beaten carrying it)
+//   most_* (best in one fight or hunt), feat_*, bit_reed, wonway_loud and trench are added by growth.js
 const MAX = new Set(['floor', 'streak', 'tide']);
-export const add = (o, k, n = 1) => ((o[k] = MAX.has(k) ? Math.max(o[k] || 0, n) : (o[k] || 0) + n), o);
+export const isMax = (k) => MAX.has(k) || k.startsWith('most_');
+export const add = (o, k, n = 1) => ((o[k] = isMax(k) ? Math.max(o[k] || 0, n) : (o[k] || 0) + n), o);
 export const get = (o, k) => (o && o[k]) || 0;
 // one simulation event into one hunt's record
 export function tally(o, v, p) {

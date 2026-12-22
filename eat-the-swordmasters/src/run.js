@@ -67,6 +67,7 @@ export function offers(rnd, run) {
   if (!run.metNow && (run.met || []).length < STRANGERS.length) a.push('stranger');
   const o = [rnd() < 0.5 ? 'hunt' : 'elite'];
   const r = a.filter((x) => x !== o[0]);
+  if ((run.seek || []).length && r.includes('stranger')) o.push(...r.splice(r.indexOf('stranger'), 1));
   while (o.length < 3) o.push(r.splice((rnd() * r.length) | 0, 1)[0]);
   return o;
 }
@@ -93,8 +94,9 @@ export function seat(rnd, known = {}) {
   });
 }
 export function stranger(rnd, run) {
-  const L = STRANGERS.filter((s) => !(run.met || []).includes(s.id));
-  return L[(rnd() * L.length) | 0];
+  // some only turn up once somebody has wanted them to, and one you were asked to look for turns up sooner
+  const L = STRANGERS.filter((s) => !(run.met || []).includes(s.id) && (!s.lock || (run.open || []).includes(s.lock)));
+  return L.find((s) => (run.seek || []).includes(s.id)) || L[(rnd() * L.length) | 0];
 }
 // resolves a choice; returns an extra line of text when the outcome was not known in advance
 export function resolve(sim, run, fx, rnd) {
@@ -106,6 +108,7 @@ export function resolve(sim, run, fx, rnd) {
       p.max = Math.max(40, p.max + n);
       p.hp = Math.min(p.max, p.hp + Math.max(0, n));
     };
+  if (typeof fx === 'function') return fx(sim, run, rnd);
   switch (fx) {
     case 'teach':
       hurt(20);

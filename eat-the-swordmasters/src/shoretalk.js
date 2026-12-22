@@ -6,6 +6,7 @@
 //   '2:text'          the other body speaks: the dark twin, or the hand above Little Marrow
 //   { ask: [[label, [lines...], memory], ...] }  you answer      { gift: 'id' }   they give you something
 import { MASTERS } from './data.js';
+import { MORE } from './longtalk.js';
 
 // Small enough that a hunt with one is still the same hunt. You can only carry one.
 export const GIFTS = {
@@ -1227,6 +1228,7 @@ export const MOMENTS = [
       ['moth', 'No. I have decided to stand here. It is different if you decide.'],
     ],
   },
+  ...MORE,
 ];
 
 // ------------------------------------------------------------------ what the shore remembers
@@ -1272,6 +1274,7 @@ export function arrive(S, o = {}) {
   return true;
 }
 const mem = (S, k) => S.said[k] || (S.said[k] = { s: [], on: {}, day: 0, rday: 0, small: 0 });
+// o.more: what growth.js adds to all this (see voices there). Without it everybody still has everything written above
 export function context(S, led, o = {}) {
   const H = homes(S, led);
   return {
@@ -1285,6 +1288,8 @@ export function context(S, led, o = {}) {
     ends: o.ends || {},
     blade: o.blade || led.blade,
     mem: S.mem,
+    more: o.more || null,
+    done: (k) => ((S.said[k] || {}).s || []).length >= talkOf(k).steps.length - 1,
   };
 }
 // Something they have noticed about you, if there is anything they have not already said.
@@ -1324,7 +1329,9 @@ function nextStep(c, k) {
 // has this person got something to say that they have not said?
 export const waiting = (c, k) => {
   const M = mem(c.S, k);
-  return (M.rday !== c.S.day && !!reaction(c, k)) || !!nextStep(c, k);
+  return (
+    (M.rday !== c.S.day && !!reaction(c, k)) || !!nextStep(c, k) || (!!c.more && (c.more.waiting(c, k) || c.more.more(c, k)))
+  );
 };
 const giftOf = (k) => Object.keys(GIFTS).find((g) => GIFTS[g].from === k);
 // the next conversation with k. marks it as said.
@@ -1339,12 +1346,16 @@ export function talk(c, k) {
       return { kind: 'on', id: r[0], lines: r[1] };
     }
   }
+  const x = c.more && c.more.soon(c, k);
+  if (x) return x;
   const s = nextStep(c, k);
   if (s) {
     M.s.push(s[0]);
     M.day = c.S.day;
     return { kind: 'step', id: s[0], lines: s[1] };
   }
+  const y = c.more && M.day !== c.S.day && c.more.later(c, k);
+  if (y) return y;
   // once they have given you something, they are the kind of person who does, now and then
   const g = giftOf(k);
   if (g && !c.S.gift && M.gave && c.S.day - M.gave >= 4 && c.S.day - (c.S.gave || 0) >= 3)
@@ -1372,16 +1383,22 @@ export const cutLine = (k, n) => talkOf(k).cut[n % talkOf(k).cut.length];
 // the one thing happening between people today, if anything is
 export function moment(c) {
   const S = c.S,
-    today = MOMENTS.find((m) => S.seen[m.id] === S.day);
+    ALL = c.more ? [...MOMENTS, ...c.more.moments] : MOMENTS,
+    today = ALL.find((m) => S.seen[m.id] === S.day);
+  if (c.more) c.more.ready(c);
   if (today) return today.who.every((k) => c.is(k)) ? { m: today, done: true } : null;
-  const L = MOMENTS.filter(
+  const L = ALL.filter(
     (m) =>
-      !S.seen[m.id] && m.who.every((k) => c.is(k) && c.steps(k) > 0) && (!m.need || S.seen[m.need]) && (!m.when || m.when(c)),
+      !S.seen[m.id] &&
+      (!m.if || m.if(c)) &&
+      m.who.every((k) => c.is(k) && c.steps(k) > 0) &&
+      (!m.need || S.seen[m.need]) &&
+      (!m.when || m.when(c)),
   );
   if (!L.length) return null;
   // whoever has gone longest without company
   const age = (m) =>
-    Math.max(0, ...MOMENTS.filter((q) => S.seen[q.id] && q.who.some((k) => m.who.includes(k))).map((q) => S.seen[q.id]));
+    Math.max(0, ...ALL.filter((q) => S.seen[q.id] && q.who.some((k) => m.who.includes(k))).map((q) => S.seen[q.id]));
   L.sort((a, b) => age(a) - age(b));
   return { m: L[0], done: false };
 }
