@@ -100,9 +100,9 @@ function base(id, sea) {
     wm.uniforms.c.value.set(P.water).multiplyScalar(sea === 'bank' ? 0.965 : 0.84);
     wallM.uniforms.a.value.set(P.edge);
     const walls = [];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 6; i++) {
       const m = add(QUAD, wallM, 0.21 + i * 0.008);
-      m.position.y = -0.07 - i * 0.075;
+      m.position.y = -0.09 - i * 0.115;
       walls.push(m);
     }
     const tm = topMat(key, art),

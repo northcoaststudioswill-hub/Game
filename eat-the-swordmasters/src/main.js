@@ -622,6 +622,7 @@ const coast = new Coast(depths.c, {
   finDone: () => pay.done(),
   say: (el, who, text) => tale.tell([{ el, who, text, wait: 0.25 }], nod),
   wear: (id) => dress(you, [id]),
+  look: () => grow.look(),
 });
 // set out along the coast, with whatever you packed
 function beginRoad() {

@@ -12,6 +12,7 @@
 //   shove   knocks you a long way and hardly hurts                  taut   the rope between two of them        moor    leaves an anchor in you
 //   tide    the island gets smaller for a while                     go     the whole place changes shape
 import { MASTERS, ENEMIES, TECHS, LESSONS } from './data.js';
+import { FOES } from './below.js';
 const arc = (r, a) => ({ t: 'arc', r, a });
 const line = (len, w) => ({ t: 'line', len, w });
 const disc = (r) => ({ t: 'disc', r });
@@ -393,7 +394,6 @@ export const COAST = {
     ],
   },
 };
-export const ROADFOLK = Object.keys(COAST);
 export const isCoast = (k) => Object.hasOwn(COAST, k);
 
 export const ROADTECHS = {
@@ -441,6 +441,10 @@ export const ROADGIFTS = {
   stamp: { name: 'A stamp', desc: 'One more art charge to start the next hunt', from: 'pen', meter: 1 },
   soap: { name: 'A very small soap', desc: '+12 health for the next hunt', from: 'house', max: 12 },
 };
+// it is not somebody you could eat or spare, so it is not in the larder with the people you could
+export const REST = COAST.rest;
+FOES.rest = REST;
+delete COAST.rest;
 for (const [to, from] of [
   [MASTERS, COAST],
   [ENEMIES, FOLK],

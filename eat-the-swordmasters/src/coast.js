@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { C, V, ink, part, Strands, clamp, lerp, lathe, TAU } from './gfx.js';
 import * as R from './road.js';
-import { FOLK, isCoast } from './roaddata.js';
+import { FOLK, REST, isCoast } from './roaddata.js';
 import * as T from './roadtalk.js';
 import * as Talk from './shoretalk.js';
 import { RoadMap, CSS } from './roadmap.js';
@@ -578,7 +578,7 @@ export class Coast {
     this.x.lit(sim);
     if (q.kind === 'master' || q.kind === 'end') {
       const e = R.meetMaster(sim, run),
-        M = MASTERS[q.who];
+        M = q.who === 'rest' ? REST : MASTERS[q.who];
       follow(sim.A, false, 9);
       e.spawnT = 0;
       e.a = q.who === 'horse' ? PI / 2 : 0;
@@ -708,6 +708,7 @@ export class Coast {
     c.mode('wait');
     c.show(null);
     D.add(run.deeds, 'end_tide');
+    if (R.unlifted(run)) this.x.look();
     c.over(run, 'won');
     c.store.set({ run: null, ends: { ...(c.store.get().ends || {}), tide: 1 } });
     this.set({ done: again + 1 });
@@ -879,6 +880,7 @@ export class Coast {
     this.hs.push(h);
   }
   event(v) {
+    if (this.c.run && this.c.run.deeds && R.heed(this.c.run.deeds, v)) this.x.look();
     const { fx, A, float, sh, banner, sim } = this.c,
       e = v.e,
       p = sim.p,

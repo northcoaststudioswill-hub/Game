@@ -185,7 +185,7 @@ export function shore(S, L) {
     if (!you && !o.master && !o.d.heavy && !o.elite && !o.guest && o.st !== 'dead') {
       // knocked clean off. Something out there catches them
       const v = hyp(o.vx, o.vz);
-      if (v > 4.6 && off(A, o.x, o.z) > 0.12 && (o.st === 'stag' || o.st === 'broken')) {
+      if (v > 2.6 && off(A, o.x, o.z) > 0.04 && (o.st === 'stag' || o.st === 'broken')) {
         S.emit('splash', { e: o, x: o.x, z: o.z });
         o.x += (o.vx / v) * 0.9;
         o.z += (o.vz / v) * 0.9;
@@ -355,6 +355,7 @@ export function parried(S, e, s) {
     e.blown = 4;
     S.emit('blown', { e });
   }
+  if (s && s.gallop) S.emit('gallop', { e, n: (e.metN = (e.metN || 0) + 1) });
   if (s && s.taut) {
     const o = mate(S, e);
     if (o) {
@@ -616,10 +617,9 @@ export function letter(S, s) {
   }
   s.dead = 1;
   const n = s.rally.i;
-  S.emit('delivered', { e, n });
   const post = e.postMax * Math.min(0.8, 0.26 + 0.13 * n);
   S.hurt(e, (24 + 16 * n) * S.dmgK(), 1, s.a, 'shot');
-  if (!S.alive(e) || e.st === 'broken' || e.st === 'roar') return true;
+  if (!S.alive(e) || e.st === 'broken' || e.st === 'roar') return (S.emit('delivered', { e, n }), true);
   e.post += post;
   e.postT = 2;
   if (e.post >= e.postMax) S.brk(e);

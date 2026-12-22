@@ -9,6 +9,8 @@ import { FIN } from './payoff.js';
 import { MAT } from './audio.js';
 import { MUTE, INKCOL, tipLag, follow } from './rigs.js';
 import { PART } from './growth.js';
+import { LIKES, HERE, DRESS } from './keepsakes.js';
+import { PLACES } from './wants.js';
 const { sin, cos, PI, max, min, random, hypot } = Math;
 const ease = (u) => ((u = clamp(u, 0, 1)), u * u * (3 - 2 * u));
 
@@ -100,6 +102,118 @@ P0.gone = function (k, [x, z]) {
     for (const e of [-0.2, 0.2]) this.put(ball(0.17, 10, 7), M.pink, x + e, 0.3, z + 0.02, { s: [0.8, 0.55, 1.3] });
   }
   this.trace.push({ k, x, z });
+};
+
+// what they gave you for doing what they asked
+Object.assign(LIKES, { flag: [-0.62, 0.86, 0.4], postbox: [0.5, 0.86, 0.5], bath: [0.1, 0.55, 1.1] });
+const stand = (sh, id) => {
+  // the nearest clear bit of sand to where it would like to be
+  const { rx, rz } = sh.L,
+    [fx, fz, r] = LIKES[id];
+  let b = [fx * rx, fz * rz],
+    bs = 1e9;
+  for (let i = 0; i < 140; i++) {
+    const a = i * 2.4,
+      d = 0.42 * Math.sqrt(i),
+      x = fx * rx + sin(a) * d,
+      z = fz * rz + cos(a) * d;
+    let c = d + 90 * max(0, sh.edge(x, z) + r / rx - 0.95);
+    for (const q of [...sh.solid, ...(sh.free || [])]) c += 9 * max(0, q.r + r + 0.6 - hypot(q.x - x, q.z - z));
+    if (Math.abs(x) < 2 + r && z < 2) c += 40;
+    if (c < bs) ((bs = c), (b = [x, z]));
+  }
+  return b;
+};
+const thing = (sh, id, x, z, r, h) => sh.thing({ id, x, z, r, reach: 1.5, h, name: () => PLACES[id].name, desc: () => PLACES[id].desc, verb: () => '' }); // prettier-ignore
+HERE.flag = (sh, G, id) => {
+  const [x, z] = stand(sh, id),
+    M = sh.M;
+  sh.put(new THREE.CylinderGeometry(0.06, 0.09, 4.4, 7), M.cream, x, 2.1, z);
+  sh.put(ball(0.13, 9, 7), M.gold, x, 4.35, z, { sh: false });
+  const f = sh.put(
+    new THREE.PlaneGeometry(1.5, 0.9, 7, 1),
+    ink(0xff6a70, { shade: 0x9a2460, side: THREE.DoubleSide }),
+    x + 0.8,
+    3.75,
+    z,
+    { dyn: 1 },
+  );
+  sh.run.push((t) => {
+    const P = f.geometry.attributes.position;
+    for (let i = 0; i < P.count; i++) P.setZ(i, 0.16 * (P.getX(i) + 0.75) * sin(t * 5 + P.getX(i) * 4));
+    P.needsUpdate = true;
+    f.geometry.computeVertexNormals();
+  });
+  thing(sh, id, x, z, 0.25, 4.5);
+};
+HERE.postbox = (sh, G, id) => {
+  const [x, z] = stand(sh, id),
+    M = sh.M;
+  sh.put(new THREE.CylinderGeometry(0.36, 0.36, 1.35, 16), M.red, x, 0.68, z);
+  sh.put(ball(0.41, 14, 9), M.red, x, 1.36, z, { s: [1, 0.5, 1] });
+  sh.put(new THREE.CylinderGeometry(0.4, 0.4, 0.2, 16), M.ink, x, 0.1, z, { sh: false });
+  sh.put(new THREE.BoxGeometry(0.4, 0.09, 0.06), M.ink, x, 1.08, z + 0.35, { sh: false, out: false });
+  for (const k of [-1, 1]) sh.put(ball(0.045, 7, 5), M.glow, x + 0.09 * k, 1.08, z + 0.385, { sh: false, out: false });
+  thing(sh, id, x, z, 0.42, 1.9);
+};
+HERE.bath = (sh, G, id) => {
+  const [x, z] = stand(sh, id),
+    M = sh.M;
+  sh.put(lathe([[0, 0.1], [0.7, 0.12], [0.86, 0.5], [0.95, 0.86], [1.02, 0.88], [0.92, 0.8], [0.8, 0.5], [0, 0.3]], 20), ink(0xb9c4d8, { shade: 0x5a5f8a, gloss: 0.95, side: THREE.DoubleSide }), x, 0, z, { s: [1.25, 0.85, 0.85] }); // prettier-ignore
+  sh.put(new THREE.CylinderGeometry(0.92, 0.92, 0.05, 20), M.teal, x, 0.6, z, { s: [1.22, 1, 0.82], sh: false, out: false });
+  sh.put(ball(0.15, 9, 7), M.gold, x + 0.5, 0.72, z + 0.1, { s: [1.2, 0.8, 0.9], sh: false });
+  sh.put(ball(0.1, 8, 6), M.gold, x + 0.66, 0.88, z + 0.1, { sh: false });
+  for (let i = 0; i < 7; i++)
+    sh.put(ball(0.13 + 0.05 * (i % 3), 8, 6), M.cream, x - 0.75 + i * 0.17, 0.68, z + 0.2 * sin(i * 2), { sh: false });
+  sh.run.push((t) => random() < 0.12 && sh.fx.p(x + (random() - 0.5), 0.9, z, 0.1, 0.9, 0, 0xffffff, 0.12, 1.3, -0.4) && t);
+  thing(sh, id, x, z, 1.05, 1.5);
+};
+const on = (y, p, r, L) => {
+  const g = new THREE.Group();
+  g.position.set(...p).multiplyScalar(y.S);
+  g.rotation.set(...r);
+  g.scale.setScalar(y.S);
+  L.forEach((m) => g.add(m));
+  y.head.add(g);
+};
+DRESS.rosette = (y) => {
+  const r = y.m(0xff3b2f, { shade: 0x9a1440 }),
+    c = y.m(0xfff1d8);
+  on(
+    y,
+    [0.4, 0.34, 0.24],
+    [-0.3, 0.75, 0.05],
+    [
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => part(ball(0.085, 7, 5), r, { p: [0.17 * sin((i / 8) * TAU), 0.17 * cos((i / 8) * TAU), 0], s: [1, 1, 0.5], sh: false })), // prettier-ignore
+      part(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 14), c, { r: [PI / 2, 0, 0], sh: false }),
+      ...[-1, 1].map((k) =>
+        part(new THREE.BoxGeometry(0.11, 0.42, 0.03), r, { p: [0.08 * k, -0.34, -0.01], r: [0, 0, 0.18 * k] }),
+      ),
+    ],
+  );
+};
+DRESS.quill = (y) =>
+  on(
+    y,
+    [-0.5, 0.3, 0.05],
+    [0.9, 0.1, 0.55],
+    [
+      part(bladeGeo(1.25, 0.2, 0.18).scale(2, 1, 1), y.m(0xfff8ec, { shade: 0xb9a8e0 }), {}),
+      part(new THREE.CylinderGeometry(0.025, 0.012, 0.45, 5), y.m(0xffc93d), { p: [0, -0.2, 0] }),
+    ],
+  );
+DRESS.curlers = (y) => {
+  const p = y.m(0xff7fb4, { shade: 0xa8205e }),
+    c = y.m(0xfff1d8, { shade: 0xc9a0b8 });
+  on(
+    y,
+    [0, 0.52, -0.22],
+    [-0.5, 0, 0],
+    [
+      ...[-1, 0, 1].flatMap((i) => [0, 1].map((j) => part(new THREE.CylinderGeometry(0.13, 0.13, 0.34, 9), p, { p: [i * 0.3, 0.16 - j * 0.05 - Math.abs(i) * 0.1, 0.12 - j * 0.32], r: [0, 0, PI / 2 + i * 0.5] }))), // prettier-ignore
+      ...[-1, 1].map((k) => part(new THREE.TorusGeometry(0.09, 0.02, 5, 10), c, { p: [k * 0.16, 0.3, 0.1], sh: false })),
+    ],
+  );
 };
 
 // ---------------------------------------------------------------- going down

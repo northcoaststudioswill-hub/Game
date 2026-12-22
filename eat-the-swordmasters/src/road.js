@@ -5,12 +5,13 @@
 // step: low, coming in, high, going out. Sand is under water when it is high, a raft sits on the mud when it is low, and the cliff path
 // is always there and takes twice as long. The thing following you takes a step whenever the water turns.
 // Losing here is not dying. It picks you up, carries you back two places, and looks after something of yours until you come for it.
-import { COAST, isCoast } from './roaddata.js';
+import { isCoast } from './roaddata.js';
 import { MASTERS, TECHS, LESSONS } from './data.js';
 import { land } from './roadsim.js';
 import { TRAITS, claim } from './run.js';
 import { has, habit, newTide } from './tides.js';
 import { mutation } from './forge.js';
+import * as D from './deeds.js';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const rng = (s) => () => {
   let t = (s += 0x6d2b79f5);
@@ -347,7 +348,7 @@ export function meetMaster(sim, run) {
   }
   if ((R.fates || {}).horse === 'spared' && q.who !== 'horse') sim.helpers = ['cavalry'];
   const e = sim.startMaster(q.who, DEPTH[q.leg], B);
-  if (B.open) e.next.range = Math.max(e.next.range, 12);
+  if (B.open && e.next) e.next.range = Math.max(e.next.range, 12);
   sim.mercy = mercy(run);
   if (q.who === 'rest') e.kept = R.kept.slice();
   return e;
@@ -438,4 +439,16 @@ export function mendRoad(R) {
   q.fates = Object.fromEntries(Object.entries(R.fates && typeof R.fates === 'object' ? R.fates : {}).filter(([k, v]) => isCoast(k) && ['ate', 'spared'].includes(v))); // prettier-ignore
   return q;
 }
-void COAST;
+
+// ------------------------------------------------------------------ what the people out here ask about afterwards
+export function heed(d, v) {
+  const e = v.e,
+    to = (k, n = 1) => !!D.add(d, k, n);
+  if (v.k === 'gallop') return to('most_met_gallop', v.n);
+  if (v.k === 'volley') return !e && to('most_volley', v.n);
+  if (v.k === 'delivered') return e.k === 'pen' && e.st === 'broken' && to('feat_returned');
+  if (v.k === 'trod') return to('most_trod', (e.trod = (e.trod || 0) + 1));
+  if (v.k === 'splash') return to('feat_overboard');
+  return false;
+}
+export const unlifted = (run) => !run.road.taken && !!D.add(run.deeds, 'feat_unlifted');

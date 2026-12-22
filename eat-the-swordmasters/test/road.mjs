@@ -2,6 +2,7 @@
 // node test/road.mjs            the checks           node test/road.mjs 24 table   win rates and minutes for each place and master
 import { Sim } from '../src/sim.js';
 import * as Fg from '../src/forge.js';
+import { ROADWANTS } from '../src/roadwants.js';
 import * as R from '../src/road.js';
 import { bot, SKILL, run as hunt } from './bot.mjs';
 import { hunt as pell, beaten } from '../src/run.js';
@@ -37,6 +38,7 @@ export function journey(skill, diff, seed, o = {}) {
           if (v.k === 'left') beaten(run, v.e, v.how);
           if (v.k === 'bite' && v.e.k === 'rest') R.giveBack(sim, run);
           tally(run.deeds, v, p);
+          R.heed(run.deeds, v);
         }
         sim.ev.length = 0;
         sim.step(b());
@@ -70,6 +72,7 @@ export function journey(skill, diff, seed, o = {}) {
         win = fight(() => (boss ? R.meetMaster(sim, run) : R.arrive(sim, run, r)), boss ? q.who : q.region, q);
         if (win && q.kind === 'end') {
           seen.who.rest = 1;
+          R.unlifted(run);
           return { log, tries: Q.taken, done: true, moves, seen, run, sim, names, time: log.reduce((a, l) => a + l.t, 0) };
         }
         if (win && boss) {
@@ -254,12 +257,14 @@ if (process.argv[1].endsWith('road.mjs')) {
       A = {},
       orders = [['spit', 'ring', 'bank'], ['bank', 'spit', 'ring'], ['ring', 'bank', 'spit'], ['spit', 'bank', 'ring'], ['bank', 'ring', 'spit'], ['ring', 'spit', 'bank']]; // prettier-ignore
     let spike = '';
+    const best = {};
     for (const [sk, df] of LEVELS) {
       const rs = many(sk, df, N * 2, (i) => ({ order: orders[i % 6] })),
         d = (A[sk + df] = avg(rs, (r) => r.tries));
       A['t' + sk + df] = avg(rs, (r) => r.log.reduce((a, l) => a + l.t, 0)) / 60;
       rs.forEach((r) => Object.keys(all).forEach((k) => Object.assign(all[k], r.seen[k])));
       const W = {};
+      rs.forEach((r) => ROADWANTS.forEach((q) => (best[q.id] = Math.max(best[q.id] || 0, r.run.deeds[q.key] || 0))));
       rs.forEach((r) => r.log.forEach((l) => ((W[l.rm] = W[l.rm] || [0, 0]), W[l.rm][0]++, (W[l.rm][1] += l.win))));
       for (const k in W)
         if (W[k][0] > 5 && W[k][1] / W[k][0] < (sk === 'good' ? 0.6 : 0.3))
@@ -279,6 +284,12 @@ if (process.argv[1].endsWith('road.mjs')) {
       miss = Object.entries(want).flatMap(([k, L]) => L.filter((q) => !all[k][q]));
     ok('every place, kind of place, master and small person is met', !miss.length, miss.join());
     ok('everything anybody can do happens', ['sank', 'trod', 'flow', 'volley', 'delivered', 'snapped', 'fray', 'moored', 'clank', 'blown', 'backfire', 'gasp', 'splash', 'lean', 'gust', 'land', 'whistled', 'letin', 'letter', 'cue:helper', 'here', 'key'].every((k) => CNT[k]) , ['sank', 'trod', 'flow', 'volley', 'delivered', 'snapped', 'fray', 'moored', 'clank', 'blown', 'backfire', 'gasp', 'splash', 'lean', 'gust', 'land', 'whistled', 'letin', 'letter', 'cue:helper', 'here', 'key'].filter((k) => !CNT[k]).join()); // prettier-ignore
+    const unmet = ROADWANTS.filter((q) => best[q.id] < q.n);
+    ok(
+      'what the people out here ask for can be done, by somebody who was not even trying',
+      !unmet.length,
+      unmet.map((q) => `${q.id} ${best[q.id]}/${q.n}`).join() || JSON.stringify(best),
+    );
     const td = [1, 6, 11].map((t) => many('ok', 'swim', 4, { tide: t }));
     ok(
       'it can be travelled at any tide',

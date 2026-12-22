@@ -1587,7 +1587,7 @@ gl_FragColor=vec4(q,1.);}`,
     $('talk-n').textContent = w
       ? w === 'puppet2'
         ? 'The hand'
-        : (MASTERS[w.replace(/2$/, '')] || { name: w === 'pell' ? 'Pell' : '' }).name
+        : (MASTERS[w.replace(/2$/, '')] || { name: w === 'pell' ? 'Pell' : w === 'rest' ? 'The Rest of You' : '' }).name
       : '';
     $('talk-n').hidden = !w;
     $('talk-n').style.background =

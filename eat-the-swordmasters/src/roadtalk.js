@@ -2,7 +2,10 @@
 import { MASTERS } from './data.js';
 import { TALK, MOMENTS, GIFTS } from './shoretalk.js';
 import { ROADGIFTS } from './roaddata.js';
+import { NAG } from './longtalk.js';
+import { ROADNAG } from './roadwants.js';
 Object.assign(GIFTS, ROADGIFTS);
+Object.assign(NAG, ROADNAG);
 
 // ------------------------------------------------------------------ setting out
 export const FIRST = [
