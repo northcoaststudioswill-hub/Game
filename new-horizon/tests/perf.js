@@ -11,6 +11,8 @@ const ROOT = path.resolve(__dirname, '..'), THREE_JS = path.join(__dirname, 'ven
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.addInitScript(() => { localStorage.setItem('nh.testSink', 'bow'); localStorage.setItem('nh.testBombs', '2'); localStorage.setItem('nh.testCrowd', '1'); });
   // PERF_GFX=0..3 forces a graphics tier (the software renderer otherwise picks Low, which has no post stack)
+  // PERF_MINDS=1 switches the passengers' minds on for the measurement (they are off on calm test nights)
+  if (process.env.PERF_MINDS) await p.addInitScript(() => { localStorage.setItem('nh.testMinds', '1'); });
   if (process.env.PERF_GFX) await p.addInitScript((t) => { localStorage.setItem('nh.gfx', t); }, process.env.PERF_GFX);
   await p.goto('file://' + path.join(ROOT, 'flood-test.html')); await p.waitForTimeout(1800); await p.click('#startBtn'); await p.waitForTimeout(1500);
   const tp = (x, z, dk) => p.evaluate(([x, z, dk]) => { const G = window.__G(), D = window.__DECKS, E = G.ezra; if (E.deck !== dk) { E.m.root.parent.remove(E.m.root); E.deck = dk; D[dk].group.add(E.m.root); window.__api.showDeck(dk); } E.x = x; E.z = z; G.trail.length = 0; }, [x, z, dk]);

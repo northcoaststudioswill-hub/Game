@@ -649,6 +649,66 @@ const CHECKS = [
     if (!(s2.lod.full + s2.lod.mid < full1.full + full1.mid)) return 'cutting the budget did not cut the bodies ' + JSON.stringify([full1, s2.lod]);
     if (typeof s2.syncMs !== 'number' || typeof s2.driveMs !== 'number') return 'the stats hook does not report posing time';
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['minds: beliefs and rumour, stress and steady people, ties at the boats, off on calm nights', async (b) => {
+    // calm test nights leave the section off
+    const p0 = await page(b, 'flood-test.html', { storage: { 'nh.testBombs': '0' } }); await FLOOD.start(p0); await wait(p0, 2500);
+    const off = await p0.evaluate(() => ({ hook: !!window.__minds, live: window.__minds && window.__minds.live(), on: window.__minds && window.__minds.MN().on, mn: window.__G().ents.filter((e) => e.mn).length }));
+    if (!off.hook) return 'no window.__minds hook'; if (off.live || off.on || off.mn) return 'the minds section runs on a calm test night ' + JSON.stringify(off); await p0.close();
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testBombs': '0', 'nh.testMinds': '1' } }); await FLOOD.start(p);
+    await p.waitForFunction(() => window.__minds && window.__minds.MN().on, null, { timeout: 30000 }).catch(() => {});
+    const cast = await p.evaluate(() => { const G = window.__G(), M = window.__minds.MN(); const bad = G.ents.filter((e) => !e.mn || !['nerve', 'self', 'defer', 'fit', 'stress'].every((k) => e.mn[k] >= 0 && e.mn[k] <= 1)).length;
+      const nerves = G.ents.map((e) => e.mn ? e.mn.nerve : 0); return { on: M.on, bad, spread: +(Math.max(...nerves) - Math.min(...nerves)).toFixed(2), rum: (M.rum || []).length, believers: G.ents.filter((e) => e.mn && Object.keys(e.mn.bel).some((k) => e.mn.bel[k] === -1)).length, bonds: (M.bonds || []).length, crewKnow: G.ents.filter((e) => e.mn && e.mn.crew && Object.keys(e.mn.bel).length).length }; });
+    if (!cast.on) return 'the minds section never started with nh.testMinds set'; if (cast.bad) return cast.bad + ' people have no temperament'; if (cast.spread < 0.3) return 'everyone has the same nerve ' + JSON.stringify(cast);
+    if (!cast.rum || cast.believers < 2) return 'no rumour was planted tonight ' + JSON.stringify(cast); if (!cast.bonds) return 'no pairs were made tonight ' + JSON.stringify(cast); if (!cast.crewKnow) return 'the crew know nothing about their own deck';
+    // belief decides the route; an eyewitness sets a rumour right; seeing a shut stair beats what you were told
+    const bel = await p.evaluate(() => { const G = window.__G(), M = window.__minds, st = M.MN().st; M.tune.garble = 0;
+      const free = G.ents.filter((x) => x.state === 'idle' && !x.family && !x.child && !x.warden && !x.director && !x.sc && x.deck === 'C'); const a = free[0], w = free[1], c = free[2]; if (!c) return null; free.forEach((x) => { x.mn.waited = 1; x.mn.crew = false; x.leader = null; });
+      G.ents.forEach((o) => { if ([a, w, c].indexOf(o) < 0 && o.deck === 'C') o.x = o.x > 40 ? 86 : 60; });
+      const out = { a: a.id };
+      // right about every stair but one, which they have heard is flooded (doors and wreckage differ each night, so find a spot and a stair where that matters)
+      const truth = () => { a.mn.bel = {}; window.__api.STAIRS().forEach((S) => { if (S.at.C) a.mn.bel['C' + S.id] = M.open('C', S.id) ? 3 : -3; }); }; a.state = 'go';
+      search: for (const sid of ['S-A', 'S-G', 'S-F']) for (const x of [15, 12, 18, 30, 36, 40, 52, 58, 64]) for (const z of [10, 9.4, 10.6]) { if (!M.open('C', sid)) continue; truth(); a.mn.bel['C' + sid] = -1; a.pref = null; a.mn.mine = 0; a.mn.head = null; a.x = x; a.z = z; out.detour = M.route(a.id); if (out.detour) { out.sid = sid; break search; } }
+      out.mine = a.mn.mine; if (!out.sid) return out; const key = 'C' + out.sid;
+      w.x = a.x + 1; w.z = a.z; w.mn.bel = {}; w.mn.bel[key] = 3; let ok = false; for (let i = 0; i < 12 && !ok; i++) ok = M.pass(w.id, a.id, out.sid, 3); out.told = ok; out.after = a.mn.bel[key]; out.back = M.route(a.id); out.corrected = st.corrected;
+      out.posed = !!(a.mn.talk && w.mn.talk && w.mn.talk.role === 1 && a.mn.talk.role === 0);
+      // hearsay weakens as it travels
+      c.x = 17; c.z = 10; c.mn.bel = {}; a.mn.bel['CS-G'] = -3; ok = false; for (let i = 0; i < 12 && !ok; i++) ok = M.pass(a.id, c.id, 'S-G', -3); out.second = c.mn.bel['CS-G'];
+      w.mn.bel = {}; ok = false; for (let i = 0; i < 20 && !ok; i++) ok = M.pass(c.id, w.id, 'S-G', c.mn.bel['CS-G']); out.third = w.mn.bel['CS-G'];
+      // walking up to a stair that is really shut
+      const S3 = window.__api.STAIRS().find((s) => s.id === 'S-3'); S3.locked = true; const at = S3.at.C; a.mn.bel = { 'CS-3': 1 }; a.pref = 'S-3'; a.mn.mine = 1; a.mn.head = 'S-3'; a.x = at[0] - 2.5; a.z = at[1]; a.state = 'go'; const ww = st.wrongWay;
+      M.think(a.id); out.saw = a.mn.bel['CS-3']; out.pref = a.pref; out.wrongWay = st.wrongWay - ww; S3.locked = false; M.think(a.id); out.sawOpen = a.mn.bel['CS-3']; return out; });
+    if (!bel) return 'no one free on the cabin deck to stage beliefs';
+    if (!bel.detour || bel.detour === bel.sid || !bel.mine) return 'someone told the aft stair is flooded still walks to it ' + JSON.stringify(bel);
+    if (!bel.told || bel.after < 2 || bel.back || !bel.corrected) return 'an eyewitness did not set the rumour right ' + JSON.stringify(bel); if (!bel.posed) return 'the two of them did not turn to each other to talk';
+    if (bel.second !== -2 || bel.third !== -1) return 'news does not weaken as it is passed on ' + JSON.stringify(bel);
+    if (bel.saw !== -3 || bel.pref === 'S-3' || bel.wrongWay !== 1 || bel.sawOpen !== 3) return 'seeing the stair did not change what they believe ' + JSON.stringify(bel);
+    // stress: a nervous person breaks after a blast in the dark; a steady one plants their feet and talks the panic down
+    const nerve = await p.evaluate(() => { const G = window.__G(), M = window.__minds, MN = M.MN(), D = window.__DECKS, st = MN.st;
+      const free = G.ents.filter((x) => (x.state === 'idle' || x.state === 'go') && !x.family && !x.child && !x.warden && !x.director && !x.sc && x.deck === 'C'); free.forEach((x) => { x.mn.waited = 1; x.leader = null; }); const x = free[0], y = free[1], p1 = free[2], p2 = free[3]; if (!p2) return null;
+      const out = {}; x.x = 50; x.z = 10; x.state = 'go'; x.mn.nerve = 0.05; x.mn.stress = 0.1; x.mn.wasP = 0; const powerWas = D.C.powerOut; D.C.powerOut = true; MN.blast.C = MN.now;
+      M.think(x.id); out.rose = x.mn.stress > 0.1; let n = 0; M.tune.snap = 0.2; while (x.state === 'go' && n++ < 40) { MN.blast.C = MN.now; M.think(x.id); } out.broke = x.state; out.snapped = st.snapped; M.tune.snap = 0.47;
+      D.C.powerOut = powerWas; delete MN.blast.C; x.mn.nerve = 0.9; n = 0; while (x.state === 'panic' && n++ < 60) M.think(x.id); out.cameBack = x.state; out.stressAfter = +x.mn.stress.toFixed(2);
+      y.x = 54; y.z = 10; y.state = 'go'; y.mn.nerve = 0.9; y.mn.self = 0.9; y.mn.stress = 0.1; y.mn.anchorCd = 0; [p1, p2].forEach((q, i) => { q.x = 55 + i; q.z = 10.5; q.state = 'panic'; q.mn.wasP = 1; q.mn.stress = 0.8; });
+      window.__minds.tick(0.6); n = 0; while (!(y.state === 'scene' && y.sc && y.sc.kind === 'steady') && n++ < 40) { [p1, p2].forEach((q) => { q.state = 'panic'; }); M.think(y.id); } out.anchor = y.sc && y.sc.kind;
+      n = 0; while (p1.state === 'panic' && p2.state === 'panic' && n++ < 20) { y.sc.t = 0; M.think(y.id); } out.calmed = [p1.state, p2.state]; out.by = p1.mn.steadyBy || p2.mn.steadyBy; out.y = y.id; return out; });
+    if (!nerve) return 'no one free on the cabin deck to stage stress';
+    if (!nerve.rose || nerve.broke !== 'panic' || !nerve.snapped) return 'a blast in the dark did not break a nervous person ' + JSON.stringify(nerve); if (nerve.cameBack !== 'go') return 'a steady person never came back to themselves ' + JSON.stringify(nerve);
+    if (nerve.anchor !== 'steady' || nerve.calmed.indexOf('go') < 0 || nerve.by !== nerve.y) return 'no one stood and talked the panic down ' + JSON.stringify(nerve);
+    // ties: no boat without them, then both get in; and the end screen says so
+    const pair = await p.evaluate(() => { const G = window.__G(), MN = window.__minds.MN(); let ids = MN.bonds.map((q) => [G.byId[q[0]], G.byId[q[1]]]).find((q) => q.every((e) => e.state !== 'escaped' && e.state !== 'lost' && !e.sc)); if (!ids) return null; const a = ids[0], c = ids[1]; a.leader = c.leader = null; a.state = c.state = 'idle'; return [a.id, c.id, MN.bonds.length]; });
+    if (!pair) return 'no pair left to stage the boats';
+    await FLOOD.move(p, pair[0], 61, 15.5, 'A'); await wait(p, 900);
+    const bw = await p.evaluate(([a, c]) => { const G = window.__G(), M = window.__minds, e = G.byId[a]; e.state = 'go'; M.think(a); return { st: e.state, kind: e.sc && e.sc.kind, of: e.sc && e.sc.of, refused: M.MN().st.refused }; }, pair);
+    if (bw.kind !== 'waitboat' || bw.of !== pair[1] || !bw.refused) return 'they went for the boat without their own person ' + JSON.stringify(bw);
+    await wait(p, 1500); if ((await p.evaluate((a) => window.__G().byId[a].state, pair[0])) !== 'scene') return 'they did not keep waiting at the boat';
+    await p.evaluate(([a, c]) => { const G = window.__G(), D = window.__DECKS, o = G.byId[c]; o.m.root.parent.remove(o.m.root); o.deck = 'A'; D.A.group.add(o.m.root); o.x = 60; o.z = 14.5; o.trail.length = 0; o.state = 'go'; window.__minds.tick(0.6); window.__minds.think(a); }, pair); await wait(p, 300);
+    const tg = await p.evaluate(([a, c]) => { const G = window.__G(), M = window.__minds, e = G.byId[a], o = G.byId[c]; return { st: e.state, o: o.state, lead: o.leader, together: M.MN().st.together, notes: window.__people.notes().join(' | ') }; }, pair);
+    if (tg.st === 'scene' || !tg.together || tg.lead !== pair[0]) return 'the pair did not go for the boat together ' + JSON.stringify(tg); if (!/would not get into a boat without/.test(tg.notes)) return 'the end screen does not mention the wait at the boats: ' + tg.notes;
+    // the debug overlay, and what it all costs
+    const cost = await p.evaluate(() => new Promise((res) => { const M = window.__minds; M.debug(true); const t0 = performance.now(); for (let i = 0; i < 600; i++) M.tick(1 / 60); const ms = (performance.now() - t0) / 600; setTimeout(() => { const el = document.getElementById('mnDebug'); const n = el ? el.children.length : -1; M.debug(false); res({ ms: +ms.toFixed(3), labels: n, gone: !document.getElementById('mnDebug') }); }, 400); }));
+    if (cost.ms > 0.5) return 'the minds tick costs ' + cost.ms + ' ms a frame'; if (cost.labels < 0 || !cost.gone) return 'the debug overlay did not come and go ' + JSON.stringify(cost);
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 
