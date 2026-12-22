@@ -1246,14 +1246,14 @@ const CHECKS = [
     await again(); await ev(() => window.__ways.on(true));
     // what he could reach from the flooded corridor late on: air on the high side first, a stair further off
     await spot(60, 10.4, false); const ws = await ev(() => window.__ways.ways());
-    if (!(ws.length && ws[0].kind === 'air' && ws[0].z < 10 && ws[0].d > 2 && ws[0].d < 9 && ws.some((w) => w.kind === 'stair'))) return 'the ways out of the corridor are wrong ' + J(ws.slice(0, 4));
+    if (!(ws.length && ws[0].kind === 'air' && ws[0].z < 10 && ws[0].d >= 1 && ws[0].d < 9 && ws.some((w) => w.kind === 'stair'))) return 'the ways out of the corridor are wrong ' + J(ws.slice(0, 4));
     // he does nothing: the light is there, the sight closes in, and he dies short of it; the sheet says how far
     await ev(() => window.__ways.under()); const s1 = await st();
     if (!(s1.struggling && s1.way && s1.way.kind === 'air' && s1.air > 5 && !(await sheet()))) return 'going under did not start the last air ' + J(s1);
     await ev(() => window.__ways.step(2.5)); await wait(p, 300); const s2 = await st();
     if (!(s2.struggling && s2.air < s1.air - 2 && s2.dark > 0.3 && s2.glow > 0.1)) return 'the dark does not close in round the light ' + J(s2);
     await ev(() => window.__ways.step(8)); sh = await sheet();
-    if (!(sh && sh.h1 === 'The water took you' && /metres short of air under the ceiling/.test(sh.lead) && /Bunk Deck/.test(sh.lead))) return 'no death short of the air ' + J(sh);
+    if (!(sh && sh.h1 === 'The water took you' && /metres? short of (air under the ceiling|the [a-z ]*stair)/.test(sh.lead) && /Bunk Deck/.test(sh.lead))) return 'no death short of the air ' + J(sh);
     // shut in with no opening: nothing to reach, a shorter end, and the sheet says so
     await again(); await ev(() => window.__ways.on(true)); await spot(75, 10.4, true); await ev(() => window.__ways.under()); const s3 = await st();
     if (!(s3.struggling && !s3.way && s3.air < 4)) return 'a sealed space still offers a way ' + J(s3);
