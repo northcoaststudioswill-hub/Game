@@ -40,6 +40,13 @@ import { Opening } from './opening.js';
 import { FirstDay } from './firstday.js';
 import { Dev, DEV_SUFFIX } from './dev.js';
 import { Townsfolk } from './townsfolk.js';
+import { Dressing } from './dressing.js';
+import { Loose } from './loose.js';
+import { SkyLife } from './skylife.js';
+import { Soundscape } from './soundscape.js';
+import { Routines } from './routines.js';
+import { Pets } from './pets.js';
+import { Chatter } from './chatter.js';
 import { Reservoir } from './reservoir.js';
 import { Photos } from './photos.js';
 import { Tags } from './tags.js';
@@ -130,7 +137,7 @@ class Game {
     this.dev = new Dev(this); this.saveKeyBase = SAVE_KEY; // Settings > Developer (js/dev.js)
     this.gilt = new Gilt(this);
     this.ambient = new Ambient(this);
-    this.townsfolk = new Townsfolk(this);
+    this.townsfolk = new Townsfolk(this); this.pets = new Pets(this); this.dressing = new Dressing(this); this.loose = new Loose(this); this.skylife = new SkyLife(this); this.sounds = new Soundscape(this); this.routines = new Routines(this); this.chatter = new Chatter(this);
     this.reservoir = new Reservoir(this);
     this.photos = new Photos(this);
     this.tags = new Tags(this);
@@ -414,7 +421,7 @@ class Game {
     const p = this.player;
     const ok = writeSave({
       v: 1, cp: [p.checkpoint.x, p.checkpoint.y, p.checkpoint.z, p.checkYaw], unlocked: p.unlocked,
-      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), gilding: this.gilding.serialize(), act3: this.act3.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
+      missions: this.missions.s, ents: this.entities.saveState, pg: this.playground.serialize(), goals: this.goals.serialize(), gaps: this.gaps.serialize(), sessions: this.sessions.serialize(), school: this.school.serialize(), lux: this.lux.serialize(), boss: this.boss.serialize(), neon: this.neon.serialize(), tricks: this.tricks.serialize(), runs: this.runs.serialize(), skate: this.skate.serialize(), hoops: this.hoops.serialize(), crown: this.crown.serialize(), gilding: this.gilding.serialize(), act3: this.act3.serialize(), locals: this.locals.serialize(), lore: this.lore.serialize(), spots: this.spots.serialize(), letters: this.letters.serialize(), firstday: this.firstday.serialize(), reservoir: this.reservoir.serialize(), photos: this.photos.serialize(), tags: this.tags.serialize(), diy: this.diy.serialize(), places: this.places.serialize(), pets: this.pets.serialize(), deliveries: this.deliveries.serialize(), districts: this.districts.serialize(),
       bolts: this.boltCount, total: this.combo.total, best: this.bestCombo || 0, hoodie: this.hoodie, hoodies: this.unlockedHoodies || 1, deck: this.deck, sky: this.tod.mode, time: this.playTime,
     }, this.dev?.on ? SAVE_KEY + DEV_SUFFIX : SAVE_KEY); // dev mode saves to its own slot: the real save is never touched
     const el = $('#saveIcon'); if (ok && el) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
@@ -426,7 +433,7 @@ class Game {
     this.missions.load(s.missions);
     if (s.missions && s.missions.galleria === 'done') p.unlocked.sticky = true;
     this.entities.applySave(s.ents);
-    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.hoops.load(s.hoops); this.crown.load(s.crown); this.gilding.load(s.gilding); this.act3.load(s.act3); this.tod.dawn = this.act3.s.step === 'done'; this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places);
+    this.playground.load(s.pg); this.goals.load(s.goals); this.gaps.load(s.gaps); this.sessions.load(s.sessions); this.districts.load(s.districts); this.school.load(s.school, s.missions && s.missions.moe !== 'unseen'); this.lux.load(s.lux); this.boss.load(s.boss); this.neon.load(s.neon); this.tricks.load(s.tricks); this.runs.load(s.runs); this.skate.load(s.skate); this.hoops.load(s.hoops); this.crown.load(s.crown); this.gilding.load(s.gilding); this.act3.load(s.act3); this.tod.dawn = this.act3.s.step === 'done'; this.locals.load(s.locals); this.lore.load(s.lore); this.spots.load(s.spots); this.letters.load(s.letters); this.firstday.load(s.firstday, s.missions && (s.missions.moe !== 'unseen' || s.missions.intro >= 1)); this.deliveries.load(s.deliveries); this.reservoir.load(s.reservoir); this.photos.load(s.photos); this.tags.load(s.tags); this.diy.load(s.diy); this.places.load(s.places); this.pets.load(s.pets);
     this.boltCount = s.bolts || 0; this.combo.total = s.total || 0; this.bestCombo = s.best || 0;
     this.unlockedHoodies = s.hoodies || 1; this.hoodie = s.hoodie || 0; this.kip.setHoodie(HOODIES[this.hoodie]);
     this.playTime = s.time || 0;
@@ -738,7 +745,7 @@ class Game {
     this.gilt.update(dt);
     this.cine.update(dt);
     this.ambient.update(dt);
-    this.townsfolk.update(dt);
+    this.townsfolk.update(dt); this.pets.update(dt); this.dressing.update(dt); this.loose.update(dt); this.skylife.update(dt); this.sounds.update(dt); this.routines.update(dt); this.chatter.update(dt);
     this.reservoir.update(dt);
     this.scenes.update(dt); this.gilding.update(dt); this.works.update(dt); this.act3.update(dt); this.credits?.tick(dt);
     this.photos.update(dt);

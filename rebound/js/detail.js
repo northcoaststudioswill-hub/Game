@@ -171,6 +171,7 @@ export function dressWall(B, mats, { o, t, n, L, H, skip = [], seed = 1, ac = tr
   for (let bay = 0; bay * 4 + 3 <= L + 0.01; bay++) for (let fl = 0; fl * 4 + 3.5 <= H; fl++) {
     const u = bay * 4 + 2, y0 = fl * 4 + 0.715, y1 = fl * 4 + 3.38;
     if (blocked(u - 1.3, u + 1.3, y0 - 0.1, y1 + 0.2)) continue;
+    { const [wx, wy, wz] = P(u, fl * 4 + 2.048, 0); (B.cw.windows ||= []).push({ x: wx, y: wy, z: wz, nx: n.x, nz: n.z }); } // js/dressing.js puts people behind some of them
     add(sill, mats.sill, u, y0 - 0.05, 0.09);
     add(hood, mats.trim, u, y1 + 0.08, 0.07);
     add(key, mats.trim, u, y1 + 0.08, 0.1);

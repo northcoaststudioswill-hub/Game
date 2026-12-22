@@ -555,6 +555,13 @@ const CLIPS = {
     p.sym('arm', -0.55 * k, 0.3, 0.75 * k).sym('fore', -1.5 * k).set('head', 0.05, 0, 0.25 * k).set('chest', -0.05);
     p.hand('B', 'open').s('smile', 0.15).s('brow', 0.3).s('mouth', c.speak * Math.abs(sin(t * 12)) * 0.55);
   },
+  pet(p, t, c) { // down on one knee, one hand going back and forth over somebody's ears
+    basePose(p);
+    const k = Math.min(1, t * 5), w = sin(t * 9);
+    p.s('hipY', -0.4 * k).set('thighL', -1.5 * k, 0, 0.1).set('shinL', 1.5 * k).set('thighR', 0.1 * k, 0, 0.1).set('shinR', 1.65 * k).set('footR', 0.5 * k);
+    p.set('spine', 0.35 * k).set('chest', 0.15 * k).set('head', 0.12 * k, 0, 0.12 * k + w * 0.04).set('armR', -1.0 * k + w * 0.12, 0.25 + w * 0.12, 0).set('foreR', -0.35 * k + w * 0.12).set('armL', -0.5 * k, 0, 0.1).set('foreL', -1.0 * k);
+    p.set('tail1', 0.5, sin(t * 7) * 0.5).set('tail2', 0.3, sin(t * 7 - 0.6) * 0.5).set('tail3', 0.2, sin(t * 7 - 1.2) * 0.5).hand('R', 'open').hand('L', 'loose').s('smile', 1).s('lid', 0.15).s('brow', 0.3);
+  },
   read(p, t, c) { // holding a card up in both hands, head down to read it
     CLIPS.idle(p, t, c);
     p.sym('arm', -0.75, 0.2, -0.45).sym('fore', -1.1).set('head', 0.38, 0, 0).set('chest', 0.1).hand('B', 'grip');

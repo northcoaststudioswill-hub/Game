@@ -259,6 +259,8 @@ export class Builder {
     for (const [mat, all] of this.buckets) {
       const parts = [[], [], [], [], [], [], []];
       for (const g of all) parts[region(g)].push(g);
+      // the city's heavy meshes (every parked car's tyres, say) go in six areas, so what's behind the camera isn't drawn
+      const tri = (l) => l.reduce((a, g) => a + (g.index ? g.index.count : g.attributes.position.count) / 3, 0), city = parts[0]; if (tri(city) > 2400) { const cell = [[], [], [], [], [], []]; for (const g of city) { const b = g.boundingBox, x = (b.min.x + b.max.x) / 2, z = (b.min.z + b.max.z) / 2; cell[(x < -45 ? 0 : x < 48 ? 1 : 2) + (z < 0 ? 0 : 3)].push(g); } parts.splice(0, 1, ...cell); }
       for (const list of parts) {
         if (!list.length) continue;
         const geo = mergeGeos(list); geo.computeBoundingSphere();

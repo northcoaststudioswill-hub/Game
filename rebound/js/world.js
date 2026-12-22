@@ -240,6 +240,9 @@ export function buildWorld(scene, cw, opts = {}) {
   dressSouth(-22, -3, -36, 6.5, TR.teal, 2, [[-20.5, -8.5, 2.5, 6.5]], { top: b2, ...ends(19) });
   dressSouth(3, 22, -36, 8, TR.red, 3, [], { top: b3, ...ends(19) });
   dressSouth(26, 50, -36, 7, TR.cream, 4, [[30.5, 41.5, 3.0, 5.3]], { top: b4, ...ends(24) });
+  // the backs, on the canal side, and the two ends of the row
+  for (const [x0, x1, H, t] of [[-50, -26, 9, TR.cream], [-22, -3, 6.5, TR.teal], [3, 22, 8, TR.red], [26, 50, 7, TR.cream]]) dressWall(B, { ...FM, trim: t }, { o: V3(x1, 0, -50), t: V3(-1, 0, 0), n: V3(0, 0, -1), L: x1 - x0, H, seed: x1 + 90, pipe: false, simple: true });
+  dressWall(B, { ...FM, trim: TR.cream }, { o: V3(50, 0, -36), t: V3(0, 0, -1), n: V3(1, 0, 0), L: 14, H: 7, seed: 61, pipe: false, simple: true }); dressWall(B, { ...FM, trim: TR.cream }, { o: V3(-50, 0, -50), t: V3(0, 0, 1), n: V3(-1, 0, 0), L: 14, H: 9, seed: 62, pipe: false, simple: true });
   // awnings over shopfronts (also bounceable roofs for jumping)
   const awning = (x, z, w, y, mat) => B.ramp(x, z + 0.9, w / 2, 0.9, y, y + 0.5, Math.PI, mat, { uv: 1 });
   awning(-38, -36, 8, 3.2, M.trimRed); awning(36, -36, 10, 3.0, M.trimTeal);

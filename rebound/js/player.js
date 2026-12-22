@@ -1878,6 +1878,7 @@ export class Player {
       const u = F.kind ? F.u : 0, env = F.kind ? smooth(clamp(u / 0.25, 0, 1)) * smooth(clamp((1 - u) / 0.25, 0, 1)) : 0;
       if (F.kind) { k.ctx.fid = F.kind; k.ctx.fidU = u; } k.ctx.fidW = damp(k.ctx.fidW || 0, env, 12, dt); // (the last kind stays while an interrupted one fades out)
     }
+    if (this.petClip && mode === 'foot') clip = this.petClip; // stroking a dog (js/pets.js)
     if (this.cineClip && ON_FOOT(mode) && st !== 'bail') clip = this.cineClip; // a cutscene pose (js/cine.js)
     if (this.hoopClip) clip = this.hoopClip; // hooping at the park court (js/hoops.js)
     k.play(clip, clip === 'bail' ? 0.09 : this._lastClip === 'bail' ? 0.22 : this.cineClip ? 0.25 : 0.12); this._lastClip = clip;
