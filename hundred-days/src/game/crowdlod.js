@@ -10,10 +10,13 @@
  */
 import * as THREE from 'three';
 import { SHADOW_LAYER } from './world.js';
+import { lighten } from './lighten.js';
 
 const MID = 10.5, FAR = 19, SLACK = 1.2; // metres from the camera
 const BOUNDS = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 2); // roomy enough for someone lying down
 const shadowMat = { one: new THREE.MeshBasicMaterial(), two: new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }) };
+// their own depth material: three's shared one is also used by things without bones, and changing over rebuilt its key 25 times a frame
+const skinDepth = new THREE.MeshDepthMaterial({ colorWrite: false });
 const NO_PUSH = 65535;
 
 /** Merge skinned geometries, collapsing vertices closer than `cell`. look: keep normals and colours. */
@@ -57,10 +60,31 @@ function simplify(geos, cell0, { look = false, push = false, fine = null } = {})
   return geo;
 }
 
+/**
+ * Near bodies carry three triangle lists: the full one for a close conversation, one for walking past, one for
+ * across the way (lighten.js makes the lighter two in the background; until then the full list serves).
+ */
+const ERRORS = [0.0006, 0.0018];
+function nearLevels(char) {
+  const fine = char.rig.list.map((b) => (/^(jaw|lid|brow|eye)/.test(b.name) ? 1.8 : b.name === 'head' ? 1.4 : 1));
+  char.thinAt = 0; char.thin = [];
+  for (const m of char.meshes) if (m.geometry.index?.count > 900) lighten(m.geometry, ERRORS, fine, (lists) => {
+    const t = { g: m.geometry, idx: [m.geometry.index, ...lists.map((a) => new THREE.BufferAttribute(a, 1))] };
+    char.thin.push(t); if (char.thinAt) t.g.setIndex(t.idx[char.thinAt]);
+  });
+}
+/** px: metres one screen pixel covers at one metre. The error allowed is always under half a pixel. */
+function setThin(char, d, px) {
+  if (!char.thin) return;
+  const q = d * px, now = char.thinAt, l = q > (now >= 2 ? 0.0037 : 0.0041) ? 2 : q > (now >= 1 ? 0.0015 : 0.0018) ? 1 : 0;
+  if (l === now) return;
+  char.thinAt = l; for (const t of char.thin) t.g.setIndex(t.idx[l]);
+}
+
 function addShadow(char, geo, mat, depth) {
   const m = new THREE.SkinnedMesh(geo, mat);
   m.name = 'shadow'; m.castShadow = true; m.boundingSphere = BOUNDS;
-  if (depth) m.customDepthMaterial = depth;
+  m.customDepthMaterial = depth || skinDepth;
   m.layers.set(SHADOW_LAYER);
   m.bind(char.rig.skeleton, new THREE.Matrix4());
   char.group.add(m);
@@ -84,6 +108,7 @@ function setup(char) {
     if (cloth.length) addShadow(char, simplify(cloth.map((m) => m.geometry), 0.012, { push: true }), shadowMat.two, cloth[0].customDepthMaterial);
   }
   for (const m of char.meshes) m.castShadow = false;
+  if (!char.lod) nearLevels(char);
   return levels;
 }
 
@@ -94,7 +119,8 @@ export function prepareBody(body) {
 }
 
 /** Pick the crowd mesh for a camera distance, with some slack so it doesn't flicker at the border. */
-export function setLevel(body, d) {
+export function setLevel(body, d, px = 0.00086) {
+  if (body.near && body.cur === body.near) setThin(body.near.char, d, px);
   if (!body.levels) return;
   const slack = (l) => (body.level >= l ? -SLACK : 0);
   const l = d > FAR + slack(2) ? 2 : d > MID + slack(1) ? 1 : 0;
@@ -120,3 +146,16 @@ export function move(b) {
 export function updateScene(scene) {
   for (const o of scene.children) if (!o.userData.managed && o.visible) o.updateMatrixWorld();
 }
+
+/**
+ * Draw order for solid things: nearest first whatever they are made of, so what stands behind is never shaded.
+ * (three.js groups by material instead; with a handful of materials the changes cost less than the overdraw.) City
+ * chunks all sit at the origin, so they are measured to their box, once a frame.
+ */
+const from = new THREE.Vector3();
+const near = (o) => { const b = o.geometry.boundingBox, e = o.matrixWorld.elements; return b && !o.isSkinnedMesh && e[12] === 0 && e[14] === 0 ? b.distanceToPoint(from) : Math.hypot(e[12] - from.x, e[13] - from.y, e[14] - from.z); };
+let stamp = 0; const seen = new WeakMap();
+/** Call before each frame is drawn. */
+export function sortFrom(camera) { from.copy(camera.position); stamp++; }
+const depthOf = (i) => { let e = seen.get(i.object); if (!e) seen.set(i.object, (e = { s: -1, d: 0 })); if (e.s !== stamp) { e.s = stamp; e.d = near(i.object); } return e.d; };
+export const nearFirst = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || depthOf(a) - depthOf(b) || a.material.id - b.material.id || a.id - b.id;

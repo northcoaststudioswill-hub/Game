@@ -16,7 +16,7 @@ import { Post } from './post.js';
 import { Ambience } from './ambience.js';
 import { Citizen } from './citizens.js';
 import { Player, FollowCam } from './player.js';
-import { prepareBody, setLevel, pose, move, updateScene } from './crowdlod.js';
+import { prepareBody, setLevel, pose, move, updateScene, sortFrom, nearFirst } from './crowdlod.js';
 import { Input } from './input.js';
 import { Courier } from './courier.js';
 import { Sound } from './audio.js';
@@ -56,6 +56,7 @@ renderer.toneMapping = THREE.CustomToneMapping; // the shared curve in look.js, 
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 if (isMobile) quality.level = 'low';
+renderer.setOpaqueSort(nearFirst);
 const scene = new THREE.Scene();
 scene.matrixWorldAutoUpdate = false; // see updateScene in crowdlod.js
 const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 500);
@@ -747,6 +748,8 @@ function tick(now) {
   for (const e of byDist) e.d = e.c.pos.distanceTo(camPos);
   byDist.sort(nearer);
   let heroes = 0;
+  const px = 2 * Math.tan(camera.fov * Math.PI / 360) / canvas.height; // metres a pixel covers at one metre
+  setLevel(P.body, P.pos.distanceTo(camPos), px);
   frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   for (const { c, d } of byDist) {
     if (!paused || title) {
@@ -758,7 +761,7 @@ function tick(now) {
     const B = c.body, wantNear = heroes < (G.heroCap || 4) && (B.isNear ? d < 9 : d < 6.5);
     if (wantNear) heroes++;
     if (wantNear !== B.isNear && (!wantNear || lodBudget <= 0)) { if (B.setNear(wantNear)) lodBudget = 0.35; }
-    setLevel(B, d);
+    setLevel(B, d, px);
     sph.center.set(c.pos.x, 0.9, c.pos.z);
     const visible = frustum.intersectsSphere(sph);
     const interval = !visible ? 0.25 : d < 8 ? 0 : d < 18 ? 1 / 24 : 1 / 10;
@@ -803,7 +806,7 @@ function tick(now) {
   const gait = P.body.anim.lastRecord?.gait;
   if (gait) { const ph = gait.phase, prev = G._ph ?? ph; if ((prev < 0.5 && ph >= 0.5) || ph < prev) G.sound.step(P.moving === 2); G._ph = ph; } else G._ph = undefined;
   if (!paused) { for (const bh of [6, 18]) if (G._lastHour !== undefined && G._lastHour < bh && G.hour >= bh) G.sound.bell(bh === 6 ? 2 : 3); G._lastHour = G.hour; }
-  updateScene(scene);
+  updateScene(scene); sortFrom(camera);
   G.stats.ms = G.stats.ms * 0.9 + (performance.now() - t0) * 0.1;
   G.post.render(G.sky, { talk: T.on?.plan ? smooth01(T.in) : 0, focus: T.on?.plan ? T.face.distanceTo(camera.position) : 3.5, mist: Math.max(G.weather.level, 1 - Math.min(1, Math.abs(hour - 5.8) / 1.6)) });
   G.ui.after(canvas, camera);

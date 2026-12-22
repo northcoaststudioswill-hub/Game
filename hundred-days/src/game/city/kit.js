@@ -301,7 +301,7 @@ export class Kit {
     g.setIndex(A(ix, 1));
     // bounds of the triangles actually listed, so shadows and fading parts cull on their own
     const box = new THREE.Box3(), v = new THREE.Vector3(); for (let i = 0; i < count; i++) box.expandByPoint(v.fromArray(b.pos, ix[i] * 3));
-    g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 0.3;
+    g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 0.3; g.boundingBox = box;
     return g;
   }
   /** Make the meshes. mats: { plain, plainFade, depth }. Returns the meshes whose parts can fade. */

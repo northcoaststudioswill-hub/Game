@@ -212,6 +212,12 @@ C.opaque_fragment += `
 #endif
 `;
 C.lights_physical_fragment = SURFACE + C.lights_physical_fragment;
+// Lights that throw nothing here cost nothing here: lamps by day or out of reach, the Heartwell's shadow by day, and
+// the sun on faces turned away from it (three.js itself shades and filters shadows for all of them, everywhere).
+C.lights_fragment_begin = C.lights_fragment_begin
+  .replace('( directLight.visible && receiveShadow ) ? getPointShadow(', '( directLight.visible && receiveShadow && pointLightShadow.shadowIntensity > 0.001 ) ? getPointShadow(')
+  .replace('getSunLightInfo( sunLight, directLight );', 'getSunLightInfo( sunLight, directLight );\n\t\tdirectLight.visible = dot( geometryNormal, directLight.direction ) > 0.0 && sunLight.color.r > 0.0004;')
+  .replaceAll('RE_Direct( directLight,', 'if ( directLight.visible ) RE_Direct( directLight,');
 C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
   `${TONE}\nvec3 CustomToneMapping( vec3 color ) { return lhdTone( color * toneMappingExposure ); }`);
 for (const s of Object.values(THREE.ShaderLib)) Object.assign(s.uniforms, SHARED);

@@ -158,7 +158,7 @@ export class District {
     streetEnds(k, this.movers);
     skyline(k, this.movers);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(620, 620), m.ground);
-    ground.rotation.x = -PI / 2; ground.receiveShadow = true; ground.name = 'ground'; g.add(ground);
+    ground.rotation.x = -PI / 2; ground.receiveShadow = true; ground.name = 'ground'; ground.renderOrder = 3; g.add(ground); // under everything: drawn last, so only the stones you see are shaded
     this._drawPlan();
     this.fadeMeshes = k.flush(g, m); // compiled up front with the fading shader; swapped for the cheaper one while nothing fades
     this.movers.flush(g, m); this.leaves.flush(g);
@@ -706,7 +706,7 @@ export class District {
     const lampOn = night > 0.15 ? Math.min(1, (night - 0.15) * 3) : 0;
     const flick = reserve < 0.3 ? (Math.random() < 0.04 ? 0.3 : 1) : 1;
     this.mat.bulb.emissiveIntensity = lampOn * (0.6 + 2.4 * strength) * flick;
-    this.poolMat.opacity = lampOn * 0.55 * strength * flick;
+    this.poolMat.opacity = lampOn * 0.55 * strength * flick; this.pools.visible = this.poolMat.opacity > 0.002;
     // individual lamps failing: a few seconds of stutter near their threshold, then dark
     this.lampsOut = 0;
     let dirty = false;
