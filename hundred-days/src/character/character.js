@@ -96,7 +96,7 @@ export class Character {
 
     // collision proxies, inflated by the clothing worn over them
     this.proxies = buildProxies(M);
-    for (const p of this.proxies) p.cloth = cloth.cloth[p.bone] || 0;
+    for (const p of this.proxies) { p.cloth = cloth.cloth[p.bone] || 0; if (cloth.skirt && cloth.skirt.length > 0.2 * M.H && /^thigh/.test(p.name)) p.drape = 0.018; }
     this._measureTorsoCloth();
     this.armOut = this._armOut();
 

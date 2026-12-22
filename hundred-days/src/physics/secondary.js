@@ -34,9 +34,12 @@ export class SkirtSim {
     const hips = B.hips;
     hips.getWorldQuaternion(qh);
     // legs push the skirt; where a hand rests against it the garment pushout dents the cloth instead
-    if (this.proxies !== ch.proxies) { this.proxies = ch.proxies; this.legs = this.legsOnly = null; } // rebuilt character
+    if (this.proxies !== ch.proxies) { this.proxies = ch.proxies; this.legs = this.legsOnly = this.press = null; } // rebuilt character
     const legs = (this.legs ||= ch.proxies.filter((p) => p.group === 'legL' || p.group === 'legR'));
     const legsOnly = (this.legsOnly ||= legs);
+    // crouching or seated, the cloth lies over the lap where the forearms rest: then they hold it down too
+    const lap = legs.some((p) => /^thigh/.test(p.name) && p.wa.y - p.wb.y < 0.6 * p.wa.distanceTo(p.wb));
+    const press = lap ? (this.press ||= [...legs, ...ch.proxies.filter((p) => /^(hand|foreArm)_/.test(p.name))]) : legs;
     const restDir = rest.copy(down).applyQuaternion(qh); // hanging straight down in the body's frame
     const g = 9.8 * dt * dt;
     const damp = Math.pow(0.12, dt); // velocity retained per frame
@@ -87,7 +90,7 @@ export class SkirtSim {
           const p = k ? st.p2 : st.p1, r = k ? col.r2 : col.r1;
           radial.copy(st.radialOut).multiplyScalar(Math.max(0, r - col.rb));
           const cp = surf.copy(p).add(radial);
-          for (const L of legs) {
+          for (const L of press) {
             closestOnSeg(L.wa, L.wb, cp, c1);
             const rr = L.r + L.cloth + S.clearance * 0.5 + 0.016;
             const d = cp.distanceTo(c1);

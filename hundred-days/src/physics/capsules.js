@@ -62,8 +62,9 @@ export function findContacts(char, { withCloth = true, tolerance = 0.002 } = {})
   const out = [];
   const c1 = new THREE.Vector3(), c2 = new THREE.Vector3();
   for (const [ga, gb] of COLLISION_PAIRS) {
+    const onLap = withCloth && ga.startsWith('arm') && gb.startsWith('leg'); // skirts and coat tails lie between an arm and a raised thigh
     for (const A of G[ga] || []) for (const B of G[gb] || []) {
-      const rr = A.r + B.r + (withCloth ? A.cloth + B.cloth : 0);
+      const rr = A.r + B.r + (withCloth ? A.cloth + B.cloth : 0) + (onLap ? B.drape || 0 : 0);
       const d2 = segSeg(A.wa, A.wb, B.wa, B.wb, c1, c2);
       if (d2 < rr * rr) {
         const d = Math.sqrt(d2);

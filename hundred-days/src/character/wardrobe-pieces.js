@@ -7,7 +7,6 @@ import * as THREE from 'three';
 import { HOLE, holeNorm, wrapPi, V, TAU, PI, curve, sstep, lerp, clamp, bell, shade, finish, band, patch, button, seatOn, wrinkle, Surface, FAR, dn, rbox, sphere, cyl, torus, xf, SCARF, METAL_COLORS } from './garments.js';
 import { TorsoForm } from './form.js';
 
-const closed0 = () => [0, 0];
 /** Cloth and pattern from an item, with a default stuff. */
 const cloth = (it, stuff, key = 'color') => finish(it[key], it.stuff || stuff, key === 'color' ? it.pattern || 'none' : 'none', it.alt || it.trim);
 const plain = (it, stuff, key = 'trim') => finish(it[key], stuff);
@@ -57,7 +56,7 @@ export const PIECES = {
     const hem = F.hOf((ctx.has('trousers') || ctx.has('skirt') ? Y.waist : Y.hips) - 0.02 * H);
     const neck = open ? (th) => 1 - 0.5 * Math.pow(Math.max(0, Math.cos(th)), 5) : 0.99;
     const T = O.torso({ form: F, fin: f, hem, neck, fold: bodice(O, { gather: 0.0026 }), cull: ctx.cover('shirt') });
-    if (!ctx.covered('shirt')) {
+    {
       if (!open && it.collar !== 'low') { // placket
         band(O.C, T.S, (u) => [-0.10, lerp(F.hOf(Y.waist + 0.004 * H), 0.94, u)], 0.019 * H, 22, { ...f, p: 0 }, { side: -1, lift: 0.0016 });
         for (let i = 0; i < 5; i++) button(O.C, T.S, 0, lerp(-1.1, 0.72, i / 4), 0.0034 * H, finish('#efe6d2', 'horn'), 0.003);
@@ -165,7 +164,7 @@ export const PIECES = {
       if (yEnd < Y.knee - 0.06 * H) O.hide('shin_' + sd);
     }
     O.hide('pelvis');
-    if (!ctx.covered('waistline')) {
+    {
       O.waist(F, Y.waist - 0.012 * H, Y.waist + 0.008 * H, { ...shade(f, 0.92), p: 0 }, { lift: 0.0022 });
       if (!far) for (const a of [0.7, -0.7, 2.4, -2.4]) O.pin(F, a, Y.waist - 0.002 * H, 0.003, rbox(0.006 * H, 0.024 * H, 0.003, 0.001), f);
     }
@@ -220,7 +219,7 @@ export const PIECES = {
     const deep = bod ? 0.62 : dbl ? 0.45 : 0.72; // V or scoop at the front
     const neck = bod ? (th) => 0.9 - 0.62 * Math.pow(Math.max(0, Math.cos(th * 0.92)), 2.2) : (th) => 0.97 - (deep + 0.35) * Math.pow(Math.max(0, Math.cos(th)), 3.2);
     const T = O.torso({ form: F, fin: f, hem, neck, fold: bodice(O, { gather: 0.0006, drag: 0.0018 }), skirt: long, cull: ctx.cover('waistcoat') });
-    if (!ctx.covered('waistcoat')) O.bindHoles(T, t);
+    O.bindHoles(T, t);
     band(O.C, T.S, (u) => [u * TAU, neck(wrapPi(u * TAU)) - 0.002], 0.0085 * H, 60, t, { side: -1, lift: 0.0022, closed: true });
     band(O.C, T.S, (u) => [u * TAU, hem(wrapPi(u * TAU)) + 0.003], 0.0075 * H, 56, t, { side: 1, lift: 0.0018, closed: true });
     const topH = neck(0) - 0.12, botH = hem(0) + 0.32;

@@ -35,7 +35,6 @@ export function buildClothing(pb, rig, dna) {
   const outer = (th, h) => (coat || robe) && Math.abs(wrapPi(th)) > (shut ? (h < -1.45 ? 0.86 : 0.32 + 0.9 * Math.min(1, Math.max(0, (h + 0.8) / 1.2))) : h < -0.7 ? 0.86 : 1.22) && h < 0.72 && h > (coat && coat.cut === 'cropped' ? -0.85 : -9);
   const ctx = {
     has, boots: has('boots'), over: coat || robe, sleeveless: has('shirt')?.sleeve === 'none', capeForm: null,
-    covered: () => false,
     cover: (layer) => {
       if (!coat && !robe && !(layer === 'shirt' && vest)) return null;
       return (th, h) => outer(th, h) || (layer === 'shirt' && vest && h > -0.85 && h < (vest.cut === 'bodice' ? 0.05 : -0.3) + 0.5 * Math.min(1, Math.abs(wrapPi(th))) && holeNorm(th, h) > 1.45);
@@ -47,7 +46,7 @@ export function buildClothing(pb, rig, dna) {
     PIECES[type](O, item, ctx);
     if (type === 'cape') ctx.capeForm = O.capeForm;
   }
-  const out = { hidden: O.hidden, cloth: O.cloth, skirt: O.skirt, scarf: O.scarfTails || null, cane: !!O.cane, bag: !!O.bagged || has('belt')?.lantern === 'yes', wallet: null };
+  const out = { hidden: O.hidden, cloth: O.cloth, skirt: O.skirt, scarf: O.scarfTails || null, cane: !!O.cane, bag: !!O.bagged || has('belt')?.lantern === 'yes' };
   // the Heartwell's spark: a glass set in the clothes over the breastbone
   {
     const T = O.lens || O.mid || O.inner, S = T.S, a = has('scarf') ? 0.62 : 0, h = has('cravat') ? -0.12 : has('armor') ? -0.1 : cape && cape.style === 'shawl' ? 0.3 : 0.22;

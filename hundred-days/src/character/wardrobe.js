@@ -100,7 +100,7 @@ export const HAND_DRESSED = {
     g('shirt', '#efe6d2', '#b8925a', { collar: 'high', fit: 'fitted' }),
     g('waistcoat', '#6a3558', '#c49a5a', { cut: 'fitted', pattern: 'herring', alt: '#542745' }),
     g('trousers', '#4a2b42', '#38202f', { fit: 'fitted' }),
-    g('jacket', '#175c64', '#c49a5a', { cut: 'courier', cuffs: 'deep', cuff: '#6a3558', trim2: '#c49a5a', buttons: '#d0a660' }),
+    g('jacket', '#134e56', '#c49a5a', { cut: 'courier', cuffs: 'deep', cuff: '#6a3558', trim2: '#c49a5a', buttons: '#d0a660' }),
     g('belt', '#5a3a24', '#d0a660'),
     g('boots', '#6b4128', '#3f2718', { height: 'knee', cuff: 'yes', fasten: 'buckles' }),
     g('scarf', '#f0694c', '#ffd9a0', { style: 'long' }),
