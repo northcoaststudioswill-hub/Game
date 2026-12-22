@@ -145,7 +145,9 @@
     if (U.menuOpen && U.paused && !U._pauseBack && U.menuFns && U.menuFns.tt && document.querySelector('#menu [data-go="r"]')) { SC.audio.sfx('ui'); U.unpause(); return; }   // B on the pause page resumes (its 'b' is the notebook)
     if (U.menuOpen && U.menuFns) { const k = ['x', 'b', 'r'].find(q => U.menuFns[q] && document.querySelector('#menu [data-go="' + q + '"]')); if (k && !U.noBack) { SC.audio.sfx('ui'); U.menuFns[k](); } else if (!k && U.menuFns.pm) { SC.audio.sfx('ui'); U.menuFns.pm(); } return; }
     if (U.cineOn && !U.dlg && !U.pg) { SC.cine.skip(); return; }
-    if (U.dlg && !U.dlg.choosing) U.tap(); else if (U.pg) U.tap();
+    // a choice with a way out ("Not tonight."): B or ESC takes it; a choice without one has to be made
+    if (U.dlg && U.dlg.choosing) { const k = U.dlg.lines[U.dlg.i].choices.findIndex(c => c.back && (!c.when || c.when())); if (k >= 0) U.pick(k); return; }
+    if (U.dlg) U.tap(); else if (U.pg) U.tap();
   };
   /* the shoulder buttons in a page with tabs (the notebook): the next tab along, or the one before */
   U.tab = function (d) {

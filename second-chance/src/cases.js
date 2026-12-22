@@ -126,7 +126,7 @@
         { who: 'teddy', text: tab() ? 'The tab stands at ' + tab() + '. I mention it only so you know I can count.' : 'You haven\'t needed me yet. I\'m patient. It\'s my best quality, and my worst.', choices: [
           smart('"Don\'t you have a home to go to?"', [{ who: 'teddy', face: 'smirk', text: 'Several. They\'re all very quiet. You, on the other hand, attract gunfire.' }]),
           straight('"Why are you really out here, Teddy?"', [{ who: 'teddy', text: 'Because a dead man walked past my window on Friday and I want to know how it ends. Is that so strange?' }]),
-          { label: '"Not tonight."', lines: [{ who: 'teddy', text: 'Of course. The car is never far.' }] }] }];
+          { label: '"Not tonight."', back: true, lines: [{ who: 'teddy', text: 'Of course. The car is never far.' }] }] }];
     U.say(lines);
   }
 

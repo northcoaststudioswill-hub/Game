@@ -725,7 +725,7 @@
   S.cineNell = meetNell; S.cineOtis = () => otisFirst();   // for the tests
   function nellIdle() {
     if (F.debrief && !F.sunday) { U.say([{ who: 'nell', text: 'Ready for Sunday? Whatever you\'ve left undone tonight stays undone.', choices: [
-      { label: '"Let\'s do Sunday."', fn: () => { S.toSunday = true; }, lines: [{ who: 'nell', text: 'Get some sleep, then. Or whatever it is you do now.' }] }, { label: '"Not yet."', lines: [{ who: 'nell', text: 'I\'ll be here. I\'m always here.' }] }] }], () => { if (S.toSunday) { S.toSunday = false; sunday(); } }); return; }
+      { label: '"Let\'s do Sunday."', fn: () => { S.toSunday = true; }, lines: [{ who: 'nell', text: 'Get some sleep, then. Or whatever it is you do now.' }] }, { label: '"Not yet."', back: true, lines: [{ who: 'nell', text: 'I\'ll be here. I\'m always here.' }] }] }], () => { if (S.toSunday) { S.toSunday = false; sunday(); } }); return; }
     U.say([{ who: 'nell', text: F.debrief ? SC.pick(['Sunday, Dez. Get some sleep. Or whatever it is you do now.', 'I\'ll find Hask. You find a way to stop being in the papers.']) :
       F.word ? 'You\'ve got the word? Then stop drinking my coffee and go use it.' : F.knocked ? 'A word? Ask in the market. Everything under those arches is for sale, including the truth if you catch it on a good day.' :
         SC.pick(['Front door\'s for the hungry, Dez. Deliveries go round the side. They always do.', 'Go on. I\'m timing you.']) }]);
@@ -851,7 +851,7 @@
       { label: '"Your name\'s on a list, Tommy. Typed."', when: () => F.c_list && !S.tp.list, fn: () => { S.tp.list = 1; S.tp.n = (S.tp.n || 0) + 1; }, lines: () => [{ who: 'tommy', text: 'Mother keeps all our names. So none of us gets lost.' }, { who: 'hero', text: 'She keeps them so she knows how many to ship.' }, next()] },
       { label: '"I counted the crates in the crypt. Sixty. With air holes."', when: () => F.c_crates && !S.tp.crates, fn: () => { S.tp.crates = 1; S.tp.n = (S.tp.n || 0) + 1; }, lines: () => [{ who: 'tommy', face: 'shock', text: '...Air holes?' }, next()] },
       { label: '"Your aunt Mags still keeps your seat at the Lethe."', when: () => !S.tp.mags, fn: () => { S.tp.mags = 1; S.tp.n = (S.tp.n || 0) + 1; }, lines: () => [{ who: 'tommy', face: 'hurt', text: 'Aunt Mags. She does the crossword in pen. She says pencil is for people who expect to be wrong.' }, next()] },
-      { label: '"Never mind."', lines: () => [] }] });
+      { label: '"Never mind."', back: true, lines: () => [] }] });
     const next = () => (S.tp.n || 0) >= 2 && S.tp.list ? { who: 'tommy', face: 'hurt', text: 'I\'ll go to my aunt\'s. Tonight. Don\'t tell Mother.', fn: () => { S.tp.done = true; } } : ask();
     U.say([{ who: 'tommy', text: 'Bread\'s for the chapel, mister.' }, ask()], () => {
       pl.control = true;
@@ -2527,7 +2527,7 @@
   function openWagers(back) {
     const avail = WAGERS.filter(w => w.night ? w.night() : W.areaId !== 'block' && (w.id === 1 || F['wager_' + (w.id - 1)]));
     U.say([{ who: 'clerk', text: F.wager_seen ? 'Another wager, Mr. Calloway?' : 'I keep a small book on the side, Mr. Calloway. Wagers. I name the terms; if you meet them, I pay. If you do not, I simply write it down.', fn: () => { F.wager_seen = 1; },
-      choices: avail.map(w => ({ label: (F['wager_' + w.id] ? '(Won) ' : '') + w.name + ': ' + w.terms, fn: () => { S.wagerPick = w; } })).concat([{ label: '"Not tonight."', fn: () => { S.wagerPick = null; } }]) }], () => {
+      choices: avail.map(w => ({ label: (F['wager_' + w.id] ? '(Won) ' : '') + w.name + ': ' + w.terms, fn: () => { S.wagerPick = w; } })).concat([{ label: '"Not tonight."', back: true, fn: () => { S.wagerPick = null; } }]) }], () => {
       const w = S.wagerPick; S.wagerPick = null; if (!w) { back(); return; } startWager(w);
     });
   }

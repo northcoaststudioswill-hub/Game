@@ -1234,7 +1234,7 @@
   function openFWagers(back) {
     const avail = FWAGERS.filter(w => w.id === 1 || F['fw_' + (w.id - 1)]);
     U.say([{ who: 'clerk', text: F.fw_seen ? 'Another wager, Mr. Calloway?' : 'I keep a small book on the side, Mr. Calloway. Wagers. I name the terms; if you meet them, I pay. If you do not, I simply write it down. Dead men are such reliable debtors.', fn: () => { F.fw_seen = 1; },
-      choices: avail.map(w => ({ label: (F['fw_' + w.id] ? '(Won) ' : '') + w.name + ': ' + w.terms, fn: () => { S.wagerPick = w; } })).concat([{ label: '"Not tonight."', fn: () => { S.wagerPick = null; } }]) }], () => {
+      choices: avail.map(w => ({ label: (F['fw_' + w.id] ? '(Won) ' : '') + w.name + ': ' + w.terms, fn: () => { S.wagerPick = w; } })).concat([{ label: '"Not tonight."', back: true, fn: () => { S.wagerPick = null; } }]) }], () => {
       const w = S.wagerPick; S.wagerPick = null; if (!w) { back(); return; } startWager(w);
     });
   }

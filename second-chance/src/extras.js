@@ -94,7 +94,7 @@
     U.say([{ who: 'nell', text: 'Kestrel. Rush job, Dez, if you\'ve got legs left: ' + r.drops.map(d => d[2]).join(', then ') + '. ' + r.limit + ' seconds, door to door. Under ' + r.par + ' and there\'s a bonus.' },
       { who: 'nell', text: best ? 'Your best on that run is ' + fmtT(best) + '. Don\'t let it go to your head. Your head\'s done enough.' : 'Clock starts when you hang up. Don\'t stop to chat. You always stop to chat.', choices: [
         { label: 'Hang up and run.', fn: () => { rush = { r, i: 0, t: 0, go: false, count: 3 }; } },
-        { label: '"Not tonight, Nell."', fn: () => { rush = null; } }] }], () => {
+        { label: '"Not tonight, Nell."', back: true, fn: () => { rush = null; } }] }], () => {
       if (!rush) return; const el = timerDom(); el.style.display = 'block'; SC.audio.sfx('blip');
       let n = 3; const tick = () => { if (!rush) return; if (n > 0) { el.textContent = r.title + ' · ' + n; SC.audio.sfx('blip'); n--; setTimeout(tick, 600); } else { rush.go = true; SC.audio.sfx('clue'); showDrop(); } }; tick();
     });
