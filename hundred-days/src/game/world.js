@@ -878,5 +878,6 @@ export class District {
     }
     // the dithering shader is only used while something is fading (discard costs early depth tests)
     if (active !== this._fading) { this._fading = active; for (const m of this.fadeMeshes) m.material = active ? this.mat.plainFade : this.mat.plain; }
+    this.quarter?.updateFades(dt, cam, focus, snap);
   }
 }

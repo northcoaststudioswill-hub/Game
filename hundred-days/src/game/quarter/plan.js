@@ -8,6 +8,11 @@
  * It is laid out here in (u, z): u metres west of the Heartwell (u = -x), z south. PADS are the floors; from them
  * two grids are made once: how far each spot is from the nearest edge (walls, drops and water alike, which is
  * all that collision needs), and the height of the ground there (for the camera, wherever it may go).
+ *
+ * For climbing: `District.floor(x, z)`, `inWalkable`, `resolve`, `los` and `path` are the calls to rely on; floors have one
+ * height per spot, so anything above them (roofs, ledges) is not in the grids. What could be climbed is listed, in world
+ * coordinates, in Quarter.climbs (written by town.js): { kind: 'ladder'|'pipe'|'rope'|'roof'|'ledge', x, z, yaw (the
+ * way the wall looks), y0, y1, w? }. House roofs are in Quarter.solids (h is the ridge).
  */
 export const LOW = -2.6, HIGH = 2.2, CANAL = -1.2;
 export const U0 = 44, U1 = 106, Z0 = -22, Z1 = 24;

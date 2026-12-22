@@ -35,13 +35,13 @@ class Works extends Movers {
 export class Quarter {
   constructor(world) {
     this.world = world; this.group = new THREE.Group(); this.group.name = 'low water'; world.group.add(this.group);
-    this.obstacles = []; this.solids = []; this.props = [{ caps: [], fade: 1 }]; this.stations = []; this.gatherings = []; this.doors = []; this.homes = {};
+    this.obstacles = []; this.solids = []; this.props = [{ caps: [], fade: 1 }]; this.stations = []; this.gatherings = []; this.doors = []; this.homes = {}; this.climbs = [];
     this.down = 0; // the bridge: 0 raised, 1 down
     this.level = 1; // water in the lock chamber: 0 the basin's, 1 the canal's
     this.tide = 0; this.low = LOW - 0.72; this.engine = null; this.fire = 1; this.time = 0;
     this.U = { uGlow: { value: new Float32Array(32) }, uFade: { value: new Float32Array(128).fill(1) }, uMove: { value: Array.from({ length: 40 }, () => new THREE.Matrix4()) } };
     this.plan = new Plan();
-    const k = (this.k = new Kit()); k.rng = makeRng(2027); k.smokes = []; k.leaves = new Leaves(77); k.lite = false;
+    const k = (this.k = new Kit()); k.rng = makeRng(2027); k.smokes = []; k.stopped = []; k.leaves = new Leaves(77); k.lite = false;
     this.movers = new Works(this.U.uMove.value);
     this.parts = buildTown(this); this.lamps = this.parts.lamps;
     this._finish(k); this._waters(); this._places();
@@ -56,12 +56,26 @@ export class Quarter {
     const depth = (m) => { const c = m.clone(); c.customProgramCacheKey = m.customProgramCacheKey; const was = m.onBeforeCompile; c.onBeforeCompile = (sh, r) => { was(sh, r); Object.assign(sh.uniforms, this.U); }; return c; };
     this.mat = { plain: own(cityMaterial(surf)), plainFade: own(cityMaterial(surf, { fade: true })), move: own(cityMaterial(surf, { move: true })), depth: W.depth, moveDepth: depth(W.moveDepth) };
     this.far = new THREE.Group(); this.far.name = 'low water, inner'; this.group.add(this.far); this.far.matrixAutoUpdate = false; this.group.matrixAutoUpdate = false;
-    k.flush(this.group, this.mat);
+    this.fadeMeshes = k.flush(this.group, this.mat);
     for (const m of [...this.group.children]) if (/^(solid|fade):(basin|lane)/.test(m.name)) this.far.add(m); // shadows stay: they are only drawn near the player
     this.movers.flush(this.group, this.mat); const leaves = k.leaves.flush(this.group); leaves.frustumCulled = true;
     this.floor_ = floors(this.plan); this.group.add(this.floor_);
     const bed = new THREE.Mesh(new THREE.PlaneGeometry(61, 80).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#1d2320', roughness: 1 })); bed.position.set(-77.6, -4.45, 0); bed.updateMatrix(); bed.matrixAutoUpdate = false; this.group.add(bed);
-    this.smokes = k.smokes;
+    this.smokes = k.smokes; this._hands(k.stopped); this._sign(this.sign);
+  }
+  /** The nineteen clocks' hands: ten past four until they are wound, and after that nineteen opinions. */
+  _hands(list) {
+    const g = new THREE.PlaneGeometry(1, 1).translate(0, 0.42, 0.02), m = (this.hands = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: '#1d1814', roughness: 0.8 }), list.length * 2)); this.clocks = list; m.name = 'hands'; this.far.add(m); this._tell(null);
+  }
+  _tell(hour) {
+    this.clocks.forEach(({ m, R }, i) => { const h = hour === null || (this.wound === 1 && i) ? 4 + 10 / 60 : hour + ((i * 7.3) % 1.7) - 0.85; [[0.5, 0.12, h / 12], [0.8, 0.08, h % 1]].forEach(([L, w, a], j) => this.hands.setMatrixAt(i * 2 + j, T4.copy(m).multiply(R4.makeRotationZ(-a * Math.PI * 2)).scale(V3.set(R * w, R * L, 1)))); });
+    this.hands.instanceMatrix.needsUpdate = true; this.hands.computeBoundingSphere();
+  }
+  /** Painted, and painted over, and painted again. */
+  _sign({ u, y, z, w, h }) {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#33443f'; g.fillRect(0, 0, 1024, 80); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${i % 2 ? '20,24,22' : '120,130,110'},0.09)`; g.fillRect((i * 173) % 1024, (i * 37) % 80, 90 + (i * 29) % 160, 3 + i % 5); }
+    g.font = '600 37px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const [dx, col] of [[2, 'rgba(120,60,40,0.55)'], [0, '#dccfa6']]) { g.fillStyle = col; g.fillText('IF YOU ARE SHORT SAY SO · IF YOU ARE NOT, HUSH AND PASS IT', 512 + dx, 42 + dx, 990); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 })); m.position.set(-u, y, z); m.name = 'law'; this.far.add(m); m.updateMatrix(); m.matrixAutoUpdate = false;
   }
   _waters() {
     const m = waterMaterial(); this.water = {};
@@ -82,6 +96,14 @@ export class Quarter {
     this.k.at(x, y, z, yaw, () => { d.mover = this.movers.add(this.k, [0, 0, 0], 'free', (q) => doorLeaf(q, look)); });
     b.door = d; this.doors.push(d); this.homes[name] = b;
   }
+  /** caps: capsules [u, y, z, u, y, z, r]; returns the number its parts are built with. */
+  prop(caps) {
+    const list = caps.map(([a, y0, z0, b, y1, z1, r]) => ({ ax: -a, ay: y0, az: z0, ex: a - b, ey: y1 - y0, ez: z1 - z0, r })), c = list[0]; let reach = 0;
+    for (const q of list) reach = Math.max(reach, Math.hypot(q.ax - c.ax, q.az - c.az) + q.r, Math.hypot(q.ax + q.ex - c.ax, q.az + q.ez - c.az) + q.r);
+    this.props.push({ caps: list, x: c.ax, z: c.az, reach, fade: 1, thin: list.every((q) => q.r < 0.35) }); return this.props.length - 1;
+  }
+  /** The same fading as the plaza's, for this side's things. */
+  updateFades(dt, cam, focus, snap) { if (cam.x > -50 || cam.x < -500) return; const f = (this.fader ||= { focus: new THREE.Vector3(), props: this.props, fades: this.U.uFade.value, lamps: [], fadeMeshes: this.fadeMeshes, mat: this.mat }); f.fadeLevels = this.world.fadeLevels; this.world.constructor.prototype.updateFades.call(f, dt, cam, focus, snap); }
   seat(x, z, yaw, y, group) { const f = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), pos = new THREE.Vector3(x, y, z); this.stations.push({ id: `low:${group}${this.stations.length}`, kind: 'seat', group, pos, yaw, seatY: y + 0.465, approach: pos.clone().addScaledVector(f, 0.36), occupant: null, zone: 'low' }); }
   crateSeat(u, z, yaw, y, group) { this.seat(-u, z, yaw, y, group); this.stations.at(-1).seatY = y + 0.455; }
   stand(u, z, yaw, group) { const pos = new THREE.Vector3(-u, this.plan.floor(-u, z), z); this.stations.push({ id: `low:${group}`, kind: 'stand', group, pos, yaw, approach: pos.clone(), occupant: null, zone: 'low' }); }
@@ -170,6 +192,8 @@ export class Quarter {
     for (let s = 12; s < 28; s++) { let n = 0, c = 0; for (const l of this.lamps) if (l.slot === s) { n += l.lit; c++; } g[s] = c ? (n / c) * lampOn * (0.45 + 0.4 * wind) * (0.94 + 0.06 * Math.sin(t * 5 + s)) : 0; }
     if (this.signal !== undefined) g[11] = this.signal;
     const burn = (this.fire = this.heat ?? (hour > 6 && hour < 20 ? 1 : 0.35)); g[FIRE] = burn * (0.75 + 0.14 * Math.sin(t * 7.3) + 0.1 * Math.sin(t * 17.1)); flow.uFire.value = g[FIRE] * (0.15 + 0.5 * night); g[ALWAYS] = 0.12 + night * 0.9;
+    const nm = this.G?.campaign?.S.names; this.wound = nm === 'said' ? 2 : nm === 'sent' ? 1 : 0; const told = this.wound ? Math.floor(hour * 30) / 30 + this.wound * 100 : -1; if (told !== this._told && this.far.visible) { this._told = told; this._tell(this.wound ? hour : null); }
+    P.boats.coal.u = day > 68 ? 400 : 84.4; // there comes a morning when it isn't there
     // boats ride what they float on
     for (const [n, b] of Object.entries(P.boats)) { const lv = b.level ?? (n === 'cargo' ? y.canal : y.basin), w = t * 0.7 + b.id; T4.makeRotationFromEuler(E3.set(0.012 * Math.sin(w * 1.3), b.yaw, 0.02 * Math.sin(w))).setPosition(-b.u, lv + 0.32 + 0.02 * Math.sin(w * 1.7), b.z); b.out.copy(T4); }
     for (const m of P.gates.upper) this._gate(m, this.gates?.upper || 0); for (const m of P.gates.lower) this._gate(m, this.gates?.lower || 0);
@@ -183,4 +207,4 @@ export class Quarter {
   dress(camera) { this._show(camera); }
   ground(x, z) { return { y: this.plan.floor(x, z), n: UP }; }
 }
-const E3 = new THREE.Euler(0, 0, 0, 'YXZ');
+const V3 = new THREE.Vector3(), E3 = new THREE.Euler(0, 0, 0, 'YXZ');
