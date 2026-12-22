@@ -413,7 +413,8 @@ export const FIRSTS = {
   mk: ['They are after it', 'Parry that blow for it, or let it learn'],
 };
 export const LOST = [
-  '*You wake at the edge of the room. It is sitting beside you. It has put a stone on your scarf so that you would not blow away.*',
+  '*You wake at the edge of the room. It is sitting beside you.*',
+  'It has put a stone on your scarf so that you would not blow away.',
 ];
 
 // ================================================================ a lesson, while it is going on

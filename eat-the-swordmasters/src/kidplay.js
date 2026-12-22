@@ -23,7 +23,7 @@ VOICES.kid = { f: 880, r: 12.8, w: 'triangle', sz: 2.0, rng: 7, q: 6, k: 'clack'
 const PITCH = [880, 659, 523, 415],
   MOUTH = [2.0, 1.7, 1.45, 1.25];
 const CSS = `#kd-say,#kd-side{position:fixed;left:0;top:0;z-index:9;pointer-events:none;opacity:0;font-weight:700;width:max-content}
-#kd-say{font:400 20px Dela,Impact;color:#fff;-webkit-text-stroke:5px #1d2a8a;paint-order:stroke fill;white-space:nowrap}#kd-say.aside{font:700 16px Familjen,sans-serif;-webkit-text-stroke:0;color:var(--ink);background:#d3ecff;border:3px solid var(--ink);padding:2px 11px 3px;max-width:min(300px,80vw);white-space:normal}
+#kd-say{font:400 20px Dela,Impact;color:#fff;-webkit-text-stroke:5px #1d2a8a;paint-order:stroke fill;max-width:88vw;text-align:center;text-wrap:balance}#kd-say.aside{font:700 16px Familjen,sans-serif;-webkit-text-stroke:0;color:var(--ink);background:#d3ecff;border:3px solid var(--ink);padding:2px 11px 3px;max-width:min(300px,80vw);white-space:normal}
 body[data-kl]:not([data-kl=duel]) #boss{display:none}body[data-kl]:not([data-kl=duel]) #ban{top:auto;bottom:27%}body[data-kl] #prog{display:none}
 #kd-side{background:var(--cream);border:3px solid var(--ink);font-size:16px;padding:3px 12px;max-width:min(260px,60vw)}
 #kd-say.on,#kd-side.on{opacity:1;animation:fi .1s}
@@ -732,7 +732,7 @@ export class Kid {
       sim.kid = Kf.make(K.party(k), run.kid);
       sim.kid.x = sim.p.x - 1.4;
       sim.kid.z = sim.p.z + 0.4;
-      if (run.fell === 1) this.c.later(() => this.c.fighting() && this.say(T.LOST[0].slice(1, -1).split('. ')[1], null, 1), 900);
+      if (run.fell === 1) this.c.later(() => this.c.fighting() && this.say(T.LOST[1], null, 1), 900);
     }
   }
   rig0() {
@@ -1172,7 +1172,7 @@ export class Kid {
       if ((L.over -= DT) <= 0) this.leave();
       return;
     }
-    if (L.e && L.id !== 'hit' && L.id !== 'parry') L.e.hp = L.e.max;
+    if (L.e && L.id !== 'hit' && L.id !== 'parry') ((L.e.hp = L.e.max), (L.e.post = 0)); // it is only a post
     if (L.joy > 0 && (L.joy -= DT) <= 0) L.e.act = null;
     if (L.joy > 0) L.e.cool = max(L.e.cool, 0.5);
     if (L.id === 'show') {
