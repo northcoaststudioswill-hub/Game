@@ -314,6 +314,74 @@ Where a line names a button, say "the button"; the caption shows the right one f
 | `crown_win_7` | Gully | Seven hoops, three heats, one bird beaten. I'll allow it. SQUAWK. |
 | `crown_win_8` | Fig | Not bad, for someone who needs ramps. |
 
+## The Galleria reopens
+
+24 lines, about 277 words.
+
+### Penny turns the power on
+
+| id | who | line |
+|---|---|---|
+| `mall_meet_1` | Penny | Beep. YOU. You broke my floor. |
+| `mall_meet_2` | Penny | ...And when you did, something in the basement went CLUNK. And the lights came on. |
+| `mall_meet_3` | Penny | Nine years I've walked round this place with a torch. Look. |
+| `mall_meet_5` | Penny | He never left either. We've been passing pretzels under the shutter. |
+| `mall_meet_6` | Kip | You could open ALL of it. |
+| `mall_meet_7` | Penny | With what? It's eighty bolts just to get the hat people to pick up the phone. |
+| `mall_meet_9` | Penny | Beep. I've put the prices on easels. No pressure. ...Some pressure. |
+
+### Hat Trick
+
+| id | who | line |
+|---|---|---|
+| `mall_hats_2` | Brim | A head without a hat is just a neck with ideas. |
+| `mall_hats_3` | Brim | Try anything. Please don't try everything. |
+
+### Round Things
+
+| id | who | line |
+|---|---|---|
+| `mall_round_2` | Orla | We paint balls. That is the whole shop. I have waited NINE YEARS for a ball. |
+| `mall_round_3` | Orla | Oh, look at her. Oh, she's PERFECT. Does she hold still? She doesn't, does she. |
+
+### Sole Mates
+
+| id | who | line |
+|---|---|---|
+| `mall_shoes_2` | Lacey | I can hear what those shoes have been through. They're telling me everything. |
+| `mall_shoes_3` | Lacey | Sit. No, don't sit. You're not a sitter. Stand and point. |
+
+### VHS Vault
+
+| id | who | line |
+|---|---|---|
+| `mall_tapes_2` | Reel | Welcome back. You have one tape overdue. It has been nine years. The fee is... let's not. |
+| `mall_tapes_3` | Reel | Put one of these in and the whole WORLD goes funny. In a good way. |
+
+### Afterglow
+
+| id | who | line |
+|---|---|---|
+| `mall_glow_2` | Ember | Everybody leaves something behind. Might as well be gorgeous. |
+| `mall_glow_3` | Ember | Fast is good. Fast and PURPLE is better. |
+
+### Arcadia
+
+| id | who | line |
+|---|---|---|
+| `mall_arcade_2` | Token | They told me games were a phase. I kept every one of these plugged in. My electric bill is a phase. |
+| `mall_arcade_3` | Token | Boing Hotel. Nobody's ever beaten the Night Manager. Fifteen hundred. Go on. |
+
+### Attention, shoppers
+
+| id | who | line |
+|---|---|---|
+| `mall_all_1` | Penny | Seven shops. I counted. Then I went round and counted again. |
+| `mall_all_2` | Kip | Go on, then. Say it. |
+| `mall_all_4` | Penny | Attention, shoppers. The Gutterglow Galleria is now... The Galleria is OPEN. |
+| `mall_all_5` | Penny | Nine years I've been practising that. My beep's gone all wobbly. |
+| `mall_all_6` | Penny | Here. It's my spare. You'd make a TERRIBLE guard. |
+
 ## Act 3 and the ending
 
 Lines in brackets are captions, not speech, so they aren't listed. Pauses ("...") stay silent.

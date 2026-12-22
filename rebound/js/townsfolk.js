@@ -246,6 +246,7 @@ export class Townsfolk {
         if (p.hop <= 0) { p.hop = 0.35; p.dodged = (p.dodged || 0) + 1; p.shock = 1.1; if (!quiet) g.chatter?.dodge(p); }
       } else if (d > 3) { p.ox *= 1 - Math.min(1, dt * 0.8); p.oz *= 1 - Math.min(1, dt * 0.8); }
       p.shock = (p.shock || 0) - dt; if (d < 5.5 && level && !quiet && !fast && p.waveCD <= 0 && Math.abs(want) < 1.2 && !['busk', 'sit', 'sleep', 'lie', 'read', 'film', 'dance', 'cook'].includes(p.act)) { p.waveCD = 26 + Math.random() * 25; if (p.held !== 73) p.wave = 1.5; }
+      if (g.shopCard?.on && d < 2.4 && p.act !== 'serve') continue; // room at the counter while he's trying things on
       if (dd < 200 && g.cine?.blocks(wx, wz) && !g.cine.scene?.cast?.includes(p)) continue; /* (unless they're in the scene) */ (dd > NEAR * NEAR ? far : near).push(p); // the near ones fill the front slots: only they get an ink outline
     }
     if (near.length + far.length > this.max) far.sort((a, b) => a.dd - b.dd); const lim = this.max; for (const k of this.kits) k.start();

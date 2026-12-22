@@ -37,8 +37,8 @@ there are no asset files.
   shopfronts each have a price on an easel (80 to 200 bolts, 750 in all). Pay, and the shutter goes up, somebody moves in and
   shoppers follow. Two open: the escalators run (and carry you). Three: the indoor fountain runs. The hall gets brighter
   with each one, and the last one lets Penny say "Attention, shoppers" again.
-- **37 things to buy, all for looks** (`js/wardrobe.js`): hats, shoes, paint for Moxie, board trails, and VHS tapes that change the
-  whole picture. Kip tries each one on as you browse. Change them any time in Pause → Style & Records. Two hats can't be bought.
+- **35 things to wear, all for looks** (33 to buy, 2 to win) (`js/wardrobe.js`): hats, shoes, paint for Moxie, board trails, and VHS tapes that change the
+  whole picture. Kip tries each one on as you browse. Change them any time in Pause → Style & Records.
 - **Boing Hotel** (`js/arcade.js`), an original cabinet game upstairs in Arcadia: bounce along five hotel beds without waking the
   guests. Beat the Night Manager's 1,500 for his hat. Bots playing carefully score about 1,000 to 3,000.
 - **Rust Flats has people now**, plus kites, a cat, and things to knock over. 181 people and 18 pets in the world.
