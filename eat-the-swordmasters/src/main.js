@@ -32,6 +32,7 @@ import * as Fg from './forge.js';
 import * as FF from './forgefx.js';
 import * as GU from './growui.js';
 import { wear, dressed } from './growths.js';
+import { Ringside } from './ringside.js'; // the ring on the shore, trials, replays, pictures
 const $ = (id) => document.getElementById(id),
   KEY = 'eat-the-swordmasters.v1',
   store = {
@@ -338,12 +339,13 @@ function snap() {
     fed: p.fed,
   };
   run.p.perk = p.perk;
-  if (!run.below) store.set({ run });
+  if (!run.below && !run.ring) store.set({ run });
 }
 const led = () => mendLedger(store.get().led),
   setLed = (p) => store.set({ led: { ...led(), ...p } });
 function load() {
   sim = new Sim({ seed: (Math.random() * 1e9) | 0, diff: run.diff });
+  ring.tape(sim);
   if (run.below) depths.load();
   if (run.p) Object.assign(sim.p, JSON.parse(JSON.stringify(run.p)));
   you.dispose();
@@ -497,7 +499,7 @@ const shore = new Shore({
     saveOpt();
     diffUI();
   },
-  extra: (S) => depths.build(S),
+  extra: (S) => (depths.build(S), ring.build(S)),
   up(k, asked) {
     if (k === 'new' && !asked && depths.ask(() => shore.up(k, 1), shore.askBack)) return;
     wipe(() => {
@@ -581,12 +583,77 @@ const depths = new Depths({
     return sim;
   },
 });
+// ---------------------------------------------------------------- the ring (ringside.js). It is told: tape, build, event, next, tick, over, keys
+let held = null; // the moments people were stopped in, so that standing about never changes a fight
+const ring = new Ringside({
+  scene, cam, canvas, R, V, A, fx, world, opt, led, show, later, banner, resize, wipe, home, leaveShore,
+  setLed: (p) => setLed(p),
+  proj: (...a) => proj(...a),
+  sim: () => sim,
+  run: () => run,
+  say: (s) => O.say(s),
+  device: () => I.device,
+  slow: (k, t) => ((slow = k), (slowT = t)),
+  lives: (k) => homes(shore.S, led()).includes(k),
+  shoreDay: () => shore.S.day,
+  shore: () => shore,
+  dress: (s) => depths.dress(s.T, s.goal),
+  rest: () => ((cine = null), sitDown()),
+  setBlade: (k) => you.setBlade(k),
+  settle: () => ((arr = 0), (camera.last = null), (held = null), pay.done()),
+  freeze: (v) => ((paused = v), A.hush(v)),
+  // everybody where they are, a sixtieth later, with nothing making a noise
+  sketch: () => ((sim.ev = []), draw(DT)),
+  // somebody else's fight on this stage. like: the same body as before, so it need not be grown again
+  stand(s, r, like) {
+    wipeRigs();
+    sim = s;
+    run = r;
+    held = null;
+    acc = 0;
+    if (!like) {
+      you.dispose();
+      you = new Squid(scene);
+      (r.eaten || []).forEach((k) => you.mutate(k));
+      dress(you, Object.keys(s.p.mut));
+      Object.keys(s.p.fus).forEach((k) => wear(you, k));
+    }
+    you.setBlade(s.p.blade);
+    document.body.dataset.way = r.way || 'plain';
+    lastH = progK = '';
+  },
+  go(m, stay) {
+    mode = m;
+    slow = 1;
+    slowT = 0;
+    if (!stay) show(null);
+    if (m === 'fight') ((cine = null), (arr = 0), (paused = false));
+    if (m === 'end') {
+      const e = sim.enemies.find((q) => q.st === 'kneel');
+      cine = e ? { k: 'kneel', e } : { k: 'rest' };
+    }
+    hud();
+  },
+  // puts what is going on to one side, and brings it back
+  freezeFrame: () => ({ sim, run, mode, panel, cine, paused }),
+  thaw(l) {
+    ring.on = l.on || null;
+    this.stand(l.sim, l.run);
+    this.dress(l.sim);
+    Object.assign(sim, { ev: [] });
+    paused = l.paused;
+    show(l.panel);
+    mode = l.mode;
+    cine = l.cine;
+    hud();
+  },
+}); // prettier-ignore
 let covered = false; // the screen is already hidden, so a scene change need not hide it again
 const wipeOr = (f) => (covered ? f() : wipe(f)),
   menu = () => show(mode === 'shore' ? null : 'title');
 // Home is the shore, once you have been taught the first cut. o: { from, end, rush }
 function home(o = {}) {
-  const r = run || (!sv2().run ? {} : sv2().run.home ? {} : mendRun(sv2().run)) || {}; // a hunt nobody came home from
+  const r = o.from === 'ring' ? {} : run || (!sv2().run ? {} : sv2().run.home ? {} : mendRun(sv2().run)) || {}; // a hunt nobody came home from
   if (!sv2().tutDone) return toTitle();
   paused = false;
   tut = null;
@@ -600,11 +667,12 @@ function home(o = {}) {
     you.dispose();
     you = new Squid(scene);
     // you come home wearing whoever you ate, or whatever you have chosen
-    const back = grow.back(r, o);
-    if (o.from !== 'new') dress(you, Object.keys((r.p && r.p.mut) || {}));
+    const back = grow.back(r, o),
+      plain = o.from === 'new' || o.from === 'ring';
+    if (!plain) dress(you, Object.keys((r.p && r.p.mut) || {}));
     you.setBlade(sim.p.blade);
-    grow.dress(o.from !== 'new' ? r.eaten || [] : null);
-    if (o.from !== 'new' && r.p) sim.p.fus = { ...r.p.fus };
+    grow.dress(!plain ? r.eaten || [] : null);
+    if (!plain && r.p) sim.p.fus = { ...r.p.fus };
     dressUp();
     world.set('tide');
     world.g.visible = false;
@@ -612,6 +680,7 @@ function home(o = {}) {
     pace.moved();
     show(null);
     shore.enter({ from: o.from, end: o.end, rush: r.rush, deaths: r.deaths, floor: r.floor, student: r.student });
+    if (o.from === 'ring') ring.landed(shore);
     if (back) grow.arrived(back);
     A.music('sting' in A ? 'shore' : 'tide', 0); // the sound branch has a tune for here
   });
@@ -1152,7 +1221,7 @@ function endIntro() {
 }
 function onClear() {
   const p = sim.p;
-  if (tut) return;
+  if (tut || ring.over('clear')) return;
   A.sting('win');
   O.say('Quiet again.');
   if (run && run.below) return depths.clear();
@@ -1402,6 +1471,7 @@ function glyph(id) {
   return s;
 }
 function onKneel() {
+  if (ring.over('kneel')) return;
   if (run.below) return depths.kneel(sim.enemies.find((q) => q.master));
   const e = sim.enemies.find((q) => q.master),
     k = e.k,
@@ -1430,10 +1500,22 @@ function onKneel() {
     tx($('ch-eat-d'), last ? 'Take the last of it. Take the chair.' : `Learn their art: ${TECHS[k].name}. ${TECHS[k].desc}`);
     tx($('ch-sp-d'), last ? 'Put the sword down.' : `They teach you ${LESSONS[k].name}. ${LESSONS[k].desc}`);
     pay.done();
+    seeAgain();
     show('choice', '#ch-eat');
     tale.tell([{ el: $('ch-l'), who: k, text: `“${M.down}”`, wait: 0.25 }], nod);
   }, 1850);
   if (D.get(run.deeds, 'hurt') === run.unhurt) later(() => pay.unhurt(), 1000);
+}
+// the last blow once more, from nearer
+function seeAgain() {
+  let b = $('ch-see');
+  if (!b) {
+    b = el('button', 'sb', 'See that again');
+    b.id = 'ch-see';
+    b.onclick = () => panel === 'choice' && !fresh() && ring.peek();
+    $('choice').querySelector('.q').append(b);
+  }
+  b.hidden = !ring.canPeek();
 }
 // the walk up: a few seconds the first time, half that afterwards, over the moment anything is pressed
 function climb(from, to) {
@@ -1639,6 +1721,7 @@ function endText(id, E) {
   return T;
 }
 function onDead() {
+  if (ring.over('dead')) return;
   mode = 'dead';
   run.deaths++;
   run.fell = (run.fell || 0) + 1;
@@ -1653,6 +1736,7 @@ function onDead() {
 }
 const soften = () => (sim.mercy = 1 - Math.min(0.45, 0.12 * (run.fell || 0)));
 function retry() {
+  if (ring.on) return ring.again();
   if ((run.rush || run.below) && !run.p) snap();
   const p = run.p;
   p.hp = p.max;
@@ -1901,7 +1985,8 @@ function huntOver(r, how) {
   });
 }
 function onEvent(v) {
-  if (run && !tut) {
+  const rung = ring.event(v);
+  if (run && !tut && !rung) {
     D.tally(run.deeds, v, sim.p);
     grow.event(v);
     studied(v);
@@ -1913,7 +1998,7 @@ function onEvent(v) {
     e = v.e,
     col = e && INKCOL[e.k];
   A.from((v.x ?? (e ? e.x : p.x)) - focus.x);
-  onBond(v);
+  if (!rung || (v.k !== 'guest' && v.k !== 'left')) onBond(v);
   depths.event(v);
   switch (v.k) {
     case 'swing': {
@@ -2334,7 +2419,7 @@ function tickHud() {
   for (const e of sim.enemies) {
     if (e.st === 'dead' || e.st === 'kneel' || e.spawnT > 0 || e.y < -1) continue;
     const br = e.st === 'broken' && !e.bit;
-    if (e.master && !br) continue;
+    if (e.master && !br && (e === M || !ring.on)) continue;
     seen.add(e.id);
     let b = bars.get(e.id);
     if (!b) {
@@ -2402,6 +2487,7 @@ const frm = new Frame(),
     tip: !!tut,
   });
 function camera(dt) {
+  if (ring.camera(dt, cam)) return void (camera.last = null);
   if (shore.on) {
     shake = Math.max(0, shake - dt * 2.4);
     kick.multiplyScalar(Math.exp(-12 * dt));
@@ -2708,12 +2794,13 @@ function draw(dt) {
     }
     // held in the moment a blade is in them, they shiver
     const jx = sim.stop > 0 && e.flash > 0.05 && !still() ? Math.sin(clock * 190) * 0.075 : 0;
+    const x0 = e.x;
     e.x += jx;
     if (e.k === 'thread' && e.atk && e.atk.s.echo) {
       yq2.assign(e);
       r.update(yq2.o, dt, sim.glint);
     } else r.update(e, dt, sim.glint);
-    e.x -= jx;
+    e.x = x0; // exactly: taking it away again is not the same number
     if (e.hasEcho || (e.d.echo && !e.guest)) {
       let q = echoes.get(e.id);
       if (!q) {
@@ -2824,6 +2911,7 @@ function draw(dt) {
       fx.burst(e.x, 0.1, e.z, 3, 0, TAU, 2, PAL[world.id].edge, { up: 3, s: 0.12, T: 0.4 });
   drawBond(dt);
   depths.draw(dt, clock);
+  ring.draw(dt);
   field(dt);
   FF.draw(dt, sim, clock, !!run && ['fight', 'wait', 'dead'].includes(mode));
   dressed(you, dt, clock, p.fus.big ? 1.12 + Math.min(0.2, p.ate * 0.007) : 1);
@@ -2876,6 +2964,7 @@ let acc = 0,
 function sims(dt) {
   if (mode === 'shore') {
     if (!panel) {
+      ring.shoreStep();
       const E = shore.step(I.inp, dt);
       E.forEach(onEvent);
       if (mode === 'shore') depths.shoreStep(E, dt);
@@ -2894,20 +2983,23 @@ function sims(dt) {
     mode === 'grow' ||
     mode === 'end'
   ) {
+    held = held || [sim.p, ...sim.enemies].map((o) => [o, o.t]);
     sim.p.t += dt;
     for (const e of sim.enemies) e.t += dt;
     return;
   }
+  if (held) held = held.forEach(([o, t]) => (o.t = t));
   if (slowT > 0) {
     slowT -= dt;
     if (slowT <= 0) slow = 1;
   }
-  acc += Math.min(dt, 0.1) * slow * opt.speed;
-  sim.assist = opt.parry;
+  acc += Math.min(dt, 0.1) * slow * (ring.rate ?? opt.speed);
+  if (!ring.on) sim.assist = opt.parry;
   let n = 0;
   while (acc >= DT && n++ < 6) {
     acc -= DT;
-    const i = I.inp;
+    const i = ring.next(I.inp);
+    if (!i) break;
     if (mode !== 'fight') {
       i.atk = i.dash = i.tech = i.guardP = false;
       i.mx = i.mz = 0;
@@ -2918,9 +3010,10 @@ function sims(dt) {
       A.play('ui');
     }
     i.swap = 0;
-    if (run && !tut) grow.gate(i);
+    if (run && !tut && !ring.on) grow.gate(i);
     sim.step(i);
-    if (run && !tut) grow.tick(DT);
+    if (ring.on) ring.tick();
+    else if (run && !tut) grow.tick(DT);
     X.listen(sim);
     footfall();
     i.atk = i.dash = i.tech = i.guardP = false;
@@ -2951,7 +3044,8 @@ function step(dt) {
   }
   const i = I.poll(aimAt);
   if (window.__etsBot && mode === 'fight' && !panel) Object.assign(i, window.__etsBot(sim));
-  if (i.pause && run && mode === 'fight' && !paused) {
+  if (ring.keys(i, dt));
+  else if (i.pause && run && mode === 'fight' && !paused) {
     pause();
     i.pause = i.back = i.ok = false;
   } else if (paused && panel === 'pause' && (i.pause || i.back)) unpause();
@@ -2989,9 +3083,9 @@ function step(dt) {
     i.swap = 0;
   }
   sims(dt);
-  if (!paused) {
+  if (!paused || ring.redraw()) {
     world.update(clock);
-    draw(dt);
+    draw(paused ? 0.001 : dt);
   }
   camera(dt);
   cam.updateMatrixWorld();
@@ -3000,6 +3094,7 @@ function step(dt) {
   else see(R, cam, null, [], [], 1);
   world.frame(cam, mode === 'fight' && I.device !== 'touch', [sim.p, ...sim.enemies], focus.x, dt);
   R.render(scene, cam);
+  ring.ui.photoFrame();
   pay.after();
   if (++hudT % 2 === 0) tickHud();
   X.frame(paused ? 0 : dt, sim, proj);
@@ -3007,6 +3102,7 @@ function step(dt) {
   I.clear();
 }
 function pause() {
+  if (ring.hold()) return;
   paused = true;
   A.hush(true);
   const p = sim.p;
@@ -3016,8 +3112,21 @@ function pause() {
     ...p.techs.map((k) => GU.artRow(p, k)),
     ...GU.mutRows(p),
   );
-  grow.pause($('pz'));
+  if (!ring.on) grow.pause($('pz'));
+  picture();
   show('pause');
+}
+// once there is a line to hang them on
+function picture() {
+  let b = $('b-pic');
+  if (!b) {
+    b = el('button', 'btn alt', 'Make a picture');
+    b.id = 'b-pic';
+    b.style.background = 'var(--pink)';
+    b.onclick = () => (A.play('ui'), ring.album.open());
+    $('b-popt').after(b);
+  }
+  b.hidden = !ring.has('album') || !!tut;
 }
 const row = (m) => {
   const d = el('div');
@@ -3114,9 +3223,9 @@ on('b-cont', cont);
 on('b-opt', opts);
 on('b-popt', opts);
 on('b-res', unpause);
-on('b-quit', () => home({ from: 'left' }));
+on('b-quit', () => (ring.on ? (unpause(), ring.leave()) : home({ from: 'left' })));
 on('b-retry', retry);
-on('b-dquit', () => home({ from: 'left' }));
+on('b-dquit', () => (ring.on ? ring.leave() : home({ from: 'left' })));
 $('b-oback').onclick = () => {
   A.play('ok');
   optBack();
@@ -3267,6 +3376,7 @@ window.__ets = {
   shore,
   grow,
   depths,
+  ring,
   home,
   larder,
   pickBlade,

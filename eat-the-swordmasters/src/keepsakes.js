@@ -63,7 +63,7 @@ const LIKES = {
 }; // prettier-ignore
 export function spot(sh, id) {
   const { rx, rz } = sh.L,
-    [fx, fz, r] = LIKES[id];
+    [fx, fz, r] = Array.isArray(id) ? id : LIKES[id];
   let b = null,
     bs = 1e9;
   for (let i = 0; i < 160; i++) {
