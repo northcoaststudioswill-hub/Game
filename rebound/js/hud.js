@@ -53,13 +53,13 @@ export class HUD {
     if (!on) return;
     const st = p.state, m = p.mode;
     const ctx = st === 'pipe' ? 'pipe' : ['grind', 'manual', 'perch', 'skitch', 'lip'].includes(st) ? 'balance' : m === 'board' ? (st === 'air' ? 'boardAir' : 'board') : m === 'foot' ? (st === 'air' ? 'footAir' : 'foot') : m;
-    const key = ctx + glyphDevice() + feel() + (p.carrying ? 'c' : '');
+    const board = p.unlocked.board, key = ctx + glyphDevice() + feel() + (p.carrying ? 'c' : '') + (board ? '' : 'n');
     if (key === this._ctrlKey) return; this._ctrlKey = key;
     const g = glyph, touch = glyphDevice() === 'touch';
     const move = touch ? 'Left thumb' : g('move');
     const L = {
-      foot: [[move, 'run'], [g('jump'), 'hop · <b>hold</b> for a big jump'], [g('jump') + ' ' + g('jump'), 'double jump'], [move, 'into a drainpipe: climb'], [g('form1'), 'hop on the board'], [g('trick'), 'spin attack'], [g('grind'), 'slide'], [g('grab'), p.carrying ? 'throw Moxie' : 'pick up · talk · read']],
-      footAir: [[g('jump'), 'double jump'], [g('jump'), 'at a wall: wall jump'], [move, 'at a drainpipe: grab on'], [g('grind'), 'ground pound'], [g('form1'), 'board, mid-air']],
+      foot: [[move, 'run'], [g('jump'), 'hop · <b>hold</b> for a big jump'], [g('jump') + ' ' + g('jump'), 'double jump'], [move, 'into a drainpipe: climb'], board && [g('form1'), 'hop on the board'], [g('trick'), 'spin attack'], [g('grind'), 'slide'], [g('grab'), p.carrying ? 'throw Moxie' : 'pick up · talk · read']],
+      footAir: [[g('jump'), 'double jump'], [g('jump'), 'at a wall: wall jump'], [move, 'at a drainpipe: grab on'], [g('grind'), 'ground pound'], board && [g('form1'), 'board, mid-air']],
       pipe: [[move, 'up / down: climb'], ['top', 'pull onto the roof'], [g('jump'), 'kick off the wall'], [g('grind'), 'let go']],
       board: [[g('sprint'), 'push'], [g('jump'), feel() && !touch ? 'hold, let go: ollie' : 'ollie'], [g('grind'), 'grind a rail'], [g('manual'), 'manual'], [move, 'steer'], [g('foot'), 'hop off']],
       boardAir: [[g('trick'), 'flip trick'], [g('grab'), 'grab trick'], [feel() && !touch ? g('formPrev') + ' ' + g('formNext') : move, 'spin'], [g('grind'), 'grind on landing'], [g('jump'), 'at a wall: wallplant']],
@@ -69,7 +69,7 @@ export class HUD {
       heavy: [[move, 'roll'], [g('grind'), 'meteor slam'], [g('foot'), 'back on foot']],
       crystal: [[g('jump') + ' held', 'glide'], [g('manual'), 'aim the beam'], [g('foot'), 'back on foot']],
     }[ctx] || [];
-    e.innerHTML = '<h4>CONTROLS</h4>' + L.map(([k, v]) => `<div><span class="k">${k}</span><span>${v}</span></div>`).join('');
+    e.innerHTML = '<h4>CONTROLS</h4>' + L.filter(Boolean).map(([k, v]) => `<div><span class="k">${k}</span><span>${v}</span></div>`).join('');
   }
   ctrlsFlash() {
     this._flashT = performance.now() + 5000; this._ctrlKey = null;

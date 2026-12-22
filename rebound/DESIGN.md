@@ -28,12 +28,11 @@ and about Kip finding out he was never really nobody's.
   and beating it brings the city's lights back.
 - **The Clank gang** run the junkyard and stole Moe's Golden Doorbell.
 
-Nothing yet ties these together, and the game has no ending. Grimlamp is called the finale but is optional,
-and the Crown is the last thing to do.
+Mister Gilt ties them together, and Act 3 (built Dec 22 2026) ends the story: see below for what each part became.
 
-### The shape of the whole game (planned)
+### The shape of the whole game (built)
 
-Three acts and a finale. Acts 1 and 2 are mostly built; they need connecting tissue, not new levels.
+Three acts and a finale. All of it can now be played from the opening to the credits.
 
 **Act 1 · Nobody's Kid** (built: opening → Doorbell Heist → Construction Tower → Galleria)
 Kip meets Moxie, rolls into the plaza, and does odd jobs for people who never used to notice him. Moxie
@@ -54,7 +53,7 @@ Flicker teaches Crystal; Kip takes down Grimlamp and the city lights come back o
 - The locals' gossip turns to Gilt: Nana goes quiet about him, Glint has seen his trucks at night, Pinch
   says his ships are back at the docks.
 
-**Act 3 · The Gilding** (planned; the rivals and the Concrete Crown are built and slot in here)
+**Act 3 · The Gilding** (built: `js/gilding.js`, `js/act3.js`; differences from this plan are listed after it)
 With the lights back on, Gilt makes his move. Overnight he **gilds the city**: gold paint over the murals,
 skate-stoppers bolted onto every rail and ledge, NO SKATING signs, Polisher drones buffing the colour off
 the walls, and Gilt Guards on scooters. Each district goes flat, gold and quiet, and its music drops to a
@@ -115,11 +114,24 @@ muzak version of itself.
    name on it. Credits roll over a free-skate, and the notebook gets a last line in Kip's handwriting:
    *5. Keep skating.*
 
-**After the credits (planned):** the city stays open. The Crown can be defended yearly (rematches),
+**What was built differently from the plan above:**
+- The four districts are the plaza (with Shop Row), the skatepark, the canal and the docks. They can be won back in any
+  order. The rivals don't help skate their patch; one pal per district calls in when it's free.
+- Stoppers come off under a grind or a slam near them. Signs go down when he rides, spins or kicks into them.
+- After the Gilding the Crown opens to Kip whether or not he's beaten three rivals, and the field eases off a little
+  after each loss, so nobody gets stuck on the story.
+- The chase runs over Shop Row's four roofs and ends on the road, not in the canal.
+- The favours are: 6,000 points in the canal (Cal), 8 seconds of grinding (Chip), five mooring lights against the
+  clock (Pinch), five gold crates (Glint and the Clank gang) and four doorbells (Moe). Any three open the gate.
+- The Ironworks has no gaps, tapes or rival of its own yet, and the Bulwark has no gold armour.
+- Clanky's three phases: the mended board (grind a stuck arm up to the cage, three times), every form (Heavy on two
+  plates, then Crystal against Gilt's lamp, twice), and one last grind up an arm he offers.
+
+**After the credits (built: free roam, morning sky, Kip's new hoodie, the Ironworks stays open. The rest is planned):** the city stays open. The Crown can be defended yearly (rematches),
 everything unfinished is still there, Gilt's gold limo becomes a new skitch line, a few gilded rails are left for the post-game to clean up, and the Ironworks keeps its
 gaps, tapes and a rival. A "New Game+" isn't needed.
 
-## The villain: Mister Gilt (planned)
+## The villain: Mister Gilt (built)
 
 **Mister Aurelius Gilt** of Gilt Holdings. *"Everything shines when it's mine."*
 
@@ -140,7 +152,7 @@ gaps, tapes and a rival. A "New Game+" isn't needed.
 - **His people:**
   - **Polishers:** round janitor drones that buff the colour off walls and the city's art.
   - **Gilt Guards:** rent-a-cops on gold scooters who chase skaters.
-  - **The Bulwark:** rehired after Act 1, now in gold armour.
+  - **The Bulwark:** rehired after Act 1, now in gold armour (planned; in the game he changes sides and rams the gate).
   - **The Clank gang:** they turn on him in the rally.
 - **Where he shows up:**
   - Act 1: the work order after the Bulwark.
@@ -240,26 +252,22 @@ pet that shapeshifts, set in a city you win back trick by trick.
 9. **The name. Done:** the game is now **Kip & Moxie: Concrete Kingdom** (it was "REBOUND", a common word
    that's hard to search for).
 
-## Where we are (my estimate, Dec 6 2026)
+## Where we are (my estimate, Dec 22 2026)
 
-**Overall: about 55–60% of a finished game.** (It was 60% before the Gilding was added to Act 3; the plan
-grew, the game didn't shrink.) It's a large, playable vertical slice with deep skating and lots
-of side content. It is missing its last act, an ending, a reason to spend bolts, and any testing on real
-hardware.
+**Overall: about 80% of a finished game.** The story now has a beginning, a middle and an end. What's left is mostly
+things only people and real hardware can settle, plus a shop and the store build.
 
 | Area | Done | What's there | What's missing |
 |---|---|---|---|
-| Skating and platforming feel | ~85% | 39 board tricks, lips, grinds, manuals, vert, wallplants, caveman, post spins, skitching, focus, big jump, drainpipes, 5 forms | tuning on a real pad and phone; nobody has felt it on hardware |
-| Story | ~45% | voiced opening cutscene, Acts 1–2 (7 missions, 2 bosses), the Crown, Gilt's first two scenes, act cards, locals' gossip | Act 3, Ironworks, final boss, ending, credits, the voice recordings |
-| Side content | ~85% | 6 rivals, 6 runs, 9 deliveries, 39 gaps, 9 tapes, 22 goals, 6 locals, 15 stories, 10 hidden spots, the Old Reservoir, 3 photo shoots, 10 tag walls, Grout's DIY (3 pours), 22 places, 4 C-O-M-B-O letter sets, Rail Yard, Drive-In and Rooftop Run, the First Day, plaza furniture, 35 townsfolk, the Crown, the Playground | Ironworks side content, a few post-game additions |
-| Progression and economy | ~50% | forms gate the map, bolts buy pieces, medals pay once | the shop, rep, fast travel |
-| World | ~75% | about a dozen areas (plaza, canal, skatepark, tower, Galleria, junkyard, Playground, Deep End, Big Half, docks, Lightworks, Grimlamp's lot) and dressed streets, day and night | the Ironworks district |
-| Art and audio | ~60% | consistent toon look, detailed cars and buildings, bloom, synthesized music and SFX | composed music, more animation, real-device performance |
-| Ship-readiness | ~40% | menus, settings, accessibility options, save, TV and touch layouts | real-device testing, the open "won't start on my phone" report, ending, credits, more than one save |
+| Skating and platforming feel | ~85% | 39 board tricks, lips, grinds, manuals, vert, skitching, focus, drainpipes, 5 forms, hoops | tuning on a real pad and phone |
+| Story | ~90% | three acts, 3 bosses, the contract, the fake ending, the chase, the favours, the ending and credits | the voice recordings; a person playing it through |
+| Side content | ~85% | rivals, runs, deliveries, gaps, tapes, goals, locals, tag walls, DIY, photo shoots, the Crown, the Playground | Ironworks gaps, tapes and a rival |
+| Progression and economy | ~65% | forms gate the map, bolts buy pieces, fast travel, a city percentage and a Rep rank on the Style page | the Scrap Shop; ranks don't unlock anything yet |
+| World | ~95% | Scrap City and six districts, including the Ironworks; dusk, night and morning | |
+| Art and audio | ~75% | the painted look in every district, a synthesized track for every chapter | composed music for the published version, real-device performance |
+| Ship-readiness | ~45% | menus, settings, accessibility options, save, TV and touch layouts, credits | real-device testing, more than one save, a store build |
 
-**How long it is:** I can't measure this from bots. My guess is that the story takes 1–1.5 hours today and
-everything takes 4–6 hours. With Act 3 and the Ironworks, that becomes 2–3 hours of story and 7–9 in total,
-which is a fair size for a game like this.
+**How long it is:** I can't measure this from bots. My guess is 2–3 hours of story and 7–9 hours for everything.
 
 **Biggest risk: not content, but that nobody has played it on a real controller, TV or phone.** Every
 number (jump heights, time limits, rival scores, medal times) is a bot's first guess. One evening of you
@@ -270,25 +278,25 @@ playing on the TV with the pad would be worth more than any feature on this list
 | # | Work | Size | Why now |
 |---|---|---|---|
 | 1 | ~~**Story glue:** Gilt's work order after the Bulwark, his lamp on Grimlamp, Grimlamp on the main path, Gilt's first scene, act title cards, locals' Gilt gossip~~ **Done** (Dec 5): voiced cutscenes (`js/cine.js`, `VOICE.md`), the work order, the plate and the limo scene, act cards, Grimlamp no longer optional, gossip from Nana, Puddle, Glint, Pinch and Chip | S | gives the existing game its villain and one story |
-| 2 | **The Gilding, first district** (skate-stoppers, NO SKATING signs, Polishers, Guards, grey to colour) | M | the main Act 3 loop and the trailer shot; prove it on one district first |
+| 2 | ~~**The Gilding, first district** (skate-stoppers, NO SKATING signs, Polishers, Guards, grey to colour)~~ **Done** (Dec 22) | M | the main Act 3 loop and the trailer shot; prove it on one district first |
 | 3 | **Scrap Shop** (Glint, cosmetics), **Rep** ranks, **fast travel** | M | gives every activity a payoff |
 | 4 | **Look pass:** city lighting and palette, title logo, key art | M | everything marketing needs starts here |
-| 5 | **The contract, the Crown under Gilt, the ceremony, the chase, Nana's reveal** | M | the emotional turn and the shareable gag |
-| 6 | **The Ironworks** district and **Rally the city** | L | the last big place to skate |
-| 7 | **Clanky Reborn**, the ending and credits | L | finishes the game |
+| 5 | ~~**The contract, the Crown under Gilt, the ceremony, the chase, Nana's reveal**~~ **Done** (Dec 22) | M | the emotional turn and the shareable gag |
+| 6 | ~~**The Ironworks** district and **Rally the city**~~ **Done** (Dec 22) | L | the last big place to skate |
+| 7 | ~~**Clanky Reborn**, the ending and credits~~ **Done** (Dec 22) | L | finishes the game |
 | 8 | **Steam build** (desktop wrapper, Deck, achievements, cloud saves, save slots) and a **browser prologue** | M | how it gets sold |
 | — | **Real-device testing** (needs you: a pad, a TV, a phone) and **music** (needs a composer or licences) | — | as early as possible, alongside everything else |
 
 ## Decisions for you
 
 1. ~~The antagonist~~ **Decided: yes, a villain.** Mister Gilt as designed above. Change anything you like.
-2. **Moxie's origin.** Is Moxie the furnace's last spark (sent up the chimney, came down when the city
+2. **Moxie's origin.** (Built as the furnace's last spark. One scene to change if you'd rather not.) Is Moxie the furnace's last spark (sent up the chimney, came down when the city
    started dying), or would you rather keep Moxie a mystery?
-3. **Kip's hoodie.** The warm version above (the furnace crew all looked after him; Nana knitted it), a
+3. **Kip's hoodie.** (Built as the warm version.) The warm version above (the furnace crew all looked after him; Nana knitted it), a
    different answer, or leave item 4 unanswered?
 4. **Grimlamp on the main path.** Should Grimlamp stop being optional?
 5. **Rep ranks** as the single progression number, replacing "beat three rivals" for the Crown?
-6. **The contract choice.** Keep the fake ending gag?
+6. **The contract choice.** Built, with the fake ending. Keep it?
 7. ~~The name~~ **Decided: Kip & Moxie: Concrete Kingdom.**
 8. **Where it's sold.** A paid Steam game with a free browser prologue (my recommendation), or free in the
    browser with ads?

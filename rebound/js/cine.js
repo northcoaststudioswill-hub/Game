@@ -25,6 +25,8 @@ export class Cine {
     const g = this.g;
     if (g.dlg) g.endDialog();
     this.scene = scene; this.i = -1;
+    // a scene with an id names its own lines: a3_<scene>_<n> (VOICE.md lists them)
+    if (scene.id) scene.lines.forEach((l, i) => { if (l[0] !== '~' && l[0] !== 'Moxie' && /[a-z]/i.test(l[1])) (l[2] ||= {}).v ??= `a3_${scene.id}_${i + 1}`; });
     g.voice.preload(scene.lines.map((l) => l[2]?.v));
     document.body.classList.add('cine', 'cine-sub');
     g.dialog(scene.lines, () => this.done(), scene.lastLabel, { skip: true, cine: true, timed: true, scene, skipLabel: scene.skipLabel || 'Skip' });

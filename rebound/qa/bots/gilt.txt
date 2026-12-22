@@ -3,7 +3,7 @@
 // plays twice. A recorded line plays instead of the babble, sets the line's length and ducks the music; a missing
 // file falls back to reading time. Enemies hold still and nothing can hurt Kip during a cutscene or a
 // conversation. Snuffing Grimlamp plays its lines, then the meeting: the limo drives up, Gilt rises from the
-// sunroof facing Kip, has his say, sinks and drives off, and the Act Three card shows once; Start skips; the HUD
+// sunroof facing Kip, has his say, sinks and drives off; the Act Three card shows once, with the Gilding; Start skips; the HUD
 // comes back and it saves.
 return (async()=>{
 const g=game,P=g.player,M=g.missions,out=[]; const gl=g.renderer.getContext();
@@ -56,7 +56,7 @@ ok(giltTalk && guilt>0 && document.getElementById('dialog').dataset.who!=='', 'h
 ok(left, 'and drives off again');
 ok(!g.dlg && !L.visible && !md.g.visible && !P.locked && M.s.giltMet && save().missions?.giltMet===true, 'the meeting ends: limo gone, control back, saved');
 ok(/Lamp Arch/.test(document.getElementById('toasts').textContent), 'then the Playground piece is announced as before');
-fr(90); const ac=document.getElementById('actCard'); ok(ac.classList.contains('on') && /THREE/.test(ac.textContent) && /Gilding/.test(ac.textContent) && M.s.act===3, `then the Act Three card: "${ac.textContent.slice(0,40)}"`);
+g.act3.s.step='gilded'; g.gilding.begin(true); fr(90); const ac=document.getElementById('actCard'); ok(ac.classList.contains('on') && /THREE/.test(ac.textContent) && /Gilding/.test(ac.textContent) && M.s.act===3, `the Gilding brings the Act Three card: "${ac.textContent.slice(0,40)}"`);
 M.s.act=3; fr(90); ok(M.s.act===3, 'each act card shows once');
 // the locals have heard about him (the newest news comes first)
 g.missions.talk('local_nana'); fr(); const nl=g.dlg?g.dlg.lines.map(l=>l[1]).join(' '):''; while(g.dlg) await press('A');

@@ -1,6 +1,6 @@
 # Kip & Moxie: Concrete Kingdom · voice script
 
-There are 30 spoken lines in four scenes, about 285 words in all. Every other line in the game stays as
+Acts 1 and 2 have 30 spoken lines in four scenes, about 285 words. Act 3 and the ending add 55 more, about 588 words. Every other line in the game stays as
 on-screen text with the little babble sound.
 
 ## How it works
@@ -105,3 +105,122 @@ Grimlamp's wreck has a Gilt Holdings plate on it. A gold limo pulls up and Gilt 
 
 **Adding the files to the shared link:** send me the mp3s, or drop them in `rebound/voice/`, and I'll
 publish them with the game.
+
+## Act 3 and the ending
+
+Lines in brackets are captions, not speech, so they aren't listed. Pauses ("...") stay silent.
+
+### The Gilding: gold comes in
+
+| id | who | line |
+|---|---|---|
+| `a3_gild_2` | Mister Gilt | Good morning, Scrap City! Do you notice anything... shinier? |
+| `a3_gild_3` | Mister Gilt | No skating. No spraying. No scuffing. Gilt Holdings has bought the plaza, the park, the canal and the docks. |
+| `a3_gild_4` | Mister Gilt | Everything shines when it's mine. |
+| `a3_gild_5` | Kip | He painted the whole plaza. He painted the PIGEONS. |
+| `a3_gild_7` | Kip | Yeah. Let's go scuff it. |
+
+### The contract, in the limo
+
+| id | who | line |
+|---|---|---|
+| `a3_offer_2` | Mister Gilt | There he is! Two of my districts, back to that dreadful COLOUR. I'm not even cross. I'm impressed. |
+| `a3_offer_3` | Mister Gilt | Skate for me. Your face on every billboard. A board of solid gold. And the guards go home. |
+| `a3_offer_4` | Kip | What do you want for it? |
+| `a3_offer_5` | Mister Gilt | Your signature. And the ball. |
+
+### The contract: he walks away
+
+| id | who | line |
+|---|---|---|
+| `a3_walk_1` | Kip | I've got a board. And she isn't a ball. She's Moxie. |
+| `a3_walk_2` | Mister Gilt | Hm. Everybody signs eventually, my boy. |
+
+### The contract: he signed (after the fake ending)
+
+| id | who | line |
+|---|---|---|
+| `a3_sign_1` | Mister Gilt | You CHEWED it?! That was VELLUM! |
+| `a3_sign_3` | Kip | She says no thanks. |
+
+### The Crown ceremony
+
+| id | who | line |
+|---|---|---|
+| `a3_cere_1` | Mister Gilt | Citizens! Gilt Holdings is proud to present the Concrete Crown to our champion: Kip! |
+| `a3_cere_3` | Mister Gilt | And a gift to you all. I am reopening... the IRONWORKS. |
+| `a3_cere_4` | Mister Gilt | Jobs! Lights! A city run properly at last. All she needs is a spark. |
+| `a3_cere_5` | Mister Gilt | And look. Somebody's brought me one. |
+| `a3_cere_7` | Kip | MOXIE! |
+| `a3_cere_8` | Mister Gilt | Thank you for looking after her. I'll take it from here. |
+
+### End of the chase
+
+| id | who | line |
+|---|---|---|
+| `a3_gone_2` | Kip | MOXIE!! |
+
+### Nana's story
+
+| id | who | line |
+|---|---|---|
+| `a3_nana_1` | Kip | He took her, Nana. He said she was a spark. |
+| `a3_nana_2` | Nana Rivet | ...Sit down, dear. |
+| `a3_nana_3` | Nana Rivet | I kept the great furnace at the Ironworks. Thirty-one years. People think a furnace is a hole you put coal in. |
+| `a3_nana_4` | Nana Rivet | Ours was alive. It hummed when the night shift sang. It liked Clanky best. |
+| `a3_nana_5` | Nana Rivet | Then Aurelius Gilt bought the place, and he was going to cut the fire out and sell it to a richer city. |
+| `a3_nana_6` | Nana Rivet | So the last night, I opened the flue. I let the spark go up the chimney. I told it: find somebody worth coming down for. |
+| `a3_nana_7` | Kip | Moxie. |
+| `a3_nana_8` | Nana Rivet | Nine years up in the clouds. And the week this city was nearly dark, down she came. On YOU. |
+| `a3_nana_9` | Kip | Why me? I'm nobody's kid. |
+| `a3_nana_10` | Nana Rivet | Whose hoodie is that, do you think? |
+| `a3_nana_11` | Nana Rivet | I knitted one for everyone on my shift. Four hundred and six. There was a box left at the gate that last night, with a baby in it, and it was cold. So we gave you one too. |
+| `a3_nana_12` | Nana Rivet | We all took turns. The whole shift. Till he scattered us. You were never nobody's kid, Kip. You were EVERYBODY'S. |
+| `a3_nana_14` | Kip | I'm going to get her back. |
+| `a3_nana_15` | Nana Rivet | Not on your feet, you're not. Chip mended this. It was in the box too. Only half of it, but he's good with halves. |
+
+### Everybody at the gate
+
+| id | who | line |
+|---|---|---|
+| `a3_gate_1` | Kip | You all came. |
+| `a3_gate_2` | Moe Grubbins | Every bell in the city went off, kid. What were we gonna do, NOT answer? |
+| `a3_gate_3` | Coo-Coo Cal | Pigeons are GO. Guards are covered in, uh. Well. They're covered. |
+| `a3_gate_4` | Nana Rivet | That was our gate. We painted it every spring. ...Knock. |
+| `a3_gate_6` | Kip | Hold on, Moxie. |
+
+### Clanky Reborn: walking in
+
+| id | who | line |
+|---|---|---|
+| `a3_clank_2` | Kip | Clanky? ...You're the one from the PLAZA. |
+| `a3_clank_3` | Mister Gilt | Isn't he GORGEOUS? Forty feet of the city's favourite memory. With a real beating heart. |
+| `a3_clank_5` | Kip | Hang on, Mox. I'm coming up. |
+
+### Moxie's out
+
+| id | who | line |
+|---|---|---|
+| `a3_free_2` | Kip | MOXIE! You okay? You look okay. Are you okay? |
+| `a3_free_4` | Kip | Yeah. All of them. Let's use ALL of them. |
+
+### The furnace
+
+| id | who | line |
+|---|---|---|
+| `a3_end_2` | Mister Gilt | You've RUINED it. Do you know what a furnace like this is WORTH? |
+| `a3_end_3` | Kip | Yeah. I met some of the people it belongs to. |
+| `a3_end_4` | Mister Gilt | Everybody signs event-- put me down. PUT ME DOWN! |
+| `a3_end_6` | Kip | It's going out. The fire. ...It needs a spark, doesn't it. |
+| `a3_end_8` | Kip | No. No, wait. I only just got you BACK. |
+| `a3_end_11` | Kip | ...You could've done that the WHOLE TIME? |
+
+### The morning after
+
+| id | who | line |
+|---|---|---|
+| `a3_morn_2` | Nana Rivet | First shift went in at six. Four hundred of us. Well. Three hundred and ninety. We sang. |
+| `a3_morn_3` | Nana Rivet | I made you something. You've grown out of the old one. |
+| `a3_morn_4` | Kip | It's got my NAME on it. |
+| `a3_morn_5` | Nana Rivet | So you know whose it is. |
+| `a3_morn_7` | Kip | Come on, Mox. Let's go skate EVERYTHING. |

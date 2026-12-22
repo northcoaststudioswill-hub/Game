@@ -41,7 +41,7 @@ const nightBase = { horB: C(0x3e3878), zen: C(0x0b0f34), mid: C(0x23255e), hor: 
   hemiSky: C(0x9aa4e4), hemiGround: C(0x5a4478), hemi: 1.25, sun: C(0xb4c4ff), sunI: 1.15, fill: C(0x8a70b0), fillI: 0.25, rim: C(0xb0b8ff), exposure: 1.12, near: 45, far: 300, haze: 0.34, max: 0.94,
   cloudSh: 0.25, macro: 0.3, cover: 0.42, cloudLit: C(0x5a62a8, 0.8), cloudDark: C(0x1c1c48), star: 1, lamp: 4.6, pool: 1.6, windows: 2.6, neon: 1.35, mall: 55 };
 // each district keeps a little of itself after dark
-const NIGHT = Object.fromEntries(Object.entries({ city: {}, pier: { hor: C(0x2f7a90, 0.7), mid: C(0x1a3a6a) }, canyon: { hor: C(0x9a5a50, 0.6) }, hill: { hor: C(0x8a6aa8, 0.7) }, yard: { hor: C(0xa8502c, 0.6) }, flats: { hor: C(0xa87a40, 0.55) }, works: { hor: C(0xc8501c, 0.8), mid: C(0x4a1f3a), bounce: C(0xff6a28, 0.5) } }).map(([k, o]) => [k, { ...nightBase, wet: SCENES[k].wet, ...o }]));
+const NIGHT = Object.fromEntries(Object.entries({ city: {}, pier: { hor: C(0x2f7a90, 0.7), mid: C(0x1a3a6a) }, canyon: { hor: C(0x9a5a50, 0.6) }, hill: { hor: C(0x8a6aa8, 0.7) }, yard: { hor: C(0xa8502c, 0.6) }, flats: { hor: C(0xa87a40, 0.55) }, works: { hor: C(0xe0601c, 0.95), mid: C(0x5a2038), low: C(0x5a2a28), bounce: C(0xff6a28, 0.95), shadow: C(0x3c2c68), sun: C(0xff9a5c), sunI: 2.5, hemiSky: C(0xa890c8), hemiGround: C(0xb85a3c), hemi: 1.75, cloudLit: C(0xc85a38), cloudDark: C(0x2c1830) } /* lit from below by the slag */ }).map(([k, o]) => [k, { ...nightBase, wet: SCENES[k].wet, ...o }]));
 
 // out = a blended toward b by k, field by field
 function mix(out, a, b, k) {

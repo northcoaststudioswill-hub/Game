@@ -777,11 +777,10 @@ body.portrait #menu.on { background: linear-gradient(0deg, rgba(38,16,74,.92) 0%
 
 
 /* ====================================================================== ACT 3 */
-#gildBar { position: absolute; left: 50%; top: 62px; transform: translateX(-50%) skewX(-7deg) translateY(-8px); opacity: 0; transition: opacity .25s, transform .25s; width: min(300px, 60vw); text-align: center; font: 13px var(--head); color: #ffe9b0; text-shadow: 2px 2px 0 var(--ink); pointer-events: none; }
-#gildBar.on { opacity: 1; transform: translateX(-50%) skewX(-7deg); } body.chal-on #gildBar, body.cine #gildBar { opacity: 0; }
+#gildBar { position: absolute; left: 14px; top: 104px; transform: skewX(-7deg) translateX(-12px); opacity: 0; transition: opacity .25s, transform .25s; width: 176px; font: 13px var(--head); color: #ffe9b0; text-shadow: 2px 2px 0 var(--ink); pointer-events: none; } /* under the coin and tape counters: the toasts own the middle */
+#gildBar.on { opacity: 1; transform: skewX(-7deg); } body.chal-on #gildBar, body.cine #gildBar { opacity: 0; }
 #gildBar div { height: 14px; margin-top: 3px; border: 3px solid var(--ink); border-radius: 6px; overflow: hidden; background: linear-gradient(180deg, #ffd96a, #b57c0c); box-shadow: 3px 3px 0 rgba(26,18,32,.5); }
 #gildBar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff4fa3, #ff7a2f, #ffd23f, #3ff2d6, #6a7df2); transition: width .35s cubic-bezier(.2,1.6,.4,1); }
-body.portrait #gildBar { top: 92px; }
 #choice { position: fixed; inset: 0; z-index: 26; display: none; place-content: center; justify-items: center; gap: 22px; background: rgba(26,14,6,.55); text-align: center; }
 #choice.on { display: grid; } #choice p { margin: 0; font: 700 20px var(--body); color: #ffe9b0; text-shadow: 2px 2px 0 var(--ink); }
 #choice div { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; } #choice button { width: min(300px, 82vw); padding: 20px 18px; border: 5px solid var(--ink); border-radius: 16px; background: var(--cream); color: var(--ink); transform: skewX(-5deg); box-shadow: 5px 5px 0 var(--ink); transition: transform .12s; }

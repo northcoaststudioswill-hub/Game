@@ -31,6 +31,29 @@ there are no asset files.
 
 ## Status (Dec 22 2026)
 
+### Act Three and the ending: the story can be finished
+
+The game now runs from the opening to the credits. After Grimlamp and Gilt's visit, go back to the plaza:
+
+1. **The Gilding** (`js/gilding.js`): the plaza, skatepark, canal and docks are painted gold and skating is banned.
+   Grind the stoppers off the rails, flatten the signs, bounce on Polishers, lose or stomp the Guards and bank combos
+   there. Fill a district's meter and the colour floods back from where Kip stands.
+2. **The contract**, once two districts are back: SIGN or WALK AWAY, a real choice.
+3. **The Crown and the ceremony.** Gilt takes Moxie.
+4. **Kip alone:** no board and no forms. A timed chase on foot over the roofs of Shop Row. Each miss gives more time.
+5. **Nana's story,** then **favours** on a mended board: any three of five open the way.
+6. **The Ironworks** (`js/works.js`), a new district behind Warehouse Row: three steam valves open the furnace hall.
+7. **Clanky Reborn** (`js/clanky.js`), three phases, saved between them.
+8. **The ending, credits** (`js/credits.js`) and the morning after: a new sky, Kip's new hoodie, free roam.
+
+New synth tracks: `night`, `gilt`, `gilded`, `boss`, `works`, `reveal`, `credits`. The Style page shows a Rep rank and
+how much of the city is done. **To look at any chapter without playing up to it:** pause → Settings → Developer → Dev mode,
+then the Dev Menu lists every Act 3 chapter. Your real save isn't touched.
+
+Bots play all of this (`act3-gild`, `act3-chase`, `act3-rally`, `act3-works`, `act3-dev`). They place Kip near each
+objective and drive it with the pad; no person has played it yet, so the times, points and boss pace are first guesses.
+
+
 - **The visual overhaul.** The game keeps its rules, routes and controls; nearly everything you look at is new.
   What the comparison games do, and what we took from each, is in `RESEARCH.md`.
   - **Six districts, six skies.** Each has its own hour and weather: the city's magic hour, sunset over the sea at the
@@ -357,7 +380,7 @@ there are no asset files.
     - **Act 2:** after Grimlamp, Kip reads a Gilt Holdings plate off the wreck. The limo pulls up, Gilt
       rises out of the sunroof, is very friendly, and drives off.
   - **Act cards:** "ACT TWO · LIGHTS OUT" and so on, shown once when the story reaches each act (an old save
-    sees only its current act). Act Three's card says honestly that it's still being built.
+    sees only its current act). 
   - **The locals gossip about Gilt:** Nana knew him before the gold, Puddle saw his car measuring the canal,
     Glint caught his trucks picking through the junkyard, Pinch has gold ships with empty manifests, and Chip
     was offered cash for the tower "for the view".
@@ -1333,6 +1356,10 @@ visited; from the city it points at the right tunnel.
 | --- | --- |
 | `build.py` (next to `js/`) | Builds `rebound.html`, the single-file copy (see the top of this README) |
 | `main.js` | Game bootstrap, renderer and quality, atmosphere, menus, save/load, main loop, service hooks |
+| `act3.js` | Act Three's director: one saved step at a time, every scene, the contract choice, the chase, the favours, the gate |
+| `gilding.js` | The Gilding: stoppers, signs, Polishers, Guards, district meters and the colour coming back (the gold shader is `lkGild` in `look.js`) |
+| `works.js` · `clanky.js` | The Ironworks district and its valves · Clanky Reborn |
+| `credits.js` | The fake ending and the real credits |
 | `player.js` | Unified movement state machine: foot, board, rubber, heavy, sticky (wall cling, ceiling crawl, goo swing), crystal (glide, aim, shatter), grinds, wallride, hang, transfers and acid drops, graded landings, the HYPE meter, combos and animation |
 | `character.js` | Kip: procedural skinned mesh, bone rig, procedural clip library with crossfades, springs and squash; the `hoop` clip plays GOT NEXT poses on Kip's bones |
 | `builder.js` (rails, ramps) | `rail()` turns each pipe so its polished strip sits on top and adds caps and foot plates; `rampFrame()` adds a kick plate and edge trim to plywood ramps (`userData.frame`); `railMaterial()` is the shared rail steel |
@@ -1509,6 +1536,11 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/skate-clip.txt` | Feet on the board, measured on the meshes: the lowest point of each shoe against the drawn deck top, every frame, while cruising (slow and fast), pushing, carving, in manuals and nose manuals, ollies, a grind, up the canal bank and the quarter pipe; the pushing or braking foot is skipped while it should be on the ground. Also: the wheels on flat ground, and no body jump stepping on and off. | 13 checks pass. Before the fix the soles sat 10–27 cm inside the deck. Fixing it turned up more: a frame where ending a manual dropped the board 10 cm ahead of its tilt; push and planting fighting over the back leg (40–90° foot turns in a frame in anim-pops); and a 12 cm grab lift the feet couldn't follow. anim-pops is back to only its one intended snap. |
 | `bots/hover.txt` | The hover deck: locked in Style before a S.K.A.T.E. win (the button says how to unlock it) and can't be picked; beating Fig unlocks it with a toast; picking it hides the trucks and shows the pads; a light pool on the ground under the board that fades in the air; the hover hum exists; the soles stay on the deck through the bob; handling is unchanged (3 s of pushing reaches the same speed on hover and wheels); the choice is in the save, and a save without the win loads wheels. | 14 checks pass. The first version of the unlock toast used a real-time timer and never showed in a bot run; it now comes from the win dialog. |
 | `bots/assist.txt` | Assist settings: the three controls are in Settings under their heading; the push toggle latches on with a tap of RT and keeps Kip pushing with nothing held, a second tap or a pause turns it off, and with the option off RT works only while held; through the real frame loop with a fake clock, a 0.5 s fall at 70% covers 50% of the distance (0.7² = 49%) while play time still counts 0.50 s; shake at 0 reaches the camera as 0; all three are saved. | 13 checks pass. The Settings panel was also checked by eye at 1920×1080 and on a phone in portrait. While writing it, found that the README said the triggers were analog for manual and push; they only work as buttons, and the README now says so. |
+| `bots/act3-gild.txt` | The Gilding: the trigger on the plaza, each kind of thing knocked off, districts coming back, save and load halfway, the limo, picking SIGN on the pad, the fake ending, all four back, the ceremony and the start of the chase. | 21 checks pass. |
+| `bots/act3-chase.txt` | Kip alone, played on the pad from the stage to the last ring: up the pipe, four roofs, the road. | Passes in 24 s of the 70 allowed. A miss restarts it with more time. |
+| `bots/act3-rally.txt` | Nana's scene, the mended board, all five favours, the gate, arriving in the Ironworks, save and load with no Moxie. | 22 checks pass. |
+| `bots/act3-works.txt` | Molten slag, the conveyor and catwalk on foot, the valves, all of Clanky, the ending, credits and free roam. | All checks pass. Found: his arm couldn't be caught from the ground, so pressing grind near the knuckles now hooks on. |
+| `bots/act3-dev.txt` | Every chapter button in the Dev Menu, one after another. | 13 checks pass. |
 | `bots/crown.txt` | The Concrete Crown end to end: Marquee is on the plaza; locked, talking names what's missing and the tracker stays away; open, the tracker points at Marquee and talking ends on "Enter the Crown!"; heat 1 starts at the Plaza Skatepark on the board with the contest HUD; with a neutral roll the field posts its base scores; real kickflips bank into the heat; Two-Minute Runs and Fig refuse mid-contest; a combo rolling at the buzzer gets time to land; the standings list all eight skaters; heats 2 and 3 start at the Dry Canal and The Big Half; a win pays 150 bolts, crowns Kip, saves and frees the tracker; 200 rolls stay within ±12%; Style's crown on/off and Records; a zero-point rematch finishes 8th and keeps the title; loading a save with the win puts the crown back on. | 30 checks pass. The HUD and standings were checked by eye at 1920×1080 and on a phone in portrait. Found while writing it: the stage and sign turned to face Kip along with Marquee (NPCs face the player), and the sign text was clipped at the edges; both are fixed. Marquee first cost the plaza 50 draw calls (481 → 531 in perf-budget); baking his body, stage and moving parts brought that to 28 (509). |
 | `bots/locals.txt` | Locals: six stand in the city, on the ground; the prompt names them; a first talk introduces them, gossips and tips the nearest tape you haven't found, and pays 10 bolts once; tips move to the next tape, then to gaps, then "nothing left"; after Grimlamp the newest gossip comes first and the next talk moves on; all five others give hello, gossip and a tip; Records shows 6/6; the save keeps who you've met; every tip points at a real tape or gap and every gossip condition runs. | 22 checks pass. Each local was checked by eye in place. That turned up Nana's shawl sticking out sideways like a tongue, and Shelly first standing next to Penny in the Galleria; both fixed. Plaza draw calls 509 → 522. |
 | `bots/look.txt` | The Look: six districts have six skies, only the one you're in is drawn, the map snaps and a tunnel blends, shadows are a tint, the sea stops short of Coyote Dam, no plant stands on or under anything, ink and contact shade show and can be dropped, the speed effect follows speed and the Screen shake setting, night is dark, Moxie's pupils stand proud of the whites, the combo stickers read the same words, forms you haven't found stay off screen, coins show in every district. | 19 checks |
