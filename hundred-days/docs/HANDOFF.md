@@ -21,6 +21,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 - `node tools/player.cjs helpful|average|careless` plays with the pad only and prints a table per day; `node tools/perf.cjs`
   prints draws, triangles and texture reads for fixed views; `tools/sound.sh` renders music and sounds to WAV.
 - `tools/look.sh name [day] [hour]` makes the standard contact sheet; `tools/ui.sh` drives the interface with the pad only;
+  `node tools/hours.cjs out.jpg plaza,quay 7,12.5,22,12r 5,95` shows places at any hour, day and weather;
   `tools/faces.sh` and `tools/sheet.sh` render heads and line-ups; `tools/val.sh` checks clothes for clipping.
 
 ## Key systems

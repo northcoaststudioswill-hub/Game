@@ -186,22 +186,22 @@ function span(k, R, a, b, kind, to, len, dip = 0) {
   }, -Math.atan2(rise, L));
 }
 function line(k, r) {
-  const p = [], n = 14; for (let i = 0; i <= n; i++) { const v = onRope(r, i / n, V()); p.push([v.x, v.y, v.z]); }
+  const p = [], n = r.len > 20 ? 16 : 10; for (let i = 0; i <= n; i++) { const v = onRope(r, i / n, V()); p.push([v.x, v.y, v.z]); }
   k.with({ chunk: r.len > 20 ? 'mid' : null, cast: false }, () => {
-    k.use(tint(F.cloth, '#8f754c')); k.tube(p, 0.0165, 5, { twist: 0.09 }); // three-strand hemp: the weave runs aslant
+    k.use(tint(F.cloth, '#8f754c')); k.tube(p, 0.0165, 4, { twist: 0.09 }); // three-strand hemp: the weave runs aslant
     k.use(tint(F.cloth, '#5d4a30')); for (const t of [0.018, 0.982]) { const q = onRope(r, t, V()), w = onRope(r, t + 0.004, V()).sub(q).normalize().multiplyScalar(0.11); k.tube([q.clone().sub(w).toArray(), q.clone().add(w).toArray()], 0.027, 6); } // whipped where it is spliced
   });
   const yaw = Math.atan2(r.b.x - r.a.x, r.b.z - r.a.z), green = tint(F.paint, '#3f5e54', { r: 0.6 }), hemp = tint(F.cloth, '#8f754c');
   for (const [q, s] of [[r.a, -1], [r.b, 1]]) if (!(r.id === 'bell' && s < 0)) k.at(q.x, q.y, q.z, yaw, () => { // the posts it is tied to: turned oak with iron collars, a wheel for the rope, a brace
-    const h = (s < 0 ? r.h || (r.a.y - r.b.y > 6 && r.len < 14 ? 3.0 : 2.25) : 2.25) + (s < 0 ? 0.2 : 0.15), z = s * 0.12, top = 0.3;
+    const h = (s < 0 ? r.h || (r.a.y - r.b.y > 6 && r.len < 14 ? 3.0 : 2.25) : 2.25) + (s < 0 ? 0.2 : 0.15), z = s * 0.12, top = 0.3, low = s > 0 && r.b.y < 4, n = low ? 10 : 6; // the ones in the street are seen from close by
     k.at(0.5, 0, z, 0, () => {
-      k.use(SPAR); k.tube([[0, -h, 0], [0, -h + 0.55, 0], [0, -h + 0.68, 0], [0, -h * 0.4, 0], [0, 0.02, 0], [0, 0.12, 0], [0, top - 0.05, 0]], [0.085, 0.085, 0.06, 0.052, 0.06, 0.074, 0.074], 10); k.use(green); k.lathe([[0.1, -h], [0.1, -h + 0.34], [0.088, -h + 0.38]], 10); k.lathe([[0.09, top - 0.06], [0.1, top], [0.05, top + 0.07], [0.028, top + 0.1], [0.05, top + 0.15], [0, top + 0.21]], 10);
-      k.use(F.oldbrass); for (const y of [-h + 0.6, -h * 0.42, -0.2]) k.lathe([[0.066, y], [0.074, y + 0.012], [0.074, y + 0.05], [0.064, y + 0.062]], 10);
-      if (s > 0 || r.b.y < 4) { k.use(hemp); for (const [y, R] of [[-0.98, 0.15], [-1.02, 0.17], [-0.95, 0.13]]) k.at(0.09, y, 0, E2, () => k.ring(R, 0.019, 14, 5)); k.use(F.iron); k.tube([[0.05, -0.8, 0], [0.13, -0.82, 0], [0.14, -0.76, 0]], 0.012, 4); } // a spare coil on its hook
+      k.use(SPAR); k.tube([[0, -h, 0], [0, -h + 0.55, 0], [0, -h + 0.68, 0], [0, -h * 0.4, 0], [0, 0.02, 0], [0, 0.12, 0], [0, top - 0.05, 0]], [0.085, 0.085, 0.06, 0.052, 0.06, 0.074, 0.074], n); k.use(green); k.lathe([[0.1, -h], [0.1, -h + 0.34], [0.088, -h + 0.38]], n); k.lathe([[0.09, top - 0.06], [0.1, top], [0.05, top + 0.07], [0.028, top + 0.1], [0.05, top + 0.15], [0, top + 0.21]], n);
+      k.use(F.oldbrass); for (const y of low ? [-h + 0.6, -h * 0.42, -0.2] : [-0.2]) k.lathe([[0.066, y], [0.074, y + 0.012], [0.074, y + 0.05], [0.064, y + 0.062]], n);
+      if (low) { k.use(hemp); for (const [y, R] of [[-0.98, 0.15], [-1.02, 0.17], [-0.95, 0.13]]) k.at(0.09, y, 0, E2, () => k.ring(R, 0.019, 14, 5)); k.use(F.iron); k.tube([[0.05, -0.8, 0], [0.13, -0.82, 0], [0.14, -0.76, 0]], 0.012, 4); } // a spare coil on its hook
     });
     k.use(SPAR); k.tube([[0.5, -1.45, s * 1.02], [0.5, -0.36, z + s * 0.03]], [0.048, 0.04], 6, { caps: true });
     k.use(F.iron); k.tube([[0.5, 0.16, z], [0.2, 0.17, z], [0.03, 0.12, z]], 0.024, 6, { smooth: 2 }); k.tube([[0.46, -0.16, z], [0.32, -0.02, z], [0.2, 0.15, z]], 0.014, 5, { smooth: 2 }); k.box(0, 0.06, z, 0.05, 0.12, 0.05, 'lrtbfk');
-    k.use(F.oldbrass); k.at(0, 0.0, z, E2, () => { k.ring(0.066, 0.02, 14, 6); k.ball(0, 0, 0, 0.028, 6); });
+    k.use(F.oldbrass); k.at(0, 0.0, z, E2, () => { k.ring(0.066, 0.02, low ? 14 : 8, low ? 6 : 4); if (low) k.ball(0, 0, 0, 0.028, 6); });
     if (s < 0) k.at(0.5, -0.75, -0.2, PI, () => plate(k, 0));
   });
 }

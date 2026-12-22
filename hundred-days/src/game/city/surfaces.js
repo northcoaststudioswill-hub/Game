@@ -481,7 +481,7 @@ float cityGrime;`)
     col *= mix(vec3(1.05, 1.0, 0.93), vec3(0.93, 0.985, 1.06), smoothstep(0.4, 0.6, broad)); // no wall is one colour
     vec2 qx = dFdx(q) / 1.6, qy = dFdy(q) / 1.6;
     if (cl == 1 && vCityPos.x < 400.0) { // where the plaster has let go, the bricks behind it: more of them every week
-      float gap = broad * 0.6 + texture(uSurf, vec3(q * 0.21 + 0.37, 1.0)).a * 0.4 + low * 0.045, at = 0.645 - 0.05 * uAge, off = smoothstep(at, at + 0.008, gap);
+      float gap = broad * 0.6 + texture(uSurf, vec3(q * 0.21 + 0.37, 1.0)).a * 0.4 + low * 0.045, at = 0.6 - 0.03 * uAge, off = smoothstep(at, at + 0.008, gap);
       if (off > 0.0) { vec4 br = textureGrad(uSurf, vec3(q / 1.6, 4.0), qx, qy); col = mix(col * 0.72, mix(vec3(0.33, 0.135, 0.085), vCol, 0.25) * br.rgb * 2.0, smoothstep(at + 0.005, at + 0.016, gap)); surf.a = mix(surf.a, br.a * 0.8, off); }
     }
     col = mix(col, col * dirt * 1.3, cityGrime * (0.6 + 0.3 * uAge));

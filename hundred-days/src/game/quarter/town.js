@@ -61,7 +61,7 @@ export function buildTown(q) {
       k.use(r.pick([TARRED, F.timber])); k.at(0, 0, z, 0, () => { for (const x of [-X + 0.07, X - 0.07]) k.box(x, y + fh / 2, 0.02, 0.14, fh, 0.08, 'lrf'); });
     }
     for (const s of [-1, 1]) k.at(s * X, 0, -d / 2, s * PI / 2, () => { const on = sides.includes(s), hs = on ? Array.from({ length: floors }, (_, f) => [-d * 0.24, d * 0.22].map((x) => win(x, 0.9 + (f ? g0 + (f - 1) * fh - 0.2 : 0), 0.85, 1.2))).flat() : []; k.use(gf); wall(k, -d / 2, foot, d / 2, g0, hs.filter((h) => h.y < g0 - 1)); k.use(up); wall(k, -d / 2, g0, d / 2, H, hs.filter((h) => h.y > g0 - 1)); hs.forEach((h) => windowIn(k, h, { ...st, trim: 'none' })); });
-    k.at(0, 0, -d, PI, () => { k.use(gf); wall(k, -X, foot, X, g0); k.use(up); const hs = back ? Array.from({ length: floors - 1 }, (_, f) => xs.map((x) => win(x, H - 1.9 - f * fh, 0.9, 1.2))).flat() : []; wall(k, -X, g0, X, H, hs); hs.forEach((h) => windowIn(k, h, { ...st, trimF: F.timber, shutters: r.next() < 0.5 ? shut : null }));
+    k.at(0, 0, -d, PI, () => { const lo = back && foot < -2 ? [-X / 2, X / 2].map((x) => win(x, 0.7, 0.8, 1.15, { rise: 0.4 })) : []; k.use(gf); wall(k, -X, foot, X, g0, lo); lo.forEach((h) => windowIn(k, h, { ...st, trim: 'stone', trimF: COPING })); k.use(up); const hs = back ? Array.from({ length: floors - 1 }, (_, f) => xs.map((x) => win(x, H - 1.9 - f * fh, 0.9, 1.2))).flat() : []; wall(k, -X, g0, X, H, hs); hs.forEach((h) => windowIn(k, h, { ...st, trimF: F.timber, shutters: r.next() < 0.5 ? shut : null }));
       if (back) { run(k, COURSE, g0 - 0.1, -X, X, COPING, 0, 1.3); if (foot < -2) { run(k, COURSE, -0.12, -X, X, COPING); for (const x of [-X + 0.4, 0, X - 0.4]) { k.use(gf); k.extrude([[-0.34, foot], [0.34, foot], [0.3, 1.2], [0.24, 1.9], [-0.24, 1.9], [-0.3, 1.2]], 0, 0.34, { back: false }); } } } });
     k.at(0, 0, lean * (floors - 1), 0, () => { const D = d + lean * (floors - 1); if (roof === 'z') gableZ(k, w, D, H + 0.05, rh, rf, { wallF: up, over: 0.28 }); else if (roof === 'hip') hip(k, w, D, H + 0.1, rh, rf); else if (roof === 'man') mansard(k, w, D, H + 0.1, 1.9, 0.7, 0.5, rf); else gableX(k, w, D, H + 0.05, rh, rf, { walls: up, over: 0.3 }); });
     k.with({ cast: false }, () => { k.use(up); k.box(0, H + 0.05, -d / 2 + 0.01, w - 0.01, 0.16, d, 'lrfk'); }); // the roof sits on something
@@ -230,8 +230,9 @@ export function buildTown(q) {
   // green things that never needed asking
   const L = k.leaves; for (const [u, z, y, s, f] of [[56.9, -8.2, 0, 0.4, '#e8c15a'], [92.0, -7.6, LOW, 0.35], [92.0, 3.6, LOW, 0.3], [70.6, 0.2, LOW, 0.3], [62.4, 18.6, 0, 0.35, '#d98f9a'], [98.2, -15.4, HIGH, 0.45, '#e9e0d4'], [78.4, -15.6, HIGH, 0.3, '#c8574a']]) L.bush(-u, y, z, s, '#5f7a4a', 14, f || null);
   for (let i = 0; i < 90; i++) { const u = r.range(56, 101), z = r.range(-16, 20), d = q.plan.room(-u, z); if (d > 0.03 && d < 0.4) L.tuft(-u, q.plan.floor(-u, z) - 0.01, z, r.range(0.05, 0.12), '#6f8450', 0, 1); }
+  L.climb((x, y, z) => new THREE.Vector3(-69.98 - z, y, x), new THREE.Vector3(-1, 0, 0), 2.4, LOW + 0.1, 4.4, 2.6, 70, 'ivy');
   L.climb((x, y, z) => new THREE.Vector3(-92.47 + z, y, 4.2 - x), new THREE.Vector3(1, 0, 0), 0.2, LOW + 0.2, 3.6, 2.4, 80, 'ivy');
-  if (q.fireLamp) lamps.push(q.fireLamp);
+  lamp(101.95, 6.6, LOW, 3.4, E, 1.4); if (q.fireLamp) lamps.push(q.fireLamp); // last, so that the others keep their hours
   // the land the rest of it stands on: back yards and kitchen gardens that only the roofs can see
   k.with({ chunk: 'ends', cast: false }, () => {
     const lot = (u0, u1, z0, z1, y, c) => { k.use(tint(F.soil, c)); k.quad([-u1, y, z1], [-u0, y, z1], [-u0, y, z0], [-u1, y, z0], [[u1, z1], [u0, z1], [u0, z0], [u1, z0]]); };
@@ -297,7 +298,7 @@ function buildFoundry(q, { k, at, ob, put, face, movers, parts, lamp }) {
   at(94.2, 12.9, 0.5, () => { k.use(tint(F.oldbrass, '#7d6240')); k.at(0, 0.42, 0, 0, () => k.lathe([[0.46, -0.42], [0.42, -0.36], [0.33, 0.0], [0.27, 0.34], [0.16, 0.46], [0, 0.48]], 20), 0.32, 0.2); }, LOW); ob(94.2, 12.9, 0.52);
   at(100.6, 13.2, 0, () => { k.use(tint(F.rubble, '#2f2c2b')); for (let i = 0; i < 44; i++) { const a = k.rng.next() * 6.3, d = Math.sqrt(k.rng.next()) * 0.85; k.at(Math.cos(a) * d, 0.42 * (1 - d) + 0.03, Math.sin(a) * d * 0.7, k.rng.next() * 6, () => k.rbox(0, 0, 0, 0.18, 0.13, 0.16, 0.03, true)); } }, LOW); ob(100.6, 13.2, 0.85);
   at(100.9, 6.0, 0, () => { k.use(tint(F.wood, '#54402f')); k.lathe([[0.3, 0], [0.28, 0.62]], 10); k.use(F.steel); k.rbox(0, 0.72, 0, 0.22, 0.18, 0.62, 0.03, true); k.at(0, 0.76, 0.42, 0, () => k.lathe([[0.075, -0.12], [0.02, 0.16]], 8), E); k.rbox(0, 0.84, 0, 0.27, 0.1, 0.5, 0.02, true); }, LOW); ob(100.9, 6.0, 0.4);
-  lamp(93.0, 14.0, LOW, 2.8, N); lamp(101.95, 6.6, LOW, 3.4, E, 1.4);
+  lamp(93.0, 14.0, LOW, 2.8, N);
   // the furnace itself lights the yard, for as long as it burns
   const p = new THREE.Vector3(-99.4, LOW + 1.9, 8.8); q.fireLamp = { x: p.x, z: p.z, y: LOW, h: 1.6, wall: true, fire: true, light: { x: p.x, z: p.z, h: 1.6, lit: 1, bulb: { position: p } }, lit: 1, slot: FIRE, phase: 0, death: -1 };
 }

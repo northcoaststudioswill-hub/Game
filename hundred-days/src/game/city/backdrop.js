@@ -74,12 +74,12 @@ export function skyline(k, movers) {
         const X = w / 2 + 0.3, Z = d / 2 + 0.3; k.quad([-X, h - 0.2, Z], [X, h - 0.2, Z], [X, h + rh, 0], [-X, h + rh, 0]); k.quad([X, h - 0.2, -Z], [-X, h - 0.2, -Z], [-X, h + rh, 0], [X, h + rh, 0]); k.use(tint(F.plaster, r.pick(BODY))); k.tri3([X - 0.3, h, d / 2], [X - 0.3, h, -d / 2], [X - 0.3, h + rh, 0]); k.tri3([-X + 0.3, h, -d / 2], [-X + 0.3, h, d / 2], [-X + 0.3, h + rh, 0]);
         k.use(F.brick, '#7a5a4c'); const stack = w * r.range(-0.35, 0.35); k.box(stack, h + rh * 0.8, d * 0.2, 0.9, 2.6, 0.8, 'lrtfk');
         // the sides somebody can see from the plaza's roofs: rows of windows, a course between the floors, a cornice, a plinth
-        const e = k.m.elements, near = R < 74, bars = R < 62, st = r.pick(TRIM), fl = Math.max(2, Math.floor((h - 1) / 2.9)), sh = r.next() < 0.45 ? r.pick(SHUT) : null;
+        const e = k.m.elements, near = R < 70, bars = R < 58, st = r.pick(TRIM), fl = Math.max(2, Math.floor((h - 1) / 2.9)), sh = r.next() < 0.45 ? r.pick(SHUT) : null;
         for (let q = 0; q < 4; q++) {
-          const yaw = q * PI / 2, nx = Math.sin(yaw), nz = Math.cos(yaw), wx = e[0] * nx + e[8] * nz, wz = e[2] * nx + e[10] * nz; if (wx * x + wz * z > R * 0.2) continue; // turned away
+          const yaw = q * PI / 2, nx = Math.sin(yaw), nz = Math.cos(yaw), wx = e[0] * nx + e[8] * nz, wz = e[2] * nx + e[10] * nz; if (wx * x + wz * z > R * (R < 66 ? 0.6 : 0.2)) continue; // turned away
           const W = q % 2 ? d : w, D = (q % 2 ? w : d) / 2, m = Math.max(2, Math.round((W - 1) / 2.1));
           k.at(0, 0, 0, yaw, () => {
-            k.use(tint(F.paint, st, { r: 0.9 })); k.box(0, h - 0.18, D + 0.08, W + 0.2, 0.3, 0.2, 'bf'); if (near) { k.box(0, h - 2.95, D + 0.03, W, 0.14, 0.08, 'tf'); k.box(0, 0.5, D + 0.03, W, 1.0, 0.08, 'tf'); }
+            k.use(tint(F.paint, st, { r: 0.9 })); k.box(0, h - 0.18, D + 0.08, W + 0.2, 0.3, 0.2, 'bf'); if (near) { k.card(0, h - 2.95, D + 0.015, W, 0.16); k.card(0, 0.5, D + 0.015, W, 1.0); }
             for (let f = 0; f < fl; f++) for (let i = 0; i < m; i++) {
               const xx = ((i + 0.5) / m - 0.5) * (W - 0.7), yy = h - 1.65 - f * 2.8, tall = f === fl - 1 ? 1.25 : 1.5; if (r.next() < 0.07) continue; // bricked up, against the tax on daylight
               if (near) { k.use(tint(F.paint, st, { r: 0.9 })); k.card(xx, yy, D + 0.02, 1.16, tall + 0.3); if (sh && q % 2 === 0) { k.use(tint(F.plank, sh)); for (const s of [-1, 1]) k.card(xx + s * 0.78, yy, D + 0.03, 0.42, tall, [0, 0, 0.42, tall]); } }
@@ -95,7 +95,7 @@ export function skyline(k, movers) {
     for (let t = 0, m = 0; t < 700 && m < 60; t++) {
       const a = r.next() * PI * 2, R = r.range(46, 96), x = Math.cos(a) * R, z = Math.sin(a) * R; if (!free(x, z)) continue; m++;
       const h = r.range(3.2, 6), c = r.pick(['#66743f', '#78713c', '#5b6a45', '#8a6a3a']);
-      k.at(x, 0, z, t, () => { k.use(tint(F.plaster, c, { r: 1 })); for (let j = 0; j < 3; j++) { const q = j * 2.1 + t, o = j ? h * 0.2 : 0; k.ball(Math.cos(q) * o, h * (j ? 0.5 + 0.09 * j : 0.62), Math.sin(q) * o, h * (j ? 0.21 : 0.27), 6, 0.85); } k.use(F.timber); k.box(0, h * 0.2, 0, 0.3, h * 0.4, 0.3, 'lrfk'); if (m % 3 === 0) { k.use(tint(F.rubble, '#8d816e')); k.box(0, 0.8, 2.6, r.range(6, 12), 1.6, 0.3, 'lrtfk'); } });
+      k.at(x, 0, z, t, () => { k.use(tint(F.plaster, c, { r: 1 })); for (let j = 0; j < 3; j++) { const q = j * 2.1 + t, o = j ? h * 0.2 : 0; k.ball(Math.cos(q) * o, h * (j ? 0.46 + 0.07 * j : 0.68), Math.sin(q) * o, h * (j ? 0.21 : 0.26), 8, 1.15); } k.use(F.timber); k.box(0, h * 0.2, 0, 0.3, h * 0.4, 0.3, 'lrfk'); if (m % 3 === 0) { k.use(tint(F.rubble, '#8d816e')); k.box(0, 0.8, 2.6, r.range(6, 12), 1.6, 0.3, 'lrtfk'); } });
     }
     const body = tint(F.stone, '#b9aa90'), pale = tint(F.paint, '#cbbda2', { r: 0.85 }), panes = (y, w, m, z, s = 1.6) => { k.use(F.pane); k.with({ lit: 255 }, () => { for (let f = 0; f < 4; f++) k.at(0, 0, 0, f * PI / 2, () => { for (let i = 0; i < m; i++) k.card((i - (m - 1) / 2) * w, y, z + 0.05, s * 0.6, s, [0.02, 0.02, 0.48, 0.48]); }); }); };
     // the Great Regulator: a clock tower north of the plaza, taller than anything
