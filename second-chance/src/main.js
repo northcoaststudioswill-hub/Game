@@ -23,7 +23,7 @@
     if (id !== 'weekend' || !SC.story2) return;
     const S2 = SC.story2, U = SC.ui;
     U.closeMenu(); U.boss(null); SC.clearEnemies(); SC.echo.stop(); SC.emit('letterbox', false); if (U.coach) U.coach(null); SC.cam.lock = null;
-    SC.story = S2; SC.setAct('weekend');
+    SC.story = S2; SC.setAct('weekend'); U.hints();   // the HUD's buttons in the weekend's words (NOTES, not CASE) from the first frame
     if (!S2.inited) { own(S2, () => S2.init()); S2.inited = true; }
     if (mode === 'load') S2.load(); else S2.newGame();
   };
