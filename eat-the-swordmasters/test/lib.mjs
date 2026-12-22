@@ -6,7 +6,9 @@ export const launch = () =>
   chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   });
-let bad = 0;
+let bad = 0,
+  openPage = null;
+// a page left open keeps drawing in software and starves the rest, so opening one closes the last unless told to keep it
 export const ok = (n, v, more = '') => {
   if (!v) bad++;
   console.log(v ? 'pass' : 'FAIL', n, more === '' ? '' : typeof more === 'string' ? more : JSON.stringify(more));
@@ -19,15 +21,22 @@ export const done = async (b) => {
   process.exit(bad ? 1 : 0);
 };
 // still: stop the page's own frames; then adv(n) steps n sixtieths of a second and draws only the last
-export async function open(b, { still = true, save, init, ...o } = {}) {
+export async function open(b, { still = true, save, init, keep = false, ...o } = {}) {
+  if (openPage && !keep)
+    await openPage
+      .context()
+      .close()
+      .catch(() => {});
   const c = await b.newContext({ viewport: { width: 640, height: 360 }, ...o }),
     p = await c.newPage();
+  if (!keep) openPage = p;
   p.on('pageerror', (e) => errs.push((e.stack || String(e)).slice(0, 400)));
   p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300)));
   if (save)
     await p.addInitScript(
       (s) => {
-        if (!localStorage.getItem('eat-the-swordmasters.v1')) localStorage.setItem('eat-the-swordmasters.v1', s);
+        // not on a reload: this can run before the page's own storage is there, and would then overwrite what the game saved
+        if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') localStorage.setItem('eat-the-swordmasters.v1', s);
       },
       typeof save === 'string' ? save : JSON.stringify(save),
     );

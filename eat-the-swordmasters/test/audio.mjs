@@ -249,7 +249,11 @@ for (const l of v ? [0, 2, 3] : [0, 3]) {
     .filter(([k]) => k.endsWith(' ' + l))
     .map(([k, x]) => [x.db, k])
     .sort((a, b) => a[0] - b[0]);
-  ok(`themes evenly loud at layer ${l}`, L[L.length - 1][0] - L[0][0] <= (l ? 4 : 8), `${L[0].join(' ')} to ${L[L.length - 1].join(' ')}`);
+  ok(
+    `themes evenly loud at layer ${l}`,
+    L[L.length - 1][0] - L[0][0] <= (l ? 4 : 8),
+    `${L[0].join(' ')} to ${L[L.length - 1].join(' ')}`,
+  );
 }
 ok(
   'music sits under the warnings',

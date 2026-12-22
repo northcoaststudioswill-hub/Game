@@ -211,7 +211,32 @@ export function run(skill, diff, seed, opt = {}) {
   }
   return { log, tries, done: true, sim };
 }
-if (process.argv[1].endsWith('bot.mjs')) {
+if (process.argv[1].endsWith('bot.mjs') && process.argv[3] === '--check') {
+  // the short version for test/all.mjs: everyone finishes, nothing hangs, and being better helps
+  let bad = 0;
+  const D = {};
+  for (const [sk, df] of [
+    ['new', 'tide'],
+    ['new', 'swim'],
+    ['ok', 'swim'],
+    ['good', 'swim'],
+    ['good', 'abyss'],
+  ]) {
+    const rs = Array.from({ length: N * 2 }, (_, i) => run(sk, df, i + 1)),
+      stuck = rs.some((r) => r.log.some((l) => l.stuck)),
+      d = (D[sk + df] = rs.reduce((a, r) => a + r.tries, 0) / rs.length),
+      ok = rs.every((r) => r.done) && !stuck;
+    if (!ok) bad++;
+    console.log(
+      ok ? 'pass' : 'FAIL',
+      `${sk} @ ${df} finishes ${rs.filter((r) => r.done).length}/${rs.length}, ${d.toFixed(1)} deaths a run${stuck ? ', STUCK' : ''}`,
+    );
+  }
+  const ok = D.newswim > D.okswim && D.okswim >= D.goodswim - 0.2 && D.newtide < D.newswim && D.newswim > 0.7 && D.newswim < 3.5;
+  if (!ok) bad++;
+  console.log(ok ? 'pass' : 'FAIL', 'better play does better, a new player dies about 1 to 3 times');
+  process.exit(bad ? 1 : 0);
+} else if (process.argv[1].endsWith('bot.mjs')) {
   const blade = process.argv[3],
     sets = blade
       ? [['ok', 'swim']]

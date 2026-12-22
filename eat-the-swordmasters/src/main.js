@@ -151,7 +151,11 @@ function navUI() {
             dx = q.x + q.width / 2 - cx,
             dy = q.y + q.height / 2 - cy,
             m = n === 'l' ? -dx : n === 'r' ? dx : n === 'u' ? -dy : dy,
-            o = n === 'l' || n === 'r' ? Math.abs(dy) : Math.abs(dx);
+            // how far apart they are across the way we are going: nothing, if they overlap
+            o =
+              n === 'l' || n === 'r'
+                ? Math.max(0, q.top - r.bottom, r.top - q.bottom) * 4 + Math.abs(dy) * 1.6
+                : Math.max(0, q.left - r.right, r.left - q.right) * 2 + Math.abs(dx) * 0.1;
           if (m < 6) continue;
           const s = m + o * 1.6;
           if (s < bs) {
@@ -896,7 +900,8 @@ function title() {
   wipeRigs();
   you.dispose();
   you = new Squid(scene);
-  const s = store.get();
+  const s = { ...store.get() };
+  s.run = mendRun(s.run);
   $('b-cont').hidden = !s.run;
   $('b-rush').hidden = !(s.ends && Object.keys(s.ends).length);
   $('b-lard').hidden = !s.led;

@@ -338,7 +338,7 @@ function touch() {
   const flickEnd = (e) => {
     const f = finger.get(e.pointerId);
     finger.delete(e.pointerId);
-    if (f && !f.done && e.type === 'pointerup' && e.timeStamp - f.t < 260) press('atk');
+    if (f && !f.done && e.type === 'pointerup' && e.timeStamp - f.t < 450) press('atk');
   };
   free.addEventListener('pointerdown', (e) => {
     grabIt(free, e);

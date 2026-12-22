@@ -1,6 +1,7 @@
-// node build.mjs -> dist/index.html, one self-contained file. Code stays readable (not minified) except three.js.
+// node build.mjs [folder] -> dist/index.html (or folder/index.html), one self-contained file. Code stays readable (not minified) except three.js.
 import { build } from 'esbuild';
 import fs from 'fs';
+const out = process.argv[2] || 'dist';
 process.chdir(new URL('.', import.meta.url).pathname);
 const r = await build({
   entryPoints: ['src/main.js'],
@@ -21,6 +22,6 @@ const h = fs
   .readFileSync('src/index.html', 'utf8')
   .replace('/*FONTS*/', () => fonts)
   .replace('<!--APP-->', () => `<script>\n${r.outputFiles[0].text.replace(/<\/script/g, '<\\/script')}</script>`);
-fs.mkdirSync('dist', { recursive: true });
-fs.writeFileSync('dist/index.html', h);
+fs.mkdirSync(out, { recursive: true });
+fs.writeFileSync(out + '/index.html', h);
 console.log((h.length / 1024).toFixed(0) + ' KB');
