@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { OUT } from '../ambience.js';
+import { SHARED } from '../look.js'; // Low draws straight to the screen: the grade runs in every shader
 
 const TAN_Y = 1.1, ASPECT = 1.85, H = 480;
 const AWAY = 24; // metres to the houses across the way: what makes the view shift as it should
@@ -15,6 +16,7 @@ export class View {
     this.cam = new THREE.PerspectiveCamera(Math.atan(TAN_Y) * 360 / Math.PI, ASPECT, 0.3, 500);
     this.target = new THREE.WebGLRenderTarget(Math.round(H * ASPECT), H, { type: float ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: 0, generateMipmaps: false });
     this.u = {
+      ...SHARED,
       tView: { value: this.target.texture }, uOn: { value: 0 }, uGain: { value: 1 }, uSky: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uTown: { value: 0 }, uSnow: { value: 0 }, uO: { value: new THREE.Vector3() }, uTilt: { value: new THREE.Vector2(1, 0) }, uWide: { value: 1 },
     };
     this.glass = new THREE.ShaderMaterial({
@@ -29,9 +31,9 @@ export class View {
           vec3 c;
           if (uOn > 0.5) { vec2 q = t * uWide / vec2(${(TAN_Y * ASPECT).toFixed(3)}, ${TAN_Y.toFixed(3)}); c = texture2D(tView, clamp(q * 0.5 + 0.5, 0.004, 0.996)).rgb; }
           else {
-            c = mix(uLow, uSky, smoothstep(0.0, 0.8, t.y));
-            float x = t.x * 6.0, n = floor(x), f = fract(x), top = 0.10 + 0.22 * h1(n) + 0.10 * (1.0 - abs(f - 0.5) * 2.0) * step(0.4, h1(n + 7.0));
-            if (t.y < top) { c = mix(uLow * 0.34, uLow * 0.5, h1(n + 3.0)); vec2 w = fract(vec2(f * 3.0, t.y * 13.0)); if (w.x > 0.32 && w.x < 0.68 && w.y > 0.25 && w.y < 0.75 && h1(n * 3.0 + floor(f * 3.0) + floor(t.y * 13.0) * 5.0) > 0.45) c += vec3(1.3, 0.62, 0.2) * uTown; }
+            c = mix(uLow, uSky, smoothstep(-0.05, 0.35, t.y));
+            float x = t.x * 7.0, n = floor(x), f = fract(x), top = -0.02 + 0.10 * h1(n) + 0.07 * (1.0 - abs(f - 0.5) * 2.0) * step(0.4, h1(n + 7.0));
+            if (t.y < top) { c = mix(uLow * vec3(0.62, 0.5, 0.45), uLow * vec3(0.8, 0.72, 0.6), h1(n + 3.0)); vec2 w = fract(vec2(f * 3.0, t.y * 13.0)); if (w.x > 0.32 && w.x < 0.68 && w.y > 0.25 && w.y < 0.75 && h1(n * 3.0 + floor(f * 3.0) + floor(t.y * 13.0) * 5.0) > 0.45) c += vec3(1.3, 0.62, 0.2) * uTown; }
           }
           vec2 e = min(vUv, 1.0 - vUv); float dirt = smoothstep(0.0, 0.10, min(e.x, e.y));
           c = c * uGain * mix(0.62, 1.0, dirt) + 0.02 * (1.0 - dirt);
@@ -40,7 +42,7 @@ export class View {
         }`,
     });
     this.beam = new THREE.ShaderMaterial({
-      uniforms: { uCol: { value: new THREE.Color() } }, fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: { ...SHARED, uCol: { value: new THREE.Color() } }, fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       vertexShader: 'attribute float a; varying float vA; varying vec2 vUv; void main() { vA = a; vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform vec3 uCol; varying float vA; varying vec2 vUv; void main() { vec2 e = smoothstep(0.0, 0.16, min(vUv, 1.0 - vUv)); gl_FragColor = vec4(uCol * vA * e.x * e.y, 1.0);${OUT} }`,
     });
@@ -80,7 +82,7 @@ export class View {
 export function fire(space, x, y, z, w, h) {
   const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.5, 0);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: { uAt: { value: space.p(x, z, y) }, uSize: { value: new THREE.Vector2(w, h) }, uHeat: { value: 0 }, uT: { value: 0 } }, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { ...SHARED, uAt: { value: space.p(x, z, y) }, uSize: { value: new THREE.Vector2(w, h) }, uHeat: { value: 0 }, uT: { value: 0 } }, fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: 'uniform vec3 uAt; uniform vec2 uSize; varying vec2 vUv; void main() { vUv = uv; vec2 d = normalize(cameraPosition.xz - uAt.xz); vec3 r = vec3(d.y, 0.0, -d.x); vec3 p = uAt + r * position.x * uSize.x + vec3(d.x, 0.0, d.y) * 0.08; p.y += position.y * uSize.y; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }',
     fragmentShader: /* glsl */`uniform float uHeat, uT; varying vec2 vUv;
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }

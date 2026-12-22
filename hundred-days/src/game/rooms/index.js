@@ -200,7 +200,7 @@ export class Rooms {
     const outside = sky.exposure; sky.exposure = G.renderer.toneMappingExposure = m.exposure;
     // the shared lamp slot, the panes, the daylight on the floor
     shared.uGlow.value[LAMP] = m.glow * (reserve < 0.25 ? 0.9 + 0.1 * Math.sin(t * 7) : 1);
-    const u = this.view.u; u.uGain.value = u.uOn.value ? (outside / m.exposure) * (1.25 + 0.3 * out) : 0.95; col2.copy(L.zenith).lerp(L.haze, 0.4).multiplyScalar(L.sky * dull); u.uSky.value.copy(col2); u.uLow.value.copy(L.haze).lerp(L.glow, 0.35).multiplyScalar(L.sky * dull); u.uTown.value = sky.night * 0.8; u.uSnow.value = G.weather.snow;
+    const u = this.view.u; u.uGain.value = u.uOn.value ? (outside / m.exposure) * (1.25 + 0.3 * out) : 1.0 + 1.0 * sky.night; col2.copy(L.zenith).lerp(L.haze, 0.4).multiplyScalar(L.sky * dull); u.uSky.value.copy(col2); u.uLow.value.copy(L.haze).lerp(L.glow, 0.35).multiplyScalar(L.sky * dull); u.uTown.value = sky.night * 0.8; u.uSnow.value = G.weather.snow;
     const sunny = out * (1 - G.weather.look.overcast) * clamp01(0.35 + 0.65 * Math.max(0, sky.sunDir.x * Math.sin(r.space.house.yaw + Math.PI) + sky.sunDir.z * Math.cos(r.space.house.yaw + Math.PI) + 0.2)); this.view.beam.uniforms.uCol.value.copy(L.light).multiplyScalar(0.42 * sunny * m.beam); if (r.beam) r.beam.userData.off = sunny < 0.02;
     if (r.flames) { r.flames.material.uniforms.uHeat.value = m.fire; r.flames.material.uniforms.uT.value = t % 600; }
   }
