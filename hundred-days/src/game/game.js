@@ -38,7 +38,7 @@ import { navigate } from './ui/nav.js';
 const $ = (s) => document.querySelector(s);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
-const BUILD = 'playtest 2 (B.8)';
+const BUILD = 'playtest 3 (B.9)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
 const SECONDS_PER_HOUR = 25; // one day ~ 10 minutes
 const TITLE_HOUR = 20.1;
@@ -201,7 +201,9 @@ function startDay(wake) {
   for (const c of G.citizens) updateCitizenEnergy(c);
   const P = G.player, d = G.home.door;
   if (wake || !G.loadedPos) {
-    P.body.pos.copy(d.outside); P.body.yaw = d.yaw + Math.PI;
+    // a few steps out from her door, at the mouth of the east street: the Heartwell straight ahead and room behind
+    // for the camera (right at the door a tree stands in the way of both)
+    P.body.pos.set(13.3, 0, 2); G.world.resolve(P.body.pos, 0.3); P.body.yaw = Math.atan2(-P.body.pos.x, -P.body.pos.z);
     P.energy = wake ? P.cap(reserve()) * (G.collapsed ? 0.6 : 1) : Math.min(P.energy, P.cap(reserve()));
   }
   P.state = 'free'; P.body.play('idle', { fade: 0 });
@@ -312,7 +314,7 @@ function findInteractable() {
   G.action.interactables(offer, score);
   if (G.quest.stage === 3) offer(score(G.world.winder.stand, 1.8) + 0.3, { label: 'Turn the hand-winder', act: turnWinder });
   if (G.day >= 100 && G.hour >= 19 && !G.sacrifice) offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.25, { label: 'Give the Heartwell your own spring', act: offerSpring });
-  offer(score(G.home.door.stand, 1.6) + 0.2, { label: 'Go home and rest', act: tryRest });
+  if (!tooEarly()) offer(score(G.home.door.stand, 1.6) + 0.2, { label: 'Go home and rest', act: tryRest });
   offer(score(G.world.noticeBoard.pos, 2.0), { label: 'Read the notice board', act: readNotices });
   for (const { job, c } of G.courier.doorDrops()) {
     offer(score(c.home.door.stand, 1.6) + 0.35, { label: `Leave ${job.item} at ${c.name}’s door`, act: () => { G.courier.complete(job, false); const f = G.courier.byId(job.from); if (f) remember(f, { kind: 'sent', who: job.to, item: job.item }); G.sound.click(); toast(`Left at ${c.home.name}. ${c.name.split(' ')[0]} will find it in the morning.`); } });
@@ -422,10 +424,11 @@ function readNotices() {
   ];
   openPanel('Notice board', 'Outside The Slack Spring', n.map((t) => `<p>${t}</p>`).join(''));
 }
+const tooEarly = () => G.hour > 5 && G.hour < (G.campaign.busyDay ? 17.5 : 15) && G.player.energy > 0.3;
 function tryRest() {
   if (G.fadeTo) return;
   if (G.day >= 100 && G.hour > 17) { toast('Not tonight. Tonight you stay with them.'); return; }
-  if (G.hour > 5 && G.hour < (G.campaign.busyDay ? 17.5 : 15) && G.player.energy > 0.3) { toast('It’s too early to rest. The day still needs you.'); return; }
+  if (tooEarly()) { toast('It’s too early to rest. The day still needs you.'); return; }
   if (G.campaign.rest()) return; // the letter under the door, and how long to sleep
   sleepUntilMorning(false);
 }

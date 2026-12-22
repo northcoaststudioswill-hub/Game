@@ -97,6 +97,42 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass B.9: the overhaul (build "playtest 3 (B.9)")
+
+![The title](img/b9-title.jpg)
+![Evening on day 60, midday on day 20](img/b9-city.jpg)
+![The cast](img/b9-cast.jpg)
+![Light through the day, rain, snow (old city)](img/b9-light.jpg)
+
+Six parallel passes against one brief (`docs/ART.md`), then combined.
+
+- **Campaign** (`campaign.js`, `script.js`, `cast.js`). Six chapters over 25 played days; the days between pass in a
+  summary, or can be lived one by one. A vote on who gets the remaining wind, consequences, seven endings, eighteen voices.
+  Estimated 3.5–4.5 hours.
+- **Faces** (`headform.js`, `facepaint.js`, `hair.js`, `headwear.js`, `casting.js`, `expressions.js`, `faceanim.js`):
+  sculpted heads, glass eyes, 15 expressions, 16 hair styles, a hand-cast ensemble.
+- **Bodies and clothes** (`form.js`, `tailor.js`, `garments.js`, `wardrobe-pieces.js`, `wardrobe.js`): joined shoulders,
+  tailored layers, 2–4 outfits per trade, a bearing and walk per trade.
+- **City** (`world.js`, `city/`): twelve distinct houses, a new Heartwell, goods, foliage, birds, skyline, street ends that
+  explain themselves, decline over the hundred days.
+- **Light** (`look.js`, `sky.js`, `post.js`, `ambience.js`): one tuning table by hour, ambient occlusion, bloom, grading,
+  wet ground, snow from day 84, focus in conversations.
+- **Interface** (`ui/`): title, tabbed settings, HUD with a hundred-tooth dial, close conversation shots, the journal as a
+  book, queued notices, day cards, a scrolling epilogue.
+- **Fixed while combining**: far hills stood as a flat band against dusk; props near the lens fade through multisampling
+  instead of speckling; talking no longer fixes a grin; each day starts with the Heartwell in view rather than a tree.
+
+**Numbers** (High, plaza, shadows included): 135–160 draws, 0.9–1.0M triangles; near characters 52–70K triangles, far 4–7K.
+`game.html` is 1.7 MB.
+
+**Checked on the combined build**: `tools/bot.cjs` plays the campaign to an ending (it teleports and skips the action
+moments); the opening by simulated pad; the clothing validator (0 fails on the three presets).
+
+**Not checked**: a real GPU's frame rate, a real controller, sound by ear, a person playing it through. Trust still builds
+quickly for a helpful player, so the best ending may come too easily.
+
+---
+
 ## Pass B.8: action moments, a wider camera and half the draw calls (build "playtest 2 (B.8)")
 
 ![Winding someone before the cart comes](img/action-rescue.jpg)
