@@ -133,6 +133,20 @@ anything with a lantern in it, and characters the source games base on real peop
   credits, profiles, plus the profile's name in the corner (tap it to switch). On short or wide screens it goes into
   two columns. Every new screen has a tappable BACK button.
 
+### The picture (`src/gfx.js`, `src/land.js`)
+
+Built on top of the Rootdeep 64 engine, in this game's own copy.
+- **Sharp instead of 240 lines**, with smooth edges and rounded models (every box and ball in the game).
+- **Real lighting, worked out per pixel.** Your light falls on whatever is near you: buddies, ground, grass. Explosions,
+  Guardians and tasks give off light too. The moon casts shadows, and your own light throws long ones off whatever stands
+  near you.
+- **A made ground for each of the 18 places**: grass, cobbles, planks, slabs, snow, sand, tiles, a court, metal with lit
+  seams, and rock with embers in the cracks, with bumps and shine. Grass sways and parts round you.
+- **Air**: fireflies, snow, embers, dust, spores, drizzle and low mist, depending on the place.
+- **Glow and colour**: bright things glow, and each place has its own colour grade.
+- **SETTINGS > SCREEN > GRAPHICS**: AUTO, CLASSIC, LOW, MEDIUM, HIGH. AUTO starts at HIGH on a computer and MEDIUM on a
+  touch screen and steps down by itself if the frame rate drops. CLASSIC is a small, chunky picture for slow devices.
+
 ### Deeper runs (`src/deep.js`)
 
 - **Evolutions.** A sprout kind at LV 5 plus the thing from home it pairs with offers an evolution at your next level-up:
@@ -160,8 +174,8 @@ anything with a lantern in it, and characters the source games base on real peop
 - Dark buddies are lifted and have a cool edge light, so they no longer read as holes in the ground. The keeper is drawn
   up to 40% bigger on tall phone screens (looks only; hits are the same).
 - The Clanker Yard, Winter Wood and Empty Mall floors are darker, so your light shows on them.
-- Everything that shares a model is drawn in one go (`src/engine.js`). With a full swarm that is about 29 draw calls a
-  frame instead of about 1,390.
+- Everything that shares a model is drawn in one go (`src/engine.js`). With a full swarm that is about 65 draw calls a
+  frame, shadows and glow included, instead of about 1,390.
 
 ### A longer Keeper's Trail (`src/trail.js`)
 
@@ -221,8 +235,9 @@ Open from the start (`src/roster.js`), each with a move, a passive, two supers a
 ## Files
 
 - `src/engine.js`, `src/anim.js`: copied from Rootdeep 64 (`rootdeep64/` on its branch), then changed here only: the
-  renderer's state object is named `GL3` instead of `RN` (the cartridge's rules already use `RN`), and the drawing is
-  batched and can pose limbs. Rootdeep 64's own copy is untouched.
+  renderer's state object is named `GL3` instead of `RN` (the cartridge's rules already use `RN`), shapes are rounder,
+  and the drawing itself moved to `gfx.js`. Rootdeep 64's own copy is untouched.
+- `src/gfx.js` (shaders, lights, shadows, glow, quality levels) and `src/land.js` (grounds, grass, air, colours): new.
 - `src/deep.js` (evolutions, the newer finds, tasks, Guardian attacks): new.
 - `src/rig.js` (which shapes are limbs, and the poses): new.
 - `src/fx.js`: the weapon-trail part of Rootdeep 64's fx.js (anim.js calls it).
@@ -239,6 +254,7 @@ Open from the start (`src/roster.js`), each with a move, a passive, two supers a
 - `src/engine.js` also reserves the space under the picture for phone controls only when a touch screen is seen.
 - `test/trail.js` (a fresh save starts with Will and three places, lighting a place opens its neighbours,
   milestones bring keepers, a save from before keeps everything, a new profile starts fresh).
+- `test/gfx.js` (every place at every picture quality, the WebGL 1 fallback, AUTO stepping down).
 - `test/deep.js` (every evolution, find, task and Guardian attack; about a minute).
 - `test/weapons.js` (every auto weapon alone, measured; about 40 seconds for all 47).
 - `test/balance.js` (a bot plays whole expeditions; `node balance.js will,fenty hollow,yard 0,1,2 2` for keepers,
@@ -327,6 +343,11 @@ measured), all four tasks can be won and run out cleanly, and every Guardian use
 second half. Ground attacks warn, hit inside and miss outside. With sensible picks the bot got about one evolution and
 two or three tasks a run, won 38 of 64 runs over eight places, and the Guardian fight took about 43 seconds in the
 middle case (12 before the extra health). All eleven test scripts ran with no script errors.
+
+Picture pass (`test/gfx.js`, same setup): all 18 places at LOW, MEDIUM, HIGH and CLASSIC draw with no WebGL errors, none
+too dark or burnt out; the fallback for browsers without WebGL 2 works; AUTO holds when frames are quick and steps down
+when they are slow. All the other test scripts ran with no script errors on the new picture. Speed on a real phone is
+not known: this was all drawn in software.
 
 Not checked yet: whether the new keepers and places are fun (the balance pass only compares them with a bot), a person playing a full expedition, every keeper's move and both
 supers for each, a real phone, a real controller, sound, and frame rate on a phone (the test machine renders in

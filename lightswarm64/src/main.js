@@ -6,7 +6,7 @@ let lastT=0;
 function frame(ts){const dt=Math.min(.05,Math.max(0,(ts-lastT)/1000)||0);lastT=ts;
  pollInput(dt);time+=dt;
  if(!window.__hold)update(dt);
- drawScene(dt);drawHud();
+ gfxWatch(dt);drawScene(dt);drawHud();
  requestAnimationFrame(frame)}
 function boot(){layout();
  if(!GL3.ok){document.getElementById('nogl').hidden=false;return}

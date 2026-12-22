@@ -132,8 +132,8 @@ supers=function(dt){const N=RN,P=N.P;
  _supers(dt)};
 /* ---------- drawing: the 3D mess ---------- */
 function drawChaos3D(N){if(!N.dn)return;const P=N.P;
- for(const s of N.spl){const a=Math.min(1,(9-s.t)/3)*.55;mPush();mT(s.x,.3,s.z);mRY(s.a);mS(s.r,1,s.r*.8);drawT(MESH.disc,{c:s.c,a,unlit:true});mPop()}
- for(const g of N.gb){mPush();mT(g.x,g.y+g.s*.5,g.z);mRY(g.r);mRX(g.r*.7);mS(g.s);draw(MESH.cube,{c:g.c});mPop()}
+ for(const s of N.spl){const a=Math.min(1,(9-s.t)/3)*.55;mPush();mT(s.x,.3,s.z);mRY(s.a);mS(s.r*1.35,1,s.r*1.2);drawT(MESH.flat,{tex:splatTex(),c:s.c,a:a*1.3,nocull:true});mPop()}
+ for(const g of N.gb){mPush();mT(g.x,g.y+g.s*.5,g.z);mRY(g.r);mRX(g.r*.7);mS(g.s);put(Q.grass.run(MESH.cube,texWhite,true),GL3.m,{c:g.c});mPop()}
  for(const f of N.fx)if(f.k==='boom'){const q=f.t/.4;sprite(f.x,10,f.y,f.rad*(1+q*1.6),[1,.85,.45],(1-q)*.9,true);sprite(f.x,10,f.y,f.rad*.6*(1+q),[1,1,1],(1-q),true);ringAt(f.x,f.y,f.rad*(.5+q*2),f.c?'#ffffff':'#ffd890',1-q)}
  for(const b of N.bm){const k=b.t/b.T,c=hex(b.c),w=3+k*4,px=-b.dy*w,pz=b.dx*w,x1=b.x+b.dx*b.l,z1=b.y+b.dy*b.l,cc=[c[0]*k,c[1]*k,c[2]*k];ribbon([b.x-px,7,b.y-pz],[b.x+px,7,b.y+pz],[x1+px,7,z1+pz],[x1-px,7,z1-pz],cc,cc,cc,cc);sprite(b.x+b.dx*10,8,b.y+b.dy*10,18,c,k,true)}
  for(const q of N.su){

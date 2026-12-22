@@ -126,11 +126,12 @@ const GSET={
 {const _e=enemies;enemies=function(dt){_e(dt);hzTick(dt)}}
 {const _o=others;others=function(dt){_o(dt);obTick(dt);findTick(dt)}}
 /* ---------- drawing ---------- */
+const GRY=2.4; /* warnings float just over the grass */
 const _hzo={c:null,a:.3,unlit:true,nocull:true};
-function flatDisc(x,z,r,c,a,y){mPush();mT(x,y||.5,z);mS(r,1,r);_hzo.c=c;_hzo.a=a;drawT(MESH.disc,_hzo);mPop()}
+function flatDisc(x,z,r,c,a,y){mPush();mT(x,(y||.5)+GRY,z);mS(r,1,r);_hzo.c=c;_hzo.a=a;drawT(MESH.disc,_hzo);mPop()}
 /* a solid ring: the glowing one washes out to white on a bright floor */
-function warnRing(x,z,r,a){mPush();mT(x,.7,z);mS(r);_hzo.c=[1,.16,.2];_hzo.a=a;drawT(MESH.ring,_hzo);mPop()}
-function strip(x,z,dx,dz,len,wd,c,a){mPush();mT(x+dx*len/2,.55,z+dz*len/2);mRY(Math.atan2(dx,dz));mS(wd*2,1,len);_hzo.c=c;_hzo.a=a;drawT(MESH.strip,_hzo);mPop()}
+function warnRing(x,z,r,a){mPush();mT(x,.7+GRY,z);mS(r);_hzo.c=[1,.16,.2];_hzo.a=a;drawT(MESH.ring,_hzo);mPop()}
+function strip(x,z,dx,dz,len,wd,c,a){mPush();mT(x+dx*len/2,.55+GRY,z+dz*len/2);mRY(Math.atan2(dx,dz));mS(wd*2,1,len);_hzo.c=c;_hzo.a=a;drawT(MESH.strip,_hzo);mPop()}
 /* red edges on anything long, whatever colour the Guardian throws */
 function edges(x,z,dx,dz,len,wd,a){for(const s of[-1,1])strip(x-dz*wd*s,z+dx*wd*s,dx,dz,len,1.5,[1,.14,.18],a)}
 function deepDraw(N){const P=N.P;if(!MESH.strip){const b=new MB();b.quad([-.5,0,.5],[.5,0,.5],[.5,0,-.5],[-.5,0,-.5],'#ffffff');MESH.strip=b.done();MESHES.length=0}

@@ -15,7 +15,7 @@
 'use strict';
 const XUPD={},XDRAW={};
 /* ---------- options ---------- */
-const OPT0={shake:2,nums:2,words:1,flash:1,cam:1,fps:0,diff:1,swarm:1,radio:2,mute:0};
+const OPT0={shake:2,nums:2,words:1,flash:1,cam:1,fps:0,diff:1,swarm:1,radio:2,mute:0,gfx:0};
 const opt=k=>{const o=SV.opt||{};return o[k]===undefined?OPT0[k]:o[k]};
 const setOpt=(k,v)=>{SV.opt=Object.assign({},SV.opt||{},{[k]:v});store()};
 const camK=()=>[.8,1,1.22][opt('cam')];
@@ -131,7 +131,8 @@ const SETS=()=>[
   OPTV('words','KILL WORDS',['OFF','ON'],'BONK, SENT TO OHIO and the keepers\' own words when buddies pop.'),
   OPTV('flash','WHITE FLASHES',['OFF','ON'],'The full-screen flash on nukes and Guardians. Turn off if flashing light bothers you.'),
   OPTV('cam','CAMERA',['CLOSE','NORMAL','FAR'],'How far the camera sits. Close is easier to read on a phone; far shows more of the swarm.'),
-  OPTV('fps','SHOW FRAME RATE',['OFF','ON'],'Frames per second in the corner while you play.')],
+  OPTV('fps','SHOW FRAME RATE',['OFF','ON'],'Frames per second in the corner while you play.'),
+  OPTV('gfx','GRAPHICS',['AUTO','CLASSIC','LOW','MEDIUM','HIGH'],'Auto starts high and steps down if your device cannot keep up. Classic is the old chunky picture.')],
  [OPTV('diff','DIFFICULTY',['CHILL','NORMAL','CHAOS'],'Chill: buddies are softer and hit you less. Chaos: tougher buddies, harder hits.'),
   OPTV('swarm','SWARM SIZE',['LIGHT','FULL','MAXIMUM'],'How many buddies come at once. Light is kinder to older phones.'),
   OPTV('radio','RADIO CHATTER',['OFF','SOME','ALL'],'The keepers talking on the radio. Some keeps the important lines and drops the conversations.'),
@@ -194,7 +195,7 @@ XUPD.codex=()=>{const c=G.cx,n=c.tab?HERO.length:CODEX().length;if(pressed('righ
 const BIGX={STONESQUIRE:()=>MESH.squire,BOTTIEPRIME:()=>MESH.prime,ALGORITHM:()=>MESH.algo};
 function codex3D(dt){const c=G.cx;{const n=c.tab?HERO.length:CODEX().length;if(!(c.i>=0&&c.i<n))c.i=0}if(c.tab){const h=HERO[c.i];drawCamp(dt,heroOpen(h)?h.id:'will',.2,80,0,.18);return}
  const id=CODEX()[c.i],D=EN[id],m=SV.met&&SV.met[id],pl=FPL[id]||'hollow',bm=BIGM[id]||(BIGX[id]&&BIGX[id]()),big=id!=='PYTHORN'&&D.boss&&bm;lightField(.35,pl);
- const py=id==='PYTHORN',wide=HW>HH*1.3,th=big||py?30:16,d=(big||py?190:120)*(wide?1:1.15);setCam([0,th+d*.22,d],[0,th-d*(wide?.12:.24),0],.84);frameBegin();ground(0,0,160,220,160,70,pl);pool(0,0,big?50:26,'#ffd890',.35);
+ const py=id==='PYTHORN',wide=HW>HH*1.3,th=big||py?30:16,d=(big||py?190:120)*(wide?1:1.15);setCam([0,th+d*.22,d],[0,th-d*(wide?.12:.24),0],.84);frameBegin();addLight(20,big?70:40,big?90:50,big?320:180,'#ffe0b0',1.5);KEYL={x:14,z:big?80:40,r:200};ground(0,0,190,260,200,70,pl);shadow(0,0,big?26:12,.4);
  const o={c:m?[1,1,1]:[.1,.08,.16],add:m?.05:0,rim:m?.3:.12},yaw=GT*.7;walkPose(big?bm:BUDDY[id],o,GT*6,m?1:0,m&&(GT%5)>3.6?.5-.5*Math.cos(GT*8):0);
  if(py){for(let n=8;n>0;n--){const a=yaw+n*.55,x=Math.sin(a)*n*7,z=Math.cos(a)*n*7-20;mPush();mT(x,0,z);mS(1.25-n*.05);draw(MESH.pySeg,o);mPop()}mPush();mRY(yaw+1.6);mS(1.25);draw(MESH.pyHead,o);mPop()}else if(big){mPush();mRY(yaw);mS(BIGS[id]||1);draw(bm,o);mPop()}else buddy(id,0,0,yaw,Object.assign({s:(D.boss?3:1)*30/D.sz},o));
  frameEnd()}

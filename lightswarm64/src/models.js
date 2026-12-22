@@ -15,13 +15,13 @@ const TYPES=[{n:'EMBER',c:'#f07830',d:'#983818',l:'#f8c070'},{n:'PEB',c:'#98a0b0
 const KIND={will:'WILL',erin:'ERIN',marcus:'MARCUS',derek:'DEREK',mama:'MAMA',corbin:'CORBIN',scout:'SCOUT',ranger:'RANGER',bibi:'BIBI',bottie:'BOTTIE',louie:'LOUIE',king:'KING',pip:'PIP',elder:'ELDER',points:'POINTS',grok:'GROK',fable:'FABLE',astra:'ASTRA'};
 function buildMeshes(){let b;
  b=new MB();b.quad([-.5,-.5,0],[.5,-.5,0],[.5,.5,0],[-.5,.5,0],'#ffffff',0,0,0,[0,0,1,0,1,1,0,1]);MESH.quad=b.done();
- {const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.75)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);TEXGLOW=mkTex(c,true)}
- b=new MB();for(let i=0;i<14;i++){const a0=i/14*6.2832,a1=(i+1)/14*6.2832;b.p(0,0,0,0,1,0,[1,1,1]);b.p(Math.cos(a1),0,Math.sin(a1),0,1,0,[1,1,1]);b.p(Math.cos(a0),0,Math.sin(a0),0,1,0,[1,1,1])}MESH.disc=b.done();
- b=new MB();for(let i=0;i<20;i++){const a0=i/20*6.2832,a1=(i+1)/20*6.2832,r=.84;
+ {const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.75)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);TEXGLOW=mkTex(c,true)}
+ b=new MB();for(let i=0;i<40;i++){const a0=i/40*6.2832,a1=(i+1)/40*6.2832;b.p(0,0,0,0,1,0,[1,1,1]);b.p(Math.cos(a1),0,Math.sin(a1),0,1,0,[1,1,1]);b.p(Math.cos(a0),0,Math.sin(a0),0,1,0,[1,1,1])}MESH.disc=b.done();
+ b=new MB();for(let i=0;i<56;i++){const a0=i/56*6.2832,a1=(i+1)/56*6.2832,r=.88;
   b.quad([Math.cos(a1)*r,0,Math.sin(a1)*r],[Math.cos(a1),0,Math.sin(a1)],[Math.cos(a0),0,Math.sin(a0)],[Math.cos(a0)*r,0,Math.sin(a0)*r],'#ffffff')}MESH.ring=b.done();
  /* a flat glow on the ground: the quad laid down, for light pools */
  b=new MB();b.quad([-1,0,1],[1,0,1],[1,0,-1],[-1,0,-1],'#ffffff',0,0,0,[0,0,1,0,1,1,0,1]);MESH.flat=b.done();
- b=new MB();b.box(0,0,0,1,1,1,'#ffffff');MESH.cube=b.done();
+ b=new MB();b.sharp=1;b.box(0,0,0,1,1,1,'#ffffff');MESH.cube=b.done();
  b=new MB();b.sph(0,0,0,1,1,1,8,6,'#ffffff');MESH.sph=b.done();
  b=new MB();b.sph(0,0,0,1,1,1,10,6,'#ffffff');MESH.dome=b.done();
  b=new MB();b.cyl(0,0,0,1,1,1,8,'#ffffff');MESH.cyl=b.done();
@@ -90,7 +90,7 @@ function human(o){const m={},sk=o.skin||SKIN,sl=o.sleeve||o.top,sl2=o.sleeve2||o
  b=new MB();b.box(0,-1.2,0,2.4,2.7,2.5,sl,sl2);b.sph(0,-2.9,0,1.6,1.6,1.6,6,4,sk);m.farm=b.done();
  b=new MB();b.box(0,-1.5,0,3,3.3,3.3,o.pant,o.pant2||o.pant);m.thigh=b.done();
  b=new MB();b.box(0,-1.2,0,2.8,2.8,3.1,o.pant);b.box(0,-2.5,.5,3.3,1.7,4.3,o.boot||BOOT);m.shin=b.done();
- b=new MB();b.sph(0,4.6,0,5,4.8,4.8,8,6,shade(sk,.86),sk);
+ b=new MB();b.hi=1;b.sph(0,4.6,0,5,4.8,4.8,8,6,shade(sk,.86),sk);
  if(!o.noeyes){b.box(-1.9,4.5,4.5,1.2,1.8,.7,K);b.box(1.9,4.5,4.5,1.2,1.8,.7,K)}
  o.head(b);m.head=b.done();return m}
 
@@ -107,7 +107,9 @@ function buildBuds(){for(let t=0;t<6;t++){const T=TYPES[t],b=new MB();
   if(t===0)b.cyl(0,8.4,0,1.1,0,2.4,5,'#f8c070','#fff3b0');
   BUD.push(b.done())}}
 function drawBud(t,x,z,yaw,hop,sc,o){mPush();mT(x,hop||0,z);mRY(yaw||0);if(sc)mS(sc);draw(BUD[t],o);mPop()}
-function shadow(x,z,r,a){mPush();mT(x,.35,z);mS(r,1,r*.92);drawT(MESH.disc,{c:BLACK,a:a||.36,unlit:true});mPop()}
+/* a soft dark patch where something touches the ground, and the long shadow the keeper's light throws off it */
+function shadow(x,z,r,a){const m=GFX.q>1;mPush();mT(x,.35,z);mS(r*1.25,1,r*1.15);drawT(MESH.flat,{tex:TEXGLOW,c:BLACK,a:(a||.36)*(m?1.15:1.7),unlit:true,nocull:true});mPop();
+ const K_=KEYL;if(!K_||GFX.q<1)return;const dx=x-K_.x,dz=z-K_.z,d=Math.hypot(dx,dz);if(d<7||d>K_.r)return;const f=1-d/K_.r,L=r*(1.6+d/38);mPush();mT(x+dx/d*L*.95,.4,z+dz/d*L*.95);mRY(Math.atan2(dx,dz));mS(r*(.95+d*.002),1,L*1.25);drawT(MESH.flat,{tex:TEXGLOW,c:BLACK,a:.72*Math.min(1,f*2),unlit:true,nocull:true});mPop()}
 
 /* ---------- the buddies: built to stand about as tall as their cartridge sprite (sz), facing +z ----------
    ey = eye height and ez = eye depth, as fractions of sz, for the two glowing eyes the dark leaves on them */

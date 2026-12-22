@@ -43,12 +43,11 @@ const VIEWD=()=>clamp(74/(.483*GL3.asp),150,240)*camK();
 let camX=0,camZ=0;
 const FOGC={hollow:'#0a0826',woods:'#061410',yard:'#16100a',badlands:'#1c0822',block:'#0e0c14',wastes:'#200a04',gloom:'#04141e',thornback:'#140810',tower:'#060a18',peak:'#2a3040'},AMBC={hollow:'#48486e',woods:'#3a5048',yard:'#5a4c40',badlands:'#5a3a60',block:'#4a4858',wastes:'#6a4030',gloom:'#305068',thornback:'#4a3040',tower:'#344068',peak:'#7a8090'};
 function lightField(k,pl){ /* k: 0 = the dark, 1 = morning (the Guardian lit) */
- pl=AMBC[pl]?pl:'hollow';setLight([.32,.9,.42],mix3('#8890c8','#fff0d8',k),mix3(AMBC[pl],'#8a8478',k));const d=VIEWD();setFog(k>.5?'#506080':FOGC[pl],d*lerp(.95,1.4,k),d*lerp(1.85,2.6,k))}
-function ground(cx,cz,rx,rf,rb,clear,pl){const GT_=GROUND[pl||'hollow']||TEXGRASS,PR=PROPS[pl||'hollow']||PROP;const i0=Math.floor((cx-rx)/64),i1=Math.floor((cx+rx)/64),j0=Math.floor((cz-rf)/64),j1=Math.floor((cz+rb)/64);
- for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){mPush();mT(i*64,0,j*64);draw(MESH.tile,{tex:GT_});mPop()}
+ pl=AMBC[pl]?pl:'hollow';const am=mix3(AMBC[pl],'#8a8478',k),am2=mix3(am,'#5a5c74',.35*(1-k));setLight([.62,.9,.34],mix3([.4,.46,.74],[1.05,.96,.82],k),am2.map(v=>v*lerp(.72,1,k)));const d=VIEWD();setFog(k>.5?'#506080':FOGC[pl],d*lerp(1.05,1.4,k),d*lerp(2.1,2.6,k))}
+function ground(cx,cz,rx,rf,rb,clear,pl){pl=LAND[pl]?pl:'hollow';const PR=PROPS[pl]||PROP;GL3.gnd={pl,x:cx,z:cz-(rf-rb)/2,R:Math.max(rx,(rf+rb)/2)};scatter(pl,cx,cz,rx,rf,rb);air(pl,cx,cz-(rf-rb)/3,Math.max(rx,(rf+rb)/2)*.95);
  const p0=Math.floor((cx-rx)/72)-1,p1=Math.floor((cx+rx)/72),q0=Math.floor((cz-rf)/72)-1,q1=Math.floor((cz+rb)/72);
- for(let i=p0;i<=p1;i++)for(let j=q0;j<=q1;j++){const p=propAt(i,j);if(!p||!PR[p.k]||(clear&&Math.hypot(p.x-cx,p.z-cz)<clear))continue;mPush();mT(p.x,0,p.z);mRY(p.ry);draw(PR[p.k]);mPop();
-  if(p.k===2&&PR===PROP)sprite(p.x,5,p.z,16,[.4,.8,1],.35+.1*Math.sin(GT*2+i),true)}}
+ for(let i=p0;i<=p1;i++)for(let j=q0;j<=q1;j++){const p=propAt(i,j);if(!p||!PR[p.k]||(clear&&Math.hypot(p.x-cx,p.z-cz)<clear))continue;mPush();mT(p.x,0,p.z);mRY(p.ry);draw(PR[p.k],{rim:.25});mPop();
+  if(p.k===2&&PR===PROP){sprite(p.x,5,p.z,16,[.4,.8,1],.35+.1*Math.sin(GT*2+i),true);if(Math.hypot(p.x-cx,p.z-cz)<130)addLight(p.x,8,p.z,46,'#60c0ff',.7)}}}
 function pool(x,z,rad,col,a){if(rad<1)return;mPush();mT(x,.6,z);mS(rad,1,rad);drawT(MESH.flat,{tex:TEXGLOW,c:hex(col),a,unlit:true,glow:true,nocull:true});mPop()}
 function ringAt(x,z,rad,col,a,y){if(rad<.5||a<=0)return;mPush();mT(x,y||.9,z);mS(rad);drawT(MESH.ring,{c:hex(col),a,unlit:true,glow:true,nocull:true});mPop()}
 function zig(pts,col,w){for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],c=hex(col);ribbon([a[0],a[1]-w,a[2]],[a[0],a[1]+w,a[2]],[b[0],b[1]+w,b[2]],[b[0],b[1]-w,b[2]],c,c,c,c)}}
@@ -75,6 +74,10 @@ function poseM(p){if(!p)return;if(p.lean)mRX(p.lean);if(p.roll)mRZ(p.roll);if(p.
 function buddy(id,x,z,yaw,o){const m=BUDDY[id];if(!m)return;mPush();mT(x,o.y||0,z);mRY(yaw);const sc=(o.s||1)*(BSCALE[id]||1);if(sc!==1)mS(sc);poseM(o.pose);const tn=BTINT[id];if(tn){const c=o.c||[1,1,1];o=Object.assign({},o,{c:[c[0]*tn[0],c[1]*tn[1],c[2]*tn[2]]})}draw(m,o);mPop()}
 function eyes(id,x,z,yaw,sz,col,y0){const E=BEYE[id];if(!E)return;const f=[Math.sin(yaw),Math.cos(yaw)],rr=[Math.cos(yaw),-Math.sin(yaw)],y=(y0||0)+E[0]*sz;
  for(const s of[-1,1]){const ex=x+f[0]*E[1]*sz+rr[0]*s*E[2]*sz,ez=z+f[1]*E[1]*sz+rr[1]*s*E[2]*sz;sprite(ex,y,ez,sz>30?4.6:3.4,hex(col),.95,true)}}
+/* the other lights on the field, the brightest things first */
+function fieldLights(N){const P=N.P,b=N.boss;if(b&&!b.gone)addLight(b.x,34,b.y,120,b.D.shot||'#c060ff',.95);if(N.nk>0)addLight(P.x,60,P.y,420,'#ffffff',N.nk*2);if(N.ob&&N.ob.x!==undefined)addLight(N.ob.x,12,N.ob.y,60,N.ob.k==='dare'?'#ff4040':N.ob.k==='gold'?'#ffc030':'#90f080',1);
+ for(const q of N.su)if(q.k==='beamS'||q.k==='trio'){const a=q.ang||0;addLight(P.x+Math.cos(a)*60,14,P.y+Math.sin(a)*60,110,'#ff4030',1.6)}
+ for(const f of N.fx)if(f.k==='boom'&&f.rad>30&&LT.n<7)addLight(f.x,16,f.y,f.rad*2.6,'#ffb060',2*(1-f.t/.4));for(let i=N.fx.length-1;i>=0&&LT.n<6;i--){const f=N.fx[i];if(f.k==='boom'&&f.rad<=30)addLight(f.x,12,f.y,54,'#ffc070',1.5*(1-f.t/.4))}}
 function drawField(dt,closeUp){const N=RN,P=N.P;if(!N)return;
  const k=N.won?clamp(N.won/2.5,0,1):N.wl>0?.42*Math.min(1,N.wl,(8-N.wl)*3):0;lightField(k,N.pl);
  /* camera */
@@ -83,10 +86,10 @@ function drawField(dt,closeUp){const N=RN,P=N.P;if(!N)return;
  let cex=1e9,cez=1e9;if(closeUp){const a=Math.atan2(P.fx,P.fy)+closeUp.a;cex=P.x+Math.sin(a)*34;cez=P.y+Math.cos(a)*34;setCam([P.x+Math.sin(a)*34,22,P.y+Math.cos(a)*34],[P.x,11,P.y],.8)}
  else setCam([cx,d*.78,cz+d*.62],[cx,0,cz-8],.9);
  frameBegin();
- ground(cx,cz,d*1.1,d*1.9,d*.8,closeUp?60:0,N.pl);
  /* the keeper's light */
  const lf=N.dead?Math.max(0,1-N.dead/1.2):1,pr=(44+52*(N.hp/N.max)+Math.min(22,N.sw.length*.9)+(N.r.shard?22:0)+(N.h.id==='scout'?18:0)+Math.sin(GT*7)*1.5)*lf;
- const pk=closeUp?.35:1;pool(P.x,P.y,pr*1.2,'#ffd890',.4*pk);pool(P.x,P.y,pr*.6,'#fff0c0',.22*pk);
+ const pk=closeUp?.35:1;addLight(P.x,27,P.y,pr*2.05,'#ffc484',1.45*lf*(closeUp?.6:1));KEYL={x:P.x,z:P.y,r:pr*1.75};pool(P.x,P.y,pr*.8,'#ffd890',.07*pk);if(closeUp){const f=Math.atan2(P.fx,P.fy)+closeUp.a+.5;addLight(P.x+Math.sin(f)*36,28,P.y+Math.cos(f)*36,95,'#fff0dc',1.05)}fieldLights(N);
+ ground(cx,cz,d*1.1,d*1.9,d*.8,closeUp?60:0,N.pl);
  /* patches, clouds, the post */
  for(const q of N.pt){const kk=Math.min(1,q.t*4)*Math.min(1,(q.dur-q.t)*2);
   if(q.resort){mPush();mT(q.x,0,q.y);mS(1.2);draw(MESH.resort,{add:.08});mPop();pool(q.x,q.y,q.rad*1.2,'#ffd400',.35*kk)}
@@ -179,9 +182,9 @@ function drawBoss(e,yaw){const T=A3.py,last=T[0];if(!last||Math.hypot(last[0]-e.
 
 /* ---------- the camp: the menus' backdrop. The keeper in a pool of light, the swarm about, eyes in the dark ---------- */
 function drawCamp(dt,hid,ny,dist,swarm,el,pl){const h=heroOf(hid);lightField(0,pl);const a=GT*.12,d=dist||70,e=el===undefined?.55:el,cy=9-ny*d*.45;
- setCam([Math.sin(a)*d,cy+d*e,Math.cos(a)*d],[0,cy,0],.84);frameBegin();ground(0,0,160,220,160,70,pl);
- pool(0,0,62+Math.sin(GT*2)*2,'#ffd890',.42);pool(0,0,32,'#fff0c0',.2);
- if(swarm!==0)for(let i=0;i<13;i++){const aa=i*2.4+Math.sin(GT+i)*.4,dd=12+Math.sqrt(i+.6)*7;drawBud([0,2,3,1,4,5][i%6],Math.cos(aa)*dd*1.3,Math.sin(aa)*dd,aa+1.57,Math.abs(Math.sin(GT*8+i))*1.5,.85)}
+ setCam([Math.sin(a)*d,cy+d*e,Math.cos(a)*d],[0,cy,0],.84);frameBegin();addLight(5,26,9,130+Math.sin(GT*2)*3,'#ffc484',1.5);KEYL={x:0,z:0,r:110};ground(0,0,190,260,200,70,pl);shadow(0,0,7,.4);
+ 
+ if(swarm!==0)for(let i=0;i<13;i++){const aa=i*2.4+Math.sin(GT+i)*.4,dd=12+Math.sqrt(i+.6)*7;shadow(Math.cos(aa)*dd*1.3,Math.sin(aa)*dd,3.2,.3);drawBud([0,2,3,1,4,5][i%6],Math.cos(aa)*dd*1.3,Math.sin(aa)*dd,aa+1.57,Math.abs(Math.sin(GT*8+i))*1.5,.85)}
  for(let i=0;i<14;i++){const aa=i*1.9+GT*.25,dd=84+((i*29)%34);if(((GT*1.1+i)|0)%7===0)continue;const x=Math.cos(aa)*dd,z=Math.sin(aa)*dd,c=i%5?[.78,.56,1]:[1,.44,.63];sprite(x-1.4,8,z,2.6,c,.95,true);sprite(x+1.4,8,z,2.6,c,.95,true)}
  drawKeeper(KIND[h.id],0,0,a,{id:'camp-'+h.id,scale:.8});mPush();mT(5,8,2);draw(MESH.lantern,{unlit:true,add:.15});mPop();sprite(5,9,2,9,[1,.9,.5],.9,true);
  frameEnd()}
