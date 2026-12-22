@@ -36,6 +36,7 @@ function signModel() {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   g.add(ol(M(new THREE.CylinderGeometry(0.05, 0.06, 1.9, 8), pole, 0, 0.95, 0)));
   const plate = ol(M(new THREE.BoxGeometry(0.95, 0.95, 0.06), pole, 0, 1.75, 0)); g.add(plate);
+  bakeGroup(g);
   for (const s of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.88), new THREE.MeshLambertMaterial({ map: t })); f.position.set(0, 1.75, 0.035 * s); if (s < 0) f.rotation.y = Math.PI; g.add(f); }
   return g;
 }
@@ -89,7 +90,7 @@ export class Gilding {
       // stoppers: five rails, longest first but spread out, four knobs on each
       const rails = W.rails.filter((q) => q.enabled !== false && !q.ref && q.length > 4 && q.length < 60 && q.points.every((p) => inz(p) && p.y < z.y + 5.5)).sort((a, b) => b.length - a.length), used = [];
       for (const q of rails) { if (used.length >= 5) break; const mid = q.pointAt(q.length / 2, V3()); if (used.some((u) => u.distanceTo(mid) < 9)) continue; used.push(mid);
-        for (let k = 0; k < 4; k++) { const s = q.length * (0.22 + 0.56 * k / 3), p = q.pointAt(s, V3()), m = ol(new THREE.Mesh(knob, gold), 0.02); m.position.copy(p).add(V3(0, 0.07, 0)); this.group.add(m); this.items.push({ kind: 'stopper', id: `${z.id}-r${used.length}-${k}`, zone: z, p: m.position.clone(), m, rail: q, s }); } }
+        for (let k = 0; k < 4; k++) { const s = q.length * (0.22 + 0.56 * k / 3), p = q.pointAt(s, V3()), m = new THREE.Mesh(knob, gold); /* no outline or shadow: there are 80 of these */ m.position.copy(p).add(V3(0, 0.07, 0)); this.group.add(m); this.items.push({ kind: 'stopper', id: `${z.id}-r${used.length}-${k}`, zone: z, p: m.position.clone(), m, rail: q, s }); } }
       const spot = (gap, taken) => { for (let n = 0; n < 500; n++) { const x = x0 + 3 + r() * (x1 - x0 - 6), zz = z0 + 3 + r() * (z1 - z0 - 6); if (taken.some((q) => Math.hypot(q.x - x, q.z - zz) < gap) || g.entities.npcs.some((q) => Math.hypot(q.p.x - x, q.p.z - zz) < 4)) continue; if (g.scenery.free(x, zz, z.y, 1.1)) return V3(x, z.y, zz); } return null; };
       const taken = [];
       for (let k = 0; k < 4; k++) { const p = spot(9, taken); if (!p) continue; taken.push(p); const m = signModel(); m.position.copy(p); m.rotation.y = r() * 6.3; this.group.add(m); this.items.push({ kind: 'sign', id: `${z.id}-s${k}`, zone: z, p, m }); }
@@ -98,7 +99,8 @@ export class Gilding {
     }
   }
   begin(quiet) {
-    this.build(); this.s.on = true; this.group.visible = true; LOOK.lkGon.value = 1;
+    this.build(); if (!this.zg) this.zg = ZONES.map((z) => { const o = new THREE.Group(); o.userData.r = z.rect; this.group.add(o); for (const it of this.items) if (it.zone === z) o.add(it.m); for (const q of this.guards) if (q.zone === z) o.add(q.md.g); return o; }); // a group per district, so far ones aren't drawn
+    this.s.on = true; this.group.visible = true; LOOK.lkGon.value = 1;
     for (const it of this.items) { it.dead = !!(this.s.got[it.id] || this.s.done[it.zone.id]); it.m.visible = !it.dead; }
     for (const q of this.guards) q.md.g.visible = !this.s.done[q.zone.id];
     ZONES.forEach((z, i) => LOOK.lkGw.value[i].set(z.at[0], z.at[1], 0, this.s.done[z.id] ? 0 : this.cover(z)));
@@ -151,6 +153,7 @@ export class Gilding {
     const z = this.here, busy = g.talking || g.cine?.on, att = P.attack(), hs = P.speedH;
     if (z !== this._z) { this._z = z; this.el.classList.toggle('on', !!z); if (z && !this._told?.[z.id]) { (this._told ||= {})[z.id] = 1; g.hud.toast(`${z.name} is GILDED. Skate the gold off it!`, '', { front: true }); } }
     if (z) { const k = (this.s.pts[z.id] || 0) / NEED; if (k !== this._k) { this._k = k; this.el.querySelector('b').textContent = `${z.name} · ${Math.round(k * 100)}%`; this.el.querySelector('i').style.width = `${k * 100}%`; } }
+    if (this.zg) { const c = g.camera.position; for (const o of this.zg) { const [a, b, e, f] = o.userData.r; o.visible = Math.hypot(Math.max(a - c.x, 0, c.x - b), Math.max(e - c.z, 0, c.z - f)) < 34; } }
     for (const it of this.items) {
       if (it.fall) { const f = it.fall; f.t = Math.min(1, f.t + dt * 4); it.m.rotation.set(-1.5 * f.t * f.t, f.dir, 0, 'YXZ'); continue; }
       if (it.pop !== undefined) { it.pop -= dt; if (it.pop <= 0) { it.pop = undefined; if (it.m.visible) { it.m.visible = false; g.fx.burst(it.m.position.clone().add(V3(0, 0.4, 0)), RAINBOW, 7, 5); } } continue; }
