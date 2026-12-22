@@ -1,6 +1,7 @@
 // What fighting is like along the coast: places that are not an oval, ground that goes, and what the people out there do.
 // sim.js calls this at a few named moments and is otherwise the same fight. No DOM, so the bots walk the same roads.
 import './roaddata.js';
+import { Exact as Math } from './exact.js';
 const TAU = Math.PI * 2,
   DT = 1 / 60,
   hyp = Math.hypot,
@@ -215,6 +216,26 @@ export function shore(S, L) {
 const facing = (e, x, z) => Math.abs(wrap(ang(x - e.x, z - e.z) - e.a));
 export const mate = (S, e) => (e.d.rope && !e.cut && S.enemies.find((o) => o.id === e.mate && !o.cut && o.st !== 'dead')) || null;
 // somebody new has arrived
+// a master out here: where you both stand, and what whoever you met before them has changed. Part of starting the fight, so that a
+// fight written down starts the same way
+const START = { horse: [-7, 0.4, Math.PI / 2, 4.5, 0], pen: [0, 4.7, Math.PI, 0, -4.8] };
+export function meet(S, e, B) {
+  if (!S.A.id) return;
+  const [x, z, a, ex, ez] = START[e.k] || [0, 4.2, S.p.a, e.x, e.z];
+  Object.assign(S.p, { x, z, a });
+  Object.assign(e, { x: ex, z: ez, a: e.k === 'horse' ? -Math.PI / 2 : 0 });
+  if (!B) return;
+  if (B.open && e.next) e.next = { ...e.next, range: Math.max(e.next.range, 12) };
+  if (B.gift) S.heal(30);
+  if (B.kept) e.kept = B.kept.slice();
+}
+// it has something of yours, and you have just bitten it
+export function bitten(S, e) {
+  const id = e.kept && e.kept.pop();
+  if (!id) return;
+  S.p.mut[id] = 1;
+  S.emit('given', { e, id });
+}
 export function born(S, e) {
   if (e.d.rope) {
     const o = S.enemies.find((q) => q !== e && q.d.rope && !q.mate && q.st !== 'dead');
@@ -540,7 +561,8 @@ export function fire(S, e, s, A) {
       wet = L.holes.find((h) => h.on && hyp(h.x - x, h.z - z) < h.r + s.shape.r * 0.72);
     if (wet && e.d.wade && e.k === 'house') {
       // there was nothing there to tread on. That was you, that was
-      S.emit('trod', { e, x, z });
+      e.trod = (e.trod || 0) + 1;
+      S.emit('trod', { e, x, z, n: e.trod });
       wet.T = Math.max(wet.T, wet.t + 2);
       e.post += e.postMax * 0.42;
       e.postT = 2.4;

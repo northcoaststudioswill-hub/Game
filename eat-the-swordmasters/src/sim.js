@@ -217,6 +217,7 @@ export class Sim {
       if (this.T.crowd) e.elite = 'echoing';
     }
     if (B) this.pact(e, B);
+    R.meet(this, e, B);
     F.fresh(this);
     return e;
   }
@@ -978,6 +979,7 @@ export class Sim {
         });
     this.gain(0.4);
     this.emit('bite', { e });
+    R.bitten(this, e);
     this.stop = 0.1;
     if (!e.master) return this.fell(e, p.a);
     e.hp -= e.max * (this.bare ? (e.d.three ? 0.16 : 0.24) : 0.14);

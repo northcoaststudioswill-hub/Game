@@ -581,14 +581,6 @@ export class Coast {
         M = q.who === 'rest' ? REST : MASTERS[q.who];
       follow(sim.A, false, 9);
       e.spawnT = 0;
-      e.a = q.who === 'horse' ? PI / 2 : 0;
-      Object.assign(
-        sim.p,
-        q.who === 'horse' ? { x: -7, z: 0.4, a: PI / 2 } : q.who === 'pen' ? { x: 0, z: 4.7, a: PI } : { z: 4.2 },
-      );
-      if (q.who === 'horse') Object.assign(e, { x: 4.5, z: 0, a: -PI / 2 });
-      if (q.who === 'pen') e.z = -4.8;
-      if (e.gift) sim.heal(30);
       this.x.unhurt();
       c.A.music(q.who, 0);
       const k = q.who === 'horse' ? -0.5 : 0;
@@ -599,8 +591,6 @@ export class Coast {
     const met0 = J.met.slice(),
       a = R.arrive(sim, run, Math.random);
     follow(sim.A, a.wet, 9);
-    if (q.region === 'spit') Object.assign(sim.p, { x: -6, z: 0.6, a: PI / 2 });
-    if (q.region === 'ring') Object.assign(sim.p, { x: 0, z: 5, a: PI });
     c.mode('fight');
     c.show(null);
     c.A.music(tune(q.region), 1);
@@ -999,14 +989,10 @@ export class Coast {
         fx.sp.instanceMatrix.needsUpdate = true;
         banner(T.RESTPHASE[v.id === 'open2' ? 0 : 1], '');
         break;
-      case 'bite':
-        if (e.k === 'rest' && this.on()) {
-          const m = R.giveBack(sim, this.c.run);
-          if (m) {
-            e.kept = (e.kept || []).slice(0, -1);
-            banner(m.name, 'You take it back. It had been ironed');
-            this.x.wear(m.id);
-          }
+      case 'given':
+        if (this.on()) {
+          banner(R.given(this.c.run, v.id).name, 'You take it back. It had been ironed');
+          this.x.wear(v.id);
         }
         break;
       case 'cue':

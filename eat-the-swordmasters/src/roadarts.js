@@ -1,5 +1,6 @@
 // What you learn along the coast, in a fight: three arts with their forks, three lessons, three things that happen when one art follows
 // another. forge.js calls these where it handles everybody else's. No DOM.
+import { Exact as Math } from './exact.js';
 import { ROADFORKS } from './roaddata.js';
 import { spot } from './roadsim.js';
 const DT = 1 / 60,

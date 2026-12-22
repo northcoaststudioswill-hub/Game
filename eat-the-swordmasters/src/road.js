@@ -235,6 +235,13 @@ export function giveBack(sim, run) {
   R.grown.push(m);
   return mutation(m);
 }
+// it was bitten, and let go of something: the rules have put it back in you (roadsim.js), and this writes it down
+export function given(run, id) {
+  const R = run.road;
+  R.kept = R.kept.filter((m) => m !== id);
+  if (!R.grown.includes(id)) R.grown.push(id);
+  return mutation(id);
+}
 // ---------------------------------------------------------------- what is there
 const COST = { hop: 0.36, brolly: 1.5, splice: 2.5, moor: 1.7, skim: 1.2, bellow: 1.4, limp: 1.3, ditto: 1.8, skit: 1, spear: 1.3, clam: 1.1, eel: 1.6, urchin: 1.9, jelly: 1, shell: 2.2, bell: 1.7, angler: 1.6, huff: 1.1 }; // prettier-ignore
 const POOL = {
@@ -320,8 +327,10 @@ export function arrive(sim, run, rnd) {
     W.splice(1, W.length - 1, ['@pell', ...(has(run, 'post') ? ['post'] : [])]);
   const wet = here(R);
   if (wet) sim.T.flood = true;
-  sim.startWaves(W, DEPTH[q.leg], wet ? 'shells' : null, null);
   sim.mercy = mercy(run);
+  sim.startWaves(W, DEPTH[q.leg], wet ? 'shells' : null, null);
+  if (q.region === 'spit') Object.assign(sim.p, { x: -6, z: 0.6, a: Math.PI / 2 });
+  if (q.region === 'ring') Object.assign(sim.p, { x: 0, z: 5, a: Math.PI });
   return { W, wet, q };
 }
 export const mercy = (run) => 1 - Math.min(0.45, 0.12 * (run.road.fell || 0));
@@ -347,11 +356,9 @@ export function meetMaster(sim, run) {
     if (o.how === 'spared' && o.k === 'house') B.gift = 1;
   }
   if ((R.fates || {}).horse === 'spared' && q.who !== 'horse') sim.helpers = ['cavalry'];
-  const e = sim.startMaster(q.who, DEPTH[q.leg], B);
-  if (B.open && e.next) e.next.range = Math.max(e.next.range, 12);
+  if (q.who === 'rest') B.kept = R.kept.slice();
   sim.mercy = mercy(run);
-  if (q.who === 'rest') e.kept = R.kept.slice();
-  return e;
+  return sim.startMaster(q.who, DEPTH[q.leg], B);
 }
 export function settle(run, k, eat) {
   const R = run.road;
@@ -447,7 +454,7 @@ export function heed(d, v) {
   if (v.k === 'gallop') return to('most_met_gallop', v.n);
   if (v.k === 'volley') return !e && to('most_volley', v.n);
   if (v.k === 'delivered') return e.k === 'pen' && e.st === 'broken' && to('feat_returned');
-  if (v.k === 'trod') return to('most_trod', (e.trod = (e.trod || 0) + 1));
+  if (v.k === 'trod') return to('most_trod', v.n);
   if (v.k === 'splash') return to('feat_overboard');
   return false;
 }
