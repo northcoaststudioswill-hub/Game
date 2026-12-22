@@ -159,10 +159,10 @@
       const fl = M(new THREE.BoxGeometry(H * 0.052, H * 0.018, H * 0.027), S.shade(L.pouch, 0.75), { ink: false }); fl.position.set(-hipW * 0.95, torsoLen * 0.05 + H * 0.016, hipW * 0.45); fl.rotation.y = -0.6; J.spine.add(fl); }
     if (L.collar) { const c = M(new THREE.TorusGeometry(H * 0.038, H * 0.009, 6, 16), L.collar, { ink: false }); c.rotation.x = Math.PI / 2; c.position.y = torsoLen * 1.0; J.spine.add(c); }
     { const b = M(new THREE.CylinderGeometry(waist * 1.12, hipW * 1.05, H * 0.03, 20, 1, true), L.belt, { ink: false, side: THREE.DoubleSide }); b.scale.z = 0.72; b.position.y = torsoLen * 0.12; J.spine.add(b);
-      if (L.buckle) { const bw = (waist * 1.12 + hipW * 1.05) / 2;   // a broader belt over the tunic's top, with a gold buckle and its tongue
-        const b2 = M(new THREE.CylinderGeometry(waist * 1.2, hipW * 1.16, H * 0.034, 24, 1, true), L.belt, { inkW: 0.5, side: THREE.DoubleSide }); b2.scale.z = 0.74; b2.position.y = torsoLen * 0.12; J.spine.add(b2);
-        const bk = M(new THREE.TorusGeometry(H * 0.016, H * 0.004, 4, 4), L.buckle, { inkW: 0.4 }); bk.rotation.z = Math.PI / 4; bk.scale.set(1.2, 1, 0.8); bk.position.set(0, torsoLen * 0.12, bw * 1.18 * 0.74 + H * 0.004); J.spine.add(bk);
-        const tg = M(new THREE.BoxGeometry(H * 0.026, H * 0.003, H * 0.003), L.buckle, { ink: false }); tg.position.set(0, torsoLen * 0.12, bw * 1.18 * 0.74 + H * 0.006); J.spine.add(tg); } }
+      if (L.buckle) { const bz = SK ? 0.82 : 0.74, bw = SK ? hipW * 1.125 / 1.18 : (waist * 1.12 + hipW * 1.05) / 2;   // a broader belt over the tunic's top, with a gold buckle and its tongue; round the skin of a seamless body, not inside it
+        const b2 = M(new THREE.CylinderGeometry(SK ? hipW * 1.09 : waist * 1.2, hipW * 1.16, H * 0.034, 24, 1, true), L.belt, { inkW: 0.5, side: THREE.DoubleSide }); b2.scale.z = bz; b2.position.y = torsoLen * 0.12; J.spine.add(b2);
+        const bk = M(new THREE.TorusGeometry(H * 0.016, H * 0.004, 4, 4), L.buckle, { inkW: 0.4 }); bk.rotation.z = Math.PI / 4; bk.scale.set(1.2, 1, 0.8); bk.position.set(0, torsoLen * 0.12, bw * 1.18 * bz + H * 0.004); J.spine.add(bk);
+        const tg = M(new THREE.BoxGeometry(H * 0.026, H * 0.003, H * 0.003), L.buckle, { ink: false }); tg.position.set(0, torsoLen * 0.12, bw * 1.18 * bz + H * 0.006); J.spine.add(tg); } }
     if (L.mantle) {   // a mantle round her shoulders, open at the throat, with a hem of trim: it gives the cloak depth from every side
       const R = shW * 1.3, t0 = Math.asin(Math.min(0.9, H * 0.05 / R)), gap = 0.5, mg = new THREE.SphereGeometry(R, 32, 10, Math.PI / 2 + gap, Math.PI * 2 - gap * 2, t0, Math.PI * 0.5 - t0 + 0.12);
       const sy = 0.62, sz = H * 0.085 / R, mm = new THREE.Mesh(mg, clothMat(L.cloak, L.trim)); mm.scale.set(1, sy, sz); mm.position.y = torsoLen * 1.02 - R * sy * Math.cos(t0); mm.castShadow = true;
@@ -295,7 +295,7 @@
 
     // ---- cloth: a skirt or tunic hem pinned round the waist, a cloak pinned across the shoulders
     if (L.under) sims.push(cloth(root, { ring: true, cols: 12, rows: 4, col: L.under, trim: L.trim, len: legLen * (L.skirt || L.tunic) * 1.62, r0: hipW * 1.02, flare: 1.5, at: J.spine, y: torsoLen * 0.08, H }));   // a petticoat or underskirt showing below the hem
-    if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gown: (L.skirt || 0) >= 0.9, gap: L.coatOpen || 0, cols: (L.skirt || 0) >= 0.9 ? 20 : L.pattern ? 20 : 14, rows: (L.skirt || 0) >= 0.9 ? 8 : L.pattern ? 7 : 5, pat: L.pattern, slits: L.pattern && (L.skirt || 0) < 0.9 ? [5, 14] : null, slitRow: 2, hold: L.pattern && (L.skirt || 0) < 0.9 ? 0.2 : null,   /* a split tunic parts at the sides; a floor-length gown does not, or her legs step out through it */ col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * (L.pattern ? 1.14 : 1.08), flare: L.skirt ? 1.55 : L.pattern ? 1.42 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
+    if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gown: (L.skirt || 0) >= 0.9, gap: L.coatOpen || 0, cols: (L.skirt || 0) >= 0.9 ? 20 : L.pattern ? 20 : 14, rows: (L.skirt || 0) >= 0.9 ? 8 : L.pattern ? 7 : 5, pat: L.pattern, slits: L.pattern && (L.skirt || 0) < 0.9 ? [5, 14] : null, slitRow: 2, hold: L.pattern && (L.skirt || 0) < 0.9 ? 0.2 : null,   /* a split tunic parts at the sides; a floor-length gown does not, or her legs step out through it */ col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * (L.pattern ? 1.1 : 1.08), hips: SK && L.pattern && (L.skirt || 0) < 0.9 ? 0.15 : 0, flare: L.skirt ? 1.55 : L.pattern ? 1.42 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
     if (L.train) sims.push(cloth(root, { under: true, ring: false, cols: 11, rows: 8, col: L.train, trim: L.trim, edge: L.trim, fan: 1.15, fold: 0.012, len: legLen * 1.2, w: hipW * 1.95, at: J.spine, y: torsoLen * 0.12, z: -hipW * 0.9, H }));   // a train, sweeping the ground behind her
     if (L.cloak && !L.noCape) sims.push(cloth(root, { back: true, lining: L.lining || S.shade(L.cloak, 0.62), trim: L.trim, pat: L.cloakPat, fan: -0.04, ring: false, cols: 9, rows: 7, col: L.cloak, len: H * (L.cloakLen || (id === 'rowan' ? 0.6 : 0.5)), w: shW * 1.74, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
 
@@ -822,19 +822,22 @@
     const cols = o.cols, rows = o.rows, ring = o.ring, wrap = ring && !o.gap, H = o.H, rest = [];   // a coat is a ring open at the front (gap)
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const k = r / (rows - 1);
-      if (ring) { const a = o.gap ? o.gap * (1 + k * 0.6) + c / (cols - 1) * (Math.PI * 2 - 2 * o.gap * (1 + k * 0.6)) : c / cols * Math.PI * 2, rr = o.r0 * (1 + (o.flare - 1) * k) * (1 + k * (o.gown ? 0.075 : 0.045) * Math.sin(a * (o.gown ? 5 : 6) + 0.6)); rest.push(V(Math.sin(a) * rr, o.y - k * o.len, Math.cos(a) * rr * 0.82)); }
+      if (ring) { const a = o.gap ? o.gap * (1 + k * 0.6) + c / (cols - 1) * (Math.PI * 2 - 2 * o.gap * (1 + k * 0.6)) : c / cols * Math.PI * 2, rr = o.r0 * (1 + (o.flare - 1) * k + (o.hips ? o.hips * Math.sin(Math.PI * Math.min(1, k / 0.55)) : 0)) * (1 + k * (o.gown ? 0.075 : 0.045) * Math.sin(a * (o.gown ? 5 : 6) + 0.6)); rest.push(V(Math.sin(a) * rr, o.y - k * o.len, Math.cos(a) * rr * 0.82)); }
       else { const u = c / (cols - 1) - 0.5, x = u * o.w * (1 + k * (o.fan != null ? o.fan : o.back ? 0.05 : 0.35)), wrap = o.back ? (u * 2) * (u * 2) * o.w * 0.32 * (1 - k * 0.95) : -Math.abs(x) * 0.25; rest.push(V(x, o.y - k * o.len, o.z - k * H * 0.03 + wrap + (o.fold ? Math.sin(c * 2.2) * H * o.fold * (0.25 + k) : 0))); }   /* a cloak curls forward round the shoulders */
     }
     const cc = wrap ? cols + 1 : cols, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rows * cc * 3), 3));
     const slit = (r, c) => o.slits && r >= o.slitRow && o.slits.includes(c);   // a tunic split at the sides below the hips: the panels part as she strides
     const idx = []; for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cc - 1; c++) { if (slit(r + 1, c)) continue; const a = r * cc + c, b = a + 1, d = a + cc, e = d + 1; idx.push(a, d, b, b, d, e); }
+    // each side of a split carries on a little past it, so the front panel laps over the back one: shut when she stands, open as she strides
+    const flaps = [], top = (o.slitRow || 1) - 1; if (o.slits) for (const c of o.slits) for (const s of [1, -1]) { const at = rows * cc + flaps.length * rows; flaps.push({ c: s > 0 ? c : (c + 1) % cols, s, at, over: (c < cols / 2) === (s > 0) }); for (let r = top; r < rows - 1; r++) { const a = r * cc + c + (s > 0 ? 0 : 1), d = a + cc, b = at + r, e = b + 1; if (s > 0) idx.push(a, d, b, b, d, e); else idx.push(b, e, a, a, e, d); } }
+    if (flaps.length) geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((rows * cc + flaps.length * rows) * 3), 3));
     geo.setIndex(idx);
-    { const uv = new Float32Array(rows * cc * 2); for (let r = 0; r < rows; r++) for (let c = 0; c < cc; c++) { uv[(r * cc + c) * 2] = c / (cc - 1) * (ring ? 6 : 3); uv[(r * cc + c) * 2 + 1] = 1 - r / (rows - 1); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+    { const uv = new Float32Array((rows * cc + flaps.length * rows) * 2); for (let r = 0; r < rows; r++) for (let c = 0; c < cc; c++) { uv[(r * cc + c) * 2] = c / (cc - 1) * (ring ? 6 : 3); uv[(r * cc + c) * 2 + 1] = 1 - r / (rows - 1); } for (const f of flaps) for (let r = 0; r < rows; r++) { uv[(f.at + r) * 2] = (f.c + f.s * 0.6) / (cc - 1) * 6; uv[(f.at + r) * 2 + 1] = 1 - r / (rows - 1); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
     const mesh = new THREE.Mesh(geo, clothMat(o.col, o.trim, o.lining ? THREE.BackSide : null, o.pat)); mesh.castShadow = true; mesh.frustumCulled = false; mesh.userData.dyn = true; root.add(mesh);
     if (o.lining) { const lin = new THREE.Mesh(geo, clothMat(o.lining, null, THREE.FrontSide)); lin.frustumCulled = false; lin.userData.dyn = true; root.add(lin); }   // the inside of the cloak, its own colour
-    const nEdge = wrap ? cols + 1 : cols * 2 + rows * 2, eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nEdge * 3), 3));
+    const nEdge = wrap ? cols + 1 + flaps.length * (rows - top) : cols * 2 + rows * 2, eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nEdge * 3), 3));
     const edge = new THREE.Line(eg, new THREE.LineBasicMaterial({ color: o.edge || (ring && o.trim ? o.trim : '#140f24') })); edge.frustumCulled = false; root.add(edge);
-    return { cloth: true, o, cols, rows, ring, wrap, rest, mesh, geo, edge, p: null, q: null, slit };
+    return { cloth: true, o, cols, rows, ring, wrap, rest, mesh, geo, edge, p: null, q: null, slit, flaps, top };
   }
   // ---- layers on her back. In the spine's own space (x across, y up, z forward, the back at z < 0): the cloak may
   // not come further out than a strap that lies over it (the bow, the quiver); hair may not come further in than the
@@ -857,12 +860,17 @@
     }
   }
   // a skirt and a leg: pushed out from the middle of her body, never round the back of the leg, so a lunge cannot leave the skirt behind it
-  function offLeg(b, C) {
+  function offLeg(b, C, wide) {
     const A = C.ax, hc = C.hc; _s.subVectors(b, hc); const h = _s.dot(A); _s.addScaledVector(A, -h); const rad = _s.length(); if (rad < 1e-4) return; _s.multiplyScalar(1 / rad);
     // the part of the leg at this height (a little below it, for its thickness): so cloth slopes down over a raised thigh, and does not stand out from the hip like a shelf
-    _u.subVectors(C.b, C.a); const ha = _c.subVectors(C.a, hc).dot(A), hd = _u.dot(A), tt = Math.abs(hd) < 0.02 ? (h < ha ? 1 : 0) : S.clamp((h - C.r * 0.7 - ha) / hd, 0, 1); _c.copy(C.a).addScaledVector(_u, tt).sub(hc); _c.addScaledVector(A, -_c.dot(A));
+    _u.subVectors(C.b, C.a); const ha = _c.subVectors(C.a, hc).dot(A), hd = _u.dot(A); let r = C.r, tt;
+    // above the knee the shin has no say (it used to hold the cloth out over the knee all the way up to her waist); and over a thigh lifted level or higher, the cloth lies along it and falls from the knee
+    if (C.shin || hd > -0.02) { const over = h - Math.max(ha, ha + hd); if (over >= r) { if (C.shin) return; tt = 0; } else { if (over > 0) r = Math.sqrt(r * r - over * over); tt = C.shin ? (Math.abs(hd) < 0.02 ? 0 : S.clamp((h - ha) / hd, 0, 1)) : 1; } }
+    else tt = S.clamp((h - r * 0.7 - ha) / hd, 0, 1);
+    _c.copy(C.a).addScaledVector(_u, tt).sub(hc); _c.addScaledVector(A, -_c.dot(A));
     const along = _c.dot(_s), perp = _c.addScaledVector(_s, -along).length();
-    if (along > 0 && perp < C.r) { const need = along + Math.sqrt(C.r * C.r - perp * perp); if (rad < need) b.addScaledVector(_s, need - rad); }
+    const rw = r * (wide || 1);   // a tunic's points are far apart: those just beside the leg are pushed too, or the thigh shows between them
+    if (along > 0 && perp < rw) { const need = along + r * Math.sqrt(1 - perp * perp / (rw * rw)); if (rad < need) b.addScaledVector(_s, need - rad); }
   }
   function stepCloth(sim, fig, dt, colliders) {
     const o = sim.o, Mw = o.at.matrixWorld, cols = sim.cols, rows = sim.rows, ring = sim.ring, wrap = sim.wrap;
@@ -878,13 +886,15 @@
     if (ring) { const vy = sim.last && dt > 1e-4 ? S.clamp((here.y - sim.last.y) / dt, -14, 9) : 0; sim.vy = S.damp(sim.vy || 0, vy, 9, dt); bell = (sim.vy < -1.5 ? S.clamp((-sim.vy - 1.5) / 9, 0, 1) * (o.gown ? 0.55 : 0.4) : -S.clamp((sim.vy - 1.5) / 7, 0, 1) * 0.14) * (1 - Math.min(1, acr)); const e = Mw.elements, yw = Math.atan2(e[8], e[10]); yc = Math.cos(yw); ys = Math.sin(yw); }
     const plumb = ring ? (o.gown ? 0.85 : 0.55) * (1 - Math.min(1, acr * 1.5)) : 0;
     sim.last = here;
+    const tuck = ring && !o.gown && fig.J.hipR ? Math.min(1, acr) : 0;   // rolled up small, the front of a tunic goes with her thighs, and folds at the hip as she does
     const g = -9.8 * 0.55 * dt * dt * (1 - (fig.J.acro || 0) * 0.7);
     for (let i = 0; i < sim.p.length; i++) {
       const p = sim.p[i], q = sim.q[i];
       if (i < cols) { p.copy(sim.rest[i]).applyMatrix4(Mw); q.copy(p); continue; }   // the pinned row
       _v.subVectors(p, q).multiplyScalar(0.9); q.copy(p); p.add(_v); p.y += g; { const wd = S.wind(S.now || 0) * dt * dt * 0.9 * (Math.floor(i / cols) / rows); p.x += wd; p.z += wd * 0.4; }   /* the wind in the cloth, more at the hem */
       { const ac2 = fig.J.acro || 0, rr = sim.rest[i], sq = ring ? 1 - (o.gown ? 0.72 : 0.5) * ac2 * Math.floor(i / cols) / rows : 1; _t.set(rr.x * sq, rr.y, rr.z * sq).applyMatrix4(Mw);
-        if (ring) { const k = Math.floor(i / cols) / (rows - 1), b = 1 + bell * k; if (plumb > 0.01) { const top = sim.rest[i % cols]; _v.copy(sim.p[i % cols]); const ox = rr.x * b - top.x, oz = rr.z * b - top.z, L2 = (rr.x - top.x) ** 2 + (rr.y - top.y) ** 2 + (rr.z - top.z) ** 2, oy = -Math.sqrt(Math.max(L2 * 0.2, L2 - ox * ox - oz * oz)); _v.x += ox * yc + oz * ys; _v.z += oz * yc - ox * ys; _v.y += oy; _t.lerp(_v, plumb); } } }   /* tumbling, a skirt or tunic draws in round her instead of standing out like a bell */
+        if (ring) { const k = Math.floor(i / cols) / (rows - 1), b = 1 + bell * k; if (plumb > 0.01) { const top = sim.rest[i % cols]; _v.copy(sim.p[i % cols]); const ox = rr.x * b - top.x, oz = rr.z * b - top.z, L2 = (rr.x - top.x) ** 2 + (rr.y - top.y) ** 2 + (rr.z - top.z) ** 2, oy = -Math.sqrt(Math.max(L2 * 0.2, L2 - ox * ox - oz * oz)); _v.x += ox * yc + oz * ys; _v.z += oz * yc - ox * ys; _v.y += oy; _t.lerp(_v, plumb); }
+          if (tuck > 0.01) { const f = tuck * S.smooth(S.clamp(0.5 + 0.6 * rr.z / o.r0, 0, 1)) * S.smooth(Math.min(1, k * 2)), R = fig.J.hipR, Lh = fig.J.hipL, x = S.clamp(0.5 + rr.x / o.r0, 0, 1); if (f > 0.01) { _v.copy(rr).sub(R.position).applyMatrix4(R.matrixWorld); _u.copy(rr).sub(Lh.position).applyMatrix4(Lh.matrixWorld); _t.lerp(_v.lerp(_u, x), f); } } } }   /* tumbling, a skirt or tunic draws in round her instead of standing out like a bell */
       p.lerp(_t, Math.min(0.95, (o.hold != null ? o.hold : ring ? 0.11 : 0.065) * (ring ? 1.15 - (o.gown ? 0.85 : 0.72) * Math.floor(i / cols) / (rows - 1) : 1) + (fig.J.acro || 0) * (o.back ? 0.6 : ring ? 0.55 : 0.32)));
       if (ring) { const lim = o.len * (0.05 + 0.17 * Math.floor(i / cols) / (rows - 1)); _v.subVectors(p, _t); const dd = _v.length(); if (dd > lim) { p.copy(_t).addScaledVector(_v, lim / dd); q.lerp(p, 0.3); } }   // it swings and trails, it never flies up or wraps round her   /* in a roll or a flip the cloak keeps to her back */   /* in a roll or a flip it holds her shape, trailing a little */           // a memory of how it hangs
     }
@@ -893,21 +903,26 @@
       const j = sim.slit(r, c) ? -1 : wrap ? r * cols + (c + 1) % cols : (c < cols - 1 ? i + 1 : -1);
       if (j >= 0) { const e = sim.p[j]; _v.subVectors(e, b); const dd = _v.length() || 1e-4, dx = sim.dx[i] * (1 + bell * r / (rows - 1)), diff = (dd - (ring ? S.clamp(dd, dx * 0.92, dx * (o.gown ? 1.45 : 1.2)) : dx)) / dd * 0.5;   /* pleats: a skirt opens out over a raised knee before it pulls */ e.addScaledVector(_v, -diff); b.addScaledVector(_v, diff); }
       for (const C of colliders) {
-        if (ring && C.leg) { offLeg(b, C); continue; }
+        if (ring && C.leg) { if (tuck < 0.5) offLeg(b, C, o.gown ? 1 : 1.45); continue; }
         let cl;
         if (C.a) { _u.subVectors(C.b, C.a); const t = S.clamp(_s.subVectors(b, C.a).dot(_u) / (_u.lengthSq() || 1e-4), 0, 1); _c.copy(C.a).addScaledVector(_u, t); cl = _v.subVectors(b, _c); }
         else cl = _v.subVectors(b, C.c);
         const dd = cl.length(); if (dd < C.r) b.addScaledVector(cl, (C.r - dd) / (dd || 1));
       }
     }
-    if (ring) for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) for (const C of colliders) if (C.leg) offLeg(sim.p[r * cols + c], C);   // and last of all, whatever the cloth wanted, her legs stay inside it
+    if (ring && tuck < 0.5) for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) for (const C of colliders) if (C.leg) offLeg(sim.p[r * cols + c], C, o.gown ? 1 : 1.45);   // and last of all, whatever the cloth wanted, her legs stay inside it
+    for (const f of sim.flaps) for (let n = 0; n < 2; n++) for (let r = Math.max(1, sim.top); r < rows - 1; r++) { const i = r * cols + f.c; sim.p[i].multiplyScalar(0.5).addScaledVector(sim.p[i - cols], 0.25).addScaledVector(sim.p[i + cols], 0.25); }   // the edges of a split hang in one line, without kinks
     if (o.back && fig.J.back) backLayer(fig.J, sim.p, cols, 'cloth');
     else if (o.under && fig.J.back && fig.J.back.cz != null) backLayer(fig.J, sim.p, cols, 'under');
     _mi.copy(fig.group.matrixWorld).invert(); const pos = sim.geo.attributes.position, cc = wrap ? cols + 1 : cols;
     for (let r = 0; r < rows; r++) for (let c = 0; c < cc; c++) { _c.copy(sim.p[r * cols + (c % cols)]).applyMatrix4(_mi); pos.setXYZ(r * cc + c, _c.x, _c.y, _c.z); }
+    for (const f of sim.flaps) for (let r = 0; r < rows; r++) {   // the lap of each panel: on along its own cloth, drawn together where the split begins
+      const i = r * cols + f.c, on = sim.p[r * cols + (f.c + f.s + cols) % cols], w = sim.dx[r * cols + (f.s > 0 ? f.c : (f.c + cols - 1) % cols)]; _c.copy(sim.p[i]); _t.subVectors(on, _c).multiplyScalar(0.5);
+      _v.subVectors(_c, sim.p[r * cols + (f.c - f.s + cols) % cols]).normalize().multiplyScalar(w * 0.62); _t.lerp(_v, S.clamp((r - sim.top) / 2, 0, 1)); _s.subVectors(_c, here); _s.y = 0; _c.add(_t).addScaledVector(_s.normalize(), f.over ? 0.007 : -0.004); _c.applyMatrix4(_mi); pos.setXYZ(f.at + r, _c.x, _c.y, _c.z); }
     pos.needsUpdate = true; sim.geo.computeVertexNormals();
     const ep = sim.edge.geometry.attributes.position; let k = 0; const put = i => { _c.copy(sim.p[i]).applyMatrix4(_mi); ep.setXYZ(k++, _c.x, _c.y, _c.z); };
-    if (wrap) for (let c = 0; c <= cols; c++) put((rows - 1) * cols + (c % cols));
+    if (wrap) for (let c = 0; c <= cols; c++) { put((rows - 1) * cols + (c % cols));
+      if (c < cols) { const lap = i => ep.setXYZ(k++, pos.getX(i), pos.getY(i), pos.getZ(i)); for (let f = 0; f < sim.flaps.length; f += 2) if (sim.flaps[f].c === c) { for (let r = rows - 1; r >= sim.top; r--) lap(sim.flaps[f].at + r); for (let r = sim.top; r < rows; r++) lap(sim.flaps[f + 1].at + r); } } }   // round the hem, and up and down each split
     else if (ring) { for (let r = 0; r < rows; r++) put(r * cols); for (let c = 1; c < cols; c++) put((rows - 1) * cols + c); for (let r = rows - 2; r >= 0; r--) put(r * cols + cols - 1); while (k < ep.count) put(cols - 1); }   // an open coat: down one front edge, round the hem, up the other
     else { for (let c = 0; c < cols; c++) put(c); for (let r = 1; r < rows; r++) put(r * cols + cols - 1); for (let c = cols - 2; c >= 0; c--) put((rows - 1) * cols + c); for (let r = rows - 2; r >= 0; r--) put(r * cols); while (k < ep.count) put(0); }   /* close the loop: no stray points left at her feet */
     ep.needsUpdate = true;
@@ -1300,8 +1315,8 @@
         sim.lock.step(cdt, hcW, hr, hairBody); continue; }
       if (!col) {   // what cloth bumps against: the thighs, the shins, the hips and the back
         const wp = j => V().setFromMatrixPosition(j.matrixWorld), lr = H * 0.053;   /* a little fuller than the leg itself, so a kick never pokes through between the cloth's points */
-        const hc = wp(J.hips), ax = wp(J.neck).sub(hc).normalize(), leg = (a, b2, r) => ({ a, b: b2, r, leg: true, hc, ax });
-        col = [leg(wp(J.hipR), wp(J.kneeR), lr), leg(wp(J.hipL), wp(J.kneeL), lr), leg(wp(J.kneeR), wp(J.ankR), lr * 0.85), leg(wp(J.kneeL), wp(J.ankL), lr * 0.85),
+        const hc = wp(J.hips), ax = wp(J.neck).sub(hc).normalize(), leg = (a, b2, r, shin) => ({ a, b: b2, r, leg: true, shin, hc, ax });
+        col = [leg(wp(J.hipR), wp(J.kneeR), lr), leg(wp(J.hipL), wp(J.kneeL), lr), leg(wp(J.kneeR), wp(J.ankR), lr * 0.85, true), leg(wp(J.kneeL), wp(J.ankL), lr * 0.85, true),
           leg(V(0, H * 0.03, 0).applyMatrix4(J.hips.matrixWorld), V(0, -H * 0.075, -H * 0.012).applyMatrix4(J.hips.matrixWorld), H * 0.09),   // and her hips, all the way round
           { c: wp(J.hips), r: H * 0.1 }, { c: V(0, H * 0.1, -H * 0.05).applyMatrix4(J.chest.matrixWorld), r: H * 0.11 }, { a: wp(J.hips), b: wp(J.neck), r: H * 0.08 }];   // and the whole torso as a capsule, hips to neck, however she bends
       }
