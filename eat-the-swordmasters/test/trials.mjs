@@ -14,7 +14,7 @@ const HOW = {
   five: { sit: 1 }, red: { sit: 1 }, plates: { eat: 1 }, slow: { sit: 1 }, sender: { sit: 1 }, polite: {}, judge: { few: 1 }, rooted: {},
   touch: { few: 2 }, arts: { art: 1 }, weather: { sit: 1 }, timer: { eat: 1 }, matinee: {}, nogold: { dash: 1 }, nothurt: { dash: 1 }, one: { careful: 1 }, nobody: { careful: 1 },
 }; // prettier-ignore
-export function fight(id, skill, n, seed = 0) {
+export function fight(id, skill, n) {
   let s = n * 7919 + 13;
   const R = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296,
     o = open(startOf(id)),
@@ -22,7 +22,6 @@ export function fight(id, skill, n, seed = 0) {
     H = HOW[id] || {},
     b = bot(sim, { ...skill, ...(H.careful ? { greed: 0 } : {}) }, R),
     p = sim.p;
-  void seed;
   let k = 0;
   while (sim.won === null && k++ < 60 * 240) {
     const i = b(),

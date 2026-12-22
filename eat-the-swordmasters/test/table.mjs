@@ -4,7 +4,7 @@ import { ok } from './lib.mjs';
 import { bot, SKILL } from './bot.mjs';
 import { BEST } from './trials.mjs';
 import { open, advance } from '../src/replay.js';
-import { sit, course, served, heat, mendTable, isMaster, ODDS } from '../src/table.js';
+import { sit, course, served, heat, mendTable, ODDS } from '../src/table.js';
 const N = +process.argv[2] || 30;
 function meal(skill, seed, cap = 80) {
   let s = seed * 7919 + 13;
@@ -73,5 +73,4 @@ const live = (f) => {
 };
 ok('fewer get through each stretch of it', live((L) => L.every((v, i) => !i || v <= L[i - 1] + 0.12)), live((L) => L.map((v) => Math.round(v * 100) + '%').join(' '))); // prettier-ignore
 ok('no two sittings are alike', new Set(flat.map((r) => r.key)).size > flat.length * 0.85, `${new Set(flat.map((r) => r.key)).size} of ${flat.length}`); // prettier-ignore
-void isMaster;
 if (process.env.WHY) for (const k of ['good', 'best']) for (const r of all[k]) console.log(k, r.n, JSON.stringify(r.last));

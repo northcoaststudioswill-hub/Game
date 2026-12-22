@@ -2,8 +2,6 @@
 import { Pair } from './pair.js';
 import { BLADES } from './data.js';
 import { el } from './ringui.js';
-import { Squid } from './rigs.js';
-void Squid;
 const FIRST = 3;
 // who has which keys. Everybody gets four fingers of their own
 const HANDS = {

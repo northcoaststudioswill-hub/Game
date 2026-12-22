@@ -56,6 +56,13 @@ export class Ringside {
     return this.bk;
   }
   keep() {
+    // nowhere to put anything at all: it lasts as long as the page does, and that is something
+    try {
+      localStorage.setItem(BOOK + '.try', '1');
+      localStorage.removeItem(BOOK + '.try');
+    } catch (e) {
+      return false;
+    }
     // if there is no more room, the oldest of what nobody asked to keep goes first
     for (let i = 0; i < 30; i++) {
       try {
@@ -121,6 +128,8 @@ export class Ringside {
       this.c.fx.burst(v.e.x, 1, v.e.z, 20, 0, Math.PI * 2, 7, INKCOL[v.e.k] ?? 0xffffff, { up: 5, s: 0.13 });
     }
     if (f.k === 'watch') this.show.event(v);
+    // some of them end without anybody falling over
+    if (v.k === 'bout') this.over('bout');
     return true;
   } // prettier-ignore
   noticed(p) {

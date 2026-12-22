@@ -1,7 +1,6 @@
 // The picture book. Stop anything, walk round it, choose the paper and the inks, and print it. The picture is made at its own size,
 // not the window's, and shown large and clean, because a page inside a page is not allowed to hand out files.
 import { clamp, G } from './gfx.js';
-import { el, icon } from './ringui.js';
 import { place } from './theatre.js';
 import { Reel, check } from './replay.js';
 const rgb = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
@@ -384,5 +383,3 @@ export async function copyPicture(cv, src) {
   w.remove();
   return ok ? 'page' : 'no';
 }
-void icon;
-void el;

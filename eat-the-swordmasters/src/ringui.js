@@ -2,10 +2,9 @@
 import { MASTERS, BLADES, TECHS, LESSONS, ENEMIES, HUNTER } from './data.js';
 import { INKCOL } from './rigs.js';
 import { phrase, match, fusesOf } from './ring.js';
-import { ROWS, TRIAL, TRIALS, shelf, total } from './trials.js';
+import { TRIAL, shelf } from './trials.js';
 import { ODDS, giftName, giftDesc, isMaster } from './table.js';
 import { pack, unpack } from './replay.js';
-import { FORKS } from './forge.js';
 import { PAPERS, BORDERS, SHAPES, copyText, copyPicture } from './album.js';
 import { nameOf } from './ringside.js';
 const NS = 'http://www.w3.org/2000/svg',
@@ -449,7 +448,7 @@ export class Panels {
       b.push(this.btn('btn sm', 'Watch it', () => R.watch(o.d, { name: f.name, back: () => (R.on = f, R.c.wipe(() => R.leave())) }))); // prettier-ignore
       const k = this.btn('btn sm', 'Keep it', () => {
         k.disabled = true;
-        k.textContent = this.R.album && keepIt(R, o.d, f.name) ? 'In the book' : 'No room';
+        k.textContent = this.R.album && keepIt(R, o.d, f.name) ? 'In the book' : 'Until you leave';
       });
       b.push(k);
     }
@@ -840,8 +839,8 @@ export class Panels {
     const hang = this.btn('btn', 'Hang it up', () => {
       const ok = A.hang();
       hang.disabled = true;
-      hang.textContent = ok ? 'On the line' : 'No room';
-      if (ok) ms.textContent = 'There is a small one on the line now, down on the shore.';
+      hang.textContent = ok ? 'On the line' : 'Until you leave';
+      ms.textContent = ok ? 'There is a small one on the line now, down on the shore.' : 'It is on the line, but this page cannot keep things once it is closed.';
     }, { first: 1, snd: 'ok' }); // prettier-ignore
     const cp = this.btn('btn alt', 'Copy it', async () => {
       const r = await copyPicture(s.cv, s.src);
@@ -887,4 +886,3 @@ export function titleOf(d) {
   return s.tw && s.tw.deep ? `The long table, course ${s.tw.deep}` : M.length ? M.map(nameOf).join(', ') : 'A fight';
 }
 const num = (n) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] || String(n); // prettier-ignore
-void [ROWS, TRIALS, total, FORKS];

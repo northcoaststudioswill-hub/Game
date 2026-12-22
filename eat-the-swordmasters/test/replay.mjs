@@ -249,4 +249,3 @@ ok('every master, mutation, fusion, sword and art was in one', !miss.length || N
   ok('and is right again when they change back', check(unpack(c)).ok);
   ok('winning beats losing, then less hurt, then quicker', better({ won: 1, hurt: 9, t: 9 }, { won: 0, hurt: 0, t: 1 }) && better({ won: 1, hurt: 3, t: 9 }, { won: 1, hurt: 4, t: 1 }) && !better({ won: 1, hurt: 3, t: 9 }, { won: 1, hurt: 3, t: 9 })); // prettier-ignore
 }
-

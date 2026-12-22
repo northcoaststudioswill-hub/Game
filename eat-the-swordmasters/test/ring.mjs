@@ -141,6 +141,26 @@ ok(
   (table.panel === 'rt' && table.at === table.n - 1) || table.best >= 0,
   table,
 );
+// ---- every trial can be walked into and ends with something to read, however it ends
+{
+  const r = await p.evaluate(() => {
+    const G = __ets,
+      bad = [];
+    G.ring.leave();
+    go(90, 1 / 60);
+    for (const id of ['red', 'slow', 'weather', 'touch', 'timer', 'judge', 'rooted', 'pass']) {
+      G.ring.trial(id);
+      go(90, 1 / 60, () => G.mode === 'fight');
+      window.__etsBot = B({ sit: ['red', 'slow', 'weather'].includes(id) });
+      go(16000, 1 / 60, shown('ro'));
+      window.__etsBot = null;
+      if (G.panel !== 'ro' || document.querySelectorAll('#ro .mkl p').length !== 3)
+        bad.push([id, G.panel, G.sim.won, G.sim.state]);
+    }
+    return bad;
+  });
+  ok('trials of every kind come to an end on the page', !r.length, r);
+}
 // ---- the same fight at every speed, stopped, stalled and written down
 {
   const codes = await p.evaluate(async () => {
@@ -488,6 +508,7 @@ for (const [w, h] of [
     window.__etsBot = B({ sit: 1 });
     go(6000, 1 / 60, shown('ro'));
     window.__etsBot = null;
+    if (G.panel !== 'ro' || !G.ring.g.got.five[1]) out.push(['five answers did not end', G.panel, G.ring.g.got.five]);
     look('ro');
     const d = G.ring.last;
     G.ring.watch(d, { name: 'x' });

@@ -2,11 +2,10 @@
 // watched back or sent like any other. Between courses there are three cards: who is next, one thing that will not be quite right, and
 // what you get for it. What is not quite right stays that way for a while, so every sitting turns strange in its own order.
 import { MASTERS, MUTATIONS, DEEP, TECHS, LESSONS, BLADES } from './data.js';
-import { waves, claim } from './run.js';
+import { waves } from './run.js';
 import { mendStart, mendBody } from './replay.js';
 import { mendTwists } from './ring.js';
 import { fuse } from './forge.js';
-void claim;
 const M = Object.keys(MASTERS).filter((k) => k !== 'first');
 // c: how unkind it is, 1 to 3 (below nought it is a kindness). once: only for the one course. on: does it make sense now
 export const ODD = [
@@ -98,9 +97,7 @@ function deal(T) {
     out = [],
     odd = ODD.filter((o) => o.from <= n && o.on(T.tw) && (o.c || n < 3 || r() < 0.3)),
     gifts = Object.keys(GIFTS),
-    all = [...MUTATIONS, ...DEEP],
     free = (L) => L.filter((m) => !T.p.mut[m.id] && m.id !== 'share' && (!m.lock || T.lock.includes(m.lock)));
-  void all;
   for (let i = 0; i < 3; i++) {
     const o = odd.length ? odd.splice(Math.floor(r() * odd.length), 1)[0] : ODDS.none,
       want = o.c >= 3 ? 3 : o.c === 2 ? 2 : 1;

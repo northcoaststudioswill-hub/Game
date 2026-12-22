@@ -17,6 +17,10 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/below.js`: under the bottom step: the clues, the four rooms, who lives there, every line of it. `src/supper.js` stages it
 - `src/deeprigs.js`, `src/underworld.js`: bodies and places for all of that; `src/depths.js`: the glue between it and `main.js`
 - `src/payoff.js`, `src/grow.js`: the big moments (chains, breaks, jaws, last blows, how each master goes down) and what mutations look like on you
+- `src/exact.js`: sin, cos and friends made only of exact sums, so a fight is the same fight in every browser. Files that decide a fight import it as `Math`
+- `src/replay.js`: a fight written down as what was pressed (Tape), played again (Reel), and turned into a line of text (pack, unpack)
+- `src/ring.js`, `src/trials.js`, `src/table.js`, `src/pair.js`, `src/ringtalk.js`: the ring, thirty trials, the long table, two people, and what is said about it. No DOM
+- `src/ringside.js`: the one object `main.js` talks to about all of that; `src/ringui.js` its panels and styles, `src/theatre.js` watching, `src/album.js` pictures, `src/duo.js` two people, `src/ringprops.js` the shore
 - `src/babble.js`: everybody's voice, and lines written out as they are said
 - `src/frame.js`, `src/see.js`: where the fight camera stands, and big bodies opening up in front of whoever is behind them
 - `src/batch.js`, `src/pace.js`: drawing a whole body in three calls; how sharp to draw
@@ -32,6 +36,10 @@ Tests:
 - `node test/growth.mjs`: hundreds of made up lives and real bot hunts through growth.js; `node test/growth.mjs ways 60` is the balance table for the ways to set out
 - `node test/home.mjs`: coming home, wanting, dressing up and setting out in the real page
 - `node test/play.mjs under good swim`: answers the knock and goes down to the last ending. `TIDE=11 node test/play.mjs mix good swim` plays that tide
+- `node test/replay.mjs 1000`: bot fights over everything there is, written down and read back with no clock, no chance and no native trigonometry; codes, damaged codes, nonsense
+- `node test/trials.mjs`: every trial by bots, with how often each kind of hand gets through and how each mark was reached (`node test/trials.mjs 200 judge` for one)
+- `node test/table.mjs 40`, `node test/pair.mjs`: how long people sit at the long table; whether two people are a fair fight
+- `node test/ring.mjs`: all of it in the page, and fights played there at odd frame rates read back in node
 - `node test/deep.mjs`, `node test/depths.mjs`: bots climb every tide and go under the step; the same in the page, with old saves and a phone
 - `node test/bot.mjs 24 tides 0 11` (`BRIEF=1`, `NEW=1`, `BARE=1`) and `node test/bot.mjs 24 below`: balance past the first ending
 - `node test/audio.mjs`: renders every sound offline and flags anything silent or clipping
@@ -45,5 +53,6 @@ Rules the design keeps:
 - Gold can be parried, red must be dodged.
 - The camera is never the player's job.
 - Nothing has a human skeleton.
+- A fight is its start and what was pressed. Nothing in the rules may ask for chance, a clock, or the page. Change the sim outside a step only through `sim.tape` or replays will part
 - Nothing past the first ending shows before it, except as things people say.
 - `led.tide` is one object: `best`, `done`, `set`, `heard` (clues), `met` (strangers), `freed`, `open`, `below`. `run.after` turns all of it on.
