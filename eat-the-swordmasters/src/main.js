@@ -23,6 +23,8 @@ import { Squid, RIGS, echoRig, INKCOL } from './rigs.js';
 import { World, PAL } from './world.js';
 import * as A from './audio.js';
 import * as I from './input.js';
+import { Shore } from './shore.js';
+import { homes } from './shoretalk.js';
 const $ = (id) => document.getElementById(id),
   KEY = 'eat-the-swordmasters.v1',
   store = {
@@ -284,11 +286,13 @@ function wipeRigs() {
   crowns.clear();
 }
 const F = () => ({ ...FLOORS[run.floor], master: (run.seats || FLOORS.map((f) => f.master))[run.floor] });
-let rushNext = false;
-function pickBlade(rush) {
+let rushNext = false,
+  bladePicked = null;
+function pickBlade(rush, then) {
   rushNext = rush;
+  bladePicked = then;
   const L = led();
-  if (L.blades.length < 2) return go();
+  if (L.blades.length < 2 && !then) return go();
   $('bl-g').replaceChildren(
     ...Object.keys(BLADES).map((k) => {
       const B = BLADES[k],
@@ -304,7 +308,7 @@ function pickBlade(rush) {
       b.onclick = () => {
         setLed({ blade: k });
         A.play('ok');
-        go();
+        bladePicked ? bladePicked(k) : go();
       };
       return b;
     }),
@@ -321,7 +325,8 @@ function beginRush() {
   run.picks = 2;
   store.set({ run: null });
   load();
-  wipe(() => {
+  shore.began();
+  wipeOr(() => {
     world.set(F().id);
     sim.clearField();
     reward();
@@ -332,6 +337,10 @@ function begin() {
   run = newRun();
   store.set({ run: null });
   load();
+  shore.began();
+  const gift = shore.takeGift(sim.p);
+  if (gift) later(() => run && banner(gift.name, gift.desc.replace(' for the next hunt', '')), 3000);
+  if (sv2().tutDone) return wipeOr(floorIntro);
   wipe(() => {
     world.set('tide');
     sim.clearField();
@@ -345,7 +354,7 @@ function begin() {
         'Now you know one cut, and that they had teachers.',
         'You have never been hungry like this before.',
       ],
-      () => (sv2().tutDone ? wipe(floorIntro) : wipe(startTut)),
+      () => wipe(startTut),
     );
   });
 }
@@ -362,8 +371,72 @@ function cont() {
     if (run.floor < 4 && run.room >= 2) run.room = ROOMS;
   }
   load();
-  wipe(floorIntro);
+  wipeOr(floorIntro);
 }
+// ---------------------------------------------------------------- the shore (shore.js, shoretalk.js)
+const shore = new Shore({
+  scene,
+  cam,
+  fx,
+  audio: A,
+  input: I,
+  store,
+  led,
+  setLed: (p) => setLed(p),
+  opt,
+  show,
+  panel: () => panel,
+  sim: () => sim,
+  you: () => you,
+  larder,
+  setDiff(k) {
+    opt.diff = k;
+    saveOpt();
+    diffUI();
+  },
+  up(k) {
+    wipe(() => {
+      leaveShore();
+      covered = true;
+      ({ new: begin, cont, rush: beginRush })[k]();
+      covered = false;
+    });
+  },
+});
+let covered = false; // the screen is already hidden, so a scene change need not hide it again
+const wipeOr = (f) => (covered ? f() : wipe(f)),
+  menu = () => show(mode === 'shore' ? null : 'title');
+// Home is the shore, once you have been taught the first cut. o: { from, end, rush }
+function home(o = {}) {
+  const r = run || {};
+  if (!sv2().tutDone) return toTitle();
+  paused = false;
+  tut = null;
+  wipe(() => {
+    run = null;
+    cine = null;
+    wipeRigs();
+    sim = new Sim({});
+    sim.clearField();
+    sim.p.blade = led().blade;
+    you.dispose();
+    you = new Squid(scene);
+    // you come home wearing whoever you ate
+    if (o.from !== 'new') (r.eaten || []).forEach((k) => you.mutate(k));
+    you.setBlade(sim.p.blade);
+    world.set('tide');
+    world.g.visible = false;
+    mode = 'shore';
+    show(null);
+    shore.enter({ from: o.from, end: o.end, rush: r.rush, deaths: r.deaths, floor: r.floor, student: r.student });
+    A.music('tide', 0);
+  });
+}
+function leaveShore() {
+  shore.exit();
+  if (world.g) world.g.visible = true;
+}
+let endId = null;
 function floorIntro() {
   cine = null;
   world.set(F().id);
@@ -713,9 +786,13 @@ function learn(k, eat) {
 }
 function choose(eat) {
   if (mode !== 'choice') return;
-  const found = learn(cine.e.k, eat);
+  const moved = shore.note(cine.e.k, eat),
+    found = learn(cine.e.k, eat);
   run.last = eat ? 'ate' : 'spared';
-  const fnd = found ? [`Their sword is yours to carry now. ${found} waits at the shore for your next hunt.`] : [];
+  const fnd = [
+    found && `Their sword is yours to carry now. ${found} waits at the shore for your next hunt.`,
+    moved && (eat ? 'There will be an empty place on the shore.' : 'They go down to the shore, to see what it is like.'),
+  ].filter(Boolean);
   const e = cine.e,
     k = e.k,
     M = MASTERS[k],
@@ -781,6 +858,7 @@ function clockS(t) {
   return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 }
 function ending(ate) {
+  endId = null;
   if (run.rush) {
     const L = led(),
       best = !L.rush || run.time < L.rush;
@@ -803,6 +881,7 @@ function ending(ate) {
     E = ENDINGS[id],
     s = store.get();
   const got = { ...(s.ends || {}), [id]: 1 };
+  endId = id;
   store.set({ run: null, ends: got });
   A.play('gong');
   wipe(() => {
@@ -867,6 +946,7 @@ function toTitle() {
   wipe(title);
 }
 function title() {
+  leaveShore();
   mode = 'title';
   cine = { k: 'title' };
   world.set('tide');
@@ -882,6 +962,11 @@ function title() {
   $('b-rush').hidden = !(s.ends && Object.keys(s.ends).length);
   $('b-lard').hidden = !s.led;
   you.setBlade(led().blade);
+  $('b-new-d').hidden = !s.tutDone;
+  {
+    const n = homes(shore.S, led()).length;
+    tx($('b-new-d'), n ? `By way of the shore, where ${n} ${n === 1 ? 'lives' : 'live'}` : 'By way of the shore');
+  }
   if (s.run) tx($('b-cont-d'), `${FLOORS[s.run.floor].name}, ${s.run.deaths} ${s.run.deaths === 1 ? 'death' : 'deaths'}`);
   diffUI();
   show('title', s.run ? '#b-cont' : '#b-new');
@@ -1469,6 +1554,12 @@ function aimAt(x, y) {
 const cp = V(0, 12, 11),
   cl = V();
 function camera(dt) {
+  if (shore.on) {
+    shake = Math.max(0, shake - dt * 2.4);
+    kick.multiplyScalar(Math.exp(-12 * dt));
+    camera.last = null;
+    return shore.camera(dt, kick, shake);
+  }
   const p = sim.p,
     pt = cam.aspect < 0.8;
   let tp,
@@ -1664,6 +1755,7 @@ function draw(dt) {
     yq.eatPos = you.fake.e;
     yq.a = Math.atan2(you.fake.e.x - p.x, you.fake.e.z - p.z);
   }
+  yq.low = shore.low;
   if (p.st === 'dead') yq.low = Math.min(0.9, p.t * 3);
   you.vis(
     !(
@@ -1822,6 +1914,7 @@ function draw(dt) {
     if (e.k === 'clam' && e.y < -0.8 && Math.random() < 0.7)
       fx.burst(e.x, 0.1, e.z, 3, 0, TAU, 2, PAL[world.id].edge, { up: 3, s: 0.12, T: 0.4 });
   field(dt);
+  if (shore.on) shore.draw(dt);
   fx.update(dt);
   for (const s of stars) {
     s.t += dt;
@@ -1854,6 +1947,10 @@ let acc = 0,
   last = 0,
   slowN = 0;
 function sims(dt) {
+  if (mode === 'shore') {
+    if (!panel) for (const v of shore.step(I.inp, dt)) onEvent(v);
+    return;
+  }
   if (
     paused ||
     mode === 'intro' ||
@@ -1925,6 +2022,17 @@ function step(dt) {
     pause();
     i.pause = i.back = i.ok = false;
   } else if (paused && (i.pause || i.back)) unpause();
+  if (mode === 'shore') {
+    if (panel === 'say') {
+      if (shore.say0.ask) {
+        if (I.device === 'kb' && (i.atk || i.dash)) document.activeElement.click();
+      } else if (i.ok || i.atk || i.dash || i.tech) shore.next();
+      if (panel === 'say' && (i.pause || i.back)) shore.skip();
+    } else if (panel === 'shask' && i.pause) shore.askBack();
+    else if (panel === 'shmenu' && (i.pause || i.back)) show(null);
+    else if (!panel && i.pause) show('shmenu');
+    i.pause = false;
+  }
   if (panel) {
     navUI();
     if (panel === 'cards' && (i.ok || i.atk || i.dash)) {
@@ -1932,10 +2040,10 @@ function step(dt) {
     }
     if (panel === 'minfo' && cine && cine.t > 0.5 && i.any) endIntro();
     if (panel === 'opts' && i.back) optBack();
-    if ((panel === 'larder' || panel === 'blades') && i.back) show('title');
+    if ((panel === 'larder' || panel === 'blades') && i.back) menu();
   }
   if (mode === 'intro' && cine && cine.t > 5) endIntro();
-  if (panel || mode !== 'fight') {
+  if (panel || (mode !== 'fight' && mode !== 'shore')) {
     i.atk = i.dash = i.tech = i.guardP = false;
   }
   sims(dt);
@@ -2026,7 +2134,7 @@ function diffUI() {
 }
 const saveOpt = () => store.set({ opt });
 // ---------------------------------------------------------------- wiring
-I.init(canvas, () => !panel && !!run);
+I.init(canvas, () => !panel && (!!run || mode === 'shore'));
 const dev = (d) => {
   document.body.dataset.dev = d;
   lastH = '';
@@ -2041,25 +2149,38 @@ const on = (id, f) => {
     e.currentTarget && e.currentTarget.blur && e.currentTarget.blur();
   };
 };
-on('b-new', () => pickBlade(false));
+on('b-new', () => (sv2().tutDone ? home({ from: 'new' }) : begin()));
 on('b-rush', () => pickBlade(true));
 on('b-lard', larder);
-on('b-lback', () => show('title'));
-on('b-bback', () => show('title'));
+on('b-lback', menu);
+on('b-bback', menu);
 on('b-cont', cont);
 on('b-opt', opts);
 on('b-popt', opts);
 on('b-res', unpause);
-on('b-quit', toTitle);
+on('b-quit', () => home({ from: 'left' }));
 on('b-retry', retry);
-on('b-dquit', toTitle);
+on('b-dquit', () => home({ from: 'left' }));
 on('b-oback', optBack);
-on('b-end', toTitle);
+on('b-end', () => home({ from: 'end', end: endId }));
+on('sm-back', () => show(null));
+on('sm-bl', () =>
+  pickBlade(false, (k) => {
+    sim.p.blade = k;
+    you.setBlade(k);
+    show(null);
+    shore.build();
+  }),
+);
+on('sm-la', larder);
+on('sm-op', opts);
+on('sm-ti', toTitle);
 on('skip', endTut);
 on('ch-eat', () => choose(true));
 on('ch-sp', () => choose(false));
 on('t-pause', () => {
   if (mode === 'fight') pause();
+  if (mode === 'shore') show('shmenu');
 });
 on('tech', () => {
   I.inp.swap = 1;
@@ -2161,6 +2282,8 @@ window.__ets = {
     you.setBlade(k);
   },
   doors,
+  shore,
+  home,
   larder,
   pickBlade,
   setLed,
