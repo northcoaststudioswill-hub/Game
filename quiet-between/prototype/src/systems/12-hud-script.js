@@ -10,7 +10,7 @@ function say(...lines) { const grp = ++sayGrp; for (const l of lines) { const o 
 function flushStale(age = 5) { for (let i = queue.length - 1; i >= 0; i--) if (!queue[i].fn && G.t - queue[i].at > age) queue.splice(i, 1); }
 const L = (who, text, extra = {}) => ({ who, text, ...extra });
 function updateCaptions(dt) {
-  if (capCur) { capT -= dt; if (capT <= 0) { if (REC.talking) REC.hush(.12); if (G.radioOn) { G.radioOn = false; SFX.squelch(); } capCur = null; capEl.classList.remove('on'); capT = -.25; } return; }
+  if (capCur) { capT -= dt; if (capT <= 0) { if (REC.talking) REC.hush(.12); if (G.radioOn) { G.radioOn = false; SFX.squelch(); } for (const q of queue) if (q.grp === capCur.grp) q.at = G.t; /* a long line mustn't make the one after it stale */ capCur = null; capEl.classList.remove('on'); capT = -.25; } return; }
   if (capT < 0) { capT += dt; return; }
   let n = queue.shift(); while (n && !n.fn && !n.keep && n.at !== undefined && G.t - n.at > 9) n = queue.shift(); if (!n) return;
   for (const q of queue) if (q.grp === n.grp) q.at = G.t; // the rest of this scene is still on its beat

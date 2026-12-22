@@ -172,14 +172,13 @@ function fireBolt(from, tx, ty, tz, scripted = false) { REC.sfx('gun', clamp(1.1
 
 // the engine trick: kill the burn (zero g, they float; Cordon mag boots hold me), then light everything
 function engineTrick() {
-  G.trickUsed = true; G.input = true; consoleScr.material = M.screen;
+  G.trickUsed = true; G.input = true; consoleScr.material = M.screen; flushStale(0); if (capCur) capT = 0; // whatever was being said, this is louder
   say(L('TENDER', 'Cut the burn.'));
   G.zeroG = true; G.gravity = 0; SFX.rumble(.6);
   for (const e of enemies) if (e.alive) { e.state = 'float'; e.vy = rnd(.9, 1.6); e.spin = rnd(-1.2, 1.2); }
   for (const c of crates) { c.vy = rnd(.5, 1.3); }
   hint('Mag boots hold. They don\'t have any. Hit them.', 3.5);
-  after(() => say('Everybody who isn\'t wearing Cordon boots learns to fly. Badly.'), 600);
-  after(() => {
+  let lit = false; const light = () => { if (lit) return; lit = true;
     say(L('TENDER', 'And now we light it. All of it.'));
     G.zeroG = false; G.burn = true; G.gravity = 34; shake(1); SFX.rumble(2.2);
     for (const e of enemies) if (e.alive && e.y > .05) e.vy = -9;
@@ -190,31 +189,29 @@ function engineTrick() {
         L('SANTOS~', 'Commander... that burn just ate her stopping fuel. The Ox can\'t slow down now.'),
         L('TENDER', 'Right. Yes. I knew that.'), 'I did not know that.');
     }, 1700);
-  }, 3800);
+  };
+  after(() => say('Everybody who isn\'t wearing Cordon boots learns to fly. Badly.', { fn: light }), 600); after(light, 8500); // she says it as she does it
 }
 
 function bridgeScene() {
   G.cut = true; G.input = false; objective('');
   const derya = allies.find(a => a.name === 'DERYA'); derya.state = 'talk';
   player.x = 0; player.z = -66.6; player.yaw = Math.PI; player.state = 'idle';
-  const T = (s, fn) => after(fn, s * 1000);
-  say(L('DERYA!', 'You knock loud, Commander.'), L('TENDER', 'Hands off the yoke.'),
-    L('DERYA!', 'Take it. She won\'t stop now anyway. You saw to that.'),
-    'She\'s twenty-five, maybe. Pilot\'s hands. The calm of somebody who has already paid for this.');
-  G.flyby = { t: 0, on: true };
-  T(16, () => {
-    say('Meridian comes up the window, the whole drum turning once every two minutes, older than anyone\'s grandmother and twice as patched.',
-      'And between us and it, the Listening. Forty dishes, two hundred years of hearing nothing.');
-  });
-  T(27, () => { G.flyby.hit = true; });
-  T(30, () => {
-    say('We take one off at the boom.', 'Two centuries of listening for anybody out there, and the first thing it hears is us.',
-      L('DERYA!', 'That knock was for the Council. Now they have to answer one question.'),
-      L('TENDER', 'I\'m not asking.'),
-      L('DERYA!', 'Ask them what\'s happening under Lowmarket.'),
-      'I don\'t ask. I put her in cuffs, and I check them twice.',
-      { fn: () => after(endChapter, 1200) });
-  });
+  // each step waits for the line before it to finish, however long she takes to say it; the seconds are only a stop, in case a line never comes
+  const step = (fn, most) => { let done = false; const go = () => { if (!done) { done = true; fn(); } }; after(go, most * 1000); return { fn: go }; };
+  const rest = () => say('We take one off at the boom.', 'Two centuries of listening for anybody out there, and the first thing it hears is us.',
+    L('DERYA!', 'That knock was for the Council. Now they have to answer one question.'),
+    L('TENDER', 'I\'m not asking.'),
+    L('DERYA!', 'Ask them what\'s happening under Lowmarket.'),
+    'I don\'t ask. I put her in cuffs, and I check them twice.',
+    { fn: () => after(endChapter, 1200) });
+  const hit = () => { G.flyby.hit = true; after(rest, 2600); };
+  const window_ = () => say('Meridian comes up the window, the whole drum turning once every two minutes, older than anyone\'s grandmother and twice as patched.',
+    'And between us and it, the Listening. Forty dishes, two hundred years of hearing nothing.', step(hit, 40));
+  say(L('DERYA!', 'You knock loud, Commander.', { keep: 1 }), L('TENDER', 'Hands off the yoke.', { keep: 1 }), /* keep: Derya's kettle may still be on the radio when Tender walks in */
+    L('DERYA!', 'Take it. She won\'t stop now anyway. You saw to that.', { keep: 1 }),
+    L('', 'She\'s twenty-five, maybe. Pilot\'s hands. The calm of somebody who has already paid for this.', { keep: 1 }), step(window_, 48));
+  G.flyby = { t: 0, on: true, len: REC.on ? 78 : 60 };
 }
 function endMission(quote, stats) {
   SAVE.countLog = [...(SAVE.countLog || []), { m: MD.sub, n: G.count }].slice(-40); saveGame();

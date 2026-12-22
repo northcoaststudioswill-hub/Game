@@ -2,7 +2,7 @@
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = Math.min(.05, (now - last) / 1000); last = now;
+  let dt = clamp((now - last) / 1000, 0, .05); last = now; // never backwards: a frame's stamp can be older than the load that came before it, and one negative step throws the camera out of the system
   if (GLX.lost) return;
   if (G.paused) { updateCamera(0); present(); return; } // a real pause: the game clock, timers and story beats all wait
   if (G.hitstop > 0) { G.hitstop -= dt; dt *= .08; }

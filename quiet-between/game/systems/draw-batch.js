@@ -27,7 +27,7 @@ export function start(ctx) {
     if (!Array.isArray(M)) return [[0, n, M, -1]];
     return g.groups.filter(q => M[q.materialIndex]).map(q => [q.start, Math.min(q.count, n - q.start), M[q.materialIndex], q.materialIndex]); };
   const dyn = new WeakSet(); // meshes that have been seen to change by themselves: always drawn on their own
-  function meshOk(o) {
+  function meshOk(o) {  if (o.userData.own) return false; /* a level that shows and hides its own big pieces */ 
     if (o.type !== 'Mesh' || dyn.has(o) || o.renderOrder || o.layers.mask !== 1 || !o.frustumCulled || o.onBeforeRender !== baseRender || o.customDepthMaterial) return false;
     const g = o.geometry, A = g && g.attributes; if (!A || !A.position || !A.normal || A.position.isInterleavedBufferAttribute || g.isInstancedBufferGeometry || g.morphAttributes.position) return false;
     if (A.position.count > 12000 || g.drawRange.start || g.drawRange.count !== Infinity) return false;

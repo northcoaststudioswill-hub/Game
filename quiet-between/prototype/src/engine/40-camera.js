@@ -26,7 +26,7 @@ function camStep(dt) {
   if (G.ride) { camera.position.set(...G.ride.p); camera.lookAt(...G.ride.l); return; } // riding something: the tram // a fixed camera for close-ups and tests
   if (G.cut && G.flyby) {
     // bridge: over Tender's shoulder, out the big window
-    const tp = new THREE.Vector3(1.6, 2.2, -64.2), lk = new THREE.Vector3(-.4, 1.9, -78);
+    const tp = new THREE.Vector3(.7, 2, -64.6), lk = new THREE.Vector3(-.4, 1.9, -78);
     camPos.lerp(tp, 1 - Math.exp(-2 * dt)); camLook.lerp(lk, 1 - Math.exp(-2 * dt));
     camera.position.copy(camPos); camera.lookAt(camLook); applyShake(dt); return;
   }

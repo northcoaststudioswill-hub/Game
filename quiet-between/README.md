@@ -605,3 +605,14 @@ Measured with a new autopilot mode that plays like a first-timer (`NOVICE=1 node
 ### Recorded audio (22 Dec, plumbing only)
 The game can play recorded lines and sounds over its synthesized ones (`src/engine/04b-recorded-audio.js`, `assets/audio/index.json`, `tools/audio/`). Nothing has been recorded yet: see `HANDOFF-AUDIO.md`.
 
+### Chapter One, brought up to the cold open (22 Dec)
+How the Patient Ox plays is unchanged: same rooms, blockers, doors and fights. What's new is what you see and hear.
+- **The look kit** (`src/levels/06b-the-ox-look.js`, `OXK`): pressed panels, frames, hoppers, rails, chains, painted signs. Light is worked out once and painted into the corners of every piece, so lamps, the sun through hold one's window and the core's heat cost a phone nothing. `AMB`, `LAMPS` and `SUN` are where to change it.
+- **Room by room** (`06c-the-ox-rooms.js`): the lock's suit rack; padded corridors; hold one's hoppers, gallery, ore bucket and window light; the galley's shelves and menu; hold two's stopped belt and the fan that lights the spot where Quill stands; ribs and cells round the core; instruments and an empty hook marked KETTLE on the bridge; the ore pods, tower and engine bells outside. No blockers: anything on the floor hugs a wall. The words painted on the walls are placeholders, like the dialogue.
+- `OXK.sight()` draws only the rooms near the camera, and her back only from outside. A mesh with `userData.own` is left alone by `draw-batch.js`.
+- **Sound** (`06d-the-ox-sound.js`): 15 new recorded sounds (names start `ox-`). Outside there is only her breath, a fan, and what comes through her boots.
+- **Tender's voice**: every line of hers in the chapter (groups `ox`, `quill`, `engine`, `oxquiet` in `tools/audio/lines.cjs`). The bridge scene and the engine trick now wait for her lines instead of a fixed clock.
+- **Fixed for every chapter**: the first frame could run the clock backwards, which threw the camera out into empty space for a few seconds at the start; and the control hint no longer sits on top of a two-line objective.
+- **The bridge scene can be seen.** Its camera stood inside a wall, so Meridian and the dish played out behind black. It now looks through the doorway. Weightlessness in the engine trick lasts about eight seconds (was four), until she says "And now we light it".
+- **Long lines no longer eat the next one.** A caption over nine seconds made the line after it count as stale and vanish (`updateCaptions`).
+- **Chapters run straight on**: a name on black while the next one loads, then play. `tests/handover.cjs`.

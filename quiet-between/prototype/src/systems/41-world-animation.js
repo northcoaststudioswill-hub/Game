@@ -11,7 +11,7 @@ function updateWorld(dt) {
   if (enc.engine.started) { G.fuel = G.trickUsed ? damp(G.fuel, 0, G.burn ? 2.5 : .8, dt) : G.fuel; $('fuelbar').style.width = (G.fuel * 100).toFixed(1) + '%'; }
   // flyby: Meridian swings into the bridge window; one Listening dish is clipped
   if (G.flyby && G.flyby.on) {
-    const f = G.flyby; f.t += dt; const k = clamp(f.t / 40, 0, 1);
+    const f = G.flyby; f.t += dt; const k = clamp(f.t / (f.len || 40), 0, 1);
     meridian.position.set(lerp(-160, 260, k), lerp(25, -10, k), lerp(-380, -300, k)); meridian.rotation.y = lerp(.9, .2, k);
     if (f.hit && !f.broke) {
       f.broke = true; const dsh = dishes[2]; const wp = new THREE.Vector3(); dsh.getWorldPosition(wp);

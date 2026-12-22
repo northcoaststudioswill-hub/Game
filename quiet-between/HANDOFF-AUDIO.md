@@ -6,6 +6,8 @@
 
 **Where it stands:** generated, built and checked on the branch; **not published**. All 87 lines, 10 grunts and 32 sounds (64 takes) are in `prototype/assets/audio/`, 161 files. Tender is the account voice named **"Ittt"** (`tdrg1lt33518PcJmUFXG`), chosen by the owner, who heard the three flight lines and approved her. The rest was checked by measurement and speech recognition (every line says its words, no direction tag is read out), but **nobody has listened to it yet**. Left: the owner listens, redo what they don't like, publish on "push". The steps below are how it was made.
 
+**Since then: Chapter One too** (22 Dec, same voice): 56 more lines and 15 sounds (27 takes), 244 files in all, about 9 MB. Same state: checked by speech recognition, not yet listened to, not published. Its sounds are wired up in `src/levels/06d-the-ox-sound.js`.
+
 ## Do this
 1. `node tools/audio/make.cjs voices Tender` to find her voice. If nothing obvious comes back, run it with no search and **ask the owner which one**. Don't guess, and don't use another voice in her place.
    - The key goes in as a network secret for `api.elevenlabs.io`, header `xi-api-key`, no prefix (or `ELEVENLABS_API_KEY` in the environment). Never paste it in chat or commit it.
@@ -23,7 +25,7 @@ Files that exist are kept, so to redo one, delete it from `prototype/assets/audi
 ## The pieces
 | File | What it is |
 |---|---|
-| `tools/audio/lines.cjs` | Every Tender line reachable from boot to the end of the mission, each with an acting direction (an `eleven_v3` audio tag). Groups: flight, open, hand, look, fight, after, bark. Then the grunts |
+| `tools/audio/lines.cjs` | Every Tender line reachable from boot to the end of the mission, each with an acting direction (an `eleven_v3` audio tag). Groups: flight, open, hand, look, fight, after, ox, quill, engine, oxquiet, bark. Then the grunts |
 | `tools/audio/sounds.cjs` | Every sound: prompt, seconds, takes, level, loop |
 | `tools/audio/make.cjs` | Calls the API, trims silence, evens loudness, writes mp3s and `index.json` |
 | `prototype/assets/audio/` | Where it all lands. The web build copies it to `dist/audio/` |
@@ -37,7 +39,7 @@ Files that exist are kept, so to redo one, delete it from `prototype/assets/audi
 ## How it behaves
 - A caption that's Tender's (her thoughts, or TENDER speaking) finds its recording by its text and stays up exactly as long as she talks. Thoughts play dry; spoken lines go through a helmet filter. Music dips under her.
 - Only Tender is voiced. Noor, Fletcher and the crew stay as captions with radio sounds. The owner hasn't asked for them.
-- Sounds replace the synthesized ones in the cold open only. Anything missing falls back to the old sound.
+- Sounds replace the synthesized ones in the cold open and Chapter One only. Anything missing falls back to the old sound.
 - Browsers allow no sound before a touch, so once the flight lines exist, a new player sees "Tap to begin", and the flight stretches to fit her reading.
 - Settings has a new Voice slider.
 - To voice another chapter later: add its lines to `lines.cjs` and generate. No game code changes.
@@ -54,7 +56,7 @@ Files that exist are kept, so to redo one, delete it from `prototype/assets/audi
 ```
 cd prototype && python3 -m http.server 8765 &      # and web/dist on 8766
 node tests/audio-check.cjs 8766                    # boot: tap, narrated flight
-SEED=2 node tests/audio-check.cjs 8765 run         # plays the mission, lists Tender lines with no recording: want m: []
+SEED=2 node tests/audio-check.cjs 8765 run [ox]         # plays the mission, lists Tender lines with no recording: want m: []
 node tests/chapter-finish.cjs 8765 coldopen ox     # still finishes
 node tests/ui-suite.js                             # 130 checks, about 9 minutes
 node tests/phone-suite.cjs 8766 coldopen           # 29 checks
