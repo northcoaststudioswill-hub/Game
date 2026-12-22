@@ -166,7 +166,7 @@ export class Courier {
     if (day < 3 || day >= 100) return used;
     due.slice(0, 1).forEach(piece);
     // one for the other side of the bridge, or from it; it can wait a day or two, and it had better
-    if (over.length) { const k = r.pick(over), here = KEYS.filter((x) => ok(x) && !this.who(x).low), out = r.next() < 0.7; kind(out ? r.pick(here) : k, out ? k : r.pick(here), out && r.next() < 0.3 ? 'P' : 'L', { due: day + 2 }); }
+    if (over.length && day % 2 === 0) { const k = r.pick(over), here = KEYS.filter((x) => ok(x) && !this.who(x).low), out = r.next() < 0.7; kind(out ? r.pick(here) : k, out ? k : r.pick(here), out && r.next() < 0.3 ? 'P' : 'L', { due: day + 3 }); }
     // ordinary days: a few letters (two of them, if it can be managed, for the same door), a parcel, and something with a mind of its own
     const alive = KEYS.filter((k) => ok(k) && !this.who(k).low), any = (not) => { for (let i = 0; i < 20; i++) { const k = r.pick(alive); if (k !== not && !used.has(CAST[k].id)) return k; } return null; };
     const letters = day < 6 || day >= 62 ? 3 : 4; // towards the end people go round themselves, while they can
