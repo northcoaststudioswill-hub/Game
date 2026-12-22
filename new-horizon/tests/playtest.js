@@ -649,6 +649,36 @@ const CHECKS = [
     if (!(s2.lod.full + s2.lod.mid < full1.full + full1.mid)) return 'cutting the budget did not cut the bodies ' + JSON.stringify([full1, s2.lod]);
     if (typeof s2.syncMs !== 'number' || typeof s2.driveMs !== 'number') return 'the stats hook does not report posing time';
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['ship fabric: every deck is dressed, the pieces are baked, nothing stands where people walk, signs share one sheet, fine detail leaves on Low', async (b) => {
+    const p = await page(b, 'flood-test.html', { viewport: { width: 960, height: 540 } }); await FLOOD.start(p); await wait(p, 1500); const J = JSON.stringify;
+    if (!(await p.evaluate(() => !!(window.__fab && window.__bake)))) return 'no window.__fab';
+    for (const dk of ['E', 'D', 'C', 'B', 'A']) { await FLOOD.tp(p, dk === 'E' ? 30 : 45, 10, dk); await wait(p, 900); }
+    const s = await p.evaluate(() => window.__fab.stats());
+    if (s.collAdded !== 0) return 'the dressing added ' + s.collAdded + ' colliders';
+    if (s.texKB > 1536) return 'the sign sheet is over the 1.5 MB texture budget: ' + s.texKB + ' KB';
+    if (!(s.brass >= 3)) return 'brass is not patched ' + J(s.brass);
+    const need = { A: 400, B: 150, C: 150, D: 150, E: 200 };
+    for (const dk of ['E', 'D', 'C', 'B', 'A']) { const d = s.decks[dk];
+      if (!(d.base >= need[dk])) return 'deck ' + dk + ' has too little dressing ' + J(d);
+      if (!(d.signs >= 8 && d.signMesh)) return 'deck ' + dk + ' has no signs ' + J(d);
+      if (d.baked < d.base * 0.97) return 'deck ' + dk + ': dressing left out of the bake ' + J(d);
+      if (d.tris + d.fineTris > 15000) return 'deck ' + dk + ': over the 15k triangle budget ' + J(d);
+      if (d.ownBatches > 2) return 'deck ' + dk + ': the dressing made ' + d.ownBatches + ' draw calls of its own (it should ride in batches already drawn) ' + J(d);
+      if (d.fineOn) return 'deck ' + dk + ': fine detail is drawn on the Low tier'; }
+    const bad = await p.evaluate(() => window.__fab.intrusions()); if (bad.length) return bad.length + ' pieces stand in a corridor or doorway, first: ' + J(bad[0]);
+    // fixed views with the people hidden: the ship alone stays inside its draw-call and triangle budget
+    const view = (x, z, dk, yaw) => p.evaluate(([x, z, dk, yaw]) => new Promise((res) => { const G = window.__G(), D = window.__DECKS, E = G.ezra; if (E.deck !== dk) { E.m.root.parent.remove(E.m.root); E.deck = dk; D[dk].group.add(E.m.root); window.__api.showDeck(dk); } E.x = x; E.z = z; G.trail.length = 0; window.__api.CAM.yaw = yaw; window.__api.CAM.pitch = 0.2;
+      setTimeout(() => { const R = window.__R, auto = R.info.autoReset; R.info.autoReset = true; const ppl = G.ents.map((e) => e.m.root).concat([E.m.root]), was = ppl.map((o) => o.visible); ppl.forEach((o) => { o.visible = false; });
+        R.setRenderTarget(null); R.render(window.__scene, window.__cam); const out = [R.info.render.calls, R.info.render.triangles]; ppl.forEach((o, i) => { o.visible = was[i]; }); R.info.autoReset = auto; res(out); }, 1600); }), [x, z, dk, yaw]);
+    const H = Math.PI / 2, budget = [['A boat deck', 45, 10, 'A', H, 125, 62000], ['E engine', 20, 10, 'E', H, 250, 62000], ['C corridor, along', 20, 10, 'C', -H, 300, 96000]];
+    for (const v of budget) { const r = await view(v[1], v[2], v[3], v[4]); if (r[0] > v[5] || r[1] > v[6]) return v[0] + ': ' + r[0] + ' draw calls, ' + r[1] + ' triangles (budget ' + v[5] + ' / ' + v[6] + ')'; }
+    // Medium and up draw the fine pieces (one mesh a deck); back on Low they are gone again
+    await p.evaluate(() => window.NH_GFX.set('2')); await FLOOD.tp(p, 20, 10, 'C'); await wait(p, 1200);
+    const hi = await p.evaluate(() => window.__fab.stats().decks.C); if (!(hi.fineOn && hi.fine > 60)) return 'no fine detail on the High tier ' + J(hi);
+    await p.evaluate(() => window.NH_GFX.set('0')); await wait(p, 800);
+    if (await p.evaluate(() => window.__fab.stats().decks.C.fineOn)) return 'fine detail stayed on after dropping to Low';
+    const errs = p.errs.filter((e) => !/favicon|net::ERR/.test(e)); return errs.length ? 'errors: ' + errs[0].slice(0, 300) : true;
   }]
 ];
 

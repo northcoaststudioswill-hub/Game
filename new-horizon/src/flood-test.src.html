@@ -985,7 +985,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var sg = new THREE.BufferGeometry(), spp = []; for (var si = 0; si < 600; si++) { var th = Math.random() * Math.PI * 2, ph = Math.random() * 1.2; spp.push(46 + Math.cos(th) * Math.sin(ph) * 120, 30 + Math.cos(ph) * 60, 10 + Math.sin(th) * Math.sin(ph) * 120); }
       sg.setAttribute('position', new THREE.Float32BufferAttribute(spp, 3)); g.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.6, fog: false })));
     } else {
-    rectMinus([2, 0.5, 90, 19.5], CH).forEach(function (r) { var ceil = new THREE.Mesh(new THREE.PlaneGeometry(r[2] - r[0], r[3] - r[1]), mat(k === 'B' ? 0x3A2C1C : 0x2A2218)); ceil.rotation.x = Math.PI / 2; ceil.position.set((r[0] + r[2]) / 2, D.H + 0.01, (r[1] + r[3]) / 2); g.add(ceil); });
+    rectMinus([2, 0.5, 90, 19.5], CH).forEach(function (r) { var ceil = new THREE.Mesh(new THREE.PlaneGeometry(r[2] - r[0], r[3] - r[1]), mat(k === 'B' ? 0x3A2C1C : ({ C: 0x80848A, D: 0x74787C, E: 0x44484C })[k] || 0x2A2218) /* painted plate deckheads: greys the surface shader reads as riveted steel */); ceil.rotation.x = Math.PI / 2; ceil.position.set((r[0] + r[2]) / 2, D.H + 0.01, (r[1] + r[3]) / 2); g.add(ceil); });
     for (var bm = 6; bm < 89; bm += 3) box(g, bm, 1, bm + 0.18, 19, D.H - 0.12, 0.12, k === 'B' ? 0x8E6A2A : (k === 'E' ? 0x4A4E54 : 0x3A2E1E));
     if (k === 'B' || k === 'C') for (var bz = 2; bz < 19; bz += 3) box(g, 2, bz, 90, bz + 0.14, D.H - 0.1, 0.1, k === 'B' ? 0x8E6A2A : 0x5A3A22);
     if (k === 'E' || k === 'D') for (var pz2 = 0; pz2 < 3; pz2++) { var pp2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05 + pz2 * 0.015, 0.05 + pz2 * 0.015, 86, 8), mat([0x7A5A3A, 0x6A6E74, 0x8A4A2A][pz2])); pp2.rotation.z = Math.PI / 2; pp2.position.set(46, D.H - 0.35 - pz2 * 0.16, 18.6 - pz2 * 0.22); g.add(pp2); for (var vx2 = 8 + pz2 * 3; vx2 < 88; vx2 += 9) { var fl2 = new THREE.Mesh(new THREE.CylinderGeometry(0.09 + pz2 * 0.015, 0.09 + pz2 * 0.015, 0.05, 10), mat(0x4A4E54)); fl2.rotation.z = Math.PI / 2; fl2.position.set(vx2, pp2.position.y, pp2.position.z); g.add(fl2); } }
@@ -6754,6 +6754,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (!ok || !parts.length) return null;
     return { dk: dk, root: root, parts: parts, nodes: nodes, hid: hid, band: wide || x1 - x0 > BAKE.CH * 1.4 ? 'L' : Math.max(0, Math.floor((x0 + x1) / 2 / BAKE.CH)), live: true, par: root.parent };
   }
+  // ship dressing (a mesh marked __fab) joins a batch of the same look that this stretch of deck, or the always-drawn band, already has, preferring one that casts no shadows
+  function bakeFabKey(B, band, p) { var f = ['01', '00', '11', '10'], bs = [band, 'L'], i, j, k; for (j = 0; j < 2; j++) for (i = 0; i < 4; i++) { k = bs[j] + '|' + p.sig + '|' + f[i]; if (B.batches[k]) return k; } return null; }
   function bakeSnap(o) { var p = o.position, q = o.quaternion, s = o.scale; return [p.x, p.y, p.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z]; }
   function bakeTrap(o, u, was) {
     bakeSet(o, '__bku', u); was = !!was;
@@ -6764,7 +6766,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var D = DECKS[u.dk], B = D.bake, band = bakeBand(B, u.band), ch = u.par.children, i = ch.indexOf(u.root); if (i < 0) return false; ch.splice(i, 1);
     u.hid.forEach(function (o) { bakeTrap(o, u, false); }); u.nodes.forEach(function (o) { bakeTrap(o, u, true); B.nodes.push({ o: o, u: u, s: bakeSnap(o), par: o.parent, mat: o.isMesh ? o.material : null, geo: o.isMesh ? o.geometry : null }); });
     u.parts.forEach(function (p) {
-      var k = u.band + '|' + p.key, b = B.batches[k]; if (!b) { b = B.batches[k] = { band: band, parts: [], mesh: null, dirty: true, mat: bakeMat(p.sig, p.m.material), cast: p.m.castShadow, recv: p.m.receiveShadow }; B.list.push(b); }
+      var k = u.band + '|' + p.key, b = B.batches[k]; if (!b && p.m.__fab) { k = bakeFabKey(B, u.band, p) || k; b = B.batches[k]; } /* ship dressing joins a batch that is already drawn (see SHIP FABRIC) */ if (!b) { b = B.batches[k] = { band: band, parts: [], mesh: null, dirty: true, mat: bakeMat(p.sig, p.m.material), cast: p.m.castShadow, recv: p.m.receiveShadow }; B.list.push(b); }
       b.parts.push(p); b.dirty = true; p.u = u; p.b = b;
       var m = p.m.material, w = m.__bkw; if (!w) { w = bakeSet(m, '__bkw', { m: m, sig: p.sig, hex: m.color.getHex(), ver: m.version, em: m.emissive ? m.emissive.getHex() : 0, parts: [], hits: 0 }); BAKE.mats.push(w); } w.parts.push(p);
     });
@@ -6894,6 +6896,311 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var out = []; ORDER.forEach(function (k) { var d = DECKS[k]; if (!d.group.visible) return; d.lamps.forEach(function (L) { out.push(L.l); }); (d.emerg || []).forEach(function (l) { out.push(l); }); }); return out;
   }
   // ================= end DRAW CALLS =================
+  // ================= SHIP FABRIC AND DRESSING (agent/boat): what makes her read as a working liner =================
+  // Nothing here moves, lights, collides or ticks. It is built once, after the decks, and comes in three kinds of piece:
+  //   base   plain opaque meshes added straight to the deck group with mat() colours. The DRAW CALLS bake merges them, and
+  //          a small hook there (bakeFabKey) lets a piece marked __fab ride in a batch that is already drawn for that
+  //          stretch of deck, whatever its shadow flags, so the dressing adds almost no draw calls of its own.
+  //          Colours are picked so the surface shader files them under a kind the deck already has (see DKI, PANE).
+  //   signs  every board, plate, notice and plan on a deck is a quad in ONE mesh per deck (FAB.signMesh), all cut from one
+  //          512 x 512 sheet (FAB.atlas, 1.33 MB with mips). Lit by the lamps like everything else, so they go dark with them.
+  //   fine   small things (coats, books, toys, mugs, labels) merged here into ONE mesh per deck and listed in FINE, so the
+  //          Low tier never draws them.
+  // Wall fittings go through mount(), which checks the wall grid: where there is no wall, or a doorway, the piece is left
+  // out (FAB.skipped). Nothing is added to any deck's colliders, and nothing between ankle and head height reaches more than
+  // 0.45 m into a corridor or stands in a doorway: window.__fab.intrusions() lists anything that would, and the check
+  // "ship fabric" fails on it. Seeded: a test run (nh.testSink) always gets the same dressing; a real run rolls its own.
+  // Also here: brass gets a moving band of reflected light (brassPatch), and the deckheads of C, D and E are painted plate
+  // instead of black (one colour table in the deck builder; the lamps do the rest).
+  // To add a piece: KB.<deck> for base or KF.<deck> for fine, then K.box / K.cyl / K.beam / K.quad, or mount(...) and W.box.
+  var FAB = (function () {
+    var F = { items: {}, fineN: {}, fine: {}, signs: {}, boxes: [], skipped: [], collAdded: 0, cells: {} }, forced = null; try { forced = localStorage.getItem('nh.testSink'); } catch (e) {}
+    var seed = forced ? 90210 : (Math.random() * 4294967296) >>> 0; function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; } function pick(a) { return a[Math.floor(rnd() * a.length)]; }
+    var coll0 = {}; ORDER.forEach(function (k) { coll0[k] = DECKS[k].coll.length; F.items[k] = []; F.fineN[k] = 0; F.signs[k] = 0; });
+    // brass: a band of reflected lamplight that slides over it as you move, in proportion to the light really falling on it (so it dies with the lamps)
+    function brassPatch(sh) { sh.fragmentShader = sh.fragmentShader.replace('#include <transmission_fragment>', '#include <transmission_fragment>\n{ vec3 fbR = reflect( - normalize( vViewPosition ), normal ); float fbS = smoothstep( -0.25, 0.2, fbR.y ) * ( 1.0 - smoothstep( 0.3, 0.85, fbR.y ) ); totalSpecular += totalDiffuse * ( 0.3 + 2.2 * fbS * fbS ); }'); }
+    function brassKey() { return 'fabBrass'; }
+    function brassify(m) { if (m && m.isMeshStandardMaterial && !m.map && m.onBeforeCompile === SURF.proto) { m.onBeforeCompile = brassPatch; m.customProgramCacheKey = brassKey; } return m; }
+    Object.keys(matCache).forEach(function (k) { brassify(matCache[k]); }); var mat0 = mat; mat = function (c, opts) { return brassify(mat0(c, opts)); }; F.brass = function () { return Object.keys(matCache).filter(function (k) { return matCache[k].onBeforeCompile === brassPatch; }).length; };
+    var GEO = {}, GLOW = {}, QUAD = new THREE.PlaneGeometry(1, 1); F.signQ = {}; F.signMesh = {}; ORDER.forEach(function (k) { F.signQ[k] = []; });
+    function glow(c) { return GLOW[c] || (GLOW[c] = new THREE.MeshBasicMaterial({ color: c })); }
+    function cylGeo(r0, r1, seg, open) { var k = (r0 === r1 ? 'u' : r0.toFixed(3) + '/' + r1.toFixed(3)) + '|' + seg + (open ? 'o' : ''); return GEO[k] || (GEO[k] = r0 === r1 ? new THREE.CylinderGeometry(0.5, 0.5, 1, seg, 1, !!open) : new THREE.CylinderGeometry(r0, r1, 1, seg, 1, !!open)); }
+    function torGeo(R, r, a, b) { var k = 't' + R + '|' + r + '|' + a + '|' + b; return GEO[k] || (GEO[k] = new THREE.TorusGeometry(R, r, a, b)); }
+    // ---- the sign sheet: every board, plate, notice and plan on the ship
+    var AT = document.createElement('canvas'); AT.width = AT.height = 512; var ax2 = AT.getContext('2d'); ax2.fillStyle = '#E8E2D0'; ax2.fillRect(0, 0, 512, 512);
+    function cell(name, x, y, w, h, draw) { F.cells[name] = [x, y, w, h]; ax2.save(); ax2.translate(x, y); ax2.beginPath(); ax2.rect(0, 0, w, h); ax2.clip(); draw(ax2, w, h); ax2.restore(); }
+    function fit(x, txt, w, px, font) { var p = px; do { x.font = 'bold ' + p + 'px ' + (font || 'Georgia, serif'); p--; } while (x.measureText(txt).width > w && p > 6); }
+    function paper(x, w, h, c) { x.fillStyle = c || '#EFE8D4'; x.fillRect(0, 0, w, h); for (var i = 0; i < 14; i++) { x.fillStyle = 'rgba(120,96,60,' + (0.03 + SURF.rnd() * 0.05).toFixed(3) + ')'; x.fillRect(SURF.rnd() * w, SURF.rnd() * h, 6 + SURF.rnd() * 30, 3 + SURF.rnd() * 14); } }
+    cell('plan', 0, 0, 256, 128, function (x, w, h) { paper(x, w, h); x.strokeStyle = '#3A2A18'; x.lineWidth = 2; x.strokeRect(3, 3, w - 6, h - 6); x.fillStyle = '#2A1A0C'; x.textAlign = 'center'; x.textBaseline = 'middle'; fit(x, 'NEW HORIZON · DECK PLAN', 220, 13); x.fillText('NEW HORIZON · DECK PLAN', w / 2, 14);
+      ['A', 'B', 'C', 'D', 'E'].forEach(function (k, r) { var D = DECKS[k], y0 = 25 + r * 20, sx = 222 / 92, sz = 16 / 20; x.fillStyle = '#2A1A0C'; x.font = 'bold 11px Georgia, serif'; x.fillText(k, 13, y0 + 8);
+        x.strokeStyle = '#3A2A18'; x.lineWidth = 1; x.beginPath(); x.moveTo(24, y0 + 1); x.lineTo(24 + 86 * sx, y0); x.lineTo(24 + 91 * sx, y0 + 8); x.lineTo(24 + 86 * sx, y0 + 16); x.lineTo(24, y0 + 15); x.closePath(); x.stroke();
+        D.rooms.forEach(function (rm) { x.fillStyle = /LAND|ATR|DOME/.test(rm[0]) ? 'rgba(170,60,40,.45)' : 'rgba(60,80,110,.28)'; x.fillRect(24 + rm[2] * sx, y0 + rm[3] * sz, rm[4] * sx - 1, rm[5] * sz - 1); x.strokeRect(24 + rm[2] * sx + 0.5, y0 + rm[3] * sz + 0.5, rm[4] * sx - 1, rm[5] * sz - 1); });
+        STAIRWELLS.forEach(function (sw) { if (sw.decks.indexOf(k) >= 0) { x.fillStyle = '#A82A1A'; x.fillRect(24 + sw.x0 * sx, y0 + sw.z0 * sz, 5, 3); } }); }); });
+    function notice(name, x0, y0, title, lines, foot) { cell(name, x0, y0, 128, 192, function (x, w, h) { paper(x, w, h, '#F1EBDA'); x.strokeStyle = '#6A5A40'; x.lineWidth = 1; x.strokeRect(5, 5, w - 10, h - 10); x.fillStyle = '#1E140A'; x.textAlign = 'center'; x.textBaseline = 'middle'; fit(x, title, 108, 14); x.fillText(title, w / 2, 20); x.fillRect(20, 31, w - 40, 1);
+      x.textAlign = 'left'; lines.forEach(function (ln, i) { fit(x, ln, 108, 10, 'Georgia, serif'); x.font = x.font.replace('bold ', ''); x.fillText(ln, 10, 46 + i * 17); }); if (foot) { x.textAlign = 'center'; x.fillStyle = '#7A2A1A'; fit(x, foot, 108, 9); x.fillText(foot, w / 2, h - 16); } }); }
+    notice('prog', 256, 0, 'TODAY ON BOARD', ['7.00  Breakfast', '10.30  Boat drill, all decks', '2.00  Deck games, aft', '3.30  Film, schoolroom', '4.00  Tea, lounge bar', '7.30  Dinner, two sittings', '9.00  Dancing, ballroom'], 'Clocks go back one hour tonight');
+    notice('menu', 384, 0, 'DINNER', ['Clear soup', 'Baked cod, parsley sauce', 'Roast mutton', 'Garden peas, potatoes', 'Plum pudding', 'Cheese and biscuits', 'Coffee'], 'Second sitting 8.30');
+    function musterCell(name, x0, y0, n, boats, where) { cell(name, x0, y0, 128, 64, function (x, w, h) { x.fillStyle = '#F2EEE2'; x.fillRect(0, 0, w, h); x.fillStyle = '#A8261A'; x.fillRect(0, 0, w, 22); x.fillStyle = '#F6F2E8'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 12px Arial, Helvetica, sans-serif'; x.fillText('MUSTER STATION ' + n, w / 2, 12);
+      x.fillStyle = '#1A1A1A'; x.font = 'bold 12px Arial, Helvetica, sans-serif'; x.fillText('BOATS ' + boats, w / 2 - 12, 35); x.font = '9px Arial, Helvetica, sans-serif'; x.fillText(where + ' · BOAT DECK', w / 2 - 12, 51); x.beginPath(); x.moveTo(108, 28); x.lineTo(120, 44); x.lineTo(112, 44); x.lineTo(112, 58); x.lineTo(104, 58); x.lineTo(104, 44); x.lineTo(96, 44); x.closePath(); x.fill(); x.strokeStyle = '#1A1A1A'; x.lineWidth = 2; x.strokeRect(1, 1, w - 2, h - 2); }); }
+    musterCell('m1', 0, 128, 1, '1 & 2', 'FORWARD'); musterCell('m2', 128, 128, 2, '3 & 4', 'AMIDSHIPS'); musterCell('m3', 0, 192, 3, '5 & 6', 'AFT');
+    cell('lj', 128, 192, 128, 64, function (x, w, h) { x.fillStyle = '#F2EEE2'; x.fillRect(0, 0, w, h); x.strokeStyle = '#A8261A'; x.lineWidth = 3; x.strokeRect(3, 3, w - 6, h - 6); x.fillStyle = '#A8261A'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 17px Arial, Helvetica, sans-serif'; x.fillText('LIFEJACKETS', w / 2, 24); x.fillStyle = '#1A1A1A'; x.font = '10px Arial, Helvetica, sans-serif'; x.fillText('ADULTS 40 · CHILDREN 12', w / 2, 46); });
+    cell('tools', 256, 192, 128, 64, function (x, w, h) { x.fillStyle = '#4A3420'; x.fillRect(0, 0, w, h); for (var i = 0; i < 9; i++) { x.fillStyle = 'rgba(0,0,0,' + (0.05 + SURF.rnd() * 0.1).toFixed(2) + ')'; x.fillRect(0, i * 7 + 2, w, 2); }
+      x.strokeStyle = '#D8D0B8'; x.fillStyle = '#8A9096'; x.lineWidth = 1; [10, 24, 38, 52].forEach(function (px, i) { var L = 44 - i * 6; x.fillRect(px, 8, 5, L); x.strokeRect(px - 0.5, 7.5, 6, L + 1); x.beginPath(); x.arc(px + 2.5, 8, 5 - i * 0.5, Math.PI, 0); x.stroke(); x.beginPath(); x.arc(px + 2.5, 8 + L, 5 - i * 0.5, 0, Math.PI); x.stroke(); });
+      x.fillStyle = '#7A5A36'; x.fillRect(70, 12, 6, 44); x.fillStyle = '#8A9096'; x.fillRect(62, 8, 22, 10); x.strokeRect(61.5, 7.5, 23, 11); x.strokeRect(69.5, 18, 7, 39); x.fillStyle = '#8A9096'; x.beginPath(); x.moveTo(94, 10); x.lineTo(122, 10); x.lineTo(122, 26); x.lineTo(94, 20); x.closePath(); x.fill(); x.stroke(); x.fillStyle = '#7A5A36'; x.fillRect(94, 26, 8, 28); x.strokeRect(93.5, 25.5, 9, 29); });
+    cell('watch', 384, 192, 128, 64, function (x, w, h) { paper(x, w, h, '#ECE6D2'); x.fillStyle = '#1E140A'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 11px Georgia, serif'; x.fillText('WATCH BILL', w / 2, 10); x.strokeStyle = '#3A2A18'; x.lineWidth = 1; for (var r = 0; r < 5; r++) { x.strokeRect(6, 18 + r * 9, w - 12, 9); x.fillRect(10, 22 + r * 9, 20 + SURF.rnd() * 30, 1.5); x.fillRect(70, 22 + r * 9, 14 + SURF.rnd() * 30, 1.5); } x.beginPath(); x.moveTo(64, 18); x.lineTo(64, 63); x.stroke(); });
+    // name boards: [deck style, text]. Brass on the upper decks, white enamel below, red for danger
+    var NAMES = { 'A-DOME': 'BALLROOM', 'A-GREEN': 'SEED GREENHOUSE', 'A-OFFICE': 'CHARTER OFFICE', 'A-RADAR': 'SENSOR ROOM', 'A-BRIDGE': 'BRIDGE · CREW ONLY',
+      'B-ARCH': 'ARCHIVE', 'B-BAR': 'LOUNGE BAR', 'B-DINE': 'DINING SALOON', 'B-PLAN': 'PLANNING ROOM', 'B-REG': 'PURSER', 'B-GAL': 'GALLEY', 'B-COLD': 'COLD STORE', 'B-TOOL': 'TOOL LOCKER', 'B-QUIET': 'QUIET ROOM', 'B-ATR': 'GRAND ATRIUM', 'B-WELL': 'WELL DECK',
+      'C-SCHOOL': 'SCHOOLROOM', 'C-LAUN': 'LAUNDRY', 'C-INF': 'INFIRMARY', 'D-BAG': 'BAGGAGE', 'D-BUNK-P': 'BUNK HALL 2', 'D-BUNK-S': 'BUNK HALL 3', 'D-FAM': 'FAMILY BUNKS', 'D-WASH': 'WASHROOM', 'D-MESS': 'RATION HALL', 'D-FORE-M': 'BUNK HALL · MEN', 'D-FORE-W': 'BUNK HALL · WOMEN',
+      'E-ENG': 'ENGINE ROOM', 'E-BOIL2': 'BOILER ROOM 2', 'E-BOIL1': 'BOILER ROOM 1', 'E-BUNK-P': 'FUEL BUNKER · PORT', 'E-BUNK-S': 'FUEL BUNKER · STBD', 'E-SHAFT': 'SHAFT TUNNEL', 'E-CREW': 'CREW', 'E-STORE': 'STORES',
+      '!fire': 'FIRE', '!up': 'BOAT DECK', '!steam': 'DANGER · STEAM', '!live': 'DANGER · LIVE', '!nosmoke': 'NO SMOKING' };
+    Object.keys(NAMES).forEach(function (id, i) { var txt = NAMES[id], st = id.charAt(0) === '!' ? (id === '!up' ? 'g' : 'r') : (id.charAt(0) === 'A' || id.charAt(0) === 'B' ? 'b' : 'w');
+      cell('n:' + id, (i % 4) * 128, 256 + Math.floor(i / 4) * 24, 128, 24, function (x, w, h) { x.fillStyle = st === 'b' ? '#B08A3A' : st === 'r' ? '#A8261A' : st === 'g' ? '#0B4A30' : '#F0ECE0'; x.fillRect(0, 0, w, h); x.strokeStyle = st === 'b' ? '#5A3A10' : st === 'w' ? '#1A1A1A' : '#F2EEE2'; x.lineWidth = 1.5; x.strokeRect(2, 2, w - 4, h - 4);
+        x.fillStyle = st === 'b' ? '#2A1A08' : st === 'w' ? '#1A1A1A' : '#F6F2E8'; x.textAlign = 'center'; x.textBaseline = 'middle'; fit(x, txt, id === '!up' ? 92 : 114, 14, st === 'b' ? 'Georgia, serif' : 'Arial, Helvetica, sans-serif'); x.fillText(txt, id === '!up' ? 54 : w / 2, h / 2 + 1);
+        if (id === '!up') { x.beginPath(); x.moveTo(104, 19); x.lineTo(112, 5); x.lineTo(120, 19); x.closePath(); x.fill(); } }); });
+    F.atlas = new THREE.CanvasTexture(AT); F.atlas.encoding = THREE.sRGBEncoding; F.atlas.anisotropy = 2; F.signM = SURF.m(new THREE.MeshLambertMaterial({ map: F.atlas }), { kind: 'none' });
+    // ---- the kit: boxes, cylinders, beams between two points, signs. One per deck for base pieces, one for fine pieces
+    function M(c) { return typeof c === 'number' ? mat(c) : c; }
+    function Kit(dk, fine) {
+      var D = DECKS[dk], K = { dk: dk, D: D, fine: !!fine, list: [] };
+      function put(m, x0, x1, y0, y1, z0, z1) { m.receiveShadow = true; Object.defineProperty(m, '__fab', { value: 1 }); if (fine) { m.updateMatrix(); K.list.push(m); F.fineN[dk]++; } else { D.group.add(m); F.items[dk].push(m); F.boxes.push([dk, x0, x1, y0, y1, z0, z1]); } return m; }
+      K.box = function (x0, z0, x1, z1, y0, h, c) { var m = new THREE.Mesh(BOX, M(c)); m.scale.set(Math.abs(x1 - x0), h, Math.abs(z1 - z0)); m.position.set((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2); return put(m, Math.min(x0, x1), Math.max(x0, x1), y0, y0 + h, Math.min(z0, z1), Math.max(z0, z1)); };
+      K.beam = function (a, b, th, c, th2) { var m = new THREE.Mesh(BOX, M(c)), L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.scale.set(th, th2 || th, L); m.lookAt(b[0], b[1], b[2]);
+        return put(m, Math.min(a[0], b[0]) - th / 2, Math.max(a[0], b[0]) + th / 2, Math.min(a[1], b[1]), Math.max(a[1], b[1]), Math.min(a[2], b[2]) - th / 2, Math.max(a[2], b[2]) + th / 2); };
+      // upright: y is the foot. ax 'x' or 'z': lying along that axis, (x, y, z) is the middle
+      K.cyl = function (x, y, z, r0, r1, h, c, seg, ax, open) { var m = new THREE.Mesh(cylGeo(r0, r1, seg || 8, open), M(c)), R = Math.max(r0, r1); if (r0 === r1) m.scale.set(r0 * 2, h, r0 * 2); else m.scale.y = h;
+        if (ax === 'x') { m.rotation.z = Math.PI / 2; m.position.set(x, y, z); return put(m, x - h / 2, x + h / 2, y - R, y + R, z - R, z + R); } if (ax === 'z') { m.rotation.x = Math.PI / 2; m.position.set(x, y, z); return put(m, x - R, x + R, y - R, y + R, z - h / 2, z + h / 2); }
+        m.position.set(x, y + h / 2, z); return put(m, x - R, x + R, y, y + h, z - R, z + R); };
+      K.geo = function (geo, c, x, y, z, rx, ry, rz, s, R, Ry) { var m = new THREE.Mesh(geo, M(c)); m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0); if (s) m.scale.set(s[0], s[1], s[2]); R = R || 0.3; Ry = Ry || R; return put(m, x - R, x + R, y - Ry, y + Ry, z - R, z + R); }; // R, Ry: rough half sizes, for the walkway check
+      // a flat face: ry turns it to look along the wall's normal, rx -90 degrees lays it on the deck
+      K.quad = function (x, y, z, w, h, ry, c, rx) { var m = new THREE.Mesh(QUAD, M(c)); m.position.set(x, y, z); m.scale.set(w, h, 1); m.rotation.set(rx || 0, ry || 0, 0); var r = Math.max(w, h) / 2; return put(m, x - r, x + r, rx ? y : y - h / 2, rx ? y + 0.01 : y + h / 2, z - r, z + r); };
+      // signs are not meshes of their own: every sign on a deck is a quad in one mesh (FAB.signMesh), one draw call
+      K.sign = function (name, x, y, z, w, h, ry) { var c = F.cells[name]; if (!c) return null; F.signQ[dk].push([c, x, y, z, w, h, ry]); F.signs[dk]++; return true; };
+      return K;
+    }
+    // ---- wall fittings: u runs along the wall (world x or z), n is the distance out from the wall's middle line
+    function WF(K, ax, line, s) {
+      var W = { s: s, ax: ax, line: line };
+      W.box = function (u0, u1, n0, n1, y0, h, c) { var p = line + s * n0, q = line + s * n1; return ax ? K.box(u0, p, u1, q, y0, h, c) : K.box(p, u0, q, u1, y0, h, c); };
+      W.cylN = function (u, y, n, r, len, c, seg) { return ax ? K.cyl(u, y, line + s * n, r, r, len, c, seg, 'z') : K.cyl(line + s * n, y, u, r, r, len, c, seg, 'x'); }; // lying across the wall: n is its middle
+      W.cyl = function (u, n, y0, r0, r1, h, c, seg, open) { return ax ? K.cyl(u, y0, line + s * n, r0, r1, h, c, seg, null, open) : K.cyl(line + s * n, y0, u, r0, r1, h, c, seg, null, open); };
+      W.beam = function (a, b, th, c, th2) { var f = function (p) { return ax ? [p[0], p[1], line + s * p[2]] : [line + s * p[2], p[1], p[0]]; }; return K.beam(f(a), f(b), th, c, th2); }; // points are [u, y, n]
+      W.pane = function (u0, u1, y0, h, n, c) { var ry = ax ? (s > 0 ? 0 : Math.PI) : (s > 0 ? Math.PI / 2 : -Math.PI / 2), u = (u0 + u1) / 2; return ax ? K.quad(u, y0 + h / 2, line + s * n, u1 - u0, h, ry, c) : K.quad(line + s * n, y0 + h / 2, u, u1 - u0, h, ry, c); };
+      W.sign = function (name, u, y, w, h, n) { n = n || 0.128; var ry = ax ? (s > 0 ? 0 : Math.PI) : (s > 0 ? Math.PI / 2 : -Math.PI / 2); return ax ? K.sign(name, u, y, line + s * n, w, h, ry) : K.sign(name, line + s * n, y, u, w, h, ry); };
+      W.tor = function (geo, u, y, n, c) { return ax ? K.geo(geo, c, u, y, line + s * n, 0, 0, 0) : K.geo(geo, c, line + s * n, y, u, 0, Math.PI / 2, 0); };
+      W.on = function (K2) { return WF(K2, ax, line, s); };
+      return W;
+    }
+    // ax true: the wall runs along x at z = line. s: the side the fitting hangs on (+1: the +z or +x face). hw: half its width
+    function mount(K, ax, line, s, u, hw, why) {
+      var D = K.D, i, j, wall, lab, t, last = 0;
+      for (t = u - hw; t <= u + hw + 0.001; t += Math.min(0.25, hw * 2 || 0.25)) {
+        if (ax) { i = Math.floor(t / CS); j = Math.round(line / CS) - 1; wall = D.hW[i + j * GW]; lab = D.lab[i + (s > 0 ? j + 1 : j) * GW]; } else { i = Math.round(line / CS) - 1; j = Math.floor(t / CS); wall = D.vW[i + j * (GW - 1)]; lab = D.lab[(s > 0 ? i + 1 : i) + j * GW]; }
+        if (!wall || !lab || (last && lab !== last)) { F.skipped.push(K.dk + ' ' + (why || '') + ' ' + (ax ? 'z' : 'x') + '=' + line + ' @' + u.toFixed(1)); return null; } last = lab; }
+      var W = WF(K, ax, line, s); W.lab = last; W.room = last > 0 ? D.rooms[last - 1][0] : null; return W;
+    }
+    F.Kit = Kit; F.WF = WF; F.mount = mount; F.rnd = rnd; F.pick = pick; F.glow = glow; F.torGeo = torGeo; F.cylGeo = cylGeo; F.NAMES = NAMES; F.coll0 = coll0;
+    return F;
+  })();
+  (function fabBuild() {
+    try { if (localStorage.getItem('nh.fabOff') === '1') return; } catch (e) {} // A/B switch for measuring: the ship without her dressing (brass and deckhead paint stay)
+    var F = FAB, Kit = F.Kit, mount = F.mount, WF = F.WF, rnd = F.rnd, pick = F.pick, glow = F.glow, KB = {}, KF = {};
+    ORDER.forEach(function (k) { KB[k] = Kit(k); KF[k] = Kit(k, true); });
+    var WHT = 0xE8E0CC, TEAK = 0x7A5232, DKW = 0x4A2C1C, IRON = 0x2A2E34, STEEL = 0x6A6E74, BRASS = 0xC79A3E, RED = 0xA8322A, CORK = 0xD8CCB0, SLATE = 0x2C3036, LAG = 0xC9C2AE, WIRE = 0x30343A, PANE = 0x142838, DKI = 0x3C3A36, CAPC = 0x6E5A4A; // DKI, CAPC, PANE: chosen so the surface shader files them under paint, which every deck already draws
+    // ---- pieces used on more than one deck
+    function board(W, name, u, y, w, h, c) { W.box(u - w / 2 - 0.02, u + w / 2 + 0.02, 0.1, 0.12, y - h / 2 - 0.02, h + 0.04, c == null ? DKW : c); W.sign(name, u, y, w, h); }
+    function locker(W, Wf, u, open) { // a lifejacket chest against a bulkhead; some are already open and empty
+      W.box(u - 0.6, u + 0.6, 0.1, 0.42, 0, 0.5, WHT); W.box(u - 0.62, u + 0.62, 0.1, 0.44, 0.02, 0.03, DKI); W.sign('lj', u, 0.27, 0.56, 0.28, 0.425);
+      if (open) { W.box(u - 0.62, u + 0.62, 0.1, 0.14, 0.5, 0.36, WHT); W.box(u - 0.56, u + 0.56, 0.14, 0.4, 0.44, 0.03, 0x3A3630); if (rnd() < 0.5) Wf.box(u - 0.4, u - 0.12, 0.5, 0.74, 0, 0.07, CORK); }
+      else { W.box(u - 0.62, u + 0.62, 0.1, 0.44, 0.5, 0.04, WHT); W.box(u - 0.05, u + 0.05, 0.43, 0.45, 0.4, 0.1, BRASS); } }
+    function reel(W, u, y) { W.box(u - 0.27, u + 0.27, 0.1, 0.12, y - 0.27, 0.54, 0x8A2A22); W.cylN(u, y, 0.17, 0.21, 0.1, RED, 10); W.cylN(u, y, 0.19, 0.19, 0.08, 0xB8AE98, 10); W.cylN(u, y, 0.235, 0.06, 0.03, BRASS, 6); W.box(u + 0.2, u + 0.25, 0.14, 0.19, y - 0.5, 0.36, 0xB8AE98); W.box(u + 0.195, u + 0.255, 0.135, 0.195, y - 0.58, 0.09, BRASS); }
+    function buckets(W, u, y, n) { W.box(u - n * 0.15 - 0.05, u + n * 0.15 + 0.05, 0.1, 0.13, y + 0.2, 0.07, DKW); for (var i = 0; i < n; i++) { var bu = u - (n - 1) * 0.15 + i * 0.3; W.cyl(bu, 0.24, y, 0.12, 0.085, 0.22, RED, 8); W.box(bu - 0.01, bu + 0.01, 0.12, 0.25, y + 0.22, 0.012, DKI); } }
+    function trunks(W, Wf, u0, u1, deep) { for (var u = u0; u + 0.5 < u1;) { var w = 0.7 + rnd() * 0.5, y = 0, hi = 1 + Math.floor(rnd() * 2.6); if (u + w > u1) break;
+        for (var t = 0; t < hi; t++) { var h = 0.32 + rnd() * 0.22, c = pick([0x5A3A22, 0x3A2A1E, 0x24364E, 0x4A3A2A, 0x6A4A2A, 0x3A4A30]), d = deep - rnd() * 0.12, i0 = t * 0.05 * rnd(), n0 = 0.1 + rnd() * 0.05;
+          W.box(u + i0, u + w - i0, n0, n0 + d, y, h, c); W.box(u + i0 + 0.1, u + i0 + 0.15, n0 - 0.005, n0 + d + 0.008, y, h + 0.006, BRASS); W.box(u + w - i0 - 0.15, u + w - i0 - 0.1, n0 - 0.005, n0 + d + 0.008, y, h + 0.006, BRASS);
+          if (rnd() < 0.6) Wf.box(u + w / 2 - 0.09, u + w / 2 + 0.09, n0 + d, n0 + d + 0.006, y + h * 0.3, 0.1, pick([0xE8DCC0, 0xC8503A, 0x4A7A9A])); y += h; w -= 0.1; }
+        u += w + 0.25 + rnd() * 0.3; } }
+    function cage(K, L, H, c) { var x = L.x, z = L.z, r = 0.17, y = H - 0.2; K.geo(F.cylGeo(0.5, 0.5, 4, true), c, x, y + 0.012, z, 0, Math.PI / 4, 0, [r * 2.83, 0.03, r * 2.83], 0.25, 0.02);
+      [[-r, -r], [r, -r], [-r, r], [r, r]].forEach(function (p) { K.box(x + p[0] - 0.01, z + p[1] - 0.01, x + p[0] + 0.01, z + p[1] + 0.01, y, 0.2, c); }); }
+    // deck beams between the main ones, cut where the deck above is open
+    function beams(k, c) { var K = KB[k], D = K.D, CH = holesFor(k, 'ceil'); for (var x = 7; x < 89; x += 1) if ((x - 6) % 3) rectMinus([x, 1, x + 0.07, 19], CH).forEach(function (r) { K.box(r[0], r[1], r[2], r[3], D.H - 0.085, 0.085, c); }); }
+    // a name board beside every doorway that leads somewhere worth naming
+    function doorBoards(k, y, backing) { var K = KB[k], D = K.D;
+      D.doorRuns.forEach(function (dr) { var r = dr.r, cells = Object.keys(dr.open).map(Number).sort(function (a, b) { return a - b; }), line = (r.line + 1) * CS, gs = [];
+        cells.forEach(function (c) { var g = gs[gs.length - 1]; if (g && c === g[1] + 1) g[1] = c; else gs.push([c, c]); });
+        gs.forEach(function (g) { var a0 = g[0] * CS, a1 = (g[1] + 1) * CS; [[r.a, r.b, -1], [r.b, r.a, 1]].forEach(function (sd) { if (!sd[0] || sd[1] <= 0) return; var nm = 'n:' + D.rooms[sd[1] - 1][0]; if (!F.cells[nm]) return;
+          var u = a1 + 0.46, W = mount(K, r.h, line, sd[2], u, 0.3, 'name'); if (!W) { u = a0 - 0.46; W = mount(K, r.h, line, sd[2], u, 0.3, 'name'); } if (W) board(W, nm, u, y, 0.5, 0.094, backing); }); }); }); }
+    // the landing by a main stair: a lifejacket chest under the muster board, the deck plan, luggage left where it was dropped
+    function landing(k, ax, line, s, u, dir, m, y) { var K = KB[k], W = mount(K, ax, line, s, u + dir * 0.7, 0.7, 'landing'); if (!W) return; var Wf = W.on(KF[k]);
+      locker(W, Wf, u + dir * 0.7, rnd() < 0.5); board(W, m, u + dir * 0.7, y, 0.6, 0.3, WHT); var W2 = mount(K, ax, line, s, u + dir * 2.1, 0.5, 'plan'); if (W2) board(W2, 'plan', u + dir * 2.1, y - 0.03, 0.84, 0.42, BRASS);
+      var W3 = mount(K, ax, line, s, u + dir * 3.6, 0.7, 'trunks'); if (W3) trunks(W3, W3.on(KF[k]), u + dir * 3.6 - 0.7, u + dir * 3.6 + 0.7, 0.34); }
+    function gridLine(v) { return Math.abs(v * 2 - Math.round(v * 2)) < 0.002; }
+
+    // ================= A: the boat deck =================
+    (function () {
+      var K = KB.A, Kf = KF.A, D = K.D, WH = D.wallH;
+      // rails: stanchions, a mid rail and a teak cap on the bulwark glass
+      D.glass.forEach(function (b) { var ax = b[2] - b[0] > b[3] - b[1], L = ax ? b[2] - b[0] : b[3] - b[1], c = ax ? (b[1] + b[3]) / 2 : (b[0] + b[2]) / 2, a = ax ? b[0] : b[1], n = Math.max(1, Math.round(L / 2.6)), W = WF(K, ax, c, 1);
+        for (var i = 0; i <= n; i++) { var u = a + 0.04 + (L - 0.08) * i / n; W.cyl(u, 0, 0.1, 0.045, 0.045, 0.86, WHT, 4, true); }
+        W.box(a, a + L, -0.015, 0.015, 0.5, 0.03, WHT); W.box(a - 0.02, a + L + 0.02, -0.075, 0.075, 1.03, 0.035, CAPC); });
+      // deckhouses: a teak cap along every wall top, windows in frames (lit from inside, dark from within)
+      D.walls.forEach(function (b) { var ax = b[2] - b[0] > b[3] - b[1], L = ax ? b[2] - b[0] : b[3] - b[1], c = ax ? (b[1] + b[3]) / 2 : (b[0] + b[2]) / 2, a = ax ? b[0] : b[1];
+        if (L > 1.5) WF(K, ax, c, 1).box(a - 0.03, a + L + 0.03, -0.11, 0.11, WH, 0.05, CAPC); if (L < 2.4 || !gridLine(c)) return;
+        var n = Math.max(1, Math.floor((L - 0.6) / 2.8)); for (var i = 0; i < n; i++) { var u = a + L / 2 + (i - (n - 1) / 2) * 2.8; [-1, 1].forEach(function (s) { var W = mount(K, ax, c, s, u, 0.45, 'window'); if (!W) return;
+          var other = mount(K, ax, c, -s, u, 0.1, 'window'), room = W.room || (other && other.room), lit = !W.room && rnd() > 0.22; if (!room) return;
+          W.pane(u - 0.42, u + 0.42, 1.0, 0.6, 0.104, 0x5A3A22); W.pane(u - 0.36, u + 0.36, 1.06, 0.48, 0.108, lit ? glow(room === 'A-GREEN' ? 0x86A868 : 0xB88A48) : PANE); W.pane(u - 0.018, u + 0.018, 1.06, 0.48, 0.112, 0x5A3A22); }); } });
+      // davits: a pedestal inside the rail, an arm out over the side to the head of each fall, a span wire with manropes
+      [28, 46, 64].forEach(function (bx) { [[-1, 1, -0.4], [1, 19, 20.4]].forEach(function (sd) { [-2.02, 2.02].forEach(function (o) { var x = bx + o, zi = sd[1] - sd[0] * 0.26, zo = sd[2];
+        K.box(x - 0.07, zi - 0.07, x + 0.07, zi + 0.07, 0, 2.57, DKI); K.beam([x, 2.5, zi], [x, 3.3, zo], 0.11, DKI); });
+        K.beam([bx - 2.02, 3.34, sd[2]], [bx + 2.02, 3.34, sd[2]], 0.025, 0x3E3C38); }); });
+      // funnels: ventilator cowls at the casing corners, stays, a ladder and the steam pipe with its whistle
+      var HEAD = new THREE.SphereGeometry(0.27, 7, 4), MOUTH = F.cylGeo(0.34, 0.24, 8, true), RED_IN = new THREE.CircleGeometry(0.23, 8);
+      (D.solids || []).forEach(function (sd, fi) { var cx = sd[0] + sd[2] / 2, cz = sd[1] + sd[3] / 2, a = sd[2] / 2, b = sd[3] / 2;
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q, qi) { var x = cx + q[0] * (a - 0.36), z = cz + q[1] * (b - 0.36), h = 1.35 + ((qi + fi) % 2) * 0.35;
+          K.cyl(x, 0, z, 0.2, 0.22, h, WHT, 8, null, true); K.geo(HEAD, WHT, x, h, z, 0, 0, 0, null, 0.3); K.geo(MOUTH, WHT, x + 0.2, h + 0.05, z, 0, 0, -Math.PI / 2, [1, 0.3, 1], 0.36); K.geo(RED_IN, 0x9A2A22, x + 0.2, h + 0.05, z, 0, Math.PI / 2, 0, null, 0.24);
+          K.beam([cx + q[0] * a * 0.71, 6.2, cz + q[1] * b * 0.71], [cx + q[0] * (a - 0.06), 0.05, cz + q[1] * (b - 0.06)], 0.025, 0x3E3C38); });
+        var lx = cx + a + 0.05; K.box(lx - 0.015, cz - 0.2, lx + 0.015, cz - 0.17, 0.4, 6.4, DKI); K.box(lx - 0.015, cz + 0.17, lx + 0.015, cz + 0.2, 0.4, 6.4, DKI); for (var ry = 0.6; ry < 6.7; ry += 0.5) K.quad(lx + 0.016, ry, cz, 0.36, 0.03, Math.PI / 2, DKI);
+        K.cyl(cx + a * 0.9, 0, cz + b * 0.5, 0.05, 0.05, 7.0, DKI, 6); K.cyl(cx + a * 0.9, 7.0, cz + b * 0.5, 0.08, 0.06, 0.3, BRASS, 8); });
+      // the wheelhouse: window bars, sill and eyebrow, side lights (red to port, green to starboard), a masthead light, the compass
+      for (var mz = 5.9; mz < 14.3; mz += 0.8) [[75.37, -1], [83.63, 1]].forEach(function (f) { K.quad(f[0], 2.7, mz, 0.07, 0.46, f[1] * Math.PI / 2, 0x3A2418); });
+      for (var mx = 76.1; mx < 83.3; mx += 0.8) [[5.37, Math.PI], [14.63, 0]].forEach(function (f) { K.quad(mx, 2.7, f[0], 0.07, 0.46, f[1], 0x3A2418); });
+      [2.44, 2.93].forEach(function (y) { K.box(75.33, 5.33, 83.67, 5.43, y, 0.04, 0x3A2418); K.box(75.33, 14.57, 83.67, 14.67, y, 0.04, 0x3A2418); K.box(75.33, 5.33, 75.43, 14.67, y, 0.04, 0x3A2418); K.box(83.57, 5.33, 83.67, 14.67, y, 0.04, 0x3A2418); });
+      [[5.45, 0xE02A18], [14.55, 0x28C060]].forEach(function (nl) { var z = nl[0], o = z < 10 ? -1 : 1; K.box(80.6, z - 0.18, 81.4, z + 0.18, 3.32, 0.03, DKI); K.box(80.6, z - o * 0.18 - 0.015, 81.4, z - o * 0.18 + 0.015, 3.32, 0.3, DKI); K.box(80.6, z - 0.18, 80.63, z + 0.18, 3.32, 0.3, DKI); K.box(80.9, z - 0.07, 81.08, z + 0.07, 3.39, 0.16, glow(nl[1])); });
+      K.box(86.1, 9.88, 86.3, 10.12, 8.0, 0.2, DKI); K.box(86.3, 9.93, 86.4, 10.07, 8.03, 0.14, glow(0xFFF2D0)); K.cyl(79.5, 3.32, 10, 0.1, 0.14, 0.8, BRASS, 8); K.geo(HEAD, BRASS, 79.5, 4.2, 10, 0, 0, 0, [0.7, 0.7, 0.7], 0.2);
+      // life rings on the rails, lifejacket chests and stacked deck chairs against the houses, fire buckets
+      var RING = F.torGeo(0.27, 0.075, 4, 10);
+      [24, 55, 84].forEach(function (x) { [[1, 1], [19, -1]].forEach(function (sd) { var W = mount(K, true, sd[0], sd[1], x, 0.35, 'ring'); if (!W) return; W.tor(RING, x, 0.58, 0.12, 0xF0ECE0); [[0, 0.27], [0, -0.27]].forEach(function (q) { W.box(x + q[0] - (q[0] ? 0.05 : 0.085), x + q[0] + (q[0] ? 0.05 : 0.085), 0.04, 0.2, 0.58 + q[1] - (q[1] ? 0.05 : 0.085), q[1] ? 0.1 : 0.17, RED); }); }); });
+      [[false, 20, -1, 6.6], [false, 20, -1, 13.4], [false, 73, 1, 4.9], [false, 73, 1, 15.1]].forEach(function (p, i) { var W = mount(K, p[0], p[1], p[2], p[3], 0.65, 'chest'); if (!W) return; locker(W, W.on(Kf), p[3], rnd() < 0.5); var bu = p[3] + (i % 2 ? -1.1 : 1.1); if (mount(K, p[0], p[1], p[2], bu, 0.5, 'buckets')) buckets(W, bu, 1.05, 3); });
+      [[false, 32, 1, 6.2], [false, 65, -1, 5.0]].forEach(function (p) { var W = mount(K, p[0], p[1], p[2], p[3], 0.6, 'chairs'); if (!W) return; for (var i = 0; i < 3; i++) { var n0 = 0.1 + i * 0.075, du = i * 0.03; W.beam([p[3] - 0.5 + du, 0.02, n0 + 0.16], [p[3] - 0.5 + du, 1.25, n0], 0.035, TEAK); W.beam([p[3] + 0.5 + du, 0.02, n0 + 0.16], [p[3] + 0.5 + du, 1.25, n0], 0.035, TEAK); W.beam([p[3] + du, 0.45, n0 + 0.13], [p[3] + du, 1.1, n0 + 0.045], 0.94, i % 2 ? 0xC8B88A : 0x8A3A30, 0.02); } });
+      // mooring bitts and coiled lines right aft and forward, a shuffleboard court painted on the after deck
+      var COIL = F.cylGeo(0.5, 0.5, 9);
+      [[5.0, 4.4], [5.0, 15.6], [87.0, 2.6], [87.0, 17.4]].forEach(function (p, i) { K.box(p[0] - 0.4, p[1] - 0.17, p[0] + 0.4, p[1] + 0.17, 0, 0.06, DKI); [-0.22, 0.22].forEach(function (o) { K.cyl(p[0] + o, 0.06, p[1], 0.12, 0.09, 0.34, DKI, 6); });
+        for (var c = 0; c < 2; c++) K.geo(COIL, c ? 0xA89468 : 0xB8A478, p[0] + (i < 2 ? 0.25 : -0.25), 0.05 + c * 0.1, p[1] + (p[1] < 10 ? 0.75 : -0.75), 0, 0, 0, [0.62 - c * 0.14, 0.1, 0.62 - c * 0.14], 0.32); });
+      [[8, 9.3, 16, 9.34], [8, 10.66, 16, 10.7], [8, 9.3, 8.04, 10.7], [15.96, 9.3, 16, 10.7], [9.6, 9.3, 9.64, 10.7], [14.36, 9.3, 14.4, 10.7], [8.8, 9.3, 8.84, 10.7], [15.16, 9.3, 15.2, 10.7], [8, 9.98, 9.6, 10.02], [14.4, 9.98, 16, 10.02]].forEach(function (l) { K.quad((l[0] + l[2]) / 2, 0.027, (l[1] + l[3]) / 2, l[2] - l[0], l[3] - l[1], 0, 0xD8D0B8, -Math.PI / 2); });
+      doorBoards('A', 1.45, BRASS);
+    })();
+
+    // ================= B: the atrium deck =================
+    (function () {
+      var K = KB.B, Kf = KF.B, D = K.D, H = D.H, W;
+      // the promenades: posts between the windows, a head rail, teak benches under the glass
+      D.glass.forEach(function (b) { var ax = b[2] - b[0] > b[3] - b[1], L = ax ? b[2] - b[0] : b[3] - b[1], c = ax ? (b[1] + b[3]) / 2 : (b[0] + b[2]) / 2, a = ax ? b[0] : b[1], n = Math.max(1, Math.round(L / 2.1)), W0 = WF(K, ax, c, 1);
+        for (var i = 0; i <= n; i++) { var u = a + 0.05 + (L - 0.1) * i / n; W0.box(u - 0.04, u + 0.04, -0.06, 0.06, 0.55, H - 0.55, DKW); } W0.box(a, a + L, -0.07, 0.07, H - 0.16, 0.1, DKW); W0.box(a, a + L, -0.1, 0.1, 0.55, 0.035, TEAK); });
+      [[1, 1], [19, -1]].forEach(function (sd) { for (var x = 22; x < 85; x += 7.5) { var Wb = mount(K, true, sd[0], sd[1], x, 0.85, 'bench'); if (!Wb) continue;
+        Wb.box(x - 0.8, x + 0.8, 0.12, 0.44, 0.4, 0.045, TEAK); [0.62, 0.78].forEach(function (y) { Wb.box(x - 0.8, x + 0.8, 0.11, 0.14, y, 0.09, TEAK); }); [-0.7, 0.7].forEach(function (o) { Wb.box(x + o - 0.03, x + o + 0.03, 0.12, 0.42, 0, 0.4, DKI); });
+        if (rnd() < 0.5) Wb.on(Kf).box(x - 0.5 + rnd() * 0.6, x - 0.2 + rnd() * 0.6, 0.18, 0.4, 0.445, 0.04, pick([0x6A2A30, 0x2A4A6A, 0xD8CFB8])); } });
+      // the atrium: the day's programme and the menu on a baize board, the ship's plan in brass, a muster board, a chest
+      if ((W = mount(K, true, 4, 1, 50.6, 0.75, 'notices'))) { W.box(50.6 - 0.72, 50.6 + 0.72, 0.1, 0.125, 0.98, 0.86, DKW); W.box(50.6 - 0.66, 50.6 + 0.66, 0.1, 0.13, 1.04, 0.74, 0x2E4A28); W.sign('prog', 50.6 - 0.32, 1.41, 0.42, 0.63, 0.135); W.sign('menu', 50.6 + 0.32, 1.41, 0.42, 0.63, 0.135); }
+      if ((W = mount(K, true, 4, 1, 55.6, 0.6, 'plan'))) board(W, 'plan', 55.6, 1.5, 1.0, 0.5, BRASS);
+      if ((W = mount(K, true, 16, -1, 41.2, 0.7, 'muster'))) { locker(W, W.on(Kf), 41.2, false); board(W, 'm2', 41.2, 1.45, 0.7, 0.35, WHT); }
+      if ((W = mount(K, false, 38, 1, 11.9, 0.3, 'menu'))) { W.box(11.9 - 0.2, 11.9 + 0.2, 0.1, 0.13, 1.02, 0.62, BRASS); W.sign('menu', 11.9, 1.33, 0.36, 0.54, 0.135); }
+      if ((W = mount(K, false, 58, -1, 14.6, 0.3, 'up'))) board(W, 'n:!up', 14.6, 1.72, 0.5, 0.094, BRASS);
+      doorBoards('B', 1.55, BRASS);
+    })();
+
+    // ================= C: the cabin deck =================
+    (function () {
+      var K = KB.C, Kf = KF.C, D = K.D, W, n = 0;
+      D.rooms.forEach(function (r) { if (!/^C\d+$/.test(r[0])) return; var top = r[3] === 3, x = r[2], z = r[3], w = r[4], d = r[5], suite = +r[0].slice(1) <= 12, dc = x + w / 2, cor = top ? 9 : 11, cs = top ? 1 : -1, hs = top ? 1 : -1, hull = top ? 3 : 17, bedW = suite ? 1.6 : 1.0;
+        // outside the door: shoes put out for the steward, a hose reel at every third cabin
+        var Wc = mount(K, true, cor, cs, dc + 1.36, 0.3, 'shoes'); if (Wc && rnd() < 0.6) { for (var p = 0; p < (suite && rnd() < 0.6 ? 2 : 1); p++) { var su = dc + 1.12 + p * 0.3, sc = pick([0x1A1410, 0x3A2412, 0x1A1410, 0x6A4A2A]), sl = p ? 0.2 : 0.25; [0, 0.1].forEach(function (o) { Wc.box(su + o, su + o + 0.075, 0.13, 0.13 + sl, 0, 0.06, sc); }); } }
+        if (n++ % 3 === 1 && (W = mount(K, true, cor, cs, x + 4.3, 0.3, 'reel'))) reel(W, x + 4.3, 1.36);
+        // inside: lifejackets on the wardrobe (some already taken), a washbasin, coats, and the small things of whoever sleeps here
+        var Wh = WF(K, true, hull, hs), Whf = Wh.on(Kf), wx = x + w - 0.75;
+        if (rnd() < 0.65) { for (var j = 0, nj = 1 + Math.floor(rnd() * 2); j < nj; j++) { Wh.box(wx + 0.06, wx + 0.54, 0.24, 0.6, 1.45 + j * 0.09, 0.085, CORK); Whf.box(wx + 0.26, wx + 0.34, 0.235, 0.605, 1.45 + j * 0.09, 0.088, 0x8A8474); } }
+        if (!suite) { var We = WF(K, false, x + w, -1), wu = top ? z + 4.5 : z + d - 4.5; We.box(wu - 0.24, wu + 0.24, 0.1, 0.42, 0.74, 0.1, 0xF0ECE4); We.box(wu - 0.2, wu + 0.2, 0.14, 0.38, 0.8, 0.045, 0xB8C0C0); We.box(wu - 0.035, wu + 0.035, 0.1, 0.2, 0.3, 0.44, 0xA09C96); We.box(wu - 0.015, wu + 0.015, 0.1, 0.2, 0.84, 0.1, BRASS); We.box(wu - 0.2, wu + 0.2, 0.1, 0.115, 1.02, 0.5, BRASS); We.box(wu - 0.17, wu + 0.17, 0.1, 0.12, 1.05, 0.44, 0xA8B4B8); We.on(Kf).box(wu + 0.26, wu + 0.3, 0.1, 0.14, 0.62, 0.3, pick([0xE8E0D0, 0x9AB0C0, 0xD8B0A0])); }
+        var Ww = WF(Kf, false, x, 1), hu = top ? z + 3.3 : z + d - 3.3; Ww.box(hu - 0.45, hu + 0.45, 0.1, 0.12, 1.42, 0.05, DKW); for (var h = 0; h < 3; h++) { Ww.box(hu - 0.32 + h * 0.3, hu - 0.29 + h * 0.3, 0.12, 0.17, 1.42, 0.03, BRASS); if (rnd() < 0.55) Ww.box(hu - 0.46 + h * 0.3, hu - 0.14 + h * 0.3, 0.12, 0.2, 0.62 + rnd() * 0.25, 0.8, pick([0x2A2A30, 0x5A4A3A, 0x3A4A5A, 0x6A2A30, 0x8A7A5A])); }
+        var bx = x + 0.3, bz = top ? z + 0.15 : z + d - 2.25; if (rnd() < 0.5) { var lump = Kf.box(bx + 0.15, bz + 0.7, bx + bedW - 0.1, bz + 1.6, 0.42, 0.11, pick([0xE8E0D0, 0xD8CFB8])); lump.rotation.y = (rnd() - 0.5) * 0.5; lump.updateMatrix(); }
+        var sx2 = bx + bedW + 0.15, sz = top ? z + 1.3 : z + d - 1.5; if (rnd() < 0.7) [0, 0.12].forEach(function (o) { Kf.box(sx2 + o, sz, sx2 + o + 0.09, sz + 0.24, 0, 0.05, 0x6A3A2A); });
+        var tbx = x + 2.2, tbz = top ? z + 3.4 : z + 2.0; if (!suite && rnd() < 0.6) { Kf.box(tbx + 0.34, tbz + 0.08, tbx + 0.5, tbz + 0.31, 0.67, 0.03, pick([0x6A2A20, 0x2A4A6A, 0x3A5A2A])); if (rnd() < 0.5) Kf.box(tbx + 0.35, tbz + 0.1, tbx + 0.49, tbz + 0.3, 0.7, 0.025, 0x2A1A10); }
+        // a child's things in some cabins: a bear, blocks, a ball
+        if (rnd() < 0.4) { var tx = x + 1.6 + rnd() * 1.2, tz = top ? z + 2.4 + rnd() * 1.6 : z + d - 2.4 - rnd() * 1.6, kind = Math.floor(rnd() * 3);
+          if (kind === 0) { Kf.box(tx - 0.07, tz - 0.05, tx + 0.07, tz + 0.05, 0, 0.16, 0x8A5A2A); Kf.box(tx - 0.06, tz - 0.05, tx + 0.06, tz + 0.05, 0.16, 0.11, 0x8A5A2A); Kf.box(tx - 0.12, tz - 0.03, tx + 0.12, tz + 0.03, 0.08, 0.05, 0x7A4A22); Kf.box(tx - 0.08, tz - 0.02, tx - 0.04, tz + 0.02, 0.27, 0.04, 0x7A4A22); Kf.box(tx + 0.04, tz - 0.02, tx + 0.08, tz + 0.02, 0.27, 0.04, 0x7A4A22); }
+          else if (kind === 1) { for (var bk = 0; bk < 5; bk++) Kf.box(tx + (bk % 3) * 0.09, tz + Math.floor(bk / 3) * 0.02, tx + (bk % 3) * 0.09 + 0.07, tz + Math.floor(bk / 3) * 0.02 + 0.07, bk > 2 ? 0.07 : 0, 0.07, [0xC83A3A, 0x3A6AC8, 0xE0B030, 0x3A8A4A, 0xE8E0D0][bk]); }
+          else Kf.cyl(tx, 0, tz, 0.07, 0.07, 0.13, pick([0xC83A3A, 0x3A6AC8, 0xE0B030]), 8); }
+        // a hat box or a second case on the wardrobe floor side, a picture over the bed
+        if (rnd() < 0.5) Kf.cyl(wx - 0.3, 0, top ? z + 0.45 : z + d - 0.45, 0.19, 0.19, 0.2, pick([0x4A2A3A, 0x2A3A4A, 0x6A5A3A]), 10);
+        Whf.box(bx + bedW / 2 - 0.22, bx + bedW / 2 + 0.22, 0.1, 0.115, 1.12, 0.32, BRASS); Whf.box(bx + bedW / 2 - 0.19, bx + bedW / 2 + 0.19, 0.1, 0.12, 1.15, 0.26, pick([0x3A5A6A, 0x6A5A3A, 0x4A6A4A, 0x2A3A5A]));
+      });
+      // the landings: chests, muster boards, the plan, luggage; a linen trolley aft; the way up
+      landing('C', false, 42, 1, 11.4, 1, 'm2', 1.34); landing('C', false, 4, 1, 4.6, 1, 'm3', 1.34);
+      if ((W = mount(K, false, 10, -1, 6.4, 0.6, 'trolley'))) { W.box(5.9, 6.9, 0.14, 0.56, 0.16, 0.03, 0x94908A); W.box(5.9, 6.9, 0.14, 0.56, 0.62, 0.03, 0x94908A); [[5.92, 0.16], [6.88, 0.16], [5.92, 0.54], [6.88, 0.54]].forEach(function (p) { W.box(p[0] - 0.015, p[0] + 0.015, p[1] - 0.015, p[1] + 0.015, 0.06, 0.86, 0x94908A); W.cylN(p[0], 0.06, p[1], 0.06, 0.03, DKI, 8); });
+        for (var st = 0; st < 5; st++) W.box(5.98 + (st % 3) * 0.3, 6.24 + (st % 3) * 0.3, 0.18, 0.52, st < 3 ? 0.19 : 0.65, 0.1 + rnd() * 0.12, pick([0xF2EEE4, 0xE8E2D4, 0xDCE4E8])); W.box(5.9, 6.9, 0.54, 0.57, 0.3, 0.3, 0xC8C0A8); }
+      [[false, 10, -1, 8.6], [false, 50, -1, 12.0], [false, 80, 1, 12.2]].forEach(function (p) { var Wu = mount(K, p[0], p[1], p[2], p[3], 0.3, 'up'); if (Wu) board(Wu, 'n:!up', p[3], 1.36, 0.5, 0.094, WHT); });
+      doorBoards('C', 1.36, BRASS);
+    })();
+
+    // ================= D: the bunk deck =================
+    (function () {
+      var K = KB.D, Kf = KF.D, D = K.D, W;
+      beams('D', 0x8E8B7E); D.lamps.forEach(function (L) { cage(K, L, D.H, 0x4A4636); });
+      [[9, 1, 16, 'm3'], [11, -1, 31, 'n:!up'], [9, 1, 38, 'm3'], [9, 1, 51.8, 'm2'], [11, -1, 62.5, 'm2'], [9, 1, 76.2, 'm1'], [11, -1, 80.3, 'm1'], [11, -1, 72.5, 'n:!up']].forEach(function (p) { var Wm = mount(K, true, p[0], p[1], p[2], 0.4, 'muster'); if (!Wm) return; if (p[3].charAt(0) === 'm') board(Wm, p[3], p[2], 1.36, 0.6, 0.3, WHT); else board(Wm, p[3], p[2], 1.4, 0.5, 0.094, WHT); });
+      [[11, -1, 22.5], [9, 1, 64]].forEach(function (p) { var Wr = mount(K, true, p[0], p[1], p[2], 0.3, 'reel'); if (Wr) reel(Wr, p[2], 1.34); });
+      [[9, 1, 29.6], [11, -1, 84.5]].forEach(function (p) { var Wb = mount(K, true, p[0], p[1], p[2], 0.5, 'buckets'); if (Wb) buckets(Wb, p[2], 1.12, 3); });
+      landing('D', false, 42, 1, 11.4, 1, 'm2', 1.34);
+      // the baggage room: trunks and cases stacked along the bulkheads, as they came aboard
+      [[true, 4, 1, 4.4, 11.6], [false, 4, 1, 4.6, 11.4], [false, 12, -1, 4.6, 8.4]].forEach(function (p) { var mid = (p[3] + p[4]) / 2, Wt = mount(K, p[0], p[1], p[2], mid, 0.2, 'baggage'); if (Wt) trunks(Wt, Wt.on(Kf), p[3], p[4], 0.5); });
+      // the ration hall: a tea urn and mugs on a side table, the day's notices
+      if ((W = mount(K, false, 70, -1, 13.2, 0.7, 'urn'))) { W.box(12.5, 13.9, 0.1, 0.5, 0.72, 0.04, 0x8A6A48); [12.56, 13.84].forEach(function (u) { W.box(u - 0.03, u + 0.03, 0.12, 0.48, 0, 0.72, 0x5A4030); }); W.cyl(13.4, 0.3, 0.76, 0.15, 0.15, 0.36, 0xB8AE9A, 10); W.cyl(13.4, 0.3, 1.12, 0.05, 0.15, 0.07, 0xB8AE9A, 10); W.box(13.39, 13.41, 0.44, 0.5, 0.82, 0.03, BRASS);
+        var Wf = W.on(Kf); for (var m = 0; m < 7; m++) Wf.cyl(12.62 + (m % 4) * 0.12, 0.2 + Math.floor(m / 4) * 0.13, 0.76, 0.04, 0.04, 0.08, 0xE8E4DA, 6); board(W, 'prog', 15.3, 1.2, 0.36, 0.54, DKW); board(W, 'menu', 15.8, 1.2, 0.36, 0.54, DKW); }
+      doorBoards('D', 1.36, WHT);
+    })();
+
+    // ================= E: the engine deck =================
+    (function () {
+      var K = KB.E, Kf = KF.E, D = K.D, H = D.H, W, i;
+      beams('E', 0x5C6066); D.lamps.forEach(function (L) { cage(K, L, H, 0x2A2E32); });
+      // steam mains in white lagging from the boilers to the engine, with a branch down to each cylinder
+      [8.2, 11.8].forEach(function (z) { K.cyl(42.5, H - 0.17, z, 0.105, 0.105, 33, LAG, 8, 'x'); for (var x = 28.5; x < 58.6; x += 2.5) K.cyl(x, H - 0.17, z, 0.125, 0.125, 0.07, 0x8A8E94, 6, 'x', true);
+        for (var p = 0; p < 6; p++) K.beam([26 + p * 2.4, H - 0.17, z], [26 + p * 2.4, H - 0.3, z < 10 ? 7.2 : 12.8], 0.07, LAG); });
+      // a grating down the middle of the engine room
+      K.box(25, 9.3, 39, 10.7, 0.021, 0.012, SLATE); for (i = 0; i < 15; i++) K.box(25 + i, 9.3, 25.05 + i, 10.7, 0.033, 0.008, 0x4A4E54); [9.3, 10.66].forEach(function (z) { K.box(25, z, 39, z + 0.04, 0.033, 0.012, 0x6A6E74); }); // (the deck plates' top is at 0.02)
+      // the switchboard: slate panel, meters, knife switches, a rubber mat
+      if ((W = mount(K, true, 17, -1, 28.2, 1.6, 'switchboard'))) { W.box(26.7, 29.9, 0.1, 0.16, 0.45, 1.3, SLATE); W.box(26.66, 29.94, 0.1, 0.18, 1.75, 0.05, BRASS); W.box(26.66, 29.94, 0.1, 0.18, 0.4, 0.05, 0x3A3E44);
+        for (i = 0; i < 4; i++) { W.cylN(27.2 + i * 0.75, 1.5, 0.17, 0.135, 0.03, BRASS, 12); W.cylN(27.2 + i * 0.75, 1.5, 0.18, 0.115, 0.03, 0xE8E2D0, 12); W.box(27.19 + i * 0.75, 27.21 + i * 0.75, 0.195, 0.2, 1.5, 0.09, WIRE); }
+        for (i = 0; i < 12; i++) { var su = 27.0 + (i % 6) * 0.52, sy = i < 6 ? 1.0 : 0.62; W.box(su - 0.05, su + 0.05, 0.16, 0.175, sy, 0.2, 0x8A8E94); W.box(su - 0.012, su + 0.012, 0.175, i % 5 === 2 ? 0.27 : 0.2, sy + (i % 5 === 2 ? 0.02 : 0.03), i % 5 === 2 ? 0.03 : 0.15, BRASS); W.box(su - 0.02, su + 0.02, i % 5 === 2 ? 0.26 : 0.19, i % 5 === 2 ? 0.3 : 0.23, sy + (i % 5 === 2 ? 0.015 : 0.16), 0.04, WIRE); }
+        [27.4, 28.3, 29.2].forEach(function (u) { W.box(u - 0.025, u + 0.025, 0.1, 0.15, 1.8, H - 1.8, 0x3A3E44); }); W.box(26.6, 30.0, 0.2, 0.9, 0.021, 0.01, SLATE); board(W, 'n:!live', 30.4, 1.5, 0.5, 0.094, IRON); }
+      // the workbench under the tool board, with a vice; oil drums in the corner; fire buckets
+      if ((W = mount(K, false, 40, -1, 5.5, 1.3, 'bench'))) { W.box(4.3, 6.7, 0.1, 0.62, 0.82, 0.06, 0x6A4A30); [4.36, 6.64].forEach(function (u) { W.box(u - 0.04, u + 0.04, 0.12, 0.58, 0, 0.82, 0x3A3E44); }); W.box(4.4, 6.6, 0.14, 0.56, 0.25, 0.03, 0x5A4030); W.box(4.5, 4.72, 0.4, 0.62, 0.88, 0.14, 0x3A3E44); W.box(4.56, 4.66, 0.62, 0.7, 0.92, 0.1, 0x8A8E94); W.box(4.58, 4.64, 0.3, 0.74, 0.95, 0.025, 0x8A8E94);
+        board(W, 'tools', 5.5, 1.36, 1.2, 0.6, 0x3A2418); var Wf = W.on(Kf); for (i = 0; i < 4; i++) { Wf.cyl(5.2 + i * 0.3, 0.3 + (i % 2) * 0.15, 0.88, 0.02, 0.055, 0.12, i % 2 ? BRASS : 0x8A2A22, 8); Wf.box(5.6 + i * 0.2, 5.75 + i * 0.2, 0.2, 0.5, 0.28, 0.1 + (i % 2) * 0.06, [0x4A5A5E, 0x6A4A2A, 0x3A3E44, 0x7A2A22][i]); } }
+      [[39.3, 15.2, 0x3A5A3A], [38.65, 15.55, 0x5A3A2A], [39.3, 15.9, 0x2A3A5A]].forEach(function (d) { K.cyl(d[0], 0, d[1], 0.28, 0.28, 0.86, d[2], 10); K.cyl(d[0], 0.3, d[1], 0.29, 0.29, 0.03, IRON, 10); K.cyl(d[0], 0.6, d[1], 0.29, 0.29, 0.03, IRON, 10); });
+      if ((W = mount(K, false, 24, 1, 5.6, 0.5, 'buckets'))) buckets(W, 5.6, 1.15, 3);
+      // the stokeholds: shovels and slice bars racked on the hull side, coal by the furnace doors, a gauge glass on each boiler front
+      [[3, 1, 42.2], [3, 1, 52.4], [17, -1, 42.2], [17, -1, 52.4]].forEach(function (p) { var Ws = mount(K, true, p[0], p[1], p[2], 0.5, 'shovel'); if (!Ws) return; Ws.beam([p[2], 0.25, 0.3], [p[2], 1.4, 0.13], 0.035, 0x7A5A36); Ws.beam([p[2], 0.02, 0.36], [p[2], 0.3, 0.29], 0.2, 0x4A4E54, 0.02); Ws.beam([p[2] + 0.3, 0.02, 0.3], [p[2] + 0.3, 1.55, 0.13], 0.025, 0x3A3E44);
+        [1.52, 1.6].forEach(function (y, yi) { Ws.box(p[2] + 2.2, p[2] + 4.6 + yi * 0.3, 0.14, 0.165, y, 0.025, 0x3A3E44); }); [2.5, 4.3].forEach(function (o) { Ws.box(p[2] + o - 0.015, p[2] + o + 0.015, 0.1, 0.19, 1.49, 0.03, IRON); }); });
+      var HEAP = new THREE.ConeGeometry(0.5, 0.22, 7); [[42.7, 7], [42.7, 13], [52.7, 7], [52.7, 13]].forEach(function (p) { K.geo(HEAP, WIRE, p[0], 0.11, p[1] + 0.2, 0, rnd() * 3, 0, [1, 1, 0.8], 0.5); K.box(p[0] + 0.75, p[1] + 0.47, p[0] + 0.79, p[1] + 0.53, 0.75, 0.5, BRASS); K.box(p[0] + 0.76, p[1] + 0.485, p[0] + 0.8, p[1] + 0.515, 0.78, 0.44, 0xD8E8E8); });
+      [[true, 17, -1, 47.5], [true, 3, 1, 57.5]].forEach(function (p) { var Wd = mount(K, p[0], p[1], p[2], p[3], 0.3, 'steam'); if (Wd) board(Wd, 'n:!steam', p[3], 1.5, 0.5, 0.094, IRON); });
+      // the shaft tunnel: plummer blocks under the shaft, an oil cup on each
+      [6, 10, 14, 18, 22].forEach(function (x) { K.box(x - 0.25, 10.55, x + 0.25, 11.25, 0, 0.1, 0x3A3E44); K.box(x - 0.17, 10.62, x + 0.17, 11.18, 0.1, 0.25, 0x4A4E54); K.cyl(x, 0.35, 10.9, 0.3, 0.3, 0.3, 0x4A4E54, 10, 'x'); K.cyl(x, 0.65, 10.9, 0.035, 0.035, 0.1, BRASS, 6); });
+      // crew quarters and stores: the watch bill, oilskins on hooks, a mess table; shelves of tins and sacks
+      if ((W = mount(K, false, 72, -1, 4.4, 0.4, 'watch'))) { board(W, 'watch', 4.4, 1.4, 0.6, 0.3, DKW); var Wc = W.on(Kf); Wc.box(5.3, 7.5, 0.1, 0.12, 1.5, 0.05, DKW); for (i = 0; i < 5; i++) if (rnd() < 0.7) Wc.box(5.4 + i * 0.42, 5.72 + i * 0.42, 0.12, 0.21, 0.6 + rnd() * 0.2, 0.9, pick([0x8A7A2A, 0x2A2A30, 0x3A4A3A, 0x8A7A2A])); }
+      if ((W = mount(K, true, 3, 1, 66.5, 0.8, 'mess'))) { W.box(65.8, 67.2, 0.12, 0.6, 0.7, 0.04, 0x6A4A30); [65.86, 67.14].forEach(function (u) { W.box(u - 0.03, u + 0.03, 0.14, 0.58, 0, 0.7, 0x3A3E44); }); var Wm = W.on(Kf); for (i = 0; i < 4; i++) Wm.cyl(66.0 + i * 0.3, 0.25 + (i % 2) * 0.2, 0.74, 0.04, 0.04, 0.08, 0xE8E4DA, 6); Wm.box(66.5, 66.72, 0.3, 0.44, 0.74, 0.012, 0xE8E0D0); }
+      if ((W = mount(K, true, 17, -1, 66.5, 3.5, 'shelves'))) { [0.35, 0.85, 1.35].forEach(function (y) { W.box(63, 70, 0.1, 0.46, y, 0.03, 0x6A5232); }); for (var ux = 63; ux <= 70.01; ux += 1.75) W.box(ux - 0.03, ux + 0.03, 0.1, 0.46, 0, 1.6, 0x5A4428);
+        var Ws2 = W.on(Kf); for (i = 0; i < 34; i++) { var su2 = 63.15 + rnd() * 6.6, sy2 = [0.38, 0.88, 1.38][i % 3]; if (i % 4 === 0) Ws2.box(su2, su2 + 0.4, 0.14, 0.42, sy2, 0.18 + rnd() * 0.08, pick([0xC8B890, 0xB8A478])); else if (i % 4 === 1) Ws2.box(su2, su2 + 0.3, 0.16, 0.42, sy2, 0.2, pick([0x7A5A36, 0x6A5232])); else Ws2.cyl(su2, 0.3, sy2, 0.07, 0.07, 0.17, pick([0x8A2A22, 0x3A5A3A, 0xB8AE9A, 0x2A3A5A]), 8); } }
+      doorBoards('E', 1.45, IRON);
+    })();
+
+    // ---- the fine pieces of each deck become one mesh, drawn from Medium up
+    var fineM = SURF.m(new THREE.MeshLambertMaterial({ vertexColors: true }), { kind: 'auto' });
+    ORDER.forEach(function (k) { var L = KF[k].list; if (!L.length) return; var m = new THREE.Mesh(bakeGeo(L.map(function (o) { return { m: o, rel: o.matrix }; }), false, false), fineM); m.name = 'fabFine'; m.receiveShadow = true; m.visible = NH_GFX.tier > 0; DECKS[k].group.add(m); FINE.push(m); F.fine[k] = m; });
+    ORDER.forEach(function (k) { var Q = F.signQ[k], P = [], N = [], U = [], I = []; if (!Q.length) return;
+      Q.forEach(function (q, i) { var c = q[0], cs = Math.cos(q[6]), sn = Math.sin(q[6]), hw = q[4] / 2, hh = q[5] / 2, u0 = c[0] / 512, u1 = (c[0] + c[2]) / 512, v1 = 1 - c[1] / 512, v0 = 1 - (c[1] + c[3]) / 512;
+        [[-1, 1, u0, v1], [1, 1, u1, v1], [-1, -1, u0, v0], [1, -1, u1, v0]].forEach(function (v) { P.push(q[1] + v[0] * hw * cs, q[2] + v[1] * hh, q[3] - v[0] * hw * sn); N.push(sn, 0, cs); U.push(v[2], v[3]); }); I.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4 + 2, i * 4 + 3, i * 4 + 1); });
+      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+      var m = new THREE.Mesh(g, F.signM); m.name = 'fabSigns'; DECKS[k].group.add(m); F.signMesh[k] = m; });
+    ORDER.forEach(function (k) { F.collAdded += DECKS[k].coll.length - F.coll0[k]; });
+    // ---- test hook: what was added, whether it is baked, and anything that stands where people walk
+    window.__fab = { skipped: function () { return F.skipped; },
+      stats: function () { var o = { collAdded: F.collAdded, texKB: Math.round(512 * 512 * 4 * 4 / 3 / 1024), brass: F.brass(), decks: {} }, nt = function (g) { return (g.index ? g.index.count : g.attributes.position.count) / 3; };
+        ORDER.forEach(function (k) { var it = F.items[k], baked = 0, tris = 0, own = 0, B = DECKS[k].bake; it.forEach(function (m) { if (m.__bku && m.__bku.live) baked++; tris += nt(m.geometry); });
+          if (B) for (var key in B.batches) { var b = B.batches[key]; if (b.mesh && b.parts.length && b.parts.every(function (p) { return p.m.__fab; })) own++; } // draw calls that exist only because of the dressing
+          o.decks[k] = { base: it.length, baked: baked, tris: tris + F.signs[k] * 2, ownBatches: own, signs: F.signs[k], signMesh: !!F.signMesh[k], fine: F.fineN[k], fineTris: F.fine[k] ? nt(F.fine[k].geometry) : 0, fineOn: !!(F.fine[k] && F.fine[k].visible) }; }); return o; },
+      // base pieces that reach into the walking width of a corridor (more than 0.45 m off its walls) or stand in a doorway, between ankle and head height
+      intrusions: function () { var out = []; F.boxes.forEach(function (b) { var D = DECKS[b[0]], top = Math.min(1.62, (D.wallH || D.H) - 0.3); if (b[4] < 0.1 || b[3] > top) return;
+        D.cors.forEach(function (c) { if (Math.min(c[2], c[3]) > 3.2) return; var x0 = c[0] + 0.45, x1 = c[0] + c[2] - 0.45, z0 = c[1] + 0.45, z1 = c[1] + c[3] - 0.45; if (b[1] < x1 && b[2] > x0 && b[5] < z1 && b[6] > z0) out.push(['corridor'].concat(b)); });
+        D.doorRuns.forEach(function (dr) { var r = dr.r, line = (r.line + 1) * CS; Object.keys(dr.open).forEach(function (c) { var a = +c * CS, x0 = r.h ? a : line - 0.3, x1 = r.h ? a + CS : line + 0.3, z0 = r.h ? line - 0.3 : a, z1 = r.h ? line + 0.3 : a + CS; if (b[1] < x1 - 0.02 && b[2] > x0 + 0.02 && b[5] < z1 - 0.02 && b[6] > z0 + 0.02) out.push(['doorway'].concat(b)); }); }); }); return out; } };
+  })();
+  // ================= end SHIP FABRIC AND DRESSING =================
   // ================= FRAME COST: what is not seen is not worked out; quality follows the frame rate =================
   // 1. World matrices. three.js walks every object in the scene every frame, drawn or not: five decks of fittings and
   //    sixty people of ~260 parts each. A hidden deck, a hidden person and a switched-off realistic body are skipped;
