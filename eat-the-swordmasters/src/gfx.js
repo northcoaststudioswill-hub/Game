@@ -186,7 +186,8 @@ export class Strands {
     }
   }
   // the usual curve, worked out without making anything: there are hundreds of these a frame
-  bez(i, a, b, c, d, r0, r1, pw = 1) {
+  // flat: how thick it is, for ribbons. end: close it off, softly
+  bez(i, a, b, c, d, r0, r1, pw = 1, flat = 1, end = 0) {
     const S = this.S,
       R = this.R,
       P = this.pos,
@@ -227,7 +228,10 @@ export class Strands {
       const bx = ty * az - tz * ay,
         by = tz * ax - tx * az,
         bz = tx * ay - ty * ax,
-        rr = r0 + (r1 - r0) * (pw === 1 ? u : Math.pow(u, pw)),
+        cap = end && s > S - 3 ? [0.05, 0.62, 0.9][S - s] : 1,
+        rr = (r0 + (r1 - r0) * (pw === 1 ? u : Math.pow(u, pw))) * cap,
+        rf = rr * flat,
+        tip = cap < 1 ? Math.sqrt(1 - cap * cap) : 0,
         o = (i * (S + 1) + s) * R * 3;
       for (let k = 0; k < R; k++) {
         const e = T[k * 2],
@@ -236,12 +240,12 @@ export class Strands {
           nx = ax * e + bx * n,
           ny = ay * e + by * n,
           nz = az * e + bz * n;
-        N[j] = nx;
-        N[j + 1] = ny;
-        N[j + 2] = nz;
-        P[j] = x + nx * rr;
-        P[j + 1] = y + ny * rr;
-        P[j + 2] = z + nz * rr;
+        N[j] = nx * cap + tx * tip;
+        N[j + 1] = ny * cap + ty * tip;
+        N[j + 2] = nz * cap + tz * tip;
+        P[j] = x + ax * e * rr + bx * n * rf;
+        P[j + 1] = y + ay * e * rr + by * n * rf;
+        P[j + 2] = z + az * e * rr + bz * n * rf;
       }
     }
   }
@@ -311,7 +315,7 @@ export class FX {
     this.scene = scene;
     this.N = 420;
     this.pt = [];
-    const g = new THREE.SphereGeometry(1, 6, 5);
+    const g = new THREE.IcosahedronGeometry(1, 1);
     this.im = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ toneMapped: false }), this.N);
     this.im.frustumCulled = false;
     this.im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

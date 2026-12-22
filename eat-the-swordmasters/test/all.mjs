@@ -75,7 +75,7 @@ const env = { GAME: pathToFileURL(path.join(tmp, 'index.html')).href },
   ],
   done = [];
 await Promise.all(
-  [0, 1, 2].slice(slow > 1 ? 1 : 0).map(async () => {
+  [0, 1, 2].slice(SLOW > 1 ? 1 : 0).map(async () => {
     for (let j; (j = jobs.shift());) done.push(await run(...j, env));
   }),
 );

@@ -192,6 +192,8 @@ export function follow(o, x, y, z, k, dt) {
   return o.p;
 }
 
+// how far down the ones round the mouth come: no two the same
+const MOUTH = [0.5, 0.36, 0.27, 0.33, 0.24, 0.46];
 // how much of you is holding itself up
 const st0 = (q) => (q.st === 'dead' ? 2.5 : q.st === 'hurt' ? 0.8 : q.sag || 0);
 // what people who are not in this file look like on you: id -> f(squid). squid.late holds what has to be moved every frame
@@ -244,9 +246,9 @@ export class Squid extends Rig {
       { step: 0.5 * S, T: 0.1, lift: 0.22, lead: 0.07, max: 4 },
     );
     this.fl = Array.from({ length: 6 }, tipLag);
-    this.scarf = this.strands(2, 8, 4, this.m(c.cloth, { shade: 0x9a1440 }));
+    this.scarf = this.strands(2, 22, 12, this.m(c.cloth, { shade: 0x9a1440 }));
     this.sl = [0, 1].map(() => [tipLag(), tipLag(), tipLag()]);
-    this.add(new THREE.TorusGeometry(0.4 * S, 0.13 * S, 8, 20), this.mats[this.mats.length - 1], {
+    this.collar = this.add(new THREE.TorusGeometry(0.4 * S, 0.12 * S, 10, 30), this.mats[this.mats.length - 1], {
       p: [0, 0.77 * S, 0.02],
       r: [PI / 2, 0, 0],
     });
@@ -266,6 +268,10 @@ export class Squid extends Rig {
     this.hd = V();
     this.dd = V();
     this.eatT = 0;
+  }
+  dispose() {
+    super.dispose();
+    this.goo.free();
   }
   setBlade(id) {
     if (this.bl === id) return;
@@ -430,45 +436,97 @@ export class Squid extends Rig {
         w.rotation.y = damp(this.wf || 0, f, 20, dt) * k;
         if (i) this.wf = damp(this.wf || 0, f, 20, dt);
       });
-    // legs: planted tentacles
+    // legs: planted tentacles, with the last of each lying on the floor and curling
     this.feet.update(q.x, q.z, this.a, this.v.x, this.v.z, dt);
     const a = this._a,
       b = this._b,
-      c = this._c;
+      low = q.low || 0,
+      duck = 1.28 * S - this.head.position.y, // the head comes down, and what grows out of it comes too
+      up = (q.y || 0) * 0.8,
+      drag = 0.02; // tips are late for everything
     this.feet.f.forEach((f, i) => {
       const an = ((i + 0.5) / 8) * TAU,
-        hx = sin(an) * 0.3 * S,
-        hz = cos(an) * 0.3 * S;
-      this.L(hx, 0.92 * S - (q.low || 0), hz, a);
-      this.L(hx * 2.7, 0.62 * S, hz * 2.7, b);
-      const tip = c.copy(f.p);
-      tip.y += 0.05 + (q.y || 0) * 0.8;
-      _w.set(f.p.x + (f.p.x - q.x) * 0.25, 0.02 + tip.y, f.p.z + (f.p.z - q.z) * 0.25);
-      _u.set(lerp(q.x, f.p.x, 0.9), 0.05 + tip.y, lerp(q.z, f.p.z, 0.9));
-      goo.limb(i, a, b, _u, _w, 0.2 * S, 0.045 * S, 0.8, f.t >= 1 ? 0.035 * S : 0);
+        sx = sin(an) * S,
+        cz = cos(an) * S,
+        dn = (y) => max(0.1, y * S - low * 0.85 - (duck - low) * 0.4);
+      goo.to(this.L(sx * 0.18, 0.98 * S - duck, cz * 0.18, a));
+      const rx = a.x,
+        rz = a.z;
+      goo.to(this.L(sx * 0.5, dn(0.9), cz * 0.5, a));
+      goo.to(this.L(sx * 0.82, dn(0.68), cz * 0.82, a));
+      const p = f.p;
+      let ox = p.x - q.x,
+        oz = p.z - q.z;
+      const l = hypot(ox, oz) || 1,
+        lift = f.t < 1 ? sin(f.t * PI) : 0,
+        // each side curls its own way, and never quite the same
+        w = (sin(an) > 0 ? -1 : 1) * S,
+        c = (1 + 0.16 * sin(t * 1.7 + i * 2.1)) * S,
+        vx = this.v.x * drag,
+        vz = this.v.z * drag;
+      ox /= l;
+      oz /= l;
+      const put = (o, s, y, k) =>
+        goo.at(p.x + ox * o * c - oz * s * w - vx * k, p.y + up + y * S - lift * 0.1 * k, p.z + oz * o * c + ox * s * w - vz * k);
+      put(-0.13, 0, 0.27, 0);
+      put(0.0, 0, 0.075, 0);
+      put(0.17, 0.02, 0.05, 0.6);
+      put(0.31, 0.09, 0.045, 1);
+      put(0.36, 0.22, 0.06, 1.4);
+      put(0.25, 0.3, 0.09, 1.6);
+      put(0.15, 0.24, 0.115, 1.6);
+      put(0.19, 0.16, 0.115, 1.6);
+      goo.vine(i, 0.2 * S, 0.02 * S, rx - q.x, 0.35, rz - q.z);
     });
-    // face tentacles
+    // the ones round the mouth
     for (let i = 0; i < 6; i++) {
-      const k = (i - 2.5) / 2.5;
-      this.L(k * 0.3 * S, (1.05 - abs(k) * 0.02) * S - (q.low || 0), (0.5 - abs(k) * 0.16) * S, a);
-      const w = sin(t * 3 + i * 1.3) * 0.08;
+      const k = (i - 2.5) / 2.5,
+        side = k < 0 ? -1 : 1,
+        long = MOUTH[i],
+        w = sin(t * 2.3 + i * 1.3) * 0.05;
+      goo.to(this.L(k * 0.24 * S, 1.06 * S - duck, (0.34 - abs(k) * 0.1) * S, a));
+      goo.to(this.L(k * 0.36 * S, 0.96 * S - duck, (0.58 - abs(k) * 0.17) * S, a));
       if (st === 'eat' && q.eatPos) {
+        // out, over, and round whoever it is
         const u = clamp(q.t / 0.16, 0, 1),
-          r = u * (q.t > 0.42 ? max(0, 1 - (q.t - 0.42) / 0.16) : 1);
-        this.L(k * 0.5, 0.5, 0.8, b);
-        _w.set(q.eatPos.x + cos(i * 2.1) * 0.45, 1 + sin(i * 2.1) * 0.4, q.eatPos.z + sin(i * 3) * 0.4);
+          r = u * (q.t > 0.42 ? max(0, 1 - (q.t - 0.42) / 0.16) : 1),
+          E = q.eatPos,
+          tp = this.fl[i];
+        this.L(k * 0.5 * S, 0.5 * S, 0.8 * S, b);
+        _w.set(E.x, 1 + 0.35 * sin(i * 2.1), E.z);
         _u.lerpVectors(b, _w, r);
-        follow(this.fl[i], _u.x, _u.y, _u.z, 40, dt);
-        this.L(k * 1.1 * S, 1.6 * S, 0.9 * S, b);
-        goo.limb(8 + i, a, b, _u.lerpVectors(b, this.fl[i].p, 0.6), this.fl[i].p, 0.11 * S, 0.06 * S);
+        follow(tp, _u.x, _u.y, _u.z, 40, dt);
+        goo.to(this.L(k * 0.95 * S, 1.35 * S, 0.8 * S, b));
+        b.lerp(tp.p, 0.55);
+        b.y += 0.25 * r;
+        goo.to(b);
+        const g0 = atan2(q.x - E.x, q.z - E.z) + side * (0.7 + 0.3 * abs(k)),
+          R = 0.14 + 0.38 * r;
+        for (let j = 0; j < 5; j++) {
+          const g = g0 + side * j * 0.62;
+          goo.at(tp.p.x + sin(g) * R, tp.p.y - j * 0.05, tp.p.z + cos(g) * R);
+        }
+        goo.vine(8 + i, 0.125 * S, 0.02 * S, side * 0.2, 0.3, 1);
         continue;
       }
-      this.L((k * 0.52 + w) * S, (0.36 + 0.08 * sin(t * 2.2 + i * 2)) * S, (0.72 - abs(k) * 0.2 + w * 0.6) * S, b);
-      const tp = follow(this.fl[i], b.x, b.y, b.z, 11, dt);
-      this.L(k * 0.42 * S, 0.78 * S, 0.82 * S, b);
-      _u.lerpVectors(b, tp, 0.55);
-      _u.y -= 0.1;
-      goo.limb(8 + i, a, b, _u, tp, 0.105 * S, 0.034 * S, 0.8);
+      const s0 = sin(this.a),
+        c0 = cos(this.a);
+      this.L((k * 0.56 + w) * S, max(0.09, long * S - low * 0.6), (0.76 - abs(k) * 0.24 + w * 0.6) * S, b);
+      const tp = follow(this.fl[i], b.x, b.y, b.z, 11, dt),
+        // a little hook at the end, outwards, opening and closing
+        hook = (0.12 + 0.02 * sin(t * 1.9 + i * 1.7)) * S,
+        curl = (o, y, z) =>
+          goo.at(tp.x + side * o * hook * c0 + z * hook * s0, tp.y + y * hook, tp.z - side * o * hook * s0 + z * hook * c0);
+      goo.to(this.L(k * 0.46 * S, 0.78 * S - duck * 0.7, (0.76 - abs(k) * 0.2) * S, b));
+      b.lerp(tp, 0.6);
+      goo.to(b);
+      curl(0, 0.35, 0);
+      curl(0.25, -0.45, 0.2);
+      curl(1.0, -0.6, 0.5);
+      curl(1.55, 0.15, 0.6);
+      curl(1.1, 0.75, 0.5);
+      curl(0.55, 0.45, 0.4);
+      goo.vine(8 + i, 0.125 * S, 0.018 * S, s0, 0.25, c0);
     }
     // sword
     let k = 24;
@@ -530,23 +588,38 @@ export class Squid extends Rig {
       k = 14;
     }
     this.hold(this.sword, h, d, dt, k);
-    this.L(0.4 * S, 1.0 * S, 0.12 * S, a);
-    this.L(0.85 * S, 1.15 * S, 0.1 * S, b);
-    _u.copy(this.sword.position).addScaledVector(_y.set(0, 1, 0).applyQuaternion(this.sword.quaternion), -0.55);
-    _w.copy(this.sword.position).addScaledVector(_y, -0.1);
-    goo.limb(14, a, b, _u, _w, 0.14 * S, 0.075 * S);
-    this.L(-0.4 * S, 1.0 * S, 0.12 * S, a);
-    this.L(-0.85 * S, 1.05 * S, 0.1 * S, b);
+    // one arm out of the shoulder and three times round the handle
+    goo.to(this.L(0.16 * S, 1.02 * S - duck * 0.9, 0.04 * S, a)).to(this.L(0.44 * S, 1.06 * S - duck * 0.9, 0.07 * S, a));
+    this.L(0.8 * S, 1.02 * S - low * 0.8, 0.02 * S, b);
+    b.lerp(this.sword.position, 0.25);
+    b.y += 0.08 * S;
+    goo
+      .to(b)
+      .grip(this.sword, b)
+      .vine(14, 0.15 * S, 0.03 * S, a.x - q.x, 0.8, a.z - q.z);
+    goo.to(this.L(-0.16 * S, 1.02 * S - duck * 0.9, 0.04 * S, a)).to(this.L(-0.44 * S, 1.06 * S - duck * 0.9, 0.07 * S, a));
+    this.L(-0.8 * S, 1.0 * S - low * 0.8, 0.06 * S, b);
     if (this.sword2.visible) {
       this.L(-0.85 * S, (0.8 + 0.05 * sin(t * 2)) * S, 0.25 * S, this.sword2.position);
       this.sword2.quaternion.setFromEuler(
         _e.set(1.9 + 0.1 * sin(t * 2), this.a, st === 'atk' ? (q.c && q.c.flip ? -1.3 : 0.2) : 0.5, 'YXZ'),
       );
-      _w.copy(this.sword2.position);
-    } else if (st === 'guard') this.L(-0.35, 1.0, 0.85, _w);
-    else this.L(-0.62 * S, (0.45 + 0.05 * sin(t * 2 + 1)) * S, 0.42 * S, _w);
-    _u.lerpVectors(b, _w, 0.6);
-    goo.limb(15, a, b, _u, _w, 0.14 * S, 0.055 * S);
+      b.lerp(this.sword2.position, 0.25);
+      goo.to(b).grip(this.sword2, b);
+    } else {
+      // the other has nothing to hold, and curls
+      const g = st === 'guard',
+        y = (g ? 1.0 : 0.6 + 0.05 * sin(t * 2 + 1)) * S - low * 0.4,
+        r = (0.13 + 0.015 * sin(t * 1.3)) * S;
+      goo.to(b).to(this.L(-0.92 * S, lerp(0.84 * S, y, g ? 0.7 : 0.2), 0.24 * S, _w));
+      for (let j = 0; j < 6; j++) {
+        const e = 0.5 - j * 1.05,
+          R = r * (1.35 - j * 0.16);
+        goo.to(this.L(-0.8 * S + cos(e + PI) * R, y + sin(e + PI) * R + 0.02 * j, (g ? 0.62 : 0.4) * S + j * 0.02 * S, _w));
+      }
+    }
+    goo.vine(15, 0.15 * S, 0.025 * S, a.x - q.x, 0.8, a.z - q.z);
+    this.collar.position.y = 0.77 * S - low * 0.62;
     goo.web();
     goo.drawHead(dt, this.head);
     goo.strings(dt);
@@ -555,14 +628,14 @@ export class Squid extends Rig {
     for (let i = 0; i < 2; i++) {
       const s = i ? 1 : -1,
         L = this.sl[i];
-      this.L(0.2 * s * S, 0.92 * S, -0.35 * S, a);
+      this.L(0.2 * s * S, 0.86 * S - low * 0.6, -0.36 * S, a);
       let px = a;
       for (let j = 0; j < 3; j++) {
         const wv = sin(t * 5 - j * 1.2 + i * 2) * 0.08 * (j + 1);
-        this.L((0.22 + 0.13 * j) * s * S + wv, (0.72 - j * 0.16) * S, (-0.65 - j * 0.42) * S, b);
+        this.L((0.22 + 0.13 * j) * s * S + wv, max(0.06, (0.72 - j * 0.16) * S - low * 0.6), (-0.65 - j * 0.42) * S, b);
         follow(L[j], b.x, b.y, b.z, 16 - j * 4, dt);
       }
-      this.scarf.bez(i, a, L[0].p, L[1].p, L[2].p, 0.1 * S, 0.13 * S);
+      this.scarf.bez(i, a, L[0].p, L[1].p, L[2].p, 0.085 * S, 0.16 * S, 1, 0.34, 1);
     }
     this.scarf.done();
     if (this.late) for (const f of this.late) f(q, dt);
