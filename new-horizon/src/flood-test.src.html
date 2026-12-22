@@ -4442,7 +4442,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       for (var i = 0; i < N3_KINDS.length; i++) { var k = N3_KINDS[i]; if (k === last) continue; acc += N3_W[k]; if (r < acc) { kind = k; break; } }
       try { localStorage.setItem('nh.lastKind', kind); } catch (e) {} }
     RUN.kind = kind;
-    var P = RUN.n3 = { kind: kind, hold: [16, 26], deadLim: 40, fillBig: 0.5, quietK: 1, crushP: 0.4, engAt: T_START + n3Rnd(50, 160), breakAt: null, fires: [], gust: 0, boatShift: 0 };
+    var P = RUN.n3 = { kind: kind, hold: [16, 26], deadLim: 40, fillBig: 0.5, quietK: 1, crushP: 0.65, engAt: T_START + n3Rnd(50, 160), breakAt: null, fires: [], gust: 0, boatShift: 0 };
     var mins = function (a, b) { RUN.minutes = n3Rnd(a, b); RUN.pace = (470 - T_START) / (RUN.minutes * 60) * (EASY() ? 0.8 : 1); };
     var brk = function (a, b) { var b0 = BREAK; BREAK = Math.round(n3Rnd(a, b)); if (RUN.domeT != null) RUN.domeT += BREAK - b0; };
     var want2 = function (k, p, t) { if (!RUN.pieces2.some(function (q) { return q.k === k; })) RUN.pieces2.push({ k: k, t: t, p: p }); };
@@ -4452,12 +4452,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       // And somewhere past the middle, once, everything gives at the same moment.
       mins(12.6, 15); RUN.floodK = n3Rnd(1.08, 1.18); RUN.chaos = n3Rnd(0.5, 0.7); brk(398, 410); RUN.bombN = rndOf([1, 1, 2]); RUN.surges = RUN.surges.slice(0, 1);
       RUN.pieces2 = RUN.pieces2.slice(0, 2); RUN.powerAt = T_START + n3Rnd(120, 200); RUN.wanderers = Math.min(0.7, (RUN.wanderers || 0.3) + 0.15);
-      P.breakAt = midT(0.45, 0.8); P.hold = [24, 38]; P.deadLim = 46; P.fillBig = 0.22; P.quietK = 1.6; P.crushP = 0.25; P.engAt = T_START + n3Rnd(40, 90); P.boatShift = -12;
+      P.breakAt = midT(0.45, 0.8); P.hold = [24, 38]; P.deadLim = 46; P.fillBig = 0.22; P.quietK = 1.6; P.crushP = 0.4; P.engAt = T_START + n3Rnd(40, 90); P.boatShift = -12;
     } else if (kind === 'fast') {
       // short and violent: the water outruns everyone, more devices, more of everything, no time to think
       mins(8, 9.4); RUN.floodK = n3Rnd(0.84, 0.9); RUN.chaos = n3Rnd(1.25, 1.5); brk(362, 374); RUN.bombN = rndOf([3, 4, 4, 5]);
       RUN.surges = [0, 1, 2].map(function (i) { return T_START + 30 + i * 60 + Math.random() * 40; }); want2('tilt', 0.9, midT(0.2, 0.7)); want2('boatEarly', 0.8, n3Rnd(215, 300));
-      P.hold = [9, 15]; P.deadLim = 28; P.fillBig = 0.75; P.quietK = 0.6; P.crushP = 0.6;
+      P.hold = [9, 15]; P.deadLim = 28; P.fillBig = 0.75; P.quietK = 0.6; P.crushP = 0.8;
     } else if (kind === 'fire') {
       // more fire than water: the devices were incendiary as much as anything. Rooms catch, corridors fill with smoke and steam.
       mins(9.5, 13.5); RUN.floodK = n3Rnd(1.02, 1.12); RUN.bombN = rndOf([4, 4, 5]); RUN.rushP = 0.12;
@@ -4471,10 +4471,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     } else if (kind === 'storm') {
       // weather: seas over the rail, lightning, a boat hung up in its falls, a davit that will not hold
       mins(9, 13); RUN.weather = 'storm'; RUN.listK = Math.min(1.3, (RUN.listK || 1) + 0.12); if (!RUN.ev.davit) { RUN.ev.davit = true; if (RUN.pieces.indexOf('davit') < 0) RUN.pieces.push('davit'); }
-      want2('boatEarly', 0.7, n3Rnd(215, 300)); P.gust = 1; P.crushP = 0.45;
+      want2('boatEarly', 0.7, n3Rnd(215, 300)); P.gust = 1;
     } else if (kind === 'list') {
       // she leans, hard and early. Past twelve degrees the boats on the high side lie against the hull and cannot go down it.
-      mins(9, 13.5); RUN.listK = RUN.sink === 'roll' ? n3Rnd(1, 1.08) : n3Rnd(1.27, 1.4); P.crushP = 0.5;
+      mins(9, 13.5); RUN.listK = RUN.sink === 'roll' ? n3Rnd(1, 1.08) : n3Rnd(1.27, 1.4); P.crushP = 0.7;
     }
     if (kind !== 'plain' || !off) {
       N3_PIECES.forEach(function (k) {
@@ -4489,7 +4489,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function n3Free() { var E = G.ezra; return !G.climb && !G.changing && !G.cine && !G.cap && !E.sw && !G.bmFight && !E.m.rd; }
   function n3Held() { return !!(N3 && N3.on && (N3.hold > 0 || N3.rt - N3.rawBig < 3)); }
   // the timeline: everything that happened tonight, in order. big = a beat that should be followed by room to breathe
-  function n3Log(k, big, text) { if (!N3) return; if (big && k !== 'theBreak' && N3.rt < (N3.breakUntil || 0)) big = false; if (big && (k === 'shock' || k.slice(0, 5) === 'dark:') && N3.rt - N3.lastBig < 8) big = false; // the tail of the beat before it, not a new one
+  function n3Log(k, big, text) { if (!N3) return; if (big && k !== 'theBreak' && N3.rt < (N3.breakUntil || 0)) big = false; if (big && (k === 'shock' || k === 'surge' || k.slice(0, 5) === 'dark:') && N3.rt - N3.lastBig < (k === 'surge' ? 14 : 8)) big = false; // the tail of the beat before it, not a new one
     N3.log.push({ k: k, t: G.t, rt: +N3.rt.toFixed(1), big: !!big, text: text || '' }); N3.lastAny = N3.rt; if (big) n3Hold(1); N3.pend = null; }
   function n3Hold(power) {
     N3.lastBig = N3.rt; N3.bigs++; N3.tension = Math.min(1, N3.tension + 0.35 * power + 0.15); if (!N3.on) return;
@@ -4504,7 +4504,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if ((G.bombsGone || 0) > W.bombs) { W.bombs = G.bombsGone; var lb = null; BOMBS.forEach(function (b) { if (b.fate === 'blew' && (!lb || b.blewAt > lb.blewAt)) lb = b; }); var here = lb && lb.dk === E.deck && Math.hypot(lb.x - E.x, lb.z - E.z) < 26; n3Log('blast', here, here ? 'A device went off close to you, on the ' + deckLabel(E.deck) + '.' : ''); }
     for (k in N2.pieces) if (N2.pieces[k] !== W.n2[k]) { W.n2[k] = N2.pieces[k]; var l2 = null; N2.log.forEach(function (l) { if (l.k === k) l2 = l; }); n3Log(k, k !== 'powerRoom' && (k !== 'boatEarly' || E.deck === 'A'), l2 ? l2.text : ''); }
     for (k in DIR.used) if (!W.dir[k]) { W.dir[k] = 1; var dn = k.slice(0, -1); if (N3_DIR_TEXT[dn]) n3Log('dir:' + dn, true, N3_DIR_TEXT[dn]); }
-    ORDER.forEach(function (dk) { var po = !!DECKS[dk].powerOut; if (po && !W.pow[dk]) n3Log('dark:' + dk, dk === E.deck, dk === E.deck ? 'The lights died on the ' + deckLabel(dk) + '.' : ''); W.pow[dk] = po; });
+    if (G.lurchT != null && W.lt != null && G.lurchT > W.lt + 5) { var la = N3.lastAny, pd = N3.pend; n3Log('lurch', false, ''); N3.lastAny = la; N3.pend = pd; } W.lt = G.lurchT; // the lurch timer was wound again: she lurched
+    var sn = 0; SURGE.forEach(function (S2) { if (S2.dk === E.deck) sn++; }); if (sn > W.surge && N3.pend) n3Log('surge', true, 'A surge of water came along the ' + deckLabel(E.deck) + ' at you.'); W.surge = sn;
+    ORDER.forEach(function (dk) { var po = !!DECKS[dk].powerOut; if (po && !W.pow[dk] && N3.rt > 2) n3Log('dark:' + dk, dk === E.deck, dk === E.deck ? 'The lights died on the ' + deckLabel(dk) + '.' : ''); W.pow[dk] = po; });
     for (k in G.evDone) if (!W.ev[k]) { W.ev[k] = 1; n3Log('ev:' + k, k === 'brk' || (k === 'chand' && E.deck === 'B') || (k === 'fire' && E.deck === 'B'), N3_EV_TEXT[k] || ''); }
     if (WX.cw && !W.cw) n3Log('corridorWave', true, 'A wave came down the corridor.'); W.cw = !!WX.cw;
     if (G.domeDone && !W.dome) { W.dome = 1; n3Log('dome', E.deck === 'A' || E.deck === 'B', 'The glass dome over the ballroom came down.'); }
@@ -4673,7 +4675,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   // a storm night on the boat deck: now and then a sea comes over the weather rail
   function n3GustTick(dt) {
-    var E = G.ezra; if (E.deck !== 'A' || G.cine || steepness(G.t) > 0 || (N3.gustT -= dt) > 0) return; N3.gustT = 20 + Math.random() * 22;
+    var E = G.ezra; if (E.deck !== 'A' || G.cine || G.t > BREAK + 15 || (N3.gustT -= dt) > 0) return; N3.gustT = 20 + Math.random() * 22;
     for (var i = 0; i < 5; i++) splash('A', E.x + lookRnd(5), 1.5 + Math.random() * 1.5, Math.round(10 + 14 * lookRate()), 2.2);
     G.shake = Math.max(G.shake, 0.5); hiss(); N3.gustPush = 0.7; N3.gusts++; if (E.z < 5) G.warm = Math.max(0, (G.warm == null ? 1 : G.warm) - 0.05);
     G.ents.forEach(function (e) { if (alive(e) && e.deck === 'A' && !e.carried && !e.m.rd && e.z < 4.5 && Math.abs(e.x - E.x) < 9 && Math.random() < 0.3) knockDown(e, 0, 2.2, 2, 2); });
@@ -4693,7 +4695,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function night3Setup() {
     N3 = { on: !!(RUN.n3 && RUN.n3.on) && !TUT, rt: 0, tension: 0, peak: 0, hold: 0, lastBig: -99, rawBig: -99, lastAny: 0, bigs: 0, quiets: 0, fills: 0, log: [], pend: null, quietAt: null, quietUsed: {}, staged: {}, wT: 0, flare: 0, flareRed: false, flareWas: false,
       fl: null, rk: null, st: null, dr: null, sl: null, foul: null, flick: null, hung: null, firesLit: 0, gusts: 0, gustT: 12, gustPush: 0, crushT: 20, deferred: 0,
-      w: { bombs: 0, n2: {}, dir: {}, pow: {}, ev: {}, cw: false, dome: 0, seen: 0, met: 0, fam: 0, boats: {} } };
+      w: { bombs: 0, n2: {}, dir: {}, pow: {}, ev: {}, cw: false, dome: 0, seen: 0, met: 0, fam: 0, boats: {}, surge: 0, lt: null } };
     G.engStopped = false; if (TUT || !RUN.n3) return;
     var sh = RUN.n3.boatShift; if (sh) BOATS.forEach(function (b) { b.time = Math.max(T_START + 18, b.time + sh); });
     N3.crush = Math.random() < RUN.n3.crushP;
@@ -4726,11 +4728,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       N3.fills++; N3.lastAny = N3.rt - P.deadLim + 9; var soon = null;
       (RUN.pieces3 || []).concat(RUN.pieces2 || []).forEach(function (q) { if (!soon && !q.done && !q.skip && !q.rolled && q.t > G.t && q.t < G.t + 50) soon = q; });
       // the water first, when it is close: the owner's game is the flood, so the gap is filled by the sea when it can be
-      var ed3 = E.deck !== 'A' && G.t > T_START + 20 ? waterEdge(E.deck, G.t) : null, nearW = ed3 && Math.abs(ed3.x - E.x) < 28;
+      var ed3 = E.deck !== 'A' && G.t > T_START + 20 ? waterEdge(E.deck, G.t) : null, nearW = ed3 && Math.abs(ed3.x - E.x) < 28 && depthAt(E.deck, E.x, G.t, E.z) < 0.6 && G.breath > 0.6;
       if (nearW && Math.random() < 0.45) { spawnSurge(E.deck, ed3.x - ed3.dir * 3, ed3.dir, 0.9); n3Log('surge', true, 'The water came along the ' + deckLabel(E.deck) + ' after you in a surge.'); }
       else if (soon && Math.random() < 0.7) soon.t = G.t;
       else if (E.deck !== 'A' && Math.random() < P.fillBig && G.t > T_START + 20) spectacle(actAt(G.t));
-      else if (!n3Quiet()) { if (E.deck !== 'A' && G.t > T_START + 20) spectacle(actAt(G.t)); }
+      else if (!n3Quiet()) { if (E.deck !== 'A' && G.t > T_START + 20) spectacle(actAt(G.t)); else G.lurchT = Math.min(G.lurchT == null ? 99 : G.lurchT, 0.05); } // on the boat deck, when the night has run out of small things: she lurches
     }
   }
   // drawn things: the rocket's light over the boat deck and in the portholes; a dead deck's lamps flickering back
