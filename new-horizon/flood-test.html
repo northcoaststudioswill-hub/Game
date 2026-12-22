@@ -5478,7 +5478,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (!e.carried) m.fig.rotation.z = 0;
         if (e.talkT > 0 && !swimming && e.state !== 'panic' && e.state !== 'trapped' && !e.carrying) NH_PEOPLE.gesture(m, t, 1);
     if (e.id === 'isolde' && e.state === 'idle' && !swimming) { m.armL.rotation.x = -1.2 - Math.sin(t * 1.3) * 0.3; m.armR.rotation.x = -1.6 - Math.cos(t * 1.1) * 0.3; m.armL.rotation.z = -0.5; m.armR.rotation.z = 0.5; }
-    if (e.state === 'direct' && e.pointAt) { var pa2 = Math.atan2(e.pointAt[0] - e.x, e.pointAt[1] - e.z); NH_PEOPLE.turn(m, pa2 + 0.9, 1 / 30); m.armR.rotation.set(-1.45 + Math.sin(t * 3) * 0.15, 0, 0.65); m.elbowR.rotation.x = -0.1; m.armL.rotation.set(-0.6 - Math.abs(Math.sin(t * 2.4)) * 0.8, 0, -0.5); }
+    if (e.state === 'direct' && e.pointAt) { var pa2 = Math.atan2(e.pointAt[0] - e.x, e.pointAt[1] - e.z); NH_PEOPLE.turn(m, pa2 - 0.65, 1 / 30); m.armR.rotation.set(-1.45 + Math.sin(t * 3) * 0.15, 0, 0.65); m.elbowR.rotation.x = -0.1; m.armL.rotation.set(-0.6 - Math.abs(Math.sin(t * 2.4)) * 0.8, 0, -0.5); }
     if (e.fallT > 0 && !m.N) { m.fig.rotation.x = -1.35; m.fig.position.y = 0.18; return; } else if (m.fig.rotation.x < -1) m.fig.rotation.x = 0;
     var dHere = depthAt(e.deck, e.x, t), limpy = has(e, 'injured') || (has(e, 'elderly') && e.state !== 'panic');
     NH_PEOPLE.bend(m, sw, e.phase, { armsPosed: e.carrying || e.carried || e.child && (e.state === 'tag' || e.state === 'follow') || ['panic', 'pinned', 'trapped', 'direct'].indexOf(e.state) >= 0 || (e.id === 'isolde' && e.state === 'idle') || G.hugT > 0, look: e === G.ezra ? (focus ? { x: focus.x - e.x, y: 1.6, z: focus.z - e.z } : null) : (dist(e, G.ezra) < 6 ? { x: G.ezra.x - e.x, y: 1.6, z: G.ezra.z - e.z } : null), swim: swimming, speed: sp, dt: 1 / 60, wade: (e.carrying || e.state === 'pinned' || e.state === 'trapped' || e.child || e.talkT > 0) ? 0 : dHere, panic: e.state === 'panic', limp: limpy && sp > 0.2, lean: e.vary ? e.vary.lean : 0, elbow: swimming ? -0.5 : null });
@@ -7196,7 +7196,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     else if (kind === 'grief') { kneel(0.9 * k); NH_PEOPLE.emote(m, 'grief', t); }
     else if (kind === 'tend') { kneel(k); arms(-0.95 + Math.sin(t * 2.2) * 0.1, 0.16, -0.35); m.head.rotation.x += 0.4 * k; if (m.spine) m.spine.rotation.x += 0.35 * k; }
     else if (kind === 'comfort') { var kid = G.byId[e.comfort]; if (!kid || !alive(kid) || kid.deck !== e.deck || dist(kid, e) > 2 || kid.state !== 'idle') { e.comfort = null; return; } NH_PEOPLE.turn(m, Math.atan2(kid.x - e.x, kid.z - e.z), dt); kneel(0.95 * k); arms(-1.05, 0.3, -0.9); m.head.rotation.x += 0.2 * k; }
-    else if (kind === 'warden') { var pa = Math.atan2(sc.pointAt[0] - e.x, sc.pointAt[1] - e.z); NH_PEOPLE.turn(m, pa + 0.9, dt); m.armR.rotation.set(-1.45 + Math.sin(t * 3) * 0.15, 0, 0.65); m.elbowR.rotation.x = -0.1; m.armL.rotation.set(-0.6 - Math.abs(Math.sin(t * 2.4)) * 0.8, 0, -0.5); m.curlR = 0.6; m.shout = k; }
+    else if (kind === 'warden') { var pa = Math.atan2(sc.pointAt[0] - e.x, sc.pointAt[1] - e.z); NH_PEOPLE.turn(m, pa - 0.65, dt); m.armR.rotation.set(-1.45 + Math.sin(t * 3) * 0.15, 0, 0.65); m.elbowR.rotation.x = -0.1; m.armL.rotation.set(-0.6 - Math.abs(Math.sin(t * 2.4)) * 0.8, 0, -0.5); m.curlR = 0.6; m.shout = k; }
     else if (kind === 'brink') { NH_PEOPLE.emote(m, 'clasp', t); NH_PEOPLE.emote(m, 'fear', t); if (m.spine) m.spine.rotation.x -= 0.1 * k; m.legR.rotation.x += 0.25 * k; }
     else if (kind === 'stranded') { m.armL.rotation.set(-2.7 + Math.sin(t * 6) * 0.3, 0, 0.35); m.armR.rotation.set(-2.7 - Math.sin(t * 6) * 0.3, 0, -0.35); m.elbowL.rotation.x = m.elbowR.rotation.x = -0.3; m.shout = k; }
     else if (kind === 'gave') { m.armR.rotation.set(-2.3 + Math.sin(t * 2.5) * 0.2, 0, -0.2); m.elbowR.rotation.x = -0.5; m.armL.rotation.set(-0.4, 0, 0.3); m.elbowL.rotation.x = -1.2; }
@@ -7277,6 +7277,281 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   window.__people = { PP: function () { return PP; }, scene: ppScene, go: ppGo, tick: ppTick, notes: function () { var w = []; ppNotes(w); return w; }, stair: ppStair, talked: ppTalked, talkable: ppTalkable, blast: ppBlast,
     // headless nights for the tests: run the simulation without drawing, as fast as the machine allows
     sim: function (secs) { var dt = 0.05, n = Math.round(secs / dt); for (var i = 0; i < n && G.running && !G.over; i++) { G.breath = 1; G.warm = 1; G.t += dt * RUN.pace; update(dt); barkTick(dt); pleaTick(dt); syncMeshes(dt); G.ents.forEach(function (e) { if (e.m.rd || e.fallT > 0 || e.deck === G.ezra.deck) e.m.root.updateWorldMatrix(true, true); }); } return G.t; } };
+
+  // ================= MINDS: what each person believes, how they hold up, who they will not leave (agent/ai) =================
+  // A third layer over the brain and the people aboard, hung on the same kind of small wrappers. Three things:
+  //   belief   nobody knows the ship. A person knows a stair is shut only if they have seen it (within a few metres) or
+  //            been told. News passes when two people meet: an eyewitness is believed, hearsay less, a uniform by those
+  //            who defer to one; third-hand news can come out naming the wrong stair. Each night starts with a false
+  //            rumour or two, and a blast can start another. A person walks to the stair they BELIEVE is best; the
+  //            true route field is only used by people whose picture of this deck happens to be right.
+  //   nerve    four traits rolled per person per night (nerve, selflessness, deference, fitness) and one number that
+  //            moves: stress. Water, dark, a blast, a crush and being apart from your own push it up; a warden, an
+  //            officer, a steady stranger, your own people or a man who helped you bring it down. Stressed people
+  //            break and run, steady ones come back to themselves, a few plant their feet and talk a panic down,
+  //            some stop to pull a stranger off the floor.
+  //   ties     new pairs each night (a couple, friends, an old man and his carer) on top of the roster's families.
+  //            They walk hand in hand, wait at the foot of a stair, and will not get into a boat without the other.
+  // Cost: each person thinks about once a second, a few people per frame (mnTick). The only per-frame work is the pose
+  // of the few who are talking or holding hands. Off on calm test nights (nh.testSink) unless nh.testMinds is set, which
+  // also seeds its dice. nh.debugMinds=1 draws what the people near Ezra believe. Test hook: window.__minds.
+  var MN = { on: false }, MN_TEST = null, MN_DBG = false; try { MN_TEST = localStorage.getItem('nh.testMinds'); MN_DBG = localStorage.getItem('nh.debugMinds') === '1'; } catch (err) {}
+  var MN_TUNE = { see: 5, hear: 4, snap: 0.47, calmAt: 0.28, garble: 0.14, rumour: 0.75, bonds: 2 }; try { Object.assign(MN_TUNE, JSON.parse(localStorage.getItem('nh.testMindsTune') || '{}')); } catch (err) {}
+  function mnLive() { return !TUT && !PP_OFF && MN_TEST !== 'off' && (!RUN.forced || !!MN_TEST); }
+  function mnRng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function mnUp(S, dk) { var u = upFrom(dk); return !!u && !!S.at[u] && !!S.at[dk]; }
+  function mnOpen(S, dk) { return ppStairOk(S, dk) && !(S.id === 'S-G' && WX.pour); }
+  function mnShuffle(a, R) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  function mnSetup() {
+    var R = MN_TEST ? mnRng(20261222) : Math.random, ros = {}; window.NH_ROSTER.people.forEach(function (r) { ros[r.id] = r; });
+    MN = { on: true, now: 0, cur: 0, deckT: 0, dbgT: 0, rnd: R, deck: { A: [], B: [], C: [], D: [], E: [] }, blast: {}, bombs: {}, rum: [], bonds: [],
+      st: { told: 0, heard: 0, doubted: 0, corrected: 0, garbled: 0, falseHeard: 0, wrongWay: 0, snapped: 0, steadied: 0, anchors: 0, froze: 0, helped: 0, waited: 0, refused: 0, together: 0, ezraTold: 0, ezraReach: 0, ezraDoubted: 0, routed: 0 } };
+    var cl = function (v) { return Math.max(0.03, Math.min(0.97, v)); };
+    G.ents.forEach(function (e) {
+      var crew = (ros[e.id] || {}).group === 'crew', hero = e.moral === 'hero', cow = e.moral === 'coward';
+      e.mn = { crew: crew,
+        nerve: cl(0.5 + (R() - 0.5) * 0.5 + (has(e, 'calm') ? 0.25 : 0) - (has(e, 'panic') ? 0.3 : 0) + (crew ? 0.15 : 0) + (hero ? 0.2 : 0) - (e.child ? 0.2 : 0)),
+        self: cl(0.45 + (R() - 0.5) * 0.6 + (hero ? 0.3 : 0) - (cow ? 0.35 : 0) - (has(e, 'proud') ? 0.15 : 0) + (e.gallant ? 0.2 : 0) + (crew ? 0.1 : 0)),
+        defer: cl(0.55 + (R() - 0.5) * 0.6 - (has(e, 'proud') ? 0.3 : 0) + (e.child ? 0.2 : 0) - (e.side === 'doubt' ? 0.15 : 0)),
+        fit: cl(0.6 + (R() - 0.5) * 0.3 + (has(e, 'strong') || has(e, 'swimmer') ? 0.25 : 0) - (has(e, 'elderly') ? 0.3 : 0) - (has(e, 'injured') ? 0.3 : 0) - (e.child ? 0.15 : 0)),
+        stress: 0.08, bel: {}, next: R() * 1.2, last: 0, tellCd: 2 + R() * 6, stopT: 0, talk: null, handT: 0 };
+      // the crew were told the state of their own deck when the alarm went
+      if (crew) stairsOn(e.deck).forEach(function (S) { if (mnUp(S, e.deck)) e.mn.bel[e.deck + S.id] = mnOpen(S, e.deck) ? 2 : -2; });
+    });
+    // tonight's pairs: people with no one of their own aboard who are travelling together this crossing
+    var pool = mnShuffle(G.ents.filter(function (e) { return !e.family && !e.child && !e.leader && !e.mate && e.moral !== 'coward' && !e.warden && !e.shelter && !e.rrCaller && !e.director && !e.luggage && !e.sc && e.state === 'idle' && !(RUN.cast || {})[e.id] && !membersOf(e).length && ['amos', 'rafael', 'isolde'].indexOf(e.id) < 0; }), R);
+    MN.pool = pool.length;
+    var want = MN_TEST ? 3 : MN_TUNE.bonds + Math.floor(R() * 4);
+    var pair = function (pool) {
+      for (var i = 0; i < pool.length && MN.bonds.length < want; i++) { var a = pool[i]; if (a.mate) continue;
+        for (var j = i + 1, far = -1; j <= pool.length; j++) { if (j === pool.length) { if (far < 0 || (MN.apart || 0) >= 2) break; j = far; far = -2; } var b = pool[j]; if (b.mate) continue; if (b.deck !== a.deck && far !== -2) { if (far < 0) far = j; continue; }
+          var kind = has(a, 'elderly') !== has(b, 'elderly') ? 'carer' : (R() < 0.6 ? 'couple' : 'friend'); a.mate = b.id; b.mate = a.id; a.mn.bond = b.mn.bond = kind; MN.bonds.push([a.id, b.id, kind]);
+          if (far === -2) { MN.apart = (MN.apart || 0) + 1; break; }
+          if (dist(a, b) < 4) { var weak = has(a, 'elderly') ? a : has(b, 'elderly') ? b : (a.mn.nerve < b.mn.nerve ? a : b); weak.leader = (weak === a ? b : a).id; }
+          break; } }
+    };
+    pair(pool);
+    // the test switch always has pairs to work with
+    if (MN_TEST && MN.bonds.length < 2) pair(mnShuffle(G.ents.filter(function (e) { return !e.family && !e.child && !e.mate && !e.sc && !e.director && !membersOf(e).length && ['amos', 'rafael', 'isolde'].indexOf(e.id) < 0; }), R));
+    // tonight's rumours: a stair that is fine, and a few people on that deck who have heard it is not
+    var nr = MN_TEST ? 1 : (R() < MN_TUNE.rumour ? 1 : 0) + (R() < 0.3 ? 1 : 0), decks = mnShuffle(['B', 'C', 'D'], R);
+    for (var q = 0; q < decks.length && MN.rum.length < nr; q++) mnRumour(decks[q], null, 4 + Math.floor(R() * 3), 'night');
+  }
+  // a false story about one stair on one deck, planted in a few heads. Only where there is another way up to send them to.
+  function mnRumour(dk, near, n, src) {
+    var R = MN.rnd, ok = stairsOn(dk).filter(function (S) { return /^S-/.test(S.id) && mnUp(S, dk) && mnOpen(S, dk); }); if (ok.length < 2) return null;
+    var S = near ? ok.slice().sort(function (a, b) { return Math.hypot(a.at[dk][0] - near[0], a.at[dk][1] - near[1]) - Math.hypot(b.at[dk][0] - near[0], b.at[dk][1] - near[1]); })[0] : ok[Math.floor(R() * ok.length)];
+    if (MN.rum.some(function (r) { return r.dk === dk && r.id === S.id; })) return null;
+    var F = ppStairField(dk, S.id), cand = G.ents.filter(function (e) { return alive(e) && !e.family && !e.child && e.deck === dk && e.mn && !e.mn.crew && !(e.mn.bel[dk + S.id] > 2) && (!near || Math.hypot(e.x - near[0], e.z - near[1]) > 7) && Math.hypot(e.x - S.at[dk][0], e.z - S.at[dk][1]) > MN_TUNE.see + 4; });
+    var reach = F ? cand.filter(function (e) { return F[cellOf(e.x, e.z)] >= 0; }) : []; if (reach.length >= 2) cand = reach; // the people who could walk to that stair, where there are any
+    var who = mnShuffle(cand, R).sort(function (a, b) { return Math.hypot(a.x - S.at[dk][0], a.z - S.at[dk][1]) - Math.hypot(b.x - S.at[dk][0], b.z - S.at[dk][1]); }).slice(0, n); if (who.length < 2) return null;
+    who.forEach(function (e) { e.mn.bel[dk + S.id] = -1; e.mn.rum = 1; });
+    var r = { dk: dk, id: S.id, name: S.name, n: who.length, src: src, t: Math.round(G.t), misled: 0, first: who[0].id }; MN.rum.push(r); return r;
+  }
+  function mnTick(dt) {
+    if (!MN.on) { if (!PP.on) return; mnSetup(); }
+    var now = MN.now += dt, ents = G.ents, n = ents.length, k, done = 0, e, m;
+    if ((MN.deckT -= dt) <= 0) { MN.deckT = 0.5; var DL = MN.deck; DL.A.length = DL.B.length = DL.C.length = DL.D.length = DL.E.length = 0; for (k = 0; k < n; k++) { e = ents[k]; if (alive(e) && DL[e.deck]) DL[e.deck].push(e); } mnWorld(); mnEzraSees(); }
+    for (k = 0; k < 10 && done < 4; k++) { e = ents[MN.cur = (MN.cur + 1) % n]; m = e.mn; if (!m || m.next > now) continue; var el = Math.min(3, now - m.last); m.last = now; m.next = now + 0.8 + MN.rnd() * 0.4; done++; if (!e.family && alive(e)) mnThink(e, m, el); }
+    if (MN_DBG && (MN.dbgT -= dt) <= 0) { MN.dbgT = 0.12; mnDebug(); }
+  }
+  // blasts: everyone on that deck is shaken, and somebody decides the nearest stair must have gone with it
+  function mnWorld() {
+    for (var i = 0; i < BOMBS.length; i++) { var b = BOMBS[i]; if (!b.gone || MN.bombs[i]) continue; MN.bombs[i] = 1; MN.blast[b.dk] = MN.now;
+      if (b.dk !== 'A' && b.dk !== 'E' && MN.rnd() < 0.7) { var r = mnRumour(b.dk, [b.x, b.z], 3 + Math.floor(MN.rnd() * 2), 'blast'); if (r) ppSay(G.byId[r.first], ['That was the ' + r.name.toLowerCase() + '! It\'s gone!', 'The ' + r.name.toLowerCase() + ' went up with it. It must have.'], true, 16); } }
+  }
+  // what Ezra has seen for himself, so he can know a rumour for what it is when he hears one
+  function mnEzraSees() { var E = G.ezra, ss = stairsOn(E.deck), S = MN.ezSaw || (MN.ezSaw = {}); for (var i = 0; i < ss.length; i++) { var p = ss[i].at[E.deck]; if (Math.abs(p[0] - E.x) < 6 && Math.abs(p[1] - E.z) < 6 && mnUp(ss[i], E.deck)) S[E.deck + ss[i].id] = mnOpen(ss[i], E.deck) ? 1 : -1; } }
+  function mnFace(a, b, secs, role, pt, shut) { var m = a.mn, tk = m.talk || (m.talk = {}); tk.to = b.id; tk.until = MN.now + secs; tk.role = role; tk.pt = pt || null; tk.shut = !!shut; if (a.state === 'go' && !a.leader && depthAt(a.deck, a.x, G.t, a.z) < 0.35) m.stopT = secs * 0.75; }
+  // one person tells another what they believe about one stair. Returns true when the listener took it in.
+  function mnPass(T, Lr, dk, S, val) {
+    var R = MN.rnd, now = MN.now, tm = T.mn, lm = Lr.mn, st = MN.st, conf = Math.max(1, Math.abs(val) - 1), sign = val < 0 ? -1 : 1, eye = Math.abs(val) === 3, auth = tm.crew || !!T.warden || !!T.director, nm = S.name.toLowerCase();
+    tm.tellCd = now + 5 + R() * 4; lm.tellCd = now + 3 + R() * 2; st.told++;
+    mnFace(T, Lr, 2.4, 1, S.at[dk], sign < 0); mnFace(Lr, T, 2.4, 0);
+    var p = eye ? 0.88 : auth ? 0.3 + 0.65 * lm.defer : tm.ez === 1 ? 0.72 : 0.35 + 0.4 * (1 - lm.nerve) + 0.2 * lm.stress;
+    if (R() > p) { st.doubted++; lm.doubt = now; ppSay(Lr, ['Did you see it yourself?', 'Says who? I\'ll look for myself.', 'People are saying all sorts tonight.'], false); return false; }
+    // third-hand news loses its shape: the wrong stair gets named
+    var S2 = S; if (!eye && conf === 1 && R() < (T.state === 'panic' ? MN_TUNE.garble * 2 : MN_TUNE.garble)) { var alt = stairsOn(dk).filter(function (q) { return q !== S && /^S-/.test(q.id) && mnUp(q, dk) && Math.abs(lm.bel[dk + q.id] || 0) < 3; }); if (alt.length) { S2 = alt[Math.floor(R() * alt.length)]; st.garbled++; nm = S2.name.toLowerCase(); } }
+    var key = dk + S2.id, had = lm.bel[key] || 0, truth = mnOpen(S2, dk) ? 1 : -1, wasWrong = (had < 0 ? -1 : 1) !== truth;
+    lm.bel[key] = sign * conf; lm.from = T.id; st.heard++;
+    if (sign !== truth && MN.ezSaw && MN.ezSaw[key] === truth && !MN.ezHeard && ppNear(T, 9)) { MN.ezHeard = 1; think('That\'s not right. I came past the ' + nm + '. ' + (truth > 0 ? 'It\'s open.' : 'It\'s shut.') + ' Point them the right way.', true); }
+    if (sign !== truth) { st.falseHeard++; lm.rum = 1; for (var i = 0; i < MN.rum.length; i++) if (MN.rum[i].dk === dk && MN.rum[i].id === S2.id) MN.rum[i].n++; }
+    else if (wasWrong) { st.corrected++; lm.rum = 0; }
+    if ((tm.ez === 1 || tm.viaEz) && !lm.viaEz && lm.ez !== 1) { lm.viaEz = 1; st.ezraReach++; }
+    if (sign < 0 && Lr.pref === S2.id) Lr.pref = null;
+    ppSay(T, sign < 0 ? (eye ? ['The ' + nm + ' is gone. I saw it. Go round!', 'Not the ' + nm + '! I was just there!'] : auth ? ['Not the ' + nm + '. It\'s shut. Use another.'] : ['They say the ' + nm + ' is flooded.', 'Don\'t use the ' + nm + '. Somebody said it\'s blocked.'])
+      : (eye ? ['The ' + nm + ' is fine! I just came from it!', 'Who told you that? The ' + nm + ' is open. Go!'] : ['No, the ' + nm + ' is clear. I was told.']), sign < 0 && eye, 12);
+    return true;
+  }
+  // when two people meet: find one stair they disagree about and let the one who knows more speak
+  function mnTell(e, m, here, dk, ss) {
+    var R = MN.rnd, now = MN.now, len = here.length, st0 = Math.floor(R() * len), c = null, j, i;
+    for (j = 0; j < len; j++) { var o = here[(st0 + j) % len], om = o.mn; if (o === e || o.family || !om || om.tellCd > now || o.carried || o.fallT > 0 || Math.abs(o.x - e.x) > MN_TUNE.hear) continue; var os = o.state; if (os !== 'go' && os !== 'idle' && os !== 'panic' && os !== 'tag' && os !== 'scene' && os !== 'frozen') continue; if (Math.hypot(o.x - e.x, o.z - e.z) < MN_TUNE.hear) { c = o; break; } }
+    if (!c) return false; var cm = c.mn;
+    for (i = 0; i < ss.length; i++) { var S = ss[i]; if (!mnUp(S, dk)) continue; var key = dk + S.id, a = m.bel[key] || 0, b = cm.bel[key] || 0; if (!a && !b) continue;
+      var sa = a < 0 ? -1 : 1, sb = b < 0 ? -1 : 1; if (sa === sb) continue; var aa = Math.abs(a), ab = Math.abs(b);
+      if (a && (aa > ab || a === -3) && e.state !== 'frozen') return mnPass(e, c, dk, S, a);
+      if (b && (ab > aa || b === -3) && c.state !== 'frozen') return mnPass(c, e, dk, S, b); }
+    return false;
+  }
+  // distances for comparing stairs: the same fields the people aboard walk by, kept longer (choosing between stairs does not need a fresh one)
+  function mnField(dk, id) { var c = PP.sf && PP.sf[dk + id]; if (c && PP.clock - c.t <= 3) return c.F; var S = ppStair(id), p = S && S.at[dk]; if (!p) return null; var k = dk + id, m = (MN.sf || (MN.sf = {}))[k]; if (!m || MN.now - m.t > 9) m = MN.sf[k] = { F: bfs(DECKS[dk], [cellOf(p[0], p[1])]), t: MN.now + MN.rnd() * 2 }; return m.F; }
+  // which stair this person is walking to, from what they believe. Nothing to do when their picture of the deck is right.
+  function mnRoute(e, m, dk, ss) {
+    var i, S, wrong = false, key, b;
+    for (i = 0; i < ss.length; i++) { S = ss[i]; if (!mnUp(S, dk)) continue; b = m.bel[dk + S.id] || 0; if (mnOpen(S, dk) !== (b >= 0)) { wrong = true; break; } }
+    if (e.pref && !m.mine) { var pb = m.bel[dk + e.pref] || 0; if (pb < 0) { e.pref = null; } else return; } // sent by a warden, Ezra or habit: kept unless they now believe it is shut
+    if (!wrong) { if (m.mine) { e.pref = null; m.mine = 0; m.head = null; } m.noWay = 0; return; }
+    var c = cellOf(e.x, e.z), bestT = null, vT = 1e9, bestB = null, vB = 1e9;
+    for (i = 0; i < ss.length; i++) { S = ss[i]; if (!mnUp(S, dk)) continue; b = m.bel[dk + S.id] || 0; var open = mnOpen(S, dk); if (!open && b < 0) continue;
+      var F = mnField(dk, S.id), v = F ? F[c] : -1; if (v < 0) continue; if (open && v < vT) { vT = v; bestT = S; } if (b >= 0 && v < vB) { vB = v; bestB = S; } }
+    if (!bestB) { // every stair they know of is shut, as far as they know: after a few seconds they go and look for themselves
+      if (m.mine) { e.pref = null; m.mine = 0; m.head = null; }
+      m.noWay = (m.noWay || 0) + 1; if (m.noWay === 2) ppSay(e, ['Then how do we get UP?', 'Every stair? It can\'t be every stair.'], true);
+      if (m.noWay > 5) { m.noWay = 0; for (i = 0; i < ss.length; i++) { key = dk + ss[i].id; if (m.bel[key] < 0 && m.bel[key] > -3) m.bel[key] = 0; } ppSay(e, 'I\'m going to look for myself.', false); }
+      return; }
+    m.noWay = 0;
+    if (bestB === bestT) { if (m.mine) { e.pref = null; m.mine = 0; m.head = null; } return; } // wrong about a stair that does not matter from here
+    if (m.head !== bestB.id) { m.head = bestB.id; MN.st.routed++; if (m.rum && !m.misled) for (i = 0; i < MN.rum.length; i++) if (MN.rum[i].dk === dk && m.bel[dk + MN.rum[i].id] < 0) { MN.rum[i].misled++; m.misled = 1; } }
+    e.pref = bestB.id; m.mine = 1;
+  }
+  // about once a second, per person
+  function mnThink(e, m, el) {
+    var st = e.state; if (e.carried || e.m.rd || e.fallT > 0 || st === 'towed' || st === 'pinned' || st === 'trapped' || st === 'pocket' || st === 'hiding' || st === 'stairs' || e.stairGo || e.plea || e.tutHold) return;
+    var dk = e.deck, t = G.t, now = MN.now, d = depthAt(dk, e.x, t, e.z), here = MN.deck[dk], ss = stairsOn(dk), E = G.ezra, R = MN.rnd, S = MN.st, i, c, dd, key;
+    var dark = !!DECKS[dk].powerOut, nearE = E.deck === dk ? Math.hypot(E.x - e.x, E.z - e.z) : 99;
+    // ---- what they can see from here: the stairs
+    var seeR = (m.crew ? 9 : MN_TUNE.see) * (dark ? 0.6 : 1);
+    for (i = 0; i < ss.length; i++) { var St = ss[i], p = St.at[dk]; if (Math.abs(p[0] - e.x) > seeR || !mnUp(St, dk) || Math.hypot(p[0] - e.x, p[1] - e.z) > seeR) continue;
+      key = dk + St.id; var open = mnOpen(St, dk), was = m.bel[key] || 0; m.bel[key] = open ? 3 : -3;
+      if (!open && was >= 0) { (e.learned = e.learned || {})[St.id] = 1; var hadPref = e.pref === St.id; if (hadPref) e.pref = null;
+        if (m.head === St.id || was > 0 || hadPref) { S.wrongWay++; m.sawShut = now; m.tellCd = Math.min(m.tellCd, now + 0.5); ppSay(e, ['The ' + St.name.toLowerCase() + ' is shut! Back! Go back!', 'No way up here! Turn round!'], true, 14); } m.head = null; }
+      else if (open && was < 0) { if (e.learned) e.learned[St.id] = 0; m.rum = 0; m.tellCd = Math.min(m.tellCd, now + 0.5); ppSay(e, ['It\'s open! The ' + St.name.toLowerCase() + ' is OPEN!', 'Who said this was flooded? It\'s dry!'], true, 14); } }
+    // ---- what Ezra told them: believed by people he has done right by, less by the ones he shoved
+    if (!m.ez && (e.pointed || st === 'follow' || G.calmed[e.id] || G.pointedAt[e.id])) {
+      if (repOf(e) >= 0 || R() < 0.35) { m.ez = 1; S.ezraTold++; for (i = 0; i < ss.length; i++) if (mnUp(ss[i], dk) && Math.abs(m.bel[dk + ss[i].id] || 0) < 3) m.bel[dk + ss[i].id] = mnOpen(ss[i], dk) ? 2 : -2; m.rum = 0; }
+      else { m.ez = 2; S.ezraDoubted++; if (e.pointed && !e.pointRouted) { e.pointRouted = 1; ppSay(e, ['I\'m not going where YOU point.', 'You shoved me. Find someone else to order about.'], false); } } }
+    // ---- who is around them
+    var crowd = 0, calm = 0, panicN = 0, fallen = null;
+    for (i = 0; i < here.length; i++) { c = here[i]; if (c === e) continue; var ax = Math.abs(c.x - e.x); if (ax > 6) continue; dd = Math.hypot(ax, c.z - e.z); if (dd > 6) continue; var cs = c.state;
+      if (dd < 1.6) crowd++;
+      if (cs === 'direct' || (cs === 'scene' && c.sc && (c.sc.kind === 'warden' || c.sc.kind === 'steady')) || (c.id === 'noor' && cs === 'follow')) calm = 1;
+      else if ((cs === 'panic' || cs === 'frozen') && dd < 5) panicN++;
+      if (c.fallT > 0.8 && dd < 3.2 && !c.family) fallen = c; }
+    var L = leaderOf(e), own = e.mate ? G.byId[e.mate] : L, ownD = own && alive(own) ? (own.deck === dk ? Math.hypot(own.x - e.x, own.z - e.z) : 99) : -1;
+    if ((nearE < 5 && repOf(e) > 0) || (L && alive(L) && L.deck === dk && L.state !== 'panic' && Math.hypot(L.x - e.x, L.z - e.z) < 3) || st === 'follow') calm = 1;
+    // ---- stress
+    var bl = MN.blast[dk], tgt = Math.min(1, Math.max(0, d) / 1.3) * 0.55 + (dark ? 0.15 : 0) + (crowd >= 4 ? 0.25 : crowd >= 2 ? 0.08 : 0) + (listDeg(t) > 10 ? 0.1 : 0) + (t > BREAK - 40 ? 0.15 : 0) + (ownD > 10 ? 0.12 : 0) + Math.min(0.12, panicN * 0.04) + (bl != null && now - bl < 25 ? 0.35 * (1 - (now - bl) / 25) : 0) - (calm ? 0.3 : 0);
+    tgt = Math.max(0, Math.min(1, tgt)); m.stress += (tgt - m.stress) * Math.min(1, el * (tgt > m.stress ? 0.22 * (1.35 - m.nerve) : 0.1 * (0.5 + m.nerve)));
+    // ---- a scene of this section's own
+    if (st === 'scene') { var sc = e.sc, kd = sc && sc.kind; if (kd === 'steady') mnSteady(e, m, sc, here, d); else if (kd === 'waitboat') mnBoatWait(e, m, sc, d); return; }
+    if (st === 'panic') {
+      if (!m.wasP) { m.wasP = 1; m.stress = Math.max(m.stress, 0.5 + (1 - m.nerve) * 0.35); }
+      else if (m.stress < MN_TUNE.calmAt + 0.3 * m.nerve && d < 0.5 && R() < 0.3) { e.state = st = 'go'; m.wasP = 0; S.steadied++; m.cameBack = 1; ppSay(e, ['Stop. Stop. Think. The stairs.', 'Breathe. Walk. Just walk.'], false); }
+    } else m.wasP = 0;
+    if (st === 'go' && !e.leader && !e.warden && !e.director) {
+      if (m.stress > MN_TUNE.snap + 0.33 * m.nerve && R() < 0.25) { e.state = st = 'panic'; m.wasP = 1; S.snapped++; m.broke = (m.broke || 0) + 1; ppSay(e, ['I can\'t- let me THROUGH!', 'We\'re going to die down here!', 'Out of the way! OUT!'], true); }
+      else if (!e.child && m.nerve > 0.6 && m.self > 0.5 && panicN >= 1 && d < 0.4 && (m.anchorCd || 0) < now && R() < (panicN > 1 ? 0.6 : 0.3)) {
+        m.anchorCd = now + 50; S.anchors++; ppScene(e, 'steady', { max: 5 + R() * 4, n: 0 }); ppLog('steady', e); ppSay(e, ['Look at me. LOOK at me. Walk. Don\'t run.', 'Everybody stop shouting. There is time. Walk.', 'Eyes on me! We all go up together.'], false, 14); return; }
+    }
+    if ((st === 'go' || st === 'panic') && m.stress > 0.85 && m.nerve < 0.32 && !e.frozeOnce && d < 0.6 && R() < 0.2) { e.state = 'frozen'; e.frozeOnce = 1; e.frozeT = 4 + R() * 4; S.froze++; return; }
+    // ---- a stranger on the floor: some stop and pull them up, some step over
+    if (fallen && st === 'go' && !e.child && d < 0.6 && (m.helpCd || 0) < now) {
+      if (m.self > 0.5) { m.helpCd = now + 12; mnFace(e, fallen, 1.6, 2); m.stopT = 1.4; fallen.fallT = Math.min(fallen.fallT, 1.0); if (fallen.mn) fallen.mn.stress = Math.max(0, fallen.mn.stress - 0.2); S.helped++; ppLog('helpedUp', e, fallen); ppSay(e, ['Up. Up. I\'ve got you.', 'Give me your hand. On your feet.'], false); return; }
+      if (m.self < 0.3 && m.stress > 0.5 && R() < 0.3) { m.helpCd = now + 12; ppSay(e, ['Get up or get out of the way!', 'Not my problem. Not tonight.'], true); } }
+    // ---- their own person: wait at the foot of the stair, and no boat without them
+    if (st === 'go' && dk === 'A' && !m.boatDone && !e.mate && !L && d < 0.3) for (i = 0; i < here.length + (MN.deck.B ? MN.deck.B.length : 0); i++) { c = i < here.length ? here[i] : MN.deck.B[i - here.length]; if (c.leader === e.id && !c.carried && c.state !== 'follow' && (c.deck !== 'A' || Math.hypot(c.x - e.x, c.z - e.z) > 5)) { own = c; ownD = c.deck === 'A' ? Math.hypot(c.x - e.x, c.z - e.z) : 99; break; } }
+    if (st === 'go' && own && ownD !== -1 && own.state !== 'follow') {
+      if (dk !== 'A' && e.mate && !m.waited && ownD > 7 && ownD < 90 && d < 0.4 && m.self > 0.25 && depthAt(dk, own.x, t, own.z) < 0.8) { var atS = false; for (i = 0; i < ss.length; i++) if (mnUp(ss[i], dk) && Math.hypot(ss[i].at[dk][0] - e.x, ss[i].at[dk][1] - e.z) < 3) atS = true;
+        if (atS) { m.waited = 1; S.waited++; e.state = 'waitfor'; e.waitFor = own.id; e.waitT = 5 + m.self * 12; e.callT = 0.4; ppLog('waitStair', e, own); return; } }
+      if (dk === 'A' && !e.child && !m.boatDone && (m.boatCd || 0) < now && ownD > 5 && d < 0.3) { for (i = 0; i < BOATS.length; i++) { var bt = BOATS[i]; if (boatLoading(bt) && Math.hypot(bt.x - e.x, bt.z - e.z) < 5.5) {
+        if (!m.refused) { m.refused = 1; S.refused++; ppLog('boatWait', e, own, bt.name); } var up = ppStair('S-A').at.A, fw = ppStair('S-F').at.A, lk = Math.abs(up[0] - e.x) < Math.abs(fw[0] - e.x) ? up : fw;
+        ppScene(e, 'waitboat', { of: own.id, face: lk, boat: i }); ppSay(e, ['Not without ' + ppFirst(own) + '. I\'m not getting in without ' + ppFirst(own) + '.', 'No. ' + ppFirst(own) + ' is still down there.'], true, 14); return; } } }
+    }
+    // ---- which way, and what they pass on
+    if ((st === 'go' || st === 'panic') && !e.leader && dk !== 'A') { if (d < 0.6) mnRoute(e, m, dk, ss); else if (m.mine) { e.pref = null; m.mine = 0; m.head = null; } }
+    if (m.tellCd <= now && d < 0.9 && (st === 'go' || st === 'idle' || st === 'panic')) { if (!mnTell(e, m, here, dk, ss)) m.tellCd = now + 0.5; }
+  }
+  // someone steady, feet planted, talking a panic down
+  function mnSteady(e, m, sc, here, d) {
+    var R = MN.rnd, n = 0;
+    for (var i = 0; i < here.length; i++) { var c = here[i], cm = c.mn; if (c === e || !cm || c.family || Math.abs(c.x - e.x) > 5.5 || Math.hypot(c.x - e.x, c.z - e.z) > 5.5) continue; cm.stress = Math.max(0, cm.stress - 0.2);
+      if (c.state === 'panic' && !c.carried && R() < 0.5) { c.state = 'go'; cm.wasP = 0; cm.steadyBy = e.id; n++; } else if (c.state === 'frozen' && R() < 0.4) { c.state = 'go'; c.frozeT = 0; cm.steadyBy = e.id; n++; } }
+    sc.n += n; MN.st.steadied += n;
+    if (sc.t > sc.max || d > 0.5) { ppGo(e); return; }
+    if (R() < 0.3) ppSay(e, ['Slowly. One behind the other.', 'That\'s it. Keep hold of each other.', 'Nobody runs. Nobody gets left.'], false, 14);
+  }
+  // at the boats: not getting in without them
+  function mnBoatWait(e, m, sc, d) {
+    var R = MN.rnd, t = G.t, mt = G.byId[sc.of], any = BOATS.some(boatLoading);
+    if (!mt || mt.state === 'escaped') { m.boatDone = 1; ppGo(e); return; }
+    if (alive(mt) && mt.deck === 'A' && dist(mt, e) < 3.5) { m.boatDone = 1; if (mt.mn) mt.mn.boatDone = 1; MN.st.together++; e.hugT2 = mt.hugT2 = 1.3; ppLog('boatTogether', e, mt); ppGo(e);
+      if (!mt.leader && !mt.sc && (mt.state === 'go' || mt.state === 'panic') && !e.leader) { mt.leader = e.id; mt.state = 'tag'; } ppSay(e, [ppFirst(mt) + '! Here! Get in, get IN!', 'Thank God. Now. Both of us, now.'], true, 14); return; }
+    if (!any || d > 0.35 || t > BREAK - 8) { m.boatDone = 1; ppGo(e, !any); if (!any) ppLog('boatNever', e, mt); return; }
+    var b = BOATS[sc.boat], left = b && boatLoading(b) ? b.time - t : -1;
+    if (left < 7 || b.seats <= 1) {
+      if (m.self > 0.6 && !m.letGo && BOATS.some(function (q) { return q !== b && q.time > t + 12 && q.seats > 0; })) { m.letGo = 1; m.boatCd = MN.now + 10; ppLog('letBoatGo', e, mt, b ? b.name : ''); ppSay(e, ['Go! Don\'t wait for me. I\'m waiting for ' + ppFirst(mt) + '.', 'Take it down. I\'ll get the next one.'], true, 14); ppGo(e); }
+      else { m.boatDone = 1; ppLog('boatWithout', e, mt); ppSay(e, ['God forgive me. God forgive me.', ppFirst(mt) + ', I\'m sorry. I\'m so sorry.'], true, 14); ppGo(e); }
+      return; }
+    if (R() < 0.35) ppSay(e, [ppFirst(mt) + '! ' + ppFirst(mt).toUpperCase() + '! The boats!', 'Has anyone seen ' + ppFirst(mt) + '? Anyone?', 'One more minute. Please. One more minute.'], true, 14);
+  }
+  // ---- how it shows on the body
+  function mnHand(m, lx, fwd) { var a = lx > 0 ? m.armR : m.armL, el = lx > 0 ? m.elbowR : m.elbowL, sgn = lx > 0 ? 1 : -1; a.rotation.set(fwd, 0, sgn * 0.42); el.rotation.x = -0.3; if (lx > 0) m.curlR = 0.7; else m.curlL = 0.7; }
+  function mnPose(e, m, t, dt) {
+    var q = e.mn, now = MN.now, sc = e.sc, P = NH_PEOPLE;
+    if (e.state === 'scene' && sc) {
+      if (sc.kind === 'steady') { var w = Math.sin(t * 2.2) * 0.18; m.armL.rotation.set(-1.25 + w, 0, 0.5); m.armR.rotation.set(-1.25 + w, 0, -0.5); m.elbowL.rotation.x = m.elbowR.rotation.x = -0.35; m.curlL = m.curlR = 0; m.head.rotation.y = Math.sin(t * 1.1 + e.phase) * 0.5; m.shout = sc.k || 1; }
+      else if (sc.kind === 'waitboat') { var wv = Math.sin(t * 5); m.armR.rotation.set(-2.75 + wv * 0.2, 0, -0.25 + wv * 0.22); m.elbowR.rotation.x = -0.25; m.armL.rotation.set(-1.5, 0, -0.5); m.elbowL.rotation.x = -2.2; m.shout = 1; }
+      return; }
+    var tk = q.talk; if (tk && tk.until > now) { var o = G.byId[tk.to]; if (!o || o.deck !== e.deck) return; var left = tk.until - now;
+      if (tk.role === 1) { if (tk.pt && left > 1.1) { P.turn(m, Math.atan2(tk.pt[0] - e.x, tk.pt[1] - e.z) - 0.65, dt * 4); m.armR.rotation.set(-1.45 + Math.sin(t * 3) * 0.12, 0, 0.65); m.elbowR.rotation.x = -0.1; m.curlR = 0.6; }
+        else { P.turn(m, Math.atan2(o.x - e.x, o.z - e.z), dt * 4); P.gesture(m, t, 1); } if (tk.shut) m.head.rotation.y += Math.sin(t * 9) * 0.22; }
+      else if (tk.role === 0) { P.turn(m, Math.atan2(o.x - e.x, o.z - e.z), dt * 4); P.look(m, o.x, o.z, 1); }
+      else { P.turn(m, Math.atan2(o.x - e.x, o.z - e.z), dt * 4); if (m.spine) m.spine.rotation.x += 0.55; m.armL.rotation.set(-1.0, 0, 0.2); m.armR.rotation.set(-1.0, 0, -0.2); m.elbowL.rotation.x = m.elbowR.rotation.x = -0.4; m.head.rotation.x += 0.3; }
+      return; }
+    // hand in hand: an adult walking beside their own
+    if (e.state === 'tag' && e.leader && !e.child && !has(e, 'injured') && !has(e, 'elderly')) { var L = G.byId[e.leader];
+      if (L && L.mn && L.deck === e.deck && !L.carrying && L.state !== 'panic' && !L.sc) { var dx = L.x - e.x, dz = L.z - e.z; if (dx * dx + dz * dz < 0.85) { var fy = m.fig.rotation.y; mnHand(m, dx * Math.cos(fy) - dz * Math.sin(fy), -0.5); L.mn.handT = now + 0.25; L.mn.handX = e.x; L.mn.handZ = e.z; } } }
+    if (q.handT > now && !e.carrying) { var fy2 = m.fig.rotation.y; mnHand(m, (q.handX - e.x) * Math.cos(fy2) - (q.handZ - e.z) * Math.sin(fy2), 0.3); }
+  }
+  // ---- nh.debugMinds=1: labels over the people near Ezra (name, state, stress, what they believe about this deck's stairs, their person)
+  function mnDebug() {
+    var box = MN.dbgEl; if (!box || !box.parentNode) { box = MN.dbgEl = document.createElement('div'); box.id = 'mnDebug'; box.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:40;font:11px/1.25 monospace'; document.body.appendChild(box); MN.dbgV = new THREE.Vector3(); }
+    var E = G.ezra, n = 0, kids = box.children, v = MN.dbgV, W = window.innerWidth, H = window.innerHeight;
+    G.ents.forEach(function (e) {
+      if (!alive(e) || e.deck !== E.deck || !e.mn || dist(e, E) > 13 || n >= 16) return; e.m.head.getWorldPosition(v); v.y += 0.32; v.project(camera); if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) return;
+      var el = kids[n++] || box.appendChild(document.createElement('div')), m = e.mn, bs = '';
+      stairsOn(e.deck).forEach(function (S) { var b = m.bel[e.deck + S.id]; if (!b || !mnUp(S, e.deck)) return; var right = mnOpen(S, e.deck) === (b > 0); bs += ' <span style="color:' + (right ? '#9f9' : '#f66') + '">' + S.id.replace(/^[SL]-/, '') + (b > 0 ? ':open' : ':SHUT') + ['', '?', '', '!'][Math.abs(b)] + '</span>'; });
+      var own = e.mate ? G.byId[e.mate] : leaderOf(e), sk = Math.round(m.stress * 10);
+      el.style.cssText = 'position:absolute;transform:translate(-50%,-100%);background:rgba(0,0,0,.62);color:#fff;padding:1px 4px;border-radius:3px;white-space:nowrap;left:' + ((v.x * 0.5 + 0.5) * W).toFixed(0) + 'px;top:' + ((-v.y * 0.5 + 0.5) * H).toFixed(0) + 'px';
+      el.innerHTML = '<b>' + ppFirst(e) + '</b> ' + e.state + (e.sc ? '/' + e.sc.kind : '') + ' <span style="color:' + (m.stress > 0.6 ? '#f66' : m.stress > 0.35 ? '#fc6' : '#9f9') + '">' + '|||||||||||'.slice(0, sk + 1) + '</span>' + (e.pref ? ' &rarr;' + e.pref.replace(/^[SL]-/, '') + (m.mine ? '*' : '') : '') + bs + (own ? ' <span style="color:#9cf">&hearts;' + ppFirst(own) + '</span>' : '') + (m.ez === 1 ? ' <span style="color:#fd6">ez</span>' : m.viaEz ? ' <span style="color:#fd6">via-ez</span>' : '');
+    });
+    while (kids.length > n) box.removeChild(kids[kids.length - 1]);
+  }
+  // ---- the end screen: at most three more lines
+  function mnNotes(who) {
+    var out = [], L = G.sceneLog || [], nm = function (id) { return G.byId[id] ? G.byId[id].name : 'Someone'; }, st = MN.st, lostE = function (id) { return G.byId[id] && G.byId[id].state === 'lost'; }, seen = {};
+    L.forEach(function (l) { if (seen[l.k + l.a]) return;
+      if (l.k === 'boatTogether') out.push([3, nm(l.a) + ' would not get into a boat without ' + nm(l.b) + ', and waited at the rail until they came.']);
+      else if (l.k === 'boatWithout') out.push([3, nm(l.a) + ' waited at the boats for ' + nm(l.b) + ' until the last moment' + (lostE(l.b) ? '. ' + nm(l.b).split(' ')[0] + ' never came.' : ', then got in alone.')]);
+      else if (l.k === 'letBoatGo') out.push([2, nm(l.a) + ' let ' + (l.x || 'a boat') + ' go without them, waiting for ' + nm(l.b) + '.']);
+      else if (l.k === 'steady' && l.seen) out.push([2, nm(l.a) + ' stood still in the middle of the panic on ' + (deckWord(l.dk) || 'the ship') + ' and talked people down.']);
+      else if (l.k === 'helpedUp' && l.seen) out.push([1, nm(l.a) + ' stopped to pull ' + nm(l.b) + ' back to their feet.']);
+      else return; seen[l.k + l.a] = 1; });
+    MN.rum.forEach(function (r) { if (r.n >= 4) out.push([r.misled ? 2 : 1, 'Word went round ' + (deckWord(r.dk) || 'the ship') + ' that the ' + r.name.toLowerCase() + ' was ' + (r.src === 'blast' ? 'blown away' : 'flooded') + '. It was not. ' + r.n + ' people believed it' + (r.misled ? ', and ' + r.misled + ' went the long way round.' : '.')]); });
+    if (st.ezraReach > 0) out.push([3, 'What you told people about the stairs was passed on to ' + st.ezraReach + (st.ezraReach > 1 ? ' others.' : ' other.')]);
+    out.sort(function (a, b) { return b[0] - a[0]; }).slice(0, 3).forEach(function (o) { who.push(o[1]); });
+  }
+  // ---- hooks into the systems above
+  var mnNotes0 = ppNotes; ppNotes = function (who) { mnNotes0(who); if (MN.on) mnNotes(who); };
+  var mnBrainReset0 = brainReset; brainReset = function () { mnBrainReset0(); if (MN.dbgEl && MN.dbgEl.parentNode) MN.dbgEl.parentNode.removeChild(MN.dbgEl); MN = { on: false }; };
+  var mnBrainTick0 = brainTick; brainTick = function (dt) { mnBrainTick0(dt); if (!G.running || !mnLive()) return; mnTick(dt); };
+  var mnBrainState0 = brainState; brainState = function (e, dt, d, spdN) { var m = e.mn; if (m && m.stopT > 0) { m.stopT -= dt; if (e.state === 'go' && d < 0.5) { e.vx = e.vz = 0; return true; } m.stopT = 0; } return mnBrainState0(e, dt, d, spdN); };
+  var mnFlowFor0 = flowFor; flowFor = function (e) { if (e.state === 'panic' && e.pref && e.mn && e.mn.mine) { var F = ppStairField(e.deck, e.pref); if (F && F[cellOf(e.x, e.z)] >= 0) return F; } return mnFlowFor0(e); };
+  var mnLayers0 = layers; layers = function (e, m, isE, sp, swimming, d, t, dt) { mnLayers0(e, m, isE, sp, swimming, d, t, dt); if (!isE && !swimming && MN.on && e.mn && !e.carried) mnPose(e, m, t, dt); };
+  window.__minds = { MN: function () { return MN; }, live: mnLive, setup: mnSetup, tick: mnTick, think: function (id) { var e = G.byId[id]; mnThink(e, e.mn, 1); return e.state; }, pass: function (a, b, sid, val) { var T = G.byId[a]; return mnPass(T, G.byId[b], T.deck, ppStair(sid), val); }, route: function (id) { var e = G.byId[id]; mnRoute(e, e.mn, e.deck, stairsOn(e.deck)); return e.pref; },
+    open: function (dk, sid) { return mnOpen(ppStair(sid), dk); }, rumour: mnRumour, notes: function () { var w = []; mnNotes(w); return w; }, tune: MN_TUNE,
+    debug: function (on) { MN_DBG = !!on; if (!on && MN.dbgEl && MN.dbgEl.parentNode) MN.dbgEl.parentNode.removeChild(MN.dbgEl); } };
 
   // ================= THINGS YOU CAN PICK UP, THROW, PUSH AND LIFT =================
   // Light things (suitcases, chairs, small crates, life rings): Ezra crouches, takes them in both hands, carries them
