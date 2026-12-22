@@ -12,6 +12,7 @@ const many = (o, sk = SK) => {
   const R = Array.from({ length: N }, (_, i) => run(sk, DF, i + 1, typeof o === 'function' ? o(i) : o));
   return {
     t: R.reduce((a, r) => a + (r.time || r.log.reduce((x, l) => x + l.t, 0)), 0) / N,
+    late: R.reduce((a, r) => a + r.log.reduce((x, l) => x + (l.f > 2 ? l.t : 0), 0), 0) / N,
     d: R.reduce((a, r) => a + r.tries, 0) / N,
     done: R.filter((r) => r.done).length,
     f: R.reduce((a, r) => a + (r.grown || []).length, 0) / N,
@@ -21,7 +22,7 @@ const many = (o, sk = SK) => {
 };
 const say = (n, q, b) =>
   console.log(
-    `  ${n.padEnd(22)} ${(q.t / 60).toFixed(2)} min ${b ? ((q.t / b.t - 1) * 100).toFixed(0).padStart(4) + '%' : '    '}  deaths ${q.d.toFixed(2)}  fusions ${q.f.toFixed(1)}${q.done < N ? '  UNFINISHED ' + (N - q.done) : ''}`,
+    `  ${n.padEnd(22)} ${(q.t / 60).toFixed(2)} min ${b ? ((q.t / b.t - 1) * 100).toFixed(0).padStart(4) + '%' : '    '}  last two floors ${(q.late / 60).toFixed(2)}${b ? ((q.late / b.late - 1) * 100).toFixed(0).padStart(5) + '%' : ''}  deaths ${q.d.toFixed(2)}  fusions ${q.f.toFixed(1)}${q.done < N ? '  UNFINISHED ' + (N - q.done) : ''}`,
   );
 const base = many({ plan: 'none' });
 say('no plan, no fusions', base);
@@ -77,7 +78,7 @@ if (on('duets')) {
       o = { plan: 'none', way: 'spare', techs: t, unripe: 1, start: ['sac'] },
       b = many(o);
     say(d.of.join('+'), b);
-    const q = many({ ...o, duets: 1 });
+    const q = many({ ...o, duets: d.id });
     say('  ' + d.id, q, b);
   }
 }

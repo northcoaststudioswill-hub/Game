@@ -3,6 +3,7 @@
 import { Sim, DT } from '../src/sim.js';
 import * as D from '../src/data.js';
 import { ROOMS, DOORS, TRAITS, HAZ, waves, offers, claim, seat, resolve } from '../src/run.js';
+import * as Fg from '../src/forge.js';
 import { bot, SKILL } from './bot.mjs';
 let bad = 0;
 const ok = (n, v, m = '') => (v || bad++, console.log(v ? 'pass' : 'FAIL', n, m));
@@ -27,7 +28,7 @@ function play(sim, sec, seed, tweak) {
     const inp = { guard: false, ...b() };
     if (R() < 0.02) inp.tech = 1;
     if (R() < 0.03) inp.dash = 1;
-    if (sim.p.hp < 40) sim.p.hp = 60;
+    if (sim.p.hp < 70 && !tweak?.low) sim.p.hp = Math.min(sim.p.max, 95);
     if (i % 90 === 0) sim.p.meter = i % 180 ? sim.meterCap : 0.7;
     tweak && tweak(sim, i);
     sim.step(inp);
@@ -71,6 +72,105 @@ const room = (set, sec = 25, f = 2, tweak) => {
 };
 const muts = [...D.MUTATIONS, ...D.DEEP].map((m) => m.id);
 group('mutations', muts, (m) => room((p) => (p.mut[m] = 1)));
+// everything in forge.js: alone, on masters, and all of it at once
+const duel2 = (set, k = 'reed', sec = 25, tweak) => {
+  const s = new Sim({ seed: 5 });
+  set(s.p, s);
+  s.startMaster(k, 2);
+  return play(s, sec, 7, tweak);
+};
+const uses = (S, i) => {
+  // hold cut, stand still, dash twice and be hurt now and then, so nothing here goes untried
+  if (i % 200 === 60) S.p.hp = Math.min(S.p.hp, Math.max(30, S.p.max * 0.3));
+  if (i % 240 === 120) S.p.stood = 1.2;
+  if (i % 170 === 90) S.p.dash = 2;
+};
+group(
+  'fusions, in a room and on a master',
+  Fg.FUSIONS.map((f) => f.id),
+  (id) => {
+    const set = (p) => {
+      Fg.FUSE[id].of.forEach((m) => Fg.take(p, m));
+      if (!p.fus[id]) throw new Error('did not grow');
+    };
+    return room(set, 40, 2, uses) || duel2(set, 'toad', 30, uses);
+  },
+);
+group('every fusion at once, every sword at every step', Object.keys(D.BLADES), (b) => {
+  for (const [know, form] of [
+    [1, 0],
+    [2, 0],
+    [3, 1],
+  ]) {
+    const set = (p) => {
+      muts.forEach((m) => (p.mut[m] = 1));
+      Fg.FUSIONS.forEach((f) => (p.fus[f.id] = 1));
+      p.techs = Object.keys(D.TECHS);
+      p.tech = p.techs[know];
+      for (const k in Fg.FORKS) p.fork[k] = Fg.FORKS[k][form].id;
+      p.blade = b;
+      Fg.arm(p, { [b]: { lv: know, form } });
+    };
+    const r = room(set, 40, 3, uses) || duel2(set, 'first', 30, uses);
+    if (r) return r;
+  }
+});
+group(
+  'forks, in a room and on a master',
+  Object.keys(Fg.FORKS).flatMap((k) => Fg.FORKS[k].map((f) => k + ' ' + f.id)),
+  (q) => {
+    const [k, f] = q.split(' '),
+      set = (p) => ((p.tech = k), p.techs.push(k), (p.fork[k] = f));
+    return room(set, 30) || duel2(set, 'moth');
+  },
+);
+group(
+  'arts played together',
+  Fg.DUETS.map((d) => d.id),
+  (id) => {
+    const D2 = Fg.DUETS.find((d) => d.id === id);
+    let n = 0;
+    const tw = (S, i) => {
+      S.p.meter = S.meterCap;
+      S.p.tech = D2.of[(i / 40) & 1];
+      if (S.p.lastArt) n++;
+    };
+    return room((p) => (p.techs = [...D2.of]), 30, 2, tw) || (n ? null : 'never played');
+  },
+);
+group('swords, every step, on every master', Object.keys(Fg.MAST), (b) => {
+  for (const m of Object.keys(D.MASTERS)) {
+    const r = duel2((p) => ((p.blade = b), Fg.arm(p, { [b]: { lv: 3, form: m.length % 2 } })), m, 20, uses);
+    if (r) return m + ' ' + r;
+  }
+});
+{
+  const bad = [
+    ...Fg.FUSIONS.flatMap((f) => [...f.of.filter((m) => !muts.includes(m)), ...(Fg.STYLES[f.style] ? [] : [f.id])]),
+    ...muts.filter((m) => !Fg.kin(m).length || !Fg.STYLES[Fg.mutation(m).style]),
+    ...Object.keys(D.TECHS).filter((k) => (Fg.FORKS[k] || []).length !== 2),
+    ...Object.keys(D.BLADES).filter((k) => !Fg.MAST[k] || Fg.MAST[k].moves.length !== 2 || Fg.MAST[k].deeds.length !== 3),
+  ];
+  ok('nothing you can grow is a dead end', !bad.length, bad.join());
+  const p = { mut: {}, fus: {}, max: 100, hp: 100 },
+    a = Fg.take(p, 'brood'),
+    c = Fg.completes(p, 'beak'),
+    f = Fg.take(p, 'beak');
+  ok('a card says what it grows into, and it does', !a && c && c === f && p.fus.fed, f && f.id);
+  ok('what has fused is spoken for', !Fg.completes(p, 'stomach') && !Fg.take(p, 'doting') && !p.fus.litter);
+  const old = Fg.mend({ mut: { root: 1, long: 1, ghost: 1 }, fork: { cut: 'nope', reed: 'bed' }, fus: { x: 1 }, fed: null });
+  ok('an old save grows what it was owed', old.fus.grove && !old.fus.x && !old.fork.cut && old.fork.reed === 'bed');
+  const R = rng(9);
+  let w = '';
+  for (let i = 0; i < 400; i++) {
+    const p = { mut: {}, fus: {}, max: 1, hp: 1 };
+    for (let j = 0; j < i % 26; j++) Fg.take(p, Fg.draft(R, p, false)[0].id);
+    const h = Fg.draft(R, p, i % 2 > 0);
+    if (new Set(h).size !== h.length || h.some((m) => !m || p.mut[m.id]) || (h.length < 3 && i % 26 < 23))
+      w = `${i}: ${h.length}`;
+  }
+  ok('the cards are three different things you do not have', !w, w);
+}
 group('all mutations at once, every sword', Object.keys(D.BLADES), (b) =>
   room((p) => (muts.forEach((m) => (p.mut[m] = 1)), (p.blade = b)), 40),
 );
@@ -175,6 +275,10 @@ const want = [
   'clear',
   'kneel',
   'ward',
+  // forge.js
+  ...'hatch pile snap coral loose root answer foregone wordup lastword nowhere found eddy crack blot skin chorus mine spite eldest jar knell slam duet move flood draw drawn length called home curtain gather breath'.split(
+    ' ',
+  ),
 ];
 ok(
   'every kind of event happened',
@@ -262,6 +366,36 @@ ok(
   'red still cannot be parried, early or late',
   [-6, -2, 0, 2].every((o) => land(o, null, (s, e) => (e.d.strings[0].steps[0].red = 1)) !== 'parry'),
 );
+{
+  // what a tongue, a crust, coral and a bell do to one blow
+  const one = (set, o, red) => {
+    const seen = {};
+    let hp;
+    const r = land(
+      o,
+      (i, n, s) => {
+        if (s.crusty) i.guard = n > -14;
+        s.ev.forEach((v) => (seen[v.k] = 1));
+        hp = s.p.hp;
+      },
+      (s, e) => {
+        set(s.p, s);
+        if (red) e.d.strings[0].steps[0].red = 1;
+        const emit = s.emit.bind(s);
+        s.emit = (k, d) => ((seen[k] = 1), emit(k, d));
+      },
+    );
+    return { r, seen, hp };
+  };
+  const both = one((p) => (Fg.take(p, 'eye'), Fg.take(p, 'tongue')), -6, true);
+  ok('a red letter: parry red and they fall', both.r === 'parry' && both.seen.redletter && both.seen.break);
+  const c = one((p, s) => (Fg.take(p, 'crust'), (s.crusty = 1)), -14);
+  ok('a crust: blocking costs next to nothing, and bites', c.r === 'block' && c.seen.crust && c.hp >= 98, c.hp);
+  const j = one((p) => (p.jar = 5), 50);
+  ok('a bell jar takes the blow', j.r === null && j.seen.jar && j.hp === 100);
+  const k = one((p) => (Fg.take(p, 'root'), Fg.take(p, 'crust'), (p.stood = 2)), 50, true);
+  ok('coral takes the blow, even a red one', k.r === null && k.seen.coral && k.hp === 100, String(k.r));
+}
 {
   // being eaten when something else finishes them must not finish them twice
   const s = new Sim({});

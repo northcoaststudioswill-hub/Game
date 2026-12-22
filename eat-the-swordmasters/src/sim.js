@@ -261,7 +261,7 @@ export class Sim {
     let el = null;
     if (k.includes(':')) [k, el] = k.split(':');
     const d = k === 'pell' ? HUNTER : master ? MASTERS[k] : ENEMIES[k],
-      hpK = (master ? 1.2 + 0.09 * this.floor : 1 + 0.27 * this.floor) * (el ? 5.5 : 1) * this.diff.hp;
+      hpK = (master ? 1.25 + 0.5 * this.floor : 1 + 0.54 * this.floor) * (el ? 5.5 : 1) * this.diff.hp;
     const e = {
       id: this.uid++,
       k,
@@ -289,7 +289,7 @@ export class Sim {
       last: -1,
       flash: 0,
       y: 0,
-      dmgK: (1.2 + (master ? 0.09 : 0.15) * this.floor + (el ? 0.2 : 0)) * this.diff.dmg,
+      dmgK: (1.28 + (master ? 0.27 : 0.3) * this.floor + (el ? 0.2 : 0)) * this.diff.dmg,
       ex: x + 2,
       ez: z,
       ea: 0,
@@ -1053,7 +1053,7 @@ export class Sim {
       L = p.late;
     p.late = null;
     if (!L || p.st !== 'hurt' || this.t - L.t > 0.05 * this.assist * this.diff.parry + 1e-6 || p.lastGuard < 0.32) return false;
-    p.hp += L.d;
+    p.hp = Math.min(p.max, p.hp + L.d);
     this.stats.hurt -= L.d;
     p.streak = L.streak;
     p.inv = 0.1;

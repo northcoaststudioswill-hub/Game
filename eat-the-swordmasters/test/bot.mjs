@@ -161,10 +161,15 @@ export function bot(sim, S, R) {
       next = sim.t + 1 / S.aps;
     }
     const arty = m.sac || m.rote || m.law || p.fus.bone;
-    if (p.meter >= (p.fus.reply ? 3 : arty || S.duets ? 1 : 2) && sim.t > next - 0.1 && d < 6 && R() < (arty ? 0.09 : 0.05))
+    if (
+      p.meter >= (p.fus.bone && p.hp > 45 ? 0 : p.fus.reply ? 3 : arty || S.duets ? 1 : 2) &&
+      sim.t > next - 0.1 &&
+      d < 6 &&
+      R() < (arty ? 0.09 : 0.05)
+    )
       i.tech = 1;
     if (S.duets && p.techs.length > 1 && p.meter >= 1 && p.lastArt && sim.gt - p.lastArt.t < 2.5) {
-      const o = p.techs.find((k) => Fg.duetOf(k, p.lastArt.id));
+      const o = p.techs.find((k) => (Fg.duetOf(k, p.lastArt.id) || {}).id === S.duets);
       if (o) {
         p.tech = o;
         i.tech = 1;
@@ -202,7 +207,7 @@ export function run(skill, diff, seed, opt = {}) {
     while (true) {
       start();
       sim.mercy = 1 - Math.min(0.45, 0.12 * fell);
-      const b = bot(sim, opt.duets ? { ...SKILL[skill], duets: 1 } : SKILL[skill], R),
+      const b = bot(sim, opt.duets ? { ...SKILL[skill], duets: opt.duets } : SKILL[skill], R),
         t0 = sim.t;
       let n = 0;
       while (sim.state === 'fight' && n++ < 60 * 300) {

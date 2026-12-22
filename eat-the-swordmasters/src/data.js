@@ -818,13 +818,13 @@ export const MUTATIONS = [
     id: 'answer',
     style: 'parry',
     name: 'An Answer',
-    desc: 'After a parry, your next cut crosses the room to whoever you parried and hits nearly twice as hard.',
+    desc: 'After a parry, your next cut crosses the room to whoever you parried and hits twice as hard.',
   },
   {
     id: 'root',
     style: 'still',
     name: 'Taproot',
-    desc: 'Stand still and you take root: cuts reach further and hit 25% harder, and nothing moves you.',
+    desc: 'Stand still and you take root: cuts reach further and hit 30% harder, and nothing moves you.',
   },
   {
     id: 'crust',
@@ -979,7 +979,7 @@ export const DIFFS = {
     hp: 0.85,
   },
   swim: { name: 'Open water', desc: 'The intended fight.', dmg: 1, glint: 1, parry: 1, hp: 1 },
-  abyss: { name: 'The trench', desc: 'Faster, harder, crueller.', dmg: 1.8, glint: 0.86, parry: 0.85, hp: 1.2 },
+  abyss: { name: 'The trench', desc: 'Faster, harder, crueller.', dmg: 1.6, glint: 0.86, parry: 0.85, hp: 1.2 },
 };
 
 export const ENDINGS = {
@@ -1111,7 +1111,7 @@ export const DEEP = [
     id: 'famine',
     style: 'blood',
     name: 'Famine',
-    desc: 'Your health never goes above half. You hit 20% harder and every cut that lands feeds you.',
+    desc: 'Your health never goes above half. You hit 25% harder and every cut that lands feeds you.',
   },
   {
     id: 'queen',

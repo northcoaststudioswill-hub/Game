@@ -28,9 +28,9 @@ export const STYLES = {
 // Two things you have grown, growing into each other.
 export const FUSIONS = [
   { id: 'note', of: ['eye', 'reverb'], style: 'parry', col: 0x7de3ff, name: 'The Long Note', desc: 'A parry rings three times, each wider than the last, and shots break on it.' }, // prettier-ignore
-  { id: 'word', of: ['streak', 'answer'], style: 'parry', col: 0xffe45c, name: 'The Last Word', desc: 'Every third parry in a row, your next cut reaches everyone.' }, // prettier-ignore
-  { id: 'foregone', of: ['answer', 'memory'], style: 'parry', col: 0xffffff, name: 'Foregone', desc: 'You no longer cut back after a parry. The cut has already happened.' }, // prettier-ignore
-  { id: 'red', of: ['eye', 'tongue'], style: 'parry', col: 0xff2f4e, name: 'Red Letter', desc: 'Parry a red attack and whoever sent it all but falls over.' }, // prettier-ignore
+  { id: 'word', of: ['streak', 'answer'], style: 'parry', col: 0xffe45c, name: 'The Last Word', desc: 'Every second parry in a row, your next cut reaches everyone.' }, // prettier-ignore
+  { id: 'foregone', of: ['answer', 'memory'], style: 'parry', col: 0xffffff, name: 'Foregone', desc: 'Parry, and the cut that answers it has already happened. You may add another.' }, // prettier-ignore
+  { id: 'red', of: ['eye', 'tongue'], style: 'parry', col: 0xff2f4e, name: 'Red Letter', desc: 'Parry a red attack and whoever sent it falls over.' }, // prettier-ignore
   { id: 'reef', of: ['root', 'crust'], style: 'still', col: 0xff8a6b, name: 'The Reef', desc: 'Stand still and coral closes over you. The next blow breaks on it, and it breaks back.' }, // prettier-ignore
   { id: 'grove', of: ['root', 'long'], style: 'still', col: 0x3fbf7a, name: 'The Kelp Forest', desc: 'While you are rooted, every cut also comes up under everyone in sight.' }, // prettier-ignore
   { id: 'breath', of: ['slack', 'spit'], style: 'still', col: 0x9fdcff, name: 'Held Breath', desc: 'Stand still and shells gather in the air around you. Move, and they all go.' }, // prettier-ignore
@@ -206,7 +206,7 @@ export const MAST = {
       combo: [K(0.06, 0.09, 0.2, 2.5, 2.4, 9, 0.55), K(0.06, 0.09, 0.2, 2.5, 2.4, 9, 0.55, { flip: 1 }), K(0.12, 0.1, 0.26, 2.9, 2.9, 16, 0.9, { heavy: 1 })], // prettier-ignore
     },
     deeds: [
-      { k: 'afterdash', n: 6, t: 'Cut someone in the moment after a dash' },
+      { k: 'afterdash', n: 8, t: 'Cut someone in the moment after a dash' },
       { k: 'afterparry', n: 8, t: 'Cut whoever you just parried' },
       { k: 'master', n: 2, t: 'Beat a master with it' },
     ],
@@ -227,7 +227,7 @@ export const MAST = {
       ],
     },
     deeds: [
-      { k: 'afterdash', n: 6, t: 'Cut someone in the moment after a dash' },
+      { k: 'afterdash', n: 8, t: 'Cut someone in the moment after a dash' },
       { k: 'reach', n: 20, t: 'Cut someone from as far away as it goes' },
       { k: 'neat', n: 1, t: 'Beat a master and be hurt no more than twice' },
     ],
@@ -263,7 +263,7 @@ export const MAST = {
       ],
     },
     deeds: [
-      { k: 'afterdash', n: 6, t: 'Cut someone in the moment after a dash' },
+      { k: 'afterdash', n: 8, t: 'Cut someone in the moment after a dash' },
       { k: 'chain', n: 8, t: 'Land all four cuts of the chain' },
       { k: 'arts', n: 2, t: 'Use three arts in one fight' },
     ],
@@ -575,7 +575,7 @@ function loose(S) {
   const p = S.p;
   for (const [k, dmg] of [
     ['orbit', 3.2],
-    ['breath', 12],
+    ['breath', 14],
   ]) {
     const n = p[k];
     if (!n) continue;
@@ -623,7 +623,7 @@ export function tick(S, inp, moving) {
     for (const e of near(S, p.x, p.z, 3.4)) {
       e.slow = 0.2;
       if (e.st !== 'broken') {
-        e.post += e.postMax * 0.055 * DT;
+        e.post += e.postMax * 0.08 * DT;
         e.postT = Math.max(e.postT, 0.4);
         if (e.post >= e.postMax) S.brk(e);
       }
@@ -790,41 +790,41 @@ export function edge(S, c) {
       S.emit('spit', {});
     }
     if (p.fus.big) {
-      later(S, disc(p.x, p.z, 3.6), 0.02, 14, 12, 'quake');
+      later(S, disc(p.x, p.z, 3.6), 0.02, 20, 16, 'quake');
     }
   }
   if (p.fus.skins)
     for (const h of S.husks) {
       const e = near(S, h.x, h.z, 2.1)[0];
       S.emit('skin', { x: h.x, z: h.z, a: e ? toward(h, e) : p.a });
-      for (const q of near(S, h.x, h.z, 2.1)) S.hurt(q, 6, 4, toward(h, q), 'self');
+      for (const q of near(S, h.x, h.z, 2.1)) S.hurt(q, 8, 5, toward(h, q), 'self');
     }
   if (p.rooted && p.fus.grove)
     near(S, p.x, p.z, 7.5)
       .slice(0, 4)
       .forEach((e) => {
         const far = hyp(e.x - p.x, e.z - p.z) > reach(p, c) + e.r;
-        later(S, disc(e.x, e.z, 0.9), 0.16, c.dmg * (far ? 0.9 : 0.6), c.dmg * (far ? 0.5 : 0.25), 'kelp');
+        later(S, disc(e.x, e.z, 0.9), 0.16, c.dmg * (far ? 1 : 0.8), c.dmg * (far ? 0.5 : 0.25), 'kelp');
       });
   if (c.word)
     for (const e of S.enemies.slice())
       if (S.alive(e) && !p.hits.has(e)) {
         p.hits.add(e);
         S.emit('lastword', { x: e.x, z: e.z, a: toward(p, e) });
-        S.hurt(e, c.dmg * S.dmgK() * 2.4, c.dmg, toward(p, e), 'heavy');
+        S.hurt(e, c.dmg * S.dmgK() * 3.4, c.dmg, toward(p, e), 'heavy');
       }
 }
 // a cut has reached someone: how much harder it lands
 export function bite(S, e, c) {
   const p = S.p;
   let k = 1;
-  if (p.rooted) k *= 1.25;
-  if (c.ans) k *= 1.8;
-  if (c.word) k *= 2.4;
+  if (p.rooted) k *= 1.3;
+  if (c.ans) k *= 2.1;
+  if (c.word) k *= 3.4;
   if (p.frenzy > 0) k *= 1.4;
-  if (p.mut.famine) k *= 1.2;
+  if (p.mut.famine) k *= 1.25;
   if (p.gone > 0) {
-    k *= 2.6;
+    k *= 6;
     p.gone = 0.02; // they see you a moment too late to turn it aside
     S.emit('found', { e });
   }
@@ -912,12 +912,12 @@ export function broke(S, e) {
   if (p.fus.fed) hatch(S, 2, 0, e.x - 0.6, e.z + 0.6);
   if (p.fus.crack) {
     S.emit('crack', { x: e.x, z: e.z });
-    if (e.master) S.hurt(e, 26, 0, p.a, 'self');
+    if (e.master) S.hurt(e, 44, 0, p.a, 'self');
     for (const o of near(S, e.x, e.z, 4.6))
       if (o !== e && o.st !== 'broken') {
         o.post += o.postMax * 0.45;
         o.postT = 2;
-        S.hurt(o, 16, 0, toward(e, o), 'tech');
+        S.hurt(o, 24, 0, toward(e, o), 'tech');
       }
   }
 }
@@ -925,7 +925,7 @@ export function ate(S, e) {
   const p = S.p;
   if (p.mut.queen) hatch(S, 1, 0, e.x, e.z);
   if (p.fus.table) p.table = 5;
-  if (p.fus.whole && e.master) e.hp -= e.max * 0.08;
+  if (p.fus.whole && e.master) e.hp -= e.max * 0.1;
 }
 // who can be eaten right now
 export const food = (S, e) =>
@@ -952,7 +952,7 @@ export function dash(S) {
   if (p.fus.nowhere && p.dashN >= 2 && p.goneT <= 0) {
     p.dashN = 0;
     p.gone = 1.5;
-    p.goneT = 5;
+    p.goneT = 4;
     p.ghost = { x: p.x, z: p.z, a: p.a, vx: 0, vz: 0, r: p.r, st: 'free' };
     S.emit('nowhere', { x: p.x, z: p.z });
   }
@@ -964,7 +964,7 @@ export function dashing(S) {
     for (const e of near(S, p.x, p.z, 1.15))
       if (!p.gaff.has(e)) {
         p.gaff.add(e);
-        S.hurt(e, 11 * S.dmgK(), 8, p.da, 'dash');
+        S.hurt(e, 14 * S.dmgK(), 10, p.da, 'dash');
         S.gain(0.06);
       }
   if (p.fus.black && !p.did0 && S.inks.some((k) => k.age > 0.4 && hyp(k.x - p.x, k.z - p.z) < k.r + 0.3)) {
@@ -975,7 +975,7 @@ export function dashing(S) {
       if (i % 2 === 0) S.emit('blot', { x: k.x, z: k.z });
       for (const e of near(S, k.x, k.z, 1.7)) {
         const n = got.get(e) || 0;
-        if (n < 3) S.hurt(e, 9, 7, toward(k, e), n ? 'self' : 'tech');
+        if (n < 4) S.hurt(e, 13, 9, toward(k, e), n ? 'self' : 'tech');
         got.set(e, n + 1);
       }
     });
@@ -1003,12 +1003,12 @@ export function parried(S, a, e) {
   if (p.form && p.blade === 'wick') S.heal(4);
   if (p.mut.eye) S.gain(0.2);
   if (p.mut.answer) p.ans = { e: foe || S.target(8), t: 0.75 };
-  if (p.fus.word && ++p.wordN >= 3) {
+  if (p.fus.word && ++p.wordN >= 2) {
     p.wordN = 0;
     p.word = 1;
     S.emit('wordup', {});
   }
-  if (p.fus.note) [3.2, 4.7, 6.2].forEach((r, i) => later(S, disc(p.x, p.z, r), 0.01 + i * 0.32, 12, 10, 'note', { wipe: 1, i }));
+  if (p.fus.note) [3.2, 4.7, 6.2].forEach((r, i) => later(S, disc(p.x, p.z, r), 0.01 + i * 0.32, 20, 14, 'note', { wipe: 1, i }));
   if (p.mut.doting) {
     if (p.egg <= 0) {
       p.egg = 5;
@@ -1021,8 +1021,7 @@ export function parried(S, a, e) {
   }
   if (p.fus.foregone && foe) {
     S.emit('foregone', { x: foe.x, z: foe.z, a });
-    S.hurt(foe, 26 * S.dmgK(), 15, a, 'self');
-    p.ans = null;
+    S.hurt(foe, 42 * S.dmgK(), 22, a, 'self');
   }
   if (p.fus.reply && p.replyT <= 0 && p.meter >= 2 && !(S.bond && S.bond.plain)) {
     p.replyT = 2;
@@ -1034,7 +1033,7 @@ export function parried(S, a, e) {
 export function redParried(S, e) {
   if (!S.p.fus.red || !e || !S.alive(e) || e.st === 'broken') return;
   S.emit('redletter', { x: e.x, z: e.z });
-  e.post += e.postMax * (e.master || e.elite ? 0.7 : 1);
+  e.post += e.postMax;
   S.gain(0.5);
   if (e.post >= e.postMax) S.brk(e);
 }
@@ -1059,7 +1058,7 @@ export function swallow(S, from, a) {
     p.coralT = 2.2;
     p.inv = Math.max(p.inv, 0.4);
     S.emit('coral', { up: 0, a });
-    for (const e of near(S, p.x, p.z, 3.3)) S.hurt(e, 36, 32, toward(p, e), 'tech');
+    for (const e of near(S, p.x, p.z, 3.3)) S.hurt(e, 44, 38, toward(p, e), 'tech');
     return true;
   }
   if (p.fus.eldest && p.guardian <= 0) {
@@ -1087,7 +1086,7 @@ export function wounded(S, d, a) {
   if (p.mut.spite) {
     S.emit('spite', { x: p.x, z: p.z });
     S.gain(0.5);
-    for (const e of near(S, p.x, p.z, 3.4)) S.hurt(e, 22, 20, toward(p, e), 'tech');
+    for (const e of near(S, p.x, p.z, 3.4)) S.hurt(e, 30, 26, toward(p, e), 'tech');
   }
 }
 export function lastHeart(S) {
@@ -1398,7 +1397,7 @@ export function field(S) {
         e.x += ((q.x - e.x) / d) * v;
         e.z += ((q.z - e.z) / d) * v;
       }
-      if (go) S.hurt(e, 6, 5, 0, 'self');
+      if (go) S.hurt(e, 8, 6, 0, 'self');
     }
   }
   S.eddies = S.eddies.filter((q) => q.t < q.T);
@@ -1412,7 +1411,7 @@ export function field(S) {
       e.burn -= DT;
       if ((e.burnT = (e.burnT || 0) - DT) <= 0) {
         e.burnT = 0.4;
-        if (S.alive(e)) S.hurt(e, e.hotter ? 5 : 3, 1.5, 0, 'ink');
+        if (S.alive(e)) S.hurt(e, e.hotter ? 8 : 3, 1.5, 0, 'ink');
       }
     }
   for (const b of S.bells) {
