@@ -5,6 +5,7 @@ Picked by Will in four rounds of cards (story, gameplay, quality and platforms, 
 ## Story and content
 1. **Reported Killed** (done 30 Nov): the Exile's ending from the Lore Bible (a salvage fortune, she takes the tug, Yusuf's ships pull them off-world, she's reported killed in a storm). Closes Act Two.
 2. **A Loud Knock** (done 30 Nov): a polish pass on Chapter One, the first impression (Quill's death, the engine trick, Derya on the bridge, the hook).
+   - **The opening** (rebuilt 22 Dec): a new cold open, "The Wall", and a fight at the Ox's first hatch. Next: Will plays it on his iPhone; tune the wind and the run from that, and rewrite the lines.
 3. **Ink dialogue**: move scenes into Ink scripts so dialogue can be written and edited as text.
 4. **The Shift Assembly**: a Meridian hall where the Speakers argue in public; standing decides who cheers. Sets up the Return.
 
