@@ -24,6 +24,7 @@
   window.addEventListener('gamepadconnected', () => { if (S.ui && S.ui.toast && document.getElementById('title').hidden) S.ui.toast('Controller connected'); });
   I.init = function () {
     const stage = document.getElementById('stage'), el = document.getElementById('stick'), nub = el.firstElementChild;
+    window.addEventListener('keydown', e => { if (e.isTrusted && S.ui.navActive()) setTimeout(() => { if (!S.ui.navActive()) I.takeBack(); }, 30); }, true);
     window.addEventListener('keydown', e => {
       if (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;   // typing a note in the feedback box
       if (e.repeat && !(S.ui.navActive && S.ui.navActive() && /^Arrow/.test(e.code))) return; keys[e.code] = true; S.audio.unlock(); I.use('keys');
@@ -75,14 +76,19 @@
     // ---- desktop mouse look: the pointer is captured while she plays and freed for menus and choices
     const lockOn = () => document.pointerLockElement === stage;
     const canLock = () => S.settings.mouseLock !== false && !I.noLock && !I.touch && !!stage.requestPointerLock && !S.ui.blocking() && document.getElementById('title').hidden && !(S.test && S.test.fast);
-    let want = false, freeing = false, escT = 0;
+    let want = false, freeing = false, escT = 0, lockedAt = 0;
+    // back from a choice or the menu, picked by the mouse or the keys: the mouse is hers again without another click
+    const takeBack = () => { if (!I.toldLock || lockOn() || S.paused || I.device !== 'keys' || !canLock()) return; try { const r = stage.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
+    document.addEventListener('click', e => { if (e.isTrusted && e.detail && e.target.closest && e.target.closest('#menu, #choices')) setTimeout(takeBack, 30); }, true);
+    I.takeBack = takeBack;
     function mouseBtn(b, down) {
       if (b === 0) { I.held.attack = I.mAtk = down; if (down) { I.use('keys'); if (S.ui.blocking() && !S.ui.remark()) S.ui.tap(); else if (!S.ui.key('attack')) I.press('attack'); } }
       else if (b === 2) { I.held.bow = I.mBow = down; if (down && (!S.ui.blocking() || S.ui.remark())) I.press('bow'); }
     }
-    document.addEventListener('mousemove', e => { if (!lockOn()) return; const k = 0.0026; lookX += (e.movementX || 0) * k; lookY += (e.movementY || 0) * k * 0.8; });
+    document.addEventListener('mousemove', e => { if (!lockOn() || !lockedAt || performance.now() - lockedAt < 80) return;   /* (as it is captured the browser reports one great leap, to where the mouse was: that is not a look) */ const k = 0.0026; lookX += (e.movementX || 0) * k; lookY += (e.movementY || 0) * k * 0.8; });
     document.addEventListener('pointerlockchange', () => {
       if (S.hud && S.hud.deviceChanged) S.hud.deviceChanged();   // the look hint says to click first, until she has
+      lockedAt = lockOn() ? performance.now() : 0;
       if (lockOn()) { want = false; document.body.classList.add('mlock'); if (!I.toldLock) { I.toldLock = true; S.ui.toast('The mouse turns the camera. Left click strikes, hold right to aim the bow. Esc frees the mouse.'); } return; }
       document.body.classList.remove('mlock'); I.held.attack = I.held.bow = I.mAtk = I.mBow = false;
       if (freeing) { freeing = false; return; }
