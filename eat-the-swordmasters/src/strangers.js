@@ -665,7 +665,9 @@ export function meeting(q, mem = {}) {
   return { ...q, ...v, k: v.k === undefined ? q.k : v.k, n: m.n + 1 };
 }
 export const known = (run) =>
-  (run.after ? ALL() : STRANGERS).filter((s) => !(run.met || []).includes(s.id) && (!s.lock || (run.open || []).includes(s.lock)));
+  (run.after ? ALL() : STRANGERS).filter(
+    (s) => !(run.met || []).includes(s.id) && (!s.lock || (run.open || []).includes(s.lock)),
+  );
 export function visitor(rnd, run, mem) {
   // some only turn up once somebody has wanted them to, and one you were asked to look for turns up sooner (growth.js)
   const L = known(run),
