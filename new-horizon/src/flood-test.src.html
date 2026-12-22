@@ -9711,20 +9711,22 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   //     deck within half a minute anyway. SL.ALONG = seconds turns the level-along rule on after the break, to try it:
   //     behind the front the water is then at least as deep as a level surface from any wet point uphill.
   //   - THE BOAT DECK is open to the sea: its water is one level plane, SL.sea (world y), the same plane the sea outside
-  //     is drawn at. Its waterline crosses the centre line where the old curve's front was (without the jump the old
-  //     curve made at the break), so the front's timing along the deck is as before; early in the night the sea is where
-  //     it always was, low on the hull.
+  //     is drawn at. Its waterline reaches the low end of the centre line when the old curve's front did, then climbs
+  //     the deck at 1/SL.CLIMB of the old front's speed (and without the jump the old curve made at the break), so on a
+  //     middling night about a third of the deck is still clear when she goes; early in the night the sea is where it
+  //     always was, low on the hull.
   // Walls, doors, sources and the flow are the flood block's, unchanged: only what the water settles to has moved.
   //   slHead(dk, x, z)   the settled head over the floor at a spot (model units, may be negative)
   //   SL.sea             the sea's level in the world; slSeaAt(t, list, pitch) for another time
   // localStorage nh.seaLevel=0 gives the old equilibrium back. Test hook: window.__sea.
-  var SL = { on: true, ALONG: 0, sea: -1.5, h0: -99, w: 0, xa: 100, sa: 0, ca: 1, sb: 0, cb: 1, v: new THREE.Vector3() };
+  var SL = { on: true, ALONG: 0, CLIMB: 1.45, sea: -1.5, h0: -99, w: 0, xa: 100, sa: 0, ca: 1, sb: 0, cb: 1, v: new THREE.Vector3() };
   (function () { try { SL.on = localStorage.getItem('nh.seaLevel') !== '0'; } catch (e) {} })();
   function slTrim(t) { return -THREE.MathUtils.degToRad(trimDeg(t) * 0.25) * (RUN.sink === 'stern' ? -1 : RUN.sink === 'roll' ? 0.4 : RUN.sink === 'break' ? 0.3 : 1); } // the pitch as syncMeshes draws it
   // the level sea for the boat deck at t with list a and pitch b: { sea (world y), h0 (model head over the deck at mid-ship, centre line) }
   function slSeaAt(t, a, b, o) {
     o = o || {}; var D = DECKS.A, k = RUN.floodK || 1, sink = RUN.sink, sg = b <= 0 ? 1 : -1, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b), kx = Math.abs(Math.tan(b)) / VIS, kz = Math.tan(a) / cb / VIS;
     var sxF = ((t + 25 - T_START) / k + T_START - D.start) / D.spread * 100, s0 = sink === 'roll' ? 30 : 0, xa, ha = 0; // sxF: how far along the old curve's sinking axis its front has come on this deck
+    if (sxF > s0) sxF = s0 + (sxF - s0) / SL.CLIMB; // once it is on the deck the waterline climbs it more slowly than the old front ran, so the high end is still clear when she goes
     if (sxF < s0) { ha = (sxF - s0) / 100 * D.spread * k / 65 * 2.2; xa = sink === 'stern' ? 0 : sink === 'break' ? 46 : 100; } // not here yet: the old ramp's head (negative) at the spot it reaches first
     else { xa = sink === 'stern' ? sxF : sink === 'roll' ? 100 - (sxF - 30) / 0.45 : sink === 'break' ? 46 - sg * sxF / 1.7 : 100 - sxF; if (sg > 0 ? xa < -4 : xa > 96) xa = sg > 0 ? -4 : 96; } // the uphill-most point of the old front; it stops just past the high end
     var S = ((xa - 46) * sb + (D.y + ha * VIS) * cb) * ca, h0 = (S / (ca * cb) - D.y) / VIS, low = h0 + 46 * kx + 10 * Math.abs(kz), w = (low + 3) / 2; w = w < 0 ? 0 : w > 1 ? 1 : w * w * (3 - 2 * w);

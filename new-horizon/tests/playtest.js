@@ -1122,7 +1122,7 @@ const CHECKS = [
       for (let x = 2.5; x < 92; x += 3) for (let z = 0.5; z < 20; z += 1.5) { if (!F.open[(x | 0) + (z | 0) * 92]) continue; n++; const y = S.surfaceY('A', x, z); if (y == null) continue; wet++; lo = Math.min(lo, y); hi = Math.max(hi, y); if (Math.abs(y - st.sea) > 0.05) off++; const fy = S.floorY('A', x, z); flo = Math.min(flo, fy); fhi = Math.max(fhi, fy); }
       G.breath = 1; G.warm = 1; return { t: +G.t.toFixed(2), sea: +st.sea.toFixed(3), pure: +at.sea.toFixed(3), mesh: +st.seaMeshY.toFixed(3), n, wet, off, lo: +lo.toFixed(3), hi: +hi.toFixed(3), floor: +(fhi - flo).toFixed(2), low: +A.depth('A', 88.5, G.t, 16.5).toFixed(2), high: A.depth('A', 6.5, G.t, 4.5), cam: [+window.__cam.position.x.toFixed(1), +window.__cam.position.z.toFixed(1)], ez: [+G.ezra.x.toFixed(1), +G.ezra.z.toFixed(1)] }; });
     const d1 = await deck();
-    if (!(d1.wet > d1.n * 0.2 && d1.wet < d1.n * 0.97 && d1.low > 6 && d1.high === 0 && d1.floor > 6)) return 'the sea has not taken the low part of the boat deck and left the high part ' + J(d1);
+    if (!(d1.wet > d1.n * 0.2 && d1.wet < d1.n * 0.97 && d1.low > 6 && d1.high === 0 && d1.floor > 3.5)) return 'the sea has not taken the low part of the boat deck and left the high part ' + J(d1);
     if (!(d1.lo > d1.sea - 0.03 && d1.off <= d1.wet * 0.1)) return 'the water on the boat deck is not one level surface ' + J(d1);
     if (!(Math.abs(d1.mesh - d1.sea) < 0.2 && Math.abs(d1.sea - d1.pure) < 0.05)) return 'the sea is not drawn at the level the model has ' + J(d1);
     // walk 20 m along the deck and look the other way: the sea is still where the clock puts it
