@@ -84,6 +84,7 @@ export class Campaign {
   effectsLeft() { const S = this.S; return Object.keys(EFFECTS[S.lost] || {}).filter((k) => !S.given.includes(k) && !this.c(k).stopped); }
   lastHeld() { return Object.keys(this.S.last).filter((k) => this.S.last[k] === 'held'); }
   lastTo(k) { return this.c(CAST[k].last.to); }
+  get turned() { return this.G.quest.stage >= 4; }
   get chapter() { return chapterOf(this.G.day); }
 
   /** Conditions used by the cast's news and by script.js NEWS: 'policy:list', 'turned', joined by '+'. */
@@ -221,6 +222,7 @@ export class Campaign {
       if (this.whoKey(b) === k) return `spot:${b.spot}`;
       const at = b.stage?.[k] || (b.cast && b.cast[k]);
       if (at) return `spot:${at}`;
+      if (b.crowd && !c.stopped) return `spot:${b.crowd}:${6 + KEYS.indexOf(k)}`;
     }
     return null;
   }
@@ -246,9 +248,10 @@ export class Campaign {
       if (['board', 'crates', 'post'].includes(name)) at.addScaledVector(to, 1);
     }
     const i = +n, side = V(to.z, -to.x), pos = at.clone();
-    if (i) pos.addScaledVector(side, (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.95).addScaledVector(to, Math.ceil(i / 2) * 0.35);
+    if (i >= 6) pos.addScaledVector(to, 1.9 + Math.floor(i / 6) * 0.95).addScaledVector(side, ((i % 6) - 2.5) * 0.95 + (Math.floor(i / 6) % 2) * 0.4); // a crowd, in rows, facing whoever is there
+    else if (i) pos.addScaledVector(side, (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.95).addScaledVector(to, Math.ceil(i / 2) * 0.35);
     W.resolve(pos, 0.4);
-    const look = at.clone().addScaledVector(to, 2.4).sub(pos);
+    const look = (i >= 6 ? at.clone() : at.clone().addScaledVector(to, 2.4)).sub(pos);
     const s = { pos, yaw: Math.atan2(look.x, look.z), occupant: null };
     this.slots.set(id, s);
     return s;
@@ -338,6 +341,7 @@ export class Campaign {
     if (n.trust || n.all) this._effects(n);
     if (n.do === 'startMender' && G.projects.mender.stage === 0) { G.projects.mender.stage = 1; }
     if (n.do === 'startWinder' && G.quest.stage === 0) { G.quest.stage = 1; }
+    if (n.do === 'give' && G.dialog?.c) { G.dialog.giving = { t: 0 }; G.player.body.play('exchange', { fade: 0.25 }); G.rumble(0.15, 0.35, 160); }
     if (n.do === 'needle') { this._endScene(); G.closeDialog(); this._needle(); return true; }
     if (n.do === 'midnight') { this._endScene(); G.closeDialog(); G.fadeOut(() => { G.hour = 23.97; G.player.state = 'free'; }); return true; }
     return false;
@@ -399,7 +403,10 @@ export class Campaign {
     const lines = [];
     if (L) lines.push(`<p><small>${L[0].startsWith('no') || L[0] === 'the crates' ? 'On the doorstep' : `Under the door, from ${L[0]}`}</small><br>${L[1]}</p>`);
     if (left.length) lines.push(`<p><b>It won’t keep:</b> ${left.map((b) => val(b.goal, S, this)).join(' ')}</p>`);
-    else if (later.length && next > day + 1) lines.push(`<p><b>Still to do, before long:</b> ${later.map((b) => val(b.goal, S, this)).join(' ')}</p>`);
+    
+    // what would lapse if the days went by, said plainly before the choice
+    const lapse = later.filter((b) => lastDay(b) < next);
+    if (lapse.length && next > day + 1) lines.push(`<p><b>If you let the days go by, you’ll miss:</b> ${lapse.map((b) => val(b.goal, S, this)).join(' ')}</p>`);
     const opts = [];
     if (next > day + 1) opts.push([`Let the days go by, until day ${next}: ${DAYS[next].next}`, () => this._chooseStance(next)]);
     opts.push(['Sleep until morning', () => { G.closeDialog(); G.sleep(false); }], ['Not yet', () => G.closeDialog()]);

@@ -46,9 +46,9 @@ export const DAYS = {
   60: { next: 'the sixtieth winding', dawn: 'The sixtieth day. Winding at noon. You can hear the gaps between the ticks now, if you’re not careful.' },
   66: { next: 'a letter for Fen', dawn: 'Kesh Dunmore has sent word: something to carry, not far, today. It’s underlined twice. The second time tore the paper.' },
   72: { next: 'a bad morning', dawn: (S, C) => (S.lost ? `${C.name(S.lost)} didn’t wake this morning. The Watch went round at six, and again at seven, and then they sent for you.` : 'Someone’s hammering on your door. It’s Quill Dunmore, in slippers, with a key too big for one hand.') },
-  80: { next: 'the needle at twenty', dawn: 'Somebody has written across the notice board, over all the other notices, in very neat capitals: WHO IS IT FOR.<br><br>Winding at noon. Vesna wants you at the stools by dusk.' },
+  80: { next: 'trouble at the stools', dawn: (S, C) => `${C.turned ? 'The needle went up on the winder, and everyone cheered, and since then they’ve had to watch it come down a second time.<br><br>' : ''}Somebody has written across the notice board, over all the other notices, in very neat capitals: WHO IS IT FOR.<br><br>Winding at noon. Vesna wants you at the stools by dusk.` },
   88: { next: 'the last collection', dawn: 'You write the notice yourself, and pin it up yourself.<br><br><b>THE COMMONS POST. LAST COLLECTION. NO STAMPS REQUIRED. EVERYTHING WILL ARRIVE.</b><br><br>By the time you’ve put the hammer away there are people standing behind you, not quite in a queue.' },
-  90: { next: 'the last winding', dawn: 'The ninetieth day, and the last winding there’ll be. Noon, as ever.' },
+  90: { next: 'the ninetieth winding', dawn: (S, C) => (C.turned ? 'The ninetieth day. It was going to be the last winding there’d ever be. Now it’s only the last one anybody had planned for. Noon, as ever.' : 'The ninetieth day, and the last winding there’ll be. Noon, as ever.') },
   95: { next: 'a word from Casimir', dawn: 'It’s a beautiful day. Everyone seems slightly offended by it.' },
   99: { next: 'the last evening but one', dawn: 'Tamsin Whitlock is already outside. They’ve swept your step.' },
   100: { next: 'the hundredth day', dawn: '' },
@@ -56,16 +56,17 @@ export const DAYS = {
 export const CAMPAIGN_DAYS = Object.keys(DAYS).map(Number);
 
 export const COLD_OPEN = ['The Commons Post', 'Day 1 · seven in the morning', 'The Post closed last night, for good. You’d swept up. You’d hung up your whistle. And there, at the back of the top shelf, was one parcel.<br><br>It’s about the size of a loaf. The label says <b>Kesh Dunmore, at the Heartwell</b>, and across it, in red: <b>HELD. INSUFFICIENT POSTAGE.</b> The date stamp is forty-one years old.<br><br>You are Ilse Varrow. You were a courier until yesterday. You have never lost a letter, and you’re not going to start with somebody else’s.', 'One more, then'];
-export const NEEDLE = ['The needle', 'Eighteen minutes past seven', 'The needle on the Heartwell has sat at FULL since before you were born. Everybody took that for good news.<br><br>It drops. It goes down past a thousand, past five hundred, without a sound, and stops with a click that you feel in your teeth.<br><br>The dial is marked in days. Nobody had ever needed to know that.<br><br><b>One hundred.</b>', 'Look round'];
+export const NEEDLE = ['The needle', 'The first day', 'The needle on the Heartwell has sat at FULL since before you were born. Everybody took that for good news.<br><br>It drops. It goes down past a thousand, past five hundred, without a sound, and stops with a click that you feel in your teeth.<br><br>The dial is marked in days. Nobody had ever needed to know that.<br><br><b>One hundred.</b>', 'Look round'];
 
 const three = (S) => S.policy || 'list';
 
 export const BEATS = [
   /* ------------------------------------------------------------ I. The Last Parcel */
   {
-    id: 'parcel', day: 1, main: true, only: true, who: 'kesh', spot: 'gauge', hours: [6, 20], label: 'Parcel for Kesh Dunmore?',
+    id: 'parcel', day: 1, main: true, until: 3, missToast: 'The needle on the Heartwell has dropped to a hundred. You heard about it from three people before you’d got your boots on. There’s still a parcel on your shelf.', who: 'kesh', spot: 'gauge', hours: [6, 20], label: 'Parcel for Kesh Dunmore?',
     goal: 'Take the last parcel to Kesh Dunmore, by the Heartwell.',
     scene: [
+      { do: 'give' },
       ['kesh', 'You’re Anselm’s girl. Put it — no, I’ll have it from your hand. Forty-one years late. How much was owing on it?', 'A ha’penny.'],
       ['kesh', 'A ha’penny. …I know this writing. He’s been gone since the year of the plums and he still can’t do a K.', 'Aren’t you going to open it?'],
       ['kesh', 'Not this minute. I’ve a feeling it’s the sort of letter that has been right for a very long time, and it can stay right until —', 'Until?'],
@@ -74,7 +75,7 @@ export const BEATS = [
     ],
   },
   {
-    id: 'keep', day: 1, main: true, only: true, after: ['parcel'], who: 'kesh', spot: 'gauge', hours: [6, 20], label: 'What happens now?',
+    id: 'keep', day: 1, main: true, until: 3, when: (S) => !S.missed?.parcel, after: ['parcel'], who: 'kesh', spot: 'gauge', hours: [6, 20], label: 'What happens now?',
     goal: 'Talk to Kesh.',
     scene: [
       ['kesh', 'Fourteen seconds to the turn. It’s been slow for years. I told myself it was me.', 'Can it be stopped?'],
@@ -84,7 +85,7 @@ export const BEATS = [
     ],
   },
   {
-    id: 'round', day: 1, main: true, after: ['keep'],
+    id: 'round', day: 1, main: true, until: 3, after: ['keep'],
     goal: (S, C) => (C.G.courier.carrying().length ? 'Hand over your first parcel. Follow the brass arrow.' : 'Find someone with an envelope over their head, and take what they’re sending.'),
     pos: (S, C) => C.parcelPos(), test: (S, C) => C.G.courier.delivered > 0,
     done: 'One parcel. It’s a start. When the light goes, home to Rookery Row.',
@@ -220,6 +221,7 @@ export const BEATS = [
     id: 'envelope2', day: 18, main: true, after: ['envelope'], when: (S) => S.envelope === 'held', who: 'rosamund', spot: 'tavern:0', hours: [15.5, 20.5], label: 'A letter. From next door',
     goal: 'Take Lunet’s letter to Rosamund. They’re up from four, at The Slack Spring.',
     scene: [
+      { do: 'give' },
       ['rosamund', 'From Lunet? My Lunet?', 'Your Lunet.'],
       ['-', 'Rosamund opens it. Looks inside. Turns it upside down and gives it a shake. Nothing falls out.', 'Wait'],
       ['rosamund', 'There’s nothing in it.'],
@@ -438,6 +440,7 @@ export const BEATS = [
     id: 'confession', day: 47, main: true, after: ['letter'], when: (S) => !S.missed?.letter, who: 'brann', spot: 'workshop', hours: [6, 22], label: 'This is yours, I think',
     goal: 'Take the clutch to Brann, at Gearwright Hall.',
     scene: [
+      { do: 'give' },
       ['brann', '“Don’t put it on the boy.” He wrote that? Old Hale?', 'He wrote that.'],
       ['brann', 'I was fourteen. I was thin. He said fetch it out, and I fetched it out, and I filed the ends so you’d never know there’d been anything there. I was proud of that. I showed my mum.', 'You didn’t know.'],
       ['brann', 'Not then. I worked it out when I was twenty. I’ve been working it out ever since. …It’ll go back in. It’s a morning’s work. It’s been a morning’s work for forty years.'],
@@ -494,7 +497,7 @@ export const BEATS = [
     ],
   },
   { id: 'crew', day: 56, main: true, until: 99, after: ['clutch'], goal: (S, C) => `Ask people to take hold of the hand-winder: ${S.pledged.length} have said yes. It needs six.`, test: (S, C) => S.pledged.length >= 6 || C.G.quest.stage >= 4, skip: (S, C) => C.G.quest.stage >= 4, done: 'Six pairs of hands, and all of them asked. Brann has written the names on the handles in chalk.' },
-  { id: 'turn', day: 60, main: true, until: 100, place: 'winder', goal: (S, C) => C.turnGoal(), idle: (S, C) => C.G.day < 100 && C.G.quest.stage >= 2 && !(C.G.events.isRitualDay(C.G.day) && C.G.hour < 12.6), test: (S, C) => C.G.quest.stage >= 4, skip: (S, C) => C.G.quest.stage >= 4 },
+  { id: 'turn', day: 60, main: true, until: 100, place: 'winder', goal: (S, C) => C.turnGoal(), idle: (S, C) => (C.G.day === 100 ? C.G.quest.stage < 2 || C.G.hour < 17 : C.G.quest.stage >= 2 && !(C.G.events.isRitualDay(C.G.day) && C.G.hour < 12.6)), test: (S, C) => C.G.quest.stage >= 4, skip: (S, C) => C.G.quest.stage >= 4 },
   {
     id: 'pencil', day: 66, main: true, who: 'kesh', spot: 'benches', hours: [6, 20], label: 'Something to carry?', when: (S, C) => !C.c('kesh').stopped,
     goal: 'Kesh has a letter that needs carrying. The benches.',
@@ -544,11 +547,11 @@ export const BEATS = [
     ],
   },
   {
-    id: 'night', day: 80, main: true, only: true, who: 'vesna', spot: 'stools', cast: { perrin: 'stools:2', bastien: 'stools:3', ione: 'stools:4', quill: 'stools:5' }, hours: [17.5, 23], label: 'I’m here',
+    id: 'night', day: 80, crowd: 'stools', main: true, only: true, who: 'vesna', spot: 'stools', cast: { perrin: 'stools:2', bastien: 'stools:3', ione: 'stools:4', quill: 'stools:1' }, hours: [17.5, 23], label: 'I’m here',
     goal: (S, C) => (C.G.hour < 17.5 ? 'Vesna wants you at the stools by dusk. Winding at noon.' : 'There’s a crowd at the stools. Stand with Vesna.'),
     scene: [
       ['vesna', 'Get behind me, courier. …No. All right. Beside me.', '…'],
-      ['-', 'There are more people than you’ve ever seen on the plaza after dark, and they’ve stopped talking. The needle is at twenty. Somebody at the back is breathing as if they’ve been running.', '…'],
+      (S, C) => ['-', `There are more people than you’ve ever seen on the plaza after dark, and they’ve stopped talking. The needle is at ${Math.round(C.G.reserveNow() * 100)}${C.turned ? ', and it was higher yesterday' : ''}. Somebody at the back is breathing as if they’ve been running.`, '…'],
       ['ione', 'We only want to see the tap. Just see it. That it’s still running.', '…'],
       ['vesna', 'I believe them. That’s what frightens me. “Nobody pushed.” That’s what he always says about it. Nobody pushed.'],
       (S, C) => ({ choose: [
@@ -564,7 +567,7 @@ export const BEATS = [
   /* ------------------------------------------------------------ VI. Last Post */
   { id: 'collect', day: 88, main: true, until: 98, goal: (S, C) => `The last collection: ask people if they’ve anything to send (${Object.keys(S.last).length} so far; three is a round).`, test: (S) => Object.keys(S.last).length >= 3, done: 'Three letters. It’s a round. There’s room in the bag for as many as you like.' },
   { id: 'deliver', day: 88, main: true, until: 100, after: ['collect'], when: (S) => !S.missed?.collect, goal: (S, C) => { const n = C.lastHeld(); return `Deliver the last post: ${n.length} still in the bag. ${n.length ? `Next, ${C.first(C.lastTo(n[0]))}.` : ''}`; }, pos: (S, C) => { const n = C.lastHeld()[0]; return n && C.whereabouts(C.lastTo(n)); }, test: (S, C) => Object.keys(S.last).length > 0 && !C.lastHeld().length, done: 'The bag’s empty. You’d forgotten how light it is.' },
-  { id: 'winding90', day: 90, main: true, only: true, place: 'heart', hours: [9, 12.6], goal: 'The last winding, at noon.', test: (S, C) => C.atWinding(), over: 12.6, done: (S, C) => (S.kesh === 'talk' && !C.c('kesh').stopped ? 'Kesh stands up to call it. Forty turns. The last word of it hangs there for a moment, finished.' : C.c('kesh').stopped ? 'Quill calls it. Forty turns, in a clear small voice, and not one of them late.' : 'Forty turns. Nobody wants to be the first to let go.') },
+  { id: 'winding90', day: 90, main: true, only: true, place: 'heart', hours: [9, 12.6], goal: 'The ninetieth winding, at noon.', test: (S, C) => C.atWinding(), over: 12.6, done: (S, C) => (S.kesh === 'talk' && !C.c('kesh').stopped ? 'Kesh stands up to call it. Forty turns. The last word of it hangs there for a moment, finished.' : C.c('kesh').stopped ? 'Quill calls it. Forty turns, in a clear small voice, and not one of them late.' : 'Forty turns. Nobody wants to be the first to let go.') },
   {
     id: 'reckoning', day: 95, main: true, who: 'casimir', spot: 'board', hours: [7, 21], label: 'You’re without a coat, my lord',
     goal: 'Casimir Vantreuil is at the notice board, in his shirtsleeves.',
@@ -616,7 +619,7 @@ export const VIGIL = {
   perrin: 'I had a line for this, friend. It was a very good line. I think I’ll just stand here.',
   lunet: 'Six stitches to the turn. Five. I brought my needle. Silly, isn’t it? I thought I might as well do your cuff.',
   hollis: 'I’m not writing it down. I want you to notice that. I haven’t even got a pencil.',
-  ulric: 'I make it four hours and eleven minutes. …I’ve decided not to say it again.',
+  ulric: 'I know to the minute how long it is till midnight. …I’ve decided not to say.',
   vesna: 'Everyone’s here. I’ve counted. I count when I’m happy too, it turns out. I’d never had the chance to find out.',
   rosamund: 'I’ve seen nine years of nights. This is the best one. Don’t tell the others.',
   dmitri: 'Now, stand where I can see your face. There’s this bishop.',
@@ -661,7 +664,7 @@ export const LETTERS = {
   72: (S, C) => (S.lost ? ['the Watch', '“I put your name in the book next to theirs. Under ‘delivered by’. V. Hask.”'] : ['Quill Dunmore', S.rests ? '“Fen is asleep and I’m in charge and nothing has happened. This is what it’s like being a grown-up. It’s very quiet.”' : '“Fen went back to work. I’m keeping the key in my slipper.”']),
   80: (S) => (S.night === 'held' ? ['Casimir Vantreuil', '“I had my coat on. C.V.”'] : ['Bastien Rook', '“I threw the cap. I didn’t throw the other thing. I wanted you to know which.”']),
   88: (S) => ['Tamsin Whitlock', `“Letters taken in: ${Object.keys(S.last).length}. I kept the tally on your door, hope that’s all right, it’s chalk.”`],
-  90: (S) => (S.kesh === 'talk' ? ['Kesh Dunmore', '“Full stop. K.D.”'] : ['the notice board', 'Somebody has copied it out for you: “There will be no further windings. Thank you all for coming.”']),
+  90: (S, C) => (S.kesh === 'talk' ? ['Kesh Dunmore', '“Full stop. K.D.”'] : C.turned ? ['the notice board', 'Somebody has copied it out for you: “Next winding: day one hundred and ten, all being well. Bring gloves.”'] : ['the notice board', 'Somebody has copied it out for you: “There will be no further windings. Thank you all for coming.”']),
   95: (S) => (S.casimir === 'house' ? ['Corra Brindle', '“Someone’s been to see me about a chair. What did you DO? C.B.”'] : ['Casimir Vantreuil', '“I have no coat, no list, and a cold. I feel remarkably well. C.V.”']),
   99: () => ['the Commons Post', 'You wrote this one yourself. You can’t remember when. “One more, then.”'],
 };

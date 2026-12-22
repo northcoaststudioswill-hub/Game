@@ -603,7 +603,7 @@ export const CAST = {
     gone: { ulric: 'The figures came at six this morning, and they were blank. Somebody had sent the paper up out of habit.', corra: 'I looked it up. The Brindle assessment. My father’s signature. I ought to have looked it up in time to say so.' },
     news: [
       ['story:list', 'You did that errand of mine very quietly. I find it’s the only thing I have done this year that I think about with pleasure.'],
-      ['seat:taken', 'You kept the seat. People have started to nod at you, have you noticed? It wears off. Then they start asking.'],
+      ['seat:taken', 'You said you’d take the chair. People have started to nod at you, have you noticed? It wears off. Then they start asking.'],
       ['absent', 'The Post’s chair was empty, courier. The list went through by one. I’m not reproaching you. I only thought you’d like to know what it weighed.'],
       ['voted:list', 'You voted with me. I was so sure you wouldn’t that I had prepared some remarks about losing. …I rather wish I’d had to use them.'],
       ['policy:shares', 'You voted against me, and nobody was trampled. I have been waiting for a week for somebody to be trampled. I’m obliged to say I was wrong. So far.'],
