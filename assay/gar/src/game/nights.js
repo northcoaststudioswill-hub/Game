@@ -237,7 +237,7 @@ export const NIGHTS = {
     folk: [
       { id: 'cadt1', name: 'A cadet of House Teal', body: 't0', at: [6.5, 8.3], face: [9.4, 7.4], lines: [s('A cadet of House Teal', 'You are on Teal\'s side of the fire, Violet.'),
         n('Then she saw the white, and the rest of it went out of her mouth unfinished. She had been told since she could walk what to do when that colour came toward her. Nobody had told her what to do about who was inside it.')] },
-      { id: 'oswin', name: 'Oswin Hale', body: 'oswin', at: [3.9, 10.3], face: [3.3, 8.75], lines: [s('Oswin', 'Is that... one is not permitted to touch them. It is the only rule they have.'), s('Kael', 'One added a line.'),
+      { id: 'oswin', name: 'Oswin Hale', body: 'oswin', sit: true, at: [3.9, 10.3], face: [3.3, 8.75], lines: [s('Oswin', 'Is that... one is not permitted to touch them. It is the only rule they have.'), s('Kael', 'One added a line.'),
         n('He looked at the hem, and at the blood on it, and then he got up off his log. He had not stood up for anybody in thirty-one days. I do not think he knew he had done it.')] },
       { id: 'petra', name: 'Petra Lune', body: 'petra', at: [-0.6, 8.0], face: [3.3, 8.75], lines: [s('Petra', 'One had you down as lost. One had ruled the line and everything.'),
         n('She rubbed something off her slate with her thumb. Then she put the slate under her arm and fell in a pace behind me, without being asked.')] },

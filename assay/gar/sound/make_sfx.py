@@ -4,6 +4,7 @@
 Run from assay/gar:  python3 sound/make_sfx.py        (skips files that already exist)
 Needs: network access to api.elevenlabs.io with the key supplied by the session's network secret
 (the header below is a placeholder that the proxy replaces), and ffmpeg. The key needs the Sound Effects permission.
+The pipe's knocks and the heartbeat are not here either: they are cues, and a recording that low is silent on a phone.
 Music and the score's stings are not here on purpose: they stay as the game makes them.
 Each sound only replaces the synth sound of the same name; anything missing falls back to the synth.
 """
@@ -12,11 +13,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 # name: (prompt, seconds, takes, loudness in game, pitch spread)
 FX = {
-  'swing':     ('Fast sword swing whoosh through air, short and sharp, no impact', 0.5, 3, 0.9, 0.1),
+  'swing':     ('Thin blade swishing fast through air, bright airy whoosh, no bass, no impact', 0.5, 2, 0.9, 0.1),
   'swingBig':  ('Heavy blade swung hard, deep whoosh through air, no impact', 0.7, 2, 1.0, 0.08),
   'kick':      ('Quick leg kick whoosh, cloth and leather, no impact', 0.5, 2, 0.7, 0.1),
   'cut':       ('Sword slash hitting a body through cloth and leather, short slice impact', 0.5, 3, 1.0, 0.08),
-  'hit':       ('Hard punch landing on a body through leather armor, dull thud', 0.5, 3, 1.0, 0.08),
+  'hit':       ('Loud slap of a leather glove hitting leather armor, crisp smack, no bass', 0.5, 3, 1.0, 0.08),
   'heavy':     ('Brutal heavy weapon impact on armored body, deep crunch with metal rattle', 0.8, 2, 1.0, 0.06),
   'block':     ('Two steel swords clashing, short metallic clang', 0.6, 3, 0.9, 0.08),
   'parry':     ('Bright ringing sword parry, steel on steel, shimmering ring', 1.2, 2, 0.9, 0.05),
@@ -28,7 +29,7 @@ FX = {
   'hook':      ('Heavy chain thrown fast, rattling through the air', 0.7, 1, 0.8, 0.06),
   'hooked':    ('Metal hook biting into armor, chain snapping taut', 0.6, 1, 0.9, 0.06),
   'ram':       ('Heavy iron arm brace slamming into armor, metallic crunch', 0.8, 2, 1.0, 0.05),
-  'hurt':      ('Blunt blow to a body, muffled impact, no voice', 0.5, 2, 0.8, 0.08),
+  'hurt':      ('Crisp smack on a leather jacket with a rattle of buckles, no bass, no voice', 0.5, 2, 0.8, 0.08),
   'thunder':   ('Close lightning strike, sharp crack then long rolling thunder', 6, 2, 1.0, 0.04),
   'thunderFar':('Distant rolling thunder over hills, low rumble', 6, 1, 0.9, 0.04),
   'flint':     ('Flint striking steel, single sharp scrape and spark', 0.5, 2, 0.8, 0.1),
@@ -37,13 +38,10 @@ FX = {
   'wheel':     ('Heavy rusty iron valve wheel turning one notch, ratchet clunk', 0.6, 2, 0.8, 0.08),
   'water':     ('Old hand pump coughing then water gushing into a bucket', 3, 1, 0.8, 0.02),
   'bell':      ('Single large iron bell struck once inside a stone tower, deep, long decay', 6, 1, 0.8, 0.0),
-  'stamp':     ('Heavy rubber stamp thumped onto paper on a wooden desk', 0.5, 1, 0.9, 0.06),
+  'stamp':     ('Office rubber stamp pressed hard onto paper on a wooden desk, clunk and wood knock', 0.7, 1, 0.9, 0.06),
   'tally':     ('Chalk scratching a single quick mark on slate', 0.5, 2, 0.6, 0.1),
   'page':      ('Thick paper page turning in an old ledger', 0.7, 2, 0.6, 0.08),
   'line':      ('Steel nib pen scratching one quick line on paper', 0.6, 1, 0.5, 0.08),
-  'pulse':     ('Single dull knock felt through a big iron pipe, low', 0.5, 1, 0.9, 0.03),
-  'hitch':     ('Single dull knock through an iron pipe with a faint metallic hiccup', 0.5, 1, 0.9, 0.03),
-  'heart':     ('One heavy heartbeat, deep and muffled', 0.8, 1, 1.0, 0.02),
   # life: heard now and then around the player (see LIFE in audio.js)
   'bird':      ('A single small songbird chirping briefly in a meadow, close, nothing else', 1.0, 3, 0.5, 0.1),
   'warble':    ('A songbird warbling a short phrase in a tree, outdoors, nothing else', 1.5, 2, 0.45, 0.06),
@@ -51,7 +49,7 @@ FX = {
   'frog':      ('A single frog croaking a few times by a river at night', 1.2, 2, 0.5, 0.08),
   'cricket':   ('A single cricket chirping close by at night, nothing else', 1.0, 2, 0.45, 0.06),
   'owl':       ('A distant owl hooting softly at night in a forest', 2.0, 1, 0.45, 0.03),
-  'twig':      ('A twig snapping in a campfire, small pop', 0.5, 2, 0.5, 0.1),
+  'twig':      ('Campfire wood popping, one crackling snap', 0.6, 2, 0.5, 0.1),
   'drip':      ('A single water drip falling into a puddle in a stone room, echo', 0.7, 3, 0.5, 0.1),
   'tick':      ('Metal pipe ticking as it cools, single small tick', 0.5, 2, 0.4, 0.1),
   'clank':     ('Distant heavy metal clank echoing in a huge industrial space', 1.2, 2, 0.5, 0.06),
@@ -62,9 +60,7 @@ AMB = {
   'amb-river':   ('Shallow river running over stones, steady and wide, gentle splashing, outdoors, no birds, no voices', 0.55),
   'amb-fire':    ('Small campfire crackling and popping, close, wood shifting, no voices', 0.5),
   'amb-wind':    ('Cold wind over an open hillside, gusting softly through long grass, no rain', 0.45),
-  'amb-hum':     ('Deep steady industrial hum inside a vast stone tower, distant ventilation, faint pipes, very low', 0.5),
-  'amb-furnace': ('Huge industrial furnace roaring behind iron doors, deep rumble, hissing steam pipes, metal creaks', 0.5),
-  'amb-room':    ('Quiet stone room tone, faint air, very still', 0.35),
+  'amb-furnace': ('Furnace fire roaring behind an iron door, bright flames, hissing steam pipes, ticking metal, steady, no deep bass', 0.5),
   'bed-birds':   ('Meadow by a river in daytime, many distant songbirds, insects humming softly, no water, no voices', 0.3),
   'bed-crickets':('Night field, many crickets chirping, distant frogs, no wind, no voices', 0.3),
   'bed-grass':   ('Wind through tall grass, soft insects, lonely open hill', 0.25),
@@ -82,6 +78,30 @@ def make(text, secs, out, loop=False):
     __import__('time').sleep(4 * (a + 1))
   return False
 
+LOOP, WRAP = 19.4, 0.2   # seconds: audio.js loops [WRAP, WRAP + LOOP]
+def clean(src, out, loop=False, hp=None):
+  # numpy, not loudnorm (which misjudges clips under half a second): cut the rumble a phone cannot play, trim, level by the
+  # loudest tenth of a second, keep the peak under full scale
+  import numpy as np
+  hp = hp or (120 if loop else 70)
+  x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-af', f'highpass=f={hp},highpass=f={hp}', '-f', 'f32le', '-ac', '1', '-ar', '44100', '-'],
+                    capture_output=True).stdout, np.float32).copy()
+  if len(x) < 2000 or abs(x).max() < 0.003: return False
+  if loop:
+    # the end is faded over the start, and the join carried a little past both ends, so an mp3's padding never lands on it
+    N, M = int(LOOP * 44100), int(0.4 * 44100); W = int(WRAP * 44100); y = x[:N].copy(); t = np.linspace(0, np.pi / 2, M)
+    tail = x[N:N + M]; y[:len(tail)] = y[:len(tail)] * np.sin(t[:len(tail)]) + tail * np.cos(t[:len(tail)])
+    x = np.concatenate([y[-W:], y, y[:W]]); g = 10 ** (-25 / 20) / np.sqrt((x * x).mean())
+  else:
+    a = np.where(abs(x) > abs(x).max() * 0.02)[0]; x = x[max(0, a[0] - 130):a[-1] + 400]
+    w = np.convolve(x * x, np.ones(4410) / 4410, 'same' if len(x) > 4410 else 'full'); g = 10 ** (-13 / 20) / np.sqrt(w.max())
+    n = min(1300, len(x) // 3); x[:80] *= np.linspace(0, 1, 80); x[-n:] *= np.linspace(1, 0, n)
+  x = x * g; pk = 0.89
+  if loop or abs(x).max() > pk * 2: x = x * min(1, pk * (1 if loop else 2) / abs(x).max())
+  if abs(x).max() > pk: x = np.where(abs(x) > 0.6, np.sign(x) * (0.6 + (pk - 0.6) * np.tanh((abs(x) - 0.6) / (pk - 0.6))), x)   # round the tips off
+  return subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', '44100', '-ac', '1', '-i', '-', '-b:a', '64k' if loop else '96k', out],
+                        input=x.astype(np.float32).tobytes()).returncode == 0
+
 def job(j):
   kind, name, i = j
   if kind == 'fx':
@@ -90,15 +110,13 @@ def job(j):
     p, secs = FX[name][0], FX[name][1]
     with tempfile.NamedTemporaryFile(suffix='.mp3') as t:
       if not make(p, secs, t.name): return
-      # trim the silence before it, level it, mono
-      subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', t.name, '-af', 'silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-60dB,areverse,afade=t=in:d=0.004,loudnorm=I=-16:TP=-2',
-                      '-ac', '1', '-ar', '44100', '-b:a', '96k', out])
+      if not clean(t.name, out): print('EMPTY', out, flush=True); return
   else:
     out = f'sound/amb/{name}.mp3'
     if os.path.exists(out): return
     with tempfile.NamedTemporaryFile(suffix='.mp3') as t:
       if not make(AMB[name][0], 20, t.name, loop=True): return
-      subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', t.name, '-af', 'loudnorm=I=-24:TP=-3', '-ac', '1', '-ar', '44100', '-b:a', '64k', out])
+      clean(t.name, out, True)
   print('ok', out, flush=True)
 
 os.makedirs('sound/fx', exist_ok=True); os.makedirs('sound/amb', exist_ok=True)

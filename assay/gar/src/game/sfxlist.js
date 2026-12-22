@@ -1,4 +1,4 @@
-// Recorded sounds that exist (made by the sound script). REC: name -> [takes, loudness, pitch spread]. AMB: loop -> loudness.
-// Empty means the game plays its own synth sounds everywhere.
-export const REC = {};
-export const AMB = {};
+// Recorded sounds that exist (written by sound/make_sfx.py). REC: name -> [takes, loudness, pitch spread]. AMB: loop -> loudness.
+// Anything not listed plays the game's own synth sound.
+export const REC = {"swing": [2, 0.9, 0.1], "swingBig": [2, 1.0, 0.08], "kick": [2, 0.7, 0.1], "cut": [3, 1.0, 0.08], "hit": [3, 1.0, 0.08], "heavy": [2, 1.0, 0.06], "block": [3, 0.9, 0.08], "parry": [2, 0.9, 0.05], "break": [2, 1.0, 0.06], "down": [2, 1.0, 0.06], "dash": [2, 0.8, 0.1], "jump": [2, 0.6, 0.1], "land": [2, 0.8, 0.08], "hook": [1, 0.8, 0.06], "hooked": [1, 0.9, 0.06], "ram": [2, 1.0, 0.05], "hurt": [2, 0.8, 0.08], "thunder": [2, 1.0, 0.04], "thunderFar": [1, 0.9, 0.04], "flint": [2, 0.8, 0.1], "catch": [1, 0.9, 0.02], "breath": [1, 0.7, 0.04], "wheel": [2, 0.8, 0.08], "water": [1, 0.8, 0.02], "bell": [1, 0.8, 0.0], "stamp": [1, 0.9, 0.06], "tally": [2, 0.6, 0.1], "page": [2, 0.6, 0.08], "line": [1, 0.5, 0.08], "bird": [3, 0.5, 0.1], "warble": [2, 0.45, 0.06], "fly": [2, 0.4, 0.08], "frog": [2, 0.5, 0.08], "cricket": [2, 0.45, 0.06], "owl": [1, 0.45, 0.03], "twig": [2, 0.5, 0.1], "drip": [3, 0.5, 0.1], "tick": [2, 0.4, 0.1], "clank": [2, 0.5, 0.06], "steam": [2, 0.5, 0.06]};
+export const AMB = {"amb-river": 0.55, "amb-fire": 0.5, "amb-wind": 0.45, "amb-furnace": 0.5, "bed-birds": 0.3, "bed-crickets": 0.3, "bed-grass": 0.25};

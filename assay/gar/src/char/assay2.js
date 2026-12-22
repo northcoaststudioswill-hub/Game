@@ -20,11 +20,11 @@ export const ORIA = { ...ANSA, name: 'Oria Vey', canon: 'Oria Vey, House Teal, t
   move: { ...ANSA.move, confidence: 0.8, nerves: 0.2, bounce: 0.8 } };
 
 export const CORIN = { ...KAEL, name: 'Corin Ashby', canon: 'Corin Ashby, House Violet. Look provisional.', provisional: true, expressive: false, smudge: null,
-  height: 1.76, skin: '#dcb898', lip: '#b07e70',
-  build: { ...KAEL.build, shoulders: 0.19, chest: 0.94, muscle: 0.86, neckW: 0.92, head: 1.06, hand: 1.0 },
+  height: 1.75, skin: '#dcb898', lip: '#b07e70',
+  build: { ...KAEL.build, shoulders: 0.18, chest: 0.9, waist: 0.86, muscle: 0.82, neckW: 0.88, head: 1.06, hand: 1.0 },
   face: { jaw: 0.94, chin: 0.98, cheek: 1.06, narrow: 1.0, faceLen: 1.0, eyeSize: 1.04, eyeSpacing: 1.0, eyeTilt: -1, eyeSharp: 0.4, lidOpen: 0.78, nose: 1.0, mouth: 0.92, brow: 0.0016, browAsym: 2, browAngle: -1.0, browArch: 0.9, browThick: 0.9, smile: -0.1, iris: '#7a6a4a', irisSize: 0.52, browCol: '#4a3a2a' },
-  hair: { style: 'crop', color: '#5a4630', seed: 61 },
-  gear: { cuirass: { sun: false }, gorget: { high: 0.03 }, fauld: 2, pauldron: { size: 0.98, lames: 1 }, tassetLen: 0.3, belt: true, kit: ['book', 'keys'], sword: { len: 0.84, width: 0.022, guard: 0.15 } },   /* the slate and the keys to the stores (ours) */
+  hair: { style: 'swept', color: '#4e3a28', part: 1, seed: 61, volume: 0.12, line: 0.08 },   /* combed flat, as if somebody were going to inspect it */
+  gear: { cuirass: { sun: false }, gorget: { high: 0.044 }, fauld: 2, pauldron: { size: 0.84, lames: 0 }, tassetLen: 0.24, belt: true, kit: ['book', 'keys', 'purse', 'pouch'],   /* buttoned to the chin, narrow in the shoulder, and everything he keeps count of hung on him */ sword: { len: 0.84, width: 0.022, guard: 0.15 } },   /* the slate and the keys to the stores (ours) */
   move: { ...KAEL.move, formal: 0.7, confidence: 0.4, nerves: 0.7, cadence: 1.1 } };
 
 export const VOSS = { ...VANT, name: 'Assayer Voss', canon: 'Halden Voss, the senior Assayer: ivory, a violet stole, a small crown. Look provisional.', provisional: true,
@@ -64,8 +64,8 @@ export const PETRA = { ...KAEL, name: 'Petra Lune', canon: 'Petra Lune, House Vi
   build: { ...KAEL.build, shoulders: 0.176, chest: 0.9, waist: 0.8, hipW: 0.97, muscle: 0.84, neckW: 0.84, head: 1.04, hand: 0.96, thigh: 0.98, calf: 0.97 },
   face: { jaw: 0.9, chin: 1.04, cheek: 1.08, narrow: 0.98, faceLen: 1.02, eyeSize: 0.96, eyeSpacing: 0.98, eyeTilt: 2, eyeSharp: 0.8, lidOpen: 0.6, nose: 0.98, mouth: 0.88, brow: 0.0006, browAsym: 0, browAngle: 0.4, browArch: 0.7, browThick: 0.85, smile: -0.05, lash: 1.2, iris: '#5a6a8a', irisSize: 0.52, browCol: '#2a1e18' },
   hair: { style: 'tied', color: '#2c201a', seed: 131, line: 0.06 },
-  palette: { ...VPAL, cloth: '#5a3f9c', accent: '#5a3f9c' },
-  gear: { cuirass: { sun: false }, gorget: { high: 0.036 }, fauld: 2, pauldron: { size: 0.96, lames: 1 }, tassetLen: 0.3, belt: true, kit: ['book', 'pouch'],
+  palette: { ...VPAL, cloth: '#5a3f9c', accent: '#5a3f9c', mantle: '#3a2c66' },
+  gear: { cuirass: { sun: false }, gorget: { high: 0.036 }, fauld: 2, pauldron: false, mantle: { drop: 0.13, over: 0.045, point: 0.02 }, tassetLen: 0.3, belt: true, kit: ['book', 'pouch'],   /* a clerk's short mantle, straight-edged and closed at the throat, where the others wear steel at the shoulder */
     sword: { len: 0.82, width: 0.02, guard: 0.15 } },
   move: { ...KAEL.move, stance: 0.95, lean: 0, bounce: 0.5, formal: 0.85, confidence: 0.8, nerves: 0.15, cadence: 0.95 } };
 export const OSWIN = { ...KAEL, name: 'Oswin Hale', canon: 'Oswin Hale, House Violet. His father finished ninth. Look provisional.', provisional: true, expressive: false, smudge: null,
@@ -73,25 +73,27 @@ export const OSWIN = { ...KAEL, name: 'Oswin Hale', canon: 'Oswin Hale, House Vi
   build: { ...KAEL.build, shoulders: 0.214, chest: 1.08, waist: 1.0, hipW: 1.0, depth: 1.06, muscle: 1.04, neckW: 1.1, head: 1.1, hand: 1.12, thigh: 1.06, calf: 1.04 },
   face: { jaw: 1.08, chin: 0.96, cheek: 1.02, narrow: 1.04, faceLen: 0.98, eyeSize: 1.02, eyeSpacing: 1.03, eyeTilt: -3, eyeSharp: 0.25, lidOpen: 0.76, nose: 1.06, mouth: 1.04, brow: 0.0014, browAsym: 3, browAngle: -0.8, browArch: 0.5, browThick: 1.2, smile: 0.15, iris: '#6a5a3e', irisSize: 0.54, browCol: '#5a3a1e' },
   hair: { style: 'crop', color: '#8a5a2c', seed: 137 },
-  palette: { ...VPAL, cloth: '#55399a' },
-  gear: { cuirass: { sun: false }, gorget: false, fauld: 1, pauldron: { size: 1.0, lames: 0 }, tassetLen: 0.26, belt: true, sleeves: {}, kit: ['tools'],
+  palette: { ...VPAL, cloth: '#5b409e', under: '#cdbfa2', trouser: '#3a3050', leather: '#6a4a30', scarf: '#5b409e' }, gloved: false,
+  gear: { plate: false, belt: true, vest: { gap: 0.03 }, scarf: true, cuffs: true, sleeves: { from: -0.1, to: 0.2, m: 'under', band: false }, trousers: {}, boots: { trim: true }, greave: {}, kit: ['tools', 'pouch'],   /* the harness left in the tent: his sleeves rolled to split wood, his House's colour tied round his neck */
     sword: { len: 0.8, width: 0.03, guard: 0.13 } },
   move: { ...KAEL.move, stance: 1.05, lean: 3, bounce: 0.8, formal: 0.45, confidence: 0.5, nerves: 0.35, cadence: 0.95 } };
 export const THORNE = { ...KAEL, name: 'Cassel Thorne', canon: 'Cassel Thorne, House Violet, elected captain on the lift. Look provisional.', provisional: true, expressive: false, smudge: null,
   height: 1.83, skin: '#ecd0b6', lip: '#bc8a7c',
   build: { ...KAEL.build, shoulders: 0.2, chest: 1.0, waist: 0.9, hipW: 0.94, muscle: 0.92, neckW: 0.96, neck: 1.08, head: 1.06, hand: 1.0 },
   face: { jaw: 0.98, chin: 1.12, cheek: 1.06, narrow: 0.97, faceLen: 1.04, eyeSize: 0.94, eyeSpacing: 0.97, eyeTilt: 3, eyeSharp: 0.7, lidOpen: 0.5, nose: 1.1, mouth: 0.9, brow: 0.0008, browAsym: 0, browAngle: 0.9, browArch: 1.1, browThick: 0.9, smile: 0.2, lash: 1.0, iris: '#7a9ac0', irisSize: 0.5, browCol: '#8a6a3a' },
-  hair: { style: 'swept', color: '#c8a060', part: 1, seed: 139, volume: 0.35, line: 0.1 },
+  hair: { style: 'tail', color: '#d8c090', seed: 139, line: 0.1 },   /* long and tied back, a paler gold than Kael's, who is the other fair head in the camp */
   palette: { ...VPAL, plate: '#ece0c4', gilt: '#e0b452', cloth: '#6a46b4', accent: '#e0b452', leather: '#4a3424', boot: '#2a1e18' },
   gear: { cuirass: { sun: false }, gorget: { high: 0.04 }, fauld: 3, pauldron: { size: 1.1, lames: 2, mat: 'accent' }, tassetLen: 0.32, belt: true, sash: { len: 0.24, w: 0.06 },
+    cape: { w: 0.36, len: 0.86, color: '#6a46b4', hem: '#e0b452', lining: '#2c2058' },   /* "He takes off his cloak and folds it." */
     sword: { len: 0.9, width: 0.02, guard: 0.18, guardMat: 'gilt', gripMat: 'cloth' } },
   move: { ...KAEL.move, stance: 0.92, lean: -2, bounce: 0.55, guardHigh: 1.1, formal: 0.95, confidence: 0.9, nerves: 0.1, cadence: 0.9 } };
 export const MERROW = { ...VANT, name: 'Merrow', canon: 'Merrow, late of House Teal. Stood the ford with Lune. Look provisional.', provisional: true,
   height: 1.79, skin: '#c99a76', lip: '#a06e5e',
   build: { ...VANT.build, shoulders: 0.186, chest: 0.92, waist: 0.84, muscle: 0.86, neckW: 0.9, head: 1.05 },
   face: { jaw: 0.92, chin: 1.0, cheek: 1.12, narrow: 0.95, faceLen: 1.03, eyeSize: 0.98, eyeSpacing: 0.96, eyeTilt: 5, eyeSharp: 0.85, lidOpen: 0.58, nose: 1.04, mouth: 0.92, brow: 0.0008, browAsym: 4, browAngle: 0.3, browArch: 1.2, browThick: 0.9, smile: 0.12, iris: '#4f8a7a', irisSize: 0.5, browCol: '#1e1814' },
-  hair: { style: 'crop', color: '#1e1814', seed: 149 },
-  gear: { ...VANT.gear, tabard: false, gorget: { high: 0.03 }, pauldron: { size: 0.96, lames: 1, mat: 'accent' }, belt: true, kit: ['pouch'] },
+  hair: { style: 'swept', color: '#1e1814', part: -1, seed: 149, volume: 0.2, line: 0.12 },
+  gear: { ...VANT.gear, tabard: false, gorget: false, scarf: true, pauldron: { side: 'L', size: 1.0, lames: 1, mat: 'accent' }, belt: true, kit: ['pouch'] },   /* Teal's colour kept at the throat and on one shoulder, under a Violet standard */
+  palette: { ...VANT.palette, plate: '#b9b4a6', scarf: '#1f5f5b', gilt: '#a89468' },
   move: { ...VANT.move, formal: 0.7, confidence: 0.75, nerves: 0.15, bounce: 0.7, cadence: 1.05 } };
 
 export const ASSAY2 = { ansa: ANSA, oria: ORIA, corin: CORIN, voss: VOSS, blade: BLADE };
@@ -107,5 +109,5 @@ export const WARDEN_POST = { ...WARDEN, name: 'A Warden', gear: { ...WARDEN.gear
 // Kestrel Dray, four years before the fourth ring: the junior on the Array board who keeps the stack on Teal's island at
 // night. Canon: an apprentice, a grey coat, no House. She does not give her name. The cut of the coat is ours.
 export const KESTREL_STACK = { ...KESTREL, name: 'The apprentice', canon: 'Kestrel Dray as an apprentice at the vent stack, night twenty-five. Grey coat, no House. Look provisional.',
-  palette: { ...KESTREL.palette, cloth: '#6c7078', coat: '#8a8d92', under: '#5a5e66', trouser: '#3c4048', mantle: '#6c7078' },
-  gear: { plate: false, belt: true, trousers: {}, boots: {}, sleeves: { m: 'coat', from: -0.1 }, robe: { len: 0.3, open: 0.12, buttons: 4, arm: 0.06, trim: false }, kit: ['tools', 'book'] } };
+  palette: { ...KESTREL.palette, cloth: '#8a8d92', coat: '#8a8d92', under: '#8a8d92', trouser: '#3c4048', mantle: '#6c7078', scarf: '#c8a24a' },
+  gear: { plate: false, belt: true, trousers: {}, boots: {}, sleeves: { m: 'coat', from: -0.1 }, cuffs: true, robe: { len: 0.3, open: 0.12, buttons: 4, arm: 0.06, trim: false }, scarf: true, kit: ['tools', 'book', 'keys'] } };   /* a working coat, the cuffs turned back off the hands, a lamp-yellow scarf against the river */

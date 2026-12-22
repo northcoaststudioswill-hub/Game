@@ -195,7 +195,7 @@ export const Audio = {
     this.lay = null; if (!name || !AMB[name]) return;
     this.fetchRec(`sound/amb/${name}.mp3`).then((b) => {
       if (!b || this.layName !== name) return;
-      const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0.0001; g.gain.setTargetAtTime(AMB[name], c.currentTime, 1.2);
+      const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; seam(s); g.gain.value = 0.0001; g.gain.setTargetAtTime(AMB[name], c.currentTime, 1.2);
       s.connect(g); g.connect(this.ambG); s.start(0, Math.random() * b.duration); this.lay = { s, g };
     });
   },
@@ -213,7 +213,7 @@ export const Audio = {
     const me = this.amb = { s, g, name };
     // the recording of the place, when there is one: the hiss gives way to it as soon as it is loaded
     const an = 'amb-' + name; if (AMB[an]) this.fetchRec(`sound/amb/${an}.mp3`).then((b) => {
-      if (!b || this.amb !== me) return; const r = c.createBufferSource(), rg = c.createGain(); r.buffer = b; r.loop = true;
+      if (!b || this.amb !== me) return; const r = c.createBufferSource(), rg = c.createGain(); r.buffer = b; seam(r);
       rg.gain.value = 0.0001; rg.gain.setTargetAtTime(AMB[an], c.currentTime, 1.0); r.connect(rg); rg.connect(this.ambG); r.start(0, Math.random() * b.duration);
       g.gain.setTargetAtTime(0.0001, c.currentTime, 0.8); setTimeout(() => { try { s.stop(); } catch {} }, 4000);
       this.amb = { s: r, g: rg, name };
@@ -251,6 +251,8 @@ const LIFE = {
   room: { every: [5, 11], spots: [['drip', 0.6], ['tick', 0.6]] },
 };
 // sounds that are the score's, or counted, and keep their synth voice
+// a recorded loop is 19.4 s with the join carried 0.2 s past each end (sound/make_sfx.py), so the file's padding is never heard
+const seam = (s) => { s.loop = true; s.loopStart = 0.2; s.loopEnd = 19.6; };
 const NOREC = new Set(['count', 'win', 'lose', 'move', 'ok', 'back', 'remember', 'ring', 'horn', 'dawn', 'fury']);
 
 // the home key: D minor; the shift song's own chords
