@@ -50,7 +50,7 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
 const BUILD = 'playtest 5 (B.11)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
-const SECONDS_PER_HOUR = 25; // one day ~ 10 minutes
+const SECONDS_PER_HOUR = 18; // six in the morning till ten at night in about five minutes, talk not counted (and wait.js)
 const TITLE_HOUR = 20.1;
 const smooth01 = (t) => { const x = Math.max(0, Math.min(1, t || 0)); return x * x * (3 - 2 * x); };
 const SAVE_KEY = 'lhd-district-v1';

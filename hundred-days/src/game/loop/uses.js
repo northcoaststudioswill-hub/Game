@@ -10,7 +10,7 @@ export class Uses {
   constructor(loop) { this.L = loop; }
   get G() { return this.L.G; }
   begin(S) { S.early = {}; S.flick = {}; S.watched = {}; }
-  _set(id, flags, done = []) { const C = this.G.campaign, S = C.S; C._set({ id }, flags); for (const b of done) if (!S.done[b]) S.done[b] = this.G.day; }
+  _set(id, flags, done = []) { const C = this.G.campaign, S = C.S; C._set({ id }, flags); C.sideEffects?.({ uncanny: 1 }); for (const b of done) if (!S.done[b]) S.done[b] = this.G.day; }
   _early(...ids) { const S = this.G.campaign.S; for (const id of ids) (S.early ||= {})[id] = Math.min(S.early[id] ?? 999, this.G.day); }
 
   options(c, ui) {

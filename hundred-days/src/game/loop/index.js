@@ -16,12 +16,13 @@ import { FACTS, TURNS, ENDED } from './facts.js';
 import { CUT, FLICKER, REMEMBER, waking } from './words.js';
 import { Uses } from './uses.js';
 import { KEY_OF, CAST } from '../cast.js';
+import { passBy } from '../campaign.js';
 
 const KEY = 'lhd-lives-v1', SPARE = 'lhd-lives-v1b';
 const fresh = () => ({ v: 1, life: 1, know: {}, lives: [], seen: {}, said: {}, close: {}, met: {}, turns: [], min: 0, out: false });
 
 export class Loop {
-  constructor(G) { this.G = G; this.D = fresh(); this.uses = new Uses(this); this.t = 0; this._load(); }
+  constructor(G) { this.G = G; this.D = fresh(); this.uses = new Uses(this); this.t = 0; this._load(); this._days(); }
   get life() { return this.D.life; }
   get lives() { return this.D.lives; }
   get again() { return this.D.life > 1; }
@@ -80,7 +81,7 @@ export class Loop {
   }
   /** Day 1 again. game.js has put everything back; this is what's different. */
   begin() {
-    const G = this.G; this.closed = null; if (!this.again) return; const S = G.campaign.S;
+    const G = this.G; this.closed = null; this._days(); if (!this.again) return; const S = G.campaign.S;
     G.guide.stop(); for (const id of ['round', 'count', 'table', 'whistle', 'king', 'king2', 'crank']) if (this.D.seen[id]) S.done[id] = 1; // she has been taught
     for (const b of G.campaign.beats) if (b.teach && this.D.seen[b.id]) S.done[b.id] = 1;
     if (this.D.seen.whistle && !G.courier.gains.has('whistle')) G.courier.gains.S.whistle = 1;
@@ -88,13 +89,15 @@ export class Loop {
     if (G.fight) G.fight.armed = true;
     this.uses.begin(S);
   }
+  /** The second day is the queue, the table and the crank. She may still get up for it; the calendar no longer stops there. */
+  _days() { passBy.clear(); if (this.again && this.D.seen.table) passBy.add(2); }
   card() { return waking(this); }
 
   /* ------------------------------------------------------------ the page being closed */
 
   save() { try { const was = localStorage.getItem(KEY); if (was) localStorage.setItem(SPARE, was); localStorage.setItem(KEY, JSON.stringify(this.D)); } catch (e) { /* private mode */ } }
   _load() { for (const k of [KEY, SPARE]) { try { const d = JSON.parse(localStorage.getItem(k) || 'null'); if (d?.v === 1 && d.life >= 1) { this.D = { ...fresh(), ...d }; return; } } catch (e) { /* the spare, then */ } } }
-  wipe() { this.D = fresh(); this.closed = null; try { localStorage.removeItem(KEY); localStorage.removeItem(SPARE); } catch (e) { /* */ } }
+  wipe() { this.D = fresh(); this.closed = null; passBy.clear(); try { localStorage.removeItem(KEY); localStorage.removeItem(SPARE); } catch (e) { /* */ } }
   /** Whose save is this? True if it can be gone on with. */
   accepts(s) { const n = s.lifeNo || 1; if (n < this.D.life) return false; if (n > this.D.life) this.D.life = n; return true; }
 
