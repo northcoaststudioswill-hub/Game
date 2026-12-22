@@ -1937,7 +1937,7 @@
     { card: 'WEDNESDAY  ·  1:30 AM  ·  THE LIFT BRIDGE', at: [-25.0, 2.4, 7.6], look: [-29.4, 1.3, 0.6], to: [-25.6, 2.2, 6.4], fov: 40, lines: [
       ['vo', 'Josie was out on the lift bridge in the fog, with her elbows on the rail. Dad used to stand just there to read his loan papers by the streetlamp.'],
       ['vo', 'He taught me to read a contract on this bridge when I was fourteen. The trouble is always on page nine.']] },
-    { at: [-27.2, 1.7, 2.3], look: [-29.4, 1.5, 0.5], to: [-27.5, 1.7, 2.1], fov: 34, lines: [
+    { at: [-26.5, 1.85, 2.9], look: [-29.3, 1.45, 0.4], to: [-26.8, 1.85, 2.6], fov: 34, lines: [
       ['josie', 'You\'ve been up the hill.'], ['hero', 'Page nine, Jo.'], ['josie', '...Page nine.']] }] }));
   function josieTruth() {
     flag('w_josie'); scene(true); pl.place(-27.9, 0, 0.9, -PI / 2); pl.setState('idle'); if (wJosie) { face(wJosie, -27.9, 0.9); wJosie.pose = t => P.talk(t * 0.6); }
