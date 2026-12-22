@@ -746,13 +746,145 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   };
   var sea = new THREE.Mesh(seaGeo, seaMat); sea.position.set(46, -1.5, 10); scene.add(sea);
 
+  // ================= SHIP SURFACES (agent/ship): worn, lit materials at no extra draw calls =================
+  // Every flat-coloured box on the ship goes through one small shader patch (SURF.m) instead of getting its own
+  // texture or mesh. The patch needs no UVs: it maps by position, so it keeps working on merged or instanced geometry.
+  //   - one shared 256x256 detail texture (SURF.tex, 0.35 MB with mips), sampled once per pixel:
+  //       R riveted plate seams, G grime blotches and drips, B wood grain, A fine pitting. A material picks its mix
+  //       with four weights (steel, wood, paint, dark, floor), chosen from its colour in SURF.kindOf.
+  //   - grime where dirt gathers: walls and furniture darken towards the floor and under the ceiling (height above
+  //       the deck comes from the ship-space position), floors darken along every wall (SURF.ao: one 512x512
+  //       one-channel map of distance-to-wall for all five decks, 0.26 MB)
+  //   - High tier and up (SURF_HI): the same texture also bumps the surface and gives lamps a soft highlight whose
+  //       strength follows the grime (polished parquet shines, soot does not). Low and Medium compile none of that.
+  // Floors share one material per pattern (they used to clone a texture and a material per room).
+  // To give any other material the same treatment: SURF.m(material) or SURF.m(material, { kind: 'steel' }).
+  // Geometry that carries its colour per vertex or per instance: SURF.m(material, { kind: 'auto' }) picks steel / wood / paint per pixel
+  // from that colour (vertexColors materials get it by default). localStorage nh.surfOff = 1 turns the whole patch off for A/B timing.
+  var SURF = (function () {
+    var S = { mats: [], hi: false, tier: -1, inv: { value: new THREE.Matrix4() }, floors: {}, proto: THREE.Material.prototype.onBeforeCompile };
+    var seed = 20261; function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; } S.rnd = rnd; // own dice: leaves Math.random alone
+    var HT = new Float32Array(4096); for (var hi = 0; hi < 4096; hi++) HT[hi] = rnd();
+    function lat(ix, iy, px, py, o) { ix = ((ix % px) + px) % px; iy = ((iy % py) + py) % py; return HT[(ix * 73 + iy * 151 + o * 977) & 4095]; }
+    function vn(x, y, px, py, o) { var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      var a = lat(ix, iy, px, py, o), b = lat(ix + 1, iy, px, py, o), c = lat(ix, iy + 1, px, py, o), d = lat(ix + 1, iy + 1, px, py, o); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+    // ---- the shared detail texture: 256 px = 2 m, tiles in both directions, linear data (not colour)
+    S.tex = (function () {
+      var N = 256, d = new Uint8Array(N * N * 4), cl = function (v) { return Math.max(0, Math.min(255, Math.round(v * 255))); };
+      for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+        var u = x / N, v = y / N, i = (y * N + x) * 4;
+        // R: steel plates 2 m x 1 m, staggered, with a dark seam, a lit lip and a double row of rivets
+        var row = y >> 7, ry = y & 127, sx = row ? 128 : 0, dxs = Math.abs(((x - sx + 128 + 256) % 256) - 128), dys = Math.min(ry, 127 - ry) + 0.5, sd = Math.min(dxs, dys);
+        var r = 0.5 + (lat(row, 0, 2, 2, 5) - 0.5) * 0.07;
+        if (sd < 1.3) r = 0.2; else if (sd < 2.6) r = 0.64;
+        var best = 99, bx = 0, by = 0, cx, cy, ddx, ddy, q;
+        cx = Math.round((x - 8) / 16) * 16 + 8; [7, 121].forEach(function (oy) { ddx = x - cx; ddy = ry - oy; q = Math.hypot(ddx, ddy); if (q < best) { best = q; bx = ddx; by = ddy; } });
+        cy = Math.round((ry - 8) / 16) * 16 + 8; [-7, 7].forEach(function (ox) { ddx = ((x - sx - ox + 128 + 256) % 256) - 128; ddy = ry - cy; q = Math.hypot(ddx, ddy); if (q < best) { best = q; bx = ddx; by = ddy; } });
+        if (best < 2.7) r = 0.6 + 0.24 * Math.max(-1, Math.min(1, (-bx - by) / 2.6)); else if (best < 3.7) r = Math.min(r, 0.4);
+        // G: grime. Five octaves of blotches plus thin drips that run down vertical faces (v is up on walls)
+        var g = 0.5 * vn(u * 4, v * 4, 4, 4, 1) + 0.25 * vn(u * 8, v * 8, 8, 8, 2) + 0.13 * vn(u * 16, v * 16, 16, 16, 3) + 0.07 * vn(u * 32, v * 32, 32, 32, 4) + 0.05 * vn(u * 64, v * 64, 64, 64, 6);
+        g = 0.5 + (g - 0.5) * 1.7; var drip = vn(u * 48, v * 2, 48, 2, 7); g -= Math.max(0, drip - 0.74) * 0.9; g += 0.04;
+        // B: wood grain running along u, with slow waviness and the odd dark line
+        var wob = vn(u * 3, v * 6, 3, 6, 8) * 2.2, gr = 0.5 * vn(u * 4, v * 40 + wob, 4, 40, 9) + 0.3 * vn(u * 8, v * 96 + wob * 2, 8, 96, 10) + 0.2 * vn(u * 2, v * 16, 2, 16, 11);
+        var b = 0.5 + (gr - 0.5) * 1.5 + 0.07 * Math.sin((v * 34 + wob * 0.5) * 6.2832);
+        // A: fine pitting and speckle
+        var a = 0.5 + ((0.6 * vn(u * 128, v * 128, 128, 128, 12) + 0.4 * vn(u * 64, v * 64, 64, 64, 13)) - 0.5) * 1.3; if (lat(x, y, 256, 256, 14) > 0.985) a -= 0.3;
+        d[i] = cl(r); d[i + 1] = cl(g); d[i + 2] = cl(b); d[i + 3] = cl(a);
+      }
+      var t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapNearestFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; // High tier switches to trilinear + anisotropy in setHi
+    })();
+    // ---- floor grime map: how close each bit of floor is to a wall, for all decks, one byte per 18 cm
+    var LV = ORDER.map(function (k) { return DECKS[k]; }).sort(function (p, q) { return p.y - q.y; }), AW = 512, ARH = 102;
+    S.aoU = { value: null };
+    S.ao = function () {
+      if (S.aoU.value) return S.aoU.value; var a = new Uint8Array(AW * 512), R = 0.6;
+      LV.forEach(function (D, ri) {
+        var rects = (D.walls || []).slice(); (D.solids || []).forEach(function (s) { rects.push([s[0], s[1], s[0] + s[2], s[1] + s[3]]); }); (D.glass || []).forEach(function (b) { rects.push(b); });
+        rects.forEach(function (b) {
+          var i0 = Math.max(0, Math.floor((b[0] - R) / 92 * AW)), i1 = Math.min(AW - 1, Math.ceil((b[2] + R) / 92 * AW)), j0 = Math.max(0, Math.floor((b[1] - R) / 20 * ARH)), j1 = Math.min(ARH - 1, Math.ceil((b[3] + R) / 20 * ARH));
+          for (var j = j0; j <= j1; j++) for (var i = i0; i <= i1; i++) { var px = (i + 0.5) / AW * 92, pz = (j + 0.5) / ARH * 20, dx = Math.max(b[0] - px, 0, px - b[2]), dz = Math.max(b[1] - pz, 0, pz - b[3]), v = Math.round(255 * Math.max(0, 1 - Math.hypot(dx, dz) / R)), o = (ri * ARH + j) * AW + i; if (v > a[o]) a[o] = v; }
+        });
+      });
+      var t = new THREE.DataTexture(a, AW, 512, renderer.capabilities.isWebGL2 ? THREE.RedFormat : THREE.LuminanceFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; S.aoU.value = t; return t;
+    };
+    // ---- which deck a ship-space height belongs to, written out as GLSL from DECKS (h = height above that deck's floor)
+    var CHAIN = 'float sfh = sfy - (' + LV[0].y.toFixed(3) + '); float sfc = ' + LV[0].H.toFixed(3) + '; float sfr = 0.0;';
+    LV.forEach(function (D, i) { if (i) CHAIN += ' if (sfy > ' + (D.y - 0.4).toFixed(3) + ') { sfh = sfy - (' + D.y.toFixed(3) + '); sfc = ' + (D.open ? 99 : D.H).toFixed(3) + '; sfr = ' + i + '.0; }'; });
+    // ---- material kinds: W = how much of each texture channel (plates, grime, grain, pitting); K = tiles per metre, floor-line grime, highlight, bump
+    var KINDS = { steel: [[0.5, 0.3, 0, 0.16], [0.5, 0.4, 0.32, 0.02]], wood: [[0, 0.2, 0.42, 0.08], [0.9, 0.34, 0.28, 0.012]], paint: [[0, 0.2, 0, 0.1], [0.5, 0.36, 0.06, 0.008]],
+      dark: [[0.22, 0.2, 0, 0.1], [0.5, 0.2, 0.25, 0.012]], floor: [[0, 0.2, 0, 0.1], [0.5, 0, 0.3, 0.01]], none: [[0, 0, 0, 0], [0.5, 0, 0, 0]] };
+    S.kindOf = function (m) {
+      if (m.transparent && m.opacity < 0.6) return 'none'; if (m.vertexColors && !m.map) return 'auto'; if (m.map) return 'paint';
+      var c = m.color, mx = Math.max(c.r, c.g, c.b), mn = Math.min(c.r, c.g, c.b), sat = mx > 0 ? (mx - mn) / mx : 0;
+      if (mx < 0.03) return 'dark'; if (c.b >= c.r * 0.96 && sat < 0.5 && mx < 0.45) return 'steel'; if (c.r > c.g && c.g >= c.b && sat > 0.34 && mx < 0.5) return 'wood'; return 'paint';
+    };
+    // 'auto' (vertex-coloured geometry, e.g. baked props or merged meshes): the shader picks steel / wood / paint per pixel from the colour, with the same rule as kindOf
+    function v4(a) { return 'vec4(' + a.map(function (v) { return v.toFixed(4); }).join(', ') + ')'; }
+    var AUTO = 'float sfMx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), sfSat = (sfMx - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b))) / max(sfMx, 0.001);\n' +
+      'float sfSt = step(diffuseColor.r * 0.96, diffuseColor.b) * step(sfSat, 0.5) * step(sfMx, 0.45), sfWd = (1.0 - sfSt) * step(diffuseColor.g, diffuseColor.r) * step(diffuseColor.b, diffuseColor.g) * step(0.34, sfSat) * step(sfMx, 0.5);\n' +
+      'vec4 sfW = mix(mix(' + v4(KINDS.paint[0]) + ', ' + v4(KINDS.wood[0]) + ', sfWd), ' + v4(KINDS.steel[0]) + ', sfSt), sfK = mix(mix(' + v4(KINDS.paint[1]) + ', ' + v4(KINDS.wood[1]) + ', sfWd), ' + v4(KINDS.steel[1]) + ', sfSt);';
+    function patch(sh, ud) {
+      sh.uniforms.uSurfT = { value: S.tex }; sh.uniforms.uSurfInv = S.inv; sh.uniforms.uSurfW = ud.W; sh.uniforms.uSurfK = ud.K; if (ud.F) { sh.uniforms.uSurfAO = S.aoU; sh.uniforms.uSurfF = ud.F; }
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uSurfInv; varying vec2 vSurfU; varying vec4 vSurfH;\n#ifdef SURF_FLOOR\nuniform float uSurfF; varying vec2 vSurfF;\n#endif')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 sfP = position; vec3 sfN = normal;\n#ifdef USE_INSTANCING\nsfP = (instanceMatrix * vec4(sfP, 1.0)).xyz; sfN = mat3(instanceMatrix) * sfN;\n#endif\n' +
+          'sfN = abs(sfN); vec3 sfQ = sfP * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); float sfUp = step(max(sfN.x, sfN.z), sfN.y);\nvSurfU = sfUp > 0.5 ? sfQ.xz : (sfN.x > sfN.z ? sfQ.zy : sfQ.xy);\nvec3 sfS = (uSurfInv * (modelMatrix * vec4(sfP, 1.0))).xyz; float sfy = sfS.y; ' + CHAIN + '\nvSurfH = vec4(sfh, sfc - sfh, step(sfr, 0.5), 1.0 - sfUp);\n' +
+          '#ifdef SURF_FLOOR\nvSurfF = vec2(sfS.x / 92.0, (sfr * ' + ARH + '.0 + clamp(sfS.z / 20.0, 0.006, 0.994) * ' + ARH + '.0) / 512.0);\n#ifdef USE_UV\nvUv = sfQ.xz * uSurfF;\n#endif\n#endif');
+      if (S.bare) return; // timing switch (SURF.setBare): keep the vertex side, leave the stock pixel shader
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uSurfT; uniform vec4 uSurfW; uniform vec4 uSurfK; varying vec2 vSurfU; varying vec4 vSurfH;\n#ifdef SURF_FLOOR\nuniform sampler2D uSurfAO; varying vec2 vSurfF;\n#endif')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n#ifdef SURF_AUTO\n' + AUTO + '\n#else\nvec4 sfW = uSurfW, sfK = uSurfK;\n#endif\n' + // on the engine deck warm browns are rusty iron, not wood: grain turns into plates
+          'sfW = mix(sfW, vec4(sfW.r + sfW.b, sfW.g + 0.08, 0.0, sfW.a + 0.06), vSurfH.z * step(0.001, sfW.g)); sfK.x = mix(sfK.x, 0.5, vSurfH.z);\nvec2 sfUV = vSurfU * sfK.x; vec4 sfT = texture2D(uSurfT, sfUV);\n' +
+          'float sfM = 1.03 + 2.0 * dot(sfT - 0.5, sfW);\n#ifdef SURF_FLOOR\nfloat sfO = texture2D(uSurfAO, vSurfF).r; float sfA = 1.0 - 0.62 * sfO * sfO * (0.75 + 0.5 * sfT.g);\n#else\n' +
+          'float sfA = 1.0 - vSurfH.w * sfK.y * (clamp(1.0 - vSurfH.x * 1.7, 0.0, 1.0) * (0.55 + 0.9 * sfT.g) + 0.55 * clamp(1.0 - vSurfH.y * 3.2, 0.0, 1.0));\n#endif\ndiffuseColor.rgb *= sfM * sfA;\n#if defined( SURF_HI ) && defined( LAMBERT )\nsfGl = sfK.z * sfA * clamp(0.2 + 1.6 * sfT.g, 0.0, 1.4);\n#endif')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n#ifdef SURF_HI\nif (sfW.r + sfW.b > 0.0) { float sfB = dot(sfT.rb, sfW.rb); vec2 sfD = (vec2(dot(texture2D(uSurfT, sfUV + dFdx(sfUV)).rb, sfW.rb), dot(texture2D(uSurfT, sfUV + dFdy(sfUV)).rb, sfW.rb)) - sfB) * sfK.w; vec3 sfX = dFdx(-vViewPosition), sfY = dFdy(-vViewPosition); vec3 sfR1 = cross(sfY, normal), sfR2 = cross(normal, sfX); float sfDet = dot(sfX, sfR1) * faceDirection;\n' +
+          'normal = normalize(abs(sfDet) * normal - sign(sfDet) * (sfD.x * sfR1 + sfD.y * sfR2)); }\n#endif')
+        .replace('#include <lights_lambert_pars_fragment>', '#include <lights_lambert_pars_fragment>\n#ifdef SURF_HI\nfloat sfGl = 0.0;\n' + // the highlight rides the stock light loop: one half-vector and five multiplies per lamp, shadows and falloff included
+          'void RE_Direct_Surf( const in IncidentLight directLight, const in GeometricContext geometry, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {\nvec3 sfIr = saturate( dot( geometry.normal, directLight.direction ) ) * directLight.color;\n' +
+          'float sfNh = max( dot( geometry.normal, normalize( directLight.direction + geometry.viewDir ) ), 0.0 ); sfNh *= sfNh; sfNh *= sfNh; sfNh *= sfNh; sfNh *= sfNh; sfNh *= sfNh;\nreflectedLight.directDiffuse += sfIr * ( BRDF_Lambert( material.diffuseColor ) + sfNh * sfGl ); }\n#undef RE_Direct\n#define RE_Direct RE_Direct_Surf\n#endif');
+      if (S.bare === 2) sh.fragmentShader = sh.fragmentShader.replace('texture2D(uSurfT, sfUV)', 'vec4(0.5)'); // setBare(2): the patch without its texture fetch (floor-line grime only)
+    }
+    // wrap a material once. o: { kind, floor: metres per texture tile, gloss }
+    try { S.off = localStorage.getItem('nh.surfOff') === '1'; } catch (e) {} // A/B switch for measuring: plain materials, as before this block
+    S.m = function (m, o) {
+      if (S.off) return m;
+      if (!m || !m.isMeshLambertMaterial || (m.userData.surf && m.userData.surf.W)) return m; // Lambert only: brass and the people's skin keep their stock programs
+      o = o || {}; var kind = o.kind || S.kindOf(m), P = KINDS[kind] || KINDS.paint, auto = kind === 'auto', ud = { kind: kind, W: { value: new THREE.Vector4().fromArray(P[0]) }, K: { value: new THREE.Vector4().fromArray(P[1]) } };
+      if (o.gloss != null) ud.K.value.z = o.gloss; if (o.scale) ud.K.value.x = o.scale;
+      m.defines = m.defines || {}; if (auto) m.defines.SURF_AUTO = ''; if (o.floor) { ud.F = { value: 1 / o.floor }; m.defines.SURF_FLOOR = ''; S.ao(); } if (S.hi) m.defines.SURF_HI = '';
+      Object.defineProperty(m.userData, 'surf', { value: ud, enumerable: false, writable: true }); // not enumerable: a clone() must not inherit a half-made patch
+      var base = m.onBeforeCompile, baseKey = m.customProgramCacheKey;
+      m.onBeforeCompile = function (sh, r) { if (base !== S.proto) base.call(m, sh, r); patch(sh, ud); };
+      m.customProgramCacheKey = function () { return baseKey.call(m) + (S.bare ? '|bare' + S.bare : '|surf'); };
+      if (!renderer.capabilities.isWebGL2) m.extensions = Object.assign(m.extensions || {}, { derivatives: true });
+      S.mats.push(m); return m;
+    };
+    // one floor material per pattern and tile size; the pattern is laid by position, so any floor piece can share it
+    var GLOSS = { carpet: 0, plank: 0.14, plate: 0.34, parq: 0.42, tile: 0.5, grate: 0.5 };
+    S.floor = function (tex, per) { var k = tex.uuid + '|' + per; if (S.floors[k]) return S.floors[k]; var gl = 0.2; Object.keys(TEXC).forEach(function (n) { if (TEXC[n] === tex) Object.keys(GLOSS).forEach(function (p) { if (n.indexOf(p) === 0) gl = GLOSS[p]; }); });
+      return S.floors[k] = S.m(new THREE.MeshLambertMaterial({ map: tex }), { kind: 'floor', floor: per, gloss: gl }); };
+    // engine-room floor: oily chequer plate (raised lozenges in a basket weave), tiled every 0.7 m
+    S.grate = function (c) { var k = 'grate' + c; if (TEXC[k]) return TEXC[k]; return TEXC[k] = canvasTex(128, function (x, s) {
+      x.fillStyle = shade(c, 0.95); x.fillRect(0, 0, s, s);
+      for (var j = 0; j < 8; j++) for (var i = 0; i < 8; i++) { x.save(); x.translate(i * 16 + 8, j * 16 + 8); x.rotate((i + j) % 2 ? 0.785 : -0.785); x.fillStyle = 'rgba(0,0,0,.42)'; x.fillRect(-5.5, 0, 11, 2.6); x.fillStyle = 'rgba(255,238,206,.3)'; x.fillRect(-5.5, -1.6, 11, 2.2); x.restore(); }
+      x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, 0, s, 1.5); x.fillRect(0, 0, 1.5, s); x.fillStyle = 'rgba(255,238,206,.16)'; x.fillRect(0, 1.5, s, 1); x.fillRect(1.5, 0, 1, s);
+      for (var b = 0; b < 16; b++) { var bx = rnd() * s, by = rnd() * s, br = 5 + rnd() * 16, g2 = x.createRadialGradient(bx, by, 0, bx, by, br); g2.addColorStop(0, 'rgba(8,6,4,' + (0.2 + rnd() * 0.3).toFixed(2) + ')'); g2.addColorStop(1, 'rgba(8,6,4,0)'); x.fillStyle = g2; x.fillRect(bx - br, by - br, br * 2, br * 2); }
+      for (var q = 0; q < 10; q++) { x.fillStyle = 'rgba(120,60,24,' + (rnd() * 0.16).toFixed(2) + ')'; x.beginPath(); x.arc(rnd() * s, rnd() * s, 2 + rnd() * 7, 0, 6.3); x.fill(); }
+    }); };
+    // High tier and up get bump and highlights; switching tier recompiles the patched materials once
+    S.setHi = function (on) { if (S.hi === on) return; S.hi = on; S.tex.minFilter = on ? THREE.LinearMipmapLinearFilter : THREE.LinearMipmapNearestFilter; S.tex.anisotropy = on ? 2 : 1; S.tex.needsUpdate = true; S.mats.forEach(function (m) { if (on) m.defines.SURF_HI = ''; else delete m.defines.SURF_HI; m.needsUpdate = true; }); };
+    // for measuring what the patch costs, in the same scene and view: __surf.bare(true) recompiles every patched material with the stock pixel shader, bare(2) with the patch minus its texture fetch, bare(false) restores it
+    S.setBare = function (on) { S.bare = on; S.mats.forEach(function (m) { m.needsUpdate = true; }); };
+    // everything already built that still has a plain flat-colour material (people's skinned bodies are left alone)
+    S.sweep = function (root) { root.traverse(function (o) { if (!o.isMesh || o.isSkinnedMesh || !o.material) return; [].concat(o.material).forEach(function (m) { if (m.isMeshLambertMaterial && m.onBeforeCompile === S.proto) S.m(m); }); }); };
+    return S;
+  })();
+  // ================= end SHIP SURFACES (core; signs, contact shadows and the per-frame hook are near the end of the file) =================
   var WATER_T = { value: 0 };
   var matCache = {};
   var BRASS = { 0xC79A3E: 1, 0xB08A3A: 1, 0x8E6A2A: 1, 0xD9B35A: 1, 0xC8A050: 1 };
-  function mat(c, opts) { var k = c + JSON.stringify(opts || {}); if (!matCache[k]) matCache[k] = BRASS[c] ? new THREE.MeshStandardMaterial(Object.assign({ color: c, metalness: 0.65, roughness: 0.32, emissive: 0x1A1004 }, opts || {})) : new THREE.MeshLambertMaterial(Object.assign({ color: c }, opts || {})); return matCache[k]; }
+  function mat(c, opts) { var k = c + JSON.stringify(opts || {}); if (!matCache[k]) matCache[k] = SURF.m(BRASS[c] ? new THREE.MeshStandardMaterial(Object.assign({ color: c, metalness: 0.65, roughness: 0.32, emissive: 0x1A1004 }, opts || {})) : new THREE.MeshLambertMaterial(Object.assign({ color: c }, opts || {}))); return matCache[k]; }
   var BOX = new THREE.BoxGeometry(1, 1, 1);
   function box(parent, x0, z0, x1, z1, y0, h, color, shadow, opts) {
-    var m = new THREE.Mesh(BOX, opts ? new THREE.MeshLambertMaterial(Object.assign({ color: color }, opts)) : mat(color));
+    var m = new THREE.Mesh(BOX, opts ? SURF.m(new THREE.MeshLambertMaterial(Object.assign({ color: color }, opts))) : mat(color));
     m.scale.set(x1 - x0, h, z1 - z0); m.position.set((x0 + x1) / 2, y0 + h / 2, (z0 + z1) / 2);
     m.castShadow = !!shadow && h > 0.55; m.receiveShadow = true; parent.add(m); return m;
   }
@@ -786,11 +918,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     x.strokeStyle = 'rgba(0,0,0,.25)'; for (var g2 = 0; g2 <= s; g2 += 32) { x.beginPath(); x.moveTo(g2, 0); x.lineTo(g2, s); x.moveTo(0, g2); x.lineTo(s, g2); x.stroke(); }
     grain(x, s, 500, 0.08);
   }); }
-  function floorMat(tex, w, d, per) { var t = tex.clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, w / per), Math.max(1, d / per)); return new THREE.MeshLambertMaterial({ map: t }); }
+  function floorMat(tex, w, d, per) { return SURF.floor(tex, per); } // one shared material per pattern, laid by position (see SHIP SURFACES)
   function floorBox(parent, x0, z0, x1, z1, y, tex, per) { var m = new THREE.Mesh(BOX, floorMat(tex, x1 - x0, z1 - z0, per)); m.scale.set(x1 - x0, 0.02, z1 - z0); m.position.set((x0 + x1) / 2, y + 0.01, (z0 + z1) / 2); m.receiveShadow = true; parent.add(m); return m; }
   function roomTex(k, r) {
     var n = r[1].toLowerCase();
-    if (k === 'E') return [plateTex(r[6]), 2.5];
+    if (k === 'E') return /engine|boiler|shaft/.test(n) ? [SURF.grate(r[6]), 0.7] : [plateTex(r[6]), 2.5];
     if (/cabin|suite|atrium|ballroom|dining|quiet|bar|archive|office|planning|schoolroom|landing|staircase/.test(n)) return [/atrium|landing|staircase/.test(n) ? decoCarpet(r[6]) : parquetTex(/cabin/.test(n) ? 0x7A5A3E : r[6]), /atrium|landing|staircase/.test(n) ? 2.4 : 2];
     if (/galley|laundry|washroom|infirmary|cold|registration/.test(n)) return [TEXC.tile || (TEXC.tile = canvasTex(64, function (x, s) { x.fillStyle = '#d8d4c8'; x.fillRect(0, 0, s, s); x.fillStyle = '#2a2a2a'; for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++) if ((i + j) % 2) x.fillRect(i * 32, j * 32, 32, 32); grain(x, s, 200, 0.1); })), 1];
     if (k === 'A') return [plankTex(0x8A6A48), 3];
@@ -812,13 +944,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var wallMat = new THREE.MeshLambertMaterial({ color: D.wallC || (k === 'D' ? 0xB8AE98 : 0xD9CCB0) });
     wallMat.onBeforeCompile = function (sh) { sh.uniforms.uDamp = { value: dampTex };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLoc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = (instanceMatrix * vec4(position, 1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uDamp; varying vec3 vLoc;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat dh = texture2D(uDamp, vec2(clamp(vLoc.x / 92.0, 0.0, 1.0), 0.5)).r * 2.5; float edge = dh + 0.06 * sin(vLoc.x * 7.0 + vLoc.z * 5.0) + 0.04 * sin(vLoc.x * 17.0); float wet = smoothstep(edge + 0.05, edge - 0.05, vLoc.y) * step(0.01, dh); float mark = smoothstep(0.04, 0.0, abs(vLoc.y - edge)) * step(0.01, dh);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.6, 0.58), wet * 0.85); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.27, 0.18), mark * 0.6);' + (k === 'E' || k === 'D' ? '\nfloat gr = 0.5 + 0.5 * sin(vLoc.x * 3.7 + sin(vLoc.y * 2.3) * 2.0) * sin(vLoc.z * 4.1 + vLoc.x * 0.7); float streak = smoothstep(0.82, 1.0, sin(vLoc.x * 23.0 + sin(vLoc.x * 3.0) * 4.0)) * smoothstep(1.9, 0.3, vLoc.y); diffuseColor.rgb *= 0.86 + 0.14 * gr; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.2, 0.1), streak * 0.35);' : '')); };
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uDamp; varying vec3 vLoc;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat dh = texture2D(uDamp, vec2(clamp(vLoc.x / 92.0, 0.0, 1.0), 0.5)).r * 2.5; float edge = dh + 0.06 * sin(vLoc.x * 7.0 + vLoc.z * 5.0) + 0.04 * sin(vLoc.x * 17.0); float wet = smoothstep(edge + 0.05, edge - 0.05, vLoc.y) * step(0.01, dh); float mark = smoothstep(0.04, 0.0, abs(vLoc.y - edge)) * step(0.01, dh);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.6, 0.58), wet * 0.85); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.27, 0.18), mark * 0.6);' + (false && (k === 'E' || k === 'D') /* SHIP SURFACES: the shared grime texture does this now */ ? '\nfloat gr = 0.5 + 0.5 * sin(vLoc.x * 3.7 + sin(vLoc.y * 2.3) * 2.0) * sin(vLoc.z * 4.1 + vLoc.x * 0.7); float streak = smoothstep(0.82, 1.0, sin(vLoc.x * 23.0 + sin(vLoc.x * 3.0) * 4.0)) * smoothstep(1.9, 0.3, vLoc.y); diffuseColor.rgb *= 0.86 + 0.14 * gr; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.2, 0.1), streak * 0.35);' : '')); };
     var wallBase = wallMat.onBeforeCompile, paperKind = k === 'B' ? 1 : k === 'C' ? 2 : k === 'D' ? 3 : 0;
     wallMat.onBeforeCompile = function (sh) { wallBase(sh); if (!paperKind) return; sh.uniforms.uPaper = { value: PAPER[paperKind] };
       sh.fragmentShader = sh.fragmentShader.replace('uniform sampler2D uDamp;', 'uniform sampler2D uDamp; uniform sampler2D uPaper;').replace('float dh =',
         (paperKind === 3 ? 'diffuseColor.rgb *= texture2D(uPaper, vec2(vLoc.x + vLoc.z, vLoc.y) * vec2(0.62, 0.62)).rgb * 1.08;\n' : 'if (vLoc.y > 0.9) diffuseColor.rgb *= texture2D(uPaper, vec2(vLoc.x + vLoc.z, vLoc.y) * vec2(1.25, 1.25)).rgb * 1.12;\n') + 'float dh ='); };
     wallMat.customProgramCacheKey = function () { return 'wall' + paperKind; };
-    var inst = new THREE.InstancedMesh(BOX, wallMat, D.walls.length); if (false) inst = new THREE.InstancedMesh(BOX, mat(D.wallC || (k === 'D' ? 0xB8AE98 : 0xD9CCB0)), D.walls.length);
+    SURF.m(wallMat, { kind: k === 'E' ? 'steel' : 'paint' }); var inst = new THREE.InstancedMesh(BOX, wallMat, D.walls.length); if (false) inst = new THREE.InstancedMesh(BOX, mat(D.wallC || (k === 'D' ? 0xB8AE98 : 0xD9CCB0)), D.walls.length);
     var trim = new THREE.InstancedMesh(BOX, mat(0xC79A3E), D.walls.length);
     var m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
     D.walls.forEach(function (b, i) {
@@ -3396,9 +3528,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // Heavy things (trunks, big crates, a wardrobe on its side): hold E against one to push or drag it. Wreckage across a
   // corridor needs two: hold E with someone from your group close by and you lift it together.
   var PROPS = [], PROP_M = {}, PROP_NAME = { case: 'A suitcase', chair: 'A chair', crate: 'A crate', ring: 'A life ring', trunk: 'A steamer trunk', bigcrate: 'A cargo crate', wardrobe: 'A wardrobe on its side', beam: 'A fallen beam' };
-  function propMat(c) { return PROP_M[c] || (PROP_M[c] = new THREE.MeshLambertMaterial({ color: c })); }
+  function propMat(c) { return PROP_M[c] || (PROP_M[c] = SURF.m(new THREE.MeshLambertMaterial({ color: c }))); }
   // one mesh per prop: the parts are baked into a single vertex-coloured geometry, cached per kind and colour
-  var PROP_GEO = {}, PROP_VC = new THREE.MeshLambertMaterial({ vertexColors: true });
+  var PROP_GEO = {}, PROP_VC = SURF.m(new THREE.MeshLambertMaterial({ vertexColors: true }));
   function bakeGroup(g) {
     g.updateMatrixWorld(true); var pos = [], nor = [], col = [], c3 = new THREE.Color(), nm = new THREE.Matrix3();
     g.traverse(function (o) { if (!o.isMesh) return; var geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); nm.getNormalMatrix(o.matrixWorld); var P = geo.attributes.position, N = geo.attributes.normal; c3.copy(o.material.color);
@@ -6350,6 +6482,63 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   window.__look = { plunge: function () { plunge(); }, fire: function (dk, x, z) { blastFire(dk, x, z); }, fires: true,
     state: function () { return { smokeK: LOOK.smokeK, fireK: LOOK.fireK, fill: LOOK.fill.intensity, fillRed: LOOK.fill.color.r - LOOK.fill.color.b, expo: LOOK.expo, flash: LOOK.flashT, key: LOOK.key.intensity, dark: LOOK.dark.live, glow: LOOK.glow.live, debris: LOOK.deb.filter(function (p) { return !!p; }).length, scorch: LOOK.scorch.length, srcs: LOOK.srcs.length, under: NH_POST.under }; } };
   // ================= end THE LOOK II =================
+  // ================= SHIP SURFACES, part two (agent/ship): signs, contact shadows, per-frame hook =================
+  (function () {
+    // ---- lit signs over every stair mouth: the deck's letter and the way to the boats. Unlit material, so they stay
+    //      readable when the power dies (battery signs). One small texture, one mesh per deck (only one deck draws).
+    var rowsOf = ORDER.filter(function (k) { return !DECKS[k].open; }), signC = document.createElement('canvas'); signC.width = 256; signC.height = 128;
+    var signT = new THREE.CanvasTexture(signC); signT.encoding = THREE.sRGBEncoding; (function (x, s) {
+      rowsOf.forEach(function (k, r) { var y0 = r * 32; x.fillStyle = '#0B4A30'; x.fillRect(0, y0, s, 32); x.strokeStyle = '#C8FFD8'; x.lineWidth = 2; x.strokeRect(2, y0 + 2, s - 4, 28);
+        x.fillStyle = '#E6FFEC'; x.font = 'bold 19px Arial, Helvetica, sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText('DECK ' + k, 10, y0 + 17); x.textAlign = 'right'; x.fillText('BOATS', s - 36, y0 + 17);
+        x.beginPath(); x.moveTo(s - 30, y0 + 23); x.lineTo(s - 19, y0 + 8); x.lineTo(s - 8, y0 + 23); x.closePath(); x.fill(); }); })(signC.getContext('2d'), 256);
+    signT.anisotropy = 2;
+    var signM = new THREE.MeshBasicMaterial({ map: signT }); SURF.signs = 0; // two wound faces per sign, so no double-sided program
+    rowsOf.forEach(function (k, r) {
+      var D = DECKS[k], pos = [], uv = [], idx = [], v0 = 1 - (r + 1) * 32 / 128, v1 = 1 - r * 32 / 128, hw = 0.5, hh = 0.125 * 0.5 * 2 * hw, n = 0;
+      STAIRWELLS.forEach(function (w) { if (w.decks.indexOf(k) < 0 || w.decks.indexOf(k) === w.decks.length - 1) return; var yc = Math.min(D.H - 0.16, 1.92);
+        [1, -1].forEach(function (f) { var x = w.xn - w.dir * 0.3 + f * 0.006; // f: which way this face looks along x
+          pos.push(x, yc - hh, w.zc + f * hw, x, yc - hh, w.zc - f * hw, x, yc + hh, w.zc - f * hw, x, yc + hh, w.zc + f * hw); uv.push(0, v0, 1, v0, 1, v1, 0, v1); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4; }); SURF.signs++; });
+      if (!n) return; var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+      var m = new THREE.Mesh(g, signM); m.userData.sign = true; D.group.add(m); D.signs = m;
+    });
+    // ---- soft contact shadows under people: one instanced batch of flat discs on Ezra's deck
+    var BN = 18, blobT = canvasTex(32, function (x, s) { var g2 = x.createRadialGradient(16, 16, 1, 16, 16, 16); g2.addColorStop(0, 'rgba(0,0,0,.62)'); g2.addColorStop(0.55, 'rgba(0,0,0,.3)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g2; x.fillRect(0, 0, s, s); });
+    var blobG = new THREE.BufferGeometry(), bPos = new Float32Array(BN * 12), bUv = [], bIdx = []; for (var bi = 0; bi < BN; bi++) { bUv.push(0, 0, 1, 0, 1, 1, 0, 1); bIdx.push(bi * 4, bi * 4 + 2, bi * 4 + 1, bi * 4, bi * 4 + 3, bi * 4 + 2); }
+    blobG.setAttribute('position', new THREE.BufferAttribute(bPos, 3)); blobG.setAttribute('uv', new THREE.Float32BufferAttribute(bUv, 2)); blobG.setIndex(bIdx); blobG.setDrawRange(0, 0);
+    var blobs = new THREE.Mesh(blobG, new THREE.MeshBasicMaterial({ map: blobT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); blobs.frustumCulled = false; blobs.renderOrder = 0.5; blobs.count = 0;
+    function blobTick() {
+      var E = G && G.ezra, n = 0; if (!E || !E.m || !G.running || G.climb || G.cap || G.cine) { if (blobs.count) { blobs.count = 0; blobG.setDrawRange(0, 0); } return; }
+      var D = DECKS[E.deck]; if (blobs.parent !== D.group) D.group.add(blobs);
+      var list = G.ents.indexOf(E) < 0 ? [E].concat(G.ents) : G.ents;
+      for (var i = 0; i < list.length && n < BN; i++) { var e = list[i], r = e.m && e.m.root; if (!r || e.deck !== E.deck || !r.visible || r.parent !== D.group) continue;
+        var dx = e.x - E.x, dz = e.z - E.z; if (dx * dx + dz * dz > 200 || depthAt(e.deck, e.x, G.t, e.z) * VIS > r.position.y + 0.04) continue;
+        var w = e.m.rd || e.state === 'lost' ? 0.65 : 0.39, x = r.position.x, y = r.position.y + 0.034, z = r.position.z, o = n * 12;
+        bPos[o] = x - w; bPos[o + 1] = y; bPos[o + 2] = z - w; bPos[o + 3] = x + w; bPos[o + 4] = y; bPos[o + 5] = z - w; bPos[o + 6] = x + w; bPos[o + 7] = y; bPos[o + 8] = z + w; bPos[o + 9] = x - w; bPos[o + 10] = y; bPos[o + 11] = z + w; n++; }
+      blobs.count = n; blobG.setDrawRange(0, n * 6); blobG.attributes.position.needsUpdate = true;
+    }
+    // ---- materials made after the ship was built (a new deck's props, the people) join the patch, so the game keeps one
+    //      flat-colour shader instead of two. People get it with every effect at zero: they look exactly as they did.
+    var swDeck = null, swN = -1, swT = 0;
+    function lateSweep() {
+      if (!G || !G.running || !G.ezra || SURF.off) return; var now = performance.now(); if ((G.ezra.deck === swDeck && G.ents.length === swN) || now - swT < 1500) return; swDeck = G.ezra.deck; swN = G.ents.length; swT = now;
+      var roots = []; G.ents.concat([G.ezra]).forEach(function (e) { var r = e.m && e.m.root; if (!r || r.userData.surfSeen) return; r.userData.surfSeen = true; roots.push(r);
+        r.traverse(function (o) { if (o.isMesh && !o.isSkinnedMesh && o.material) [].concat(o.material).forEach(function (m) { if (m.isMeshLambertMaterial && m.onBeforeCompile === SURF.proto) SURF.m(m, { kind: 'none' }); }); }); });
+      SURF.sweep(DECKS[swDeck].group);
+    }
+    // ---- everything built above that still has a plain flat material gets the surface patch too
+    SURF.sweep(scene);
+    SURF.tier = NH_GFX.tier; SURF.setHi(NH_GFX.tier >= 2); // the tier is known by now: nothing compiles twice at start
+    SURF.tick = function () {
+      SURF.inv.value.copy(ship.matrixWorld).invert();
+      if (SURF.tier !== NH_GFX.tier) { SURF.tier = NH_GFX.tier; SURF.setHi(NH_GFX.tier >= 2); }
+      blobTick(); lateSweep();
+    };
+    // called once a frame straight after lookTick (wrapped here so the frame loop itself is untouched)
+    var lookTick0 = lookTick; lookTick = function (subm, dt) { lookTick0(subm, dt); SURF.tick(); };
+    window.__surf = { bare: function (on) { SURF.setBare(on); }, look: function (yaw, pitch) { CAM.yaw = yaw; if (pitch != null) CAM.pitch = pitch; }, /* test hook: aim the camera, for same-view screenshots and timings */ state: function () { var kinds = {}; SURF.mats.forEach(function (m) { var k = m.userData.surf.kind; kinds[k] = (kinds[k] || 0) + 1; });
+      return { mats: SURF.mats.length, kinds: kinds, floors: Object.keys(SURF.floors).length, hi: SURF.hi, signs: SURF.signs, blobs: blobs.count, ao: !!SURF.aoU.value, texKB: Math.round((256 * 256 * 4 * 4 / 3 + 512 * 512 + 256 * 128 * 4 * 4 / 3 + 32 * 32 * 4 * 4 / 3 + Object.keys(TEXC).filter(function (k) { return k.indexOf('grate') === 0; }).length * 128 * 128 * 4 * 4 / 3) / 1024) }; } };
+  })();
+  // ================= end SHIP SURFACES =================
   // ================= DRAW CALLS: the still parts of each deck baked into a few big meshes =================
   // A deck is built from thousands of small meshes (a bed is eight boxes), and each one was its own draw call.
   // bakeDeck() looks at every direct child of a deck group ("unit": one mesh, or a group of them). A unit that is plain,

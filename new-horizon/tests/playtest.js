@@ -595,6 +595,25 @@ const CHECKS = [
     if (w1.sea || w1.sky) return 'the sea is being drawn from a deck that cannot see it ' + J(w1);
     await FLOOD.tp(p, 55, 17, 'A'); await frames(6); const w2 = await W(); if (!(w2.sea && w2.sky)) return 'no sea or sky from the boat deck ' + J(w2);
     return p.errs.length ? p.errs[0] : true;
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  ['surfaces: worn materials, shared floors, lit signs and contact shadows on every tier', async (b) => {
+    const p = await page(b, 'flood-test.html'); await FLOOD.start(p); await wait(p, 1500);
+    const S = () => p.evaluate(() => Object.assign(window.__surf.state(), { prog: window.__R.info.programs.length, tier: window.NH_GFX.tier })), J = JSON.stringify;
+    const s0 = await S(); if (!(s0.mats > 40 && s0.ao && s0.kinds.steel > 3 && s0.kinds.wood > 3)) return 'the ship has no worn surfaces ' + J(s0);
+    if (!(s0.floors >= 3 && s0.floors <= 60)) return 'floors do not share materials ' + J(s0);
+    if (!(s0.signs >= 6)) return 'no stair signs ' + J(s0);
+    if (s0.tier === 0 && s0.hi) return 'the Low tier compiled the High surface shader ' + J(s0);
+    if (!(s0.blobs >= 1)) return 'no contact shadow under Ezra ' + J(s0);
+    if (s0.texKB > 1500) return 'surface textures grew past 1.5 MB ' + J(s0);
+    // every deck draws with the patch on Low, then on High (bump and highlights), without a shader error
+    for (const t of ['0', '2']) { await p.evaluate((t) => window.NH_GFX.set(t), t); for (const dk of ['E', 'D', 'C', 'B', 'A']) { await FLOOD.tp(p, dk === 'E' ? 30 : 45, 10, dk); await wait(p, 700); } const st = await S(); if (st.hi !== (t === '2')) return 'tier ' + t + ' did not switch the surface shader ' + J(st); if (st.prog > (t === '2' ? 260 : 70)) return 'too many shader programs ' + J(st); }
+    // the signs are unlit (battery) and stay up when the power dies
+    await p.evaluate(() => window.NH_GFX.set('0')); await FLOOD.tp(p, 30, 10, 'C'); await p.evaluate(() => window.__api.spectacle('lights'));
+    await p.waitForFunction(() => window.__DECKS.C.powerOut, null, { timeout: 60000 }).catch(() => {});
+    const sg = await p.evaluate(() => { const m = window.__DECKS.C.signs; return !!m && m.visible && m.material.isMeshBasicMaterial && window.__DECKS.C.powerOut; }); if (!sg) return 'the stair signs do not stay lit with the power out';
+    const bad = p.errs.filter((e) => !/favicon|net::ERR/.test(e)); if (bad.length) return 'errors: ' + bad[0].slice(0, 300);
+    return true;
   }]
 ];
 
