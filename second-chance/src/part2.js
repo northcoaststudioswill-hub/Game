@@ -1295,7 +1295,8 @@
     { at: [10.8, 1.4, -7.6], look: [4.5, 1.6, -12.6], fov: 42, lines: [
       ['hero', 'Then I\'m foreclosing.'], ['vo', 'I\'d never foreclosed on anybody in my life. I\'d seen it done. You mostly have to sound sure.']] }] }));
   /* the end of each night: a few shots, what it cost, and a line toward tomorrow; then the card */
-  function closing(id, then) { fade(false); SC.cine(id, then); }
+  // a night's last scene: if a word with somebody was started in the moment before it, the scene waits for it to finish
+  function closing(id, then) { if (U.dlg || U.pg) { after(0.3, () => closing(id, then)); return; } fade(false); SC.cine(id, then); }
   SC.cineDef('sat.end', () => ({ title: 'Saturday: the end of the night', music: 'street', shots: [
     { card: 'SATURDAY  \u00b7  2:40 AM', at: [-10.8, 1.85, 13.8], look: [-15.2, 1.4, 7.9], to: [-11.6, 1.8, 13.0], fov: 38, lines: [
       ['vo', 'Saturday ended the way they all do on Canal Street: Nell pouring coffee nobody asked for, and me pretending to drink it.'],
@@ -1575,7 +1576,7 @@
       { who: 'holloway', text: '"Dead men drink free." He said it to you on Friday. He has been saying it across that bar for thirty years, Mr. Calloway, and every one of those drinks went in my book.' },
       { who: 'holloway', text: 'Tuesday night. The Lethe. Mind the step.' }], () => {
       flag('m_deal'); know('first'); if (hollo) hollo.pose = t => P.study(t); scene(false);
-      after(1.2, () => { fade(true); after(1.4, () => closing('mon.end', endMonday)); });
+      after(1.2, () => { fade(true); pl.control = false; after(1.4, () => closing('mon.end', endMonday)); });
     });
   }
   function endMonday() {
@@ -1692,7 +1693,7 @@
       { who: 'cap', text: 'Otis took his apron off and folded it on the bar. He poured one drink, a short one, and drank it himself, and went out with them into the rain without his coat.' },
       { who: 'cap', text: F.t_ames ? 'Nobody poured a drink for anybody after that.' : 'The man at the end of the bar was gone. His glass was full.' }], () => {
       if (otisP) otisP.on = false; if (ghostP) ghostP.on = false; doorGrey.forEach(p => { p.on = false; }); doorGrey = []; letheDark();
-      flag('t_close'); scene(false); after(1.0, () => { fade(true); after(1.2, () => closing('tue.end', endTuesday)); });
+      flag('t_close'); scene(false); after(1.0, () => { fade(true); pl.control = false; after(1.2, () => closing('tue.end', endTuesday)); });
     });
   }
   function hisWay() {
@@ -1706,7 +1707,7 @@
     pl.control = false; const tx = -9, tz = 29.4; showClerk(tx, 0, tz, Math.atan2(pl.pos.x - tx, pl.pos.z - tz));
     U.say([{ who: 'clerk', text: 'Thirty-one years of drinks on the house, Mr. Calloway. Mrs. Calder has moved them to your account.' },
       { who: 'clerk', text: 'She asked me to say that she admires a man with a policy. She did not say she would honour it.' },
-      { who: 'otis', face: 'smirk', text: 'Dead men drink free, Dez. Even you. Especially you.' }], () => { hideClerk(); flag('t_close'); pl.control = true; after(1.4, () => { fade(true); after(1.2, () => closing('tue.end', endTuesday)); }); });
+      { who: 'otis', face: 'smirk', text: 'Dead men drink free, Dez. Even you. Especially you.' }], () => { hideClerk(); flag('t_close'); pl.control = true; after(1.4, () => { fade(true); pl.control = false; after(1.2, () => closing('tue.end', endTuesday)); }); });
   }
   function endTuesday() {
     fade(false); const st = pl.stats;
