@@ -43,7 +43,7 @@ class Top extends Foe {
     this.tl.add(this.sp);
     const c = [C(0xff4f7a), C(0xfff4dc), C(0x2f5fe0), C(0xffc93d)],
       P = [[0, 0.16], [0.12, 0.26], [0.42, 0.52], [0.66, 0.78], [0.72, 0.95], [0.62, 1.08], [0.34, 1.2], [0.14, 1.26], [0.12, 1.52], [0, 1.54]]; // prettier-ignore
-    this.sp.add(part(vcol(lathe(P, 36), (x, y, z) => { const a = atan2(x, z) / TAU + 0.5; return y > 1.18 ? c[3] : y > 0.92 ? c[1] : c[Math.floor(a * 6 + y * 1.4) % 2 ? 0 : 2]; }), vc, {})); // prettier-ignore
+    this.sp.add(part(vcol(lathe(P, 36), (x, y, z) => { const a = atan2(x, z) / TAU + 0.5; return y > 1.22 ? c[3] : y > 0.9 && y < 0.99 ? c[1] : c[Math.floor(a * 6 + y * 1.4) % 2 ? 0 : 2]; }), vc, {})); // prettier-ignore
     this.sp.add(part(merge([new THREE.ConeGeometry(0.13, 0.3, 10).rotateX(PI).translate(0, 0.15, 0), ball(0.15, 12, 9).translate(0, 1.6, 0)]), br, {})); // prettier-ignore
     // a rim with an edge on it
     this.sp.add(part(merge([0, 1, 2, 3, 4, 5].map((i) => new THREE.ConeGeometry(0.1, 0.36, 4).scale(1, 1, 0.35).rotateX(PI / 2).rotateZ(0).translate(0, 0.95, 0.82).rotateY((i / 6) * TAU))), br, {})); // prettier-ignore
