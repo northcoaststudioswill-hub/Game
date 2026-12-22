@@ -256,7 +256,7 @@ function startDay(wake) {
     if (wake === 'bed' && G.day > 1) G.rooms.wake();
     P.energy = wake ? P.cap(reserve()) * (G.collapsed ? 0.6 : 1) : Math.min(P.energy, P.cap(reserve()));
   }
-  P.state = 'free'; P.body.play('idle', { fade: 0 });
+  P.state = 'free'; P.move.reset(); P.body.play('idle', { fade: 0 });
   P.drawn = 0; P.rationed = false; G._rationSaid = false;
   if (!(wake === 'bed' && G.day > 1)) G.cam.yaw = P.body.yaw + Math.PI;
   G.cam.cur = null; G.cam.curDist = undefined;
@@ -610,7 +610,7 @@ const courierUI = {
 function renderChat(c) {
   const story = nextStory(c, personOf(c));
   const qui = { say, refresh: () => renderChat(c), toast, remember, close: closeDialog };
-  const opts = [...G.campaign.options(c, qui), ...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.errands.options(c, qui), ...G.action.lamprun.options(c, qui), ...G.projects.options(c, qui), ...G.stories.options(c, qui), ...G.rooms.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ...questions(c, personOf(c), G).map(([t, q]) => [q, () => ask(t)]), ['Goodbye', () => { const d = G.dialog; say(c, lineFor('bye', c, personOf(c), G)); setTimeout(() => { if (G.dialog === d) closeDialog(); }, 900); }]];
+  const opts = [...G.campaign.options(c, qui), ...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.errands.options(c, qui), ...G.action.lamprun.options(c, qui), ...G.high.options(c, qui), ...G.projects.options(c, qui), ...G.stories.options(c, qui), ...G.rooms.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ...questions(c, personOf(c), G).map(([t, q]) => [q, () => ask(t)]), ['Goodbye', () => { const d = G.dialog; say(c, lineFor('bye', c, personOf(c), G)); setTimeout(() => { if (G.dialog === d) closeDialog(); }, 900); }]];
   const name = c.trust ? c.name : `A ${ROLE_LABEL[c.scheduleName].toLowerCase()}`;
   const sub = `${ROLE_LABEL[c.scheduleName]} · ${describe(c.act || parseActivity('wander'))}`;
   G.dialog.name = name; G.dialog.sub = sub;
@@ -656,6 +656,7 @@ function syncPadButtons() {
   setRow('#invertY', 'Invert camera', S.invertY ? 'on' : 'off');
   setRow('#lookSpeed', 'Camera speed', S.sensitivity < 0.8 ? 'slow' : S.sensitivity > 1.2 ? 'fast' : 'normal');
   setRow('#actionBtn', 'Action moments', G.action?.enabled === false ? 'off' : 'on');
+  setRow('#climbHelp', 'Climbing help', { off: 'none', some: 'some', lots: 'a lot' }[G.player?.move.help || 'some']);
   setRow('#rumbleBtn', 'Rumble', S.rumble ? 'on' : 'off');
   setRow('#mute', 'Sound', G.sound?.muted ? 'off' : 'on');
   setRow('#guideBtn', 'First-day guide', G.guide?.hidden ? 'hidden' : 'shown');
@@ -823,6 +824,7 @@ function tick(now) {
       G.fadeTo = true;
     }
   }
+  if (!paused) G.high.tick(dt);
   // the prompt is looked up every third frame, and always afresh when the button goes down
   const act = I.pressed.has('interact');
   if (paused || G.dialog || G.action.busy || G.fadeTo) G.prompt = null;
@@ -972,6 +974,7 @@ $('#invertY').onclick = () => { G.input.settings.invertY = !G.input.settings.inv
 $('#lookSpeed').onclick = () => { const S = G.input.settings; S.sensitivity = S.sensitivity < 0.8 ? 1 : S.sensitivity > 1.2 ? 0.6 : 1.5; G.input.saveSettings(); syncPadButtons(); };
 $('#rumbleBtn').onclick = () => { const S = G.input.settings; S.rumble = !S.rumble; G.input.saveSettings(); syncPadButtons(); if (S.rumble) G.input.rumble(0.4, 0.4, 200); };
 $('#actionBtn').onclick = () => { G.action.setEnabled(!G.action.enabled); syncPadButtons(); };
+$('#climbHelp').onclick = () => { const M = G.player.move; M.setHelp({ off: 'some', some: 'lots', lots: 'off' }[M.help] || 'some'); syncPadButtons(); };
 // corner buttons drop the focus, or Enter would press them again
 $('#menuBtn').onclick = () => { $('#menuBtn').blur(); if ($('#menu').hidden) openMenu(); else closeMenu(); };
 $('#journalBtn').onclick = () => { $('#journalBtn').blur(); if (G.dialog?.journal) closeDialog(); else openJournal(); };

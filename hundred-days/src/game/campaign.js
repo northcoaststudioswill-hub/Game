@@ -168,6 +168,8 @@ export class Campaign {
     if (e.energy) G.player.energy = Math.max(0.05, G.player.energy + e.energy);
     if (e.hours) G.hour = Math.min(23, G.hour + e.hours);
   }
+  /** How a caper on the roofs came out (move/high.js): kept like any other choice. */
+  flag(id, flags) { this._set({ id }, flags); }
   finish(b, quiet) {
     if (this.S.done[b.id]) return;
     this.S.done[b.id] = this.G.day;
@@ -368,6 +370,7 @@ export class Campaign {
     if (n.do === 'give' && G.dialog?.c) { G.dialog.giving = { t: 0 }; G.player.body.play('exchange', { fade: 0.25 }); G.rumble(0.15, 0.35, 160); }
     if (n.do === 'gauge') G.guide.note('gauge');
     if (n.do === 'race') { const c = this.run.c; this._endScene(); G.closeDialog(); G.errands.dare(c, n.to); return true; }
+    if (n.do === 'high') { this._endScene(); G.closeDialog(); G.high.begin(n.id, b.id); return true; }
     if (n.do === 'needle') { this._endScene(); G.closeDialog(); this._needle(); return true; }
     if (n.do === 'midnight') { this._endScene(); G.closeDialog(); G.fadeOut(() => { G.hour = 23.97; G.player.state = 'free'; }); return true; }
     return false;

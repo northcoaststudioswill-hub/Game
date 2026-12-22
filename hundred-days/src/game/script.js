@@ -345,6 +345,15 @@ export const BEATS = [
     ],
   },
   {
+    id: 'shadow', day: 22, eve: true, until: 25, after: ['hearFen'], who: 'ulric', spot: 'records:2', hours: [17.5, 21.4], label: 'Where do eighteen parts go?', when: (S, C) => C.G.action.enabled && !C.c('ulric').stopped && !C.c('penwick').stopped,
+    goal: 'Ulric Voss has noticed some casks, and would rather not be the one who noticed. The Hall of Records.',
+    scene: [
+      ['ulric', 'I couldn’t say. What I can say is that Auberon Penwick buys oil by the cask, for one pair of knees, and fetches it home after dark by the longest way there is.', 'You want him followed.'],
+      ['ulric', 'I want nothing of the kind. I’m an assessor. I observed, aloud, near a courier, that people who are afraid of being followed never look up.'],
+      { do: 'high', id: 'shadow' },
+    ],
+  },
+  {
     id: 'grating', day: 26, main: true, place: 'copperleaf', hours: [6, 21], label: 'Listen at the cellar grating', goal: 'Ulric’s map: something is drawing wind under Copperleaf, on the north side. Go and listen.', miss: { line: 'lost' }, title: 'Copperleaf',
     scene: [
       ['-', 'Copperleaf is shut up for the winter, except that it isn’t. There’s a pipe going in by the cellar. It’s new brass, and somebody has painted it to look like old iron.', 'Put your ear to it'],
@@ -356,12 +365,13 @@ export const BEATS = [
     goal: 'Ask Auberon Penwick, behind you at Copperleaf, what’s in the cellar.',
     scene: [
       ['penwick', 'It’s you. I’d been hoping that when it came it would be someone I disliked.', 'What’s in the cellar?'],
+      (S) => (S.shadow === 'seen' ? ['penwick', 'You saw the casks, that night. I bought a padlock. I’ve been sitting here with the key in my hand, wondering whom I thought I was locking in.', 'Tell me'] : S.shadow === 'unseen' ? ['penwick', 'You don’t look surprised. …The chimney. Oh, my dear. How much did you hear?', '“I think it’s going to pick up”'] : null),
       ['penwick', 'Elspeth. We’ve been married thirty years. She ran down four winters ago, and the Mender of the day said the spring was gone. I said gone isn’t the same as stopped. And I had a pipe put in.', 'Does she wake?'],
       ['penwick', 'No. But she’s warm. I read to her. …It’s eighteen parts in the hundred, isn’t it? I worked it out. I worked it out, and then I went on reading.'],
       (S, C) => ({ choose: [
         ['I won’t say anything.', [['penwick', 'Why not? …No, don’t tell me. I’d only remember it.']], { line: 'kept' }, { trust: { penwick: 2 } }],
         ['The council has to know.', [['penwick', 'Yes. I expect it does. Could it be tomorrow? Could it… no. That’s what I’ve been saying for four years.']], { line: 'told' }, { trust: { penwick: -1, ulric: 2, vesna: 1 } }],
-        ...(C.trust('penwick') >= 4 ? [['What would Elspeth say?', [['penwick', 'She’d say… she’d say, “Auberon, how long is the queue?”', 'Sit down on the step with them'], ['penwick', 'Give me a few days. I’ll do it. I should like to be the one who does it.']], { line: 'given' }, { trust: { penwick: 3 } }]] : []),
+        ...(C.trust('penwick') >= 4 || S.shadow === 'unseen' ? [['What would Elspeth say?', [['penwick', 'She’d say… she’d say, “Auberon, how long is the queue?”', 'Sit down on the step with them'], ['penwick', 'Give me a few days. I’ll do it. I should like to be the one who does it.']], { line: 'given' }, { trust: { penwick: 3 } }]] : []),
       ] }),
     ],
     miss: { line: 'kept' },
@@ -427,6 +437,15 @@ export const BEATS = [
     miss: { place: 'kept' },
   },
   {
+    id: 'notice', day: 36, eve: true, until: 39, who: 'vesna', spot: 'watch', hours: [17.4, 21.4], label: 'That’s a lot of oil for one wheel', when: (S, C) => C.G.action.enabled && !C.c('vesna').stopped && !C.c('corra').stopped, soon: 'Vesna has an order to serve',
+    goal: 'Vesna is outside the Watch House, oiling a cart that isn’t going anywhere yet. See why.',
+    scene: [
+      ['vesna', 'I’ve a paper to serve on Corra Brindle. No sleeping on public roofs. Behind Gearwright Hall, up on the leads, by a flue. It’s signed and everything.', 'It’s warm there.'],
+      ['vesna', 'It’s the only place that is. …I’m going round by the street, with the cart, and a ladder. The cart’s got a bad wheel. I’d say it’ll be a minute and a half. I’m telling you that for no reason.', 'Go over the tops'],
+      { do: 'high', id: 'notice' },
+    ],
+  },
+  {
     id: 'lineTold', day: 40, main: true, when: (S) => S.line === 'told', who: 'penwick', spot: 'benches', hours: [6, 20], label: 'I heard they closed the pipe',
     goal: 'Auberon Penwick is out by the benches, and nobody will sit near them. You could.',
     scene: [
@@ -465,6 +484,15 @@ export const BEATS = [
   { id: 'winding40', day: 40, main: true, only: true, place: 'heart', goal: 'Stand with the others at the Heartwell for the winding, at noon.', hours: [11.7, 12.6], timed: true, soon: 'the winding', test: (S, C) => C.atWinding(), over: 12.6, done: 'The keepers heave, and the needle stays exactly where it is, and everyone agrees that it moved.' },
 
   /* ------------------------------------------------------------ IV. Halfway */
+  {
+    id: 'beacons', day: 40, eve: true, until: 43, who: 'rosamund', spot: 'post', hours: [18.6, 21.2], label: 'You keep looking up', when: (S, C) => C.G.action.enabled && !C.c('rosamund').stopped, soon: 'the night watch, and the dark street',
+    goal: 'Three lamps are out on the north street, and Rosamund has roped it off. She’s at the Watch House, looking at the roofs.',
+    scene: [
+      ['rosamund', 'North street’s shut. I’ve put a rope across it. It’s too dark to walk down, and you can’t see to mend a lamp when there’s no lamp to see by.', 'And the roofs?'],
+      ['rosamund', 'There were four up there once. Before the streets had any. Lantern House, the Mender, Tallow, Sundial. Still on their hooks. I can see them. I can’t get to them. I’ve got the boots for standing.', 'Give me the flame'],
+      { do: 'high', id: 'beacons' },
+    ],
+  },
   {
     id: 'drawing', day: 44, main: true, who: 'hollis', spot: 'records:1', hours: [6, 18], label: 'I came at once',
     goal: 'Hollis Quarry has found something. The Hall of Records, AT ONCE.',
@@ -638,6 +666,16 @@ export const BEATS = [
   /* ------------------------------------------------------------ VI. Last Post */
   { id: 'collect', day: 88, main: true, until: 98, goal: (S, C) => `The last collection: ask people if they’ve anything to send (${Object.keys(S.last).length} so far; three is a round).`, test: (S) => Object.keys(S.last).length >= 3, done: 'Three letters. It’s a round. There’s room in the bag for as many as you like.' },
   { id: 'deliver', day: 88, main: true, until: 100, after: ['collect'], when: (S) => !S.missed?.collect, goal: (S, C) => { const n = C.lastHeld(); return `Deliver the last post: ${n.length} still in the bag. ${n.length ? `Next, ${C.first(C.lastTo(n[0]))}.` : ''}`; }, pos: (S, C) => { const n = C.lastHeld()[0]; return n && C.whereabouts(C.lastTo(n)); }, test: (S, C) => Object.keys(S.last).length > 0 && !C.lastHeld().length, done: 'The bag’s empty. You’d forgotten how light it is.' },
+  {
+    id: 'clock', day: 88, eve: true, until: 89, who: 'ione', spot: 'board', hours: [17.4, 21.4], label: 'What are you listening for?', when: (S, C) => C.G.action.enabled && !C.c('ione').stopped, soon: 'a gale, by the look of it',
+    goal: 'It’s blowing hard. Ione Gearing is out in it by the notice board, with one ear to the wind.',
+    scene: [
+      ['ione', 'Nothing. That’s what. It should have gone eight. The big hand on Clockmaker Court’s iced up at twenty to, and it’s got twelve days of hours behind it, pushing.', 'Can it be freed?'],
+      ['ione', 'You’d lean on it. That’s all. Out over the front, in that. I’d go. I’d have gone last year, whistling. …Look. Look at them. I can’t even do up my coat.', 'I’ve got gloves'],
+      ['ione', 'Then keep low when it blows, and go when it doesn’t. And if she strikes, count. I’d like to know if she’s flat.'],
+      { do: 'high', id: 'clock' },
+    ],
+  },
   { id: 'winding90', day: 90, main: true, only: true, place: 'heart', hours: [11.7, 12.6], timed: true, soon: 'the winding', goal: 'Stand with the others at the Heartwell for the ninetieth winding, at noon.', test: (S, C) => C.atWinding(), over: 12.6, done: (S, C) => (S.kesh === 'talk' && !C.c('kesh').stopped ? 'Kesh stands up to call it. Forty turns. The last word of it hangs there for a moment, finished.' : C.c('kesh').stopped ? 'Quill calls it. Forty turns, in a clear small voice, and not one of them late.' : 'Forty turns. Nobody wants to be the first to let go.') },
   {
     id: 'reckoning', day: 95, main: true, who: 'casimir', spot: 'board', hours: [6, 21], label: 'You’re without a coat, my lord',
@@ -847,6 +885,10 @@ export function ending(S, C) {
   if (G.projects.menderOpen) bits.push('The Mender never closed its door.');
   if (G.projects.musicOn) bits.push('The music box played at The Slack Spring, and people danced to it, badly.');
   bits.push(...G.stories.endings().slice(0, 4));
+  if (S.clock === 'struck') bits.push(`The clock on Clockmaker Court struck midnight, and everybody heard it.${here('ione') ? ' Ione says it’s a hair sharp. Ione says that’s all right.' : ''}`);
+  else if (S.clock === 'stuck') bits.push('On Clockmaker Court it was still twenty to nine.');
+  if (S.beacons === 'all') bits.push('There were four lights on the roofs, and somebody had been up to trim them.');
+  if ((G.high?.S.plates.length || 0) >= 9) bits.push('If you stood on the ridge of Rookery Row, with the wind right, you could hear nine brass plates, not quite together.');
   if (bits.length) out.push(bits.join(' '));
   const vow = { carry: 'You’d told Dmitri you would deliver the letters.', mend: 'You’d told Dmitri you would find someone who could mend it.', unsure: 'You’d told Dmitri you didn’t know what you’d do with a hundred days.' }[S.vow];
   out.push(`${vow ? `${vow} ` : ''}You carried ${carried} parcel${carried === 1 ? '' : 's'}${helped ? `, gave away a turn of your own wind ${helped === 1 ? 'once' : `${helped} times`}` : ''}${lastPost ? `, and brought in the last post, ${lastPost} letter${lastPost === 1 ? '' : 's'}, all of ${lastPost === 1 ? 'it' : 'them'} delivered` : ''}. ${id === 'nobody' ? 'You never lost one. You never asked what was in one, either.' : 'You never lost one.'}${S.kesh === 'unsent' ? ' You only kept it.' : ''}`);

@@ -71,6 +71,8 @@ export const CAST = {
     of: { brann: 'Brann taught me to solder and to swear, the same afternoon.', vesna: 'Vesna rings my bell. Good clean pull. You can tell a lot about a person.', perrin: 'Perrin sold me a level that isn’t. I use it to spot people who can’t tell.' },
     gone: { perrin: 'I went to give Perrin that crooked level back. Stood at the stall like a fool.', vesna: 'Nobody pulls that bell right now. It clanks.' },
     news: [
+      ['clock:struck', 'I heard. I was stood in the snow with my mouth open. She’s sharp, you know. All these years I had her down as flat. It was me.'],
+      ['clock:stuck', 'You went up, though. In that. Somebody went up. Come in and get warm, I’ll do your buttons. You’ll have to do mine.'],
       ['story:spanner', 'I’ve used her spanner every day since you found it. Nothing needed it. I just use it.'],
       ['policy:list', 'I’m eleventh. “Skilled, limited.” Limited. They wrote it down and pinned it up.'],
       ['policy:shares', 'Same share as everybody. My hands take twice what yours do, but fair’s fair. I keep saying that.'],
@@ -297,6 +299,8 @@ export const CAST = {
     of: { hollis: 'Hollis Quarry has never once finished a sentence they weren’t enjoying. I would miss it. Theoretically.', casimir: 'The Lord Assessor asked me for a list in order of usefulness. I gave him one in alphabetical order. He was quite angry, and then he wasn’t.', vesna: 'Sergeant Hask wants every share equal. I admire it. I’ve also seen what it does to the column for people over seventy.' },
     gone: { hollis: 'I found page two hundred and six. It was in with my receipts. I’ve nobody to be smug at.', vesna: 'The Watch reports used to arrive at six exactly. I still look up at six.' },
     news: [
+      ['shadow:unseen', 'You were on Copperleaf’s roof. No, I didn’t see you. I saw the snail-shell you kicked off it. I’ve written down “wind”.'],
+      ['clock:struck', 'It struck forty-one times. I make that nine days, four hours. I didn’t mind being woken. I was awake.'],
       ['policy:list', 'I am sixth. I asked to be struck off. The Assessor said that if everyone sensible asks to be struck off he’ll have a list of fools. He has a point. I hate it.'],
       ['policy:shares', 'It’s an elegant policy. It fails for everybody at once. I think that’s why people like it.'],
       ['policy:need', 'By need. I can’t put that in a column. I tried. I wrote “Fen knows” and closed the book.'],
@@ -334,6 +338,8 @@ export const CAST = {
     of: { rosamund: 'Rosamund’s walked the dark for nine years and never asked for a day shift. I should have asked them. I will.', casimir: 'He’s not a bad man, the Assessor. He’s seen a crowd once. He’s been ruled by it since.', ione: 'Ione Gearing hung the bell I ring. I polish it. They’ve never mentioned that, so I don’t think they’ve seen.' },
     gone: { rosamund: 'I do both shifts now. I leave Rosamund’s lantern lit. It’s against regulations.', ione: 'I polished the bell. I don’t know who I think’s going to check.' },
     news: [
+      ['notice:ahead', 'I served that paper on two pigeons and a chimney. It’s in the book. “Served.” I was very thorough about the wheel.'],
+      ['notice:served', 'Corra’s sleeping in my back office. I told them it was a cell. It’s got a rug.'],
       ['corra:cart', 'Don’t look at me like that. The cart got there first. It’s what it’s for. …I didn’t like it either.'],
       ['corra:you', 'You beat the cart to Corra. I had to write it up. I put “assisted by the Post”.'],
       ['story:bell', 'I’ve told the dawn shift that if I’m not there, it’s you on the rope. They saluted. You’ve no rank. I didn’t correct them.'],
@@ -374,6 +380,8 @@ export const CAST = {
     of: { lunet: 'There’s a Sallow on the other side of my bedroom wall. We don’t speak. I drop my boots loud, so they’ll know I’m home.', corra: 'Corra Brindle sleeps with one eye open. So do I. We’ve sort of split the street between us.', vesna: 'Vesna irons their collar for a round nobody sees. That’s how I know we’ll be all right.' },
     gone: { lunet: 'I dropped my boots this morning and then I sat there. Who’s it for, now?', corra: 'I still light a candle at the crates. Somebody’s got to have that end.' },
     news: [
+      ['beacons:all', 'Four on the roofs. I walked down the middle of the north street last night with my hands in my pockets, like I owned it.'],
+      ['beacons:some', 'It isn’t all of them. But I looked up, and I hadn’t in a while.'],
       ['lamps', 'Somebody’s been round with a flame. I came up the north street and it was all gold. I just stood in it.'],
       ['sallow:made', 'I took my boots off quietly this morning. First time in six years. There was a knock on the wall. “Is that you?” I said, “It’s me.” That was the lot. I’ve been grinning since.'],
       ['sallow:cold', 'I had an envelope with nothing in it. I thought, well. That’s one way to put it.'],
@@ -412,6 +420,8 @@ export const CAST = {
     of: { kesh: 'Kesh Dunmore ran that Heartwell for thirty years and still counts under their breath at supper. “Pass the salt. Four. Five.”', hollis: 'I tell Hollis a different first memory each week. The real one’s small. I’m keeping it back.', ione: 'Ione put me up a shelf. I applauded. They went pink. I’ve been applauding since.' },
     gone: { kesh: 'I set out the draughts. I moved for Kesh, too. They’re winning. I don’t know how they do it.', ione: 'The shelf’s still up. I gave it a hand this morning.' },
     news: [
+      ['beacons:all', 'Lights on the roofs! I thought it was my eyes. I had a drink on it and then I had one on it not being my eyes.'],
+      ['clock:struck', 'It struck, did you hear? Everybody counted out loud. I lost my place at thirty. So did the clock, I think.'],
       ['story:dance', 'I danced, you know. Under a lamp. With the Post! They’ll say I made it up. Keep the moth, it’s evidence.'],
       ['policy:list', 'I’m not on the list. I asked if there was a list for that. There is. It’s everybody else.'],
       ['policy:shares', 'Same share as the watch sergeant. I’ve got as far as this bench on it. It’s a good bench. I’ve named it Tuesday.'],
@@ -450,6 +460,7 @@ export const CAST = {
     of: { fen: 'Fen’s a fine mender and can’t abide a thing that’s finished. Those don’t go together as well as you’d think.', quill: 'Quill asked me how many turns I’ve called. A hundred and nine thousand, five hundred. They went away and checked.', dmitri: 'Dmitri Lattimer cheats at draughts by talking. I’ve told him, I’ve told them, I can count and be annoyed at the same time.', brann: 'Brann used to sweep up after my crew. Serious boy. Something went out of him one winter and he never said what.' },
     gone: { dmitri: 'I’ve stopped setting up the board. It’s too quiet to concentrate.', fen: 'I should have let Fen wind me on the Tuesday. It would have cost me nothing.' },
     news: [
+      ['clock:struck', 'Woke me up. I lay there thinking, that’s nine days’ worth, somebody’s been up there with a bit of weight. I’d have had you on my crew.'],
       ['corra:you', 'You ran, they tell me. For Corra Brindle. Anselm would have walked. He’d have got there, mind.'],
       ['mender', 'You got Fen their oil. Now they’ll never go home. Still. Well carried.'],
       ['policy:list', 'I’m on it. Did you see? “Keeper, retired.” I’ve written to have my place given to Quill. They say it isn’t transferable. We’ll see what is and isn’t.'],
@@ -527,6 +538,7 @@ export const CAST = {
     of: { kesh: 'Kesh is a hundred and nine thousand, five hundred turns old. That’s how I think of it.', fen: 'Fen’s always got someone’s hand. I’m not jealous. I’m just saying I’ve got two and they’re both free.', bastien: 'Bastien wants to go past the lamps. I said, take a pencil. Then it’s science.', hollis: 'Hollis lets me do the page numbers. I found two hundred and sevens. There were two of them.' },
     gone: { kesh: 'I kept their count going. I’m on a hundred and nine thousand, seven hundred and twelve. I do some every morning.', bastien: 'I’m going to go to the last lamp for Bastien. I’ll take a pencil.', fen: 'I’ve got the key now. The Mender’s. It’s too big for my pocket.' },
     news: [
+      ['beacons:all', 'You can see all four from our stairs, if you stand on Fen’s boots. I counted them eleven times. It was always four.'],
       ['corra:you', 'I saw you run on the fourteenth. It took you forty-one seconds. That’s the best one I’ve got written down.'],
       ['policy:list', 'I’m not on it. That’s all right. It’s got to stop somewhere. I just wanted to see how you spell “ineligible”.'],
       ['policy:list+place:given', 'You gave me your place on the list. Number nine. I asked if you could have it back and they said no. So I’m going to be really careful with it.'],
@@ -565,6 +577,7 @@ export const CAST = {
     of: { perrin: 'Perrin says never let them see you care. Then they gave away a hat. I saw.', bastien: 'Bastien thinks a courier’s someone who leaves. It’s someone who arrives. We’ve had words.', odile: 'Odile Ember checked my change once and it was right and they looked at me for a long time. I think that was a reference.' },
     gone: { perrin: 'I kept the stall open yesterday. I gave the right change. I said “friend”, at the end. It sounded all right.', bastien: 'I went past the last lamp. Somebody had to go and tell Bastien what was there. It’s a field. It’s just a really big field.' },
     news: [
+      ['notice:ahead', 'You beat a cart over the ROOFS. For Corra. And I missed it. I was at home. I was having my TEA.'],
       ['tamsin:hired', 'I’ve got a satchel! It’s an old flour bag. But it’s got a strap and it says POST, I did it in ink.'],
       ['tamsin:no', 'It’s all right about the job. I’m just doing the doors nobody else does. It isn’t post if nobody sent it.'],
       ['policy:list', 'I’m not on it. You are, for being the Post. So if I was the Post… I’m not saying anything. I’m only saying.'],
@@ -641,6 +654,7 @@ export const CAST = {
     of: { casimir: 'Vantreuil’s an old friend. I’ve been avoiding him for four years. He’s too polite to mention it, so it’s got rather out of hand.', perrin: 'Fallow has never once asked me what all the oil was for. I was so grateful I overpaid. I expect that’s how it works.' },
     gone: { casimir: 'I had a card written to Casimir. An invitation. I’d got as far as the date.', perrin: 'Nobody shouts on the plaza now. I find I listen for it.' },
     news: [
+      ['shadow:seen', 'I’ve bought a padlock. It’s for the… there are foxes. I’m sorry I was so odd the other evening.'],
       ['music', 'They were playing it last night. At The Slack Spring. I stood outside. Somebody was dancing to it quite badly. It was perfect.'],
       ['line:kept', 'You never said. I’ve waited every day for someone to come up the path. You just… walked past and nodded. I don’t know what one does with that.'],
       ['line:told', 'You told them. I should like to be angry with you. I’ve tried, in the evenings. …They let me hold her hand. It was quite quick.'],
@@ -679,6 +693,8 @@ export const CAST = {
     of: { rosamund: 'The night one’s all right. Goes by at two, goes by at four. Coughs first so I won’t jump.', casimir: 'He lives in my house. I’ve never said it to him. I’d like to see if he works it out.', odile: 'Ember on the stall’s a hard case. Hard cases have got the best locks. You wonder what’s in there.' },
     gone: { rosamund: 'It’s too quiet at two. I cough. In case it’s any use to anybody.', odile: 'No oil this morning. So it was Odile. I knew. I should have said I knew.' },
     news: [
+      ['notice:ahead', 'Vesna climbed all that way to tell me I wasn’t there. I thought that was decent. I kept the lid on.'],
+      ['notice:served', 'They gave me a room with a rug. I’m to pretend it’s locked. …You came over the roofs. I keep telling people.'],
       ['corra:you', 'You ran. I heard you. I couldn’t move but I could hear. Nobody’s ever run at me who wasn’t chasing me off.'],
       ['corra:cart', 'You know what it’s like, on the cart? You can hear. People don’t realise. You can hear everyone decide not to look.'],
       ['story:lantern', 'I sat in the blue chair. It’s smaller. I’m the same size, so it must be the chair. I had a cup of something. I might go again.'],
