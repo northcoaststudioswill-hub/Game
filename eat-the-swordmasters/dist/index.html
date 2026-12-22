@@ -24539,6 +24539,7 @@ gl_FragColor=vec4(q,1.);}`
     },
     audio: audio_exports,
     goto(f, r, eat = [], seats) {
+      leaveShore();
       run = newRun();
       if (seats) run.seats = seats;
       run.floor = f;

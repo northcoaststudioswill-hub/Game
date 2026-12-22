@@ -2646,6 +2646,7 @@ window.__ets = {
   },
   audio: A,
   goto(f, r, eat = [], seats) {
+    leaveShore();
     run = newRun();
     if (seats) run.seats = seats;
     run.floor = f;
