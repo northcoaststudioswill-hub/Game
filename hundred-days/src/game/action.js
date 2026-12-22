@@ -33,7 +33,7 @@ export class Action {
     this.owner = null;
   }
   get list() { return Object.values(this.modules); }
-  get busy() { return this.enabled && this.list.some((m) => m.busy); }
+  get busy() { return !!this.game.fight?.busy || (this.enabled && this.list.some((m) => m.busy)); }
 
   setEnabled(on) {
     this.enabled = on;

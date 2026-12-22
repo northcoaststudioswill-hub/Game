@@ -33,6 +33,7 @@ import { Stories, CHAINS } from './stories.js';
 import { Weather } from './weather.js';
 import { Rooms } from './rooms/index.js';
 import { Action } from './action.js';
+import { Fight } from './fight/index.js';
 import { Wait } from './wait.js';
 import { Low } from './quarter/low.js';
 import { Guide } from './guide.js';
@@ -166,6 +167,7 @@ async function build() {
   G.stories = new Stories(G);
   G.weather = new Weather(G);
   G.action = new Action(G);
+  G.fight = new Fight(G);
   G.wait = new Wait(G);
   await status('Opening the doors…');
   G.rooms = new Rooms(G);
@@ -237,7 +239,7 @@ async function warmed() {
 function startDay(wake) {
   // nothing carries on through the night: races, quarrels, appointments, someone walking behind you
   closeDialog();
-  G.errands.cancel(); G.stories.cancel(); G.wait.stop(); G.low.cancel();
+  G.errands.cancel(); G.stories.cancel(); G.wait.stop(); G.low.cancel(); G.fight.cancel();
   for (const c of G.citizens) c.busy = false;
   G.rooms.settle(); G.life.cancel(); G.life.newDay();
   if (G.player.seat) { G.player.seat.occupant = null; G.player.seat = null; }
@@ -305,7 +307,7 @@ function load(force = false) {
 }
 function newGame() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ }
-  G.ui.journal.forget(); reset(); G.guide.start(); closeMenu();
+  G.ui.journal.forget(); G.fight.forget(); reset(); G.guide.start(); closeMenu();
 }
 /** Everything as it was on the first morning (the save itself is left alone). */
 function reset() {
@@ -613,7 +615,7 @@ const courierUI = {
 function renderChat(c) {
   const story = nextStory(c, personOf(c));
   const qui = { say, refresh: () => renderChat(c), toast, remember, close: closeDialog };
-  const opts = [...G.campaign.options(c, qui), ...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.low.options(c, qui), ...G.errands.options(c, qui), ...G.action.lamprun.options(c, qui), ...G.high.options(c, qui), ...G.projects.options(c, qui), ...G.stories.options(c, qui), ...G.rooms.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ...questions(c, personOf(c), G).map(([t, q]) => [q, () => ask(t)]), ['Goodbye', () => { const d = G.dialog; say(c, lineFor('bye', c, personOf(c), G)); setTimeout(() => { if (G.dialog === d) closeDialog(); }, 900); }]];
+  const opts = [...G.campaign.options(c, qui), ...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.low.options(c, qui), ...G.errands.options(c, qui), ...G.action.lamprun.options(c, qui), ...G.high.options(c, qui), ...G.projects.options(c, qui), ...G.stories.options(c, qui), ...G.rooms.options(c, qui), ...G.fight.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ...questions(c, personOf(c), G).map(([t, q]) => [q, () => ask(t)]), ['Goodbye', () => { const d = G.dialog; say(c, lineFor('bye', c, personOf(c), G)); setTimeout(() => { if (G.dialog === d) closeDialog(); }, 900); }]];
   const name = c.trust ? c.name : `A ${ROLE_LABEL[c.scheduleName].toLowerCase()}`;
   const sub = `${ROLE_LABEL[c.scheduleName]} · ${G.life.says(c) || describe(c.act || parseActivity('wander'))}`;
   G.dialog.name = name; G.dialog.sub = sub;
@@ -660,6 +662,7 @@ function syncPadButtons() {
   setRow('#lookSpeed', 'Camera speed', S.sensitivity < 0.8 ? 'slow' : S.sensitivity > 1.2 ? 'fast' : 'normal');
   setRow('#actionBtn', 'Action moments', G.action?.enabled === false ? 'off' : 'on');
   setRow('#climbHelp', 'Climbing help', { off: 'none', some: 'some', lots: 'a lot' }[G.player?.move.help || 'some']);
+  setRow('#fightAssist', 'Fighting', { full: 'full', easier: 'easier', story: 'story' }[G.fight?.assist || 'full']);
   setRow('#rumbleBtn', 'Rumble', S.rumble ? 'on' : 'off');
   setRow('#mute', 'Sound', G.sound?.muted ? 'off' : 'on');
   setRow('#guideBtn', 'First-day guide', G.guide?.hidden ? 'hidden' : 'shown');
@@ -790,7 +793,7 @@ function tick(now) {
   const dt = paused && !title ? 0 : rawDt;
   G.wait.update(I);
   const fast = G.wait.on ? G.wait.rate(rawDt) : I.fastHeld ? 30 : G.speed;
-  const gameDt = paused || G.dialog ? 0 : (rawDt * fast) / SECONDS_PER_HOUR;
+  const gameDt = paused || G.dialog || G.fight.busy ? 0 : (rawDt * fast) / SECONDS_PER_HOUR;
   if (!paused) {
     G.hour += gameDt;
     if (G.hour >= 24) {
@@ -831,7 +834,7 @@ function tick(now) {
       G.fadeTo = true;
     }
   }
-  if (!paused) G.high.tick(dt);
+  if (!paused) { G.high.tick(dt); G.fight.update(dt, ctx); }
   // the prompt is looked up every third frame, and always afresh when the button goes down
   const act = I.pressed.has('interact');
   if (paused || G.dialog || G.action.busy || G.fadeTo) G.prompt = null;
@@ -886,8 +889,8 @@ function tick(now) {
     P.env.targets = { partner: G.dialog.c.body.char.bone('hand_R').getWorldPosition(P.env.targets.partner || new THREE.Vector3()) };
     if (gv.t > 2.6) { P.body.play('idle', { fade: 0.3 }); P.env.targets = {}; G.dialog.giving = null; }
   }
-  P.body.anim.look.target = G.dialog?.c ? eyes(G.dialog.c.body, P.body.anim.look.target || new THREE.Vector3()) : G.life.ilse.target; // (or whatever has caught her eye)
-  P.body.anim.look.weight = G.dialog?.c ? 1 : G.life.ilse.w;
+  P.body.anim.look.target = G.fight.busy ? G.fight.gaze : G.dialog?.c ? eyes(G.dialog.c.body, P.body.anim.look.target || new THREE.Vector3()) : G.life.ilse.target; // (or whatever has caught her eye)
+  P.body.anim.look.weight = G.fight.busy ? G.fight.gazeW : G.dialog?.c ? 1 : G.life.ilse.w;
   pose(P.body, dt);
 
   // world, sky, camera
@@ -895,7 +898,9 @@ function tick(now) {
   P.body.char.bone('hips').getWorldPosition(focus).y += 0.45;
   if (P.state === 'seated' || P.state === 'sitdown') focus.y += 0.15;
   G.cam.quiet = !!G.dialog?.c || title; // someone else decides what fades
-  G.cam.update(rawDt, focus, I, P.move.owns && !G.dialog ? P.move.view(P.moving) : { moving: G.dialog || P.state !== 'free' ? 0 : P.moving, yaw: P.body.yaw });
+  const FV = G.fight.view(paused ? 0 : rawDt, focus, I); // a fight has a camera of its own, through the same rig (fight/cam.js)
+  G.cam.update(rawDt, focus, I, FV ? FV : P.move.owns && !G.dialog ? P.move.view(P.moving) : { moving: G.dialog || P.state !== 'free' ? 0 : P.moving, yaw: P.body.yaw });
+  G.fight.after(camera, paused ? 0 : rawDt);
   if (title) G.ui.menu.camera(G.unpolished.length ? 0 : rawDt, /* holds still until the faces are done */ camera, G.world, !G._title); else G.ui.talkcam.update(rawDt, camera);
   if (G._title !== title) { G._title = title; if (!title) G.cam.cur = null; }
   const T = G.ui.talkcam;
@@ -982,6 +987,7 @@ $('#lookSpeed').onclick = () => { const S = G.input.settings; S.sensitivity = S.
 $('#rumbleBtn').onclick = () => { const S = G.input.settings; S.rumble = !S.rumble; G.input.saveSettings(); syncPadButtons(); if (S.rumble) G.input.rumble(0.4, 0.4, 200); };
 $('#actionBtn').onclick = () => { G.action.setEnabled(!G.action.enabled); syncPadButtons(); };
 $('#climbHelp').onclick = () => { const M = G.player.move; M.setHelp({ off: 'some', some: 'lots', lots: 'off' }[M.help] || 'some'); syncPadButtons(); };
+$('#fightAssist').onclick = () => { G.fight.setAssist({ full: 'easier', easier: 'story', story: 'full' }[G.fight.assist] || 'full'); syncPadButtons(); };
 // corner buttons drop the focus, or Enter would press them again
 $('#menuBtn').onclick = () => { $('#menuBtn').blur(); if ($('#menu').hidden) openMenu(); else closeMenu(); };
 $('#journalBtn').onclick = () => { $('#journalBtn').blur(); if (G.dialog?.journal) closeDialog(); else openJournal(); };
