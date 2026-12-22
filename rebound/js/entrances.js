@@ -78,7 +78,7 @@ export class Entrances {
   // ================================================================ the Concrete Crown
   // everyone who's in it, in a row in front of the fountain. Returns a function that sends them home
   gather() {
-    const list = LINE_AT.map(([id, x]) => { const n = this.npc(id), b = n.m.base, was = { p: n.g.position.clone(), r: n.g.rotation.y, bp: b?.position.clone(), br: b?.rotation.y }; n.staged = true; const p = V3(x, 0, LINE_Z + Math.cos(x * 0.35) * -0.6); p.y = this.ground(p); n.g.position.copy(p); n.g.rotation.set(0, 0, 0); if (b) { b.position.copy(p); b.rotation.y = 0; } return { id, n, p, was }; });
+    const list = LINE_AT.map(([id, x]) => { const n = this.npc(id), b = n.m.base, was = { p: n.p.clone(), r: n.life?.home ?? n.g.rotation.y, bp: b?.position.clone(), br: b?.rotation.y }; n.staged = true; const p = V3(x, 0, LINE_Z + Math.cos(x * 0.35) * -0.6); p.y = this.ground(p); n.g.position.copy(p); n.g.rotation.set(0, 0, 0); if (b) { b.position.copy(p); b.rotation.y = 0; } return { id, n, p, was }; });
     return { list, home: () => { for (const q of list) { q.n.m.pose.cheer = q.n.m.pose.ride = q.n.m.pose.point = 0; q.n.staged = false; q.n.g.position.copy(q.was.p); q.n.g.rotation.set(0, q.was.r, 0); if (q.n.m.base) { q.n.m.base.position.copy(q.was.bp); q.n.m.base.rotation.y = q.was.br; } } } };
   }
   confetti(at, n = 3) { for (let i = 0; i < n; i++) this.g.fx.spawn(at.clone().add(V3((Math.random() - 0.5) * 9, 4 + Math.random() * 2, (Math.random() - 0.5) * 5)), V3((Math.random() - 0.5) * 2, -1.2, (Math.random() - 0.5) * 2), CONFETTI[Math.floor(Math.random() * 6)], 2.6, 1.5, 1.2, 1, 1); }

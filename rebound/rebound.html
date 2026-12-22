@@ -18786,7 +18786,8 @@ class Routines {
   update(dt) {
     const g = this.g, P = g.player.pos, cam = g.camera.position, off = g.dlg || g.cine?.on || g.talking || g.opening?.hush || g.state !== 'play', C = g.chatter; this.t += dt;
     for (const n of g.entities.npcs) {
-      const m = n.m, d = Math.hypot(P.x - n.p.x, P.z - n.p.z), L = LAPS[n.id]; if (n.staged || m?.busy || Math.hypot(cam.x - n.p.x, cam.z - n.p.z) > 55) { if (n.lap) this.stop(n); continue; }
+      const m = n.m, d = Math.hypot(P.x - n.p.x, P.z - n.p.z), L = LAPS[n.id]; if (n.staged) { n.lap = null; if (m?.board && L?.flip) m.board.rotation.z = 0; continue; } // a scene has them: hands off
+      if (m?.busy || Math.hypot(cam.x - n.p.x, cam.z - n.p.z) > 55) { if (n.lap) this.stop(n); continue; }
       if (L && m?.pose) {
         n.idleT = (n.idleT ?? 2 + Math.random() * 4) - dt; const racing = g.sessions?.active || g.skate?.active || g.crown?.active;
         if (!n.lap) { if (off || racing || n.idleT > 0 || d < 7.5 || d > 45) continue; const home = n.life?.home ?? n.g.rotation.y, f = new THREE.Vector3(Math.sin(home), 0, Math.cos(home)), lane = g.entrances.lane(n.p, f, 6); if (lane.l < 1.6) { n.idleT = 60; continue; } n.lap = { t: 0, d: lane.d, l: Math.min(4.6, lane.l), home, T: 3.6, L }; this.laps++; }
@@ -22648,7 +22649,7 @@ class Entrances {
   // ================================================================ the Concrete Crown
   // everyone who's in it, in a row in front of the fountain. Returns a function that sends them home
   gather() {
-    const list = LINE_AT.map(([id, x]) => { const n = this.npc(id), b = n.m.base, was = { p: n.g.position.clone(), r: n.g.rotation.y, bp: b?.position.clone(), br: b?.rotation.y }; n.staged = true; const p = V3(x, 0, LINE_Z + Math.cos(x * 0.35) * -0.6); p.y = this.ground(p); n.g.position.copy(p); n.g.rotation.set(0, 0, 0); if (b) { b.position.copy(p); b.rotation.y = 0; } return { id, n, p, was }; });
+    const list = LINE_AT.map(([id, x]) => { const n = this.npc(id), b = n.m.base, was = { p: n.p.clone(), r: n.life?.home ?? n.g.rotation.y, bp: b?.position.clone(), br: b?.rotation.y }; n.staged = true; const p = V3(x, 0, LINE_Z + Math.cos(x * 0.35) * -0.6); p.y = this.ground(p); n.g.position.copy(p); n.g.rotation.set(0, 0, 0); if (b) { b.position.copy(p); b.rotation.y = 0; } return { id, n, p, was }; });
     return { list, home: () => { for (const q of list) { q.n.m.pose.cheer = q.n.m.pose.ride = q.n.m.pose.point = 0; q.n.staged = false; q.n.g.position.copy(q.was.p); q.n.g.rotation.set(0, q.was.r, 0); if (q.n.m.base) { q.n.m.base.position.copy(q.was.bp); q.n.m.base.rotation.y = q.was.br; } } } };
   }
   confetti(at, n = 3) { for (let i = 0; i < n; i++) this.g.fx.spawn(at.clone().add(V3((Math.random() - 0.5) * 9, 4 + Math.random() * 2, (Math.random() - 0.5) * 5)), V3((Math.random() - 0.5) * 2, -1.2, (Math.random() - 0.5) * 2), CONFETTI[Math.floor(Math.random() * 6)], 2.6, 1.5, 1.2, 1, 1); }

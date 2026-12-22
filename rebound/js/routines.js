@@ -12,7 +12,8 @@ export class Routines {
   update(dt) {
     const g = this.g, P = g.player.pos, cam = g.camera.position, off = g.dlg || g.cine?.on || g.talking || g.opening?.hush || g.state !== 'play', C = g.chatter; this.t += dt;
     for (const n of g.entities.npcs) {
-      const m = n.m, d = Math.hypot(P.x - n.p.x, P.z - n.p.z), L = LAPS[n.id]; if (n.staged || m?.busy || Math.hypot(cam.x - n.p.x, cam.z - n.p.z) > 55) { if (n.lap) this.stop(n); continue; }
+      const m = n.m, d = Math.hypot(P.x - n.p.x, P.z - n.p.z), L = LAPS[n.id]; if (n.staged) { n.lap = null; if (m?.board && L?.flip) m.board.rotation.z = 0; continue; } // a scene has them: hands off
+      if (m?.busy || Math.hypot(cam.x - n.p.x, cam.z - n.p.z) > 55) { if (n.lap) this.stop(n); continue; }
       if (L && m?.pose) {
         n.idleT = (n.idleT ?? 2 + Math.random() * 4) - dt; const racing = g.sessions?.active || g.skate?.active || g.crown?.active;
         if (!n.lap) { if (off || racing || n.idleT > 0 || d < 7.5 || d > 45) continue; const home = n.life?.home ?? n.g.rotation.y, f = new THREE.Vector3(Math.sin(home), 0, Math.cos(home)), lane = g.entrances.lane(n.p, f, 6); if (lane.l < 1.6) { n.idleT = 60; continue; } n.lap = { t: 0, d: lane.d, l: Math.min(4.6, lane.l), home, T: 3.6, L }; this.laps++; }
