@@ -4,8 +4,11 @@
  *
  * The scene goes into a multisampled half-float target with a depth texture. Everything between is
  * done at half resolution or less and gathered in one final pass, which also applies the shared tone
- * curve (look.js). Low quality, and devices without float targets, skip all of it: the renderer then
- * draws straight to the screen and the same curve runs inside each material, so the colours agree.
+ * curve (look.js). Low quality, and devices without float targets, skip all of it: the same curve then
+ * runs inside each material, so the colours agree, and the picture is only copied to the screen.
+ *
+ * The scene may be drawn smaller than the screen (pace.js decides how much); the last pass enlarges it
+ * and sharpens what that softened. The canvas itself, and the interface over it, keep their full size.
  *
  *   occlusion   half res: reads depth, writes occlusion + depth + "is sky" in one RGBA8 texture, two blurs
  *   glow        quarter res and down, dual filter
@@ -15,11 +18,13 @@
  */
 import * as THREE from 'three';
 import { LOOK, SHARED, TONE, NOISE } from './look.js';
+import { GpuTimer } from './pace.js';
 
 export const POST = {
-  high: { on: true, samples: 4, ao: 9, blur: true, shafts: true, mirror: true, dof: true },
-  balanced: { on: true, samples: 2, ao: 6, blur: true, shafts: false, mirror: false, dof: true },
-  low: { on: false },
+  // most: pixels drawn for the scene at once; screen: pixels of the canvas; min: how small pace.js may go
+  high: { on: true, most: 3.7e6, screen: 8.3e6, min: 0.63, samples: 4, ao: 9, blur: true, shafts: true, mirror: true, dof: true },
+  balanced: { on: true, most: 2.4e6, screen: 5.2e6, min: 0.63, small: true, samples: 2, ao: 6, blur: true, shafts: false, mirror: false, dof: true },
+  low: { on: false, most: 2.1e6, screen: 3.7e6, min: 0.5, samples: 4 },
 };
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -151,12 +156,22 @@ void main() {
   gl_FragColor = vec4(s / w, own);
 }`;
 
+// enlarging: sharpen across the four neighbours, never past their own range, so edges get crisp but not ringed
+const SHARP = /* glsl */`
+uniform vec4 uUp; // texel of the drawn picture, strength
+vec3 crisp(sampler2D t, vec2 uv, vec3 c) {
+  vec3 a = texture2D(t, uv - vec2(uUp.x, 0.0)).rgb, b = texture2D(t, uv + vec2(uUp.x, 0.0)).rgb, d = texture2D(t, uv - vec2(0.0, uUp.y)).rgb, e = texture2D(t, uv + vec2(0.0, uUp.y)).rgb;
+  return clamp(c + (c - 0.25 * (a + b + d + e)) * uUp.z, min(c, min(min(a, b), min(d, e))), max(c, max(max(a, b), max(d, e))));
+}`;
+const COPY = /* glsl */`uniform sampler2D tScene; varying vec2 vUv; ${SHARP}
+void main() { vec3 c = texture2D(tScene, vUv).rgb; if (uUp.z > 0.0) c = crisp(tScene, vUv, c); gl_FragColor = vec4(c, 1.0); }`;
+
 const FINAL = /* glsl */`
 uniform sampler2D tScene, tDepth, tAO, tGlow, tShafts, tMirror, tFocus;
 uniform vec4 uSize, uHalf, uMix, uFx; uniform vec3 uShaftCol; varying vec2 vUv; // uMix: exposure, glow, vignette, focus; uFx: ao, shafts, mirror
-${DEPTH}${PACK}${TONE}
+${DEPTH}${PACK}${TONE}${SHARP}
 void main() {
-  vec3 c = texture2D(tScene, vUv).rgb;
+  vec3 c = texture2D(tScene, vUv).rgb; if (uUp.z > 0.0) c = crisp(tScene, vUv, c);
   float raw = texture2D(tDepth, vUv).r, z = min(viewZ(raw), 119.0);
   // occlusion and reflections come from half resolution: weigh the four texels around by depth
   vec2 g = vUv * uHalf.xy - 0.5, b = floor(g), f = g - b; float w = 0.0, ao = 0.0; vec2 best = vUv; float bw = -1.0;
@@ -206,11 +221,14 @@ export class Post {
       uCam: { value: new THREE.Vector4() }, uAO: { value: new THREE.Vector4() }, uSize: { value: new THREE.Vector4() }, uHalf: { value: new THREE.Vector4() },
       uMix: { value: new THREE.Vector4() }, uFx: { value: new THREE.Vector4() }, uSun: { value: new THREE.Vector4() }, uFocus: { value: new THREE.Vector4() },
       uBright: { value: new THREE.Vector4() }, uDir: { value: new THREE.Vector2() }, uShaftCol: { value: new THREE.Vector3() }, uRadius: { value: 3 },
+      uUp: { value: new THREE.Vector4() },
       uInvView: { value: new THREE.Matrix4() }, uProjView: { value: new THREE.Matrix4() }, uWetRange: { value: new THREE.Vector2(34, 0) },
       tMap: { value: null }, tAdd: { value: null }, tScene: { value: null }, tDepth: { value: null }, tAO: { value: null }, tGlow: { value: null }, tShafts: { value: null }, tMirror: { value: null }, tFocus: { value: null },
       ...SHARED,
     };
-    this.mats = {};
+    this.mats = {}; this.scale = 1; this.timer = new GpuTimer(gl); this.w = this.h = 1;
+    // eleven bits a channel where the eye can't tell: half the memory traffic of half floats
+    try { const s = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.R11F_G11F_B10F, gl.SAMPLES); this.smallFloat = this.float && renderer.extensions.has('EXT_color_buffer_float') && s?.length > 0; } catch (e) { this.smallFloat = false; }
   }
 
   /** 'high' | 'balanced' | 'low' */
@@ -218,7 +236,7 @@ export class Post {
     this.level = name; const q = POST[name] || POST.low;
     const on = q.on && this.float;
     if (q !== this.q) { for (const m of Object.values(this.mats)) m.dispose(); this.mats = {}; this._free(); }
-    this.q = on ? q : { ...q, on: false };
+    this.q = on ? q : { ...POST.low, most: q.most, screen: q.screen, min: q.min };
   }
   get active() { return this.q.on; }
 
@@ -227,17 +245,27 @@ export class Post {
   }
   _free() { if (this.t) { for (const t of Object.values(this.t)) { t.depthTexture?.dispose(); t.dispose(); } this.t = null; } }
 
+  /** How large the canvas may be, in pixels per CSS pixel. */
+  screenRatio(w, h) { return Math.min(devicePixelRatio || 1, 2, Math.sqrt(this.q.screen / (w * h))); }
+  /** Size of the drawn picture for a canvas of w by h. */
+  _size(w, h) { const k = Math.min(1, Math.sqrt(this.q.most / (w * h))) * this.scale; this.w = Math.max(2, Math.round(w * k)); this.h = Math.max(2, Math.round(h * k)); }
+
   _targets(w, h) {
     const T = this.t;
     if (T && T.scene.width === w && T.scene.height === h) return T;
     this._free();
+    const q = this.q, dense = h / innerHeight > 1.6, samples = Math.min(this.maxSamples, dense ? Math.min(2, q.samples) : q.samples);
+    if (!q.on) { // finished colours, as if drawn to the screen: three.js puts the tone curve in the materials for a target marked like this
+      const scene = new THREE.WebGLRenderTarget(w, h, { samples, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: this.r.outputColorSpace, internalFormat: 'RGBA8' }); scene.isXRRenderTarget = true;
+      return (this.t = { scene });
+    }
+    const light = this.smallFloat ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat } : {};
     const half = (o) => ({ type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
     const at = (d, o) => new THREE.WebGLRenderTarget(Math.max(1, Math.ceil(w / d)), Math.max(1, Math.ceil(h / d)), half(o));
-    const q = this.q, dense = this.r.getPixelRatio() > 1.6;
-    const scene = at(1, { depthBuffer: true, samples: Math.min(this.maxSamples, dense ? Math.min(2, q.samples) : q.samples) });
+    const scene = at(1, { depthBuffer: true, samples, ...(q.small ? light : {}) });
     scene.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     const bytes = { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
-    const t = this.t = { scene, aoA: at(2, bytes), aoB: at(2, bytes), g4: at(4), g8: at(8), g16: at(16), g32: at(32), u16: at(16), u8: at(8), u4: at(4) };
+    const t = this.t = { scene, aoA: at(2, bytes), aoB: at(2, bytes), g4: at(4, light), g8: at(8, light), g16: at(16, light), g32: at(32, light), u16: at(16, light), u8: at(8, light), u4: at(4, light) };
     if (q.shafts) { t.shafts = at(4, { type: THREE.UnsignedByteType }); t.shaftsB = at(4, { type: THREE.UnsignedByteType }); }
     if (q.mirror) t.mirror = at(2);
     if (q.dof) { t.focA = at(2); t.focB = at(2); }
@@ -254,13 +282,34 @@ export class Post {
     this.passes++;
   }
 
+  /** Start compiling every pass this quality can use, so none is met for the first time in play. */
+  warm() {
+    const q = this.q, r = this.r; r.getDrawingBufferSize(sizeV); this._size(sizeV.x, sizeV.y); const T = this._targets(this.w, this.h), go = (m, t) => { this.quad.material = m; r.setRenderTarget(t); r.compile(this.view, this.cam); };
+    if (!q.on) go(this._mat('copy', COPY), null);
+    else {
+      go(this._mat('ao', AO, { SAMPLES: q.ao, TURNS: q.ao > 7 ? '4.0' : '2.0' }), T.aoA); go(this._mat('aoBlur', AO_BLUR), T.aoB); go(this._mat('first', DOWN, { FIRST: '' }), T.g4); go(this._mat('down', DOWN), T.g8); go(this._mat('up', UP), T.u8);
+      if (q.shafts) { go(this._mat('shafts', SHAFTS), T.shafts); go(this._mat('soften', DOWN), T.shaftsB); }
+      if (q.mirror) go(this._mat('mirror', MIRROR), T.mirror);
+      if (q.dof) { go(this._mat('focusIn', FOCUS_IN), T.focA); go(this._mat('focus', FOCUS_BLUR), T.focB); }
+      go(this._mat('final', FINAL, this._defs()), null);
+    }
+    r.setRenderTarget(T.scene);
+    return T.scene;
+  }
+  _defs() { const q = this.q; return { ...(q.shafts ? { SHAFTS: '' } : {}), ...(q.mirror ? { MIRROR: '' } : {}), ...(q.dof ? { FOCUS: '' } : {}) }; }
+
   /** Draw the frame. talk 0..1: how far into a conversation shot; focus: distance of the speakers. */
   render(sky, { talk = 0, focus = 3, mist = 0 } = {}) {
     const r = this.r, cam = this.camera; this.passes = 0;
     r.info.autoReset = false; r.info.reset();
-    if (!this.q.on) { r.setRenderTarget(null); r.render(this.scene, cam); return; }
-    r.getDrawingBufferSize(sizeV);
-    const T = this._targets(sizeV.x, sizeV.y), u = this.u, q = this.q, S = SHARED;
+    r.getDrawingBufferSize(sizeV); this._size(sizeV.x, sizeV.y);
+    const T = this._targets(this.w, this.h), u = this.u, q = this.q, S = SHARED, up = sizeV.y / this.h;
+    u.uUp.value.set(1 / this.w, 1 / this.h, up > 1.02 ? Math.min(0.75, 0.3 + (up - 1) * 0.6) : 0, 0);
+    this.timer.begin();
+    if (!q.on) {
+      r.setRenderTarget(T.scene); r.render(this.scene, cam); this.sceneCalls = r.info.render.calls; u.tScene.value = T.scene.texture;
+      const auto = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; this._pass(this._mat('copy', COPY), null, null); r.shadowMap.autoUpdate = auto; this.timer.end(); return;
+    }
     r.setRenderTarget(T.scene); r.render(this.scene, cam);
     this.sceneCalls = r.info.render.calls;
     const shadows = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
@@ -281,12 +330,12 @@ export class Post {
     // glow
     const B = LOOK.bloom;
     u.uBright.value.set(sky.exposure, B.threshold, B.knee, 0);
-    const down = this._mat('down', DOWN), up = this._mat('up', UP);
+    const down = this._mat('down', DOWN), grow = this._mat('up', UP);
     this._pass(this._mat('first', DOWN, { FIRST: '' }), T.g4, T.scene);
     this._pass(down, T.g8, T.g4); this._pass(down, T.g16, T.g8); this._pass(down, T.g32, T.g16);
-    u.tAdd.value = T.g16.texture; this._pass(up, T.u16, T.g32);
-    u.tAdd.value = T.g8.texture; this._pass(up, T.u8, T.u16);
-    u.tAdd.value = T.g4.texture; this._pass(up, T.u4, T.u8);
+    u.tAdd.value = T.g16.texture; this._pass(grow, T.u16, T.g32);
+    u.tAdd.value = T.g8.texture; this._pass(grow, T.u8, T.u16);
+    u.tAdd.value = T.g4.texture; this._pass(grow, T.u4, T.u8);
     u.tGlow.value = T.u4.texture;
 
     // sun shafts
@@ -320,8 +369,7 @@ export class Post {
     u.uMix.value.set(sky.exposure, B.strength + B.mist * mist, LOOK.vignette, soft ? talk : 0);
     u.uFx.value.set(LOOK.ao.strength, shafts > 0.01 ? 1 : 0, wet ? 1 : 0, 0);
     u.uSize.value.set(sizeV.x, sizeV.y, 1 / sizeV.x, 1 / sizeV.y);
-    const defs = { ...(q.shafts ? { SHAFTS: '' } : {}), ...(q.mirror ? { MIRROR: '' } : {}), ...(q.dof ? { FOCUS: '' } : {}) };
-    this._pass(this._mat('final', FINAL, defs), null);
-    r.shadowMap.autoUpdate = shadows;
+    this._pass(this._mat('final', FINAL, this._defs()), null);
+    r.shadowMap.autoUpdate = shadows; this.timer.end();
   }
 }

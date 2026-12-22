@@ -123,7 +123,7 @@ export function pushoutMaterial(base, uniforms) {
 
 /** Matching shadow-pass material, so cast shadows follow the pushed cloth too. */
 export function pushoutDepthMaterial(uniforms) {
-  return inject(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), uniforms, 'garment-pushout-depth');
+  return inject(new THREE.MeshDepthMaterial({ colorWrite: false }), uniforms, 'garment-pushout-depth');
 }
 
 /** Per-character uniform block, refreshed each frame from the posed proxies (group-local space). */

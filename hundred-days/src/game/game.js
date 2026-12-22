@@ -10,13 +10,15 @@ import * as THREE from 'three';
 import { PRESETS, randomCitizen, cloneDNA } from '../character/dna.js';
 import { quality } from '../character/materials.js';
 import { District } from './world.js';
+import { surfaceTexture, pavingTexture } from './city/surfaces.js';
 import './look.js'; // shared shader code: before any material compiles
 import { Sky } from './sky.js';
 import { Post } from './post.js';
 import { Ambience } from './ambience.js';
 import { Citizen } from './citizens.js';
 import { Player, FollowCam } from './player.js';
-import { prepareBody, setLevel, pose, move, updateScene, sortFrom, nearFirst } from './crowdlod.js';
+import { prepareBody, setLevel, upload, pose, move, updateScene, sortFrom, nearFirst } from './crowdlod.js';
+import { Pace, guessQuality } from './pace.js';
 import { Input } from './input.js';
 import { Courier } from './courier.js';
 import { Sound } from './audio.js';
@@ -49,8 +51,8 @@ const ROLE_LABEL = { worker: 'Worker', merchant: 'Merchant', scholar: 'Scholar',
 /* ------------------------------------------------------------------ renderer */
 
 const canvas = $('#view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, depth: false, // nothing but the finished picture is ever drawn to it (post.js)
+  powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.CustomToneMapping; // the shared curve in look.js, for direct (Low) rendering; post.js applies the same one itself
 renderer.shadowMap.enabled = true;
@@ -62,10 +64,11 @@ scene.matrixWorldAutoUpdate = false; // see updateScene in crowdlod.js
 const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 500);
 function resize() {
   const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(G.post ? G.post.screenRatio(w, h) : 1);
   renderer.setSize(w, h, false); // post.js resizes its targets to match on the next frame
   camera.aspect = w / h; camera.userData.fov = camera.fov = w < h ? 62 : 50; camera.updateProjectionMatrix();
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize);
 
 /* ------------------------------------------------------------------ game state */
 
@@ -78,6 +81,7 @@ const G = {
   run: 0, // goes up with every new game or jump, so timers from before it don't fire into it
 };
 window.__game = G;
+resize();
 G.toast = (t, o) => toast(t, o);
 /** A timeout that is dropped if the player starts over or jumps in the meantime. */
 const later = (ms, fn) => { const run = G.run; setTimeout(() => { if (G.run === run) fn(); }, ms); };
@@ -124,13 +128,16 @@ function makeRoster() {
 }
 
 async function build() {
-  const status = (t) => { $('#loading p').textContent = t; return new Promise((r) => setTimeout(r, 0)); };
-  await status('Laying the plaza…');
+  await status('Cutting the stones…', 0.02);
+  surfaceTexture();
+  await status('Cutting the stones…', 0.08);
+  pavingTexture();
+  await status('Laying the plaza…', 0.16);
   G.world = new District(11);
   scene.add(G.world.group);
   G.world.group.matrixAutoUpdate = false;
   G.sky = new Sky(renderer, scene, { shadowSize: isMobile ? 1024 : 2048 });
-  G.post = new Post(renderer, scene, camera);
+  G.post = new Post(renderer, scene, camera); G.sky.camera = camera; G.pace = new Pace();
   G.ui = new UI(G);
   G.input = new Input(canvas, { stick: $('#stick'), knob: $('#stick i') });
   G.input.onPad = (ev) => {
@@ -138,7 +145,8 @@ async function build() {
     else if (!G.ended && G.started && $('#menu').hidden && G.input.mode === 'pad') { openMenu(); toast('Controller disconnected. Paused.'); }
   };
   syncPadButtons();
-  await status('Winding the courier…');
+  chooseQuality();
+  await status('Winding the courier…', 0.34);
   const pdna = cloneDNA(PRESETS.ilse);
   G.player = new Player(G, pdna);
   G.home = G.world.buildings.find((b) => b.name === 'Rookery Row');
@@ -160,26 +168,58 @@ async function build() {
   const roster = makeRoster();
   for (let i = 0; i < roster.length; i++) {
     const r = roster[i];
-    if (i % 3 === 0) await status(`Waking the citizens… ${i}/${roster.length}`);
+    if (i === 1) warm(); // compiles on other threads while the rest are built here
+    if (i % 2 === 0) await status('Waking the citizens…', 0.42 + 0.26 * i / roster.length);
     const c = new Citizen(G, r.dna, { home: r.sched === 'outcast' ? null : homes.find((b) => b.name === personOf(r)?.home) || homes[i % homes.length], schedule: r.sched, offset: ((i * 37) % 11) / 10 - 0.5, seed: r.seed });
     c.arch = r.arch;
     G.citizens.push(c);
   }
-  // hero meshes are built now, not when the camera first comes close (100+ ms each)
-  for (let i = 0; i < G.citizens.length; i++) {
-    if (i % 3 === 0) await status(`Polishing faces… ${i}/${G.citizens.length}`);
-    G.citizens[i].body.prepareNear(); prepareBody(G.citizens[i].body);
-  }
+  // The detailed bodies take a while: with a title to look at they are built behind it (polish), else now.
+  G.unpolished = [...G.citizens];
+  const direct = params.has('day') || params.has('h') || params.has('nomenu');
+  if (direct) while (G.unpolished.length) { polish(); if (G.unpolished.length % 2 === 0) await status('Polishing faces…', 0.68 + 0.2 * (1 - G.unpolished.length / G.citizens.length)); }
   prepareBody(G.player.body);
   G.bodies = [G.player, ...G.citizens];
-  G.air = new Ambience(scene, G.world);
-  scene.traverse((o) => { if (o.material?.blending === THREE.AdditiveBlending) o.material.fog = false; }); // haze over added light would show as a grey patch
+  scene.traverse((o) => { if (o.material?.blending === THREE.AdditiveBlending) o.material.fog = false; });
   G.byDist = G.citizens.map((c) => ({ c, d: 0 }));
   load();
   if (params.has('h')) G.hour = +params.get('h');
   if (params.has('day')) G.day = Math.max(1, Math.min(100, +params.get('day')));
   startDay(false);
   if (!G.loadedPos && G.day === 1 && !params.has('day')) G.guide.start(); // no save: this is someone's first day
+  await warmed();
+}
+
+function status(text, part) {
+  $('#loading p').textContent = text; $('#loading u').style.width = `${Math.round(part * 100)}%`;
+  return new Promise((r) => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 60); }); // painted first; hidden tabs go on too
+}
+/** Build one citizen's detailed body and send it to the graphics card. */
+let unshow = null;
+function polish() {
+  unshow?.(); unshow = null; const c = G.unpolished.shift(); if (!c) return;
+  c.body.prepareNear(); prepareBody(c.body); unshow = upload(c.body.near.char);
+}
+/** Begin was pressed while faces were still being polished: finish that first, with the bar showing. */
+async function polishAll(then) {
+  if (G.finishing) return; G.finishing = true; $('#loading').hidden = false;
+  while (G.unpolished.length) { const left = G.unpolished.length; await status('Polishing faces…', 1 - left / G.citizens.length); polish(); }
+  await status('', 1); $('#loading').hidden = true; G.finishing = false; then();
+}
+/** Compile everything that can ever be drawn at this quality: rain, snow, lanterns, conversations, fading props. */
+function warm() {
+  G.weather.newDay(1); G.sky.update(TITLE_HOUR, new THREE.Vector3(), 0, 0, { world: G.world, reserve: 1, day: 1 });
+  const undo = G.weather.sample(), T = G.post.warm();
+  G.air ||= new Ambience(scene, G.world);
+  scene.traverse((o) => { if (o.material?.blending === THREE.AdditiveBlending) o.material.fog = false; }); // haze over added light would show as a grey patch
+  updateScene(scene); renderer.setRenderTarget(T); renderer.compile(scene, camera);
+  // the pair of materials that take turns on whatever is fading
+  const M = G.world.fadeMeshes, was = M.map((m) => m.material); for (const m of M) m.material = G.world.mat.plain; renderer.compile(scene, camera); M.forEach((m, i) => (m.material = was[i]));
+  renderer.setRenderTarget(null); undo();
+}
+async function warmed() {
+  const all = () => renderer.info.programs, ready = () => all().filter((p) => p.isReady()).length, t0 = performance.now();
+  for (let n = ready(); n < all().length && performance.now() - t0 < 30000; n = ready()) await status('Lighting the lamps…', 0.88 + 0.12 * n / all().length);
 }
 
 /** Put everyone where the clock says (start, load, after resting). */
@@ -636,6 +676,7 @@ function toTitle() {
   closeDialog(); G.started = false; openMenu();
 }
 function closeMenu() {
+  if (!G.started && G.unpolished.length) { polishAll(closeMenu); return; }
   G.ui.menu.hide(); G.paused = false; G.sound.start();
   G.input.pressed.clear(); // the press that closed the menu isn't also a press in the plaza
   if (!G.started) {
@@ -667,17 +708,18 @@ function updateHud(it) {
     day: G.day, clock: `${fmtHour(G.hour)} · ${partOfDay(G.hour)}${G.speed > 1 ? ` · ×${G.speed}` : ''}`, reserve: R, bonus: G.quest.bonus ? plural(G.quest.bonus, 'day') : '', energy: P.energy, cap: P.cap(R), prompt: it?.label,
     satchel: sat + G.campaign.carried() + G.quest.satchel() + G.errands.carried() + G.projects.carried() + G.stories.carried() + G.action.carried(), known: `${G.citizens.filter((c) => c.trust).length}/${G.citizens.length} known`,
   });
-  if (params.has('debug')) $('#debug').textContent = `${G.stats.fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}K tris · sim ${G.stats.ms.toFixed(1)} ms · heroes ${G.citizens.filter((c) => c.body.isNear).length}`;
+  if (params.has('debug')) $('#debug').textContent = `${G.stats.fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}K tris · sim ${G.stats.ms.toFixed(1)} ms · heroes ${G.citizens.filter((c) => c.body.isNear).length} · ${G.quality} ${G.post.w}×${G.post.h} of ${canvas.width}×${canvas.height} · ${G.pace.state}`;
 }
 
 /* ------------------------------------------------------------------ main loop */
 
-let last = performance.now(), lodBudget = 0;
-const nearer = (a, b) => a.d - b.d;
+let last = performance.now(), due = 0, lodBudget = 0;
+const nearer = (a, b) => a.k - b.k; // k: distance, with a head start for whoever already has the detailed body, so two people side by side don't take turns
 const frustum = new THREE.Frustum(), viewProj = new THREE.Matrix4(), sph = new THREE.Sphere(new THREE.Vector3(), 1.2), focus = new THREE.Vector3();
 function tick(now) {
   requestAnimationFrame(tick);
-  const rawDt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (picture.limit) { const step = 1000 / picture.limit; if (now < due - 2) return; due = Math.max(due + step, now); } // skipped refreshes: nothing is read or drawn
+  const gap = now - last, rawDt = Math.min(0.1, gap / 1000); last = now;
   G.stats.fps = G.stats.fps * 0.95 + (1 / Math.max(1e-3, rawDt)) * 0.05;
   const t0 = performance.now();
   const I = G.input;
@@ -745,10 +787,10 @@ function tick(now) {
   const camPos = camera.position;
   lodBudget -= rawDt;
   const byDist = G.byDist;
-  for (const e of byDist) e.d = e.c.pos.distanceTo(camPos);
+  for (const e of byDist) { e.d = e.c.pos.distanceTo(camPos); e.k = e.d - (e.c.body.isNear ? 1.5 : 0) - (G.dialog?.c === e.c ? 9 : 0); }
   byDist.sort(nearer);
   let heroes = 0;
-  const px = 2 * Math.tan(camera.fov * Math.PI / 360) / canvas.height; // metres a pixel covers at one metre
+  const px = 2 * Math.tan(camera.fov * Math.PI / 360) / G.post.h; // metres a pixel covers at one metre
   setLevel(P.body, P.pos.distanceTo(camPos), px);
   frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   for (const { c, d } of byDist) {
@@ -758,7 +800,7 @@ function tick(now) {
       if (eh !== c._eh) { c._eh = eh; updateCitizenEnergy(c); }
     }
     if (!c.awake) continue;
-    const B = c.body, wantNear = heroes < (G.heroCap || 4) && (B.isNear ? d < 9 : d < 6.5);
+    const B = c.body, wantNear = heroes < (G.heroCap || 4) && (B.isNear ? d < G.heroReach + 2.5 : d < G.heroReach);
     if (wantNear) heroes++;
     if (wantNear !== B.isNear && (!wantNear || lodBudget <= 0)) { if (B.setNear(wantNear)) lodBudget = 0.35; }
     setLevel(B, d, px);
@@ -787,7 +829,7 @@ function tick(now) {
   if (P.state === 'seated' || P.state === 'sitdown') focus.y += 0.15;
   G.cam.quiet = !!G.dialog?.c || title; // someone else decides what fades
   G.cam.update(rawDt, focus, I, { moving: G.dialog || P.state !== 'free' ? 0 : P.moving, yaw: P.body.yaw });
-  if (title) G.ui.menu.camera(rawDt, camera, G.world, !G._title); else G.ui.talkcam.update(rawDt, camera);
+  if (title) G.ui.menu.camera(G.unpolished.length ? 0 : rawDt, /* holds still until the faces are done */ camera, G.world, !G._title); else G.ui.talkcam.update(rawDt, camera);
   if (G._title !== title) { G._title = title; if (!title) G.cam.cur = null; }
   const T = G.ui.talkcam;
   G.ui.frame(rawDt, camera);
@@ -797,7 +839,7 @@ function tick(now) {
   P.body.char.group.visible = !(G.dialog?.c && T.hideSelf);
   const hour = title ? TITLE_HOUR : G.hour;
   G.sky.update(hour, P.pos, Math.max(0, 0.6 - R) * 1.2, G.weather.snowing ? 0 : G.weather.level, { world: G.world, reserve: R, day: G.day, ...G.weather.look });
-  G.air.update({ sky: G.sky, camera, bodies: G.bodies, day: G.day, hour, rain: G.weather.level, snow: G.weather.snow, reserve: R, low: !renderer.shadowMap.enabled });
+  G.air.update({ sky: G.sky, camera, bodies: G.bodies, day: G.day, hour, rain: G.weather.level, snow: G.weather.snow, reserve: R, low: G.quality === 'low', px: G.post.h });
   G.courier.update(camera);
   // sound: Heartwell, beds, footsteps on gait contacts, bells at dawn and dusk
   let talkers = 0;
@@ -810,7 +852,8 @@ function tick(now) {
   G.stats.ms = G.stats.ms * 0.9 + (performance.now() - t0) * 0.1;
   G.post.render(G.sky, { talk: T.on?.plan ? smooth01(T.in) : 0, focus: T.on?.plan ? T.face.distanceTo(camera.position) : 3.5, mist: Math.max(G.weather.level, 1 - Math.min(1, Math.abs(hour - 5.8) / 1.6)) });
   G.ui.after(canvas, camera);
-  autoQuality(now, rawDt, paused);
+  if (unshow || G.unpolished.length) if (!G.finishing && G.frame % 3 === 0) polish();
+  autoQuality(gap, performance.now() - t0, paused);
   if (++G.frame % 6 === 0) updateHud(it);
   if (G.frame % 600 === 0) save();
   I.endFrame();
@@ -819,51 +862,49 @@ function tick(now) {
 /* ------------------------------------------------------------------ quality */
 
 const QUALITY = {
-  high: { label: 'High', dpr: 2, shadow: 2048, heroes: 4, lamps: 4, heartShadows: true },
-  balanced: { label: 'Balanced', dpr: 1.5, shadow: 1024, heroes: 3, lamps: 3 },
-  low: { label: 'Low', dpr: 1, shadow: 0, heroes: 2, lamps: 2 },
+  high: { label: 'High', shadow: 2048, heroes: 4, reach: 8.5, lamps: 4, heartShadows: true },
+  balanced: { label: 'Balanced', shadow: 1024, heroes: 3, reach: 7.5, lamps: 4, turns: true }, // turns: the sun's shadows are redrawn every other frame
+  low: { label: 'Low', shadow: 1024, heroes: 2, reach: 6.5, lamps: 2, still: true }, // still: a shadow map for the city alone, redrawn twice a second
 };
 /** by: 'player' (menu) or 'auto' (the fallback below) is remembered; a plain default is not. */
-function setQuality(name, by = null) {
+function setQuality(name, by = null, first = 1) {
   if (!QUALITY[name]) name = 'balanced';
   const q = QUALITY[name];
-  G.quality = name; G.heroCap = q.heroes;
+  G.quality = name; G.heroCap = q.heroes; G.heroReach = q.reach;
   if (by) {
     G.qualityBy = by;
     try { localStorage.setItem('lhd-quality', name); localStorage.setItem('lhd-quality-by', by); } catch (e) { /* */ }
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, q.dpr));
-  resize();
-  const wasOn = renderer.shadowMap.enabled;
-  renderer.shadowMap.enabled = q.shadow > 0;
   G.sky?.setQuality(q); G.post?.setLevel(name);
-  // turning shadows on or off changes shader programs: recompile every material
-  if (wasOn !== renderer.shadowMap.enabled) {
-    scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); });
-    if (G.world) G.world.mat.plain.needsUpdate = G.world.mat.plainFade.needsUpdate = true; // only one of the pair is in use
-  }
+  G.pace?.setRange(G.post?.q.min ?? 1, first); if (G.post && G.pace) G.post.scale = G.pace.scale;
+  resize();
   document.querySelectorAll('[data-quality]').forEach((b) => b.classList.toggle('on', b.dataset.quality === name));
 }
 
 /**
- * One step down, once, if the game stays slow: after 8 s of play, 6 s in a row under 32 frames a
- * second. Never for a level the player picked (menu or URL), and never twice on the same device.
+ * Pace.js holds the frame rate by drawing fewer pixels. If the smallest size this quality allows is still too slow for
+ * some six seconds, quality goes one step down, once, and says so. Never for a level the player picked (menu or
+ * URL), and never twice on the same device.
  */
-const slow = { played: 0, t: 0, frames: 0, prev: 0 };
-function autoQuality(now, dt, paused) {
-  const gap = now - slow.prev; slow.prev = now;
-  if (G.qualityBy || paused || G.quality === 'low' || document.hidden || gap > 1500) { slow.t = slow.frames = 0; return; }
-  slow.played += dt;
-  if (slow.played < 8) return;
-  slow.t += gap / 1000; slow.frames++;
-  if (slow.t < 2) return;
-  // judged in 2 s windows, so one hitch doesn't count: three slow windows in a row
-  slow.run = slow.frames / slow.t < 32 ? (slow.run || 0) + 1 : 0;
-  slow.t = slow.frames = 0;
-  if (slow.run < 3) return;
-  const next = G.quality === 'high' ? 'balanced' : 'low';
-  setQuality(next, 'auto');
+const slow = { played: 0, t: 0 };
+function autoQuality(gap, cpu, paused) {
+  const gpu = G.post.timer.read();
+  if (document.hidden || paused && !G.ui.menu.title) return;
+  if (G.pace.frame(gap, cpu, gpu)) G.post.scale = G.pace.scale;
+  slow.played += gap / 1000; slow.t = G.pace.floor || (!G.pace.auto && G.pace.missed > 0.6) ? slow.t + gap / 1000 : 0;
+  if (G.qualityBy || G.quality === 'low' || slow.played < 8 || slow.t < 6 || G.stats.ms > 26) return;
+  const next = G.quality === 'high' ? 'balanced' : 'low'; slow.t = 0;
+  setQuality(next, 'auto', 0.8);
   toast(`Running slowly, so picture quality is now ${QUALITY[next].label}. You can change it in the menu.`);
+}
+/** Kept with the quality: a frame-rate limit (0: none) and whether the resolution may adjust itself. */
+const picture = { limit: 0, sharp: 'auto' };
+try { Object.assign(picture, JSON.parse(localStorage.getItem('lhd-picture') || '{}')); } catch (e) { /* */ }
+function applyPicture(save) {
+  if (save) try { localStorage.setItem('lhd-picture', JSON.stringify(picture)); } catch (e) { /* */ }
+  G.pace.limit = picture.limit; G.pace.auto = picture.sharp !== 'full' && !params.has('fullres'); G.pace.reset(); G.post.scale = G.pace.scale;
+  setRow('#frameLimit', 'Frame-rate limit', picture.limit ? `${picture.limit} a second` : 'off');
+  setRow('#resMode', 'Resolution', picture.sharp === 'full' ? 'always full' : 'adjusts to keep up');
 }
 
 /* ------------------------------------------------------------------ UI wiring */
@@ -886,6 +927,8 @@ $('#newGame').onclick = () => {
   setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = 'New game'; } }, 4000);
 };
 $('#fullscreen').onclick = toggleFullscreen;
+$('#frameLimit').onclick = () => { picture.limit = { 0: 60, 60: 30, 30: 0 }[picture.limit] ?? 0; applyPicture(true); };
+$('#resMode').onclick = () => { picture.sharp = picture.sharp === 'full' ? 'auto' : 'full'; applyPicture(true); };
 document.querySelectorAll('[data-jump]').forEach((b) => (b.onclick = () => jumpTo(+b.dataset.jump)));
 $('#restart').onclick = newGame;
 document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach((x) => x.classList.toggle('on', x === b)); }));
@@ -899,17 +942,24 @@ addEventListener('pagehide', save);
 
 window.__api = { G, BEATS, CHAINS, PARTS, load, reserve, lendWind, turnWinder, giveSpring, jumpTo, finale, startDay, sleepUntilMorning, tryRest, openChat, openJournal, openMenu, endGame, morningCard, findInteractable, save, newGame, THREE };
 
-build().then(() => {
+/** What the player chose, what an earlier slow run settled on, or a first guess. */
+function chooseQuality() {
   let q = null, by = null; try { q = localStorage.getItem('lhd-quality'); by = localStorage.getItem('lhd-quality-by'); } catch (e) { /* */ }
   const normal = isMobile ? 'balanced' : 'high';
-  setQuality(params.get('quality') || q || normal);
+  // first time here: a guess from the graphics card's name. Under ?debug always the full picture, so tests agree
+  const guess = guessQuality(renderer.getContext()), big = innerWidth * innerHeight * Math.min(devicePixelRatio, 2) ** 2 > 5e6;
+  let first = isMobile ? 'balanced' : params.has('debug') ? 'high' : guess.level; if (first === 'balanced' && big && /intel|vega|radeon\(tm\) graphics/i.test(guess.name)) first = 'low';
+  G.gpuName = guess.name; setQuality(params.get('quality') || q || first); G.pace.i = 0; applyPicture();
   // older builds saved the default too, so an unsigned saved level only counts as a choice if it differs
   G.qualityBy = params.get('quality') || (params.has('debug') && !params.has('autoq')) ? 'url' : by || (q && q !== normal ? 'player' : null);
+}
+
+build().then(() => {
   syncPadButtons();
-  $('#loading').remove(); // its fonts and mark are the title's, so nothing jumps
+  $('#loading').hidden = true; // its fonts and mark are the title's, so nothing jumps
  
   $('#buildInfo').textContent = `Build ${BUILD} · ${navigator.getGamepads?.()?.some((g) => g) ? 'controller detected' : 'connect an Xbox controller any time'}`;
   if (!params.has('day') && !params.has('h') && !params.has('nomenu')) openMenu(); else G.started = true;
   window.__done = true;
   requestAnimationFrame((t) => { last = t; tick(t); });
-}).catch((e) => { $('#loading p').textContent = 'Error: ' + e.message; console.error(e); });
+}).catch((e) => { $('#loading').hidden = false; $('#loading p').textContent = 'Error: ' + e.message; console.error(e); });

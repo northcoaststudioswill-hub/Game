@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { L } from './surfaces.js';
 
-export const SHADOW_LAYER = 1; // drawn into the shadow map only
+export const SHADOW_LAYER = 1, BODY_SHADOW = 2; // drawn into the shadow map only: the city, and people
 
 const f = (l, c, r = 0.85, m = 0) => ({ l, c, r, m });
 /** Finishes. */

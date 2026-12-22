@@ -13,7 +13,7 @@
  */
 import * as THREE from 'three';
 import { SunLight } from 'three/examples/jsm/lights/SunLight.js';
-import { SHADOW_LAYER } from './world.js';
+import { SHADOW_LAYER, BODY_SHADOW } from './world.js';
 import { LOOK, SHARED, HAZE, lookAt, setRGB, set4 } from './look.js';
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -112,12 +112,29 @@ void main() {
     float disc = smoothstep(0.99925, 0.99965, sd) * step(-0.04, sunDir.y);
     c += sunCol * disc * 9.0 * (1.0 - veil * 0.75);
   }
+  c *= 1.0 + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) * 0.02; // hides the steps of the smaller float format
   c += sunCol * (pow(sd, 220.0) * 0.6 + pow(sd, 24.0) * 0.08) * (1.0 - veil * 0.7) * smoothstep(-0.08, 0.02, sunDir.y);
   if (d.y < 0.0) c = low * mix(1.0, 0.72, smoothstep(0.0, 0.5, -d.y));
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+
+/**
+ * The cheap shadow map of Low quality: laid over the ground instead of fitted to the view, a fine square round the
+ * player and a coarse one over the district. It holds still when the camera turns, so it is redrawn about twice a
+ * second instead of sixty times. Only the city casts into it; people get a soft streak each (ambience.js).
+ */
+const FINE = 20, WIDE = 46, _q = new THREE.Matrix4(), _o = new THREE.Vector3(), _d = new THREE.Vector3(), _c = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+function layShadow(shadow, light, at) {
+  _d.setFromMatrixPosition(light.matrixWorld).negate().normalize(); _q.lookAt(_o, _d, UP);
+  shadow._viewports[0].set(0.004, 0.004, 0.992, 0.992); shadow._viewports[1].set(1.004, 0.004, 0.992, 0.992);
+  [[FINE, at.x, at.z], [WIDE, 0, 0]].forEach(([r, x, z], i) => {
+    const cam = shadow._cameras[i]; cam.quaternion.setFromRotationMatrix(_q); cam.position.set(x, 0, z).addScaledVector(_d, -70);
+    cam.left = cam.bottom = -r; cam.right = cam.top = r; cam.near = 1; cam.far = 140; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    shadow._updateMatrix(cam, shadow._matrices[i], shadow._frustums[i], shadow._viewports[i]);
+  });
+}
 
 export class Sky {
   constructor(renderer, scene, { shadowSize = 2048 } = {}) {
@@ -143,6 +160,8 @@ export class Sky {
     sh.mapSize.set(shadowSize, shadowSize); sh.camera.near = 1; sh.camera.far = 62;
     sh.camera.layers.enable(SHADOW_LAYER); // merged shadow-only copies live there
     sh.bias = -0.0004; sh.normalBias = 0.035; sh.radius = 2.2;
+    const fit = sh.updateMatrices; sh.updateMatrices = (light, cam) => (this.still ? layShadow(sh, light, this._laid) : fit.call(sh, light, cam));
+    this._laid = new THREE.Vector3(0, 0, 1e4); this._seen = new THREE.Vector4(); this.still = false;
     scene.add(this.hemi, this.sun);
     scene.fog = new THREE.Fog('#fff', 30, 110); // switches the shared haze on; its own numbers are unused
     this.night = 0; this.lampOn = 0;
@@ -154,10 +173,11 @@ export class Sky {
   }
 
   /** Quality: how many lamps are real lights, and whether the Heartwell casts shadows. */
-  setQuality({ lamps = 4, heartShadows = false, shadow = 2048 }) {
+  setQuality({ lamps = 4, heartShadows = false, shadow = 2048, still = false, turns = false }) {
     this._setLamps(lamps);
-    this.heartShadows = heartShadows;
-    const sh = this.sun.shadow;
+    this.heartShadows = heartShadows; this.still = still; this.turns = turns; this._laid.z = 1e4; this._laidHour = undefined;
+    const sh = this.sun.shadow; sh.normalBias = still ? 0.09 : 0.035; sh.radius = still ? 0.5 : 2.2; sh.intensity = 1;
+    if (still) sh.camera.layers.disable(BODY_SHADOW); else sh.camera.layers.enable(BODY_SHADOW);
     if (shadow && sh.mapSize.x !== shadow) { sh.mapSize.set(shadow, shadow); sh.map?.dispose(); sh.map = null; }
   }
   _setLamps(n) {
@@ -317,21 +337,38 @@ export class Sky {
     }
   }
 
+  /** Low: redraw when the sun has moved half a second's worth, or the player nears the edge of the fine square. */
+  _relay(sh, focus) {
+    const far = Math.hypot(focus.x - this._laid.x, focus.z - this._laid.z) > 3, late = this._laidHour === undefined || Math.abs(this._hour - this._laidHour) > 0.022;
+    if ((far || late) && this.sun.intensity > 0.02 || !sh.map) { this._laid.set(Math.round(focus.x), 0, Math.round(focus.z)); this._laidHour = this._hour; sh.needsUpdate = true; }
+    // near the player the fine square, beyond it the wide one (view depths; the player is at most 9 m from the lens)
+    sh._cascadeData[0].set(-1e10, 11, 9, 0); sh._cascadeData[1].set(9, 90, 70, 0);
+  }
+  /** Balanced: the sun's shadows every other frame, unless the view swings fast enough to leave them behind. */
+  _everyOther(sh) {
+    const e = this.camera?.matrixWorld.elements; this._odd = !this._odd;
+    const swing = e ? Math.abs(e[8] - this._seen.x) + Math.abs(e[10] - this._seen.y) + 0.1 * (Math.abs(e[12] - this._seen.z) + Math.abs(e[14] - this._seen.w)) : 1;
+    if (this._odd || swing > 0.025 || !sh.map) { sh.needsUpdate = true; if (e) this._seen.set(e[8], e[10], e[12], e[14]); }
+  }
+
   _lamps(world, focus, strength) {
     // the Heartwell is the main light at night, and throws the plaza's shadows outward from the core
     const h = world.heart?.light;
     if (h) {
       h.color.set(LOOK.heart.color);
       h.intensity *= LOOK.heart.boost;
-      if (h.castShadow !== !!this.heartShadows) {
-        h.castShadow = !!this.heartShadows;
+      // it always owns a shadow map, or the shaders would have to be rebuilt for the qualities that don't use one; low has its own set anyway
+      if (h.castShadow === !!this.still) {
+        h.castShadow = !this.still;
         const s = h.shadow; s.mapSize.set(512, 512); s.camera.near = 1.25; s.bias = -0.002; s.normalBias = 0.06; s.radius = 3;
-        s.camera.layers.enable(SHADOW_LAYER);
+        s.camera.layers.enable(SHADOW_LAYER); s.camera.layers.enable(BODY_SHADOW);
       }
-      const on = h.castShadow && this.night > 0.04, sun = this.sun.shadow;
-      sun.autoUpdate = !on;
+      const on = !!this.heartShadows && h.castShadow && this.night > 0.04, sun = this.sun.shadow;
+      sun.autoUpdate = !on && !this.still && !this.turns;
+      if (this.still) this._relay(sun, focus);
+      else if (this.turns) this._everyOther(sun);
       if (h.castShadow) {
-        h.shadow.intensity = smooth(0.04, 0.4, this.night) * 0.85; h.shadow.autoUpdate = false;
+        h.shadow.intensity = this.heartShadows ? smooth(0.04, 0.4, this.night) * 0.85 : 0; h.shadow.autoUpdate = false;
         // at night the moon's shadows and the Heartwell's are redrawn on alternate frames, so neither costs a full frame
         if (on) { this._tick = !this._tick; if (this._tick) h.shadow.needsUpdate = true; else sun.needsUpdate = true; }
         if (!h.shadow.map) h.shadow.needsUpdate = true;

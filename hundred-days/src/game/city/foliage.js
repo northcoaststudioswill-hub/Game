@@ -150,7 +150,7 @@ varying vec3 vCol; varying vec2 vLeafUv; varying float vFade; uniform sampler2D 
         // the shading normal belongs to the whole crown, whichever side of a card is seen
         .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
     };
-    const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+    const dm = new THREE.MeshDepthMaterial({ colorWrite: false, side: THREE.DoubleSide });
     dm.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, shared, { uLeaf: { value: map } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${VP}`).replace('#include <begin_vertex>', `#include <begin_vertex>${VE}`);

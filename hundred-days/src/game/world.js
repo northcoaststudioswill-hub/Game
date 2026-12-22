@@ -32,7 +32,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { surfaceTexture, pavingTexture, cityMaterial, cityDepthMaterial, groundMaterial, shared, canvas, noiseField, DITHER, MAX_PROPS } from './city/surfaces.js';
-import { Kit, F, tint, until, from, SHADOW_LAYER } from './city/kit.js';
+import { Kit, F, tint, until, from, SHADOW_LAYER, BODY_SHADOW } from './city/kit.js';
 import { Movers } from './city/movers.js';
 import { Leaves } from './city/foliage.js';
 import { HOUSES, rowHouse, doorLeaf } from './city/buildings.js';
@@ -42,7 +42,7 @@ import { Birds } from './city/life.js';
 import * as P from './city/props.js';
 import { makeRng } from '../core/rng.js';
 
-export { SHADOW_LAYER };
+export { SHADOW_LAYER, BODY_SHADOW };
 export const PLAZA_R = 18.0; // walkable radius of the plaza floor
 const FACADE_R = 18.3; // building fronts
 const STREET_HALF = 2.8;
@@ -810,10 +810,11 @@ export class District {
           const mid = len > 0.01 ? smooth(0.72, 0.93, (mx * dx + mz * dz) / (ml * len)) : 0;
           let f = smooth(0.7 + big * 0.5 + mid * (0.25 + big * 0.7), 1.45 + big * 1.6 + mid * (0.3 + big * 0.5), near);
           f = Math.min(f, smooth(0.08, 0.5, line));
-          if (big < 0.8) f = Math.max(f, 0.1 * smooth(0.7, 2, near)); // a ghost of small things stays, unless right at the lens
+          if (big < 0.8) f = Math.max(f, 0.26 * smooth(0.7, 2, near)); // a ghost of small things stays, unless right at the lens
           if (f < want) want = f;
         }
       }
+      if (want < 0.18) want = 0; // so little of it left is only a grain over what's behind
       if (want !== p.fade) {
         p.fade = snap ? want : p.fade + (want - p.fade) * (want < p.fade ? out : back);
         if (Math.abs(p.fade - want) < 0.004) p.fade = want;
