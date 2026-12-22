@@ -10,6 +10,7 @@ import { setFaceCap, setMouth } from '../char/expression.js';
 import { lighten, join, cloneCharacter } from '../char/crowd.js';
 import { KAEL, VANT, CAPTAIN, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN } from '../char/defs.js';
 import { buildFord } from '../world/ford.js';
+import { bakeStill } from '../world/surfaces.js';
 import { Fighter } from './fighter.js';
 import { FightCamera } from './camera.js';
 import { DuellistAI, CadetAI } from './ai.js';
@@ -34,6 +35,7 @@ import { note as bookNote, story as bookStory, scene as bookScene, roster as boo
 const rosterOf = (L) => { bookHubScenes(); return bookRoster(L); };
 import { STACK } from '../world/stack.js';
 import { ISLE } from '../world/terrain.js';
+import { ISLAND } from '../world/isle.js';
 import { NIGHTS } from './nights.js';
 import { KEEP } from '../world/keep.js';
 import { ASSAY2, FOLK_OWN, AUDITOR, WARDEN_POST, KESTREL_STACK } from '../char/assay2.js';
@@ -916,12 +918,13 @@ async function enterRoom(i, resumed = false) {
   G.mode = 'cine'; ui.hud(false); input.showTouch(false); ui.setVeil(true);
   await wait(0.55);
   ui.hideCard(); ui.clearCaption();
+  if (G.walk) campDone();   /* whatever way a night was left, it is put away */
   clearFoes(); hideVant(); if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; }
   const SET = room.set ? BOSSES[room.set] : null, NIGHT = room.kind === 'night' ? NIGHTS[room.id] : null;
   housePool(SET?.sash || null); cloak(!!(run.cloak || SET?.cloakOn || NIGHT?.cloakOn));
   G.world.setInterior(room.kind === 'pairing' ? 'pairing' : SET?.keep || NIGHT?.keep ? 'keep' : false);
   setHour(room.time); G.world.campFire(null);
-  G.world.storm(!!SET?.storm || room.time === 'rain' || room.time === 'thunder', !!SET?.storm || room.time === 'thunder', room.time === 'dusk' && room.day % 3 !== 1);   /* a dry dusk, most days: lightning far off in the cloud */ courtShow(false); G.world.keep.night(!!NIGHT?.keep); G.world.island.lamps(true, !!NIGHT?.isle); G.world.island.standard(true);
+  G.world.storm(!!SET?.storm || room.time === 'rain' || room.time === 'thunder', !!SET?.storm || room.time === 'thunder', room.time === 'dusk' && room.day % 3 !== 1);   /* a dry dusk, most days: lightning far off in the cloud */ courtShow(false); G.world.keep.night(!!NIGHT?.keep); G.world.island.lamps(true, !!NIGHT?.isle); G.world.island.sleepers(false); G.world.moon(1); G.world.island.standard(true);
   G.kael.boots = !!SET?.boots; G.kael.fuel = 1; G.said.delete('boots'); G.said.delete('bootsHint');
   G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;
   G.cam.yaw = A.cam; G.cam.zoom = room.type === 'battle' ? 1.14 : 1; G.cam.release();
@@ -1503,6 +1506,7 @@ function bizLook(o, at, K) {
   return BIZ_AT[at] || null;
 }
 function bizAll() {
+  for (const g of G.walk?.guards || []) lampTick(g);
   { const k = G.walk?.night?.isle && G.walk.folk.find(o => o.still); if (k && !k.acting) { const v = G.world.island.pumpAt; k.f.anim.look = (k.eye = k.eye || new THREE.Vector3()).set(v[0], k.f.pos.y + 1.35, v[1]); } }
   const W = G.walk, K = G.kael; if (!W || W.done) return;
   const cine = G.mode === 'cine', TABLE = bizTable(W.night); if (!TABLE) return;
@@ -2003,9 +2007,9 @@ function campDone() {
   for (const o of W.folk) if (o.f.c.sockets.blade) o.f.c.sockets.blade.group.visible = true;
   G.world.campFire(null); G.world.camp.woodTaken(false); G.world.camp.pump(0, 0);
   if (W.mark) { scene.remove(W.mark); W.mark.geometry.dispose(); W.mark.material.dispose(); }
-  for (const g of W.guards || []) { scene.remove(g.cone); g.cone.geometry.dispose(); g.cone.material.dispose(); g.f.lockFace = null; g.f.move.set(0, 0); g.f.anim.guard = g.guard0; }
+  for (const g of W.guards || []) { lampOff(g); scene.remove(g.cone); g.cone.geometry.dispose(); g.cone.material.dispose(); g.f.lockFace = null; g.f.move.set(0, 0); g.f.anim.guard = g.guard0; g.f.c.root.visible = false; }
   if (W.pole) scene.remove(W.pole); if (W.peb) scene.remove(W.peb); W.bar?.remove();
-  if (W.night?.isle) { G.world.island.lamps(true); G.world.island.standard(true); }
+  if (W.night?.isle) { G.world.island.lamps(true); G.world.island.standard(true); G.world.island.sleepers(false); G.world.moon(1); }
   ui.hubPrompt(null); ui.where(null); ui.sub(null);
   G.walk = null; G.foes = []; G.ais = [];
 }
@@ -2046,6 +2050,17 @@ async function nightGuards(n) {
 const nightObj = (W) => W.night.obj(W), nightMark = (W) => W.night.mark(W);
 let KESTREL_F = null;
 const NIGHT_FACE = { petra: 'mask', oswin: 'worry', corin: 'cool', merrow: 'sly', cadt1: 'stern', cadv1: 'worry', cadv2: 'worry', lucan: 'mask' };   /* the face each of them waits with */
+// a hand lamp: a cage, a cap, a ring to carry it by; it hangs from his fist and swings a little behind his step
+const LAMP_ARM = { p: [0.2, -0.2, 0.36], aim: [0.05, -0.25, 0.97], up: [-0.98, 0.1, 0.05], pole: [0.7, -0.7, -0.2] };
+function handLamp() {
+  const g = new THREE.Group(), br = new THREE.MeshStandardMaterial({ color: '#8e6235', metalness: 0.7, roughness: 0.45 }), add = (geo, m, y, x = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+  add(new THREE.TorusGeometry(0.045, 0.006, 5, 14), br, -0.045); add(new THREE.ConeGeometry(0.075, 0.06, 10), br, -0.115); add(new THREE.CylinderGeometry(0.062, 0.07, 0.025, 10), br, -0.29);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; add(new THREE.CylinderGeometry(0.005, 0.005, 0.15, 4), br, -0.21, Math.cos(a) * 0.056, Math.sin(a) * 0.056); }
+  add(new THREE.SphereGeometry(0.043, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffe2a0' }), -0.21); return bakeStill(g);
+}
+const _lh = new THREE.Vector3();
+function lampTick(g) { g.lamp.visible = g.f.c.root.visible; if (!g.lamp.visible) return; g.f.c.bones.handL.getWorldPosition(_lh); const y = g.f.facing, sp = Math.min(1, g.f.anim.speed / 1.5), s = Math.sin(G.t * 6.5 + g.i) * 0.1 * sp; g.lamp.position.set(_lh.x + Math.sin(y) * 0.05, _lh.y - 0.02, _lh.z + Math.cos(y) * 0.05); g.lamp.rotation.set(s, y, 0, 'YXZ'); }
+const lampOff = (g) => { scene.remove(g.lamp); g.lamp.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); };
 async function nightRoom(room) {
   const N = NIGHTS[room.id], K = G.kael, [ox, oz] = N.keep ? [KEEP.x, KEEP.z] : N.isle ? G.world.island.at : [0, 0], at = ([x, z]) => [x + ox, z + oz];
   G.enc = 'walk'; G.foes = []; G.ais = []; G.allies = [];
@@ -2065,6 +2080,7 @@ async function nightRoom(room) {
     });
     { const T = bizTable(N); if (T) { for (const o of folk) { o.face1 = NIGHT_FACE[o.id]; const B = T[o.id]; if (B) { o.pose1 = B.rest; o.f.pose = B.rest; if (B.rest.startsWith('sit')) { o.f.sit = false; o.f.perch = true; } } } bizProps(folk, T); } if (N.day === 28) campCloak(folk.find(o => o.id === 'cadv1')?.f); }
   }
+  if (N.isle) { G.world.island.sleepers(!!N.sleepers); G.world.moon(2.3); }
   if (N.arena) G.world.arena = { x: ox + N.arena[0], z: oz + N.arena[1], rx: N.arena[2], rz: N.arena[3] };
   if (N.kestrel) {
     if (!KESTREL_F) {
@@ -2086,14 +2102,15 @@ async function nightRoom(room) {
       for (let k = 0; k <= S; k++) { const a = -SEE_HALF + (k / S) * SEE_HALF * 2; v.push(Math.sin(a) * SEE, 0, Math.cos(a) * SEE); if (k) ix.push(0, k, k + 1); }
       geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex(ix);
       const cone = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#ffd08a', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); cone.renderOrder = 4; scene.add(cone);
-      { const lm = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffe2a0' })); lm.position.set(0.3, 0.95, 0.22); cone.add(lm); }   // the lamp he carries: what it lights is what he sees
-      return { f, route, i: 1, wait: 0, alert: 0, cone, guard0 };
+      const lamp = handLamp(); scene.add(lamp);   // the lamp he carries, held out ahead of him: what it lights is what he sees
+      f.anim.guard = { ...f.anim.guard, L: LAMP_ARM, gripL: 1 };
+      return { f, route, i: 1, wait: 0, alert: 0, cone, lamp, guard0 };
     });
     folk.push(...guards.map((g, i) => ({ id: 'warden' + i, f: g.f, guard: true, gone: true })));
   }
   ui.hideCard();
-  G.walk = { night: N, room, folk, guards, spots: N.spots.map(s => ({ ...s, at: at(s.at) })), blocks: (N.blocks || []).map(([x, z, r]) => [x + ox, z + oz, r]), spawn: at(N.spawn), look: at(N.face),
-    cover: [...(N.blocks || []).map(([x, z, r]) => [x + ox, z + oz, r]), ...(N.keep ? [] : G.world.blockers.filter(b => Math.hypot(b[0] - ox, b[1] - oz) < 18))].filter(b => b[2] >= 0.5),
+  G.walk = { night: N, room, folk, guards, spots: N.spots.map(s => ({ ...s, at: at(s.at) })), blocks: (N.blocks || []).map(([x, z, r, low]) => [x + ox, z + oz, r, low]), spawn: at(N.spawn), look: at(N.face),
+    cover: [...(N.blocks || []).map(([x, z, r, low]) => [x + ox, z + oz, r, low]), ...(N.keep ? [] : G.world.blockers.filter(b => Math.hypot(b[0] - ox, b[1] - oz) < 22))].filter(b => b[2] >= 0.5 && !b[3]),
     pebT: 0, peb: null, hold: 0, holdId: null,
     read: new Set(), joined: 0, caught: 0, grace: 1.5, trail: [], dark: false, run: false, clock: 0, tries: 0, at, near: null, tap: false, busy: true, foe: null, bare: false, undo() {} };
   nightPlace();
@@ -2102,15 +2119,18 @@ async function nightRoom(room) {
   { /* behind him and off his shoulder, far enough back that all of him is in it and the place he is looking at is beyond */
     const from = (b, s, h) => [sp[0] - dx / dl * b + dz / dl * s, h, sp[1] - dz / dl * b - dx / dl * s];
     G.cam.cut([from(9.5, 2.4, 5.2), [lk[0], 1.2, lk[1]]], [from(7.4, 1.9, 3.9), [lk[0], 1.2, lk[1]]], 13); }
+  const keeper = (v) => { const f = KESTREL_F, [px, pz] = ISLAND.riser, l = Math.hypot(px, pz), ux = px / l, uz = pz / l; if (!f || (!v && !f.c.root.visible)) return; f.c.root.visible = v; if (!v) { f.pose = null; f.anim.guard = posesFor(f.c).stand; return; }
+    f.pos.set(ox + px + ux * 0.46 - uz * 0.12, 0, oz + pz + uz * 0.46 + ux * 0.12); f.facing = Math.atan2(-ux, -uz); f.anim.guard = { ...posesFor(f.c).stand, spine: [7, 0, 0], neck: [6, 0, 0], head: [10, 0, 8], R: { p: [-0.1, -0.1, 0.36], aim: [0.1, 1, 0.15], up: [0, -0.12, 0.99], pole: [-0.7, -0.6, 0] }, gripR: 0.04 }; f.anim.look = null; f.place(); f.anim.replant(); };
   // the island: the stack as he speaks of who keeps it, then his own face
   const shots = room.id === 'island' ? [null,
-    () => G.cam.cut([[ox + 4.2, 2.3, oz + 7.4], [ox - 0.8, 2.6, oz - 0.6]], [[ox + 3.4, 2.2, oz + 6.2], [ox - 0.8, 2.9, oz - 0.6]], 9),
-    () => G.cam.cut(closeUp(K, 2.5, 0.85, 0.12), closeUp(K, 1.9, 0.5, 0.04), 5)] : null;
+    () => { keeper(true); G.cam.cut([[ox + 1.2, 2.3, oz + 8.2], [ox - 1.6, 2.2, oz]], [[ox - 0.6, 1.9, oz + 5.6], [ox - 2.3, 1.75, oz + 0.8]], 9); },   /* the apprentice at the pipe, one hand flat on it, as he says it */
+    () => { keeper(false); G.cam.cut(closeUp(K, 2.5, 0.85, 0.12), closeUp(K, 1.9, 0.5, 0.04), 5); }] : null;
   await wait(0.25);
   ui.setVeil(false); ui.card(N.card[0], N.card[1], 2.8, ui.cal(N.day, true));
   await wait(3.0);
   bookStory(G.ledger, 'n:' + room.id, N.card[0], N.card[1], N.open); saveLedger(G.ledger);
   if (N.open.length) await talkLines(N.open, null, shots);
+  if (N.kestrel) keeper(false);
   walkOn();
   if (N.toast) { const W = G.walk, off = (ms) => setTimeout(() => { if (G.walk === W && G.mode === 'fight') ui.sub(null); }, ms); ui.sub(null, N.toast, { hint: true }); off(5200);
     if (N.hint) setTimeout(() => { if (G.walk === W && G.mode === 'fight' && !W.busy) { ui.sub(null, N.hint, { hint: true }); off(6000); } }, 5600);
@@ -2143,6 +2163,15 @@ function pebbleTick(dt) {
   if (u >= 1) { W.pebF = null; Audio.play('hit', 0.35); G.fx.sparks(new THREE.Vector3(...F.to), [0, 1, 0], 4);
     for (const g of W.guards) if (Math.hypot(g.f.pos.x - F.to[0], g.f.pos.z - F.to[2]) < 7.5) g.lure = { x: F.to[0], z: F.to[2], t: 0 }; }
 }
+// the lens stands south of him; when the stack comes between them it goes round, to whichever side he is on, and comes back
+function roundStack(W, K) {
+  const [ox, oz] = G.world.island.at, x = K.pos.x - ox, z = K.pos.z - oz;
+  if (z > -0.6) { W.side = 0; return 0; }
+  if (!W.side || Math.abs(x) > 1.6) W.side = x >= 0 ? 1 : -1;
+  const d = Math.hypot(x, z), to = Math.atan2(-x, -z), off = Math.asin(Math.min(0.95, 2.5 / Math.max(2.6, d)));   /* the bearing of the stack from him, and how wide it is */
+  const y = W.side > 0 ? Math.max(0, to + off) : Math.min(0, to - off);
+  return Math.max(-1.1, Math.min(1.1, y)) * Math.min(1, (-z - 0.6) / 1.2);
+}
 function nightTick(dt, paused) {
   const W = G.walk, N = W.night, K = G.kael;
   for (const b of W.blocks) { const dx = K.pos.x - b[0], dz = K.pos.z - b[1], l = Math.hypot(dx, dz), r = b[2] + 0.28; if (l < r && l > 1e-4) { K.pos.x += dx / l * (r - l); K.pos.z += dz / l * (r - l); K.place(); } }
@@ -2155,6 +2184,7 @@ function nightTick(dt, paused) {
     if (W.clock <= 0) return nightLate();
   }
   if (W.pole) { W.pole.position.set(K.pos.x + Math.sin(K.facing + 1.3) * 0.32, K.pos.y, K.pos.z + Math.cos(K.facing + 1.3) * 0.32); W.pole.rotation.y = K.facing + 1.6; }
+  if (N.isle && W.room?.kind !== 'stack') G.cam.yaw += (roundStack(W, K) - G.cam.yaw) * Math.min(1, dt * 2.6);
   for (const g of W.guards) {
     const f = g.f, c = g.cone;
     c.visible = !paused; c.position.set(f.pos.x, f.pos.y + 0.04, f.pos.z); c.rotation.y = f.facing;
@@ -2318,7 +2348,8 @@ function valveScene(s) {
   const back = () => G.cam.cut([p(3.9, 0.15, 2.25), at], [p(3.5, 0.1, 2.1), at], 30); back();
   // from the wheel, looking back: his face to the wall near the lens, hers behind him, and she is the one who can see nothing of it;
   // then her alone, and his hand (OURS)
-  const two = () => G.cam.cut([p(-0.25, -1.5, 1.72), p(0.75, 0.42, 1.5)], [p(-0.2, -1.3, 1.7), p(0.75, 0.45, 1.5)], 14);
+  const tall = camera.aspect < 0.8, w2 = tall ? 0.86 : 0.42, d2 = tall ? 1.3 : 0.75;   /* on a phone held upright there is room for one of them: her */
+  const two = () => G.cam.cut([p(-0.25, -1.5, 1.72), p(d2, w2, 1.5)], [p(-0.2, -1.3, 1.7), p(d2, w2 + 0.03, 1.5)], 14);
   const her = () => G.cam.cut([p(0.15, 1.65, 1.62), p(1.5, 0.86, 1.5)], [p(0.25, 1.55, 1.6), p(1.5, 0.88, 1.5)], 12);
   const him = () => G.cam.cut([p(-0.55, -1.15, 1.7), p(0, 0, 1.62)], [p(-0.5, -1.0, 1.7), p(0, 0, 1.62)], 8);
   const L = s.lines, T = L.find(x => x.choice).choice, say = (k) => L[k][1]; W.shotOf = {};
@@ -2331,7 +2362,7 @@ function nightDark() {
   const W = G.walk, K = G.kael, I = G.world.island;
   for (const g of W.guards) g.f.c.root.visible = true;   /* (valveScene sent the near ones off) */
   W.dark = true; I.lamps(false); Audio.play('wheel'); W.grace = 3; W.spawn = W.at(W.night.respawn);
-  const g = W.guards.pop(); if (g) { g.f.c.root.visible = false; g.f.move.set(0, 0); g.f.anim.guard = g.guard0; scene.remove(g.cone); W.folk = W.folk.filter(o => o.f !== g.f); g.f.folk = false; g.f.hp = 0; }
+  const g = W.guards.pop(); if (g) { lampOff(g); g.f.c.root.visible = false; g.f.move.set(0, 0); g.f.anim.guard = g.guard0; scene.remove(g.cone); W.folk = W.folk.filter(o => o.f !== g.f); g.f.folk = false; g.f.hp = 0; }
   for (const q of W.guards) q.route = q.route.map(([x, z, w]) => [x, z, w * 1.6]);
   const o = W.folk.find(x => x.id === 'kestrel');
   if (o) {   /* she takes the wheel he has left, with her face to the gauge, and does not turn round to him: "One is watching a gauge." */
@@ -2343,7 +2374,7 @@ function nightDark() {
 function nightRun() {
   const W = G.walk, N = W.night;
   W.run = true; W.clock = N.clock(W.tries); W.grace = 1e9;
-  for (const g of W.guards.splice(0)) { g.f.c.root.visible = false; g.f.move.set(0, 0); g.f.anim.guard = g.guard0; scene.remove(g.cone); W.folk = W.folk.filter(o => o.f !== g.f); g.f.folk = false; g.f.hp = 0; }
+  for (const g of W.guards.splice(0)) { lampOff(g); g.f.c.root.visible = false; g.f.move.set(0, 0); g.f.anim.guard = g.guard0; scene.remove(g.cone); W.folk = W.folk.filter(o => o.f !== g.f); g.f.folk = false; g.f.hp = 0; }
   G.world.island.standard(false);
   if (!W.pole) {
     const g = new THREE.Group(), pm = new THREE.MeshStandardMaterial({ color: '#3c2d20', roughness: 0.9 });
@@ -2394,7 +2425,7 @@ async function nightOut(s) {
 // ------------------------------------------------------------------------------ day thirty-one: the vent stack
 // Canon: the old game's level (see stackday.js). The foot of the stack is the island as it stands; the two
 // turns of the stair and the crown are a set of their own (world/stack.js), like the keep.
-ARENAS.foot = { name: 'The foot of the stack', note: 'Teal\'s island. The stair is behind them.', c: [ISLE.x + 0.4, ISLE.z + 3.5], r: 4.3, rx: 4.3, rz: 2.4, cam: 0, at: [3.0, 0.5], from: [4.71, 4.5, 4.9] };   /* the open ground south of it, between the lamps: the island is narrow */
+ARENAS.foot = { name: 'The foot of the stack', note: 'Teal\'s island. The stair is behind them.', c: [ISLE.x - 1.1, ISLE.z + 5.0], r: 4.1, rx: 4.1, rz: 2.5, cam: 0, at: [2.7, -0.9], from: [4.71, 4.5, 4.9] };   /* the open ground south of it, between the lamps: the island is narrow */
 ARENAS.turn = { name: 'A turn of the keeper\'s stair', note: 'A platform against the stack.', c: [STACK.x, STACK.z + 0.3], r: STACK.turn, cam: 0, at: [-2.3, 1.6], from: [1.25, 1.75] };
 ARENAS.crown = { name: 'The crown', note: 'Thirty-six metres.', c: [STACK.x, STACK.z], r: STACK.crown, cam: 0, at: [-3.2, -2.2], from: [0] };
 const stackSay = (t, d = 3.8) => { const R = G.room; setTimeout(() => { if (G.room === R && G.mode === 'fight') say(t, d); }, 900); };
@@ -2404,7 +2435,7 @@ async function stackRoom(room) {
   ui.place(...S.place);
   stackSet(room);
   G.mode = 'intro';
-  G.cam.cut([[ix + 13, 2.2, iz + 20], [ix, 7.5, iz]], [[ix + 11, 2.0, iz + 17], [ix, 8.5, iz]], 14);   /* the whole of it, from the far end of the island */
+  G.cam.cut([[ix + 1.6, 2.6, iz + 22], [ix, 6.6, iz]], [[ix + 1.0, 2.3, iz + 19], [ix, 7.6, iz]], 14);   /* the whole of it, from the far end of the island */
   await wait(0.25); ui.setVeil(false); ui.card(S.card[0], S.card[1], 2.8, ui.cal(room.day)); await wait(3.0);
   const shots = [null, null,
     () => G.cam.cut(closeUp(K, 2.6, 0.9, 0.14), closeUp(K, 2.0, 0.55, 0.05), 6),
@@ -2457,8 +2488,8 @@ function stackWalk(R) {
   const N = { day: 31, stay: true, isle: true, where: S.where, obj: (W) => (W.charged ? STACKDAY.edge : S.obj), mark: (W) => (W.charged ? null : R.stage === 3 ? 'collar' : 'stair') };
   for (const f of G.foes) { f.ai?.drop?.(); f.ai = null; }
   G.enc = 'walk'; G.foes = []; G.ais = [];
-  if (!R.stage) G.world.arena = { x: ox + 1, z: oz + 3.5, rx: 11.5, rz: 11.5 };   /* the island, as on the night he came for the standard */
-  const blocks = ((R.stage ? S.blocks : NIGHTS.island.blocks) || []).map(([x, z, r]) => [x + ox, z + oz, r]);
+  if (!R.stage) { const a = NIGHTS.island.arena; G.world.arena = { x: ox + a[0], z: oz + a[1], rx: a[2], rz: a[3] }; }   /* the island, as on the night he came for the standard */
+  const blocks = (S.blocks || []).map(([x, z, r]) => [x + ox, z + oz, r]);
   G.walk = { night: N, room: R, folk: [], guards: [], spots: S.spots.map(s => ({ ...s, at: at(s.at) })), blocks, spawn: at(S.spawn), look: at(S.face), cover: [],
     pebT: 0, peb: null, hold: 0, holdId: null, read: new Set(), joined: 0, caught: 0, grace: 1.5, trail: [], dark: false, run: false, clock: 0, tries: 0, at, near: null, tap: false, busy: true, foe: null, bare: false, undo() {} };
   walkOn();

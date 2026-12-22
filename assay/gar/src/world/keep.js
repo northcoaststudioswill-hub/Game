@@ -149,9 +149,26 @@ export function buildKeep() {
   const bl2 = new THREE.PointLight('#59c8ff', 2.2, 5, 1.6); bl2.position.set(0.3, 0.7, 0.5); ng.add(bl2);
   // the strongbox, not locked
   box(0.62, 0.36, 0.4, M.dark, -1.9, 0.18, -1.9, ng); box(0.64, 0.05, 0.42, M.gilt, -1.9, 0.38, -1.9, ng); { const lid = box(0.62, 0.04, 0.4, M.dark, -1.9, 0.56, -2.08, ng); lid.rotation.x = -1.2; }
-  // the crates, and the one for the victor
-  box(0.8, 0.6, 0.7, M.wood, -4.8, 0.3, -0.6, ng); box(0.7, 0.5, 0.6, M.wood, -4.2, 0.25, -0.1, ng); box(0.6, 0.45, 0.55, M.wood, -4.75, 0.82, -0.55, ng); box(0.5, 0.04, 0.2, M.robe, -4.2, 0.52, -0.1, ng);
-  box(0.6, 0.7, 0.6, M.wood, 2.4, 0.35, 1.5, ng); { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.24, 0.7, 12), M.wood); b.position.set(2.75, 0.35, 2.0); b.castShadow = true; ng.add(b); }
+  // what is in it (the words: a column for each Assayer): a sheet, ruled, in the count's own hand, over a bundle of others
+  { const c = document.createElement('canvas'); c.width = 512; c.height = 300; const q = c.getContext('2d'); q.fillStyle = '#ece2c8'; q.fillRect(0, 0, 512, 300); q.fillStyle = '#b08a3a'; q.fillRect(0, 34, 512, 4); for (let k = 1; k < 6; k++) q.fillRect(k * 85, 0, 2, 300);
+    let sd = 11; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280; for (let k = 0; k < 6; k++) { q.fillStyle = 'rgba(42,33,24,.9)'; q.fillRect(k * 85 + 14, 14, 56, 9); for (let y = 54; y < 280 - r() * 90; y += 22) { q.fillStyle = 'rgba(42,33,24,.7)'; for (let x = 0; x < 34 + r() * 22; x += 6) q.fillRect(k * 85 + 10 + x, y + r() * 3, 4, 6 + r() * 3); } } q.strokeStyle = '#8e1f1a'; q.lineWidth = 5; q.strokeRect(262, 50, 74, 48);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const p = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.27), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); p.rotation.set(-Math.PI / 2, 0, 0.07); p.position.set(-1.9, 0.446, -1.88); ng.add(p);
+    for (let k = 0; k < 3; k++) { const b = box(0.48, 0.012, 0.29, paper, -1.9, 0.412 + k * 0.012, -1.89, ng); b.rotation.y = 0.12 - k * 0.06; } }
+  // the crates: boards on a frame, rope handles, a wax seal over a ribbon; and the one for the victor, its lid off, the cloak folded in it with the gold to the outside
+  const ribbon = flag({ color: '#f3efe6' }), wax = new THREE.MeshStandardMaterial({ color: '#8e1f1a', roughness: 0.45 }), lining = flag({ color: '#d2a544' });
+  const crate = (w, h, d, x, z, ry, y = 0, open = false) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; ng.add(g); const n = 4, bh = h / n;
+    for (let k = 0; k < n; k++) for (const s of [-1, 1]) { box(w - 0.02, bh - 0.014, 0.025, M.wood, 0, bh * (k + 0.5), s * (d / 2 - 0.02), g); box(0.025, bh - 0.014, d - 0.04, M.wood, s * (w / 2 - 0.02), bh * (k + 0.5), 0, g); }
+    box(w - 0.05, h - (open ? 0.2 : 0.03), d - 0.05, M.slot, 0, (h - (open ? 0.2 : 0.03)) / 2, 0, g);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) box(0.06, h + 0.01, 0.06, M.wood, a * (w / 2 - 0.02), h / 2, b * (d / 2 - 0.02), g);
+    for (const s of [-1, 1]) { box(w + 0.02, 0.05, 0.02, M.wood, 0, h - 0.05, s * d / 2, g); box(w + 0.02, 0.05, 0.02, M.wood, 0, 0.05, s * d / 2, g); }
+    if (!open) { for (let k = 0; k < 4; k++) box(w / 4 - 0.012, 0.025, d + 0.02, M.wood, (k - 1.5) * w / 4, h + 0.01, 0, g); box(0.07, 0.006, d + 0.05, ribbon, 0.08, h + 0.027, 0, g); box(0.07, h * 0.55, 0.006, ribbon, 0.08, h * 0.74, d / 2 + 0.025, g); const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.016, 12), wax); sl.position.set(0.08, h + 0.036, 0); g.add(sl); }
+    return g; };
+  crate(0.8, 0.6, 0.7, -4.85, -0.65, 0.06); crate(0.6, 0.45, 0.55, -4.8, -0.62, -0.22, 0.63);
+  { const g = crate(0.74, 0.5, 0.6, -4.15, -0.1, -0.12, 0, true); for (let k = 0; k < 3; k++) { const c = box(0.6 - k * 0.03, 0.055, 0.46 - k * 0.02, k === 1 ? lining : M.robe, 0, 0.34 + k * 0.055, 0, g); c.rotation.y = k * 0.03; } box(0.62, 0.02, 0.05, lining, 0, 0.485, 0.17, g); for (const x of [-0.16, 0.16]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), M.gilt); b.position.set(x, 0.5, 0.05); g.add(b); }
+    const c = document.createElement('canvas'); c.width = 512; c.height = 112; const q = c.getContext('2d'); q.fillStyle = '#efe9da'; q.fillRect(0, 0, 512, 112); q.strokeStyle = '#a07a2c'; q.lineWidth = 7; q.strokeRect(8, 8, 496, 96); q.fillStyle = '#5a4216'; q.font = '700 50px Georgia, serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('FOR THE VICTOR', 256, 59); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.114), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 })); pl.position.set(0, 0.27, 0.318); g.add(pl); const ld = box(0.76, 0.03, 0.6, M.wood, -0.47, 0.29, 0.05, g); ld.rotation.z = 1.28; }
+  crate(0.62, 0.66, 0.6, 2.4, 1.5, 0.12);
+  { const b = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.22, 0], [0.265, 0.2], [0.275, 0.36], [0.265, 0.52], [0.22, 0.72], [0.2, 0.7], [0, 0.69]].map(v => new THREE.Vector2(...v)), 16), M.wood); b.position.set(2.78, 0, 2.08); b.castShadow = true; ng.add(b); for (const [y, r] of [[0.1, 0.25], [0.24, 0.274], [0.48, 0.274], [0.62, 0.25]]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.035, 16, 1, true), M.steel); h.position.set(2.78, y, 2.08); ng.add(h); } }
   // their standard: a gold sun with an open eye
   { const x = 5.9, z = -0.2; box(0.06, 3.0, 0.06, M.gilt, x, 1.5, z, ng); const cl = box(0.02, 1.3, 0.8, M.robe, x, 2.25, z + 0.44, ng);
     const sn = new THREE.Mesh(new THREE.CircleGeometry(0.24, 20), M.gilt); sn.rotation.y = -Math.PI / 2; sn.position.set(x - 0.015, 2.35, z + 0.44); ng.add(sn);

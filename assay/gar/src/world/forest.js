@@ -3,7 +3,8 @@
 // between the camera and the fighters dissolves (dithered) so the fight always reads.
 import * as THREE from 'three';
 import { NOISE, GLOBAL, CLOUD_SH } from '../render/materials.js';
-import { height, riverDist, RIVER, pathMask, fbm, vnoise, inGlade } from './terrain.js';
+import { height, riverDist, RIVER, pathMask, fbm, vnoise, inGlade, ISLE, isleAt, isleWorn } from './terrain.js';
+import { ISLAND, islandSolids, bedSolids } from './isle.js';
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
@@ -40,6 +41,8 @@ function patch(mat, { wind = 0, fade = true, grass = false, leaf = false } = {})
         }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb *= (0.88 + gn(vWp * 3.1) * 0.24) * cloudShade(vWp);`);
+    // a blade is lit as the ground it stands in is, whichever side of it is seen (its back was turned to the earth, and half the grass came out black)
+    if (mat.side === THREE.DoubleSide) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); if (!gl_FrontFacing) diffuseColor.rgb *= 0.74;');
     if (leaf) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
         { // leaves: the sun through them when it is behind, and the sky along the edge of a crown. Two terms, no extra pass
           vec3 V = normalize(uCamPos - vWp);
@@ -49,7 +52,7 @@ function patch(mat, { wind = 0, fade = true, grass = false, leaf = false } = {})
         }
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'forest' + wind + fade + grass + leaf;
+  mat.customProgramCacheKey = () => 'forest' + wind + fade + grass + leaf + mat.side;
   return mat;
 }
 
@@ -267,9 +270,10 @@ class Cells {
   constructor(geo, mat, cast, recv, size = 14) { this.geo = geo; this.mat = mat; this.cast = cast; this.recv = recv; this.size = size; this.m = []; this.c = []; this.count = 0; this.instanceMatrix = {}; this.meshes = []; }
   setMatrixAt(i, m) { this.m[i] = m.clone(); }
   setColorAt(i, c) { this.c[i] = c.clone(); }
+  drop(i) { this.m[i] = null; }
   into(group) {
     const cells = new Map(), v = new THREE.Vector3();
-    for (let i = 0; i < this.count; i++) { v.setFromMatrixPosition(this.m[i]); const k = Math.floor(v.x / this.size) + ',' + Math.floor(v.z / this.size); (cells.get(k) || cells.set(k, []).get(k)).push(i); }
+    for (let i = 0; i < this.count; i++) { if (!this.m[i]) continue; v.setFromMatrixPosition(this.m[i]); const k = Math.floor(v.x / this.size) + ',' + Math.floor(v.z / this.size); (cells.get(k) || cells.set(k, []).get(k)).push(i); }
     for (const list of cells.values()) {
       const im = new THREE.InstancedMesh(this.geo, this.mat, list.length); im.castShadow = this.cast; im.receiveShadow = this.recv;
       list.forEach((i, j) => { im.setMatrixAt(j, this.m[i]); if (this.c[i]) im.setColorAt(j, this.c[i]); });
@@ -286,7 +290,7 @@ export function inClearing(x, z) {
 
 export function buildForest(opts = {}) {
   const q = opts.quality ?? 1, rnd = rng(1913);
-  const group = new THREE.Group();
+  const group = new THREE.Group(), SOWN = RIVER.sown, sownDist = (x, z) => Math.abs(z - SOWN.center(x));
   const lit = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, ...o });
   // a broadleaf drawn twice from the same numbers: whole near the camera, its lobes a quarter of the faces far off
   const twice = (birch) => { const rec = []; const hi = broadleaf(() => { const v = rnd(); rec.push(v); return v; }, birch); let k = 0; return [hi, broadleaf(() => rec[k++], birch, 1)]; };
@@ -294,8 +298,8 @@ export function buildForest(opts = {}) {
   const species = [
     { geo: fir(rnd), mat: patch(lit(), { wind: 0.05, leaf: true }), n: Math.round(260 * q), place: (x, z, d) => d > 9 && !inClearing(x, z) && height(x, z) > 0.8, s: [0.8, 1.45] },
     { geo: oakHi, lo: oakLo, mat: patch(lit(), { wind: 0.09, leaf: true }), n: Math.round(150 * q), place: (x, z, d) => d > 6 && !inClearing(x, z), s: [0.85, 1.3] },
-    { geo: birHi, lo: birLo, mat: patch(lit(), { wind: 0.12, leaf: true }), n: Math.round(60 * q), place: (x, z, d) => d > RIVER.half(x) + 1.5 && d < 14 && !inClearing(x, z), s: [0.8, 1.2] },
-    { geo: bush(rnd), mat: patch(lit(), { wind: 0.06, leaf: true }), n: Math.round(220 * q), place: (x, z, d) => d > RIVER.half(x) + 0.8 && Math.abs(Math.sqrt((x / 17) ** 2 + ((z - 1) / 14) ** 2) - 1.08) < 0.35 || (d > 7 && !inClearing(x, z)), s: [0.7, 1.6] },
+    { geo: birHi, lo: birLo, mat: patch(lit(), { wind: 0.12, leaf: true }), n: Math.round(60 * q), place: (x, z, d) => d > SOWN.half(x) + 1.5 && d < 14 && !inClearing(x, z), s: [0.8, 1.2] },
+    { geo: bush(rnd), mat: patch(lit(), { wind: 0.06, leaf: true }), n: Math.round(220 * q), place: (x, z, d) => d > SOWN.half(x) + 0.8 && Math.abs(Math.sqrt((x / 17) ** 2 + ((z - 1) / 14) ** 2) - 1.08) < 0.35 || (d > 7 && !inClearing(x, z)), s: [0.7, 1.6] },
   ];
   const trees = [];  // for collision
   const lods = [], grassCells = [];
@@ -308,9 +312,9 @@ export function buildForest(opts = {}) {
       tries++;
       const a = rnd() * Math.PI * 2, r = 12 + Math.pow(rnd(), 0.7) * 58;
       const x = Math.cos(a) * r * 1.15, z = Math.sin(a) * r;
-      const d = riverDist(x, z);
-      if (d < RIVER.half(x) + 0.6 || !sp.place(x, z, d) || pathMask(x, z) > 0.3) continue;
-      if (Math.hypot(x - 3, z - 9.5) < 5 || Math.hypot(x + 26, z - RIVER.center(-26)) < 3) continue;
+      const d = sownDist(x, z);
+      if (d < SOWN.half(x) + 0.6 || !sp.place(x, z, d) || pathMask(x, z) > 0.3) continue;
+      if (Math.hypot(x - 3, z - 9.5) < 5 || Math.hypot(x + 26, z - SOWN.center(-26)) < 3) continue;
       // thin near the camera side (south) so the view stays open
       if (z > 10 && rnd() < 0.55) continue;
       if (fbm(x * 0.06, z * 0.06) < 0.36 && sp !== species[3]) continue; // glades
@@ -318,6 +322,7 @@ export function buildForest(opts = {}) {
       ps.set(x, height(x, z) - 0.1, z); qu.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28); sc.set(s, s * (0.9 + rnd() * 0.2), s);
       im.setColorAt(made, tint.setHSL(0.2 + (rnd() - 0.5) * 0.08, 0.2 + rnd() * 0.25, 0.4 + rnd() * 0.14).multiplyScalar(1.75));
       im.setMatrixAt(made++, m.compose(ps, qu, sc));
+      if (riverDist(x, z) < RIVER.half(x) + 0.8 || Math.hypot(x - ISLE.x - 4.4, z - ISLE.z - 18) < 6.5) { im.drop(made - 1); continue; }   /* (see RIVER.sown) */
       if (sp !== species[3]) trees.push([x, z, 0.4 * s]);
     }
     im.count = made; const ms = im.into(group); if (sp.lo) for (const m of ms) lods.push({ m, hi: sp.geo, lo: sp.lo, c: m.boundingSphere.center.clone(), r: m.boundingSphere.radius });
@@ -329,12 +334,12 @@ export function buildForest(opts = {}) {
     const m = new THREE.Matrix4(), qu = new THREE.Quaternion(), ps = new THREE.Vector3(), sc = new THREE.Vector3();
     let made = 0;
     for (let t = 0; t < n * 20 && made < n; t++) {
-      const x = (rnd() - 0.5) * 80, c = RIVER.center(x), z = c + (rnd() - 0.5) * (RIVER.half(x) * 2 + 6);
-      const d = riverDist(x, z), inPlay = Math.abs(x) < 9 && d < RIVER.half(x) - 0.5;
+      const x = (rnd() - 0.5) * 80, c = SOWN.center(x), z = c + (rnd() - 0.5) * (SOWN.half(x) * 2 + 6);
+      const d = sownDist(x, z), inPlay = Math.abs(x) < 9 && d < SOWN.half(x) - 0.5;
       const s = inPlay ? 0.2 + rnd() * 0.3 : 0.35 + rnd() * rnd() * 1.6;
       if (inPlay && rnd() < 0.6) continue;
       ps.set(x, height(x, z) - s * 0.15, z); qu.setFromEuler(new THREE.Euler(rnd() * 0.4, rnd() * 6.28, rnd() * 0.4)); sc.set(s * (0.8 + rnd() * 0.5), s, s * (0.8 + rnd() * 0.5));
-      im.setMatrixAt(made++, m.compose(ps, qu, sc));
+      im.setMatrixAt(made++, m.compose(ps, qu, sc)); if (isleAt(x, z) < 5.3 || (Math.abs(x + 26) < 19 && z < RIVER.center(x) + RIVER.half(x) - 5 && z > RIVER.center(x) - RIVER.half(x) + 1)) im.drop(made - 1);   /* no boulder in a tent */
     }
     im.count = made; im.into(group);
   }
@@ -346,15 +351,15 @@ export function buildForest(opts = {}) {
     let made = 0;
     for (let t = 0; t < n * 6 && made < n; t++) {
       const x = (rnd() - 0.5) * 70, z = (rnd() - 0.5) * 56 + 1;
-      const d = riverDist(x, z);
-      if (d < RIVER.half(x) + 0.9 + vnoise(x, z) * 1.2) continue;
+      const d = sownDist(x, z);
+      if (d < SOWN.half(x) + 0.9 + vnoise(x, z) * 1.2) continue;
       if (pathMask(x, z) > 0.45 || Math.hypot(x - 3, z - 9.5) < 3.2) continue;
       const dens = fbm(x * 0.2, z * 0.2);
       if (rnd() > dens * 1.8) continue;
       const s = 0.55 + dens * 1.3 + rnd() * 0.5;
       ps.set(x, height(x, z) - 0.02, z); qu.setFromAxisAngle(up, rnd() * 6.28); sc.set(0.8 + s * 0.4, s, 0.8 + s * 0.4);
       im.setColorAt(made, tint.setHSL(0.2 + (rnd() - 0.5) * 0.05, 0.3, 0.45 + rnd() * 0.12).multiplyScalar(1.9));
-      im.setMatrixAt(made++, m.compose(ps, qu, sc));
+      im.setMatrixAt(made++, m.compose(ps, qu, sc)); if (riverDist(x, z) < RIVER.half(x) + 0.6) im.drop(made - 1);
     }
     im.count = made; for (const m of im.into(group)) grassCells.push({ m, c: m.boundingSphere.center.clone(), r: m.boundingSphere.radius, hi: geo, lo: geoFar });
   }
@@ -367,16 +372,26 @@ export function buildForest(opts = {}) {
       im.count = made; for (const q of im.into(group)) if (far) grassCells.push({ m: q, c: q.boundingSphere.center.clone(), r: q.boundingSphere.radius }); };
     const near = lit({ side: THREE.DoubleSide, roughness: 0.9 }), low = patch(near, { grass: true, fade: false }), stalk = patch(lit({ side: THREE.DoubleSide, roughness: 0.85 }), { wind: 0.09, fade: true });
     const onField = (x, z, k = 1) => (x / 17) ** 2 + ((z - 1) / 14) ** 2 < k;
-    sow(strands({ n: 9, h: 1.35, w: 0.014, lean: 0.34, root: 0.2, segs: 3, base: '#4a5a26', tip: '#a3a45a', head: { kind: 'club', every: 4, col: '#4e2f1a', r: 0.02, l: 0.16 } }), stalk, Math.round(520 * q), 14, 60, () => {
-      const x = (r2() - 0.5) * 104, side = r2() < 0.5 ? -1 : 1, z = RIVER.center(x) + side * (RIVER.half(x) - 0.5 + r2() * 1.1); if (onField(x, z, 1.05) || pathMask(x, z) > 0.2 || Math.hypot(x + 26, z - RIVER.center(-26)) < 6.5) return null;
+    const reed = strands({ n: 9, h: 1.35, w: 0.014, lean: 0.34, root: 0.2, segs: 3, base: '#4a5a26', tip: '#a3a45a', head: { kind: 'club', every: 4, col: '#4e2f1a', r: 0.02, l: 0.16 } });
+    sow(reed, stalk, Math.round(520 * q), 14, 60, () => {
+      const x = (r2() - 0.5) * 104, side = r2() < 0.5 ? -1 : 1, z = RIVER.center(x) + side * (RIVER.half(x) - 0.5 + r2() * 1.1); if (onField(x, z, 1.05) || pathMask(x, z) > 0.2 || isleAt(x, z) < 5.4) return null;
       if (fbm(x * 0.17 + 40, side * 3) < 0.5) return null; return [x, z, 0.75 + r2() * 0.55, undefined, -0.05]; }, false);
     if (trees.length) sow(strands({ n: 8, h: 0.56, w: 0.009, lean: 0.66, segs: 3, arch: 2.1, base: '#3d5a24', tip: '#8fa648', serrated: 8, leaf: 0.17, sway: 0.5 }), low, Math.round(900 * q), 12, 12, () => {
       const t = trees[r2() * trees.length | 0], a = r2() * 6.283, d = 0.6 + r2() * 2.4, x = t[0] + Math.cos(a) * d, z = t[1] + Math.sin(a) * d; if (riverDist(x, z) < RIVER.half(x) + 1.4 || pathMask(x, z) > 0.25 || onField(x, z, 0.92)) return null; return [x, z, 0.8 + r2() * 0.9]; }, true);
     const petals = ['#f4f0e2', '#f4f0e2', '#e9cf5c', '#a9a4d8'].map(h => C(h));
     petals.forEach((pc, i) => sow(strands({ n: 5, h: 0.52, w: 0.004, lean: 0.2, root: 0.22, segs: 2, base: '#4a6326', tip: '#6f8a3a', head: { kind: 'flower', every: 1, col: '#' + pc.getHexString(), eye: i === 2 ? '#c98f22' : '#d8b23c', r: i === 2 ? 0.028 : 0.034 } }), low, Math.round(420 * q), 12, 30, () => {
       const x = (r2() - 0.5) * 64, z = (r2() - 0.5) * 50 + 1; if (riverDist(x, z) < RIVER.half(x) + 1.6 || pathMask(x, z) > 0.35 || Math.hypot(x - 3, z - 9.5) < 3.4 || Math.hypot(x - 1.2, z - 12.2) < 2.3 || Math.hypot(x - 5.6, z - 12.6) < 2.3 || Math.hypot(x + 26, z - RIVER.center(-26)) < 7 || fbm(x * 0.23 + i * 31, z * 0.23) < 0.6) return null; return [x, z, 0.8 + r2() * 0.6, undefined, 0, C('#ffffff')]; }, true));
+    island(q, { sow, reed, stalk, blade, patch, lit, C });
     sow(fallen(r2), patch(lit({ roughness: 0.95 }), { fade: true }), Math.max(6, Math.round(14 * q)), 20, 400, () => {
       const a = r2() * 6.283, r = 21 + r2() * 26, x = Math.cos(a) * r * 1.15, z = Math.sin(a) * r; if (onField(x, z, 1.5) || inClearing(x, z) || riverDist(x, z) < RIVER.half(x) + 2.6 || pathMask(x, z) > 0.05 || Math.abs(height(x + 1, z) - height(x - 1, z)) > 0.5 || trees.some(t => Math.hypot(t[0] - x, t[1] - z) < 2)) return null; return [x, z, 0.85 + r2() * 0.4, (r2() - 0.5) * 0.9, 0.16]; }, false, true);
+  }
+  // Teal's island: turf between the paths, longer against the tents and the stack where no boot goes, and reeds round the shore but not at the landing
+  function island(q, k) {
+    const r3 = rng(2525), solid = [...islandSolids(), [...ISLAND.cook, 0.75], ...bedSolids().map(b => [b[0], b[1], 0.5])], out = (x, z) => { let d = 9; for (const [a, b, r] of solid) d = Math.min(d, Math.hypot(x - ISLE.x - a, z - ISLE.z - b) - r); return d; };
+    const at = () => [ISLE.x + (r3() - 0.5) * 30, ISLE.z + (r3() - 0.5) * 18], tuft = new THREE.Color();
+    k.sow(k.blade(true), k.patch(k.lit({ side: THREE.DoubleSide, roughness: 0.9 }), { grass: true, fade: false }), Math.round(7000 * q), 12, 8, () => { const [x, z] = at(), e = isleAt(x, z); if (e > 4.75) return null; const w = isleWorn(x, z), o = out(x, z); if (w > 0.35 || o < -0.02 || r3() > fbm(x * 0.4, z * 0.4) * 1.7 + (o < 0.3 ? 0.5 : 0)) return null;
+      return [x, z, (o < 0.35 ? 1.15 : 0.62) * (0.7 + r3() * 0.6) * (1 - w), undefined, -0.02, tuft.setHSL(0.2 + (r3() - 0.5) * 0.05, 0.3, 0.45 + r3() * 0.12).multiplyScalar(1.9).clone()]; }, true);
+    k.sow(k.reed, k.stalk, Math.round(170 * q), 14, 40, () => { const a = r3() * 6.283, x = ISLE.x + Math.cos(a) * 14.6, z = ISLE.z + Math.sin(a) * 8.6, e = isleAt(x, z); if (e < 4.75 || e > 5.75 || fbm(x * 0.3 + 11, z * 0.3) < 0.47 || (z > ISLE.z && Math.abs(x - ISLE.ford[2]) < 2.6)) return null; return [x + (r3() - 0.5) * 0.8, z + (r3() - 0.5) * 0.8, 0.7 + r3() * 0.5, undefined, -0.05]; }, false);
   }
   // far off, past the last trees: one ring of painted cards, a fir or a broadleaf on each, turned to the camera in the
   // vertex shader. A few hundred quads stand in for a forest that would cost a million triangles.

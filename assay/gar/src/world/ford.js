@@ -39,9 +39,10 @@ export function buildFord(renderer, scene, q = {}) {
   const smokeC = new THREE.Color('#c9c4ba'); let vista = null;
   let campLit = null, smokeOn = 1;   // day three: the fire is cold until he lights it
   const fireLight = new THREE.PointLight('#ff9a4a', 0, 18, 2);
+  let moonK = 1;   // how high the moon is: on the island he has only that to see his own feet by
   function setTime(name) {
     hourName = name; if (inside === 'pairing') return;
-    const t = hour = TIMES[name] || TIMES.noon;
+    const t = hour = name === 'night' && moonK !== 1 ? { ...TIMES.night, I: TIMES.night.I * moonK, hemi: TIMES.night.hemi * (1 + (moonK - 1) * 0.7) } : TIMES[name] || TIMES.noon;
     light.sunDir.set(...t.sun).normalize();
     light.sun.color.set(t.col); light.sun.intensity = t.I; light.hemi.intensity = t.hemi; light.hemi.color.set(t.sky);
     const u = light.sky.material.uniforms; u.uSun.value.copy(light.sunDir); u.uZen.value.set(t.zen); u.uHor.value.set(t.hor); u.uCloud.value.set(t.cloud); u.uGlow.value.set(t.glow);
@@ -353,7 +354,7 @@ export function buildFord(renderer, scene, q = {}) {
     arena: null, setTime, storm, lightning: (o) => lightning(o), _bolt: () => ({ boltMesh, cloudGlow, strokes }), set onBolt(f) { onBolt = f; },
     // 'cold' | 'laid' | 'lit' | null (as it always is: a fire somebody keeps)
     campFire(state) { props.camp.fire(state || 'kept'); campLit = state === 'lit' ? 9 : state ? 0 : null; smokeOn = !state || state === 'lit' ? 1 : 0; },
-    camp: props.camp, island: props.island,
+    camp: props.camp, island: props.island, moon(k = 1) { if (moonK === k) return; moonK = k; if (hourName === 'night' && !inside) setTime('night'); },
     walkable(x, z) {
       if (inside === 'stack') { const a = this.arena; return !!a && Math.hypot(x - a.x, z - a.z) < a.r; }
       if (inside === 'keep') return Math.abs(x - KEEP.x) < KEEP.hw && Math.abs(z - KEEP.z) < KEEP.hd;

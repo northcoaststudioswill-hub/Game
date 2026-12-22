@@ -398,7 +398,7 @@ export function makeMaterial(kind, opts = {}, wear) {
           // scratches on hard surfaces
           #if GK == 1 || GK == 2 || GK == 3 || GK == 4
             float sc = smoothstep(0.985, 1.0, abs(sin(dot(rp, normalize(vec3(3.0, 1.0, 2.0))) * 240.0 + gn(rp * 30.0) * 8.0)));
-            sc *= step(1.0 - uScratch, gn(rp * 12.0));
+            sc *= step(1.0 - uScratch, gn(rp * 12.0)) * (1.0 - smoothstep(0.002, 0.007, length(fwidth(rp))));   // a scratch finer than a pixel is not a white speck
             col = mix(col, vec3(0.92, 0.88, 0.8) * (GK == 2 ? 1.2 : 0.7), sc * 0.7 * smoothstep(0.02, 0.2, uScratch));
             roughnessFactor = mix(roughnessFactor, 0.6, sc);
             // dents

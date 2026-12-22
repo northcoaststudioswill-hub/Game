@@ -22,8 +22,10 @@
 // as written (the cadet oiling a blade is "he" and then "she" in the old game too). Ours: where each of them is in our
 // camp, and that Lucan Aurel stands at our end of the ford under his white cloth where the old game had him on the far bank.
 // Not here yet: the Pinning.
+import { bedSolids } from '../world/isle.js';
 const n = (t) => [null, t], s = (who, t) => [who, t];
 
+const ISLE_ARENA = [0.5, 4.6, 15.5, 14.2];   // the island, the ford and the bank he comes from
 export const NIGHTS = {
   // The night before day twenty-six. House Teal's island. The first time Kestrel Dray does not see his face.
   island: {
@@ -36,10 +38,11 @@ export const NIGHTS = {
     obj: (W) => W.run ? `RUN. Back across the ford before the lamps come up: ${Math.max(0, Math.ceil(W.clock))}` : !W.dark ? 'Shut the lamp valve at the pump house (north), unseen' : 'Take House Teal\'s standard (east), unseen',
     mark: (W) => W.run ? 'ford' : !W.dark ? 'valve' : 'std',
     // from the middle of the island: x east, z south. The ford comes in from the south bank
-    spawn: [4.0, 12.9], face: [2.6, 5.0], respawn: [-1.3, 0.5], arena: [1, 3.5, 11.5, 11.5],
-    clock: (tries) => 6 + Math.min(4, tries * 1.5), home: (x, z) => z > 8.4,
+    // (laid out in world/isle.js; tools/isle-check.mjs walks all of it)
+    spawn: [4.2, 17.2], face: [2.8, 8.0], respawn: [-3.3, 0.3], arena: ISLE_ARENA, sleepers: true, blocks: bedSolids(),
+    clock: (tries) => 7 + Math.min(4, tries * 1.5), home: (x, z) => z > 10.8,
     spots: [
-      { id: 'valve', at: [-1.9, -0.9], label: 'The lamp valve', verb: 'Work the wheel', hold: true, scene: 'valve', then: 'dark', done: (W) => W.dark, doneLines: [n('Shut, and holding at two.')],
+      { id: 'valve', at: [-4.4, -1.58], label: 'The lamp valve', verb: 'Work the wheel', hold: true, scene: 'valve', then: 'dark', done: (W) => W.dark, doneLines: [n('Shut, and holding at two.')],
         lines: [
           n('The vent stack comes up out of the rock here and they have run a gas line off it for their lamps. Somebody who knew what they were doing set this wheel.'),
           s('The apprentice', 'Do not turn round.'),
@@ -54,33 +57,33 @@ export const NIGHTS = {
             { id: 'gauge', name: 'Then watch the gauge. It will drop to two and hold.', line: null, text: '', then: [n('I close it. The needle falls to two, shivers, and holds.'), s('The apprentice', '...Two. It held. How did you know it would hold?'), s('Kael', 'Somebody has to care whether it does.'), n('I heard her write that down.')] },
             { id: 'nothing', name: 'One saw nothing. Neither did you.', line: null, text: '', then: [n('I close it. The needle falls to two and holds.'), s('The apprentice', 'Granted. One is very good at seeing nothing. It is most of the training.')] }] }],
         after: [n('Across the island House Teal\'s lamps go amber, and then out, one after another, like a tier at last bell.')] },
-      { id: 'std', at: [6.3, 0.35], label: 'House Teal\'s standard', verb: 'Take it', hold: true, then: 'run', need: (W) => W.dark, done: (W) => W.run, doneLines: [],
+      { id: 'std', at: [8.75, -0.6], label: 'House Teal\'s standard', verb: 'Take it', hold: true, then: 'run', need: (W) => W.dark, done: (W) => W.run, doneLines: [],
         early: [n('Four lamps and a picket standing on it. Not while they can see.')],
         lines: [n('I take the pole in both hands. It is lighter than a valve wheel.'),
           n('Thirty cadets asleep around it who would have killed me for it at noon. In the dark they are only breathing. Everybody breathes the same in the dark.'),
           n('A low whistle from the pump house, twice. The gauge is climbing. A quarter of a minute, perhaps, before the stack relights them.')] },
-      { id: 'tcairn', at: [1.2, -3.3], label: 'Four cairns', verb: 'Look', lines: [
+      { id: 'tcairn', at: [-2.4, -4.75], label: 'Four cairns', verb: 'Look', lines: [
         n('House Teal\'s dead, behind the pump house where the lamps do not reach. Four cairns to our two. They are second on the board.'),
         n('It is the same sum below. The tier that loses the most hands has the best figures.')] },
-      { id: 'drop', at: [5.6, -1.6], label: 'A white crate', verb: 'Look', lines: [
+      { id: 'drop', at: [8.3, -2.75], label: 'A white crate', verb: 'Look', lines: [
         n('A white crate on a gilt cord, lowered from the air and not yet unhooked. PATRON\'S CREDIT, and a seal.'),
         n('Lamp oil. A second cook-pot. Salve. House Violet has had nothing lowered to it in twenty-five days. Nobody placed a sum on us.')] },
-      { id: 'tboard', at: [4.7, 11.4], label: 'Their board', verb: 'Read', lines: [
+      { id: 'tboard', at: [6.1, 16.1], label: 'Their board', verb: 'Read', lines: [
         n('Their board faces the ford, so that we can read it. Teal second. Violet eleventh. It is repainted before either camp is awake.'),
         n('The Assayers want this crossing. A House that will not raid is not a result.')] },
-      { id: 'ttA', at: [-4.2, 0.3], label: 'Their captain\'s tent', verb: 'Look', lines: [
+      { id: 'ttA', at: [-5.9, 2.9], label: 'Their captain\'s tent', verb: 'Look', lines: [
         n('Their captain\'s tent. He has ranked his own cadets on a board, one to forty, and hung it where all of them can read it. The bottom three names are underlined.')] },
-      { id: 'ttB', at: [3.2, -1.6], label: 'A tent', verb: 'Look', lines: [
+      { id: 'ttB', at: [3.9, -1.9], label: 'A tent', verb: 'Look', lines: [
         n('A cadet asleep with her boots on and a letter in her fist. "Darling. Your father and I have placed a sum on Teal. Do not embarrass it."')] },
-      { id: 'ttC', at: [3.9, 1.3], label: 'A cook-fire', verb: 'Look', lines: [
+      { id: 'ttC', at: [4.5, 7.0], label: 'A cook-fire', verb: 'Look', lines: [
         n('Their cook-fire is an Assayer\'s lamp with the shade off. They never lit a real one either. They are only richer about it.')] },
-      { id: 'ford', at: [3.2, 8.6], hidden: true },
+      { id: 'ford', at: [3.2, 10.8], hidden: true },
     ],
     // three pickets while the lamps are lit; two, and tired, once they are out
     guardsFrom: 'teal', guards: [
-      { route: [[-3.0, 2.0, 1.5], [3.3, 2.0, 1.4], [3.3, 3.5, 1.5], [-3.0, 3.5, 1.4]] },
-      { route: [[2.5, -0.5, 2.0], [2.5, -3.3, 1.6]] },
-      { route: [[6.1, 1.0, 2.2], [6.5, 1.3, 1.7], [6.4, 0.8, 1.3]] },
+      { route: [[-4.2, 3.0, 1.5], [2.4, 3.2, 1.4], [1.9, 5.4, 1.5], [-3.9, 5.2, 1.4]] },
+      { route: [[4.6, -0.6, 2.0], [2.9, -2.9, 0.2], [0.0, -4.4, 1.6], [2.9, -2.9, 0.2]] },
+      { route: [[8.4, 1.7, 2.2], [9.7, 1.9, 1.7], [9.0, 2.7, 1.3]] },
     ],
     who: 'A cadet of House Teal', caught: ['HOLD. WHO IS THAT?', 'VIOLET! ON THE ISLAND!', 'THERE. BY THE WATER.'],
     caughtNarr: ['I go back into the reeds and the dark, and wait for them to decide it was a deer.', 'I am back in the reeds before the lamp finishes turning. They are tired. They are looking less carefully than they were.'],

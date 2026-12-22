@@ -122,8 +122,9 @@ export function runPose(def, phase, speed, guard) {
   const run = {
     hips: [0, -0.04 - k * 0.05 + bob, 0], hipRot: [0, swing * 9 * k, 0], spine: [lean, -swing * 13 * k, 0], neck: [-lean * 0.4, swing * 5 * k, 0], head: [-lean * 0.3, swing * 4 * k, 0],
     fR: foot(phase, -1), fL: foot(phase + 0.5, 1),
-    // blade carried low and back, point trailing; the ram arm pumps
-    R: blade([-0.22, -0.34 - swing * 0.03, 0.06 - swing * 0.12 * k], [0.1, -0.35, -0.93], [0.05, 0.93, -0.35], [-0.5, -0.4, -0.7]),
+    // the blade carried low at his side, point ahead and a little out, the edge the way his guard has it, so that breaking into a run
+    // only lowers it (it used to trail point backward: every change of pace swung it half round him); the ram arm pumps
+    R: blade([-0.25, -0.31 - swing * 0.03, 0.1 - swing * 0.12 * k], [-0.24, -0.16 + swing * 0.05 * k, 0.95], [0.02, guard?.R?.up?.[1] > 0 ? 0.98 : -0.98, 0.17], [-0.7, -0.35, -0.6]),
     L: hand([0.18, -0.24 + swing * 0.05 * k, 0.12 + swing * 0.2 * k], [-0.1, 0.5, 0.85], [-0.95, 0, 0.2], [0.6, -0.5, -0.4]),
     gripR: 1, gripL: 1,
   };

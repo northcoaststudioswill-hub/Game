@@ -2,6 +2,7 @@
 // into wooded slopes. One height function serves the mesh, the feet, the cloth and the grass.
 import * as THREE from 'three';
 import { NOISE, GLOBAL, CLOUD_SH } from '../render/materials.js';
+import { ISLAND } from './isle.js';
 
 // deterministic value noise on the CPU, matching the shape of the GPU one closely enough
 function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
@@ -16,16 +17,20 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 
 // River: flows west to east (+x) across the field of play, north of centre.
 // Upstream the river opens into a pool round Teal's island: the south shore stays where it was, the north one goes back.
-const pool = (x) => 7 * (1 - smooth(9, 17, Math.abs(x + 26)));
+const pool = (x) => 10 * (1 - smooth(12, 17, Math.abs(x + 26))), pool0 = (x) => 7 * (1 - smooth(9, 17, Math.abs(x + 26)));
 export const RIVER = {
   center: (x) => -2.2 + Math.sin(x * 0.045) * 2.6 + Math.sin(x * 0.11 + 1.3) * 0.8 - pool(x),
   half: (x) => 4.2 + Math.sin(x * 0.07) * 0.8 + pool(x),
   level: -0.32,
+  // the pool as it was when the woods were sown: they are still sown by it, so that no tree in the valley has moved, and what now stands in the water is left out
+  sown: { center: (x) => RIVER.center(x) + pool(x) - pool0(x), half: (x) => RIVER.half(x) - pool(x) + pool0(x) },
   fordX: [-6.5, 6.5],     // the gravel bar
 };
 // Teal's island, in the middle of the pool: its centre, and the ford that reaches it [from x, z, to x, z]
 export const ISLE = { x: -26, z: RIVER.center(-26) };
-ISLE.ford = [-22.4, ISLE.z + 11.0, -23.4, ISLE.z + 5.0];
+ISLE.ford = [-22.4, ISLE.z + 14.0, -23.2, ISLE.z + 6.6];
+// how far out from the middle of it: flat to 4, the water's edge about 5.2, gone by 6. Its shore is not drawn with a compass
+export const isleAt = (x, z) => { const dx = (x - ISLE.x) * 0.36, dz = (z - ISLE.z) * 0.62; return Math.hypot(dx, dz) + (vnoise(x * 0.4 + 9, z * 0.4) - 0.5) * 0.55; };
 // Other clearings along the south bank, where a day's fighting can happen: [x, z, radius].
 // East, the wood line; west, the bank opposite Teal's island and the vent stack.
 export const GLADES = [[24, 10.5, 8], [-21, 5.5, 7.5], [27, -11.5, 7.5]];   // and on the far side, downstream: the bend
@@ -51,8 +56,8 @@ export function height(x, z) {
   const cd = Math.hypot(x - 3, z - 9.5);
   if (cd < 6) h = h * smooth(2.5, 6, cd) + 0.42 * (1 - smooth(2.5, 6, cd));
   // Teal's island upstream
-  const id = Math.hypot((x - ISLE.x) * 0.5, (z - ISLE.z) * 0.85);
-  if (id < 6) h = Math.max(h, 0.45 - smooth(4.0, 6, id) * 1.2);
+  const id = isleAt(x, z);
+  if (id < 6) h = Math.max(h, 0.45 - smooth(4.1, 6, id) * 1.2 + (fbm(x * 0.5, z * 0.5) - 0.47) * 0.16 * (1 - smooth(4, 5, id)));
   // and the ford to it from the south bank: cold to the knee
   { const [ax, az, bx, bz] = ISLE.ford, dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), fd = Math.hypot(x - ax - dx * t, z - az - dz * t);
     if (fd < 1.9) h = Math.max(h, (RIVER.level - 0.2) * (1 - smooth(1.0, 1.9, fd)) + Math.min(h, RIVER.level - 0.2) * smooth(1.0, 1.9, fd)); }
@@ -74,6 +79,12 @@ export function pathMask(x, z) {
   return m;
 }
 
+// and on the island (see isle.js): from the ford to the stack, round it, to the pump, and out to each tent and the standard
+export function isleWorn(x, z) {
+  let m = 0; const px = x - ISLE.x, pz = z - ISLE.z, wob = (vnoise(x * 0.9, z * 0.9) - 0.5) * 0.6;
+  for (const [x0, z0, x1, z1, w] of ISLAND.paths) { const dx = x1 - x0, dz = z1 - z0, t = Math.max(0, Math.min(1, ((px - x0) * dx + (pz - z0) * dz) / (dx * dx + dz * dz || 1))); m = Math.max(m, 1 - smooth((w || 0.55) * 0.6, (w || 0.55) + 0.75, Math.hypot(px - x0 - dx * t, pz - z0 - dz * t) + wob)); }
+  return m;
+}
 export const GROUND = { uHigh: { value: 0 } };
 export function buildTerrain(opts = {}) {
   const size = opts.size ?? 150, res = opts.res ?? 0.5;
@@ -91,6 +102,8 @@ export function buildTerrain(opts = {}) {
     let rock = smooth(0.1, 0.3, slope);
     let dirt = Math.max(pathMask(x, z), (1 - smooth(1.5, 5, Math.hypot(x - 3, z - 9.5))) * 0.8);
     dirt = Math.max(dirt, smooth(0.55, 0.75, fbm(x * 0.15, z * 0.15)) * 0.6);
+    const isl = isleAt(x, z);   // the island: turf where nobody walks, earth where they do, stones at the edge
+    if (isl < 5.4) { const p = isleWorn(x, z); gravel = smooth(4.2, 5.0, isl); rock = 0; dirt = Math.max(p, smooth(0.52, 0.7, fbm(x * 0.4 + 5, z * 0.4)) * 0.7) * (1 - gravel); }
     const grass = Math.max(0, 1 - gravel - rock - dirt);
     const t = grass + dirt + gravel + rock;
     mix.set([grass / t, dirt / t, gravel / t, rock / t], i * 4);

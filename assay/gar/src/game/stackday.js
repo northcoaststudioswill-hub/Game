@@ -19,16 +19,16 @@ export const STACKDAY = {
     { arena: 'foot', name: 'The foot of the stack', waves: ['ppp'], foe: ['House Teal', 'Pickets', 'Still standing'],
       fight: 'HOUSE TEAL\'S PICKETS. THE STAIR IS BEHIND THEM.', clear: 'THE STAIR IS OPEN. THIRTY-SIX METRES OF IT.', obj: 'Up the keeper\'s stair', where: 'Day thirty-one · The foot of the stack',
       murmur: 'A TEAL PICKET, DOWN ON THE ISLAND: "VOSS SAID THE VIOLETS WOULD BE ASLEEP. VOSS IS NOT ANSWERING."',
-      spawn: [3.4, 4.6], face: [2.6, 0],
+      spawn: [2.2, 5.0], face: [2.6, 0],
       spots: [
-        { id: 'stair', at: [3.7, 0.4], label: 'The keeper\'s stair', verb: 'Climb', then: 'climb', lines: [] },
-        { id: 'watcher', at: [0, 2.15], label: 'The plate', verb: 'Look', lines: [
+        { id: 'stair', at: [3.85, 0.4], label: 'The keeper\'s stair', verb: 'Climb', then: 'climb', lines: [] },
+        { id: 'watcher', at: [0, 2.75], label: 'The plate', verb: 'Look', lines: [
           n('AUTHORITY VENT. SEALED BY THE COUNT. Over the plate, the Watcher: a gold sun with an open eye.'),
           k('It is the same cloth that hangs over Ashgate Square. I have knelt under it with everyone I knew.')] },
-        { id: 'wheel', at: [-1.9, -0.9], label: 'The wheel', verb: 'Look', lines: [
+        { id: 'wheel', at: [-2.85, 1.6], label: 'The wheel', verb: 'Look', lines: [
           n('The pipe from the pump house goes in at the foot of the stack. One wheel on it. It feeds the lamps on this island, and the undercroft below, where a House can sleep out of the storms.'),
           k('One wheel. Whoever shut it would have the island by morning. On Tier Six any child could do it. Up here they would send for somebody.')] },
-        { id: 'board', at: [4.8, 10.7], label: 'The Assayers\' board', verb: 'Look', lines: [
+        { id: 'board', at: [6.1, 16.1], label: 'The Assayers\' board', verb: 'Look', lines: [
           n('The Assayers\' board, at the edge of Teal\'s camp. Twelve bars, one to a House, repainted from the air each dawn. POSITIONS ARE PROVISIONAL. DEBTS ARE NOT.'),
           k('Violet was eleventh on day three, and fourth three nights ago. It is the shift rota. They have put Houses where we have hands.')] }] },
     { arena: 'turn', name: 'The first turn', waves: ['cl'], foe: ['House Teal', 'Cadets', 'Still standing'],
