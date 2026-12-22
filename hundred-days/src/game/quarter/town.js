@@ -247,7 +247,7 @@ export function buildTown(q) {
 
 function buildMarket(q, { k, at, ob, r, slot }) {
   const trades = ['eels', 'soup', 'salvage']; [74.3, 78.4, 82.4].forEach((u, i) => at(u, -7.2, S, () => { // stalls set out in front of the arches
-    const t = trades[i], C = [['#48606d', '#b9ae92'], ['#8a4a34', '#c9bb98'], ['#5d6b46', '#b9ae92']][i];
+    const t = trades[i], C = [['#48606d', '#b9ae92'], ['#8a7434', '#c9bb98'], ['#5d6b46', '#b9ae92']][i];
     k.use(tint(F.wood, '#5a4636')); for (const x of [-1.05, 1.05]) k.rbox(x, 1.15, 0.5, 0.08, 2.3, 0.08, 0.012); k.with({ cast: true, prop: q.prop([[u - 1, LOW + 2.35, -6.7, u + 1, LOW + 2.35, -6.7, 0.5]]) }, () => awning(k, 0, 2.6, 2.4, 1.3, C, { drop: 0.3, arms: false }));
     k.with({ glow: slot(i) }, () => { for (const x of [-0.95, 0.95]) lantern(k, x, 1.72, 1.22, 0.62, { col: '#ffd59a', fin: F.oldbrass }); }); k.use(F.iron); for (const x of [-0.95, 0.95]) k.tube([[x, 2.02, 1.22], [x, 2.28, 1.24]], 0.01, 4); // each stall's own light, at the front
     k.use(tint(F.paint, C[0], { r: 0.7 })); k.box(0, 0.44, 0.625, 1.9, 0.6, 0.02, 'lrtbf'); k.use(tint(F.paint, C[1], { r: 0.7 })); for (const x of [-0.62, 0, 0.62]) k.box(x, 0.44, 0.64, 0.5, 0.44, 0.02, 'lrtbf'); // painted panels
