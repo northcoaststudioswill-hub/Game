@@ -166,3 +166,25 @@ export function bakeStatic(root, { shadows = true } = {}) {
   for (const e of empties) e.parent && e.parent.remove(e);
   return root;
 }
+
+/** Merge the meshes that move together: everything of one material directly on the same joint becomes one mesh. The joints stay
+ *  free to animate, so a creature can carry far more detail for fewer draw calls. `root` must not be
+ *  animated yet. Groups marked userData.fold are only there to place things, and fold into their parent. */
+export function bakeJoints(root) {
+  root.updateMatrixWorld(true);
+  const joints = [root]; root.traverse((o) => { if (o !== root && !o.isMesh) if (!o.userData.fold) joints.push(o); });
+  for (const j of joints) {
+    const by = new Map(), all = [], inv = new THREE.Matrix4().copy(j.matrixWorld).invert();
+    const walk = (o) => { for (const c of o.children) if (c.isMesh && !c.isInstancedMesh) { all.push(c); const k = c.material.uuid + (c.castShadow ? 'c' : 'n'); if (!by.has(k)) by.set(k, []); by.get(k).push(c); walk(c); } else if (c.userData.fold) walk(c); };
+    walk(j); if (all.length < 2) continue;
+    const made = [];
+    for (const list of by.values()) {
+      const geos = list.map((m) => { const g = prepGeo(surfaceUV(m.geometry, m.material)); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); return g; });
+      const m = new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = true; made.push(m);
+    }
+    for (const m of all) m.parent && m.parent.remove(m);
+    for (const c of [...j.children]) if (c.userData.fold) j.remove(c);
+    j.add(...made);
+  }
+  return root;
+}

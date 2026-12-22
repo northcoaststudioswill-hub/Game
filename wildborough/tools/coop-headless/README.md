@@ -202,3 +202,9 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 - `fitaudit.mjs [filter]`: uses every kind of seat, ride and court, then prints the gap between body and seat and between shoe and
   ground. Ground gaps near 0 are right; a big seat gap on a picnic table only means the bench ends before mid-thigh.
 - `t49.mjs` (17 checks): shoes on six surfaces, the swing, the scooter, the deck chair, no broken positions, roof tiles, brass.
+
+## Round 48: roads
+
+- `trafficaudit.mjs [seconds]`: lets the town's own cars drive, then prints how much of the time a wheel is off the road, how far, how
+  often they stand still and how often they turn round.
+- `roadblocks.mjs`: lists anything solid within a van's width of the middle of a road.

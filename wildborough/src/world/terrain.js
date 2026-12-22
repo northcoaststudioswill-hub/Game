@@ -97,7 +97,7 @@ export function createTerrain() {
     if (r && r.d < ROAD_WIDTH * 2.2) {
       const k = smoothstep(ROAD_WIDTH * 2.2, ROAD_WIDTH * 0.6, r.d);
       h = lerp(h, r.h - 0.05, k);
-      roadMask[j * N + i] = smoothstep(ROAD_WIDTH * 0.75, ROAD_WIDTH * 0.45, r.d);
+      roadMask[j * N + i] = smoothstep(ROAD_WIDTH * 0.95, ROAD_WIDTH * 0.25, r.d); // (wide enough for the 2 m grid to draw a clean diagonal; the kerb is where it crosses a half)
     }
     heights[j * N + i] = h;
   }
@@ -119,9 +119,9 @@ export function createTerrain() {
   // ---- mesh with painted vertex colours (grass / sand / rock / road / snowless peaks)
   const geo = new THREE.PlaneGeometry(S, S, N - 1, N - 1);
   geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3), masks = new Float32Array(pos.count * 3);
+  const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3), masks = new Float32Array(pos.count * 4);
   const gcol = new Float32Array(N * N * 3), grassW = new Float32Array(N * N);
-  const cGrass = col('#6E9A58'), cGrass2 = col('#8AAE5E'), cForest = col('#4E7A48'), cSand = col('#E8D6A8'), cWet = col('#C9B98F'), cRock = col('#B8ADA3'), cRock2 = col('#9C93A2'), cRoad = col('#4A5468'), cLine = col('#E9DFC8'), cMeadow = col('#9DB466'), tmp = new THREE.Color();
+  const cGrass = col('#6E9A58'), cGrass2 = col('#8AAE5E'), cForest = col('#4E7A48'), cSand = col('#E8D6A8'), cWet = col('#C9B98F'), cRock = col('#B8ADA3'), cRock2 = col('#9C93A2'), cRoad = col('#4A5468'), cLine = col('#E9DFC8'), cMeadow = col('#9DB466'), tmp = new THREE.Color(), tmp2 = new THREE.Color();
   for (let k = 0; k < pos.count; k++) {
     const x = pos.getX(k), z = pos.getZ(k);
     const i = Math.round((x + HALF) / RES), j = Math.round((z + HALF) / RES);
@@ -135,31 +135,32 @@ export function createTerrain() {
     const nx = (heights[j * N + Math.min(i + 1, N - 1)] - heights[j * N + Math.max(i - 1, 0)]) / (2 * RES);
     const nz = (heights[Math.min(j + 1, N - 1) * N + i] - heights[Math.max(j - 1, 0) * N + i]) / (2 * RES);
     const slope = Math.hypot(nx, nz);
-    tmp.lerp(n > 0.5 ? cRock : cRock2, smoothstep(0.45, 0.85, slope));
-    tmp.lerp(cRock2, smoothstep(30, 55, h) * 0.6);
+    const steep = smoothstep(0.42, 0.88, slope), peak = smoothstep(30, 55, h) * 0.6, turf = tmp2.copy(tmp);
+    tmp.lerp(n > 0.5 ? cRock : cRock2, steep); tmp.lerp(cRock2, peak);
     // beach
     tmp.lerp(cSand, smoothstep(2.2, 0.8, h)); tmp.lerp(cWet, smoothstep(0.4, -0.6, h));
-    const rm = roadMask[j * N + i];
+    const rm = smoothstep(0.29, 0.71, roadMask[j * N + i]);
     // grass-only colour before the road is painted (ground cover takes its tint from this)
     const sandW = smoothstep(2.2, 0.8, h), rockW = Math.max(smoothstep(0.45, 0.85, slope), smoothstep(30, 55, h) * 0.6);
     const gw = clamp((1 - sandW) * (1 - rockW * 1.3) * (1 - rm * 1.6), 0, 1);
     const gi = j * N + i; gcol[gi * 3] = tmp.r; gcol[gi * 3 + 1] = tmp.g; gcol[gi * 3 + 2] = tmp.b; grassW[gi] = gw;
     // (the shader lays the road: blending it here, 2 m at a time, left a blurred edge)
-    colors[k * 3] = tmp.r; colors[k * 3 + 1] = tmp.g; colors[k * 3 + 2] = tmp.b;
-    masks[k * 3] = gw; masks[k * 3 + 1] = rm; masks[k * 3 + 2] = sandW;
+    turf.lerp(cSand, sandW).lerp(cWet, smoothstep(0.4, -0.6, h)); // turf and beach only: the shader cuts the rock in with a proper edge
+    colors[k * 3] = turf.r; colors[k * 3 + 1] = turf.g; colors[k * 3 + 2] = turf.b;
+    masks[k * 4] = clamp((1 - sandW) * (1 - rm * 1.6), 0, 1); masks[k * 4 + 1] = roadMask[j * N + i]; masks[k * 4 + 2] = sandW; masks[k * 4 + 3] = Math.max(steep, peak) * (1 - sandW);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geo.setAttribute('wbm', new THREE.BufferAttribute(masks, 3));
+  geo.setAttribute('wbm', new THREE.BufferAttribute(masks, 4));
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
   // Painted detail up close: lush/dry patches, brush-stroke grain, clover and daisy speckles on grass,
   // enamel cobbles on roads, ripples on sand. All procedural, all in world space.
   mat.onBeforeCompile = (sh) => {
     seasonUniforms(sh.uniforms); sh.uniforms.roadC = { value: cRoad };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 wbm; varying vec3 vWm; varying vec3 vWp;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wbm; varying vec4 vWm; varying vec3 vWp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWm = wbm; vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWm; varying vec3 vWp; uniform vec3 roadC; ${SEASON_GLSL}
+      varying vec4 vWm; varying vec3 vWp; uniform vec3 roadC; ${SEASON_GLSL}
       float wbH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float wbN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
         return mix(mix(wbH(i), wbH(i+vec2(1.0,0.0)), f.x), mix(wbH(i+vec2(0.0,1.0)), wbH(i+vec2(1.0,1.0)), f.x), f.y); }`)
@@ -184,6 +185,24 @@ export function createTerrain() {
         float show = step(0.90 - seasonBloom * 0.07, hh) * g * (1.0 - smoothstep(16.0, 42.0, camD)) * drift;
         vec3 fc = hh > 0.985 ? vec3(0.93, 0.58, 0.47) : hh > 0.96 ? vec3(0.97, 0.86, 0.55) : vec3(0.97, 0.95, 0.89);
         c = mix(c, fc, dotS * show);
+        // rock: hard ledges laid down in layers, each its own glaze, with turf hanging ragged over the edge
+        if (vWm.w > 0.05) {
+          float rk = vWm.w + (wbN(P * 0.55) - 0.5) * 0.34 + (wbN(P * 2.3) - 0.5) * 0.16 * near, ra = max(fwidth(rk), 0.02);
+          float rockW = smoothstep(0.5 - ra, 0.5 + ra, rk);
+          if (rk > 0.3) {
+            float yy = vWp.y * 0.62 + wbN(P * 0.055 + 2.0) * 3.4 + wbN(P * 0.4) * 0.35; yy += 0.75 * sin(yy * 0.85) + 0.22 * sin(yy * 2.3 + 1.0); float yw = fwidth(yy), lay = floor(yy), lf = yy - lay, ls = 1.0 - smoothstep(0.3, 0.9, yw);
+            float t1 = wbH(vec2(lay, 4.7));
+            vec3 r1 = t1 < 0.34 ? vec3(0.46, 0.41, 0.36) : t1 < 0.62 ? vec3(0.37, 0.32, 0.38) : t1 < 0.86 ? vec3(0.55, 0.47, 0.39) : vec3(0.43, 0.29, 0.26);
+            r1 = mix(vec3(0.44, 0.38, 0.36), r1, 0.35 + 0.65 * ls);
+            // a lit lip along the top of each ledge, a shadow tucked under the next, and cracks that stop at the joints
+            float lw = max(0.05, yw * 1.1); r1 *= 1.0 + ls * (smoothstep(1.0 - lw * 3.0, 1.0 - lw, lf) * 0.20 - smoothstep(lw * 2.6, 0.0, lf) * (0.16 + 0.34 * wbN(P * 0.21 + lay)));
+            float ck = abs(fract((P.x + P.y * 0.6) * 0.42 + wbH(vec2(lay, 1.3)) * 7.0 + (wbN(P * 0.8) - 0.5) * 0.5) - 0.5), cw = fwidth((P.x + P.y * 0.6) * 0.42);
+            r1 *= 1.0 - smoothstep(0.022 + cw, 0.0, ck) * 0.30 * near * ls;
+            r1 *= 1.0 + (wbN(P * 3.1 + vWp.y) - 0.5) * 0.16 * near + (wbN(P * 0.12) - 0.5) * 0.22;
+            r1 = mix(r1, r1 * vec3(1.12, 0.96, 0.80), seasonAutumn * 0.25);
+            c = mix(c * (1.0 - 0.30 * smoothstep(0.34, 0.5, rk)), r1, rockW); g *= 1.0 - rockW;
+          }
+        }
         // roads: staggered enamel cobbles with soft mortar
         if (rd > 0.01) {
           vec2 r = P * 1.45; r.x += floor(r.y) * 0.5; vec2 id = floor(r), f = fract(r) - 0.5; float h1 = wbH(id), pr = max(fwidth(r.y), 1e-4);
@@ -194,8 +213,8 @@ export function createTerrain() {
           rc *= 1.0 + smoothstep(0.30, 0.02, e) * dot(f, vec2(-0.55, -0.85)) * 0.5;
           rc = mix(mix(roadC * 0.62, vec3(0.30, 0.27, 0.21), 0.35), rc, stone); rc = mix(roadC * 0.97, rc, seen);
           // the edge follows whole stones, with trodden earth where the grass gives way
-          float rag = (h1 - 0.5) * 0.24 * seen, edge = rd + rag, aa = max(fwidth(rd), 0.015);
-          float earth = smoothstep(0.20, 0.42, rd + (wbN(P * 1.7) - 0.5) * 0.30);
+          float rag = (h1 - 0.5) * 0.10 * seen, edge = rd + rag, aa = max(fwidth(rd), 0.015);
+          float earth = smoothstep(0.36, 0.47, rd + (wbN(P * 1.7) - 0.5) * 0.13);
           c = mix(c, vec3(0.255, 0.185, 0.11) * (0.85 + wbN(P * 5.0) * 0.35), earth * 0.72 * (1.0 - sd * 0.8));
           c = mix(c, rc, smoothstep(0.50 - aa, 0.50 + aa, edge));
         }

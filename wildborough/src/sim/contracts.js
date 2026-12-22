@@ -139,7 +139,7 @@ export class Contracts {
   // ---- race
   raceRings() {
     if (this.rings) return this.rings;
-    const pts = [...ROAD_POINTS.main.filter((q) => q[0] > 20 && q[0] < 62).reverse(), ...ROAD_POINTS.harbor, ...ROAD_POINTS.lighthouse];
+    const pts = [...ROAD_POINTS.main.filter((q) => q[0] > -15 && q[0] < 62).reverse(), ...ROAD_POINTS.harbor, ...ROAD_POINTS.lighthouse];
     const ring = []; for (let i = 0; i < pts.length; i += 4) ring.push(pts[i]);
     ring.push(...ring.slice(0, -1).reverse());
     return (this.rings = ring.map((q) => ({ x: q[0], z: q[1] })));

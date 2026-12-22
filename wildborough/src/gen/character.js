@@ -145,9 +145,11 @@ function buildCharacter(cfg = {}) {
     mat(O.belly, c), { s: [bellyR, 1, bellyR * 0.78] });
   // waist band – an intentional seam between moving torso pieces, with a buckle when there is a belt
   const beltM = O.belt === 'brass' ? M('brass') : O.belt === 'darkMetal' ? M('darkMetal') : mat(O.collar || 'a', c, 'ceramic');
-  part(J.chest, torus(1, 0.1, 8, 32), O.belt ? mat(O.belt === 'brass' ? 'rust' : 'charcoal', c, 'ceramic') : beltM,
-    { r: [Math.PI / 2, 0, 0], s: [bellyR * 0.99, bellyR * 0.78, 0.4], name: 'band' });
-  if (O.belt) part(J.chest, roundedBox(0.075, 0.05, 0.02, 0.008), beltM, { p: [0, 0, bellyR * 0.78 + 0.004] });
+  // (it stands proud of both the belly and the chest: it used to lie in the same surface and tear into a ragged line)
+  const bandX = Math.max(bellyR, chestR * 0.945) + 0.006, bandZ = Math.max(bellyR * 0.78, chestR * 0.945 * 0.74) + 0.006, bandH = O.belt ? 0.024 : 0.015;
+  part(J.chest, lathe([[0.93, -bandH - 0.004], [0.985, -bandH], [1.0, -bandH * 0.55], [1.0, bandH * 0.55], [0.985, bandH], [0.93, bandH + 0.004]], 32, 'band' + bandH), O.belt ? mat(O.belt === 'brass' ? 'rust' : 'charcoal', c, 'ceramic') : beltM,
+    { s: [bandX, 1, bandZ], name: 'band' });
+  if (O.belt) { part(J.chest, roundedBox(0.07, 0.056, 0.016, 0.007), beltM, { p: [0, 0, bandZ + 0.003] }); part(J.chest, roundedBox(0.044, 0.03, 0.012, 0.005, 1), mat('charcoal', c, 'ceramic'), { p: [0, 0, bandZ + 0.0085], cast: false }); }
   const chestProfile = [[0.001, -0.02], [0.9, -0.02], [0.96, chestTop * 0.28], [1.03, chestTop * 0.6], [1.06, chestTop * 0.8], [0.97, chestTop * 0.93], [0.62, chestTop * 1.02], [0.001, chestTop * 1.05]];
   part(J.chest, lathe(chestProfile, 28, 'chest2' + chestTop), mat(O.chest, c), { s: [chestR, 1, chestR * 0.74] });
   const front = (y, f = 1) => chestR * 0.74 * f; // chest surface depth at the front

@@ -7,8 +7,10 @@ export const JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'shL', 'elL', '
 const JI = Object.fromEntries(JOINTS.map((j, i) => [j, i]));
 const OFF = JOINTS.length * 3, RIG = OFF + 3, N = RIG + 3;
 export const ANIM_STATES = ['idle', 'walk', 'run', 'jump', 'fall', 'land', 'sit', 'drive', 'ride', 'passenger', 'swim', 'climb', 'glide', 'ko', 'bench', 'groundsit'];
-export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn', 'fish', 'dance', 'highfive', 'think', 'watch', 'wipe', 'scan', 'stretch', 'shrug', 'tinker', 'nod', 'hips', 'sweep', 'pour', 'scrub', 'toss', 'paint', 'kite', 'tug', 'shape', 'pat', 'hammer', 'hug'];
+export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn', 'fish', 'dance', 'highfive', 'think', 'watch', 'wipe', 'scan', 'stretch', 'shrug', 'tinker', 'nod', 'hips', 'sweep', 'pour', 'scrub', 'toss', 'paint', 'kite', 'tug', 'shape', 'pat', 'hammer', 'hug', 'fiddle', 'horn', 'drum'];
 /** Idle quirks: short personal gestures residents and players fall into when standing about. */
+/** Actions that put the hands exactly on something (see reach): the ordinary arm limits stand aside for them. */
+const PLACED = new Set(['hug', 'kite', 'tug', 'shape', 'fish', 'fiddle', 'horn', 'drum']);
 export const QUIRKS = ['think', 'watch', 'wipe', 'scan', 'stretch', 'shrug', 'tinker', 'nod', 'hips'];
 
 class Pose {
@@ -184,7 +186,7 @@ export class Animator {
       this.cur.add('spine', s * 0.25); this.cur.add('shL', -s * 0.3, 0, s * 0.3); this.cur.add('shR', -s * 0.3, 0, -s * 0.3);
     }
     this.snap = false;
-    this.cur.free = !!this.placed && !(this.action && this.action !== 'hug' && this.actionW > 0.3); this.placed = false;
+    this.cur.free = !!this.placed && !(this.action && !PLACED.has(this.action) && this.actionW > 0.3); this.placed = false;
     this.applyLimits(this.cur);
     this.apply(this.cur, ctx);
     this.updateFace(dt, ctx);
@@ -296,6 +298,20 @@ export class Animator {
     const D = clamp(Math.hypot(tx, ty, tz), Math.abs(a - b) + 0.02, a + b - 0.004), e = Math.PI - Math.acos(clamp((a * a + b * b - D * D) / (2 * a * b), -1, 1));
     const py = -a - b * Math.cos(e), pz = b * Math.sin(e), rz = Math.asin(clamp(tx / -py, -0.98, 0.98)), rx = Math.atan2(tz, ty) - Math.atan2(pz, py * Math.cos(rz));
     p.set('sh' + s, Math.atan2(Math.sin(rx), Math.cos(rx)), 0, rz); p.set('el' + s, -e, 0, 0); this.placed = true;
+  }
+
+  /** Jobs where the hands have to meet a thing: the kite's spool, the clay on the wheel. */
+  taskHands(a, p, at) {
+    if (a !== 'kite' && a !== 'tug' && a !== 'shape') return;
+    const D = this.ch.dims, hip = D.legLen + p.a[OFF + 1], sy = hip + D.torsoL * 0.92;
+    if (a === 'shape') { // astride the wheel, leaning over it, a palm on each side of the clay
+      const w = Math.sin(at * 6) * 0.012, up = Math.sin(at * 1.6) * 0.03;
+      p.set('hipL', -1.38, 0, 0.62); p.set('hipR', -1.38, 0, -0.62); p.set('knL', 1.42, 0, 0); p.set('knR', 1.42, 0, 0); p.set('anL', 0.1, 0, 0); p.set('anR', 0.1, 0, 0);
+      p.set('spine', 0.36, 0, 0); for (const [s, k] of [['L', 1], ['R', -1]]) this.reach(p, s, k * (0.135 + w), 0.70 + up, 0.55, hip, 0.36);
+    } else { // the spool held out at chest height, a hand each end, so you can see the kite over it
+      const y = a === 'tug' ? Math.sin(clamp(at / 0.4, 0, 1) * Math.PI) : 0, sw = Math.sin(at * 1.7) * 0.02;
+      for (const [s, k] of [['L', 1], ['R', -1]]) this.reach(p, s, k * 0.13, sy - 0.12 - y * 0.1 + k * sw, 0.42 - y * 0.16, hip, -0.1);
+    }
   }
 
   seated(p, base, ctx) {
@@ -432,8 +448,9 @@ export class Animator {
       const c = at < 0.25 ? -smooth(at / 0.25) : at < 0.5 ? -1 + smooth((at - 0.25) / 0.25) * 1.3 : 0.3 - smooth(Math.min(1, (at - 0.5) / 0.3)) * 0.3;
       const sway = Math.sin(t * 1.3) * 0.04;
       p.set('shR', -1.0 + c * 0.9 + sway, 0, -ab - 0.12); p.set('elR', -0.6 + Math.min(0, c) * 0.5, 0, 0); p.set('wrR', 0.1, 0, 0);
+      const D = this.ch.dims, held = smooth(clamp((at - 0.35) / 0.3, 0, 1)); p.set('spine', 0.04 - c * 0.08, -0.1, 0);
       p.set('shL', -0.85, 0, ab + 0.1); p.set('elL', -1.1, 0, 0);
-      p.set('spine', 0.04 - c * 0.08, -0.1, 0);
+      if (held > 0) { const y = D.legLen + D.torsoL * 0.92; this.reach(p, 'R', -0.10, y - 0.32 + sway * 0.3, 0.30, D.legLen, 0.04); this.reach(p, 'L', -0.07, y - 0.235 + sway * 0.4, 0.40, D.legLen, 0.04); if (held < 1) { p.a[JI.shR * 3] = lerp(-1.0 + c * 0.9, p.a[JI.shR * 3], held); p.a[JI.shL * 3] = lerp(-0.85, p.a[JI.shL * 3], held); } }
     } else if (a === 'dance') {
       const b = at * 6.2, u = Math.sin(b), v = Math.sin(b * 0.5);
       p.a[OFF + 1] += Math.abs(u) * 0.06;
@@ -488,7 +505,13 @@ export class Animator {
       const k = smooth(Math.min(1, at / 0.35)) * (1 - smooth(clamp((at - this.actionDur + 0.35) / 0.35, 0, 1)));
       p.set('shL', 0.15 * k, 0, ab + 0.75 * k); p.set('shR', 0.15 * k, 0, -ab - 0.75 * k); p.set('elL', -1.6 * k, 0, 0); p.set('elR', -1.6 * k, 0, 0);
       p.set('wrL', 0, 0, -0.5 * k); p.set('wrR', 0, 0, 0.5 * k); p.add('head', 0, Math.sin(at * 0.9) * 0.4 * k, 0.05 * k); p.add('spine', 0, 0, 0.05 * k);
-    } else if (TASKS[a]) { TASKS[a](p, at, 1, ab, this.actionDur);
+    } else if (a === 'fiddle' || a === 'horn' || a === 'drum') { // the Harbour Players: hands on the instrument, body in the music
+      const D = this.ch.dims, h = D.legLen, sy = h + D.torsoL * 0.92, w = Math.sin(at * 5.2), v = Math.sin(at * 2.6);
+      p.add('head', Math.abs(w) * 0.05, 0, v * 0.06);
+      if (a === 'fiddle') { p.set('head', 0.05, 0.3, 0.16 + v * 0.04); this.reach(p, 'L', 0.31, sy - 0.03 + Math.sin(at * 11) * 0.006, 0.40, h); this.reach(p, 'R', -0.8 * w * 0.12, sy + 0.05, 0.43 + 0.6 * w * 0.12, h); this.bow = w * 0.12; }
+      else if (a === 'horn') { const y = sy + 0.05 + D.headR * 0.62, z = D.headR + 0.17; this.reach(p, 'L', 0.055, y - 0.02, z + 0.1, h); this.reach(p, 'R', -0.055, y + Math.max(0, Math.sin(at * 9)) * 0.012, z, h); p.set('spine', -0.04 + w * 0.02, 0, 0); p.set('head', 0.04 - w * 0.02, 0, 0); }
+      else { for (const [s, k, q] of [['L', 1, 0], ['R', -1, Math.PI]]) this.reach(p, s, k * 0.13, 0.86 + Math.max(0, Math.sin(at * 10.4 + q)) * 0.13, 0.33, h, 0.1); p.set('spine', 0.1, v * 0.06, 0); p.add('head', 0.12, 0, 0); }
+    } else if (TASKS[a]) { TASKS[a](p, at, 1, ab, this.actionDur); this.taskHands(a, p, at);
     } else if (a === 'gesture') {
       const k = Math.sin(at * 3.1) * 0.5 + 0.5, j = Math.sin(at * 2.3 + 1) * 0.5 + 0.5;
       p.set('shR', -0.5 - k * 0.5, 0, -ab - 0.15); p.set('elR', -1.0 - k * 0.4, 0, 0);

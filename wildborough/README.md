@@ -954,3 +954,26 @@ No new things, only a closer look at everything already here.
 * **Cost:** about 7 to 10% more per frame in town in a software renderer, nothing measurable in the forest.
 * Tests: `tools/coop-headless/t49.mjs` (17 checks) and `fitaudit.mjs`.
 
+## Round 48: roads, rock, creatures and pets up close, hands on the job (Dec 2026)
+
+Still nothing new, only what was there, looked at harder.
+
+* **Roads go round things.** The harbour road ran straight across the plaza (that is why the post van drove over it), Meadowlark
+  Farmhouse stood on the main road, and the diner, a landmark and a lamppost stood in others. The streets now bend round all of
+  them, with a clean kerb on diagonals. The van was off its road 32% of the time and is now under 1%; the coupe, which used to wedge
+  itself against the farmhouse, stays on. Drivers make a three-point turn at the end of the road instead of a loop over the grass.
+* **Rock** (`src/world/terrain.js`): hills and cliffs are cut in layered ledges, each its own glaze, with cracks and turf hanging
+  over the edge, in place of a lilac blur. Vertex colours hold turf and beach only; the shader draws the rock (`wbm.w`).
+* **Creatures** (`src/gen/creature.js`): shell plates and moss, saddle blanket, dapples, whiskers, rivets, jointed legs with brass
+  rings, toes, softer faces. They stand on their feet (hooves used to be underground). `bakeJoints` merges whatever moves together,
+  so this costs no extra draw calls to speak of.
+* **Pets**: bibs, bellies, saddles and stripes wrap the body with a clean edge (white chests were buried inside the body and never
+  showed), and collars sit round the neck instead of in it.
+* **Residents**: belts stand proud of the jacket instead of tearing through it.
+* **Activities**: both hands on the kite spool and the rod, palms round the clay, knees clear of the wheel. The Harbour Players face
+  the audience and really play: a bow that crosses the strings, a horn at the lips, sticks on a drum. The bandstand has balusters, a
+  scalloped valance and music stands.
+* **Cost:** triangles and draw calls within about 4% of round 47.
+* Tests: `t49.mjs` (now 23 checks), `trafficaudit.mjs`, `roadblocks.mjs`. `t44` (one player leads a two-person carry) fails about one
+  run in four, in round 47 as well.
+

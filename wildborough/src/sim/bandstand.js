@@ -12,7 +12,7 @@ import { travellerLook } from './travellers.js';
 import { NPCS } from '../data/npcs.js';
 import { TRICKS, bondLevel } from '../data/pets.js';
 import { M, glowM } from '../render/materials.js';
-import { part, group, roundedBox, cyl, sphere, cone, torus, lathe } from '../gen/geo.js';
+import { part, group, roundedBox, cyl, sphere, cone, torus, lathe, bakeStatic } from '../gen/geo.js';
 import { clamp, rng, pick, fmtMoney } from '../core/util.js';
 
 export const WEEKDAYS = ['Moonday', 'Tideday', 'Windsday', 'Thornday', 'Fireday', 'Starday', 'Sunday'];
@@ -35,7 +35,14 @@ export class Bandstand {
     for (let i = 0; i < 8; i++) {
       const a = i * Math.PI / 4 + Math.PI / 8, x = Math.sin(a) * (R0 - 0.2), z = Math.cos(a) * (R0 - 0.2);
       part(root, cyl(0.08, 0.1, 3.2, 10), M('enamel', 'cream'), { p: [x, STAGE + 1.6, z] });
-      if (i !== 7 && i !== 0) part(root, roundedBox(0.06, 0.6, 2.4, 0.02), M('enamel', 'teal'), { p: [Math.sin(a + Math.PI / 8) * (R0 - 0.2) * 0.93, STAGE + 0.45, Math.cos(a + Math.PI / 8) * (R0 - 0.2) * 0.93], r: [0, a + Math.PI / 8 + Math.PI / 2, 0] });
+      for (const yy of [0.12, 3.02]) part(root, torus(0.1, 0.03, 6, 14), M('brass'), { p: [x, STAGE + yy, z], r: [Math.PI / 2, 0, 0], cast: false });
+      const m = a + Math.PI / 8, len = 2 * (R0 - 0.2) * Math.sin(Math.PI / 8), bx = Math.sin(m) * (R0 - 0.2) * 0.924, bz = Math.cos(m) * (R0 - 0.2) * 0.924, tx = Math.cos(m), tz = -Math.sin(m);
+      if (i !== 7 && i !== 0) { // a turned balustrade between the posts
+        part(root, roundedBox(0.1, 0.07, len - 0.1, 0.025), M('enamel', 'teal'), { p: [bx, STAGE + 0.74, bz], r: [0, m + Math.PI / 2, 0] }); part(root, roundedBox(0.07, 0.05, len - 0.1, 0.02), M('enamel', 'teal'), { p: [bx, STAGE + 0.12, bz], r: [0, m + Math.PI / 2, 0] });
+        for (let k = -3; k <= 3; k++) part(root, lathe([[0.022, 0], [0.022, 0.1], [0.045, 0.22], [0.02, 0.36], [0.03, 0.5], [0.022, 0.58]], 10, 'baluster'), M('enamel', 'cream'), { p: [bx + tx * k * 0.28, STAGE + 0.14, bz + tz * k * 0.28] });
+      }
+      // scalloped valance under the eaves
+      { const L = 2 * (R0 + 0.48) * Math.sin(Math.PI / 8), ex = Math.sin(m) * (R0 + 0.48) * 0.924, ez = Math.cos(m) * (R0 + 0.48) * 0.924; for (let k = 0; k < 8; k++) { const u = (k - 3.5) / 8 * L; part(root, cyl(L / 16, L / 16, 0.03, 16), M('ceramic', k % 2 ? 'cream' : 'teal'), { p: [ex + tx * u, STAGE + 3.06, ez + tz * u], r: [Math.PI / 2, 0, -m], cast: false }).rotation.order = 'YXZ'; const mm = root.children[root.children.length - 1]; mm.rotation.set(Math.PI / 2, m, 0, 'YXZ'); } }
     }
     part(root, lathe([[R0 + 0.6, 0], [R0 * 0.75, 0.6], [R0 * 0.35, 1.5], [0.12, 2.0], [0.001, 2.05]], 8, 'bandroof'), M('roof', 'coral'), { p: [0, STAGE + 3.15, 0] });
     part(root, torus(R0 + 0.5, 0.07, 6, 8), M('brass'), { p: [0, STAGE + 3.15, 0], r: [Math.PI / 2, 0, Math.PI / 8] });
@@ -45,17 +52,31 @@ export class Bandstand {
     // steps on the south-west side, and the stage itself is a surface you can climb onto
     const sa = Math.PI * 1.25, sx = Math.sin(sa), sz = Math.cos(sa);
     for (let k = 0; k < 2; k++) part(root, roundedBox(1.6, 0.2, 0.5, 0.05), M('stone', 'stone'), { p: [sx * (R0 + 0.35 + k * 0.45), 0.1 + (1 - k) * 0.2, sz * (R0 + 0.35 + k * 0.45)], r: [0, sa, 0] });
+    for (const mx of [-0.75, 0.75]) { const st = group(root, { p: [mx, STAGE, 0.05], r: [0, mx > 0 ? -0.35 : 0.35, 0] }); part(st, cyl(0.018, 0.02, 0.8, 8), M('brass'), { p: [0, 0.4, 0] }); part(st, cyl(0.12, 0.15, 0.025, 14), M('brass'), { p: [0, 0.012, 0] }); part(st, roundedBox(0.36, 0.26, 0.02, 0.01), M('wood', 'rust'), { p: [0, 0.88, 0], r: [0.5, 0, 0] }); part(st, roundedBox(0.28, 0.2, 0.01, 0.004), M('ceramic', 'cream'), { p: [0, 0.89, -0.014], r: [0.5, 0, 0], cast: false }); }
+    bakeStatic(root);
     col.add({ type: 'circle', x: BX, z: BZ, r: R0, y0: y - 1, y1: y + STAGE, walkable: true });
     col.add({ type: 'circle', x: BX + sx * (R0 + 0.45), z: BZ + sz * (R0 + 0.45), r: 0.7, y0: y - 1, y1: y + 0.32, walkable: true });
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; col.add({ type: 'circle', x: BX + Math.sin(a) * (R0 - 0.2), z: BZ + Math.cos(a) * (R0 - 0.2), r: 0.12, y0: y + STAGE - 0.1, y1: y + 4 }); }
     // the Harbour Players (and the show judge) – only on stage when something's on
     this.band = [[9001, 'fiddle', -1.2, -0.8], [9002, 'drum', 0, -1.6], [9003, 'horn', 1.2, -0.8]].map(([seed, inst, x, z]) => {
       const look = travellerLook(seed).look, ch = createCharacter({ ...look, outfit: 'formal', primaryColor: 'midnight', secondaryColor: 'cream', hat: 'beret', hatColor: 'coral', name: 'Player' });
-      root.add(ch.root); ch.root.position.set(x, STAGE, z); ch.root.rotation.y = Math.atan2(-x, -z) + Math.PI; ch.root.visible = false;
+      root.add(ch.root); ch.root.position.set(x, STAGE, z); ch.root.rotation.y = inst === 'drum' ? 0 : x > 0 ? -0.32 : 0.32; // facing the audience (they used to play to the hedge behind)
+      ch.root.visible = false;
       const I = new THREE.Group();
-      if (inst === 'fiddle') { part(I, sphere(0.1, 10, 8), M('wood', 'rust'), { s: [0.8, 1.3, 0.35] }); part(I, cyl(0.012, 0.012, 0.28, 5), M('ink'), { p: [0, 0.2, 0] }); holdProp(ch, I, 'L'); }
-      else if (inst === 'horn') { part(I, lathe([[0.02, 0], [0.03, 0.2], [0.05, 0.3], [0.12, 0.42], [0.125, 0.43]], 14, 'hornbell'), M('brass')); holdProp(ch, I, 'R'); }
-      else { const dr = group(root, { p: [x, STAGE, z - 0.5] }); part(dr, cyl(0.3, 0.3, 0.45, 16), M('enamel', 'coral'), { p: [0, 0.45, 0] }); part(dr, torus(0.3, 0.025, 6, 18), M('brass'), { p: [0, 0.68, 0], r: [Math.PI / 2, 0, 0] }); dr.visible = false; this.drum = dr; }
+      if (inst === 'fiddle') { // tucked under the chin, with a bow that crosses the strings
+        for (const [yy, r] of [[-0.055, 0.082], [0.05, 0.066]]) part(I, sphere(r, 16, 10), M('wood', 'rust'), { p: [0, yy, 0], s: [1, 1, 0.34] }); part(I, sphere(0.055, 12, 8), M('wood', 'rust'), { s: [1, 1.2, 0.44] });
+        part(I, roundedBox(0.026, 0.26, 0.016, 0.006), M('ink'), { p: [0, 0.18, 0.024] }); part(I, sphere(0.02, 10, 8), M('wood', 'rust'), { p: [0, 0.32, 0.02] }); part(I, roundedBox(0.05, 0.01, 0.022, 0.004, 1), M('wood', 'honey'), { p: [0, -0.02, 0.036] }); for (const k of [-1, 0, 1]) part(I, cyl(0.0016, 0.0016, 0.3, 4), M('brass'), { p: [k * 0.008, 0.13, 0.042], cast: false });
+        const Y = new THREE.Vector3(0.6, -0.08, 0.8).normalize(), Z = new THREE.Vector3(0, 1, 0).addScaledVector(Y, -Y.y).normalize(), X = new THREE.Vector3().crossVectors(Y, Z), top = ch.dims.torsoL * 0.58;
+        I.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); I.position.set(0.12, top * 0.96, 0.2); ch.J.chest.add(I);
+        const B = this.bow = new THREE.Group(); part(B, cyl(0.007, 0.007, 0.56, 6), M('wood', 'honey'), { p: [0.2, 0.018, 0], r: [0, 0, Math.PI / 2] }); part(B, roundedBox(0.54, 0.004, 0.01, 0.001, 1), M('ceramic', 'cream'), { p: [0.2, 0, 0], cast: false }); part(B, roundedBox(0.04, 0.03, 0.014, 0.005, 1), M('ink'), { p: [-0.05, 0.008, 0] }); B.rotation.y = 0.64; B.userData.o = [0.0, top * 1.0 + 0.045, 0.42]; ch.J.chest.add(B); }
+      else if (inst === 'horn') { part(I, lathe([[0.02, 0], [0.03, 0.2], [0.05, 0.3], [0.12, 0.42], [0.125, 0.43], [0.11, 0.42], [0.04, 0.3]], 22, 'hornbell2'), M('brass')); part(I, torus(0.06, 0.014, 6, 20), M('brass'), { p: [0, 0.16, -0.05], s: [0.7, 1.5, 1], r: [0, Math.PI / 2, 0] }); for (const k of [0, 1, 2]) part(I, cyl(0.012, 0.012, 0.07, 8), M('brass'), { p: [0, 0.13 + k * 0.035, 0.04], r: [Math.PI / 2, 0, 0] });
+        const R = ch.dims.headR; I.position.set(0, R * 0.58, R * 0.93); I.rotation.x = Math.PI / 2 - 0.05; ch.J.head.add(I); }
+      else { const dr = group(root, { p: [x, STAGE, z + 0.56] }); part(dr, cyl(0.27, 0.27, 0.36, 28), M('enamel', 'coral'), { p: [0, 0.53, 0] }); part(dr, cyl(0.262, 0.262, 0.012, 28), M('ceramic', 'cream'), { p: [0, 0.713, 0] });
+        for (const yy of [0.36, 0.7]) part(dr, torus(0.275, 0.02, 8, 30), M('brass'), { p: [0, yy, 0], r: [Math.PI / 2, 0, 0] });
+        for (let k = 0; k < 16; k++) { const q = k / 16 * Math.PI * 2; part(dr, cyl(0.006, 0.006, 0.36, 5), M('ceramic', 'cream'), { p: [Math.sin(q) * 0.277, 0.53, Math.cos(q) * 0.277], r: [0, q, (k % 2 ? 1 : -1) * 0.28], cast: false }).rotation.order = 'YXZ'; }
+        for (let k = 0; k < 3; k++) { const q = k / 3 * Math.PI * 2; part(dr, cyl(0.014, 0.014, 0.4, 7), M('brass'), { p: [Math.sin(q) * 0.24, 0.18, Math.cos(q) * 0.24], r: [-0.2 * Math.cos(q), 0, 0.2 * Math.sin(q)] }); }
+        bakeStatic(dr); for (const s of ['L', 'R']) { const st = new THREE.Group(); part(st, cyl(0.009, 0.012, 0.32, 7), M('wood', 'honey'), { p: [0, 0.11, 0] }); part(st, sphere(0.018, 10, 8), M('wood', 'honey'), { p: [0, 0.27, 0] }); st.rotation.set(Math.PI / 2 + 0.35, 0, 0); ch.J['grip' + s].add(st); }
+        dr.visible = false; this.drum = dr; }
       return { ch, anim: new Animator(ch), inst };
     });
     const jl = travellerLook(9010).look; this.judge = { ch: createCharacter({ ...jl, outfit: 'formal', primaryColor: 'plum', secondaryColor: 'ivory', hat: 'tophat', hatColor: 'plum', accessory: ['glasses'], name: 'Judge Primrose' }) };
@@ -181,7 +202,7 @@ export class Bandstand {
     if (C) {
       // the band plays (louder the closer you are)
       if (near < 60 && !(this.gig && g.park.busk.play)) { this.noteT -= dt; if (this.noteT <= 0) { const [, tempo, notes] = SONGS[C.song]; const s = notes[C.i % notes.length], vol = 0.075 * clamp(1 - near / 60, 0, 1); g.audio.tone(330 * 2 ** (s / 12), tempo * 1.6, { type: 'triangle', vol }); if (C.i % 2 === 0) g.audio.tone(165 * 2 ** (notes[(C.i + 4) % notes.length] / 12), tempo * 3, { type: 'sine', vol: vol * 0.6 }); C.i++; this.noteT = tempo; if (C.i >= notes.length * 3) { C.i = 0; C.song = (C.song + 1) % SONGS.length; C.req = false; } } }
-      for (const b of this.band) { if (!b.anim.action || Math.random() < dt * 0.3) b.anim.play(b.inst === 'drum' ? 'tool' : 'tinker', 1.2); b.anim.update(dt, { state: 'loco', speed: 0, grounded: true }); }
+      for (const b of this.band) { if (b.anim.action !== b.inst) b.anim.play(b.inst, Infinity); if (b.inst === 'fiddle') { const w = b.anim.bow || 0, o = this.bow.userData.o; this.bow.position.set(o[0] - 0.8 * w, o[1], o[2] + 0.6 * w); } b.anim.update(dt, { state: 'loco', speed: 0, grounded: true }); }
       for (const a of C.crowd) {
         const n = a.n; if (!n.visible) continue;
         const atSpot = n.eventDest && Math.hypot(n.pos.x - n.eventDest.x, n.pos.z - n.eventDest.z) < 1.5;

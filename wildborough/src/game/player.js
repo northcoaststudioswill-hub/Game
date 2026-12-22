@@ -61,7 +61,7 @@ export class Player {
     const prop = this.equipProps[want] || (this.equipProps[want] = createProp(want, {}));
     if (this.carry) { holdProp(this.ch, null); this.ch.J.chest.add(prop); prop.position.set(0, 0.15, this.ch.dims.chestR + 0.32); prop.rotation.set(0, 0, 0); this.ch.held = prop; }
     else if (want === 'glider') { holdProp(this.ch, null); this.ch.J.chest.add(prop); prop.position.set(0, this.ch.dims.torsoL * 0.58 + 0.95, 0); prop.rotation.set(0, 0, 0); this.ch.held = prop; }
-    else { holdProp(this.ch, prop, 'R'); if (want === 'rod') prop.rotation.x = 2.3; const r = TASK_GRIP[want]; if (r) prop.rotation.set(r[0], r[1], r[2]); } // rod angled forward-up
+    else { holdProp(this.ch, prop, 'R'); if (want === 'rod') prop.rotation.x = 2.3; if (want === 'spool') prop.position.x = 0.13; const r = TASK_GRIP[want]; if (r) prop.rotation.set(r[0], r[1], r[2]); } // rod angled forward-up
   }
 
   update(dt) {
@@ -203,7 +203,7 @@ export class Player {
     if (this.emote === 'balloon') { ctx.state = 'loco'; ctx.grounded = true; ctx.speed = 0; ctx.vy = 0; }
     if (this.emote === 'sit' || this.emote === 'slide') { ctx.state = 'groundsit'; ctx.seatY = 0.14; ctx.speed = 0; ctx.straight = this.emote === 'slide'; }
     if (this.emote === 'kneel') { ctx.state = 'groundsit'; ctx.seatY = 0.14; ctx.speed = 0; }
-    if (this.emote === 'bench' || this.emote === 'swing' || this.emote === 'spin' || this.emote === 'stool') { ctx.state = this.emote === 'swing' ? 'swing' : 'bench'; ctx.seatY = this.benchAt && this.benchAt.b.seatY || 0.46; ctx.speed = 0; if (this.emote === 'spin') ctx.knee = 0.62; if (this.benchAt && this.benchAt.b.recline) { ctx.recline = this.benchAt.b.recline; ctx.knee = 0.85; } }
+    if (this.emote === 'bench' || this.emote === 'swing' || this.emote === 'spin' || this.emote === 'stool') { ctx.state = this.emote === 'swing' ? 'swing' : 'bench'; ctx.seatY = this.emote === 'stool' ? 0.46 : this.benchAt && this.benchAt.b.seatY || 0.46; ctx.speed = 0; if (this.emote === 'spin') ctx.knee = 0.62; if (this.benchAt && this.benchAt.b.recline) { ctx.recline = this.benchAt.b.recline; ctx.knee = 0.85; } }
     if (this.grounded && this.loc === 'world' && hs < 3) {
       const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), w = this.ch.dims.hipW / 2;
       ctx.groundL = clamp(g.groundAt(p.x + c * w, p.z - sn * w, p.y + 0.05, this.loc) - p.y, -0.3, 0.3);

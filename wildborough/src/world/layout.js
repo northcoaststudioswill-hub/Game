@@ -2,10 +2,11 @@
 // Changing a region means editing this file; generators and systems read it.
 export const WORLD = { size: 520, seaLevel: 0, seed: 7 };
 
+// (main street bows round the north of the plaza and the harbour road round its west side: nothing drives over the paving)
 export const ROADS = {
-  main: [[-150, 6], [-100, 12], [-60, 4], [-24, 0], [24, 0], [60, 4], [92, 18], [112, 34], [122, 46]],
-  harbor: [[0, 0], [1, 18], [4, 50], [16, 84], [34, 108], [52, 118]],
-  coast: [[16, 84], [-20, 98], [-60, 104], [-100, 100], [-140, 84], [-160, 60]],
+  main: [[-150, 6], [-126, 4.6], [-110, 3.6], [-94, 5.4], [-60, 4], [-24, 0], [-14, -2.6], [-5, -6.8], [6, -8.9], [17, -6.8], [26, -2.6], [38, 0.6], [60, 4], [92, 18], [112, 34], [115.5, 38.5]],
+  harbor: [[-17, -1.8], [-15, 5], [-14.3, 12], [-12, 19], [-6.5, 25.5], [3, 38], [4, 50], [16, 84], [34, 108], [52, 118]],
+  coast: [[21, 90.6], [8, 94.2], [-6, 95], [-20, 95.6], [-31, 95.4], [-44, 98], [-60, 104], [-100, 100], [-140, 84], [-160, 60]],
   mountain: [[-24, 0], [-20, -18], [-26, -50], [-12, -82], [-30, -104], [-64, -112], [-92, -126], [-110, -150], [-124, -172]],
   forest: [[60, 4], [86, -24], [118, -48], [150, -60], [182, -70]],
   meadow: [[-60, 4], [-96, 26], [-140, 34]],
@@ -60,8 +61,8 @@ export const PLOTS = {
 };
 // Static set dressing: [type, x, z, rot, cfg]
 export const PROPS = [
-  ['fountain', 6, 10, 0, {}], ['board', -8, -22, 0.1, {}], ['bench', -8, 22, Math.PI, {}], ['bench', 20, 22, Math.PI, {}], ['bench', -22, 54, 0.4, {}], ['bench', -16, 46, 2.4, { color: 'teal' }],
-  ['lamppost', -14, 4, 0, {}], ['lamppost', 26, 4, Math.PI, {}], ['lamppost', 6, -12, 0, {}], ['lamppost', 6, 30, 0, {}], ['lamppost', 50, 6, 0, {}], ['lamppost', -46, 6, 0, {}], ['lamppost', 86, 14, 0, {}], ['lamppost', 4, 64, 0, {}], ['lamppost', 112, 40, 0, {}],
+  ['fountain', 6, 10, 0, {}], ['board', -8, -22, 0.1, {}], ['bench', -1, 26.4, Math.PI, {}], ['bench', 20, 22, Math.PI, {}], ['bench', -22, 54, 0.4, {}], ['bench', -16, 46, 2.4, { color: 'teal' }],
+  ['lamppost', -9.6, 3.2, 0, {}], ['lamppost', 26, 4, Math.PI, {}], ['lamppost', 6, -4.7, 0, {}], ['lamppost', 6, 30, 0, {}], ['lamppost', 50, 6, 0, {}], ['lamppost', -46, 6, 0, {}], ['lamppost', 87.6, 10.4, 0, {}], ['lamppost', 4, 64, 0, {}], ['lamppost', 112, 40, 0, {}],
   ['planter', -4, -16, 0, { color: 'teal' }], ['planter', 18, -14, 0, { flower: 'butter' }], ['mailbox', 118, 36, 0, {}], ['mailbox', -6, -28, 0, {}],
   ['stall', -20, 14, 0.5, { color: 'mustard' }], ['raceFlag', 56, 12, 0, {}], ['signpost', -58, 10, 0, { arrows: ['moss', 'midnight', 'teal'] }], ['signpost', 61, -3, 0, {}], ['signpost', -17, -24.5, 0, { arrows: ['lilac', 'teal'] }],
   ['crate', -54, -2, 0, {}], ['crate', -53, -1, 0.3, { label: 'terracotta' }], ['barrel', -55.5, -1, 0, {}], ['barrel', 38, 28, 0, {}], ['crate', 52, 24, 0.5, {}],
@@ -107,7 +108,7 @@ export const PROPS = [
   }
   const ring = [[-8.4, 13], [-5.4, 21.8], [17.4, 21.8], [20.4, 13]];
   for (let i = 0; i < ring.length - 1; i++) { const [ax, az] = ring[i], [bx, bz] = ring[i + 1]; PROPS.push(['bunting', ax, az, 0, { y0: 4.9, to: [bx - ax, 0, bz - az], sag: 0.8, bulbs: true, flags: false }]); }
-  for (const [x, z] of [[-14, 4], [26, 4], [6, -12]]) PROPS.push(['bunting', 6, 10, 0, { y0: 3.3, to: [x - 6, 0.3, z - 10], sag: 0.9, bulbs: true, colors: ['cream', 'butter'] }]);
+  for (const [x, z] of [[-9.6, 3.2], [26, 4], [6, -4.7]]) PROPS.push(['bunting', 6, 10, 0, { y0: 3.3, to: [x - 6, 0.3, z - 10], sag: 0.9, bulbs: true, colors: ['cream', 'butter'] }]);
   for (const [x, z] of [[-9.5, 7], [21.5, 7], [-4, 0.5]]) PROPS.push(['flowerbed', x, z, face(x, z, 6, 10) + Math.PI / 2, { len: 2.4, colors: ['coral', 'butter', 'white'] }]);
   // Town Hall: flowerbeds by the steps, clipped hedges along the lawn
   near('hall', -4.6, 6.4, 'flowerbed', { len: 3, colors: ['coral', 'butter', 'lilac'] }); near('hall', 4.6, 6.4, 'flowerbed', { len: 3, colors: ['sky', 'white', 'lilac'] });

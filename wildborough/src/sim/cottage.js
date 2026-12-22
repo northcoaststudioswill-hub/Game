@@ -7,7 +7,7 @@
 //    Fennel at full price, or on your Market Day stall.
 import * as THREE from 'three';
 import { M, glowM } from '../render/materials.js';
-import { part, group, roundedBox, cyl, sphere, torus, cone } from '../gen/geo.js';
+import { part, group, roundedBox, cyl, sphere, torus, cone, lathe } from '../gen/geo.js';
 import { seasonOf } from './seasons.js';
 import { clamp, fmtMoney, pick } from '../core/util.js';
 
@@ -43,12 +43,13 @@ export class Cottage {
     if (ws) {
       const O = ws.origin, wx = -6.6, wz = -2.2, kx = -7.0, kz = -0.3;
       const w = group(ws.root, { p: [wx, 0, wz], name: 'pottery_wheel' });
-      part(w, cyl(0.42, 0.48, 0.5, 16), M('enamel', 'teal'), { p: [0, 0.25, 0] });
-      part(w, roundedBox(0.95, 0.06, 0.5, 0.03), M('wood', 'honey'), { p: [0, 0.5, 0.25] });
-      this.plate = group(w, { p: [0, 0.56, 0] }); part(this.plate, cyl(0.3, 0.3, 0.04, 18), M('brass'), { p: [0, 0, 0] });
-      this.lump = part(this.plate, sphere(0.16, 14, 10), M('ceramic', '#B5674A', 'clayw'), { p: [0, 0.1, 0] }); this.lump.visible = false;
-      part(w, cyl(0.16, 0.18, 0.4, 10), M('wood', 'rust'), { p: [0, 0.2, 0.65] });
-      game.world.col.add({ type: 'circle', x: O.x + wx, z: O.z + wz, r: 0.5, y0: -1, y1: 0.6, loc: 'workshop' });
+      part(w, cyl(0.34, 0.19, 0.5, 30), M('enamel', 'teal'), { p: [0, 0.25, 0] });
+      part(w, roundedBox(0.95, 0.06, 0.5, 0.03), M('wood', 'honey'), { p: [0, 0.5, -0.36] }); // (a shelf behind the wheel: in front, it went through the potter's knees)
+      part(w, torus(0.345, 0.022, 8, 36), M('brass'), { p: [0, 0.5, 0], r: [Math.PI / 2, 0, 0] }); part(w, cyl(0.1, 0.085, 0.14, 28), M('ceramic', 'cream'), { p: [0.3, 0.6, -0.4] }); part(w, cyl(0.088, 0.088, 0.01, 28), M('ceramic', '#7FB8C4'), { p: [0.3, 0.6685, -0.4], cast: false }); part(w, roundedBox(0.12, 0.05, 0.08, 0.02), M('ceramic', 'mustard'), { p: [0.08, 0.555, -0.42] });
+      this.plate = group(w, { p: [0, 0.56, 0] }); part(this.plate, cyl(0.26, 0.26, 0.04, 36), M('brass'), { p: [0, 0, 0] });
+      this.lump = part(this.plate, lathe([[0.001, 0.13], [0.07, 0.13], [0.09, 0.15], [0.115, 0.14], [0.13, 0.06], [0.155, -0.02], [0.15, -0.075], [0.001, -0.08]], 26, 'claylump'), M('ceramic', '#B5674A', 'clayw'), { p: [0, 0.1, 0] }); this.lump.visible = false;
+      part(w, cyl(0.17, 0.19, 0.46, 20), M('wood', 'rust'), { p: [0, 0.23, 0.58] });
+      game.world.col.add({ type: 'circle', x: O.x + wx, z: O.z + wz, r: 0.2, y0: -1, y1: 0.6, loc: 'workshop' });
       const k = group(ws.root, { p: [kx, 0, kz], name: 'kiln' });
       part(k, roundedBox(0.9, 1.1, 0.8, 0.15), M('stone', 'slate'), { p: [0, 0.55, 0] });
       part(k, cyl(0.12, 0.14, 0.6, 8), M('darkMetal'), { p: [0, 1.4, -0.15] });
@@ -124,7 +125,7 @@ export class Cottage {
     const ws = g.interiors.get('workshop'), O = ws.origin;
     // sit down on the stool, hands round the clay
     if (g.emotes && p.emote) g.emotes.stop(p);
-    const seat = { x: O.x - 6.6, z: O.z - 1.5 }; p.pos.set(seat.x, 0, seat.z); p.vel.set(0, 0, 0); p.yaw = Math.PI; p.emote = 'stool';
+    const seat = { x: O.x - 6.6, z: O.z - 1.62 }; p.pos.set(seat.x, 0, seat.z); p.vel.set(0, 0, 0); p.yaw = Math.PI; p.emote = 'stool'; p.benchAt = null;
     this.wheel = { p, seat, choice, stage: 0, t: 0, hits: 0, x: 0, flash: '', flashT: 0, tries: 0 }; this.lump.visible = true; this.lump.scale.set(1, 1, 1);
     g.toast(p, '🏺 The wheel hums. Centre the clay…');
   }

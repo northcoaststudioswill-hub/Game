@@ -5,8 +5,9 @@
 // createPet({ kind, breed, coat, belly, accent, collar, pattern, ears, tail, size, acc, seed })
 //   → { root, update(dt, ctx), parts, cfg, mouth }   ctx: { speed, state, look }
 import * as THREE from 'three';
+const TAU = Math.PI * 2;
 import { M } from '../render/materials.js';
-import { part, group, sphere, capsule, cyl, torus, cone, lathe, roundedBox } from './geo.js';
+import { part, group, sphere, capsule, cyl, torus, cone, lathe, dome } from './geo.js';
 import { rng, clamp, damp } from '../core/util.js';
 import { BREEDS, COLLARS } from '../data/pets.js';
 
@@ -30,6 +31,23 @@ const eye = (parent, r, x, y, z, color) => {
   return lid;
 };
 
+/** A marking laid on the barrel of the body (a capsule along z): an oval, wandering a little at the edge, that follows the curve a
+ *  hair above the coat. a: bearing round the body (0 = the back, PI = the belly), z: along it; wa, wz: half sizes. */
+function marking(r, len, ky, a, z, wa, wz, wob = 0.09, seed = 0) {
+  const R = 10, S = 36, pos = [], nor = [], idx = [], k = r * 1.014, h = len / 2;
+  for (let i = 0; i <= R; i++) for (let j = 0; j < S; j++) {
+    const f = j / S * TAU, q = i / R * (1 + wob * (Math.sin(f * 3 + seed) + 0.6 * Math.sin(f * 5 + seed * 2.3))), A = a + Math.cos(f) * q * wa, Z = z + Math.sin(f) * q * wz;
+    const over = Math.max(0, Math.abs(Z) - h), e = Math.min(1.5, over / r), c = Math.cos(e), s = Math.sin(e) * Math.sign(Z), nx = Math.sin(A) * c, ny = Math.cos(A) * c;
+    pos.push(nx * k, ny * k * ky, (over ? h * Math.sign(Z) : Z) + s * k); const L = Math.hypot(nx, ny / ky, s); nor.push(nx / L, ny / ky / L, s / L);
+    if (i) { const b = (i - 1) * S, d = i * S, n = (j + 1) % S; idx.push(b + j, b + n, d + j, b + n, d + n, d + j); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx);
+  // wind every face outwards
+  const v = (i) => new THREE.Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); const t = S * 4 * 6, [x, y, w] = [v(idx[t]), v(idx[t + 1]), v(idx[t + 2])], n0 = new THREE.Vector3(nor[idx[t] * 3], nor[idx[t] * 3 + 1], nor[idx[t] * 3 + 2]);
+  if (y.sub(x).cross(w.sub(x)).dot(n0) < 0) { for (let i = 0; i < idx.length; i += 3) { const m = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = m; } g.setIndex(idx); }
+  return g;
+}
+
 export function createPet(cfg) {
   const c = Object.assign({ kind: 'dog', breed: 'mutt', coat: 'honey', belly: 'cream', accent: 'charcoal', collar: 'terracotta', pattern: 'solid', ears: 'floppy', tail: 'wag', size: 1, seed: 1, acc: null }, cfg);
   const cat = c.kind === 'cat', B = (BREEDS[c.kind] || {})[c.breed] || {};
@@ -44,10 +62,14 @@ export function createPet(cfg) {
   part(body, capsule(br, bl, 8, 18), coat, { r: [Math.PI / 2, 0, 0], s: [1, 1, cat ? 0.95 : 1.05] });
   part(body, capsule(br * 0.86, bl * 0.86, 6, 14), P === 'calico' || P === 'tux' || P === 'corgi' ? white : belly, { p: [0, -br * 0.28, 0.02], r: [Math.PI / 2, 0, 0], s: [0.86, 1, 0.8] });
   // markings on the body
-  if (P === 'patch') part(body, sphere(br * 0.75, 14, 10), acc, { p: [br * 0.4, br * 0.55, -0.05], s: [1, 0.55, 1.3] });
-  if (P === 'saddle') part(body, sphere(br * 1.0, 16, 12), acc, { p: [0, br * 0.42, -bl * 0.1], s: [1.02, 0.62, 1.6] });
-  if (P === 'calico') { part(body, sphere(br * 0.7, 14, 10), acc, { p: [br * 0.45, br * 0.5, bl * 0.15], s: [1, 0.6, 1.2] }); part(body, sphere(br * 0.6, 14, 10), M('enamel', 'ink'), { p: [-br * 0.5, br * 0.45, -bl * 0.25], s: [1, 0.6, 1.3] }); }
-  if (P === 'tabby') for (let i = 0; i < 5; i++) part(body, torus(br * 1.01, 0.012, 4, 18, Math.PI), acc, { p: [0, 0, -bl * 0.55 + i * bl * 0.26], r: [0, Math.PI / 2, 0] });
+  const KY = cat ? 0.95 : 1.05, mark = (mat, a, z, wa, wz, wob, seed) => part(body, marking(br, bl, KY, a, z, wa, wz, wob, seed), mat, { cast: false });
+  mark(P === 'calico' || P === 'tux' || P === 'corgi' ? white : belly, Math.PI, 0, 0.85, bl * 0.5 + br * 0.75, 0.04, 1); // underside
+  if (P !== 'solid' || cat) mark(white, Math.PI, bl * 0.5 + br * 0.62, 1.15, br * 0.95, 0.05, 2.2); // and up over the chest
+  if (P !== 'solid' || cat) { const bib = group(body, { p: [0, 0, bl * 0.5], s: [br * 1.016, br * 1.016 * KY, br * 1.016], r: [0, 0, 0] }); part(bib, dome(1, 0, TAU, 0, Math.PI * 0.31, 32, 10), white, { r: [Math.PI / 2 + 0.12, 0, 0], cast: false }); }
+  if (P === 'patch') { mark(acc, 0.55, -bl * 0.12, 0.62, br * 0.85, 0.12, 1.3); mark(acc, -0.9, bl * 0.34, 0.36, br * 0.45, 0.12, 4); }
+  if (P === 'saddle') mark(acc, 0, -bl * 0.1, 1.15, bl * 0.5 + br * 0.25, 0.07, 0.4);
+  if (P === 'calico') { mark(acc, 0.75, bl * 0.2, 0.62, br * 0.75, 0.13, 0.7); mark(M('enamel', 'ink'), -0.7, -bl * 0.25, 0.6, br * 0.8, 0.13, 2.9); }
+  if (P === 'tabby') for (let i = 0; i < 5; i++) mark(acc, 0, -bl * 0.5 + i * bl * 0.24, 1.35 - (i % 2) * 0.25, br * 0.13, 0.03, i); // tapering stripes
   // chest ruff and collar
   part(body, sphere(br * 0.95, 14, 10), P === 'solid' && !cat ? coat : white, { p: [0, 0.02, bl * 0.5 + br * 0.15], s: [0.95, 1.05, 0.8] });
   if (B.ruff) for (let i = 0; i < 13; i++) { const a = (i / 13) * Math.PI * 2; part(body, sphere(br * 0.5, 10, 8), i % 3 ? coat : belly, { p: [Math.cos(a) * br * 1.0, br * 0.45 + Math.sin(a) * br * 0.95, bl * 0.5 + br * 0.3] }); }
@@ -55,16 +77,16 @@ export function createPet(cfg) {
   if (P === 'corgi') for (const s of [-1, 1]) part(body, sphere(br * 0.62, 12, 10), coat, { p: [s * br * 0.42, br * 0.15, -bl * 0.52 - br * 0.25], s: [1, 1, 1] }); // the famous round rump
   const neck = group(body, { p: [0, br * 0.55, bl * 0.5 + br * 0.3], name: 'neck' });
   const collarM = M('enamel', c.collar);
-  part(neck, torus(br * 0.7, 0.028, 8, 20), collarM, { r: [Math.PI / 2 - 0.5, 0, 0] });
-  part(neck, cyl(0.035, 0.035, 0.012, 14), brass, { p: [0, -br * 0.62, br * 0.38], r: [Math.PI / 2 - 0.4, 0, 0] });
-  if (c.acc === 'bell') part(neck, sphere(0.035, 12, 10), brass, { p: [0, -br * 0.72, br * 0.36] });
+  part(neck, torus(br * 0.86, 0.026, 10, 32), collarM, { r: [0.5 - Math.PI / 2, 0, 0] });
+  part(neck, torus(0.013, 0.004, 5, 12), brass, { p: [0, -br * 0.47, br * 0.98], cast: false }); part(neck, cyl(0.032, 0.032, 0.01, 22), brass, { p: [0, -br * 0.47 - 0.038, br * 1.0], r: [Math.PI / 2 - 0.12, 0, 0] });
+  if (c.acc === 'bell') part(neck, sphere(0.035, 16, 12), brass, { p: [0, -br * 0.47 - 0.04, br * 1.02] });
   if (c.acc === 'bandana') { const bd = part(neck, cone(br * 0.75, br * 1.1, 3), M('ceramic', c.collar), { p: [0, -br * 0.65, br * 0.3], r: [Math.PI + 0.5, 0, 0], s: [1.2, 1, 0.35] }); bd.rotation.y = Math.PI; }
-  if (c.acc === 'scarf') { part(neck, torus(br * 0.78, 0.055, 8, 22), M('ceramic', c.collar), { r: [Math.PI / 2 - 0.5, 0, 0] }); part(neck, capsule(0.045, br * 0.8, 4, 8), M('ceramic', c.collar), { p: [br * 0.45, -br * 0.75, br * 0.2], r: [0.3, 0, 0.3] }); }
+  if (c.acc === 'scarf') { part(neck, torus(br * 0.78, 0.055, 8, 26), M('ceramic', c.collar), { r: [0.5 - Math.PI / 2, 0, 0], s: 1.12 }); part(neck, capsule(0.045, br * 0.8, 4, 8), M('ceramic', c.collar), { p: [br * 0.45, -br * 0.75, br * 0.2], r: [0.3, 0, 0.3] }); }
   // head
   const hr = (cat ? 0.15 : 0.16) * (B.headK || 1);
   const head = group(neck, { p: [0, br * 0.85, br * 0.35], name: 'head' });
   part(head, sphere(hr, 20, 16), coat, { s: cat ? [1.08, 0.94, 0.98] : [1, 0.96, 1.02] });
-  if (P === 'mask' || P === 'points') part(head, sphere(hr * 0.72, 16, 12), acc, { p: [0, -hr * 0.12, hr * 0.42], s: [1.2, 0.95, 0.9] });
+  if (P === 'mask' || P === 'points') { const mk = group(head, { s: (cat ? [1.08, 0.94, 0.98] : [1, 0.96, 1.02]).map((v) => v * hr * 1.014) }); part(mk, dome(1, 0, TAU, 0, Math.PI * 0.31, 32, 10), acc, { r: [Math.PI / 2 + 0.2, 0, 0], cast: false }); }
   if (P === 'calico') part(head, sphere(hr * 0.75, 14, 10), acc, { p: [hr * 0.35, hr * 0.35, 0], s: [0.9, 0.8, 1] });
   if (P === 'tabby') for (const x of [-0.18, 0, 0.18]) part(head, capsule(0.007, hr * 0.22, 3, 6), acc, { p: [x * hr, hr * 0.62, hr * 0.68], r: [-0.6, 0, x * 2] });
   if (P === 'corgi' || P === 'saddle' || P === 'tux') part(head, capsule(hr * 0.13, hr * 0.7, 4, 8), white, { p: [0, hr * 0.35, hr * 0.85], r: [-0.25, 0, 0], s: [1, 1, 0.5] }); // white blaze
@@ -74,7 +96,7 @@ export function createPet(cfg) {
   if (cat) {
     for (const s of [-1, 1]) part(head, sphere(hr * 0.3, 12, 10), P === 'points' ? acc : belly, { p: [s * hr * 0.2, -hr * 0.3, hr * 0.78], s: [1, 0.8, 0.8] });
     part(head, sphere(hr * 0.12, 10, 8), M('ceramic', 'rose'), { p: [0, -hr * 0.12, hr * 0.98], s: [1.3, 0.8, 0.8] });
-    for (const s of [-1, 1]) for (let k = 0; k < 2; k++) part(head, cyl(0.004, 0.004, hr * (B.ruff ? 1.2 : 0.9), 4), M('ceramic', 'cream'), { p: [s * hr * 0.62, -hr * 0.28 + k * 0.03, hr * 0.7], r: [0, 0, Math.PI / 2 + s * (0.12 - k * 0.2)] });
+    for (const s of [-1, 1]) for (let k = 0; k < 2; k++) part(head, cyl(0.0024, 0.0024, hr * (B.ruff ? 1.2 : 0.9), 4), M('ceramic', 'cream'), { p: [s * hr * 0.62, -hr * 0.28 + k * 0.03, hr * 0.7], r: [0, 0, Math.PI / 2 + s * (0.12 - k * 0.2)] });
     if (B.ruff) for (const s of [-1, 1]) part(head, sphere(hr * 0.42, 12, 10), coat, { p: [s * hr * 0.78, -hr * 0.3, hr * 0.15], s: [0.8, 1, 1] }); // cheek fluff
   } else {
     const sk = B.snoutK || 1;

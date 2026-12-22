@@ -8,7 +8,7 @@ import { clamp, wrapAngle } from '../core/util.js';
 
 const DRIVERS = [
   { type: 'car', paint: 'terracotta', route: () => ROAD_POINTS.main.filter((q) => q[0] < 100), look: { bodyType: 'slim', faceType: 'oval', skinTone: 'bisque', hairStyle: 'swept', hairColor: 'rust', outfit: 'casual', primaryColor: 'sky', secondaryColor: 'cream', accentColor: 'mustard', seed: 401 } },
-  { type: 'van', paint: 'mustard', route: () => [...ROAD_POINTS.main.filter((q) => q[0] > -2 && q[0] < 2), ...ROAD_POINTS.harbor, ...ROAD_POINTS.lighthouse], look: { bodyType: 'sturdy', faceType: 'round', skinTone: 'honeySkin', hairStyle: 'crop', hairColor: 'ink', outfit: 'mechanic', primaryColor: 'teal', secondaryColor: 'cream', accentColor: 'terracotta', hat: 'cap', hatColor: 'teal', seed: 402 } },
+  { type: 'van', paint: 'mustard', route: () => [...ROAD_POINTS.harbor, ...ROAD_POINTS.lighthouse], look: { bodyType: 'sturdy', faceType: 'round', skinTone: 'honeySkin', hairStyle: 'crop', hairColor: 'ink', outfit: 'mechanic', primaryColor: 'teal', secondaryColor: 'cream', accentColor: 'terracotta', hat: 'cap', hatColor: 'teal', seed: 402 } },
 ];
 const KEEP_RIGHT = 1.7, CRUISE = 8.5;
 
@@ -38,7 +38,7 @@ export class Traffic {
     let w = P[t.i];
     if (Math.hypot(w.x - v.x, w.z - v.z) < 6) {
       t.i += t.dir;
-      if (t.i >= P.length || t.i < 0) { t.dir = -t.dir; t.i += 2 * t.dir; t.wait = 2.5; } // end of the road: pause, turn round
+      if (t.i >= P.length || t.i < 0) { t.dir = -t.dir; t.i += 2 * t.dir; t.wait = 2.5; t.uturn = { gear: 1, s: 0, t: 0 }; } // end of the road: pause, turn round
       w = P[t.i];
     }
     const prev = P[clamp(t.i - t.dir, 0, P.length - 1)], sx = w.x - prev.x, sz = w.z - prev.z, sl = Math.hypot(sx, sz) || 1;
@@ -64,6 +64,18 @@ export class Traffic {
     }
     if (Math.abs(v.speed) > 3) t.tries = 0;
     if (t.reverse > 0) { t.reverse -= dt; return { gas: 0, brake: 0.8, steerIn: -Math.sign(ang || 1) }; }
+    // the end of the road: shuffle round in a three-point turn and keep the wheels on the cobbles
+    if (t.uturn) {
+      const U = t.uturn; U.t += dt; if (!U.s) U.s = ang >= 0 ? 1 : -1;
+      if (Math.abs(ang) < 0.45 || U.t > 25) t.uturn = null;
+      else if (!blocked) {
+        const L = v.spec.hl + 0.2; let edge = 1e9; const ex = v.x + fx * L * U.gear, ez = v.z + fz * L * U.gear;
+        for (let i = Math.max(0, Math.min(t.i, t.i - t.dir) - 1); i < Math.min(P.length - 1, Math.max(t.i, t.i - t.dir) + 2); i++) { const a = P[i], b = P[i + 1], dx = b.x - a.x, dz = b.z - a.z, k = clamp(((ex - a.x) * dx + (ez - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1); edge = Math.min(edge, Math.hypot(ex - a.x - dx * k, ez - a.z - dz * k)); }
+        U.hold = Math.max(0, (U.hold || 0) - dt); if (edge > 2.9 && !U.hold) { U.gear = -U.gear; U.hold = 0.9; }
+        const sp = v.speed * U.gear; t.stuckT = 0; // (slow, on full lock)
+        return U.gear > 0 ? { gas: sp < 2.4 ? 0.5 : 0, brake: sp > 3.4 ? 0.4 : 0, steerIn: U.s } : { gas: 0, brake: sp < 2.2 ? 0.6 : 0, steerIn: -U.s };
+      }
+    }
     const turnK = clamp(1 - Math.abs(ang) / 1.2, 0.25, 1), want = CRUISE * turnK;
     const sp = v.speed;
     return { gas: blocked || sp > want ? 0 : 0.5, brake: blocked ? (sp > 0.6 ? 1 : 0) : sp > want + 2 ? 0.4 : 0, steerIn: clamp(ang * 2.2, -1, 1) };
