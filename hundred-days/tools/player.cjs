@@ -554,6 +554,7 @@ const inPage = function (cfg) {
         { const x = yield* music(); if (x !== 'later') continue; }
         { const x = yield* poke(); if (x !== 'later') continue; }
         { const x = yield* visit(); if (x !== 'later') continue; }
+        if (!late) { const x = yield* tops(); if (x !== 'later') continue; }
         { const x = yield* errand(); if (x !== 'later') continue; }
         if (!late) { const x = yield* chat(); if (x !== 'later') continue; }
         if (!late && D.winds < 1 && P.energy < cap * 0.75 && !P.rationed) { const x = yield* wind(); if (x === 'ok') continue; }
@@ -572,6 +573,16 @@ const inPage = function (cfg) {
     }
   }
 
+  /** Up on the roofs of her own accord: after the bird, or with Tamsin. */
+  let raced = 0;
+  function* tops() {
+    const H = G.high; if (!H || cfg.mode === 'careless' || !A.enabled || P.energy < 0.35) return 'later';
+    if (H.run?.perch && H.S.bird === 1 && !tired('bird')) { const r = yield* caper(); D.capers.push(`bird:${H.S.bird}`); note('caper', `bird ${H.S.bird} ${JSON.stringify(r)}`); if (H.S.bird !== 2) fail('bird', 'not caught'); return 'ok'; }
+    const t = C.c('tamsin'); if (raced < (cfg.mode === 'helpful' ? 3 : 2) && G.day >= 6 && !tired('tops') && t.awake && !t.busy && H.options(t, {}).length) {
+      const r = yield* talkTo(t); if (r !== 'ok') { fail('tops', r); return r; } if (!(yield* say(/^(You were on the roof|Over the tops)/))) { fail('tops', 'no option'); yield* leave(); return 'fail'; } yield* say(/^You’re on$/); raced++; const w0 = H.S.wins; yield* wait(2); let q = 0; while (!H.run?.mark && q++ < 200) yield; const c1 = yield* caper(); D.capers.push(`race:${H.S.wins > w0 ? 'won' : 'lost'}`); note('caper', `race ${H.S.wins > w0} ${JSON.stringify(c1)}`); yield* wait(2); return 'ok';
+    }
+    return 'later';
+  }
   /** The odd things there are to do in a room: one a day in each, for someone who looks about. */
   const poked = new Set();
   function* poke() {
