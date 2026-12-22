@@ -187,6 +187,7 @@ if (HL) {
       objective('Back to the pad'); HBS.extract = true; HBS.gannetLift = 0; SFX.rumble(3); } });
 }
 function hbTake(it) {
+  if (HBS.done) return; // the skiff's books are closed: a pick-up finishing now used to be on the card and never paid
   if (FF && window.flashTakeGuard && window.flashTakeGuard(it)) return; // a flash-forward can hold an item back (the cold open's clamped core)
   if (it.w && HBS.load + it.w > haulCap()) { hint(`Too heavy · ${HBS.load} + ${it.w} kg over ${haulCap()} · bank at the skiff, or ${KEY.use} with nothing near to drop something`, 4.5);
     if (!HBS.beats.heavy) { HBS.beats.heavy = 1; say('One point one g. My arms have opinions about this.'); } return; }
@@ -264,7 +265,7 @@ if (HL) MH.update = dt => {
     if (k < .6) shake(.05); if (k > 1.5 && !blockersFreed) { blockersFreed = true; const i = blockers.findIndex(b => b.x0 === 11 && b.z0 === -17.8); if (i >= 0) blockers.splice(i, 1); }
     if (s.position.y > 60) s.visible = false; }
   // extraction
-  if (S.extract && !S.done && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6) {
+  if (S.extract && !S.done && p.state !== 'use' && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6) {
     S.done = true; G.input = false; SFX.rumble(2.5);
     const { tug, con, mine } = hbPayout('harbor');
     say(L('SEALER~', 'Captain Sealer welcomes his convict home, alive, which is cheaper.'),

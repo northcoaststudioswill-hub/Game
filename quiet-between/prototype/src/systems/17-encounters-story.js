@@ -214,12 +214,12 @@ function bridgeScene() {
 }
 function endMission(quote, stats) {
   SAVE.countLog = [...(SAVE.countLog || []), { m: MD.sub, n: G.count }].slice(-40); saveGame();
-  G.phase = 'end'; $('end').hidden = false; document.querySelector('#end h2').textContent = MD.sub;
+  G.phase = 'end'; placeSaved(); $('end').hidden = false; document.querySelector('#end h2').textContent = MD.sub;
   $('endq').textContent = quote; $('endstats').textContent = stats;
   if (AC) { const t = AC.currentTime; for (const n of [38, 50, 57, 62, 65]) mNote(t + .1, mtof(n), 7, 'sine', .05, AU.musLP, 1.5); }
 }
 function endChapter() {
-  G.phase = 'end'; $('end').hidden = false;
+  G.phase = 'end'; placeSaved(); $('end').hidden = false;
   $('endq').textContent = 'In forty-one days Lowmarket will fall. And they\'ll put my name on it.';
   const s = Math.round(G.t - (G.t0 || 0)); /* game time, so the pause menu or a locked phone doesn't count */
   if (AC) { const t = AC.currentTime; for (const n of [38, 50, 57, 62, 65]) mNote(t + .1, mtof(n), 7, 'sine', .05, AU.musLP, 1.5); }

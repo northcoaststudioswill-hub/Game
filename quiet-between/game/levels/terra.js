@@ -85,7 +85,7 @@ MH.update = dt => {
           SAVE.loyal.derya = (SAVE.loyal.derya || 0) + 1; saveGame(); say(L('TENDER', 'North end of the hall. A condenser coil. Seventy hours.'), L('DERYA~', '...Why?'), L('TENDER', 'You know why.')); } },
       { text: 'Say nothing.', fn: () => say('I say nothing. On the Drop, nothing is the most common currency.') } ]); }
   if (TFS.doorOpen) TFS.door.position.y = damp(TFS.door.position.y, 5.2, 3, dt);
-  if (S.extract && !S.done && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done || G.enc.id !== 'machines')) {
+  if (S.extract && !S.done && p.state !== 'use' && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done || G.enc.id !== 'machines')) {
     S.done = true; G.input = false; SFX.rumble(2.5);
     const { tug, con, mine } = hbPayout('terra');
     say('The skiff lifts. Behind me the towers go back to waiting.',

@@ -108,7 +108,7 @@ MH.update = dt => {
   { const o = document.getElementById('obj'), left = Math.ceil((1 - LDS.tide) * (LDS.stormed ? 110 : 420)); if (o) { if (S.done || LDS.tide >= 1) delete o.dataset.wx; else o.dataset.wx = `high tide ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; } }
   // Miriam, inside the hall she worked in
   if (p.z < -52 && !LDS.beats.inside) { LDS.beats.inside = 1; say(L('MIRIAM', 'Record Hall. I had a desk like this. Smaller. Further from the sea.'), L('MIRIAM', 'Everything they wanted forgotten, they filed. Archivists are a dangerous profession, Commander. We keep things.')); }
-  if (S.extract && !S.done && p.z > -5.5 && Math.hypot(p.x, p.z + 1) < 3.8) {
+  if (S.extract && !S.done && p.state !== 'use' && p.z > -5.5 && Math.hypot(p.x, p.z + 1) < 3.8) {
     S.done = true; G.input = false; SFX.rumble(2.5);
     const { tug, con, mine } = hbPayout('landing'); SAVE.landing = 1; saveGame();
     { const n = S.got.filter(i => i.kind === 'core').length; say(`The skiff lifts out of the storm with a Charter, ${n ? ['', 'one archive core', 'two archive cores'][n] || n + ' archive cores' : 'nothing else'}, and one empty seat.`,

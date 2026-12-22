@@ -267,11 +267,11 @@ if (RN) MH.update = dt => {
   rivalTick(dt);
   if (RNS.boss && RNS.boss.alive && RNS.bossDef && !RNS.bossHalf && RNS.boss.hp < RNS.boss.T.hp * .5) { RNS.bossHalf = true; const BB = RNS.bossDef; say(BB.who ? L(BB.who, BB.half) : BB.half); for (let i = 0; i < 2; i++) RNS.spawn && RNS.spawn(i); }
   if (RNS.secret && !RNS.secret.open) { const d = Math.hypot(p.x - RNS.secret.x, p.z - RNS.secret.z); RNS.secret.glint.material.opacity = SAVE.scanner || d < 6 || (hasCrew('NOOR') && crewLvl('NOOR') >= 2) || (hasCrew('MIRIAM') && crewLvl('MIRIAM') >= 2) ? .5 + .4 * Math.sin(G.t * 5) : 0; } else if (RNS.secret) RNS.secret.glint.material.opacity = 0;
-  if (S.extract && !S.done && !RNS.pushAsked && !C_daily() && WXF.state !== 'here' && WXF.state !== 'gone' && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done)) { RNS.pushAsked = true; G.input = false;
+  if (S.extract && !S.done && p.state !== 'use' && !RNS.pushAsked && !C_daily() && WXF.state !== 'here' && WXF.state !== 'gone' && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done)) { RNS.pushAsked = true; G.input = false;
     choose(`The core's aboard. Filter ${Math.round(S.filter * 100)}%. Lift now, or one more room?`, [{ text: 'Lift now. Bank what you\'ve got.', fn: () => {} }, { text: 'One more room: the deep store. Better salvage, faster filter drain, and they\'ll come back.', fn: oneMoreRoom }]); return; }
   for (const e of enemies) if (e.T.charger) chargeAI(e, dt);
   const atRing2 = (SAVE.tug || {}).skiff && Math.hypot(p.x, p.z + 38) < 3;
-  if (S.extract && !S.done && ((p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6) || atRing2) && (!G.enc || G.enc.done)) {
+  if (S.extract && !S.done && p.state !== 'use' && ((p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6) || atRing2) && (!G.enc || G.enc.done)) {
     S.done = true; G.input = false; SFX.rumble(2.5); if (atRing2) HBS.skiff.position.set(-1.8, 0, -38);
     const C = RNS.c, time = Math.round(G.t - (HBS.landT || 0)); // game time from touchdown, fair on slow phones
     if (!C.daily && !C.label) SAVE.runs = (SAVE.runs || 0) + 1; const { tug, con, mine } = hbPayout(C.daily ? 'daily' : 'run');
