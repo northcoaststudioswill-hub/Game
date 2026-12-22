@@ -13,7 +13,7 @@ export class Parts {
   constructor(space) { this.k = new Kit(); this.k.rng = space.rng; this.k.chunk = 'dyn'; this.k.cast = false; this.k.glow = LAMP; this.o = space.o; this.at = new Map(); this.key = null; }
   add(id, fn) { const k = this.k, a = k.bins.get('dyn')?.ni || 0; k.at(this.o.x, 0, this.o.z, 0, () => fn(k)); this.at.set(id, [a, k.bins.get('dyn').ni]); }
   flush(group, mats) {
-    const g = this.k.geometry(this.k.bins.get('dyn')); this.all = g.index.array; this.mesh = new THREE.Mesh(g, mats.plain);
+    const g = this.k.geometry(this.k.bins.get('dyn')); this.all = g.index.array; for (const [i, [x, y]] of this.at) this.at.set(i, [this.all.length - y, this.all.length - x]); /* the kit lists triangles last to first */ this.mesh = new THREE.Mesh(g, mats.plain);
     this.mesh.name = 'parts'; this.mesh.matrixAutoUpdate = false; this.mesh.receiveShadow = true; this.mesh.visible = false; group.add(this.mesh); this.k = null;
   }
   show(ids) {

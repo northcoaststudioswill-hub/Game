@@ -224,7 +224,7 @@ export class LampRun {
     P.body.overlay('point', 0.12); clearTimeout(this._armT); this._armT = setTimeout(() => { if (P.body.anim.overlay?.name === 'point') P.body.overlay(null, 0.3); }, 650);
     G.rumble(0.15, 0.45, 160);
     const n = T.lit.length, N = T.route.length, S = G.sound;
-    S.kindle(n);
+    S.kindle(n); if (G.courier) { const R = G.courier.round; R.stride = Math.min(5, R.stride + 1); R.t = R.full = 14; } // each one puts her more in step
     if (n === N) this._finish('full');
     else G.toast(['The wick catches.', 'It takes. The street comes back.', 'Another one. Keep going.', 'Someone at a window looks up.', 'Nearly round.'][Math.min(4, n === N - 1 ? 4 : n - 1)]);
   }
