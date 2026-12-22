@@ -507,7 +507,7 @@ function swBuild(K,dw,L){const w=L.w||1,c=dw.c,c2=shade(c,1.22),st=dw.s||'#fffff
 function kitSkate(f,dr){const K=kitF(f);draw(K.skate,dr);
  if(!KITBL){let b=new MB();b.box(0,-4.36,.45,.34,.52,5.5,'#9aa6b8','#ffffff');b.box(0,-4.36,3.1,.34,.35,.6,'#9aa6b8');KITBL=b.done();b=new MB();b.box(0,-4.25,.45,.8,1,5.9,'#ffffff','#ffffff');KITGD=b.done()}
  if(f.kit===2)draw(KITGD,dr||{c:K.gc});else draw(KITBL,dr||{spec:1.4,shin:120,rim:.3})}
-function kitGlove(f,dr){draw(kitF(f).glove,dr)}
+function kitGlove(f,dr){if(f.bare)return;draw(kitF(f).glove,dr)}
 /* goalie gear, hung on the bones: leg pads on the shins, thigh guards, the catching glove and the blocker */
 const GKW=[.97,.97,1];
 function gkGear(k,f,dr){const c=dr||{c:GKW},tc=dr||{c:hex(f.ch.col||'#888888')};mPush();

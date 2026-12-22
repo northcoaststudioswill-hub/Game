@@ -10,6 +10,15 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.78 — hits you can feel
+- **A check stops the man who throws it.** He used to keep driving for a quarter of a second after it landed and ride along with whoever he hit, ending up stood on top of him. Now he plants, drives up through him and rocks back on his heels, and the other man goes.
+- **Getting hit has a direction and a size.** From the front you fold over it, from behind your head snaps back, from the side you bend round the shoulder. Hard ones take you off your feet. Nobody ends up inside anybody.
+- **YARD SALE.** About once every seven minutes of play a hit is big enough that the stick and gloves go flying. They lie there till he gets up.
+- **Pokes are a lunge** down the length of the stick, with chips off the blades when it lands. The man who loses it gets his stick knocked aside and looks round for the puck.
+- Hits happen as often as they did (about 3 knockdowns a minute between computer skaters) and win rates haven't moved.
+
+Checked on the test rig, filmed frame by frame, and `h78.js`.
+
 ## v0.77 — somebody go and get it
 - **Computer skaters go for loose pucks again.** Since v0.69 the man picked to go was told to keep his spacing between decisions, so he got pushed off the puck he was going for. In simulated all-computer games about a quarter of live play was a puck nobody touched, once for three and a half minutes. It's now next to none, and shots went from about 6 a minute to 8 to 10. Checkers close on the carrier properly too.
 - Still no bunching: two men from the same side on the puck 1% of the time or less, over hours of play.
