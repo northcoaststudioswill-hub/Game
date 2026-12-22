@@ -33,7 +33,7 @@ Each page is self-contained. Open it in a browser (it needs internet for fonts a
 - Rescue: lead up to 3 plus family, point people the way, calm the panicking, push through crowds (remembered later).
 - Noor's behavior varies by run: waits, flees, or goes looking for Ezra.
 - The sinking is an Ithari extremist bombing. Everyone aboard knows it. Rafael the cook is Ithari, aboard on forged credentials; found out later.
-- Ezra never dies. He always reaches the island. In the slice you can respawn at the last stair.
+- In this slice Ezra can die, and how the night ends depends on where he is: sealed in below he drowns; near a breach, an air gap, a stair or the open deck he may get out. The wider game still needs him to reach the island.
 
 ### Set pieces and failure (latest round)
 - **Capsized ballroom** (nights when she rolls): late in the sinking she goes over with you on the boat deck. You come to on the ballroom ceiling. The dome is a hole under your feet with the sea coming up through it, the tables hang overhead, and the doors are 4.6 m up the forward wall. Under the doors, hold E: you boost Noor (or any adult with you), the others are lifted up to her, then she pulls you up. Alone, you tread water until it lifts you to the sill, and treading costs breath. A table tears loose overhead on the way. Test hook: `__api.capsize()`.

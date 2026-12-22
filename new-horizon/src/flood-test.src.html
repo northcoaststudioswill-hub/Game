@@ -10612,6 +10612,286 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       for (var v = 0; v < 4; v++) { o.y.push(pa[q * 12 + v * 3 + 1]); o.dry.push(la[q * 12 + v * 3 + 2]); o.fx += la[q * 12 + v * 3] / 4; o.fz += la[q * 12 + v * 3 + 1] / 4; o.churn = Math.max(o.churn, fa[q * 8 + v * 2]); } return o; },
     cost: function (dk) { var t0 = performance.now(); for (var i = 0; i < 100; i++) w2Sheet(dk || G.ezra.deck, G.t, 0); return (performance.now() - t0) / 100; } };
   // ================= end THE WATER'S LOOK =================
+  // ================= WAYS OUT (agent/waysout): how a night ends for Ezra, by where he is =================
+  // He can die. Whether he does is decided by the place and the state he is in, never by a hidden roll:
+  //   1. GOING UNDER. When his air runs out he is not dead at once: he has the last of it, a few seconds (fewer if he
+  //      is cold or carrying someone, fewer each time it happens in a night). The ship is searched for a way he could
+  //      still reach along the passages: air under the ceiling (the high side of a listing deck, a pocket), a
+  //      stairwell with air on the deck above, a hole a bomb tore in the hull. If there is one, its light shows
+  //      through the dark and he can swim for it; the sight closes in as the air goes. Air or a stair puts him back
+  //      in the night, coughing. A hull hole puts him in the sea and ends the night there. No way within reach, or
+  //      not reached in time: he dies, and the sheet says where and how far short.
+  //   2. THE NIGHT'S OWN EVENTS. A bomb that opens the hull on his deck while he is under water with no air draws him
+  //      along the passages toward the hole for a few seconds (woBlast). A wall blown out or a door that fails opens
+  //      new routes; the search is run again twice a second, and a way that appears buys a little more time, once.
+  //   3. GOING DOWN WITH HER. At the plunge his place decides: the open boat deck floats him free; under the broken
+  //      dome he is lifted out; in a deckhouse he is thrown out through the door only if it is close; beside the
+  //      davits of a boat that has gone, the falls take him down first; below decks only a stair to the open deck or
+  //      a hull hole close by lets the escaping air carry him out.
+  //   4. IN THE SEA cold is the killer (G.warm, what the water already took from him tonight). Someone he helped who
+  //      is in a boat makes it come back for him; failing that, wreckage to hold (the ship has broken or gone); failing
+  //      that he is alone. Each needs more warmth left than the one before.
+  // Calm test nights (nh.testSink) keep the old endings unless nh.testWays=1. Nothing here runs in a normal frame
+  // beyond two early returns. Test hook: window.__ways.
+  var WO = { test: false, on: null, s: null, n: 0, end: null, pl: null, pull: null, auto: false, inClimb: null, g: null, near: [], failStair: null, boat: null, raft: null, last: null,
+    AIR: 6.5, AIR_NONE: 3.5, REACH: 14, v: new THREE.Vector3(), v2: new THREE.Vector3() };
+  try { WO.test = localStorage.getItem('nh.testWays') === '1'; } catch (e) {}
+  function woOn() { return !TUT && (WO.on != null ? WO.on : (!RUN.forced || WO.test)); }
+  function woReset() { WO.g = G; WO.s = null; WO.n = 0; WO.end = null; WO.pl = null; WO.pull = null; WO.near = []; WO.failStair = null; WO.last = null; woVis(0, null);
+    if (WO.boat && WO.boat.parent) WO.boat.parent.remove(WO.boat); if (WO.raft && WO.raft.parent) WO.raft.parent.remove(WO.raft); }
+  function woDom() { if (WO.dark) return; var d = document.createElement('div'), g = document.createElement('div'); d.id = 'woDark'; g.id = 'woGlow';
+    d.style.cssText = 'position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0';
+    g.style.cssText = 'position:fixed;left:0;top:0;width:56vmin;height:56vmin;margin:-28vmin 0 0 -28vmin;z-index:3;pointer-events:none;opacity:0;border-radius:50%;mix-blend-mode:screen';
+    document.body.appendChild(d); document.body.appendChild(g); WO.dark = d; WO.glow = g; }
+  // the sight closing in (k: 0 clear .. 1 black) and the light of the way out (way, or null)
+  function woVis(k, way) {
+    if (!WO.dark) { if (!k) return; woDom(); } var d = WO.dark, g = WO.glow;
+    if (k <= 0) { d.style.opacity = 0; g.style.opacity = 0; return; }
+    var r = 62 - 50 * k; d.style.opacity = Math.min(1, 0.35 + k * 0.9); d.style.background = 'radial-gradient(ellipse at center, rgba(0,0,0,' + (0.2 + k * 0.75).toFixed(2) + ') 0%, rgba(0,2,4,.9) ' + r.toFixed(0) + '%, #000 ' + (r + 26).toFixed(0) + '%)';
+    if (!way || !WO.s) { g.style.opacity = 0; return; }
+    var S = WO.s, E = G.ezra, D = DECKS[E.deck], a = S.anchor || [way.x, way.z], dist = Math.hypot(way.x - E.x, way.z - E.z);
+    WO.v.set(a[0], way.kind === 'air' ? D.H - 0.15 : way.kind === 'stair' ? 1.5 : 0.9, a[1]); D.group.localToWorld(WO.v); WO.v2.copy(WO.v).applyMatrix4(camera.matrixWorldInverse); var behind = WO.v2.z > -0.1; WO.v.project(camera);
+    var sx = WO.v.x, sy = WO.v.y; if (behind) { var l = Math.hypot(sx, sy) || 1; sx = -sx / l * 1.1; sy = -sy / l * 0.2 - 0.2; } sx = Math.max(-0.92, Math.min(0.92, sx)); sy = Math.max(-0.8, Math.min(0.85, sy));
+    var col = way.kind === 'hull' ? ['200,235,255', '90,170,215'] : way.kind === 'stair' ? ['255,232,190', '220,160,90'] : ['235,250,255', '150,205,220'], near = Math.max(0, 1 - dist / WO.REACH), sc = 0.55 + near * 1.1, fl = 0.86 + 0.14 * Math.sin(S.t * 9);
+    g.style.background = 'radial-gradient(circle, rgba(' + col[0] + ',.95) 0%, rgba(' + col[1] + ',.5) 20%, rgba(' + col[1] + ',0) 62%)';
+    g.style.transform = 'translate(' + ((sx * 0.5 + 0.5) * window.innerWidth).toFixed(0) + 'px,' + ((0.5 - sy * 0.5) * window.innerHeight).toFixed(0) + 'px) scale(' + sc.toFixed(2) + ')';
+    g.style.opacity = ((0.45 + near * 0.55) * fl * (behind ? 0.5 : 1)).toFixed(2);
+  }
+  function woCell(D, x, z) { var c = cellOf(x, z); if (D.lab[c] !== 0 && !(D.blocked && D.blocked[c])) return c; for (var r = 1; r < 7; r++) for (var a = 0; a < 8; a++) { var c2 = cellOf(x + Math.cos(a * 0.785) * r * CS, z + Math.sin(a * 0.785) * r * CS); if (D.lab[c2] !== 0 && !(D.blocked && D.blocked[c2])) return c2; } return -1; }
+  // the cell nearest a point that he can actually get to (F: steps from where he is); a fire or wreckage may sit on the point itself
+  function woNear(D, F, x, z, rad) { var best = -1, bd = rad * rad, i0 = Math.floor((x - rad) / CS), i1 = Math.floor((x + rad) / CS), j0 = Math.floor((z - rad) / CS), j1 = Math.floor((z + rad) / CS), i, j, c, dx, dz;
+    for (j = Math.max(0, j0); j <= Math.min(GH - 1, j1); j++) for (i = Math.max(0, i0); i <= Math.min(GW - 1, i1); i++) { c = i + j * GW; if (F[c] < 0) continue; dx = (i + 0.5) * CS - x; dz = (j + 0.5) * CS - z; if (dx * dx + dz * dz < bd) { bd = dx * dx + dz * dz; best = c; } } return best; }
+  function woRoom(dk, x, z) { var r = roomName(dk, x, z); return /^the |^Cabin|^Suite/.test(r) ? r : 'the ' + r.charAt(0).toLowerCase() + r.slice(1); }
+  // every way out of the water he could swim to from here, nearest first: { kind: 'air' | 'stair' | 'hull', x, z, d (metres along the passages) }
+  function woWays(dk, x, z, reach) {
+    var D = DECKS[dk], c0 = woCell(D, x, z), out = [], up = upFrom(dk); if (c0 < 0) return out; var F = bfs(D, [c0]); out.F = F;
+    function add(kind, wx, wz, ex) { var c = woNear(D, F, wx, wz, kind === 'hull' ? 2.2 : 1.2); if (c < 0) return; var w = { kind: kind, x: (c % GW + 0.5) * CS, z: (((c / GW) | 0) + 0.5) * CS, c: c, d: F[c] * CS }, k; if (ex) for (k in ex) w[k] = ex[k]; out.push(w); }
+    WX.pools.forEach(function (p) { if (p.dk === dk && p.kind === 'breach') add('hull', (p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2); });
+    if (up) stairsOn(dk).forEach(function (s) { if (s.locked || !stairGoesUp(s, dk) || WO.failStair === s.id) return; var p = s.at[dk], q = s.at[up]; if (up !== 'A' && floodAir(up, q[0], q[1]) < 0.35) return; add('stair', p[0], p[1], { s: s, up: up }); });
+    AIRS.forEach(function (a) { if (a.dk === dk) add('air', a.x, a.z, { pocket: 1 }); });
+    var best = null, R = (reach || WO.REACH) / CS;
+    for (var cz = 0; cz < GH; cz += 2) for (var cx = 0; cx < GW; cx += 2) { var ci = cx + cz * GW, f = F[ci]; if (f < 0 || f > R || (best && f >= best.f)) continue; if (floodAir(dk, (cx + 0.5) * CS, (cz + 0.5) * CS) > 0.2) best = { f: f, x: (cx + 0.5) * CS, z: (cz + 0.5) * CS }; }
+    if (best) add('air', best.x, best.z);
+    out.sort(function (a, b) { return a.d + (a.kind === 'hull' ? 3 : 0) - b.d - (b.kind === 'hull' ? 3 : 0); });
+    return out;
+  }
+  function woName(w) { return w.kind === 'hull' ? 'the hole in the hull' : w.kind === 'stair' ? 'the ' + w.s.name.toLowerCase() : w.pocket ? 'an air pocket' : 'air under the ceiling'; }
+  function woScan(first) {
+    var S = WO.s, E = G.ezra, D = DECKS[E.deck], ws = woWays(E.deck, E.x, E.z).filter(function (w) { return w.d <= WO.REACH; }), w = ws[0] || null; S.scanT = 0.5;
+    if (w && (!S.way || S.way.c !== w.c || S.way.kind !== w.kind)) S.F = bfs(D, [w.c]);
+    if (w && !S.way && !first && !S.bonus) { S.bonus = true; S.air += 3 * S.k; think(w.kind === 'hull' ? 'Light. There was no light there before.' : 'Something gave. There is a way.', true); }
+    if (w) S.had = { kind: w.kind, name: woName(w) }; S.way = w; if (!w) S.F = null;
+  }
+  function woBegin() {
+    var E = G.ezra; WO.n++;
+    var k = Math.max(0.45, 1 - 0.25 * (WO.n - 1)) * (0.6 + 0.4 * Math.min(1, G.warm * 2)) * (ezLoad(E) ? 0.75 : 1) * (EASY() ? 1.4 : 1);
+    var S = WO.s = { t: 0, air: 0, air0: 0, k: k, way: null, F: null, scanT: 0, bonus: false, dk: E.deck, had: null, anchor: null, pulled: false };
+    woScan(true); S.air = S.air0 = (S.way ? WO.AIR : WO.AIR_NONE) * k; G.breath = 0.02; buzz([80, 60, 80]);
+    think(!S.way ? 'No air. No- which way. WHICH WAY.' : S.way.kind === 'hull' ? 'Light. Through the hull. Go for the light.' : S.way.kind === 'stair' ? 'The stairwell. Light up there. Kick.' : S.way.d < 1.5 ? 'Up. Air is right there. UP.' : 'Air. Under the ceiling, the high side. Go.', true);
+  }
+  function woEnd() { WO.s = null; woVis(0, null); }
+  function woDie() {
+    var S = WO.s, E = G.ezra, pl = woRoom(E.deck, E.x, E.z), dk = deckShort(E.deck), w = S.way, left = w ? Math.max(1, Math.round(S.F && S.F[cellOf(E.x, E.z)] >= 0 ? S.F[cellOf(E.x, E.z)] * CS : Math.hypot(w.x - E.x, w.z - E.z))) : 0;
+    WO.end = { kind: w ? 'short' : 'sealed', h1: 'The water took you', dk: E.deck, left: left,
+      text: w ? 'You ran out of air in ' + pl + ' on the ' + dk + ', ' + left + (left === 1 ? ' metre' : ' metres') + ' short of ' + woName(w) + '. ' + (w.kind === 'hull' ? 'You could see the light through it.' : w.kind === 'stair' ? 'You could see the light at the top.' : 'You could see it shining.')
+        : 'You ran out of air in ' + pl + ' on the ' + dk + ', with the water at the ceiling. ' + (S.had ? 'The way to ' + S.had.name + ' closed before you got there.' : 'There was no air, no stair and no hole in the hull anywhere you could have reached.') };
+    WO.s = null; woVis(1, null); blackout0wo();
+  }
+  function woSaved(kind, w) {
+    var S = WO.s, E = G.ezra, dk = deckShort(S.dk); woEnd(); G.breath = Math.max(G.breath, 0.3); E.coughT = 2.8; coughSnd(); gasp(); try { nearMiss(); } catch (e) {}
+    WO.near.push(kind === 'stair' ? 'You ran out of air on the ' + dk + ' and came up the ' + w.s.name.toLowerCase() + ' on the last of it.' : S.pulled ? 'You ran out of air on the ' + dk + '. A blast moved the water and it carried you to air.' : 'You ran out of air on the ' + dk + ' and found some under the ceiling' + (w && w.d > 2 ? ', ' + Math.round(w.d) + ' metres away.' : '.'));
+    WO.last = { kind: kind, t: G.t };
+    think(kind === 'stair' ? '*coughing* Up. I\'m up. I\'m up.' : ['*gasps* Air. An inch of it. Enough.', '*coughing* That was it. That was nearly it.'][Math.floor(Math.random() * 2)], true);
+  }
+  function woThrough(w) {
+    var S = WO.s, E = G.ezra;
+    if (w.kind === 'stair') { var group = G.followers.filter(function (f) { return dist(f, E) < 7; }); G.ents.forEach(function (c) { if (c.state === 'tag' && group.indexOf(leaderOf(c)) >= 0 && dist(c, E) < 9) group.push(c); });
+      woSaved('stair', w); finishDeckChange(w.s, 1, w.up, group); splash(E.deck, E.x, E.z, 16, 1.1); return; }
+    // out through the hull: the night ends in the sea
+    var blast = !!(w.blast || (S && S.pulled) || (WO.pull && WO.pull.dk === E.deck)), dk = E.deck; // the hole opened while he was drowning: it was the blast that got him out woEnd(); WO.pull = null; G.over = true; G.running = false; flash(0.18); splash(dk, w.x, w.z, 30, 1.8);
+    var fam = ['noor', 'ila'].map(function (id) { var e = G.byId[id]; return e && alive(e) && (G.followers.indexOf(e) >= 0 || (e.state === 'tag' && G.followers.indexOf(leaderOf(e)) >= 0)) ? e.name.split(' ')[0] : null; }).filter(Boolean);
+    var R = woSea(blast ? 'blast' : 'hull', 0.15, { dk: dk, side: w.z < 10 ? -1 : 1 }); if (fam.length) R.text += ' ' + fam.join(' and ') + (fam.length > 1 ? ' were' : ' was') + ' still inside the ship.'; woAdrift(R);
+  }
+  // a bomb has just gone off (called after blowBomb): if it opened the hull on his deck, the water in a drowned space goes that way
+  function woBlast(b) {
+    if (!woOn() || !G.running || !b) return;
+    // a fire the blast lit in water over a man's head is out at once (it would otherwise stand in the passage like a wall)
+    BLAST_FIRES.forEach(function (F) { if (F.dk === b.dk && Math.hypot(F.x - b.x, F.z - b.z) < 1.6 && depthAt(F.dk, F.x, G.t, F.z) > 2.4) F.t = Math.max(F.t, F.life + 9); }); try { blastFireTick(0.001); } catch (e) {}
+    if (b.dk !== G.ezra.deck) return; var D = DECKS[b.dk], hole = null;
+    WX.pools.forEach(function (p) { if (p.dk === b.dk && p.kind === 'breach' && Math.abs((p.x0 + p.x1) / 2 - b.x) < 1 && Math.abs((p.z0 + p.z1) / 2 - b.z) < 4) hole = p; });
+    if (WO.s) WO.s.scanT = 0; if (!hole) return; var E = G.ezra, ce = woCell(D, E.x, E.z), c = ce < 0 ? -1 : woNear(D, bfs(D, [ce]), b.x, b.z, 2.2); if (c < 0) return;
+    WO.pull = { dk: b.dk, x: (c % GW + 0.5) * CS, z: (((c / GW) | 0) + 0.5) * CS, F: bfs(D, [c]), t: 5, took: false };
+  }
+  function woPullTick(dt) {
+    var P = WO.pull, E = G.ezra; P.t -= dt; if (P.t <= 0 || E.deck !== P.dk || !G.running) { WO.pull = null; return; }
+    if (!(EZ.afloat && (EZ.forced || WO.s))) return; // only a man under water with no air above him is taken
+    var f = P.F[cellOf(E.x, E.z)]; if (f < 0 || f * CS > 12) return; var tg = f <= 3 ? [P.x, P.z] : flowTarget(DECKS[P.dk], P.F, E.x, E.z); if (!tg) return;
+    var dx = tg[0] - E.x, dz = tg[1] - E.z, l = Math.hypot(dx, dz) || 1, v = 3.4 * Math.min(1, P.t / 1.5); E.x += dx / l * v * dt; E.z += dz / l * v * dt; collide(E);
+    if (!P.took) { P.took = true; G.shake = Math.max(G.shake, 0.8); think('The water is GOING somewhere. Go with it.', true); } if (WO.s) WO.s.pulled = true;
+    if ((WO.s || G.breath < 0.35) && Math.hypot(E.x - P.x, E.z - P.z) < 2.3) woThrough({ kind: 'hull', x: P.x, z: P.z, blast: true }); // with air still in him he is only dragged up against it
+  }
+  function woStep(D, F, x, z, w) { var c = cellOf(x, z), f = F[c], best = c, bd = f, ns = [c + 1, c - 1, c + GW, c - GW], k, n; if (f < 0) return [w.x, w.z]; if (f <= 1) return [w.x, w.z];
+    for (k = 0; k < 4; k++) { n = ns[k]; if (n >= 0 && n < GW * GH && canStep(D, c, n) && F[n] >= 0 && F[n] < bd) { bd = F[n]; best = n; } } return [(best % GW + 0.5) * CS, (((best / GW) | 0) + 0.5) * CS]; }
+  function woPre(dt) {
+    if (WO.g !== G) woReset(); if (WO.pull) woPullTick(dt); var S = WO.s; if (!S || !G.running) return;
+    G.breath = Math.max(G.breath, 0.02);
+    if (WO.auto && S.way && S.F && !(EZ.tumble > 0)) { var E = G.ezra, a = woStep(DECKS[E.deck], S.F, E.x, E.z, S.way), dx = a[0] - E.x, dz = a[1] - E.z, l = Math.hypot(dx, dz), v = ezSwimSpd(E); if (l > 0.05) { E.x += dx / l * Math.min(l, v * dt); E.z += dz / l * Math.min(l, v * dt); collide(E); } }
+  }
+  function woPost(dt) {
+    var S = WO.s; if (!S) return; var E = G.ezra;
+    if (!G.running || G.over || G.cine || E.deck !== S.dk) { woEnd(); return; }
+    S.t += dt; S.air -= dt;
+    // saved only by air that is really there: being thrown about by a surge or a blast in a drowned passage is not breathing
+    var realAir = floodAir(E.deck, E.x, E.z) > SWIM.gapNoAir || airPocket();
+    if (!realAir) G.breath = Math.min(G.breath, 0.05); else if (!EZ.under && G.breath > 0.1) { woSaved('air', S.way); return; }
+    if ((S.scanT -= dt) <= 0) woScan(false);
+    var w = S.way; S.anchor = null;
+    if (w) { var c = cellOf(E.x, E.z), f = S.F ? S.F[c] : -1, a = [E.x, E.z], i; if (f >= 0 && f > 5) { for (i = 0; i < 3; i++) a = flowTarget(DECKS[E.deck], S.F, a[0], a[1]) || a; } else a = [w.x, w.z]; S.anchor = a;
+      if (w.kind !== 'air' && f >= 0 && f * CS < 3.1 && Math.hypot(E.x - w.x, E.z - w.z) < (w.kind === 'hull' ? 2.3 : 1.25)) { woThrough(w); return; } } // (the blast's own wreckage lies by the hole: near is through)
+    if (S.air <= 0) { woDie(); return; }
+    woVis(Math.max(0, Math.min(1, 1 - S.air / Math.max(S.air0, S.air))) * 0.9 + 0.1, w);
+  }
+  // a hole in the hull is not an air pocket: where the deck's own water is at the ceiling, the shallow new pool a breach starts with gives no air
+  var woAir0 = airPocket; airPocket = function () { var r = woAir0(); if (!r || !woOn()) return r; var E = G.ezra, p; if (airAt(E.deck, E.x, E.z)) return r; p = poolAt(E.deck, E.x, E.z); return p && p.kind === 'breach' && floodAir(E.deck, E.x, E.z) < SWIM.gapNoAir ? false : r; };
+  var woUpdate0 = update; update = function (dt) { if (WO.s || WO.pull || WO.g !== G) woPre(dt); woUpdate0(dt); if (WO.s) woPost(dt); };
+  var blackout0wo = blackout; blackout = function () {
+    if (!woOn() || G.capDied) return blackout0wo();
+    var C = WO.inClimb, E = G.ezra;
+    if (C) { // the drowned stairwell: nearly at the top, the last kick carries him out of it; lower down it does not
+      var up = C.to, q = C.s.at[up], air = up === 'A' || floodAir(up, q[0], q[1]) > 0.35;
+      if (C.k > 0.72 && air) { G.breath = 0.25; WO.g = G; WO.near.push('Your air ran out in the ' + C.s.name.toLowerCase() + ' with the top in reach. The last kick took you out of the water.'); WO.last = { kind: 'stairtop', t: G.t }; finishDeckChange(C.s, 1, C.to, C.group); E.coughT = 2.8; coughSnd(); gasp(); think('*coughing* The top. I\'m at the top.', true); return; }
+      WO.end = { kind: 'stairwell', h1: 'The water took you', text: 'You ran out of air in the ' + C.s.name.toLowerCase() + ', under water between the ' + deckShort(C.from) + ' and the ' + deckShort(C.to) + ', ' + (C.k > 0.45 ? 'a few strokes short of the top.' : 'not yet half way up.') + (air ? '' : ' There was no air at the top either.') };
+      return blackout0wo();
+    }
+    if (WO.s) { G.breath = 0.02; return; }
+    if (!G.running || G.cine) return blackout0wo();
+    if (WO.g !== G) woReset(); woBegin();
+  };
+  var woClimb0 = climbTick; climbTick = function (dt) { var c = G.climb; WO.inClimb = c && c.swim ? c : null; try { woClimb0(dt); } finally { WO.inClimb = null; } };
+  var woBlow0 = blowBomb; blowBomb = function (b) { var was = b && b.gone; woBlow0(b); if (b && b.gone && !was) try { woBlast(b); } catch (e) {} };
+  // ---- the end sheets say how
+  var woNight0 = newNightSheet; newNightSheet = function () {
+    woNight0(); var e = WO.end; if (!e) return; try { var sh = $('resultSheet'), h = sh.querySelector('h1'), p = sh.querySelector('p.lead'), fam = (p.textContent.match(/ [A-Z][a-z]+( and [A-Z][a-z]+)? (was|were) still with you\./) || [''])[0]; h.textContent = e.h1; p.textContent = e.text + fam; if (WO.near.length) p.insertAdjacentHTML('afterend', '<p class="note" style="color:var(--muted)">Earlier tonight: ' + WO.near.join(' ') + '</p>'); } catch (err) {}
+  };
+  var woShow0 = showResult; showResult = function (kind, info) {
+    if (info && info.plunge && WO.pl && !WO.pl.done && woOn()) { WO.pl.done = true; woVis(0, null); return woPlungeEnd(WO.pl); }
+    woShow0(kind, info);
+    try { var sh = $('resultSheet'), h = sh.querySelector('h1'), w = info && info.way;
+      if (w) { h.textContent = w.h1; h.insertAdjacentHTML('afterend', '<p class="lead">' + w.text + '</p>'); }
+      if (WO.near.length && WO.g === G) sh.querySelector('.res').insertAdjacentHTML('beforeend', '<h3>How close it came</h3><ul>' + WO.near.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>'); } catch (err) {}
+  };
+  // ---- going down with her: where he is standing when she goes
+  function woPlungeWhere() {
+    var E = G.ezra, dk = E.deck, D = DECKS[dk], c0 = woCell(D, E.x, E.z), P = { dk: dk, x: E.x, z: E.z, dead: false, via: 'free', pen: 0, line: '', text: '' }, dn = deckShort(dk), pl = woRoom(dk, E.x, E.z);
+    if (WO.s || (EZ.under && G.breath < 0.3)) { P.dead = true; P.kind = 'drowning'; P.line = 'The lights go. The water is already over you.'; P.text = 'You were already out of air in ' + pl + ' on the ' + dn + ' when she went down.'; return P; }
+    if (dk === 'A') {
+      var L = D.lab[cellOf(E.x, E.z)], room = L > 0 ? D.rooms[L - 1] : null, falls = null;
+      BOATS.forEach(function (b) { if (!falls && G.t > b.time && Math.abs(E.x - b.x) < 2.6 && Math.abs(E.z - b.z) < 1.8) falls = b; });
+      if (room && room[0] === 'A-DOME' && G.domeDone) { P.via = 'dome'; P.pen = 0.1; P.line = 'The water lifts you toward where the dome was.'; }
+      else if (room) { var F = c0 >= 0 ? bfs(D, [c0]) : null, best = 1e9; if (F) for (var i = 0; i < F.length; i++) if (F[i] >= 0 && F[i] < best && D.lab[i] === -1) best = F[i]; P.door = best * CS;
+        if (best * CS <= 3.5) { P.via = 'door'; P.pen = 0.2; P.line = 'The sea comes through the doorway and throws you out with it.'; }
+        else { P.dead = true; P.kind = 'inside'; P.line = 'The door is uphill now. The windows go green, then black.'; P.text = 'You were inside ' + pl + ' when she went down, ' + (best < 1e8 ? Math.round(best * CS) + ' metres from the door, and the door was uphill.' : 'and there was no way out of it.') + ' The sea came in through the windows before you got there.'; } }
+      else if (falls) { P.via = 'falls'; P.pen = 0.3; P.boat = falls.name; P.line = 'Something goes round your ankle. The falls. She takes you down with her.'; }
+      else { P.via = 'free'; P.line = 'The deck goes out from under you. Then you are swimming.'; }
+      return P;
+    }
+    var ws = woWays(dk, E.x, E.z, 8).filter(function (w) { return w.kind === 'hull' ? w.d <= 5 : w.kind === 'stair' && w.up === 'A' && w.d <= 6; }), w = ws[0];
+    if (w && w.kind === 'hull') { P.via = 'blownout'; P.pen = 0.35; P.line = 'The air leaving her goes out through the hole, and takes you with it.'; }
+    else if (w) { P.via = 'well'; P.pen = 0.3; P.stair = w.s.name.toLowerCase(); P.line = 'The air goes past you up the stairwell like a train, and you go with it.'; }
+    else { P.dead = true; P.kind = 'below'; P.line = 'The lights go out deck by deck. Then the sea comes up every stair at once.'; var all = woWays(dk, E.x, E.z, 200).filter(function (q) { return q.kind !== 'air'; })[0];
+      P.text = 'You were in ' + pl + ' on the ' + dn + ' when she went down. ' + (all ? 'The nearest way out was ' + woName(all) + ', ' + Math.round(all.d) + ' metres off' + (all.kind === 'stair' && all.up !== 'A' ? ', and it led only to another deck.' : '.') : 'There was no way out of there.') + ' The sea came up every stair at once.'; }
+    return P;
+  }
+  var woPlunge0 = plunge; plunge = function () {
+    if (!woOn()) return woPlunge0(); if (WO.g !== G) woReset();
+    var P = WO.pl = woPlungeWhere(); woEnd(); WO.pull = null; woPlunge0(); if (G.cine) $('cineLine').textContent = P.line;
+  };
+  function woPlungeEnd(P) {
+    if (P.dead) { WO.end = { kind: P.kind, h1: 'She took you down with her', text: P.text }; G.followers.forEach(function (f) { if (/with you when she went down/.test(f.how || '')) { f.state = 'lost'; f.seen = true; } }); return blackout0wo(); }
+    woAdrift(woSea(P.via, P.pen, P));
+  }
+  // ---- in the sea: who is there to pull him out, what there is to hold, and how much warmth he has left
+  function woHelped(e) {
+    var id = e.id, w = 0, why = '';
+    if (G.pointedAt[id]) { w = 1; why = 'You pointed the way up for them tonight.'; } if (G.calmed[id]) { w = 2; why = 'You talked them down tonight.'; } if (G.led[id]) { w = 3; why = 'You led them part of the way up tonight.'; }
+    if ((G.ringSaved || []).indexOf(id) >= 0) { w = 4; why = 'You threw them a life ring tonight.'; } if (G.freed[id]) { w = 4; why = 'You forced their door tonight.'; } if (G.carriedOut && G.carriedOut[id]) { w = 5; why = 'You carried them on your back tonight.'; }
+    if (G.lifted[id]) { w = 6; why = 'You lifted the beam off them tonight.'; } if (G.dove[id]) { w = 7; why = 'You pulled them out of the water tonight.'; }
+    if (e.family) { w = 10; why = e.id === 'ila' ? 'She would not stop screaming until they turned round.' : 'She would not let them row on without you.'; } if (id === 'amos' && w) w *= 2;
+    return w ? { e: e, w: w, why: why } : null;
+  }
+  function woSea(via, pen, P) {
+    var E = G.ezra, warm = Math.max(0, (G.warm == null ? 1 : G.warm) - (pen || 0)), inBoat = G.ents.filter(function (e) { return e.state === 'escaped' && /Lifeboat/.test(e.how || '') && !/thrown into the sea/.test(e.how || ''); });
+    var friends = inBoat.map(woHelped).filter(Boolean).filter(function (h) { return !G.shoved[h.e.id]; }).sort(function (a, b) { return b.w - a.w; }), foes = inBoat.filter(function (e) { return G.shoved[e.id] && !e.family; });
+    var turn = friends.length && (friends[0].w >= 10 || friends.length >= foes.length), wreck = via !== 'hull' && via !== 'blast' || G.t > BREAK, dn = P && P.dk ? deckShort(P.dk) : '';
+    var how = { hull: 'You swam out through the hole the bomb tore in the hull on the ' + dn + ', with the last of your air.', blast: 'You were drowning on the ' + dn + ' when a bomb opened the hull beside you. The water went out through the hole and took you with it.',
+      free: 'You were on the open boat deck when she went down. The deck dropped away under you and you floated free.', dome: 'You were in the ballroom, under the broken dome, when she went down. The water lifted you out through where the glass had been.',
+      door: 'You were inside ' + (P ? woRoom('A', P.x, P.z) : 'a deckhouse') + ' when she went down, close to the door. The sea came through it and threw you out onto the deck and up.', falls: 'You were standing by the davits of ' + (P && P.boat || 'a boat') + ' when she went down. The falls went round your leg and took you down with her before they let go.',
+      well: 'You were on the ' + dn + ' by the ' + (P && P.stair || 'stairs') + ' when she went down. The air leaving the ship blew you up the stairwell and out.', blownout: 'You were beside the hole in the hull on the ' + dn + ' when she went down. The air leaving the ship blew you out through it.' }[via];
+    var R = { via: via, warm: warm, wreck: wreck, turn: !!turn, friends: friends.length, foes: foes.length, dead: false, side: P && P.side };
+    var cold = warm < 0.25 ? ' You had been in the water too long already tonight.' : ' The water had already taken most of the warmth out of you tonight.';
+    var snub = foes.length && !turn ? ' A boat went by close with ' + foes[0].name + ' in it. Nobody in it reached for you.' : '';
+    if (turn && warm >= 0.12) { var f = friends[0], boat = (f.e.how.match(/Lifeboat \d/) || ['a boat'])[0]; R.kind = 'hauled'; R.by = f.e; R.h1 = 'Pulled from the water'; R.line = 'Oars. A lamp. Somebody saying your name.';
+      R.text = how + ' ' + f.e.name + ' was in ' + boat + '. ' + f.why + ' ' + (f.e.family ? 'The boat came back, and they pulled you in over the side.' : 'They made the boat come back, and pulled you in over the side.'); }
+    else if (wreck && warm >= 0.3) { R.kind = 'cling'; R.h1 = 'A hatch cover'; R.line = 'Something knocks against your shoulder. Wood. Hold on to it.'; R.text = how + snub + ' You came up among wreckage and got your arms over a hatch cover. You held on to it until the boats came back.'; }
+    else if (warm >= 0.55) { R.kind = 'alone'; R.h1 = 'Alone in the water'; R.line = 'No boat. No wreckage. The swell, and the stars.'; R.text = how + snub + ' There was nothing to hold on to and nobody near. You swam, and then you floated. You were still warm enough to last until a boat found you.'; }
+    else { R.kind = 'cold'; R.dead = true; R.h1 = 'The cold took you'; R.line = 'You cannot feel your hands. You cannot feel anything.';
+      R.text = how + cold + (turn ? ' ' + friends[0].e.name + ' made a boat turn back for you. It did not reach you in time.' : wreck ? snub + ' There was wreckage to hold, and your hands would not close on it.' : snub + ' There was nothing to hold on to and nobody near, and you were not warm enough to last.') + ' The cold took you in open water.'; }
+    return R;
+  }
+  // ---- the last shot: Ezra in the sea
+  CINE_LINES.adrift = [''];
+  function woAdrift(R) {
+    var E = G.ezra; G.over = true; G.running = false; WO.res = R; $('under').style.opacity = 0;
+    cine('adrift', null, [E], function () { if (R.dead) { WO.end = { kind: 'cold', h1: R.h1, text: R.text }; blackout0wo(); } else showResult('ashore', { way: R }); });
+    G.cine.dur = R.kind === 'hauled' ? 10.5 : 9.5; G.cine.res = R; if (R.side) G.cine.side = R.side; $('cineLine').textContent = R.line;
+  }
+  function woCine(dt) {
+    var C = G.cine, E = G.ezra, m = E.m, R = C.res, T = (C.t += dt), sea = OUT.seaY, i;
+    if (!C.w) {
+      ORDER.forEach(function (k) { DECKS[k].group.visible = k === 'A'; }); C.sunk = pivot.position.y < -2 || !!WO.pl;
+      C.w = new THREE.Vector3(Math.max(14, Math.min(78, E.x)), 0, 10 + C.side * (C.sunk ? 15 : 17)); if (m.rd) { try { NH_RIG.ragdollEnd(m); } catch (er) {} m.rd = null; } E.gettingUp = false; E.fallT = 0; if (m.ring) m.ring.visible = false;
+      scene.attach(m.root); m.root.visible = true; m.root.rotation.set(0, 0, 0); m.root.scale.setScalar(1); scene.fog.near = 25; scene.fog.far = 280;
+      C.rise = R.via === 'free' ? 0 : 1.7; if (C.rise) $('under').style.opacity = 0.85;
+      if (R.kind === 'hauled') { if (!WO.boat) { WO.boat = BOATS[0].mesh.clone(); WO.boat.traverse(function (o) { if (o.isMesh && o.geometry && o.geometry.type === 'CylinderGeometry') o.visible = false; }); } scene.add(WO.boat); WO.boat.visible = true; WO.boat.rotation.set(0, 0, 0); var hm = R.by && R.by.m; if (hm) { scene.attach(hm.root); hm.root.visible = true; hm.root.rotation.set(0, 0, 0); } }
+      SEA_HOLE.value = 0; // the sea is whole out here (a new game puts the cut-out back)
+      C.raft = R.kind === 'cling' || (R.dead && R.wreck && !R.turn);
+      if (C.raft) { if (!WO.raft) { WO.raft = new THREE.Group(); box(WO.raft, -0.85, -0.55, 0.85, 0.55, -0.05, 0.11, 0x6A4A2C, true); box(WO.raft, -0.85, -0.5, -0.7, 0.5, 0.06, 0.05, 0x4A3220, true); box(WO.raft, 0.7, -0.5, 0.85, 0.5, 0.06, 0.05, 0x4A3220, true); box(WO.raft, -0.1, -0.5, 0.1, 0.5, 0.06, 0.05, 0x4A3220, true); } scene.add(WO.raft); WO.raft.visible = true; }
+    }
+    hullTick(G.t);
+    var up = C.rise ? Math.min(1, T / C.rise) : 1, under = up < 1, bob = Math.sin(T * 1.3) * 0.07, px = C.w.x, pz = C.w.z, o = C.side;
+    var slip = R.dead ? Math.max(0, T - 5.4) : 0, lift = R.kind === 'hauled' ? Math.max(0, Math.min(1, (T - 7.6) / 1.6)) : 0, hold = C.raft ? (T > 3.4 ? 1 : 0) : 0;
+    // he floats: the sea is drawn without depth, so a man hanging upright in it would show to his shoes. On his back when
+    // he is alone, on his front over the hatch cover, upright only while he is still coming up
+    var lay = under ? 0 : C.rise ? Math.min(1, (T - C.rise) / 1.3) : 1, lk = lay * lay * (3 - 2 * lay), prone = C.raft ? hold : 0, th = lk * 1.47;
+    var py = (sea - 1.36) * (1 - lk) + (sea + (prone > 0.5 ? 0.12 : 0.04)) * lk + bob - (1 - up) * (1 - up) * 2.6 - slip * 0.12 + lift * 0.6, rz0 = pz - o * 0.85 * lk;
+    try { NH_PEOPLE.snap(m); } catch (er) {} m.fig.position.set(0, 0, 0); m.fig.rotation.set(0, 0, 0);
+    m.root.position.set(px + lift * 0.9, py, rz0); m.fig.rotation.y = (prone > 0.5) === (o > 0) ? 0 : Math.PI; m.fig.rotation.x = o * th;
+    var tr = (R.dead ? Math.max(0, 1 - Math.max(0, T - 3.6) / 2.2) : 1) * (1 - lift), sw = Math.sin(T * (under ? 7 : 2.2));
+    if (prone > 0.5) { m.armL.rotation.x = m.armR.rotation.x = -2.75 + (R.dead ? slip * 0.5 : 0); m.armL.rotation.z = -0.2; m.armR.rotation.z = 0.2; }
+    else { m.armL.rotation.x = (-1.25 * (1 - lk) + sw * 0.5) * tr - lift * 2.4; m.armR.rotation.x = (-1.25 * (1 - lk) - sw * 0.5) * tr - lift * 2.4; m.armL.rotation.z = -(0.6 + lk * 0.7) * (0.4 + 0.6 * tr); m.armR.rotation.z = (0.6 + lk * 0.7) * (0.4 + 0.6 * tr); }
+    if (C.raft && WO.raft) { var drift = Math.max(0, 1 - T / 3.6), rz = rz0 + o * (2.15 + drift * drift * 5) + (R.dead ? slip * 0.6 : 0); WO.raft.position.set(px + drift * 2.2, sea + 0.06 + bob, rz); WO.raft.rotation.set(Math.sin(T * 1.1) * 0.05, 1.57 + drift * 1.4, Math.sin(T * 0.9) * 0.04); }
+    if (R.kind === 'hauled' && WO.boat) { var k = Math.max(0, Math.min(1, (T - 1.2) / 6)), e2 = 1 - (1 - k) * (1 - k), bx = px + 2.6 + (1 - e2) * 15, bz = pz + o * (0.3 + (1 - e2) * 5); WO.boat.position.set(bx, sea - 0.22 + Math.sin(T * 1.1) * 0.06, bz); WO.boat.rotation.z = Math.sin(T * 1.2) * 0.05;
+      var hm2 = R.by && R.by.m; if (hm2) { try { NH_PEOPLE.snap(hm2); } catch (er) {} hm2.root.position.set(bx - 1.5, sea - 0.5 + Math.sin(T * 1.1) * 0.06, bz); hm2.fig.rotation.y = -Math.PI / 2; hm2.fig.rotation.x = 0.45 * e2; hm2.armL.rotation.x = hm2.armR.rotation.x = -0.95 * e2; if (hm2.legL) { hm2.legL.rotation.x = hm2.legR.rotation.x = -1.3; hm2.kneeL.rotation.x = hm2.kneeR.rotation.x = 1.3; } } }
+    if (under) { cineV.set(px + 1.7, py + 1.15, pz + o * 1.5); cineL.set(px, py + 1.3, pz); if (!C.gasp && up > 0.93) { C.gasp = 1; gasp(); splash('A', px, pz, 20, 1.2); } }
+    else { var q = Math.min(1, (T - C.rise) / (C.dur - C.rise)), far = R.kind === 'alone' ? q * q * 16 : R.dead ? Math.max(0, T - 5.4) * 3.2 : q * 1.6, ang = (C.raft ? 0.22 : 0.75) + q * (C.raft ? 0.25 : 0.5);
+      cineV.set(px + Math.cos(ang) * (3.3 + far), sea + 0.5 + far * 0.42, pz + o * Math.sin(ang) * (3.3 + far)); cineL.set(px + (R.kind === 'hauled' ? 0.9 : 0), sea + 0.25, pz);
+      $('under').style.opacity = 0; if (!C.cough && T > C.rise + 0.5) { C.cough = 1; coughSnd(); } }
+    camera.position.copy(cineV); camera.lookAt(cineL);
+    if (T > C.dur - 0.9) $('fade').style.opacity = 1;
+    if (T >= C.dur) { var d = C.done; G.cine = null; document.body.classList.remove('cine'); G.ents.concat([E]).forEach(function (e) { e.cineSeat = null; }); if (WO.boat) WO.boat.visible = false; if (WO.raft) WO.raft.visible = false; if (R.by && R.by.m) R.by.m.root.visible = false; setTimeout(function () { $('fade').style.opacity = 0; }, 400); d(); }
+  }
+  var woCine0 = cineTick; cineTick = function (dt) { if (G.cine && G.cine.kind === 'adrift') return woCine(dt); woCine0(dt); };
+  // ---- test hook: stage each ending. where(): what would happen if she went down now; ways(): what he could reach from here
+  window.__ways = { WO: WO, on: function (v) { WO.on = v == null ? null : !!v; return woOn(); }, auto: function (v) { WO.auto = !!v; },
+    state: function () { var S = WO.s, E = G.ezra; return { on: woOn(), struggling: !!S, air: S ? S.air : null, air0: S ? S.air0 : null, way: S && S.way ? { kind: S.way.kind, x: S.way.x, z: S.way.z, d: S.way.d } : null, pulled: !!(S && S.pulled), pull: WO.pull ? WO.pull.t : 0, n: WO.n, end: WO.end, near: WO.near.slice(), last: WO.last, res: WO.res ? { kind: WO.res.kind, dead: WO.res.dead, via: WO.res.via, warm: WO.res.warm, wreck: WO.res.wreck, friends: WO.res.friends, by: WO.res.by ? WO.res.by.id : null, text: WO.res.text } : null, pl: WO.pl ? { via: WO.pl.via, dead: WO.pl.dead, kind: WO.pl.kind, text: WO.pl.text } : null, dark: WO.dark ? +WO.dark.style.opacity : 0, glow: WO.glow ? +WO.glow.style.opacity : 0, breath: G.breath, under: EZ.under, forced: EZ.forced, deck: E.deck, x: E.x, z: E.z, cine: G.cine ? G.cine.kind : null }; },
+    ways: function (dk, x, z) { var E = G.ezra; return woWays(dk || E.deck, x == null ? E.x : x, z == null ? E.z : z, 200).map(function (w) { return { kind: w.kind, x: w.x, z: w.z, d: w.d, name: woName(w) }; }); },
+    where: function () { var P = woPlungeWhere(); return { via: P.via, dead: P.dead, kind: P.kind, pen: P.pen, text: P.text, line: P.line }; },
+    sea: function (via, pen, P) { var R = woSea(via || 'free', pen || 0, P || { dk: G.ezra.deck, x: G.ezra.x, z: G.ezra.z }); return { kind: R.kind, dead: R.dead, text: R.text, by: R.by ? R.by.id : null, warm: R.warm, wreck: R.wreck }; },
+    adrift: function (via, pen) { if (WO.g !== G) woReset(); woAdrift(woSea(via || 'free', pen || 0, { dk: G.ezra.deck, x: G.ezra.x, z: G.ezra.z, side: G.ezra.z < 10 ? -1 : 1 })); },
+    under: function () { if (WO.g !== G) woReset(); G.breath = 0; blackout(); }, plunge: function () { plunge(); }, step: function (secs) { var n = Math.round(secs * 20), i = 0; for (; i < n && G.running && !G.over && !G.cine && !G.climb; i++) update(0.05); return i / 20; },
+    seal: function (dk, x0, z0, x1, z1) { blockRect(dk, x0, z0, x1, z1, 97); }, noAirs: function () { AIRS.forEach(function (a) { if (a.g.parent) a.g.parent.remove(a.g); }); AIRS = []; },
+    bomb: function (dk, x, z) { var g = bombMesh(), b = { dk: dk, x: x, z: z, where: 'against the hull', well: null, g: g, t: G.t, found: false, gone: false, tickT: 0 }; g.position.set(x, 0, z); DECKS[dk].group.add(g); BOMBS.push(b); blowBomb(b); return b.gone; } };
+  // ================= end WAYS OUT =================
   function frame(now) {
     if (EZX.man && !EZX.stepping) { requestAnimationFrame(frame); return; } // (agent/ezra) test clock: window.__ezra.step() drives the frames
     if (PROF.on) { PF('idle'); PROF.frames++; }
