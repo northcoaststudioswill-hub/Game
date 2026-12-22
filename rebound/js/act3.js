@@ -11,7 +11,7 @@
 //   'done'     the furnace is relit. Credits, and the city stays open
 import THREE from './three.js';
 import { toon, outline } from './materials.js';
-import { crownMesh } from './crown.js';
+import { crownMesh } from './cast.js';
 import { cageMesh } from './gilt.js';
 import { LOOK } from './look.js';
 import { ZONES } from './gilding.js';

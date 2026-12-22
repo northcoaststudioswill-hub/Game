@@ -814,3 +814,11 @@ body.portrait #credits { background: linear-gradient(0deg, rgba(20,12,44,.8), rg
 body.portrait #slamCard { top: 34%; } body.cine #slamCard { display: none; } body.cine #actCard { opacity: 0 !important; }
 @media (prefers-reduced-motion: reduce) { #cineFlash.on { animation: none; } #slamCard.on { animation: fadeCard 3.2s both; transform: translate(-50%, -50%); } }
 #fader i { position: absolute; inset: 0; display: grid; place-content: center; font: 400 clamp(22px, 3vw, 40px) var(--head); font-style: normal; color: #fff3c4; opacity: 0; transition: opacity .35s .15s; } body.fading #fader i.on { opacity: 1; }
+
+/* a rival's name card: low on the left, over the cutscene */
+#slamCard.who { left: 6vw; top: auto; bottom: 23vh; transform: none; text-align: left; } body.cine #slamCard.who { display: block; }
+#slamCard.who b { color: var(--yellow); font-size: clamp(38px, 7.4vw, 96px); transform: rotate(-4deg) skewX(-8deg); transform-origin: left; text-shadow: 5px 5px 0 var(--ink); }
+#slamCard.who p { background: var(--pink); color: #fff; margin-top: 6px; transform: rotate(-4deg); text-shadow: 1px 1px 0 var(--ink); }
+#slamCard.who.on { animation: whoIn 2.6s cubic-bezier(.2,1.4,.4,1) both; } @keyframes whoIn { 0% { opacity: 0; transform: translateX(-60%); } 9%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(-12%); } }
+body.portrait #slamCard.who { bottom: 30vh; }
+@media (prefers-reduced-motion: reduce) { #slamCard.who.on { animation: whoFade 2.6s both; } @keyframes whoFade { 0%, 100% { opacity: 0; } 10%, 88% { opacity: 1; } } }

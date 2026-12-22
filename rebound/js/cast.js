@@ -4,21 +4,21 @@ import THREE from './three.js';
 import { toon, outline } from './materials.js';
 import { bakeGroup } from './builder.js';
 
-const M = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
-const ol = (m, w = 0.025) => { m.add(new THREE.Mesh(m.geometry, outline(w))); return m; };
+export const M = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
+export const ol = (m, w = 0.025) => { m.add(new THREE.Mesh(m.geometry, outline(w))); return m; };
 // (triangles go where the size is: a body gets a smooth sphere, a knuckle doesn't need one)
-const S = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1, w = 0.022) => { const m = M(new THREE.SphereGeometry(r, r > 0.4 ? 18 : r > 0.17 ? 12 : 8, r > 0.4 ? 11 : r > 0.17 ? 7 : 5), mat, x, y, z); if (w) ol(m, w); m.scale.set(sx, sy, sz); return m; };
-const cap = (r, l, mat, x, y, z, w = 0.02) => { const m = M(new THREE.CapsuleGeometry(r, l, 2, 8), mat, x, y, z); if (w) ol(m, w); return m; };
-const shade = (root) => root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+export const S = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1, w = 0.022) => { const m = M(new THREE.SphereGeometry(r, r > 0.4 ? 18 : r > 0.17 ? 12 : 8, r > 0.4 ? 11 : r > 0.17 ? 7 : 5), mat, x, y, z); if (w) ol(m, w); m.scale.set(sx, sy, sz); return m; };
+export const cap = (r, l, mat, x, y, z, w = 0.02) => { const m = M(new THREE.CapsuleGeometry(r, l, 2, 8), mat, x, y, z); if (w) ol(m, w); return m; };
+export const shade = (root) => root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
 // an eye that can blink: a white, a pupil with a glint, and a lid in the skin colour that slides down over it
-function eye(head, skin, x, y, z, r, tilt = 0) {
+export function eye(head, skin, x, y, z, r, tilt = 0) {
   const g = new THREE.Group(); g.position.set(x, y, z); head.add(g);
   g.add(S(r, toon(0xfffaf0), 0, 0, 0, 1, 1.1, 0.7, 0.012)); const pupil = new THREE.Group(); g.add(pupil); pupil.add(M(new THREE.SphereGeometry(r * 0.52, 10, 7), toon(0x1a1220), 0, 0, r * 0.45)); pupil.add(M(new THREE.SphereGeometry(r * 0.16, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), r * 0.18, r * 0.2, r * 0.9));
   const lid = M(new THREE.SphereGeometry(r * 1.12, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2), skin); lid.scale.set(1, 1.1, 0.78); lid.rotation.z = tilt; g.add(lid); return { g, pupil, lid };
 }
 // from across the plaza nobody sees the ink line or a fine shadow: dropping them there halves what a character costs
-function distance(root) { const ink = [], cast = []; root.traverse((o) => { if (!o.isMesh) return; if (o.material.side === THREE.BackSide) { o.castShadow = false; ink.push(o); } else if (o.castShadow) cast.push([o, (o.geometry.index?.count || o.geometry.attributes.position?.count || 0)]); }); let was = null; return (d) => { const f = d > 15 ? 2 : d > 10 ? 1 : 0; if (f === was) return; was = f; for (const o of ink) o.visible = f === 0; for (const [o, n] of cast) o.castShadow = f < 2 && (f === 0 || n > 600); }; }
-const blink = (t, ph) => { const k = (t + ph) % 3.7; return k < 0.14 ? Math.sin(k / 0.14 * Math.PI) : 0; };
+export function distance(root) { const ink = [], cast = []; root.traverse((o) => { if (!o.isMesh) return; if (o.material.side === THREE.BackSide) { o.castShadow = false; ink.push(o); } else if (o.castShadow) cast.push([o, (o.geometry.index?.count || o.geometry.attributes.position?.count || 0)]); }); let was = null; return (d) => { const f = d > 15 ? 2 : d > 10 ? 1 : 0; if (f === was) return; was = f; for (const o of ink) o.visible = f === 0; for (const [o, n] of cast) o.castShadow = f < 2 && (f === 0 || n > 600); }; }
+export const blink = (t, ph) => { const k = (t + ph) % 3.7; return k < 0.14 ? Math.sin(k / 0.14 * Math.PI) : 0; };
 
 // MOE GRUBBINS: a walrus in a blue bathrobe who collects doorbells, and wears the best ones like medals
 export function moeModel() {
@@ -72,4 +72,17 @@ export function nanaModel() {
     far(d); if (d > 40) return; const k = Math.sin(t * 6.5) * (1 - talk * 0.75), b = blink(t, 1.9); arms[0].rotation.set(k * 0.1 - talk * (0.25 + Math.sin(t * 3.3) * 0.2), k * 0.12, 0); arms[1].rotation.set(-k * 0.1 - talk * 0.05, -k * 0.12, 0); scarf.rotation.z = Math.sin(t * 1.6) * 0.04; scarf.position.y = 0.92 + k * 0.008;
     mouth.scale.y = 0.02 + talk * Math.abs(Math.sin(t * 9.5)) * 0.75; lids.forEach((l) => { l.rotation.x = -0.75 + 0.25 * listen + b * 1.5; }); void listen;
   } };
+}
+
+// a scrap crown: a gold band with five bent points, each tipped with a bolt head, and a pink gem
+export function crownMesh(r = 0.13) {
+  const g = new THREE.Group(), gold = toon(0xffc93a), gem = toon(0xff4fa3), steel = toon(0xb8bccc);
+  g.add(ol(M(new THREE.CylinderGeometry(r, r * 0.92, r * 0.55, 18, 1, true), gold, 0, 0, 0), 0.012));
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2, p = M(new THREE.ConeGeometry(r * 0.28, r * 0.7, 6), gold, Math.sin(a) * r * 0.9, r * 0.6, Math.cos(a) * r * 0.9);
+    p.rotation.set(Math.cos(a) * 0.18, 0, -Math.sin(a) * 0.18); g.add(p);
+    g.add(M(new THREE.SphereGeometry(r * 0.1, 6, 4), steel, Math.sin(a) * r * 0.98, r * 0.98, Math.cos(a) * r * 0.98));
+  }
+  g.add(M(new THREE.SphereGeometry(r * 0.17, 8, 6), gem, 0, 0, r * 0.98));
+  return g;
 }

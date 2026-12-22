@@ -5,12 +5,10 @@
 // doesn't matter). Fig sets flatground tricks first and funbox tricks later; Fig's own makes and misses are
 // rolled from how hard the trick is.
 import THREE from './three.js';
-import { toon, outline } from './materials.js';
+import { figModel } from './crew.js';
 import { glyph } from './glyphs.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
-function ol(mesh, w = 0.03) { mesh.add(new THREE.Mesh(mesh.geometry, outline(w))); return mesh; }
 
 export const WORD = 'SKATE';
 const FLIP = /^(Double |Triple )?(Kickflip|Heelflip|Varial Flip|Pop Shove-It|Hardflip|360 Flip|Impossible|Laser Flip|Inward Heelflip)$/;
@@ -52,35 +50,6 @@ const POOL = [
 ];
 const HOME = [12, -12], RANGE = 45, MATCH_T = 12, SET_T = 15, FIG_T = 1.5;
 
-function figModel() { // hedgehog in a beanie, board under one arm, a spiky back like a brush
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const fur = toon(0xc99a6a), spine = toon(0x5a3b2a), pale = toon(0xf4e3cc), hat = toon(0x7b5cff), dark = toon(0x1a1220), deck = toon(0x35d1c0), shoe = toon(0xf04a4a);
-  const torso = ol(M(new THREE.SphereGeometry(0.5, 16, 12), fur, 0, 0.95, 0)); torso.scale.set(1, 1.15, 0.95); body.add(torso);
-  const belly = M(new THREE.SphereGeometry(0.36, 14, 10), pale, 0, 0.9, 0.22); belly.scale.set(1, 1.2, 0.6); body.add(belly);
-  const head = new THREE.Group(); head.position.set(0, 1.7, 0.05); body.add(head);
-  head.add(ol(M(new THREE.SphereGeometry(0.4, 16, 12), fur, 0, 0, 0)));
-  const snout = M(new THREE.ConeGeometry(0.15, 0.4, 10), pale, 0, -0.06, 0.42); snout.rotation.x = Math.PI / 2; head.add(snout);
-  head.add(M(new THREE.SphereGeometry(0.065, 8, 6), dark, 0, -0.06, 0.63));
-  const cap = ol(M(new THREE.SphereGeometry(0.42, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), hat, 0, 0.08, -0.02), 0.02); head.add(cap);
-  head.add(M(new THREE.SphereGeometry(0.1, 8, 6), toon(0xffd23f), 0, 0.52, -0.02));
-  for (const sx of [-1, 1]) {
-    head.add(M(new THREE.SphereGeometry(0.06, 8, 6), dark, 0.15 * sx, 0.04, 0.34));
-    const arm = ol(M(new THREE.CapsuleGeometry(0.09, 0.42, 4, 8), fur, 0.52 * sx, 1.0, 0.05), 0.02); arm.rotation.z = 0.3 * sx; body.add(arm);
-    body.add(M(new THREE.CapsuleGeometry(0.1, 0.3, 4, 8), fur, 0.2 * sx, 0.3, 0));
-    body.add(M(new THREE.BoxGeometry(0.2, 0.12, 0.34), shoe, 0.2 * sx, 0.07, 0.06));
-  }
-  // the spikes: rows of cones down the back
-  for (let r = 0; r < 4; r++) for (let i = -2; i <= 2; i++) {
-    const c = M(new THREE.ConeGeometry(0.08, 0.36, 6), spine, i * 0.17, 0.7 + r * 0.3, -0.42 + r * 0.03);
-    c.rotation.x = -1.9 + r * 0.12; c.rotation.z = -i * 0.15; body.add(c);
-  }
-  const board = new THREE.Group(); board.position.set(0, 0.06, 0); body.add(board);
-  board.add(ol(M(new THREE.BoxGeometry(0.34, 0.06, 1.1), deck, 0, 0, 0), 0.02));
-  for (const z of [-0.36, 0.36]) board.add(M(new THREE.BoxGeometry(0.4, 0.08, 0.08), dark, 0, -0.07, z));
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return { g, body, head, board };
-}
-
 const TALK = {
   hi: [
     ['Fig', 'Psst. Flatground. The purest form. No ramps, no rails, just you and the board.'],
@@ -103,7 +72,7 @@ export class Skate {
     const g = this.g, W = g.world, E = g.entities;
     const y = W.ground(HOME[0], HOME[1], 3, { normal: V3() }).y;
     this.m = figModel(); this.m.g.position.set(HOME[0], y, HOME[1]); this.m.g.rotation.y = Math.PI / 2; g.scene.add(this.m.g);
-    this.npc = { id: 'fig', name: 'Fig', g: this.m.g, p: V3(HOME[0], y, HOME[1]), r: 3, m: this.m };
+    this.npc = { id: 'fig', name: 'Fig', g: this.m.g, p: V3(HOME[0], y, HOME[1]), r: 3, m: this.m, live: true, act: this.m.act };
     E.npcs.push(this.npc);
     // collect the elements of each air on the board
     const prev = g.combo.onAdd;
@@ -121,8 +90,8 @@ export class Skate {
     const g = this.g;
     if (this.active) return true;
     if (g.sessions?.active || g.missions?.challenge || g.runs?.active || g.crown?.active || g.deliveries?.active) { g.dialog(TALK.busy); return true; }
-    const seen = this.s.seen; this.s.seen = true;
-    g.dialog(seen ? TALK.again : TALK.hi, () => this.start(), 'Play S.K.A.T.E.!');
+    if (this.s.seen) { g.dialog(TALK.again, () => this.start(), 'Play S.K.A.T.E.!'); return true; }
+    g.entrances.rival('fig', TALK.hi, [['Fig', 'So. Game?']], 'Play S.K.A.T.E.!', () => { this.s.seen = true; this.start(); });
     return true;
   }
   start() {
@@ -194,7 +163,7 @@ export class Skate {
   update(dt) {
     const g = this.g, a = this.active, m = this.m; if (!m) return;
     // Fig: idle bob, or the trick animation
-    const B = m.body, an = a?.anim;
+    const B = m.body, an = a?.anim; m.busy = !!a;
     if (an) {
       an.t += dt;
       const u = Math.min(1, an.t / 0.75), air = an.t < 0.75;
@@ -207,8 +176,7 @@ export class Skate {
       if (an.t > 0.74 && an.t - dt <= 0.74) { if (an.ok) g.audio.ollie(); else g.audio.bail?.(); }
     } else {
       const t = g.entities.time;
-      B.position.y = Math.abs(Math.sin(t * 2.4)) * 0.05; B.rotation.set(0, 0, 0); m.board.rotation.set(0, 0, 0);
-      m.head.rotation.z = Math.sin(t * 1.4) * 0.1;
+      m.board.rotation.set(0, 0, 0); if (a) { B.position.y = Math.abs(Math.sin(t * 2.4)) * 0.05; B.rotation.set(0, 0, 0); }
     }
     if (!a) return;
     if (g.talking) return;
@@ -245,7 +213,7 @@ export class Skate {
 
   end(result) {
     const a = this.active, g = this.g; if (!a) return;
-    this.active = null; this.air = [];
+    this.active = null; this.air = []; this.m.busy = false;
     this.m.body.position.y = 0; this.m.body.rotation.set(0, 0, 0);
     g.hud.challenge(false);
     g.audio.playTrack(g.districtTrack());
@@ -256,7 +224,7 @@ export class Skate {
       g.boltCount += bolts;
       g.goals?.complete('skateWin');
       g.celebrate(); g.audio.bigCollect?.();
-      g.dialog([['Fig', `F-I-G... S-K-A-T-E. That's me out. You've got a clean pop, kid. ${first ? 'Here, this is for you.' : 'Again sometime?'}`], ['S.K.A.T.E.', `You win, ${a.you ? WORD.slice(0, a.you) : 'no letters'} to SKATE. +${bolts} bolts.`], ...(first ? [['Moxie', 'Watching Fig gave me an idea... I can hover now! Pick the hover deck in Style.']] : [])], () => { g.save(); if (first) g.hud.toast('Hover deck unlocked: switch boards in Style', 'good'); });
+      g.dialog([['Fig', `F-I-G... S-K-A-T-E. That's me out. You've got a clean pop, kid. ${first ? 'Here, this is for you.' : 'Again sometime?'}`], ['S.K.A.T.E.', `You win, ${a.you ? WORD.slice(0, a.you) : 'no letters'} to SKATE. +${bolts} bolts.`], ...(first ? [['Moxie', '*vmmmm...* (Moxie\'s wheels fold up. She\'s hovering.)'], ['Kip', 'Did you just learn that from WATCHING? ...Okay. Hover deck. It\'s in Style.']] : [])], () => { g.save(); if (first) g.hud.toast('Hover deck unlocked: switch boards in Style', 'good'); });
     } else {
       this.s.losses++;
       g.dialog([['Fig', `S-K-A-T-E. Good game though! You had me on ${a.fig ? WORD.slice(0, a.fig) : 'nothing'}. Come back any time.`]], () => g.save());

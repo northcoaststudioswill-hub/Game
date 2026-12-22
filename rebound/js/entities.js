@@ -8,6 +8,7 @@ import * as TX from './textures.js';
 import { clamp, damp, lerp } from './util.js';
 import { npcLife, turnTo, breathe } from './npclife.js';
 import { moeModel } from './cast.js';
+import { calModel } from './crew.js';
 import { Rail } from './collision.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -67,22 +68,6 @@ function bulwarkModel() {
   bakeGroup(g, [eye, shield, stack, body]);
   return { g, eye, shield, stack, body };
 }
-function calModel() { // pigeon with a boombox and sunglasses
-  const g = new THREE.Group();
-  const grey = toon(0x8a8fa8), dark = toon(0x2a2540), pink = toon(0xf28aa8), irid = toon(0x3ad1a0);
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 12), grey); body.scale.set(1, 1.1, 1.3); body.position.y = 0.9; g.add(ol(body));
-  const neck = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 10), irid); neck.position.set(0, 1.45, 0.25); g.add(neck);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 10), grey); head.position.set(0, 1.85, 0.35); g.add(ol(head));
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 8), pink); beak.rotation.x = Math.PI / 2; beak.position.set(0, 1.8, 0.75); g.add(beak);
-  const shades = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.08), dark); shades.position.set(0, 1.92, 0.62); g.add(shades);
-  const box = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.55, 0.35), toon(0xd84040)); box.position.set(0.8, 1.1, 0.2); box.rotation.z = 0.2; g.add(ol(box, 0.02));
-  for (const x of [-0.25, 0.25]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 14), dark); s.rotation.x = Math.PI / 2; s.position.set(x, 0, 0.18); box.add(s); }
-  for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5), pink); l.position.set(0.2 * sx, 0.25, 0); g.add(l); }
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  bakeGroup(g, [box, head]);
-  return { g, box, head };
-}
-
 // ---------------------------------------------------------------- manager
 export class Entities {
   constructor(game) {
@@ -236,7 +221,7 @@ export class Entities {
     const moeM = moeModel(), moe = moeM.g; moe.position.set(-28, 0, -15); moe.rotation.y = Math.PI / 2; S.add(moe);
     this.moe = { id: 'moe', act: moeM.act, name: 'Moe Grubbins', g: moe, p: V3(-28, 0, -15), r: 3.2, pitch: 0.7 };
     const cal = calModel(); cal.g.position.set(7, 0, -57); cal.g.rotation.y = -Math.PI / 2; S.add(cal.g);
-    this.cal = { id: 'cal', name: 'Coo-Coo Cal', g: cal.g, box: cal.box, head: cal.head, p: V3(7, 0, -57), r: 3, pitch: 1.6 };
+    this.cal = { id: 'cal', name: 'Coo-Coo Cal', g: cal.g, act: cal.act, m: cal, live: true, p: V3(7, 0, -57), r: 3, pitch: 1.6 };
     this.npcs = [this.moe, this.cal];
     // ------------------------------------------- enemies
     const sp = [[0, 60], [14, 64], [-6, 74], [20, 86]];
@@ -452,23 +437,20 @@ export class Entities {
       if (this.doorbell.p.distanceTo(center) < 1.8) { this.doorbell.got = true; this.doorbell.g.visible = false; this.g.missions.event('doorbell'); }
     }
     // NPCs idle animation & interaction prompt
-    this.cal.box.rotation.z = 0.2 + Math.sin(this.time * 9) * 0.05; this.cal.head.position.y = 1.85 + Math.abs(Math.sin(this.time * 4.5)) * 0.06;
     this.moe.g.rotation.z = Math.sin(this.time * 1.5) * 0.03;
     for (const n of this.npcs) {
       const d = Math.hypot(pp.x - n.p.x, pp.z - n.p.z);
       if (d < n.r && Math.abs(pp.y - n.p.y) < 2) this.g.prompt(true, `Talk to ${n.name}`, () => this.g.missions.talk(n.id));
-      if (n.m) continue; // the locals animate themselves (js/locals.js)
-      // Moe and Cal: turn to Kip smoothly, breathe, hop hello, bounce on their own lines (js/npclife.js)
+      if (n.m && !n.live) continue; // the locals animate themselves (js/locals.js)
+      // everyone else turns to Kip smoothly, breathes, hops hello and bounces on their own lines (js/npclife.js)
       const life = npcLife(n, this.g, dt, this.time), L = life.L;
+      if (n.staged) { n.act?.(this.time, life.talk, life.listen, 0); continue; } // a scene has them on its marks (js/entrances.js)
       n.g.rotation.y = turnTo(n.g.rotation.y, d < 10 ? life.want : L.home, dt, d < 10 ? 5 : 1.5);
       breathe(n.g, L, this.time, life.talk);
       n.g.position.y = n.p.y + life.greet * 0.22 + life.talk * Math.max(0, Math.sin(this.time * 9 + L.ph)) * 0.04;
       n.g.rotation.x = life.listen * Math.max(0, Math.sin(this.time * 2.4 + L.ph)) * 0.05; // a slow nod on Kip's lines
-      n.act?.(this.time, life.talk, life.listen, this.g.camera.position.distanceTo(n.g.position)); // Moe's hands, brows and moustache (js/cast.js)
-      if (n.head) { // Cal: the head bobs to the boombox, harder while he talks; the box thumps
-        n.head.rotation.x = Math.sin(this.time * 4.2) * (0.1 + life.talk * 0.08);
-        const th = 1 + Math.max(0, Math.sin(this.time * 4.2)) * 0.05; n.box.scale.set(th, th, th);
-      }
+      if (n.m?.pose) { n.cheerT = Math.max(0, (n.cheerT || 0) - dt); n.m.pose.cheer = damp(n.m.pose.cheer, n.cheerT > 0 ? 1 : 0, 9, dt); }
+      n.act?.(this.time, life.talk, life.listen, this.g.camera.position.distanceTo(n.g.position)); // hands, brows, mouths (js/cast.js, js/crew.js)
     }
     // checkpoints
     for (const [p, yaw] of this.checkpoints) if (p.distanceTo(pp) < 4 && pl.grounded && pl.checkpoint.distanceTo(p) > 0.1) { pl.checkpoint.copy(p); pl.checkYaw = yaw; }
@@ -643,6 +625,8 @@ export class Entities {
     }
     for (const e of this.enemies) if (this.saveState.dead[e.id]) { e.alive = false; e.md.g.visible = false; if (e.rail) e.rail.enabled = false; }
   }
+  // the crew near a spot throw their arms up: a run won, a big line banked in front of them
+  cheer(at, r = 16, sec = 1.8) { for (const n of this.npcs) if (n.m?.pose && Math.hypot(n.p.x - at.x, n.p.z - at.z) < r) n.cheerT = Math.max(n.cheerT || 0, sec); }
   counts() {
     return {
       bolts: this.bolts.filter((b) => b.got).length, boltsTotal: this.bolts.length,

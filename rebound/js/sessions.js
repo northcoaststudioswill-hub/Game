@@ -11,210 +11,9 @@
 // District rivals only show on the tracker once their district has been visited.
 // They share the Canal Session's HUD timer. Only one timed run is live at a time.
 import THREE from './three.js';
-import { bakeGroup } from './builder.js';
-import { toon, outline } from './materials.js';
+import { dotModel, vexModel, pennyModel, gullyModel, brambleModel, gusModel, myrtleModel, beaModel, ozzieModel } from './crew.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-function ol(mesh, w = 0.03) { mesh.add(new THREE.Mesh(mesh.geometry, outline(w))); return mesh; }
-const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
-
-// ---------------------------------------------------------------- models
-function dotModel() { // possum skater: big helmet, striped tail, tiny board under one foot
-  const g = new THREE.Group();
-  const fur = toon(0xb8b0c8), pale = toon(0xf3ece4), helm = toon(0x3ad1a0), dark = toon(0x1a1220), pink = toon(0xf28aa8), deck = toon(0xff8a2f);
-  const body = ol(M(new THREE.SphereGeometry(0.5, 16, 12), fur, 0, 0.95, 0)); body.scale.set(1, 1.2, 0.95); g.add(body);
-  const belly = M(new THREE.SphereGeometry(0.38, 14, 10), pale, 0, 0.9, 0.2); belly.scale.set(1, 1.2, 0.7); g.add(belly);
-  const head = ol(M(new THREE.SphereGeometry(0.42, 16, 12), pale, 0, 1.75, 0.08)); g.add(head);
-  const snout = M(new THREE.ConeGeometry(0.16, 0.42, 10), pale, 0, 1.68, 0.5); snout.rotation.x = Math.PI / 2; g.add(snout);
-  g.add(M(new THREE.SphereGeometry(0.07, 8, 6), pink, 0, 1.68, 0.72));
-  const hel = ol(M(new THREE.SphereGeometry(0.47, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), helm, 0, 1.82, 0.04), 0.02); g.add(hel);
-  for (const sx of [-1, 1]) {
-    g.add(M(new THREE.SphereGeometry(0.07, 8, 6), dark, 0.16 * sx, 1.8, 0.4));
-    const ear = ol(M(new THREE.SphereGeometry(0.14, 10, 8), pink, 0.38 * sx, 2.12, -0.02), 0.02); ear.scale.set(1, 1, 0.4); g.add(ear);
-    const arm = ol(M(new THREE.CapsuleGeometry(0.1, 0.45, 4, 8), fur, 0.55 * sx, 1.05, 0.05), 0.02); arm.rotation.z = 0.35 * sx; g.add(arm);
-    g.add(M(new THREE.CapsuleGeometry(0.11, 0.3, 4, 8), fur, 0.2 * sx, 0.3, 0));
-  }
-  const tail = new THREE.Group(); tail.position.set(0, 0.6, -0.45); g.add(tail);
-  for (let i = 0; i < 5; i++) tail.add(M(new THREE.SphereGeometry(0.12 - i * 0.012, 8, 6), i % 2 ? pink : pale, 0, i * 0.14, -i * 0.12));
-  const board = ol(M(new THREE.BoxGeometry(0.34, 0.06, 1.1), deck, 0.6, 0.05, 0.3), 0.02); board.rotation.z = 0.25; g.add(board);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  bakeGroup(g, [tail, head, hel]);
-  return { g, tail, head };
-}
-function vexModel() { // crow in a long scarf, perched on a crate with a stopwatch
-  const g = new THREE.Group();
-  const ink = toon(0x2a2540), sheen = toon(0x4a4aa8), beakM = toon(0xffd23f), scarf = toon(0xe0404a), crate = toon(0x8a5a3a), white = toon(0xfff3e0);
-  g.add(ol(M(new THREE.BoxGeometry(1.0, 0.7, 1.0), crate, 0, 0.35, 0), 0.02));
-  const body = ol(M(new THREE.SphereGeometry(0.5, 16, 12), ink, 0, 1.25, 0)); body.scale.set(0.9, 1.1, 1.2); g.add(body);
-  const head = ol(M(new THREE.SphereGeometry(0.32, 14, 10), ink, 0, 1.95, 0.25)); g.add(head);
-  const beak = M(new THREE.ConeGeometry(0.1, 0.42, 8), beakM, 0, 1.9, 0.68); beak.rotation.x = Math.PI / 2; g.add(beak);
-  for (const sx of [-1, 1]) {
-    g.add(M(new THREE.SphereGeometry(0.075, 8, 6), white, 0.15 * sx, 2.02, 0.5));
-    const w = ol(M(new THREE.SphereGeometry(0.3, 12, 8), sheen, 0.45 * sx, 1.3, -0.05), 0.02); w.scale.set(0.35, 1, 1.3); g.add(w);
-  }
-  const sc = M(new THREE.TorusGeometry(0.32, 0.09, 8, 18), scarf, 0, 1.62, 0.12); sc.rotation.x = Math.PI / 2; g.add(sc);
-  const tail = M(new THREE.BoxGeometry(0.16, 0.06, 0.8), scarf, 0.2, 1.4, -0.6); tail.rotation.x = -0.4; g.add(tail);
-  const watch = M(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 16), toon(0xd9d9e8), 0.55, 1.55, 0.35); watch.rotation.x = Math.PI / 2; g.add(watch);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  bakeGroup(g, [head, tail, watch]);
-  return { g, head: head, tail };
-}
-function pennyModel() { // retired mall security bot on one wheel, with a whistle and a flashing light
-  const g = new THREE.Group();
-  const shell = toon(0x4a7df2), trim = toon(0xfff3e0), dark = toon(0x1a1220), gold = toon(0xffd23f);
-  const wheel = ol(M(new THREE.TorusGeometry(0.32, 0.12, 10, 20), dark, 0, 0.42, 0), 0.02); wheel.rotation.y = Math.PI / 2; g.add(wheel);
-  const body = ol(M(new THREE.CylinderGeometry(0.45, 0.55, 1.1, 18), shell, 0, 1.25, 0)); g.add(body);
-  g.add(M(new THREE.CylinderGeometry(0.46, 0.46, 0.12, 18), trim, 0, 1.25, 0));
-  const head = ol(M(new THREE.SphereGeometry(0.42, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), shell, 0, 1.8, 0)); g.add(head);
-  const visor = M(new THREE.BoxGeometry(0.55, 0.16, 0.1), dark, 0, 1.95, 0.36); g.add(visor);
-  for (const sx of [-1, 1]) g.add(M(new THREE.SphereGeometry(0.05, 8, 6), toon(0x3ff2d6, { emissive: 0x1a8a7a }), 0.13 * sx, 1.95, 0.42));
-  const lamp = M(new THREE.SphereGeometry(0.13, 10, 8), toon(0xff4fa3, { emissive: 0xaa1050 }), 0, 2.27, 0); g.add(lamp);
-  g.add(M(new THREE.SphereGeometry(0.08, 8, 6), gold, 0.3, 1.55, 0.4)); // badge
-  for (const sx of [-1, 1]) { const a = ol(M(new THREE.CapsuleGeometry(0.09, 0.5, 4, 8), trim, 0.58 * sx, 1.2, 0.05), 0.02); a.rotation.z = 0.25 * sx; g.add(a); }
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  bakeGroup(g, [head, lamp, wheel]);
-  return { g, head, lamp, wheel };
-}
-
-function gusModel() { // brown pelican in a bucket hat, standing on a crab trap, bill pouch full of who-knows-what
-  const g = new THREE.Group();
-  const white = toon(0xf4ecd8), grey = toon(0x7a6a5a), beakM = toon(0xe8a040), hat = toon(0x3ab0d0), trap = toon(0x6a8a5a), dark = toon(0x1a1220), red = toon(0xe0404a);
-  g.add(ol(M(new THREE.BoxGeometry(0.9, 0.55, 0.9), trap, 0, 0.28, 0), 0.02));
-  const body = ol(M(new THREE.SphereGeometry(0.48, 16, 12), grey, 0, 1.15, 0)); body.scale.set(0.95, 1.05, 1.3); g.add(body);
-  const head = new THREE.Group(); head.position.set(0, 1.8, 0.25); g.add(head);
-  head.add(ol(M(new THREE.SphereGeometry(0.3, 14, 10), white, 0, 0, 0)));
-  const beak = ol(M(new THREE.BoxGeometry(0.12, 0.06, 0.75), beakM, 0, -0.02, 0.6), 0.015); head.add(beak);
-  const pouch = ol(M(new THREE.SphereGeometry(0.16, 10, 8), toon(0xd88a50), 0, -0.14, 0.52), 0.015); pouch.scale.set(0.7, 0.8, 1.9); head.add(pouch);
-  head.add(M(new THREE.SphereGeometry(0.04, 6, 4), red, 0, -0.01, 0.98));
-  head.add(ol(M(new THREE.CylinderGeometry(0.3, 0.36, 0.2, 14), hat, 0, 0.24, -0.02), 0.02));
-  head.add(M(new THREE.CylinderGeometry(0.46, 0.46, 0.03, 16), hat, 0, 0.15, -0.02));
-  for (const sx of [-1, 1]) {
-    head.add(M(new THREE.SphereGeometry(0.06, 8, 6), dark, 0.14 * sx, 0.05, 0.24));
-    const w = ol(M(new THREE.SphereGeometry(0.3, 12, 8), grey, 0.42 * sx, 1.2, -0.1), 0.02); w.scale.set(0.3, 0.9, 1.5); g.add(w);
-    g.add(M(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 6), beakM, 0.15 * sx, 0.68, 0));
-  }
-  const tail = M(new THREE.BoxGeometry(0.3, 0.06, 0.5), grey, 0, 1.0, -0.65); tail.rotation.x = -0.3; g.add(tail);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  bakeGroup(g, [head, tail]);
-  return { g, head, tail };
-}
-function shellyModel() { // desert tortoise with a sun visor and a stopwatch on a lanyard (the slowest rival, the fastest stopwatch)
-  const g = new THREE.Group();
-  const skin = toon(0x9aa860), shellM = toon(0xa0703a), plate = toon(0xc89a5a), visor = toon(0xff4fa3), dark = toon(0x1a1220), deck = toon(0x3ad1a0);
-  const board = ol(M(new THREE.BoxGeometry(0.8, 0.07, 1.6), deck, 0, 0.18, 0), 0.02); g.add(board);
-  for (const z of [-0.55, 0.55]) for (const sx of [-1, 1]) g.add(M(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 10), dark, 0.3 * sx, 0.08, z).rotateZ(Math.PI / 2));
-  const shell = ol(M(new THREE.SphereGeometry(0.62, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), shellM, 0, 0.32, -0.05)); shell.scale.set(1, 0.85, 1.15); g.add(shell);
-  for (const [x, z] of [[0, -0.05], [0.3, 0.25], [-0.3, 0.25], [0.3, -0.35], [-0.3, -0.35]]) { const p = M(new THREE.CylinderGeometry(0.15, 0.17, 0.06, 6), plate, x, 0.32 + 0.48 - Math.hypot(x, z) * 0.3, z); p.lookAt(p.position.x * 2, p.position.y + 1, p.position.z * 2); g.add(p); }
-  const head = new THREE.Group(); head.position.set(0, 0.7, 0.7); g.add(head);
-  head.add(ol(M(new THREE.SphereGeometry(0.24, 14, 10), skin, 0, 0, 0)));
-  head.add(M(new THREE.CylinderGeometry(0.27, 0.27, 0.07, 14, 1, false, Math.PI * 0.75, Math.PI * 1.5), visor, 0, 0.14, 0));
-  const brim = M(new THREE.BoxGeometry(0.36, 0.03, 0.22), visor, 0, 0.13, 0.25); head.add(brim);
-  for (const sx of [-1, 1]) head.add(M(new THREE.SphereGeometry(0.045, 8, 6), dark, 0.11 * sx, 0.04, 0.2));
-  const neck = M(new THREE.CylinderGeometry(0.13, 0.15, 0.35, 10), skin, 0, 0.55, 0.52); neck.rotation.x = 0.7; g.add(neck);
-  for (const [x, z] of [[0.42, 0.4], [-0.42, 0.4], [0.42, -0.45], [-0.42, -0.45]]) g.add(M(new THREE.SphereGeometry(0.13, 8, 6), skin, x, 0.3, z));
-  const watch = M(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 14), toon(0xd9d9e8), 0, 0.42, 0.74); watch.rotation.x = Math.PI / 2; g.add(watch);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  bakeGroup(g, [head, watch]);
-  return { g, head, watch };
-}
-function beaModel() { // llama in a knee-pad and a helmet covered in stickers, one foot on a longboard
-  const g = new THREE.Group();
-  const coat = toon(0xe8c89a), horn = toon(0xd8b080), helm = toon(0xffd23f), dark = toon(0x1a1220), pad = toon(0xe0404a), deck = toon(0x8a5a3a), pink = toon(0xf28aa8);
-  const body = ol(M(new THREE.CapsuleGeometry(0.38, 0.8, 6, 12), coat, 0, 1.0, 0)); body.rotation.x = Math.PI / 2; g.add(body);
-  for (const [x, z] of [[0.2, 0.42], [-0.2, 0.42], [0.2, -0.42], [-0.2, -0.42]]) g.add(ol(M(new THREE.CylinderGeometry(0.08, 0.07, 0.75, 8), coat, x, 0.42, z), 0.015));
-  g.add(M(new THREE.SphereGeometry(0.11, 8, 6), pad, 0.2, 0.45, 0.47));
-  const neck = ol(M(new THREE.CapsuleGeometry(0.15, 0.6, 4, 10), coat, 0, 1.55, 0.5), 0.02); neck.rotation.x = 0.15; g.add(neck);
-  const head = new THREE.Group(); head.position.set(0, 2.05, 0.62); g.add(head);
-  const skull = ol(M(new THREE.SphereGeometry(0.26, 14, 10), coat, 0, 0, 0)); skull.scale.set(0.9, 1, 1.2); head.add(skull);
-  head.add(M(new THREE.SphereGeometry(0.15, 10, 8), pink, 0, -0.1, 0.27));
-  head.add(ol(M(new THREE.SphereGeometry(0.28, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), helm, 0, 0.08, -0.02), 0.02));
-  for (const sx of [-1, 1]) {
-    head.add(M(new THREE.SphereGeometry(0.045, 8, 6), dark, 0.13 * sx, 0.05, 0.2));
-    const ear = ol(M(new THREE.CapsuleGeometry(0.05, 0.22, 4, 6), horn, 0.15 * sx, 0.36, -0.1), 0.012); ear.rotation.z = -0.25 * sx; head.add(ear); // banana ears poke out of the helmet
-  }
-  const tail = M(new THREE.SphereGeometry(0.1, 8, 6), coat, 0, 1.15, -0.62); g.add(tail);
-  const board = ol(M(new THREE.BoxGeometry(0.3, 0.05, 1.5), deck, 0.62, 0.12, 0.1), 0.02); board.rotation.x = -0.08; g.add(board);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  bakeGroup(g, [head, tail]);
-  return { g, head, tail };
-}
-
-function rivetModel() { // Ozzie, an opossum conductor: peaked cap, waistcoat, a swinging lantern, bare pink tail
-  const g = new THREE.Group();
-  const fur = toon(0xa8a4a8), pale = toon(0xf4f0ea), mask = toon(0x2a2530), pinkM = toon(0xf2a8b8), navy = toon(0x2a3a6a), gold = toon(0xffd23f), red = toon(0xb8433a);
-  const body = ol(M(new THREE.SphereGeometry(0.48, 16, 12), navy, 0, 1.0, 0)); body.scale.set(1, 1.25, 0.9); g.add(body);
-  for (const y of [0.85, 1.05, 1.25]) g.add(M(new THREE.SphereGeometry(0.05, 6, 4), gold, 0, y, 0.43));
-  const head = new THREE.Group(); head.position.set(0, 1.78, 0.04); g.add(head);
-  head.add(ol(M(new THREE.SphereGeometry(0.38, 16, 12), fur, 0, 0, 0)));
-  head.add(ol(M(new THREE.SphereGeometry(0.3, 14, 10), pale, 0, -0.04, 0.14), 0.01)); // white face
-  const snout = M(new THREE.ConeGeometry(0.13, 0.36, 10), pale, 0, -0.08, 0.44); snout.rotation.x = Math.PI / 2; head.add(snout);
-  head.add(M(new THREE.SphereGeometry(0.05, 8, 6), pinkM, 0, -0.08, 0.63));
-  for (const sx of [-1, 1]) {
-    head.add(M(new THREE.SphereGeometry(0.055, 8, 6), mask, 0.14 * sx, 0.06, 0.36));
-    const ear = ol(M(new THREE.SphereGeometry(0.11, 10, 8), mask, 0.27 * sx, 0.3, -0.02), 0.02); ear.scale.set(1, 1, 0.4); head.add(ear);
-    const arm = ol(M(new THREE.CapsuleGeometry(0.09, 0.42, 4, 8), fur, 0.52 * sx, 1.05, 0.05), 0.02); arm.rotation.z = 0.3 * sx; g.add(arm);
-    g.add(M(new THREE.CapsuleGeometry(0.11, 0.3, 4, 8), mask, 0.2 * sx, 0.3, 0));
-  }
-  head.add(ol(M(new THREE.CylinderGeometry(0.3, 0.33, 0.22, 16), navy, 0, 0.3, -0.02), 0.02));
-  const peak = M(new THREE.BoxGeometry(0.42, 0.04, 0.2), mask, 0, 0.2, 0.3); head.add(peak);
-  head.add(M(new THREE.BoxGeometry(0.14, 0.08, 0.02), gold, 0, 0.33, 0.31));
-  const tail = new THREE.Group(); tail.position.set(0, 0.55, -0.4); g.add(tail);
-  for (let i = 0; i < 6; i++) tail.add(M(new THREE.SphereGeometry(0.07 - i * 0.008, 8, 6), pinkM, 0, -i * 0.03 + (i > 3 ? (i - 3) * 0.06 : 0), -i * 0.12));
-  const lamp = new THREE.Group(); lamp.position.set(0.68, 0.72, 0.12); g.add(lamp);
-  lamp.add(M(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 4), mask, 0, -0.1, 0));
-  lamp.add(M(new THREE.BoxGeometry(0.16, 0.22, 0.16), red, 0, -0.3, 0));
-  const glow = M(new THREE.SphereGeometry(0.07, 8, 6), toon(0xffd23f, { emissive: 0xaa7a10 }), 0, -0.3, 0.06); lamp.add(glow);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  bakeGroup(g, [head, tail, lamp]);
-  return { g, head, tail, lamp };
-}
-
-function gullyModel() { // seagull dock foreman: hi-vis vest, hard hat, clipboard
-  const g = new THREE.Group();
-  const white = toon(0xf4f4f0), grey = toon(0x8a90a0), vest = toon(0xff8a1a), stripe = toon(0xe8ff6a), hat = toon(0xf2c230), beakM = toon(0xffb020), dark = toon(0x1a1220);
-  const body = ol(M(new THREE.SphereGeometry(0.5, 16, 12), white, 0, 1.0, 0)); body.scale.set(0.95, 1.2, 1.05); g.add(body);
-  const v = M(new THREE.CylinderGeometry(0.49, 0.53, 0.7, 16, 1, true), vest, 0, 0.98, 0); g.add(v);
-  g.add(M(new THREE.CylinderGeometry(0.5, 0.5, 0.08, 16, 1, true), stripe, 0, 1.05, 0));
-  const head = ol(M(new THREE.SphereGeometry(0.33, 14, 10), white, 0, 1.78, 0.12)); g.add(head);
-  const beak = M(new THREE.ConeGeometry(0.09, 0.46, 8), beakM, 0, 1.72, 0.58); beak.rotation.x = Math.PI / 2; g.add(beak);
-  g.add(M(new THREE.SphereGeometry(0.04, 6, 6), toon(0xd04020), 0, 1.66, 0.7));
-  for (const sx of [-1, 1]) {
-    g.add(M(new THREE.SphereGeometry(0.06, 8, 6), dark, 0.16 * sx, 1.86, 0.36));
-    const w = ol(M(new THREE.SphereGeometry(0.32, 12, 8), grey, 0.5 * sx, 1.05, -0.05), 0.02); w.scale.set(0.3, 1, 1.25); g.add(w);
-    g.add(M(new THREE.CylinderGeometry(0.035, 0.035, 0.45, 6), beakM, 0.16 * sx, 0.22, 0));
-  }
-  const helm = ol(M(new THREE.SphereGeometry(0.34, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), hat, 0, 1.95, 0.1), 0.02); g.add(helm);
-  g.add(M(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 16), hat, 0, 1.95, 0.14));
-  const clip = M(new THREE.BoxGeometry(0.34, 0.44, 0.04), toon(0x8a5a3a), 0.42, 1.1, 0.42); clip.rotation.y = -0.5; g.add(clip);
-  g.add(M(new THREE.BoxGeometry(0.28, 0.32, 0.02), white, 0.43, 1.08, 0.45));
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  bakeGroup(g, [head, helm]);
-  return { g, head, helm };
-}
-
-function brambleModel() { // mountain goat vert skater: curled horns, knee pads, a board tucked under one arm
-  const g = new THREE.Group();
-  const fur = toon(0xe8dcc8), dark = toon(0x1a1220), horn = toon(0x8a6a4a), pad = toon(0x2f6fb8), deck = toon(0x3ad1a0), hoof = toon(0x4a3a30), pink = toon(0xf28aa8);
-  const body = ol(M(new THREE.SphereGeometry(0.5, 16, 12), fur, 0, 1.0, 0)); body.scale.set(0.95, 1.15, 1); g.add(body);
-  const head = new THREE.Group(); head.position.set(0, 1.78, 0.1); g.add(head);
-  const skull = ol(M(new THREE.SphereGeometry(0.32, 14, 10), fur, 0, 0, 0)); skull.scale.set(0.9, 1, 1.15); head.add(skull);
-  const muzzle = ol(M(new THREE.SphereGeometry(0.2, 12, 8), fur, 0, -0.12, 0.3), 0.02); muzzle.scale.set(0.9, 0.8, 1); head.add(muzzle);
-  head.add(M(new THREE.SphereGeometry(0.05, 6, 6), pink, 0, -0.06, 0.5));
-  const beard = M(new THREE.ConeGeometry(0.09, 0.3, 8), toon(0xc8bca8), 0, -0.38, 0.28); beard.rotation.x = Math.PI; head.add(beard);
-  for (const sx of [-1, 1]) {
-    head.add(M(new THREE.SphereGeometry(0.055, 8, 6), dark, 0.15 * sx, 0.08, 0.27));
-    const h = ol(M(new THREE.TorusGeometry(0.17, 0.06, 8, 14, Math.PI * 1.3), horn, 0.2 * sx, 0.27, -0.1), 0.015); h.rotation.set(0, Math.PI / 2, 0.4 * sx); head.add(h);
-    const ear = ol(M(new THREE.SphereGeometry(0.12, 8, 6), fur, 0.36 * sx, 0.06, -0.05), 0.015); ear.scale.set(1, 0.45, 0.6); head.add(ear);
-    const arm = ol(M(new THREE.CapsuleGeometry(0.1, 0.45, 4, 8), fur, 0.55 * sx, 1.05, 0.05), 0.02); arm.rotation.z = 0.3 * sx; g.add(arm);
-    g.add(M(new THREE.CapsuleGeometry(0.11, 0.32, 4, 8), fur, 0.2 * sx, 0.32, 0));
-    g.add(M(new THREE.SphereGeometry(0.14, 10, 8), pad, 0.2 * sx, 0.45, 0.08)); // knee pads
-    g.add(M(new THREE.CylinderGeometry(0.11, 0.12, 0.1, 8), hoof, 0.2 * sx, 0.05, 0.02));
-  }
-  const board = ol(M(new THREE.BoxGeometry(0.34, 0.06, 1.2), deck, -0.66, 1.0, 0.1), 0.02); board.rotation.set(1.35, 0, 0.15); g.add(board);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  bakeGroup(g, [head]);
-  return { g, head };
-}
 
 // a gate hoop: an orange ring with hazard-striped posts, facing east along the container line
 function gateModel() {
@@ -292,10 +91,11 @@ export const LIP_NAMES = ['Axle Stall', 'Rock to Fakie', 'Blunt Stall', 'Disaste
 
 const TALK = {
   bramble: {
+    ask: 'Maaa-ready?',
     hi: [
       ['Bramble', 'Maaa-hey. Up here the air is thin and the copings are thick. Welcome to The Big Half.'],
       ['Bramble', 'Goats stand on edges. It\'s what we do. So: Lip Service. Stall on the coping, four DIFFERENT ways.'],
-      ['Bramble', 'Ride up a wall and hit LT right at the top. The stick picks the stall, A drops you back in. {t} seconds. Go.'],
+      ['Bramble', 'Ride up a wall and hit {manual} right at the top. The stick picks the stall, {jump} drops you back in. {t} seconds. Go.'],
     ],
     again: [['Bramble', 'Four different lip tricks, {t} seconds. Best so far: {best}. Maaa-ready?']],
     win: (s) => [['Bramble', `${s.list.join(', ')}! ${s.left.toFixed(1)} seconds left. You've got hooves where your feet should be. Highest compliment.`]],
@@ -303,10 +103,11 @@ const TALK = {
     lose: (s) => [['Bramble', `${s.got} of 4. Try a different stick direction each time: centred, forward, back, left, right. Five to pick from.`]],
   },
   dot: {
+    ask: 'So? You in?',
     hi: [
       ['Dot', 'Oh hey! New kid! Is that ball... riding YOU? Or are you riding IT? Don\'t answer. Mystery is cool.'],
       ['Dot', 'I hid the letters S-C-R-A-P all over my park. On the bars, over the ramps, up on the decks.'],
-      ['Dot', '{t} seconds to grab all five. Ollie into them, air into them, grind into them. You in?'],
+      ['Dot', '{t} seconds to grab all five. Ollie into them, air into them, grind into them.'],
     ],
     again: [['Dot', 'Letters are back where they live. {t} seconds. Best time so far: {best}. Go go go!']],
     win: (s) => [['Dot', `S-C-R-A-P! ${s.left.toFixed(1)} seconds to spare! You spelled it, you earned it.`]],
@@ -314,6 +115,7 @@ const TALK = {
     lose: (s) => [['Dot', `${s.got} of 5. The letters are still giggling at you. Try lining up the bar, then the funbox, then the ramp.`]],
   },
   vex: {
+    ask: 'Well? The sky is waiting.',
     hi: [
       ['Vex', 'Caw. A ground-walker with a rolling egg. Curious.'],
       ['Vex', 'I collect gaps. The spaces between things. The rooftops, the canal, the park... every gap has a name.'],
@@ -325,6 +127,7 @@ const TALK = {
     lose: (s) => [['Vex', `${s.got} of 3. The gaps remain... ungapped. Your Pause menu lists the ones you know, ground-walker.`]],
   },
   penny: {
+    ask: 'Ready on the whistle?',
     hi: [
       ['Penny', 'BEEP. HALT. Skateboarding in the Galleria is STRICTLY... oh, who am I kidding. The mall closed nine years ago.'],
       ['Penny', 'I\'m retired. Now I run the One-Combo Clinic. ONE combo. No banking little ones. Keep it alive.'],
@@ -336,6 +139,7 @@ const TALK = {
     lose: (s) => [['Penny', `Your biggest was ${s.best.toLocaleString()}. Need ${s.goal.toLocaleString()}. Tip: land in a manual to link the next line.`]],
   },
   gully: {
+    ask: 'WELL? You skating or loitering?',
     hi: [
       ['Gully', 'MINE? No. Not mine. Sorry. Habit. Gully, yard foreman. You\'re standing in my loading zone.'],
       ['Gully', 'Shift\'s over, so the crew races the container line. Seven gates, west to east, in order. Up the ramp, over both gaps, down the far side.'],
@@ -347,6 +151,7 @@ const TALK = {
     lose: (s) => [['Gully', `${s.got} of 7 gates. Push hard up the tilted box: you need speed to clear the gaps. Again?`]],
   },
   gus: {
+    ask: 'Tide\'s right. You going?',
     hi: [
       ['Gus', 'GLUMP. Oh. Sorry. Thought you were a fish. You\'re a ball. On a board. Even better.'],
       ['Gus', 'Out here we skate the tide line: boardwalk rails, the sea wall, the bowl, the broken pier. One line, start to finish.'],
@@ -358,6 +163,7 @@ const TALK = {
     lose: (s) => [['Gus', `${s.best.toLocaleString()}. Need ${s.goal.toLocaleString()}. Try the boardwalk benches into the sea wall, then manual to the next thing.`]],
   },
   shelly: {
+    ask: 'Shall we, dear?',
     hi: [
       ['Myrtle', 'Well, hello. Don\'t rush. Nobody rushes out here. Except when the stopwatch is running.'],
       ['Myrtle', 'This dam is full of gaps. Off the dam deck, between the canopy and the shop, from the motel balconies into the pool...'],
@@ -369,6 +175,7 @@ const TALK = {
     lose: (s) => [['Myrtle', `${s.got} of 3. The dam drop and the canopy gap are close together, dear. Start there.`]],
   },
   bea: {
+    ask: 'HMMM? Down?',
     hi: [
       ['Bea', 'HMMMM. You came up the tunnel. Good. Now go DOWN the hill. Fast.'],
       ['Bea', 'Bomb Run: letters D-O-W-N, down Bomb Hill, round the hairpin, down the Switchback, out into the plaza.'],
@@ -380,6 +187,7 @@ const TALK = {
     lose: (s) => [['Bea', `${s.got} of 4. Carve the hairpin wide on the bank, then tuck the Switchback. Gravity is free.`]],
   },
   rivet: {
+    ask: 'All aboard?',
     hi: [
       ['Ozzie', 'Tickets, please! ...You don\'t have one. Nobody has one. The last train left before you were born.'],
       ['Ozzie', 'So I run tours now. Rail tours. Every rail in this yard has a name: the platform edges, the footbridge, the hump, the tanker...'],
@@ -409,12 +217,12 @@ export class Sessions {
 
   build() {
     const g = this.g, S = g.scene, W = g.world, E = g.entities;
-    const models = { dot: dotModel, vex: vexModel, penny: pennyModel, gully: gullyModel, bramble: brambleModel, gus: gusModel, shelly: shellyModel, bea: beaModel, rivet: rivetModel };
+    const models = { dot: dotModel, vex: vexModel, penny: pennyModel, gully: gullyModel, bramble: brambleModel, gus: gusModel, shelly: myrtleModel, bea: beaModel, rivet: ozzieModel };
     for (const q of SESSIONS) {
       const y = W.ground(q.at[0], q.at[1], q.probe, { normal: new THREE.Vector3() }).y;
       const m = models[q.id]();
-      m.g.position.set(q.at[0], y, q.at[1]); m.g.rotation.y = q.face; S.add(m.g);
-      const npc = { id: q.id, name: q.who, g: m.g, p: V3(q.at[0], y, q.at[1]), r: q.r, session: true, m };
+      m.g.position.set(q.at[0], y, q.at[1]); m.g.rotation.y = q.face; S.add(m.g); if (m.base) { m.base.position.copy(m.g.position); m.base.rotation.y = q.face; S.add(m.base); }
+      const npc = { id: q.id, name: q.who, g: m.g, p: V3(q.at[0], y, q.at[1]), r: q.r, session: true, m, live: true, act: m.act };
       this.rivals[q.id] = npc; E.npcs.push(npc);
     }
     // letters (hidden until that rival's Letter Hunt is live); this.letters is Dot's set
@@ -439,9 +247,19 @@ export class Sessions {
     const g = this.g, q = SESSIONS.find((x) => x.id === id); if (!q) return false;
     if (this.active || g.missions.challenge || g.runs?.active || g.skate?.active || g.crown?.active || g.deliveries?.active) { g.dialog([[q.who, 'Finish the run you\'re on first. I\'ll be right here.']]); return true; }
     const T = TALK[id], seen = this.s[id].seen;
-    this.s[id].seen = true;
-    g.dialog(this.fmt(seen ? T.again : T.hi, q), () => this.start(q), 'Start the run!');
+    if (seen) { g.dialog(this.fmt(T.again, q), () => this.start(q), 'Start the run!'); return true; }
+    // the first time: they make an entrance (js/entrances.js), ending on the ask
+    const lines = this.fmt(T.hi, q); g.entrances.rival(id, lines, [[q.who, T.ask || 'You in?']], 'Start the run!', () => { this.s[id].seen = true; this.start(q); }, this.course(q));
     return true;
+  }
+  // where a rival's run goes, for the shot when they explain it
+  course(q) {
+    const show = (l, v) => { for (const o of l) o.visible = v; };
+    if (q.letters) { const ls = this.lsets[q.id], c = ls.reduce((a, l) => a.add(l.p), V3(0, 0, 0)).multiplyScalar(1 / ls.length), r = Math.max(...ls.map((l) => l.p.distanceTo(c))); return { shot: [c.clone().add(V3(-r * 0.5, r * 0.55 + 4, r * 1.1 + 5)), c, c.clone().add(V3(r * 0.5, r * 0.45 + 3, r * 0.95 + 4)), c], on: (v) => show(ls.map((l) => l.s), v) }; }
+    if (q.gates) return { shot: [V3(-62, 7, 105), V3(-40, 4, 114), V3(10, 11, 101), V3(34, 5, 114)], on: (v) => show(this.gates.map((x) => x.grp), v) };
+    if (q.id === 'vex') return { shot: [V3(-46, 15, -29), V3(-8, 7, -44), V3(6, 14, -28), V3(36, 7, -44)] };
+    if (q.id === 'bramble') return { shot: [V3(96, 9, 12), V3(110, 2, 2), V3(94, 7, 3), V3(112, 3, -1)] };
+    return null;
   }
   start(q) {
     const g = this.g;
@@ -484,18 +302,7 @@ export class Sessions {
   }
   update(dt) {
     const g = this.g;
-    // rival idles
     const t = g.entities.time;
-    const r = this.rivals;
-    if (r.dot) { r.dot.m.tail.rotation.y = Math.sin(t * 3) * 0.4; r.dot.m.head.position.y = 1.75 + Math.abs(Math.sin(t * 5)) * 0.04; }
-    if (r.vex) { r.vex.m.head.rotation.z = Math.sin(t * 1.3) > 0.7 ? 0.35 : 0; r.vex.m.tail.rotation.y = Math.sin(t * 2) * 0.2; }
-    if (r.bramble) { r.bramble.m.head.rotation.z = Math.sin(t * 1.1) * 0.12; r.bramble.m.head.rotation.x = Math.sin(t * 2.3) > 0.85 ? -0.25 : 0; }
-    if (r.gully) { r.gully.m.head.rotation.y = Math.sin(t * 0.9) > 0.6 ? 0.5 : Math.sin(t * 0.7) < -0.8 ? -0.5 : 0; }
-    if (r.gus) r.gus.m.head.rotation.y = Math.sin(t * 0.9) > 0.5 ? 0.6 : Math.sin(t * 0.9) < -0.6 ? -0.5 : 0;
-    if (r.shelly) r.shelly.m.head.position.y = 0.7 + Math.sin(t * 1.1) * 0.06;
-    if (r.rivet) r.rivet.m.lamp.rotation.z = Math.sin(t * 2.4) * 0.35;
-    if (r.bea) r.bea.m.head.rotation.x = Math.max(0, Math.sin(t * 2.3)) * 0.35;
-    if (r.penny) { r.penny.m.lamp.material.emissiveIntensity = Math.sin(t * 6) > 0 ? 1.6 : 0.3; r.penny.g.position.y = r.penny.p.y + Math.sin(t * 2.2) * 0.04; }
     const a = this.active;
     if (a) {
       if (!g.talking) a.t -= dt;
@@ -564,7 +371,7 @@ export class Sessions {
       st.done = true;
       if (q.letters || q.gates) st.best = Math.max(st.best ?? 0, info.left);
       else if (q.goal) st.best = Math.max(st.best ?? 0, a.best);
-      g.celebrate(); g.audio.bigCollect?.(); g.fx.ring?.(g.player.pos.clone().add(V3(0, 0.5, 0)), 0xffd23f, 5);
+      g.entities.cheer(g.player.pos, 40, 3.5); g.celebrate(); g.audio.bigCollect?.(); g.fx.ring?.(g.player.pos.clone().add(V3(0, 0.5, 0)), 0xffd23f, 5);
       g.dialog([...T.win(info), ...(first ? T.first : [])], () => {
         if (first) {
           g.boltCount += q.reward.bolts; g.playground.give(q.reward.piece);

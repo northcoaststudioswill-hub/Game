@@ -57,6 +57,7 @@ import { Skate } from './skate.js';
 import { Hoops } from './hoops.js';
 import { Scenery } from './scenery.js';
 import { Scenes, FORM_INFO } from './scenes.js';
+import { Entrances } from './entrances.js';
 import { Gilding } from './gilding.js';
 import { Act3 } from './act3.js';
 import { Works } from './works.js';
@@ -142,7 +143,7 @@ class Game {
     this.neon = new NeonBench(this); this.neon.build();
     addPoleColliders(this.world); // last: every pole built above, standing free, gets a solid (js/poles.js)
     this.scenery = new Scenery(this); // far land, the sea, plants, what's in the air
-    this.scenes = new Scenes(this); this.gilding = new Gilding(this); this.act3 = new Act3(this); this.works = new Works(this, w.works); // Act 3: js/act3.js runs the show
+    this.scenes = new Scenes(this); this.entrances = new Entrances(this); this.gilding = new Gilding(this); this.act3 = new Act3(this); this.works = new Works(this, w.works); // Act 3: js/act3.js runs the show
     this.replay = new Replay(this);
     this.map = new CityMap(this);
     this.moxie.onHit = (sp, col, n) => this.entities.sphereHit(sp, col, n);
@@ -151,7 +152,7 @@ class Game {
     this.prompts = []; this.wantsInteract = false; this.celebrateT = 0; this.talking = false;
     this.dlg = null;
     this.combo.onBank = (s, names, m) => {
-      this.hud.banked(s, names, true); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.crown?.onBank(s); this.school?.onBank(s); this.townsfolk?.onBank(s); this.diy?.onBank(s); this.firstday?.onBank(s); this.gilding?.onBank(s); this.act3?.onBank(s); this.replay?.banked(s);
+      this.hud.banked(s, names, true); if (s >= 2500) this.entities.cheer(this.player.pos); this.audio.bank(s); this.missions.onBank(s); this.sessions?.onBank(s); this.runs?.onBank(s); this.crown?.onBank(s); this.school?.onBank(s); this.townsfolk?.onBank(s); this.diy?.onBank(s); this.firstday?.onBank(s); this.gilding?.onBank(s); this.act3?.onBank(s); this.replay?.banked(s);
       this.goals.onBank(s);
       if (s >= 500) this.input.rumble(Math.min(0.6, s / 6000), Math.min(0.5, s / 9000), 200);
       if (s >= 2000) this.moxie.setMood('wow', 1);

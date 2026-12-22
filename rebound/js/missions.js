@@ -113,6 +113,10 @@ export class Missions {
     }
     if (id === 'cal') {
       if (g.sessions?.active || g.skate?.active || g.crown?.active || g.runs?.active || g.deliveries?.active) { g.dialog([['Coo-Coo Cal', 'Whoa whoa, you\'re mid-run! Finish that, then come see Cal.']]); return; }
+      if (!s.calMet && !s.challengeBest) {
+        g.entrances.rival('cal', [['Coo-Coo Cal', 'Yo yo YO! The canal is LIVE! I am Coo-Coo Cal, and THIS is the Canal Session, baby!'], ['Coo-Coo Cal', 'Grinds, flips, manuals, bounces, smashing stuff: it ALL counts. Mix it up, though. Repeats get stale.'], ['Coo-Coo Cal', 'Sixty seconds. Fifteen thousand points. Make this ditch SHAKE.']], [['Coo-Coo Cal', 'Hit me with a combo. You in?']], 'Start the session!', () => { s.calMet = true; this.startChallenge(); }, { shot: [V3(30, 3, -62), V3(0, -3, -72), V3(12, 0.5, -64), V3(-24, -3, -72)] });
+        return;
+      }
       const best = s.challengeBest;
       g.dialog([
         ['Coo-Coo Cal', 'Yo yo yo, the canal is LIVE. This is the Canal Session, baby. Sixty seconds. Score 15,000.'],

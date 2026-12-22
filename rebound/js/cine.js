@@ -50,6 +50,7 @@ export class Cine {
   done() {
     const g = this.g, sc = this.scene; this.scene = null; this.i = -1;
     g.voice.stop(); g.player.cineClip = null; this.focus = null; if (g.entities?.boltMesh) g.entities.boltMesh.visible = true;
+    if (this._ti?.classList.contains('who')) { clearTimeout(this._tiT); this._ti.classList.remove('on'); document.body.classList.remove('act-on'); this.titleTill = 0; } // a name card goes with its scene
     if (!sc?.keepCine) document.body.classList.remove('cine');
     document.body.classList.remove('cine-sub');
     sc?.onDone?.();

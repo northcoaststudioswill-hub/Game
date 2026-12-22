@@ -6,6 +6,7 @@
 //   R2 mirror:   turn the mirror (Y) until it bounces the beam west behind the shed.
 //   R3 slot:     a 1 m slot in the long wall; hold LT and aim through it at the far photocell.
 import THREE from './three.js';
+import { flickerModel } from './crew.js';
 import { Builder, bakeGroup, railMaterial } from './builder.js';
 import { toon, world as wmat, outline } from './materials.js';
 import * as TX from './textures.js';
@@ -21,29 +22,6 @@ const FLICKER = V3(64, 0, -37.5);
 const UP = V3(0, 1, 0);
 function ol(mesh, w = 0.03) { mesh.add(new THREE.Mesh(mesh.geometry, outline(w))); return mesh; }
 const M = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
-
-// Flicker: a moth in overalls with a hard-hat lamp that won't stay lit
-function flickerModel() {
-  const g = new THREE.Group();
-  const fuzz = toon(0xeadcc0), wing = toon(0xb9a6d8), dark = toon(0x1a1220), overall = toon(0x3a6fb0), hat = toon(0xf2c230);
-  const body = ol(M(new THREE.SphereGeometry(0.48, 16, 12), fuzz, 0, 0.95, 0)); body.scale.set(1, 1.25, 0.95); g.add(body);
-  const bib = M(new THREE.CylinderGeometry(0.47, 0.5, 0.6, 16), overall, 0, 0.7, 0); g.add(bib);
-  const head = ol(M(new THREE.SphereGeometry(0.4, 16, 12), fuzz, 0, 1.75, 0.05)); g.add(head);
-  for (const sx of [-1, 1]) {
-    const eye = M(new THREE.SphereGeometry(0.17, 12, 10), dark, 0.19 * sx, 1.78, 0.3); eye.scale.set(1, 1.15, 0.7); g.add(eye);
-    g.add(M(new THREE.SphereGeometry(0.05, 8, 6), toon(0xffffff), 0.23 * sx, 1.85, 0.42));
-    const ant = M(new THREE.CylinderGeometry(0.018, 0.018, 0.55, 5), dark, 0.13 * sx, 2.25, 0.05); ant.rotation.z = -0.35 * sx; g.add(ant);
-    g.add(ol(M(new THREE.SphereGeometry(0.07, 8, 6), fuzz, 0.24 * sx, 2.5, 0.05), 0.015));
-    const w = ol(M(new THREE.SphereGeometry(0.55, 14, 10), wing, 0.5 * sx, 1.3, -0.35), 0.02); w.scale.set(0.9, 1.25, 0.12); w.rotation.y = 0.5 * sx; g.add(w);
-    const arm = ol(M(new THREE.CapsuleGeometry(0.08, 0.42, 4, 8), fuzz, 0.52 * sx, 1.0, 0.1), 0.02); arm.rotation.z = 0.35 * sx; g.add(arm);
-    g.add(M(new THREE.CapsuleGeometry(0.1, 0.28, 4, 8), overall, 0.18 * sx, 0.28, 0));
-  }
-  const helm = ol(M(new THREE.SphereGeometry(0.42, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), hat, 0, 1.92, 0.04), 0.02); g.add(helm);
-  const lamp = M(new THREE.CylinderGeometry(0.1, 0.12, 0.12, 12), toon(0xfff3c4, { emissive: 0x806020 }), 0, 2.08, 0.38); lamp.rotation.x = Math.PI / 2; g.add(lamp);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  bakeGroup(g, [lamp]);
-  return { g, lamp };
-}
 
 export class Lightworks {
   constructor(game) {
@@ -119,7 +97,7 @@ export class Lightworks {
     this.prize = prize;
     // Flicker
     const fm = flickerModel(); fm.g.position.copy(FLICKER); fm.g.rotation.y = -Math.PI / 2; S.add(fm.g); this.fm = fm;
-    g.entities.npcs.push({ id: 'flicker', name: 'Flicker', g: fm.g, p: FLICKER.clone(), r: 3, pitch: 2.2 });
+    g.entities.npcs.push({ id: 'flicker', name: 'Flicker', act: fm.act, g: fm.g, p: FLICKER.clone(), r: 3, pitch: 2.2 });
     B.finish(true);
     // the beam: a bright core and a soft glow per segment, plus a flare where it ends
     const geo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true); geo.translate(0, 0.5, 0);

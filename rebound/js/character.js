@@ -6,7 +6,7 @@ import THREE from './three.js';
 import { bakeGroup } from './builder.js';
 import { toon, outline } from './materials.js';
 import { clamp, lerp, smooth, damp, Spring } from './util.js';
-import { crownMesh } from './crown.js';
+import { crownMesh } from './cast.js';
 
 const PAL = {
   fur: new THREE.Color(0x6b4b8f), furDark: new THREE.Color(0x4a3366), cream: new THREE.Color(0xf3dfb8),
