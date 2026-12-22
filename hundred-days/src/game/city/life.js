@@ -33,6 +33,8 @@ export class Birds {
   _ground(f) { const [x, z] = this.grounds[f % this.grounds.length]; return new THREE.Vector3(x + this.r.gauss() * 0.7, 0, z + this.r.gauss() * 0.7); }
   _perch() { return new THREE.Vector3(...this.r.pick(this.perches)).add(new THREE.Vector3(this.r.range(-0.8, 0.8), 0, 0).applyAxisAngle(v.set(0, 1, 0), this.r.next() * 0)); }
   _fly(b, to, quick) { b.from.copy(b.p); b.to = to; b.t = 0; b.dur = Math.max(1.1, b.from.distanceTo(to) / (quick ? 7.5 : 5)); b.arc = 0.8 + this.r.next() * 2 + (quick ? 1 : 0); b.swing = this.r.range(-2.5, 2.5); }
+  /** Somebody is throwing crumbs at [x, z]: those with nothing better to do come down for them, and stay while it lasts. */
+  call(x, z) { let n = 0; for (let i = 0; i < this.mesh.count; i++) { const b = this.b[i]; if (b.t < 1) { if (b.down && Math.hypot(b.to.x - x, b.to.z - z) < 1.3) n++; continue; } if (b.down && Math.hypot(b.p.x - x, b.p.z - z) < 1.5) { n++; b.wait = Math.max(b.wait, 3); b.keen = true; } else if (n < 9 && this.r.next() < 0.06) { n++; b.down = true; this._fly(b, new THREE.Vector3(x + this.r.gauss() * 0.45, 0, z + this.r.gauss() * 0.45)); } } }
   /** movers: things they fear, [x, z] pairs; quiet: 0..1 how empty the sky has become. */
   update(dt, time, near, night, quiet) {
     const r = this.r, count = Math.round(N * (1 - 0.7 * quiet)); this.mesh.count = count;
@@ -50,7 +52,7 @@ export class Birds {
           let scare = night > 0.6; for (const n of near) if (Math.hypot(n.x - b.p.x, n.z - b.p.z) < n.r) scare = true;
           if (scare) { b.down = false; this._fly(b, this._perch(), true); }
           else { // peck about
-            const c = time * 0.7 + b.ph; bob = Math.max(0, Math.sin(c * 3.1)) ** 6 * 0.6; if (Math.sin(c) > 0.55) { b.yaw += Math.sin(c * 5) * dt; b.p.x += Math.sin(b.yaw) * dt * 0.16; b.p.z += Math.cos(b.yaw) * dt * 0.16; } if (b.wait < 0) { b.down = false; this._fly(b, this._perch()); }
+            const c = time * (b.keen ? 1.5 : 0.7) + b.ph; if (b.keen && b.wait < 1) b.keen = false; bob = Math.max(0, Math.sin(c * 3.1)) ** 6 * 0.6; if (Math.sin(c) > 0.55) { b.yaw += Math.sin(c * 5) * dt; b.p.x += Math.sin(b.yaw) * dt * 0.16; b.p.z += Math.cos(b.yaw) * dt * 0.16; } if (b.wait < 0) { b.down = false; this._fly(b, this._perch()); }
           }
         } else if (b.wait < 0) { let t = null; if (night < 0.4 && r.next() < 0.6) { t = this._ground(b.flock); for (const n of near) if (Math.hypot(n.x - t.x, n.z - t.z) < n.r + 1.5) { t = null; break; } } b.down = !!t; this._fly(b, t || this._perch()); }
       }
