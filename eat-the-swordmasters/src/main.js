@@ -585,6 +585,7 @@ const depths = new Depths({
 });
 // ---------------------------------------------------------------- the ring (ringside.js). It is told: tape, build, event, next, tick, over, keys
 let held = null; // the moments people were stopped in, so that standing about never changes a fight
+const unhold = () => (held = held && held.forEach(([o, t]) => (o.t = t)));
 const ring = new Ringside({
   scene, cam, canvas, R, V, A, fx, world, opt, led, show, later, banner, resize, wipe, home, leaveShore,
   setLed: (p) => setLed(p),
@@ -600,16 +601,27 @@ const ring = new Ringside({
   dress: (s) => depths.dress(s.T, s.goal),
   rest: () => ((cine = null), sitDown()),
   setBlade: (k) => you.setBlade(k),
-  settle: () => ((arr = 0), (camera.last = null), (held = null), pay.done()),
+  wipeRigs,
+  rig: (e) => rigs.get(e.id),
+  event: (v) => onEvent(v),
+  // for a moment, somebody else is you
+  as(s, y, f) {
+    const a = [sim, you];
+    sim = s;
+    you = y;
+    f();
+    [sim, you] = a;
+  },
+  settle: () => ((arr = 0), (camera.last = null), pay.done()),
   freeze: (v) => ((paused = v), A.hush(v)),
   // everybody where they are, a sixtieth later, with nothing making a noise
   sketch: () => ((sim.ev = []), draw(DT)),
   // somebody else's fight on this stage. like: the same body as before, so it need not be grown again
   stand(s, r, like) {
+    unhold();
     wipeRigs();
     sim = s;
     run = r;
-    held = null;
     acc = 0;
     if (!like) {
       you.dispose();
@@ -635,7 +647,8 @@ const ring = new Ringside({
     hud();
   },
   // puts what is going on to one side, and brings it back
-  freezeFrame: () => ({ sim, run, mode, panel, cine, paused }),
+  freezeFrame: () => (unhold(), { sim, run, mode, panel, cine, paused }),
+  unhold,
   thaw(l) {
     ring.on = l.on || null;
     this.stand(l.sim, l.run);
@@ -2988,7 +3001,7 @@ function sims(dt) {
     for (const e of sim.enemies) e.t += dt;
     return;
   }
-  if (held) held = held.forEach(([o, t]) => (o.t = t));
+  unhold();
   if (slowT > 0) {
     slowT -= dt;
     if (slowT <= 0) slow = 1;

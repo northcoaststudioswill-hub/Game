@@ -56,6 +56,11 @@ const env = { GAME: pathToFileURL(path.join(tmp, 'index.html')).href },
     ['growth', ['test/growth.mjs'], 120],
     ['home', ['test/home.mjs'], 110],
     ['bots', ['test/bot.mjs', '8', '--check'], 40],
+    ['replay', ['test/replay.mjs', '500'], 90],
+    ['trials', ['test/trials.mjs', '160'], 120],
+    ['table', ['test/table.mjs', '30'], 60],
+    ['pair', ['test/pair.mjs'], 30],
+    ['ring', ['test/ring.mjs'], 150],
   ],
   done = [];
 await Promise.all(

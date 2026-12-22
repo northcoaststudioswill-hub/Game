@@ -119,6 +119,7 @@ export class Theatre {
   }
   to(n) {
     if (this.o.peek) return;
+    this.c.unhold();
     n = clamp(Math.round(n), 0, this.d.n);
     // a run-up, so that arms and capes are where they would have been
     const lead = Math.min(n, 40);
@@ -135,6 +136,7 @@ export class Theatre {
   }
   by(n) {
     if (!this.frozen) this.halt(true);
+    this.c.unhold();
     if (n === 1 && !this.over && this.reel.at < this.d.n) {
       this.reel.step();
       this.at = this.reel.at;

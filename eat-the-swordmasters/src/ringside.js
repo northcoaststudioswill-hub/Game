@@ -11,6 +11,7 @@ import { Squid } from './rigs.js';
 import { Panels } from './ringui.js';
 import { Theatre, place } from './theatre.js';
 import { Album } from './album.js';
+import { Duo } from './duo.js';
 import { props } from './ringprops.js';
 const BOOK = 'eat-the-swordmasters.book',
   clone = (o) => JSON.parse(JSON.stringify(o)),
@@ -32,6 +33,7 @@ export class Ringside {
     this.ui = new Panels(this);
     this.show = new Theatre(this);
     this.album = new Album(this);
+    this.duo = new Duo(this);
   }
   // ------------------------------------------------------------ what is kept
   get g() {
@@ -103,6 +105,7 @@ export class Ringside {
   // everything that happens comes past here first. True: main.js should not also do what it does on the stair
   event(v) {
     const sim = this.c.sim();
+    if (this.on && this.on.k === 'two') return true;
     if (v.k === 'kneel' || v.k === 'clear' || v.k === 'dead' || v.k === 'bout') this.ending = { won: v.k === 'dead' ? 0 : v.k === 'bout' ? v.won : 1, k: v.k, sim }; // prettier-ignore
     if (!this.on) {
       if (v.k === 'kneel') this.noticed(sim.p);
@@ -138,6 +141,7 @@ export class Ringside {
     const f = this.on;
     if (!f) return i;
     if (f.k === 'watch') return this.show.next();
+    if (f.k === 'two') return this.duo.next();
     if (f.ghost) f.ghost.step();
     return i;
   }
@@ -163,7 +167,8 @@ export class Ringside {
   // after every step, before what happened in it is told
   tick() {
     const f = this.on;
-    if (!f || f.k === 'two') return;
+    if (!f) return;
+    if (f.k === 'two') return this.duo.tick();
     if (f.hunt) f.hunt.tick();
     if (f.coach) f.coach.tick();
   }
@@ -258,6 +263,7 @@ export class Ringside {
     const f = this.on;
     if (f && f.ghost) f.ghost.sq.dispose();
     this.ui.clear();
+    this.duo.shut();
     this.on = null;
   }
   draw(dt) {
@@ -272,8 +278,7 @@ export class Ringside {
     const f = this.on,
       c = this.c;
     if (!f) return false;
-    if (f.k === 'watch') return true;
-    if (f.done) return true;
+    if (f.k === 'watch' || f.k === 'two' || f.done) return true;
     f.done = 1;
     c.go('wait', true);
     const sim = c.sim(),
@@ -296,7 +301,8 @@ export class Ringside {
       o = { f, r, won, d: f.d, line: null, who: null, marks: null, best: false };
     if (f.k === 'duel') this.set({ n: g.n + 1 });
     if (f.k === 'duel' || f.k === 'try') {
-      if (foe && this.spared(foe)) Object.assign(o, { who: foe, line: this.line(foe, won ? 'won' : 'lost') });
+      const friend = f.s.k === 'r' ? f.s.foes.flat().find((k) => this.spared(k)) : foe && this.spared(foe) ? foe : null;
+      if (friend) Object.assign(o, { who: friend, line: this.line(friend, won ? 'won' : 'lost') });
       else o.line = foe && won && RINGTALK[foe] ? RINGTALK[foe].gone : SOME[won ? 'won' : 'lost'][g.n % 2];
     }
     if (f.k === 'trial') {
@@ -452,6 +458,11 @@ export class Ringside {
     document.getElementById('sh-name').className = this.news ? 'on' : '';
   }
   shoreStep() {
+    if (this.reopen) {
+      const t = this.reopen;
+      this.reopen = null;
+      return this.ui.open(t);
+    }
     if (!this.news) return;
     const e = document.getElementById('sh-s');
     e.textContent = this.news;

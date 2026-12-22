@@ -2394,7 +2394,33 @@ export class Fist extends Rig {
 }
 const floor8 = (v) => Math.floor(v);
 
+// another one of you, for the ring. e.q: their whole p, which is all a Squid needs
+class Rival {
+  constructor(s) {
+    this.q = new Squid(s, {
+      c: { skin: 0x0f8f92, deep: 0x0a4650, tip: 0xffc400, eye: 0xff9ad0, cloth: 0xffc400 },
+      rim: 0x9ff5e2,
+    });
+    this.o = {};
+  }
+  kick(v) {
+    this.q.kick(v);
+  }
+  vis(v) {
+    this.q.vis(v);
+  }
+  update(e, dt) {
+    const p = e.q;
+    if (!p) return;
+    if (this.b !== p.blade) this.q.setBlade((this.b = p.blade));
+    this.q.update(Object.assign(this.o, { x: e.x, z: e.z, a: p.a, st: p.st, t: p.t, combo: p.combo, c: p.c, eatPos: p.eat, flash: e.flash, y: p.y || 0, low: p.st === 'dead' ? min(0.9, p.t * 3) : e.st === 'broken' ? 0.55 : 0 }), dt); // prettier-ignore
+  }
+  dispose() {
+    this.q.dispose();
+  }
+}
 export const RIGS = {
+  rival: (s) => new Rival(s),
   skit: (s) => new Skit(s),
   spear: (s) => new Stilt(s),
   jelly: (s) => new Jelly(s),
@@ -2420,6 +2446,7 @@ export const RIGS = {
 };
 export const echoRig = (s) => new Twin(s, true);
 export const INKCOL = {
+  rival: 0x23c7c0,
   skit: 0xff4a2e,
   spear: 0xffa51f,
   jelly: 0x23c7c0,
