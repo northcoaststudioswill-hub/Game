@@ -659,6 +659,7 @@
     // back of the warehouse office: a gap in the stacks where something was hidden
     crateStatic(-31.2, 4.9, 0.7, 4, 0xd9a05f);
 
+    if (SC.detail) SC.detail('block', W.kit);   // what is on the walls and the floors (detail.js)
     W.statics = batch.build(G.scene); batch = null;
     buildVan();
     // neon, windows, fires: the eight nearest of these light whatever stands near them
@@ -927,7 +928,7 @@
     W.areaRoot = new THREE.Group(); W.areaRoot.name = 'area:' + id; G.scene.add(W.areaRoot); W.areaId = id; W.area = def;
     W.capture(() => {
       if (def.whole) def.build(W.kit, W);
-      else { batch = new G.Batch(); try { def.build(W.kit, W); W.statics = batch.build(W.areaRoot); } finally { batch = null; } }
+      else { batch = new G.Batch(); try { def.build(W.kit, W); if (SC.detail) SC.detail(id, W.kit); W.statics = batch.build(W.areaRoot); } finally { batch = null; } }
       if (populate) populate(def);
       if (SC.life) SC.life(id);   // the street going on around him: traffic, a cat, pigeons, rats (life.js)
       if (SC.cases) SC.cases(id);   // the night's side cases, and Teddy Ashgrove (cases.js)

@@ -181,6 +181,11 @@ and a big desktop screen (`tests/screens.js`); the indoor camera is checked by `
 night or fight can be left stranded, chapter select opens as you play, the trial can be paused, menus behave on a
 phone, and a long session no longer gathers memory. See CHANGELOG.md.
 
+**The city, lived in (v1.1):** every place is dressed a second time by `src/detail.js`, which runs inside each area's own
+build (`SC.detail`, called from `src/world.js`) and draws into the same batch. It hangs things on walls with `wall(face,
+at, floor)`: pipes, doorways, lit windows with somebody in them, bills, lamps and their light. `tests/detail.js` checks
+that nothing solid it adds is in anybody's way and that each place stays inside a drawing budget.
+
 **Something to do everywhere (v0.58):** 24 matchbooks across every place (each with a line of the city inside),
 Kestrel rush jobs from green callboxes (three drops against Nell's clock), an ambush a night where the street is
 wide, and three more side cases (THE MUSIC BOX, THE LAMPLIGHTER, THE LAST SONG). All of it is in `src/extras.js`

@@ -1,5 +1,29 @@
 # Second Chance: changelog
 
+## v1.1.0 (Dec 22 2026): the city, lived in
+
+Every place in the game has been dressed again, the barest first. Nothing about the story, the fights or the routes has
+changed. This entry is kept spoiler-free.
+
+- **The Rise** has a planted summit with a dry fountain, bare trees, clipped hedges and seats facing the drop; ivy,
+  handrails, lamps and washing up the lanes; a portico, shutters and lilies at the house.
+- **The house on the Rise** is papered and panelled, with a lit fire and two chairs, long curtains at tall windows, a
+  case of stopped watches, small pictures, and a study with a globe, a carpet and papers let fall.
+- **The Long Night Chapel** has candle-lit tablets round the crypt, weeping pipes and hooks on chains; coloured glass,
+  organ pipes and an altar in the nave; and boards, a hymn board and a high window in the vestry.
+- **Canal Street** has lit windows with people crossing them, lamps and doorways on every front, bills, benches by the
+  water, a boat repairer, an old painted wall under the el, and a lit passage beside the chapel.
+- **Under the arches** the dark walls between the stalls now hold shut shops, a flower seller's buckets, songbirds, a
+  key cutter, a paper stand, strings of flags and lamps. Bell Lane has washing across it and windows over it.
+- **Friday's block** has people at home over the shops, lamps and washing in the back lanes, hooks swinging in the cold
+  store, and old lettering on its walls.
+- **The diner and the Hall of Justice** have more on the walls; the diner has a ceiling fan.
+- **More moves:** steam, chimney smoke, drips, moths round the lamps, dust in lit rooms, candle flames and laundry.
+- **More light in the dark:** wall lamps throw a soft light on the brick, so fewer corners go to plain black.
+
+It is drawn together, so it costs a phone little: `tests/detail.js` checks that nothing solid stands on a person, a clue
+or a doorway, and that each place stays inside a drawing budget.
+
 ## v1.0.4 (Dec 22 2026): a five-way polish pass
 
 Five testers each took one side of the game (looks, menus, controls, story and saves, sound and speed) and played it
