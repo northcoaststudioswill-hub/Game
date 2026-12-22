@@ -18,6 +18,38 @@
     im.castShadow = o.cast !== false; im.receiveShadow = true; if (o.ink !== false) S.gfx.inkMany(im, o.inkW || 1, null, o.soft); S.gfx.scene.add(im); return im;
   }
   D.inst = inst;
+  // many small parts, each its own colour, painted into one shape: a stall with everything on it, a wall with its arches.
+  // However much is on it, it is one draw, and one more for the outline. at(): where the next parts are measured from.
+  D.painter = function () {
+    const parts = [], base = new THREE.Matrix4(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = V(), p = V();
+    const P = { at(x, y, z, ry) { base.makeRotationY(ry || 0).setPosition(x, y, z); return P; },
+      add(geo, col, x, y, z, o) { o = o || {}; const g = geo.index ? geo.toNonIndexed() : geo.clone(), s = o.s || 1; e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); m.compose(p.set(x, y, z), q.setFromEuler(e), sc.set(s * (o.sx || 1), s * (o.sy || 1), s * (o.sz || 1))).premultiply(base); g.applyMatrix4(m); parts.push([g, new THREE.Color(col)]); return P; },
+      box(col, w, h, d, x, y, z, o) { return P.add(new THREE.BoxGeometry(w, h, d), col, x, y, z, o); },
+      cyl(col, r0, r1, h, n, x, y, z, o) { return P.add(new THREE.CylinderGeometry(r0, r1, h, n), col, x, y, z, o); },
+      ball(col, r, x, y, z, o) { return P.add(new THREE.IcosahedronGeometry(r, r < 0.12 ? 0 : 1), col, x, y, z, o); },
+      arch(col, r, t, d, x, y, z, o) { return P.add(new THREE.TorusGeometry(r, t, 4, 10, Math.PI), col, x, y, z, Object.assign({ sz: d / (t * 2) }, o)); },   // half a ring, standing: over a door, round a niche
+      geo() { let n = 0; for (const [g] of parts) n += g.attributes.position.count; const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3); let k = 0;
+        for (const [g, c] of parts) { pos.set(g.attributes.position.array, k); nor.set(g.attributes.normal.array, k); for (let i = 0; i < g.attributes.position.array.length; i += 3) { const A = g.attributes.color; col[k + i] = c.r * (A ? A.array[i] : 1); col[k + i + 1] = c.g * (A ? A.array[i + 1] : 1); col[k + i + 2] = c.b * (A ? A.array[i + 2] : 1); } k += g.attributes.position.array.length; g.dispose(); }
+        const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('color', new THREE.BufferAttribute(col, 3)); return G; },
+      done(o) { const mesh = S.gfx.mesh(P.geo(), '#ffffff', Object.assign({ mat: S.gfx.mat('#ffffff', { vc: true }), inkW: 0.6 }, o)); S.gfx.scene.add(mesh); return mesh; } };
+    return P;
+  };
+  // a crate that was nailed together, and a barrel with its hoops: shapes for inst(), tinted by whatever colour they are given
+  const shapes = {}; D.tinted = col => S.gfx.mat(col, { vc: true });
+  D.crateGeo = function () { if (shapes.crate) return shapes.crate; const P = D.painter(), w = '#ffffff', d = '#a89a92';
+    P.box(d, 0.62, 0.64, 0.62, 0, 0, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.box(w, 0.1, 0.7, 0.1, sx * 0.3, 0, sz * 0.3);
+    for (const y of [-0.3, 0.3]) for (const s of [-1, 1]) { P.box(w, 0.5, 0.1, 0.06, 0, y, s * 0.32); P.box(w, 0.06, 0.1, 0.5, s * 0.32, y, 0); } for (const s of [-1, 1]) P.box(w, 0.08, 0.62, 0.05, 0, 0, s * 0.315, { rz: 0.7 }); P.box(w, 0.5, 0.04, 0.16, 0, 0.32, -0.16); P.box(w, 0.5, 0.04, 0.16, 0, 0.32, 0.1);
+    return (shapes.crate = P.geo()); };
+  D.barrelGeo = function () { if (shapes.barrel) return shapes.barrel; const P = D.painter(); P.add(new THREE.LatheGeometry([[0, -0.5], [0.27, -0.5], [0.34, -0.22], [0.36, 0], [0.34, 0.22], [0.28, 0.5], [0.24, 0.5], [0.24, 0.44], [0, 0.44]].map(q => new THREE.Vector2(q[0], q[1])), 12), '#ffffff', 0, 0, 0);
+    for (const [y, r] of [[-0.36, 0.315], [-0.14, 0.355], [0.14, 0.355], [0.36, 0.32]]) P.add(new THREE.CylinderGeometry(r, r, 0.06, 12, 1, true), '#6a6670', 0, y, 0); return (shapes.barrel = P.geo()); };
+  // ivy up a wall: [{ x, y, z, face, w, h, seed }], each a patch w wide and h high, its foot at x, y, z, the wall facing 'face'
+  D.ivy = function (list) {
+    if (!shapes.leaf) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.09, 0, -0.075, 0.01, 0.03, 0, -0.1, 0.012, 0.075, 0.01, 0.03], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); shapes.leaf = g; }
+    const out = [], R = S.rnd, cols = ['#3f7058', '#5c8a5c', '#2f5a4a', '#74965a'];
+    for (const v of list) { const fx = Math.sin(v.face), fz = Math.cos(v.face), rx = fz, rz = -fx; let k = v.seed * 91;
+      for (let s = 0; s < Math.round(v.w * 2.6); s++) { let u = (R(k++) - 0.5) * v.w * 0.8, y = 0, lean = (R(k++) - 0.5) * 0.5; const top = v.h * (0.35 + 0.65 * R(k++)) * (1 - Math.abs(u) / v.w * 0.7);   // each stem climbs its own way, and puts out leaves as it goes
+        while (y < top) { y += 0.07 + R(k++) * 0.06; lean += (R(k++) - 0.5) * 0.35; lean *= 0.93; u += lean * 0.09; const o = 0.05 + R(k++) * 0.09, j = (R(k++) - 0.5) * 0.3; out.push({ x: v.x + rx * (u + j) + fx * o, y: v.y + y, z: v.z + rz * (u + j) + fz * o, ry: v.face + (R(k++) - 0.5) * 1.2, rx: -0.25 - R(k++) * 0.5, rz: (R(k++) - 0.5) * 1.6, s: 0.8 + R(k++) * 0.9 - y / v.h * 0.3, c: cols[Math.floor(R(k++) * 4)] }); } } }
+    return inst(shapes.leaf, '#ffffff', out, { ink: false, cast: false, mat: S.gfx.mat('#ffffff', { side: THREE.DoubleSide, flat: true }) }); };
 
   // a pool of light lying on the snow (additive, flat), under lanterns and in front of lit windows
   let poolTex = null;
