@@ -364,12 +364,12 @@ MUTE.clock = (y) => {
   g.add(hm);
   const pd = new THREE.Group();
   y.g.add(pd);
-  pd.position.set(0, 1.05 * S, -0.62 * S);
-  pd.add(part(cyl(0.025, 0.025, 0.62, 6, 0, -0.31, 0), br, { s: S }), part(ball(0.16, 16, 11).scale(1, 1, 0.45), br, { p: [0, -0.66 * S, 0], s: S })); // prettier-ignore
+  pd.position.set(0, 1.25 * S, -0.72 * S);
+  pd.add(part(cyl(0.025, 0.025, 0.62, 6, 0, -0.31, 0), br, { s: S }), part(ball(0.2, 16, 11).scale(1, 1, 0.45), br, { p: [0, -0.66 * S, 0], s: S })); // prettier-ignore
   (y.late = y.late || []).push((q) => {
     const b = sin(y.t * 5.15);
-    pd.rotation.set(0.35, 0, 0.55 * b);
-    pd.position.y = 1.05 * S - (q.low || 0) * 0.8;
+    pd.rotation.set(0.42, 0, 0.62 * b);
+    pd.position.y = 1.25 * S - (q.low || 0) * 0.8;
     hm.rotation.z = 0.5 * b;
   });
 };
@@ -425,20 +425,20 @@ MUTE.onion = (y) => {
   // a collar, some greens, and there is something in your eye
   const S = y.S,
     H = y.head,
-    vc = y.m(0xffffff, { vc: 1, shade: 0x9a3a4a, rim: 0xfff0c0, gloss: 0.955, side: THREE.DoubleSide }),
+    vc = y.m(0xffffff, { vc: 1, shade: 0xd8644a, rim: 0xfff0c0, gloss: 0.97, side: THREE.DoubleSide }),
     gr = y.m(0x5fc24a, { shade: 0x14604a, rim: 0xe0ffb0, gloss: 0.95 }),
     a = C(0xf4a63c),
     b = C(0xffd487),
     c = C(0xe2508c),
     L = [];
   for (const [n, r, l, t] of [[11, 0.42, 0.42, 0.25], [9, 0.36, 0.34, 0.75]])
-    for (let i = 0; i < n; i++) L.push(vcol(new THREE.ConeGeometry(0.16, l, 5).scale(1, 1, 0.22).translate(0, l * 0.42, 0).rotateX(1.15 - t * 0.5).translate(0, t * 0.1, r).rotateY(((i + t) / n) * TAU), () => (t > 0.5 ? c : i % 2 ? a : b))); // prettier-ignore
+    for (let i = 0; i < n; i++) L.push(vcol(new THREE.ConeGeometry(0.16, l, 5).scale(1, 1, 0.22).translate(0, l * 0.42, 0).rotateX(2.05 - t * 0.45).translate(0, t * 0.1, r).rotateY(((i + t) / n) * TAU), () => (t > 0.5 ? c : i % 2 ? a : b))); // prettier-ignore
   const g = merge(L),
     K = new Float32Array(g.attributes.position.count * 3);
   let o = 0;
   L.forEach((q) => (K.set(q.attributes.aC.array, o), (o += q.attributes.aC.array.length)));
   g.setAttribute('aC', new THREE.BufferAttribute(K, 3));
-  const col = y.add(g, vc, { p: [0, 0.8 * S, 0.02], s: S });
+  const col = y.add(g, vc, { p: [0, 1.1 * S, 0.02], s: [S * 1.5, S * 1.2, S * 1.5] });
   const st = y.strands(3, 16, 6, gr),
     lg = [0, 1, 2].map(tipLag),
     A = V(),
@@ -448,7 +448,7 @@ MUTE.onion = (y) => {
     te = y.add(lathe([[0, 0], [0.055, 0.03], [0.065, 0.07], [0.04, 0.13], [0, 0.2]], 10), y.m(0x7fd8ff, { shade: 0x3a7ad0, rim: 0xffffff, glow: 0.3 }), { to: H, sh: false, s: S }); // prettier-ignore
   (y.late = y.late || []).push((q, dt) => {
     const d = q.low || 0;
-    col.position.y = 0.8 * S - d * 0.62;
+    col.position.y = 1.1 * S - d * 0.62;
     for (let i = 0; i < 3; i++) {
       const k = (i / 3) * TAU + 0.5;
       y.L(0.08 * sin(k) * S, (1.84 - d) * S, (-0.08 + 0.08 * cos(k)) * S, A);

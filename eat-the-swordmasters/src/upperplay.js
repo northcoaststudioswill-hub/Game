@@ -369,6 +369,7 @@ export class Upper {
       X.picks--;
       c.snap();
       if (X.picks > 0) return this.x.grow();
+      c.show(null);
       return this.x.climb('stair', 'wheel');
     }
     run.room++;
