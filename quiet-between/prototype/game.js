@@ -23,6 +23,8 @@ setTimeout(() => { try { sessionStorage.removeItem('qb-boot'); } catch (e) { } }
 // leaving on purpose (a chapter pick, a reload, travel) isn't a crash: a page the phone kills never gets pagehide
 addEventListener('pagehide', () => { if (!QB_FORCE_SAFE) try { sessionStorage.removeItem('qb-boot'); } catch (e) { } });
 let QB_FORCE_SAFE = false;
+// iOS throws away pages it isn't showing. That isn't a crash either: the flag comes down while the game is out of sight.
+addEventListener('visibilitychange', () => { try { if (document.hidden) { if (!QB_FORCE_SAFE) sessionStorage.removeItem('qb-boot'); } else if (performance.now() < 20000) sessionStorage.setItem('qb-boot', '1'); } catch (e) { } });
 // Any script error shows on screen instead of a silent freeze, with a way back in safe mode.
 { let shown = 0; const report = (msg) => { if (shown++ > 2) return; let b = $('qbErr'); if (!b) { b = document.createElement('div'); b.id = 'qbErr'; b.setAttribute('role', 'alert');
     b.innerHTML = '<b>Something broke.</b><p></p><button type="button">Reload in safe mode</button>'; document.body.appendChild(b);
@@ -86,6 +88,11 @@ scene.fog = new THREE.Fog(0x05070a, 18, 46);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.08, 4000);
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 74 : 62; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
+// turning a phone: iOS can report the old size with the resize event and settle a moment later, so look again until it has
+let rzW = innerWidth, rzH = innerHeight; addEventListener('resize', () => { rzW = innerWidth; rzH = innerHeight; });
+const resizeCheck = () => { if (innerWidth !== rzW || innerHeight !== rzH) dispatchEvent(new Event('resize')); };
+addEventListener('orientationchange', () => { for (const ms of [60, 200, 450, 900]) setTimeout(resizeCheck, ms); });
+if (window.visualViewport) visualViewport.addEventListener('resize', resizeCheck);
 
 const hemi = new THREE.HemisphereLight(0xb8c6da, 0x3a2c20, 1.9); scene.add(hemi);
 const keyLight = new THREE.DirectionalLight(0xffe2c0, 1.1); keyLight.position.set(4, 9, 3); scene.add(keyLight);
@@ -191,7 +198,20 @@ function shadowPass() { // floors and walls receive, small props cast; run once 
     if (lv) return; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const r = m.geometry.boundingSphere.radius * Math.max(m.scale.x, m.scale.y, m.scale.z);
     if (r < 14) m.castShadow = true; });
 }
-function setShadows(on) { renderer.shadowMap.enabled = on; scene.traverse(m => { if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => x.needsUpdate = true); }); }
+function setShadows(on) { renderer.shadowMap.enabled = on; scene.traverse(m => { if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => x.needsUpdate = true); }); if (on) shadowSweep = 0; }
+
+// ---- a phone's texture budget. The game paints its textures on canvases up to 2048 wide; on a phone each is redrawn no wider
+// than 512 (256 in safe mode) before it reaches the graphics chip. A texture that already got there has to be thrown away
+// first: its storage keeps the size it was made at, and a smaller picture sent to it only fills a corner. ?fulltex keeps full size.
+const TEXB = { on: (COARSE || QB_SAFE) && !QS.has('fulltex'), max: QB_SAFE ? 256 : 512, done: new WeakSet(), first: true };
+function texBudget(root) {
+  if (!TEXB.on || !root) return; const big = new Map(); // by picture: textures cloned from one another share it, and all of them have to let go of it together
+  const see = t => { if (!t || !t.isTexture || TEXB.done.has(t)) return; const c = t.image; if (!c) return; TEXB.done.add(t); if (!(c instanceof HTMLCanvasElement) || Math.max(c.width, c.height) <= TEXB.max) return; const l = big.get(t.source); if (l) l.push(t); else big.set(t.source, [t]); };
+  root.traverse(o => { if (o.material) for (const m of [].concat(o.material)) if (m) { for (const k in m) if (m[k] && m[k].isTexture) see(m[k]); if (m.uniforms) for (const k in m.uniforms) see(m.uniforms[k].value); } });
+  for (const [src, list] of big) { const c = src.data; let w = c.width, h = c.height; while (Math.max(w, h) > TEXB.max) { w >>= 1; h >>= 1; } w = Math.max(1, w); h = Math.max(1, h);
+    const s = document.createElement('canvas'); s.width = w; s.height = h; const g = s.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w, h); g.scale(w / c.width, h / c.height); // scaled for whoever paints on it later
+    for (const t of list) t.dispose(); src.data = s; for (const t of list) t.needsUpdate = true; }
+}
 
 const POST = { on: GFXQ !== 'low', grade: new THREE.Color(1, 1, 1), sat: 1, vig: .45, grain: .045, str: .75, hurt: 0, sz: new THREE.Vector2() };
 const PVS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -259,6 +279,7 @@ addEventListener('resize', postResize);
 const _pf = new THREE.Vector3();
 let TITLE_VIEW = null; // set by game/systems/title-view.js: Meridian from space, drawn while the title is up
 function present() {
+  if (TEXB.first && !G.levelLoading) { TEXB.first = false; texBudget(scene); } // before anything is sent
   if (TITLE_VIEW && G.phase === 'title' && !$('title').hidden && TITLE_VIEW()) return;
   if (renderer.shadowMap.enabled) { keyFollow(); renderer.shadowMap.needsUpdate = true; }
   if (!POST.on) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
@@ -305,8 +326,13 @@ const AU = {};
 try { MUTED = localStorage.getItem('qb-muted') === '1'; } catch (e) { }
 function audio() {
   if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } audioGraph(); }
-  if (AC.state === 'suspended') AC.resume();
+  audioWake();
 }
+// iOS has a state of its own, 'interrupted': a call, Siri, an alarm or the lock screen stopped the sound. Only asking again
+// brings it back, sometimes only from a touch, so every lifted finger asks. Never while the game is paused or out of sight.
+function audioWake() { if (!AC || AC.state === 'running' || AC.state === 'closed' || document.hidden || (typeof G !== 'undefined' && G.paused)) return; try { const r = AC.resume(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
+function audioSleep() { if (!AC || AC.state === 'closed') return; try { const r = AC.suspend(); if (r && r.catch) r.catch(() => { }); } catch (e) { } }
+for (const ev of ['pointerup', 'touchend']) addEventListener(ev, () => audioWake(), { capture: true, passive: true });
 // the first touch or key anywhere (the title menu included) starts the sound, so the title theme plays before the game does
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => audio(), { once: true, capture: true });
 function bus(v, to) { const g = AC.createGain(); g.gain.value = v; g.connect(to); return g; }
@@ -3192,15 +3218,36 @@ stickEl.addEventListener('pointermove', e => { if (e.pointerId === stick.id) mov
 const endStick = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; } };
 stickEl.addEventListener('pointerup', endStick); stickEl.addEventListener('pointercancel', endStick);
 $('bR').addEventListener('pointerdown', e => { audio(); G.sprintHeld = !G.sprintHeld; $('bR').classList.toggle('live', G.sprintHeld); e.preventDefault(); });
+// The four thumb buttons. Each belongs to the finger that pressed it until that finger lifts, wherever it drifts. A thumb that
+// lands just outside, or in the gap between two, gets the nearest one (TOUCH.slop px); before, it turned the camera instead.
+// Dragging the thumb that holds STRIKE turns the camera once it has clearly moved (TOUCH.strikeLook px; 0 turns that off),
+// so moving, looking and charging a blow can all happen with two thumbs.
+const TOUCH = { slop: 14, strikeLook: 18, btns: [] };
+function lookBy(dx, dy) { camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -dy : dy) * .004 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t; }
 for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU', 'use']]) {
-  const el = $(id);
-  el.addEventListener('pointerdown', e => { audio(); try { el.setPointerCapture(e.pointerId); } catch (_) { } /* a thumb that drifts off the button mid-hold keeps holding it */ pressed.add(act); if (act === 'use') G.useHeld = true; if (act === 'atk') G.atkHeld = true; el.classList.add('down'); e.preventDefault(); });
-  const up = () => { el.classList.remove('down'); if (act === 'use') G.useHeld = false; if (act === 'atk') G.atkHeld = false; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
+  const el = $(id), b = { el, id: null, x: 0, y: 0, drag: false }; TOUCH.btns.push(b);
+  b.down = e => { audio(); if (b.id !== null) return; b.id = e.pointerId; b.x = e.clientX; b.y = e.clientY; b.drag = false; try { el.setPointerCapture(e.pointerId); } catch (_) { } pressed.add(act); if (act === 'use') G.useHeld = true; if (act === 'atk') G.atkHeld = true; el.classList.add('down'); e.preventDefault(); };
+  b.up = e => { if (e && e.pointerId !== b.id) return; b.id = null; el.classList.remove('down'); if (act === 'use') G.useHeld = false; if (act === 'atk') G.atkHeld = false; };
+  el.addEventListener('pointerdown', b.down); el.addEventListener('pointerup', b.up); el.addEventListener('pointercancel', b.up); el.addEventListener('lostpointercapture', b.up);
+  if (act === 'atk') el.addEventListener('pointermove', e => { if (e.pointerId !== b.id || !TOUCH.strikeLook) return; const dx = e.clientX - b.x, dy = e.clientY - b.y;
+    if (!b.drag && Math.hypot(dx, dy) < TOUCH.strikeLook) return; if (b.drag) lookBy(dx, dy); b.drag = true; b.x = e.clientX; b.y = e.clientY; });
+}
+function nearButton(x, y) { let best = null, bd = TOUCH.slop; for (const b of TOUCH.btns) { if (b.id !== null) continue; const r = b.el.getBoundingClientRect(); if (!r.width) continue; const d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) - r.width / 2; if (d < bd) { bd = d; best = b; } } return best; }
+canvas.addEventListener('pointerdown', e => { if (!COARSE || G.paused || e.pointerType === 'mouse') return; const b = nearButton(e.clientX, e.clientY); if (b) { e.stopImmediatePropagation(); b.down(e); } }, { capture: true });
+// everything let go of at once: the phone was locked, a call came in, the app was left or the screen turned. The browser
+// doesn't always say the fingers are gone, and she'd come back running, or stuck winding up a blow.
+function releaseTouch() {
+  for (const b of TOUCH.btns) b.up(b.id === null ? null : { pointerId: b.id }); stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; stickEl.style.left = stickEl.style.top = stickEl.style.bottom = stickEl.style.right = ''; look.id = null;
+  for (const k in keys) keys[k] = false; if (!COARSE) G.sprintHeld = false; G.useHeld = G.atkHeld = false; pressed.clear();
+}
+// the page itself never scrolls, zooms, selects or offers a menu under a thumb; menus keep their own scrolling
+if (COARSE) {
+  for (const el of [canvas, $('touch')]) for (const ev of ['touchstart', 'touchmove']) el.addEventListener(ev, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  for (const ev of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(ev, e => { if (!(e.target.closest && e.target.closest('#qbErr,input,textarea'))) e.preventDefault(); }, { passive: false });
 }
 canvas.addEventListener('pointerdown', e => { audio(); if (look.id === null) { look.id = e.pointerId; look.lx = e.clientX; look.ly = e.clientY; canvas.setPointerCapture(e.pointerId); } if (!COARSE && e.button === 0 && G.phase === 'play' && !G.cut) { } });
 canvas.addEventListener('pointermove', e => {
-  if (e.pointerId !== look.id) return; const dx = e.clientX - look.lx, dy = e.clientY - look.ly; look.lx = e.clientX; look.ly = e.clientY;
-  camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -dy : dy) * .004 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t;
+  if (e.pointerId !== look.id) return; const dx = e.clientX - look.lx, dy = e.clientY - look.ly; look.lx = e.clientX; look.ly = e.clientY; lookBy(dx, dy);
 });
 const endLook = e => { if (e.pointerId === look.id) look.id = null; };
 canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
@@ -3269,7 +3316,7 @@ function surfaceFx(x, z, k = 1) {
 const ARC_GEO = [0, 1].map(h => new THREE.RingGeometry(h ? .55 : .7, h ? 1.65 : 1.3, 18, 1, -1.1, 2.2));
 function swingArc(name) {
   if (!['jab', 'cross', 'knee', 'heavy', 'shove', 'takedown', 'throw'].includes(name)) return;
-  const heavy = name === 'heavy' || name === 'takedown', a = FFX.arcs.find(x => !x.on) || (() => { const m = new THREE.Mesh(ARC_GEO[0], new THREE.MeshBasicMaterial({ color: 0xffe8c0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  const heavy = name === 'heavy' || name === 'takedown', a = FFX.arcs.find(x => !x.on) || (() => { const m = new THREE.Mesh(ARC_GEO[0], new THREE.MeshBasicMaterial({ color: 0xffe8c0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false }));
     scene.add(m); const o = { m, on: false }; FFX.arcs.push(o); return o; })();
   a.on = true; a.t = 0; a.dur = heavy ? .26 : .18; a.m.geometry = ARC_GEO[heavy ? 1 : 0]; a.m.material.color.set(heavy ? 0xffa050 : name === 'shove' ? 0xc8dcff : 0xffe8c0);
   const side = name === 'cross' ? -1 : 1, tilt = name === 'knee' ? 1.2 : name === 'jab' ? .35 : name === 'cross' ? -.35 : .15;
@@ -4450,7 +4497,7 @@ if (FF) {
     if (Math.hypot(p.x - step.sx, p.z - step.sz) > 3) D.move = 1; if (Math.abs(camYaw - step.yaw) > .8) D.look = 1;
     const it = id => HBS.items.find(i => i.id === id); if (it('co-filt') && it('co-filt').taken) D.filt = 1; if (it('co-core') && it('co-core').taken) D.core = 1;
     if (['jab', 'cross', 'knee', 'heavy', 'charging', 'takedown'].includes(p.state)) D.strike = 1; if (p.state === 'dodge' || p.state === 'counter') D.dodge = 1; if (FS.done) D.bank = 1;
-    const el = $('tut'); el.hidden = false; el.innerHTML = '<b>FIRST STEPS</b>' + STEPS().map(([k, l]) => `<div class="${D[k] ? 'ok' : 'todo'}">${l}</div>`).join('');
+    const el = $('tut'); el.hidden = false; setHTML(el, '<b>FIRST STEPS</b>' + STEPS().map(([k, l]) => `<div class="${D[k] ? 'ok' : 'todo'}">${l}</div>`).join(''));
     if (STEPS().every(([k]) => D[k])) { step.on = false; G.firstSteps = false; SAVE.tutDone = 1; saveGame(); after(() => { el.hidden = true; }, 1500); } }
   function startIntro() {
     const c = document.createElement('div'); c.id = 'ffCard'; c.textContent = F.card; document.body.appendChild(c); setTimeout(() => c.remove(), 5200);
@@ -6252,6 +6299,7 @@ function walker(o, path, opt = {}) {
   if (opt.prop) opt.prop(h); h.root.position.set(w.x, 0, w.z); WALKERS.push(w); return w;
 }
 const _hl = (h, x, z, yaw, k = 1) => { const a = angDiff(yaw, Math.atan2(player.x - x, player.z - z)); h.parts.head.rotation.y += clamp(a, -1.1, 1.1) * k; };
+const behindCam = (x, z) => { const e = camera.matrixWorld.elements, dx = x - camera.position.x, dz = z - camera.position.z; return dx * e[8] + dz * e[10] > 3; }; // well behind the lens
 function walkersTick(dt) {
   for (const w of WALKERS) {
     if (w.gone) continue;
@@ -6268,7 +6316,8 @@ function walkersTick(dt) {
     w.speed = damp(w.speed, Math.hypot(vx, vz), 6, dt); w.x += vx * dt; w.z += vz * dt;
     if (Math.hypot(vx, vz) > .2) w.yaw = w.yaw + angDiff(w.yaw, Math.atan2(vx, vz)) * Math.min(1, dt * 6);
     w.ph += dt * strideRate(w.speed * 1.3); w.h.root.position.set(w.x, 0, w.z); w.h.root.rotation.y = w.yaw;
-    w.h.pose(poseFor({ state: 'idle', t: G.t, phase: w.ph, speed: w.speed, h: w.h }), 8, dt);
+    if (!renderer.shadowMap.enabled && behindCam(w.x, w.z)) { w.held = (w.held || 0) + dt; if (w.flinch > 0) w.flinch -= dt; continue; } // nobody's looking: they keep walking, but the body isn't worked out until they're in view
+    w.h.pose(poseFor({ state: 'idle', t: G.t, phase: w.ph, speed: w.speed, h: w.h }), 8, dt + (w.held || 0)); w.held = 0;
     if (w.flinch > 0) { w.flinch -= dt; w.h.tilt.rotation.x = -Math.sin(Math.min(1, w.flinch / .55) * Math.PI) * .25; } else w.h.tilt.rotation.x = 0;
     if (pd < 5 && !fleeing) _hl(w.h, w.x, w.z, w.yaw, pd < 2.5 ? 1 : .6);
   }
@@ -6554,7 +6603,7 @@ if (SPACE.on) {
   // a lens flare: ghosts strung from the sun toward the middle of the view, only when nothing is in the way
   SPACE.flare = [[.0, 2.2, 0xfff2d8], [.35, .5, 0xffc080], [.62, .28, 0x9fd2ff], [.85, .7, 0xffd8a0], [1.25, .4, 0x90a8ff]].map(([t, s, c]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: new THREE.Color(c).multiplyScalar(.5), transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     m.renderOrder = 30; m.scale.setScalar(s * .12); scene.add(m); return { m, t, s }; });
-  SPACE.ray = new THREE.Raycaster(); SPACE.ray.far = 80; SPACE.vis = 0; SPACE.seen = 0;
+  SPACE.ray = new THREE.Raycaster(); SPACE.ray.far = 80; SPACE.ray.layers.enableAll(); /* walls merged for drawing (draw-batch.js) still block the sun */ SPACE.vis = 0; SPACE.seen = 0;
   // Harbor: day side and night side from the real sun, banded weather, a thin bright limb
   const pmat = new THREE.ShaderMaterial({ uniforms: { map: { value: TEX.harbor }, sun: { value: SUN_DIR }, t: { value: 0 } },
     vertexShader: 'varying vec2 vUv; varying vec3 vN, vW; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -6587,7 +6636,8 @@ if (SPACE.on) {
   SPACE.ships = []; SPACE.next = wr(6, 14);
 }
 const _sv = new THREE.Vector3(), _sv2 = new THREE.Vector3();
-const insideAnyRoom = (x, y, z) => Object.values(ROOMS).some(r => x > r.x0 - 1.5 && x < r.x1 + 1.5 && z > r.z0 - 1.5 && z < r.z1 + 1.5 && y > -2 && y < (r.h || 4) + 2);
+const ROOM_LIST = Object.values(ROOMS); // asked for every speck of dust outside, every frame
+function insideAnyRoom(x, y, z) { if (y <= -2) return false; for (let i = 0; i < ROOM_LIST.length; i++) { const r = ROOM_LIST[i]; if (x > r.x0 - 1.5 && x < r.x1 + 1.5 && z > r.z0 - 1.5 && z < r.z1 + 1.5 && y < (r.h || 4) + 2) return true; } return false; }
 function spawnShip() {
   const g = new THREE.Group(), hull = mat(null, wr(0, 1) < .5 ? 0x6a6e72 : 0x8a7a5a, .6, .6), L = wr(14, 60);
   box(L * .18, L * .14, L, hull, 0, 0, 0, g); box(L * .3, L * .05, L * .25, hull, 0, 0, -L * .2, g); box(L * .12, L * .2, L * .15, hull, 0, L * .12, L * .3, g);
@@ -7670,13 +7720,14 @@ function worldTick(dt) { for (const f of TICKS) f(dt); pplTick(dt); airTick(dt);
 let shadowSweep = 0;
 function gfxTick(dt) {
   fixTick(dt); roomTint(dt); atmoTick(dt); fxTick(dt); worldTick(dt);
-  if ((shadowSweep -= dt) <= 0) { shadowSweep = 3; shadowPass(); }
+  if (renderer.shadowMap.enabled && (shadowSweep -= dt) <= 0) { shadowSweep = 3; shadowPass(); }
 }
 // ---------------------------------------------------------------- main loop
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (GLX.lost) return;
   if (G.paused) { updateCamera(0); present(); return; } // a real pause: the game clock, timers and story beats all wait
   if (G.hitstop > 0) { G.hitstop -= dt; dt *= .08; }
   fightFxTick(dt); if (G.slowmo > 0) { G.slowmo -= dt; dt *= G.slowK + (1 - G.slowK) * clamp(1 - G.slowmo / .55, 0, 1) ** 3; }
@@ -7723,13 +7774,27 @@ function setPaused(on) {
   G.paused = on; $('pause').hidden = !on; const fromTitle = G.phase === 'title';
   if (on) { $('pzh').textContent = fromTitle ? 'Settings' : 'Paused'; $('pzResume').textContent = fromTitle ? 'Back' : 'Resume'; $('pzRestart').hidden = fromTitle;
     $('pzWhere').textContent = fromTitle ? MD.label : `${MD.sub}${$('obj').textContent ? ' · ' + $('obj').textContent : ''}`; $('title').style.visibility = 'hidden'; } else $('title').style.visibility = '';
-  if (AC) { if (on) AC.suspend(); else AC.resume(); }
+  if (on) { releaseTouch(); audioSleep(); } else audioWake();
   if (on) buildMoves();
   if (on) { $('setVol').value = SET.vol; $('setMus').value = SET.music; $('setSens').value = SET.sens; $('setCap').value = SET.cap; $('setCapSpeed').value = SET.capSpeed || 'n'; $('setCapBox').checked = !!SET.capBox; $('setCapColor').checked = SET.capColor !== false; $('setFont').value = SET.font || 'game'; $('setInvert').checked = !!SET.invertY; $('setLefty').checked = SET.lefty; $('setBuzz').checked = SET.buzz; $('setRefl').checked = SET.refl !== false; $('setTips').checked = SET.tips !== false; $('setGfx').value = GFXQ; $('pzReset').textContent = 'Reset saved progress'; $('pzReset').classList.remove('danger'); }
 }
 $('pz').addEventListener('click', e => { e.stopPropagation(); setPaused(true); });
 addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (G.paused) setPaused(false); else if (!$('panel').hidden) closePanel(); else setPaused(true); } });
-addEventListener('visibilitychange', () => { if (document.hidden && G.phase === 'play' && !G.paused) setPaused(true); });
+// ---- interruptions: the lock button, another app, a call, the screen turning. Out of sight, the game pauses if it can (a
+// conversation or an open panel just waits, since no frames run), the sound stops, every held button lets go. The save needs nothing: it's
+// written as things happen (writing it here would undo "Reset saved progress", which leaves the page the same way).
+function interrupted() { if (G.phase === 'play' && !G.paused) setPaused(true); releaseTouch(); audioSleep(); }
+addEventListener('visibilitychange', () => { if (document.hidden) interrupted(); else audioWake(); });
+addEventListener('pagehide', interrupted); addEventListener('pageshow', () => audioWake());
+addEventListener('blur', () => releaseTouch());
+let landscape = innerWidth > innerHeight; addEventListener('resize', () => { const l = innerWidth > innerHeight; if (l === landscape) return; landscape = l; if (COARSE) { releaseTouch(); if (G.phase === 'play' && !G.paused) setPaused(true); } });
+// the graphics chip can be taken away too, and phones do it to a page left in the background. Three.js rebuilds what it
+// needs when it comes back; until then nothing is drawn, and if it never comes back there's a way to start the page again.
+const GLX = { lost: false, timer: 0 };
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); GLX.lost = true; interrupted();
+  let b = $('qbGl'); if (!b) { b = document.createElement('div'); b.id = 'qbGl'; b.setAttribute('role', 'status'); b.innerHTML = '<b>The picture stopped.</b><p>The phone took the graphics away for a moment. Waiting for them to come back.</p><button type="button" hidden>Reload this chapter</button>'; document.body.appendChild(b); b.querySelector('button').onclick = () => location.reload(); }
+  clearTimeout(GLX.timer); GLX.timer = setTimeout(() => { if (GLX.lost) b.querySelector('button').hidden = false; }, 4000); });
+canvas.addEventListener('webglcontextrestored', () => { GLX.lost = false; clearTimeout(GLX.timer); const b = $('qbGl'); if (b) b.remove(); dispatchEvent(new Event('resize')); });
 $('pzResume').onclick = () => setPaused(false);
 if ($('pzRecord')) $('pzRecord').onclick = () => { setPaused(false); recordPanel(); };
 $('pzRestart').onclick = () => { setPaused(false); if (!HB && !G.enc) { location.reload(); return; } restartEncounter(); };
@@ -7790,11 +7855,13 @@ canvas.addEventListener('pointerup', endFloat, { capture: true }); canvas.addEve
 // ---- context label on USE, charge ring on STRIKE
 const VERB = id => !id ? 'USE' : /^go-/.test(id) ? 'GO' : /^talk|^b-(marg|tobias|gauge|idris)/.test(id) ? 'TALK' : /^gear/.test(id) ? 'GEAR' : id === 'ledger' ? 'BOOKS' : /^drop/.test(id) ? 'DROP' : /^lock/.test(id) ? 'CUT' : id === 'crate' ? 'OPEN'
   : id === 'lantern' ? 'LIGHT' : id === 'seal' ? 'SEAL' : id === 'relay' ? 'POWER' : /logs|charter/.test(id) ? 'READ' : id === 'panel' ? 'DOOR' : id === 'console' ? 'BURN' : /^civ/.test(id) ? 'HELP' : 'TAKE';
-let uiT = 0;
+let uiT = 0, uiCh = false, uiRdy = false;
 function uiTick(dt) {
   uiT -= dt;
   if (uiT <= 0) { uiT = .12; const ut = useTarget(); $('bUl').textContent = ut ? VERB(ut) : HB && HBS.carried && HBS.carried.length ? 'DROP' : 'USE'; $('bU').classList.toggle('live', !!ut || (HB && HBS.carried && HBS.carried.length > 0)); }
-  const ch = player.state === 'charging'; $('bA').classList.toggle('charging', ch); if (ch) $('bA').style.setProperty('--ch', Math.min(100, player.st / HEAVY_READY * 100) + '%');
+  // the charge shows outside the button, where the thumb isn't: a ring that fills, then turns white and beats when letting go lands the heavy
+  const ch = player.state === 'charging', ready = ch && player.st >= HEAVY_READY; if (ch !== uiCh) { uiCh = ch; $('bA').classList.toggle('charging', ch); } if (ready !== uiRdy) { uiRdy = ready; $('bA').classList.toggle('ready', ready); $('bA').lastElementChild.textContent = ready ? 'LET GO' : 'STRIKE'; }
+  if (ch && !ready) $('bA').style.setProperty('--ch', Math.min(100, player.st / HEAVY_READY * 100) + '%');
   // low health vignette, low filter pulse
   const hp = player.hp; $('vig').style.opacity = hp < 35 && G.phase === 'play' ? ((1 - hp / 35) * .55 * (.75 + .25 * Math.sin(G.t * 6))).toFixed(3) : 0;
   if (HB) { const low = HBS.filter < .2 && G.phase === 'play'; $('fuel').classList.toggle('warn', low); if (low) { G.filterBeep = (G.filterBeep || 0) - dt; if (G.filterBeep <= 0) { G.filterBeep = 2; tone(1320, .08, 'square', .03); } } }
@@ -7827,6 +7894,16 @@ function markerTarget() {
   for (const id of KEYS) { const u = USES.find(x => x.id === id); if (u && (!u.can || u.can())) { best = u; break; } }
   return best ? { x: best.x, z: best.z } : null;
 }
+// on a phone the arrow comes in along its own line until it's clear of the thumbs, the buttons and the plates
+const EDGE = { rects: [], at: -9, k: 1, t: -9, now: 0 }, EDGE_OFF = ['stick', 'bR', 'bA', 'bS', 'bD', 'bU', 'hp', 'count', 'spinw', 'obj', 'cap', 'tip', 'hint', 'tut'], EDGE_PAD = 26;
+function edgeClear(x, y) { // how far out along that line, 1 = the edge
+  const now = (capEl.classList.contains('on') ? capEl.textContent.length : 0) + ($('tip').hidden ? 0 : 1000) + (hintEl.classList.contains('on') ? 2000 : 0);
+  if (now !== EDGE.now || G.t - EDGE.at > .3 || G.t < EDGE.at) { EDGE.at = G.t; EDGE.now = now; EDGE.rects.length = 0; for (const id of EDGE_OFF) { const el = $(id); if (!el || el.hidden || ((id === 'cap' || id === 'hint') && !el.classList.contains('on'))) continue; const r = el.getBoundingClientRect(); if (r.width) EDGE.rects.push(r); }
+    EDGE.l = $('hp').getBoundingClientRect().left + 8; EDGE.r = $('count').getBoundingClientRect().right - 8; } // the plates already stand clear of the notch
+  const cx = innerWidth / 2, cy = innerHeight / 2;
+  for (let k = 1; k > .42; k -= .03) { const px = cx + (x - cx) * k, py = cy + (y - cy) * k; let ok = px > EDGE.l && px < EDGE.r; for (const r of EDGE.rects) if (px > r.left - EDGE_PAD && px < r.right + EDGE_PAD && py > r.top - EDGE_PAD && py < r.bottom + EDGE_PAD) { ok = false; break; } if (ok) return k; }
+  return 1;
+}
 function markerTick(dt) {
   const t = G.phase === 'play' && !G.cut ? markerTarget() : null, edge = $('edge');
   if (!t || Math.hypot(t.x - player.x, t.z - player.z) < 2.2) { chev.visible = false; edge.hidden = true; return; }
@@ -7836,12 +7913,14 @@ function markerTick(dt) {
   edge.hidden = on; if (on) return;
   let x = _mv.x, y = _mv.y; if (_mv.z > 1) { x = -x; y = -y; }
   const a = Math.atan2(x, y), r = Math.min(.86 / Math.max(Math.abs(Math.sin(a)), 1e-3), .82 / Math.max(Math.abs(Math.cos(a)), 1e-3));
-  const sx = (Math.sin(a) * Math.min(r, 1) * .5 + .5) * innerWidth / UIZ, sy = (-Math.cos(a) * Math.min(r, 1) * .5 + .5) * innerHeight / UIZ;
+  let sx = (Math.sin(a) * Math.min(r, 1) * .5 + .5) * innerWidth / UIZ, sy = (-Math.cos(a) * Math.min(r, 1) * .5 + .5) * innerHeight / UIZ;
+  if (COARSE) { const k = edgeClear(sx, sy); EDGE.k = G.t - EDGE.t < .1 ? damp(EDGE.k, k, 14, dt) : k; EDGE.t = G.t; sx = innerWidth / 2 + (sx - innerWidth / 2) * EDGE.k; sy = innerHeight / 2 + (sy - innerHeight / 2) * EDGE.k; } // only how far out it sits is eased, so it swings round her and never cuts across
   edge.style.left = (sx - 11) + 'px'; edge.style.top = (sy - 11) + 'px'; edge.style.transform = `rotate(${a}rad)`;
 }
 
 // ---- first time on the tug: a short checklist
 const TUT_L = () => [['move', 'Move'], ['sprint', `Sprint (${KEY.sprint})`], ['strike', `Strike (${KEY.atk})`], ['shove', `Shove (${KEY.sh})`], ['dodge', `Dodge (${KEY.dg})`], ['use', `Use something (${KEY.use})`]];
+function setHTML(el, h) { if (el.qbHTML !== h || !el.firstChild) { el.qbHTML = h; el.innerHTML = h; } } // the checklists are asked for every frame; the page is only touched when one changes
 const tut = { on: TG && !SAVE.tutDone, done: {}, sx: null };
 function tutTick() {
   if (!tut.on || G.phase !== 'play') return;
@@ -7850,7 +7929,7 @@ function tutTick() {
   if (p.sprinting) tut.done.sprint = 1; if (['jab', 'cross', 'knee', 'heavy', 'charging'].includes(p.state)) tut.done.strike = 1;
   if (p.state === 'shove' || p.state === 'throw') tut.done.shove = 1; if (p.state === 'dodge') tut.done.dodge = 1; if (p.state === 'use' || G.choosing || !$('panel').hidden) tut.done.use = 1;
   const el = $('tut'); el.hidden = false;
-  el.innerHTML = '<b>ON THE TUG</b>' + TUT_L().map(([k, l]) => `<div class="${tut.done[k] ? 'ok' : 'todo'}">${l}</div>`).join('');
+  setHTML(el, '<b>ON THE TUG</b>' + TUT_L().map(([k, l]) => `<div class="${tut.done[k] ? 'ok' : 'todo'}">${l}</div>`).join(''));
   if (TUT_L().every(([k]) => tut.done[k])) { tut.on = false; SAVE.tutDone = 1; saveGame(); after(() => { el.hidden = true; }, 1500);
     say(L('SEALER', 'Captain Sealer has watched you punch the air of his mess. He is satisfied you can do it on a planet.')); }
 }
@@ -7877,7 +7956,7 @@ const WEEK = [['board', 'Take a contract from the board'], ['market', 'Check the
 function weekMark(k) { SAVE.week = SAVE.week || {}; if (SAVE.week[k]) return; SAVE.week[k] = 1; saveGame(); }
 function weekTick() {
   if (!TG || tut.on || !SAVE.tutDone || SAVE.weekDone || G.phase !== 'play') return; const el = $('tut'); el.hidden = false; const W = SAVE.week || {};
-  el.innerHTML = '<b>THE FIRST WEEK</b>' + WEEK.map(([k, l]) => `<div class="${W[k] ? 'ok' : 'todo'}">${l}</div>`).join('');
+  setHTML(el, '<b>THE FIRST WEEK</b>' + WEEK.map(([k, l]) => `<div class="${W[k] ? 'ok' : 'todo'}">${l}</div>`).join(''));
   if (WEEK.every(([k]) => W[k])) { SAVE.weekDone = 1; saveGame(); after(() => { el.hidden = true; }, 1500); say(L('SEALER', 'A week aboard and you know where everything is. Captain Sealer is almost proud. Don\'t tell anyone.')); }
 }
 TIPS.push(
@@ -7896,6 +7975,7 @@ function tipTick(dt) {
   const st = player.state; if (st !== tip.last) { if (['jab', 'cross', 'knee'].includes(st)) G.strikes = (G.strikes || 0) + 1; if (st === 'charging' || st === 'heavy') G.strikes = -99; if (st === 'shove' || st === 'throw' || st === 'grapple') G.shoved = true; tip.last = st; }
   const el = $('tip');
   if (tip.t > 0) { tip.t -= dt; if (tip.t <= 0) el.hidden = true; return; }
+  if (COARSE && hintEl.classList.contains('on')) return; // one line at a time up there
   tip.gap -= dt;
   if (SET.tips === false || tip.gap > 0 || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || tut.on || G.firstSteps || (HB && HBS.dropT !== undefined && !HBS.landed)) return;
   for (const [id, cond, text] of TIPS) {
@@ -8125,6 +8205,7 @@ const QB_CTX = {
   get rnd() { return rnd; },
   get angDiff() { return angDiff; },
   get COARSE() { return COARSE; },
+  get QS() { return QS; },
   get QB_SAFE() { return QB_SAFE; },
   get TG() { return TG; },
   get SP() { return SP; },
@@ -8142,6 +8223,9 @@ const QB_CTX = {
   get keyLight() { return keyLight; },
   get exileDone() { return exileDone; },
   get exileNext() { return exileNext; },
+  get texBudget() { return texBudget; },
+  get POST() { return POST; },
+  get postResize() { return postResize; },
   get TITLE_VIEW() { return TITLE_VIEW; }, set TITLE_VIEW(v) { TITLE_VIEW = v; },
   get tone() { return tone; },
   get SFX() { return SFX; },
@@ -8158,6 +8242,7 @@ const QB_CTX = {
   get doors() { return doors; },
   get crates() { return crates; },
   get crate() { return crate; },
+  get engine() { return engine; }, set engine(v) { engine = v; },
   get core() { return core; }, set core(v) { core = v; },
   get rings() { return rings; }, set rings(v) { rings = v; },
   get helm() { return helm; }, set helm(v) { helm = v; },
@@ -8171,7 +8256,9 @@ const QB_CTX = {
   get ZERO() { return ZERO; },
   get strideRate() { return strideRate; },
   get ENV() { return ENV; },
+  get HUMS() { return HUMS; },
   get poseFor() { return poseFor; },
+  get FACES() { return FACES; },
   get humanoid() { return humanoid; },
   get crewSuit() { return crewSuit; },
   get G() { return G; },
@@ -8194,6 +8281,7 @@ const QB_CTX = {
   get choose() { return choose; },
   get KEY() { return KEY; },
   get bark() { return bark; },
+  get keys() { return keys; },
   get pressed() { return pressed; },
   get look() { return look; },
   get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; },
@@ -8244,6 +8332,7 @@ const QB_CTX = {
   get standAdd() { return standAdd; },
   get standHTML() { return standHTML; },
   get chargeAI() { return chargeAI; },
+  get _v() { return _v; },
   get moveCircle() { return moveCircle; },
   get WRNG() { return WRNG; },
   get wr() { return wr; },
@@ -8253,6 +8342,7 @@ const QB_CTX = {
   get signTex() { return signTex; },
   get LEDGE() { return LEDGE; },
   get block() { return block; },
+  get smooth() { return smooth; },
   get MER() { return MER; },
   get XS() { return XS; },
   get floatPose() { return floatPose; },
@@ -8279,14 +8369,18 @@ const QB_CTX = {
   get openPanel() { return openPanel; },
   get wallet() { return wallet; },
   get buyCard() { return buyCard; },
+  get vis() { return vis; },
   get back() { return back; },
 };
 // Where assets live: the prototype serves them from assets/, the Vite build from its root (publicDir).
 const QB_ASSETS = "assets/";
 // Systems that live in their own files (game/systems/): all of them load, after the game, each starting when it arrives.
 const QB_SYSTEMS = {
+  "draw-batch": () => import("qb-sys/draw-batch.js"),
   "phone-budget": () => import("qb-sys/phone-budget.js"),
+  "shader-warm": () => import("qb-sys/shader-warm.js"),
   "spinward": () => import("qb-sys/spinward.js"),
+  "steady-frames": () => import("qb-sys/steady-frames.js"),
   "title-view": () => import("qb-sys/title-view.js"),
   "tug-window": () => import("qb-sys/tug-window.js"),
 };

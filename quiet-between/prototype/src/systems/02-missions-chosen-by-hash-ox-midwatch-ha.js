@@ -52,6 +52,11 @@ scene.fog = new THREE.Fog(0x05070a, 18, 46);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.08, 4000);
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 74 : 62; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
+// turning a phone: iOS can report the old size with the resize event and settle a moment later, so look again until it has
+let rzW = innerWidth, rzH = innerHeight; addEventListener('resize', () => { rzW = innerWidth; rzH = innerHeight; });
+const resizeCheck = () => { if (innerWidth !== rzW || innerHeight !== rzH) dispatchEvent(new Event('resize')); };
+addEventListener('orientationchange', () => { for (const ms of [60, 200, 450, 900]) setTimeout(resizeCheck, ms); });
+if (window.visualViewport) visualViewport.addEventListener('resize', resizeCheck);
 
 const hemi = new THREE.HemisphereLight(0xb8c6da, 0x3a2c20, 1.9); scene.add(hemi);
 const keyLight = new THREE.DirectionalLight(0xffe2c0, 1.1); keyLight.position.set(4, 9, 3); scene.add(keyLight);

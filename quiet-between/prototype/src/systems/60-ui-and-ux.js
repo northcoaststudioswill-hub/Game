@@ -21,13 +21,27 @@ function setPaused(on) {
   G.paused = on; $('pause').hidden = !on; const fromTitle = G.phase === 'title';
   if (on) { $('pzh').textContent = fromTitle ? 'Settings' : 'Paused'; $('pzResume').textContent = fromTitle ? 'Back' : 'Resume'; $('pzRestart').hidden = fromTitle;
     $('pzWhere').textContent = fromTitle ? MD.label : `${MD.sub}${$('obj').textContent ? ' · ' + $('obj').textContent : ''}`; $('title').style.visibility = 'hidden'; } else $('title').style.visibility = '';
-  if (AC) { if (on) AC.suspend(); else AC.resume(); }
+  if (on) { releaseTouch(); audioSleep(); } else audioWake();
   if (on) buildMoves();
   if (on) { $('setVol').value = SET.vol; $('setMus').value = SET.music; $('setSens').value = SET.sens; $('setCap').value = SET.cap; $('setCapSpeed').value = SET.capSpeed || 'n'; $('setCapBox').checked = !!SET.capBox; $('setCapColor').checked = SET.capColor !== false; $('setFont').value = SET.font || 'game'; $('setInvert').checked = !!SET.invertY; $('setLefty').checked = SET.lefty; $('setBuzz').checked = SET.buzz; $('setRefl').checked = SET.refl !== false; $('setTips').checked = SET.tips !== false; $('setGfx').value = GFXQ; $('pzReset').textContent = 'Reset saved progress'; $('pzReset').classList.remove('danger'); }
 }
 $('pz').addEventListener('click', e => { e.stopPropagation(); setPaused(true); });
 addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (G.paused) setPaused(false); else if (!$('panel').hidden) closePanel(); else setPaused(true); } });
-addEventListener('visibilitychange', () => { if (document.hidden && G.phase === 'play' && !G.paused) setPaused(true); });
+// ---- interruptions: the lock button, another app, a call, the screen turning. Out of sight, the game pauses if it can (a
+// conversation or an open panel just waits, since no frames run), the sound stops, every held button lets go. The save needs nothing: it's
+// written as things happen (writing it here would undo "Reset saved progress", which leaves the page the same way).
+function interrupted() { if (G.phase === 'play' && !G.paused) setPaused(true); releaseTouch(); audioSleep(); }
+addEventListener('visibilitychange', () => { if (document.hidden) interrupted(); else audioWake(); });
+addEventListener('pagehide', interrupted); addEventListener('pageshow', () => audioWake());
+addEventListener('blur', () => releaseTouch());
+let landscape = innerWidth > innerHeight; addEventListener('resize', () => { const l = innerWidth > innerHeight; if (l === landscape) return; landscape = l; if (COARSE) { releaseTouch(); if (G.phase === 'play' && !G.paused) setPaused(true); } });
+// the graphics chip can be taken away too, and phones do it to a page left in the background. Three.js rebuilds what it
+// needs when it comes back; until then nothing is drawn, and if it never comes back there's a way to start the page again.
+const GLX = { lost: false, timer: 0 };
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); GLX.lost = true; interrupted();
+  let b = $('qbGl'); if (!b) { b = document.createElement('div'); b.id = 'qbGl'; b.setAttribute('role', 'status'); b.innerHTML = '<b>The picture stopped.</b><p>The phone took the graphics away for a moment. Waiting for them to come back.</p><button type="button" hidden>Reload this chapter</button>'; document.body.appendChild(b); b.querySelector('button').onclick = () => location.reload(); }
+  clearTimeout(GLX.timer); GLX.timer = setTimeout(() => { if (GLX.lost) b.querySelector('button').hidden = false; }, 4000); });
+canvas.addEventListener('webglcontextrestored', () => { GLX.lost = false; clearTimeout(GLX.timer); const b = $('qbGl'); if (b) b.remove(); dispatchEvent(new Event('resize')); });
 $('pzResume').onclick = () => setPaused(false);
 if ($('pzRecord')) $('pzRecord').onclick = () => { setPaused(false); recordPanel(); };
 $('pzRestart').onclick = () => { setPaused(false); if (!HB && !G.enc) { location.reload(); return; } restartEncounter(); };
@@ -88,11 +102,13 @@ canvas.addEventListener('pointerup', endFloat, { capture: true }); canvas.addEve
 // ---- context label on USE, charge ring on STRIKE
 const VERB = id => !id ? 'USE' : /^go-/.test(id) ? 'GO' : /^talk|^b-(marg|tobias|gauge|idris)/.test(id) ? 'TALK' : /^gear/.test(id) ? 'GEAR' : id === 'ledger' ? 'BOOKS' : /^drop/.test(id) ? 'DROP' : /^lock/.test(id) ? 'CUT' : id === 'crate' ? 'OPEN'
   : id === 'lantern' ? 'LIGHT' : id === 'seal' ? 'SEAL' : id === 'relay' ? 'POWER' : /logs|charter/.test(id) ? 'READ' : id === 'panel' ? 'DOOR' : id === 'console' ? 'BURN' : /^civ/.test(id) ? 'HELP' : 'TAKE';
-let uiT = 0;
+let uiT = 0, uiCh = false, uiRdy = false;
 function uiTick(dt) {
   uiT -= dt;
   if (uiT <= 0) { uiT = .12; const ut = useTarget(); $('bUl').textContent = ut ? VERB(ut) : HB && HBS.carried && HBS.carried.length ? 'DROP' : 'USE'; $('bU').classList.toggle('live', !!ut || (HB && HBS.carried && HBS.carried.length > 0)); }
-  const ch = player.state === 'charging'; $('bA').classList.toggle('charging', ch); if (ch) $('bA').style.setProperty('--ch', Math.min(100, player.st / HEAVY_READY * 100) + '%');
+  // the charge shows outside the button, where the thumb isn't: a ring that fills, then turns white and beats when letting go lands the heavy
+  const ch = player.state === 'charging', ready = ch && player.st >= HEAVY_READY; if (ch !== uiCh) { uiCh = ch; $('bA').classList.toggle('charging', ch); } if (ready !== uiRdy) { uiRdy = ready; $('bA').classList.toggle('ready', ready); $('bA').lastElementChild.textContent = ready ? 'LET GO' : 'STRIKE'; }
+  if (ch && !ready) $('bA').style.setProperty('--ch', Math.min(100, player.st / HEAVY_READY * 100) + '%');
   // low health vignette, low filter pulse
   const hp = player.hp; $('vig').style.opacity = hp < 35 && G.phase === 'play' ? ((1 - hp / 35) * .55 * (.75 + .25 * Math.sin(G.t * 6))).toFixed(3) : 0;
   if (HB) { const low = HBS.filter < .2 && G.phase === 'play'; $('fuel').classList.toggle('warn', low); if (low) { G.filterBeep = (G.filterBeep || 0) - dt; if (G.filterBeep <= 0) { G.filterBeep = 2; tone(1320, .08, 'square', .03); } } }
@@ -125,6 +141,16 @@ function markerTarget() {
   for (const id of KEYS) { const u = USES.find(x => x.id === id); if (u && (!u.can || u.can())) { best = u; break; } }
   return best ? { x: best.x, z: best.z } : null;
 }
+// on a phone the arrow comes in along its own line until it's clear of the thumbs, the buttons and the plates
+const EDGE = { rects: [], at: -9, k: 1, t: -9, now: 0 }, EDGE_OFF = ['stick', 'bR', 'bA', 'bS', 'bD', 'bU', 'hp', 'count', 'spinw', 'obj', 'cap', 'tip', 'hint', 'tut'], EDGE_PAD = 26;
+function edgeClear(x, y) { // how far out along that line, 1 = the edge
+  const now = (capEl.classList.contains('on') ? capEl.textContent.length : 0) + ($('tip').hidden ? 0 : 1000) + (hintEl.classList.contains('on') ? 2000 : 0);
+  if (now !== EDGE.now || G.t - EDGE.at > .3 || G.t < EDGE.at) { EDGE.at = G.t; EDGE.now = now; EDGE.rects.length = 0; for (const id of EDGE_OFF) { const el = $(id); if (!el || el.hidden || ((id === 'cap' || id === 'hint') && !el.classList.contains('on'))) continue; const r = el.getBoundingClientRect(); if (r.width) EDGE.rects.push(r); }
+    EDGE.l = $('hp').getBoundingClientRect().left + 8; EDGE.r = $('count').getBoundingClientRect().right - 8; } // the plates already stand clear of the notch
+  const cx = innerWidth / 2, cy = innerHeight / 2;
+  for (let k = 1; k > .42; k -= .03) { const px = cx + (x - cx) * k, py = cy + (y - cy) * k; let ok = px > EDGE.l && px < EDGE.r; for (const r of EDGE.rects) if (px > r.left - EDGE_PAD && px < r.right + EDGE_PAD && py > r.top - EDGE_PAD && py < r.bottom + EDGE_PAD) { ok = false; break; } if (ok) return k; }
+  return 1;
+}
 function markerTick(dt) {
   const t = G.phase === 'play' && !G.cut ? markerTarget() : null, edge = $('edge');
   if (!t || Math.hypot(t.x - player.x, t.z - player.z) < 2.2) { chev.visible = false; edge.hidden = true; return; }
@@ -134,12 +160,14 @@ function markerTick(dt) {
   edge.hidden = on; if (on) return;
   let x = _mv.x, y = _mv.y; if (_mv.z > 1) { x = -x; y = -y; }
   const a = Math.atan2(x, y), r = Math.min(.86 / Math.max(Math.abs(Math.sin(a)), 1e-3), .82 / Math.max(Math.abs(Math.cos(a)), 1e-3));
-  const sx = (Math.sin(a) * Math.min(r, 1) * .5 + .5) * innerWidth / UIZ, sy = (-Math.cos(a) * Math.min(r, 1) * .5 + .5) * innerHeight / UIZ;
+  let sx = (Math.sin(a) * Math.min(r, 1) * .5 + .5) * innerWidth / UIZ, sy = (-Math.cos(a) * Math.min(r, 1) * .5 + .5) * innerHeight / UIZ;
+  if (COARSE) { const k = edgeClear(sx, sy); EDGE.k = G.t - EDGE.t < .1 ? damp(EDGE.k, k, 14, dt) : k; EDGE.t = G.t; sx = innerWidth / 2 + (sx - innerWidth / 2) * EDGE.k; sy = innerHeight / 2 + (sy - innerHeight / 2) * EDGE.k; } // only how far out it sits is eased, so it swings round her and never cuts across
   edge.style.left = (sx - 11) + 'px'; edge.style.top = (sy - 11) + 'px'; edge.style.transform = `rotate(${a}rad)`;
 }
 
 // ---- first time on the tug: a short checklist
 const TUT_L = () => [['move', 'Move'], ['sprint', `Sprint (${KEY.sprint})`], ['strike', `Strike (${KEY.atk})`], ['shove', `Shove (${KEY.sh})`], ['dodge', `Dodge (${KEY.dg})`], ['use', `Use something (${KEY.use})`]];
+function setHTML(el, h) { if (el.qbHTML !== h || !el.firstChild) { el.qbHTML = h; el.innerHTML = h; } } // the checklists are asked for every frame; the page is only touched when one changes
 const tut = { on: TG && !SAVE.tutDone, done: {}, sx: null };
 function tutTick() {
   if (!tut.on || G.phase !== 'play') return;
@@ -148,7 +176,7 @@ function tutTick() {
   if (p.sprinting) tut.done.sprint = 1; if (['jab', 'cross', 'knee', 'heavy', 'charging'].includes(p.state)) tut.done.strike = 1;
   if (p.state === 'shove' || p.state === 'throw') tut.done.shove = 1; if (p.state === 'dodge') tut.done.dodge = 1; if (p.state === 'use' || G.choosing || !$('panel').hidden) tut.done.use = 1;
   const el = $('tut'); el.hidden = false;
-  el.innerHTML = '<b>ON THE TUG</b>' + TUT_L().map(([k, l]) => `<div class="${tut.done[k] ? 'ok' : 'todo'}">${l}</div>`).join('');
+  setHTML(el, '<b>ON THE TUG</b>' + TUT_L().map(([k, l]) => `<div class="${tut.done[k] ? 'ok' : 'todo'}">${l}</div>`).join(''));
   if (TUT_L().every(([k]) => tut.done[k])) { tut.on = false; SAVE.tutDone = 1; saveGame(); after(() => { el.hidden = true; }, 1500);
     say(L('SEALER', 'Captain Sealer has watched you punch the air of his mess. He is satisfied you can do it on a planet.')); }
 }
@@ -175,7 +203,7 @@ const WEEK = [['board', 'Take a contract from the board'], ['market', 'Check the
 function weekMark(k) { SAVE.week = SAVE.week || {}; if (SAVE.week[k]) return; SAVE.week[k] = 1; saveGame(); }
 function weekTick() {
   if (!TG || tut.on || !SAVE.tutDone || SAVE.weekDone || G.phase !== 'play') return; const el = $('tut'); el.hidden = false; const W = SAVE.week || {};
-  el.innerHTML = '<b>THE FIRST WEEK</b>' + WEEK.map(([k, l]) => `<div class="${W[k] ? 'ok' : 'todo'}">${l}</div>`).join('');
+  setHTML(el, '<b>THE FIRST WEEK</b>' + WEEK.map(([k, l]) => `<div class="${W[k] ? 'ok' : 'todo'}">${l}</div>`).join(''));
   if (WEEK.every(([k]) => W[k])) { SAVE.weekDone = 1; saveGame(); after(() => { el.hidden = true; }, 1500); say(L('SEALER', 'A week aboard and you know where everything is. Captain Sealer is almost proud. Don\'t tell anyone.')); }
 }
 TIPS.push(
@@ -194,6 +222,7 @@ function tipTick(dt) {
   const st = player.state; if (st !== tip.last) { if (['jab', 'cross', 'knee'].includes(st)) G.strikes = (G.strikes || 0) + 1; if (st === 'charging' || st === 'heavy') G.strikes = -99; if (st === 'shove' || st === 'throw' || st === 'grapple') G.shoved = true; tip.last = st; }
   const el = $('tip');
   if (tip.t > 0) { tip.t -= dt; if (tip.t <= 0) el.hidden = true; return; }
+  if (COARSE && hintEl.classList.contains('on')) return; // one line at a time up there
   tip.gap -= dt;
   if (SET.tips === false || tip.gap > 0 || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || tut.on || G.firstSteps || (HB && HBS.dropT !== undefined && !HBS.landed)) return;
   for (const [id, cond, text] of TIPS) {
