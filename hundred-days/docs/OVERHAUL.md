@@ -48,3 +48,27 @@ side you take). Copy none of their content: no moon, no three days, no masks, no
 - **loop:** src/game/loop/, src/game/still/, the campaign calendar (CAMPAIGN_DAYS and day skipping), saves, ending and waking screens, timeline page.
 - **sides:** script.js, cast.js, new src/game/sides/, council, endings, side jobs, what must be learned.
 - Meanwhile **people** (src/character, animation polish) and **light** (look, sky, post, city, quarter scenery) are finishing the polish round.
+
+## Calendar (proposed by "sides"; "loop" owns the skipping, script.js `DAYS` holds the list and the words)
+Fifteen played days: **1, 2, 6, 10, 14, 22, 30, 40, 50, 60, 70, 80, 90, 96, 100**. All the tenth-day windings are played.
+| Day | What it is for |
+| --- | --- |
+| 1, 2 | The parcel, the needle, the queue at the stools |
+| 6, 10, 14 | Each side asks a small favour: the Menders' oil, the Watch's chair, the light over the canal. Corra falls on 14 |
+| 22 | The order. Each side asks her to come in with them. Promises can be made to more than one |
+| 30 | The council. She votes, and commits, pretends, or refuses |
+| 40, 50 | The first work for a side; what the vote costs; the letter; Lantern Night (a promise made twice is found out by 50) |
+| 60 | The turning point: stay, change sides, or sell them out |
+| 70 | Who the city was least careful of. Kesh's letter |
+| 80 | The night at the stools, held or broken according to who holds power |
+| 90, 96, 100 | The last ten days, different for each side; the endings; in a last life, the way out |
+Days in between can still be slept through one at a time: beats have an `until`, so nothing is tied to the skipping.
+
+## The sides' contract (campaign.js, sides/)
+`C.side()` reads and `C.side(id)` sets `S.side`; `C.stand(id, n)` changes and returns a standing; `C.warn(key, text, until)` must come before any
+`C.lose(key, why)`, and is shown at bed and in the journal; `S.losses` = [{ key, why, day, warned }]. What is learned for ever:
+`watch.ring`, `share.passing`, `mend.catch` (the way out needs all three), and small facts (`king`, `corra`, `clutch`, `cellar`, `bridge`, `names`).
+**Why she wakes again:** when the Heartwell runs out by itself, the catch slips and the mainspring flies back a hundred days; whoever holds the
+winding key isn't wound back with it. **The way out:** give the order that lets go the third ring (Watch), pass one winding from hand to hand through
+the whole city while it stands still (Share), and mend the catch while it is stopped on purpose (Menders). Then wind it, together. Day 101.
+Endings: `list-line`, `list-gate`, `share-passed`, `share-hungry`, `mend-open`, `mend-broken`, `none-post`, `none-door`, and `out`.

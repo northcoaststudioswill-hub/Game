@@ -29,7 +29,7 @@ const NEEDS_TRUST = { list: 4, open: 3 };
 
 export const nextDayAfter = (day) => CAMPAIGN_DAYS.find((d) => d > day) || 100;
 const lastDay = (b) => (b.only ? b.day : b.until ?? nextDayAfter(b.day) - 1 + (b.day === 100 ? 1 : 0));
-const fresh = () => ({ done: {}, missed: {}, log: [], at: {}, heard: {}, pledged: [], last: {}, given: [], dawned: 0, upto: 0, news: 0 });
+const fresh = () => ({ side: null, standing: { watch: 0, share: 0, mend: 0 }, promised: {}, danger: {}, losses: [], done: {}, missed: {}, log: [], at: {}, heard: {}, pledged: [], last: {}, given: [], dawned: 0, upto: 0, news: 0 });
 const val = (v, ...a) => (typeof v === 'function' ? v(...a) : v);
 
 export class Campaign {
@@ -209,7 +209,19 @@ export class Campaign {
     this.G.events.stopped.push({ id: c.dna.id, day });
     return true;
   }
-  /** The seventy-second morning: whoever the city was least careful of. */
+  /* ------------------------------------------------------------ whose side (sides/, docs/OVERHAUL.md) */
+
+  /** C.side() says whose side she is on; C.side('watch' | 'share' | 'mend' | null) puts her on it. */
+  side(id) { const S = this.S; if (id !== undefined) { S.side = id; S.at.side = this.G.day; } return S.side; }
+  /** How a side thinks of her, -5..5. */
+  stand(id, n = 0) { const T = this.S.standing; if (n) T[id] = Math.max(-5, Math.min(5, T[id] + n)); return T[id]; }
+  /** Someone could be lost, and the player is told so in plain words, with days to do something about it. */
+  warn(key, text, until) { if (this.c(key)?.stopped) return; this.S.danger[key] = { text, until, day: this.G.day }; this.G.toast(`<b>${this.first(key)} is in danger.</b> ${text}`); }
+  safe(key) { delete this.S.danger[key]; }
+  /** Someone is lost for this life. `why` is what people say of it. */
+  lose(key, why = '') { if (!this.stop(key, this.G.day)) return false; const S = this.S; S.losses.push({ key, why, day: this.G.day, warned: S.danger[key]?.day ?? null }); delete S.danger[key]; return true; }
+
+  /** The seventieth morning: whoever the city was least careful of. */
   _loss(day) {
     const S = this.S, open = this.G.projects.menderOpen;
     if (S.lost !== undefined) return;
