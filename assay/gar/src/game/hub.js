@@ -513,11 +513,11 @@ export function buildHub(renderer, opts = {}) {
     clerk4: (P) => { P.clerk = { ...lead(P.clasp, 1), spine: [-2, 0, 0], neck: [-1, 0, 0], head: [-2, 0, 0], R: h([-0.035, -0.33, 0.21], [0.85, 0.1, 0.25], [0, -0.3, -1], [-0.8, -0.3, -0.2]), L: h([0.045, -0.35, 0.2], [-0.85, 0.05, 0.25], [0, -0.3, -1], [0.8, -0.3, -0.2]) }; },
     sable: (P) => { P.stand = lead(P.stand, -1, { spine: [3, 0, 2], L: h([0.25, -0.17, 0.3], [-0.15, -0.2, 1], [0, -1, -0.2], [0.9, 0, -0.3]), gripL: 0.15 }); },
     kestrel: (P) => { P.stand = lead(P.stand, -1, { ...GEST.hip }); P.palm = { ...P.stand, spine: [5, 0, 0], R: h([-0.41, -0.16, 0.19], [-0.15, 1, 0.12], [-0.9, 0.1, 0.35], [-0.7, -0.7, -0.1]), gripR: 0.02 }; P.ear2 = { ...P.palm, spine: [10, -10, 3], neck: [6, 0, 4], head: [5, 0, 10] }; },
-    svc1: (P) => { P.stand = lead(P.stand, 1, { spine: [6, 0, 0], neck: [4, 0, 0] }); P.lay = { ...P.stand, spine: [5, 0, 5], R: h([-0.45, -0.06, 0.16], [-0.9, 0.35, 0.25], [-0.85, -0.2, -0.1], [-0.5, -0.8, -0.2]), gripR: 0.03, L: h([0.22, -0.48, 0.08], [-0.1, -1, 0.15], [-1, 0, 0], [0.5, 0, -0.9]), gripL: 0.5 };
+    svc1: (P) => { P.stand = lead(P.stand, 1, { spine: [6, 0, 0], neck: [4, 0, 0] }); P.lay = { ...P.stand, spine: [5, 0, 5], R: h([-0.545, 0.05, 0.47], [0.05, 0.99, -0.02], [-0.96, 0.05, -0.25], [-0.5, -0.8, -0.2]), gripR: 0.03, L: h([0.22, -0.48, 0.08], [-0.1, -1, 0.15], [-1, 0, 0], [0.5, 0, -0.9]), gripL: 0.5 };
       P.work = { ...P.stand, hips: [0, -0.06, 0.02], spine: [18, 0, 0], neck: [4, 0, 0], head: [6, 0, 0], R: h([-0.13, -0.3, 0.42], [0.1, 0, 1], [0.7, 0, 0], [-0.8, -0.5, 0]), L: h([0.13, -0.3, 0.42], [-0.1, 0, 1], [-0.7, 0, 0], [0.8, -0.5, 0]), gripR: 0.95, gripL: 0.95, fR: { p: [-0.18, 0.086, -0.06], yaw: -14 }, fL: { p: [0.18, 0.086, 0.12], yaw: 12 } }; },
     svc2: (P) => { P.carry = { ...lead(P.stand, 1), spine: [-4, 0, 0], neck: [3, 0, 0], head: [2, 0, 3], R: h([-0.12, -0.35, 0.24], [0.45, 0.02, 0.9], [0.15, 1, 0], [-0.8, -0.3, -0.4]), L: h([0.12, -0.35, 0.24], [-0.45, 0.02, 0.9], [-0.15, 1, 0], [0.8, -0.3, -0.4]), gripR: 0.2, gripL: 0.2 }; },
-    svc3: (P) => { P.stand = lead(P.stand, -1, { spine: [15, 0, 0], neck: [4, 0, 0], head: [-6, 0, 0], ...LOW }); P.trim = { ...P.stand, spine: [6, -6, 0], neck: [-6, 0, 0], head: [-14, 0, 0], R: h([-0.13, 0.34, 0.34], [0.05, 0.75, 0.65], [0.6, -0.2, -0.2], [-0.8, -0.3, 0]), gripR: 0.7, L: h([0.2, -0.2, 0.26], [-0.6, 0.2, 0.7], [0, 1, 0], [0.8, -0.5, 0]), gripL: 0.6 };
-      P.lower = { ...P.stand, spine: [12, 0, 0], R: h([-0.1, -0.22, 0.3], [0.3, 0.1, 1], [0.6, 0, -0.2], [-0.8, -0.5, 0]), gripR: 0.7, L: h([0.09, -0.27, 0.26], [-0.7, 0, 0.5], [0, 0.6, -0.6], [0.8, -0.5, 0]), gripL: 0.6 }; },
+    svc3: (P) => { P.stand = lead(P.stand, -1, { spine: [15, 0, 0], neck: [4, 0, 0], head: [-6, 0, 0], ...LOW }); P.trim = { ...P.stand, spine: [6, -6, 0], neck: [-6, 0, 0], head: [-14, 0, 0], L: h([0.13, 0.34, 0.34], [-0.05, 0.75, 0.65], [-0.6, -0.2, -0.2], [0.8, -0.3, 0]), gripL: 0.7, R: h([-0.2, -0.2, 0.26], [0.6, 0.2, 0.7], [0, 1, 0], [-0.8, -0.5, 0]), gripR: 0.6 };
+      P.lower = { ...P.stand, spine: [12, 0, 0], L: h([0.1, -0.22, 0.3], [-0.3, 0.1, 1], [-0.6, 0, -0.2], [0.8, -0.5, 0]), gripL: 0.7, R: h([-0.09, -0.27, 0.26], [0.7, 0, 0.5], [0, 0.6, -0.6], [-0.8, -0.5, 0]), gripR: 0.6 }; },
   };
   // what they carry: her stack of plates; his wick snips
   const PROPS = {
@@ -525,7 +525,7 @@ export function buildHub(renderer, opts = {}) {
       for (let i = 0; i < 9; i++) { const g = new THREE.LatheGeometry(pts, 22); g.translate(Math.sin(i * 2.3) * 0.003, i * 0.0105, Math.cos(i * 1.7) * 0.003); gs.push(g); }
       const m = new THREE.Mesh(mergeGeometries(gs), std('#e6decb', { roughness: 0.35, side: THREE.DoubleSide })); gs.forEach(g => g.dispose()); m.position.set(0, -0.315, 0.31); m.rotation.x = 0.07; m.castShadow = true; c.bones.chest.add(m); },
     svc3: (c) => { const gs = [-1, 1].map(k => { const g = new THREE.BoxGeometry(0.007, 0.007, 0.2); g.rotateY(k * 0.13); g.translate(0, 0, 0.07); return g; }), g2 = new THREE.BoxGeometry(0.03, 0.024, 0.045); g2.translate(0, 0.012, 0.13); gs.push(g2);
-      const m = new THREE.Mesh(mergeGeometries(gs), brass); gs.forEach(g => g.dispose()); m.castShadow = true; c.sockets.gripR.add(m); },
+      const m = new THREE.Mesh(mergeGeometries(gs), brass); gs.forEach(g => g.dispose()); m.castShadow = true; c.sockets.gripL.add(m); },
   };
   // nobody here is a fighter: the guard's bounce through the knees is for the Assay
   const calm = (a, d) => { a.def = { ...d, move: { ...(d.move || {}), bounce: 0.2 } }; };
