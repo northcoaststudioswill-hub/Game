@@ -28,7 +28,7 @@ const ROOMS = OX ? {
   shelf: { x0: -6, x1: 6, z0: -6, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
   causeway: { x0: -2.2, x1: 2.2, z0: -34, z1: -6, h: 40, open: true, link: true, floor: 'cobble' },
   plaza: { x0: -10, x1: 10, z0: -50, z1: -34, h: 40, open: true, link: true, floor: 'cobble' },
-  archive: { x0: -6, x1: 6, z0: -68, z1: -50, h: 6, link: true, strip: 'cold', name: 'The archive', holes: { z1: [{ a0: -1.5, a1: 1.5, y1: 3 }] } },
+  archive: { x0: -6, x1: 6, z0: -68, z1: -50, h: 6, link: true, strip: 'cold', name: 'The archive', window: { side: 'z0', a0: -2.2, a1: 2.2, y0: 2.5, y1: 5.4 }, holes: { z1: [{ a0: -1.5, a1: 1.5, y1: 3 }] } },
 } : RN ? {
   // a contract site: pad, an open site, a bunker at the back
   pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },

@@ -65,7 +65,7 @@ const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : (() 
 const HL = MISSION === 'harbor', TF = MISSION === 'terra', OP = MISSION === 'outpost', ES = MISSION === 'escape', CO = MISSION === 'coldopen', FF = CO || MISSION === 'ff2', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
 const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MED = MISSION === 'medals', OR = MISSION === 'orbit', DP = MISSION === 'depot', MF = MISSION === 'meridian' || MED, OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN || OP || ES || FF, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
 // chapters that build their own rooms from the floor up: the old house dressing (stencils, crates, consoles, puddles of grime) stays out of them
-const OWNROOMS = BH || ST || HL || TF || OP;
+const OWNROOMS = BH || ST || HL || TF || OP || LD;
 // The spin, felt. On the Floor (and Lowmarket, Medals, Midwatch) anything moving feels the drum turning: a = -2w x v, with
 // the axis along z and spinward toward +x. Move spinward and you get heavier; move antispinward and the drum lets go of
 // you a little. Real Meridian (once every 116 s) is subtle at fighting speeds, so thrown bodies get it three times over.
@@ -708,7 +708,7 @@ const ROOMS = OX ? {
   shelf: { x0: -6, x1: 6, z0: -6, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
   causeway: { x0: -2.2, x1: 2.2, z0: -34, z1: -6, h: 40, open: true, link: true, floor: 'cobble' },
   plaza: { x0: -10, x1: 10, z0: -50, z1: -34, h: 40, open: true, link: true, floor: 'cobble' },
-  archive: { x0: -6, x1: 6, z0: -68, z1: -50, h: 6, link: true, strip: 'cold', name: 'The archive', holes: { z1: [{ a0: -1.5, a1: 1.5, y1: 3 }] } },
+  archive: { x0: -6, x1: 6, z0: -68, z1: -50, h: 6, link: true, strip: 'cold', name: 'The archive', window: { side: 'z0', a0: -2.2, a1: 2.2, y0: 2.5, y1: 5.4 }, holes: { z1: [{ a0: -1.5, a1: 1.5, y1: 3 }] } },
 } : RN ? {
   // a contract site: pad, an open site, a bunker at the back
   pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
@@ -5573,7 +5573,7 @@ if (TG) USES.push({ id: 'lesson', get x() { return -2.6; }, get z() { return -5.
 const LDS = { beats: {}, read: false };
 // landing: lifted to game/levels/landing.js (loaded on demand)
 function ldCharter() {
-  LDS.read = true; G.input = false; flushStale(0); queue.length = 0; LDS.caseM.color.set(0xffd27a);
+  LDS.read = true; G.input = false; flushStale(0); queue.length = 0; LDS.caseM.color.setRGB(1.12, .92, .62); LDS.lit = G.t;
   say(L('MIRIAM', 'There. The founding copy. Signed here, at the Landing, the year of the Waking.'),
     L('MIRIAM', 'Read the fourth article. The one Meridian\'s copy doesn\'t have.'),
     '"The descendants of those who kept the watch shall hold an equal share in the founding of Harbor."',
@@ -8833,7 +8833,7 @@ function harborSite(o) {
   K.cloth = (m, amp = .16, f = 1) => { m.side = THREE.DoubleSide; m.onBeforeCompile = sh => { sh.uniforms.uT = T; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position; { float w = uv.y * (.35 + .65 * uv.y), a = position.x * ${(1.1 * f).toFixed(2)} + position.z * ${(.8 * f).toFixed(2)} + position.y * ${(1.3 * f).toFixed(2)};
       transformed += normal * w * ${amp.toFixed(3)} * (sin(a * .7 - uT * 2.6) + .5 * sin(a * 1.9 - uT * 4.7 + 1.) + .22 * sin(a * 4.3 - uT * 9.)); }`); }; m.customProgramCacheKey = () => 'cloth' + amp + '|' + f; return m; };
   K.ticks = [];
-  K.finish = q => { K.flush(); K.settle(); K.flagsBuild(); const acid = POOLS.length ? K.pools(POOLS) : null; K.ground(covers.concat(q.rects || []), POOLS, q.trail, covers.concat(q.casts || []), FALL, { NZ: 3, pad: [-8.5, 3], ...q });
+  K.finish = q => { K.flush(); K.settle(); K.flagsBuild(); const acid = POOLS.length ? K.pools(POOLS) : null; if (q.paint !== false) K.ground(covers.concat(q.rects || []), POOLS, q.trail, covers.concat(q.casts || []), FALL, { NZ: 3, pad: [-8.5, 3], ...q });
     // rain hitting the ground, wherever she's looking
     const N = COARSE ? 60 : 110, sp = new THREE.InstancedMesh(new THREE.RingGeometry(.7, 1, 12).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: Y.hor, transparent: true, opacity: .26, depthWrite: false }), N), P = Array.from({ length: N }, () => [0, 0, Math.random()]), m4 = new THREE.Matrix4(); sp.frustumCulled = false; sp.renderOrder = 1; scene.add(sp); for (const s of TERRA.spl || []) s.m.material.visible = false;
     for (const it of S.items) caster(it.g); if (q.sound) harborSound(q.sound);
@@ -9695,6 +9695,7 @@ const QB_CTX = {
   get QB_SAFE() { return QB_SAFE; },
   get TG() { return TG; },
   get SP() { return SP; },
+  get ST() { return ST; },
   get MD() { return MD; },
   get SPINC() { return SPINC; },
   get DOCKED() { return DOCKED; },

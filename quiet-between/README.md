@@ -695,3 +695,14 @@ Same haul, same wardens, same Ashcombe. The modules were black boxes and the war
 - **Wardens** (`22h-wardens.js`): `WARDENS.dress(e)` gives every warden in the game issued plate, a number and a shield with a slit; officers have gold and half a coat. `WARDENS.ship(group)` is what they come down in.
 - **Sound**: `hb-module`, `hb-slide`, `hb-mast`. **Voice**: group `outpost`, 23 lines.
 - **Phone**: typically 152 draws and 248k triangles, 206 and 363k at worst.
+
+### The Landing, brought up to the same level (22 Dec)
+Same causeway, same fights, same scene at the Charter. It was wire domes over a flat plane.
+- **The sea is clear, and the city's under it**: streets, roofs, the piers of the causeway. Far off, the sea wall with the hole in it.
+- **The line**: everything that was under in the Drowning is stained below two and a half metres, with a rim of salt.
+- **The domes** are steel triangles gone green, most of the glass gone. The Record Hall stands in the broken front of the biggest.
+- **The forecourt**: luggage where people put it down, a founder off their plinth, and the round door to the upper domes, shut.
+- **The Hall**: drawers to the ceiling, swollen shut below the line; the roster under its lamp; four cases; a desk like Miriam's; a window of the wall and the sun. Nothing in the place is gold until the Charter's lit.
+- **The tide** is a swell of water over the low middle of the causeway. After the Charter the sky, sea and Hall go dark together, with lightning through the roof.
+- **Sound**: `hb-dome`, `hb-archive`, `hb-wade`, `hb-surge`. **Voice**: group `landing`, 25 lines, the closing line in all three versions.
+- **Phone**: typically 193 draws and 332k triangles, 244 and 482k at worst: the heaviest drop, so the first to try on a real phone.

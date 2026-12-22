@@ -5,7 +5,7 @@
 const LDS = { beats: {}, read: false };
 // landing: lifted to game/levels/landing.js (loaded on demand)
 function ldCharter() {
-  LDS.read = true; G.input = false; flushStale(0); queue.length = 0; LDS.caseM.color.set(0xffd27a);
+  LDS.read = true; G.input = false; flushStale(0); queue.length = 0; LDS.caseM.color.setRGB(1.12, .92, .62); LDS.lit = G.t;
   say(L('MIRIAM', 'There. The founding copy. Signed here, at the Landing, the year of the Waking.'),
     L('MIRIAM', 'Read the fourth article. The one Meridian\'s copy doesn\'t have.'),
     '"The descendants of those who kept the watch shall hold an equal share in the founding of Harbor."',

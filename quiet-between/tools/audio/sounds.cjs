@@ -72,5 +72,10 @@ module.exports = {
   // ---- Survey Station Fourteen
   'hb-module': ['Inside a small half-buried metal shelter in the wind, sand hissing over the roof, quiet electronics humming, a loose panel ticking, continuous', 14, 1, .5, true],
   'hb-slide': ['Heavy metal sliding hatch forced open with a crowbar, seal cracking, then rolling along a steel rail and stopping hard', 3, 1, .8],
-  'hb-mast': ['Old radio beacon mast waking up, relay clunk, rising electronic tone, then three slow deep pulsing warning tones outdoors', 5, 1, .8]
+  'hb-mast': ['Old radio beacon mast waking up, relay clunk, rising electronic tone, then three slow deep pulsing warning tones outdoors', 5, 1, .8],
+  // ---- The Landing
+  'hb-dome': ['Wind singing through the bare steel frame of an enormous ruined glass dome, low hollow moaning tones, distant glass tinkling, no birds, continuous', 14, 1, .5, true],
+  'hb-archive': ['Inside a large abandoned stone library half flooded once, slow drips echoing, paper rustling faintly, muffled sea outside, continuous', 14, 1, .5, true],
+  'hb-wade': ['One heavy step wading through shin-deep water, slosh', .8, 3, .5],
+  'hb-surge': ['Storm surge arriving, a huge wave breaking over stone, long roaring wash, distant thunder', 7, 1, .9]
 };

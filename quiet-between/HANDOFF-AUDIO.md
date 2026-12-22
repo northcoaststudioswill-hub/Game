@@ -22,7 +22,9 @@
 
 **And Terraforming Station Six** (22 Dec, same voice): 17 lines (group `terra`) and 4 sounds (`hb-hall`, `hb-fans`, `hb-power`, `hb-bigdoor`). Not yet listened to, not published.
 
-**And Survey Station Fourteen** (22 Dec, same voice): 23 lines (group `outpost`) and 3 sounds. In all: 352 lines, 108 sounds, 539 files, 24.5 MB. Worth an ear: "I'll wish I had" (it may come out as "I wish I had").
+**And Survey Station Fourteen** (22 Dec, same voice): 23 lines (group `outpost`) and 3 sounds. Worth an ear: "I'll wish I had" (it may come out as "I wish I had").
+
+**And the Landing** (22 Dec, same voice): 25 lines (group `landing`) and 4 sounds. In all: 377 lines, 112 sounds, 570 files, 26.7 MB. Worth an ear: "Like I did.", "Miriam Achterberg, seventy-four", and "Spelled like that." (a transcriber hears "spilled").
 
 ## Do this
 1. `node tools/audio/make.cjs voices Tender` to find her voice. If nothing obvious comes back, run it with no search and **ask the owner which one**. Don't guess, and don't use another voice in her place.
