@@ -9,6 +9,7 @@ import { boardBars } from './props.js';
 import { MORE } from './closeups.js';
 import { RINGS } from './ringclose.js';
 import { KEEPS } from './keepclose.js';
+import { STACKS } from './stackclose.js';
 
 const D = Math.PI / 180;
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -101,7 +102,7 @@ const SETS = {
       const f = flat(0.27, 0.12, new THREE.MeshStandardMaterial({ transparent: true, roughness: 1, map: tex(900, 400, (c, w, h) => { c.strokeStyle = c.fillStyle = '#ece7da'; c.font = '600 128px Georgia, serif'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeText('BALANCED', w / 2, h * 0.62); c.globalAlpha = 0.55; c.fillText('BALANCED', w / 2, h * 0.62); c.globalAlpha = 0.95; for (let i = 0; i < 13; i++) { c.lineWidth = 4 + rnd() * 7; c.beginPath(); c.moveTo(w * (0.08 + rnd() * 0.08), h * (0.3 + rnd() * 0.4)); c.lineTo(w * (0.4 + rnd() * 0.14), h * (0.3 + rnd() * 0.4)); c.stroke(); } }) }), 0, 0.0415, 0.0); top.add(f); f.rotation.z = -0.2;
       const rb = std('#4d3a86', { side: THREE.DoubleSide }); for (const s of [-1, 1]) { const b = box(0.028, 0.002, 0.2, rb, s * 0.03, 0.375, 0.235); b.rotation.set(1.32, s * 0.3, 0); g.add(b); } const bn = mesh(new THREE.TorusGeometry(0.187, 0.009, 6, 30).rotateX(Math.PI / 2), rb, 0, -0.005, 0); top.add(bn); return [[[0.75, 0.95, 1.2], [0.55, 0.9, 1.0], [0, 0.38, 0]], [[0.05, 0.9, 0.42], [0.02, 0.8, 0.33], [0, 0.53, 0.02]]]; }],
   // the boards: where the words put Violet that day
-  board3: ['day', (g) => { g.add(board({ violet: 11, teal: 2 })); return BOARD(11); }], board28: ['lamp', (g) => { g.add(board({ violet: 4 })); return BOARD(4); }], board49: ['lamp', (g) => { g.add(board({ violet: 1 })); return BOARD(1); }], board25: ['lamp', (g) => { g.add(board({ violet: 11, teal: 2 })); return BOARD(11); }],
+  board3: ['day', (g) => { g.add(board({ violet: 11, teal: 2 })); return BOARD(11); }], board31: ['day', (g) => { g.add(board({ violet: 4 })); return BOARD(4); }], board28: ['lamp', (g) => { g.add(board({ violet: 4 })); return BOARD(4); }], board49: ['lamp', (g) => { g.add(board({ violet: 1 })); return BOARD(1); }], board25: ['lamp', (g) => { g.add(board({ violet: 11, teal: 2 })); return BOARD(11); }],
   // night twenty-eight: what there is to find
   stores: ['lamp', (g) => { g.add(cloth('#5a5038', 2.2, 1.6)); const oil = cloth('#2f3a34', 1.3, 0.5); oil.position.set(0, 0.03, -0.42); g.add(oil); const at = (i) => [-0.2 + (i % 4) * 0.125 + (i > 7 ? 0.02 : 0), 0.004, -0.13 + Math.floor(i / 4) * 0.135];
       for (let i = 0; i < 11; i++) { const [x, y, z] = at(i); if (i < 9) { const f = flask(); f.position.set(x, y, z); f.rotation.y = rnd() * 1.2 - 0.6; g.add(f); } else { const r = mesh(new THREE.RingGeometry(0.036, 0.047, 30), std('#2a2114', { roughness: 0.35 }), x, 0.0165, z); r.rotation.x = -Math.PI / 2; g.add(r); const c = mesh(new THREE.CircleGeometry(0.036, 30), std('#3f3724', { roughness: 0.6 }), x, 0.016, z); c.rotation.x = -Math.PI / 2; g.add(c); } }
@@ -133,7 +134,7 @@ const SETS = {
   heel: ['lamp', (g) => { g.add(cloth('#8d8576')); const t = ticket(0.4, 0.28); t.material.color.set('#b7a27c'); t.position.set(0, 0.012, 0.03); t.rotation.z = 0.16; g.add(t); const l = loaf(0.72, 1); l.position.set(0, 0.012, 0); l.rotation.y = Math.PI + 0.5; g.add(l); return [[[0.12, 0.4, 0.56], [0.04, 0.24, 0.35], [0, 0.04, 0]]]; }],
 };
 const KIT = { std, mesh, box, tex, flat, clerk, scrawl, paper, INK, wood, darkWood, slate, sheet, cloth, earth, grass, planks, flask, loaf, washer, seal, sun, rnd };
-Object.assign(SETS, MORE(KIT), RINGS(KIT), KEEPS({ ...KIT, washer }));
+Object.assign(SETS, MORE(KIT), RINGS(KIT), KEEPS({ ...KIT, washer }), STACKS(KIT));
 const BOARD = (at) => { const y = 1.16 - (91 + (at - 1) * 28) / 512 * 1.08; return [[[0.5, 0.75, 2.45], [0.28, 0.7, 2.05], [0, 0.6, 0]], [[-0.1, y + 0.05, 1.5], [-0.3, y + 0.03, 1.05], [-0.36, y, 0]]]; };
 
 export function makeInserts({ shadows = true } = {}) {
@@ -158,6 +159,7 @@ export function makeInserts({ shadows = true } = {}) {
         const low = /^(boots|knuckles)$/.test(k) || (k === 'aldane' && n) || (k === 'sorrel' && n === 1); key.color.set('#ffe9cc'); key.position.set(-1.2, low ? 1.6 : 1.7, low ? 1.5 : 2.0); key.target.position.set(0, low ? 0 : /aldane|sorrel/.test(k) ? 1.1 : 0.35, 0); key.intensity *= low ? 1.5 : 2.6; if (k === 'aldane' && n) key.intensity *= n === 2 ? 0.3 : 0.38; sky.color.set('#a9c4cc'); sky.groundColor.set('#6a5a48'); sky.intensity = k === 'aldane' && n ? 0.55 : 1.05; }
       if (k === 'foundry') { key.position.set(-1.0, 1.5, 1.9); key.intensity *= 5; sky.intensity = 1.5; key.target.position.y = 0.2; } if (S[0] === 'night') { scene.background.set('#060812'); key.position.set(-0.6, 0.6, 2.4); key.color.set('#ffdcae'); key.intensity *= 2.2; key.target.position.y = 0.8; }
       if (/^(keys|sunpin|broken)$/.test(k)) { const st = k !== 'broken'; scene.background.set(st ? '#7fa6d2' : '#6d6a58'); key.position.set(-1.1, 1.5, st ? 1.9 : 0.9); key.target.position.y = st ? 0.12 : 0; key.intensity *= st ? 1.5 : 0.85; key.color.set('#fff4de'); sky.color.set('#dfeaf6'); sky.intensity = 1.35; }   /* noon, on the keep */
+      if (/^(vent|riser|tag|deadboots)$/.test(k)) { const low = k === 'deadboots'; key.position.set(-1.2, 1.5, low ? 1.2 : 2.1); key.target.position.y = low ? 0.1 : 0.15; key.intensity *= low ? 0.9 : 2.2; key.color.set('#f1f2ee'); sky.color.set('#d8e0e6'); sky.intensity = low ? 1.7 : 1.45; scene.background.set('#93a09c'); }   /* a grey day, up in the open */
       if (S[0] === 'moon') { key.color.set('#a9bfe8'); key.intensity *= 0.85; sky.intensity *= 0.85; scene.background.set('#090b12'); }
       I.base = key.intensity; I.lamp = !day && !/moon|ring|night/.test(S[0]); I.n = n; I.key = k; I.t = 0; I.dur = dur; I.shot = sets[k].shots[n] || sets[k].shots[0]; I.update(0); return true;
     },

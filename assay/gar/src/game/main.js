@@ -485,7 +485,7 @@ function startFight() {
   G.mode = 'fight'; if (!G.started) G.started = G.t; G.cue.clear(); G.talker = null;
   ui.clearCaption(); ui.hideCard(); ui.hud(true); if (touchy && input.touch) input.mode = 'touch'; ui.hint(input.mode); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
   G.cam.release();
-  if (G.enc === 'duel') G.vant.state = 'idle';
+  if (G.enc === 'duel') { G.vant.state = 'idle'; if (BANK.length && qName === 'mobile') banks(true, false, true); }
   G.kael.anim.replant();
   if (G.kael.boots && !G.said.has('bootsHint')) { G.said.add('bootsHint'); const r = G.room; setTimeout(() => { if (G.room === r && G.mode === 'fight') { ui.sub(null, BOOTS_HINT, { hint: true }); setTimeout(() => ui.sub(null), 5200); } }, 6500); }
   if (G.enc === 'duel' && Q.get('skip') && !G.run) { G.kael.pos.set(0.4, 0, 2.2); G.kael.facing = Math.PI; }
@@ -575,6 +575,7 @@ async function victory() {
   K.pose = 'low'; G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 3);
   await wait(1.6);
   bookStory(G.ledger, 'ford', TEXT.intro[0][0], TEXT.card[1], TEXT.outro.slice(0, 3).map(x => x[1])); saveLedger(G.ledger);
+  if (BANK.length) banks(true, true);   /* theirs go up; Teal's do not */
   ui.card(TEXT.win, null, 2.4);
   await wait(2.6);
   // the outro (canon) plays in full the first time it is earned; after that the record is enough
@@ -813,9 +814,11 @@ async function opening() {
   K.pos.set(1.4, 0, 7.6); K.facing = Math.atan2(6.2 - 1.4, 7.6 - 7.6) * 0 + 2.4; K.place(); K.anim.replant(); K.anim.cape?.teleport();
   ui.loadPlates(PLATES);   /* what he says of himself, seen: stills of his own memories (OURS: which, and on which words) */
   ui.card('FOUR YEARS AFTER THE FURNACE', 'The Assay', 0, ui.cal(1, true), 'strip');
+  if (G.vpool?.length && G.pool?.length) setTimeout(() => { buildRanks(); }, 500);   /* behind the card */
   await wait(3.2);
   ui.hideCard(); ui.setVeil(false);
   for (const o of OPENING) {
+    if (OPENING.indexOf(o) === 3 && G.vpool?.length) muster({ n: 26, teal: 0, near: 2.4, wide: 9 });   /* his House at his back, for the three things he says about being one of them (OURS) */
     if (o.kael) { const to = closeUp(K, o.kael[0] * 0.8, o.kael[1] * 0.7, 0.05); G.cam.cut(closeUp(K, o.kael[0], o.kael[1], 0.15), to, 6);
       // where his eyes go on each of his lines (OURS): out over the valley; up, the way the lift came; and, last, at us
       const fw = new THREE.Vector3(Math.sin(K.facing), 0, Math.cos(K.facing)), n = OPENING.indexOf(o) - 3;
@@ -833,7 +836,7 @@ async function opening() {
   }
   K.pose = null; ui.where(null); ui.clearCaption(); cue(K, null);
   G.ledger.seen.opening = 1; saveLedger(G.ledger);
-  ui.setVeil(true); await wait(0.7);
+  ui.setVeil(true); await wait(0.7); lampCrowd(false);
 }
 // one of two or three things, on slips of paper
 function choose(title, sub, opts, onSel = null, look = null) {
@@ -927,7 +930,7 @@ async function enterRoom(i, resumed = false) {
   if (G.walk) campDone();   /* whatever way a night was left, it is put away */
   clearFoes(); hideVant(); if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; }
   const SET = room.set ? BOSSES[room.set] : null, NIGHT = room.kind === 'night' ? NIGHTS[room.id] : null;
-  if (SET && !RANKS) { buildRanks(); warmAll(); }   /* behind the dark, not in the middle of a line */
+  if ((SET || room.kind === 'ford' || room.kind === 'stack') && !RANKS) { buildRanks(); warmAll(); }   /* behind the dark, not in the middle of a line */
   housePool(SET?.sash || null); cloak(!!(run.cloak || SET?.cloakOn || NIGHT?.cloakOn));
   G.world.setInterior(room.kind === 'pairing' ? 'pairing' : SET?.keep || NIGHT?.keep ? 'keep' : false);
   treadClear(...(A.c || [0, 0]));
@@ -1044,8 +1047,10 @@ async function aftermath(R, A) {
   if (R.time === 'thunder') G.world.lightning({ near: false });
   await wait(1.5);
   const far = Math.max(A.rx || A.r, A.rz || A.r);
-  G.cam.cut([[K.pos.x + bx * 3.2 + bz * 1.2, gy + 1.9, K.pos.z + bz * 3.2 - bx * 1.2], [K.pos.x, gy + 1.3, K.pos.z]],
-            [[A.c[0] + bx * (far + 8), cy + 8.5, A.c[1] + bz * (far + 8)], [A.c[0], cy + 0.4, A.c[1]]], 4.2);
+  // up and back over the ground of it, by whichever way has no tree standing in it
+  { const from = [K.pos.x + bx * 3.2 + bz * 1.2, gy + 1.9, K.pos.z + bz * 3.2 - bx * 1.2], room = (p) => { let m = 9; for (const u of [0.45, 0.7, 1]) { const x = from[0] + (p[0] - from[0]) * u, z = from[2] + (p[2] - from[2]) * u; for (const t of G.world.trees) m = Math.min(m, Math.hypot(t[0] - x, t[1] - z) - t[2] * 7.5); } return m; };
+    let best = null, most = -99; for (const [d, w] of [[8, 0], [6, 0], [8, 0.35], [8, -0.35], [5, 0.3], [5, -0.3], [3, 0], [6, 0.7], [6, -0.7], [3, 0.8], [3, -0.8]]) { const p = [A.c[0] + Math.sin(yaw + w) * (far + d), cy + 6.2 + d * 0.29, A.c[1] + Math.cos(yaw + w) * (far + d)], r = room(p); if (r > most) { most = r; best = p; } if (r > 0.4) break; }
+    G.cam.cut([from, [K.pos.x, gy + 1.3, K.pos.z]], [best, [A.c[0], cy + 0.4, A.c[1]]], 4.2); }
   ui.tally({ title: 'RESULT ENTERED', day: `Day ${dayWord(R.day)}`, place: A.name, hour: HOUR_WORD[R.time] || '', rows: [['House Teal', dayWord(roomTotal(R))], ['Felled', String(felled)], ['The day took', clock(secs)], ['Blood given', lost ? String(lost) : 'none']] });
   for (let i = 0; i < 4; i++) { await wait(0.22); Audio.play('tally', i * 2); }
   await wait(0.35); ui.tallyStamp(); Audio.play('stamp'); G.cam.shake(0.06);
@@ -1137,7 +1142,10 @@ async function pairingRoom(day, A, first) {
   { const t = PAIRING.intro[0]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
   G.cam.cut(closeUp(D, 1.75, 0.6, 0.06), closeUp(D, 1.1, 0.34, 0.0), 5.4);
   // he knows him: he tries a smile across the room at the man he gave half his bread to, and it does not hold
-  { const t = PAIRING.intro[1]; ui.caption(t, readT(t) + 0.2); await hold(readT(t), [onWord(t, 'HE SHARED') + 0.2, () => cue(D, { face: 'warm' })], [onWord(t, 'HE IS THE'), () => cue(D, { face: 'worry' })], [onWord(t, 'YOUNGEST') + 0.5, () => cue(D, { face: 'plead' })]); }
+  { const t = PAIRING.intro[1]; ui.caption(t, readT(t) + 0.2); await hold(readT(t), [onWord(t, 'HE SHARED') + 0.2, () => cue(D, { face: 'warm' })],
+      // the half of it he gave away: torn, on a lift ticket, inside the door they were sealed in by
+      [onWord(t, 'HIS BREAD') - 0.1, () => G.cam.cut([[cx + 0.75, 0.62, cz + 4.75], [cx + 1.6, 0.12, cz + 6.2]], [[cx + 1.05, 0.42, cz + 5.2], [cx + 1.62, 0.1, cz + 6.18]], 2.6)],
+      [onWord(t, 'HE IS THE') - 0.05, () => { cue(D, { face: 'worry' }); G.cam.cut(closeUp(D, 1.35, 0.42, 0.02), closeUp(D, 1.1, 0.34, 0.0), 2.6); }], [onWord(t, 'YOUNGEST') + 0.5, () => cue(D, { face: 'plead' })]); }
   // the gallery, seen from between the two of them
   G.cam.cut([[cx, 1.5, cz + 1.6], [cx, 3.0, cz - 6.2]], [[cx, 1.6, cz + 0.9], [cx, 3.15, cz - 6.2]], 3.6);
   setTimeout(() => { cue(D, { look: gal, face: 'fear' }); cue(K, { look: gal }); }, 500);
@@ -1217,16 +1225,20 @@ async function pairingOut() {
       [said + 0.15, () => { K.facing = Math.atan2(D.pos.x - K.pos.x, D.pos.z - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); G.cam.cut(closeUp(K, 1.9, 0.45, -0.5), closeUp(K, 1.45, 0.3, -0.34), 3.4); }]); }
   G.talker = null; K.pose = null; cue(D, null);
   ui.setVeil(true); await wait(0.7);
-  D.c.root.visible = false; D.trail.on = false;
-  ui.setVeil(false);
-  const [cx, cz] = ARENAS.pairing.c;
-  { // over his shoulder: he watches the door they took him through, and the gallery sits above it
-    G.ease = true; const dx = cx - K.pos.x, dz = cz - 6.8 - K.pos.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
-    K.facing = Math.atan2(ux, uz); K.place(); K.anim.replant();
-    const at = (b, sd, h) => [[K.pos.x - ux * b + uz * sd, h, K.pos.z - uz * b - ux * sd], [cx - uz * 0.5, 2.75, cz - 6.8]];
-    G.cam.cut(at(3.1, 1.15, 1.7), at(2.5, 1.0, 1.65), 5); }
-  cue(K, { look: new THREE.Vector3(cx - 0.5, 1.5, cz - 6.8) });   /* on the door they took him out by */
-  { const t = PAIRING.outro[1]; ui.caption(t, readT(t) + 0.2); await wait(readT(t)); }
+  // (OURS: the staging) the other door stands open on nothing. Two of them have come down for him with a litter; Kael stands and
+  // watches it go by and through, with the gallery over it, and on "nobody says" the door goes to
+  const [cx, cz] = ARENAS.pairing.c, CH = G.world.chamber;
+  { G.foes = []; G.ais = []; D.trail.on = false; D.state = 'cine'; G.ease = true;
+    const Ps = posesFor(D.c), rig = D.anim.rig, was = [rig.flat, rig.ground, D.anim.override], bl = D.c.sockets.blade?.group;
+    D.anim.stop(0); D.anim.look = null; D.c.root.position.set(0, 0, 0); D.c.root.rotation.set(0, 0, 0); rig.flat = true; rig.ground = () => 0; D.anim.override = { ...Ps.rest, hips: [0, Ps.rest.hips[1], -0.1], fR: { p: [-0.1, 0.1, 0.8], yaw: -14, pitch: -64, knee: [-0.1, 1, 0.3] }, fL: { p: [0.12, 0.1, 0.79], yaw: 16, pitch: -62, knee: [0.1, 1, 0.3] } };   /* laid out straight */ D.anim.force = true; D.anim.replant?.(); for (let i = 0; i < 4; i++) D.anim.update(1 / 60); D.c.expr?.update(1, 'shut'); if (bl) bl.visible = false;
+    K.pos.set(cx - 1.35, 0, cz + 0.2); K.facing = Math.PI - 0.35; K.place(); K.anim.replant(); K.anim.cape?.teleport(); K.pose = 'low';
+    const t = PAIRING.outro[1], shut = onWord(t, 'NOBODY'), L = Math.max(readT(t), shut + 2.2), t0 = G.t;
+    CH.carry({ t0, v: 8.6 / (shut + 0.15), shut: t0 + shut + 0.1, body: D.c.root, lift: -0.09, off: 0 }); D.c.root.visible = true;
+    cue(K, { look: () => (D.c.root.visible ? D.c.root.getWorldPosition(new THREE.Vector3()).setY(1.2) : new THREE.Vector3(cx, 1.5, cz - 6.8)) });
+    G.cam.cut([[cx - 0.35, 1.75, cz + 3.1], [cx + 0.45, 1.7, cz - 6.2]], [[cx - 0.5, 1.6, cz + 1.9], [cx + 0.1, 1.95, cz - 6.6]], L);
+    ui.setVeil(false); ui.caption(t, L + 0.2);
+    await hold(L, [shut + 0.8, () => { Audio.play('thud'); G.cam.shake(0.05); }]);
+    CH.carry(null); D.c.root.visible = false; [rig.flat, rig.ground, D.anim.override] = was; if (bl) bl.visible = true; K.pose = null; }
   G.cam.cut(closeUp(K, 2.2, 0.72, -0.32), closeUp(K, 1.4, 0.44, -0.2), 4.4); K.pose = 'washer';   /* from below his eyeline, so the gallery stands behind him, not the dark */
   { const fw = new THREE.Vector3(Math.sin(K.facing), 0, Math.cos(K.facing)); cue(K, { look: K.pos.clone().addScaledVector(fw, 2.6).setY(0.85) }); }   /* and then at nothing, at the floor */
   { const t = PAIRING.outro[2]; ui.caption(t, readT(t) + 0.6); await hold(readT(t) + 0.6, [0.05, () => ui.plate('seren')], [Math.max(1.3, onWord(t, 'THAT WAS') - 0.5), () => ui.plate(null)], [onWord(t, 'THAT WAS') + 0.8, () => { K.pose = null; const fw = K.forward(); cue(K, { look: K.pos.clone().addScaledVector(fw, 6).setY(1.6) }); }]); }   /* the hand comes off her washer, his head comes up, and the face he wears here goes on */
@@ -1649,7 +1661,7 @@ const CLOSE = [
   ['A white crate on a gilt cord', 'drop', 0], ['Lamp oil. A second cook-pot.', 'drop', 1], ['Their captain\'s tent.', 'ranks', 0], ['A cadet asleep with her boots on', 'letter', 0], ['Their cook-fire is an Assayer\'s lamp', 'lampfire', 0], ['House Teal\'s dead, behind', 'tcairns', 0], ['It is the same sum below.', 'tcairns', 1],
   ['He does not look up from his slate.', 'corin', 0], ['Six cairns. Two of them', 'cairns28', 0], ['Whoever is selling the watch', 'cairns28', 1],
   ['Four pairs of boots on a rack', 'rack', 0], ['Thirty days they have hung over us', 'rack', 1], ['The Assayers\' own standard.', 'eyecloth', 0], ['Crates, counted and sealed.', 'victor', 0], ['Four hundred and eighty cadets came out', 'victor', 1], ['I tear the page out', 'collar30', 0],
-  ['The cache. A white ribbon', 'cache', 0], ['Nine of ours now', 'cairns49', 0], ['Not one has BALANCED', 'cairns49', 1],
+  ['The cache. A white ribbon', 'cache', 0], ['AUTHORITY VENT. SEALED', 'vent', 0], ['A slate tag wired', 'tag', 0], ['A gilt plate riveted', 'riser', 0], ['The Assayers\' board, at the edge', 'board31', 0], ['Nine of ours now', 'cairns49', 0], ['Not one has BALANCED', 'cairns49', 1],
 ];
 const SIGHT = [
   ['There is a note pinned to the frame', 'I have a tin', 'invoice'], ['So she is watching.', 'She watched the furnace', 'auditor2'],
@@ -2281,8 +2293,9 @@ async function nightAct(n) {
     K.pos.set(s.at[0], 0, s.at[1] - 0.25); K.facing = Math.atan2(3.3 - K.pos.x, 9.6 - K.pos.z); K.sit = true; K.place(); K.anim.replant(); if (K.c.sockets.blade) K.c.sockets.blade.group.visible = false;
     G.cam.cut([[3.1, 2.3, 12.9], [K.pos.x, 0.75, K.pos.z]], [[3.2, 1.5, 12.0], [K.pos.x, 0.8, K.pos.z]], 30);   /* from between the two tents */
   }
+  if (W.room.kind === 'stack') stackSights(s);
   if (s.scene === 'valve') valveScene(s); if (s.scene === 'pole') poleScene(s);
-  await talkLines(s.lines, null, W.room.kind === 'stack' ? [null, () => G.cam.cut(...thinkShot(K))] : undefined); if (G.walk !== W) return;
+  await talkLines(s.lines, null, W.room.kind === 'stack' && s.id !== 'camp' ? [null, () => G.cam.cut(...thinkShot(K))] : undefined); if (G.walk !== W) return;
   W.shotOf = null; W.after1?.(); W.after1 = null; W.read.add(s.id);
   if (s.then === 'dark') { nightDark(); await wait(1.4); await talkLines(s.after); if (G.walk !== W) return; }
   if (s.then === 'run') nightRun();
@@ -2337,7 +2350,7 @@ function buildCrowd() {
 // the ranks behind them (char/ranks.js): each figure is a cadet of the crowd, stood in a pose and gathered into one still body
 let RANKS = null;
 function buildRanks() {
-  buildCrowd(); if (RANKS || !CROWD.v.length || !CROWD.t.length) return; const figs = {}, cell = qName === 'mobile' ? 0.038 : 0.028;
+  buildCrowd(); if (RANKS || !CROWD.v.length || !CROWD.t.length) return; const figs = {}, cell = qName === 'mobile' ? 0.037 : 0.028;
   for (const [key, list] of [['v', CROWD.v], ['t', CROWD.t]]) for (const [j, q] of list.slice(0, 2).entries()) {
     const was = q.c.root.visible; q.c.root.visible = true; const parts = sift(q.c, { skip: q.c.sockets.blade?.group, cell }), Ps = posesFor(q.c), take = (k, pose) => { q.an.override = pose; q.an.force = true; q.an.replant?.(); q.an.update(1 / 60); q.an.update(1 / 60); figs[k] = figure(q.c, parts); };
     q.c.root.position.set(0, -50, 0); q.c.root.rotation.set(0, 0, 0); q.an.rig.ground = () => -50;
@@ -2378,7 +2391,7 @@ function partCrowd(a, b, c, r = 0.75) {
   if (RANKS?.on) RANKS.set(RANKS.who().filter(q => !near(q.x, q.z)), G.t);
 }
 function lampCrowd(on, ring) {
-  if (!on) { if (CROWD) for (const q of [...CROWD.v, ...CROWD.t]) q.c.root.visible = false; if (RANKS?.on) { RANKS.clear(); G.world.camp.taken('teal', false); } return; }
+  if (!on) { banks(false); if (CROWD) for (const q of [...CROWD.v, ...CROWD.t]) q.c.root.visible = false; if (RANKS?.on) { RANKS.clear(); G.world.camp.taken('teal', false); } return; }
   buildRanks();
   const [FX, FZ] = ring.c, use = { v: 0, t: 0 };
   for (let i = 0; i < 48; i++) {
@@ -2529,12 +2542,12 @@ async function stackRoom(room) {
   G.cam.cut([[ix + 1.6, 2.6, iz + 22], [ix, 6.6, iz]], [[ix + 1.0, 2.3, iz + 19], [ix, 7.6, iz]], 14);   /* the whole of it, from the far end of the island */
   await wait(0.25); ui.setVeil(false); ui.card(S.card[0], S.card[1], 2.8, ui.cal(room.day)); await wait(3.0);
   const shots = [null, null,
-    () => G.cam.cut(closeUp(K, 2.6, 0.9, 0.14), closeUp(K, 2.0, 0.55, 0.05), 6),
+    () => { const t = S.intro[2], a = onWord(t, 'AN ASSAYER') - 0.1; nearShow('deadboots', 0, a + 0.4); beat(a, () => { G.ins?.hide(); G.cam.cut(closeUp(K, 2.4, 0.8, 0.12), closeUp(K, 2.0, 0.55, 0.05), 5); }); },   /* them, and then him, looking at where they are charged */
     () => { const d = new THREE.Vector3(ix - K.pos.x, 0, iz - K.pos.z).normalize(), at = (b, sd, h) => [K.pos.x - d.x * b - d.z * sd, G.world.height(K.pos.x, K.pos.z) + h, K.pos.z - d.z * b + d.x * sd], look = [ix, 3.4, iz];
       G.cam.cut([at(5.6, 2.2, 2.4), look], [at(4.4, 1.7, 2.0), look], 9); }];
   bookStory(G.ledger, 'stack', S.card[0], S.card[1], S.intro); saveLedger(G.ledger);
-  for (let i = 0; i < S.intro.length; i++) { shots[i]?.(); const T = readT(S.intro[i], 3.0); ui.caption(S.intro[i], T); await wait(T); }
-  ui.clearCaption();
+  for (let i = 0; i < S.intro.length; i++) { G.ins?.hide(); shots[i]?.(); const T = readT(S.intro[i], 3.0); ui.caption(S.intro[i], T); await wait(T); }
+  ui.clearCaption(); G.ins?.hide();
   startFight(); stackSay(S.start, 3.2);
 }
 // a fight on the way up: who is standing on this stage of it
@@ -2586,6 +2599,23 @@ function stackWalk(R) {
   walkOn();
   const W = G.walk;
   if (S.clear) { say(S.clear, 3.8); setTimeout(() => { if (G.walk === W && G.mode === 'fight' && !W.busy) say(S.murmur, 5.5); }, 9000); }
+}
+// What he sees from the rail, seen (OURS: the two shots). West, over the ford: the fire, with the count of heads the words give, from
+// the air on the stack's side of it; and under the white banner across the river, what is kept there.
+function stackSights(s) {
+  if (s.id !== 'dais' && s.id !== 'camp') return;
+  const W = G.walk, on = W.shotOf = {};
+  if (s.id === 'dais') on[s.lines[0][1]] = () => { const t = s.lines[0][1], a = onWord(t, 'Under it') - 0.1, K = G.kael, h = eyeOf(K), fx = Math.sin(K.facing), fz = Math.cos(K.facing), at = (b, sd, dy) => [h.x + fx * b + fz * sd, h.y + dy, h.z + fz * b - fx * sd];
+    G.cam.cut([at(-2.3, 0.95, 0.35), at(9, -0.6, -1.3)], [at(-1.8, 0.8, 0.28), at(9, -0.6, -1.1)], 7); beat(a, () => nearShow('cache', 0, 7)); };
+  if (s.id === 'dais') return;
+  const lv = G.room.stage, ar = G.world.arena, home = () => { if (G.world.inside || G.walk !== W) return; lampCrowd(false); G.world.campFire(null); G.world.setInterior('stack'); G.world.stack.level(lv); };
+  on[s.lines[0][1]] = () => {
+    G.world.setInterior(false); G.world.arena = null; lampCrowd(true, { c: CAMP.fire, r: [2.5, 3.5], taken: [] }); G.world.arena = ar;
+    if (RANKS) { const more = []; for (const [k, L] of Object.entries(CROWD)) L.forEach((q, i) => { const r = q.c.root; if (r.visible) { more.push({ ...rankOf(k, i * 3 + 1), x: r.position.x, z: r.position.z, yaw: r.rotation.y }); r.visible = false; } }); RANKS.set([...RANKS.who(), ...more], G.t); }   /* so high up they are all of a kind */
+    G.world.camp.taken('teal', true); G.world.campFire('kept');
+    G.cam.cut([[-7.5, 9.5, -2.5], [2.6, 0.6, 9.2]], [[-4.2, 6.6, 1.6], [3.3, 0.7, 9.8]], 11); };
+  on[s.lines[1][1]] = () => { home(); G.kael.place(); G.kael.c.root.updateMatrixWorld(true); G.cam.cut(...thinkShot(G.kael)); };
+  const was = W.after1; W.after1 = () => { was?.(); home(); };
 }
 // up the keeper's stair to the next turn of it
 async function stackClimb() {
@@ -2657,6 +2687,19 @@ async function stackEnd() {
   await enterRoom(G.run.i + 1);
 }
 // day nineteen: always the Ford, always Vant, always single combat
+// "Single combat for the crossing": both Houses come down to the water to see who gets it (OURS: where they stand). Violet's forty on
+// the near bank, Teal's thirty on theirs, a way left up the middle for whoever is on the ridge. In the fight a phone draws every other one.
+const BANK = [];
+function banks(on = true, up = false, thin = false) {
+  if (BANK.length) { G.world.blockers.splice(G.world.blockers.indexOf(BANK[0]), BANK.length); BANK.length = 0; }
+  if (!on) return; buildRanks(); if (!RANKS) return; const out = [];
+  for (const [team, n, z0, back, face, gap] of [['v', 40, 8.7, 1, Math.PI, [0.6, 1.3]], ['t', 30, -9.4, -1, 0, [-1.8, 1.6]]]) {
+    let made = 0; for (let r = 0; r < 5 && made < n; r++) for (let c = 0; c < 15 && made < n; c++) {
+      const h = Math.sin(r * 12.9 + c * 78.2 + face) * 43758.5, j = h - Math.floor(h), u = (c % 2 ? 1 : -1) * Math.ceil(c / 2), x = gap[0] + u * 1.12 + (r % 2) * 0.5 + (j - 0.5) * 0.4, z = z0 + back * (r * 1.15 + ((j * 7) % 1) * 0.35 + Math.abs(u) * 0.05);
+      if (Math.abs(x - gap[0]) < gap[1] || !dry(x, z)) continue; made++; if (thin && made % 2) continue;
+      out.push({ ...rankOf(team, made, up && team === 'v'), x, z, yaw: Math.atan2(-x * 0.55, -1.5 - z) + (j - 0.5) * 0.25 }); } }
+  for (const q of out) BANK.push([q.x, q.z, 0.3]); G.world.blockers.push(...BANK); RANKS.set(out, G.t);
+}
 async function fordRoom() {
   const K = G.kael, V = G.vant;
   G.enc = 'duel'; G.foes = [V]; G.ais = [G.ai];
@@ -2665,6 +2708,7 @@ async function fordRoom() {
   K.pos.set(0.6, 0, 6.2); K.facing = Math.PI; K.place(); K.anim.replant(); K.anim.cape?.teleport();
   K.hp = hp; K.fury = fury; G.kaelHits = 0; G.ai.ease = 0; G.ai.taunted = 0;
   ui.foe('Captain · House Teal', 'Vant', 'Guard'); ui.place('Day nineteen', 'The Ford');
+  banks();
   await wait(0.25);
   ui.setVeil(false);
   bookStory(G.ledger, 'ford', TEXT.intro[0][0], TEXT.card[1], [TEXT.intro[1][1], TEXT.intro[2][1]]);

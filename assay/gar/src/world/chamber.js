@@ -68,7 +68,7 @@ function assayers(n) {
 export function buildChamber() {
   const group = new THREE.Group(); group.position.set(CHAMBER.x, 0, CHAMBER.z);
   const M = { wall: marble({ color: '#7c7468', drum: R, grime: 0.8, side: THREE.BackSide }), stone: marble({ color: '#aaa294', grime: 0.5 }), rail: marble({ color: '#8b8376', side: THREE.DoubleSide }), shade: std('#2e2a27', { roughness: 0.95, side: THREE.DoubleSide }),
-    wood: timber({ color: '#54402e' }), black: timber({ color: '#17141a' }), iron: std('#33312f', { metalness: 0.7, roughness: 0.5 }), gilt: std('#bd8f3b', { metalness: 0.7, roughness: 0.36 }), glow: new THREE.MeshBasicMaterial({ color: '#ffe2a8' }) };
+    wood: timber({ color: '#54402e' }), black: timber({ color: '#17141a' }), iron: std('#33312f', { metalness: 0.7, roughness: 0.5 }), gilt: std('#bd8f3b', { metalness: 0.7, roughness: 0.36 }), glow: new THREE.MeshBasicMaterial({ color: '#ffe2a8' }), void: new THREE.MeshBasicMaterial({ color: '#030203' }) };
   M.stoneF = null; M.cloth = std('#d8d0bf'); M.page = std('#d9cfb4'); M.tallow = std('#e2d8c0');
   const still = new THREE.Group(), high = new THREE.Group(); group.add(still, high);   /* high: what stands between the fight and whoever watches it from above */ const put = (g, m, into = still) => { const q = new THREE.Mesh(g, m); q.receiveShadow = true; into.add(q); return q; };
   const floor = new THREE.Mesh(new THREE.CircleGeometry(R + 0.2, 48), std('#ffffff', { map: floorTexture(), roughness: 0.42, envMapIntensity: 0.8 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; group.add(floor);
@@ -85,15 +85,18 @@ export function buildChamber() {
   const bands = [[], []]; for (let i = 0; i < 14; i++) { const a = (i + 0.5) / 14 * Math.PI * 2; const g = lathe([[0.245, H - 0.9], [0.245, H - 0.95]], 12, -Math.PI / 2, Math.PI); g.rotateY(a + Math.PI); g.translate(Math.sin(a) * (R - 0.05), 0, Math.cos(a) * (R - 0.05)); bands[near(a)].push(g); } put(join(bands[0]), M.gilt); put(join(bands[1]), M.gilt, high);
 
   // the two doors. South, the one they came in by: oak and iron, and sealed behind them. North, the other
+  let under = null; const hinge = new THREE.Group(), leaf = new THREE.Group(), hung = new THREE.Group();
   for (const s of [1, -1]) { const d = new THREE.Group(); d.rotation.y = s > 0 ? 0 : Math.PI; still.add(d); const w = s > 0 ? M.wood : M.black, z = R - 0.14;   /* built at +z, facing in */
-    put(box(1.5, 2.55, 0.1, 0, 1.275, z), w, d); for (const x of [-0.5, -0.25, 0, 0.25, 0.5]) put(box(0.02, 2.5, 0.012, x, 1.26, z - 0.055), M.shade, d);
+    if (s < 0) { hinge.rotation.y = Math.PI; hinge.add(leaf); leaf.position.set(-0.75, 0, z); group.add(hinge); hung.position.set(0.75, 0, -z); leaf.add(hung); put(box(1.5, 2.55, 0.02, 0, 1.275, R - 0.075), M.void, d); }   /* the other door is hung on a hinge, with nothing behind it but the dark */
+    const on = s > 0 ? d : hung;
+    put(box(1.5, 2.55, 0.1, 0, 1.275, z), w, on); for (const x of [-0.5, -0.25, 0, 0.25, 0.5]) put(box(0.02, 2.5, 0.012, x, 1.26, z - 0.055), M.shade, on);
     for (const x of [-0.9, 0.9]) { put(box(0.3, 2.75, 0.34, x, 1.375, z), M.stone, d); put(box(0.36, 0.14, 0.4, x, 2.7, z), M.stone, d); }
     put(box(2.3, 0.34, 0.4, 0, 2.94, z), M.stone, d); put(box(2.36, 0.05, 0.44, 0, 3.12, z), M.gilt, d); put(box(2.12, 0.035, 0.42, 0, 2.79, z), M.gilt, d);
-    for (const y of [0.45, 1.25, 2.1]) { put(box(1.46, 0.075, 0.03, 0, y, z - 0.07), M.iron, d); for (let k = -3; k <= 3; k++) put(new THREE.SphereGeometry(0.022, 6, 4).translate(k * 0.22, y, z - 0.088), M.iron, d); }
-    const ring = new THREE.TorusGeometry(0.075, 0.012, 6, 16); ring.translate(0.52, 1.02, z - 0.1); put(ring, M.iron, d);
+    for (const y of [0.45, 1.25, 2.1]) { put(box(1.46, 0.075, 0.03, 0, y, z - 0.07), M.iron, on); for (let k = -3; k <= 3; k++) put(new THREE.SphereGeometry(0.022, 6, 4).translate(k * 0.22, y, z - 0.088), M.iron, on); }
+    const ring = new THREE.TorusGeometry(0.075, 0.012, 6, 16); ring.translate(0.52, 1.02, z - 0.1); put(ring, M.iron, on);
     if (s > 0) { put(box(1.5, 0.075, 0.008, 0, 1.55, z - 0.09).rotateZ(0.0), M.cloth, d); put(box(0.075, 0.5, 0.008, 0.02, 1.32, z - 0.094), M.cloth, d); put(new THREE.CylinderGeometry(0.09, 0.1, 0.03, 14).rotateX(Math.PI / 2).translate(0, 1.55, z - 0.105), std('#8f2323', { roughness: 0.45 }), d); }   /* a ribbon and wax over the join */
   }
-  { const g = new THREE.PlaneGeometry(1.5, 0.75); g.translate(0, 0.38, -(R - 0.27)); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 v; void main(){ float a = exp(-v.y * 5.0) * smoothstep(0.0, 0.25, v.x) * smoothstep(1.0, 0.75, v.x); gl_FragColor = vec4(vec3(0.2, 0.34, 0.6) * a * 0.55, 1.0); }' })); group.add(m); }   /* under the other door, a cold light: canon */
+  { const g = new THREE.PlaneGeometry(1.5, 0.75); g.translate(0, 0.38, -(R - 0.27)); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 v; void main(){ float a = exp(-v.y * 5.0) * smoothstep(0.0, 0.25, v.x) * smoothstep(1.0, 0.75, v.x); gl_FragColor = vec4(vec3(0.2, 0.34, 0.6) * a * 0.55, 1.0); }' })); under = m; group.add(m); }   /* under the other door, a cold light: canon */
 
   // the gallery
   const a0 = -ARC / 2, wedge = (r, y0, y1) => new THREE.CylinderGeometry(r, r, y1 - y0, 44, 1, true, Math.PI + a0, ARC).translate(0, (y0 + y1) / 2, 0), E = R - 1.55;
@@ -141,11 +144,29 @@ export function buildChamber() {
   { const L = new THREE.Group(); L.position.set(1.62, 0, 6.15); L.rotation.y = 0.7; still.add(L); put(new THREE.BoxGeometry(0.3, 0.004, 0.15).rotateY(0.2).translate(0.03, 0.004, 0.03), std('#e4d8b8'), L);
     const cr = new THREE.SphereGeometry(0.115, 18, 12, 0, Math.PI); { const p = cr.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setXYZ(i, p.getX(i) * 1.05, Math.max(0, y * 0.72 + 0.03), p.getZ(i) * 1.15); } } cr.computeVertexNormals(); put(cr, std('#a8743a', { roughness: 0.95 }), L);
     const cb = new THREE.CircleGeometry(0.112, 18), p = cb.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * 1.03, Math.max(0, p.getY(i) * 0.72 + 0.03), (Math.sin(i * 7.7) * 0.5) * 0.02 - 0.003); cb.rotateY(Math.PI); cb.computeVertexNormals(); put(cb, std('#ecdcb4', { roughness: 1, side: THREE.DoubleSide }), L); }
-  bakeStill(still); bakeStill(high);
+  bakeStill(still); bakeStill(high); bakeStill(hung);
+  // "They carried him out by the other door." Two of them come down for it, a litter slung between them (OURS: the litter; the words say
+  // only that he was carried). Built with the room, shown for the one line.
+  const bier = new THREE.Group(), two = assayers(2); two.fm.uniforms.uT = A.fm.uniforms.uT; bier.visible = false; group.add(bier); bier.add(...two.parts, two.flames);
+  for (let i = 0; i < 2; i++) two.parts[4].setColorAt(i, col.set('#5c5c62'));
+  const slung = new THREE.Group(); bier.add(slung);
+  { for (const x of [-0.3, 0.3]) put(new THREE.CylinderGeometry(0.022, 0.022, 2.7, 8).rotateX(Math.PI / 2).translate(x, 0, 0), M.wood, slung);
+    const cl = new THREE.PlaneGeometry(0.62, 1.95, 8, 12).rotateX(-Math.PI / 2), q = cl.attributes.position; for (let i = 0; i < q.count; i++) { const u = q.getX(i) / 0.31; q.setY(i, -0.085 * (1 - u * u) - 0.01 * Math.sin(q.getZ(i) * 5)); } cl.computeVertexNormals(); put(cl, std('#b9ad95', { roughness: 1, side: THREE.DoubleSide }), slung);
+    for (const z of [-0.98, 0.98]) put(new THREE.BoxGeometry(0.66, 0.03, 0.04).translate(0, 0, z), M.wood, slung); bakeStill(slung); }
+  const way = new THREE.CatmullRomCurve3([[3.3, -1.9], [1.9, -2.75], [0.55, -3.9], [0, -5.4], [0, -7.2], [0, -9.4]].map(([x, z]) => new THREE.Vector3(x, 0, z))), wayL = way.getLength(), bp = new THREE.Vector3(), bt = new THREE.Vector3(); let bear = null;
+  const carryTick = (t) => { const b = bear, k = Math.max(0, t - b.t0), d = Math.min(wayL - 0.01, 0.3 + k * b.v), at = (q, o) => way.getPointAt(Math.max(0, Math.min(1, q / wayL)), o);
+    at(d + 0.6, bt); at(d - 0.6, bp); const ry = Math.atan2(bt.x - bp.x, bt.z - bp.z); at(d, bp); const y = 1.02 + Math.sin(k * 1.9) * 0.012;
+    slung.position.set(bp.x, y, bp.z); slung.rotation.y = ry;
+    for (const [i, o] of [[0, 1.36], [1, -1.52]]) { const x = bp.x + Math.sin(ry) * o, z = bp.z + Math.cos(ry) * o, h = 0.16 + Math.sin(k * 1.9 + i) * 0.015; m4.compose(ps.set(x, h, z), qu.setFromEuler(eu.set(0.05, ry, 0)), sc.setScalar(1)); for (const p of two.parts) { p.setMatrixAt(i, m4); p.instanceMatrix.needsUpdate = true; } two.at.set([x, h - 0.03, z, i * 2], i * 4); }
+    two.flames.geometry.attributes.at.needsUpdate = true;
+    if (b.body) { b.body.position.set(CHAMBER.x + bp.x - Math.sin(ry) * b.off, y + b.lift, CHAMBER.z + bp.z - Math.cos(ry) * b.off); b.body.rotation.y = ry; b.body.visible = d < 8.1; }
+    leaf.rotation.y = 1.75 * (t < b.shut ? 1 : Math.max(0, 1 - ((t - b.shut) / 0.75) ** 2)); };
   group.visible = false;
   const m4 = new THREE.Matrix4(), qu = new THREE.Quaternion(), eu = new THREE.Euler(), ps = new THREE.Vector3(), sc = new THREE.Vector3();
   return {
     group, spot, floorY: 0,
+    // carried out: { t0, v: metres a second, shut: when the door goes to, body, lift, off }; nothing puts it all away again
+    carry(o) { bear = o || null; bier.visible = !!o; under.visible = !o; if (!o) leaf.rotation.y = 0; else carryTick(o.t0); },
     update(t, focus, dt = 0.016, eye = null) {
       const over = !!eye && eye.y > H - 2.4; high.visible = lamp.visible = halos[0].visible = shaft.visible = !over;   /* the fight is watched from up beside the lamp: it would hang across the lens */
       // the hoods follow the fight below, each a little late and not all the way: men watching, not statues (OURS)
@@ -153,6 +174,7 @@ export function buildChamber() {
       for (let i = 0; i < N; i++) { const w = who[i]; let d = Math.atan2(fx - w.x, fz - w.z) - w.base; d = Math.max(-0.55, Math.min(0.55, Math.atan2(Math.sin(d), Math.cos(d))));
         w.ry += (w.base + d + Math.sin(t * 0.23 + w.ph) * 0.06 - w.ry) * Math.min(1, dt * w.lag); const y = BY + 0.22 + Math.sin(t * 0.9 + w.ph) * 0.03;
         m4.compose(ps.set(w.x, y, w.z), qu.setFromEuler(eu.set(0.03, w.ry, w.tip)), sc.setScalar(w.s)); for (const p of A.parts) p.setMatrixAt(i, m4); A.at.set([w.x, y - 0.03, w.z, w.ph], i * 4); }
+      if (bear) carryTick(t);
       for (const p of A.parts) p.instanceMatrix.needsUpdate = true; A.flames.geometry.attributes.at.needsUpdate = true;
       A.fm.uniforms.uT.value = shaftM.uniforms.uT.value = dustM.uniforms.uT.value = t;
       south.intensity = 4.5 * (1 + Math.sin(t * 7) * 0.05); scoreL.intensity = 3.2 * (1 + Math.sin(t * 6.1 + 2) * 0.05 + Math.sin(t * 17) * 0.03);

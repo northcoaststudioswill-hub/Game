@@ -5,8 +5,20 @@
 import * as THREE from 'three';
 import { FACE } from './anatomy.js';
 
-const V = () => new THREE.Vector3(), _v = V(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = V(), _p = V(), _c = new THREE.Color(), PALE = new THREE.Color('#eef0f3');   // plate is painted paler than the colour it is mixed from
+const V = () => new THREE.Vector3(), _v = V(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = V(), _p = V(), _c = new THREE.Color(), PALE = new THREE.Color('#ece7db'), FAIR = new THREE.Color('#f0c6ac');   // plate is painted paler than the colour it is mixed from
 
+// Plate has an inside as well as an outside, and gathered up together the two come through each other. So the inside is left out:
+// what faces in toward the bone it hangs on. Fewer triangles, and the ones there are go to the side that is seen.
+function outward(o) {
+  const S = o.isSkinnedMesh && o.skeleton, g = o.geometry, P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight; if (!S || !J) return null;
+  const at = S.boneInverses.map(m => V().setFromMatrixPosition(_m.copy(m).invert())), ax = S.bones.map((b, i) => { const k = b.children.map(c => S.bones.indexOf(c)).find(j => j >= 0 && at[j].distanceTo(at[i]) > 0.05); return k === undefined ? null : at[k].clone().sub(at[i]); });
+  const A = V(), B = V(), C = V(), N = V(), R = V();
+  return (a, b, c) => {
+    let j = J.getX(a), w = W.getX(a); if (W.getY(a) > w) { w = W.getY(a); j = J.getY(a); } if (W.getZ(a) > w) { w = W.getZ(a); j = J.getZ(a); } if (W.getW(a) > w) j = J.getW(a);
+    A.fromBufferAttribute(P, a); B.fromBufferAttribute(P, b); C.fromBufferAttribute(P, c); N.crossVectors(_v.subVectors(B, A), _p.subVectors(C, A)); const L = N.length(); if (L < 1e-9) return false;
+    R.copy(A).add(B).add(C).divideScalar(3).sub(at[j]); if (ax[j]) R.addScaledVector(ax[j], -Math.max(0, Math.min(1, R.dot(ax[j]) / ax[j].lengthSq()))); return N.dot(R) > -0.25 * L * R.length();
+  };
+}
 // which corners of a body are kept: the ones nearest the middle of each small cube of it, and the triangles left between them
 export function sift(c, { skip = null, cell = 0.034 } = {}) {
   const parts = [];
@@ -15,11 +27,11 @@ export function sift(c, { skip = null, cell = 0.034 } = {}) {
     const g = o.geometry, P = g.attributes.position, C = g.attributes.color, I = g.index, n = I ? I.count : P.count, mats = [].concat(o.material);
     const face = o.name === 'head', w = (face ? 0.62 : /^hand/.test(o.name) ? 0.8 : o.name === 'hair' ? 1.15 : 1) * cell, groups = Array.isArray(o.material) && g.groups.length ? g.groups : [{ start: 0, count: n, materialIndex: 0 }];
     for (const G of groups) {
-      const mat = mats[G.materialIndex] || mats[0], tone = _c.copy(mat.color).lerp(PALE, mat.userData.kind === 'plate' ? 0.75 : 0).clone(), cells = new Map(), keep = [], col = [], tri = [], at = (i) => {
+      const mat = mats[G.materialIndex] || mats[0], tone = _c.copy(mat.color).lerp(PALE, mat.userData.kind === 'plate' ? 0.75 : 0).lerp(FAIR, mat.userData.kind === 'skin' ? 0.5 : 0).clone(), out = mat.userData.kind === 'plate' ? outward(o) : null, cells = new Map(), keep = [], col = [], tri = [], at = (i) => {
         const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.round(x / w), b = Math.round(y / w), d = Math.round(z / w), k = (a + 512) * 1048576 + (b + 512) * 1024 + d + 512, e = (x - a * w) ** 2 + (y - b * w) ** 2 + (z - d * w) ** 2;
         let r = cells.get(k); if (!r) { r = { n: keep.length, e }; cells.set(k, r); keep.push(i); col.push([0, 0, 0, 0]); } else if (e < r.e) { r.e = e; keep[r.n] = i; }
         const q = col[r.n]; q[0] += C ? C.getX(i) : 1; q[1] += C ? C.getY(i) : 1; q[2] += C ? C.getZ(i) : 1; q[3]++; return r.n; };
-      for (let i = G.start; i < Math.min(n, G.start + G.count); i += 3) { const [a, b, d] = [0, 1, 2].map(k => at(I ? I.getX(i + k) : i + k)); if (a !== b && b !== d && a !== d) tri.push(a, b, d); }
+      for (let i = G.start; i < Math.min(n, G.start + G.count); i += 3) { const q = [0, 1, 2].map(k => I ? I.getX(i + k) : i + k); if (out && !out(...q)) continue; const [a, b, d] = q.map(at); if (a !== b && b !== d && a !== d) tri.push(a, b, d); }
       if (tri.length) parts.push({ o, keep, tri, col: col.map(q => [q[0] / q[3] * tone.r, q[1] / q[3] * tone.g, q[2] / q[3] * tone.b]) });
     }
     if (face) {   /* two eyes and two brows: at ten steps that is a face */
