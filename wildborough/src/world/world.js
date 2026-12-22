@@ -136,6 +136,10 @@ export function createWorld(scene) {
     if (bc.porch) for (const sd of [-1, 1]) circ(sd * W * 0.32, dz + 2.3, 0.2, 3.4);
     if (bc.planters) for (const sd of [-1, 1]) circ(sd * (W / 2 - 0.7), dz + 0.65, 0.5, 1.1);
     if (bc.counter) { const q = toWorld(W * 0.25 + 0.5, dz + 1.7); ex.push(col.add({ type: 'box', x: q.x, z: q.z, hx: 1.35, hz: 0.45, rot: def.rot, y0, y1: gy + 1.35 })); }
+    // awnings and porch roofs: nobody bumps into them, but the camera has to stay on your side of them (cover = lowest edge)
+    const lid = (lz, hx, hz, y, hy) => { const q = toWorld(0, lz); ex.push(col.add({ type: 'box', x: q.x, z: q.z, hx, hz, rot: def.rot, y0: gy + y - hy, y1: gy + y + hy, ghost: true, cover: true })); };
+    if (bc.awning) lid(dz + 0.9, W / 2, 0.95, 0.4 + bc.floorH * 0.92, 0.28);
+    if (bc.porch) lid(dz + 1.3, W * 0.375, 1.4, 3.45, 0.3);
     if (bc.tower) circ(-W / 2 + 0.8, -D / 2 + 0.8, 1.35, b.height + 4);
     // front step and porch deck are surfaces you walk up onto, not through
     const walk = (lx, lz, hx, hz, top) => { const q = toWorld(lx, lz); ex.push(col.add({ type: 'box', x: q.x, z: q.z, hx, hz, rot: def.rot, y0, y1: top, walkable: true })); };
@@ -159,6 +163,10 @@ export function createWorld(scene) {
     const pc0 = PROP_COLLIDE[type];
     const pc = pc0 && cfg.len && (type === 'hedge' || type === 'flowerbed') ? [pc0[0], cfg.len / 2, type === 'flowerbed' ? (cfg.wid || 1.1) / 2 : pc0[2], pc0[3]] : pc0;
     if (pc) col.add(pc[0] === 'circle' ? { type: 'circle', x, z, r: pc[1], y0: y - 1, y1: y + pc[2], walkable: type === 'fountain' } : { type: 'box', x, z, hx: pc[1], hz: pc[2], rot, y0: y - 1, y1: y + pc[3], walkable: ['crate', 'bench', 'planter', 'stall', 'flowerbed', 'streetTree', 'cafeTable'].includes(type) });
+    // café parasols, stall canopies and street-tree crowns: the camera keeps to your side of them (see lid() above)
+    const cap = type === 'cafeTable' ? [1.13, 2.3, 2.67] : type === 'streetTree' ? [1.55 * (cfg.size || 0.75), 0.4 + 1.8 * (cfg.size || 0.75), 0.4 + 4.1 * (cfg.size || 0.75)] : null;
+    if (cap) col.add({ type: 'circle', x, z, r: cap[0], y0: y + cap[1], y1: y + cap[2], ghost: true, cover: true });
+    if (type === 'stall') col.add({ type: 'box', x, z, hx: 1.25, hz: 0.71, rot, y0: y + 1.85, y1: y + 3.07, ghost: true, cover: true });
     if (type === 'pier') col.add({ type: 'box', x, z: z + (cfg.length || 16) / 2, hx: 1.5, hz: (cfg.length || 16) / 2 + 0.5, rot: 0, y0: -5, y1: y + 0.08, walkable: true, ghost: true });
     occupied.push([x, z, type === 'lighthouse' ? 6 : type === 'gate' ? 8 : 2]);
   }

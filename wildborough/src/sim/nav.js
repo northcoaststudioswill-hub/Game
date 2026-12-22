@@ -34,7 +34,7 @@ export class Nav {
   }
   update() {
     for (const p of this.game.players) {
-      const pin = p && p.rec.pin; if (!pin || p.loc !== 'world') continue;
+      const pin = p && p.rec.pin; if (!pin || pin.job || p.loc !== 'world') continue; // a job moves its own marker along
       if (Math.hypot(pin.x - p.pos.x, pin.z - p.pos.z) < 7) { this.game.toast(p, `📍 Arrived: ${pin.name}`); this.clear(p); }
     }
   }

@@ -117,6 +117,12 @@ export class CollisionWorld {
     }
     return best;
   }
+  /** Underside of the lowest awning or porch roof over (x,z) above height y (Infinity in the open). */
+  coverAt(x, z, y, loc, pad = 0.3) {
+    let low = Infinity;
+    for (const c of this.near(x, z, 1, loc, this._tmp5 || (this._tmp5 = []))) if (c.cover && c.y0 > y && c.y0 < low && (c.type === 'circle' ? Math.hypot(x - c.x, z - c.z) < c.r + pad : this.inBox(x, z, c, pad))) low = c.y0;
+    return low;
+  }
   /** Segment (a→b, 3D) against boxes/circles; returns fraction [0,1] of first hit. Used for camera collision. */
   raycast(ax, ay, az, bx, by, bz, loc, pad = 0.25) {
     let tMin = 1; const mx = (ax + bx) / 2, mz = (az + bz) / 2, r = Math.hypot(bx - ax, bz - az) / 2 + 2;

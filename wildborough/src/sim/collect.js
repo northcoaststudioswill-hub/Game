@@ -49,8 +49,8 @@ export class Collect {
   wish(p) {
     const g = this.game, d = this.data, k = g.state.day + ':' + p.slot;
     const s = this.streaks.find((x) => x.t < 1.1);
-    if (!s) { g.toast(p, 'Too slow – keep watching the sky.'); return; }
-    if ((d.caught[k] || 0) >= 8) { g.toast(p, `You make a wish ${pick(Math.random, WISHES)}. (No more fragments fall tonight – but the wish still counts.)`); return; }
+    if (!s) { const now = performance.now(), W = this.slowT || (this.slowT = {}); if (now - (W[p.slot] || -1e9) > 20000) g.toast(p, 'Too slow – keep watching the sky.'); W[p.slot] = now; return; } // said once, not on every early press
+    if ((d.caught[k] || 0) >= 8) { const L = this.lastWish || (this.lastWish = {}), first = L[p.slot] !== k; L[p.slot] = k; g.toast(p, `🌠 You wish ${pick(Math.random, WISHES)}.${first ? ' No more star fragments tonight, but wishing is free.' : ''}`); return; }
     d.caught[k] = (d.caught[k] || 0) + 1; d.wishes++; s.t = 9;
     p.give('starbit', 1); p.anim.play('celebrate', 1); p.ch.face.expression = 'happy'; p.exprT = 2;
     g.audio.sfx('discover', p.pos); if (g.tools && g.tools.ring) g.tools.ring(p, '#F6E3A8', 1.6);

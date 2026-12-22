@@ -100,7 +100,7 @@ export class Together {
       if (y < 0.5) continue;
       const slope = Math.max(Math.abs(H(x + 1.2, z) - H(x - 1.2, z)), Math.abs(H(x, z + 1.2) - H(x, z - 1.2)));
       if (slope > 0.7) continue;
-      if (col.near(x, z, 2.2, 'world').length) continue;
+      if (col.near(x, z, 2.2, 'world').some((c) => !c.cover)) continue;
       best = { x, z, y };
     }
     if (!best) best = { x: s.x, z: s.z, y: H(s.x, s.z) };

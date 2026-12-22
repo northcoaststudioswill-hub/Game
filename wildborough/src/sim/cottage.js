@@ -86,13 +86,16 @@ export class Cottage {
     if (!h) return `🐝 Set up a beehive · ${fmtMoney(HIVE_PRICE)}`;
     return h.jars ? `🍯 Collect honey · ${h.jars} jar${h.jars > 1 ? 's' : ''}${h.comb ? ' + honeycomb' : ''}` : `🐝 Beehive · ${this.resting() ? 'the bees are resting' : 'busy making honey'}`;
   }
+  setHive(p, c) {
+    const g = this.game, d = this.data; if (d.hives[c.i]) return; // your partner got there first
+    g.addFunds(-HIVE_PRICE, 'A beehive'); d.hives[c.i] = { jars: 1, comb: 0, since: g.state.day }; this.refresh();
+    g.banner(p, '🐝 A buzzing new hive!', `It makes honey every morning – about ${this.hiveRate()} jar${this.hiveRate() > 1 ? 's' : ''} a day right now. Honeyclover and Lanternblooms in the garden help.`);
+  }
   hiveAct(p, c) {
     const g = this.game, d = this.data, h = d.hives[c.i];
     if (!h) {
       if (g.state.funds < HIVE_PRICE) { g.toast(p, `A beehive costs ${fmtMoney(HIVE_PRICE)}.`); return; }
-      g.addFunds(-HIVE_PRICE, 'A beehive'); d.hives[c.i] = { jars: 1, comb: 0, since: g.state.day }; this.refresh();
-      g.banner(p, '🐝 A buzzing new hive!', `It makes honey every morning – about ${this.hiveRate()} jar${this.hiveRate() > 1 ? 's' : ''} a day right now. Honeyclover and Lanternblooms in the garden help.`);
-      return;
+      g.dialogue.buy(p, 'Beehive', HIVE_PRICE, 'Honey every morning for toast, gifts and the market.', () => this.setHive(p, c)); return;
     }
     if (!h.jars && !h.comb) { g.toast(p, this.resting() ? '🐝 The bees are tucked up – no honey today.' : `🐝 Nothing to collect yet. This hive makes about ${this.hiveRate()} a day.`); return; }
     p.give('honey', h.jars); if (h.comb) p.give('honeycomb', h.comb);

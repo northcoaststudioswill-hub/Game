@@ -158,7 +158,7 @@ export class Projects {
       let lo = Infinity, hi = -Infinity, road = 0;
       for (const [ox, oz] of [[0, 0], [clear, 0], [-clear, 0], [0, clear], [0, -clear], [clear * 0.7, clear * 0.7], [-clear * 0.7, -clear * 0.7]]) { const h = H(x + ox, z + oz); lo = Math.min(lo, h); hi = Math.max(hi, h); if (W.terrain.isRoad(x + ox, z + oz)) road++; }
       if (lo < 0.6) continue;
-      const s = (hi - lo) + road * 3 + W.col.near(x, z, clear, 'world').filter((c) => !c.walkable).length * 2 + rr * 0.01;
+      const s = (hi - lo) + road * 3 + W.col.near(x, z, clear, 'world').filter((c) => !c.walkable && !c.cover).length * 2 + rr * 0.01;
       if (s < bs) { bs = s; best = { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 }; }
     }
     return (d.sites[id] = best || { x: cx, z: cz });

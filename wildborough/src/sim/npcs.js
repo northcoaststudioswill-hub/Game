@@ -92,6 +92,7 @@ export class NPCs {
     const inside = home.find((n) => !n.visible);
     const g = this.game;
     // friends (Neighbour or better) who've only just got in for the night ask you in
+    if (inside && g.state.hour >= 5 && g.state.hour < 12) { g.toast(p, `${firstName(inside.def)}, through the door: “${pick(Math.random, ['Mmf… five more minutes.', 'I\'m up! I\'m up. Mostly. See you in town?', 'Too early for company. Come by this evening!'])}”`); return; } // a late riser
     if (inside && g.interiors && g.interiors.canVisit(bid)) { const host = home.filter((n) => !n.visible && !n.away).sort((a, b) => (this.rec(b.id).friendship[p.slot] || 0) - (this.rec(a.id).friendship[p.slot] || 0))[0]; if (host && (this.rec(host.id).friendship[p.slot] || 0) >= 2) { g.interiors.invite(p, bid, host); return; } if (host) { g.toast(p, `${firstName(host.def)}, through the door: “${pick(Math.random, ['Oh, hello! It\'s a bit late for visitors. Say hi tomorrow?', 'Evening! Catch me in town sometime and we\'ll have a proper chat.'])}” (Get to know them a little better and they\'ll ask you in.)`); return; } }
     if (inside) { g.toast(p, `${firstName(inside.def)}: “${pick(Math.random, ['Coming! …oh, it\'s you. Come by tomorrow?', 'Sleeping! Mostly.', 'Not now, I\'m in my slippers.'])}”`); this.befriend(inside.id, p.slot, 0.1); }
     else g.toast(p, home.length ? 'No answer. Whoever lives here is out.' : 'A private residence.');

@@ -187,3 +187,12 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
   `fuzz.mjs` seeds 45 (desktop), 7 and 3 (phone size): no errors. Seed 7 prints one "STUCK?" at (117.5, 43.3) outdoors,
   and it prints the same line on the round 44 code.
 
+## Round 46: the drop-in opening
+
+- `opening.mjs`: two curious players wander a new game, try whatever is near and poke through its menus. `SEED=1 MINS=14 LOG=1`.
+  Prints what they did, messages per minute, quiet spells, prompts on screen, dead ends and errors. Its "can't get out of" lines for
+  swimming and court matches are the bots (they never swim ashore or walk far enough off court), not the game.
+- `camaudit.mjs [building ids]`: stands a player round every building, looks from eight ways and counts views where drawn geometry
+  hides them. `VERBOSE=1` names each spot, and `PROPS=cafeTable,stall,streetTree` looks round those instead. Trees out in the wild aren't checked. Give each run a few ids and run them side by side; all at once takes 80 s.
+- `t48.mjs` (29 checks): this round's fixes.
+- `t41.mjs` fails now and then (5 of 32 runs on the round 45 code): the Mayor can be called away before he sits down.

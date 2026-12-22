@@ -13,7 +13,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 export class Groves {
   constructor(game) {
-    this.game = game; this.ready = false; this.objs = new Map(); this.root = null;
+    this.game = game; this.ready = false; this.objs = new Map(); this.root = null; this.still = [0, 0]; // seconds each player has stood still
     game.bus.on('newDay', () => this.morning());
   }
   get D() { const st = this.game.state; return st.groves || (st.groves = { list: [], next: 1, gift: false, both: -1 }); }
@@ -35,7 +35,7 @@ export class Groves {
     // comes out when there's nothing else to do right where you stand
     g.interactions.add({ id, prio: -2, r: 1.5, noAnim: true,
       pos: () => { const p = g.players[slot]; return p && p.rec.inv.sapling > 0 && p.loc === 'world' && p.mode === 'foot' && !p.carry ? { x: p.pos.x + Math.sin(p.yaw) * 0.9, y: p.pos.y, z: p.pos.z + Math.cos(p.yaw) * 0.9 } : null; },
-      label: (p) => (p.slot === slot && this.canPlant(p) === true ? `🌱 Plant a sapling here (${p.rec.inv.sapling} left)` : null),
+      label: (p) => (p.slot === slot && (this.still[slot] || 0) > 0.7 && this.canPlant(p) === true ? `🌱 Plant a sapling here (${p.rec.inv.sapling} left)` : null),
       act: (p) => this.plant(p) });
   }
   spot(p) { return { x: p.pos.x + Math.sin(p.yaw) * 1.1, z: p.pos.z + Math.cos(p.yaw) * 1.1 }; }
@@ -125,7 +125,9 @@ export class Groves {
     const thirsty = young.filter((t) => !Object.values(t.wat).includes(day)).length;
     return [{ label: `🌱 Trees you've planted: ${L.length - young.length} grown, ${young.length} growing`, sub: young.length ? (thirsty ? `${thirsty} still want water today.` : 'All watered today.') : 'Fennel sells saplings at the store.' }];
   }
-  update() {
+  update(dt = 0) {
+    // the planting prompt waits until you stop: it shouldn't follow you across the valley
+    for (const p of this.game.players) if (p) this.still[p.slot] = p.speed > 0.4 ? 0 : (this.still[p.slot] || 0) + dt;
     const g = this.game; if (!g.started) return;
     if (!this.ready) this.init();
     for (const p of g.players) if (p && !(g.interactions.items && g.interactions.items.has('plant_' + p.slot))) this.planter(p.slot);

@@ -101,9 +101,10 @@ export class Jobs {
   }
   pin(p) {
     const J = this.active[p.slot]; if (!J) return; const left = J.spots.filter((s) => !s.done);
-    if (!left.length) { p.rec.pin = null; return; }
+    if (!left.length) { this.unpin(p); return; }
     const s = left.sort((a, b) => Math.hypot(a.x - p.pos.x, a.z - p.pos.z) - Math.hypot(b.x - p.pos.x, b.z - p.pos.z))[0];
-    p.rec.pin = { x: s.x, z: s.z, name: `${JOBS[J.id].name}${s.label ? ' · ' + s.label : ''}` };
+    if (p.rec.pin && !p.rec.pin.job) return; // a place you pinned yourself stays pinned
+    p.rec.pin = { job: true, x: s.x, z: s.z, name: `${JOBS[J.id].name}${s.label ? ' · ' + s.label : ''}` };
   }
   nearSpot(slot) {
     const J = this.active[slot], p = this.game.players[slot]; if (!J || !p || p.loc !== 'world') return null;
@@ -129,7 +130,7 @@ export class Jobs {
     this.finish(p);
   }
   finish(p) {
-    const g = this.game, J = this.active[p.slot], def = JOBS[J.id], d = this.data; delete this.active[p.slot]; p.rec.pin = null;
+    const g = this.game, J = this.active[p.slot], def = JOBS[J.id], d = this.data; delete this.active[p.slot]; this.unpin(p);
     d.done[J.id] = true; d.total++; d.earned += def.pay;
     g.addFunds(def.pay, `${def.name} for ${NPC_NAME[J.giver] || J.giver}`); g.npcs.befriend(J.giver, p.slot, 0.8);
     g.banner(p, `${def.icon} ${def.name} – done!`, `${NPC_NAME[J.giver] || J.giver} says thank you · +${fmtMoney(def.pay)}`);
@@ -149,7 +150,8 @@ export class Jobs {
     }
     st.post = [];
   }
-  drop(slot, quiet) { const J = this.active[slot]; if (!J) return; for (const s of J.spots) { this.marks.remove(s.spr); if (s.pile) this.marks.remove(s.pile); } delete this.active[slot]; const p = this.game.players[slot]; if (p && !quiet) p.rec.pin = null; }
+  drop(slot, quiet) { const J = this.active[slot]; if (!J) return; for (const s of J.spots) { this.marks.remove(s.spr); if (s.pile) this.marks.remove(s.pile); } delete this.active[slot]; const p = this.game.players[slot]; if (p && !quiet) this.unpin(p); }
+  unpin(p) { if (p.rec.pin && p.rec.pin.job) p.rec.pin = null; }
   update(dt) { this.t += dt; this.pinT = (this.pinT || 0) - dt; if (this.pinT <= 0) { this.pinT = 2; for (const slot of Object.keys(this.active)) { const p = this.game.players[slot]; if (p && p.loc === 'world') this.pin(p); } } for (const J of Object.values(this.active)) for (const s of J.spots) if (!s.done) { s.spr.rotation.y = this.t * 2; s.spr.position.y = s.y + 1.2 + Math.sin(this.t * 2.5 + s.x) * 0.12; } }
   todayRow() { const d = this.data, left = this.today().filter((j) => !d.done[j.id]); return { label: `📌 Help Wanted · ${left.length ? left.map((j) => JOBS[j.id].icon + ' ' + JOBS[j.id].name).join(', ') : 'all done today'}`, sub: left.length ? `The board on the east side of the plaza · ${fmtMoney(left.reduce((a, j) => a + JOBS[j.id].pay, 0))} on offer` : 'New notes go up tomorrow morning.' }; }
 }

@@ -67,7 +67,7 @@ export class Court {
 
   menu(p) {
     const g = this.game, c = this.c; if (this.match) return;
-    const q = g.partnerOf && g.partnerOf(p), near = q && q.loc === 'world' && q.mode === 'foot' && !q.dialog && !q.menuOpen && !q.court && Math.hypot(q.pos.x - c.x, q.pos.z - c.z) < 40;
+    const q = g.partnerOf && g.partnerOf(p), near = q && q.loc === 'world' && q.mode === 'foot' && !q.dialog && !q.menuOpen && !q.court && !(g.park && g.park.golf && g.park.golf.rounds[q.slot]) && !q.fishing && !q.carry && !q.benchAt && !q.photo && Math.hypot(q.pos.x - c.x, q.pos.z - c.z) < 40;
     const w = this.data.wins[this.id] || 0, opts = [{ label: `${c.emoji} Play ${c.opp} · first to ${c.points}`, hint: `Win for ${fmtMoney(this.data.paid[this.id] === g.state.day ? Math.round(c.pay * 0.3) : c.pay)}.`, fn: () => { g.dialogue.close(p); this.start(p, null); } }];
     if (near) opts.push({ label: `🤝 Play against ${q.name}`, hint: 'Your partner takes the far side.', fn: () => { g.dialogue.close(p); this.start(p, q); } });
     opts.push({ label: 'Not now', fn: () => g.dialogue.close(p) });
@@ -82,7 +82,7 @@ export class Court {
     if (q) { q.teleport(c.x + c.L - 0.6, this.y0, c.z, 'world', -Math.PI / 2); q.sportProp = c.prop; q.court = this; }
     this.npc.pos.set(q ? c.x + c.L + 2.4 : c.x + c.L - 0.9, this.y0, q ? c.z - c.W - 1.6 : c.z);
     this.ball.held = true; this.ball.live = false; this.ballM.visible = true;
-    g.audio.sfx('chime'); g.banner(p, `${c.emoji} ${c.name}`, `${this.nameOf(-1)} vs ${this.nameOf(1)} · first to ${c.points}. You serve – press Interact.`);
+    g.audio.sfx('chime'); g.banner(p, `${c.emoji} ${c.name}`, `${this.nameOf(-1)} vs ${this.nameOf(1)} · first to ${c.points}. You serve – press [act]. Walk off the court to stop.`);
     if (q) g.banner(q, `${c.emoji} ${c.name}`, `${this.nameOf(-1)} vs ${this.nameOf(1)} · first to ${c.points}.`);
   }
   end(why) {
@@ -172,7 +172,7 @@ export class Court {
     if (m) {
       m.t += dt; for (const s of [-1, 1]) m.cd[s] = Math.max(0, m.cd[s] - dt); n.cd = Math.max(0, n.cd - dt);
       // players who wander off end the match
-      for (const s of [-1, 1]) { const pl = m.h[s]; if (pl && (pl.loc !== 'world' || pl.mode !== 'foot' || Math.abs(pl.pos.x - c.x) > c.L + 8 || Math.abs(pl.pos.z - c.z) > c.W + 8)) { this.end('left'); return; } }
+      for (const s of [-1, 1]) { const pl = m.h[s]; if (pl && (pl.loc !== 'world' || pl.mode !== 'foot' || Math.abs(pl.pos.x - c.x) > c.L + 5 || Math.abs(pl.pos.z - c.z) > c.W + 5)) { this.end('left'); return; } }
       if (m.state === 'serve') {
         const sp = this.posOf(m.server); b.held = true; b.x = sp.x - m.server * -0.35; b.y = sp.y + 1.25; b.z = sp.z + 0.3;
         if (!m.h[m.server] && m.t > 1.4) { m.state = 'rally'; m.rally = 0; n.anim.play('attack', 0.45); this.launch(m.server, { x: n.pos.x, y: n.pos.y + 1.9, z: n.pos.z }, c.x - m.server * c.L * (0.45 + Math.random() * 0.3), c.z + (Math.random() - 0.5) * c.W, c.T * 1.08); }

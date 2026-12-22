@@ -42,7 +42,7 @@ export class Raising {
     for (const d of [6, 8, 10, 5, 12]) for (const side of [0, -2, 2, -4, 4]) {
       const x = BX + fx * d + fz * side, z = BZ + fz * d - fx * side;
       if (W.terrain && W.terrain.isRoad && W.terrain.isRoad(x, z)) continue;
-      if (col.near(x, z, 3.2, 'world').length) continue;
+      if (col.near(x, z, 3.2, 'world').some((c) => !c.cover)) continue;
       return { x, z };
     }
     return { x: BX + fx * 6, z: BZ + fz * 6 };

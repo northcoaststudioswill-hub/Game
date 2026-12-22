@@ -66,7 +66,7 @@ await step('vehicle', async () => {
   await page.keyboard.down('KeyW'); await wait(2500); await page.keyboard.down('KeyD'); await wait(800); await page.keyboard.up('KeyD'); await wait(800); await page.keyboard.up('KeyW');
   console.log('  story', await ev(() => WB.state.story), 'speed', await ev(() => WB.players[0].speed));
   await shot('07-driving');
-  await ev(() => { const v = WB.vehicles.list.find((x) => x.type === 'car'); WB.state.funds = 2000; const p = WB.players[1]; p.teleport(v.x + 2, WB.world.height(v.x, v.z), v.z, 'world'); WB.vehicles.interact(v, p); WB.vehicles.interact(v, p); });
+  await ev(() => { const v = WB.vehicles.list.find((x) => x.type === 'car'); WB.state.funds = 2000; const p = WB.players[1]; p.teleport(v.x + 2, WB.world.height(v.x, v.z), v.z, 'world'); WB.vehicles.interact(v, p); p.dialog.options[0].fn(); WB.vehicles.interact(v, p); });
   await wait(500); await page.keyboard.press('KeyE'); await wait(400);
 });
 await step('build+research', async () => {

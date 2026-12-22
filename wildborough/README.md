@@ -915,3 +915,21 @@ Five places to find in the emptier corners of the valley, in `src/sim/pois.js`. 
   towel, Bettina's oven mitt and rolling pin, Marlo's keys, Rosalind's creel and lures, Dash's race number and so on).
 * Tests: `tools/coop-headless/t46.mjs` (calendar) and `t47.mjs` (rooms, cars, residents).
 
+## Round 46: refining the opening (Dec 2026)
+
+Two scripted players explored a fresh game four times over with nobody telling them what to do. No errors, but plenty to smooth:
+
+* **Camera under cover** (`src/game/camera.js`, `src/world/world.js`): awnings and porch roofs were invisible to the camera, so they
+  could fill the screen and hide you. They now have camera-only covers (`cover` colliders, never bumped into) and the camera tucks in
+  under the one you stand beneath. Angles near
+  buildings that hide the player completely: 7.3% before, about 1% now. Café parasols, market stalls and street trees get the same.
+* **A second look before a big spend:** a beehive (150) and the Pebble Coupe (600) used to buy on a single press. They now show the
+  price and what you'd have left (`dialogue.buy`). If you both say yes at once, only one is bought.
+* **Odd jobs:** a job's marker no longer says "Arrived" every two seconds, and no longer replaces a place you pinned yourself.
+* **Courts:** starting a match against your partner no longer pulls them out of a round of golf, off a bench or away from fishing.
+  You leave a match by walking a few steps off the court, and the opening banner says so.
+* **Planting prompt:** "Plant a sapling here" waits until you stand still instead of following you across the valley.
+* **Late risers** answer a morning knock sleepily instead of saying "Evening!".
+* **Meteor showers:** "Too slow" and "no more star fragments" are said once, not on every press.
+* Tests: `tools/coop-headless/t48.mjs` (29 checks), `camaudit.mjs` (camera angles round every building), `opening.mjs` (the exploring players).
+

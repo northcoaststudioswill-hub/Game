@@ -263,6 +263,11 @@ export class Dialogue {
     if (!n.anim.action && !n.umb) n.anim.play(f >= 3 ? 'wave' : 'nod', 1);
     if (f >= 5 && n.exprT === undefined) { n.ch.face.expression = 'happy'; n.exprT = 1.4; }
   }
+  /** A second look before a big spend: names the thing, its price and what's left afterwards. */
+  buy(p, title, price, text, fn) {
+    const left = this.game.state.funds - price;
+    p.dialog = { kind: 'shop', title, sub: fmtMoney(price), text: `${text}\nYou have ${fmtMoney(this.game.state.funds)}, so this leaves ${fmtMoney(left)}.`, sel: 0, options: [{ label: `Buy · ${fmtMoney(price)}`, fn: () => { this.close(p); if (this.game.state.funds >= price) fn(); } }, { label: 'Not now', fn: () => this.close(p) }] };
+  }
   confirm(p) {
     const d = p.dialog; const o = d.options[d.sel]; if (!o) return;
     if (o.disabled) { this.game.audio.sfx('tick'); if (typeof o.disabled === 'string') this.game.toast(p, o.disabled); else if (o.hint) this.game.toast(p, o.hint); return; }

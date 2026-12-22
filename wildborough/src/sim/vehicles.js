@@ -50,15 +50,19 @@ export class Vehicles {
     if (v.cargo.length && !v.occ[0]) return `Drive ${v.spec.name} (${v.cargo.length} cargo)`;
     return free === 0 ? `Drive ${v.spec.name}` : `Ride with ${v.occ[0] ? v.occ[0].name : 'partner'}`;
   }
+  buy(v, p) {
+    const g = this.game; if (v.owned || !v.forSale) return; // your partner got there first
+    g.addFunds(-v.forSale, `Bought the ${v.spec.name}`); v.owned = true; v.forSale = 0;
+    g.banner(p, 'New wheels!', `The ${v.spec.name} is yours. Press [act] near it to drive.`); g.share(p, `${p.name} bought the ${v.spec.name}.`);
+    g.bus.emit('vehicleBought', { p, v });
+  }
   interact(v, p) {
     const g = this.game;
     if (v.traffic) return;
     if (p.carry) { if (v.owned && v.spec.cargo > v.cargo.length) { v.cargo.push(p.carry); p.carry = null; p.anim.stopAction('carry'); this.refreshCargo(v); g.audio.sfx('thunk', p.pos); } return; }
     if (!v.owned) {
       if (g.state.funds < v.forSale) { g.toast(p, `Not enough glints (◈${v.forSale}). Try the contract board.`); return; }
-      g.addFunds(-v.forSale, `Bought the ${v.spec.name}`); v.owned = true; v.forSale = 0;
-      g.banner(p, 'New wheels!', `The ${v.spec.name} is yours. Press [act] near it to drive.`); g.share(p, `${p.name} bought the ${v.spec.name}.`);
-      g.bus.emit('vehicleBought', { p, v }); return;
+      g.dialogue.buy(p, v.spec.name, v.forSale, `Seats ${v.spec.seats}. Yours to drive, park and repaint.`, () => this.buy(v, p)); return;
     }
     if (v.auto) return;
     this.enter(v, p);

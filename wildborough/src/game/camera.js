@@ -38,6 +38,8 @@ export class CameraRig {
       if (t < 1) want.lerpVectors(this.target, want, Math.max(0.15, t));
       // squeezed right in (a tree or wall at your back): rise up over the head rather than ending up inside it
       if (t < 0.4 && loc === 'world') want.y = Math.max(want.y, this.target.y + 1.3 + (0.4 - Math.max(0.15, t)) * 4);
+      // …but not up through an awning or a porch roof: tuck in just under it
+      if (loc === 'world') { const lid = Math.min(world.col.coverAt(want.x, want.z, this.target.y, loc), t < 0.4 ? world.col.coverAt(this.target.x, this.target.z, this.target.y, loc) : Infinity) - 0.3; if (want.y > lid) want.y = lid; }
       if (loc === 'world') { const top = world.col.topAt(want.x, want.z, this.target.y + 2, loc); const g = Math.max(world.height(want.x, want.z), top) + 0.6; if (want.y < g) want.y = g; }
       else if (opts.ceiling !== undefined) want.y = Math.min(want.y, opts.ceiling - 0.4);
     }
