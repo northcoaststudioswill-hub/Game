@@ -10,7 +10,7 @@ A list for any session working on the game to pick up from. Newest at the top.
   by the owner; the other 23 were made from ElevenLabs library voices (closest match to each description, eleven_v3, all
   lines checked by transcription). To redo one: replace `voice/cast/<who>/NN.mp3` and regenerate `src/game/voice.js`.
   Worth a listen: names (Kael, Sorrel, Brennick) and numbers (Mara's "three-oh-one") are where a library voice may slip.
-- **Sound effects: ready to make.** Turn on Sound Effects for the ElevenLabs key, then run `python3 sound/make_sfx.py` (about 85 files, roughly 5,000 credits). Was: `sound/sfx-wanted.md` lists what to record. When files arrive, play the recording where there
+- **Sound effects: made.** 40 recorded effects and 7 loops are in `sound/`, levelled by measurement against the synth sounds they replace. Nobody has judged them by ear yet: listen for any that sound wrong. To redo one, delete its file, edit its prompt in `sound/make_sfx.py` and run it. Still made in code on purpose: music, stings, menu sounds, the pipe's knocks, the heartbeat, the Spire's hum and the quiet room (too low for a phone speaker as recordings).
   is one and keep the synth sound where there is not.
 - **Not yet voiced:** the memories' second-person narration (67 lines) and the two Spire lines that change with
   what you did.

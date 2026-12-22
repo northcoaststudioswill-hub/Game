@@ -1,6 +1,8 @@
 # Sound effects worth recording
 
-> **Now automatic.** `python3 sound/make_sfx.py` (run from `assay/gar`) makes every sound below with ElevenLabs,
+> **Done (most of it).** The pipe's knocks, the heartbeat, the hum and the quiet room stay as the game's own sounds.
+>
+> **Automatic.** `python3 sound/make_sfx.py` (run from `assay/gar`) makes every sound below with ElevenLabs,
 > plus the "life" sounds (birds, crickets, frogs, an owl, flies, drips, steam) and their background beds, and writes
 > `src/game/sfxlist.js` so the game plays them. It needs the key's **Sound Effects** permission. Music and stings are
 > left alone on purpose. Until a sound exists the game plays its own synth version, and the life layer already plays
