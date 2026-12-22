@@ -106,9 +106,8 @@ export const ARCS = {
     {
       r: 4,
       say: [
-        'The jury cannot agree. It is asleep.',
-        'There is an older way. We hit each other, and whoever is left was right.',
-        'I have never liked it. It is so quick.',
+        'The jury is asleep.',
+        'There is an older way. We hit each other, and whoever is left was right. I have never liked it. It is so quick.',
         go('"I will be right, then."'),
       ],
       do: { fight: ['toad'], hard: 0.5, name: 'The older way', sub: 'Whoever is left was right' },
@@ -120,8 +119,7 @@ export const ARCS = {
       say: [
         '*There is something scratched on the stone in front of him. He has his hand over it.*',
         'I find.',
-        '*You wait. The tide goes out.*',
-        'That is all of it. I find. I had never got as far as that before.',
+        'That is all of it. I had never got as far as that before.',
         {
           ask: [
             ['"Find what?"', ['All of it, I should think. Come back tomorrow and be sorry. It suits you.'], 'guilty'],
@@ -199,8 +197,7 @@ export const ARCS = {
       r: 3,
       say: [
         'I am going to go and stand over there.',
-        'It wants stirring, and they will come. They always come, when it smells like that.',
-        'Do not let them have it before it is ready.',
+        'It wants stirring, and they always come when it smells like that. Do not let them have it before it is ready.',
         go('Take the spoon'),
       ],
       do: { fight: [['skit', 'skit'], ['spear', 'skit'], ['clam', 'shell']], hard: 0, name: 'Minding the pot', sub: 'It is not ready' },
@@ -363,7 +360,6 @@ export const ARCS = {
       r: 4,
       say: [
         'I have asked them in. They have never landed. They do not know how far down it is.',
-        '*They wait for you to see it.*',
         {
           ask: [
             ['"Go out to them."', ['*They look at the water. It is a great deal of water.*', 'Half way. I could do half way.'], 'half'],
@@ -403,7 +399,7 @@ export const ARCS = {
     {
       r: 3,
       say: [
-        'We need something to drown. It is only the first scene, but it sets the tone.',
+        'We need something to drown, in the first scene.',
         'There is a hat of mine on the fourth floor. It has died in everything. Would you?',
       ],
       do: { fetch: 'A hat that has died in everything', f: 3, left: 'The hat is on a hook by itself. It does not look surprised to see you.' },
@@ -454,8 +450,8 @@ export const ARCS = {
     {
       r: 4,
       say: [
-        'I would like to try something. I would like to stop in the middle.',
-        'I have never stopped in the middle of anything. You will have to make it difficult.',
+        'I would like to stop in the middle. I have never stopped in the middle of anything.',
+        'You will have to make it difficult.',
         go('"I will."'),
       ],
       do: { fight: ['first'], hard: 0.4, name: 'In the middle', sub: 'It would like to stop' },
@@ -522,7 +518,7 @@ export const ARCS = {
       say: [
         '*The clock is up on a post. Somebody has painted hands on it. They are actual hands.*',
         'It says ten to. I asked, ten to what? They said, just ten to.',
-        'So there is always a bit of time! I had no idea!',
+        'So there is always a bit of time!',
       ],
       end: 'clock',
     },
@@ -629,7 +625,7 @@ export const ARCS = {
     {
       r: 5,
       say: [
-        'I have been after that sword since the day I met you. I do not want it. I have not wanted it since about the third time.',
+        'I do not want the sword. I have not wanted it since about the third time.',
         'I would like to be hit by it once more. Properly, all of it. It is the only way that I ever met her.',
         go('Draw', '"Give me a minute."'),
       ],

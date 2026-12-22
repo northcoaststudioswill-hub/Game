@@ -340,7 +340,8 @@ const newRun = () => ({
   seats: seat(Math.random, led().m),
   terms: {},
   came: {},
-  hunt: hunt(Math.random, led().pell),
+  // it does not lie in wait for somebody it lives with
+  hunt: story.settled ? { f: 9, n: 0, how: null, done: 1 } : hunt(Math.random, led().pell),
   met: [],
   door: 'hunt',
   pooled: 0,

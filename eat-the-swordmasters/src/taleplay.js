@@ -79,6 +79,10 @@ export class Story {
     this.save();
     return false;
   }
+  // Pell has stopped hunting you
+  get settled() {
+    return !!P.endOf(this.t, 'pell');
+  }
   // for the tests, and for whoever builds upstairs
   pageOf(id, c = this.facts()) {
     return T.page(this.t, { id }, c);
@@ -256,6 +260,14 @@ export class Story {
   end(k) {
     P.finish(this.t, k);
     this.save();
+    // it will not be up there any more to be let off, so that counts as having been done
+    const h = this.c.grow(),
+      g = h.g;
+    if (k === 'pell' && this.settled && g.met.pell == null) {
+      g.met.pell = g.open['shore:pell'] = g.n;
+      g.want = g.want.filter((w) => w.id !== 'pell');
+      h.save();
+    }
   }
   // something new is standing there: build it while you are looking
   stand(k) {
