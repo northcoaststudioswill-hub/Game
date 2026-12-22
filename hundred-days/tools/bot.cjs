@@ -164,7 +164,7 @@ const inPage = function (cfg) {
     let guard = 0;
     if (side) { // fights, climbs and windings come out as told, without being played (campaign.js `auto`)
       G.campaign.auto = (n) => { est.action += n.climb ? 60 : n.fight ? 45 : 25; return cfg.lose ? (n.wind ? 'poor' : 'lost') : (n.wind ? 'good' : 'won'); };
-      if (side === 'last') { const known = ['watch.ring', 'share.passing', 'mend.catch']; if (G.loop?.learn) { for (const k of known) G.loop.learn(k, k); if (!(G.loop.life > 1)) try { G.loop.life = 4; } catch (e) { /* its own */ } } if (!G.loop?.knows?.(known[0])) G.loop = { life: 4, knows: (k) => known.includes(k), learn() {}, ended() {} }; }
+      if (side === 'last') { const known = ['watch.ring', 'share.passing', 'mend.catch']; if (G.loop?.learn) { for (const k of known) G.loop.learn(k, k); if (!(G.loop.life > 1)) { if (G.loop.D) { G.loop.D.life = 4; G.loop.uses.begin(G.campaign.S); } else G.loop.life = 4; } } if (!G.loop?.knows?.(known[0])) G.loop = { life: 4, knows: (k) => known.includes(k), learn() {}, ended() {} }; }
     }
     G.heroCap = 0; G.renderer.render = () => {}; // nobody is watching
     while (!G.ended && guard++ < 130) {
