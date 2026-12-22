@@ -48,7 +48,7 @@ export class LivesPage {
   }
   words(l) {
     const L = this.G.loop, name = (k) => CAST[k]?.name || 'Somebody', side = SIDES[l.side || 'none'][0];
-    const turns = l.turns.map((t) => { const n = t.v ? L.unseen(t.id) : 0; return `<li><small>Day ${t.day}</small> ${esc(t.what ? `${t.what}: ${t.text}` : t.text)}.${n ? ` <i>${n === 1 ? 'It could have gone another way.' : 'It could have gone other ways.'}</i>` : ''}</li>`; });
+    const turns = l.turns.map((t) => { const n = t.v ? L.unseen(t.id) : 0; return `<li><small>Day ${t.day}</small> ${esc(t.what ? `${t.what}: ${t.text}` : /^[a-z]/.test(t.text) ? `You ${t.text}` : t.text)}.${n ? ` <i>${n === 1 ? 'It could have gone another way.' : 'It could have gone other ways.'}</i>` : ''}</li>`; });
     const know = Object.entries(L.D.know).map(([id, k]) => `<li>${k.line}${L.again && FACTS[id]?.use ? ` <i>${FACTS[id].use}</i>` : ''}</li>`);
     const lost = l.lost.length ? `<p><b>Lost:</b> ${l.lost.map((q) => `${name(q.k)}${q.still ? ', to the Stillness' : ''} (day ${q.day})`).join(', ')}.</p>` : l.now ? '' : '<p>Nobody was lost.</p>';
     return `<div><h4>Life ${l.life}<small> · ${side}${l.now ? '' : ` · ${l.day < 100 ? `ended on day ${l.day}` : 'a hundred days'}`}</small></h4>${l.now ? '' : `<p><i>${esc(l.title)}.</i></p>`}${lost}${turns.length ? `<ul class="turns">${turns.join('')}</ul>` : '<p class="hint">Nothing has gone one way or the other yet.</p>'}</div><div><h4>What you know now</h4>${know.length ? `<ul class="know">${know.join('')}</ul>` : '<p class="hint">Nothing you couldn’t have been told.</p>'}</div>`;

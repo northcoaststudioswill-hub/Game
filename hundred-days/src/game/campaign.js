@@ -31,7 +31,9 @@ const LISTED = ['fen', 'vesna', 'rosamund', 'brann', 'ulric', 'ione', 'odile', '
 const NEEDED = ['brann', 'fen', 'quill', 'casimir', 'vesna', 'tamsin', 'kesh', 'marrow', 'nettle', 'mina', 'jory'];
 const NEEDS_TRUST = { list: 4, open: 3 };
 
-export const nextDayAfter = (day) => CAMPAIGN_DAYS.find((d) => d > day) || 100;
+/** Played days she needn't stop for any more: from the second life on, the ones that only taught her the work (loop/). */
+export const passBy = new Set();
+export const nextDayAfter = (day) => CAMPAIGN_DAYS.find((d) => d > day && !passBy.has(d)) || 100;
 const lastDay = (b) => (b.only ? b.day : b.until ?? nextDayAfter(b.day) - 1 + (b.day === 100 ? 1 : 0));
 const fresh = () => ({ side: null, standing: { watch: 0, share: 0, mend: 0 }, promised: {}, danger: {}, losses: [], done: {}, missed: {}, log: [], at: {}, heard: {}, pledged: [], last: {}, given: [], dawned: 0, upto: 0, news: 0 });
 const val = (v, ...a) => (typeof v === 'function' ? v(...a) : v);
@@ -425,9 +427,16 @@ export class Campaign {
     return false;
   }
   _flush(R) { for (const q of R.queue.splice(0)) { const n = typeof q === 'function' ? null : q; if (isAct(n) && !leaves(n)) this._act(R.b, n); } }
+  /** A scene takes up some of the day, however fast it is read: half an hour, never past anything today is waiting for. */
+  _spend(b) {
+    const G = this.G, h = G.hour; if (h < 6 || h > 21 || G.day >= 100 || !b.who || G.high?.run) return; let to = h + 0.5;
+    for (const u of this.upcoming()) to = Math.min(to, Math.max(h, u.h - 0.1));
+    for (const o of this.current()) if (o !== b && o.main && o.hours && h < o.hours[1] && lastDay(o) === G.day) to = Math.min(to, Math.max(h, o.hours[1] - 1.5));
+    G.hour = to;
+  }
   _endScene(stay) {
     const R = this.run; if (!R) return;
-    this.run = null;
+    this.run = null; this._spend(R.b);
     this.finish(R.b);
     this.G.save();
     if (R.after) this.G.later(50, R.after);

@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   await page.evaluate(() => { const { G, THREE } = window.__api, up = G.cam.update.bind(G.cam); window.__cam = null; G.cam.update = (...a) => { up(...a); const c = window.__cam; if (c) { G.camera.position.set(...c[0]); G.camera.lookAt(...c[1]); } }; void THREE; });
   for (const [name, day, hour, at, to, js] of JSON.parse(list)) {
     const r = await page.evaluate(([d, h, a, t, j]) => { const { G, startDay } = window.__api; if (d !== null) { G.campaign.muted = 'all'; G.closeDialog(); G.still.people.clear(); G.day = d; G.hour = h; G.loadedPos = false; startDay(true); G.campaign.S.dawned = d; } window.__cam = a ? [a, t] : null; let r; if (j) r = eval(j); return JSON.stringify([+G.still.true?.toFixed(1), G.still.next()?.name, r ?? '']); }, [day, hour, at, to, js || '']);
-    await page.waitForFunction((f) => window.__api.G.frame > f + 7, await page.evaluate('window.__api.G.frame'), { timeout: 120000 }); await page.screenshot({ path: out + name + '.png' }); console.log(name, r, await page.evaluate(() => { const i = window.__api.G.renderer.info.render; return i.calls + ' draws ' + i.triangles; }));
+    await page.waitForFunction((f) => window.__api.G.frame > f + 7, await page.evaluate('window.__api.G.frame'), { timeout: 120000 }); await page.screenshot({ path: out + name + '.png', timeout: 300000 }); console.log(name, r, await page.evaluate(() => { const i = window.__api.G.renderer.info.render; return i.calls + ' draws ' + i.triangles; }));
   }
   console.log([...new Set(logs)].join('\n')); await browser.close();
 })();

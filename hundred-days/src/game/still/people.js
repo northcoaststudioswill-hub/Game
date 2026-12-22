@@ -50,7 +50,7 @@ export class People {
   _lamp() {
     const c = this.c('bastien'), S = this.S, st = this.still; if (!c || c.stopped || S.lamp || !st.taken('north')) return;
     S.lamp = 1; if (S.told.bastien || this.G.stories.state.edge?.done) return;
-    this.catch(c, new THREE.Vector3(0.7, 0, -33.5), Math.PI, 'at the last lamp, up the north street');
+    this.catch(c, new THREE.Vector3(0.9, 0, -41.2), Math.PI, 'at the last lamp, up the north street');
   }
 
   /* ------------------------------------------------------------ caught, and out again */
