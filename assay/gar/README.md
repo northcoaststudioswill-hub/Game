@@ -582,6 +582,12 @@ Looks only; no words changed. The cuts and who wears which are OURS.
 - **Grime (`grime` in `src/world/before.js`)** is soft stains, not rectangles, and each stone has its own shade. It draws on the shared `rnd()` exactly as
   often as before, because the sets are laid out from the same sequence: keep it so.
 
+- **The ranks, again (`src/char/ranks.js`).** The figures at the back of a crowd had one knee grown into the other and no gilt. `sift` now gathers only
+  corners that go with the same bone, makes each new corner at the middle of what it gathered (on the edge, where a plate has one), and hands the
+  shader the distance to that edge for the gilt band. Same number of triangles. Eyes and a mouth are small painted shapes.
+- **Shadows under them.** On a phone nobody in a crowd casts one, and they hung over the ground. `lay` paints one soft shape for each, away from
+  the sun and along the slope, in one call (`also` gives it the full bodies in front). At the Pinning the inner row on each side are full bodies.
+
 ### Less work for the same picture
 Measured at phone quality; nothing here is meant to be seen.
 

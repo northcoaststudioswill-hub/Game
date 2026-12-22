@@ -2390,7 +2390,7 @@ function buildCrowd() {
 // the ranks behind them (char/ranks.js): each figure is a cadet of the crowd, stood in a pose and gathered into one still body
 let RANKS = null;
 function buildRanks() {
-  buildCrowd(); if (RANKS || !CROWD.v.length || !CROWD.t.length) return; const figs = {}, cell = qName === 'mobile' ? 0.037 : 0.028;
+  buildCrowd(); if (RANKS || !CROWD.v.length || !CROWD.t.length) return; const figs = {}, cell = qName === 'mobile' ? 0.0405 : 0.028;
   for (const [key, list] of [['v', CROWD.v], ['t', CROWD.t]]) for (const [j, q] of list.slice(0, 2).entries()) {
     const was = q.c.root.visible; q.c.root.visible = true; const parts = sift(q.c, { skip: q.c.sockets.blade?.group, cell }), Ps = posesFor(q.c), take = (k, pose) => { q.an.override = pose; q.an.force = true; q.an.replant?.(); q.an.update(1 / 60); q.an.update(1 / 60); figs[k] = figure(q.c, parts); };
     q.c.root.position.set(0, -50, 0); q.c.root.rotation.set(0, 0, 0); q.an.rig.ground = () => -50;
@@ -2399,11 +2399,16 @@ function buildRanks() {
     if (key === 't' && !j) for (let i = 0; i < 4; i++) take('tw' + i, { ...runPose(q.c.def, i / 4, 1.5), spine: [7, 0, 0], neck: [-2, 0, 0], head: [-3, 0, 0], R: handAt([-0.2, -0.5, [0.18, 0, -0.18, 0][i]], [0.05, -1, 0.3], [1, 0, 0], [-0.4, 0, -0.9]), L: handAt([0.2, -0.5, [-0.18, 0, 0.18, 0][i]], [-0.05, -1, 0.3], [-1, 0, 0], [0.4, 0, -0.9]), gripR: 0.5, gripL: 0.5 });
     q.an.override = q.pose; q.c.root.visible = was;
   }
-  RANKS = makeRanks(scene, figs, { max: 80, shadows: qName !== 'mobile', height: (x, z) => G.world.height(x, z) });
+  RANKS = makeRanks(scene, figs, { max: 80, shadows: qName !== 'mobile', height: (x, z) => G.world.height(x, z),
+    sun: () => { const l = G.world.light; return { x: l.sunDir.x, y: l.sunDir.y, z: l.sunDir.z, I: l.sun.intensity }; },
+    also: () => qName === 'mobile' ? [...CROWD.v, ...CROWD.t].filter(q => q.c.root.visible).map(q => q.c.root.position) : [],   /* the full bodies in front of them, which throw none of their own on a phone */
+    room: (x, z, dx, dz, L) => G.world.inside === 'keep' ? Math.min(L, ((dx > 0 ? KEEP.x + KEEP.hw + 1.0 - x : x - KEEP.x + KEEP.hw + 1.0)) / Math.max(0.01, Math.abs(dx))) : L });   /* up on the keep a shadow stops at the wall */
 }
 // somewhere a person can stand: out of the water, and not in a tent or a tree
 const dry = (x, z, pad = 0.36) => G.world.inside ? G.world.walkable(x, z) : G.world.waterDepth(x, z) < 0.02 && !G.world.blockers.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + pad);
 const rankOf = (team, i, up) => ({ k: team + (up && i % 4 ? 'r' + (i % 2) : (i * 7 + (i >> 2)) % 4), s: 0.95 + ((i * 37) % 11) * 0.009, w: 0.97 + ((i * 13) % 7) * 0.01, shade: 0.82 + ((i * 29) % 9) * 0.03, ph: ((i * 61) % 97) / 97, lift: up ? 5.2 : 0 });
+// one of the full bodies of the crowd, stood somewhere
+const stood = (q, x, z, yaw) => { q.c.root.visible = true; q.c.root.position.set(x, G.world.height(x, z), z); q.c.root.rotation.y = yaw; q.an.override = q.pose; q.an.force = true; q.an.replant?.(); q.an.update(1 / 60); q.an.update(1 / 60); };
 // Called out behind him: n of them in ranks at his back (or anywhere `at` says), facing `yaw`. The first few are the full bodies
 function muster({ n = 70, teal = 0.43, at = G.kael.pos, yaw = G.kael.facing, near = 2.6, wide = 11, gap = 0, up = false, front = true, face = null, ok = null } = {}) {
   buildRanks(); if (!RANKS) return; const fx = Math.sin(yaw), fz = Math.cos(yaw), sx = fz, sz = -fx, out = [], use = { v: 0, t: 0 }; let made = 0;
@@ -2412,7 +2417,7 @@ function muster({ n = 70, teal = 0.43, at = G.kael.pos, yaw = G.kael.facing, nea
       const h = Math.sin(r * 12.9 + c * 78.2) * 43758.5, j = h - Math.floor(h), u = (c - cols / 2) * 1.02 + (r % 2) * 0.5 + (j - 0.5) * 0.34, b = near + r * 1.12 + Math.abs(u) * 0.05 + ((j * 7) % 1) * 0.3;
       if (gap && Math.abs(u) < gap) continue; const x = at.x - fx * b + sx * u, z = at.z - fz * b + sz * u; if (!dry(x, z) || (ok && !ok(x, z))) continue;
       const team = ((made * 0.618) % 1) < teal ? 't' : 'v', way = (face ? Math.atan2(face.x - x, face.z - z) : yaw) + (j - 0.5) * 0.3, q = front && !up && r < 2 && CROWD[team][use[team]]; made++;
-      if (q) { use[team]++; q.c.root.visible = true; q.c.root.position.set(x, G.world.height(x, z), z); q.c.root.rotation.y = way; q.an.override = q.pose; q.an.force = true; q.an.replant?.(); q.an.update(1 / 60); q.an.update(1 / 60); q.c.root.visible = true; continue; }
+      if (q) { use[team]++; stood(q, x, z, way); continue; }
       out.push({ ...rankOf(team, made, up), x, z, yaw: way });
     } }
   for (const key of ['v', 't']) for (let k = use[key]; k < CROWD[key].length; k++) CROWD[key][k].c.root.visible = false;
@@ -3705,7 +3710,9 @@ async function pinOut(B, F) {
   F.lift = 0; F.air = false; F.vy = 0; F.state = 'cine'; F.action = null; F.vel.set(0, 0, 0); F.anim.stop(0.05); F.poses = F.poses || posesFor(F.c); F.anim.override = F.poses.kneel; F.anim.force = true; F.place(); F.anim.replant();
   K.lift = 0; K.air = false; K.hover = false; K.vy = 0; K.place();
   // "in front of everyone": both Houses down the two sides of the yard, turned to it
-  buildRanks(); if (RANKS) { const all = []; for (const s of [-1, 1]) for (let r = 0; r < 2; r++) for (let c = 0; c < 8; c++) { const x = KEEP.x + s * (KEEP.hw - 0.35 - r * 0.85), z = KEEP.z - KEEP.hd + 1.0 + c * 0.88 + r * 0.4 + ((c * 7 + r) % 3) * 0.07; if (Math.hypot(x - K.pos.x, z - K.pos.z) < 1.7 || (s < 0 && Math.abs(z - KEEP.z + 1.6) < 1.35) || Math.hypot(x - F.pos.x, z - F.pos.z) < 1.5) continue; all.push({ ...rankOf(s < 0 ? 't' : 'v', all.length + 1), x, z, yaw: Math.atan2(KEEP.x - x, (K.pos.z - z) * 0.5) }); } RANKS.set(all, G.t); }
+  buildRanks(); if (RANKS) { const all = [], use = { v: 0, t: 0 }; for (const s of [-1, 1]) for (let r = 0; r < 2; r++) for (let c = 0; c < 8; c++) { const x = KEEP.x + s * (KEEP.hw - 0.35 - r * 0.85), z = KEEP.z - KEEP.hd + 1.0 + c * 0.88 + r * 0.4 + ((c * 7 + r) % 3) * 0.07; if (Math.hypot(x - K.pos.x, z - K.pos.z) < 1.7 || (s < 0 && Math.abs(z - KEEP.z + 1.6) < 1.35) || Math.hypot(x - F.pos.x, z - F.pos.z) < 1.5) continue; const t = s < 0 ? 't' : 'v', yaw = Math.atan2(KEEP.x - x, (K.pos.z - z) * 0.5), q = r === 1 && CROWD[t][use[t]];   /* the inner row, which the lens comes near, are whole people as far as there are any */
+    if (q) { use[t]++; stood(q, x, z, yaw); } else all.push({ ...rankOf(t, all.length + 1), x, z, yaw }); }
+    for (const t of ['v', 't']) for (let k = use[t]; k < CROWD[t].length; k++) CROWD[t][k].c.root.visible = false; RANKS.set(all, G.t); }
   const line = async (i, dt = 3.2) => { const T = readT(B.outro[i], dt); ui.caption(B.outro[i], T); await wait(T); };
   { const look = F.pos.clone().lerp(K.pos, 0.35).setY(F.pos.y + 0.9), a = F.pos.clone().sub(K.pos).setY(0).normalize(), s = new THREE.Vector3(a.z, 0, -a.x);
     const at = (b, w, h) => [look.x - a.x * b + s.x * w, look.y + h, look.z - a.z * b + s.z * w];
