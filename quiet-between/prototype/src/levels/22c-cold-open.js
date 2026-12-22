@@ -29,7 +29,7 @@ if (CO) {
   // ---------------------------------------------------------------- the place
   // something to stand behind: the blocker is a plain box, what's drawn in it comes from the kit (22c-cold-open-kit.js)
   const solid = (w, h, d, x, z, kind, yaw = 0) => { const b = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }; if (h < 1.36) b.y1 = h; blockers.push(b); covers.push([b.x0, b.x1, b.z0, b.z1, h]); if (kind === 'crate') box(w, h, d, M.crate, x, h / 2, z, level).rotation.y = yaw; else K.prop(kind, w, h, d, x, z, yaw); };
-  const scrap = (n, x0, x1, z0, z1) => { const g = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .06, 1), hullM, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const scrap = (n, x0, x1, z0, z1) => { const g = new THREE.InstancedMesh(K.at(K.plate(1, 1, .07, .75, .05), 0, 0, 0, -Math.PI / 2), hullM, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     for (let i = 0; i < n; i++) { const s = rnd(.15, .7); m4.compose(new THREE.Vector3(rnd(x0, x1), .03, rnd(z0, z1)), q.setFromEuler(e.set(rnd(-.2, .2), rnd(0, 6), rnd(-.2, .2))), new THREE.Vector3(s, 1, s * rnd(.4, 1.6))); g.setMatrixAt(i, m4); } g.receiveShadow = true; scene.add(g); };
   scrap(26, -8, 8, -11, 5); scrap(30, -4, 4, -34, -12); scrap(46, -14, 14, -61, -35); scrap(24, -11, 11, -97, -75); scrap(16, -3.2, 3.2, -73, -57);
   // the shelf: somebody else's camp, half struck
