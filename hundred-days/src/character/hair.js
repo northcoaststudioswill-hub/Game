@@ -12,7 +12,7 @@ import { METAL_COLORS } from './materials.js';
 import { makeRng } from '../core/rng.js';
 import { PI, gs, sst, mix, clamp, base, surface, outward, jawY, solveU } from './headform.js';
 
-const A = new THREE.Vector3(), B = new THREE.Vector3(), T = new THREE.Vector3(), NN = new THREE.Vector3(), S = new THREE.Vector3();
+const A = new THREE.Vector3(), B = new THREE.Vector3(), T = new THREE.Vector3(), NN = new THREE.Vector3();
 const dirOf = (u, Y) => { const r = Math.sqrt(Math.max(0, 1 - Y * Y)); return new THREE.Vector3(r * Math.sin(u), Y, r * Math.cos(u)); };
 const slerp = (a, b, t) => { const c = clamp(a.dot(b), -1, 1), o = Math.acos(c); if (o < 1e-3) return a.clone(); const s = Math.sin(o); return a.clone().multiplyScalar(Math.sin((1 - t) * o) / s).addScaledVector(b, Math.sin(t * o) / s); };
 
@@ -58,7 +58,7 @@ class Comb {
     const row = nu + 1;
     for (let j = 0; j <= nv; j++) for (let i = 0; i < nu; i++) { const a = j * row + i; idx.push(a, a + 1, a + row, a + 1, a + row + 1, a + row); }
     this.emit(pos, uv, idx, this.shade(k), nu);
-    void L;
+
   }
   emit(pos, uv, idx, color, closed = 0, tag = 'hair') {
     const g = new THREE.BufferGeometry();
@@ -274,4 +274,4 @@ export function buildHair(pb, L, dna) {
   if (hat === 'shawl' || hat === 'turban' || hat === 'kerchief' || hat === 'bonnet') { if (style !== 'none' && style !== 'receding' && hat !== 'turban') { const e = hairline(0.52, 0.1, -0.3, 0.36); c.cap(e, () => 0.03, { k: 0.75 }); c.run(9, (q) => { const u = mix(-1.15, 1.15, q); return [c.path([0.2, 0.97], [u, e(u) - 0.02], (t) => 0.035 + 0.05 * t), 0.26, 0.05, { root: 0.6, tip: 0.3 }]; }); } } else STYLES[style](c);
   BEARDS[dna.hair.beard]?.(c);
 }
-void S;
+

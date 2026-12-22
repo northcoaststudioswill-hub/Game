@@ -8,8 +8,8 @@ import { makeRng } from '../core/rng.js';
 
 /** Glazes: the porcelain's own colour. */
 export const GLAZE = {
-  chalk: '#ebe5da', ivory: '#ead9c2', rose: '#e8c8b6', sand: '#dbbb95', honey: '#c99c72', tea: '#b98860', clay: '#b57752',
-  umber: '#93644a', walnut: '#744c38', ebony: '#553a30', celadon: '#c3cdb9', ash: '#c4bfb6', moon: '#dfe2e3',
+  chalk: '#ded7ca', ivory: '#dfcbb0', rose: '#dfbca8', sand: '#d0ab82', honey: '#c99c72', tea: '#b98860', clay: '#b57752',
+  umber: '#93644a', walnut: '#744c38', ebony: '#553a30', celadon: '#c3cdb9', ash: '#bdb7ad', moon: '#d3d8da',
 };
 const HAIR = { ink: '#1d191c', jet: '#26282e', walnut: '#3e2a20', chestnut: '#6b3f27', copper: '#a2512b', straw: '#c69a58', flax: '#dcc08c', ash: '#8b8580', silver: '#b9bcc0', snow: '#e9e6de', plum: '#4a2c3e', slate: '#46525e' };
 
@@ -100,6 +100,7 @@ export function castHead(d, type, seed) {
     d.outfit = d.outfit.filter((g) => !WORN.has(g.type)).concat(c.w || []);
     fin.blush = 0.15 + 0.5 * c.r;
   } else {
+    if (d.eyes.iris === '#c75a4f') d.eyes.iris = '#b0703a'; // red glass reads as menace on a whole face
     const w = WARDROBE[type] || WARDROBE.worker, fem = r.next(), old = d.persona.age;
     // presentation runs along a line, not in two boxes; the ends are just easier to read
     f.ridge = Math.max(0, 0.75 - fem * 0.75 + r.range(-0.12, 0.12)); f.jaw *= 1.12 - 0.22 * fem; f.lips = 0.65 + 0.6 * fem * r.next() + 0.3 * r.next();

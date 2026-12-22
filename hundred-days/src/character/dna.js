@@ -194,8 +194,8 @@ export const PRESETS = {
   ilse: sanitizeDNA({
     id: 'ilse', name: 'Ilse Varrow', role: 'Courier of the Commons', seed: 1117,
     body: { height: 1.71, build: 0.08, shoulders: 0.9, torso: 1.04, arms: 1.03, legs: 1.06, hands: 0.92, head: 0.98, hips: 0.95, posture: 0.25 },
-    face: { width: 0.92, length: 1.04, jaw: 0.82, chin: 0.9, cheek: 0.75, eyeSize: 1.12, eyeSpacing: 1.02, browHeight: 0.3, nose: 0.9, mouth: 0.95, fullness: 0.42, ridge: 0.12, lips: 1.08, noseWidth: 0.82, noseShape: -0.35, eyeTilt: 0.3, hood: 0.05, lash: 0.65, browThick: 0.75, browArch: 0.6, cleft: 0 },
-    finish: { porcelain: '#eddccb', gloss: 0.75, metal: 'copper', frame: '#3b2f2a', paint: 'tears', paintColor: '#355a8f', blush: 0.4, lip: '#b0605c', brow: '#2b211d', cracks: 0.1, repairs: 'gold' },
+    face: { width: 0.92, length: 1.04, jaw: 0.82, chin: 0.9, cheek: 0.75, eyeSize: 1.12, eyeSpacing: 1.02, browHeight: 0.3, nose: 0.9, mouth: 0.95, fullness: 0.42, ridge: 0.12, lips: 1.08, noseWidth: 0.82, noseShape: -0.35, eyeTilt: 0.3, hood: 0.22, lash: 0.65, browThick: 0.75, browArch: 0.6, cleft: 0 },
+    finish: { porcelain: '#e4d0bc', gloss: 0.75, metal: 'copper', frame: '#3b2f2a', paint: 'tears', paintColor: '#355a8f', blush: 0.4, lip: '#b0605c', brow: '#2b211d', cracks: 0.1, repairs: 'gold' },
     eyes: { iris: '#5ab0d6' },
     hair: { style: 'bob', color: '#22191a' },
     outfit: [

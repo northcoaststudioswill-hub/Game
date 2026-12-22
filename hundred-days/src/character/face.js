@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { sphere, cyl, torus, xf, DETAIL } from './geom.js';
 import { METAL_COLORS, eyeMaterial, faceMaterial } from './materials.js';
-import { PI, gs, sst, mix, clamp, layout, base, surface, solveU, jawY, seamY, mouthY, lipUp, lipDn, morphAt, outward, MORPHS } from './headform.js';
+import { PI, gs, sst, mix, clamp, layout, base, surface, solveU, jawY, seamY, lipUp, lipDn, morphAt, outward, MORPHS } from './headform.js';
 import { paintFace, faceUV, eyeOutline, BLANK } from './facepaint.js';
 import { buildHair, earsHidden } from './hair.js';
 import { hatLine } from './headwear.js';
@@ -270,7 +270,6 @@ function buildLids(S, L, eye, sd, s, P, fin) {
     }
     S.strip(fr, upper); S.strip(fr, !upper);
   }
-  void P;
 }
 
 function skinTo(g, bone, headWorld) {
@@ -412,4 +411,3 @@ export function buildHead(pb, rig, dna) {
   buildHair(pb, L, dna);
   return { meshes, faceMaterial: mat, eyeMaterial: eMat, layout: L };
 }
-void mouthY;
