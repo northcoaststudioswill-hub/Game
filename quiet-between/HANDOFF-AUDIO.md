@@ -4,7 +4,7 @@
 
 **What the owner asked for:** "just from the beginning through this first mission, use my 11 Labs API, and add some sound effects and Tender's voice. I have her voice in my 11 Labs."
 
-**Where it stands:** generated, built and checked on the branch; **not published**. All 87 lines, 10 grunts and 32 sounds (64 takes) are in `prototype/assets/audio/`, 161 files. Tender is the account voice named **"Ittt"** (`tdrg1lt33518PcJmUFXG`), chosen by the owner, who heard the three flight lines and approved her. The rest was checked by measurement and speech recognition (every line says its words, no direction tag is read out), but **nobody has listened to it yet**. Left: the owner listens, redo what they don't like, publish on "push". The steps below are how it was made.
+**Where it stands:** generated, built, checked and **published** (22 Dec, Version 17). All 87 lines, 10 grunts and 32 sounds (64 takes) are in `prototype/assets/audio/`, 161 files. Tender is the account voice named **"Ittt"** (`tdrg1lt33518PcJmUFXG`), chosen by the owner, who heard the three flight lines and approved her. The rest was checked by measurement and speech recognition (every line says its words, no direction tag is read out), but **nobody has listened to it yet**. Left: the owner listens, redo what they don't like, publish on "push". The steps below are how it was made.
 
 **Since then: Chapter One too** (22 Dec, same voice): 56 more lines and 15 sounds (27 takes), 244 files in all, about 9 MB. Same state: checked by speech recognition, not yet listened to, not published. Its sounds are wired up in `src/levels/06d-the-ox-sound.js`.
 
@@ -63,7 +63,7 @@ node tests/phone-suite.cjs 8766 coldopen           # 29 checks
 ```
 
 ## Publishing (only on "push")
-The live game is https://claude.ai/artifact/MYVZcjgpepwGVpAFdTwQs5 (Version 15, shared with anyone who has the link). It does **not** have the new look, crew, skiff or storm sound yet; those are on the branch. Publish everything in `web/dist` to that same artifact, `audio/` included (about 186 files; one call takes 256), and remove the old `assets/*` files it no longer uses.
+The live game is https://claude.ai/artifact/MYVZcjgpepwGVpAFdTwQs5 (shared with anyone who has the link). Version 17 has all of this branch: the recorded audio, the new look, the crew, the skiff and the storm. Publish everything in `web/dist` to that same artifact, `audio/` included (about 186 files; one call takes 256), and remove the old `assets/*` files it no longer uses.
 
 ## House rules
 - Follow `LORE-BIBLE.md`. Never invent Tender's first name. She has no counting habit: her motif is "hands, clip, breath".
