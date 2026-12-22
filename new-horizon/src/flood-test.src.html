@@ -10971,41 +10971,112 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     cine('adrift', null, [E], function () { if (R.dead) { WO.end = { kind: 'cold', h1: R.h1, text: R.text }; blackout0wo(); } else showResult('ashore', { way: R }); });
     G.cine.dur = R.kind === 'hauled' ? 10.5 : 9.5; G.cine.res = R; if (R.side) G.cine.side = R.side; $('cineLine').textContent = R.line;
   }
+  // (agent/seashots) These four shots were reshot. What was wrong before: the sea shader heaves the surface by nearly two
+  // metres, and Ezra, the hatch cover and the boat sat at the flat mean level, so in a trough he stood out to his shoes
+  // and on a crest he was gone. Now everything in the shot rides the same swell the shader draws (woSeaH is the shader's
+  // sum of waves, on the page), he is upright with his head and shoulders out and the opaque surface hides the rest, the
+  // camera stays close and rides with him, and each ending has its own pose. Cutscene-only things: an open boat, a hatch
+  // cover, eight planks in one instanced draw. No lights, no passes. Outcome and end sheet are untouched.
+  var WSEA = [[0.9439, 0.3304, 0.11, 1.1, 1.1], [-0.3714, 0.9285, 0.19, 1.7, 0.55], [0.7526, -0.6585, 0.37, 2.6, 0.22], [-0.9806, -0.1961, 0.73, 3.9, 0.08]];
+  function woSeaH(x, z, ah) {
+    var t = SEA_T.value + (ah || 0), h = 0, i, w; for (i = 0; i < 4; i++) { w = WSEA[i]; h += w[4] * Math.sin((x * w[0] + z * w[1]) * w[2] + t * w[3]); }
+    var cv = OUT.U.uCalm ? OUT.U.uCalm.value : 0; if (cv) { var hd = Math.max(Math.max(-1 - x, x - 97.5), Math.max(-0.6 - z, z - 20.6)), s = Math.max(0, Math.min(1, hd / 26)); h *= 1 - cv * 0.9 * (1 - s * s * (3 - 2 * s)); }
+    return sea.position.y + h;
+  }
+  // a floating thing: on the surface at (x, z), turned by yaw, tipped to the slope of the water under it (k: how much)
+  function woFloat(g, x, z, ah, lift, yaw, k, e) {
+    e = e || 0.6; var c = Math.cos(yaw), s = Math.sin(yaw), hx = woSeaH(x + c * e, z - s * e, ah) - woSeaH(x - c * e, z + s * e, ah), hz = woSeaH(x + s * e, z + c * e, ah) - woSeaH(x - s * e, z - c * e, ah);
+    g.position.set(x, woSeaH(x, z, ah) + lift, z); g.rotation.order = 'YXZ'; g.rotation.set(-Math.atan2(hz, 2 * e) * k, yaw, Math.atan2(hx, 2 * e) * k);
+  }
+  function woBoatMake() {
+    var g = new THREE.Group(), W = 0x9C9686, B = 0x6B4A2E; // waterline at y = 0; gunwale top at 0.46; she is open, 4.4 by 1.5
+    box(g, -2.1, -0.66, 2.1, 0.66, -0.32, 0.1, 0x7E7460); box(g, -2.2, -0.75, 2.2, -0.66, -0.34, 0.8, W); box(g, -2.2, 0.66, 2.2, 0.75, -0.34, 0.8, W); box(g, -2.2, -0.66, -2.1, 0.66, -0.34, 0.8, W); box(g, 2.1, -0.66, 2.2, 0.66, -0.34, 0.8, W);
+    box(g, -1.25, -0.66, -0.97, 0.66, 0.1, 0.05, B); box(g, 0.95, -0.66, 1.23, 0.66, 0.1, 0.05, B); box(g, -2.24, -0.79, 2.24, -0.72, 0.36, 0.08, B); box(g, -2.24, 0.72, 2.24, 0.79, 0.36, 0.08, B);
+    box(g, 1.99, -0.02, 2.03, 0.02, 0.46, 0.62, 0x2A2A2A); var l = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color: 0xE8A858, fog: false })); l.scale.set(0.1, 0.13, 0.1); l.position.set(2.01, 1.14, 0); g.add(l);
+    return g;
+  }
+  var woV = new THREE.Vector3(), woV2 = new THREE.Vector3(), woV3 = new THREE.Vector3(), woM4 = new THREE.Matrix4(), woQ = new THREE.Quaternion(), woE = new THREE.Euler(0, 0, 0, 'YXZ'), woS1 = new THREE.Vector3(1, 1, 1);
+  var WO_FLOT = [[5.5, -0.5, 1.5, 0.3, 0.4], [8, 0.35, 2.2, 0.22, 1.9], [11, -0.2, 1.1, 0.5, 2.6], [6.5, 0.9, 0.7, 0.7, 0.9], [14, 0.1, 2.6, 0.25, 0.2], [9.5, -0.9, 1.6, 0.2, 1.2], [17, -0.45, 1.2, 1.0, 2.2], [4.2, 0.6, 0.9, 0.16, 3.0]];
   function woCine(dt) {
-    var C = G.cine, E = G.ezra, m = E.m, R = C.res, T = (C.t += dt), sea = OUT.seaY, i;
+    var C = G.cine, E = G.ezra, m = E.m, R = C.res, T = (C.t += dt), K = R.kind, i;
     if (!C.w) {
       ORDER.forEach(function (k) { DECKS[k].group.visible = k === 'A'; }); C.sunk = pivot.position.y < -2 || !!WO.pl;
       C.w = new THREE.Vector3(Math.max(14, Math.min(78, E.x)), 0, 10 + C.side * (C.sunk ? 15 : 17)); if (m.rd) { try { NH_RIG.ragdollEnd(m); } catch (er) {} m.rd = null; } E.gettingUp = false; E.fallT = 0; if (m.ring) m.ring.visible = false;
       scene.attach(m.root); m.root.visible = true; m.root.rotation.set(0, 0, 0); m.root.scale.setScalar(1); scene.fog.near = 25; scene.fog.far = 280;
-      C.rise = R.via === 'free' ? 0 : 1.7; if (C.rise) $('under').style.opacity = 0.85;
-      if (R.kind === 'hauled') { if (!WO.boat) { WO.boat = BOATS[0].mesh.clone(); WO.boat.traverse(function (o) { if (o.isMesh && o.geometry && o.geometry.type === 'CylinderGeometry') o.visible = false; }); } scene.add(WO.boat); WO.boat.visible = true; WO.boat.rotation.set(0, 0, 0); var hm = R.by && R.by.m; if (hm) { scene.attach(hm.root); hm.root.visible = true; hm.root.rotation.set(0, 0, 0); } }
+      C.rise = R.via === 'free' ? 0 : 1.7; if (C.rise) $('under').style.opacity = 0.85; C.pt = 0; C.st = null;
+      if (K === 'hauled') { if (!WO.boat2) WO.boat2 = woBoatMake(); scene.add(WO.boat2); WO.boat2.visible = true; var hm = R.by && R.by.m; if (hm) { if (hm.rd) { try { NH_RIG.ragdollEnd(hm); } catch (er) {} hm.rd = null; } WO.boat2.add(hm.root); hm.root.visible = true; hm.root.rotation.set(0, 0, 0); hm.fig.position.set(0, 0, 0); if (hm.ring) hm.ring.visible = false; }
+        C.bi = Math.max(0, +(((R.by && R.by.how || '').match(/Lifeboat (\d)/) || [0, 1])[1]) - 1); }
       SEA_HOLE.value = 0; // the sea is whole out here (a new game puts the cut-out back)
-      C.raft = R.kind === 'cling' || (R.dead && R.wreck && !R.turn);
+      C.raft = K === 'cling' || (R.dead && R.wreck && !R.turn);
       if (C.raft) { if (!WO.raft) { WO.raft = new THREE.Group(); box(WO.raft, -0.85, -0.55, 0.85, 0.55, -0.05, 0.11, 0x6A4A2C, true); box(WO.raft, -0.85, -0.5, -0.7, 0.5, 0.06, 0.05, 0x4A3220, true); box(WO.raft, 0.7, -0.5, 0.85, 0.5, 0.06, 0.05, 0x4A3220, true); box(WO.raft, -0.1, -0.5, 0.1, 0.5, 0.06, 0.05, 0x4A3220, true); } scene.add(WO.raft); WO.raft.visible = true; }
+      C.flot = !!R.wreck; if (C.flot) { if (!WO.flot) { WO.flot = new THREE.InstancedMesh(BOX, mat(0x5A4028), WO_FLOT.length); WO.flot.frustumCulled = false; } scene.add(WO.flot); WO.flot.visible = true; }
+      // a boat that turned back too late: its lamp, coming on, and not there in time
+      C.late = R.dead && R.turn;
     }
     hullTick(G.t);
-    var up = C.rise ? Math.min(1, T / C.rise) : 1, under = up < 1, bob = Math.sin(T * 1.3) * 0.07, px = C.w.x, pz = C.w.z, o = C.side;
-    var slip = R.dead ? Math.max(0, T - 5.4) : 0, lift = R.kind === 'hauled' ? Math.max(0, Math.min(1, (T - 7.6) / 1.6)) : 0, hold = C.raft ? (T > 3.4 ? 1 : 0) : 0;
-    // he floats: the sea is drawn without depth, so a man hanging upright in it would show to his shoes. On his back when
-    // he is alone, on his front over the hatch cover, upright only while he is still coming up
-    var lay = under ? 0 : C.rise ? Math.min(1, (T - C.rise) / 1.3) : 1, lk = lay * lay * (3 - 2 * lay), prone = C.raft ? hold : 0, th = lk * 1.47;
-    var py = (sea - 1.36) * (1 - lk) + (sea + (prone > 0.5 ? 0.12 : 0.04)) * lk + bob - (1 - up) * (1 - up) * 2.6 - slip * 0.12 + lift * 0.6, rz0 = pz - o * 0.85 * lk;
-    try { NH_PEOPLE.snap(m); } catch (er) {} m.fig.position.set(0, 0, 0); m.fig.rotation.set(0, 0, 0);
-    m.root.position.set(px + lift * 0.9, py, rz0); m.fig.rotation.y = (prone > 0.5) === (o > 0) ? 0 : Math.PI; m.fig.rotation.x = o * th;
-    var tr = (R.dead ? Math.max(0, 1 - Math.max(0, T - 3.6) / 2.2) : 1) * (1 - lift), sw = Math.sin(T * (under ? 7 : 2.2));
-    if (prone > 0.5) { m.armL.rotation.x = m.armR.rotation.x = -2.75 + (R.dead ? slip * 0.5 : 0); m.armL.rotation.z = -0.2; m.armR.rotation.z = 0.2; }
-    else { m.armL.rotation.x = (-1.25 * (1 - lk) + sw * 0.5) * tr - lift * 2.4; m.armR.rotation.x = (-1.25 * (1 - lk) - sw * 0.5) * tr - lift * 2.4; m.armL.rotation.z = -(0.6 + lk * 0.7) * (0.4 + 0.6 * tr); m.armR.rotation.z = (0.6 + lk * 0.7) * (0.4 + 0.6 * tr); }
-    if (C.raft && WO.raft) { var drift = Math.max(0, 1 - T / 3.6), rz = rz0 + o * (2.15 + drift * drift * 5) + (R.dead ? slip * 0.6 : 0); WO.raft.position.set(px + drift * 2.2, sea + 0.06 + bob, rz); WO.raft.rotation.set(Math.sin(T * 1.1) * 0.05, 1.57 + drift * 1.4, Math.sin(T * 0.9) * 0.04); }
-    if (R.kind === 'hauled' && WO.boat) { var k = Math.max(0, Math.min(1, (T - 1.2) / 6)), e2 = 1 - (1 - k) * (1 - k), bx = px + 2.6 + (1 - e2) * 15, bz = pz + o * (0.3 + (1 - e2) * 5); WO.boat.position.set(bx, sea - 0.22 + Math.sin(T * 1.1) * 0.06, bz); WO.boat.rotation.z = Math.sin(T * 1.2) * 0.05;
-      var hm2 = R.by && R.by.m; if (hm2) { try { NH_PEOPLE.snap(hm2); } catch (er) {} hm2.root.position.set(bx - 1.5, sea - 0.5 + Math.sin(T * 1.1) * 0.06, bz); hm2.fig.rotation.y = -Math.PI / 2; hm2.fig.rotation.x = 0.45 * e2; hm2.armL.rotation.x = hm2.armR.rotation.x = -0.95 * e2; if (hm2.legL) { hm2.legL.rotation.x = hm2.legR.rotation.x = -1.3; hm2.kneeL.rotation.x = hm2.kneeR.rotation.x = 1.3; } } }
-    if (under) { cineV.set(px + 1.7, py + 1.15, pz + o * 1.5); cineL.set(px, py + 1.3, pz); if (!C.gasp && up > 0.93) { C.gasp = 1; gasp(); splash('A', px, pz, 20, 1.2); } }
-    else { var q = Math.min(1, (T - C.rise) / (C.dur - C.rise)), far = R.kind === 'alone' ? q * q * 16 : R.dead ? Math.max(0, T - 5.4) * 3.2 : q * 1.6, ang = (C.raft ? 0.22 : 0.75) + q * (C.raft ? 0.25 : 0.5);
-      cineV.set(px + Math.cos(ang) * (3.3 + far), sea + 0.5 + far * 0.42, pz + o * Math.sin(ang) * (3.3 + far)); cineL.set(px + (R.kind === 'hauled' ? 0.9 : 0), sea + 0.25, pz);
+    var ah = dt * 1.6, px = C.w.x, pz = C.w.z, o = C.side, up = C.rise ? Math.min(1, T / C.rise) : 1, under = up < 1, q = Math.max(0, Math.min(1, (T - C.rise) / (C.dur - C.rise)));
+    var S = function (a, b) { var x = Math.max(0, Math.min(1, (T - a) / (b - a))); return x * x * (3 - 2 * x); };
+    // ---- the plan for this ending. Angles are in the plane of the sea: 0 is along the ship, +1.57 is straight away from her.
+    // ang, d, ch: where the camera is round him, how far, how high over the water he is in. fa: the way he faces.
+    var nar = window.innerWidth / window.innerHeight < 0.8, look = 0.26, lx = 0, lz = 0, ride = 0.14, rate = 1, mixK = null, mixW = 0, mixO = null, hold = false, rx = px, rz = pz, liftY = 0, L = 0, slip = 0, ang, d, ch, fa;
+    if (K === 'hauled') { ang = 0.34 - 0.1 * q; d = 3.5 - 0.3 * q; ch = 0.7 + 0.25 * q; fa = (ang - 0.5) + (-1.5708 - (ang - 0.5)) * S(2.4, 4.2); L = S(7.0, 9.7); hold = T > 3.6 && T < 6.2; lz = -o * 0.3 * S(3, 6); look = 0.26 + 0.2 * S(4, 8); }
+    else if (K === 'cling') { ang = 0.8 + 0.2 * q; d = 2.9 - 0.3 * q; ch = 0.62 + 0.2 * q; fa = ang - 1.0; mixW = S(3.3, 4.7); mixK = 'cling'; mixO = { surf: 1.3 }; hold = T > 2.2 && T < 4.2; ride = 0.14 + 0.22 * mixW; lx = 0.3 * Math.cos(fa) * mixW; lz = 0.3 * o * Math.sin(fa) * mixW; look = 0.26 + 0.14 * mixW; }
+    else if (R.dead) { ang = (C.sunk ? 0.95 : 0.55) + 0.2 * q; slip = Math.max(0, T - 6.2); d = 2.4 + S(6.2, 9.5) * 0.8; ch = 0.5 + S(6.2, 9.5) * 0.7; fa = ang - 0.5; rate = 1 - 0.75 * S(1, 4.5); mixW = S(3.0, 5.0); mixK = 'cold'; mixO = { k: 1 }; hold = C.raft && T < 3.4; ride = 0.14 - slip * slip * 0.1; look = 0.26 - 0.2 * S(6.5, 9); }
+    else { ang = (C.sunk ? 0.95 : 0.5) + 0.3 * q; d = 2.5 + q * q * 2.8; ch = 0.55 + q * q * 1.2; fa = ang - 0.55 + 0.3 * Math.sin(T * 0.45); var slow = S(2, 8.5); rate = 1 - 0.5 * slow; ride = 0.14 - 0.05 * slow; }
+    if (nar) d *= K === 'hauled' ? 1.5 : 1.2; if (C.ang0 == null) C.ang0 = ang;
+    var fx = Math.cos(fa), fz = o * Math.sin(fa), yaw = Math.atan2(fx, fz);
+    // ---- the boat, and where its side is
+    var bt = WO.boat2, hm2 = K === 'hauled' && R.by && R.by.m, gy = 0;
+    if (K === 'hauled' && bt) { var e2 = 1 - Math.pow(1 - Math.max(0, Math.min(1, (T - 0.6) / 4.6)), 2), bx = px - 1.4 - (1 - e2) * 17, bz = pz - o * (1.32 + (1 - e2) * 2.5);
+      woFloat(bt, bx, bz, ah, 0, 0, 0.6, 1.2); bt.rotation.x += o * 0.1 * L + Math.sin(T * 1.3) * 0.03; bt.updateMatrixWorld(true); C.bx = bx; C.bz = bz; rz = pz - o * 0.5 * L; liftY = L * 0.45; }
+    // ---- Ezra: posed, then set so that his neck is the right height over the water where he is
+    var sy = woSeaH(rx, rz, ah), want = sy + ride + liftY - (1 - up) * (1 - up) * 2.6, ok = !!(m.N && m.rest && window.NH_ANIM && m.N.neck);
+    C.pt += dt * rate; m.fig.position.set(0, 0, 0); m.fig.rotation.set(0, yaw, 0); if (!ok || C.ry == null) C.ry = want - 1.3; m.root.position.set(rx, C.ry, rz);
+    if (ok) for (i = 0; i < 2; i++) { // twice: the second time his hands are placed with him at his true height
+      var pdt = i ? 1e-6 : dt * rate;
+      NH_ANIM.begin(m); NH_ANIM.act(m, 'swim', { speed: 0, surf: 1.3, hold: hold }, pdt, C.pt);
+      if (mixW > 0) NH_ANIM.actMix(m, mixK, mixO, mixW, pdt, C.pt);
+      if (K === 'cling' && mixW > 0) { var N = m.N; ['L', 'R'].forEach(function (sd, j) { var sg = j ? 1 : -1; N['shoulder' + sd].rotation.x += 0.55 * mixW; N['shoulder' + sd].rotation.z += sg * 0.12 * mixW; N['elbow' + sd].rotation.x += 0.2 * mixW; N['wrist' + sd].rotation.x = 0.35 * mixW; }); N.head.rotation.y = -0.5 * o * mixW; }
+      if (R.dead && slip > 0) { var N2 = m.N, sk = Math.min(1, slip / 2.2); N2.neck.rotation.x -= 0.3 * sk; N2.head.rotation.x -= 0.45 * sk; }
+      if (R.dead && mixW > 0) { m.N.pelvis.rotation.x -= 0.22 * mixW; m.N.neck.rotation.x -= 0.3 * mixW; m.N.head.rotation.x -= 0.2 * mixW; } // upright in the water, his face still out of it // his head goes back as he goes
+      if (K === 'hauled' && bt) { var hw = S(5.3, 6.1), hk = 0.2 * S(5.3, 6.3) + 0.3 * L; if (hw > 0) { var ex = rx - C.bx, cy = Math.cos(yaw);
+        woV.set(ex - 0.2 * cy, 0.5, o * 0.71); bt.localToWorld(woV); woV2.set(ex + 0.2 * cy, 0.5, o * 0.71); bt.localToWorld(woV2);
+        NH_ANIM.actMix(m, 'haul', { k: hk, wet: true, hl: [woV.x, woV.y, woV.z], hr: [woV2.x, woV2.y, woV2.z] }, hw, pdt, T); m.N.hipL.rotation.x -= 0.45 * L; m.N.hipR.rotation.x -= 0.45 * L; } }
+      NH_ANIM.end(m); m.root.updateWorldMatrix(true, true); m.N.neck.getWorldPosition(woV3); C.ry += want - woV3.y; m.root.position.y = C.ry;
+    }
+    m.root.updateWorldMatrix(true, true);
+    // ---- the one who hauls: on their knees at the side, leaning out and down for him, then rocking back with him
+    if (hm2 && bt) { hm2.root.position.set(1.45, 0, o * 0.16); hm2.fig.rotation.set(0, o > 0 ? 0 : Math.PI, 0);
+      if (hm2.N && hm2.rest && window.NH_ANIM) { var gk = S(6.2, 6.9), tl = null, tr = null; if (gk > 0 && ok) { m.N.elbowR.getWorldPosition(woV); m.N.elbowL.getWorldPosition(woV2); tl = [woV.x, woV.y, woV.z]; tr = [woV2.x, woV2.y, woV2.z]; }
+        NH_ANIM.begin(hm2); NH_ANIM.act(hm2, 'heave', { k: L, reach: S(4.4, 6.2), grip: gk, hl: tl, hr: tr, space: scene }, dt, T); NH_ANIM.end(hm2); } }
+    // ---- what floats: the hatch cover under his arms, planks from her decks
+    if (C.raft && WO.raft) { var drift = Math.max(0, 1 - T / 3.3), rd = 0.66 + drift * drift * 5 + (R.dead ? 0.45 + slip * 0.35 : 0), ra = fa - (R.dead ? 0.95 : 0), wx = rx + Math.cos(ra) * rd + drift * 1.2, wz = rz + o * Math.sin(ra) * rd;
+      woFloat(WO.raft, wx, wz, ah, 0.05 - 0.03 * (K === 'cling' ? mixW : 0), yaw + drift * 1.3, 0.8, 0.5); if (K === 'cling') WO.raft.rotation.x -= 0.1 * mixW; }
+    if (C.flot && WO.flot) { for (i = 0; i < WO_FLOT.length; i++) { var f = WO_FLOT[i], an = ang + Math.PI + f[1] * 0.75, qx = px + Math.cos(an) * f[0] + Math.sin(T * 0.2 + i) * 0.3, qz = pz + o * Math.sin(an) * f[0], e = 0.4;
+        woE.set(-Math.atan2(woSeaH(qx, qz + e, ah) - woSeaH(qx, qz - e, ah), 2 * e), f[4] + T * 0.05 * (i % 2 ? 1 : -1), Math.atan2(woSeaH(qx + e, qz, ah) - woSeaH(qx - e, qz, ah), 2 * e)); woQ.setFromEuler(woE);
+        woV.set(qx, woSeaH(qx, qz, ah) + 0.02, qz); woS1.set(f[2], 0.07, f[3]); woM4.compose(woV, woQ, woS1); WO.flot.setMatrixAt(i, woM4); } WO.flot.instanceMatrix.needsUpdate = true; }
+    // ---- camera: close, riding the swell with him, never under the water it stands in
+    if (under) { cineV.set(rx + 1.7, C.ry + 1.15, rz + o * 1.5); cineL.set(rx, C.ry + 1.3, rz); if (!C.gasp && up > 0.93) { C.gasp = 1; gasp(); splash('A', px, pz, 20, 1.2); } }
+    else { var cx = px + Math.cos(ang) * d, cz = pz + o * Math.sin(ang) * d, sy0 = woSeaH(px, pz, ah); cineV.set(cx, Math.max(sy0 + ch, woSeaH(cx, cz, ah) + 0.4), cz); cineL.set(px + lx, sy0 + look + liftY * 0.6, pz + lz);
       $('under').style.opacity = 0; if (!C.cough && T > C.rise + 0.5) { C.cough = 1; coughSnd(); } }
-    camera.position.copy(cineV); camera.lookAt(cineL);
+    camera.position.copy(cineV); camera.lookAt(cineL); camera.fov = nar ? 50 : 38; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); // a longer lens than the game's: he is the subject
+    // ---- what the shot is, in numbers (the playtest reads this): his head against the drawn sea, and where he is in frame
+    if (ok) { m.N.head.getWorldPosition(woV); var hy = woV.y + 0.1, hs = woSeaH(woV.x, woV.z, ah); woV2.set(woV.x, hy + 0.14, woV.z).project(camera); woV3.set(woV.x, hs, woV.z).project(camera); woV.y = hy; woV.project(camera);
+      C.st = { T: T, kind: K, dead: !!R.dead, under: under, head: hy - hs, top: hy + 0.14 - hs, nx: woV.x, ny: woV.y, nz: woV.z, frac: (woV2.y - woV3.y) / 2, dist: camera.position.distanceTo(m.root.position), camUp: camera.position.y - woSeaH(camera.position.x, camera.position.z, ah), boat: K === 'hauled', raft: !!C.raft, flot: !!C.flot, lift: L, lamps: C.lampN || 0, sunk: !!C.sunk }; }
     if (T > C.dur - 0.9) $('fade').style.opacity = 1;
-    if (T >= C.dur) { var d = C.done; G.cine = null; document.body.classList.remove('cine'); G.ents.concat([E]).forEach(function (e) { e.cineSeat = null; }); if (WO.boat) WO.boat.visible = false; if (WO.raft) WO.raft.visible = false; if (R.by && R.by.m) R.by.m.root.visible = false; setTimeout(function () { $('fade').style.opacity = 0; }, 400); d(); }
+    if (T >= C.dur) { var dn = C.done; WO.shot = C.st; G.cine = null; document.body.classList.remove('cine'); G.ents.concat([E]).forEach(function (e) { e.cineSeat = null; }); if (WO.boat2) WO.boat2.visible = false; if (WO.raft) WO.raft.visible = false; if (WO.flot) WO.flot.visible = false; if (R.by && R.by.m) { R.by.m.root.visible = false; if (R.by.m.root.parent === WO.boat2) WO.boat2.remove(R.by.m.root); } setTimeout(function () { $('fade').style.opacity = 0; }, 400); dn(); }
   }
+  // the lamps of the boats that got away, standing off in the dark (the sea's own code puts them out in a cutscene)
+  function woLamps(C) {
+    var pa = OUT.lamps.geometry.attributes.position.array, BV = OUT.U.uBoat.value, n = 0, R = C.res, px = C.w.x, pz = C.w.z, o = C.side, T = C.t, first = true;
+    for (var i = 0; i < 6; i++) { var b = BOATS[i], away = b && !b.failed && G.t > b.time + 8, x, y, z, pt = true;
+      if (R.kind === 'hauled' && i === C.bi && WO.boat2) { woV.set(2.01, 1.14, 0); WO.boat2.localToWorld(woV); x = woV.x; y = woV.y; z = woV.z; pt = false; }
+      else if (away) { var a = C.sunk ? (C.ang0 || 0.9) + Math.PI + (i - 2.5) * 0.2 : 3.1 - i * 0.035, r = 62 + (i * 37 % 6) * 12; if (C.late && first) { r = Math.max(28, 66 - T * 3.6); a = C.sunk ? (C.ang0 || 0.9) + Math.PI + 0.3 : 3.08; } first = false; x = px + Math.cos(a) * r; z = pz + o * Math.sin(a) * r; y = woSeaH(x, z) + 1.3; }
+      else { BV[i].w = 0; pa[i * 3 + 1] = -999; continue; }
+      BV[i].set(x, y, z, (pt ? 0.8 : 0.22) + (pt ? 0.2 : 0.05) * Math.sin(G.t * 5.3 + i + T * 4)); pa[i * 3] = x; pa[i * 3 + 1] = pt ? y : -999; pa[i * 3 + 2] = z; if (pt) n++; }
+    C.lampN = n; OUT.lamps.visible = n > 0; OUT.lamps.geometry.attributes.position.needsUpdate = true;
+  }
+  var woLook0 = lookTick; lookTick = function (subm, dt) { woLook0(subm, dt); if (G.cine && G.cine.kind === 'adrift' && G.cine.w) { try { woLamps(G.cine); } catch (er) {} } };
   var woCine0 = cineTick; cineTick = function (dt) { if (G.cine && G.cine.kind === 'adrift') return woCine(dt); woCine0(dt); };
   // ---- test hook: stage each ending. where(): what would happen if she went down now; ways(): what he could reach from here
   window.__ways = { WO: WO, on: function (v) { WO.on = v == null ? null : !!v; return woOn(); }, auto: function (v) { WO.auto = !!v; },
@@ -11014,6 +11085,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     where: function () { var P = woPlungeWhere(); return { via: P.via, dead: P.dead, kind: P.kind, pen: P.pen, text: P.text, line: P.line }; },
     sea: function (via, pen, P) { var R = woSea(via || 'free', pen || 0, P || { dk: G.ezra.deck, x: G.ezra.x, z: G.ezra.z }); return { kind: R.kind, dead: R.dead, text: R.text, by: R.by ? R.by.id : null, warm: R.warm, wreck: R.wreck }; },
     adrift: function (via, pen) { if (WO.g !== G) woReset(); woAdrift(woSea(via || 'free', pen || 0, { dk: G.ezra.deck, x: G.ezra.x, z: G.ezra.z, side: G.ezra.z < 10 ? -1 : 1 })); },
+    shot: function () { return G.cine && G.cine.kind === 'adrift' ? G.cine.st : WO.shot; }, seaH: function (x, z) { return woSeaH(x, z); },
     under: function () { if (WO.g !== G) woReset(); G.breath = 0; blackout(); }, plunge: function () { plunge(); }, step: function (secs) { var n = Math.round(secs * 20), i = 0; for (; i < n && G.running && !G.over && !G.cine && !G.climb; i++) update(0.05); return i / 20; },
     seal: function (dk, x0, z0, x1, z1) { blockRect(dk, x0, z0, x1, z1, 97); }, noAirs: function () { AIRS.forEach(function (a) { if (a.g.parent) a.g.parent.remove(a.g); }); AIRS = []; },
     bomb: function (dk, x, z) { var g = bombMesh(), b = { dk: dk, x: x, z: z, where: 'against the hull', well: null, g: g, t: G.t, found: false, gone: false, tickT: 0 }; g.position.set(x, 0, z); DECKS[dk].group.add(g); BOMBS.push(b); blowBomb(b); return b.gone; } };

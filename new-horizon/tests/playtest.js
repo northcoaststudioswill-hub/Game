@@ -1438,6 +1438,33 @@ const CHECKS = [
     const end = await p.waitForFunction(() => { const G = window.__G(); return G.over && G.cine && G.cine.kind === 'plunge'; }, null, { timeout: 20000 }).then(() => true).catch(() => false);
     if (!end) return 'the plunge did not come at 470 ' + J(await ev(() => { const G = window.__G(); return { t: G.t, over: G.over, cine: G.cine && G.cine.kind }; }));
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['sea shots: in each closing shot in the open sea his head is out of the drawn sea and he is the subject of the frame, the cold takes him under at the end, and each ends in its own sheet', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': '', 'nh.testBombs': '2' } }); await FLOOD.start(p);
+    const ev = (f, a) => p.evaluate(f, a), J = JSON.stringify;
+    const sheet = () => ev(() => { const r = document.getElementById('result'), s = document.getElementById('resultSheet'); return r.hidden ? null : s.querySelector('h1').textContent; });
+    // the shot at cutscene time T, by state: his head against the sea the shader draws there, and where he is in the frame
+    const at = (T) => ev((T) => { const G = window.__G(); if (!G.cine || G.cine.kind !== 'adrift') return null; G.cine.t = T - 0.1; window.__ezra.step(0.05, 2); const s = window.__ways.shot(); return s && { T: +s.T.toFixed(2), kind: s.kind, under: s.under, head: +s.head.toFixed(2), top: +s.top.toFixed(2), nx: +s.nx.toFixed(2), ny: +s.ny.toFixed(2), frac: +s.frac.toFixed(3), cam: +s.camUp.toFixed(2), lift: +s.lift.toFixed(2), boat: s.boat, raft: s.raft, body: window.NH_ANIM.bodyOK(G.ezra.m) }; }, T);
+    const CASES = [['hauled', 440, 'A', 0.5, 'free', 0, true, 'Pulled from the water'], ['cling', 440, 'A', 0.5, 'free', 0, false, 'A hatch cover'], ['alone', 330, 'D', 0.8, 'hull', 0.15, false, 'Alone in the water'], ['cold', 330, 'D', 0.45, 'hull', 0.15, false, 'The cold took you']];
+    for (const [kind, t, dk, warm, via, pen, friend, h1] of CASES) {
+      await ev(() => { window.__G().over = true; window.__api.newGame(); window.__api.start(); window.__ways.on(true); }); await wait(p, 400);
+      await ev((t) => { window.__G().t = t; }, t); await FLOOD.tp(p, 30, 16, dk);
+      await ev(([warm, via, pen, friend]) => { const G = window.__G(); if (friend) { const e = G.ents.filter((q) => !q.family && q.id !== 'rafael' && q.state !== 'escaped' && q.state !== 'lost')[0]; e.state = 'escaped'; e.how = 'got a seat in Lifeboat 3'; G.calmed[e.id] = 1; } G.warm = warm; window.__ways.adrift(via, pen); }, [warm, via, pen, friend]);
+      const shots = []; for (const T of [2.6, 4.2, 5.6, 7.2, 9.3]) shots.push(await at(T));
+      if (shots.some((s) => !s || s.kind !== kind)) return kind + ': the shot is not that ending ' + J(shots);
+      const body = shots.find((s) => s.body !== true); if (body) return kind + ': the rig broke ' + J(body);
+      // while he is alive in it: the middle of his head clear of the water, the camera clear of it too, and him near the middle of the frame at a size that reads
+      const live = kind === 'cold' ? shots.slice(0, 4) : shots;
+      const bad = live.find((s) => s.under || !(s.head > 0.08) || !(s.cam > 0.2) || !(Math.abs(s.nx) < 0.6 && Math.abs(s.ny) < 0.6) || !(s.frac > 0.07 && s.frac < 0.6));
+      if (bad) return kind + ': he is under the sea, out of frame or too small ' + J(bad);
+      const last = shots[4];
+      if (kind === 'cold' && !(last.top < -0.05)) return 'the cold did not take him under ' + J(last);
+      if (kind === 'hauled' && !(last.boat && last.lift > 0.8 && last.head > shots[1].head + 0.25)) return 'he was not lifted to the boat ' + J([shots[1], last]);
+      if (kind === 'cling' && !(last.raft && last.head > shots[0].head + 0.1)) return 'he is not up on the hatch cover ' + J([shots[0], last]);
+      let sh = null; for (let i = 0; i < 40 && !sh; i++) { await ev(() => window.__ezra.step(0.05, 6)); await wait(p, 250); sh = await sheet(); }
+      if (sh !== h1) return kind + ': wrong end sheet ' + J(sh);
+    }
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 
