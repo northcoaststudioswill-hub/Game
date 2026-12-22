@@ -233,6 +233,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
       const o = solid(cone, mat.gilt, base, null, 'crownRay');
       o.quaternion.setFromUnitVectors(V(0, 1, 0), up);
     }
+    if (C.stone) { const b = overHair(0, ph0, 0.007); solid(new THREE.OctahedronGeometry(0.0085 * s, 1), new THREE.MeshStandardMaterial({ color: C.stone, roughness: 0.15, metalness: 0.1, emissive: C.stone, emissiveIntensity: 0.25 }), b, null, 'crownStone'); }   /* a stone at the brow (Lucan's) */
   }
   // a scar: a fine pale line on the skin (Celestine's, at her hairline)
   if (h.scar) {

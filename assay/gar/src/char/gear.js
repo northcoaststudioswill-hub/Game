@@ -623,6 +623,7 @@ function buildSword(o, u, mat) {
     const ge = new THREE.ExtrudeGeometry(sh, { depth: 0.005 * u, bevelEnabled: true, bevelThickness: 0.003 * u, bevelSize: 0.005 * u, bevelSegments: 1 }); ge.translate(0, 0, -0.0025 * u);
     const ax = new THREE.Mesh(ge, mat.steel); ax.rotation.x = Math.PI / 2; ax.position.z = zh; ax.castShadow = true; group.add(ax);
     const fl = new THREE.Mesh(new THREE.ConeGeometry(0.017 * u, 0.1 * u, 4), mat.steel); fl.rotation.z = Math.PI / 2; fl.position.set(-0.058 * u, 0, zh); group.add(fl);
+    if (o.butt) { const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.0125 * u, 0.0125 * u, o.butt * u, 10), mat[o.gripMat || 'leather']); bt.rotation.x = Math.PI / 2; bt.position.z = -(0.06 + o.butt / 2) * u; bt.castShadow = true; group.add(bt); }   /* the rest of the pole, below the hand */
     for (const dz of [-0.075, 0.075]) { const col = new THREE.Mesh(new THREE.CylinderGeometry(0.019 * u, 0.019 * u, 0.022 * u, 10), mat.gilt); col.rotation.x = Math.PI / 2; col.position.z = zh + dz * u; group.add(col); }
   }
   return { group, tip, base, len: L };
