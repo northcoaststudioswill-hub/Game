@@ -191,7 +191,7 @@ export class Surface {
  * line(t) -> [a, b]; width in metres toward `side` (+1 left of travel seen from outside, -1 right).
  */
 export function band(C, S, line, width, n, fin, { side = 1, lift = 0.0018, k = 1, from = 0, taper = null, closed = false } = {}) {
-  n = dn(n, 3);
+  n = dn(n, 3); if (FAR()) lift = Math.max(lift, 0.0055); // few corners: clear of the cloth's own chords
   const prof = FAR() ? [[0, 1], [1, 1]] : width > 0.012 ? [[-0.015, -0.6], [0.02, 1], [0.5, 1.12], [0.98, 1], [1.02, -0.5]] : [[-0.03, -0.6], [0.08, 1], [0.92, 1], [1.05, -0.5]];
   const P = [], N = [], W = [], q = new THREE.Vector3();
   for (let i = 0; i <= n; i++) { const [a, b] = line(i / n); P.push(S.at(a, b, new THREE.Vector3())); N.push(S.normal(a, b, new THREE.Vector3())); W.push(S.w(a, b, P[i])); }

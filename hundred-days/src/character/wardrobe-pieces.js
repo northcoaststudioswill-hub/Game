@@ -183,11 +183,11 @@ export const PIECES = {
     const F = skirtRows(O, base, len, flare, { back: 0.012 });
     const top = F.hOf(Y.waist + 0.004 * H), hem = F.hOf(Y.hips + 0.004 * H - len * H);
     const n = it.cut === 'full' ? 15 : 11, fold = hang(O, n, it.cut === 'full' ? 0.0115 : 0.0075, Y.waist, F.yOf(hem));
-    const pleats = (th, h, y) => (FAR() ? 0 : fold(th, h, y)) + 0.002 * H * Math.sin(th * n * 2) * bell(y, Y.waist - 0.015 * H, 0.02 * H);
+    const pleats = (th, h, y) => (FAR() ? 0.011 * H * Math.cos(th * 9) * clamp((Y.waist - y) / (Y.waist - F.yOf(hem)), 0, 1) : fold(th, h, y)) + 0.002 * H * Math.sin(th * n * 2) * bell(y, Y.waist - 0.015 * H, 0.02 * H);
     const trimH = hem + 0.17;
     const T = sheetSkirt(O, { form: F, fin: f, top, hem, fold: pleats, rows: 18, cols: it.cut === 'full' ? 76 : 60 });
-    band(O.C, T, (u) => [u * TAU, hem + 0.002], 0.016 * H, FAR() ? 20 : 76, t, { side: 1, lift: 0.0016, closed: true });
-    if (it.tiers === 'yes') band(O.C, T, (u) => [u * TAU, trimH + 0.12], 0.005 * H, 76, t, { side: 1, lift: 0.0016, closed: true });
+    band(O.C, T, (u) => [u * TAU, hem + 0.002], 0.016 * H, FAR() ? 45 : 76, t, { side: 1, lift: 0.0016, closed: true });
+    if (it.tiers === 'yes') band(O.C, T, (u) => [u * TAU, trimH + 0.12], 0.005 * H, FAR() ? 45 : 76, t, { side: 1, lift: 0.0016, closed: true });
     O.waist(base, Y.waist - 0.012 * H, Y.waist + 0.010 * H, { ...shade(f, 0.88), p: 0 }, { lift: 0.0025 });
     O.hide('pelvis', 'thigh_L', 'thigh_R', 'hipBall_L', 'hipBall_R', 'knee_L', 'knee_R');
     noteSkirt(O, len, 0.006);
@@ -472,7 +472,7 @@ export const PIECES = {
     const a0 = left ? 0.75 : e0, a1 = left ? PI + 0.55 : TAU - e0, n = far ? 14 : left ? 34 : 56, m = far ? 4 : 15, neck = left ? 0.72 : 0.93;
     const row = (t) => t; // hem to neck
     C.sheet(n, m, (i, j, o) => { const a = lerp(a0, a1, i / n), h = lerp(hem(wrapPi(a)), neck, row(j / m)); S.at(a, h, o.p); o.w = w(a, h, o.p); o.u = a * 0.1 * H; o.v = o.p.y; o.k = 1 - 0.1 * (0.5 + 0.5 * Math.sin(a * 13 + 2)) * sstep(0.5, -0.8, h); }, { closed: st === 'poncho', fin: f });
-    if (!ragged) band(C, S, (u) => { const a = lerp(a0, a1, u); return [a, hem(wrapPi(a)) + 0.002]; }, 0.012 * H, 56, t, { side: 1, lift: 0.002, closed: st === 'poncho' });
+    if (!ragged) band(C, S, (u) => { const a = lerp(a0, a1, u); return [a, hem(wrapPi(a)) + 0.002]; }, 0.012 * H, far ? 35 : 56, t, { side: 1, lift: 0.002, closed: st === 'poncho' });
     if (st !== 'poncho') { band(C, S, (u) => [a0, lerp(hem(a0), neck, u)], 0.010 * H, 16, t, { side: -1, lift: 0.002 }); band(C, S, (u) => [a1, lerp(hem(wrapPi(a1)), neck, u)], 0.010 * H, 16, t, { side: 1, lift: 0.002 }); }
     if (st === 'shawl') { // rolled neck, brooch, fringe
       O.collar(S, f, { h0: 0.9, stand: 0.012, fall: 0.35, points: 0.15, open: [0.16, 0.16], lift: 0.009, lean: 0.15, wide: 0.012 * H });

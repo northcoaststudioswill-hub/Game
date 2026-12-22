@@ -19,6 +19,10 @@ function clay(m) {
   return m;
 }
 
+/** A face gives back more of the light round it than a coat does, dark glazes most: in shade one still sees who it is. */
+const FILL = `
+{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); reflectedLight.indirectDiffuse *= mix(2.7, 1.35, smoothstep(0.02, 0.42, l)); }`;
+
 export const quality = { level: 'high' };
 const cache = new Map();
 
@@ -260,6 +264,7 @@ export function faceMaterial(map, { color, gloss, crackle }) {
         { vec2 k = texture2D(uCrackleMap, vMapUv * 3.6).rg;
           diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.42, 0.31, 0.24), vec3(1.0), k.r) * mix(vec3(0.9, 0.84, 0.76), vec3(1.0), k.g), uCrackle); }`)
       .replace('#include <color_fragment>', '#include <color_fragment>' + CLAY('0.24'))
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + FILL)
       .replace('#include <lights_physical_fragment>', `
         { float g = 1.0 - saturate(dot(normal, normalize(vViewPosition))); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 0.8, 0.7), g * g * 0.75); }
         #include <lights_physical_fragment>`);

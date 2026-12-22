@@ -17,6 +17,8 @@ import { buildClothing } from './clothing.js';
 import { getMaterials, coreMaterial, setCoreEnergy, farMaterial } from './materials.js';
 import { sanitizeDNA } from './dna.js';
 
+/** How much of the second colour each pattern shows (tailor.js: PATTERN). */
+const COVER = [0, 0.06, 0.5, 0.36, 0.08, 0.15, 0.25, 0.09, 0.5, 0];
 let _lodMat = null;
 const lodMaterial = () => (_lodMat ||= farMaterial());
 
@@ -198,7 +200,7 @@ export class Character {
       if (mp) g.setAttribute('matp', mp);
       else { const a = new Float32Array(n * 4), f = m.name === 'eyes' ? [0.15, 0, 0, 0] : [0.34, 0, 0, 0]; for (let i = 0; i < n; i++) a.set(f, i * 4); g.setAttribute('matp', new THREE.BufferAttribute(a, 4)); }
       if (pt && src.attributes.color) { // patterns blur into their average from far away
-        const c = src.attributes.color; for (let i = 0; i < n; i++) if (pt.getW(i) > 0.5 && pt.getW(i) < 8.5) { const k = pt.getW(i) === 1 ? 0.06 : pt.getW(i) === 4 ? 0.08 : 0.4; c.setXYZ(i, c.getX(i) * (1 - k) + pt.getX(i) * k, c.getY(i) * (1 - k) + pt.getY(i) * k, c.getZ(i) * (1 - k) + pt.getZ(i) * k); }
+        const c = src.attributes.color; for (let i = 0; i < n; i++) if (pt.getW(i) > 0.5) { const k = COVER[pt.getW(i)] || 0; c.setXYZ(i, c.getX(i) * (1 - k) + pt.getX(i) * k, c.getY(i) * (1 - k) + pt.getY(i) * k, c.getZ(i) * (1 - k) + pt.getZ(i) * k); }
       }
       if (src.attributes.color) g.setAttribute('color', src.attributes.color);
       else {

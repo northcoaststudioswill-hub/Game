@@ -230,8 +230,9 @@ const STYLES = {
   },
   cloud(c) { // a full halo of tight curls
     const e = hairline(0.5, 0.02, -0.4, 0.3), H = c.L.hat ? 0.12 : 0.42, r = c.r;
-    c.cap(e, (u, Y, t) => { const k = Math.pow(Math.sin(PI * 0.5 * Math.min(1, t * 1.9 + 0.12)), 0.6); return H * k + 0.022 * Math.sin(u * 17 + Y * 9) * Math.sin(Y * 23 + u * 3); }, { k: 0.78, nu: 72, nv: 18 });
+    c.cap(e, (u, Y, t) => { const k = Math.pow(Math.sin(PI * 0.5 * Math.min(1, t * 1.9 + 0.12)), 0.6); return H * k + (c.far ? 0.045 * Math.sin(u * 7.0 + Y * 5) * Math.sin(Y * 11 + u) : 0.022 * Math.sin(u * 17 + Y * 9) * Math.sin(Y * 23 + u * 3)); }, { k: 0.78, nu: 72, nv: 18 });
     if (!c.far) for (let i = 0; i < 26; i++) { const u = -PI + (2 * PI * i) / 26; const p = c.over(dirOf(u, e(u) + 0.035), H * 0.42); outward(c.L, p, NN); c.curl(p, NN.clone(), 0.16, 1.0, i % 2 ? 1 : -1); }
+    if (c.far) for (let i = 0; i < 26; i++) { const Y = 0.97 - 1.05 * (i / 26), u = Math.atan2(Math.sin(i * 2.4), Math.cos(i * 2.4)); if (Y < e(u) + 0.02) continue; const p = c.over(dirOf(u, Y), H * 0.62); c.pb.add(xf(sphere((0.31 + 0.04 * (i % 2)) * c.L.W * (c.L.hat ? 0.3 : 1), 6, 4), p.toArray()), 'head', c.mat, c.shade(0.84), { tag: 'hair' }); }
     const N = c.far ? 0 : 110, g = PI * (3 - Math.sqrt(5));
     for (let i = 0; i < N; i++) { const Y = 0.99 - 1.4 * (i / N), u = Math.atan2(Math.sin(i * g), Math.cos(i * g)); if (Y < e(u) + 0.03) continue; const p = c.over(dirOf(u, Y), H * Math.min(1, 0.5 + (Y - e(u)) * 1.5) - 0.04); outward(c.L, p, NN); c.curl(p, NN.clone(), 0.17 + 0.05 * r.next(), 1.0, i % 2 ? 1 : -1); }
   },
