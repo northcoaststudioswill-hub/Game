@@ -151,7 +151,7 @@
   // floor, kept clear of everything she has to use (chests, springs, stairs, doors, bridges)
   function dress(n, F, B, add) {
     let k = n * 1000; const R = () => S.rnd(++k), col = F.col, dark = S.shade(col, 0.55), trim = '#c8c0d8';
-    const keep = [].concat(F.chests.map(c => [c.x, c.z]), F.springs, F.stairs.map(t => [t.x, t.z]), F.doors.map(d => [d.x, d.z]), F.gaps.filter(g => g.spot).map(g => g.spot), F.column ? [[F.column[0], F.column[1]]] : [], F.start ? [[F.start[0], F.start[1]]] : []);
+    const keep = [].concat(F.chests.map(c => [c.x, c.z]), F.springs, F.stairs.map(t => [t.x, t.z]), F.doors.map(d => [d.x, d.z]), F.gaps.filter(g => g.spot).map(g => g.spot), F.column ? [[F.column[0], F.column[1]]] : [], F.start ? [[F.start[0], F.start[1]]] : [], S.faded.PLACES.vault.spots.filter(q => q.floor === n).map(q => [q.x, q.z]));
     const clear = (x, z, r) => !keep.some(([a, b]) => Math.hypot(a - x, b - z) < r) && !F.gaps.some(g => x > g.x0 - 0.8 && x < g.x1 + 0.8 && z > g.z0 - 0.8 && z < g.z1 + 0.8) && !(F.throne && Math.abs(x) < 4 && z > 28 && z < 36);
     const kelpM = new THREE.MeshToonMaterial({ color: '#3a8a6a', gradientMap: S.gfx.gmap, side: THREE.DoubleSide }), kelpD = new THREE.MeshToonMaterial({ color: '#2a6a5a', gradientMap: S.gfx.gmap, side: THREE.DoubleSide });
     const blue = '#7ad0ff';
@@ -178,6 +178,24 @@
         if (R() < 0.5) { const c = new THREE.Group(); for (let j = 0; j < 3; j++) { const b = M(new THREE.ConeGeometry(0.05 + R() * 0.04, 0.3 + R() * 0.35, 5), ['#ff8a7a', '#ffb08a', '#e86a9a'][j % 3], { ink: false }); b.position.set((R() - 0.5) * 0.25, 0.16, (R() - 0.5) * 0.25); b.rotation.set((R() - 0.5) * 0.8, 0, (R() - 0.5) * 0.8); c.add(b); } add(c, x, 0, z); }
         else { const sh = M(new THREE.ConeGeometry(0.12, 0.1, 9), '#f4e0d0', { inkW: 0.3 }); sh.rotation.x = -0.3; add(sh, x, 0.05, z, R() * 6); } }
     }
+    // what the palace was before the sea: half-columns down the long walls, ribs of its fallen roof still standing over
+    // the halls, a star let into each big floor, lamps of pearl hung on chains
+    const gold = '#c8a050', pearl = S.gfx.glow('#d8f0ff');
+    for (const g of B.segs || []) { const len = g.s1 - g.s0; if (len < 6 || F.library) continue; const cnt = Math.floor(len / 5);
+      for (let i = 0; i <= cnt; i++) { const t = S.clamp(i * len / cnt, 0.9, len - 0.9), x = g.ax === 'z' ? g.s0 + t : g.at + g.inward * 0.36, z = g.ax === 'z' ? g.at + g.inward * 0.36 : g.s0 + t; if (!clear(x, z, 1.5)) continue; const broken = R() < 0.22, h = broken ? 1.1 + R() * 1.2 : 3.3;
+        const c = M(new THREE.CylinderGeometry(0.24, 0.29, h, 9), S.shade(col, 1.45), { inkW: 0.5 }); add(c, x, h / 2, z); const ft = M(new THREE.CylinderGeometry(0.38, 0.42, 0.24, 9), trim, { ink: false }); add(ft, x, 0.12, z); const rg = M(new THREE.TorusGeometry(0.29, 0.04, 5, 12), gold, { ink: false }); rg.rotation.x = Math.PI / 2; add(rg, x, 0.42, z);
+        if (!broken) { const cp = M(new THREE.CylinderGeometry(0.46, 0.27, 0.32, 9), trim, { inkW: 0.4 }); add(cp, x, 3.4, z); } } }
+    for (const r of F.rooms) { const w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2; if (w * d < 40) continue;
+      const along = d >= w, L = along ? d : w, half = (along ? w : d) / 2 + 0.2, ribs = Math.max(1, Math.floor(L / 6)), rise = Math.min(3.2, half * 0.55);
+      for (let i = 0; i < ribs; i++) { const t = (along ? r.z0 : r.x0) + (i + 0.5) * L / ribs, a1 = R() < 0.35 ? 0.6 + R() * 0.7 : Math.PI, rb = M(new THREE.TorusGeometry(half, 0.17, 5, 22, a1), S.shade(col, 1.3), { inkW: 0.6 }); rb.scale.y = rise / half; add(rb, along ? cx : t, 3.65, along ? t : cz, along ? 0 : Math.PI / 2);
+        if (a1 === Math.PI && i % 2 === 0) { const ly = 3.65 + rise - 1.3, x = along ? cx : t, z = along ? t : cz, ch = M(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 4), gold, { ink: false }); add(ch, x, ly + 0.65, z); const lm = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), pearl); add(lm, x, ly, z); const rm = M(new THREE.TorusGeometry(0.22, 0.03, 5, 14), gold, { ink: false }); rm.rotation.x = Math.PI / 2; add(rm, x, ly, z); if (S.gfx.glowSprite) add(S.gfx.glowSprite('#bfe4ff', 2.0, 0.4), x, ly, z); } }
+      if (clear(cx, cz, 2.6) || F.column) { const R1 = F.column && Math.abs(cx - F.column[0]) < 1 && Math.abs(cz - F.column[1]) < 1 ? F.column[2] + 2.2 : Math.min(w, d) * 0.3, flat = (geo, c, y, a) => { const m = M(geo, c, { ink: false }); m.rotation.set(-Math.PI / 2, 0, a || 0); add(m, cx, y, cz); };
+        flat(new THREE.RingGeometry(R1, R1 + 0.16, 40), gold, 0.018); flat(new THREE.RingGeometry(R1 - 0.42, R1 - 0.34, 40), gold, 0.018); flat(new THREE.RingGeometry(R1 - 0.34, R1, 40), S.shade(col, 0.7), 0.016);
+        for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, m = M(new THREE.CircleGeometry(i % 2 ? 0.16 : 0.24, i % 2 ? 12 : 4), i % 2 ? '#5ac8c0' : gold, { ink: false }); m.rotation.set(-Math.PI / 2, 0, -a); add(m, cx + Math.sin(a) * (R1 + 0.5), 0.02, cz + Math.cos(a) * (R1 + 0.5)); } }
+    }
+    // shoals of pale fish that never noticed the sea had gone, swimming round in the air over the big rooms
+    B.fish = F.rooms.filter(r => (r.x1 - r.x0) * (r.z1 - r.z0) > 90).slice(0, 3).map((r, i) => { const geo = new THREE.ConeGeometry(0.09, 0.42, 4); geo.rotateX(Math.PI / 2); geo.scale(0.45, 1, 1); const im = new THREE.InstancedMesh(geo, S.gfx.glow(['#8ad8ff', '#ffd8a0', '#c8b0ff'][(n + i) % 3], 0.9), 14); im.frustumCulled = false; im.position.set(fx(n), 0, 0); B.scene.add(im);
+      return { im, x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, r: Math.min(r.x1 - r.x0, r.z1 - r.z0) * 0.32, sp: 0.35 + i * 0.07, ph: i * 2 }; });
     for (const r of F.rooms) {
       const w = r.x1 - r.x0, d = r.z1 - r.z0;
       // pilasters in the corners
@@ -622,8 +640,11 @@
     const n = Vt.floor, F = FLOORS[n]; if (F) for (const d of F.doors) if (d.lock === 'tide' && !flag('opened', d.id)) { for (let k = 0; k <= 16; k++) { const x = s.x + dx * len * k / 16 - fx(n), z = s.z + dz * len * k / 16; if (Math.hypot(x - d.spot[0], z - d.spot[1]) < 1.8) { openAnim(n, d); S.ui.toast('The wheel turns, and the door turns with it.'); Vt.thingsFor(n); break; } } }
     if (F) for (const g of F.gaps) if (g.tide && !flag('filled', g.id)) { for (let k = 0; k <= 16; k++) { const x = s.x + dx * len * k / 16, z = s.z + dz * len * k / 16; if (inRect(g, x - fx(n), z, -0.3)) { setFlag('filled', g.id); gapLook(n, g); S.audio.sfx('rumble'); S.ui.toast('The channel fills; the stones rise.'); S.story.spark && S.story.spark('vault:fill:' + g.id); break; } } }
   };
+  const fm = new THREE.Matrix4(), fq = new THREE.Quaternion(), fe = new THREE.Euler(), fp = new THREE.Vector3(), f1 = new THREE.Vector3(1, 1, 1);
+  function fishTick() { const B = Vt.built[Vt.floor], t = S.now || 0; for (const f of (B && B.fish) || []) { for (let i = 0; i < 14; i++) { const a = t * f.sp + f.ph + i * 0.17 + S.rnd(i) * 0.25, r = f.r + Math.sin(i * 2.1 + t * 0.5) * 0.5;
+      fp.set(f.x + Math.sin(a) * r, 4.4 + Math.sin(a * 2 + i) * 0.35 + S.rnd(i + 9) * 0.7, f.z + Math.cos(a) * r); fe.set(0, a + Math.PI / 2 + Math.sin(t * 9 + i) * 0.16, 0); f.im.setMatrixAt(i, fm.compose(fp, fq.setFromEuler(fe), f1)); } f.im.instanceMatrix.needsUpdate = true; } }
   Vt.tick = function (dt) {
-    if (!Vt.active) return; const p = A().player;
+    if (!Vt.active) return; const p = A().player; fishTick();
     for (const s of Vt.streams) { s.t += dt; const k = s.t < 0.3 ? s.t / 0.3 : s.t > s.life - 0.8 ? Math.max(0, (s.life - s.t) / 0.8) : 1; s.m.material.opacity = 0.55 * k; s.m.material.color.setHSL(0.55, 0.7, 0.55 + Math.sin(S.now * 6) * 0.06);
       if (Math.random() < dt * 30) S.fx.mote(V(s.x + s.dx * Math.random() * s.len, 0.15, s.z + s.dz * Math.random() * s.len), '#9fe8ff', 0.15, 0.6);
       if (p.control && !p.air && onStream(s, p.pos.x, p.pos.z)) { const nx = p.pos.x + s.dx * 7 * dt, nz = p.pos.z + s.dz * 7 * dt; if (!Vt.blocked(nx, nz)) { p.pos.x = nx; p.pos.z = nz; } } }   // she rides it

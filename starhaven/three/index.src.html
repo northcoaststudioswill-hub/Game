@@ -64,6 +64,7 @@ body.fulldraw #aim::before { background: #fff8e0; box-shadow: 0 0 12px #ffe066; 
 #hitmark.block::before, #hitmark.block::after { background: #8a8494; }
 @keyframes hm { from { scale: 1.6; } to { scale: 1; } }
 #aim b { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; translate: -50% -50%; border-radius: 50%; background: #fff8e0; box-shadow: 0 0 0 1px var(--ink); }
+body.trueshot #aim::before { background: #ffc830; box-shadow: 0 0 20px 4px #ffc830; inset: -20px; } body.trueshot #aim b { background: #ffc830; }   /* loose now: a true shot */
 body.fulldraw #aim i { background: #ffffff; box-shadow: 0 0 0 1px var(--ink), 0 0 8px #fff2b0; }
 body.ontarget #aim i { background: #ff8a5a; } body.ontarget #aim b { background: #ff8a5a; width: 7px; height: 7px; } body.ontarget.fulldraw #aim i { background: #ffd0b0; box-shadow: 0 0 0 1px var(--ink), 0 0 9px #ff8a5a; }   /* on a target */
 /* the lost names found so far: five marks, filled as each stone is read */

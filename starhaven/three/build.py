@@ -41,6 +41,7 @@ ORDER = [
     'house.js',
     'lowtown.js',    # Chapter 2's city opened up: the Night Market, the Star-Watch, the Lantern Quay, the Wishing Tree
     'side.js',
+    'faded.js',      # grey corners she paints the colour back into: rooftops, Vault, bay, city
     'air.js',        # what hangs in the air of each place: dust, embers, petals, fireflies
     'flight.js',     # the flight to Starhaven, played: steering through the sky
     'vault.js',      # Chapter 3: the Hanging Vault, a sky dungeon built from data; the paint palette

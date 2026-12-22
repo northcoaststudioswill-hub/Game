@@ -100,6 +100,7 @@
     if (cam.shakeAmt) { c.position.x += (Math.random() - 0.5) * cam.shakeAmt * 0.4; c.position.y += (Math.random() - 0.5) * cam.shakeAmt * 0.4; }
     if (cam.kx || cam.kz) { c.position.x += cam.kx; c.position.z += cam.kz; const f = Math.exp(-16 * dt); cam.kx *= f; cam.kz *= f; if (Math.abs(cam.kx) + Math.abs(cam.kz) < 1e-4) cam.kx = cam.kz = 0; }
     { const on = cam.mode === 'follow' && cam.aimK > 0.5 && !cam.lock, b = document.body.classList; if (on !== b.contains('aiming')) b.toggle('aiming', on); const full = on && p.draw >= 1; if (full !== b.contains('fulldraw')) b.toggle('fulldraw', full); if (on) (aimEl = aimEl || document.getElementById('aim')).style.setProperty('--draw', (p.draw || 0).toFixed(2));
+      const tru = full && (p.fullT || 0) <= S.T.trueShot; if (tru !== b.contains('trueshot')) b.toggle('trueshot', tru);   // the moment for a true shot
       const tgt = on && !!S.actors.aimRay(45).e; if (tgt !== b.contains('ontarget')) b.toggle('ontarget', tgt); }   // the reticle warms when it sits on something an arrow can hit
     { const li = lockEl || (lockEl = document.getElementById('lockinfo')), e = cam.mode === 'follow' ? cam.lock : null;   // what she is locked on to: its name and how much fight is left
       if (li) { if (e && !e.boss) { const nm = e.name || ({ wisp: 'Wisp', brute: 'Brute' })[e.kind] || (e.isStar ? 'The low star' : e.isMark ? 'The knot' : 'Wolf'); if (li.dataset.n !== nm) { li.querySelector('b').textContent = nm; li.dataset.n = nm; }

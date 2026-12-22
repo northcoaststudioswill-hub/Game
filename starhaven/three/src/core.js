@@ -44,7 +44,7 @@ window.SH = window.SH || {};
     hearts: 5,
     camDist: 4.8, camDistCombat: 6.2, camPitch: 0.28, camFov: 56,
     attackReach: 1.7, attackArc: 1.35,                  // a dagger cut: how far, how wide (radians)
-    arrowSpeed: 38, bowDraw: 0.75, arrowGrav: 9.8, nock: 0.35, inkMax: 3, wardScale: 1, emberArrows: false,   // a real arrow: its speed at full draw, seconds to a full draw, its fall, and the moment to take the next from the quiver
+    arrowSpeed: 38, trueShot: 0.35, bowDraw: 0.75, arrowGrav: 9.8, nock: 0.35, inkMax: 3, wardScale: 1, emberArrows: false,   // a real arrow: its speed at full draw, seconds to a full draw, its fall, and the moment to take the next from the quiver
   };
   // the story's memory: what has happened. The choices she makes are kept in the save too, so a later part (after the
   // page has started again) can remember what she said in the square, what she gave the Umbra, how she took the Tether

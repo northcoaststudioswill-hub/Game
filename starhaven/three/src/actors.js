@@ -433,7 +433,7 @@
     return { at: o.clone().addScaledVector(f, best), d: best, e, far: best >= max };
   };
   function loose(p) {
-    const J = p.fig.J, full = p.draw >= 1, spF = S.T.arrowSpeed, sp0 = spF * (0.55 + p.draw * 0.45);
+    const J = p.fig.J, full = p.draw >= 1, tru = full && (p.fullT || 0) <= S.T.trueShot, spF = S.T.arrowSpeed, sp0 = spF * (0.55 + p.draw * 0.45);
     S.audio.sfx('loose'); S.audio.sfx('twang'); p.releaseT = 0.38; p.lastLoose = p.t;   /* the follow-through */
     S.cam.punch = 0.35 + p.draw * 0.45; S.cam.shake(0.08 + p.draw * 0.12); S.input.rumble(0.15 + p.draw * 0.3, 60 + p.draw * 40);   // the string snaps forward; the camera and the hands feel it
     // it leaves from where it lay: on the string at her cheek, across the rest of the bow
@@ -452,11 +452,12 @@
     for (let i = 0; i < 3; i++) { to.y = ty + 0.5 * gv * tf * (tf + 1 / 60); tf = Math.min(to.distanceTo(from), 35) / sp; }
     const dir = to.sub(from).normalize();
     p.nockT = S.T.nock; p.draw = 0;   // the string is empty; the next arrow from the quiver before she can draw again
-    if (!S.flags.toldArrow) { S.flags.toldArrow = 1; setTimeout(() => S.ui.tip('A real arrow: hold {bow} to a full draw for its best flight; past the middle distance it falls, so aim a touch high. {attack} looses while you keep aiming.', 6500), 900); }
+    if (!S.flags.toldArrow) { S.flags.toldArrow = 1; setTimeout(() => S.ui.tip('A real arrow: hold {bow} to a full draw for its best flight; past the middle distance it falls, so aim a touch high. {attack} looses while you keep aiming. Loose just as the reticle flares gold and it bites deeper.', 7500), 900); }
     const g = S.props.arrow(), pos = from.clone().addScaledVector(dir, 0.45); g.position.copy(pos); g.lookAt(pos.clone().add(dir)); S.gfx.scene.add(g);
     const trail = new THREE.Line(new THREE.BufferGeometry().setFromPoints([pos, pos, pos, pos, pos, pos]), new THREE.LineBasicMaterial({ color: full ? (S.flags.silver ? '#e8f0ff' : '#fff0c0') : '#ffffff', transparent: true, opacity: full ? 0.55 : 0.28, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     trail.frustumCulled = false; S.gfx.scene.add(trail);
-    A.arrows.push({ g, pos, vel: dir.multiplyScalar(sp0), life: 2.5, full, trail, hist: [] });
+    A.arrows.push({ g, pos, vel: dir.multiplyScalar(sp0), life: 2.5, full, tru, trail, hist: [] });
+    if (tru) { trail.material.opacity = 0.95; trail.material.color.set('#ffd45a'); S.audio.sfx('true'); S.fx.shockwave(from.clone().addScaledVector(dir, 0.8), '#ffe066', 0.7, 0.25, true); }   // loosed the moment the draw settled: a true shot
     S.fx.burst(from.clone().addScaledVector(dir, 0.75), full ? ['#ffe066', '#ffffff'] : ['#ffffff', '#d8d0f0'], full ? 8 : 4, 1.6, 0.06, { life: 0.22, dir });   // off the rest
     if (full && S.flags.silver) g.traverse(o => { if (o.isMesh && !o.userData.isInk) o.material = S.gfx.glow('#e8f0ff'); });   // a silver head
   }
@@ -479,7 +480,7 @@
   }
   function arrowHits(a, at) {   // anything it strikes at this point on its way
     for (const w of A.wolves) { const s = w.size || 1; if (!w.dead && Math.hypot(w.pos.x - at.x, w.pos.z - at.z) < 0.8 * s && Math.abs(w.pos.y + (w.aimY != null ? w.aimY : 0.5 * s) - at.y) < 0.9 * s) {
-      a.pos.copy(at); const ok = A.hurtWolf(w, a.full && S.flags.silver ? 5 : a.full && S.T.emberArrows ? 3 : 2, a.vel.x / 30, a.vel.z / 30, { arrow: true, fin: a.full });
+      a.pos.copy(at); const ok = A.hurtWolf(w, (a.full && S.flags.silver ? 5 : a.full && S.T.emberArrows ? 3 : 2) + (a.tru ? 1 : 0), a.vel.x / 30, a.vel.z / 30, { arrow: true, fin: a.full });
       if (ok === false) { S.hud && S.hud.hitMark('block'); S.audio.sfx('clang'); S.fx.burst(at.clone(), ['#ffffff', '#c8d0e0'], 6, 3, 0.08, { life: 0.2 }); }   // turned aside: a glance and a spark
       else { stickIn(w, a); S.hud && S.hud.hitMark(a.full ? 'crit' : 'hit'); S.audio.sfx('thunk'); A.hitstop = a.full ? 0.08 : 0.035; const dir = a.vel.clone().setY(0).normalize();
         S.fx.burst(at.clone(), a.full ? ['#ffe066', '#ffffff', '#ffb830'] : ['#ffffff', '#ffd890'], a.full ? 16 : 8, 3, 0.18, { life: 0.35, dir });

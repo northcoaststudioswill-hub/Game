@@ -57,6 +57,7 @@
       case 'loose': hiss(0.12, 0.1, 3000, 1200); tone(520, 0.08, 'triangle', 0.04, -200); break;
       case 'talk': tone(660, 0.05, 'triangle', 0.03); break;
       case 'ui': tone(880, 0.06, 'triangle', 0.04); break;
+      case 'true': tone(1319, 0.35, 'triangle', 0.06, 0); tone(1976, 0.5, 'sine', 0.05, 0, 0.05); break;   // a true shot
       case 'chime': [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.9, 'sine', 0.05, 0, i * 0.09)); break;
       case 'word': [392, 588, 784].forEach((f, i) => tone(f, 1.8, 'sine', 0.05, 0, i * 0.25)); break;
       case 'growl': tone(90, 0.5, 'sawtooth', 0.05, -30); hiss(0.4, 0.03, 300); break;

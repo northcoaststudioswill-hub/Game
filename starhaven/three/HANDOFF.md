@@ -85,6 +85,7 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 | HUD | `hud.js`. `H.target()` drives the objective marker for every part, so add a branch for any new objective. |
 | Menu | `menu.js`: tabs, settings rows; `set()` toggles booleans. Defaults are in `core.js` (`S.settings`). |
 | Rigs | `body.js`, `head.js`, `faces.js` for the cast; `rig.js` and `brig.js` for the bosses (see "How the bosses are made" in README). |
+| Faded places | `faded.js`: twelve grey corners she paints the colour back into (`PLACES`: Rooftops, Vault, Tide's Bay, city). Add one by adding a line there. Kept in the save as `faded`. Test: `tests/faded.js`. |
 | World and blocking | `world.js` (`S.world.blocked`, `inVault`, `inTide`, `inUmbra`). |
 
 ## Open items and backlog
@@ -107,6 +108,9 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 
 ## Recent history (newest first)
 
+- **Maps and play:** the faded places (above). The Rooftops' houses have real windows, timbers, dormers and chimneys, and
+  the roofs are lived on. The Vault has columns, roof ribs, floor stars, pearl lamps and swimming shoals. The true shot:
+  loose within `S.T.trueShot` (0.35 s) of a full draw for one more damage. Rooftops draw calls went up about 20%.
 - **Guidance patch:** the Vault's goal and marker follow the shell key (they never noticed it before) and route through
   openings (`Vt.goalPoint`); the Lamplighter's goal and marker name the glass heart once a fed lamp refuses to cut.
 - **Patch:** painting near the Library's black glass turns her to face it. The Tide's Bay "snag" was checked and is not
