@@ -642,7 +642,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.74.0';
+const VERSION='0.75.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -1992,7 +1992,7 @@ function drawSkater(f,o){o=o||{};if(f.st==='emote'||f.st==='celeb'&&!f.hug&&NOST
  if(Sx.tips&&Sx.tips.length)trailDraw(Sx,f.ch.col);
  if(!o.nobreath)breath(Sx,f,sc,dt);return Sx}
 /* breath in the cold: a puff every couple of seconds, quicker when they're working */
-function breath(Sx,f,sc,dt){if(VEN!==VENUE.pond&&VEN!==VENUE.lot)return;const P=Sx.pf||(Sx.pf=[]);
+function breath(Sx,f,sc,dt){if(VEN!==VENUE.pond&&VEN!==VENUE.lot&&VEN!==VENUE.first)return;const P=Sx.pf||(Sx.pf=[]);
  if(dt>0){Sx.bT=(Sx.bT===undefined?Math.random()*2:Sx.bT)-dt;if(Sx.bT<=0){Sx.bT=(Sx.sp>40||f.st!=='skate'&&f.st!=='stand'?1.1:2.3)+Math.random()*.8;
    const c=Math.cos(Sx.yaw),s=Math.sin(Sx.yaw),hy=(f.st==='stand'?17.2:15.4)*sc+HIPUP*sc;for(let i=0;i<3;i++)P.push({x:f.x+s*3*sc,y:hy,z:f.z+c*3*sc,vx:s*(7+i*3)+(f.vx||0)*.6,vz:c*(7+i*3)+(f.vz||0)*.6,t:-i*.06})}
   for(const q of P){q.t+=dt;q.x+=q.vx*dt;q.z+=q.vz*dt;q.y+=3*dt;q.vx*=1-dt*2.5;q.vz*=1-dt*2.5}
@@ -2376,7 +2376,7 @@ function isRiv(a,b){return!!a&&!!b&&a.team!==b.team&&!a.goalie&&!b.goalie&&(a.ch
 function rivOf(p){return GM.P.find(q=>isRiv(p,q))}
 function burn(p,t){const L=p.ch.burn;if(L&&L.length&&t)sayP(p,pick(L).replace(/\{T\}/g,t.name))}
 /* ---- one skater, one step ---- */
-function maxSpd(p){let v=52+p.attr.spd*.36;if(p.human===null)v*=p.team===0&&GM.you>=0&&!GM.cfg.vs?.96:(.84+.16*GM.ai);if(p.fx.turbo>0)v*=1.25;if(p.fx.frozen>0)v*=.4;if(p.fx.giant>0)v*=.94;if(GM&&GM.puck.own===p)v*=.95;return v}
+function maxSpd(p){let v=(52+p.attr.spd*.36)*(atRink('first')?1.05:1);if(p.human===null)v*=p.team===0&&GM.you>=0&&!GM.cfg.vs?.96:(.84+.16*GM.ai);if(p.fx.turbo>0)v*=1.25;if(p.fx.frozen>0)v*=.4;if(p.fx.giant>0)v*=.94;if(GM&&GM.puck.own===p)v*=.95;return v}
 function stepSkater(p,dt){const I=p.in,pk=GM.puck,has=pk.own===p;
  for(const k in p.fx)if(p.fx[k]>0)p.fx[k]-=dt;if(p.human){const b=!!(I.bHeld||I.wrist);if(b&&!p.bh0)p.bhT=GM.t;p.bh0=b}p.cdP-=dt;p.cdC-=dt;p.cdD-=dt;p.cdM-=dt;p.t+=dt;if(p.lax>0){p.lax-=dt;if(!has||p.st==='down')p.lax=0}if(p.mvShowT>0)p.mvShowT-=dt;if(p.dgT>0)p.dgT-=dt;if(!has)p.sh=0;p.reach=has&&p.lax<=0?I.reach||0:0;if(p.sayT>0)p.sayT-=dt;
  if(p.box>0){p.box-=dt;p.st='box';if(p.box<=0){p.st='skate';p.x=tdir(p.team)*-24;p.z=RZ-9;p.vx=p.vz=0;fxs('drop')}return}
@@ -2390,8 +2390,8 @@ function stepSkater(p,dt){const I=p.in,pk=GM.puck,has=pk.own===p;
    if(p.t>=.55){p.st='skate';p.t=0;p.blkH=0}}
  else if(p.st==='pin'){p.vx*=1-5*dt;p.vz*=1-5*dt;if(p.t>=p.dur){p.st='skate';p.t=0;p.pinR=0}}
  else if(p.st==='celeb'||p.st==='sad'){const sc=GM.scorer;
-  if(p.st==='celeb'&&GM.phase==='goal'&&sc&&sc!==p&&sc.team===p.team&&sc.box<=0){const dx=sc.x-p.x,dz=sc.z-p.z,l=hyp(dx,dz)||1,k=Math.min(1,dt*3);
-   if(l>11){p.vx+=(dx/l*62-p.vx)*k;p.vz+=(dz/l*62-p.vz)*k;p.yaw+=clamp(wrapA(Math.atan2(p.vx,p.vz)-p.yaw),-8*dt,8*dt);p.hug=0}
+  if(p.st==='celeb'&&GM.phase==='goal'&&sc&&sc!==p&&sc.team===p.team&&sc.box<=0){/* v0.75 a side of the scorer each, or the two of them end up in the same place */const sd=GM.P.find(q=>q.team===p.team&&q!==sc)===p?1:-1,hx=sc.x+Math.sin(sc.yaw+sd*1.2)*10.5,hz=sc.z+Math.cos(sc.yaw+sd*1.2)*10.5,far=hyp(hx-p.x,hz-p.z)>3.5,dx=far?hx-p.x:sc.x-p.x,dz=far?hz-p.z:sc.z-p.z,l=hyp(dx,dz)||1,k=Math.min(1,dt*3);
+   if(far){p.vx+=(dx/l*62-p.vx)*k;p.vz+=(dz/l*62-p.vz)*k;p.yaw+=clamp(wrapA(Math.atan2(p.vx,p.vz)-p.yaw),-8*dt,8*dt);p.hug=0}
    else{p.vx+=(sc.vx-p.vx)*k;p.vz+=(sc.vz-p.vz)*k;p.yaw+=clamp(wrapA(Math.atan2(dx,dz)-p.yaw),-8*dt,8*dt);p.hug=1;sc.hug=1}}
   else{p.vx*=1-2*dt;p.vz*=1-2*dt}}
  else{
@@ -2641,7 +2641,7 @@ function stepPuck(dt){const pk=GM.puck;pk.px=pk.x;pk.pz=pk.z;
   {const ex=pk.x-tx,ez=pk.z-tz,e=hyp(ex,ez),mx=o[2]?1.5:GM.t-(p.kickT||-9)<.32||GM.t-(p.bobT||-9)<.3?6:3.4;if(e>mx){pk.x=tx+ex/e*mx;pk.z=tz+ez/e*mx}}
   pk.y=o[2];pk.vy=0;
   if(p.st==='down'||p.box>0)loose(p.vx,p.vz,null,p);return}
- const fr=pk.y>.2?.12:.52*(.85+.6*iceRough());pk.vx*=1-fr*dt;pk.vz*=1-fr*dt;pk.x+=pk.vx*dt;pk.z+=pk.vz*dt;
+ const fr=pk.y>.2?.12:.52*(.85+.6*iceRough())*(atRink('first')?.62:1);pk.vx*=1-fr*dt;pk.vz*=1-fr*dt;pk.x+=pk.vx*dt;pk.z+=pk.vz*dt;
  if(pk.y>0||pk.vy>0){pk.vy-=150*dt;pk.y+=pk.vy*dt;if(pk.y<=0){pk.y=0;pk.vy=pk.vy<-30?-pk.vy*.3:0;pk.sauce=false}}
  const sp=hyp(pk.vx,pk.vz);
  /* goals, posts, and the back of the net */
@@ -2744,7 +2744,7 @@ function goal(team){if(GM.dr){drillGoal(team);return}if(GM.ps){const n=GM.ps.p.n
  reelGrab(kind,(sc?6:4)+(pk.y>5.2?3:0)+(winner()>=0?3:0)+(kind!=='goal'?2:0)+(sc&&sc.human==='local'?2:0),sc,pk.y>5.2&&kind==='goal'?'rl_top':kind);
  if(g){g.st='gdown';g.t=0}}
 /* v0.56 the ice wears in: snow from every stop and the minutes on it. Rough ice slows the puck and makes it jump off the blade at speed */
-function iceRough(){const G=GM;if(!G)return .2;const b={pond:.35,lot:.22,cage:.12,dome:.05}[G.tier&&G.tier.id];return clamp((b===undefined?.15:b)+(G.wear||0)*.55,0,1)}
+function iceRough(){const G=GM;if(!G)return .2;const b={pond:.35,lot:.22,cage:.12,dome:.05,valve:.3,first:0}[G.tier&&G.tier.id];return clamp((b===undefined?.15:b)+(G.wear||0)*.55,0,1)}
 /* past halfway worn, the next stoppage gets a flood: Mort and the Flood Crew go down the sheet and the ice behind them comes up new */
 const FLOODT=4.4;
 function floodMaybe(){const G=GM;if(G.flooded||G.net||G.dr||G.so||G.half||G.cfg.mode==='hub'||G.cfg.mode==='fs'||(G.wear||0)<.5)return;G.flooded=1;G.fl={t0:G.t};G.pt=-FLOODT;call('THE FLOOD','MORT AND THE FLOOD CREW','#9ff5e8');fxs('ooh')}
@@ -2954,7 +2954,7 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.hs>0){G.hs-=dt;if(G.shake>0)G.s
  if(G.phase==='fight'){stepFight(dt);return}
  halfStep();
  if(G.fq&&G.phase==='live'&&G.t>=G.fq.t)startFight();if(G.phase==='fight')return;
- lineStep();
+ lineStep();ventStep(dt);
  if(G.ps&&G.phase==='live')psStep(dt);
  for(const p of G.P){if(G.ps&&p!==G.ps.p&&!p.goalie){p.vx*=.8;p.vz*=.8}else if(p.human===null)aiStep(p,dt);else if(p.human==='local'){if(p.lp)couchInput(p);else localInput(p)}else netInput(p);insStep(p,dt);persJuice(p);if(G.phase!=='live'&&p.st==='wind'){p.st='skate';p.chg=0}stepSkater(p,dt);const I=p.in;I.cut=0;I.dkDir=0;I.dkName=null;I.qc=0;I.a=I.sp=I.sup=I.bDown=I.bUp=I.wrist=I.fake=I.slap=I.roll=false;I.dkDir=0;I.ckx=I.ckz=0;I.mv=0;I.mvSide=0;I.reach=0;I.sauce=false;I.roll=false}
  /* bodies shove each other along */
@@ -3110,7 +3110,7 @@ function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>
  /* v0.41 the spare, over the boards by his gate, watching */
  if(G.bench)for(const B of G.bench)if(B){const bs=benchSpot(B.team);drawSkater({id:'bench'+B.team,ch:skCh(B.ch,B.stick),x:bs[0]+tdir(B.team)*6,z:RZ+7,yaw:Math.atan2(G.puck.x-bs[0],G.puck.z-RZ),st:'stand',t:time,spd:0})}
  for(const w of G.pw){mPush();mT(w.x,3+Math.sin(w.t*4)*1.2,w.z);mRY(w.t*2.4);draw(RK.crate,{c:hex(PWR[w.k][1]),add:.12});mPop();sprite(w.x,5,w.z,16,hex(PWR[w.k][1]),.4,true);shadow(w.x,w.z,4,.3)}
- if(G.dr)drillDraw();if(F)drawFightFx();drawSpray();drawGfx();drawPuck();SKALE=1;frameEnd()}
+ if(G.dr)drillDraw();if(F)drawFightFx();drawSpray();rinkFx();drawGfx();drawPuck();SKALE=1;frameEnd()}
 
 /* =====================================================================
    FIVE HOLE — the skill stick, the way EA's NHL does it. The left stick is
@@ -3827,7 +3827,7 @@ function matchDone(){const G=GM,y=G.P[G.me>=0&&G.me!==undefined?G.me:G.you];if(!
   if(cfg.lad!==undefined&&win){if(cfg.lad>=S.ladder){S.ladder=cfg.lad+1;hc+=100*(cfg.lad+1);L.push(['RUNG '+(cfg.lad+1)+' CLEARED','+'+100*(cfg.lad+1),'#58d078'])}lifeMax('ladderWins',S.ladder)}
   hc+=gradeLine(G,y,win,L);if(!G.net){hc+=homieUp(cfg,win,L);if(S.pers==='day1')for(const id of cfg.mates||[])if(CHX[id])S.hm[id]=(S.hm[id]|0)+1}if(!G.net&&!G.dr&&!G.so){S.wst=win?(S.wst|0)+1:0;if(S.pers==='stay'&&S.wst>=2)L.push(['WINNERS STAY · '+S.wst+' IN A ROW','+3 NEXT GAME','#ffd94d']);const e=edgeWear();if(e[0]>=50&&e[1]<50)L.push(['YOUR EDGES ARE DULL','SHARPEN AT THE PRO SHOP','#e84a5f'])}smartsEarn(st,win,L);rivalLine(G,y,win,L);if(cfg.pond&&CHX[cfg.pond]){S.pr=S.pr||{};const r=S.pr[cfg.pond]=S.pr[cfg.pond]||[0,0];r[win?0:1]++;if(win)life('pondW');L.push(['ON THE POND vs '+CHX[cfg.pond].n+': '+r[0]+'-'+r[1],win?'THEY\'LL BE BACK':'THEY\'RE TELLING EVERYONE',win?'#58d078':'#a8a0c0'])}life('games');if(win){life('wins');if(ts===0)life('shutouts');if(G.ruckus)life('ruckWins')}life('goals',st.g);life('ast',st.a);life('hits',st.h);life('stl',st.stl);life('supers',st.sup);life('onet',st.onet);life('pens',st.pen);life('scraps',st.fw|0);life('blk',st.blk|0);life('ppg',st.ppg|0);life('brkg',st.brkg|0);life('shg',st.shg|0);life('dirtyG',(st.rebg|0)+(st.tipg|0));if(st.blk>=3)L.push(['SHOTS BLOCKED '+st.blk,'THE SHINS WILL REMEMBER','#9ff5e8']);if(st.fw){const w=40*st.fw*(EV.scrap||1);hc+=w;L.push(['SCRAPS WON '+st.fw,'+'+w,'#58d078'])}if(cfg.cup!==undefined)hc+=cupResult(cfg,win,L);if(cfg.pc!==undefined)hc+=pcResult(cfg,win,G,L);lifeMax('bestG',st.g);if(G.net)life('online')}
  if(!G.dr&&!G.so&&!G.net){if(cribHas('cr_flag')&&hc>0){const w=Math.round(hc*.1);hc+=w;L.push(['THE FLAG ON YOUR ROOF','+'+w,'#58d078'])}if(cribHas('cr_records')&&rep>0){const w=Math.round(rep*.1);rep+=w;L.push(['THE RECORD PLAYER','+'+w+' RESPECT','#7de3ff'])}}
- const rep0=S.rep;S.hc+=hc;S.rep+=rep;L.push(['TOTAL','+'+hc+' HC · +'+rep+' RESPECT','#ffd94d']);
+ hc+=starsEarn(G,st,win,L);const rep0=S.rep;S.hc+=hc;S.rep+=rep;L.push(['TOTAL','+'+hc+' HC · +'+rep+' RESPECT','#ffd94d']);
  for(const a of checkAch())L.push([(a.id?'TROPHY: ':'')+a.n,'+'+a.hc+' HC','#58d078']);for(const c of checkDaily())L.push(['CONTRACT: '+c[0],'+'+c[3]+' HC','#58d078']);
  roadLine(rep0,L);const nr=rankOf(S.rep);if(nr>oldRank){L.push(['RANK UP: '+RANKS[nr][0],'','#7de3ff']);sfx('rank');S.seenRank=nr;const nt=TIERS.filter(t=>t.rank<=nr&&t.rank>oldRank);for(const t of nt)L.push(['NEW RINK: '+t.n,'','#7de3ff'])}
  const hasBox=!G.so&&!G.dr;if(hasBox)boxScore(G,L);save();netLeave();SCR='results';
@@ -5316,6 +5316,7 @@ function setupMenu(mode){const md=MODES[mode],st={bet:0,boost:-1};if(S.diff===un
  openMenu({title:md.n,sub:()=>{const e=estPay(mode,S.tier,S.diff);return'WIN ≈ '+e[0]+' HC · '+e[1]+' RESPECT'},rows:()=>{const T=TIERS[S.tier],rk=rankOf(S.rep),D=DIFFS[S.diff];return[
   {t:'HOW HARD',r:D[0],adj:1,on:d=>{S.diff=(S.diff+d+3)%3},d:D[4]},
   {t:'WHERE',r:T.n,adj:1,on:d=>{let t=S.tier;for(let i=0;i<TIERS.length;i++){t=(t+d+TIERS.length)%TIERS.length;if(TIERS[t].rank<=rk)break}S.tier=t},d:T.sub+' Pays x'+T.mult+'.'+(TIERS.some(t=>t.rank>rk)?' More rinks open as your rank goes up.':'')},
+  {t:'RINK STARS',col:'#ffd94d',r:starN(T.id)+' OF 5',rc:'#ffd94d',d:STAR5.filter((q,i)=>!(starS()[T.id]>>i&1)).map(q=>q[1]).join(' · ')||'All five. Go and wear the sweater.',on:starsMenu},
   {t:'BET WITH BRICK',r:st.bet?st.bet+' HC · PAYS x'+BETX[st.bet]:'NO BET',adj:1,on:d=>{let i=BETS.indexOf(st.bet);for(let k=0;k<BETS.length;k++){i=(i+d+BETS.length)%BETS.length;if(BETS[i]<=S.hc)break}st.bet=BETS[i]},d:'"I HAD MONEY ON THAT, BRO." The bigger the bet, the better he pays. Lose and it is his.'},
   {t:'LAST CALL BOOST',r:st.boost<0?'NONE':BOOSTS[st.boost].n+' '+BOOSTS[st.boost].cost,adj:1,on:d=>{st.boost=((st.boost+1+d+BOOSTS.length+1)%(BOOSTS.length+1))-1},d:st.boost<0?'One game only. Paid when the puck drops.':BOOSTS[st.boost].d},
   {sep:1},{t:'PICK TEAMS',col:'#58d078',d:md.sub,on:()=>{const cost=st.bet+(st.boost<0?0:BOOSTS[st.boost].cost);if(cost>S.hc){toast('NOT ENOUGH HC','#e84a5f');sfx('no');return}draft(mode,st)}}]}})}
@@ -5804,7 +5805,7 @@ TITLES.push({id:'r45',n:'STILL WALKING',road:45},{id:'r55',n:'KNOWS A SHORTCUT',
  {id:'leg1',n:'A BIT OF A LEGEND',how:'Take any badge to LEGEND.',ok:()=>BADGES.some(b=>badgeLegend(b.id))},{id:'leg5',n:'LIVING LEGEND',how:'Take 5 badges to LEGEND.',ok:()=>BADGES.filter(b=>badgeLegend(b.id)).length>=5},{id:'col50',n:'COLLECTOR',how:'Half of everything there is.',ok:()=>collPct()>=50},{id:'col99',n:'HOARDER',how:'All of it. Every last thing.',ok:()=>collPct()>=100},{id:'car',n:'CAREER SKATER',how:'40 career steps.',ok:()=>CAREER.reduce((s,q)=>s+(carS()[q[0]]|0),0)>=40});
 ACH.push({id:'d1',n:'LEGEND',d:'Take a badge past ICED OUT.',k:'legends',t:1,hc:400},{id:'d2',n:'HALL OF FAME',d:'Five badges at LEGEND.',k:'legends',t:5,hc:1500},{id:'d3',n:'NEW FEET',d:'Own 5 pairs of skates.',k:'skates',t:5,hc:250},{id:'d4',n:'LOUD',d:'Own 5 goal horns.',k:'horns',t:5,hc:250},{id:'d5',n:'MADE A MESS',d:'Own 5 goal effects.',k:'gfxs',t:5,hc:250},
  {id:'d6',n:'MAXED',d:'Take any attribute to +30.',k:'maxed',t:1,hc:400},{id:'d7',n:'ALL OF THEM',d:'Every attribute to +30.',k:'maxed',t:6,hc:2500},{id:'d8',n:'LONG WAY ROUND',d:'Reach step 60 of the Road.',k:'roadAt',t:60,hc:800});
-function earnCount(){lifeMax('legends',BADGES.filter(b=>badgeLegend(b.id)).length);lifeMax('skates',SKATES.filter(gearHas).length);lifeMax('horns',HORNS.filter(gearHas).length);lifeMax('gfxs',GOALFX.filter(gearHas).length);lifeMax('maxed',ATTR.filter(k=>(S.up[k]|0)>=10).length)}
+function earnCount(){lifeMax('legends',BADGES.filter(b=>badgeLegend(b.id)).length);lifeMax('skates',SKATES.filter(gearHas).length);lifeMax('horns',HORNS.filter(gearHas).length);lifeMax('gfxs',GOALFX.filter(gearHas).length);lifeMax('maxed',ATTR.filter(k=>(S.up[k]|0)>=10).length);starCount()}
 /* the new poses */
 function cellyPose3(P,c,T){const b=Math.abs(Math.sin(T*9));
  if(c===18){/* hand to the ear, a lot of nodding, and a wave down the line */const k=ss(0,.25,T);ov(P,k,{lsx:1.35,lsz:.35,le:2.45,lsy:.2,hz:-.22,hx:.05+.14*Math.sin(T*7),hy:.15,rsx:.5+.5*Math.abs(Math.sin(T*3.3)),rsz:.45,re:.9,rp:-.03,cx:.02,lhx:.2+.2*Math.sin(T*3.5),rhx:.2-.2*Math.sin(T*3.5),lk:.4,rk:.4,wx:1,tw:Math.sin(T*1.2)*.4})}
@@ -5826,10 +5827,93 @@ function earnRows(){const g=earnS(),rk=rankOf(S.rep),R=[];
  R.push({sep:1,t:'TRAILS · AT FULL TILT'});for(const x of TRAILS)R.push(row('trail')(x));return R}
 /* one place that says what there is and where it comes from */
 function earnMenu(){homePay();openMenu({title:'EVERYTHING YOU CAN EARN',sub:()=>collPct()+'% FOUND · '+S.hc+' HC · '+S.rep+' RESPECT',rows:()=>[{t:'THE ROAD',col:'#ffd94d',r:roadWait()?roadWait()+' WAITING':roadS().at+' / '+ROAD.length,rc:roadWait()?'#58d078':'#a8a0c0',d:'A hundred steps up on Respect. The only place some of it comes from.',on:()=>{closeMenu();roadMenu()}},
-  {t:'CAREER',r:CAREER.reduce((s,q)=>s+(carS()[q[0]]|0),0)+' / '+CAREER.length*6,d:'Your numbers. Six steps on each, and every one pays.',on:careerMenu},{t:'THE COLLECTION',r:collPct()+'%',d:'Every kind of thing, counted. Half and all of each pays.',on:collMenu},
+  {t:'RINK STARS',col:'#ffd94d',r:starAll()+' / '+TIERS.length*5,d:'Five things to do at every rink. All five gets you its sweater.',on:starsMenu},{t:'CAREER',r:CAREER.reduce((s,q)=>s+(carS()[q[0]]|0),0)+' / '+CAREER.length*6,d:'Your numbers. Six steps on each, and every one pays.',on:careerMenu},{t:'THE COLLECTION',r:collPct()+'%',d:'Every kind of thing, counted. Half and all of each pays.',on:collMenu},
   {t:'RINK SMARTS',col:'#9ff5ff',r:BADGES.filter(b=>badgeLv(b.id)).length+' / '+BADGES.length,d:'Badges: earned by playing, bought in tiers, made LEGEND by being used.',on:badgesMenu},{t:'CELLYS AND EMOTES',col:'#f078a8',r:CELLYS.filter(c=>S.owned.includes(c.id)).length+emoMine().length+' / '+(CELLYS.length+EMOTES.filter(e=>!e.hide).length),d:'Every animation, with a look at each.',on:movesOwnMenu},
   {t:'TITLES',r:TITLES.filter(titleHas).length+' / '+TITLES.length,d:'A line under your name.',on:titlesMenu},{t:'OUTFITS',r:SETS.filter(setOwned).length+' / '+SETS.length,d:'Wear every piece for the bonus.',on:setsMenu},{t:'TROPHIES AND CONTRACTS',r:ACH.filter(a=>S.ach[a.id]).length+' / '+ACH.length,d:'On the Board, with today\'s three contracts.',on:boardMenu},
   {sep:1,t:'WHERE IT COMES FROM'},{t:'HC',r:'SPEND IT',col:'#58d078',d:'Games, contracts, trophies, jobs, fish, bets. Spends at the Pro Shop, the corner store and the Locker Room.'},{t:'RESPECT',r:'NEVER SPENT',col:'#7de3ff',d:'Games and jobs. It opens rinks, raises your rank (which unlocks things to buy) and walks you up the Road.'},{t:'BADGE POINTS',r:'FROM PLAYING',col:'#9ff5ff',d:'A hundred XP in a category is a point. The Road and the career ladders pay them too.'}]})}
+
+/* ---------------- v0.75 two more rinks, and a reason to go back to all of them ----------------
+   Below the Dome: THE VALVE WORKS, where the vents blow. Out past the Pond: THE FIRST ICE, where nothing slows down.
+   RINK STARS: five things to do at every rink. Each pays once; all five gets you that rink's sweater. */
+RANKS.push(['FOLKLORE',16000],['OLDER THAN THE POND',30000]);
+TIERS.push({id:'valve',n:'THE VALVE WORKS',sub:'Crew Three\'s floor, a long way down. The vents blow. They do not care who is on them.',rank:7,ai:1.05,ovr:17,mult:4.6},
+ {id:'first',n:'THE FIRST ICE',sub:'Out past the Pond, where the stones hum. The oldest ice there is. Nothing on it slows down.',rank:8,ai:1.2,ovr:28,mult:6});
+/* a pipe lying down: along x, or along z */
+const pipeX=(b,x0,x1,y,z,r,c,c2)=>b.xf(x0,y,z,0,0,-1.5708).cyl(0,0,0,r,r,x1-x0,8,c,c2).rst(),pipeZ=(b,z0,z1,x,y,r,c,c2)=>b.xf(x,y,z0,1.5708,0,0).cyl(0,0,0,r,r,z1-z0,8,c,c2).rst();
+VENUE.valve={fog:['#1a0e0c',430,1050],light:[[.35,.76,.34],[.86,.76,.66],[.58,.5,.5]],ice:[.8,.76,.76],
+ build(b){b.box(0,-1.5,0,1300,3,1000,'#1e1614','#2c201c');const wx=RX+92,wz=RZ+92,w1='#33241f',w2='#4e352b';
+  for(const s of[-1,1]){b.box(0,80,s*wz,wx*2+16,176,8,w1,w2);b.box(s*wx,80,0,8,176,wz*2,w1,w2);
+   /* pipes along every wall, with collars */
+   for(const[y,r,c]of[[52,6,'#8a4a2a'],[70,4,'#5a6a72'],[118,9,'#6a3a24'],[142,4,'#5a6a72']]){pipeX(b,-wx,wx,y,s*(wz-12),r,c,shade(c,1.35));pipeZ(b,-wz,wz,s*(wx-12),y,r,c,shade(c,1.35));
+    for(let i=0;i<7;i++){b.box(-wx+30+i*(wx*2-60)/6,y,s*(wz-12),5,r*2.5,r*2.5,'#c08a50','#e8b878');if(i<5)b.box(s*(wx-12),y,-wz+40+i*(wz*2-80)/4,r*2.5,r*2.5,5,'#c08a50','#e8b878')}}
+   /* a valve wheel at each end, bigger than the goal */
+   const x=s*(wx-24);for(let i=0;i<16;i++){const a=i/16*TAU;b.xf(x,44+Math.sin(a)*27,Math.cos(a)*27,-a,0,0).box(0,0,0,6,12,6,'#c83030','#ff6a4a').rst()}
+   for(let i=0;i<3;i++)b.xf(x,44,0,i*1.0472,0,0).box(0,0,0,4,52,4,'#a02828','#e84a3a').rst();b.box(x,44,0,10,12,12,'#e8c25a','#fff0b0');
+   /* furnace mouths */
+   for(const z of[-64,64]){b.box(s*(wx-10),30,z,16,46,46,'#241a18','#3a2a24');b.box(s*(wx-19),27,z,2,26,30,'#ff7a20','#ffd060')}
+   for(const px of[-130,0,130]){b.box(px,28,s*(wz-10),52,42,16,'#241a18','#3a2a24');b.box(px,26,s*(wz-19),36,24,2,'#ff7a20','#ffd060')}
+   /* gauges */
+   for(const px of[-66,66]){b.xf(px,96,s*(wz-14),1.5708,0,0).cyl(0,-3,0,13,13,6,14,'#e8e0d0','#ffffff').rst();b.xf(px,96,s*(wz-18.5),0,0,px>0?.7:-.9).box(0,4.5,0,1.6,11,1,'#c83030').rst()}}
+  /* lift shaft, and girders over the top */
+  for(let i=0;i<7;i++)b.box(-210+i*70,166,0,7,9,wz*2,'#3a2c28','#5a4438');for(let i=0;i<5;i++)for(const z of[-56,56])b.box(-200+i*100,158,z,30,4,12,'#ffd9a0','#fff4dc')},
+ glow:[[-RX-72,27,-64,74,[1,.48,.14]],[-RX-72,27,64,74,[1,.48,.14]],[RX+72,27,-64,74,[1,.48,.14]],[RX+72,27,64,74,[1,.48,.14]],[-130,26,-RZ-72,70,[1,.48,.14]],[0,26,-RZ-72,70,[1,.48,.14]],[130,26,-RZ-72,70,[1,.48,.14]],[-100,154,-56,60,[1,.85,.6]],[100,154,56,60,[1,.85,.6]]],crowd:0,glass:1,ads:0};
+/* where the stones stand: a ring round the ice, open on nobody's side */
+const STONES=[];for(let i=0;i<14;i++){const a=(i+.5)/14*TAU;STONES.push({x:Math.cos(a)*(RX+44),z:Math.sin(a)*(RZ+50),h:30+((i*37)%19),r:a})}
+VENUE.first={fog:['#0a1c30',420,1150],light:[[.45,.72,.4],[.68,.74,.82],[.52,.55,.64]],ice:[.7,.8,.9],gloss:1.1,refl:.34,
+ build(b){b.cyl(0,-2,0,640,640,2,20,'#9fc4dc','#d8f0fb');
+  for(const s of STONES){b.xf(s.x,0,s.z,0,-s.r,((s.h%5)-2)*.03).box(0,s.h/2,0,9,s.h,15,'#4a5668','#7c8ca0').box(0,s.h+1.5,0,10,3,16,'#d8ecf8','#ffffff').rst();b.sph(s.x,0,s.z,14,4,14,7,3,'#c4dcec','#f4fbff')}
+  /* pressure ridges out on the bay, and the hills a long way off */
+  for(let i=0;i<30;i++){const a=i/30*TAU+.1,r=300+((i*53)%120),h=16+((i*29)%34);b.xf(Math.cos(a)*r*1.1,0,Math.sin(a)*r*.9,.2,a*3,.35).cyl(0,-4,0,15,0,h,4,'#6fb0d4','#d0f2ff').rst()}
+  for(let i=0;i<12;i++){const a=i/12*TAU;b.sph(Math.cos(a)*560,-24,Math.sin(a)*500,130,62+((i*31)%40),110,8,4,'#2c4a6c','#8ab4d0')}
+  /* the bucket, on a stump. It was the first Cup */
+  b.cyl(0,0,-RZ-26,5,4.4,7,8,'#5a3a26','#8a6448');b.cyl(0,7,-RZ-26,2.6,3.6,6,10,'#a8b0bc','#e8f0fb');b.cyl(0,12.6,-RZ-26,3.9,3.9,.8,10,'#d8e0ea','#ffffff')},
+ glow:[[0,11,-RZ-26,22,[1,.9,.55]]],crowd:0,glass:0};
+SKY.valve=null;SKY.first={top:'#02060f',mid:'#08203c',hor:'#1c5068',stars:240,aurora:1,snow:1};
+GRADE.valve=Object.assign({},NGG,{sat:1.1,con:.2,sh:[1.03,.95,.95],hi:[1.05,1,.92],bk:[.42,.55,.16],stc:[1,.6,.3],th:.45,vg:.46});
+GRADE.first=Object.assign({},NGG,{sat:1.12,con:.17,sh:[.9,1,1.1],hi:[.98,1.02,1.02],bk:[.45,.6,.2],stc:[.4,1,.85],th:.42,vg:.44});
+
+/* ---- the vents: every eight seconds one of four rumbles, glows, and blows for a second. Off over the Link: both sides would have to agree when ---- */
+const VENTS=[[-36,-72],[36,72],[36,-72],[-36,72]],VENTT=8,VENTR=15;
+const atRink=id=>!!(GM&&GM.tier&&GM.tier.id===id&&GM.cfg.mode!=='hub');
+function ventNow(){if(!atRink('valve')||GM.net)return null;const G=GM,n=Math.floor(G.t/VENTT),u=G.t-n*VENTT;if(n<1||u<4.4||u>7.2)return null;const v=VENTS[(n*7+((n/4)|0))%4];return{n,x:v[0],z:v[1],warn:u<6?(u-4.4)/1.6:0,blow:u>=6?(u-6)/1.2:0}}
+function ventStep(dt){const G=GM;if(G.phase!=='live')return;const v=ventNow();if(!v)return;
+ if(v.warn&&G.ventW!==v.n){G.ventW=v.n;fxs('rumble')}if(!v.blow)return;const first=G.ventB!==v.n;if(first){G.ventB=v.n;fxs('steam');G.ventHit={}}
+ const pk=G.puck,push=(o,k)=>{const dx=o.x-v.x,dz=o.z-v.z,l=hyp(dx,dz);if(l>VENTR)return false;const a=l>.5?1/l:0;o.vx+=(a?dx*a:1)*k;o.vz+=(a?dz*a:0)*k;return true};
+ for(const p of G.P){if(p.box>0||p.st==='down')continue;if(push(p,190*dt)&&!G.ventHit[p.i]){G.ventHit[p.i]=1;p.vx*=.6;p.vz*=.6;if(pk.own===p){loose(p.vx*.5+rnd(-30,30),p.vz*.5+rnd(-30,30),null,p);pk.vy=46;pk.noT=G.t+.25}if(p.human==='local'&&!p.lp){pop('STEAMED',p.x,17,p.z,'#ffb070');G.shake=.18}}}
+ if(!pk.own&&!pk.gown&&push(pk,260*dt)&&pk.ventN!==v.n){pk.ventN=v.n;pk.vy=Math.max(pk.vy||0,52)}}
+SFX.rumble=()=>{for(let i=0;i<5;i++)setTimeout(()=>snd(48+i*5,.32,40,'sawtooth',.04),i*260)};SFX.steam=()=>{noise(.9,.09,3200);snd(180,.7,60,'sawtooth',.03)};
+/* the puffs */
+const STM=[];
+function rinkFx(){const G=GM,dt=ADT;if(atRink('valve')&&!G.net){for(const q of VENTS){mPush();mT(q[0],.27,q[1]);mS(9,1,9);draw(MESH.disc,{c:[.2,.16,.16],unlit:true});mPop();for(let i=-2;i<3;i++)flat(q[0]+i*3,q[1],1,15-Math.abs(i)*2.4,[.42,.32,.28])}
+  const v=ventNow();if(v){const k=v.blow?1:v.warn;mPush();mT(v.x,.3,v.z);mS(VENTR,1,VENTR);draw(MESH.ring,{c:[1,.55-.3*k,.15],unlit:true});mPop();sprite(v.x,3,v.z,14+20*k*(.8+.2*Math.sin(time*31)),[1,.45,.12],.35+.4*k,true);
+   if((v.blow||Math.random()<.25)&&STM.length<60&&dt>0)for(let i=0;i<(v.blow?2:1);i++)STM.push({x:v.x+rnd(-5,5),z:v.z+rnd(-5,5),y:1,vx:rnd(-9,9),vz:rnd(-9,9),vy:v.blow?rnd(50,85):rnd(9,16),t:0,d:rnd(.8,1.5)})}}
+ for(let i=STM.length-1;i>=0;i--){const q=STM[i];q.t+=dt;if(q.t>q.d){STM.splice(i,1);continue}const u=q.t/q.d;q.vy*=1-1.6*dt;q.x+=q.vx*dt;q.z+=q.vz*dt;q.y+=q.vy*dt;sprite(q.x,q.y,q.z,7+22*u,[1,.93,.88],.34*(1-u))}
+ /* one stone lights for every goal: ours from one end, theirs from the other. They all go when somebody wins */
+ if(atRink('first')){const a=G.score[0],b=G.score[1],all=G.phase==='over';STONES.forEach((s,i)=>{const c=all||i<a?[.35,1,.85]:i>=STONES.length-b?[1,.62,.25]:null,p=.75+.25*Math.sin(time*2.2+i);if(c)for(let j=0;j<3;j++){const y=s.h*(.25+j*.25),q=j===1?5:3;mPush();mT(s.x-Math.cos(s.r)*4.6,y,s.z-Math.sin(s.r)*4.6);mRY(-s.r);mRX(.785);mS(1,q,q);draw(MESH.cube,{c,unlit:true});mPop();sprite(s.x-Math.cos(s.r)*7,y,s.z-Math.sin(s.r)*7,24,c,.6*p,true)}else sprite(s.x-Math.cos(s.r)*6,s.h*.6,s.z-Math.sin(s.r)*6,14,[.4,.7,.9],.2*p,true)})}}
+
+/* ---- rink stars ---- */
+const STAR5=[['W','WIN THERE','Any 3-on-3.'],['3','WIN BY 3','Or more.'],['H','A HAT TRICK','Three of them yours. Win or lose.'],['O','SHUT THEM OUT','And win it.'],['L','WIN ON LEGEND','HOW HARD: LEGEND.']];
+function starS(){if(!S.stars||typeof S.stars!=='object')S.stars={};return S.stars}
+const starN=id=>{let n=0;for(let i=0;i<5;i++)if(starS()[id]>>i&1)n++;return n},starAll=()=>TIERS.reduce((s,t)=>s+starN(t.id),0);
+const starPay=T=>Math.round(60*T.mult/5)*5;
+/* after a game: hand over anything new. Real 3-on-3s only, not the Link and not the couch */
+function starsEarn(G,st,win,L){if(G.net||G.cfg.couch||!MODES[G.cfg.mode]||(G.cfg.mode!=='s3'&&G.cfg.mode!=='r3'))return 0;const T=G.tier,y=G.P[G.you],ms=G.score[y.team],ts=G.score[1-y.team],o=starS();let hc=0;
+ [win,win&&ms-ts>=3,st.g>=3,win&&ts===0,win&&G.cfg.diff===2].forEach((ok,i)=>{if(!ok||o[T.id]>>i&1)return;o[T.id]=(o[T.id]|0)|1<<i;hc+=starPay(T);L.push(['STAR: '+STAR5[i][1],'+'+starPay(T)+' HC','#ffd94d'])});
+ if(hc)L.push([T.n+': '+starN(T.id)+' OF 5 STARS',starN(T.id)===5?'ALL FIVE':'','#ffd94d']);starCount();return hc}
+function starCount(){for(const t of TIERS)lifeMax('st_'+t.id,starN(t.id));lifeMax('stars',starAll())}
+function starsMenu(){const rk=rankOf(S.rep);openMenu({title:'RINK STARS',sub:()=>starAll()+' OF '+TIERS.length*5+' · ALL FIVE GETS YOU THE RINK\'S SWEATER',rows:()=>{const R=[];for(const T of TIERS){const n=starN(T.id),lock=T.rank>rk;R.push({sep:1,t:T.n+' · '+n+' OF 5'+(lock?' · OPENS AT '+RANKS[T.rank][0]:'')});
+  STAR5.forEach((q,i)=>{const got=starS()[T.id]>>i&1;R.push({t:q[1],col:got?'#ffd94d':lock?'#6a6280':undefined,r:got?'GOT IT':starPay(T)+' HC',rc:got?'#ffd94d':lock?'#6a6280':'#58d078',d:lock?'Get to '+RANKS[T.rank][0]+' ('+RANKS[T.rank][1]+' Respect) and it opens.':q[2]+(got?'':' Press to go and play there.'),on:()=>{if(got||lock){sfx('no');return}sfx('ok');S.tier=TIERS.indexOf(T);if(i===4)S.diff=2;closeAll();setupMenu('s3')}})})}return R}})}
+
+/* what they get you */
+const RINKSW=[['pond','dw36','POND SWEATER',{c:'#2a5aa8',s:'#f4f8ff',s2:'#ffd94d',k:'#ffffff'},'Smells of bonfire. Always will.'],['lot','dw37','LOT SWEATER',{c:'#c83030',s:'#ffffff',s2:'#ffd94d',k:'#ffffff'},'VERN: "EMPLOYEE OF THE MONTH. THERE IS ONE EMPLOYEE."'],['cage','dw38','CAGE SWEATER',{c:'#24222c',s:'#ff4f8b',s2:'#3fd0c0',k:'#ff4f8b'},'The Champ signed it. He signed it "THE CHAMP".'],
+ ['dome','dw39','DOME SWEATER',{c:'#5a48a8',s:'#ffd94d',s2:'#c8c0f0',k:'#ffd94d'},'GLENN: "THE SWEATER IS TEMPORARY."'],['valve','dw40','CREW THREE SWEATER',{c:'#3a2c28',s:'#ff7a20',s2:'#ffd060',k:'#ffd060',nc:'#ffd060'},'KAEL: "BALANCED."'],['first','dw41','FIRST ICE SWEATER',{c:'#d8f0fb',s:'#58f0b0',s2:'#58a8f8',k:'#1c4a6a',nc:'#1c4a6a'},'THE ELDER looked at it for a long time. He said it was the right colour.']];
+RINKSW.forEach(([t,id,n,c,say],i)=>{const T=TIERS.find(q=>q.id===t),w=Object.assign({id,slot:'sweater',n,cost:1,need:'e'+(i+1),needT:'5 STARS AT '+T.n,say},c);DRIP.push(w);DRIPX[id]=w;ACH.push({id:'e'+(i+1),n:'ALL FIVE: '+T.n,d:'Every star at '+T.n+'.',k:'st_'+t,t:5,hc:Math.round(150*T.mult/10)*10})});
+ACH.push({id:'e7',n:'TEN STARS',d:'Ten rink stars, anywhere.',k:'stars',t:10,hc:300},{id:'e8',n:'TWENTY STARS',d:'Twenty rink stars.',k:'stars',t:20,hc:900},{id:'e9',n:'THE WHOLE SKY',d:'All thirty rink stars.',k:'stars',t:30,hc:3000});
+{const h={id:'hn10',n:'THE BUCKET',cost:1,need:'e8',needT:'20 RINK STARS',v:'square',q:[[880,0,.05],[660,.06,.3],[880,.4,.05],[660,.46,.3],[990,.8,.05],[740,.86,.6]],d:'Somebody hits it with a stick. It was the first Cup.'};HORNS.push(h);SFX.hn10=()=>{for(const[f,at,len]of h.q)setTimeout(()=>{snd(f,len,f*.97,'square',.05);snd(f*2.76,len*.7,f*2.7,'triangle',.03)},at*1000)}}
+TRAILS.push({id:'tr10',n:'STARDUST',c:['#fff3b0','#9ff5ff','#ffffff'],g:1,cost:1,need:'e7',needT:'10 RINK STARS',d:'Off all the ones you picked up.'});
+SKATES.push({id:'sk13',n:'THE ELDER\'S OWN',c:'#6a5a48',c2:'#58f0b0',cost:1,need:'e9',needT:'ALL 30 RINK STARS',buff:{spd:5,sta:5,hnd:4,sht:3},d:'THE ELDER: "I DO NOT NEED THEM. I REMEMBER THEM."'});
+TITLES.push({id:'st10',n:'STARGAZER',how:'10 rink stars.',ok:()=>starAll()>=10},{id:'st30',n:'THE WHOLE SKY',how:'All 30 rink stars.',ok:()=>starAll()>=30},{id:'valve',n:'CREW FOUR',how:'Win at the Valve Works.',ok:()=>!!(starS().valve&1)},{id:'first',n:'WAS THERE',how:'Win on the First Ice.',ok:()=>!!(starS().first&1)});
+COLL.push(['RINK STARS',starAll,()=>TIERS.length*5]);
 
 /* =====================================================================
    FIVE HOLE — the Link: who else is on the pond, invites, and a game
@@ -5878,7 +5962,7 @@ function netLobby(){if(NET.g||!NET.me)return;for(const p of NET.peers){
 function netInvite(p,k){const id=Math.random().toString(36).slice(2,8);NET.inv={id,k,to:p.peer,t:25};netPub({inv:{to:p.peer,id,k},acc:null,go:null});closeAll();toast('ASKED '+p.n+'. HANG ABOUT.')}
 function wireSpec(card,h){return{c:card.c,L:card.L||0,sd:card.sd,n:card.n,a:card.a,s:card.s,y:card.y|0,h}}
 function aiWire(c,add){const a=tAttr(c,add);return{c:c.id,n:c.n,a:ATTR.map(k=>a[k]),s:aiStick(c),y:hashS(c.id+'c')%CELLYS.length,h:0}}
-function netBuild(w,host){const cfg={mode:w.m==='r3'?'r3':'s3',tier:clamp(w.tier|0,0,3),teams:[[],[]],goalies:w.g,net:host?'host':'guest',vs:w.k==='vs',wire:w};
+function netBuild(w,host){const cfg={mode:w.m==='r3'?'r3':'s3',tier:clamp(w.tier|0,0,TIERS.length-1),teams:[[],[]],goalies:w.g,net:host?'host':'guest',vs:w.k==='vs',wire:w};
  w.T.forEach((T,t)=>T.forEach((s,i)=>{const ch=netCh(s,'n'+t+i),attr={};ATTR.forEach((k,j)=>attr[k]=clamp((s.a&&s.a[j])|0||60,30,99));
   cfg.teams[t].push({ch,attr,stick:ITEM[s.s]&&ITEM[s.s].buff!==undefined||STICKS.some(x=>x.id===s.s)?s.s:'st0',celly:clamp(s.y|0,0,CELLYS.length-1),name:clean(s.n,14)||ch.n,human:s.h===0?null:(s.h===1)===host?'local':(host?'net':null)})}));return cfg}
 async function netJoin(id){try{NET.g=await NET.room.join('g-'+id)}catch(e){NET.g=null}if(!NET.g){toast('THE LINK DROPPED','#e84a5f');return false}

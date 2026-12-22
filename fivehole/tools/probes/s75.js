@@ -1,0 +1,24 @@
+/* v0.75: the two rinks, the vents, rink stars paid once, and nobody standing in anybody after a goal */
+const {chromium}=require('playwright');const P=require('path');const GAME=process.env.GAME||'file://'+P.resolve(__dirname,'../../index.html');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:480,height:300}});const errs=[];p.on('pageerror',e=>errs.push(e.message));let ok=1;const chk=(n,c,x)=>{console.log((c?'OK  ':'BAD ')+n+(x!==undefined?' '+JSON.stringify(x):''));if(!c)ok=0};
+await p.clock.install();await p.goto(GAME);await p.clock.runFor(1200);
+let r=await p.evaluate(()=>{while(__fh.MENUS.length)__fh.MENUS.pop();__fh.pick('will');closeAll();S.life={games:9};S.ach={};S.stars={};shoreSave();gearS();smartsInit();S.rep=12000;
+ const G=(id,mode,a,b,g,diff,x)=>Object.assign({tier:TIERS.find(t=>t.id===id),cfg:{mode,diff},score:[a,b],P:[{team:0}],you:0},x),L=[];
+ const one=starsEarn(G('pond','s3',5,3,1,1),{g:1},true,L),again=starsEarn(G('pond','s3',5,3,1,1),{g:1},true,L),lossHat=starsEarn(G('lot','r3',4,7,3,1),{g:3},false,L),none=[starsEarn(G('pond','s3',5,0,5,2,{net:'host'}),{g:5},true,L),starsEarn(G('pond','so',5,0,5,2),{g:5},true,L)],all=starsEarn(G('pond','s3',5,0,3,2),{g:3},true,L);
+ const n=[starN('pond'),starN('lot'),starAll()];const t=checkAch().map(a=>a.id);
+ return{one,again,lossHat,none,all,n,t,rank:[rankOf(9999),rankOf(10000),rankOf(16000)],dr:['dw36','dw37'].map(i=>!!S.ach[DRIPX[i].need]),bad:DRIP.concat(HORNS,TRAILS,SKATES,STICKS).filter(x=>x.need&&x.need!=='road'&&!ACH.some(a=>a.id===x.need)).map(x=>x.id)}});
+chk('a win is one star, once',r.one===60&&r.again===0,[r.one,r.again]);chk('a hat trick counts in a loss; the Link and shootouts do not',r.lossHat>0&&r.none.join()==='0,0',r);chk('all five, the trophy, and the sweater opens',r.n.join()==='5,1,6'&&r.t.includes('e1')&&r.dr[0]&&!r.dr[1]);chk('nothing asks for a trophy that is not there',!r.bad.length,r.bad);chk('ranks open them in order',r.rank.join()==='6,7,8',r.rank);
+await p.evaluate(()=>{S.tier=0;S.rep=40000;setupMenu('s3')});for(const m of['starsMenu','setupMenu','earnMenu','boardMenu']){const n=await p.evaluate(m=>{closeAll();window.eval(m)('s3');const R=rowsOf(MENUS[MENUS.length-1]);return[R.length,R.filter(x=>/undefined|NaN/.test((x.t||'')+(x.r||'')+(x.d||''))).length]},m);await p.clock.runFor(40);if(!n[0]||n[1])chk(m,false,n)}
+const start=async t=>{await p.evaluate(t=>{closeAll();startGame({mode:'s3',tier:t,mates:['erin','marcus'],bet:0,boost:-1})},t);for(let i=0;i<60&&!(await p.evaluate(()=>GM.phase==='live'));i++)await p.clock.runFor(250)};
+await start(4);
+r=await p.evaluate(()=>{const G=GM;requestAnimationFrame=()=>0;const seen=new Set();for(let k=1;k<9;k++){G.t=8*k+6.1;const v=ventNow();seen.add(v.x+','+v.z)}
+ G.t=8*2+6.1;const v=ventNow(),y=G.P[G.you],park=()=>G.P.forEach((q,i)=>{if(q!==y){q.x=-150+i*8;q.z=0;q.vx=q.vz=0}});park();y.x=v.x+5;y.z=v.z;y.vx=y.vz=0;y.st='skate';const pk=G.puck;pk.own=y;pk.x=y.x;pk.z=y.z;ventStep(1/60);const lost=pk.own!==y,vy=pk.vy;for(let i=0;i<30;i++)ventStep(1/60);const pushed=y.vx>20;
+ G.t=8*3+1;const quiet=ventNow()===null;G.net='host';G.t=8*3+6.1;const net=ventNow()===null;G.net=null;return{n:seen.size,lost,vy,pushed,quiet,net}});
+chk('four vents, and one under you takes the puck and shoves you',r.n===4&&r.lost&&r.vy>20&&r.pushed,r);chk('quiet between, and off over the Link',r.quiet&&r.net);
+r=await p.evaluate(()=>{const pk=()=>{const G=GM;G.phase='live';G.P.forEach((q,i)=>{q.x=-120;q.z=-60+i*20});Object.assign(G.puck,{own:null,gown:null,x:-60,z:0,vx:120,vz:0,y:0,vy:0,px:-60,pz:0,noT:G.t+9});G.wear=0;for(let i=0;i<60;i++)stepPuck(1/60);return G.puck.vx};closeAll();startGame({mode:'s3',tier:3,mates:['erin','marcus'],bet:0,boost:-1});const d=pk();startGame({mode:'s3',tier:5,mates:['erin','marcus'],bet:0,boost:-1});const f=pk();return[d,f]});
+chk('the First Ice does not slow a puck like the Dome does',r[1]>r[0]+6,r.map(x=>+x.toFixed(1)));
+/* goals: how near the two who come over end up to each other */
+r=await p.evaluate(()=>{const o=[];for(let k=0;k<8;k++){startGame({mode:'s3',tier:0,mates:['erin','marcus'],bet:0,boost:-1});const G=GM,y=G.P[0];G.phase='live';G.pt=0;G.P.forEach((q,i)=>{q.x=40+rnd(-50,50);q.z=rnd(-50,50)});Object.assign(G.puck,{own:null,gown:null,shooter:y,last:y,lastTeam:0});goal(0);for(let i=0;i<150&&G.phase==='goal';i++)matchStep(1/60);const T=G.P.filter(q=>q.team===0);o.push(Math.min(dist(T[1],T[2]),dist(T[0],T[1]),dist(T[0],T[2])))}return o.map(x=>+x.toFixed(1))});
+chk('three celebrating, nobody inside anybody',r.filter(x=>x>5).length>=7,r);
+r=await p.evaluate(()=>(S.errs||[]).map(e=>e.m+' '+e.at));chk('no caught frame errors',!r.length,r);
+console.log(errs.join('\n')||'no errors');console.log(ok&&!errs.length?'PASS':'FAIL');await b.close()})();

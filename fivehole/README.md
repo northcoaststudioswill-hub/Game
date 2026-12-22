@@ -10,6 +10,16 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.75 — two more rinks, and rink stars
+- **THE VALVE WORKS** (opens at IMMORTAL): pipes, furnaces, a valve wheel behind each net. One of four vents rumbles, glows and blows every eight seconds. Be on it and you're shoved off and lose the puck. Off over the Link.
+- **THE FIRST ICE** (opens at FOLKLORE, 16000 Respect): standing stones under the northern lights. Nothing slows down on it, and a stone lights for every goal.
+- **Why:** in simulated games a skater with everything won about 80% at the Cage and the Dome. It's now about 60% at the Valve Works and 34% on the First Ice (computer driving, 45 and 58 games).
+- **Rink stars.** Win, win by 3, a hat trick, a shutout, win on LEGEND: five at each of the six rinks. Each pays once, and all five gets you that rink's sweater. 10, 20 and 30 stars get a trail, a goal horn and the Elder's own skates.
+- Two ranks past IMMORTAL: FOLKLORE and OLDER THAN THE POND.
+- After a goal, the two who skate over take a side of the scorer each instead of standing in each other.
+
+Checked on the test rig with pictures, and `s75.js`.
+
 ## v0.74 — more to earn, and how it fits together
 - **Skates are gear now.** 13 pairs, from THE RENTALS to FIRST ICE, each with something in it (ZOOMERS are +6 SPEED) and its own look. A colour from the closet still goes over the top. **9 more sticks**, 4 tapes, 4 pucks, 3 steels, 8 more clothes.
 - **Three new kinds of thing.** GOAL HORNS (10: what plays when your side scores), GOAL EFFECTS (10: confetti, lanterns, a fountain of pucks, raining perch, northern lights) and TRAILS (10: what comes off your blades at full tilt). All in the Pro Shop, and picking one plays it.

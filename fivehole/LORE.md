@@ -24,7 +24,7 @@ on the same engine (Rootdeep 64).
   and his Dome, Trish (up since four), Vern of the Gas-N-Go, Big Merv, Officer Todd, Pappy, Mort.
 - **The Dome**: Mayor Glenn's Dome over City Hall. *"Temporarily."* Glenn: *"THE DOME IS TEMPORARY. IT'S IN WRITING. I
   WROTE IT."* June says she *"fed this whole town through the Dome."* Vern has *"worked every holiday since the Dome."*
-  It is the top rink.
+  It was the top rink until somebody went looking below it, and out past the Pond.
 - **Lantern Hill**: frozen over, it is **the Pond**, where the game lives.
 - **The North Coast**: the region, and the name on the Cup. It is also the studio (North Coast Studios, on the title).
 - **Money is HC.** You start with 600. **Respect** is reputation: it sets your rank and opens the rinks.
@@ -2254,3 +2254,30 @@ A signpost on the bank by the Shack. A hundred steps up on Respect; each one pay
 | GOES ON THE CABINET | 1 | 8 | 25 | 60 | 150 | 365 |
 
 Paid: 30, 80, 160, 320, 650, 1500 HC. From IV, a badge point in every category too.
+
+
+## Two more rinks (v0.75)
+
+### THE VALVE WORKS
+Crew Three's floor, a long way down. Kael came up the lift shaft from here. Furnaces down both sides, pipes along every wall, and a valve wheel behind
+each net that is bigger than the net. *"The vents blow. They do not care who is on them."* Opens at IMMORTAL.
+
+### THE FIRST ICE
+Out past the Pond, where the stones hum. The oldest ice there is, and nothing on it slows down. Fourteen standing stones; one lights for every goal, and
+all of them when somebody wins. On a stump behind the boards there is a bucket. It was the first Cup. Opens at FOLKLORE.
+
+### Rink stars
+At every rink: WIN THERE · WIN BY 3 · A HAT TRICK · SHUT THEM OUT · WIN ON LEGEND.
+
+| All five at | Sweater | On the tag |
+|---|---|---|
+| THE POND | POND SWEATER | Smells of bonfire. Always will. |
+| GAS-N-GO LOT | LOT SWEATER | VERN: "EMPLOYEE OF THE MONTH. THERE IS ONE EMPLOYEE." |
+| THE CAGE | CAGE SWEATER | The Champ signed it. He signed it "THE CHAMP". |
+| THE DOME | DOME SWEATER | GLENN: "THE SWEATER IS TEMPORARY." |
+| THE VALVE WORKS | CREW THREE SWEATER | KAEL: "BALANCED." |
+| THE FIRST ICE | FIRST ICE SWEATER | THE ELDER looked at it for a long time. He said it was the right colour. |
+
+Ten stars: the STARDUST trail. Twenty: THE BUCKET goal horn. All thirty: THE ELDER'S OWN skates. *"I DO NOT NEED THEM. I REMEMBER THEM."*
+
+Ranks past IMMORTAL: FOLKLORE (16000), OLDER THAN THE POND (30000).

@@ -17,6 +17,7 @@ function setupMenu(mode){const md=MODES[mode],st={bet:0,boost:-1};if(S.diff===un
  openMenu({title:md.n,sub:()=>{const e=estPay(mode,S.tier,S.diff);return'WIN ≈ '+e[0]+' HC · '+e[1]+' RESPECT'},rows:()=>{const T=TIERS[S.tier],rk=rankOf(S.rep),D=DIFFS[S.diff];return[
   {t:'HOW HARD',r:D[0],adj:1,on:d=>{S.diff=(S.diff+d+3)%3},d:D[4]},
   {t:'WHERE',r:T.n,adj:1,on:d=>{let t=S.tier;for(let i=0;i<TIERS.length;i++){t=(t+d+TIERS.length)%TIERS.length;if(TIERS[t].rank<=rk)break}S.tier=t},d:T.sub+' Pays x'+T.mult+'.'+(TIERS.some(t=>t.rank>rk)?' More rinks open as your rank goes up.':'')},
+  {t:'RINK STARS',col:'#ffd94d',r:starN(T.id)+' OF 5',rc:'#ffd94d',d:STAR5.filter((q,i)=>!(starS()[T.id]>>i&1)).map(q=>q[1]).join(' · ')||'All five. Go and wear the sweater.',on:starsMenu},
   {t:'BET WITH BRICK',r:st.bet?st.bet+' HC · PAYS x'+BETX[st.bet]:'NO BET',adj:1,on:d=>{let i=BETS.indexOf(st.bet);for(let k=0;k<BETS.length;k++){i=(i+d+BETS.length)%BETS.length;if(BETS[i]<=S.hc)break}st.bet=BETS[i]},d:'"I HAD MONEY ON THAT, BRO." The bigger the bet, the better he pays. Lose and it is his.'},
   {t:'LAST CALL BOOST',r:st.boost<0?'NONE':BOOSTS[st.boost].n+' '+BOOSTS[st.boost].cost,adj:1,on:d=>{st.boost=((st.boost+1+d+BOOSTS.length+1)%(BOOSTS.length+1))-1},d:st.boost<0?'One game only. Paid when the puck drops.':BOOSTS[st.boost].d},
   {sep:1},{t:'PICK TEAMS',col:'#58d078',d:md.sub,on:()=>{const cost=st.bet+(st.boost<0?0:BOOSTS[st.boost].cost);if(cost>S.hc){toast('NOT ENOUGH HC','#e84a5f');sfx('no');return}draft(mode,st)}}]}})}

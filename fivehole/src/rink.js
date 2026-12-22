@@ -474,7 +474,7 @@ function drawSkater(f,o){o=o||{};if(f.st==='emote'||f.st==='celeb'&&!f.hug&&NOST
  if(Sx.tips&&Sx.tips.length)trailDraw(Sx,f.ch.col);
  if(!o.nobreath)breath(Sx,f,sc,dt);return Sx}
 /* breath in the cold: a puff every couple of seconds, quicker when they're working */
-function breath(Sx,f,sc,dt){if(VEN!==VENUE.pond&&VEN!==VENUE.lot)return;const P=Sx.pf||(Sx.pf=[]);
+function breath(Sx,f,sc,dt){if(VEN!==VENUE.pond&&VEN!==VENUE.lot&&VEN!==VENUE.first)return;const P=Sx.pf||(Sx.pf=[]);
  if(dt>0){Sx.bT=(Sx.bT===undefined?Math.random()*2:Sx.bT)-dt;if(Sx.bT<=0){Sx.bT=(Sx.sp>40||f.st!=='skate'&&f.st!=='stand'?1.1:2.3)+Math.random()*.8;
    const c=Math.cos(Sx.yaw),s=Math.sin(Sx.yaw),hy=(f.st==='stand'?17.2:15.4)*sc+HIPUP*sc;for(let i=0;i<3;i++)P.push({x:f.x+s*3*sc,y:hy,z:f.z+c*3*sc,vx:s*(7+i*3)+(f.vx||0)*.6,vz:c*(7+i*3)+(f.vz||0)*.6,t:-i*.06})}
   for(const q of P){q.t+=dt;q.x+=q.vx*dt;q.z+=q.vz*dt;q.y+=3*dt;q.vx*=1-dt*2.5;q.vz*=1-dt*2.5}
