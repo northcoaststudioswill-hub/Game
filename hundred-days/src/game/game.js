@@ -861,7 +861,7 @@ function tick(now) {
     if (wantNear) heroes++;
     if (wantNear !== B.isNear && (!wantNear || lodBudget <= 0)) { if (B.setNear(wantNear)) lodBudget = 0.35; }
     setLevel(B, d, px);
-    sph.center.set(c.pos.x, 0.9, c.pos.z);
+    sph.center.set(c.pos.x, c.pos.y + 0.9, c.pos.z);
     const visible = frustum.intersectsSphere(sph);
     const interval = !visible ? 0.25 : d < 8 ? 0 : d < 18 ? 1 / 24 : 1 / 10;
     B.anim.correct = d < 8; B.anim.ik = d < 14; B.anim.secondaryOn = d < 12;
@@ -892,10 +892,10 @@ function tick(now) {
   G.ui.frame(rawDt, camera);
   // anyone standing right against the lens is hidden for the frame (they'd fill the screen)
   const cp = camera.position;
-  for (const c of G.citizens) if (c.awake) { const g = c.body.cur.char.group; const near = Math.hypot(cp.x - c.pos.x, cp.z - c.pos.z) < 0.7 && cp.y < c.body.H + 0.3; g.visible = c.body.visible && !T.blockers.has(c) && !(G.dialog?.c === c ? T.hideThem : near); }
+  for (const c of G.citizens) if (c.awake) { const g = c.body.cur.char.group; const near = Math.hypot(cp.x - c.pos.x, cp.z - c.pos.z) < 0.7 && cp.y < c.pos.y + c.body.H + 0.3; g.visible = c.body.visible && !G.world.quarter.hides(cp.x, c.pos.x) && !T.blockers.has(c) && !(G.dialog?.c === c ? T.hideThem : near); }
   P.body.char.group.visible = !(G.dialog?.c && T.hideSelf);
   const hour = title ? TITLE_HOUR : G.hour;
-  G.sky.update(hour, G.rooms.focus(P.pos), Math.max(0, 0.6 - R) * 1.2, G.weather.snowing ? 0 : G.weather.level, { world: G.world, reserve: R, day: G.day, ...G.weather.look });
+  G.sky.update(hour, G.rooms.focus(P.pos), Math.max(0, 0.6 - R) * 1.2, G.weather.snowing ? 0 : G.weather.level, { world: G.world.lit(P.pos), reserve: R, day: G.day, ...G.weather.look });
   G.air.update({ sky: G.sky, camera, bodies: G.bodies, day: G.day, hour, rain: G.weather.level, snow: G.weather.snow, reserve: R, low: G.quality === 'low', indoors: !!G.rooms.shown, px: G.post.h });
   G.rooms.dress(camera, { hour, reserve: R, day: G.day });
   G.courier.update(camera);
@@ -906,7 +906,7 @@ function tick(now) {
   const gait = P.body.anim.lastRecord?.gait;
   if (gait) { const ph = gait.phase, prev = G._ph ?? ph; if ((prev < 0.5 && ph >= 0.5) || ph < prev) G.sound.step(P.moving === 2); G._ph = ph; } else G._ph = undefined;
   if (!paused) { for (const bh of [6, 18]) if (G._lastHour !== undefined && G._lastHour < bh && G.hour >= bh) G.sound.bell(bh === 6 ? 2 : 3); G._lastHour = G.hour; }
-  updateScene(scene); sortFrom(camera);
+  G.world.quarter.dress(camera); updateScene(scene); sortFrom(camera);
   G.stats.ms = G.stats.ms * 0.9 + (performance.now() - t0) * 0.1;
   G.post.render(G.sky, { talk: T.on?.plan ? smooth01(T.in) : 0, focus: T.on?.plan ? T.face.distanceTo(camera.position) : 3.5, mist: Math.max(G.weather.level, 1 - Math.min(1, Math.abs(hour - 5.8) / 1.6)) });
   G.ui.after(canvas, camera); G.world.fadeLevels = G.post.samples > 3 ? 4 : 2;
