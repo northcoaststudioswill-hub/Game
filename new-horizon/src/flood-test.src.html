@@ -734,7 +734,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var sc = sun.shadow.camera; sc.left = -50; sc.right = 50; sc.top = 30; sc.bottom = -30; sc.near = 1; sc.far = 120;
   sun.target.position.set(46, 0, 10); scene.add(sun); scene.add(sun.target);
   var SEA_T = { value: 0 }, SEA_HOLE = { value: 1 };
-  var seaGeo = new THREE.PlaneGeometry(520, 360, 220, 150); seaGeo.rotateX(-Math.PI / 2);
+  var seaGeo = new THREE.PlaneGeometry(520, 360, 1, 1); seaGeo.rotateX(-Math.PI / 2); // (a placeholder: THE WATER II swaps in the real sea grid and shader)
   var seaMat = new THREE.MeshPhongMaterial({ color: 0x0C2A3E, emissive: 0x020A12, shininess: 35, specular: 0x3A5A78, flatShading: true });
   seaMat.onBeforeCompile = function (sh) {
     sh.uniforms.uT = SEA_T; sh.uniforms.uHole = SEA_HOLE;
@@ -5337,7 +5337,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var E = G && G.ezra; if (!E) return; var D = DECKS[E.deck], t = G.t;
     // the water mirrors whatever is above it, where the camera can see it
     var lvl = depthAt(E.deck, E.x, t); MIRROR_K.value += ((lvl > 0.05 && MIRROR.enabled && !G.cine ? 0.55 : 0) - MIRROR_K.value) * 0.1;
-    if (MIRROR_K.value > 0.02 && D.water && D.water.visible !== false) { D.water.localToWorld(mirP.set(E.x, lvl * VIS, E.z - 10)); MIRROR.update(renderer, scene, camera, mirP, mirN, [D.water]); }
+    if (MIRROR_K.value > 0.02 && D.water && D.water.visible !== false) { D.water.localToWorld(mirP.set(E.x, lvl * VIS, E.z - 10)); MIRROR.update(renderer, scene, camera, mirP, mirN, ORDER.map(function (k) { return DECKS[k].water; }).concat(WX.pools.filter(function (q) { return q.mesh; }).map(function (q) { return q.mesh; }))); } // (every sheet and room pool reads the mirror: drawing one into it is a feedback loop)
     // focus on Ezra; close moments and cutscenes pull it tighter
     E.m.root.getWorldPosition(ezW); ezW.y += 1.3; NH_POST.dof.focus = camera.position.distanceTo(ezW);
     var close = document.body.classList.contains('close') || !!G.cine; NH_POST.dof.amount += ((close ? 0.85 : 0.22) - NH_POST.dof.amount) * 0.06; NH_POST.dof.range = close ? 2.2 : 8;
@@ -5455,8 +5455,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (E.deck === 'A') bandAnim(t, dt);
     sheenTick(E.deck, t);
     WATER_T.value = t * 3; DECKS[E.deck].water.rotation.x = -pivot.rotation.x; var D = DECKS[E.deck], wp = D.water.geometry.attributes.position; dressTick(E.deck, t, dt); stormTick(E.deck, t, dt); powerTick(E.deck, t); torchTick();
-    G.slosh = Math.max(0, (G.slosh || 0) - dt * 0.35); for (var i = 0; i < wp.count; i++) { var x = wp.getX(i), z = wp.getZ(i), dd = depthAt(E.deck, x, t); wp.setY(i, dd > 0.01 ? dd * VIS + surgeBump(E.deck, x) + Math.sin(x * 1.3 + t * 2.1 + z) * 0.03 * Math.min(1, dd) + G.slosh * 0.22 * Math.sin(x * 0.45 - t * 4.2) * Math.min(1, dd * 2) : -0.08); }
-    wp.needsUpdate = true; D.water.geometry.computeVertexNormals();
+    G.slosh = Math.max(0, (G.slosh || 0) - dt * 0.35); if (!water2Tick(E.deck, t, dt)) for (var i = 0; i < wp.count; i++) { var x = wp.getX(i), z = wp.getZ(i), dd = depthAt(E.deck, x, t); wp.setY(i, dd > 0.01 ? dd * VIS + surgeBump(E.deck, x) + Math.sin(x * 1.3 + t * 2.1 + z) * 0.03 * Math.min(1, dd) + G.slosh * 0.22 * Math.sin(x * 0.45 - t * 4.2) * Math.min(1, dd * 2) : -0.08); }
+    if (!W2.ok) { wp.needsUpdate = true; D.water.geometry.computeVertexNormals(); }
     PF('sync.water'); debrisPhys(dt, t); PF('sync.debris');
     ITEMS.forEach(function (it) { if (!it.taken) it.mesh.children[it.mesh.children.length - 1].material.opacity = 0.5 + Math.sin(t * 4) * 0.3; });
     BOATS.forEach(function (b) { if (t >= b.time) { var k = Math.min(1, (t - b.time) / (b.failed ? 1.5 : 8)); b.mesh.position.y = b.baseY - k * 9; b.mesh.rotation.z = b.failed ? k * 1.2 : 0; b.mesh.visible = k < 1; } else { b.mesh.position.y = b.baseY; b.mesh.visible = true; } });
@@ -6205,7 +6205,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     }
     S.live = live; S.pts.visible = live > 0; if (!live) return;
     S.pts.geometry.attributes.position.needsUpdate = true; S.pts.geometry.attributes.aCol.needsUpdate = true; S.pts.geometry.attributes.aSize.needsUpdate = true;
-    S.pts.material.uniforms.scale.value = 0.5 * renderer.domElement.height / Math.tan(camera.fov * Math.PI / 360);
+    S.pts.material.uniforms.scale.value = 0.5 * renderer.domElement.height * (NH_POST.enabled ? NH_POST.scaleNow : 1) / Math.tan(camera.fov * Math.PI / 360);
   }
   function lookRnd(a) { return (Math.random() - 0.5) * 2 * a; }
   function lookSmoke(dk, x, y, z, n, sp, o) {
@@ -6660,7 +6660,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function govLoad() { var s = GOV_STEPS[GOV.trim] || GOV_STEPS[0]; GOV.pr = s.pr; GOV.post = s.post; GOV.fx = s.fx; GOV.animK = s.anim; }
   // after NH_GFX has applied a tier (which resets the post stack to that tier's defaults): take the trimmed effects off again
   function govPost() { GOV.on = govAllowed(); if (!GOV.on && GOV.trim) { GOV.trim = 0; govLoad(); if (window.GOVBASE) { renderer.setPixelRatio(GOVBASE); resize(); } }
-    if (GOV.on && !GOV.post) { var P = NH_POST; if (P.ao) P.ao.on = false; if (P.dof) P.dof.on = false; P.streak = 0; P.raysScale = 0; P.paint = 0; } }
+    if (GOV.on && !GOV.post) { var P = NH_POST; if (P.setQuality && P.quality > 2) P.setQuality(2); } }
   function govSet(trim, tier, why) {
     GOV.trim = Math.max(0, Math.min(GOV_STEPS.length - 1, trim)); govLoad(); GOV.cool = 2; GOV.lowN = GOV.veryLowN = GOV.highN = 0; GOV.why = why;
     GOV.log.push({ t: G ? +G.t.toFixed(1) : 0, tier: tier, trim: GOV.trim, fps: +GOV.fps.toFixed(1), why: why }); if (GOV.log.length > 40) GOV.log.shift();
@@ -6708,6 +6708,286 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   window.__prof = { flows: function (only) { var t = performance.now(); for (var i = 0; i < 5; i++) recomputeFlows(only); return (performance.now() - t) / 5; }, start: function () { PROF.on = true; PROF.acc = {}; PROF.frames = 0; PROF.last = PROF.t0 = performance.now(); }, stop: function () { PROF.on = false; },
     read: function () { var o = {}, n = Math.max(1, PROF.frames), tot = 0; for (var k in PROF.acc) { o[k] = +(PROF.acc[k] / n).toFixed(3); if (k !== 'idle') tot += PROF.acc[k] / n; } o.frames = PROF.frames; o.jsTotal = +(tot - (o.render || 0)).toFixed(3); return o; } };
   // ================= end FRAME COST profiler =================
+  // ================= THE WATER II (agent/water): the flood's surface, the sea and the sky =================
+  // Drawing only: nothing here changes where the water is or what it does to you.
+  //   - The flood on each deck is ONE sheet with one shader (room pools share it): moving normals, a fresnel that picks up
+  //     the nearest lamps and fires, clear at the shallow edge and dark where it is deep, caustics on the floor in the
+  //     shallows, foam where it meets the floor, the walls, people, jets and the foot of the stair, churn behind a surge.
+  //     From below it is a wobbling bright window. The caustics mesh and the 24 ripple rings are no longer drawn.
+  //   - The sheet's shape is 173 column heights a frame (it was 865 vertices and a normal rebuild).
+  //   - Outside: a small sea grid with a horizon, a moon and its path, stars, cloud, the boats' lamps, and a sea level that
+  //     climbs the hull through the night. None of it is drawn from a deck that cannot see out.
+  // Low tier: one scrolling normal, no lamp loop, no ripples, no wall foam, no cloud texture.
+  var W2 = { ok: false, tier: -1, cols: 173, h: new Float32Array(173), v: new THREE.Vector3(), v2: new THREE.Vector3(), sheenN: 0, sheenDk: null, wallT: 0, bestS: [0, 0, 0, 0], bestD: [0, 0, 0, 0, 0, 0, 0, 0] };
+  W2.noise = (function () {
+    var n = 128, seed = 7, rnd = function () { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    function layer() { var out = new Float32Array(n * n);
+      for (var o = 0; o < 3; o++) { var cells = 8 << o, amp = 1 / (1 << o), g = new Float32Array(cells * cells); for (var i = 0; i < g.length; i++) g[i] = rnd();
+        for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) { var fx = x / n * cells, fy = y / n * cells, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0; tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+          var x1 = (x0 + 1) % cells, y1 = (y0 + 1) % cells, a = g[y0 * cells + x0], b = g[y0 * cells + x1], c = g[y1 * cells + x0], d = g[y1 * cells + x1]; out[y * n + x] += (a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty) * amp; } }
+      for (var j = 0; j < out.length; j++) out[j] /= 1.75; return out; }
+    var H = layer(), H2 = layer(), d = new Uint8Array(n * n * 4);
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) { var i = y * n + x, dx = H[y * n + (x + 1) % n] - H[y * n + (x + n - 1) % n], dy = H[((y + 1) % n) * n + x] - H[((y + n - 1) % n) * n + x];
+      d[i * 4] = Math.max(0, Math.min(255, 128 + dx * 900)); d[i * 4 + 1] = Math.max(0, Math.min(255, 128 + dy * 900)); d[i * 4 + 2] = Math.max(0, Math.min(255, (H[i] - 0.5) * 2.2 * 128 + 128)); d[i * 4 + 3] = Math.max(0, Math.min(255, (H2[i] - 0.5) * 2.2 * 128 + 128)); }
+    var t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  })();
+  W2.blank = (function () { var t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; })();
+  W2.U = { uNoise: { value: W2.noise }, uUp: { value: new THREE.Vector3(0, 1, 0) }, uAmb: { value: new THREE.Color(0.3, 0.3, 0.3) }, uEnv: { value: new THREE.Color(0.03, 0.03, 0.03) }, uSlosh: { value: 0 }, uCaus: { value: 1 },
+    uLampP: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] }, uLampC: { value: [new THREE.Color(0, 0, 0), new THREE.Color(0, 0, 0), new THREE.Color(0, 0, 0), new THREE.Color(0, 0, 0)] },
+    uDist: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return new THREE.Vector4(); }) } };
+  W2.VS = [
+    'attribute vec2 aFS; uniform mat4 uDeckInv; uniform float uT, uSlosh, uWetAll; varying vec3 vP, vV, vW; varying vec3 vK; // vK: churn, slope, wetness',
+    'void main() {',
+    ' vec4 wp = modelMatrix * vec4(position, 1.0); vec4 dp = uDeckInv * wp; float dpt = max(dp.y, 0.0);',
+    // the sheet is never dead flat: a small standing ripple, and the slosh when the hull lurches (this used to be done per vertex on the CPU)
+    ' float bob = sin(dp.x * 1.3 + uT * 0.7 + dp.z) * 0.03 * min(1.0, dpt * 2.0) + uSlosh * 0.22 * sin(dp.x * 0.45 - uT * 1.4) * min(1.0, dpt * 4.0);',
+    ' wp.y += bob; dp.y += bob; vP = dp.xyz; vW = wp.xyz; vV = (uDeckInv * vec4(cameraPosition, 1.0)).xyz - dp.xyz; vK = vec3(aFS.x, aFS.y, max(uWetAll, smoothstep(-0.08, 0.02, position.y)));',
+    ' vec4 mv = viewMatrix * wp; gl_Position = projectionMatrix * mv; }'].join('\n');
+  W2.FS = [
+    'uniform sampler2D uNoise, uWall; uniform vec3 uUp, uAmb, uEnv, uGlint, fogColor; uniform float uT, uWallK, uCaus, fogNear, fogFar; uniform vec4 uHold[4];',
+    'uniform vec3 uLampP[4]; uniform vec3 uLampC[4];',
+    '#if ND > 0',
+    'uniform vec4 uDist[ND];',
+    '#endif',
+    '#ifdef W_MIRROR',
+    'uniform sampler2D rTex; uniform mat4 rTm; uniform float rK;',
+    '#endif',
+    'varying vec3 vP, vV, vW; varying vec3 vK;',
+    'void main() {',
+    ' for (int hi = 0; hi < 4; hi++) { vec4 hr = uHold[hi]; if (vP.x > hr.x && vP.x < hr.z && vP.z > hr.y && vP.z < hr.w) discard; }', // a cabin behind a shut door stays dry
+    ' if (vK.z < 0.02) discard;', // columns the flood has not reached
+    ' float d = max(vP.y, 0.0); vec2 uv = vP.xz; float vl = length(vV); vec3 V = vV / vl;',
+    ' vec4 n1 = texture2D(uNoise, uv * 0.19 + uT * vec2(0.021, 0.013));',
+    '#ifdef W_LOW',
+    ' vec2 g = (n1.xy - 0.5) * 1.7; float fn = n1.a;',
+    '#else',
+    ' vec4 n2 = texture2D(uNoise, uv * 0.47 - uT * vec2(0.017, 0.031) + (n1.xy - 0.5) * 0.06); vec2 g = (n1.xy - 0.5) * 1.3 + (n2.xy - 0.5) * 0.9; float fn = n2.a * 0.65 + n1.a * 0.35;',
+    '#endif',
+    ' g *= 0.3 + 0.7 * smoothstep(0.0, 0.3, d) + vK.x; g.x -= vK.y * 0.8;',
+    ' float churn = vK.x;',
+    '#if ND > 0',
+    // people wading, jets landing, the foot of the stair: rings spreading out, foam at the centre
+    ' for (int i = 0; i < ND; i++) { vec4 q = uDist[i]; if (q.z <= 0.0) continue; vec2 dv = uv - q.xy; float r = length(dv), R = abs(q.w), o = max(r - R, 0.0), fall = exp(-o * 0.85) * q.z;',
+    '  g += dv / max(r, 0.05) * cos(o * 8.0 - uT * 2.4) * fall * 0.7 * smoothstep(0.0, R, r);',
+    '  churn += smoothstep(R + 0.34, R, r) * (q.w < 0.0 ? 1.0 : smoothstep(R * 0.3, R * 0.9, r)) * q.z; }',
+    '#endif',
+    ' vec3 N = normalize(uUp + vec3(g.x, 0.0, g.y) * 0.5);',
+    ' if (!gl_FrontFacing) {', // seen from underneath: a bright window straight up, a dark mirror further out
+    '  float up = max(dot(-N, V), 0.0); float win = smoothstep(0.5, 0.78, up + (g.x + g.y) * 0.2); vec3 lightUp = uAmb * 1.5 + uGlint * 0.6;',
+    '#ifndef W_LOW',
+    '  for (int i = 0; i < 4; i++) { vec2 lo = uLampP[i].xz - uv + g * 0.5; lightUp += uLampC[i] * exp(-dot(lo, lo) * 0.7) * 2.2; }',
+    '#endif',
+    '  vec3 cu = mix(vec3(0.02, 0.09, 0.09) * (uAmb + 0.15), lightUp * vec3(0.55, 0.95, 0.9), win); float au = 0.88 * smoothstep(0.02, 0.3, vK.z);',
+    '  gl_FragColor = vec4(cu * au, au);',
+    ' } else {',
+    ' float ndv = max(dot(N, V), 0.0), F = 0.02 + 0.98 * pow(1.0 - ndv, 5.0); vec3 R = reflect(-V, N);',
+    ' vec3 lit = uAmb, spec = vec3(0.0);',
+    '#ifdef W_LOW',
+    ' spec = uGlint * pow(max(dot(R, uUp), 0.0), 6.0) * 0.5;',
+    '#else',
+    // the lamps: a tight mirror image that the ripples break up, and a wide soft sheen around it
+    ' for (int i = 0; i < 4; i++) { vec3 L = uLampP[i] - vP; float l2 = dot(L, L); L *= inversesqrt(l2); float att = 1.0 / (1.0 + l2 * 0.05), rl = max(dot(R, L), 0.0);',
+    '  spec += uLampC[i] * (pow(rl, 220.0) * 7.0 + pow(rl, 18.0) * 0.3) * att; lit += uLampC[i] * att * (0.35 + 0.65 * max(dot(N, L), 0.0)) * 0.6; }',
+    ' spec += uGlint * pow(max(dot(R, uUp), 0.0), 3.0) * 0.12;',
+    '#endif',
+    // depth: how much water the eye looks through decides how much of the floor is left
+    ' float tr = exp(-d / max(ndv, 0.3) * 1.5); vec3 body = mix(vec3(0.012, 0.075, 0.078), vec3(0.11, 0.27, 0.23), tr) * lit; float a = 1.0 - tr * 0.9;',
+    ' vec3 env = uEnv;',
+    '#ifdef W_MIRROR',
+    ' if (rK > 0.01) { vec4 rr = rTm * vec4(vW, 1.0); env = mix(env, texture2D(rTex, rr.xy / rr.w + g * 0.012).rgb, rK * 1.6); }',
+    '#endif',
+    ' vec3 col = body * a * (1.0 - F) + env * F + spec * max(F, 0.14); float alpha = 1.0 - (1.0 - a) * (1.0 - F);',
+    '#ifndef W_LOW',
+    // caustics on the floor, seen through the shallows
+    ' vec2 cq = uv * 2.2 + g * 0.25; float ct = uT * 0.733; float c1 = sin(cq.x + ct * 1.3 + sin(cq.y * 1.3 + ct)) + sin(cq.y * 1.1 - ct * 1.1 + sin(cq.x * 0.9 - ct * 0.7)); float c2 = sin((cq.x + cq.y) * 1.7 + ct * 2.1);',
+    ' float ca = pow(max(0.0, 1.0 - abs(c1 + c2 * 0.5) * 0.9), 4.0); col += vec3(0.4, 0.75, 0.6) * ca * ca * 0.26 * uCaus * smoothstep(0.1, 0.3, d) * (1.0 - smoothstep(0.7, 1.1, d)) * (1.0 - F) * (0.4 + lit);',
+    '#endif',
+    // foam: the lapping edge on the floor, the line along walls and furniture, churn
+    ' float edge = smoothstep(0.1, 0.0, d + (fn - 0.5) * 0.09 + sin(uT * 0.9 + uv.x * 2.0 + uv.y * 1.3) * 0.015) * 0.75 + (1.0 - smoothstep(0.1, 0.7, vK.z)) * 0.6;',
+    '#ifdef W_WALL',
+    ' edge += texture2D(uWall, uv * vec2(0.0108696, 0.05)).r * uWallK * smoothstep(0.02, 0.12, d) * (0.55 + churn);',
+    '#endif',
+    ' float fa = clamp(edge + churn, 0.0, 1.3), foam = clamp(fa * 1.4, 0.0, 1.0) * smoothstep(0.78 - fa * 0.62, 1.0 - fa * 0.4, fn + 0.25);',
+    ' col = mix(col, vec3(0.80, 0.87, 0.85) * (lit * 1.15 + 0.03), foam * 0.92); alpha = max(alpha, foam * 0.92);',
+    ' float wetK = smoothstep(0.02, 0.3, vK.z); gl_FragColor = vec4(col * wetK, alpha * wetK);',
+    ' }',
+    ' float fogK = smoothstep(fogNear, fogFar, vl); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * gl_FragColor.a, fogK);',
+    '#include <tonemapping_fragment>',
+    '#include <encodings_fragment>',
+    '}'].join('\n');
+  function w2Build() {
+    var tier = NH_GFX.tier; W2.tier = tier;
+    ORDER.forEach(function (k) {
+      var D = DECKS[k], W = D.water; if (!W) return; var old = D.w2M, def = { ND: tier >= 2 ? 8 : tier === 1 ? 4 : 0 }; if (tier === 0) def.W_LOW = 1; else def.W_WALL = 1; if (tier >= 3) def.W_MIRROR = 1;
+      var U = D.w2U || (D.w2U = { fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 100 }, fogDensity: { value: 0.01 }, uT: WATER_T, uDeckInv: { value: new THREE.Matrix4() }, uHold: D.holdU, uWall: { value: W2.blank }, uWallK: { value: 0 }, uWetAll: { value: 0 },
+        uGlint: LOOK.glint, rTex: { value: MIRROR.texture }, rTm: { value: MIRROR.matrix }, rK: MIRROR_K, uNoise: W2.U.uNoise, uUp: W2.U.uUp, uAmb: W2.U.uAmb, uEnv: W2.U.uEnv, uSlosh: W2.U.uSlosh, uCaus: W2.U.uCaus, uLampP: W2.U.uLampP, uLampC: W2.U.uLampC, uDist: W2.U.uDist });
+      var m = D.w2M = new THREE.ShaderMaterial({ uniforms: U, vertexShader: W2.VS, fragmentShader: W2.FS, defines: def, transparent: true, premultipliedAlpha: true, fog: true, side: tier >= 1 ? THREE.DoubleSide : THREE.FrontSide }); m.forceSinglePass = true; // one draw, not three's back-then-front pair
+      if (!W.geometry.attributes.aFS) W.geometry.setAttribute('aFS', new THREE.BufferAttribute(new Float32Array(W.geometry.attributes.position.count * 2), 2));
+      W.material = m; WX.pools.forEach(function (p) { if (p.mesh && p.dk === k) p.mesh.material = m; }); if (old) old.dispose();
+    });
+  }
+  // foam along the walls: the deck's colliders drawn once into a small mask (redrawn when a wall goes or a door opens)
+  function w2Wall(D) {
+    var n = D.coll ? D.coll.length : 0; if (D.w2WallN === n) return; D.w2WallN = n;
+    var c = D.w2WallC || (D.w2WallC = document.createElement('canvas')); c.width = 736; c.height = 160; var x = c.getContext('2d'), sx = c.width / 92, sz = c.height / 20;
+    x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); try { x.filter = 'blur(1.6px)'; } catch (e) {} x.strokeStyle = '#fff'; x.lineWidth = 3.2;
+    for (var i = 0; i < n; i++) { var b = D.coll[i]; x.strokeRect(b.x0 * sx, b.z0 * sz, (b.x1 - b.x0) * sx, (b.z1 - b.z0) * sz); }
+    if (!D.w2WallT) { var t = D.w2WallT = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }
+    D.w2WallT.needsUpdate = true; D.w2U.uWall.value = D.w2WallT; D.w2U.uWallK.value = 1;
+  }
+  function w2Lamp(x, y, z, r, g, b, k, E) { // keep the four that matter most to where Ezra stands
+    if (k <= 0.02) return; var s = k / (6 + (x - E.x) * (x - E.x) + (z - E.z) * (z - E.z)), S = W2.bestS, slot = -1, low = s; for (var i = 0; i < 4; i++) if (S[i] < low) { low = S[i]; slot = i; }
+    if (slot < 0) return; S[slot] = s; W2.U.uLampP.value[slot].set(x, y, z); W2.U.uLampC.value[slot].setRGB(r * k, g * k, b * k);
+  }
+  function w2Dist(x, z, k, rad, E) {
+    var d2 = (x - E.x) * (x - E.x) + (z - E.z) * (z - E.z), B = W2.bestD, V = W2.U.uDist.value, slot = -1, far = d2; if (d2 > 400) return;
+    for (var i = 0; i < 8; i++) { if (V[i].z <= 0) { slot = i; break; } if (B[i] > far) { far = B[i]; slot = i; } }
+    if (slot < 0) return; B[slot] = d2; V[slot].set(x, z, k, rad);
+  }
+  // the sheet: one height per column, and where its deck is
+  function w2Sheet(dk, t, sl) {
+    var D = DECKS[dk], W = D.water, U = D.w2U, n = W2.cols, h = W2.h, any = false, c, r, sg = SURGE.length > 0;
+    for (c = 0; c < n; c++) { var x = 3 + c * 0.5, dd = depthAt(dk, x, t); if (dd > 0.01) { h[c] = dd * VIS + (sg ? surgeBump(dk, x) : 0); any = true; } else h[c] = -0.08; }
+    if (W.visible !== any) W.visible = any;
+    if (any) { var pos = W.geometry.attributes.position, fs = W.geometry.attributes.aFS, pa = pos.array, fa = fs.array;
+      for (c = 0; c < n; c++) { var hc = h[c], slope = 0, ch = 0; if (hc > 0) { var a = h[c > 0 ? c - 1 : c], b = h[c < n - 1 ? c + 1 : c]; if (a > 0 && b > 0) slope = b - a; ch = Math.min(1.3, Math.abs(slope) * 1.2 + sl * 0.3); }
+        for (r = 0; r < 5; r++) { var i = r * n + c; pa[i * 3 + 1] = hc; fa[i * 2] = ch; fa[i * 2 + 1] = slope; } }
+      pos.needsUpdate = true; fs.needsUpdate = true; }
+    D.group.updateWorldMatrix(true, false); U.uDeckInv.value.copy(D.group.matrixWorld).invert(); U.uWetAll.value = 0; return any;
+  }
+  function w2Tick(dk, t, dt) {
+    if (W2.tier !== NH_GFX.tier) w2Build();
+    var D = DECKS[dk], E = G.ezra, sl = G.slosh || 0, any = w2Sheet(dk, t, sl);
+    // a deck seen up or down a stairwell keeps its own level too, a few times a second
+    if (!(W2.otherN = ((W2.otherN || 0) + 1) % 6)) ORDER.forEach(function (k) { if (k !== dk && DECKS[k].group.visible) w2Sheet(k, t, 0); });
+    W2.U.uUp.value.set(0, 1, 0).transformDirection(D.w2U.uDeckInv.value);
+    W2.U.uSlosh.value = sl; W2.U.uCaus.value = D.powerOut ? 0.35 : 1;
+    var fill = LOOK.fill, fk = 0.22 + fill.intensity * 0.8; W2.U.uAmb.value.copy(fill.color).multiplyScalar(fk);
+    if (D.open) W2.U.uEnv.value.setRGB(0.03, 0.045, 0.075).multiplyScalar(1 + STORM.flash * 7); else W2.U.uEnv.value.copy(fill.color).multiplyScalar(fk * 0.14);
+    if (W2.tier > 0 && (any || WX.pools.length)) {
+      var S = W2.bestS, i2; S[0] = S[1] = S[2] = S[3] = 0; for (i2 = 0; i2 < 4; i2++) W2.U.uLampC.value[i2].setRGB(0, 0, 0);
+      (D.lamps || []).forEach(function (L) { var l = L.l, k = Math.min(2.5, l.intensity / (L.base || 1)); if (Math.abs(L.x - E.x) < 30) w2Lamp(L.x, D.H - 0.25, L.z == null ? 10 : L.z, l.color.r, l.color.g, l.color.b, k, E); });
+      if (D.emerg && D.powerOut) D.emerg.forEach(function (l) { w2Lamp(l.position.x, l.position.y, l.position.z, 1, 0.16, 0.1, Math.min(1.6, l.intensity * 0.8), E); });
+      BLAST_FIRES.forEach(function (F) { if (F.dk === dk) w2Lamp(F.x, 0.7, F.z, 1, 0.5, 0.14, 1.5 + Math.sin(t * 13 + F.x) * 0.3, E); });
+      if (D.open) w2Lamp(E.x - 30, 40, E.z + 45, 0.75, 0.78, 0.9, 1.5 * OUT.moonK, E); // the moon
+      // ---- what is disturbing the surface near you
+      var V = W2.U.uDist.value; for (i2 = 0; i2 < 8; i2++) V[i2].z = 0;
+      w2Body(E, E, dk, t); for (i2 = 0; i2 < G.ents.length; i2++) { var e = G.ents[i2]; if (e.deck === dk && Math.abs(e.x - E.x) < 14 && alive(e) && !e.carried) w2Body(e, E, dk, t); }
+      if (SPRAY.jets[dk]) SPRAY.jets[dk].forEach(function (j) { if (j.core.visible) w2Dist(j.x, j.z + j.dir * 1.5, 0.9 * j.pow, -0.7, E); });
+      JETS.forEach(function (J) { if (J.dk === dk) w2Dist(J.x, J.z, 1.2, -0.9, E); });
+      if (POUR.decks[dk] && POUR.decks[dk].visible) w2Dist(POUR.foot[0], POUR.foot[1], 1.4, -1.7, E);
+      if ((W2.wallT -= dt) <= 0 || W2.wallDk !== dk) { W2.wallT = 2; W2.wallDk = dk; w2Wall(D); }
+    }
+    return true;
+  }
+  function w2Body(e, E, dk, t) { var d = depthAt(dk, e.x, t, e.z) - (e.sy || 0) / VIS; if (d < 0.06 || d > 2.6) return; var sp = Math.hypot(e.vx || 0, e.vz || 0); w2Dist(e.x, e.z, 0.22 + Math.min(1, sp / 2.5) * 0.85, 0.27, E); }
+  function water2Tick(dk, t, dt) { if (!W2.ok) return false; try { return w2Tick(dk, t, dt); } catch (err) { W2.ok = false; if (window.console) console.warn('water II off: ' + err.message); return false; } }
+  // the wet film and the damp line change slowly: every eighth frame, one depth lookup per column (was two per vertex, every frame)
+  var w2Sheen0 = sheenTick; sheenTick = function (dk, t) {
+    if (!W2.ok) return w2Sheen0(dk, t); var D = DECKS[dk]; if (D.caustic && D.caustic.visible) D.caustic.visible = false; // the sheet draws its own caustics now
+    if (W2.sheenDk === dk && (W2.sheenN = (W2.sheenN + 1) % 8)) return; W2.sheenDk = dk; W2.sheenN = 0;
+    dampTick(dk, t); if (!D.sheen) return; var cA = D.sheen.geometry.attributes.color, ca = cA.array, n = W2.cols, any = false, mark = G.wetMark && G.wetMark[dk];
+    for (var c = 0; c < n; c++) { var x = 3 + c * 0.5, w = depthAt(dk, x, t) > 0.02 ? 0.85 : 0; if (!w) { var soon = depthAt(dk, x, t + 18); w = soon > 0.02 ? 0.55 * Math.min(1, soon / 0.3) : (mark && x > mark ? 0.4 : 0); } if (w) any = true;
+      for (var r = 0; r < 2; r++) { var i = (r * n + c) * 4; ca[i] = 0.2; ca[i + 1] = 0.28; ca[i + 2] = 0.32; ca[i + 3] = w * 0.55; } }
+    D.sheen.visible = any; if (any) cA.needsUpdate = true;
+  };
+  var w2Rip0 = rippleTick; rippleTick = function (dt) { w2Rip0(dt); if (W2.ok && W2.tier > 0) for (var i = 0; i < ripples.length; i++) ripples[i].m.visible = false; }; // the sheet draws the rings itself
+  // ---- outside: sea, sky, moon, the boats' lamps
+  var OUT = { lvl: -1.5, lvlT: 0, moonK: 1, tier: -1, on: true, moon: new THREE.Vector3(-0.5, 0.5, 0.7).normalize(), seaY: -1.5 };
+  OUT.U = { uT: SEA_T, uHole: SEA_HOLE, uNoise: W2.U.uNoise, uMoon: { value: OUT.moon }, uMoonK: { value: 1 }, uCloud: { value: 0.3 }, uFlash: { value: 0 }, uVeil: { value: 0 }, uFogC: { value: scene.fog.color },
+    uBoat: { value: [0, 1, 2, 3, 4, 5].map(function () { return new THREE.Vector4(0, -99, 0, 0); }) } };
+  OUT.SKY = [
+    'uniform vec3 uMoon, uFogC; uniform float uMoonK, uCloud, uFlash, uVeil, uT; uniform sampler2D uNoise;',
+    'vec3 skyBase(vec3 d) { float y = max(d.y, 0.0); vec3 c = mix(vec3(0.034, 0.05, 0.082), vec3(0.006, 0.01, 0.024), pow(y, 0.45)); float md = max(dot(d, uMoon), 0.0);',
+    ' c += (vec3(0.11, 0.12, 0.13) * pow(md, 14.0) + vec3(0.035, 0.04, 0.05) * pow(md, 3.0)) * uMoonK; c = mix(c, vec3(0.017, 0.021, 0.03), uCloud * 0.7); return c + vec3(0.3, 0.36, 0.5) * uFlash; }',
+    // the sea too far away to draw: the colour the near sea fades into, with the far end of the moon path
+    'vec3 seaFar(vec3 d) { vec3 c = mix(skyBase(normalize(vec3(d.x, 0.02, d.z))) * 0.8, vec3(0.006, 0.02, 0.034) * (1.0 + uFlash * 6.0), smoothstep(0.0, 0.2, -d.y)); float md = max(dot(normalize(vec3(d.x, -d.y, d.z)), uMoon), 0.0);',
+    ' return c + vec3(1.0, 0.95, 0.82) * uMoonK * (pow(md, 60.0) * 0.4 + pow(md, 8.0) * 0.03); }'].join('\n');
+  OUT.seaM = function (low) { return new THREE.ShaderMaterial({ uniforms: OUT.U, defines: low ? { S_LOW: 1 } : {}, fog: false,
+    vertexShader: ['uniform float uT; varying vec3 vW; varying vec3 vG;',
+      'float wv(vec2 p, vec2 d, float k, float sp, float a, inout vec2 g) { float ph = dot(p, d) * k + uT * sp; g += d * (k * a * cos(ph)); return a * sin(ph); }',
+      'void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vec2 q = wp.xz, g = vec2(0.0), g2 = vec2(0.0); float far = 1.0 - smoothstep(60.0, 170.0, distance(q, cameraPosition.xz));',
+      ' float h = wv(q, normalize(vec2(1.0, 0.35)), 0.11, 1.1, 1.1, g) + wv(q, normalize(vec2(-0.4, 1.0)), 0.19, 1.7, 0.55, g);',
+      ' float h2 = wv(q, normalize(vec2(0.8, -0.7)), 0.37, 2.6, 0.22, g2) + wv(q, normalize(vec2(-1.0, -0.2)), 0.73, 3.9, 0.08, g2);',
+      ' h += h2 * far; g += g2 * far; wp.y += h; vW = wp.xyz; vG = vec3(g, h); gl_Position = projectionMatrix * viewMatrix * wp; }'].join('\n'),
+    fragmentShader: [OUT.SKY, 'uniform float uHole; uniform vec4 uBoat[6]; varying vec3 vW; varying vec3 vG;',
+      'void main() {',
+      ' if (uHole > 0.5 && vW.x > -1.0 && vW.x < 97.5 && vW.z > -0.6 && vW.z < 20.6) discard;', // the hull's own footprint
+      ' vec3 Vv = cameraPosition - vW; float dist = length(Vv); vec3 V = Vv / dist; float det = 1.0 - smoothstep(20.0, 110.0, dist); vec2 g = vG.xy; float vH = vG.z;',
+      ' vec4 n1 = texture2D(uNoise, vW.xz * 0.045 + uT * vec2(0.010, 0.006));',
+      '#ifdef S_LOW',
+      ' g += (n1.xy - 0.5) * 1.4 * (0.25 + 0.75 * det); float fn = n1.a;',
+      '#else',
+      ' vec4 n2 = texture2D(uNoise, vW.xz * 0.17 - uT * vec2(0.012, 0.017)); g += ((n1.xy - 0.5) * 1.3 + (n2.xy - 0.5) * 1.0) * (0.35 + 0.65 * det); float fn = n2.a * 0.6 + n1.a * 0.4;',
+      '#endif',
+      ' vec3 N = normalize(vec3(-g.x, 1.0, -g.y)); float ndv = max(dot(N, V), 0.0), F = 0.03 + 0.97 * pow(1.0 - ndv, 5.0); vec3 R = reflect(-V, N); R.y = abs(R.y);',
+      ' float md = max(dot(R, uMoon), 0.0); vec3 refl = skyBase(R) + vec3(1.0, 0.95, 0.82) * uMoonK * (pow(md, 300.0) * 5.0 + pow(md, 60.0) * 0.6 + pow(md, 8.0) * 0.04);',
+      ' float ml = max(dot(N, normalize(vec3(uMoon.x, 0.3, uMoon.z))), 0.0);', // low moonlight rakes the swell: lit faces, dark troughs
+      ' vec3 body = (vec3(0.005, 0.018, 0.032) + vec3(0.008, 0.045, 0.05) * smoothstep(0.2, 1.6, vH)) * (0.5 + 0.5 * smoothstep(-1.2, 1.4, vH) + ml * ml * 2.2 * uMoonK + uFlash * 6.0); float sk = clamp(0.5 + (N.x * 0.8 + N.z * 0.6) * 2.4, 0.0, 1.0); vec3 col = mix(body, refl * (0.12 + 2.1 * sk * sk + 0.4 * ml), F) + vec3(0.014, 0.026, 0.044) * sk * sk * sk * 2.4 * (1.0 - uCloud * 0.5);', // the sky's own faint light on the faces turned to it: the swell reads on the dark side too
+      // the lifeboats' lamps: a warm broken streak toward you
+      ' for (int i = 0; i < 6; i++) { vec4 b = uBoat[i]; if (b.w <= 0.0) continue; vec3 L = b.xyz - vW; float l2 = dot(L, L); L *= inversesqrt(l2); float rl = max(dot(R, L), 0.0); col += vec3(1.0, 0.6, 0.26) * b.w * (pow(rl, 80.0) * 5.0 + pow(rl, 9.0) * 0.06) / (1.0 + l2 * 0.003); }',
+      // foam on the crests, and the wash along the hull
+      ' float hd = max(max(-1.0 - vW.x, vW.x - 97.5), max(-0.6 - vW.z, vW.z - 20.6)); float wash = smoothstep(3.5, 0.0, hd) * uHole;',
+      ' float foam = smoothstep(1.05, 1.6, vH + (fn - 0.5) * 0.5) + smoothstep(0.55, 1.0, vH) * 0.3 * smoothstep(0.5, 0.75, fn) + wash * smoothstep(0.42, 0.75, fn + wash * 0.3);',
+      ' col += vec3(0.5, 0.58, 0.64) * foam * (0.3 + 0.45 * uMoonK + uFlash * 1.5) * (0.3 + 0.7 * det);',
+      ' col = mix(col, seaFar(-V), smoothstep(55.0, 135.0, dist)); col = mix(col, uFogC, uVeil * smoothstep(0.5, 15.0, dist)); gl_FragColor = vec4(col, 1.0);',
+      '#include <tonemapping_fragment>', '#include <encodings_fragment>', '}'].join('\n') }); };
+  OUT.skyM = function (low) { return new THREE.ShaderMaterial({ uniforms: OUT.U, defines: low ? { S_LOW: 1 } : {}, fog: false, depthWrite: false, side: THREE.BackSide,
+    vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position * 10.0, 1.0); gl_Position = p.xyww; }',
+    fragmentShader: [OUT.SKY, 'varying vec3 vD;', 'float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'void main() { vec3 d = normalize(vD); vec3 c;',
+      ' if (d.y < 0.0) c = seaFar(d); else { c = skyBase(d);',
+      '#ifdef S_LOW',
+      '  float cover = uCloud * 0.75, cl2 = 0.5;',
+      '#else',
+      '  vec2 cu = d.xz / (d.y + 0.2); float cl2 = texture2D(uNoise, cu * 0.27 - uT * 0.0025).b, cl = texture2D(uNoise, cu * 0.09 + uT * 0.0016).b * 0.62 + cl2 * 0.38; float cover = smoothstep(0.66 - uCloud * 0.5, 0.86 - uCloud * 0.36, cl);',
+      '#endif',
+      '  vec2 sp = d.xz / (d.y + 0.35) * 26.0, cell = floor(sp), f = fract(sp) - 0.5; float hs = hash(cell); vec2 off = vec2(hash(cell + 3.7), hash(cell + 9.1)) - 0.5;',
+      '  float star = step(0.9, hs) * smoothstep(0.11, 0.0, length(f - off * 0.6)) * (hs - 0.9) * 10.0 * (0.65 + 0.35 * sin(uT * 2.0 + hs * 90.0)) * smoothstep(0.02, 0.3, d.y);',
+      '  float md = dot(d, uMoon); c += vec3(0.75, 0.82, 1.0) * star * 0.8 * (1.0 - smoothstep(0.9, 0.995, md) * 0.8);',
+      '  c += vec3(2.4, 2.3, 2.0) * smoothstep(0.99962, 0.99978, md) * uMoonK;',
+      '  vec3 cc = mix(vec3(0.008, 0.011, 0.017), vec3(0.036, 0.043, 0.056), smoothstep(0.35, 0.8, cl2)) + vec3(0.2, 0.21, 0.22) * pow(max(md, 0.0), 6.0) * (0.25 + 0.75 * uMoonK) * cl2 + vec3(0.5, 0.58, 0.8) * uFlash * (0.4 + cl2); c = mix(c, cc, cover * 0.93); }',
+      ' c = mix(c, uFogC, uVeil); gl_FragColor = vec4(c, 1.0);',
+      '#include <tonemapping_fragment>', '#include <encodings_fragment>', '}'].join('\n') }); };
+  (function () {
+    // the sea: fine near the hull, coarse toward the horizon. 12,800 triangles (it was 66,000, drawn from every deck)
+    var n = 80, g = new THREE.PlaneGeometry(2, 2, n, n); g.rotateX(-Math.PI / 2); var p = g.attributes.position.array;
+    for (var i = 0; i < p.length; i += 3) { var u = p[i], v = p[i + 2]; p[i] = (u < 0 ? -1 : 1) * (90 * Math.abs(u) + 170 * Math.abs(u * u * u)); p[i + 2] = (v < 0 ? -1 : 1) * (90 * Math.abs(v) + 170 * Math.abs(v * v * v)); }
+    g.deleteAttribute('normal'); g.deleteAttribute('uv'); g.computeBoundingSphere(); OUT.seaGeo = g;
+    OUT.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), null); OUT.sky.frustumCulled = false; OUT.sky.renderOrder = 6; OUT.sky.matrixAutoUpdate = false; scene.add(OUT.sky);
+    sea.geometry.dispose(); sea.geometry = g; sea.renderOrder = 5; if (sea.material && sea.material.dispose) sea.material.dispose();
+    var lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3));
+    OUT.lamps = new THREE.Points(lg, new THREE.PointsMaterial({ map: GLOWTEX, color: 0xFFB060, size: 2.2, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); OUT.lamps.frustumCulled = false; OUT.lamps.visible = false; scene.add(OUT.lamps);
+  })();
+  function outsideTick(dt) {
+    if (!G || !G.ezra) return; var E = G.ezra, D = DECKS[E.deck], t = G.t, cine = G.cine, tier = NH_GFX.tier, U = OUT.U;
+    if (OUT.tier !== tier) { OUT.tier = tier; var os = sea.material, ok = OUT.sky.material; sea.material = OUT.seaM(tier === 0); OUT.sky.material = OUT.skyM(tier === 0); if (ok) ok.dispose(); if (os && os !== sea.material && os.dispose) os.dispose(); }
+    // the sea climbs the hull as the decks flood (cutscenes keep their own sea level: they were shot for it)
+    if ((OUT.lvlT -= dt) <= 0) { OUT.lvlT = 0.5; var lv = -1.5; if (!TUT) ORDER.forEach(function (k) { var d = depthAt(k, 46, t); if (d > 0.02) lv = Math.max(lv, DECKS[k].y + d * VIS - 0.4); }); OUT.lvl = Math.min(lv, DECKS.A.y - 1.2); } // it stops short of the boat deck: the deck's own sheet takes over there
+    if (OUT.gRef !== G) { OUT.gRef = G; OUT.seaY = -1.5; }
+    var special = !!cine || !!G.cap; OUT.seaY = special ? -1.5 : OUT.seaY + (OUT.lvl - OUT.seaY) * Math.min(1, dt * 0.6); sea.position.y = OUT.seaY;
+    // the plunge: the hull rolls and goes down through the deck's own sheet, which stays level. The whole sheet shows, wet or dry (as it always did).
+    if (cine && cine.kind === 'plunge' && W2.ok && D.w2U) { var PW = D.water; PW.visible = true; D.w2U.uWetAll.value = 1; D.group.updateWorldMatrix(true, false); D.w2U.uDeckInv.value.copy(D.group.matrixWorld).invert(); W2.U.uUp.value.set(0, 1, 0).transformDirection(D.w2U.uDeckInv.value); }
+    var wet = G.underK || 0, see = special ? !G.cap : (!!D.open && camera.position.y > OUT.seaY + 0.15);
+    sea.visible = special || see; OUT.sky.visible = see && wet < 0.98; OUT.on = see;
+    if (!sea.visible) { OUT.lamps.visible = false; return; }
+    var storm = RUN.weather === 'storm' ? 1 : RUN.weather === 'clear' ? 0 : 0.6; U.uCloud.value = 0.22 + storm * 0.7; OUT.moonK = U.uMoonK.value = 1 - storm * 0.72; U.uFlash.value = STORM.flash || 0;
+    U.uVeil.value = Math.max(wet, Math.min(0.9, (LOOK.smokeK || 0) * 0.9));
+    // lamps of the boats that got away, drifting clear of her side
+    var n = 0, pa = OUT.lamps.geometry.attributes.position.array, BV = U.uBoat.value;
+    for (var i = 0; i < 6; i++) { var b = BOATS[i], on = b && !b.failed && t > b.time + 8 && !cine; if (!on) { BV[i].w = 0; pa[i * 3 + 1] = -999; continue; }
+      var age = t - b.time - 8, side = b.z < 10 ? -1 : 1, bx = b.x + Math.sin(i * 2.3) * 9 + age * 0.04 * (i % 2 ? 1 : -1), bz = 10 + side * (17 + Math.min(70, age * 0.3) + i * 2.5), by = OUT.seaY + 0.75 + Math.sin(t * 0.9 + i * 1.7) * 0.25;
+      BV[i].set(bx, by, bz, 0.8 + 0.2 * Math.sin(t * 5.3 + i)); pa[i * 3] = bx; pa[i * 3 + 1] = by; pa[i * 3 + 2] = bz; n++; }
+    OUT.lamps.visible = n > 0 && see; if (n) OUT.lamps.geometry.attributes.position.needsUpdate = true;
+  }
+  var w2Look0 = lookTick; lookTick = function (subm, dt) { w2Look0(subm, dt); try { outsideTick(dt); } catch (err) { if (!OUT.err) { OUT.err = 1; if (window.console) console.warn('outside off: ' + err.message); } } };
+  // the stair's waterfall and the burst pipes take the colour of the light that is left instead of glowing in the dark
+  var w2Pour0 = pourTick; pourTick = function (dk, t, dt) { w2Pour0(dk, t, dt); if (POUR.M.opacity > 0.02) { var a = W2.U.uAmb.value, m = Math.min(1, 0.35 + Math.max(a.r, a.g, a.b) * 1.1); POUR.M.color.setRGB(0.81 * m, 0.93 * m, 0.92 * m); POUR.foam.color.setRGB(0.9 * m, 0.96 * m, 0.95 * m); } };
+  (function () { // start: check the sheet is laid out the way the column loop expects, then switch over
+    try { var W = DECKS.C.water, p = W.geometry.attributes.position; if (p.count !== W2.cols * 5 || Math.abs(p.getX(W2.cols + 7) - 6.5) > 1e-3) return; w2Build(); W2.ok = true; } catch (err) { W2.ok = false; }
+  })();
+  window.__water = { state: function () { var D = DECKS[G.ezra.deck], V = W2.U.uDist.value; return { ok: W2.ok, tier: W2.tier, shader: !!(D.water.material && D.water.material.isShaderMaterial), sheet: D.water.visible, caustic: !!(D.caustic && D.caustic.visible), dist: V.filter(function (q) { return q.z > 0; }).length, lamps: W2.U.uLampC.value.filter(function (c) { return c.r + c.g + c.b > 0.02; }).length, wall: D.w2U ? D.w2U.uWallK.value : 0, seaTris: sea.geometry.index.count / 3, sea: sea.visible, sky: OUT.sky.visible, seaY: OUT.seaY, boats: OUT.U.uBoat.value.filter(function (b) { return b.w > 0; }).length, rings: ripples.filter(function (q) { return q.m.visible; }).length }; } };
+  // ================= end THE WATER II =================
   function frame(now) {
     if (PROF.on) { PF('idle'); PROF.frames++; }
     costFrame((now - prev) / 1000);

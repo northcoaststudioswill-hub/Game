@@ -2,12 +2,15 @@
   New Horizon post-processing: the whole look of a frame after three.js draws it.
   three.js r149's core build has no post stack, so this is our own. NH_POST.render(renderer, scene, camera) replaces renderer.render.
 
-  scene -> full-size target with depth (MSAA) ->
+  scene -> target with depth (internal size = canvas * NH_POST.renderScale; MSAA on desktop High and Ultra) ->
     ambient occlusion  (half size, from depth: corners, under furniture, where bodies meet the floor)
-    bloom + anamorphic streak (quarter size)
+    bloom              (quarter size, plus a wide glow and the anamorphic streak at eighth size)
     light shafts       (quarter size, radial blur of the bright pass toward NH_POST.rays, a world point)
-    depth of field     (half size blurred copy, mixed in by distance from NH_POST.dof.focus)
-  -> composite: oil-paint (Kuwahara) filter, colour grade (lift/gamma/gain, split toning, saturation), vignette, film grain.
+    depth of field     (quarter size blurred copy, mixed in by distance from NH_POST.dof.focus)
+  -> composite: FXAA, oil-paint (Kuwahara) filter, underwater, colour grade (lift/gamma/gain, split toning, saturation), vignette, film grain.
+  Quality: NH_POST.setQuality(0..4) picks the stack (0 none, 1 one composite pass, 2 + bloom, 3 + AO/focus/shafts, 4 + paint);
+           NH_POST.renderScale (0.35..1) scales the internal resolution; NH_POST.stats() reports passes and target sizes.
+           NH_POST.enabled = false still switches everything off (tests do).
 
   Also: NH_POST.envMap(renderer, look) makes a reflection environment so brass, glass and wet things reflect a room;
         NH_POST.Mirror makes a planar reflection (ballroom floor, flood water).
@@ -16,7 +19,7 @@
 (function (root) {
   var T = root.THREE;
   var P = {
-    enabled: true, strength: 0.8, threshold: 0.66,
+    strength: 0.8, threshold: 0.66,
     ao: { on: true, radius: 0.55, strength: 0.85 },
     dof: { on: true, focus: 4, range: 6, amount: 0.35 },
     rays: null, raysStrength: 0.45,
@@ -28,122 +31,219 @@
     // under: 0..1 head under water -> wobble, depth murk in underColor, caustics rippling over what you see, shafts from above
     exposure: 1, under: 0, underColor: [0.07, 0.3, 0.28], caustics: 1, underReach: 0.11
   };
-  var rtScene, rtAO, rtAO2, rtA, rtB, rtR, rtS, rtD1, rtD2, quadScene, quadCam, quad, M = {}, w = 0, h = 0;
+  // ---- the stack (round 2: the same look for about half the pixels) ----
+  // Every pass is a full-screen draw into a target; P.stats() says how many ran last frame and how big each target is.
+  //   scene            internal size = canvas * P.renderScale; 16-bit float when there is bloom, 8-bit sRGB on the lite path
+  //   ambient occlusion  half size, 8 taps (12 on Ultra) in a 4x4 pattern, then ONE depth-aware 4x4 box blur   (was 12 taps + 2 blurs)
+  //   bloom            quarter size: bright, blur H, blur V; then eighth size: blur H, blur V for the wide glow  (was 5 quarter passes)
+  //   streak           one wide horizontal blur at eighth size                                                (was 7 quarter passes)
+  //   light shafts     quarter size, 16 taps                                                                  (was 28 taps)
+  //   depth of field   quarter size: downsample, blur H, blur V                                               (was 5 half-size passes)
+  //   composite        one pass: FXAA (when there is no MSAA), paint, AO, focus, underwater, exposure, glow, grade, vignette, grain
+  // Targets a quality level does not use stay 4x4. Nothing is allocated per frame.
+  var rtScene, rtAO, rtAO2, rtA, rtB, rtC, rtD, rtR, rtS, rtD1, rtD2, quadScene, quadCam, quad, M = {}, COMP = {}, CU = null, w = 0, h = 0, sw = 0, sh = 0, sceneKey = '', nPass = 0, lastPass = 0, canFloat = true, bufSize = null;
   var VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-  function sm(u, fs) { return new T.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: false }); }
+  function sm(u, fs, defs) { return new T.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, defines: defs || {}, depthTest: false, depthWrite: false, toneMapped: false }); }
   var BLUR = 'uniform sampler2D tex; uniform vec2 dir; varying vec2 vUv; void main() { vec3 c = texture2D(tex, vUv).rgb * 0.227; c += texture2D(tex, vUv + dir * 1.385).rgb * 0.316; c += texture2D(tex, vUv - dir * 1.385).rgb * 0.316; c += texture2D(tex, vUv + dir * 3.23).rgb * 0.07; c += texture2D(tex, vUv - dir * 3.23).rgb * 0.07; gl_FragColor = vec4(c, 1.0); }';
   var DEPTH = 'uniform sampler2D tDepth; uniform mat4 projInv; vec3 viewPos(vec2 uv) { float d = texture2D(tDepth, uv).x; vec4 p = projInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return p.xyz / p.w; }\n';
-  function init(renderer) {
-    var gl2 = renderer.capabilities.isWebGL2, type = gl2 ? T.HalfFloatType : T.UnsignedByteType;
-    rtScene = new T.WebGLRenderTarget(4, 4, { type: type, samples: gl2 ? (P.msaa == null ? 4 : P.msaa) : 0 });
+  // a 2x2 box of bilinear taps: one pass takes a target down to a quarter of its size without shimmer
+  var BOX4 = 'vec3 box4(sampler2D t, vec2 uv, vec2 px) { return (texture2D(t, uv + px * vec2(-1.0, -1.0)).rgb + texture2D(t, uv + px * vec2(1.0, -1.0)).rgb + texture2D(t, uv + px * vec2(-1.0, 1.0)).rgb + texture2D(t, uv + px * vec2(1.0, 1.0)).rgb) * 0.25; }\n';
+  function target(type) { var r = new T.WebGLRenderTarget(4, 4, { type: type, depthBuffer: false }); r.texture.generateMipmaps = false; return r; }
+  // the scene target is rebuilt only when its kind changes (float or 8-bit, MSAA samples), never per frame
+  function makeScene(renderer) {
+    var gl2 = renderer.capabilities.isWebGL2, hdr = P.hdr !== false && canFloat, ms = gl2 ? (P.msaa == null ? 4 : P.msaa) : 0, key = (hdr ? 'f' : 'b') + ms;
+    if (rtScene && key === sceneKey) return;
+    if (rtScene) { rtScene.depthTexture.dispose(); rtScene.dispose(); }
+    rtScene = new T.WebGLRenderTarget(4, 4, { type: hdr ? T.HalfFloatType : T.UnsignedByteType, samples: ms }); rtScene.texture.generateMipmaps = false;
+    if (!hdr) rtScene.texture.encoding = T.sRGBEncoding; // 8 bits spent where the eye needs them: dark corridors do not band
     rtScene.depthTexture = new T.DepthTexture(4, 4); rtScene.depthTexture.type = T.UnsignedIntType;
-    rtAO = new T.WebGLRenderTarget(4, 4, { depthBuffer: false }); rtAO2 = rtAO.clone();
-    rtA = new T.WebGLRenderTarget(4, 4, { type: type, depthBuffer: false }); rtB = rtA.clone(); rtR = rtA.clone(); rtS = rtA.clone();
-    rtD1 = new T.WebGLRenderTarget(4, 4, { type: type, depthBuffer: false }); rtD2 = rtD1.clone();
-    M.bright = sm({ tex: { value: null }, th: { value: P.threshold } }, 'uniform sampler2D tex; uniform float th; varying vec2 vUv; void main() { vec3 c = texture2D(tex, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(th, th + 0.6, l), 1.0); }');
+    sceneKey = key; sw = sh = 0; P.sceneHdr = hdr; P.sceneSamples = ms;
+  }
+  function init(renderer) {
+    var gl2 = renderer.capabilities.isWebGL2, ex = renderer.extensions;
+    canFloat = gl2 ? !!(ex.has('EXT_color_buffer_float') || ex.has('EXT_color_buffer_half_float')) : false; // without it a float target is an incomplete framebuffer: a black screen
+    var type = canFloat ? T.HalfFloatType : T.UnsignedByteType; bufSize = new T.Vector2();
+    makeScene(renderer);
+    rtAO = target(T.UnsignedByteType); rtAO2 = target(T.UnsignedByteType);
+    rtA = target(type); rtB = target(type); rtC = target(type); rtD = target(type); rtR = target(type); rtS = target(type); rtD1 = target(type); rtD2 = target(type);
+    M.bright = sm({ tex: { value: null }, th: { value: P.threshold }, px: { value: new T.Vector2() } }, BOX4 + 'uniform sampler2D tex; uniform float th; uniform vec2 px; varying vec2 vUv; void main() {\n#ifdef BOX\n vec3 c = box4(tex, vUv, px);\n#else\n vec3 c = texture2D(tex, vUv).rgb;\n#endif\n float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(th, th + 0.6, l), 1.0); }');
+    M.brightBox = sm(M.bright.uniforms, M.bright.fragmentShader, { BOX: 1 });
     M.blur = sm({ tex: { value: null }, dir: { value: new T.Vector2(1, 0) } }, BLUR);
-    M.copy = sm({ tex: { value: null } }, 'uniform sampler2D tex; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tex, vUv).rgb, 1.0); }');
-    // scalable ambient obscurance: a spiral of samples around each pixel, in view space, from the depth buffer alone
-    M.ao = sm({ tDepth: { value: null }, projInv: { value: new T.Matrix4() }, proj: { value: new T.Matrix4() }, texel: { value: new T.Vector2() }, radius: { value: 0.5 }, seed: { value: 0 } },
-      DEPTH + 'uniform mat4 proj; uniform vec2 texel; uniform float radius; uniform float seed; varying vec2 vUv;\n' +
-      'float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed) * 43758.5453); }\n' +
+    M.down = sm({ tex: { value: null }, px: { value: new T.Vector2() } }, BOX4 + 'uniform sampler2D tex; uniform vec2 px; varying vec2 vUv; void main() { gl_FragColor = vec4(box4(tex, vUv, px), 1.0); }');
+    // scalable ambient obscurance: a spiral of samples around each pixel, in view space, from the depth buffer alone.
+    // The spiral's start angle repeats every 4x4 pixels, so one 4x4 box blur removes the pattern exactly.
+    var aoU = { tDepth: { value: null }, projInv: { value: new T.Matrix4() }, proj: { value: new T.Matrix4() }, texel: { value: new T.Vector2() }, radius: { value: 0.5 } };
+    var aoFS = DEPTH + 'uniform mat4 proj; uniform vec2 texel; uniform float radius; varying vec2 vUv;\n' +
       'void main() { float d0 = texture2D(tDepth, vUv).x; if (d0 >= 0.9999) { gl_FragColor = vec4(1.0); return; }\n' +
       ' vec3 p = viewPos(vUv); vec3 n = normalize(cross(viewPos(vUv + vec2(texel.x, 0.0)) - p, viewPos(vUv + vec2(0.0, texel.y)) - p)); if (dot(n, p) > 0.0) n = -n;\n' +
-      ' float rs = radius * proj[1][1] / max(0.1, -p.z) * 0.5, a = hash(gl_FragCoord.xy) * 6.2832, occ = 0.0;\n' +
-      ' for (int i = 0; i < 12; i++) { float fi = (float(i) + 0.5) / 12.0; float ang = a + fi * 7.0 * 6.2832 / 12.0 * 1.7; vec2 off = vec2(cos(ang), sin(ang)) * rs * fi;\n' +
+      ' vec2 cell = mod(floor(gl_FragCoord.xy), 4.0); float rs = radius * proj[1][1] / max(0.1, -p.z) * 0.5, a = mod((cell.y * 4.0 + cell.x) * 5.0, 16.0) * 0.3927, occ = 0.0;\n' +
+      ' for (int i = 0; i < TAPS; i++) { float fi = (float(i) + 0.5) / float(TAPS); float ang = a + fi * 6.23; vec2 off = vec2(cos(ang), sin(ang)) * rs * fi;\n' +
       '  vec3 q = viewPos(vUv + off * vec2(texel.x / texel.y, 1.0)); vec3 v = q - p; float vv = dot(v, v); occ += min(1.0, max(0.0, dot(n, normalize(v)) - 0.25) * 1.4 * max(0.0, 1.0 - vv / (radius * radius))); }\n' +
-      ' gl_FragColor = vec4(vec3(clamp(1.0 - occ / 12.0 * 1.6, 0.0, 1.0)), 1.0); }');
-    M.aoBlur = sm({ tex: { value: null }, tDepth: { value: null }, dir: { value: new T.Vector2() } },
-      'uniform sampler2D tex; uniform sampler2D tDepth; uniform vec2 dir; varying vec2 vUv; void main() { float d = texture2D(tDepth, vUv).x, s = 0.0, wsum = 0.0;\n' +
-      ' for (int i = -3; i <= 3; i++) { vec2 uv = vUv + dir * float(i); float dd = texture2D(tDepth, uv).x; float wt = exp(-float(i * i) / 6.0) * (1.0 / (1.0 + abs(dd - d) * 2000.0)); s += texture2D(tex, uv).r * wt; wsum += wt; }\n' +
-      ' gl_FragColor = vec4(vec3(s / max(wsum, 1e-4)), 1.0); }');
+      ' gl_FragColor = vec4(vec3(clamp(1.0 - occ / float(TAPS) * 1.6, 0.0, 1.0)), 1.0); }';
+    M.ao = sm(aoU, aoFS, { TAPS: 8 }); M.ao12 = sm(aoU, aoFS, { TAPS: 12 });
+    M.aoBlur = sm({ tex: { value: null }, tDepth: { value: null }, texel: { value: new T.Vector2() } },
+      'uniform sampler2D tex; uniform sampler2D tDepth; uniform vec2 texel; varying vec2 vUv;\n' +
+      'void tap(vec2 o, float d, inout float s, inout float ws) { vec2 uv = vUv + o * texel; float wt = 1.0 / (1.0 + abs(texture2D(tDepth, uv).x - d) * 2000.0); s += texture2D(tex, uv).r * wt; ws += wt; }\n' +
+      'void main() { float d = texture2D(tDepth, vUv).x, s = 0.0, ws = 0.0; tap(vec2(-1.5, -1.5), d, s, ws); tap(vec2(0.5, -1.5), d, s, ws); tap(vec2(-1.5, 0.5), d, s, ws); tap(vec2(0.5, 0.5), d, s, ws);\n' +
+      ' gl_FragColor = vec4(vec3(s / max(ws, 1e-4)), 1.0); }');
     // light shafts: march from each pixel toward the light, gathering the bright pass
     M.rays = sm({ tex: { value: null }, light: { value: new T.Vector2() }, k: { value: 0 } },
-      'uniform sampler2D tex; uniform vec2 light; uniform float k; varying vec2 vUv; void main() { vec2 d = (light - vUv) / 28.0; vec2 uv = vUv; vec3 c = vec3(0.0); float dec = 1.0;\n' +
-      ' for (int i = 0; i < 28; i++) { uv += d; c += texture2D(tex, uv).rgb * dec; dec *= 0.95; } gl_FragColor = vec4(c / 28.0 * k, 1.0); }');
-    M.comp = sm({
-      tex: { value: null }, glow: { value: null }, rays: { value: null }, streak: { value: null }, ao: { value: null }, dofT: { value: null }, tDepth: { value: null }, projInv: { value: new T.Matrix4() },
+      'uniform sampler2D tex; uniform vec2 light; uniform float k; varying vec2 vUv; void main() { vec2 d = (light - vUv) / 16.0; vec2 uv = vUv; vec3 c = vec3(0.0); float dec = 1.0;\n' +
+      ' for (int i = 0; i < 16; i++) { uv += d; c += texture2D(tex, uv).rgb * dec; dec *= 0.914; } gl_FragColor = vec4(c / 16.0 * k, 1.0); }');
+    CU = {
+      tex: { value: null }, glow: { value: null }, glow2: { value: null }, rays: { value: null }, streak: { value: null }, ao: { value: null }, dofT: { value: null }, tDepth: { value: null }, projInv: { value: new T.Matrix4() },
       texel: { value: new T.Vector2() }, k: { value: 0.8 }, aoK: { value: 0 }, raysK: { value: 0 }, streakK: { value: 0 }, dofK: { value: 0 }, focus: { value: 4 }, range: { value: 6 },
       dbg: { value: 0 }, paint: { value: 0.6 }, grain: { value: 0.03 }, vig: { value: 0.3 }, time: { value: 0 },
       expo: { value: 1 }, underK: { value: 0 }, causK: { value: 1 }, uwD: { value: 0.11 }, clock: { value: 0 }, uwCol: { value: new T.Vector3() }, camW: { value: new T.Matrix4() },
       lift: { value: new T.Vector3() }, gam: { value: new T.Vector3(1, 1, 1) }, gain: { value: new T.Vector3(1, 1, 1) }, shT: { value: new T.Vector3() }, hiT: { value: new T.Vector3() }, sat: { value: 1 }, con: { value: 1 }
-    }, DEPTH + [
-      'uniform sampler2D tex, glow, rays, streak, ao, dofT; uniform vec2 texel; uniform float dbg, k, aoK, raysK, streakK, dofK, focus, range, paint, grain, vig, time, sat, con; uniform vec3 lift, gam, gain, shT, hiT; varying vec2 vUv;',
+    };
+    quad = new T.Mesh(new T.PlaneGeometry(2, 2), M.blur); quad.frustumCulled = false; quadScene = new T.Scene(); quadScene.add(quad); quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    P.ready = true;
+  }
+  // the composite is compiled per set of effects, so a phone on Medium runs a short shader with no dead branches
+  var COMP_FS = DEPTH + [
+      'uniform sampler2D tex, glow, glow2, rays, streak, ao, dofT; uniform vec2 texel; uniform float dbg, k, aoK, raysK, streakK, dofK, focus, range, paint, grain, vig, time, sat, con; uniform vec3 lift, gam, gain, shT, hiT; varying vec2 vUv;',
       'uniform float expo, underK, causK, uwD, clock; uniform vec3 uwCol; uniform mat4 camW;',
       // caustics: the bright net that light makes on things under moving water
       'float caus(vec2 p, float t) { p += vec2(sin(p.y * 1.3 + t * 0.7), cos(p.x * 1.1 - t * 0.6)) * 0.55; float a = sin(p.x * 2.6 + t) + sin(p.y * 2.9 - t * 1.2) + sin((p.x + p.y) * 2.1 + t * 0.8) + sin((p.x - p.y) * 1.7 - t * 0.5); return pow(0.5 + 0.5 * sin(a * 1.9), 5.0); }',
+      '#ifdef PAINT',
       // Kuwahara: pick the calmest of four neighbourhoods -> flat painted strokes that keep edges
-      'vec3 kuwahara(vec2 uv) { vec3 m[4]; vec3 s[4]; for (int q = 0; q < 4; q++) { m[q] = vec3(0.0); s[q] = vec3(0.0); }',
-      ' for (int j = 0; j <= 2; j++) for (int i = 0; i <= 2; i++) { vec2 o = vec2(float(i), float(j)) * texel;',
-      '  vec3 c0 = texture2D(tex, uv + vec2(-o.x, -o.y)).rgb; m[0] += c0; s[0] += c0 * c0; vec3 c1 = texture2D(tex, uv + vec2(o.x, -o.y)).rgb; m[1] += c1; s[1] += c1 * c1;',
-      '  vec3 c2 = texture2D(tex, uv + vec2(-o.x, o.y)).rgb; m[2] += c2; s[2] += c2 * c2; vec3 c3 = texture2D(tex, uv + vec2(o.x, o.y)).rgb; m[3] += c3; s[3] += c3 * c3; }',
-      ' float best = 1e9; vec3 res = vec3(0.0); for (int q = 0; q < 4; q++) { vec3 mm = m[q] / 9.0; vec3 vv = abs(s[q] / 9.0 - mm * mm); float v = vv.r + vv.g + vv.b; if (v < best) { best = v; res = mm; } } return res; }',
+      'vec3 kuwahara(vec2 uv) { vec3 m[4]; vec3 s[4]; for (int q = 0; q < 4; q++) { m[q] = vec3(0.0); s[q] = vec3(0.0); }', ' for (int j = 0; j <= 2; j++) for (int i = 0; i <= 2; i++) { vec2 o = vec2(float(i), float(j)) * texel;', '  vec3 c0 = texture2D(tex, uv + vec2(-o.x, -o.y)).rgb; m[0] += c0; s[0] += c0 * c0; vec3 c1 = texture2D(tex, uv + vec2(o.x, -o.y)).rgb; m[1] += c1; s[1] += c1 * c1;', '  vec3 c2 = texture2D(tex, uv + vec2(-o.x, o.y)).rgb; m[2] += c2; s[2] += c2 * c2; vec3 c3 = texture2D(tex, uv + vec2(o.x, o.y)).rgb; m[3] += c3; s[3] += c3 * c3; }', ' float best = 1e9; vec3 res = vec3(0.0); for (int q = 0; q < 4; q++) { vec3 mm = m[q] / 9.0; vec3 vv = abs(s[q] / 9.0 - mm * mm); float v = vv.r + vv.g + vv.b; if (v < best) { best = v; res = mm; } } return res; }',
+      '#endif',
+      '#ifdef FXAA',
+      // FXAA (the short console form): find the edge from four corner lumas, blur along it. Luma is taken on a square-root
+      // curve so a lamp ten times brighter than the wall does not swamp the test. Flat areas leave after five taps.
+      'float lum(vec3 c) { return sqrt(dot(min(c, vec3(4.0)), vec3(0.299, 0.587, 0.114))); }',
+      'vec3 fxaa(vec2 uv) { vec3 cM = texture2D(tex, uv).rgb; float lNW = lum(texture2D(tex, uv + vec2(-1.0, -1.0) * texel).rgb), lNE = lum(texture2D(tex, uv + vec2(1.0, -1.0) * texel).rgb), lSW = lum(texture2D(tex, uv + vec2(-1.0, 1.0) * texel).rgb), lSE = lum(texture2D(tex, uv + vec2(1.0, 1.0) * texel).rgb), lM = lum(cM);',
+      ' float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE))); if (lMax - lMin < max(0.03, lMax * 0.1)) return cM;',
+      ' vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE)); float red = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125); dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + red), -8.0, 8.0) * texel;',
+      ' vec3 cA = 0.5 * (texture2D(tex, uv - dir * 0.1667).rgb + texture2D(tex, uv + dir * 0.1667).rgb); vec3 cB = cA * 0.5 + 0.25 * (texture2D(tex, uv - dir * 0.5).rgb + texture2D(tex, uv + dir * 0.5).rgb); float lB = lum(cB); return (lB < lMin || lB > lMax) ? cA : cB; }',
+      '#endif',
       'float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }',
       'void main() {',
       ' vec2 uvS = vUv; if (underK > 0.0) uvS += underK * 0.0035 * vec2(sin(vUv.y * 31.0 + clock * 2.3), cos(vUv.x * 27.0 + clock * 1.9));',
-      ' vec3 c = texture2D(tex, uvS).rgb; if (paint > 0.01) c = mix(c, kuwahara(uvS), paint);',
-      ' if (aoK > 0.0) c *= mix(1.0, texture2D(ao, vUv).r, aoK);',
-      ' if (dofK > 0.0) { float z = -viewPos(vUv).z; float coc = clamp(abs(z - focus) / range, 0.0, 1.0) * dofK; c = mix(c, texture2D(dofT, vUv).rgb, coc); }',
+      '#ifdef FXAA',
+      ' vec3 c = fxaa(uvS);',
+      '#else',
+      ' vec3 c = texture2D(tex, uvS).rgb;',
+      '#endif',
+      '#ifdef PAINT',
+      ' if (paint > 0.01) c = mix(c, kuwahara(uvS), paint);',
+      '#endif',
+      '#ifdef AO',
+      ' c *= mix(1.0, texture2D(ao, vUv).r, aoK);',
+      '#endif',
+      '#ifdef DOF',
+      ' { float z = -viewPos(vUv).z; float coc = clamp(abs(z - focus) / range, 0.0, 1.0) * dofK; c = mix(c, texture2D(dofT, vUv).rgb, coc); }',
+      '#endif',
       ' if (underK > 0.0) { vec3 vp = viewPos(vUv); float z = min(-vp.z, 60.0); float nearK = exp(-z * 0.14);',
       '  if (causK > 0.0) { vec3 wp = (camW * vec4(vp, 1.0)).xyz; float ca = caus(wp.xz * 0.85 + wp.y * 0.35, clock * 1.6); c += (c * 0.9 + uwCol * 0.25) * ca * causK * underK * nearK; }',
       '  c = mix(c, uwCol, (1.0 - exp(-z * uwD)) * underK * 0.9);',
       '  float sh = pow(max(0.0, sin(vUv.x * 8.0 + vUv.y * 1.6 + sin(clock * 0.35) * 2.0)), 8.0) + 0.6 * pow(max(0.0, sin(vUv.x * 13.0 - vUv.y * 1.1 - clock * 0.22)), 10.0); c += uwCol * sh * smoothstep(0.15, 1.0, vUv.y) * 0.5 * underK; }',
       ' c *= expo;',
-      ' vec3 g = texture2D(glow, vUv).rgb * k; c = c + g - min(c, vec3(1.0)) * min(g, vec3(1.0)) * 0.5;', // (clamped: a blast's white-hot core used to go negative here and punch a black hole)
+      '#ifdef BLOOM',
+      ' vec3 g = (texture2D(glow, vUv).rgb * 0.62 + texture2D(glow2, vUv).rgb * 0.5) * k; c = c + g - min(c, vec3(1.0)) * min(g, vec3(1.0)) * 0.5;', // (clamped: a blast's white-hot core used to go negative here and punch a black hole)
+      '#endif',
+      '#ifdef RAYS',
       ' if (raysK > 0.0) c += texture2D(rays, vUv).rgb * raysK;',
-      ' if (streakK > 0.0) c += texture2D(streak, vUv).rgb * vec3(0.75, 0.85, 1.1) * streakK;',
+      '#endif',
+      '#ifdef STREAK',
+      ' c += texture2D(streak, vUv).rgb * vec3(0.75, 0.85, 1.1) * streakK;',
+      '#endif',
       // grade: split toning by luminance, lift / gamma / gain, contrast around mid grey, saturation
       ' float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c += shT * (1.0 - smoothstep(0.0, 0.45, l)) + hiT * smoothstep(0.35, 1.0, l);',
       ' c = pow(max(c * gain + lift * (1.0 - c), 0.0), 1.0 / gam); c = (c - 0.18) * con + 0.18; l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, sat), 0.0);',
       ' vec2 vc = vUv - 0.5; c *= 1.0 - vig * smoothstep(0.25, 0.95, dot(vc, vc) * 2.2);',
-      ' c += (hash(vUv * 1024.0 + time) - 0.5) * grain * (0.12 + 0.88 * smoothstep(0.0, 0.22, dot(c, vec3(0.2126, 0.7152, 0.0722))));', // grain rides the light: in the dark it showed as blue speckle
+      ' float n = hash(vUv * 1024.0 + time) - 0.5;',
+      '#ifdef GRAIN',
+      ' c += n * grain * (0.12 + 0.88 * smoothstep(0.0, 0.22, dot(c, vec3(0.2126, 0.7152, 0.0722))));', // grain rides the light: in the dark it showed as blue speckle
+      '#endif',
+      '#ifdef DEBUG',
       ' if (dbg > 0.5 && dbg < 1.5) c = texture2D(ao, vUv).rrr; if (dbg > 1.5 && dbg < 2.5) c = vec3(fract(-viewPos(vUv).z / 4.0)); if (dbg > 2.5) c = texture2D(rays, vUv).rgb * 4.0;',
+      '#endif',
       ' gl_FragColor = vec4(c, 1.0);',
       '#include <encodings_fragment>',
-      '}'].join('\n'));
-    quad = new T.Mesh(new T.PlaneGeometry(2, 2), M.comp); quad.frustumCulled = false; quadScene = new T.Scene(); quadScene.add(quad); quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    P.ready = true;
+      ' gl_FragColor.rgb += n / 255.0;', // half a step of dither after encoding: night gradients stop banding on 8-bit screens
+      '}'].join('\n');
+  function comp(key) {
+    if (COMP[key]) return COMP[key]; var d = {}; key.split(' ').forEach(function (f) { if (f) d[f] = 1; });
+    return (COMP[key] = sm(CU, COMP_FS, d));
   }
-  function size(renderer) {
-    var v = renderer.getDrawingBufferSize(new T.Vector2()); if (v.x === w && v.y === h) return; w = v.x; h = v.y;
-    rtScene.setSize(w, h); rtScene.depthTexture.image.width = w; rtScene.depthTexture.image.height = h;
-    var hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), qw = Math.max(1, w >> 2), qh = Math.max(1, h >> 2);
-    rtAO.setSize(hw, hh); rtAO2.setSize(hw, hh); rtD1.setSize(hw, hh); rtD2.setSize(hw, hh);
-    [rtA, rtB, rtR, rtS].forEach(function (r) { r.setSize(qw, qh); });
+  function fit(rt, tw, th) { if (rt.width !== tw || rt.height !== th) rt.setSize(tw, th); }
+  function size(renderer, aoOn, dofOn, bloomOn, raysOn, streakOn) {
+    var v = renderer.getDrawingBufferSize(bufSize); w = v.x; h = v.y;
+    var s = Math.max(0.35, Math.min(1, P.renderScale || 1)); if (P.maxPixels > 0 && w * h * s * s > P.maxPixels) s = Math.sqrt(P.maxPixels / (w * h));
+    var nw = Math.max(1, Math.round(w * s)), nh = Math.max(1, Math.round(h * s));
+    if (nw !== sw || nh !== sh) { sw = nw; sh = nh; rtScene.setSize(sw, sh); rtScene.depthTexture.image.width = sw; rtScene.depthTexture.image.height = sh; }
+    P.scaleNow = sw / w;
+    var hw = Math.max(1, sw >> 1), hh = Math.max(1, sh >> 1), qw = Math.max(1, sw >> 2), qh = Math.max(1, sh >> 2), ew = Math.max(1, sw >> 3), eh = Math.max(1, sh >> 3);
+    if (aoOn) { fit(rtAO, hw, hh); fit(rtAO2, hw, hh); } else { fit(rtAO, 4, 4); fit(rtAO2, 4, 4); }
+    if (bloomOn) { fit(rtA, qw, qh); fit(rtB, qw, qh); fit(rtC, ew, eh); fit(rtD, ew, eh); } else { fit(rtA, 4, 4); fit(rtB, 4, 4); fit(rtC, 4, 4); fit(rtD, 4, 4); }
+    if (dofOn) { fit(rtD1, qw, qh); fit(rtD2, qw, qh); } else { fit(rtD1, 4, 4); fit(rtD2, 4, 4); }
+    if (raysOn) fit(rtR, qw, qh); else fit(rtR, 4, 4);
+    if (streakOn) fit(rtS, ew, eh); else fit(rtS, 4, 4);
   }
-  function pass(renderer, mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); }
-  function blur(renderer, a, b, sx, sy, n) { for (var i = 0; i < n; i++) { M.blur.uniforms.tex.value = a.texture; M.blur.uniforms.dir.value.set((1 + i) * sx / a.width, 0); pass(renderer, M.blur, b); M.blur.uniforms.tex.value = b.texture; M.blur.uniforms.dir.value.set(0, (1 + i) * sy / a.height); pass(renderer, M.blur, a); } }
+  function pass(renderer, mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); nPass++; }
+  function blurHV(renderer, a, b, sx, sy) { M.blur.uniforms.tex.value = a.texture; M.blur.uniforms.dir.value.set(sx / a.width, 0); pass(renderer, M.blur, b); M.blur.uniforms.tex.value = b.texture; M.blur.uniforms.dir.value.set(0, sy / a.height); pass(renderer, M.blur, a); }
   var lv = T ? new T.Vector3() : null;
+  // the post stack is on when the page (or a test) has not switched it off AND the quality level has passes to run
+  var postOn = true;
+  Object.defineProperty(P, 'enabled', { get: function () { return postOn && P.quality > 0; }, set: function (v) { postOn = !!v; }, enumerable: true });
+  P.quality = 4; P.renderScale = 1; P.maxPixels = 0; P.bloom = true; P.hdr = true; P.fxaa = true; P.scaleNow = 1;
+  // one knob for an adaptive-quality governor. 0 = no post stack at all (the scene goes straight to the screen)
+  //   1 lite: one composite pass (anti-aliasing, underwater, exposure, grade, vignette) from an 8-bit target
+  //   2 + bloom and grain     3 + ambient occlusion, focus, light shafts, lens streak     4 + oil-paint filter, 4x MSAA
+  // P.renderScale (0.35..1) is the other knob: the scene's internal resolution as a share of the canvas.
+  P.setQuality = function (q) {
+    q = Math.max(0, Math.min(4, q | 0)); P.quality = q; var mob = false; try { mob = root.NH_GFX && root.NH_GFX.isMobile(); } catch (e) {}
+    P.ao.on = q >= 3; P.dof.on = q >= 3; P.paint = q >= 4 ? 0.65 : 0; P.streak = q >= 3 ? 0.25 : 0; P.raysScale = q >= 3 ? 1 : 0; P.grain = q >= 2 ? 0.035 : 0; P.bloom = q >= 2; P.hdr = q >= 2;
+    P.msaa = q >= 4 ? 4 : (q >= 3 && !mob ? 2 : 0); // phones anti-alias in the composite (FXAA): MSAA on a float target is the dearest thing a tile GPU can be asked for
+    return q;
+  };
+  P.setRenderScale = function (s) { P.renderScale = Math.max(0.35, Math.min(1, +s || 1)); return P.renderScale; };
+  P.stats = function () {
+    var on = P.enabled && P.ready, t = function (n, r) { return r && r.width > 4 ? n + ' ' + r.width + 'x' + r.height : null; };
+    var list = on ? [t('scene', rtScene), t('ao', rtAO), t('ao2', rtAO2), t('bloomA', rtA), t('bloomB', rtB), t('wideA', rtC), t('wideB', rtD), t('rays', rtR), t('streak', rtS), t('dofA', rtD1), t('dofB', rtD2)].filter(Boolean) : [];
+    var px = 0; if (on) [rtScene, rtAO, rtAO2, rtA, rtB, rtC, rtD, rtR, rtS, rtD1, rtD2].forEach(function (r) { if (r.width > 4) px += r.width * r.height; });
+    return { on: !!on, quality: P.quality, passes: on ? lastPass : 0, scale: +P.scaleNow.toFixed(2), msaa: on ? P.sceneSamples : 0, float: on ? !!P.sceneHdr : false, targets: list, targetPx: px };
+  };
   P.render = function (renderer, scene, camera) {
     if (!P.enabled) { renderer.render(scene, camera); return; }
-    try { if (!P.ready) init(renderer); size(renderer); } catch (e) { P.enabled = false; renderer.render(scene, camera); return; }
-    P.time = (P.time + 0.0137) % 100;
+    var aoOn = !!(P.ao && P.ao.on && P.ao.strength > 0), dofOn = !!(P.dof && P.dof.on && P.dof.amount > 0.01), bloomOn = P.bloom !== false && P.strength > 0, streakOn = bloomOn && P.streak > 0, raysOn = false;
+    if (bloomOn && P.rays && P.raysStrength > 0 && P.raysScale !== 0) { lv.copy(P.rays).project(camera); raysOn = lv.z < 1 && Math.abs(lv.x) < 1.6 && Math.abs(lv.y) < 1.6; }
+    try { if (!P.ready) init(renderer); makeScene(renderer); size(renderer, aoOn, dofOn, bloomOn, raysOn, streakOn); } catch (e) { postOn = false; renderer.render(scene, camera); return; }
+    P.time = (P.time + 0.0137) % 100; nPass = 0;
     renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
-    var C = M.comp.uniforms, D = rtScene.depthTexture, aoOn = P.ao && P.ao.on, dofOn = P.dof && P.dof.on && P.dof.amount > 0.01;
+    var C = CU, D = rtScene.depthTexture, rk = 0;
     C.projInv.value.copy(camera.projectionMatrixInverse);
-    // ambient occlusion
+    // ambient occlusion: half size, then one blur
     if (aoOn) {
-      var A = M.ao.uniforms; A.tDepth.value = D; A.projInv.value.copy(camera.projectionMatrixInverse); A.proj.value.copy(camera.projectionMatrix); A.texel.value.set(1 / rtAO.width, 1 / rtAO.height); A.radius.value = P.ao.radius; A.seed.value = 0;
-      pass(renderer, M.ao, rtAO);
-      var B = M.aoBlur.uniforms; B.tDepth.value = D; B.tex.value = rtAO.texture; B.dir.value.set(1.5 / rtAO.width, 0); pass(renderer, M.aoBlur, rtAO2); B.tex.value = rtAO2.texture; B.dir.value.set(0, 1.5 / rtAO.height); pass(renderer, M.aoBlur, rtAO);
+      var am = P.quality >= 4 ? M.ao12 : M.ao, A = am.uniforms; A.tDepth.value = D; A.projInv.value.copy(camera.projectionMatrixInverse); A.proj.value.copy(camera.projectionMatrix); A.texel.value.set(1 / rtAO.width, 1 / rtAO.height); A.radius.value = P.ao.radius;
+      pass(renderer, am, rtAO2);
+      var B = M.aoBlur.uniforms; B.tDepth.value = D; B.tex.value = rtAO2.texture; B.texel.value.set(1 / rtAO.width, 1 / rtAO.height); pass(renderer, M.aoBlur, rtAO);
     }
-    // bloom, streak and light shafts from the bright pass
-    M.bright.uniforms.tex.value = rtScene.texture; M.bright.uniforms.th.value = P.threshold; pass(renderer, M.bright, rtA);
-    var rk = 0;
-    if (P.rays && P.raysStrength > 0 && P.raysScale !== 0) {
-      lv.copy(P.rays).project(camera);
-      if (lv.z < 1 && Math.abs(lv.x) < 1.6 && Math.abs(lv.y) < 1.6) { M.rays.uniforms.tex.value = rtA.texture; M.rays.uniforms.light.value.set(lv.x * 0.5 + 0.5, lv.y * 0.5 + 0.5); M.rays.uniforms.k.value = 1; pass(renderer, M.rays, rtR); rk = P.raysStrength * (1 - Math.max(0, Math.max(Math.abs(lv.x), Math.abs(lv.y)) - 1) / 0.6); }
+    // depth of field source: the scene at quarter size, blurred. The bright pass reads the same small copy.
+    if (dofOn) { M.down.uniforms.tex.value = rtScene.texture; M.down.uniforms.px.value.set(1 / sw, 1 / sh); pass(renderer, M.down, rtD1); }
+    if (bloomOn) {
+      // bloom, streak and light shafts from the bright pass
+      var bm = dofOn ? M.bright : M.brightBox; bm.uniforms.tex.value = dofOn ? rtD1.texture : rtScene.texture; bm.uniforms.th.value = P.threshold * (P.sceneHdr ? 1 : 0.85); bm.uniforms.px.value.set(1 / sw, 1 / sh); pass(renderer, bm, rtA);
+      if (raysOn) { M.rays.uniforms.tex.value = rtA.texture; M.rays.uniforms.light.value.set(lv.x * 0.5 + 0.5, lv.y * 0.5 + 0.5); M.rays.uniforms.k.value = 1; pass(renderer, M.rays, rtR); rk = P.raysStrength * (1 - Math.max(0, Math.max(Math.abs(lv.x), Math.abs(lv.y)) - 1) / 0.6); }
+      blurHV(renderer, rtA, rtB, 1, 1);
+      // the wide glow: the blurred quarter copy, blurred again at an eighth
+      M.blur.uniforms.tex.value = rtA.texture; M.blur.uniforms.dir.value.set(1.6 / rtC.width, 0); pass(renderer, M.blur, rtD);
+      M.blur.uniforms.tex.value = rtD.texture; M.blur.uniforms.dir.value.set(0, 1.6 / rtC.height); pass(renderer, M.blur, rtC);
+      // the lens streak: the same eighth-size copy smeared sideways
+      if (streakOn) { M.blur.uniforms.tex.value = rtD.texture; M.blur.uniforms.dir.value.set(3.6 / rtS.width, 0); pass(renderer, M.blur, rtS); }
     }
-    if (P.streak > 0) { M.copy.uniforms.tex.value = rtA.texture; pass(renderer, M.copy, rtS); for (var si = 0; si < 3; si++) { M.blur.uniforms.tex.value = rtS.texture; M.blur.uniforms.dir.value.set((2 + si * 3) / rtS.width, 0); pass(renderer, M.blur, rtB); M.blur.uniforms.tex.value = rtB.texture; M.blur.uniforms.dir.value.set((4 + si * 4) / rtS.width, 0); pass(renderer, M.blur, rtS); } }
-    blur(renderer, rtA, rtB, 1, 1, 2);
-    // depth of field source: half-size blurred scene
-    if (dofOn) { M.copy.uniforms.tex.value = rtScene.texture; pass(renderer, M.copy, rtD1); blur(renderer, rtD1, rtD2, 1.2, 1.2, 2); }
-    C.tex.value = rtScene.texture; C.glow.value = rtA.texture; C.rays.value = rtR.texture; C.streak.value = rtS.texture; C.ao.value = rtAO.texture; C.dofT.value = rtD1.texture; C.tDepth.value = D;
-    C.texel.value.set(1 / w, 1 / h); C.k.value = P.strength; C.aoK.value = aoOn ? P.ao.strength : 0; C.raysK.value = rk; C.streakK.value = P.streak; C.dofK.value = dofOn ? P.dof.amount : 0; C.focus.value = P.dof.focus; C.range.value = P.dof.range;
+    if (dofOn) blurHV(renderer, rtD1, rtD2, 1.1, 1.1);
+    var fx = P.fxaa !== false && !P.sceneSamples;
+    var cm = comp((fx ? 'FXAA ' : '') + (P.paint > 0.01 ? 'PAINT ' : '') + (aoOn ? 'AO ' : '') + (dofOn ? 'DOF ' : '') + (bloomOn ? 'BLOOM ' : '') + (bloomOn && P.raysScale !== 0 ? 'RAYS ' : '') + (streakOn ? 'STREAK ' : '') + (P.grain > 0 ? 'GRAIN ' : '') + (P.debug ? 'DEBUG' : ''));
+    C.tex.value = rtScene.texture; C.glow.value = rtA.texture; C.glow2.value = rtC.texture; C.rays.value = rtR.texture; C.streak.value = rtS.texture; C.ao.value = rtAO.texture; C.dofT.value = rtD1.texture; C.tDepth.value = D;
+    C.texel.value.set(1 / sw, 1 / sh); C.k.value = P.strength; C.aoK.value = aoOn ? P.ao.strength : 0; C.raysK.value = rk; C.streakK.value = P.streak; C.dofK.value = dofOn ? P.dof.amount : 0; C.focus.value = P.dof.focus; C.range.value = P.dof.range;
     C.expo.value = P.exposure; C.underK.value = P.under; C.causK.value = P.caustics; C.uwD.value = P.underReach; C.uwCol.value.fromArray(P.underColor); C.camW.value.copy(camera.matrixWorld); C.clock.value = (typeof performance !== 'undefined' ? performance.now() / 1000 : 0) % 1000;
     C.dbg.value = P.debug || 0; C.paint.value = P.paint; C.grain.value = P.grain; C.vig.value = P.vignette; C.time.value = P.time;
     var g = P.grade; C.lift.value.fromArray(g.lift); C.gam.value.fromArray(g.gamma); C.gain.value.fromArray(g.gain); C.shT.value.fromArray(g.shadows); C.hiT.value.fromArray(g.highlights); C.sat.value = g.sat; C.con.value = g.contrast;
-    pass(renderer, M.comp, null);
+    pass(renderer, cm, null); lastPass = nPass;
   };
   // looks: the ballroom is warm gold oil paint; the sinking goes cold teal with red where the emergency lamps burn
   P.LOOKS = {
@@ -168,7 +268,7 @@
   P.Mirror = function (opt) {
     opt = opt || {}; var self = this, rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType }), cam = new T.PerspectiveCamera();
     var plane = new T.Plane(), nrm = new T.Vector3(), pos = new T.Vector3(), cpos = new T.Vector3(), rot = new T.Matrix4(), look = new T.Vector3(), clip = new T.Vector4(), view = new T.Vector3(), tgt = new T.Vector3(), q = new T.Vector4();
-    this.texture = rt.texture; this.matrix = new T.Matrix4(); this.scale = opt.scale || 0.5; this.enabled = true;
+    var mv2 = new T.Vector2(); rt.texture.generateMipmaps = false; this.texture = rt.texture; this.matrix = new T.Matrix4(); this.scale = opt.scale || 0.5; this.enabled = true;
     this.update = function (renderer, scene, camera, p, n, hide) {
       if (!self.enabled) return false; pos.copy(p); nrm.copy(n).normalize(); cpos.setFromMatrixPosition(camera.matrixWorld);
       view.subVectors(pos, cpos); if (view.dot(nrm) > 0) return false;
@@ -180,7 +280,7 @@
       plane.setFromNormalAndCoplanarPoint(nrm, pos); plane.applyMatrix4(cam.matrixWorldInverse); clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
       var e = cam.projectionMatrix.elements; q.x = (Math.sign(clip.x) + e[8]) / e[0]; q.y = (Math.sign(clip.y) + e[9]) / e[5]; q.z = -1; q.w = (1 + e[10]) / e[14];
       clip.multiplyScalar(2 / clip.dot(q)); e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1 - (opt.bias || 0.003); e[14] = clip.w;
-      var v = renderer.getDrawingBufferSize(new T.Vector2()), sw = Math.max(1, v.x * self.scale | 0), shh = Math.max(1, v.y * self.scale | 0); if (rt.width !== sw || rt.height !== shh) rt.setSize(sw, shh);
+      var v = renderer.getDrawingBufferSize(mv2), sw = Math.max(1, v.x * self.scale | 0), shh = Math.max(1, v.y * self.scale | 0); if (rt.width !== sw || rt.height !== shh) rt.setSize(sw, shh);
       var vis = (hide || []).map(function (o) { var was = o.visible; o.visible = false; return was; }), cur = renderer.getRenderTarget(), au = renderer.shadowMap.autoUpdate;
       renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.shadowMap.autoUpdate = au; renderer.setRenderTarget(cur);
       (hide || []).forEach(function (o, i) { o.visible = vis[i]; }); return true;
@@ -230,11 +330,14 @@
   };
   G.apply = function (t) {
     var h = G.h; if (!h) return; G.tier = t; var dpr = window.devicePixelRatio || 1, mob = G.isMobile();
-    var pr = [mob ? 0.75 : 1, mob ? 1.1 : 1.25, mob ? 1.5 : 1.75, 2][t]; h.setPixelRatio(Math.min(dpr, pr));
-    P.enabled = t >= 1; P.ao.on = t >= 2; P.dof.on = t >= 2; P.paint = t >= 3 ? 0.65 : 0; P.streak = t >= 2 ? 0.25 : 0;
-    P.raysScale = t >= 2 ? 1 : 0; P.grain = t >= 1 ? 0.035 : 0;
-    var ms = t >= 3 ? 4 : t >= 2 ? 2 : 0; if (P.msaa !== ms) { P.msaa = ms; if (rtScene) { rtScene.samples = ms; rtScene.dispose(); } }
-    if (h.mirror) h.mirror.enabled = t >= 2;
+    var pr = [mob ? 0.75 : 1, mob ? 1.1 : 1.25, mob ? 1.5 : 1.75, 2][t];
+    // a ceiling on how many pixels a tier may draw, whatever the screen: a tablet or a 4K monitor is not asked for four times a phone's work
+    var cw = 0, ch = 0; try { var el = h.renderer.domElement; cw = el.clientWidth || window.innerWidth; ch = el.clientHeight || window.innerHeight; } catch (e) {}
+    G.pixelCap = (mob ? [0.6, 1.0, 1.6, 2.2] : [2.1, 2.6, 4.2, 8.3])[t] * 1e6; if (cw > 0 && ch > 0) pr = Math.min(pr, Math.sqrt(G.pixelCap / (cw * ch)));
+    h.setPixelRatio(Math.min(dpr, pr));
+    // Low: no post stack. Medium: bloom + one composite. High: + AO, focus, shafts, streak. Ultra: + paint and 4x MSAA.
+    P.setQuality([0, 2, 3, 4][t]);
+    if (h.mirror) h.mirror.enabled = t >= 3; // the planar mirror draws the whole scene a second time: Ultra only. Below that the water fakes its reflections.
     var sh = t >= 2; if (h.renderer.shadowMap.enabled !== sh) { h.renderer.shadowMap.enabled = sh; if (h.scene) h.scene.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (m) { m.needsUpdate = true; }); }); if (h.onShadows) h.onShadows(sh); }
     // Low: every other lamp keeps its glowing bulb but loses its light (each light costs every pixel it touches)
     if (h.lamps) h.lamps.forEach(function (l, i) { l.visible = t >= 1 || i % 2 === 0; });
