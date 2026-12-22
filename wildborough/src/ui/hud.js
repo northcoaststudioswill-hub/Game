@@ -43,7 +43,7 @@ export class HUD {
     const p = this.p, st = game.state;
     const h = p.rec.health;
     this.set('hearts', '.hud-hearts', Array.from({ length: p.rec.maxHealth }, (_, i) => `<i class="heart ${i < h ? 'on' : ''}"></i>`).join(''));
-    const dh = (game.diner && game.diner.hud(p)) || (game.park && game.park.hud(p)) || (game.parties && game.parties.hud(p)) || ''; this.set('diner', '.hud-diner', dh); this.q('.hud-diner').style.display = dh ? '' : 'none';
+    const dh = (game.racing && game.racing.hud(p)) || (game.diner && game.diner.hud(p)) || (game.park && game.park.hud(p)) || (game.parties && game.parties.hud(p)) || ''; this.set('diner', '.hud-diner', dh); this.q('.hud-diner').style.display = dh ? '' : 'none'; { const o = game.huds[0], low = p.viewShared && p.slot === 1 && dh && o && o.cardOn; this.cardOn = !!dh; this.q('.hud-diner').style.marginTop = low ? '78px' : ''; } // sharing a screen: yours goes under theirs
     this.set('buffs', '.hud-buffs', game.kitchen ? game.kitchen.buffIcons(p) : '');
     const eq = p.equipped();
     this.set('equip', '.hud-equip', eq ? `${icon(EQUIPMENT[eq].icon, 38)}<span>${EQUIPMENT[eq].name}<small>${fmt(p.source, '[tool] use · [swap] swap')}</small></span>` : '');
@@ -53,6 +53,7 @@ export class HUD {
     const pr = p.prompt;
     let prompt = '';
     if (p.build && game.builder) prompt = game.builder.hint(p);
+    else if (p.mode === 'vehicle' && p.racing && game.racing.race && game.racing.race.t > 2) prompt = ''; // eyes on the road
     else if (p.mode === 'vehicle') prompt = p.source === 'touch' ? `[act] Exit${p.vehicle.seat === 0 ? ' · [tool] Horn' : ''}` : `[act] Exit` + (p.vehicle.seat === 0 ? ` · [rt] Gas · [lt] Brake · [tool] Horn` : '') + (p.vehicle.veh.isMount ? '' : ` · [up] Radio`);
     else if (p.carry) prompt = pr && pr.it.acceptsCarry ? `[act] ${pr.label}` : `[act] Put down ${ITEMS[p.carry.item] ? ITEMS[p.carry.item].name : 'cargo'}`;
     else if (p.fishHint) prompt = p.fishHint;

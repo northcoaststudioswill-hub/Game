@@ -53,6 +53,7 @@ export class Chronicle {
     on('built', (id) => { S(4, `${BUILD[id] ? BUILD[id].name : 'a new building'} at Brightwater`); this.note('🏗️', `${BUILD[id] ? BUILD[id].name : 'Something new'} finished at Brightwater.`); });
     on('researchDone', (id) => { S(1); this.note('🔬', `Research complete: ${RESEARCH[id] ? RESEARCH[id].name : id}.`, true); });
     on('fabricated', ({ p, bp }) => { XP(p, 'maker', 4); this.note('⚙️', `${who(p)} fabricated a ${bp || 'gadget'}.`, true); });
+    on('raceRun', ({ name, place, winner }) => this.note('🏁', place === 1 ? `${winner.name} won the ${name}.` : `${winner.name} won the ${name}. We came ${['', '1st', '2nd', '3rd', '4th', '5th'][place]}.`, true));
     on('matchPlayed', ({ winner }) => { if (winner && winner.name) this.note('🎾', `${winner.name} won a match at the park courts.`, true); });
     on('vehicleBought', ({ p, v }) => { S(1); this.note('🚗', `${who(p)} bought the ${v && v.spec ? v.spec.name : 'car'}.`); gossip(`${who(p)} has new wheels`, 0.25); });
     on('dinerOwned', ({ p }) => { S(5, 'Tidewater Kitchen has new owners'); this.note('🍲', `${who(p)} took over Tidewater Kitchen.`); gossip('the newcomers own Tidewater Kitchen now – I must book a table', 0.5); });

@@ -216,7 +216,7 @@ export class NPCs {
       if (wantUmb !== !!n.umb) this.umbrella(n, wantUmb);
       // reactions to players
       n.reactT -= dt; n.greetT -= dt;
-      if (nearP && near < 6 && n.reactT < 0) {
+      if (nearP && near < 6 && n.reactT < 0 && !(n.eventDest && n.eventDest.crowd)) {
         if (nearP.mode === 'vehicle' && nearP.speed > 11) { n.reactT = 6; n.anim.play('celebrate', 0.6); n.ch.face.expression = 'surprised'; this.remember(n.id, `${nearP.name} roared past me in a vehicle`); if (g.lives) g.lives.lift(n.id, -0.03, 'cars keep tearing past'); n.exprT = 1.5; g.audio.sfx('gasp', n.pos); }
         else { // whichever of you waves (or cheers) nearby gets one back, not just whoever happens to be closest
           const wv = players.find((q) => q.loc === n.loc && (q.anim.action === 'wave' || q.anim.action === 'celebrate') && Math.hypot(q.pos.x - n.pos.x, q.pos.z - n.pos.z) < 6);

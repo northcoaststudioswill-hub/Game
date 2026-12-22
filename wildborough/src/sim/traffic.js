@@ -83,7 +83,7 @@ export class Traffic {
   update(dt) {
     const g = this.game;
     for (const t of this.list) {
-      const v = t.v;
+      const v = t.v; if (v.off) continue;
       // the driver sits in seat 0 and turns the wheel
       const seat = v.seats[0]; if (!seat) continue;
       const far = !g.players.some((p) => p && p.loc === 'world' && Math.hypot(p.pos.x - v.x, p.pos.z - v.z) < 120);

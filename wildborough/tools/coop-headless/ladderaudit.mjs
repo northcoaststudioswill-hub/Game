@@ -1,0 +1,11 @@
+// Ten matches on every rung with stand-in players who get things wrong. ladderaudit.mjs tennis|pickle 1|2 0.6 (court, how many of you, skill 0-1)
+import { start } from './common.mjs';const S=await start({}),g=S.g,p=S.P(0),q=S.P(1);const [,,id,two,sk]=process.argv,skill=+sk,C=g.park.courts[id];const c=C.c;
+const { LADDER }=await import('../../src/sim/courts.js');
+// a person: reacts late, runs for the ring, swings when it's near, sometimes mistimes
+const bot=(P)=>{const m=C.match,k=C.member(P.slot);if(!k)return;const b=C.ball,sl=P.slot;let tx=c.x+k.s*c.L*.75,tz=c.z+k.lane*c.W*.5;k.rt=(k.rt||0)+1;
+ if(m.state==='serve'&&m.srv===k){S.stick(sl,0,0);if(m.t>.8&&k.rt%20===0)C.swing(P);return}
+ const mine=m.state==='rally'&&b.live&&b.last!==k.s&&m.land&&(!m.team[k.s][1]||(m.land.z-c.z)*k.lane>=0);
+ if(mine&&!k.since){const d0=Math.hypot(m.land.x-P.pos.x,m.land.z-P.pos.z);k.bad=Math.random()<(.03+.22*(1-skill))*(.4+d0/3)}if(mine){k.since=(k.since||0)+1/60;if(k.since>.55-.4*skill){const h=Math.hypot(b.vx,b.vz)||1;tx=m.land.x+b.vx/h*1.4;tz=m.land.z+b.vz/h*1.4}const d=Math.hypot(b.x-P.pos.x,b.z-P.pos.z);if(!k.bad&&d<1.2+(1-skill)*.9&&b.y-C.y0<2.2&&b.bounces>=1&&k.cd<=0&&Math.random()<.12+skill*.3)C.swing(P)}else k.since=0;
+ S.go?0:0;const dx=tx-P.pos.x,dz=tz-P.pos.z,d=Math.hypot(dx,dz);const sp=Math.min(d/.3,1)*(5.2);P.pos.x+=d>.15?dx/d*Math.min(d,sp/60):0;P.pos.z+=d>.15?dz/d*Math.min(d,sp/60):0;P.vel.z=d>.5?dz/d*3:0};
+g.state.hour=14;const out=[];for(let r=0;r<5;r++){let w=0,sc=[],ral=[],crowd=0;for(let t=0;t<10;t++){g.state.hour=14;for(const id2 of LADDER[id][r].who){const n=g.npcs.byId[id2];n.eventDest=null;n.companion=false}if(!C.ladder(two==='2'?[p,q]:[p],r)){sc.push('busy');continue}crowd=C.crowd.list.length;const M=C.match;let n=0,mr=0;while(C.match===M&&n<60*240){bot(p);if(two==='2')bot(q);C.update(1/60);n++;mr=Math.max(mr,M.rally)}ral.push(mr);sc.push(M.score[-1]+'-'+M.score[1]);if(M.score[-1]>M.score[1])w++;if(C.match)C.end("left");C.update(3);S.step(2)}out.push(`rung ${r+1} won ${w}/10 ${sc.join(' ')} rally ${Math.max(...ral)} crowd ${crowd}`)}
+const left=g.npcs.list.filter(n=>n.away||n.borrowed||(n.eventDest&&n.eventDest.crowd));console.log(`== ${id} ${two} skill ${skill}\n`+out.join('\n'),'\nleft over',left.map(n=>n.id).join()||'none','errors',JSON.stringify(g.playtest.errors.slice(0,1)).slice(0,400));process.exit();

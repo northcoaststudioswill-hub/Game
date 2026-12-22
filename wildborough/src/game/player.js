@@ -237,7 +237,8 @@ export class Player {
   updateSeated(dt, s, frozen) {
     const v = this.vehicle.veh, seat = v.seats[this.vehicle.seat];
     const driver = this.vehicle.seat === 0 || seat.pose === 'drive' || (v.type === 'scooter' && this.vehicle.seat === 0);
-    if (!frozen && s.pressed.act) { if (this.vehicle.veh.isMount) this.game.wildlife.dismount(this); else this.game.vehicles.exit(this); return; }
+    if (!frozen && s.pressed.act && this.racing && !(this.quitT > this.game.time)) { this.quitT = this.game.time + 2.5; this.game.toast(this, 'Press [act] again to drop out of the race.'); }
+    else if (!frozen && s.pressed.act) { if (this.vehicle.veh.isMount) this.game.wildlife.dismount(this); else this.game.vehicles.exit(this); return; }
     if (!frozen && s.pressed.tool && !driver) this.game.tools.use(this);
     const RL = this.game.roadLife;
     if (!frozen && RL && !v.isMount) {

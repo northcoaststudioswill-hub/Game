@@ -228,3 +228,9 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 
 - `homeaudit.mjs`: goes into the inn and the three homes at three hours of the evening and prints who is in and what they are doing.
 - `t52.mjs`: the inn, suppers, windows, bedtime.
+
+## Round 52: races and sports
+
+- `raceaudit.mjs lay`: every road clear of posts, water and steps. `raceaudit.mjs coast2 car 0.7 5`: runs races and prints who came where, and anyone left behind afterwards.
+- `ladderaudit.mjs tennis 2 0.6`: wins per rung.
+- `t53.mjs`: races and ladders end to end.

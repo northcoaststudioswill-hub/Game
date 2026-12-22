@@ -19,7 +19,7 @@ g.state.hour = 13; S.step(5); const h0 = g.state.hour; g.economy.sleep(P1); S.st
 ck(Math.abs(g.state.hour - (h0 + 3)) < 0.3, 'a nap still skips three hours when your partner is free');
 // a resident busy with one of you nods to the other and turns to them next
 g.state.hour = 11; S.step(5);
-const n = g.npcs.list.find((o) => o.visible && o.loc === 'world' && o.lod === 0 && !o.talkingTo);
+const n = g.npcs.list.find((o) => o.visible && o.loc === 'world' && o.lod === 0 && !o.talkingTo) || g.npcs.list.find((o) => o.visible && o.loc === 'world' && !o.talkingTo && !o.eventDest);
 S.place(0, n.pos.x + 1.2, n.pos.z, -Math.PI / 2); S.place(1, n.pos.x - 1.2, n.pos.z, Math.PI / 2); S.step(3);
 g.dialogue.open(P1, n); g.dialogue.open(P2, n); S.step(5);
 ck(n.talkingTo === P1 && !P2.dialog && n.nextUp === P2, 'talking to a resident your partner is chatting with gets a nod and puts you next');

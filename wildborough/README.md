@@ -1038,3 +1038,20 @@ event is part of the day (`src/sim/gatherings.js`), with parts to play and visit
 * Fixed: after a time skip, residents could be left marked as inside the last house they were in and never come home.
 * Tests: `t52.mjs` (22 checks), `homeaudit.mjs`.
 
+## Round 52: races and sports (Dec 2026)
+
+* **Valley races** (`src/sim/racing.js`). At the chequered flag by the garage: three roads, cars or scooters, one or both of you, against
+  up to four residents. Out along the road, round the barrel and home. Your own machine if you have one, or a loan. Slipstreams, a
+  flying start if you time the pedal, prizes, best times and medals. Both racing always means your own view each.
+* **They drive like themselves.** Dash (cars) and Pim (scooters) are the quick ones; Oona is steady; Teddy brakes for pies; Hollis waves
+  at voters. Everyone but the quick ones would rather have company than a trophy, so they ease off when they're well ahead.
+* **Doubles ladders** on both courts (`src/sim/courts.js`): five resident pairs each, gentle at the bottom, properly good at the top.
+  Two of you play as a pair; alone, the coach is your partner. Playing the coach or each other works as before.
+* **A crowd** (`src/sim/crowd.js`): residents line the start, the sharpest corners and the sides of the court, watch and cheer. The same file
+  lends residents out to races and matches and puts them back afterwards.
+* Racers slide off each other instead of crashing. The town's traffic stays off the road while a race is on, and anything parked on
+  the course is wheeled to the verge (a scooter left there jammed the whole field).
+* Dash's Coast Run contract is now "finish any race in the top three". It was a 75-second lap on your own that took 31 to 45.
+* Sharing one screen: two score cards no longer draw on top of each other.
+* Tests: `t53.mjs`, `raceaudit.mjs`, `ladderaudit.mjs`.
+

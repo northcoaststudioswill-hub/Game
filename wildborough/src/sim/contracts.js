@@ -5,7 +5,6 @@ import { NPC_BY_ID, NPCS } from '../data/npcs.js';
 import { ITEMS } from '../data/items.js';
 import { SPECIES } from '../data/species.js';
 import { PLACES, PLOTS } from '../world/layout.js';
-import { ROAD_POINTS } from '../world/terrain.js';
 import { createProp } from '../gen/props.js';
 import { M, glowM } from '../render/materials.js';
 import { part, group, torus, sphere, cone } from '../gen/geo.js';
@@ -16,7 +15,7 @@ const CARGO_COLORS = ['terracotta', 'teal', 'mustard', 'plum', 'moss'];
 const DELIVERY_SPOTS = ['cafe', 'store', 'bakery', 'inn', 'garage', 'museum', 'hall', 'depot', 'res1', 'res2', 'res3', 'pier', 'lighthouse', 'home'];
 export class Contracts {
   constructor(game) {
-    this.game = game; this.loose = []; this.beacons = {}; this.race = null;
+    this.game = game; this.loose = []; this.beacons = {};
     game.bus.on('newDay', () => this.refresh());
     game.bus.on('observe', ({ p, c, beh }) => this.check('photo', p, { species: c.sid }));
     // town board
@@ -47,7 +46,7 @@ export class Contracts {
       const [pl, t] = o.place ? [o.place, o.title] : pick(r, spots);
       Object.assign(c, { place: pl, reward: o.reward || 70, title: t, desc: 'Agnes wants fresh notes on the terrain. Reach the spot and take a reading.' });
     } else if (type === 'race') {
-      Object.assign(c, { reward: 220, title: 'Dash\'s Coast Run', desc: 'Drive through every ring from the race flag to the lighthouse and back in under 75 seconds.', limit: 75 });
+      Object.assign(c, { reward: 220, title: 'Dash\'s Coast Run', desc: 'Enter any race at the chequered flag by the garage and finish in the top three.' });
     }
     return c;
   }
@@ -136,45 +135,8 @@ export class Contracts {
       if (c.type === 'photo' && type === 'photo' && data.species === c.species) this.complete(c, p);
     }
   }
-  // ---- race
-  raceRings() {
-    if (this.rings) return this.rings;
-    const pts = [...ROAD_POINTS.main.filter((q) => q[0] > -15 && q[0] < 62).reverse(), ...ROAD_POINTS.harbor, ...ROAD_POINTS.lighthouse];
-    const ring = []; for (let i = 0; i < pts.length; i += 4) ring.push(pts[i]);
-    ring.push(...ring.slice(0, -1).reverse());
-    return (this.rings = ring.map((q) => ({ x: q[0], z: q[1] })));
-  }
   update(dt) {
     const g = this.game;
     for (const b of Object.values(this.beacons)) { b.rotation.y += dt * 1.5; b.children[0].position.y = Math.sin(g.time * 2) * 0.2; }
-    // start race
-    const rc = this.C.list.find((c) => c.type === 'race' && c.status === 'active');
-    if (rc && !this.race) {
-      const p = g.players[rc.by];
-      if (p && p.mode === 'vehicle' && p.vehicle.seat === 0 && !p.vehicle.veh.isMount && dist(p.pos.x, p.pos.z, 56, 12) < 8) this.startRace(rc, p);
-    }
-    if (this.race) this.updateRace(dt);
-  }
-  startRace(c, p) {
-    const g = this.game, rings = this.raceRings();
-    this.race = { c, p, i: 0, t: 0, meshes: [] };
-    rings.forEach((r, i) => { const m = group(g.scene, { p: [r.x, g.world.height(r.x, r.z) + 2.4, r.z] }); part(m, torus(3.2, 0.22, 8, 36), glowM(i === rings.length - 1 ? 'mustard' : 'glow', 'race'), { cast: false }); m.visible = i < 2; this.race.meshes.push(m); });
-    g.banner(p, 'Coast Run!', 'Through every ring – 75 seconds. Go!'); g.audio.sfx('fanfare');
-  }
-  updateRace(dt) {
-    const g = this.game, R = this.race, rings = this.raceRings();
-    R.t += dt;
-    const r = rings[R.i];
-    for (const [i, m] of R.meshes.entries()) { m.visible = i >= R.i && i < R.i + 2; const v = R.p.vehicle && R.p.vehicle.veh; if (v) m.lookAt(v.x, m.position.y, v.z); }
-    if (R.p.mode !== 'vehicle') { this.endRace(false, 'You left the vehicle.'); return; }
-    if (dist(R.p.pos.x, R.p.pos.z, r.x, r.z) < 6) { R.i++; g.audio.sfx('chime'); if (R.i >= rings.length) return this.endRace(R.t <= R.c.limit); }
-    g.huds[R.p.slot].set('race', '.hud-obj', `<b>Coast Run</b> · ring ${R.i + 1}/${rings.length} · ${R.t.toFixed(1)}s / ${R.c.limit}s`);
-    if (R.t > R.c.limit + 30) this.endRace(false, 'Out of time.');
-  }
-  endRace(win, why) {
-    const g = this.game, R = this.race; this.race = null;
-    for (const m of R.meshes) g.scene.remove(m);
-    if (win) { this.complete(R.c, R.p, Math.round(Math.max(0, R.c.limit - R.t) * 4)); g.state.stats.races++; g.npcs.remember('dash', `${R.p.name} beat my Coast Run time`); g.npcs.befriend('dash', R.p.slot, 3); }
-    else { g.toast(R.p, `Race over – ${why || `${R.t.toFixed(1)}s, not fast enough`}. Drive back to the flag to retry.`, 'big'); }
   }
 }

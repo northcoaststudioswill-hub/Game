@@ -30,6 +30,7 @@ export class Vehicles {
       label: (p) => this.label(v, p), act: (p) => this.interact(v, p), acceptsCarry: true });
     return v;
   }
+  remove(v) { const g = this.game; g.scene.remove(v.root); if (v.col) g.world.col.remove(v.col); g.interactions.remove(v.id); this.list = this.list.filter((o) => o !== v); }
   build(v) {
     if (v.root) this.game.scene.remove(v.root);
     const m = createVehicle({ type: v.type, paint: v.paint, trim: v.upgrades.chrome ? 'brass' : 'cream', accent: v.paint === 'mustard' ? 'terracotta' : 'mustard' });
@@ -105,15 +106,17 @@ export class Vehicles {
   update(dt) {
     const g = this.game, H = g.world.height;
     for (const v of this.list) {
+      if (v.off) continue; // off the road while there's a race on
       const driver = v.occ[0];
       let gas = 0, brake = 0, steerIn = 0, hand = false;
       if (driver && driver.mode === 'vehicle' && !driver.menuOpen && !driver.dialog) { const s = driver.input; gas = s.gas; brake = s.brake; steerIn = -s.mx; hand = s.held.jump;
         // on a touch screen the stick drives too: push up to go, pull back to brake and reverse
         if (driver.source === 'touch') { if (s.my > 0.25) gas = Math.max(gas, Math.min(1, (s.my - 0.15) / 0.7)); else if (s.my < -0.35) brake = Math.max(brake, Math.min(1, (-s.my - 0.25) / 0.6)); } }
       else if (v.auto) ({ gas, brake, steerIn } = v.auto.drive ? v.auto.drive(v, dt) : this.autopilot(v, dt));
+      if (v.hold) { gas = 0; brake = 0; v.speed = 0; } // on the grid, waiting for GO
       v.brakeIn = brake;
       const spec = v.spec, onRoad = g.world.terrain.isRoad(v.x, v.z);
-      const maxS = spec.maxSpeed * (v.upgrades.turbo ? 1.22 : 1) * (onRoad ? 1 : lerp(spec.offroad, 0.9, v.upgrades.offroad ? 1 : 0));
+      const maxS = spec.maxSpeed * (v.upgrades.turbo ? 1.22 : 1) * (v.raceK || 1) * (onRoad ? 1 : lerp(spec.offroad, 0.9, v.upgrades.offroad ? 1 : 0));
       // throttle / brake / reverse
       if (gas > 0.05) v.speed += spec.accel * gas * dt * (v.speed < 0 ? 2.5 : 1);
       if (brake > 0.05) { if (v.speed > 0.6) v.speed -= 22 * brake * dt; else v.speed = Math.max(-6, v.speed - 7 * brake * dt); }

@@ -65,6 +65,7 @@ export class ViewManager {
     if (this.mode === 'split') return true;
     if (players.some((p) => p.photo)) return true;
     const [a, b] = players;
+    if (a.racing && b.racing) return true; // (you each need to see your own road)
     if (a.loc !== b.loc) return true;
     if (a.menuOpen && b.menuOpen) return true;
     const d = Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) + Math.abs(a.pos.y - b.pos.y) * 2;

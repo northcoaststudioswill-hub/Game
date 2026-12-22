@@ -19,6 +19,7 @@ export function places(g) {
   return [
     ['diner', '🍲', 'Tidewater Kitchen', () => B('diner'), g.diner && g.diner.owned() ? 'Your restaurant – ring the bell for a shift' : `Restaurant for sale · ${fmtMoney(800)}`],
     ['park', '🎾', 'Community Park courts', () => C.hub, 'Tennis with Rafe, pickleball with Dot'],
+    ['races', '🏁', 'Valley races', () => [56, 12], 'Race residents in cars or on scooters · 8 till late'],
     ['band', '🎶', 'Bandstand', () => [BX, BZ], 'Concerts Fireday & Sunday 6–9 pm · Pet Show Starday 10–4'],
     ['animals', '🐑', 'Animal park', () => [C.paddock.x0 + 4, 85], 'Pet and feed the animals; friends leave gifts'],
     ['golf', '⛳', 'Mini-golf', () => [C.golf[0] - 1.6, C.golf[1] + 6.2], `Six holes · ${fmtMoney(5)} a round`],
