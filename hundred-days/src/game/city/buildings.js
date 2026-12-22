@@ -36,7 +36,7 @@ function pipeRun(k, pts, r = 0.055, fin = F.copper) { k.use(fin); k.tube(pts, r,
 export const HOUSES = {
   'Rookery Row'(k, { W, ex, movers }) {
     // the courier's lodging: a leaning timber tenement, each floor reaching further out than the last
-    const cream = tint(F.plaster, '#d3c3a4'), X = W / 2, st = { frame: '#d8cbb0', trim: 'wood', trimF: F.timber, bars: [2, 4], sill: false };
+    const cream = tint(F.plaster, '#c3b392'), X = W / 2, st = { frame: '#d8cbb0', trim: 'wood', trimF: F.timber, bars: [2, 4], sill: false };
     k.use(F.rubble); const g = [DOOR, win(-2.45, 0.95, 1.5, 1.35, { rise: 0.22 }), win(2.45, 0.95, 1.5, 1.35, { rise: 0.22 })]; wall(k, -X, 0, X, 3.15, g); g.slice(1).forEach((o) => windowIn(k, o, { frame: '#d8cbb0', bars: [3, 3], shutters: '#47646a', closes: 0.9 })); run(k, PLINTH, 0, -X, -0.75, F.dark); run(k, PLINTH, 0, 0.75, X, F.dark);
     shell(k, W, 9, F.rubble, ex, { rows: [{ y: 1, h: 1.3 }, { y: 4, h: 1.4 }, { y: 6.8, h: 1.3 }], st: { shutters: '#47646a' }, backFin: F.brick });
     const xs = [-X + 0.08, -2.5, -1.15, 1.15, 2.5, X - 0.08];
@@ -57,7 +57,7 @@ export const HOUSES = {
   },
 
   'Gearwright Hall'(k, { W, ex, movers }) {
-    const X = W / 2, br = tint(F.brick, '#a35b45'), big = (x) => win(x, 0.75, 2.05, 2.55, { rise: 0.72, d: 0.26 }), up = (x) => win(x, 4.75, 1.15, 2.75, { rise: 0.5, d: 0.24 });
+    const X = W / 2, br = tint(F.brick, '#93584a'), big = (x) => win(x, 0.75, 2.05, 2.55, { rise: 0.72, d: 0.26 }), up = (x) => win(x, 4.75, 1.15, 2.75, { rise: 0.5, d: 0.24 });
     const o = [DOOR, big(-2.32), big(2.32), up(-2.75), up(2.75)]; k.use(br); wall(k, -X, 0, X, 8.7, o);
     o.slice(1, 3).forEach((q) => windowIn(k, q, { frame: '#3f4a4d', bars: [4, 4], shop: true, cell: 0, lit: 0.95, trimF: F.stone, tw: 0.2 })); o.slice(3).forEach((q) => windowIn(k, q, { frame: '#3f4a4d', bars: [3, 5], trimF: F.stone, tw: 0.16 }));
     shell(k, W, 8.7, br, ex, { rows: [{ y: 1 }, { y: 4.8, h: 2 }] });
@@ -80,7 +80,7 @@ export const HOUSES = {
 
   'Tallow House'(k, { W, ex }) {
     // the candle-maker: honey plaster under a scrolled gable, candles for finials and sign
-    const X = W / 2, H = 6.5, fin = tint(F.plaster, '#d2a864'), pale = tint(F.paint, '#eadfc6', { r: 0.8 }), st = { frame: '#efe6d2', trimF: pale, bars: [2, 3], shutters: '#7c4f3a' };
+    const X = W / 2, H = 6.5, fin = tint(F.plaster, '#c59b5a'), pale = tint(F.paint, '#cfc3a8', { r: 0.8 }), st = { frame: '#ddd2bc', trimF: pale, bars: [2, 3], shutters: '#7c4f3a' };
     const o = [DOOR, win(-2.4, 0.8, 1.75, 1.75), win(2.4, 0.95, 1.0, 1.55), win(-2.4, 4.05, 1.0, 1.65), win(0, 4.05, 1.0, 1.65), win(2.4, 4.05, 1.0, 1.65)];
     k.use(fin); wall(k, -X, 0, X, H, o); windowIn(k, o[1], { frame: '#7c4f3a', bars: [4, 2], shop: true, cell: 1, trim: 'wood', trimF: tint(F.wood, '#7c4f3a'), tw: 0.14, boards: 0.72 }); windowIn(k, o[2], st); o.slice(3).forEach((q, i) => windowIn(k, q, { ...st, flowers: i === 1 ? ['#e8c15a', '#e9dcc0'] : null }));
     shell(k, W, H, fin, ex, { rows: [{ y: 1 }, { y: 4.1 }], st: { trimF: pale } });
@@ -99,7 +99,7 @@ export const HOUSES = {
 
   'The Slack Spring'(k, { W, ex }) {
     // the tavern: bottle-green front with two bow windows, timber above, mansard with dormers
-    const X = W / 2, green = tint(F.wood, '#2f5444', { r: 0.42 }), cream = tint(F.plaster, '#d9c79c'), gold = tint(F.brass, '#c99a4a');
+    const X = W / 2, green = tint(F.wood, '#2f5444', { r: 0.42 }), cream = tint(F.plaster, '#c9b78e'), gold = tint(F.brass, '#c99a4a');
     shell(k, W, 6.3, tint(F.brick, '#9b5a44'), ex, { rows: [{ y: 1 }, { y: 4.1 }], st: { frame: '#e6dcc6' } });
     k.use(green); wall(k, -X, 0, X, 3.25, [DOOR, win(-2.35, 0.75, 2.1, 1.75, { d: 0 }), win(2.35, 0.75, 2.1, 1.75, { d: 0 })]);
     for (const s of [-1, 1]) {
@@ -125,16 +125,16 @@ export const HOUSES = {
   },
 
   'Weller House'(k, { W, ex }) {
-    const X = W / 2, H = 6.5, fin = tint(F.plaster, '#a9bab8'), st = { frame: '#f0e9da', bars: [2, 4], sash: true, shutters: '#48606d' };
+    const X = W / 2, H = 6.5, fin = tint(F.plaster, '#98aaa9'), st = { frame: '#dcd4c3', bars: [2, 4], sash: true, shutters: '#48606d' };
     const o = [DOOR, win(-2.35, 0.95, 1.15, 1.75), win(2.35, 0.95, 1.15, 1.75), win(2.35, 4.05, 1.1, 1.65), win(0, 4.05, 1.0, 1.65)];
     k.use(fin); wall(k, -X, 0, X, H, o); o.slice(1).forEach((q, i) => windowIn(k, q, { ...st, hood: i < 2 }));
     shell(k, W, H, fin, ex, { rows: [{ y: 1 }, { y: 4.1 }] });
     // oriel over the pavement
     k.at(-2.35, 0, 0, 0, () => { const d = 0.7, w = 0.85, s = 0.5, y0 = 3.75, y1 = 6.25; k.use(F.trim); k.at(0, y0 - 0.55, 0, 0, () => k.lathe([[0.1, 0], [0.35, 0.18], [0.75, 0.4], [1.1, 0.55]], 8, { a0: 0, a1: Math.PI }), 0, 0, [1.15, 1, 0.62]); k.rbox(0, y0, d / 2, (w + s) * 1.9, 0.12, d + 0.06, 0.02, true);
-      const faces = [[-w - s * 0.6, 0, -w + 0.2, d], [-w + 0.2, d, w - 0.2, d], [w - 0.2, d, w + s * 0.6, 0]]; for (const [xa, za, xb, zb] of faces) { const L = Math.hypot(xb - xa, zb - za); k.at((xa + xb) / 2, 0, (za + zb) / 2, -Math.atan2(zb - za, xb - xa), () => { k.use(F.white); const q = win(0, y0 + 0.65, L - 0.24, 1.5, { d: 0.08 }); wall(k, -L / 2, y0, L / 2, y1, [q]); windowIn(k, q, { frame: '#f0e9da', trim: 'none', sill: false, bars: [L > 1 ? 3 : 2, 3], cell: 0, lit: 0.9 }); }); }
+      const faces = [[-w - s * 0.6, 0, -w + 0.2, d], [-w + 0.2, d, w - 0.2, d], [w - 0.2, d, w + s * 0.6, 0]]; for (const [xa, za, xb, zb] of faces) { const L = Math.hypot(xb - xa, zb - za); k.at((xa + xb) / 2, 0, (za + zb) / 2, -Math.atan2(zb - za, xb - xa), () => { k.use(F.white); const q = win(0, y0 + 0.65, L - 0.24, 1.5, { d: 0.08 }); wall(k, -L / 2, y0, L / 2, y1, [q]); windowIn(k, q, { frame: '#dcd4c3', trim: 'none', sill: false, bars: [L > 1 ? 3 : 2, 3], cell: 0, lit: 0.9 }); }); }
       k.use(F.verdigris); k.at(0, y1, 0, 0, () => k.lathe([[1.3, 0], [1.28, 0.08], [0.9, 0.34], [0.3, 0.6], [0, 0.66]], 10, { a0: 0, a1: Math.PI }), 0, 0, [1, 1, 0.68]); });
     run(k, PLINTH, 0, -X, -0.75, F.dark); run(k, PLINTH, 0, 0.75, X, F.dark); run(k, COURSE, 3.4, -1.0, X, F.trim); quoins(k, X, 0.6, 6.3, 1); quoins(k, -X, 0.6, 6.3, -1); run(k, CORNICE, 6.3, -X, X); dentils(k, 6.24, -X + 0.1, X - 0.1, 0.36, 0, F.trim, 0.1, 0.12, 0.15);
-    hip(k, W, D, 6.75, 2.6, F.slate, {}); dormer(k, 0, 7.05, -0.35, { w: 1.2, h: 1.1, wallF: F.white, st: { frame: '#f0e9da' } }); chimney(k, 2.6, 7.4, -4.5, 2.7, { pots: 3, w: 0.95 }); chimney(k, -2.8, 7.4, -4.5, 2.3); gutter(k, W + 0.5, 6.76, 0.42, { side: 1 });
+    hip(k, W, D, 6.75, 2.6, F.slate, {}); dormer(k, 0, 7.05, -0.35, { w: 1.2, h: 1.1, wallF: F.white, st: { frame: '#dcd4c3' } }); chimney(k, 2.6, 7.4, -4.5, 2.7, { pots: 3, w: 0.95 }); chimney(k, -2.8, 7.4, -4.5, 2.3); gutter(k, W + 0.5, 6.76, 0.42, { side: 1 });
     ivy(k, 0.9, 0.4, 3.9, 6.6, 150, 'wisteria'); ivy(k, 0.2, 2.7, 3.7, 3.7, 70, 'wisteria');
     doorway(k, { frame: F.white }); doorcase(k, { fin: F.trim, pediment: true, y: 2.6 });
     return { h: 10, door: { style: 'panel', c: '#2f4a5e' } };
@@ -142,12 +142,12 @@ export const HOUSES = {
 
   'The Mender'(k, { W, ex }) {
     // half surgery, half workshop: chalk white and verdigris, a lens for an eye, a porcelain hand for a sign
-    const X = W / 2, H = 6.9, fin = tint(F.plaster, '#dcd6c8'), vg = tint(F.paint, '#55877a', { r: 0.45, m: 0.15 }), st = { frame: '#4f7f73', trimF: F.white, bars: [2, 3] };
+    const X = W / 2, H = 6.9, fin = tint(F.plaster, '#c6c0b1'), vg = tint(F.paint, '#55877a', { r: 0.45, m: 0.15 }), st = { frame: '#4f7f73', trimF: F.white, bars: [2, 3] };
     const shopO = [win(-2.35, 0.7, 2.25, 2.0, { rise: 0.35 }), win(2.35, 0.7, 2.25, 2.0, { rise: 0.35 })], o = [DOOR, ...shopO, win(-2.65, 4.3, 1.0, 1.75, { rise: 0.5 }), win(2.65, 4.3, 1.0, 1.75, { rise: 0.5 })];
     k.use(fin); wall(k, -X, 0, X, H, o); shopO.forEach((q) => windowIn(k, q, { frame: '#4f7f73', bars: [4, 3], shop: true, cell: 1, lit: 0.95, trim: 'wood', trimF: vg, tw: 0.15 })); o.slice(3).forEach((q) => windowIn(k, q, st));
     shell(k, W, H, fin, ex, { rows: [{ y: 1 }, { y: 4.3 }], st });
     // the lens
-    k.at(0, 5.2, 0, 0, () => { k.use(F.brass); k.ring(1.02, 0.13, 40, 8); k.use(vg); k.ring(1.24, 0.08, 40, 6); k.use(F.brass); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; k.ball(Math.cos(a) * 1.13, Math.sin(a) * 1.13, 0.05, 0.045, 6); } k.use(tint(F.pane, '#9fc4bd', { r: 0.06 })); k.with({ lit: 255 }, () => k.at(0, 0, 0, 0, () => k.lathe([[1.0, 0.0], [0.8, 0.12], [0.45, 0.2], [0, 0.23]], 28, { uvs: [0.5, 0.5] }), Math.PI / 2)); });
+    k.at(0, 5.2, 0, 0, () => { k.use(F.brass); k.ring(1.02, 0.13, 40, 8); k.use(vg); k.ring(1.24, 0.08, 40, 6); k.use(F.brass); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; k.ball(Math.cos(a) * 1.13, Math.sin(a) * 1.13, 0.05, 0.045, 6); } k.with({ lit: 90 }, () => k.at(0, 0, 0, 0, () => { k.use(tint(F.paint, '#5f8f8c', { r: 0.05 })); k.lathe([[1.0, 0.0], [0.86, 0.09], [0.62, 0.16]], 28); k.use(tint(F.paint, '#2f4f56', { r: 0.04 })); k.lathe([[0.62, 0.16], [0.4, 0.2], [0.24, 0.215]], 28); k.use(tint(F.paint, '#101c22', { r: 0.03 })); k.lathe([[0.24, 0.215], [0, 0.225]], 20); }, Math.PI / 2)); k.use(F.brass); k.at(0, 0, 0.165, 0, () => k.ring(0.63, 0.022, 32, 6)); for (let i = 0; i < 6; i++) k.at(0, 0, 0.1, 0, () => k.tube([[0.64, 0, 0.06], [1.0, 0, -0.08]], 0.018, 5), 0, i * Math.PI / 3); });
     run(k, PLINTH, 0, -X, -0.75, F.dark); run(k, PLINTH, 0, 0.75, X, F.dark); quoins(k, -X, 0.6, 6.7, -1, F.white); quoins(k, X, 0.6, 6.7, 1, F.white); run(k, CORNICE, 6.7, -X, X, F.white);
     // glass canopy on iron ribs
     k.use(vg); k.tube([[-X + 0.2, 3.5, 0.05], [X - 0.2, 3.5, 0.05]], 0.04, 6); k.tube([[-X + 0.2, 3.08, 0.92], [X - 0.2, 3.08, 0.92]], 0.045, 6); for (let i = 0; i <= 10; i++) { const x = -X + 0.2 + (i / 10) * (W - 0.4); k.tube([[x, 3.5, 0.03], [x, 3.46, 0.45], [x, 3.08, 0.92]], 0.018, 5, { smooth: 3 }); k.extrude([[x - 0.09, 3.06], [x, 2.88], [x + 0.09, 3.06]], 0.915, 0.93); } k.use(tint(F.glass, '#b9d3ca')); k.with({ cast: false }, () => { for (const [ya, za, yb, zb] of [[3.5, 0.03, 3.42, 0.5], [3.42, 0.5, 3.08, 0.92]]) { k.quad([-X + 0.2, yb, zb], [X - 0.2, yb, zb], [X - 0.2, ya, za], [-X + 0.2, ya, za]); k.quad([X - 0.2, yb - 0.01, zb], [-X + 0.2, yb - 0.01, zb], [-X + 0.2, ya - 0.01, za], [X - 0.2, ya - 0.01, za]); } });
@@ -160,27 +160,27 @@ export const HOUSES = {
   },
 
   'Clockmaker Court'(k, { W, ex, movers }) {
-    const X = W / 2, H = 6.4, fin = tint(F.brick, '#b77a55'), st = { frame: '#eadfc8', bars: [2, 4], trimF: F.trim, sash: true };
+    const X = W / 2, H = 6.4, fin = tint(F.brick, '#a06e52'), st = { frame: '#eadfc8', bars: [2, 4], trimF: F.trim, sash: true };
     const o = [DOOR, win(-2.45, 0.85, 1.9, 1.85, { rise: 0.3 }), win(2.45, 0.85, 1.9, 1.85, { rise: 0.3 }), win(-2.75, 4.05, 1.0, 1.6), win(2.75, 4.05, 1.0, 1.6)];
     k.use(fin); wall(k, -X, 0, X, H, o); windowIn(k, o[1], { frame: '#6a4030', bars: [4, 3], shop: true, cell: 0, lit: 0.9, trimF: F.trim }); windowIn(k, o[2], { frame: '#6a4030', bars: [4, 3], shop: true, cell: 0, trimF: F.trim, boards: 0.55 }); o.slice(3).forEach((q) => windowIn(k, q, { ...st, shutters: '#3f5b50' }));
     shell(k, W, H, fin, ex, { rows: [{ y: 1 }, { y: 4.1 }], st });
     run(k, PLINTH, 0, -X, -0.75, F.dark); run(k, PLINTH, 0, 0.75, X, F.dark); run(k, COURSE, 3.4, -X, X, F.trim, 0, 1.3); quoins(k, -X, 0.6, 6.3, -1); quoins(k, X, 0.6, 6.3, 1); run(k, CORNICE, 6.25, -X, X);
     // clock bay
-    k.at(0, 0, 0.18, 0, () => { const w = 3.3; k.use(tint(F.plaster, '#dac9a5')); wall(k, -w / 2, 3.65, w / 2, 8.6, []); k.box(0, 6.1, -0.6, w, 4.95, 1.2, 'lr'); k.use(F.trim); for (const s of [-1, 1]) k.rbox(s * (w / 2 - 0.1), 6.1, 0.04, 0.26, 4.95, 0.16, 0.02); corbels(k, 3.66, [-1.4, 1.4], 0.18, F.trim); k.use(F.trim); k.rbox(0, 3.66, 0, w + 0.1, 0.16, 0.4, 0.02, true);
+    k.at(0, 0, 0.18, 0, () => { const w = 3.3; k.use(tint(F.plaster, '#c7b691')); wall(k, -w / 2, 3.65, w / 2, 8.6, []); k.box(0, 6.1, -0.6, w, 4.95, 1.2, 'lr'); k.use(F.trim); for (const s of [-1, 1]) k.rbox(s * (w / 2 - 0.1), 6.1, 0.04, 0.26, 4.95, 0.16, 0.02); corbels(k, 3.66, [-1.4, 1.4], 0.18, F.trim); k.use(F.trim); k.rbox(0, 3.66, 0, w + 0.1, 0.16, 0.4, 0.02, true);
       k.at(0, 6.55, 0.04, 0, () => { k.use(F.engraved); k.ring(1.24, 0.13, 44, 8); k.use(F.dial); k.at(0, 0, 0.03, 0, () => { const n = 32; for (let i = 0; i < n; i++) { const a = (i / n) * 6.28318, b = ((i + 1) / n) * 6.28318, q = (t) => [0.75 + Math.cos(t) * 0.243, 0.75 + Math.sin(t) * 0.243]; k.with({ lit: 90 }, () => k.tri3([0, 0, 0], [Math.cos(a) * 1.16, Math.sin(a) * 1.16, 0], [Math.cos(b) * 1.16, Math.sin(b) * 1.16, 0], [[0.75, 0.75], q(a), q(b)])); } }); });
       movers.hand(k, [0, 6.55, 0.12], 'hour'); movers.hand(k, [0, 6.55, 0.15], 'minute');
       // a brass sun and a slate moon, either side
       for (const s of [-1, 1]) { k.use(s < 0 ? F.brass : F.steel); k.at(s * 1.05, 4.6, 0.06, 0, () => { k.ball(0, 0, 0, 0.17, 10); for (let i = 0; i < 8; i++) k.at(0, 0, 0, 0, () => k.extrude([[0.2, -0.045], [0.34, 0], [0.2, 0.045]], -0.02, 0.02), 0, i * Math.PI / 4); }); }
       k.use(F.dark); k.at(0, 4.15, 0.02, 0, () => { k.use(tint(F.paint, '#3a332c')); fill(k, win(0, 0, 0.9, 0.95, { rise: 0.4 }), 0, [0, 0, 1, 1]); k.use(F.trim); surround(k, win(0, 0, 0.9, 0.95, { rise: 0.4 }), 0.1, 0, 0.06); // a little automaton with a hammer
         k.use(F.brass); k.lathe([[0.17, 0], [0.13, 0.25], [0.09, 0.42], [0.05, 0.46]], 10); k.use(F.porcelain); k.ball(0, 0.55, 0, 0.1, 10); k.use(F.copper); k.tube([[0.1, 0.38, 0.02], [0.24, 0.46, 0.08], [0.28, 0.62, 0.1]], 0.025, 6); k.rbox(0.28, 0.66, 0.1, 0.16, 0.07, 0.07, 0.01, true); });
-      gableZ(k, w, 4, 8.6, 1.75, F.slate, { over: 0.3, front: 0.32, wallF: tint(F.plaster, '#dac9a5') }); });
+      gableZ(k, w, 4, 8.6, 1.75, F.slate, { over: 0.3, front: 0.32, wallF: tint(F.plaster, '#c7b691') }); });
     gableX(k, W, D, 6.6, 3.0, F.slate, { over: 0.42, walls: fin }); vane(k, movers, 0, 10.4, 0); chimney(k, -2.9, 8.2, -4.5, 2.7); chimney(k, 2.9, 8.2, -4.5, 2.7, { pots: 3, w: 0.9 }); gutter(k, W, 6.6, 0.46, { side: -1 });
     doorway(k, { frame: tint(F.wood, '#6a4030') }); doorcase(k, { pediment: false, y: 2.62, fin: F.trim });
     return { h: 11, door: { style: 'panel', c: '#355548' } };
   },
 
   'Hall of Records'(k, { W, ex }) {
-    const X = W / 2, H = 8.2, fin = tint(F.stone, '#c6b79c'), col = tint(F.paint, '#d3c6ad', { r: 0.8 }), tall = (x) => win(x, 1.35, 1.25, 4.9, { rise: 0.62, d: 0.32 });
+    const X = W / 2, H = 8.2, fin = tint(F.stone, '#b5a78c'), col = tint(F.paint, '#bfb299', { r: 0.8 }), tall = (x) => win(x, 1.35, 1.25, 4.9, { rise: 0.62, d: 0.32 });
     const o = [DOOR, tall(-2.28), tall(2.28)]; k.use(fin); wall(k, -X, 0, X, H, o); o.slice(1).forEach((q) => windowIn(k, q, { frame: '#4a4356', bars: [3, 9], shop: true, cell: 2, lit: 0.8, trimF: col, tw: 0.16 }));
     shell(k, W, H, fin, ex, { rows: [{ y: 1.4, h: 4.6, w: 1.1, rise: 0.55, xs: [-2.7, 0, 2.7] }], st: { frame: '#4a4356', bars: [3, 8], trimF: col } });
     // four engaged columns on pedestals
@@ -198,7 +198,7 @@ export const HOUSES = {
   },
 
   'Lantern House'(k, { W, ex }) {
-    const X = W / 2, H = 6.3, fin = tint(F.plaster, '#5f7590'), warm = tint(F.paint, '#e3d2ae', { r: 0.8 }), st = { frame: '#ecdcb8', trimF: warm, bars: [2, 3] };
+    const X = W / 2, H = 6.3, fin = tint(F.plaster, '#5f7590'), warm = tint(F.paint, '#cdbd9a', { r: 0.8 }), st = { frame: '#ecdcb8', trimF: warm, bars: [2, 3] };
     const o = [DOOR, win(-2.45, 0.9, 1.3, 1.7, { rise: 0.65 }), win(2.45, 0.9, 1.3, 1.7, { rise: 0.65 }), win(-2.45, 4.0, 1.15, 1.7, { rise: 0.57 }), win(0, 4.0, 1.15, 1.7, { rise: 0.57 }), win(2.45, 4.0, 1.15, 1.7, { rise: 0.57 })];
     k.use(fin); wall(k, -X, 0, X, H, o); o.slice(1).forEach((q, i) => windowIn(k, q, { ...st, lit: 0.95, flowers: i === 3 ? ['#e8b04a', '#d9774a'] : null }));
     shell(k, W, H, fin, ex, { rows: [{ y: 1 }, { y: 4.1 }], st });
@@ -236,21 +236,21 @@ export const HOUSES = {
   },
 
   Copperleaf(k, { W, ex }) {
-    const X = W / 2, H = 8.4, fin = tint(F.brick, '#c08d6d'), cu = tint(F.paint, '#6f9d8a', { r: 0.5, m: 0.35 }), st = { frame: '#efe5d2', bars: [2, 4], sash: true };
+    const X = W / 2, H = 8.4, fin = tint(F.brick, '#a87b62'), cu = tint(F.paint, '#6f9d8a', { r: 0.5, m: 0.35 }), st = { frame: '#ddd2bc', bars: [2, 4], sash: true };
     const o = [DOOR, win(-2.5, 0.95, 1.1, 1.75), win(2.5, 0.95, 1.1, 1.75), ...[-2.6, 2.6].flatMap((x) => [win(x, 4.0, 1.05, 1.55), win(x, 6.45, 1.05, 1.35)])]; k.use(fin); wall(k, -X, 0, X, H, o); o.slice(1).forEach((q, i) => windowIn(k, q, { ...st, shutters: i > 1 ? '#3d6158' : null, hood: i < 2 }));
     shell(k, W, H, fin, ex, { rows: [{ y: 1 }, { y: 4 }, { y: 6.5, h: 1.3 }], st });
     run(k, PLINTH, 0, -X, -0.75, F.dark); run(k, PLINTH, 0, 0.75, X, F.dark); run(k, COURSE, 3.45, -X, X); quoins(k, -X, 0.6, 8.2, -1); quoins(k, X, 0.6, 8.2, 1); run(k, CORNICE, 8.2, -X, X); dentils(k, 8.14, -X + 0.1, X - 0.1, 0.4);
     // two-storey oriel in green copper, crowned with a leaf-tiled cap
     const d = 0.72; k.use(cu); k.at(0, 2.88, 0, 0, () => k.lathe([[0.1, 0], [0.4, 0.2], [0.9, 0.42], [1.35, 0.56]], 10, { a0: 0, a1: Math.PI }), 0, 0, [1, 1, 0.55]);
-    for (const [xa, za, xb, zb] of [[-1.35, 0, -0.8, d], [-0.8, d, 0.8, d], [0.8, d, 1.35, 0]]) { const Lw = Math.hypot(xb - xa, zb - za); k.at((xa + xb) / 2, 0, (za + zb) / 2, -Math.atan2(zb - za, xb - xa), () => { const q = [win(0, 4.0, Lw - 0.2, 1.6, { d: 0.08 }), win(0, 6.35, Lw - 0.2, 1.4, { d: 0.08 })]; k.use(cu); wall(k, -Lw / 2, 3.42, Lw / 2, 8.1, q); q.forEach((p) => windowIn(k, p, { frame: '#efe5d2', trim: 'none', sill: false, bars: [Lw > 1.2 ? 3 : 2, 3], lit: 0.9 })); k.use(F.copper); for (const y of [3.85, 5.72, 6.2, 7.85]) k.box(0, y, 0.015, Lw, 0.06, 0.04, 'tbf'); if (Lw > 1.2) for (const y of [6.0]) for (let i = -2; i <= 2; i++) k.at(i * 0.28, y, 0.02, 0, () => k.extrude([[0, -0.12], [0.09, 0], [0, 0.13], [-0.09, 0]], 0, 0.03, { back: false })); }); }
+    for (const [xa, za, xb, zb] of [[-1.35, 0, -0.8, d], [-0.8, d, 0.8, d], [0.8, d, 1.35, 0]]) { const Lw = Math.hypot(xb - xa, zb - za); k.at((xa + xb) / 2, 0, (za + zb) / 2, -Math.atan2(zb - za, xb - xa), () => { const q = [win(0, 4.0, Lw - 0.2, 1.6, { d: 0.08 }), win(0, 6.35, Lw - 0.2, 1.4, { d: 0.08 })]; k.use(cu); wall(k, -Lw / 2, 3.42, Lw / 2, 8.1, q); q.forEach((p) => windowIn(k, p, { frame: '#ddd2bc', trim: 'none', sill: false, bars: [Lw > 1.2 ? 3 : 2, 3], lit: 0.9 })); k.use(F.copper); for (const y of [3.85, 5.72, 6.2, 7.85]) k.box(0, y, 0.015, Lw, 0.06, 0.04, 'tbf'); if (Lw > 1.2) for (const y of [6.0]) for (let i = -2; i <= 2; i++) k.at(i * 0.28, y, 0.02, 0, () => k.extrude([[0, -0.12], [0.09, 0], [0, 0.13], [-0.09, 0]], 0, 0.03, { back: false })); }); }
     k.use(F.copper); k.at(0, 8.1, 0, 0, () => k.lathe([[1.5, 0], [1.48, 0.1], [1.2, 0.5], [0.9, 1.3], [0.35, 1.9], [0.08, 2.2], [0.04, 2.8]], 14), 0, 0, [1, 1, 0.75]); k.use(F.brass); k.ball(0, 10.95, 0, 0.12, 8);
-    mansard(k, W, D, 8.62, 2.1, 0.8, 0.7, tint(F.slate, '#8a6a55')); for (const x of [-2.55, 2.55]) dormer(k, x, 8.9, -0.02, { arch: true, w: 1.15, h: 1.05, wallF: F.white, roofF: F.verdigris, st: { frame: '#efe5d2' } });
+    mansard(k, W, D, 8.62, 2.1, 0.8, 0.7, tint(F.slate, '#8a6a55')); for (const x of [-2.55, 2.55]) dormer(k, x, 8.9, -0.02, { arch: true, w: 1.15, h: 1.05, wallF: F.white, roofF: F.verdigris, st: { frame: '#ddd2bc' } });
     chimney(k, -3.1, 9.6, -5, 2.8, { pots: 3, w: 0.9 }); ivy(k, -4.1, 0.3, -1.3, 8.2, 190, 'copper'); ivy(k, 2.9, 0.2, 3.9, 4.5, 50, 'copper'); doorway(k, { frame: cu }); doorcase(k, { pediment: false, y: 2.55 });
     return { h: 12.4, door: { style: 'panel', c: '#8a5a3a' } };
   },
 
   'Sundial House'(k, { W, ex }) {
-    const X = W / 2, H = 9.1, fin = tint(F.plaster, '#cf9350'), st = { frame: '#e9ddc2', bars: [2, 3], shutters: '#54704e' };
+    const X = W / 2, H = 9.1, fin = tint(F.plaster, '#c08a4e'), st = { frame: '#e9ddc2', bars: [2, 3], shutters: '#54704e' };
     const loggia = [-2.88, -1.44, 0, 1.44, 2.88].map((x) => win(x, 7.05, 1.05, 1.5, { rise: 0.52, d: 1.0 }));
     const o = [DOOR, win(-2.5, 0.95, 1.05, 1.65), win(2.5, 0.95, 1.05, 1.65), win(-2.95, 4.2, 0.95, 1.55), win(2.95, 4.2, 0.95, 1.55)];
     k.use(fin); wall(k, -X, 0, X, H, [...o, ...loggia]); o.slice(1).forEach((q, i) => windowIn(k, q, { ...st, flowers: i < 2 ? '#d9604e' : null })); shell(k, W, H, fin, ex, { rows: [{ y: 1 }, { y: 4.2 }, { y: 7.1, h: 1.2 }], st });
@@ -266,9 +266,10 @@ export const HOUSES = {
 
 /* ---------------------------------------------------------------- the rows */
 
-const WALLS = ['#cdb48d', '#b9a58a', '#c59a72', '#a7b0a1', '#d6c6a2', '#b98a6c', '#a3b1b3', '#c9a65f'], BRICKS = ['#a35b45', '#b77a55', '#94604e', '#b98f70'], WOODS = ['#3f5b50', '#7c4f3a', '#48606d', '#6d2f2a', '#54704e', '#5b4668'];
+const WALLS = ['#cdb48d', '#b9a58a', '#c59a72', '#a7b0a1', '#d6c6a2', '#b98a6c', '#a3b1b3', '#c9a65f'], BRICKS = ['#93584a', '#a06e52', '#94604e', '#b98f70'], WOODS = ['#3f5b50', '#7c4f3a', '#48606d', '#6d2f2a', '#54704e', '#5b4668'];
 /** A plain house for the streets, no two quite alike. shop: ground floor window front. */
 export function rowHouse(k, W, floors, { ex = 0, door = true, shop = false, roof = null, simple = false } = {}) {
+  const was = k.lite; k.lite = true;
   const r = k.rng, X = W / 2, kind = r.pick(['plaster', 'plaster', 'brick', 'timber']), fin = kind === 'brick' ? tint(F.brick, r.pick(BRICKS)) : tint(F.plaster, r.pick(WALLS)), gf = kind === 'timber' ? F.rubble : fin, col = r.pick(WOODS), fh = 2.85, H = 3.25 + (floors - 1) * fh, z = kind === 'timber' ? 0.3 : 0;
   const n = r.int(2, 3) + (W > 7 ? 1 : 0), xs = Array.from({ length: n }, (_, i) => ((i + 0.5) / n - 0.5) * (W - 0.6)), arch = r.next() < 0.3 ? 0.3 : 0;
   const g = shop ? [win(-2.3, 0.7, 2.3, 1.95), win(2.3, 0.7, 2.3, 1.95)] : xs.filter((x) => !door || Math.abs(x) > 1.35).map((x) => win(x, 0.95, 1, 1.5, { rise: arch }));
@@ -283,6 +284,7 @@ export function rowHouse(k, W, floors, { ex = 0, door = true, shop = false, roof
   if (shop) { const c = r.pick([['#b0523c', '#e9dcc4'], ['#3f6a76', '#e9dcc4'], ['#5d7a55', '#efe4cf'], ['#b88a3c', '#efe4cf']]); for (const s of [-1, 1]) awning(k, s * 2.3, 3.1, 2.6, 0.9, c, { life: until(r.range(0.35, 0.8)) }); }
   if (door) { doorway(k, { frame: tint(F.wood, col) }); surround(k, { x: 0, y: 0, w: 1.42, h: 2.56 }, 0.14, 0, 0.05); }
   if (!simple && r.next() < 0.35) ivy(k, X - 1.6, 0.1, X + 0.1, H * 0.8, 70, 'ivy', z);
+  k.lite = was;
   return { h: H + h, door: { style: r.pick(['plank', 'panel']), c: col }, H };
 }
 

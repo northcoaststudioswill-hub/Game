@@ -11,7 +11,7 @@
  *   masonry.js   walls, windows, roofs, trimmings              buildings.js the twelve houses and the rows
  *   heartwell.js the machine                                   movers.js    all turning parts, one draw
  *   props.js     furniture, goods, carts, bunting              foliage.js   trees and plants, one draw
- *   backdrop.js  street ends and skyline                       life.js      pigeons and smoke
+ *   backdrop.js  street ends and skyline                       life.js      pigeons
  *
  * Everything gameplay needs is exposed as data, not meshes:
  *   - stations: places a body occupies (seat / stand / door), with position,
@@ -38,7 +38,7 @@ import { Leaves } from './city/foliage.js';
 import { HOUSES, rowHouse, doorLeaf } from './city/buildings.js';
 import { buildHeartwell, buildWinder, coreMaterial, HEART } from './city/heartwell.js';
 import { streetEnds, skyline, street } from './city/backdrop.js';
-import { Birds, smoke } from './city/life.js';
+import { Birds } from './city/life.js';
 import * as P from './city/props.js';
 import { makeRng } from '../core/rng.js';
 
@@ -118,7 +118,7 @@ export class District {
     this.solids = [];
     this.props = [{ caps: [], fade: 1 }]; // id 0 never fades
     this.fades = shared.uFade.value.fill(1);
-    this.time = 0; this.age = -1; this.wet = 0;
+    this.time = 0; this.age = -1;
     this.focus = new THREE.Vector3(0, 0, 99);
     this.k = new Kit(); this.k.rng = makeRng(seed * 7 + 1); this.k.smokes = [];
     this.k.leaves = this.leaves = new Leaves(seed);
@@ -160,11 +160,9 @@ export class District {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(620, 620), m.ground);
     ground.rotation.x = -PI / 2; ground.receiveShadow = true; ground.name = 'ground'; g.add(ground);
     this._drawPlan();
-    this.fadeMeshes = k.flush(g, { solid: m.plain, fade: m.plain, depth: m.depth });
-    // compiled up front with the fading shader; swapped for the cheaper one while nothing fades
-    for (const x of this.fadeMeshes) x.material = m.plainFade;
+    this.fadeMeshes = k.flush(g, m); // compiled up front with the fading shader; swapped for the cheaper one while nothing fades
     this.movers.flush(g, m); this.leaves.flush(g);
-    this.smoke = smoke(g, k.smokes);
+    this.chimneys = k.smokes; // chimney tops, for whoever draws the smoke
     this.birds = new Birds(g, this._perches(), [[2.2, 12.2], [-9.2, 3.4], [9.6, -6.6]]);
     this._gatherings();
   }
@@ -686,8 +684,7 @@ export class District {
     const h = this.heart;
     // the city ages a night at a time (never while you look), a little slower if the winder bought days
     if (day !== this._day || Math.abs(1 - reserve - this.age) > 0.02) { this._day = day; this.age = 1 - reserve; }
-    this.wet += (rain - this.wet) * Math.min(1, dt * (rain > this.wet ? 0.35 : 0.03)); // quick to wet, slow to dry
-    shared.uTime.value = this.time; shared.uDecline.value = shared.uAge.value = this.age; shared.uWet.value = this.wet;
+    shared.uTime.value = this.time; shared.uDecline.value = shared.uAge.value = this.age;
     shared.uWind.value = 0.75 + 0.35 * Math.sin(this.time * 0.13) + rain * 0.7;
     // on the last day the remaining glow drains with the last hundredth of the reserve
     const last = Math.min(1, reserve * 100), strength = 0.25 * last + 0.75 * reserve;
@@ -703,7 +700,6 @@ export class District {
     this.movers.update(dt, { strength: strength * stick + this.flare * 3, town: reserve > 0.12 ? 0.3 + 0.7 * reserve : 0, hour, time: this.time });
     this._turn(h.needle, PI * 0.75 - reserve * PI * 1.5 + 0.006 * Math.sin(this.time * 7) * (1 - reserve));
     for (const l of h.levels) this._turn(l, 0, Math.max(0.004, reserve));
-    this.smoke.material.uniforms.uCol.value.setRGB(0.62, 0.58, 0.53).multiplyScalar(1 - 0.86 * night);
     this._near ||= [{ x: 0, z: 0, r: 2.6 }]; this._near[0].x = this.focus.x; this._near[0].z = this.focus.z;
     this.birds.update(Math.min(dt, 0.1), this.time, this._near, night, this.age);
     // lamps: on at dusk, dimmer and flickering as the reserve falls

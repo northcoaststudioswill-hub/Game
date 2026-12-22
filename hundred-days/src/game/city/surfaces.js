@@ -113,10 +113,10 @@ const PAINT = {
     return [0.3, 0.4];
   },
   [L.BRICK](g, h, r) {
-    g.fillStyle = 'rgb(214,205,192)'; g.fillRect(0, 0, S, S); h.fillStyle = grey(50); h.fillRect(0, 0, S, S);
+    g.fillStyle = 'rgb(204,190,172)'; g.fillRect(0, 0, S, S); h.fillStyle = grey(50); h.fillRect(0, 0, S, S);
     const rows = 20, cols = 6, H = S / rows, W = S / cols;
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const x = i * W + (j % 2) * W / 2, y = j * H, v = N + r.range(-34, 20), t = r.range(-12, 12), burnt = r.next() < 0.07 ? 0.62 : 1;
+      const x = i * W + (j % 2) * W / 2, y = j * H, v = N + r.range(-22, 12), t = r.range(-8, 8), burnt = r.next() < 0.06 ? 0.7 : 1;
       wrap(S, x, y, W, (X, Y) => {
         g.fillStyle = `rgb(${(v + 6 + t) * burnt},${(v - 2) * burnt},${(v - 4 - t) * burnt})`; rr(g, X + 2, Y + 2, W - 4, H - 4, 3);
         g.fillStyle = grey(250, 0.13); g.fillRect(X + 4, Y + 2.5, W - 9, 3); g.fillStyle = grey(30, 0.14); g.fillRect(X + 4, Y + H - 6, W - 9, 3);
@@ -196,7 +196,7 @@ const PAINT = {
       const cloth = (pts, col, fold) => { for (const [q, f] of [[g, col], [h, grey(205)]]) { q.fillStyle = f; q.beginPath(); pts.forEach(([a, b], i) => (i ? q.lineTo(x + a * c, y + b * c) : q.moveTo(x + a * c, y + b * c))); q.fill(); } for (const f of fold) { g.fillStyle = 'rgba(40,30,30,0.22)'; g.fillRect(x + f * c, y, c * 0.022, c); h.fillStyle = grey(110, 0.4); h.fillRect(x + f * c, y, c * 0.022, c); } };
       if (k === 0) { cloth([[0, 0], [0.3, 0], [0.24, 0.5], [0.1, 1], [0, 1]], '#b9a184', [0.06, 0.13]); cloth([[1, 0], [0.7, 0], [0.76, 0.5], [0.9, 1], [1, 1]], '#b9a184', [0.84, 0.92]); }
       if (k === 1) { cloth([[0, 0.5], [1, 0.5], [1, 1], [0, 1]], '#cfc8b8', [0.12, 0.3, 0.5, 0.7, 0.88]); g.fillStyle = '#a99'; h.fillStyle = grey(40); h.fillRect(x, y + c * 0.49, c, 5); }
-      if (k === 2) { cloth([[0, 0], [1, 0], [1, 0.36], [0, 0.36]], '#a9604a', [0.25, 0.5, 0.75]); for (const q of [g, h]) { q.fillStyle = q === g ? '#4d6b45' : grey(20); for (let i = 0; i < 16; i++) { q.beginPath(); q.ellipse(x + c * (0.5 + r.range(-0.14, 0.14)), y + c * (0.76 + r.range(-0.12, 0.05)), 14, 6, r.next() * 3, 0, 7); q.fill(); } q.fillStyle = q === g ? '#96583c' : grey(12); q.fillRect(x + c * 0.42, y + c * 0.82, c * 0.16, c * 0.18); } }
+      if (k === 2) { cloth([[0, 0], [1, 0], [1, 0.36], [0, 0.36]], '#8a6a58', [0.25, 0.5, 0.75]); for (const q of [g, h]) { q.fillStyle = q === g ? '#4d6b45' : grey(20); for (let i = 0; i < 16; i++) { q.beginPath(); q.ellipse(x + c * (0.5 + r.range(-0.14, 0.14)), y + c * (0.76 + r.range(-0.12, 0.05)), 14, 6, r.next() * 3, 0, 7); q.fill(); } q.fillStyle = q === g ? '#96583c' : grey(12); q.fillRect(x + c * 0.42, y + c * 0.82, c * 0.16, c * 0.18); } }
       if (k === 3) { cloth([[0, 0], [0.2, 0], [0.14, 1], [0, 1]], '#6d8a88', [0.05, 0.1]); cloth([[1, 0], [0.8, 0], [0.86, 1], [1, 1]], '#6d8a88', [0.88, 0.94]); for (const q of [g, h]) { q.fillStyle = q === g ? '#241d1a' : grey(30); q.fillRect(x + c * 0.3, y + c * 0.55, c * 0.4, 5); for (let i = 0; i < 11; i++) { q.fillStyle = q === g ? `hsl(${i * 47},30%,34%)` : grey(40 + (i % 3) * 20); q.fillRect(x + c * (0.31 + i * 0.034), y + c * (0.4 + (i % 4) * 0.02), c * 0.028, c * 0.15); } } }
       g.fillStyle = 'rgba(225,238,248,0.16)'; g.beginPath(); g.moveTo(x + c * 0.1, y + c); g.lineTo(x + c * 0.55, y); g.lineTo(x + c * 0.78, y); g.lineTo(x + c * 0.33, y + c); g.fill();
       g.restore(); h.restore();
@@ -288,7 +288,7 @@ function grain(g, h, r, x, y, w, ht, vertical, n = 34) {
   for (let i = 0; i < n; i++) {
     const p = r.next(), a = r.range(0.1, 0.34), lw = r.range(0.6, 2.2), wob = r.range(-5, 5), dark = r.next() < 0.7;
     for (const c of [g, h]) {
-      c.strokeStyle = c === g ? (dark ? `rgba(62,38,22,${a})` : `rgba(255,236,205,${a * 0.6})`) : grey(dark ? 20 : 220, a); c.lineWidth = lw; c.beginPath();
+      c.strokeStyle = c === g ? (dark ? `rgba(84,60,42,${a * 0.75})` : `rgba(240,225,200,${a * 0.5})`) : grey(dark ? 20 : 220, a); c.lineWidth = lw; c.beginPath();
       if (vertical) { const X = x + p * w; c.moveTo(X, y); c.bezierCurveTo(X + wob, y + ht * 0.33, X - wob, y + ht * 0.66, X, y + ht); } else { const Y = y + p * ht; c.moveTo(x, Y); c.bezierCurveTo(x + w * 0.33, Y + wob, x + w * 0.66, Y - wob, x + w, Y); }
       c.stroke();
     }
@@ -306,10 +306,20 @@ function bake(out, at, size, g, h, noise, [nc, nh]) {
     out[p] = R > 255 ? 255 : R; out[p + 1] = G > 255 ? 255 : G; out[p + 2] = B > 255 ? 255 : B; out[p + 3] = A < 0 ? 0 : A > 255 ? 255 : A;
   }
 }
-function arrayTex(data, size, layers) {
+/** Paving needs one lookup per pixel: brightness, warmth and the slope of the stone, packed in four bytes. */
+function bakePaving(out, at, size, g, h, noise, [nc, nh]) {
+  const a = g.getImageData(0, 0, size, size).data, b = h.getImageData(0, 0, size, size).data, H = new Float32Array(size * size), M = size - 1;
+  for (let i = 0; i < H.length; i++) H[i] = b[i * 4] + (noise[i] - 0.5) * nh * 180;
+  for (let y = 0, i = 0, p = at; y < size; y++) for (let x = 0; x < size; x++, i++, p += 4) {
+    const j = i * 4, k = 1 + (noise[i] - 0.5) * 2 * nc, L = (y * size), up = ((y + 1) & M) * size, dn = ((y - 1) & M) * size;
+    out[p] = Math.min(255, a[j + 1] * k); out[p + 1] = Math.max(0, Math.min(255, 128 + (a[j] - a[j + 2]) * 2));
+    out[p + 2] = Math.max(0, Math.min(255, 128 + (H[L + ((x - 1) & M)] - H[L + ((x + 1) & M)]) * 0.5)); out[p + 3] = Math.max(0, Math.min(255, 128 + (H[dn + x] - H[up + x]) * 0.5));
+  }
+}
+function arrayTex(data, size, layers, colorSpace = THREE.SRGBColorSpace) {
   const t = new THREE.DataArrayTexture(data, size, size, layers);
-  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8;
+  t.colorSpace = colorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
   t.generateMipmaps = true; t.needsUpdate = true;
   return t;
 }
@@ -343,7 +353,7 @@ export function pavingTexture() {
   const r = makeRng(31), noise = noiseField(PS, 8, r), out = new Uint8Array(PS * PS * 4 * 3), g = canvas(PS), h = canvas(PS), m = PS / PAVE_M;
   const base = () => { for (const c of [g, h]) { c.setTransform(1, 0, 0, 1, 0, 0); c.shadowColor = 'transparent'; } g.fillStyle = '#6b6259'; g.fillRect(0, 0, PS, PS); h.fillStyle = grey(30); h.fillRect(0, 0, PS, PS); };
   const stone = (x, y, w, d, a) => {
-    const v = 178 + r.gauss() * 13, t = r.gauss() * 5, bx = w / 2, by = d / 2, sk = r.range(-1, 1);
+    const v = 176 + r.gauss() * 17, t = r.gauss() * 5, bx = w / 2, by = d / 2, sk = r.range(-1, 1);
     wrap(PS, x, y, 40, (X, Y) => {
       const ca = Math.cos(a), sa = Math.sin(a);
       for (const c of [g, h]) c.setTransform(ca, sa, -sa, ca, X, Y);
@@ -364,14 +374,14 @@ export function pavingTexture() {
       }
     }
   }
-  bake(out, 0, PS, flip(g), flip(h), noise, [0.22, 0.3]);
+  bakePaving(out, 0, PS, flip(g), flip(h), noise, [0.22, 0.3]);
   base();
   { const rows = 26, step = PS / rows; for (let j = 0; j < rows; j++) { let x = r.range(0, 30); const x0 = x; while (x < x0 + PS - 4) { let w = r.range(34, 60); if (x + w > x0 + PS - 28) w = x0 + PS - x; stone((x + w / 2) % PS, (j + 0.5) * step, w - 4, step - 4 + r.range(-2, 0), r.range(-0.02, 0.02)); x += w; } } }
-  bake(out, PS * PS * 4, PS, flip(g), flip(h), noise, [0.22, 0.3]);
+  bakePaving(out, PS * PS * 4, PS, flip(g), flip(h), noise, [0.22, 0.3]);
   base();
-  { const rows = 6, step = PS / rows; for (let j = 0; j < rows; j++) { let x = r.range(0, 120); const x0 = x; while (x < x0 + PS - 4) { let w = r.range(170, 300); if (x + w > x0 + PS - 130) w = x0 + PS - x; const v = 184 + r.range(-15, 10), t = r.range(-4, 4), X0 = x; for (const o of [0, -PS]) { g.fillStyle = `rgb(${v + 5 + t},${v},${v - 7})`; rr(g, X0 + o + 2, j * step + 2, w - 4, step - 4, 7); g.fillStyle = 'rgba(255,248,235,0.12)'; rr(g, X0 + o + 10, j * step + 8, w - 26, step * 0.4, 20); for (let q = 0; q < 3; q++) { h.fillStyle = grey(110 + q * 45); rr(h, X0 + o + 2 + q * 3, j * step + 2 + q * 3, w - 4 - q * 6, step - 4 - q * 6, 8); } } x += w; } } }
-  bake(out, PS * PS * 8, PS, flip(g), flip(h), noise, [0.24, 0.35]);
-  return arrayTex(out, PS, 3);
+  { const rows = 6, step = PS / rows; for (let j = 0; j < rows; j++) { let x = r.range(0, 120); const x0 = x; while (x < x0 + PS - 4) { let w = r.range(170, 300); if (x + w > x0 + PS - 130) w = x0 + PS - x; const v = 178 + r.range(-24, 14), t = r.range(-6, 6), X0 = x; for (const o of [0, -PS]) { g.fillStyle = `rgb(${v + 5 + t},${v},${v - 7})`; rr(g, X0 + o + 2, j * step + 2, w - 4, step - 4, 7); g.fillStyle = 'rgba(255,248,235,0.12)'; rr(g, X0 + o + 10, j * step + 8, w - 26, step * 0.4, 20); for (let q = 0; q < 3; q++) { h.fillStyle = grey(110 + q * 45); rr(h, X0 + o + 2 + q * 3, j * step + 2 + q * 3, w - 4 - q * 6, step - 4 - q * 6, 8); } } x += w; } } }
+  bakePaving(out, PS * PS * 8, PS, flip(g), flip(h), noise, [0.24, 0.35]);
+  return arrayTex(out, PS, 3, THREE.NoColorSpace);
 }
 export { canvas, noiseField };
 
@@ -379,7 +389,7 @@ export { canvas, noiseField };
 
 /** Uniforms shared by every district material (one object, so one write reaches them all). */
 export const shared = {
-  uTime: { value: 0 }, uDecline: { value: 0 }, uWind: { value: 0.5 }, uWet: { value: 0 }, uAge: { value: 0 },
+  uTime: { value: 0 }, uDecline: { value: 0 }, uWind: { value: 0.5 }, uAge: { value: 0 },
   uGlow: { value: new Float32Array(MAX_GLOW) }, uFade: { value: new Float32Array(MAX_PROPS).fill(1) },
   uMove: { value: Array.from({ length: MAX_MOVERS }, () => new THREE.Matrix4()) },
 };
@@ -436,7 +446,7 @@ const float TILE[${LAYERS}] = ${arr(TILE.map((t) => (t ? 1 / t : 1)))};`)
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
 varying vec3 vCol; varying vec3 vCityUv; varying vec2 vRM; varying vec3 vCityPos; varying vec3 vCityN; varying float vLit;
-uniform sampler2DArray uSurf; uniform float uWet, uAge;
+uniform sampler2DArray uSurf; uniform float uAge;
 #ifdef CITY_FADE
 varying float vFade;
 #endif
@@ -459,20 +469,17 @@ float cityGrime;`)
     float low = 1.0 - smoothstep(0.0, 1.5 + broad * 1.5, vCityPos.y);
     cityGrime = wx * clamp(low * 0.85 + smoothstep(0.52, 0.72, fine) * 0.4 + (broad - 0.42) * (0.8 + uAge), 0.0, 1.0);
     vec3 dirt = mix(vec3(0.36, 0.31, 0.27), vec3(0.30, 0.33, 0.22), low * smoothstep(0.45, 0.6, broad));
-    col = mix(col, col * dirt * 1.35, cityGrime * (0.62 + 0.3 * uAge));
-    col *= 0.93 + 0.2 * broad;
+    col = mix(col, col * dirt * 1.3, cityGrime * (0.66 + 0.28 * uAge));
   }
   // metal loses its shine with the years: a brown bloom, thickest where nobody touches it
   float tarnish = vRM.y > 0.5 ? uAge * smoothstep(0.35, 0.65, texture(uSurf, vec3(vCityPos.xy * 0.31 + vCityPos.z * 0.23, 1.0)).a + uAge * 0.12) : 0.0;
   col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))) * vec3(0.42, 0.36, 0.27), tarnish * 0.75);
-  float upw = max(vCityN.y, 0.0);
-  col *= 1.0 - 0.3 * uWet * (0.4 + 0.6 * upw);
   diffuseColor.rgb = col;`)
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(vRM.x + (surf.a - 0.5) * 0.16 + cityGrime * 0.1 + tarnish * 0.35, 0.04, 1.0) * (1.0 - 0.45 * uWet * upw);`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(vRM.x + (surf.a - 0.5) * 0.16 + cityGrime * 0.1 + tarnish * 0.35, 0.04, 1.0);`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;')
       .replace('#include <normal_fragment_maps>', `
   float bh = BUMP[cl];
-  if (bh > 0.0) {
+  if (bh > 0.0 && dot(vViewPosition, vViewPosition) < 400.0) {
     vec2 dx = dFdx(cuv.xy), dy = dFdy(cuv.xy);
     float h0 = surf.a, hx = textureGrad(uSurf, vec3(cuv.xy + dx, cuv.z), dx, dy).a - h0, hy = textureGrad(uSurf, vec3(cuv.xy + dy, cuv.z), dx, dy).a - h0;
     vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
@@ -482,13 +489,7 @@ float cityGrime;`)
   }`)
       .replace('#include <emissivemap_fragment>', `
   // lamplight behind the glass: brighter near the lamp, tinted by the curtains; plain paint is a lantern's own glass
-  totalEmissiveRadiance += vLit * (cl == 0 ? vCol * vec3(2.6, 1.9, 1.3) : surf.a * surf.a * mix(vec3(1.0, 0.62, 0.27), surf.rgb * vec3(1.9, 1.25, 0.7), 0.45) * 1.7);`)
-      // the skyline keeps a silhouette in the haze instead of dissolving into it
-      .replace('#include <fog_fragment>', `
-#ifdef USE_FOG
-  float haze = min(smoothstep(fogNear, fogFar, vFogDepth), 0.30 + 0.5 * smoothstep(fogNear, fogFar * 2.6, vFogDepth));
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, haze);
-#endif`);
+  totalEmissiveRadiance += vLit * (cl == 0 ? vCol * vec3(2.6, 1.9, 1.3) : surf.a * surf.a * mix(vec3(1.0, 0.62, 0.27), surf.rgb * vec3(1.9, 1.25, 0.7), 0.45) * 1.7);`);
   };
   m.customProgramCacheKey = () => 'city' + fade + move;
   return m;
@@ -513,7 +514,8 @@ ${move ? `attribute vec4 aMat; uniform mat4 uMove[${MAX_MOVERS}];` : ''}`)
  * Paving. The pattern is laid out in the shader from the world position: flagstones round the Heartwell,
  * fans of setts, dark courses, a gutter, a kerbed pavement; avenues run to the four streets. Being one
  * plane there are no overlapping layers to shimmer, and mip levels follow the true footprint of a pixel.
- * `plan` is a map of the district: r wear, g moss, b damp, a contact shade.
+ * `plan` is a map of the district: r wear, g moss, b damp, a contact shade. Rain and snow are laid on by the
+ * shared surface code (look.js), which hooks into lights_physical_fragment: keep that include in every material here.
  */
 export function groundMaterial(pave, plan, planSize) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1 });
@@ -525,66 +527,56 @@ export function groundMaterial(pave, plan, planSize) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
 varying vec3 vCityPos;
-uniform sampler2DArray uPave; uniform sampler2D uPlan; uniform float uWet;
-float pudl;
-struct Pave { float layer; vec2 uv; vec2 gx; vec2 gy; vec3 tint; float edge; float low; };
+uniform sampler2DArray uPave; uniform sampler2D uPlan;
+struct Pave { float layer; vec2 uv; vec2 gx; vec2 gy; vec3 tint; float edge; float low; vec2 U; vec2 V; };
 Pave polar(vec2 p, vec2 px, vec2 py, float r, float layer, float rm, vec3 tint) {
   vec2 e = p / max(r, 0.01), t = vec2(-e.y, e.x); rm = 0.63662 * floor(rm / 0.63662 + 0.5); float k = rm / max(r, 0.01);
-  return Pave(layer, vec2(atan(p.y, p.x) * rm, r), vec2(dot(px, t) * k, dot(px, e)), vec2(dot(py, t) * k, dot(py, e)), tint, 9.0, 0.0);
+  return Pave(layer, vec2(atan(p.y, p.x) * rm, r), vec2(dot(px, t) * k, dot(px, e)), vec2(dot(py, t) * k, dot(py, e)), tint, 9.0, 0.0, t, e);
 }
-Pave flat2(vec2 p, vec2 px, vec2 py, float layer, vec3 tint) { return Pave(layer, p, px, py, tint, 9.0, 0.0); }
+Pave flat2(vec2 p, vec2 px, vec2 py, float layer, vec3 tint, vec2 U, vec2 V) { return Pave(layer, p, px, py, tint, 9.0, 0.0, U, V); }
 Pave paving(vec2 p) {
-  vec2 px = dFdx(p), py = dFdy(p); float r = length(p); vec2 q = abs(p); bool alongX = q.x > q.y;
+  vec2 px = dFdx(p), py = dFdy(p), X = vec2(1.0, 0.0), Y = vec2(0.0, 1.0); float r = length(p); vec2 q = abs(p); bool alongX = q.x > q.y;
   float along = max(q.x, q.y), lat = min(q.x, q.y); Pave P; float e;
   mat2 rot = alongX ? mat2(0.0, 1.0, 1.0, 0.0) : mat2(1.0); // x across the way, y along it
+  vec2 across = alongX ? Y : X, way = alongX ? X : Y;
   if (r > 18.45) {
     if (lat < 3.7) {
-      if (lat < 1.75) P = flat2(rot * p, rot * px, rot * py, 1.0, ${C('#998e82')}); else if (lat < 2.05) P = flat2(rot * p + 1.3, rot * px, rot * py, 1.0, ${C('#6d645d')}); else P = flat2((rot * p).yx + 0.7, (rot * px).yx, (rot * py).yx, 2.0, ${C('#a99c87')});
+      if (lat < 1.75) P = flat2(rot * p, rot * px, rot * py, 1.0, ${C('#998e82')}, across, way); else if (lat < 2.05) P = flat2(rot * p + 1.3, rot * px, rot * py, 1.0, ${C('#6d645d')}, across, way); else P = flat2((rot * p).yx + 0.7, (rot * px).yx, (rot * py).yx, 2.0, ${C('#968b78')}, way, across);
       P.edge = min(abs(lat - 1.75), abs(lat - 2.05)); P.low = 1.0 - smoothstep(0.0, 0.3, abs(lat - 1.9));
-    } else P = flat2(p.yx, px.yx, py.yx, 1.0, mix(${C('#857b6e')}, ${C('#6f7352')}, smoothstep(50.0, 90.0, r)));
+    } else P = flat2(p.yx, px.yx, py.yx, 1.0, mix(${C('#857b6e')}, ${C('#6f7352')}, smoothstep(50.0, 90.0, r)), Y, X);
     P.edge = min(P.edge, abs(r - 18.45)); return P;
   }
   if (lat < 1.28 && r > 5.4 && r < 18.45) {
-    if (lat < 1.1) P = flat2((rot * p).yx + 0.35, (rot * px).yx, (rot * py).yx, 2.0, ${C('#b2a58d')}); else P = flat2(rot * p, rot * px, rot * py, 1.0, ${C('#7a6258')});
+    if (lat < 1.1) P = flat2((rot * p).yx + 0.35, (rot * px).yx, (rot * py).yx, 2.0, ${C('#a0937c')}, way, across); else P = flat2(rot * p, rot * px, rot * py, 1.0, ${C('#7a6258')}, across, way);
     P.edge = min(abs(lat - 1.1), abs(lat - 1.28)); return P;
   }
-  if (r < 5.1) P = polar(p, px, py, r, 2.0, 4.2, ${C('#bcae93')});
+  if (r < 5.1) P = polar(p, px, py, r, 2.0, 4.2, ${C('#a89b83')});
   else if (r < 5.4) P = polar(p, px, py, r, 1.0, 5.2, ${C('#7a6258')});
-  else if (r < 9.7) P = flat2(p, px, py, 0.0, ${C('#a4978a')});
+  else if (r < 9.7) P = flat2(p, px, py, 0.0, ${C('#968a7e')}, X, Y);
   else if (r < 10.05) P = polar(p, px, py, r, 1.0, 9.9, ${C('#7a6258')});
-  else if (r < 14.3) { const mat2 d = mat2(0.7071, 0.7071, -0.7071, 0.7071); P = flat2(d * p, d * px, d * py, 0.0, ${C('#9b9086')}); }
+  else if (r < 14.3) { const mat2 d = mat2(0.7071, 0.7071, -0.7071, 0.7071); P = flat2(d * p, d * px, d * py, 0.0, ${C('#8c8279')}, vec2(0.7071, -0.7071), vec2(0.7071, 0.7071)); }
   else if (r < 14.75) { P = polar(p, px, py, r, 1.0, 14.5, ${C('#6d645d')}); P.low = 1.0 - smoothstep(0.0, 0.3, abs(r - 14.52)); }
-  else P = polar(p, px, py, r, 2.0, 16.5, r < 14.98 ? ${C('#c2b59c')} : ${C('#aea18b')});
+  else P = polar(p, px, py, r, 2.0, 16.5, r < 14.98 ? ${C('#b1a48c')} : ${C('#9b8f7b')});
   P.edge = min(min(min(abs(r - 5.1), abs(r - 5.4)), min(abs(r - 9.7), abs(r - 10.05))), min(min(abs(r - 14.3), abs(r - 14.75)), min(abs(r - 14.98), r > 5.4 ? abs(lat - 1.28) : 9.0)));
   return P;
 }`)
       .replace('#include <map_fragment>', `
   vec2 pp = vCityPos.xz; Pave P = paving(pp);
   vec3 cuv = vec3(P.uv / ${PAVE_M.toFixed(1)}, P.layer); vec2 gx = P.gx / ${PAVE_M.toFixed(1)}, gy = P.gy / ${PAVE_M.toFixed(1)};
-  vec4 surf = textureGrad(uPave, cuv, gx, gy);
+  vec4 px4 = textureGrad(uPave, cuv, gx, gy); float warm = (px4.g - 0.502) * 0.5;
+  vec3 stone = pow(max(vec3(px4.r + warm * 0.42, px4.r, px4.r - warm * 0.58), 0.0), vec3(2.2));
   float foot = max(length(dFdx(pp)), length(dFdy(pp)));
   float seam = smoothstep(0.018 + foot * 0.5, 0.0, P.edge) * min(1.0, 0.03 / (0.02 + foot * 0.5));
-  surf.a *= 1.0 - 0.8 * seam;
   vec4 plan = texture2D(uPlan, pp / ${planSize.toFixed(1)} + 0.5);
-  float joint = 1.0 - smoothstep(0.2, 0.55, surf.a);
-  vec3 col = P.tint * surf.rgb * 2.0 * (0.72 + 0.56 * plan.r) * (1.0 - 0.45 * seam) * (1.0 - 0.28 * P.low);
+  float joint = max(1.0 - smoothstep(0.42, 0.56, px4.r), seam);
+  vec3 col = P.tint * stone * 2.0 * (0.58 + 0.78 * plan.r) * (1.0 - 0.45 * seam) * (1.0 - 0.28 * P.low);
   float moss = clamp((plan.g + P.low * 0.1) * 1.5 * (0.35 + joint) - 0.2, 0.0, 0.85);
-  col = mix(col, vec3(0.105, 0.125, 0.045) * (0.7 + surf.a * 0.7), moss);
-  // rain gathers in the low places first
-  float basin = plan.b + P.low * 0.45 + (1.0 - surf.a) * 0.16;
-  pudl = smoothstep(0.62, 0.8, basin + uWet * 0.3) * smoothstep(0.05, 0.5, uWet);
-  col *= 1.0 - 0.45 * max(plan.b * 0.35, uWet * 0.85);
-  col = mix(col, col * 0.55, pudl) * plan.a;
+  col = mix(col, vec3(0.105, 0.125, 0.045) * (0.5 + px4.r), moss);
+  col *= (1.0 - 0.16 * plan.b) * plan.a;
   diffuseColor.rgb = col;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(clamp(0.93 - plan.r * 0.1 - uWet * 0.42 + joint * 0.05, 0.3, 1.0), 0.05, pudl);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(0.93 - plan.r * 0.1 - plan.b * 0.1 + joint * 0.05, 0.3, 1.0);')
       .replace('#include <normal_fragment_maps>', `
-  {
-    float h0 = surf.a, hx = textureGrad(uPave, vec3(cuv.xy + gx, cuv.z), gx, gy).a - h0, hy = textureGrad(uPave, vec3(cuv.xy + gy, cuv.z), gx, gy).a - h0;
-    vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
-    float det = dot(sx, r1) * faceDirection;
-    vec3 grad = sign(det) * (hx * r1 + hy * r2) * 0.013 * (1.0 - pudl);
-    normal = normalize(abs(det) * normal - grad);
-  }`);
+  { vec2 sl = (px4.ba - 0.502) * 1.5; vec3 up = normalize(vec3(P.U.x * sl.x + P.V.x * sl.y, 1.0, P.U.y * sl.x + P.V.y * sl.y)); normal = normalize((viewMatrix * vec4(up, 0.0)).xyz); }`);
   };
   m.customProgramCacheKey = () => 'paving';
   return m;

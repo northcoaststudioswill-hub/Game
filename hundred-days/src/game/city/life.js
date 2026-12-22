@@ -1,9 +1,8 @@
 /**
- * Small life above and between: clockwork pigeons that scatter, and chimney smoke.
+ * Small life above and between: clockwork pigeons that scatter when someone comes near.
  */
 import * as THREE from 'three';
 import { makeRng } from '../../core/rng.js';
-import { shared } from './surfaces.js';
 
 const N = 26;
 const v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 1, 1), M = new THREE.Matrix4();
@@ -28,7 +27,7 @@ export class Birds {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
     m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aWing, aFlap;').replace('#include <begin_vertex>', `#include <begin_vertex>
   { float open = step(0.001, abs(aFlap)), side = sign(aWing), w = abs(aWing); if (w > 0.0) { if (open < 0.5) transformed = vec3(side * (0.045 + 0.012 * w), 0.105 - 0.03 * w, position.z - 0.10 * w); else { transformed.y += aFlap * w * 0.17; transformed.x *= 1.0 - 0.18 * abs(aFlap) * w; } } }`); };
-    this.mesh = new THREE.InstancedMesh(g, m, N); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.name = 'birds'; parent.add(this.mesh);
+    this.mesh = new THREE.InstancedMesh(g, m, N); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.name = 'birds'; parent.add(this.mesh);
     this.b = Array.from({ length: N }, (_, i) => { const flock = i % 5, down = flock < 3; const t = down ? this._ground(flock) : this._perch(); return { flock, down, p: t.clone(), to: t, from: t.clone(), t: 1, dur: 1, yaw: this.r.next() * 6, wait: this.r.range(2, 20), ph: this.r.next() * 9, arc: 1 }; });
   }
   _ground(f) { const [x, z] = this.grounds[f % this.grounds.length]; return new THREE.Vector3(x + this.r.gauss() * 0.7, 0, z + this.r.gauss() * 0.7); }
@@ -59,28 +58,4 @@ export class Birds {
     }
     this.flap.needsUpdate = true; this.mesh.instanceMatrix.needsUpdate = true;
   }
-}
-
-/** Smoke, moved entirely in the vertex shader. Chimneys go cold one after another. */
-export function smoke(parent, sources) {
-  const PUFFS = 11, r = makeRng(13), pos = [], a = [], b = [];
-  for (const c of sources) { const cold = c.big ? 0.75 + r.next() * 0.2 : 0.2 + r.next() * 0.7, speed = r.range(0.06, 0.09); for (let i = 0; i < PUFFS; i++) { pos.push(c.x, c.y, c.z); a.push(i / PUFFS, speed / Math.sqrt(c.big || 1), r.next(), cold); b.push(c.big || 1); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aPuff', new THREE.Float32BufferAttribute(a, 4)); g.setAttribute('aBig', new THREE.Float32BufferAttribute(b, 1));
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTime: shared.uTime, uDecline: shared.uDecline, uCol: { value: new THREE.Color('#cfc6ba') }, uScale: { value: 800 } },
-    vertexShader: `attribute vec4 aPuff; attribute float aBig; uniform float uTime, uDecline, uScale; varying float vA; varying float vSeed;
-#include <fog_pars_vertex>
-void main() { float t = fract(aPuff.x + uTime * aPuff.y); vec3 p = position; float h = t * (3.4 + aPuff.z) * aBig; p.y += h; p.x += (t * t * 2.6 + sin(uTime * 0.4 + aPuff.z * 9.0 + t * 4.0) * 0.3 * t) * aBig; p.z += t * t * 1.1 * aBig + cos(uTime * 0.3 + aPuff.z * 7.0 + t * 3.0) * 0.25 * t * aBig;
-  vA = smoothstep(0.0, 0.1, t) * pow(1.0 - t, 1.4) * step(uDecline, aPuff.w) * 0.42; vSeed = aPuff.z; vec4 mvPosition = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; gl_PointSize = min(220.0, (0.35 + t * 1.7) * aBig * uScale / -mvPosition.z);
-#include <fog_vertex>
-}`,
-    fragmentShader: `uniform vec3 uCol; varying float vA; varying float vSeed;
-#include <fog_pars_fragment>
-void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float d = length(q + 0.16 * sin(q.yx * 5.0 + vSeed * 20.0)); float a = smoothstep(1.0, 0.15, d) * vA; if (a < 0.004) discard; gl_FragColor = vec4(uCol * (0.86 - 0.22 * q.y), a);
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-#ifdef USE_FOG
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 0.5 * smoothstep(fogNear, fogFar, vFogDepth));
-#endif
-}` });
-  const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 3; p.name = 'smoke'; parent.add(p); return p;
 }

@@ -55,8 +55,8 @@ function fill(k, o, z, uv) {
 function surround(k, o, w, z, d, bottom = 0) {
   const hd = head(o), xl = o.x - o.w / 2, xr = o.x + o.w / 2, sy = o.y + o.h - (o.rise || 0), y = o.y - bottom;
   if (!o.rise) {
-    k.rbox(xl - w / 2, (y + sy) / 2, z + d / 2, w, sy - y, d, 0.012); k.rbox(xr + w / 2, (y + sy) / 2, z + d / 2, w, sy - y, d, 0.012);
-    k.rbox(o.x, sy + w / 2, z + d / 2, o.w + w * 2.3, w, d + 0.015, 0.012); return;
+    k.fbox(xl - w / 2, (y + sy) / 2, z + d / 2, w, sy - y, d, 0.012); k.fbox(xr + w / 2, (y + sy) / 2, z + d / 2, w, sy - y, d, 0.012);
+    k.fbox(o.x, sy + w / 2, z + d / 2, o.w + w * 2.3, w, d + 0.015, 0.012); return;
   }
   k.box(xl - w / 2, (y + sy) / 2, z + d / 2, w, sy - y, d, 'lrf'); k.box(xr + w / 2, (y + sy) / 2, z + d / 2, w, sy - y, d, 'lrf');
   const outer = (i) => { const a = Math.PI * (1 - i / ARC); return [o.x + Math.cos(a) * (o.w / 2 + w), sy + Math.sin(a) * (o.rise + w)]; };
@@ -71,7 +71,9 @@ function surround(k, o, w, z, d, bottom = 0) {
  * Fill an opening with a window. st: { frame, bars: [cols, rows], trim ('stone'|'wood'|'arch'|'none'), trimF,
  * sill, shutters, closes (decline 0..1 at which they are shut), flowers, boards (decline), shop, cell, lit (0..1) }
  */
-export function windowIn(k, o, st = {}) {
+export const windowIn = (k, o, st) => k.with({ cast: false }, () => windowParts(k, o, st));
+function windowParts(k, o, st = {}) {
+  if (k.lite) st = { ...st, bars: [Math.min(2, st.bars?.[0] || 2), Math.min(3, st.bars?.[1] || 2)], key: false };
   const d = o.d ?? 0.18, zp = (st.z || 0) - d + 0.012, z0 = st.z || 0, frame = tint(F.paint, st.frame || '#e6dcc8'), fw = st.fw || 0.055, r = k.rng;
   const cell = st.cell ?? r.int(0, 3), cu = (cell % 2) * 0.5, cv = (1 - (cell >> 1)) * 0.5, e = 0.006;
   k.with({ lit: st.lit === 0 ? 0 : Math.round(255 * (st.lit ?? (r.next() < 0.72 ? r.range(0.65, 1) : 0.12))), cast: false }, () => { k.use(st.shop ? F.shop : F.pane); fill(k, o, zp, [cu + e, cv + e, cu + 0.5 - e, cv + 0.5 - e]); });
@@ -90,10 +92,10 @@ export function windowIn(k, o, st = {}) {
   if (trim === 'stone') { k.use(tf); k.with({ cast: false }, () => surround(k, o, st.tw || 0.13, z0, 0.045)); if (st.key !== false && !o.rise) k.extrude([[o.x - 0.07, o.y + o.h - 0.02], [o.x + 0.07, o.y + o.h - 0.02], [o.x + 0.11, o.y + o.h + 0.2], [o.x - 0.11, o.y + o.h + 0.2]], z0, z0 + 0.09, { back: false }); if (o.rise) k.extrude([[o.x - 0.07, o.y + o.h - 0.03], [o.x + 0.07, o.y + o.h - 0.03], [o.x + 0.1, o.y + o.h + 0.22], [o.x - 0.1, o.y + o.h + 0.22]], z0, z0 + 0.09, { back: false }); }
   if (trim === 'wood') { k.use(tf); k.with({ cast: false }, () => surround(k, o, st.tw || 0.09, z0, 0.04)); }
   if (st.hood) { k.use(tf); k.mould([[z0, o.y + o.h + 0.36], [z0 + 0.2, o.y + o.h + 0.3], [z0 + 0.2, o.y + o.h + 0.25], [z0 + 0.09, o.y + o.h + 0.17], [z0, o.y + o.h + 0.16]], o.x - o.w / 2 - 0.24, o.x + o.w / 2 + 0.24); }
-  if (st.sill !== false) { k.use(tf); k.rbox(o.x, o.y - 0.045, z0 + 0.03, o.w + 0.3, 0.09, 0.22, 0.015, true); }
+  if (st.sill !== false) { k.use(tf); k.fbox(o.x, o.y - 0.045, z0 + 0.03, o.w + 0.3, 0.09, 0.22, 0.015); }
   if (st.shutters) {
     const hh = o.h - (o.rise || 0), w = o.w / 2, t = st.closes ?? 0.3 + r.next() * 0.65, sf = tint(F.plank, st.shutters, { r: 0.6 });
-    const leaf = (x) => { k.use(sf); k.rbox(x, o.y + hh / 2, 0, w - 0.02, hh, 0.045, 0.008, true); k.use(sf); k.with({ cast: false }, () => { for (const y of [0.16, 0.5, 0.84]) k.box(x, o.y + hh * y, 0.03, w - 0.05, 0.075, 0.025, 'btlrf'); k.use(F.iron); for (const y of [0.16, 0.84]) k.box(x, o.y + hh * y, 0.045, w * 0.7, 0.022, 0.012, 'tbf'); }); };
+    const leaf = (x) => { k.use(sf); k.fbox(x, o.y + hh / 2, 0, w - 0.02, hh, 0.045, 0.008); k.with({ cast: false }, () => { for (const y of [0.16, 0.5, 0.84]) k.box(x, o.y + hh * y, 0.03, w - 0.05, 0.075, 0.025, 'tf'); }); };
     k.with({ life: until(t) }, () => { for (const s of [-1, 1]) k.at(o.x + s * (o.w / 2 + (trim === 'none' ? 0.02 : 0.1)), 0, z0 + 0.085, s * (0.06 + r.next() * 0.1), () => leaf(s * w / 2)); });
     k.with({ life: from(t) }, () => k.at(o.x, 0, z0 + 0.03, 0, () => { leaf(-w / 2); leaf(w / 2); }));
   }
@@ -109,7 +111,7 @@ export function flowerBox(k, x, y, z, w, col) {
 
 export function quoins(k, x, y0, y1, side, fin = F.trim) { // side: +1 wraps the right corner, -1 the left
   k.use(fin); const n = Math.round((y1 - y0) / 0.42), h = (y1 - y0) / n;
-  for (let i = 0; i < n; i++) { const w = i % 2 ? 0.3 : 0.48, d = i % 2 ? 0.48 : 0.3; k.rbox(x - side * (w / 2 - 0.035), y0 + (i + 0.5) * h, 0.035 - d / 2, w, h - 0.025, d, 0.018, true); }
+  k.with({ cast: false }, () => { for (let i = 0; i < n; i++) { const w = i % 2 ? 0.3 : 0.48, d = i % 2 ? 0.48 : 0.3; k.fbox(x - side * (w / 2 - 0.035), y0 + (i + 0.5) * h, 0.035 - d / 2, w, h - 0.025, d, 0.018); } });
 }
 export const CORNICE = [[0, 0.42], [0.42, 0.4], [0.42, 0.31], [0.34, 0.27], [0.3, 0.17], [0.16, 0.13], [0.12, 0.02], [0, 0]];
 export const COURSE = [[0, 0.17], [0.09, 0.15], [0.09, 0.07], [0.04, 0.02], [0, 0]];
@@ -205,7 +207,7 @@ export function gutter(k, W, y, z = 0.42, { side = 1, down = true, fin = F.lead 
 
 /* ---------------------------------------------------------------- trimmings */
 
-export function beam(k, x0, y0, x1, y1, w = 0.17, z = 0.02, d = 0.07) { const l = Math.hypot(x1 - x0, y1 - y0); k.at((x0 + x1) / 2, (y0 + y1) / 2, z, 0, () => k.rbox(0, 0, 0, l, w, d, 0.014, true), 0, Math.atan2(y1 - y0, x1 - x0)); }
+export function beam(k, x0, y0, x1, y1, w = 0.17, z = 0.02, d = 0.07) { const l = Math.hypot(x1 - x0, y1 - y0); k.at((x0 + x1) / 2, (y0 + y1) / 2, z, 0, () => k.fbox(0, 0, 0, l, w, d, 0.014), 0, Math.atan2(y1 - y0, x1 - x0)); }
 /** Timber frame over a panel: posts at xs, rails at top and bottom, braces in the given bays ('/', '\\', 'x', 'k'). */
 export function timbers(k, xs, y0, y1, braces = [], fin = F.timber, z = 0.02) {
   k.use(fin); const X0 = xs[0], X1 = xs.at(-1);

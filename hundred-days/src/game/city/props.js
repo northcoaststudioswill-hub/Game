@@ -7,16 +7,17 @@ import { bracket, lantern, awning, flowerBox, windowIn, wall } from './masonry.j
 
 const PI = Math.PI;
 
-export function bench(k) {
+export const bench = (k) => k.cheap(() => { k.box(0, 0.45, 0, 1.86, 0.04, 0.44, 'tfk'); k.box(0, 0.75, -0.32, 1.86, 0.34, 0.03, 'fk'); for (const x of [-0.86, 0, 0.86]) for (const z of [0.2, -0.27]) k.box(x, 0.22, z, 0.05, 0.44, 0.05, 'lrfk'); }, () => benchLook(k));
+function benchLook(k) {
   // two cast-iron ends with a scroll, slats that follow the curve of a back
-  k.use(tint(F.wood, '#8a5a38'));
-  for (let i = 0; i < 5; i++) k.rbox(0, 0.452 - Math.abs(i - 1.6) * 0.004, -0.2 + i * 0.093, 1.86, 0.032, 0.08, 0.01, true);
+  k.use(tint(F.wood, '#7b563c'));
+  for (let i = 0; i < 5; i++) k.rbox(0, 0.452 - Math.abs(i - 1.6) * 0.004, -0.2 + i * 0.093, 1.86, 0.032, 0.08, 0.01);
   for (const [y, z, a] of [[0.6, -0.29, -0.12], [0.72, -0.31, -0.17], [0.84, -0.335, -0.22]]) k.at(0, y, z, 0, () => k.rbox(0, 0, 0, 1.86, 0.09, 0.028, 0.01, true), a);
   k.use(F.iron);
   for (const x of [-0.86, 0, 0.86]) k.at(x, 0, 0, 0, () => {
-    k.tube([[0, 0.02, 0.26], [0, 0.2, 0.2], [0, 0.42, 0.14], [0, 0.43, -0.2], [0, 0.6, -0.31], [0, 0.93, -0.37]], [0.03, 0.022, 0.026, 0.028, 0.024, 0.018], 7, { smooth: 3 }); k.tube([[0, 0.02, -0.34], [0, 0.2, -0.22], [0, 0.42, -0.16]], 0.024, 6, { smooth: 3 });
+    k.tube([[0, 0.02, 0.26], [0, 0.2, 0.2], [0, 0.42, 0.14], [0, 0.43, -0.2], [0, 0.6, -0.31], [0, 0.93, -0.37]], [0.03, 0.022, 0.026, 0.028, 0.024, 0.018], 6, { smooth: 2 }); k.tube([[0, 0.02, -0.34], [0, 0.2, -0.22], [0, 0.42, -0.16]], 0.024, 5, { smooth: 2 });
     for (const z of [0.26, -0.34]) k.rbox(0, 0.012, z, 0.09, 0.024, 0.11, 0.008);
-    if (x) { k.tube([[0, 0.42, 0.17], [0, 0.58, 0.2], [0, 0.66, 0.1], [0, 0.66, -0.08], [0, 0.68, -0.32]], 0.021, 6, { smooth: 4 }); k.at(0, 0.6, 0.17, PI / 2, () => k.ring(0.045, 0.013, 12, 5)); k.use(F.brass); k.ball(0, 0.945, -0.37, 0.026, 7); k.use(F.iron); }
+    if (x) { k.tube([[0, 0.42, 0.17], [0, 0.58, 0.2], [0, 0.66, 0.1], [0, 0.66, -0.08], [0, 0.68, -0.32]], 0.021, 5, { smooth: 2 }); k.at(0, 0.6, 0.17, PI / 2, () => k.ring(0.045, 0.013, 9, 4)); k.use(F.brass); k.ball(0, 0.945, -0.37, 0.026, 7); k.use(F.iron); }
   });
 }
 
@@ -28,13 +29,14 @@ export function stool(k) {
 }
 
 /** Lamp post; its light hangs at h + 0.3. fed lamps have a copper feed from the Heartwell. */
-export function lamp(k, h, fed) {
+export const lamp = (k, h, fed) => k.cheap(() => { k.lathe([[0.22, 0], [0.19, 0.3], [0.07, 0.6], [0.05, h], [0.19, h + 0.46], [0.24, h + 0.47], [0, h + 0.8]], 6); k.box(0, h - 0.5, 0, 0.54, 0.03, 0.03, 'tfk'); }, () => lampLook(k, h, fed));
+function lampLook(k, h, fed) {
   k.use(F.iron);
-  k.lathe([[0.24, 0], [0.24, 0.05], [0.2, 0.09], [0.19, 0.3], [0.13, 0.36], [0.1, 0.5], [0.115, 0.56], [0.075, 0.62], [0.062, 1.2], [0.05, h - 0.42], [0.085, h - 0.38], [0.085, h - 0.32], [0.05, h - 0.28], [0.045, h - 0.06], [0.1, h]], 12);
-  k.use(fed ? F.copper : F.oldbrass); k.lathe([[0.125, 0.5], [0.14, 0.53], [0.125, 0.56]], 12); k.lathe([[0.095, h - 0.37], [0.105, h - 0.35], [0.095, h - 0.33]], 12);
-  k.use(F.iron); k.tube([[-0.26, h - 0.5, 0], [0.26, h - 0.5, 0]], 0.014, 5); for (const s of [-1, 1]) { k.ball(s * 0.27, h - 0.5, 0, 0.026, 6); k.tube([[s * 0.05, h - 0.75, 0], [s * 0.17, h - 0.66, 0], [s * 0.19, h - 0.52, 0]], 0.011, 5, { smooth: 3 }); }
-  k.with({ cast: false }, () => { for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2, c = Math.cos(a), s = Math.sin(a), c2 = Math.cos(a + PI / 3), s2 = Math.sin(a + PI / 3); k.tube([[c * 0.115, h + 0.02, s * 0.115], [c * 0.185, h + 0.46, s * 0.185]], 0.011, 4); k.tube([[c * 0.185, h + 0.46, s * 0.185], [c2 * 0.185, h + 0.46, s2 * 0.185]], 0.012, 4); k.tube([[c * 0.15, h + 0.24, s * 0.15], [c2 * 0.15, h + 0.24, s2 * 0.15]], 0.006, 4); } });
-  k.use(fed ? F.brass : F.iron); k.lathe([[0, 0.455 + h], [0.24, 0.46 + h], [0.245, 0.49 + h], [0.13, 0.6 + h], [0.12, 0.66 + h], [0.07, 0.72 + h], [0.025, 0.76 + h], [0.02, 0.82 + h]], 6); k.use(F.brass); k.ball(0, h + 0.85, 0, 0.035, 8); k.lathe([[0.02, h], [0.05, h + 0.02], [0.05, h + 0.12], [0.03, h + 0.17]], 8);
+  k.lathe([[0.24, 0], [0.24, 0.05], [0.2, 0.09], [0.19, 0.3], [0.11, 0.38], [0.1, 0.5], [0.075, 0.62], [0.05, h - 0.42], [0.085, h - 0.36], [0.05, h - 0.28], [0.045, h - 0.06], [0.1, h]], 9);
+  k.use(fed ? F.copper : F.oldbrass); k.lathe([[0.115, 0.5], [0.14, 0.53], [0.115, 0.56]], 9); 
+  k.use(F.iron); k.tube([[-0.26, h - 0.5, 0], [0.26, h - 0.5, 0]], 0.014, 5); for (const s of [-1, 1]) { k.ball(s * 0.27, h - 0.5, 0, 0.026, 6); k.tube([[s * 0.05, h - 0.75, 0], [s * 0.17, h - 0.66, 0], [s * 0.19, h - 0.52, 0]], 0.012, 4, { smooth: 2 }); }
+  k.with({ cast: false }, () => { for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2, c = Math.cos(a), s = Math.sin(a), c2 = Math.cos(a + PI / 3), s2 = Math.sin(a + PI / 3); k.tube([[c * 0.115, h + 0.02, s * 0.115], [c * 0.185, h + 0.46, s * 0.185]], 0.012, 3); k.tube([[c * 0.15, h + 0.24, s * 0.15], [c2 * 0.15, h + 0.24, s2 * 0.15]], 0.006, 3); } });
+  k.use(fed ? F.brass : F.iron); k.lathe([[0, 0.455 + h], [0.24, 0.46 + h], [0.245, 0.49 + h], [0.13, 0.6 + h], [0.12, 0.66 + h], [0.07, 0.72 + h], [0.025, 0.76 + h], [0.02, 0.82 + h]], 6); k.use(F.brass); k.ball(0, h + 0.85, 0, 0.035, 6); k.lathe([[0.05, h + 0.01], [0.05, h + 0.12], [0.03, h + 0.17]], 6);
   if (fed) { k.use(F.copper); k.with({ cast: false }, () => k.tube([[0.12, 0.06, 0], [0.13, 0.36, 0], [0.105, 0.66, 0], [0.08, 1.3, 0], [0.07, h - 0.5, 0]], 0.016, 5)); }
 }
 
@@ -43,34 +45,38 @@ export function lamp(k, h, fed) {
 export function crate(k, w = 0.6, h = 0.45, d = 0.5, c = '#96704a', { open = false } = {}) {
   k.use(tint(F.wood, c)); const t = 0.022, n = Math.max(2, Math.round(h / 0.15));
   if (open) k.use(F.black); if (open) { k.quad([-w / 2 + t, h * 0.55, d / 2 - t], [w / 2 - t, h * 0.55, d / 2 - t], [w / 2 - t, h * 0.55, -d / 2 + t], [-w / 2 + t, h * 0.55, -d / 2 + t]); k.use(tint(F.wood, c)); }
-  for (let i = 0; i < n; i++) { const y = (i + 0.5) / n * h, hh = h / n - 0.018; for (const s of [-1, 1]) { k.rbox(0, y, s * (d / 2 - t / 2), w, hh, t, 0.005, true); k.rbox(s * (w / 2 - t / 2), y, 0, t, hh, d - t * 2, 0.005, true); } }
-  if (!open) for (let i = 0; i < 4; i++) k.rbox(((i + 0.5) / 4 - 0.5) * w, h - 0.01, 0, w / 4 - 0.012, 0.024, d, 0.005);
-  k.use(tint(F.wood, c, { r: 0.7 })); for (const a of [-1, 1]) for (const s of [-1, 1]) k.rbox(a * (w / 2 - 0.045), h / 2, s * (d / 2 + 0.008), 0.07, h, 0.02, 0.005);
+  k.with({ cast: false }, () => {
+    for (let i = 0; i < n; i++) { const y = (i + 0.5) / n * h, hh = h / n - 0.018; for (const s of [-1, 1]) { k.box(0, y, s * (d / 2 - t / 2), w, hh, t, open ? 'tfk' : s > 0 ? 'tf' : 'tk'); k.box(s * (w / 2 - t / 2), y, 0, t, hh, d - t * 2, open ? 'tlr' : s > 0 ? 'tr' : 'tl'); } }
+    if (!open) for (let i = 0; i < 4; i++) k.box(((i + 0.5) / 4 - 0.5) * w, h - 0.01, 0, w / 4 - 0.012, 0.024, d, 'lrtfk');
+  });
+  k.with({ ghost: true }, () => k.box(0, h / 2, 0, w, h, d));
+  k.use(tint(F.wood, c, { r: 0.7 })); for (const a of [-1, 1]) for (const s of [-1, 1]) k.with({ cast: false }, () => k.rbox(a * (w / 2 - 0.045), h / 2, s * (d / 2 + 0.008), 0.07, h, 0.02, 0.005));
   if (!open) for (const s of [-1, 1]) k.at(0, h / 2, s * (d / 2 + 0.008), 0, () => k.rbox(0, 0, 0, Math.hypot(w, h) * 0.8, 0.055, 0.016, 0.005, true), 0, Math.atan2(h, w) * s);
 }
 export function cask(k, r = 0.29, h = 0.82, c = '#8a5f3c', tap = false) {
-  k.use(tint(F.plank, c, { r: 0.6 })); k.lathe([[r * 0.8, 0], [r * 0.94, h * 0.2], [r, h * 0.42], [r, h * 0.58], [r * 0.94, h * 0.8], [r * 0.8, h], [r * 0.74, h], [r * 0.74, h - 0.035]], 18, { uvs: [1.6, h] }); k.use(tint(F.wood, c)); k.at(0, h - 0.035, 0, 0, () => k.lathe([[r * 0.74, 0], [0, 0]], 14));
-  k.use(F.iron); for (const [y, q] of [[0.05, 0.835], [0.24, 0.965], [0.76, 0.965], [0.95, 0.835]]) k.lathe([[r * q + 0.004, h * y - 0.022], [r * q + 0.012, h * y - 0.02], [r * q + 0.012, h * y + 0.02], [r * q + 0.004, h * y + 0.022]], 18);
+  k.use(tint(F.plank, c, { r: 0.6 })); k.lathe([[r * 0.8, 0], [r * 0.94, h * 0.2], [r, h * 0.42], [r, h * 0.58], [r * 0.94, h * 0.8], [r * 0.8, h], [r * 0.74, h], [r * 0.74, h - 0.035]], 14, { uvs: [1.6, h] }); k.use(tint(F.wood, c)); k.at(0, h - 0.035, 0, 0, () => k.lathe([[r * 0.74, 0], [0, 0]], 14));
+  k.use(F.iron); for (const [y, q] of [[0.05, 0.835], [0.24, 0.965], [0.76, 0.965], [0.95, 0.835]]) k.lathe([[r * q + 0.004, h * y - 0.022], [r * q + 0.012, h * y - 0.02], [r * q + 0.012, h * y + 0.02]], 14);
   if (tap) { k.use(F.brass); k.tube([[0, h * 0.25, r * 0.95], [0, h * 0.25, r + 0.12], [0, h * 0.16, r + 0.13]], 0.018, 6); k.box(0, h * 0.25 + 0.05, r + 0.08, 0.02, 0.07, 0.035, 'lrtfk'); }
 }
-export function coil(k, x, y, z, r, h, turns, t = 0.012) { const p = []; for (let i = 0; i <= turns * 10; i++) { const a = i / 10 * PI * 2; p.push([x + Math.cos(a) * r, y + t + (i / (turns * 10)) * (h - 2 * t), z + Math.sin(a) * r]); } k.tube(p, t, 5); }
-export function keyShape(k, s = 1) { k.at(0, 0, 0, 0, () => { k.ring(0.05, 0.014, 14, 5); k.tube([[0, -0.05, 0], [0, -0.22, 0]], 0.012, 6); k.box(0.03, -0.2, 0, 0.05, 0.022, 0.014, 'lrtbfk'); k.box(0.025, -0.165, 0, 0.04, 0.018, 0.014, 'lrtbfk'); }, 0, 0, s); }
-function bottle(k, x, y, z, h, col, r = 0.035) { k.at(x, y, z, 0, () => { k.use(tint(F.paint, col, { r: 0.1 })); k.lathe([[r, 0], [r * 1.05, 0.02], [r * 1.05, h * 0.55], [r * 0.4, h * 0.72], [r * 0.36, h * 0.92], [r * 0.5, h * 0.94]], 10); k.use(F.pale); k.lathe([[r * 0.34, h * 0.92], [r * 0.34, h], [0, h]], 7); k.use(tint(F.paint, '#efe6d0', { r: 0.9 })); k.lathe([[r * 1.09, h * 0.18], [r * 1.09, h * 0.42]], 8, { a0: 0.4, a1: 2.7 }); }); }
+export function coil(k, x, y, z, r, h, turns, t = 0.012) { const p = []; for (let i = 0; i <= turns * 8; i++) { const a = i / 8 * PI * 2; p.push([x + Math.cos(a) * r, y + t + (i / (turns * 8)) * (h - 2 * t), z + Math.sin(a) * r]); } k.tube(p, t, 4); }
+export function keyShape(k, s = 1) { k.at(0, 0, 0, 0, () => { k.ring(0.05, 0.014, 10, 4); k.tube([[0, -0.05, 0], [0, -0.22, 0]], 0.012, 4); k.box(0.03, -0.2, 0, 0.05, 0.022, 0.014, 'lrtbfk'); k.box(0.025, -0.165, 0, 0.04, 0.018, 0.014, 'lrtbfk'); }, 0, 0, s); }
+function bottle(k, x, y, z, h, col, r = 0.035) { k.at(x, y, z, 0, () => { k.use(tint(F.paint, col, { r: 0.1 })); k.lathe([[r, 0], [r * 1.05, 0.02], [r * 1.05, h * 0.55], [r * 0.4, h * 0.72], [r * 0.4, h * 0.94]], 7); k.use(F.pale); k.lathe([[r * 0.34, h * 0.92], [r * 0.34, h], [0, h]], 5); k.use(tint(F.paint, '#efe6d0', { r: 0.9 })); k.lathe([[r * 1.09, h * 0.18], [r * 1.09, h * 0.42]], 4, { a0: 0.4, a1: 2.7 }); }); }
 function oilCan(k, x, y, z, s, col = '#a5603c', ry = 0) { k.at(x, y, z, ry, () => { k.use(tint(F.copper, col)); k.lathe([[0.085, 0], [0.09, 0.02], [0.088, 0.14], [0.02, 0.22], [0.018, 0.25]], 14); k.tube([[0, 0.24, 0], [0.07, 0.31, 0], [0.17, 0.35, 0]], [0.016, 0.011, 0.006], 6, { smooth: 2 }); k.tube([[-0.08, 0.13, 0], [-0.15, 0.15, 0], [-0.13, 0.05, 0], [-0.085, 0.035, 0]], 0.008, 5, { smooth: 2 }); }, 0, 0, s); }
-function round(k, x, y, z, r, c, rough = 0.5) { k.use(tint(F.paint, c, { r: rough })); k.ball(x, y, z, r, 8, 0.92); }
+function round(k, x, y, z, r, c, rough = 0.5) { k.use(tint(F.paint, c, { r: rough })); k.ball(x, y, z, r, 7, 0.92); }
 function mug(k, x, y, z) { k.use(F.steel); k.at(x, y, z, k.rng.next() * 6, () => { k.lathe([[0.042, 0], [0.038, 0.1], [0.044, 0.105], [0.036, 0.1], [0.034, 0.085], [0, 0.085]], 10); k.tube([[0.04, 0.085, 0], [0.075, 0.075, 0], [0.072, 0.03, 0], [0.04, 0.02, 0]], 0.007, 4, { smooth: 2 }); }); }
 function clockBox(k, x, y, z, s, c) { k.at(x, y, z, (k.rng.next() - 0.5) * 0.3, () => { k.use(tint(F.wood, c)); k.rbox(0, 0.1, 0, 0.17, 0.2, 0.1, 0.012); k.extrude([[-0.1, 0.2], [0.1, 0.2], [0, 0.29]], -0.05, 0.05); k.use(F.dial); const q = (a) => [0.75 + Math.cos(a) * 0.24, 0.75 + Math.sin(a) * 0.24]; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, b = (i + 1) / 12 * 6.2832; k.tri3([0, 0.12, 0.052], [Math.cos(a) * 0.065, 0.12 + Math.sin(a) * 0.065, 0.052], [Math.cos(b) * 0.065, 0.12 + Math.sin(b) * 0.065, 0.052], [[0.75, 0.75], q(a), q(b)]); } k.use(F.brass); k.at(0, 0.12, 0.052, 0, () => k.ring(0.068, 0.008, 16, 5)); k.ball(0, 0.3, 0, 0.018, 6); }, 0, 0, s); }
 function basket(k, x, y, z, r, h) { k.use(tint(F.cloth, '#a77f4c')); k.at(x, y, z, 0, () => { k.lathe([[r * 0.8, 0], [r, h], [r * 1.05, h + 0.015], [r * 0.93, h], [r * 0.85, h * 0.6], [0, h * 0.6]], 14); }); }
 function pot(k, x, y, z, s = 1) { k.use(tint(F.paint, '#b0633f', { r: 0.85 })); k.at(x, y, z, 0, () => { k.lathe([[0.075, 0], [0.1, 0.14], [0.115, 0.14], [0.115, 0.175], [0.095, 0.175], [0.09, 0.15]], 12); k.use(F.soil); k.lathe([[0.092, 0.155], [0, 0.155]], 8); }, 0, 0, s); }
 
 const STALLS = [
-  { cloth: ['#a8463a', '#ead9bb'], board: '#6d3a30', trade: 'springs' },
-  { cloth: ['#3a6474', '#e6dcc6'], board: '#35525e', trade: 'oil' },
-  { cloth: ['#4d7a5c', '#ece0c4'], board: '#3c5a45', trade: 'garden' },
-  { cloth: ['#b07f35', '#ece0c4'], board: '#6a4d2a', trade: 'cloth' },
+  { cloth: ['#a8463a', '#d3c3a3'], board: '#6d3a30', trade: 'springs' },
+  { cloth: ['#3a6474', '#cfc5ae'], board: '#35525e', trade: 'oil' },
+  { cloth: ['#4d7a5c', '#d2c6a8'], board: '#3c5a45', trade: 'garden' },
+  { cloth: ['#b07f35', '#d2c6a8'], board: '#6a4d2a', trade: 'cloth' },
 ];
 /** Market stall: counter 2.4 wide, seller behind (-z), customers in front. Goods sell out as the days go. */
-export function stall(k, i) {
+export const stall = (k, i) => k.cheap(() => { for (const [x, z, h] of [[-1.17, 0.42, 2.18], [1.17, 0.42, 2.18], [-1.17, -0.98, 2.62], [1.17, -0.98, 2.62]]) k.box(x, h / 2, z, 0.075, h, 0.075); k.box(0, 0.47, 0, 2.4, 0.94, 0.9); k.quad([-1.35, 2.18, 0.62], [1.35, 2.18, 0.62], [1.35, 2.7, -1.1], [-1.35, 2.7, -1.1]); k.box(1.6, 0.3, -0.32, 0.5, 0.6, 0.4); }, () => stallLook(k, i));
+function stallLook(k, i) {
   const S = STALLS[i], r = k.rng, wood = tint(F.wood, '#7a5234'), left = () => until(0.2 + r.next() * 0.75), item = (fn) => k.with({ life: left(), cast: false }, fn);
   k.use(wood); for (const [x, z, h] of [[-1.17, 0.42, 2.18], [1.17, 0.42, 2.18], [-1.17, -0.98, 2.62], [1.17, -0.98, 2.62]]) { k.rbox(x, h / 2, z, 0.075, h, 0.075, 0.014); k.use(F.iron); k.rbox(x, 0.05, z, 0.1, 0.1, 0.1, 0.01); k.use(wood); }
   k.rbox(0, 2.16, 0.42, 2.46, 0.07, 0.06, 0.012, true); k.rbox(0, 2.6, -0.98, 2.46, 0.07, 0.06, 0.012, true); for (const s of [-1, 1]) { k.tube([[s * 1.17, 2.17, 0.42], [s * 1.17, 2.61, -0.98]], 0.03, 5); k.rbox(s * 1.17, 0.35, -0.28, 0.05, 0.06, 1.36, 0.01, true); }
@@ -78,7 +84,7 @@ export function stall(k, i) {
   k.use(tint(F.plank, S.board, { r: 0.6 })); k.box(0, 0.47, 0.37, 2.26, 0.82, 0.04, 'fk'); for (const s of [-1, 1]) k.box(s * 1.13, 0.47, 0.0, 0.04, 0.82, 0.74, 'lr'); k.use(wood); k.rbox(0, 0.905, 0, 2.46, 0.05, 0.94, 0.015, true); k.rbox(0, 0.955, 0.455, 2.46, 0.06, 0.03, 0.008, true); k.rbox(0, 0.09, 0.385, 2.3, 0.13, 0.05, 0.012); for (const x of [-0.75, 0, 0.75]) k.rbox(x, 0.48, 0.392, 0.07, 0.7, 0.03, 0.01);
   k.at(0, 0, -1.12, 0, () => awning(k, 0, 2.72, 2.7, 1.72, S.cloth, { drop: 0.42, arms: false })); // from the back rail down to the front
   const y = 0.935;
-  k.use(tint(F.cloth, S.cloth[1])); k.with({ cast: false }, () => { k.box(0, y, 0, 2.1, 0.012, 0.7, 't'); });
+  k.use(tint(F.cloth, '#a08c6c')); k.with({ cast: false }, () => { k.box(0, y, 0, 2.1, 0.012, 0.7, 't'); });
   if (S.trade === 'springs') {
     // coils by size, cogs on edge, keys on a rail, two clocks
     for (let n = 0; n < 6; n++) item(() => { k.use(n % 2 ? F.steel : F.brass); coil(k, -0.95 + n * 0.17, y, 0.27 - (n % 2) * 0.12, 0.045 + n * 0.006, 0.12 + n * 0.022, 5, 0.009); });
@@ -108,7 +114,8 @@ function clock3(k, item, y) { item(() => clockBox(k, -0.15, y, -0.12, 1.15, '#7a
 
 /* ---------------------------------------------------------------- the workshop yard */
 
-export function workbench(k, which) {
+export const workbench = (k, w) => k.cheap(() => { k.box(0, 0.9, 0, 1.56, 0.08, 0.78); for (const x of [-0.67, 0.67]) for (const z of [-0.3, 0.3]) k.box(x, 0.43, z, 0.09, 0.86, 0.09); k.box(0, 0.2, 0, 1.36, 0.25, 0.6); }, () => workbenchLook(k, w));
+function workbenchLook(k, which) {
   k.use(tint(F.wood, '#8a6240')); k.rbox(0, 0.9, 0, 1.56, 0.075, 0.78, 0.014, true); k.use(tint(F.wood, '#6a4830')); for (const [x, z] of [[-0.67, -0.3], [0.67, -0.3], [-0.67, 0.3], [0.67, 0.3]]) k.rbox(x, 0.43, z, 0.09, 0.86, 0.09, 0.012); k.rbox(0, 0.2, 0, 1.36, 0.04, 0.6, 0.01, true); for (const z of [-0.3, 0.3]) k.rbox(0, 0.78, z, 1.3, 0.12, 0.04, 0.01, true);
   // vice, half a wheel train, files in a rack, a hand waiting for its fingers
   k.use(F.iron); k.rbox(-0.55, 0.98, 0.3, 0.16, 0.12, 0.1, 0.012, true); k.rbox(-0.55, 0.98, 0.44, 0.16, 0.12, 0.05, 0.012, true); k.tube([[-0.55, 0.95, 0.3], [-0.55, 0.95, 0.54]], 0.016, 6); k.tube([[-0.63, 0.95, 0.53], [-0.47, 0.95, 0.53]], 0.008, 5);

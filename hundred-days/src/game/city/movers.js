@@ -13,20 +13,20 @@ export class Movers {
   constructor() { this.k = new Kit(); this.k.chunk = 'moving'; this.list = []; }
   /** Part at a local position of builder k; draw(q) writes it around its own origin. */
   add(k, [x, y, z], kind, draw, extra = {}) {
-    const id = this.list.length; if (id >= MAX_MOVERS) throw new Error('too many moving parts');
+    const id = this.list.length + 1; if (id >= MAX_MOVERS) throw new Error('too many moving parts');
     const m = { id, kind, base: k.m.clone().multiply(R.makeTranslation(x, y, z)), out: shared.uMove.value[id], angle: 0, ...extra };
     this.list.push(m); m.out.copy(m.base);
-    this.k.with({ prop: id, glow: k.glow, sway: 0, life: 0, cast: true }, () => draw(this.k));
+    this.k.with({ prop: id, glow: k.glow, sway: 0, life: 0, cast: extra.cast ?? k.cast }, () => draw(this.k));
     return m;
   }
   /**
    * Gear in the local xy plane. at: position, or the gear that drives it (then dir says where round it,
    * in radians). spin: turns, radians a second at full strength. group: 'heart' gears slow with the reserve.
    */
-  gear(k, at, r, teeth, d, fin, { spin = 0, dir = 0, dz = 0, group = 'town', spokes = 5, extra = null, ...o } = {}) {
+  gear(k, at, r, teeth, d, fin, { spin = 0, dir = 0, dz = 0, group = 'town', spokes = 5, extra = null, cast, ...o } = {}) {
     let pos = at, drive = null;
     if (!Array.isArray(at)) { drive = at; const [x, y, z] = at.pos, D = at.r + r; pos = [x + Math.cos(dir) * D, y + Math.sin(dir) * D, z + dz]; }
-    return this.add(k, pos, 'gear', (q) => { q.use(fin); q.gear(r, teeth, d, { spokes, ...o }); extra?.(q); }, { pos, r, teeth, spin, drive, dir, group });
+    return this.add(k, pos, 'gear', (q) => { q.use(fin); q.gear(r, teeth, d, { spokes, ...o }); extra?.(q); }, { pos, r, teeth, spin, drive, dir, group, cast });
   }
   hand(k, pos, which) {
     const L = which === 'hour' ? 0.62 : 0.95;
@@ -49,12 +49,10 @@ export class Movers {
   }
   static turn(m, rotZ, scaleY = 1) { m.out.multiplyMatrices(m.base, R.makeRotationZ(rotZ)); if (scaleY !== 1) m.out.multiply(S.makeScale(1, scaleY, 1)); }
   flush(parent, mats) {
-    const b = [...this.k.bins.values()].reduce((x, y) => x || y, null); // all in the one chunk, unless prop 0 split off
-    for (const bin of this.k.bins.values()) {
-      const g = this.k.geometry(bin), m = new THREE.Mesh(g, mats.move); m.name = 'moving'; m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; parent.add(m);
-      const sg = new THREE.BufferGeometry(); for (const a of ['position', 'aFx', 'aMat']) sg.setAttribute(a, g.attributes[a]); sg.setIndex(new THREE.BufferAttribute(bin.sh.slice(0, bin.ns), 1));
-      const s = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); s.name = 'shadow'; s.castShadow = true; s.customDepthMaterial = mats.moveDepth; s.layers.set(SHADOW_LAYER); s.frustumCulled = false; s.matrixAutoUpdate = false; parent.add(s);
-    }
-    this.k.bins.clear(); return b;
+    const b = this.k.bins.get('moving'), g = this.k.geometry(b, 'idf'), sg = this.k.geometry(b, 'sh', g);
+    const m = new THREE.Mesh(g, mats.move), s = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    m.name = 'moving'; m.receiveShadow = true; s.name = 'shadow'; s.castShadow = true; s.customDepthMaterial = mats.moveDepth; s.layers.set(SHADOW_LAYER);
+    for (const o of [m, s]) { o.frustumCulled = false; o.matrixAutoUpdate = false; parent.add(o); }
+    this.k.bins.clear();
   }
 }

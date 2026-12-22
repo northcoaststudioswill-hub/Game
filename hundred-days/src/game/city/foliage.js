@@ -56,23 +56,23 @@ export class Leaves {
    * h: height of the first fork, spread: radius of the crown.
    */
   tree(k, x, z, { h = 2.3, spread = 1.75, cards = 330, greens = ['#6f8f45', '#5f8340', '#86994a'], bark = '#6a5646', y = 0.4 } = {}) {
-    const r = this.r, tips = [], caps = [[x, y, z, x, h + 0.6, z, 0.2]];
+    const r = this.r, tips = [], caps = [[x, y, z, x, h + 0.6, z, 0.2]], pipe = (p, ...a) => k.at(x, 0, z, 0, () => k.tube(p.map(([a0, b, c0]) => [a0 - x, b, c0 - z]), ...a));
     k.use({ ...F.plaster, c: bark, r: 0.95 });
     const grow = (p, dir, len, rad, depth) => {
       const side = new THREE.Vector3(r.range(-1, 1), r.range(-0.2, 0.5), r.range(-1, 1)).multiplyScalar(len * 0.16), q = p.clone().addScaledVector(dir, len), mid = p.clone().lerp(q, 0.5).add(side);
-      k.tube([p.toArray(), mid.toArray(), q.toArray()], [rad, rad * 0.8, rad * 0.6], depth > 1 ? 9 : 5, { smooth: depth > 1 ? 4 : 2 });
+      pipe([p.toArray(), mid.toArray(), q.toArray()], [rad, rad * 0.8, rad * 0.6], depth > 1 ? 8 : 4, { smooth: depth > 1 ? 3 : 0 });
       if (depth <= 0) { tips.push(q, mid); return; }
       const n = depth === 3 ? 5 : 3, a0 = r.next() * 6.3;
-      for (let i = 0; i < n; i++) { const a = a0 + (i / n) * Math.PI * 2 + r.range(-0.3, 0.3), tilt = depth === 3 ? r.range(0.5, 0.85) : r.range(0.35, 0.8), t1 = new THREE.Vector3().crossVectors(dir, Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : UP).normalize(), t2 = new THREE.Vector3().crossVectors(dir, t1); const d = dir.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(t1, Math.cos(a) * Math.sin(tilt)).addScaledVector(t2, Math.sin(a) * Math.sin(tilt)); d.y += 0.14; d.normalize(); grow(q, d, len * (depth === 3 ? spread / h * 0.62 : r.range(0.62, 0.8)), rad * 0.56, depth - 1); }
+      for (let i = 0; i < n; i++) { const a = a0 + (i / n) * Math.PI * 2 + r.range(-0.3, 0.3), tilt = depth === 3 ? r.range(0.5, 0.85) : r.range(0.35, 0.8), t1 = new THREE.Vector3().crossVectors(dir, Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : UP).normalize(), t2 = new THREE.Vector3().crossVectors(dir, t1); const d = dir.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(t1, Math.cos(a) * Math.sin(tilt)).addScaledVector(t2, Math.sin(a) * Math.sin(tilt)); d.y += depth === 3 ? 0.1 + (i % 2) * 0.75 : 0.3; d.normalize(); grow(q, d, len * (depth === 3 ? spread / h * 0.62 : r.range(0.62, 0.8)), rad * 0.56, depth - 1); }
       if (depth < 3) tips.push(q);
     };
     // root flare, then up
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.28 + 0.3; k.tube([[x + Math.cos(a) * 0.36, y - 0.02, z + Math.sin(a) * 0.36], [x + Math.cos(a) * 0.16, y + 0.12, z + Math.sin(a) * 0.16], [x, y + 0.5, z]], [0.035, 0.075, 0.1], 5, { smooth: 2 }); }
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.28 + 0.3; pipe([[x + Math.cos(a) * 0.36, y - 0.02, z + Math.sin(a) * 0.36], [x + Math.cos(a) * 0.16, y + 0.12, z + Math.sin(a) * 0.16], [x, y + 0.5, z]], [0.035, 0.075, 0.1], 5, { smooth: 2 }); }
     grow(new THREE.Vector3(x, y - 0.05, z), new THREE.Vector3(r.range(-0.07, 0.07), 1, r.range(-0.07, 0.07)).normalize(), h - y, 0.17, 3);
     const c = new THREE.Vector3(); tips.forEach((t) => c.add(t)); c.multiplyScalar(1 / tips.length);
     const p = new THREE.Vector3(), out = new THREE.Vector3(), rt = new THREE.Vector3(), up = new THREE.Vector3(), nn = new THREE.Vector3(); let low = 99;
     for (let i = 0; i < cards; i++) {
-      const t = tips[i % tips.length]; p.set(t.x + r.gauss() * 0.3, t.y + r.gauss() * 0.24, t.z + r.gauss() * 0.3);
+      const t = tips[i % tips.length]; p.set(t.x + r.gauss() * 0.3, t.y + r.gauss() * 0.3, t.z + r.gauss() * 0.3);
       out.copy(p).sub(c); const d = out.length(), rel = Math.min(1, d / spread); out.normalize(); low = Math.min(low, p.y);
       nn.copy(out).multiplyScalar(0.9).add(new THREE.Vector3(r.range(-0.5, 0.5), 0.45 + r.range(-0.2, 0.4), r.range(-0.5, 0.5))).normalize();
       rt.crossVectors(nn, UP).normalize(); up.crossVectors(rt, nn); const a = r.next() * 6.3, s = r.range(0.3, 0.44), ca = Math.cos(a) * s, sa = Math.sin(a) * s;
@@ -135,14 +135,13 @@ varying vec3 vCol; varying float vFade; uniform vec4 uFade[${MAX_PROPS / 4}];`).
   if (kind == 2) c0 = mix(c0, vec3(0.20, 0.13, 0.06), smoothstep(drop - 0.2, drop, uAge) * 0.85);
   vCol = c0; { int fi = int(aLeaf.w + 0.5); vFade = uFade[fi / 4][fi % 4]; }`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vCol; varying vec2 vLeafUv; varying float vFade; uniform sampler2D uLeaf; uniform float uWet;`)
+varying vec3 vCol; varying vec2 vLeafUv; varying float vFade; uniform sampler2D uLeaf;`)
         .replace('#include <map_fragment>', `
   vec4 lf = texture2D(uLeaf, vLeafUv);
   vec2 td = fwidth(vLeafUv * vec2(${CELL * COLS}.0, ${CELL * ROWS}.0)); float mipl = max(0.0, log2(max(td.x, td.y)));
   if (lf.a * (1.0 + mipl * 0.3) < 0.45) discard; // smaller mips lose their edges: give some back
   if (vFade < 0.995 && ${DITHER} >= vFade) discard;
   diffuseColor.rgb = vCol * lf.rgb * 1.75;`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.82 - 0.35 * uWet;')
         // the shading normal belongs to the whole crown, whichever side of a card is seen
         .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
     };

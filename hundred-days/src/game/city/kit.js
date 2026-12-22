@@ -16,12 +16,12 @@ export const SHADOW_LAYER = 1; // drawn into the shadow map only
 const f = (l, c, r = 0.85, m = 0) => ({ l, c, r, m });
 /** Finishes. */
 export const F = {
-  stone: f(L.ASHLAR, '#b9ab93'), trim: f(L.PAINT, '#cdbfa6', 0.85), rubble: f(L.RUBBLE, '#a89a85'), dark: f(L.ASHLAR, '#857a6d'), slab: f(L.PAINT, '#9c9080', 0.88),
-  plaster: f(L.PLASTER, '#cbb896', 0.93), brick: f(L.BRICK, '#a5654d', 0.88), plank: f(L.PLANK, '#7a5236', 0.75), wood: f(L.WOOD, '#7d5133', 0.62), darkwood: f(L.WOOD, '#4b3122', 0.6), pale: f(L.WOOD, '#b08d5e', 0.7), timber: f(L.WOOD, '#54402f', 0.78),
+  stone: f(L.ASHLAR, '#b9ab93'), trim: f(L.PAINT, '#bcae95', 0.88), rubble: f(L.RUBBLE, '#a89a85'), dark: f(L.ASHLAR, '#857a6d'), slab: f(L.PAINT, '#988c7b', 0.9),
+  plaster: f(L.PLASTER, '#cbb896', 0.93), brick: f(L.BRICK, '#a5654d', 0.88), plank: f(L.PLANK, '#73543e', 0.75), wood: f(L.WOOD, '#73503a', 0.68), darkwood: f(L.WOOD, '#4b3122', 0.6), pale: f(L.WOOD, '#b08d5e', 0.7), timber: f(L.WOOD, '#54402f', 0.78),
   slate: f(L.SLATE, '#5b6880', 0.62), tile: f(L.TILE, '#b2634a', 0.8), lead: f(L.PAINT, '#6d747c', 0.55, 0.25), verdigris: f(L.PAINT, '#6da08c', 0.62, 0.35), copper: f(L.PAINT, '#b06a45', 0.36, 0.85),
   brass: f(L.PAINT, '#c89b52', 0.3, 0.9), oldbrass: f(L.PAINT, '#957242', 0.46, 0.82), engraved: f(L.ENGRAVED, '#b98d4a', 0.36, 0.86), iron: f(L.PAINT, '#41403f', 0.5, 0.65), steel: f(L.PAINT, '#7f858a', 0.38, 0.8), gun: f(L.PAINT, '#4c555e', 0.45, 0.55),
-  paint: f(L.PAINT, '#bcbcbc', 0.55), cloth: f(L.CLOTH, '#cfc2a8', 0.95), porcelain: f(L.PAINT, '#ece5da', 0.22), black: f(L.PAINT, '#1d1814', 0.95), soil: f(L.PLASTER, '#4b382b', 1), glass: f(L.PAINT, '#8fa8a6', 0.12, 0),
-  pane: f(L.PANE, '#bcbcbc', 0.14), shop: f(L.SHOP, '#bcbcbc', 0.2), sign: f(L.SIGN, '#bcbcbc', 0.5), paper: f(L.PAPER, '#bcbcbc', 0.95), dial: f(L.DIAL, '#bcbcbc', 0.5), white: f(L.PAINT, '#e4ddcf', 0.7),
+  paint: f(L.PAINT, '#bcbcbc', 0.55), cloth: f(L.CLOTH, '#bfb297', 0.95), porcelain: f(L.PAINT, '#ece5da', 0.22), black: f(L.PAINT, '#1d1814', 0.95), soil: f(L.PLASTER, '#4b382b', 1), glass: f(L.PAINT, '#8fa8a6', 0.12, 0),
+  pane: f(L.PANE, '#bcbcbc', 0.14), shop: f(L.SHOP, '#bcbcbc', 0.2), sign: f(L.SIGN, '#bcbcbc', 0.5), paper: f(L.PAPER, '#bcbcbc', 0.95), dial: f(L.DIAL, '#bcbcbc', 0.5), white: f(L.PAINT, '#cdc5b4', 0.75),
 };
 export const tint = (base, c, o) => ({ ...base, c, ...o });
 /** Decline codes: gone once the city has declined past t, or only there from t on (0..1). */
@@ -37,19 +37,25 @@ function rgb(c) {
 
 class Bin {
   constructor(size = 4096) {
-    this.n = 0; this.ni = 0; this.ns = 0; this.cap = size;
+    this.n = 0; this.ni = 0; this.nf = 0; this.ns = 0; this.cap = size;
     this.pos = new Float32Array(size * 3); this.uv = new Float32Array(size * 2);
     this.nrm = new Int8Array(size * 4); this.col = new Uint8Array(size * 4); this.mat = new Uint8Array(size * 4); this.fx = new Uint8Array(size * 4);
-    this.idx = new Uint32Array(size * 2); this.sh = new Uint32Array(size * 2);
+    this.idx = new Uint32Array(size * 2); this.sh = new Uint32Array(size * 2); this.idf = new Uint32Array(size);
   }
   grow() {
     this.cap *= 2;
     for (const [key, s] of [['pos', 3], ['uv', 2], ['nrm', 4], ['col', 4], ['mat', 4], ['fx', 4]]) { const a = this[key], b = new a.constructor(this.cap * s); b.set(a); this[key] = b; }
   }
-  tri(a, b, c, cast) {
+  see(a, b, c) {
+    if (this.mat[a * 4 + 3]) { // belongs to something that can fade
+      if (this.nf + 3 > this.idf.length) { const b2 = new Uint32Array(this.idf.length * 2); b2.set(this.idf); this.idf = b2; }
+      this.idf[this.nf++] = a; this.idf[this.nf++] = b; this.idf[this.nf++] = c; return;
+    }
     if (this.ni + 3 > this.idx.length) { const b2 = new Uint32Array(this.idx.length * 2); b2.set(this.idx); this.idx = b2; }
     this.idx[this.ni++] = a; this.idx[this.ni++] = b; this.idx[this.ni++] = c;
-    if (!cast) return;
+  }
+  tri(a, b, c, cast, seen = true) {
+    if (seen) this.see(a, b, c); if (!cast) return;
     if (this.ns + 3 > this.sh.length) { const b2 = new Uint32Array(this.sh.length * 2); b2.set(this.sh); this.sh = b2; }
     this.sh[this.ns++] = a; this.sh[this.ns++] = b; this.sh[this.ns++] = c;
   }
@@ -61,12 +67,14 @@ export const frame = (x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, s = 1) => new
 export class Kit {
   constructor() {
     this.bins = new Map(); this.stack = []; this.m = new THREE.Matrix4();
-    this.chunk = null; this.prop = 0; this.cast = true; this.sway = 0; this.life = 0; this.glow = 0; this.lit = 0; this.uo = 0;
+    this.chunk = null; this.prop = 0; this.cast = true; this.sway = 0; this.life = 0; this.glow = 0; this.lit = 0; this.uo = 0; this.lite = false; this.ghost = false;
     this.use(F.stone); this._frame();
   }
   use(fin, c) { this.fin = fin; this.rgb = rgb(c || fin.c); this.b2 = [fin.l, Math.round(fin.r * 255), Math.round(fin.m * 255)]; return this; }
   /** Temporarily set fields (prop, cast, sway, life, glow, lit, chunk). */
   with(o, fn) { const was = {}; for (const q in o) { was[q] = this[q]; this[q] = o[q]; } fn(); for (const q in was) this[q] = was[q]; return this; }
+  /** The look casts no shadow of its own; `shadow` draws a plain stand-in that does. */
+  cheap(shadow, look) { this.with({ cast: true, ghost: true }, shadow); return this.with({ cast: false }, look); }
   at(x, y, z, ry, fn, rx = 0, rz = 0, s = 1) {
     this.stack.push(this.m.clone());
     SC.set(1, 1, 1); if (typeof s === 'number') SC.setScalar(s); else SC.set(...s);
@@ -87,7 +95,7 @@ export class Kit {
     const e = this.m.elements, x = e[12], z = e[14];
     let c = this.chunk;
     if (!c) { const r = Math.hypot(x, z); c = r < 10 ? 'mid' : r < 29 ? 'q' + ((Math.floor(Math.atan2(z, x) / (Math.PI / 2)) + 4) % 4) : 's' + ((Math.round(Math.atan2(z, x) / (Math.PI / 2)) + 4) % 4); }
-    const key = (this.prop ? 'fade:' : 'solid:') + c;
+    const key = c;
     this.bin = this.bins.get(key);
     if (!this.bin) this.bins.set(key, (this.bin = new Bin()));
     this.binKey = this.prop + '|' + this.chunk;
@@ -108,7 +116,7 @@ export class Kit {
     return i;
   }
   begin() { if (!this.bin || this.binKey !== this.prop + '|' + this.chunk) this._bin(); return this.bin; }
-  t(a, b, c) { if (this.flipped) this.bin.tri(a, c, b, this.cast); else this.bin.tri(a, b, c, this.cast); }
+  t(a, b, c) { if (this.flipped) this.bin.tri(a, c, b, this.cast, !this.ghost); else this.bin.tri(a, b, c, this.cast, !this.ghost); }
 
   /** Four corners, counter-clockwise from the outside; uv [[u,v] x4] or measured in metres along the edges. */
   quad(a, b, c, d, uv, n) {
@@ -149,8 +157,21 @@ export class Kit {
     }
     return this;
   }
+  /** Box fixed to a wall: chamfered round its face, no back. */
+  fbox(x, y, z, w, h, d, c = 0.015) {
+    if (this.lite) return this.box(x, y, z, w, h, d, 'lrtf');
+    this.begin(); c = Math.min(c, w * 0.4, h * 0.4, d * 0.9);
+    const X = w / 2, Y = h / 2, F1 = z + d / 2, F0 = F1 - c, K = z - d / 2, wood = this.fin.l === L.WOOD, o = wood ? x * 1.7 + y * 2.3 : this.uo, sw = wood && h > w, E1 = [[-X, -Y], [X, -Y], [X, Y], [-X, Y]], N = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    const U = (a, b) => (sw ? [b + o, a] : [a + o, b]), I = ([a, b]) => [a - Math.sign(a) * c, b - Math.sign(b) * c];
+    const put = (pts, n) => { let i0; pts.forEach((q, i) => { const j = this.v(x + q[0], y + q[1], q[2], n[0], n[1], n[2], ...U(x + q[0] + (n[0] ? q[2] - F1 : 0), y + q[1] + (n[1] ? q[2] - F1 : 0))); if (!i) i0 = j; }); this.t(i0, i0 + 1, i0 + 2); this.t(i0, i0 + 2, i0 + 3); };
+    put(E1.map((q) => [...I(q), F1]), [0, 0, 1]);
+    for (let i = 0; i < 4; i++) { const a = E1[i], b = E1[(i + 1) % 4], n = N[i], ia = I(a), ib = I(b); put([[...a, F0], [...b, F0], [...ib, F1], [...ia, F1]], [n[0], n[1], 1]); put([[...a, K], [...b, K], [...b, F0], [...a, F0]], [n[0], n[1], 0]); }
+    return this;
+  }
   /** Box with chamfered edges that catch the light. */
   rbox(x, y, z, w, h, d, c = 0.012, bottom = false) {
+    if (this.lite) return this.box(x, y, z, w, h, d, bottom ? 'lrtfkb' : 'lrtfk');
+    if (this.cast && w + h + d - Math.max(w, h, d) - Math.min(w, h, d) < 0.055) return this.with({ cast: false }, () => this.rbox(x, y, z, w, h, d, c, bottom));
     c = Math.min(c, w * 0.45, h * 0.45, d * 0.45);
     this.begin();
     const X = w / 2, Y = h / 2, Z = d / 2, wood = this.fin.l === L.WOOD, S3 = [w, h, d], o = wood ? x * 1.7 + y * 2.3 + z * 1.1 : this.uo, big = Math.max(w, h, d);
@@ -180,6 +201,7 @@ export class Kit {
   }
   /** Turned part around y. pts: [radius, y] from the bottom up. */
   lathe(pts, seg = 16, { a0 = 0, a1 = Math.PI * 2, uvs = null } = {}) {
+    if (this.lite) seg = Math.min(seg, 12);
     this.begin();
     const n = pts.length, segN = [];
     for (let i = 0; i < n - 1; i++) { const dr = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1], l = Math.hypot(dr, dy) || 1; segN.push([dy / l, -dr / l, l]); }
@@ -199,9 +221,11 @@ export class Kit {
     return this;
   }
   cyl(x, y, z, r0, r1, h, seg = 12, cap = true) { return this.at(x, y, z, 0, () => this.lathe(cap ? [[r0, 0], [r1, h], [0, h]] : [[r0, 0], [r1, h]], seg)); }
-  ball(x, y, z, r, seg = 12, sy = 1) { const p = [], n = Math.max(4, seg >> 1); for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + (i / n) * Math.PI; p.push([Math.max(0, Math.cos(a) * r), Math.sin(a) * r * sy]); } return this.at(x, y, z, 0, () => this.lathe(p, seg)); }
+  ball(x, y, z, r, seg = 12, sy = 1) { if (this.cast && r < 0.06) return this.with({ cast: false }, () => this.ball(x, y, z, r, seg, sy)); if (this.lite) seg = Math.min(seg, 6); const p = [], n = Math.max(3, seg >> 1); for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + (i / n) * Math.PI; p.push([Math.max(0, Math.cos(a) * r), Math.sin(a) * r * sy]); } return this.at(x, y, z, 0, () => this.lathe(p, seg)); }
   /** Bent pipe through points [x, y, z]; r a number or one per point. smooth: subdivisions between points. */
   tube(points, r, seg = 8, { smooth = 0, caps = false, closed = false } = {}) {
+    if (this.cast && (typeof r === 'number' ? r : r[0]) < 0.016) return this.with({ cast: false }, () => this.tube(points, r, seg, { smooth, caps, closed }));
+    if (this.lite) seg = Math.min(seg, 5);
     let pts = points.map((p) => new THREE.Vector3(...p)), rad = (i) => (typeof r === 'number' ? r : r[i]);
     if (smooth) { const c = new THREE.CatmullRomCurve3(pts, closed), n = (pts.length - (closed ? 0 : 1)) * smooth, N0 = pts.length; const q = []; for (let i = 0; i <= n; i++) q.push(c.getPoint(i / n)); pts = q; const rr = r; rad = (i) => { if (typeof rr === 'number') return rr; const f0 = (i / n) * (N0 - 1), k = Math.min(N0 - 2, f0 | 0); return rr[k] + (rr[k + 1] - rr[k]) * (f0 - k); }; }
     this.begin();
@@ -222,6 +246,7 @@ export class Kit {
   }
   /** Ring around +z (or any axis via at). */
   ring(R, r, seg = 32, sides = 8, a0 = 0, a1 = Math.PI * 2) {
+    if (this.cast && r < 0.025) return this.with({ cast: false }, () => this.ring(R, r, seg, sides, a0, a1));
     this.begin(); let base = -1; const w = sides + 1;
     for (let i = 0; i <= seg; i++) { const a = a0 + ((a1 - a0) * i) / seg, c = Math.cos(a), s = Math.sin(a); for (let k = 0; k <= sides; k++) { const b = (k / sides) * Math.PI * 2, cb = Math.cos(b), sb = Math.sin(b), j = this.v(c * (R + r * cb), s * (R + r * cb), r * sb, c * cb, s * cb, sb, a * R, b * r); if (base < 0) base = j; } }
     for (let i = 0; i < seg; i++) for (let k = 0; k < sides; k++) { const a = base + i * w + k; this.t(a, a + w, a + 1); this.t(a + 1, a + w, a + w + 1); }
@@ -265,24 +290,29 @@ export class Kit {
     return this;
   }
 
-  geometry(b) {
-    const g = new THREE.BufferGeometry(), A = (a, s, norm) => new THREE.BufferAttribute(a, s, norm);
-    g.setAttribute('position', A(b.pos.slice(0, b.n * 3), 3)); g.setAttribute('normal', A(b.nrm.slice(0, b.n * 4), 4, true)); g.setAttribute('uv', A(b.uv.slice(0, b.n * 2), 2));
-    g.setAttribute('aCol', A(b.col.slice(0, b.n * 4), 4, true)); g.setAttribute('aMat', A(b.mat.slice(0, b.n * 4), 4)); g.setAttribute('aFx', A(b.fx.slice(0, b.n * 4), 4));
-    g.setIndex(A(b.idx.slice(0, b.ni), 1)); g.computeBoundingSphere();
+  /** Geometry of a bin's steady ('idx'), fading ('idf') or shadow ('sh') triangles; `share` reuses its vertices. */
+  geometry(b, list = 'idx', share = null) {
+    const g = new THREE.BufferGeometry(), A = (a, s, norm) => new THREE.BufferAttribute(a, s, norm), count = { idx: b.ni, idf: b.nf, sh: b.ns }[list], ix = b[list].slice(0, count);
+    if (share) for (const a of list === 'sh' ? ['position', 'aFx', 'aMat'] : Object.keys(share.attributes)) g.setAttribute(a, share.attributes[a]);
+    else {
+      g.setAttribute('position', A(b.pos.slice(0, b.n * 3), 3)); g.setAttribute('normal', A(b.nrm.slice(0, b.n * 4), 4, true)); g.setAttribute('uv', A(b.uv.slice(0, b.n * 2), 2));
+      g.setAttribute('aCol', A(b.col.slice(0, b.n * 4), 4, true)); g.setAttribute('aMat', A(b.mat.slice(0, b.n * 4), 4)); g.setAttribute('aFx', A(b.fx.slice(0, b.n * 4), 4));
+    }
+    g.setIndex(A(ix, 1));
+    // bounds of the triangles actually listed, so shadows and fading parts cull on their own
+    const box = new THREE.Box3(), v = new THREE.Vector3(); for (let i = 0; i < count; i++) box.expandByPoint(v.fromArray(b.pos, ix[i] * 3));
+    g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 0.3;
     return g;
   }
-  /** Make the meshes. mats: { solid, fade, depth }. Returns the meshes whose parts can fade. */
+  /** Make the meshes. mats: { plain, plainFade, depth }. Returns the meshes whose parts can fade. */
   flush(parent, mats) {
     const fading = [], shadowMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
-    const put = (m) => { m.matrixAutoUpdate = false; parent.add(m); return m; };
+    const put = (g, m, name) => { const o = new THREE.Mesh(g, m); o.name = name; o.matrixAutoUpdate = false; parent.add(o); return o; };
     for (const [key, b] of this.bins) {
-      const fades = key.startsWith('fade'), g = this.geometry(b), m = put(new THREE.Mesh(g, fades ? mats.fade : mats.solid));
-      m.name = key; m.receiveShadow = true; if (fades) fading.push(m);
-      if (!b.ns) continue;
-      const sg = new THREE.BufferGeometry(); for (const a of ['position', 'aFx', 'aMat']) sg.setAttribute(a, g.attributes[a]);
-      sg.setIndex(new THREE.BufferAttribute(b.sh.slice(0, b.ns), 1)); sg.boundingSphere = g.boundingSphere;
-      const s = put(new THREE.Mesh(sg, shadowMat)); s.name = 'shadow'; s.castShadow = true; s.customDepthMaterial = mats.depth; s.layers.set(SHADOW_LAYER);
+      const g = this.geometry(b);
+      if (b.ni) put(g, mats.plain, 'solid:' + key).receiveShadow = true;
+      if (b.nf) { const m = put(this.geometry(b, 'idf', g), mats.plainFade, 'fade:' + key); m.receiveShadow = true; fading.push(m); }
+      if (b.ns) { const s = put(this.geometry(b, 'sh', g), shadowMat, 'shadow'); s.castShadow = true; s.customDepthMaterial = mats.depth; s.layers.set(SHADOW_LAYER); }
     }
     this.bins.clear();
     return fading;

@@ -22,11 +22,12 @@ export function buildHeartwell(k, movers) {
     k.use(F.slab, '#c3b69c'); k.at(0, y, 0, Math.PI / 8, () => k.lathe([[r + 0.03, h - 0.07], [r + 0.045, h - 0.045], [r + 0.03, h - 0.01], [r - 0.01, h], [r - 0.75, h], [0.1, h]], 8));
   }
   k.use(F.engraved); k.lathe([[2.62, 0.606], [2.4, 0.606]], 64, { uvs: [16, 0.24] }); k.use(F.oldbrass); for (const r of [2.63, 2.39]) k.at(0, 0.604, 0, 0, () => k.ring(r, 0.016, 64, 5), Math.PI / 2);
+  k.with({ ghost: true }, () => { k.lathe([[2.1, 0.6], [2.0, 1.86], [0, 1.9]], 20); k.box(0, 1.5, 2.12, 2.4, 1.7, 0.36); for (const a of [-1, 1]) for (const s of [-1, 1]) k.cyl(a * 2.2, 0.6, s * 0.91, 0.27, 0.2, 0.8, 7); }); k.cast = false;
   // drum: iron foot, eight engraved panels, riveted bands, a lit slot in every other panel
   k.use(F.iron); k.lathe([[2.12, 0.6], [2.12, 0.68], [2.02, 0.76]], 48);
   k.use(F.engraved); k.lathe([[1.98, 0.74], [1.88, 1.74]], 64, { uvs: [12, 1] });
   k.use(F.brass); k.lathe([[2.0, 0.74], [2.08, 0.78], [2.08, 0.88], [1.98, 0.92]], 64); k.lathe([[1.9, 1.66], [2.0, 1.7], [2.0, 1.82], [1.9, 1.86], [1.2, 1.88]], 64);
-  k.use(F.iron); around(40, () => { k.ball(0, 0.83, 2.08, 0.02, 5); k.ball(0, 1.76, 2.0, 0.02, 5); });
+  k.use(F.iron); around(32, () => { k.ball(0, 0.83, 2.08, 0.022, 4); k.ball(0, 1.76, 2.0, 0.022, 4); });
   around(8, (i) => { if (i === 2) return; k.at(0, 0, 0, 0, () => { k.use(F.copper); k.rbox(0, 1.28, 1.93, 0.13, 0.92, 0.14, 0.03); k.use(F.brass); for (const y of [0.95, 1.6]) k.at(0, y, 2.0, 0, () => k.lathe([[0.045, 0], [0.03, 0.03], [0, 0.035]], 6), Math.PI / 2); }); }, 0.5);
   around(8, (i) => { if (i === 2) return; k.use(tint(F.paint, '#ff9a3c', { r: 0.3 })); k.with({ lit: 200, cast: false }, () => k.at(0, 1.28, 1.965, 0, () => { for (const x of [-0.2, 0, 0.2]) k.box(x, 0, 0, 0.07, 0.46, 0.03, 'lrtbf'); }, -0.1)); k.use(F.oldbrass); k.at(0, 1.28, 1.955, 0, () => { for (const x of [-0.3, -0.1, 0.1, 0.3]) k.rbox(x, 0, 0.012, 0.05, 0.56, 0.06, 0.012, true); for (const y of [-0.27, 0.27]) k.rbox(0, y, 0.014, 0.66, 0.05, 0.07, 0.012, true); }, -0.1); });
   // copper pressure bells on the upper step, each with its valve and little dial
@@ -46,11 +47,12 @@ export function buildHeartwell(k, movers) {
   }, -Math.PI / 2);
   // hub under the core: stacked collars and a coil round it
   k.use(F.oldbrass); k.lathe([[0.62, 1.9], [0.56, 2.05], [0.4, 2.12], [0.34, 2.3], [0.52, 2.36], [0.5, 2.44], [0.3, 2.5], [0.24, 2.62]], 24); k.use(F.copper); { const p = []; for (let i = 0; i <= 70; i++) { const a = i / 70 * Math.PI * 8; p.push([Math.cos(a) * 0.45, 2.1 + i / 70 * 0.28, Math.sin(a) * 0.45]); } k.tube(p, 0.024, 6); }
+  k.cast = true;
   // ribs: tapered, collared, with a brass bead between
   around(8, (i) => {
     const pts = [[1.72, 1.84], [2.02, 2.35], [2.12, 3.05], [2.02, 3.85], [1.66, 4.75], [1.1, 5.45], [0.52, 5.92]].map(([r, y]) => [0, y, r]);
-    k.use(F.brass); k.tube(pts, [0.115, 0.1, 0.09, 0.085, 0.08, 0.075, 0.085], 9, { smooth: 5 });
-    k.use(F.oldbrass); k.rbox(0, 1.9, 1.74, 0.34, 0.12, 0.3, 0.03); for (const j of [2, 3, 4]) { const p = pts[j], q = pts[j + 1], a = Math.atan2(q[2] - p[2], q[1] - p[1]); k.at(0, p[1], p[2], 0, () => { k.lathe([[0.1, -0.07], [0.135, -0.05], [0.135, 0.05], [0.1, 0.07]], 12); k.use(F.iron); for (let s = 0; s < 4; s++) { const t = s * Math.PI / 2 + 0.78; k.ball(Math.cos(t) * 0.135, 0, Math.sin(t) * 0.135, 0.017, 5); } k.use(F.oldbrass); }, a); }
+    k.use(F.brass); k.tube(pts, [0.115, 0.1, 0.09, 0.085, 0.08, 0.075, 0.085], 8, { smooth: 4 });
+    k.use(F.oldbrass); k.rbox(0, 1.9, 1.74, 0.34, 0.12, 0.3, 0.03); for (const j of [2, 3, 4]) { const p = pts[j], q = pts[j + 1], a = Math.atan2(q[2] - p[2], q[1] - p[1]); k.at(0, p[1], p[2], 0, () => { k.lathe([[0.1, -0.07], [0.135, -0.05], [0.135, 0.05], [0.1, 0.07]], 9); }, a); }
   }, 0.5);
   // hoops tie the ribs together
   k.use(F.engraved); k.lathe([[2.02, 3.0], [2.05, 3.0], [2.05, 3.14], [2.02, 3.14]], 64, { uvs: [12, 0.4] }); k.lathe([[2.02, 3.14], [2.02, 3.0]], 64, { uvs: [12, 0.4] }); k.use(F.brass); k.at(0, 4.75, 0, 0, () => k.ring(1.58, 0.045, 64, 7), Math.PI / 2);
@@ -65,11 +67,12 @@ export function buildHeartwell(k, movers) {
     const a = movers.add(k, [0, 0, 0], 'ring', (q) => { hoop(q, 1.66, 0.075, 0.05, F.engraved); nubs(q, 1.66, 'y'); }, { axis: 'y', spin: 0.35 }), b = movers.add(k, [0, 0, 0], 'ring', (q) => { hoop(q, 1.5, 0.06, 0.045, F.copper); nubs(q, 1.52, 'x'); }, { axis: 'x', spin: 0.5, parent: a });
     movers.add(k, [0, 0, 0], 'ring', (q) => { q.at(0, 0, 0, Math.PI / 2, () => hoop(q, 1.36, 0.05, 0.04, F.brass)); nubs(q, 1.38, 'y'); }, { axis: 'y', spin: 0.7, parent: b });
     // the mainspring wound round the light
-    movers.add(k, [0, 0, 0], 'ring', (q) => { q.use(F.brass); const p = [], n = 120; for (let i = 0; i <= n; i++) { const t = i / n, y = Math.cos(t * Math.PI) * 0.84, r = Math.sqrt(Math.max(0, 0.9 * 0.9 - y * y)) + 0.05, a2 = t * Math.PI * 9; p.push([Math.cos(a2) * r, y, Math.sin(a2) * r]); } q.tube(p, 0.034, 6); q.ball(0, 0.88, 0, 0.09, 10); q.ball(0, -0.88, 0, 0.09, 10); }, { axis: 'y', spin: -0.28 });
+    movers.add(k, [0, 0, 0], 'ring', (q) => { q.use(F.brass); const p = [], n = 96; for (let i = 0; i <= n; i++) { const t = i / n, y = Math.cos(t * Math.PI) * 0.84, r = Math.sqrt(Math.max(0, 0.9 * 0.9 - y * y)) + 0.05, a2 = t * Math.PI * 9; p.push([Math.cos(a2) * r, y, Math.sin(a2) * r]); } q.tube(p, 0.034, 5); q.ball(0, 0.88, 0, 0.09, 10); q.ball(0, -0.88, 0, 0.09, 10); }, { axis: 'y', spin: -0.28 });
   });
   k.use(F.oldbrass); k.cyl(0, 2.6, 0, 0.1, 0.05, 0.16, 12);
+  k.cast = false;
   // pipes: half-round covers over the feed to each inner lamp
-  around(8, (i) => { k.with({ cast: false }, () => { k.use(F.copper); k.tube([[0, 0.72, 2.02], [0, 0.68, 2.5], [0, 0.55, 2.9], [0, 0.32, 3.15], [0, 0.12, 3.5], [0, 0.055, 3.85], [0, 0.055, 7.3]], 0.062, 9, { smooth: 3 }); k.use(F.oldbrass); for (const z of [2.45, 3.95, 5.1, 6.2, 7.1]) { const y = z < 3 ? 0.69 : 0.055; k.at(0, y, z, 0, () => k.lathe([[0.06, -0.04], [0.09, -0.04], [0.09, 0.04], [0.06, 0.04]], 10), Math.PI / 2); } k.use(F.iron); for (const z of [4.5, 5.65, 6.65]) { k.at(0, 0.0, z, Math.PI / 2, () => k.extrude([[-0.13, 0], [0.13, 0], [0.1, 0.03], [0.07, 0.1], [-0.07, 0.1], [-0.1, 0.03]], -0.035, 0.035)); } }); });
+  around(8, (i) => { k.with({ cast: false }, () => { k.use(F.copper); k.tube([[0, 0.72, 2.02], [0, 0.68, 2.5], [0, 0.55, 2.9], [0, 0.32, 3.15], [0, 0.12, 3.5], [0, 0.055, 3.85], [0, 0.055, 7.3]], 0.062, 8, { smooth: 2 }); k.use(F.oldbrass); for (const z of [2.45, 3.95, 5.1, 6.2, 7.1]) { const y = z < 3 ? 0.69 : 0.055; k.at(0, y, z, 0, () => k.lathe([[0.06, -0.04], [0.09, -0.04], [0.09, 0.04], [0.06, 0.04]], 10), Math.PI / 2); } k.use(F.iron); for (const z of [4.5, 5.65, 6.65]) { k.at(0, 0.0, z, Math.PI / 2, () => k.extrude([[-0.13, 0], [0.13, 0], [0.1, 0.03], [0.07, 0.1], [-0.07, 0.1], [-0.1, 0.03]], -0.035, 0.035)); } }); });
 
   // south face: the gauge
   k.at(0, 0, 0, 0, () => {
@@ -82,7 +85,7 @@ export function buildHeartwell(k, movers) {
     // tubes of light: the level is the reserve, readable from the far side of the plaza
     parts.levels = [-1, 1].map((s) => { let m; k.at(s * 1.06, 1.12, 2.2, 0, () => { k.use(F.brass); k.lathe([[0.15, -0.12], [0.15, 0], [0.11, 0.05]], 14); k.lathe([[0.11, 1.5], [0.15, 1.55], [0.15, 1.63], [0.05, 1.72], [0.03, 1.85]], 14); k.use(F.oldbrass); for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + 0.52; k.tube([[Math.cos(a) * 0.13, 0, Math.sin(a) * 0.13], [Math.cos(a) * 0.13, 1.55, Math.sin(a) * 0.13]], 0.014, 5); } for (let i = 1; i < 10; i++) k.lathe([[0.135, i * 0.15 - 0.006], [0.145, i * 0.15], [0.135, i * 0.15 + 0.006]], 12, { a0: Math.PI / 2 - (i === 5 ? 1.1 : 0.55), a1: Math.PI / 2 + (i === 5 ? 1.1 : 0.55) }); k.use(tint(F.paint, '#3a2416', { r: 0.15 })); k.lathe([[0.086, 0.02], [0.086, 1.5]], 12); m = movers.add(k, [0, 0.03, 0], 'free', (q) => { q.use(tint(F.paint, '#ff9a35', { r: 0.2 })); q.with({ lit: 255 }, () => q.lathe([[0.1, 0], [0.1, 1.46], [0, 1.46]], 14)); }); }); return m; });
   });
-  k.glow = 0;
+  k.glow = 0; k.cast = true;
   return parts;
 }
 
