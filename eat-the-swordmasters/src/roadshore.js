@@ -14,7 +14,7 @@ import { PLACES } from './wants.js';
 const { sin, cos, PI, max, min, random, hypot } = Math;
 const ease = (u) => ((u = clamp(u, 0, 1)), u * u * (3 - 2 * u));
 
-Object.assign(LAY.wide, { horse: [-5.7, 8.0], pen: [1.0, 7.0], house: [9.4, -8.7], raft: [9.1, 7.2], rest: [13.2, -7.8] });
+Object.assign(LAY.wide, { horse: [-5.7, 8.0], pen: [1.0, 7.0], house: [9.4, -8.7], raft: [9.1, 7.2], rest: [14.6, -5.4] });
 Object.assign(LAY.tall, { horse: [2.9, 13.9], pen: [-0.9, 11.4], house: [-6.7, -12.6], raft: [6.3, 11.6], rest: [6.2, -15.2] });
 Object.assign(SIZE, { horse: 0.6, pen: 0.66, house: 0.72, rest: 0.7 });
 Object.assign(TALL, { horse: 4.6, pen: 3.6, house: 6.6, rest: 4.6 });
@@ -198,7 +198,7 @@ DRESS.quill = (y) =>
     [-0.5, 0.3, 0.05],
     [0.9, 0.1, 0.55],
     [
-      part(bladeGeo(1.25, 0.2, 0.18).scale(2, 1, 1), y.m(0xfff8ec, { shade: 0xb9a8e0 }), {}),
+      part(bladeGeo(0.85, 0.24, 0.1).scale(2, 1, 1), y.m(0x7de3ff, { shade: 0x2f5fb0 }), {}),
       part(new THREE.CylinderGeometry(0.025, 0.012, 0.45, 5), y.m(0xffc93d), { p: [0, -0.2, 0] }),
     ],
   );
