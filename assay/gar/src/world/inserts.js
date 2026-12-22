@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { washerGeo } from './washer.js';
 import { boardBars } from './props.js';
 import { MORE } from './closeups.js';
+import { RINGS } from './ringclose.js';
 
 const D = Math.PI / 180;
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -130,7 +131,8 @@ const SETS = {
   collar: ['lamp', (g) => { g.add(cloth('#cfc8b6')); const p = sheet(0.15, 0.1, (c, w, h) => { c.fillStyle = INK; c.font = '600 84px Georgia, serif'; c.textAlign = 'left'; c.fillText('SORREL, E.', w * 0.08, h * 0.28); scrawl(c, w * 0.08, h * 0.52, w * 0.7, 40, INK); scrawl(c, w * 0.08, h * 0.7, w * 0.6, 40, INK); c.fillStyle = 'rgba(60,45,25,.3)'; c.fillRect(0, h * 0.82, w, 5); }, 900, { curl: 0.012 }); p.position.set(-0.09, 0.014, 0.0); p.rotation.z = 0.2; g.add(p); const s = sheet(0.17, 0.05, (c, w, h) => { c.fillStyle = '#1c2630'; c.font = '600 66px "Courier New", monospace'; c.fillText('STACK PRESSURE, TWO.', w * 0.04, h * 0.42); scrawl(c, w * 0.05, h * 0.8, w * 0.8, 36, '#1c2630'); }, 900, { curl: 0.01, col: '#e6dcc2' }); s.position.set(0.09, 0.016, 0.035); s.rotation.z = -0.24; g.add(s); const w = washer(); w.position.set(0.015, 0.021, -0.045); g.add(w); const cord = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.028, 0.022, -0.05], [0.07, 0.02, -0.08], [0.15, 0.018, -0.07], [0.24, 0.018, -0.12], [0.4, 0.016, -0.1]].map(q => new THREE.Vector3(...q))), 40, 0.0022, 5), std('#2a1f18')); g.add(cord); return [[[0.05, 0.36, 0.26], [0.03, 0.28, 0.19], [0.01, 0, -0.005]]]; }],
   heel: ['lamp', (g) => { g.add(cloth('#8d8576')); const t = ticket(0.4, 0.28); t.material.color.set('#b7a27c'); t.position.set(0, 0.012, 0.03); t.rotation.z = 0.16; g.add(t); const l = loaf(0.72, 1); l.position.set(0, 0.012, 0); l.rotation.y = Math.PI + 0.5; g.add(l); return [[[0.12, 0.4, 0.56], [0.04, 0.24, 0.35], [0, 0.04, 0]]]; }],
 };
-Object.assign(SETS, MORE({ std, mesh, box, tex, flat, clerk, scrawl, paper, INK, wood, darkWood, slate, sheet, cloth, earth, grass, planks, flask, loaf, washer, seal, sun, rnd }));
+const KIT = { std, mesh, box, tex, flat, clerk, scrawl, paper, INK, wood, darkWood, slate, sheet, cloth, earth, grass, planks, flask, loaf, washer, seal, sun, rnd };
+Object.assign(SETS, MORE(KIT), RINGS(KIT));
 const BOARD = (at) => { const y = 1.16 - (91 + (at - 1) * 28) / 512 * 1.08; return [[[0.5, 0.75, 2.45], [0.28, 0.7, 2.05], [0, 0.6, 0]], [[-0.1, y + 0.05, 1.5], [-0.3, y + 0.03, 1.05], [-0.36, y, 0]]]; };
 
 export function makeInserts({ shadows = true } = {}) {
@@ -138,25 +140,30 @@ export function makeInserts({ shadows = true } = {}) {
   const key = new THREE.SpotLight('#ffffff', 6, 0, 0.7, 0.7, 2); key.castShadow = shadows; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.004; key.shadow.camera.near = 0.3; key.shadow.camera.far = 6; scene.add(key, key.target);
   const sky = new THREE.HemisphereLight('#ffffff', '#ffffff', 1); scene.add(sky);
   const toss = (k) => { sets[k].g.traverse(o => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.bumpMap?.dispose(); o.material.dispose(); } }); scene.remove(sets[k].g); delete sets[k]; };
+  const make = (k) => { if (sets[k]) return; const kept = Object.keys(sets); if (kept.length > 2) toss(kept[0]);   /* no more than three at a time are kept: each has its own pictures in it, and a phone has only so much room */
+    seed = 7 + Object.keys(SETS).indexOf(k) * 131; const g = new THREE.Group(); const shots = SETS[k][1](g); scene.add(g); sets[k] = { g, shots }; };
   const I = { key: null, scene, cam, t: 0, dur: 6, shot: null,
     // put a thing in front of the lens: which, which of its shots, and how long the slow push takes
     show(k, n = 0, dur = 6) {
       const S = SETS[k]; if (!S) return false;
-      if (!sets[k]) { const kept = Object.keys(sets); if (kept.length > 2) toss(kept[0]);   /* no more than three at a time are kept: each has its own pictures in it, and a phone has only so much room */
-        seed = 7 + Object.keys(SETS).indexOf(k) * 131; const g = new THREE.Group(); const shots = S[1](g); scene.add(g); sets[k] = { g, shots }; }
+      make(k);
       for (const q in sets) sets[q].g.visible = q === k;
       const day = S[0] === 'day'; scene.background = new THREE.Color(k === 'cairn' ? '#93a7a0' : day ? '#6d6a58' : '#0c0a09');
       key.color.set(day ? '#fff1d2' : '#ffd09a'); key.intensity = day ? 14 : 7.5; key.position.set(day ? -1.1 : -0.8, day ? 1.7 : 1.2, day ? 0.5 : 0.55); if (k === 'ridge' || k === 'lampring') { key.position.set(1.0, 0.8, -0.3); key.intensity *= 1.7; } if (k === 'glass') key.position.set(-0.7, 1.0, 1.3); if (k.startsWith('board')) { key.position.set(day ? -1.6 : 1.6, 1.9, 2.4); key.intensity *= 3.4; }
       key.target.position.set(0, k.startsWith('board') ? 0.6 : k === 'glass' ? 0.2 : 0, 0); key.angle = 0.75; sky.color.set(day ? '#e3e6e6' : '#8088a8'); sky.groundColor.set(day ? '#8a7a55' : '#3a2a1c'); sky.intensity = day ? 1.5 : 0.95;
       if (/^(needle|ranks|eyecloth)$/.test(k)) { key.position.set(-1.3, 1.5, 2.1); key.target.position.y = 0.35; key.intensity *= k === 'needle' ? 3.6 : 2.6; }   /* things that stand up */
       if (/cairns|^(drop|cache)$/.test(k)) { key.position.set(-1.7, 1.9, 1.9); key.intensity *= 5; sky.intensity = 1.3; }
+      if (S[0] === 'ring') {   /* the fourth ring at night: its lamps, and pale stone giving the light back. On the floor from above, on the wall from the front */
+        const low = /^(boots|knuckles)$/.test(k) || (k === 'aldane' && n) || (k === 'sorrel' && n === 1); key.color.set('#ffe9cc'); key.position.set(-1.2, low ? 1.6 : 1.7, low ? 1.5 : 2.0); key.target.position.set(0, low ? 0 : /aldane|sorrel/.test(k) ? 1.1 : 0.35, 0); key.intensity *= low ? 1.5 : 2.6; if (k === 'aldane' && n) key.intensity *= n === 2 ? 0.3 : 0.38; sky.color.set('#a9c4cc'); sky.groundColor.set('#6a5a48'); sky.intensity = k === 'aldane' && n ? 0.55 : 1.05; }
+      if (k === 'foundry') { key.position.set(-1.0, 1.5, 1.9); key.intensity *= 5; sky.intensity = 1.5; key.target.position.y = 0.2; } if (S[0] === 'night') { scene.background.set('#060812'); key.position.set(-0.6, 0.6, 2.4); key.color.set('#ffdcae'); key.intensity *= 2.2; key.target.position.y = 0.8; }
       if (S[0] === 'moon') { key.color.set('#a9bfe8'); key.intensity *= 0.85; sky.intensity *= 0.85; scene.background.set('#090b12'); }
-      I.base = key.intensity; I.lamp = !day && S[0] !== 'moon'; I.n = n; I.key = k; I.t = 0; I.dur = dur; I.shot = sets[k].shots[n] || sets[k].shots[0]; I.update(0); return true;
+      I.base = key.intensity; I.lamp = !day && !/moon|ring|night/.test(S[0]); I.n = n; I.key = k; I.t = 0; I.dur = dur; I.shot = sets[k].shots[n] || sets[k].shots[0]; I.update(0); return true;
     },
     hide() { I.key = null; },
+    warm(ks) { for (const k of ks) if (SETS[k]) { make(k); sets[k].g.visible = true; } },
     update(dt) {
-      if (!I.key) return; I.t += dt; const u = Math.min(1, I.t / I.dur), e = u * (2 - u), [a, b, l] = I.shot;
-      cam.position.set(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e); cam.lookAt(...l); sets[I.key].shots.live?.(I.t, I.dur, I.n);
+      if (!I.key) return; I.t += dt; const u = Math.min(1, I.t / I.dur), e = u * (2 - u), [a, b, l, m] = I.shot;
+      cam.position.set(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e); if (m) { const s = u * u * (3 - 2 * u); cam.lookAt(l[0] + (m[0] - l[0]) * s, l[1] + (m[1] - l[1]) * s, l[2] + (m[2] - l[2]) * s); }   /* a fourth: where the look ends */ else cam.lookAt(...l); sets[I.key].shots.live?.(I.t, I.dur, I.n);
       if (I.lamp) key.intensity = I.base * (1 + Math.sin(I.t * 9) * 0.035 + Math.sin(I.t * 23) * 0.02);
     },
     render(renderer, aspect) { cam.aspect = aspect; cam.fov = 2 * Math.atan(Math.max(0.3057, 0.45 / aspect)) / D;   /* held upright: as wide as it needs to be for the words on the thing to fit, and more of the ground above and below */ cam.setViewOffset(1000 * aspect, 1000, 0, 95, 1000 * aspect, 1000); renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam); },

@@ -671,7 +671,8 @@ function openAccounts(first, toBook = false) {
 G.accounts = () => openAccounts(false);
 G.welcome = () => openWelcome(true); G.audio = Audio;
 // the fourth ring as he remembers it, the landing behind the painted line, and the book (ringplay.js)
-const ringT = makeRing({ G, ui, input, Audio, wait: (s) => wait(s), save: () => saveLedger(G.ledger), note: (ctx, who, text) => bookNote(G.ledger, ctx, who, text) }); G.fourth = ringT;
+const ringT = makeRing({ G, ui, input, Audio, wait: (s) => wait(s), save: () => saveLedger(G.ledger), note: (ctx, who, text) => bookNote(G.ledger, ctx, who, text),
+  near: { get I() { return G.ins || (G.ins = makeInserts({ shadows: !P.noShadow })); }, show(k, n, d) { if (/manifest|sorrel/.test(k) && !this.is(k, n)) Audio.play('page'); this.I.show(k, n, d); }, is: (k, n) => G.ins?.key === k && G.ins.n === n, hide: () => G.ins?.hide(), drop: () => G.ins?.drop(), warm(ks) { this.I.warm(ks); renderer.compile(this.I.scene, this.I.cam); } } }); G.fourth = ringT;
 // he has stopped by something in the room: the ledger, or a thing that opens a memory from before
 function hubAct(spot) {
   if (!spot || G.mode !== 'hub' || G.bookOpen) return;
@@ -3672,7 +3673,7 @@ function loop(now) {
     }
     if (G.mode === 'hub' && input.mode !== ui.mode) { ui.mode = input.mode; if (!G.bookOpen) { if (!G.hub.inLand) ui.desk(true); } else { const i = ui.bookI, at = G.bookAt; openBook(); G.bookAt = at; ui.bookSel(i); } }
     G.hub.update(dt);
-    renderer.render(G.hub.scene, G.hub.camera);
+    if (G.ins?.key) { G.ins.update(dt); G.ins.render(renderer, innerWidth / innerHeight); } else renderer.render(G.hub.scene, G.hub.camera);
     return;
   }
   if (!G.kael) return;   // the cast is still being built (dev start modes): nothing of the valley to draw yet

@@ -338,5 +338,31 @@ export const PLAY = {
   // ---- what is there after
   'The shutter is down.': { cam: kc(40, 2.2, 0.08), look: 'lamp 1.4:floor', f: 'mask 1.6:grief' },
 };
+// ---- what he is looking at, close to, for part of a line, and then his face again: [set, shot, from, to], the last two as
+// parts of the line's length (world/ringclose.js). OURS: which words are shown, and for how long
+export const NEAR = {
+  'The sky. It goes up and does not stop.': [['sky', 0, 0, 0.5]],
+  'I can look at it now for the length of a count.': [['sky', 0, 0.1, 0.55]],
+  'I looked at it for the whole of a count.': [['sky', 0, 0.12, 0.62]],
+  'A gilt plate under the bell.': [['bellplate', 0, 0, 0.86]],
+  'I looked. The older one had put': [['knuckles', 0, 0.14, 0.72]],
+  'I bowed. A boy in House colours': [['boots', 0, 0.68, 1]],
+  'She wrapped it in a page off a dock manifest.': [['manifest', 0, 0.24, 0.74]],
+  'She put a stalk of something in with it': [['manifest', 1, 0, 0.58]],
+  'DRAY, K. ENGINEER. EAST MANIFOLD.': [['dray', 0, 0, 0.36], ['dray', 1, 0.52, 1]],
+  'The riser runs up the wall beside the door.': [['riser', 0, 0.3, 1]],
+  'The paint is worn off the riser beside her door at the height of a hand. There is a second': [['riser', 1, 0, 0.8]],
+  'The paint is worn off the riser beside her door at the height of a hand. I have never': [['riser', 0, 0, 0.46]],
+  'ALDANE, M. SECOND CLERK.': [['aldane', 0, 0, 0.28], ['aldane', 1, 0.28, 0.74]],
+  'ALDANE, M. Her lamp is out.': [['aldane', 2, 0, 0.7]],
+  'SORREL, E. CLERK OF THE COUNT. Somebody has pushed': [['sorrel', 0, 0, 0.34], ['sorrel', 1, 0.42, 1]],
+  "SORREL, E. CLERK OF THE COUNT. A dead boy's name": [['sorrel', 0, 0, 0.6]],
+  'SORREL, E. The door was not quite shut.': [['sorrel', 2, 0, 0.66]],
+  'Nothing had been taken. On the desk lay my gloves': [['gloves', 0, 0.24, 1]],
+  'That night I stepped over it.': [['boots', 1, 0, 0.88]],
+  'The Spire breathes through valves like anybody.': [['foundry', 0, 0.24, 0.62], ['foundry', 1, 0.62, 1]],
+  'Nine hundred steps down the outside of the Spire': [['down', 0, 0, 0.64]],
+};
+const NKEYS = Object.keys(NEAR); export const nearOf = (text) => { const k = text && NKEYS.find(k => text.startsWith(k)); return k ? NEAR[k] : null; };
 const KEYS = Object.keys(PLAY).sort((a, b) => b.length - a.length);
 export const playOf = (who, text) => { const w = `${who || ''}|${text}`; const k = KEYS.find(k => text.startsWith(k) || w.startsWith(k)); return k ? PLAY[k] : null; };

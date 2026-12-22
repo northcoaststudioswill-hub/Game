@@ -2,7 +2,7 @@
 // line, and the three things done with the hands. OURS: the count at the pipe, calling the wheel, and how the
 // book is laid out on the screen. The words are canon's.
 import { Voice } from './voice.js';
-import { RING, SERVICE, BOOK, ERAS, FINDS, NOTICED_MAX, NOTICED_START, playOf } from './ring.js';
+import { RING, SERVICE, BOOK, ERAS, FINDS, NOTICED_MAX, NOTICED_START, playOf, nearOf } from './ring.js';
 
 const WHO = { 'A clerk of the fourth ring': 'clerk4', Sable: 'sable', 'Kestrel Dray': 'kestrel', 'A valve hand': 'svc1', 'A woman with plates': 'svc2', 'A lamp trimmer': 'svc3' };
 // where they are on the landing (OURS): the valve hand side-on to the wall with a palm on the next pipe along; the woman coming
@@ -27,7 +27,7 @@ export function ringTally(L) {
 }
 export const ringDone = (L, id) => (ringState(L).v[id] || 0) >= RING[id].visits.length;
 
-export function makeRing({ G, ui, input, Audio, wait, save, note }) {
+export function makeRing({ G, ui, input, Audio, wait, save, note, near }) {
   const hub = () => G.hub, st = () => ringState(G.ledger);
   const T = { tap: false, busy: false, key: null, auto: false };
   // ---- the meter: what the ring has noticed (canon's NOTICED, 0 to 6)
@@ -53,7 +53,7 @@ export function makeRing({ G, ui, input, Audio, wait, save, note }) {
     const v = st().noticed; chip.innerHTML = `NOTICED ${Array.from({ length: NOTICED_MAX }, (_, i) => `<i class="${i < v ? 'on' : ''}"></i>`).join('')}${typeof show === 'string' ? `<span class="era">${show}</span>` : ''}`;
   };
   // a small thing that happens partway through a line; pressed past, it happens at the end of it
-  const props = []; const later = (s, fn) => props.push({ at: G.t + s, fn }), runProps = (all) => { for (let i = props.length - 1; i >= 0; i--) if (all || G.t >= props[i].at) props.splice(i, 1)[0].fn(); };
+  const props = []; const later = (s, fn, pic) => props.push({ at: G.t + s, fn, pic }), runProps = (all) => { for (let i = props.length - 1; i >= 0; i--) if (all || G.t >= props[i].at) { const p = props.splice(i, 1)[0]; if (!all || !p.pic) p.fn(); } };   // a picture not yet come to is let go
   // ---- a line at a time; a press goes on
   const line = async (who, text) => {
     const id = WHO[who] || (who === 'A porter' ? (hub().who('porter1')?.on ? 'porter1' : 'porter2') : null);
@@ -67,8 +67,9 @@ export function makeRing({ G, ui, input, Audio, wait, save, note }) {
     if (A?.bare != null) later(A.bare, () => H.ungloved(true)); if (A?.glove != null) later(A.glove, () => { H.ungloved(false); H.palm(false); });
     ui.sub(who, text); Audio.play('line'); T.tap = false; note?.(T.ctx, who, text);
     const t0 = G.t, dur = Math.max(Math.min(11, Math.max(2.8, 1.2 + text.length * 0.06)), Voice.len(who, text) + 0.6);
+    for (const [k, n, a, b] of nearOf(text) || []) { if (a) later(a * dur, () => near.show(k, n, (b - a) * dur), true); else near.show(k, n, b * dur); if (b < 1) later(b * dur, () => { if (near.is(k, n)) near.hide(); }, true); }
     await new Promise(res => { const k = () => { runProps(false); named(); return (T.tap && G.t - t0 > 0.35) || (T.auto && G.t - t0 > 0.1) || (G.t - t0 > dur && (G.t - t0 > dur + 4 || !Voice.busy())) ? res() : setTimeout(k, 30); }; k(); });   // his recording may start late (its bundle loading): the line waits for it
-    runProps(true); ui.sub(null); hub().speak(null); await wait(0.1);
+    runProps(true); near.hide(); ui.sub(null); hub().speak(null); await wait(0.1);
   };
   const choose = (opts) => new Promise(res => { G.mode = 'ringchoice'; ui.mode = input.mode;
     ui.choice('THE FOURTH RING', 'What he did.', opts.map(o => ({ name: o.t, line: null, text: '' })), (i) => { G.mode = 'ring'; res(opts[i]); });
@@ -94,8 +95,10 @@ export function makeRing({ G, ui, input, Audio, wait, save, note }) {
       else if (L.do === 'valve') await valve();
     }
   }
+  // the pictures a visit will want, made while the screen is dark
+  const ahead = (ls) => { const ks = new Set(), go = (a) => { for (const l of a || []) { if (Array.isArray(l)) for (const q of nearOf(l[1]) || []) ks.add(q[0]); else if (l.choice) l.choice.forEach(o => go(o.then)); } }; go(ls); if (ks.size) near.warm([...ks].slice(0, 3)); };
   const begin = () => { G.mode = 'ring'; T.busy = true; hub().stop(); ui.desk(false); ui.hubPrompt(null); input.showTouch(false); };
-  const end = () => { T.busy = false; T.era = null; T.named = 0; T.wide = false; meter(false); ui.sub(null); hub().talk(null); hub().rest(); save(); G.mode = 'hub'; G.hubT = G.t; if (!hub().inLand) ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || matchMedia('(pointer: coarse)').matches), true); };
+  const end = () => { T.busy = false; near.drop(); T.era = null; T.named = 0; T.wide = false; meter(false); ui.sub(null); hub().talk(null); hub().rest(); save(); G.mode = 'hub'; G.hubT = G.t; if (!hub().inLand) ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || matchMedia('(pointer: coarse)').matches), true); };
 
   // ---- a thing on the ring: the next night it has not yet given
   async function scene(spot) {
@@ -109,8 +112,9 @@ export function makeRing({ G, ui, input, Audio, wait, save, note }) {
     }
     const v = def.visits[n], lines = typeof v.lines === 'function' ? v.lines(R.flags, R.noticed) : v.lines, cast = v.cast || [];
     T.era = ERAS[v.era];
+    if (!cast.length) ahead(lines);
     if (cast.length) {
-      ui.setVeil(true); await wait(0.5);
+      ui.setVeil(true); await wait(0.5); ahead(lines);
       H.place(spot.at[0], spot.at[1]); await H.cast(cast, spot.at); if (spot.ring === 'stall') H.stall(true);   // he stands on the spot, so nobody is cast into him
       if (v.at) { H.place(spot.at[0] + v.at[0], spot.at[1] + v.at[1]); H.face(v.at[2] * Math.PI / 180); } else if (!v.front) H.faceTo(cast[0].who);
       T.org = v.at ? [spot.at[0] + v.at[0], spot.at[1] + v.at[1]] : spot.at;
@@ -131,7 +135,7 @@ export function makeRing({ G, ui, input, Audio, wait, save, note }) {
     T.ctx = { key: `svc/${k}`, kind: 'spot', label: spot.label, where: 'Behind the painted line' };
     begin();
     if (k === 'enter') {
-      T.era = 'Behind the painted line'; ui.setVeil(true); await wait(0.6);
+      T.era = 'Behind the painted line'; ui.setVeil(true); await wait(0.6); ahead(SERVICE.open);
       H.go('land'); await H.cast(SVC_CAST(H), [0, 0]); H.wheel(0, -0.9); { const p = H.clerk.root.position; T.org = [p.x, p.z]; H.begin(T.org); }
       ui.card(SERVICE.title, SERVICE.sub, 2.4); await wait(1.2); ui.setVeil(false); await wait(1.0);
       await say(SERVICE.open); R.svc.heard = 0; R.svc.said = {};
@@ -142,7 +146,7 @@ export function makeRing({ G, ui, input, Audio, wait, save, note }) {
       ui.setVeil(true); await wait(0.6); H.castClear(); H.go('ring'); ui.setVeil(false);
       return end();
     }
-    const d = SERVICE[k], said = R.svc.said || (R.svc.said = {});
+    ahead(SERVICE[k].first); const d = SERVICE[k], said = R.svc.said || (R.svc.said = {});
     T.org = spot.at; H.begin(spot.at); if (SVC_WHO[k]) H.place(spot.at[0] - (k === 'trimmer' ? 0.62 : 0), spot.at[1]); H.face(spot.face);
     if (k === 'wheel' || k === 'plates') H.faceTo(SVC_WHO[k]);
     await say(said[k] && d.again ? d.again : said[k] ? d.first.filter(Array.isArray).slice(-1) : d.first);
