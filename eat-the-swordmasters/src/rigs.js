@@ -1164,7 +1164,7 @@ class Lamp extends Foe {
   constructor(s) {
     super(s, 1);
     this.R = 1.0;
-    const cl = this.m(0x2c1a6b, { shade: 0x120838, rim: 0xffb84d, side: THREE.DoubleSide });
+    const cl = this.m(0x4b35b4, { shade: 0x20135e, rim: 0xffb84d, side: THREE.DoubleSide });
     this.bd = this.add(
       lathe(
         [
@@ -1238,9 +1238,12 @@ class First {
   constructor(s) {
     this.q = new Squid(s, {
       size: 1.45,
-      c: { skin: 0xf3e6d2, deep: 0x9c7fb0, tip: 0xff2f4e, eye: 0xff2f4e, cloth: 0x1c0a26, blade: 0xffe0d8 },
+      c: { skin: 0xf0d3bd, deep: 0x8a5a9a, tip: 0xff2f4e, eye: 0xff2f4e, cloth: 0x1c0a26, blade: 0xffe0d8, glow: 0xff5a6a },
       rim: 0xffffff,
+      a: 0.8,
     });
+    // it has been doing this for longer than you have
+    [0xb01c3c, 0x5b2a9d, 0xb01c3c].forEach((c) => this.q.goo.put(SHAPE.blade, c, 0.26, 0));
     ['reed', 'abbot', 'thread', 'lamp'].forEach((k) => this.q.mutate(k));
     this.q.setBlade && 0;
     this.o = {};
@@ -1275,7 +1278,7 @@ class Clam extends Foe {
   constructor(s) {
     super(s);
     this.R = 0.8;
-    const m = this.m(0x7b5cff, { shade: 0x35208f, rim: 0xd9ccff, gloss: 0.95 });
+    const m = this.m(0x2f9a6a, { shade: 0x0f4a52, rim: 0xc8ffd8, gloss: 0.95 });
     const half = () => {
       const g = ball(0.72, 22, 10),
         p = g.attributes.position;
@@ -2415,7 +2418,7 @@ export const INKCOL = {
   shell: 0xf7a59b,
   eel: 0xff4f8b,
   bell: 0xffc21f,
-  clam: 0x7b5cff,
+  clam: 0x2f9a6a, // not your own purple
   urchin: 0xff5fa8,
   nurse: 0xff7fb4,
   cook: 0xffc93d,

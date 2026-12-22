@@ -1330,7 +1330,7 @@ const DEEP = [
   },
   {
     // something enormous came down here, and was given a light
-    pal: { fog: 0x14586a, floor: 0x35969a, line: 0x47b7b1 },
+    pal: { fog: 0x14586a, floor: 0x1b6a78, line: 0x47b7b1 },
     wx: 'ash',
     wxc: 0xcfeee2,
     fg: 'lamp',

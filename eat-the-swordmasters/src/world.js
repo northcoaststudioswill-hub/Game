@@ -58,8 +58,8 @@ export const PAL = {
     prop2: 0xff7fb4,
   },
   deep: {
-    floor: 0x2f8f93,
-    line: 0x3fb0ab,
+    floor: 0x1b6c7a, // dark enough that everything pink still shows on it for people who see pink and teal as one
+    line: 0x268590,
     edge: 0x0e3f55,
     water: 0x0a2c48,
     wave: 0x1a5a74,
@@ -437,6 +437,11 @@ export class World {
     G.uShCol.value.set(P.sh);
     G.uOut.value.set(P.out);
     G.uUnder.value.set(P.floor);
+    // on a dark floor the edge of a mark is pale, and you are a lighter purple
+    const f = G.uUnder.value,
+      dark = f.r * 0.3 + f.g * 0.59 + f.b * 0.11 < 0.45;
+    G.uEdge.value.set(dark ? 0xfff4dc : 0x1a0d2b);
+    G.uLift.value = dark ? 1 : 0;
     this.scene.background = C(P.fog);
     this.phaseTo = WPH.value = 0;
     FLOCK.uFly.value = 99;

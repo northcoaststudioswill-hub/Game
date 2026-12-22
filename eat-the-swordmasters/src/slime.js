@@ -57,7 +57,7 @@ void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(mode
 vP=(uHi*vec4(position,1.)).xyz;vR=-(mat3(uHi)*vV);vV=normalize(vV);gl_Position=projectionMatrix*viewMatrix*w;}`;
 // Light goes in at the top left and comes out at the far side, so: a hard white wet mark, the body, a band of shade, and a glow where
 // the light leaves. The middle is a window: what is behind you shows through it, and what is inside you floats in it.
-const FRAG = `uniform vec3 uDeep,uGlowC,uRim,uFog,uL,uUnder;uniform float uFlash,uDot,uA,uT,uOpen;uniform vec4 uSil;uniform vec4 uSee[2];
+const FRAG = `uniform vec3 uDeep,uGlowC,uRim,uFog,uL,uUnder;uniform float uLift,uFlash,uDot,uA,uT,uOpen;uniform vec4 uSil;uniform vec4 uSee[2];
 uniform vec4 uIt[${ITEMS}],uIc[${ITEMS}];uniform float uIr[${ITEMS}];
 varying vec3 vN,vV,vW,vC,vP,vR;flat varying float vK;
 vec4 thing(float k,vec2 p,vec3 c){float l=length(p);vec3 D=c*uDeep*.55;
@@ -72,7 +72,7 @@ if(uOpen>.5){vec2 g0=mat2(.7071,.7071,-.7071,.7071)*gl_FragCoord.xy/uDot;float d
 vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;n=normalize(n+.07*sin(vW.yzx*7.+vec3(uT*2.1,uT*1.7,-uT*2.4)));
 float d=dot(n,uL),f=1.-max(dot(n,vV),0.);
 vec2 g=mat2(.7071,.7071,-.7071,.7071)*gl_FragCoord.xy/uDot;float dt=length(fract(g)-.5);
-vec3 b=vC,sh=vC*uDeep;
+vec3 b=vC+uLift*vec3(.13,.2,.11),sh=b*uDeep;
 float lit=smoothstep(-.05,.05,d-.02+(.42-dt)*.5);
 vec3 c=mix(sh,b,lit);
 float out1=dot(n,vec3(.80,-.30,.52));
@@ -210,6 +210,7 @@ export class Goo {
       uSil: G.uSil,
       uSee: G.uSee,
       uUnder: G.uUnder,
+      uLift: G.uLift,
     };
     this.mat = new THREE.ShaderMaterial({ transparent: true, uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG });
     const mk = (m, r) => {
