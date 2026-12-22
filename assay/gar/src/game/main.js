@@ -28,7 +28,7 @@ import { Animator } from '../anim/animator.js';
 import { runPose } from '../anim/moves.js';
 import { Cape } from '../anim/cloth.js';
 import { buildHub } from './hub.js';
-import { makeInserts } from '../world/inserts.js';
+import { makeInserts, loaf } from '../world/inserts.js';
 import { CARRIED } from './glimpse.js';
 import { makeRecall, posesFor, BEFORE_MEMORIES } from './recall.js';
 import { BOSSES, PART2 } from './bosses.js';
@@ -917,10 +917,12 @@ async function enterRoom(i, resumed = false) {
   if (run.rooms[i].doors) {
     ui.strip(run);
     await wait(0.45);   // a beat, so the last choice is not carried into this one
+    G.rise?.();
     const pick = await choose('THE NEXT DAY', 'Two ways the war can go. He remembers one of them.', run.rooms[i].doors.map(doorCard), (k) => preview(run.rooms[i].doors[k]), 'stage');
     G.preview = null;
     run.rooms[i] = pick.room;
   }
+  G.rise?.();
   // written down at the start of every day: a run shut here, or a tab closed, is taken up again from this day
   run.secs = G.t - run.started; checkpoint(G.ledger, run, { hp: K.hp, max: K.maxHp });
   if (Q.get('arena') && run.rooms[i].kind === 'fight' && ARENAS[Q.get('arena')]) run.rooms[i].arena = Q.get('arena');   /* dev: ?arena=bend */
@@ -1059,20 +1061,55 @@ async function aftermath(R, A) {
   await wait(1.9);
   ui.tally(null); G.mode = 'cine';
 }
-// bread and water: he goes down on one knee where he stands, and it comes back into him
+// Bread and water, where the day left him (OURS: staging; not a word of his). He sits down in the grass with the blade beside him, pulls
+// a camp roll in two, eats, and drinks; the clerk's slip fills in as it goes into him. Never the half loaf: that one he does not eat.
+let MEAL = null;
+function mealThings(K) {
+  if (!MEAL) {
+    const half = () => { const g = loaf(0.7), o = new THREE.Group(); g.children[0].material = g.children[0].material.clone(); g.children[0].material.color.set('#a47c4c'); g.traverse(m => { m.castShadow = false; }); o.add(g); return o; }, tin = new THREE.MeshStandardMaterial({ color: '#8f9296', metalness: 0.65, roughness: 0.42 }), fl = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.13, 18), tin); b.scale.z = 0.52; fl.add(b); const nk = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.03, 12), tin); nk.position.y = 0.078; fl.add(nk);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.0512, 0.0512, 0.022, 18, 1, true), new THREE.MeshStandardMaterial({ color: '#4b3222', roughness: 0.85 })); st.scale.z = 0.54; fl.add(st);
+    MEAL = { a: half(), b: half(), fl }; MEAL.a.rotation.y = -Math.PI / 2; MEAL.b.rotation.y = Math.PI / 2;   /* the torn sides to each other */
+  }
+  return MEAL;
+}
+// somewhere near him to sit: out of the water, off the bodies, clear of the trees and walls
+function dryPlace(K) {
+  const A = G.world.arena, ok = (x, z) => { const h = G.world.height(x, z); let s = 0; for (const [a, b] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) s = Math.max(s, Math.abs(G.world.height(x + a, z + b) - h)); if (s > 0.16) return false;
+    if (!dry(x, z, 0.85)) return false; if (A && Math.hypot((x - A.x) / ((A.rx || A.r) - 0.6), (z - A.z) / ((A.rz || A.r) - 0.6)) > 1) return false;
+    for (const f of [...G.foes, ...G.allies]) if (f.c.root.visible && Math.hypot(f.pos.x - x, f.pos.z - z) < 1.7) return false; return true; };
+  for (let r = 0; r < 8; r += 0.7) for (let i = 0; i < (r ? 12 : 1); i++) { const x = K.pos.x + Math.sin(i / 12 * 6.283) * r, z = K.pos.z + Math.cos(i / 12 * 6.283) * r; if (ok(x, z)) return [x, z]; }
+  return [K.pos.x, K.pos.z];
+}
 async function bread(frac, sub) {
-  const K = G.kael, from = K.hp / K.maxHp;
-  G.mode = 'intro'; K.guarding = false; K.atEase = false; K.action = null; K.state = 'idle'; K.anim.stop(0.12); K.kneel = true; K.move.set(0, 0);
-  await wait(0.45);
-  { const fw = K.forward(), sd = new THREE.Vector3(fw.z, 0, -fw.x), gy = G.world.height(K.pos.x, K.pos.z);
-    const at = (d, sx, h) => K.pos.clone().addScaledVector(fw, d).addScaledVector(sd, sx).setY(gy + h).toArray();
-    const look = K.pos.clone().addScaledVector(sd, 0.75).setY(gy + 0.85).toArray();   /* him kneeling on the left, the slip on the right */
-    G.cam.cut([at(2.9, 1.6, 1.35), look], [at(2.4, 1.2, 1.15), look], 3.4); }
-  Audio.play('water');
-  const hp0 = Math.round(K.hp); K.hp = Math.min(K.maxHp, K.hp + K.maxHp * frac);
-  ui.tally({ title: 'BREAD AND WATER', day: `Day ${dayWord(G.room?.day || 0)}`, place: sub, rows: [['Health', `${hp0} → ${Math.round(K.hp)}`]], bar: [from, K.hp / K.maxHp], seal: false });
-  await wait(2.8);
-  ui.tally(null); K.kneel = false; G.mode = 'cine';
+  const K = G.kael, from = K.hp / K.maxHp, M = mealThings(K);
+  G.mode = 'intro'; K.guarding = false; K.atEase = false; K.action = null; K.state = 'idle'; K.anim.stop(0.01); K.move.set(0, 0); K.vel.set(0, 0, 0); K.kneel = false;
+  { const [x, z] = dryPlace(K); K.pos.set(x, K.pos.y, z); K.place(); } K.pose = 'bread'; K.anim.altRate = 5; K.anim.force = true; K.anim.replant(); K.anim.cape?.teleport(); cue(K, { face: 'mask', look: null });
+  const fw = K.forward(), sd = new THREE.Vector3(fw.z, 0, -fw.x), gy = G.world.height(K.pos.x, K.pos.z), at = (d, sx, h) => K.pos.clone().addScaledVector(fw, d).addScaledVector(sd, sx).setY(gy + h).toArray();
+  tread(K.pos.x + fw.x * 0.3, K.pos.z + fw.z * 0.3, 1.1, 1, 0.2); { const p = at(0.35, -0.62, 0); layBlade(K, p[0], p[2], K.facing + 0.5); }
+  const S = K.c.sockets; S.gripR.add(M.a); S.gripL.add(M.b); M.a.visible = M.b.visible = true; M.fl.visible = false; S.gripR.add(M.fl); M.a.position.set(0, 0, 0); M.b.position.set(0, 0, 0);
+  // whoever stood with him sits down too
+  const sat = []; for (const f of G.allies) if (f.alive() && f.c.root.visible && f.state !== 'down') { f.move.set(0, 0); f.guarding = false; f.sit = true; f.anim.force = true; sat.push(f); }
+  const hp0 = Math.round(K.hp), hp1 = Math.min(K.maxHp, K.hp + K.maxHp * frac), face = (o) => cue(K, o);
+  try {
+    // the roll in both hands, and pulled apart
+    { const l = at(0.2, 0.06, 0.74); G.cam.cut([at(1.95, 0.95, 0.92), l], [at(1.65, 0.8, 0.88), l], 2.6); }
+    await wait(0.8); K.pose = 'breadTear'; Audio.play('page', 0.6);
+    { const p = S.gripR.getWorldPosition(new THREE.Vector3()).add(S.gripL.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5); G.fx.dust(p, 3, [0.78, 0.6, 0.36]); }
+    await wait(0.75); K.pose = 'breadBite'; await wait(0.55);
+    // close: he has not eaten since the morning
+    { const h = head(K), c = h.clone().addScaledVector(fw, 0.92).addScaledVector(sd, -0.5).setY(h.y - 0.05), l = h.clone().addScaledVector(fw, 0.06).setY(h.y - 0.1).toArray(); G.cam.cut([c.toArray(), l], [c.clone().addScaledVector(fw, -0.1).toArray(), l], 2.4); }
+    face({ face: 'shut' }); await wait(0.45); K.pose = 'breadChew'; G.talker = { f: K, until: G.t + 1.35 }; await wait(0.7); face({ face: 'mask' }); await wait(0.75);
+    // and the flask: from low, the sky over him; him on the left of it and the slip on the right, filling in as it goes into him
+    K.hp = hp1; M.a.visible = false; M.fl.visible = true; K.pose = 'drink'; Audio.play('water');
+    { const l = at(0, 0.62, 0.72); G.cam.cut([at(2.2, 1.15, 0.5), l], [at(2.05, 1.0, 0.54), l], 3.2); }
+    ui.tally({ title: 'BREAD AND WATER', day: `Day ${dayWord(G.room?.day || 0)}`, place: sub, rows: [['Health', `${hp0} → ${Math.round(hp1)}`]], bar: [from, hp1 / K.maxHp], seal: false });
+    face({ face: 'shut' }); await wait(1.5); K.pose = 'breadChew'; face({ face: 'set' }); await wait(1.1);
+  } finally {
+    K.hp = hp1; ui.tally(null); G.mode = 'cine';
+    // he is left sitting there until the next day takes him up
+    G.rise = () => { G.rise = null; for (const k of ['a', 'b', 'fl']) M[k].removeFromParent(); mend(K); cue(K, null); K.pose = null; K.anim.altRate = 0; K.anim.force = true; for (const f of sat) { f.sit = false; f.anim.force = true; } };
+  }
 }
 // a memory comes back: in on his face, the colour going to the colour of before, then the slips
 async function remembers(opts) {
@@ -1080,7 +1117,8 @@ async function remembers(opts) {
   G.mode = 'intro'; ui.grade('before'); Audio.play('remember');
   G.cam.cut(closeUp(K, 2.3, 0.75, 0.06), closeUp(K, 1.15, 0.3, 0.02), 4.5);
   await wait(1.4);
-  const m = await choose('A MEMORY COMES BACK', 'Carry one into the days that are left.', opts);
+  // while he is over a slip, what it is of is there behind it, faintly (OURS)
+  const m = await choose('A MEMORY COMES BACK', 'Carry one into the days that are left.', opts, (i) => { ui.forget(); const p = CARRIED[opts[i]?.id]; if (p) ui.glimpse(p, 90, 8, 'lit'); });
   ui.grade(g0);
   return m;
 }
@@ -2719,6 +2757,7 @@ async function fordRoom() {
 }
 // close the memory and write it down; then he is back at the desk
 function endRun(result) {
+  G.rise?.();
   const run = G.run; if (!run) return; vq.length = 0; vBusy = 0;
   campDone(); delete G.ledger.cont;   /* closed: nothing left open to take up */
   let room = run.rooms[Math.max(0, Math.min(run.i, run.rooms.length - 1))]; if (room.doors) room = room.doors[0];
@@ -3705,7 +3744,7 @@ G.renderer = renderer; G.scene = scene;
 // the graphics card can drop the page (memory, a tab in the background): say so instead of freezing on a black screen
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); let d = document.getElementById('gllost'); if (!d) { d = document.body.appendChild(document.createElement('div')); d.id = 'gllost'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;padding:12px 16px;background:#5a1a12;color:#f2ead6;font:14px/1.5 monospace;z-index:999;text-align:center'; } d.textContent = 'The graphics were lost (the device ran short of memory). Waiting for them to come back; if they do not, reload the page. Progress is saved.'; });
 renderer.domElement.addEventListener('webglcontextrestored', () => document.getElementById('gllost')?.remove());
-G.dev = { LOD, closeUp, muster, ranks: () => RANKS, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
+G.dev = { bread, remembers, offer: () => offer(G.run, G.ledger), LOD, closeUp, muster, ranks: () => RANKS, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
 G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); putDown(f, null); } } };
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
 G.bot = !!Q.get('bot');

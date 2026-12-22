@@ -44,16 +44,17 @@ export function layout(def) {
     // fingers: four along the hand direction, thumb in front
     const hx = dx, hy = dy;
     const knuck = [wr[0] + hx * hand * 0.95, wr[1] + hy * hand * 0.95, wr[2]];
-    const spread = [-0.018, -0.006, 0.006, 0.017].map(v => v * H / 1.8);
+    // the first finger on the thumb's side, a gap between each and its neighbour, and a little fan to them: they were closer than they were thick
+    const spread = [0.0262, 0.0088, -0.0086, -0.0252].map(v => v * H / 1.8 * (b.hand ?? 1)), fan = [0.05, 0.012, -0.022, -0.07], back = [0.03, 0, 0.012, 0.07];
     const flen = [0.95, 1.05, 1.0, 0.8];
     ['I', 'M', 'R', 'P'].forEach((f, i) => {
       // spread across the hand's width, which is the z axis in the A-pose
-      const base = [knuck[0], knuck[1], knuck[2] - spread[i] * 1.0 * -1];
-      const seg = [0.024, 0.017, 0.014].map(v => v * H / 1.8 * flen[i] * (b.hand ?? 1));
+      const base = [knuck[0] - hx * hand * back[i], knuck[1] - hy * hand * back[i], knuck[2] + spread[i]];
+      const seg = [0.0262, 0.0188, 0.0152].map(v => v * H / 1.8 * flen[i] * (b.hand ?? 1));
       let p = base;
       for (let n = 0; n < 3; n++) {
         J[`f${f}${n}${s}`] = p;
-        p = [p[0] + hx * seg[n], p[1] + hy * seg[n], p[2]];
+        p = [p[0] + hx * seg[n], p[1] + hy * seg[n], p[2] + fan[i] * seg[n]];
       }
       J[`f${f}tip${s}`] = p;
     });

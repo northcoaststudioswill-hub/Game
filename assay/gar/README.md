@@ -558,6 +558,20 @@ The mobile tier does a few things a desktop does not:
 - **The count at the end of an ordinary day.** The camera pulls back by whichever way has no tree in it.
 
 
+### Bread, memories, and hands
+
+No words changed. The staging below is OURS.
+
+- **Bread and water (`bread` in `main.js`).** He sits down where the day left him, somewhere dry and clear of the bodies, with the blade laid
+  beside him. He pulls a camp roll in two, eats, and drinks from a tin flask; the clerk's slip comes up as he drinks. Whoever stood
+  with him sits down too. It is a plain roll, never Dorian's half loaf: that one he does not eat. `G.rise()` puts everything back
+  and is called when the next day starts or the run ends.
+- **A memory comes back (`remembers`).** The memory a slip is about shows behind the slips while he is over it. The ones with no
+  picture (the half loaf among them) leave him standing there.
+- **Hands (`handSculpt` in `anatomy.js`, `skeleton.js`).** The fingers were set closer than they were thick, so every open hand was a
+  paddle, and the first finger was on the wrong side, away from the thumb. Each finger is its own now, the palm is built out to the knuckles, and in
+  `rig.js` an open hand comes apart a little (`fanR`/`fanL` on a pose to set it by hand). A fist is as it was.
+
 ### Less work for the same picture
 Measured at phone quality; nothing here is meant to be seen.
 

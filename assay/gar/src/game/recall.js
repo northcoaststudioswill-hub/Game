@@ -156,7 +156,7 @@ export function handsFor(c, st) {
     // both hands on a wheel over his head, and the weight on it
     wheel: g({ R: h('R', [0.17, 0.62, 0.42], [-0.3, 0.8, 0.5], [0, -0.3, 1]), L: h('L', [0.17, 0.58, 0.42], [-0.3, 0.8, 0.5], [0, -0.3, 1]), gripR: 0.85, gripL: 0.85, spine: lean(7), head: add(st.head, [-8, 0, 0]) }),
     // the back of the hand turned out, for the ring on it to be seen
-    ring: g({ R: h('R', [0.17, 0.1, 0.26], [0.05, 1, 0.05], [0.2, 0, -1], [0.7, -0.6, 0]), gripR: 0.1, spine: lean(-2), head: add(st.head, [-3, 0, 0]) }),
+    ring: g({ R: h('R', [0.17, 0.09, 0.27], [0.05, 0.9, 0.42], [0.2, 0.42, -0.9], [0.7, -0.6, 0]), gripR: 0.06, fanR: 1.15, spine: lean(-2), head: add(st.head, [-3, 0, 0]) }),
     collar: g({ R: h('R', [0.05, -0.02, 0.34], [-0.2, 0.25, 1], [-0.5, -0.8, 0]), L: h('L', [0.07, -0.05, 0.34], [-0.2, 0.2, 1], [-0.5, -0.8, 0]), gripR: 0.8, gripL: 0.8, spine: lean(4) }),
     // ---- Kael before: loose, one hand doing the talking
     offer: g({ R: h('R', [0.1, -0.2, 0.42], [-0.05, 0.05, 1], [-0.1, 1, 0]), gripR: 0.42 }),
@@ -348,7 +348,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o }), box = (w, h, d, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w * u, h * u, d * u), m); b.castShadow = true; return b; };
     const Jd = (a, b, k) => [0, 1, 2].map(i => (J[b][i] - J[a][i]) * k), out = (sd, k) => { const n = palmOf(c, sd); return n.multiplyScalar(k * u); };
     if (key === 'seren') {
-      const w = washer(0.0152 * u), d = V(Jd('fR0R', 'fR1R', 1)).normalize(); w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d);
+      const w = washer(0.0128 * u), d = V(Jd('fR0R', 'fR1R', 1)).normalize(); w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d);
       put('ring', 'fR0R', w, Jd('fR0R', 'fR1R', 0.5));
       // the brush: held like a pencil, the tip still wet with yellow
       const b = new THREE.Group(), st = new THREE.Mesh(new THREE.CylinderGeometry(0.004 * u, 0.005 * u, 0.2 * u, 6), std('#6a4a2c')), tip = new THREE.Mesh(new THREE.ConeGeometry(0.009 * u, 0.034 * u, 7), std('#f2c040', { emissive: '#6a4400' }));
@@ -752,7 +752,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       look('celestine', 'seren'); actors.celestine.face = 'mask'; cu('celestine', { to: 'seren', size: 0.5 }); await wait(1.1); look('seren', 'kael'); actors.seren.face = 'warm';
       // the back of her hand to the fire, and the brass on it
       gest('seren', 'ring', 0.4); shot([0.5, 1.6, -1.2], [-0.08, 1.52, -2.85], 0, 0.02, 0.5);
-      await narr('She lifts her hand so you can see the brass washer on her finger, catching the fire.', { score: [[0.38, () => insert('seren', 'R', { a: 8, up: 0.02, size: 0.3, dist: 0.9 })], [0.8, () => { cu('kael', { size: 0.5 }); act('kael', { face: 'grief' }); }]] });
+      await narr('She lifts her hand so you can see the brass washer on her finger, catching the fire.', { score: [[0.38, () => insert('seren', 'R', { a: 8, up: 0.02, y: 0.045, size: 0.27, dist: 0.9 })], [0.8, () => { cu('kael', { size: 0.5 }); act('kael', { face: 'grief' }); }]] });
       her(0.44);
       await say('seren', "Balance the bank. And don't you DARE stop breathing.", { score: [[0, 'seren', { face: 'grief', hands: 'stand' }], [0.24, 'seren', { face: 'set', nod: 0.08 }], [0.5, 'seren', { face: 'fury', hands: 'jab', nod: 0.16 }], [0.74, 'seren', { face: 'grief', hands: 'heart' }]], after: 0.5 });
       cu('kael', { size: 0.62, a: 12 }); actors.kael.face = 'grief';
@@ -943,7 +943,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       shot([2.6, 1.7, 3.0], [0, 1.4, 0.3]);
       await card('TWO YEARS AFTER THE FURNACE', 'A sealed pump room. Brand.', 3.6);
       veil(false); shot([2.2, 1.65, 2.6], [0, 1.45, 0.3], 6);
-      await narr('The second year. I could walk. I could say "granted" without tasting it. I still wore the gloves.', { score: [[0.7, () => insert('kael2', 'R', { a: -28, size: 0.44, up: 0.3 })]] });
+      await narr('The second year. I could walk. I could say "granted" without tasting it. I still wore the gloves.', { score: [[0.5, () => stay('kael2', 'wring', 0.45)], [0.7, () => insert('kael2', 'R', { a: -14, size: 0.36, up: 0.3 })]] });
       stay('brand', 'behind', 0.6); look('brand', 'kael2'); look('kael2', 'brand');
       cu('brand', { size: 0.64, a: 22 });
       await say('brand', 'Take them off.', { still: true, score: [[0, 'brand', { look: [-0.35, 1.05, 1.0] }], [0.8, 'brand', { look: 'kael2' }]] });

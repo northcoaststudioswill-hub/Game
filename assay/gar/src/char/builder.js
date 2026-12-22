@@ -252,8 +252,8 @@ function* buildSteps(def, opts = {}) {
     const box = boxAround([wr, tip, J['fTtip' + side], J['fItip' + side], J['fPtip' + side], J['fore' + side]], 0.04 * u);
     // only the hand, not the whole forearm
     const lim = lerp3(J['fore' + side], wr, 0.78);
-    const g = geomFrom((x, y, z) => S.d(x, y, z), box, 0.004 * u / Math.sqrt(q), { aoScale: 0.008 });
-    const w = weightsFor(S, g.attributes.position.array, sk.index, 0.006 * u);
+    const g = geomFrom((x, y, z) => S.d(x, y, z), box, (def.gloved === false ? 0.0028 : 0.0035) * u / Math.sqrt(q), { aoScale: 0.008 });
+    const w = weightsFor(S, g.attributes.position.array, sk.index, 0.004 * u);
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(w.si, 4));
     g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w.sw, 4));
     // the valve burns (canon: the Gilding took his bones, his throat and his eyes; he kept the burns on his palms): a wheel's

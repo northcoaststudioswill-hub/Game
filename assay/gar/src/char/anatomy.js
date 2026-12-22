@@ -202,14 +202,19 @@ export function handSculpt(def, J, s) {
   const a = (def.aPose ?? 50) * D2R;
   const hw = (def.build.hand ?? 1);
   const palmC = lerp3(wr, mid, 0.5);
-  S.add(rbox(palmC, [0.014 * u * hw, 0.042 * u * hw, 0.036 * u * hw], 0.012 * u, [0, 0, k * a]), 0.012, { bone: 'hand' + s, region: 'glove' });
+  // the palm: a flat middle, a bone out to each knuckle from the wrist, the heel under the last finger and the ball of the thumb
+  const t = { bone: 'hand' + s, region: 'glove' }, g = def.gloved === false ? 1 : 1.12, dir = [k * Math.sin(a), -Math.cos(a), 0], pn = [-k * Math.cos(a), -Math.sin(a), 0];
+  S.add(rbox(palmC, [0.0105 * g * u * hw, 0.036 * u * hw, 0.023 * u * hw], 0.01 * u, [0, 0, k * a]), 0.012, t);
+  for (const fn of ['I', 'M', 'R', 'P']) { const kn = J['f' + fn + '0' + s]; S.add(cone(add3(wr, [0, 0, (kn[2] - wr[2]) * 0.5]), kn, 0.0125 * g * u * hw, (fn === 'P' ? 0.0086 : 0.0097) * g * u * hw), 0.008, t); }
+  S.add(cone(add3(wr, add3(scl(pn, 0.005 * u), [0, 0, -0.014 * u * hw])), add3(lerp3(wr, J['fP0' + s], 0.72), scl(pn, 0.005 * u)), 0.0105 * u * hw, 0.0088 * u * hw), 0.009, t);
+  S.add(cone(add3(wr, add3(scl(dir, 0.012 * u), add3(scl(pn, 0.005 * u), [0, 0, 0.012 * u * hw]))), J['fT1' + s], 0.0125 * u * hw, 0.0102 * u * hw), 0.008, t);
   S.add(cone(add3(wr, scl([k * Math.sin(a), -Math.cos(a), 0], -0.02 * u)), wr, (def.gloved === false ? 0.0195 : 0.03) * u, (def.gloved === false ? 0.0165 : 0.026) * u, { ax: [0, 0, 1], k: 1.25 }), 0.015, { bone: 'fore' + s, region: 'glove' });
   for (const fn of ['I', 'M', 'R', 'P', 'T']) {
     const segs = fn === 'T' ? ['fT0', 'fT1', 'fT2', 'fTtip'] : [`f${fn}0`, `f${fn}1`, `f${fn}2`, `f${fn}tip`];
-    const rad = fn === 'T' ? [0.0115, 0.0105, 0.0095] : fn === 'P' ? [0.0085, 0.0078, 0.007] : [0.0098, 0.0092, 0.0085];
+    const rad = fn === 'T' ? [0.0115, 0.0105, 0.0095] : fn === 'P' ? [0.0076, 0.007, 0.0062] : [0.0086, 0.0079, 0.007], thin = fn === 'T' ? 1 : def.gloved === false ? 0.95 : 1.05;
     for (let i = 0; i < 3; i++) {
       const p0 = J[segs[i] + s], p1 = J[segs[i + 1] + s];
-      S.add(cone(p0, p1, rad[i] * u * hw, rad[Math.min(2, i + 1)] * u * hw * 0.92), 0.0042, { bone: (fn === 'T' ? `fT${i}` : `f${fn}${i}`) + s, region: 'glove' });
+      S.add(cone(p0, p1, rad[i] * thin * u * hw, rad[Math.min(2, i + 1)] * thin * u * hw * 0.92), fn === 'T' ? 0.0042 : i ? 0.002 : 0.003, { bone: (fn === 'T' ? `fT${i}` : `f${fn}${i}`) + s, region: 'glove' });
     }
   }
   return S;

@@ -25,6 +25,7 @@ export function orient(a0, b0, a1, b1, out = new THREE.Quaternion()) {
   return out.setFromRotationMatrix(_m2.multiply(_m));
 }
 
+const FAN = { I: 0.2, M: 0.05, R: -0.09, P: -0.27 }, LOOSE = { I: [0.02, 0.05, 0.03], M: [0.1, 0.1, 0.06], R: [0.13, 0.14, 0.08], P: [0.06, 0.12, 0.06] };
 export class Rig {
   constructor(char) {
     this.c = char; this.b = char.bones; this.J = char.J;
@@ -142,9 +143,12 @@ export class Rig {
       }
       // grip: curl the fingers toward the palm
       const g = P['grip' + s] ?? 0.2, gi = P['index' + s] ?? g;   // the first finger may be told apart from the rest (a point)
+      // an open hand is not a paddle: the fingers come apart as it opens, and no two of them are held quite alike (OURS)
+      const open = P['fan' + s] ?? Math.max(0, 1 - g / 0.4) * 0.55;
       for (const f of ['I', 'M', 'R', 'P']) for (let i = 0; i < 3; i++) {
         const bone = b[`f${f}${i}${s}`];
-        bone.quaternion.setFromAxisAngle(rest.curlAxis, (f === 'I' ? gi : g) * [62, 88, 55][i] * D2R * (f === 'P' ? 1.08 : 1));
+        bone.quaternion.setFromAxisAngle(rest.curlAxis, (f === 'I' ? gi : g) * [62, 88, 55][i] * D2R * (f === 'P' ? 1.08 : 1) + (open > 0 ? open * LOOSE[f][i] : 0));
+        if (i === 0 && open > 0) bone.quaternion.premultiply(_q.setFromAxisAngle(rest.n, open * FAN[f] * (s === 'R' ? 1 : -1)));
       }
       // the thumb: turned across the palm about the hand's own axis, so in a fist it lies over the curled fingers
       for (let i = 0; i < 3; i++) b[`fT${i}${s}`].quaternion.setFromAxisAngle(rest.a, g * [46, 36, 30][i] * D2R * (s === 'R' ? -1 : 1));

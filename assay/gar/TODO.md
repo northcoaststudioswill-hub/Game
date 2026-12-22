@@ -16,7 +16,6 @@ A list for any session working on the game to pick up from. Newest at the top.
 
 ## Making it follow (README)
 - Done: time strip, stills, close sets, Corin's and Oswin's walks, the camp by day. Not yet looked at by anybody new to the story: that is the real test.
-- Still only told, not shown: him eating the bread.
 
 ## Things to think about
 - **How the voice clips are bundled.** A published page may hold at most 512 files, and the loose clips would have

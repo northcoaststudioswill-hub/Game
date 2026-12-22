@@ -60,7 +60,7 @@ function flask() {
   g.add(mesh(new THREE.LatheGeometry(p, 20), gl)); g.add(mesh(new THREE.CylinderGeometry(0.0125, 0.011, 0.022, 10), std('#b08a5a'), 0, 0.16, 0));
   g.add(mesh(new THREE.CylinderGeometry(0.0466, 0.0466, 0.04, 20, 1, true, -0.9, 1.8), std('#d9ceb0', { roughness: 0.95 }), 0, 0.045, 0)); return g;
 }
-function loaf(k = 1, stale = 0) {   // half of one: the crust, and the torn side
+export function loaf(k = 1, stale = 0) {   // half of one: the crust, and the torn side
   const g = new THREE.Group(), geo = new THREE.SphereGeometry(0.11, 30, 18, 0, Math.PI), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = 1 + Math.sin(x * 60) * 0.012 + (rnd() - 0.5) * (stale ? 0.03 : 0.012); p.setXYZ(i, x * 0.86 * r, Math.max(-0.045, y * 0.66 * r), z * 1.12 * r); } geo.computeVertexNormals();
   g.add(mesh(geo, std(stale ? '#6f5a40' : '#a8682c', { roughness: 0.9, side: THREE.DoubleSide }), 0, 0.045, 0));
   const face = new THREE.CircleGeometry(0.094, 40, 0, Math.PI * 2), rings = new THREE.PlaneGeometry(0.189, 0.118, 44, 30), v = rings.attributes.position; face.dispose();

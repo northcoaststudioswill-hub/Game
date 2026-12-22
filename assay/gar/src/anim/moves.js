@@ -894,6 +894,12 @@ export function moveList(def, J) {
     stances.perch = { hips: [0, -0.46, -0.06], hipRot: [0, 0, 0], spine: [18, 0, 0], neck: [-2, 0, 0], head: [-4, 0, 0],
       R: hand([-0.18, -0.4, 0.4], [0.3, -0.35, 0.88], [0.2, 1, 0.2], [-0.8, -0.5, 0]), L: hand([0.18, -0.4, 0.4], [-0.3, -0.35, 0.88], [-0.2, 1, 0.2], [0.8, -0.5, 0]), gripR: 0.5, gripL: 0.5,
       fL: { p: [0.16, 0.086, 0.4], yaw: 10 }, fR: { p: [-0.16, 0.086, 0.36], yaw: -12 } };
+    // bread and water, sat on the ground (OURS): the roll in both hands, pulled apart, the one half up to his mouth, let down again; and the flask tipped up
+    stances.bread = { ...stances.sit, spine: [12, 0, 0], neck: [8, 0, 0], head: [14, 0, 0], R: hand([-0.085, -0.13, 0.36], [0.72, 0.1, 0.6], [0.35, 0.5, -0.4], [-0.8, -0.5, 0]), L: hand([0.085, -0.13, 0.36], [-0.72, 0.1, 0.6], [-0.35, 0.5, -0.4], [0.8, -0.5, 0]), gripR: 0.55, gripL: 0.55 };
+    stances.breadTear = { ...stances.bread, spine: [10, 0, 0], head: [11, 3, 3], R: hand([-0.17, -0.09, 0.34], [0.62, 0.25, 0.6], [0.35, 0.5, -0.4], [-0.8, -0.5, 0]), L: hand([0.16, -0.17, 0.35], [-0.62, 0.05, 0.6], [-0.35, 0.5, -0.4], [0.8, -0.5, 0]) };
+    stances.breadBite = { ...stances.bread, spine: [10, 0, 0], neck: [8, 0, 0], head: [6, -4, -3], R: hand([-0.075, 0.2, 0.2], [0.62, 0.7, 0.1], [0.1, 0.1, -1], [-0.85, -0.6, 0]), L: hand([0.18, -0.24, 0.4], [-0.45, -0.2, 0.85], [0, 0.95, 0.2], [0.8, -0.5, 0]) };
+    stances.breadChew = { ...stances.bread, spine: [8, 0, 0], neck: [0, 0, 0], head: [-3, -6, 2], R: hand([-0.14, -0.14, 0.36], [0.45, 0.15, 0.85], [0.2, 0.8, -0.3], [-0.8, -0.5, 0]), L: hand([0.18, -0.24, 0.4], [-0.45, -0.2, 0.85], [0, 0.95, 0.2], [0.8, -0.5, 0]) };
+    stances.drink = { ...stances.bread, spine: [2, 0, 0], neck: [-6, 0, 0], head: [-17, 0, 2], R: hand([-0.085, 0.245, 0.215], [0.55, 0.55, 0.45], [0, 0.6, -0.7], [-0.9, -0.45, 0]), L: hand([0.18, -0.24, 0.4], [-0.45, -0.2, 0.85], [0, 0.95, 0.2], [0.8, -0.5, 0]), gripR: 0.75 };
     // ---- how two men carry themselves in front of Kael, between blows (OURS)
     // Vant, who has never lost: the chest open, the chin up, the off hand on his hip and the blade in the other as if it weighed nothing
     const hip = hand([0.24, -0.37, -0.02], [-0.45, -0.35, -0.8], [-0.6, 0.6, 0.2], [1, -0.1, -0.35]);

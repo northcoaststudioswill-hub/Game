@@ -163,7 +163,7 @@ export class UI {
       /* a memory coming up in the middle of a thought: in fast and a little out of true, held, and gone; in a fight only a ghost of it, clear in the middle */
       #glimpse{position:fixed;inset:0;opacity:0;pointer-events:none;background:center/cover no-repeat;transition:opacity .5s ease-in,filter .5s;filter:sepia(.35) blur(6px) brightness(1.5)}
       #glimpse.show{opacity:1;transition:opacity .14s ease-out,filter .5s ease-out;filter:sepia(.22) contrast(1.05)}#glimpse.push{animation:push 5s ease-out both}
-      #glimpse.dim{z-index:10}#glimpse.dim.show{filter:sepia(.3) brightness(.62) contrast(1.05)}
+      #glimpse.dim{z-index:10}#glimpse.dim.show{filter:sepia(.3) brightness(.62) contrast(1.05)}#glimpse.dim.lit.show{filter:sepia(.2) brightness(1.5) contrast(.95)}#glimpse.dim.lit:after{opacity:.55}
       #glimpse:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(24,12,4,0) 34%,rgba(24,12,4,.86) 100%)}
       #glimpse.ghost.show{opacity:.42}#glimpse.ghost{mix-blend-mode:screen;-webkit-mask-image:radial-gradient(ellipse at 50% 58%,transparent 26%,#000 74%);mask-image:radial-gradient(ellipse at 50% 58%,transparent 26%,#000 74%)}#glimpse.ghost:after{display:none}
       @keyframes push{from{transform:scale(1)}to{transform:scale(1.07)}}
@@ -190,7 +190,7 @@ export class UI {
       #choice h3{margin:0;font-weight:500;font-size:clamp(18px,3vw,30px);letter-spacing:.2em;color:#f4ecd8;text-shadow:0 2px 8px rgba(0,0,0,.7)}
       #choice .sub{color:#e6dcc4;font-style:italic;font-size:clamp(12px,1.6vw,16px);letter-spacing:.06em;text-shadow:0 1px 4px rgba(0,0,0,.8)}
       #slips{display:flex;gap:16px;justify-content:center;align-items:stretch;flex-wrap:wrap;max-width:96vw}
-      .slip{pointer-events:auto;cursor:pointer;position:relative;width:min(250px,29vw);text-align:left;padding:14px 16px 14px;transition:transform .12s,box-shadow .12s;font-family:inherit;color:var(--ink)}
+      .slip{display:flex;flex-direction:column;justify-content:flex-start;pointer-events:auto;cursor:pointer;position:relative;width:min(250px,29vw);text-align:left;padding:14px 16px 14px;transition:transform .12s,box-shadow .12s;font-family:inherit;color:var(--ink)}
       .slip:nth-child(odd){transform:rotate(-.7deg)}.slip:nth-child(even){transform:rotate(.6deg)}
       .slip.on,.slip:hover{transform:translateY(-8px) rotate(0);box-shadow:0 0 0 2px var(--gilt),0 14px 30px rgba(0,0,0,.45)}
       .slip .no{position:absolute;right:10px;top:8px}.slip .no~h4{padding-right:28px}
@@ -255,7 +255,7 @@ export class UI {
       #deskhint .btn{color:#eadfc6;border-color:#eadfc6}#deskhint .btn:hover{background:#eadfc6;color:#1d1812}
       @media (max-height:520px),(max-width:700px){
         #mem{top:8px;font-size:8px;max-width:calc(100vw - 2 * min(200px,28vw) - 72px)}
-        #slips{gap:8px}.slip{padding:8px 10px;width:min(200px,30vw)}.slip h4{font-size:14px;margin:0 0 3px}.slip q{font-size:10.5px;margin-bottom:4px}.slip p{font-size:10.5px;padding-top:4px}
+        #slips{gap:8px;margin-top:4px}.slip{padding:8px 10px;width:min(200px,30vw)}.slip.on,.slip:hover{transform:translateY(-4px) rotate(0)}.slip h4{font-size:14px;margin:0 0 3px;min-height:22px}.slip q{font-size:10.5px;margin-bottom:4px}.slip p{font-size:10.5px;padding-top:4px}
         #choice{gap:6px}#book .pg{padding:10px 12px}#book h2{font-size:15px}#book table,#book .ent{font-size:11px}
       }
       @media (max-width:700px) and (orientation:portrait){#book .pages{grid-template-columns:1fr;overflow:auto}#book .pg{max-height:none}#book .pg+.pg{order:-1;border-left:1px solid #8d7f62;border-bottom:0}.slip{width:86vw}}
@@ -407,7 +407,7 @@ export class UI {
     this.loadPlates([name]); const e = this.glimEl;
     if (!this.plates[name].ok) { if (tries > 0) this.glimT.push(setTimeout(() => this.glimpse(name, secs, tries - 1, dim), 160)); return; }
     if (this.plateEl.classList.contains('show')) return;   /* the scene is already showing him one */
-    e.style.backgroundImage = `url(plates/${name}.webp)`; e.classList.toggle('ghost', !dim && !!this.fighting?.()); e.classList.toggle('dim', dim);   /* dim: behind the words of a card */ e.classList.remove('push'); if (!this.still) { void e.offsetWidth; e.classList.add('push'); } e.classList.add('show');
+    e.style.backgroundImage = `url(plates/${name}.webp)`; e.classList.toggle('ghost', !dim && !!this.fighting?.()); e.classList.toggle('dim', !!dim); e.classList.toggle('lit', dim === 'lit');   /* dim: behind the words of a card */ e.classList.remove('push'); if (!this.still) { void e.offsetWidth; e.classList.add('push'); } e.classList.add('show');
     this.glimT.push(setTimeout(() => e.classList.remove('show'), secs * 1000));
   }
   loadPlates(names) { for (const n of names) if (!this.plates[n]) { const im = this.plates[n] = new Image(); im.onload = () => { im.ok = true; }; im.src = `plates/${n}.webp`; } }
