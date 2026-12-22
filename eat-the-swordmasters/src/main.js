@@ -21,6 +21,7 @@ import { ROOMS, DOORS, HAZ, TRAITS, waves, offers, claim, seat, stranger, resolv
 import { G, FX, ink, part, V, C, clamp, lerp, damp, TAU } from './gfx.js';
 import { Squid, RIGS, echoRig, INKCOL } from './rigs.js';
 import { World, PAL } from './world.js';
+import { Stage, HUSH } from './scenes.js';
 import * as A from './audio.js';
 import * as I from './input.js';
 const $ = (id) => document.getElementById(id),
@@ -86,6 +87,22 @@ const S = {
     return sim.p;
   },
 };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let gazeX = 0,
+  arr = 0; // seconds left of the look around on entering a room
+addEventListener('pointermove', (e) => (gazeX = (e.clientX / innerWidth) * 2 - 1));
+const stage = new Stage({
+  scene,
+  world,
+  fx,
+  calm,
+  play: (k, o) => A.play(k, o),
+  cut: () => (cine = { k: 'scene' }),
+  you: () => you,
+  portrait: () => cam.aspect < 0.8,
+  aspect: () => cam.aspect,
+  gaze: () => gazeX,
+});
 const timers = [];
 const later = (f, ms) => timers.push({ t: clock + ms / 1000, f });
 function runTimers() {
@@ -189,6 +206,8 @@ function cards(lines, done, title) {
       return p;
     }),
   );
+  $('cards').classList.toggle('one', !!stage.on); // on a staged scene each line gets its own picture
+  $('card-p').children[0].classList.add('now');
   show('cards');
 }
 function nextCard() {
@@ -199,7 +218,11 @@ function nextCard() {
     cardsDone = null;
     show(null);
     d && d();
-  } else $('card-p').children[cardI].classList.add('on');
+  } else {
+    [...$('card-p').children].forEach((q, j) => q.classList.toggle('now', j === cardI));
+    $('card-p').children[cardI].classList.add('on');
+    stage.beat(cardI);
+  }
 }
 function wipe(f) {
   const w = $('wipe');
@@ -267,6 +290,7 @@ function load() {
   wipeRigs();
 }
 function wipeRigs() {
+  stage.stop();
   endMeet();
   rigs.forEach((r) => r.dispose());
   rigs.clear();
@@ -284,6 +308,8 @@ function wipeRigs() {
   crowns.clear();
 }
 const F = () => ({ ...FLOORS[run.floor], master: (run.seats || FLOORS.map((f) => f.master))[run.floor] });
+// the room we are in decides what it looks like; the last one is the master's own
+const place = () => world.set(F().id, run.room, run.room >= ROOMS || run.floor > 3 ? F().master : null);
 let rushNext = false;
 function pickBlade(rush) {
   rushNext = rush;
@@ -322,7 +348,7 @@ function beginRush() {
   store.set({ run: null });
   load();
   wipe(() => {
-    world.set(F().id);
+    place();
     sim.clearField();
     reward();
   });
@@ -335,8 +361,7 @@ function begin() {
   wipe(() => {
     world.set('tide');
     sim.clearField();
-    sim.p.x = -1;
-    cine = { k: 'beach' };
+    stage.start('opening');
     A.music('tide', 0);
     cards(
       [
@@ -366,7 +391,7 @@ function cont() {
 }
 function floorIntro() {
   cine = null;
-  world.set(F().id);
+  place();
   wipeRigs();
   if (run.room === 0 && run.floor < 4) {
     banner(F().name, `Floor ${run.floor + 1} of 5`);
@@ -379,7 +404,7 @@ function floorIntro() {
 function startRoom() {
   cine = null;
   wipeRigs();
-  world.set(F().id);
+  place();
   snap();
   if (run.room < ROOMS && run.floor < 4) {
     if (run.door === 'pool') return poolRoom();
@@ -387,6 +412,7 @@ function startRoom() {
     sim.startWaves(waves(Math.random, run.floor, run.room, run.door), run.floor, HAZ[run.floor]);
     mode = 'fight';
     show(null);
+    arr = calm || run.fell ? 0 : ARR;
     A.music(F().id, 1);
   } else masterIntro();
   hud();
@@ -503,8 +529,10 @@ const GL = {
   stranger: 'M24 8a7 7 0 1 0 1 0M10 42q2-18 14-18t14 18zM36 8q6 0 6 5t-5 5',
   pool: 'M6 26q9-8 18 0t18 0M10 36q7-6 14 0t14 0M24 6q8 10 0 13-8-3 0-13',
 };
+const sitDown = () => cine || (cine = { k: 'rest' });
 function doors() {
   mode = 'reward';
+  sitDown();
   const o = offers(Math.random, run);
   $('dr').replaceChildren(
     ...o.map((k, i) => {
@@ -607,6 +635,7 @@ function reward() {
     .sort(() => Math.random() - 0.5)
     .slice(0, 3);
   mode = 'reward';
+  sitDown();
   $('rw').replaceChildren(
     ...pool.map((m, i) => {
       const b = el('button', 'pick');
@@ -664,7 +693,9 @@ function glyph(id) {
   s.setAttribute('viewBox', '0 0 48 48');
   const p = document.createElementNS(s.namespaceURI, 'path');
   p.setAttribute('d', D[id] || 'M8 8h32v32H8z');
-  s.append(p);
+  const m = p.cloneNode(); // the second ink never quite lines up
+  m.setAttribute('class', 'mis');
+  s.append(m, p);
   return s;
 }
 function onKneel() {
@@ -677,6 +708,7 @@ function onKneel() {
   A.music(F().id, 0);
   later(() => {
     cine = { k: 'kneel', e };
+    world.hush(HUSH[world.id][0], 1, HUSH[world.id][1]);
     e.x = clamp(e.x, -5, 6);
     e.z = clamp(e.z, -4, 3);
     {
@@ -696,6 +728,18 @@ function onKneel() {
     show('choice', '#ch-eat');
   }, 1300);
 }
+// the walk up: a few seconds the first time, half that afterwards, over the moment anything is pressed
+function climb(from, to) {
+  if (calm) return wipe(floorIntro);
+  const seen = store.get().climbed || {};
+  store.set({ climbed: { ...seen, [to]: 1 } });
+  wipe(() => {
+    wipeRigs();
+    sim.clearField();
+    mode = 'climb';
+    stage.start('climb', { from, to, T: seen[to] ? 1.8 : 3.4 });
+  });
+}
 function learn(k, eat) {
   const L = led(),
     r = L.m[k] || { ate: 0, spared: 0 };
@@ -710,6 +754,16 @@ function learn(k, eat) {
   }
   setLed(L);
   return got;
+}
+// teeth close over the whole picture; f happens in the dark
+function maw(f) {
+  const m = $('maw');
+  m.className = 'shut';
+  later(() => {
+    f();
+    m.className = 'open';
+    later(() => (m.className = ''), 420);
+  }, 230);
 }
 function choose(eat) {
   if (mode !== 'choice') return;
@@ -736,13 +790,13 @@ function choose(eat) {
       cine = null;
       return wipe(() => {
         wipeRigs();
-        world.set(F().id);
+        place();
         sim.clearField();
         reward();
       });
     }
     snap();
-    wipe(floorIntro);
+    climb(FLOORS[run.floor - 1].id, F().id);
   };
   if (eat) {
     run.eaten.push(k);
@@ -764,7 +818,9 @@ function choose(eat) {
         p.tech = k;
       }
       shake = 0.6;
-      later(() => (k === 'first' ? after() : cards([M.eat, ...fnd], after, TECHS[k].name)), 900);
+      if (k === 'first') return later(after, 900);
+      maw(() => stage.start('grown', { k }));
+      later(() => cards([M.eat, ...fnd], after, TECHS[k].name), 620);
     }, 700);
   } else {
     run.spared.push(k);
@@ -773,7 +829,10 @@ function choose(eat) {
       p.lesson[k] = 1;
       if (k === 'abbot') p.max += 40;
       if (k === 'lamp') p.meter = Math.min(sim.meterCap, p.meter + 1);
-      cards([M.spare, ...fnd], after, LESSONS[k].name);
+      wipe(() => {
+        stage.start('shore', { e });
+        cards([M.spare, ...fnd], after, LESSONS[k].name);
+      });
     } else after();
   }
 }
@@ -808,9 +867,9 @@ function ending(ate) {
   wipe(() => {
     wipeRigs();
     sim.clearField();
-    world.set(id === 'eater' ? 'stair' : 'tide');
-    cine = { k: 'beach' };
-    cards(endText(id, E), () => {
+    const T = endText(id, E);
+    stage.start(id, { n: T.length, eaten: run.eaten.slice(), spared: run.spared.filter((k) => k !== 'first') });
+    cards(T, () => {
       mode = 'end';
       tx($('en-t'), E.title);
       const m = Math.floor(run.time / 60),
@@ -868,7 +927,6 @@ function toTitle() {
 }
 function title() {
   mode = 'title';
-  cine = { k: 'title' };
   world.set('tide');
   sim = new Sim({});
   sim.clearField();
@@ -882,6 +940,12 @@ function title() {
   $('b-rush').hidden = !(s.ends && Object.keys(s.ends).length);
   $('b-lard').hidden = !s.led;
   you.setBlade(led().blade);
+  {
+    const m = led().m,
+      of = (w) => Object.keys(m).filter((k) => k !== 'first' && RIGS[k] && m[k][w]);
+    of('ate').forEach((k) => you.mutate(k));
+    stage.start('title', { spared: of('spared') });
+  }
   if (s.run) tx($('b-cont-d'), `${FLOORS[s.run.floor].name}, ${s.run.deaths} ${s.run.deaths === 1 ? 'death' : 'deaths'}`);
   diffUI();
   show('title', s.run ? '#b-cont' : '#b-new');
@@ -1011,7 +1075,19 @@ function proj(x, y, z) {
 const sh = (v) => {
   shake = Math.min(1, Math.max(shake, v * opt.shake));
 };
+// how hard the room feels each thing: ripples, leaning reeds, startled birds
+function jolt(v) {
+  const e = v.e || sim.p,
+    s =
+      { break: 0.6, kill: 0.35, phase: 0.9, kneel: 1, boom: 0.45, husk: 0.4, dead: 0.9, bite: 0.5 }[v.k] ||
+      (v.k === 'hit' && (v.how === 'heavy' || v.how === 'tech') ? 0.28 : 0) ||
+      (v.k === 'strike' && v.shape && v.shape.t === 'disc' ? 0.42 : 0) ||
+      (v.k === 'tech' ? (v.id === 'abbot' ? 0.8 : 0.3) : 0);
+  if (s) world.impact(v.x ?? (v.shape ? v.shape.x : e.x), v.z ?? (v.shape ? v.shape.z : e.z), s);
+  if (v.k === 'phase') world.phase(e.phase);
+}
 function onEvent(v) {
+  jolt(v);
   const p = sim.p,
     e = v.e,
     col = e && INKCOL[e.k];
@@ -1466,8 +1542,11 @@ function aimAt(x, y) {
   if (!ray.ray.intersectPlane(pl, hitv)) return null;
   return Math.atan2(hitv.x - sim.p.x, hitv.z - sim.p.z);
 }
+const ARR = 1.3;
 const cp = V(0, 12, 11),
-  cl = V();
+  cl = V(),
+  ap = V(),
+  aq = V();
 function camera(dt) {
   const p = sim.p,
     pt = cam.aspect < 0.8;
@@ -1475,11 +1554,15 @@ function camera(dt) {
     tl,
     k = 5;
   const wide = clamp(1.55 / cam.aspect, 1, 1.9);
-  if (cine && cine.k === 'title') {
-    const a = 0.25 * Math.sin(clock * 0.16);
-    tp = V(pt ? Math.sin(a) * 6 : -1.7 + Math.sin(a) * 6, 1.45, pt ? 9.4 : 6.6);
-    tl = V(pt ? 0 : -1.55, pt ? 1.7 : 1.75, 0);
-    k = 3;
+  if (cine && cine.k === 'scene') {
+    tp = stage.tp.clone();
+    tl = stage.tl.clone();
+    k = 14;
+  } else if (cine && cine.k === 'rest') {
+    // between fights the camera sits down and looks at the place
+    tp = V(p.x * 0.6 + 0.8 * Math.sin(clock * 0.1), pt ? 3 : 2.3, p.z + (pt ? 13 : 8.5));
+    tl = V(p.x * 0.6, pt ? 4.4 : 2.6, p.z - 9);
+    k = 2.6;
   } else if (cine && cine.k === 'beach') {
     tp = V(p.x + 2.6 * Math.sin(clock * 0.1), 1.6, p.z + 7.5);
     tl = V(p.x, pt ? 0.2 : 0.75, p.z);
@@ -1491,7 +1574,7 @@ function camera(dt) {
     const bg = { abbot: 1.5, first: 1.25, lamp: 1.12, reed: 1.15, cook: 1.35, puppet: 1.35 }[e.k] || 1,
       hh = { abbot: 2.0, reed: 2.0, lamp: 2.1, first: 1.8, puppet: 2.7, cook: 1.8 }[e.k] || 1.8;
     if (cine.k === 'kneel') {
-      tp = V(e.x - 1.3 + s, 2.0, e.z + 9.2 * (pt ? 1.9 : 1));
+      tp = V(e.x - 1.3 + s, 2.0, e.z + 9.2 * (pt ? 2.25 : 1));
       tl = V(e.x - 1.3, pt ? -1.4 : 0.35, e.z);
       k = 4;
     } else {
@@ -1518,9 +1601,19 @@ function camera(dt) {
       focus.x = clamp(focus.x, p.x - hx, p.x + hx);
     }
     zoom = damp(zoom, (0.77 + clamp(far, 3, 11) * 0.03) * wide, 2.2, dt);
-    tp = V(focus.x * 0.92, 12.6 * zoom, focus.z + 11.2 * zoom);
+    tp = V(focus.x * 0.92, 11.7 * zoom, focus.z + 12.1 * zoom);
     tl = V(focus.x, 0.6, focus.z - 0.4);
     k = 9;
+    if (arr > 0) {
+      // come in low, see where you are, then rise to the fight
+      if (arr === ARR) camera.last = 0;
+      arr -= dt;
+      const u = clamp(arr / (ARR - 0.35), 0, 1),
+        e = u * u * (3 - 2 * u);
+      tp.lerp(ap.set(p.x * 0.3, pt ? 3.4 : 2.7, pt ? 15 : 10.6), e);
+      tl.lerp(aq.set(0, pt ? 4.6 : 3.9, -12), e);
+      k = 60;
+    }
   }
   if (cine !== camera.last) {
     cp.copy(tp);
@@ -1537,6 +1630,7 @@ function camera(dt) {
   cam.position.x += (Math.random() - 0.5) * q;
   cam.position.y += (Math.random() - 0.5) * q;
   cam.lookAt(cl.x + kick.x, cl.y, cl.z + kick.z);
+  if (cine && cine.k === 'scene' && (panel === 'cards' || panel === 'ending')) cam.rotateX(-0.075); // leave room for the words
 }
 const orbM = (() => {
   const g = new THREE.SphereGeometry(0.32, 12, 10);
@@ -1656,7 +1750,11 @@ function field(dt) {
 const yq = {};
 function draw(dt) {
   const p = sim.p;
-  Object.assign(yq, { x: p.x, z: p.z, a: p.a, st: p.st, t: p.t, combo: p.combo, c: p.c, eatPos: p.eat, flash: 0, y: 0 });
+  Object.assign(yq, { x: p.x, z: p.z, a: p.a, st: p.st, t: p.t, combo: p.combo, c: p.c, eatPos: p.eat, flash: 0, y: 0, low: 0 });
+  if (stage.on) {
+    stage.update(dt);
+    Object.assign(yq, stage.q);
+  }
   if (you.fake) {
     you.fake.t += dt;
     yq.st = 'eat';
@@ -1862,6 +1960,7 @@ function sims(dt) {
     mode === 'cards' ||
     mode === 'title' ||
     mode === 'wipe' ||
+    mode === 'climb' ||
     mode === 'end'
   ) {
     sim.p.t += dt;
@@ -1935,6 +2034,7 @@ function step(dt) {
     if ((panel === 'larder' || panel === 'blades') && i.back) show('title');
   }
   if (mode === 'intro' && cine && cine.t > 5) endIntro();
+  if (mode === 'climb' && (stage.t > stage.d.T || (stage.t > 0.15 && i.any))) wipe(floorIntro);
   if (panel || mode !== 'fight') {
     i.atk = i.dash = i.tech = i.guardP = false;
   }
@@ -1944,6 +2044,7 @@ function step(dt) {
     draw(dt);
   }
   camera(dt);
+  world.frame(cam, mode === 'fight' && I.device !== 'touch', [sim.p, ...sim.enemies], focus.x, dt);
   R.render(scene, cam);
   if (++hudT % 2 === 0) tickHud();
   A.tick();
@@ -2167,6 +2268,10 @@ window.__ets = {
   store,
   endIntro,
   step,
+  stage,
+  climb,
+  toTitle,
+  ending,
   get cine() {
     return cine;
   },
