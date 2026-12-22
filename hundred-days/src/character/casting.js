@@ -37,7 +37,7 @@ const CAST = {
     g: 'ivory', r: 0.3, h: ['tousled', HAIR.copper], i: '#c98a2e', m: 'freckles', w: [hat('brimmed', '#8a7a52', '#5d3b32')],
     f: { width: 0.9, length: 1.0, jaw: 0.78, chin: 1.0, cheek: 0.75, eyeSize: 1.1, eyeSpacing: 1.0, nose: 0.86, noseWidth: 0.8, noseShape: -0.75, mouth: 1.1, lips: 0.85, fullness: 0.4, ridge: 0.12, browThick: 0.8, browArch: 0.7, lash: 0.5, eyeTilt: 0.75, hood: 0.05 } },
   35676: { // Dmitri Fallow, merchant: very tall, very grave, gold and spice
-    g: 'walnut', r: 0.05, h: ['cropped', HAIR.jet], b: 'goatee', i: '#d9a43a', w: [hat('turban', '#8d3f2f', '#2f7a6d')],
+    g: 'walnut', r: 0.05, h: ['cropped', HAIR.jet], b: 'goatee', i: '#d9a43a', w: [hat('turban', '#2f5a4a', '#c9973a')],
     f: { width: 0.93, length: 1.1, jaw: 0.92, chin: 1.2, cheek: 0.9, eyeSize: 0.98, eyeSpacing: 0.95, nose: 1.3, noseWidth: 1.1, noseShape: 0.75, mouth: 1.0, lips: 1.25, fullness: 0.25, ridge: 0.5, browThick: 1.25, browArch: 0.45, lash: 0.2, eyeTilt: 0.2, hood: 0.5 } },
   43595: { // Lunet Sallow, merchant: apple cheeks, laughs first
     g: 'rose', r: 0.6, h: ['curls', HAIR.flax], i: '#4f9fc7', m: 'mole', w: [hat('bonnet', '#c9b98f', '#4f7a62')],
