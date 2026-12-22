@@ -253,6 +253,7 @@ export class Mover {
       let far = 0; for (let d = 0.2; d <= 2.1; d += 0.2) { const g = F.floor(p.x + dir.x * d, p.z + dir.z * d, h); if (Math.abs(g - h) > 0.35 || F.wall(p.x + dir.x * d, p.z + dir.z * d, h) || (!this.aloft && !this.W.los(p, { x: p.x + dir.x * d, z: p.z + dir.z * d }, 0.2))) break; far = d; }
       if (far > 0.9) { const x0 = p.x, z0 = p.z, D = Math.min(far - 0.1, 1.9); this._do({ clip: 'roll', T: 0.62, fade: 0.05, loose: 0, yaw, out: fall > 3.4 ? 2.2 : 3.4, at: (u, q) => { q.x = x0 + dir.x * D * u; q.z = z0 + dir.z * D * u; q.y = this.aloft ? F.floor(q.x, q.z, h + 0.3) : F.base(q.x, q.z); E.surfaceY = q.y; } }); return; }
     }
+    if (fall > 1.5) for (const d of [0.3, 0.55]) if (F.wall(p.x + dir.x * d, p.z + dir.z * d, h)) { const x = p.x - dir.x * (0.6 - d), z = p.z - dir.z * (0.6 - d); if (Math.abs(F.floor(x, z, h) - h) < 0.3 && !F.wall(x, z, h)) { p.x = x; p.z = z; } break; } // room to fold up in
     if (fall > 3.4) { this._do({ clip: 'thud', T: 1.05, fade: 0.05, loose: 0, yaw, at: () => {} }); return; }
     if (fall > 1.5 && v < 3) { this._do({ clip: 'land', T: 0.3, fade: 0.05, loose: 0, yaw, at: () => {} }); return; }
     if (v > 2.6) { P.pace = Math.max(P.pace, clamp((v - 3.6) / 0.8, 0, 1)); const g = this.side > 0 ? 0.02 : 0.52; B.play('run', { fade: 0.13, from: g * B.anim.clipDur(CLIPS.run) }); } else B.play('idle', { fade: 0.22 });

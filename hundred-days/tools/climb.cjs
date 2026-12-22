@@ -23,7 +23,7 @@ const clock = fs.readFileSync(path.join(__dirname, 'player.cjs'), 'utf8').match(
       const r = await page.evaluate(([ms]) => { const T = window.__S, s = T.s, V = __v, G = __api.G, P = G.player, pad = window.__pad; let left = ms;
         const set = (i, v) => { pad.buttons[i] = { pressed: v > 0, value: v }; };
         while (left > 0) { const d = Math.min(16.67, left); left -= d; T.t += d;
-          for (const e of s.pad || []) { if (e._d) continue; if (T.t >= e[0]) { e._d = 1; if (e[1] === 'run') set(7, e[2] ?? 1); if (e[1] === 'leap') { set(1, 1); T.up = T.t + 90; } if (e[1] === 'stick') T.dir = e[2]; if (e[1] === 'stop') T.dir = null; } }
+          for (const e of s.pad || []) { if (e._d) continue; if (T.t >= e[0]) { e._d = 1; if (e[1] === 'run') set(7, e[2] ?? 1); if (e[1] === 'leap') { set(1, 1); T.up = T.t + 90; } if (e[1] === 'stick') T.dir = e[2]; if (e[1] === 'stop') T.dir = null; if (e[1] === 'js') (0, eval)(e[2]); } }
           if (T.up && T.t > T.up) { set(1, 0); T.up = 0; }
           if (T.dir !== null && T.dir !== undefined) { const r = T.dir - (G.cam.yaw + Math.PI); pad.axes[0] = -Math.sin(r); pad.axes[1] = -Math.cos(r); } else pad.axes[0] = pad.axes[1] = 0;
           window.__see = left <= 0.01; V.step(d); }
