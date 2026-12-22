@@ -64,13 +64,13 @@
     if (o.vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = o.vib; lg.gain.value = f * (o.vibAmt || 0.02); l.connect(lg); lg.connect(os.frequency); l.start(t); l.stop(t + dur + 0.02); }
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.att || 0.005)); if (o.hold) g.gain.setValueAtTime(k, t + Math.min(dur * 0.9, o.hold)); g.gain.exponentialRampToValueAtTime(0.002, t + dur * 0.96); g.gain.linearRampToValueAtTime(0, t + dur);
     if (o.lp) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.lp, t); if (o.lpTo) fl.frequency.exponentialRampToValueAtTime(o.lpTo, t + dur); fl.Q.value = o.q || 0.8; os.connect(fl); fl.connect(g); } else os.connect(g);
-    out(g, o); os.start(t); os.stop(t + dur + 0.02); if (o.out === mus) A.musN++;
+    out(g, o); os.start(t); os.stop(t + dur + 0.02); if (o.out === mus) A.musN++; if (col) col.push({ s: os, g });
   }
   function noise(dur, o) {
     o = o || {}; const t = (o.at || ctx.currentTime), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), k = (o.gain || 0.3) * (o.out ? 1 : vol);
     s.buffer = noiseBuf; s.loop = true; f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 1200, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur); f.Q.value = o.q || 1;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.att || 0.004)); g.gain.exponentialRampToValueAtTime(0.002, t + dur * 0.96); g.gain.linearRampToValueAtTime(0, t + dur);
-    s.connect(f); f.connect(g); out(g, o); s.start(t, Math.random()); s.stop(t + dur + 0.02); if (o.out === mus) A.musN++;
+    s.connect(f); f.connect(g); out(g, o); s.start(t, Math.random()); s.stop(t + dur + 0.02); if (o.out === mus) A.musN++; if (col) col.push({ s, g });
   }
   const now = () => ctx.currentTime;
 
@@ -200,7 +200,7 @@
     const t = ctx.currentTime; mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(0.3, t, 0.08); mus.gain.setTargetAtTime(0.62, t + buf.duration, 0.4);
     vox = s; s.onended = () => { if (vox === s) vox = null; }; return buf.duration;
   };
-  A.voiceStop = function () { if (vox) { try { vox.stop(); } catch (e) { /* already stopped */ } vox = null; if (ctx) { mus.gain.cancelScheduledValues(ctx.currentTime); mus.gain.setTargetAtTime(0.62, ctx.currentTime, 0.3); } } };
+  A.voiceStop = function () { hush(); if (vox) { try { vox.stop(); } catch (e) { /* already stopped */ } vox = null; if (ctx) { mus.gain.cancelScheduledValues(ctx.currentTime); mus.gain.setTargetAtTime(0.62, ctx.currentTime, 0.3); } } };
   /* somebody talking, heard from a few steps off: not words, just a voice going up and down behind the caption.
      Every voice has its own pitch, from who it is. */
   const voiceHz = who => { if (who === 'dez') return 92; if (who === 'grey') return 84 + Math.random() * 6; let h = 7; for (const c of String(who || 'x')) h = (h * 31 + c.charCodeAt(0)) % 997; return 118 + (h % 90); };
@@ -213,11 +213,19 @@
       if (Math.random() < 0.3) noise(0.035, { f: R(2600, 4200), q: 1.4, gain: 0.018, at: t, rev: 0 });
     }
   }
+  /* one voice speaking at a time: a murmur is scheduled whole, seconds ahead, so a new line (or a skipped scene) has
+     to stop the rest of the last one, or tapping through a scene piles voices up and they talk on after it */
+  let col = null; const talk = [];
+  function hush() {
+    if (ctx) { const t = ctx.currentTime; for (const v of talk) { try { const a = v.g.gain; if (a.cancelAndHoldAtTime) a.cancelAndHoldAtTime(t); else a.cancelScheduledValues(t); a.setTargetAtTime(0, t, 0.015); v.s.stop(t + 0.12); } catch (e) { /* already done */ } } }
+    talk.length = 0;
+  }
+  A.hush = hush;
   A.murmur = function (text, secs, who, pos) {
-    if (!ctx || !A.on || !text) return; pan = 0; vol = 1;
+    if (!ctx || !A.on || !text) return; hush(); pan = 0; vol = 1;
     if (pos && SC.gfx && SC.gfx.camera) { const c = SC.gfx.camera, e = c.matrixWorld.elements, dx = pos.x - c.position.x, dy = (pos.y || 0) + 1.6 - c.position.y, dz = pos.z - c.position.z, d = Math.hypot(dx, dy, dz);
       pan = SC.clamp((dx * e[0] + dy * e[1] + dz * e[2]) / Math.max(4, d) * 1.1, -0.9, 0.9); vol = SC.clamp(1.2 - d / 22, 0.2, 1); }
-    try { murmur(text, secs || 2.5, who); } catch (e) { /* never worth a crash */ }
+    col = talk; try { murmur(text, secs || 2.5, who); } catch (e) { /* never worth a crash */ } col = null;
     pan = 0; vol = 1;
   };
 
