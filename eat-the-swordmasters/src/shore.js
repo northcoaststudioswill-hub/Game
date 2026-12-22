@@ -50,7 +50,7 @@ const SIZE = { abbot: 0.72, cook: 0.74, reed: 0.82, first: 0.82, lamp: 0.84, thr
 const TALL = { reed: 4.5, abbot: 3.1, cook: 3.7, thread: 3.5, puppet: 3.0, lamp: 4.2, first: 3.3 };
 const HOT = { reed: 0xff3b2f, thread2: 0x1b0d2b, puppet2: 0x2b1f6e };
 
-class Actor {
+export class Actor {
   constructor(k, grp, x, z, a, rig, size) {
     this.k = k;
     this.S = size ?? SIZE[k] ?? 0.8;
@@ -247,6 +247,7 @@ export class Shore {
     this.stage();
     if (this.S.student === 'taught') this.student();
     if (this.kept) this.kept.build(this); // keepsakes.js
+    this.extra && this.extra(this); // the bottom step, and what is under it: depths.js
     this.bake();
     this.prints();
     this.fit();

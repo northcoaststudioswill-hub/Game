@@ -1,5 +1,8 @@
 // The fight itself. No graphics, no DOM, fixed 60 Hz step, so it can be played by bots in node.
 import { GLINT, ENEMIES, MASTERS, DIFFS, BLADES, HUNTER } from './data.js';
+import { FOES, shade } from './below.js';
+import { GOALS } from './goals.js';
+import { school, redden } from './tides.js';
 export const DT = 1 / 60,
   ARENA = { x: 11, z: 7.6 };
 const TAU = Math.PI * 2,
@@ -12,6 +15,14 @@ export const wrap = (a) => {
 };
 // direction convention: angle a points at (sin a, cos a) in (x, z)
 const ang = (dx, dz) => Math.atan2(dx, dz);
+// no sword at all. An open arm hardly hurts; answering a blow, or slipping through one, is what opens people
+export const BARE = {
+  combo: [
+    { pre: 0.05, act: 0.08, rec: 0.18, r: 2.1, a: 2.2, dmg: 3, post: 1.5, step: 0.7 },
+    { pre: 0.05, act: 0.08, rec: 0.18, r: 2.1, a: 2.2, dmg: 3, post: 1.5, step: 0.7, flip: 1 },
+  ],
+};
+const OPENS = 2.6;
 
 export class Sim {
   constructor(o = {}) {
@@ -37,6 +48,10 @@ export class Sim {
     this.hand = 0;
     this.haz = null;
     this.hazT = 0;
+    this.bare = false; // fighting with nothing in your hands
+    this.T = {}; // what the tide has changed about this room: rulesFor() in tides.js
+    this.goal = null; // what this room asks for besides a fight: goals.js
+    this.risen = []; // things that are about to get up again
     this.uid = 1;
     this.stats = { parry: 0, hurt: 0, eaten: 0, slips: 0 };
     this.floor = 0;
@@ -67,6 +82,7 @@ export class Sim {
       techs: ['cut'],
       mut: {},
       lesson: {},
+      perk: {},
       guard: 0,
       guardT: 9,
       lastGuard: 9,
@@ -103,12 +119,22 @@ export class Sim {
   }
   get parryWin() {
     const p = this.p;
-    return 0.17 * this.assist * this.diff.parry * (p.mut.eye ? 1.35 : 1) * (p.lesson.reed ? 1.45 : 1);
+    return (
+      0.17 *
+      this.assist *
+      this.diff.parry *
+      (p.mut.eye ? 1.35 : 1) *
+      (p.lesson.reed ? 1.45 : 1) *
+      (1 + 0.13 * ((p.perk || {}).ear || 0))
+    );
   }
   get meterCap() {
     return this.p.meterMax + (this.p.lesson.lamp ? 1 : 0);
   }
 
+  get kit() {
+    return this.bare ? BARE : BLADES[this.p.blade];
+  }
   clearField() {
     this.enemies = [];
     this.shots = [];
@@ -123,6 +149,8 @@ export class Sim {
     this.bond = null;
     this.hand = 0;
     this.haz = null;
+    this.goal = null;
+    this.risen = [];
     const p = this.p;
     Object.assign(p, {
       x: 0,
@@ -149,7 +177,7 @@ export class Sim {
     });
     if (p.lesson.lamp) p.meter = Math.max(p.meter, 1);
   }
-  startWaves(waves, floor = 0, haz = null) {
+  startWaves(waves, floor = 0, haz = null, goal = null) {
     this.floor = floor;
     this.clearField();
     this.haz = haz;
@@ -157,6 +185,8 @@ export class Sim {
     this.waves = waves.map((w) => w.slice());
     this.state = 'fight';
     this.endT = 0;
+    this.goal = goal;
+    if (goal && GOALS[goal.k].start) GOALS[goal.k].start(this, goal);
     this.nextWave();
   }
   // B is what bond() in run.js worked out from who you ate and spared. See there for what each field means.
@@ -168,6 +198,11 @@ export class Sim {
     this.endT = 0;
     const e = this.spawn(id, 0, -3.4, true);
     e.spawnT = 0.2;
+    if (this.T.learned || this.T.crowd) {
+      e.d = school(e.d, this.T);
+      e.learned = this.T.learned;
+      if (this.T.crowd) e.elite = 'echoing';
+    }
     if (B) this.pact(e, B);
     return e;
   }
@@ -193,8 +228,10 @@ export class Sim {
   }
   // the second lesson is when other people's promises come due
   due(e) {
-    const B = this.bond;
-    if (!B) return;
+    const B = this.bond || {};
+    if (this.T.other) this.cues.push({ t: 1.4, k: 'other', e, who: this.T.other });
+    // whoever said they would see you upstairs
+    if (e.phase === 2) (this.helpers || []).forEach((k, i) => this.cues.push({ t: 2.2 + i * 1.6, k: 'helper', who: k, e }));
     if (B.call === 'hands') this.cues.push({ t: 1.2, k: 'hands', e });
     if (B.call === 'hand') this.cues.push({ t: 1.2, k: 'hand', e });
     if (B.call === 'walkon') this.cues.push({ t: 1.6, k: 'walkon', e });
@@ -213,15 +250,36 @@ export class Sim {
     if (c.k === 'hand') this.hand = 1.0;
     if (c.k === 'walkon' && e.st !== 'broken') this.brk(e);
     if (c.k === 'ally') e.hp = Math.max(1, e.hp - e.max * 0.025);
+    if (c.k === 'other') {
+      // the one who also lives on this floor. They come and go on their own terms: see second() below
+      const o = this.spawn(c.who, clamp(-this.p.x * 0.5, -6, 6), -5, true);
+      Object.assign(o, { guest: true, second: e.id, spawnT: 0.5, cool: 1.6, dmgK: o.dmgK * 0.85 });
+      o.hp = o.max = o.max * 0.32;
+      o.postMax *= 0.45;
+    }
+    if (c.k === 'helper') {
+      if (c.who === 'hand') {
+        e.hp = Math.max(1, e.hp - e.max * 0.06);
+        e.post += e.postMax * 0.7;
+        e.postT = 2;
+      }
+      if (e.st !== 'broken' && (c.who !== 'hand' || e.post >= e.postMax)) this.brk(e);
+    }
     this.emit('cue', { c: c.k, who: c.who, e });
   }
   nextWave() {
     const w = this.waves.shift();
-    if (w[0][0] === '@') return this.guest(w[0].slice(1));
+    if (w[0][0] === '@') {
+      const g = this.guest(w[0].slice(1));
+      // the post comes along for the practice
+      for (const k of w.slice(1))
+        Object.assign(this.spawn(k, clamp(g.x + (g.x > 0 ? -3.4 : 3.4), -8, 8), g.z, false), { cool: 2.4, vow: g.id });
+      return g;
+    }
     w.forEach((k, i) => {
       const a = ((i + 0.5) / w.length) * Math.PI - Math.PI / 2 + (this.rnd() - 0.5) * 0.3;
       const s = this.spawn(k, Math.sin(a) * 7.4, -Math.cos(a) * 4.4 - 0.6);
-      s.cool += i * 0.55;
+      s.cool += i * 0.55 + ((this.p.perk || {}).sandals ? 1.1 : 0);
     });
   }
   // somebody with a name turns up in an ordinary room. They leave when beaten.
@@ -249,9 +307,14 @@ export class Sim {
   }
   spawn(k, x, z, master = false) {
     let el = null;
+    let cr = null;
     if (k.includes(':')) [k, el] = k.split(':');
-    const d = k === 'pell' ? HUNTER : master ? MASTERS[k] : ENEMIES[k],
-      hpK = (master ? 1.2 + 0.09 * this.floor : 1 + 0.27 * this.floor) * (el ? 5.5 : 1) * this.diff.hp;
+    if (k.includes('^')) [k, cr] = k.split('^'); // the crown alone, not the size
+    const sh = k[0] === '%'; // what is left of somebody you ate
+    if (sh) k = k.slice(1);
+    let d = k === 'pell' ? HUNTER : sh ? shade(k) : FOES[k] || (master ? MASTERS[k] : ENEMIES[k]);
+    if (this.T.red && !master) d = redden(d);
+    const hpK = (master ? 1.2 + 0.09 * this.floor : 1 + 0.27 * this.floor) * (el ? 5.5 : 1) * this.diff.hp;
     const e = {
       id: this.uid++,
       k,
@@ -265,7 +328,7 @@ export class Sim {
       hp: d.hp * hpK,
       max: d.hp * hpK,
       post: 0,
-      elite: el,
+      elite: el || cr,
       postMax: d.post * (el ? 3.2 : 1) * (master ? 1 : 1 + 0.12 * this.floor),
       postT: 0,
       st: 'idle',
@@ -280,6 +343,7 @@ export class Sim {
       flash: 0,
       y: 0,
       dmgK: (1.2 + (master ? 0.09 : 0.15) * this.floor + (el ? 0.2 : 0)) * this.diff.dmg,
+      shade: sh,
       ex: x + 2,
       ez: z,
       ea: 0,
@@ -345,9 +409,17 @@ export class Sim {
     this.stepPlayer(inp);
     for (const e of this.enemies) this.stepEnemy(e);
     this.stepField();
+    if (this.goal && this.state === 'fight') GOALS[this.goal.k].step(this, this.goal);
     this.collide();
     this.enemies = this.enemies.filter((e) => !(e.st === 'dead' && e.t > 0.9));
-    if (this.state === 'fight' && !this.enemies.some((e) => e.st !== 'dead') && p.st !== 'dead') {
+    if (this.risen.length) this.rise();
+    if (
+      this.state === 'fight' &&
+      !this.enemies.some((e) => e.st !== 'dead' && !(e.st === 'kneel' && !e.master)) &&
+      !this.risen.length &&
+      !(this.goal && this.goal.open) &&
+      p.st !== 'dead'
+    ) {
       if (this.waves.length) {
         this.endT += DT;
         if (this.endT > 0.7) {
@@ -462,12 +534,12 @@ export class Sim {
         p.a = ang(br.x - p.x, br.z - p.z);
         this.emit('eat', { e: br });
       } else {
-        p.combo = p.st === 'atk' || p.comboT > 0 ? (p.combo + 1) % BLADES[p.blade].combo.length : 0;
+        p.combo = p.st === 'atk' || p.comboT > 0 ? (p.combo + 1) % this.kit.combo.length : 0;
         if (p.recall) {
           p.recall = 0;
-          p.combo = BLADES[p.blade].combo.length - 1;
+          p.combo = this.kit.combo.length - 1;
         }
-        p.c = BLADES[p.blade].combo[p.combo];
+        p.c = this.kit.combo[p.combo];
         p.shotDone = false;
         const tg = this.target(p.c.thrust ? 4.6 : 3.6, aim);
         p.a = tg ? ang(tg.x - p.x, tg.z - p.z) : aim;
@@ -513,14 +585,14 @@ export class Sim {
         p.comboT = 0.32;
       }
     } else if (p.st === 'dash') {
-      const v = 21 * (1 - (p.t / 0.24) * 0.6);
+      const v = (this.T.flood ? 25 : 21) * (1 - (p.t / 0.24) * 0.6);
       p.x += Math.sin(p.da) * v * DT;
       p.z += Math.cos(p.da) * v * DT;
       if (p.mut.wake && Math.floor(p.t * 30) % 2 === 0) this.inks.push({ x: p.x, z: p.z, t: 2.6, r: 0.9 });
       if (p.t > 0.2) {
         p.st = 'free';
-        p.vx = Math.sin(p.da) * 5;
-        p.vz = Math.cos(p.da) * 5;
+        p.vx = Math.sin(p.da) * (this.T.flood ? 12 : 5);
+        p.vz = Math.cos(p.da) * (this.T.flood ? 12 : 5);
       }
     } else if (p.st === 'hurt') {
       p.x += p.vx * DT;
@@ -586,7 +658,8 @@ export class Sim {
       if (p.t > 0.26) p.st = 'free';
     }
     if (p.st === 'free' || p.st === 'guard' || p.st === 'atk') {
-      const k = p.st === 'atk' && sp === 0 ? 0.6 : 0.26;
+      if (this.T.flood) sp *= 0.93;
+      const k = p.st === 'atk' && sp === 0 ? 0.6 : this.T.flood ? 0.12 : 0.26;
       p.vx += (mx * sp - p.vx) * k;
       p.vz += (mz * sp - p.vz) * k;
       if (p.st !== 'atk' || sp) {
@@ -643,8 +716,8 @@ export class Sim {
     return e.y > -1 && !e.off && e.st !== 'dead' && e.st !== 'kneel' && e.spawnT < 0.35;
   }
   // who they think they are fighting
-  mark() {
-    return this.p.decoy || this.p;
+  mark(e) {
+    return this.p.decoy || (e && e.mk) || this.p;
   }
   // a tongue or a line left lying out after a miss can be cut anywhere along it
   outSeg(e) {
@@ -750,14 +823,14 @@ export class Sim {
     if (!this.alive(e) || this.p.st === 'dead') return;
     if (e.st === 'broken') dmg *= 1.5;
     if (e.st === 'bow' || this.outSeg(e)) dmg *= 1.3;
-    if (e.hunter) {
+    if (e.hunter || e.learned) {
       const g = how === 'cut' || how === 'heavy' ? 'cut' : 'art';
       if (g === 'art' && e.learned === 'art') {
         dmg *= 0.5;
         post *= 0.5;
         this.emit('ward', { e, a });
       }
-      e.tal[g] += dmg;
+      if (e.tal) e.tal[g] += dmg;
     }
     if (this.p.lesson.puppet && e.hp >= e.max && how !== 'ink') dmg *= 1.7;
     if (this.nurseOf(e)) {
@@ -788,7 +861,8 @@ export class Sim {
     if (e.hp <= 0) return this.fell(e, a);
     if (e.post >= e.postMax && e.st !== 'broken') return this.brk(e);
     if (e.master && !e.guest && e.phase < 3) {
-      const n = e.k === 'first' ? (e.hp < e.max * 0.34 ? 3 : e.hp < e.max * 0.67 ? 2 : 1) : e.hp < e.max * 0.55 ? 2 : 1;
+      const n =
+        e.k === 'first' || e.d.three ? (e.hp < e.max * 0.34 ? 3 : e.hp < e.max * 0.67 ? 2 : 1) : e.hp < e.max * 0.55 ? 2 : 1;
       if (n > e.phase) {
         e.phase = n;
         e.y = 0;
@@ -814,7 +888,7 @@ export class Sim {
         e.atk = null;
         e.y = 0;
       }
-      const kb = (heavy ? 7 : 3.4) * (e.d.heavy ? 0.3 : 1);
+      const kb = (heavy ? 7 : 3.4) * (e.d.heavy ? 0.3 : 1) * (this.bare ? 0.4 : 1);
       e.vx = Math.sin(a) * kb;
       e.vz = Math.cos(a) * kb;
     }
@@ -864,7 +938,7 @@ export class Sim {
     this.emit('bite', { e });
     this.stop = 0.1;
     if (!e.master) return this.fell(e, p.a);
-    e.hp -= e.max * 0.14;
+    e.hp -= e.max * (this.bare ? (e.d.three ? 0.16 : 0.24) : 0.14);
     e.post = 0;
     e.st = 'idle';
     e.t = 0;
@@ -880,7 +954,19 @@ export class Sim {
     e.y = 0;
     e.off = false;
     this.stop = e.master ? 0.3 : 0.07;
-    if (e.guest) {
+    if (e.second) {
+      // the other master of the floor, satisfied. The one who stayed feels it
+      Object.assign(e, { st: 'dead', left: 1, vx: 0, vz: 0 });
+      const m = this.enemies.find((o) => o.id === e.second);
+      this.emit('bowedout', { e });
+      if (m && this.alive(m) && m.st !== 'broken') {
+        m.post += m.postMax * 0.4;
+        m.postT = 2;
+        if (m.post >= m.postMax) this.brk(m);
+      }
+    } else if (e.guest) {
+      for (const o of this.enemies)
+        if (o.vow === e.id && o.st !== 'dead') Object.assign(o, { st: 'dead', atk: null, t: 0, left: 1, vx: 0, vz: 0 });
       // beaten, not eaten
       e.st = 'dead';
       e.left = 1;
@@ -920,6 +1006,8 @@ export class Sim {
       if (this.p.lesson.cook) this.heal(3);
       this.gain(0.12);
       this.emit('kill', { e, a });
+      if (this.T.rise && !e.got && !e.ate && !e.vow && !e.d.pop && this.state === 'fight')
+        this.risen.push({ k: e.k + (e.elite ? ':' + e.elite : ''), x: e.x, z: e.z, t: 0, max: e.max });
       if (e.vow) {
         // they came to stand beside someone, and that someone felt it
         const m = this.enemies.find((o) => o.id === e.vow);
@@ -932,6 +1020,25 @@ export class Sim {
       }
       if (e.d.pop && !e.popped) this.pop(e);
     }
+  }
+  // on some tides whatever you did not eat gets up again, once, a little the worse for it
+  rise() {
+    for (const r of this.risen)
+      if ((r.t += DT) > 2) {
+        r.dead = 1;
+        const e = this.spawn(r.k, r.x, r.z);
+        e.got = 1;
+        e.spawnT = 0.35;
+        e.hp = e.max * 0.4;
+        e.cool = 0.7;
+        this.emit('gotup', { e });
+      }
+    this.risen = this.risen.filter((r) => !r.dead);
+  }
+  // answered: a guest of the table has shown you what they had to show
+  sat(e) {
+    Object.assign(e, { st: 'kneel', atk: null, t: 0, y: 0 });
+    this.emit('sat', { e });
   }
   // a Huff goes off when it is cut down, and it is not on anybody's side
   pop(e) {
@@ -1062,6 +1169,14 @@ export class Sim {
         this.gain(0.2);
         this.cheer();
         if (p.mut.slip) p.slip = 2;
+        if (this.bare && from && this.alive(from) && from.st !== 'broken') {
+          if (from.d.sit) this.sat(from);
+          else {
+            from.post += (12 + dmg * 0.4) * OPENS * 0.75;
+            from.postT = 1.6;
+            if (from.post >= from.postMax) this.brk(from);
+          }
+        }
         this.emit('slip', { x: p.x, z: p.z });
       }
       return 'miss';
@@ -1146,6 +1261,7 @@ export class Sim {
       p.vz = -Math.cos(a) * 4;
       this.stop = 0.03;
     }
+    if (!blocked && this.goal) this.goal.hit = 1;
     this.emit(blocked ? 'block' : 'hurt', { d, a });
     if (p.hp <= 0) {
       if (p.mut.hearts && !p.saved) {
@@ -1153,6 +1269,23 @@ export class Sim {
         p.hp = 25;
         p.inv = 1.4;
         this.emit('hearts', {});
+      } else if ((p.perk || {}).wave) {
+        p.perk.wave = 0;
+        p.hp = 30;
+        p.inv = 1.6;
+        this.shots = this.shots.filter((s) => s.own);
+        for (const e of this.enemies)
+          if (this.alive(e) && e.st !== 'broken' && !e.master)
+            Object.assign(e, {
+              st: 'stag',
+              stagT: 1.4,
+              t: 0,
+              atk: null,
+              y: 0,
+              vx: Math.sin(ang(e.x - p.x, e.z - p.z)) * 10,
+              vz: Math.cos(ang(e.x - p.x, e.z - p.z)) * 10,
+            });
+        this.emit('wavelet', { x: p.x, z: p.z });
       } else {
         p.hp = 0;
         p.st = 'dead';
@@ -1165,7 +1298,7 @@ export class Sim {
 
   stepEnemy(e) {
     const you = this.p,
-      p = this.mark(),
+      p = this.mark(e),
       d = e.d;
     e.t += DT;
     e.flash = Math.max(0, e.flash - DT);
@@ -1251,6 +1384,7 @@ export class Sim {
     if (e.st === 'idle') {
       e.a += clamp(wrap(to - e.a), -0.14, 0.14);
       e.cool -= DT;
+      if (d.flee) return GOALS.chase.flee(this, e, dist, to);
       const sp = d.speed * (e.slow > 0 ? 0.45 : 1);
       let f = 0;
       if (dist > d.keep + 0.5) f = 1;
@@ -1278,7 +1412,7 @@ export class Sim {
       e.unseen = 0;
       if (e.cool <= 0 && you.st !== 'dead') {
         const busy = this.enemies.filter((o) => o !== e && o.atk).length;
-        if (busy < (this.floor > 0 || this.enemies.length > 2 ? 2 : 1) || e.master) {
+        if (busy < (this.T.turns ? 3 : this.floor > 0 || this.enemies.length > 2 ? 2 : 1) || (e.master && !e.second)) {
           if (e.next && dist < e.next.range + you.r) {
             const s = e.next;
             e.next = null;
@@ -1371,6 +1505,7 @@ export class Sim {
         e.y = 0;
         e.off = false;
         A.res = false;
+        A.safe = false;
         e.poise = 0;
         if (A.i === A.str.steps.length - 1) e.ward = 0;
         this.fire(e);
@@ -1395,8 +1530,19 @@ export class Sim {
         if (r !== 'miss' || you.st === 'dash') A.res = true;
         if (r === 'hurt') this.landed(e, s);
         if (r === 'parry') this.deflected(e, s);
+        if (r === 'parry') A.safe = true;
         if (e.st !== 'act') return;
       }
+      // somebody small may be standing where it lands. A parry stops it for both of you
+      if (
+        e.t >= AC &&
+        this.goal &&
+        this.goal.w &&
+        A.shape &&
+        !A.safe &&
+        this.inShape(A.shape, this.goal.w.x, this.goal.w.z, 0.35)
+      )
+        GOALS.ward.hit(this, this.goal);
       if (e.t >= AC) {
         e.st = 'rec';
         e.t = 0;
@@ -1426,19 +1572,35 @@ export class Sim {
           e.atk = null;
           e.st = 'idle';
           e.t = 0;
-          e.cool = (d.cd[0] + this.rnd() * (d.cd[1] - d.cd[0])) * (e.elite ? 0.4 : 1);
+          e.cool = (d.cd[0] + this.rnd() * (d.cd[1] - d.cd[0])) * (e.elite && !e.master ? 0.4 : 1);
         }
       }
     }
   }
   // may this string be used now?
   may(e, s) {
-    if (s.opener || (s.p || 1) > e.phase || (s.n || 0) > (e.n || 0) || (s.c && s.c !== e.learned)) return false;
+    if (
+      s.opener ||
+      (s.p || 1) > (this.T.crowd ? Math.max(2, e.phase) : e.phase) ||
+      (s.n || 0) > (e.n || 0) ||
+      (s.c && s.c !== e.learned)
+    )
+      return false;
     if (e.guest && s.steps.some((q) => q.echo || q.both)) return false;
     if (e.plain && s.steps.some((q) => q.zones || q.dust || q.light)) return false;
     return true;
   }
   begin(e, str) {
+    // the small ones have been to the theatre: sometimes the wind-up comes first and the blow comes second
+    if (this.T.feint && !e.master && !str.steps[0].burst && str.steps[0].shape && !str.steps[0].dig && this.rnd() < 0.38)
+      str = {
+        ...str,
+        steps: [
+          { feint: 1, pre: 0.42, show: str.steps[0].shape, rec: 0.06 },
+          { ...str.steps[0], pre: 0.16 },
+          ...str.steps.slice(1),
+        ],
+      };
     e.atk = { str, i: 0, s: str.steps[0] };
     e.ward = Math.min(e.ward || 0, 1);
     this.pre(e);
@@ -1465,12 +1627,18 @@ export class Sim {
     if (!this.alive(e) || e.st === 'broken' || e.st === 'roar') return;
     if (e.atk) e.atk.par = true;
     e.postT = 1.6;
+    if (e.d.sit) return this.sat(e);
     if (e.tell) {
       e.tell--;
       this.emit('told', { e });
       return this.brk(e);
     }
-    e.post += (15 + s.dmg * 0.55) * (this.p.mut.brittle ? 1.3 : 1) * (s.big || 1) * ((this.bond && this.bond.parry) || 1);
+    e.post +=
+      (15 + s.dmg * 0.55) *
+      (this.p.mut.brittle ? 1.3 : 1) *
+      (s.big || 1) *
+      ((this.bond && this.bond.parry) || 1) *
+      (this.bare ? OPENS : 1);
     if (e.post >= e.postMax) return this.brk(e);
     if (!e.master) {
       if (!e.d.heavy && !e.elite) {
@@ -1489,7 +1657,7 @@ export class Sim {
     e.st = 'pre';
     e.t = 0;
     if (s.tele) {
-      const p = this.mark(),
+      const p = this.mark(e),
         a = this.rnd() * TAU;
       this.emit('tele', { x: e.x, z: e.z });
       e.x = clamp(p.x + Math.sin(a) * 3.2, -ARENA.x + 1, ARENA.x - 1);
@@ -1500,7 +1668,7 @@ export class Sim {
     this.emit('wind', { e });
   }
   lock(e, x, z, w) {
-    const p = this.mark(),
+    const p = this.mark(e),
       A = e.atk,
       s = A.s;
     if (!s.echo) e.a = w;
@@ -1517,6 +1685,10 @@ export class Sim {
       ax = x + Math.sin(w) * l;
       az = z + Math.cos(w) * l;
       A.move = { x0: x, z0: z, x1: ax, z1: az, t0: 0.45 };
+    } else if (s.under) {
+      // up through the floor, where you are standing
+      ax = p.x;
+      az = p.z;
     }
     A.shape = s.shape ? { ...s.shape, x: ax, z: az, a0: w } : null;
     if (s.fan)
@@ -1578,9 +1750,29 @@ export class Sim {
         this.rings.push({ x: e.x, z: e.z, R: 0.4, v: 5.4, max: 7, dmg: s.dmg * e.dmgK * 0.7, red: false, e, res: false });
     }
     this.emit('strike', { e, s, shape: e.atk.shape });
+    // knee deep: anything heavy makes a wave, and a wave can be turned aside like anything else
+    if (
+      this.T.flood &&
+      this.rings.length < 2 &&
+      e.atk.shape &&
+      (e.atk.shape.t === 'disc' || s.charge || e.d.heavy) &&
+      (!e.master || e.atk.i === e.atk.str.steps.length - 1)
+    )
+      this.rings.push({
+        x: e.atk.shape.x,
+        z: e.atk.shape.z,
+        R: 0.6,
+        v: 4.6,
+        max: 6.5,
+        dmg: s.dmg * e.dmgK * 0.55,
+        red: false,
+        e,
+        res: false,
+        wet: 1,
+      });
     if (s.dust)
       for (let i = 0; i < s.dust.n; i++) {
-        const q = this.mark(),
+        const q = this.mark(e),
           c = i % 2 ? e : q,
           b = this.rnd() * TAU,
           r = i ? 1.2 + this.rnd() * 3 : 0;
@@ -1593,7 +1785,7 @@ export class Sim {
       }
     if (s.proj) {
       const n = s.proj.n,
-        p = this.mark(),
+        p = this.mark(e),
         b = ang(p.x - e.x, p.z - e.z);
       for (let i = 0; i < n; i++) {
         const o = n > 1 ? (i / (n - 1) - 0.5) * s.proj.spread : 0;
@@ -1622,7 +1814,7 @@ export class Sim {
 
   stepField() {
     const p = this.p;
-    if (this.haz && this.state === 'fight' && !this.enemies.some((e) => e.guest)) this.hazard();
+    if (this.haz && this.haz.length && this.state === 'fight' && !this.enemies.some((e) => e.guest)) this.hazard();
     for (const c of this.cues)
       if ((c.t -= DT) <= 0) {
         if (c.e.off) {
@@ -1781,8 +1973,9 @@ export class Sim {
     }
     this.lamps = this.lamps.filter((l) => !l.dead);
     if (this.hazT > 0) return;
-    const D = (11 + 2 * this.floor) * this.diff.dmg;
-    if (this.haz === 'shells') {
+    const D = (11 + 2 * this.floor) * this.diff.dmg,
+      haz = Array.isArray(this.haz) ? this.haz[(this.hazN = (this.hazN || 0) + 1) % this.haz.length] : this.haz;
+    if (haz === 'shells') {
       this.hazT = 6 + this.rnd() * 2.5;
       for (let i = 0; i < 3; i++) {
         const a = this.rnd() * TAU,
@@ -1798,7 +1991,7 @@ export class Sim {
           haz: 1,
         });
       }
-    } else if (this.haz === 'threads') {
+    } else if (haz === 'threads') {
       this.hazT = 6.5 + this.rnd() * 2.5;
       const a = this.rnd() * Math.PI,
         ox = p.x - Math.sin(a) * 13,
@@ -1813,7 +2006,7 @@ export class Sim {
         haz: 1,
       });
       this.emit('taut', {});
-    } else if (this.haz === 'lamps') {
+    } else if (haz === 'lamps') {
       this.hazT = 5;
       if (this.lamps.length < 3) {
         const a = this.rnd() * TAU;
@@ -1822,7 +2015,7 @@ export class Sim {
     }
   }
   collide() {
-    const L = [this.p, ...this.enemies.filter((e) => e.st !== 'dead')];
+    const L = [this.p, ...this.enemies.filter((e) => e.st !== 'dead' && !(e.st === 'kneel' && e.d.sit))];
     for (let i = 0; i < L.length; i++)
       for (let j = i + 1; j < L.length; j++) {
         const a = L[i],

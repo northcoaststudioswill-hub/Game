@@ -1,4 +1,6 @@
-// A bot plays the real page, menus included. node test/play.mjs <eat|spare|mix|rush> <skill> <diff> [seconds]
+// A bot plays the real page, menus included. node test/play.mjs <eat|spare|mix|rush|under> <skill> <diff> [seconds]
+// under: from a save that has finished once and heard enough, answers the knock with the real parry key and goes down to the end.
+// TIDE=11 plays that tide from a save that has reached it.
 // FROM=3 starts at floor 4. SEATS=toad,cook,puppet,moth chooses who is waiting. PELL=4 has met the hunter four times.
 import { createRequire } from 'module';
 const { chromium } = createRequire('/')('playwright');
@@ -60,6 +62,52 @@ if (way === 'rush') {
   await p.evaluate(HOOK);
   await p.waitForTimeout(100);
   await p.click('#b-rush');
+} else if (way === 'under' || process.env.TIDE) {
+  await p.evaluate(
+    (t) => {
+      __ets.store.set({ tutDone: 1, ends: { eater: 1 } });
+      __ets.setLed({
+        m: {
+          reed: { ate: 2, spared: 0 },
+          puppet: { ate: 1, spared: 0 },
+          cook: { ate: 0, spared: 1 },
+          abbot: { ate: 0, spared: 1 },
+        },
+        tide: { best: t, heard: { pool: 1, elder: 1, steps: 1 } },
+      });
+    },
+    +(process.env.TIDE || 1),
+  );
+  await p.reload();
+  await p.waitForTimeout(800);
+  await p.addScriptTag({ content: js.outputFiles[0].text });
+  await p.evaluate(HOOK);
+  await p.waitForTimeout(100);
+  await p.click(`[data-diff=${diff}]`);
+  await p.click('#b-new');
+  await p.evaluate(() => adv(90));
+  if (way === 'under') {
+    // walk to the bottom step, stand still, and wait to be asked
+    const n = await p.evaluate(() => {
+      const G = __ets,
+        key = (t) => document.body.dispatchEvent(new KeyboardEvent(t, { code: 'KeyK', bubbles: true, cancelable: true })),
+        S = G.shore.L.stair;
+      Object.assign(G.sim.p, { x: S[0] - 0.6, z: S[1] + 2 });
+      let i = 0;
+      for (; i < 2000 && !G.store.get().led.tide.open; i++) {
+        const k = G.depths.know;
+        if (k.st === 'glint' && k.t > G.sim.glint - 0.08) key('keydown');
+        adv(1);
+        key('keyup');
+      }
+      adv(70);
+      return i;
+    });
+    console.log('the step opened after', (n / 60).toFixed(1), 'seconds of standing there');
+  } else {
+    await p.evaluate(() => (__ets.shore.leave('up'), adv(10)));
+    await p.click('#td-go');
+  }
 } else if (process.env.FROM || process.env.SEATS)
   await p.evaluate(
     ([f, S, n]) => {
@@ -74,6 +122,7 @@ const t0 = Date.now(),
 let last = '',
   n = 0,
   end = false,
+  under = 0,
   ch = Date.now(),
   ps = '';
 while (Date.now() - t0 < lim * 1000) {
@@ -84,9 +133,10 @@ while (Date.now() - t0 < lim * 1000) {
     return {
       mode: G.mode,
       panel: G.panel,
-      f: r && r.floor,
+      f: r && (r.below ? 'under ' + r.level : r.floor),
       rm: r && r.room,
       hp: Math.round(G.sim.p.hp),
+      third: !!document.querySelector('#ch-3:not([hidden])'),
       tip: document.querySelector('#tip.on #tip-t')?.textContent,
       d: r && r.deaths,
       dc: G.R.info.render.calls,
@@ -113,7 +163,14 @@ while (Date.now() - t0 < lim * 1000) {
     doors: `#dr button:nth-child(${1 + ((Math.random() * 3) | 0)})`,
     meet: `#mt-o button:nth-child(${1 + ((Math.random() * 2) | 0)})`,
     blades: '#bl-g button:not([disabled])',
-    choice: way === 'spare' || (way === 'mix' && s.f % 2) ? '#ch-sp' : '#ch-eat',
+    choice:
+      way === 'under'
+        ? s.third
+          ? '#ch-3'
+          : ['#ch-eat', '#ch-sp'][under++ % 2]
+        : way === 'spare' || (way === 'mix' && s.f % 2)
+          ? '#ch-sp'
+          : '#ch-eat',
     dead: '#b-retry',
   }[s.panel];
   if (c) await p.click(c, { timeout: 2000 }).catch((e) => errs.push('click ' + c + ' ' + e.message.slice(0, 120)));

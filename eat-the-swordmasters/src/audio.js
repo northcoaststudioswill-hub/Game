@@ -238,6 +238,12 @@ export const MAT = {
   first: 'flesh',
   toad: 'flesh',
   moth: 'paper',
+  hat: 'reed',
+  guest: 'reed',
+  nobody: 'reed',
+  second: 'glass',
+  snatch: 'paper',
+  post: 'wood',
 };
 const CUES = { glint: 1, red: 1, inside: 1, count: 1 },
   // importance when the voices run out. Warnings and what happens to you are never dropped.
@@ -448,6 +454,12 @@ const FXS = {
     tone(80 * p, t, 0.4, { f2: 30, g: 0.8 });
     nz(t, 0.25, 600, { f2: 120, g: 0.4 });
   },
+  // three of these, and then it is your turn
+  knock(t, p) {
+    tone(172 * p, t, 0.16, { f2: 118, g: 0.7 });
+    tone(410 * p, t, 0.05, { f2: 300, g: 0.3, w: 'triangle' });
+    nz(t, 0.05, 900 * p, { g: 0.4, q: 2 });
+  },
   shot(t, p) {
     tone(520 * p, t, 0.14, { f2: 260, g: 0.14, w: 'triangle' });
     nz(t, 0.06, 1800 * p, { g: 0.08 });
@@ -540,7 +552,8 @@ export function music(f, l = 0) {
   const known = !!THEMES[f];
   want.id = known ? f : 'other';
   want.l = l;
-  if (known && l < 2 && ['tide', 'reeds', 'abbey', 'weir', 'deep', 'stair', 'shore'].includes(f)) want.place = THEMES[f].amb;
+  if (known && l < 2 && ['tide', 'reeds', 'abbey', 'weir', 'deep', 'stair', 'shore', 'under'].includes(f))
+    want.place = THEMES[f].amb;
 }
 export const now = () => ({ ...want, bar: E && E.song ? Math.floor(E.song.st / E.song.c.T.bar) : 0 });
 // a short piece on top, in the key of whatever is playing

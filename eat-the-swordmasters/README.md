@@ -10,6 +10,10 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/score.js`, `src/voices.js`, `src/audio.js`: the music as notes, the instruments, and what plays them and makes the effects
 - `src/growth.js`: what lasts between hunts: wants, ways to set out, finds, what you wear. Rules only; `src/wants.js` and `src/longtalk.js` hold its tables and words
 - `src/homecoming.js`, `src/keepsakes.js`: its screens, and its shapes on the shore and on you
+- `src/tides.js`: the eleven tides you can climb at after a first ending, and the one place that sets up a room for the page and the bots
+- `src/goals.js`: rooms that are not just waves, their doors and what they give; `src/strangers.js`: who comes back, and what they remember
+- `src/below.js`: under the bottom step: the clues, the four rooms, who lives there, every line of it. `src/supper.js` stages it
+- `src/deeprigs.js`, `src/underworld.js`: bodies and places for all of that; `src/depths.js`: the glue between it and `main.js`
 - `src/options.js`, `src/access.js`, `src/save.js`: options, sounds you can see and marks you can hear, mending old saves
 
 Tests:
@@ -19,6 +23,9 @@ Tests:
 - `node test/play.mjs eat good swim`: a bot plays the real page from title to ending
 - `node test/growth.mjs`: hundreds of made up lives and real bot hunts through growth.js; `node test/growth.mjs ways 60` is the balance table for the ways to set out
 - `node test/home.mjs`: coming home, wanting, dressing up and setting out in the real page
+- `node test/play.mjs under good swim`: answers the knock and goes down to the last ending. `TIDE=11 node test/play.mjs mix good swim` plays that tide
+- `node test/deep.mjs`, `node test/depths.mjs`: bots climb every tide and go under the step; the same in the page, with old saves and a phone
+- `node test/bot.mjs 24 tides 0 11` (`BRIEF=1`, `NEW=1`, `BARE=1`) and `node test/bot.mjs 24 below`: balance past the first ending
 - `node test/audio.mjs`: renders every sound offline and flags anything silent or clipping
 - `node test/shore.mjs`: a hundred days of conversation in node, then the shore in a real page with keys, taps, a pad and old saves
 - `node test/input.mjs`: keyboard, mouse, touch, gamepad, pause and continue
@@ -28,3 +35,5 @@ Rules the design keeps:
 - Gold can be parried, red must be dodged.
 - The camera is never the player's job.
 - Nothing has a human skeleton.
+- Nothing past the first ending shows before it, except as things people say.
+- `led.tide` is one object: `best`, `done`, `set`, `heard` (clues), `met` (strangers), `freed`, `open`, `below`. `run.after` turns all of it on.

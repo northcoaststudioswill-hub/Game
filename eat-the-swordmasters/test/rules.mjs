@@ -4,6 +4,10 @@ import { Sim, DT } from '../src/sim.js';
 import * as D from '../src/data.js';
 import { ROOMS, DOORS, TRAITS, HAZ, waves, offers, claim, seat, resolve } from '../src/run.js';
 import { bot, SKILL } from './bot.mjs';
+import { SPECIAL, FEAST, STAKE, prize } from '../src/goals.js';
+import { TIDES, MAXTIDE, newTide, enter, enterMaster, HEARDYOU, TIDESAY } from '../src/tides.js';
+import { NEWFIVE, LATER, ALL, meeting, remember } from '../src/strangers.js';
+import { FOES, CLUES, shade } from '../src/below.js';
 let bad = 0;
 const ok = (n, v, m = '') => (v || bad++, console.log(v ? 'pass' : 'FAIL', n, m));
 const rng = (s) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -281,5 +285,186 @@ ok(
     s.ev = [];
   }
   ok('a master kneels once', k === 1, String(k));
+}
+// ---- past the first ending
+group(
+  'foes from the special rooms and under the step',
+  Object.keys(FOES).filter((k) => !['guest', 'nobody'].includes(k)),
+  (k) => {
+    const s = new Sim({ seed: 8 });
+    s.startWaves([[k, 'skit']], 2, null, k === 'snatch' ? { k: 'chase', T: 9, t: 0, loot: 0 } : null);
+    return play(s, 14, 4);
+  },
+);
+group('what is left of everyone you could have eaten', Object.keys(D.MASTERS), (k) => {
+  if (!shade(k).strings.length) return 'nothing left';
+  const s = new Sim({ seed: 8 });
+  s.bare = true;
+  s.startWaves([['%' + k]], 1);
+  return play(s, 60, 4) || (s.state === 'fight' && 'never let go');
+});
+{
+  // every special room, won and lost, on every floor, and something always comes of it
+  const Q = {};
+  for (const door of Object.keys(SPECIAL).filter((k) => k !== 'feast'))
+    for (let f = 0; f < 4; f++)
+      for (let n = 0; n < 6; n++) {
+        const R = rng(n * 31 + f),
+          s = new Sim({ seed: n * 7 + f }),
+          r = {
+            after: 1,
+            door,
+            floor: f,
+            room: 1,
+            seats: ['reed', 'cook', 'thread', 'moth', 'first'],
+            stake: STAKE.opts[n % 3].fx,
+          };
+        enter(s, r, R);
+        // a few seeds stand about and lose
+        let b = bot(s, n < 3 ? SKILL.good : { react: 0.3, slop: 0.3, miss: 0.95, greed: 1, aps: 0.4 }, R);
+        for (let i = 0; i < 60 * 150 && s.state === 'fight'; i++) {
+          if (s.p.hp < 50) s.p.hp = 90;
+          if (i === 60 * 60) b = bot(s, SKILL.good, R); // and then somebody else has a go
+          s.step(b());
+          for (const v of s.ev) PROOF[v.k] = 1;
+          s.ev = [];
+        }
+        const was = JSON.stringify([s.p, r]),
+          got = prize(s, r, door);
+        (Q[door] = Q[door] || {})[s.goal.lost ? 'lost' : 'won'] = 1;
+        if (s.state !== 'clear') Q[door].bad = `floor ${f} seed ${n} ${s.state}`;
+        if (!got || !got[0] || sane(s.p) || (!s.goal.lost && JSON.stringify([s.p, r]) === was && s.p.hp < s.p.max))
+          Q[door].bad = 'prize';
+      }
+  for (const k in Q) {
+    const both = ['hold', 'dark'].includes(k) ? Q[k].won : Q[k].won && Q[k].lost;
+    ok(`room: ${SPECIAL[k].name.toLowerCase()}`, both && !Q[k].bad, both ? Q[k].bad || '' : JSON.stringify(Q[k]));
+  }
+  ok(
+    'a room with a goal makes itself known',
+    ['goal', 'ouch', 'touch', 'gotaway', 'drop'].every((k) => PROOF[k]),
+    ['goal', 'ouch', 'touch', 'gotaway', 'drop'].filter((k) => !PROOF[k]).join(),
+  );
+}
+{
+  // everybody you can meet, every time you can meet them, every way you can have treated them
+  const w = [];
+  let n = 0;
+  const answer = (o, name) => {
+    n++;
+    if (!o.t || !o.d || (!o.then && o.fx !== 'bet' && !o.fx.startsWith('stake'))) w.push(name + ' has no words');
+    if (o.clue && !CLUES.includes(o.clue)) w.push(name + ' unknown clue');
+    for (const v of [0.01, 0.99]) {
+      const s = new Sim({}),
+        r = { met: [] },
+        was = JSON.stringify([s.p, r]);
+      s.p.hp = 60;
+      if (resolve(s, r, o.fx, () => v) === undefined) w.push(name + ' returned nothing');
+      if (o.fx !== 'none' && !o.fx.startsWith('stake') && JSON.stringify([s.p, r]) === was.replace('"hp":100', '"hp":60'))
+        w.push(name + ' did nothing');
+      if (s.p.hp < 1 || s.p.hp > s.p.max || sane(s.p)) w.push(`${name} hp ${s.p.hp}/${s.p.max}`);
+    }
+  };
+  for (const q of ALL()) {
+    if (q.opts.length < 2) w.push(q.id);
+    q.opts.forEach((o, i) => NEWFIVE.includes(q) && answer(o, q.id + '/' + i));
+    // walk every path of three meetings
+    const walk = (mem, d) => {
+      const m = meeting(q, mem);
+      if (!m.text || !m.opts || (d && m.n !== d + 1)) w.push(`${q.id} meeting ${d + 1}`);
+      m.opts.forEach((o, i) => {
+        if (d) answer(o, `${q.id} ${d + 1}/${i}`);
+        if (d < 3) walk(remember({ ...mem }, q, o.fx), d + 1);
+      });
+      return m;
+    };
+    walk({}, 0);
+    if (!LATER[q.id]) w.push(q.id + ' never comes back');
+  }
+  FEAST.opts.forEach((o, i) => answer(o, 'feast/' + i));
+  const a = meeting(D.STRANGERS[0], { student: { n: 1, fx: ['teach'] } }),
+    b = meeting(D.STRANGERS[0], { student: { n: 1, fx: ['eatstudent'] } });
+  ok(`people who come back (${n} answers)`, !w.length && a.text[0] !== b.text[0], [...new Set(w)].slice(0, 4).join(', '));
+}
+{
+  // promises made on the way up are kept, and kept again if you have to come back
+  const w = [];
+  for (const [o, f] of [
+    [{ help: ['chick'] }, (s, e, C) => C.has('helper')],
+    [{ help: ['hand'] }, (s, e, C) => C.has('helper')],
+    [{ loaf: 1 }, (s, e) => e.max < new Sim({}).startMaster('abbot', 1).max],
+    [{ tip: 1 }, (s, e) => e.told === 2],
+  ]) {
+    const r = { after: 1, floor: 1, room: 3, seats: ['reed', 'abbot', 'thread', 'moth', 'first'], ...o };
+    for (let go = 0; go < 2; go++) {
+      const s = new Sim({ seed: 5 }),
+        e = enterMaster(s, r, null),
+        C = new Set();
+      e.told = e.tell;
+      e.spawnT = 0;
+      s.hurt(e, e.hp * 0.6, 0, 0, 'shot');
+      for (let i = 0; i < 400; i++) {
+        s.p.hp = 100;
+        s.step({ mx: 0, mz: 0 });
+        s.ev.forEach((v) => v.k === 'cue' && C.add(v.c));
+        s.ev = [];
+      }
+      if (!f(s, e, C)) w.push(JSON.stringify(o) + (go ? ' second time' : ''));
+    }
+  }
+  ok('favours are remembered at the next master', !w.length, w.join(', '));
+}
+{
+  // each tide does the thing it says, and only from its own height upwards
+  const at = (n, f, room, door = 'hunt', master) => {
+      const s = new Sim({ seed: 3 }),
+        r = newTide(
+          rng(5),
+          { after: 1, floor: f, room, door, deeds: {}, seats: ['reed', 'cook', 'thread', 'moth', 'first'], hunt: { f: 0, n: 2 } },
+          n,
+          { parry: 90 },
+        );
+      if (master) enterMaster(s, r, null);
+      else enter(s, r, rng(8));
+      return [s, r];
+    },
+    gold = (s) => s.enemies.flatMap((e) => e.d.strings.flatMap((q) => q.steps)).some((q) => !q.red && !q.feint && !q.need),
+    red = (n) => [0, 1, 2, 3].map((f) => { const r = at(n, f, 0)[1]; return !gold(at(n, f, r.red[f])[0]); }), // prettier-ignore
+    T = {
+      heard: (n) => at(n, 1, 3, 'hunt', 1)[0].enemies[0].d.strings.some((q) => q.c === 'parry'),
+      crown: (n) =>
+        at(n, 1, 0)[0]
+          .waves.concat([[]])
+          .flat()
+          .some((k) => k.includes('^')) || at(n, 1, 0)[0].enemies.some((e) => e.elite),
+      shut: (n) => { const r = at(n, 1, 1)[1]; offers(rng(3), r); return r.shut.length === 2; }, // prettier-ignore
+      post: (n) => at(n, 2, 1)[0].waves.flat().includes('post'),
+      red: (n) => red(n).every(Boolean),
+      flood: (n) => [0, 1, 2, 3].filter((f) => at(n, f, 0)[0].T.flood).length === 1,
+      feint: (n) => at(n, 1, 0)[0].T.feint,
+      rise: (n) => at(n, 1, 0)[0].T.rise,
+      both: (n) => at(n, 1, 3, 'hunt', 1)[0].T.other === 'abbot',
+      last: (n) => at(n, 4, 3, 'hunt', 1)[0].enemies[0].elite === 'echoing',
+    },
+    w = [];
+  TIDES.forEach((t, i) => {
+    if (!t.desc || !TIDESAY[t.id]) w.push(t.id + ' has no words');
+    if (T[t.id] && !T[t.id](i + 1)) w.push(t.id + ' does nothing');
+    if (T[t.id] && T[t.id](i)) w.push(t.id + ' starts early');
+  });
+  ok(`${MAXTIDE} tides, each from its own height up`, !w.length && Object.keys(HEARDYOU).length === 4, w.join(', '));
+  // nothing gets up twice, and nothing that was eaten gets up at all
+  const s = new Sim({ seed: 2 });
+  s.T = { rise: true };
+  s.startWaves([['skit', 'skit']], 0);
+  let ups = 0;
+  for (let i = 0; i < 60 * 60 && s.state === 'fight'; i++) {
+    s.p.hp = 100;
+    s.enemies.forEach((e, j) => e.st !== 'dead' && e.spawnT <= 0 && ((e.ate = j === 0 && !e.got), s.hurt(e, 999, 0, 0, 'shot')));
+    s.step({ mx: 0, mz: 0 });
+    ups += s.ev.filter((v) => v.k === 'gotup').length;
+    s.ev = [];
+  }
+  ok('nothing stays down, once, unless you eat it', s.state === 'clear' && ups === 1, String(ups));
 }
 process.exit(bad ? 1 : 0);

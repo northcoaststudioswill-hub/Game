@@ -11,7 +11,7 @@ const UPV = V(0, 1, 0),
   _z = V(),
   _m = new THREE.Matrix4();
 
-class Rig {
+export class Rig {
   constructor(scene) {
     this.g = new THREE.Group();
     this.w = new THREE.Group();
@@ -179,8 +179,8 @@ export function pose(e, R, h, d, t, glintT) {
   }
 }
 
-const tipLag = () => ({ p: null });
-function follow(o, x, y, z, k, dt) {
+export const tipLag = () => ({ p: null });
+export function follow(o, x, y, z, k, dt) {
   if (!o.p) o.p = V(x, y, z);
   o.p.x = damp(o.p.x, x, k, dt);
   o.p.y = damp(o.p.y, y, k, dt);
@@ -595,7 +595,7 @@ const _w = V(),
   _u = V(),
   _e = new THREE.Euler();
 
-class Foe extends Rig {
+export class Foe extends Rig {
   // shared enemy update
   constructor(scene, S = 1) {
     super(scene);
@@ -632,7 +632,7 @@ class Foe extends Rig {
     return (e) => 0;
   }
 }
-const legsOff = (n, r, ph = 0.5) =>
+export const legsOff = (n, r, ph = 0.5) =>
   Array.from({ length: n }, (_, i) => {
     const a = ((i + ph) / n) * TAU;
     return [sin(a) * r, cos(a) * r];
@@ -1353,7 +1353,8 @@ class Urchin extends Foe {
       hot = e.st === 'pre' || e.st === 'glint';
     this.rl.position.y = 1.0 - this.low * 0.3;
     this.rl.rotateX(sp * dt * 1.1 + (hot ? dt * 16 : 0));
-    const k = hot && e.atk && e.atk.s.shape.t === 'disc' ? 0.78 : e.st === 'act' ? 1.35 : 1 + 0.03 * sin(t * 3);
+    const k =
+      hot && e.atk && (e.atk.s.shape || e.atk.s.show || {}).t === 'disc' ? 0.78 : e.st === 'act' ? 1.35 : 1 + 0.03 * sin(t * 3);
     this.sc = damp(this.sc || 1, k, e.st === 'act' ? 60 : 12, dt);
     this.rl.scale.setScalar(this.sc);
     this.ey.visible = sp < 5;

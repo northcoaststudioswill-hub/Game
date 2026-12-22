@@ -1,22 +1,7 @@
 import * as THREE from 'three';
 import { Sim, DT, ARENA } from './sim.js';
-import {
-  GLINT,
-  ENEMIES,
-  MASTERS,
-  TECHS,
-  LESSONS,
-  MUTATIONS,
-  FLOORS,
-  DIFFS,
-  ENDINGS,
-  BLADES,
-  DEEP,
-  POOLS,
-  SCHOOL,
-  STRANGERS,
-} from './data.js';
-import { ROOMS, DOORS, HAZ, TRAITS, offers, claim, seat, stranger, resolve } from './run.js';
+import { GLINT, ENEMIES, MASTERS, TECHS, LESSONS, MUTATIONS, FLOORS, DIFFS, ENDINGS, BLADES, DEEP, SCHOOL } from './data.js';
+import { ROOMS, DOORS, HAZ, TRAITS, offers, claim, seat, resolve } from './run.js';
 import { room, bond, terms, heard, hunt, guestLines, beaten } from './run.js';
 import { G, FX, ink, part, V, C, clamp, lerp, damp, TAU } from './gfx.js';
 import { Squid, RIGS, echoRig, INKCOL, Fist } from './rigs.js';
@@ -34,6 +19,8 @@ import { warm } from './warm.js';
 import * as Grow from './growth.js';
 import { Home } from './homecoming.js';
 import { GLYPH } from './wants.js';
+import { Depths, GLY } from './depths.js';
+import { thrownHat } from './deeprigs.js'; // tides, special rooms, people who come back, and under the bottom step
 const $ = (id) => document.getElementById(id),
   KEY = 'eat-the-swordmasters.v1',
   store = {
@@ -271,6 +258,7 @@ function wipe(f) {
 // ---------------------------------------------------------------- run
 const newRun = () => ({
   v: 2,
+  after: depths.after() ? 1 : 0,
   deeds: { hunt: 1, floor: 1 },
   seats: seat(Math.random, led().m),
   terms: {},
@@ -308,12 +296,14 @@ function snap() {
     arts: p.arts,
     curse: p.curse,
   };
-  store.set({ run });
+  run.p.perk = p.perk;
+  if (!run.below) store.set({ run });
 }
 const led = () => mendLedger(store.get().led),
   setLed = (p) => store.set({ led: { ...led(), ...p } });
 function load() {
   sim = new Sim({ seed: (Math.random() * 1e9) | 0, diff: run.diff });
+  if (run.below) depths.load();
   if (run.p) Object.assign(sim.p, JSON.parse(JSON.stringify(run.p)));
   you.dispose();
   you = new Squid(scene);
@@ -328,6 +318,7 @@ function load() {
 }
 function wipeRigs() {
   stage.stop();
+  depths.undress();
   X.clear();
   endMeet();
   endBond();
@@ -402,6 +393,7 @@ function begin() {
   huntOver(store.get().run, 'left');
   run = newRun();
   grow.ready(run);
+  depths.began(run);
   store.set({ run: null });
   load();
   shore.began();
@@ -457,7 +449,9 @@ const shore = new Shore({
     saveOpt();
     diffUI();
   },
-  up(k) {
+  extra: (S) => depths.build(S),
+  up(k, asked) {
+    if (k === 'new' && !asked && depths.ask(() => shore.up(k, 1), shore.askBack)) return;
     wipe(() => {
       leaveShore();
       covered = true;
@@ -488,6 +482,57 @@ const grow = new Home({
   still,
 });
 shore.kept = grow;
+// what depths.js may touch. It is told: ask, began, room, master, table, prize, met, won, clear, kneel, event, draw, build, shoreStep
+const depths = new Depths({
+  scene,
+  cam,
+  fx,
+  stage,
+  world,
+  A,
+  store,
+  led,
+  opt,
+  rigs,
+  show,
+  cards,
+  wipe,
+  banner,
+  float,
+  sh: (v) => sh(v),
+  load,
+  snap,
+  wipeRigs,
+  startRoom,
+  leaveShore,
+  setLed: (p) => setLed(p),
+  later: (f, ms) => later(f, ms),
+  shoreS: () => shore.S,
+  shoreStir: () => (shore.S.stir = 1),
+  over: (r, how) => huntOver(r, how),
+  floorId: () => F().id,
+  device: () => I.device,
+  fighting: () => mode === 'fight',
+  getMode: () => mode,
+  mode: (m) => ((mode = m), hud()),
+  cine: (c) => (cine = c),
+  setRun: (r) => (run = r),
+  endId: (k) => (endId = k),
+  slow: (k, t) => ((slow = k), (slowT = t)),
+  ask: askThem,
+  npc: seatThem,
+  intro: introduce,
+  next: () => (run.room < ROOMS ? (endMeet(), doors()) : wipe(startRoom)),
+  bareHands: () => (you.sword.visible = you.sword2.visible = false),
+  friend: (r, x, z, T, k = 'x', a = 0) =>
+    friends.push({ r, T, o: { k, x, z, a, y: 0, st: 'idle', t: 0, spawnT: 0, flash: 0, d: MASTERS[k] || {}, r: 0.7 } }),
+  get run() {
+    return run;
+  },
+  get sim() {
+    return sim;
+  },
+});
 let covered = false; // the screen is already hidden, so a scene change need not hide it again
 const wipeOr = (f) => (covered ? f() : wipe(f)),
   menu = () => show(mode === 'shore' ? null : 'title');
@@ -539,6 +584,7 @@ function floorIntro() {
   startRoom();
 }
 function startRoom() {
+  if (run.below) return depths.level();
   cine = null;
   wipeRigs();
   place();
@@ -546,8 +592,10 @@ function startRoom() {
   if (run.room < ROOMS && run.floor < 4) {
     if (run.door === 'pool') return poolRoom();
     if (run.door === 'stranger') return meet();
+    const d = depths.room();
+    if (d === true) return;
     sim.hunter = run.hunt;
-    sim.startWaves(Grow.waves(run, room(Math.random, run)), run.floor, HAZ[run.floor]);
+    if (!d) sim.startWaves(Grow.waves(run, room(Math.random, run)), run.floor, HAZ[run.floor]);
     mode = 'fight';
     show(null);
     arr = calm || run.fell ? 0 : ARR;
@@ -557,7 +605,7 @@ function startRoom() {
 }
 let npc = null;
 function meet() {
-  const q = run.meet ? STR(run.meet) : stranger(Math.random, run);
+  const q = depths.who(run.meet);
   run.met = run.met || [];
   D.add(run.deeds, 'met_' + q.id);
   if (!run.met.includes(q.id)) run.met.push(q.id);
@@ -568,8 +616,23 @@ function meet() {
   p.x = -1.6;
   p.z = 1.2;
   p.a = Math.PI / 2 - 0.5;
-  const mk = (k, x, z, a) => ({ k, x, z, a, y: 0, st: 'idle', t: 0, spawnT: 0, flash: 0, d: ENEMIES[k] || {}, r: 0.7 });
-  npc = { L: [], q };
+  seatThem(
+    !q.k || q.k === 'elder'
+      ? []
+      : [
+          {
+            k: q.k,
+            x: q.k === 'hand' ? 2.2 : 1.5,
+            z: q.k === 'hand' ? 0 : 0.7,
+            a: -Math.PI / 2 + (q.k === 'hand' || q.k === 'seller' ? 1.05 : 0.7),
+          },
+          ...(q.id === 'argument' ? [{ k: q.k, x: 4.2, z: 0.2, a: (q.n || 1) === 2 ? Math.PI * 0.85 : -Math.PI / 2 + 0.2 }] : []),
+          ...(q.id === 'student' && q.n === 2 && /Four/.test(q.name)
+            ? [1, 2, 3].map((i) => ({ k: q.k, x: 2.2 + i * 1.3, z: 0.6 - i * 0.7, a: -0.9 - i * 0.2 }))
+            : []),
+        ],
+    q,
+  );
   if (q.k === 'elder') {
     const r = new Squid(scene, {
       size: 1.5,
@@ -577,10 +640,8 @@ function meet() {
       rim: 0xffffff,
     });
     npc.L.push({ r, o: { x: 1.6, z: 0.2, a: Math.PI * 0.8, st: 'free', t: 0 } });
-  } else if (q.k) {
-    npc.L.push({ r: RIGS[q.k](scene), o: mk(q.k, 1.5, 0.7, -Math.PI / 2 + 0.7) });
-    if (q.id === 'argument') npc.L.push({ r: RIGS[q.k](scene), o: mk(q.k, 4.2, 0.2, -Math.PI / 2 + 0.2) });
-  } else {
+  } else if (q.id === 'student' && !q.k) depths.ground(q.text[0].includes('bowl'));
+  else if (!q.k) {
     const s = new Squid(scene, {});
     npc.L.push({
       r: {
@@ -603,40 +664,55 @@ function meet() {
   mode = 'choice';
   hud();
   A.music(F().id, 0);
-  tx($('mt-n'), q.name);
-  $('mt-t').replaceChildren(...q.text.map((l) => el('p', '', l)));
+  askThem(q.name, q.text, q.opts, (o) => {
+    A.play('ok');
+    const ex = resolve(sim, run, o.fx, Math.random);
+    depths.met(q, o);
+    if (o.fx === 'eatstudent') {
+      A.play('bite');
+      fx.burst(1.5, 1, 0.7, 34, 0, TAU, 6, INKCOL.skit, { up: 6, s: 0.15, T: 1, spl: 1 });
+      npc.L.forEach((n) => n.r.vis(false));
+    }
+    cards(
+      [o.then, ex].filter(Boolean),
+      () => {
+        run.room++;
+        run.door = 'hunt';
+        run.fell = 0;
+        run.room < ROOMS ? (endMeet(), doors()) : wipe(startRoom);
+      },
+      q.name,
+    );
+  });
+}
+// somebody says something, and you answer
+function askThem(name, text, opts, f) {
+  tx($('mt-n'), name);
+  $('mt-t').replaceChildren(...text.map((l) => el('p', '', l)));
   $('mt-o').replaceChildren(
-    ...q.opts.map((o, i) => {
+    ...opts.map((o, i) => {
       const b = el('button', 'opt');
       if (!i) b.dataset.first = 1;
       b.append(el('b', '', o.t), el('span', '', o.d));
-      b.onclick = () => {
-        if (panel !== 'meet') return;
-        A.play('ok');
-        const ex = resolve(sim, run, o.fx, Math.random);
-        if (o.fx === 'eatstudent') {
-          A.play('bite');
-          fx.burst(1.5, 1, 0.7, 34, 0, TAU, 6, INKCOL.skit, { up: 6, s: 0.15, T: 1, spl: 1 });
-          npc.L.forEach((n) => n.r.vis(false));
-        }
-        cards(
-          [o.then, ex].filter(Boolean),
-          () => {
-            run.room++;
-            run.door = 'hunt';
-            run.fell = 0;
-            run.room < ROOMS ? (endMeet(), doors()) : wipe(startRoom);
-          },
-          q.name,
-        );
-      };
+      b.onclick = () => panel === 'meet' && f(o);
       return b;
     }),
   );
   show('meet');
 }
-const STR = (id) => STRANGERS.find((s) => s.id === id);
+// people who are here to be talked to
+function seatThem(L, q) {
+  endMeet();
+  npc = {
+    q,
+    L: L.map((p) => ({
+      r: RIGS[p.k](scene),
+      o: { y: 0, st: 'idle', t: 0, spawnT: 0, flash: 0, d: ENEMIES[p.k] || {}, r: 0.7, ...p },
+    })),
+  };
+}
 function endMeet() {
+  depths.tidy();
   if (npc) {
     npc.L.forEach((n) => n.r.dispose());
     npc = null;
@@ -651,7 +727,7 @@ function poolRoom() {
   claim(sim, 'pool');
   hud();
   cards(
-    POOLS[(Math.random() * POOLS.length) | 0],
+    depths.pool(),
     () => {
       run.room++;
       run.door = 'hunt';
@@ -661,6 +737,7 @@ function poolRoom() {
   );
 }
 const GL = {
+  ...GLY,
   hunt: 'M8 34q8-18 16 0t16 0M8 22q8-18 16 0t16 0',
   elite: 'M24 5l5 13 14 1-11 9 4 14-12-8-12 8 4-14L5 19l14-1z',
   whet: 'M8 40L36 6l5 5L14 42zM30 38h12',
@@ -675,15 +752,17 @@ function doors() {
   const o = offers(Math.random, run);
   $('dr').replaceChildren(
     ...o.map((k, i) => {
-      const W = DOORS[k],
-        b = el('button', 'pick door ' + k);
+      const sh = depths.door(k, i),
+        way = sh || DOORS[k],
+        b = el('button', 'pick door ' + (sh ? 'shut' : k));
       if (!i) b.dataset.first = 1;
-      b.append(glyph(k), el('b', '', W.name), el('em', '', W.gives), el('span', '', W.desc));
+      b.append(glyph(sh ? 'shut' : k), el('b', '', way.name), el('em', '', way.gives), el('span', '', way.desc));
       b.onclick = () => {
         if (panel !== 'doors') return;
         A.play('ok');
         run.door = k;
         D.add(run.deeds, 'door_' + k);
+        run.sealed = sh ? 1 : 0;
         run.fell = 0;
         sim.mercy = 1;
         snap();
@@ -700,7 +779,7 @@ function masterIntro() {
   const k = F().master,
     M = MASTERS[k],
     B = bond(run),
-    e = sim.startMaster(k, run.floor, B);
+    e = run.after ? depths.master(B) : sim.startMaster(k, run.floor, B);
   e.spawnT = 0;
   e.a = 0;
   sim.p.z = 4.4;
@@ -709,13 +788,16 @@ function masterIntro() {
     run.fed = 1;
     sim.heal(999);
   }
+  A.music(k, 0);
+  introduce(e, M.name, M.epithet, depths.heard(heard(run, led().m)));
+}
+function introduce(e, name, epithet, lines) {
   mode = 'intro';
   cine = { k: 'master', t: 0, e };
-  A.music(k, 0);
   A.play('gong');
-  tx($('mi-n'), M.name);
-  tx($('mi-e'), M.epithet);
-  $('mi-l').replaceChildren(...heard(run, led().m).map((l) => el('p', '', l)));
+  tx($('mi-n'), name);
+  tx($('mi-e'), epithet);
+  $('mi-l').replaceChildren(...lines.map((l) => el('p', '', l)));
   show('minfo');
 }
 // ---- people who know each other: terms before a fight, and guests in the middle of one
@@ -753,7 +835,7 @@ function guestIntro(e) {
   const L = guestLines(run, e);
   tx($('mi-n'), L.name || e.d.name);
   tx($('mi-e'), L.epithet || e.d.epithet);
-  $('mi-l').replaceChildren(...L.intro.map((l) => el('p', '', l)));
+  $('mi-l').replaceChildren(...depths.guest(L.intro).map((l) => el('p', '', l)));
   show('minfo');
 }
 let parting = null;
@@ -993,7 +1075,9 @@ function onClear() {
   if (tut) return;
   A.sting('win');
   O.say('Quiet again.');
+  if (run && run.below) return depths.clear();
   mode = 'wait';
+  parting = parting || depths.parting();
   if (parting) {
     const P = parting;
     parting = null;
@@ -1022,6 +1106,19 @@ function nextWay() {
 function reward() {
   const p = sim.p;
   if (!run.rush) sim.heal(p.max * Grow.rest(run));
+  const sp = depths.prize();
+  if (sp) {
+    run.door = 'hunt';
+    if (!sp[2]) {
+      A.play('charge');
+      later(() => mode === 'reward' && nextWay(), 1700);
+      mode = 'reward';
+      return;
+    }
+  } else if (run.sealed) {
+    p.meter = Math.min(sim.meterCap, p.meter + 1);
+    run.sealed = 0;
+  }
   const deep = run.door === 'elite' || (run.rush && run.picks === 1 && run.floor > 0);
   if (run.rush) run.picks--;
   else if (run.door === 'whet' || run.door === 'shell') {
@@ -1109,6 +1206,7 @@ function glyph(id) {
   return s;
 }
 function onKneel() {
+  if (run.below) return depths.kneel(sim.enemies.find((q) => q.master));
   const e = sim.enemies.find((q) => q.master),
     k = e.k,
     M = MASTERS[k];
@@ -1202,7 +1300,7 @@ function choose(eat) {
   show(null);
   const after = () => {
     if (k === 'first') return ending(eat);
-    p.hp = p.max;
+    if (depths.mends()) p.hp = p.max;
     p.saved = 0;
     run.floor++;
     run.room = 0;
@@ -1288,7 +1386,8 @@ function ending(ate) {
   const id = run.eaten.length >= 4 && ate ? 'eater' : run.spared.length >= 4 && !ate ? 'school' : 'between',
     E = ENDINGS[id],
     s = store.get();
-  const got = { ...(s.ends || {}), [id]: 1 };
+  const got = { ...(s.ends || {}), [id]: 1 },
+    R0 = run;
   endId = id;
   D.add(run.deeds, 'end_' + id);
   huntOver(run, 'won');
@@ -1298,7 +1397,7 @@ function ending(ate) {
     A.music(id === 'school' ? 'shore' : 'tide', 0);
     wipeRigs();
     sim.clearField();
-    const T = endText(id, E);
+    const T = depths.won(R0, id, endText(id, E));
     stage.start(id, { n: T.length, eaten: run.eaten.slice(), spared: run.spared.filter((k) => k !== 'first') });
     cards(T, () => {
       mode = 'end';
@@ -1307,7 +1406,7 @@ function ending(ate) {
         se = Math.floor(run.time % 60);
       tx(
         $('en-s'),
-        `${run.eaten.length} eaten, ${run.spared.length} spared, ${run.deaths} ${run.deaths === 1 ? 'death' : 'deaths'}, ${m}:${String(se).padStart(2, '0')} on ${DIFFS[run.diff].name.toLowerCase()}. Endings found: ${Object.keys(got).length} of 3.`,
+        `${run.eaten.length} eaten, ${run.spared.length} spared, ${run.deaths} ${run.deaths === 1 ? 'death' : 'deaths'}, ${m}:${String(se).padStart(2, '0')} on ${DIFFS[run.diff].name.toLowerCase()}. Endings found: ${Object.keys(got).length} of ${got.supper ? 4 : 3}. ${depths.after2(run)}`,
       );
       show('ending');
     });
@@ -1347,7 +1446,7 @@ function onDead() {
 }
 const soften = () => (sim.mercy = 1 - Math.min(0.45, 0.12 * (run.fell || 0)));
 function retry() {
-  if (run.rush && !run.p) snap();
+  if ((run.rush || run.below) && !run.p) snap();
   const p = run.p;
   p.hp = p.max;
   p.saved = 0;
@@ -1556,6 +1655,7 @@ function onEvent(v) {
     col = e && INKCOL[e.k];
   A.from((v.x ?? (e ? e.x : p.x)) - focus.x);
   onBond(v);
+  depths.event(v);
   switch (v.k) {
     case 'swing': {
       const c = v.c,
@@ -1760,7 +1860,7 @@ function onEvent(v) {
       A.music(e.k, 3);
       fx.ring(e.x, e.z, 0.5, 6, 0.7, INKCOL[e.k], 0.7);
       sh(0.5);
-      banner(e.k === 'first' && e.phase === 3 ? 'All of them at once' : 'The second lesson', '');
+      banner(depths.phaseName(e), '');
       break;
     case 'tech':
       A.play('tech', { id: v.id });
@@ -1948,7 +2048,7 @@ function tickHud() {
     if (pk !== progK) {
       progK = pk;
       $('prog').replaceChildren(
-        ...(run && !run.rush && run.floor < 4 && !tut
+        ...(run && !run.rush && !run.below && run.floor < 4 && !tut
           ? [0, 1, 2, 3].map((i) => el('i', (i < run.room ? 'done' : i === run.room ? 'now' : '') + (i === 3 ? ' m' : '')))
           : []),
       );
@@ -1971,7 +2071,7 @@ function tickHud() {
     let b = bars.get(e.id);
     if (!b) {
       b = el('div', 'eb');
-      b.append(el('i'), el('u'), el('em', '', e.hunter ? 'BITE' : 'EAT'));
+      b.append(el('i'), el('u'), el('em', '', depths.eatWord(e) || (e.hunter ? 'BITE' : 'EAT')));
       if (e.elite) b.append(el('s', '', `${TRAITS[e.elite]} ${e.d.name}`));
       $('floats').append(b);
       bars.set(e.id, b);
@@ -2054,11 +2154,26 @@ function camera(dt) {
     const e = cine.e,
       s = Math.sin(cine.t * 0.12) * 1.5;
     const bg =
-        { abbot: 1.5, first: 1.25, lamp: 1.12, reed: 1.15, cook: 1.35, puppet: 1.35, toad: 1.3, moth: 1.3, pell: 0.85 }[e.k] || 1,
-      hh = { abbot: 2.0, reed: 2.0, lamp: 2.1, first: 1.8, puppet: 2.7, cook: 1.8, toad: 1.7, moth: 2.2, pell: 1.35 }[e.k] || 1.8;
+        {
+          abbot: 1.5,
+          first: 1.25,
+          lamp: 1.12,
+          reed: 1.15,
+          cook: 1.35,
+          puppet: 1.35,
+          toad: 1.3,
+          moth: 1.3,
+          pell: 0.85,
+          nobody: 1.5,
+        }[e.k] || 1,
+      hh =
+        { abbot: 2.0, reed: 2.0, lamp: 2.1, first: 1.8, puppet: 2.7, cook: 1.8, toad: 1.7, moth: 2.2, pell: 1.35, nobody: 2.5 }[
+          e.k
+        ] || 1.8;
     if (cine.k === 'kneel') {
-      tp = V(e.x - 1.3 + s, 2.0, e.z + 9.2 * (pt ? 2.25 : 1));
-      tl = V(e.x - 1.3, pt ? -1.4 : 0.35, e.z);
+      const far = cine.far || 1;
+      tp = V(e.x - 1.3 + s, 2.0, e.z + 9.2 * (pt ? 2.25 : 1) * far);
+      tl = V(e.x - 1.3, (pt ? -1.4 : 0.35) * far + (cine.up || 0), e.z);
       k = 4;
     } else {
       tp = V(e.x + (pt ? 0 : -1.4 * bg) + s, 1.5 * bg, e.z + 7.6 * bg * (pt ? 1.35 : 1));
@@ -2152,7 +2267,7 @@ function field(dt) {
   for (let i = 0; i < shotM.length; i++) {
     const s = L[i];
     let m = shotM[i];
-    const ty = s ? (s.wave ? 'w' : s.own ? 'o' : 'e') : null;
+    const ty = s ? (s.wave ? 'w' : s.own ? 'o' : s.back && s.e.k === 'nobody' ? 'h' : 'e') : null;
     if (m && m.userData.ty !== ty) {
       scene.remove(m);
       m = shotM[i] = null;
@@ -2161,7 +2276,9 @@ function field(dt) {
     if (!m) {
       m = s.wave
         ? new THREE.Mesh(waveG, new THREE.MeshBasicMaterial({ color: 0x7de3ff, side: THREE.DoubleSide, toneMapped: false }))
-        : orbM(s.own);
+        : ty === 'h'
+          ? thrownHat()
+          : orbM(s.own);
       m.userData.ty = ty;
       m.traverse((o) => {
         o.frustumCulled = false;
@@ -2423,6 +2540,7 @@ function draw(dt) {
     if (e.k === 'clam' && e.y < -0.8 && Math.random() < 0.7)
       fx.burst(e.x, 0.1, e.z, 3, 0, TAU, 2, PAL[world.id].edge, { up: 3, s: 0.12, T: 0.4 });
   drawBond(dt);
+  depths.draw(dt, clock);
   field(dt);
   if (shore.on) shore.draw(dt);
   fx.update(dt);
@@ -2467,7 +2585,11 @@ let acc = 0,
   slowN = 0;
 function sims(dt) {
   if (mode === 'shore') {
-    if (!panel) for (const v of shore.step(I.inp, dt)) onEvent(v);
+    if (!panel) {
+      const E = shore.step(I.inp, dt);
+      E.forEach(onEvent);
+      if (mode === 'shore') depths.shoreStep(E, dt);
+    }
     return;
   }
   if (
@@ -2571,6 +2693,7 @@ function step(dt) {
     if (panel === 'minfo' && cine && cine.t > 0.5 && i.any) endIntro();
     if (panel === 'opts' && i.back) optBack();
     if ((panel === 'larder' || panel === 'blades') && i.back) menu();
+    if (panel === 'tides' && i.back) depths.back();
   }
   if (mode === 'intro' && cine && cine.t > 5) endIntro();
   if (mode === 'climb' && (stage.t > stage.d.T || (stage.t > 0.15 && i.any))) wipe(floorIntro);
@@ -2656,11 +2779,14 @@ function larder() {
   );
   sec(
     'Endings',
-    Object.keys(ENDINGS).map((k) => (s.ends && s.ends[k] ? [ENDINGS[k].title, 'found', 1] : ['An ending', 'not found', 0])),
+    Object.keys(ENDINGS)
+      .map((k) => (s.ends && s.ends[k] ? [ENDINGS[k].title, 'found', 1] : ['An ending', 'not found', 0]))
+      .concat(depths.larder()),
   );
   sec('Best times', [
     ['A full hunt', L.best ? clockS(L.best) : 'none yet', !!L.best],
     ['Five courses', L.rush ? clockS(L.rush) : 'none yet', !!L.rush],
+    ...depths.tideRow(),
   ]);
   grow.larder(sec);
   $('lard-g').replaceChildren(...G0);
@@ -2810,8 +2936,10 @@ window.__ets = {
     you.setBlade(k);
   },
   doors,
+  redo: startRoom,
   shore,
   grow,
+  depths,
   home,
   larder,
   pickBlade,
