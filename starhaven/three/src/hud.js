@@ -81,7 +81,7 @@
     if (St.step === 'siege' && S.siege.fires) { const Sg = S.siege, list = [...Sg.fires.filter(f => !f.out).map(f => ({ x: f.spot.x, z: f.spot.z, y: S.world.height(f.spot.x, f.spot.z) + 2.6 })), ...Sg.cocoons.filter(c => !c.dead).map(c => ({ x: c.pos.x, z: c.pos.z, y: c.pos.y + 2.2 }))];   // the siege: the nearest fire still burning, or person still in the glass
       if (list.length) return near(list); }
     if (St.step === 'lamps' && S.star.lamps && !F.wallCome) { const lp = open.filter(t => /^lp-/.test(t.id)); if (lp.length) { const q = near(lp); return { x: q.x, z: q.z, y: S.world.height(q.x, q.z) + 3 }; }   // the Lamplighter: the nearest lamp still dark
-      const dark = S.star.lamps.filter(l => !l.lit).map(l => ({ x: l.x, z: l.z, y: S.world.height(l.x, l.z) + 3.4 })); if (dark.length) return near(dark); }
+      const dark = S.star.lamps.filter(l => !l.lit).map(l => { const h = S.lampl.heart; return F.toldHeart && h && !h.dead && h.shell.lamp === l ? { x: h.pos.x, z: h.pos.z, y: h.pos.y, hide: 0 } : { x: l.x, z: l.z, y: S.world.height(l.x, l.z) + 3.4 }; });   /* one that will not cut: the heart feeding it */ if (dark.length) return near(dark); }
     if (St.step === 'ash') { const AY = S.ash, sp = things.find(t => /^ashspot/.test(t.id) && !t.done && !t.hidden); if (sp) return { x: sp.x, z: sp.z, y: 1 }; if (AY.zoneOn) return null;
       const z = AY.ZONES.find(q => !q.done && AY.zoneReady(q)); return z ? { x: AY.AX, z: z.trigger + 6, y: 2 } : null; }
     if (St.step === 'ch1' && St.lead != null) { const c = S.actors.npcs.find(q => q.id === 'caelum'); return c && { x: c.pos.x, z: c.pos.z, y: c.pos.y + 2.4 }; }
@@ -92,7 +92,7 @@
   function marker(p, busy) {
     const m = $('marker'), t = !busy && S.cam.mode === 'follow' && H.target();
     if (!t || !S.settings.hints) { m.classList.remove('on'); return; }
-    const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z); if (d < (p.climb ? 1.2 : 3.5)) { m.classList.remove('on'); return; }   // (climbing, the next shard is often near but still a jump away: it stays up until she is on it)
+    const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z); if (d < (t.hide != null ? t.hide : p.climb ? 1.2 : 3.5)) { m.classList.remove('on'); return; }   // (climbing, the next shard is often near but still a jump away: it stays up until she is on it)
     v.set(t.x, t.y != null ? t.y : S.world.height(t.x, t.z) + 2, t.z).project(S.gfx.camera);
     const behind = v.z > 1, W = innerWidth, Hh = innerHeight; let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * Hh;
     if (behind) { x = W - x; y = Hh - y; }

@@ -53,12 +53,13 @@ const { chromium } = require('playwright'); const path = require('path');
   // lamp 1: the heart
   { const s = await shell(1); await go(s.x - Math.sign(s.lx) * 2.2, s.z + 5); await page.waitForTimeout(600); await clearGlass(); await page.waitForTimeout(300); await go(s.x - Math.sign(s.lx) * 2.6, s.z + 2.6); await shot('lamps-heart', 300);
     const c = await cut(1); check('The third lamp: fed by the heart, it will not cut', !c.dead && c.landed === 0, c);
+    const cue = await ev(() => { const t = SH.hud.target(), h = SH.lampl.heart; return { goal: document.getElementById('goal').textContent, at: !!t && Math.hypot(t.x - h.pos.x, t.z - h.pos.z) < 0.1 && t.y === h.pos.y }; }); check('Goal and marker both name the heart now', /heart/.test(cue.goal) && cue.at, cue);
     const sw = await ev(() => SH.actors.hurtWolf(SH.lampl.heart, 2, 0, 1, {})); check('A sword will not reach the heart', sw === false && await ev(() => !SH.lampl.heart.dead));
     // a real arrow, loosed at it
     const hit = await ev(async () => { const p = SH.actors.player, h = SH.lampl.heart; p.pos.set(h.pos.x - Math.sign(h.shell.lamp.lx) * 6, SH.world.height(h.pos.x, h.pos.z), h.pos.z); SH.cam.lock = h; const n0 = SH.actors.arrows.length;
       SH.input.held.bow = true; SH.input.script = { x: 0, y: 0, bow: true }; await new Promise(r => setTimeout(r, 1500)); SH.input.held.bow = false; SH.input.script = null; await new Promise(r => setTimeout(r, 1500)); return { dead: h.dead, arrows: SH.actors.arrows.length - n0, state: p.state }; });
     if (!hit.dead) await ev(() => SH.actors.hurtWolf(SH.lampl.heart, 2, 0, 1, { arrow: true }));
-    check('An arrow breaks the heart' + (hit.dead ? ' (a real arrow, locked on)' : ' (arrow damage applied directly)'), await ev(() => SH.lampl.heart.dead), hit); await page.waitForTimeout(400);
+    check('An arrow breaks the heart' + (hit.dead ? ' (a real arrow, locked on)' : ' (arrow damage applied directly)'), await ev(() => SH.lampl.heart.dead), hit); check('...and the goal goes back to the lamps', await ev(() => /Relight/.test(document.getElementById('goal').textContent))); await page.waitForTimeout(400);
     const c2 = await cut(1); await page.waitForTimeout(300); await paint(1); await settle();
     check('Then the glass cuts, and the third lamp is lit', c2.dead && await ev(() => SH.star.lamps[1].lit)); }
   // lamp 0: under the gate, glass still falling

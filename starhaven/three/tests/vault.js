@@ -26,6 +26,9 @@ const { chromium } = require('playwright'); const path = require('path');
   await snap('gate');
   // the hall: a gap; paint the bridge; cross
   check('The flooded hall: a gap of sea she cannot cross', await ev(() => SH.world.blocked(SH.vault.X0, 19.5)));
+  const mark = () => ev(() => { const q = SH.vault.goalPoint(), X = SH.vault.X0 + SH.vault.floor * SH.vault.DX; return q && [+(q.x - X).toFixed(1), +q.z.toFixed(1)]; });
+  const isAt = (m, x, z) => !!m && Math.abs(m[0] - x) < 0.2 && Math.abs(m[1] - z) < 0.2;
+  { const m = await mark(); check('Marker: where the first bridge is painted, not through the wall', isAt(m, 0, 16.6), m); }
   const bl = await use(0, 16.6); check('PAINT a bridge across it', /PAINT a bridge/.test(bl) && await ev(() => !SH.world.blocked(SH.vault.X0, 19.5)), { bl });
   // the hall's wardens: a cut on the shield turns aside; a ward boils one
   await tp(0, 23, 0); await page.waitForTimeout(600);
@@ -37,12 +40,15 @@ const { chromium } = require('playwright'); const path = require('path');
   const boiled = await page.waitForFunction(h => SH.vault.foes.some(w => w.hp < h || w.state === 'stuck'), boil, { timeout: 6000, polling: 50 }).then(() => true).catch(() => false);
   check('A ward in its way boils it', boiled);
   check('Both down, the water falls from the doors', await clear());
+  await tp(0, 29); { const m = await mark(); check('Marker: on through the atrium toward the cistern', isAt(m, -9, 40), m); }
   // the cistern: sealed fight, then the chart and the key
   await tp(-12, 40, -Math.PI / 2); await page.waitForTimeout(500);
   check('The cistern seals: wardens and a glass gull', await ev(() => !!SH.vault.sealed && SH.vault.foes.length === 3));
   check('...and is won', await clear());
+  { const m = await mark(); check('Marker: the key\'s own chest', isAt(m, -19.5, 35.7), m); }
   const c1 = await use(-19.5, 42.1); check('The chart, held up', /OPEN the chest/.test(c1) && await ev(() => SH.vault.has('chart')), { c1 });
   await use(-19.5, 35.7); check('A shell key', await ev(() => (SH.vault.state().keys || 0) === 1));
+  { const m = await mark(), g = await ev(() => document.getElementById('goal').textContent); check('With the key: goal and marker turn to the shell door', /shell door/.test(g) && isAt(m, -9, 40), { m, g }); }
   check('Across the dry channel, a chest she cannot reach yet', await ev(() => SH.world.blocked(SH.vault.X0 - 18, 45.8)));
   // the shell door and the stair up
   const dl = await use(7.9, 40); check('The shell key opens the shell door', /shell door/.test(dl) && await ev(() => !SH.world.blocked(SH.vault.X0 + 9, 40)), { dl });

@@ -209,21 +209,37 @@
     Vt.cp(); };
   Vt.cp = function () { const p = A().player; put('cp', { n: Vt.floor, x: p.pos.x - fx(Vt.floor), z: p.pos.z }); };
   function goalText() { const n = Vt.floor;
-    if (n === 0) return has('key') || flag('opened', 'f1shell') ? 'Open the shell door off the atrium' : 'Find a shell key: the cistern, west of the atrium';
-    if (n === 1) return has('tide') ? 'Fill the dry channel with the Tide paint, and go up' : 'Cross the gardens to the hall at the far end';
+    if (n === 0) return flag('opened', 'f1shell') ? 'Up the stair, past the shell door' : (save().keys || 0) > 0 ? 'Open the shell door off the atrium' : 'Find a shell key: the cistern, west of the atrium';
+    if (n === 1) return !has('tide') && flag('revealed', 'f2tide') ? 'A chest, where the Captain stood' : has('tide') ? 'Fill the dry channel with the Tide paint, and go up' : 'Cross the gardens to the hall at the far end';
     if (n === 2) { if (has('seal')) return flag('opened', 'f3great') ? 'Up the stair to the throne' : 'The great door, north of the atrium: the seal opens it';
       if (flag('opened', 'f3shell')) return 'The seal vault: fill its channel, and take the seal';
       return (save().keys || 0) > 0 ? 'Open the shell door east of the atrium' : 'Find a shell key: the map room, east of the atrium'; }
     if (n === 3) return flag('won', '3:0') ? (has('half') ? '' : 'The half of the oldest text, on the throne') : 'The throne';
     return ''; }
   Vt.goalText = goalText;
-  // where the goal is, for the marker: the room it names, or the door, or (once it is open) the stair up
-  Vt.goalPoint = function () { const n = Vt.floor, F = FLOORS[n]; if (!F) return null; const OX = fx(n);
+  // the marker: in a sealed room, the nearest foe still up; otherwise the way to the goal, one opening at a time (a gap
+  // with no bridge yet: where she paints it), so it never points through a wall
+  Vt.goalPoint = function () { const p = A().player, n = Vt.floor, F = FLOORS[n], OX = fx(n); if (!F) return null;
+    if (Vt.sealed) { let best = null, bd = 1e9; for (const w of Vt.foes) { if (w.dead) continue; const d = Math.hypot(w.pos.x - p.pos.x, w.pos.z - p.pos.z); if (d < bd) { bd = d; best = w; } } return best && { x: best.pos.x, z: best.pos.z }; }
+    const g = goalAt(); if (!g) return null; const lx = p.pos.x - OX, pts = route(F, lx, p.pos.z, g.x - OX, g.z); let ax = lx, az = p.pos.z;
+    for (const [bx, bz] of pts) {
+      for (let i = 0; i <= 24; i++) { const x = ax + (bx - ax) * i / 24, z = az + (bz - az) * i / 24, gap = F.gaps.find(q => q.bridge && !gapOpen(q) && inRect(q, x, z, 0)); if (gap) return { x: OX + gap.spot[0], z: gap.spot[1] }; }
+      ax = bx; az = bz; }
+    const next = pts.find(([x, z]) => Math.hypot(x - lx, z - p.pos.z) > 3.5) || pts[pts.length - 1]; return { x: OX + next[0], z: next[1] }; };
+  // the openings between where she is and the goal, room to room, then the goal itself (straight there if no way is open)
+  function route(F, x, z, gx, gz) {
+    const N = F.rooms.concat(F.gaps.filter(g => !g.pit && (!g.tide || gapOpen(g)))), at = (x, z) => N.findIndex(r => inRect(r, x, z, -0.4)), from = at(x, z), to = at(gx, gz), end = [gx, gz];
+    if (from < 0 || to < 0 || from === to) return [end];
+    const seam = (a, b) => { const x0 = Math.max(a.x0, b.x0), x1 = Math.min(a.x1, b.x1), z0 = Math.max(a.z0, b.z0), z1 = Math.min(a.z1, b.z1); return x1 - x0 < -0.05 || z1 - z0 < -0.05 || Math.max(x1 - x0, z1 - z0) < 0.8 ? null : [(x0 + x1) / 2, (z0 + z1) / 2]; };
+    const via = { [from]: -1 }, q = [from]; while (q.length && via[to] === undefined) { const k = q.shift(); N.forEach((r, i) => { if (via[i] === undefined && seam(N[k], r)) { via[i] = k; q.push(i); } }); }
+    if (via[to] === undefined) return [end]; const out = [end]; for (let k = to; via[k] !== -1; k = via[k]) out.unshift(seam(N[via[k]], N[k])); return out; }
+  // where the goal is: the chest or the room it names, or the door, or (once it is open) the stair up
+  function goalAt() { const n = Vt.floor, F = FLOORS[n]; if (!F) return null; const OX = fx(n);
     const room = id => { const r = F.rooms.find(q => q.id === id); return r && { x: OX + (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 }; };
-    const thing = id => S.story.things.find(q => q.id === 'v-d-' + id), stair = () => S.story.things.find(q => /^v-s-/.test(q.id) && q.z > 5);
-    if (n === 0) return has('key') || flag('opened', 'f1shell') ? (thing('f1shell') || stair()) : room('cistern');
-    if (n === 1) { const g = F.gaps.find(q => q.id === 'f2dry'); return has('tide') && g && !flag('filled', 'f2dry') && !flag('bridged', 'f2dry') ? { x: OX + (g.x0 + g.x1) / 2, z: g.z0 - 1.5 } : has('tide') ? stair() : room('exit'); }
-    if (n === 2) { if (has('seal')) return flag('opened', 'f3great') ? (stair() || room('stair')) : thing('f3great'); if (flag('opened', 'f3shell')) return room('sealvault'); return (save().keys || 0) > 0 ? thing('f3shell') : room('maptable'); }
+    const chest = (id, r) => S.story.things.find(q => q.id === 'v-c-' + id) || room(r), thing = id => S.story.things.find(q => q.id === 'v-d-' + id), stair = () => S.story.things.find(q => /^v-s-/.test(q.id) && q.z > 5);
+    if (n === 0) return (save().keys || 0) > 0 || flag('opened', 'f1shell') ? (thing('f1shell') || stair()) : chest('f1key', 'cistern');
+    if (n === 1) { const g = F.gaps.find(q => q.id === 'f2dry'); return has('tide') && g && !flag('filled', 'f2dry') && !flag('bridged', 'f2dry') ? { x: OX + (g.x0 + g.x1) / 2, z: g.z0 - 1.5 } : has('tide') ? stair() : chest('f2tide', 'captain'); }
+    if (n === 2) { if (has('seal')) return flag('opened', 'f3great') ? (stair() || room('stair')) : thing('f3great'); if (flag('opened', 'f3shell')) return flag('filled', 'f3dry') ? chest('f3seal', 'sealvault') : { x: OX + 21, z: 39 }; return (save().keys || 0) > 0 ? thing('f3shell') : chest('f3key', 'maptable'); }
     if (n === 3) return flag('won', '3:0') ? S.story.things.find(q => q.id === 'v-half') || null : room('throne');
     return null; };
   // the things she can use on this floor, in the story's list

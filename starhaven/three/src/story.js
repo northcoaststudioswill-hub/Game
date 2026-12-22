@@ -2492,7 +2492,7 @@
   // order. When the fourth is lit, something that is not a lamp starts to shine in the square.
   St.jumpLamps = () => run(lampsBegin);
   const lampsLit = () => S.star.lamps.filter(l => l.lit).length;
-  function lampsGoal() { const n = lampsLit(); if (F.wallBroken) S.ui.goal(''); else if (F.kingMet) S.ui.goal('Break the glass'); else if (F.wallCome) S.ui.goal('The Lamp Square: the wall'); else S.ui.goal('Relight the Lamp Road (' + n + ' of 4)'); }
+  function lampsGoal() { const n = lampsLit(); if (F.wallBroken) S.ui.goal(''); else if (F.kingMet) S.ui.goal('Break the glass'); else if (F.wallCome) S.ui.goal('The Lamp Square: the wall'); else S.ui.goal(F.toldHeart && S.lampl.heart && !S.lampl.heart.dead ? 'Shoot the glass heart over the door (' + n + ' of 4 lit)' : 'Relight the Lamp Road (' + n + ' of 4)'); }
   function lampsHour(now) { const n = lampsLit(), h = n >= 4 ? 'starhaven' : n >= 2 ? 'halflit' : 'blackout'; St.forceHour = h; if (now) { S.gfx.setHour(h); St.hourNow = h; St.hourK = 1; } }
   function lampThing(w) { const sd = -Math.sign(w.lamp.lx); St.things = St.things.filter(t => t.id !== 'lp-' + w.li); St.things.push({ id: 'lp-' + w.li, x: w.lamp.x + sd * 1.3, z: w.lamp.z, r: 2.8, label: 'PAINT the flame back', fn: () => paintLamp(w.li) }); }
   async function lampsBegin() {
@@ -2586,12 +2586,13 @@
     await lines([['king', 'Three days, painter. Do bring a coat. It is winter where they are.'], ['narr', 'The figure in the glass does not go. It waits, politely, to see what she will do.']]);
     cpPut('lamps', Object.assign(cpFor('lamps') || {}, { king: F.king })); Lp.openWall(); S.ui.cine(false); S.cam.endCine(0.7); lampsGoal(); S.ui.tip('It is only glass. {attack}', 5000);
   }
+  let heartTipT = 0;   // the tip about the heart comes back if she is still cutting at a fed lamp 20 s on
   async function lampsEvent(name, w) {
     if (name === 'lampNear') { if (w.def.pack && !F.toldLampPack) { F.toldLampPack = 1; S.ui.tip('What\'s left of the glass sleeps round the lamps. Cut it down, then {paint} a ward over the shards, or fight it in a lit lamp\'s light.', 6500); } return; }
     if (name === 'shellDown') { lampThing(w); if (!F.toldBare) { F.toldBare = 1; S.ui.tip('The lamp is bare. {interact} beside it to paint the flame back.', 5500); } else S.ui.toast('The lamp is bare'); return; }
-    if (name === 'shellHard') { if (!F.toldHeart) { F.toldHeart = 1; S.ui.tip('It closes as fast as she cuts. A thread of glass runs up to something bright over the door. {lock}, then {bow} to shoot it.', 7500); } return; }
+    if (name === 'shellHard') { if (!F.toldHeart || performance.now() - heartTipT > 20000) { heartTipT = performance.now(); F.toldHeart = 1; lampsGoal(); S.ui.tip('It closes as fast as she cuts. A thread of glass runs up to something bright over the door. {lock}, then {bow} to shoot it.', 7500); } return; }
     if (name === 'heartHigh') { S.ui.toast('Too high for a sword. An arrow would reach it.'); return; }
-    if (name === 'heartDown') { S.ui.toast('The thread goes slack. Now the glass on the lamp will cut.'); St.spark('lamps:heart'); return; }
+    if (name === 'heartDown') { lampsGoal(); S.ui.toast('The thread goes slack. Now the glass on the lamp will cut.'); St.spark('lamps:heart'); return; }
     if (name === 'lampRain' && !F.toldLampRain) { F.toldLampRain = 1; S.ui.toast('Under the broken gate the sky isn\'t finished. Watch for the rings.'); return; }
     if (name === 'wallHit') { const k = w.maxHp - w.hp; if (k >= 2 && !F.kingSaid1) { F.kingSaid1 = 1; S.ui.toast('"You do know it is only a window."'); } else if (k >= 5 && !F.kingSaid2) { F.kingSaid2 = 1; S.ui.toast('"Three days, painter."'); } return; }
     if (name === 'wallDown') { F.wallBroken = 1; lampsGoal(); return; }
