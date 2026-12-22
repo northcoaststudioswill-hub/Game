@@ -547,7 +547,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   function upFrom(dk) { var i = ORDER.indexOf(dk); return ORDER[i + 1] || null; }
   function downFrom(dk) { var i = ORDER.indexOf(dk); return i > 0 ? ORDER[i - 1] : null; }
-  function stairsOn(dk) { return STAIRS.filter(function (s) { return s.at[dk]; }); }
+  function stairsOn(dk) { var c = STAIRS._on || (STAIRS._on = {}); return c[dk] || (c[dk] = STAIRS.filter(function (s) { return s.at[dk]; })); } // asked dozens of times a frame; the answer only changes when makeStairs() builds a new list
   function stairGoesUp(s, dk) { var u = upFrom(dk); if (s.cutUp === dk || (s.blockedOn && s.blockedOn[dk]) || (s.jammedOn && s.jammedOn[dk])) return false; return !!u && !!s.at[u]; }
   function stairGoesDown(s, dk) { var d = downFrom(dk); if (s.cutDown === dk || (s.blockedOn && s.blockedOn[dk]) || (s.jammedOn && s.jammedOn[dk])) return false; return !!d && !!s.at[d]; }
 
@@ -1681,9 +1681,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     $('result').hidden = true; updateParty(); setObjective();
   }
   function showDeck(dk) { ORDER.forEach(function (k) { DECKS[k].group.visible = k === dk; }); $('deckName').textContent = DECKS[dk].name; }
-  function recomputeFlows() {
+  function recomputeFlows(only) { // only: just that deck (the regular refresh does one deck at a time; events still redo them all)
     G.dryFlows = G.dryFlows || {};
     ORDER.forEach(function (dk) {
+      if (only && dk !== only) return;
       var src = [];
       if (dk === 'A') {
         BOATS.forEach(function (b) { if (G.t < b.time - 4 && b.seats > 0) src.push(cellOf(b.x, b.z)); });
@@ -1698,17 +1699,17 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         D2.blocked = bl; G.dryFlows[dk] = dsrc.length ? bfs(D2, dsrc) : null; D2.blocked = keep; }
     });
     var n = G.byId.noor;
-    if (n.state === 'search') { var gs = STAIRS[2].at[n.deck] || (stairsOn(n.deck)[0] || { at: {} }).at[n.deck] || [n.x, n.z + 2.5]; G.flows.search = bfs(DECKS[n.deck], [cellOf(gs[0], gs[1] - 2.5)]); }
+    if (n.state === 'search' && (!only || only === n.deck)) { var gs = STAIRS[2].at[n.deck] || (stairsOn(n.deck)[0] || { at: {} }).at[n.deck] || [n.x, n.z + 2.5]; G.flows.search = bfs(DECKS[n.deck], [cellOf(gs[0], gs[1] - 2.5)]); }
   }
 
   // ================= HELPERS =================
   function collide(e) {
-    var list = DECKS[e.deck].coll;
-    if (e.deck === 'C' && G.jam && !G.jam.open) list = list.concat([G.jam.coll]);
-    if (G.extra && G.extra[e.deck].length) list = list.concat(e === G.ezra && !G.vault ? G.extra[e.deck] : G.extra[e.deck].filter(function (b) { return !b.vault; }));
+    // the deck's walls, then the jammed door, then tonight's extras: walked in place, no list is built (this runs ~130 times a frame)
+    var list = DECKS[e.deck].coll, nL = list.length, jamB = e.deck === 'C' && G.jam && !G.jam.open ? G.jam.coll : null, nJ = jamB ? 1 : 0;
+    var ext = G.extra && G.extra[e.deck].length ? G.extra[e.deck] : null, skipV = !(e === G.ezra && !G.vault), nAll = nL + nJ + (ext ? ext.length : 0);
     var own = e === G.ezra && G.drag ? G.drag.p.coll : null; // the thing he is pushing moves with him: it must not stop him
-    for (var i = 0; i < list.length; i++) {
-      var b = list[i]; if (b === own) continue;
+    for (var i = 0; i < nAll; i++) {
+      var b = i < nL ? list[i] : (i < nL + nJ ? jamB : ext[i - nL - nJ]); if (b === own || (i >= nL + nJ && skipV && b.vault)) continue;
       if (e.x < b.x0 - 1 || e.x > b.x1 + 1 || e.z < b.z0 - 1 || e.z > b.z1 + 1) continue;
       var cx = Math.max(b.x0, Math.min(e.x, b.x1)), cz = Math.max(b.z0, Math.min(e.z, b.z1));
       var dx = e.x - cx, dz = e.z - cz, d2 = dx * dx + dz * dz;
@@ -2257,6 +2258,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
 
   // ================= UPDATE =================
+  var PAIRS = { all: [], by: [[], [], [], [], [], []] };
   function update(dt) {
     var t = G.t, E = G.ezra;
     if (G.listT == null) { G.listT = Infinity; for (var lt = T_START; lt < 470; lt += 1) if (listDeg(lt) >= 15) { G.listT = lt; break; } }
@@ -2277,7 +2279,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var need = null; G.ents.forEach(function (n) { if (need || !alive(n) || n.deck !== h.deck || n.leader || n.family || G.followers.indexOf(n) >= 0) return; if ((has(n, 'child') || has(n, 'elderly') || has(n, 'injured')) && (n.state === 'idle' || n.state === 'panic') && dist(n, h) < 2.2) need = n; });
       if (need) { need.leader = h.id; need.state = 'tag'; h.helping = need.id; G.helpLog = G.helpLog || []; G.helpLog.push([h.id, need.id]); if (h.deck === E.deck && dist(h, E) < 10) h.sawHelp = 1; if (dist(h, E) < 8) bark(h, need.child ? 'Take my hand. Don\'t let go.' : 'Lean on me. We go together.', false); }
     }); }
-    flowT -= dt; if (flowT <= 0) { flowT = 1.5; recomputeFlows(); }
+    PF('up.head'); flowT -= dt; if (flowT <= 0) { if (!G.flowI) { G.flowI = 1; flowT = 0.3; recomputeFlows(); } else { flowT = 0.3; recomputeFlows(ORDER[G.flowI++ % ORDER.length]); } } /* each deck's routes every 1.5 s as before, one deck at a time instead of all five in one frame */ PF('up.flows');
     var up = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) - stick.y, right = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + stick.x;
     if (G.changing || G.capRoll) { up = 0; right = 0; }
     if (G.hugT > 0) { G.hugT -= dt; up = 0; right = 0; }
@@ -2328,7 +2330,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.breath <= 0) { blackout(); return; }
     if (swim) G.wasUnder = Math.max(G.wasUnder || 0, 1 - G.breath); else if (G.wasUnder > 0.45) { E.coughT = 2.8; coughSnd(); think(['*cough* ...air. Air.', 'Okay. Okay. Breathe.', 'Spat up half the ocean.'][Math.floor(Math.random() * 3)], true); G.wasUnder = 0; } else G.wasUnder = 0;
 
-    G.ents.forEach(function (e) {
+    PF('up.ezra'); G.ents.forEach(function (e) {
       if (!alive(e)) return;
       if (npcStairTick(e, dt)) return;
       if (G.hugT > 0 && e.id === 'noor') { var hf = E.m.fig.rotation.y; e.x = E.x + Math.sin(hf) * 0.34; e.z = E.z + Math.cos(hf) * 0.34; e.vx = e.vz = 0; e.m.fig.rotation.y = hf + Math.PI; pushTrail(e); return; }
@@ -2413,10 +2415,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       collide(e); pushTrail(e);
     });
 
-    G.ents.forEach(function (e) { if (e.state === 'escaped' && e.seenOut == null) e.seenOut = e.deck === E.deck && dist(e, E) < 14; });
-    var all = [E].concat(G.ents.filter(alive));
-    for (var i = 0; i < all.length; i++) for (var j = i + 1; j < all.length; j++) {
-      var a = all[i], b = all[j];
+    PF('up.ents'); G.ents.forEach(function (e) { if (e.state === 'escaped' && e.seenOut == null) e.seenOut = e.deck === E.deck && dist(e, E) < 14; });
+    // everyone alive, and the same people sorted by deck: only people on the same deck can bump (same pairs, same order as one big loop)
+    var all = PAIRS.all; all.length = 0; all.push(E); for (var bk = 0; bk < 6; bk++) PAIRS.by[bk].length = 0; PAIRS.by[Math.max(0, ORDER.indexOf(E.deck) + 1)].push(E);
+    for (var ai = 0; ai < G.ents.length; ai++) { var ae = G.ents[ai]; if (alive(ae)) { all.push(ae); PAIRS.by[Math.max(0, ORDER.indexOf(ae.deck) + 1)].push(ae); } }
+    for (bk = 0; bk < 6; bk++) for (var grp = PAIRS.by[bk], i = 0; i < grp.length; i++) for (var j = i + 1; j < grp.length; j++) {
+      var a = grp[i], b = grp[j];
       if (a.deck !== b.deck) continue;
       if ((a === E && (b.state === 'follow' || b.state === 'tag' || b.state === 'shadow')) || (b === E && (a.state === 'follow' || a.state === 'tag' || a.state === 'shadow'))) continue;
       if (a.carried === b || b.carried === a || a.carried || b.carried) continue;
@@ -2431,7 +2435,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         a.x -= nx * ov * wa; a.z -= nz * ov * wa; b.x += nx * ov * wb; b.z += nz * ov * wb;
       }
     }
-    all.forEach(collide); all.forEach(stairStep);
+    all.forEach(collide); all.forEach(stairStep); PF('up.pairs');
 
     focus = nearestPerson(); if (focus) G.metIds[focus.id] = 1; flotsamTick();
     var holding = false;
@@ -2478,8 +2482,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     } else { G.holdT = Math.max(0, G.holdT - dt); G.calmT = 0; }
     if (!keys.e || G.holdKind !== 'drag') endDrag(); if (!keys.e || G.holdKind !== 'lift2') liftTick(dt, false);
     if (!holding || G.calmT > 0) { if (G.holdKind) G.lastHold = G.holdKind; G.holdKind = null; }
-    G.ents.forEach(function (e2) { if (e2.deck === E.deck) lowSteer(e2, dt); }); lowSteer(E, dt); propsTick(dt);
-    if (!TUT) { surgeTick(dt); wxTick(dt); brainTick(dt); chatterTick(dt); noorRunTick(dt); noorNotesTick(); crushTick(dt); domeTick(dt); lastBoatTick(dt); ilaScareTick(dt); ilaHideTick(dt); noorHurtTick(dt); collapseTick(dt); steepTick(dt, up, right); if (RUN.sink === 'roll' && !G.capDone && E.deck === 'A' && !G.climb && ((E.x > 40 && E.x < 58 && E.z > 3 && E.z < 17 && t > BREAK - 30) || t > BREAK + 25)) capsizeStart(); banterTick(dt); }
+    G.ents.forEach(function (e2) { if (e2.deck === E.deck) lowSteer(e2, dt); }); PF('up.focus'); lowSteer(E, dt); propsTick(dt); PF('up.props');
+    if (!TUT) { surgeTick(dt); wxTick(dt); PF('up.wx'); brainTick(dt); PF('up.brain'); chatterTick(dt); noorRunTick(dt); noorNotesTick(); crushTick(dt); domeTick(dt); lastBoatTick(dt); ilaScareTick(dt); ilaHideTick(dt); noorHurtTick(dt); collapseTick(dt); steepTick(dt, up, right); if (RUN.sink === 'roll' && !G.capDone && E.deck === 'A' && !G.climb && ((E.x > 40 && E.x < 58 && E.z > 3 && E.z < 17 && t > BREAK - 30) || t > BREAK + 25)) capsizeStart(); banterTick(dt); } PF('up.night');
     G.wideT = Math.max(0, (G.wideT || 0) - dt);
     if (G.toggled) { if (!holding) { G.togIdle = (G.togIdle || 0) + dt; if (G.togIdle > 0.3) { keys[G.toggled] = false; G.toggled = null; } } else G.togIdle = 0; }
     $('hold').hidden = !holding; $('holdBar').style.width = (Math.max(G.holdT, G.calmT) * 100).toFixed(0) + '%';
@@ -3353,10 +3357,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   // ---- hooks into the systems above
   // heavy furniture is a real obstacle: mark the floor under it so routes go round it (and stop when it seals a door)
-  var ppRecompute0 = recomputeFlows; recomputeFlows = function () {
-    if (!TUT && !PP_OFF && G && G.extra) ORDER.forEach(function (dk) { var D = DECKS[dk], B = D.blocked; if (!B) return; for (var q = 0; q < B.length; q++) if (B[q] === 201) B[q] = 0;
+  var ppRecompute0 = recomputeFlows; recomputeFlows = function (only) {
+    if (!TUT && !PP_OFF && G && G.extra) ORDER.forEach(function (dk) { if (only && dk !== only) return; var D = DECKS[dk], B = D.blocked; if (!B) return; for (var q = 0; q < B.length; q++) if (B[q] === 201) B[q] = 0;
       G.extra[dk].forEach(function (c) { if (!c.prop || c.prop.held) return; for (var j = Math.floor(c.z0 / CS); j <= Math.floor(c.z1 / CS); j++) for (var i = Math.floor(c.x0 / CS); i <= Math.floor(c.x1 / CS); i++) { var x = (i + 0.5) * CS, z = (j + 0.5) * CS; if (i >= 0 && j >= 0 && i < GW && j < GH && x > c.x0 - 0.12 && x < c.x1 + 0.12 && z > c.z0 - 0.12 && z < c.z1 + 0.12 && !B[i + j * GW]) B[i + j * GW] = 201; } }); });
-    ppRecompute0();
+    ppRecompute0(only);
   };
   var ppBrainReset0 = brainReset; brainReset = function () { ppBrainReset0(); PP = { on: false, clock: 0 }; };
   var ppBrainTick0 = brainTick; brainTick = function (dt) { ppBrainTick0(dt); if (TUT || PP_OFF || !G.running) return; PP.now = (PP.now || 0) + dt; PP.tickT = (PP.tickT || 0) - dt; if (PP.tickT > 0) return; PP.tickT = 0.5; ppTick(); };
@@ -4328,7 +4332,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var el = $('depthMark'); if (!el) return; var w = swim ? 'Swimming' : depthWord(d);
     if (!w) { if (!el.hidden) el.hidden = true; return; } el.hidden = false;
     if (el.dataset.w !== w) { el.dataset.w = w; el.querySelector('b').textContent = w; }
-    var lvl = swim ? 1 : Math.min(1, d / 1.5); el.querySelector('rect').setAttribute('y', (40 - lvl * 34).toFixed(1)); el.querySelector('rect').setAttribute('height', (lvl * 34).toFixed(1));
+    var lvl = swim ? 1 : Math.min(1, d / 1.5), lh = (lvl * 34).toFixed(1); if (el._nhL !== lh) { el._nhL = lh; var rc = el.querySelector('rect'); rc.setAttribute('y', (40 - lvl * 34).toFixed(1)); rc.setAttribute('height', lh); }
   }
   // inflow you can see: spray and a churn of foam wherever water is coming in
   var FOAM_M = null;
@@ -4376,7 +4380,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function crowdAttach() {
     if (!window.NH_CROWD_DATA || !G || !window.NH_AVATAR) return; window.NH_AVATARS = window.NH_AVATARS || {};
     Object.keys(NH_CROWD_DATA).forEach(function (k) { if (!NH_AVATARS[k]) NH_AVATARS[k] = NH_CROWD_DATA[k]; });
-    var i = 0; G.ents.forEach(function (e) { var b = CROWD_MAP[e.id]; if (!b || e.m.avatar || !NH_AVATARS[b] || !e.m.N) return; i++; setTimeout(function () { if (!e.m.avatar) try { e.m._skin = e.skin; NH_AVATAR.attach(e.m, NH_AVATARS[b]); NH_AVATAR.setOn(e.m, false); } catch (err) {} }, i * 30); });
+    crowdQueue(); // one body at a time, nearest first (FRAME COST 5a)
   }
   window.NH_CROWD_READY = function () { crowdAttach(); };
   // near: realistic; far: light. Fewer of them on the lower graphics tiers.
@@ -4486,7 +4490,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     $('party').classList.toggle('calm-hide', !G.followers.length);
     $('mini').parentNode.classList.toggle('calm-hide', !G.showMap);
     el.hidden = !open.length; if (!open.length) return;
-    el.innerHTML = '<div class="h">Calling for help</div>' + open.map(function (e) { var far = e.deck !== G.ezra.deck ? deckShort(e.deck) : Math.round(dist(e, G.ezra)) + ' m'; return '<div>' + e.name.split(' ')[0] + ' · ' + (e.plea.kind === 'pinned' ? 'pinned' : 'hurt') + ' · ' + far + '</div>'; }).join('');
+    domH(el, '<div class="h">Calling for help</div>' + open.map(function (e) { var far = e.deck !== G.ezra.deck ? deckShort(e.deck) : Math.round(dist(e, G.ezra)) + ' m'; return '<div>' + e.name.split(' ')[0] + ' · ' + (e.plea.kind === 'pinned' ? 'pinned' : 'hurt') + ' · ' + far + '</div>'; }).join(''));
   }
   function blackout() {
     G.running = false; G.blackouts = (G.blackouts || 0) + 1;
@@ -4999,9 +5003,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     else if (E.deck !== 'A') { var st = stairsOn(E.deck).filter(function (s) { return stairGoesUp(s, E.deck) && !s.locked; }).sort(function (a, b) { return Math.hypot(a.at[E.deck][0] - E.x, a.at[E.deck][1] - E.z) - Math.hypot(b.at[E.deck][0] - E.x, b.at[E.deck][1] - E.z); })[0]; if (st) { tgt = { deck: E.deck, x: st.at[E.deck][0], z: st.at[E.deck][1] }; label = st.name + ' · up'; } }
     else { var bt = BOATS.filter(function (b) { return G.t < b.time && b.seats > 0; })[0]; if (bt) { tgt = { deck: 'A', x: bt.x, z: bt.z }; label = bt.name; } else label = 'The rail'; }
     var arr = el.querySelector('.arr'), txt = el.querySelector('b'); el.hidden = false;
-    if (!tgt) { arr.style.opacity = 0; txt.textContent = label; return; }
-    if (tgt.deck !== E.deck) { var up = ORDER.indexOf(tgt.deck) > ORDER.indexOf(E.deck); arr.style.opacity = 1; arr.style.transform = 'rotate(' + (up ? 0 : 180) + 'deg)'; txt.textContent = label + ' · ' + DECKS[tgt.deck].name.split(' · ')[0] + (up ? ' (up)' : ' (down)'); return; }
-    var rel = Math.atan2(tgt.x - E.x, tgt.z - E.z) - CAM.yaw; arr.style.opacity = 1; arr.style.transform = 'rotate(' + (-rel * 180 / Math.PI) + 'deg)'; txt.textContent = label + ' · ' + Math.round(Math.hypot(tgt.x - E.x, tgt.z - E.z)) + ' m';
+    if (!tgt) { arr.style.opacity = 0; domT(txt, label); return; }
+    if (tgt.deck !== E.deck) { var up = ORDER.indexOf(tgt.deck) > ORDER.indexOf(E.deck); arr.style.opacity = 1; arr.style.transform = 'rotate(' + (up ? 0 : 180) + 'deg)'; domT(txt, label + ' · ' + DECKS[tgt.deck].name.split(' · ')[0] + (up ? ' (up)' : ' (down)')); return; }
+    var rel = Math.atan2(tgt.x - E.x, tgt.z - E.z) - CAM.yaw; arr.style.opacity = 1; arr.style.transform = 'rotate(' + (-rel * 180 / Math.PI) + 'deg)'; domT(txt, label + ' · ' + Math.round(Math.hypot(tgt.x - E.x, tgt.z - E.z)) + ' m');
   }
 
   // ================= LOW BEAMS AND NARROW GAPS: crawl under, squeeze past =================
@@ -5383,7 +5387,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // ================= RENDER =================
   var tmp = new THREE.Vector3(), camLocal = new THREE.Vector3(), lookV = new THREE.Vector3(), CAMFRAME = null, CAMF = { x: 0, z: 0 };
   function syncMeshes(dt) {
-    var t = G.t, E = G.ezra;
+    var t = G.t, E = G.ezra; PF('misc');
     function sync(e, isE) {
       var m = e.m;
       if (e.state === 'escaped' || e.state === 'hiding') { m.root.visible = false; return; }
@@ -5446,14 +5450,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         m.ring.material.color.set(col); m.ring.material.opacity = e === focus ? 1 : (e.state === 'idle' && !e.family ? 0.25 : 0.7);
       }
     }
-    sync(E, true); G.ents.forEach(function (e) { if (e.deck === E.deck || e.state === 'lost' || (DECKS[e.deck] && DECKS[e.deck].group.visible)) sync(e, false); });
-    bmSync(sync);
+    sync(E, true); var dtAll = dt; G.ents.forEach(function (e) { if (e.deck === E.deck || e.state === 'lost' || (DECKS[e.deck] && DECKS[e.deck].group.visible)) { dt = animLod(e, dtAll); if (dt > 0) sync(e, false); } }); dt = dtAll;
+    bmSync(sync); PF('sync.people');
     if (E.deck === 'A') bandAnim(t, dt);
     sheenTick(E.deck, t);
     WATER_T.value = t * 3; DECKS[E.deck].water.rotation.x = -pivot.rotation.x; var D = DECKS[E.deck], wp = D.water.geometry.attributes.position; dressTick(E.deck, t, dt); stormTick(E.deck, t, dt); powerTick(E.deck, t); torchTick();
     G.slosh = Math.max(0, (G.slosh || 0) - dt * 0.35); for (var i = 0; i < wp.count; i++) { var x = wp.getX(i), z = wp.getZ(i), dd = depthAt(E.deck, x, t); wp.setY(i, dd > 0.01 ? dd * VIS + surgeBump(E.deck, x) + Math.sin(x * 1.3 + t * 2.1 + z) * 0.03 * Math.min(1, dd) + G.slosh * 0.22 * Math.sin(x * 0.45 - t * 4.2) * Math.min(1, dd * 2) : -0.08); }
     wp.needsUpdate = true; D.water.geometry.computeVertexNormals();
-    debrisPhys(dt, t);
+    PF('sync.water'); debrisPhys(dt, t); PF('sync.debris');
     ITEMS.forEach(function (it) { if (!it.taken) it.mesh.children[it.mesh.children.length - 1].material.opacity = 0.5 + Math.sin(t * 4) * 0.3; });
     BOATS.forEach(function (b) { if (t >= b.time) { var k = Math.min(1, (t - b.time) / (b.failed ? 1.5 : 8)); b.mesh.position.y = b.baseY - k * 9; b.mesh.rotation.z = b.failed ? k * 1.2 : 0; b.mesh.visible = k < 1; } else { b.mesh.position.y = b.baseY; b.mesh.visible = true; } });
     LIST_TAN = Math.tan(pivot.rotation.x);
@@ -5520,7 +5524,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var fam = G.followers.filter(function (f) { return f.family; }).length, h = '<div class="h">With you' + (fam ? ' · family' : '') + ' · ' + followerCount() + ' of 3 others</div>';
     if (!G.followers.length) h += '<div style="color:var(--muted)">No one yet</div>';
     G.followers.forEach(function (f) { h += '<div class="' + (f.family ? 'f' : 'g') + '">' + f.name + '</div>'; G.ents.forEach(function (c) { if (c.leader === f.id && c.state === 'tag') h += '<div class="' + (c.family ? 'f' : 'g') + '">&nbsp;&nbsp;+ ' + c.name + '</div>'; }); });
-    $('party').innerHTML = h;
+    domH('party', h);
   }
   function renderToast() { var el = $('toast'); if (!G.toast) { el.style.opacity = 0; return; } el.innerHTML = '<em>' + G.toast.name + '</em>' + G.toast.text; el.style.opacity = 1; }
   var mini = $('mini'), mctx = mini.getContext('2d');
@@ -5541,7 +5545,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (document.body.classList.contains('padui')) { var cp = $('cineLine'); if (/[Hh]old [WE]\b/.test(cp.textContent)) cp.textContent = cp.textContent.replace(/Hold W/g, 'Hold the left stick up').replace(/hold W/g, 'hold the left stick up').replace(/Hold E/g, 'Hold A').replace(/hold E/g, 'hold A'); }
     if (document.body.classList.contains('touchui')) { var cl = $('cineLine'); if (/[Hh]old [WE]\b/.test(cl.textContent)) cl.textContent = cl.textContent.replace(/Hold W/g, 'Push the stick up').replace(/hold W/g, 'push the stick up').replace(/Hold E/g, 'Hold the action button').replace(/hold E/g, 'hold the action button'); }
     if (G && G.running) compassTick();
-    $('clock').innerHTML = fmt(G.t) + '<small>after impact</small>';
+    domH('clock', fmt(G.t) + '<small>after impact</small>');
     $('breath').style.width = (G.breath * 100).toFixed(0) + '%';
     $('breathBox').style.borderColor = G.breath < 0.4 ? 'var(--danger)' : '';
     if (G.toastT > 0) { G.toastT -= dt; if (G.toastT <= 0) { G.toast = null; renderToast(); } }
@@ -5584,9 +5588,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var rrh = rrDoorNear(); if (rrh && !who) { who = rrh.name + ' door<span>' + (rrh.full ? 'The room is full. The pressure is even.' : 'Jammed by the sea outside. It will move when the room is full.') + '</span>'; if (rrh.full) ks.push('<span class="k"><b>E</b>Hold to pull</span>'); }
     if (!who && !G.brace && G.running && !TUT && braceOK()) { who = 'Brace<span>Water is coming. Hold on to the wall or the rail.</span>'; ks.push('<span class="k"><b>E</b>Hold to brace</span>'); }
     if (G.vaultNear && !who) { who = 'Wreckage<span>A table, luggage, a fallen beam. Blocking the corridor.</span>'; ks.push('<span class="k"><b>Space</b>Vault over</span>'); } else if (G.vaultNear) ks.push('<span class="k"><b>Space</b>Vault</span>');
-    $('who').innerHTML = who; $('keys').innerHTML = ks.join(''); touchSync(ks);
+    domH('who', who); domH('keys', ks.join('')); touchSync(ks);
     var tag = $('nameTag');
-    if (p && !(s && stairCloser(s))) { p.m.root.getWorldPosition(tmp); tmp.y += 1.5; tmp.project(camera); tag.hidden = false; tag.textContent = p.name; tag.style.left = ((tmp.x + 1) / 2 * window.innerWidth) + 'px'; tag.style.top = ((1 - tmp.y) / 2 * window.innerHeight) + 'px'; }
+    if (p && !(s && stairCloser(s))) { p.m.root.getWorldPosition(tmp); tmp.y += 1.5; tmp.project(camera); tag.hidden = false; domT(tag, p.name); tag.style.left = ((tmp.x + 1) / 2 * window.innerWidth) + 'px'; tag.style.top = ((1 - tmp.y) / 2 * window.innerHeight) + 'px'; }
     else tag.hidden = true;
     lastHud += dt; if (lastHud > 0.1) { lastHud = 0; drawMini(); updateParty(); }
   }
@@ -5690,12 +5694,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // into a free spot; one with nowhere to go waits hidden until there's room
   var BUB_AVOID = ['#toast', '#thought', '.hud.tl', '#breathBox', '#compass', '#party', '#pleas', '#tbar', '#pads button', '.hud.prompt'];
   function bubbleLayout() {
-    if (!bubbles.length) return; var W = window.innerWidth, H = window.innerHeight, taken = [];
-    BUB_AVOID.forEach(function (q) { Array.prototype.forEach.call(document.querySelectorAll(q), function (el) { if (el.hidden || el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return; var cs = getComputedStyle(el); if (cs.display === 'none' || +cs.opacity < 0.2) return; var r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2) taken.push([r.left, r.top, r.right, r.bottom]); }); });
+    if (!bubbles.length) return; var W = window.innerWidth, H = window.innerHeight, taken = bubAvoid();
+    bubbles.forEach(function (b) { if (b.vis && (!b.w || b.wW !== W)) { b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; b.wW = W; } }); // measure first, then write: no layout per bubble
     var hit = function (a) { for (var i = 0; i < taken.length; i++) { var t = taken[i]; if (a[0] < t[2] + 4 && a[2] > t[0] - 4 && a[1] < t[3] + 4 && a[3] > t[1] - 4) return true; } return false; };
     bubbles.slice().sort(function (a, c) { return (c.el.classList.contains('panic') - a.el.classList.contains('panic')) || a.d - c.d; }).forEach(function (b) {
       if (!b.vis) { b.el.style.opacity = 0; return; }
-      var w = b.el.offsetWidth, h = b.el.offsetHeight, steps = [0, -1, 1, -2, 2, -3], put = null;
+      var w = b.w || b.el.offsetWidth, h = b.h || b.el.offsetHeight, steps = [0, -1, 1, -2, 2, -3], put = null;
       for (var i = 0; i < steps.length && !put; i++) { var y = b.by + steps[i] * (h + 6), r = [b.bx - w / 2, y - h, b.bx + w / 2, y]; if (r[1] < 4 || r[3] > H - 4 || r[0] < 4 || r[2] > W - 4) continue; if (!hit(r)) put = r; }
       if (!put) { b.el.style.opacity = 0; return; }
       taken.push(put); b.el.style.left = b.bx + 'px'; b.el.style.top = put[3] + 'px'; b.el.style.opacity = b.life < 0.4 ? b.life / 0.4 : 1;
@@ -6020,9 +6024,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     cand.sort(function (a, b) { return a.userData.pd - b.userData.pd; });
     LPOOL.forEach(function (pl, i) { var src = cand[i]; if (!pl.visible) return; if (!src) { pl.intensity = 0; return; } pl.position.copy(src.userData.wp); pl.color.copy(src.color); pl.intensity = src.intensity; pl.distance = src.distance; pl.decay = src.decay; });
   }
-  NH_GFX.init({ renderer: renderer, scene: scene, mirror: MIRROR, setPixelRatio: function (pr) { renderer.setPixelRatio(pr); resize(); } }); poolApply();
+  NH_GFX.init({ renderer: renderer, scene: scene, mirror: MIRROR, setPixelRatio: function (pr) { window.GOVBASE = pr; renderer.setPixelRatio(pr * (GOV ? GOV.pr : 1)); resize(); } }); poolApply();
   function buzz(p) { if (navigator.vibrate && document.body.classList.contains('touchui')) try { navigator.vibrate(p); } catch (e) {} if (window.NH_PAD && NH_PAD.active()) { var ms = [].concat(p).reduce(function (a, b) { return a + b; }, 0); NH_PAD.rumble(Math.min(1, ms / 400), 0.6, Math.min(900, ms)); } }
-  function perfTick(now) { NH_GFX.tick(now); }
+  function perfTick(now) { if (!govTick(now)) NH_GFX.tick(now); }
   function gfxUi() { $('pGfx').value = NH_GFX.choice; $('gfxNow').textContent = NH_GFX.choice === 'auto' ? 'now ' + NH_GFX.names[NH_GFX.tier] : ''; }
   NH_GFX.onChange = function () { gfxUi(); poolApply(); }; gfxUi(); $('pGfx').addEventListener('change', function () { NH_GFX.set(this.value); gfxUi(); });
   // ---- underwater: murk, bubbles, muffled sound
@@ -6170,7 +6174,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   LOOK.fill = new THREE.HemisphereLight(0xFFD9A8, 0x1A2430, 0.3); scene.add(LOOK.fill);
   LOOK.key = new THREE.PointLight(0xFFB060, 0, 26, 1.5); scene.add(LOOK.key); // the blast's flash; the plunge's moonlight
   LOOK.sky = new THREE.Color(); LOOK.gnd = new THREE.Color(); LOOK.fogC = new THREE.Color(); LOOK.c1 = new THREE.Color();
-  function lookRate() { return [0.3, 0.6, 1, 1.3][NH_GFX.tier] || 1; }
+  function lookRate() { return ([0.3, 0.6, 1, 1.3][NH_GFX.tier] || 1) * (GOV ? GOV.fx : 1); }
   // ---- soft particles: one draw call each for dark (smoke, dust, steam) and bright (flame, embers, bubbles)
   function lookPuffs(n, additive) {
     var g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), col = new Float32Array(n * 4), sz = new Float32Array(n);
@@ -6560,21 +6564,167 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var out = []; ORDER.forEach(function (k) { var d = DECKS[k]; if (!d.group.visible) return; d.lamps.forEach(function (L) { out.push(L.l); }); (d.emerg || []).forEach(function (l) { out.push(l); }); }); return out;
   }
   // ================= end DRAW CALLS =================
+  // ================= FRAME COST: what is not seen is not worked out; quality follows the frame rate =================
+  // 1. World matrices. three.js walks every object in the scene every frame, drawn or not: five decks of fittings and
+  //    sixty people of ~260 parts each. A hidden deck, a hidden person and a switched-off realistic body are skipped;
+  //    the first frame they are shown again everything under them is rebuilt.
+  function mwGate(o) { if (!o || o._nhGate) return; o._nhGate = true; var base = o.updateMatrixWorld;
+    o.updateMatrixWorld = function (force) { if (!this.visible && !COST.noGate) { this._nhStale = true; COST.gated++; return; } if (this._nhStale) { this._nhStale = false; force = true; } return base.call(this, force); }; }
+  var COST = { gated: 0, synced: 0, held: 0, frame: 0, noGate: false, noLod: false, camOk: false, cx: 0, cz: 0, fx: 0, fz: 1, cosH: 0.5 };
+  ORDER.forEach(function (k) { mwGate(DECKS[k].group); });
+  // 2. Crowd animation. Posing a body is the dearest thing the game does for a person. Family, your group, whoever you
+  //    are facing or talking to, anyone falling, carried, hurt or close always get every frame. The rest of the crowd is
+  //    posed less often when far down the corridor, and seldom when behind the camera; they still move every frame.
+  //    Returns the time to animate by this frame (0: keep the pose).
+  function animLod(e, dt) {
+    var m = e.m, E = G.ezra; if (!m.root._nhGate) mwGate(m.root);
+    var dx = e.x - E.x, dz = e.z - E.z, d = Math.hypot(dx, dz); m.clothFar = d > 14; m.feetFast = !e.family;
+    if (COST.noLod || e.family || e.state === 'lost' || e.state === 'escaped' || e.state === 'hiding' || !m.root.visible || m.rd || e.gettingUp || e.act || e.carried || e.carrying || e.plea || e === focus || e.talkT > 0 || e.fallT > 0 || e.sc || e.state === 'follow' || e.state === 'tag' || e.state === 'towed' || e.state === 'pinned' || !COST.camOk) return animGo(e, dt);
+    var near = ([7, 9, 12, 16][NH_GFX.tier] || 9) * (GOV ? GOV.animK : 1);
+    if (d < 4) return animGo(e, dt);
+    var cxv = e.x - COST.cx, czv = e.z - COST.cz, cd = Math.hypot(cxv, czv) || 1, seen = (cxv * COST.fx + czv * COST.fz) / cd > COST.cosH, n;
+    if (!seen) n = Math.max(2, Math.min(4, Math.floor(0.5 / COST.ms1)));           // behind the camera: a pose at most half a second old
+    else if (d < near && !(d > 5 && e.state === 'idle' && Math.abs(e.vx) + Math.abs(e.vz) < 0.1)) return animGo(e, dt); // (someone just standing there, a little way off, is posed every other frame)
+    else n = d < near * 2 || COST.ms1 > 0.034 ? 2 : 3;                               // in view, far: every other frame; every third only when frames are quick
+    e._lodT = (e._lodT || 0) + dt;
+    if (n <= 1 || (COST.frame + (e._lodK || (e._lodK = 1 + (COST.seq = (COST.seq || 0) + 5) % 12))) % n === 0) return animGo(e, e._lodT);
+    m.root.position.x = e.x; m.root.position.z = e.z; m.animHold = true; COST.held++; return 0;
+  }
+  function animGo(e, dt) { e._lodT = 0; e.m.animHold = false; COST.synced++; return dt; }
+  // where the camera is and which way it looks, on the deck plan (the follow camera only; staged cameras show everyone)
+  function costFrame(dtReal) {
+    COST.frame++; COST.gated = COST.synced = COST.held = 0;
+    COST.ms1 = COST.ms1 == null ? 0.05 : COST.ms1 + (Math.max(0.004, Math.min(0.5, dtReal)) - COST.ms1) * 0.1;
+    var E = G && G.ezra; COST.camOk = !!(E && G.running && !G.cine && !G.setCam && !G.reunion && !G.cap && !G.climb && !window.__dbgCam && CAM.dd != null);
+    if (!COST.camOk) return; var cp = Math.cos(CAM.pitch), back = CAM.dd + 0.6;
+    COST.fx = Math.sin(CAM.yaw); COST.fz = Math.cos(CAM.yaw); COST.cx = E.x - COST.fx * cp * back; COST.cz = E.z - COST.fz * cp * back;
+    COST.cosH = Math.cos(Math.min(1.5, Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + 0.3));
+  }
+  // 3. HUD. Writing the same text into the page again makes the browser rebuild and lay it out again: write on change only.
+  function domH(id, html) { var el = typeof id === 'string' ? $(id) : id; if (el && el._nhH !== html) { el._nhH = html; el.innerHTML = html; } }
+  function domT(id, txt) { var el = typeof id === 'string' ? $(id) : id; if (el && el._nhT !== txt) { el._nhT = txt; el.textContent = txt; } }
+  // the HUD boxes a speech bubble must not cover: measured a few times a second, not every frame
+  var BUBR = { t: -1, r: [] };
+  function bubAvoid() {
+    var now = performance.now(); if (now - BUBR.t < 400 && BUBR.t >= 0) return BUBR.r.slice(); BUBR.t = now; var taken = [];
+    BUB_AVOID.forEach(function (q) { Array.prototype.forEach.call(document.querySelectorAll(q), function (el) { if (el.hidden || el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return; var cs = getComputedStyle(el); if (cs.display === 'none' || +cs.opacity < 0.2) return; var r = el.getBoundingClientRect(); if (r.width > 2 && r.height > 2) taken.push([r.left, r.top, r.right, r.bottom]); }); });
+    BUBR.r = taken; return taken.slice();
+  }
+  // 5. Start-up. (a) Realistic crowd bodies used to be built for all sixty people in the first two seconds of play, each
+  //    one a stall. Now one at a time, whoever is nearest on Ezra's deck first; people on other decks wait their turn
+  //    at a slower beat. (b) The first look at a deck used to compile its shaders and upload its meshes in one long frame.
+  //    While the title card is up (or the game is paused) each deck is drawn once from above, off screen: by the time
+  //    you take a stair the deck is ready. Not on a software renderer or under automation (window.__gov.warm does it by hand).
+  var CROWDQ = { tok: 0, left: 0 };
+  function crowdQueue() {
+    var tok = ++CROWDQ.tok, G0 = G;
+    var step = function () {
+      if (tok !== CROWDQ.tok || G !== G0) return; var E = G.ezra, best = null, bd = 1e9, left = 0;
+      G.ents.forEach(function (e) { var b = CROWD_MAP[e.id]; if (!b || e.m.avatar || e._avTried || !NH_AVATARS[b] || !e.m.N) return; left++; var d = e.deck === E.deck ? Math.hypot(e.x - E.x, e.z - E.z) : 1000 + Math.abs(ORDER.indexOf(e.deck) - ORDER.indexOf(E.deck)) * 100; if (d < bd) { bd = d; best = e; } });
+      CROWDQ.left = left; if (!best) return; best._avTried = true;
+      try { best.m._skin = best.skin; NH_AVATAR.attach(best.m, NH_AVATARS[CROWD_MAP[best.id]]); NH_AVATAR.setOn(best.m, false); } catch (err) {}
+      CROWDQ.left = left - 1; setTimeout(step, bd < 30 ? 30 : (bd < 1000 ? 80 : 160));
+    };
+    setTimeout(step, 30);
+  }
+  var WARM = { q: null, done: [], next: 0, busy: false };
+  function warmAllowed() { return !/SwiftShader|llvmpipe|Software|Basic Render/i.test(NH_GFX.info || '') && !navigator.webdriver; }
+  function warmDeck(dk) {
+    var D = DECKS[dk]; if (!D || WARM.busy) return 0; WARM.busy = true;
+    var t0 = performance.now(), vis = ORDER.map(function (k) { return DECKS[k].group.visible; }), cp = camera.position.clone(), cq = camera.quaternion.clone(), far = camera.far;
+    // Ezra stands on that deck for the picture, as he will when he gets there: the lights he carries are part of every shader
+    var er = G && G.ezra && G.ezra.m.root, ep = er && er.parent;
+    try {
+      ORDER.forEach(function (k) { DECKS[k].group.visible = k === dk; }); if (ep && ep !== D.group) D.group.add(er);
+      camLocal.set(46, D.y + 200, 10.5); ship.localToWorld(camLocal); camera.position.copy(camLocal); lookV.set(46, D.y, 10); ship.localToWorld(lookV); camera.lookAt(lookV); camera.far = 700; camera.updateProjectionMatrix();
+      postFrame(); NH_POST.render(renderer, scene, camera);
+    } catch (e) {} finally {
+      if (ep && er.parent !== ep) ep.add(er); ORDER.forEach(function (k, i) { DECKS[k].group.visible = vis[i]; }); camera.position.copy(cp); camera.quaternion.copy(cq); camera.far = far; camera.updateProjectionMatrix(); WARM.busy = false;
+    }
+    WARM.done.push(dk); return performance.now() - t0;
+  }
+  // called every frame just before the real draw (the warm-up picture is drawn over before anyone sees it)
+  function warmTick(now) {
+    if (!G || G.running || !G.ezra) return;
+    if (!WARM.q) { WARM.q = warmAllowed() ? ORDER.filter(function (k) { return k !== G.ezra.deck; }).sort(function (a, b) { return Math.abs(ORDER.indexOf(a) - ORDER.indexOf(G.ezra.deck)) - Math.abs(ORDER.indexOf(b) - ORDER.indexOf(G.ezra.deck)); }) : []; WARM.next = now + 500; return; }
+    if (!WARM.q.length || now < WARM.next) return; warmDeck(WARM.q.shift()); WARM.next = performance.now() + 300;
+  }
+  // 4. The governor. Watches real frame time and trims in this order: render resolution (two steps), the extra post
+  //    effects, then particles and how often the far crowd is posed; when all of that is not enough it drops a graphics
+  //    tier (NH_GFX) and starts again. It comes back up slowly, and backs off for longer each time a step up did not hold.
+  //    Only in Auto: a tier picked in Options is left exactly as picked. Off on a software renderer and under automation
+  //    (tests drive it by hand through window.__gov.feed so it is deterministic there).
+  var GOV_STEPS = [{ pr: 1, post: 1, fx: 1, anim: 1 }, { pr: 0.85, post: 1, fx: 1, anim: 1 }, { pr: 0.72, post: 1, fx: 1, anim: 1 }, { pr: 0.72, post: 0, fx: 1, anim: 1 }, { pr: 0.72, post: 0, fx: 0.5, anim: 0.6 }];
+  var GOV = { on: false, test: false, trim: 0, pr: 1, post: 1, fx: 1, animK: 1, fps: 0, sum: 0, n: 0, lowN: 0, veryLowN: 0, highN: 0, cool: 3, upNeed: 5, sinceUp: 99, last: 0, locked: false, fps0: 0, log: [], why: '' };
+  function govAllowed() { var soft = /SwiftShader|llvmpipe|Software|Basic Render/i.test(NH_GFX.info || ''), off = false; try { off = localStorage.getItem('nh.gov') === 'off'; } catch (e) {} return NH_GFX.choice === 'auto' && !off && (GOV.test || (!soft && !navigator.webdriver)); }
+  function govLoad() { var s = GOV_STEPS[GOV.trim] || GOV_STEPS[0]; GOV.pr = s.pr; GOV.post = s.post; GOV.fx = s.fx; GOV.animK = s.anim; }
+  // after NH_GFX has applied a tier (which resets the post stack to that tier's defaults): take the trimmed effects off again
+  function govPost() { GOV.on = govAllowed(); if (!GOV.on && GOV.trim) { GOV.trim = 0; govLoad(); if (window.GOVBASE) { renderer.setPixelRatio(GOVBASE); resize(); } }
+    if (GOV.on && !GOV.post) { var P = NH_POST; if (P.ao) P.ao.on = false; if (P.dof) P.dof.on = false; P.streak = 0; P.raysScale = 0; P.paint = 0; } }
+  function govSet(trim, tier, why) {
+    GOV.trim = Math.max(0, Math.min(GOV_STEPS.length - 1, trim)); govLoad(); GOV.cool = 2; GOV.lowN = GOV.veryLowN = GOV.highN = 0; GOV.why = why;
+    GOV.log.push({ t: G ? +G.t.toFixed(1) : 0, tier: tier, trim: GOV.trim, fps: +GOV.fps.toFixed(1), why: why }); if (GOV.log.length > 40) GOV.log.shift();
+    NH_GFX.apply(tier); // goes through setPixelRatio (resolution x GOV.pr) and onChange (govPost)
+    if (!GOV.test) { try { localStorage.setItem('nh.gfxLearned', String(tier)); localStorage.setItem('nh.gfxTrim', String(GOV.trim)); } catch (e) {} }
+  }
+  function govDown(why) { GOV.sinceUp < 20 ? (GOV.upNeed = Math.min(160, GOV.upNeed * 2)) : 0; GOV.sinceUp = 99;
+    if (why === 'slow' && GOV.fps < 20 && NH_GFX.tier > 0 && GOV.trim >= 2) govSet(0, NH_GFX.tier - 1, 'tier down'); // far too slow: do not walk every step
+    else if (GOV.trim < GOV_STEPS.length - 1 && !GOV.locked) govSet(GOV.trim + 1, NH_GFX.tier, why); else if (NH_GFX.tier > 0 && why === 'slow') govSet(0, NH_GFX.tier - 1, 'tier down'); }
+  function govUp() { GOV.sinceUp = 0; if (GOV.trim > 0) govSet(GOV.trim - 1, NH_GFX.tier, 'room to spare'); else if (NH_GFX.tier < NH_GFX.maxFor()) govSet(GOV_STEPS.length - 1, NH_GFX.tier + 1, 'tier up'); }
+  // one window (about a second of play) has been measured
+  function govWindow(fps) {
+    GOV.fps = fps; NH_GFX.fps = fps; GOV.sinceUp++;
+    if (GOV.cool > 0) { GOV.cool--; return; }
+    if (GOV.trim === 0 && !GOV.fps0) GOV.fps0 = fps;
+    // a screen (or a battery saver) that only ever shows 30: less resolution changed nothing, so give it back and stop trimming
+    if (!GOV.locked && GOV.trim === 2 && GOV.fps0 && fps > 27 && fps < 33 && fps < GOV.fps0 * 1.08) { GOV.locked = true; govSet(0, NH_GFX.tier, 'frame rate is capped'); return; }
+    var want = GOV.locked ? 27 : 50;
+    if (fps < 30 && !GOV.locked || fps < 24) GOV.veryLowN++; else GOV.veryLowN = 0;
+    if (fps < want) { GOV.lowN++; GOV.highN = 0; } else if (fps > 58) { GOV.highN++; GOV.lowN = 0; } else { GOV.lowN = 0; GOV.highN = Math.max(0, GOV.highN - 1); }
+    if (GOV.lowN >= 2) govDown(GOV.veryLowN >= 2 ? 'slow' : 'below target');
+    else if (GOV.highN >= GOV.upNeed && (GOV.trim > 0 || NH_GFX.tier < NH_GFX.maxFor())) govUp();
+  }
+  // every frame; false when the governor is not running (the plain tier logic in NH_GFX then runs as before)
+  function govTick(now) {
+    if (!GOV.on || GOV.test) return GOV.on;
+    var ms = now - GOV.last; GOV.last = now;
+    if (!G || !G.running || G.paused || document.hidden || ms > 400 || ms <= 0) { GOV.sum = GOV.n = 0; return true; } // menus, pause, a hitch: not a measurement
+    GOV.sum += ms; GOV.n++; if (GOV.sum >= 1000 && GOV.n >= 4) { var fps = GOV.n * 1000 / GOV.sum; GOV.sum = GOV.n = 0; govWindow(fps); }
+    return true;
+  }
+  window.__gov = { state: function () { return { on: GOV.on, test: GOV.test, tier: NH_GFX.tier, choice: NH_GFX.choice, trim: GOV.trim, pr: GOV.pr, pixelRatio: renderer.getPixelRatio(), post: GOV.post, fx: GOV.fx, animK: GOV.animK, fps: GOV.fps, upNeed: GOV.upNeed, locked: GOV.locked, why: GOV.why, log: GOV.log.slice(), lod: { synced: COST.synced, held: COST.held, gated: COST.gated } }; },
+    // tests: take the governor over and feed it whole windows (fps values); nothing is read from the clock or saved
+    test: function (on) { GOV.test = !!on; GOV.trim = 0; GOV.locked = false; GOV.fps0 = 0; GOV.upNeed = 5; GOV.sinceUp = 99; GOV.cool = 0; GOV.lowN = GOV.veryLowN = GOV.highN = 0; GOV.log = []; govLoad(); govPost(); NH_GFX.apply(NH_GFX.tier); return GOV.on; },
+    feed: function (fps, n) { for (var i = 0; i < (n || 1); i++) if (GOV.on) govWindow(fps); return window.__gov.state(); },
+    warm: function (dk) { var R = renderer, p0 = R.info.programs.length, g0 = R.info.memory.geometries, ms = warmDeck(dk); return { ms: ms, newPrograms: R.info.programs.length - p0, newGeometries: R.info.memory.geometries - g0 }; }, warmState: function () { return { left: WARM.q ? WARM.q.slice() : null, done: WARM.done.slice(), crowdLeft: CROWDQ.left }; },
+    cost: COST };
+  (function () { var oc = NH_GFX.onChange; NH_GFX.onChange = function (t) { if (oc) oc(t); govPost(); }; try { var tr = +(localStorage.getItem('nh.gfxTrim') || 0); if (govAllowed() && tr > 0 && tr < GOV_STEPS.length) { GOV.trim = tr; govLoad(); NH_GFX.apply(NH_GFX.tier); } } catch (e) {} govPost(); })();
+  // ================= end FRAME COST =================
+  // ================= FRAME COST: profiler (test hook) =================
+  // A lap timer: PF('name') books the time since the last mark to that section. Off unless a test turns it on
+  // (window.__prof.start()); window.__prof.read() gives ms per section averaged over the frames seen.
+  var PROF = { on: false, last: 0, acc: {}, frames: 0, t0: 0 };
+  function PF(k) { if (!PROF.on) return; var n = performance.now(); PROF.acc[k] = (PROF.acc[k] || 0) + (n - PROF.last); PROF.last = n; }
+  window.__prof = { flows: function (only) { var t = performance.now(); for (var i = 0; i < 5; i++) recomputeFlows(only); return (performance.now() - t) / 5; }, start: function () { PROF.on = true; PROF.acc = {}; PROF.frames = 0; PROF.last = PROF.t0 = performance.now(); }, stop: function () { PROF.on = false; },
+    read: function () { var o = {}, n = Math.max(1, PROF.frames), tot = 0; for (var k in PROF.acc) { o[k] = +(PROF.acc[k] / n).toFixed(3); if (k !== 'idle') tot += PROF.acc[k] / n; } o.frames = PROF.frames; o.jsTotal = +(tot - (o.render || 0)).toFixed(3); return o; } };
+  // ================= end FRAME COST profiler =================
   function frame(now) {
+    if (PROF.on) { PF('idle'); PROF.frames++; }
+    costFrame((now - prev) / 1000);
     var dt = Math.min(0.05, (now - prev) / 1000); prev = now;
     if (G.slowT > 0) { G.slowT -= dt; dt *= G.slowT > 0.25 ? 0.25 : 0.25 + 0.75 * (1 - Math.max(0, G.slowT) / 0.25); if (G.slowT <= 0) document.body.classList.remove('slowmo'); } if (G.slowCd > 0) G.slowCd -= dt;
     if (G.capRoll && G.running) capRollTick(dt);
     if (G.cap) { capTick(dt); if (G.running) audioTick(dt); }
     else if (G.running && G.climb) { climbTick(dt); audioTick(dt); }
-    else if (G.running) { var steps = Math.max(1, Math.min(8, G.speed | 0)); /* the 2x button; test bots can go higher */ for (var s = 0; s < steps && G.running; s++) { G.t += dt * RUN.pace; update(dt); } audioTick(dt); }
-    if (G.running && !G.climb && !G.cap && !G.cine) visTick();
-    if (G.climb || G.cap) {} else if (!G.cine) syncMeshes(dt); else { stormTick('A', G.t, dt); cineTick(dt); }
-    if (G.running || !G.over) hud(dt);
+    else if (G.running) { var steps = Math.max(1, Math.min(8, G.speed | 0)); /* the 2x button; test bots can go higher */ for (var s = 0; s < steps && G.running; s++) { G.t += dt * RUN.pace; update(dt); } PF('up.tail'); audioTick(dt); }
+    PF('audio'); if (G.running && !G.climb && !G.cap && !G.cine) visTick(); PF('vis');
+    if (G.climb || G.cap) {} else if (!G.cine) syncMeshes(dt); else { stormTick('A', G.t, dt); cineTick(dt); } PF('sync.cam');
+    if (G.running || !G.over) hud(dt); PF('hud');
     if (G.running && TUT) drillTick(dt);
-    if (G.running) { barkTick(dt); if (!TUT) thinkTick(dt); noorTick(dt); pleaTick(dt); pleaHud(); rippleTick(dt); foamTick(dt); }
+    if (G.running) { barkTick(dt); if (!TUT) thinkTick(dt); noorTick(dt); pleaTick(dt); pleaHud(); rippleTick(dt); foamTick(dt); } PF('speech');
     var subm = G.running && !G.cap && depthAt(G.ezra.deck, G.ezra.x, G.t, G.ezra.z) - (G.ezra.sy || 0) / VIS > 1.5 && !airPocket();
     $('under').style.opacity = subm ? (0.55 + (1 - G.breath) * 0.35) : 0;
-    underTick(subm, dt); lookTick(subm, dt);
+    PF('misc'); underTick(subm, dt); lookTick(subm, dt); PF('look');
     var desat = Math.max(0, Math.min(1, Math.max(0.6 - G.breath, 0) * 1.6 + Math.max(0, 0.4 - (G.warm == null ? 1 : G.warm)) * 1.2));
     var fk = (desat * 20 | 0); if (fk !== G.fk) { G.fk = fk; canvas.style.filter = G.bk && NH_GFX.tier >= 2 ? 'blur(' + (G.bk / 4).toFixed(2) + 'px)' : ''; } G.desat = desat;
     perfTick(now); poolTick(); SEA_T.value = now / 1000 * 1.6;
@@ -6586,7 +6736,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var blurPx = Math.max((G.lurch || 0) * 1.6, (G.shake || 0) > 0.6 ? 1.0 : 0) * MOTION(); var bk = Math.round(blurPx * 4); if (bk !== G.bk) { G.bk = bk; G.fk = -1; }
     if (window.__dbgCam && G && G.ezra) dbgCam(); else if (dbgOn) { dbgOn = false; camera.near = 0.05; camera.updateProjectionMatrix(); }
     bakeTick();
-    postFrame(); NH_POST.render(renderer, scene, camera);
+    PF('misc'); warmTick(now); if (window.NH_AVATAR) NH_AVATAR.frame = COST.frame; /* realistic bodies follow their rigs once, at draw time */ postFrame(); PF('postFrame'); NH_POST.render(renderer, scene, camera); PF('render');
     requestAnimationFrame(frame);
   }
   $('tutSkip').addEventListener('click', function () { location.href = 'opening.html'; });
