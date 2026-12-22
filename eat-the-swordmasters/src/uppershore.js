@@ -15,8 +15,14 @@ const { sin, cos, PI, max, min, random, abs, floor } = Math;
 const ease = (u) => ((u = clamp(u, 0, 1)), u * u * (3 - 2 * u));
 
 // round the edge, where the water comes in: they came last, and they are not going to ask anybody to move
-Object.assign(LAY.wide, { clay: [-9.7, 7.1], clock: [13.6, 1.5], grower: [-13.7, 3.2], onion: [4.3, 8.9], joiner: [-5.2, -8.3] });
-Object.assign(LAY.tall, { clay: [-7.0, 9.4], clock: [7.5, 8.6], grower: [-7.9, -0.9], onion: [8.0, 3.5], joiner: [7.5, -4.0] });
+Object.assign(LAY.wide, {
+  clay: [-9.7, 7.1],
+  clock: [5.4, -9.7],
+  grower: [-12.8, -6.8],
+  onion: [4.3, 8.4],
+  joiner: [-6.4, -8.8],
+});
+Object.assign(LAY.tall, { clay: [-6.3, 9.4], clock: [6.6, 8.6], grower: [-6.9, -1.2], onion: [6.9, 3.6], joiner: [6.8, -4.0] });
 Object.assign(SIZE, { clay: 0.72, clock: 0.7, grower: 0.72, onion: 0.72, joiner: 0.72 });
 Object.assign(TALL, { clay: 3.2, clock: 4.7, grower: 3.9, onion: 3.9, joiner: 4.6 });
 Object.assign(WIDE, { clay: 1.2, clock: 1.0, grower: 1.6, onion: 1.2, joiner: 1.1 });
@@ -144,7 +150,7 @@ export function made(sh, n, L) {
     pine = ink(0xffdc96, { shade: 0xc0703c }),
     at = sh.tall
       ? [[-2.6, -9.0], [3.0, 7.0], [-2.4, 13.4], [5.6, -9.3], [-6.4, 7.0], [2.2, -1.2]]
-      : [[-8.7, -7.3], [-1.0, -3.0], [7.6, 7.6], [1.5, -5.6], [-12.4, -1.7], [12.2, 3.9]]; // prettier-ignore
+      : [[-8.7, -7.3], [-1.0, -3.0], [7.6, 7.6], [1.5, -5.6], [-8.3, -3.0], [7.3, -7.0]]; // prettier-ignore
   const thing = (i, r, h) => sh.thing({ id: 'made' + i, x: at[i][0], z: at[i][1], r, reach: 1.5, h, name: () => L[i][0], desc: () => L[i][1], verb: () => '' }); // prettier-ignore
   const P = (g, x, y, z, o) => sh.put(g, pine, x, y, z, o);
   for (let i = 0; i < min(n, 6); i++) {

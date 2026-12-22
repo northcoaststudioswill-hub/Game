@@ -156,8 +156,8 @@ export class Upper {
       }); // prettier-ignore
     } else {
       // the back stairs. He put a door on them
-      const dx = x - 3.6,
-        dz = z + 0.2;
+      const dx = x + 3.3,
+        dz = z - 0.2;
       S.put(new THREE.BoxGeometry(1.05, 1.9, 0.14), ink(0x2fa8b8, { shade: 0x13507a }), dx, 0.95, dz, { r: [0, 0.22, 0] });
       for (const k of [-0.6, 0.6]) S.put(new THREE.BoxGeometry(0.15, 2.1, 0.22), M.cream, dx + k * cos(0.22), 1.05, dz - k * sin(0.22), { r: [0, 0.22, 0] }); // prettier-ignore
       S.put(new THREE.BoxGeometry(1.5, 0.18, 0.26), M.cream, dx, 2.12, dz, { r: [0, 0.22, 0] });

@@ -36,6 +36,8 @@ function begin(S) {
     A = S.A;
   U.on = 1;
   U.slips = S.stats.slips;
+  // he had got a little further on than anybody else
+  if (A.up === 'boards' && S.enemies.some((e) => e.k === 'joiner' && !e.guest)) A.hi = 8;
   if (A.up === 'glass') {
     // somebody has been at it before you
     const a = S.rnd() * TAU;

@@ -10,7 +10,6 @@ import { landing } from '../src/tides.js';
 import { tally } from '../src/deeds.js';
 import { Hunt } from '../src/growth.js';
 import { Tape, advance } from '../src/replay.js';
-import { MASTERS } from '../src/data.js';
 import { Sim } from '../src/sim.js';
 export const CNT = {};
 export function upbot(sim, S, R) {
@@ -46,7 +45,7 @@ export function upbot(sim, S, R) {
           else i.mx = i.mz = 0;
           if (L[0][0] > 2.2 && p.dash > 0 && w.st === 'pre') i.dash = 1;
         }
-      } else if (hide.no) (void 0);
+      } else if (hide.no) void 0;
       return i;
     }
     // the floor is going
@@ -102,23 +101,29 @@ export function climb(skill, diff, seed, o = {}) {
       if (o.tape) sim.tape = new Tape(() => run);
       const H = o.tape && new Hunt(run, sim);
       sim.mercy = 1 - Math.min(0.45, 0.12 * fell);
+      sim.ev.length = 0;
       start();
       const b = upbot(sim, SKILL[skill], R),
         t0 = sim.t;
-      let n = 0;
+      let n = 0,
+        held = 0; // Half a Moment: no time at all goes by for anybody else
       while (sim.state === 'fight' && n++ < 60 * 300) {
+        const g0 = sim.gt,
+          h0 = Up.held(sim);
         const E = o.tape ? advance({ sim, hunt: H }, b()) : sim.ev;
+        if (o.tape && h0) held += sim.gt - g0;
         for (const v of E) {
           CNT[v.k] = (CNT[v.k] || 0) + 1;
           seen.ev[v.k] = 1;
           if (v.k === 'spawn') seen.foe[v.e.k] = 1;
-          if (v.k === 'glint') v.e.gAt = sim.gt;
-          if (v.k === 'strike' && Math.abs(sim.gt - v.e.gAt - sim.glint) > 0.035) CNT.LATE = (CNT.LATE || 0) + 1;
+          if (v.k === 'glint') v.e.gAt = sim.gt - held;
+          if (v.k === 'strike' && Math.abs(sim.gt - held - v.e.gAt - sim.glint) > 0.035) CNT.LATE = (CNT.LATE || 0) + 1;
           tally(run.deeds, v, p);
         }
         if (!o.tape) {
           sim.ev.length = 0;
           sim.step(b());
+          if (h0) held += sim.gt - g0;
         }
         if (![p.x, p.z, p.hp].every(Number.isFinite) || sim.enemies.some((e) => !Number.isFinite(e.x + e.z + e.hp + e.post)))
           throw new Error('lost somebody: ' + tag);
@@ -178,12 +183,33 @@ export function climb(skill, diff, seed, o = {}) {
   }
   return { h, log, tries, done: true, run, seen, sim, time: log.reduce((a, l) => a + l.t, 0) };
 }
-// one master, over and over, by somebody as grown as a person would be by then
-export function duel(k, skill, diff, seed, o = {}) {
-  const h = hunt(skill, diff, seed, { way: 'mix', after: 1 }),
-    sim = h.sim;
-  void MASTERS;
-  void Sim;
-  void o;
-  return { h, sim };
+// the short way: nobody you have fought, two arts, two lessons and seven things grown behind the chair (upperplay.js does the same)
+export function short(skill, diff, seed, o = {}) {
+  let s = seed * 4801 + 5;
+  const R = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296,
+    sim = new Sim({ seed: seed * 77 + 3, diff }),
+    p = sim.p,
+    pick = (L) => L.splice((R() * L.length) | 0, 1)[0],
+    A = ['reed', 'toad', 'abbot', 'cook', 'thread', 'puppet', 'lamp', 'moth'],
+    H = A.slice();
+  p.blade = 'drowned';
+  Fg.arm(p, {});
+  p.old = {};
+  for (let i = 0; i < 2; i++) {
+    const a = o.arts ? o.arts[i] : pick(A);
+    p.techs.push(a);
+    p.tech = a;
+    p.lesson[pick(H.filter((k) => !p.lesson[k]))] = 1;
+  }
+  p.max += 30;
+  p.whet = 2;
+  p.meter = 2;
+  for (let i = 0; i < 7; i++) {
+    const L = Fg.draft(R, p, i > 4);
+    if (L.length) Fg.take(p, L[(R() * L.length) | 0].id);
+  }
+  return climb(skill, diff, seed, {
+    ...o,
+    half: { done: true, sim, st: { eaten: [], spared: [], hunt: null, terms: {}, came: {}, met: [] } },
+  });
 }
