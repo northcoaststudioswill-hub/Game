@@ -75,7 +75,7 @@ const run = (j, env = {}, quiet) =>
     const limit = (j.t * 6 + 60) * SLOW,
       t = Date.now(),
       c = spawn(process.execPath, j.args, { cwd: root, env: { ...process.env, ...env, ...(j.part ? { PART: j.part } : {}) } }),
-      say = (j.name + (j.part ? ':' + j.part.split(',')[0] : '')).padEnd(13);
+      say = (j.name + (j.part ? ':' + j.part.split(',')[0] : '')).padEnd(14);
     live.add(c);
     let out = '',
       late = false;

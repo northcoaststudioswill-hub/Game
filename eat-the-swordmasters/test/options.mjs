@@ -223,6 +223,7 @@ if (part('pad')) {
 }
 for (const hand of ['right', 'left'].filter(part)) {
   const p = await open(b, {
+    every: 1, // what is spent is greyed out by the frame, not by the rules
     hasTouch: true,
     isMobile: true,
     viewport: hand === 'right' ? { width: 390, height: 844 } : { width: 740, height: 360 },
