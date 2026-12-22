@@ -71,7 +71,7 @@ export class Journal {
     const mem = [...new Set((c.memory || []).map((m) => { const t = memo[m.kind]; return t ? `<li><small>Day ${m.day}</small> ${typeof t === 'function' ? t(m) : t}</li>` : ''; }).filter(Boolean))].slice(-4).reverse();
     box.innerHTML = `<header>${this._face(c)}<div><h3>${c.trust ? c.name : 'Someone you never met'}</h3><p>${this.data.roles[c.scheduleName]} · ${c.home ? c.home.name : 'no fixed door'}</p><div class="bond"><span class="pips">${Array.from({ length: 8 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>${BOND[n]}</div></div></header>
 <p class="nowat">${st ? `Stopped on day ${st.day}.` : c.awake ? `Just now: ${describe(c.act || parseActivity('wander'))}.` : 'Indoors at the moment.'}</p>
-${c.trust >= 3 && personOf(c) ? `<p><b>Wants</b> ${low(personOf(c).want)}${c.trust >= 5 ? `<br><b>Fears</b> ${low(personOf(c).fear)}` : ''}</p>` : ''}
+${c.trust >= 3 && personOf(c) && G.day >= (personOf(c).until || 0) ? `<p><b>Wants</b> ${low(personOf(c).want)}${c.trust >= 5 ? `<br><b>Fears</b> ${low(personOf(c).fear)}` : ''}</p>` : ''}
 ${told.length ? `<h4>In their words</h4>${told.map((t) => `<blockquote>${t}</blockquote>`).join('')}` : ''}${!st && told.length < 3 ? `<p class="hint">${told.length ? 'There is more they might tell you.' : 'They might tell you about themselves, once they trust you.'}</p>` : ''}
 ${chains.map(([ch, s]) => `<h4>${ch.title}</h4><p>${s.done ? 'Finished. You were there for all of it.' : ((j) => (typeof j === 'function' ? j(s, G, c, ch) : j) || '')(ch.steps[s.step]?.journal)}</p>`).join('')}
 ${mem.length ? `<h4>Between you</h4><ul class="mem">${mem.join('')}</ul>` : ''}`;

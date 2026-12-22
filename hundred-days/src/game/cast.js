@@ -16,7 +16,7 @@
 export const CAST = {
   brann: {
     id: 'brann', name: 'Brann Okafor-Hale', home: 'Tallow House',
-    want: 'To hear the old hand-winder turn once more.', fear: 'Being asked who took the clutch out.',
+    want: 'To hear the old hand-winder turn once more.', fear: 'Being asked who took the clutch out.', until: 48, // not in the journal before this day
     ties: ['kesh', 'ione', 'casimir'],
     meet: 'You’re the Post. I’m the workshop. If it’s bent, leave it on the bench. If it’s broken, leave it on the other bench.',
     greet: [
@@ -625,7 +625,7 @@ export const CAST = {
   },
   penwick: {
     id: 'c130704', name: 'Auberon Penwick', home: 'Copperleaf',
-    want: 'One more evening with Elspeth.', fear: 'That someone will follow the pipe.',
+    want: 'One more evening with Elspeth.', fear: 'That someone will follow the pipe.', until: 27,
     ties: ['casimir', 'perrin'],
     meet: 'Oh! The Post. Penwick. Auberon. I’d ask you in, only the house is… it’s not a good day for the house. How do you do.',
     greet: [
