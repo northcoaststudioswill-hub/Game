@@ -362,7 +362,7 @@ if (what === 'trailer') {
     if (n % 60 === 0) console.log(n / FPS + 's');
   });
   await p.addStyleTag({
-    content: `#say-t{position:fixed;left:0;right:0;bottom:9%;z-index:60;text-align:center;pointer-events:none}#say-t b{display:inline-block;font:400 40px/1.1 Dela,Impact;background:var(--ink);color:var(--cream);padding:.18em .5em .34em}#skip,#t-note,#mk,#fed{display:none!important}`,
+    content: `#say-t{position:fixed;left:0;right:0;top:9%;z-index:60;text-align:center;pointer-events:none}#say-t b{display:inline-block;font:400 40px/1.1 Dela,Impact;background:var(--ink);color:var(--cream);padding:.18em .5em .34em}#skip,#t-note,#mk,#fed{display:none!important}`,
   });
   const wav = await p.evaluate(
     async ([SEC, FPS, FIGHTSRC]) => {
@@ -391,8 +391,13 @@ if (what === 'trailer') {
         [0.6, () => say('You are a thing from the tide')],
         [3.4, () => say('You know one cut')],
         [6, () => (say(''), reseed(11), room(0, 2, [], ['reed', 'cook', 'thread', 'moth', 'first'], ['long']), bots('good'), (each = hold))],
+        [8.4, () => say('It glints. Then it lands')],
+        [11, () => say('')],
+        [12.6, () => say('Knock them over, and eat')],
+        [15.2, () => say('')],
         [16, () => (say(''), (each = () => {}), bots(0), G.goto(0, 3, [], ['reed', 'cook', 'thread', 'moth', 'first']))],
-        [17.2, () => say('')],
+        [22, () => say('And that they had teachers')],
+        [24.6, () => say('')],
         [20.4, () => (G.endIntro(), bots('good'), (each = hold))],
         [27, fall],
         [31.4, () => say('')],
@@ -448,7 +453,7 @@ if (what === 'trailer') {
     [SEC, FPS, ''],
   ); // prettier-ignore
   fs.writeFileSync(`${OUT}/trailer.pcm`, Buffer.from(wav, 'base64'));
-  await ff(['-framerate', String(FPS), '-i', `${dir}/%05d.jpg`, '-f', 's16le', '-ar', '44100', '-ac', '2', '-i', `${OUT}/trailer.pcm`, '-af', `loudnorm=I=-16:TP=-1.5,afade=t=out:st=${SEC - 1.6}:d=1.6`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', `${OUT}/trailer.mp4`]); // prettier-ignore
+  await ff(['-framerate', String(FPS), '-i', `${dir}/%05d.jpg`, '-f', 's16le', '-ar', '44100', '-ac', '2', '-i', `${OUT}/trailer.pcm`, '-af', `loudnorm=I=-16:TP=-1.5,afade=t=out:st=${SEC - 1.6}:d=1.6`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-maxrate', '9M', '-bufsize', '18M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', `${OUT}/trailer.mp4`]); // prettier-ignore
   console.log('trailer', (fs.statSync(`${OUT}/trailer.mp4`).size / 1e6).toFixed(1) + ' MB');
 }
 await b.close();

@@ -62,7 +62,7 @@ export const MARKS = [
   { id: 'ways', row: 3, pic: 'splinter', name: 'There is more than one way to leave a house', how: 'Get to the top three different ways of setting out.', of: 3, n: (c) => sum(c, keys(WAYS).map((k) => 'wonway_' + k)) },
   { id: 'sea', row: 3, pic: 'wake', name: 'Somebody should tidy this beach', how: 'Have the sea bring you everything it has.', of: FINDS.length, n: (c) => ((c.led.grow || {}).finds || []).length },
   { id: 'rush', row: 3, pic: 'stomach', name: 'Straight through, no pudding', how: 'Sit all five courses in one go.', hush: 1, n: (c) => c.all('rush') },
-  { id: 'fastfood', row: 3, pic: 'twodash', name: 'To take away', how: 'Five courses in under four minutes.', hush: 1, n: (c) => c.led.rush > 0 && c.led.rush < 240 },
+  { id: 'fastfood', row: 3, pic: 'twodash', name: 'To take away', how: 'Five courses in under a minute and a half.', hush: 1, n: (c) => c.led.rush > 0 && c.led.rush < 90 },
   { id: 'tide5', row: 3, pic: 'wake', name: 'Up to the neck', how: 'Climb at the fifth tide.', of: 5, hush: 1, n: (c) => (c.led.tide || {}).done || 0 },
   { id: 'tide11', row: 3, pic: 'wake', name: 'What neck?', how: 'Climb at the last tide.', of: 11, hush: 1, n: (c) => (c.led.tide || {}).done || 0 },
   { id: 'supper', row: 3, pic: 'hearts', name: 'You were expected', how: 'Go down instead of up.', hush: 1, n: (c) => !!c.ends.supper },

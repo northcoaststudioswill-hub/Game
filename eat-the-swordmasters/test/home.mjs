@@ -289,7 +289,8 @@ if (part('end')) {
   await p.waitForTimeout(300);
   await p.click('#cm-go');
   await p.waitForTimeout(60);
-  await p.click('#cm-go');
+  // the first only hurries it along, unless it had finished already
+  if ((await st(p)).panel === 'came') await p.click('#cm-go');
   await p.evaluate(() => {
     __ets.shore.S.said.cook = { s: [0], on: {}, day: 0, rday: 99, small: 0 };
     __ets.shore.S.said.cook.rday = __ets.shore.S.day;

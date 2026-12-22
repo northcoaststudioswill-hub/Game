@@ -1,6 +1,6 @@
 # Eat the Swordmasters
 
-Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebuilds the single file.
+Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebuilds the single file, and fills `release/` with a version to open, a version to host and a zip of each (`SITE=https://...` puts the right address in link previews).
 
 - `src/data.js`: every enemy, master, art, mutation, difficulty and line of text
 - `src/forge.js`: builds. Fusions, arts that fork and answer each other, what each sword teaches (rules and words, no DOM)
@@ -33,12 +33,20 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/kid.js`: the student you raise: what it learns from watching you, its ages, moods, lessons, wishes, the last duel and what becomes of it. Rules only
 - `src/kidfight.js`: the student in a fight, called by the sim; `src/kidrig.js`: its body and every pose; `src/kidtalk.js`: every word
 - `src/kidplay.js`: all of that on the page, one object made once in `main.js`
+- `src/shipsaves.js`: three places for a game, copies from before, a save as text, and memory for when a browser keeps nothing. No DOM
+- `src/shipshell.js`: a script of its own that runs first: makes the saves, starts the game (and starts it again without loading the page), and has the page for when something breaks. Everything uses `window.__ship.saves`, never `localStorage`
+- `src/ship.js`, `src/shipwords.js`: the title, saves, marks and credits, and their words. The version, what is new and **the maker's name** (`MAKER`, empty) are at the top of the second
+- `src/shipmarks.js`: every mark and how it is earned, read from `deeds.js` and the ledger. To add one, add a line
+- `src/shippads.woff2`: pictures of pad buttons as a font, drawn by `tools/padfont.py`. `I.LABEL.pad` is written in it; `I.words(s)` says it out loud
+- `tools/pack.mjs` makes `release/`; `tools/store.mjs icons|cover|shots|trailer|page` has the game take its own pictures (icons go in `art/`, which is committed)
 - `src/options.js`, `src/access.js`, `src/save.js`: options, sounds you can see and marks you can hear, mending old saves
 
 Tests:
-- `node test/all.mjs`: builds and runs everything below but `play` and `hunts`, three at a time, in a few minutes (`SLOW=3` on a busy machine)
+- `node test/all.mjs`: builds and runs everything below but `play`, `hunts` and `whole`. Long files are cut into parts that run side by side; `node test/all.mjs ring kid` or `ring:book` runs some of it, `list` says what there is. `JOBS=2` for a shared machine, `SLOW=3` for a busy one. What fails is run once more by itself, and if it then passes it is called flaky, by name
+- `node test/whole.mjs poor,new,good 8`: whole lives in the real page, from the first launch, eight hours each at about fifty times the speed: when everything turns up, where people fall and give up, the longest stretch with nothing new, and what they never met. It presses whatever it is shown, so it meets what is added too
+- `node test/ship.mjs`, `node test/release.mjs`: saves, damage, storage that is full or refused, two windows, breaking and starting again, marks, pads; the zips, the hosted one with the server gone
 - `node test/score.mjs`, `rules`, `options`, `life`, `fuzz`: harmony; every rule and the parry; options and touch; saves, tabs, turning and leaks; random mashing
-- `node test/bot.mjs 40`: bots of three skill levels play whole runs and report win rates per room (`node test/bot.mjs 40 needle` tests one sword)
+- `node test/bot.mjs 40`: bots of five skill levels (`first` and `poor` are people who are bad at this: late, muddled, and they panic) play whole runs and report win rates per room (`node test/bot.mjs 40 needle` tests one sword)
 - `node test/builds.mjs 24 styles`: bots draft toward each style and are timed against no plan (also `crowned`, `fusions`, `muts`, `forks`, `duets`, `swords`, `learn`, `chance`, `skill`)
 - `node test/forge.mjs`: fusing, a changing art, a sword learning and holding cut, in the real page
 - `node test/play.mjs eat good swim`: a bot plays the real page from title to ending

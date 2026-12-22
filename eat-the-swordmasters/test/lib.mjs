@@ -66,8 +66,10 @@ export async function freeze(p, every = 5) {
       G.R.render = () => {};
       try {
         for (let i = 0; i < n; i++) {
-          if (i === n - 1 && draw) G.R.render = r;
+          const last = i === n - 1 && draw;
+          if (last) G.R.render = r;
           f && f(i);
+          window.__etsDry = last ? 1 : every; // and the one that is looked at is always drawn
           G.step(1 / 60);
         }
       } finally {

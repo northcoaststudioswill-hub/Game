@@ -20,7 +20,7 @@ const js = await build({
       import { FUSIONS, FORKS, DUETS } from '../src/forge.js'; import { DOORS } from '../src/run.js'; import { TRIALS } from '../src/trials.js'; import { REGION } from '../src/road.js';
       window.__all = { D, W, STEPS, MARKS, FUSIONS, FORKS, DUETS, DOORS, TRIALS, REGION };
       let cur, b; window.__skill = 'new';
-      window.__etsBot = s => { if (s !== cur || !b) { cur = s; b = bot(s, SKILL[window.__skill], Math.random); } const r = b(); if (!s.enemies.some(e => e.st !== 'dead')) r.mx = Math.sin(s.t); return { atk: false, dash: false, tech: false, guardP: false, guard: false, ...r }; };`,
+      window.__etsBot = s => { if (s !== cur || !b) { cur = s; b = bot(s, SKILL[window.__skill], Math.random); } const r = b(); if (!s.enemies.some(e => e.st !== 'dead')) r.mx = Math.sin(s.t); return { atk: false, dash: false, tech: false, guardP: false, guard: false, ...r, ...(s.p.techs.length > 1 && s.p.lastArt && s.gt - s.p.lastArt.t < 0.5 && Math.random() < 0.05 ? { swap: 1 } : {}) }; };`,
     resolveDir: new URL('.', import.meta.url).pathname,
   },
   bundle: true,
@@ -241,7 +241,8 @@ function live(cfg) {
       const back = vis('#rg .x')[0];
       if (ringT > L.T - 60 || same > 14) return ((ringT = 0), click(back));
       const tab = vis('#rg [data-tab]').filter((b) => b.dataset.tab !== 'two');
-      if (same < 2 && tab.length) return pick(tab);
+      // practice never ends, so it is not where most of an evening goes
+      if (same < 2 && tab.length) return click(tab.find((b) => b.dataset.tab === ['trials', 'trials', 'trials', 'table', 'duel', 'drill'][(R() * 6) | 0]) || tab[0]);
       const go1 = vis('#rg .rf .btn')[0];
       if (same > 4 && go1) return ((ringT = L.T), note('ring', $('#rg [aria-pressed=true]')?.textContent || 'a fight'), click(go1));
       return pick(vis('#rg .rb button')) || click(go1 || back);
@@ -285,7 +286,8 @@ function live(cfg) {
       key = k;
       // something that does not end: written down, and walked away from
       if (quiet > 40 || (G.ring.on && L.T - ringT > 240 && G.mode === 'fight')) {
-        L.stuck.push({ T: Math.round(L.T), k: k.slice(0, 80), ring: G.ring.on ? G.ring.on.k : 0 });
+        if (!G.ring.on || !['drill', 'watch'].includes(G.ring.on.k))
+          L.stuck.push({ T: Math.round(L.T), k: k.slice(0, 80), ring: G.ring.on ? G.ring.on.k : 0 });
         quiet = 0;
         ringT = L.T;
         if (G.ring.on) G.ring.leave();

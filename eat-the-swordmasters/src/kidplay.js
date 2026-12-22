@@ -990,6 +990,14 @@ export class Kid {
     this.save();
   }
   // coming home. r: the hunt, if there was one
+  // Is the first of them owed a visit? Something else was always new on the shore, and it used to be ten hunts before there was a day for it
+  due(r) {
+    const k = this.k;
+    return (
+      k.st === 'away' && !k.n && !k.wait && !!r && !!r.deeds && !r.below && (r.deeds.kill || 0) > 0 &&
+      K.huntsOf(this.c.led(), r) >= ((this.c.shore().S.student || r.student) === 'eaten' ? 6 : 4)
+    ); // prettier-ignore
+  }
   back(r, o) {
     this.forget();
     this.going = this.up = this.asked = this.redo = 0;
