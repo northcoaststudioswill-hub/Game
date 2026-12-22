@@ -21,7 +21,7 @@ import { onClimb, onRope } from './routes.js';
 const V = () => new THREE.Vector3(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const GRAV = 13, UPV = 4.65; // a leap: 0.83 m high, 0.72 s on the level
 const REACH = 2.6;          // the highest ledge her hands find from standing
-const HELP = { off: { wide: 0.2, auto: 0, stretch: 1.06, wait: 0.5 }, some: { wide: 0.42, auto: 3.0, stretch: 1.16, wait: 1.5 }, lots: { wide: 0.75, auto: 4.6, stretch: 1.4, wait: 2.4 } };
+const HELP = { off: { wide: 0.2, auto: 0, stretch: 1.16, wait: 0.5 }, some: { wide: 0.42, auto: 3.0, stretch: 1.16, wait: 1.5 }, lots: { wide: 0.75, auto: 4.6, stretch: 1.4, wait: 2.4 } };
 const KEY = 'lhd-climb';
 
 export class Mover {
