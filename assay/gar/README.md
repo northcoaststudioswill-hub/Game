@@ -583,6 +583,8 @@ Looks only; no words changed. The cuts and who wears which are OURS.
   often as before, because the sets are laid out from the same sequence: keep it so.
 
 - **The ranks, again (`src/char/ranks.js`).** The figures at the back of a crowd had one knee grown into the other and no gilt. `sift` now gathers only
+- **Fire (`src/world/flame.js`).** The camp's fire and the keep's braziers were a few cones; each is now one card that faces the camera, its tongues, colours and sparks worked out in the shader, stepped at twelve a second like the people. The `lit` fire is full size; the `kept` one is embers by day and burns low after dark. Firelight falls off more slowly (`ford.js`), so it reaches the faces round it. OURS.
+- **The lamp night.** Within 13 m of a lit fire at night the crowd's shadows fall away from it (the `sun` option of `makeRanks`, asked per person). *Canon:* "on his knees in the wet with his blade a yard from his hand ... the fire, and the rain starting". The shot now holds all of Corin and the blade, and the rain starts on that line. The front row of the ring keeps out of the river and the wood (`dry`), as the rows behind did. Staging OURS.
   corners that go with the same bone, makes each new corner at the middle of what it gathered (on the edge, where a plate has one), and hands the
   shader the distance to that edge for the gilt band. Same number of triangles. Eyes and a mouth are small painted shapes.
 - **Shadows under them.** On a phone nobody in a crowd casts one, and they hung over the ground. `lay` paints one soft shape for each, away from

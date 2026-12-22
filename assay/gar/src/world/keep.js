@@ -3,6 +3,7 @@
 // edge of the keep, a ribbon on the hilt, and on the last day there are ten. The stone, the parapet and how
 // the dais is laid out are ours.
 import * as THREE from 'three';
+import { flame } from './flame.js';
 import { makeMaterial, wearState } from '../render/materials.js';
 import { masonry, timber, flag, bakeStill } from './surfaces.js';
 import { watcherTexture, boardBars } from './props.js';
@@ -76,12 +77,12 @@ export function buildKeep() {
     const pn = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ color: '#f1ece0', side: THREE.DoubleSide, roughness: 0.85 })); pn.position.set(x, h + 4.5, z); pn.rotation.y = 0.5; cap.add(pn); pennants.push([pn, pg.attributes.position.array.slice()]);
   }
   // canon: braziers. An iron bowl on three legs at each end of the south wall, out of the way of the fight
-  const fires = [], ironM = makeMaterial('steel', { color: '#3f3d3a', rough: 0.6 }, wear), flameM = new THREE.MeshBasicMaterial({ color: '#ffae4a', transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }), coalM = new THREE.MeshStandardMaterial({ color: '#2a1208', emissive: '#ff6a1c', emissiveIntensity: 1.8 });
+  const ironM = makeMaterial('steel', { color: '#3f3d3a', rough: 0.6 }, wear), coalM = new THREE.MeshStandardMaterial({ color: '#2a1208', emissive: '#ff6a1c', emissiveIntensity: 1.8 });
   for (const x of [-W + 0.55, W - 0.55]) { const z = D - 0.55;
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.16, 0.3, 14, 1, true), new THREE.MeshStandardMaterial({ color: '#35322e', roughness: 0.6, metalness: 0.7, side: THREE.DoubleSide })); bowl.position.set(x, 1.0, z); bowl.castShadow = true; still.add(bowl); const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.022, 6, 20), M.gilt); rim.rotation.x = Math.PI / 2; rim.position.set(x, 1.15, z); still.add(rim);
     for (let k = 0; k < 3; k++) { const a = k / 3 * 6.283, l = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 1.05, 6), ironM); l.position.set(x + Math.cos(a) * 0.19, 0.5, z + Math.sin(a) * 0.19); l.rotation.set(Math.sin(a) * 0.16, 0, -Math.cos(a) * 0.16); l.castShadow = true; still.add(l); }
     const coal = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 6), coalM); coal.scale.y = 0.32; coal.position.set(x, 1.08, z); still.add(coal);
-    for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.13 - k * 0.018, 0.62 - k * 0.07, 7, 1, true), flameM); f.position.set(x + Math.cos(k * 2.4) * 0.11 * (k ? 1 : 0), 1.36, z + Math.sin(k * 2.4) * 0.11 * (k ? 1 : 0)); group.add(f); fires.push([f, k * 1.7 + x]); } }
+    { const f = flame({ w: 0.7, h: 0.95, seed: x }); f.position.set(x, 1.08, z); group.add(f); } }
   // the dais, north: three steps edged in gilt, a white runner down the middle of them, her chair, a canopy, a Warden either side
   for (let k = 0; k < 3; k++) { const w = 9 - k * 0.9, d = 3.4 - k * 0.5, z = -hd - 2.4 - k * 0.25; box(w, 0.22, d, M.marble, 0, 0.11 + k * 0.22, z, still); box(w + 0.05, 0.035, 0.05, M.gilt, 0, 0.21 + k * 0.22, z + d / 2 + 0.005, still); }
   { const cl = new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.95 }), rw = 1.5, st = [0, 1, 2].map(k => -hd - 2.4 - k * 0.25 + (3.4 - k * 0.5) / 2);
@@ -187,7 +188,6 @@ export function buildKeep() {
   const night = (on) => { ng.visible = !!on; for (const b of blades) b.visible = !on; if (on) for (const o of stand) o.visible = false; };
   return { group, floorY: 0, court, night, update(t) {
     { const c = FADE.uCamPos.value, f = FADE.uFocus.value; for (const [cap, x, z] of caps) { const tx = x + KEEP.x, tz = z + KEEP.z, ax = f.x - c.x, az = f.z - c.z, k = Math.max(0, Math.min(1, ((tx - c.x) * ax + (tz - c.z) * az) / (ax * ax + az * az + 1e-6))); cap.visible = Math.hypot(tx - c.x, tz - c.z) > 5.5 && Math.hypot(tx - c.x - ax * k, tz - c.z - az * k) > 2.4; } }
-    for (const [f, ph] of fires) { f.scale.set(1, 0.85 + Math.sin(t * 11 + ph) * 0.22 + Math.sin(t * 27 + ph) * 0.1, 1); f.rotation.z = Math.sin(t * 5 + ph) * 0.16 + 0.1; }
     coalM.emissiveIntensity = 1.6 + Math.sin(t * 9) * 0.3;
     for (const [m, p0] of pennants) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(t * 5 - p0[i * 3] * 4.2 + m.position.x) * 0.16 * p0[i * 3]); p.needsUpdate = true; }
     { const p = val.attributes.position; for (let i = 1; i < p.count; i += 2) p.setZ(i, val0[i * 3 + 2] + Math.sin(t * 2.1 + val0[i * 3] * 1.3) * 0.045 + Math.sin(t * 4.7 + val0[i * 3] * 3.1) * 0.015); p.needsUpdate = true; }

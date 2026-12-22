@@ -1,5 +1,6 @@
 // Landmarks and environmental storytelling at the Ford. Text on objects is canon and quoted exactly.
 import * as THREE from 'three';
+import { flame } from './flame.js';
 import { makeMaterial, wearState } from '../render/materials.js';
 import { height, RIVER, ISLE } from './terrain.js';
 import { ISLAND, islandSolids } from './isle.js';
@@ -173,12 +174,9 @@ function fireRing() {
   const logs = new THREE.Group(); g.add(logs);
   for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 6), M.woodDark); l.rotation.set(Math.PI / 2, 0, i * 0.8); l.position.y = 0.06; logs.add(l); }
   const ember = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 6), new THREE.MeshStandardMaterial({ color: '#3a1a0a', emissive: '#ff6a1a', emissiveIntensity: 1.6 })); ember.scale.y = 0.35; ember.position.y = 0.04; g.add(ember);
-  // flames: a few additive cones that lick and lean
-  const fm = new THREE.MeshBasicMaterial({ color: '#ffb050', transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
   const flames = new THREE.Group(); flames.visible = false; g.add(flames);
-  for (let i = 0; i < 5; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.11 - i * 0.012, 0.5 - i * 0.04, 7, 1, true), fm); f.position.set(Math.cos(i * 2.4) * 0.1 * (i ? 1 : 0), 0.26, Math.sin(i * 2.4) * 0.1 * (i ? 1 : 0)); f.userData.ph = i * 1.7; flames.add(f); }
   g.userData.ember = ember; g.userData.logs = logs; g.userData.flames = flames;
-  return bakeStill(shadow(g), [logs, ember, flames]);
+  shadow(g); { const f = flame({ w: 0.86, h: 1.0 }); f.position.y = 0.03; flames.add(f); } return bakeStill(g, [logs, ember, flames]);
 }
 // Cut before the Assay began and stacked where the cadets would find it. They walked past it for three days.
 function woodpile() {
@@ -375,8 +373,7 @@ export function buildProps() {
   const store = lean(at(stores(), CAMP.stores), 1.2, 0.8), bag = at(pack(), CAMP.pack);
   const fire = place(fireRing(), 3.3, 9.6); group.add(fire);
   group.add(felling()); for (const [x, z, r] of FELLED.stumps) blockers.push([x, z, r + 0.1, 1]);
-  anim.push((t) => { const u = fire.userData; u.ember.material.emissiveIntensity = 1.4 + Math.sin(t * 9) * 0.3 + Math.sin(t * 23) * 0.15;
-    if (u.flames.visible) u.flames.children.forEach((f) => { const p = f.userData.ph; f.scale.set(1, 0.8 + Math.sin(t * 11 + p) * 0.25 + Math.sin(t * 27 + p) * 0.1, 1); f.rotation.z = Math.sin(t * 5 + p) * 0.18; }); });
+  anim.push((t) => { const u = fire.userData; u.ember.material.emissiveIntensity = 1.4 + Math.sin(t * 9) * 0.3 + Math.sin(t * 23) * 0.15; });
   const wood = at(woodpile(), CAMP.wood);
   const pump = at(pumpHouse(), CAMP.pump);   // south-west of the fire, as the story has it
   let turn = 0, flow = 0;
@@ -468,8 +465,10 @@ export function buildProps() {
   group.traverse(o => { const r = o.userData && o.userData.ribbon; if (r) { const ph = o.position.x; anim.push((t) => { r.rotation.z = 0.45 + Math.sin(t * 2.6 + ph) * 0.2; }); } });
   // day three: the ring cold, then lit; the wood taken; the pump made to draw
   bag.visible = false; inside[1].userData.boot.visible = false;
+  let burn = 'kept', dark = false;
   const camp = {
-    fire(state) { const u = fire.userData; u.ember.visible = state !== 'cold' && state !== 'laid'; u.logs.visible = state !== 'cold'; u.flames.visible = state === 'lit'; },
+    night(v) { dark = v; camp.fire(burn); },   /* a kept fire is embers by day, and burns low after dark */
+    fire(state) { const u = fire.userData; burn = state; u.flames.scale.setScalar(state === 'lit' ? 1 : 0.72); u.ember.visible = state !== 'cold' && state !== 'laid'; u.logs.visible = state !== 'cold'; u.flames.visible = state === 'lit' || (state === 'kept' && dark); },
     // the camp as it is on a day: the board as painted that morning, the cairns, the standards taken. 0: as the fights have it
     day(d) { bag.visible = d === 3; if (d) store.userData.less.visible = d < 28; inside[1].userData.slate.visible = d < 28; inside[1].userData.boot.visible = d === 28;
       const n = d >= 49 ? 9 : d >= 26 ? 6 : 2; for (const [c, k] of later) c.visible = n >= k; for (const [s, k] of won) s.visible = d >= k; board.userData.paint(d >= 49 ? { violet: 1 } : d >= 28 ? { violet: 4 } : { violet: 11, teal: 2 }); },

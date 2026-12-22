@@ -32,14 +32,14 @@ export function buildFord(renderer, scene, q = {}) {
     mist:     { sun: [0.6, 0.42, 0.5], col: '#f0ece2', I: 1.5, hemi: 0.8, sky: '#dfe3e4', zen: '#b3bcc4', hor: '#dde2e3', fog: '#d3d9db', near: 4, far: 34, env: 0.6, cloud: '#eceff0', glow: '#f4f0e4', river: '#b8c2c8', glint: '#f0f0ee', spread: 0.12, air: 'petals', thin: 0.3 },
     rain:     { sun: [0.3, 0.86, 0.32], col: '#c9d0d8', I: 0.95, hemi: 0.85, sky: '#aeb6bf', zen: '#6c7680', hor: '#a3abb2', fog: '#959ea5', near: 10, far: 55, env: 0.55, cloud: '#b6bcc2', glow: '#cfd2d2', river: '#8e9aa3', glint: '#dfe4e8', spread: 0.12, air: 'petals', thin: 0.15 },
     thunder:  { sun: [0.2, 0.9, 0.3], col: '#a9b4c6', I: 0.7, hemi: 0.7, sky: '#7d8794', zen: '#3b4450', hor: '#6f7a82', fog: '#5f6a72', near: 9, far: 50, env: 0.42, cloud: '#6e7680', glow: '#a2abb6', river: '#5f6d78', glint: '#c9d2dc', spread: 0.12, air: 'petals', thin: 0.1 },
-    night:    { sun: [-0.45, 0.62, 0.4], col: '#8ea4d6', I: 0.5, hemi: 0.26, sky: '#5c6c9c', zen: '#0c1430', hor: '#27345a', fog: '#161d34', near: 9, far: 58, env: 0.1, cloud: '#2c3658', glow: '#5a6a9a', river: '#2a3658', glint: '#aab8e0', spread: 0.2, air: 'embers', fire: 15 },
+    night:    { sun: [-0.45, 0.62, 0.4], col: '#8ea4d6', I: 0.5, hemi: 0.26, sky: '#5c6c9c', zen: '#0c1430', hor: '#27345a', fog: '#161d34', near: 9, far: 58, env: 0.1, cloud: '#2c3658', glow: '#5a6a9a', river: '#2a3658', glint: '#aab8e0', spread: 0.2, air: 'embers', fire: 10 },
   };
   // how much of the sky is cloud, and how dark the cloud's shadows on the ground (ours). None where there is no sun to throw them.
   const SKYC = { dawn: [0.4, 0.18], morning: [0.36, 0.32], noon: [0.42, 0.34], overcast: [0.9, 0], dusk: [0.45, 0.16], ford: [0.5, 0.18], golden: [0.36, 0.3], mist: [0.7, 0], rain: [0.95, 0], thunder: [1, 0], night: [0.3, 0] };
   let water = null, hour = TIMES.noon, hourName = 'noon';
   const smokeC = new THREE.Color('#c9c4ba'); let vista = null;
   let campLit = null, smokeOn = 1;   // day three: the fire is cold until he lights it
-  const fireLight = new THREE.PointLight('#ff9a4a', 0, 18, 2);
+  const fireLight = new THREE.PointLight('#ff9a4a', 0, 18, 1.2)   /* carries to the faces round it, not only to the stones */;
   let moonK = 1;   // how high the moon is: on the island he has only that to see his own feet by
   function setTime(name) {
     hourName = name; if (inside === 'pairing') return;
@@ -48,7 +48,7 @@ export function buildFord(renderer, scene, q = {}) {
     light.sun.color.set(t.col); light.sun.intensity = t.I; light.hemi.intensity = t.hemi; light.hemi.color.set(t.sky);
     const u = light.sky.material.uniforms; u.uSun.value.copy(light.sunDir); u.uZen.value.set(t.zen); u.uHor.value.set(t.hor); u.uCloud.value.set(t.cloud); u.uGlow.value.set(t.glow);
     scene.fog.color.set(t.fog); scene.fog.near = t.near; scene.fog.far = t.far;
-    scene.environmentIntensity = t.env;
+    scene.environmentIntensity = t.env; props?.camp.night(name === 'night');
     water?.setSun(light.sunDir); water?.setSky(t.river, t.glint, t.spread);
     setAir(t.air, t.thin ?? 1); tintRidges(t);
     forest?.light(t, light.sunDir);
@@ -354,7 +354,7 @@ export function buildFord(renderer, scene, q = {}) {
     // where a fighter may stand: not in the deep channel, not in the trees
     arena: null, setTime, storm, lightning: (o) => lightning(o), _bolt: () => ({ boltMesh, cloudGlow, strokes }), set onBolt(f) { onBolt = f; },
     // 'cold' | 'laid' | 'lit' | null (as it always is: a fire somebody keeps)
-    campFire(state) { props.camp.fire(state || 'kept'); campLit = state === 'lit' ? 9 : state ? 0 : null; smokeOn = !state || state === 'lit' ? 1 : 0; },
+    campFire(state) { props.camp.fire(state || 'kept'); campLit = state === 'lit' ? (hourName === 'night' ? 13 : 9) : state ? 0 : null; smokeOn = !state || state === 'lit' ? 1 : 0; },
     camp: props.camp, island: props.island, moon(k = 1) { if (moonK === k) return; moonK = k; if (hourName === 'night' && !inside) setTime('night'); },
     walkable(x, z) {
       if (inside === 'stack') { const a = this.arena; return !!a && Math.hypot(x - a.x, z - a.z) < a.r; }
@@ -370,7 +370,7 @@ export function buildFord(renderer, scene, q = {}) {
     focus(cam, target) { FADE.uCamPos.value.copy(cam); FADE.uFocus.value.copy(target).setY(target.y + 1.0); light.follow(target); airC.copy(target); },
     // more in the air when nobody is fighting under it
     airy(v) { airDense = v ? 1 : 0; },
-    get hour() { return hour; },
+    get hour() { return hour; }, get fire() { return inside ? null : { x: fireLight.position.x, z: fireLight.position.z, I: campLit ?? hour.fire ?? 0 }; },
     update(t, dt) {
       if (inside === 'keep') { keep.update(t); sea.userData.tick(t); light.sky.material.uniforms.uDrift.value = t * 0.004; if (birds.visible) flock(t); return; }
       if (inside === 'stack') { stack.update(t); light.sky.material.uniforms.uDrift.value = t * 0.004; if (birds.visible) flock(t); forest.update(camV.copy(FADE.uCamPos.value).sub(vO)); smokeUp(t); return; }

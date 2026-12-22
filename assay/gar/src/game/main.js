@@ -2400,7 +2400,8 @@ function buildRanks() {
     q.an.override = q.pose; q.c.root.visible = was;
   }
   RANKS = makeRanks(scene, figs, { max: 80, shadows: qName !== 'mobile', height: (x, z) => G.world.height(x, z),
-    sun: () => { const l = G.world.light; return { x: l.sunDir.x, y: l.sunDir.y, z: l.sunDir.z, I: l.sun.intensity }; },
+    sun: (x, z) => { const l = G.world.light, f = G.world.fire, d = f && f.I > 5 && l.sun.intensity < 1 ? Math.hypot(x - f.x, z - f.z) : 99;
+      if (d < 13) return { x: (f.x - x) / d, y: 0.5, z: (f.z - z) / d, I: 2.2 - d * 0.12 };   /* at night round a fire, away from the fire */ return { x: l.sunDir.x, y: l.sunDir.y, z: l.sunDir.z, I: l.sun.intensity }; },
     also: () => qName === 'mobile' ? [...CROWD.v, ...CROWD.t].filter(q => q.c.root.visible).map(q => q.c.root.position) : [],   /* the full bodies in front of them, which throw none of their own on a phone */
     room: (x, z, dx, dz, L) => G.world.inside === 'keep' ? Math.min(L, ((dx > 0 ? KEEP.x + KEEP.hw + 1.0 - x : x - KEEP.x + KEEP.hw + 1.0)) / Math.max(0.01, Math.abs(dx))) : L });   /* up on the keep a shadow stops at the wall */
 }
@@ -2443,7 +2444,7 @@ function lampCrowd(on, ring) {
     const row = i % 2, key = row ? 't' : 'v'; if (use[key] >= CROWD[key].length) continue;
     const a = (i / 24) * Math.PI * 2 + row * 0.13 + Math.sin(i * 2.3) * 0.05, r = ring.r[row] + Math.sin(i * 1.7) * 0.25;
     const x = FX + Math.sin(a) * r, z = FZ + Math.cos(a) * r;
-    if (ring.taken.some(t => Math.hypot(t[0] - x, t[1] - z) < 1.3) || (!ring.edge && !G.world.walkable(x, z))) continue;
+    if (ring.taken.some(t => Math.hypot(t[0] - x, t[1] - z) < 1.3) || (ring.edge ? !dry(x, z) : !G.world.walkable(x, z))) continue;
     const q = CROWD[key][use[key]++]; q.c.root.visible = true;
     q.c.root.position.set(x, G.world.height(x, z), z); q.c.root.rotation.y = Math.atan2(FX - x, FZ - z) + Math.sin(i * 3.1) * 0.2;
     q.an.override = q.pose; q.an.force = true; q.an.replant?.(); q.an.update(1 / 60); q.an.update(1 / 60);
@@ -3658,7 +3659,7 @@ function lampShots(F) {
   F.facing = Math.atan2(K.pos.x - F.pos.x, K.pos.z - F.pos.z); F.place(); F.anim.replant();
   return [
     () => G.cam.cut([p(-3.1, 1.0, 1.7), p(2.2, -0.2, 0.75)], [p(-2.6, 0.8, 1.55), p(2.2, -0.2, 0.75)], 9),
-    () => { K.c.root.visible = false; const d = new THREE.Vector3(g.x - F.pos.x, 0, g.z - F.pos.z).normalize(), e = K.pos.clone().sub(F.pos).setY(0).normalize(), c = (b, w, y) => [F.pos.x + d.x * b + e.x * w, F.pos.y + y, F.pos.z + d.z * b + e.z * w], l = c(0.45, 0.15, 0.2); G.cam.cut([c(2.7, 1.5, 1.45), l], [c(2.3, 1.25, 1.2), l], 9); },   /* down onto the grass between him and it */
+    () => { G.world.storm(true, false); K.c.root.visible = false; const d = new THREE.Vector3(g.x - F.pos.x, 0, g.z - F.pos.z).normalize(), e = K.pos.clone().sub(F.pos).setY(0).normalize(), c = (b, w, y) => [F.pos.x + d.x * b + e.x * w, F.pos.y + y, F.pos.z + d.z * b + e.z * w], l = c(0.35, 0.12, 0.3); G.cam.cut([c(4.3, 2.05, 1.85), l], [c(3.85, 1.85, 1.65), l], 9); },   /* down onto the grass between him and it; and it does start to rain */
     () => G.cam.cut(closeUp(F, 2.0, 0.7, -0.1), closeUp(F, 1.5, 0.5, -0.08), 11),
     () => { K.c.root.visible = true; G.cam.cut(closeUp(K, 2.3, 0.6, -0.1), closeUp(K, 1.7, 0.4, -0.04), 9); },
     null,

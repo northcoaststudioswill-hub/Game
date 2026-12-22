@@ -100,7 +100,7 @@ export function makeRanks(scene, figs, { max = 80, shadows = false, height, sun 
   const shade = new THREE.InstancedMesh(flat, new THREE.MeshBasicMaterial({ map: shadeMap(), color: '#0b0a10', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), max + 40);
   shade.name = 'ranks shade'; shade.count = 0; shade.visible = false; shade.frustumCulled = false; shade.renderOrder = -1; scene.add(shade);
   const lay = (i, x, z, h) => {
-    const S = sun?.() || { x: 0, y: 1, z: 0, I: 1 }, l = Math.hypot(S.x, S.z) || 1, dx = -S.x / l, dz = -S.z / l; let L = shadows ? 0.5 : Math.max(0.5, Math.min(2.7, h * l / Math.max(0.05, S.y))); if (room) L = Math.max(0.3, room(x, z, dx, dz, L));
+    const S = sun?.(x, z) || { x: 0, y: 1, z: 0, I: 1 }, l = Math.hypot(S.x, S.z) || 1, dx = -S.x / l, dz = -S.z / l; let L = shadows ? 0.5 : Math.max(0.5, Math.min(2.7, h * l / Math.max(0.05, S.y))); if (room) L = Math.max(0.3, room(x, z, dx, dz, L));
     const y0 = height(x, z), len = L / 0.84, y1 = height(x + dx * L, z + dz * L);   /* it follows the slope it falls on */
     _e.set(-Math.atan2(y1 - y0, L), Math.atan2(dx, dz), 0, 'YXZ'); shade.setMatrixAt(i, _m.compose(_p.set(x - dx * len * 0.16, y0 - (y1 - y0) * 0.16 + 0.014, z - dz * len * 0.16), _q.setFromEuler(_e), _s.set(0.86, 1, len)));
   };
@@ -120,7 +120,7 @@ export function makeRanks(scene, figs, { max = 80, shadows = false, height, sun 
       }
       for (const m of Object.values(M)) { m.count = Math.min(max, (n[m.name] ?? -1) + 1); m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
       if (!lie) return; for (const q of also?.() || []) if (ns < max + 40) lay(ns++, q.x, q.z, 1.75);
-      shade.count = ns; shade.visible = ns > 0; shade.instanceMatrix.needsUpdate = true; shade.material.opacity = Math.min(0.72, 0.34 + (sun?.().I ?? 1) * 0.16);
+      shade.count = ns; shade.visible = ns > 0; shade.instanceMatrix.needsUpdate = true; shade.material.opacity = Math.min(0.72, 0.34 + (sun?.(who[0].x, who[0].z).I ?? 1) * 0.16);
     },
   };
   return R;
