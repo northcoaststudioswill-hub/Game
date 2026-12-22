@@ -664,3 +664,13 @@ Same scenes, lines, fight and ending. What changed on screen is where they happe
 - **Sound**: nine sounds, names start `st-`. Her chains sound on every step; once she has the harness bell, so does that.
 - **Tender's voice**: group `struck`, 17 lines.
 - **Phone**: typically 134 draws and 162k triangles in the lift fight.
+
+### The Coast Lander, brought up to the same level (22 Dec)
+Same haul, same lines, same fight with Fletcher. The wreck was a black cylinder with the Ox's ore hold inside it.
+- **Every Harbor site can be set up in one call** (`22f-harbor-site.js`, `harborSite({ light, sky, front, tint })`): light, sky, storm wall, pad, cord on posts, cloth that moves in the wind, rain on the ground, painted ground, sound. Day Sixty-Three's look came first and still does its own.
+- **The lander** (`22g-the-coast-lander.js`): one painted hull with holes rusted through it over real frames, its nose thirty metres off, an upper deck open to the weather, and three parachutes. One lies over her back, one is in the sea, one still fills when the wind gets up.
+- **Inside**: couches for forty, lockers, masks on their lines, a hole in the roof with day and rain coming through, and somebody's work lamps strung to the data core.
+- **The shore**: broken salt crust, salt chimneys, another lander's frames out in the water.
+- **The Gannet's lander** is white with a yellow head and black tips.
+- **Sound**: `hb-surf`, `hb-canopy`, `hb-roof`. **Voice**: group `coast`, 16 lines. The payout line has numbers in it, so it stays a caption.
+- **Phone**: typically 137 draws and 264k triangles.

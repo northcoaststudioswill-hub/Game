@@ -59,5 +59,9 @@ module.exports = {
   'st-car': ['Inside a large old industrial elevator car climbing fast on a rail, deep electric motor hum, wheels clicking over rail joints, light rattle of metal panels, continuous', 12, 1, .5, true],
   'st-doors': ['Heavy industrial elevator double doors rolling shut and locking with a clank, then the car lurches into motion', 3, 1, .8],
   'st-dock': ['Large elevator car braking to a stop and docking with a heavy metal clunk, hiss of air, doors rolling open', 3.2, 1, .8],
-  'st-lander': ['Inside a battered metal cargo lander falling through thick atmosphere, violent wind roar outside, hull shaking and rattling, low rumble, continuous', 12, 1, .5, true]
+  'st-lander': ['Inside a battered metal cargo lander falling through thick atmosphere, violent wind roar outside, hull shaking and rattling, low rumble, continuous', 12, 1, .5, true],
+  // ---- the Coast Lander
+  'hb-surf': ['Slow heavy ocean waves breaking on a hard crusted shore, long hissing wash, no birds, no voices, continuous', 14, 1, .5, true],
+  'hb-canopy': ['Huge old fabric parachute canopy filling with wind and snapping, deep cloth flaps and creaking cords, continuous', 12, 1, .5, true],
+  'hb-roof': ['Rain drumming on the metal roof heard from inside a hollow dead aircraft fuselage, drips onto a metal floor, faint wind through holes, continuous', 14, 1, .5, true]
 };

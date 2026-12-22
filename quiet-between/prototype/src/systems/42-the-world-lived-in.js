@@ -144,7 +144,7 @@ function screensTick(dt) {
   const consoleM = mat(null, 0x2a2f34, .55, .6), netM = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, alphaTest: .2 });
   const STEN = { hold1: ['HOLD 1', 'MAX LOAD 4000 T'], hold2: ['HOLD 2', 'NO NAKED LIGHTS'], engine: ['ENGINE HALL', 'BURN ZONE · CLEAR'], bridge: ['BRIDGE'], airlock: ['DORSAL LOCK', 'SUIT CHECK'], bay: ['DROP BAY', 'MIND THE SKIFF'], mess: ['MESS', 'WASH YOUR CUP'], vaults: ['THE VAULTS', 'DEPOSITS · ROLL'], car: ['SPOKE CAR 3', 'HOLD THE RAIL'], hull: ['VOYAGE STORE 7', 'PRESERVE · DO NOT OPEN'], bunker: ['SURVEY 12', 'FILTERS IN · FILTERS OUT'], hall: TF ? ['PROCESSOR 6', 'ATMOSPHERE WORKS'] : [], archive: ['RECORDS', 'QUIET PLEASE'] };
   for (const [key, r] of Object.entries(ROOMS)) {
-    if (r.corr || r.open || !r.strip || BH || ST) continue; // Chapters Two and Four dress their own rooms
+    if (r.corr || r.open || !r.strip || BH || ST || HL) continue; // Chapters Two and Four dress their own rooms
     const w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
     // a path worn into the deck by three centuries of boots, down the middle
     const wear = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(2.4, w * .4), d - .6), wearM); wear.rotation.x = -Math.PI / 2; wear.position.set(cx, .006, cz); level.add(wear);
@@ -401,7 +401,7 @@ if (HB) {
   for (const f of [HBS.skFlame, HBS.flame]) if (f) { f.material = flameMat(0xfff4d0, 0xff7a20, 3.2); }
   // wreckage still burning: a few fires that never quite go out, each with its smoke
   TERRA.fires = [];
-  const spots = HL ? [[-7.4, -12.6], [5.4, -26.4], [-4.2, -38], [3.6, -37.6]] : RN ? Object.values(ROOMS).filter(r => r.open && !r.link).flatMap(r => [[r.x0 + 3, r.z0 + 4], [r.x1 - 3, r.z0 + 8]]) : [];
+  const spots = RN ? Object.values(ROOMS).filter(r => r.open && !r.link).flatMap(r => [[r.x0 + 3, r.z0 + 4], [r.x1 - 3, r.z0 + 8]]) : [];
   for (const [x, z] of spots) { const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
     for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(.22 + i * .05, .9 - i * .15, 10, 1, true), flameMat(0xffc070, 0xff4a08, 1.35)); c.geometry.translate(0, .45 - i * .07, 0); c.position.set(Math.cos(i * 2.1) * .2, .02, Math.sin(i * 2.1) * .2); c.rotation.y = i; g.add(c); }
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(1.6, .6, .15), depthWrite: false, blending: THREE.AdditiveBlending, transparent: true, opacity: .4 })); glow.scale.setScalar(2.2); glow.position.y = .5; g.add(glow);

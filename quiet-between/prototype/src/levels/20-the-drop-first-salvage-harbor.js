@@ -48,7 +48,6 @@ if (HB) {
   // the dead coast: grit to the horizon on one side, a sterile sea on the other
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ color: 0x3e4b45, roughness: .22, metalness: .55 }));
   sea.rotation.x = -Math.PI / 2; sea.position.set(720, -.7, -60); scene.add(sea); HBS.sea = sea; sea.visible = HL || LD; if (LD) sea.position.set(0, -.7, -200);
-  if (HL) box(3, .5, 500, mat(null, 0xcfc49a, 1, 0), 21.5, -.35, -60, scene); // salt rime at the waterline
   // the storm wall: weather that crosses an ocean for days
   const wallTex = canvasTex(512, 512, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(150,140,110,0)'); gr.addColorStop(.25, 'rgba(90,86,74,.85)'); gr.addColorStop(1, 'rgba(36,36,34,1)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -163,18 +162,9 @@ const _silA = new THREE.Color();
 let blockersFreed = false;
 if (HL) {
   acidPool(-2.5, -20.5, 1.5); acidPool(3.2, -16.5, 1.2);
-  // the crashed lander: half buried, open at the nose, its inside is the 'hull' room
-  const scorch = mat(TEX.hull, 0x9a968c, .75, .55);
-  const lander = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.3, 17, 28, 1, true), scorch); lander.rotation.x = Math.PI / 2; lander.position.set(0, 2.3, -42.5); scene.add(lander);
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(4.3, .28, 6, 28), M.beam); lip.position.set(0, 2.3, -34); scene.add(lip);
-  const bell = new THREE.Mesh(new THREE.ConeGeometry(3.4, 4, 20, 1, true), mat(null, 0x2e2c2a, .6, .7)); bell.rotation.x = -Math.PI / 2; bell.position.set(0, 2.3, -53); scene.add(bell);
-  for (const a of [.4, 2.3, 4.1]) { const fin = box(.2, 5, 3, scorch, Math.cos(a) * 5.6, 2.3 + Math.sin(a) * 5.6, -48, scene); fin.rotation.z = a - Math.PI / 2; }
-  // wreck field: torn hull plates, some to hide behind
+  // six things to stand behind. What they are, and the lander, and everything else you can see, is in 22g
   for (const [x, z, w, d, r] of [[-7, -13, 3, .4, .5], [8.5, -19, 2.6, .4, -.7], [-10, -22, 2.2, .5, 1.1], [5, -26, 3.4, .5, .2], [-4, -28.5, 2.5, .4, -.4], [11, -28, 2, .4, .9]]) {
-    const pl = box(w, 1.6, d, scorch, x, .7, z, scene); pl.rotation.y = r; pl.rotation.z = rnd(-.25, .25);
-    const c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r)); blockers.push({ x0: x - (c * w + sn * d) / 2, x1: x + (c * w + sn * d) / 2, z0: z - (sn * w + c * d) / 2, z1: z + (sn * w + c * d) / 2 });
-  }
-  for (let i = 0; i < 40; i++) { const sp = box(rnd(.2, .9), rnd(.05, .3), rnd(.2, .9), scorch, rnd(-14, 14), .05, rnd(-33, -9), scene); sp.rotation.set(rnd(-.3, .3), rnd(0, 3), rnd(-.3, .3)); }
+    const c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r)); blockers.push({ x0: x - (c * w + sn * d) / 2, x1: x + (c * w + sn * d) / 2, z0: z - (sn * w + c * d) / 2, z1: z + (sn * w + c * d) / 2 }); }
   item('plate1', 'Voyage alloy plate', 35, -9.5, -15, 'plate'); item('plate2', 'Voyage alloy plate', 35, 10.5, -14, 'plate'); item('plate3', 'Voyage alloy plate', 35, -12, -29, 'plate');
   item('cable', 'Spool of voyage cable', 55, 7.5, -30.5, 'cable'); item('pod', 'Preservation chamber, empty', 140, -7, -31.8, 'pod');
   item('core', 'Lander data core', 220, 0, -48.4, 'core');

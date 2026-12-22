@@ -19,7 +19,7 @@
     for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .09, 10), plain([0x8a3a2a, 0x3a6a8a, 0xb89a3a, 0x6a6a6a][i], .4, .6)); t.position.set(-.95 + (i % 2) * .11, .86 + Math.floor(i / 2) * .09, -4.15); level.add(t); }
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(.06, .05, .1, 10), plain(0x2a2420, .9, 0)); cup.position.set(.7, .86, -4.85); level.add(cup);
   }
-  if (HB && !LD) { // a Harbor site: what a landing three centuries back leaves lying about
+  if (HB && !LD && !HL) { // a Harbor site: what a landing three centuries back leaves lying about
     const rust = c => mat(TEX.hull, c, .9, .45), acidM = new THREE.MeshBasicMaterial({ color: 0x9ab83a, transparent: true, opacity: .35, depthWrite: false });
     for (let i = 0; i < 14; i++) { const side = rr() < .5 ? -1 : 1, near = i < 6, x = side * (near ? R(13, 15.5) : R(17, 34)), z = R(-38, -6), k = i % 4;
       if (k === 0) { const t = new THREE.Mesh(new THREE.CylinderGeometry(R(.8, 1.3), R(.8, 1.3), R(2.5, 4), 14), rust(0x7a6a58)); t.rotation.set(R(-.4, .4), R(0, 3), Math.PI / 2 + R(-.3, .3)); t.position.set(x, R(.1, .5), z); scene.add(t); if (near) blockers.push({ x0: x - 1.4, x1: x + 1.4, z0: z - 1.4, z1: z + 1.4 }); }
