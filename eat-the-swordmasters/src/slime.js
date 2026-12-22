@@ -5,27 +5,17 @@ import * as THREE from 'three';
 import { C, V, G, QUAD, clamp, lerp, damp, TAU } from './gfx.js';
 const { sin, cos, PI, abs, max, min, hypot, exp, sqrt, random } = Math;
 const LIMBS = 16, // eight legs, six round the mouth, two for swords
-  SEG = 10,
-  RAD = 7,
-  HU = 26,
-  HV = 18, // the head, round and up
-  WU = 16,
-  WV = 5, // the web between the legs
-  STR = 14,
-  SS = 8,
-  SR = 6, // strings and drops
+  STR = 14, // strings and drops
   ITEMS = 10;
-const nHead = (HU + 1) * (HV + 1),
-  nLimb = LIMBS * (SEG + 1) * RAD,
-  nWeb = WU * WV,
-  nStr = STR * (SS + 1) * SR,
-  N = nHead + nLimb + nWeb + nStr,
-  oL = nHead,
-  oW = oL + nLimb,
-  oS = oW + nWeb;
-// which corner belongs to which triangle never changes, so every body shares it
-const INDEX = (() => {
-  const I = [];
+// how finely it is all cut: once for a fight, and once for when you fill the picture. Which corner belongs to which triangle never
+// changes, so every body shares it. HU, HV: the head, round and up. SEG, RAD: a limb, along and round. WU, WV: the web. SS, SR: a string
+const cutTo = (HU, HV, SEG, RAD, WU, WV, SS, SR) => {
+  const nHead = (HU + 1) * (HV + 1),
+    oL = nHead,
+    oW = oL + LIMBS * (SEG + 1) * RAD,
+    oS = oW + WU * WV,
+    N = oS + STR * (SS + 1) * SR,
+    I = [];
   for (let j = 0; j < HV; j++)
     for (let i = 0; i < HU; i++) {
       const a = j * (HU + 1) + i,
@@ -50,16 +40,39 @@ const INDEX = (() => {
       I.push(a, a + WU, b, b, a + WU, b + WU);
     }
   tube(oS, STR, SS, SR);
-  return new Uint16Array(I);
-})();
-const VERT = `attribute vec3 aC;attribute float aK;uniform mat4 uHi;varying vec3 vN,vV,vW,vC,vP,vR;flat varying float vK;
-void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vV=cameraPosition-w.xyz;vC=aC;vK=aK;
+  const round = (n) => Float64Array.from({ length: n * 2 }, (_, i) => (i & 1 ? sin : cos)(((i >> 1) / n) * TAU));
+  return {
+    HU,
+    HV,
+    SEG,
+    RAD,
+    WU,
+    WV,
+    SS,
+    SR,
+    nHead,
+    oL,
+    oW,
+    oS,
+    N,
+    I: new Uint16Array(I),
+    CR: round(RAD),
+    CS: round(SR),
+    spare: [],
+  };
+};
+const FAR = cutTo(26, 18, 20, 8, 32, 6, 8, 6),
+  NEAR = cutTo(52, 36, 48, 20, 96, 12, 16, 14);
+// aK: how much this is head (1) and not limb (0). aT: how thick its ink is, how far along it is, and which way round it that is.
+// aG: which way round the light is, there. Worked out for the curve and not for the flat bits it is made of, so the shine has no corners
+const VERT = `attribute vec3 aC;attribute float aK;attribute vec2 aG;attribute vec4 aT;uniform mat4 uHi;varying vec3 vN,vV,vW,vC,vP,vR;varying vec4 vT;varying vec2 vG;varying float vK;
+void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vV=cameraPosition-w.xyz;vC=aC;vK=aK;vT=aT;vG=aG;
 vP=(uHi*vec4(position,1.)).xyz;vR=-(mat3(uHi)*vV);vV=normalize(vV);gl_Position=projectionMatrix*viewMatrix*w;}`;
 // Light goes in at the top left and comes out at the far side, so: a hard white wet mark, the body, a band of shade, and a glow where
 // the light leaves. The middle is a window: what is behind you shows through it, and what is inside you floats in it.
-const FRAG = `uniform vec3 uDeep,uGlowC,uRim,uFog,uL,uUnder;uniform float uLift,uFlash,uDot,uA,uT,uOpen;uniform vec4 uSil;uniform vec4 uSee[2];
+const FRAG = `uniform vec3 uDeep,uGlowC,uRim,uFog,uL,uUnder;uniform float uLift,uFlash,uDot,uA,uT,uOpen,uNear;uniform vec4 uSil;uniform vec4 uSee[2];
 uniform vec4 uIt[${ITEMS}],uIc[${ITEMS}];uniform float uIr[${ITEMS}];
-varying vec3 vN,vV,vW,vC,vP,vR;flat varying float vK;
+varying vec3 vN,vV,vW,vC,vP,vR;varying vec4 vT;varying vec2 vG;varying float vK;
 vec4 thing(float k,vec2 p,vec3 c){float l=length(p);vec3 D=c*uDeep*.55;
 if(k<.5){float a=step(.7,l)*step(l,.97)+step(length(p-vec2(-.3,.32)),.2);return vec4(mix(c,vec3(1.),.75),min(a,1.));}
 if(k<1.5){vec2 q=p*vec2(.98,1.12+.1*sin(p.x*4.));l=length(q);if(l>.95)return vec4(0.);vec3 r=l>.8?D:p.y<-.18-.25*p.x?c*.72:c;vec2 e=vec2(abs(p.x)-.31,p.y-.12);float o=length(e);if(o<.24)r=vec3(1.);if(length(e-vec2(.03,-.04))<.12)r=vec3(.1,.05,.17);return vec4(r,1.);}
@@ -67,9 +80,10 @@ if(k<2.5){float x=p.x,h=.62*(1.-abs(x+.1));float a=step(abs(p.y),.09)*step(abs(x
 if(k<3.5){float w=.24*(1.-pow(abs(p.x),2.5));float a=step(abs(p.y),w);return vec4(abs(p.y)>w-.08?D:p.y>0.?vec3(1.):c,a*step(abs(p.x),.97));}
 if(k<4.5){float a=step(.36,l)*step(l,.92);return vec4(l>.8||l<.48?D:c,a);}
 float an=atan(p.x,p.y+.75);l=length(p-vec2(0.,-.75));float a=step(l,1.5+.08*cos(an*18.))*step(abs(an),.78);return vec4(fract(an*2.9+.5)<.24||l>1.4?D:c,a);}
+bool u0(vec2 v){return dot(v,v)>.2;}
 void main(){
 if(uOpen>.5){vec2 g0=mat2(.7071,.7071,-.7071,.7071)*gl_FragCoord.xy/uDot;float d0=length(fract(g0)-.5);for(int i=0;i<2;i++){vec4 s=uSee[i];if(s.w>0.&&1./gl_FragCoord.w<s.z&&d0>.72*smoothstep(.45,1.,length((gl_FragCoord.xy-s.xy)*vec2(1.,.8))/s.w))discard;}}
-vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;n=normalize(n+.07*sin(vW.yzx*7.+vec3(uT*2.1,uT*1.7,-uT*2.4)));
+vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;n=normalize(n+mix(.02,.07,vK)*sin(vW.yzx*7.+vec3(uT*2.1,uT*1.7,-uT*2.4)));
 float d=dot(n,uL),f=1.-max(dot(n,vV),0.);
 vec2 g=mat2(.7071,.7071,-.7071,.7071)*gl_FragCoord.xy/uDot;float dt=length(fract(g)-.5);
 vec3 b=vC+uLift*vec3(.13,.2,.11),sh=b*uDeep;
@@ -78,7 +92,10 @@ vec3 c=mix(sh,b,lit);
 float out1=dot(n,vec3(.80,-.30,.52));
 float gl=smoothstep(-.04,.04,out1-mix(.80,.62,vK)+(.42-dt)*.34);
 c=mix(c,uGlowC,gl*mix(.6,.92,vK));
-float win=(1.-smoothstep(.40,.54,f+(dt-.36)*.22))*mix(.45,smoothstep(-.3,.14,vP.y),vK),a=mix(1.,uA,win);
+float win=(1.-smoothstep(.40,.54,f+(dt-.36)*.22))*mix(.22,smoothstep(-.3,.14,vP.y),vK),a=mix(1.,uA,win);
+// suckers, two rows down the inside
+if(uNear>.5&&vK<.02&&vT.x>.995&&vT.y<.93){float an=atan(vT.w,-vT.z);vec2 q=vec2((fract(vT.y*mix(15.,30.,vT.y))-.5)*2.3,(abs(an)-.62)/.42);float l=length(q);
+if(l<1.){vec3 pale=mix(b,vec3(1.,.80,.93),.72);c=l>.78?sh:l<.38?mix(b,uGlowC,.6)*.82:pale*mix(.8,1.,lit);a=1.;}}
 if(vK>.5){
 vec3 ln=normalize(mat3(1.)*vP*vec3(1.,.55,1.)),rd=normalize(vR);rd=normalize(rd-.22*ln);
 vec3 X=normalize(cross(rd,vec3(0.,1.,0.))),Y=cross(X,rd);float best=9.;vec3 ic=c;
@@ -88,8 +105,11 @@ vec4 k=thing(uIc[i].a,p,uIc[i].rgb);if(k.a>.5){best=t;ic=mix(k.rgb,b,uIc[i].a<.5
 if(best<8.){c=ic;a=.97;}}
 c=mix(c,uRim,smoothstep(.66,.74,f)*step(-.2,d)*(1.-gl)*.85);
 vec3 H=normalize(uL+vV);float s=dot(n,H);vec3 T=normalize(cross(H,vec3(.35,.2,1.)));float q=dot(n,T);
-float w1=smoothstep(.0,.014,s-mix(.962,.948,vK))*step(.045,abs(q-.13));
-float w2=vK*smoothstep(.0,.01,dot(n,normalize(H+T*-.62-vec3(0.,.28,0.)))-.9925);
+float w1=smoothstep(.0,.014,s-.948)*step(.045,abs(q-.13))*step(.5,vK);
+// on a limb the shine runs along the curve: one long lick, thin at both ends, and a dab after it
+if(vK<.02&&vT.x>.02&&u0(vT.zw)){float u=vT.y,k1=(u-.46)/.22,k2=(u-.745)/.045,on=dot(normalize(vT.zw),vG),fw=fwidth(on)+.0015;
+float e1=mix(.972,.982,u)+.012*(1.-uNear)+.03*k1*k1*k1*k1,e2=.982+.02*k2*k2;w1=max(w1,max(smoothstep(e1-fw,e1+fw,on)*step(abs(k1),1.),smoothstep(e2-fw,e2+fw,on)*step(abs(k2),1.)*uNear));}
+float w2=step(.5,vK)*smoothstep(.0,.01,dot(n,normalize(H+T*-.62-vec3(0.,.28,0.)))-.9925);
 float wet=max(w1,w2);c=mix(c,vec3(1.),wet);a=max(a,wet);
 c=max((c-(1.-a)*uUnder)/a,0.);
 c=mix(c,uSil.rgb,uSil.a);c=mix(c,vec3(1.),uSil.a>.95?step(.01,uFlash):uFlash);a=max(a,max(uSil.a,uFlash));
@@ -100,7 +120,9 @@ const depthM = new THREE.ShaderMaterial({ transparent: true, colorWrite: false, 
     transparent: true,
     side: THREE.BackSide,
     uniforms: { uOut: G.uOut, uFog: G.uFog, uSil: G.uSil },
-    vertexShader: `varying float vD;void main(){vec4 w=modelMatrix*vec4(position,1.);w.xyz+=normalize(mat3(modelMatrix)*normal)*.036;vD=length(w.xz);gl_Position=projectionMatrix*viewMatrix*w;}`,
+    // the line stands a little behind the shape it goes round, so that two arms that touch have no line between them and no splinters of
+    // one. Down at the floor it does not, or feet would have no edge
+    vertexShader: `attribute vec4 aT;varying float vD;void main(){vec4 w=modelMatrix*vec4(position,1.);float back=.30*smoothstep(.02,.35,w.y);w.xyz+=normalize(mat3(modelMatrix)*normal)*.036*aT.x;if(back<.1)w.y=max(w.y,.008);vD=length(w.xz);vec4 v=viewMatrix*w,p=projectionMatrix*v,q=projectionMatrix*(v-vec4(0.,0.,back,0.));gl_Position=vec4(p.xy,q.z/q.w*p.w,p.w);}`,
     fragmentShader: `uniform vec3 uOut,uFog;varying float vD;void main(){gl_FragColor=vec4(mix(uOut,uFog,smoothstep(15.,46.,vD)),1.);}`,
   }),
   shadeM = (col) => {
@@ -145,52 +167,11 @@ export class Goo {
   constructor(rig, col, S = 1, o = {}) {
     this.rig = rig;
     this.S = S;
-    const at = (n, d) => {
-      const b = new THREE.BufferAttribute(new Float32Array(N * n), n);
-      return d ? b.setUsage(THREE.DynamicDrawUsage) : b;
-    };
-    const g = (this.geo = new THREE.BufferGeometry());
-    g.setIndex(new THREE.BufferAttribute(INDEX, 1));
-    this.aP = at(3, 1);
-    this.aN = at(3, 1);
-    this.aC = at(3);
-    const aK = at(1);
-    g.setAttribute('position', this.aP);
-    g.setAttribute('normal', this.aN);
-    g.setAttribute('aC', this.aC);
-    g.setAttribute('aK', aK);
-    this.P = this.aP.array;
-    this.N = this.aN.array;
-    aK.array.fill(1, 0, nHead);
-    // the head at rest, in its own space, and where each corner ends up this frame
-    this.rest = new Float32Array(nHead * 3);
-    this.hp = new Float32Array(nHead * 3);
-    for (let j = 0; j <= HV; j++)
-      for (let i = 0; i <= HU; i++) {
-        const th = (j / HV) * PI,
-          ph = (i / HU) * TAU,
-          k = (j * (HU + 1) + i) * 3;
-        let x = -cos(ph) * sin(th) * 0.6,
-          y = cos(th) * 0.6,
-          z = sin(ph) * sin(th) * 0.6;
-        const u = max(0, y);
-        z -= u * u * 1.3;
-        y *= 1 + u * 0.72;
-        x *= 1.03 - u * 0.4;
-        if (y < 0) ((x *= 1 - y * 0.12), (z *= 1 - y * 0.12)); // fuller below, like anything soft that is standing up
-        this.rest.set([x, y, z], k);
-      }
-    const skin = C(col.skin),
-      tip = C(col.tip),
-      c = C(0),
-      paint = (i, k) => {
-        c.copy(skin).lerp(tip, k);
-        this.aC.array.set([c.r, c.g, c.b], i * 3);
-      };
-    for (let i = 0; i < nHead; i++) paint(i, 0.3 * smooth(0.1, -0.6, this.rest[i * 3 + 1]));
-    for (let i = 0; i < nLimb; i++) paint(oL + i, 0.12 + (0.88 * (((i / RAD) | 0) % (SEG + 1))) / SEG);
-    for (let i = 0; i < nWeb; i++) paint(oW + i, 0.12 + 0.13 * ((i / WU) | 0));
-    for (let i = 0; i < nStr; i++) paint(oS + i, 0.35);
+    this.col = { skin: C(col.skin), tip: C(col.tip) };
+    this.cam = null; // whoever is looking, as of the last picture
+    this.sets = {};
+    this.take(FAR);
+    const skin = this.col.skin;
     const D = C(col.deep);
     this.u = {
       uHi: { value: new THREE.Matrix4() },
@@ -200,6 +181,7 @@ export class Goo {
       uFlash: { value: 0 },
       uA: { value: o.a ?? 0.7 },
       uOpen: { value: o.open ? 1 : 0 },
+      uNear: { value: 0 },
       uIt: { value: Array.from({ length: ITEMS }, () => new THREE.Vector4()) },
       uIc: { value: Array.from({ length: ITEMS }, () => new THREE.Vector4()) },
       uIr: { value: new Array(ITEMS).fill(0) },
@@ -214,13 +196,14 @@ export class Goo {
     };
     this.mat = new THREE.ShaderMaterial({ transparent: true, uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG });
     const mk = (m, r) => {
-      const q = new THREE.Mesh(g, m);
+      const q = new THREE.Mesh(this.geo, m);
       q.frustumCulled = false;
       q.renderOrder = r;
       rig.w.add(q);
       return q;
     };
     this.meshes = [mk(depthM, 3), mk(hullM, 3.01), mk(this.mat, 3.02), mk(shadeM(C(col.skin)), 1)];
+    this.meshes[2].onBeforeRender = (R, sc, cam) => (this.cam = eye = cam);
     this.pool = new THREE.Mesh(QUAD, poolM(C(col.glow)));
     this.pool.renderOrder = 1.1;
     this.pool.frustumCulled = false;
@@ -239,12 +222,56 @@ export class Goo {
     this.t = random() * 9;
     this.drip = Array.from({ length: 5 }, (_, i) => ({ a: i * 1.26 + random(), l: random() * 0.2, v: 0.05 + random() * 0.09 }));
     this.str = Array.from({ length: STR }, () => ({ on: 0, was: 0, t: 0.5, T: 0.5, r: 0.5, far: 0.5, A: null, B: null, a: V(), b: V(), m: V(), v: V() })); // prettier-ignore
-    this.kids = new Map();
+    this.n = 0;
     this.items = [];
     this.onDrop = null; // where a drop landed
     this.L = { x: 0, y: 0, z: 0, m: 0, ux: 0, uy: 0, uz: 0 };
     this.put(SHAPE.ring, 0xffc93d, 0.15, 0); // from the one who drowned
     for (let i = 0; i < 3; i++) this.put(SHAPE.bubble, col.glow, 0.05 + 0.025 * i, 0);
+  }
+  // the arrays it is drawn from, cut one way or the other. Kept and handed on, never made in a fight
+  take(D) {
+    let B = this.sets[D.SEG];
+    if (!B) {
+      B = this.sets[D.SEG] = D.spare.pop() || buffers(D);
+      const a = B.aC.array,
+        { skin, tip } = this.col,
+        paint = (i, k) => {
+          a[i * 3] = lerp(skin.r, tip.r, k);
+          a[i * 3 + 1] = lerp(skin.g, tip.g, k);
+          a[i * 3 + 2] = lerp(skin.b, tip.b, k);
+        };
+      for (let i = 0; i < D.nHead; i++) paint(i, 0.3 * smooth(0.1, -0.6, B.rest[i * 3 + 1]));
+      for (let i = 0; i < D.oW - D.oL; i++) paint(D.oL + i, 0.2 + (0.8 * (((i / D.RAD) | 0) % (D.SEG + 1))) / D.SEG);
+      for (let i = 0; i < D.oS - D.oW; i++) paint(D.oW + i, 0.2 + (0.4 * ((i / D.WU) | 0)) / D.WV);
+      for (let i = D.oS; i < D.N; i++) paint(i, 0.35);
+      B.aC.needsUpdate = true;
+    }
+    Object.assign(this, { D, geo: B.geo, aP: B.aP, aN: B.aN, aG: B.aG, P: B.aP.array, N: B.aN.array, H: B.aG.array, rest: B.rest, hp: B.hp, mid: B.mid }); // prettier-ignore
+    this.P.fill(0, D.oS * 3);
+    if (this.meshes) {
+      for (const m of this.meshes) m.geometry = B.geo;
+      this.u.uNear.value = D === NEAR ? 1 : 0;
+    }
+  }
+  // how big you are in the picture decides how finely you are cut
+  fine() {
+    const c = this.cam || eye;
+    if (!c || !c.isPerspectiveCamera) return;
+    const r = this.rig,
+      p = c.position,
+      far = hypot(p.x - r.px, p.y - r.py - 1, p.z - r.pz),
+      px = (innerHeight * this.S) / (2 * Math.tan((c.fov * PI) / 360) * far),
+      D = px > (this.D === NEAR ? 88 : 104) ? NEAR : FAR;
+    if (D !== this.D) this.take(D);
+  }
+  // somebody else can have them now
+  free() {
+    for (const k in this.sets) {
+      const B = this.sets[k];
+      if (B.D.spare.length < 4) B.D.spare.push(B);
+    }
+    this.sets = {};
   }
   // something goes in. T: seconds it lasts, or 0 to stay
   put(shape, col, r, T = 40, from = null) {
@@ -350,6 +377,7 @@ export class Goo {
   }
   motion(dt, x, z, sag) {
     this.t += dt;
+    this.fine();
     if (!this.lp) this.lp = V(x, 0, z);
     const dx = x - this.lp.x,
       dz = z - this.lp.z;
@@ -394,7 +422,8 @@ export class Goo {
   }
   // head: the group everything on the head hangs from
   drawHead(dt, head) {
-    const S = this.S,
+    const { HU, HV, nHead } = this.D,
+      S = this.S,
       g = this.rig.g,
       R = this.rest,
       H = this.hp;
@@ -571,129 +600,234 @@ export class Goo {
       U.uIr.value[i] = q.k === 1 ? 0.5 * sin(q.a) : q.a;
     }
   }
-  // a tube along a curve. i: which limb. The middle two points only pull
-  limb(i, a, b, c, d, r0, r1, pw = 1, pad = 0) {
-    const t = this.t,
+  // ---- limbs. at() lays down the places one goes by, and vine() grows it along them
+  at(x, y, z) {
+    const o = this.n++ * 3;
+    K3[o] = x;
+    K3[o + 1] = y;
+    K3[o + 2] = z;
+    return this;
+  }
+  to(v) {
+    return this.at(v.x, v.y, v.z);
+  }
+  // round the handle of a sword, from whichever side it comes. from: where the elbow is
+  grip(sword, from) {
+    _q.copy(sword.quaternion).invert();
+    _b.copy(from).sub(sword.position).applyQuaternion(_q);
+    const a0 = Math.atan2(_b.z, _b.x);
+    for (let k = 0; k < 7; k++) {
+      const a = a0 + 0.5 + k * 1.45,
+        r = k ? 0.15 : 0.24;
+      this.to(
+        _b
+          .set(cos(a) * r, -0.36 + k * 0.048, sin(a) * r)
+          .applyQuaternion(sword.quaternion)
+          .add(sword.position),
+      );
+    }
+    return this;
+  }
+  // i: which limb. r0, r1: how thick at the body and at the tip. (ox, oy, oz): which way its back faces where it starts
+  vine(i, r0, r1, ox, oy, oz) {
+    const { SEG, RAD, oL } = this.D,
+      n = this.n,
+      mid = this.mid,
+      t = this.t,
       bl = this.bul[i],
-      P = this.P,
-      M = this.N;
-    let nx = 0,
-      ny = 1,
-      nz = 0;
+      S = this.S,
+      plump = this.D === FAR ? 1.16 : 1, // a small picture needs a rounder leg
+      hx = this.rig.px,
+      hy = this.rig.head ? this.rig.py + this.rig.head.position.y - 0.08 * S : 0,
+      hz = this.rig.pz;
+    this.n = 0;
+    F3[0] = ox;
+    F3[1] = oy;
+    F3[2] = oz;
     for (let s = 0; s <= SEG; s++) {
-      const u = s / SEG,
-        v = 1 - u,
-        k0 = v * v * v,
-        k1 = 3 * v * v * u,
-        k2 = 3 * v * u * u,
-        k3 = u * u * u,
-        x = a.x * k0 + b.x * k1 + c.x * k2 + d.x * k3,
-        y = a.y * k0 + b.y * k1 + c.y * k2 + d.y * k3,
-        z = a.z * k0 + b.z * k1 + c.z * k2 + d.z * k3;
-      let tx = v * v * (b.x - a.x) + 2 * v * u * (c.x - b.x) + u * u * (d.x - c.x),
-        ty = v * v * (b.y - a.y) + 2 * v * u * (c.y - b.y) + u * u * (d.y - c.y),
-        tz = v * v * (b.z - a.z) + 2 * v * u * (c.z - b.z) + u * u * (d.z - c.z),
-        l = tx * tx + ty * ty + tz * tz;
-      if (l > 1e-9) ((l = 1 / sqrt(l)), (nx = tx * l), (ny = ty * l), (nz = tz * l));
-      let r = lerp(r0, r1, pw === 1 ? u : u ** pw) * (1 + 0.07 * sin(u * 9 - t * 5 + i * 1.9));
-      if (bl > -0.2 && bl < 1.2) r += 0.085 * exp(-(((1 - u - bl) / 0.14) ** 2)); // a lump on its way up
-      if (pad && u > 0.75) r += pad * smooth(0.75, 1, u);
-      Q[0] = x;
-      Q[1] = y;
-      Q[2] = z;
-      Q[3] = nx;
-      Q[4] = ny;
-      Q[5] = nz;
-      Q[6] = s === SEG ? r * 0.12 : r;
+      const u = s / SEG;
+      curve(u ** (this.D === FAR ? 1.35 : 1.65), n);
+      const o = (i * (SEG + 1) + s) * 3;
+      mid[o] = Q[0];
+      mid[o + 1] = Q[1];
+      mid[o + 2] = Q[2];
+      // thick where it leaves you, then a long even taper
+      let r = r1 + (r0 - r1) * (1 - u) ** 1.15 * plump * (1 + 0.035 * sin(u * 9 - t * 4 + i * 1.9));
+      // it swells into the body, and faces the way the body faces there, so that there is no saying where one stops
+      const dx = Q[0] - hx,
+        dy = (Q[1] - hy) * 0.95,
+        dz = Q[2] - hz,
+        d = (sqrt(dx * dx + dy * dy + dz * dz) - r * 0.4) / (0.62 * S),
+        root = u < 0.45 ? 1 - smooth(0.8, 1.32, d) : 0;
+      r *= 1 + 0.32 * root;
+      if (bl > -0.2 && bl < 1.2) r += 0.085 * S * exp(-51 * (1 - u - bl) * (1 - u - bl)); // a lump on its way up
+      Q[6] = r;
+      Q[7] = 0;
+      if (s >= SEG - 2) {
+        // a round end, not a cut one
+        const e = s === SEG ? 1 : s === SEG - 1 ? 0.8 : 0.4;
+        Q[6] = r * sqrt(max(0.0004, 1 - e * e));
+        Q[7] = e * 0.95;
+      }
+      Q[8] = hx;
+      Q[9] = hy;
+      Q[10] = hz;
+      Q[11] = root * 0.75;
       this.ring(oL + (i * (SEG + 1) + s) * RAD, RAD);
     }
   }
-  // where, which way and how thick are in Q
+  // the old way in: four places, the middle two of which only pull
+  limb(i, a, b, c, d, r0, r1) {
+    this.to(a).to(b).to(c).to(d);
+    this.vine(i, r0, r1, a.x - this.rig.px, 0.2, a.z - this.rig.pz);
+  }
+  // one ring of a tube. Q: where, which way it is going, how thick, how far round its end, and what it swells out of. F3: which way is out
   ring(o, R) {
     const P = this.P,
       M = this.N,
+      H = this.H,
       x = Q[0],
       y = Q[1],
       z = Q[2],
       tx = Q[3],
       ty = Q[4],
       tz = Q[5],
-      r = Q[6];
-    // two directions across the way it is going
-    const up = abs(ty) > 0.92;
-    let ax = up ? 0 : tz,
-      ay = up ? -tz : 0,
-      az = up ? ty : -tx,
-      l = 1 / sqrt(ax * ax + ay * ay + az * az || 1);
-    ax *= l;
-    ay *= l;
-    az *= l;
+      r = Q[6],
+      end = Q[7],
+      side = sqrt(1 - end * end),
+      root = Q[11],
+      C1 = R === this.D.RAD ? this.D.CR : this.D.CS;
+    // carried along from the last one and only straightened, so that it never twists
+    let ax = F3[0],
+      ay = F3[1],
+      az = F3[2],
+      q = ax * tx + ay * ty + az * tz;
+    ax -= tx * q;
+    ay -= ty * q;
+    az -= tz * q;
+    q = ax * ax + ay * ay + az * az;
+    if (q < 1e-6) {
+      ax = abs(ty) > 0.9 ? 1 : 0;
+      ay = ax ? 0 : 1;
+      az = 0;
+      q = ax * tx + ay * ty;
+      ax -= tx * q;
+      ay -= ty * q;
+      az -= tz * q;
+      q = ax * ax + ay * ay + az * az;
+    }
+    q = 1 / sqrt(q);
+    F3[0] = ax *= q;
+    F3[1] = ay *= q;
+    F3[2] = az *= q;
     const bx = ty * az - tz * ay,
       by = tz * ax - tx * az,
       bz = tx * ay - ty * ax,
-      T = R === RAD ? CR : CS;
+      L = G.uL.value,
+      c = this.cam || eye;
+    // half way between the light and the eye, seen from inside the tube
+    let hx = 0,
+      hy = 1,
+      hz = 0;
+    if (c) {
+      hx = c.position.x - x;
+      hy = c.position.y - y;
+      hz = c.position.z - z;
+      q = 1 / (sqrt(hx * hx + hy * hy + hz * hz) || 1);
+      hx = hx * q + L.x;
+      hy = hy * q + L.y;
+      hz = hz * q + L.z;
+    }
+    q = hx * tx + hy * ty + hz * tz;
+    hx -= tx * q;
+    hy -= ty * q;
+    hz -= tz * q;
+    q = 1 / (sqrt(hx * hx + hy * hy + hz * hz) || 1);
+    q *= min(1, 1.4 / q); // looking straight down it there is no such place
+    hx *= q;
+    hy *= q;
+    hz *= q;
+    const g0 = ax * hx + ay * hy + az * hz,
+      g1 = bx * hx + by * hy + bz * hz;
     for (let k = 0; k < R; k++) {
-      const c = T[k * 2],
-        s = T[k * 2 + 1],
-        X = ax * c + bx * s,
-        Y = ay * c + by * s,
-        Z = az * c + bz * s,
-        j = (o + k) * 3;
-      M[j] = X;
-      M[j + 1] = Y;
-      M[j + 2] = Z;
-      P[j] = x + X * r;
-      P[j + 1] = y + Y * r;
-      P[j + 2] = z + Z * r;
+      H[(o + k) * 2] = g0;
+      H[(o + k) * 2 + 1] = g1;
+      const e = C1[k * 2],
+        s = C1[k * 2 + 1],
+        X = ax * e + bx * s,
+        Y = ay * e + by * s,
+        Z = az * e + bz * s,
+        j = (o + k) * 3,
+        px = x + X * r,
+        py = max(0.012, y + Y * r), // it rests on the floor, and goes flat where it does
+        pz = z + Z * r;
+      let nx = X * side + tx * end,
+        ny = Y * side + ty * end,
+        nz = Z * side + tz * end;
+      if (root > 0.01) {
+        let vx = px - Q[8],
+          vy = py - Q[9],
+          vz = pz - Q[10];
+        const w = root / (sqrt(vx * vx + vy * vy + vz * vz) || 1);
+        nx = nx * (1 - root) + vx * w;
+        ny = ny * (1 - root) + vy * w;
+        nz = nz * (1 - root) + vz * w;
+        const l = 1 / (sqrt(nx * nx + ny * ny + nz * nz) || 1);
+        nx *= l;
+        ny *= l;
+        nz *= l;
+      }
+      M[j] = nx;
+      M[j + 1] = ny;
+      M[j + 2] = nz;
+      P[j] = px;
+      P[j + 1] = py;
+      P[j + 2] = pz;
     }
   }
-  // the middle of a leg, that far down it
-  legAt(l, f, k) {
-    const P = this.P,
-      j0 = (oL + ((l & 7) * (SEG + 1) + f) * RAD) * 3,
-      j1 = j0 + RAD * 3;
-    let x = 0,
-      y = 0,
-      z = 0;
-    for (let n = 0; n < RAD * 3; n += 3) {
-      x += lerp(P[j0 + n], P[j1 + n], k);
-      y += lerp(P[j0 + n + 1], P[j1 + n + 1], k);
-      z += lerp(P[j0 + n + 2], P[j1 + n + 2], k);
-    }
-    return _w.set(x / RAD, y / RAD, z / RAD);
-  }
-  // the skin between the legs: hangs from the head, holds on to each leg, and sags in between
+  // the skin between the legs: hangs from the head, holds on to each leg, and draws up in a curve between them
   web() {
-    const P = this.P,
+    const { SEG, WU, WV, oW } = this.D,
+      P = this.P,
       M = this.N,
+      mid = this.mid,
       S = this.S,
       cx = this.rig.px,
-      cz = this.rig.pz;
-    for (let r = 0; r < WV; r++)
+      cz = this.rig.pz,
+      per = WU / 8,
+      rows = WV - 2; // and the last one turned under, to give the edge something to be the edge of
+    for (let r = 0; r < WV; r++) {
+      const v = min(1, r / rows),
+        f = (0.12 + 0.44 * v) * SEG,
+        f0 = f | 0,
+        k = f - f0,
+        lip = r > rows;
       for (let i = 0; i < WU; i++) {
-        const lip = r === WV - 1,
-          q = lip ? WV - 2 : r,
-          s = q ? 1 + q * 1.35 : 0,
-          f = Math.floor(s),
-          k = s - f,
-          a = i >> 1,
+        const l = (i / per) | 0,
+          h = i / per - l,
+          a = (l * (SEG + 1) + f0) * 3,
+          b = (((l + 1) & 7) * (SEG + 1) + f0) * 3,
+          e = h * h * (3 - 2 * h),
+          arch = 4 * h * (1 - h),
           j = (oW + r * WU + i) * 3;
-        const A = this.legAt(a, f, k);
-        let x = A.x,
-          y = A.y,
-          z = A.z;
-        if (i & 1) {
-          const B = this.legAt(a + 1, f, k),
-            h = q / (WV - 2);
-          x = lerp((x + B.x) / 2, cx, 0.2 * h);
-          z = lerp((z + B.z) / 2, cz, 0.2 * h);
-          y = (y + B.y) / 2 + 0.13 * S * h * h + 0.015 * sin(this.t * 4 + i);
-        } else y += 0.05 * S;
-        if (lip) ((x = lerp(x, cx, 0.3)), (z = lerp(z, cz, 0.3)), (y += 0.02));
+        let x = lerp(lerp(mid[a], mid[a + 3], k), lerp(mid[b], mid[b + 3], k), h),
+          y = lerp(lerp(mid[a + 1], mid[a + 4], k), lerp(mid[b + 1], mid[b + 4], k), e),
+          z = lerp(lerp(mid[a + 2], mid[a + 5], k), lerp(mid[b + 2], mid[b + 5], k), h);
+        // a string from one leg to the next would cut the corner; skin bows out a little at the top and draws in at the edge
+        const out = 0.93 + arch * (0.03 - 0.16 * v);
+        x = cx + (x - cx) * out;
+        z = cz + (z - cz) * out;
+        y += S * arch * v * v * 0.2 + 0.012 * arch * sin(this.t * 3 + i);
+        if (lip) {
+          x = lerp(x, cx, 0.16);
+          z = lerp(z, cz, 0.16);
+          y += 0.035 * S;
+        }
         P[j] = x;
-        P[j + 1] = y;
+        P[j + 1] = max(0.02, y);
         P[j + 2] = z;
       }
+    }
     for (let r = 0; r < WV; r++)
       for (let i = 0; i < WU; i++) {
         const j = (oW + r * WU + i) * 3,
@@ -750,8 +884,9 @@ export class Goo {
     s.v.set(vx, vy, vz);
   }
   strings(dt) {
-    const P = this.P,
-      M = this.N;
+    const { oS, SS, SR } = this.D,
+      P = this.P;
+    Q[7] = Q[11] = 0;
     for (let i = 0; i < STR; i++) {
       const s = this.str[i],
         o = oS + i * (SS + 1) * SR;
@@ -762,6 +897,9 @@ export class Goo {
       }
       s.was = 1;
       s.t += dt;
+      F3[0] = 0.3;
+      F3[1] = 1;
+      F3[2] = 0.2;
       if (s.on === 2) {
         s.v.y -= 15 * dt;
         s.a.addScaledVector(s.v, dt);
@@ -786,8 +924,10 @@ export class Goo {
           Q[4] = -s.v.y / l;
           Q[5] = -s.v.z / l;
           Q[6] = r;
+          Q[7] = -cos(PI * u ** 0.6) * 0.98;
           this.ring(o + k * SR, SR);
         }
+        Q[7] = 0;
         continue;
       }
       if (s.on === 1) {
@@ -866,14 +1006,95 @@ export class Goo {
     }
   }
   done() {
-    this.aP.needsUpdate = this.aN.needsUpdate = true;
+    this.aP.needsUpdate = this.aN.needsUpdate = this.aG.needsUpdate = true;
   }
 }
-const Q = new Float64Array(7),
-  CR = [],
-  CS = [];
-for (let k = 0; k < RAD; k++) CR.push(cos((k / RAD) * TAU), sin((k / RAD) * TAU));
-for (let k = 0; k < SR; k++) CS.push(cos((k / SR) * TAU), sin((k / SR) * TAU));
+const Q = new Float64Array(12),
+  K3 = new Float64Array(20 * 3), // the places a limb goes by
+  F3 = new Float64Array(3);
+let eye = null; // the camera, whoever it last drew
+// where a smooth line through (near) the first n places is, u of the way along, and which way it is going. Into Q
+function curve(u, n) {
+  // the very ends of it hardly move, and the curl at the tip is a lot of places close together: most of the rings go on the long part
+  const U = lerp(0.3, n + 0.8, u),
+    i = U | 0,
+    f = U - i,
+    g = 1 - f,
+    b0 = (g * g * g) / 6,
+    b1 = (3 * f * f * f - 6 * f * f + 4) / 6,
+    b2 = (-3 * f * f * f + 3 * f * f + 3 * f + 1) / 6,
+    b3 = (f * f * f) / 6,
+    h = f,
+    m = 1 - h,
+    d0 = -m * m,
+    d1 = 3 * h * h - 4 * h,
+    d2 = -3 * h * h + 2 * h + 1,
+    d3 = h * h,
+    top = n - 1,
+    p0 = min(top, max(0, i - 2)) * 3,
+    p1 = min(top, max(0, i - 1)) * 3,
+    p2 = min(top, i) * 3,
+    p3 = min(top, i + 1) * 3;
+  let l = 0;
+  for (let k = 0; k < 3; k++) {
+    Q[k] = K3[p0 + k] * b0 + K3[p1 + k] * b1 + K3[p2 + k] * b2 + K3[p3 + k] * b3;
+    const t = K3[p0 + k] * d0 + K3[p1 + k] * d1 + K3[p2 + k] * d2 + K3[p3 + k] * d3;
+    if (t) l += t * t;
+    T3[k] = t;
+  }
+  if (l < 1e-10) return; // as it was
+  l = 1 / sqrt(l);
+  Q[3] = T3[0] * l;
+  Q[4] = T3[1] * l;
+  Q[5] = T3[2] * l;
+}
+const T3 = new Float64Array(3);
+// everything one body needs to be drawn, cut this finely. What never changes is filled in here
+function buffers(D) {
+  const { HU, HV, SEG, RAD, WU, WV, SS, SR, nHead, oL, oW, oS, N } = D,
+    at = (n, d) => {
+      const b = new THREE.BufferAttribute(new Float32Array(N * n), n);
+      return d ? b.setUsage(THREE.DynamicDrawUsage) : b;
+    },
+    geo = new THREE.BufferGeometry(),
+    B = { D, geo, aP: at(3, 1), aN: at(3, 1), aG: at(2, 1), aC: at(3), rest: new Float32Array(nHead * 3), hp: new Float32Array(nHead * 3), mid: new Float32Array(LIMBS * (SEG + 1) * 3) }, // prettier-ignore
+    aK = at(1),
+    aT = at(4),
+    T = aT.array;
+  geo.setIndex(new THREE.BufferAttribute(D.I, 1));
+  for (const [k, a] of Object.entries({ position: B.aP, normal: B.aN, aG: B.aG, aC: B.aC, aK, aT })) geo.setAttribute(k, a);
+  // the head at rest, in its own space
+  for (let j = 0; j <= HV; j++)
+    for (let i = 0; i <= HU; i++) {
+      const th = (j / HV) * PI,
+        ph = (i / HU) * TAU,
+        n = j * (HU + 1) + i;
+      let x = -cos(ph) * sin(th) * 0.6,
+        y = cos(th) * 0.6,
+        z = sin(ph) * sin(th) * 0.6;
+      const u = max(0, y);
+      z -= u * u * 1.3;
+      y *= 1 + u * 0.72;
+      x *= 1.03 - u * 0.4;
+      if (y < 0) ((x *= 1 - y * 0.12), (z *= 1 - y * 0.12)); // fuller below, like anything soft that is standing up
+      B.rest.set([x, y, z], n * 3);
+      // towards the bottom it turns into what is under it: no line, and drawn the way a limb is
+      aK.array[n] = smooth(-0.56, -0.24, y);
+      T[n * 4] = smooth(-0.5, -0.2, y);
+    }
+  for (let i = 0; i < LIMBS; i++)
+    for (let s = 0; s <= SEG; s++)
+      for (let r = 0; r < RAD; r++) {
+        const u = s / SEG;
+        T.set([smooth(0.1, 0.3, u), u, D.CR[r * 2], D.CR[r * 2 + 1]], (oL + (i * (SEG + 1) + s) * RAD + r) * 4);
+      }
+  for (let r = 0; r < WV; r++)
+    for (let i = 0; i < WU; i++) T[(oW + r * WU + i) * 4] = r >= WV - 2 ? sin((PI * (i % (WU / 8))) / (WU / 8)) : 0;
+  for (let i = 0; i < STR * (SS + 1); i++)
+    for (let r = 0; r < SR; r++)
+      T.set([0.98, 0.2 + (0.45 * (i % (SS + 1))) / SS, D.CS[r * 2], D.CS[r * 2 + 1]], (oS + i * SR + r) * 4);
+  return B;
+}
 
 // ---------------------------------------------------------------- what you leave on everything else
 const TN = 96, // places remembered along the trail
