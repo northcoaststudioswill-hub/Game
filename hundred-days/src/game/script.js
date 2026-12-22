@@ -844,7 +844,7 @@ export function ending(S, C) {
   else if (S.kesh === 'talk' && chose) out.push('Kesh Dunmore called the last winding, on the ninetieth day, forty turns and not one of them late. The next evening, on the bench, with a grandchild on either side, Kesh got to the end of what they were saying.');
   else if (S.kesh === 'wound') out.push('Fen wound Kesh every night at nine, to the end, for love. Kesh never got to the last word. There was a letter about it, in pencil. You have it still.');
   else if (S.kesh === 'unsent') out.push('There was a letter for Fen, in pencil, that never got there. In all your years it’s the only one.');
-  for (const l of S.losses) if (l.why) out.push(`${C.name(l.key)} ${l.why}.`);
+  for (const l of S.losses) if (l.why && !l.still) out.push(`${C.name(l.key)} ${l.why}.`);
   if (S.lost) out.push(`${C.name(S.lost)} wasn’t there to see it. ${lost > 1 ? `${lost - 1 === 1 ? 'One other' : `${lost - 1} others`} from the plaza had stopped before the end. ` : ''}${lost > 1 ? 'Their names were' : 'Their name was'} read out first.`);
   else if (lost > 0) out.push(`${lost === 1 ? 'One person' : `${lost} people`} from the plaza had stopped before the end. ${lost > 1 ? 'Their names were' : 'Their name was'} read out first.`);
   else out.push(`Of the plaza, nobody ${chose ? 'else ' : ''}was missing. Vesna counted twice.`);
