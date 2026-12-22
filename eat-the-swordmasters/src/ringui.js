@@ -129,6 +129,7 @@ export class Panels {
   open(tab) {
     const R = this.R,
       g = R.g;
+    if (!R.met().length) return;
     if (tab) this.tab = tab;
     else if (R.isNew && ['trials', 'table', 'two'].includes(R.isNew)) this.tab = R.isNew;
     R.isNew = null;

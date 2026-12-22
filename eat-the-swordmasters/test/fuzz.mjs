@@ -13,7 +13,7 @@ let actions = 0,
   frames = 0,
   stuck = '',
   odd = '';
-const t0 = Date.now();
+
 const lanes = [
   [{ viewport: { width: 640, height: 360 } }, 1],
   [{ viewport: { width: 390, height: 640 }, hasTouch: true, isMobile: true }, 2],
@@ -138,6 +138,7 @@ await Promise.all(
       },
       [seed * 977 + n, !!o.hasTouch],
     );
+    const t0 = Date.now(); // from when there is something to press, not from when the browser was asked for
     while (Date.now() - t0 < sec * 1000 && !errs.length) {
       const r = await p.evaluate(() => fuzz(60));
       actions += r.acts;

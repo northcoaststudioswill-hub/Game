@@ -467,9 +467,11 @@ ok(
 }
 // ---- a storage full of rubbish, and no storage at all
 {
-  const q = await ready({ save: { tutDone: 1, led: led({ ring: { n: 'x', has: 3, got: [1], table: { at: { cards: 9 } }, mut: 'no', pref: null } }) }, init: () => { try { localStorage.setItem('eat-the-swordmasters.book', '{"fights":[{"code":4}],"pics":[{"src":"javascript:1"}],"best":7'); } catch (e) {} } }); // prettier-ignore
+  const q = await ready({ save: { tutDone: 1, led: led({ ring: { n: 'x', has: 3, got: [1], table: { at: { cards: 9 } }, mut: 'no', pref: null } }) } }); // prettier-ignore
   const r = await q.evaluate(() => {
     const G = __ets;
+    localStorage.setItem('eat-the-swordmasters.book', '{"fights":[{"code":4}],"pics":[{"src":"javascript:1"}],"best":7}');
+    G.ring.bk = null;
     G.home({ from: 'left' });
     go(90, 1 / 60);
     ['duel', 'drill', 'trials', 'table'].forEach((t) => G.ring.ui.open(t));
