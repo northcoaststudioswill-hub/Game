@@ -10315,6 +10315,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function bakeSig(m) {
     if (!m || !m.isMaterial || m.__nb || m.transparent || m.opacity < 1 || m.alphaTest > 0 || !m.visible || m.aoMap || m.lightMap || m.displacementMap || m.wireframe || m.clippingPlanes) return null;
     if (!(m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshPhongMaterial) || m.isMeshPhysicalMaterial) return null;
+    if (m.isMeshLambertMaterial && m.onBeforeCompile === SURF.proto && !m.transparent) SURF.m(m); // made after the ship was swept (tonight's props): it gets the worn look here, as the sweep would give it
     var s = [m.type, m.side, m.flatShading ? 1 : 0, m.fog ? 1 : 0, m.toneMapped ? 1 : 0, m.depthTest ? 1 : 0, m.depthWrite ? 1 : 0, m.blending, m.dithering ? 1 : 0, m.colorWrite ? 1 : 0, m.polygonOffset ? m.polygonOffsetFactor + '/' + m.polygonOffsetUnits : 0, bakeSurfId(m) || bakeFnId(m.onBeforeCompile), bakeSurfId(m) ? 0 : bakeFnId(m.customProgramCacheKey)];
     if (m.emissive) s.push(m.emissive.getHex(), m.emissiveIntensity);
     if (m.isMeshStandardMaterial) s.push(m.metalness, m.roughness, m.envMapIntensity, m.normalScale ? m.normalScale.x + '/' + m.normalScale.y : 0, m.bumpScale);

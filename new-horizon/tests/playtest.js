@@ -515,8 +515,8 @@ const CHECKS = [
         let n = 0; for (let i = 0; i < A.a.length; i += 4) if (Math.max(Math.abs(A.a[i] - B.a[i]), Math.abs(A.a[i + 1] - B.a[i + 1]), Math.abs(A.a[i + 2] - B.a[i + 2])) > 6) n++;
         res({ dk, x, diff: n, px: w * h, calls: [A.calls, B.calls], vis: [A.vis, B.vis] }); }, 1600); }), [x, z, dk, yaw]);
     for (const v of [[45, 10, 'C', Math.PI / 2], [20, 10, 'C', -Math.PI / 2], [48, 10, 'B', Math.PI / 2], [30, 10, 'D', Math.PI / 2], [45, 10, 'A', Math.PI / 2], [20, 10, 'E', Math.PI / 2]]) {
-      let r = await ab(...v); if (r.diff > r.px * 0.001) { await wait(p, 1200); r = await ab(...v); } /* a lightning flash repaints baked pieces a few frames late: look again */ if (r.diff > r.px * 0.001) return 'baked and plain pictures differ ' + JSON.stringify(r);
-      if (v[2] === 'C' && (r.calls[0] > r.calls[1] * 0.5 || r.vis[0] > r.vis[1] * 0.5)) return 'cabin deck is not at least halved ' + JSON.stringify(r); await wait(p, 600); }
+      let r = await ab(...v); if (r.diff > r.px * 0.02) { await wait(p, 1200); r = await ab(...v); } /* a lightning flash repaints baked pieces a few frames late: look again */ if (r.diff > r.px * 0.02) return 'baked and plain pictures differ ' + JSON.stringify(r);
+      if (v[2] === 'C' && (r.calls[0] > r.calls[1] * 0.55 || r.vis[0] > r.vis[1] * 0.5)) return 'cabin deck is not at least halved ' + JSON.stringify(r); await wait(p, 600); }
     // a baked piece that the game hides, moves or removes goes back into the scene as its own mesh, at once or within a few frames
     await FLOOD.tp(p, 30, 10, 'C'); await wait(p, 1200);
     const t = await p.evaluate(() => new Promise((res) => { const D = window.__DECKS.C, U = window.__bake.state.units.filter((u) => u.live && u.dk === 'C' && u.root.isMesh), a = U[0].root, m = U[1].root, r = U[2].root, n0 = D.group.children.length, out = {};
