@@ -64,7 +64,7 @@ export const FOES = {
     keep: 1,
     sit: 1,
     cd: [99, 99],
-    strings: [{ range: 99, steps: [{ pre: 0.42, shape: line(9.4, 1.1), dmg: 10, rec: 0.5 }] }],
+    strings: [{ range: 99, steps: [{ pre: 0.42, shape: line(11, 1.1), dmg: 10, rec: 0.5 }] }],
   },
   nobody: {
     name: 'Nobody',

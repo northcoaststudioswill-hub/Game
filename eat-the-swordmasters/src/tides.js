@@ -179,5 +179,8 @@ export function mendTide(t) {
     at: n('at', 3),
     day: Number.isFinite(o.day) ? o.day : 0,
     sit: n('sit', 1e6),
+    set: n('set', MAXTIDE),
+    bare: n('bare', 1),
+    asked: n('asked', MAXTIDE),
   };
 }

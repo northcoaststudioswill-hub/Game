@@ -2015,7 +2015,7 @@ export class Sim {
     }
   }
   collide() {
-    const L = [this.p, ...this.enemies.filter((e) => e.st !== 'dead')];
+    const L = [this.p, ...this.enemies.filter((e) => e.st !== 'dead' && !(e.st === 'kneel' && e.d.sit))];
     for (let i = 0; i < L.length; i++)
       for (let j = i + 1; j < L.length; j++) {
         const a = L[i],

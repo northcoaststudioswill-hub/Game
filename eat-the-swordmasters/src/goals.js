@@ -239,7 +239,7 @@ export const GOALS = {
         g.roll = 0;
       }
       if (sim.p.st === 'dead') return;
-      const up = L.filter((e) => e.st !== 'kneel');
+      const up = L.filter((e) => e.st !== 'kneel' && e.st !== 'dead' && e.st !== 'broken');
       if (!up.length || (g.wait -= DT) > 0) return;
       // one at a time, going round. Then in twos. The last three do not wait for each other
       const max = up.length > 6 ? 1 : up.length > 3 ? 2 : 3;

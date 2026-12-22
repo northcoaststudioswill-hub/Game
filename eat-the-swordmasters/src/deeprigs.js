@@ -949,7 +949,7 @@ class Snail extends Rig {
 export function thrownHat() {
   const g = new THREE.Group(),
     gold = ink(0xffc400, { glow: 0.7, rim: 0xffffff });
-  g.add(part(hatGeo(0.46, 2), ink(STRAW, { glow: 0.4 }), { sh: false }));
+  g.add(part(hatGeo(0.46, 2), ink(0xffd23d, { glow: 0.8 }), { sh: false }));
   g.add(part(new THREE.TorusGeometry(0.5, 0.07, 6, 22).rotateX(PI / 2).scale(1, 2, 1), gold, { sh: false }));
   return g;
 }

@@ -92,12 +92,19 @@ export class Depths {
     this.set({ heard: { ...T.heard, [k]: 1 } });
   }
   // ------------------------------------------------------------ the foot of the stair
-  // called as you set off. Returns true if it has a question first
+  // how high it may be set. Somebody who finished before there were tides starts with one
+  top() {
+    return Math.max(this.T.best, this.after() ? 1 : 0);
+  }
+  // called as you set off. It only stops you when the water has just risen; otherwise it stays where you left it, and there is a mark
+  // by the stair to change it at. Returns true if it has a question first
   ask(go, back) {
-    if (!this.after()) return false;
-    const T = this.T,
+    return this.after() && this.T.best > (this.T.asked || 0) && this.mark(go, back);
+  }
+  mark(go, back) {
+    const T = { ...this.T, best: this.top() },
       bare = !!T.below;
-    let n = Math.min(T.best, T.set ?? T.best),
+    let n = go ? T.best : Math.min(T.best, T.set || 0),
       sword = !T.bare;
     const L = $('td-l'),
       draw = () => {
@@ -142,16 +149,18 @@ export class Depths {
       }),
     );
     draw();
+    $('td-go').textContent = go ? 'Go up' : 'Leave it there';
     $('td-s').onclick = () => {
       sword = !sword;
       this.c.A.play('ui');
       draw();
     };
     $('td-go').onclick = () => {
-      this.set({ set: n, bare: sword ? 0 : 1 });
+      this.set({ set: n, bare: sword ? 0 : 1, asked: T.best });
       this.c.A.play('ok');
       this.c.show(null);
-      go();
+      if (go) go();
+      else this.S && this.S.build();
     };
     this.back = () => {
       this.c.show(null);
@@ -168,7 +177,7 @@ export class Depths {
     run.spec = [];
     if (!run.after || run.rush) return;
     const T = this.T;
-    newTide(Math.random, run, Math.min(T.best, T.set ?? 0), this.c.led().deeds);
+    newTide(Math.random, run, Math.min(this.top(), T.set || 0), this.c.led().deeds);
     run.bare = T.below && T.bare ? 1 : 0;
     D.add(run.deeds, 'tide', run.tide);
   }
@@ -239,7 +248,9 @@ export class Depths {
     return [HEARDYOU[sim.T.learned], ...lines.slice(-1)];
   }
   guest(lines) {
-    return this.c.sim.enemies.some((e) => e.k === 'post') ? [lines[0], 'I have brought the post. I have told it all about you.'] : lines;
+    return this.c.sim.enemies.some((e) => e.k === 'post')
+      ? [lines[0], 'I have brought the post. I have told it all about you.']
+      : lines;
   }
   mends() {
     return !landing(this.c.run);
@@ -399,7 +410,7 @@ export class Depths {
     }
     if (run.tide === MAXTIDE)
       text.splice(1, 0, 'The crown was only ever paper. It had been keeping it for whoever came up last.');
-    this.set({ best: this.after() ? reached(T, run.tide || 0) : 1, done: Math.max(T.done, run.tide || 0), set: undefined });
+    this.set({ best: this.after() ? reached(T, run.tide || 0) : 1, done: Math.max(T.done, run.tide || 0) });
     return text;
   }
   // how the end of a hunt reads: what has changed for next time
@@ -408,7 +419,7 @@ export class Depths {
     if (!run.after) return 'The water has started to rise.';
     if ((run.tide || 0) >= T.best) return run.tide === MAXTIDE ? 'The water does not go any higher than that.' : '';
     return run.tide + 1 === T.best && T.done === run.tide
-      ? `The water can come higher now: ${TIDES[run.tide].name.toLowerCase()}.`
+      ? `The water can come higher now: ${TIDES[run.tide].name}.`
       : '';
   }
   // ------------------------------------------------------------ every frame
@@ -583,6 +594,34 @@ export class Depths {
         verb: () => (T.open ? 'Go under' : ''),
         use: () => this.under(true),
       });
+    if (this.after()) {
+      // a pole with a ring on it, at whatever height you last left the water
+      const X = x + 3.25,
+        Z = z + 0.9,
+        h = 0.3 + (Math.min(this.top(), T.set || 0) / MAXTIDE) * 2.1;
+      for (let i = 0; i < 6; i++)
+        S.put(new THREE.CylinderGeometry(0.1, 0.1, 0.42, 8), i % 2 ? S.M.teal : S.M.cream, X, 0.21 + i * 0.42, Z, { sh: i < 3 });
+      S.put(new THREE.TorusGeometry(0.24, 0.08, 7, 16), S.M.gold, X, h, Z, { r: [Math.PI / 2, 0, 0], sh: false });
+      S.thing({
+        id: 'water',
+        talk: 1,
+        x: X,
+        z: Z,
+        r: 0.3,
+        reach: 1.3,
+        h: 2.8,
+        name: () => 'The water',
+        desc: () =>
+          T.set
+            ? `${TIDES[Math.min(this.top(), T.set) - 1].name}${T.bare ? '. No sword' : ''}`
+            : T.bare
+              ? 'No sword'
+              : 'As low as it goes',
+        verb: () => 'Look at',
+        new: () => this.top() > (this.T.asked || 0),
+        use: () => this.mark(null, null),
+      });
+    }
     if (T.open) {
       // the step stands open on a stone, and it is dark in there
       S.put(new THREE.BoxGeometry(3.5, 0.08, 0.9), S.M.ink, x, 0.05, z + 0.62, { sh: false });
