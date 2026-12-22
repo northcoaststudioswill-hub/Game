@@ -312,7 +312,7 @@ export class LampRun {
     }
     const frac = R.flame / R.cap, warn = frac < 0.28, rain = G.weather.level > 0.3;
     if (warn && !(R.beat > performance.now())) { R.beat = performance.now() + 900; G.rumble(0.12, 0.2, 90); }
-    G.action.hud('lamprun', { title: `Night lamps: ${T.lit.length} of ${T.route.length}`, text: `${warn ? 'The flame is low. ' : rain ? 'Rain on the glass. ' : ''}Next: ${placeOf(this.lamps[R.next])}, ${Math.round(R.dist.get(R.next))} m`, frac, tone: warn ? 'warn' : '' });
+    G.action.hud('lamprun', { title: `Night lamps: ${T.lit.length} of ${T.route.length}`, text: `${warn ? 'The flame is low. ' : rain ? (G.weather.snowing ? 'Snow on the glass. ' : 'Rain on the glass. ') : ''}Next: ${placeOf(this.lamps[R.next])}, ${Math.round(R.dist.get(R.next))} m`, frac, tone: warn ? 'warn' : '' });
   }
 
   /** Everything visible: markers, arrows, halos, the lantern. ctx null hides it all. */
@@ -409,7 +409,7 @@ export class LampRun {
     const G = this.game, T = this.tonight, out = [];
     if (!G.action.enabled || c !== G.projects.watchC || !T) return out;
     if (this.offering) out.push(['Do you need a runner tonight?', () => {
-      const dead = T.route.filter((i) => this._dead(i)).length, n = T.route.length, wet = G.weather.level > 0.3 ? ' And mind the rain. It gets in at the glass.' : '';
+      const dead = T.route.filter((i) => this._dead(i)).length, n = T.route.length, wet = G.weather.level > 0.3 ? ` And mind the ${G.weather.snowing ? 'snow' : 'rain'}. It gets in at the glass.` : '';
       ui.say(c, (dead ? `I do. ${dead === n ? 'All dark, the lamps on this round' : `${WORD[dead]} dark and the rest failing`}. A carried flame will wake them. Bring every one back and I can keep a few burning after tonight.` : `${WORD[n]} of them guttering, and I’ve only the one pair of legs. Carry a flame round for me? It burns down as you go, but every wick you catch gives a little back.`) + wet);
       G.dialogChoice([
         ['Give me the flame', () => { ui.close(); this.start(c); }],

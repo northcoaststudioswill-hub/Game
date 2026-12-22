@@ -432,7 +432,8 @@ function openChat(c) {
   const mem = first || !c._memSaid ? memoryLine(c, G.day, (id) => G.courier.byId(id)?.name.split(' ')[0] || 'them') : null;
   if (mem) c._memSaid = true;
   const RAIN = ['Rain gets into the joints. Mind your hinges, courier.', 'Wet day for walking. You’ll rust.', 'I like the rain. It sounds like ticking.', 'Get under an awning, you’ll spot.'];
-  if (!mem && G.weather.raining && c.dna.seed % 2 === G.day % 2) { say(c, RAIN[(c.dna.seed + G.day) % RAIN.length]); renderChat(c); return; }
+  const SNOW = ['Snow gets in the hinges. Keep moving.', 'It’s quiet, isn’t it? Snow does that.', 'I’d forgotten the city could look clean.', 'Brush your shoulders off, courier. It melts, and then it freezes.'];
+  if (!mem && G.weather.raining && c.dna.seed % 2 === G.day % 2) { const W = G.weather.snowing ? SNOW : RAIN; say(c, W[(c.dna.seed + G.day) % W.length]); renderChat(c); return; }
   say(c, mem || lineFor('greet', c.dna, ctxFor(c)));
   renderChat(c);
 }
