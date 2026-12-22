@@ -7,6 +7,7 @@
 // (sootborn: cinema.js PROLOGUE_A/B for the First Fire and Last Bell, issue/story.js for the Table, ff.js for
 // the Drill); nothing is new in Kael's voice. The staging (where people stand, the shots, the drill as a thing you
 // play) is OURS. The card titles are canon's.
+import { lean as leanScene } from '../render/lean.js';
 import { onSkin, chalkMat, sunMark, RAYS, straps, shins, blindfold, strand, lipsOf } from './onbody.js';
 import { ELEVEN_SEEN } from './glimpse.js';
 import { Voice } from './voice.js';
@@ -237,7 +238,7 @@ const MANNER = {
 };
 
 export function makeRecall(renderer, ui, opts = {}) {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#070504');
+  const scene = leanScene(new THREE.Scene()); scene.background = new THREE.Color('#070504');
   const pm = new THREE.PMREMGenerator(renderer), envRT = pm.fromScene(new RoomEnvironment(), 0.04); scene.environment = envRT.texture; scene.environmentIntensity = 0.04; pm.dispose();
   const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 90);
   const key = new THREE.DirectionalLight('#ffe0b0', 0); scene.add(key, key.target);

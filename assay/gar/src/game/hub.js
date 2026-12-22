@@ -10,6 +10,7 @@
 // grey, a little sun on the lid; the washer came back in it) and Mosi's drawing (Seren with a sun for a head;
 // he could keep it) are canon things; that he keeps them here, the gloves laid palms up, and the blade on the
 // wall are OURS. The room itself, its furniture and his dress are PROVISIONAL: canon does not describe them.
+import { lean as leanScene } from '../render/lean.js';
 import { Audio } from './audio.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -118,7 +119,7 @@ const vaultTexture = () => { const t = pic(256, 512, (g, W, H) => { g.fillStyle 
   g.fillStyle = '#8f6d2c'; g.fillRect(0, 0, 16, H); g.fillStyle = '#d9b25a'; g.fillRect(3, 0, 9, H); }); t.wrapS = THREE.RepeatWrapping; return t; };
 
 export function buildHub(renderer, opts = {}) {
-  const scene = new THREE.Scene();
+  const scene = leanScene(new THREE.Scene());
   scene.background = new THREE.Color('#0b0908');
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.035;

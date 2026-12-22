@@ -4,7 +4,7 @@ import { makeMaterial, wearState } from '../render/materials.js';
 import { height, RIVER, ISLE } from './terrain.js';
 import { ISLAND, islandSolids } from './isle.js';
 import { CAMP, FELLED, campSolids } from './campsite.js';
-import { masonry, rock, canvas, timber, flag, bakeStill } from './surfaces.js';
+import { masonry, rock, canvas, timber, flag, bakeStill, oneShade } from './surfaces.js';
 
 const wear = wearState(); wear.uDirt.value = 0.35; wear.uSoot.value = 0.25; wear.uScratch.value = 0.3;
 const M = {
@@ -481,6 +481,6 @@ export function buildProps() {
   // The rest of it never moves: joined across the whole valley, a mesh for each material. Left out: what is animated, lit, taken or put away
   const moves = [vent, istd, asleep, bag, store.userData.less, inside[1].userData.slate, inside[1].userData.boot, ...later.map(c => c[0]), ...won.map(s => s[0]), fire.userData.ember, fire.userData.logs, fire.userData.flames, ...wood.userData.top, ...[pump, ipump].flatMap(p => [p.userData.wheel, p.userData.needle, p.userData.water])];
   group.traverse(o => { const u = o.userData; if (u?.banner) moves.push(u.banner); if (u?.ribbon) moves.push(u.ribbon); });
-  bakeStill(group, moves, true);
+  bakeStill(group, moves, true); oneShade(group, moves);
   return { group, vent, update: (t) => anim.forEach(f => f(t)), blockers, camp, island, ventTop: vent.localToWorld(vent.userData.top.clone()) };
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildTerrain, ISLE, GROUND, height, waterDepth, RIVER, riverDist, inFord } from './terrain.js';
 import { buildWater } from './water.js';
 import { buildForest, FADE } from './forest.js';
+import { still, settle } from '../render/lean.js';
 import { buildProps } from './props.js';
 import { makeDaylight } from '../render/stage.js';
 import { NOISE, GLOBAL } from '../render/materials.js';
@@ -150,7 +151,7 @@ export function buildFord(renderer, scene, q = {}) {
   water.setSun(light.sunDir);
   scene.add(water.mesh);
   const forest = buildForest({ quality });
-  scene.add(forest.group);
+  scene.add(forest.group); still(forest.group);
   const props = buildProps();
   scene.add(props.group);
   // What is in the air. Canon: petals in the valley by day (blossom white, gold, new leaf), falling;
@@ -317,7 +318,7 @@ export function buildFord(renderer, scene, q = {}) {
     if (on === 'keep') vO.set(KEEP.x - KEEP_AT.x, -KEEP_AT.y, KEEP.z - KEEP_AT.z);
     else if (on === 'stack') vO.set(STACK.x - ISLE.x, -12 * n - height(ISLE.x, ISLE.z), STACK.z - (n < 3 ? 6.7 : 0) - ISLE.z);
     else vO.set(0, 0, 0);
-    for (const o of [terrain, water.mesh, forest.group, props.group, birds]) o.position.copy(vO);
+    for (const o of [terrain, water.mesh, forest.group, props.group, birds]) o.position.copy(vO); settle(forest.group);
     forest.cards.material.uniforms.uShift.value.copy(vO); props.vent.visible = on !== 'stack';   /* the stack he is standing on is the set's own */
     ridges.forEach((r) => on ? r.position.set(on === 'keep' ? KEEP.x : STACK.x, vO.y * (on === 'keep' ? 0.62 : 0.8), on === 'keep' ? KEEP.z : STACK.z) : r.position.set(0, 0, 0));
     if (land) { land.visible = farWater.mesh.visible = !!on; land.position.copy(vO); farWater.mesh.position.copy(vO).setY(vO.y - 0.04); sea.visible = rockUnder.visible = on === 'keep'; sea.position.set(KEEP.x, -15.5, KEEP.z); rockUnder.position.set(KEEP.x, -4.5, KEEP.z - 2.5); }

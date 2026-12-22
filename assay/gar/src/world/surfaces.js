@@ -128,3 +128,18 @@ export function bakeStill(grp, keep = [], far = false) {   /* far: pieces that s
   }
   return grp;
 }
+
+// One shadow for everything that stands still: the pieces keep their own looks, but the light is asked once for all of them and not
+// once each. What moves or is put away (keep) goes on casting its own. Drawn for the light only; for the eye it has nothing in it.
+export function oneShade(grp, keep = []) {
+  const inv = new THREE.Matrix4(), rel = new THREE.Matrix4(), pos = [], idx = [], v = new THREE.Vector3(); grp.updateWorldMatrix(true, true); inv.copy(grp.matrixWorld).invert(); let n = 0, base = 0;
+  const held = (m) => { for (let q = m; q && q !== grp; q = q.parent) if (keep.includes(q) || q.visible === false) return true; return false; }, list = [];
+  grp.traverse(m => { if (m.isMesh && m.castShadow && !m.isSkinnedMesh && !m.isInstancedMesh && !held(m)) list.push(m); }); if (list.length < 2) return null;
+  for (const m of list) { const P = m.geometry.attributes.position, I = m.geometry.index, k = I ? I.count : P.count; rel.multiplyMatrices(inv, m.matrixWorld); const flip = rel.determinant() < 0;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(rel); pos.push(v.x, v.y, v.z); }
+    for (let i = 0; i < k; i += 3) { const a = base + (I ? I.getX(i) : i), b = base + (I ? I.getX(i + 1) : i + 1), c = base + (I ? I.getX(i + 2) : i + 2); flip ? idx.push(a, c, b) : idx.push(a, b, c); }
+    base += P.count; m.castShadow = false; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); n = idx.length;
+  const one = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false, depthWrite: false })); one.name = 'shade'; one.castShadow = true; one.renderOrder = -9;
+  g.setDrawRange(0, 0); one.onBeforeShadow = () => g.setDrawRange(0, n); one.onAfterShadow = () => g.setDrawRange(0, 0); grp.add(one); return one;
+}

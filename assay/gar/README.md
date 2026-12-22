@@ -557,3 +557,17 @@ The mobile tier does a few things a desktop does not:
 - **The climb (`src/world/stackclose.js`, `stackSights` in `main.js`).** Close to: Voss's dead boots, the vent's plate and the Watcher over it, the slate tag (its date, day 22, is OURS: nine days back), the gilt plate, the board as it stood that day. "Forty of Violet round it, and the thirty of Teal" is seen from the air.
 - **The count at the end of an ordinary day.** The camera pulls back by whichever way has no tree in it.
 
+
+### Less work for the same picture
+Measured at phone quality; nothing here is meant to be seen.
+
+- **Lighter bodies at a distance (`src/char/lod.js`).** Up close Kael is some 260,000 triangles. Each body also carries shorter lists of
+  triangles over the same points; the one drawn depends on how big he is on the screen (`LOD.px`), and his shadow always uses the
+  shortest. `join`, `lighten` and `cloneCharacter` end with it, so anybody built the usual way has it. Code that reads a body's
+  index must stop at `geometry.userData.lod.full`. Buckles and rivets under 5.5 cm cast no shadow of their own.
+- **One shadow for what stands still (`oneShade` in `src/world/surfaces.js`).** The camp's props are drawn once for the light. A prop that
+  is moved or put away must be in `moves` in `props.js`, or its shadow stays behind.
+- **The cape (`src/anim/cloth.js`).** Same cloth, to the last digit, at about a third of the time: plain numbers, each bone read once,
+  and the ground asked for only under points low enough to touch it.
+- **What is hidden is passed over (`src/render/lean.js`)** when the scene works out where everything is. The forest's places are worked out
+  once: whoever moves its group calls `settle(group)` after.

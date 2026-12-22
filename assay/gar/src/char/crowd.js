@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { clone as cloneGraph } from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeMaterial, wearState } from '../render/materials.js';
+import { light } from './lod.js';
 
 const sig = (g) => Object.keys(g.attributes).sort().map(k => k + g.attributes[k].itemSize).join(',');
 
@@ -57,7 +58,7 @@ export function lighten(c) {
   c.root.traverse(o => { if (o.isMesh) { n++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
   c.info = { ...c.info, meshes: n, tris: Math.round(tris) };
   c.own = new Set(Object.values(c.mat));
-  return c;
+  return light(c);
 }
 
 // The same for somebody with a name, who is seen close and dressed by the scenes. Nothing about the look changes, only how many
@@ -89,7 +90,7 @@ export function join(c) {
     const m = new THREE.Mesh(geo, m0.material); m.name = (m0.name || 'part') + '+'; m.castShadow = m0.castShadow; m.receiveShadow = m0.receiveShadow; at.add(m);
     for (const [o] of list) { o.parent.remove(o); o.geometry.dispose(); }
   }
-  return c;
+  return light(c);
 }
 
 // Another man of the same build. Shares every geometry with `c`; owns its bones, materials and wear.
@@ -137,8 +138,8 @@ export function cloneCharacter(c) {
   const sockets = {};
   for (const [k, s] of Object.entries(c.sockets)) sockets[k] = s.isObject3D ? map.get(s) : { ...s, group: map.get(s.group), tip: map.get(s.tip), base: map.get(s.base) };
   const mat = Object.fromEntries(Object.entries(c.mat).map(([k, m]) => [k, made.get(m) || m]));
-  return {
+  return light({
     rest: c.rest, def: c.def, J: c.J, root, bones, skeleton, meshes, mat, wear, eyes: c.eyes ? c.eyes.map(e => map.get(e)) : null, gear: c.gear,
     sockets, cape: c.cape, ram: null, own: new Set(made.values()), info: { ...c.info, ms: Math.round(performance.now() - t0), copy: true },
-  };
+  });
 }

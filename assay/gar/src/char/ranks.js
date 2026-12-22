@@ -24,7 +24,7 @@ export function sift(c, { skip = null, cell = 0.034 } = {}) {
   const parts = [];
   c.root.traverse(o => {
     if (!o.isMesh || !o.visible) return; for (let q = o; q && q !== c.root; q = q.parent) if (q === skip || !q.visible) return;
-    const g = o.geometry, P = g.attributes.position, C = g.attributes.color, I = g.index, n = I ? I.count : P.count, mats = [].concat(o.material);
+    const g = o.geometry, P = g.attributes.position, C = g.attributes.color, I = g.index, n = g.userData.lod ? g.userData.lod.full : I ? I.count : P.count, mats = [].concat(o.material);
     const face = o.name === 'head', w = (face ? 0.62 : /^hand/.test(o.name) ? 0.8 : o.name === 'hair' ? 1.15 : 1) * cell, groups = Array.isArray(o.material) && g.groups.length ? g.groups : [{ start: 0, count: n, materialIndex: 0 }];
     for (const G of groups) {
       const mat = mats[G.materialIndex] || mats[0], tone = _c.copy(mat.color).lerp(PALE, mat.userData.kind === 'plate' ? 0.75 : 0).lerp(FAIR, mat.userData.kind === 'skin' ? 0.5 : 0).clone(), out = mat.userData.kind === 'plate' ? outward(o) : null, cells = new Map(), keep = [], col = [], tri = [], at = (i) => {

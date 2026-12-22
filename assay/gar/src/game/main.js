@@ -33,6 +33,8 @@ import { CARRIED } from './glimpse.js';
 import { makeRecall, posesFor, BEFORE_MEMORIES } from './recall.js';
 import { BOSSES, PART2 } from './bosses.js';
 import { STACKDAY } from './stackday.js';
+import { LOD } from '../char/lod.js';
+import { lean as leanScene } from '../render/lean.js';
 import { note as bookNote, story as bookStory, scene as bookScene, roster as bookRoster, nightWhere as bookWhere } from './book.js';
 const rosterOf = (L) => { bookHubScenes(); return bookRoster(L); };
 import { STACK } from '../world/stack.js';
@@ -107,7 +109,7 @@ const LESSONS = [
 let renderer;
 try { renderer = makeRenderer(P.r); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#f2ead6;font:16px/1.6 Georgia,serif">This game needs WebGL, and this browser could not start it. Turn on hardware acceleration or try another browser.</div>'); throw e; }
 if (P.noShadow) renderer.shadowMap.enabled = false;
-const scene = new THREE.Scene();
+const scene = leanScene(new THREE.Scene());
 const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 400);
 const ui = new UI(); ui.attach(renderer.domElement);
 ui.has = (id) => !!G.ledger?.before?.includes(id); ui.fighting = () => G.mode === 'fight';   /* which memories may flash in his thoughts, and when to keep them off the fight */
@@ -3703,7 +3705,7 @@ G.renderer = renderer; G.scene = scene;
 // the graphics card can drop the page (memory, a tab in the background): say so instead of freezing on a black screen
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); let d = document.getElementById('gllost'); if (!d) { d = document.body.appendChild(document.createElement('div')); d.id = 'gllost'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;padding:12px 16px;background:#5a1a12;color:#f2ead6;font:14px/1.5 monospace;z-index:999;text-align:center'; } d.textContent = 'The graphics were lost (the device ran short of memory). Waiting for them to come back; if they do not, reload the page. Progress is saved.'; });
 renderer.domElement.addEventListener('webglcontextrestored', () => document.getElementById('gllost')?.remove());
-G.dev = { closeUp, muster, ranks: () => RANKS, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
+G.dev = { LOD, closeUp, muster, ranks: () => RANKS, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
 G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); putDown(f, null); } } };
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
 G.bot = !!Q.get('bot');

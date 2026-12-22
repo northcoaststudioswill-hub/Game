@@ -69,22 +69,25 @@ export class Cape {
     this.time = 0;
   }
   dispose() { this.mesh.parent?.remove(this.mesh); this.geo.dispose(); }
+  // the body as the cloth meets it: [ax ay az, bx-ax by-ay bz-az, 1/len2, r] for each capsule, in one flat list. The bones are brought
+  // up to date once, from the tips down, and then only read
   capsules() {
-    const b = this.c.bones, wp = (n) => b[n].getWorldPosition(new THREE.Vector3());
-    const s = this.c.def.height / 1.86;
-    const J = this.c.J, rb = Math.abs(this.spec.back - J.chest[2]) * 1.0;
+    const b = this.c.bones, s = this.c.def.height / 1.86, J = this.c.J, rb = Math.abs(this.spec.back - J.chest[2]) * 1.0, out = this._caps || (this._caps = new Float64Array(13 * 8));
+    for (const n of ['chest', 'shinR', 'shinL', 'foreR', 'foreL', this.spec.bone]) b[n].updateWorldMatrix(true, false);
+    let k = 0; const put = (p, q, dx, r) => { const P = b[p].matrixWorld.elements, Q = b[q].matrixWorld.elements, ax = P[0] * dx + P[12], ay = P[1] * dx + P[13], az = P[2] * dx + P[14], x = Q[0] * dx + Q[12] - ax, y = Q[1] * dx + Q[13] - ay, z = Q[2] * dx + Q[14] - az;
+      out[k++] = ax; out[k++] = ay; out[k++] = az; out[k++] = x; out[k++] = y; out[k++] = z; out[k++] = 1 / (x * x + y * y + z * z); out[k++] = r + 0.012; };
     // the back is broad and flat, not round: the trunk is three parallel capsules wide
-    const off = (n, dx) => b[n].localToWorld(new THREE.Vector3(dx, 0, 0));
-    const trunk = [];
-    for (const dx of [-0.085 * s, 0, 0.085 * s]) {
-      const r = dx ? rb * 0.97 : rb;
-      trunk.push([off('spine2', dx), off('chest', dx), r], [off('pelvis', dx), off('spine1', dx), r * 1.3], [off('spine1', dx), off('spine2', dx), r * 1.1]);
-    }
-    return [
-      ...trunk,
-      [wp('thighR'), wp('shinR'), 0.09 * s], [wp('thighL'), wp('shinL'), 0.09 * s],
-      [wp('upperR'), wp('foreR'), 0.07 * s], [wp('upperL'), wp('foreL'), 0.07 * s],
-    ];
+    for (let i = -1; i < 2; i++) { const dx = i * 0.085 * s, r = i ? rb * 0.97 : rb; put('spine2', 'chest', dx, r); put('pelvis', 'spine1', dx, r * 1.3); put('spine1', 'spine2', dx, r * 1.1); }
+    put('thighR', 'shinR', 0, 0.09 * s); put('thighL', 'shinL', 0, 0.09 * s); put('upperR', 'foreR', 0, 0.07 * s); put('upperL', 'foreL', 0, 0.07 * s);
+    return out;
+  }
+  // the ground under each point, asked only for those low enough to meet it before the next look: nine places say how high the
+  // ground comes hereabouts, and a cape on somebody standing hangs clear of all of it
+  floor(gyv) {
+    const p = this.p, n = W * Hn, f = this.ground; if (!f) { gyv.fill(0.01); return; }
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, hi = -Infinity; for (let v = W; v < n; v++) { const x = p[v * 3], z = p[v * 3 + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) hi = Math.max(hi, f(x0 + (x1 - x0) * i / 2, z0 + (z1 - z0) * j / 2));
+    hi += 0.35; for (let v = W; v < n; v++) { const k = v * 3; gyv[v] = p[k + 1] > hi ? -1e3 : f(p[k], p[k + 2]) + 0.01; }
   }
   teleport() { // after a cut, place the cloth at rest again
     this.c.root.updateMatrixWorld(true);
@@ -107,10 +110,9 @@ export class Cape {
     // however hard a leap throws it
     const mid = this.anchors[W >> 1], a0 = _v.copy(mid).clone(); bone.localToWorld(a0);
     const bq = bone.getWorldQuaternion(new THREE.Quaternion()), bn = new THREE.Vector3(0, 0, 1).applyQuaternion(bq), bu = new THREE.Vector3(0, 1, 0).applyQuaternion(bq);
-    const tmp = new THREE.Vector3(), A = new THREE.Vector3(), AB = new THREE.Vector3();
     const gust = 0.6 + 0.4 * Math.sin(this.time * 1.3) * Math.sin(this.time * 0.37);
     const gyv = this._gy || (this._gy = new Float32Array(W * Hn));
-    for (let v = W; v < W * Hn; v++) gyv[v] = this.ground ? this.ground(p[v * 3], p[v * 3 + 2]) + 0.01 : 0.01;
+    this.floor(gyv); const M = bone.matrixWorld.elements, cn = caps.length, bnx = bn.x, bny = bn.y, bnz = bn.z, bux = bu.x, buy = bu.y, buz = bu.z, ox = a0.x, oy = a0.y, oz = a0.z;
     for (let s = 0; s < steps; s++) {
       // integrate
       for (let v = W; v < W * Hn; v++) {
@@ -122,7 +124,7 @@ export class Cape {
         }
       }
       // pin the top row to the shoulders
-      for (let i = 0; i < W; i++) { tmp.copy(this.anchors[i]); bone.localToWorld(tmp); p[i * 3] = tmp.x; p[i * 3 + 1] = tmp.y; p[i * 3 + 2] = tmp.z; }
+      for (let i = 0; i < W; i++) { const { x, y, z } = this.anchors[i]; p[i * 3] = M[0] * x + M[4] * y + M[8] * z + M[12]; p[i * 3 + 1] = M[1] * x + M[5] * y + M[9] * z + M[13]; p[i * 3 + 2] = M[2] * x + M[6] * y + M[10] * z + M[14]; }
       for (let it = 0; it < 6; it++) {
         // structural constraints
         for (let j = 0; j < Hn; j++) for (let i = 0; i < W; i++) {
@@ -133,18 +135,16 @@ export class Cape {
         }
         // collide with the body
         for (let v = W; v < W * Hn; v++) {
-          const k = v * 3; tmp.set(p[k], p[k + 1], p[k + 2]);
-          for (const [a, b, r] of caps) {
-            AB.subVectors(b, a); const t = Math.max(0, Math.min(1, tmp.clone().sub(a).dot(AB) / AB.lengthSq()));
-            A.copy(a).addScaledVector(AB, t);
-            const d = tmp.distanceTo(A), rr = r + 0.012;
-            if (d < rr && d > 1e-6) tmp.sub(A).multiplyScalar(rr / d).add(A);
+          const k = v * 3; let x = p[k], y = p[k + 1], z = p[k + 2];
+          for (let c = 0; c < cn; c += 8) {
+            const abx = caps[c + 3], aby = caps[c + 4], abz = caps[c + 5], rr = caps[c + 7]; let t = ((x - caps[c]) * abx + (y - caps[c + 1]) * aby + (z - caps[c + 2]) * abz) * caps[c + 6]; t = t < 0 ? 0 : t > 1 ? 1 : t;
+            const px = caps[c] + abx * t, py = caps[c + 1] + aby * t, pz = caps[c + 2] + abz * t, ex = x - px, ey = y - py, ez = z - pz, d2 = ex * ex + ey * ey + ez * ez;
+            if (d2 < rr * rr && d2 > 1e-12) { const m = rr / Math.sqrt(d2); x = px + ex * m; y = py + ey * m; z = pz + ez * m; }
           }
-          const dn = (tmp.x - a0.x) * bn.x + (tmp.y - a0.y) * bn.y + (tmp.z - a0.z) * bn.z; if (dn > 0.015) tmp.addScaledVector(bn, 0.015 - dn);
-          const du = (tmp.x - a0.x) * bu.x + (tmp.y - a0.y) * bu.y + (tmp.z - a0.z) * bu.z; if (du > 0.03 && bu.y > 0.3) tmp.addScaledVector(bu, 0.03 - du);
-          const gy = gyv[v];
-          if (tmp.y < gy) tmp.y = gy;
-          p[k] = tmp.x; p[k + 1] = tmp.y; p[k + 2] = tmp.z;
+          const dn = (x - ox) * bnx + (y - oy) * bny + (z - oz) * bnz; if (dn > 0.015) { const m = 0.015 - dn; x += bnx * m; y += bny * m; z += bnz * m; }
+          const du = (x - ox) * bux + (y - oy) * buy + (z - oz) * buz; if (du > 0.03 && buy > 0.3) { const m = 0.03 - du; x += bux * m; y += buy * m; z += buz * m; }
+          const gy = gyv[v]; if (y < gy) y = gy;
+          p[k] = x; p[k + 1] = y; p[k + 2] = z;
         }
       }
     }
@@ -181,8 +181,15 @@ export class Cape {
       r[o] = base[o] + nx * d; r[o + 1] = base[o + 1] + ny * d; r[o + 2] = base[o + 2] + nz * d;
     }
     this.geo.attributes.position.needsUpdate = true;
-    this.geo.computeVertexNormals();
-    this.geo.computeBoundingSphere();
+    this.normals();
+  }
+  // each vertex's normal from the faces round it, by their size, as three does it but on the bare numbers. (The cape is never culled, so no sphere is kept.)
+  normals() {
+    const r = this.r, I = this.geo.index.array, at = this.geo.attributes.normal || (this.geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(r.length), 3)), this.geo.attributes.normal), n = at.array; n.fill(0);
+    for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, bx = r[b], by = r[b + 1], bz = r[b + 2], cx = r[c] - bx, cy = r[c + 1] - by, cz = r[c + 2] - bz, ax = r[a] - bx, ay = r[a + 1] - by, az = r[a + 2] - bz, x = cy * az - cz * ay, y = cz * ax - cx * az, z = cx * ay - cy * ax;
+      n[a] += x; n[a + 1] += y; n[a + 2] += z; n[b] += x; n[b + 1] += y; n[b + 2] += z; n[c] += x; n[c + 1] += y; n[c + 2] += z; }
+    for (let i = 0; i < n.length; i += 3) { const l = 1 / (Math.sqrt(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2]) || 1); n[i] *= l; n[i + 1] *= l; n[i + 2] *= l; }
+    at.needsUpdate = true;
   }
   link(a, b, L, pinA, stiff = 1) {
     const p = this.p, ka = a * 3, kb = b * 3;
