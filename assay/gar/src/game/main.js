@@ -26,6 +26,7 @@ import { Animator } from '../anim/animator.js';
 import { Cape } from '../anim/cloth.js';
 import { buildHub } from './hub.js';
 import { makeInserts } from '../world/inserts.js';
+import { CARRIED } from './glimpse.js';
 import { makeRecall, posesFor, BEFORE_MEMORIES } from './recall.js';
 import { BOSSES, PART2 } from './bosses.js';
 import { STACKDAY } from './stackday.js';
@@ -103,6 +104,7 @@ if (P.noShadow) renderer.shadowMap.enabled = false;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 400);
 const ui = new UI(); ui.attach(renderer.domElement);
+ui.has = (id) => !!G.ledger?.before?.includes(id); ui.fighting = () => G.mode === 'fight';   /* which memories may flash in his thoughts, and when to keep them off the fight */
 // the hour of the day, and the grade that goes with it. ?hour=noon holds one hour everywhere, to compare.
 const GRADE = { dawn: 'assay', morning: 'assay', noon: 'assay', overcast: 'grey', dusk: 'ford', ford: 'ford', night: 'night', golden: 'ford', mist: 'grey', rain: 'grey', thunder: 'storm' };
 function setHour(name) { const h = Q.get('hour') || name; G.hour = h; G.world.setTime(h); ui.grade(GRADE[h] || 'assay'); }
@@ -827,7 +829,9 @@ async function opening() {
 }
 // one of two or three things, on slips of paper
 function choose(title, sub, opts, onSel = null, look = null) {
+  ui.loadPlates(opts.filter(o => o.apply && CARRIED[o.id]).map(o => CARRIED[o.id]));
   return new Promise(res => { G.mode = 'choice'; input.showTouch(false); ui.choice(title, sub, opts, (i) => { G.mode = 'cine'; const o = opts[i], v = Voice.len('Kael', o.name);
+    if (o.apply && CARRIED[o.id]) { ui.glimpse(CARRIED[o.id], 1.7); return setTimeout(() => { ui.forget(); res(o); }, 1900); }   /* a memory taken up: he sees it */
     if (!v) return res(o);
     ui.sub('Kael', o.name); setTimeout(() => { ui.sub(null); res(o); }, (v + 0.45) * 1000); }, look || /MEMORY/.test(title), onSel); });   /* a picked line he says aloud */
 }
@@ -3099,7 +3103,8 @@ const UPRIGHT = { spine: [4, 0, 0], neck: [0, 0, 0], head: [2, 0, 0] };   // kne
 // down on his knees where the ending wants him, whatever the fight left him doing
 function onKnees(f, pos, facing, pose = 'kneel') {
   f.hp = 0; f.lift = 0; f.air = f.hover = f.hovering = false; f.vy = f.spin = f.tiltP = f.tiltR = 0; f.state = 'cine'; f.action = null; f.pull = null; f.vel.set(0, 0, 0); f.move.set(0, 0);
-  if (pos) f.pos.copy(pos); f.facing = facing; f.poses = f.poses || posesFor(f.c); f.anim.stop(0.01); f.anim.override = pose === 'kneel' ? { ...f.poses.kneel, ...UPRIGHT } : f.poses[pose]; f.anim.force = true; f.place(); f.anim.replant(); f.anim.cape?.teleport();
+  if (pos) f.pos.copy(pos); f.facing = facing; f.poses = f.poses || posesFor(f.c); f.anim.stop(0.01); if (!f.lowered) { f.lowered = true; for (const k of ['kneel', 'bowed']) { const o = f.poses[k]; if (o?.hips) f.poses[k] = { ...o, hips: [o.hips[0], o.hips[1] - 0.08, o.hips[2]] }; } }   /* the kneel was measured in work clothes: in plate the knees stopped short of the ground */
+  f.anim.override = pose === 'kneel' ? { ...f.poses.kneel, ...UPRIGHT } : f.poses[pose]; f.anim.force = true; f.place(); f.anim.replant(); f.anim.cape?.teleport();
 }
 // something that happens part way through a shot, and only while that shot is still up
 function beat(s, fn) { const c = G.cam.shot, e = G.t + s, k = () => { if (G.cam.shot !== c) return; if (G.t >= e) fn(); else setTimeout(k, 30); }; k(); }
@@ -3368,8 +3373,11 @@ function endStage(R, B, F) {
   onKnees(F, p, back, R.set === 'lamp' ? 'bowed' : 'kneel');
   if (R.set === 'lamp') { F.faces = ['grief', 'grief']; F.c.wear.uWet.value = 0.6; const c = p.clone().addScaledVector(side, 1.0); layBlade(F, c.x, c.z, back + 1.1); }   /* "with his blade a yard from his hand" */
   else {   /* the hand that has just been to his face, held where he can see it */
-    F.anim.override = { ...F.poses.kneel, spine: [8, 0, 0], neck: [0, 0, 0], head: [6, -8, 0], R: handAt([-0.17, 0.02, 0.36], [0.35, 0.9, 0.1], [0.1, 0.1, -1], [-0.8, -0.6, 0]), gripR: 0.12 };
-    const c = p.clone().addScaledVector(side, -1.0); layBlade(F, c.x, c.z, back + 0.5); cue(F, { look: () => F.c.bones.handR.getWorldPosition(new THREE.Vector3()), face: 'aghast' }); { const h = F.chest(); for (const [x, y] of [[0.05, 0.12], [-0.08, 0.02], [0.02, -0.1]]) F.bleed(h.clone().addScaledVector(u, -0.14).addScaledVector(side, x).add(new THREE.Vector3(0, y, 0))); } }   /* and the blood where the whole valley can see it */
+    F.anim.override = { ...F.poses.kneel, spine: [8, 0, 0], neck: [0, 0, 0], head: [6, -8, 0], R: handAt([-0.15, 0.2, 0.36], [0.35, 0.9, 0.1], [0.1, 0.1, -1], [-0.8, -0.6, 0]), gripR: 0.12 };
+    const c = p.clone().addScaledVector(side, -1.0); layBlade(F, c.x, c.z, back + 0.5); cue(F, { look: () => F.c.bones.handR.getWorldPosition(new THREE.Vector3()), face: 'aghast' }); {   /* marked where he was built, not where he kneels: that is how the cloth and the skin keep a stain. From the brow, down the cheek, onto the white; and on the hand he is looking at */
+      const J = F.c.J, k = F.c.def.height / 1.86, H = J.head, C = J.chest, W = J.handR, M = J.fM0R, pts = F.c.wear.uBloodPts.value;
+      [[H[0] - 0.036 * k, H[1] + 0.125 * k, H[2] + 0.085 * k, 0.026], [H[0] - 0.042 * k, H[1] + 0.085 * k, H[2] + 0.082 * k, 0.02], [H[0] - 0.04 * k, H[1] + 0.05 * k, H[2] + 0.08 * k, 0.022], [H[0] - 0.02 * k, H[1] + 0.005, H[2] + 0.08 * k, 0.026],
+        [C[0] - 0.02, C[1] + 0.1 * k, C[2] + 0.13 * k, 0.075], [C[0] - 0.05, C[1] - 0.02, C[2] + 0.15 * k, 0.06], [(W[0] + M[0]) / 2, (W[1] + M[1]) / 2, (W[2] + M[2]) / 2, 0.06], [M[0], M[1], M[2], 0.04]].forEach((q, i) => pts[i].set(...q)); } }   /* and the blood where the whole valley can see it */
 }
 // the shot (and the business) each closing line is said over (OURS). False: the plain one
 function endShot(R, B, F, i, T) {
@@ -3399,9 +3407,9 @@ function endShot(R, B, F, i, T) {
       G.cam.cut([[h.x + 0.75, h.y + 0.55, h.z + 1.7], to], [[h.x + 0.5, h.y + 0.5, h.z + 0.3], to], T + 0.4); }
     else if (i === 2) {   /* the circlet, where it stopped */
       if (!RING) { RING = new THREE.Group(); const m = F.c.mat.gilt, r = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.005, 6, 28), m); r.rotation.x = Math.PI / 2; RING.add(r); for (let k = 0; k < 5; k++) { const a = (k - 2) * 0.28, c = new THREE.Mesh(new THREE.ConeGeometry(0.007, k === 2 ? 0.055 : 0.035, 4), m); c.position.set(Math.sin(a) * 0.1, k === 2 ? 0.027 : 0.017, Math.cos(a) * 0.1); RING.add(c); } scene.add(RING); }
-      const p = F.pos.clone().add(new THREE.Vector3(0.25, 0, -0.95)); p.y = G.world.height(p.x, p.z) + 0.008; RING.position.copy(p); RING.visible = true; crownOn(F, false); cue(F, { look: p.clone(), face: 'grief' }); Audio.play('parry', 0.35);
+      const p = F.pos.clone().add(new THREE.Vector3(-0.65, 0, -0.6)); p.y = G.world.height(p.x, p.z) + 0.008; RING.position.copy(p); RING.visible = true; crownOn(F, false); cue(F, { look: p.clone(), face: 'grief' }); Audio.play('parry', 0.35);
       const t0 = G.t, spin = () => { const u = Math.min(1, (G.t - t0) / 1.6), k = (1 - u) ** 2; RING.rotation.set(Math.sin(G.t * 17) * 0.35 * k, 2.6 * k + 2.8, Math.cos(G.t * 17) * 0.35 * k); if (u < 1 && RING.visible) setTimeout(spin, 30); }; spin();
-      G.cam.cut([[p.x + 0.55, p.y + 0.6, p.z - 2.2], [p.x - 0.12, p.y + 0.44, p.z + 0.9]], [[p.x + 0.4, p.y + 0.5, p.z - 1.8], [p.x - 0.12, p.y + 0.4, p.z + 0.9]], T + 0.4); }
+      G.cam.cut([[p.x - 2.35, p.y + 0.62, p.z - 2.17], [p.x + 0.66, p.y + 0.48, p.z + 0.61]], [[p.x - 1.9, p.y + 0.52, p.z - 1.76], [p.x + 0.66, p.y + 0.38, p.z + 0.61]], T + 0.4);   /* low, from beyond it: the circlet clear of the words, his face over it, and Kael on his feet behind */ }
     else if (i === 3) { const up = K.headPos().addScaledVector(K.forward(), 4).add(new THREE.Vector3(0, 3.2, 0)); cue(K, { look: up }); low(K, 1.9, 0.8, -0.45, 1.6, 0.6, -0.4); }   /* he looks up at it */
     else { cue(K, { look: null }); low(K, 1.7, -0.4, 0, 1.2, -0.2, 0, T); }
     return true;

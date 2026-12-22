@@ -2,6 +2,7 @@
 // clerk's record. Ivory stock, iron-gall ink, a gilt rule. Nothing glows that the world would not.
 // shown on the pause card, so a playtest note can say which build it was
 import { Voice } from './voice.js';
+import { called } from './glimpse.js';
 export const BUILD = '2026-12-21';
 export class UI {
   constructor() {
@@ -159,6 +160,12 @@ export class UI {
       #plate{position:fixed;inset:0;opacity:0;transition:opacity .28s;pointer-events:none;background:#0d0b09 center/cover no-repeat}
       #plate.show{opacity:1}#plate.push{animation:push 7s ease-out both}
       #plate:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(20,10,4,0) 42%,rgba(20,10,4,.72) 100%)}
+      /* a memory coming up in the middle of a thought: in fast and a little out of true, held, and gone; in a fight only a ghost of it, clear in the middle */
+      #glimpse{position:fixed;inset:0;opacity:0;pointer-events:none;background:center/cover no-repeat;transition:opacity .5s ease-in,filter .5s;filter:sepia(.35) blur(6px) brightness(1.5)}
+      #glimpse.show{opacity:1;transition:opacity .14s ease-out,filter .5s ease-out;filter:sepia(.22) contrast(1.05)}#glimpse.push{animation:push 5s ease-out both}
+      #glimpse.dim{z-index:10}#glimpse.dim.show{filter:sepia(.3) brightness(.62) contrast(1.05)}
+      #glimpse:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(24,12,4,0) 34%,rgba(24,12,4,.86) 100%)}
+      #glimpse.ghost.show{opacity:.42}#glimpse.ghost{mix-blend-mode:screen;-webkit-mask-image:radial-gradient(ellipse at 50% 58%,transparent 26%,#000 74%);mask-image:radial-gradient(ellipse at 50% 58%,transparent 26%,#000 74%)}#glimpse.ghost:after{display:none}
       @keyframes push{from{transform:scale(1)}to{transform:scale(1.07)}}
       .acal u{position:absolute;top:-6px;width:3px;height:11px;margin-left:-1.5px;background:var(--gold);animation:lit 1.5s .5s both}
       @keyframes lit{0%{box-shadow:0 0 0 0 rgba(232,194,90,0)}35%{box-shadow:0 0 0 7px rgba(232,194,90,.5)}100%{box-shadow:0 0 0 2px rgba(232,194,90,.28)}}
@@ -278,13 +285,14 @@ export class UI {
     const el = (id, html, cls = '') => { const d = document.createElement('div'); d.id = id; d.className = 'ui ' + cls; d.innerHTML = html; document.body.appendChild(d); return d; };
     this.load = el('load', `<div class="lbl" style="opacity:.8">SOOTBORN · THE ASSAY</div><div class="nm" style="font-size:20px">Opening the ledger</div><div class="bar"><i style="width:0%"></i></div><div class="lbl" id="loadmsg" style="opacity:.6">&nbsp;</div>`);
     this.plateEl = document.createElement('div'); this.plateEl.id = 'plate'; document.body.appendChild(this.plateEl); this.plates = {};
+    this.glimEl = document.createElement('div'); this.glimEl.id = 'glimpse'; document.body.appendChild(this.glimEl); this.glimT = [];
     // the grade sits over the picture and under everything written on it
     this.gradeEl = document.createElement('div'); this.gradeEl.id = 'grade'; this.gradeEl.innerHTML = '<b class="vig"></b><b class="grain"></b><b class="line"></b>'; document.body.appendChild(this.gradeEl);
     { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'), d = g.createImageData(96, 96);
       for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() < 0.5 ? 0 : 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = Math.random() * Math.random() * 255; }
       g.putImageData(d, 0, 0); this.gradeEl.querySelector('.grain').style.backgroundImage = `url(${c.toDataURL()})`; }
     this.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.veil = el('veil', '');
+    this.veil = el('veil', ''); this.veil.after(this.glimEl);
     this.bloom = el('bloom', '');
     this.flashEl = el('flash', ''); this.boltEl = el('bolt', ''); this.entryEl = el('entry', '', 'card');
     this.L = el('hudL', `<div class="lbl">You · Cadet · House Violet</div><div class="nm">Sorrel</div><div class="row2"><span>Health</span><b class="hpN"></b></div><div class="bar ticks"><u></u><i></i></div><div class="row2"><span>Reserve</span><em class="rsN"></em></div><div class="bar thin half"><i></i></div>`, 'card');
@@ -351,15 +359,16 @@ export class UI {
   impactOff() { this.impEl.classList.remove('show'); }
   caption(text, dur = 3) {
     clearTimeout(this.capT); clearInterval(this.capI);
-    { const v = Voice.play(null, text, 'cap'); if (v && dur > 0) dur = Math.max(dur, v + 0.3); }
+    { const v = Voice.play(null, text, 'cap'); if (v && dur > 0) dur = Math.max(dur, v + 0.3); } this.remember(null, text);
     const c = this.cap; c.textContent = ''; c.classList.add('show');
     let n = 0; this.capI = setInterval(() => { n += 2; c.textContent = text.slice(0, n); if (n >= text.length) clearInterval(this.capI); }, 18);
     if (dur > 0) this.capT = setTimeout(() => c.classList.remove('show'), dur * 1000);
   }
-  clearCaption() { clearInterval(this.capI); this.cap.classList.remove('show'); Voice.stop('cap'); }
+  clearCaption() { clearInterval(this.capI); this.cap.classList.remove('show'); Voice.stop('cap'); this.forget(); }
   // tr: how the card arrives. 'strip' is the jump into the Assay (a gold wash, the calendar sliding in);
   // inside the Assay the lit day only pulses.
   card(title, sub, dur = 0, extra = '', tr = '') {
+    this.voiceEl?.classList.remove('show'); this.tauntEl?.classList.remove('show');   /* a line left over from the fight does not sit across a title */
     this.big.innerHTML = `${title ? `<h1>${title}</h1>` : ''}${sub ? `<hr><p>${sub}</p>` : ''}${extra}`;
     this.big.classList.remove('tr-strip'); if (tr === 'strip' && !this.still) { void this.big.offsetWidth; this.big.classList.add('tr-strip'); }
     this.big.classList.add('show');
@@ -386,6 +395,20 @@ export class UI {
     const e = this.plateEl; if (!name) { e.classList.remove('show'); return; }
     this.loadPlates([name]); if (!this.plates[name].ok) return;
     e.style.backgroundImage = `url(plates/${name}.webp)`; e.classList.remove('push'); if (!this.still) { void e.offsetWidth; e.classList.add('push'); } e.classList.add('show');
+  }
+  // a thought that calls something up: the still comes on the word, if it is his to remember (this.has, set by the game)
+  remember(who, text, len = 0) {
+    this.forget(); if (who || !text) return;
+    const L = Voice.len(null, text) || len || Math.max(2.6, text.length * 0.05);
+    for (const [name, at, secs, from] of called(text)) { if (from && !this.has?.(from)) continue; this.loadPlates([name]); this.glimT.push(setTimeout(() => this.glimpse(name, secs), Math.max(120, at * L * 1000 - 80))); }
+  }
+  forget() { for (const x of this.glimT) clearTimeout(x); this.glimT.length = 0; this.glimEl.classList.remove('show'); }
+  glimpse(name, secs = 1.6, tries = 4, dim = false) {
+    this.loadPlates([name]); const e = this.glimEl;
+    if (!this.plates[name].ok) { if (tries > 0) this.glimT.push(setTimeout(() => this.glimpse(name, secs, tries - 1, dim), 160)); return; }
+    if (this.plateEl.classList.contains('show')) return;   /* the scene is already showing him one */
+    e.style.backgroundImage = `url(plates/${name}.webp)`; e.classList.toggle('ghost', !dim && !!this.fighting?.()); e.classList.toggle('dim', dim);   /* dim: behind the words of a card */ e.classList.remove('push'); if (!this.still) { void e.offsetWidth; e.classList.add('push'); } e.classList.add('show');
+    this.glimT.push(setTimeout(() => e.classList.remove('show'), secs * 1000));
   }
   loadPlates(names) { for (const n of names) if (!this.plates[n]) { const im = this.plates[n] = new Image(); im.onload = () => { im.ok = true; }; im.src = `plates/${n}.webp`; } }
   // the look of the place. name: assay | grey | ford | night | spire
@@ -416,7 +439,7 @@ export class UI {
     this.card(name, l1, 3.6, `<p style="font-style:normal;letter-spacing:.14em;font-size:clamp(12px,1.6vw,17px);opacity:.9">${l2}</p>`); }
   // his line under his panel and the other man's under his, wherever the panels end on this screen
   under(e, pan) { const r = pan.getBoundingClientRect(); if (r.height) e.style.top = Math.round(r.bottom + 8) + 'px'; }
-  voice(t, d = 3.2) { { const v = Voice.play(null, t, 'bark'); if (v) d = Math.max(d, v + 0.3); } this.under(this.voiceEl, this.L); { const h = this.hintEl.getBoundingClientRect(); if (h.height && h.bottom < innerHeight * 0.55) this.voiceEl.style.top = Math.round(h.bottom + 8) + 'px'; }   /* clear of the controls chip as well */ this.voiceEl.textContent = t; this.voiceEl.classList.add('show'); clearTimeout(this.vT); this.vT = setTimeout(() => this.voiceEl.classList.remove('show'), d * 1000); }
+  voice(t, d = 3.2) { this.remember(null, t); { const v = Voice.play(null, t, 'bark'); if (v) d = Math.max(d, v + 0.3); } this.under(this.voiceEl, this.L); { const h = this.hintEl.getBoundingClientRect(); if (h.height && h.bottom < innerHeight * 0.55) this.voiceEl.style.top = Math.round(h.bottom + 8) + 'px'; }   /* clear of the controls chip as well */ this.voiceEl.textContent = t; this.voiceEl.classList.add('show'); clearTimeout(this.vT); this.vT = setTimeout(() => this.voiceEl.classList.remove('show'), d * 1000); }
   // a foe's shout over the fight; `who` (his name) lets it be heard in his own voice if it was recorded
   taunt(t, d = 2.4, who = null) { if (who) { const v = Voice.play(who, t, 'taunt'); if (v) d = Math.max(d, v + 0.3); } this.under(this.tauntEl, this.R); this.tauntEl.textContent = t; this.tauntEl.classList.add('show'); clearTimeout(this.tT); this.tT = setTimeout(() => this.tauntEl.classList.remove('show'), d * 1000); }
   setVeil(v) { this.veil.classList.toggle('show', v); }
@@ -543,7 +566,8 @@ export class UI {
   }
   // a memory from before: a line (who, text), narration (who null), Kael's captions (o.caps), or a note (o.hint, html)
   sub(who, text, o = {}) {
-    const e = this.subEl; if (!text) { e.classList.remove('show'); Voice.stop('sub'); return; }
+    const e = this.subEl; if (!text) { e.classList.remove('show'); Voice.stop('sub'); this.forget(); return; }
+    if (!o.hint) this.remember(who, text);
     if (!o.hint) Voice.play(who, text, 'sub');   /* his recorded lines and thoughts speak; everyone else is read */
     const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const body = o.hint ? text : o.caps ? esc(text).replace(/\*([^*]+)\*/g, '<em>$1</em>') : esc(text);

@@ -115,9 +115,9 @@ function authorityScreen(w, h) {
   m.tick(0);
   return m;
 }
-function sunTexture(done = 14) {   // Seren's sun: white-gold, rays all round (unfinished on the easel)
+function sunTexture(done = 14, wall = false) {   // Seren's sun: white-gold, rays all round (unfinished on the easel)
   return canvasTex(256, 256, (g) => {
-    g.fillStyle = '#2a2622'; g.fillRect(0, 0, 256, 256);
+    if (!wall) { g.fillStyle = '#2a2622'; g.fillRect(0, 0, 256, 256); }   /* on a wall there is no board: only the paint */
     const r = g.createRadialGradient(128, 128, 6, 128, 128, 70); r.addColorStop(0, '#fffbe8'); r.addColorStop(0.5, '#f6dc8a'); r.addColorStop(1, '#e8a840');
     g.fillStyle = r; g.beginPath(); g.arc(128, 128, 62, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#f0c060'; g.lineCap = 'round';
@@ -267,6 +267,14 @@ export function buildSquare() {
       for (let i = 3; i < L.length - 1; i += 2) { const l = mesh(new THREE.SphereGeometry(0.13, 10, 8), glow(COL[(i + k) % 4], 1.2), L[i].x, L[i].y - 0.24, L[i].z, false); l.scale.y = 1.35; fire.add(l); lanterns.push(l); if (i % 6 === 3) { const h = halo(COL[(i + k) % 4], 1.2, 0.35); h.position.copy(l.position); fire.add(h); } }
     }
   }
+  // and low, at the height of a face: strings of them along the house fronts, and more set down round the Pillar's foot, so a close
+  // shot has the festival behind it and not a wall (one instanced mesh: a single draw for all of them)
+  { const at = []; for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2; if (Math.abs(Math.sin(a)) < 0.17) continue; if (Math.abs(Math.cos(a)) < 0.26 && Math.sin(a) < 0) continue; at.push([Math.cos(a) * 12.7, 2.55 - Math.abs(Math.sin(i * 0.785)) * 0.34, Math.sin(a) * 12.7, 0.75 + rnd() * 0.45]); }
+    for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2 + 0.2; at.push([PX + Math.cos(a) * (1.62 + (i % 3) * 0.12), 0.17, PZ + Math.sin(a) * (1.62 + (i % 3) * 0.12), 0.9]); }
+    const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 10, 8), glow('#ffffff', 1), at.length), m4 = new THREE.Matrix4(), c = new THREE.Color();
+    at.forEach(([x, y, z, k], i) => { m4.makeScale(k, k * 1.3, k).setPosition(x, y, z); im.setMatrixAt(i, m4); im.setColorAt(i, c.set(COL[(i * 3 + (i >> 2)) % 4]).multiplyScalar(1.1)); if (i % 4 === 1) { const h = halo(COL[(i * 3 + (i >> 2)) % 4], 1.3, 0.3); h.position.set(x, y, z); fire.add(h); } });
+    im.castShadow = false; im.frustumCulled = false; fire.add(im);
+    for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2, b = (i + 1) / 46 * Math.PI * 2, y = (q) => 2.73 - Math.abs(Math.sin(q * 0.785)) * 0.34; if (Math.abs(Math.sin(a)) < 0.17 || Math.abs(Math.sin(b)) < 0.17 || (Math.abs(Math.cos(a)) < 0.3 && Math.sin(a) < 0)) continue; fire.add(lineMesh([new THREE.Vector3(Math.cos(a) * 12.7, y(i), Math.sin(a) * 12.7), new THREE.Vector3(Math.cos(b) * 12.7, y(i + 1), Math.sin(b) * 12.7)], '#2a2018')); } }
   const warm = [];
   for (const [x, z] of [[-3, 0.5], [3.5, 2.2], [0, 5], [-5, -3]]) { const w = new THREE.PointLight('#ff9a50', 5, 10, 1.6); w.position.set(x, 4.2, z); fire.add(w); warm.push(w); }
   const hemi = new THREE.HemisphereLight('#5a4a68', '#2a1c12', 1.1); g.add(hemi);
@@ -309,10 +317,11 @@ export function buildSquare() {
   return { group: g, blocks, light: pl,
     height: () => 0,
     // the First Fire's lanterns, or an ordinary night (the audit)
+    easelAt(x, z, ry) { easel.position.set(x, 0, z); easel.rotation.y = ry; },   // carried over to the Pillar
     festival(on) { fire.visible = on; hemi.intensity = on ? 1.1 : 0.75; },
     easel(on) { easel.visible = on; const i = blocks.findIndex(b => b[0] === 0.3 && b[1] === 0.9); if (!on && i >= 0) blocks.splice(i, 1); else if (on && i < 0) blocks.push([0.3, 0.9, 0.9, 1.5]); },
     lift(open) { liftWant = open ? 1 : 0; },
-    reset() { liftOpen = liftWant = 0; this.festival(true); this.easel(true); },
+    reset() { liftOpen = liftWant = 0; this.festival(true); this.easel(true); this.easelAt(0.6, 1.2, -0.5); },
     update(dt) {
       t += dt;
       for (const s of screens) s.tick(dt);
@@ -385,6 +394,9 @@ export function buildBay() {
     bank.add(cyl(0.05, 0.05, 0.16, iron, -1.5 + c, 0.9 + r * 0.9, 0.32, 8).rotateX(Math.PI / 2));
     const gauge = mesh(new THREE.CircleGeometry(0.07, 14), std('#e8e0c8', { roughness: 0.4 }), -1.5 + c + 0.32, 1.12 + r * 0.9, 0.26, false); bank.add(gauge);
   }
+  // the main that feeds the bank, up its face between the wheels: the pipe Seren puts her hand to, then her ear
+  const mainM = std('#4c463e', { roughness: 0.5, metalness: 0.55 }); bank.add(cyl(0.1, 0.1, 3.7, mainM, 0.12, 1.85, 0.22, 16));
+  for (const y of [0.35, 2.05, 3.2]) { bank.add(cyl(0.135, 0.135, 0.07, iron, 0.12, y, 0.22, 16)); for (let i = 0; i < 6; i++) bank.add(cyl(0.012, 0.012, 0.09, mainM, 0.12 + Math.cos(i * 1.047) * 0.118, y, 0.22 + Math.sin(i * 1.047) * 0.118, 6)); }
   const sealed = cyl(0.16, 0.16, 4.6, std('#4a4a50', { roughness: 0.4, metalness: 0.7 }), 0, 3.75, 0.45, 14); sealed.rotation.z = Math.PI / 2; bank.add(sealed);
   bank.add(box(0.36, 0.36, 0.06, std('#a01c14', { roughness: 0.5 }), 0.8, 3.75, 0.64)); bank.add(box(0.22, 0.22, 0.07, std('#d0a040', { metalness: 0.9, roughness: 0.3 }), 0.8, 3.75, 0.66));
   bank.add(box(0.5, 0.18, 0.04, std('#e8dcc0'), 0, 3.25, 0.27));
@@ -439,7 +451,7 @@ export function buildBay() {
   // five caged lamps hang, but three lights do the work (each light costs every pixel of the bay): one either side, one at the back
   for (const [x, z] of [[-4.5, 0], [4.5, 1], [-4.5, 6], [4.5, 6], [0, 3]]) { g.add(cyl(0.12, 0.16, 0.24, glow('#f0e0c0', 0.9), x, 6.1, z, 10)); const h = halo('#f0e0c0', 1.3, 0.3); h.position.set(x, 6.0, z); g.add(h); }
   for (const [x, z] of [[-4.5, 1.6], [4.5, 2.0], [0, 6.0]]) { const L = new THREE.PointLight('#d0c0a8', 9.5, 19, 1.4); L.position.set(x, 6, z); g.add(L); lamps.push(L); }
-  g.add(new THREE.HemisphereLight('#5a5460', '#2a1810', 1.2));
+  g.add(new THREE.HemisphereLight('#625a64', '#33200f', 1.6));
   // at night: a cold light from the vents over the whole floor, so the bay can be read from above
   const moon = new THREE.DirectionalLight('#6a7aa8', 0); moon.position.set(-3, 12, 6); g.add(moon, moon.target);
   // a caged lamp over Bank Seven
@@ -505,6 +517,14 @@ export function buildPumpRoom() {
     const wh = mesh(new THREE.TorusGeometry(0.28, 0.035, 6, 18), std('#6a2a1e', { roughness: 0.5 }), x + 0.75, 1.2, -3.15); wh.rotation.y = Math.PI / 2; g.add(wh);
   }
   for (let i = 0; i < 3; i++) { const p = cyl(0.1, 0.1, 10, iron, 0, 3.4 + i * 0.25, -3.7, 8); p.rotation.z = Math.PI / 2; g.add(p); }
+  // the fourth wall, one-sided: a face shot from inside has a wall behind it, and the wide shots still look in through it
+  g.add(flat(10, 4.4, conc, 0, 2.2, 4.75, Math.PI)); for (const x of [-3.2, -1.1, 1.0, 3.1]) g.add(flat(0.16, 4.4, iron, x, 2.2, 4.74, Math.PI)); g.add(flat(9, 0.12, iron, 0, 2.9, 4.74, Math.PI)); g.add(flat(9, 0.07, iron, 0, 3.05, 4.74, Math.PI));
+  { const k = halo('#8a5228', 3.4, 0.24), m = k.material; const w = flat(3.6, 3.6, new THREE.MeshBasicMaterial({ map: m.map, color: '#9a5c2c', transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), -1.9, 2.3, 4.72, Math.PI); g.add(w); g.add(flat(0.09, 0.14, glow('#ffb46a', 0.95), -1.9, 2.35, 4.71, Math.PI)); g.add(flat(0.16, 0.26, iron, -1.9, 2.35, 4.73, Math.PI)); }
+  // caged lamps on the walls, turned low: something behind a face down here besides the dark (OURS)
+  for (const [x, z, ry] of [[-0.1, -3.82, 0], [-4.22, 0.4, Math.PI / 2], [4.22, -0.7, -Math.PI / 2]]) { const w = new THREE.Group(); w.position.set(x, 2.35, z); w.rotation.y = ry; g.add(w);
+    w.add(box(0.16, 0.26, 0.04, iron, 0, 0, 0)); w.add(cyl(0.045, 0.045, 0.12, glow('#ffb46a', 0.95), 0, 0, 0.08, 10)); for (const y of [-0.07, 0.07]) { const r = mesh(new THREE.TorusGeometry(0.065, 0.006, 5, 14), iron, 0, y, 0.08, false); r.rotation.x = Math.PI / 2; w.add(r); }
+    const h = halo('#ff9c50', 1.5, 0.34); h.position.set(0, 0, 0.12); w.add(h); const wash = halo('#8a5228', 3.6, 0.2); wash.position.set(0, -0.1, 0.05); w.add(wash); }
+  { const L = new THREE.PointLight('#ff9c58', 5, 7, 1.3); L.position.set(-0.1, 2.3, -3.2); g.add(L); }
   // the sealed door, and the Count's seal on it
   const door = new THREE.Group(); door.position.set(4.24, 0, 2.2); door.rotation.y = -Math.PI / 2; g.add(door);
   door.add(box(1.4, 2.4, 0.12, grimy('#2e2a26', { rivets: 20, rough: 0.5, metal: 0.6 }), 0, 1.2, 0));
@@ -594,7 +614,7 @@ export function buildPumpRoom() {
   sparks.frustumCulled = false; forge.add(sparks); spP.fill(-99);
   const steam = motes(70, [1.8, 0.35, -1.35], [2.6, 2.2, -0.95], { color: '#d8d4cc', size: 0.09, opacity: 0, vy: 0.5, drift: 0.12 }); forge.add(steam);
   let hookU = 0, heat = 0, steamW = 0;
-  g.add(new THREE.HemisphereLight('#5a5a66', '#20160e', 1.3));
+  g.add(new THREE.HemisphereLight('#646472', '#2c2016', 1.9));
   const fill = new THREE.PointLight('#8a98b8', 6, 12, 1.4); fill.position.set(-2.5, 3.2, 3.0); g.add(fill);
   const dust = motes(120, [-3, 0.2, -3], [3, 3.8, 3], { color: '#e8dcc8', size: 0.014, opacity: 0.45, vy: 0.03, drift: 0.05 }); g.add(dust);
   const GILD_BLOCKS = [[-0.45, -1.05, 0.45, 1.1], [0.8, -1.5, 1.5, -1.0], [-1.1, -1.5, -0.6, -1.0], [-0.95, 0.15, -0.55, 0.55], [-4.2, -0.1, -3.2, 1.9], [-3.4, -4.0, -1.8, -2.4], [1.6, -4.0, 3.2, -2.4]];
@@ -648,9 +668,11 @@ export function buildK7() {
   const bunk = new THREE.Group(); bunk.position.set(-2.95, 0, -0.6); g.add(bunk);
   for (const [x, z] of [[-0.4, -1], [0.4, -1], [-0.4, 1], [0.4, 1]]) bunk.add(box(0.06, 2.0, 0.06, wood, x, 1.0, z));
   for (const y of [0.42, 1.45]) { bunk.add(box(0.86, 0.06, 2.06, wood, 0, y, 0)); bunk.add(box(0.8, 0.1, 1.96, std('#6a6458', { roughness: 0.95 }), 0, y + 0.08, 0)); }
-  bunk.add(box(0.8, 0.07, 1.4, std('#7a4a3a', { roughness: 0.95 }), 0, 0.56, 0.25));   // Tavi's blanket
-  bunk.add(box(0.5, 0.09, 0.3, std('#8a8478', { roughness: 0.95 }), 0, 0.57, -0.75));
-  const sun = flat(0.9, 0.9, new THREE.MeshStandardMaterial({ map: sunTexture(18), transparent: true, roughness: 0.9, alphaTest: 0.02 }), -3.36, 1.35, -0.4, Math.PI / 2); g.add(sun);
+  const flatB = box(0.8, 0.07, 1.4, std('#7a4a3a', { roughness: 0.95 }), 0, 0.56, 0.25); bunk.add(flatB);   // Tavi's blanket
+  let pillow; { const pg = new THREE.BoxGeometry(0.58, 0.2, 0.4, 20, 4, 14), p = pg.attributes.position;   // a stuffed pillow, with the hollow a head makes in it
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i) / 0.29, z = p.getZ(i) / 0.2, e = Math.sqrt(Math.max(0, (1 - Math.abs(x) ** 2.6) * (1 - Math.abs(z) ** 2.6))), y = p.getY(i); p.setXYZ(i, p.getX(i) * (0.9 + 0.1 * e), y * (0.16 + 0.84 * e) - (y > 0 ? 0.045 * Math.exp(-(x * x * 5 + z * z * 3)) : 0) + Math.sin(x * 9 + z * 5) * 0.003, p.getZ(i) * (0.9 + 0.1 * e)); }
+    pg.computeVertexNormals(); pillow = mesh(pg, std('#8a8478', { roughness: 0.95 }), 0, 0.655, -0.68); bunk.add(pillow); }
+  const sun = flat(0.74, 0.74, new THREE.MeshStandardMaterial({ map: sunTexture(18, true), transparent: true, roughness: 0.9, alphaTest: 0.02 }), -3.35, 1.03, -0.42, Math.PI / 2);   /* between the two bunks, over whoever lies in the lower one */ g.add(sun);
   // the stove and the table
   g.add(box(0.7, 0.8, 0.6, iron, 2.6, 0.4, -2.5)); g.add(cyl(0.08, 0.08, 2.2, iron, 2.8, 1.9, -2.6, 8));
   const stoveGlow = flat(0.3, 0.12, glow('#ff8030', 1.2), 2.6, 0.32, -2.19); g.add(stoveGlow);
@@ -668,7 +690,7 @@ export function buildK7() {
   g.add(flat(0.6, 0.4, std('#ffffff', { map: gratingTex([2, 1]) }), 0.5, 2.4, -2.86));
   const door = new THREE.Group(); door.position.set(3.36, 0, 1.8); door.rotation.y = -Math.PI / 2; g.add(door);
   door.add(box(1.0, 2.1, 0.08, wood, 0, 1.05, 0));
-  door.add(flat(0.5, 0.5, new THREE.MeshStandardMaterial({ map: sunTexture(18), transparent: true, alphaTest: 0.02 }), 0, 1.4, 0.05));
+  door.add(flat(0.5, 0.5, new THREE.MeshStandardMaterial({ map: sunTexture(18, true), transparent: true, alphaTest: 0.02 }), 0, 1.4, 0.05));
   g.add(new THREE.HemisphereLight('#5a5068', '#2a1c12', 1.4));
   // the corridor lamp through the door's crack, and the vent's cold
   const cold = new THREE.PointLight('#7a8ab8', 3, 9, 1.4); cold.position.set(0.5, 2.3, -2.2); g.add(cold);
@@ -696,7 +718,7 @@ export function buildK7() {
   setTin(0);
   const blocks = [[-3.45, -1.7, -2.45, 0.5], [2.2, -2.95, 3.0, -2.1], [0.85, 0.2, 1.95, 1.0], [0.48, 0.38, 0.92, 0.82], [2.6, 1.2, 3.4, 2.0]];
   let t = 0;
-  return { group: g, blocks, height: () => 0, reset() { setTin(0); }, tin: setTin, tinAt: TIN,
+  return { group: g, blocks, height: () => 0, reset() { setTin(0); flatB.visible = true; }, abed() { flatB.visible = false; }, pillow, tin: setTin, tinAt: TIN,
     update(dt) { t += dt; const f = 1 + Math.sin(t * 7) * 0.05 + Math.sin(t * 17) * 0.03; sL.intensity = 2.5 * f; stoveGlow.material.color.setRGB(1.2 * f, 0.5 * f, 0.2); tl.intensity = (tin.visible ? 5 : 12) * (1 + Math.sin(t * 11) * 0.02); } };
 }
 

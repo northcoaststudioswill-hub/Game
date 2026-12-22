@@ -281,6 +281,28 @@ What is canon and what is not: the calendar, the desk, the Ford, the war with Te
   - The bay is lit by three lights instead of five.
   - Quick camera moves over long distances are cuts, so the camera never flies through a crowd.
 
+### Memories that come back (`src/game/glimpse.js`)
+
+- **When Kael says or thinks a line that calls something back, that picture flashes up behind the words** and fades again. The list is `GLIMPSES`: a phrase from a line already in the game, the still it calls, and the memory it comes from.
+- **A still from a memory only shows once the player has seen that memory to its end.** Until then the line plays as words alone. The more memories played, the more he sees.
+- **In a fight the flash is faint and the middle of the screen stays clear.** It never covers a story plate.
+- **The eleven:** seven of the eleven cards have a picture behind them. ONE, TWO, FOUR and ELEVEN stay words in the dark, because no scene in the game shows them.
+- **Picking up a memory in a run** shows its still for about two seconds (`CARRIED`).
+- The stills are frames of our own memory scenes, in `plates/`. The words are canon and unchanged. Which picture goes with which line is ours.
+
+### Memories: shown, not only told (staging only; no words changed)
+
+- **Light:** a soft light from behind lifts faces off dark walls. When someone is lit from behind, as Celestine is in front of the open lift, the light on the face makes up for it.
+- **First Fire:** people in the square carry paper lanterns. The washer is seen in Kael's palm. The binding is at the Pillar with the crew round them. Phones get four extra people instead of seven.
+- **Last Bell:** ash settles on hair and hands, and it is seen landing on Kael's palm.
+- **The Table:** his burned palms are shown as Ilse talks about them.
+- **Seren and the Line:** her palm lies flat on the pipe, and one finger reaches his knife on the board. Tavi lies under a blanket, his head on a real pillow.
+- **The Line:** Kael's hands are on the wheel while the line shudders. Her sun is painted on the bunk wall.
+- **No Gloves:** Brand's room has its fourth wall, so Kael no longer stands against black.
+- **The Assayer's end:** Voss bleeds where the line says he does. The blood was always meant to be there, but was being marked in the wrong place.
+- **The Keep's end:** the circlet lies clear of the words, with Lucan's face over it and Kael standing behind. Anyone kneeling in plate now has their knees on the ground.
+- A line left over from a fight no longer sits across a title card.
+
 ### The loop, start to desk (staging only)
 - **When the memory breaks:** the men he was fighting stop where they stand and look at him, and any swing still in the air is let go. The camera starts low on him where he fell, then cranes up and away while the colour drains out of the frame. The card and the record follow, and the colour comes back at the desk.
 - **Day three:** its card goes up before the camp is built and stays until the camp is ready, so there is no stretch of black between night one and the camp.

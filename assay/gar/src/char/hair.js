@@ -294,7 +294,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
     const B = h.beard === true ? {} : h.beard, T = (B.thick ?? 0.0048) * s, my = 0.034;
     const E = (c, r) => ellipsoid(P(V(...c)), r.map(v => v * s));
     const jaw = E([0, 0.012, 0.035], [0.074 * nar, 0.05, 0.075]), burns = [-1, 1].map(k => E([k * 0.07 * nar, 0.058, 0.0], [0.011, 0.04, 0.016]));
-    const cheekCut = [-1, 1].map(k => E([k * 0.047, 0.08, 0.085], [0.036, 0.03, 0.055]));
+    const cheekCut = [-1, 1].map(k => E([k * 0.049, 0.078, 0.082], [0.04, 0.0385, 0.058]));
     const mouth = E([0, my - 0.001, 0.1], [0.02 * (def.face.mouth ?? 1), 0.0058, 0.04]), nose = E([0, 0.062, 0.1], [0.021, 0.019, 0.04]);
     // the moustache: two lobes laid on the lip itself, from under the nose, over the mouth and down past its corners
     const mc = 0.0168 * (def.face.mouth ?? 1), on = (x, y, out) => { let z = 0.13; for (; z > 0.05; z -= 0.0004) if (headD(V(x, y, z)) < 0) break; return P(V(x, y, z + out)); };
@@ -303,6 +303,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
     const beardD = (x, y, z) => {
       let m = jaw.d(x, y, z); for (const b of burns) m = smin(m, b.d(x, y, z), 0.01 * s);
       for (const c of cheekCut) m = smax(m, -c.d(x, y, z), 0.012 * s);
+      m += (Math.sin(Math.atan2(x - O[0], z - O[2]) * 34) + Math.sin(Math.atan2(x - O[0], z - O[2]) * 61 + 1.3)) * 0.0011 * s * ss(((y - O[1]) / s - 0.036) / 0.02);   // its upper edge is hairs, not a hem
       m = smax(m, -mouth.d(x, y, z), 0.004 * s); m = smax(m, -nose.d(x, y, z), 0.006 * s); m = smax(m, -throat.d(x, y, z), 0.01 * s);
       // kept to the face: nothing under the line from the chin back to the angle of the jaw, nothing behind the ear
       const yl = (y - O[1]) / s, zl = (z - O[2]) / s;
@@ -319,13 +320,17 @@ export function buildHair(def, J, hs, mat, opts = {}) {
       bg.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(m.nrm, 3)); bg.setIndex(Array.from(m.idx));
       const bao = bakeAO(beardD, m.pos, m.nrm, 0.005 * s); bg.setAttribute('ao', new THREE.Float32BufferAttribute(bao, 1));
       // painted like the hair: fine streaks running down the face, a shade darker than the head
-      const n = m.pos.length / 3, bc = base.clone().multiplyScalar(B.tone ?? 0.86), cl = [], sd = [], al = [], bu = [], nv = V(), tv = V();
+      const n = m.pos.length / 3, bc = base.clone().multiplyScalar(B.tone ?? 0.86), cl = [], sd = [], al = [], bu = [], nv = V(), tv = V(), sk = new THREE.Color(def.skin).multiply(new THREE.Color(1.12, 1.17, 1.5)).lerp(base, 0.2), e = 0.0008 * s, D = hs.S.d.bind(hs.S);
       for (let v = 0; v < n; v++) {
         nv.fromArray(m.nrm, v * 3); tv.set(0, -1, 0.15).addScaledVector(nv, -nv.y * -1 + nv.z * -0.15).normalize();
-        cl.push(bc.r, bc.g, bc.b); sd.push(tv.x, tv.y, tv.z); al.push(0.55);
+        // where it thins out into the cheek it takes the skin's colour and the skin's own light, or it reads as a strap
+        const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2], up = ss(((y - O[1]) / s - 0.022) / 0.018), k = up * (1 - ss((D(x, y, z) / T - 0.2) / 0.62));
+        const gx = D(x + e, y, z) - D(x - e, y, z), gy = D(x, y + e, z) - D(x, y - e, z), gz = D(x, y, z + e) - D(x, y, z - e), gl = Math.hypot(gx, gy, gz) || 1, w = Math.max(k, up * 0.7);
+        nv.set(nv.x + (gx / gl - nv.x) * w, nv.y + (gy / gl - nv.y) * w, nv.z + (gz / gl - nv.z) * w).normalize(); m.nrm[v * 3] = nv.x; m.nrm[v * 3 + 1] = nv.y; m.nrm[v * 3 + 2] = nv.z;
+        cl.push(bc.r + (sk.r - bc.r) * k, bc.g + (sk.g - bc.g) * k, bc.b + (sk.b - bc.b) * k); sd.push(tv.x, tv.y, tv.z); al.push(0.55);
         bu.push(-((m.pos[v * 3] - O[0]) / s * 28 + 40), (m.pos[v * 3 + 1] - O[1]) / s * 4);
       }
-      bg.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); bg.setAttribute('strand', new THREE.Float32BufferAttribute(sd, 3));
+      bg.setAttribute('normal', new THREE.Float32BufferAttribute(m.nrm, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); bg.setAttribute('strand', new THREE.Float32BufferAttribute(sd, 3));
       bg.setAttribute('along', new THREE.Float32BufferAttribute(al, 1)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(bu, 2));
       const bm = new THREE.Mesh(bg, mat.beard || mat.hairM || mat.hair); bm.name = 'beard'; group.add(bm);
     }
