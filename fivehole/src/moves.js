@@ -49,13 +49,16 @@ const MVP={},MVGO={},MVCS={toe:-.75,btl:-.75,deke:.55,spin:0},MVEX={toe:-1,btl:-
 const MSH={deke:u=>-1.2*ss(0,.2,u)+11.5*ss(.2,.85,u),toe:u=>2.6*ss(0,.28,u)-13.5*ss(.3,.92,u),btl:u=>7.5*ss(.1,.8,u),spin:u=>10*ss(.05,.8,u)};
 function moveShift(p,dt){const F=MSH[p.st];if(!F||p.mvFree)return;const D=MV[p.st].dur,a=clamp((p.t-dt)/D,0,1),b=clamp(p.t/D,0,1),k=(F(b)-F(a))*(p.dk||1)*(.8+p.attr.hnd*.0035),f=fwd(p);p.x+=f[1]*k;p.z-=f[0]*k}
 /* the hands are quick, not instant. What the puck is asked to do is walked there, so it never jumps across a body; after a move it stays on the side it finished and drifts back */
-function carryAt(p,dt){const pk=GM.puck,w=carryOff(p);
+function carryAt(p,dt){const pk=GM.puck,H=HND(p),w=carryOff(p);
  /* a pass into the feet: in off the skate first, then up to the blade */
  {const kA=GM.t-(p.kickT||-9);if(kA<.32){const k=1-ss(.14,.32,kA);w[0]=w[0]*(1-k)+1.2*k;w[1]=w[1]*(1-k)-1.6*k}}
- if(MSH[p.st]&&!p.mvFree)p.cs=(MVCS[p.st]||0)*(p.dk||1),p.csT=GM.t;else if(GM.t-(p.csT||-9)>.18)p.cs=(p.cs||0)*(1-Math.min(1,1.7*dt));
- if(!p.co||pk.coO!==p||p.coT===undefined||GM.t-p.coT>.1){pk.coO=p;const sy=p.yaw+spinYaw(p),s=Math.sin(sy),c=Math.cos(sy),dx=pk.x-p.x,dz=pk.z-p.z;let a=dx*s+dz*c,b=dx*c-dz*s;const l=hyp(a,b);if(l>12){a*=12/l;b*=12/l}p.co=[a,b,Math.min(pk.y||0,4)]}
- p.coT=GM.t;const r=(78+p.attr.hnd*.55)*dt,o=p.co,dx=w[0]-o[0],dy=w[1]-o[1],l=hyp(dx,dy),k=l>r?r/l:1;o[0]+=dx*k;o[1]+=dy*k;o[2]+=clamp(w[2]-o[2],-40*dt,40*dt);return[o[0],o[1],o[2]]}
-function carryOff(p){const T=p.t,s=p.dk||1;if(MVP[p.st])return MVP[p.st](p);
+ if(MSH[p.st]&&!p.mvFree)p.cs=(MVCS[p.st]||0)*(p.dk||1)*H,p.csT=GM.t;else if(GM.t-(p.csT||-9)>.18)p.cs=(p.cs||0)*(1-Math.min(1,1.7*dt));
+ if(!p.co||pk.coO!==p||p.coT===undefined||GM.t-p.coT>.1){pk.coO=p;const sy=p.yaw+spinYaw(p),s=Math.sin(sy),c=Math.cos(sy),dx=pk.x-p.x,dz=pk.z-p.z;let a=dx*s+dz*c,b=(dx*c-dz*s)*H;const l=hyp(a,b);if(l>12){a*=12/l;b*=12/l}p.co=[a,b,Math.min(pk.y||0,4)]}
+ p.coT=GM.t;const r=(78+p.attr.hnd*.55)*dt,o=p.co,dx=w[0]-o[0],dy=w[1]-o[1],l=hyp(dx,dy),k=l>r?r/l:1;o[0]+=dx*k;o[1]+=dy*k;o[2]+=clamp(w[2]-o[2],-40*dt,40*dt);return[o[0],o[1]*H,o[2]]}
+/* v0.82 which side of him the blade's on: 1 right, -1 left. Everything below here is thought out for a right-hander and turned over at the end */
+const HND=p=>p.ch&&p.ch.lh?-1:1;
+function carryOff(p){if(HND(p)>0)return carryOff0(p);const d=p.dk,s=p.sh,r=p.reach;p.dk=-(d||1);p.sh=-(s||0);p.reach=-(r||0);const o=carryOff0(p);p.dk=d;p.sh=s;p.reach=r;return o}
+function carryOff0(p){const T=p.t,s=p.dk||1;if(MVP[p.st])return MVP[p.st](p);
  switch(p.st){
   case'toe':{const u=mvU(p),a=ss(0,.26,u),e=ss(.3,.7,u),g=ss(.72,1,u);return[8.2+.8*a-6*Math.sin(e*3.14)*(1-g)-1.4*e*(1-g),LAT(s*(1.12*a*(1-e)-.8*e)),0]}            /* offered out wide on the forehand, the toe goes over it and drags it back to the feet and across, then it's pushed ahead */
   case'btl':{const u=mvU(p),k=ss(.08,.92,u);return[7.4-10*Math.sin(k*3.14),LAT(s*(.7*ss(0,.2,u)-1.5*ss(.25,.85,u))),0]}                       /* back through the skates and out the other side */

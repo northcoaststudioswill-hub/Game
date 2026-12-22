@@ -142,9 +142,19 @@ function hairHat(b,L){const hc0=L.hc||'#403020',hc=hc0,h2=shade(hc,1.3),bd=L.bea
   case'curly':for(let i=0;i<9;i++){const a=i/9*6.2832;b.sph(Math.cos(a)*3.9,7.2+(i%2),Math.sin(a)*3.9-.4,2.5,2.5,2.5,5,4,hc,h2)}b.sph(0,9,0,3.2,2.6,3.2,6,4,hc,h2);break;
   case'spike':b.sph(0,6.3,-.3,5.2,3.4,5.1,8,5,hc,h2);for(let i=0;i<6;i++){const a=i/6*6.2832;b.cyl(Math.cos(a)*2.6,8.4,Math.sin(a)*2.6,1.6,0,3.6,4,hc,h2)}b.cyl(0,8.8,0,1.8,0,4.2,4,hc,h2);break;
   case'pony':b.sph(0,6.3,-.3,5.25,3.5,5.15,8,5,hc,h2);b.sph(0,7,-5.4,1.8,1.8,1.8,5,4,hc);b.box(0,3.6,-6,1.6,5.4,1.4,hc,h2);break;
+  case'flow':b.sph(0,6.2,-.6,5.6,4.3,5.4,8,6,hc,h2);for(let i=0;i<7;i++){const a=-1.5+i*.5;b.sph(Math.sin(a)*4.9,3.4-.5*Math.cos(a),-Math.cos(a)*4.6-.4,1.9,2.7,1.9,5,4,hc,h2)}break;
+  case'mullet':b.sph(0,6.4,-.3,5.3,3.6,5.2,8,5,hc,h2);b.box(0,2.2,-4.3,7.4,7.6,2.4,hc,h2);b.box(0,-1.4,-4.7,5.8,2.4,2,hc);break;
+  case'afro':b.sph(0,7.4,-.6,7.4,6.4,7,10,7,hc,h2);break;
+  case'mohawk':for(let i=0;i<6;i++){const a=-.9+i*.42;b.box(0,6.2+Math.cos(a)*4.6,-Math.sin(a)*5,1.6,3.6,2.4,hc,h2)}break;
+  case'braids':b.sph(0,6.2,-.4,5.35,3.8,5.2,8,5,hc,h2);for(const x of[-4.4,4.4])for(let i=0;i<5;i++)b.sph(x*(1+.03*i),3.4-i*1.9,-1.6,1.15,1.15,1.15,5,4,i%2?h2:hc);break;
+  case'undercut':b.sph(0,5.7,-.4,5.1,3.2,5,8,5,shade(hc,.6));b.sph(.9,8.1,.4,4.6,2.3,4.8,8,5,hc,h2);b.box(2.2,7.4,3.9,5,1.9,2,hc,h2);break;
   case'bun':b.sph(0,6,-.6,5.5,4.4,5.3,8,5,hc,h2);b.sph(0,10.4,-1.6,2.5,2.3,2.5,6,4,hc,h2);break}
  if(hat&&L.hair&&L.hair!=='bald'){ /* hair showing under the hat */
-  if(L.hair==='bob'||L.hair==='long'){const lg=L.hair==='long';b.box(-4.5,lg?2.4:3.2,-1,1.4,lg?6.4:4.4,3,hc);b.box(4.5,lg?2.4:3.2,-1,1.4,lg?6.4:4.4,3,hc);b.box(0,lg?1.6:2.6,-3.8,8.4,lg?8:5,2.4,hc,h2);
+  if(L.hair==='mullet'){b.box(0,2.2,-4.3,7.4,7.6,2.4,hc,h2);b.box(0,-1.4,-4.7,5.8,2.4,2,hc)}
+  else if(L.hair==='braids'){for(const x of[-4.6,4.6])for(let i=0;i<5;i++)b.sph(x*(1+.03*i),3.2-i*1.9,-1.6,1.15,1.15,1.15,5,4,i%2?h2:hc)}
+  else if(L.hair==='afro'){for(let i=0;i<9;i++){const a=.35+i*.72;b.sph(Math.cos(a)*5.2,4.6,-Math.abs(Math.sin(a))*4.2-.8,2.3,2.6,2.3,5,4,hc,h2)}}
+  else if(L.hair==='flow'){for(let i=0;i<7;i++){const a=-1.5+i*.5;b.sph(Math.sin(a)*5,3.2-.5*Math.cos(a),-Math.cos(a)*4.7-.4,2,2.7,2,5,4,hc,h2)}}
+  else if(L.hair==='bob'||L.hair==='long'){const lg=L.hair==='long';b.box(-4.5,lg?2.4:3.2,-1,1.4,lg?6.4:4.4,3,hc);b.box(4.5,lg?2.4:3.2,-1,1.4,lg?6.4:4.4,3,hc);b.box(0,lg?1.6:2.6,-3.8,8.4,lg?8:5,2.4,hc,h2);
    if(hat==='crown'||hat==='band'||hat==='visor')b.sph(0,5.3,-1.1,5.35,4.2,5.2,8,6,hc,h2)} /* a crown sits on hair, not on a bare scalp with panels stuck to it */
   else if(L.hair==='pony'){b.sph(0,5.6,-5.4,1.8,1.8,1.8,5,4,hc);b.box(0,2.4,-6,1.6,5,1.4,hc,h2)}
   else if(L.hair==='comb'){b.box(-4.45,5.7,-1.5,.9,2.2,3.8,hc);b.box(4.45,5.7,-1.5,.9,2.2,3.8,hc);b.box(0,4.9,-4.1,7.4,3.4,1.5,hc)}
@@ -163,6 +173,10 @@ function hairHat(b,L){const hc0=L.hc||'#403020',hc=hc0,h2=shade(hc,1.3),bd=L.bea
   else if(a==='shades')b.box(0,4.7,4.9,7.4,1.9,.7,'#101018');
   else if(a==='beard'){b.box(0,1.9,3.5,6.6,3,2.8,bd,bd2);b.box(-4,3,2,1.4,3.6,2.6,bd);b.box(4,3,2,1.4,3.6,2.6,bd);b.box(0,2.5,5,2,.5,.3,'#6a2a28')}
   else if(a==='longbeard'){b.box(0,1.6,3.6,6.4,3.4,2.6,bd,bd2);b.box(-4,3,2,1.4,3.6,2.6,bd);b.box(4,3,2,1.4,3.6,2.6,bd);b.cyl(0,-5.4,3.9,.5,3.1,7,5,bd,bd2);b.box(0,3.3,5,3.6,.9,.7,bd2);b.box(-1.9,6.1,4.9,2.3,.8,.7,bd2);b.box(1.9,6.1,4.9,2.3,.8,.7,bd2)}
+  else if(a==='stubble'){const c=shade(L.skin||'#e8b890',.72);b.box(0,1.7,4,6,2.2,1.5,c);b.box(-4.2,2.6,2.4,.9,2.8,2.4,c);b.box(4.2,2.6,2.4,.9,2.8,2.4,c)}
+  else if(a==='goatee'){b.box(0,1,4.5,2.8,2.2,1.4,bd,bd2);b.box(0,2.95,4.85,3.6,.7,.7,bd)}
+  else if(a==='stitch'){b.box(2.6,6.9,4.35,2.4,.5,.4,'#f4f4f8');b.box(2.6,6.9,4.4,.5,1.3,.4,'#f4f4f8')}
+  else if(a==='tooth')b.box(.75,2.25,4.85,.8,.7,.3,'#14101c');
   else if(a==='kippah')b.sph(0,9.1,-1.2,3.5,1.3,3.5,8,4,'#c8ccd8','#f8f8f8');
   else if(a==='phones'){b.cyl(0,9.4,0,5.3,5.3,.9,10,'#2a2a34','#4a4a58',true);b.box(-5.3,4.6,0,1.4,3.4,3,L.pc||'#ff2e88');b.box(5.3,4.6,0,1.4,3.4,3,L.pc||'#ff2e88')}
   else if(a==='stache'){b.box(0,2.9,4.9,4.4,1.1,.9,bd);b.box(-2.2,2.3,4.8,.8,.8,.7,bd);b.box(2.2,2.3,4.8,.8,.8,.7,bd)}}}
@@ -525,7 +539,7 @@ function drawRig(M,S,f,dr){if(f.ik)_mroot.set(RN.m);const c=S.cur,sq=clamp(c.sq,
  mT(0,HIP,0);mRY(c.pt);mPush();mS(SLIM,1,SLIMZ);draw(M.pelvis,dr);mPop();
  for(const s of[-1,1]){const hx2=s<0?c.lhx:c.rhx,hz2=s<0?c.lhz:c.rhz,kn=s<0?c.lk:c.rk,hy2=s<0?c.lhy:c.rhy;
   mPush();mT(s*HIPX*w,0,0);mRZ(s*hz2);mRX(-hx2);if(hy2)mRY(s*hy2);mPush();mS(LIMBT,LEGK,LIMBT);draw(M.thigh,dr);if(f.goalie)gkGear('th',f,dr);mPop();mT(0,-THIGH,0);mRX(Math.max(0,kn));mPush();mS(LIMBT,LEGK,LIMBT);draw(M.shin,dr);if(f.goalie)gkGear('pad',f,dr);mPop();mT(0,-(SHIN-3.35),0);if(f.kit)kitSkate(f,dr);mPop()}
- mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);mPush();mS(SLIM,TY,SLIMZ);draw(M.chest,dr);if(f.kit&&!f.goalie){const K=kitF(f);if(K.dig){mPush();mT(0,2.7,-2.68);mRY(3.1416);draw(K.dig,dr);mPop()}if(K.sw)draw(K.sw,dr);if(K.scarf)draw(K.scarf,dr)}mPop();
+ mT(0,2.4,0);mRY(c.cy-c.pt);mRX(c.cx);mRZ(c.cz);mPush();mS(SLIM,TY,SLIMZ);draw(M.chest,dr);if(f.kit&&!f.goalie){const K=kitF(f);if(K.dig){mPush();if(f._m)mS(-1,1,1);mT(0,2.7,-2.68);mRY(3.1416);draw(K.dig,dr);mPop()}if(K.sw)draw(K.sw,dr);if(K.scarf)draw(K.scarf,dr)}mPop();
  if(f.ik){inv4(RN.m,_minv);m4mul(_minv,_mroot,_mq);f.ik.free=[0,0]}
  const KS=f.kit&&!f.goalie?kitF(f):null,UA=KS&&KS.ua||M.uarm,FA=KS&&KS.fa||M.farm;
  for(const s of[-1,1]){const L=s<0,tg=f.ik&&(L?f.ik.T:f.ik.B);

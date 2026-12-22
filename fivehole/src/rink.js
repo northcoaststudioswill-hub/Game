@@ -43,7 +43,7 @@ function typeOf(ch){if(!ch)return 5;if(ch.id==='me'||ch.id==='custom')return cla
  if(ch.type!==undefined)return ch._ty=ch.type;if(TYCAST[ch.id]!==undefined)return ch._ty=TYCAST[ch.id];if(!TYMEAN){TYMEAN={};const L=CH.filter(c=>c.side),n=Math.max(1,L.length);for(const k of ATTR){const m=L.reduce((s,c)=>s+chAttr(c)[k],0)/n,sd=Math.sqrt(L.reduce((s,c)=>s+(chAttr(c)[k]-m)**2,0)/n)||1;TYMEAN[k]=[m,sd]}}
  const a=chAttr(ch),z=k=>(a[k]-TYMEAN[k][0])/TYMEAN[k][1]*(k==='pas'||k==='hnd'?.7:1);let b=5,bs=-1e9;STYLES.forEach((T,i)=>{const sc=z(T[1])+z(T[2])*.6+((hashS(ch.id+'ty')>>>(i*3))&7)*.04;if(sc>bs){bs=sc;b=i}});return ch._ty=b}
 /* the look for one skater: their type, plus a little that is only theirs */
-function skStyle(ch){if(!ch)return TYAN[5];const me=ch.id==='me'||ch.id==='custom';if(ch._sy&&!me)return ch._sy;const T=TYAN[typeOf(ch)],h=hashS((ch.id||'x')+'sk'),q=n=>(((h>>>n)&15)/7.5-1);
+function skStyle(ch){if(!ch)return TYAN[5];const me=ch.id==='me'||ch.id==='custom';if(ch._sy&&!me)return ch._sy;const T=TYAN[ch.sks?ch.sks-1:typeOf(ch)]||TYAN[5],h=hashS((ch.id||'x')+'sk'),q=n=>(((h>>>n)&15)/7.5-1);
  const y={tp:T.tp*(1+.06*q(0)),sr:T.sr*(1+.07*q(4)),ln:T.ln+.035*q(8),kn:T.kn+.05*q(12),ar:T.ar*(1+.16*q(16)),rl:T.rl*(1+.15*q(20)),hd:T.hd+.04*q(24),wd:T.wd+.02*q(28),sw:T.sw||0};if(!me)ch._sy=y;return y}
 const tyAI=p=>p&&p.ch?TYAI[typeOf(p.ch)]:TYAI[5];
 const STICKS=[
@@ -119,15 +119,16 @@ const upCost=l=>60+l*55;
 /* your player: a face from the roster, or one you built */
 const CUSTOM={id:'custom',n:'ROOKIE',side:'PL',tag:'YOUR OWN',col:'#58a8f8',wpn:'stick',pow:1,spd:1,hp:100,look:null,q:["THAT ONE'S MINE."],hurt:['OW.'],per:'cheery'};
 const SKINS=['#f8dcb0','#f0c8a0','#e8b890','#d8a880','#c89068','#b07850','#8a5a3a','#6a4028'];
-const HAIRS=['buzz','comb','bob','bun','curly','spike','pony','long','bald'],HATS=['','cap','band','visor','bucket','wide','helmet','sun'];
+const HAIRS=['buzz','comb','bob','bun','curly','spike','pony','long','bald','flow','mullet','afro','mohawk','braids','undercut'],BEARDS=[['NONE',0],['STUBBLE','stubble'],['MOUSTACHE','stache'],['GOATEE','goatee'],['FULL BEARD','beard'],['PLAYOFF BEARD','longbeard']],EXTRAS=[['NONE',0],['GLASSES','glasses'],['SHADES','shades'],['TIRED EYES','bags'],['ROSY CHEEKS','blush'],['EYE BLACK','smudge'],['LASHES','lash'],['BUTTERFLY STITCH','stitch'],['MISSING TOOTH','tooth']],
+ STANCES=['EASY','LOW AND READY','STOOD UP TALL','HANDS ON KNEES','HIP OUT'],HATS=['','cap','band','visor','bucket','wide','helmet','sun'];
 const COLS=['#58a8f8','#30a898','#e84a5f','#e88020','#ffd94d','#9070d0','#f078a8','#58d078','#e8e4f5','#3a3a48','#20a0a8','#c83030','#8a78d8','#181820'];
 const HAIRC=['#403020','#1c1410','#9a5a2c','#f0e0a0','#d85828','#f0f0f0','#787878','#28e0e0','#f078a8'];
 function newLook(){return{skin:0,hair:0,hc:0,hat:1,hatc:0,top:0,bot:9,s:5,w:2,face:0}}
 const MOUTHS=['smile','grin','smirk','flat','frown'],BROWS=[undefined,'mad','up','sad'];
 function lookOf(L){L=L||newLook();const o={skin:SKINS[L.skin%SKINS.length],hair:HAIRS[L.hair%HAIRS.length],hc:HAIRC[L.hc%HAIRC.length],top:COLS[L.top%COLS.length],bot:COLS[L.bot%COLS.length],
-  s:.8+(L.s%11)*.04,w:.9+(L.w%7)*.05,mouth:MOUTHS[L.face%MOUTHS.length],acc:['stripe']};const hat=HATS[L.hat%HATS.length];if(hat){o.hat=hat;o.hatc=COLS[L.hatc%COLS.length]}
+  s:.8+(L.s%11)*.04,w:.9+(L.w%7)*.05,mouth:MOUTHS[L.face%MOUTHS.length],acc:['stripe'].concat(((BEARDS[(L.bd|0)%BEARDS.length]||[])[1])||[],((EXTRAS[(L.ex|0)%EXTRAS.length]||[])[1])||[])};const hat=HATS[L.hat%HATS.length];if(hat){o.hat=hat;o.hatc=COLS[L.hatc%COLS.length]}
  const b=BROWS[(L.face/MOUTHS.length|0)%BROWS.length];if(b)o.brow=b;return o}
-function buildCustom(id,L,name,side){const c=Object.assign({},CUSTOM,{id,n:name||'ROOKIE',side:side||'PL',look:lookOf(L)});c.col=c.look.top;c.cls='long';c.W=WCLS.long;CHX[id]=c;FM[id]=buildFighter(c);PORT[id]=null;return c}
+function buildCustom(id,L,name,side){const c=Object.assign({},CUSTOM,{id,n:name||'ROOKIE',side:side||'PL',look:lookOf(L)});c.col=c.look.top;c.lh=L&&L.lh?1:0;c.sks=L?clamp(L.sks|0,0,TYAN.length):0;c.stn=L?clamp(L.stn|0,0,STANCES.length-1):0;c.cls='long';c.W=WCLS.long;CHX[id]=c;FM[id]=buildFighter(c);PORT[id]=null;return c}
 function myCh(){if(S.ch==='custom')return CHX.me||buildCustom('me',S.look,S.name,S.side);return CHX[S.ch]||CHX.will}
 const sideCol=s=>s==='MB'?'#f0a030':'#40c8b0',sideName=s=>s==='MB'?'MISTAKE BAY':'POCKET LANTERN';
 const ROSTER=()=>CH.filter(c=>!c.cut);
@@ -223,6 +224,12 @@ function mvKeys(P,u,K,out){const n=K.length;let i=0;while(i<n&&u>K[i][0])i++;
  if(i===0){ov(P,ss(0,K[0][0],u),K[0][1]);return}
  if(i===n){ov(P,1-.75*ss(K[n-1][0],1,u),K[n-1][1]);return}
  const A=K[i-1],B=K[i],e=ss(A[0],B[0],u),Q={};for(const k in A[1])Q[k]=lerp(A[1][k],B[1][k]===undefined?P[k]:B[1][k],e);for(const k in B[1])if(Q[k]===undefined)Q[k]=lerp(P[k],B[1][k],e);ov(P,1,Q)}
+/* how you stand about */
+function stancePose(P,f,Sx,w){const n=f.ch.stn|0;if(!n||w<=.02||f.goalie)return;const b=Math.sin(Sx.t*2.1+Sx.seed);
+ if(n===1)ov(P,w,{lhx:.95,rhx:.95,lk:1.85,rk:1.85,lhz:.34,rhz:.34,rp:.22+.02*b,cx:.42,hx:-.5,ry:.12*Math.max(0,b)});
+ else if(n===2)ov(P,w,{lhx:.03,rhx:.03,lk:.06,rk:.06,lhz:.13,rhz:.13,rp:-.04,cx:-.05+.02*b,hx:.06});
+ else if(n===3)ov(P,w*(f.has?0:1),{cx:.88+.05*b,rp:.12,lhx:.75,rhx:.75,lk:1.25,rk:1.25,lhz:.24,rhz:.24,hx:-.62});
+ else ov(P,w,{rr:.09,cz:-.13,lhx:.02,lk:.05,rhx:.22,rk:.42,rhy:.5,rhz:.24,lhz:.05,hy:.18*b,hx:-.02,cx:.02})}
 function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx.seed,st=f.st||'skate',T=f.t||0;
  const sp=Sx.sp,w=clamp(sp/72,0,1),cy=Math.cos(Sx.yaw||0),sy=Math.sin(Sx.yaw||0),vf=(f.vx||0)*sy+(f.vz||0)*cy,back=vf<-10&&sp>10,
   turn=clamp((Sx.yr||0)*Math.min(sp,80)/150,-1,1),stop=Sx.stopT>0&&!Sx.stopB,boost=f.turbo?1:0,ph=Sx.ph,h=.62+.2*w+.06*boost;
@@ -284,6 +291,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
   /* v0.67 the boards are coming: sit back on the skates, knees in, turn a shoulder to the wall */
   Sx.wl=(Sx.wl||0)+((f.wall||0)-(Sx.wl||0))*Math.min(1,ADT*9);{const k=Math.abs(Sx.wl),s2=Sx.wl<0?-1:1;if(k>.03){P.rp-=.16*k;P.cx-=.1*k;P.cy+=.5*k*s2;P.lk+=.32*k;P.rk+=.32*k;P.lhx+=.18*k;P.rhx+=.18*k;P.hx-=.1*k}}}
  if(f.goalie){goaliePose(P,f,Sx,st,T); return P}
+ if(f.ch.stn&&st==='skate'&&!f.fo&&!f.land)stancePose(P,f,Sx,(1-ss(5,18,sp))*(f.has?.35:1));
  if(f.fo&&st==='skate')ov(P,1,{lhx:1.05,rhx:1.05,lk:2,rk:2,lhz:.45,rhz:.45,rp:.3,cx:.42,hx:-.5,ry:0});
  /* v0.56 tied up: lean right in, shoulders working, sticks fighting over it */
  if(f.tipS&&st==='skate'&&!f.has)ov(P,.8,{rp:.32,cx:.38,lk:1.35,rk:1.35,lhx:.55,rhx:.55,lhz:.22,rhz:.22,hx:-.25});
@@ -349,7 +357,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
   case'stag':{const k=Math.sin(clamp(T/(f.dur||.4),0,1)*3.14),fl=f.fall||-1,wb=Math.sin(T*22);
    if(fl===2||fl===-2){const sd2=fl>0?1:-1;ov(P,k,{rr:.55*sd2+.15*wb,rp:.12,cx:.1,hx:.3,lsz:sd2<0?1.6:.5,rsz:sd2>0?1.6:.5,lsx:1.1,rsx:1.1,le:.4,re:.4,lhz:sd2<0?.5:.15,rhz:sd2>0?.5:.15,lhx:.9,rhx:.9,lk:1.6,rk:1.6});break}
    ov(P,k,{rp:.34*fl,cx:-.35,hx:.4,lsx:1.9+wb*.4,lsz:.9,le:.4,rsx:1.4-wb*.4,rsz:.6,re:.5,rr:.25*wb,lhx:1.1,rhx:.3,lk:1.6,rk:.7,lhz:.4,rhz:.1,tw:.2*wb});break}
-  case'celeb':{const c=f.celly||0,b=Math.abs(Math.sin(T*9));if(c>7&&!f.hug){cellyPose(P,c,T,sd);break}
+  case'celeb':{if(f.pil){pilePose(P,f);break}const c=f.celly||0,b=Math.abs(Math.sin(T*9));if(c>7&&!f.hug){cellyPose(P,c,T,sd);break}
    /* the pile-in: arms round whoever scored, everybody bouncing */
    if(f.hug){ov(P,1,{lsx:1.55,lsz:-.4,le:1.35,rsx:1.55,rsz:-.4,re:1.35,rp:.12,cx:.25,hx:-.25,lk:.7,rk:.7,lhx:.4,rhx:.4,ry:Math.abs(Math.sin(T*7+sd))*.5,wx:1.3});break}
    if(c===1)ov(P,1,{lsx:2.3,lsz:1,le:.1,rsx:2.1,re:2.3,rsy:-.9,hx:.55,hy:-.5,cy:-.3,rp:.05,wx:1.4});
@@ -401,7 +409,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
     else if(T<1.1)ov(P,1,{lsx:1.4+.35*a,le:1+.95*a,rsx:1.4-.35*a,re:1-.95*a,cy:.5*a,rp:.4,lhx:.6,rhx:.4,lk:1,rk:.8});
     else ov(P,1-ss(1.35,1.55,T),{rsx:2.9,re:.4,lsx:2.4,le:.8,cy:-.6,rp:-.25,ry:1.6*Math.sin(clamp((T-1.1)/.3,0,1)*3.14),lk:.2,rk:.2,hx:-.4})}
    break}
-  case'stand':ov(P,1,{lhx:.06,rhx:.06,lk:.1,rk:.1,rp:0,cx:.02,hx:0,lsx:.2,le:.3,lsy:.1,rsx:.45,re:.5,wx:1});persIdle(P,f,Sx,1);break}
+  case'stand':ov(P,1,{lhx:.06,rhx:.06,lk:.1,rk:.1,rp:0,cx:.02,hx:0,lsx:.2,le:.3,lsy:.1,rsx:.45,re:.5,wx:1});persIdle(P,f,Sx,1);stancePose(P,f,Sx,1);break}
  /* v0.57 the carry stance: with the puck you are lower and over it, and the shoulders and hips turn to follow the blade
     across the body (so stickhandling and every move read from behind). Sits on top of the stride and the move poses */
  if(f.has&&!f.goalie&&!f.land&&CARRY[st]&&!f.prot){const c=Math.cos(Sx.yaw||0),s=Math.sin(Sx.yaw||0),dx=f.px-f.x,dz=f.pz-f.z,lx=c*dx-s*dz,u=clamp((lx-CL)/9,-1.2,.8),k=1-.65*(f.oh||0),mv=st!=='skate'&&st!=='reach'?.5:1;
@@ -487,7 +495,10 @@ function stickPlan(f,Sx){const st=f.st||'skate',T=f.t||0,c=Math.cos(Sx.yaw),s=Ma
 const GRIP=[-3,-4.2,4.4];
 /* v0.73 no stick in the hands for these */
 const NOSTC={11:1,12:1,14:1,15:1,18:1,19:1,20:1,21:1};
-function drawSkater(f,o){o=o||{};if(f.st==='emote'||f.st==='celeb'&&!f.hug&&NOSTC[f.celly])f.nowpn=1;const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id]||FM.will;
+/* v0.82 left-handers: the whole man drawn in a mirror, with everything that has a side to it turned over first, so every move there is works both ways */
+const LFT=['x','px','qx','vx','yaw','look','dk','hs','imS','pkdS','exD','br','wall','lean'];
+function drawLefty(f,o){const g=Object.assign({},f,{_m:1});for(const k of LFT)if(g[k])g[k]=-g[k];if(g.dk===undefined||g.dk===0)g.dk=-1;const x0=RN.fx;RN.fx=-1;mPush();mS(-1,1,1);const r=drawSkater(g,o);mPop();RN.fx=x0;f.kit=g.kit;return r}
+function drawSkater(f,o){if(f.ch.lh&&!f._m&&!f.goalie&&!FST[f.st]&&!(GM&&GM.fight))return drawLefty(f,o);o=o||{};if(f.st==='emote'||f.st==='celeb'&&!f.hug&&NOSTC[f.celly])f.nowpn=1;const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id]||FM.will;
  if(f.kit===undefined&&!o.nokit)f.kit=f.land?2:1;
  aStep(Sx,f.x,f.z,dt);
  /* turn rate and braking, for crossovers and hockey stops */
@@ -637,7 +648,7 @@ function sheet(o){const V=VEN,red=[.85,.16,.2],blue=[.2,.4,.86];
  if(!o.plain){for(const c of[[0,9.5,[1,.85,.3]],[0,7,[.12,.1,.2]],[0,3.2,[.25,.8,.7]]]){mPush();mT(0,.24-c[1]*.004,0);mS(c[1],1,c[1]);draw(MESH.disc,{c:c[2],unlit:true});mPop()}
   for(const sx of[-BLX*.6,BLX*.6])for(const sz of[-FOZ,FOZ]){mPush();mT(sx,.26,sz);mS(1.8,1,1.8);draw(MESH.disc,{c:red,unlit:true});mPop()}}}
 function rinkRest(o){const V=VEN;
- for(const s of[-1,1]){mPush();mT(s*GX,0,0);if(s<0)mRY(3.1416);draw(RK.goal);drawT(RK.net,{c:[1,1,1],a:.34,nocull:true});mPop()}
+ for(const s of[-1,1]){mPush();mT(s*GX,0,0);if(s<0)mRY(3.1416);draw(RK.goal);netDraw(s);mPop()}
  if(V.glass)drawT(RK.glass,{c:[.8,.92,1],a:.13});
  if(V.crowd){const j=o.cheer?Math.abs(Math.sin(time*11))*1.6:0,j2=o.cheer?Math.abs(Math.sin(time*11+1))*1.6:0,ex=RX+(V.crowd>1?30:40);
   mPush();mT(0,j,-RZ-24);draw(RK.crowdA);mPop();mPush();mT(0,j,RZ+24);mRY(3.1416);draw(RK.crowdB);mPop();

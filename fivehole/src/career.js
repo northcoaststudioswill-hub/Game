@@ -37,12 +37,12 @@ function mpName(m){let b='',bs=0;for(const[t,o,s,n]of MPNAMES){if(t!==null&&t!==
 function mpCard(m,now,x,y,w){const c=mpCaps(m),a=now||mpStart(m),h=20+ATTR.length*11;panel(x,y,w,h,'rgba(20,14,34,.93)','#7de3ff');fitText(mpName(m),x+6,y+4,1,w-12,'#ffd94d');
  ATTR.forEach((k,i)=>{const yy=y+16+i*11,bx=x+56,bw=w-56-44;text(ATTRN[k],x+6,yy,1,m.sig===k?'#ffd94d':'#d8d4e6',null);r('#2a2040',bx,yy+1,bw,5);r('#46618a',bx,yy+1,Math.max(1,bw*(c[k]-40)/59),5);r('#7de3ff',bx,yy+1,Math.max(1,bw*(Math.min(a[k],c[k])-40)/59),5);
   fitText(a[k]+' / '+c[k],x+w-5,yy,1,40,'#ffffff','right')});return h}
-const mpCardAt=(m,now)=>(x,y,W,H)=>{if(portrait)mpCard(m,now&&now(),Math.max(6,VW/2-120),8,Math.min(VW-12,240));else mpCard(m,now&&now(),8,VH-94,Math.min(210,VW-W-24))};
+const mpCardAt=(m,now)=>(x,y,W,H)=>{if(SHOW){const q=MENUS[MENUS.length-1],r=q&&rowsOf(q)[q.sel];SHOW.sk=!!r&&r.t==='SKATES LIKE'}if(portrait)mpCard(m,now&&now(),Math.max(6,VW/2-120),8,Math.min(VW-12,240));else mpCard(m,now&&now(),8,VH-94,Math.min(210,VW-W-24))};
 
 /* ---- the builder: body, game, points ---- */
 function creator(){const re0=!!S.ch,m=S.mp&&S.mp.t0?JSON.parse(JSON.stringify(S.mp)):{t0:1,t:S.style|0,h:72,w:0,sig:STYLES[S.style|0][1],org:'hill',pts:{}},L=Object.assign(newLook(),S.look||{});let side=S.side;
  if(!S.mp&&S.look)m.h=clamp(Math.round(60+(L.s%11)*2),MPH[0],MPH[1]);if(!S.mp&&S.look)m.w=clamp((L.w%7)-3,-3,3);
- const re=()=>{L.s=(m.h-60)/2;L.w=m.w+3;buildCustom('me',L,S.name,side)},cyc=(k,n)=>d=>{L[k]=(L[k]+d+n)%n;re()},nm=k=>()=>String(L[k]+1);re();
+ const re=()=>{L.s=(m.h-60)/2;L.w=m.w+3;buildCustom('me',L,S.name,side)},cyc=(k,n)=>d=>{L[k]=(L[k]+d+n)%n;re()},cyc0=(k,n)=>d=>{L[k]=((L[k]|0)+(d||1)+n)%n;re()},nm=k=>()=>String(L[k]+1);re();
  const pers0=S.pers;const open=()=>{SHOW={id:'me',t:0}},quit=()=>{if(S.look)buildCustom('me',S.look,S.name,S.side);SHOW=null},keep=o=>openMenu(Object.assign({low:true,card:mpCardAt(m)},o));
  const step1=()=>{open();keep({title:'1 OF 3 · THE BODY',sub:'What they see coming.',card:null,onClose:()=>{if(!step1.go)quit();step1.go=0},rows:()=>[
   {t:'NAME',r:S.name||'ROOKIE',on:()=>askName(re)},{t:'SIDE',r:sideName(side),adj:1,on:()=>{side=side==='PL'?'MB':'PL';re()},d:'Who you skate for. The other side is who you play.'},
@@ -50,11 +50,14 @@ function creator(){const re0=!!S.ch,m=S.mp&&S.mp.t0?JSON.parse(JSON.stringify(S.
   {t:'WEIGHT',r:fmtW(m.h,m.w),adj:1,on:d=>{m.w=clamp(m.w+(d||1),-3,3);re()},d:'Heavy: harder to move, harder to miss. Light: quicker, and it lasts longer.'},
   {t:'SKIN',r:nm('skin'),adj:1,on:cyc('skin',SKINS.length)},{t:'HAIR',r:HAIRS[L.hair].toUpperCase(),adj:1,on:cyc('hair',HAIRS.length)},{t:'HAIR COLOUR',r:nm('hc'),adj:1,on:cyc('hc',HAIRC.length)},
   {t:'HAT',r:(HATS[L.hat]||'NONE').toUpperCase(),adj:1,on:cyc('hat',HATS.length)},{t:'HAT COLOUR',r:nm('hatc'),adj:1,on:cyc('hatc',COLS.length)},{t:'JERSEY',r:nm('top'),adj:1,on:cyc('top',COLS.length)},{t:'PANTS',r:nm('bot'),adj:1,on:cyc('bot',COLS.length)},
-  {t:'FACE',r:nm('face'),adj:1,on:cyc('face',MOUTHS.length*BROWS.length)},{t:'NEXT: THE GAME',col:'#58d078',on:step2}]})};
+  {t:'FACE',r:nm('face'),adj:1,on:cyc('face',MOUTHS.length*BROWS.length)},{t:'BEARD',r:BEARDS[L.bd|0][0],adj:1,on:cyc0('bd',BEARDS.length)},{t:'EXTRAS',r:EXTRAS[L.ex|0][0],adj:1,on:cyc0('ex',EXTRAS.length)},{t:'NEXT: THE GAME',col:'#58d078',on:step2}]})};
  const step2=()=>keep({title:'2 OF 3 · THE GAME',sub:()=>mpName(m),rows:()=>{const o=ORGX[m.org];return[
   {t:'TYPE',r:STYLES[m.t][0],adj:1,on:d=>{const was=STYLES[m.t][1];m.t=(m.t+(d||1)+STYLES.length)%STYLES.length;if(m.sig===was)m.sig=STYLES[m.t][1]},d:MPTAG[m.t]+' Sets your ceilings, how you skate and how you carry it.'},
   {t:'SIGNATURE',r:ATTRN[m.sig],adj:1,on:d=>{m.sig=ATTR[(ATTR.indexOf(m.sig)+(d||1)+6)%6]},d:'The one thing they warn each other about. +4 ceiling, +3 from day one.'},
   {t:'FROM',r:o.n,adj:1,on:d=>{m.org=ORGS[(ORGS.indexOf(o)+(d||1)+ORGS.length)%ORGS.length].id},d:o.d+' '+o.perk},
+  {t:'SHOOTS',r:L.lh?'LEFT':'RIGHT',adj:1,on:()=>{L.lh=L.lh?0:1;re()},d:'Which side the blade is on. Every move works both ways: a leftie is a mirror of a rightie.'},
+  {t:'SKATES LIKE',r:L.sks?STYLES[L.sks-1][0]:'THEIR TYPE',adj:1,on:cyc0('sks',STYLES.length+1),d:'The stride, the lean, the arms. It changes how you look out there, not how good you are.'},
+  {t:'STANDS',r:STANCES[L.stn|0],adj:1,on:cyc0('stn',STANCES.length),d:'What you do when nothing is happening.'},
   {t:'PERSONALITY',r:S.pers&&PERSNX[S.pers]?PERSNX[S.pers].n:'NONE',adj:1,on:d=>{const P=[null].concat(PERSN.map(q=>q.id));S.pers=P[(Math.max(0,P.indexOf(S.pers||null))+(d||1)+P.length)%P.length]},d:S.pers&&PERSNX[S.pers]?PERSNX[S.pers].d:'Just skate. You can change this any time in the locker room.'},
   {t:'NEXT: YOUR POINTS',col:'#58d078',on:step3}]}});
  const finish=()=>{const first=!re0,had=!!(S.mp&&S.mp.t0),was=S.mp&&S.mp.org;S.mp=m;S.style=m.t;S.side=side;S.look=L;S.ch='custom';if(!S.name)S.name='ROOKIE';if(m.org==='neph'&&!S.nephew){S.nephew=1;S.hc+=400;toast('UNCLE GLENN SENT 400 HC','#58d078')}re();save();step1.go=1;SHOW=null;closeAll();
@@ -149,3 +152,6 @@ function msgS(){if(!Array.isArray(S.msg))S.msg=[];return S.msg}
 function msgCheck(){const M=msgS(),n0=M.length;let who=null;for(const q of MSGS)if(!M.some(e=>e[0]===q.id)&&q.ok()){M.push([q.id,0]);who=q.who;if(M.length-n0>=2)break}if(M.length>n0){save();toast('TEXT FROM '+CHX[who].n+(M.length-n0>1?' AND '+(M.length-n0-1)+' MORE':''),'#9ff5ff')}}
 const msgNew=()=>msgS().filter(e=>!e[1]).length;
 function msgMenu(){openMenu({title:'MESSAGES',sub:()=>msgS().length?msgNew()+' NEW':'NOBODY HAS YOUR NUMBER YET',rows:()=>msgS().length?msgS().slice().reverse().map(e=>{const q=MSGS.find(m=>m.id===e[0]);return q?{t:CHX[q.who].n,col:e[1]?undefined:'#ffd94d',r:e[1]?'':'NEW',d:e[1]?q.s:'Press to read it.',on:()=>{if(!e[1]&&q.hc){S.hc+=q.hc;toast('+'+q.hc+' HC','#58d078')}e[1]=1;save();infoMenu(CHX[q.who].n,wrapPx(q.s,Math.min(VW-12,330)-34,2).map(s=>[s,'','#ffffff']).concat(q.hc?[['','+'+q.hc+' HC','#58d078']]:[]))}}:{sep:1}}):[{t:'PLAY A GAME',d:'They will hear about it.',on:closeMenu}]})}
+
+/* who in the cast shoots left */
+for(const id of['erin','corbin','bottie','june','desmond','mort','ruby','ranger','nexx','trish','hank','cache'])if(CHX[id])CHX[id].lh=1;

@@ -160,7 +160,7 @@ function setCam(eye,tgt,fov){const p=m4persp(fov,RN.asp,4,1400),v=m4look(eye,tgt
  RN.right=[v[0],v[4],v[8]];RN.up=[v[1],v[5],v[9]];RN.fwd=[-v[2],-v[6],-v[10]]}
 /* trails: double-sided additive ribbons, rebuilt every frame into one buffer */
 let ribBuf=null;
-function ribbon(a,b,c,d,ca,cb,cc,cd){if(RN.mir)return;const V=RN.rib,P=(q,col)=>V.push(q[0],q[1],q[2],0,1,0,col[0],col[1],col[2],0,0);P(a,ca);P(b,cb);P(c,cc);P(a,ca);P(c,cc);P(d,cd)}
+function ribbon(a,b,c,d,ca,cb,cc,cd){if(RN.mir)return;const V=RN.rib,mx=RN.fx<0?-1:1,P=(q,col)=>V.push(q[0]*mx,q[1],q[2],0,1,0,col[0],col[1],col[2],0,0);P(a,ca);P(b,cb);P(c,cc);P(a,ca);P(c,cc);P(d,cd)}
 function drawRibbons(){if(!RN.rib.length)return;if(!ribBuf)ribBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,ribBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(RN.rib),gl.DYNAMIC_DRAW);
  gl.vertexAttribPointer(0,3,gl.FLOAT,false,44,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,44,12);gl.vertexAttribPointer(2,3,gl.FLOAT,false,44,24);gl.vertexAttribPointer(3,2,gl.FLOAT,false,44,36);curMesh=null;
  mId();gl.uniformMatrix4fv(U.uM,false,RN.m);gl.uniform3f(U.uTint,1,1,1);gl.uniform3f(U.uAdd,0,0,0);gl.uniform1f(U.uLit,0);gl.uniform1f(U.uGold,0);gl.uniform1f(U.uA,1);gl.uniform1f(U.uIce,0);if(curTex!==texWhite){gl.bindTexture(gl.TEXTURE_2D,texWhite);curTex=texWhite}
@@ -173,6 +173,7 @@ let curMesh=null;
 function _issue(mesh,M,o){
  if(curMesh!==mesh){gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buf);gl.vertexAttribPointer(0,3,gl.FLOAT,false,44,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,44,12);
   gl.vertexAttribPointer(2,3,gl.FLOAT,false,44,24);gl.vertexAttribPointer(3,2,gl.FLOAT,false,44,36);curMesh=mesh}
+ /* v0.82 a mirrored body (a left-hander) is wound the other way */const neg=M[0]*(M[5]*M[10]-M[6]*M[9])-M[4]*(M[1]*M[10]-M[2]*M[9])+M[8]*(M[1]*M[6]-M[2]*M[5])<0;if(neg!==RN.ng){RN.ng=neg;gl.cullFace(neg?gl.FRONT:gl.BACK)}
  gl.uniformMatrix4fv(U.uM,false,M);
  const c=o&&o.c||WHITE,f=o&&o.add||0;gl.uniform3f(U.uTint,c[0],c[1],c[2]);
  if(typeof f==='number')gl.uniform3f(U.uAdd,f,f,f);else gl.uniform3f(U.uAdd,f[0],f[1],f[2]);
@@ -202,7 +203,7 @@ function iceAndReflections(iceFn,fn,k,col){gl.enable(gl.STENCIL_TEST);gl.stencil
  gl.clear(gl.DEPTH_BUFFER_BIT);gl.colorMask(false,false,false,false);RN.mir=3;iceFn();RN.mir=0;gl.colorMask(true,true,true,true)}
 /* camera-facing sprite quad (needs MESH.quad from models.js) */
 const _bb=m4();
-function sprite(x,y,z,s,c,a,glow,sy){if(RN.mir)return;const r=RN.right,u=RN.up,f=RN.fwd,h=sy||s;
+function sprite(x,y,z,s,c,a,glow,sy){if(RN.mir)return;if(RN.fx<0)x=-x;const r=RN.right,u=RN.up,f=RN.fwd,h=sy||s;
  _bb.set([r[0]*s,r[1]*s,r[2]*s,0,u[0]*h,u[1]*h,u[2]*h,0,-f[0],-f[1],-f[2],0,x,y,z,1]);
  RN.tq.push({mesh:MESH.quad,M:new Float32Array(_bb),o:{c:c,a:a===undefined?1:a,unlit:true,glow:!!glow,nocull:true,tex:TEXGLOW}})}
 /* world -> HUD (virtual) coordinates */

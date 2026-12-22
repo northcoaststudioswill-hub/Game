@@ -2343,3 +2343,8 @@ Masks: THE CAGE BUCKET, LANTERN MASK, BAY MASK, STITCHES, THE GOLDEN PERCH, NIGH
 
 What they say before and after, and every text message, is in `src/career.js`. If you are one of them, somebody fills in.
 Titles: HAS A RINK, HOLDS THE COAST.
+
+
+## Who shoots left (v0.82)
+
+ERIN, CORBIN, LIL BOTTIE, JUNE, DESMOND, MORT, RUBY, RANGER, NEXX, TRISH, HANK, LIL CACHE. Everybody else is a rightie.

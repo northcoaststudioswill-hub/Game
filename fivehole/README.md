@@ -10,6 +10,17 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.82 — goals worth scoring, and left-handers
+
+- **The net** (`src/party.js`) is string now, and it gives where the puck hits it. The puck stays in the net after a goal (it could bounce back out).
+- **It's your goal, skate it off**: the left stick goes where you like while you celebrate, SHOOT goes to the next celly you own, and if you hit the glass at speed you jump into it.
+- **The last one**: everybody piles on whoever scored it, and the camera goes in for it. The man over the boards jumps for goals, and your keeper puts his glove up.
+- **Replays**: four seats (the boards, behind the net, the slot, the roof), a different one each time. It slows right down as the puck goes in.
+- **Left-handers**: SHOOTS LEFT in the builder. The whole man and every move are turned over. Twelve of the cast shoot left.
+- **More body and style**: six more heads of hair (flow, mullet, afro, mohawk, braids, undercut), five beards, eight extras, SKATES LIKE (any type's stride, whatever type you are) and STANDS (five ways of waiting about).
+
+Probe `r82`.
+
 ## v0.81 — a skater of your own, seven crews, and a real stride
 
 The wrap around the game now works the way GOT NEXT and ON TWO do it.

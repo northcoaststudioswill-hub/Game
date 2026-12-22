@@ -1,0 +1,26 @@
+/* v0.82: left-handers (puck side, moves, drawing), looks and stances, the net, the puck staying in it, skating a goal off, the glass, replay seats, the pile */
+const {chromium}=require('playwright');const GAME=process.env.GAME||'file:///home/user/Game/fivehole/index.html';
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:480,height:300}});const e=[];p.on('pageerror',x=>e.push(x.message));await p.goto(GAME);await p.waitForFunction(()=>window.__fh&&__fh.pick);await p.waitForTimeout(300);
+const r=await p.evaluate(()=>{const out=[],ok=(n,v,x)=>out.push((v?'ok ':'BAD ')+n+(v||x===undefined?'':' '+JSON.stringify(x)));requestAnimationFrame=()=>0;sfx=function(){};S=newSave();S.life={games:9};S.set.gfx=1;const draw1=()=>{fxBegin();drawMatch();fxEnd()};
+ const start=(who,o)=>{closeAll();__fh.pick(who);startGame(Object.assign({mode:'s3',tier:3,mates:['marcus','derek'],bet:0,boost:-1},o));const G=GM;let n=0;while(G.phase!=='live'&&n++<900)matchStep(DT);G.foW=0;G.tie=null;/* the draw is over: or it takes the puck back */G.clock=999;return G};
+ /* hands */
+ const side=(who,st,dk)=>{const G=start(who),y=G.P[G.you],k=G.puck,d=tdir(0);for(const q of G.P)if(q!==y){q.x=-d*160;q.z=80}aiStep=q=>{q.in.mx=q.in.mz=0};localInput=q=>{q.in.mx=d;q.in.mz=0};y.x=-d*60;y.z=0;y.yaw=d*1.57;y.vx=d*50;y.vz=0;y.st='skate';Object.assign(k,{own:y,gown:null,x:y.x+d*7,z:0,y:0});y.co=null;for(let i=0;i<30;i++)matchStep(DT);if(st)startMove(y,st,dk);const L=[];let own=0;for(let i=0;i<34;i++){matchStep(DT);const f=fwd(y);L.push((k.x-y.x)*f[1]-(k.z-y.z)*f[0]);if(k.own===y)own++}return{L,own}};
+ const al=aiStep,li=localInput;const R=side('will'),L=side('corbin');ok('a right-hander has it on the right, a left-hander on the left',R.L[33]>2&&L.L[33]<-2,[R.L[33],L.L[33]]);
+ let bad=[];for(const m of['deke','toe','btl','spin','kick','fors'])for(const dk of[1,-1]){const q=side('corbin',m,dk);if(q.own<30||q.L.some(v=>!isFinite(v)||Math.abs(v)>16))bad.push([m,dk,q.own])}ok('every move works left-handed',!bad.length,bad);
+ const a=side('will','deke',1).L,c=side('corbin','deke',-1).L;ok('and is the mirror of the right-handed one',a.every((v,i)=>Math.abs(v+c[i])<2.5),[a.slice(0,34).map(v=>v.toFixed(1)),c.map(v=>v.toFixed(1))]);
+ aiStep=al;localInput=li;
+ /* looks */
+ let lb=0;for(let i=0;i<HAIRS.length;i++)for(const hat of[0,1]){const l=Object.assign(newLook(),{hair:i,hat,bd:i%BEARDS.length,ex:i%EXTRAS.length,lh:i%2,sks:i%9,stn:i%5});try{const q=buildCustom('t1',l,'T','PL');drawSkater({id:'t1',ch:skCh(q,'st0'),x:0,z:0,yaw:0,st:i%2?'stand':'skate',t:1,spd:0});if(!!q.lh!==!!(i%2)||q.stn!==i%5)lb++}catch(x){lb++;out.push('BAD look '+i+' '+x.message)}}ok('every head of hair, beard, extra and stance draws',!lb,lb);
+ const old=netCh({c:'custom',L:newLook(),n:'X',sd:'PL'},'np9');ok('a card from an older version still works',old&&!old.lh&&!old.stn);
+ /* a goal */
+ const goalNow=(G,sc)=>{const y=G.P[G.you],k=G.puck,d=tdir(0);G.score=sc||G.score;const sg=stepGoalie;stepGoalie=()=>{};G.G[1].z=40;y.x=d*(GX-60);y.z=0;y.st='skate';loose(d*230,-10,y,y);k.x=d*(GX-30);k.z=-2;k.y=4;k.hot=true;k.shooter=k.last=y;k.lastTeam=0;let n=0;while(G.phase==='live'&&n++<120)matchStep(DT);stepGoalie=sg;return d};
+ let G=start('will'),y=G.P[G.you];S.owned.push('ce3');let d=goalNow(G);ok('it goes in',G.phase==='goal'&&G.scorer===y,G.phase);ok('the net gives',!!NETB[d]);draw1();ok('and is drawn giving',!!NSTR[d]);let inn=1;for(let i=0;i<60;i++){matchStep(DT);const k=G.puck;if(!(k.x*d>GX&&k.x*d<GX+GD+1&&Math.abs(k.z)<GW))inn=0}ok('the puck stays in it',inn,[G.puck.x,G.puck.z]);
+ G=start('will');y=G.P[G.you];d=goalNow(G);const sw=stickWorld;stickWorld=()=>[0,-1];let lp=0,cz=y.z;const c0=y.celly;for(let i=0;i<160&&G.phase==='goal';i++){if(i===30){IN.pr.b=true}matchStep(DT);IN.pr.b=false;lp=Math.max(lp,hopY(y))}ok('you skate it off, into the glass',y.z<cz-40&&lp>4,[y.z,cz,lp]);ok('SHOOT changes the celly',y.celly!==c0);stickWorld=sw;
+ /* replay */
+ let an={};for(let i=0;i<8;i++){G=start('will');d=goalNow(G);G.lastKind='goal';let n=0;while(G.phase==='goal'&&n++<400)matchStep(DT);if(G.phase!=='replay'){an.none=1;continue}an[G.rp.ang]=1;ok('replay '+i+' finds the line',G.rp.ix>0||G.rp.f.length<20);delete NETB[d];let hit=0,m=0,slow=9;while(G.phase==='replay'&&m++<900){slow=Math.min(slow,rpRate(G.rp));matchStep(DT);if(NETB[d])hit=1;if(m%40===0)draw1()}if(!hit||slow>.3||m>880)ok('replay '+i+' slows down, hits the net and ends',0,[hit,slow,m])}ok('more than one seat',Object.keys(an).length>=3,an);
+ /* the last one */
+ G=start('will');d=goalNow(G,[4,1]);let n=0;while(G.phase!=='over'&&n++<2000){if(G.phase==='replay')rpEnd();else matchStep(DT)}for(let i=0;i<110;i++)matchStep(DT);const W=G.P.filter(q=>q.team===0);ok('everybody piles on',G.phase==='over'&&W.every(q=>q.pil)&&W.filter(q=>q.pilY>0).length===2,W.map(q=>[q.st,q.pil]));draw1();
+ while(!G.done&&n++<9000){if(G.phase==='replay')rpEnd();matchStep(DT)}ok('and it still gets to the results',G.done&&SCR==='results',[G.phase,SCR]);
+ G=start('will');ok('nobody starts the next one in a heap',G.P.every(q=>!q.pil));
+ return out});
+console.log(r.join('\n'));console.log(e.length||r.some(x=>x.startsWith('BAD'))?'FAIL '+e.join('|'):'PASS no errors');await b.close()})();
