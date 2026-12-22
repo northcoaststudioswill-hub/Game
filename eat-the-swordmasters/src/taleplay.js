@@ -78,11 +78,19 @@ export class Story {
     this.save();
     return false;
   }
+  // for the tests, and for whoever builds upstairs
+  pageOf(id, c = this.facts()) {
+    return T.page(this.t, { id }, c);
+  }
+  above(on) {
+    T.ABOVE.here = () => on;
+  }
   tell(q, L, c, on) {
     const s = this.c,
       ch = T.CH[q.id];
     s.A.music('chapter', 0);
-    s.A.sting(q.what === 'shut' ? 'shut' : 'turn');
+    s.A.play('page');
+    s.A.sting(q.id === 'after' ? 'through' : q.what === 'shut' ? 'shut' : 'turn');
     s.stage.start('tale', { pics: L.map((l) => l[0]), home: c.home, scarf: c.road.done, ch: q.id });
     s.cards(
       L.map((l) => l[1]),
@@ -127,6 +135,7 @@ export class Story {
     const S = this.S,
       w = S.things.find((k) => k.id === 'sand');
     this.q = T.read(this.t, this.facts());
+    this.c.A.play('scratch');
     this.c.A.sting('sand');
     this.aside(this.q.lines, w.x, w.z);
   }
@@ -188,7 +197,12 @@ export class Story {
     this.pell = { A, q };
     q.new = () => this.has('pell') || nu();
     q.use = () => this.talk('pell') || use();
-    q.desc = () => (P.of(this.t, 'pell').st === 'asked' && P.partOf(this.t, 'pell').do.cuts ? 'Has its eyes shut' : P.endOf(this.t, 'pell') === 'back' ? 'Will be ready when you are' : 'Is not passing');
+    const eyes = () => P.of(this.t, 'pell').st === 'asked' && !!P.partOf(this.t, 'pell').do.cuts,
+      verb = q.verb;
+    // while its eyes are shut there is nothing to press but the sword
+    q.verb = () => (eyes() ? '' : verb());
+    q.desc = () =>
+      eyes() ? 'Has its eyes shut. Make the cut, three times' : P.endOf(this.t, 'pell') === 'back' ? 'Will be ready when you are' : P.endOf(this.t, 'pell') === 'keep' ? 'Is minding the place' : 'Is not passing';
     if (P.endOf(this.t, 'pell') === 'keep') Sh.keeper(S, q.x, q.z);
   } // prettier-ignore
   has(k) {
@@ -390,7 +404,7 @@ export class Story {
           g.name.replace(/^An? /, '').replace(/^./, (s) => s.toUpperCase()),
           g.line,
         );
-        c.A.play(g.fetch ? 'found' : 'ok');
+        c.A.play(g.fetch ? 'found' : 'leave');
       }, 3000);
       if (!g.fetch) this.gift = Sh.edge(c.scene, 'parcel', A, cx, 1);
     }

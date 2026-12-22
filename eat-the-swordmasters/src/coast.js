@@ -711,7 +711,7 @@ export class Coast {
     c.wipe(() => {
       c.wipeRigs();
       c.sim.clearField();
-      c.A.music('shore', 0);
+      c.A.music('ending_tide', 0);
       c.stage.start('andback', { went, spared });
       c.cards(text, () => {
         c.mode('end');

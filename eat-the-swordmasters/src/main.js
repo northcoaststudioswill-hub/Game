@@ -1917,7 +1917,7 @@ function ending(ate) {
   store.set({ run: null, ends: got });
   A.sting(id);
   wipe(() => {
-    A.music(id === 'school' ? 'shore' : 'tide', 0);
+    A.music('ending_' + id, 0);
     wipeRigs();
     sim.clearField();
     const T = depths.won(R0, id, endText(id, E));
@@ -2043,7 +2043,7 @@ function title() {
     );
   diffUI();
   show('title', s.run ? '#b-cont' : '#b-new');
-  A.music('tide', 0);
+  A.music('title', 0);
   $('hud').classList.remove('on');
 }
 
@@ -2265,7 +2265,7 @@ function onEvent(v) {
         hv = c.heavy,
         r = Fg.reach(p, c),
         bc = { stub: 0xe8ffd0, drowned: 0x7de3ff, needle: 0xffd9a0, penance: 0xff9a5c, pair: 0xff9ad0, wick: 0xffd23d }[p.blade];
-      A.play('swing', { n: hv ? 2 : p.combo % 2, w: p.blade });
+      A.play('swing', { n: hv ? 2 : p.combo % 2, w: p.blade, pre: c.pre });
       you.kick(hv ? 3 : 1.5);
       later(() => {
         if (p.st !== 'atk' && p.st !== 'free') return;
@@ -2291,7 +2291,7 @@ function onEvent(v) {
     }
     case 'hit': {
       const hv = v.how === 'heavy' || v.how === 'tech';
-      A.play(hv ? 'heavy' : 'hit', { k: e.k });
+      A.play(hv ? 'heavy' : 'hit', { k: e.k, w: p.blade, n: p.combo % 2 });
       fx.burst(v.x, 1.0, v.z, hv ? 16 : 8, v.a, 1.5, hv ? 10 : 7, col, { spl: 1, s: hv ? 0.15 : 0.1, up: 4 });
       {
         const ro = e.r + 0.15,
@@ -2443,7 +2443,7 @@ function onEvent(v) {
       A.play('eat');
       break;
     case 'bite':
-      A.play('bite');
+      A.play('bite', { k: e && e.k });
       fx.burst(e.x, 1.1, e.z, 30, p.a, 4, 8, col, { spl: 1, s: 0.17, up: 6 });
       sh(0.5);
       you.kick(6);
@@ -3430,6 +3430,7 @@ function step(dt, rest = false) {
   pay.after();
   if (++hudT % 2 === 0) tickHud();
   X.frame(paused ? 0 : dt, sim, proj);
+  if (mode === 'fight' && !paused) A.follow(sim, dt);
   A.tick();
   I.clear();
 }
@@ -3745,6 +3746,8 @@ window.__ets = {
   coast,
   kid,
   story,
+  // for tests: another day
+  unfoldTick: () => unfold.tick('homes'),
   home,
   larder,
   pickBlade,

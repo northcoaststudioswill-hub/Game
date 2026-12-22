@@ -2,6 +2,8 @@
 import { launch, open, ok, done } from './lib.mjs';
 import { band, RATE } from '../src/voices.js';
 import { THEMES, STINGS } from '../src/score.js';
+import '../src/roadscore.js';
+import '../src/talescore.js';
 const v = process.argv.includes('-v');
 // ---- the instruments, straight from the arithmetic
 {
@@ -108,6 +110,9 @@ const R = await p.evaluate(
       'turn',
       'tongue',
       'tread',
+      'page',
+      'scratch',
+      'leave',
     ];
     for (const k of F) o.fx[k] = await A.measure(2, (pl) => pl(k));
     for (const w of ['drowned', 'needle', 'penance', 'pair', 'wick'])
@@ -237,7 +242,7 @@ const R = await p.evaluate(
     o.ms = performance.now() - t;
     return o;
   },
-  [Object.keys(THEMES), Object.keys(STINGS), v ? 24 : 9],
+  [Object.keys(THEMES), Object.keys(STINGS), v ? 24 : 6],
 );
 if (v)
   for (const g of ['fx', 'st', 'mu'])

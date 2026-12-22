@@ -89,10 +89,7 @@ export const PAGES = {
 // ---------------------------------------------------------------- the sand: [what is written, what it means]. Eighteen letters a line, two lines
 const FLOORS_LEFT = (T) => [0, 1, 2, 3].filter((f) => !T.trace[f]);
 export const SAND = {
-  cont: (c) =>
-    c.run.road
-      ? [['GO ON'], 'You were part of the way along the coast. The raft is still packed.']
-      : [['GO ON'], `You had got as far as ${floor(c.run.floor)}. It has kept your place.`],
+  cont: () => [['GO ON'], 'You were part of the way along the coast. The raft is still packed.'],
   up: () => [['UP'], 'That is all it says. The stair is right there.'],
   ask: (c, T) => {
     const f = FLOORS_LEFT(T)[0] ?? 0;
@@ -123,6 +120,17 @@ export const SAND = {
   f_sit: (c) => [['SIT DOWN'], `There is nothing that needs doing. ${MASTERS[c.home[c.homes % c.home.length]].name} is in.`],
   f_none: () => [['HELLO'], 'There is nothing that needs doing. The stair is there if you want it.'],
 }; // prettier-ignore
+
+// with a hunt half done: where it is, and then the same thing in fewer words
+export const HALF = {
+  at: (c) => `You had got as far as ${floor(c.run.floor)}. It has kept your place.`,
+  ask: ' Ask whoever is there.',
+  top: ' Then all the way up.',
+  listen: ' Stop for the pools.',
+  grow: ' Take your student.',
+  again: '',
+  door: ' Then the door.',
+};
 
 // ---------------------------------------------------------------- for somebody who keeps being sent home by the same thing
 export const HELP = {

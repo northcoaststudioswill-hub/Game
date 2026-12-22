@@ -2,6 +2,9 @@
 import { STEPS, blank, mend, has, next, beat } from '../src/unfold.js';
 import { offers, room } from '../src/run.js';
 import { launch, open, ok, done } from './lib.mjs';
+// the pages of the story, in some order they could be waiting in (tale.js decides; test/tale.mjs walks it)
+const PG = ['student', 'chair', 'water', 'raft', 'step', 'kid', 'night', 'door', 'after', 'after2'],
+  waiting = (p, ended) => PG.find((k, i) => !has(p, 't_' + k) && p.homes > 1 && (i < 2 || ended));
 // somebody plays: how far they get each hunt, and what opens when
 function live(p, hunts, floors, won) {
   const log = [];
@@ -22,7 +25,7 @@ function live(p, hunts, floors, won) {
       }
     if (won(h)) ended = true;
     p.homes++;
-    const id = next(p, 'home', { ended });
+    const id = next(p, 'home', { ended, tale: waiting(p, ended) });
     if (id) log.push({ h, home: 1, id, b: beat(p) });
   }
   return log;
@@ -31,11 +34,11 @@ function live(p, hunts, floors, won) {
   const p = blank(),
     L = live(
       p,
-      15,
+      26,
       () => 4,
       (h) => h > 1,
     ),
-    by = (h) => L.filter((q) => q.h === h).length;
+    by = (h) => L.filter((q) => q.h === h && q.id !== 't_sand').length; // one word in the sand is not something to learn
   ok('one new idea a beat, never two', new Set(L.map((q) => q.b)).size === L.length);
   ok('nothing new in the first room, and seven at most in the first hunt', !L.some((q) => q.b < 2) && by(0) <= 7, by(0));
   ok(
@@ -75,6 +78,7 @@ function live(p, hunts, floors, won) {
   STEPS.push({ id: 'x1', at: 'home', since: 2, when: () => true }, { id: 'x2', at: 'home', since: 2, when: () => true });
   ok('but what is new to everybody is new to them', !has(p, 'x1') && !has(p, 'x2'));
   p.homes++;
+  p.open.t_sand = 1;
   const a = next(p, 'home', {}),
     b = next(p, 'home', {});
   p.homes++;

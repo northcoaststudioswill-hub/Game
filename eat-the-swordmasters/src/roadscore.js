@@ -5,7 +5,7 @@ import { THEMES, STINGS } from './score.js';
 Object.assign(THEMES, {
   // the map. Five to a bar, because nobody walks evenly on sand
   coast: {
-    gain: 1.15, bpm: 92, bar: 20, cuts: [0, 12], root: 48, mode: 'mixo', lead: 'hum', oct: 1, pad: 'organ', comp: 'gut',
+    gain: 1.32, bpm: 92, bar: 20, cuts: [0, 12], root: 48, mode: 'mixo', lead: 'hum', oct: 1, pad: 'organ', comp: 'gut',
     A: '0/4 4/6 3/2 1/8 | 2/4 3/4 1/4 0/8 | 0/4 4/6 5/2 4/8 | 6/4 5/4 4/12 | 7/6 6/2 5/4 4/8 | 3/4 4/4 3/4 1/8 | 2/4 1/4 0/4 1/8 | 0/12 ./8',
     a: '0 6|2 0|0 0|3 2|0 0|3 6|0 6|0 0',
     B: '4/8 5/4 6/8 | 5/6 4/2 3/12 | 4/8 5/4 7/8 | 8/4 7/4 4/12 | 5/8 4/4 3/8 | 1/4 2/4 3/4 1/8 | 0/4 4/6 3/2 1/8 | 0/12 ./8',
@@ -16,7 +16,7 @@ Object.assign(THEMES, {
   },
   // a road with water on both sides
   spit: {
-    gain: 1, bpm: 138, bar: 12, cuts: [0, 6], root: 50, mode: 'lydian', lead: 'glass', oct: 1, pad: 'organ', comp: 'gut',
+    gain: 0.88, bpm: 138, bar: 12, cuts: [0, 6], root: 50, mode: 'lydian', lead: 'glass', oct: 1, pad: 'organ', comp: 'gut',
     A: '0/2 2/2 4/2 7/6 | 6/4 4/2 6/6 | 7/2 6/2 4/2 2/6 | 4/12 | 0/2 2/2 4/2 8/6 | 7/4 6/2 4/6 | 5/2 4/2 2/2 1/6 | 0/8 ./4',
     a: '0 0|4 4|0 0|0 0|0 1|4 4|5 1|0 0',
     B: '8/6 7/6 | 5/4 4/2 5/6 | 6/6 4/6 | 2/12 | 8/6 9/6 | 7/4 5/2 4/6 | 4/2 2/2 1/2 2/6 | 0/8 ./4',
@@ -60,7 +60,7 @@ Object.assign(THEMES, {
   },
   // she has practised this. It is a call to arms, and it is slightly early
   horse: {
-    gain: 0.86, bpm: 168, bar: 12, cuts: [0, 6], root: 48, mode: 'major', lead: 'horn', oct: 1, pad: null, comp: 'gut',
+    gain: 0.64, bpm: 168, bar: 12, cuts: [0, 6], root: 48, mode: 'major', lead: 'horn', oct: 1, pad: null, comp: 'gut',
     A: '4/2 4/1 4/1 7/8 | 4/2 4/1 4/1 9/8 | 7/3 8/3 9/3 7/3 | 4/12 | 4/2 4/1 4/1 7/8 | 5/2 5/1 5/1 7/8 | 9/3 8/3 7/3 6/3 | 7/8 ./4',
     a: '0 0|0 0|0 0|4 4|0 0|3 3|0 4|0 0',
     B: '2/6 4/6 | 5/6 3/6 | 1/6 3/6 | 4/12 | 2/6 4/6 | 5/6 7/6 | 6/3 5/3 4/3 1/3 | 0/8 ./4',

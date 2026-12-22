@@ -1063,7 +1063,7 @@ export class Kid {
       if (id === 'duel') return this.duel(L);
       c.mode('fight');
       c.show(null);
-      c.A.music('shore', 1);
+      c.A.music('kidsmall', 1);
       $('skip').hidden = false;
       $('skip').textContent = 'That will do';
       const s = { show: [this.lShow, 5], hit: [this.lHit, 3], parry: [this.lParry, 5], catch: [this.lCatch, 3], still: [this.lStill, 7], both: [this.lBoth, 3] }[id] || [this.lShow, 5]; // prettier-ignore
@@ -1449,7 +1449,7 @@ export class Kid {
     const c = this.c;
     c.mode('wait');
     c.slow(0.25, 0.9);
-    c.A.music('shore', 0);
+    c.A.music('kidsmall', 0);
     c.later(() => this.after2(e, 'won'), 1700);
   }
   // or you have
@@ -1458,7 +1458,7 @@ export class Kid {
       e = this.L && this.L.e;
     c.mode('wait');
     c.slow(0.3, 1);
-    c.A.music('shore', 0);
+    c.A.music('kidsmall', 0);
     if (e) Object.assign(e, { st: 'idle', atk: null, act: 'look', y: 0 });
     c.later(() => this.after2(e, 'lost'), 1700);
   }

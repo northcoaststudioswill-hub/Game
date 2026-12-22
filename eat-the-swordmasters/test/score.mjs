@@ -1,6 +1,7 @@
 // Reads the score, no audio: bars add up, notes stay in key, long notes agree with their chord, every theme is its own.
 import { THEMES, STINGS, compile, sting } from '../src/score.js';
 import '../src/roadscore.js';
+import '../src/talescore.js';
 const V = process.argv.includes('-v'),
   F = {};
 let bad = 0;
@@ -22,11 +23,11 @@ for (const id of Object.keys(THEMES)) {
     tot = 0;
   const on = Array.from({ length: c.steps }, () => []);
   for (const e of pitched)
-    if (['lead', 'canon', 'pad', 'inner', 'comp', 'bass'].includes(e.r))
+    if (['lead', 'canon', 'over', 'under', 'pad', 'inner', 'comp', 'bass'].includes(e.r))
       for (let k = 0; k < e.n; k++) on[(e.t + k) % c.steps].push(e);
   const worst = {};
   on.forEach((L, t) => {
-    const top = L.filter((e) => e.r === 'lead' || e.r === 'canon' || e.r === 'inner');
+    const top = L.filter((e) => ['lead', 'canon', 'over', 'under', 'inner'].includes(e.r));
     for (const a of top)
       for (const b of L) {
         if (a === b) continue;
@@ -87,6 +88,9 @@ for (const id of Object.keys(THEMES)) {
         .join(', '),
     );
 }
+// these are supposed to sound like one another: the same tune, later on
+const KIN = [['first', 'uplast'], ['shore', 'shore2', 'shore3', 'soup'], ['kid', 'kidduel'], ['pell', 'pelllast'], ['nine', 'under'], ['her', 'chapter', 'upopen']]; // prettier-ignore
+const kin = (a, b) => KIN.some((k) => k.includes(a) && k.includes(b));
 const ids = Object.keys(F);
 let near = [9, ''];
 for (let i = 0; i < ids.length; i++)
@@ -100,6 +104,7 @@ for (let i = 0; i < ids.length; i++)
         (a.bar !== b.bar) * 0.2 +
         (a.lead !== b.lead) * 0.15 +
         (a.mode !== b.mode) * 0.15;
+    if (kin(ids[i], ids[j])) continue;
     if (d < near[0]) near = [d, ids[i] + ' and ' + ids[j]];
     if (d < 0.25) no(`${ids[i]} and ${ids[j]} are too alike: ${d.toFixed(2)}`);
   }

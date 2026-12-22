@@ -8,7 +8,7 @@ import { FLOORS, MASTERS, SEATS } from './data.js';
 import { TIDES, MAXTIDE } from './tides.js';
 import { CLUES, NEED } from './below.js';
 import { READY } from './kid.js';
-import { PAGES, SAND, HELP, WAS, LAST } from './taletalk.js';
+import { PAGES, SAND, HALF, HELP, WAS, LAST } from './taletalk.js';
 import * as P from './talepeople.js';
 const has = Object.hasOwn,
   obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}),
@@ -138,7 +138,7 @@ export function facts(o) {
       open: !!t.open,
       done: (t.below || 0) > 0 || !!e.supper,
     },
-    kid: { st: K.st || 'away', at: K.at || 0, age: K.age || 0, past, taught: !!K.taught, last: past ? K.past[past - 1] : null },
+    kid: { st: K.st || 'away', at: K.at || 0, age: K.age || 0, no: !!(K.said || {}).asked, past, taught: !!K.taught, last: past ? K.past[past - 1] : null },
     tide: { best: t.best || 0, set: t.set || 0, done: t.done || 0, out: is('tides') },
     above: !!ABOVE.here(),
   };
@@ -220,18 +220,14 @@ export function home(T, c, when = 0) {
 // One answer, always one that can be done today. at: the thing on the shore it is about (shore.js ids)
 const inHunt = (c) => c.run && !c.run.below && !c.run.ring && !c.run.rush;
 const NEXT = [
-  // something is half done, and it is the same thing you would be sent to do
-  {
-    id: 'cont',
-    at: (c) => (c.run.road ? 'raft' : 'stair'),
-    if: (c, T) => inHunt(c) && (c.run.road ? now(T).id === 'water' && !c.road.done : !['night', 'after'].includes(now(T).id)),
-  },
+  // part of the way along the coast, and it is the coast that matters
+  { id: 'cont', at: 'raft', if: (c, T) => inHunt(c) && c.run.road && now(T).id === 'water' && !c.road.done },
   { id: 'up', at: 'stair', if: (c, T) => now(T).id === 'bite' },
   { id: 'ask', at: 'stair', if: (c, T) => now(T).id === 'student' },
   { id: 'top', at: 'stair', if: (c, T) => now(T).id === 'chair' },
   // after a first ending. Whatever is nearest to being finished, and never the same one if there is nothing to be done about it today
   { id: 'duel', at: 'kid', if: (c, T) => side(c, T) && c.kid.st === 'here' && c.kid.at >= READY && c.kid.age === 3 },
-  { id: 'cold', at: 'kid', if: (c, T) => T.shut.kid == null && c.kid.st === 'asking' },
+  { id: 'cold', at: 'kid', if: (c, T) => side(c, T) && c.kid.st === 'asking' && !c.kid.no },
   { id: 'under', at: 'understep', if: (c, T) => side(c, T) && c.step.open && !c.step.done },
   { id: 'knock', at: 'stair', if: (c, T) => side(c, T) && c.step.ready && !c.step.open && !c.step.done },
   { id: 'along', at: 'raft', if: (c, T) => side(c, T) && c.road.seen && !c.road.done },
@@ -266,8 +262,10 @@ export function next(T, c) {
       M = L.length > 1 ? L.filter((s) => s.id !== 'f_none') : L;
     q = M[c.homes % M.length];
   }
-  const w = SAND[q.id](c, T);
-  return { id: q.id, at: val(q.at), mark: w[0], say: w[1], yours: now(T).id === 'after' };
+  const w = SAND[q.id](c, T),
+    // a hunt half done keeps, and it is nearly always the way to whatever this is
+    half = inHunt(c) && !c.run.road && HALF[q.id] != null;
+  return { id: q.id, at: val(q.at), mark: w[0], say: half ? HALF.at(c) + HALF[q.id] : w[1], yours: now(T).id === 'after' };
 }
 // everything the sand has to say, when you stop and read it: never more than three lines
 export function read(T, c) {
