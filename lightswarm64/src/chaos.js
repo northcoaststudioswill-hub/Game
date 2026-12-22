@@ -134,14 +134,15 @@ supers=function(dt){const N=RN,P=N.P;
 function drawChaos3D(N){if(!N.dn)return;const P=N.P;
  for(const s of N.spl){const a=Math.min(1,(9-s.t)/3)*.55;mPush();mT(s.x,.3,s.z);mRY(s.a);mS(s.r*1.35,1,s.r*1.2);drawT(MESH.flat,{tex:splatTex(),c:s.c,a:a*1.3,nocull:true});mPop()}
  for(const g of N.gb){mPush();mT(g.x,g.y+g.s*.5,g.z);mRY(g.r);mRX(g.r*.7);mS(g.s);put(Q.grass.run(MESH.cube,texWhite,true),GL3.m,{c:g.c});mPop()}
- for(const f of N.fx)if(f.k==='boom'){const q=f.t/.4;sprite(f.x,10,f.y,f.rad*(1+q*1.6),[1,.85,.45],(1-q)*.9,true);sprite(f.x,10,f.y,f.rad*.6*(1+q),[1,1,1],(1-q),true);ringAt(f.x,f.y,f.rad*(.5+q*2),f.c?'#ffffff':'#ffd890',1-q)}
- for(const b of N.bm){const k=b.t/b.T,c=hex(b.c),w=3+k*4,px=-b.dy*w,pz=b.dx*w,x1=b.x+b.dx*b.l,z1=b.y+b.dy*b.l,cc=[c[0]*k,c[1]*k,c[2]*k];ribbon([b.x-px,7,b.y-pz],[b.x+px,7,b.y+pz],[x1+px,7,z1+pz],[x1-px,7,z1-pz],cc,cc,cc,cc);sprite(b.x+b.dx*10,8,b.y+b.dy*10,18,c,k,true)}
+ const nb=N.fx.reduce((a,f)=>a+(f.k==='boom'?1:0),0),bk=Math.min(1,7/Math.max(1,nb));
+ for(const f of N.fx)if(f.k==='boom'){const q=f.t/.4;sprite(f.x,10,f.y,f.rad*(1+q*1.6),[1,.8,.4],(1-q)*.6*bk,true);sprite(f.x,10,f.y,f.rad*.5*(1+q),[1,.95,.85],(1-q)*.7*bk,true);ringAt(f.x,f.y,f.rad*(.5+q*2),f.c||'#ffd890',(1-q)*.8*bk)}
+ for(const b of N.bm){const k=b.t/b.T,c=hex(b.c),x1=b.x+b.dx*b.l,z1=b.y+b.dy*b.l;softBeam(b.x,b.y,x1,z1,3+k*5,b.c,k*1.4);sprite(b.x+b.dx*10,8,b.y+b.dy*10,18,c,k,true)}
  for(const q of N.su){
-  if(q.k==='beamS'&&q.ang!==undefined){const dx=Math.cos(q.ang),dy=Math.sin(q.ang),w=6+Math.sin(GT*40)*2,px=-dy*w,pz=dx*w,x1=P.x+dx*230,z1=P.y+dy*230,c=[1,.18,.15];ribbon([P.x-px,9,P.y-pz],[P.x+px,9,P.y+pz],[x1+px,9,z1+pz],[x1-px,9,z1-pz],c,c,c,c);sprite(P.x+dx*8,12,P.y+dy*8,22,[1,.3,.2],1,true);for(let i=0;i<6;i++)sprite(P.x+dx*(40+i*32),9,P.y+dy*(40+i*32),12,[1,.5,.3],.6,true)}
+  if(q.k==='beamS'&&q.ang!==undefined){const dx=Math.cos(q.ang),dy=Math.sin(q.ang),x1=P.x+dx*230,z1=P.y+dy*230;softBeam(P.x,P.y,x1,z1,8+Math.sin(GT*40)*2,'#ff3028',1.4,10);sprite(P.x+dx*8,12,P.y+dy*8,22,[1,.3,.2],1,true);for(let i=0;i<6;i++)sprite(P.x+dx*(40+i*32),9,P.y+dy*(40+i*32),12,[1,.5,.3],.6,true)}
   else if(q.k==='trio'){const j=Math.abs(Math.sin(q.t*11))*5,j2=Math.abs(Math.sin(q.t*7+1))*3;
    drawCast('GVIR',P.x-26,P.y+6,0,{id:'trio-g',scale:.9,y:j,sup:(q.t*2)%1});drawCast('TRUMP',P.x+26,P.y+6,0,{id:'trio-t',scale:.95,y:j2,cast:(q.t*1.6)%1});
    const fa=q.ang||0;drawCast('FENTY',P.x+22,P.y-22,Math.atan2(Math.cos(fa),Math.sin(fa)),{id:'trio-f',scale:.95});
-   const dx=Math.cos(fa),dy=Math.sin(fa),px=-dy*4,pz=dx*4,ox=P.x+22,oz=P.y-22,x1=ox+dx*220,z1=oz+dy*220,c=[1,.19,.19];ribbon([ox-px,15,oz-pz],[ox+px,15,oz+pz],[x1+px,4,z1+pz],[x1-px,4,z1-pz],c,c,c,c);sprite(x1,4,z1,20,[1,.75,.2],.9,true);
+   const dx=Math.cos(fa),dy=Math.sin(fa),ox=P.x+22,oz=P.y-22,x1=ox+dx*220,z1=oz+dy*220;softBeam(ox,oz,x1,z1,6,'#ff3030',1.3,12);sprite(x1,4,z1,20,[1,.75,.2],.9,true);
    pool(P.x,P.y,120,'#f86818',.25+.1*Math.sin(GT*20))}}
  if(N.nk>0)pool(P.x,P.y,300,'#ffffff',Math.min(1,N.nk));
 }
@@ -150,5 +151,5 @@ function hudChaos(N,W){if(!N.dn)return;
  for(const d of N.dn){const p=project(d.x,d.y+8+d.t*(d.big?40:30),d.z);if(!p)continue;const u=d.t,sc=d.big?(u<.1?3.2-u*8:2.4):(u<.08?1.6:1),s=d.s,x=p.x/HK+d.ox,y=p.y/HK;hx.globalAlpha=Math.max(0,Math.min(1,(d.big?1.1:.75)-u)*3);
   const z=d.big?2:1;hx.save();hx.translate(x,y);hx.scale(sc/z,sc/z);text(s,-tw(s,z)/2,-4,z,d.c,'#141018');hx.restore()}hx.globalAlpha=1;
  const cb=N.cb;if(cb.n>=5){const s='x'+cb.n,w=(cb.t/2.6),k=1+Math.max(0,.2-((2.6-cb.t)))*2;hx.save();hx.translate(W-8,34);hx.scale(k,k);text(s,-tw(s,3),0,3,cb.n>=100?'#ff3060':cb.n>=25?'#f8a030':'#f8e060','#141018');hx.restore();r('#3a2040',W-60,58,52,3);r('#ff3060',W-60,58,52*w,3);text('STREAK',W-8-tw('STREAK',1),62,1,'#ff8aa0',null)}
- if(N.supQ>0||N.supT>0){CW=W;const v=fmtN((N.supD||0)*10),a=N.supQ>0?1:Math.min(1,N.supT*2),y=HH-150;hx.globalAlpha=a;ctext(v,y,3,'#f8e060','#141018');ctext(N.supN||'SUPER',y+26,1,'#ffffff','#141018');hx.globalAlpha=1}
+ if(N.supQ>0||N.supT>0){CW=W;const v=fmtN((N.supD||0)*10),a=N.supQ>0?1:Math.min(1,N.supT*2),y=HH-150;hx.globalAlpha=a;if(N.supD>0)ctext(v,y,3,'#f8e060','#141018');ctext(N.supN||'SUPER',y+26,1,'#ffffff','#141018');hx.globalAlpha=1}
  if(N.nk>0){hx.globalAlpha=Math.min(1,N.nk);r('#ffffff',0,0,W,HH);hx.globalAlpha=1}}

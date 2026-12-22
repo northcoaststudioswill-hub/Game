@@ -158,7 +158,7 @@ function buildRoster2(){let b,h;
  b.box(0,62,0,16,6,1,'#101014');b.box(0,62,.6,14,4,.2,'#f8d030');b.cyl(-16,6,12,.4,.4,10,4,'#5a4020');b.sph(-16,17,12,4,2,4,6,3,'#3a9a40');b.cyl(16,6,12,.4,.4,10,4,'#5a4020');b.sph(16,17,12,4,2,4,6,3,'#3a9a40');MESH.resort=b.done();
 }
 const EMOC={};
-function emoTex(s){if(EMOC[s])return EMOC[s];const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='48px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(s,32,36);return EMOC[s]=mkTex(c,true)}
+function emoTex(s){if(EMOC[s])return EMOC[s];const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='48px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(s,32,36);const t=mkTex(c,true);t.g=s;return EMOC[s]=t}
 /* elites that are an old buddy, bigger: share the mesh and eyes */
 function aliasRoster(){const A={VOLTHAREX:'VOLTHARE',EMBERCAPX:'EMBERCAP',AURICORNX:'AURICORN',BLOOMBOARX:'BLOOMBOAR',GRUBMOTHERO:'GRUBMOTHER',DROWNEDICE:'DROWNEDKING'};
  for(const k in A){BUDDY[k]=BUDDY[A[k]];if(BEYE[A[k]]){const e=BEYE[A[k]],s=(A[k]==='AURICORN'?20:EN[A[k]].sz)/EN[k].sz*(BSCALE[k]||1);BEYE[k]=[e[0]*s,e[1]*s,e[2]*s]}}

@@ -133,6 +133,19 @@ anything with a lantern in it, and characters the source games base on real peop
   credits, profiles, plus the profile's name in the corner (tap it to switch). On short or wide screens it goes into
   two columns. Every new screen has a tappable BACK button.
 
+### Moves and effects (`src/moves.js`, `src/things.js`)
+
+- **Every keeper's A move is its own now.** Seventeen used to share one stomp and sixteen one throw. Names and
+  descriptions are unchanged; the move does what they say: Erin's whip goes round twice, Ranger's boulder grows and
+  splits, Astra's three hands grab a crowd and slam it, Grok raises a ring of stone, Nick Land leaves a beam behind him
+  and is suddenly somewhere else, Gas Guy's cloud catches fire at the end.
+- **Keepers act them out**: throw, heave, stomp, sweep, shout, dash, raise, flex, aim, point.
+- **Real little 3D models** for the 39 things that used to be flat emoji (cameras, planes, cans, coins, crowns...), in
+  the auto weapons, moves and supers. The hallucinations in the Badlands keep their emoji on purpose. Motes are gems.
+- **Smoke, sparks, fire and dust** that take the light, soft-edged beams, and shockwaves. Supers send out rings and a
+  dozen of the keeper's own things; the camera no longer has buddies standing in front of the keeper's face.
+- Nothing stands on the spot where a run starts, and rocks and bins duck when you walk through them.
+
 ### The picture (`src/gfx.js`, `src/land.js`)
 
 Built on top of the Rootdeep 64 engine, in this game's own copy.
@@ -238,6 +251,8 @@ Open from the start (`src/roster.js`), each with a move, a passive, two supers a
   renderer's state object is named `GL3` instead of `RN` (the cartridge's rules already use `RN`), shapes are rounder,
   and the drawing itself moved to `gfx.js`. Rootdeep 64's own copy is untouched.
 - `src/gfx.js` (shaders, lights, shadows, glow, quality levels) and `src/land.js` (grounds, grass, air, colours): new.
+- `src/moves.js` (the 47 moves, how they are acted, particles, beams, super landings) and `src/things.js` (the little
+  models): new.
 - `src/deep.js` (evolutions, the newer finds, tasks, Guardian attacks): new.
 - `src/rig.js` (which shapes are limbs, and the poses): new.
 - `src/fx.js`: the weapon-trail part of Rootdeep 64's fx.js (anim.js calls it).
@@ -254,6 +269,7 @@ Open from the start (`src/roster.js`), each with a move, a passive, two supers a
 - `src/engine.js` also reserves the space under the picture for phone controls only when a touch screen is seen.
 - `test/trail.js` (a fresh save starts with Will and three places, lighting a place opens its neighbours,
   milestones bring keepers, a save from before keeps everything, a new profile starts fresh).
+- `test/moves.js` (every A move goes off, cleans up after itself, and is measured against the others).
 - `test/gfx.js` (every place at every picture quality, the WebGL 1 fallback, AUTO stepping down).
 - `test/deep.js` (every evolution, find, task and Guardian attack; about a minute).
 - `test/weapons.js` (every auto weapon alone, measured; about 40 seconds for all 47).
@@ -348,6 +364,11 @@ Picture pass (`test/gfx.js`, same setup): all 18 places at LOW, MEDIUM, HIGH and
 too dark or burnt out; the fallback for browsers without WebGL 2 works; AUTO holds when frames are quick and steps down
 when they are slow. All the other test scripts ran with no script errors on the new picture. Speed on a real phone is
 not known: this was all drawn in software.
+
+Moves pass (`test/moves.js`, same setup): all 47 go off and clean up with no script errors. The strongest did about 35
+times the damage a second of the weakest before; now about 7 times, with Marcus's and Gas Guy's clouds still at the top.
+In the middle case a move does somewhat more than it used to, but the bot's results barely moved: 25 of 48 runs won
+over six places, Guardian fights about 30 seconds.
 
 Not checked yet: whether the new keepers and places are fun (the balance pass only compares them with a bot), a person playing a full expedition, every keeper's move and both
 supers for each, a real phone, a real controller, sound, and frame rate on a phone (the test machine renders in

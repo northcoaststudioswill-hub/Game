@@ -112,7 +112,7 @@ function sigDraw(N){const S=N.sg;if(!S)return;const P=N.P,W=S.w||sigOf(N.h);if(!
  for(const q of S.q){if(q.gl)emo(emoTex(q.gl),q.x,8,q.y,q.k==='blt'?5:7);else sprite(q.x,7,q.y,5,hex(q.c||'#ffffff'),1,true);if(q.c&&q.k!=='blt')sprite(q.x,7,q.y,10,hex(q.c),.3,true)}
  for(const m of S.mines){emo(emoTex(m.gl||'💣'),m.x,4,m.y,6);if(m.t>.4)ringAt(m.x,m.y,10+Math.sin(GT*8)*2,'#ff5050',.5)}
  for(const p of S.tr){const a=Math.max(0,1-p.t/2.2);pool(p.x,p.y,p.rad*1.2,p.c||'#ffffff',.3*a);if(((p.x*7+p.y*3)|0)%3===0)emo(emoTex(p.gl),p.x,3,p.y,4*a+1)}
- for(const b of S.bms){const dx=Math.cos(b.ang),dy=Math.sin(b.ang),w=4,px=-dy*w,pz=dx*w,x1=P.x+dx*200,z1=P.y+dy*200,c=hex(b.c);ribbon([P.x-px,8,P.y-pz],[P.x+px,8,P.y+pz],[x1+px,8,z1+pz],[x1-px,8,z1-pz],c,c,c,c);sprite(P.x+dx*8,10,P.y+dy*8,16,c,.9,true)}
+ for(const b of S.bms){const dx=Math.cos(b.ang),dy=Math.sin(b.ang),c=hex(b.c);softBeam(P.x+dx*6,P.y+dy*6,P.x+dx*200,P.y+dy*200,5.5,b.c,1.2,9);addLight(P.x+dx*60,12,P.y+dy*60,80,b.c,1.3);addLight(P.x+dx*140,12,P.y+dy*140,80,b.c,1.1);sprite(P.x+dx*8,10,P.y+dy*8,16,c,.9,true)}
  for(const v of S.vx){const k=Math.min(1,v.t/1.2);for(let i=0;i<8;i++){const a=GT*6+i*.785,rr=v.rad*1.4*(1-k)+4;sprite(v.x+Math.cos(a)*rr,6,v.y+Math.sin(a)*rr,5,hex(v.c),.8,true)}pool(v.x,v.y,v.rad*(1-k*.5),v.c,.3);emo(emoTex(v.gl),v.x,12,v.y,8)}
  for(const z of S.zz){const pts=z.pts.map((p,i)=>[p[0]+(i?R(-2,2):0),7,p[1]+6]);zig(pts,z.c,1.6*z.t/.25)}
  if(S.cone&&S.cone.t>0){const c=S.cone,k=c.t/.3;for(let i=0;i<7;i++){const a=c.a+(i-3)/3*c.ang,d=c.rng*(1-k*.6);emo(emoTex(c.gl),P.x+Math.cos(a)*d,8,P.y+Math.sin(a)*d,5);sprite(P.x+Math.cos(a)*d*.6,7,P.y+Math.sin(a)*d*.6,16,hex(c.c),.3*k,true)}}}
