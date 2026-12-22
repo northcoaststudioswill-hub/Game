@@ -97,5 +97,17 @@ module.exports = {
   'sp-docks': ['Large spacecraft hangar in zero gravity, low hum, distant metal clanks echoing, soft pneumatic hisses, a power tool far away, no voices, continuous', 14, 1, .5, true],
   'sp-foundry': ['Molten metal suspended in strong magnetic fields, deep pulsing electric throb, low roaring heat, soft crackle, continuous', 14, 1, .6, true],
   'sp-jet': ['One short soft puff of compressed gas from a space suit thruster', .7, 3, .5],
-  'sp-push': ['Boots pushing off a padded wall, soft thud with a slight metal ring, then a whoosh of cloth', 1, 3, .6]
+  'sp-push': ['Boots pushing off a padded wall, soft thud with a slight metal ring, then a whoosh of cloth', 1, 3, .6],
+  // ---- the port gallery
+  'hg-room': ['Long tiled underground gallery at night, very low hull hum, soft air, faint distant echo of a few quiet people, a blanket rustling, no clear voices, calm, continuous', 16, 1, .5, true],
+  'hg-tick': ['Large metal hull plate ticking once as it warms in the sun, single small metallic tick with a long tiled hall echo', 1.5, 4, .5],
+  'hg-groan': ['Deep slow groan of a huge old steel hull flexing, far away, low, one long creak', 5, 2, .5],
+  'hg-glass': ['One soft boot footstep on very thick glass set in a brass ring, dull solid tap', .6, 4, .5],
+  'hg-bell': ['Small brass wall clock bell struck once, warm, soft, in a tiled gallery', 3, 1, .5],
+  // ---- Structure and the Vaults
+  'va-office': ['Quiet old drawing office, pencils on paper, a slow wall clock ticking, a stool creaking, soft carpeted room tone, no voices, continuous', 16, 1, .5, true],
+  'va-hall': ['Enormous cold stone vault, very faint high wind across a skylight, deep still room tone, tiny lantern flames, reverent, no music, continuous', 16, 1, .5, true],
+  'va-paper': ['One large sheet of drafting paper turned over by hand, crisp, close', 1.6, 4, .5],
+  'va-frost': ['Tiny crackle of frost on cold metal in a huge stone hall, very quiet, one short crackle with long echo', 2, 3, .5],
+  'va-step': ['One slow boot footstep on polished stone in a huge vaulted hall, long echo', 1.6, 4, .5]
 };

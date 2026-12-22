@@ -739,3 +739,20 @@ Same rooms, same float, same fight. It was black walls with a white bar for a wi
 
 ### Meridian between missions (22 Dec)
 The street was already done for Medals. Voice only: group `city`, and group `looks` for the things she stops to look at in every chapter, the Ox included.
+
+### The port gallery, brought up to the same level (22 Dec)
+It was a black room with holes in it. Now it's a promenade in the belly of the drum, tiled like a station.
+- **The ports are whole.** The old deck tiles didn't line up with them, so plate covered part of every window. Twelve brass-rimmed ports now, with half a metre of hull to look down through.
+- **A painted sky** on the ceiling, which the sun lights through the floor every two minutes. Two dials say what's under you now; one turn of the needle is one turn of the drum, so they're right.
+- **The aft window** looks along the underside of the hull to the Listening: thirty-nine dishes and a gap.
+- A tea hatch, brass telescopes, a case of what the Litter's given back, a mural by the Section 6 school, a real stair up to the Floor.
+- **Sound**: `hg-room`, `hg-tick` (the hull warming when the sun comes round), `hg-groan`, `hg-glass`, `hg-bell`.
+- **Phone**: typically 181 draws and 253k triangles, 203 and 429k at worst.
+
+### Structure, Records and the Vaults, brought up to the same level (22 Dec)
+- **Structure**: walnut, green lamps, six working tables, the drum itself hung from the ceiling with a red thread round its eighth ring, and Section Eight drawn four metres wide with somebody's circles on. Lindqvist's glass office.
+- **Records**: four stacks of drawers with readable cards. Section Eight's sticks out.
+- **The Vaults**: a slit of cold daylight along the crown, eighty beds, most of them open, the Roll in gold down both walls, and Quill's plate alone on the newest one.
+- **Sound**: `va-office`, `va-hall`, `va-paper`, `va-frost`, `va-step`.
+- **Phone**: typically 67 draws and 208k triangles, 152 and 415k at worst.
+- `face()` (panels on any side of a room), `plankTex` and `glazeTex` moved into the shared kit, `levels/06b`.

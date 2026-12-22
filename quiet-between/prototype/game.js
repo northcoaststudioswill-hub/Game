@@ -65,7 +65,7 @@ const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : (() 
 const HL = MISSION === 'harbor', TF = MISSION === 'terra', OP = MISSION === 'outpost', ES = MISSION === 'escape', CO = MISSION === 'coldopen', FF = CO || MISSION === 'ff2', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
 const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MED = MISSION === 'medals', OR = MISSION === 'orbit', DP = MISSION === 'depot', MF = MISSION === 'meridian' || MED, OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN || OP || ES || FF, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
 // chapters that build their own rooms from the floor up: the old house dressing (stencils, crates, consoles, puddles of grime) stays out of them
-const OWNROOMS = BH || ST || HL || TF || OP || LD || ES || TG || SP;
+const OWNROOMS = BH || ST || HL || TF || OP || LD || ES || TG || SP || HU || VA;
 // The spin, felt. On the Floor (and Lowmarket, Medals, Midwatch) anything moving feels the drum turning: a = -2w x v, with
 // the axis along z and spinward toward +x. Move spinward and you get heavier; move antispinward and the drum lets go of
 // you a little. Real Meridian (once every 116 s) is subtle at fighting speeds, so thrown bodies get it three times over.
@@ -7399,6 +7399,11 @@ const DROPS = (() => { const N = 256, d = new Uint8Array(N * N * 4); for (let i 
 //   the dark along the foot of a wall. A phone draws it for nothing. LAMPS and SUNS are where to change it.
 //   put(kind, geometry, tint)   paint · metal · ore : adds to the room being built; done(key) bakes the room into one mesh per kind
 // The kit itself is for any indoor level: makeLook({ amb, lamps, sunAt, sunc, tint }) (Chapter Two's rooms, in game/levels/berth.js, use it too)
+// two textures more than one place wants. rr(a, b): the caller's own dice
+// glazed tile, a hand's width by two, set by people who were paid by the wall
+const glazeTex = rr => canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#4c4a44'; g.fillRect(0, 0, w, h); for (let j = 0; j < 16; j++) for (let x = (j % 2) * -32; x < w; x += 64) { const v = rr(206, 244) | 0; g.fillStyle = `rgb(${v},${v},${v - 6})`; g.fillRect(x + 1.5, j * 32 + 1.5, 61, 29); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x + 3, j * 32 + 3, 58, 3); g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(x + 3, j * 32 + 26, 58, 3); if (rr() < .07) { g.strokeStyle = 'rgba(40,34,28,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + rr(4, 30), j * 32 + 2); g.lineTo(x + rr(30, 58), j * 32 + 30); g.stroke(); } } });
+// eight oak planks to two metres
+const plankTex = rr => canvasTex(512, 512, (g, w, h) => { for (let i = 0; i < 8; i++) { const v = rr(150, 205) | 0; g.fillStyle = `rgb(${v},${v * .9 | 0},${v * .78 | 0})`; g.fillRect(i * 64, 0, 64, h); for (let k = 0; k < 26; k++) { g.fillStyle = `rgba(50,30,16,${rr(.04, .2)})`; g.fillRect(i * 64 + rr(0, 62), 0, rr(.6, 2.4), h); } g.fillStyle = 'rgba(16,10,6,.85)'; g.fillRect(i * 64, 0, 3, h); const y = rr(0, h); g.fillRect(i * 64, y, 64, 3); for (const q of [-10, 12]) for (const e of [14, 50]) { g.beginPath(); g.arc(i * 64 + e, y + q, 2.6, 0, 7); g.fill(); } } });
 const makeLook = cfg => {
   let sd = 9241; const R = (a = 0, b = 1) => { sd = (sd * 48271) % 2147483647; return a + (b - a) * (sd / 2147483647); };
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -7455,6 +7460,12 @@ const makeLook = cfg => {
       for (let k = 0; k < n; k++) { const m = A + (B - A) * (k + .5) / n, w = (B - A) / n - .018; let y = 0; for (const [top, t] of rows) { for (const [lo, hi] of hole ? [[y, Math.min(top, hole.y0)], [Math.max(y, hole.y1), top]] : [[y, top]]) if (hi - lo > .05) { const v = R(.9, 1.07); put('paint', at(plate(w, hi - lo - .018, cut), z ? m : fixed + inn * .003, lo + .009, z ? fixed + inn * .003 : m, 0, ry, 0), t.map(q => q * v)); } y = top; } } } };
   const deck = (key, t, cut = .34) => { const r = ROOMS[key], w = r.x1 - r.x0, d = r.z1 - r.z0, g = new THREE.PlaneGeometry(w, d, Math.ceil(w / cut), Math.ceil(d / cut)); at(g, (r.x0 + r.x1) / 2, .001, (r.z0 + r.z1) / 2, -Math.PI / 2); const P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) / 2, P.getZ(i) / 2); (bins.deck = bins.deck || []).push(bake(g, cur, t, true)); };
   const roof = (key, t) => { const r = ROOMS[key], w = r.x1 - r.x0, d = r.z1 - r.z0, nx = Math.max(1, Math.round(w / 1.5)), nz = Math.max(1, Math.round(d / 1.5)); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) put('paint', at(plate(w / nx - .02, d / nz - .02, .5), r.x0 + w * (i + .5) / nx, r.h - .002, r.z0 + d * j / nz + .01, Math.PI / 2), t.map(q => q * R(.88, 1.08))); };
+  // a sheet of panels on any of a room's six sides, round whatever's cut through it. tone(u, v) answers [material, tint] for the panel centred there
+  // o: { lo, hi } a band of the wall; { holes } more to go round; { gap } between panels; { lift } how proud they stand
+  const face = (k, side, bw, bh, tone, cut = 1.5, o = {}) => { const r = ROOMS[k], h = r.h, fl = side[0] === 'y', z = side[0] === 'z', a0 = z || fl ? r.x0 : r.z0, a1 = z || fl ? r.x1 : r.z1, b0 = fl ? r.z0 : o.lo || 0, b1 = fl ? r.z1 : Math.min(h, o.hi || h), H = [...(o.holes || []), ...(fl ? [] : holesOf(k, side))], gap = o.gap === undefined ? .03 : o.gap;
+    const steps = (lo, hi, s, ex) => { const e = [lo, hi, ...ex].filter(q => q >= lo - .001 && q <= hi + .001).sort((p, q) => p - q), out = []; for (let i = 0; i < e.length - 1; i++) { const n = Math.max(1, Math.round((e[i + 1] - e[i]) / s)); if (e[i + 1] - e[i] < .05) continue; for (let j = 0; j < n; j++) out.push([lerp(e[i], e[i + 1], j / n), lerp(e[i], e[i + 1], (j + 1) / n)]); } return out; }, inn = side[1] === '0' ? 1 : -1;
+    for (const [u0, u1] of steps(a0, a1, bw, H.flatMap(q => [q.a0, q.a1]))) for (const [v0, v1] of steps(b0, b1, bh, H.flatMap(q => [q.y0, q.y1]))) { const u = (u0 + u1) / 2, v = (v0 + v1) / 2; if (H.some(q => u > q.a0 && u < q.a1 && v > q.y0 && v < q.y1)) continue; const [kind, t] = tone(u, v), g = plate(u1 - u0 - gap, v1 - v0 - gap, cut, o.lift || (kind === 'pad' ? .09 : .035), kind === 'pad' ? 4.4 : 2), q = R(.93, 1.07);
+      if (fl) { at(g, 0, -(v1 - v0) / 2, 0); at(g, u, side === 'y0' ? .004 : h - .004, v, side === 'y0' ? -Math.PI / 2 : Math.PI / 2); } else at(g, z ? u : r[side] + inn * .004, v0 + gap / 2, z ? r[side] + inn * .004 : u, 0, z ? (inn > 0 ? 0 : Math.PI) : inn * Math.PI / 2); put(kind, g, t.map(c => c * q)); } };
   // a frame across the ship: two posts with flanges, a beam, a knee in each corner
   const frame = (key, z, t = T.iron, knee = .9, D = .3) => { const r = ROOMS[key], h = r.h, w = r.x1 - r.x0, cx = (r.x0 + r.x1) / 2, W = r.window, op = r.holes || {}; for (const [s, sd] of [[-1, 'x0'], [1, 'x1']]) { if (W && W.side === sd && z > W.a0 - .1 && z < W.a1 + .1) continue; if ((op[sd] || []).some(o => z > o.a0 - .2 && z < o.a1 + .2)) continue; const x = s < 0 ? r.x0 : r.x1;
         put('paint', bar(D, h, .1, x - s * D / 2, h / 2, z), t); for (const q of [0, D]) put('paint', bar(.045, h, .26, x - s * (q + (q ? 0 : .03)), h / 2, z), t); for (let y = .5; y < h - .4; y += .8) put('metal', rod(.09, .02, x - s * D * .5, y, z + .055, Math.PI / 2), T.rubber);
@@ -7473,7 +7484,7 @@ const makeLook = cfg => {
   const shine = () => { for (const id in glows) { const [c, k] = id.split('|'), g = glows[id]; delete glows[id]; for (const q of g) if (!q.attributes.normal) q.computeVertexNormals(); level.add(new THREE.Mesh(mergeGeos(g), new THREE.MeshBasicMaterial({ color: new THREE.Color(+c).multiplyScalar(+k) }))); } };
   // only what could be in sight is drawn: the rooms near the camera inside, her back outside
   const sight = () => { const c = camera.position, out = c.x > 25; for (const [m, k] of meshes) { const r = ROOMS[k]; m.visible = k === 'hull' ? out : !out && Math.max(c.z - r.z1, r.z0 - c.z) < 26; } };
-  return { sight, shine, R, V3, T, MAT, ROOMS, foot, put, done, glow, glows, sign, wall, deck, roof, frame, rail, lump, oreT, hopper, chain, suit, plate, bar, rod, ring, strut, line, at, merge, bake, lit, AMB, meshes, room(k) { cur = k; }, moving: [] };
+  return { sight, shine, face, R, V3, T, MAT, ROOMS, foot, put, done, glow, glows, sign, wall, deck, roof, frame, rail, lump, oreT, hopper, chain, suit, plate, bar, rod, ring, strut, line, at, merge, bake, lit, AMB, meshes, room(k) { cur = k; }, moving: [] };
 };
 
 const OXK = OX ? (() => {
@@ -9991,16 +10002,18 @@ const QB_CTX = {
   get moveCircle() { return moveCircle; },
   get WRNG() { return WRNG; },
   get wr() { return wr; },
+  get mergeGeos() { return mergeGeos; },
   get lumpGeo() { return lumpGeo; },
   get LOOKERS() { return LOOKERS; },
   get walker() { return walker; },
   get signTex() { return signTex; },
-  get LEDGE() { return LEDGE; },
   get block() { return block; },
   get handLantern() { return handLantern; },
   get smooth() { return smooth; },
   get TERRA() { return TERRA; },
   get SPACE() { return SPACE; },
+  get glazeTex() { return glazeTex; },
+  get plankTex() { return plankTex; },
   get makeLook() { return makeLook; },
   get CITY() { return CITY; },
   get cityMats() { return cityMats; },
