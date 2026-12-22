@@ -10,6 +10,8 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/shore.js`, `src/shoretalk.js`: the shore where spared masters live, and everything they say (no DOM in the second)
 - `src/main.js`, `src/input.js`, `src/index.html`: game flow, controls, interface
 - `src/score.js`, `src/voices.js`, `src/audio.js`: the music as notes, the instruments, and what plays them and makes the effects
+- `src/slime.js`: what you are made of (`Goo`, one soft see-through shape worked out every frame) and what you leave on the floor, on them and on the glass (`Wet`)
+- `src/unfold.js`: the one table of what turns up when; `src/ui.css`: the one system the panels are made of, which comes last and wins
 - `src/growth.js`: what lasts between hunts: wants, ways to set out, finds, what you wear. Rules only; `src/wants.js` and `src/longtalk.js` hold its tables and words
 - `src/homecoming.js`, `src/keepsakes.js`: its screens, and its shapes on the shore and on you
 - `src/tides.js`: the eleven tides you can climb at after a first ending, and the one place that sets up a room for the page and the bots
@@ -23,7 +25,7 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/options.js`, `src/access.js`, `src/save.js`: options, sounds you can see and marks you can hear, mending old saves
 
 Tests:
-- `node test/all.mjs`: builds and runs everything below but `play`, three at a time, in about a minute
+- `node test/all.mjs`: builds and runs everything below but `play` and `hunts`, three at a time, in a few minutes (`SLOW=3` on a busy machine)
 - `node test/score.mjs`, `rules`, `options`, `life`, `fuzz`: harmony; every rule and the parry; options and touch; saves, tabs, turning and leaks; random mashing
 - `node test/bot.mjs 40`: bots of three skill levels play whole runs and report win rates per room (`node test/bot.mjs 40 needle` tests one sword)
 - `node test/builds.mjs 24 styles`: bots draft toward each style and are timed against no plan (also `crowned`, `fusions`, `muts`, `forks`, `duets`, `swords`, `learn`, `chance`, `skill`)
@@ -38,6 +40,9 @@ Tests:
 - `node test/shore.mjs`: a hundred days of conversation in node, then the shore in a real page with keys, taps, a pad and old saves
 - `node test/frame.mjs`: bots fight everything on three screens and it measures how often an attacker or its mark is out of the picture
 - `node test/cost.mjs`: draw calls and milliseconds for fights and a full shore; `node test/voices.mjs`: every voice by analysis; `node test/feel.mjs`: arithmetic
+- `node test/hunts.mjs new 15`: a bot plays from the first launch and writes down every new idea it meets and in which room; `node test/unfold.mjs` checks the table
+- `node test/budget.mjs`: what a phone can afford, as limits: size, first picture, rubbish per frame, how often a pixel is painted, what a pause costs
+- `node test/colour.mjs`: how far apart you, foes, marks and floors are, for four kinds of eye
 - `node test/input.mjs`: keyboard, mouse, touch, gamepad, pause and continue
 
 Rules the design keeps:

@@ -6,6 +6,7 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 const root = new URL('..', import.meta.url).pathname,
   t0 = Date.now(),
+  SLOW = +(process.env.SLOW || 1), // SLOW=3 on a machine that is busy with something else
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ets-'));
 const run = (name, args, limit, env = {}) =>
   new Promise((res) => {
@@ -15,7 +16,7 @@ const run = (name, args, limit, env = {}) =>
       late = false;
     c.stdout.on('data', (d) => (out += d));
     c.stderr.on('data', (d) => (out += d));
-    const k = setTimeout(() => ((late = true), c.kill('SIGKILL')), limit * 1000);
+    const k = setTimeout(() => ((late = true), c.kill('SIGKILL')), limit * SLOW * 1000);
     c.on('close', (code) => {
       clearTimeout(k);
       const s = ((Date.now() - t) / 1000).toFixed(0) + 's',
@@ -27,7 +28,7 @@ const run = (name, args, limit, env = {}) =>
         console.log(
           'FAIL',
           name.padEnd(8),
-          late ? `still going after ${limit}s` : 'stopped: ' + out.trim().split('\n').slice(-12).join(' ').slice(0, 500),
+          late ? `still going after ${limit * SLOW}s` : 'stopped: ' + out.trim().split('\n').slice(-12).join(' ').slice(0, 500),
         );
       res({ name, bad: bad + (died ? 1 : 0), n: L.length, s });
     });
@@ -53,6 +54,7 @@ const env = { GAME: pathToFileURL(path.join(tmp, 'index.html')).href },
     ['rules', ['test/rules.mjs'], 45],
     ['forge', ['test/forge.mjs'], 60],
     ['colour', ['test/colour.mjs', '--check'], 20],
+    ['budget', ['test/budget.mjs'], 60],
     ['unfold', ['test/unfold.mjs'], 40],
     ['score', ['test/score.mjs'], 20],
     ['growth', ['test/growth.mjs'], 120],

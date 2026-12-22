@@ -1059,8 +1059,8 @@ export class Wet {
     const E = this.edge;
     E.className = '';
     void E.offsetWidth;
-    E.style.setProperty('--k', (0.55 + 0.45 * big).toFixed(2));
-    E.className = this.still() ? 'on calm' : 'on';
+    E.style.setProperty('--k', (0.42 + 0.58 * big).toFixed(2));
+    E.className = 'on' + (this.still() ? ' calm' : '') + (big > 0.8 ? '' : ' few'); // most of the time only along the top
   }
   event(v) {
     const you = this.you(),
@@ -1253,7 +1253,7 @@ function edges() {
   E.id = 'lick';
   E.setAttribute('aria-hidden', 'true');
   s.textContent = `#lick{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;visibility:hidden}#lick.on{visibility:visible;animation:lk 1.5s forwards}@keyframes lk{to{visibility:hidden}}
-#lick svg{position:absolute;width:calc(var(--w)*var(--k,1)*min(1vw,1.7vh));height:auto;overflow:visible;transform-origin:50% 0}#lick.on svg{animation:lkd 1.45s var(--d) both cubic-bezier(.3,0,.5,1)}#lick.calm svg{animation-name:lkf}
+#lick svg{position:absolute;width:calc(var(--w)*var(--k,1)*min(1vw,1.7vh));height:auto;overflow:visible;transform-origin:50% 0}#lick.on svg{animation:lkd 1.45s var(--d) both cubic-bezier(.3,0,.5,1)}#lick.calm svg{animation-name:lkf}#lick.few svg:nth-child(n+4){display:none}
 @keyframes lkd{0%{transform:rotate(var(--r)) translateY(-70%) scale(1.1,.3)}9%{transform:rotate(var(--r)) translateY(-6%) scale(1.12,.92)}16%{transform:rotate(var(--r)) translateY(-14%) scale(.96,1.06)}55%{transform:rotate(var(--r)) translateY(-16%) scale(.92,1.22);opacity:1}100%{transform:rotate(var(--r)) translateY(-95%) scale(.6,1.1);opacity:1}}@keyframes lkf{0%,60%{opacity:.8}100%{opacity:0}}`;
   document.head.append(s);
   const D = [
@@ -1271,7 +1271,7 @@ function edges() {
   ].forEach(([x, y, w, r, k], i) => {
     const q = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     q.setAttribute('viewBox', '0 0 100 95');
-    q.innerHTML = `<path d="${D[k]}" fill="#7a35dc" stroke="#1b0d2b" stroke-width="4"/><path d="M14 9Q30 14 56 11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="68" cy="11" r="3" fill="#fff"/><path d="M36 60q-2 14-4 20" fill="none" stroke="#ff6fd0" stroke-width="5" stroke-linecap="round"/>`;
+    q.innerHTML = `<path d="${D[k]}" fill="#7a35dc" stroke="#1b0d2b" stroke-width="4"/><path d="M14 9Q30 14 56 11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="68" cy="11" r="3" fill="#fff"/><path d="${k ? 'M58 44q-1 8 0 13' : 'M36 58q-2 14-4 22'}" fill="none" stroke="#ff6fd0" stroke-width="5" stroke-linecap="round"/>`;
     q.style.cssText = `--w:${w};--r:${r}deg;--d:${(i * 0.035).toFixed(3)}s;left:${x}%;top:${y}%;margin-left:${r ? `calc(var(--w)*var(--k,1)*min(-.5vw,-.85vh))` : 0}`;
     E.append(q);
   });
