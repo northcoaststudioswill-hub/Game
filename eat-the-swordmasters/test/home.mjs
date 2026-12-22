@@ -211,6 +211,8 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
   await p.waitForTimeout(400);
   await p.click('#rw button');
   await adv(p, 150);
+  // two at once now and then grow into each other, which has a page of its own
+  if ((await st(p)).panel === 'fuse') (await p.waitForTimeout(400), await p.click('#fu-b'), await adv(p, 150));
   ok(
     'and then the way on',
     (await st(p)).panel === 'doors' && (await p.evaluate(() => Object.keys(__ets.sim.p.mut).length)) === 2,
