@@ -10,6 +10,17 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.71 — polish: faces, chirps, names, ice
+Watched full games on the PC and phone layouts and fixed what looked unfinished.
+- **Faces in the portraits.** Since the legs got longer (v0.55) every portrait was framed on the chest: the VS screen, pick cards, fight bars. All 42 of the cast have their heads back, dogs and turtles included.
+- **Chirps you can read.** Speech bubbles were drawn with the game's thick dark outline on dark letters, so they read as a smear. Now a rounded bubble with a tail, up to two lines, clear of the scoreboard, the big banners and each other.
+- **Names don't pile up.** Yours is placed first, then the puck carrier, your mates, theirs. One that would land on another steps down a line; if there's no room it's left off and the ring does the job.
+- **The board matches the rings.** Your side blue, theirs red, and the pass arrow blue.
+- **Nobody blocks the camera.** Your own keeper, or somebody cutting right in front of the lens, goes see-through.
+- **Cleaner ice.** Skate marks are lighter and fade sooner, and hockey stops leave a dusting instead of white stripes.
+
+Checked on the test rig with pictures from both layouts, and `p71.js`.
+
 ## v0.70 — three on three, played like three on three
 Read up on how 3-on-3 is coached (keep the puck because you may not get it back; man to man, goal-side, protect the middle; angle the carrier; the last man back plays the pass) and taught the computer skaters each of them.
 - **Keep it.** Computer carriers take far fewer hope shots through traffic. In the attacking end with a man on them and nothing on, they put it back to the high man (if he's inside the zone) and go again.

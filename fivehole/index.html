@@ -268,8 +268,9 @@ function _issue(mesh,M,o){
  gl.drawArrays(gl.TRIANGLES,0,mesh.n)}
 /* opaque: drawn now with the current matrix */
 /* XRAY: while set, solid draws are queued as a flat silhouette that shows only where something stands in front */
-let XRAY=null;
-function draw(mesh,o){if(RN.mir===2)return;if(XRAY){RN.tq.push({mesh,M:new Float32Array(RN.m),o:XRAY});return}_issue(mesh,RN.m,o)}
+/* SEETHRU: while set (0..1), solid draws are queued see-through at that strength: a body standing between the camera and the play */
+let XRAY=null,SEETHRU=0;
+function draw(mesh,o){if(RN.mir===2)return;if(SEETHRU&&!RN.mir){RN.tq.push({mesh,M:new Float32Array(RN.m),o:Object.assign({},o,{a:SEETHRU})});return}if(XRAY){RN.tq.push({mesh,M:new Float32Array(RN.m),o:XRAY});return}_issue(mesh,RN.m,o)}
 /* translucent / additive: queued, drawn after everything solid */
 function drawT(mesh,o){if(RN.mir)return;RN.tq.push({mesh,M:new Float32Array(RN.m),o:o||{}})}
 function frameEnd(){gl.enable(gl.BLEND);gl.depthMask(false);gl.uniform1f(U.uMk,0);
@@ -641,7 +642,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.70.0';
+const VERSION='0.71.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -2111,7 +2112,7 @@ function rinkClamp(o,r){const ix=RX-CR,iz=RZ-CR,ax=Math.abs(o.x),az=Math.abs(o.z
  return n}
 /* portraits: everybody photographed once, off the 3D canvas, like the fighter does it */
 const PORT={};
-function mug(id){if(PORT[id])return PORT[id];const c=CHX[id];if(!c||!FM[id])return null;const M=FM[id],k=c.look.k||'h',s=M.s,ty=(k==='h'||k==='robot'?15.5:k==='neck'?17:k==='dog'?8:9)*s,d=(k==='h'||k==='robot'?27:34)*s;
+function mug(id){if(PORT[id])return PORT[id];const c=CHX[id];if(!c||!FM[id])return null;const M=FM[id],k=c.look.k||'h',s=M.s,ty=(k==='h'||k==='robot'?15.5:k==='neck'?17:k==='dog'?15:17)*s+(HIPUP+(s<.9?1.6:0))*s/* v0.71 the legs got longer in v0.55 and the faces went out of the top of the frame */,d=(k==='h'||k==='robot'?27:34)*s;
  const sv=[RN.fogC,RN.fog,lightDir,lightCol,ambCol,ADT];setLight([.4,.8,.6],[1,.96,.9],[.6,.58,.62]);ADT=0;
  setFog(shade(c.col,.5),900,2000);setCam([d*.45,ty+2,d],[0,ty,0],.5);frameBegin();drawFighter({id:'PT'+id,ch:c,x:0,y:0,z:0,yaw:.25,st:'idle',t:0,nowpn:1},{noshadow:true,frozen:true});frameEnd();
  const p=document.createElement('canvas');p.width=p.height=64;const sz=Math.min(cv.width,cv.height);p.getContext('2d').drawImage(cv,(cv.width-sz)/2,(cv.height-sz)/2,sz,sz,0,0,64,64);PORT[id]=p;ANIM.delete('PT'+id);
@@ -2274,7 +2275,7 @@ const GRADE={
  dome:Object.assign({},NGG,{sat:1.14,con:.12,sh:[.97,.98,1.04],hi:[1.02,1,.98],bk:[.36,.45,.22],stc:[.6,.78,1],th:.5,vg:.34})};
 
 /* the cut-up ice: every match starts on a fresh sheet (see iceCut in sim.js) */
-const ICECUT=decalNew(7000,75),ICESNOW=decalNew(1200,35);
+const ICECUT=decalNew(7000,48),ICESNOW=decalNew(1200,35);
 function cutsReset(){decalReset(ICECUT);decalReset(ICESNOW)}
 function drawCuts(){decalDraw(ICECUT,false);decalDraw(ICESNOW,true)}
 
@@ -3063,9 +3064,9 @@ function iceCut(p,v,dt){const sp=hyp(p.vx,p.vz);if(p.box>0||p.st==='box'||p.goal
   const lat=s*(stop?1.5:1.2+1.8*push*w),x=p.x+rx*lat,z=p.z+rz*lat,q=v[k];
   if(!q||sp<3){v[k]=[x,z];continue}
   const d=hyp(x-q[0],z-q[1]);if(d>30){v[k]=[x,z];continue}if(d<(stop?1.4:2.8))continue;
-  if(stop){if(GM.phase==='live')GM.wear=Math.min(1,(GM.wear||0)+.0012);decalAdd(ICESNOW,q[0],q[1],x,z,2.6,3.2,[.3,.32,.35],clamp(sp/50,.5,1));decalAdd(ICECUT,q[0],q[1],x,z,.8,.8,[.55,.64,.8],1)}
+  if(stop){if(GM.phase==='live')GM.wear=Math.min(1,(GM.wear||0)+.0012);decalAdd(ICESNOW,q[0],q[1],x,z,1.5,1.9,[.09,.1,.115],clamp(sp/50,.4,1));decalAdd(ICECUT,q[0],q[1],x,z,.7,.7,[.6,.68,.82],.7)}
   else{const out=cv>.2&&s===-sgn(p.carve),st=clamp(.22+.5*push*w+(out?.55*cv:.15*cv)+(p.in&&p.in.turbo?.12:0),0,1);
-   decalAdd(ICECUT,q[0],q[1],x,z,.55,.55+.5*st,[.5,.6,.78],.45+.55*st);if(out&&cv>.7)decalAdd(ICESNOW,q[0],q[1],x,z,.5,1.1,[.12,.13,.15],cv)}
+   decalAdd(ICECUT,q[0],q[1],x,z,.55,.55+.5*st,/* v0.71 lighter: a sheet with a few minutes on it should look skated, not scribbled on */[.62,.7,.84],.28+.5*st);if(out&&cv>.7)decalAdd(ICESNOW,q[0],q[1],x,z,.5,1.1,[.12,.13,.15],cv)}
   v[k]=[x,z]}}
 function drawSpray(){const dt=ADT;for(let i=SPRAY.length-1;i>=0;i--){const q=SPRAY[i];q.t+=dt;if(q.t>q.d){SPRAY.splice(i,1);continue}const dr=q.s>1?2.4:.6;q.vx*=1-dr*dt;q.vz*=1-dr*dt;q.vy-=(q.s>1?22:46)*dt;q.x+=q.vx*dt;q.y=Math.max(.4,q.y+q.vy*dt);q.z+=q.vz*dt;const k=1-q.t/q.d,sc=q.s||1;sprite(q.x,q.y,q.z,(2.2+2.4*(1-k))*sc,[1,1,1],(q.s>1?.42:.75)*k,false)}}
 /* what a skater looks like this frame (shared by the skater and its reflection) */
@@ -3080,6 +3081,9 @@ function matchRefl(){const G=GM,F=G.fight,fd=F?myDir():0;SKALE=SKS;
  for(const p of G.P){if(p.box>0||F&&p.i!==F.a&&p.i!==F.b&&(p.z-G.P[F.a].z)*fd>-6)continue;drawSkater(skF(p),{noshadow:1})}
  for(const g of G.G)if(g)drawSkater(gkF(g),{scale:1.08,noshadow:1});
  const pk=GM.puck;if(pk.y<12){mPush();mT(pk.x,pk.y+.2,pk.z);puckWob(pk);mS(1.3,1.2,1.3);draw(myPuck());mPop()}SKALE=1}
+/* v0.71 a body right in front of the lens (your own keeper, a man cutting behind you) goes see-through so you never lose the play. How solid to draw him */
+function ghostOf(o){const G=GM;if(camMode()!==1||G.phase!=='live'&&G.phase!=='goal'||G.fight||G.cfg.mode==='hub')return 0;const f=G.phase==='goal'&&G.cam.hz>.3&&G.cam.hq?G.cam.hq:G.P[G.you];if(!f||f===o||f.box>0||G.puck.own===o)return 0;
+ const e=RN.eye,D=q=>Math.hypot(q.x-e[0],9-e[1],q.z-e[2]),k=D(o)/D(f);const hi=o.st!==undefined&&G.G.includes(o)?.74:.62;/* keepers are the biggest thing on the ice and never the play down that end: they go sooner */if(k>hi)return 0;return lerp(.14,.85,clamp((k-hi+.22)/.22,0,1))}
 function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>0,refl:matchRefl,cuts:1});if(G.half)halfDraw();SKALE=SKS;
  if(G.phase==='goal'&&G.gEnd&&VEN.glass){const k=.5+.5*Math.sin(time*22);sprite(G.gEnd*(RX+1.5),19,0,26+30*k,[1,.2,.12],.5+.4*k,true)}
  const F=G.fight,fd=F?myDir():0;
@@ -3088,8 +3092,8 @@ function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>
   sideRing(p,y);iceFx(p);
   const f=skF(p);
   const o={};if(p.fx.frozen>0)o.c=[.6,.85,1.2];else if(p.fire)o.add=[.22+.1*Math.sin(time*20),.07,0];else if(p.fx.turbo>0)o.add=[0,.12,.04];
-  drawSkater(f,o);if(p.fire)sprite(p.x,16,p.z,13+2*Math.sin(time*17),[1,.5,.1],.6,true);if(p.juice>=100)sprite(p.x,2,p.z,15,[1,.85,.3],.35+.2*Math.sin(time*8),true)}
- for(const g of G.G)if(g){sheen(g.x,g.z,[.9,.9,1]);drawSkater(gkF(g),{scale:1.08})}
+  SEETHRU=ghostOf(p);try{drawSkater(f,o)}finally{SEETHRU=0}if(p.fire)sprite(p.x,16,p.z,13+2*Math.sin(time*17),[1,.5,.1],.6,true);if(p.juice>=100)sprite(p.x,2,p.z,15,[1,.85,.3],.35+.2*Math.sin(time*8),true)}
+ for(const g of G.G)if(g){sheen(g.x,g.z,[.9,.9,1]);SEETHRU=ghostOf(g);try{drawSkater(gkF(g),{scale:1.08})}finally{SEETHRU=0}}
  if(G.fl)floodDraw();
  /* v0.41 the spare, over the boards by his gate, watching */
  if(G.bench)for(const B of G.bench)if(B){const bs=benchSpot(B.team);drawSkater({id:'bench'+B.team,ch:skCh(B.ch,B.stick),x:bs[0]+tdir(B.team)*6,z:RZ+7,yaw:Math.atan2(G.puck.x-bs[0],G.puck.z-RZ),st:'stand',t:time,spd:0})}
@@ -3482,7 +3486,17 @@ function text(s,x,y,sz,col,ol,al){hx.font=FONT(FSZ[sz]);hx.textBaseline='top';hx
 const ctext=(s,y,sz,col,ol,cx)=>text(s,cx===undefined?VW/2:cx,y,sz,col,ol,'center'),rtext=(s,x,y,sz,col,ol)=>text(s,x,y,sz,col,ol,'right');
 function r(c,x,y,w,h){hx.fillStyle=c;hx.fillRect(x,y,w,h)}
 function wrapPx(s,maxW,sz){const out=[];let l='';for(const w of String(s).split(' ')){const t=l?l+' '+w:w;if(l&&tw(t,sz)>maxW){out.push(l);l=w}else l=t}if(l)out.push(l);return out}
-function fitText(s,x,y,sz,maxW,col,al){while(sz>1&&tw(s,sz)>maxW)sz--;if(tw(s,sz)>maxW){hx.save();const w=tw(s,sz),ox=al==='center'?x:al==='right'?x:x;hx.translate(ox,0);hx.scale(maxW/w,1);text(s,0,y,sz,col,undefined,al);hx.restore();return sz}text(s,x,y,sz,col,undefined,al);return sz}
+function fitText(s,x,y,sz,maxW,col,al,ol){while(sz>1&&tw(s,sz)>maxW)sz--;if(tw(s,sz)>maxW){hx.save();const w=tw(s,sz),ox=al==='center'?x:al==='right'?x:x;hx.translate(ox,0);hx.scale(maxW/w,1);text(s,0,y,sz,col,ol,al);hx.restore();return sz}text(s,x,y,sz,col,ol,al);return sz}
+/* v0.71 a speech bubble: rounded, a tail pointing at who said it, plain dark words (they used to be drawn with the thick dark outline and read as a smear).
+   Up to two lines, kept on screen and under the scoreboard */
+const BUBS=[];
+function bubble(s,q){const W=Math.min(VW-16,170),L=wrapPx(s,W-12,1),two=L.length>2?[L[0],L.slice(1).join(' ')]:L,w=Math.min(W,Math.max(...two.map(l=>tw(l,1)))+12),h=two.length*10+5,
+  x=clamp(q.x-w/2,6,VW-w-6),y0=clamp(q.y-h-5,40,VH-h-40),tx=clamp(q.x,x+8,x+w-8),R=4;let y=y0;/* two talking at once: the second sits above the first, or below it at the top of the screen */
+ if(CALLS.length&&!BUBS.length)CALLS.forEach((c,i)=>{const cw=tw(c.a,4)+8;BUBS.push({x:(VW-cw)/2,y:VH*.24+i*30-4,w:cw,h:36})});/* and clear of the big banners */
+ for(const b of BUBS)if(x<b.x+b.w+3&&b.x<x+w+3&&y<b.y+b.h+7&&b.y<y+h+7){y=b.y-h-7;if(y<40)y=b.y+b.h+7}BUBS.push({x,y,w,h});
+ hx.beginPath();hx.moveTo(x+R,y);hx.arcTo(x+w,y,x+w,y+h,R);hx.arcTo(x+w,y+h,x,y+h,R);hx.lineTo(tx+4,y+h);hx.lineTo(tx,y+h+5);hx.lineTo(tx-4,y+h);hx.arcTo(x,y+h,x,y,R);hx.arcTo(x,y,x+w,y,R);hx.closePath();
+ hx.fillStyle='rgba(255,255,255,.96)';hx.fill();hx.lineWidth=1.5;hx.strokeStyle='#1a1020';hx.stroke();hx.lineWidth=1;
+ two.forEach((l,i)=>fitText(l,x+w/2,y+4+i*10,1,w-8,'#1a1020','center',null))}
 function panel(x,y,w,h,c,edge){r('rgba(6,4,12,.55)',x+2,y+3,w,h);r(edge||'#0c0814',x-1,y-1,w+2,h+2);r(c||'#1d1530',x,y,w,h);r('rgba(255,255,255,.07)',x,y,w,1)}
 function logoText(s,cx,y,px,g0,g1){hx.font=FONT(px);hx.textAlign='center';hx.textBaseline='top';hx.lineJoin='round';
  hx.lineWidth=px*.3;hx.strokeStyle='#1a0e06';hx.strokeText(s,cx,y+px*.07);hx.lineWidth=px*.16;hx.strokeStyle='#3a2208';hx.strokeText(s,cx,y);
@@ -3625,7 +3639,12 @@ function ptHud(G,y){const now=performance.now();PT.f++;if(now-PT.t0>500){PT.fps=
  panel(x,yy,128,46,'rgba(10,6,24,.82)','#7de3ff');const L=[['FPS '+PT.fps+'  '+innerWidth+'x'+innerHeight+(IN.touch?' TOUCH':KP(' KEYS',' PAD')),PT.fps<45?'#e84a5f':'#58d078'],['MOVE '+f(w[0])+' '+f(w[1])+'  STK '+f(IN.rx||0)+' '+f(IN.ry||0),'#d8d4e6'],phone()?['SHOOT '+(IN.cur.b?'HELD':'-')+(y&&y.st==='wind'?' WIND '+Math.round(y.chg*100)+'%':'')+'  SWIPE '+(TS.lsw||'-'),'#9ff5ff']:['DEKE '+dk+'  PATH '+(R.path.join('')||'-')+(R.w?' WOUND':''),'#9ff5ff'],['LAST '+(PT.lo.join(' < ')||'-'),'#ffd94d']];
  L.forEach((l,i)=>fitText(l[0],x+4,yy+4+i*10,1,120,l[1]))}
 /* a label under a skater's ring */
-function tagLow(s,x,z,col){const p=project(x,0,z),q=project(x,0,z+7);if(!p||p.x<-40||p.x>VW+40)return;const hw=tw(s,1)/2+3,yy=Math.min(VH-12,Math.max(p.y,q?q.y:p.y)+3);ctext(s,yy,1,col,undefined,clamp(p.x,hw,VW-hw))}
+/* v0.71 the names are collected, then placed: yours first, then the carrier, your mates, theirs. One that would land on another steps down a line; if there is
+   still no room it is left off (the ring says whose side he's on) */
+const LOWT=[];
+function lowFlush(){LOWT.sort((a,b)=>a.pr-b.pr);const done=[];for(const t of LOWT){const w=tw(t.s,1)/2+2,hit=y=>done.some(o=>Math.abs(o.x-t.x)<o.w+w&&Math.abs(o.y-y)<9);const y=(t.pr>1?[0,9.5]:[0,9.5,19,-9.5,28.5]).map(o=>t.y+o).find(v=>v<=VH-10&&!hit(v));if(y===undefined&&t.pr)continue;if(y===undefined){done.push({x:t.x,y:t.y,w});ctext(t.s,t.y,1,t.col,undefined,t.x);continue}
+  done.push({x:t.x,y,w});ctext(t.s,y,1,t.col,undefined,t.x)}LOWT.length=0;BUBS.length=0}
+function tagLow(s,x,z,col,pr){const p=project(x,0,z),q=project(x,0,z+7);if(!p||p.x<-40||p.x>VW+40)return;const hw=tw(s,1)/2+3,yy=Math.min(VH-12,Math.max(p.y,q?q.y:p.y)+3);LOWT.push({s,x:clamp(p.x,hw,VW-hw),y:yy,col,pr:pr||0})}
 function tag(s,x,y,z,col,sz){const p=project(x,y,z);if(!p||p.x<-40||p.x>VW+40)return;const hw=tw(s,sz||1)/2+3;ctext(s,Math.max(p.y,34),sz||1,col,undefined,clamp(p.x,hw,VW-hw))}
 function hudTop(){const rk=rankOf(S.rep),nx=RANKS[rk+1],me=myCh();panel(5,5,128,30,'rgba(29,21,48,.85)',sideCol(S.side));portraitAt(me.id,7,7,26);
  fitText(S.name||me.n,37,7,2,92,'#fff');text(RANKS[rk][0],37,18,1,'#ffd94d',null);rtext(S.hc+' HC',130,18,1,'#58d078',null);
@@ -3733,7 +3752,7 @@ function padLabels(){const L=padLabels,y=GM&&GM.P[GM.you];let a='PASS',b='SHOOT'
  const dk=two&&y&&SCR==='match'&&GM.puck.own===y&&dekeMod();const k=a+b+sp+hot+su+rh+dk+bh;if(k===L.k)return;L.k=k;const q=n=>document.querySelector('.tb[data-b='+n+']');q('sp').classList.toggle('hot',!!dk);q('a').textContent=a;q('b').textContent=b;q('b').dataset.h=bh;q('sp').textContent=sp;q('sup').textContent=su;q('sup').classList.toggle('hot',hot&&su==='SUPER');document.getElementById('rhint').textContent=rh}
 function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;if(G.phase==='replay'){rpHud();return}playChip();
  /* the bug */
- if(!G.so&&!G.dr&&G.cfg.mode!=='fs'){const w=150,x=(VW-w)/2;panel(x,5,w,20,'rgba(29,21,48,.9)');const s0=G.P.find(p=>p.team===0),s1=G.P.find(p=>p.team===1),c0=sideCol(s0?s0.ch.side:'PL'),c1=sideCol(s1?s1.ch.side:'MB');
+ if(!G.so&&!G.dr&&G.cfg.mode!=='fs'){const w=150,x=(VW-w)/2;panel(x,5,w,20,'rgba(29,21,48,.9)');const s0=G.P.find(p=>p.team===0),s1=G.P.find(p=>p.team===1),/* v0.71 the board matches the rings: your side blue, theirs red */mine0=!y||y.team===0,c0=mine0?'#6cb4ff':'#ff6a5e',c1=mine0?'#ff6a5e':'#6cb4ff';
   r(c0,x,5,3,20);r(c1,x+w-3,5,3,20);fitText(G.names?G.names[0]:(s0&&s0.ch.side==='MB'?'BAY':'LANTERN'),x+7,10,1,44,c0);rtext(G.names?G.names[1]:(s1&&s1.ch.side==='PL'?'LANTERN':'BAY'),x+w-7,10,1,c1,null);
   ctext(G.score[0]+' - '+G.score[1],7,3,'#fff');{const pp=G.phase!=='over'&&(ppOf(0)||ppOf(1)),pt=ppOf(0)?0:1;if(pp){const c=pt?c1:c0;panel(x+18,25,w-36,10,'rgba(29,21,48,.85)');ctext('POWER PLAY '+(G.names?G.names[pt]:pt?(s1&&s1.ch.side==='PL'?'LANTERN':'BAY'):(s0&&s0.ch.side==='MB'?'BAY':'LANTERN'))+' · 0:'+String(Math.ceil(pp.t)).padStart(2,'0'),27,1,(GM.t*3|0)%2?c:'#fff')}else ctext(md.n+' · FIRST TO '+G.to,27,1,'rgba(232,228,245,.7)')}}
  else if(G.dr)drillHud();else if(G.so){ctext('SHOT '+Math.min(5,G.so.n+1)+' OF 5 · '+G.so.goals+' IN',7,2,'#fff');if(G.phase==='live')ctext(Math.max(0,G.so.t).toFixed(1),22,3,G.so.t<2?'#e84a5f':'#ffd94d')}
@@ -3745,7 +3764,7 @@ function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;if(G.phase==
   if(y.box>0){ctext('IN THE BOX  '+Math.ceil(y.box),VH*.4,3,'#e84a5f')}}
  /* passing: a chevron over who PASS goes to; tap any teammate to pass straight to them (vision passing) */
  if(y&&pk.own===y&&G.phase==='live'&&!G.fight&&!y.land){const tg=passPick(y);for(const m of mates(y)){const h=26*SKS*(FM[m.ch.id]?FM[m.ch.id].s:1),q=project(m.x,h*.5,m.z);if(!q)continue;
-   hit(q.x-26,q.y-40,52,64,()=>{const Y=GM&&GM.P[GM.you];if(Y&&GM.puck.own===Y)Y.passTo=m});if(m===tg)tag('▲',m.x,h+12,m.z,'#9ff5e8',1)}}
+   hit(q.x-26,q.y-40,52,64,()=>{const Y=GM&&GM.P[GM.you];if(Y&&GM.puck.own===Y)Y.passTo=m});if(m===tg)tag('▲',m.x,h+12,m.z,'#6cb4ff',1)}}
  if(y&&pk.own!==y&&lineOn()&&G.phase==='live'&&!G.fight){for(const m of mates(y)){const h=26*SKS*(FM[m.ch.id]?FM[m.ch.id].s:1),q=project(m.x,h*.5,m.z);if(q)hit(q.x-26,q.y-40,52,64,()=>switchTo(m))}}
  /* a pass on its way to you: the ring closes as it comes. Be on the shot as it shrinks to nothing */
  if(y&&pk.to===y&&!pk.own&&pk.last&&pk.last.team===y.team&&G.phase==='live'){const sp=hyp(pk.vx,pk.vz)||1,tta=hyp(pk.x-y.x,pk.z-y.z)/sp,q=project(y.x,1,y.z);
@@ -3759,8 +3778,9 @@ function drawMatchHud(dt){const G=GM,y=G.P[G.you],md=G.md,pk=G.puck;if(G.phase==
   /* v0.68 names sit down by the ring, in the side's colour: blue is yours, red is theirs. Over the head: only your own arrow, and a puck mark on whoever has it */
   {const c3=sideCol3(p),col='rgb('+c3.map(v=>Math.round(Math.min(1,v*.75+.3)*255)).join(',')+')',has=G.puck.own===p&&G.phase==='live';
    if(me)tag('▼',p.x,h+4,p.z,'#ffd94d',1);else if(has&&G.cfg.mode!=='hub')tag('●',p.x,h+4,p.z,'#ffffff',1);
-   const nm=me?(couchOn()?'P1':'YOU'):p.lp&&couchOn()?'P'+(p.lp+1):G.cfg.mode!=='hub'?p.name:'';if(nm)tagLow(nm,p.x,p.z,col)}
-  if(p.sayT>0){const q=project(p.x,h+10,p.z);if(q){const s=p.sayS.length>44?p.sayS.slice(0,42)+'…':p.sayS,w=Math.min(VW-10,tw(s,1)+10),x=clamp(q.x-w/2,4,VW-w-4);r('rgba(255,255,255,.94)',x,q.y-12,w,12);fitText(s,x+5,q.y-10,1,w-8,'#1a1020')}}}
+   const nm=me?(couchOn()?'P1':'YOU'):p.lp&&couchOn()?'P'+(p.lp+1):G.cfg.mode!=='hub'?p.name:'';if(nm)tagLow(nm,p.x,p.z,col,me?0:has?1:p.team===(y?y.team:0)?2:3)}
+  if(p.sayT>0){const q=project(p.x,h+10,p.z);if(q){hx.globalAlpha=Math.min(1,p.sayT*4);bubble(p.sayS,q);hx.globalAlpha=1}}}
+ lowFlush();
  for(const p of G.P)if(p.box>0&&p.team===(y?y.team:0)&&!(p.i===G.you))rtext(p.name+' BOX '+Math.ceil(p.box),VW-6,30,1,'#e84a5f');
  drawPops(dt);
  /* puck off the picture: point at it */

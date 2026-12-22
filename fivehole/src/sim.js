@@ -783,9 +783,9 @@ function iceCut(p,v,dt){const sp=hyp(p.vx,p.vz);if(p.box>0||p.st==='box'||p.goal
   const lat=s*(stop?1.5:1.2+1.8*push*w),x=p.x+rx*lat,z=p.z+rz*lat,q=v[k];
   if(!q||sp<3){v[k]=[x,z];continue}
   const d=hyp(x-q[0],z-q[1]);if(d>30){v[k]=[x,z];continue}if(d<(stop?1.4:2.8))continue;
-  if(stop){if(GM.phase==='live')GM.wear=Math.min(1,(GM.wear||0)+.0012);decalAdd(ICESNOW,q[0],q[1],x,z,2.6,3.2,[.3,.32,.35],clamp(sp/50,.5,1));decalAdd(ICECUT,q[0],q[1],x,z,.8,.8,[.55,.64,.8],1)}
+  if(stop){if(GM.phase==='live')GM.wear=Math.min(1,(GM.wear||0)+.0012);decalAdd(ICESNOW,q[0],q[1],x,z,1.5,1.9,[.09,.1,.115],clamp(sp/50,.4,1));decalAdd(ICECUT,q[0],q[1],x,z,.7,.7,[.6,.68,.82],.7)}
   else{const out=cv>.2&&s===-sgn(p.carve),st=clamp(.22+.5*push*w+(out?.55*cv:.15*cv)+(p.in&&p.in.turbo?.12:0),0,1);
-   decalAdd(ICECUT,q[0],q[1],x,z,.55,.55+.5*st,[.5,.6,.78],.45+.55*st);if(out&&cv>.7)decalAdd(ICESNOW,q[0],q[1],x,z,.5,1.1,[.12,.13,.15],cv)}
+   decalAdd(ICECUT,q[0],q[1],x,z,.55,.55+.5*st,/* v0.71 lighter: a sheet with a few minutes on it should look skated, not scribbled on */[.62,.7,.84],.28+.5*st);if(out&&cv>.7)decalAdd(ICESNOW,q[0],q[1],x,z,.5,1.1,[.12,.13,.15],cv)}
   v[k]=[x,z]}}
 function drawSpray(){const dt=ADT;for(let i=SPRAY.length-1;i>=0;i--){const q=SPRAY[i];q.t+=dt;if(q.t>q.d){SPRAY.splice(i,1);continue}const dr=q.s>1?2.4:.6;q.vx*=1-dr*dt;q.vz*=1-dr*dt;q.vy-=(q.s>1?22:46)*dt;q.x+=q.vx*dt;q.y=Math.max(.4,q.y+q.vy*dt);q.z+=q.vz*dt;const k=1-q.t/q.d,sc=q.s||1;sprite(q.x,q.y,q.z,(2.2+2.4*(1-k))*sc,[1,1,1],(q.s>1?.42:.75)*k,false)}}
 /* what a skater looks like this frame (shared by the skater and its reflection) */
@@ -800,6 +800,9 @@ function matchRefl(){const G=GM,F=G.fight,fd=F?myDir():0;SKALE=SKS;
  for(const p of G.P){if(p.box>0||F&&p.i!==F.a&&p.i!==F.b&&(p.z-G.P[F.a].z)*fd>-6)continue;drawSkater(skF(p),{noshadow:1})}
  for(const g of G.G)if(g)drawSkater(gkF(g),{scale:1.08,noshadow:1});
  const pk=GM.puck;if(pk.y<12){mPush();mT(pk.x,pk.y+.2,pk.z);puckWob(pk);mS(1.3,1.2,1.3);draw(myPuck());mPop()}SKALE=1}
+/* v0.71 a body right in front of the lens (your own keeper, a man cutting behind you) goes see-through so you never lose the play. How solid to draw him */
+function ghostOf(o){const G=GM;if(camMode()!==1||G.phase!=='live'&&G.phase!=='goal'||G.fight||G.cfg.mode==='hub')return 0;const f=G.phase==='goal'&&G.cam.hz>.3&&G.cam.hq?G.cam.hq:G.P[G.you];if(!f||f===o||f.box>0||G.puck.own===o)return 0;
+ const e=RN.eye,D=q=>Math.hypot(q.x-e[0],9-e[1],q.z-e[2]),k=D(o)/D(f);const hi=o.st!==undefined&&G.G.includes(o)?.74:.62;/* keepers are the biggest thing on the ice and never the play down that end: they go sooner */if(k>hi)return 0;return lerp(.14,.85,clamp((k-hi+.22)/.22,0,1))}
 function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>0,refl:matchRefl,cuts:1});if(G.half)halfDraw();SKALE=SKS;
  if(G.phase==='goal'&&G.gEnd&&VEN.glass){const k=.5+.5*Math.sin(time*22);sprite(G.gEnd*(RX+1.5),19,0,26+30*k,[1,.2,.12],.5+.4*k,true)}
  const F=G.fight,fd=F?myDir():0;
@@ -808,8 +811,8 @@ function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>
   sideRing(p,y);iceFx(p);
   const f=skF(p);
   const o={};if(p.fx.frozen>0)o.c=[.6,.85,1.2];else if(p.fire)o.add=[.22+.1*Math.sin(time*20),.07,0];else if(p.fx.turbo>0)o.add=[0,.12,.04];
-  drawSkater(f,o);if(p.fire)sprite(p.x,16,p.z,13+2*Math.sin(time*17),[1,.5,.1],.6,true);if(p.juice>=100)sprite(p.x,2,p.z,15,[1,.85,.3],.35+.2*Math.sin(time*8),true)}
- for(const g of G.G)if(g){sheen(g.x,g.z,[.9,.9,1]);drawSkater(gkF(g),{scale:1.08})}
+  SEETHRU=ghostOf(p);try{drawSkater(f,o)}finally{SEETHRU=0}if(p.fire)sprite(p.x,16,p.z,13+2*Math.sin(time*17),[1,.5,.1],.6,true);if(p.juice>=100)sprite(p.x,2,p.z,15,[1,.85,.3],.35+.2*Math.sin(time*8),true)}
+ for(const g of G.G)if(g){sheen(g.x,g.z,[.9,.9,1]);SEETHRU=ghostOf(g);try{drawSkater(gkF(g),{scale:1.08})}finally{SEETHRU=0}}
  if(G.fl)floodDraw();
  /* v0.41 the spare, over the boards by his gate, watching */
  if(G.bench)for(const B of G.bench)if(B){const bs=benchSpot(B.team);drawSkater({id:'bench'+B.team,ch:skCh(B.ch,B.stick),x:bs[0]+tdir(B.team)*6,z:RZ+7,yaw:Math.atan2(G.puck.x-bs[0],G.puck.z-RZ),st:'stand',t:time,spd:0})}

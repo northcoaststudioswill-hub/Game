@@ -155,6 +155,6 @@ const GRADE={
  dome:Object.assign({},NGG,{sat:1.14,con:.12,sh:[.97,.98,1.04],hi:[1.02,1,.98],bk:[.36,.45,.22],stc:[.6,.78,1],th:.5,vg:.34})};
 
 /* the cut-up ice: every match starts on a fresh sheet (see iceCut in sim.js) */
-const ICECUT=decalNew(7000,75),ICESNOW=decalNew(1200,35);
+const ICECUT=decalNew(7000,48),ICESNOW=decalNew(1200,35);
 function cutsReset(){decalReset(ICECUT);decalReset(ICESNOW)}
 function drawCuts(){decalDraw(ICECUT,false);decalDraw(ICESNOW,true)}

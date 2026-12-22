@@ -604,7 +604,7 @@ function rinkClamp(o,r){const ix=RX-CR,iz=RZ-CR,ax=Math.abs(o.x),az=Math.abs(o.z
  return n}
 /* portraits: everybody photographed once, off the 3D canvas, like the fighter does it */
 const PORT={};
-function mug(id){if(PORT[id])return PORT[id];const c=CHX[id];if(!c||!FM[id])return null;const M=FM[id],k=c.look.k||'h',s=M.s,ty=(k==='h'||k==='robot'?15.5:k==='neck'?17:k==='dog'?8:9)*s,d=(k==='h'||k==='robot'?27:34)*s;
+function mug(id){if(PORT[id])return PORT[id];const c=CHX[id];if(!c||!FM[id])return null;const M=FM[id],k=c.look.k||'h',s=M.s,ty=(k==='h'||k==='robot'?15.5:k==='neck'?17:k==='dog'?15:17)*s+(HIPUP+(s<.9?1.6:0))*s/* v0.71 the legs got longer in v0.55 and the faces went out of the top of the frame */,d=(k==='h'||k==='robot'?27:34)*s;
  const sv=[RN.fogC,RN.fog,lightDir,lightCol,ambCol,ADT];setLight([.4,.8,.6],[1,.96,.9],[.6,.58,.62]);ADT=0;
  setFog(shade(c.col,.5),900,2000);setCam([d*.45,ty+2,d],[0,ty,0],.5);frameBegin();drawFighter({id:'PT'+id,ch:c,x:0,y:0,z:0,yaw:.25,st:'idle',t:0,nowpn:1},{noshadow:true,frozen:true});frameEnd();
  const p=document.createElement('canvas');p.width=p.height=64;const sz=Math.min(cv.width,cv.height);p.getContext('2d').drawImage(cv,(cv.width-sz)/2,(cv.height-sz)/2,sz,sz,0,0,64,64);PORT[id]=p;ANIM.delete('PT'+id);

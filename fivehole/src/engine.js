@@ -182,8 +182,9 @@ function _issue(mesh,M,o){
  gl.drawArrays(gl.TRIANGLES,0,mesh.n)}
 /* opaque: drawn now with the current matrix */
 /* XRAY: while set, solid draws are queued as a flat silhouette that shows only where something stands in front */
-let XRAY=null;
-function draw(mesh,o){if(RN.mir===2)return;if(XRAY){RN.tq.push({mesh,M:new Float32Array(RN.m),o:XRAY});return}_issue(mesh,RN.m,o)}
+/* SEETHRU: while set (0..1), solid draws are queued see-through at that strength: a body standing between the camera and the play */
+let XRAY=null,SEETHRU=0;
+function draw(mesh,o){if(RN.mir===2)return;if(SEETHRU&&!RN.mir){RN.tq.push({mesh,M:new Float32Array(RN.m),o:Object.assign({},o,{a:SEETHRU})});return}if(XRAY){RN.tq.push({mesh,M:new Float32Array(RN.m),o:XRAY});return}_issue(mesh,RN.m,o)}
 /* translucent / additive: queued, drawn after everything solid */
 function drawT(mesh,o){if(RN.mir)return;RN.tq.push({mesh,M:new Float32Array(RN.m),o:o||{}})}
 function frameEnd(){gl.enable(gl.BLEND);gl.depthMask(false);gl.uniform1f(U.uMk,0);
