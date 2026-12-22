@@ -588,7 +588,7 @@ export class District {
     for (const a of STREET_ANGLES) {
       const c = Math.cos(a), s = Math.sin(a);
       const along = x * c + z * s, lat = -x * s + z * c;
-      if (along > 12 && (along < STREET_END - pad || (x < 0 && x > SHORE - 0.01)) && Math.abs(lat) < STREET_HALF - pad) return true;
+      if (along > 12 && (along < STREET_END - pad || (c < -0.9 && x > SHORE - 0.01)) && Math.abs(lat) < STREET_HALF - pad) return true;
     }
     return false;
   }

@@ -119,7 +119,7 @@ export class Mover {
     // steep ground gives way, sooner in the wet
     const n = F.normal(p.x, p.z, y, _n); this.slope = n.y;
     if (n.y < (this.wet > 0.4 && this.help !== 'lots' ? 0.72 : 0.62) && this.up > 1.5) { this.holdT += dt; if (this.holdT > 0.22) { this._slideFrom(Math.atan2(n.x, n.z), 1.2); return true; } } else this.holdT = 0;
-    if (this.up < 0.06 && !F.ground(p.x, p.z)) { this.lost = (this.lost || 0) + dt; if (this.lost > 0.6) { this.lost = 0; this._scramble(12); return true; } } else this.lost = 0; // behind the houses: no place to be
+    if (this.up < 0.06 && !F.ground(p.x, p.z) && this._kerb(1.3)) this.lost = 0; else if (this.up < 0.06 && !F.ground(p.x, p.z)) { this.lost = (this.lost || 0) + dt; if (this.lost > 0.6) { this.lost = 0; this._scramble(12); return true; } } else this.lost = 0; // behind the houses: no place to be
     if (this.up < 0.06 && W.inWalkable(p.x, p.z, 0.2)) { this.aloft = false; p.y = F.base(p.x, p.z); W.resolve(p, P.radius); }
     const B = P.body, o = B.anim.overlay?.name, worn = this.teeter > 0.25 ? 'teeter' : this.narrow ? 'balance' : null;
     if (worn) B.overlay(worn, 0.25); else if (o === 'balance' || o === 'teeter') B.overlay(null, 0.3);
@@ -228,7 +228,7 @@ export class Mover {
       if (this.airT > 0.12) { const cl = this._climbAt(this.yaw, 0.62, 0.4, true); if (cl) { this._mount(cl, 0); return; } }
       const g = F.floor(p.x, p.z, p.y);
       if (this.vy < 0 && p.y <= g) { if (!F.street_(p.x, p.z, g) || F.ground(p.x, p.z)) { p.y = g; this._land(g); return; } }
-      if (p.y < Math.min(this.from - 1.1, 90) && F.street_(p.x, p.z, g) && this.vy < 0 && !F.ground(p.x, p.z)) { if (this._scramble()) return; }
+      if (p.y < Math.min(this.from - 1.1, 90) && F.street_(p.x, p.z, g) && this.vy < 0 && !F.ground(p.x, p.z)) { if (this._kerb(1.3)) return; if (this._scramble()) return; }
       const gy = F.base(p.x, p.z); if (p.y <= gy && (F.flat || p.y < gy - 1.2)) { if (!F.flat) this.W.resolve(p, P.radius); p.y = F.base(p.x, p.z); this._land(p.y); return; }
     }
     // the clip follows the arc, not the clock
@@ -322,6 +322,13 @@ export class Mover {
     return this._up(x, z, y, yaw, d, h, top, 1.4, top - y > 1.0);
   }
   /** Nothing under her that she could stand on: a hand finds the nearest edge, late, and it costs her a moment. */
+  /** A step past the end of the street: a step back. */
+  _kerb(most) {
+    const p = this.pos; if (this.W.inWalkable(p.x, p.z, 0.02)) return false;
+    for (let r = 0.1; r < most; r += 0.1) for (let a = 0; a < 16; a++) { const x = p.x + Math.sin(a * 0.3927) * r, z = p.z + Math.cos(a * 0.3927) * r; if (!this.W.inWalkable(x, z, 0.24) || this.F.wall(x, z, p.y)) continue; const k = Math.min(1, 0.12 / r); p.x += (x - p.x) * k; p.z += (z - p.z) * k; return true; }
+    return false;
+  }
+
   _scramble(most = 5) {
     const p = this.pos, F = this.F; let best = null, bs = 1e9;
     for (let r = 0.2; r < most - 0.4; r += 0.2) { for (let a = 0; a < 24; a++) { const yaw = a * 0.2618, x = p.x + Math.sin(yaw) * r, z = p.z + Math.cos(yaw) * r; if (!F.inside(x, z)) continue; const t = F.top(x, z); if (t > p.y + most || t < F.base(x, z) + 1 || !this._stand(x + Math.sin(yaw) * 0.45, z + Math.cos(yaw) * 0.45, t)) continue; const s = r + Math.max(0, t - p.y) * 0.25 + Math.max(0, p.y - t) * 0.5 + (1 - Math.cos(wrap(yaw - this.yaw))) * 0.4; if (s < bs) { bs = s; best = { yaw, r, t }; } } if (best && r > best.r + 0.8) break; }

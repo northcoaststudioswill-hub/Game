@@ -93,6 +93,7 @@ export class Field {
   street_(x, z, h) { return h < this.base(x, z) + 0.06; }
   /** The top of whatever stands in the way at height y (0: nothing does). */
   wall(x, z, y) {
+    if (this.flat && Math.max(Math.abs(x), Math.abs(z)) > 46.4 && !this.street(x, z)) return 99; // the town ends at its barricades
     for (const p of this.posts) if (y < p.y1 && y > p.y0 - 0.5 && Math.hypot(x - p.x, z - p.z) < p.r) return 99;
     if (this.inside(x, z)) { const h = this._near(this.high, x, z); return h > y + STEP ? h || 1e-6 : 0; }
     const l = this._near(this.low, x, z); return l > y + STEP ? l || 1e-6 : 0;
