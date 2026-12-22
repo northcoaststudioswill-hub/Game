@@ -7,7 +7,8 @@ import * as Fg from '../src/forge.js';
 import { claim, resolve } from '../src/run.js';
 import { off } from '../src/roadsim.js';
 import { landing } from '../src/tides.js';
-import { tally } from '../src/deeds.js';
+import { tally, add } from '../src/deeds.js';
+import { heed } from '../src/upperwants.js';
 import { Hunt } from '../src/growth.js';
 import { Tape, advance } from '../src/replay.js';
 import { Sim } from '../src/sim.js';
@@ -119,6 +120,7 @@ export function climb(skill, diff, seed, o = {}) {
           if (v.k === 'glint') v.e.gAt = sim.gt - held;
           if (v.k === 'strike' && Math.abs(sim.gt - held - v.e.gAt - sim.glint) > 0.035) CNT.LATE = (CNT.LATE || 0) + 1;
           tally(run.deeds, v, p);
+          heed(run.deeds, add, v, sim);
         }
         if (!o.tape) {
           sim.ev.length = 0;
@@ -174,7 +176,10 @@ export function climb(skill, diff, seed, o = {}) {
     const eat = eats(X.f);
     (eat ? run.eaten : run.spared).push(k);
     U.settle(run, k, eat);
-    if (k === 'joiner') break;
+    if (k === 'joiner') {
+      if (!tries) add(run.deeds, 'feat_unfallen');
+      break;
+    }
     if (eat) (p.techs.push(k), (p.tech = k));
     else p.lesson[k] = 1;
     if (!landing(run)) p.hp = p.max;

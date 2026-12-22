@@ -1,4 +1,4 @@
-// Mashes random keys, clicks, taps and pad buttons through menus and fights in the real page. usage: node test/fuzz.mjs [seconds] [seed] [coast]
+// Mashes random keys, clicks, taps and pad buttons through menus and fights in the real page. usage: node test/fuzz.mjs [seconds] [seed] [coast | upper]
 import { launch, open, ok, done, errs } from './lib.mjs';
 const sec = +process.argv[2] || 30,
   seed = +process.argv[3] || 1;
@@ -140,7 +140,12 @@ await Promise.all(
             const p = G.sim.p;
             if (![p.x, p.z, p.hp, p.meter, p.a].every(Number.isFinite)) bad = 'NaN in ' + st;
             if (document.querySelectorAll('.panel.on').length > 1) bad = 'two panels in ' + st;
-            if (G.run && !G.run.road && !G.run.ring && (G.run.floor > 4 || G.run.eaten.length + G.run.spared.length > G.run.floor + 1))
+            if (
+              G.run &&
+              !G.run.road &&
+              !G.run.ring &&
+              (G.run.floor > 4 || G.run.eaten.length + G.run.spared.length > G.run.floor + 1)
+            )
               bad = `beat ${G.run.eaten.length + G.run.spared.length} masters by floor ${G.run.floor + 1}`;
             try {
               JSON.parse(localStorage.getItem('eat-the-swordmasters.v1') || '{}');
@@ -154,6 +159,25 @@ await Promise.all(
       },
       [seed * 977 + n, !!o.hasTouch],
     );
+    const upper = () =>
+      p.evaluate(() => {
+        const G = __ets;
+        if (G.run && G.run.upper) return;
+        G.goto(4, 0);
+        Object.assign(G.run, { eaten: ['reed', 'first'], spared: ['lamp', 'abbot'], room: (R() * 4) | 0 });
+        G.run.upper = {
+          v: 1,
+          f: (R() * 3) | 0,
+          seats: [R() < 0.5 ? 'clay' : 'clock', R() < 0.5 ? 'grower' : 'onion', 'joiner'],
+          fates: {},
+          met: [],
+        };
+        if (R() < 0.25)
+          Object.assign(G.run.upper, { f: 2, won: 1 }, R() < 0.5 ? { end: ['more', 'landing', 'bottom'][(R() * 3) | 0] } : {});
+        G.sim.p.max = G.sim.p.hp = 400;
+        G.upper.arrived();
+        adv(60);
+      });
     const coast = () =>
       p.evaluate(() => {
         const G = __ets;
@@ -165,7 +189,8 @@ await Promise.all(
       });
     const t0 = Date.now(); // from when there is something to press, not from when the browser was asked for
     while (Date.now() - t0 < sec * 1000 && !errs.length) {
-      if (process.argv[4]) await coast();
+      if (process.argv[4] === 'upper') await upper();
+      else if (process.argv[4]) await coast();
       const r = await p.evaluate(() => fuzz(60));
       actions += r.acts;
       frames++;

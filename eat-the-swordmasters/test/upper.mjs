@@ -12,6 +12,7 @@ import { mendRun, mendLedger } from '../src/save.js';
 import { check, pack, unpack } from '../src/replay.js';
 import { has, next, mend } from '../src/unfold.js';
 import { table } from './bot.mjs';
+import { UPWANTS } from '../src/upperwants.js';
 import { climb, short, CNT } from './upperbot.mjs';
 const N = +process.argv[2] || 8,
   LEVELS = [['new', 'tide'], ['new', 'swim'], ['ok', 'swim'], ['good', 'swim'], ['ok', 'abyss'], ['good', 'abyss']], // prettier-ignore
@@ -104,6 +105,23 @@ const step = (s, n, i = {}) => { for (let k = 0; k < n; k++) ((s.ev.length = 0),
   step(sim, 240, { mx: 1 });
   ok('nobody can stand where there is not any', off(sim.A, sim.p.x, sim.p.z) <= 0.01);
 }
+// ---- his own art does the last one again
+{
+  const { sim, run, r } = at(0);
+  U.enterRoom(sim, run, r);
+  Object.assign(sim.p, { techs: ['cut', 'onion', 'joiner'], tech: 'onion', meter: 3, hp: 1e4, max: 1e4 });
+  step(sim, 40);
+  step(sim, 1, { tech: 1 });
+  step(sim, 60);
+  sim.p.tech = 'joiner';
+  sim.up.coats = 0;
+  let once = 0;
+  for (let i = 0; i < 60; i++) (step(sim, 1, { tech: i === 5 }), (once += sim.ev.some((v) => v.k === 'uponce')));
+  Object.assign(sim.p, { techs: ['cut', 'clay'], tech: 'clay', meter: 3 });
+  step(sim, 40);
+  for (let i = 0; i < 150; i++) (step(sim, 1, { tech: i === 5 }), sim.ev.forEach((v) => (CNT[v.k] = (CNT[v.k] || 0) + 1)));
+  ok('One More does whatever you did last, once more', once === 1 && sim.up.coats > 0, [once, sim.up.coats]);
+}
 // ---- how it opens
 {
   const led = (won) => ({ deeds: { won } }),
@@ -166,11 +184,12 @@ const step = (s, n, i = {}) => { for (let k = 0; k < n; k++) ((s.ev.length = 0),
 {
   const A = {},
     foe = {},
+    best = {},
     who = {},
     W = {};
   let spike = '';
   for (const [sk, df] of LEVELS) {
-    const rs = Array.from({ length: N }, (_, i) => climb(sk, df, i + 1)).filter((r) => r.h.done);
+    const rs = Array.from({ length: N }, (_, i) => climb(sk, df, i + 1, { seats: [i % 2 ? 'clay' : 'clock', (i + LEVELS.findIndex((q) => q[0] === sk && q[1] === df)) % 3 ? 'onion' : 'grower', 'joiner'] })).filter((r) => r.h.done); // prettier-ignore
     A[sk + df] = avg(rs, (r) => r.tries);
     A['t' + sk + df] = mins(rs);
     A['h' + sk + df] = avg(rs, (r) => r.h.log.reduce((a, l) => a + l.t, 0)) / 60;
@@ -178,6 +197,7 @@ const step = (s, n, i = {}) => { for (let k = 0; k < n; k++) ((s.ev.length = 0),
     rs.forEach((r) => {
       Object.assign(foe, r.seen.foe);
       Object.assign(who, r.seen.who);
+      UPWANTS.forEach((q) => (best[q.id] = Math.max(best[q.id] || 0, r.run.deeds[q.key] || 0)));
       r.log.forEach((l) => ((w[l.rm] = w[l.rm] || [0, 0]), w[l.rm][0]++, (w[l.rm][1] += l.win), (W[sk + l.f] = W[sk + l.f] || [0, 0]), W[sk + l.f][0]++, (W[sk + l.f][1] += l.win))); // prettier-ignore
     });
     for (const k in w)
@@ -200,11 +220,16 @@ const step = (s, n, i = {}) => { for (let k = 0; k < n; k++) ((s.ev.length = 0),
   for (let i = 0; i < 3; i++) short('ok', 'swim', 60 + i, { arts: ['clay', 'joiner'] });
   const miss = [...Object.keys(UPFOLK), ...UPSEATS.flat()].filter((k) => !foe[k] && !who[k]);
   ok('everybody who lives up here is met', !miss.length, miss.join());
-  const ev = ['upturn', 'upsprout', 'upchop', 'upfell', 'upthud', 'upnail', 'upgone', 'uppot', 'upcrack', 'updaub', 'upsoak', 'updry', 'uptear', 'updoor', 'uptick', 'upspun', 'uphold', 'upgo', 'upcoat', 'uponce', 'upagain']; // prettier-ignore
+  const ev = ['upturn', 'upsprout', 'upchop', 'upfell', 'upthud', 'upnail', 'upgone', 'uppot', 'upcrack', 'updaub', 'upsoak', 'updry', 'uptear', 'updoor', 'uptick', 'upspun', 'uphold', 'upgo', 'upcoat', 'mine', 'upagain']; // prettier-ignore
   ok(
     'and everything they do happens',
     ev.every((k) => CNT[k]),
     ev.filter((k) => !CNT[k]).join(),
+  );
+  ok(
+    'what they ask for can be done, by somebody who was not even trying',
+    UPWANTS.every((q) => best[q.id] >= q.n),
+    best,
   );
   const s = Array.from({ length: N }, (_, i) => short('ok', 'swim', i + 1));
   ok('somebody can come in by the back stairs and get to the top', s.every((r) => r.done) && avg(s, (r) => r.tries) < 6, avg(s, (r) => r.tries).toFixed(1)); // prettier-ignore

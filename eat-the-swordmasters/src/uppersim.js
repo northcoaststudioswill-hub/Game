@@ -6,7 +6,7 @@
 //   stems   tall things: solid, and nothing straight gets past     sprays  the whole room at once, except behind a stem
 //   beat    seconds until the next tick of a Tock                  path    where you have been for the last second and a half
 //   coats   blows somebody else's clothes will take for you        hold    a moment that is not passing, and what was done in it
-import './upperdata.js';
+import { isUpper, UPFOLK } from './upperdata.js';
 import { LAND, HOMEGROUND, spot, off, keep } from './roadsim.js';
 import { Exact as Math } from './exact.js';
 const TAU = Math.PI * 2,
@@ -202,7 +202,8 @@ function stems(S, U) {
       if (q.ft >= 0.26 && !q.hit) {
         q.hit = 1;
         const s = { t: 'line', x: q.x, z: q.z, a0: q.a, len: 5.6, w: 1.7 };
-        S.emit('upthud', { x: q.x + Math.sin(q.a) * 3, z: q.z + Math.cos(q.a) * 3, shape: s });
+        const n = S.enemies.filter((e) => S.alive(e) && S.inShape(s, e.x, e.z, e.r * 1.5)).length;
+        S.emit('upthud', { x: q.x + Math.sin(q.a) * 3, z: q.z + Math.cos(q.a) * 3, shape: s, n });
         for (const e of S.enemies.slice())
           if (S.alive(e) && S.inShape(s, e.x, e.z, e.r * 1.5)) S.hurt(e, 46 * S.dmgK() * q.k, 58 * q.k, q.a, 'tech');
       }
@@ -447,6 +448,7 @@ export function guarded(S, e, a, how) {
   return null;
 }
 export function parried(S, e) {
+  if (!isUpper(e.k) && !Object.hasOwn(UPFOLK, e.k)) return; // downstairs, an echo comes whatever you do
   // whatever else was still to come of it does not
   S.after = S.after.filter((q) => q.e !== e || q.uPot);
   e.uGo = null;

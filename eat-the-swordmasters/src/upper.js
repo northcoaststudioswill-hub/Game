@@ -208,6 +208,7 @@ export function begin(rnd, run, led, from = null) {
     }),
     fates: {},
     met: met.filter((k) => NEWCOMERS.includes(k)),
+    d0: run.deaths || 0, // how often you had fallen before you got here
     from,
   };
   run.floor = 4; // as far as anything below the chair is concerned, you are still at the top of it

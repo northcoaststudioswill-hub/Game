@@ -23,6 +23,10 @@ const kit = () => {
       adv(8);
     }
   };
+  // nobody is on the stair between two floors, or behind a wipe
+  window.settle = () => {
+    for (let i = 0; i < 40 && !['fight', 'intro', 'choice', 'cards', 'end'].includes(__ets.mode); i++) adv(20);
+  };
   window.read = (n = 60) => {
     for (let i = 0; i < n && __ets.panel === 'cards'; i++)
       (__ets.tale.finish(), document.querySelector('#card-b').click(), adv(14));
@@ -39,7 +43,7 @@ const resume = async (p) => {
   await p.evaluate(kit);
   const name = await p.evaluate(() => document.querySelector('#b-cont-d').textContent);
   await p.click('#b-cont');
-  await p.evaluate(() => adv(150));
+  await p.evaluate(() => (adv(60), settle()));
   return name;
 };
 // ---------------------------------------------------------------- how it opens
@@ -113,7 +117,7 @@ const resume = async (p) => {
   let stuck = '';
   for (let f = 0; f < 3 && !stuck; f++)
     for (let r = 0; r < 4 && !stuck; r++) {
-      const a = await p.evaluate(() => where());
+      const a = await p.evaluate(() => (settle(), where()));
       if (!a || !a.startsWith(`u${f},${r}`)) {
         stuck = `wanted ${f},${r}, was at ${a}`;
         break;
@@ -153,7 +157,7 @@ const resume = async (p) => {
           } else if (['fight', 'intro'].includes(G.mode)) break;
           adv(90);
         }
-        adv(300);
+        settle();
       }, r);
     }
   ok('every floor can be climbed in the page', !stuck, stuck || [...been].join(' '));

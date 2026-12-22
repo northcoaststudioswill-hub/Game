@@ -774,6 +774,7 @@ const upper = new Upper(depths.c, {
   shore: () => shore,
   depths: () => depths,
   kid: () => kid,
+  look: () => grow.look(),
   up: (k) => shore.up(k, 1),
   panel: () => panel,
   home: () => home({ from: 'end', end: endId }),

@@ -392,7 +392,7 @@ export const UPPER = {
       },
       { only: 1, range: 11, steps: [{ pre: 0.6, shape: line(9.6, 2.2), charge: 1, roll: 1, red: 1, dmg: 15, rec: 1.0 }] },
       // it all comes out at once
-      { range: 30, w: 0.9, steps: [{ pre: 0.55, ring: { v: 5.2, max: 9 }, dmg: 11, rec: 0.1 }, { pre: 0.2, zones: { n: 3, r: 1.5 }, red: 1, dmg: 11, rec: 0.9 }] }, // prettier-ignore
+      { range: 30, w: 0.9, steps: [{ pre: 0.55, ring: { v: 5.2, max: 9 }, dmg: 10, rec: 0.5 }, { pre: 0.2, zones: { n: 2, r: 1.5 }, red: 1, dmg: 10, rec: 0.9 }] }, // prettier-ignore
       { range: 8, steps: [{ pre: 0.42, shape: line(7.4, 1.05), dmg: 11, lunge: 1.4, rec: 0.75 }] },
       {
         // a coat, thrown off. It comes back. It is his

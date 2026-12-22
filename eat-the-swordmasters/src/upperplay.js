@@ -19,6 +19,7 @@ import { batch, unbatch } from './batch.js';
 import { THEMES, STINGS } from './score.js';
 import { follow } from './upperlands.js';
 import { made } from './uppershore.js';
+import { heed } from './upperwants.js';
 import './upperrigs.js';
 import './upperfolk.js';
 import './upperscenes.js';
@@ -572,6 +573,7 @@ export class Upper {
     (id === 'more' ? run.eaten : run.spared).push('joiner');
     U.settle(run, 'joiner', id === 'more');
     D.add(run.deeds, 'end_' + id);
+    if ((run.deaths || 0) === (X.d0 || 0)) D.add(run.deeds, 'feat_unfallen');
     D.add(run.deeds, 'floor', 8);
     const L = this.L;
     this.set({ top: 3, ends: { ...L.ends, [id]: (L.ends[id] || 0) + 1 } });
@@ -633,6 +635,8 @@ export class Upper {
     if (K.pell) L.push(P.pell(K.pell));
     if (K.under) L.push(P.met);
     if (K.sea) L.push(P.sea);
+    const tide = run.upper.from !== 'chair' && run.after ? this.x.depths().after2(run) : '';
+    if (tide) L.push(tide);
     $('up-p').replaceChildren(el('p', '', L.join(' ')));
     const left = U.ENDS.filter((k) => !seen.includes(k));
     $('up-n').textContent =
@@ -838,7 +842,8 @@ export class Upper {
     });
   }
   coatDraw(X, p, clock) {
-    const n = p.st === 'dead' ? 0 : X.coats;
+    const n = p.st === 'dead' ? 0 : X.coats, // there is not much of you to put one on, in the middle of a dash
+      flat = ['dash', 'reed'].includes(p.st);
     while (this.coats.length < n) {
       const i = this.coats.length,
         g = new THREE.Group(),
@@ -857,7 +862,7 @@ export class Upper {
       this.coats.push(g);
     }
     this.coats.forEach((g, i) => {
-      g.visible = i < n;
+      g.visible = i < n && !flat;
       if (!g.visible) return;
       g.position.set(p.x, 0.1 + i * 0.17 + (p.y || 0) + 0.02 * sin(clock * 3 + i), p.z);
       g.rotation.y = p.a + i * 0.7;
@@ -884,6 +889,7 @@ export class Upper {
     const { fx, A, float, sh, banner, sim, cam } = this.c,
       p = sim.p,
       e = v.e;
+    if (this.c.run && this.c.run.deeds && !this.c.run.kidL && heed(this.c.run.deeds, D.add, v, sim)) this.x.look();
     switch (v.k) {
       case 'glint':
         if (e.atk && e.atk.s.uTrail) {

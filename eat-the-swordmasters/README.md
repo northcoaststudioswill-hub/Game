@@ -22,6 +22,8 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/road.js`, `src/roadsim.js`, `src/roadarts.js`: the coast, a second way to go after a first ending: its map, its odd ground and what fights on it, what you learn there (rules, no DOM)
 - `src/roaddata.js`, `src/roadtalk.js`, `src/roadwants.js`, `src/roadscore.js`: its tables, every word of it, what its people ask for, its music
 - `src/roadmap.js`, `src/roadlands.js`, `src/roadrigs.js`, `src/roadscenes.js`, `src/roadshore.js`: the drawn map, the places, the bodies, travelling and the ending, and what comes home. `src/coast.js` glues all of it to `main.js`
+- `src/upper.js`, `src/uppersim.js`, `src/upperarts.js`: above the chair, floors six to eight: rooms, seats and how it ends; its three kinds of ground and what lives on them; what you learn there (rules, no DOM)
+- `src/upperdata.js`, `src/uppertalk.js`: its people and its every word. `src/upperlands.js`, `src/upperrigs.js`, `src/upperfolk.js`, `src/upperscenes.js`, `src/uppershore.js`: places, masters, small people, the chair and the three ends, and what comes home. `src/upperplay.js` glues all of it to `main.js`
 - `src/payoff.js`, `src/grow.js`: the big moments (chains, breaks, jaws, last blows, how each master goes down) and what mutations look like on you
 - `src/exact.js`: sin, cos and friends made only of exact sums, so a fight is the same fight in every browser. Files that decide a fight import it as `Math`
 - `src/replay.js`: a fight written down as what was pressed (Tape), played again (Reel), and turned into a line of text (pack, unpack)
@@ -53,6 +55,7 @@ Tests:
 - `node test/bot.mjs 24 tides 0 11` (`BRIEF=1`, `NEW=1`, `BARE=1`) and `node test/bot.mjs 24 below`: balance past the first ending
 - `node test/road.mjs`, `node test/coast.mjs`: bots travel the whole coast at every skill; the same in the page, left and picked up again at every kind of place. `node test/road.mjs 20 table` prints win rates, `TIDE=n` at a tide
 - `node test/play.mjs coast ok swim 300`: a bot plays a journey in the real page. `LEG=3` starts it near the end
+- `node test/upper.mjs`, `node test/upperpage.mjs`: bots climb from the bottom to the top of floor eight, every end for every kind of life, every fight written down and read back; the same in the page, left and picked up on each floor, on three screens. `node test/upper.mjs 16 table` prints win rates and minutes a floor
 - `node test/audio.mjs`: renders every sound offline and flags anything silent or clipping
 - `node test/shore.mjs`: a hundred days of conversation in node, then the shore in a real page with keys, taps, a pad and old saves
 - `node test/frame.mjs`: bots fight everything on three screens and it measures how often an attacker or its mark is out of the picture

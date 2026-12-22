@@ -1,6 +1,7 @@
 // What lasts between hunts, tested in node: the words, the wants, old saves, thirty hunts of talk, and the ways to set out.
 // node test/growth.mjs            all of it, under a minute        node test/growth.mjs ways 60    only the balance table, in full
 import { ROADWANTS } from '../src/roadwants.js';
+import { UPWANTS } from '../src/upperwants.js';
 import { play, person, born, visit, rng, Grow, D, T } from './live.mjs';
 import * as W from '../src/wants.js';
 import * as L from '../src/longtalk.js';
@@ -214,7 +215,7 @@ if (process.argv[2] === 'ways') {
   };
   const slow = [];
   let worst = '';
-  const out = new Set(ROADWANTS.map((q) => q.id)); // those are done along the coast: test/road.mjs
+  const out = new Set([...ROADWANTS, ...UPWANTS].map((q) => q.id)); // those are done along the coast and above the chair: test/road.mjs, test/upper.mjs
   for (const q of W.WANTS) {
     if (out.has(q.id)) continue;
     const h = HOW[q.id] || {};
