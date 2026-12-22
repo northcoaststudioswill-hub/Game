@@ -15668,6 +15668,225 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     step: function (dt, n) { for (var i = 0; i < (n || 1); i++) torTick(dt); }, // the test clock: the drawing follows the model without waiting for frames
     set: function (i, f) { TOR.test = i == null ? null : [i, f]; } }; // hold one well's drawn flow at f (0..1) whatever the model says (screenshots only)
   // ================= end THE TORRENT =================
+  // ================= SOLID FURNITURE (agent/solid): the big fixed pieces stop Ezra =================
+  // The dressing (FURNISHING, SHIP DETAIL, SHIP FABRIC AND DRESSING, THE ROOMS) is drawn without colliders, so Ezra
+  // walked through tables, the bar, beds, bunks, engines and cargo. This block makes the large fixed pieces solid FOR EZRA:
+  //   where   nothing is listed by hand. solSurvey() reads what is really drawn: every still, opaque mesh that stood on
+  //           a deck when the page was built, as a box in the deck's frame. The ones at a body's height (bottom below
+  //           the waist, top above the knee) are grouped where they touch; a group the size of furniture becomes a box,
+  //           a few boxes, or a circle (a pillar, a round table). Chairs, stools, buckets, rails, panes, loose things
+  //           that slide (THE LAST ACT's chairs and crockery, PROGRESSIVE WRECKAGE) and anything askew are left out.
+  //           Built once, the first time it is needed (window.__solid.stats().ms): the dressing is the same every night
+  //           of a page, and seeded dressing (THE ROOMS) is read as it was rolled.
+  //   never   in a narrow corridor, a doorway, a stairwell, by a stair or ladder, or at a boat station: a piece is cut
+  //           back to clear them (the art is never moved). Then a route test on a 0.25 m grid (solGuard) compares
+  //           where a body of Ezra's width can get to with and without the pieces: one that covers a stair, a start or
+  //           a family spot, or cuts a real part of a deck off, is dropped (window.__solid.stats().dropped says which
+  //           and why). A small space shut in behind furniture (the nook between two bunks) is allowed and remembered.
+  //   how     collide() is wrapped: after the walls, Ezra is pushed out of the pieces near him, found by a 4 m band of
+  //           the deck's length; nothing is built per frame. He slides along edges and round corners as he does on
+  //           walls. Afloat with the surface SOL.over above a piece's top he passes over it; on top of it (the haul-out
+  //           in EZRA'S HANDS AND SKIN), vaulting, climbing or in a cutscene he is left alone. If he is ever inside one
+  //           (the water set him down there, a script put him there) he is walked, not thrown, to the nearest free spot.
+  //   opens   a piece stops colliding the moment its mesh is hidden or removed (a blast, THE LAST ACT letting it slide)
+  //           and blocks again when it is put back. A piece with somebody Ezra must get to, or something he can take,
+  //           deep inside it or in a nook behind it is opened while that is so (looked at once a second).
+  //   people  the passenger brain's routes are NOT changed and nobody but Ezra is ever stopped. A passenger near Ezra
+  //           who walks through a piece is only eased sideways toward its nearest edge, never against his own way.
+  // Nothing is added to any deck's colliders or to G.extra (the checks "ship fabric" and "the rooms" still count none).
+  // nh.solidOff=1 switches the block off. Test hook: window.__solid. The test bot's way-finder steers round the pieces.
+  var SOL = { off: false, BW: 4, over: 0.3, step: 0.1, bud: 0, ck: -1, ejT: -9, exDk: null, ex: 0, ez: 0, decks: null, tickT: -9, stamp: 2, laSeen: null, pr: { x: 0, z: 0, r: 0.3, deck: 'A' }, n: { hit: 0, eject: 0, soft: 0, over: 0 }, dropped: [] };
+  try { SOL.off = localStorage.getItem('nh.solidOff') === '1'; } catch (e) {}
+  // places a piece may never cover: where a night starts, where the family may be (rollRun), plus stairs, ladders and boats
+  var SOL_KEYS = [['E', 10, 10], ['C', 37, 14], ['D', 67.5, 6], ['B', 69, 14], ['D', 67.2, 6.4], ['D', 15, 10], ['C', 19.2, 14.6], ['C', 38.5, 6.2], ['B', 44, 6], ['D', 56, 6], ['B', 52, 2.4], ['A', 46, 8]];
+  // ---- what is drawn. Every still, opaque mesh that stood on a deck when the page was built (SOL.kids: taken before the
+  //      first night adds its people and props) is read as a box in the deck's own frame; the ones at a body's height
+  //      are grouped into pieces where they touch, and only the big pieces are kept.
+  SOL.kids = {}; ORDER.forEach(function (k) { SOL.kids[k] = DECKS[k].group.children.slice(); });
+  function solSurvey(dk, add, ring) {
+    var D = DECKS[dk], g = D.group, skip = [], raw = [], L = [], im = new THREE.Matrix4(), v = new THREE.Vector3(), e, n, i, j, a, b;
+    (window.__laSrc || []).forEach(function (r) { skip.push(r[1]); }); SLIDE.forEach(function (s) { skip.push(s.g); }); // loose things: they slide, they are small
+    function straight(M) { e = M.elements; for (var c = 0; c < 3; c++) { var c0 = Math.abs(e[c * 4]), c1 = Math.abs(e[c * 4 + 1]), c2 = Math.abs(e[c * 4 + 2]); if (Math.max(c0, c1, c2) < 0.995 * Math.hypot(c0, c1, c2)) return false; } return true; }
+    function one(o, M) { var geo = o.geometry; if (!straight(M)) return; if (!geo.boundingBox) geo.computeBoundingBox(); var bb = geo.boundingBox, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (var c = 0; c < 8; c++) { v.set(c & 1 ? bb.max.x : bb.min.x, c & 2 ? bb.max.y : bb.min.y, c & 4 ? bb.max.z : bb.min.z).applyMatrix4(M); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); }
+      var w = x1 - x0, d = z1 - z0; if (Math.min(w, d) < 0.08 || w > 19 || d > 12 || y1 > 4 || y1 - y0 < 0.02) return; // a rail, a pane, a deck plate, the hull
+      if (D.coll.some(function (c) { return x0 >= c.x0 - 0.12 && x1 <= c.x1 + 0.12 && z0 >= c.z0 - 0.12 && z1 <= c.z1 + 0.12; })) return; // part of a wall
+      if (Math.min(w, d) <= 0.3 && Math.max(w, d) > 0.6) { var in2 = 0, tot = 0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, px, pz; for (var s = 0.125; s < Math.max(w, d); s += 0.25) { px = w > d ? x0 + s : cx; pz = w > d ? cz : z0 + s; tot++; if (D.coll.some(function (c) { return px >= c.x0 - 0.13 && px <= c.x1 + 0.13 && pz >= c.z0 - 0.13 && pz <= c.z1 + 0.13; })) in2++; } if (in2 >= tot * 0.6) return; } // runs along a wall, across its doorways: a wall, a dado rail
+      var cyl = geo.type === 'CylinderGeometry' && Math.abs(M.elements[5]) > 0.995 * Math.hypot(M.elements[4], M.elements[5], M.elements[6]) && Math.abs(w - d) < 0.02;
+      raw.push({ x0: x0, x1: x1, y0: y0, y1: y1, z0: z0, z1: z1, cyl: cyl ? w / 2 : 0, g: -1, o: o, k: kid }); }
+    function walk(o, pm) { if (!o.visible || o.name || skip.indexOf(o) >= 0 || o.isPoints || o.isLine || o.isSprite || o.isLight) return; var M = new THREE.Matrix4().compose(o.position, o.quaternion, o.scale); if (pm) M.premultiply(pm);
+      var mt = o.material; if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position && mt && !Array.isArray(mt) && !mt.transparent && mt.opacity >= 1 && mt.visible !== false) { if (o.isInstancedMesh) { for (var q = 0; q < o.count; q++) { o.getMatrixAt(q, im); im.premultiply(M); one(o, im); } } else one(o, M); }
+      for (var c = 0; c < o.children.length; c++) walk(o.children[c], M); }
+    var kid = null; SOL.kids[dk].forEach(function (c) { if (c.parent === g && c !== D.water) { kid = c; walk(c, null); } });
+    raw.forEach(function (r) { if (r.y0 <= 0.85 && r.y1 >= 0.3) L.push(r); }); n = L.length; // at a body's height: bottom below the waist, top above the knee
+    function root(i) { while (L[i].g >= 0) i = L[i].g; return i; }
+    for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) { a = L[i]; b = L[j]; if (a.x0 < b.x1 + 0.02 && a.x1 > b.x0 - 0.02 && a.z0 < b.z1 + 0.02 && a.z1 > b.z0 - 0.02) { var ra = root(i), rb = root(j); if (ra !== rb) L[rb].g = ra; } }
+    var groups = []; for (i = 0; i < n; i++) { j = root(i); (groups[j] || (groups[j] = [])).push(L[i]); }
+    // how high a piece stands: whatever is drawn over its footprint, up to head height (a top bunk over a lower one, bottles on a bar)
+    function topOf(x0, z0, x1, z1, top) { for (var q = 0; q < raw.length; q++) { var r = raw[q]; if (r.y1 <= top || r.y1 > 2 || r.y0 > 1.3) continue; var ox = Math.min(x1, r.x1) - Math.max(x0, r.x0), oz = Math.min(z1, r.z1) - Math.max(z0, r.z0); if (ox > 0 && oz > 0 && ox * oz >= 0.5 * (r.x1 - r.x0) * (r.z1 - r.z0)) top = r.y1; } return top; }
+    groups.forEach(function (M) { if (!M) return; var x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, top = 0, big = M[0];
+      M.forEach(function (m) { x0 = Math.min(x0, m.x0); x1 = Math.max(x1, m.x1); z0 = Math.min(z0, m.z0); z1 = Math.max(z1, m.z1); top = Math.max(top, Math.min(m.y1, 2)); if ((m.x1 - m.x0) * (m.z1 - m.z0) > (big.x1 - big.x0) * (big.z1 - big.z0)) big = m; });
+      var w = x1 - x0, d = z1 - z0; if (top < 0.36) return;
+      // one round thing (a pillar, a round table with what stands on it): a circle
+      if (big.cyl && M.every(function (m) { return m.x0 >= big.x0 - 0.03 && m.x1 <= big.x1 + 0.03 && m.z0 >= big.z0 - 0.03 && m.z1 <= big.z1 + 0.03; })) { if (big.cyl >= 0.2) ring(dk, (big.x0 + big.x1) / 2, (big.z0 + big.z1) / 2, big.cyl, topOf(big.x0, big.z0, big.x1, big.z1, top), 'round', big); return; }
+      if ((Math.max(w, d) < 0.7 || Math.min(w, d) < 0.28) && !(top >= 1.2 && Math.min(w, d) >= 0.3 && Math.max(w, d) >= 0.5)) return; // a stool, a bucket, a chair: not furniture (a wardrobe is)
+      var hit = 0, tot = 0; for (var u = 0.5; u < 10; u++) for (var t = 0.5; t < 10; t++) { var px = x0 + w * u / 10, pz = z0 + d * t / 10; tot++; if (M.some(function (m) { return px >= m.x0 && px <= m.x1 && pz >= m.z0 && pz <= m.z1; })) hit++; }
+      if (hit >= tot * 0.88) { add(dk, x0, z0, x1, z1, topOf(x0, z0, x1, z1, top), 'piece', big); return; }
+      M.forEach(function (m) { if (Math.min(m.x1 - m.x0, m.z1 - m.z0) < 0.15) return; if (M.some(function (o) { return o !== m && o.x0 <= m.x0 + 0.02 && o.x1 >= m.x1 - 0.02 && o.z0 <= m.z0 + 0.02 && o.z1 >= m.z1 - 0.02 && (o.x1 - o.x0) * (o.z1 - o.z0) > (m.x1 - m.x0) * (m.z1 - m.z0) + 1e-6; })) return; add(dk, m.x0, m.z0, m.x1, m.z1, topOf(m.x0, m.z0, m.x1, m.z1, Math.min(m.y1, 2)), 'part', m); }); });
+    return raw.length;
+  }
+  function solDist(c, x, z) { if (c.r) return Math.hypot(x - c.x, z - c.z) - c.r; var dx = x < c.x0 ? c.x0 - x : x > c.x1 ? x - c.x1 : 0, dz = z < c.z0 ? c.z0 - z : z > c.z1 ? z - c.z1 : 0; return dx || dz ? Math.hypot(dx, dz) : -Math.min(x - c.x0, c.x1 - x, z - c.z0, c.z1 - z); }
+  // ---- the route test. A cell is free when a body of Ezra's width fits there. Pieces are dropped until every place
+  //      that could be reached without them can still be reached with them, and no key place is covered.
+  function solGuard(dk, L, keys) {
+    var D = DECKS[dk], W = GW * 2, H = GH * 2, N = W * H, cs = CS / 2, free0 = new Uint8Array(N), free1 = new Uint8Array(N), own = new Int32Array(N), lab0 = new Int32Array(N), lab1 = new Int32Array(N), q = new Int32Array(N), i, j, c, k, RR = 0.31, R2 = 0.34;
+    for (j = 0; j < H; j++) for (i = 0; i < W; i++) free0[i + j * W] = D.lab[(i >> 1) + (j >> 1) * GW] !== 0 ? 1 : 0;
+    function stamp(arr, b, rr, val) { var i0 = Math.max(0, Math.floor((b.x0 - rr) / cs)), i1 = Math.min(W - 1, Math.floor((b.x1 + rr) / cs)), j0 = Math.max(0, Math.floor((b.z0 - rr) / cs)), j1 = Math.min(H - 1, Math.floor((b.z1 + rr) / cs)), n = 0;
+      for (var jj = j0; jj <= j1; jj++) for (var ii = i0; ii <= i1; ii++) { var x = (ii + 0.5) * cs, z = (jj + 0.5) * cs; if (solDist(b, x, z) < rr && arr[ii + jj * W]) { arr[ii + jj * W] = 0; if (val != null) own[ii + jj * W] = val; n++; } } return n; }
+    D.coll.forEach(function (b) { stamp(free0, b, RR); });
+    function label(fr, lab) { var n = 0, sizes = [0]; lab.fill(0); for (var s = 0; s < N; s++) { if (!fr[s] || lab[s]) continue; n++; var h = 0, t = 0, sz = 0; q[t++] = s; lab[s] = n; while (h < t) { var c = q[h++], ci = c % W; sz++; if (ci > 0 && fr[c - 1] && !lab[c - 1]) { lab[c - 1] = n; q[t++] = c - 1; } if (ci < W - 1 && fr[c + 1] && !lab[c + 1]) { lab[c + 1] = n; q[t++] = c + 1; } if (c >= W && fr[c - W] && !lab[c - W]) { lab[c - W] = n; q[t++] = c - W; } if (c < N - W && fr[c + W] && !lab[c + W]) { lab[c + W] = n; q[t++] = c + W; } } sizes.push(sz); } return sizes; }
+    var size0 = label(free0, lab0), drops = 0, nook = null, openers = null, out = { free0: 0, free1: 0, rounds: 0, cut: 0, keys: 0, nooks: 0 };
+    for (i = 0; i < N; i++) out.free0 += free0[i];
+    function drop(ix, why) { var p = L[ix]; if (!p || p.dead) return; p.dead = true; drops++; SOL.dropped.push([dk, p.name, +p.x0.toFixed(2), +p.z0.toFixed(2), +p.x1.toFixed(2), +p.z1.toFixed(2), why]); }
+    for (var round = 0; round < 60; round++) {
+      out.rounds = round + 1; free1.set(free0); own.fill(-1); L.forEach(function (p, ix) { if (!p.dead) stamp(free1, p, R2, ix); });
+      var before = drops, size1 = label(free1, lab1), parts = {}; out.nooks = 0;
+      // key places: a free cell within half a metre, in the part of the deck it was in before
+      keys.forEach(function (kp) { var ci = Math.floor(kp[0] / cs), cj = Math.floor(kp[1] / cs), was = false, ok = false, blockers = [];
+        for (var jj = cj - 2; jj <= cj + 2; jj++) for (var ii = ci - 2; ii <= ci + 2; ii++) { if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue; var c = ii + jj * W; if (free0[c]) was = true; if (free1[c]) ok = true; else if (free0[c] && own[c] >= 0) blockers.push(own[c]); }
+        if (was && !ok) { out.keys++; blockers.forEach(function (ix) { drop(ix, 'covers ' + kp[2]); }); }
+        else if (was) { var inC = ci + cj * W; if (inC >= 0 && inC < N && own[inC] >= 0 && !free1[inC] && solDist(L[own[inC]], kp[0], kp[1]) < 0.1) { out.keys++; drop(own[inC], 'stands on ' + kp[2]); } } });
+      // every part of the deck that was one piece must still be one piece. A small space shut in behind furniture (the
+      // nook between two bunks) is allowed: it is remembered, with the pieces that would open it (see solMark)
+      nook = new Int16Array(N); openers = [null];
+      for (i = 0; i < N; i++) { if (!free1[i]) continue; var a = lab0[i], b = lab1[i]; if (!parts[a]) parts[a] = {}; parts[a][b] = 1; }
+      Object.keys(parts).forEach(function (a) { var ids = Object.keys(parts[a]).map(Number); if (ids.length < 2) return; ids.sort(function (x, y) { return size1[y] - size1[x]; }); var big = ids[0];
+        ids.slice(1).forEach(function (b) { var small = size1[b] < 48, hit = []; if (!small) out.cut++; // the cheapest way back to the main part, through as few pieces as possible
+          var cost = new Int32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), dq = [], end = -1, s; for (s = 0; s < N; s++) if (lab1[s] === b) { cost[s] = 0; dq.push(s); if (small) nook[s] = openers.length; }
+          while (dq.length) { var c = dq.shift(); if (lab1[c] === big) { end = c; break; } var ci = c % W, ns = [ci > 0 ? c - 1 : -1, ci < W - 1 ? c + 1 : -1, c - W, c + W]; for (var k = 0; k < 4; k++) { var n = ns[k]; if (n < 0 || n >= N || !free0[n]) continue; var w = free1[n] ? 0 : 1; if (cost[c] + w < cost[n]) { cost[n] = cost[c] + w; from[n] = c; if (w) dq.push(n); else dq.unshift(n); } } }
+          for (var c2 = end; c2 >= 0; c2 = from[c2]) if (!free1[c2] && own[c2] >= 0 && hit.indexOf(own[c2]) < 0) hit.push(own[c2]);
+          if (small) { openers.push(hit.map(function (ix) { return L[ix]; })); out.nooks++; } else hit.forEach(function (ix) { drop(ix, 'cuts off ' + ((end % W) * cs).toFixed(1) + ',' + (((end / W) | 0) * cs).toFixed(1)); }); }); });
+      if (drops === before) break;
+    }
+    for (i = 0; i < N; i++) out.free1 += free1[i];
+    out.dropped = drops; out.nook = nook; out.openers = openers; return out;
+  }
+  function solBuild() {
+    var S = SOL.decks = {}, raw = { A: [], B: [], C: [], D: [], E: [] }, nb = Math.ceil(92 / SOL.BW);
+    var Z = {}; // where a piece may not stand at all: stairwells, narrow corridors, doorways, by a stair or a ladder, the boat stations
+    ORDER.forEach(function (dk) { var D = DECKS[dk], z = Z[dk] = [];
+      STAIRWELLS.forEach(function (w) { if (w.decks.indexOf(dk) >= 0) z.push([w.x0 - 0.35, w.z0 - 0.35, w.x1 + 0.35, w.z1 + 0.35]); }); if (ATRIUM.decks.indexOf(dk) >= 0) z.push([ATRIUM.x0 - 0.2, ATRIUM.z0 - 0.2, ATRIUM.x1 + 0.2, ATRIUM.z1 + 0.2]);
+      D.cors.forEach(function (c) { if (Math.min(c[2], c[3]) <= 3.2) z.push([c[0], c[1], c[0] + c[2], c[1] + c[3]]); });
+      D.doorRuns.forEach(function (dr) { var r = dr.r, line = (r.line + 1) * CS; for (var c in dr.open) { var a = +c * CS; z.push(r.h ? [a - 0.1, line - 0.8, a + CS + 0.1, line + 0.8] : [line - 0.8, a - 0.1, line + 0.8, a + CS + 0.1]); } });
+      STAIRS.forEach(function (st) { var p = st.at[dk]; if (p) z.push([p[0] - 0.9, p[1] - 0.9, p[0] + 0.9, p[1] + 0.9]); });
+      if (dk === 'A') [28, 46, 64].forEach(function (bx) { z.push([bx - 2.4, 0, bx + 2.4, 3.2], [bx - 2.4, 16.8, bx + 2.4, 20]); }); });
+    function walk(dk, x0, z0, x1, z1) { var L = DECKS[dk].lab; return L[cellOf(x0, z0)] !== 0 || L[cellOf(x1, z0)] !== 0 || L[cellOf(x0, z1)] !== 0 || L[cellOf(x1, z1)] !== 0 || L[cellOf((x0 + x1) / 2, (z0 + z1) / 2)] !== 0; } // some of it stands where people can be
+    function mk(x0, z0, x1, z1, top, name, r, x, z, m) { return { x0: x0, z0: z0, x1: x1, z1: z1, top: top, r: r, x: x, z: z, name: name, o: m ? m.o : null, k: m ? m.k : null, src: null, hold: 0, dead: false }; }
+    function note(dk, name, x0, z0, x1, z1, why) { SOL.dropped.push([dk, name, +x0.toFixed(2), +z0.toFixed(2), +x1.toFixed(2), +z1.toFixed(2), why]); }
+    function add(dk, x0, z0, x1, z1, top, name, m) { var fr = rectMinus([x0, z0, x1, z1], Z[dk]), kept = 0;
+      fr.forEach(function (f) { if (Math.min(f[2] - f[0], f[3] - f[1]) < 0.25 || Math.max(f[2] - f[0], f[3] - f[1]) < 0.5 || !walk(dk, f[0], f[1], f[2], f[3])) return; kept++; raw[dk].push(mk(f[0], f[1], f[2], f[3], top, name, 0, 0, 0, m)); });
+      if (!kept) note(dk, name, x0, z0, x1, z1, 'in a passage, a doorway or by a stair'); else if (fr.length !== 1 || fr[0][0] !== x0 || fr[0][1] !== z0 || fr[0][2] !== x1 || fr[0][3] !== z1) (SOL.cut = SOL.cut || []).push([dk, name, +x0.toFixed(2), +z0.toFixed(2), +x1.toFixed(2), +z1.toFixed(2)]); }
+    function ring(dk, x, z, r, top, name, m) { if (DECKS[dk].lab[cellOf(x, z)] === 0) return; if (Z[dk].some(function (h) { return x + r > h[0] && x - r < h[2] && z + r > h[1] && z - r < h[3]; })) { note(dk, name, x - r, z - r, x + r, z + r, 'in a passage, a doorway or by a stair'); return; } raw[dk].push(mk(x - r, z - r, x + r, z + r, top, name, r, x, z, m)); }
+    SOL.dropped = []; SOL.cut = []; SOL.seen = {}; ORDER.forEach(function (dk) { SOL.seen[dk] = solSurvey(dk, add, ring); });
+    ORDER.forEach(function (dk) { var R0 = raw[dk]; raw[dk] = R0.filter(function (p, pi) { return !R0.some(function (o, oi) { if (o === p || o.r || o.x0 > p.x0 + 0.02 || o.x1 < p.x1 - 0.02 || o.z0 > p.z0 + 0.02 || o.z1 < p.z1 - 0.02) return false; var ao = (o.x1 - o.x0) * (o.z1 - o.z0), ap = (p.x1 - p.x0) * (p.z1 - p.z0); return ao > ap + 1e-6 || (Math.abs(ao - ap) <= 1e-6 && oi < pi); }); }); }); // a piece wholly inside another adds nothing
+    ORDER.forEach(function (dk) { var keys = SOL_KEYS.filter(function (k) { return k[0] === dk; }).map(function (k) { return [k[1], k[2], 'a start or a family spot']; });
+      STAIRS.forEach(function (st) { var p = st.at[dk]; if (p) keys.push([p[0], p[1], st.name]); });
+      if (dk === 'A') [28, 46, 64].forEach(function (bx) { keys.push([bx, 2.6, 'a boat'], [bx, 17.4, 'a boat'], [bx, 1.8, 'a boat'], [bx, 18.2, 'a boat']); });
+      var g = solGuard(dk, raw[dk], keys), list = raw[dk].filter(function (p) { return !p.dead; }), bk = [], i;
+      for (i = 0; i < nb; i++) bk.push([]);
+      list.forEach(function (p) { for (var b = Math.max(0, Math.floor((p.x0 - 0.6) / SOL.BW)); b <= Math.min(nb - 1, Math.floor((p.x1 + 0.6) / SOL.BW)); b++) bk[b].push(p); });
+      S[dk] = { list: list, bk: bk, guard: g, nook: g.nook, openers: g.openers, scratch: new Uint8Array(GW * GH) }; g.nook = g.openers = null; });
+  }
+  // a loose piece THE LAST ACT can let go: tie each of its boxes to the source that will be marked gone
+  function solLoose() { SOL.laSeen = LA.src; if (!LA.src || !SOL.decks) return; ORDER.forEach(function (dk) { SOL.decks[dk].list.forEach(function (p) { p.src = null; }); });
+    LA.src.forEach(function (s) { var b = s.box, L = SOL.decks[s.dk] && SOL.decks[s.dk].list; if (!L) return;
+      for (var i = 0; i < L.length; i++) { var p = L[i]; if (b ? p.x0 >= b[0] - 0.05 && p.x1 <= b[1] + 0.05 && p.z0 >= b[4] - 0.05 && p.z1 <= b[5] + 0.05 : false) p.src = s; } }); }
+  function solOpen(p) { return p.hold >= SOL.stamp - 1 || (p.src !== null && p.src.gone) || (p.o !== null && (p.o.visible === false || p.k.visible === false || p.k.parent === null)); } // somebody is in it, it has slid away, or it is no longer drawn
+  // somebody, or something Ezra needs, deep inside a big piece: it is opened so he can get to it (once a second)
+  function solMark(dk, x, z) { var S = SOL.decks[dk], i, p; if (!S) return; var bk = S.bk[Math.max(0, Math.min(S.bk.length - 1, (x / SOL.BW) | 0))]; for (i = 0; i < bk.length; i++) { p = bk[i]; if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1 && -solDist(p, x, z) > 0.7) p.hold = SOL.stamp; }
+    var ci = Math.floor(x / (CS / 2)), cj = Math.floor(z / (CS / 2)), nk = ci >= 0 && cj >= 0 && ci < GW * 2 && cj < GH * 2 ? S.nook[ci + cj * GW * 2] : 0; if (nk) { bk = S.openers[nk]; for (i = 0; i < bk.length; i++) bk[i].hold = SOL.stamp; } }
+  var SOL_NEED = { pinned: 1, trapped: 1, pocket: 1, hiding: 1, frozen: 1, wander: 1 };
+  function solInterest() { var i, e, a; SOL.stamp++;
+    for (i = 0; i < G.ents.length; i++) { e = G.ents[i]; if (alive(e) && (e.family || SOL_NEED[e.state] === 1 || e.fallT > 0) && e.vx * e.vx + e.vz * e.vz < 0.04) solMark(e.deck, e.x, e.z); }
+    for (i = 0; i < BOMBS.length; i++) { a = BOMBS[i]; if (!a.gone) solMark(a.dk, a.x, a.z); }
+    for (i = 0; i < PROPS.length; i++) { a = PROPS[i]; if (!a.held) solMark(a.dk, a.x, a.z); }
+    for (i = 0; RUN.clues && i < RUN.clues.length; i++) { a = RUN.clues[i].at; if (a) solMark(a[0], a[1], a[2]); }
+    for (i = 0; G.batts && i < G.batts.length; i++) solMark(G.batts[i].dk, G.batts[i].x, G.batts[i].z);
+    for (i = 0; G.axes && i < G.axes.length; i++) solMark(G.axes[i].dk, G.axes[i].x, G.axes[i].z);
+    for (i = 0; i < ITEMS.length; i++) if (!ITEMS[i].taken) solMark(ITEMS[i].deck, ITEMS[i].x, ITEMS[i].z);
+  }
+  function solBusy() { return SOL.off || TUT || !G || !G.running || !!G.cap || !!G.capRoll || !!G.vault || !!G.climb || !!G.cine || !!EZX.perch || !!EZX.cling; }
+  // is a body of radius r free to stand at (x, z)? walls and tonight's extras always; the pieces too unless walls is set
+  function solFree(dk, x, z, r, walls) { var pr = SOL.pr, D = DECKS[dk]; if (x < 0.6 || x > 91 || z < 0.6 || z > 19.4 || D.lab[cellOf(x, z)] === 0) return false; pr.x = x; pr.z = z; pr.r = r; pr.deck = dk; solCollide0(pr); if (Math.abs(pr.x - x) + Math.abs(pr.z - z) > 0.004) return false; if (walls) return true;
+    var bk = SOL.decks[dk].bk[Math.max(0, Math.min(SOL.decks[dk].bk.length - 1, (x / SOL.BW) | 0))]; for (var i = 0; i < bk.length; i++) { var p = bk[i]; if (!solOpen(p) && solDist(p, x, z) < r - 0.02) return false; } return true; }
+  // he is inside a piece (the water set him down there, a script put him there): the nearest spot that is free of
+  // everything, first straight out of a side of a piece he is in, else by looking round him in widening rings, and a
+  // step toward it. Never a throw: SOL.bud is all he may be moved in one update. The spot is kept while it stays free.
+  function solEject(E, bk, r) {
+    var best = 1e9, tx = E.x, tz = E.z, i, s, p, ex, ez, dd, m, a;
+    if (SOL.exDk === E.deck && Math.hypot(SOL.ex - E.x, SOL.ez - E.z) < 3.5 && solFree(E.deck, SOL.ex, SOL.ez, r, false) && ezxClear(E.deck, E.x, E.z, SOL.ex, SOL.ez, null)) { tx = SOL.ex; tz = SOL.ez; best = Math.hypot(tx - E.x, tz - E.z); }
+    else { SOL.exDk = null;
+      for (i = 0; i < bk.length; i++) { p = bk[i]; if (p.r || solOpen(p) || solDist(p, E.x, E.z) >= 0) continue;
+        for (s = 0; s < 4; s++) { ex = s === 0 ? p.x0 - r - 0.01 : s === 1 ? p.x1 + r + 0.01 : E.x; ez = s === 2 ? p.z0 - r - 0.01 : s === 3 ? p.z1 + r + 0.01 : E.z; dd = Math.abs(ex - E.x) + Math.abs(ez - E.z); if (dd < best && solFree(E.deck, ex, ez, r, false) && ezxClear(E.deck, E.x, E.z, ex, ez, null)) { best = dd; tx = ex; tz = ez; } } }
+      for (m = 0.15; m < 3.6 && best > m; m += 0.15) for (a = 0; a < 16; a++) { ex = E.x + Math.cos(a * 0.3927) * m; ez = E.z + Math.sin(a * 0.3927) * m; if (solFree(E.deck, ex, ez, r, false) && ezxClear(E.deck, E.x, E.z, ex, ez, null)) { best = m; tx = ex; tz = ez; break; } } // (never a spot on the far side of a wall)
+      if (best > 1e8) return; SOL.exDk = E.deck; SOL.ex = tx; SOL.ez = tz; }
+    m = Math.min(best, SOL.bud); SOL.bud -= m; if (best > 1e-5) { E.x += (tx - E.x) / best * m; E.z += (tz - E.z) / best * m; } SOL.n.eject++;
+  }
+  // Ezra against the pieces near him. Moves E; builds nothing.
+  function solEzra(E) {
+    var S = SOL.decks[E.deck], bi = (E.x / SOL.BW) | 0, bk = S.bk[bi < 0 ? 0 : bi >= S.bk.length ? S.bk.length - 1 : bi], n = bk.length, r = E.r, surf = -1, sy = E.sy || 0, slow = EZX.clock - SOL.ejT < 0.4, inside = false, i, p, dx, dz, d2, d, k;
+    if (SOL.ck !== EZX.clock) { SOL.ck = EZX.clock; SOL.bud = SOL.step; } // one update's worth of walking him out
+    for (i = 0; i < n; i++) { p = bk[i];
+      if (E.x < p.x0 - r || E.x > p.x1 + r || E.z < p.z0 - r || E.z > p.z1 + r || solOpen(p)) continue;
+      if (sy >= p.top - 0.06) continue; // his feet are on or above it
+      if (EZ.afloat) { if (surf < 0) surf = Math.max(0, depthAt(E.deck, E.x, G.t, E.z)) * VIS - (EZ.under ? EZ.sub || 0 : 0); if (p.top <= surf - SOL.over) { SOL.n.over++; continue; } } // swimming over it
+      if (p.r) { dx = E.x - p.x; dz = E.z - p.z; d2 = dx * dx + dz * dz; k = r + p.r; if (d2 >= k * k) continue; d = Math.sqrt(d2); if (d < p.r) { inside = true; continue; } k -= d; }
+      else { dx = E.x - (E.x < p.x0 ? p.x0 : E.x > p.x1 ? p.x1 : E.x); dz = E.z - (E.z < p.z0 ? p.z0 : E.z > p.z1 ? p.z1 : E.z); d2 = dx * dx + dz * dz; if (d2 >= r * r) continue; if (d2 < 1e-8) { inside = true; continue; } d = Math.sqrt(d2); k = r - d; }
+      if (slow) { if (k > SOL.bud) k = SOL.bud; SOL.bud -= k; } // just out of a piece: the rest of the way at a walk too
+      E.x += dx / d * k; E.z += dz / d * k; SOL.n.hit++;
+    }
+    if (inside) { SOL.ejT = EZX.clock; solEject(E, bk, r); }
+  }
+  // a passenger near Ezra walking through a piece: eased toward its nearest edge, across his own way only
+  function solSoft(e, E) {
+    var v2 = e.vx * e.vx + e.vz * e.vz; if (v2 < 0.09 || e.carried || e.m.rd || Math.abs(e.x - E.x) > 16) return;
+    var S = SOL.decks[e.deck], bi = (e.x / SOL.BW) | 0, bk = S.bk[bi < 0 ? 0 : bi >= S.bk.length ? S.bk.length - 1 : bi], i, p, nx, nz, m, a, b, c, d, dot, v;
+    for (i = 0; i < bk.length; i++) { p = bk[i]; if (e.x <= p.x0 || e.x >= p.x1 || e.z <= p.z0 || e.z >= p.z1 || solOpen(p)) continue;
+      if (p.r) { nx = e.x - p.x; nz = e.z - p.z; m = Math.hypot(nx, nz); if (m > p.r || m < 1e-4) continue; nx /= m; nz /= m; }
+      else { a = e.x - p.x0; b = p.x1 - e.x; c = e.z - p.z0; d = p.z1 - e.z; m = Math.min(a, b, c, d); nx = m === a ? -1 : m === b ? 1 : 0; nz = nx ? 0 : m === c ? -1 : 1; }
+      if (Math.max(0, depthAt(e.deck, e.x, G.t, e.z)) * VIS > p.top - 0.2) continue; // it is under water: they are over it
+      v = Math.sqrt(v2); dot = (nx * e.vx + nz * e.vz) / v; nx -= dot * e.vx / v; nz -= dot * e.vz / v; e.x += nx * 0.02; e.z += nz * 0.02; SOL.n.soft++; return; }
+  }
+  var solCollide0 = collide;
+  collide = function (e) {
+    if (e.m === undefined || solBusy() || (SOL.decks === null && !solReady())) { solCollide0(e); return; }
+    var E = G.ezra;
+    if (e !== E) { if (e.deck === E.deck) solSoft(e, E); solCollide0(e); return; }
+    if (LA.src !== SOL.laSeen) solLoose();
+    if (G.t - SOL.tickT > 1 || G.t < SOL.tickT) { SOL.tickT = G.t; solInterest(); }
+    solCollide0(e); solEzra(e); solCollide0(e); // the walls have the last word
+  };
+  // the test bot's way-finder (window.__api.nav) steers round the pieces too; where that leaves no way it is as before
+  function solMask(S, sc) { var L = S.list, i, p, j, ii; for (i = 0; i < L.length; i++) { p = L[i]; if (solOpen(p)) continue; for (j = Math.floor(p.z0 / CS); j <= Math.floor(p.z1 / CS); j++) for (ii = Math.floor(p.x0 / CS); ii <= Math.floor(p.x1 / CS); ii++) if (ii >= 0 && j >= 0 && ii < GW && j < GH && solDist(p, (ii + 0.5) * CS, (j + 0.5) * CS) < 0.05) sc[ii + j * GW] = 1; } return sc; }
+  function solApi(api) { var nav0 = api.nav; api.nav0 = nav0; api.nav = function (tx, tz) { var E = G.ezra, S = SOL.decks && SOL.decks[E.deck], D = DECKS[E.deck]; if (!S || solBusy() || EZ.afloat) return nav0(tx, tz);
+      var keep = D.blocked, sc = S.scratch, r, me = cellOf(E.x, E.z), to = cellOf(tx, tz); if (keep) sc.set(keep); else sc.fill(0); solMask(S, sc); sc[me] = keep ? keep[me] : 0; sc[to] = keep ? keep[to] : 0;
+      D.blocked = sc; try { r = nav0(tx, tz); } finally { D.blocked = keep; } return r || nav0(tx, tz); }; }
+  // built the first time it is needed (the stairs are placed by the first new game), once: the dressing does not change between nights
+  function solReady() { if (SOL.tried || !STAIRS) return false; SOL.tried = true; var t0 = performance.now(); try { solBuild(); } catch (err) { SOL.err = err.message; SOL.decks = null; if (window.console) console.warn('solid furniture off: ' + err.message); } SOL.ms = performance.now() - t0; return SOL.decks !== null; }
+  window.__solid = { SOL: SOL, list: function (dk) { if (!SOL.decks && !TUT) solReady(); return SOL.decks ? SOL.decks[dk].list.map(function (p) { return { x0: p.x0, z0: p.z0, x1: p.x1, z1: p.z1, top: p.top, r: p.r, x: p.x, z: p.z, name: p.name, open: solOpen(p), loose: !!p.src }; }) : []; },
+    stats: function () { if (!SOL.decks && !TUT) solReady(); var o = { err: SOL.err || null, off: SOL.off, ms: SOL.ms, cut: SOL.cut, n: {}, guard: {}, dropped: SOL.dropped, hits: SOL.n }; if (SOL.decks) ORDER.forEach(function (k) { o.n[k] = SOL.decks[k].list.length; o.guard[k] = SOL.decks[k].guard; }); return o; },
+    free: function (dk, x, z, r) { return solFree(dk, x, z, r == null ? 0.3 : r, false); }, dist: function (dk, x, z) { var L = SOL.decks[dk].list, b = 9, n = null; L.forEach(function (p) { if (solOpen(p)) return; var d = solDist(p, x, z); if (d < b) { b = d; n = p.name; } }); return [b, n]; },
+    guard: function (dk) { var L = SOL.decks[dk].list.map(function (p) { var o = {}; for (var k in p) o[k] = p[k]; o.dead = false; return o; }), keep = SOL.dropped, keys = []; SOL.dropped = []; STAIRS.forEach(function (st) { var p = st.at[dk]; if (p) keys.push([p[0], p[1], st.name]); }); var g = solGuard(dk, L, keys); g.lost = SOL.dropped; g.nook = g.openers = null; SOL.dropped = keep; return g; },
+    mask: function (dk) { if (!SOL.decks && !TUT) solReady(); return Array.prototype.slice.call(solMask(SOL.decks[dk], new Uint8Array(GW * GH))); },
+    // what the block costs (ms): Ezra's pass where he stands now; the once-a-second look for things inside pieces; and one
+    // collide() call for Ezra and for a passenger on his deck, with the block on and off (the difference is what it adds)
+    cost: function (n) { n = n || 20000; var E = G.ezra, x = E.x, z = E.z, i, t0, o = {}, was = SOL.off, e = G.ents.filter(function (q) { return q.deck === E.deck && alive(q) && !q.carried; })[0];
+      function run(f) { var t = performance.now(); for (var k = 0; k < n; k++) f(); return (performance.now() - t) / n; }
+      o.ezra = run(function () { solEzra(E); E.x = x; E.z = z; }); t0 = performance.now(); for (i = 0; i < 200; i++) solInterest(); o.look = (performance.now() - t0) / 200;
+      [true, false].forEach(function (off) { SOL.off = off; o[off ? 'ezOff' : 'ezOn'] = run(function () { collide(E); E.x = x; E.z = z; }); if (e) { var ex = e.x, ez = e.z; o[off ? 'entOff' : 'entOn'] = run(function () { collide(e); e.x = ex; e.z = ez; }); } });
+      SOL.off = was; o.pieces = SOL.decks[E.deck].list.length; return o; },
+    rebuild: function () { SOL.tried = false; SOL.decks = null; solReady(); solLoose(); }, off: function (v) { SOL.off = !!v; } };
+  // ================= end SOLID FURNITURE =================
   function frame(now) {
     if (EZX.man && !EZX.stepping) { requestAnimationFrame(frame); return; } // (agent/ezra) test clock: window.__ezra.step() drives the frames
     if (PROF.on) { PF('idle'); PROF.frames++; }
@@ -15709,6 +15928,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       goesUp: function (st, dk) { return stairGoesUp(st, dk); }, goesDown: function (st, dk) { return stairGoesDown(st, dk); }, boats: function () { return BOATS.map(function (b) { return { name: b.name, x: b.x, z: b.z, time: b.time, seats: b.seats, gone: G.t > b.time }; }); }, order: ORDER,
       ilaHide: function () { RUN.ilaScare = 'hide'; G.ilaScared = false; G.ilaWait = 0; G.forceScare = true; }, cap: function () { return G.cap; }, nearMiss: function () { nearMiss('test'); }, jam: function (id, k) { RUN.jam = id ? [id, k] : null; makeStairs(); }, WX: function () { return WX; }, BR: function () { return BR; }, wxReset: function () { wxReset(); }, pour: function () { RUN.pourT = G.t; }, rr: function () { return WX.rr; }, depthAt: function (dk, x, t, z) { return depthAt(dk, x, t, z); }, PROPS: function () { return PROPS; }, BOMBS: function () { return BOMBS; }, blow: function (i) { blowBomb(BOMBS[i]); }, DIR: function () { return DIR; }, spectacle: function (k) { if (k === 'lights') lightsCascade(G.ezra.deck, true); else if (k === 'pipe') pipeBurst(); else if (k === 'ceiling') ceilingFall(); else spectacle(2); } };
   night2Api(window.__api);
+  solApi(window.__api); // (agent/solid) the test bot's way-finder steers round the furniture
 })();
 </script>
 
