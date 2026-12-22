@@ -23,7 +23,7 @@ const CREW = {
     ['MIRIAM', 'Miriam Achterberg. I kept the Structure archive for thirty years, until I went looking in the parts of it nobody was supposed to read.'],
     ['MIRIAM', 'Every site down there is a page somebody tore out of the record. We sell the pages by the kilo. I try to read them first.'],
     ['MIRIAM', 'They call the first colony a failure. Ask yourself who decided that, and how quickly.'] ] },
-  RUSLAN: { suit: 0x5d6066, trim: 0x2a2c30, visor: 0xff8a50, scale: 1.1, at: [1.4, -7.2], lines: [
+  RUSLAN: { suit: 0x5d6066, trim: 0x2a2c30, visor: 0xff8a50, scale: 1.1, at: [-1.7, -6.5], lines: [
     ['RUSLAN', 'Sealer put me on your crew. I asked for any other one.'],
     ['RUSLAN', 'You looked at every one of us. In the lift. I saw you do it.'],
     ['RUSLAN', 'If you go down there and don\'t come back, I\'m not carrying you. ...I\'ll think about it.'] ] },
@@ -57,7 +57,7 @@ if (TG) {
       g.fillStyle = st === 'NEXT' ? '#ffd27a' : st === 'WORKED' ? '#3fd28a' : '#ff6a4a'; g.fillText(`${tag}  ${c.board.padEnd(13, '.')} ${st}`, 24, y); y += 28; }
     g.fillStyle = '#7fa8a0'; g.font = '16px monospace'; g.fillText('CONTRACTS: TERMINAL BY THE SKIFF', 24, 238); }, false);
   const bm = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: board })); bm.position.set(5.2, 2.2, -13); bm.rotation.y = -Math.PI / 2; level.add(bm);
-  for (const [id, z, hash, name] of [['drop-lander', -12.2, 'harbor', 'the coast lander'], ['drop-terra', -14, 'terra', 'Terraforming Station Six'], ['drop-outpost', -15.8, 'outpost', 'Survey Station Fourteen'], ['drop-escape', -19.4, 'escape', 'the coast, into the storm']]) {
+  for (const [id, z, hash, name] of [['drop-lander', -11.4, 'harbor', 'the coast lander'], ['drop-terra', -12.9, 'terra', 'Terraforming Station Six'], ['drop-outpost', -14.4, 'outpost', 'Survey Station Fourteen'], ['drop-escape', -17.4, 'escape', 'the coast, into the storm']]) {
     box(.5, 1, .6, M.dark, 5, .5, z, level); blockers.push({ x0: 4.7, x1: 5.5, z0: z - .3, z1: z + .3 });
     USES.push({ id, x: 4.3, z, r: 1, label: () => exileOpen(hash) ? `${KEY.use}: drop on ${name}${exileNext() && exileNext().k === hash ? ' · the story' : ''}` : `No clearance yet · ${exilePrev(hash).name} first`, can: () => true, use: () => { if (!exileOpen(hash)) { say(L('SEALER', `Captain Sealer doesn't have clearance for that one yet. ${exilePrev(hash).name} first.`)); return; } G.input = false; say(L('SEALER', 'Skiff\'s warm. Captain Sealer will be right here, at a safe distance.')); SFX.rumble(1.5); after(() => { location.hash = hash; }, 1800); } });
   }

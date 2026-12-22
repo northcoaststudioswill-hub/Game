@@ -124,7 +124,7 @@ function hitFrom(fx, fz) {
 }
 
 // ---- objective marker: a bobbing chevron over the next goal, an arrow at the screen edge when it's off-screen
-const KEYS = ['lantern', 'seal', 'relay', 'charter', 'bell', 'b-marg', 'b-tobias', 'crate', 'core', 't-core', 'r-core', 'logs', 'ledger'];
+const KEYS = ['engineer', 'evalock', 'aftlock', 'console', 'lantern', 'seal', 'relay', 'charter', 'bell', 'b-roll', 'b-marg', 'b-tobias', 'crate', 'core', 't-core', 'op-lock', 'op-core', 'es-transponder', 'es-cache', 'co-core', 'f2-pod', 'r-core', 'logs', 'ledger'];
 const chev = new THREE.Mesh(new THREE.ConeGeometry(.28, .55, 4), new THREE.MeshBasicMaterial({ color: 0xffb347, depthTest: false, fog: false, transparent: true, opacity: .9 }));
 chev.rotation.x = Math.PI; chev.renderOrder = 20; chev.visible = false; scene.add(chev);
 const _mv = new THREE.Vector3();
@@ -132,7 +132,10 @@ function markerTarget() {
   if (HB && HBS.extract && !HBS.done) return { x: 0, z: -1 };
   if (MW && MWS.phase === 'festival' && !MWS.samiMet) return { x: MWS.samiS.x, z: MWS.samiS.z };
   if (ST && STS.phase === 'vaults') return { x: STS.ruthS.x, z: STS.ruthS.z };
-  if (TG) return null;
+  if (TG) { const n = exileNext(), u = n && USES.find(q => q.id === { harbor: 'drop-lander', terra: 'drop-terra', outpost: 'drop-outpost', crate: 'crate', landing: 'drop-landing', escape: 'drop-escape' }[n.k]); return u ? { x: u.x, z: u.z } : null; } // the next story drop, on the board
+  if (MW && MWS.phase === 'rescue') { const w = MWS.civs.filter(c => c.rescue && c.state === 'wait'), f = MWS.civs.filter(c => c.state === 'follow').length, d = c => Math.hypot(c.x - player.x, c.z - player.z); return f >= 3 || !w.length ? { x: 0, z: -12 } : w.reduce((a, b) => (d(b) < d(a) ? b : a)); }
+  if (FF && HBS.items.some(i => i.taken && /co-core|f2-pod/.test(i.id)) && !HBS.done && !enemies.some(e => e.alive && e.loot)) return { x: 0, z: -1 };
+  if (RN && RNS.core && !RNS.core.taken && RNS.core.x < 150) return { x: RNS.core.x, z: RNS.core.z }; // knocked off her back up here
   if (RN && RNS.core && !RNS.core.taken && RNS.lift) { if (player.x > 150) return { x: 208, z: -62 }; if (player.z < -40) return RNS.lift.powered ? { x: 0, z: -58.4 } : { x: 4.4, z: -50 }; return { x: 0, z: -44 }; }
   if (RN && RNS.core && RNS.core.taken && player.x > 150) return { x: 208, z: -45.5 };
   if (MED) { if (MEDS.step === 'walk' || MEDS.step === 'photo') return { x: -18.5, z: -146 }; if (MEDS.step === 'chase') return { x: 2, z: -200 }; if (MEDS.step === 'chase2') return { x: 0, z: -414 }; if (MEDS.step === 'case') return { x: MEDS.caseM.position.x, z: MEDS.caseM.position.z }; return null; }
@@ -305,7 +308,7 @@ if (TG) {
 }
 
 // debug hooks for automated playtests
-window.QB = { scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { marker: () => markerTarget(), scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer, RNS: typeof RNS !== 'undefined' ? RNS : null, RIVALS }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); Object.defineProperty(window.QB, 'camPitch', { get: () => camPitch }); Object.assign(window.QB, { MISSION, SET, inWalk, blockers, WALK, POST, RIM, MANNER, say, L, FIDGETS, VOICE, bark, BARKS }); // for scripted checks
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);

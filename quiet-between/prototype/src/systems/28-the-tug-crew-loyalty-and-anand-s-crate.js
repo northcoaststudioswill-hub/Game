@@ -34,12 +34,14 @@ if (TG) {
     const tag = box(.6, .02, .3, M.stripAmber, -3.6, .92, -12.6, level);
     USES.push({ id: 'crate', x: -3.6, z: -11.6, r: 1.6, label: () => `${KEY.use}: a supply crate with your name on it`, can: () => !SAVE.crateRead, use: () => { tag.visible = false; tgCrate(); } });
   }
-  // the Landing is on the board once she knows why it matters
-  if (SAVE.crateRead) {
-    box(.5, 1, .6, M.dark, 5, .5, -17.6, level); blockers.push({ x0: 4.7, x1: 5.5, z0: -17.9, z1: -17.3 }); box(.06, .4, .4, M.stripRed, 4.73, 1.1, -17.6, level);
-    USES.push({ id: 'drop-landing', x: 4.3, z: -17.6, r: 1, label: () => exileOpen('landing') ? `${KEY.use}: drop on the Landing (forbidden)` : 'The Landing · Station Fourteen first', can: () => true,
-      use: () => { if (!exileOpen('landing')) { say(L('SEALER', 'Not before Fourteen. Captain Sealer has one forbidden site per week in him.')); return; } G.input = false; say(L('SEALER', 'Captain Sealer would like it on record that this is forbidden, insane, and his idea of a bad week.'), L('MIRIAM', 'Nine years. Thank you, Desmond.')); SFX.rumble(1.5); after(() => { location.hash = 'landing'; }, 2200); } });
-  }
+  if (SAVE.crateRead) landingBoard();
+}
+// the Landing is on the board once she knows why it matters: the moment she's read it, not the next time the tug loads (the objective
+// sent her to a terminal that wasn't there)
+function landingBoard() {
+  box(.5, 1, .6, M.dark, 5, .5, -15.9, level); blockers.push({ x0: 4.7, x1: 5.5, z0: -16.2, z1: -15.6 }); box(.06, .4, .4, M.stripRed, 4.73, 1.1, -15.9, level);
+  USES.push({ id: 'drop-landing', x: 4.3, z: -15.9, r: 1, label: () => exileOpen('landing') ? `${KEY.use}: drop on the Landing (forbidden)` : 'The Landing · Station Fourteen first', can: () => true,
+    use: () => { if (!exileOpen('landing')) { say(L('SEALER', 'Not before Fourteen. Captain Sealer has one forbidden site per week in him.')); return; } G.input = false; say(L('SEALER', 'Captain Sealer would like it on record that this is forbidden, insane, and his idea of a bad week.'), L('MIRIAM', 'Nine years. Thank you, Desmond.')); SFX.rumble(1.5); after(() => { location.hash = 'landing'; }, 2200); } });
 }
 function tgCrate() {
   G.input = false; flushStale(0); queue.length = 0;
@@ -50,6 +52,6 @@ function tgCrate() {
     'Twenty-two days later his certified safety line failed.',
     'My father didn\'t fall. He said no.',
     L('MIRIAM', 'I\'m sorry. ...There\'s one place that keeps the rest of this story. The Landing\'s archive. They forbid it for a reason.'),
-    { fn: () => { SAVE.crateRead = 1; saveGame(); G.input = true; hint('The Landing is on the drop board now', 6); objective('The drop board has a new site'); } });
+    { fn: () => { SAVE.crateRead = 1; saveGame(); landingBoard(); G.input = true; hint('The Landing is on the drop board now', 6); objective('The drop board has a new site'); } });
 }
 

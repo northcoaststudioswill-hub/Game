@@ -267,11 +267,11 @@ if (RN) MH.update = dt => {
   rivalTick(dt);
   if (RNS.boss && RNS.boss.alive && RNS.bossDef && !RNS.bossHalf && RNS.boss.hp < RNS.boss.T.hp * .5) { RNS.bossHalf = true; const BB = RNS.bossDef; say(BB.who ? L(BB.who, BB.half) : BB.half); for (let i = 0; i < 2; i++) RNS.spawn && RNS.spawn(i); }
   if (RNS.secret && !RNS.secret.open) { const d = Math.hypot(p.x - RNS.secret.x, p.z - RNS.secret.z); RNS.secret.glint.material.opacity = SAVE.scanner || d < 6 || (hasCrew('NOOR') && crewLvl('NOOR') >= 2) || (hasCrew('MIRIAM') && crewLvl('MIRIAM') >= 2) ? .5 + .4 * Math.sin(G.t * 5) : 0; } else if (RNS.secret) RNS.secret.glint.material.opacity = 0;
-  if (S.extract && !S.done && !RNS.pushAsked && !C_daily() && WXF.state !== 'here' && WXF.state !== 'gone' && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done)) { RNS.pushAsked = true; G.input = false;
+  if (S.extract && !S.done && p.state !== 'use' && !RNS.pushAsked && !C_daily() && WXF.state !== 'here' && WXF.state !== 'gone' && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done)) { RNS.pushAsked = true; G.input = false;
     choose(`The core's aboard. Filter ${Math.round(S.filter * 100)}%. Lift now, or one more room?`, [{ text: 'Lift now. Bank what you\'ve got.', fn: () => {} }, { text: 'One more room: the deep store. Better salvage, faster filter drain, and they\'ll come back.', fn: oneMoreRoom }]); return; }
   for (const e of enemies) if (e.T.charger) chargeAI(e, dt);
   const atRing2 = (SAVE.tug || {}).skiff && Math.hypot(p.x, p.z + 38) < 3;
-  if (S.extract && !S.done && ((p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6) || atRing2) && (!G.enc || G.enc.done)) {
+  if (S.extract && !S.done && p.state !== 'use' && ((p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6) || atRing2) && (!G.enc || G.enc.done)) {
     S.done = true; G.input = false; SFX.rumble(2.5); if (atRing2) HBS.skiff.position.set(-1.8, 0, -38);
     const C = RNS.c, time = Math.round(G.t - (HBS.landT || 0)); // game time from touchdown, fair on slow phones
     if (!C.daily && !C.label) SAVE.runs = (SAVE.runs || 0) + 1; const { tug, con, mine } = hbPayout(C.daily ? 'daily' : 'run');
@@ -287,20 +287,20 @@ if (RN) MH.update = dt => {
     SAVE.bestHaul = Math.max(SAVE.bestHaul || 0, S.hours);
     SAVE.history = [{ name: C.name, hours: S.hours, mine, time }, ...(SAVE.history || [])].slice(0, 8); saveGame();
     say(`${C.label || (C.daily ? 'Today\'s contract' : 'Contract ' + (C.n + 1))} closed in ${Math.floor(time / 60)}m ${time % 60}s. ${S.hours} hours hauled, ${mine} of them mine.`, L('SEALER~', `Captain Sealer has another one for you. ${next.name.split(' · ').slice(1).join(', ')}.`),
-      { fn: () => after(() => endMission(`${C.label || (C.daily ? 'Daily contract' : 'Contract ' + (C.n + 1))} closed.`, `${C.name} · Time: ${Math.floor(time / 60)}m ${time % 60}s · Hauled: ${S.hours} h · Yours: ${mine} h (tug ${tug}, concession ${con})${rec} · Your hours: ${SAVE.hours} h · Best haul ever: ${SAVE.bestHaul} h`), 800) });
+      { fn: () => after(() => endMission(`${C.label || (C.daily ? 'Daily contract' : 'Contract ' + (C.n + 1))} closed.`, `${C.name.split(' · ').slice(2).join(' · ')} · Time: ${Math.floor(time / 60)}m ${time % 60}s · Hauled: ${S.hours} h · Yours: ${mine} h (tug ${tug}, concession ${con})${rec} · Your hours: ${SAVE.hours} h · Best haul ever: ${SAVE.bestHaul} h`), 800) });
   }
   if (S.extract) S.padRing.material.opacity = .45 + .4 * Math.sin(G.t * 4);
 };
 if (TG) { // the contract board, next to the drop terminals
-  box(.5, 1, .6, M.dark, 5, .5, -17.8, level); blockers.push({ x0: 4.7, x1: 5.5, z0: -18.1, z1: -17.5 }); box(.06, .4, .4, M.stripAmber, 4.73, 1.1, -17.8, level);
-  box(.5, 1, .6, M.dark, 5, .5, -19.4, level); blockers.push({ x0: 4.7, x1: 5.5, z0: -19.7, z1: -19.1 }); box(.06, .4, .4, M.screen, 4.73, 1.1, -19.4, level);
-  USES.push({ id: 'drop-daily', x: 4.3, z: -19.4, r: 1, label: () => { const c = makeDaily(), d = (SAVE.daily || {})[c.daily]; return `${KEY.use}: ${c.name}${d ? ` · best ${Math.floor(d.time / 60)}m ${d.time % 60}s, ${d.haul} h` : ''}`; }, can: () => true,
+  box(.5, 1, .6, M.dark, 5, .5, -18.9, level); blockers.push({ x0: 4.7, x1: 5.5, z0: -19.2, z1: -18.6 }); box(.06, .4, .4, M.stripAmber, 4.73, 1.1, -18.9, level); /* seven terminals down this wall, a metre and a half apart: two on one spot meant only the first could be used */
+  box(.5, 1, .6, M.dark, 5, .5, -20.3, level); blockers.push({ x0: 4.7, x1: 5.5, z0: -20.6, z1: -20 }); box(.06, .4, .4, M.screen, 4.73, 1.1, -20.3, level);
+  USES.push({ id: 'drop-daily', x: 4.3, z: -20.3, r: 1, label: () => { const c = makeDaily(), d = (SAVE.daily || {})[c.daily]; return `${KEY.use}: ${c.name}${d ? ` · best ${Math.floor(d.time / 60)}m ${d.time % 60}s, ${d.haul} h` : ''}`; }, can: () => true,
     use: () => { G.input = false; say(L('SEALER', 'Today\'s contract. Everyone on the concession gets the same one. Captain Sealer would like you to beat them.')); SFX.rumble(1.5); after(() => { location.hash = 'daily'; }, 1800); } });
   const hist = canvasTex(512, 384, (g, w, h) => { g.fillStyle = '#10161a'; g.fillRect(0, 0, w, h); g.fillStyle = '#3fd28a'; g.font = 'bold 24px monospace'; g.fillText('CONTRACTS CLOSED', 20, 36);
     g.font = '16px monospace'; const H = SAVE.history || []; if (!H.length) { g.fillStyle = '#7a8a80'; g.fillText('none yet', 20, 76); }
     H.forEach((c, i) => { g.fillStyle = i ? '#9fb8a8' : '#e8f0e8'; g.fillText(`${c.name.split(' · ').slice(0, 2).join(' · ').slice(0, 34)}`, 20, 72 + i * 38); g.fillStyle = '#d9a21b'; g.fillText(`${c.hours} h  ·  ${Math.floor(c.time / 60)}m${String(c.time % 60).padStart(2, '0')}s`, 20, 90 + i * 38); }); }, false);
   const hbd = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.8), new THREE.MeshBasicMaterial({ map: hist })); hbd.position.set(-5.2, 2.2, -15.5); hbd.rotation.y = Math.PI / 2; level.add(hbd);
-  USES.push({ id: 'drop-contract', x: 4.3, z: -17.8, r: 1, label: () => `${KEY.use}: take ${makeContract(SAVE.runs || 0).name}`, can: () => true,
+  USES.push({ id: 'drop-contract', x: 4.3, z: -18.9, r: 1, label: () => `${KEY.use}: take ${makeContract(SAVE.runs || 0).name}`, can: () => true,
     use: () => { G.input = false; say(L('SEALER', 'Contract work. Captain Sealer\'s favourite kind: other people\'s risk.')); SFX.rumble(1.5); after(() => { location.hash = 'run'; }, 1800); } });
 }
 

@@ -187,6 +187,7 @@ if (HL) {
       objective('Back to the pad'); HBS.extract = true; HBS.gannetLift = 0; SFX.rumble(3); } });
 }
 function hbTake(it) {
+  if (HBS.done) return; // the skiff's books are closed: a pick-up finishing now used to be on the card and never paid
   if (FF && window.flashTakeGuard && window.flashTakeGuard(it)) return; // a flash-forward can hold an item back (the cold open's clamped core)
   if (it.w && HBS.load + it.w > haulCap()) { hint(`Too heavy · ${HBS.load} + ${it.w} kg over ${haulCap()} · bank at the skiff, or ${KEY.use} with nothing near to drop something`, 4.5);
     if (!HBS.beats.heavy) { HBS.beats.heavy = 1; say('One point one g. My arms have opinions about this.'); } return; }
@@ -201,9 +202,10 @@ function hbTake(it) {
   if (it.w) { HBS.carried.push(it); HBS.load += it.w; }
   if (it.kind === 'filter') { HBS.filter = Math.min(1, HBS.filter + (skillHas('air') ? .6 : .45)); hint('Fresh filter · +45%', 3); if (!HBS.beats.filt) { HBS.beats.filt = 1; say('A clean filter. The air in my mouth stops tasting like a battery.'); } return; }
   HBS.hours += it.hours; HBS.got.push(it); tone(523, .12, 'sine', .06); tone(784, .2, 'sine', .05);
-  hint(`+${it.hours} h · ${it.name}`, 3.5); objective(HBS.extract ? 'Back to the pad' : HL ? `Haul: ${HBS.hours} h · find the lander's data core` : FF ? (G.enc && !G.enc.done ? (G.enc.id === 'flash-captain' ? 'Fletcher · between you and the skiff' : 'A rival crew · get to the skiff') : 'Bank it at the skiff') : `Haul: ${HBS.hours} h`); // each drop names its own goal
-  if (it.kind === 'pod' && !HBS.beats.pod) { HBS.beats.pod = 1; say('A preservation chamber. Empty. Somebody\'s great-great-grandmother slept in this for two hundred years, and I\'m going to sell it by the kilo.', L('MIRIAM~', 'Gently with that one. They used to sing to them.')); }
-  if (it.kind === 'core' && HL) {
+  hint(`+${it.hours} h · ${it.name}`, 3.5); { /* a pick-up never rubs out what she was doing: the goal stays, with the haul in front of it */ const goal = $('obj').textContent.replace(/^Haul: \d+ h · /, ''), fight = G.enc && !G.enc.done;
+  objective(HBS.extract ? 'Back to the pad' : HL ? (fight ? goal : `Haul: ${HBS.hours} h · ${it.kind === 'core' || HBS.beats.core ? 'back to the skiff' : 'find the lander\'s data core'}`) : FF ? (G.enc && !G.enc.done ? (G.enc.id === 'flash-captain' ? 'Fletcher · between you and the skiff' : 'A rival crew · get to the skiff') : 'Bank it at the skiff') : fight ? goal : `Haul: ${HBS.hours} h · ${goal}`); }
+  if (it.kind === 'pod' && !HBS.beats.pod) { HBS.beats.pod = 1; say('A preservation chamber. Empty. Somebody\'s great-great-grandmother slept in this for two hundred years, and I\'m going to sell it by the kilo.', ...(ES || SAVE.landing ? [] : [L('MIRIAM~', 'Gently with that one. They used to sing to them.')])); /* not on the band after the Landing */ }
+  if (it.kind === 'core' && HL && !HBS.beats.core) { HBS.beats.core = 1;
     say(L('MIRIAM~', 'That\'s the one. Lander cores keep their logs. Somebody thought this lander was worth forgetting.'),
       L('SEALER~', 'Captain Sealer would like it noted that he has a bad feeling, and that he is usually right, and that nobody ever notes it.'));
     after(hbGannet, 4500);
@@ -228,10 +230,10 @@ if (HL) MH.intro = () => {
   after(() => hint('Watch the SUIT FILTER bar · yellow canisters refill it', 6), 9000);
 };
 function hbFilter(dt) {
-  const p = player, S = HBS, inside = p.z < S.insideZ;
+  const p = player, S = HBS, inside = p.z < S.insideZ; if (S.done) return; // aboard: the skiff has air
   S.filter = Math.max(0, S.filter - dt * (S.drainMul || 1) * (1 + .5 * Math.min(1, S.load / haulCap())) / ((inside ? 260 : 165) * (SAVE.filters ? 1.4 : 1) * (skillHas('air') ? 1.15 : 1))); $('fuelbar').style.width = (S.filter * 100).toFixed(1) + '%';
   if (S.filter <= 0 && p.state !== 'down') {
-    p.hp -= dt * 6; p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }
+    if (!G.choosing) p.hp -= dt * 6; p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }
     if (!S.beats.choke) { S.beats.choke = 1; say('The filter\'s gone. The air tastes like a battery and burns like an argument.'); hint('Filter empty · find a yellow canister or get to the pad', 5); }
   }
   if (HL && S.filter < .62 && !S.beats.gauge) { S.beats.gauge = 1; say('Filter at sixty. Plenty. In the Cordon sixty on a boarding pack meant lunch and a second boarding.',
@@ -263,7 +265,7 @@ if (HL) MH.update = dt => {
     if (k < .6) shake(.05); if (k > 1.5 && !blockersFreed) { blockersFreed = true; const i = blockers.findIndex(b => b.x0 === 11 && b.z0 === -17.8); if (i >= 0) blockers.splice(i, 1); }
     if (s.position.y > 60) s.visible = false; }
   // extraction
-  if (S.extract && !S.done && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6) {
+  if (S.extract && !S.done && p.state !== 'use' && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6) {
     S.done = true; G.input = false; SFX.rumble(2.5);
     const { tug, con, mine } = hbPayout('harbor');
     say(L('SEALER~', 'Captain Sealer welcomes his convict home, alive, which is cheaper.'),

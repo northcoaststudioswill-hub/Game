@@ -22,8 +22,9 @@ if (TG) {
   // the contract and daily terminals now ask who's coming
   for (const id of ['drop-contract', 'drop-daily']) { const u = USES.find(x => x.id === id), old = u.use; u.use = () => pickCrew(old); }
   // Sealer's ledger: refits for the tug itself
-  box(.9, .9, .6, M.dark, 0, .45, -7.6, level); box(.6, .04, .4, M.stripAmber, 0, .92, -7.6, level); blockers.push({ x0: -.45, x1: .45, z0: -7.9, z1: -7.3 });
-  USES.push({ id: 'ledger', x: 0, z: -6.9, r: 1.1, label: () => `${KEY.use}: Sealer's books · refit the tug`, can: () => true, use: () => {
+  /* beside the door to the bay, not in it: on the centre line it left a 29 cm gap either side of the only way through */
+  box(.9, .9, .6, M.dark, 2.35, .45, -7.6, level); box(.6, .04, .4, M.stripAmber, 2.35, .92, -7.6, level); blockers.push({ x0: 1.9, x1: 2.8, z0: -7.9, z1: -7.3 });
+  USES.push({ id: 'ledger', x: 2.35, z: -6.9, r: 1.1, label: () => `${KEY.use}: Sealer's books · refit the tug`, can: () => true, use: () => {
     const left = REFITS.filter(f => !SAVE.tug[f.id]);
     if (!left.length) { say(L('SEALER', 'The Second Opinion is now the finest convict tug on the concession. Captain Sealer is unbearable about it.')); return; }
     choose(`Sealer's books · you have ${SAVE.hours} h`, [...left.map(f => ({ text: `${f.name}: ${f.desc} · ${f.cost} h`, fn: () => {
@@ -63,7 +64,7 @@ if (RN) {
       if (ev === 'patrol') { objective('Lindqvist wardens, sweeping the site'); say(L('WARDEN!', 'Concession patrol. This site is closed for inspection. Drop what you\'re carrying.'), 'I\'ve been inspected before. It went worse for the inspectors.'); }
       if (ev === 'machine') { objective('Something under the site is awake'); say('The ground under my boots heaves, and something that has been asleep since before the Deferral climbs out of it.'); }
     },
-    clear() { G.musicForce = null; say(countLine(this.c0, G.count)); objective(RNS.core.taken ? 'Back to the pad' : 'The bunker · the site\'s data core'); } });
+    clear() { G.musicForce = null; say(countLine(this.c0, G.count)); objective(RNS.core.taken || HBS.extract ? 'Back to the pad' : RNS.core.x < 150 ? 'The core · it\'s on the ground out here' : 'The bunker · the site\'s data core'); } });
   if (C.event === 'skiff') { EVS.ship = new THREE.Group(); EVS.ship.visible = false; scene.add(EVS.ship); box(4, 1.8, 5.5, mat(null, 0x55604c, .7, .5), 0, 1.4, 0, EVS.ship); box(3.4, .3, 4.6, M.stripRed, 0, 2.4, 0, EVS.ship); }
   const baseUpdate = MH.update;
   MH.update = dt => {
@@ -80,7 +81,7 @@ if (RN) {
     if (!EVS.fired && S.landed && G.t - (S.landT || 0) > EVS.at && !S.done) {
       EVS.fired = true;
       if (RNS.c.event === 'storm') { EVS.stormT = 45; say(L('NOOR~', 'Storm wall inbound. Forty seconds of it. Get under a roof or watch your filter.'), 'The horizon goes black and comes toward me at the speed of a bad decision.'); SFX.thunder(); hint('Storm wall · shelter in the bunker or your filter burns', 6); }
-      else { EVS.go = true; if (RNS.c.event === 'skiff') { EVS.ship.visible = true; EVS.shipT = 0; SFX.rumble(3); } }
+      else if (RNS.c.event) { EVS.go = true; /* the Outworks camp has none: an event with nobody in it never ended, and the pad waited on it */ if (RNS.c.event === 'skiff') { EVS.ship.visible = true; EVS.shipT = 0; SFX.rumble(3); } }
     }
     if (EVS.ship && EVS.shipT !== undefined && EVS.shipT < 4) { EVS.shipT += dt; EVS.ship.position.y = Math.max(0, 30 * (1 - EVS.shipT / 4)); }
     if (EVS.stormT > 0) {
@@ -98,6 +99,7 @@ if (RN) {
     }
     if (G.phase === 'end' && !EVS.noted) { EVS.noted = true; const bits = [];
       if (EVS.fired) bits.push({ storm: 'rode out a storm wall', skiff: 'saw off a rival skiff', patrol: 'saw off a warden patrol', machine: 'put a buried machine back down' }[RNS.c.event]);
+      while (bits.includes(undefined)) bits.splice(bits.indexOf(undefined), 1);
       if (EVS.ally) bits.push(`${crewOn().map(n => n[0] + n.slice(1).toLowerCase()).join(' and ')} came down${EVS.trustUp ? ' (trust +1)' : ''}${crewOn().length > 1 ? ' · two crew shares' : ''}`);
       if ((RNS.hurt || []).length) bits.push(`${RNS.hurt.map(n => n[0] + n.slice(1).toLowerCase()).join(', ')} hurt: sits out the next drop`);
       if (G.revived) bits.push('med bay revive used'); if (EVS.lvlUp) bits.push(...EVS.lvlUp);

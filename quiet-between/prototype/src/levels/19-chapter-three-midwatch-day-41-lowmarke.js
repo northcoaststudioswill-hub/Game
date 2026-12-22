@@ -24,7 +24,7 @@ function mwBreach() {
   // fallen stock pins one of them
   MWS.pinCrate = crate(MWS.pinned.x + .1, MWS.pinned.z - .2, 1.1);
   $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'LOWMARKET AIR';
-  objective('Get them behind Bulkhead Eight');
+  objective('Get them behind Bulkhead Eight'); flushStale(0); // the hour's lines stop where the hour does
   say('The floor of the yard opens like a mouth.',
     L('IDRIS~', 'Tender! Section Eight\'s gone, the whole yard\'s open to space—'),
     L('TENDER', 'I can see it. Everyone toward me. Behind the Eight!'),
