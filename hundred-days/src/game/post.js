@@ -105,7 +105,7 @@ void main() {
 }`;
 
 const MIRROR = /* glsl */`
-uniform sampler2D tMap, tScene; uniform mat4 uInvView, uProjView; uniform vec4 uSurface; uniform vec2 uWetRange; varying vec2 vUv;
+uniform sampler2D tMap, tScene; uniform mat4 uInvView, uProjView; uniform vec4 uSurface, uHazeA; uniform vec2 uWetRange; varying vec2 vUv;
 ${DEPTH}${PACK}${NOISE}
 void main() {
   vec4 g = texture2D(tMap, vUv); float z = unpackZ(g.gb);
@@ -115,20 +115,21 @@ void main() {
   if (w.y > 0.05 || w.y < -0.1) return;
   float pud = lhdPuddle(w.xz, uSurface.y), wet = uSurface.x;
   vec3 v = normalize(w - cam); float fres = 0.04 + 0.96 * pow(1.0 - max(-v.y, 0.0), 5.0);
-  float amount = mix(0.35 * wet, 1.0, pud) * (fres * 1.5 + 0.05 * pud) * (1.0 - smoothstep(uWetRange.x * 0.5, uWetRange.x, z));
+  float amount = mix(0.35 * wet, 1.0, pud) * (fres * 1.3 + 0.06 * pud) * (1.0 - smoothstep(uWetRange.x * 0.5, uWetRange.x, z));
   if (amount < 0.004) return;
   float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec2 rip = lhdRipple(w.xz, uSurface.z) * wet * 0.03;
   float rough = (1.0 - pud) * 0.10 + 0.006;
   vec3 r = normalize(vec3(v.x + rip.x + (j - 0.5) * rough, -v.y + (fract(j * 7.31) - 0.35) * rough * 2.2, v.z + rip.y));
-  float t = 0.12 + 0.1 * j, last = 0.0; w.y = 0.0;
+  gl_FragColor = vec4(uHazeA.rgb, clamp(amount * 0.8, 0.0, 0.5)); // nothing in the way: the grey sky
+  float t = 0.12 + 0.1 * j; w.y = 0.0;
   for (int i = 0; i < 18; i++) {
     vec4 c = uProjView * vec4(w + r * t, 1.0); vec2 uv = c.xy / c.w * 0.5 + 0.5;
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y > 1.0 || c.w <= 0.0) return;
     vec4 q = texture2D(tMap, uv); float sz = unpackZ(q.gb), gap = c.w - sz;
     if (gap > 0.0 && gap < 0.35 + t * 0.35 && q.a < 0.5) {
       float edge = smoothstep(0.0, 0.08, min(uv.x, 1.0 - uv.x)) * smoothstep(0.0, 0.08, 1.0 - uv.y);
-      gl_FragColor = vec4(min(texture2D(tScene, uv).rgb, vec3(6.0)), clamp(amount * edge, 0.0, 0.85)); return;
+      gl_FragColor = vec4(min(texture2D(tScene, uv).rgb, vec3(1.6)), clamp(amount * edge, 0.0, 0.75)); return;
     }
     t = t * 1.28 + 0.05;
   }

@@ -23,18 +23,18 @@ import * as THREE from 'three';
 //  mist:             haze per metre;  exposure;  sat, shade, high, contrast: the grade
 //  cloudLit/cloudDim
 export const HOURS = [
-  { h: 0, zenith: '#0c1531', haze: '#1b2748', glow: '#26345c', light: '#9db8f0', lightI: 0.62, sky: 0.42, fill: '#4a63a6', ground: '#2a2430', fillI: 0.34, mist: 0.0085, exposure: 1.75, sat: 1.0, shade: '#8fa0d8', high: '#fff0dc', contrast: 1.04, cloudLit: '#3a486e', cloudDim: '#151d36' },
-  { h: 4.4, zenith: '#0f1a3a', haze: '#26365c', glow: '#35456e', light: '#9db8f0', lightI: 0.5, sky: 0.45, fill: '#4a63a6', ground: '#2a2430', fillI: 0.34, mist: 0.013, exposure: 1.75, sat: 1.0, shade: '#8fa0d8', high: '#fff0dc', contrast: 1.03, cloudLit: '#42507a', cloudDim: '#1a2340' },
-  { h: 5.3, zenith: '#32456f', haze: '#8a7f98', glow: '#e79a76', light: '#ffb48a', lightI: 0.0, sky: 0.72, fill: '#7484b4', ground: '#4a3c3c', fillI: 0.3, mist: 0.024, exposure: 1.4, sat: 1.0, shade: '#a4aee0', high: '#ffe6d2', contrast: 1.02, cloudLit: '#e8a088', cloudDim: '#5a5a7c' },
-  { h: 6.3, zenith: '#5c82b4', haze: '#c8b6ac', glow: '#ffc78c', light: '#ffb478', lightI: 2.5, sky: 0.85, fill: '#90a4cc', ground: '#6a5444', fillI: 0.22, mist: 0.023, exposure: 1.12, sat: 1.04, shade: '#a8b4e0', high: '#ffeeda', contrast: 1.02, cloudLit: '#ffd8b0', cloudDim: '#8c8ca8' },
-  { h: 8, zenith: '#477ebd', haze: '#c4ccd2', glow: '#ffe2b0', light: '#ffd6a2', lightI: 3.5, sky: 0.92, fill: '#a6bcdc', ground: '#7a6450', fillI: 0.2, mist: 0.011, exposure: 0.98, sat: 1.06, shade: '#aab8e2', high: '#fff4e4', contrast: 1.05, cloudLit: '#fff0dc', cloudDim: '#a0acc4' },
-  { h: 11, zenith: '#3673ba', haze: '#b4c8dc', glow: '#efe6d4', light: '#fff0d8', lightI: 3.9, sky: 0.95, fill: '#aec4e4', ground: '#806a54', fillI: 0.2, mist: 0.0062, exposure: 0.88, sat: 1.08, shade: '#acbce4', high: '#fff8ee', contrast: 1.07, cloudLit: '#ffffff', cloudDim: '#a4b2ca' },
-  { h: 14, zenith: '#3673ba', haze: '#b6c6d8', glow: '#f2e4c8', light: '#ffedce', lightI: 3.8, sky: 0.95, fill: '#aec4e4', ground: '#806a54', fillI: 0.2, mist: 0.0064, exposure: 0.88, sat: 1.08, shade: '#acbce4', high: '#fff6e8', contrast: 1.07, cloudLit: '#fffaf2', cloudDim: '#a4b0c8' },
-  { h: 16.6, zenith: '#4274b2', haze: '#ccc0b0', glow: '#ffd694', light: '#ffce8c', lightI: 3.7, sky: 0.88, fill: '#a4b4d8', ground: '#7c604a', fillI: 0.2, mist: 0.0082, exposure: 0.93, sat: 1.1, shade: '#a6b0e0', high: '#fff0d8', contrast: 1.06, cloudLit: '#ffecc8', cloudDim: '#a0a2bc' },
-  { h: 18.4, zenith: '#42619c', haze: '#c89c86', glow: '#ffa85a', light: '#ff9e54', lightI: 3.3, sky: 0.78, fill: '#8c94c8', ground: '#6a4a3c', fillI: 0.22, mist: 0.0105, exposure: 1.06, sat: 1.12, shade: '#9ca4e0', high: '#ffe8cc', contrast: 1.05, cloudLit: '#ffbc84', cloudDim: '#8a7c9c' },
-  { h: 19.6, zenith: '#2c3f78', haze: '#8a6a88', glow: '#ff7c44', light: '#ff7a44', lightI: 1.1, sky: 0.68, fill: '#6a74b4', ground: '#4a3840', fillI: 0.28, mist: 0.0105, exposure: 1.32, sat: 1.1, shade: '#94a0e0', high: '#ffe4cc', contrast: 1.04, cloudLit: '#ff8c64', cloudDim: '#54486c' },
-  { h: 20.4, zenith: '#1a2a5a', haze: '#46507c', glow: '#a4685e', light: '#9db8f0', lightI: 0.0, sky: 0.56, fill: '#5468ae', ground: '#322c3c', fillI: 0.34, mist: 0.0095, exposure: 1.6, sat: 1.04, shade: '#90a0dc', high: '#ffeed8', contrast: 1.04, cloudLit: '#7c6484', cloudDim: '#2c3052' },
-  { h: 21.6, zenith: '#0e1838', haze: '#202e54', glow: '#2e3c66', light: '#9db8f0', lightI: 0.6, sky: 0.44, fill: '#4a63a6', ground: '#2a2430', fillI: 0.34, mist: 0.0085, exposure: 1.75, sat: 1.0, shade: '#8fa0d8', high: '#fff0dc', contrast: 1.04, cloudLit: '#3e4c74', cloudDim: '#17203c' },
+  { h: 0, zenith: '#0b1a32', haze: '#1a2c46', glow: '#283c58', light: '#aac4ea', lightI: 0.62, sky: 0.42, fill: '#4c6e9c', ground: '#2a2430', fillI: 0.42, mist: 0.007, exposure: 1.75, sat: 0.94, shade: '#a6b6cc', high: '#fff0dc', contrast: 1.1, cloudLit: '#384c68', cloudDim: '#131f34' },
+  { h: 4.4, zenith: '#0e2039', haze: '#253b56', glow: '#374b66', light: '#aac4ea', lightI: 0.5, sky: 0.45, fill: '#4c6e9c', ground: '#2a2430', fillI: 0.42, mist: 0.007, exposure: 1.75, sat: 0.94, shade: '#a6b6cc', high: '#fff0dc', contrast: 1.1, cloudLit: '#42507a', cloudDim: '#1a2340' },
+  { h: 5.3, zenith: '#32456f', haze: '#838399', glow: '#dc9c80', light: '#ffb48a', lightI: 0.0, sky: 0.72, fill: '#7484b4', ground: '#4a3c3c', fillI: 0.3, mist: 0.018, exposure: 1.4, sat: 1.0, shade: '#a4aee0', high: '#ffe6d2', contrast: 1.02, cloudLit: '#e8a088', cloudDim: '#5a5a7c' },
+  { h: 6.3, zenith: '#6386ac', haze: '#bfb8b4', glow: '#ffcf9e', light: '#ffb478', lightI: 2.5, sky: 0.85, fill: '#90a4cc', ground: '#6a5444', fillI: 0.22, mist: 0.017, exposure: 1.12, sat: 1.04, shade: '#a8b4e0', high: '#ffeeda', contrast: 1.02, cloudLit: '#ffd8b0', cloudDim: '#8c8ca8' },
+  { h: 8, zenith: '#5a86b4', haze: '#c2cace', glow: '#ffe2b0', light: '#ffd6a2', lightI: 3.3, sky: 0.92, fill: '#a6bcdc', ground: '#7a6450', fillI: 0.36, mist: 0.0085, exposure: 1.02, sat: 1.06, shade: '#b8c0dc', high: '#fff4e4', contrast: 1.05, cloudLit: '#fff0dc', cloudDim: '#a0acc4' },
+  { h: 11, zenith: '#4d7cae', haze: '#b8c8d4', glow: '#efe6d4', light: '#fff0d8', lightI: 3.6, sky: 0.95, fill: '#b4c0d4', ground: '#94806c', fillI: 0.42, mist: 0.0045, exposure: 0.95, sat: 1.08, shade: '#bcc6de', high: '#fff8ee', contrast: 1.08, cloudLit: '#ffffff', cloudDim: '#a4b2ca' },
+  { h: 14, zenith: '#4d7cae', haze: '#bcc6d0', glow: '#f2e4c8', light: '#ffedce', lightI: 3.6, sky: 0.95, fill: '#b4c0d4', ground: '#94806c', fillI: 0.42, mist: 0.0046, exposure: 0.95, sat: 1.08, shade: '#bcc4de', high: '#fff6e8', contrast: 1.08, cloudLit: '#fffaf2', cloudDim: '#a4b0c8' },
+  { h: 16.6, zenith: '#5680ac', haze: '#c8c0b2', glow: '#ffd694', light: '#ffd296', lightI: 3.7, sky: 0.88, fill: '#a4b4d8', ground: '#7c604a', fillI: 0.38, mist: 0.0055, exposure: 0.99, sat: 1.1, shade: '#b4b8da', high: '#fff0d8', contrast: 1.07, cloudLit: '#ffecc8', cloudDim: '#a0a2bc' },
+  { h: 18.4, zenith: '#4c739a', haze: '#b0a498', glow: '#ffb870', light: '#ffac66', lightI: 3.6, sky: 0.78, fill: '#8c94c8', ground: '#6a4a3c', fillI: 0.36, mist: 0.0068, exposure: 1.12, sat: 1.05, shade: '#acb2d2', high: '#ffe8cc', contrast: 1.05, cloudLit: '#ffbc84', cloudDim: '#80849a' },
+  { h: 19.6, zenith: '#2c5078', haze: '#6e7a88', glow: '#ec9464', light: '#ff9560', lightI: 1.5, sky: 0.68, fill: '#7084ac', ground: '#4a3840', fillI: 0.28, mist: 0.0075, exposure: 1.32, sat: 1.02, shade: '#a8b2d0', high: '#ffe4cc', contrast: 1.07, cloudLit: '#f0a080', cloudDim: '#4a5268' },
+  { h: 20.4, zenith: '#17345a', haze: '#3f566e', glow: '#8c7068', light: '#9db8f0', lightI: 0.0, sky: 0.56, fill: '#5478a6', ground: '#322c3c', fillI: 0.34, mist: 0.0075, exposure: 1.6, sat: 0.98, shade: '#a4b4cc', high: '#ffeed8', contrast: 1.08, cloudLit: '#7a6c7c', cloudDim: '#283650' },
+  { h: 21.6, zenith: '#0c1c36', haze: '#1e3250', glow: '#2e4260', light: '#aac4ea', lightI: 0.6, sky: 0.44, fill: '#4c6e9c', ground: '#2a2430', fillI: 0.42, mist: 0.007, exposure: 1.75, sat: 0.94, shade: '#a6b6cc', high: '#fff0dc', contrast: 1.1, cloudLit: '#3c506e', cloudDim: '#152238' },
 ];
 HOURS.push({ ...HOURS[0], h: 24 });
 
@@ -43,10 +43,10 @@ export const LOOK = {
   sunrise: 5.5, sunset: 20.1, sunHigh: 0.9, // sun path: hours, and radians at noon
   moonrise: 20.5, moonset: 29.2, moonHigh: 0.82,
   glow: { day: 1.7, night: 1.15 }, // gain on every emissive part (core, bulbs, windows, eyes)
-  lamp: { color: '#ffab58', intensity: 34, reach: 12, decay: 1.7, drop: 0.45 },
-  heart: { boost: 1.25 },
+  lamp: { color: '#ffbe7c', intensity: 30, reach: 10, decay: 2.1, drop: 0.45 },
+  heart: { boost: 1.05, color: '#ffb465' },
   bloom: { threshold: 1.0, knee: 0.6, strength: 0.2, mist: 0.25 },
-  ao: { radius: 0.62, power: 1.55, strength: 1.0, reach: 45 },
+  ao: { radius: 0.7, power: 2.3, strength: 1.0, reach: 45 },
   shafts: 0.5,
   vignette: 0.24,
   dof: 3.2, // blur radius in half-resolution pixels at 800 lines
@@ -157,14 +157,14 @@ if (uSurface.x + uSurface.w > 0.002) {
     float porous = clamp(roughnessFactor * 1.15, 0.0, 1.0) * (1.0 - metalnessFactor);
     float streak = lhdNoise(vec2((lhdP.x + lhdP.z) * 1.7, lhdP.y * 0.35));
     float damp = uSurface.x * mix(0.45 + 0.55 * streak, 1.0, lhdUp) * lhdBody;
-    diffuseColor.rgb *= 1.0 - 0.52 * damp * porous;
+    diffuseColor.rgb *= 1.0 - 0.42 * damp * porous;
     roughnessFactor = mix(roughnessFactor, mix(roughnessFactor * 0.62, 0.26, lhdUp), damp);
     float floor_ = lhdUp * (1.0 - smoothstep(0.03, 0.12, lhdP.y));
     if (floor_ > 0.01) {
       float dist = length(vHazeRay), pud = lhdPuddle(lhdP.xz, uSurface.y) * floor_;
       vec2 rip = dist < 16.0 ? lhdRipple(lhdP.xz, uSurface.z) * uSurface.x * (1.0 - dist / 16.0) : vec2(0.0);
       roughnessFactor = mix(roughnessFactor, 0.05, pud);
-      diffuseColor.rgb *= 1.0 - 0.45 * pud;
+      diffuseColor.rgb *= 1.0 - 0.3 * pud;
       vec3 w = normalize(mix(lhdN, vec3(0.0, 1.0, 0.0), pud) + vec3(rip.x, 0.0, rip.y) * (0.05 + 0.16 * pud));
       normal = normalize((viewMatrix * vec4(w, 0.0)).xyz);
     }
@@ -172,8 +172,13 @@ if (uSurface.x + uSurface.w > 0.002) {
 #ifndef USE_SKINNING
   if (uSurface.w > 0.002) {
     float n = lhdNoise(lhdP.xz * 1.6) * 0.6 + lhdNoise(lhdP.xz * 6.0 + lhdP.y) * 0.4;
-    float lie = smoothstep(1.02 - uSurface.w, 1.32 - uSurface.w, n * 0.45 + smoothstep(0.3, 0.9, lhdN.y) * 0.75) * smoothstep(0.25, 0.6, lhdN.y);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.79, 0.88), lie * 0.94);
+    float lie = (1.0 - smoothstep(0.02, 0.3, emissive.r)) * smoothstep(1.02 - uSurface.w, 1.32 - uSurface.w, n * 0.45 + smoothstep(0.3, 0.9, lhdN.y) * 0.75) * smoothstep(0.25, 0.6, lhdN.y);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.70, 0.76, 0.85) * (0.9 + 0.2 * n), lie * 0.95);
+    if (length(vHazeRay) < 24.0) { // soft drifts and trodden hollows
+      vec2 q = lhdP.xz * 1.6; float e = 0.12, a = lhdNoise(q) + 0.35 * lhdNoise(q * 3.1);
+      vec3 w = normalize(lhdN + lie * 0.42 * vec3(a - lhdNoise(q + vec2(e, 0.0)) - 0.35 * lhdNoise((q + vec2(e, 0.0)) * 3.1), 0.0, a - lhdNoise(q + vec2(0.0, e)) - 0.35 * lhdNoise((q + vec2(0.0, e)) * 3.1)) / 0.24);
+      normal = normalize((viewMatrix * vec4(w, 0.0)).xyz);
+    }
     roughnessFactor = mix(roughnessFactor, 0.85, lie); metalnessFactor *= 1.0 - lie;
     totalEmissiveRadiance *= 1.0 - lie;
   }

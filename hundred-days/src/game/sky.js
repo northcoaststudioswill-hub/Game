@@ -59,7 +59,7 @@ vec3 stars(vec3 d, float n, float keep) {
   float r = hash3(c); if (r > keep) return vec3(0.0);
   vec3 o = c + 0.3 + 0.4 * vec3(hash3(c + 11.0), hash3(c + 23.0), hash3(c + 37.0));
   float l = length(normalize(o) - d) * n;
-  float big = hash3(c + 51.0), size = 0.10 + 0.12 * big * big;
+  float big = hash3(c + 51.0), size = 0.045 + 0.075 * big * big;
   float tw = 0.72 + 0.28 * sin(uSky.z * (1.2 + 3.0 * r / keep) + big * 40.0);
   vec3 tint = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.86, 0.68), hash3(c + 71.0));
   return tint * (smoothstep(size, size * 0.15, l) * (0.35 + 1.6 * big * big * big) * tw);
@@ -95,7 +95,7 @@ void main() {
   }
   if (uSky.w < 0.5) {
     if (uSky.x > 0.01 && d.y > 0.0) {
-      vec3 st = stars(d, 46.0, 0.10) + stars(d.zxy, 78.0, 0.12) * 0.55;
+      vec3 st = stars(d, 46.0, 0.13) + stars(d.zxy, 71.0, 0.2) * 0.55;
       float band = texture2D(cloudMap, d.xz * 0.6 + d.y * 0.35).r;
       st += vec3(0.30, 0.36, 0.55) * 0.16 * smoothstep(0.42, 0.75, band) * exp(-pow(dot(d, vec3(0.55, 0.35, -0.76)) * 3.4, 2.0));
       c += st * uSky.x * smoothstep(0.02, 0.3, d.y) * (1.0 - veil);
@@ -198,7 +198,7 @@ export class Sky {
   _envPaint() {
     const k = lookAt(this._hour), sun = this.sun, L = this.sunDir, amb = col2.copy(k.zenith).lerp(k.haze, 0.5).multiplyScalar(this._skyGain);
     const direct = sun.intensity / Math.PI;
-    this.envGround.material.color.setRGB(0.32, 0.29, 0.26).multiply(col.copy(sun.color).multiplyScalar(direct * Math.max(0, L.y) * 0.75).add(amb));
+    this.envGround.material.color.setRGB(0.32 + 0.38 * this._snow, 0.29 + 0.44 * this._snow, 0.26 + 0.52 * this._snow).multiply(col.copy(sun.color).multiplyScalar(direct * Math.max(0, L.y) * 0.75).add(amb));
     if (this.lampOn) this.envGround.material.color.add(col.set('#ff9a48').multiplyScalar(0.035 * this.lampOn * this._strength));
     const p = this.envWall.geometry.attributes.position, c = this.envWall.geometry.attributes.color;
     for (let i = 0; i < p.count; i++) {
@@ -255,7 +255,7 @@ export class Sky {
   update(hour, focus, dim = 0, rain = 0, extra = {}) {
     const k = lookAt(hour), S = SHARED, u = this.uniforms, R = extra.reserve ?? 1, fail = clamp01(dim / 0.72);
     const gloom = Math.max(rain, extra.overcast || 0), t = performance.now() / 1000;
-    this._hour = hour;
+    this._hour = hour; this._snow = extra.snow || 0;
     // sun: rises in the east (+x), sets in the west; the moon follows the same road at night
     const a = (hour - LOOK.sunrise) / (LOOK.sunset - LOOK.sunrise), up = a > 0 && a < 1;
     const arc = (v, p, high, z) => { const e = Math.sin(Math.PI * p) * high; return v.set(Math.cos(Math.PI * p) * Math.cos(e), Math.sin(e) + 0.045, Math.sin(Math.PI * Math.min(1, Math.max(0, p))) * z).normalize(); };
@@ -298,7 +298,7 @@ export class Sky {
     this.sun.position.copy(dir); this.sun.color.copy(k.light).lerp(WHITE, gloom * 0.4);
     this.sun.intensity = k.lightI * (1 - fail * 0.22) * (1 - gloom * (1 - LOOK.rain.sun));
     this.hemi.color.copy(k.fill); this.hemi.groundColor.copy(k.ground);
-    this.hemi.intensity = k.fillI * (1 - fail * 0.12) * (1 + gloom * 0.6 + (extra.snow || 0) * 0.25);
+    this.hemi.intensity = k.fillI * (1 - fail * 0.12) * (1 + gloom * 0.6 + this._snow * 0.5);
     this.scene.environmentIntensity = 1;
 
     // grade
@@ -324,6 +324,7 @@ export class Sky {
     // the Heartwell is the main light at night, and throws the plaza's shadows outward from the core
     const h = world.heart?.light;
     if (h) {
+      h.color.set(LOOK.heart.color);
       h.intensity *= LOOK.heart.boost;
       if (h.castShadow !== !!this.heartShadows) {
         h.castShadow = !!this.heartShadows;

@@ -96,7 +96,7 @@ export class Weather {
     for (let d = SNOW_DAY; d < day; d++) lie = Math.min(1, lie * 0.72 + (this._spell(d) ? 0.75 : this._flurryDay(d) ? 0.2 : 0));
     this.lying = lie; this._settle = true;
   }
-  _flurryDay(day) { return day >= SNOW_DAY && makeRng(day * 977 + 5).next() < 0.5; }
+  _flurryDay(day) { return day >= SNOW_DAY && makeRng(day * 48271 + 17).next() < 0.35; }
   get snowing() { return this.game.day >= SNOW_DAY; }
   get raining() { return !!this.window && this.game.hour >= this.window[0] && this.game.hour < this.window[1]; }
   isLanternNight(day, hour) { return day === LANTERN_DAY && hour >= LANTERN_START && hour < LANTERN_END; }
@@ -144,7 +144,7 @@ export class Weather {
     const k = this._settle ? 1 : Math.min(1, dt * 0.35); // a new day starts as the clock says
     if (this._settle) { this.level = this.raining ? 1 : 0; this._settle = false; }
     const to = (key, v) => { this[key] += (v - this[key]) * k; };
-    to('wet', snowy ? film * 0.35 : film); to('puddles', snowy ? 0 : pud); to('snow', Math.min(1, fell)); to('flurry', fly);
+    to('wet', snowy ? 0 : film); to('puddles', snowy ? 0 : pud); to('snow', Math.min(1, fell)); to('flurry', fly);
   }
   /** What the sky and the materials need to know. */
   get look() { return { wet: this.wet, puddles: this.puddles, snow: this.snow, overcast: Math.max(this.level * (this.snowing ? 0.75 : 1), this.flurry * 0.9, this.snowing ? 0.25 : 0) }; }
