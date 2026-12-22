@@ -500,6 +500,7 @@ export class Campaign {
    * until the next thing with an hour to it, sleep, or let the days go by; nobody has to stand about.
    */
   rest() {
+    if (this.knock()) return;
     const G = this.G, S = this.S, day = G.day, h = G.hour, next = nextDayAfter(day), early = h > 5 && h < 17.5;
     const main = this.current().filter((b) => b.main && !b.idle?.(S, this)), left = main.filter((b) => lastDay(b) === day), later = main.filter((b) => lastDay(b) > day);
     const now = main.filter((b) => (b.day === day || lastDay(b) === day) && (day <= 4 || lastDay(b) < next) && (!b.hours || (h >= b.hours[0] - 0.05 && h < b.hours[1])));
@@ -614,6 +615,7 @@ export class Campaign {
       else if (!b.who || !this.run) { const p = this._where(b); if (p && G.still.at(p) > 0.5) { this._miss(b, true); if (b.main) G.toast('The Stillness has got there first. That one will have to go unsaid.'); } }
     }
     if (S.dawned !== G.day && ctx.hour >= 5.9 && !G.dialog && !G.fadeTo && !G.ui.notices.holding && !G.ended && G.player.state === 'free') { if (this.muted) S.dawned = G.day; else this._dawn(); }
+    this.fetch(ctx);
     this._objective();
   }
 

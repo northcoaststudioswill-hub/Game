@@ -113,6 +113,27 @@ export const play = {
     return out;
   },
 
+  /* ------------------------------------------------------------ things too good to miss by accident */
+
+  /** Somebody who was waiting outside knocks, when she goes to bed without having seen them (a beat's `knock`). */
+  knock() {
+    const G = this.G, b = this.current().find((q) => q.knock && q.day === G.day); if (!b || G.hour < 15) return false;
+    if (G.player.state === 'seated') G.player.standUp?.();
+    G.closeDialog(); G.sound.fx?.('knock', { gain: 0.5 }); G.toast('There’s somebody at the door.');
+    G.later(900, () => { if (!G.dialog && this.open(b)) this.play(b, null); }); return true;
+  },
+  /** Somebody comes for her, wherever she is, in the last of the time (a beat's `fetch`: { who, at, hour, to, line, yes, no }). Once. */
+  fetch(ctx) {
+    const G = this.G, P = G.player, S = this.S; if (G.dialog || G.fadeTo || G.ended || this.away || this.muted || P.state !== 'free' && P.state !== 'seated' || G.action?.busy || G.fight?.busy || P.move.high) return;
+    const b = this.current().find((q) => q.fetch && q.day === G.day && ctx.hour >= q.fetch.at && !S.fetched?.[q.id]); if (!b) return;
+    const F = b.fetch, to = this.spot(F.to), c = this.c(F.who); if (P.pos.distanceTo(to.pos) < 11) return;
+    (S.fetched ||= {})[b.id] = G.day; G.sound.bell?.(1);
+    G.panel(c && !c.stopped ? c.name : 'A child you half know', 'out of breath', `<p>“${F.line}”</p>`, [[F.yes, () => { G.closeDialog(); G.fadeOut(() => {
+      G.wait?.stop(); if (P.seat) { P.seat.occupant = null; P.seat = null; } P.move.reset(); P.body.pos.copy(to.pos); P.body.yaw = Math.atan2(-to.pos.x, -to.pos.z); P.body.play('idle', { fade: 0 }); P.state = 'free'; G.cam.yaw = P.body.yaw + Math.PI; G.cam.cur = null;
+      G.hour = Math.max(G.hour, F.hour); for (const q of G.citizens) if (!q.busy && !q.chatWith && q.state !== 'rundown') q.placeForHour(G.hour); G.save();
+    }); }], [F.no, () => G.closeDialog()]]);
+  },
+
   /* ------------------------------------------------------------ leaving the page, and coming back to it */
 
   _leave(b, n) {

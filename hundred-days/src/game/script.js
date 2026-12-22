@@ -104,8 +104,8 @@ export const BEATS = [
     ],
   },
   {
-    id: 'steps', day: 1, eve: true, after: ['count'], who: 'rosamund', spot: 'home', hours: [18, 21.5], label: 'Are you looking for someone?', soon: 'the night watch comes round',
-    goal: 'The night watch is trying the doors at Rookery Row.',
+    id: 'steps', day: 1, main: true, knock: true, after: ['count'], who: 'rosamund', spot: 'home', hours: [17.5, 23], label: 'Are you looking for someone?', soon: 'the night watch comes round',
+    goal: 'It’s getting dark. Somebody’s going along Rookery Row, trying all the door handles. Go home, and see who.',
     scene: [
       ['rosamund', 'Only the handles. It’s what I do. Nine years, and tonight’s the first night they’ve all been unlocked.', 'All of them?'],
       ['rosamund', 'All the way from the tavern. And the curtains open. I think they’d like somebody to look in. …Yours was locked.'],
@@ -240,7 +240,7 @@ export const BEATS = [
     ],
   },
   { id: 'lamps2', day: 6, eve: true, after: ['lamps'], place: 'post', hours: [18.6, 20.4], goal: 'Take a flame from Rosamund and run it round the lamps, before half past eight.', timed: true, test: (S, C) => !C.G.action.enabled || C.G.action.lamprun.stats.nights > 0 },
-  { id: 'winding10', day: 10, main: true, only: true, place: 'heart', hours: [11.7, 12.6], timed: true, soon: 'the winding', goal: (S, C) => (C.G.hour < 11.65 ? 'The winding is at noon, at the Heartwell. The morning is yours.' : 'Stand with the others at the Heartwell for the winding.'), test: (S, C) => C.atWinding(), over: 12.6, done: 'The keepers heave. From a bench, quietly, Kesh calls the time. The whole crew pretends not to be following.' },
+  { id: 'winding10', day: 10, main: true, only: true, place: 'heart', hours: [11.7, 12.6], fetch: { who: 'quill', at: 11.3, hour: 11.9, to: 'heart:2', line: 'There you are! It’s the winding. It’s the first one since the needle, and everyone’s going, and you’re not there. I’ve been to your door. I’ve been to your door twice.', yes: 'Go with Quill, to the Heartwell', no: 'You go on. I’ll follow' }, timed: true, soon: 'the winding', goal: (S, C) => (C.G.hour < 11.65 ? 'The winding is at noon, at the Heartwell. The morning is yours.' : 'Stand with the others at the Heartwell for the winding.'), test: (S, C) => C.atWinding(), over: 12.6, done: 'The keepers heave. From a bench, quietly, Kesh calls the time. The whole crew pretends not to be following.' },
   {
     id: 'brann', day: 10, main: true, until: 39, after: ['winding10'], who: 'brann', spot: 'north', hours: [12.5, 21], label: 'You didn’t go in with the others',
     goal: (S, C) => (C.G.day === 10 ? 'Brann stayed behind when the others left, on the north side of the Heartwell. See what he’s looking at.' : 'Ask Brann what he was looking at. He’s on the north side of the Heartwell, in the afternoons.'), skip: (S, C) => C.G.quest.stage > 0,
@@ -598,7 +598,7 @@ export const BEATS = [
     ],
   },
   {
-    id: 'night', day: 80, crowd: 'stools', main: true, only: true, who: 'vesna', spot: 'stools', cast: { perrin: 'stools:2', bastien: 'stools:3', ione: 'stools:4', quill: 'stools:1' }, hours: [17.5, 23], label: 'I’m here', timed: true, soon: 'dusk, at the stools',
+    id: 'night', day: 80, crowd: 'stools', main: true, only: true, fetch: { who: 'bastien', at: 19.6, hour: 19.7, to: 'stools:5', line: 'Vesna says NOW. Vesna doesn’t say now. There’s hundreds of them, and nobody’s talking. Come on. Come ON.', yes: 'Run', no: 'Tell Vesna I can’t' }, who: 'vesna', spot: 'stools', cast: { perrin: 'stools:2', bastien: 'stools:3', ione: 'stools:4', quill: 'stools:1' }, hours: [17.5, 23], label: 'I’m here', timed: true, soon: 'dusk, at the stools',
     goal: (S, C) => (C.G.hour < 17.5 ? 'Vesna wants you at the stools by dusk. Winding at noon.' : 'There’s a crowd at the stools. Stand with Vesna.'),
     scene: [
       ['vesna', 'Get behind me, courier. …No. All right. Beside me.', '…'],
