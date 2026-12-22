@@ -510,6 +510,7 @@ export class Panels {
     ta.placeholder = 'Paste a fight here';
     ta.setAttribute('aria-label', 'Paste a fight here');
     ta.spellcheck = false;
+    ta.onkeydown = (e) => e.code !== 'Escape' && e.stopPropagation(); // letters here are letters
     const read = (g) => () => {
       const q = unpack(ta.value);
       if (q.sorry) return this.tell(q.sorry, 1);
