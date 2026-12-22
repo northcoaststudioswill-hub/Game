@@ -104,18 +104,20 @@ const BODY = `#include <skinning_vertex>
     if (l < R && l > 1e-6) transformed = c + d * (R / l);
   }
 }`;
-function inject(m, uniforms, key) {
-  m.onBeforeCompile = (sh) => {
+function inject(m, uniforms, key, base = null) {
+  const before = base && base.onBeforeCompile, baseKey = base ? base.customProgramCacheKey() : '';
+  m.onBeforeCompile = (sh, r) => {
+    before?.call(m, sh, r);
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', HEAD).replace('#include <skinning_vertex>', BODY);
   };
-  m.customProgramCacheKey = () => key;
+  m.customProgramCacheKey = () => key + baseKey;
   return m;
 }
 
 /** Make a per-character garment material that runs the pushout after skinning. */
 export function pushoutMaterial(base, uniforms) {
-  return inject(base.clone(), uniforms, 'garment-pushout');
+  return inject(base.clone(), uniforms, 'garment-pushout', base);
 }
 
 /** Matching shadow-pass material, so cast shadows follow the pushed cloth too. */

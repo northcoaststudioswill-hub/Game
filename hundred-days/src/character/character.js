@@ -9,16 +9,16 @@ import * as THREE from 'three';
 import { Pushout, buildPushMasks, pushoutMaterial, pushoutDepthMaterial } from '../physics/pushout.js';
 import { updateProxies, segSeg } from '../physics/capsules.js';
 import { buildSkeleton, buildProxies } from './rig.js';
-import { PartBuilder, sphere, cyl, xf, DETAIL } from './geom.js';
+import { PartBuilder, sphere, DETAIL } from './geom.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildBody } from './body.js';
 import { buildHead, MORPHS } from './face.js';
 import { buildClothing } from './clothing.js';
-import { getMaterials, coreMaterial, setCoreEnergy } from './materials.js';
+import { getMaterials, coreMaterial, setCoreEnergy, farMaterial } from './materials.js';
 import { sanitizeDNA } from './dna.js';
 
 let _lodMat = null;
-const lodMaterial = () => (_lodMat ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 }));
+const lodMaterial = () => (_lodMat ||= farMaterial());
 
 export class Character {
   /** opts.lod: 0 = hero quality; 1 = far crowd (~40% tessellation, one merged draw, no face texture). */
@@ -50,34 +50,32 @@ export class Character {
 
     const mats = getMaterials(dna.finish.gloss);
     let meshes = pb.bake(mats);
-    for (const g of cloth.meshes) {
-      const m = new THREE.SkinnedMesh(g.geo, mats[g.mat]);
-      m.name = 'garment:' + g.mat;
+    {
+      const m = new THREE.SkinnedMesh(cloth.geo, mats.garment);
+      m.name = 'garment';
       m.castShadow = m.receiveShadow = true;
       m.frustumCulled = false;
       meshes.push(m);
-      this.garmentGeos = (this.garmentGeos || []).concat([g.geo]);
+      this.garmentGeos = [cloth.geo];
     }
     meshes.push(...head.meshes);
 
-    // energy core lens (own emissive material so it can dim with the citizen's reserve)
+    // energy glass (own emissive material so it can dim with the citizen's reserve)
     this.coreMat = coreMaterial();
     {
-      const s = pb.coreSocket;
-      const lens = xf(sphere(0.014 * M.H, 14, 10), [s.pos.x, s.pos.y, s.pos.z + cloth.coreOffset + 0.004 * M.H], [0, 0, 0], [1, 1, 0.45]);
-      const ring = xf(cyl(0.019 * M.H, 0.019 * M.H, 0.003 * M.H, 18), [s.pos.x, s.pos.y, s.pos.z + cloth.coreOffset + 0.002 * M.H], [90, 0, 0]);
-      for (const [g, mat] of [[lens, this.coreMat], [ring, mats.metal]]) {
-        g.applyMatrix4(rig.bones.chest.matrixWorld);
-        const n = g.attributes.position.count;
-        g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Uint16Array(n * 4).map((_, i) => (i % 4 === 0 ? rig.index.chest : 0)), 4));
-        g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(n * 4).map((_, i) => (i % 4 === 0 ? 1 : 0)), 4));
-        const col = new Float32Array(n * 3).fill(0.85);
-        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-        const m = new THREE.SkinnedMesh(g, mat);
-        m.frustumCulled = false;
-        m.name = 'core';
-        meshes.push(m);
-      }
+      const g = sphere(0.0105 * M.H, 14, 8); g.scale(1, 1, 0.5); g.translate(0, 0, 0.002 * M.H); g.applyMatrix4(cloth.lens.matrix);
+      const n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), w = cloth.lens.w, top = [];
+      for (let k = 0; k < w.length; k += 2) if (w[k + 1] > 0.01) top.push([rig.index[w[k]], w[k + 1]]);
+      top.sort((p, q) => q[1] - p[1]).length = Math.min(4, top.length);
+      const sum = top.reduce((t, q) => t + q[1], 0);
+      for (let i = 0; i < n; i++) top.forEach(([b, v], k) => { si[i * 4 + k] = b; sw[i * 4 + k] = v / sum; });
+      g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+      const col = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.set([1, 0.62, 0.24], i * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const m = new THREE.SkinnedMesh(g, this.coreMat);
+      m.frustumCulled = false;
+      m.name = 'core';
+      meshes.push(m);
     }
 
     rig.bones.root.updateMatrixWorld(true);
@@ -115,6 +113,7 @@ export class Character {
     this.pushout.update();
     this.clothThickness = cloth.cloth;
     this.skirt = cloth.skirt ? this._skirtColumns(cloth.skirt) : null;
+    this.scarf = cloth.scarf; this.hasBag = cloth.bag; this.hasCane = cloth.cane;
 
     // sockets for held objects: palm centre, offset toward the grip side
     this.sockets = {};
@@ -194,6 +193,12 @@ export class Character {
       const src = m.geometry, n = src.attributes.position.count;
       const g = new THREE.BufferGeometry();
       for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) g.setAttribute(k, src.attributes[k]);
+      const mp = src.attributes.matp, pt = src.attributes.pat;
+      if (mp) g.setAttribute('matp', mp);
+      else { const a = new Float32Array(n * 4), f = m.name === 'eyes' ? [0.15, 0, 0, 0] : [0.34, 0, 0, 0]; for (let i = 0; i < n; i++) a.set(f, i * 4); g.setAttribute('matp', new THREE.BufferAttribute(a, 4)); }
+      if (pt && src.attributes.color) { // patterns blur into their average from far away
+        const c = src.attributes.color; for (let i = 0; i < n; i++) if (pt.getW(i) > 0.5) { const k = pt.getW(i) === 1 ? 0.06 : pt.getW(i) === 4 ? 0.08 : 0.4; c.setXYZ(i, c.getX(i) * (1 - k) + pt.getX(i) * k, c.getY(i) * (1 - k) + pt.getY(i) * k, c.getZ(i) * (1 - k) + pt.getZ(i) * k); }
+      }
       if (src.attributes.color) g.setAttribute('color', src.attributes.color);
       else {
         const c = m.name === 'eyes' ? iris : P, col = new Float32Array(n * 3);

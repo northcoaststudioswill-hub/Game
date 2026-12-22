@@ -18,7 +18,7 @@ const NO_PUSH = 65535;
 
 /** Merge skinned geometries, collapsing vertices closer than `cell`. look: keep normals and colours. */
 function simplify(geos, cell, { look = false, push = false } = {}) {
-  const names = ['position', 'skinIndex', 'skinWeight', ...(look ? ['normal', 'color'] : []), ...(push ? ['pushMask', 'pushRest'] : [])];
+  const names = ['position', 'skinIndex', 'skinWeight', ...(look ? ['normal', 'color', 'matp'] : []), ...(push ? ['pushMask', 'pushRest'] : [])];
   const out = Object.fromEntries(names.map((k) => [k, []])), index = [];
   let count = 0;
   for (const g of geos) {
@@ -49,7 +49,7 @@ function simplify(geos, cell, { look = false, push = false } = {}) {
   }
   const geo = new THREE.BufferGeometry();
   for (const k of names) {
-    const size = { skinIndex: 4, skinWeight: 4, pushMask: 1, pushRest: 2 }[k] || 3;
+    const size = { skinIndex: 4, skinWeight: 4, matp: 4, pushMask: 1, pushRest: 2 }[k] || 3;
     geo.setAttribute(k, new THREE.BufferAttribute(k === 'skinIndex' ? new Uint16Array(out[k]) : new Float32Array(out[k]), size));
   }
   geo.setIndex(index);
