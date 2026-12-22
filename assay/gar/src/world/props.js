@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { makeMaterial, wearState } from '../render/materials.js';
 import { height, RIVER, ISLE } from './terrain.js';
 import { ISLAND, islandSolids } from './isle.js';
+import { CAMP, campSolids } from './campsite.js';
 import { masonry, rock, canvas, timber, flag, bakeStill } from './surfaces.js';
 
 const wear = wearState(); wear.uDirt.value = 0.35; wear.uSoot.value = 0.25; wear.uScratch.value = 0.3;
@@ -119,7 +120,7 @@ function rankingBoard() {
   return bakeStill(shadow(g), []);
 }
 
-function tent(house = 'violet') {
+function tent(house = 'violet', open = false) {   // open: one that can be looked into
   const g = new THREE.Group();
   const w = 1.3, L = 2.4, h = 1.35, NL = 6, NS = 4;
   // two slopes that sag a little between the ridge and the pegs, as canvas does
@@ -134,13 +135,14 @@ function tent(house = 'violet') {
   }
   // the back wall, and the two door flaps at the front, tied back to leave the way in
   const o = P.length / 3;
-  P.push(-w, 0, -L / 2, 0, h, -L / 2, w, 0, -L / 2,   -w, 0, L / 2, 0, h, L / 2, -0.42, 0, L / 2 + 0.05,   w, 0, L / 2, 0, h, L / 2, 0.42, 0, L / 2 + 0.05);
+  P.push(-w, 0, -L / 2, 0, h, -L / 2, w, 0, -L / 2,   -w, 0, L / 2, 0, h, L / 2, open ? -0.74 : -0.42, 0, L / 2 + (open ? 0.16 : 0.05),   w, 0, L / 2, 0, h, L / 2, open ? 0.74 : 0.42, 0, L / 2 + (open ? 0.16 : 0.05));
   I.push(o, o + 2, o + 1, o + 3, o + 4, o + 5, o + 6, o + 8, o + 7);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
   const cloth = new THREE.Mesh(geo, CANVAS[house] || CANVAS.violet), inner = new THREE.Mesh(geo, UNSEEN); inner.scale.setScalar(0.9); g.add(cloth, inner);   /* the shadow is thrown by a tent a little inside this one: cloth this thin striped itself */
   // the dark inside, seen through the door, and a groundsheet
   const dark = new THREE.MeshBasicMaterial({ color: '#17140f', side: THREE.DoubleSide });
-  { const d = new THREE.BufferGeometry(); d.setAttribute('position', new THREE.Float32BufferAttribute([-0.46, 0, L / 2 - 0.06, 0.46, 0, L / 2 - 0.06, 0, h * 0.96, L / 2 - 0.06], 3)); d.setIndex([0, 1, 2]); g.add(new THREE.Mesh(d, dark)); }
+  if (open) { const s = new THREE.Mesh(new THREE.BoxGeometry(w * 1.86, 0.03, L * 0.97), flag({ color: '#6d6350' })); s.position.y = 0.02; g.add(s); }
+  else { const d = new THREE.BufferGeometry(); d.setAttribute('position', new THREE.Float32BufferAttribute([-0.46, 0, L / 2 - 0.06, 0.46, 0, L / 2 - 0.06, 0, h * 0.96, L / 2 - 0.06], 3)); d.setIndex([0, 1, 2]); g.add(new THREE.Mesh(d, dark)); }
   // seams down the slopes, a hem along the ground
   const seam = flag({ color: '#a59a7c' }), slope = Math.atan2(h, w), sl = Math.hypot(w, h);
   for (const sx of [-1, 1]) {
@@ -149,13 +151,14 @@ function tent(house = 'violet') {
   }
   // ridge pole on two uprights
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, L + 0.4, 6), M.woodDark); pole.rotation.x = Math.PI / 2; pole.position.y = h; g.add(pole);
-  for (const z of [-L / 2 - 0.02, L / 2 + 0.02]) { const up = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, h, 6), M.woodDark); up.position.set(0, h / 2, z); g.add(up); }
+  if (open) for (const sx of [-1, 1]) { const a = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, Math.hypot(w, h) + 0.14, 6), M.woodDark); a.position.set(sx * w * 0.475, h * 0.525, L / 2 + 0.04); a.rotation.z = sx * Math.atan2(w, h); g.add(a); }   /* shears at the door, not a post in the middle of it */
+  for (const z of open ? [-L / 2 - 0.02] : [-L / 2 - 0.02, L / 2 + 0.02]) { const up = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, h, 6), M.woodDark); up.position.set(0, h / 2, z); g.add(up); }
   // guy lines to pegs: one off each end of the ridge, one at each corner
   const rope = new THREE.MeshStandardMaterial({ color: '#cfc4a4', roughness: 0.9 });
   const line = (a, b) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, A.distanceTo(B), 4), rope);
     m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); g.add(m);
     const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.01, 0.22, 5), M.woodDark); peg.position.set(b[0], 0.06, b[2]); peg.rotation.set((b[2] - a[2]) * 0.25, 0, -(b[0] - a[0]) * 0.25); g.add(peg); };
-  for (const sz of [-1, 1]) { line([0, h, sz * (L / 2 + 0.2)], [0, 0, sz * (L / 2 + 1.15)]); for (const sx of [-1, 1]) line([sx * w * 0.5, h * 0.5, sz * L / 2], [sx * (w + 0.55), 0, sz * (L / 2 + 0.45)]); }
+  for (const sz of [-1, 1]) { if (!open || sz < 0) line([0, h, sz * (L / 2 + 0.2)], [0, 0, sz * (L / 2 + 1.15)]); for (const sx of [-1, 1]) line([sx * w * 0.5, h * 0.5, sz * L / 2], [sx * (w + 0.55), 0, sz * (L / 2 + 0.45)]); }
   // the House's pennant on the ridge
   const pen = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.25), flag({ color: HOUSE[house] })); pen.position.set(0.25, h + 0.5, L / 2 + 0.2); g.add(pen);
   const st = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.8, 5), M.woodDark); st.position.set(0, h + 0.3, L / 2 + 0.2); g.add(st);
@@ -216,6 +219,7 @@ function pumpHouse() {
   const lin = new THREE.Mesh(new THREE.BoxGeometry(W + 0.2, 0.42, 0.3), [M.stone, M.stone, M.stone, M.stone, new THREE.MeshStandardMaterial({ map: names, roughness: 0.95 }), M.stone]);
   lin.position.set(0, H + 0.08, D / 2); g.add(lin);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.18, D + 0.5), M.stone); roof.position.y = H + 0.38; g.add(roof);
+  for (const [x, z, w, d] of [[0, -D / 2, W, 0.24], [-W / 2, 0, 0.24, D], [W / 2, 0, 0.24, D]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.3, d), M.stone); b.position.set(x, H + 0.15, z); g.add(b); }   /* the course the roof sits on: it hung in the air on three sides */
   // inside the door: the pipe out of the rock, the wheel, the gauge
   const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.6, 10), M.bronze); pipe.position.set(0.35, 0.8, -0.25); g.add(pipe);
   const wheel = new THREE.Group(); wheel.position.set(0.35, 1.05, 0.0);
@@ -236,10 +240,15 @@ function cairn(house = 'violet', scratched = true) {
   const g = new THREE.Group();
   let y = 0;
   for (let i = 0; i < 6; i++) { const s = 0.36 - i * 0.05; const r = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), M.found); r.scale.set(0.9 + Math.random() * 0.25, 0.5 + Math.random() * 0.12, 0.85 + Math.random() * 0.25); r.position.set((Math.random() - 0.5) * 0.08, y + s * 0.5, (Math.random() - 0.5) * 0.05); r.rotation.set((Math.random() - 0.5) * 0.25, i * 1.7, (Math.random() - 0.5) * 0.2); g.add(r); y += s * 0.8; }
-  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.7, 5), M.woodDark); stick.position.set(0.06, y + 0.2, 0); stick.rotation.z = -0.12; g.add(stick);
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.7, 5), M.woodDark); stick.position.set(0.06, y + 0.2, scratched ? -0.16 : 0); stick.rotation.z = -0.12; g.add(stick);
   const geo = new THREE.PlaneGeometry(0.05, 0.42, 1, 6); geo.translate(0, -0.21, 0);
-  const rib = new THREE.Mesh(geo, flag({ color: HOUSE[house] })); rib.position.set(0.03, y + 0.5, 0.01); rib.rotation.z = 0.5; g.add(rib); g.userData.ribbon = rib;
-  if (scratched) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.12), new THREE.MeshStandardMaterial({ map: textTexture([['BALANCED', 70, 'Georgia, serif', '600']], { w: 512, h: 128, bg: '#8f897a', ink: '#d8d2c2', spacing: '6px' }), roughness: 0.95 })); w.position.set(0, 0.16, 0.47); w.rotation.x = -0.3; g.add(w); }
+  const rib = new THREE.Mesh(geo, flag({ color: HOUSE[house] })); rib.position.set(0.03, y + 0.5, scratched ? -0.15 : 0.01); rib.rotation.z = 0.5; g.add(rib); g.userData.ribbon = rib;
+  // BALANCED, cut in the top stone; somebody has gone at it with a knife and given up halfway (the words). A flat stone, tipped to be read
+  if (scratched) { const top = new THREE.Group(); top.position.set(0, y + 0.03, 0.02); top.rotation.x = 0.5; g.add(top);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.09, 9), M.found); st.scale.z = 0.72; top.add(st);
+    const c = document.createElement('canvas'); c.width = 512; c.height = 192; const q = c.getContext('2d'); q.font = '700 84px Georgia, serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = '#2b2620'; q.fillText('BALANCED', 256, 99); q.fillStyle = '#f0ebdd'; q.fillText('BALANCED', 256, 95); q.strokeStyle = '#f0ebdd'; q.lineCap = 'round';
+    for (let i = 0; i < 9; i++) { q.lineWidth = 3 + (i * 5 % 4); q.beginPath(); q.moveTo(30 + (i * 37 % 50), 60 + (i * 29 % 70)); q.lineTo(210 + (i * 53 % 70), 58 + (i * 41 % 76)); q.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const w = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.16), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 })); w.rotation.x = -Math.PI / 2; w.position.y = 0.047; top.add(w); }
   return bakeStill(shadow(g), [rib]);
 }
 // A House's standard: a pole, a square of cloth, a gold boss. Lose it and the House is struck from the Assay.
@@ -266,13 +275,68 @@ function standard() {
 }
 // A white-ribboned cache on a stump: the Assay's prizes come with a sentence attached.
 function cache() {
-  const g = new THREE.Group();
-  const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.55, 12), M.woodDark); stump.position.y = 0.27; g.add(stump);
-  const box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.3, 0.4), M.wood); box.position.y = 0.7; g.add(box);
-  const rib = flag({ color: '#f3efe6' });
-  for (const r of [0, Math.PI / 2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.32, 0.05), rib); b.rotation.y = r; b.position.y = 0.7; if (r) b.scale.x = 0.75; g.add(b); }
-  const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.14), new THREE.MeshStandardMaterial({ map: textTexture([['A result must be earned.', 40, 'Georgia, serif', 'italic 500']], { w: 512, h: 200, grain: true }), side: THREE.DoubleSide }));
-  tag.position.set(0.12, 0.62, 0.23); tag.rotation.set(-0.2, 0.2, 0.1); g.add(tag);
+  const g = new THREE.Group(), add = (geo, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; }, B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  add(new THREE.CylinderGeometry(0.42, 0.5, 0.5, 12), M.woodDark, 0, 0.25, 0); add(new THREE.CircleGeometry(0.415, 18), M.cut, 0, 0.503, 0).rotation.x = -Math.PI / 2;
+  // a white crate with no lid: salve, bread, lamp oil, and anybody can see it (the words)
+  add(B(0.7, 0.03, 0.46), M.white, 0, 0.52, 0); for (const s of [-1, 1]) { add(B(0.7, 0.22, 0.025), M.white, 0, 0.62, s * 0.22); add(B(0.025, 0.22, 0.42), M.white, s * 0.34, 0.62, 0); for (const z of [-0.225, 0.225]) add(B(0.045, 0.25, 0.045), M.gilt, s * 0.34, 0.63, z); }
+  const crust = flag({ color: '#77624c' }), tin = flag({ color: '#cfd2cc' });
+  for (const [x, z, r] of [[-0.19, 0.06, 0.3], [-0.17, -0.1, -0.2]]) { const l = add(new THREE.SphereGeometry(0.1, 12, 8), crust, x, 0.67, z, r); l.scale.set(1.25, 0.72, 0.75); }
+  for (let i = 0; i < 3; i++) { add(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 14), tin, 0.03, 0.66 + (i === 2 ? 0.052 : 0), i === 1 ? -0.1 : 0.04); }
+  for (const [x, z] of [[0.17, 0.09], [0.26, -0.03], [0.16, -0.11]]) flaskOf(g, x, 0.56, z);
+  // the ribbon over it, tied, and the card
+  const rib = flag({ color: '#f8f5ec' }), rim = 0.745;
+  add(B(0.055, 0.006, 0.49), rib, 0, rim + 0.025, 0); add(B(0.74, 0.006, 0.055), rib, 0, rim + 0.02, 0); for (const s of [-1, 1]) { add(B(0.055, 0.25, 0.006), rib, 0, 0.64, s * 0.246); add(B(0.006, 0.25, 0.055), rib, s * 0.369, 0.64, 0); const k = add(new THREE.TorusGeometry(0.055, 0.014, 5, 14), rib, s * 0.055, rim + 0.05, 0); k.scale.y = 0.55; k.rotation.set(0.5, 0, s * 0.35); }
+  const card = add(new THREE.PlaneGeometry(0.62, 0.27), new THREE.MeshStandardMaterial({ map: textTexture([['NOT TO BE OPENED BY CADETS.', 40, 'Georgia, serif', '700'], ['A result must be earned.', 38, 'Georgia, serif', 'italic 500']], { w: 760, h: 330, lh: 92, bg: '#f3eee0', grain: true, border: true }), roughness: 0.85, side: THREE.DoubleSide }), 0, 0.36, 0.475);
+  card.rotation.x = -0.12;
+  return bakeStill(shadow(g), []);
+}
+// a flask of lamp oil: brass-capped glass the colour of tea
+const OIL = new THREE.MeshStandardMaterial({ color: '#9a6a22', roughness: 0.18, metalness: 0.05 });
+function flaskOf(g, x, y, z) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.046, 0.16, 10), OIL); b.position.set(x, y + 0.08, z); const n = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.03, 0.045, 8), OIL); n.position.set(x, y + 0.18, z); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.03, 8), M.bronze); c.position.set(x, y + 0.212, z); g.add(b, n, c); return [b, n, c]; }
+// a bedroll, made up: the pad, a blanket squared over it, the roll at its head
+function bedroll(g, x, z, len = 1.7) { const pad = flag({ color: '#b5a888' }), wool = flag({ color: '#5a4a96' }), hem = flag({ color: '#cbb67a' }), add = (w, h, d, m, a, b, c) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(a, b, c); g.add(o); }; add(0.6, 0.06, len, pad, x, 0.065, z); add(0.64, 0.05, len * 0.68, wool, x, 0.1, z + len * 0.13); add(0.645, 0.052, 0.05, hem, x, 0.101, z - len * 0.19); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.5, 10), pad); r.rotation.z = Math.PI / 2; r.position.set(x, 0.17, z - len * 0.4); g.add(r); }
+// what is in the two tents that can be looked into (the words)
+function chestTent() {   // a campaign chest with a House crest on the lid; eleven changes of linen, a silver comb, a book of forms
+  const g = new THREE.Group(), add = (geo, m, x, y, z, rx = 0, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); g.add(o); return o; }, B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  bedroll(g, -0.62, -0.1); bedroll(g, 0.66, -0.25, 1.5);
+  const z = 0.3; add(B(0.62, 0.3, 0.4), M.wood, 0.02, 0.19, z); for (const x of [-0.27, 0.31]) for (const k of [-0.19, 0.19]) add(B(0.05, 0.32, 0.05), M.bronze, x, 0.19, z + k); add(B(0.65, 0.03, 0.43), M.gilt, 0.02, 0.34, z); add(B(0.09, 0.09, 0.02), M.gilt, 0.02, 0.24, z + 0.21);
+  const linen = flag({ color: '#f1ecdf' }); for (let i = 0; i < 11; i++) add(B(0.25, 0.017, 0.29), linen, -0.12 + (i % 2) * 0.008, 0.352 + i * 0.018, z + (i % 3) * 0.004);   /* eleven */
+  add(B(0.18, 0.035, 0.24), flag({ color: '#4a2320' }), 0.19, 0.37, z + 0.02, 0, 0.15); add(B(0.17, 0.028, 0.23), linen, 0.193, 0.371, z + 0.024, 0, 0.15);
+  { const cm = new THREE.MeshStandardMaterial({ color: '#dfe3e8', metalness: 0.85, roughness: 0.25 }); add(B(0.11, 0.012, 0.018), cm, 0.18, 0.4, z + 0.03, 0, 0.5); for (let k = 0; k < 7; k++) { const a = -0.048 + k * 0.016; add(B(0.005, 0.008, 0.035), cm, 0.18 + a * Math.cos(0.5) + 0.022 * Math.sin(0.5), 0.4, z + 0.03 - a * Math.sin(0.5) + 0.022 * Math.cos(0.5), 0, 0.5); } }
+  // the lid, up, and the crest on it
+  const lid = new THREE.Group(); lid.position.set(0.02, 0.35, z - 0.21); lid.rotation.x = -0.24; g.add(lid); { const l = new THREE.Mesh(B(0.64, 0.42, 0.04), M.wood); l.position.y = 0.21; lid.add(l); for (const y of [0.02, 0.4]) { const b = new THREE.Mesh(B(0.66, 0.035, 0.05), M.gilt); b.position.y = y; lid.add(b); }
+    const s = new THREE.Shape(); s.moveTo(-0.1, 0.11); s.lineTo(0.1, 0.11); s.lineTo(0.1, -0.01); s.quadraticCurveTo(0.08, -0.1, 0, -0.14); s.quadraticCurveTo(-0.08, -0.1, -0.1, -0.01); const f = new THREE.Mesh(new THREE.ShapeGeometry(s), M.gilt); f.position.set(0, 0.215, 0.023); f.scale.setScalar(1.18); lid.add(f); const v = new THREE.Mesh(new THREE.ShapeGeometry(s), flag({ color: HOUSE.violet })); v.position.set(0, 0.215, 0.026); lid.add(v); const o = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.009, 6, 18), M.gilt); o.position.set(0, 0.215, 0.028); lid.add(o); }
+  return g;
+}
+function slateTent() {   // a slate propped on a bedroll, in a small child's hand, with a sun in the corner; and, the quartermaster's, everything squared
+  const g = new THREE.Group(); bedroll(g, 0.02, -0.05); const add = (geo, m, x, y, z, rx = 0, ry = 0, p = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); p.add(o); return o; }, B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  for (let i = 0; i < 3; i++) add(B(0.42, 0.055, 0.3), flag({ color: i % 2 ? '#6b5ca6' : '#5a4a96' }), -0.68, 0.065 + i * 0.056, -0.3); for (let i = 0; i < 2; i++) add(B(0.3, 0.16, 0.24), M.wood, 0.72, 0.115 + i * 0.162, -0.45 + i * 0.01);
+  const s = new THREE.Group(); s.position.set(0.02, 0.13, 0.32); s.rotation.x = -0.42; g.add(s); add(B(0.5, 0.36, 0.02), M.wood, 0, 0.18, 0, 0, 0, s); add(B(0.05, 0.24, 0.02), M.woodDark, 0, 0.11, -0.08, 0.5, 0, s);
+  const c = document.createElement('canvas'); c.width = 640; c.height = 440; const q = c.getContext('2d'); q.fillStyle = '#26292c'; q.fillRect(0, 0, 640, 440); q.fillStyle = q.strokeStyle = '#e4e1d6'; q.lineWidth = 7; q.lineCap = 'round'; q.beginPath(); q.arc(560, 350, 30, 0, 6.4); q.stroke(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + 0.2; q.beginPath(); q.moveTo(560 + Math.cos(a) * 42, 350 + Math.sin(a) * 42); q.lineTo(560 + Math.cos(a) * (58 + i % 3 * 6), 350 + Math.sin(a) * (58 + i % 3 * 6)); q.stroke(); }
+  ['MOTHER SAYS YOU', 'ARE TO FINISH FIRST', 'OR NOT COME HOME.', 'BRING ME A', 'STANDARD.'].forEach((l, i) => { let x = 26 + (i * 13 % 9); [...l].forEach((ch, k) => { q.save(); q.translate(x, 74 + i * 80 + Math.sin(k * 2.3 + i) * 5); q.rotate(Math.sin(k * 3.1 + i * 2) * 0.09); q.font = `700 ${44 + (k * 7 + i * 3) % 9}px "Comic Sans MS", "Chalkboard SE", sans-serif`; q.fillText(ch, 0, 0); x += q.measureText(ch).width + 2; q.restore(); }); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; add(new THREE.PlaneGeometry(0.45, 0.31), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }), 0, 0.18, 0.0115, 0, 0, s);
+  const boot = new THREE.Group(); { const pts = [[0.045, 0], [0.042, 0.1], [0.05, 0.2], [0.062, 0.3], [0.066, 0.31], [0.06, 0.32]].map(p => new THREE.Vector2(...p)); const up = new THREE.Mesh(new THREE.LatheGeometry(pts, 12), M.white); up.position.y = 0.04; boot.add(up); const ft = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 9), M.white); ft.scale.set(0.9, 0.85, 2.1); ft.position.set(0, 0.052, 0.065); boot.add(ft); add(B(0.085, 0.022, 0.23), M.woodDark, 0, 0.011, 0.065, 0, 0, boot); add(B(0.07, 0.03, 0.06), M.woodDark, 0, 0.012, -0.03, 0, 0, boot); boot.position.set(0.62, 0.035, 0.86); boot.rotation.set(0, -0.6, 0); } g.add(boot);   /* set to dry by the pole */
+  bakeStill(s, []); bakeStill(boot, []); g.userData = { slate: s, boot }; return g;
+}
+// The stores, under an oilcloth beside the woodpile: bread, rope, lamp oil. Twelve flasks on day three; nine by night twenty-eight
+function stores() {
+  const g = new THREE.Group(), less = new THREE.Group(), add = (geo, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; g.add(o); return o; }, B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  for (const x of [-0.33, 0.31]) { add(B(0.58, 0.36, 0.42), M.wood, x, 0.2, -0.2); for (const y of [0.1, 0.3]) add(B(0.6, 0.05, 0.44), M.woodDark, x, y, -0.2); }
+  add(B(1.3, 0.05, 0.4), M.wood, 0, 0.1, 0.22); for (const x of [-0.5, 0.5]) add(B(0.08, 0.08, 0.38), M.woodDark, x, 0.04, 0.22);
+  for (let i = 0; i < 12; i++) flaskOf(i > 8 ? less : g, -0.08 + (i % 6) * 0.115, 0.125, 0.14 + (i / 6 | 0) * 0.13); g.add(less);
+  const crust = flag({ color: '#77624c' }), rope = flag({ color: '#b39a66' }); for (let i = 0; i < 4; i++) { const l = add(new THREE.SphereGeometry(0.1, 12, 8), crust, -0.5 + (i % 2) * 0.19, 0.19, 0.14 + (i >> 1) * 0.14, i); l.scale.set(1.2, 0.72, 0.8); }
+  for (let i = 0; i < 4; i++) { const r = add(new THREE.TorusGeometry(0.13 - i * 0.008, 0.022, 6, 20), rope, 0.42, 0.43 + i * 0.034, -0.16); r.rotation.x = Math.PI / 2; }
+  // the oilcloth, turned back off the front of it
+  const geo = new THREE.PlaneGeometry(1.3, 1.1, 18, 16); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position.array; for (let k = 0; k < p.length; k += 3) { const x = p[k], z = p[k + 2], ox = Math.max(0, Math.abs(x) - 0.47), oz = Math.max(0, Math.abs(z) - 0.29); p[k + 1] = Math.max(0.012, 0.42 - (ox + oz) * 1.7) + Math.sin(x * 11 + z * 6) * 0.01; } geo.computeVertexNormals(); const cl = add(geo, flag({ color: '#3c4a40' }), -0.16, 0, -0.24); cl.rotation.y = 0.05;
+  g.userData.less = less; return bakeStill(shadow(g), [less]);
+}
+// his pack, set down: canvas, two straps, and half a loaf in the top of it wrapped in a lift ticket
+function pack() {
+  const g = new THREE.Group(), cloth = flag({ color: '#7a6a4c' }), strap = flag({ color: '#4a3626' }), add = (geo, m, x, y, z, rx = 0, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); g.add(o); return o; };
+  const b = add(new THREE.CylinderGeometry(0.14, 0.18, 0.34, 12), cloth, 0, 0.17, 0); b.scale.z = 0.72; const m = add(new THREE.TorusGeometry(0.13, 0.026, 6, 18), cloth, 0, 0.34, 0, Math.PI / 2); m.scale.y = 0.75;
+  for (const x of [-0.07, 0.07]) add(new THREE.BoxGeometry(0.03, 0.3, 0.012), strap, x, 0.17, 0.125, 0.1); add(new THREE.BoxGeometry(0.2, 0.1, 0.05), cloth, 0, 0.12, 0.14, 0.08);
+  const l = add(new THREE.SphereGeometry(0.095, 12, 9), flag({ color: '#7e6850' }), 0.01, 0.4, 0.0, 0, 0.3); l.scale.set(1.15, 0.85, 0.75); const cr = add(new THREE.CircleGeometry(0.07, 12), flag({ color: '#e8d7ac' }), 0.092, 0.403, 0.012, 0, 1.87); cr.scale.set(0.72, 0.82, 1);
+  const t = textTexture([['LIFT', 60, 'Georgia, serif', '700']], { w: 256, h: 160, bg: '#d9c99b', border: true, spacing: '6px' }); const tk = add(new THREE.CylinderGeometry(0.1, 0.1, 0.1, 12, 1, true, -1.1, 2.4), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9 }), -0.015, 0.41, 0.0, 0, 0.1); tk.scale.z = 0.8;
   return bakeStill(shadow(g), []);
 }
 
@@ -280,21 +344,23 @@ export function buildProps() {
   const group = new THREE.Group(), anim = [], blockers = [];
   const ix = ISLE.x, iz = ISLE.z;
   const vent = place(ventStack(), ix, iz); group.add(vent);
-  const board = place(rankingBoard(), 6.2, 7.6); board.rotation.y = -0.5; group.add(board); blockers.push([6.2, 7.6, 1.0]);
-  const t1 = place(tent(), 1.2, 12.2); t1.rotation.y = 0.3; group.add(t1); blockers.push([1.2, 12.2, 1.6]);
-  const t2 = place(tent(), 5.6, 12.6); t2.rotation.y = -0.4; group.add(t2); blockers.push([5.6, 12.6, 1.6]);
+  const at = (o, [x, z, r = 0]) => { place(o, x, z); o.rotation.y = r; group.add(o); return o; }; blockers.push(...campSolids());
+  const board = at(rankingBoard(), CAMP.board);
+  const inside = [chestTent(), slateTent()]; CAMP.tents.forEach((t, i) => { const g = tent('violet', true); shadow(inside[i]); g.add(inside[i]); at(g, t); });
+  for (const t of CAMP.behind) at(tent(), t);
+  const store = at(stores(), CAMP.stores), bag = at(pack(), CAMP.pack);
   const fire = place(fireRing(), 3.3, 9.6); group.add(fire);
   anim.push((t) => { const u = fire.userData; u.ember.material.emissiveIntensity = 1.4 + Math.sin(t * 9) * 0.3 + Math.sin(t * 23) * 0.15;
     if (u.flames.visible) u.flames.children.forEach((f) => { const p = f.userData.ph; f.scale.set(1, 0.8 + Math.sin(t * 11 + p) * 0.25 + Math.sin(t * 27 + p) * 0.1, 1); f.rotation.z = Math.sin(t * 5 + p) * 0.18; }); });
-  const wood = place(woodpile(), 8.8, 6.4); wood.rotation.y = 0.5; group.add(wood); blockers.push([8.8, 6.4, 0.85]);
-  const pump = place(pumpHouse(), -6.4, 10.8); pump.rotation.y = 1.26; group.add(pump); blockers.push([-6.23, 10.28, 1.2], [-6.57, 11.32, 1.2]);   // south-west of the fire, as the story has it
+  const wood = at(woodpile(), CAMP.wood);
+  const pump = at(pumpHouse(), CAMP.pump);   // south-west of the fire, as the story has it
   let turn = 0, flow = 0;
   anim.push((t) => { const u = pump.userData; u.wheel.rotation.z = turn; u.needle.rotation.z = 1.2 - flow * 2.2; u.water.visible = flow > 0.6; });
-  const c1 = place(cairn('violet', true), -3.2, 3.6); group.add(c1); blockers.push([-3.2, 3.6, 0.5]);
-  const c2 = place(cairn('violet', true), -1.9, 4.3); c2.scale.setScalar(0.8); c2.rotation.y = 1.2; group.add(c2); blockers.push([-1.9, 4.3, 0.4]);
+  const c1 = at(cairn('violet', true), CAMP.cairns[0]);
+  const c2 = at(cairn('violet', true), CAMP.cairns[1]); c2.scale.setScalar(0.8); c2.rotation.y = 0.5;
   const c3 = place(cairn('teal', false), 11.5, -8.6); c3.rotation.y = 2.4; group.add(c3);
-  const vs = place(houseStandard('violet'), 7.6, 11.2); vs.rotation.y = 2.6; group.add(vs); blockers.push([7.6, 11.2, 0.3]);
-  const ca = place(cache(), -9.5, 6.5); group.add(ca); blockers.push([-9.5, 6.5, 0.6]);
+  const vs = at(houseStandard('violet'), [...CAMP.stand, 2.6]);
+  at(cache(), CAMP.cache);
   // the far bank: Teal's line under its standards, and the Watcher where the Assay is being watched
   for (const [x, z, k] of [[-7, -10.5, 'teal'], [-1.5, -12, 'watch'], [4.5, -11.5, 'teal'], [9.5, -9.5, 'teal']]) {
     const s = place(k === 'watch' ? standard() : houseStandard(k), x, z); s.rotation.y = Math.PI + (x * 0.03); group.add(s); blockers.push([x, z, 0.3]);
@@ -376,16 +442,18 @@ export function buildProps() {
   });
   group.traverse(o => { const r = o.userData && o.userData.ribbon; if (r) { const ph = o.position.x; anim.push((t) => { r.rotation.z = 0.45 + Math.sin(t * 2.6 + ph) * 0.2; }); } });
   // day three: the ring cold, then lit; the wood taken; the pump made to draw
+  bag.visible = false; inside[1].userData.boot.visible = false;
   const camp = {
     fire(state) { const u = fire.userData; u.ember.visible = state !== 'cold' && state !== 'laid'; u.logs.visible = state !== 'cold'; u.flames.visible = state === 'lit'; },
     // the camp as it is on a day: the board as painted that morning, the cairns, the standards taken. 0: as the fights have it
-    day(d) { const n = d >= 49 ? 9 : d >= 26 ? 6 : 2; for (const [c, k] of later) c.visible = n >= k; for (const [s, k] of won) s.visible = d >= k; board.userData.paint(d >= 49 ? { violet: 1 } : d >= 28 ? { violet: 4 } : { violet: 11, teal: 2 }); },
+    day(d) { bag.visible = d === 3; if (d) store.userData.less.visible = d < 28; inside[1].userData.slate.visible = d < 28; inside[1].userData.boot.visible = d === 28;
+      const n = d >= 49 ? 9 : d >= 26 ? 6 : 2; for (const [c, k] of later) c.visible = n >= k; for (const [s, k] of won) s.visible = d >= k; board.userData.paint(d >= 49 ? { violet: 1 } : d >= 28 ? { violet: 4 } : { violet: 11, teal: 2 }); },
     woodTaken(v) { for (const l of wood.userData.top) l.visible = !v; },
     pump(t, f) { turn = t; flow = f; },
     fireAt: new THREE.Vector3(3.3, height(3.3, 9.6), 9.6), woodAt: [8.8, 6.4], pumpAt: [-6.4, 10.8],
   };
   // The rest of it never moves: joined across the whole valley, a mesh for each material. Left out: what is animated, lit, taken or put away
-  const moves = [vent, istd, asleep, ...later.map(c => c[0]), ...won.map(s => s[0]), fire.userData.ember, fire.userData.logs, fire.userData.flames, ...wood.userData.top, ...[pump, ipump].flatMap(p => [p.userData.wheel, p.userData.needle, p.userData.water])];
+  const moves = [vent, istd, asleep, bag, store.userData.less, inside[1].userData.slate, inside[1].userData.boot, ...later.map(c => c[0]), ...won.map(s => s[0]), fire.userData.ember, fire.userData.logs, fire.userData.flames, ...wood.userData.top, ...[pump, ipump].flatMap(p => [p.userData.wheel, p.userData.needle, p.userData.water])];
   group.traverse(o => { const u = o.userData; if (u?.banner) moves.push(u.banner); if (u?.ribbon) moves.push(u.ribbon); });
   bakeStill(group, moves, true);
   return { group, vent, update: (t) => anim.forEach(f => f(t)), blockers, camp, island, ventTop: vent.localToWorld(vent.userData.top.clone()) };

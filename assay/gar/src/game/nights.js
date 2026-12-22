@@ -180,7 +180,7 @@ export const NIGHTS = {
       { id: 'ridge', at: [10.2, 10.4], label: 'The ridge path', verb: 'Look', lines: [
         n('The top of the ridge path, where it looks down on Teal\'s old allies across the valley. Bootprints in the wet. Narrow. The left heel drags a groove.'),
         n('Beside them, a ring in the grass where a lamp stood, and three burnt matches. Three nights.')] },
-      { id: 'tent', at: [5.1, 11.4], label: 'The quartermaster\'s tent', verb: 'Look', heart: true, lines: [
+      { id: 'tent', at: [4.95, 11.8], label: 'The quartermaster\'s tent', verb: 'Look', heart: true, lines: [
         n('The quartermaster\'s tent. Everything squared. Under the bedroll, a second slate: three strokes, and beside each a number in a neat hand.'),
         n('They are our picket counts. Ford, ridge, river. All three nights.'),
         n('And a boot, set to dry by the pole. The left heel is worn through on the outside.')] },
@@ -238,7 +238,7 @@ export const NIGHTS = {
     mark: (W) => W.joined ? 'cache' : null,
     spawn: [9.4, 7.4], face: [3.3, 8.75],
     folk: [
-      { id: 'cadt1', name: 'A cadet of House Teal', body: 't0', at: [6.5, 8.3], face: [9.4, 7.4], lines: [s('A cadet of House Teal', 'You are on Teal\'s side of the fire, Violet.'),
+      { id: 'cadt1', name: 'A cadet of House Teal', body: 't0', at: [6.55, 8.55], face: [9.4, 7.4], lines: [s('A cadet of House Teal', 'You are on Teal\'s side of the fire, Violet.'),
         n('Then she saw the white, and the rest of it went out of her mouth unfinished. She had been told since she could walk what to do when that colour came toward her. Nobody had told her what to do about who was inside it.')] },
       { id: 'oswin', name: 'Oswin Hale', body: 'oswin', sit: true, at: [3.9, 10.3], face: [3.3, 8.75], lines: [s('Oswin', 'Is that... one is not permitted to touch them. It is the only rule they have.'), s('Kael', 'One added a line.'),
         n('He looked at the hem, and at the blood on it, and then he got up off his log. He had not stood up for anybody in thirty-one days. I do not think he knew he had done it.')] },
@@ -300,7 +300,7 @@ export const NIGHTS = {
         n('He is oiling a blade she will use tomorrow on somebody she sat beside at lessons. She is humming. I know it. It is the shift song, in a bright key, with a turn on the end I have never heard. She says it is the Count-Out, a nursery game. One, two, the line is true. Her nurse sang it, and her nurse before. They took it up the lift with them when they left us down there, and forgot whose it was.')] },
       { id: 'cadv2', name: 'A cadet', body: 'v1', sit: true, at: [1.9, 10.4], face: [3.3, 9.6], lines: [
         n('He is writing a letter by the fire. The Assayers read them all. He knows. He is writing it anyway.')] },
-      { id: 'c1', body: 'v1', at: [-5.6, 9.0], face: [0, 8] }, { id: 'c3', body: 't0b', at: [8.6, 8.2], face: [3.3, 8.75] },
+      { id: 'c1', body: 'v1', at: [-5.45, 8.75], face: [0, 8] }, { id: 'c3', body: 't0b', at: [8.6, 8.2], face: [3.3, 8.75] },
     ],
     spots: [
       { id: 'cairns', at: [-2.2, 4.9], label: 'The cairns', verb: 'Look', lines: [

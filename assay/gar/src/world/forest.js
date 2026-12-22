@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { NOISE, GLOBAL, CLOUD_SH } from '../render/materials.js';
 import { height, riverDist, RIVER, pathMask, fbm, vnoise, inGlade, ISLE, isleAt, isleWorn } from './terrain.js';
 import { ISLAND, islandSolids, bedSolids } from './isle.js';
+import { campBare } from './campsite.js';
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
@@ -322,7 +323,7 @@ export function buildForest(opts = {}) {
       ps.set(x, height(x, z) - 0.1, z); qu.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28); sc.set(s, s * (0.9 + rnd() * 0.2), s);
       im.setColorAt(made, tint.setHSL(0.2 + (rnd() - 0.5) * 0.08, 0.2 + rnd() * 0.25, 0.4 + rnd() * 0.14).multiplyScalar(1.75));
       im.setMatrixAt(made++, m.compose(ps, qu, sc));
-      if (riverDist(x, z) < RIVER.half(x) + 0.8 || Math.hypot(x - ISLE.x - 4.4, z - ISLE.z - 18) < 6.5) { im.drop(made - 1); continue; }   /* (see RIVER.sown) */
+      if (riverDist(x, z) < RIVER.half(x) + 0.8 || Math.hypot(x - ISLE.x - 4.4, z - ISLE.z - 18) < 6.5 || campBare(x, z, 0.7)) { im.drop(made - 1); continue; }   /* (see RIVER.sown) */
       if (sp !== species[3]) trees.push([x, z, 0.4 * s]);
     }
     im.count = made; const ms = im.into(group); if (sp.lo) for (const m of ms) lods.push({ m, hi: sp.geo, lo: sp.lo, c: m.boundingSphere.center.clone(), r: m.boundingSphere.radius });
@@ -359,7 +360,7 @@ export function buildForest(opts = {}) {
       const s = 0.55 + dens * 1.3 + rnd() * 0.5;
       ps.set(x, height(x, z) - 0.02, z); qu.setFromAxisAngle(up, rnd() * 6.28); sc.set(0.8 + s * 0.4, s, 0.8 + s * 0.4);
       im.setColorAt(made, tint.setHSL(0.2 + (rnd() - 0.5) * 0.05, 0.3, 0.45 + rnd() * 0.12).multiplyScalar(1.9));
-      im.setMatrixAt(made++, m.compose(ps, qu, sc)); if (riverDist(x, z) < RIVER.half(x) + 0.6) im.drop(made - 1);
+      im.setMatrixAt(made++, m.compose(ps, qu, sc)); if (riverDist(x, z) < RIVER.half(x) + 0.6 || campBare(x, z)) im.drop(made - 1);
     }
     im.count = made; for (const m of im.into(group)) grassCells.push({ m, c: m.boundingSphere.center.clone(), r: m.boundingSphere.radius, hi: geo, lo: geoFar });
   }
@@ -380,7 +381,7 @@ export function buildForest(opts = {}) {
       const t = trees[r2() * trees.length | 0], a = r2() * 6.283, d = 0.6 + r2() * 2.4, x = t[0] + Math.cos(a) * d, z = t[1] + Math.sin(a) * d; if (riverDist(x, z) < RIVER.half(x) + 1.4 || pathMask(x, z) > 0.25 || onField(x, z, 0.92)) return null; return [x, z, 0.8 + r2() * 0.9]; }, true);
     const petals = ['#f4f0e2', '#f4f0e2', '#e9cf5c', '#a9a4d8'].map(h => C(h));
     petals.forEach((pc, i) => sow(strands({ n: 5, h: 0.52, w: 0.004, lean: 0.2, root: 0.22, segs: 2, base: '#4a6326', tip: '#6f8a3a', head: { kind: 'flower', every: 1, col: '#' + pc.getHexString(), eye: i === 2 ? '#c98f22' : '#d8b23c', r: i === 2 ? 0.028 : 0.034 } }), low, Math.round(420 * q), 12, 30, () => {
-      const x = (r2() - 0.5) * 64, z = (r2() - 0.5) * 50 + 1; if (riverDist(x, z) < RIVER.half(x) + 1.6 || pathMask(x, z) > 0.35 || Math.hypot(x - 3, z - 9.5) < 3.4 || Math.hypot(x - 1.2, z - 12.2) < 2.3 || Math.hypot(x - 5.6, z - 12.6) < 2.3 || Math.hypot(x + 26, z - RIVER.center(-26)) < 7 || fbm(x * 0.23 + i * 31, z * 0.23) < 0.6) return null; return [x, z, 0.8 + r2() * 0.6, undefined, 0, C('#ffffff')]; }, true));
+      const x = (r2() - 0.5) * 64, z = (r2() - 0.5) * 50 + 1; if (riverDist(x, z) < RIVER.half(x) + 1.6 || pathMask(x, z) > 0.35 || Math.hypot(x - 3, z - 9.5) < 3.4 || campBare(x, z) || Math.hypot(x + 26, z - RIVER.center(-26)) < 7 || fbm(x * 0.23 + i * 31, z * 0.23) < 0.6) return null; return [x, z, 0.8 + r2() * 0.6, undefined, 0, C('#ffffff')]; }, true));
     island(q, { sow, reed, stalk, blade, patch, lit, C });
     sow(fallen(r2), patch(lit({ roughness: 0.95 }), { fade: true }), Math.max(6, Math.round(14 * q)), 20, 400, () => {
       const a = r2() * 6.283, r = 21 + r2() * 26, x = Math.cos(a) * r * 1.15, z = Math.sin(a) * r; if (onField(x, z, 1.5) || inClearing(x, z) || riverDist(x, z) < RIVER.half(x) + 2.6 || pathMask(x, z) > 0.05 || Math.abs(height(x + 1, z) - height(x - 1, z)) > 0.5 || trees.some(t => Math.hypot(t[0] - x, t[1] - z) < 2)) return null; return [x, z, 0.85 + r2() * 0.4, (r2() - 0.5) * 0.9, 0.16]; }, false, true);

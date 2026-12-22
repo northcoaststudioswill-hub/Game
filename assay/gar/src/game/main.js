@@ -36,6 +36,7 @@ const rosterOf = (L) => { bookHubScenes(); return bookRoster(L); };
 import { STACK } from '../world/stack.js';
 import { ISLE } from '../world/terrain.js';
 import { ISLAND } from '../world/isle.js';
+import { CAMP } from '../world/campsite.js';
 import { NIGHTS } from './nights.js';
 import { KEEP } from '../world/keep.js';
 import { ASSAY2, FOLK_OWN, AUDITOR, WARDEN_POST, KESTREL_STACK } from '../char/assay2.js';
@@ -1577,8 +1578,8 @@ const CAMP_SPOTS = [
   { id: 'pack', at: [0.9, 7.3], label: 'My pack', verb: 'Look', lines: [narrL('Half a loaf, wrapped in a lift ticket. He tore it down the middle on the way up and held this half out before I had said a word to him.'), narrL('Dorian Aldane. Sixteen. I have not eaten it. I am not going to think about why.')] },
   { id: 'board', at: [5.75, 8.35], label: 'The Assayers\' board', verb: 'Read', lines: [narrL('Twelve bars, repainted from the air each dawn. Violet is eleventh. Under the bars, in small clean letters: POSITIONS ARE PROVISIONAL. DEBTS ARE NOT.'), narrL('It is the shift rota. I would know it anywhere. They have only put Houses where we put hands.')] },
   { id: 'cairn', at: [-2.2, 4.9], label: 'Two cairns', verb: 'Look', lines: [narrL('Two cairns. The heirs do not bury their dead; servants bury. So they piled stones the way a picture book once showed them, and tied a ribbon on.'), narrL('Somebody has scratched BALANCED into the top stone. Somebody else has scratched it out with a knife, and then given up halfway.')] },
-  { id: 'tentA', at: [1.4, 10.95], label: 'A tent', verb: 'Look', lines: [narrL('A campaign chest with a House crest on the lid. Eleven changes of linen, a silver comb, a book of forms. No tinder. No pot. Somebody packed this for him, and nobody who packed it had ever been cold.')] },
-  { id: 'tentB', at: [5.1, 11.4], label: 'A tent', verb: 'Look', lines: [narrL('A slate propped on a bedroll, in a small child\'s hand: "MOTHER SAYS YOU ARE TO FINISH FIRST OR NOT COME HOME. BRING ME A STANDARD."'), narrL('There is a sun drawn in the corner. A circle, and rays. They draw them too. I do not know why that should be the thing that gets under the wire.')] },
+  { id: 'tentA', at: [1.75, 11.55], label: 'A tent', verb: 'Look', lines: [narrL('A campaign chest with a House crest on the lid. Eleven changes of linen, a silver comb, a book of forms. No tinder. No pot. Somebody packed this for him, and nobody who packed it had ever been cold.')] },
+  { id: 'tentB', at: [4.95, 11.8], label: 'A tent', verb: 'Look', lines: [narrL('A slate propped on a bedroll, in a small child\'s hand: "MOTHER SAYS YOU ARE TO FINISH FIRST OR NOT COME HOME. BRING ME A STANDARD."'), narrL('There is a sun drawn in the corner. A circle, and rays. They draw them too. I do not know why that should be the thing that gets under the wire.')] },
   { id: 'vstd', at: [7.0, 10.5], label: 'House Violet\'s standard', verb: 'Look', lines: [narrL('House Violet\'s standard. A pole, a square of cloth, a gold boss. Lose it and the House is struck from the Assay. They guard it better than they feed themselves.')] },
   { id: 'cache', at: [-8.7, 7.0], label: 'The Assayers\' cache', verb: 'Look', lines: [narrL('Not a tent. The Assayers\' cache: salve, bread, lamp oil, under a white ribbon and a card. "NOT TO BE OPENED BY CADETS. A RESULT MUST BE EARNED."'), narrL('It is forty paces from forty hungry children. Nobody has touched the ribbon. They would sooner starve than be marked down.')] },
   { id: 'wood', at: [8.05, 6.75], label: 'The woodpile', verb: 'Take wood', task: true },
@@ -1746,7 +1747,7 @@ async function campDay(day, A) {
   const run = G.run, K = G.kael;
   G.enc = 'walk'; G.foes = []; G.ais = []; G.allies = [];
   G.world.arena = { x: 0, z: 8.2, rx: 11, rz: 4.8 };   // the camp, kept off the tree line
-  G.world.campFire('cold'); G.world.camp.woodTaken(false); G.world.camp.pump(0, 0);
+  G.world.campFire('cold'); G.world.camp.day(3); G.world.camp.woodTaken(false); G.world.camp.pump(0, 0);
   // the day's card goes up before the camp's people are built, not after (that was ten seconds of black)
   const dayCard = `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">House Violet has not eaten in three days.</p>` + ui.cal(3);
   ui.card(day, `${A.name} · House Violet`, 0, dayCard);
@@ -1813,6 +1814,7 @@ function walkTick(dt, pressed) {
     }
   }
   if (W.night) nightTick(dt, W.busy || G.mode !== 'fight');
+  if (G.walk === W && !W.busy && !W.foe && G.mode === 'fight' && (!W.night || W.night.camp)) G.cam.yaw += (roundBoard(W, G.kael) - G.cam.yaw) * Math.min(1, dt * 2.6);
   if (W.foe) {   // Thorne: blades down, the other way
     const T = W.foe;
     if (T.hp <= 0 && T.state === 'down' && T.t > 1.0 && !W.busy) { W.busy = true; thorneDown(); }
@@ -2009,7 +2011,7 @@ function campDone() {
   if (W.mark) { scene.remove(W.mark); W.mark.geometry.dispose(); W.mark.material.dispose(); }
   for (const g of W.guards || []) { lampOff(g); scene.remove(g.cone); g.cone.geometry.dispose(); g.cone.material.dispose(); g.f.lockFace = null; g.f.move.set(0, 0); g.f.anim.guard = g.guard0; g.f.c.root.visible = false; }
   if (W.pole) scene.remove(W.pole); if (W.peb) scene.remove(W.peb); W.bar?.remove();
-  if (W.night?.isle) { G.world.island.lamps(true); G.world.island.standard(true); G.world.island.sleepers(false); G.world.moon(1); }
+  G.world.moon(1); if (W.night?.isle) { G.world.island.lamps(true); G.world.island.standard(true); G.world.island.sleepers(false); G.world.moon(1); }
   ui.hubPrompt(null); ui.where(null); ui.sub(null);
   G.walk = null; G.foes = []; G.ais = [];
 }
@@ -2067,7 +2069,7 @@ async function nightRoom(room) {
   ui.card(N.card[0], 'Calling them up', 0);
   let folk = [], guards = [];
   if (N.camp) {
-    G.world.arena = { x: 0, z: 8.2, rx: 11, rz: 4.8 }; G.world.campFire('lit'); G.world.camp.day(N.day);
+    G.world.arena = { x: 0, z: 8.2, rx: 11, rz: 4.8 }; G.world.campFire('lit'); G.world.camp.day(N.day); G.world.moon(1.7);
     const B = campBodies(), use = { v0: 0, v1: 0 };
     const own = await ownBodies(N.folk);   /* those with a face of their own */
     folk = N.folk.map(o => {
@@ -2164,6 +2166,14 @@ function pebbleTick(dt) {
     for (const g of W.guards) if (Math.hypot(g.f.pos.x - F.to[0], g.f.pos.z - F.to[2]) < 7.5) g.lure = { x: F.to[0], z: F.to[2], t: 0 }; }
 }
 // the lens stands south of him; when the stack comes between them it goes round, to whichever side he is on, and comes back
+// and in the camp, round the Assayers' board: the lens is on its blind side, and it hid whoever stood reading it
+const CAMP_YAW = Math.PI - 0.22;
+function roundBoard(W, K) {
+  const dx = CAMP.board[0] - K.pos.x, dz = CAMP.board[1] - K.pos.z, d = Math.hypot(dx, dz); if (d > 3) { W.bside = 0; return CAMP_YAW; }
+  let to = Math.atan2(dx, dz) - CAMP_YAW; to = Math.atan2(Math.sin(to), Math.cos(to)); const off = Math.asin(Math.min(0.95, 1.35 / Math.max(1.4, d)));
+  if (Math.abs(to) >= off) return CAMP_YAW;
+  W.bside = W.bside || (to <= 0 ? 1 : -1); return CAMP_YAW + Math.max(-1, Math.min(1, to + W.bside * off)) * Math.min(1, 3 - d);
+}
 function roundStack(W, K) {
   const [ox, oz] = G.world.island.at, x = K.pos.x - ox, z = K.pos.z - oz;
   if (z > -0.6) { W.side = 0; return 0; }
