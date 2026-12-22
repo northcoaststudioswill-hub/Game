@@ -6,6 +6,7 @@ import { RIGS, echoRig, INKCOL } from './rigs.js';
 import { MASTERS, ENEMIES, BLADES, DIFFS, FLOORS } from './data.js';
 import * as T from './shoretalk.js';
 import { batch, unbatch } from './batch.js';
+import { pace, sound, hush } from './babble.js';
 const { sin, cos, PI, hypot, atan2, max, min, abs } = Math;
 const $ = (id) => document.getElementById(id);
 const DT = 1 / 60;
@@ -175,6 +176,7 @@ export class Shore {
   exit() {
     if (!this.on) return;
     this.on = false;
+    hush();
     this.tear();
     [G.uFog.value, G.uShCol.value, G.uOut.value].forEach((v, i) => v.copy(this.keep[i]));
     this.scene.background = this.keep[3];
@@ -1502,6 +1504,7 @@ gl_FragColor=vec4(q,1.);}`,
   next(first) {
     const s = this.say0;
     if (!s || s.ask || (!first && s.age < 0.12)) return;
+    if (!first && this.tale.busy) return this.tale.finish(); // one press for the rest of the line, one more to go on
     s.i++;
     const l = s.L[s.i];
     if (!l) return this.endSay();
@@ -1553,7 +1556,7 @@ gl_FragColor=vec4(q,1.);}`,
       w === 'thread2' || w === 'puppet2' ? '' : '#' + C(HOT[w] ?? INKCOL[w] ?? 0x1b0d2b).getHexString();
     $('talk-n').className =
       w && !['thread2', 'puppet2'].includes(w) && C(HOT[w] ?? INKCOL[w] ?? 0).getHSL({}).l > 0.6 ? 'd ink' : 'd';
-    $('talk-t').textContent = t;
+    this.tale.tell([{ el: $('talk-t'), who: w, text: t }], () => A && A.q.kick && A.q.kick(0.8));
     b.style.minWidth = w ? min($('talk-n').offsetWidth + 34, innerWidth - 24) + 'px' : '';
     b.className = cls || (w ? '' : 'aside');
     void b.offsetWidth;
@@ -1586,6 +1589,7 @@ gl_FragColor=vec4(q,1.);}`,
   endSay() {
     const s = this.say0;
     this.say0 = null;
+    this.tale.stop();
     this.actors.forEach((a) => (a.look = null));
     this.show(null);
     this.hold = 0.3;
@@ -1605,6 +1609,7 @@ gl_FragColor=vec4(q,1.);}`,
   mutter(A, t) {
     const e = $('sh-mut');
     e.textContent = t.replace(/^\*|\*$|^2:/g, '');
+    if (t[0] !== '*') sound(pace(A.k, e.textContent), e.textContent);
     e.className = '';
     void e.offsetWidth;
     e.className = 'on';

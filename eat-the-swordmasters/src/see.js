@@ -41,7 +41,19 @@ export function see(renderer, cam, you, big, foes, dt) {
   if (f) at[1] = { x: f.x, y: 1, z: f.z };
   put(1, cam, at[1], !!f, dt, 1.2 + (f ? f.r * 0.5 : 0.3));
 }
-const TALL = { abbot: 3, cook: 3.2, toad: 3.1, puppet: 2.6, first: 3, lamp: 3.4, reed: 3.2, moth: 3.2, shell: 1.9, urchin: 1.9, bell: 2.4 };
+const TALL = {
+  abbot: 3,
+  cook: 3.2,
+  toad: 3.1,
+  puppet: 2.6,
+  first: 3,
+  lamp: 3.4,
+  reed: 3.2,
+  moth: 3.2,
+  shell: 1.9,
+  urchin: 1.9,
+  bell: 2.4,
+};
 export function seeFight(renderer, cam, sim, dt) {
   const big = [],
     foes = [];

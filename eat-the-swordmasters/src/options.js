@@ -7,6 +7,8 @@ const mq = matchMedia('(prefers-reduced-motion:reduce)'),
 export const DEF = {
   music: 0.6,
   sfx: 0.8,
+  voice: 0.8,
+  said: 1, // 1: lines are written out as they are said. 0: all at once
   shake: 1,
   flash: 1,
   diff: 'swim',
@@ -31,6 +33,7 @@ export function clean(o) {
     };
   num('music', 0, 1);
   num('sfx', 0, 1);
+  num('voice', 0, 1);
   num('shake', 0, 1);
   num('flash', 0, 1);
   num('parry', 1, 2);
@@ -47,6 +50,15 @@ const ROWS = [
   ['Sound'],
   { k: 'music', t: 'Music', r: [0, 1, 0.05], f: pct },
   { k: 'sfx', t: 'Effects', r: [0, 1, 0.05], f: pct },
+  { k: 'voice', t: 'Voices', r: [0, 1, 0.05], f: pct },
+  {
+    k: 'said',
+    t: 'Speech',
+    s: [
+      [1, 'As spoken'],
+      [0, 'All at once'],
+    ],
+  },
   {
     k: 'see',
     t: 'Show sounds',
@@ -194,6 +206,7 @@ export function apply() {
   b.dataset.hand = O.hand;
   A.vol.music = O.music;
   A.vol.sfx = O.sfx;
+  A.vol.voice = O.voice;
   A.setVol();
   G.uSafe.value = O.marks ? 1 : 0;
   I.feel.swipe = !!O.swipe;

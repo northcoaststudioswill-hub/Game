@@ -32,6 +32,7 @@ import { batch, unbatch, install } from './batch.js';
 import { see, seeFight } from './see.js';
 import { Pace } from './pace.js';
 import { Payoff } from './payoff.js';
+import * as B from './babble.js';
 import * as O from './options.js';
 import * as X from './access.js';
 import { mendRun, mendLedger } from './save.js';
@@ -116,6 +117,7 @@ const stage = new Stage({
   aspect: () => cam.aspect,
   gaze: () => gazeX,
 });
+const tale = new B.Teller();
 const pay = new Payoff({
   scene,
   cam,
@@ -155,6 +157,7 @@ addEventListener('resize', resize);
 
 // ---------------------------------------------------------------- panels
 function show(id, first) {
+  if (id !== 'talk') tale.stop();
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === id));
   panel = id;
   panelT = performance.now();
@@ -237,9 +240,13 @@ const tx = (el, s) => {
   };
 let cardsDone = null,
   cardL = [],
-  cardI = 0;
-function cards(lines, done, title) {
+  cardI = 0,
+  cardW = null; // whose words are in the quotes
+// one card, written out; what is in quotes is said by whoever said it
+const readCard = () => tale.tell([{ el: $('card-p').children[cardI], who: cardW, text: cardL[cardI], all: false }], nod);
+function cards(lines, done, title, who) {
   cardL = lines;
+  cardW = who || null;
   cardI = 0;
   cardsDone = done;
   mode = 'cards';
@@ -254,8 +261,10 @@ function cards(lines, done, title) {
   $('cards').classList.toggle('one', !!stage.on); // on a staged scene each line gets its own picture
   $('card-p').children[0].classList.add('now');
   show('cards');
+  readCard();
 }
 function nextCard() {
+  if (tale.busy) return tale.finish();
   A.play('ui');
   cardI++;
   if (cardI >= cardL.length) {
@@ -267,6 +276,7 @@ function nextCard() {
     [...$('card-p').children].forEach((q, j) => q.classList.toggle('now', j === cardI));
     $('card-p').children[cardI].classList.add('on');
     stage.beat(cardI);
+    readCard();
   }
 }
 let wiping = 0; // a newer change of scene replaces one still on its way
@@ -467,6 +477,7 @@ const shore = new Shore({
   sim: () => sim,
   you: () => you,
   larder,
+  tale,
   setDiff(k) {
     opt.diff = k;
     saveOpt();
@@ -548,6 +559,18 @@ function startRoom() {
   hud();
 }
 let npc = null;
+// whoever is speaking moves with every syllable
+function nod(who, k) {
+  const r = cine && cine.e && rigs.get(cine.e.id),
+    q = npc && npc.L[0] ? npc.L[0].r : r;
+  if (q && q.kick) q.kick(0.9 * k);
+}
+// several lines, one after another, in the paragraphs of a panel. all: they are speech from end to end
+const speech = (box, L, who, all = true, wait = 0.3) =>
+  tale.tell(
+    L.map((text, i) => ({ el: box.children[i], who, text, all, wait: i ? 0.32 : wait, hide: 1 })),
+    nod,
+  );
 function meet() {
   const q = run.meet ? STR(run.meet) : stranger(Math.random, run);
   run.met = run.met || [];
@@ -626,6 +649,7 @@ function meet() {
     }),
   );
   show('meet');
+  speech($('mt-t'), q.text, npc.L[0].o.k || q.k, false);
 }
 const STR = (id) => STRANGERS.find((s) => s.id === id);
 function endMeet() {
@@ -707,8 +731,10 @@ function masterIntro() {
   A.play('gong');
   tx($('mi-n'), M.name);
   tx($('mi-e'), M.epithet);
-  $('mi-l').replaceChildren(...heard(run, led().m).map((l) => el('p', '', l)));
+  const say = heard(run, led().m);
+  $('mi-l').replaceChildren(...say.map((l) => el('p', '', l)));
   show('minfo');
+  speech($('mi-l'), say, k, true, 0.6);
 }
 // ---- people who know each other: terms before a fight, and guests in the middle of one
 function offerTerms(e, T) {
@@ -737,16 +763,18 @@ function offerTerms(e, T) {
     }),
   );
   show('meet');
+  speech($('mt-t'), [heard(run, led().m)[0], ...T.text], e.k);
 }
 function guestIntro(e) {
   mode = 'intro';
   cine = { k: 'master', t: 0, e };
-  A.play('gong');
+  A.play('guest');
   const L = guestLines(run, e);
   tx($('mi-n'), L.name || e.d.name);
   tx($('mi-e'), L.epithet || e.d.epithet);
   $('mi-l').replaceChildren(...L.intro.map((l) => el('p', '', l)));
   show('minfo');
+  speech($('mi-l'), L.intro, e.k, true, 0.6);
 }
 let parting = null;
 function guestLeft(e, how) {
@@ -755,7 +783,7 @@ function guestLeft(e, how) {
     M = beaten(run, e, how);
   if (M) setLed({ pell: M });
   if (L.end) sim.p.whet++;
-  parting = { lines, name: L.name || e.d.name, end: L.end };
+  parting = { lines, name: L.name || e.d.name, end: L.end, who: e.k };
 }
 let fist = null;
 const friends = [];
@@ -767,12 +795,12 @@ function onBond(v) {
     case 'guest':
       return guestIntro(e);
     case 'left':
-      A.play('dash');
+      A.play('left');
       fx.burst(e.x, 1, e.z, 20, 0, TAU, 7, INKCOL[e.k], { up: 5, s: 0.13 });
       return guestLeft(e, v.how);
     case 'cue':
       if (v.c === 'hands') {
-        A.play('red');
+        A.play('hands');
         banner('Spare hands', 'Cut one down and he sags');
       }
       if (v.c === 'hand') {
@@ -796,11 +824,11 @@ function onBond(v) {
         friends.push({ r, o, T: 2.6 });
         banner('"Hello! I came back!"', 'Little Marrow');
         fx.slash(e.x, 1.4, e.z, 1, 3, 2.6, 1, INKCOL.puppet, { w: 1.4, T: 0.35 });
-        A.play('heavy');
+        A.play('walkon');
       }
       if (v.c === 'ally') {
         fx.slash(e.x, 1.4, e.z, Math.random() * TAU, 3, 2.6, 1, INKCOL[v.who], { w: 1.4, T: 0.35 });
-        A.play('heavy');
+        A.play('ally');
         float(MASTERS[v.who].name, e.x, e.z, 'good');
         sh(0.25);
       }
@@ -818,7 +846,7 @@ function onBond(v) {
       break;
     case 'bow':
       float('she takes a bow', e.x, e.z, 'good');
-      A.play('win');
+      A.play('bow');
       for (let i = 0; i < 26; i++)
         fx.p(
           e.x + (Math.random() - 0.5) * 5,
@@ -835,6 +863,7 @@ function onBond(v) {
       break;
     case 'flowers':
       float('flowers', p.x, p.z, 'good');
+      A.play('flowers');
       for (let i = 0; i < 14; i++)
         fx.p(
           p.x + (Math.random() - 0.5) * 2,
@@ -850,37 +879,44 @@ function onBond(v) {
         );
       break;
     case 'feint':
-      A.play('ward');
+      A.play('feint');
       break;
     case 'reel':
-      A.play('dash');
+      A.play('reel');
       fx.burst(p.x, 1, p.z, 10, p.a, 1, 9, INKCOL[e.k], { s: 0.1 });
       break;
     case 'burst':
-      A.play('boom');
+      A.play('burst');
       fx.ring(e.x, e.z, 0.4, v.r * 1.1, 0.35, 0xffd21f, 0.6);
       fx.burst(e.x, 0.8, e.z, 26, 0, TAU, 9, 0xffd21f, { up: 5, s: 0.13 });
       sh(0.35);
       break;
     case 'poised':
-      A.play('charge');
+      A.play('poised');
       you.kick(2);
       fx.star(you.sword.position.x, 1.5, you.sword.position.z, 0.8, 0xffc400, 0, 0.5, cam);
       break;
     case 'slam':
-      A.play('boom');
+      A.play('slam');
       fx.ring(v.x, v.z, 0.4, 3.4, 0.4, 0x9be04a, 0.7);
       fx.burst(v.x, 0.2, v.z, 26, 0, TAU, 8, PAL[world.id].edge, { up: 6, s: 0.15 });
       sh(0.55);
       you.kick(-8);
       break;
     case 'curtain':
-      A.play('boom');
+      A.play('curtain');
       fx.ring(v.x, v.z, 0.4, 3.2, 0.4, 0xffecd2, 0.6);
       fx.burst(v.x, 1, v.z, 30, 0, TAU, 7, 0xffecd2, { up: 4, s: 0.16, T: 0.7 });
       break;
     case 'turn':
-      A.play('swing', { n: 1 });
+      A.play('turn');
+      break;
+    case 'tongue':
+      A.play('tongue');
+      fx.star(v.x, 1, v.z, 0.7, 0xff5fa8, 0.4, 0.7, cam);
+      break;
+    case 'hand':
+      A.play('hand');
       break;
   }
 }
@@ -990,7 +1026,7 @@ function onClear() {
     const P = parting;
     parting = null;
     return later(
-      () => mode === 'wait' && cards(P.lines, () => (P.end ? cards([P.end], reward, 'The Click') : reward()), P.name),
+      () => mode === 'wait' && cards(P.lines, () => (P.end ? cards([P.end], reward, 'The Click') : reward()), P.name, P.who),
       500,
     );
   }
@@ -1128,6 +1164,7 @@ function onKneel() {
     tx($('ch-sp-d'), last ? 'Put the sword down.' : `They teach you ${LESSONS[k].name}. ${LESSONS[k].desc}`);
     pay.fin = null;
     show('choice', '#ch-eat');
+    tale.tell([{ el: $('ch-l'), who: k, text: `“${M.down}”`, wait: 0.25 }], nod);
   }, 1850);
   if (D.get(run.deeds, 'hurt') === run.unhurt) later(() => pay.unhurt(), 1000);
 }
@@ -1237,7 +1274,7 @@ function choose(eat) {
       shake = 0.6;
       if (k === 'first') return later(after, 900);
       maw(() => stage.start('grown', { k }));
-      later(() => cards([M.eat, ...fnd], after, TECHS[k].name), 620);
+      later(() => cards([M.eat, ...fnd], after, TECHS[k].name, k), 620);
     }, 700);
   } else {
     run.spared.push(k);
@@ -1248,7 +1285,7 @@ function choose(eat) {
       if (k === 'lamp') p.meter = Math.min(sim.meterCap, p.meter + 1);
       wipe(() => {
         stage.start('shore', { e });
-        cards([M.spare, ...fnd], after, LESSONS[k].name);
+        cards([M.spare, ...fnd], after, LESSONS[k].name, k);
       });
     } else after();
   }
@@ -2294,10 +2331,14 @@ function draw(dt) {
       r = RIGS[e.k](scene);
       rigs.set(e.id, r);
     }
+    // held in the moment a blade is in them, they shiver
+    const jx = sim.stop > 0 && e.flash > 0.05 && !still() ? Math.sin(clock * 190) * 0.075 : 0;
+    e.x += jx;
     if (e.k === 'thread' && e.atk && e.atk.s.echo) {
       yq2.assign(e);
       r.update(yq2.o, dt, sim.glint);
     } else r.update(e, dt, sim.glint);
+    e.x -= jx;
     if (e.hasEcho || (e.d.echo && !e.guest)) {
       let q = echoes.get(e.id);
       if (!q) {
@@ -2441,6 +2482,11 @@ const yq2 = {
 let foot = 0;
 function footfall() {
   const p = sim.p;
+  for (const e of sim.enemies)
+    if ((e.master || e.d.heavy) && e.st === 'idle' && e.mv > 0.6 && (e.tr = (e.tr || 0) + e.mv * DT) > 1.7) {
+      e.tr = 0;
+      A.play('tread', { k: e.k, x: e.x - focus.x });
+    }
   if (p.st !== 'free' && p.st !== 'guard') return;
   if ((foot += Math.hypot(p.vx, p.vz) * DT) > 1.15) {
     foot = 0;
@@ -2516,6 +2562,7 @@ function step(dt) {
   if (!paused) {
     clock += dt;
     runTimers();
+    tale.update(dt);
   }
   const i = I.poll(aimAt);
   if (window.__etsBot && mode === 'fight' && !panel) Object.assign(i, window.__etsBot(sim));
@@ -2544,7 +2591,8 @@ function step(dt) {
     if (panel === 'opts' && i.back) optBack();
     if ((panel === 'larder' || panel === 'blades') && i.back) menu();
   }
-  if (mode === 'intro' && cine && cine.t > 5) endIntro();
+  // they finish what they were saying, and you have a moment to take it in
+  if (mode === 'intro' && cine && !tale.busy && cine.t > 2.6 && (cine.rest = (cine.rest || 0) + dt) > 0.9) endIntro();
   if (mode === 'climb' && (stage.t > stage.d.T || (stage.t > 0.15 && i.any))) wipe(floorIntro);
   if (panel || (mode !== 'fight' && mode !== 'shore')) {
     i.atk = i.dash = i.tech = i.guardP = false;
@@ -2701,6 +2749,8 @@ on('t-pause', () => {
 on('tech', () => {
   I.inp.swap = 1;
 });
+for (const id of ['meet', 'choice'])
+  $(id).addEventListener('click', (e) => !e.target.closest('button') && tale.busy && tale.finish());
 $('card-b').onclick = nextCard;
 $('cards').addEventListener('click', (e) => {
   if (e.target.id !== 'card-b') nextCard();
@@ -2714,7 +2764,8 @@ document.querySelectorAll('[data-diff]').forEach((b) => {
     A.play('ui');
   };
 });
-O.mount(opt, saveOpt);
+O.mount(opt, () => (saveOpt(), (tale.plain = !opt.said)));
+tale.plain = !opt.said;
 X.init(opt);
 addEventListener('pointerdown', () => A.start());
 addEventListener('keydown', () => A.start());
@@ -2761,6 +2812,8 @@ window.__ets = {
   fx,
   frm,
   pay,
+  tale,
+  babble: B,
   rigs,
   I,
   meet(id) {

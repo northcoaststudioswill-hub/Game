@@ -68,6 +68,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 @media(max-width:760px) and (min-height:481px){.pick.pick,.blade.pick.pick{column-gap:20px}}
 @media(prefers-reduced-motion:reduce){.pick{animation:none}#maw i{transition:none!important}}
 @media(max-width:760px) and (orientation:portrait){body[data-dev=touch] #sh-chip{max-width:calc(100vw - 142px);text-align:left}body[data-dev=touch] #sh-chip em{margin:0}}
+/* ---- lines written out as they are said ---- */
+.unsaid{opacity:0!important}#mi-l p{opacity:1;animation:none}#mi-l p.unsaid{transform:translateX(-14px)}#mi-l p{transition:transform .16s}#talk-b:has(.unsaid:not(:empty)) #talk-go{opacity:.3;animation:none}
 /* ---- payoff.js: the cut picture, the chain, the seal ---- */
 .half{position:fixed;inset:0;width:100%;height:100%;z-index:6;display:none;pointer-events:none}.half.on{display:block}#cutline{position:fixed;z-index:6;width:0;height:0;display:none;pointer-events:none}#cutline.on{display:block}#cutline::before,#cutline::after{content:'';position:absolute;left:-130vmax;width:260vmax;top:-7px;height:14px;background:var(--ink);clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%)}#cutline::after{background:#fff;transform:scaleY(.56)}
 #chain{position:absolute;font-style:normal;font-size:46px;color:var(--gold);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;transform:translate(-50%,-50%);opacity:0}#chain.on{opacity:1;animation:hit .16s cubic-bezier(.2,1.8,.4,1)}#chain.five{font-size:60px;color:#fff4dc}#chain.ten{font-size:76px;color:#ff5fa8}#chain.lost{animation:lost .4s both}@keyframes hit{from{transform:translate(-50%,-50%) scale(1.9)}}@keyframes lost{from{opacity:1}to{opacity:0;transform:translate(-50%,120%) rotate(24deg)}}

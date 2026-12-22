@@ -231,8 +231,10 @@ const v1 = {
   ok('she talks', (await p.st()).panel === 'talk' && /thin/.test(await p.textContent('#talk-t')), await p.textContent('#talk-t'));
   await p.t(15);
   await p.key('KeyJ');
+  ok('one press writes out the rest of the line', /thin/.test(await p.textContent('#talk-t')) && (await p.g(() => !__ets.tale.busy)));
+  await p.key('KeyJ');
   ok('and goes on', /Sit/.test(await p.textContent('#talk-t')));
-  await p.t(15);
+  await p.t(150);
   await p.key('Space');
   s = await p.st();
   ok('and stops', !s.panel && s.on);
@@ -263,7 +265,7 @@ const v1 = {
   });
   await p.t(5);
   await p.key('KeyE');
-  await p.t(15);
+  await p.t(280);
   await p.key('KeyE');
   ok('a question', (await p.g(() => document.querySelectorAll('#talk-o button').length)) === 2);
   await p.key('ArrowDown');
@@ -334,7 +336,7 @@ const v1 = {
   await p.touchscreen.tap(at[0], at[1]);
   await p.t(240);
   ok('tap a person to walk over and talk', (await p.st()).panel === 'talk', await p.textContent('#talk-n'));
-  for (let i = 0; i < 8 && (await p.st()).panel === 'talk'; i++) {
+  for (let i = 0; i < 16 && (await p.st()).panel === 'talk'; i++) {
     await p.touchscreen.tap(195, 780);
     await p.t(15);
   }

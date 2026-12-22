@@ -80,12 +80,42 @@ const R = await p.evaluate(
       'ok',
       'gong',
       'win',
+      'last',
+      'flick',
+      'near',
+      'clean',
+      'grow',
+      'found',
+      'lid',
+      'string',
+      'glow',
+      'clap',
+      'blade',
+      'guest',
+      'left',
+      'hands',
+      'hand',
+      'walkon',
+      'ally',
+      'bow',
+      'flowers',
+      'feint',
+      'reel',
+      'burst',
+      'slam',
+      'curtain',
+      'poised',
+      'turn',
+      'tongue',
+      'tread',
     ];
     for (const k of F) o.fx[k] = await A.measure(2, (pl) => pl(k));
     for (const w of ['drowned', 'needle', 'penance', 'pair', 'wick'])
       o.fx['swing ' + w] = await A.measure(1, (pl) => pl('swing', { w }));
-    for (const k of ['skit', 'jelly', 'shell', 'bell', 'puppet', 'thread', 'lamp', 'first', 'moth', 'nobody'])
+    for (const k of ['skit', 'jelly', 'shell', 'bell', 'puppet', 'thread', 'lamp', 'first', 'moth', 'huff', 'nobody'])
       o.fx['hit ' + k] = await A.measure(1, (pl) => pl('hit', { k }));
+    for (const k of ['reed', 'toad', 'abbot', 'cook', 'thread', 'puppet', 'lamp', 'moth', 'first', 'pell', 'nobody'])
+      o.fx['fin ' + k] = await A.measure(2, (pl) => pl('fin', { k }));
     const mus = (id, l) => (pl, tick, mu) => {
       mu(id, l);
       for (let t = 0; t < SEC - 0.2; t += 0.1) tick(t);

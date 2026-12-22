@@ -38,8 +38,12 @@ if (built.bad) process.exit(1);
 const env = { GAME: pathToFileURL(path.join(tmp, 'index.html')).href },
   jobs = [
     ['audio', ['test/audio.mjs'], 60],
-    ['life', ['test/life.mjs'], 65],
+    ['life', ['test/life.mjs'], 100],
     ['shore', ['test/shore.mjs'], 90],
+    ['voices', ['test/voices.mjs'], 40],
+    ['cost', ['test/cost.mjs', '--check'], 40],
+    ['frame', ['test/frame.mjs', '5', '390x844,740x360', '--check'], 60],
+    ['feel', ['test/feel.mjs'], 10],
     ['input', ['test/input.mjs'], 60],
     ['options', ['test/options.mjs'], 60],
     ['fuzz', ['test/fuzz.mjs', '14', String(process.argv[2] || (Date.now() % 9973) + 1)], 60],

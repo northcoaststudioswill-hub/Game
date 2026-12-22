@@ -370,7 +370,11 @@ export class Payoff {
         const b = (i / n) * TAU,
           s = 3 + 4 * random();
         o.scale.set(0.6 + random(), 0.25, 0.7 + random() * 1.2);
-        return { p: V(e.x, 1.3, e.z), v: V(sin(b) * s, 4 + 3 * random(), cos(b) * s), w: V(9, 7, 11).multiplyScalar(0.6 + random()) };
+        return {
+          p: V(e.x, 1.3, e.z),
+          v: V(sin(b) * s, 4 + 3 * random(), cos(b) * s),
+          w: V(9, 7, 11).multiplyScalar(0.6 + random()),
+        };
       },
     );
   }
@@ -499,8 +503,7 @@ export class Payoff {
   // ---- every frame, in seconds of the wall clock
   update(dt) {
     this.t += dt;
-    if (this.q)
-      for (let i = 0; i < this.q.length; i++) if (this.q[i].t <= this.t) this.q.splice(i--, 1)[0].f();
+    if (this.q) for (let i = 0; i < this.q.length; i++) if (this.q[i].t <= this.t) this.q.splice(i--, 1)[0].f();
     if (this.pr && (this.pr.t += dt) > this.pr.T) this.unpress();
     this.slide(dt);
     for (let i = this.props.length - 1; i >= 0; i--) {
@@ -527,7 +530,9 @@ export class Payoff {
         u.uGlow.value = lerp(m.g0, 0.9, this.heat);
         if (this.heat > 0.45 && random() < this.heat * 0.35) {
           const s = y.sword;
-          _v.set(0, 0.4 + random() * 1.2, 0).applyQuaternion(s.quaternion).add(s.position);
+          _v.set(0, 0.4 + random() * 1.2, 0)
+            .applyQuaternion(s.quaternion)
+            .add(s.position);
           this.fx.p(_v.x, _v.y, _v.z, 0, 1.4, 0, 0xffc400, 0.07, 0.35, -2);
         }
       }
@@ -571,10 +576,12 @@ const HOT = C(0xffc400),
   _v = V();
 const flats = {},
   flat = (c) =>
-    flats[c] || (flats[c] = new THREE.MeshBasicMaterial({ color: C(c), depthWrite: false, side: THREE.DoubleSide, toneMapped: false })),
+    flats[c] ||
+    (flats[c] = new THREE.MeshBasicMaterial({ color: C(c), depthWrite: false, side: THREE.DoubleSide, toneMapped: false })),
   overs = {},
   over = (c) =>
-    overs[c] || (overs[c] = new THREE.MeshBasicMaterial({ color: C(c), depthTest: false, side: THREE.DoubleSide, toneMapped: false }));
+    overs[c] ||
+    (overs[c] = new THREE.MeshBasicMaterial({ color: C(c), depthTest: false, side: THREE.DoubleSide, toneMapped: false }));
 
 // ---------------------------------------------------------------- ten ways to go down. About a second and a half each, and each is theirs
 // this: the Payoff. e: them. p: you. q: where it happened, their ink, whether they are only visiting
@@ -609,7 +616,14 @@ export const FIN = {
       (i) => part(top, mat(i % 3 ? 0x12a88f : 0x0f8f7a), {}),
       (i) => {
         const [x, z, a] = at(i);
-        return { p: V(x, 2.6, z), v: V(sin(a) * 1.1, 1.2, cos(a) * 1.1), w: V(cos(a) * 1.7, 0, -sin(a) * 1.7), r: 0.14, at: 0.12 + 0.02 * i, hops: 0 };
+        return {
+          p: V(x, 2.6, z),
+          v: V(sin(a) * 1.1, 1.2, cos(a) * 1.1),
+          w: V(cos(a) * 1.7, 0, -sin(a) * 1.7),
+          r: 0.14,
+          at: 0.12 + 0.02 * i,
+          hops: 0,
+        };
       },
     );
     const fe = bladeGeo(0.95, 0.16, 0.25);
@@ -650,7 +664,10 @@ export const FIN = {
       this.fx.burst(q.x, 2.4, z, 60, 0, TAU, 9, 0x9be04a, { up: 7, s: 0.15, T: 1.1, spl: 1 });
       this.fx.ring(q.x, z, 0.5, 4.5, 0.4, 0xe2ff9a, 0.5, 2.2);
       for (let i = 0; i < 9; i++)
-        this.later(() => this.fx.ring(q.x + (random() - 0.5) * 9, z + (random() - 0.5) * 5, 0.1, 0.9, 0.5, 0xe2ff9a, 0.1), 260 + i * 70);
+        this.later(
+          () => this.fx.ring(q.x + (random() - 0.5) * 9, z + (random() - 0.5) * 5, 0.1, 0.9, 0.5, 0xe2ff9a, 0.1),
+          260 + i * 70,
+        );
     }, 1000);
   },
   // the shell rings once for every year, and then it is only pieces of shell
@@ -667,10 +684,20 @@ export const FIN = {
     this.drops(
       9,
       3,
-      (i) => part(s, mat(i % 2 ? 0xffb65c : 0xffd9a0, { shade: 0xa83a55, side: THREE.DoubleSide, gloss: 0.97 }), { s: 0.55 + 0.3 * (i % 3) }),
+      (i) =>
+        part(s, mat(i % 2 ? 0xffb65c : 0xffd9a0, { shade: 0xa83a55, side: THREE.DoubleSide, gloss: 0.97 }), {
+          s: 0.55 + 0.3 * (i % 3),
+        }),
       (i) => {
         const a = (i / 9) * TAU;
-        return { p: V(q.x + sin(a), 2, q.z + cos(a)), v: V(sin(a) * (2 + (i % 3)), 5 + random() * 3, cos(a) * 2.4), w: V(6, 4, 7), r: 0.2, hops: 2, at: 0.62 };
+        return {
+          p: V(q.x + sin(a), 2, q.z + cos(a)),
+          v: V(sin(a) * (2 + (i % 3)), 5 + random() * 3, cos(a) * 2.4),
+          w: V(6, 4, 7),
+          r: 0.2,
+          hops: 2,
+          at: 0.62,
+        };
       },
       (d) => d.n < 2 && this.A.play('hit', { k: 'abbot' }),
     );
@@ -741,28 +768,50 @@ export const FIN = {
         }
       },
     );
-    for (let i = 0, t = 0.85; t < 1.95; t += max(0.05, 0.2 - i++ * 0.018)) this.later(() => this.A.play('lid', { n: i }), t * 1000);
+    for (let i = 0, t = 0.85; t < 1.95; t += max(0.05, 0.2 - i++ * 0.018))
+      this.later(() => this.A.play('lid', { n: i }), t * 1000);
     this.later(() => this.world.impact(x, z, 0.5), 850);
     for (let i = 0; i < 26; i++)
-      this.later(() => this.fx.p(q.x + (random() - 0.5) * 1.4, 2.4, q.z + (random() - 0.5), 0, 3.4, 0, i % 3 ? 0xffffff : 0xffc93d, 0.34, 1.2, -1), i * 34);
+      this.later(
+        () =>
+          this.fx.p(
+            q.x + (random() - 0.5) * 1.4,
+            2.4,
+            q.z + (random() - 0.5),
+            0,
+            3.4,
+            0,
+            i % 3 ? 0xffffff : 0xffc93d,
+            0.34,
+            1.2,
+            -1,
+          ),
+        i * 34,
+      );
   },
   // five strings. You can hear each of them go
   puppet(e, p, q) {
     this.A.play('fin', { k: 'puppet' });
     for (let i = 0; i < 5; i++)
-      this.later(() => {
-        const x = q.x + (i - 2) * 0.42;
-        this.A.play('string', { n: i });
-        const r = this.rig(e);
-        if (r && r.st && i === 4) r.st.mesh.visible = false;
-        this.fx.star(x, 2.7 - 0.2 * abs(i - 2), q.z + 0.4, 0.55, 0xff7fb4, 0.3 * i, 0.8, this.cam);
-        const s = part(new THREE.CylinderGeometry(0.025, 0.025, 2.6, 4), mat(0xff7fb4, { glow: 1 }), { sh: false, p: [x, 4.4, q.z] });
-        this.prop(
-          0.5,
-          (g) => g.add(s),
-          (t) => ((s.position.y = 4.4 + t * t * 22), (s.rotation.z = 0.4 * sin(t * 20))),
-        );
-      }, 90 + i * 150);
+      this.later(
+        () => {
+          const x = q.x + (i - 2) * 0.42;
+          this.A.play('string', { n: i });
+          const r = this.rig(e);
+          if (r && r.st && i === 4) r.st.mesh.visible = false;
+          this.fx.star(x, 2.7 - 0.2 * abs(i - 2), q.z + 0.4, 0.55, 0xff7fb4, 0.3 * i, 0.8, this.cam);
+          const s = part(new THREE.CylinderGeometry(0.025, 0.025, 2.6, 4), mat(0xff7fb4, { glow: 1 }), {
+            sh: false,
+            p: [x, 4.4, q.z],
+          });
+          this.prop(
+            0.5,
+            (g) => g.add(s),
+            (t) => ((s.position.y = 4.4 + t * t * 22), (s.rotation.z = 0.4 * sin(t * 20))),
+          );
+        },
+        90 + i * 150,
+      );
     // the cross it all hung from
     const X = new THREE.Group(),
       w = mat(0xb5733c, { shade: 0x5e2f1c });
@@ -783,13 +832,9 @@ export const FIN = {
     this.later(() => {
       if (this.still()) return;
       W.hush(0x04121f, 1, 0x04121f);
-      const D = this.prop(
-        1.05,
-        null,
-        (t) => {
-          if (!this.pr) S.set(0.016, 0.07, 0.12, 0.86 * (1 - ease((t - 0.72) / 0.3)) * ease(t / 0.06));
-        },
-      );
+      const D = this.prop(1.05, null, (t) => {
+        if (!this.pr) S.set(0.016, 0.07, 0.12, 0.86 * (1 - ease((t - 0.72) / 0.3)) * ease(t / 0.06));
+      });
       D.end = 1;
     }, 40);
     this.later(() => {
@@ -835,7 +880,11 @@ export const FIN = {
         g.children.forEach((c) => {
           const { k, i } = c.userData;
           if (k == null) return;
-          c.position.set(q.x + k * (5.6 - i * 0.24 - u * (4.4 - i * 0.42) + 0.1), 3 + 9 * (1 - d), q.z - 1.5 + 0.2 * sin(i * 2 + t * 5));
+          c.position.set(
+            q.x + k * (5.6 - i * 0.24 - u * (4.4 - i * 0.42) + 0.1),
+            3 + 9 * (1 - d),
+            q.z - 1.5 + 0.2 * sin(i * 2 + t * 5),
+          );
           c.rotation.z = -k * 0.06 * sin(t * 6 + i * 0.4);
         });
       },
@@ -843,7 +892,18 @@ export const FIN = {
     for (let i = 0; i < 40; i++)
       this.later(
         () =>
-          this.fx.p(q.x + (random() - 0.5) * 7, 5.5, q.z + 1 + (random() - 0.5) * 3, 0, -0.6, 0, i % 3 ? 0xff5fa8 : 0xffecd2, 0.13, 1.7, 1.1),
+          this.fx.p(
+            q.x + (random() - 0.5) * 7,
+            5.5,
+            q.z + 1 + (random() - 0.5) * 3,
+            0,
+            -0.6,
+            0,
+            i % 3 ? 0xff5fa8 : 0xffecd2,
+            0.13,
+            1.7,
+            1.1,
+          ),
         250 + i * 34,
       );
     this.later(() => this.A.play('clap'), 1250);
@@ -876,12 +936,15 @@ export const FIN = {
           s.position.set(x, 1.5 + 13 * (1 - u) + (u >= 1 ? 0.05 * sin(t * 60) * max(0, 1 - (t - t0 - 0.13) * 5) : 0), z);
         },
       );
-      this.later(() => {
-        this.A.play('blade', { n: i });
-        this.fx.ring(x, z, 0.1, 1.3, 0.3, 0xffffff, 0.2);
-        this.fx.burst(x, 0.1, z, 7, 0, TAU, 3, 0xc21d3a, { up: 4, s: 0.08 });
-        if (i === n - 1) this.world.impact(q.x, q.z, 1.2);
-      }, (t0 + 0.13) * 1000);
+      this.later(
+        () => {
+          this.A.play('blade', { n: i });
+          this.fx.ring(x, z, 0.1, 1.3, 0.3, 0xffffff, 0.2);
+          this.fx.burst(x, 0.1, z, 7, 0, TAU, 3, 0xc21d3a, { up: 4, s: 0.08 });
+          if (i === n - 1) this.world.impact(q.x, q.z, 1.2);
+        },
+        (t0 + 0.13) * 1000,
+      );
     }
   },
   // back in the scabbard, all of it at once, and off down the hill
@@ -919,12 +982,38 @@ export const FIN = {
   },
   other(e, p, q) {
     this.A.play('fin', { k: 'other' });
-    [0, 0.25, 0.5].forEach((t, i) => this.later(() => this.fx.ring(q.x, q.z, 0.5, 4 + i * 2, 0.7, i % 2 ? 0xfff4dc : q.col, 0.4), t * 1000));
+    [0, 0.25, 0.5].forEach((t, i) =>
+      this.later(() => this.fx.ring(q.x, q.z, 0.5, 4 + i * 2, 0.7, i % 2 ? 0xfff4dc : q.col, 0.4), t * 1000),
+    );
     for (let i = 0; i < 24; i++)
-      this.later(() => this.fx.p(q.x + (random() - 0.5) * 5, 4.5, q.z + (random() - 0.5) * 3, 0, -1, 0, i % 2 ? q.col : 0xfff4dc, 0.12, 1.5, 2), i * 40);
+      this.later(
+        () =>
+          this.fx.p(
+            q.x + (random() - 0.5) * 5,
+            4.5,
+            q.z + (random() - 0.5) * 3,
+            0,
+            -1,
+            0,
+            i % 2 ? q.col : 0xfff4dc,
+            0.12,
+            1.5,
+            2,
+          ),
+        i * 40,
+      );
   },
 };
 // which way the picture is cut, for each of them: across the shins, down the middle, at a slant
-Object.entries({ reed: 0.05, toad: 0.62, abbot: -0.5, thread: 1.25, cook: 0.28, puppet: 1.45, lamp: -0.9, moth: 0.95, first: -0.3, pell: -0.2 }).forEach(
-  ([k, a]) => (FIN[k].a = a),
-);
+Object.entries({
+  reed: 0.05,
+  toad: 0.62,
+  abbot: -0.5,
+  thread: 1.25,
+  cook: 0.28,
+  puppet: 1.45,
+  lamp: -0.9,
+  moth: 0.95,
+  first: -0.3,
+  pell: -0.2,
+}).forEach(([k, a]) => (FIN[k].a = a));
