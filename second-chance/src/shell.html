@@ -518,6 +518,9 @@ body.dev-pad .mapcard canvas,body.dev-keys .mapcard canvas{max-height:calc(100vh
 @media (min-width:2400px) and (min-height:1300px){#menu>*:not(.padhint){zoom:1.7}#menu .card{max-height:calc(96vh / 1.7)}body.dev-pad #menu .card,body.dev-keys #menu .card{max-height:calc((100vh - 64px - var(--sb)) / 1.7)}#menu .padhint{zoom:1.6}#dlg{zoom:1.55}#dlgCh{zoom:1.2}#obj,#caseBtn,#pause,#toast,#radio,#bark,#who,#prompt{zoom:1.45}}
 #menu .padcard .sub{font-size:clamp(9px,2.3vh,12px);margin:6px 0 4px}
 body.incine #callout,body.incine #coach,body.incine #toast{visibility:hidden}
+/* a place name that was waiting behind a chapter title never lands on top of a menu opened in the meantime (the
+   court's card at the foot of the screen leaves the middle free, so it is left out) */
+#stage:has(#menu:not(.hide)>:not(.trial):not(.padhint)) :is(#placeCap,#chapter){visibility:hidden}
 #cineName{position:absolute;left:calc(7vw + var(--sl));top:50%;color:var(--paper);opacity:0;text-shadow:0 2px 22px #000,0 0 4px #000;pointer-events:none}
 #cineName span{display:block;font:400 clamp(26px,9vh,54px)/1 var(--sfx);letter-spacing:.06em}
 #cineName small{display:block;margin-top:10px;font:600 clamp(8px,2.2vh,12px) var(--ui);letter-spacing:.5em;opacity:.85}
