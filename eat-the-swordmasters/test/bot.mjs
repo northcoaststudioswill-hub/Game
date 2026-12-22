@@ -290,11 +290,38 @@ const table = (rs, title) => {
   );
   return by;
 };
+if (process.argv[1].endsWith('bot.mjs') && process.argv[3] === '--check') {
+  // the short version for test/all.mjs: everyone finishes, nothing hangs, and being better helps
+  let bad = 0;
+  const D = {};
+  for (const [sk, df] of [
+    ['new', 'tide'],
+    ['new', 'swim'],
+    ['ok', 'swim'],
+    ['good', 'swim'],
+    ['good', 'abyss'],
+  ]) {
+    const rs = Array.from({ length: N * 2 }, (_, i) => run(sk, df, i + 1)),
+      stuck = rs.some((r) => r.log.some((l) => l.stuck)),
+      d = (D[sk + df] = rs.reduce((a, r) => a + r.tries, 0) / rs.length),
+      ok = rs.every((r) => r.done) && !stuck;
+    if (!ok) bad++;
+    console.log(
+      ok ? 'pass' : 'FAIL',
+      `${sk} @ ${df} finishes ${rs.filter((r) => r.done).length}/${rs.length}, ${d.toFixed(1)} deaths a run${stuck ? ', STUCK' : ''}`,
+    );
+  }
+  const ok = D.newswim > D.okswim && D.okswim >= D.goodswim - 0.2 && D.newtide < D.newswim && D.newswim > 0.7 && D.newswim < 3.5;
+  if (!ok) bad++;
+  console.log(ok ? 'pass' : 'FAIL', 'better play does better, a new player dies about 1 to 3 times');
+  process.exit(bad ? 1 : 0);
+}
+// node test/bot.mjs [runs] --check           the short version for test/all.mjs
 // node test/bot.mjs [runs] [blade]            every difficulty, or one blade
 // node test/bot.mjs [runs] seats toad,cook,moth   the same, with those masters in their seats
 // node test/bot.mjs [runs] bonds               every pair of seats, eaten and spared: is every grudge reached and fair?
 // node test/bot.mjs [runs] pell                six hunts in a row, so the hunter can remember
-if (process.argv[1].endsWith('bot.mjs')) {
+else if (process.argv[1].endsWith('bot.mjs')) {
   const what = process.argv[3],
     many = (sk, df, o) => Array.from({ length: N }, (_, i) => run(sk, df, i + 1, o)),
     all = [

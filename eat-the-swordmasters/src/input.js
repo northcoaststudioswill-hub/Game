@@ -5,6 +5,7 @@ export const inp = {
   aim: null,
   atk: false,
   dash: false,
+  dashTo: null, // a direction for the next dash, when it was swiped
   tech: false,
   guardP: false,
   guard: false,
@@ -12,18 +13,144 @@ export const inp = {
   pause: false,
   nav: null,
   ok: false,
+  enter: false,
   back: false,
   any: false,
 };
 export let device = 'kb';
+// ---- what does what. Every action holds a list; the first is the one the game talks about.
+export const DEFAULT = {
+  kb: {
+    up: ['KeyW'],
+    left: ['KeyA'],
+    down: ['KeyS'],
+    right: ['KeyD'],
+    atk: ['Mouse0', 'KeyJ'],
+    guard: ['Mouse2', 'KeyK'],
+    dash: ['Space', 'ShiftLeft', 'KeyL'],
+    tech: ['KeyQ', 'KeyE', 'KeyI', 'Mouse1'],
+    swap: ['KeyR', 'Tab'],
+    pause: ['KeyP'],
+  },
+  pad: { atk: [2, 7], guard: [5, 1, 4], dash: [0], tech: [3], swap: [6, 11], pause: [9] },
+};
+const copy = (o) => JSON.parse(JSON.stringify(o));
+export let binds = copy(DEFAULT);
+// takes whatever was saved, keeps what makes sense, and fills the rest from the defaults
+export function setBinds(b) {
+  binds = copy(DEFAULT);
+  for (const d of ['kb', 'pad'])
+    for (const a in binds[d]) {
+      const L = b && b[d] && b[d][a];
+      if (Array.isArray(L)) {
+        const ok = L.filter((c) =>
+          d === 'kb' ? typeof c === 'string' && c !== 'Escape' : Number.isInteger(c) && c >= 0 && c < 17,
+        );
+        if (ok.length) binds[d][a] = ok;
+      }
+    }
+  relabel();
+}
+// gives an input to an action, first in its list. Whoever had it takes the one it replaces, so nothing is ever left without a key.
+export function rebind(d, act, code) {
+  const B = binds[d],
+    old = B[act][0];
+  if (old === code) return;
+  for (const a in B)
+    if (a !== act && B[a].includes(code)) {
+      B[a] = B[a].filter((c) => c !== code);
+      if (!B[a].length) {
+        B[a] = [old];
+        B[act] = B[act].filter((c) => c !== old);
+      }
+    }
+  B[act] = [code, ...B[act].filter((c) => c !== code)].slice(0, 3);
+  relabel();
+}
+const SAY = {
+    Mouse0: 'Left click',
+    Mouse1: 'Middle click',
+    Mouse2: 'Right click',
+    Space: 'Space',
+    ShiftLeft: 'Shift',
+    ShiftRight: 'Right Shift',
+    ControlLeft: 'Ctrl',
+    AltLeft: 'Alt',
+    Enter: 'Enter',
+    Tab: 'Tab',
+    ArrowUp: 'Up',
+    ArrowDown: 'Down',
+    ArrowLeft: 'Left',
+    ArrowRight: 'Right',
+    Comma: ',',
+    Period: '.',
+    Slash: '/',
+    Semicolon: ';',
+    Quote: "'",
+  },
+  PADS = [
+    'A',
+    'B',
+    'X',
+    'Y',
+    'LB',
+    'RB',
+    'LT',
+    'RT',
+    'View',
+    'Start',
+    'L3',
+    'R3',
+    'D-pad up',
+    'D-pad down',
+    'D-pad left',
+    'D-pad right',
+    'Home',
+  ];
+export const nameOf = (c) =>
+  typeof c === 'number' ? PADS[c] || 'Button ' + c : SAY[c] || c.replace(/^(Key|Digit)/, '').replace('Numpad', 'Num ');
+export const LABEL = {
+  kb: {},
+  pad: {},
+  touch: { move: 'Drag on the left', atk: 'Cut', guard: 'Parry', dash: 'Dash', tech: 'Art', swap: 'the art name' },
+};
+function relabel() {
+  const two = (L) => L.slice(0, 2).map(nameOf).join(' or '),
+    M = binds.kb;
+  const mv = [M.up, M.left, M.down, M.right].map((L) => nameOf(L[0]));
+  LABEL.kb.move = mv.every((s) => s.length === 1) ? mv.join('') : mv.join(', ');
+  LABEL.pad.move = 'Left stick';
+  for (const a of ['atk', 'guard']) LABEL.kb[a] = two(M[a]);
+  for (const a of ['dash', 'tech', 'swap']) LABEL.kb[a] = nameOf(M[a][0]);
+  for (const a in binds.pad) LABEL.pad[a] = a === 'guard' ? two(binds.pad[a]) : nameOf(binds.pad[a][0]);
+}
+relabel();
+// the next key, mouse button or pad button goes to f instead of the game. Escape gives null.
+let grab = null;
+export const capture = (d, f) => {
+  grab = f && { d, f };
+};
+const take = (d, c) => {
+  if (!grab) return false;
+  const g = grab;
+  if (c === null || g.d === d) {
+    grab = null;
+    g.f(c);
+  }
+  return true;
+};
+
 const down = new Set(),
   hold = { guard: false },
-  stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
+  stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 },
+  finger = new Map();
 let mouse = null,
   mouseT = -9,
   padPrev = [],
   onDev = () => {},
-  pnav = 0;
+  pnav = 0,
+  nub = null;
+export const feel = { swipe: true, buzz: true };
 const setDev = (d) => {
   if (d !== device) {
     device = d;
@@ -33,58 +160,68 @@ const setDev = (d) => {
 export const onDevice = (f) => {
   onDev = f;
 };
-const K = {
-  KeyJ: 'atk',
-  KeyK: 'guard',
-  Space: 'dash',
-  ShiftLeft: 'dash',
-  KeyL: 'dash',
-  KeyQ: 'tech',
-  KeyE: 'tech',
-  KeyI: 'tech',
-  KeyR: 'swap',
-  Tab: 'swap',
-  Escape: 'pause',
-  KeyP: 'pause',
+const act = (c) => {
+  for (const a in binds.kb) if (binds.kb[a].includes(c)) return a;
+  return null;
 };
-const press = (a) => {
+const isDown = (a) => binds.kb[a].some((c) => down.has(c));
+const press = (a, to = null) => {
   if (a === 'guard') {
     inp.guardP = true;
     hold.guard = true;
   } else if (a === 'swap') inp.swap = 1;
-  else inp[a] = true;
+  else if (a in inp && a !== 'up' && a !== 'down') {
+    inp[a] = true;
+    if (a === 'dash') inp.dashTo = to;
+  }
 };
+// let go of everything: the window lost focus, the tab was hidden, the screen turned
+export function release() {
+  down.clear();
+  hold.guard = false;
+  finger.clear();
+  stick.id = null;
+  stick.x = stick.y = 0;
+  if (nub) nub.style.opacity = 0;
+  document.querySelectorAll('.tb.on').forEach((b) => b.classList.remove('on'));
+}
+const ARROW = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
 export function init(canvas, game) {
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
-    if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && (game() || e.code !== 'Tab'))
+    if (grab) {
       e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) take('kb', e.code === 'Escape' ? null : e.code);
+      return;
+    }
+    const a = act(e.code);
+    // browser shortcuts stay the browser's
+    if (e.ctrlKey || e.metaKey) return;
+    if (ARROW[e.code] || e.code === 'Space' || (game() && (a || e.code === 'Tab'))) e.preventDefault();
     if (e.repeat) return;
     setDev('kb');
     inp.any = true;
     down.add(e.code);
-    const a = K[e.code];
     if (a) {
       press(a);
-      if (e.code === 'KeyJ') mouseT = -9;
+      if (a === 'atk') mouseT = -9;
     }
-    inp.nav =
-      { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', KeyW: 'u', KeyS: 'd', KeyA: 'l', KeyD: 'r' }[e.code] ||
-      inp.nav;
-    if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ') inp.ok = true;
-    if (e.code === 'Escape') inp.back = true;
+    inp.nav = ARROW[e.code] || { up: 'u', down: 'd', left: 'l', right: 'r' }[a] || inp.nav;
+    if (e.code === 'Space') inp.ok = true;
+    if (e.code === 'Enter') inp.enter = true;
+    if (e.code === 'Escape') inp.pause = inp.back = true;
   });
   addEventListener('keyup', (e) => {
     down.delete(e.code);
-    if (K[e.code] === 'guard') hold.guard = false;
+    if (act(e.code) === 'guard') hold.guard = false;
   });
-  addEventListener('blur', () => {
-    down.clear();
-    hold.guard = false;
-  });
+  addEventListener('blur', release);
+  addEventListener('orientationchange', release);
+  document.addEventListener('visibilitychange', release);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('contextmenu', (e) => {
-    if (game()) e.preventDefault();
+    if (game() || grab) e.preventDefault();
   });
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'mouse') {
@@ -92,6 +229,17 @@ export function init(canvas, game) {
       if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) mouseT = performance.now();
     }
   });
+  addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.pointerType === 'mouse' && grab && grab.d === 'kb') {
+        e.preventDefault();
+        e.stopPropagation();
+        take('kb', 'Mouse' + e.button);
+      }
+    },
+    true,
+  );
   addEventListener('pointerdown', (e) => {
     inp.any = true;
     if (e.pointerType !== 'mouse') {
@@ -102,15 +250,15 @@ export function init(canvas, game) {
     mouse = [e.clientX, e.clientY];
     if (e.target !== canvas) return;
     mouseT = performance.now();
-    if (e.button === 0) press('atk');
-    if (e.button === 2) press('guard');
-    if (e.button === 1) {
-      press('tech');
-      e.preventDefault();
-    }
+    const a = act('Mouse' + e.button);
+    down.add('Mouse' + e.button);
+    if (a) press(a);
+    if (e.button === 1) e.preventDefault();
   });
   addEventListener('pointerup', (e) => {
-    if (e.pointerType === 'mouse' && e.button === 2) hold.guard = false;
+    if (e.pointerType !== 'mouse') return;
+    down.delete('Mouse' + e.button);
+    if (act('Mouse' + e.button) === 'guard') hold.guard = false;
   });
   addEventListener(
     'wheel',
@@ -119,65 +267,141 @@ export function init(canvas, game) {
     },
     { passive: true },
   );
+  touch();
+}
+// The moving thumb can land anywhere on its half and the stick comes to it, then follows if the thumb wanders off.
+// The other half is all button: the four round ones, and the space between them, where a tap cuts and a swipe dashes that way.
+function touch() {
   const T = document.getElementById('touch'),
-    nub = document.getElementById('nub'),
-    pad = document.getElementById('pad');
+    pad = document.getElementById('pad'),
+    free = document.createElement('div');
+  nub = document.getElementById('nub');
+  free.id = 'free';
+  pad.after(free);
+  const seat = () => {
+    nub.style.cssText = `left:${stick.cx}px;top:${stick.cy}px;opacity:1`;
+  };
+  const grabIt = (el, e) => {
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch (_) {}
+    e.preventDefault();
+  };
   pad.addEventListener('pointerdown', (e) => {
+    grabIt(pad, e);
+    // a second finger on this half must not steal the stick from the first
+    if (stick.id !== null) return flick(e);
     stick.id = e.pointerId;
     stick.cx = e.clientX;
     stick.cy = e.clientY;
     stick.x = stick.y = 0;
-    try {
-      pad.setPointerCapture(e.pointerId);
-    } catch (_) {}
-    nub.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;opacity:1`;
-    e.preventDefault();
+    seat();
   });
   pad.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== stick.id) return;
-    let x = (e.clientX - stick.cx) / 46,
-      y = (e.clientY - stick.cy) / 46;
-    const l = Math.hypot(x, y);
-    if (l > 1) {
-      x /= l;
-      y /= l;
+    if (e.pointerId !== stick.id) return flicked(e);
+    const R = 46,
+      dx = e.clientX - stick.cx,
+      dy = e.clientY - stick.cy,
+      l = Math.hypot(dx, dy);
+    if (l > R * 1.35) {
+      const k = 1 - (R * 1.35) / l;
+      stick.cx += dx * k;
+      stick.cy += dy * k;
+      seat();
     }
-    stick.x = x;
-    stick.y = y;
-    nub.firstElementChild.style.transform = `translate(${x * 34}px,${y * 34}px)`;
+    const m = l < 7 ? 0 : Math.min(1, l / R) / (l || 1);
+    stick.x = dx * m;
+    stick.y = dy * m;
+    nub.firstElementChild.style.transform = `translate(${stick.x * 34}px,${stick.y * 34}px)`;
   });
   const up = (e) => {
-    if (e.pointerId === stick.id) {
-      stick.id = null;
-      stick.x = stick.y = 0;
-      nub.style.opacity = 0;
-      nub.firstElementChild.style.transform = '';
-    }
+    if (e.pointerId !== stick.id) return flickEnd(e);
+    stick.id = null;
+    stick.x = stick.y = 0;
+    nub.style.opacity = 0;
+    nub.firstElementChild.style.transform = '';
   };
   pad.addEventListener('pointerup', up);
   pad.addEventListener('pointercancel', up);
-  T.querySelectorAll('[data-a]').forEach((b) => {
+  const flick = (e) => finger.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp, done: !feel.swipe });
+  const flicked = (e) => {
+    const f = finger.get(e.pointerId);
+    if (!f || f.done) return;
+    const dx = e.clientX - f.x,
+      dy = e.clientY - f.y;
+    // goes off the moment it is clearly a swipe, not when the thumb lifts
+    if (Math.hypot(dx, dy) > 24) {
+      f.done = true;
+      if (e.timeStamp - f.t < 260) press('dash', Math.atan2(dx, dy));
+    }
+  };
+  const flickEnd = (e) => {
+    const f = finger.get(e.pointerId);
+    finger.delete(e.pointerId);
+    if (f && !f.done && e.type === 'pointerup' && e.timeStamp - f.t < 450) press('atk');
+  };
+  free.addEventListener('pointerdown', (e) => {
+    grabIt(free, e);
+    flick(e);
+  });
+  free.addEventListener('pointermove', flicked);
+  free.addEventListener('pointerup', flickEnd);
+  free.addEventListener('pointercancel', flickEnd);
+  // round buttons act on the way down, and a thumb may slide from one to the next without lifting
+  const at = new Map(),
+    set = (id, b) => {
+      const o = at.get(id);
+      if (o === b) return;
+      if (o) {
+        o.classList.remove('on');
+        if (o.dataset.a === 'guard') hold.guard = false;
+      }
+      if (b) {
+        at.set(id, b);
+        b.classList.add('on');
+        press(b.dataset.a);
+      } else at.delete(id);
+    };
+  const B = [...T.querySelectorAll('[data-a]')];
+  B.forEach((b) => {
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      b.classList.add('on');
-      press(b.dataset.a);
+      if (b.hasPointerCapture && b.hasPointerCapture(e.pointerId)) b.releasePointerCapture(e.pointerId);
+      set(e.pointerId, b);
     });
-    const u = () => {
-      b.classList.remove('on');
-      if (b.dataset.a === 'guard') hold.guard = false;
-    };
-    b.addEventListener('pointerup', u);
-    b.addEventListener('pointercancel', u);
-    b.addEventListener('pointerleave', u);
   });
+  addEventListener('pointermove', (e) => {
+    if (!at.has(e.pointerId)) return;
+    const h = document.elementFromPoint(e.clientX, e.clientY);
+    if (B.includes(h)) set(e.pointerId, h);
+  });
+  const off = (e) => at.has(e.pointerId) && set(e.pointerId, null);
+  addEventListener('pointerup', off);
+  addEventListener('pointercancel', off);
+}
+// greys out what would do nothing, and says when a cut would be a meal
+let tsK = '';
+export function touchState(dash, art, eat) {
+  const k = `${dash}${art}${eat}`;
+  if (k === tsK || device !== 'touch') return;
+  tsK = k;
+  const f = (id, on) => {
+    const b = document.getElementById(id);
+    b.classList.toggle('dry', !on);
+    b.setAttribute('aria-disabled', String(!on));
+  };
+  f('t-da', dash);
+  f('t-te', art);
+  const c = document.getElementById('t-atk');
+  c.textContent = eat ? 'Eat' : 'Cut';
+  c.classList.toggle('eat', eat);
 }
 export function poll(toWorld) {
   // toWorld(px,py) -> angle from player, or null
-  let x = (down.has('KeyD') || down.has('ArrowRight') ? 1 : 0) - (down.has('KeyA') || down.has('ArrowLeft') ? 1 : 0),
-    z = (down.has('KeyS') || down.has('ArrowDown') ? 1 : 0) - (down.has('KeyW') || down.has('ArrowUp') ? 1 : 0);
+  let x = (isDown('right') || down.has('ArrowRight') ? 1 : 0) - (isDown('left') || down.has('ArrowLeft') ? 1 : 0),
+    z = (isDown('down') || down.has('ArrowDown') ? 1 : 0) - (isDown('up') || down.has('ArrowUp') ? 1 : 0);
   inp.aim = null;
   if (device === 'kb' && mouse && performance.now() - mouseT < 4000) inp.aim = toWorld(mouse[0], mouse[1]);
-  inp.guard = hold.guard;
   const gps = navigator.getGamepads ? navigator.getGamepads() : [];
   let gp = null;
   for (const g of gps)
@@ -188,34 +412,36 @@ export function poll(toWorld) {
   if (gp) {
     const b = gp.buttons.map((q) => q.pressed || q.value > 0.4),
       e = (i) => b[i] && !padPrev[i],
-      dz = (v) => (Math.abs(v) < 0.22 ? 0 : v);
-    const ax = dz(gp.axes[0] || 0),
-      ay = dz(gp.axes[1] || 0),
+      hit = (a) => binds.pad[a].some(e),
+      l = Math.hypot(gp.axes[0] || 0, gp.axes[1] || 0),
+      // one round dead zone, and full speed a little before the rim
+      k = l < 0.2 ? 0 : Math.min(1, (l - 0.2) / 0.7) / l,
+      ax = (gp.axes[0] || 0) * k,
+      ay = (gp.axes[1] || 0) * k,
       rx = gp.axes[2] || 0,
       ry = gp.axes[3] || 0;
+    if (grab && grab.d === 'pad') {
+      const i = b.findIndex((v, j) => v && !padPrev[j]);
+      if (i >= 0) take('pad', i);
+      padPrev = b;
+      return inp;
+    }
     if (ax || ay || b.some(Boolean)) setDev('pad');
     if (device === 'pad') {
       x = ax + (b[15] ? 1 : 0) - (b[14] ? 1 : 0);
       z = ay + (b[13] ? 1 : 0) - (b[12] ? 1 : 0);
       if (Math.hypot(rx, ry) > 0.5) inp.aim = Math.atan2(rx, ry);
-      if (e(2) || e(7)) press('atk');
-      if (e(0)) {
-        press('dash');
-        inp.ok = true;
-      }
-      if (e(5) || e(1) || e(4)) press('guard');
-      hold.guard = b[5] || b[1] || b[4];
-      inp.guard = hold.guard;
-      if (e(3)) press('tech');
-      if (e(6) || e(11)) inp.swap = 1;
-      if (e(9)) press('pause');
+      for (const a in binds.pad) if (hit(a)) press(a);
+      hold.guard = binds.pad.guard.some((i) => b[i]);
+      // menus always answer to the bottom button and the right one, whatever they do in a fight
+      if (e(0)) inp.ok = true;
       if (e(1)) inp.back = true;
       if (b.some((v, i) => v && !padPrev[i])) inp.any = true;
       const now = performance.now();
       if (Math.hypot(x, z) > 0.6) {
         if (now > pnav) {
           inp.nav = Math.abs(x) > Math.abs(z) ? (x > 0 ? 'r' : 'l') : z > 0 ? 'd' : 'u';
-          pnav = now + 260;
+          pnav = now + (pnav ? 170 : 360);
         }
       } else pnav = 0;
     }
@@ -225,25 +451,24 @@ export function poll(toWorld) {
     x = stick.x;
     z = stick.y;
   }
+  inp.guard = hold.guard;
   inp.mx = x;
   inp.mz = z;
   return inp;
 }
+// Menu presses last one frame. Fight presses stay latched until a simulation step reads them: a screen faster than 60 Hz, or a
+// moment of slow motion, draws frames with no step in them, and clearing here used to throw those presses away.
 export function clear() {
-  inp.atk = inp.dash = inp.tech = inp.guardP = inp.pause = inp.ok = inp.back = inp.any = false;
-  inp.swap = 0;
+  inp.pause = inp.ok = inp.enter = inp.back = inp.any = false;
   inp.nav = null;
 }
 export function rumble(s, w, ms) {
-  if (device !== 'pad') return;
+  if (!feel.buzz) return;
   try {
+    if (device === 'touch') return void (navigator.vibrate && navigator.vibrate(Math.min(60, ms * 0.4)));
+    if (device !== 'pad') return;
     for (const g of navigator.getGamepads())
       if (g && g.vibrationActuator)
         g.vibrationActuator.playEffect('dual-rumble', { strongMagnitude: s, weakMagnitude: w, duration: ms }).catch(() => {});
   } catch (e) {}
 }
-export const LABEL = {
-  kb: { move: 'WASD', atk: 'Left click or J', guard: 'Right click or K', dash: 'Space', tech: 'Q', swap: 'R' },
-  pad: { move: 'Left stick', atk: 'X', guard: 'RB or B', dash: 'A', tech: 'Y', swap: 'LT' },
-  touch: { move: 'Drag on the left', atk: 'Cut', guard: 'Parry', dash: 'Dash', tech: 'Art', swap: 'the art name' },
-};

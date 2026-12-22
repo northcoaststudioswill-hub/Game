@@ -1,0 +1,55 @@
+// Makes any saved file safe to use: old ones, half-written ones, ones from a newer copy with things this one has never heard of.
+import { FLOORS, SEATS, MASTERS, TECHS, LESSONS, MUTATIONS, DEEP, DIFFS, BLADES } from './data.js';
+import { ROOMS, DOORS } from './run.js';
+const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null),
+  num = (v, d, a = -1e9, b = 1e9) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d),
+  only = (L, T) => [...new Set((Array.isArray(L) ? L : []).filter((k) => Object.hasOwn(T, k)))],
+  pick = (o, T) => Object.fromEntries(Object.entries(obj(o) || {}).filter(([k, v]) => Object.hasOwn(T, k) && v));
+const MUT = Object.fromEntries([...MUTATIONS, ...DEEP].map((m) => [m.id, 1]));
+// a run in progress, or null when there is nothing left worth continuing
+export function mendRun(r) {
+  if (!obj(r)) return null;
+  r.floor = num(r.floor, 0, 0, FLOORS.length - 1) | 0;
+  r.room = num(r.room, 0, 0, ROOMS) | 0;
+  // the first version had two rooms a floor, no routes and one master to a seat
+  if (r.v !== 2) {
+    r.v = 2;
+    r.door = 'hunt';
+    r.pooled = 0;
+    if (r.floor < 4 && r.room >= 2) r.room = ROOMS;
+  }
+  if (!DIFFS[r.diff]) r.diff = 'swim';
+  if (!Object.hasOwn(DOORS, r.door)) r.door = 'hunt';
+  if (!Array.isArray(r.seats) || r.seats.length !== SEATS.length || r.seats.some((k) => !Object.hasOwn(MASTERS, k)))
+    r.seats = FLOORS.map((f) => f.master);
+  r.eaten = only(r.eaten, MASTERS);
+  r.spared = only(r.spared, MASTERS);
+  r.met = Array.isArray(r.met) ? r.met : [];
+  for (const k of ['deaths', 'time', 'fell', 'picks']) r[k] = num(r[k], 0, 0);
+  if (!Object.hasOwn(BLADES, r.blade)) r.blade = 'drowned';
+  const p = obj(r.p);
+  r.p = p;
+  if (p) {
+    p.max = num(p.max, 100, 1);
+    p.hp = num(p.hp, p.max, 1, p.max);
+    p.meterMax = num(p.meterMax, 3, 1, 9);
+    p.meter = num(p.meter, 1, 0, 9);
+    p.techs = only(p.techs, TECHS);
+    if (!p.techs.includes('cut')) p.techs.unshift('cut');
+    if (!p.techs.includes(p.tech)) p.tech = p.techs[p.techs.length - 1];
+    p.mut = pick(p.mut, MUT);
+    p.lesson = pick(p.lesson, LESSONS);
+    if (!Object.hasOwn(BLADES, p.blade)) p.blade = r.blade;
+    for (const k of ['whet', 'ate', 'arts', 'curse', 'saved']) p[k] = num(p[k], 0, 0);
+  }
+  return r;
+}
+export function mendLedger(l) {
+  l = obj(l) || {};
+  const blades = only(l.blades, BLADES);
+  if (!blades.includes('drowned')) blades.unshift('drowned');
+  const m = {};
+  for (const [k, v] of Object.entries(obj(l.m) || {}))
+    if (obj(v)) m[k] = { ...v, ate: num(v.ate, 0, 0), spared: num(v.spared, 0, 0) };
+  return { ...l, blades, blade: blades.includes(l.blade) ? l.blade : 'drowned', m };
+}

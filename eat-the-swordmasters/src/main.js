@@ -26,12 +26,17 @@ import * as A from './audio.js';
 import * as I from './input.js';
 import { Shore } from './shore.js';
 import { homes } from './shoretalk.js';
+import * as O from './options.js';
+import * as X from './access.js';
+import { mendRun, mendLedger } from './save.js';
+import { warm } from './warm.js';
 const $ = (id) => document.getElementById(id),
   KEY = 'eat-the-swordmasters.v1',
   store = {
     get() {
       try {
-        return JSON.parse(localStorage.getItem(KEY)) || {};
+        const s = JSON.parse(localStorage.getItem(KEY));
+        return s && typeof s === 'object' && !Array.isArray(s) ? s : {};
       } catch (e) {
         return {};
       }
@@ -43,9 +48,8 @@ const $ = (id) => document.getElementById(id),
     },
   };
 const sv = store.get(),
-  opt = { music: 0.6, sfx: 0.8, shake: 1, flash: 1, diff: 'swim', ...(sv.opt || {}) };
-A.vol.music = opt.music;
-A.vol.sfx = opt.sfx;
+  opt = O.clean(sv.opt),
+  still = () => O.still(opt);
 const canvas = $('c'),
   R = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
 R.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -61,6 +65,7 @@ let you = new Squid(scene),
   run = null,
   mode = 'title',
   panel = null,
+  panelT = 0,
   clock = 0,
   slow = 1,
   slowT = 0,
@@ -129,6 +134,7 @@ addEventListener('resize', resize);
 function show(id, first) {
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === id));
   panel = id;
+  panelT = performance.now();
   document.body.dataset.panel = id || '';
   if (id) {
     const b = $(id).querySelector(first || '[data-first]') || $(id).querySelector('button');
@@ -148,10 +154,8 @@ function navUI() {
     n = I.inp.nav;
   if (n) {
     if (a && a.type === 'range' && (n === 'l' || n === 'r')) {
-      if (I.device === 'pad') {
-        a.value = +a.value + (n === 'r' ? 10 : -10);
-        a.dispatchEvent(new Event('input'));
-      }
+      n === 'r' ? a.stepUp() : a.stepDown();
+      a.dispatchEvent(new Event('input'));
     } else {
       if (i < 0) F[0].focus();
       else {
@@ -166,7 +170,11 @@ function navUI() {
             dx = q.x + q.width / 2 - cx,
             dy = q.y + q.height / 2 - cy,
             m = n === 'l' ? -dx : n === 'r' ? dx : n === 'u' ? -dy : dy,
-            o = n === 'l' || n === 'r' ? Math.abs(dy) : Math.abs(dx);
+            // how far apart they are across the way we are going: nothing, if they overlap
+            o =
+              n === 'l' || n === 'r'
+                ? Math.max(0, q.top - r.bottom, r.top - q.bottom) * 4 + Math.abs(dy) * 1.6
+                : Math.max(0, q.left - r.right, r.left - q.right) * 2 + Math.abs(dx) * 0.1;
           if (m < 6) continue;
           const s = m + o * 1.6;
           if (s < bs) {
@@ -181,8 +189,20 @@ function navUI() {
       }
     }
   }
-  if (I.inp.ok && I.device === 'pad' && a && F.includes(a)) a.click();
+  if (I.inp.ok && panel !== 'cards' && a && a.tagName === 'BUTTON' && F.includes(a) && !fresh()) a.click();
 }
+// someone still mashing when a choice appears has not chosen anything
+const fresh = () => ['reward', 'doors', 'choice', 'meet', 'dead', 'cards'].includes(panel) && performance.now() - panelT < 350;
+addEventListener(
+  'click',
+  (e) => {
+    if (e.isTrusted && (mode === 'wipe' || fresh())) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  },
+  true,
+);
 const tx = (el, s) => {
     el.textContent = s;
   },
@@ -226,13 +246,16 @@ function nextCard() {
     stage.beat(cardI);
   }
 }
+let wiping = 0; // a newer change of scene replaces one still on its way
 function wipe(f) {
+  const id = ++wiping;
   const w = $('wipe');
   w.className = 'in';
   mode = 'wipe';
   banT = 0;
   $('ban').classList.remove('on');
   later(() => {
+    if (id !== wiping) return;
     f();
     w.className = 'out';
     later(() => {
@@ -282,7 +305,7 @@ function snap() {
   };
   store.set({ run });
 }
-const led = () => ({ blade: 'drowned', blades: ['drowned'], m: {}, ...(store.get().led || {}) }),
+const led = () => mendLedger(store.get().led),
   setLed = (p) => store.set({ led: { ...led(), ...p } });
 function load() {
   sim = new Sim({ seed: (Math.random() * 1e9) | 0, diff: run.diff });
@@ -299,6 +322,7 @@ function load() {
 }
 function wipeRigs() {
   stage.stop();
+  X.clear();
   endMeet();
   endBond();
   rigs.forEach((r) => r.dispose());
@@ -393,17 +417,11 @@ function begin() {
 const sv2 = () => store.get();
 function cont() {
   A.start();
-  const s = store.get().run;
-  if (!s) return begin();
-  run = s;
+  run = mendRun(store.get().run);
+  if (!run) return begin();
   run.seats = run.seats || FLOORS.map((f) => f.master);
-  if (run.v !== 2) {
-    run.v = 2;
-    run.door = 'hunt';
-    run.pooled = 0;
-    if (run.floor < 4 && run.room >= 2) run.room = ROOMS;
-  }
   load();
+  soften();
   wipeOr(floorIntro);
 }
 // ---------------------------------------------------------------- the shore (shore.js, shoretalk.js)
@@ -476,6 +494,8 @@ function floorIntro() {
   wipeRigs();
   if (run.room === 0 && run.floor < 4) {
     banner(F().name, `Floor ${run.floor + 1} of 5`);
+    A.music(F().id, 0);
+    A.sting('floor');
     run.door = 'hunt';
     run.pooled = 0;
     run.metNow = 0;
@@ -652,7 +672,7 @@ function masterIntro() {
   }
   mode = 'intro';
   cine = { k: 'master', t: 0, e };
-  A.music(F().id, 0);
+  A.music(k, 0);
   A.play('gong');
   tx($('mi-n'), M.name);
   tx($('mi-e'), M.epithet);
@@ -925,14 +945,15 @@ function endIntro() {
   cine = null;
   mode = 'fight';
   show(null);
-  A.music(F().id, 2);
   const M = sim.enemies.find((e) => e.master);
   if (M) M.cool = Math.max(M.cool, 0.8);
+  A.music((M || sim.enemies[0]).k, 2);
 }
 function onClear() {
   const p = sim.p;
   if (tut) return;
-  A.play('win');
+  A.sting('win');
+  O.say('Quiet again.');
   mode = 'wait';
   if (parting) {
     const P = parting;
@@ -1054,7 +1075,7 @@ function onKneel() {
   mode = 'wait';
   slow = 0.25;
   slowT = 0.9;
-  A.music(F().id, 0);
+  A.music(k, 0);
   later(() => {
     cine = { k: 'kneel', e };
     world.hush(HUSH[world.id][0], 1, HUSH[world.id][1]);
@@ -1154,6 +1175,7 @@ function choose(eat) {
   if (eat) {
     run.eaten.push(k);
     A.play('eat');
+    A.sting('eat');
     you.fake = { t: 0, e };
     later(() => {
       A.play('bite');
@@ -1177,7 +1199,7 @@ function choose(eat) {
     }, 700);
   } else {
     run.spared.push(k);
-    A.play('win');
+    A.sting('spare');
     if (k !== 'first') {
       p.lesson[k] = 1;
       if (k === 'abbot') p.max += 40;
@@ -1218,8 +1240,9 @@ function ending(ate) {
   const got = { ...(s.ends || {}), [id]: 1 };
   endId = id;
   store.set({ run: null, ends: got });
-  A.play('gong');
+  A.sting(id);
   wipe(() => {
+    A.music(id === 'school' ? 'shore' : 'tide', 0);
     wipeRigs();
     sim.clearField();
     const T = endText(id, E);
@@ -1264,21 +1287,24 @@ function onDead() {
   slow = 0.3;
   slowT = 1;
   A.music(world.id, 0);
+  A.sting('death');
   later(() => {
     if (mode === 'dead') show('dead');
   }, 1200);
 }
+const soften = () => (sim.mercy = 1 - Math.min(0.45, 0.12 * (run.fell || 0)));
 function retry() {
   if (run.rush && !run.p) snap();
   const p = run.p;
   p.hp = p.max;
   p.saved = 0;
   load();
-  sim.mercy = 1 - Math.min(0.45, 0.12 * (run.fell || 0));
+  soften();
   wipe(startRoom);
 }
 function toTitle() {
   paused = false;
+  A.hush(false);
   tut = null;
   run = null;
   wipe(title);
@@ -1294,7 +1320,8 @@ function title() {
   wipeRigs();
   you.dispose();
   you = new Squid(scene);
-  const s = store.get();
+  const s = { ...store.get() };
+  s.run = mendRun(s.run);
   $('b-cont').hidden = !s.run;
   $('b-rush').hidden = !(s.ends && Object.keys(s.ends).length);
   $('b-lard').hidden = !s.led;
@@ -1410,6 +1437,7 @@ function tutTick() {
   if (T.done() && tut.t > 0.6) tutNext();
   if (!tut) return;
   const L = I.LABEL[I.device];
+  if ($('tip-t').textContent !== TUT[tut.i].t()) O.say(`${TUT[tut.i].t()}. ${L[TUT[tut.i].k]}`);
   tx($('tip-k'), L[TUT[tut.i].k]);
   tx($('tip-t'), TUT[tut.i].t());
   $('tip').classList.add('on');
@@ -1421,6 +1449,7 @@ function banner(a, b) {
   tx($('ban-a'), a);
   tx($('ban-b'), b || '');
   $('ban').style.bottom = sim.enemies.some((e) => e.master) ? '17%' : '';
+  O.say([a, b].filter(Boolean).join('. '));
   $('ban').classList.add('on');
   banT = 2.4;
 }
@@ -1438,7 +1467,7 @@ function proj(x, y, z) {
   return [(_pv.x * 0.5 + 0.5) * innerWidth, (-_pv.y * 0.5 + 0.5) * innerHeight];
 }
 const sh = (v) => {
-  shake = Math.min(1, Math.max(shake, v * opt.shake));
+  shake = still() ? 0 : Math.min(1, Math.max(shake, v * opt.shake));
 };
 // how hard the room feels each thing: ripples, leaning reeds, startled birds
 function jolt(v) {
@@ -1456,6 +1485,7 @@ function onEvent(v) {
   const p = sim.p,
     e = v.e,
     col = e && INKCOL[e.k];
+  A.from((v.x ?? (e ? e.x : p.x)) - focus.x);
   onBond(v);
   switch (v.k) {
     case 'swing': {
@@ -1463,7 +1493,7 @@ function onEvent(v) {
         hv = c.heavy,
         r = c.r * (p.mut.long ? 1.22 : 1),
         bc = { drowned: 0x7de3ff, needle: 0xffd9a0, penance: 0xff9a5c, pair: 0xff9ad0, wick: 0xffd23d }[p.blade];
-      A.play('swing', { n: hv ? 2 : p.combo % 2 });
+      A.play('swing', { n: hv ? 2 : p.combo % 2, w: p.blade });
       you.kick(hv ? 3 : 1.5);
       later(() => {
         if (p.st !== 'atk' && p.st !== 'free') return;
@@ -1489,7 +1519,7 @@ function onEvent(v) {
     }
     case 'hit': {
       const hv = v.how === 'heavy' || v.how === 'tech';
-      A.play(hv ? 'heavy' : 'hit');
+      A.play(hv ? 'heavy' : 'hit', { k: e.k });
       fx.burst(v.x, 1.0, v.z, hv ? 16 : 8, v.a, 1.5, hv ? 10 : 7, col, { spl: 1, s: hv ? 0.15 : 0.1, up: 4 });
       {
         const ro = e.r + 0.15,
@@ -1530,7 +1560,8 @@ function onEvent(v) {
       });
       break;
     case 'parry':
-      A.play('parry');
+      A.play('parry', { n: p.streak });
+      if (p.streak > 2 && p.streak % 5 === 3) A.sting(p.streak > 3 ? 'chain2' : 'chain');
       fx.burst(v.x, 1.1, v.z, 18, v.a, 2.8, 12, 0xffe45c, { s: 0.09, T: 0.35, g: 6 });
       fx.burst(v.x, 1.1, v.z, 8, v.a, 6, 7, 0xffffff, { s: 0.08, T: 0.2, g: 0 });
       fx.star(v.x, 1.2, v.z, 1.35, 0xffc400, 0, 0, cam);
@@ -1558,7 +1589,21 @@ function onEvent(v) {
       break;
     case 'glint': {
       if (!e.atk) break; // cut short in the same step it began
-      A.play(v.red ? 'red' : 'glint');
+      A.play(v.red ? 'red' : 'glint', { x: (v.echo ? e.ex : e.x) - focus.x });
+      X.warn(
+        v.echo
+          ? {
+              get x() {
+                return e.ex;
+              },
+              get z() {
+                return e.ez;
+              },
+            }
+          : e,
+        v.red,
+        sim.glint,
+      );
       const s = e.atk.s,
         q = s.echo ? [e.ex, e.ez] : [e.x, e.z];
       glint(e, v.red, v.echo);
@@ -1572,10 +1617,10 @@ function onEvent(v) {
         c = v.shape;
       if (c && c.t === 'arc') {
         fx.slash(c.x, 1.05, c.z, c.a0, c.r, c.a, s.flip ? -1 : 1, s.red ? 0xff1f3d : col, { w: 1.15, T: 0.3 });
-        A.play('swing', { n: 0 });
+        A.play('swing', { n: 0, k: e.k });
       }
       if (c && c.t === 'line') {
-        A.play('swing', { n: 2 });
+        A.play('swing', { n: 2, k: e.k });
         fx.pierce(c.x, 1, c.z, c.a0, c.len, s.red ? 0xff1f3d : col, Math.min(0.9, c.w * 0.5), 0.26);
         fx.burst(c.x + Math.sin(c.a0) * c.len * 0.8, 1, c.z + Math.cos(c.a0) * c.len * 0.8, 6, c.a0, 0.5, 9, 0xffffff, {
           s: 0.06,
@@ -1615,6 +1660,7 @@ function onEvent(v) {
       break;
     case 'break':
       A.play('break');
+      A.sting('break');
       fx.ring(e.x, e.z, 0.4, 3, 0.4, 0xffffff, 0.5, 0.9);
       fx.burst(e.x, 1.3, e.z, 24, 0, TAU, 9, 0xffe45c, { s: 0.1, up: 5 });
       sh(0.5);
@@ -1633,7 +1679,7 @@ function onEvent(v) {
       I.rumble(1, 1, 140);
       break;
     case 'kill':
-      A.play('kill');
+      A.play('kill', { k: e.k });
       fx.burst(e.x, 1, e.z, 22, v.a, 2.4, 9, col, { spl: 1, s: 0.17, up: 5 });
       fx.splat(e.x, e.z, 0.9, col);
       break;
@@ -1642,12 +1688,13 @@ function onEvent(v) {
       break;
     case 'phase':
       A.play('gong');
+      A.music(e.k, 3);
       fx.ring(e.x, e.z, 0.5, 6, 0.7, INKCOL[e.k], 0.7);
       sh(0.5);
       banner(e.k === 'first' && e.phase === 3 ? 'All of them at once' : 'The second lesson', '');
       break;
     case 'tech':
-      A.play('tech');
+      A.play('tech', { id: v.id });
       if (tut) tut.tech = 1;
       if (v.id === 'abbot') {
         fx.ring(p.x, p.z, 0.4, 5, 0.45, 0x7de3ff, 0.9);
@@ -1778,12 +1825,15 @@ const starG = (() => {
     scene.add(m);
     return { m, t: 9 };
   });
+// with patterned marks a red warning is a different shape as well
+const triG = new THREE.CircleGeometry(0.85, 3, Math.PI / 2);
 let si = 0;
 function glint(e, red, echo) {
   const s = stars[(si = (si + 1) % 5)];
   s.t = 0;
   s.e = e;
   s.echo = echo;
+  s.m.geometry = red && opt.marks ? triG : starG;
   s.m.material.color.set(red ? 0xff1f3d : 0xffffff);
 }
 const self = { x: 0, z: 0, a: 0, t: 0 };
@@ -1797,6 +1847,7 @@ function hud() {
   const on = !!run && ['fight', 'wait', 'dead', 'reward'].includes(mode);
   $('hud').classList.toggle('on', on);
 }
+const danger = () => !!run && mode === 'fight' && sim.p.hp < sim.p.max * 0.3 && sim.p.st !== 'dead';
 function tickHud() {
   const p = sim.p;
   hud();
@@ -1878,7 +1929,13 @@ function tickHud() {
     if (banT <= 0) $('ban').classList.remove('on');
   }
   flashA = Math.max(0, flashA - 0.03);
-  $('ouch').style.opacity = flashA + (run && p.hp < p.max * 0.3 && mode === 'fight' ? 0.22 + 0.08 * Math.sin(clock * 5) : 0);
+  $('ouch').style.opacity = flashA + (danger() ? 0.22 + (still() ? 0 : 0.08) * Math.sin(clock * 5) : 0);
+  A.low(danger());
+  I.touchState(
+    p.dash > 0,
+    p.meter >= 1,
+    sim.enemies.some((e) => e.st === 'broken' && !e.bit && Math.hypot(e.x - p.x, e.z - p.z) < 3.4 + e.r),
+  );
 }
 
 // ---------------------------------------------------------------- frame
@@ -1983,6 +2040,7 @@ function camera(dt) {
   shake = Math.max(0, shake - dt * 2.4);
   const q = shake * shake * 0.9;
   kick.multiplyScalar(Math.exp(-12 * dt));
+  if (still()) kick.set(0, 0, 0);
   cam.position.copy(cp).add(kick);
   cam.position.x += (Math.random() - 0.5) * q;
   cam.position.y += (Math.random() - 0.5) * q;
@@ -2054,6 +2112,7 @@ function field(dt) {
     if (!m) {
       m = fx.ring(r.x, r.z, 0.4, r.max, 9, r.red ? 0xff1f3d : 0xffc400, 0.24, 0.08);
       m.userData.live = 1;
+      m.material.uniforms.uRed.value = r.red ? 1 : 0;
       ringM.set(r, m);
     }
     m.material.uniforms.uR.value = r.R;
@@ -2111,7 +2170,19 @@ function field(dt) {
 const yq = {};
 function draw(dt) {
   const p = sim.p;
-  Object.assign(yq, { x: p.x, z: p.z, a: p.a, st: p.st, t: p.t, combo: p.combo, c: p.c, eatPos: p.eat, flash: 0, y: p.y || 0, low: 0 });
+  Object.assign(yq, {
+    x: p.x,
+    z: p.z,
+    a: p.a,
+    st: p.st,
+    t: p.t,
+    combo: p.combo,
+    c: p.c,
+    eatPos: p.eat,
+    flash: 0,
+    y: p.y || 0,
+    low: 0,
+  });
   if (stage.on) {
     stage.update(dt);
     Object.assign(yq, stage.q);
@@ -2133,6 +2204,7 @@ function draw(dt) {
       p.st !== 'eat' &&
       p.st !== 'cast' &&
       mode === 'fight' &&
+      !still() &&
       Math.floor(clock * 22) % 2 === 0
     ) && !(cine && cine.k === 'master'),
   );
@@ -2312,6 +2384,15 @@ const yq2 = {
     Object.assign(this.o, e, { st: 'idle', atk: null });
   },
 };
+let foot = 0;
+function footfall() {
+  const p = sim.p;
+  if (p.st !== 'free' && p.st !== 'guard') return;
+  if ((foot += Math.hypot(p.vx, p.vz) * DT) > 1.15) {
+    foot = 0;
+    A.play('step', { x: p.x - focus.x });
+  }
+}
 let acc = 0,
   last = 0,
   slowN = 0;
@@ -2339,7 +2420,8 @@ function sims(dt) {
     slowT -= dt;
     if (slowT <= 0) slow = 1;
   }
-  acc += Math.min(dt, 0.1) * slow;
+  acc += Math.min(dt, 0.1) * slow * opt.speed;
+  sim.assist = opt.parry;
   let n = 0;
   while (acc >= DT && n++ < 6) {
     acc -= DT;
@@ -2355,8 +2437,10 @@ function sims(dt) {
     }
     i.swap = 0;
     sim.step(i);
+    X.listen(sim);
+    footfall();
     i.atk = i.dash = i.tech = i.guardP = false;
-    if (run && mode === 'fight') run.time += DT;
+    if (run && mode === 'fight') run.time += DT / opt.speed; // the clock on the wall, so slowing the game does not flatter a record
     const E = sim.ev;
     sim.ev = [];
     for (const v of E) onEvent(v);
@@ -2377,6 +2461,7 @@ function frame(now) {
         px = Math.max(0.8, Math.min(px, devicePixelRatio || 1) * 0.82);
         resize();
         slowN = 0;
+        A.lite(true);
       } else slowN = 60;
     }
   }
@@ -2391,7 +2476,8 @@ function step(dt) {
   if (i.pause && run && mode === 'fight' && !paused) {
     pause();
     i.pause = i.back = i.ok = false;
-  } else if (paused && (i.pause || i.back)) unpause();
+  } else if (paused && panel === 'pause' && (i.pause || i.back)) unpause();
+  if (O.busy()) I.clear();
   if (mode === 'shore') {
     if (panel === 'talk') {
       if (shore.say0.ask) {
@@ -2405,9 +2491,9 @@ function step(dt) {
   }
   if (panel) {
     navUI();
-    if (panel === 'cards' && (i.ok || i.atk || i.dash)) {
-      if (!(I.device === 'kb' && document.activeElement && document.activeElement.id === 'card-b')) nextCard();
-    }
+    // Enter on the button is already a click
+    if (panel === 'cards' && !fresh() && (i.ok || i.atk || i.dash || (i.enter && document.activeElement !== $('card-b'))))
+      nextCard();
     if (panel === 'minfo' && cine && cine.t > 0.5 && i.any) endIntro();
     if (panel === 'opts' && i.back) optBack();
     if ((panel === 'larder' || panel === 'blades') && i.back) menu();
@@ -2416,6 +2502,7 @@ function step(dt) {
   if (mode === 'climb' && (stage.t > stage.d.T || (stage.t > 0.15 && i.any))) wipe(floorIntro);
   if (panel || (mode !== 'fight' && mode !== 'shore')) {
     i.atk = i.dash = i.tech = i.guardP = false;
+    i.swap = 0;
   }
   sims(dt);
   if (!paused) {
@@ -2426,13 +2513,13 @@ function step(dt) {
   world.frame(cam, mode === 'fight' && I.device !== 'touch', [sim.p, ...sim.enemies], focus.x, dt);
   R.render(scene, cam);
   if (++hudT % 2 === 0) tickHud();
+  X.frame(paused ? 0 : dt, sim, proj);
   A.tick();
-  const sw = i.swap;
   I.clear();
-  if (acc < DT) i.swap = sw;
 }
 function pause() {
   paused = true;
+  A.hush(true);
   const p = sim.p;
   $('pz').replaceChildren(
     row({
@@ -2452,6 +2539,7 @@ const row = (m) => {
 };
 function unpause() {
   paused = false;
+  A.hush(false);
   show(null);
 }
 let optFrom = 'title';
@@ -2460,6 +2548,8 @@ function opts() {
   show('opts');
 }
 function optBack() {
+  O.cancelAsk();
+  lastH = '';
   show(optFrom);
 }
 function larder() {
@@ -2533,7 +2623,10 @@ on('b-res', unpause);
 on('b-quit', () => home({ from: 'left' }));
 on('b-retry', retry);
 on('b-dquit', () => home({ from: 'left' }));
-on('b-oback', optBack);
+$('b-oback').onclick = () => {
+  A.play('ok');
+  optBack();
+};
 on('b-end', () => home({ from: 'end', end: endId }));
 on('sm-back', () => show(null));
 on('sm-bl', () =>
@@ -2570,52 +2663,30 @@ document.querySelectorAll('[data-diff]').forEach((b) => {
     A.play('ui');
   };
 });
-[
-  ['o-mus', 'music'],
-  ['o-sfx', 'sfx'],
-  ['o-shk', 'shake'],
-  ['o-fl', 'flash'],
-].forEach(([id, k]) => {
-  $(id).value = opt[k] * 100;
-  $(id).oninput = (e) => {
-    opt[k] = e.target.value / 100;
-    if (k in A.vol) {
-      A.vol[k] = opt[k];
-      A.setVol();
-    }
-    saveOpt();
-  };
-});
+O.mount(opt, saveOpt);
+X.init(opt);
 addEventListener('pointerdown', () => A.start());
 addEventListener('keydown', () => A.start());
 addEventListener('visibilitychange', () => {
+  A.away(document.hidden);
   if (document.hidden && mode === 'fight' && !paused && run) pause();
 });
 self0();
 function self0() {
   resize();
   title();
-  // Draw every effect once out of sight, so nothing compiles mid-fight. The originals are kept for good:
-  // three.js throws a program away with its last material, and would compile it again on the next cut.
-  fx.mark({ t: 'arc', x: 0, z: 0, r: 1, a: 1, a0: 0 }, false, 1, -1).position.y = -60;
-  fx.slash(0, -60, 0, 0, 1, 1, 1, 0xffffff);
-  fx.pierce(0, -60, 0, 0, 1, 0xffffff);
-  fx.ring(0, 0, 0.1, 1, 0.3, 0xffffff, 0.2, -60);
-  fx.star(0, -60, 0, 1, 0xffffff, 0, 1, cam);
-  const keep = [
-    orbM(1),
-    orbM(0),
-    new THREE.Mesh(waveG, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })),
-  ];
-  for (const s of stars) keep.push(s.m.clone());
-  for (const o of keep) {
-    o.position.y = -60;
-    o.visible = true;
-    o.traverse((q) => (q.frustumCulled = false));
-    scene.add(o);
-  }
-  for (const L of [fx.marks, fx.sl, fx.rg, fx.stars]) keep.push(...L.splice(0));
-  later(() => keep.forEach((o) => (o.visible = false)), 200);
+  // draw every effect once out of sight and keep its shader, so nothing compiles mid-fight
+  later(
+    warm(scene, fx, (g) => {
+      for (const t of ['arc', 'line', 'disc']) fx.mark({ t, x: 0, z: 0, r: 1, a: 1, a0: 0, len: 1, w: 1 }, false, 1, -1);
+      fx.slash(0, 0, 0, 0, 1, 1, 1, 0xffffff);
+      fx.ring(0, 0, 0.1, 1, 0.3, 0xffffff, 0.2);
+      fx.star(0, 0, 0, 1, 0xffffff, 0, 1, cam);
+      fx.pierce(0, 0, 0, 0, 1, 0xffffff);
+      g.add(orbM(1), new THREE.Mesh(waveG, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })));
+    }),
+    200,
+  );
   last = performance.now();
   requestAnimationFrame(frame);
 }

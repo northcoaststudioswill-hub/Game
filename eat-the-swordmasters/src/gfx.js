@@ -11,6 +11,7 @@ export const G = {
   uL: { value: V(-0.5, 0.95, 0.42).normalize() },
   uFog: { value: C(0xffffff) },
   uDot: { value: 5 },
+  uSafe: { value: 0 }, // 1: ground marks told apart by pattern and brightness, for people who cannot rely on the hue
   uT: { value: 0 },
   uShCol: { value: C(0x1a1030) },
   uOut: { value: C(0x160c26) },
@@ -301,7 +302,14 @@ export class FX {
     for (let i = 0; i < this.SN; i++) this.sp.setMatrixAt(i, this.m4);
     this.sp.instanceMatrix.needsUpdate = true;
     for (const L of [this.marks, this.sl, this.rg, this.stars]) {
-      L.forEach((m) => this.scene.remove(m));
+      // let go of what was made for them, or every room leaks a few
+      L.forEach((m) => {
+        this.scene.remove(m);
+        m.traverse((o) => {
+          if (o.material) o.material.dispose();
+          if (o.geometry && o.geometry !== QUAD && !SHARED.has(o.geometry)) o.geometry.dispose();
+        });
+      });
       L.length = 0;
     }
   }
@@ -366,11 +374,12 @@ export class FX {
             uF: { value: 0 },
             uC: { value: C(red ? 0xff1f3d : 0xffae00) },
             uRed: { value: red ? 1 : 0 },
+            uSafe: G.uSafe,
           },
           vertexShader: `varying vec2 v;uniform float uS;void main(){v=position.xz*uS;gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x*uS,0.,position.z*uS,1.);}`,
-          fragmentShader: `varying vec2 v;uniform float uK,uA,uR,uW,uLn,uP,uF,uRed;uniform vec3 uC;
+          fragmentShader: `varying vec2 v;uniform float uK,uA,uR,uW,uLn,uP,uF,uRed,uSafe;uniform vec3 uC;
 void main(){float d,r;if(uK<.5){r=length(v)/uR;float an=abs(atan(v.x,v.y));d=max(length(v)-uR,(an-uA)*max(length(v),.3));}else if(uK<1.5){r=v.y/uLn;d=max(abs(v.x)-uW,max(-v.y,v.y-uLn));}else{r=length(v)/uR;d=length(v)-uR;}
-if(d>0.)discard;float e=smoothstep(-.17,-.14,d),k=smoothstep(-.065,-.05,d);float fill=step(r,uP);float st=uRed>.5?step(.5,fract((v.x+v.y)*1.6)):0.;float a=mix(.3+st*.3,.8,fill);a=max(a,max(e,k));vec3 c=mix(uC,vec3(1.),uF);c=mix(c,vec3(.1,.05,.17),k*(1.-uF));gl_FragColor=vec4(c,a*(uP>1.?max(0.,1.-uF*0.)*max(0.,2.-uP):1.));}`,
+if(d>0.)discard;float e=smoothstep(-.17,-.14,d),k=smoothstep(-.065,-.05,d);float fill=step(r,uP);float st=uRed>.5?step(.5,fract((v.x+v.y)*1.6)):0.;float a=mix(.3+st*.3,.8,fill);a=max(a,max(e,k));vec3 c=mix(uC,vec3(1.),uF);if(uSafe>.5){vec2 h=abs(fract(vec2(v.x+v.y,v.x-v.y)*.8)-.5);float x=step(.36,max(h.x,h.y));c=uRed>.5?mix(mix(vec3(.3,.02,.1),vec3(.08,0.,.05),fill),vec3(1.),x):vec3(1.,.95,.62);c=mix(c,vec3(1.),uF);a=uRed>.5?mix(.62,.92,max(fill,x)):mix(.34,.85,fill);a=max(a,max(e,k));}c=mix(c,vec3(.1,.05,.17),k*(1.-uF));gl_FragColor=vec4(c,a*(uP>1.?max(0.,1.-uF*0.)*max(0.,2.-uP):1.));}`,
         }),
       );
     m.position.set(shape.x, 0.035, shape.z);
@@ -490,9 +499,11 @@ if(d>0.)discard;float e=smoothstep(-.17,-.14,d),k=smoothstep(-.065,-.05,d);float
           uW: { value: w },
           uA: { value: 1 },
           uC: { value: C(col) },
+          uRed: { value: 0 },
+          uSafe: G.uSafe,
         },
         vertexShader: `varying vec2 v;uniform float uS;void main(){v=position.xz*uS;gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x*uS,0.,position.z*uS,1.);}`,
-        fragmentShader: `varying vec2 v;uniform float uR,uW,uA;uniform vec3 uC;void main(){float d=abs(length(v)-uR);if(d>uW)discard;gl_FragColor=vec4(uC,uA);}`,
+        fragmentShader: `varying vec2 v;uniform float uR,uW,uA,uRed,uSafe;uniform vec3 uC;void main(){float d=abs(length(v)-uR);if(d>uW)discard;vec3 c=uC;if(uSafe>.5&&uRed>.5)c=step(.5,fract(atan(v.x,v.y)*3.8197))>.5?vec3(1.):vec3(.25,0.,.1);gl_FragColor=vec4(c,uA);}`,
       }),
     );
     m.position.set(x, y, z);
@@ -609,6 +620,7 @@ const BURST = [0, 1, 2].map((v) => {
     s.lineTo(0, -1);
     return new THREE.ShapeGeometry(s);
   })();
+const SHARED = { has: (g) => g === PIERCE || g === CUTG || BURST.includes(g) };
 const PIERCE = (() => {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0.62, 0, 0, 1, -1, 0, 0.62], 3));

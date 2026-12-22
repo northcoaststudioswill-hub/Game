@@ -1,20 +1,11 @@
-// Real input events in real time, then pause, save and continue.
-import { createRequire } from 'module';
-const { chromium } = createRequire('/')('playwright');
-const b = await chromium.launch({
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-  }),
-  U = new URL('../dist/index.html', import.meta.url).href,
-  errs = [],
-  ok = (n, v) => console.log(v ? 'pass' : 'FAIL', n);
-const open = async (o) => {
-  const c = await b.newContext({ viewport: { width: 640, height: 360 }, ...o }),
-    p = await c.newPage();
-  p.on('pageerror', (e) => errs.push(e.stack.slice(0, 300)));
-  await p.goto(U);
-  await p.waitForTimeout(900);
-  return p;
-};
+// Real input events in real time, then pause, save and continue. Then how many presses survive, and how soon, at every screen rate.
+import { launch, open as page, ok, done } from './lib.mjs';
+const b = await launch(),
+  open = async (o) => {
+    const p = await page(b, { still: false, viewport: { width: 480, height: 270 }, ...o });
+    await p.waitForTimeout(300);
+    return p;
+  };
 const probe = (p) =>
     p.evaluate(() => {
       const o = __ets.sim.emit;
@@ -47,20 +38,20 @@ const probe = (p) =>
   await p.keyboard.up('KeyD');
   ok('WASD moves', await p.evaluate((x) => __ets.sim.p.x > x + 0.5, x0));
   await p.keyboard.press('KeyJ');
-  await p.waitForTimeout(700);
+  await p.waitForTimeout(450);
   await p.keyboard.press('KeyK');
-  await p.waitForTimeout(700);
+  await p.waitForTimeout(450);
   await p.keyboard.press('Space');
-  await p.waitForTimeout(700);
+  await p.waitForTimeout(450);
   await p.keyboard.press('KeyQ');
-  await p.waitForTimeout(700);
+  await p.waitForTimeout(450);
   let s = await S(p);
   ok('keyboard cut, parry, dash, art ' + JSON.stringify(s), s.swing && s.guard && s.dash && s.tech);
   await p.mouse.move(320, 40);
   await p.mouse.click(320, 40);
-  await p.waitForTimeout(700);
+  await p.waitForTimeout(450);
   await p.mouse.click(320, 40, { button: 'right' });
-  await p.waitForTimeout(700);
+  await p.waitForTimeout(450);
   const s2 = await S(p);
   ok('mouse cut and parry', s2.swing > s.swing && s2.guard > s.guard);
   await p.keyboard.press('Escape');
@@ -77,7 +68,7 @@ const probe = (p) =>
   ok('continue resumes', await p.evaluate(() => __ets.mode === 'fight' && !!__ets.run));
 }
 {
-  const p = await open({ hasTouch: true, isMobile: true, viewport: { width: 740, height: 360 } });
+  const p = await open({ hasTouch: true, isMobile: true, viewport: { width: 640, height: 320 } });
   await p.evaluate(() => __ets.goto(0, 0));
   await p.waitForTimeout(300);
   await probe(p);
@@ -85,7 +76,7 @@ const probe = (p) =>
   ok('touch controls visible', await p.isVisible('#t-atk'));
   for (const i of ['#t-atk', '#t-gd', '#t-da', '#t-te']) {
     await p.tap(i);
-    await p.waitForTimeout(800);
+    await p.waitForTimeout(500);
   }
   const s = await S(p);
   ok('touch buttons ' + JSON.stringify(s), s.swing && s.guard && s.dash && s.tech);
@@ -139,5 +130,59 @@ const probe = (p) =>
   console.log('script cost per frame, busiest room: ' + r.toFixed(2) + ' ms');
   ok('script cost under 4 ms', r < 4);
 }
-console.log('ERRS', JSON.stringify(errs));
-await b.close();
+
+{
+  const p = await page(b, {});
+  const r = await p.evaluate(() => {
+    const G = __ets,
+      o = {},
+      draw = G.R.render;
+    G.R.render = () => {};
+    for (const hz of [30, 60, 90, 120, 144, 240]) {
+      G.goto(0, 0);
+      G.sim.enemies.forEach((e) => (e.cool = 1e9));
+      let n = 0,
+        wait = 0,
+        t = 0,
+        at = 0;
+      const em = G.sim.emit;
+      G.sim.emit = function (k, d) {
+        if (k === 'guard') {
+          n++;
+          wait = Math.max(wait, t - at);
+        }
+        em.call(this, k, d);
+      };
+      for (let i = 0; i < 40; i++) {
+        // the press lands at a random moment between two frames
+        at = t + Math.random() / hz;
+        key('KeyK');
+        t += 1 / hz;
+        G.step(1 / hz);
+        key('KeyK', 1);
+        for (let j = 0; j < hz * 0.55 + (i % 5); j++) {
+          t += 1 / hz;
+          G.step(1 / hz);
+        }
+      }
+      o[hz] = [n, Math.round(wait * 1000)];
+    }
+    G.R.render = draw;
+    return o;
+  });
+  ok(
+    '40 of 40 parries kept at every screen rate',
+    Object.values(r).every((x) => x[0] === 40),
+    Object.entries(r)
+      .map(([h, x]) => `${h} Hz ${x[0]}`)
+      .join(', '),
+  );
+  ok(
+    'press to rule within a frame and a step',
+    Object.entries(r).every(([h, x]) => x[1] <= 1000 / h + 18),
+    Object.entries(r)
+      .map(([h, x]) => `${h} Hz ${x[1]} ms`)
+      .join(', '),
+  );
+}
+await done(b);
