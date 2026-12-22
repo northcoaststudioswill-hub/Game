@@ -476,6 +476,28 @@ const CHECKS = [
     const sheet = await p.evaluate(() => window.__api.sheet());
     for (const need of ['The man who planted them', 'dropped a device', 'His devices', 'went over the side', 'never fired', 'What the ship did']) if (sheet.indexOf(need) < 0) return 'end screen is missing "' + need + '"';
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['people aboard: scenes, getting someone up, a wrong warden set right, the end screen account', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testBombs': '0' } }); await FLOOD.start(p);
+    await p.waitForFunction(() => window.__people && window.__people.PP().on, null, { timeout: 30000 }).catch(() => {});
+    const cast = await p.evaluate(() => { const G = window.__G(); return { on: window.__people.PP().on, scenes: G.ents.filter((e) => e.state === 'scene' && e.sc).map((e) => e.sc.kind), know: G.ents.filter((e) => !e.family && !e.know).length }; });
+    if (!cast.on) return 'the people section never started'; if (!cast.scenes.length) return 'no one is in a scene tonight'; if (cast.know) return cast.know + ' people have no idea which stair they would use';
+    // someone who has sat down and given up: E is refused, holding F gets them up, and the end screen says so
+    const sit = await p.evaluate(() => { const G = window.__G(), P = window.__people; let e = G.ents.find((x) => x.state === 'scene' && x.sc && x.sc.kind === 'sit' && x.deck !== 'A'); if (!e) { e = G.ents.find((x) => x.state === 'idle' && !x.family && !x.child && !x.leader && !x.warden && x.deck === 'C' && !G.ents.some((c) => c.leader === x.id)); P.scene(e, 'sit'); } G.ents.forEach((c) => { if (c !== e && c.deck === e.deck && Math.hypot(c.x - e.x, c.z - e.z) < 2.5) c.x += 4; }); return { id: e.id, x: e.x, z: e.z, dk: e.deck }; });
+    await FLOOD.tp(p, sit.x + 0.7, sit.z, sit.dk); await wait(p, 700);
+    await p.keyboard.press('e'); await wait(p, 300); if ((await p.evaluate((id) => window.__G().byId[id].state, sit.id)) !== 'scene') return 'someone who has given up followed at the first ask';
+    await p.keyboard.down('f'); await wait(p, 400); await p.evaluate(() => { const G = window.__G(); if (G.calmT > 0) G.calmT = 0.9; }); await p.waitForFunction((id) => window.__G().byId[id].state !== 'scene', sit.id, { timeout: 60000 }).catch(() => {}); await p.keyboard.up('f');
+    const up = await p.evaluate((id) => { const G = window.__G(), e = G.byId[id]; return { st: e.state, calmed: !!G.calmed[id], notes: window.__people.notes().join(' | '), d: +Math.hypot(e.x - G.ezra.x, e.z - G.ezra.z).toFixed(2), label: document.getElementById('holdLabel').textContent }; }, sit.id);
+    if (up.st === 'scene' || !up.calmed) return 'holding F did not get them up ' + JSON.stringify(up); if (!/back on their feet/.test(up.notes)) return 'end screen account does not mention it: ' + up.notes;
+    // a warden sending people to a locked stair: the people near them head for it, and Q sets the warden right
+    const w = await p.evaluate(() => { const G = window.__G(), P = window.__people; window.__api.STAIRS().find((s) => s.id === 'S-3').locked = true;
+      const free = G.ents.filter((x) => x.state === 'idle' && !x.family && !x.child && !x.leader && !x.warden && !x.sc && x.deck === 'C' && !G.ents.some((c) => c.leader === x.id)); const e = free[0], c = free[1]; if (!e || !c) return null;
+      G.ents.forEach((o) => { if (o !== e && o !== c && o.deck === 'C') o.x = Math.max(1, o.x > 40 ? 85 : 3); }); e.x = 40; e.z = 10; c.x = 42; c.z = 10; c.state = 'go'; c.pref = null; e.warden = { wrong: true }; P.scene(e, 'warden', { stair: 'S-3', pointAt: [30, 10], quiet: 0 }); P.tick(); return { id: e.id, c: c.id, pref: c.pref }; });
+    if (!w) return 'no one free to stage a warden'; if (w.pref !== 'S-3') return 'the warden sent no one anywhere (' + w.pref + ')';
+    await FLOOD.tp(p, 40.7, 10, 'C'); await wait(p, 600); await p.keyboard.press('q'); await wait(p, 400);
+    const t = await p.evaluate(([id, c]) => { const G = window.__G(), e = G.byId[id]; return { wrong: e.warden.wrong, stair: e.sc && e.sc.stair, pref: G.byId[c].pref, notes: window.__people.notes().join(' | ') }; }, [w.id, w.c]);
+    if (t.wrong || t.stair === 'S-3' || t.pref === 'S-3') return 'Q did not set the warden right ' + JSON.stringify(t); if (!/until you set them right/.test(t.notes)) return 'end screen account misses the warden: ' + t.notes;
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 

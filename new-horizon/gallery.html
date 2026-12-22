@@ -1371,7 +1371,11 @@ dl.facts dd { margin: 0; }
     rays: null, raysStrength: 0.45,
     paint: 0.65, grain: 0.035, vignette: 0.32, streak: 0.25,
     grade: { lift: [0.012, 0.008, 0.004], gamma: [1, 1, 1], gain: [1.03, 1.0, 0.95], shadows: [0.02, 0.05, 0.07], highlights: [0.07, 0.04, 0.0], sat: 1.06, contrast: 1.06 },
-    ready: false, time: 0
+    ready: false, time: 0,
+    // the sinking's extras (all neutral by default, so other pages look as before):
+    // exposure: a multiplier before the grade (eyes adjusting to the dark, the white of a blast)
+    // under: 0..1 head under water -> wobble, depth murk in underColor, caustics rippling over what you see, shafts from above
+    exposure: 1, under: 0, underColor: [0.07, 0.3, 0.28], caustics: 1, underReach: 0.11
   };
   var rtScene, rtAO, rtAO2, rtA, rtB, rtR, rtS, rtD1, rtD2, quadScene, quadCam, quad, M = {}, w = 0, h = 0;
   var VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -1410,9 +1414,13 @@ dl.facts dd { margin: 0; }
       tex: { value: null }, glow: { value: null }, rays: { value: null }, streak: { value: null }, ao: { value: null }, dofT: { value: null }, tDepth: { value: null }, projInv: { value: new T.Matrix4() },
       texel: { value: new T.Vector2() }, k: { value: 0.8 }, aoK: { value: 0 }, raysK: { value: 0 }, streakK: { value: 0 }, dofK: { value: 0 }, focus: { value: 4 }, range: { value: 6 },
       dbg: { value: 0 }, paint: { value: 0.6 }, grain: { value: 0.03 }, vig: { value: 0.3 }, time: { value: 0 },
+      expo: { value: 1 }, underK: { value: 0 }, causK: { value: 1 }, uwD: { value: 0.11 }, clock: { value: 0 }, uwCol: { value: new T.Vector3() }, camW: { value: new T.Matrix4() },
       lift: { value: new T.Vector3() }, gam: { value: new T.Vector3(1, 1, 1) }, gain: { value: new T.Vector3(1, 1, 1) }, shT: { value: new T.Vector3() }, hiT: { value: new T.Vector3() }, sat: { value: 1 }, con: { value: 1 }
     }, DEPTH + [
       'uniform sampler2D tex, glow, rays, streak, ao, dofT; uniform vec2 texel; uniform float dbg, k, aoK, raysK, streakK, dofK, focus, range, paint, grain, vig, time, sat, con; uniform vec3 lift, gam, gain, shT, hiT; varying vec2 vUv;',
+      'uniform float expo, underK, causK, uwD, clock; uniform vec3 uwCol; uniform mat4 camW;',
+      // caustics: the bright net that light makes on things under moving water
+      'float caus(vec2 p, float t) { p += vec2(sin(p.y * 1.3 + t * 0.7), cos(p.x * 1.1 - t * 0.6)) * 0.55; float a = sin(p.x * 2.6 + t) + sin(p.y * 2.9 - t * 1.2) + sin((p.x + p.y) * 2.1 + t * 0.8) + sin((p.x - p.y) * 1.7 - t * 0.5); return pow(0.5 + 0.5 * sin(a * 1.9), 5.0); }',
       // Kuwahara: pick the calmest of four neighbourhoods -> flat painted strokes that keep edges
       'vec3 kuwahara(vec2 uv) { vec3 m[4]; vec3 s[4]; for (int q = 0; q < 4; q++) { m[q] = vec3(0.0); s[q] = vec3(0.0); }',
       ' for (int j = 0; j <= 2; j++) for (int i = 0; i <= 2; i++) { vec2 o = vec2(float(i), float(j)) * texel;',
@@ -1421,17 +1429,23 @@ dl.facts dd { margin: 0; }
       ' float best = 1e9; vec3 res = vec3(0.0); for (int q = 0; q < 4; q++) { vec3 mm = m[q] / 9.0; vec3 vv = abs(s[q] / 9.0 - mm * mm); float v = vv.r + vv.g + vv.b; if (v < best) { best = v; res = mm; } } return res; }',
       'float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }',
       'void main() {',
-      ' vec3 c = texture2D(tex, vUv).rgb; if (paint > 0.01) c = mix(c, kuwahara(vUv), paint);',
+      ' vec2 uvS = vUv; if (underK > 0.0) uvS += underK * 0.0035 * vec2(sin(vUv.y * 31.0 + clock * 2.3), cos(vUv.x * 27.0 + clock * 1.9));',
+      ' vec3 c = texture2D(tex, uvS).rgb; if (paint > 0.01) c = mix(c, kuwahara(uvS), paint);',
       ' if (aoK > 0.0) c *= mix(1.0, texture2D(ao, vUv).r, aoK);',
       ' if (dofK > 0.0) { float z = -viewPos(vUv).z; float coc = clamp(abs(z - focus) / range, 0.0, 1.0) * dofK; c = mix(c, texture2D(dofT, vUv).rgb, coc); }',
-      ' vec3 g = texture2D(glow, vUv).rgb * k; c = c + g - c * g * 0.5;',
+      ' if (underK > 0.0) { vec3 vp = viewPos(vUv); float z = min(-vp.z, 60.0); float nearK = exp(-z * 0.14);',
+      '  if (causK > 0.0) { vec3 wp = (camW * vec4(vp, 1.0)).xyz; float ca = caus(wp.xz * 0.85 + wp.y * 0.35, clock * 1.6); c += (c * 0.9 + uwCol * 0.25) * ca * causK * underK * nearK; }',
+      '  c = mix(c, uwCol, (1.0 - exp(-z * uwD)) * underK * 0.9);',
+      '  float sh = pow(max(0.0, sin(vUv.x * 8.0 + vUv.y * 1.6 + sin(clock * 0.35) * 2.0)), 8.0) + 0.6 * pow(max(0.0, sin(vUv.x * 13.0 - vUv.y * 1.1 - clock * 0.22)), 10.0); c += uwCol * sh * smoothstep(0.15, 1.0, vUv.y) * 0.5 * underK; }',
+      ' c *= expo;',
+      ' vec3 g = texture2D(glow, vUv).rgb * k; c = c + g - min(c, vec3(1.0)) * min(g, vec3(1.0)) * 0.5;', // (clamped: a blast's white-hot core used to go negative here and punch a black hole)
       ' if (raysK > 0.0) c += texture2D(rays, vUv).rgb * raysK;',
       ' if (streakK > 0.0) c += texture2D(streak, vUv).rgb * vec3(0.75, 0.85, 1.1) * streakK;',
       // grade: split toning by luminance, lift / gamma / gain, contrast around mid grey, saturation
       ' float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c += shT * (1.0 - smoothstep(0.0, 0.45, l)) + hiT * smoothstep(0.35, 1.0, l);',
       ' c = pow(max(c * gain + lift * (1.0 - c), 0.0), 1.0 / gam); c = (c - 0.18) * con + 0.18; l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, sat), 0.0);',
       ' vec2 vc = vUv - 0.5; c *= 1.0 - vig * smoothstep(0.25, 0.95, dot(vc, vc) * 2.2);',
-      ' c += (hash(vUv * 1024.0 + time) - 0.5) * grain;',
+      ' c += (hash(vUv * 1024.0 + time) - 0.5) * grain * (0.12 + 0.88 * smoothstep(0.0, 0.22, dot(c, vec3(0.2126, 0.7152, 0.0722))));', // grain rides the light: in the dark it showed as blue speckle
       ' if (dbg > 0.5 && dbg < 1.5) c = texture2D(ao, vUv).rrr; if (dbg > 1.5 && dbg < 2.5) c = vec3(fract(-viewPos(vUv).z / 4.0)); if (dbg > 2.5) c = texture2D(rays, vUv).rgb * 4.0;',
       ' gl_FragColor = vec4(c, 1.0);',
       '#include <encodings_fragment>',
@@ -1475,6 +1489,7 @@ dl.facts dd { margin: 0; }
     if (dofOn) { M.copy.uniforms.tex.value = rtScene.texture; pass(renderer, M.copy, rtD1); blur(renderer, rtD1, rtD2, 1.2, 1.2, 2); }
     C.tex.value = rtScene.texture; C.glow.value = rtA.texture; C.rays.value = rtR.texture; C.streak.value = rtS.texture; C.ao.value = rtAO.texture; C.dofT.value = rtD1.texture; C.tDepth.value = D;
     C.texel.value.set(1 / w, 1 / h); C.k.value = P.strength; C.aoK.value = aoOn ? P.ao.strength : 0; C.raysK.value = rk; C.streakK.value = P.streak; C.dofK.value = dofOn ? P.dof.amount : 0; C.focus.value = P.dof.focus; C.range.value = P.dof.range;
+    C.expo.value = P.exposure; C.underK.value = P.under; C.causK.value = P.caustics; C.uwD.value = P.underReach; C.uwCol.value.fromArray(P.underColor); C.camW.value.copy(camera.matrixWorld); C.clock.value = (typeof performance !== 'undefined' ? performance.now() / 1000 : 0) % 1000;
     C.dbg.value = P.debug || 0; C.paint.value = P.paint; C.grain.value = P.grain; C.vig.value = P.vignette; C.time.value = P.time;
     var g = P.grade; C.lift.value.fromArray(g.lift); C.gam.value.fromArray(g.gamma); C.gain.value.fromArray(g.gain); C.shT.value.fromArray(g.shadows); C.hiT.value.fromArray(g.highlights); C.sat.value = g.sat; C.con.value = g.contrast;
     pass(renderer, M.comp, null);
@@ -2524,6 +2539,365 @@ dl.facts dd { margin: 0; }
   A.begin = function (m) { m.curlL = m.curlR = null; m.shout = 0; if (m.head) { m.head.rotation.x = 0; m.head.rotation.z = 0; m.head.rotation.y = m._lookY || 0; } };
   A.end = function (m) { var n = m.N; if (!n || !root.NH_RIG) return; if (m.curlL != null) root.NH_RIG.curl(n, 'L', m.curlL); if (m.curlR != null) root.NH_RIG.curl(n, 'R', m.curlR); };
 
+  /* =====================================================================================================
+     BODY ACTIONS: procedural animation authored on the joint rig, for the things there is no motion capture for.
+       swim (tread, head-up crawl, breaststroke under water, one-arm tow)   wade (ankle, knee, waist, chest)
+       carry (child on the hip, a person over the shoulder, a prop in both hands)   push / drag   pickup   throw
+       ladder   treads (feet on the steps of a stair)   stairwalk   vault   brace   skid
+     Feet and hands are placed with two-bone IK, so a planted foot stays where it was put and a hand stays on a rung.
+     NH_ANIM.body(m, req, dt, t)   blended: call every frame with req = { kind, ...params } or null. It eases in over
+                                   the pose the rig already has, cross-fades between actions, and returns its weight
+                                   (the page hands the body back to motion capture when that is 0).
+     NH_ANIM.act(m, kind, o, dt, t) one action at full weight, no blending (cutscene rigs, other pages).
+     NH_ANIM.treads(m, o)           legs only: feet on stair treads, on top of whatever pose the rig has.
+     Any figure from NH_PEOPLE.make with a joint rig can use them: passengers swim with the same code as Ezra.
+     ===================================================================================================== */
+  var BODY = ['pelvis', 'spine1', 'spine2', 'spine3', 'spine4', 'neck', 'head'];
+  ['clavicle', 'scapula', 'shoulder', 'elbow', 'forearm', 'wrist', 'hip', 'knee', 'ankle', 'foot'].forEach(function (n) { BODY.push(n + 'L', n + 'R'); });
+  var SD = [['L', -1], ['R', 1]], TAU = Math.PI * 2;
+  var bv1, bv2, bv3, bv4, bv5, bq1, bq2, bq3, bm1, bm2, bX, be1;
+  if (T) { bv1 = new T.Vector3(); bv2 = new T.Vector3(); bv3 = new T.Vector3(); bv4 = new T.Vector3(); bv5 = new T.Vector3(); bq1 = new T.Quaternion(); bq2 = new T.Quaternion(); bq3 = new T.Quaternion(); bm1 = new T.Matrix4(); bm2 = new T.Matrix4(); bX = new T.Vector3(1, 0, 0); be1 = new T.Euler(); }
+  function lerp(a, b, k) { return a + (b - a) * k; }
+  function frac(x) { return x - Math.floor(x); }
+  function ease(cur, to, k) { return cur + (to - cur) * Math.min(1, k); }
+  function dims(m) {
+    if (m._dim) return m._dim; var r = m.rest, d = {};
+    d.hipY = r.pelvis.y + r.pelvisSideL.y + r.hipL.y; d.hipX = Math.abs(r.pelvisSideL.x + r.hipL.x); d.l1 = r.kneeL.length(); d.l2 = r.ankleL.length(); d.leg = d.l1 + d.l2; d.ankle = d.hipY - d.leg;
+    d.shY = r.pelvis.y + r.spine1.y + r.spine2.y + r.spine3.y + r.spine4.y + r.clavicleL.y + r.scapulaL.y + r.shoulderL.y; d.shX = Math.abs(r.clavicleL.x + r.scapulaL.x + r.shoulderL.x);
+    d.neckY = r.pelvis.y + r.spine1.y + r.spine2.y + r.spine3.y + r.spine4.y + r.neck.y; d.legV = r.ankleL.clone(); d.armV = r.forearmL.clone().add(r.wristL); d.arm = r.elbowL.length() + d.armV.length();
+    return m._dim = d;
+  }
+  function reset(m) { var n = m.N; for (var i = 0; i < BODY.length; i++) n[BODY[i]].rotation.set(0, 0, 0); n.pelvis.position.copy(m.rest.pelvis); }
+  function spineSet(n, x, y, z) { for (var i = 1; i <= 4; i++) n['spine' + i].rotation.set(x / 4, (y || 0) / 4, (z || 0) / 4); }
+  // piecewise-smooth keyframes: keys = [[p, v0, v1, ...], ...] sorted by p; returns the values at p
+  var KOUT = [];
+  function kf(keys, p) {
+    var i = 0; while (i < keys.length - 2 && p > keys[i + 1][0]) i++;
+    var a = keys[i], b = keys[i + 1], u = sm((p - a[0]) / Math.max(1e-6, b[0] - a[0]));
+    for (var j = 1; j < a.length; j++) KOUT[j - 1] = a[j] + (b[j] - a[j]) * u; return KOUT;
+  }
+  // ---- pose buffers: capture the rig, pose something, mix back by a weight
+  function buf() { return { q: BODY.map(function () { return new T.Quaternion(); }), p: new T.Vector3() }; }
+  function cap(m, b) { var n = m.N; for (var i = 0; i < BODY.length; i++) b.q[i].copy(n[BODY[i]].quaternion); b.p.copy(n.pelvis.position); }
+  function mix(m, b, w) { if (w >= 0.999) return; var n = m.N; for (var i = 0; i < BODY.length; i++) { var j = n[BODY[i]]; bq1.copy(j.quaternion); j.quaternion.copy(b.q[i]).slerp(bq1, w); } bv1.copy(n.pelvis.position); n.pelvis.position.copy(b.p).lerp(bv1, w); }
+  var LB = null, LBi = 0;
+  function layer(m, w, fn) { if (w <= 0.001) return; if (w >= 0.999) { fn(); return; } LB = LB || [buf(), buf(), buf()]; var b = LB[LBi++ % 3]; cap(m, b); fn(); mix(m, b, w); LBi--; }
+  // ---- two-bone IK. p is a point in the space of `space` (m.fig: the figure's own frame, facing +z; m.root: the
+  // figure's spot on the deck, not turned; m.root.parent: the deck). pole is a direction in the figure's frame.
+  function toPar(j, p, space, out) { j.parent.updateWorldMatrix(true, false); out.copy(p).applyMatrix4(space.matrixWorld); return j.parent.worldToLocal(out); }
+  function ik2(m, r, mid, v2, p, space, pole, sgn) {
+    var d = toPar(r, p, space, bv1).sub(r.position), v1 = mid.position, l1 = v1.length(), l2 = v2.length();
+    var D = cl(d.length(), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-4), beta = Math.acos(cl((D * D - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1));
+    mid.rotation.set(sgn * beta, 0, 0);
+    var a = bv2.copy(v2).applyAxisAngle(bX, sgn * beta).add(v1).normalize();
+    // pole into the parent's frame
+    m.fig.getWorldQuaternion(bq1); r.parent.getWorldQuaternion(bq2); var pl = bv3.copy(pole).applyQuaternion(bq1).applyQuaternion(bq2.invert());
+    if (d.lengthSq() < 1e-10) return; d.normalize();
+    var xt = bv4; if (sgn > 0) xt.crossVectors(pl, d); else xt.crossVectors(d, pl); if (xt.lengthSq() < 1e-8) xt.set(1, 0, 0); xt.normalize();
+    var yt = bv5.copy(d).negate(), zt = bv3.crossVectors(xt, yt); bm1.makeBasis(xt, yt, zt);
+    var ys = bv1.copy(a).negate(), zs = bv4.crossVectors(bX, ys).normalize(), xs = bv5.crossVectors(ys, zs); bm2.makeBasis(xs, ys, zs).transpose();
+    r.quaternion.setFromRotationMatrix(bm1.multiply(bm2));
+  }
+  var POLE_K = T ? new T.Vector3() : null, POLE_E = T ? new T.Vector3() : null, TGT = T ? new T.Vector3() : null;
+  function legIK(m, S, s, x, y, z, space, pitch, yaw, px, py, pz) {
+    var n = m.N, D = dims(m); POLE_K.set(px == null ? s * 0.12 : px, py || 0, pz == null ? 1 : pz); TGT.set(x, y, z);
+    ik2(m, n['hip' + S], n['knee' + S], D.legV, TGT, space || m.fig, POLE_K, 1);
+    // foot level with the figure's own floor, plus a pitch (toe down > 0) and a turn-out
+    var kn = n['knee' + S]; kn.getWorldQuaternion(bq1); m.fig.getWorldQuaternion(bq2); be1.set(pitch || 0, yaw == null ? s * 0.12 : yaw, 0);
+    n['ankle' + S].quaternion.copy(bq1.invert()).multiply(bq2).multiply(bq3.setFromEuler(be1)); n['foot' + S].rotation.set(Math.min(0, -(pitch || 0)) * 0.6, 0, 0);
+  }
+  function armIK(m, S, s, x, y, z, space, px, py, pz) {
+    var n = m.N, D = dims(m); POLE_E.set(px == null ? s * 0.5 : px, py == null ? -0.4 : py, pz == null ? -1 : pz); TGT.set(x, y, z);
+    n['clavicle' + S].rotation.set(0, 0, 0); n['scapula' + S].rotation.set(0, 0, 0); n['forearm' + S].rotation.set(0, 0, 0);
+    ik2(m, n['shoulder' + S], n['elbow' + S], D.armV, TGT, space || m.fig, POLE_E, -1);
+  }
+  // pelvis height so both feet can be reached with the knees a little soft
+  function pelvisFit(m, s, D, fx, fy, fz, drop, dt) {
+    var n = m.N, px = n.pelvis.position.x - m.rest.pelvis.x, pz = n.pelvis.position.z - m.rest.pelvis.z, h = D.hipY - (drop || 0), L = D.leg * 0.995;
+    for (var i = 0; i < 2; i++) { var hx = fx[i] - ((i ? 1 : -1) * D.hipX + px), hz = fz[i] - pz; h = Math.min(h, fy[i] + 0.035 * cl(Math.hypot(hx, hz) / 0.3, 0, 1) + Math.sqrt(Math.max(0.02, L * L - hx * hx - hz * hz))); } // a far foot is up on its toe or heel
+    h = Math.max(D.hipY * 0.45, h); s.py = s.py == null ? h : ease(s.py, h, (dt || 0.016) * 18);
+    n.pelvis.position.y = m.rest.pelvis.y + (s.py - D.hipY);
+  }
+  // ---- a walking cycle from IK: the planted foot travels back at exactly the ground speed, so it does not slide.
+  // o: vx, vz (the figure's own velocity in its frame, world units/s), stride, lift, width, duty, drop, slope
+  var GFX = [0, 0], GFY = [0, 0], GFZ = [0, 0], GFP = [0, 0];
+  function gait(m, s, o, dt) {
+    var D = dims(m), sc = m.fig.scale.y || 1, vx = (o.vx || 0) / sc, vz = (o.vz || 0) / sc, sp = Math.hypot(vx, vz);
+    var stride = (o.stride || cl(0.55 + 0.3 * sp, 0.6, 1.15)) * (o.strideK || 1), duty = o.duty || 0.6, moving = sp > 0.12;
+    if (s.gph == null) { s.gph = seed(m); s.mv = 0; s.dx = 0; s.dz = 1; }
+    s.mv = ease(s.mv, moving ? 1 : 0, dt * (moving ? 9 : 5));
+    if (sp > 0.05) { s.dx = ease(s.dx, vx / sp, dt * 12); s.dz = ease(s.dz, vz / sp, dt * 12); }
+    if (moving) s.gph += dt * sp / stride; else { var near = Math.round(s.gph * 2) / 2 + 0.3; s.gph = ease(s.gph, near, dt * 4); } // stopping: settle with both feet down
+    var stepLen = stride * duty * s.mv, w = o.width || 0.085, lift = (o.lift == null ? 0.07 : o.lift), slope = cl(o.slope || 0, -0.9, 0.9);
+    for (var i = 0; i < 2; i++) {
+      var u = frac(s.gph + (i ? 0.5 : 0)), al, up = 0, pitch = 0;
+      if (u < duty) { var g = u / duty; al = (0.5 - g) * stepLen; pitch = (g < 0.12 ? -0.22 * (1 - g / 0.12) : g > 0.8 ? 0.45 * (g - 0.8) / 0.2 : 0) * s.mv; }
+      else { var g2 = (u - duty) / (1 - duty); al = (-0.5 + sm(g2)) * stepLen; up = Math.sin(Math.PI * g2) * lift * s.mv; pitch = (0.45 * (1 - g2) - 0.3 * g2) * Math.sin(Math.PI * Math.min(1, g2 * 1.3 + 0.1)) * s.mv; }
+      GFX[i] = (i ? 1 : -1) * w + s.dx * al; GFZ[i] = s.dz * al + (o.z0 || 0); GFY[i] = D.ankle + up + slope * al * (s.dz >= 0 ? 1 : -1) + (o.footY || 0); GFP[i] = pitch;
+    }
+    var n = m.N, sway = Math.cos(TAU * s.gph) * (o.sway == null ? 0.018 : o.sway) * s.mv; n.pelvis.position.x = m.rest.pelvis.x + sway;
+    pelvisFit(m, s, D, GFX, GFY, GFZ, (o.drop || 0) + Math.abs(Math.sin(TAU * s.gph)) * 0.012 * s.mv, dt);
+    legIK(m, 'L', -1, GFX[0], GFY[0], GFZ[0], m.fig, GFP[0]); legIK(m, 'R', 1, GFX[1], GFY[1], GFZ[1], m.fig, GFP[1]);
+    return s.gph;
+  }
+  function stepf(x) { var f = Math.floor(x); return f + sm((x - f) / 0.45); }
+  function stepArc(x) { var r = frac(x); return r < 0.45 ? Math.sin(Math.PI * r / 0.45) : 0; }
+
+  var POSE = {};
+  // ---------- swimming. o: speed (world units/s), under (true below the surface), surf (water surface above the
+  // figure's origin, world units), tow (one arm holds someone), phase (optional stroke phase in cycles)
+  POSE.swim = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, surf = (o.surf == null ? 0.8 : o.surf) / sc, sp = o.speed || 0;
+    if (s.ph == null) { s.ph = seed(m) * 3; s.mv = sp > 0.5 ? 1 : 0; s.un = o.under ? 1 : 0; }
+    s.mv = ease(s.mv, cl((sp - 0.2) / 0.6, 0, 1), dt * 3.2); s.un = ease(s.un, o.under ? 1 : 0, dt * 2.2);
+    if (o.phase != null) s.ph = o.phase; else s.ph += dt * lerp(0.6, 0.82, cl(sp / 1.6, 0, 1)) * (0.4 + 0.6 * s.mv);
+    var ph = s.ph, tt = t + seed(m) * 9;
+    reset(m);
+    // treading water: upright, chin at the surface, hands sculling, legs turning like an egg beater
+    var a = tt * 3.3, b = tt * 4.3;
+    n.pelvis.rotation.set(0.14 + 0.04 * Math.sin(tt * 1.7), 0.1 * Math.sin(tt * 0.9), 0); n.pelvis.position.y = surf - (D.neckY - m.rest.pelvis.y) + 0.015 + 0.02 * Math.sin(tt * 2.1);
+    spineSet(n, -0.1, 0, 0); n.neck.rotation.x = -0.18; n.head.rotation.set(-0.22 + Math.sin(tt * 1.3) * 0.04, Math.sin(tt * 0.6) * 0.3, 0);
+    SD.forEach(function (sd) {
+      var S = sd[0], sg = sd[1], bb = b + (sg > 0 ? 0 : Math.PI);
+      n['shoulder' + S].rotation.set(-0.38 + 0.12 * Math.cos(a), sg * 0.3 * Math.sin(a), sg * (1.18 + 0.2 * Math.sin(a))); n['elbow' + S].rotation.x = -0.6 - 0.28 * Math.cos(a); n['wrist' + S].rotation.set(0.2, 0, sg * 0.3 * Math.cos(a));
+      n['hip' + S].rotation.set(-0.75 + 0.3 * Math.sin(bb), 0, sg * (0.38 + 0.14 * Math.cos(bb))); n['knee' + S].rotation.x = 1.3 + 0.45 * Math.cos(bb); n['ankle' + S].rotation.x = 0.3; n['foot' + S].rotation.x = 0.2;
+    });
+    // head-up front crawl on the surface: reach, catch, pull under the body, elbow-high recovery; the body rolls
+    layer(m, s.mv * (1 - s.un), function () {
+      reset(m); var pR = frac(ph), roll = 0.36 * Math.cos(TAU * (pR - 0.775));
+      n.pelvis.rotation.set(1.36, roll, 0); n.pelvis.position.y = surf - 0.1 + 0.012 * Math.sin(TAU * ph * 2);
+      spineSet(n, -0.2, roll * 0.5, 0); n.neck.rotation.set(-0.55, -roll * 0.6, 0); n.head.rotation.set(-0.5, -roll * 0.5, 0);
+      SD.forEach(function (sd) {
+        var S = sd[0], sg = sd[1], p = frac(ph + (sg > 0 ? 0 : 0.5)), u, sh = n['shoulder' + S], kk = TAU * 3 * ph + (sg > 0 ? 0 : Math.PI);
+        if (o.tow && sg > 0) { sh.rotation.set(0.45, 0, 0.35); n['elbow' + S].rotation.x = -0.5; m.curlR = 0.9; }
+        else if (p < 0.55) { u = p / 0.55; sh.rotation.set(-2.85 + 2.85 * Math.pow(u, 1.25), 0, sg * (0.1 + 0.12 * Math.sin(Math.PI * u))); n['elbow' + S].rotation.x = -(0.2 + 0.9 * Math.sin(Math.PI * u)); n['wrist' + S].rotation.x = 0.25; }
+        else { u = (p - 0.55) / 0.45; sh.rotation.set(-2.85 * sm(u), 0, sg * (0.1 + 1.75 * Math.pow(Math.sin(Math.PI * u), 0.8))); n['elbow' + S].rotation.x = -(0.25 + 1.15 * Math.sin(Math.PI * u)); n['wrist' + S].rotation.x = -0.2; }
+        n['hip' + S].rotation.set(0.12 + 0.26 * Math.sin(kk), 0, sg * 0.04); n['knee' + S].rotation.x = 0.12 + 0.32 * Math.max(0, -Math.cos(kk)); n['ankle' + S].rotation.x = 0.65; n['foot' + S].rotation.x = 0.3;
+      });
+    });
+    // under water, holding still: hanging in the water, hands sculling wide, legs trailing
+    var floor = (o.floor == null ? -0.2 : o.floor) / sc, deep = Math.max(floor + 0.34, surf - 0.42);
+    layer(m, s.un, function () {
+      reset(m); var sl = tt * 1.9;
+      n.pelvis.rotation.set(1.02 + 0.05 * Math.sin(tt * 1.1), 0.06 * Math.sin(tt * 0.8), 0); n.pelvis.position.y = deep + 0.03 + 0.02 * Math.sin(tt * 1.4);
+      spineSet(n, -0.2, 0, 0); n.neck.rotation.x = -0.3; n.head.rotation.set(-0.3, Math.sin(tt * 0.5) * 0.35, 0);
+      SD.forEach(function (sd) {
+        var S = sd[0], sg = sd[1], lb = tt * 2.2 + (sg > 0 ? 0 : Math.PI);
+        n['shoulder' + S].rotation.set(-1.25 + 0.15 * Math.cos(sl), 0, sg * (0.85 + 0.3 * Math.sin(sl))); n['elbow' + S].rotation.x = -0.55 - 0.25 * Math.cos(sl); n['wrist' + S].rotation.set(0.25, 0, sg * 0.35 * Math.cos(sl));
+        n['hip' + S].rotation.set(0.05 + 0.22 * Math.sin(lb), 0, sg * 0.12); n['knee' + S].rotation.x = 0.45 + 0.3 * Math.cos(lb); n['ankle' + S].rotation.x = 0.55; n['foot' + S].rotation.x = 0.3;
+      });
+    });
+    // under water, moving: breaststroke. Pull, fold, frog kick, glide.
+    layer(m, s.un * s.mv, function () {
+      reset(m); var p = frac(ph * 0.8), glide = p > 0.66 ? 1 : 0;
+      n.pelvis.rotation.set(1.42 + 0.08 * Math.sin(TAU * p) - cl((o.vy || 0) * 0.5, -0.5, 0.5), 0, 0); n.pelvis.position.y = deep - 0.03 * glide;
+      var hd = p < 0.3 ? Math.sin(Math.PI * p / 0.3) : 0; spineSet(n, -0.12 - 0.1 * hd, 0, 0); n.neck.rotation.x = -0.4 - 0.1 * hd; n.head.rotation.x = -0.38;
+      var ar = kf(BR_ARM, p), ax = ar[0], az = ar[1], ae = ar[2], lg = kf(BR_LEG, p), lx = lg[0], lz = lg[1], lk = lg[2], la = lg[3];
+      SD.forEach(function (sd) {
+        var S = sd[0], sg = sd[1];
+        if (o.tow && sg > 0) { n.shoulderR.rotation.set(0.45, 0, 0.35); n.elbowR.rotation.x = -0.5; m.curlR = 0.9; }
+        else { n['shoulder' + S].rotation.set(ax, 0, sg * az); n['elbow' + S].rotation.x = ae; n['wrist' + S].rotation.x = 0.15; }
+        n['hip' + S].rotation.set(lx, 0, sg * lz); n['knee' + S].rotation.x = lk; n['ankle' + S].rotation.x = la; n['foot' + S].rotation.x = la > 0 ? 0.3 : 0;
+      });
+    });
+    if (m.curlL == null) m.curlL = 0.12; if (m.curlR == null) m.curlR = 0.12;
+  };
+  var BR_ARM = [[0, -2.95, 0.08, -0.05], [0.3, -1.5, 1.15, -1.0], [0.46, -0.95, 0.22, -2.2], [0.64, -2.95, 0.08, -0.05], [1, -2.95, 0.08, -0.05]];
+  var BR_LEG = [[0, 0.06, 0.05, 0.06, 0.65], [0.3, 0.06, 0.05, 0.06, 0.65], [0.5, -0.78, 0.55, 1.9, -0.35], [0.58, -0.35, 0.78, 0.7, -0.3], [0.68, 0.06, 0.05, 0.06, 0.65], [1, 0.06, 0.05, 0.06, 0.65]];
+
+  // ---------- wading. o: d (depth in metres as the page counts it), surf (surface height above the origin, world
+  // units), vx, vz (own-frame velocity)
+  POSE.wade = function (m, s, o, dt, t) {
+    var n = m.N, d = o.d || 0, sc = m.fig.scale.y || 1, sp = Math.hypot(o.vx || 0, o.vz || 0), mvk = cl(sp / 1.2, 0, 1), surf = (o.surf == null ? d * 0.5 : o.surf) / sc;
+    var k1 = sm((d - 0.22) / 0.4), k2 = sm((d - 0.85) / 0.45), k3 = sm((d - 1.2) / 0.3), a = TAU * (s.gph || 0), sa = Math.sin(a), ca = Math.cos(a);
+    reset(m);
+    n.pelvis.rotation.set(0.05 * k1 + 0.14 * k2 * mvk, 0.13 * ca * mvk * (1 + 0.5 * k2), 0);
+    spineSet(n, 0.1 * k1 + 0.16 * k2 * mvk, (-0.16 * (1 - k2) + 0.3 * k2) * ca * mvk, 0.05 * sa * mvk * k2);
+    n.neck.rotation.x = -0.05 * k1 - 0.2 * k3; n.head.rotation.x = -0.05 * k2 - 0.25 * k3;
+    SD.forEach(function (sd) {
+      var S = sd[0], sg = sd[1], sw = -sg * ca * mvk, sh = n['shoulder' + S];
+      // knee deep: arms out for balance, swinging against the legs. waist deep: elbows high, hands clear of the water,
+      // the shoulders driving each step. chest deep: hands sweep the surface ahead.
+      var x = lerp(lerp(-0.1 - 0.42 * sw, -0.28 - 0.3 * sw, k2), -0.9 - 0.12 * sw, k3), z = lerp(lerp(0.3 + 0.22 * k1, 1.0, k2), 0.85 + 0.3 * Math.sin(a * 0.5 + sg), k3), el = lerp(lerp(-0.45 - 0.3 * k1, -1.45, k2), -0.7, k3);
+      sh.rotation.set(x, 0, sg * z); n['elbow' + S].rotation.x = el; n['wrist' + S].rotation.x = 0.1 + 0.3 * k3;
+    });
+    var liftH = lerp(0.07, Math.min(0.2, surf * 0.7 + 0.04), k1) * (1 - 0.78 * k2);
+    gait(m, s, { vx: o.vx, vz: o.vz, lift: liftH, width: 0.085 + 0.035 * k2, drop: 0.015 + 0.03 * k1 + 0.02 * k2, duty: 0.6 + 0.05 * k2, strideK: 0.9 - 0.15 * k2, sway: 0.02 + 0.02 * k2 }, dt);
+    m.curlL = m.curlR = 0.25;
+  };
+
+  // ---------- carrying. o: mode 'shoulder' (a person over the right shoulder) | 'child' (on the right hip) |
+  // 'hold' (a prop in both hands, o.hw half its width, o.hy its height) | 'load' (arms full), vx, vz, tired
+  POSE.carry = function (m, s, o, dt, t) {
+    var n = m.N, sp = Math.hypot(o.vx || 0, o.vz || 0), mvk = cl(sp / 1.2, 0, 1), a = TAU * (s.gph || 0), sa = Math.sin(a), ca = Math.cos(a), md = o.mode, heavy = md === 'shoulder' ? 1 : md === 'child' ? 0.45 : 0.6, br = Math.sin(t * 2.6) * 0.012 * (1 + (o.tired || 0));
+    reset(m);
+    if (md === 'shoulder') {
+      n.pelvis.rotation.set(0.1, 0.06 * ca * mvk, 0.05 * sa * mvk - 0.03); spineSet(n, 0.3 + br, 0.04 * ca * mvk, -0.1); n.neck.rotation.set(-0.15, 0, 0.12); n.head.rotation.set(-0.1, -0.2, 0.08);
+      n.shoulderR.rotation.set(-1.0, 0, 0.3); n.elbowR.rotation.x = -1.95; n.wristR.rotation.x = 0.2; m.curlR = 0.8;
+      n.shoulderL.rotation.set(-0.25 + 0.3 * ca * mvk, 0, -0.42); n.elbowL.rotation.x = -0.55; m.curlL = 0.4;
+    } else if (md === 'child') {
+      n.pelvis.rotation.set(0.02, 0.07 * ca * mvk - 0.12, 0.07 + 0.04 * sa * mvk); spineSet(n, -0.06 + br, 0.1, -0.2); n.neck.rotation.set(0, 0.15, 0.08); n.head.rotation.set(0.05, 0.2, 0.06);
+      n.shoulderR.rotation.set(-0.75, 0, 0.5); n.elbowR.rotation.x = -1.55; n.wristR.rotation.x = 0.3; m.curlR = 0.6;
+      n.shoulderL.rotation.set(-0.95, 0.35, 0.22); n.elbowL.rotation.x = -1.35; m.curlL = 0.5;
+    } else {
+      n.pelvis.rotation.set(-0.03, 0.06 * ca * mvk, 0.03 * sa * mvk); spineSet(n, -0.08 + br, 0, 0); n.head.rotation.x = 0.05;
+      if (md === 'hold') { var hw = (o.hw || 0.17) + 0.02, hy = o.hy || 0.56, hz = o.hz || 0.36; armIK(m, 'L', -1, -hw, hy, hz, m.fig, -0.8, -0.6, -0.4); armIK(m, 'R', 1, hw, hy, hz, m.fig, 0.8, -0.6, -0.4); n.wristL.rotation.z = -0.5; n.wristR.rotation.z = 0.5; m.curlL = m.curlR = 0.55; }
+      else { n.shoulderL.rotation.set(-1.05, 0, 0.32); n.shoulderR.rotation.set(-1.05, 0, -0.32); n.elbowL.rotation.x = n.elbowR.rotation.x = -1.25; m.curlL = m.curlR = 0.6; }
+    }
+    gait(m, s, { vx: o.vx, vz: o.vz, lift: 0.06, width: 0.095 + 0.03 * heavy, drop: 0.02 + 0.05 * heavy + 0.02 * (o.tired || 0), duty: 0.62 + 0.04 * heavy, strideK: 1 - 0.22 * heavy, sway: 0.02 + 0.025 * heavy }, dt);
+  };
+
+  // ---------- pushing and dragging something heavy. o: dist (to its near face, straight ahead, world units), h
+  // (grip height), vx, vz (own-frame velocity: forward pushes, backward drags)
+  POSE.push = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, vz = o.vz || 0, sp = Math.hypot(o.vx || 0, vz);
+    s.dir = ease(s.dir == null ? 1 : s.dir, vz < -0.1 ? -1 : vz > 0.1 ? 1 : (s.dir || 1), dt * 5); var pk = cl(s.dir * 0.5 + 0.5, 0, 1), eff = cl(sp / 0.6, 0, 1), heave = Math.max(0, Math.sin(t * 5.2)) * 0.05 * (0.4 + 0.6 * eff);
+    var dist = cl((o.dist == null ? 0.5 : o.dist) / sc, 0.3, 0.62), a = TAU * (s.gph || 0);
+    reset(m);
+    // pushing: the whole body behind the hands, hips low and back, driving off the rear leg. dragging: sat back on the heels.
+    var pitch = lerp(-0.2, 0.52 + heave, pk), back = lerp(0.2, 0.3, pk) - (0.62 - dist) * 0.5;
+    n.pelvis.rotation.set(pitch, 0.05 * Math.cos(a) * eff, 0); n.pelvis.position.z = m.rest.pelvis.z - back;
+    spineSet(n, lerp(-0.12, 0.2, pk), 0, 0); n.neck.rotation.x = lerp(0.1, -0.3, pk); n.head.rotation.x = lerp(0.15, -0.3, pk);
+    var hy = (o.h || 0.62) / sc + lerp(0.02, 0, pk), hx = 0.16;
+    armIK(m, 'L', -1, -hx, hy, dist - 0.02, m.fig, -0.9, -0.5, -0.5); armIK(m, 'R', 1, hx, hy, dist - 0.02, m.fig, 0.9, -0.5, -0.5);
+    n.wristL.rotation.x = n.wristR.rotation.x = lerp(0.2, -0.9, pk); m.curlL = m.curlR = lerp(0.95, 0.15, pk);
+    gait(m, s, { vx: o.vx, vz: vz, lift: 0.035, width: 0.11, drop: lerp(0.1, 0.07, pk), duty: 0.68, stride: 0.62, z0: -back - lerp(-0.12, 0.1, pk), sway: 0.012 }, dt);
+  };
+
+  // ---------- picking a thing up off the floor with both hands. o: k 0..1, px, py, pz (where it is, figure frame,
+  // world units), hy, hz (where it is held)
+  POSE.pickup = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, k = cl(o.k || 0, 0, 1), down = sm(k / 0.42) * (1 - sm((k - 0.5) / 0.45)), got = sm((k - 0.42) / 0.3);
+    reset(m);
+    n.pelvis.rotation.set(0.5 * down, 0, 0); n.pelvis.position.z = m.rest.pelvis.z - 0.1 * down; spineSet(n, 0.55 * down, 0, 0); n.neck.rotation.x = -0.2 * down; n.head.rotation.x = 0.25 * down;
+    var px = (o.px || 0) / sc, py = Math.max(0.12, (o.py == null ? 0.2 : o.py) / sc), pz = cl((o.pz == null ? 0.45 : o.pz) / sc, 0.25, 0.6), hy = (o.hy || 0.56) / sc, hz = (o.hz || 0.36) / sc, hw = 0.17;
+    var x = lerp(px, 0, got), y = lerp(py, hy, got), z = lerp(pz, hz, got);
+    armIK(m, 'L', -1, x - hw, y, z, m.fig, -0.8, -0.3, -0.6); armIK(m, 'R', 1, x + hw, y, z, m.fig, 0.8, -0.3, -0.6); n.wristL.rotation.z = -0.5; n.wristR.rotation.z = 0.5; m.curlL = m.curlR = 0.2 + 0.4 * got;
+    var drop = 0.3 * down, fx = [-0.12, 0.1], fz = [0.1 * down, -0.12 * down], fy = [D.ankle, D.ankle]; pelvisFit(m, s, D, fx, fy, fz, drop, dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.25 * down);
+  };
+  // ---------- a two-handed throw from the chest: step in, drive the arms out and up, follow through. o: k 0..1
+  POSE['throw'] = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), k = cl(o.k || 0, 0, 1), out = sm(k / 0.22), rec = sm((k - 0.45) / 0.55), ext = out * (1 - rec), lunge = sm(k / 0.3) * (1 - rec);
+    reset(m);
+    n.pelvis.rotation.set(0.22 * ext, -0.12 * ext, 0); n.pelvis.position.z = m.rest.pelvis.z + 0.08 * lunge; spineSet(n, 0.3 * ext - 0.1 * (1 - out), -0.1 * ext, 0); n.head.rotation.x = -0.15 * ext;
+    SD.forEach(function (sd) { var S = sd[0], sg = sd[1]; n['shoulder' + S].rotation.set(lerp(-1.0, -1.85, ext) + 0.9 * rec, 0, sg * lerp(-0.25, 0.12, ext)); n['elbow' + S].rotation.x = lerp(-1.6, -0.12, ext) - 0.3 * rec; n['wrist' + S].rotation.x = lerp(-0.5, 0.5, ext); });
+    m.curlL = m.curlR = 0.15;
+    var fx = [-0.09, 0.1], fz = [0.3 * lunge, -0.14 * lunge], fy = [D.ankle + 0.05 * Math.sin(Math.PI * cl(k / 0.3, 0, 1)), D.ankle]; pelvisFit(m, s, D, fx, fy, fz, 0.05 * lunge, dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.35 * lunge);
+  };
+
+  // ---------- a hatch ladder. o: y (how high the figure's origin is up the ladder, world units), z (the rungs'
+  // plane, in the figure's untuned spot frame), x (the ladder's centre there), sp (rung spacing), y0 (first rung), dir
+  POSE.ladder = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sp = o.sp || 0.3, y0 = o.y0 == null ? 0.25 : o.y0, c = (o.y || 0) / (2 * sp), z = o.z == null ? -0.26 : o.z, x0 = o.x || 0, R = m.root, zs = z < 0 ? 1 : -1;
+    reset(m);
+    var bob = Math.sin(TAU * c * 2), sw = Math.cos(TAU * c);
+    n.pelvis.rotation.set(-0.1, 0.1 * sw, 0.05 * sw); n.pelvis.position.x = m.rest.pelvis.x + 0.022 * sw; n.pelvis.position.z = m.rest.pelvis.z + 0.02; n.pelvis.position.y = m.rest.pelvis.y - 0.03 + 0.012 * bob;
+    spineSet(n, 0.16, -0.08 * sw, -0.04 * sw); n.neck.rotation.x = o.dir < 0 ? 0.25 : -0.3; n.head.rotation.x = o.dir < 0 ? 0.3 : -0.28;
+    var iL = 2 * stepf(c) - 1, iR = 2 * stepf(c - 0.5), hR = 2 * stepf(c) + 3, hL = 2 * stepf(c - 0.5) + 4, aL = stepArc(c), aR = stepArc(c - 0.5);
+    // a limb coming off its rung swings clear of the ladder, toward the body
+    legIK(m, 'L', -1, x0 - 0.1, y0 + sp * iL + 0.05 - (o.y || 0), z + zs * (0.075 + 0.07 * aL), R, -0.12 + 0.35 * aL, 0, -0.75, 0, 1);
+    legIK(m, 'R', 1, x0 + 0.1, y0 + sp * iR + 0.05 - (o.y || 0), z + zs * (0.075 + 0.07 * aR), R, -0.12 + 0.35 * aR, 0, 0.75, 0, 1);
+    armIK(m, 'L', -1, x0 - 0.13, y0 + sp * hL - (o.y || 0), z + zs * (0.04 + 0.08 * aR), R, -0.7, -0.7, -0.6);
+    armIK(m, 'R', 1, x0 + 0.13, y0 + sp * hR - (o.y || 0), z + zs * (0.04 + 0.08 * aL), R, 0.7, -0.7, -0.6);
+    n.wristL.rotation.x = n.wristR.rotation.x = -0.5; m.curlL = aR > 0.2 ? 0.35 : 0.95; m.curlR = aL > 0.2 ? 0.35 : 0.95;
+  };
+  // ---------- feet on the treads of a stair (legs and hips only). o: sk (how many treads up the figure is), run,
+  // rise, N (treads), ry, rz (the figure's origin in the stair's frame), tired
+  A.treads = function (m, o) {
+    if (!m.N || !m.rest) return; var n = m.N, D = dims(m), s = m._tr || (m._tr = {}), N = o.N || 12, run = o.run, rise = o.rise, sk = o.sk, sc = m.fig.scale.y || 1;
+    var fx = GFX, fy = GFY, fz = GFZ, ar = [0, 0];
+    for (var i = 0; i < 2; i++) {
+      var c = (sk - 1.05 - i) / 2, tr = 2 * stepf(c) + i, a = stepArc(c); ar[i] = a;
+      var trc = cl(tr, -1, N), zz = run * (trc + 0.5), yy = rise * cl(trc + 1, 0, N); if (tr < -1) zz = run * (tr + 0.5); if (tr > N) zz = run * (tr + 0.5);
+      fx[i] = (i ? 1 : -1) * 0.085; fy[i] = (yy - o.ry) / sc + D.ankle + 0.07 * a; fz[i] = (zz - o.rz) / sc;
+    }
+    // root frame is not turned with the figure: express the feet in the figure's frame for the pelvis fit
+    var cy = Math.cos(m.fig.rotation.y) >= 0 ? 1 : -1;
+    n.pelvis.position.x = m.rest.pelvis.x; n.pelvis.position.z = m.rest.pelvis.z; fz[0] *= cy; fz[1] *= cy; if (cy < 0) { var tx = fx[0]; fx[0] = -fx[1]; fx[1] = -tx; var ty = fy[0]; fy[0] = fy[1]; fy[1] = ty; var tz = fz[0]; fz[0] = fz[1]; fz[1] = tz; var ta = ar[0]; ar[0] = ar[1]; ar[1] = ta; }
+    pelvisFit(m, s, D, fx, fy, fz, 0.03, 1 / 60);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0.35 * ar[0]); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.35 * ar[1]);
+  };
+  // ---------- walking on a slope of steps in the world (the stairwells you walk up). o: vx, vz, slope (rise per unit
+  // forward), rail (+1 right hand on a rail, -1 left, 0 none)
+  POSE.stairwalk = function (m, s, o, dt, t) {
+    var n = m.N, sp = Math.hypot(o.vx || 0, o.vz || 0), mvk = cl(sp / 1.2, 0, 1), a = TAU * (s.gph || 0), ca = Math.cos(a), up = cl((o.slope || 0) * 2, -1, 1);
+    reset(m);
+    n.pelvis.rotation.set(0.05 + 0.1 * Math.max(0, up), 0.1 * ca * mvk, 0); spineSet(n, 0.1 + 0.16 * Math.max(0, up) - 0.06 * Math.max(0, -up), -0.12 * ca * mvk, 0); n.head.rotation.x = up > 0 ? -0.05 : 0.3;
+    SD.forEach(function (sd) { var S = sd[0], sg = sd[1], sw = -sg * ca * mvk; n['shoulder' + S].rotation.set(-0.1 - 0.45 * sw, 0, sg * 0.12); n['elbow' + S].rotation.x = -0.5 - 0.3 * Math.max(0, sw); });
+    if (o.rail) { var S2 = o.rail > 0 ? 'R' : 'L'; n['shoulder' + S2].rotation.set(-0.6 + 0.08 * Math.sin(a), 0, o.rail * 0.5); n['elbow' + S2].rotation.x = -0.6; if (o.rail > 0) m.curlR = 0.85; else m.curlL = 0.85; }
+    gait(m, s, { vx: o.vx, vz: o.vz, slope: o.slope, lift: 0.1 + 0.08 * Math.abs(up), width: 0.085, drop: 0.03 + 0.03 * Math.abs(up), duty: 0.6, stride: cl(0.5 + 0.22 * sp, 0.6, 0.95) }, dt);
+  };
+
+  // ---------- a one-hand vault over wreckage. o: k 0..1, hand ([x, y, z] on the deck where the left hand plants, or
+  // null), load (carrying someone: lower, both feet together)
+  POSE.vault = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), k = cl(o.k || 0, 0, 1), plant = sm(k / 0.22), tuck = Math.sin(Math.PI * cl((k - 0.08) / 0.84, 0, 1)), land = sm((k - 0.72) / 0.28), tk = Math.pow(tuck, 0.8), ld = o.load ? 0.6 : 1;
+    reset(m);
+    n.pelvis.rotation.set(0.3 * plant * (1 - land) + 0.2 * Math.sin(Math.PI * land), 0.45 * tk * ld, 0.55 * tk * ld); n.pelvis.position.y = m.rest.pelvis.y - 0.04 * tk - 0.1 * Math.sin(Math.PI * land) * (k > 0.72 ? 1 : 0);
+    spineSet(n, 0.25 * plant * (1 - land), -0.2 * tk, -0.4 * tk * ld); n.neck.rotation.set(-0.1, -0.15 * tk, -0.12 * tk); n.head.rotation.set(-0.05, -0.2 * tk, 0);
+    n.hipL.rotation.set(-0.85 * tk - 0.35 * Math.sin(Math.PI * land), 0, -0.1 * tk); n.kneeL.rotation.x = 1.25 * tk + 0.6 * Math.sin(Math.PI * land); n.ankleL.rotation.x = 0.4 * tk;
+    n.hipR.rotation.set(-1.25 * tk - 0.3 * Math.sin(Math.PI * land), 0, 0.25 * tk); n.kneeR.rotation.x = 1.6 * tk + 0.6 * Math.sin(Math.PI * land); n.ankleR.rotation.x = 0.4 * tk;
+    n.shoulderR.rotation.set(-0.5 * tk + 0.3 * land, 0, 0.25 + 0.95 * tk); n.elbowR.rotation.x = -0.45 - 0.3 * tk; m.curlR = 0.3;
+    n.shoulderL.rotation.set(-0.9 * plant * (1 - land), 0, -0.2 - 0.25 * tk); n.elbowL.rotation.x = -0.3;
+    var hw = sm((k - 0.08) / 0.14) * (1 - sm((k - 0.7) / 0.16));
+    if (o.hand && hw > 0.01) layer(m, hw, function () { armIK(m, 'L', -1, o.hand[0], o.hand[1], o.hand[2], m.root.parent, -0.8, -0.2, -0.7); n.wristL.rotation.x = -1.1; });
+    m.curlL = 0.15 + 0.3 * (1 - hw);
+  };
+
+  // ---------- braced against a wall or a rail while the water hits or the ship lurches. o: wx, wz (the nearest wall
+  // point in the figure's own frame, world units) or null, h (hand height), hit (0..1 how hard it is pulling)
+  POSE.brace = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, hit = cl(o.hit || 0, 0, 1), sh = Math.sin(t * 31) * 0.012 * (0.3 + hit), wx = o.wx, wz = o.wz, has = wx != null, dl = has ? Math.hypot(wx, wz) || 1 : 1, ux = has ? wx / dl : 0, uz = has ? wz / dl : 1;
+    reset(m);
+    // lean into the wall, low and wide, head tucked
+    n.pelvis.rotation.set(0.12 * uz + 0.1, 0, -0.14 * ux + sh); n.pelvis.position.x = m.rest.pelvis.x + ux * 0.05; n.pelvis.position.z = m.rest.pelvis.z + uz * 0.05;
+    spineSet(n, 0.2 * uz + 0.12 + 0.1 * hit, 0, -0.2 * ux); n.neck.rotation.x = 0.2 + 0.15 * hit; n.head.rotation.set(0.2, -ux * 0.3, 0);
+    var hy = (o.h || 0.95) / sc, reach = cl(dl / sc - 0.06, 0.2, 0.52);
+    SD.forEach(function (sd) {
+      var S = sd[0], sg = sd[1], side = -uz * sg, tx = ux * reach + (-uz) * sg * 0.17 * (has ? 1 : 0) + (has ? 0 : sg * 0.3), tz = uz * reach + ux * sg * 0.17 * (has ? 1 : 0);
+      if (has) { armIK(m, S, sg, tx, hy + (sg > 0 ? 0.05 : -0.08), tz, m.fig, sg * 0.8, -0.8, -0.3); n['wrist' + S].rotation.x = -0.8; }
+      else { n['shoulder' + S].rotation.set(-0.5, 0, sg * 0.75); n['elbow' + S].rotation.x = -0.9; }
+    });
+    m.curlL = m.curlR = has ? 0.1 : 0.9;
+    var fx = [-0.2, 0.2], fz = [0.1 - 0.12 * uz, -0.14 - 0.1 * uz], fy = [D.ankle, D.ankle]; if (has) { fx[0] -= ux * 0.14; fx[1] -= ux * 0.14; }
+    pelvisFit(m, s, D, fx, fy, fz, 0.1 + 0.04 * hit, dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0, -0.35); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.15, 0.35);
+  };
+  // ---------- skidding on a wet, tilted deck: low, wide, arms out, feet braced across the slide. o: sx, sz (which way
+  // he is sliding, own frame), k (how much)
+  POSE.skid = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), k = cl(o.k == null ? 1 : o.k, 0, 1), sl = Math.hypot(o.sx || 0, o.sz || 0) || 1, ux = (o.sx || 0) / sl, uz = (o.sz || 1) / sl, w = Math.sin(t * 9) * 0.25;
+    reset(m);
+    n.pelvis.rotation.set(-0.12 * uz + 0.1, 0, 0.2 * ux); spineSet(n, 0.25 - 0.2 * uz, 0, 0.28 * ux); n.head.rotation.x = 0.15;
+    n.shoulderL.rotation.set(-0.4 + w * 0.5, 0, -1.15 - w); n.shoulderR.rotation.set(-0.4 - w * 0.5, 0, 1.15 - w); n.elbowL.rotation.x = n.elbowR.rotation.x = -0.5; m.curlL = m.curlR = 0.1;
+    var fx = [-0.17 + ux * 0.16, 0.17 + ux * 0.16], fz = [uz * 0.2 + 0.08, uz * 0.2 - 0.1], fy = [D.ankle, D.ankle];
+    pelvisFit(m, s, D, fx, fy, fz, 0.12, dt); legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, -0.15); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, -0.15);
+  };
+
+  A.act = function (m, kind, o, dt, t) { if (!m.N || !m.rest || !POSE[kind]) return false; var s = (m._as || (m._as = {})); POSE[kind](m, s[kind] || (s[kind] = {}), o || {}, dt || 1 / 60, t || 0); return true; };
+  A.actMix = function (m, kind, o, w, dt, t) { if (!m.N || !m.rest || !POSE[kind]) return; var s = (m._as || (m._as = {})); layer(m, w, function () { POSE[kind](m, s[kind] || (s[kind] = {}), o || {}, dt || 1 / 60, t || 0); }); };
+  var BB = null;
+  A.body = function (m, req, dt, t) {
+    if (!m.N || !m.rest || !T) return 0; var bd = m._bd || (m._bd = { cur: null, prev: null });
+    dt = Math.max(1e-3, Math.min(0.05, dt || 1 / 60)); if (req && !POSE[req.kind]) req = null;
+    var ck = bd.cur ? bd.cur.kind : null, rk = req ? req.kind : null;
+    if (ck !== rk) { if (bd.cur && bd.cur.w > 0.02) { bd.prev = bd.cur; } bd.cur = req ? { kind: rk, w: 0, s: {}, o: req } : null; }
+    if (bd.cur) { bd.cur.o = req; bd.cur.w = Math.min(1, bd.cur.w + dt * (req.rateIn || 6)); if (bd.cur.w >= 1) bd.prev = null; }
+    else if (bd.prev) { bd.prev.w -= dt * (bd.prev.o.rateOut || 5); if (bd.prev.w <= 0) bd.prev = null; }
+    if (!bd.cur && !bd.prev) return 0;
+    BB = BB || buf(); var w = 0;
+    if (bd.prev) { var P = bd.prev; cap(m, BB); POSE[P.kind](m, P.s, P.o, dt, t); mix(m, BB, sm(P.w)); w = P.w; }
+    if (bd.cur) { var C = bd.cur; cap(m, BB); POSE[C.kind](m, C.s, C.o, dt, t); mix(m, BB, sm(C.w)); w = Math.max(w, C.w); }
+    return w;
+  };
+  A.bodyKind = function (m) { var bd = m._bd; return bd && bd.cur ? bd.cur.kind : null; };
+  A.bodyState = function (m) { var bd = m._bd; return bd && bd.cur ? bd.cur.s : null; };
+  // any NaN in the rig? (the playtest asks)
+  A.bodyOK = function (m) { if (!m.N) return true; for (var i = 0; i < BODY.length; i++) { var j = m.N[BODY[i]], q = j.quaternion; if (!(isFinite(q.x) && isFinite(q.y) && isFinite(q.z) && isFinite(q.w) && isFinite(j.position.x) && isFinite(j.position.y) && isFinite(j.position.z))) return BODY[i]; } return true; };
+  A.ACTIONS = Object.keys(POSE);
+
   root.NH_ANIM = A;
 })(typeof window !== 'undefined' ? window : this);
 
@@ -2750,8 +3124,11 @@ dl.facts dd { margin: 0; }
     if (w > 0.5) B.Pelvis.position.lerp(st.pelvisRest, w);
     // keep the head turning toward what Ezra looks at
     if (B.Head && m._lookY) { var hw = wq(B.Head, q1); q3.setFromAxisAngle(v1.set(0, 1, 0), m._lookY * 0.8 * w); var want = q3.multiply(hw), pq2 = wq(B.Head.parent, q2).invert(); B.Head.quaternion.copy(pq2.multiply(want)); }
+    // worn out or hurt, it shows in the captured walk too: the chest sinks forward and the head hangs
+    var tk = Math.min(1, m.tiredK || 0) * w; if (tk > 0.08 && B.Spine1) { m.fig.getWorldQuaternion(q3); v2.set(1, 0, 0).applyQuaternion(q3); bip.updateWorldMatrix(false, true); lean(B.Spine1, v2, 0.2 * tk); lean(B.Head, v2, 0.13 * tk); }
     bip.updateWorldMatrix(false, true);
   }
+  function lean(bone, axis, ang) { if (!bone) return; var bw = wq(bone, q1); q3.setFromAxisAngle(axis, ang); var want = q3.multiply(bw), pq = wq(bone.parent, q2).invert(); bone.quaternion.copy(pq.multiply(want)); bone.updateWorldMatrix(false, true); }
   // the face: expression from people.js (m.exKind / last express kind), blinks, eyes and the mouth while talking
   function face(st) {
     var m = st.m, mesh = st.av.mesh, dict = mesh.morphTargetDictionary, inf = mesh.morphTargetInfluences, f = m.face || {};
