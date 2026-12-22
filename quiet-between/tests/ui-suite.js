@@ -20,6 +20,8 @@ try {
 // ---------- 1. title screen
 { const p=await page(b,'ox');
   /* the opening flight over Meridian plays first; the title comes up when it ends (or at once with ?nocine) */
+  /* with recorded flight lines the page waits for a touch first, since browsers allow no sound before one */
+  await p.waitForSelector('#cineTap',{timeout:15000}).then(()=>p.click('#cineTap')).catch(()=>{});
   await p.waitForFunction(()=>{const e=document.getElementById('title'); return e&&!e.hidden&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>0;},null,{timeout:90000}).catch(()=>{});
   ok('title: visible on load (after the opening flight)', await vis(p,'#title'));
   ok('title: start button enabled with mission verb', (await p.ev(`document.getElementById('start').textContent`)).length>1);

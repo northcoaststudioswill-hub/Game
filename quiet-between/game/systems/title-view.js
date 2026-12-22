@@ -129,7 +129,7 @@ export function start(ctx) {
   const fit = () => { let t0 = 0; SHOTS.forEach((s, i) => { const d = REC ? REC.dur(LINES[i][2]) : 0, len = Math.max(s.t1 - s.t0, d ? d + 1.3 : 0); s.t0 = t0; s.t1 = t0 += len; if (d) { LINES[i][0] = s.t0 + .5; LINES[i][1] = s.t1 - .35; } }); CINE.len = t0; };
   const begin = () => { if (!wait) return; wait = false; CINE.t = 0; tapEl.classList.add('off'); setTimeout(() => tapEl.remove(), 1000); };
   const q = new URLSearchParams(location.search); let seen = false; try { seen = !!sessionStorage.getItem('qb-cine'); } catch (e) { }
-  if (!seen && !q.has('nocine') && G.phase === 'title') {
+  if (!seen && !q.has('nocine') && !q.has('auto') /* straight into the level: nothing may wait in front of it */ && G.phase === 'title') {
     CINE.on = true; try { sessionStorage.setItem('qb-cine', '1'); } catch (e) { }
     document.documentElement.classList.add('cine');
     const mk = (id, html) => { const el = document.createElement('div'); el.id = id; el.innerHTML = html; document.body.appendChild(el); return el; };
