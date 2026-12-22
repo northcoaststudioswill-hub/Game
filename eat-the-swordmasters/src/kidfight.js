@@ -20,13 +20,14 @@ const WAY = {
 };
 const THROWN = { slip: 1, trick: 1, hungry: 1 };
 // q: party() from kid.js. run: run.kid, where what happens to it is written down
+const still = () => ({ vx: 0, vz: 0, st: 'idle', t: 0, y: 0, inv: 0, cool: 1.5, dmg: 0, post: 0, falls: 0, who: null, last: null, plan: null, now: 0, hit: 0, shy: 0, slow: 0, fed: 0, home: 0 }); // prettier-ignore
 export function make(q, run = {}) {
-  return { q, run, st: 'idle', x: 0, z: 0, vx: 0, vz: 0, a: 0, r: 0.35, y: 0, t: 0, p: {}, first: run.f || (run.f = {}), side: 1, tie: 0.35 }; // prettier-ignore
+  return { q, run, x: 0, z: 0, a: 0, r: 0.35, first: run.f || (run.f = {}), side: 1, tie: 0.35, ...still() };
 }
 export function place(S) {
   const k = S.kid,
     p = S.p;
-  Object.assign(k, { x: p.x - 1.9, z: p.z + 0.5, vx: 0, vz: 0, a: p.a, st: 'idle', t: 0, y: 0, inv: 0, cool: 1.5, dmg: 0, post: 0, falls: 0, who: null, plan: null, now: 0, slow: 0, fed: 0, home: 0 }); // prettier-ignore
+  Object.assign(k, still(), { x: p.x - 1.9, z: p.z + 0.5, a: p.a });
 }
 export const up = (k) => k.st !== 'down' && k.st !== 'out' && k.st !== 'thrown';
 const tell = (S, k, d) => S.emit('kid', { w: k, x: S.kid.x, z: S.kid.z, ...d });
@@ -346,7 +347,8 @@ function follow(S, k, p, q, w, foes) {
     else if (d < 1) k.a += clamp(wrap(ang(p.x - k.x, p.z - k.z) - k.a), -0.08, 0.08);
     return;
   }
-  if (S.state === 'fight' && k.tie >= 1 && e.st !== 'broken' && !e.atk && e.hp > e.max * 0.25 && k.cool < 0.6) return ready(S, e);
+  if ((S.state === 'fight' || k.drill) && k.tie >= 1 && e.st !== 'broken' && !e.atk && e.hp > e.max * 0.25 && k.cool < 0.6)
+    return ready(S, e);
   const a = ang(p.x - e.x, p.z - e.z),
     want = k.dmg > (e.master ? 5 : Math.max(2.5, e.max * 0.035)) && e.st !== 'broken',
     d = hyp(k.x - e.x, k.z - e.z);

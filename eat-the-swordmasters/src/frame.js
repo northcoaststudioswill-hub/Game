@@ -127,6 +127,9 @@ export class Frame {
       else if (e.st === 'broken' && !e.bit) w = 15;
       Q.push({ w, P, on, e });
     }
+    // the student, when it is what this is about
+    for (const q of sim.look || (sim.kid && sim.kid.st === 'now' ? [sim.kid] : []))
+      Q.push({ w: 11, P: bodyPts(q.x, q.z, 0.6, 2) });
     for (const q of sim.after) Q.push({ w: q.T - q.t, P: ground2(q.shape, p) });
     for (const q of sim.zones) Q.push({ w: q.T - q.t, P: ground2({ t: 'disc', x: q.x, z: q.z, r: q.r, a0: 0 }, p) });
     for (const q of sim.shots) if (!q.own) Q.push({ w: 25, P: [[q.x, 1, q.z]] });

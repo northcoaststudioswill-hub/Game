@@ -112,7 +112,9 @@ export class KidRig extends Rig {
     this.lidU = part(lidG, skin, { s: [1, 1, 0.92], sh: false });
     this.lidL = part(lidG, skin, { s: [1, 1, 0.92], sh: false, out: false });
     // the edge of the lid, so that shut is a thing you can see
-    this.lidU.add(part(new THREE.TorusGeometry(z.eye * 1.12, 0.016, 5, 22, PI), dk, { r: [PI / 2, 0, 0], out: false, sh: false }));
+    this.lidU.add(
+      part(new THREE.TorusGeometry(z.eye * 1.12, 0.016, 5, 22, PI), dk, { r: [PI / 2, 0, 0], out: false, sh: false }),
+    );
     E.add(this.lidU, this.lidL);
     // a mouth, which it uses mainly for looking worried with
     this.mo = part(ball(0.12, 12, 8), dk, { p: [0, (z.ey - (a ? 0.31 : 0.5)) * h, r * (a === 3 ? 0.78 : a ? 0.88 : 0.96)], out: false, sh: false }); // prettier-ignore
@@ -337,8 +339,10 @@ export class KidRig extends Rig {
         ),
       );
     if (this.fins) this.fins.forEach((f, i) => (f.rotation.z = (i ? -1 : 1) * (1.0 + 0.3 * sin(t * (row === 'hop' ? 30 : 3)) - c.perk * 0.25))); // prettier-ignore
-    this.g.updateMatrixWorld(true);
-    const M = this.bd.matrixWorld,
+    // where things are on the pod, in the space the strands are drawn in (on the shore that is a smaller one)
+    this.g.updateMatrix();
+    this.bd.updateMatrix();
+    const M = M0.multiplyMatrices(this.g.matrix, this.bd.matrix),
       at = (o, x, yy, zz) => o.set(x, yy, zz).applyMatrix4(M),
       r = z.r,
       h = z.h,
@@ -435,7 +439,8 @@ export class KidRig extends Rig {
     void C;
   }
 }
-const F_ = V(),
+const M0 = new THREE.Matrix4(),
+  F_ = V(),
   F2 = V();
 RIGS.kid = (s) => new KidRig(s, LOOK);
 INKCOL.kid = 0x3f9dff;
