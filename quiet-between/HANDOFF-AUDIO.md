@@ -4,7 +4,7 @@
 
 **What the owner asked for:** "just from the beginning through this first mission, use my 11 Labs API, and add some sound effects and Tender's voice. I have her voice in my 11 Labs."
 
-**Where it stands:** all the code is written, wired in and rehearsed with stand-in tones. **No real audio exists yet**: this workspace had no key and couldn't reach ElevenLabs, so nothing has ever been sent to their API and the generator's requests are untested. The game currently plays exactly as before (synthesized sound, no voices). What's left is to generate, listen, fix and ship.
+**Where it stands:** generated, built and checked on the branch; **not published**. All 87 lines, 10 grunts and 32 sounds (64 takes) are in `prototype/assets/audio/`, 161 files. Tender is the account voice named **"Ittt"** (`tdrg1lt33518PcJmUFXG`), chosen by the owner, who heard the three flight lines and approved her. The rest was checked by measurement and speech recognition (every line says its words, no direction tag is read out), but **nobody has listened to it yet**. Left: the owner listens, redo what they don't like, publish on "push". The steps below are how it was made.
 
 ## Do this
 1. `node tools/audio/make.cjs voices Tender` to find her voice. If nothing obvious comes back, run it with no search and **ask the owner which one**. Don't guess, and don't use another voice in her place.
@@ -15,6 +15,8 @@
 4. `node tools/audio/make.cjs sfx`: 32 sounds, 64 takes, about 145 seconds. Pricing pages disagreed when this was written; check the account's credits first.
 5. `node tools/audio/make.cjs index` (steps 2 to 4 also do this). Then `cd prototype && node build.js && cd ../web && npm run build`.
 6. Check it (below), listen to it, commit, push to the branch. **Publish only when the owner says "push".**
+
+Sound takes are brought to one loudness, so the levels in `sounds.cjs` can be trusted; a take that comes back nearly silent is asked for again; loops are faded into themselves (one second shorter than asked).
 
 Files that exist are kept, so to redo one, delete it from `prototype/assets/audio/` **and** its raw take in `$RAW` (default `/tmp/qb-audio-raw`), then run again.
 
@@ -65,4 +67,4 @@ The live game is https://claude.ai/artifact/MYVZcjgpepwGVpAFdTwQs5 (Version 15, 
 - Follow `LORE-BIBLE.md`. Never invent Tender's first name. She has no counting habit: her motif is "hands, clip, breath".
 - Dialogue is placeholder for the owner to rewrite. Don't rewrite it to suit a recording.
 - Push only to the branch above. No pull requests unless asked. Keep the owner's personal details out of code, commits and outside requests.
-- It has never been run on a real iPhone, and nobody has listened to any of the sound, old or new, only measured it.
+- It has never been run on a real iPhone, and apart from the three flight lines nobody has listened to any of the sound, old or new, only measured it.
