@@ -160,12 +160,12 @@
   // clipped trees, and the House's star laid in the paving where everybody crosses it
   function dressSquare() {
     const P = S.decor.painter(), y = St.height(SX, 44), W = S.world, st = '#7a7698', dk = '#3a3856', lt = '#a8a2c4', R = S.rnd;
-    P.at(SX + 12.2, y, 44, -Math.PI / 2);   // the wall with the way through to the Ring; from here x runs along it, z comes out of it
+    for (const sd of [1, -1]) { P.at(SX + sd * 12.2, y, 44, -sd * Math.PI / 2); const niche = sd > 0 ? [-4.85, 4.85] : [-4.85, 0, 4.85];   // two walls, facing: one has the way through to the Ring in the middle of it. From here x runs along the wall, z comes out of it
     P.box(st, 14, 0.5, 0.2, 0, 0.25, 0.08); P.box(lt, 14.2, 0.24, 1.1, 0, 5.1, -0.3); P.box(st, 14, 0.18, 0.24, 0, 4.4, 0.06);
     for (const x of [-6.7, -3.0, 3.0, 6.7]) { P.box(st, 0.62, 4.4, 0.26, x, 2.2, 0.1); P.box(lt, 0.8, 0.22, 0.4, x, 4.4, 0.12); P.box(lt, 0.8, 0.3, 0.4, x, 0.5, 0.12); P.add(new THREE.OctahedronGeometry(0.24, 0), '#d8d4f0', x, 5.56, -0.3, { sy: 1.5 }); }
-    for (const x of [-4.85, 4.85]) { P.box(dk, 1.9, 2.1, 0.06, x, 1.65, 0.02); P.add(new THREE.CircleGeometry(0.95, 14, 0, Math.PI), dk, x, 2.7, 0.052); P.arch(lt, 1.04, 0.11, 0.26, x, 2.7, 0.06); for (const s of [-1, 1]) P.box(lt, 0.22, 2.1, 0.26, x + s * 1.04, 1.65, 0.06); P.box(lt, 2.5, 0.16, 0.42, x, 0.62, 0.14);
+    for (const x of niche) { P.box(dk, 1.9, 2.1, 0.06, x, 1.65, 0.02); P.add(new THREE.CircleGeometry(0.95, 14, 0, Math.PI), dk, x, 2.7, 0.052); P.arch(lt, 1.04, 0.11, 0.26, x, 2.7, 0.06); for (const s of [-1, 1]) P.box(lt, 0.22, 2.1, 0.26, x + s * 1.04, 1.65, 0.06); P.box(lt, 2.5, 0.16, 0.42, x, 0.62, 0.14);
       P.add(new THREE.OctahedronGeometry(0.3, 0), '#c8c4e8', x, 2.75, 0.12, { sy: 1.3, sz: 0.35 }); for (const a of [-0.7, 0.7]) P.add(new THREE.OctahedronGeometry(0.13, 0), '#8a86b0', x + a * 0.85, 2.5 - Math.abs(a) * 0.1, 0.1, { sz: 0.4 }); }   // a niche with a star carved in it
-    for (const x of [-4.85, 4.85]) for (let k = 0; k < 5; k++) { const cx = x - 0.7 + k * 0.35, h = 0.1 + R(k + x) * 0.16; P.cyl('#f4ecdc', 0.035, 0.04, h, 6, cx, 0.7 + h / 2, 0.2); }   // candle ends along its shelf: someone still comes
+    for (const x of niche) for (let k = 0; k < 5; k++) { const cx = x - 0.7 + k * 0.35, h = 0.1 + R(k + x) * 0.16; P.cyl('#f4ecdc', 0.035, 0.04, h, 6, cx, 0.7 + h / 2, 0.2); } }   // candle ends along its shelf: someone still comes
     // the walls either side of the mural: pilasters, a panel, and the same coping
     for (const sd of [-1, 1]) { P.at(SX + sd * 10.1, y, St.WALL.z - 0.2, Math.PI); P.box(st, 6.2, 0.5, 0.2, 0, 0.25, 0.08); P.box(st, 6.2, 0.16, 0.2, 0, 4.4, 0.06); for (const x of [-2.75, 0, 2.75]) { P.box(st, 0.5, 4.4, 0.24, x, 2.2, 0.08); P.box(lt, 0.66, 0.2, 0.34, x, 4.4, 0.1); } for (const x of [-1.38, 1.38]) { P.arch(lt, 0.74, 0.08, 0.2, x, 2.9, 0.02); for (const s of [-1, 1]) P.box(lt, 0.16, 2.3, 0.2, x + s * 0.74, 1.75, 0.02); P.box(dk, 1.3, 2.3, 0.03, x, 1.75, 0); P.add(new THREE.CircleGeometry(0.68, 12, 0, Math.PI), dk, x, 2.9, 0.016); } }
     // the tubs
@@ -253,7 +253,7 @@
 
   // Caelum's roof, over the square: slate, a parapet, chimney pots, his sketchbook and two cups set out
   St.buildRoof = function () {
-    if (St.roofBuilt) return; St.roofBuilt = true; St.buildFive(); if (St.fiveBox) St.fiveBox.off = true; const r = St.ROOF, scene = S.gfx.scene, cx = SX + (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, y = r.y;
+    if (St.roofBuilt) return; St.roofBuilt = true; St.buildFive(); if (St.fiveBox) St.fiveBox.off = true; const r = St.ROOF, scene = S.gfx.scene, cz = (r.z0 + r.z1) / 2, y = r.y;
     // the sketchbook, open on the parapet, and two cups
     const book = new THREE.Group(); book.position.set(SX + r.x1 - 0.2, y + 0.82, cz + 0.5); book.rotation.y = -Math.PI / 2; scene.add(book);
     const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f2ead6'; g.fillRect(0, 0, 256, 128); g.strokeStyle = '#3a2a3a'; g.lineWidth = 2;
@@ -274,7 +274,7 @@
     // the front of the house under it, on the square: windows with the lamps lit behind them, dressed corners, a cornice, a lantern over the door
     { const P = S.decor.painter(), G = S.decor.painter(), y0 = St.height(SX, 44), lt = '#a8a2c4', st = '#7a7698', ir = '#22202e', win = (P, x, yy, h) => { G.box('#ffcf8a', 0.9, h, 0.05, x, yy, 0.02); P.box(ir, 0.045, h, 0.04, x, yy, 0.06); P.box(ir, 0.9, 0.045, 0.04, x, yy + h * 0.14, 0.06); for (const s of [-1, 1]) { P.box(lt, 0.12, h + 0.1, 0.14, x + s * 0.51, yy, 0.05); P.box('#5a6aa0', 0.44, h, 0.06, x + s * 0.8, yy, 0.05); for (const v of [-0.24, 0.24]) P.box('#3a4a7a', 0.3, h * 0.36, 0.02, x + s * 0.8, yy + v * h, 0.09); } P.box(lt, 1.3, 0.16, 0.2, x, yy + h / 2 + 0.08, 0.07); P.box(lt, 1.3, 0.1, 0.28, x, yy - h / 2 - 0.05, 0.11); };
       const front = SX + r.x1 - 0.1, len = r.z1 - r.z0 - 0.2; for (const Q of [P, G]) Q.at(front, y0, cz, Math.PI / 2);
-      for (const x of [-3.7, 3.7]) { win(P, x, 1.75, 1.4); win(P, x, 4.65, 1.3); } win(P, 0.1, 4.95, 1.0); P.box(st, len, 0.45, 0.2, 0, 0.22, 0.06); P.box(lt, len + 0.2, 0.18, 0.16, 0, 3.55, 0.05); P.box(lt, len + 0.3, 0.2, 0.3, 0, 6.0, 0.1); for (let i = 0; i < 18; i++) P.box(st, 0.22, 0.18, 0.16, -len / 2 + 0.35 + i * (len - 0.7) / 17, 5.82, 0.1);
+      for (const x of [-3.7, 3.7]) { win(P, x, 1.75, 1.4); win(P, x, 4.65, 1.3); } win(P, 0.1, 4.95, 1.0); P.box('#3a2a4e', 1.3, 2.5, 0.06, 0.1, 1.25, 0.02); for (const q of [-1, 1]) P.box(lt, 0.18, 2.6, 0.1, 0.1 + q * 0.74, 1.3, 0.02); P.box(lt, 1.8, 0.2, 0.1, 0.1, 2.65, 0.02); P.box(st, len, 0.45, 0.2, 0, 0.22, 0.06); P.box(lt, len + 0.2, 0.18, 0.16, 0, 3.55, 0.05); P.box(lt, len + 0.3, 0.2, 0.3, 0, 6.0, 0.1); for (let i = 0; i < 18; i++) P.box(st, 0.22, 0.18, 0.16, -len / 2 + 0.35 + i * (len - 0.7) / 17, 5.82, 0.1);
       for (const s of [-1, 1]) for (let k = 0; k < 8; k++) { const l = k % 2 ? 0.36 : 0.6; P.box(st, l, 0.5, 0.14, s * (len / 2 + 0.03 - l / 2), 0.72 + k * 0.68, 0.03); }
       for (const Q of [P, G]) Q.at(cx, y0, r.z0 + 0.1, Math.PI); win(P, 0, 1.75, 1.4); win(P, 0, 4.65, 1.3); P.box(lt, r.x1 - r.x0, 0.18, 0.16, 0, 3.55, 0.05); P.box(lt, r.x1 - r.x0 + 0.1, 0.2, 0.3, 0, 6.0, 0.1); P.box(st, r.x1 - r.x0, 0.45, 0.2, 0, 0.22, 0.06);
       P.done(); const gm = G.done({ ink: false, cast: false, mat: S.gfx.glow('#ffcf8a') }); gm.userData.glow = true;

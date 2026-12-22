@@ -41,7 +41,7 @@
   // what the stalls sell. Each is a boarded counter with a cloth over its front, its awning cut in scallops, and its own
   // trade laid out on it: lanterns, cloth, pies, books, fruit, the palmist's table, crockery, flowers. All of it one shape.
   function stalls(list) {
-    const P = S.decor.painter(), X = S.star.SX, W = S.world, R = S.rnd, wood = '#7a5844', dark = '#57402f', TAU = Math.PI * 2, C = ['#ffb060', '#ff8a6a', '#ffe08a', '#c8a0ff', '#8ad0ff'];
+    const P = S.decor.painter(), X = S.star.SX, W = S.world, R = S.rnd, wood = '#7a5844', dark = '#57402f', C = ['#ffb060', '#ff8a6a', '#ffe08a', '#c8a0ff', '#8ad0ff'];
     const lathe = (col, pts, x, y, z, o) => P.add(new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(q[0], q[1])), 9), col, x, y, z, o);
     const basket = (x, z, col, y) => { lathe('#a8814e', [[0, 0], [0.24, 0], [0.31, 0.3], [0.33, 0.3], [0.33, 0.35], [0.28, 0.35], [0.27, 0.27], [0, 0.27]], x, y || 0, z); if (col) for (let k = 0; k < 7; k++) P.ball(col[k % col.length], 0.095, x + Math.sin(k * 2.4) * (k ? 0.16 : 0), (y || 0) + 0.34 + (k ? 0 : 0.08), z + Math.cos(k * 2.4) * (k ? 0.16 : 0)); };
     const flower = (x, y, z, c, s) => { for (let k = 0; k < 5; k++) P.add(new THREE.OctahedronGeometry(0.045 * s, 0), c, x + Math.sin(k * 1.257) * 0.05 * s, y, z + Math.cos(k * 1.257) * 0.05 * s, { sy: 0.6, ry: k }); P.add(new THREE.OctahedronGeometry(0.035 * s, 0), '#ffd040', x, y + 0.02, z); };
