@@ -2,7 +2,7 @@
 import { Sim, DT } from '../src/sim.js';
 import { FLOORS, SEATS } from '../src/data.js';
 import * as Fg from '../src/forge.js';
-import { ROOMS, room, bond, terms, hunt, beaten, offers, claim, HAZ, seat, stranger, resolve } from '../src/run.js';
+import { ease, ROOMS, room, bond, terms, hunt, beaten, offers, claim, HAZ, seat, stranger, resolve } from '../src/run.js';
 import { enter, enterMaster, newTide, landing } from '../src/tides.js';
 import { SPECIAL, FEAST, STAKE, prize } from '../src/goals.js';
 import { tally } from '../src/deeds.js';
@@ -11,12 +11,71 @@ import { later } from '../src/strangers.js';
 import * as Kf from '../src/kidfight.js';
 const N = +process.argv[2] || 60;
 // react: seconds after the glint before acting; slop: timing error (s); miss: chance to not react at all; greed: attacks while threatened
+// The three above are all somebody paying attention. These two are not, and they are who the game is hardest on:
+//   panic: seconds of pressing anything at all after being hurt     stray: presses for no reason, a second
+//   mix: chance of the wrong one of the two answers     dither: share of the time spent looking at the screen and not moving
+//   blind: how long before noticing that somebody has fallen over, or that the ground is about to do something
 export const SKILL = {
+  first: { react: 0.42, slop: 0.17, miss: 0.6, greed: 0.8, aps: 2.2, panic: 1.1, stray: 0.5, mix: 0.4, dither: 0.3, blind: 1.4 },
+  poor: {
+    react: 0.34,
+    slop: 0.13,
+    miss: 0.5,
+    greed: 0.65,
+    aps: 2.6,
+    panic: 0.7,
+    stray: 0.25,
+    mix: 0.22,
+    dither: 0.18,
+    blind: 0.8,
+  },
   new: { react: 0.27, slop: 0.09, miss: 0.38, greed: 0.5, aps: 3 },
   ok: { react: 0.22, slop: 0.055, miss: 0.17, greed: 0.3, aps: 4 },
   good: { react: 0.18, slop: 0.03, miss: 0.05, greed: 0.15, aps: 5 },
 };
-export function bot(sim, S, R) {
+export const bot = (sim, S, R) => (S.panic ? clumsy(sim, S, R, hands(sim, S, R)) : hands(sim, S, R));
+// somebody who knows what to do about as well as anybody, and whose hands will not do it
+function clumsy(sim, S, R, good) {
+  let hp = sim.p.hp,
+    scared = 0,
+    still = 0,
+    turn = 0,
+    down = new Map();
+  return () => {
+    const p = sim.p,
+      i = good(),
+      t = sim.t;
+    if (p.hp < hp - 0.5) scared = t + S.panic * (0.5 + R());
+    hp = p.hp;
+    if (scared > t) {
+      // everything at once, and away from whatever that was
+      const T = sim.target(),
+        a = T ? Math.atan2(p.x - T.x, p.z - T.z) + (R() - 0.5) * 2 : R() * 6;
+      if (R() < 0.08) turn = a;
+      const k = R();
+      return { mx: Math.sin(turn), mz: Math.cos(turn), aim: null, guardP: k < 0.05 ? 1 : 0, dash: k > 0.95 ? 1 : 0, atk: k > 0.4 && k < 0.5 ? 1 : 0, tech: k > 0.5 && k < 0.505 ? 1 : 0 }; // prettier-ignore
+    }
+    // which one was gold?
+    if ((i.guardP || i.dash) && R() < S.mix) [i.guardP, i.dash] = [i.dash ? 1 : 0, i.guardP ? 1 : 0];
+    if (R() < S.stray / 60) R() < 0.6 ? (i.guardP = 1) : (i.dash = 1);
+    if (still > t) i.mx = i.mz = 0;
+    else if (R() < S.dither / 60) still = t + 0.4 + R() * 1.2;
+    // they fell over a while ago
+    for (const e of sim.enemies)
+      if (e.st === 'broken') {
+        if (!down.has(e.id)) down.set(e.id, t);
+        if (t - down.get(e.id) < S.blind * R() && i.atk) i.atk = 0;
+      } else down.delete(e.id);
+    if (i.mx || i.mz) {
+      const a = Math.atan2(i.mx, i.mz) + Math.sin(t * 1.7) * 0.5,
+        l = Math.hypot(i.mx, i.mz);
+      i.mx = Math.sin(a) * l;
+      i.mz = Math.cos(a) * l;
+    }
+    return i;
+  };
+}
+function hands(sim, S, R) {
   const nurse = sim.nurseOf ? 1 : 0;
   let plan = null,
     seen = new Set(),
@@ -87,7 +146,8 @@ export function bot(sim, S, R) {
           };
         }
     let flee = null;
-    for (const z of sim.zones) if (z.t > S.react * (z.T > 1 ? 2 : 1) && Math.hypot(z.x - p.x, z.z - p.z) < z.r + 0.8) flee = z;
+    for (const z of sim.zones)
+      if (z.t > S.react * (z.T > 1 ? 2 : 1) + (S.blind || 0) * 0.4 && Math.hypot(z.x - p.x, z.z - p.z) < z.r + 0.8) flee = z;
     const dx = T.x - p.x,
       dz = T.z - p.z,
       d = Math.hypot(dx, dz);
@@ -218,7 +278,7 @@ export function below(skill, seed, home = [], ate = ['reed', 'cook'], diff = 'sw
     while (true) {
       sim.p.hp = fell ? sim.p.max : sim.p.hp;
       enterBelow(sim, run);
-      sim.mercy = 1 - Math.min(0.45, 0.12 * fell);
+      ease(sim, fell);
       const b = bot(sim, SKILL[skill], R),
         t0 = sim.t;
       let n = 0;
@@ -273,7 +333,7 @@ export function run(skill, diff, seed, opt = {}) {
     let fell = 0;
     while (true) {
       start();
-      sim.mercy = 1 - Math.min(0.45, 0.12 * fell);
+      ease(sim, fell);
       const b = bot(sim, opt.duets ? { ...SKILL[skill], duets: opt.duets } : SKILL[skill], R),
         t0 = sim.t;
       let n = 0;

@@ -326,7 +326,7 @@ if (part('trouble')) {
     x.restoreContext();
     await new Promise((r) => setTimeout(r, 900));
     document.getElementById('b-res').click();
-    await new Promise((r) => setTimeout(r, 900));
+    for (let i = 0; i < 60 && !(__ets.sim.t > t + 0.2); i++) await new Promise((r) => setTimeout(r, 100));
     const g = c.getContext('webgl2'),
       px = new Uint8Array(4 * 64);
     __ets.step(1 / 60);

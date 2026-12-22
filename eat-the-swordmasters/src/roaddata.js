@@ -200,7 +200,7 @@ export const COAST = {
   pen: {
     name: 'The Correspondent',
     epithet: 'Is waiting to hear back',
-    hp: 450,
+    hp: 415,
     post: 160,
     speed: 3.5,
     r: 0.8,
@@ -214,31 +214,31 @@ export const COAST = {
     spare:
       'You write to him. It takes all evening, because you have to go round to his side to post it. He reads it with his back to you. "Well," he says, "they were bound to write in the end."',
     strings: [
-      { range: 30, w: 3, steps: [{ pre: 0.55, rally: { n: 1, v: 8.2 }, dmg: 9, rec: 0.8 }] },
-      { range: 4.4, w: 2, steps: [{ pre: 0.42, shape: arc(4.0, 2.3), dmg: 12, rec: 0.12 }, { pre: 0.34, shape: disc(1.9), leap: 1, across: 1, dmg: 10, rec: 0.7 }] }, // prettier-ignore
-      { range: 4.2, steps: [{ pre: 0.55, shape: disc(3.0), red: 1, dmg: 15, rec: 0.8 }] },
-      { range: 30, w: 0.9, steps: [{ pre: 0.5, zones: { n: 3, r: 1.6 }, red: 1, dmg: 12, rec: 0.7 }] },
-      { p: 2, range: 30, w: 3.4, steps: [{ pre: 0.5, rally: { n: 2, v: 9 }, dmg: 9, rec: 0.6 }] },
+      { range: 30, w: 3, steps: [{ pre: 0.55, rally: { n: 1, v: 8.2 }, dmg: 7.5, rec: 0.8 }] },
+      { range: 4.4, w: 2, steps: [{ pre: 0.42, shape: arc(4.0, 2.3), dmg: 10, rec: 0.12 }, { pre: 0.34, shape: disc(1.9), leap: 1, across: 1, dmg: 8, rec: 0.7 }] }, // prettier-ignore
+      { range: 4.2, steps: [{ pre: 0.55, shape: disc(3.0), red: 1, dmg: 12.5, rec: 0.8 }] },
+      { range: 30, w: 0.9, steps: [{ pre: 0.5, zones: { n: 3, r: 1.6 }, red: 1, dmg: 10, rec: 0.7 }] },
+      { p: 2, range: 30, w: 3.4, steps: [{ pre: 0.5, rally: { n: 2, v: 9 }, dmg: 7.5, rec: 0.6 }] },
       {
         // two letters, posted a little apart. He has been told this is confusing
         p: 2,
         range: 30,
         w: 1.8,
         steps: [
-          { pre: 0.5, rally: { n: 0, v: 8.2 }, dmg: 11, rec: 0.4 },
-          { pre: 0.12, rally: { n: 1, v: 8.2 }, dmg: 11, rec: 0.8 },
+          { pre: 0.5, rally: { n: 0, v: 8.2 }, dmg: 9, rec: 0.4 },
+          { pre: 0.12, rally: { n: 1, v: 8.2 }, dmg: 9, rec: 0.8 },
         ],
       },
       // blots, while he waits for yours. Only while there is something in the air
-      { p: 2, during: 1, range: 30, steps: [{ pre: 0.45, zones: { n: 2, r: 1.5 }, red: 1, dmg: 13, rec: 0.6 }] },
+      { p: 2, during: 1, range: 30, steps: [{ pre: 0.45, zones: { n: 2, r: 1.5 }, red: 1, dmg: 10.5, rec: 0.6 }] },
       {
         p: 2,
         range: 5,
         w: 1.6,
         steps: [
-          { pre: 0.36, shape: arc(4.0, 2.3), dmg: 11, rec: 0.06 },
-          { pre: 0.2, shape: line(6.4, 1.2), dmg: 11, lunge: 1, rec: 0.1 },
-          { pre: 0.34, shape: disc(2.1), leap: 1, across: 1, dmg: 10, rec: 0.9 },
+          { pre: 0.36, shape: arc(4.0, 2.3), dmg: 9, rec: 0.06 },
+          { pre: 0.2, shape: line(6.4, 1.2), dmg: 9, lunge: 1, rec: 0.1 },
+          { pre: 0.34, shape: disc(2.1), leap: 1, across: 1, dmg: 8, rec: 0.9 },
         ],
       },
     ],
@@ -319,7 +319,7 @@ export const COAST = {
   rest: {
     name: 'The Rest of You',
     epithet: 'Has been looking everywhere',
-    hp: 1180,
+    hp: 1040,
     post: 300,
     speed: 2.9,
     r: 1.45,
@@ -338,9 +338,9 @@ export const COAST = {
         // tidying you up
         range: 7,
         steps: [
-          { pre: 0.44, shape: arc(5.2, 2.3), dmg: 13, lunge: 1.2, rec: 0.06 },
-          { pre: 0.26, shape: arc(5.2, 2.3), flip: 1, dmg: 13, lunge: 1.2, rec: 0.06 },
-          { pre: 0.5, shape: disc(3.7), red: 1, dmg: 18, rec: 0.95 },
+          { pre: 0.44, shape: arc(5.2, 2.3), dmg: 10, lunge: 1.2, rec: 0.06 },
+          { pre: 0.26, shape: arc(5.2, 2.3), flip: 1, dmg: 10, lunge: 1.2, rec: 0.06 },
+          { pre: 0.5, shape: disc(3.7), red: 1, dmg: 14, rec: 0.95 },
         ],
       },
       {
@@ -348,17 +348,17 @@ export const COAST = {
         range: 11,
         w: 1.1,
         steps: [
-          { pre: 0.55, shape: line(9.8, 1.3), pull: 1, open: 1, dmg: 8, rec: 1.2, recHit: 0.1 },
-          { need: 1, pre: 0.4, shape: disc(3.4), red: 1, dmg: 17, rec: 0.9 },
+          { pre: 0.55, shape: line(9.8, 1.3), pull: 1, open: 1, dmg: 6, rec: 1.2, recHit: 0.1 },
+          { need: 1, pre: 0.4, shape: disc(3.4), red: 1, dmg: 13.5, rec: 0.9 },
         ],
       },
       // the things of yours it has been keeping
-      { range: 30, w: 1.4, steps: [{ pre: 0.55, rally: { n: 1, v: 8.6 }, dmg: 12, rec: 0.7 }] },
+      { range: 30, w: 1.4, steps: [{ pre: 0.55, rally: { n: 1, v: 8.6 }, dmg: 9.5, rec: 0.7 }] },
       {
         p: 1,
         range: 30,
         w: 1.1,
-        steps: [{ pre: 0.55, shape: disc(1.05), march: { n: 6, gap: 1.8, dt: 0.13, at: 2.2 }, dmg: 12, rec: 0.8 }],
+        steps: [{ pre: 0.55, shape: disc(1.05), march: { n: 6, gap: 1.8, dt: 0.13, at: 2.2 }, dmg: 9.5, rec: 0.8 }],
       },
       {
         // round and round
@@ -367,30 +367,30 @@ export const COAST = {
         range: 30,
         w: 1.8,
         steps: [
-          { pre: 0.55, shape: line(9.4, 1.0), fan: { n: 5, gap: 0.9 }, dmg: 14, rec: 0.35 },
-          { pre: 0.34, shape: line(9.4, 1.0), fan: { n: 4, gap: 0.9 }, dmg: 14, rec: 0.9 },
+          { pre: 0.55, shape: line(9.4, 1.0), fan: { n: 5, gap: 0.9 }, dmg: 11, rec: 0.35 },
+          { pre: 0.34, shape: line(9.4, 1.0), fan: { n: 4, gap: 0.9 }, dmg: 11, rec: 0.9 },
         ],
       },
-      { p: 2, only: 2, range: 30, w: 1.5, steps: [{ pre: 1.0, suck: 2.4, shape: disc(4.6), red: 1, dmg: 18, rec: 0.1 }, { pre: 0.2, ring: { v: 5.6, max: 10 }, dmg: 13, rec: 1.0 }] }, // prettier-ignore
-      { p: 2, only: 2, range: 30, w: 1.2, steps: [{ pre: 0.5, rally: { n: 3, v: 9 }, dmg: 12, rec: 0.7 }] },
+      { p: 2, only: 2, range: 30, w: 1.5, steps: [{ pre: 1.0, suck: 2.4, shape: disc(4.6), red: 1, dmg: 14, rec: 0.1 }, { pre: 0.2, ring: { v: 5.6, max: 10 }, dmg: 10, rec: 1.0 }] }, // prettier-ignore
+      { p: 2, only: 2, range: 30, w: 1.2, steps: [{ pre: 0.5, rally: { n: 3, v: 9 }, dmg: 9.5, rec: 0.7 }] },
       {
         // the way home, and it is coming down it
         p: 3,
         range: 30,
         w: 2,
         steps: [
-          { pre: 2.6, gallop: 11, shape: line(8.6, 1.9), charge: 1, dmg: 14, rec: 0.3 },
-          { pre: 2.2, gallop: 12.5, shape: line(8.6, 1.9), charge: 1, dmg: 14, rec: 0.3 },
-          { pre: 0.5, shape: disc(3.6), red: 1, dmg: 18, rec: 1.1 },
+          { pre: 2.6, gallop: 11, shape: line(8.6, 1.9), charge: 1, dmg: 11, rec: 0.3 },
+          { pre: 2.2, gallop: 12.5, shape: line(8.6, 1.9), charge: 1, dmg: 11, rec: 0.3 },
+          { pre: 0.5, shape: disc(3.6), red: 1, dmg: 14, rec: 1.1 },
         ],
       },
       {
         p: 3,
         range: 30,
         w: 1.4,
-        steps: [{ pre: 0.8, surf: { n: 6, gap: 2.5, dt: 0.17 }, shape: line(1, 1.15), red: 1, dmg: 16, rec: 0.9 }],
+        steps: [{ pre: 0.8, surf: { n: 6, gap: 2.5, dt: 0.17 }, shape: line(1, 1.15), red: 1, dmg: 12.5, rec: 0.9 }],
       },
-      { p: 3, range: 30, w: 1.3, steps: [{ pre: 0.5, shape: disc(1.9), under: 1, sink: 8, dmg: 13, rec: 0.12 }, { pre: 0.36, shape: disc(1.9), under: 1, sink: 8, dmg: 13, rec: 0.8 }] }, // prettier-ignore
+      { p: 3, range: 30, w: 1.3, steps: [{ pre: 0.5, shape: disc(1.9), under: 1, sink: 8, dmg: 10, rec: 0.12 }, { pre: 0.36, shape: disc(1.9), under: 1, sink: 8, dmg: 10, rec: 0.8 }] }, // prettier-ignore
     ],
   },
 };

@@ -21,7 +21,7 @@ for (const [w, h] of CHECK
       [1280, 720],
       [390, 844],
     ]) {
-  const p = await open(b, { viewport: { width: w, height: h }, save, hasTouch: w < 500, isMobile: w < 500 });
+  const p = await open(b, { every: 1, viewport: { width: w, height: h }, save, hasTouch: w < 500, isMobile: w < 500 });
   R[w] = await p.evaluate(async (CHECK) => {
     const G = __ets,
       gl = G.R.getContext(),

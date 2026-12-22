@@ -36,7 +36,7 @@ export const TRIALS = [
     marks: [done('Beat her without a guard'), ['Slip through ten', (r) => r.won && r.slip >= 10], clean()] },
   { id: 'shellgame', row: 1, name: 'The bell and the shell', say: 'Three rings, then the heavy one. Count.', foes: ['abbot'], f: 1, tw: {}, p: B({ mut: mut('reverb', 'eye') }),
     marks: [done('Beat the Abbot'), ['Knock him over three times', (r) => r.won && r.broke >= 3], clean()] },
-  { id: 'crowd', row: 1, name: 'Too many skewers', say: 'Four of them, and only two may swing at once.', foes: [['spear', 'skit', 'spear', 'skit'], ['skit', 'spear', 'huff', 'skit']], f: 1.7, tw: { turns: 2 },
+  { id: 'crowd', row: 1, name: 'Too many skewers', say: 'Four of them, and only two may swing at once.', foes: [['spear', 'skit', 'eel', 'skit'], ['shell', 'spear', 'huff', 'urchin']], f: 3.4, tw: { turns: 2, hpK: 1.7 },
     marks: [done('Clear the room'), ['Two on the floor at once', (r) => r.won && r.both >= 2], clean()] },
   // ---- going without
   { id: 'bare', row: 2, name: 'Left it at home', say: 'No sword. Answer a blow and it opens them.', foes: ['reed'], f: 0, tw: { bare: 1 },
@@ -45,7 +45,7 @@ export const TRIALS = [
     marks: [done('Beat him with arts alone'), ['Ten parries in a row', (r) => r.won && r.streak >= 10], clean()] },
   { id: 'rooted', row: 2, name: 'Stay there', say: 'Your feet are planted. All of them.', foes: [['skit', 'skit'], ['skit', 'spear', 'clam']], f: 0.6, tw: { nomove: 1, shut: 1, nodash: 1, noart: 1, gold: 1 }, p: B({ mut: mut('root', 'crust', 'long') }),
     marks: [done('Clear the room from one spot'), ['Be hurt for less than 15', (r) => r.won && r.hurt < 15], ['Seven parries in a row', (r) => r.won && r.streak >= 7]] },
-  { id: 'timer', row: 2, name: 'Egg timer', say: 'You are leaking. Eating helps.', foes: [['skit', 'skit'], ['skit', 'skit', 'clam'], ['skit', 'shell'], ['skit', 'skit', 'spear']], f: 0.9, tw: { drain: 4.5 }, p: B({ mut: mut('beak') }),
+  { id: 'timer', row: 2, name: 'Egg timer', say: 'You are leaking. Eating helps.', foes: [['skit', 'skit'], ['skit', 'skit', 'clam'], ['skit', 'shell'], ['skit', 'skit', 'spear']], f: 0.9, tw: { drain: 8.6 }, p: B({ mut: mut('beak') }),
     marks: [done('Get to the end of it'), ['Eat seven', (r) => r.won && r.eat >= 7], ['End above half', (r) => r.won && r.hp >= r.max / 2]] },
   { id: 'touch', row: 2, name: 'First touch', say: 'One touch each. Yours has to be first.', foes: ['reed'], f: 0, tw: { hp: 1, noart: 1, want: 'break', n: 1, postK: 0.3 }, 
     marks: [done('Knock her down before she touches you'), ['With a parry', (r) => r.won && r.parry >= 1], ['Three cuts or fewer', (r) => r.won && r.cut <= 3]] },

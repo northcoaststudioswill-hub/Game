@@ -648,18 +648,19 @@ function can(m, K, c) {
   if (K.said[m.id] || (m.if && !m.if(K, c))) return false;
   return m.a ? K.age >= m.a[0] && K.age <= m.a[1] : m.who.every((k) => c.home.includes(k));
 }
-// one a day, and not every day: it is not that sort of person
+// one a day. They do not stay long, so what the last one never got round to saying is what this one says first
 function today(K, c) {
   if (K.on && K.on.day === c.day) return null;
-  if ((c.day + K.n) % 4 === 3 && K.age !== 0) return null;
   const L = MOMENTS.filter((m) => can(m, K, c)),
     R = (c.day + K.n) % 3 === 1 ? ROWS.filter((m) => can(m, K, c)) : [];
-  if (R.length) return R[(c.day * 7) % R.length];
+  const h = c.day * 5 + K.n * 3 + Math.floor((K.at || 0) * 97), // the same all day, and not the same for everybody
+    fresh = (Q) => (Q.some((m) => !(K.told || {})[m.id]) ? Q.filter((m) => !(K.told || {})[m.id]) : Q);
+  if (R.length) return fresh(R)[h % fresh(R).length];
   // the ones that are about to be too late come first
   L.sort((a, b) => a.a[1] - b.a[1]);
-  const soon = L.filter((m) => m.a[1] === K.age);
-  const P = soon.length ? soon : L;
-  return P.length ? P[(c.day * 5 + K.n) % P.length] : null;
+  const soon = L.filter((m) => m.a[1] === K.age),
+    P = fresh(soon.length ? soon : L);
+  return P.length ? P[h % P.length] : null;
 }
 // two people are telling it opposite things today, if they are
 export const row = (K, c) => {
@@ -691,6 +692,7 @@ export function talk(K, c) {
   if (m) {
     K.on = { day: c.day, id: m.id };
     K.said[m.id] = c.day;
+    K.told = { ...(K.told || {}), [m.id]: 1 };
     return done(m.id, m.lines, true);
   }
   if (c.duel) return done('duel', DUEL.again, 'duel');

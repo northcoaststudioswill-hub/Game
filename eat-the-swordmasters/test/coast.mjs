@@ -1,10 +1,10 @@
 // The coast in the real page: nothing of it before a first ending, the raft, what you pack, the map by key and by tap, leaving at any
 // point and coming back, being picked up, both answers at the end, and what it leaves on the shore.
-import { launch, open, ok, done } from './lib.mjs';
+import { launch, open, ok, done, part } from './lib.mjs';
 const b = await launch(),
   led = { m: { toad: { ate: 1, spared: 0 }, reed: { ate: 0, spared: 1 } } };
 const text = (p) => p.evaluate(() => document.body.textContent);
-{
+if (part('before')) {
   const p = await open(b, { save: { tutDone: 1, led } });
   const r = await p.evaluate(() => {
     const G = __ets;
@@ -27,7 +27,7 @@ const text = (p) => p.evaluate(() => document.body.textContent);
 }
 led.pace = { v: 1, rooms: 40, homes: 9, open: {}, all: 2, last: -1 };
 const fresh = { tutDone: 1, led, ends: { eater: 1 } };
-{
+if (part('map')) {
   const p = await open(b, { save: fresh });
   const r = await p.evaluate(() => {
     const G = __ets;
@@ -122,7 +122,7 @@ const fresh = { tutDone: 1, led, ends: { eater: 1 } };
   });
   ok('so does pressing a place on it', (await p.evaluate(() => __ets.run.road.at)) !== at0);
 }
-{
+if (part('end')) {
   // going down out here
   const p = await open(b, { save: { ...fresh, led: { ...led, road: { n: 1, asked: 1 } } } });
   const go = `const G=__ets;G.home({from:'new'});adv(60);G.coast.pick0={};G.shore.up('road',1);adv(90);for(let i=0;i<20&&G.panel!='road';i++){document.querySelector('#card-b').click();adv(8)}`;

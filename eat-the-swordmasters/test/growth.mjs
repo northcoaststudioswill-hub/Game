@@ -1,6 +1,7 @@
 // What lasts between hunts, tested in node: the words, the wants, old saves, thirty hunts of talk, and the ways to set out.
 // node test/growth.mjs            all of it, under a minute        node test/growth.mjs ways 60    only the balance table, in full
 import { ROADWANTS } from '../src/roadwants.js';
+import { part } from './lib.mjs';
 import { play, person, born, visit, rng, Grow, D, T } from './live.mjs';
 import * as W from '../src/wants.js';
 import * as L from '../src/longtalk.js';
@@ -52,7 +53,7 @@ if (process.argv[2] === 'ways') {
 }
 
 // ------------------------------------------------------------------ words
-{
+if (part('words')) {
   const all = [],
     eat = (l, w) => {
       if (typeof l === 'string') all.push([w, l]);
@@ -96,7 +97,7 @@ if (process.argv[2] === 'ways') {
 } // prettier-ignore
 
 // ------------------------------------------------------------------ never short of something to want
-{
+if (part('wants')) {
   // made up histories: any deed might happen, in any order, to anybody
   let low = 0,
     stuck = 0,
@@ -158,7 +159,7 @@ if (process.argv[2] === 'ways') {
 } // prettier-ignore
 
 // ------------------------------------------------------------------ every one of them can be done, in the real rules
-{
+if (part('done')) {
   const near = (sim, k) => sim.enemies.find((e) => e.k === k && e.st !== 'dead'),
     quietly = (i, sim) => {
       const e = near(sim, 'toad');
@@ -245,7 +246,7 @@ if (process.argv[2] === 'ways') {
 } // prettier-ignore
 
 // ------------------------------------------------------------------ the first twenty hunts
-{
+if (part('twenty')) {
   const rows = [],
     empty = [];
   let gap = 0,
@@ -281,7 +282,7 @@ if (process.argv[2] === 'ways') {
 } // prettier-ignore
 
 // ------------------------------------------------------------------ somebody who loses at the second floor, at once
-{
+if (part('words')) {
   const P = born(person(), rng(3)),
     run = { deeds: { hunt: 1, floor: 2, kill: 7, died: 1, parry: 2, hurt: 90 }, floor: 1, fell: 1, by: 'urchin', eaten: [], spared: [], seats: [], met: [] },
     t = Grow.arrive(P.led.grow, P.led, run, { shore: P.S, left: 1, rnd: rng(9) });
@@ -291,7 +292,7 @@ if (process.argv[2] === 'ways') {
 } // prettier-ignore
 
 // ------------------------------------------------------------------ old saves
-{
+if (part('words')) {
   const old = mendLedger({
       blade: 'needle', blades: ['drowned', 'needle', 'wick'], best: 900, rush: 700, pell: { n: 6, how: 'cut' },
       m: Object.fromEntries(K.map((k, i) => [k, { ate: 3, spared: 3 + (i % 2) }])),
@@ -323,7 +324,7 @@ if (process.argv[2] === 'ways') {
 } // prettier-ignore
 
 // ------------------------------------------------------------------ nothing shut is ever offered
-{
+if (part('words')) {
   const run = { met: [], open: [], way: 'plain' },
     p = new Sim({}).p;
   ok('what is still shut stays out of the pools', ![...Grow.pool(run, p, MUTATIONS), ...Grow.pool(run, p, DEEP)].some((m) => m.lock) && !STRANGERS.some((s) => s.lock && s === stranger(() => STRANGERS.indexOf(s) / STRANGERS.length, run)));
@@ -334,7 +335,7 @@ if (process.argv[2] === 'ways') {
 } // prettier-ignore
 
 // ------------------------------------------------------------------ is there still something to say?
-for (const [who, keep] of [['three people', ['reed', 'cook', 'thread']], ['five people', ['toad', 'abbot', 'puppet', 'lamp', 'first']]]) {
+if (part('talk')) for (const [who, keep] of [['three people', ['reed', 'cook', 'thread']], ['five people', ['toad', 'abbot', 'puppet', 'lamp', 'first']]]) {
   const R = rng(who.length),
     P = born(person(), R),
     days = [];
@@ -356,7 +357,7 @@ for (const [who, keep] of [['three people', ['reed', 'cook', 'thread']], ['five 
 } // prettier-ignore
 
 // ------------------------------------------------------------------ ways, the short version
-{
+if (part('ways')) {
   const B = balance(4, ['new', 'good'], true),
     s = (w) => `${w} ${B[w].new.falls.toFixed(1)}/${B[w].good.falls.toFixed(1)}`;
   ok('every way can be finished', WAYS.every((w) => !B[w].new.lost && !B[w].good.lost), WAYS.map(s).join(', '));

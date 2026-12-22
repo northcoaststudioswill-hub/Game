@@ -333,7 +333,7 @@ export function arrive(sim, run, rnd) {
   if (q.region === 'ring') Object.assign(sim.p, { x: 0, z: 5, a: Math.PI });
   return { W, wet, q };
 }
-export const mercy = (run) => 1 - Math.min(0.45, 0.12 * (run.road.fell || 0));
+export const mercy = (run) => 1 - Math.min(0.5, 0.125 * (run.road.fell || 0));
 // how whoever you met last out here has changed the next one
 export function owes(run) {
   const L = run.road.fates || {},

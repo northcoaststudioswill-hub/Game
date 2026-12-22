@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Sim, DT, ARENA } from './sim.js';
 import { GLINT, ENEMIES, MASTERS, TECHS, LESSONS, MUTATIONS, FLOORS, DIFFS, ENDINGS, BLADES, DEEP, SCHOOL } from './data.js';
 import { ROOMS, DOORS, HAZ, TRAITS, offers, claim, seat, resolve } from './run.js';
-import { room, bond, terms, heard, hunt, guestLines, beaten } from './run.js';
+import { ease, room, bond, terms, heard, hunt, guestLines, beaten } from './run.js';
 import { G, FX, ink, part, V, C, clamp, lerp, damp, TAU } from './gfx.js';
 import { Squid, RIGS, echoRig, INKCOL, Fist } from './rigs.js';
 import { World, PAL } from './world.js';
@@ -1973,19 +1973,28 @@ function onDead() {
     if (mode !== 'dead') return;
     // it says what dying is once, and after that it only asks. Whoever is stuck is offered a hand
     const easy = run.fell >= 3 && run.diff !== 'tide';
-    $('dead-p').hidden = !easy && D.get(led().deeds, 'died') + D.get(run.deeds, 'died') > 1;
+    const died = D.get(led().deeds, 'died') + D.get(run.deeds, 'died'),
+      hint = !easy && died > 1 && died < 16 && run.fell > 1 ? why() : '';
+    $('dead-p').hidden = !easy && !hint && died > 1;
     tx(
       $('dead-p'),
       easy
         ? 'It could be gentler. Nobody up there would know.'
-        : 'It always does. You wake at the edge of the same room, with everything you had.',
+        : hint || 'It always does. You wake at the edge of the same room, with everything you had.',
     );
     $('b-easy').hidden = !easy;
     coast.dead();
     show('dead');
   }, 1200);
 }
-const soften = () => (sim.mercy = 1 - Math.min(0.45, 0.12 * (run.fell || 0)));
+const soften = () => ease(sim, run.fell, opt.parry);
+// what it was that kept getting you, for somebody who is still learning which is which
+function why() {
+  const s = sim.stats,
+    k = ['gold', 'red', 'early'].sort((a, b) => s[b] - s[a])[0],
+    L = I.LABEL[I.device];
+  return !s[k] ? '' : { gold: `Mostly gold ones. ${L.guard}, as it lands and not as it glints.`, red: `Mostly red ones. Red cannot be turned away. ${L.dash}, and be somewhere else.`, early: 'Your sword was up too soon. Wait for it to land.' }[k]; // prettier-ignore
+}
 function retry() {
   if (ring.on) return ring.again();
   if ((run.rush || run.below) && !run.p) snap();
@@ -3356,7 +3365,7 @@ function sims(dt) {
     if (slowT <= 0) slow = 1;
   }
   acc += Math.min(dt, 0.1) * slow * (ring.rate ?? opt.speed);
-  if (!ring.on) sim.assist = opt.parry;
+  if (!ring.on) sim.assist = opt.parry * (run && !tut ? 1 + Math.min(0.5, 0.1 * (run.fell || 0)) : 1);
   let n = 0;
   while (acc >= DT && n++ < 6) {
     acc -= DT;
@@ -3468,6 +3477,8 @@ function step(dt, rest = false) {
     i.swap = 0;
   }
   sims(dt);
+  // the tests step through hours of this with nobody looking. The picture never moves a fight, so they draw one frame in so many
+  if (window.__etsDry > 1 && ['fight', 'wait', 'dead'].includes(mode) && !panel && ++hudT % window.__etsDry) return I.clear();
   if (!paused || ring.redraw()) {
     world.update(clock);
     draw(paused ? 0.001 : dt);

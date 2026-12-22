@@ -62,7 +62,7 @@ export class Sim {
     this.kid = undefined; // the student, if it came: kidfight.js
     this.kidIs = undefined; // and who it is, if it is the one being fought: a sum() from kid.js
     this.uid = 1;
-    this.stats = { parry: 0, hurt: 0, eaten: 0, slips: 0 };
+    this.stats = { parry: 0, hurt: 0, eaten: 0, slips: 0, red: 0, gold: 0, early: 0 }; // the last three: what got you, for the words afterwards
     this.floor = 0;
     this.state = 'idle';
     this.endT = 0;
@@ -1190,12 +1190,14 @@ export class Sim {
         return 'parry';
       }
       const d = dmg * (p.mut.crust ? 0.08 : 0.3);
+      this.stats.early++;
       this.damage(d, a, true);
       F.blocked(this, from, a);
       return 'guard';
     }
     const hp = p.hp,
       streak = p.streak;
+    this.stats[red ? 'red' : 'gold']++;
     this.damage(dmg, a, false);
     p.late = red && !p.mut.tongue ? null : { t: this.t, d: hp - p.hp, a, from, dmg, streak };
     return 'hurt';

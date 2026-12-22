@@ -1432,7 +1432,7 @@ export class Kid {
     const c = this.c,
       sim = c.sim(),
       q = K.sum(this.k);
-    sim.kidIs = { ...q, proper: 1 }; // the rules make its moves out of this, so the fight can be written down
+    sim.kidIs = { ...q, proper: 1, like: K.likeYou(this.k, this.c.led().deeds) }; // the rules make its moves out of this, so the fight can be written down
     setLook(this.look());
     sim.p.z = 4.4;
     const e = sim.startMaster('kid', 0);

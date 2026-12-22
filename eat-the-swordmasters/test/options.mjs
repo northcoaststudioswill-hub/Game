@@ -1,5 +1,5 @@
 // Options do what they say and are still there after a reload. Menus by keyboard and by pad alone. Keys can be moved. Touch in both hands.
-import { launch, open, ok, done, freeze } from './lib.mjs';
+import { launch, open, ok, done, freeze, part } from './lib.mjs';
 const b = await launch();
 const pad = () => {
   window.gp = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
@@ -26,7 +26,7 @@ const count = (p, k) =>
       e.spawnT = 0;
     });
   }, k);
-{
+if (part('set')) {
   const p = await open(b);
   const set = (id, i) =>
     p.evaluate(
@@ -127,7 +127,7 @@ const count = (p, k) =>
   ok('sounds are drawn', /rasp, left/.test(c.cap) && c.cue === 1, c.cap);
   ok('patterned marks on', c.safe === 1);
 }
-{
+if (part('keys')) {
   // a keyboard, no mouse
   const p = await open(b, { still: false });
   const at = () => p.evaluate(() => document.activeElement.id || document.activeElement.textContent.slice(0, 20));
@@ -185,7 +185,7 @@ const count = (p, k) =>
   });
   ok('new keys cut and parry', s.swing === 1 && s.guard === 1 && !s.tech, s);
 }
-{
+if (part('pad')) {
   // a pad from the title into a fight and back out
   const p = await open(b, { save: { tutDone: 1, led: { blades: ['drowned', 'needle'] } } });
   await p.evaluate(pad);
@@ -221,7 +221,7 @@ const count = (p, k) =>
   st.push(await p.evaluate(() => String(__ets.panel)));
   ok('pad alone: home, up the stair, fight, pause, resume', st.join() === 'shore,fight,pause,null', st.join());
 }
-for (const hand of ['right', 'left']) {
+for (const hand of ['right', 'left'].filter(part)) {
   const p = await open(b, {
     hasTouch: true,
     isMobile: true,

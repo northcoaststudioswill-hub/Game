@@ -1,5 +1,5 @@
 // The page over time: old, broken and round-tripped saves, a hidden tab, a turned phone, and hundreds of rooms without a leak.
-import { launch, open, ok, done, freeze } from './lib.mjs';
+import { launch, open, ok, done, freeze, part } from './lib.mjs';
 const b = await launch();
 const settle = (p, n = 60) => p.evaluate((n) => adv(n, null, false), n);
 // ---- saves
@@ -71,40 +71,41 @@ const cases = {
     led: { blade: 'drowned', blades: ['drowned', 'moon'], m: { sun: { ate: 1, spared: 0 } } },
   },
 };
-for (const [n, s] of Object.entries(cases)) {
-  const p = await open(b, { save: s }),
-    r = await p.evaluate(async () => {
-      // nobody is playing, and somebody standing still in the trench can die before we have looked
-      const live = () => __ets.run && (__ets.sim.p.hp = Math.max(60, __ets.sim.p.hp));
-      document.getElementById('b-cont').click();
-      adv(150, live, false);
-      __ets.endIntro && __ets.panel === 'minfo' && __ets.endIntro();
-      adv(90, live, false);
-      const G = __ets,
-        q = G.sim.p;
-      G.larder();
-      return {
-        mode: G.mode,
-        fin: [q.hp, q.max, q.meter, q.x].every(Number.isFinite),
-        hp: q.hp,
-        max: q.max,
-        tech: q.tech,
-        floor: G.run.floor,
-        room: G.run.room,
-        keep: G.store.get(),
-        blade: q.blade,
-      };
-    });
-  const good = n.startsWith('first')
-    ? r.max === 130 && r.tech === 'reed' && r.floor === 1 && r.room === 3 && r.keep.opt.music === 0.2 && r.keep.tutDone
-    : n.startsWith('second')
-      ? r.blade === 'needle' && r.floor === 2 && r.room === 1
-      : n.startsWith('from')
-        ? JSON.stringify(r.keep.news) === '[1,2]' && r.max === 130
-        : true;
-  ok('save: ' + n, r.mode === 'fight' && r.fin && good, r.mode === 'fight' && good ? '' : { ...r, keep: 0 });
-}
-{
+if (part('saves'))
+  for (const [n, s] of Object.entries(cases)) {
+    const p = await open(b, { save: s }),
+      r = await p.evaluate(async () => {
+        // nobody is playing, and somebody standing still in the trench can die before we have looked
+        const live = () => __ets.run && (__ets.sim.p.hp = Math.max(60, __ets.sim.p.hp));
+        document.getElementById('b-cont').click();
+        adv(150, live, false);
+        __ets.endIntro && __ets.panel === 'minfo' && __ets.endIntro();
+        adv(90, live, false);
+        const G = __ets,
+          q = G.sim.p;
+        G.larder();
+        return {
+          mode: G.mode,
+          fin: [q.hp, q.max, q.meter, q.x].every(Number.isFinite),
+          hp: q.hp,
+          max: q.max,
+          tech: q.tech,
+          floor: G.run.floor,
+          room: G.run.room,
+          keep: G.store.get(),
+          blade: q.blade,
+        };
+      });
+    const good = n.startsWith('first')
+      ? r.max === 130 && r.tech === 'reed' && r.floor === 1 && r.room === 3 && r.keep.opt.music === 0.2 && r.keep.tutDone
+      : n.startsWith('second')
+        ? r.blade === 'needle' && r.floor === 2 && r.room === 1
+        : n.startsWith('from')
+          ? JSON.stringify(r.keep.news) === '[1,2]' && r.max === 130
+          : true;
+    ok('save: ' + n, r.mode === 'fight' && r.fin && good, r.mode === 'fight' && good ? '' : { ...r, keep: 0 });
+  }
+if (part('saves')) {
   // every kind of rubbish, in one page
   const p = await open(b, { still: false }),
     w = [];
@@ -116,7 +117,7 @@ for (const [n, s] of Object.entries(cases)) {
   }
   ok('save: unreadable ones start clean', !w.length, w.join(' '));
 }
-{
+if (part('away')) {
   const p = await open(b, { save: { tutDone: 1 } });
   const r = await p.evaluate(() => {
     const G = __ets;
@@ -160,7 +161,7 @@ for (const [n, s] of Object.entries(cases)) {
   ok('save: storage refused, game carries on', off === 1);
 }
 // ---- away and back
-{
+if (part('away')) {
   const p = await open(b, { still: false });
   await p.evaluate(() => __ets.goto(0, 1));
   await p.waitForTimeout(500);
@@ -217,8 +218,9 @@ for (const [n, s] of Object.entries(cases)) {
   ok('resize and rotate mid-fight', f.every(Boolean), f.join());
 }
 // ---- a very long evening
-{
+if (part('long')) {
   const p = await open(b, {
+    every: 1,
     init: () => {
       const L = WebGL2RenderingContext.prototype.linkProgram;
       window.links = 0;

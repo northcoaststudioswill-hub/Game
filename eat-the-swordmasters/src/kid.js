@@ -7,7 +7,7 @@
 // w is what it has seen you do. Nothing here ever takes anything away from a player who leaves it alone.
 import * as D from './deeds.js';
 import { Exact as Math } from './exact.js';
-import { MASTERS, TECHS, LESSONS, HEARD, BLADES } from './data.js';
+import { MASTERS, TECHS, LESSONS, HEARD, BLADES, DIFFS } from './data.js';
 import { SWORDS, NAMES, CUTS, masterWords, STAGES, WAYNAME } from './kidtalk.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
@@ -16,9 +16,9 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   nums = (o) => Object.fromEntries(Object.entries(obj(o)).filter(([, v]) => Number.isFinite(v)));
 // the six ways it can turn out to fight. Each is something you do
 export const WAYS = ['answer', 'slip', 'quick', 'trick', 'hungry', 'gentle'];
-export const AGES = [0, 5, 11, 17]; // how much of a life has gone by when each age starts
-export const READY = 22, // and when it wants to fight you properly
-  LEAVES = 24; // and when it stops waiting to be asked
+export const AGES = [0, 3, 6.5, 9.5]; // how much of a life has gone by when each age starts
+export const READY = 12.5, // and when it wants to fight you properly
+  LEAVES = 16; // and when it stops waiting to be asked
 export const HABITS = ['fall', 'early', 'empty', 'chew', 'sorry', 'leave', 'show', 'limp', 'hat', 'fast', 'bare', 'wait'];
 export const MOODS = ['glad', 'proud', 'sulk', 'sore', 'itchy', 'thinking'];
 export const LESSONS_ = ['show', 'hit', 'parry', 'catch', 'still', 'both'];
@@ -26,7 +26,7 @@ export const OUTCOMES = ['seat', 'own', 'road', 'school', 'garden', 'eaten'];
 const zero = () => Object.fromEntries(WAYS.map((k) => [k, 0]));
 
 export const blank = () => ({
-  v: 1,
+  v: 2,
   st: 'away',
   n: 0, // how many there have been, this one included
   wait: 0, // times you come home before the next one turns up
@@ -60,6 +60,8 @@ export const blank = () => ({
   on: null, // { day, id }: today's moment
   gift: null, // something it has put in your scarf for the next hunt
   past: [],
+  told: {}, // what any of them has ever said, so that the next one starts with the rest
+  you: null, // how much a kill costs you, lately. It has been watching
 });
 export function mend(k) {
   const o = obj(k),
@@ -84,12 +86,17 @@ export function mend(k) {
     pride: list(o.pride).slice(-6),
     news: list(o.news).slice(-6),
     said: nums(o.said),
+    told: nums(o.told),
     on: o.on && Number.isFinite(o.on.day) && typeof o.on.id === 'string' ? o.on : null,
     gift: Object.hasOwn(GIFTS, o.gift) ? o.gift : null,
     past: (Array.isArray(o.past) ? o.past : []).filter((q) => q && OUTCOMES.includes(q.way)).map(mendPast),
   };
   for (const f of ['n', 'wait', 'at', 'day', 'taught', 'no', 'hunts', 'fell', 'saved', 'both', 'left']) r[f] = num(o[f], B[f]);
+  r.you = Number.isFinite(o.you) ? clamp(o.you, 0, 200) : null;
   r.trust = num(o.trust, B.trust, 0, 10);
+  // it used to take nearly twice as long about it. Whoever was half way still is
+  if (o.v !== 2 && Number.isFinite(o.at)) r.at *= READY / 22;
+  r.v = 2;
   r.at = Math.min(r.at, 60);
   r.age = ageOf(r.at);
   if (r.st === 'here' && r.age >= 2 && !r.sword) r.sword = swordFor(r);
@@ -218,7 +225,7 @@ export function home(K, c) {
     // eaten it once? somebody else comes, and they take longer about it
     if (c.student === 'eaten' && K.st === 'away' && N < 5) return !!hunted;
     const old = K.past;
-    Object.assign(K, { ...blank(), n: K.n + 1, past: old, st: 'asking' });
+    Object.assign(K, { ...blank(), n: K.n + 1, past: old, told: K.told, st: 'asking' });
     return true;
   }
   if (K.st === 'asking' || !hunted) return !!hunted;
@@ -228,9 +235,10 @@ function grow(K, c, { d, t, E, S }) {
   const { run, rnd } = c,
     kills = D.get(d, 'kill') + 6 * (E.length + S.length),
     with_ = !!(run.kid && run.kid.on),
-    u = clamp(kills / 50, 0.25, 1),
+    u = clamp(kills / 50, 0.25, 1.4), // a long hunt is worth more than a short one
     see = watch(d, { ate: E.length, spared: S.length, time: t, rush: run.rush });
   if (c.how === 'left' && !run.over) K.left++;
+  if (D.get(d, 'kill') > 5) K.you = K.you == null ? cost(d, run.diff) : K.you * 0.55 + cost(d, run.diff) * 0.45;
   // what it saw, a little more clearly if it was there
   for (const k of WAYS) K.w[k] = K.w[k] * (1 - 0.24 * u) + see[k] * u * (with_ ? 1.15 : 1) * 0.5;
   const R = ranked(K.w);
@@ -258,7 +266,7 @@ function grow(K, c, { d, t, E, S }) {
   if (with_) {
     if (!Q.told) K.hunts++;
     Q.told = 1;
-    K.trust += 0.5 + (Q.saved ? 0.3 : 0);
+    K.trust += 0.8 + (Q.saved ? 0.4 : 0);
   }
   for (const f of ['fell', 'saved', 'both']) K[f] += Q[f] || 0;
   // what it did up there it can do down here
@@ -363,7 +371,7 @@ export function learnt(K, id, day, r = {}) {
   K.lastL = id;
   K.taught = 1;
   K.did[id] = (K.did[id] || 0) + 1;
-  K.trust = clamp(K.trust + 0.45, 0, 10);
+  K.trust = clamp(K.trust + 0.7, 0, 10);
   if (K.mood !== 'proud') ((K.mood = 'glad'), (K.why = 'lesson'));
   for (const k in r.w || {}) if (WAYS.includes(k)) K.w[k] += r.w[k];
   const S = K.sk,
@@ -554,7 +562,7 @@ export function settle(K, way, how, day = 0) {
   K.past = [...K.past, { ...sum(K), way, how, day: 0, at: day, met: 0, beat: 0 }].slice(-6);
   const past = K.past,
     n = K.n;
-  Object.assign(K, { ...blank(), st: 'done', n, past, wait: 3 });
+  Object.assign(K, { ...blank(), st: 'done', n, past, told: K.told, wait: 3 });
   return last(K);
 }
 
@@ -583,7 +591,20 @@ const NOBODY_ = {
 export const seated = (K) => [...K.past].reverse().find((q) => q.way === 'seat' || q.way === 'own') || null;
 // makes MASTERS.kid be this one
 // proper: the last duel, down on the sand. Without it, it is up there and somebody's landlord
-export const foeDef = (q) => (q.proper ? duelDef({ ...NOBODY_, ...q }) : duelDef({ ...NOBODY_, ...q }, 960, 250, 0.98));
+// like: how good you are, 0 to 1. It learned everything it knows from you, so that is how good it is
+// what each of them took out of you, as it would have been in open water
+export const cost = (d, diff) => num(d.hurt) / Math.max(12, num(d.kill)) / (DIFFS[diff] || DIFFS.swim).dmg;
+export const likeYou = (K, d = {}) => clamp((30 - (K.you ?? cost(d))) / 24, 0, 1);
+export const foeDef = (q) => {
+  if (!q.proper) return duelDef({ ...NOBODY_, ...q }, 960, 250, 0.98);
+  const u = num(q.like, 1, 0, 1);
+  return duelDef(
+    { ...NOBODY_, ...q },
+    PROPER.hp * (0.62 + 0.38 * u),
+    PROPER.post * (0.7 + 0.3 * u),
+    PROPER.b * (0.55 + 0.45 * u),
+  );
+};
 export function install(q) {
   hide(MASTERS, 'kid', foeDef(q));
   return MASTERS.kid;
