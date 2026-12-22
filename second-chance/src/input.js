@@ -53,6 +53,10 @@
   I.clear = n => { delete press[n]; };
   I.take = n => { if (I.buffered(n, 0.25)) { delete press[n]; return true; } return false; };
   I.reset = () => { for (const k in press) delete press[k]; lookX = lookY = 0; };
+  /* the press after the one that closed a conversation, a page or a menu (a thumb still mashing, a double click) does not
+     carry on into the street: no talking to the same man again, no punch at the air, no power spent, for a moment */
+  const ACT = { interact: 1, attack: 1, power: 1 }; I.calm = 0;   // a dodge is never held back: straight out of the pause menu, a fight may need one
+  const act = n => { if (I.calm > 0 && ACT[n]) return; I.press(n); };
 
   const KEY = { KeyJ: 'attack', KeyK: 'dodge', Space: 'dodge', KeyL: 'power', KeyQ: 'power', KeyE: 'interact', KeyF: 'interact', Tab: 'lock', KeyR: 'lock', Escape: 'pause', KeyP: 'pause', Enter: 'interact', KeyC: 'board', KeyM: 'map' };
   // with a menu, a conversation or a page up, the same keys steer that instead
@@ -64,22 +68,25 @@
     window.addEventListener('keydown', e => {
       SC.audio.unlock(); setDevice('keys');
       if (SC.ui.blocking()) {
-        if (NAVKEY[e.code]) { e.preventDefault(); SC.ui.nav(NAVKEY[e.code][0], NAVKEY[e.code][1]); return; }
+        I.calm = 0.45;
+        // a key still held from walking (its repeats) does not walk the cursor too: only a fresh press, or one made here, does
+        if (NAVKEY[e.code]) { e.preventDefault(); if (!(e.repeat && keys[e.code])) SC.ui.nav(NAVKEY[e.code][0], NAVKEY[e.code][1]); return; }
         if (e.repeat) return;
         if (OKKEY[e.code]) { e.preventDefault(); SC.ui.confirm(); return; }
-        if (BACKKEY[e.code] || e.code === 'KeyP') { e.preventDefault(); SC.ui.backOrResume(); return; }
+        if (e.code === 'KeyP') { e.preventDefault(); SC.ui.pauseKey(); return; }
+        if (BACKKEY[e.code]) { e.preventDefault(); SC.ui.backOrResume(); return; }
         if (/^Digit/.test(e.code)) return;
         if (KEY[e.code]) e.preventDefault(); if (/^(board|map|lock)$/.test(KEY[e.code])) return;   // the case board, map and lock keys don't turn a page of talk
         SC.ui.key('any'); return;
       }
       if (e.repeat) return; keys[e.code] = true;
-      if (KEY[e.code]) { e.preventDefault(); if (SC.ui.key(KEY[e.code])) return; I.press(KEY[e.code]); } else SC.ui.key('any');
+      if (KEY[e.code]) { e.preventDefault(); if (SC.ui.key(KEY[e.code])) return; act(KEY[e.code]); } else SC.ui.key('any');
       if (e.code.indexOf('Arrow') === 0) e.preventDefault();
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
     window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
     document.querySelectorAll('.btn').forEach(b => {
-      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); SC.audio.unlock(); if (e.pointerType === 'touch') setTouch(); b.classList.add('dn'); if (!blocked()) I.press(b.dataset.act); });
+      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); SC.audio.unlock(); if (e.pointerType === 'touch') setTouch(); b.classList.add('dn'); if (!blocked()) act(b.dataset.act); });
       const up = () => b.classList.remove('dn'); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
     });
     function setTouch() { if (!I.touch) { I.touch = true; document.body.classList.add('touch'); } setDevice('touch'); }
@@ -90,7 +97,7 @@
     window.addEventListener('gamepaddisconnected', e => { if (e.gamepad.index === I.padIndex) { I.padIndex = -1; SC.emit('pad', false, e.gamepad); if (I.device === 'pad') setDevice(I.touch ? 'touch' : 'keys'); } });
     stage.addEventListener('pointerdown', e => {
       SC.audio.unlock(); if (e.target.closest('.btn,[data-ui],.mbtn,.pcard,#rotate')) return;
-      if (blocked()) { SC.ui.tap(); return; }
+      if (blocked()) { I.calm = 0.45; SC.ui.tap(); return; }
       if (e.pointerType === 'touch') {
         setTouch();
         if (e.clientX < window.innerWidth * 0.42 && stick.id === null) {
@@ -112,13 +119,14 @@
     });
     const end = e => {
       if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; nub.style.translate = '0 0'; el.classList.remove('on'); el.style.left = el.style.top = el.style.bottom = el.style.translate = ''; }
-      if (e.pointerId === drag.id) { if (drag.mouse && drag.moved < 7 && now() - drag.t < 0.3 && !blocked()) I.press('attack'); drag.id = null; }
+      if (e.pointerId === drag.id) { if (drag.mouse && drag.moved < 7 && now() - drag.t < 0.3 && !blocked()) act('attack'); drag.id = null; }
     };
     stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
     stage.addEventListener('contextmenu', e => e.preventDefault());
   };
 
   I.frame = function (rdt) {
+    if (SC.ui.blocking()) I.calm = 0.45; else if (I.calm > 0) I.calm -= rdt;
     let mx = stick.x, my = stick.y;
     if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1; if (keys.KeyW) my += 1; if (keys.KeyS) my -= 1;
     let lx = lookX, ly = lookY; lookX = lookY = 0;
@@ -151,15 +159,15 @@
           if (edge(0)) SC.ui.confirm(); else if (edge(1)) { if (!sceneOnly) SC.ui.back(); }
           else if (edge(2)) { if (!hot('padX')) SC.ui.key('any'); } else if (edge(3)) { if (!hot('padY')) SC.ui.key('any'); }
           else if (edge(4)) { if (!hot('padLB')) SC.ui.tab(-1); } else if (edge(5)) { if (!hot('padRB')) SC.ui.tab(1); }
-          if (edge(9)) { SC.ui.backOrResume(); }
-          if (edge(8)) SC.ui.back();
+          if (edge(9)) { SC.ui.pauseKey(); }
+          if (edge(8) && !sceneOnly) SC.ui.back();   // VIEW is the notebook: over a scene it does nothing, rather than skip it
         } else {
           navX = navY = 0; navArm = false;
           mx += L[0]; my -= L[1];
           const cv = v => v * Math.abs(v), sp = I.sens * (0.75 + 0.25 * R[2]);
           lx += cv(R[0]) * 3.3 * sp * rdt; ly += cv(R[1]) * 1.9 * sp * rdt * (SC.settings.invY ? -1 : 1);
           const map = { 0: 'interact', 1: 'dodge', 2: 'attack', 3: 'power', 4: 'power', 5: 'lock', 6: 'dodge', 7: 'attack', 8: 'board', 9: 'pause', 11: 'lock', 12: 'map' };
-          for (const i in map) if (edge(+i)) { if (!SC.ui.key(map[i])) I.press(map[i]); }
+          for (const i in map) if (edge(+i)) { if (!SC.ui.key(map[i])) act(map[i]); }
           if (edge(10)) SC.cam.recenter();
           // locked on: a flick of the right stick, or the d-pad, moves the lock to the next one over
           const fx = (down(15) ? 1 : 0) - (down(14) ? 1 : 0) || (SC.cam.lock && Math.abs(gp.axes[2] || 0) > 0.75 ? Math.sign(gp.axes[2]) : 0);
