@@ -67,7 +67,7 @@ export class Journal {
   _dead() {
     const J = this.game.courier, D = J.dead, done = D.placed, left = D.left, bag = D.inBag;
     if (!D.S.opened) return '<p class="none">There’s nothing on this page yet but a ruled line. It was a big post office. There must be things that never found anybody.</p>';
-    return `${left.length ? `<div class="deads">${left.map((d) => `<section><canvas data-dead="${d.id}"></canvas><div><h4>${d.title}${bag === d ? '<small> · in your bag</small>' : ''}</h4>${J.desk.clues(d)}</div></section>`).join('')}</div>` : `<p class="hint">${done.length >= 10 ? 'The crate’s empty.' : 'Nothing left in the crate that you can reach. There’s another layer under the lining paper.'}</p>`}${done.length ? `<h4>Delivered</h4><ul class="mem">${done.map((d) => `<li><small>Day ${D.st(d.id).day}</small> <b>${d.title}.</b> ${D.st(d.id).at === 'left' ? 'You read it to the door.' : d.after}</li>`).join('')}</ul>` : ''}`;
+    return `${left.length ? `<div class="deads">${left.map((d) => `<section><canvas data-dead="${d.id}"></canvas><div><h4>${d.title}${bag === d ? '<small> · in your coat</small>' : ''}</h4>${J.desk.clues(d)}</div></section>`).join('')}</div>` : `<p class="hint">${done.length >= 10 ? 'The crate’s empty.' : 'Nothing left in the crate that you can reach. There’s another layer under the lining paper.'}</p>`}${done.length ? `<h4>Delivered</h4><ul class="mem">${done.map((d) => `<li><small>Day ${D.st(d.id).day}</small> <b>${d.title}.</b> ${D.st(d.id).at === 'left' ? 'You read it to the door.' : d.after}</li>`).join('')}</ul>` : ''}`;
   }
   people() { return this.game.citizens.filter((c) => c.trust || c.stopped).sort((a, b) => b.trust - a.trust || a.name.localeCompare(b.name)); }
   _people() {

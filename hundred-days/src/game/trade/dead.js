@@ -1,7 +1,7 @@
 /**
  * The dead-letter crate: ten letters from the back of the Post that never found anybody. The courier
  * doesn't open them. She has the outside, whatever the plaza can tell her, and her legs: she takes one in
- * her bag, shows it to people, and when she thinks she knows whose it is she walks up and says so.
+ * her coat pocket (it costs no room in the bag), shows it to people, and when she thinks she knows whose it is she walks up and says so.
  *
  *   look    how the envelope is drawn (paper.js)      seen   what there is to notice on it
  *   ask     who has something to say about it: [what they say, what she writes down]

@@ -93,7 +93,7 @@ export class Courier {
   /* ------------------------------------------------------------ the bag */
 
   size(j) { return j.size || 2; }
-  get used() { return this.carrying().reduce((n, j) => n + this.size(j), 0) + (this.dead.inBag ? 1 : 0); }
+  get used() { return this.carrying().reduce((n, j) => n + this.size(j), 0); }
   get cap() { return this.gains.room; }
   /** Room for this as well? One heavy thing always goes, if it goes alone. */
   fits(j) { return this.used + this.size(j) <= this.cap; }
