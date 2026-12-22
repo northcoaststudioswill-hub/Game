@@ -52,7 +52,7 @@ export class Voice {
   duck(on) {
     this.g.audio?.duckSongs?.(on);
     const a = this.g.audio; if (!a?.ctx || !a.music) return;
-    const to = a.musicVol * 0.55 * (on ? 0.35 : 1);
+    const to = a.musicVol * 0.55 * (a.mood ? 0.2 : on ? 0.35 : 1); /* already right down under a scene (audio.js film) */
     try { a.music.gain.setTargetAtTime(to, a.ctx.currentTime, on ? 0.08 : 0.4); } catch (_) { a.music.gain.value = to; }
   }
 }
