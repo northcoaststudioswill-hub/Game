@@ -255,7 +255,7 @@ const FIGHT = (f, r, eat, seats, grow) => {
     s().p.hp = Math.max(74, s().p.hp);
     dry = s().stats.hurt === h ? dry + 1 : 0;
     h = s().stats.hurt;
-    if (dry < 200) return false;
+    if (dry < 420) return false;
     const e = s().enemies.find((q) => q.st === 'glint' && q.atk && q.atk.shape && (q.master || s().enemies.length > 2));
     return (
       e &&
@@ -282,7 +282,10 @@ if (what === 'shots' || what === 'phone') {
         $('#t-note').after(Object.assign(document.createElement('i'), { id: 'mk', hidden: true }));
       });
       await p.evaluate(`window.fight=${FIGHT};(${f})()`);
-      await p.waitForTimeout(1300); // the panels arrive
+      await p.evaluate(() =>
+        document.getAnimations().forEach((a) => Number.isFinite(a.effect.getComputedTiming().endTime) && a.finish()),
+      ); // the panels have arrived
+      await p.waitForTimeout(200);
       await p.screenshot({ path: `${OUT}/${dir}/${n}.png` });
       await p.context().close();
       console.log(dir, n);
