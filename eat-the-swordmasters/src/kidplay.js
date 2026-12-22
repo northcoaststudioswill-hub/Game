@@ -884,7 +884,7 @@ export class Kid {
           this.save();
           // what you have to do about it goes across the screen. What it is proud of goes over its head
           if (['now', 'throw', 'mk'].includes(v.id)) this.c.later(() => this.c.fighting() && this.c.banner(...F), 60);
-          else this.c.later(() => this.c.fighting() && this.say(`*${F[1][0].toLowerCase()}${F[1].slice(1)}*`), 950);
+          else this.c.later(() => this.c.fighting() && this.say(`*${F[1]}*`), 950);
         }
       }
     }
