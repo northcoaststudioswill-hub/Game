@@ -50,6 +50,32 @@ Replays: a fight is its start and what was pressed.
 
 `node test/all.mjs` must pass before you finish: 610 checks today. The page must stay under 3 MB, and under 1 MB sent.
 
+## The shape of the whole, and `tale.finale()`
+`src/tale.js` holds one table, `CHAPTERS`: what the player is wondering, when it opens, when it is answered, what it changes on the shore and
+on the stair. `src/taletalk.js` has its words, `src/talepeople.js` the stories of the people who live here, `src/taleplay.js` puts it on the page.
+The story: the one you ate was on her way up the stair to find another student, who had a whistle and was frightened of a door. Your arm
+writes at night, in her hand, in the sand at the foot of the stair. That writing is the one place that says what is worth doing now.
+The one with the whistle was eaten by The One Who Ate First. She never got through the door. It is behind the chair.
+
+Whoever makes the last ending has one hook, `tale.finale()` (on the `tale` that already exists in `main.js`, and on `__ets.tale`). It returns plain data:
+```
+{ ready,        // the last chapter is open: the way behind the chair may be opened
+  brings: { scarf, words, pupil },  // what you carry up: the scarf from the coast, five words from under the step, somebody to follow you
+  words,        // 'We will go through together', or null if nobody has told you
+  order,        // ['raft', 'step', 'kid'] in the order they were done, however many there were
+  home, gone,   // master ids who live on the shore, and who you have eaten and not let back
+  pell,         // 'back' (it comes up with you), 'keep' (it stays and minds the place), or null
+  kid,          // { name, way } of the last student who grew up, or null
+  nobody, first,// true if it lives by the water; 'home', 'gone' or null
+  kind,         // 'fed' (you ate most of them), 'kept' (you ate hardly any), 'both'
+  say,          // two to five lines for the last scene, right for this save, in order. Use them or do not
+  tune,         // 'uplast'
+  done(how) }   // call it once, when the last scene is over. how: any short id. It opens the epilogue, which plays at the next homecoming
+```
+Tell the tale that there is something up there: it looks at `FLOORS.length > 5`, or set `ABOVE.here = () => true` from `src/tale.js`.
+Until then it never points at the door, and ends without it. Tunes for the new floors are in `src/talescore.js`: `up1` `up2` `up3`, `upm1` to `upm5`, `uplast`.
+To give one to a master or a place: `MAP.yourid = 'upm1'`. Its ambience is `AIR.yourid = 'heights'`.
+
 ## When things turn up
 `src/unfold.js` is the one table of what a player meets and in what order. Nothing new shows before its turn, one idea at a time, and a save
 from before never loses what it had. To add a feature:
