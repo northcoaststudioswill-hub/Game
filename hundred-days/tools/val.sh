@@ -1,7 +1,7 @@
 #!/bin/sh
 # run the validator headlessly for the given character keys, print a compact table
-O=/tmp/claude-0/s/294831860602/scratchpad/val.txt
-/home/user/Game/hundred-days/tools/v.sh "" val '[["eval","window.__t0=performance.now(); __api.runValidation(\"'"${1:-ilse,brann,casimir}"'\".split(\",\")); 0"],["waitFor","window.__validationDone===true"],["eval","JSON.stringify({ms:performance.now()-__t0, rows: __validation.map(c=>({n:c.name, r:c.rows.map(r=>[r.clip,r.status,+(r.worst*1000).toFixed(1),r.worstKind,r.detail,+r.worstT.toFixed(2)])}))})"]]' > $O
+O=$(mktemp)
+sh "$(dirname "$0")/v.sh" "" val '[["eval","window.__t0=performance.now(); __api.runValidation(\"'"${1:-ilse,brann,casimir}"'\".split(\",\")); 0"],["waitFor","window.__validationDone===true"],["eval","JSON.stringify({ms:performance.now()-__t0, rows: __validation.map(c=>({n:c.name, r:c.rows.map(r=>[r.clip,r.status,+(r.worst*1000).toFixed(1),r.worstKind,r.detail,+r.worstT.toFixed(2)])}))})"]]' > $O
 python3 - $O <<'PY'
 import json,sys
 t=open(sys.argv[1]).read()
