@@ -232,7 +232,7 @@
     else if (w.state === 'bite') {   // close in: the head drawn back, the jaws wide; then a snap and a lunge
       w.yaw = S.dampAng(w.yaw, face, 9, dt); const W2 = 0.5 * S.diff().windup;
       if (el < W2) { const k = B.ease.anticip(el / W2); tell = k; jaw = 0.9 * k; bristle = 0.6; lift = -0.1 * k; R.set('neck', -0.45 * k, 0, 0).set('head', 0.2, 0, 0); R.rootZ = -0.3 * k; if (el > W2 - 0.25) w.parryWin = true; }
-      else { const k = B.ease.snap((el - W2) / 0.12); jaw = 0.9 * (1 - k); lift = 0.16 * k; R.set('neck', 0.35 * k, 0, 0).set('head', 0.55, 0, 0); R.rootZ = 0.55 * k; if (el - W2 < 0.08) w.parryWin = true;
+      else { const k = B.ease.snap((el - W2) / 0.12); jaw = 0.9 * (1 - k); R.set('neck', 0.35 * k, 0, 0).set('head', 0.55, 0, 0); R.rootZ = 0.55 * k; if (el - W2 < 0.08) w.parryWin = true;
         if (!w.hitDone && el - W2 > 0.06) { w.hitDone = true; S.fx.unwarn(w); S.audio.sfx('swing'); const fwd = (dx * Math.sin(w.yaw) + dz * Math.cos(w.yaw)) / d; if (d < 3.0 && fwd > 0.3 && p.inv <= 0 && p.state !== 'roll' && p.state !== 'parry') A().hurtPlayer(dx / d, dz / d); } }
       if (el > W2 + 0.55) go('prowl'); }
     else if (w.state === 'stagger' || w.state === 'bound') {   // reeling: legs splayed, its head swinging, the glass shivering
