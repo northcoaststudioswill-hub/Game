@@ -123,7 +123,7 @@ export class Doings {
   /** People lying in the cots. */
   options(c, ui) {
     const G = this.G, S = this.S; if (c.act?.kind !== 'ward' || c.state !== 'bed' || S.visits[c.dna.id] === G.day) return [];
-    return [['I came to see how you were', () => { S.visits[c.dna.id] = G.day; c.trust = Math.max(1, c.trust) + 1; ui.say(c, RESTING[(c.dna.seed + G.day) % RESTING.length]); ui.refresh(); }]];
+    return [['I came to see how you were', () => { S.visits[c.dna.id] = G.day; G.bond(c, 1.5, 'visit'); ui.say(c, RESTING[(c.dna.seed + G.day) % RESTING.length]); ui.refresh(); }]];
   }
 
   /* ------------------------------------------------------------ Ilse's room */

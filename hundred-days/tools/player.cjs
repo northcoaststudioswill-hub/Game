@@ -1,0 +1,578 @@
+// Plays the game the way a person does: only through the simulated Xbox pad (tools/pad.js).
+//   node tools/player.cjs helpful|average|careless [--from day] [--to day] [--seed n] [--fps 30] [--log file.json] [--saves dir] [-v]
+//   node tools/player.cjs average --lamps 6,30,59     only the lamp round, on the evenings of those days
+// It reads the game's state to decide what to do, and never writes it. Time is simulated: the page's clock,
+// timers and animation frames advance together, so one real second plays many, through the game's own tick.
+// Prints a line per played day (see COLS) and writes everything it noticed to the log.
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
+const mode = process.argv[2] || 'average';
+
+/** Before anything else on the page: a clock that can be driven by hand once the game has loaded. */
+const clock = () => {
+  const real = { now: performance.now.bind(performance), st: window.setTimeout.bind(window), ct: window.clearTimeout.bind(window), raf: window.requestAnimationFrame.bind(window) };
+  const V = (window.__v = { on: false, t: 0, n: 1e9, timers: [], rafs: [], real });
+  performance.now = () => (V.on ? V.t : real.now());
+  window.setTimeout = (fn, ms, ...a) => { if (!V.on) return real.st(fn, ms, ...a); V.timers.push({ id: ++V.n, at: V.t + (ms || 0), fn, a }); return V.n; };
+  window.clearTimeout = (id) => { if (id > 1e9) V.timers = V.timers.filter((x) => x.id !== id); else real.ct(id); };
+  window.requestAnimationFrame = (fn) => { if (!V.on) return real.raf(fn); V.rafs.push(fn); return 0; };
+  V.start = () => { V.t = real.now(); V.on = true; };
+  V.step = (ms) => {
+    V.t += ms;
+    for (let due; (due = V.timers.filter((x) => x.at <= V.t).sort((a, b) => a.at - b.at)[0]);) { V.timers.splice(V.timers.indexOf(due), 1); due.fn(...due.a); }
+    for (const f of V.rafs.splice(0)) f(V.t);
+  };
+};
+
+const inPage = function (cfg) {
+  const { G, THREE, BEATS, CHAINS, PARTS } = window.__api, V = window.__v, pad = window.__pad;
+  const MODE = {
+    //        reaction  read cps  beat error  aim error  parcels errands chats a day   evenings  rescues
+    helpful:  { react: 0.22, cps: 24, beat: 0.05, aim: 0.06, parcels: 4, errands: 4, chats: 5, eve: 1, rescue: 1, story: 1, slip: 0 },
+    average:  { react: 0.3, cps: 20, beat: 0.085, aim: 0.1, parcels: 2, errands: 1, chats: 2, eve: 0.7, rescue: 0.8, story: 0.6, slip: 0.02 },
+    careless: { react: 0.42, cps: 42, beat: 0.14, aim: 0.2, parcels: 1, errands: 0, chats: 0, eve: 0.15, rescue: 0.35, story: 0, slip: 0.08 },
+  }[cfg.mode];
+  const LIKE = {
+    helpful: [/worse off/, /mend it\./, /Read me this/, /sit in it/, /noon tomorrow/, /didn’t know how to start/, /would Elspeth/, /needle didn’t/, /Give Fen the tap/, /Take mine/, /bishop/, /run this queue/, /carry something/, /I knew/, /should tell them/, /Tell them\. Now/, /Leave the key/, /back room at night/, /Say their names/, /could have asked/, /you’ll need this/, /^(Dmitri|Quill|Corra)/, /both frightened/],
+    average: [/Half a turn/, /don’t know yet/, /Read me this/, /sit in it/, /let Fen/, /somewhere to put/, /council has to know/, /same for everyone/, /word with Vesna/, /queue\. Loudly/, /I knew/, /tell them for you/, /Hand over the letter/, /nine people/, /Call the count/, /keep people safe/, /together/, /both frightened/],
+    careless: [/coin/, /don’t decide/, /enjoy yourself/, /only carry them/, /won’t say/, /^The List/, /isn’t fair/, /Just put it back/, /Say nothing/, /Keep winding/, /Move aside/],
+  }[cfg.mode];
+  let seed = cfg.seed * 7919 + 17; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd());
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const dt = 1 / cfg.fps;
+  const L = (window.__log = []);
+  const days = (window.__days = []);
+  let D = null, T0 = 0;
+  const now = () => V.t / 1000;
+  const at = () => `d${G.day} ${G.hour.toFixed(2)}h`;
+  const note = (kind, msg) => { const line = `${at()} [${kind}] ${msg}`; L.push(line); if (D) (D.notes[kind] ||= []).push(msg); };
+  const flat = (a, b) => (G.gap ? G.gap(a, b) : Math.hypot(a.x - b.x, a.z - b.z)); // through the door, if there is one between
+  const roomOf = (p) => (G.rooms ? G.rooms.of(p) : null);
+  const first = (c) => c.name.split(' ')[0];
+  const C = G.campaign, P = G.player, A = G.action;
+
+  /* ---------------- hands on the pad ---------------- */
+  const set = (i, on) => { pad.buttons[i] = { pressed: !!on, value: on ? 1 : 0 }; };
+  const stick = (x, y) => { pad.axes[0] = x; pad.axes[1] = y; }, look = (x, y) => { pad.axes[2] = x; pad.axes[3] = y; };
+  const rest = () => { stick(0, 0); look(0, 0); set(7, 0); };
+  function* wait(s) { const t = now() + s; while (now() < t) yield; }
+  function* press(i, s = 0.09) { set(i, 1); yield* wait(s); set(i, 0); yield* wait(0.07); }
+
+  /* ---------------- what is watched every frame ---------------- */
+  let lastPos = P.pos.clone(), idle = false, lastNew = 0, lastDlg = null, lastHead = '';
+  const fresh = (what) => { const gap = now() - lastNew; if (D && gap > D.gap) { D.gap = gap; D.gapBefore = `${what} at ${G.hour.toFixed(1)}`; } lastNew = now(); };
+  function watch() {
+    if (!D) return;
+    const m = flat(P.pos, lastPos); if (m < 1) D.metres += m; lastPos.copy(P.pos);
+    if (P.state === 'free' || P.state === 'seated') D.low = Math.min(D.low, P.energy);
+    if (idle && !G.dialog) D.idle += dt;
+    if (G.speed > 1 || G.input.fastHeld) D.hurried += dt;
+    if (G.cam.curDist !== undefined && G.cam.curDist < 1.5 && !G.dialog && P.state === 'free') D.tight += dt;
+    if (G.dialog && G.dialog !== lastDlg) fresh('a conversation');
+    if (A.busy || A.owner) lastNew = now();
+    if (G.dialog) lastNew = now();
+    const head = G.ui.hud.current?.line; if (head !== lastHead) { lastHead = head; if (head) { L.push(`${at()} [goal] ${head}`); fresh('a new goal'); } }
+    lastDlg = G.dialog;
+  }
+
+  /* ---------------- walking ---------------- */
+  const spotOf = (t) => (typeof t === 'function' ? t() : t?.pos || t);
+  /**
+   * Walk to a point, a person, or whatever a function says. Ends when `done()` is true, or within `reach`.
+   * Steers the way people do: the stick for direction, the right stick now and then to look where she is going.
+   */
+  function* go(target, { reach = 1.2, done = null, max = 75, run = true, calm = false } = {}) {
+    let p = spotOf(target); if (!p) return 'lost';
+    let goal = p.clone(), path = [], rp = 0, seen = 0, wob = 0, stuckAt = P.pos.clone(), stuckT = now(), side = 0, sideT = 0, stucks = 0, turning = false; const t0 = now();
+    for (;;) {
+      if (G.dialog) { rest(); return 'dialog'; }
+      if (G.ended || G.fadeTo || P.state === 'collapsed') { rest(); return 'over'; }
+      if (P.state === 'seated') { rest(); yield* press(1); yield* wait(0.3); continue; }
+      if (P.state !== 'free') { stick(0, 0); yield; if (now() - t0 > max) return 'time'; continue; }
+      if (!calm && A.rescue.cur && wantsRescue()) { rest(); return 'rescue'; }
+      if (now() > seen) { seen = now() + M().react; const q = spotOf(target); if (!q) { rest(); return 'lost'; } goal.copy(q); wob = gauss() * M().aim; }
+      if (done?.()) { rest(); return 'ok'; }
+      if (roomOf(goal) !== roomOf(P.pos)) { rest(); const r = yield* door(goal); if (r !== 'ok') return r; rp = 0; stuckAt.copy(P.pos); stuckT = now(); continue; }
+      const d = flat(P.pos, goal);
+      if (d < reach && !done) { rest(); return 'ok'; }
+      if (now() > rp) { rp = now() + 0.5; path = G.world.path(P.pos.clone(), goal.clone()); }
+      while (path.length > 1 && flat(P.pos, path[0]) < 0.7) path.shift();
+      const w = path[0] || goal; let yaw = Math.atan2(w.x - P.pos.x, w.z - P.pos.z) + (d > 2.5 ? wob : 0);
+      // people in the way
+      if (d > 2) for (const c of G.citizens) { if (!c.awake || c === target || c === target.who) continue; const e = flat(c.pos, P.pos); if (e > 1.3) continue; const a = wrap(Math.atan2(c.pos.x - P.pos.x, c.pos.z - P.pos.z) - yaw); if (Math.abs(a) < 0.7) yaw += (a >= 0 ? -1 : 1) * 0.7; }
+      if (now() < sideT) yaw += side;
+      if (now() - stuckT > 1.6) {
+        if (flat(P.pos, stuckAt) < 0.35 && d > reach) {
+          stucks++; D && D.stuck++; note('stuck', `at ${P.pos.x.toFixed(1)},${P.pos.z.toFixed(1)} going to ${target?.called || target?.name || `${goal.x.toFixed(1)},${goal.z.toFixed(1)}`} (${d.toFixed(1)} m left), prompt ${G.prompt?.label}`);
+          side = (stucks % 2 ? 1 : -1) * 1.5; sideT = now() + 0.8;
+          if (stucks > 4) { rest(); return 'stuck'; }
+        }
+        stuckAt.copy(P.pos); stuckT = now();
+      }
+      const fyaw = G.cam.yaw + Math.PI, rel = wrap(yaw - fyaw), mag = d < 1.4 ? 0.55 : 1;
+      stick(-Math.sin(rel) * mag, -Math.cos(rel) * mag);
+      // the camera: turned when the way ahead is well off to the side, until it is about straight
+      if (Math.abs(rel) > 0.75) turning = true; else if (Math.abs(rel) < 0.2) turning = false;
+      look(turning ? Math.max(-0.75, Math.min(0.75, -rel * 1.1)) : 0, 0);
+      set(7, run && d > 5 && P.energy > (A.rescue.cur || A.lamprun.run || G.errands.race ? 0.05 : 0.35) ? 1 : 0);
+      if (now() - t0 > max) { rest(); note('slow', `gave up walking to ${target?.called || target?.name || 'a place'} after ${max} s, ${d.toFixed(1)} m left`); return 'time'; }
+      yield;
+    }
+  }
+  /** Through a door, the way a player goes: up to it, and A. In or out, whichever the goal needs. */
+  function* door(goal) {
+    const here = roomOf(P.pos), room = here || roomOf(goal), out = !!here;
+    const r = yield* use(out ? here.space.sill : room.space.house.stand, out ? /^(Go outside|Go down to the street)$/ : room.id === 'home' ? 'Go up to your room' : `Go into ${room.name}`, { max: 60 });
+    if (r !== 'ok') return r === 'fail' ? 'stuck' : r;
+    const t0 = now(); while ((G.rooms.trans || P.state === 'door' || roomOf(P.pos) === here) && now() - t0 < 4) yield;
+    if (D) D.doors += out ? 0 : 1; const ok = roomOf(P.pos) !== here; if (!ok) note('fail', `the door of ${room.name} did nothing`);
+    yield* wait(MODE.react); return ok ? 'ok' : 'stuck';
+  }
+  const M = () => MODE;
+  const rescued = new Map();
+  function wantsRescue() { const c = A.rescue.cur?.c; if (!c) return false; const k = G.day + c.dna.id; if (!rescued.has(k)) rescued.set(k, rnd() < MODE.rescue || C.goal().beat === 'fall'); return rescued.get(k); }
+
+  /** Walk up to something and press A when the prompt says the right thing. */
+  function* use(target, match, { max = 75, tries = 3 } = {}) {
+    const ok = () => G.prompt && (match instanceof RegExp ? match.test(G.prompt.label) : typeof match === 'function' ? match(G.prompt) : G.prompt.label === match);
+    const want = typeof match === 'function' ? `talk to ${target.called || target.name}` : String(match);
+    for (let n = 0; n < tries; n++) {
+      let wrongT = 0, wrong = null;
+      const r = yield* go(target, { max, done: () => { const p = spotOf(target); if (!p) return false; if (ok()) return true; const d = flat(p, P.pos); if (d < 1.7) { wrongT += dt; if (G.prompt) wrong = G.prompt.label; if (wrongT > 0.35 && G.others?.some((o) => (match instanceof RegExp ? match.test(o.label) : typeof match === 'function' ? match(o) : o.label === match))) return true; } return wrongT > 1.4; } });
+      if (r !== 'ok') return r;
+      yield* wait(MODE.react * 0.6);
+      // the button offers something else, but shows there is more: go through the rest with the d-pad
+      if (!ok() && G.others?.some((o) => (match instanceof RegExp ? match.test(o.label) : typeof match === 'function' ? match(o) : o.label === match))) { for (let k = 0; k < 5 && !ok() && G.others; k++) { yield* press(15, 0.08); yield* wait(0.12); } if (D) D.cycled++; }
+      if (ok()) { const was = G.prompt.label; yield* press(0); D && D.presses++; yield* wait(0.05); return 'ok' + (was ? '' : ''); }
+      const p = spotOf(target); if (!p) return 'lost';
+      if (wrongT > 1.4) { D && D.wrong++; note('prompt', `wanted “${want}”, had “${wrong}” ${flat(p, P.pos).toFixed(1)} m away`); }
+      // take a step round it and try again
+      const a = Math.atan2(P.pos.x - p.x, P.pos.z - p.z) + (n % 2 ? -1 : 1) * 1.2, q = p.clone(); q.x += Math.sin(a) * 1.4; q.z += Math.cos(a) * 1.4;
+      yield* go(q, { reach: 0.5, max: 4 });
+    }
+    note('fail', `could not get “${want}”`); D && D.fails++;
+    return 'fail';
+  }
+
+  /* ---------------- talking ---------------- */
+  const label = (o) => o[0].replace(/<[^>]+>/g, '');
+  function* choose(i) {
+    const d = G.dialog; if (!d?.opts?.[i]) return false;
+    if (rnd() < MODE.slip && d.opts.length > 1) { const j = (i + 1) % d.opts.length; note('slip', `“${label(d.opts[j])}” instead of “${label(d.opts[i])}”`); i = j; }
+    const n = d.opts.length;
+    for (let k = 0; k < 12 && G.dialog === d && d.sel !== i; k++) { const down = (i - d.sel + n) % n <= n / 2; yield* press(down ? 13 : 12, 0.07); yield* wait(0.06); }
+    if (G.dialog !== d) return false;
+    if (G.ui.dialogue.typing) yield* press(0, 0.07);
+    yield* press(0, 0.08); D && D.presses++;
+    return true;
+  }
+  function* read() {
+    const el = document.querySelector('#dlgText').textContent, w = el.split(/\s+/).length; if (D) D.words += w;
+    const t = now() + el.length / MODE.cps * (cfg.mode === 'careless' ? 0.6 : 0.85) + 0.3, d = G.dialog;
+    while (now() < t && G.dialog === d) yield;
+  }
+  const best = (opts) => { for (const re of LIKE) { const i = opts.findIndex((o) => re.test(label(o))); if (i >= 0) return i; } return 0; };
+  /** Read pages and answer until this scene or panel is over. */
+  function* scene(max = 60) {
+    let n = 0;
+    while (G.dialog && (C.run || G.dialog.panel) && n++ < max) {
+      yield* read();
+      const d = G.dialog; if (!d) return;
+      if (!d.opts?.length) { yield* wait(0.2); continue; }
+      if (!(yield* choose(best(d.opts)))) yield* wait(0.1);
+      yield* wait(0.1);
+    }
+  }
+  function* leave() { let n = 0; while (G.dialog && n++ < 6) { yield* press(1); yield* wait(0.15); } }
+  /** Start a conversation with someone. */
+  const promptOn = (c) => (p) => p.who === c;
+  function* talkTo(c) {
+    if (!c || c.stopped || !c.awake || c.state === 'rundown') return 'lost';
+    for (let k = 0; k < 3; k++) {
+      const r = yield* use(Object.assign(() => (c.awake ? c.pos : null), { who: c, called: c.name }), promptOn(c), { max: 60, tries: 3 });
+      if (r === 'dialog' && G.dialog?.c !== c) { yield* scene(); yield* leave(); continue; }
+      if (r !== 'ok' && r !== 'dialog') return r;
+      if (!G.dialog) { yield* wait(0.2); if (!G.dialog) { note('dead', `pressed A for ${c.name}: nothing. prompt ${G.prompt?.label}, player ${P.state}, wait ${G.wait?.on}, busy ${A.busy}, owner ${A.owner}, ${c.state}`); continue; } }
+      if (G.dialog.c === c) { yield* read(); return 'ok'; }
+      note('prompt', `talked to ${G.dialog.c ? G.dialog.c.name : 'a panel'} instead of ${c.name}`); D && D.wrong++; yield* leave();
+    }
+    return 'fail';
+  }
+  /** Pick an answer by its words. False if it isn't offered. */
+  function* say(re) {
+    const d = G.dialog; if (!d?.opts) return false;
+    const i = d.opts.findIndex((o) => (re instanceof RegExp ? re.test(label(o)) : label(o) === re));
+    if (i < 0) return false;
+    const want = label(d.opts[i]); yield* choose(i); yield* wait(0.12); if (G.dialog) yield* read(); return want;
+  }
+  const gaveUp = new Map();
+  const tired = (k) => (gaveUp.get(k) || 0) >= 3;
+  const fail = (k, why) => { gaveUp.set(k, (gaveUp.get(k) || 0) + 1); if (D) D.retries++; note('retry', `${k}: ${why}`); };
+
+  /* ---------------- the day's goals ---------------- */
+  function* doBeat(b) {
+    const c = b.who && C.c(C.whoKey(b));
+    if (b.scene && c) {
+      if (c.state === 'inside' || c.state === 'door-out') return 'later'; // on their way
+      const lab = typeof b.label === 'function' ? b.label(C.S, C) : b.label;
+      const r = yield* talkTo(c); if (r !== 'ok') return r;
+      if (!(yield* say(lab))) { note('fail', `${b.id}: “${lab}” is not offered by ${c.name}; has ${G.dialog?.opts?.map(label).join(' | ')}`); D.fails++; yield* leave(); return 'fail'; }
+      yield* scene(); yield* leave(); yield* settle(); return 'ok';
+    }
+    if (b.scene && b.place) { const r = yield* use(C.spot(b.place).pos, b.label); if (r !== 'ok') return r; yield* scene(); yield* leave(); yield* settle(); return 'ok'; }
+    const S = C.S;
+    switch (b.id) {
+      case 'round': { const j = G.courier.carrying()[0]; return yield* (j ? deliver(j) : parcel()); }
+      case 'crank': return yield* shift();
+      case 'oil2': {
+        const M1 = G.projects.mender;
+        if (M1.carry && M1.carry + M1.delivered >= 3) { const r = yield* talkTo(C.c('fen')); if (r !== 'ok') return r; const ok = yield* say(/^Here’s clock oil/); yield* leave(); return ok ? 'ok' : 'fail'; }
+        const m = G.citizens.filter((x) => x.arch === 'merchant' && x.awake && M1.asked[x.dna.id] !== G.day).sort((a, z) => flat(a.pos, P.pos) - flat(z.pos, P.pos))[0]; if (!m) return 'later';
+        const r = yield* talkTo(m); if (r !== 'ok') return r; const ok = yield* say(/^Clock oil/); yield* leave(); return ok ? 'ok' : 'fail';
+      }
+      case 'lamps2': return yield* lampRun();
+      case 'winding10': case 'winding40': case 'winding90': {
+        if (G.hour < 11.9) return 'later';
+        yield* go(new THREE.Vector3(3.5, 0, 6), { reach: 0.8 }); idle = true; while (C.open(b) && G.hour < 12.7 && !G.dialog) yield; idle = false; return S.done[b.id] ? 'ok' : 'fail';
+      }
+      case 'fall': { const co = C.c('corra'); if (A.rescue.cur) return yield* rescue(); if (co.state === 'rundown') return yield* rescue(); yield* go(co, { reach: 4, max: 40, done: () => co.state === 'rundown' || flat(co.pos, P.pos) < 3 }); yield* wait(1.2); return 'ok'; }
+      case 'effects': { const c1 = C.effectsLeft().map((k) => C.c(k)).find((x) => x.awake); if (!c1) return 'later'; const r = yield* talkTo(c1); if (r !== 'ok') return r; const ok = yield* say(/ left you /); yield* leave(); return ok ? 'ok' : 'fail'; }
+      case 'crew': { const c1 = G.citizens.filter((x) => x.awake && x.state !== 'rundown' && !S.pledged.includes(C.key(x)) && S.asked?.[C.key(x)] !== G.day).sort((a, z) => z.trust - a.trust || flat(a.pos, P.pos) - flat(z.pos, P.pos))[0]; if (!c1) return 'later'; const r = yield* talkTo(c1); if (r !== 'ok') return r; const ok = yield* say(/^Will you take hold/); yield* leave(); return ok ? 'ok' : 'fail'; }
+      case 'turn': {
+        if (G.quest.stage < 2) return yield* winder();
+        if (G.quest.stage !== 3) return 'later';
+        if (G.day < 100 && G.hour < 11.95) return 'later';
+        const r = yield* use(G.world.winder.stand, 'Turn the hand-winder'); if (r !== 'ok') return r;
+        yield* rhythm(); yield* settle(); return G.quest.stage === 4 ? 'ok' : 'fail';
+      }
+      case 'collect': { const c1 = G.citizens.filter((x) => x.awake && x.state !== 'rundown' && x.trust >= 2 && !S.last[C.key(x)]).sort((a, z) => flat(a.pos, P.pos) - flat(z.pos, P.pos))[0]; if (!c1) return 'later'; const r = yield* talkTo(c1); if (r !== 'ok') return r; const ok = yield* say(/^Last post\. Anything/); yield* leave(); return ok ? 'ok' : 'fail'; }
+      case 'deliver': {
+        const f = C.lastHeld().map((k) => [k, C.lastTo(k)]).filter(([, c1]) => c1.stopped || c1.awake).sort((a, z) => flat(C.whereabouts(a[1]), P.pos) - flat(C.whereabouts(z[1]), P.pos))[0]; if (!f) return 'later';
+        if (f[1].stopped) return yield* use(G.courier.restingPlace(f[1]).pos, /letter/);
+        const r = yield* talkTo(f[1]); if (r !== 'ok') return r; const ok = yield* say(new RegExp('^Last post, from ' + C.first(f[0]))); yield* leave(); return ok ? 'ok' : 'fail';
+      }
+      default: note('fail', `don’t know how to do ${b.id}`); return 'fail';
+    }
+  }
+  function* settle() { let n = 0; while ((G.fadeTo || G.ui.notices.holding || (P.state !== 'free' && P.state !== 'seated')) && !G.dialog && n++ < 900) yield; if (G.dialog?.panel) yield* scene(); }
+
+  /* ---------------- everything else there is to do ---------------- */
+  function* rescue() {
+    const R = A.rescue, c = R.cur?.c; if (!c) { yield* wait(0.4); return 'ok'; }
+    const t0 = now(), limit = R.cur.limit;
+    const r = yield* go(c, { calm: true, reach: 0.1, max: 60, done: () => !R.cur || /Hold to wind/.test(G.prompt?.label || '') });
+    if (R.cur && r === 'ok') { yield* wait(MODE.react * 0.5); set(0, 1); let n = 0; while (R.cur && n++ < 600) { if (cfg.mode === 'careless' && n === 40) { set(0, 0); yield* wait(0.4); set(0, 1); } yield; } set(0, 0); }
+    const won = c.state !== 'inside' && !G.events.isCarried(c, G.hour);
+    D.rescues.push(won ? 1 : 0); note('rescue', `${c.name}: ${won ? 'in time' : 'too late'}, ${(now() - t0).toFixed(1)} of ${limit.toFixed(1)} s`);
+    yield* wait(1.2); return 'ok';
+  }
+  function* rhythm() {
+    let n = 0; while (!A.rhythm.run && n++ < 60) yield;
+    const r = A.rhythm.run; if (!r) return 'fail';
+    // each beat gets one press, early or late by a human amount; the odd one is missed altogether
+    const plan = r.beats.map((b) => b.at + gauss() * MODE.beat + (rnd() < MODE.beat * 0.4 ? 9 : 0) - 0.01).sort((a, b) => a - b);
+    let k = 0, up = 0;
+    while (A.rhythm.run === r) { if (up && now() > up) { set(0, 0); up = 0; } if (k < plan.length && r.t >= plan[k]) { k++; if (up) { set(0, 0); yield; } set(0, 1); up = now() + 0.05; } yield; }
+    set(0, 0); note('rhythm', `score best ${A.rhythm.best.toFixed(2)}`); yield* wait(0.4); return 'ok';
+  }
+  function* shift() { const r = yield* use(new THREE.Vector3(4.05, 0, 0.75), /winding shift at the crank/); if (r !== 'ok') return r; return yield* rhythm(); }
+  function* lampRun() {
+    const LR = A.lamprun; if (!LR.offering) return 'later';
+    if (!LR.run) { const w = G.projects.watchC; const r = yield* talkTo(w); if (r !== 'ok') return r; if (!(yield* say(/runner tonight/))) { yield* leave(); return 'fail'; } yield* say(/Give me the flame/); yield* wait(0.5); }
+    if (!LR.run) return 'fail';
+    const t0 = now(), N = LR.tonight.route.length;
+    let least = 1; const flame = () => { if (LR.run) least = Math.min(least, LR.run.flame / LR.run.cap); return false; };
+    while (LR.run) {
+      const left = LR.tonight.route.filter((i) => !LR.tonight.lit.includes(i));
+      // a careful player follows the pointer, the others run for whichever looks nearest
+      const i = cfg.mode === 'helpful' ? LR.run.next ?? left[0] : [...left].sort((a, b) => flat(LR.lamps[a], P.pos) - flat(LR.lamps[b], P.pos))[0];
+      const at0 = LR.run.at.get(i); if (!at0) break;
+      const n0 = LR.tonight.lit.length;
+      yield* go(at0, { calm: true, reach: 0.1, max: 40, done: () => flame() || !LR.run || LR.tonight.lit.length > n0 || /Rekindle/.test(G.prompt?.label || '') });
+      if (!LR.run) break; yield* wait(MODE.react * 0.4); if (/Rekindle/.test(G.prompt?.label || '')) yield* press(0); yield* wait(0.05);
+    }
+    D.lamp = `${LR.tonight?.lit.length}/${N}`; note('lamps', `${D.lamp} in ${(now() - t0).toFixed(0)} s, ${LR.tonight?.done}${G.weather.level > 0.3 ? ', wet' : ''}, flame ${Math.round(100 * least)}% at its lowest`); yield* wait(0.5); return 'ok';
+  }
+  // someone who wouldn't part with a thing for Brann: worth going out of the way for
+  const wary = (c) => (G.quest.wary?.().includes(c) && Object.keys(G.quest.refused || {}).some((id) => G.quest.holder(PARTS.find((p) => p.id === id)) === c) ? 30 : 0);
+  function* parcel() {
+    const j = G.courier.jobs.filter((q) => q.state === 'offered' && q.day === G.day && !tired(q.id)).map((q) => [q, G.courier.byId(q.from)]).filter(([, c]) => c.awake && c.state !== 'rundown').sort((a, b) => flat(a[1].pos, P.pos) - wary(a[1]) - flat(b[1].pos, P.pos) + wary(b[1]))[0];
+    if (!j) return 'later';
+    const r = yield* talkTo(j[1]); if (r !== 'ok') { fail(j[0].id, r); return r; }
+    if (yield* say(/^Anything to deliver/)) yield* say(/I’ll take it/); else fail(j[0].id, 'no option');
+    yield* leave(); return 'ok';
+  }
+  function* deliver(j) {
+    const c = G.courier.byId(j.to);
+    if (c.stopped) return yield* use(G.courier.restingPlace(c).pos, /^Leave /);
+    if (c.state === 'inside') { if (!c.home) return 'later'; const r = yield* use(() => (c.state === 'inside' ? c.home.door.stand : null), /^Leave .* door$/); if (r === 'lost') { yield* wait(0.3); return 'ok'; } if (r !== 'ok') fail(j.id, r); return r; }
+    const r = yield* talkTo(c); if (r !== 'ok') { fail(j.id, r); return r; }
+    if (!(yield* say(/^Hand over/))) fail(j.id, 'no option'); yield* leave(); return 'ok';
+  }
+  function* errand() {
+    const E = G.errands, mine = E.list.filter((e) => !tired(e.id)), by = (id) => E.byId(id);
+    const c = (id) => { const q = by(id); return q && q.awake && !q.stopped && q.state !== 'rundown' ? q : null; };
+    for (const e of mine) {
+      let who = null, re = null;
+      if (e.state === 'active' && e.type === 'message') { who = c(e.to); re = new RegExp(`^${first(by(e.from))} `); }
+      if (e.state === 'active' && e.type === 'fetch') { who = c(e.to); re = / sent me for /; }
+      if (e.state === 'ready') { who = c(e.from); re = /^(Here’s|Is this)/; }
+      if (who) { const r = yield* talkTo(who); if (r !== 'ok') { fail(e.id, `${e.type}: ${r}`); return r; } if (!(yield* say(re))) fail(e.id, `${e.type}: no option`); yield* leave(); return 'ok'; }
+      if (e.state === 'active' && e.type === 'lost') { const r = yield* use(new THREE.Vector3(e.spot[0], 0, e.spot[1]), /^Pick up/); if (r !== 'ok') fail(e.id, `lost: ${r}`); return r; }
+      if (e.state === 'active' && e.type === 'company') {
+        const q = by(e.from); if (q.state !== 'seated') continue;
+        const s = G.world.stations.filter((x) => x.kind === 'seat' && !x.occupant && flat(x.pos, q.pos) < 3).sort((a, b) => flat(a.pos, q.pos) - flat(b.pos, q.pos))[0]; if (!s && !G.wait) { fail(e.id, 'company: no seat'); return 'fail'; }
+        const r = yield* (G.wait ? use(q, /^Keep .* company/) : use(s.approach, /^Sit/)); if (r !== 'ok') { fail(e.id, `company: ${r}`); return r; }
+        const t = now() + 20; while (now() < t && e.state === 'active' && !G.dialog && !(A.rescue.cur && wantsRescue())) yield; if (P.state === 'seated') yield* press(1); yield* wait(1); if (e.state === 'active') fail(e.id, 'company: not done after 20 s'); return 'ok';
+      }
+    }
+    if (D.errands >= MODE.errands) return 'later';
+    const o = mine.filter((e) => e.state === 'offered' && c(e.from)).sort((a, b) => flat(by(a.from).pos, P.pos) - wary(by(a.from)) - flat(by(b.from).pos, P.pos) + wary(by(b.from)))[0]; if (!o) return 'later';
+    const r = yield* talkTo(by(o.from)); if (r !== 'ok') { fail(o.id, r); return r; }
+    const lab = E._offerLabel(o); D.errands++;
+    if (!(yield* say(lab))) { fail(o.id, 'no option'); yield* leave(); return 'fail'; }
+    yield* say(/^(I’ll do it|You’re on)$/);
+    if (o.type === 'race') {
+      let n = 0; while (!E.race && n++ < 90) yield; if (!E.race) return 'fail';
+      const w0 = E.stats.races, t = E.race.target.clone();
+      while (E.race && E.race.t < MODE.react * 0.7) yield;
+      yield* go(t, { calm: true, reach: 0.2, max: 45, done: () => !E.race }); note('race', `${E.stats.races > w0 ? 'won' : 'lost'}, ${flat(P.pos, t).toFixed(1)} m to go, energy ${P.energy.toFixed(2)}`); D.races.push(E.stats.races > w0 ? 1 : 0); yield* wait(1); return 'ok';
+    }
+    yield* leave(); return 'ok';
+  }
+  function* story() {
+    const S = G.stories;
+    for (const ch of CHAINS) {
+      if (!S.available(ch) || tired(ch.id)) continue;
+      const s = S.st(ch), step = ch.steps[s.step], o = S.owner(ch), up = (q) => q && q.awake && !q.stopped && q.state !== 'rundown' && !q.busy;
+      if (!s.active && s.step > 0) continue;
+      let who = null, re = step.label;
+      if (step.type === 'talk') { who = S.who(step, ch); if (step.gone && who.stopped) { who = o; re = step.gone.label; } }
+      if (step.type === 'collect') who = G.citizens.filter((q) => up(q) && step.who(G, q, o) && !s.got.includes(q.dna.id)).sort((a, b) => flat(a.pos, P.pos) - flat(b.pos, P.pos))[0];
+      if (step.type === 'visit') { who = step.who(G, o).find((q) => up(q) && !s.got.includes(q.dna.id)); re = step.label(o); }
+      if (who) {
+        if (!up(who)) continue;
+        const r = yield* talkTo(who); if (r !== 'ok') { fail(ch.id, r); return r; }
+        if (!(yield* say(re))) { fail(ch.id, `“${re}” not offered`); yield* leave(); return 'fail'; }
+        if (step.accept && !s.active) yield* say(/^I will$/); yield* leave(); yield* wait(0.3); note('story', `${ch.title}: ${s.step} of ${ch.steps.length}`); return 'ok';
+      }
+      if (step.type === 'find') { const r = yield* use(new THREE.Vector3(step.pos[0], 0, step.pos[1]), step.label); if (r !== 'ok') fail(ch.id, r); return r; }
+      if (step.type === 'door') { const b = G.world.buildings.find((q) => q.name === step.building); const r = yield* use(b.door.stand, step.label); if (r !== 'ok') { fail(ch.id, r); return r; } yield* scene(); yield* leave(); return 'ok'; }
+      if (step.type === 'follow') { const g = new THREE.Vector3(0, 0, -41.5); const r = yield* go(g, { reach: 0.8, run: false, max: 90 }); const n0 = now(); while (!s.done && now() - n0 < 20) yield; if (!s.done) fail(ch.id, 'follow'); return r; }
+      if (step.type === 'meet' && G.hour >= step.hours[0] && G.hour < step.hours[1] - 0.5) {
+        const spot = step.at(G); yield* go(spot, { reach: 2 }); const n0 = now(); while (!S.rt(ch).meet?.ready && now() - n0 < 25) yield;
+        const m = S.rt(ch).meet; if (!m?.ready) { fail(ch.id, 'nobody came'); return 'fail'; }
+        const r = yield* use(m.spot, step.label); if (r !== 'ok') { fail(ch.id, r); return r; } yield* wait(1); while (P.state === 'chat' && !G.dialog) yield; return 'ok';
+      }
+    }
+    return 'later';
+  }
+  function* winder() {
+    const Q = G.quest; if (Q.stage !== 1) return 'later';
+    if (Q.have.length) { const r = yield* talkTo(Q.brann()); if (r !== 'ok') return r; while (yield* say(/^Give Brann/)); yield* leave(); return 'ok'; }
+    for (const p of PARTS) {
+      if (Q.given.includes(p.id) || Q.have.includes(p.id) || asked.has(G.day + p.id)) continue; const c = Q.holder(p); if (!c.awake || c.state === 'rundown') continue;
+      const r = yield* talkTo(c); if (r !== 'ok') { asked.add(G.day + p.id); return r; } asked.add(G.day + p.id); const t = c.trust; if (!(yield* say(/^Brann sent me/))) note('fail', `no question about ${p.item}`); else if (!Q.have.includes(p.id)) note('winder', `${first(c)} won’t part with ${p.item} at trust ${t}`); yield* leave(); return 'ok';
+    }
+    return 'later';
+  }
+  const asked = new Set();
+  function* music() { const m = G.projects.music, c = G.projects.musicC; if (cfg.mode !== 'helpful' || tired('music')) return 'later'; if (m.stage === 1) { const r = yield* use(new THREE.Vector3(-37.5, 0, 1.6), /music box/); if (r !== 'ok') fail('music', r); return r; } if (m.stage === 2 && c.awake) { const r = yield* talkTo(c); if (r === 'ok') yield* say(/^I found/); yield* leave(); return r; } return 'later'; }
+  function* chat() {
+    if (D.chats >= MODE.chats) return 'later';
+    const c = G.citizens.filter((x) => x.awake && x.state !== 'rundown' && x.talkedDay !== G.day && !x.busy && !tired('chat' + x.dna.id)).sort((a, b) => flat(a.pos, P.pos) - flat(b.pos, P.pos))[0]; if (!c) return 'later';
+    D.chats++; const r = yield* talkTo(c); if (r !== 'ok') { fail('chat' + c.dna.id, r); return r; }
+    yield* say(/^Tell me about yourself/); if (cfg.mode === 'helpful') { yield* say(/^Ask about (?!the)/); if (yield* say(/^You seem far away/)) yield* say(/look for it/); } yield* leave(); return 'ok';
+  }
+  function* wind(upTo = 0.95) {
+    const s = G.world.stations.filter((x) => x.group === 'stool' && !x.occupant).sort((a, b) => flat(a.approach, P.pos) - flat(b.approach, P.pos))[0]; if (!s || P.rationed) return 'later';
+    const r = yield* use(s.approach, 'Sit and draw wind'); if (r !== 'ok') return r;
+    const t0 = now(); D.winds++; yield* wait(1);
+    while ((P.state === 'seated' || P.state === 'sitdown' || P.state === 'turnToSeat') && P.energy < P.cap(G.reserveNow()) * upTo && now() - t0 < 60 && !(A.rescue.cur && wantsRescue()) && !G.dialog) yield;
+    D.winding += now() - t0; if (P.state === 'seated') yield* press(1); yield* wait(0.8); return 'ok';
+  }
+  /** Let the time go by until an hour: from a bench, or at home. */
+  function* passTime(h, why) {
+    if (!G.wait) return false;
+    const h0 = G.hour, t0 = now(); idle = true;
+    const s = G.world.stations.filter((x) => x.group === 'bench' && !x.occupant).sort((a, b) => flat(a.approach, P.pos) - flat(b.approach, P.pos))[0];
+    if (s && (yield* use(s.approach, 'Sit down', { tries: 2 })) === 'ok') {
+      yield* wait(1); while (P.state === 'sitdown' || P.state === 'turnToSeat') yield;
+      let n = 0;
+      while (G.hour < h - 0.05 && P.state === 'seated' && n++ < 6 && !(A.rescue.cur && wantsRescue())) {
+        if (!G.dialog) { yield* wait(0.3); if (G.prompt?.label !== 'Let the time pass') break; yield* press(0); yield* wait(0.2); }
+        if (!G.dialog) continue; yield* wait(0.8);
+        const o = G.dialog.opts.map(label), t = G.wait.options(); let i = t.findIndex(([, u]) => Math.abs(u - h) < 0.35); if (i < 0) i = t.findIndex(([l, u]) => u <= h + 0.05); if (i < 0) i = o.length - 1;
+        yield* choose(i); yield* wait(0.2); while (G.wait.on) yield; yield* wait(0.2);
+      }
+      if (P.state === 'seated') { let k = 0; while (P.state === 'seated' && k++ < 4 && !G.dialog) { yield* press(1); yield* wait(0.4); } }
+      yield* wait(0.8);
+    }
+    idle = false; note('passed', `${(now() - t0).toFixed(0)} s for ${h0.toFixed(1)}h to ${G.hour.toFixed(1)}h: ${why}`);
+    return G.hour > h0 + 0.3;
+  }
+  function* sitOut(until, why) { // nothing to do but wait
+    const t0 = now(), h0 = G.hour;
+    const it = G.waitOption?.(P); // set by the game if there is a way to pass the time
+    idle = true;
+    if (cfg.wait === 'bench') { /* reserved */ }
+    while (!until() && !G.dialog && !G.fadeTo && !G.ended && !(A.rescue.cur && wantsRescue()) && now() - t0 < 240 && P.energy > 0.12) yield;
+    idle = false; note('idle', `${(now() - t0).toFixed(0)} s, ${h0.toFixed(1)}h to ${G.hour.toFixed(1)}h: ${why}`);
+  }
+  const early = () => !G.wait && G.hour > 5 && G.hour < (C.busyDay ? 17.5 : 15) && P.energy > 0.3;
+  let evening0 = false;
+  function* bed() {
+    const day = G.day; const r = yield* (G.rooms ? use(G.rooms.home.bed.approach, /^(Go to bed|Sit on the bed)$/) : use(G.home.door.stand, /^Go home/)); if (r !== 'ok') return r;
+    yield* wait(0.3); { const t = now(); while (G.rooms && !G.dialog && now() - t < 5) yield; } // she sits down first
+    if (G.dialog) {
+      yield* read(); const o = G.dialog.opts.map(label); let i = o.findIndex((x) => /^Let the days/.test(x));
+      if (i >= 0 && !(cfg.live && rnd() < cfg.live)) { yield* choose(i); yield* wait(0.2); if (G.dialog) { yield* read(); const q = G.dialog.opts.map(label); i = q.findIndex((x) => (cfg.mode === 'helpful' ? /ones who run down/ : cfg.mode === 'average' ? /Keep the lamps/ : /Carry the post/).test(x)); if (i < 0) i = 0; yield* choose(i); } }
+      else { const j = o.findIndex((x) => /^(Sleep until|Sleep the day)/.test(x)), k = o.findIndex((x) => /^Stay in/.test(x)); yield* choose(j >= 0 && (evening0 === false || k < 0 || G.hour > 17.5) ? j : k >= 0 ? k : o.length - 1); yield* wait(1.5); if (G.day === day) { yield* settle(); return 'ok'; } }
+    }
+    const t0 = now(); while (G.day === day && now() - t0 < 12) yield; return G.day !== day ? 'ok' : 'fail';
+  }
+
+  /* ---------------- one day ---------------- */
+  function* day() {
+    const d0 = G.day; let evening = null, tries = {}, nights = 0;
+    yield* settle(); let n = 0; while (C.S.dawned !== G.day && !G.dialog && n++ < 600) yield; yield* wait(0.3); if (G.dialog?.panel) yield* scene();
+    yield* settle();
+    while (G.day === d0 && !G.ended && !G.finale) {
+      yield;
+      if (G.dialog) { if (G.dialog.panel || C.run) yield* scene(); else yield* leave(); continue; }
+      if (G.fadeTo || P.state === 'collapsed') continue;
+      if (P.state === 'seated' && !A.rescue.cur) yield* press(1);
+      if (A.rescue.cur && wantsRescue()) { yield* rescue(); continue; }
+      const cap = P.cap(G.reserveNow());
+      if (P.energy < 0.3 && !P.rationed && cap > P.energy + 0.12) { const r = yield* wind(); if (r === 'ok') continue; }
+      const g = C.goal(), b = g.beat && BEATS.find((x) => x.id === g.beat), h = G.hour;
+      evening ??= rnd() < MODE.eve; evening0 = evening;
+      const nowOK = b && (!b.hours || (h >= b.hours[0] - 0.02 && h < b.hours[1])) && !(tries[b.id] >= 4) && (!b.eve || evening);
+      let r = 'later';
+      if (nowOK && !(b.day !== G.day && !b.main)) {
+        const t0 = now(); r = yield* doBeat(b);
+        if (!['ok', 'later', 'rescue', 'dialog', 'over'].includes(r)) { tries[b.id] = (tries[b.id] || 0) + 1; fail(b.id, r); }
+        if (r === 'ok' || r === 'rescue' || r === 'dialog') continue;
+        if (r !== 'later') continue;
+      }
+      const late = h >= 17.5;
+      const soon = b && b.main && !b.eve && b.hours && h < b.hours[0] && b.hours[0] - h < 0.4;
+      if (!soon) {
+        const j = G.courier.carrying().find((q) => !tired(q.id) && (() => { const c = G.courier.byId(q.to); return c.stopped || c.state !== 'inside' || c.home; })() && !['rundown'].includes(G.courier.byId(q.to).state));
+        if (j) { yield* deliver(j); continue; }
+        if (!late && D.parcels < MODE.parcels && G.courier.carrying().length < 3) { const x = yield* parcel(); if (x !== 'later') { D.parcels++; continue; } }
+        if (!late && G.quest.stage === 1 && cfg.mode !== 'careless') { const x = yield* winder(); if (x !== 'later') continue; }
+        if (rnd() < MODE.story || cfg.mode === 'helpful') { const x = yield* story(); if (x !== 'later') continue; }
+        { const x = yield* music(); if (x !== 'later') continue; }
+        { const x = yield* poke(); if (x !== 'later') continue; }
+        { const x = yield* visit(); if (x !== 'later') continue; }
+        { const x = yield* errand(); if (x !== 'later') continue; }
+        if (!late) { const x = yield* chat(); if (x !== 'later') continue; }
+        if (!late && D.winds < 1 && P.energy < cap * 0.75 && !P.rationed) { const x = yield* wind(); if (x === 'ok') continue; }
+        if (evening && h >= 19 && h < 20.4 && A.lamprun.offering && cfg.mode === 'helpful') { const x = yield* lampRun(); if (x !== 'later') continue; }
+      }
+      // nothing left that this player would do: the bed, or a wait for something with an hour to it
+      const nx = C.current().filter((x) => (x.main || (x.eve && evening)) && x.hours && h < x.hours[0] && x.day === G.day && !(x.idle?.(C.S, C))).sort((a, z) => a.hours[0] - z.hours[0])[0];
+      const wn = b && ['winding10', 'winding40', 'winding90', 'turn'].includes(b.id) && h < 12 && (b.id !== 'turn' || C.G.events.isRitualDay(G.day)) ? 11.95 : null;
+      if (G.wait && G.day >= 100 && h < 19 && (yield* passTime(19.2, 'the last day'))) continue;
+      if (G.wait && (wn || nx) && (yield* passTime(wn || nx.hours[0], wn ? 'the winding' : nx.id))) continue;
+      if (G.day >= 100) { if (h < 19.2) yield* sitOut(() => G.hour >= 19.25, 'the last day, until the vigil'); else yield* sitOut(() => G.ended || C.goal().beat !== g.beat, 'the vigil'); continue; }
+      if (wn) { yield* sitOut(() => G.hour >= wn, 'the winding at noon'); continue; }
+      if (nx) { yield* sitOut(() => G.hour >= nx.hours[0], `${nx.id} at ${nx.hours[0]}`); continue; }
+      if (early()) { yield* sitOut(() => !early(), 'too early to rest'); continue; }
+      const x = yield* bed(); if (x === 'fail' || x === 'stuck') { nights++; note('fail', `bed: ${x}`); if (nights > 5) yield* wait(20); }
+    }
+  }
+
+  /** The odd things there are to do in a room: one a day in each, for someone who looks about. */
+  const poked = new Set();
+  function* poke() {
+    const r = roomOf(P.pos); if (!r || cfg.mode === 'careless' || poked.has(r.id + G.day)) return 'later'; poked.add(r.id + G.day);
+    const L = { tavern: [[-2.85, 0.1, 'Pour yourself something'], [1.35, 3.95, 'Read the book on the last day'], [-4, -3.9, 'Look at the mugs']], mender: [[-4.05, 0.6, 'Open one of the drawers']], home: [] }[r.id];
+    if (r.id === 'home') { for (const [p, l] of [[r.wallAt, 'Read the letters on the wall'], [r.shelfAt, 'Look along the shelf'], [r.winAt, 'Look out of the window']]) if (G.day % 3 === ['Read the letters on the wall', 'Look along the shelf', 'Look out of the window'].indexOf(l)) L.push([p.x - r.space.o.x, p.z - r.space.o.z, l]); }
+    if (!L.length) return 'later'; const [x, z, l] = L[G.day % L.length], x1 = yield* use(r.space.p(x, z), l, { tries: 2, max: 20 }); if (x1 === 'ok') { yield* wait(0.2); yield* scene(); yield* leave(); } note('room', `${r.id}: ${l}: ${x1}`); return 'ok';
+  }
+  /** Look in on whoever is lying at the Mender's. */
+  function* visit() {
+    if (!G.rooms || cfg.mode === 'careless') return 'later';
+    const c = G.citizens.find((q) => q.state === 'bed' && G.rooms.S.visits[q.dna.id] !== G.day && !tired('v' + q.dna.id)); if (!c) return 'later';
+    const r = yield* talkTo(c); if (r !== 'ok') { fail('v' + c.dna.id, `visit: ${r}`); return r; } const ok = yield* say(/^I came to see/); note('visit', `${c.name}: ${ok ? 'glad of it' : 'no option'}`); if (!ok) fail('v' + c.dna.id, 'visit: no option'); yield* leave(); return 'ok';
+  }
+
+  const COUNT = () => ({ doors: 0, day: G.day, t0: now(), min: 0, idle: 0, gap: 0, hurried: 0, metres: 0, low: 1, presses: 0, words: 0, wrong: 0, stuck: 0, retries: 0, fails: 0, cycled: 0, tight: 0, parcels: 0, errands: 0, chats: 0, winds: 0, winding: 0, rescues: [], races: [], lamp: '', notes: {}, doneBefore: Object.keys(C.S.done), missBefore: Object.keys(C.S.missed), trust0: Object.fromEntries(G.citizens.map((c) => [first(c), c.trust])) });
+  function close() {
+    D.min = (now() - D.t0) / 60; const S = C.S;
+    D.done = Object.keys(S.done).filter((k) => !D.doneBefore.includes(k)); D.missed = Object.keys(S.missed).filter((k) => !D.missBefore.includes(k));
+    D.friends3 = C.friends(3); D.friends5 = C.friends(5); D.known = G.citizens.filter((c) => c.trust).length; D.stopped = G.events.stopped.length; D.reserve = Math.round(G.reserveNow() * 100); D.endHour = +G.hour.toFixed(1); D.delivered = G.courier.delivered; D.helped = G.events.helped;
+    D.trust = Object.fromEntries(G.citizens.map((c) => [first(c), c.trust])); D.up = Object.fromEntries(Object.entries(D.trust).filter(([k, v]) => v !== D.trust0[k]).map(([k, v]) => [k, v - D.trust0[k]]));
+    delete D.doneBefore; delete D.missBefore; delete D.trust0; days.push(D);
+  }
+  function* game() {
+    // the title: A begins
+    yield* wait(1); let n = 0; while (!G.started && n++ < 10) { yield* press(0); yield* wait(0.6); }
+    while (!G.ended && !(cfg.to && G.day > cfg.to)) {
+      D = COUNT(); idle = false; lastPos.copy(P.pos); lastNew = now();
+      const real = V.real.now(); yield* day(); close(); D.cpu = +((V.real.now() - real) / 1000).toFixed(0);
+      D = null; for (let i = 0; i < 17; i++) set(i, 0); rest();
+      if (cfg.one) return;
+    }
+    D = null; if (G.ended) { yield* wait(8); L.push('ENDING ' + document.querySelector('#ending').dataset.ending + ': ' + document.querySelector('#ending h2').textContent + '\n' + document.querySelector('#endText').textContent.replace(/^/gm, '  ')); }
+  }
+  function* lampsOnly() {
+    yield* wait(1); let n = 0; while (!G.started && n++ < 10) { yield* press(0); yield* wait(0.6); }
+    for (const d of cfg.lamps) {
+      D = null; window.__api.jumpTo(d); G.hour = 18.75; C.S.dawned = d; yield* wait(4); if (G.dialog) { yield* scene(); yield* leave(); }
+      D = COUNT(); for (const c of G.citizens) if (c === G.projects.watchC) c.placeForHour(G.hour);
+      for (let k = 0; k < 3 && !(A.lamprun.tonight?.done); k++) { const r = yield* lampRun(); if (r !== 'ok') yield* wait(2); }
+      D = null; yield* wait(1);
+    }
+  }
+  window.__play = async () => {
+    // nobody is watching: everything runs but the drawing of it
+    G.renderer.render = () => {}; G.post.render = () => {}; G.air.update = () => {}; G.sound.voice = () => {}; G.sound.update = () => {}; G.heroCap = 0;
+    const run = cfg.lamps ? lampsOnly() : game(); let t = V.real.now();
+    for (let r = run.next(); !r.done; r = run.next()) {
+      V.step(1000 / cfg.fps); watch();
+      if (V.real.now() - t > 250) { await new Promise((q) => V.real.st(q, 0)); t = V.real.now(); }
+    }
+    return true;
+  };
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 6).join('\n')));
+  await page.addInitScript(clock);
+  await page.addInitScript(fs.readFileSync(path.join(__dirname, 'pad.js'), 'utf8'));
+  await page.goto('file://' + path.resolve(__dirname, '..', process.env.PAGE || 'game.html') + '?new&quality=low');
+  await page.waitForFunction('window.__done === true', null, { timeout: 180000 });
+  const save = arg('--save', null); // start from a save written by an earlier run (--saves dir keeps one per morning)
+  if (save) await page.evaluate((s) => { localStorage.setItem('lhd-district-v1', s); window.__api.load(true); window.__api.startDay(false); }, fs.readFileSync(save, 'utf8'));
+  await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null });
+  const from = +arg('--from', 0); if (from) await page.evaluate((d) => { window.__api.jumpTo(d); }, from);
+  await page.evaluate(() => { window.__v.start(); });
+  const saves = arg('--saves', null); if (saves) fs.mkdirSync(saves, { recursive: true });
+  const verbose = process.argv.includes('-v');
+  let seen = 0, shown = 0; const all = [], days = [];
+  const poll = async () => {
+    const r = await page.evaluate(([a, b]) => ({ l: window.__log.slice(a), d: window.__days.slice(b), s: localStorage.getItem('lhd-district-v1') }), [seen, shown]);
+    seen += r.l.length; shown += r.d.length; for (const x of r.l) { all.push(x); if (verbose || /ENDING/.test(x)) console.log('   ' + x); }
+    for (const d of r.d) { days.push(d); console.log(row(d)); }
+    if (saves && r.d.length && r.s) fs.writeFileSync(path.join(saves, `${mode}-${JSON.parse(r.s).day}.json`), r.s);
+  };
+  const row = (d) => `d${String(d.day).padEnd(3)} ${d.min.toFixed(1).padStart(5)} min | idle ${d.idle > 0 ? (d.idle / 60).toFixed(1) : '0'} gap ${d.gap.toFixed(0)}s (${d.gapBefore || ''}) | ${d.metres.toFixed(0)} m | low ${(d.low * 100).toFixed(0)}% winds ${d.winds} (${d.winding.toFixed(0)}s) | ≥3 ${d.friends3} ≥5 ${d.friends5} known ${d.known} | done ${d.done.join(' ')}${d.missed.length ? ' MISSED ' + d.missed.join(' ') : ''} | retry ${d.retries} wrong ${d.wrong} cycled ${d.cycled} doors ${d.doors} stuck ${d.stuck} fail ${d.fails} tight ${d.tight.toFixed(0)}s | par ${d.delivered} err ${d.errands} resc ${d.rescues.join('')} race ${d.races.join('')} lamp ${d.lamp} | to ${d.endHour}h | ${d.words} w | cpu ${d.cpu}s`;
+  const t0 = Date.now(); let on = true;
+  const loop = (async () => { while (on) { await new Promise((r) => setTimeout(r, 2000)); try { await poll(); } catch (e) { /* */ } } })();
+  const stop = setTimeout(() => browser.close(), +arg('--limit', 1500) * 1000);
+  try { await page.evaluate(() => window.__play()); } catch (e) { errors.push('PLAYER ' + e.message.slice(0, 800)); }
+  on = false; await loop; try { await poll(); } catch (e) { /* */ } clearTimeout(stop);
+  const out = arg('--log', null); if (out) fs.writeFileSync(out, JSON.stringify({ mode, days, log: all }, null, 1));
+  console.log(`${days.length} days, ${days.reduce((a, d) => a + d.min, 0).toFixed(0)} minutes of play in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  console.log(errors.length ? 'ERRORS\n' + [...new Set(errors)].join('\n') : 'no console errors');
+  await browser.close();
+})();

@@ -135,9 +135,14 @@ export class Rooms {
   /* ------------------------------------------------------------ letters */
 
   /** Tonight's letter is still on the step. */
-  waiting() { const G = this.G; return G.day < 100 && G.hour >= 15 && LETTERS[G.day] && !this.S.letters.some((l) => l.d === G.day); }
+  waiting() { const G = this.G; return G.day < 100 && (G.hour >= 15 || G.campaign.dayDone) && LETTERS[G.day] && !this.S.letters.some((l) => l.d === G.day); }
   /** Take the letter in: it is read once, and then it goes up on the wall. Returns [from, text] or null. */
-  letter() { if (!this.waiting()) return null; const G = this.G, L = LETTERS[G.day](G.campaign.S, G.campaign); this.S.letters.push({ d: G.day, from: L[0], text: L[1] }); return L; }
+  letter(early = false) {
+    const G = this.G; if (!this.waiting() && !(early && G.day < 100 && LETTERS[G.day] && !this.S.letters.some((l) => l.d === G.day))) return null;
+    let L = LETTERS[G.day](G.campaign.S, G.campaign);
+    if (G.citizens.some((c) => c.stopped && c.name === L[0])) L = ['nobody', 'There’s nothing under the door tonight. You look twice.'];
+    this.S.letters.push({ d: G.day, from: L[0], text: L[1] }); return L;
+  }
   letters() {
     const G = this.G, C = G.campaign, have = this.S.letters.filter((l) => l.d <= G.day);
     // a game from before there was a wall: what those evenings brought, as near as can be told now

@@ -3,7 +3,7 @@
  * at eight in the evening, and the courier can get there first.
  *
  *   call-out    a toast, a key over their head and an edge arrow, a countdown in the shared bar
- *   the run     half again what the run takes from here, plus six seconds and the winding itself
+ *   the run     what the run takes from here and some over (less as the days go), and the winding itself
  *   the winding kneel beside them and HOLD interact; letting go lets the spring slip back. The cart
  *               waits for as long as the courier's hand is on the key, even when the time is up
  *   in time     more trust than a plain lend, and the quicker it was the less of her own wind it takes
@@ -16,7 +16,6 @@
  */
 import * as THREE from 'three';
 import { iconSprite } from './ui/icons.js';
-import { CLIPS } from '../animation/clips.js';
 import { placeName } from './events.js';
 
 const REACH = 1.9;          // metres
@@ -75,19 +74,23 @@ export class RescueSprint {
 
   /** Seconds to reach someone at a run, along the streets. */
   _runTime(c) {
-    const P = this.game.player, A = P.body.anim;
-    const speed = A.strideLength('run') / A.clipDur(CLIPS.run);
+    const P = this.game.player, speed = P.runSpeed;
     return length(P.pos, this.game.world.path(P.pos.clone(), c.pos.clone())) / speed;
   }
 
+  /** Less slack as the days go: half as much again as the run takes at first, a quarter near the end. */
+  _limit(run, day) { const k = Math.max(0, Math.min(1, (day - 14) / 80)); return 5.2 - 1.4 * k + run * (1.55 - 0.3 * k) + WIND; }
+
   _next(ctx) {
     const G = this.game, P = G.player;
+    // a rescue the game was saved in the middle of goes on from there
+    const was = this._was; if (was && ctx.day === was.day) { this._was = null; const c = G.citizens.find((q) => q.dna.id === was.id); if (c?.state === 'rundown') { this.waiting.set(c, null); this.cur = { c, limit: was.limit, left: was.left, wind: was.wind, tick: 0 }; (this.cart ||= new Cart(G)).come(c.pos); return; } }
     if (!this.waiting.size || ctx.fast >= HURRY || G.dialog || G.fadeTo || G.action.owner || G.action.busy || G.errands.race || ctx.hour >= 19.8) return;
     if ((P.state !== 'free' && P.state !== 'seated') || P.energy < 0.25) return;
     let best = null, bt = Infinity;
     for (const [c, w] of this.waiting) if (w !== null) { const t = this._runTime(c); if (t < bt) { bt = t; best = c; } }
     if (!best) return;
-    const limit = 6 + bt * 1.5 + WIND + (P.state === 'seated' ? 2 : 0);
+    const limit = this._limit(bt, ctx.day) + (P.state === 'seated' ? 2 : 0);
     if (P.energy < 0.2 + limit * RUN_COST) return;
     this.waiting.set(best, null);
     this.cur = { c: best, limit, left: limit, wind: 0, tick: 0 };
@@ -135,7 +138,7 @@ export class RescueSprint {
     P.energy = Math.max(0.01, P.energy - (COST[1] + (COST[0] - COST[1]) * quick));
     G.rumble(0.8, 0.6, 350);
     this.cart?.leave();
-    G.helpUp(c, 4 + Math.round(2 * quick), quick > 0.75 ? `${who} had barely gone cold; it took hardly any of your wind.` : left > 0 ? `You got to ${who} before the cart did.` : `The cart waited, and turned back empty. ${who} is up.`);
+    G.helpUp(c, 3 + 1.5 * quick, quick > 0.75 ? `${who} had barely gone cold; it took hardly any of your wind.` : left > 0 ? `You got to ${who} before the cart did.` : `The cart waited, and turned back empty. ${who} is up.`);
   }
 
   _late(ctx) {
@@ -184,6 +187,8 @@ export class RescueSprint {
     return out;
   }
 
+  save() { const r = this.cur; return r ? { id: r.c.dna.id, day: this.game.day, limit: r.limit, left: r.left, wind: r.wind } : null; }
+  load(s) { this._was = s || null; }
   cancel() { this._end(); this.cart?.hide(); }
   reset() { this.waiting.clear(); this.game.events.carried = []; this.game.events.settled = []; }
 }

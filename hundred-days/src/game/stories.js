@@ -40,13 +40,13 @@ const DEBT = [
 
 export const CHAINS = [
   {
-    id: 'list', title: 'The list', owner: (G) => G.citizens.find((c) => c.dna.id === 'casimir'), day: 15, trust: 3,
+    id: 'list', title: 'The token', owner: (G) => G.citizens.find((c) => c.dna.id === 'casimir'), day: 15, trust: 3,
     keepsake: 'Casimir’s plain signet ring, “so you remember who was decent”',
-    ending: 'Casimir gave away his place on the list, and never said so.',
+    ending: 'Casimir gave away his place in the queue, and never said so.',
     steps: [
-      { type: 'talk', who: 'owner', accept: true, label: 'You look troubled, my lord', line: 'Troubled? The council keeps a list of who is wound first, at the very end. My name is near the top. I want it given to someone else. Take this token to Corra Brindle, by the crates. Don’t tell them it’s from me.', journal: 'Give Casimir’s council token to Corra, quietly.' },
-      { type: 'talk', who: (G) => nth(G, 'outcast'), label: 'Someone wanted you to have this', line: 'A council token? This is a place on the list. Who… no. Don’t tell me. I don’t want to have to thank anyone.', journal: 'Give Casimir’s council token to Corra, quietly.',
-        gone: { label: 'Corra stopped before I could', line: 'Stopped. And I had a place to give. …Leave the token with me; I’ll find someone else in a corner. You tried, and you said nothing. Take this. It’s the only ring I own that doesn’t have a crest on it.', journal: 'Corra has stopped. Tell Casimir.' } },
+      { type: 'talk', who: 'owner', accept: true, label: 'You look troubled, my lord', line: 'Troubled? Every councillor has one of these. A token. It means the first stool of the morning, and no queue. I have had it for eleven years and I have used it every day. I should like it given to someone else. Corra Brindle, by the crates. Don’t say it’s from me.', journal: 'Give Casimir’s council token to Corra, quietly.' },
+      { type: 'talk', who: (G) => nth(G, 'outcast'), label: 'Someone wanted you to have this', line: 'A council token? That’s the first stool of the morning. That’s no queue. Who… no. Don’t tell me. I don’t want to have to thank anyone.', journal: 'Give Casimir’s council token to Corra, quietly.',
+        gone: { label: 'Corra stopped before I could', line: 'Stopped. And it was in my pocket all that time. …Leave the token with me; I’ll find someone else in a corner. You tried, and you said nothing. Take this. It’s the only ring I own that doesn’t have a crest on it.', journal: 'Corra has stopped. Tell Casimir.' } },
       { type: 'talk', who: 'owner', label: 'It’s done', line: 'Good. Now forget it. I already have. …Here, take this. It’s the only ring I own that doesn’t have a crest on it.', journal: 'Tell Casimir it’s done.' },
     ],
   },
@@ -65,8 +65,8 @@ export const CHAINS = [
     keepsake: 'a pressed lamp-moth, from the night you danced',
     ending: 'Dmitri had danced under a lamp one last time, terribly, with the courier.',
     steps: [
-      { type: 'talk', who: 'owner', accept: true, label: 'You keep looking at the lamps', line: 'My husband danced with me under the lamps. He was terrible at it. Would you? Tonight, by the lamp nearest The Slack Spring, after the evening bell. I’ll be there.', journal: 'Meet Dmitri by the lamp nearest The Slack Spring, between 19:00 and 23:00.' },
-      { type: 'meet', at: (G) => lampNear(G, G.world.gatherings.find((g) => g.id === 'tavern').center), hours: [19, 23], label: 'Dance', action: 'dance', line: 'There. You’re terrible at it too. Thank you, courier. Thank you.', journal: 'Meet Dmitri by the lamp nearest The Slack Spring, between 19:00 and 23:00.' },
+      { type: 'talk', who: 'owner', accept: true, label: 'You keep looking at the lamps', line: 'My husband danced with me under the lamps. He was terrible at it. Would you? Tonight, by the lamp nearest The Slack Spring, after the evening bell. I’ll be there.', journal: 'Meet Dmitri by the lamp nearest The Slack Spring, any evening between 19:00 and 23:00.' },
+      { type: 'meet', at: (G) => lampNear(G, G.world.gatherings.find((g) => g.id === 'tavern').center), hours: [19, 23], label: 'Dance', action: 'dance', line: 'There. You’re terrible at it too. Thank you, courier. Thank you.', journal: 'Meet Dmitri by the lamp nearest The Slack Spring, any evening between 19:00 and 23:00.' },
     ],
   },
   {
@@ -83,8 +83,8 @@ export const CHAINS = [
     keepsake: 'a length of old bell rope, frayed at one end',
     ending: 'At the very end the bell rang, because you both knew the pull.',
     steps: [
-      { type: 'talk', who: 'owner', accept: true, label: 'Who rings the bell?', line: 'I do. Dawn and dusk. When the end comes, someone should ring it, and it might not be me. Come to the Watch House after six tonight and I’ll show you the pull.', journal: 'Meet Vesna at the Watch House between 18:00 and 21:30.' },
-      { type: 'meet', at: (G) => G.world.buildings.find((b) => b.name === 'Watch House').door.outside.clone(), hours: [18, 21.5], label: 'Learn the bell pull', action: 'bell', line: 'Long pull, let it swing, catch it on the rise. There. You have it. Now there are two of us.', journal: 'Meet Vesna at the Watch House between 18:00 and 21:30.' },
+      { type: 'talk', who: 'owner', accept: true, label: 'Who rings the bell?', line: 'I do. Dawn and dusk. When the end comes, someone should ring it, and it might not be me. Come to the Watch House after six one evening and I’ll show you the pull.', journal: 'Meet Vesna at the Watch House, any evening between 18:00 and 21:30.' },
+      { type: 'meet', at: (G) => G.world.buildings.find((b) => b.name === 'Watch House').door.outside.clone(), hours: [18, 21.5], label: 'Learn the bell pull', action: 'bell', line: 'Long pull, let it swing, catch it on the rise. There. You have it. Now there are two of us.', journal: 'Meet Vesna at the Watch House, any evening between 18:00 and 21:30.' },
     ],
   },
   {
@@ -173,14 +173,14 @@ export class Stories {
       if (!s.active) continue;
       if (step.gone && c === o && this.who(step, ch).stopped) out.push([step.gone.label, () => { ui.say(c, step.gone.line); s.step = ch.steps.length - 1; this._advance(ch, ui, c); }]);
       if (step.type === 'collect' && c !== o && step.who(G, c, o) && !s.got.includes(c.dna.id)) out.push([step.label, () => {
-        s.got.push(c.dna.id); ui.say(c, step.line(c)); c.trust++;
+        s.got.push(c.dna.id); ui.say(c, step.line(c)); G.bond(c, 1, 'story');
         if (s.got.length >= step.n) this._advance(ch, ui, c); else { ui.toast(`${s.got.length} of ${step.n} memories.`); ui.refresh(); }
       }]);
       if (step.type === 'visit') {
         const list = step.who(G, o);
         const i = list.indexOf(c);
         if (i >= 0 && !s.got.includes(c.dna.id)) out.push([step.label(o), () => {
-          s.got.push(c.dna.id); ui.say(c, step.line(c, i)); c.trust += 2;
+          s.got.push(c.dna.id); ui.say(c, step.line(c, i)); G.bond(c, 1.5, 'story');
           if (list.every((q) => q.stopped || s.got.includes(q.dna.id))) this._advance(ch, ui, c); else { ui.toast(`${s.got.length} of ${list.length} told.`); ui.refresh(); }
         }]);
       }
@@ -203,7 +203,7 @@ export class Stories {
   _finish(ch) {
     const G = this.game, s = this.st(ch), o = this.owner(ch);
     s.done = true; s.active = false;
-    o.trust += 3;
+    G.bond(o, 5, 'story');
     this.keepsakes.push({ id: ch.id, text: ch.keepsake, who: o.name });
     G.remember(o, { kind: 'story' });
     G.rumble?.(0.2, 0.4, 250);
@@ -305,7 +305,7 @@ export class Stories {
       if (step.type === 'visit' && step.who(G, o).every((c) => c.stopped || s.got.includes(c.dna.id))) { this._advance(ch, null); continue; }
       if (step.type !== 'follow' && step.type !== 'meet') continue;
       if (r.meet?.acting) { this._stepMeet(dt, ch, step, o, r); continue; }
-      const inHours = step.type === 'follow' || (ctx.hour >= step.hours[0] && ctx.hour < step.hours[1]);
+      const inHours = step.type === 'follow' || (!this._otherwise(ctx.day) && ctx.hour >= step.hours[0] && ctx.hour < step.hours[1]);
       if (!inHours) { this._letGo(r, o); continue; }
       // fallen, or gone home: let go, and pick them up again when they're back on their feet
       if (o.state === 'rundown' || G.events.isCarried(o, ctx.hour) || (step.type === 'follow' && !o.awake)) { this._letGo(r, o); continue; }
@@ -379,6 +379,10 @@ export class Stories {
     }
   }
 
+  /** Evenings that belong to everyone: nobody keeps an appointment on them. */
+  _otherwise(day) { return day === 50 || day >= 100; }
+  /** Appointments still to come today: [{ h, what }]. */
+  meetings() { const G = this.game; return this._otherwise(G.day) ? [] : CHAINS.filter((ch) => { const s = this.st(ch); return s.active && !s.done && ch.steps[s.step].type === 'meet' && !this.owner(ch).stopped; }).map((ch) => ({ h: ch.steps[this.st(ch).step].hours[0], what: `${first(this.owner(ch))} will be waiting` })); }
   journal() {
     const G = this.game, out = [];
     for (const ch of CHAINS) {

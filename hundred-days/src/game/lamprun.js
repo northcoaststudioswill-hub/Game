@@ -1,7 +1,7 @@
 /**
  * Night lamp runs.
  *
- * From day 5, a few lamps gutter every evening. Between seven and half past eight the courier can
+ * From day 6, a few lamps gutter every evening. Between half past six and half past eight the courier can
  * take a flame from the night watch (or straight from a lit lamp by the Heartwell) and carry it round.
  * The flame burns down in real time; every rekindled lamp feeds it a little. The order is the
  * courier's choice: the marker only suggests one. Rain eats the flame faster.
@@ -18,10 +18,9 @@
 import * as THREE from 'three';
 import { iconSprite } from './ui/icons.js';
 import { makeRng } from '../core/rng.js';
-import { CLIPS } from '../animation/clips.js';
 import { LANTERN_DAY } from './weather.js';
 
-const FIRST_DAY = 6, DUSK = 18.9, OPEN = 19, CLOSE = 20.5, LATEST = 23.7;
+const FIRST_DAY = 6, DUSK = 18.5, OPEN = 18.6, CLOSE = 20.5, LATEST = 23.7;
 const GAIN = 0.45;       // share of a full flame that each lamp gives back
 const RAIN = 1.25;       // the flame burns this much faster in the rain
 const MAX_BURN = 78;     // seconds of flame in a whole run, so it always ends before midnight
@@ -127,7 +126,8 @@ export class LampRun {
   /** Choose the lamps: dead ones first, spread so that the shortest round is about the wanted length. */
   _pick(day) {
     const rng = makeRng(day * 6151 + 29), n = day < 20 ? 3 : day < 45 ? 4 : 5;
-    const want = { 3: 60, 4: 85, 5: 104 }[n];
+    const rain = this.game.weather.window, wet = !!rain && rain[0] < 20.5 && rain[1] > OPEN;
+    const want = { 3: 60, 4: 85, 5: 104 }[n] * (wet ? 0.8 : 1);
     const all = this.lamps.map((_, i) => i).filter((i) => !this.lamps[i].fed || this._dead(i));
     const from = this._watchPost(), lp = this.lamps;
     let best = null, bs = Infinity;
@@ -135,7 +135,9 @@ export class LampRun {
       const bag = [...all], ids = [];
       while (ids.length < n && bag.length) ids.push(bag.splice(Math.floor(rng.next() * bag.length), 1)[0]);
       const t = this._tour(ids, (i) => flat(from, lp[i]) * 1.08, (a, b) => flat(lp[a], lp[b]) * 1.08);
-      const s = Math.max(t.len - want, (want - t.len) * 0.7) + Math.max(0, t.len - want - 12) * 3 - 9 * ids.filter((i) => this._dead(i)).length;
+      // someone who always runs to the nearest lamp should still get round, just
+      let near = 0; { let left = [...ids], p = from; while (left.length) { left.sort((a, b) => flat(p, lp[a]) - flat(p, lp[b])); const i = left.shift(); near += flat(p, lp[i]) * 1.08; p = lp[i]; } }
+      const s = Math.max(0, near - want * 1.06) * 4 + Math.max(t.len - want, (want - t.len) * 0.7) + Math.max(0, t.len - want - 12) * 3 - 9 * ids.filter((i) => this._dead(i)).length;
       if (s < bs) { bs = s; best = ids; }
     }
     return best;
@@ -149,6 +151,8 @@ export class LampRun {
     return l ? { at: new THREE.Vector3(l.x, 0, l.z), y: 2.15, label: 'Take a flame from the lamp' } : { at: new THREE.Vector3(0, 0, 3.6), y: 2.2, label: 'Take a flame from the Heartwell' };
   }
 
+  /** Will there be a round tonight that hasn't been run? */
+  due(day) { return this.game.action.enabled && day >= FIRST_DAY && day < 100 && day !== LANTERN_DAY && !(this.tonight?.day === day && this.tonight.done) && this.stats.nights + (this.game.campaign.open('lamps') ? 1 : 0) > 0; }
   get offering() {
     const G = this.game, T = this.tonight;
     return !!T && !this.run && !T.done && T.day === G.day && G.hour >= OPEN && G.hour < CLOSE && !G.fadeTo && !G.ended;
@@ -169,7 +173,7 @@ export class LampRun {
   /* ---------------- the run ---------------- */
 
   /** Metres a second at a run, on this evening's legs. */
-  _speed() { const a = this.game.player.body.anim; return (a.strideLength('run') / a.clipDur(CLIPS.run)) * 0.96; }
+  _speed() { return this.game.player.runSpeed * 0.93; }
 
   /**
    * Size the flame from the real street distances: the smallest one that gets a slightly clumsy runner
@@ -186,7 +190,8 @@ export class LampRun {
     const low = (ts, cap, drain) => { let f = cap, m = 1; for (const t of ts) { f -= t * drain; m = Math.min(m, f / cap); f = Math.min(cap, f + cap * GAIN); } return m; };
     const A = secs(best.order), B = secs(near);
     let cap = 11;
-    while (cap < 60 && (low(A, cap, 1) < 0.2 || low(B, cap, 1) < 0.03 || low(A, cap, RAIN) < 0.03)) cap += 0.5;
+    const wet = this.game.weather.level > 0.3, spare = 0.2 + 0.16 * Math.max(0, 1 - this.game.day / 40); // more to spare on the first rounds
+    while (cap < 60 && (low(A, cap, 1) < spare || (wet && low(B, cap, RAIN) < 0.03) || low(B, cap, 1) < 0.03 || low(A, cap, RAIN) < 0.03)) cap += 0.5;
     cap = Math.min(cap, MAX_BURN / (1 + GAIN * (ids.length - 1)));
     return { cap, between, at, plan: { metres: best.len, seconds: best.len / v, nearest: B.reduce((a, b) => a + b, 0), low: low(A, cap, 1), lowNear: low(B, cap, 1), lowRain: low(A, cap, RAIN) } };
   }
@@ -237,7 +242,7 @@ export class LampRun {
       for (const i of T.lit) if (kept < KEPT && this._dead(i)) { const l = this.lamps[i]; l.hold = Math.max(0, now - KEEP); if (l.death > l.hold) l.death = l.hold; kept++; }
       S.kept += kept;
     }
-    if (w && !w.stopped && n) w.trust = Math.max(w.trust, 1) + (T.done === 'full' ? 2 : 1);
+    if (w && !w.stopped && n) G.bond(w, T.done === 'full' ? 3 : 1.5, 'lamps');
     this._stop();
     const rest = `${N - n} of the ${N} still gutter${N - n === 1 ? 's' : ''}`;
     if (T.done === 'full') {

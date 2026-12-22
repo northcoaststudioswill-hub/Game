@@ -58,7 +58,7 @@ export class Space {
     const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz;
     for (const o of this.obstacles) {
       const t = L2 > 0 ? Math.max(0, Math.min(1, ((o.x - a.x) * dx + (o.z - a.z) * dz) / L2)) : 0;
-      if (Math.hypot(a.x + dx * t - o.x, a.z + dz * t - o.z) < o.r + inflate) return false;
+      const d = Math.hypot(a.x + dx * t - o.x, a.z + dz * t - o.z); if (d < o.r + inflate && !(t === 0 && d > o.r + 0.2)) return false; // walking away from it is fine
     }
     for (const q of this.boxes) {
       let t0 = 0, t1 = 1;

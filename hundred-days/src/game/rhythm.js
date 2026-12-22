@@ -287,7 +287,7 @@ export class Rhythm {
     const r = makeRng(day * 911 + 5);
     const pool = G.citizens.filter((c) => !c.stopped && c.trust < limit).map((c) => ({ c, w: (['elder', 'outcast', 'youth'].includes(c.arch) ? 1 : 0) + r.next() })).sort((a, b) => b.w - a.w);
     const who = pool.slice(0, n).map((p) => p.c);
-    for (const c of who) c.trust++;
+    for (const c of who) G.bond(c, 1, 'shift');
     const names = who.map((c) => c.name).join(' and '), wind = P.energy - before > 0.005 ? ' A little of the wind is yours to keep.' : '';
     G.toast(who.length ? `Your shift wound ${names}. They’ll remember it.${wind}` : score < 0.5 ? `It caught and slipped, but it’s wound.${wind}` : `Everyone in the queue goes home ticking.${wind}`);
     G.sound.click();

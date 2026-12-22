@@ -5,6 +5,7 @@
  * journal, which is a book of its own (journal.js).
  */
 import { prefs } from './prefs.js';
+import { toward } from '../trust.js';
 const $ = (s) => document.querySelector(s);
 const CPS = 44; // characters a second, with a breath at commas and stops
 const PIPS = 8;
@@ -19,14 +20,19 @@ export class Dialogue {
   }
   _measure() { if (this.el.hidden) return; const r = this.el.getBoundingClientRect(); this.ui.talkcam.free.bottom = Math.max(0.35, Math.min(0.92, r.top / innerHeight)); }
 
+  /** How well they know the courier. The next one along fills as things are done for them. */
+  pips(c) {
+    const el = $('#dlgTrust'), t = c ? Math.min(PIPS, c.trust) : -1, part = c ? Math.round(toward(c) * 100) : 0;
+    el.innerHTML = t < 0 ? '' : Array.from({ length: PIPS }, (_, i) => `<i class="${i < t ? 'on' : ''}"${i === t && part ? ` style="background:linear-gradient(90deg, var(--brassL) ${part}%, transparent ${part}%)"` : ''}></i>`).join('');
+    el.title = t < 0 ? '' : `Trust: ${t} of ${PIPS}`;
+  }
+
   /** opts: [[label, fn], ...]. html: a reading panel rather than speech. */
   show(d, { title, sub, text, opts, html, kind }) {
     const el = this.el, fresh = el.hidden || this.d !== d; this.d = d;
     el.hidden = false; el.className = kind || (html ? 'reading' : 'speech');
     $('#dlgName').textContent = title; $('#dlgSub').textContent = sub;
-    const trust = d.c && (d.speaker || d.c) === d.c ? Math.min(PIPS, d.c.trust) : -1;
-    $('#dlgTrust').innerHTML = trust < 0 ? '' : Array.from({ length: PIPS }, (_, i) => `<i class="${i < trust ? 'on' : ''}"></i>`).join('');
-    $('#dlgTrust').title = trust < 0 ? '' : `Trust: ${trust} of ${PIPS}`;
+    this.pips(d.c && (d.speaker || d.c) === d.c ? d.c : null);
     if (html) { this.typing = false; this.text = null; this.speech.innerHTML = text; this.speech.scrollTop = 0; }
     else if (fresh || text !== this.text) this.speak(text);
     this.opts.innerHTML = '';

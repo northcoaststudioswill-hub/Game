@@ -3,7 +3,7 @@
  *
  *   The Mender's oil     the Mender (a worker) needs three flasks of clock oil from the merchants.
  *                        Once stocked, people who run down are carried to the Mender at four in the
- *                        afternoon and wound, and nobody stops for good.
+ *                        afternoon and wound.
  *   Lamp oil             once lamps start failing, the night watch shows the courier how to keep a wick
  *                        burning on oil. Merchants spare a flask a day each; each flask relights a dead
  *                        lamp (it lasts until the reserve falls another tenth).
@@ -55,7 +55,7 @@ export class Projects {
         ]);
       }]);
       if (M.stage === 1 && M.carry) out.push([`Here’s clock oil (${M.carry})`, () => {
-        M.delivered += M.carry; M.carry = 0; c.trust++;
+        G.bond(c, M.carry, 'oil'); M.delivered += M.carry; M.carry = 0;
         if (M.delivered >= 3) {
           M.stage = 2;
           ui.say(c, 'That’s enough. That’s enough! I’ll open the back room tonight. Anyone who runs down, bring them to me. No more Watch carts.');
@@ -86,7 +86,7 @@ export class Projects {
       ui.toast('Ask merchants for lamp oil, then fill dead lamps.');
       ui.refresh();
     }]);
-    if (c === this.watchC && L.relit && !L.thanked) out.push(['I’ve been filling the lamps', () => { L.thanked = true; c.trust += 2; ui.say(c, `I’ve seen. ${L.relit} of them burning that shouldn’t be. You walk the night better than I do, courier.`); ui.refresh(); }]);
+    if (c === this.watchC && L.relit && !L.thanked) out.push(['I’ve been filling the lamps', () => { L.thanked = true; G.bond(c, 3, 'lamps'); ui.say(c, `I’ve seen. ${L.relit} of them burning that shouldn’t be. You walk the night better than I do, courier.`); ui.refresh(); }]);
     // the music box
     if (c === this.musicC) {
       if (S.stage === 0 && day >= 4 && c.trust >= 2) out.push(['You seem far away today', () => {
@@ -97,7 +97,7 @@ export class Projects {
         ]);
       }]);
       if (S.stage === 2) out.push(['I found your music box', () => {
-        S.stage = 3; c.trust += 3;
+        S.stage = 3; G.bond(c, 6, 'story');
         ui.say(c, 'That’s… that’s it. The dent in the lid. Listen. It still plays. I’ll leave it at The Slack Spring, so everyone can hear it in the evenings. She’d like that. She’d have liked it.');
         ui.toast('The music box plays at The Slack Spring every evening now.');
         G.remember(c, { kind: 'got', who: null, item: 'the music box' });
@@ -146,7 +146,7 @@ export class Projects {
   journal() {
     const out = [], M = this.mender, L = this.lamps, S = this.music;
     if (M.stage === 1) out.push(`The Mender’s oil: ${M.delivered} of 3 flasks delivered${M.carry ? `, ${M.carry} in your satchel` : ''}. Ask the merchants (once a day each).`);
-    if (M.stage === 2) out.push('The Mender is open: nobody who runs down will stop for good.');
+    if (M.stage === 2) out.push('The Mender is open: whoever runs down is carried there and wound, at four in the afternoon.');
     if (L.stage === 1) out.push(`Lamp oil: ${L.relit} lamp${L.relit === 1 ? '' : 's'} relit. Merchants spare a flask a day each.`);
     if (S.stage === 1) out.push('Find the music box at the far end of the west street.');
     if (S.stage === 2) out.push(`Return the music box to ${this.musicC.name}.`);
