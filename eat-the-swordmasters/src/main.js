@@ -675,10 +675,10 @@ function doors() {
   const o = offers(Math.random, run);
   $('dr').replaceChildren(
     ...o.map((k, i) => {
-      const D = DOORS[k],
+      const W = DOORS[k],
         b = el('button', 'pick door ' + k);
       if (!i) b.dataset.first = 1;
-      b.append(glyph(k), el('b', '', D.name), el('em', '', D.gives), el('span', '', D.desc));
+      b.append(glyph(k), el('b', '', W.name), el('em', '', W.gives), el('span', '', W.desc));
       b.onclick = () => {
         if (panel !== 'doors') return;
         A.play('ok');
