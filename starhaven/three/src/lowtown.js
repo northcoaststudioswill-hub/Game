@@ -38,6 +38,37 @@
   // the seven paper lanterns that went out with the names; she paints the light back into each
   L.LANTERNS = [[54.5, -39.5], [45.5, -61], [31, -77], [52.5, -95.5], [66, -78.5], [97, -33], [114, -71]];
 
+  // what the stalls sell. Each is a boarded counter with a cloth over its front, its awning cut in scallops, and its own
+  // trade laid out on it: lanterns, cloth, pies, books, fruit, the palmist's table, crockery, flowers. All of it one shape.
+  function stalls(list) {
+    const P = S.decor.painter(), X = S.star.SX, W = S.world, R = S.rnd, wood = '#7a5844', dark = '#57402f', TAU = Math.PI * 2, C = ['#ffb060', '#ff8a6a', '#ffe08a', '#c8a0ff', '#8ad0ff'];
+    const lathe = (col, pts, x, y, z, o) => P.add(new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(q[0], q[1])), 9), col, x, y, z, o);
+    const basket = (x, z, col, y) => { lathe('#a8814e', [[0, 0], [0.24, 0], [0.31, 0.3], [0.33, 0.3], [0.33, 0.35], [0.28, 0.35], [0.27, 0.27], [0, 0.27]], x, y || 0, z); if (col) for (let k = 0; k < 7; k++) P.ball(col[k % col.length], 0.095, x + Math.sin(k * 2.4) * (k ? 0.16 : 0), (y || 0) + 0.34 + (k ? 0 : 0.08), z + Math.cos(k * 2.4) * (k ? 0.16 : 0)); };
+    const flower = (x, y, z, c, s) => { for (let k = 0; k < 5; k++) P.add(new THREE.OctahedronGeometry(0.045 * s, 0), c, x + Math.sin(k * 1.257) * 0.05 * s, y, z + Math.cos(k * 1.257) * 0.05 * s, { sy: 0.6, ry: k }); P.add(new THREE.OctahedronGeometry(0.035 * s, 0), '#ffd040', x, y + 0.02, z); };
+    const TRADE = [
+      () => { for (let k = 0; k < 5; k++) { const x = -0.98 + k * 0.49, r = k % 2 ? 0.13 : 0.17, tall = k % 2; P.add(new THREE.SphereGeometry(r, 9, 6), C[k], x, 1.1 + r * (tall ? 1.4 : 0.9), 0.05 + (k % 2) * 0.16, { sy: tall ? 1.45 : 0.9 }); for (const s of [-1, 1]) P.cyl(dark, r * 0.5, r * 0.5, 0.04, 7, x, 1.1 + r * (tall ? 1.4 : 0.9) * (1 + s * 0.97), 0.05 + (k % 2) * 0.16); }
+        for (let k = 0; k < 4; k++) { const x = -0.95 + k * 0.63; P.cyl(dark, 0.008, 0.008, 0.3, 3, x, 2.3, 0.85); P.add(new THREE.SphereGeometry(0.12, 8, 6), C[(k + 2) % 5], x, 2.05, 0.85, { sy: 1.2 }); } },   // Maris: paper lanterns, squat and tall, and more hung up to show
+      () => { const c = ['#c8506a', '#4a6ad8', '#d8a03a', '#6a9a7a', '#8a5ab8', '#e8dcc8']; for (let k = 0; k < 6; k++) { const x = -0.9 + (k % 3) * 0.62, y = 1.13 + Math.floor(k / 3) * 0.2; P.cyl(c[k], 0.11, 0.11, 0.56, 9, x + Math.floor(k / 3) * 0.28, y, 0.02, { rz: Math.PI / 2 }); P.cyl('#e8dcc8', 0.03, 0.03, 0.62, 5, x + Math.floor(k / 3) * 0.28, y, 0.02, { rz: Math.PI / 2 }); }
+        for (let k = 0; k < 4; k++) P.box(c[(k + 2) % 6], 0.44, 0.065, 0.34, 0.98, 1.05 + k * 0.066, 0.26, { ry: (k % 2 - 0.5) * 0.12 }); P.box(c[4], 0.5, 0.9, 0.03, -0.75, 0.72, 0.53); },   // bolts of cloth, and a length let down over the front
+      () => { for (let k = 0; k < 6; k++) { const x = -0.95 + (k % 3) * 0.5, z = k < 3 ? 0.26 : -0.16; lathe('#c88a48', [[0, 0], [0.15, 0], [0.2, 0.08], [0.21, 0.1], [0.12, 0.15], [0, 0.17]], x, 1.02, z); P.cyl('#8a4a2a', 0.03, 0.03, 0.03, 6, x, 1.19, z); }
+        lathe('#4a4a58', [[0, 0], [0.2, 0], [0.24, 0.16], [0.22, 0.3], [0.25, 0.32], [0.2, 0.33], [0.19, 0.27], [0, 0.26]], 0.86, 1.02, 0.05); P.cyl(dark, 0.015, 0.015, 0.5, 4, 0.94, 1.4, 0.05, { rz: -0.5 }); for (let k = 0; k < 3; k++) P.add(new THREE.SphereGeometry(0.11, 7, 5), '#d8a060', 0.5 + k * 0.16, 1.06, 0.36, { sx: 1.4, sy: 0.7, ry: 0.5 }); },   // Hob: pies, a pot of something, three loaves
+      () => { for (let k = 0; k < 11; k++) { const h = 0.27 + R(k * 3) * 0.13, t = 0.07 + R(k * 5) * 0.05; P.box(['#7a3040', '#2f4a7a', '#3f6a50', '#8a6a30', '#4a3a6a'][k % 5], t, h, 0.24, -1.05 + k * 0.115, 1.02 + h / 2, -0.1, { rz: k === 10 ? -0.28 : 0 }); }
+        for (let k = 0; k < 3; k++) P.box(['#8a6a30', '#7a3040', '#2f4a7a'][k], 0.36, 0.07, 0.26, 0.42, 1.06 + k * 0.072, 0.02, { ry: 0.3 * k }); P.box('#f2ead6', 0.26, 0.03, 0.34, -0.63, 1.04, 0.3, { rz: 0.09 }); P.box('#f2ead6', 0.26, 0.03, 0.34, -0.37, 1.04, 0.3, { rz: -0.09 });
+        for (let k = 0; k < 5; k++) P.cyl('#e8dcb8', 0.045, 0.045, 0.42, 7, 0.98 + (k % 2) * 0.05, 1.06 + Math.floor(k / 2) * 0.085, 0.1 + (k % 2) * 0.1, { rx: Math.PI / 2, rz: 0.3 }); },   // books, one open, and charts rolled up
+      () => { const c = [['#d8503a', '#c84038'], ['#e8a840', '#f0b850'], ['#7a4a9a', '#6a3a8a'], ['#8ab04a', '#9ac05a']]; for (let i = 0; i < 4; i++) { const x = -0.93 + i * 0.62; P.box(wood, 0.56, 0.16, 0.66, x, 1.1, 0.08, { rx: 0.22 }); for (let k = 0; k < 9; k++) P.ball(c[i][k % 2], 0.088, x - 0.17 + (k % 3) * 0.17, 1.22 - (Math.floor(k / 3) - 1) * 0.045, 0.08 + (Math.floor(k / 3) - 1) * 0.19); } },   // fruit, in sloping boxes
+      () => { P.box('#4a3a7a', 2.6, 0.03, 1.12, 0, 1.03, 0); for (const s of [-1, 1]) P.box('#4a3a7a', 0.03, 0.45, 1.12, s * 1.3, 0.82, 0); P.cyl('#c8a050', 0.1, 0.14, 0.08, 9, 0, 1.08, 0.12); P.add(new THREE.SphereGeometry(0.17, 12, 9), '#cfe0ff', 0, 1.28, 0.12); for (let k = 0; k < 5; k++) P.box(k % 2 ? '#e8dcc8' : '#c8a8e8', 0.13, 0.012, 0.2, 0.52 + k * 0.1, 1.055 + k * 0.004, 0.24, { ry: 0.5 - k * 0.25 }); for (let k = 0; k < 4; k++) { const h = 0.14 + (k % 3) * 0.07; P.cyl('#f4ecdc', 0.035, 0.04, h, 6, -0.95 + k * 0.14, 1.05 + h / 2, -0.12 + (k % 2) * 0.2); P.ball('#ffd070', 0.026, -0.95 + k * 0.14, 1.09 + h, -0.12 + (k % 2) * 0.2, { sy: 1.7 }); } },   // Sister Quill's table: the ball, the cards, the candles
+      () => { const c = ['#5a7ab0', '#c87a50', '#e0d4bc', '#5a8a7a']; for (let k = 0; k < 5; k++) lathe(c[k % 4], k % 2 ? [[0, 0], [0.09, 0], [0.16, 0.14], [0.13, 0.26], [0.06, 0.32], [0.09, 0.38], [0.05, 0.38], [0, 0.3]] : [[0, 0], [0.11, 0], [0.14, 0.2], [0.09, 0.3], [0.12, 0.34], [0.08, 0.34], [0, 0.28]], -1.0 + k * 0.32, 1.02, -0.12); for (let k = 0; k < 5; k++) lathe(c[(k + 1) % 4], [[0, 0], [0.06, 0], [0.15, 0.09], [0.13, 0.09], [0.05, 0.03], [0, 0.03]], -0.9 + k * 0.38, 1.02 + (k === 4 ? 0.05 : 0), 0.3); for (let k = 0; k < 4; k++) P.cyl(c[2], 0.17, 0.1, 0.03, 10, 0.92, 1.04 + k * 0.035, -0.08); },   // jars, bowls and a stack of plates
+      () => { const c = ['#ff8aa8', '#fff6e4', '#ffcf6a', '#c0a0ff', '#ff9a7a']; for (let i = 0; i < 5; i++) { const x = -0.98 + i * 0.49, z = i % 2 ? 0.2 : -0.02; lathe(i % 2 ? '#8a8aa8' : '#7a5a62', [[0, 0], [0.13, 0], [0.18, 0.28], [0.15, 0.28], [0, 0.24]], x, 1.02, z); for (let k = 0; k < 3; k++) P.ball('#4f8a5a', 0.13, x + Math.sin(k * 2.1) * 0.08, 1.38, z + Math.cos(k * 2.1) * 0.08); for (let k = 0; k < 5; k++) flower(x + Math.sin(k * 1.257 + i) * 0.13, 1.52 - (k % 2) * 0.05, z + Math.cos(k * 1.257 + i) * 0.13, c[(i + (k > 3 ? 1 : 0)) % 5], 1.1); } }];   // buckets of flowers
+    list.forEach(([lx, z, ry, c], i) => { P.at(X + lx, 0, z, ry);
+      for (let k = 0; k < 6; k++) P.box(k % 2 ? wood : '#6e4e3c', 0.405, 0.9, 0.86, -1.03 + k * 0.412, 0.47, 0); P.box(dark, 2.62, 0.08, 1.08, 0, 0.98, 0); P.box(dark, 2.5, 0.1, 0.9, 0, 0.06, 0);
+      P.box(c, 2.54, 0.2, 0.03, 0, 0.88, 0.55); for (let k = 0; k < 8; k++) P.add(new THREE.CircleGeometry(0.16, 8, Math.PI, Math.PI), k % 2 ? '#f0e8dc' : c, -1.11 + k * 0.317, 0.785, 0.556);   // the cloth, and its scalloped edge; the same again along the awning
+      for (let k = 0; k < 6; k++) { P.add(new THREE.CircleGeometry(0.21, 9, Math.PI, Math.PI), k % 2 ? c : '#f0e8dc', -1.05 + k * 0.42, 2.42, 1.2); P.add(new THREE.CircleGeometry(0.21, 9, Math.PI, Math.PI), k % 2 ? c : '#f0e8dc', -1.05 + k * 0.42, 2.42, 1.19, { ry: Math.PI }); }
+      P.cyl(dark, 0.03, 0.03, 2.5, 5, 0, 2.42, 1.17, { rz: Math.PI / 2 });
+      TRADE[i % 8]();
+      if (i !== 5) { const s = i % 2 ? 1 : -1, sx = s * 1.72, x = X + lx + sx * Math.cos(ry), zz = z - sx * Math.sin(ry); W.circle(x, zz, 0.34, 1);   // and what would not fit on it, beside it
+        if (i % 3 === 0) basket(sx, 0, i === 6 ? ['#e0d4bc'] : [C[i % 5], C[(i + 1) % 5]]); else if (i % 3 === 1) { P.add(S.decor.barrelGeo().clone(), '#8a5e44', sx, 0.5, 0); if (i === 4) basket(sx, 0, ['#d8503a', '#e8a840'], 0.95); } else { P.ball('#a8967e', 0.3, sx, 0.24, 0.05, { sy: 0.85 }); P.ball('#b8a890', 0.24, sx + 0.1, 0.2, 0.42, { sy: 0.85 }); P.cyl('#8a7660', 0.07, 0.11, 0.12, 7, sx, 0.52, 0.05); } } });
+    P.done({ inkW: 0.5 });
+  }
   L.build = function () {
     if (L.built) return; L.built = true; S.sky.wideStar(); const X = S.star.SX, scene = S.gfx.scene, W = S.world, D = S.decor, kit = S.star.kit;
     const hAt = (lx, z) => { const h = L.height(lx, z); return h == null ? 0 : h; };
@@ -74,14 +105,14 @@
     curtain(58.8, -82.6, 71.2, -82.6, QY - 1.4, () => QY + 0.02, '#5a5878', 2); curtain(58.8, -29.4, 71.2, -29.4, QY - 1.4, () => QY + 0.02, '#5a5878', 2);
     // ---- houses: the same Dusk townhouses, along the market's north and west sides and behind the quay
     const batch = new kit.Batch(), pal = [['#5c5a7e', '#2c3a72'], ['#6a6690', '#3c2c66'], ['#50547a', '#263a6a'], ['#666284', '#30305e'], ['#746a8e', '#4a2c5e']];
-    const house = (lx, z, ry, i, y, floors) => { const [wall, roof] = pal[i % pal.length];
-      kit.townhouse(batch, new THREE.Matrix4().compose(V(X + lx, y || 0, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), V(1, 1, 1)), { w: 5.9, d: 6, floors: floors || 2 + (i % 3 === 0 ? 1 : 0), wall, roof, lamp: 0, seed: i + 3, banner: false });
+    const house = (lx, z, ry, i, y, floors, flank) => { const [wall, roof] = pal[i % pal.length];
+      kit.townhouse(batch, new THREE.Matrix4().compose(V(X + lx, y || 0, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), V(1, 1, 1)), { w: 5.9, d: 6, floors: floors || 2 + (i % 3 === 0 ? 1 : 0), wall, roof, lamp: 0, seed: i + 3, banner: false, flank: flank || 0, plain: i >= 8 });
       const side = Math.abs(Math.sin(ry)) > 0.5; W.box(X + lx, z, side ? 3.2 : 3.1, side ? 3.1 : 3.2, 0, 9); };
-    for (let i = 0; i < 5; i++) house(27.6 + i * 6.15, -33.3, Math.PI, i);
-    for (let i = 0; i < 3; i++) house(20.7, -48.6 - i * 6.15, Math.PI / 2, i + 5);
+    for (let i = 0; i < 5; i++) house(27.6 + i * 6.15, -33.3, Math.PI, i, 0, 0, i === 4 ? -1 : 0);
+    for (let i = 0; i < 3; i++) house(20.7, -48.6 - i * 6.15, Math.PI / 2, i + 5, 0, 0, i === 0 ? -1 : 0);
     for (let i = 0; i < 4; i++) house(22.2, -70 - i * 7.2, Math.PI / 2, i + 8, hill(26, -70 - i * 7.2) - 0.4);
     for (let i = 0; i < 4; i++) house(63 + (i % 2) * 0.6, -26.2, Math.PI, i + 12, QY, 2);
-    for (let i = 0; i < 2; i++) house(62.4 + i * 6.2, -85.9, 0, i + 16, QY, 2);
+    for (let i = 0; i < 2; i++) house(62.4 + i * 6.2, -85.9, 0, i + 16, QY, 2, i ? 1 : -1);
     batch.flush(scene); if (batch.windows[0]) batch.windows[0].material = S.gfx.glow('#ffcf8a');
     // the lane off the Lamp Road: walls either side, and an arch with the Low Town's name over it
     { const wallM = '#4e4e6c';
@@ -91,7 +122,14 @@
       for (const z of [-43.6, -38.9]) { const p = M(new THREE.BoxGeometry(0.8, 4.4, 0.8), '#6a6690'); put(p, 14.2, z, 0, 2.2); }
       const top = M(new THREE.BoxGeometry(1.0, 0.9, 5.6), '#6a6690'); put(top, 14.2, -41.25, 0, 4.6);
       for (const sd of [-1, 1]) { const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2 * 96 / 512), new THREE.MeshBasicMaterial({ map: kit.sign('THE LOW TOWN'), fog: false })); sign.rotation.y = sd * Math.PI / 2; put(sign, 14.2 + sd * 0.52, -41.25, sd * Math.PI / 2, 4.6); }
-      glowS('#ffd890', 2.6, 0.7, 14.2, 3.7, -41.25); }
+      glowS('#ffd890', 2.6, 0.7, 14.2, 3.7, -41.25);
+      // the lane's two walls: blind arches between pilasters, a coping, two lanterns, old bills pasted one over another, and ivy
+      const P = D.painter(), st = '#6e6a8e', lt = '#a49ec0', dk = '#3c3a5a', bills = ['#e8dcc0', '#d8c8e8', '#c8706a', '#6a8ac0', '#e0b860'];
+      for (const [lx, z, ry, w, at0] of [[17.9, -38.65, Math.PI, 12.6, [-4.2, 0, 4.2]], [18.8, -44.05, 0, 10.6, [-3.4, 0, 3.4]], [24.45, -47.4, Math.PI / 2, 6.2, [-1.55, 1.55]]]) { P.at(X + lx, 0, z, ry); P.box(st, w, 0.45, 0.16, 0, 0.22, 0.06); P.box(lt, w + 0.1, 0.22, 0.95, 0, 4.7, -0.33); P.box(st, w, 0.14, 0.18, 0, 4.1, 0.05);
+        at0.forEach((x, i) => { P.box(dk, 1.9, 2.0, 0.04, x, 1.45, 0.01); P.add(new THREE.CircleGeometry(0.95, 14, 0, Math.PI), dk, x, 2.45, 0.035); P.arch(lt, 1.03, 0.1, 0.2, x, 2.45, 0.04); for (const s of [-1, 1]) P.box(lt, 0.2, 2.1, 0.2, x + s * 1.03, 1.45, 0.04); P.box(lt, 0.26, 0.42, 0.28, x, 3.5, 0.05);
+          for (let k = 0; k < 4; k++) if ((i + k + (ry ? 1 : 0)) % 3) P.add(new THREE.PlaneGeometry(0.44, 0.58), bills[(i * 2 + k) % 5], x - 0.55 + (k % 3) * 0.5, 1.35 + (k % 2) * 0.52, 0.05 + k * 0.006, { rz: (S.rnd(k + i * 7 + lx) - 0.5) * 0.2 }); });
+        for (let i = 0; i < at0.length - 1; i++) { const x = (at0[i] + at0[i + 1]) / 2; P.box(st, 0.5, 4.0, 0.2, x, 2.05, 0.06); P.box(lt, 0.64, 0.18, 0.28, x, 4.1, 0.08); if (at0.length > 2 && i === (ry ? 1 : 0)) { P.box('#2a2838', 0.06, 0.06, 0.5, x, 3.1, 0.34); P.cyl('#2a2838', 0.02, 0.17, 0.14, 6, x, 3.02, 0.55); P.box('#ffd890', 0.17, 0.26, 0.17, x, 2.82, 0.55); P.box('#2a2838', 0.22, 0.05, 0.22, x, 2.67, 0.55); glowS('#ffcf8a', 2.4, 0.7, ry ? lx - x : lx + x, 2.82, ry ? z - 0.55 : z + 0.55); } } }
+      P.done(); D.ivy([{ x: X + 23.3, y: 0, z: -38.7, face: Math.PI, w: 1.7, h: 4.6, seed: 31 }, { x: X + 15.4, y: 0, z: -44.0, face: 0, w: 1.4, h: 4.2, seed: 32 }, { x: X + 24.0, y: 0, z: -52.9, face: Math.PI / 2, w: 1.1, h: 5.2, seed: 33 }, { x: X + 33.9, y: 0, z: -36.55, face: Math.PI, w: 1.3, h: 5.4, seed: 34 }]); }
     // ---- the Night Market: the Star Well in the middle, stalls round it under striped awnings, lanterns strung to it
     { const g = new THREE.Group(); put(g, WELL[0], WELL[1]);
       const basin = M(new THREE.CylinderGeometry(2.5, 2.7, 0.7, 20), '#8a86a8'); basin.position.y = 0.35; g.add(basin);
@@ -102,17 +140,15 @@
     const STALLS = [[30, -45.5, 0.5, '#c8506a'], [36.5, -41.5, 0.15, '#4a6ad8'], [45.5, -41.5, -0.15, '#d8a03a'], [52, -45.5, -0.5, '#6a4ab8'], [53.5, -57, -1.9, '#3a9a8a'], [47, -62, -2.8, '#c8506a'], [35, -62, 2.8, '#d8a03a'], [28.5, -57, 1.9, '#4a6ad8']];
     for (const st of STALLS) st[2] = Math.atan2(WELL[0] - st[0], WELL[1] - st[1]);   /* every stall faces the Star Well */
     L.STALLS = STALLS;
-    { const counters = [], posts = [], awn = [], awn2 = [], goods = [], hang = [], cols = ['#ffb060', '#ff8a6a', '#ffe08a', '#c8a0ff', '#8ad0ff'];
+    { const posts = [], awn = [], awn2 = [], hang = [], cols = ['#ffb060', '#ff8a6a', '#ffe08a', '#c8a0ff', '#8ad0ff'];
       STALLS.forEach(([lx, z, ry, c], i) => { const cs = Math.cos(ry), sn = Math.sin(ry), at = (dx, dz) => [X + lx + dx * cs + dz * sn, z - dx * sn + dz * cs];
-        { const [x, zz] = at(0, 0); counters.push({ x, y: 0.5, z: zz, ry }); W.box(x, zz, 1.3, 0.55, ry, 1.2); }
+        { const [x, zz] = at(0, 0); W.box(x, zz, 1.3, 0.55, ry, 1.2); }
         for (const [dx, dz] of [[-1.15, -0.5], [1.15, -0.5], [-1.15, 0.5], [1.15, 0.5]]) { const [x, zz] = at(dx, dz); posts.push({ x, y: 1.25, z: zz }); }
         for (let k = 0; k < 6; k++) { const [x, zz] = at(-1.05 + k * 0.42, 0.25); (k % 2 ? awn : awn2).push({ x, y: 2.62 + 0.0, z: zz, ry, rx: 0.22, c: k % 2 ? c : '#f0e8dc' }); }
-        for (let k = 0; k < 5; k++) { const [x, zz] = at(-0.9 + k * 0.45, 0.1 - (k % 2) * 0.2); goods.push({ x, y: 1.08, z: zz, s: 0.8 + (k % 3) * 0.2, c: cols[(i + k) % 5] }); }
         { const [x, zz] = at(0, 0.75); hang.push({ x, y: 2.15, z: zz, c: cols[i % 5] }); glowS(cols[i % 5], 2.2, 0.5, x - X, 2.15, zz); } });
-      D.inst(new THREE.BoxGeometry(2.5, 1.0, 1.0), '#6a4a3a', counters);
+      stalls(STALLS);
       D.inst(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 5), '#3a2a2a', posts, { ink: false });
       const am = new THREE.MeshLambertMaterial({ color: '#ffffff' }); D.inst(new THREE.BoxGeometry(0.42, 0.06, 1.9), '#ffffff', awn, { ink: false, mat: am }); D.inst(new THREE.BoxGeometry(0.42, 0.06, 1.9), '#ffffff', awn2, { ink: false, mat: am });
-      D.inst(new THREE.SphereGeometry(0.14, 8, 6), '#ffffff', goods, { ink: false, cast: false, mat: new THREE.MeshLambertMaterial({ color: '#ffffff' }) });
       // lanterns strung from the Star Well out to six poles, sagging, every colour the market has
       const poles = [], lines = []; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.52, px = WELL[0] + Math.sin(a) * 12.5, pz = WELL[1] + Math.cos(a) * 12.5; poles.push({ x: X + px, y: 2.6, z: pz });
         const pts = []; for (let j = 0; j <= 12; j++) { const u = j / 12, lx = WELL[0] + (px - WELL[0]) * u, z = WELL[1] + (pz - WELL[1]) * u, y = 4.6 + (5.2 - 4.6) * u - Math.sin(u * Math.PI) * 1.1; pts.push(V(X + lx, y, z)); if (j > 0 && j < 12) hang.push({ x: X + lx, y: y - 0.22, z, c: cols[(j + k) % 5], s: 0.8 }); }
@@ -126,7 +162,7 @@
       for (const [lx, z] of [[25.2, -52], [25.3, -53.1], [56.6, -38.8], [41, -65.4], [42.1, -65.2]]) barrels.push({ x: X + lx, y: 0.5, z });
       for (let z = -65.6; z <= -36.8; z += 1.2) { if (z > -54.3 && z < -47.7) continue; bal.push({ x: X + 57.75, y: 0.5, z }); }
       rail.push({ x: X + 57.75, y: 1.02, z: -60, sz: 12 / 11.6 }, { x: X + 57.75, y: 1.02, z: -42.2, sz: 1 });
-      D.inst(new THREE.BoxGeometry(0.7, 0.7, 0.7), '#5a4a5a', crates); D.inst(new THREE.CylinderGeometry(0.34, 0.3, 1.0, 10), '#6a4a3a', barrels);
+      D.inst(D.crateGeo(), '#ffffff', crates, { mat: D.tinted('#8a6a58'), inkW: 0.7 }); D.inst(D.barrelGeo(), '#ffffff', barrels, { mat: D.tinted('#8a5e44'), inkW: 0.7 });
       D.inst(new THREE.CylinderGeometry(0.09, 0.12, 1.0, 6), '#a8a4c8', bal, { ink: false }); D.inst(new THREE.BoxGeometry(0.26, 0.12, 11.6), '#a8a4c8', rail); }
     // ---- the Star-Watch: a path up between dark gardens, the bell under its dome, rails round the top, a spyglass
     { const trees = [], tops = [], lampP = [], bal = [], rails = [], cols = [], bench = [];
@@ -159,6 +195,11 @@
       const tube = M(new THREE.CylinderGeometry(0.07, 0.11, 1.1, 8), '#c8a050'); tube.rotation.x = Math.PI / 2 - 0.25; tube.position.set(0, 1.3, 0.1); sp.add(tube); W.circle(X + 51, -88.4, 0.25, 1.5);
       for (const lx of [33, 47]) { bench.push({ x: X + lx, y: 7.5, z: -87.4 }); W.box(X + lx, -87.4, 1.1, 0.3, 0, 0.8); }
       D.inst(new THREE.BoxGeometry(2.2, 0.12, 0.5), '#4a4a68', bench); }
+    // what grows on it: rough grass and small night flowers either side of the path, and in the Wishing Tree's garden over the river
+    { const grass = [], fl = [], R = S.rnd, put1 = (lx, z, i, y) => { if (i % 9) grass.push({ x: X + lx, y: y - 0.02, z, ry: R(i) * 6.28, s: 0.95 + R(i * 3) * 1.0, c: i % 2 ? '#9cc4b0' : '#86a8b4' }); else fl.push({ x: X + lx, y: y + 0.26 + R(i * 5) * 0.1, z, ry: R(i) * 6.28, rx: (R(i * 3) - 0.5) * 0.6, s: 1 + R(i * 13) * 0.5, c: ['#e8e0ff', '#b8a8ff', '#ffe6a8', '#a8d0ff'][i % 4] }); };
+      for (let i = 0; i < 1050; i++) { const k = i - i % 6, lx = 26.4 + R(k * 3.3) * 29.2 + (R(i * 7.1) - 0.5) * 2.6, z = -67 - R(k * 5.7) * 18.4 + (R(i * 9.3) - 0.5) * 2.6; if (Math.abs(lx - 41) < 2.7 || lx < 26 || lx > 56 || z > -66.6 || z < -85.8) continue; put1(lx, z, i, hill(lx, z)); }
+      for (let i = 0; i < 700; i++) { const k = i - i % 6, lx = 93 + R(k * 3.7) * 24.5 + (R(i * 7.3) - 0.5) * 2.4, z = -77 + R(k * 6.1) * 48 + (R(i * 9.7) - 0.5) * 2.4, d = Math.hypot(lx - TREE[0], z - TREE[1]); if (lx < 92.4 || lx > 117.8 || z < -77.8 || z > -28.2 || Math.abs(d - 7.5) < 1.1 || d < 1.6 || (Math.abs(z + 51) < 1.6 && lx < 99.5)) continue; put1(lx, z, i, garden(lx, z)); }
+      S.garnish.meadow(grass, fl); }
     // ---- the steps down, and the Lantern Quay: bollards, coils, nets, lamps, and boats on the river with a light in each
     { const boll = [], lampP = [], crates = [], side = [];
       // the stair runs out onto the quay between two low walls that step down with it
@@ -169,7 +210,7 @@
       for (const z of [-76, -62, -40, -33]) { lampP.push({ x: X + 60.4, y: QY + 1.3, z }); L.lamps.push(glowS('#ffd890', 2.8, 0.75, 60.4, QY + 2.75, z)); W.circle(X + 60.4, z, 0.15, 2.6); }
       D.inst(new THREE.CylinderGeometry(0.06, 0.09, 2.6, 6), '#2a2838', lampP);
       for (const [lx, z] of [[61, -36], [61.8, -35.6], [61.3, -36.9], [68, -80], [67, -80.6], [60.6, -68]]) { crates.push({ x: X + lx, y: QY + 0.35, z, ry: z }); }
-      D.inst(new THREE.BoxGeometry(0.7, 0.7, 0.7), '#5a4a5a', crates); W.box(X + 61.4, -36.2, 1, 0.9, 0, 1); W.box(X + 67.5, -80.3, 1, 0.6, 0, 1);
+      D.inst(D.crateGeo(), '#ffffff', crates, { mat: D.tinted('#8a6a58'), inkW: 0.7 }); W.box(X + 61.4, -36.2, 1, 0.9, 0, 1); W.box(X + 67.5, -80.3, 1, 0.6, 0, 1);
       const net = M(new THREE.ConeGeometry(0.9, 1.5, 7, 1, true), '#8a9aa8', { ink: false }); put(net, 68.6, -37, 0, QY + 0.75);
       for (const [z, ry, col] of [[-36, 0.1, '#6a3a4a'], [-44, -0.05, '#3a4a7a'], [-60, 0.08, '#4a6a5a'], [-68, -0.1, '#7a5a3a'], [-76, 0.04, '#5a3a6a']]) {
         const b = new THREE.Group(); b.position.set(X + 73.4, QY - 0.95, z); b.rotation.y = ry; scene.add(b);

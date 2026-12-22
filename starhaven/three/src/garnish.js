@@ -19,6 +19,7 @@
     if (geos.fl) return geos.fl; const p = [], nm = [], ix = []; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832, k = p.length / 3, at = (r, b, y) => { p.push(Math.sin(a + b) * r, y, Math.cos(a + b) * r); nm.push(Math.sin(a) * 0.25, 1, Math.cos(a) * 0.25); }; at(0.015, 0, 0); at(0.075, -0.52, 0.018); at(0.115, -0.24, 0.04); at(0.115, 0.24, 0.04); at(0.075, 0.52, 0.018); ix.push(k, k + 1, k + 2, k, k + 2, k + 3, k, k + 3, k + 4); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nm, 3)); g.setIndex(ix); return (geos.fl = g);
   }
+  Gn.petals = petals;
   // paint that sways: the higher up a blade, the further the wind takes it, in slow waves across the field
   const mats = {};
   function sway(col, k, flower) {
