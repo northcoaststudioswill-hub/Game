@@ -985,6 +985,33 @@ const CHECKS = [
     if (!night.every((q) => q[1] > 0.86 && q[1] < 1.08 && q[2] < 9)) return 'the water aboard does not follow the night\'s curve ' + J(night);
     if (!(night[night.length - 1][0] > 440)) return 'the fast night did not reach the end ' + J(night[night.length - 1]);
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['the rooms: every named room is dressed for its work, one decal mesh a deck, seeded, the night has left its marks, nothing collides or blocks a passage', async (b) => {
+    const p = await page(b, 'flood-test.html', { viewport: { width: 960, height: 540 } }); await FLOOD.start(p); await wait(p, 1200); const J = JSON.stringify;
+    if (!(await p.evaluate(() => !!(window.__rooms && window.__fab)))) return 'no window.__rooms';
+    for (const dk of ['E', 'D', 'C', 'B', 'A']) { await FLOOD.tp(p, dk === 'E' ? 30 : 45, 10, dk); await wait(p, 700); }
+    const s = await p.evaluate(() => window.__rooms.stats());
+    if (s.seed !== 4242) return 'a test night should always get the same rooms (seed 4242), got ' + s.seed;
+    if (s.collAdded !== 0) return 'the rooms added ' + s.collAdded + ' colliders';
+    if (s.texKB > 1536) return 'the rooms sheet is over the 1.5 MB texture budget: ' + s.texKB + ' KB';
+    if (s.skipped.length) return 'pieces lost to doorways on the test night ' + J(s.skipped);
+    const need = { 'A-BRIDGE': 40, 'A-GREEN': 50, 'B-REG': 25, 'B-GAL': 50, 'B-DINE': 60, 'B-BAR': 40, 'C-SCHOOL': 60, 'C-LAUN': 35, 'C-INF': 40, 'D-BAG': 25, 'D-WASH': 35, 'E-STORE': 20, 'B-COLD': 12, 'B-TOOL': 8 };
+    for (const id in need) if (!(s.rooms[id] >= need[id])) return id + ' is hardly dressed: ' + s.rooms[id] + ' pieces, want ' + need[id];
+    for (const dk of ['A', 'B', 'C', 'D', 'E']) if (!(s.decals[dk] > 0 && s.mesh[dk])) return 'deck ' + dk + ' has no decal mesh ' + J(s.decals);
+    if (!(s.night.length >= 6 && s.night.length <= 30)) return 'the night left ' + s.night.length + ' marks (want a few, not everywhere) ' + J(s.night);
+    for (const w of ['tray', 'lifejacket', 'shoe', 'footprints', 'lamplight']) if (!s.night.some((n) => n.includes(w))) return 'no ' + w + ' tonight ' + J(s.night);
+    // seeded: the same seed gives the same night, another seed a different one
+    const pl = await p.evaluate(() => [7, 7, 8, 4242, undefined].map((sd) => JSON.stringify(window.__rooms.plan(sd))));
+    if (pl[0] !== pl[1]) return 'the same seed gave two different plans'; if (pl[0] === pl[2]) return 'two seeds gave the same plan'; if (pl[3] !== pl[4]) return 'the plan in use is not the seed\'s plan';
+    // the scene itself: one decal mesh a deck sharing one sheet, inside the hull; fine detail off on Low; the fabric rules still hold
+    const g = await p.evaluate(() => { const out = { n: 0, maps: {}, bad: [], tris: 0 }; for (const k of 'ABCDE') window.__DECKS[k].group.traverse((o) => { if (o.name !== 'roomDecals') return; out.n++; out.maps[o.material.map.uuid] = 1; out.tris += o.geometry.index.count / 3; o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; if (bb.min.x < 2 || bb.max.x > 92 || bb.min.z < 0.4 || bb.max.z > 19.6 || bb.min.y < 0 || bb.max.y > 3) out.bad.push(k); });
+      const f = window.__fab.stats(); out.fine = Object.keys(f.decks).map((k) => f.decks[k].fineOn); out.own = Object.keys(f.decks).map((k) => f.decks[k].ownBatches); out.tot = Object.keys(f.decks).map((k) => f.decks[k].tris + f.decks[k].fineTris); out.intr = window.__fab.intrusions().length; out.unbaked = Object.keys(f.decks).filter((k) => f.decks[k].baked < f.decks[k].base * 0.97); return out; });
+    if (g.n !== 5 || Object.keys(g.maps).length !== 1) return 'want one decal mesh a deck on one sheet ' + J(g);
+    if (g.bad.length) return 'decals outside the hull on deck ' + g.bad.join(',');
+    if (g.tris > 1500) return 'the decals are ' + g.tris + ' triangles (they are drawn on every tier: keep them under 1500)';
+    if (g.fine.some(Boolean)) return 'fine detail is drawn on the Low tier'; if (g.intr) return g.intr + ' pieces stand in a passage or a doorway'; if (g.unbaked.length) return 'room pieces left out of the bake on ' + g.unbaked.join(',');
+    if (g.own.some((n) => n > 2)) return 'the rooms made draw calls of their own ' + J(g.own); if (g.tot.some((n) => n > 15000)) return 'a deck is over the 15k dressing budget ' + J(g.tot);
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 
