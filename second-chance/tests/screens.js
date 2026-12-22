@@ -1,6 +1,6 @@
 // Menus and HUD at a phone held upright and on a desktop: the title, the pause menu, the notebook, the cases page, the
 // map, a conversation, the court's cross-examination and its case list, the controller map. Saves a screenshot of each
-// and reports anything that runs off the screen.   VW=390 VH=844 node tests/screens.js <dir>   (default: both sizes)
+// and reports anything that runs off the screen, and an objective line that runs under the HUD's buttons.   VW=390 VH=844 node tests/screens.js <dir>   (default: both sizes)
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -17,6 +17,9 @@ const path = require('path');
         if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') return; const r = el.getBoundingClientRect(); if (!r.width) return;
         if (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1) { let a = el.parentElement, sc = false; for (; a; a = a.parentElement) { const cs = getComputedStyle(a); if (/(auto|scroll)/.test(cs.overflowY) && a.scrollHeight > a.clientHeight + 1) { sc = true; break; } } if (!sc) bad.push(sel + ' "' + el.textContent.trim().slice(0, 24) + '"'); } });
       document.querySelectorAll('#menu .card').forEach(c => { if (c.offsetParent && c.scrollHeight > c.clientHeight + 2 && getComputedStyle(c).overflowY !== 'auto') bad.push('card clipped'); });
+      // the objective line must keep clear of the HUD's buttons (it once ran under NOTES)
+      const o = document.getElementById('obj'), or = o && o.textContent && o.offsetParent ? o.getBoundingClientRect() : null;
+      if (or) ['caseBtn', 'pause'].forEach(id => { const e = document.getElementById(id); if (!e.offsetParent) return; const r = e.getBoundingClientRect(); if (r.width && Math.min(or.right, r.right) > Math.max(or.left, r.left) && Math.min(or.bottom, r.bottom) > Math.max(or.top, r.top)) bad.push('#obj under #' + id); });
       const rot = document.getElementById('rotate'); return { bad, rotate: !!(rot && getComputedStyle(rot).display !== 'none' && rot.offsetParent) }; });
     const snap = async n => { await page.waitForTimeout(350); await page.screenshot({ path: path.join(dir, w + 'x' + h + '-' + n + '.jpg'), quality: 70 }); const m = await measure(); report.push(w + 'x' + h + ' ' + n + ': ' + (m.bad.length ? 'OFF SCREEN ' + m.bad.join(', ') : 'fits') + (m.rotate ? ' (rotate prompt showing)' : '')); if (m.bad.length) ok = false; };
     await snap('title');
@@ -33,6 +36,7 @@ const path = require('path');
     await page.evaluate(() => { SC.ui.closeMenu(); SC.ui.casesPage(() => {}); }); await snap('cases');
     await page.evaluate(() => { SC.ui.closeMenu(); SC.story.openMap(() => {}); }); await snap('map');
     await page.evaluate(() => { SC.ui.closeMenu(); SC.ui.freeze = false; }); await snap('hud');
+    await page.evaluate(() => { document.getElementById('caseBtn').classList.remove('hide'); SC.ui.objective('Hask. The Owl Diner, at the counter. Then the paddles at Lock 4.'); }); await snap('hud-objective');
     if (errs.length) { ok = false; report.push(w + 'x' + h + ' ERRORS ' + errs.slice(0, 3).join(' | ')); }
     await page.close();
   }

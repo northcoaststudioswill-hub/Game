@@ -426,7 +426,7 @@
       pn('YOUR POWER', k('POWER', 'L / Q', 'power'), 'Ember, Shade or Tether. Uses a third of the bar under your health. Fighting fills it.') +
       pn('INTERACT', k('LOOK / TALK', 'E', 'interact'), 'Look at a <b>?</b>, talk, climb a ladder, open things. When a big one is staggered it says FINISH.') +
       pn('THE TOP OF THE PAGE', '<span class="mini red">HEALTH</span><span class="mini org">POWER</span><span class="mini yel">2ND CHANCE</span>', 'Go down once and you get back up. A glowing mark on the ground (a crossing) saves, heals and gives it back.') +
-      pn('WHERE TO GO', '<span class="mini yel">OBJECTIVE</span><span class="mini dia">&#9670;</span>', 'Top right says what to do next. The yellow diamond on screen points to it. The map is in the pause menu.') +
+      pn('WHERE TO GO', '<span class="mini yel">OBJECTIVE</span><span class="mini dia">&#9670;</span>', 'Top right says what to do next. The diamond on screen points to it. The map is in the pause menu.') +
       pn('THE CASE', '<span class="mini brn">CASE</span><span class="mini yel">SCRIP</span>', 'Clues go on the case board: pin two that fit. Scrip buys upgrades from Mr. Tally at the crossings, where he also takes wagers. People in the street talk: walk close and listen.') +
       '</div><div class="mbtn y" data-go="x">GOT IT</div></div>', { x: () => { closeMenu(); back(); } });
     U.freeze = true;
@@ -464,7 +464,8 @@
     document.querySelectorAll('#paths canvas').forEach(c => SC.drawSigil(c.getContext('2d'), c.dataset.s, 160, false));
   };
   /* the controls, for whatever is in the player's hands */
-  const controls = () => { const I = SC.input, g = a => I.device === 'touch' ? '<b>' + I.name(a) + (/^(attack|dodge|power|interact|lock)$/.test(a) ? ' BUTTON:' : '') + '</b>' : I.glyph(a), r = (n, a, t) => '<tr><td>' + n + '</td><td>' + a + (t ? ' ' + t : '') + '</td></tr>';
+  const controls = () => { const I = SC.input, g = a => I.device === 'touch' ? '<b>' + I.name(a) + (/^(attack|dodge|power|interact|lock)$/.test(a) ? ' BUTTON' : '') + '</b>' : I.glyph(a),
+    r = (n, a, t) => '<tr><td>' + n + '</td><td>' + (t ? a.replace(/ BUTTON<\/b>$/, ' BUTTON:</b>') + ' ' + t : a) + '</td></tr>';   // the colon only where words follow it
     return '<table class="ctl">' + r('MOVE', g('move')) + r('CAMERA', g('look') + (I.device === 'keys' ? ' <kbd>ARROWS</kbd>' : I.device === 'pad' ? ' <kbd class="gp gp-w">L3</kbd> behind you' : '')) +
       r('ATTACK', g('attack'), 'Jab, cross, hook, kick.') + r('DODGE', g('dodge'), 'Dodge late and time slows.') + r('POWER', g('power'), 'Costs a third of the bar.') +
       r('INTERACT', g('interact'), 'Look, talk, climb, finish.') + r('LOCK-ON', g('lock') + (I.device === 'pad' ? ' <kbd class="gp gp-w">D-PAD</kbd> next' : '')) + (I.device === 'touch' ? '' : r('CASE / MAP', g('board') + ' ' + g('map'))) + '</table>'; };

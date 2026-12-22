@@ -27,7 +27,7 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;overscroll-
 .hide{display:none!important}
 #caseBtn{position:absolute;right:calc(54px + var(--sr));top:calc(8px + var(--st));height:38px;padding:0 9px;border:3px solid var(--ink);background:#c9a063;box-shadow:3px 3px 0 var(--ink);
   font:italic 900 14px/32px var(--sfx);letter-spacing:1px;pointer-events:auto;cursor:pointer}
-#obj{margin-right:112px!important}
+#obj{margin-right:138px!important}   /* clear of the case button at its widest (NOTES) and the pause button */
 #radio{position:absolute;left:calc(10px + var(--sl));top:calc(clamp(64px,19vh,104px) + var(--st));translate:-115% 0;display:flex;gap:8px;align-items:center;max-width:min(54vw,460px);background:#dfe9d4;border:3px solid var(--ink);
   box-shadow:4px 4px 0 var(--ink);padding:4px 10px 4px 4px;transition:translate .25s;pointer-events:none;z-index:5}
 #radio.on{translate:0 0}
@@ -318,7 +318,7 @@ kbd.gp.nin{background:#3a3a44}
 #coach kbd.gp,#toast kbd.gp{font-size:.8em}
 .card table.ctl td{padding:3px 8px;vertical-align:middle}.card table.ctl kbd{background:var(--yel);color:var(--ink);padding:1px 7px;font:inherit}.card table.ctl kbd.gp{padding:0 .35em;color:#fff;background:#23232e;font:900 .82em/1 var(--hand)}
 .card table.ctl kbd.gp.gp-w{background:#f4f1e6;color:#07070d}.card table.ctl kbd.gp.xbox.gp-a{background:#3aa655}.card table.ctl kbd.gp.xbox.gp-b{background:#d83b3b}.card table.ctl kbd.gp.xbox.gp-x{background:#2f6fd8}.card table.ctl kbd.gp.xbox.gp-y{background:#e6b422;color:#07070d}
-#caseBtn small{display:block;font:700 8px var(--hand);opacity:.75;margin-top:-2px}
+#caseBtn{text-align:center}#caseBtn small{display:block;font:700 8px var(--hand);opacity:.75;margin-top:-2px}
 body.dev-pad #stick,body.dev-pad #dragHint{display:none!important}
 body.dev-pad .btn{pointer-events:none}
 body.dev-pad .btn small{font-size:11px;opacity:1;background:var(--ink);color:#fff;border-radius:9px;padding:1px 6px;display:inline-block;margin-top:3px}
@@ -514,8 +514,13 @@ body.dev-pad .mapcard canvas,body.dev-keys .mapcard canvas{max-height:calc(100vh
 @media (max-width:520px){.nb .tabs{flex-wrap:wrap;gap:4px}.nb .tabs .mbtn{flex:1 1 44%;padding:4px 4px;font-size:10px;letter-spacing:.06em}#menu .trial>.row .mbtn{padding:7px 2px;font-size:10px;letter-spacing:.04em}#menu .trial>.row .mbtn kbd.gp{display:none}#menu .trial .stmt{font-size:15px}}
 /* a big screen (a desktop, a TV): menus, talk and the HUD read from the sofa */
 @media (min-width:1600px) and (min-height:900px){#menu>*:not(.padhint){zoom:1.3}#menu .card{max-height:calc(96vh / 1.3)}body.dev-pad #menu .card,body.dev-keys #menu .card{max-height:calc((100vh - 64px - var(--sb)) / 1.3)}#menu .padhint{zoom:1.25}#dlg,#dlgCh{zoom:1.2}#obj,#caseBtn,#toast,#radio,#bark{zoom:1.15}}
+/* a 1440p screen: the same again, a third larger, the HUD's corner included, or it all reads small on a big monitor */
+@media (min-width:2400px) and (min-height:1300px){#menu>*:not(.padhint){zoom:1.7}#menu .card{max-height:calc(96vh / 1.7)}body.dev-pad #menu .card,body.dev-keys #menu .card{max-height:calc((100vh - 64px - var(--sb)) / 1.7)}#menu .padhint{zoom:1.6}#dlg{zoom:1.55}#dlgCh{zoom:1.2}#obj,#caseBtn,#pause,#toast,#radio,#bark,#who,#prompt{zoom:1.45}}
 #menu .padcard .sub{font-size:clamp(9px,2.3vh,12px);margin:6px 0 4px}
 body.incine #callout,body.incine #coach,body.incine #toast{visibility:hidden}
+/* a place name that was waiting behind a chapter title never lands on top of a menu opened in the meantime (the
+   court's card at the foot of the screen leaves the middle free, so it is left out) */
+#stage:has(#menu:not(.hide)>:not(.trial):not(.padhint)) :is(#placeCap,#chapter){visibility:hidden}
 #cineName{position:absolute;left:calc(7vw + var(--sl));top:50%;color:var(--paper);opacity:0;text-shadow:0 2px 22px #000,0 0 4px #000;pointer-events:none}
 #cineName span{display:block;font:400 clamp(26px,9vh,54px)/1 var(--sfx);letter-spacing:.06em}
 #cineName small{display:block;margin-top:10px;font:600 clamp(8px,2.2vh,12px) var(--ui);letter-spacing:.5em;opacity:.85}
@@ -542,6 +547,7 @@ body.incine #callout,body.incine #coach,body.incine #toast{visibility:hidden}
 #menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .tag{color:var(--paper)}
 #menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .ledger .up b,.card.ledger .up b,#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .purse{color:var(--paper)}
 #menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .choice small{color:rgba(232,226,210,.7)}
+#menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) .choice.y small{color:rgba(7,8,10,.72)}
 #menu .card:not(.nb):not(.mapcard):not(.board):not(.howto) kbd{background:var(--paper);color:var(--ink)}
 /* CHAPTERS: the chapters under each night's name, three across where there is room; only the list scrolls */
 #menu .card.chapters{max-width:min(96vw,1040px);max-height:calc(100vh - 44px);display:flex;flex-direction:column;overflow:hidden;padding:10px 18px 12px}
@@ -606,7 +612,36 @@ body.dev-keys.infight #touch .btn,body.dev-pad.infight #touch .btn{opacity:.5}
 #cineSub span,#cineSub b{animation:subin .35s ease-out}
 @keyframes subin{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#menu.fresh .card,#dlg:not(.hide) .box{animation:menuin .2s ease-out}}
-@media (orientation:landscape){#obj{max-width:min(44vw,360px,calc(100vw - 122px - var(--sr) - min(48vw,412px)))}}
+@media (orientation:landscape){#obj{max-width:min(44vw,360px,calc(100vw - 148px - var(--sr) - min(48vw,412px)))}}
+/* WHO'S WHO and the reply tags were still in the old comic lettering (Impact, heavy borders): set like the notebook */
+.castpg{border:1px solid #0a0b0d;box-shadow:0 18px 60px rgba(0,0,0,.72);background:#e8e2d2 linear-gradient(rgba(0,0,0,.02),rgba(0,0,0,.09));padding:12px 18px 14px;text-align:left}
+.castpg h3{font:400 clamp(20px,7vh,40px) var(--sfx);letter-spacing:.07em;color:var(--ink);border-bottom:1px solid rgba(7,8,10,.5);padding-bottom:5px}
+.castpg .ppl{gap:2px 22px}
+.castpg .who{border:0;border-top:1px solid rgba(7,8,10,.35);background:none;padding:7px 0 5px}
+.castpg .who img{border:1px solid rgba(7,8,10,.5);filter:grayscale(.82) contrast(1.08)}
+.castpg .who b{font:600 clamp(11px,3vh,14px) var(--ui);letter-spacing:.18em;margin-bottom:2px}
+.castpg .who span{font:400 clamp(10px,2.8vh,14px)/1.3 var(--hand)}
+.castpg .none{font:italic 400 clamp(12px,3vh,15px) var(--sfx)}
+.castpg>.mbtn{align-self:center;margin:4px 0 0}
+#dlgCh .tone{font:600 10px var(--ui);letter-spacing:.16em;border-width:1px}
+/* HOW TO PLAY: the same paper as the notebook, thin rules, and the words in ordinary case where they are read */
+.howto .hp{background:rgba(255,255,255,.42);border:1px solid rgba(7,8,10,.28);box-shadow:none;padding:6px 9px 7px}
+.howto h4{font:600 clamp(11px,3vh,14px) var(--ui);letter-spacing:.18em;color:#7a1a14;margin-bottom:4px}
+.howto p{font:400 clamp(10px,2.6vh,13px)/1.32 var(--hand);text-transform:none}
+.howto kbd,.howto .mini{font:600 clamp(9px,2.2vh,11px) var(--ui);letter-spacing:.12em;padding:1px 6px}
+.howto .mini.yel{border-width:1px}
+/* the pause menu's settings: a label that wraps sits in the middle of its box, as its one-line neighbour does */
+.card.split .opts .mbtn{display:flex;align-items:center;justify-content:center;letter-spacing:.16em}
+/* a phone held upright: a long page name in two lines, not three */
+@media (max-width:520px){.card.nb h2,.card.amap h2,.castpg h3{font-size:clamp(20px,7.4vw,30px)}#dlg .pic{width:64px;height:64px}}   /* and the talk box keeps the width for its words */
+/* on a touch screen the small buttons get a fingertip's worth of height: Tally's prices, the court's MENU */
+body.dev-touch .ledger .up .mbtn{padding-top:7px;padding-bottom:7px}
+@media (max-width:520px){body.dev-touch .nb .tabs .mbtn{padding-top:8px;padding-bottom:8px}}
+body.dev-touch #menu .card.trial .who .tpause{padding:8px 14px;margin:-8px -6px -4px 0}
+/* CHAPTERS: room in the list for the highlighted chapter's frame, so a pad's cursor is never cut off at the edge */
+.chapters .chlist{padding:6px 10px 10px;scroll-padding:12px}
+/* a button as wide as its card does not swell when it has the cursor: the card's edge cut it off. The frame still shows */
+#menu .mapcard .mbtn.foc,#menu .board .side .mbtn.foc,#menu .amap>.mbtn.foc,#menu .padcard>.mbtn.foc,#menu .nb .foot .mbtn.foc,#menu .trial.ev>.mbtn.foc{scale:1}
 </style>
 </head>
 <body>
