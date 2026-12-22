@@ -160,7 +160,7 @@ if (uSurface.x + uSurface.w > 0.002) {
     float streak = lhdNoise(vec2((lhdP.x + lhdP.z) * 1.7, lhdP.y * 0.35));
     float damp = uSurface.x * mix(0.45 + 0.55 * streak, 1.0, lhdUp) * lhdBody;
     diffuseColor.rgb *= 1.0 - 0.42 * damp * porous;
-    roughnessFactor = mix(roughnessFactor, mix(roughnessFactor * 0.62, 0.26, lhdUp), damp);
+    roughnessFactor = mix(roughnessFactor, mix(roughnessFactor * 0.62, 0.34, lhdUp), damp);
     float floor_ = lhdUp * (1.0 - smoothstep(0.03, 0.12, lhdP.y));
     if (floor_ > 0.01) {
       float dist = length(vHazeRay), pud = lhdPuddle(lhdP.xz, uSurface.y) * floor_;

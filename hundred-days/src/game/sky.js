@@ -331,7 +331,15 @@ export class Sky {
         const s = h.shadow; s.mapSize.set(512, 512); s.camera.near = 1.25; s.bias = -0.002; s.normalBias = 0.06; s.radius = 3;
         s.camera.layers.enable(SHADOW_LAYER);
       }
-      if (h.castShadow) { const on = this.night > 0.04; h.shadow.intensity = smooth(0.04, 0.4, this.night) * 0.85; h.shadow.autoUpdate = false; if (!h.shadow.map || (on && (this._tick = !this._tick))) h.shadow.needsUpdate = true; } // every other frame is plenty
+      const on = h.castShadow && this.night > 0.04, sun = this.sun.shadow;
+      sun.autoUpdate = !on;
+      if (h.castShadow) {
+        h.shadow.intensity = smooth(0.04, 0.4, this.night) * 0.85; h.shadow.autoUpdate = false;
+        // at night the moon's shadows and the Heartwell's are redrawn on alternate frames, so neither costs a full frame
+        if (on) { this._tick = !this._tick; if (this._tick) h.shadow.needsUpdate = true; else sun.needsUpdate = true; }
+        if (!h.shadow.map) h.shadow.needsUpdate = true;
+        if (!sun.map) sun.needsUpdate = true;
+      }
     }
     if (world.poolMat) world.poolMat.opacity *= 0.4; // painted pools: only a hint, for the lamps too far to be real lights
     const near = this.near, L = LOOK.lamp, n = this.lampLights.length;

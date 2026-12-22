@@ -148,6 +148,7 @@ async function build() {
   prepareBody(G.player.body);
   G.bodies = [G.player, ...G.citizens];
   G.air = new Ambience(scene, G.world);
+  scene.traverse((o) => { if (o.material?.blending === THREE.AdditiveBlending) o.material.fog = false; }); // haze over added light would show as a grey patch
   G.byDist = G.citizens.map((c) => ({ c, d: 0 }));
   load();
   if (params.has('h')) G.hour = +params.get('h');

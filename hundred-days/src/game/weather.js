@@ -155,7 +155,7 @@ export class Weather {
   /** Held out ahead and above the head, so the glow doesn't cover the face. */
   _hands(c) { return c.pos.clone().add(new THREE.Vector3(Math.sin(c.body.yaw) * 0.45, c.body.H + 0.3, Math.cos(c.body.yaw) * 0.45)); }
   release(pos) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.ltex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.ltex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, color: new THREE.Color(1.6, 1.5, 1.4), opacity: 0 }));
     s.scale.set(0.42, 0.63, 1); s.position.copy(pos);
     this.lgroup.add(s);
     this.lanterns.push({ s, age: 0, ph: Math.random() * 10 });
