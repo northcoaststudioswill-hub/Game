@@ -8,6 +8,16 @@
   G.uKey = { value: new THREE.Vector3(0.50, 0.56, 0.72) };   // a cold moon behind cloud
   const AMBIENT = [0.125, 0.14, 0.185];
   G.worldInk = false;          // no ink shells: shape comes from light now
+  /* three.js draws a see-through, two-sided material in two passes, back faces then front, and marks it changed before
+     each, so it looks its shader up again twice a frame: for every lamp's cone of light, the searchlights, the window
+     shafts. That was 100+ KB of garbage a frame on a street. Light that is added on does not care what order it is
+     drawn in, so those draw in one pass, the same picture. */
+  THREE.Material.prototype.onBeforeRender = function () {
+    if (this.side === THREE.DoubleSide && this.transparent && this.blending === THREE.AdditiveBlending && !this.forceSinglePass) this.forceSinglePass = true;
+  };
+  /* the same in the shadow pass: one depth material draws every caster, and each switch between a figure (skinned) and
+     the street (not) looks its shader up again, 50 KB a frame. The figures get a depth material of their own. */
+  THREE.SkinnedMesh.prototype.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
 
   G.init = function (canvas) {
     const r = G.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
