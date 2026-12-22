@@ -1,10 +1,11 @@
-// All sound is made here, from nothing: no files. Starts on the first click or key press.
+// All sound can be made here, from nothing. samples.js has recordings for some of it, and is asked first. Starts on the first click or key press.
 // The notes are in score.js, the instruments in voices.js. This file plays them, makes the effects, and keeps room for the warnings.
 import { THEMES, MAP, AIR, compile, sting as stingOf } from './score.js';
 import './roadscore.js';
 import './talescore.js';
 import { band, RATE } from './voices.js';
 import { BLADES } from './data.js';
+import * as Smp from './samples.js';
 const rnd = (a, b) => a + Math.random() * (b - a),
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const vol = { music: 0.6, sfx: 0.8, voice: 0.8 };
@@ -84,6 +85,7 @@ export function start() {
   try {
     E = engine(new (window.AudioContext || window.webkitAudioContext)());
     setVol();
+    Smp.open(E.ac);
   } catch (e) {
     E = null;
   }
@@ -1047,8 +1049,11 @@ export function play(k, o = {}) {
     p.connect(cue ? E.cue : E.fx);
   } else out.connect(cue ? E.cue : E.fx);
   V = { out, pr, k, end: t };
-  boost = BOOST[k] || 1;
-  FXS[k](t, rnd(0.94, 1.07), o);
+  // a recording if there is one, from this very moment, and as much of the made-up one as it wants underneath
+  const R = Smp.fx(ac, out, t, k, o, profile(o.w), o.k && MAT[o.k]);
+  boost = (BOOST[k] || 1) * (R ? R.under : 1);
+  if (boost) FXS[k](t, rnd(0.94, 1.07), o);
+  if (R) V.end = Math.max(V.end, R.end);
   E.voices.push(V);
   // the warnings clear their own space
   if (k === 'glint' || k === 'red') {
@@ -1106,6 +1111,12 @@ export function sting(k) {
   const t = E.ac.currentTime + 0.02,
     s = stingOf(k, want.id);
   if (t < (E.stingEnd || 0) && k.startsWith('chain')) return;
+  const R = Smp.sting(E.ac, E.stingBus, t, k);
+  if (R) {
+    E.stingEnd = t + R;
+    dip(E.rest, t, 0.16, Math.max(s.duck || 0, R * 0.7), 0.5);
+    return R;
+  }
   E.stingEnd = t + s.len;
   if (s.duck) dip(E.rest, t, 0.16, s.duck, 0.5);
   for (const n of s.L) note(n.i, n.m, t + n.t, n.d, n.v * 1.15, E.stingBus);
@@ -1134,6 +1145,12 @@ export function tick(at) {
     }
     S = E.song = { id: want.id, c: compile(want.id), st: 0, next: T + (S ? 0.35 : 0.06), g, bus };
   }
+  // recorded, and playing by itself. The beat is still counted, for whoever wants to know what bar it is
+  const rec = Smp.tune(E.ac, E.rest, T, want.id, want.l, want.heat);
+  if (S.rec !== rec) {
+    if (rec || S.rec) S.g.gain.setTargetAtTime(rec ? 0 : THEMES[want.id].gain || 1, T, rec === 1 ? 0.5 : 0.05);
+    S.rec = rec;
+  }
   const c = S.c;
   // fell behind (a hitch, a hidden tab): skip ahead in time with the beat rather than play a pile of late notes
   if (S.next < T) {
@@ -1152,7 +1169,7 @@ export function tick(at) {
   while (S.next < T + LAG) {
     const t = S.next;
     for (const e of c.ev[S.st]) {
-      if (e.l > want.l || (e.x && h < e.x)) continue;
+      if (rec || e.l > want.l || (e.x && h < e.x)) continue;
       if (E.lite && (e.r === 'inner' || e.r === 'under' || e.r === 'double' || e.r === 'pad' || e.i === 'ds')) continue;
       // calm: the tune is played gently
       const soft = want.l === 0 ? 0.72 : e.r === 'lead' && want.l === 1 ? 0.8 : 1;
@@ -1238,7 +1255,17 @@ const AIRS = {
 };
 function ambience(T) {
   const k = want.place,
-    P = PLACE[k];
+    P = PLACE[k],
+    rec = Smp.air(E.ac, E.place, T, k);
+  if (rec) {
+    if (E.amb) {
+      E.amb.g.gain.setTargetAtTime(0, T, 0.8);
+      E.amb.s.stop(T + 5);
+      E.amb.w.stop(T + 5);
+      E.amb = null;
+    }
+    return;
+  }
   if (!E.amb || E.amb.k !== k) {
     if (E.amb) {
       const o = E.amb;
@@ -1305,7 +1332,9 @@ export async function render(sec, fill, o = {}) {
   off = true;
   const ac = E.ac;
   if (o.quiet) E.place.disconnect();
+  const back = Smp.aside();
   fill(play, tick, music, sting);
+  back();
   off = false;
   E = keep;
   Object.assign(want, kw);

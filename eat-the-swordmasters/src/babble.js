@@ -2,6 +2,7 @@
 // the line is written out at the speed it is said. One press finishes the line, the next goes on. The same line always sounds the same.
 // pace() is plain arithmetic, so node can check it; sound() needs the audio engine and is quietly skipped without it.
 import { mouth, listen, vol } from './audio.js';
+import { voice } from './samples.js';
 
 // f: how high, in Hz. r: syllables a second. w: what the throat is. sz: size of the mouth, which moves the vowels up or down.
 // rng: how many semitones it wanders. x: anything that body does and no other. k: what a consonant is made of
@@ -146,6 +147,12 @@ export function sound(P, text = '') {
   g.connect(out);
   now = { g };
   listen(P.T);
+  // somebody real, if there is a recording of them
+  if (voice(ac, g, t0, P.who, hash(text), P.T)) {
+    g.gain.setValueAtTime(1, t0);
+    g.gain.setTargetAtTime(0, t0 + P.T, 0.05);
+    return true;
+  }
   const node = (o, f, type) => {
     const n = ac.createBiquadFilter();
     n.type = type || 'bandpass';

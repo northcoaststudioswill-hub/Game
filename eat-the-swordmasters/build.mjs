@@ -39,4 +39,25 @@ const h = fs
   .replace('<!--APP-->', () => `<script>\n${boot(r.outputFiles[0].text.replace(/<\/script/g, '<\\/script'))}</script>`);
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(out + '/index.html', h);
-console.log((h.length / 1024).toFixed(0) + ' KB');
+// recordings sit beside the page, with a note of what there is (src/samples.js reads it). None at all is fine
+const list = fs.existsSync('sound/list.json') ? JSON.parse(fs.readFileSync('sound/list.json', 'utf8')) : [],
+  there = new Set(fs.existsSync('sound') ? fs.readdirSync('sound').filter((f) => f.endsWith('.mp3')) : []),
+  ix = {};
+for (const { id, n, kind, db, under, load, as, loop, pair } of list) {
+  const N = [...Array(n + 1).keys()].filter((i) => there.has(i ? `${id}-${i}.mp3` : `${id}.mp3`));
+  if (N.length) ix[id] = { n: N, kind, db, under, load, as, loop: loop || undefined, pair: pair && 1 };
+}
+let mp3 = 0;
+if (Object.keys(ix).length) {
+  fs.mkdirSync(out + '/sound', { recursive: true });
+  fs.writeFileSync(out + '/sound/index.json', JSON.stringify(ix));
+  for (const id in ix)
+    for (const i of ix[id].n) {
+      const f = i ? `${id}-${i}.mp3` : `${id}.mp3`;
+      fs.copyFileSync(`sound/${f}`, `${out}/sound/${f}`);
+      mp3 += fs.statSync(`sound/${f}`).size;
+    }
+}
+console.log(
+  (h.length / 1024).toFixed(0) + ' KB' + (mp3 ? `, and ${(mp3 / 1048576).toFixed(1)} MB of sound in ${there.size} files` : ''),
+);
