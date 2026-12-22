@@ -85,10 +85,17 @@ const inPage = function (cfg) {
    * Walk to a point, a person, or whatever a function says. Ends when `done()` is true, or within `reach`.
    * Steers the way people do: the stick for direction, the right stick now and then to look where she is going.
    */
+  /** No way she knows of: run at an edge and jump, as anybody would. One way after another. */
+  function* jumpOff() {
+    const from = P.pos.clone(), h = G.high.hatches.filter((q) => flat(q, from) < 9 && Math.abs(q.y - from.y) < 4.5).sort((a, b) => flat(a, from) - flat(b, from))[0];
+    if (h) { const t1 = now(); while (flat(h, P.pos) > 1.6 && now() - t1 < 9) { steer(Math.atan2(h.x - P.pos.x, h.z - P.pos.z)); set(7, 1); yield; } rest(); yield* wait(0.4); if (/skylight/.test(G.prompt?.label || '')) { yield* press(0); yield* wait(2.5); } }
+    for (let k = 0; k < 8 && P.pos.y > 1.3; k++) { const yaw = k * 2.36, t1 = now(); let t2 = 0.4; while (now() - t1 < 5 && P.pos.y > 1.3) { steer(yaw); set(7, 1); if (now() - t1 > t2) { t2 += 0.5; set(1, 1); yield* wait(0.08); set(1, 0); } yield; } }
+    rest(); yield* wait(1.5); L.push(`SPOTTED jumped off from ${from.toArray().map((v) => v.toFixed(1))}: now at ${P.pos.toArray().map((v) => v.toFixed(1))}`);
+  }
   function* go(target, { reach = 1.2, done = null, max = 75, run = true, calm = false } = {}) {
     { const t1 = now(); while (P.state === 'move' && now() - t1 < 12) { if (MV.mode === 'climb') { steer(MV.c.yaw + (MV.c.open || MV.s > MV.c.len * 0.6 ? 0 : Math.PI)); set(7, 1); } yield; } rest(); } // not left hanging on a ladder
     if (P.pos.y < 0.3 && MV.aloft && !calm && Math.abs(P.pos.x) < 44) { const a = Math.abs(P.pos.x) > Math.abs(P.pos.z), t1 = now(); let t2 = 0.9; while (MV.aloft && now() - t1 < 6) { steer(a ? (P.pos.z > 0 ? Math.PI : 0) : P.pos.x > 0 ? -Math.PI / 2 : Math.PI / 2); set(7, 1); if (now() - t1 > t2) { t2 += 0.8; set(1, 1); yield* wait(0.08); set(1, 0); } yield; } rest(); } // over the garden wall
-    if (MV.high && P.state === 'free' && !calm) { rest(); const c = MV.R.climbs.filter((q) => !q.open && !q.low && q.foot.y < 0.2).sort((a, b) => flat(a.head, P.pos) - flat(b.head, P.pos))[0]; yield* over(new THREE.Vector3(c.foot.x, c.foot.y, c.foot.z), { max: 40, done: () => P.pos.y < 0.3 && P.state === 'free' }); if (MV.aloft && P.pos.y < 0.3) return yield* go(target, arguments[1]); }
+    if (MV.high && P.state === 'free' && !calm) { rest(); const c = MV.R.climbs.filter((q) => !q.open && !q.low && q.foot.y < 0.2).sort((a, b) => flat(a.head, P.pos) - flat(b.head, P.pos))[0]; yield* over(new THREE.Vector3(c.foot.x, c.foot.y, c.foot.z), { max: 40, done: () => P.pos.y < 0.3 && P.state === 'free' }); if (P.pos.y > 1.3) yield* jumpOff(); if (MV.aloft && P.pos.y < 0.3) return yield* go(target, arguments[1]); }
     let p = spotOf(target); if (!p) return 'lost';
     let goal = p.clone(), path = [], rp = 0, seen = 0, wob = 0, stuckAt = P.pos.clone(), stuckT = now(), side = 0, sideT = 0, stucks = 0, turning = false; const t0 = now();
     for (;;) {
@@ -702,6 +709,21 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
       L.push(`ROUTE ${name}: street ${street.toFixed(1)} s, roofs ${(now() - t).toFixed(1)} s (${roofT.toFixed(1)} to above it; falls ${r.falls}, slips ${r.slips}, ${r.r})`); D = null;
     }
   }
+  /** Off the street, at ground level, everywhere a fall could leave her: can she get home from there? */
+  function* spotsOnly() {
+    yield* wait(1); let n = 0; while (!G.started && n++ < 10) { yield* press(0); yield* wait(0.6); } roofs(); MV.help = cfg.help;
+    window.__api.jumpTo(8); C.muted = true; C.S.dawned = 8; yield* wait(2); { const h0 = G.hour; let q = 0; while ((G.hour === h0 || G.dialog || G.ui.notices.holding || G.fadeTo) && q++ < 900) { if (G.dialog) { yield* scene(); yield* leave(); } yield; } } G.high.S.bird = 2; G.high.cancel();
+    const W = G.world, F = W.field, home = new THREE.Vector3(1.6, 0, 9); let all = 0, bad = 0, h0 = G.hour;
+    const at = []; for (let x = -42; x <= 42; x += cfg.spots) for (let z = -42; z <= 42; z += cfg.spots) { const h = F.top(x, z); if (h > 0.6 || F.inside(x, z) || F.wall(x, z, 0) || !F.ground(x, z) || W.inWalkable(x, z, 0.05)) continue; at.push([x, h, z]); }
+    roofs().nodes.filter((q) => q.y > 1.8 && !q.tag).forEach((q, i) => { if (i % Math.ceil(cfg.spots * 12) === 0) at.push([q.x, q.y, q.z]); });
+    if (cfg.only) { at.length = 0; for (const q of cfg.only.split(';')) at.push(q.split(',').map(Number)); }
+    for (const [x, h, z] of at) {
+      all++; D = COUNT(); G.hour = h0; P.body.pos.set(x, Math.max(0, h), z); MV.reset(); MV.aloft = true; P.state = 'free'; P.energy = 0.95; G.cam.cur = null; yield* wait(0.2);
+      const t = now(); let r = ''; for (let k = 0; k < 3 && r !== 'ok'; k++) r = yield* go(home, { reach: 3, max: 40, calm: false });
+      if (r !== 'ok') { bad++; L.push(`SPOT ${x.toFixed(1)},${h.toFixed(1)},${z.toFixed(1)} ${r} after ${(now() - t).toFixed(0)} s: she is at ${P.pos.toArray().map((v) => v.toFixed(1))} ${P.state} aloft ${MV.aloft} stuck ${D.stuck}`); }
+    }
+    L.push(`SPOTS ${all} tried, ${bad} without a way home`); D = null;
+  }
   function* lampsOnly() {
     yield* wait(1); let n = 0; while (!G.started && n++ < 10) { yield* press(0); yield* wait(0.6); }
     for (const d of cfg.lamps) {
@@ -714,7 +736,7 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
   window.__play = async () => {
     // nobody is watching: everything runs but the drawing of it
     G.renderer.render = () => {}; G.post.render = () => {}; G.air.update = () => {}; G.sound.voice = () => {}; G.sound.update = () => {}; G.heroCap = 0;
-    const run = cfg.capers ? capersOnly() : cfg.routes ? routesOnly() : cfg.lamps ? lampsOnly() : game(); let t = V.real.now();
+    const run = cfg.capers ? capersOnly() : cfg.spots ? spotsOnly() : cfg.routes ? routesOnly() : cfg.lamps ? lampsOnly() : game(); let t = V.real.now();
     for (let r = run.next(); !r.done; r = run.next()) {
       V.step(1000 / cfg.fps); watch();
       if (V.real.now() - t > 250) { await new Promise((q) => V.real.st(q, 0)); t = V.real.now(); }
@@ -736,7 +758,7 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
   const save = arg('--save', null); // start from a save written by an earlier run (--saves dir keeps one per morning)
   if (save) await page.evaluate((s) => { localStorage.setItem('lhd-district-v1', s); window.__api.load(true); window.__api.startDay(false); }, fs.readFileSync(save, 'utf8'));
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'roofs.js'), 'utf8'));
-  await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), help: arg('--help', 'some'), only: arg('--only', null), trace: process.argv.includes('--trace') });
+  await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), spots: +arg('--spots', 0), help: arg('--help', 'some'), only: arg('--only', null), trace: process.argv.includes('--trace') });
   const from = +arg('--from', 0); if (from) await page.evaluate((d) => { window.__api.jumpTo(d); }, from);
   await page.evaluate(() => { window.__v.start(); });
   const saves = arg('--saves', null); if (saves) fs.mkdirSync(saves, { recursive: true });
@@ -744,7 +766,7 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
   let seen = 0, shown = 0; const all = [], days = [];
   const poll = async () => {
     const r = await page.evaluate(([a, b]) => ({ l: window.__log.slice(a), d: window.__days.slice(b), s: localStorage.getItem('lhd-district-v1') }), [seen, shown]);
-    seen += r.l.length; shown += r.d.length; for (const x of r.l) { all.push(x); if (verbose || /ENDING|^CAPER|^ROUTE/.test(x)) console.log('   ' + x); }
+    seen += r.l.length; shown += r.d.length; for (const x of r.l) { all.push(x); if (verbose || /ENDING|^CAPER|^ROUTE|^SPOT/.test(x)) console.log('   ' + x); }
     for (const d of r.d) { days.push(d); console.log(row(d)); }
     if (saves && r.d.length && r.s) fs.writeFileSync(path.join(saves, `${mode}-${JSON.parse(r.s).day}.json`), r.s);
   };

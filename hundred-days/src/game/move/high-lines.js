@@ -12,6 +12,12 @@ export const PLATES = [
 ];
 
 export const LINES = {
+  skylight: [
+    'Somebody opens it, looks at you, and points at the stairs. Four flights, two cats, and you’re in the street.',
+    '“Oh, it’s the post,” says somebody, and moves a chair. You go down through the smell of other people’s soup.',
+    'A child lets you in, and doesn’t tell anybody. You go down past a coat stand and out at the front, quite respectably.',
+    'Nobody comes. It isn’t latched. There’s a table laid for one, all the way down, and then the street.',
+  ],
   bird: [
     'A Post pigeon is sitting on the wall by Sundial House, with its letter still on. Number nine. It went out in the spring.',
     'It looks at you, and thinks, and goes up a storey. There’s a ladder.',

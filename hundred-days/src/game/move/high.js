@@ -18,12 +18,19 @@ import { PLATES, LINES, FELL, CAPERS, COURSES } from './high-lines.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), KEYNAME = { pad: 'B', touch: 'Tap', keyboard: 'C' };
 const HINTS = { climb: 'ladder', rope: 'line' };
 
+/** Several shapes as one. */
+function joined(l) {
+  const pos = [], nrm = [], ix = []; for (const q of l) { const b = pos.length / 3; pos.push(...q.attributes.position.array); nrm.push(...q.attributes.normal.array); for (const i of q.index.array) ix.push(i + b); }
+  const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); m.setIndex(ix); return m;
+}
+
 export class High {
   constructor(game) {
     this.game = this.G = game; this.world = game.world; this.F = this.world.field; this.R = this.world.routes; game.high = this;
     this.S = this._fresh(); this.run = null; this.hintN = {}; this.t = 0; this.talkT = 6; this.hops = []; this.glows = [];
     const S = this.world.solids, at = ([i, lx, lz]) => { const s = S[i], x = s.x + s.c * lx + s.s * lz, z = s.z - s.s * lx + s.c * lz; return V(x, this.F.floor(x, z, 40), z); };
     this.at = at; this.plates = PLATES.map((p) => ({ ...p, pos: p.belfry ? this.R.belfry.clone().add(V(0.95, 0, 0.95)) : at(p.at) }));
+    this.hatches = S.map((s, i) => i).filter((i) => S[i].back).map((i) => Object.assign(at([i, 0.9, -2.3]), { yaw: Math.atan2(S[i].s, S[i].c) })); this._hatchMesh();
     this._plateMesh();
     this.el = document.createElement('div'); this.el.id = 'leapHint'; this.el.className = 'hud plate'; this.el.hidden = true; this.el.innerHTML = '<kbd></kbd><span></span>'; document.querySelector('#prompt').after(this.el);
     this.el.addEventListener('pointerdown', (e) => { e.preventDefault(); game.input.pressed.add('leap'); });
@@ -32,9 +39,14 @@ export class High {
   _fresh() { return { bird: 0, plates: [], wins: 0, races: 0, raceDay: 0, best: {}, beacons: 0, done: {} }; }
   _plateMesh() {
     const g = new THREE.CylinderGeometry(0.17, 0.19, 0.05, 20).translate(0, 0.62, 0), post = new THREE.CylinderGeometry(0.03, 0.05, 0.62, 8).translate(0, 0.31, 0), key = new THREE.TorusGeometry(0.07, 0.018, 6, 14).translate(0, 0.76, 0);
-    const pos = [], nrm = [], ix = []; for (const q of [g, post, key]) { const b = pos.length / 3; pos.push(...q.attributes.position.array); nrm.push(...q.attributes.normal.array); for (const i of q.index.array) ix.push(i + b); }
-    const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); m.setIndex(ix);
+    const m = joined([g, post, key]);
     this.mesh = new THREE.InstancedMesh(m, new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0.75, roughness: 0.38 }), this.plates.length); this.mesh.name = 'plates'; this.mesh.frustumCulled = false; this.G.scene.add(this.mesh); this._turnPlates(0);
+  }
+  /** Skylights in the back lots: there is no street beside those houses, so the way down is through them. */
+  _hatchMesh() {
+    const n = V(), q = new THREE.Quaternion(), up = V(0, 1, 0), mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, ...o }), M = new THREE.Matrix4();
+    this.hatch = [[joined([[1.0, 0.24, 0.1, 0, 0, 0.55], [1.0, 0.24, 0.1, 0, 0, -0.55], [0.1, 0.24, 1.2, 0.45, 0, 0], [0.1, 0.24, 1.2, -0.45, 0, 0], [0.045, 0.06, 1.1, 0, 0.09, 0], [0.9, 0.06, 0.045, 0, 0.09, 0]].map((b) => new THREE.BoxGeometry(b[0], b[1], b[2]).translate(b[3], b[4], b[5]))), mat('#4d5a5e')], [new THREE.BoxGeometry(0.86, 0.05, 1.06).translate(0, 0.05, 0), mat('#a8834f', { emissive: '#e08a3a', emissiveIntensity: 0.22, roughness: 0.2 })]].map(([g, m]) => { const I = new THREE.InstancedMesh(g, m, this.hatches.length); I.name = 'hatches'; I.frustumCulled = false; this.G.scene.add(I); return I; });
+    this.hatches.forEach((p, i) => { this.F.normal(p.x, p.z, p.y, n); q.setFromUnitVectors(up, n).multiply(new THREE.Quaternion().setFromAxisAngle(up, p.yaw)); M.compose(p, q, V(1, 1, 1)); for (const I of this.hatch) I.setMatrixAt(i, M); });
   }
   _turnPlates() { const M = new THREE.Matrix4(), c = new THREE.Color(); this.plates.forEach((p, i) => { const on = this.S.plates.includes(i); this.mesh.setMatrixAt(i, M.makeRotationY((p.spin || 0) + i).setPosition(p.pos)); this.mesh.setColorAt(i, c.set(on ? '#e8bd63' : '#7f7257')); }); this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true; }
 
@@ -42,7 +54,7 @@ export class High {
 
   tick(dt) {
     const G = this.G, P = G.player, M = P.move, p = P.pos; this.t += dt; const outdoors = G.rooms.outdoors;
-    this.mesh.visible = outdoors && G.camera.position.y > 4 && p.x > -60;
+    this.mesh.visible = outdoors && G.camera.position.y > 4 && p.x > -60; for (const h of this.hatch) h.visible = this.mesh.visible;
     // the back lots are behind everything from the plaza floor
     const cam = G.camera.position, far = cam.x > -62 && (cam.y > 3.6 || Math.hypot(cam.x, cam.z) > 19.5); (this.lots ||= this.world.group.children.filter((o) => /:lot/.test(o.name))).forEach((o) => { o.visible = far; });
     // the hint
@@ -62,6 +74,7 @@ export class High {
     const run = this.run?.prompt?.(p); if (run) return run;
     if (i >= 0) it = { label: 'Wind the plate', act: () => this._wind(i) };
     else { const k = this.plates.findIndex((q) => q.pos.distanceTo(p) < 1.3); if (k >= 0) it = { label: 'Read the plate again', act: () => this._read(k) }; }
+    if (!it && this.hatches.some((h) => h.distanceTo(p) < 2.3)) it = { label: 'Knock at the skylight', act: () => { const L = LINES.skylight; this.G.sound.fx?.('knock', { gain: 0.4 }); this._down(); this.G.toast(this.G.day > 72 ? L[3] : L[(this._sky = (this._sky || 0) + 1) % 3]); } };
     return it;
   }
   _wind(i) {
