@@ -250,10 +250,10 @@
     if (P.y < 3 && !meIn && !yard(P.x, P.z) && (climb || yard(g.x, g.z) && !gIn)) return quayGoal();   // the street to the wharf is by the quay and Salt Lane
     if (!climb) return g;   // nothing to climb
     if (meIn) return g;   // inside already: the stairs are in plain sight
-    const csRoof = inCS(P.x, P.z) && P.y >= 8.1, merRoof = P.y > 10.4 && P.x > -2 && P.x < 32 && P.z > -46 && P.z < -22,
-      room = P.y > 6.8 && P.y <= 10.4 && P.x > 22 && P.x < 31.6 && P.z > -40 && P.z < -22.2, pigeon = P.y > 8.5 && !merRoof && P.x < -1.6 && P.z < -19.8 && !csRoof;
+    const csRoof = inCS(P.x, P.z) && P.y >= 8.1, merRoof = P.y > 10.4 && P.x > -0.6 && P.x < 32 && P.z > -46 && P.z < -22,
+      room = P.y > 6.8 && P.y <= 10.4 && P.x > 22 && P.x < 31.6 && P.z > -40 && P.z < -22.2, pigeon = P.y > 8.5 && !merRoof && P.x < -0.6 && P.z < -19.8 && !csRoof;
     if (csRoof) return gIn ? { x: -26, y: 8.4, z: -0.5 } : g;                  // the skylight over the office
-    if (pigeon) return g.z > -20 || gIn ? { x: -26, y: 9, z: -23 } : g;      // the plank across to the cold store roof
+    if (pigeon) return (g.z > -20 || gIn) && !(Math.abs(P.x + 26) < 1.4 && P.z > -24) ? { x: -26, y: 9, z: -23 } : g;   // the plank across to the cold store roof; at its end, on across
     if (merRoof) return g.x < -1.6 || gIn ? { x: -1.2, y: 11, z: -34.2 } : g;  // the scaffold bridge, west
     if (room) return { x: 22.6, y: 7.6, z: -31 };                               // the hatch ladder, up to the roof
     if (P.y < 3) return { x: 28, y: 0, z: -21.4 };                              // the ladder on the Meridian
