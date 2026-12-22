@@ -229,9 +229,10 @@ export function poll(toWorld) {
   inp.mz = z;
   return inp;
 }
+// Menu presses last one frame. Fight presses stay latched until a simulation step reads them: a screen faster than 60 Hz, or a
+// moment of slow motion, draws frames with no step in them, and clearing here used to throw those presses away.
 export function clear() {
-  inp.atk = inp.dash = inp.tech = inp.guardP = inp.pause = inp.ok = inp.back = inp.any = false;
-  inp.swap = 0;
+  inp.pause = inp.ok = inp.back = inp.any = false;
   inp.nav = null;
 }
 export function rumble(s, w, ms) {

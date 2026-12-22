@@ -1937,6 +1937,7 @@ function step(dt) {
   if (mode === 'intro' && cine && cine.t > 5) endIntro();
   if (panel || mode !== 'fight') {
     i.atk = i.dash = i.tech = i.guardP = false;
+    i.swap = 0;
   }
   sims(dt);
   if (!paused) {
@@ -1947,9 +1948,7 @@ function step(dt) {
   R.render(scene, cam);
   if (++hudT % 2 === 0) tickHud();
   A.tick();
-  const sw = i.swap;
   I.clear();
-  if (acc < DT) i.swap = sw;
 }
 function pause() {
   paused = true;
