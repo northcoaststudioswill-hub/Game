@@ -463,7 +463,7 @@ if (what === 'duel') {
   ok('any save can be mended', junk.every((j) => {
     const k = K.mend(j);
     const c = { day: 3, led: { deeds: {}, m: {} }, home: ['reed'], style: K.styleOf(k) };
-    if (k.st === 'here') (T.talk(k, c), K.party(k), K.lessonFor(k, c), K.duelDef(K.sum(k)));
+    if (k.st === 'here') (T.talk(k, c), K.party(k), K.lessonFor(k, c, rng(2)), K.duelDef(K.sum(k)));
     T.pending(k, c);
     K.home(k, { led: { deeds: { hunt: 9 } }, run: hunt(PLAYERS.saint, rng(3)), how: 'won', day: 4, rnd: rng(1) });
     return JSON.stringify(K.mend(JSON.parse(JSON.stringify(k)))) === JSON.stringify(K.mend(k));
@@ -509,6 +509,31 @@ if (what === 'duel') {
     ev.before / ev.frames < 0.04,
     `${((ev.before / ev.frames) * 100).toFixed(1)}% of the time`,
   );
+  // written down and begun again, the same fight comes out, whatever has happened to anybody since
+  const tape = (from, start, seed) => {
+    const S = new Sim({ seed, diff: 'swim' });
+    S.p.hp = S.p.max = 300;
+    Object.assign(S, JSON.parse(from));
+    start(S);
+    const b = bot(S, SKILL.ok, rng(seed));
+    for (let i = 0; i < 60 * 40 && S.state === 'fight'; i++) ((S.ev.length = 0), S.step(b()));
+    return JSON.stringify([S.p.x, S.p.z, S.p.hp, S.seed, S.gt, S.kid, ...S.enemies.map((e) => [e.x, e.hp, e.post])]);
+  };
+  let same = 0;
+  for (const st of K.WAYS)
+    for (const g of FOUR) {
+      const kid = Kf.make(grown(g, st));
+      kid.tie = 0.83;
+      const A = JSON.stringify({ kid }),
+        W = (S) => S.startWaves([['skit', 'spear'], ['eel']], 1),
+        q = JSON.stringify({ kidIs: { ...K.sum({ ...K.blank(), n: 1, lead: st }), proper: 1 } }),
+        D = (S) => S.startMaster('kid', 0),
+        a1 = tape(A, W, g + 3),
+        d1 = tape(q, D, g + 3);
+      K.install({ style: K.WAYS[(g + 1) % 6], name: 'Somebody else' });
+      if (a1 === tape(A, W, g + 3) && d1 === tape(q, D, g + 3)) same++;
+    }
+  ok('a fight with it, or against it, can be written down as plain data', same === 24, `${same} of 24`);
   // it never finishes anybody
   const sim = new Sim({ seed: 5 });
   sim.kid = Kf.make(grown(3, 'quick'));

@@ -289,6 +289,18 @@ r = await p.evaluate(() => {
 });
 ok('it fights beside you, and you have hit something together', r.seen.hit > 2 && r.seen.now && r.seen.both, r);
 ok('it is still there after the cards and the doors', r.rooms > 0 && r.kid && r.kept);
+// somebody walks in half way through: the picture may move it, the fight may not
+r = await p.evaluate(() => {
+  const k = G.sim.kid;
+  Object.assign(k, { x: 5, z: -3, a: 1, y: 0.4 });
+  const was = JSON.stringify([k.x, k.z, k.a, k.y, k.t]),
+    e = G.sim.guest('pell');
+  G.sim.ev = [];
+  G.kid.c.intro(e, 'x', 'y', ['z']);
+  until(() => false, 40);
+  return { mode: G.mode, was, is: JSON.stringify([k.x, k.z, k.a, k.y, k.t]) };
+});
+ok('drawing it never moves it', r.mode !== 'fight' && r.was === r.is, r);
 // close the page in the middle of it and come back
 {
   const s = await p.evaluate(() => localStorage.getItem('eat-the-swordmasters.v1'));
