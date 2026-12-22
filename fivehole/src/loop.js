@@ -10,7 +10,7 @@ const GOALIES=['thorn','elder','merv','pappy'];
 const DAYEV=[{n:'PAYDAY',d:'Every game pays 25% more HC.',hc:1.25},{n:'BIG CROWD',d:'Every game is worth 50% more Respect.',rep:1.5},{n:'RUCKUS NIGHT',d:'Ruckus pays double today.',ruck:2.667},
  {n:'BREAKAWAY DAY',d:'Shootout goals pay double.',so:2},{n:'BAD BLOOD',d:'Scraps pay triple, and start easier.',scrap:3},{n:'VERN IS HAVING A SALE',d:'Everything in the Pro Shop is 30% off.',shop:.7},{n:'OPEN CUP',d:'The Cup is free to enter today.',cup:1}];
 const dayEv=()=>DAYEV[hashS('ev'+dayKey())%DAYEV.length];
-const price=it=>Math.round(it.cost*(dayEv().shop||1));
+const price=it=>Math.round(it.cost*(dayEv().shop||1)*(mpOrg().shop||1));
 let HUBD=null; /* the door you went in by: you come back out of it */
 function estPay(mode,tier,diff){const T=TIERS[tier],D=DIFFS[diff],md=MODES[mode],e=dayEv(),k=D[2]*(md.pay||1)*(e.hc||1)*(md.ruckus&&e.ruck?e.ruck:1);return[Math.round(70*T.mult*k),Math.round(45*T.mult*(e.rep||1)*D[2])]}
 function setupMenu(mode){const md=MODES[mode],st={bet:0,boost:-1};if(S.diff===undefined)S.diff=1;

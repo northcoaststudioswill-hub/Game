@@ -112,8 +112,8 @@ function chAttr(ch){const h=hashS(ch.id),q=n=>((h>>>n)&15),spd=ch.spd||1,pow=ch.
  const a={spd:60+(spd-1)*85,sht:61+(pow-1)*105+q(3)*.4,hnd:59+(spd-1)*40+q(7)-5,pas:57+q(11),chk:57+(hp-100)*1.1+(pow-1)*45,sta:58+(hp-100)*.8+q(15)*.6};
  for(const k of ATTR)a[k]=clamp(Math.round(a[k]),42,86);return a}
 function styleAttr(st){const a={};for(const k of ATTR)a[k]=58;const T=STYLES[st]||STYLES[0];a[T[1]]+=13;a[T[2]]+=6;return a}
-function myAttr(){const ch=myCh(),a=S.ch==='custom'?styleAttr(S.style):chAttr(ch);const st=ITEM[S.stick];
- for(const k of ATTR){a[k]+=S.up[k]*3+(st&&st.buff[k]||0)+cribBuff(k)+(typeof gearBuff==='function'?gearBuff(k):0)+homeBuff(k)+skateBuff(k);a[k]=clamp(a[k],30,99)}return a}
+function myAttr(){const ch=myCh(),mp=mpOn(),a=mp?mpAttr():S.ch==='custom'?styleAttr(S.style):chAttr(ch);const st=ITEM[S.stick];
+ for(const k of ATTR){a[k]+=(mp?0:S.up[k]*3)+(st&&st.buff[k]||0)+cribBuff(k)+(typeof gearBuff==='function'?gearBuff(k):0)+homeBuff(k)+skateBuff(k);a[k]=clamp(a[k],30,99)}return a}
 const ovrOf=a=>Math.round(ATTR.reduce((s,k)=>s+a[k],0)/6);
 const upCost=l=>60+l*55;
 /* your player: a face from the roster, or one you built */
@@ -143,10 +143,14 @@ function skCh(ch,stick){const k=ch.id+'/'+stick;let c=SKC.get(k);if(!c){c=Object
    next push. Weight rolls onto the gliding leg, shoulders counter the hips, and the free arm swings when the bottom
    hand comes off the stick. Hard turns cross the outside leg over, a hard stop turns the skates sideways, and
    skating backwards is C-cuts. Velocity, turn rate and braking come from the frame (sim) and the anim state. */
-function strideLeg(P,s,ph,w,h,turn,cross){const sn=Math.sin(ph),push=Math.max(0,sn),rec=Math.max(0,-sn),L=s<0;
- let hz=.08+.62*push*w,hx=h-.6*push*w+.42*rec*w,k=h*2*(1-.5*push*w)+.62*rec*w;
- if(cross>0){hz-=.75*cross*rec;hx+=.15*cross*rec}
- P[L?'lhz':'rhz']=hz;P[L?'lhx':'rhx']=hx;P[L?'lk':'rk']=k;P[L?'lhy':'rhy']=(.32*push-.04*rec)*w*(1-.7*cross)}
+/* v0.81 one leg through one stride. LOAD: all of him over a bent knee. DRIVE: out to the side and back until the leg is nearly straight, off the toe.
+   RETURN: folded up, low, back underneath. cross>0 is the outside skate of a turn (it comes back over the top of the other one), cross<0 the inside one (it drives out underneath him) */
+function strideLeg(P,s,ph,w,h,turn,cross){const L=s<0;let u=ph/6.28318+.36;u-=Math.floor(u);
+ const e=ss(.3,.58,u)*(1-ss(.7,.86,u)),r=ss(.68,.82,u)*(1-ss(.9,1,u)),ov1=ss(.7,.92,u)+(u<.34?1-ss(.08,.34,u):0),c=Math.min(1,ov1);
+ let hz=.07+.7*e*w,hx=h+.1*w-1.2*e*w+.22*r*w,k=h*2*(1-.84*e*w)+(.12+.55*r)*w;
+ if(cross>0){hz-=.78*cross*c;hx+=.24*cross*c;k+=.25*cross*r}
+ else if(cross<0){hz=lerp(hz,.07-.62*e*w,-cross);hx+=.25*-cross*e*w}
+ P[L?'lhz':'rhz']=hz;P[L?'lhx':'rhx']=hx;P[L?'lk':'rk']=k;P[L?'lhy':'rhy']=(.42*e-.04*r)*w*(1-.7*Math.abs(cross))}
 /* ---- the goalie: a wide, low stance; squares up and shuffles with the puck; picks a save for where it is going ----
    glove is the left hand (s=-1), blocker and stick the right. f.sv: fly / glove / blk / body / kick / stack / cover; f.sd: side (-1 glove) */
 function goaliePose(P,f,Sx,st,T){const t=Sx.t,sd=Sx.seed,near=clamp(1-(f.gd||200)/130,0,1),gv=f.gv||0,dt=ADT;
@@ -229,16 +233,16 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
   /* v0.76 sat right back against it: hips behind the skates, knees deep, shoulders staying level over them */ov(P,k,{tw:1.2*d,cy:-1.0*d,pt:0,lhx:1.02,rhx:1.02,lk:2.0,rk:2.0,lhz:.3,rhz:.3,rp:.02,rr:-.42*d,cz:.26*d,cx:.42,hx:-.35,hz:.12*d})}
  else if(back&&w>.08&&!(Sx.stopT>0)){const k=clamp(-vf/40,0,1);P.rp=.04;P.cx=.28;P.hx=-.25;
   /* sitting in the chair: knees deep, back up. Each C-cut: the heel swings out and the toe turns in. On a turn the outside skate crosses in front */
-  const ct=Math.abs(turn)>.3?(Math.abs(turn)-.3)/.7:0;P.rp=.07;P.cx=.3;P.hx=-.3;
+  const ct=Math.abs(turn)>.3?(Math.abs(turn)-.3)/.7:0;P.rp=.07+.1*k;P.cx=.3+.14*k;P.hx=-.3-.12*k;P.rsx=.75;P.rsz=.55+.25*k;P.re=.9;
   for(const s of[-1,1]){const sn=Math.sin(ph+(s<0?0:3.1416)),push=Math.max(0,sn),rec=Math.max(0,-sn),L=s<0,cr=(turn<0)===L?ct:0;
-   P[L?'lhz':'rhz']=.12+.46*push*k*(1-cr)-.55*cr*rec;P[L?'lhx':'rhx']=h+.2+.22*push*k+.22*cr*rec;P[L?'lk':'rk']=h*2.15+.3*push*k+.25*rec*k;P[L?'lhy':'rhy']=(-.5*push+.12*rec)*k*(1-cr)}
+   P[L?'lhz':'rhz']=.12+.16*k+.56*push*k*(1-cr)-.7*cr*rec;P[L?'lhx':'rhx']=h+.2+.12*k+.12*push*k+.28*cr*rec;P[L?'lk':'rk']=h*2.15+.42*k-.75*push*k*(1-cr)+.2*rec*k;P[L?'lhy':'rhy']=(-.62*push+.16*rec)*k*(1-cr)}
   P.rr=.06*k*Math.sin(ph)+turn*.35*w;P.cy=.12*k*Math.sin(ph);P.ry=Math.abs(Math.cos(ph))*.22*k}
  else if(w>.05){const ct=Math.abs(turn)>.35?(Math.abs(turn)-.35)/.65:0;
-  const gl=Sx.gl||0,bu=Sx.bu||0,ws=w*(1-.8*gl)+.35*bu;
+  const gl=Sx.gl||0,bu=Sx.bu||0,ws=Math.max(w*(1-.8*gl),.9*bu);
   /* v0.44 three gaits. Cruising: upright, short pushes, head up. Flying: knees deep, every push long and full, the shoulders and the free arm driving it */
   const fk=clamp((sp-55)/22,0,1)+.35*boost*(1-clamp((sp-55)/22,0,1)),sk=clamp((32-sp)/18,0,1)*(1-bu);const SY=skStyle(f.ch),ws2=ws*(1+.2*fk)*(1-.32*sk)*SY.sr;
-  strideLeg(P,-1,ph,ws2,h,turn,turn<0?ct:0);strideLeg(P,1,ph+3.1416,ws2,h,turn,turn>0?ct:0);
-  const sn=Math.sin(ph);/* v0.76 on edge: the hips drop into the turn, the shoulders stay over the ice */P.rr=-.1*ws2*sn*SY.rl+turn*.66*w;P.cz=(P.cz||0)-turn*.34*w;P.hz-=turn*.24*w;P.lk+=.3*Math.abs(turn)*w;P.rk+=.3*Math.abs(turn)*w;P.lhx+=.15*Math.abs(turn)*w;P.rhx+=.15*Math.abs(turn)*w;P.pt=.14*ws2*sn;P.cy=-.2*ws2*sn*(1+.7*fk)*SY.rl;P.ry=Math.abs(Math.cos(ph))*.45*ws2;
+  strideLeg(P,-1,ph,ws2,h,turn,turn<0?ct:-ct);strideLeg(P,1,ph+3.1416,ws2,h,turn,turn>0?ct:-ct);
+  const sn=Math.sin(ph);/* v0.76 on edge: the hips drop into the turn, the shoulders stay over the ice */P.rr=-.1*ws2*sn*SY.rl+turn*.78*w;P.cz=(P.cz||0)-turn*.34*w;P.hz-=turn*.24*w;P.lk+=.3*Math.abs(turn)*w;P.rk+=.3*Math.abs(turn)*w;P.lhx+=.15*Math.abs(turn)*w;P.rhx+=.15*Math.abs(turn)*w;P.pt=.14*ws2*sn;P.cy=-.2*ws2*sn*(1+.7*fk)*SY.rl;P.ry=Math.abs(Math.cos(ph))*.45*ws2;
   P.cx+=SY.ln*w;P.rp+=SY.ln*.35*w;P.lk+=SY.kn*w;P.rk+=SY.kn*w;P.lhx+=SY.kn*.5*w;P.rhx+=SY.kn*.5*w;P.hx+=SY.hd*w;P.lhz+=SY.wd;P.rhz+=SY.wd;
   P.rp+=.05*fk-.05*sk;P.cx+=.06*fk-.07*sk;P.hx+=.13*sk-.05*fk;P.lk+=.22*fk;P.rk+=.22*fk;
   /* the free arm swings with the opposite leg, longer when you're flying, pumping on a start */
@@ -247,7 +251,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
   if(sk>.35&&!f.has&&st==='skate'&&!(Sx.stopT>0)){const cyc=t*.8+sd*3,u=cyc%6;if(u<1.7){const k=Math.sin(u/1.7*3.1416)*sk,g=Math.floor(cyc/6)%2?'l':'r',o=g==='l'?'r':'l';
    ov(P,k,{[g+'hx']:h,[g+'k']:h*1.85,[g+'hz']:.12,[g+'hy']:0,[o+'hx']:h-.75,[o+'k']:.55,[o+'hz']:.22,[o+'hy']:-.2,rr:(g==='l'?-1:1)*.1,pt:0,cy:0,ry:0})}}
   /* a hard start: up on the toes, leaning out over them. A glide: both blades down, legs together, a breather */
-  if(bu>0){P.rp+=.15*bu;P.cx+=.14*bu;P.hx-=.1*bu;P.lhy+=.5*bu;P.rhy+=.5*bu;P.lhz+=.1*bu;P.rhz+=.1*bu}
+  if(bu>0){P.rp+=.3*bu;P.cx-=.02*bu;P.hx-=.1*bu;P.lhy+=.5*bu;P.rhy+=.5*bu;P.lhz+=.1*bu;P.rhz+=.1*bu}
   /* v0.67 nobody strides without a break: at a steady cruise without the puck, a few pushes and then a glide on both skates */
   {const gp=(t*.4+sd*.37)%1,rg=!f.has&&!boost&&sp>24&&sp<60&&Math.abs(Sx.ac||0)<22&&!(bu>.1)&&st==='skate'?ss(.58,.68,gp)*(1-ss(.9,1,gp))*.85:0,g2=Math.max(gl,rg);
    if(g2>0)ov(P,g2*.85,{lhz:.13,rhz:.13,lhx:h*.85,rhx:h*.85,lk:h*1.65,rk:h*1.65,pt:0,ry:0,cy:0});if(rg>0){P.rsx=lerp(P.rsx,.45,rg);P.rr=lerp(P.rr,turn*.45*w,rg)}}}
@@ -491,7 +495,7 @@ function drawSkater(f,o){o=o||{};if(f.st==='emote'||f.st==='celeb'&&!f.hug&&NOST
   const sp=f.spd!==undefined?f.spd:Sx.sp,ac=(sp-(Sx.lsp===undefined?sp:Sx.lsp))/dt;Sx.lsp=sp;Sx.ac=lerp(Sx.ac||0,ac,clamp(dt*10,0,1));
   const vf0=(f.vx||0)*Math.sin(f.yaw)+(f.vz||0)*Math.cos(f.yaw);if(f.hs){if(!(Sx.stopT>0))Sx.stopB=0;Sx.stopS=f.hs;Sx.stopT=.34}else if(Sx.ac<-95&&!f.goalie&&(f.st==='skate'||!f.st)&&(Sx.stopT>0?sp>8:sp>26&&Sx.t-(Sx.stopE||-9)>.7)){if(!(Sx.stopT>0)){Sx.stopS=Math.random()<.5?-1:1;Sx.stopB=Sx.dm!==undefined?(Sx.dm<0?1:0):(vf0<-10?1:0)}Sx.stopT=.34}else if(Sx.stopT>0){Sx.stopT-=dt;if(Sx.stopT<=0)Sx.stopE=Sx.t}}
  Sx.yaw=f.yaw;if(f.spd!==undefined)Sx.sp=f.spd;
- if(dt>0&&!f.goalie){if(Sx.sp>4)Sx.ph+=dt*(4+Sx.sp*.09)*(skStyle(f.ch).tp-1);Sx.gl=lerp(Sx.gl||0,f.coast&&Sx.sp>20?1:0,clamp(dt*4,0,1));Sx.bu=lerp(Sx.bu||0,f.burst&&(Sx.ac||0)>30?1:0,clamp(dt*6,0,1));if(Sx.bu>.15)Sx.ph+=dt*5.5*Sx.bu}
+ if(dt>0&&!f.goalie){if(Sx.sp>4)Sx.ph+=dt*(4+Sx.sp*.09)*(skStyle(f.ch).tp-1);Sx.gl=lerp(Sx.gl||0,f.coast&&Sx.sp>20?1:0,clamp(dt*4,0,1));{/* v0.81 the first three steps: a push goes in the instant he does, then short and quick, then they open up */const go=f.burst&&(Sx.ac||0)>30;if(go&&!(Sx.bu>.1)&&Sx.sp<24){const a=((Sx.ph%6.28318)+6.28318)%6.28318;Sx.ph+=(a<3.1416?2.8:5.94)-a+(a>5.94?3.1416:0)}Sx.bu=lerp(Sx.bu||0,go?1:0,clamp(dt*(go?16:4.5),0,1))}if(Sx.bu>.15)Sx.ph+=dt*4.6*Sx.bu}
  const fast=f.goalie||f.st&&f.st!=='skate'&&f.st!=='stand'&&f.st!=='box',P=hockeyPose(f,Sx);
  aSpring(Sx,P,dt,fast?900:420,fast?40:28);
  const dr=(o.c||o.add)?{c:o.c,add:o.add}:null,sc=M.s*(o.scale||1)*(f.big||1)*(f.goalie?Math.min(1,SKALE):SKALE);

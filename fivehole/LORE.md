@@ -2315,3 +2315,31 @@ Masks: THE CAGE BUCKET, LANTERN MASK, BAY MASK, STITCHES, THE GOLDEN PERCH, NIGH
 | THE DOME | THE WHIP (stick) · THE MAYOR'S OWN (sweater). *GLENN: "I HAVE ONE LIKE THAT. HAD."* |
 | THE VALVE WORKS | THE ANVIL (stick) · THE BRAKES (skates). *KAEL: "ANYTHING THAT GOES HAS TO STOP."* |
 | THE FIRST ICE | GHOST BLADES (skates) · OLD LIGHT (trail). *THE ELDER: "I HAVE NOT SEEN THAT SINCE THE FIRST TIME."* |
+
+
+## Where you came from (v0.81)
+
+| From | | What it gives you |
+|---|---|---|
+| LANTERN HILL | Boots for goalposts, till it got too dark to see the boots. | +3 HANDS and +3 PASSING ceiling |
+| MISTAKE BAY | You learned to skate by being pushed. | +3 CHECKING and +3 SHOT ceiling |
+| THE VALVE WORKS | Twelve-hour shifts, then hockey. Your lungs filed a complaint. | +4 STAMINA and +2 SPEED ceiling |
+| NIGHTS AT THE GAS-N-GO | Vern still has you on the rota. | Shops charge 10% less |
+| WALK-ON | Nobody picked you. You wrote that down. | +15% Respect |
+| MERV'S PROJECT | He saw something. He would not say what. | +15% RINK SMARTS |
+| THE MAYOR'S NEPHEW | Uncle Glenn put in a word. In writing. | 400 extra HC. Everybody knows. |
+
+## The crews (v0.81)
+
+| Crew | Captain | With | Holds | The trick |
+|---|---|---|---|---|
+| THE REGULARS | LOUIE | ERIN, ZEKE | THE POND | ZOOMIES |
+| TWO STARS | VERN | TRISH, HANK | GAS-N-GO LOT | FILL HER UP |
+| DRAIN DADDIES | BRICK | GARY, BEEF | GAS-N-GO LOT too | THE BIG WRENCH |
+| THE CONTENT HOUSE | VOLT | NEXX, KYRON | THE CAGE | GOOD LIGHTING |
+| THE ADMINISTRATION | MAYOR GLENN | TODD, EDRIC | THE DOME | A TEMPORARY MEASURE |
+| CREW THREE | KAEL | BOTTIE, CACHE | THE VALVE WORKS | PRESSURE RELEASE |
+| THE LONG MEMORY | MORT | THE ORACLE, BYRON | THE FIRST ICE | THE ICE BRINGS IT |
+
+What they say before and after, and every text message, is in `src/career.js`. If you are one of them, somebody fills in.
+Titles: HAS A RINK, HOLDS THE COAST.

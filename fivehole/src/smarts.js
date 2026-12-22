@@ -33,7 +33,7 @@ const BADGE={};BADGES.forEach(b=>BADGE[b.id]=b);
 const bl=(p,id)=>p&&p.bd?(p.bd[id]|0):0;
 function smartsInit(){if(!S.bd)S.bd={};if(!S.bp)S.bp={F:0,H:0,P:0,D:0};if(!S.bxp)S.bxp={F:0,H:0,P:0,D:0}}
 /* the XP a game is worth, from what you did in it */
-function smartsEarn(st,win,L){smartsInit();const w=win?1.25:1,x={F:Math.round((st.g*30+st.sog*5)*w),H:Math.round(((st.mv|0)*7+(st.mvg|0)*20)*w),P:Math.round((st.a*30+(st.ps|0)*3)*w),D:Math.round((st.h*12+st.stl*15)*w)};
+function smartsEarn(st,win,L){smartsInit();const w=(win?1.25:1)*(mpOrg().xp||1),x={F:Math.round((st.g*30+st.sog*5)*w),H:Math.round(((st.mv|0)*7+(st.mvg|0)*20)*w),P:Math.round((st.a*30+(st.ps|0)*3)*w),D:Math.round((st.h*12+st.stl*15)*w)};
  const parts=[];for(const c in x){if(!x[c])continue;S.bxp[c]+=x[c];parts.push(c+' +'+x[c]);let up=0;while(S.bxp[c]>=100){S.bxp[c]-=100;S.bp[c]++;up++}if(up)L.push(['+'+up+' '+BCAT[c][0]+' POINT'+(up>1?'S':''),'LOCKER ROOM',BCAT[c][1]])}
  if(parts.length)L.push(['RINK SMARTS',parts.join(' · '),'#a8a0c0'])}
 /* ---- replays ---- */

@@ -642,7 +642,7 @@ const PLS=CH.filter(c=>c.side==='PL'),MBS=PLS.map(c=>CHX[c.opp]);
    tiers, trophies, contracts, the walk-around lot, the draft, the bets,
    the online lobby) is ON TWO's and GOT NEXT's; the picture is Rootdeep 64's.
    ===================================================================== */
-const VERSION='0.80.0';
+const VERSION='0.81.0';
 const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],sgn=v=>v<0?-1:1;
 const hyp=Math.hypot,TAU=6.2832;
 function hashS(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -1632,8 +1632,8 @@ function chAttr(ch){const h=hashS(ch.id),q=n=>((h>>>n)&15),spd=ch.spd||1,pow=ch.
  const a={spd:60+(spd-1)*85,sht:61+(pow-1)*105+q(3)*.4,hnd:59+(spd-1)*40+q(7)-5,pas:57+q(11),chk:57+(hp-100)*1.1+(pow-1)*45,sta:58+(hp-100)*.8+q(15)*.6};
  for(const k of ATTR)a[k]=clamp(Math.round(a[k]),42,86);return a}
 function styleAttr(st){const a={};for(const k of ATTR)a[k]=58;const T=STYLES[st]||STYLES[0];a[T[1]]+=13;a[T[2]]+=6;return a}
-function myAttr(){const ch=myCh(),a=S.ch==='custom'?styleAttr(S.style):chAttr(ch);const st=ITEM[S.stick];
- for(const k of ATTR){a[k]+=S.up[k]*3+(st&&st.buff[k]||0)+cribBuff(k)+(typeof gearBuff==='function'?gearBuff(k):0)+homeBuff(k)+skateBuff(k);a[k]=clamp(a[k],30,99)}return a}
+function myAttr(){const ch=myCh(),mp=mpOn(),a=mp?mpAttr():S.ch==='custom'?styleAttr(S.style):chAttr(ch);const st=ITEM[S.stick];
+ for(const k of ATTR){a[k]+=(mp?0:S.up[k]*3)+(st&&st.buff[k]||0)+cribBuff(k)+(typeof gearBuff==='function'?gearBuff(k):0)+homeBuff(k)+skateBuff(k);a[k]=clamp(a[k],30,99)}return a}
 const ovrOf=a=>Math.round(ATTR.reduce((s,k)=>s+a[k],0)/6);
 const upCost=l=>60+l*55;
 /* your player: a face from the roster, or one you built */
@@ -1663,10 +1663,14 @@ function skCh(ch,stick){const k=ch.id+'/'+stick;let c=SKC.get(k);if(!c){c=Object
    next push. Weight rolls onto the gliding leg, shoulders counter the hips, and the free arm swings when the bottom
    hand comes off the stick. Hard turns cross the outside leg over, a hard stop turns the skates sideways, and
    skating backwards is C-cuts. Velocity, turn rate and braking come from the frame (sim) and the anim state. */
-function strideLeg(P,s,ph,w,h,turn,cross){const sn=Math.sin(ph),push=Math.max(0,sn),rec=Math.max(0,-sn),L=s<0;
- let hz=.08+.62*push*w,hx=h-.6*push*w+.42*rec*w,k=h*2*(1-.5*push*w)+.62*rec*w;
- if(cross>0){hz-=.75*cross*rec;hx+=.15*cross*rec}
- P[L?'lhz':'rhz']=hz;P[L?'lhx':'rhx']=hx;P[L?'lk':'rk']=k;P[L?'lhy':'rhy']=(.32*push-.04*rec)*w*(1-.7*cross)}
+/* v0.81 one leg through one stride. LOAD: all of him over a bent knee. DRIVE: out to the side and back until the leg is nearly straight, off the toe.
+   RETURN: folded up, low, back underneath. cross>0 is the outside skate of a turn (it comes back over the top of the other one), cross<0 the inside one (it drives out underneath him) */
+function strideLeg(P,s,ph,w,h,turn,cross){const L=s<0;let u=ph/6.28318+.36;u-=Math.floor(u);
+ const e=ss(.3,.58,u)*(1-ss(.7,.86,u)),r=ss(.68,.82,u)*(1-ss(.9,1,u)),ov1=ss(.7,.92,u)+(u<.34?1-ss(.08,.34,u):0),c=Math.min(1,ov1);
+ let hz=.07+.7*e*w,hx=h+.1*w-1.2*e*w+.22*r*w,k=h*2*(1-.84*e*w)+(.12+.55*r)*w;
+ if(cross>0){hz-=.78*cross*c;hx+=.24*cross*c;k+=.25*cross*r}
+ else if(cross<0){hz=lerp(hz,.07-.62*e*w,-cross);hx+=.25*-cross*e*w}
+ P[L?'lhz':'rhz']=hz;P[L?'lhx':'rhx']=hx;P[L?'lk':'rk']=k;P[L?'lhy':'rhy']=(.42*e-.04*r)*w*(1-.7*Math.abs(cross))}
 /* ---- the goalie: a wide, low stance; squares up and shuffles with the puck; picks a save for where it is going ----
    glove is the left hand (s=-1), blocker and stick the right. f.sv: fly / glove / blk / body / kick / stack / cover; f.sd: side (-1 glove) */
 function goaliePose(P,f,Sx,st,T){const t=Sx.t,sd=Sx.seed,near=clamp(1-(f.gd||200)/130,0,1),gv=f.gv||0,dt=ADT;
@@ -1749,16 +1753,16 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
   /* v0.76 sat right back against it: hips behind the skates, knees deep, shoulders staying level over them */ov(P,k,{tw:1.2*d,cy:-1.0*d,pt:0,lhx:1.02,rhx:1.02,lk:2.0,rk:2.0,lhz:.3,rhz:.3,rp:.02,rr:-.42*d,cz:.26*d,cx:.42,hx:-.35,hz:.12*d})}
  else if(back&&w>.08&&!(Sx.stopT>0)){const k=clamp(-vf/40,0,1);P.rp=.04;P.cx=.28;P.hx=-.25;
   /* sitting in the chair: knees deep, back up. Each C-cut: the heel swings out and the toe turns in. On a turn the outside skate crosses in front */
-  const ct=Math.abs(turn)>.3?(Math.abs(turn)-.3)/.7:0;P.rp=.07;P.cx=.3;P.hx=-.3;
+  const ct=Math.abs(turn)>.3?(Math.abs(turn)-.3)/.7:0;P.rp=.07+.1*k;P.cx=.3+.14*k;P.hx=-.3-.12*k;P.rsx=.75;P.rsz=.55+.25*k;P.re=.9;
   for(const s of[-1,1]){const sn=Math.sin(ph+(s<0?0:3.1416)),push=Math.max(0,sn),rec=Math.max(0,-sn),L=s<0,cr=(turn<0)===L?ct:0;
-   P[L?'lhz':'rhz']=.12+.46*push*k*(1-cr)-.55*cr*rec;P[L?'lhx':'rhx']=h+.2+.22*push*k+.22*cr*rec;P[L?'lk':'rk']=h*2.15+.3*push*k+.25*rec*k;P[L?'lhy':'rhy']=(-.5*push+.12*rec)*k*(1-cr)}
+   P[L?'lhz':'rhz']=.12+.16*k+.56*push*k*(1-cr)-.7*cr*rec;P[L?'lhx':'rhx']=h+.2+.12*k+.12*push*k+.28*cr*rec;P[L?'lk':'rk']=h*2.15+.42*k-.75*push*k*(1-cr)+.2*rec*k;P[L?'lhy':'rhy']=(-.62*push+.16*rec)*k*(1-cr)}
   P.rr=.06*k*Math.sin(ph)+turn*.35*w;P.cy=.12*k*Math.sin(ph);P.ry=Math.abs(Math.cos(ph))*.22*k}
  else if(w>.05){const ct=Math.abs(turn)>.35?(Math.abs(turn)-.35)/.65:0;
-  const gl=Sx.gl||0,bu=Sx.bu||0,ws=w*(1-.8*gl)+.35*bu;
+  const gl=Sx.gl||0,bu=Sx.bu||0,ws=Math.max(w*(1-.8*gl),.9*bu);
   /* v0.44 three gaits. Cruising: upright, short pushes, head up. Flying: knees deep, every push long and full, the shoulders and the free arm driving it */
   const fk=clamp((sp-55)/22,0,1)+.35*boost*(1-clamp((sp-55)/22,0,1)),sk=clamp((32-sp)/18,0,1)*(1-bu);const SY=skStyle(f.ch),ws2=ws*(1+.2*fk)*(1-.32*sk)*SY.sr;
-  strideLeg(P,-1,ph,ws2,h,turn,turn<0?ct:0);strideLeg(P,1,ph+3.1416,ws2,h,turn,turn>0?ct:0);
-  const sn=Math.sin(ph);/* v0.76 on edge: the hips drop into the turn, the shoulders stay over the ice */P.rr=-.1*ws2*sn*SY.rl+turn*.66*w;P.cz=(P.cz||0)-turn*.34*w;P.hz-=turn*.24*w;P.lk+=.3*Math.abs(turn)*w;P.rk+=.3*Math.abs(turn)*w;P.lhx+=.15*Math.abs(turn)*w;P.rhx+=.15*Math.abs(turn)*w;P.pt=.14*ws2*sn;P.cy=-.2*ws2*sn*(1+.7*fk)*SY.rl;P.ry=Math.abs(Math.cos(ph))*.45*ws2;
+  strideLeg(P,-1,ph,ws2,h,turn,turn<0?ct:-ct);strideLeg(P,1,ph+3.1416,ws2,h,turn,turn>0?ct:-ct);
+  const sn=Math.sin(ph);/* v0.76 on edge: the hips drop into the turn, the shoulders stay over the ice */P.rr=-.1*ws2*sn*SY.rl+turn*.78*w;P.cz=(P.cz||0)-turn*.34*w;P.hz-=turn*.24*w;P.lk+=.3*Math.abs(turn)*w;P.rk+=.3*Math.abs(turn)*w;P.lhx+=.15*Math.abs(turn)*w;P.rhx+=.15*Math.abs(turn)*w;P.pt=.14*ws2*sn;P.cy=-.2*ws2*sn*(1+.7*fk)*SY.rl;P.ry=Math.abs(Math.cos(ph))*.45*ws2;
   P.cx+=SY.ln*w;P.rp+=SY.ln*.35*w;P.lk+=SY.kn*w;P.rk+=SY.kn*w;P.lhx+=SY.kn*.5*w;P.rhx+=SY.kn*.5*w;P.hx+=SY.hd*w;P.lhz+=SY.wd;P.rhz+=SY.wd;
   P.rp+=.05*fk-.05*sk;P.cx+=.06*fk-.07*sk;P.hx+=.13*sk-.05*fk;P.lk+=.22*fk;P.rk+=.22*fk;
   /* the free arm swings with the opposite leg, longer when you're flying, pumping on a start */
@@ -1767,7 +1771,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
   if(sk>.35&&!f.has&&st==='skate'&&!(Sx.stopT>0)){const cyc=t*.8+sd*3,u=cyc%6;if(u<1.7){const k=Math.sin(u/1.7*3.1416)*sk,g=Math.floor(cyc/6)%2?'l':'r',o=g==='l'?'r':'l';
    ov(P,k,{[g+'hx']:h,[g+'k']:h*1.85,[g+'hz']:.12,[g+'hy']:0,[o+'hx']:h-.75,[o+'k']:.55,[o+'hz']:.22,[o+'hy']:-.2,rr:(g==='l'?-1:1)*.1,pt:0,cy:0,ry:0})}}
   /* a hard start: up on the toes, leaning out over them. A glide: both blades down, legs together, a breather */
-  if(bu>0){P.rp+=.15*bu;P.cx+=.14*bu;P.hx-=.1*bu;P.lhy+=.5*bu;P.rhy+=.5*bu;P.lhz+=.1*bu;P.rhz+=.1*bu}
+  if(bu>0){P.rp+=.3*bu;P.cx-=.02*bu;P.hx-=.1*bu;P.lhy+=.5*bu;P.rhy+=.5*bu;P.lhz+=.1*bu;P.rhz+=.1*bu}
   /* v0.67 nobody strides without a break: at a steady cruise without the puck, a few pushes and then a glide on both skates */
   {const gp=(t*.4+sd*.37)%1,rg=!f.has&&!boost&&sp>24&&sp<60&&Math.abs(Sx.ac||0)<22&&!(bu>.1)&&st==='skate'?ss(.58,.68,gp)*(1-ss(.9,1,gp))*.85:0,g2=Math.max(gl,rg);
    if(g2>0)ov(P,g2*.85,{lhz:.13,rhz:.13,lhx:h*.85,rhx:h*.85,lk:h*1.65,rk:h*1.65,pt:0,ry:0,cy:0});if(rg>0){P.rsx=lerp(P.rsx,.45,rg);P.rr=lerp(P.rr,turn*.45*w,rg)}}}
@@ -2011,7 +2015,7 @@ function drawSkater(f,o){o=o||{};if(f.st==='emote'||f.st==='celeb'&&!f.hug&&NOST
   const sp=f.spd!==undefined?f.spd:Sx.sp,ac=(sp-(Sx.lsp===undefined?sp:Sx.lsp))/dt;Sx.lsp=sp;Sx.ac=lerp(Sx.ac||0,ac,clamp(dt*10,0,1));
   const vf0=(f.vx||0)*Math.sin(f.yaw)+(f.vz||0)*Math.cos(f.yaw);if(f.hs){if(!(Sx.stopT>0))Sx.stopB=0;Sx.stopS=f.hs;Sx.stopT=.34}else if(Sx.ac<-95&&!f.goalie&&(f.st==='skate'||!f.st)&&(Sx.stopT>0?sp>8:sp>26&&Sx.t-(Sx.stopE||-9)>.7)){if(!(Sx.stopT>0)){Sx.stopS=Math.random()<.5?-1:1;Sx.stopB=Sx.dm!==undefined?(Sx.dm<0?1:0):(vf0<-10?1:0)}Sx.stopT=.34}else if(Sx.stopT>0){Sx.stopT-=dt;if(Sx.stopT<=0)Sx.stopE=Sx.t}}
  Sx.yaw=f.yaw;if(f.spd!==undefined)Sx.sp=f.spd;
- if(dt>0&&!f.goalie){if(Sx.sp>4)Sx.ph+=dt*(4+Sx.sp*.09)*(skStyle(f.ch).tp-1);Sx.gl=lerp(Sx.gl||0,f.coast&&Sx.sp>20?1:0,clamp(dt*4,0,1));Sx.bu=lerp(Sx.bu||0,f.burst&&(Sx.ac||0)>30?1:0,clamp(dt*6,0,1));if(Sx.bu>.15)Sx.ph+=dt*5.5*Sx.bu}
+ if(dt>0&&!f.goalie){if(Sx.sp>4)Sx.ph+=dt*(4+Sx.sp*.09)*(skStyle(f.ch).tp-1);Sx.gl=lerp(Sx.gl||0,f.coast&&Sx.sp>20?1:0,clamp(dt*4,0,1));{/* v0.81 the first three steps: a push goes in the instant he does, then short and quick, then they open up */const go=f.burst&&(Sx.ac||0)>30;if(go&&!(Sx.bu>.1)&&Sx.sp<24){const a=((Sx.ph%6.28318)+6.28318)%6.28318;Sx.ph+=(a<3.1416?2.8:5.94)-a+(a>5.94?3.1416:0)}Sx.bu=lerp(Sx.bu||0,go?1:0,clamp(dt*(go?16:4.5),0,1))}if(Sx.bu>.15)Sx.ph+=dt*4.6*Sx.bu}
  const fast=f.goalie||f.st&&f.st!=='skate'&&f.st!=='stand'&&f.st!=='box',P=hockeyPose(f,Sx);
  aSpring(Sx,P,dt,fast?900:420,fast?40:28);
  const dr=(o.c||o.add)?{c:o.c,add:o.add}:null,sc=M.s*(o.scale||1)*(f.big||1)*(f.goalie?Math.min(1,SKALE):SKALE);
@@ -2536,14 +2540,14 @@ function skatePhys(p,I,mv,dt){let vx=p.vx,vz=p.vz,sp=hyp(vx,vz);const m=Math.min
  if(p.hst>0){p.hst-=dt;const d=Math.min(sp,(205+p.attr.spd*1.1)*(1+.45*plG(p,'brakes'))*dt);if(sp>0){vx*=(sp-d)/sp;vz*=(sp-d)/sp}sp-=d;
   if(sp<10||p.hst<=0){p.hst=0;if(m>.3){const k=Math.max(sp,24+p.attr.spd*.14+12*plG(p,'brakes'));vx=I.mx/m*k;vz=I.mz/m*k;p.pushT=GM.t}}
   p.vx=vx;p.vz=vz;return}
- if(m>.05){const ux=I.mx/m,uz=I.mz/m,ts=mv*m;
+ if(m>.05){const ux=I.mx/m,uz=I.mz/m,ts=mv*m*(1+.06*(p.xo||0));
   if(sp<6){vx=ux*sp;vz=uz*sp}
   else{const a=wrapA(Math.atan2(ux,uz)-Math.atan2(vx,vz));
    if(Math.abs(a)>1.95&&sp>34&&m>.5&&p.st==='skate'&&!p.lax){p.hst=.6;p.hsS=a>0?1:-1;p.hsT=GM.t;fxs2('stop');return}
    /* slower, a short stop: a quick snow-plough and back the other way */
    if(Math.abs(a)>2.3&&sp>16&&m>.5&&p.st==='skate'&&!p.lax){p.hst=.3;p.hsS=a>0?1:-1;p.hsT=GM.t;return}
    const L=legK(p),tr=(1.8+150/(sp+20)+(1-m)*2)*L.t*(I.turbo&&sp>50?.82:1),r=clamp(a,-tr*dt,tr*dt),c=Math.cos(r),sn=Math.sin(r),nx=vx*c+vz*sn,nz=vz*c-vx*sn;
-   vx=nx;vz=nz;sp*=1-Math.min(.5,Math.abs(r)*.22);p.carve=r/dt;const al=Math.cos(a-r);
+   vx=nx;vz=nz;/* v0.81 crossovers: hold a turn at speed with your feet going and you come out of it quicker than you went in. Coast round it and you don't */p.xo=clamp((p.xo||0)+(sp>40&&m>.7&&Math.abs(r)>dt*.75&&p.st==='skate'?dt*1.5:-dt*.9),0,1);sp*=1-Math.min(.5,Math.abs(r)*(.22-.15*p.xo));p.carve=r/dt;const al=Math.cos(a-r);
    if(sp<ts)sp+=(ts-sp)*Math.min(1,3.4*L.a*dt*(sp<ts*.5?1.6+p.attr.spd*.007:1))*clamp(al,.15,1);else sp-=(sp-ts)*Math.min(1,(m<.5?3.4:1.4)*dt);
    const l=hyp(vx,vz)||1;vx=vx/l*sp;vz=vz/l*sp}
   if(sp<6){const k=Math.min(ts,sp+(ts-sp)*Math.min(1,5*dt)+(70+p.attr.spd*.6)*dt);vx=ux*k;vz=uz*k}}
@@ -3023,7 +3027,7 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.hs>0){G.hs-=dt;if(G.shake>0)G.s
  if(G.phase==='fight'){stepFight(dt);return}
  halfStep();
  if(G.fq&&G.phase==='live'&&G.t>=G.fq.t)startFight();if(G.phase==='fight')return;
- lineStep();ventStep(dt);
+ lineStep();ventStep(dt);crewStep(dt);
  if(G.ps&&G.phase==='live')psStep(dt);
  for(const p of G.P){if(G.ps&&p!==G.ps.p&&!p.goalie){p.vx*=.8;p.vz*=.8}else if(p.human===null)aiStep(p,dt);else if(p.human==='local'){if(p.lp)couchInput(p);else localInput(p)}else netInput(p);insStep(p,dt);persJuice(p);if(G.phase!=='live'&&p.st==='wind'){p.st='skate';p.chg=0}stepSkater(p,dt);const I=p.in;I.cut=0;I.dkDir=0;I.dkName=null;I.qc=0;I.a=I.sp=I.sup=I.bDown=I.bUp=I.wrist=I.fake=I.slap=I.roll=false;I.dkDir=0;I.ckx=I.ckz=0;I.mv=0;I.mvSide=0;I.reach=0;I.sauce=false;I.roll=false}
  /* bodies shove each other along */
@@ -3083,7 +3087,8 @@ function camStep(dt){if(GM.phase==='replay'){rpCam(dt);return}const G=GM,C=G.cam
   const es=Math.max(rear-back,-RX-22);
   ex=es*d;ez=fz*.62;ey=up+clamp((GX-fs)*.035,0,9)+(es-(rear-back))*.45;
   lx=(Math.max(fs,rear)+AH)*d;lz=fz*.5;ly=LY;
-  fov-=(G.slow>0?.12:0)+C.drv*.05}
+  {/* v0.81 the faster you go the more of the rink you see, and it lets go of you slowly */const k=me?ss(66,98,hyp(me.vx,me.vz)):0;C.spk=(C.spk||0)+(k-(C.spk||0))*(1-Math.exp(-(k>(C.spk||0)?3.2:1.8)*dt))}
+  fov+=.075*C.spk;fov-=(G.slow>0?.12:0)+C.drv*.03}
  if(!C.init){C.init=1;C.ex=ex;C.ey=ey;C.ez=ez;C.lx=lx;C.ly=ly;C.lz=lz;C.fov=fov}
  C.ex+=(ex-C.ex)*ke;C.ey+=(ey-C.ey)*ke;C.ez+=(ez-C.ez)*ke;C.lx+=(lx-C.lx)*kl;C.ly+=(ly-C.ly)*kl;C.lz+=(lz-C.lz)*kl;C.fov+=(fov-C.fov)*(1-Math.exp(-9*dt));
  /* a goal: push in on whoever scored it, from where the camera already is */
@@ -3152,11 +3157,20 @@ const MTR=[];
 function mvTrail(){const pk=GM.puck,p=pk.own;if(!p||ADT<=0){if(!p)MTR.length=0;else mvTrDraw(p);return}const go=p.st!=='skate'?!!MSH[p.st]:Math.abs((p.co?p.co[1]:0)-(p.coL||0))/ADT>42;p.coL=p.co?p.co[1]:0;
  if(go)MTR.push([pk.x-p.x,pk.y+.5,pk.z-p.z]);else if(MTR.length)MTR.shift();if(MTR.length>9)MTR.shift();mvTrDraw(p)}
 function mvTrDraw(p){for(let i=1;i<MTR.length;i++){const a=MTR[i-1],b=MTR[i],k=i/MTR.length,q=k*.42,q0=(i-1)/MTR.length*.42,c=[.75*q,.92*q,q],c0=[.75*q0,.92*q0,q0];ribbon([p.x+a[0],a[1]+1.1*k,p.z+a[2]],[p.x+a[0],a[1]-.3,p.z+a[2]],[p.x+b[0],b[1]-.3,p.z+b[2]],[p.x+b[0],b[1]+1.1*k,p.z+b[2]],c0,c0,c,c)}}
+/* v0.81 air going by: thin streaks that stand still while you go past them. Only at full tilt, only for you */
+const WIND=[];
+function windFx(y){const dt=ADT;if(dt>0){const sp=hyp(y.vx,y.vz),k=GM.phase==='live'&&y.st!=='down'&&GM.cfg.mode!=='hub'?ss(76,102,sp):0;if(k>0&&WIND.length<16&&Math.random()<k*dt*34){const ux=y.vx/sp,uz=y.vz/sp,s=(Math.random()<.5?-1:1)*rnd(8,34),a=rnd(14,46);WIND.push({x:y.x+ux*a+uz*s,z:y.z+uz*a-ux*s,y:rnd(.6,Math.random()<.6?2.5:15),ux,uz,l:rnd(9,20)*(.6+.4*k),t:0,d:.42,k})}
+  for(let i=WIND.length-1;i>=0;i--){WIND[i].t+=dt;if(WIND[i].t>WIND[i].d)WIND.splice(i,1)}}
+ for(const q of WIND){const a=Math.sin(q.t/q.d*3.14)*.17*q.k,c=[a*.85,a*.95,a],o=[0,0,0],h=.16;ribbon([q.x-q.ux*q.l,q.y+h,q.z-q.uz*q.l],[q.x-q.ux*q.l,q.y-h,q.z-q.uz*q.l],[q.x,q.y-h,q.z],[q.x,q.y+h,q.z],o,o,c,c)}}
+/* v0.81 the toe digs in at the end of a hard push: a flick of snow off that skate, more of it on a start or at full turbo */
+function strideSnow(p,v,sp){const n=Math.floor((v.ph-1.35)/3.14159);if(n===v.sn)return;const first=v.sn===undefined;v.sn=n;if(first||p.st!=='skate'||p.hst>0||!p.in||sp<9)return;const m=hyp(p.in.mx,p.in.mz),st=sp<48&&m>.6,tb=p.in.turbo&&p.tbK>.3;if(m<.3||!st&&!tb||SPRAY.length>110)return;
+ const s=n%2?1:-1,f=fwd(p),x=p.x+f[1]*s*4-f[0]*3,z=p.z-f[0]*s*4-f[1]*3,N=st?6:3;for(let i=0;i<N;i++){const pw=i%3===0;SPRAY.push({x:x+rnd(-1,1),y:.5,z:z+rnd(-1,1),vx:f[1]*s*rnd(6,18)-f[0]*rnd(8,30),vy:rnd(pw?4:9,pw?9:19),vz:-f[0]*s*rnd(6,18)-f[1]*rnd(8,30),t:0,d:rnd(.25,pw?.8:.5),s:pw?1.7:.9})}
+ if(isMe(p)&&GM.phase!=='over'){const now=time;if(now-(strideSnow.t||0)>.14){strideSnow.t=now;noise(.05,.018+.014*(st?1:.5),st?2600:3400,'bandpass')}}}
 /* the cuts each blade leaves: a stride is a V of pushes out to the side, a glide is two straight lines, a carve digs
    in deeper, and a stop scrapes a wide white band of snow */
 function iceCut(p,v,dt){const sp=hyp(p.vx,p.vz);if(p.box>0||p.st==='box'||p.goalie){v.L=v.R=null;return}
  const w=clamp(sp/72,0,1),stop=p.hst>0||(p.st==='down'&&sp>20),cv=Math.min(1,Math.abs(p.carve||0)/3),coast=!p.in||hyp(p.in.mx,p.in.mz)<.12;
- v.ph=(v.ph||0)+sp*dt/8.5;const y=p.yaw,fx=Math.sin(y),fz=Math.cos(y),rx=fz,rz=-fx;
+ v.ph=ANIM.has(p.id)?ANIM.get(p.id).ph:(v.ph||0)+sp*dt/8.5;strideSnow(p,v,sp);const y=p.yaw,fx=Math.sin(y),fz=Math.cos(y),rx=fz,rz=-fx;
  for(const s of[-1,1]){const k=s<0?'L':'R',push=coast?0:Math.max(0,Math.sin(v.ph+(s>0?3.1416:0)));
   const lat=s*(stop?1.5:1.2+1.8*push*w),x=p.x+rx*lat,z=p.z+rz*lat,q=v[k];
   if(!q||sp<3){v[k]=[x,z];continue}
@@ -3186,7 +3200,7 @@ function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>
  const F=G.fight,fd=F?myDir():0;
  for(const p of G.P){const y=p.i===G.you;if(F&&p.i!==F.a&&p.i!==F.b&&p.box<=0&&(p.z-G.P[F.a].z)*fd>-6)continue;
   if(p.box>0){drawSkater({id:p.id,ch:p.st==='fsp'&&p.spk==='weapon'?p.ch:skCh(p.ch,p.human==='local'&&!p.lp&&!GM.net?stickKey(p.stick):p.stick),x:p.x,z:p.z,y:6,yaw:p.team?0:3.14,st:'box',t:p.t,spd:0});continue}
-  sideRing(p,y);iceFx(p);trailFx(p,ADT);
+  sideRing(p,y);iceFx(p);trailFx(p,ADT);if(p===y&&!couchOn())windFx(y);
   const f=skF(p);
   const o={};if(p.fx.frozen>0)o.c=[.6,.85,1.2];else if(p.fire)o.add=[.22+.1*Math.sin(time*20),.07,0];else if(p.fx.turbo>0)o.add=[0,.12,.04];
   SEETHRU=ghostOf(p);try{drawSkater(f,o)}finally{SEETHRU=0}if(p.fire)sprite(p.x,16,p.z,13+2*Math.sin(time*17),[1,.5,.1],.6,true);if(p.juice>=100)sprite(p.x,2,p.z,15,[1,.85,.3],.35+.2*Math.sin(time*8),true)}
@@ -3195,7 +3209,7 @@ function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>
  /* v0.41 the spare, over the boards by his gate, watching */
  if(G.bench)for(const B of G.bench)if(B){const bs=benchSpot(B.team);drawSkater({id:'bench'+B.team,ch:skCh(B.ch,B.stick),x:bs[0]+tdir(B.team)*6,z:RZ+7,yaw:Math.atan2(G.puck.x-bs[0],G.puck.z-RZ),st:'stand',t:time,spd:0})}
  for(const w of G.pw){mPush();mT(w.x,3+Math.sin(w.t*4)*1.2,w.z);mRY(w.t*2.4);draw(RK.crate,{c:hex(PWR[w.k][1]),add:.12});mPop();sprite(w.x,5,w.z,16,hex(PWR[w.k][1]),.4,true);shadow(w.x,w.z,4,.3)}
- if(G.dr)drillDraw();if(F)drawFightFx();drawSpray();rinkFx();drawGfx();drawYard();drawPuck();SKALE=1;frameEnd()}
+ if(G.dr)drillDraw();if(F)drawFightFx();drawSpray();rinkFx();coastFlags(0);drawGfx();drawYard();drawPuck();SKALE=1;frameEnd()}
 
 /* =====================================================================
    FIVE HOLE — the skill stick, the way EA's NHL does it. The left stick is
@@ -3661,6 +3675,7 @@ function drawMenu(m,top){if(m.kind==='pick'){drawPick(m,top);return}const R=rows
    else hit(x,ry,W,rh,()=>{if(row.peek&&m.sel!==i){m.sel=i;sfx('move');return}m.sel=i;rowGo(row)})}}
  if(n>vis){if(m.top>0){text('▲',x+W-14,y+head-9,1,'#ffd94d',null);hit(x+W-40,y+head-12,40,12,()=>{m.sel=Math.max(0,m.top-1)})}
   if(m.top+vis<n){text('▼',x+W-14,y+head+vis*rh,1,'#ffd94d',null);hit(x,y+head+vis*rh-2,W,14,()=>{m.sel=Math.min(n-1,m.top+vis)})}}
+ if(top&&m.card)m.card(x,y,W,H);
  const row=R[m.sel],d=row&&(typeof row.d==='function'?row.d():row.d);if(d){const L=wrapPx(d,W-18,1).slice(0,2);L.forEach((s,i)=>text(s,x+9,y+head+vis*rh+6+i*9,1,'#a8a0c0',null))}
  if(m.foot)m.foot(x,y+H-28,W)}
 function confirmMenu(title,sub,yes,fn){openMenu({title,sub,rows:[{t:yes,on:()=>{closeMenu();fn()}},{t:'NEVER MIND',on:closeMenu}]})}
@@ -3697,18 +3712,7 @@ function drawPick(m,top){const g=pickGeom(m);hx.fillStyle='rgba(7,5,14,.72)';hx.
 function whoMenu(first){openMenu({title:'WHO ARE YOU?',sub:'Take a face off the roster, or build your own.',back:first?null:undefined,rows:[
  {t:'PICK FROM THE ROSTER',d:'Forty faces from Pocket Lantern and Mistake Bay. Their supers come with them.',on:()=>pickMenu({title:'THE ROSTER',sub:'Pocket Lantern on top. Their opposites underneath.',list:ROSTER().map(c=>c.id),cur:Math.max(0,ROSTER().findIndex(c=>c.id===S.ch)),
    on:id=>{S.ch=id;S.side=CHX[id].side;if(!S.name)S.name=CHX[id].n.slice(0,10);save();closeAll();toast('YOU ARE '+CHX[id].n);firstStop()}})},
- {t:'BUILD YOUR OWN',d:'Name, side, style, and a face only a mother could draft.',on:()=>creator()}]})}
-function creator(){if(!S.look)S.look=newLook();const L=S.look,re=()=>{buildCustom('me',L,S.name,S.side)},cyc=(k,n)=>d=>{L[k]=(L[k]+d+n)%n;re()};re();SHOW={id:'me',t:0};
- const nm=k=>()=>String(L[k]+1);
- openMenu({title:'BUILD YOUR OWN',low:true,onClose:()=>{SHOW=null},rows:()=>[
-  {t:'NAME',r:S.name||'ROOKIE',on:()=>askName(re)},
-  {t:'SIDE',r:sideName(S.side),adj:1,on:()=>{S.side=S.side==='PL'?'MB':'PL';re()},d:'Who you skate for. The other side is who you play.'},
-  {t:'STYLE',r:STYLES[S.style][0],adj:1,on:d=>{S.style=(S.style+d+STYLES.length)%STYLES.length},d:STYLES[S.style][3]+' +'+ATTRN[STYLES[S.style][1]]+', +'+ATTRN[STYLES[S.style][2]]},
-  {t:'SKIN',r:nm('skin'),adj:1,on:cyc('skin',SKINS.length)},{t:'HAIR',r:HAIRS[L.hair].toUpperCase(),adj:1,on:cyc('hair',HAIRS.length)},{t:'HAIR COLOUR',r:nm('hc'),adj:1,on:cyc('hc',HAIRC.length)},
-  {t:'HAT',r:(HATS[L.hat]||'NONE').toUpperCase(),adj:1,on:cyc('hat',HATS.length)},{t:'HAT COLOUR',r:nm('hatc'),adj:1,on:cyc('hatc',COLS.length)},
-  {t:'JERSEY',r:nm('top'),adj:1,on:cyc('top',COLS.length)},{t:'PANTS',r:nm('bot'),adj:1,on:cyc('bot',COLS.length)},
-  {t:'HEIGHT',r:nm('s'),adj:1,on:cyc('s',11)},{t:'BUILD',r:nm('w'),adj:1,on:cyc('w',7)},{t:'FACE',r:nm('face'),adj:1,on:cyc('face',MOUTHS.length*BROWS.length)},
-  {t:'DONE. LACE UP.',col:'#58d078',on:()=>{S.ch='custom';if(!S.name)S.name='ROOKIE';re();save();SHOW=null;closeAll();firstStop()}}]})}
+ {t:'BUILD YOUR OWN',col:'#58d078',d:'Height, weight, type, a signature, where you came from. What you build is how far you can go.',on:()=>creator()}]})}
 function askName(then){const el=document.getElementById('nameIn');el.value=S.name||'';el.style.display='block';el.placeholder='TAP TO TYPE';
  const done=()=>{S.name=el.value.toUpperCase().replace(/[^A-Z0-9 .'-]/g,'').trim().slice(0,10)||'ROOKIE';el.style.display='none';el.onkeydown=null;el.style.left=el.style.top=el.style.width='';if(MENUS.length&&MENUS[MENUS.length-1].nameMenu)MENUS.pop();save();if(then)then()};
  el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();done()}};try{el.focus()}catch(e){}
@@ -3727,7 +3731,7 @@ function enterHub(){SCR='hub';scrT=0;closeAll();XB.on=0;SLED.on=0;if(S.cup&&S.cu
  startMatch({mode:'hub',tier:0,teams:[[{ch:me,attr:myAttr(),human:'local',stick:S.stick,celly:CELLYS.findIndex(c=>c.id===S.celly),name:S.name||me.n,juice:100}],[]],goalies:[null,null]});
  GM.phase='live';GM.ev.length=0;CALLS.length=0;BOOTHQ=null;music('menu');const y=GM.P[0];y.x=0;y.z=30;GM.puck.x=10;GM.puck.z=20;y.land=0;SHORE.ic=0;{const d=STN.find(s=>s.id===HUBD),e=BANKSPOT.find(s=>s.id===HUBD);if(d){y.x=d.x*.8;y.z=d.z*.62;y.yaw=Math.atan2(-y.x,-y.z);GM.cam.x=y.x;GM.cam.z=y.z;GM.cam.yaw=y.yaw;GM.cam.init=0}
   else if(e){y.land=1;y.x=e.x;y.z=e.z-(e.crib?4:10);y.yaw=3.1416;SHORE.ic=e.crib?1:0;GM.cam.yaw=y.yaw;GM.cam.init=0}}
- const rk=rankOf(S.rep);if(rk>S.seenRank){S.seenRank=rk;save()}netWhere('hub')}
+ const rk=rankOf(S.rep);if(rk>S.seenRank){S.seenRank=rk;save()}msgCheck();netWhere('hub')}
 function hubStep(dt){matchStep(dt);const y=GM.P[0];shoreStep(dt,y);HUBN=null;let bd=19;xbStep(dt,y);if(XB.on||SLED.on||ACT.on){}else if(!y.land){for(const s of STN){const d=hyp(y.x-s.x,y.z-s.z);if(d<bd){bd=d;HUBN=s}}}else HUBN=spotNear(y);
  SHORE.near=HUBN||XB.on||SLED.on||ACT.on?null:shoreTalk(y);bankStep(dt,y);
  if(HUBN||MENUS.length||y.land||XB.on)regRelease();else regNear(y);
@@ -3735,14 +3739,14 @@ function hubStep(dt){matchStep(dt);const y=GM.P[0];shoreStep(dt,y);HUBN=null;let
  netHub(dt)}
 function openStation(id){if(BANKSPOT.some(s=>s.id===id)){openSpot(id);return}sfx('ok');HUBD=id;if(id==='s3'||id==='r3')setupMenu(id);else if(id==='l1')ladderMenu();else if(id==='so')drillsMenu();
  else if(id==='link')linkMenu();else if(id==='cup')cupMenu();else if(id==='board')boardMenu();else if(id==='locker')lockerMenu();else if(id==='shop')shopMenu();else if(id==='xbar')xbMenu()}
-function hubMenu(){openMenu({title:'THE POND',sub:'Skate up to anybody, or go straight there.',rows:[{t:'THE ROAD',col:'#ffd94d',r:roadWait()?roadWait()+' WAITING':roadS().at+' / '+ROAD.length,rc:roadWait()?'#58d078':'#a8a0c0',d:'A hundred steps. Every one pays, and a lot of them are something new to do.',on:()=>{closeMenu();roadMenu()}},{t:'EVERYTHING YOU CAN EARN',col:'#9ff5ff',r:collPct()+'%',d:'All of it in one place, and where it comes from.',on:earnMenu},{t:'TWO PLAYERS',col:'#58d8ff',r:padsNow().length>1?padsNow().length+' PADS':'',d:'One screen. 1 on 1, 2 on 2, 3 on 3. Press A on the other pad.',on:()=>{closeMenu();duoMenu()}}].concat(STN.map(s=>({t:s.n,on:()=>{closeMenu();openStation(s.id)}})).concat([{t:'GO HOME',d:'Straight to your crib, on the bank.',on:()=>{closeAll();goHome()}},{t:'ON THE BANK',d:'The store, the bench, the Shack, the fishing hole.',on:()=>openMenu({title:'ON THE BANK',rows:[['road','THE ROAD SIGN'],['store','CORNER STORE'],['bench','THE BENCH'],['shack','THE SHACK'],['hill','THE HILL'],['classic','THE POND CLASSIC'],['fish','ICE FISHING']].map(([id,n])=>({t:n,on:()=>{closeAll();goSpot(id)}}))})},{t:'EMOTES',on:emoteMenu},{t:'FREE SKATE',on:()=>{closeMenu();startGame({mode:'fs',tier:S.tier})}},{t:'THE COUCH',col:'#ffd94d',d:'Local play: up to four on one screen, a pad each (the keyboard counts).',on:couchMenu},{t:'YOUR LINE',on:homiesMenu},{t:'THE MOVES',on:movesMenu},{sep:1},{t:'OPTIONS',on:optionsMenu},{t:'HOW TO PLAY',on:howMenu}]))})}
+function hubMenu(){openMenu({title:'THE POND',sub:'Skate up to anybody, or go straight there.',rows:[{t:'TAKE THE COAST',col:'#ffd94d',r:(()=>{const b=coastBack();return b&&!b.done&&coastS().h[b.i]?'THEY WANT ONE BACK':coastN()+' / '+CREWS.length})(),d:'Seven crews hold the rinks. Take them, one at a time, and keep what their captains know.',on:()=>{closeMenu();coastMenu()}},{t:'MY SKATER',col:'#58d078',r:mpOn()?ovrOf(myAttr())+' OVR':'BUILD ONE',d:mpOn()?mpName(S.mp):'Your own, from the skates up: size, type, ceilings, a signature.',on:()=>{closeMenu();mySkater()}},{t:'MESSAGES',col:'#9ff5ff',r:msgNew()?msgNew()+' NEW':'',on:()=>{closeMenu();msgMenu()}},{t:'THE ROAD',col:'#ffd94d',r:roadWait()?roadWait()+' WAITING':roadS().at+' / '+ROAD.length,rc:roadWait()?'#58d078':'#a8a0c0',d:'A hundred steps. Every one pays, and a lot of them are something new to do.',on:()=>{closeMenu();roadMenu()}},{t:'EVERYTHING YOU CAN EARN',col:'#9ff5ff',r:collPct()+'%',d:'All of it in one place, and where it comes from.',on:earnMenu},{t:'TWO PLAYERS',col:'#58d8ff',r:padsNow().length>1?padsNow().length+' PADS':'',d:'One screen. 1 on 1, 2 on 2, 3 on 3. Press A on the other pad.',on:()=>{closeMenu();duoMenu()}}].concat(STN.map(s=>({t:s.n,on:()=>{closeMenu();openStation(s.id)}})).concat([{t:'GO HOME',d:'Straight to your crib, on the bank.',on:()=>{closeAll();goHome()}},{t:'ON THE BANK',d:'The store, the bench, the Shack, the fishing hole.',on:()=>openMenu({title:'ON THE BANK',rows:[['road','THE ROAD SIGN'],['store','CORNER STORE'],['bench','THE BENCH'],['shack','THE SHACK'],['hill','THE HILL'],['classic','THE POND CLASSIC'],['fish','ICE FISHING']].map(([id,n])=>({t:n,on:()=>{closeAll();goSpot(id)}}))})},{t:'EMOTES',on:emoteMenu},{t:'FREE SKATE',on:()=>{closeMenu();startGame({mode:'fs',tier:S.tier})}},{t:'THE COUCH',col:'#ffd94d',d:'Local play: up to four on one screen, a pad each (the keyboard counts).',on:couchMenu},{t:'YOUR LINE',on:homiesMenu},{t:'THE MOVES',on:movesMenu},{sep:1},{t:'OPTIONS',on:optionsMenu},{t:'HOW TO PLAY',on:howMenu}]))})}
 function hubRefl(){const y=GM.P[0];SKALE=SKS;for(const s of STN){const hc=CHX[s.host];drawSkater({id:'st'+s.id,ch:skCh(hc,'st0'),x:s.x,z:s.z,yaw:Math.atan2(y.x-s.x,y.z-s.z),st:'stand',t:time,spd:0,nowpn:1},{noshadow:1})}
  if(!y.land)drawSkater({id:y.id,ch:skCh(y.ch,y.stick),x:y.x,z:y.z,yaw:y.yaw,st:y.st,t:y.t,dur:y.dur,chg:y.chg,dk:y.dk,celly:y.celly,spd:hyp(y.vx,y.vz),em:y.em},{noshadow:1});SKALE=1}
 function drawHub(){const y=GM.P[0];matchCam();frameBegin();const inC=SHORE.inCrib;drawRink({plain:false,refl:hubRefl,cuts:1,gates:1,inCrib:inC});if(FOOTS)decalDraw(FOOTS,false);if(!y.land)iceFx(y,1);drawShorePeople(inC);drawBank(inC);drawXB();SKALE=SKS;
  for(const s of STN){const hc=CHX[s.host];mPush();mT(s.x,.3,s.z);mS(11,1,11);draw(MESH.ring,{c:hex(s.c),unlit:true});mPop();
   drawSkater({id:'st'+s.id,ch:skCh(hc,'st0'),x:s.x,z:s.z-sgn(s.z)*0,yaw:Math.atan2(y.x-s.x,y.z-s.z),st:'stand',t:time,spd:0,nowpn:1});sprite(s.x,3,s.z,22,hex(s.c),s===HUBN?.5:.22,true)}
  for(const p of NET.hubPeers()){drawSkater({id:'np'+p.peer,ch:skCh(p.ch,'st0'),x:p.x,z:p.z,yaw:p.f,st:'skate',t:time,land:onIce(p.x,p.z)?0:1});mPush();mT(p.x,.3,p.z);mS(6.4,1,6.4);draw(MESH.ring,{c:[.6,.6,1],unlit:true});mPop()}
- draw(wm2().back);draw(wm2().front);drawRegulars(y);trailFx(y,ADT);drawGfx();
+ draw(wm2().back);draw(wm2().front);if(!inC)coastFlags(1);drawRegulars(y);trailFx(y,ADT);drawGfx();
  mPush();mT(y.x,.3,y.z);mS(7.6,1,7.6);draw(MESH.ring,{c:[1,.85,.3],unlit:true});mPop();
  drawSkater({id:y.id,ch:skCh(y.ch,y.stick),x:y.x,y:(y.y||0)+(SLED.on?.9:0),z:y.z,pitch:sledPitch(y),yaw:y.yaw,st:y.st,t:y.t,dur:y.dur,chg:y.chg,dk:y.dk,celly:y.celly,spd:hyp(y.vx,y.vz),land:y.land,em:y.em,seat:y.seat,fall:y.fall});drawPuck();SKALE=1;frameEnd()}
 /* the playtest readout: frames, both sticks, the DEKE state and the last few things the game recognised, so a thumb can be checked against what it meant */
@@ -3798,21 +3802,22 @@ function startGame(o){const md=MODES[o.mode],T=TIERS[o.tier||0],me=myCh(),os=S.s
  if(o.mode==='dr'){const D=drillOf(o.drill);if(D.merv){const f=CHX[me.id==='merv'?'thorn':'merv'];A.push({ch:f,attr:tAttr(f,T.ovr),stick:aiStick(f)})}if(D.mate){const f=CHX[me.id==='june'?'erin':'june'];A.push({ch:f,attr:tAttr(f,8),stick:aiStick(f)})}if(D.foes){const P=shuffle(pool(os,[]));for(let i=0;i<D.foes;i++){const c=P.pop();B.push({ch:c,attr:tAttr(c,T.ovr),stick:aiStick(c),celly:0})}}gl=[null,D.goalie?goalieFor(os,[]):null]}
  else if(o.mode==='so'||o.mode==='fs'){gl=[null,goalieFor(os,[])]}
  else{for(const id of(o.mates||[]))A.push({ch:CHX[id],attr:tAttr(CHX[id],T.ovr*.5+hmLv(id)*2),stick:aiStick(CHX[id])});
-  const ov=(o.lad!==undefined?LADOVR[o.lad]:T.ovr+(o.cup!==undefined?o.cup*3:0))+DF[3];let cap=o.cap?CHX[o.cap]:o.lad!==undefined?CHX[LADDER[S.side][o.lad]]:(me.opp&&CHX[me.opp]&&!CHX[me.opp].cut?CHX[me.opp]:null);
+  const ov=(o.crew!==undefined?CREWS[o.crew].ovr:o.lad!==undefined?LADOVR[o.lad]:T.ovr+(o.cup!==undefined?o.cup*3:0))+DF[3];let cap=o.cap?CHX[o.cap]:o.lad!==undefined?CHX[LADDER[S.side][o.lad]]:(me.opp&&CHX[me.opp]&&!CHX[me.opp].cut?CHX[me.opp]:null);
   const P=shuffle(pool(os,cap?[cap.id]:[]));if(o.foes)for(const id of o.foes.slice().reverse())P.push(CHX[id]);if(!cap)cap=P.pop();B.push({ch:cap,attr:tAttr(cap,ov+2),stick:aiStick(cap),celly:hashS(cap.id+'c')%CELLYS.length});
   while(B.length<md.size){const c=P.pop();B.push({ch:c,attr:tAttr(c,ov),stick:aiStick(c),celly:hashS(c.id+'c')%CELLYS.length})}
   gl=[goalieFor(S.side,A.map(s=>s.ch.id)),goalieFor(os,B.map(s=>s.ch.id))];
   /* v0.41 one spare a side, over the boards by the gate, in 3-on-3 */
-  if(md.size>=3&&A.length>=3&&o.mode!=='hub'){const sa=shuffle(pool(S.side,A.map(s=>s.ch.id).concat([gl[0]]))).pop(),sb=P.filter(c=>c.id!==gl[1]).pop();
+  if(md.size>=3&&A.length>=3&&o.mode!=='hub'){const on=A.concat(B).map(s=>s.ch.id),sa=shuffle(pool(S.side,on.concat([gl[0]]))).pop(),sb=P.filter(c=>c.id!==gl[1]&&!on.includes(c.id)&&(!sa||c.id!==sa.id)).pop();
    o.spares=[sa?{ch:sa,attr:tAttr(sa,T.ovr*.5+hmLv(sa.id)*2),stick:aiStick(sa)}:null,sb?{ch:sb,attr:tAttr(sb,ov),stick:aiStick(sb),celly:hashS(sb.id+'c')%CELLYS.length}:null]}}
  closeAll();SCR='match';scrT=0;CALLS.length=0;BOOTHQ=null;LASTCFG=o;
- startMatch({mode:o.mode,tier:o.tier||0,teams:[A,B],goalies:gl,spares:o.spares,bet:o.bet||0,lad:o.lad,cup:o.cup,pc:o.pc,diff:o.diff,drill:o.drill,mates:o.mates,pond:o.pond});GM.ai*=DF[1];GM.pay=DF[2];if(o.foes||(md.half&&B[0]))GM.names=[(S.name||me.n).slice(0,10),B[0].ch.n.slice(0,10)];save();netWhere('game')}
+ startMatch({mode:o.mode,tier:o.tier||0,teams:[A,B],goalies:gl,spares:o.spares,bet:o.bet||0,lad:o.lad,cup:o.cup,pc:o.pc,diff:o.diff,drill:o.drill,mates:o.mates,pond:o.pond,crew:o.crew,back:o.back});if(o.crew!==undefined)GM.ai=CREWS[o.crew].ai;GM.ai*=DF[1];GM.pay=DF[2];if(o.foes||(md.half&&B[0]))GM.names=[(S.name||me.n).slice(0,10),B[0].ch.n.slice(0,10)];save();netWhere('game')}
 let LASTCFG=null;
 function ladderMenu(){const L=LADDER[S.side],i=Math.min(S.ladder,5),done=S.ladder>=6;
  openMenu({title:'THE LADDER',sub:'One on one, and the goalies. First to 3, win by 2.',rows:L.map((id,k)=>({t:(k+1)+'. '+CHX[id].n,r:k<S.ladder?'BEATEN':k===i&&!done?'NEXT':'',dis:k>i,rc:k<S.ladder?'#58d078':'#ffd94d',d:CHX[id].tag,why:'BEAT THE RUNG BELOW FIRST',on:()=>{closeAll();startGame({mode:'l1',tier:Math.min(3,(k/2)|0),lad:k})}})),sel:i})}
 /* ---------------- locker room, shop, board ---------------- */
-function lockerMenu(){openMenu({title:'LOCKER ROOM',sub:()=>(S.name||myCh().n)+' · '+ovrOf(myAttr())+' OVR · '+S.hc+' HC',rows:()=>{const a=myAttr();return ATTR.map(k=>{const l=S.up[k],c=upCost(l),mx=l>=10;
-   return{t:ATTRN[k]+' '+a[k]+(l?'  +'+l*3:''),d:perkText(k,l)+(mx?'':' Now +'+l*3+' of +30.'),r:mx?'MAXED':'+3 · '+c+' HC',dis:!mx&&S.hc<c,why:'NOT ENOUGH HC',rc:mx?'#8d84a8':'#58d078',on:()=>{if(mx){sfx('no');return}S.hc-=c;S.up[k]++;sfx('buy');save();{const i=PERKL.indexOf(S.up[k]);if(i>=0)toast(ATTRN[k]+' PERK: '+BADGE[PERKS[k][i]].n+' +1','#9ff5ff')}homeTrophies()}}}).concat([{sep:1},
+function lockerMenu(){openMenu({title:'LOCKER ROOM',sub:()=>(S.name||myCh().n)+' · '+ovrOf(myAttr())+' OVR · '+S.hc+' HC',rows:()=>{const a=myAttr(),mp=mpOn(),cp=mp&&mpCaps(S.mp),ba=mp&&mpAttr();return ATTR.map(k=>{const l=S.up[k],c=upCost(l),mx=l>=10;
+   return{t:ATTRN[k]+' '+a[k]+(mp?a[k]-ba[k]>0?'  GEAR +'+(a[k]-ba[k]):'':l?'  +'+l*3:''),d:perkText(k,l)+(mp?' '+ba[k]+' of a ceiling of '+cp[k]+'. Step '+l+' of 10.':mx?'':' Now +'+l*3+' of +30.'),r:mx?mp?'CEILING':'MAXED':mp?'STEP '+(l+1)+' · '+c+' HC':'+3 · '+c+' HC',dis:!mx&&S.hc<c,why:'NOT ENOUGH HC',rc:mx?'#8d84a8':'#58d078',on:()=>{if(mx){sfx('no');return}S.hc-=c;S.up[k]++;sfx('buy');save();{const i=PERKL.indexOf(S.up[k]);if(i>=0)toast(ATTRN[k]+' PERK: '+BADGE[PERKS[k][i]].n+' +1','#9ff5ff')}homeTrophies()}}}).concat([{sep:1},
+  {t:mpOn()?'MY SKATER':'BUILD YOUR SKATER',col:'#ffd94d',r:mpOn()?mpName(S.mp):'NEW',d:mpOn()?'Your build, your ceilings, and starting over.':'Height, weight, type, a signature, where you came from. HC, Respect and gear all stay.',on:()=>{closeMenu();mySkater()}},
   {t:'STICK',r:ITEM[S.stick].n,adj:1,on:d=>{const O=STICKS.filter(s=>S.owned.includes(s.id));S.stick=O[(O.findIndex(s=>s.id===S.stick)+d+O.length)%O.length].id;save();refreshMe()},d:buffTxt(ITEM[S.stick])},
   {t:'CELLYS AND EMOTES',col:'#f078a8',r:S.owned.filter(i=>i.startsWith('ce')).length+' + '+emoMine().length,d:'Every animation there is, with a look at each. Buy some, earn the rest.',on:movesOwnMenu},
   {t:'TITLE',col:'#e8e4f5',r:myTitle(),d:'The line under your name.',on:titlesMenu},
@@ -3930,12 +3935,12 @@ function matchDone(){const G=GM,y=G.P[G.me>=0&&G.me!==undefined?G.me:G.you];if(!
   if(cfg.lad!==undefined&&win){if(cfg.lad>=S.ladder){S.ladder=cfg.lad+1;hc+=100*(cfg.lad+1);L.push(['RUNG '+(cfg.lad+1)+' CLEARED','+'+100*(cfg.lad+1),'#58d078'])}lifeMax('ladderWins',S.ladder)}
   hc+=gradeLine(G,y,win,L);if(!G.net){hc+=homieUp(cfg,win,L);if(S.pers==='day1')for(const id of cfg.mates||[])if(CHX[id])S.hm[id]=(S.hm[id]|0)+1}if(!G.net&&!G.dr&&!G.so){S.wst=win?(S.wst|0)+1:0;if(S.pers==='stay'&&S.wst>=2)L.push(['WINNERS STAY · '+S.wst+' IN A ROW','+3 NEXT GAME','#ffd94d']);const e=edgeWear();if(e[0]>=50&&e[1]<50)L.push(['YOUR EDGES ARE DULL','SHARPEN AT THE PRO SHOP','#e84a5f'])}smartsEarn(st,win,L);rivalLine(G,y,win,L);if(cfg.pond&&CHX[cfg.pond]){S.pr=S.pr||{};const r=S.pr[cfg.pond]=S.pr[cfg.pond]||[0,0];r[win?0:1]++;if(win)life('pondW');L.push(['ON THE POND vs '+CHX[cfg.pond].n+': '+r[0]+'-'+r[1],win?'THEY\'LL BE BACK':'THEY\'RE TELLING EVERYONE',win?'#58d078':'#a8a0c0'])}life('games');if(win){life('wins');if(ts===0)life('shutouts');if(G.ruckus)life('ruckWins')}life('goals',st.g);life('ast',st.a);life('hits',st.h);life('stl',st.stl);life('supers',st.sup);life('onet',st.onet);life('pens',st.pen);life('scraps',st.fw|0);life('blk',st.blk|0);life('ppg',st.ppg|0);life('brkg',st.brkg|0);life('shg',st.shg|0);life('dirtyG',(st.rebg|0)+(st.tipg|0));if(st.blk>=3)L.push(['SHOTS BLOCKED '+st.blk,'THE SHINS WILL REMEMBER','#9ff5e8']);if(st.fw){const w=40*st.fw*(EV.scrap||1);hc+=w;L.push(['SCRAPS WON '+st.fw,'+'+w,'#58d078'])}if(cfg.cup!==undefined)hc+=cupResult(cfg,win,L);if(cfg.pc!==undefined)hc+=pcResult(cfg,win,G,L);lifeMax('bestG',st.g);if(G.net)life('online')}
  if(!G.dr&&!G.so&&!G.net){if(cribHas('cr_flag')&&hc>0){const w=Math.round(hc*.1);hc+=w;L.push(['THE FLAG ON YOUR ROOF','+'+w,'#58d078'])}if(cribHas('cr_records')&&rep>0){const w=Math.round(rep*.1);rep+=w;L.push(['THE RECORD PLAYER','+'+w+' RESPECT','#7de3ff'])}}
- {/* (win up there is out of reach from here, and there's a function called win that isn't) */const w=!!G.over&&G.over.win===y.team;hc+=starsEarn(G,st,w,L);duoLine(G,w,L);hc+=dropRoll(G,w,L)}const rep0=S.rep;S.hc+=hc;S.rep+=rep;L.push(['TOTAL','+'+hc+' HC · +'+rep+' RESPECT','#ffd94d']);
+ {/* (win up there is out of reach from here, and there's a function called win that isn't) */const w=!!G.over&&G.over.win===y.team;hc+=starsEarn(G,st,w,L);duoLine(G,w,L);{const c=crewEarn(G,w,L);hc+=c[0];rep+=c[1]}if(!G.net&&mpOrg().rep)rep=Math.round(rep*mpOrg().rep);hc+=dropRoll(G,w,L)}const rep0=S.rep;S.hc+=hc;S.rep+=rep;L.push(['TOTAL','+'+hc+' HC · +'+rep+' RESPECT','#ffd94d']);
  for(const a of checkAch())L.push([(a.id?'TROPHY: ':'')+a.n,'+'+a.hc+' HC','#58d078']);for(const c of checkDaily())L.push(['CONTRACT: '+c[0],'+'+c[3]+' HC','#58d078']);
  roadLine(rep0,L);const nr=rankOf(S.rep);if(nr>oldRank){L.push(['RANK UP: '+RANKS[nr][0],'','#7de3ff']);sfx('rank');S.seenRank=nr;const nt=TIERS.filter(t=>t.rank<=nr&&t.rank>oldRank);for(const t of nt)L.push(['NEW RINK: '+t.n,'','#7de3ff'])}
  const hasBox=!G.so&&!G.dr;if(hasBox)boxScore(G,L);save();netLeave();SCR='results';
- const again=LASTCFG&&!G.net&&LASTCFG.lad===undefined&&LASTCFG.cup===undefined&&LASTCFG.pc===undefined;
- openMenu({title,sub:md.n+' · '+T.n,back:null,rows:L.map(l=>({t:l[0],r:l[1],col:l[2],rc:l[2]})).concat([{sep:1}],G.cfg.duo?duoAgain():again?[{t:'RUN IT BACK',col:'#58d078',on:()=>{const o=Object.assign({},LASTCFG,{bet:0,boost:-1});closeAll();startGame(o)}}]:[],hasBox?[{t:'BOX SCORE',on:()=>infoMenu('BOX SCORE',BOX)}]:[],[{t:'BACK TO THE POND',on:()=>{closeAll();enterHub()}}]),sel:L.length+1,foot:null})}
+ const again=LASTCFG&&!G.net&&LASTCFG.crew===undefined&&LASTCFG.lad===undefined&&LASTCFG.cup===undefined&&LASTCFG.pc===undefined;
+ openMenu({title,sub:md.n+' · '+T.n,back:null,rows:L.map(l=>({t:l[0],r:l[1],col:l[2],rc:l[2]})).concat([{sep:1}],G.cfg.duo?duoAgain():again?[{t:'RUN IT BACK',col:'#58d078',on:()=>{const o=Object.assign({},LASTCFG,{bet:0,boost:-1});closeAll();startGame(o)}}]:[],hasBox?[{t:'BOX SCORE',on:()=>infoMenu('BOX SCORE',BOX)}]:[],cfg.crew!==undefined?[{t:'TAKE THE COAST',col:'#ffd94d',on:()=>{closeAll();enterHub();coastMenu()}}]:[],[{t:'BACK TO THE POND',on:()=>{closeAll();enterHub()}}]),sel:L.length+1,foot:null})}
 
 /* ---------------- title ---------------- */
 /* HOME: the Pond at night. The regulars are out skating, the fire is going, the booths are lit,
@@ -3992,7 +3997,7 @@ function homeHud(){const P=portrait,me=myCh(),rk=rankOf(S.rep),nx=RANKS[rk+1],e=
 function titleGo(){if(MENUS.length)return;sfx('ok');music('menu');if(hasSave())titleMenu();else{SCR='who';whoMenu(true)}}
 /* when the previewed animation last changed, so each one starts from the top */
 function showT(W){const k=JSON.stringify(W.anim);if(W.k!==k){W.k=k;W.t0=time}return W.t0}
-function drawShow3D(){useVenue('pond');const tr=tryRow()||SHOW&&SHOW.drip&&{slot:DRIPX[SHOW.drip].slot,id:SHOW.drip},id=SHOW?SHOW.id:tr?myCh().id:null;let old;if(tr){shoreSave();old=S.drip[tr.slot];S.drip[tr.slot]=tr.id}setCam([portrait?0:16,portrait?16:20,portrait?92:68],[portrait?0:16,portrait?3:10,0],.6);frameBegin();const sk=o=>{if(id&&CHX[id])drawSkater({id:'show',ch:skCh(CHX[id],S.stick),x:0,z:0,yaw:Math.sin(time*.8)*.7,...(SHOW&&SHOW.anim?{st:SHOW.anim.st,em:SHOW.anim.em,celly:SHOW.anim.celly,t:(time-(showT(SHOW)))%4.2}:{st:'stand',t:time}),spd:0},o)};drawRink({plain:true,cast:()=>sk({noshadow:1})});
+function drawShow3D(){useVenue('pond');const tr=tryRow()||SHOW&&SHOW.drip&&{slot:DRIPX[SHOW.drip].slot,id:SHOW.drip},id=SHOW?SHOW.id:tr?myCh().id:null;let old;if(tr){shoreSave();old=S.drip[tr.slot];S.drip[tr.slot]=tr.id}{const cd=MENUS.some(m=>m.card),z=portrait?(cd?165:92):(cd?98:68);setCam([portrait?0:16,portrait?16:20,z],[portrait?0:16,portrait?(cd?6:3):(cd?7:10),0],.6)};frameBegin();const sk=o=>{if(id&&CHX[id])drawSkater({id:'show',ch:skCh(CHX[id],S.stick),x:0,z:0,yaw:Math.sin(time*.8)*.7,...(SHOW&&SHOW.anim?{st:SHOW.anim.st,em:SHOW.anim.em,celly:SHOW.anim.celly,t:(time-(showT(SHOW)))%4.2}:{st:'stand',t:time}),spd:0},o)};drawRink({plain:true,cast:()=>sk({noshadow:1})});
  sk();frameEnd();if(tr)S.drip[tr.slot]=old}
 
 /* =====================================================================
@@ -5413,7 +5418,7 @@ const GOALIES=['thorn','elder','merv','pappy'];
 const DAYEV=[{n:'PAYDAY',d:'Every game pays 25% more HC.',hc:1.25},{n:'BIG CROWD',d:'Every game is worth 50% more Respect.',rep:1.5},{n:'RUCKUS NIGHT',d:'Ruckus pays double today.',ruck:2.667},
  {n:'BREAKAWAY DAY',d:'Shootout goals pay double.',so:2},{n:'BAD BLOOD',d:'Scraps pay triple, and start easier.',scrap:3},{n:'VERN IS HAVING A SALE',d:'Everything in the Pro Shop is 30% off.',shop:.7},{n:'OPEN CUP',d:'The Cup is free to enter today.',cup:1}];
 const dayEv=()=>DAYEV[hashS('ev'+dayKey())%DAYEV.length];
-const price=it=>Math.round(it.cost*(dayEv().shop||1));
+const price=it=>Math.round(it.cost*(dayEv().shop||1)*(mpOrg().shop||1));
 let HUBD=null; /* the door you went in by: you come back out of it */
 function estPay(mode,tier,diff){const T=TIERS[tier],D=DIFFS[diff],md=MODES[mode],e=dayEv(),k=D[2]*(md.pay||1)*(e.hc||1)*(md.ruckus&&e.ruck?e.ruck:1);return[Math.round(70*T.mult*k),Math.round(45*T.mult*(e.rep||1)*D[2])]}
 function setupMenu(mode){const md=MODES[mode],st={bet:0,boost:-1};if(S.diff===undefined)S.diff=1;
@@ -5732,7 +5737,7 @@ const BADGE={};BADGES.forEach(b=>BADGE[b.id]=b);
 const bl=(p,id)=>p&&p.bd?(p.bd[id]|0):0;
 function smartsInit(){if(!S.bd)S.bd={};if(!S.bp)S.bp={F:0,H:0,P:0,D:0};if(!S.bxp)S.bxp={F:0,H:0,P:0,D:0}}
 /* the XP a game is worth, from what you did in it */
-function smartsEarn(st,win,L){smartsInit();const w=win?1.25:1,x={F:Math.round((st.g*30+st.sog*5)*w),H:Math.round(((st.mv|0)*7+(st.mvg|0)*20)*w),P:Math.round((st.a*30+(st.ps|0)*3)*w),D:Math.round((st.h*12+st.stl*15)*w)};
+function smartsEarn(st,win,L){smartsInit();const w=(win?1.25:1)*(mpOrg().xp||1),x={F:Math.round((st.g*30+st.sog*5)*w),H:Math.round(((st.mv|0)*7+(st.mvg|0)*20)*w),P:Math.round((st.a*30+(st.ps|0)*3)*w),D:Math.round((st.h*12+st.stl*15)*w)};
  const parts=[];for(const c in x){if(!x[c])continue;S.bxp[c]+=x[c];parts.push(c+' +'+x[c]);let up=0;while(S.bxp[c]>=100){S.bxp[c]-=100;S.bp[c]++;up++}if(up)L.push(['+'+up+' '+BCAT[c][0]+' POINT'+(up>1?'S':''),'LOCKER ROOM',BCAT[c][1]])}
  if(parts.length)L.push(['RINK SMARTS',parts.join(' · '),'#a8a0c0'])}
 /* ---- replays ---- */
@@ -6212,6 +6217,158 @@ ACH.push({id:'m4',n:'FINDERS KEEPERS',d:'Get a rare drop.',k:'rares',t:1,hc:150}
 
 /* what your stick and skates do. Yours only: not the computer's, and not over the Link, where the host would be the only one to know */
 function plG(p,k){if(!p||p.human!=='local'||p.lp||!GM||GM.net)return 0;if(GM.plT!==S.stick+'|'+(S.gear&&S.gear.skate)){GM.plT=S.stick+'|'+(S.gear&&S.gear.skate);const a=STICKS.find(s=>s.id===S.stick),b=gearOn('skate');GM.plA=a&&a.pl;GM.plB=b&&b.pl}return GM.plA===k||GM.plB===k?1:0}
+
+/* ---------------- v0.81 your own skater, the way GOT NEXT and ON TWO do it ----------------
+   A TYPE says what you can become (a ceiling for each number), your size moves the ceilings, a SIGNATURE and where you come from push a couple of them,
+   and a few points are yours to place. HC buys each number up to its ceiling in ten steps. Gear still goes on top.
+   Skaters off the roster, and anyone built before v0.81, keep the old rules until they choose to rebuild.
+   S.mp = {t type, h inches, w -3..3, sig, org, pts} */
+const MPCAP=[[92,99,96,88,82,90],[96,90,99,92,78,92],[99,90,93,86,82,97],[86,95,82,86,99,99],[93,86,97,99,80,92],[92,91,90,90,92,92],[88,98,88,84,98,91],[92,86,86,86,99,98]];
+const MPTAG=['Certified from the blue line.','The puck is on a string. You are holding the string.','They get a good look at your number.','Everybody knows where you are on the ice. Everybody.','Everybody eats. You hold the menu.','No holes. No headlines. Wins.','The front of the net is your address.','Whatever is in the corner is yours.'];
+const MPH=[62,80],MPPTS=12,MPMAX=5;
+const ORGS=[{id:'hill',n:'LANTERN HILL',d:'Boots for goalposts, till it got too dark to see the boots.',perk:'+3 HANDS and +3 PASSING ceiling.',cap:{hnd:3,pas:3}},
+ {id:'bay',n:'MISTAKE BAY',d:'You learned to skate by being pushed.',perk:'+3 CHECKING and +3 SHOT ceiling.',cap:{chk:3,sht:3}},
+ {id:'crew',n:'THE VALVE WORKS',d:'Twelve-hour shifts, then hockey. Your lungs filed a complaint.',perk:'+4 STAMINA and +2 SPEED ceiling.',cap:{sta:4,spd:2}},
+ {id:'gas',n:'NIGHTS AT THE GAS-N-GO',d:'Vern still has you on the rota.',perk:'Shops charge you 10% less.',shop:.9},
+ {id:'walk',n:'WALK-ON',d:'Nobody picked you. You wrote that down.',perk:'+15% Respect from every game.',rep:1.15},
+ {id:'merv',n:"MERV'S PROJECT",d:'He saw something. He would not say what.',perk:'+15% RINK SMARTS from every game.',xp:1.15},
+ {id:'neph',n:"THE MAYOR'S NEPHEW",d:'Uncle Glenn put in a word. In writing.',perk:'Start with 400 extra HC. Everybody knows.',hc:400}];
+const ORGX={};for(const o of ORGS)ORGX[o.id]=o;
+const mpOn=()=>S.ch==='custom'&&!!S.mp&&!!S.mp.t0;
+const mpOrg=()=>mpOn()?ORGX[S.mp.org]||{}:{};
+const fmtH=h=>Math.floor(h/12)+"'"+h%12+'"',fmtW=(h,w)=>Math.round((h-60)*5.2+120+w*11)+' LB';
+function mpCaps(m){const c={},T=MPCAP[m.t]||MPCAP[5],hh=(m.h-72)/8,w=m.w/3,o=ORGX[m.org]||{},B={spd:-4*hh-4*w,sht:3*hh+w,hnd:-4*hh,pas:hh,chk:4*hh+5*w,sta:-2*w};
+ ATTR.forEach((k,i)=>{c[k]=clamp(Math.round(T[i]+B[k]+(o.cap&&o.cap[k]||0)+(m.sig===k?4:0)),60,99)});return c}
+function mpStart(m){const c=mpCaps(m),a={};for(const k of ATTR)a[k]=Math.min(c[k],Math.round(52+(c[k]-78)*.55)+(m.sig===k?3:0)+((m.pts&&m.pts[k])|0));return a}
+/* what you are right now, before gear */
+function mpAttr(){const m=S.mp,c=mpCaps(m),a=mpStart(m);for(const k of ATTR)a[k]=Math.round(a[k]+(c[k]-a[k])*Math.min(10,S.up[k]|0)/10);return a}
+const mpLeft=m=>MPPTS-ATTR.reduce((s,k)=>s+((m.pts&&m.pts[k])|0),0);
+/* certain picks together earn a name: type, then where from, then the signature. The closest match wins */
+const MPNAMES=[[0,'gas',null,'THE NIGHT SHIFT SNIPER'],[0,null,'sht','TOP CORNER, HAL'],[0,'crew',null,'THE PRESSURE GAUGE'],[1,'hill',null,'THE POND MAGICIAN'],[1,null,'hnd','THE PICKPOCKET'],[1,'bay',null,'THE PRETTY PROBLEM'],
+ [2,'crew',null,'THE EXPRESS VALVE'],[2,null,'spd','THE BLUR'],[2,'walk',null,'THE ONE YOU MISSED'],[3,'bay',null,'THE WELCOME COMMITTEE'],[3,null,'chk','THE WALL WITH LEGS'],[3,'neph',null,'DIPLOMATIC IMMUNITY'],
+ [4,'hill',null,'THE LAMPLIGHTER'],[4,null,'pas','THE WAITER'],[4,'merv',null,"BIG MERV'S BRAIN"],[5,'merv',null,'THE GOOD STUDENT'],[5,'walk',null,'THE ONE THEY KEPT'],[5,null,'sta','OPEN ALL HOURS'],
+ [6,'gas',null,'THE DELIVERY VAN'],[6,null,'sht','THE FRONT DOOR'],[6,'crew',null,'THE BOILER'],[7,'gas',null,'MINIMUM WAGE'],[7,null,'sta','THE SECOND SHIFT'],[7,'walk',null,'THE LAST ONE OUT'],
+ [null,'neph',null,'THE FAVOUR'],[null,'merv',null,'THE PROJECT'],[null,'walk',null,'THE LIST KEEPER']];
+const MPNT=['THE SHARPSHOOTER','THE STRING ON THE PUCK','THE HEAD START','THE BODYGUARD','THE MENU','THE HONEST DAY','THE BATTERING RAM','THE CORNER OFFICE'];
+function mpName(m){let b='',bs=0;for(const[t,o,s,n]of MPNAMES){if(t!==null&&t!==m.t||o&&o!==m.org||s&&s!==m.sig)continue;const v=(t!==null?4:0)+(o?2:0)+(s?1:0);if(v>bs){bs=v;b=n}}if(!b)b=MPNT[m.t]||MPNT[5];
+ return m.h<=65&&m.t>=6?'THE SMALL '+b.replace(/^THE /,''):m.h>=79&&m.t<3?'THE TALL '+b.replace(/^THE /,''):b}
+
+/* the card: six bars. The bright part is now, the faint part is how far it goes */
+function mpCard(m,now,x,y,w){const c=mpCaps(m),a=now||mpStart(m),h=20+ATTR.length*11;panel(x,y,w,h,'rgba(20,14,34,.93)','#7de3ff');fitText(mpName(m),x+6,y+4,1,w-12,'#ffd94d');
+ ATTR.forEach((k,i)=>{const yy=y+16+i*11,bx=x+56,bw=w-56-44;text(ATTRN[k],x+6,yy,1,m.sig===k?'#ffd94d':'#d8d4e6',null);r('#2a2040',bx,yy+1,bw,5);r('#46618a',bx,yy+1,Math.max(1,bw*(c[k]-40)/59),5);r('#7de3ff',bx,yy+1,Math.max(1,bw*(Math.min(a[k],c[k])-40)/59),5);
+  fitText(a[k]+' / '+c[k],x+w-5,yy,1,40,'#ffffff','right')});return h}
+const mpCardAt=(m,now)=>(x,y,W,H)=>{if(portrait)mpCard(m,now&&now(),Math.max(6,VW/2-120),8,Math.min(VW-12,240));else mpCard(m,now&&now(),8,VH-94,Math.min(210,VW-W-24))};
+
+/* ---- the builder: body, game, points ---- */
+function creator(){const re0=!!S.ch,m=S.mp&&S.mp.t0?JSON.parse(JSON.stringify(S.mp)):{t0:1,t:S.style|0,h:72,w:0,sig:STYLES[S.style|0][1],org:'hill',pts:{}},L=Object.assign(newLook(),S.look||{});let side=S.side;
+ if(!S.mp&&S.look)m.h=clamp(Math.round(60+(L.s%11)*2),MPH[0],MPH[1]);if(!S.mp&&S.look)m.w=clamp((L.w%7)-3,-3,3);
+ const re=()=>{L.s=(m.h-60)/2;L.w=m.w+3;buildCustom('me',L,S.name,side)},cyc=(k,n)=>d=>{L[k]=(L[k]+d+n)%n;re()},nm=k=>()=>String(L[k]+1);re();
+ const pers0=S.pers;const open=()=>{SHOW={id:'me',t:0}},quit=()=>{if(S.look)buildCustom('me',S.look,S.name,S.side);SHOW=null},keep=o=>openMenu(Object.assign({low:true,card:mpCardAt(m)},o));
+ const step1=()=>{open();keep({title:'1 OF 3 · THE BODY',sub:'What they see coming.',card:null,onClose:()=>{if(!step1.go)quit();step1.go=0},rows:()=>[
+  {t:'NAME',r:S.name||'ROOKIE',on:()=>askName(re)},{t:'SIDE',r:sideName(side),adj:1,on:()=>{side=side==='PL'?'MB':'PL';re()},d:'Who you skate for. The other side is who you play.'},
+  {t:'HEIGHT',r:fmtH(m.h),adj:1,on:d=>{m.h=clamp(m.h+(d||1),MPH[0],MPH[1]);re()},d:'Tall: shot, checking and reach. Short: speed and hands. It moves your ceilings.'},
+  {t:'WEIGHT',r:fmtW(m.h,m.w),adj:1,on:d=>{m.w=clamp(m.w+(d||1),-3,3);re()},d:'Heavy: harder to move, harder to miss. Light: quicker, and it lasts longer.'},
+  {t:'SKIN',r:nm('skin'),adj:1,on:cyc('skin',SKINS.length)},{t:'HAIR',r:HAIRS[L.hair].toUpperCase(),adj:1,on:cyc('hair',HAIRS.length)},{t:'HAIR COLOUR',r:nm('hc'),adj:1,on:cyc('hc',HAIRC.length)},
+  {t:'HAT',r:(HATS[L.hat]||'NONE').toUpperCase(),adj:1,on:cyc('hat',HATS.length)},{t:'HAT COLOUR',r:nm('hatc'),adj:1,on:cyc('hatc',COLS.length)},{t:'JERSEY',r:nm('top'),adj:1,on:cyc('top',COLS.length)},{t:'PANTS',r:nm('bot'),adj:1,on:cyc('bot',COLS.length)},
+  {t:'FACE',r:nm('face'),adj:1,on:cyc('face',MOUTHS.length*BROWS.length)},{t:'NEXT: THE GAME',col:'#58d078',on:step2}]})};
+ const step2=()=>keep({title:'2 OF 3 · THE GAME',sub:()=>mpName(m),rows:()=>{const o=ORGX[m.org];return[
+  {t:'TYPE',r:STYLES[m.t][0],adj:1,on:d=>{const was=STYLES[m.t][1];m.t=(m.t+(d||1)+STYLES.length)%STYLES.length;if(m.sig===was)m.sig=STYLES[m.t][1]},d:MPTAG[m.t]+' Sets your ceilings, how you skate and how you carry it.'},
+  {t:'SIGNATURE',r:ATTRN[m.sig],adj:1,on:d=>{m.sig=ATTR[(ATTR.indexOf(m.sig)+(d||1)+6)%6]},d:'The one thing they warn each other about. +4 ceiling, +3 from day one.'},
+  {t:'FROM',r:o.n,adj:1,on:d=>{m.org=ORGS[(ORGS.indexOf(o)+(d||1)+ORGS.length)%ORGS.length].id},d:o.d+' '+o.perk},
+  {t:'PERSONALITY',r:S.pers&&PERSNX[S.pers]?PERSNX[S.pers].n:'NONE',adj:1,on:d=>{const P=[null].concat(PERSN.map(q=>q.id));S.pers=P[(Math.max(0,P.indexOf(S.pers||null))+(d||1)+P.length)%P.length]},d:S.pers&&PERSNX[S.pers]?PERSNX[S.pers].d:'Just skate. You can change this any time in the locker room.'},
+  {t:'NEXT: YOUR POINTS',col:'#58d078',on:step3}]}});
+ const finish=()=>{const first=!re0,had=!!(S.mp&&S.mp.t0),was=S.mp&&S.mp.org;S.mp=m;S.style=m.t;S.side=side;S.look=L;S.ch='custom';if(!S.name)S.name='ROOKIE';if(m.org==='neph'&&!S.nephew){S.nephew=1;S.hc+=400;toast('UNCLE GLENN SENT 400 HC','#58d078')}re();save();step1.go=1;SHOW=null;closeAll();
+  if(first)firstStop();else{if(SCR==='hub')refreshMe();else enterHub()}toast('YOU ARE '+mpName(m),'#ffd94d');homeTrophies()};
+ const step3=()=>keep({title:'3 OF 3 · YOUR POINTS',sub:()=>{const n=mpLeft(m);return n?n+' LEFT TO PLACE · UP TO '+MPMAX+' ON ONE':'ALL PLACED. '+mpName(m)},rows:()=>ATTR.map(k=>({t:ATTRN[k],r:mpStart(m)[k]+(m.pts[k]?' (+'+m.pts[k]+')':''),adj:1,rc:m.pts[k]?'#58d078':undefined,d:MPWHAT[k],
+   on:d=>{const v=(m.pts[k]|0)+(d||1);if(v<0||v>MPMAX||d>=0&&!mpLeft(m)){sfx('no');return}m.pts[k]=v}})).concat([{sep:1},{t:'LACE UP',col:'#58d078',d:'HC in the locker room takes each one the rest of the way.',on:()=>{const n=mpLeft(m);if(n)confirmMenu(n+' POINT'+(n>1?'S':'')+' NOT PLACED','They are only on offer now.','GO WITHOUT THEM',finish);else finish()}}])});
+ step1()}
+const MPWHAT={spd:'Top speed, and how hard the first steps are.',sht:'How fast it leaves and how close to the corner it goes.',hnd:'Dekes, keeping the puck, and taking it off somebody.',pas:'How quick and how true your passes are.',chk:'Hits that land, and standing up to theirs.',sta:'How long the turbo lasts, and how soon it is back.'};
+
+/* the page about you */
+function mySkater(){if(!mpOn()){openMenu({title:'BUILD YOUR SKATER',sub:'The way GOT NEXT and ON TWO do it.',rows:[{t:'HEIGHT, WEIGHT, TYPE',r:'YOUR CEILINGS',d:'What you are decides how far each number can go.'},{t:'A SIGNATURE',r:'YOUR THING',d:'The one thing they warn each other about.'},{t:'WHERE YOU CAME FROM',r:'A PERK FOR LIFE',d:'Seven places. One perk each.'},{t:'TWELVE POINTS',r:'YOURS TO PLACE'},{sep:1},
+   {t:'BUILD MINE',col:'#58d078',d:S.ch==='custom'?'Your HC, Respect, gear and upgrade levels all stay.':'You stop being '+myCh().n+'. HC, Respect, gear and upgrade levels all stay.',on:()=>{closeMenu();creator()}}],sel:5});return}
+ const m=S.mp,o=ORGX[m.org]||ORGS[0],c=mpCaps(m);SHOW={id:'me',t:0};openMenu({title:S.name||'ROOKIE',low:true,onClose:()=>{SHOW=null},card:mpCardAt(m,mpAttr),sub:mpName(m)+' · '+fmtH(m.h)+' · '+fmtW(m.h,m.w),rows:()=>[
+  {t:STYLES[m.t][0],r:'TYPE',d:MPTAG[m.t]},{t:ATTRN[m.sig],r:'SIGNATURE',d:'+4 ceiling, +3 from day one.'},{t:o.n,r:'FROM',d:o.d+' '+o.perk},
+  {t:'OVERALL',r:ovrOf(myAttr())+' NOW · '+ovrOf(c)+' BEFORE GEAR AT BEST',d:'Upgrades take you to your ceilings. Gear, skates and sticks go on top.'},{sep:1},
+  {t:'UPGRADES AND GEAR',col:'#58d078',on:()=>{closeMenu();lockerMenu()}},
+  {t:'REBUILD',col:'#ff8a3a',r:S.rebuilt?'500 HC':'FIRST ONE FREE',dis:!!S.rebuilt&&S.hc<500,why:'NOT ENOUGH HC',d:'New body, new type, new points. Everything you bought and earned stays with you.',on:()=>confirmMenu('REBUILD?','You keep HC, Respect, gear and upgrade levels.',S.rebuilt?'PAY 500 HC':'DO IT',()=>{if(S.rebuilt)S.hc-=500;S.rebuilt=1;save();closeAll();creator()})}]})}
+
+/* ================= TAKE THE COAST =================
+   ON TWO's Run the City, on ice. Seven crews hold the rinks. Beat one at home and it is yours: your flag goes up, and you learn their captain's trick.
+   Once a day one of them comes back for it. */
+const CTRICK=[
+ {id:'zoom',who:'louie',n:'ZOOMIES',d:'Carrying it with ice in front of you: two seconds of legs nobody has.',c:(p,X)=>X.has&&X.gap>38,go:p=>{p.fx.turbo=2}},
+ {id:'fill',who:'vern',n:'FILL HER UP',d:'Legs nearly gone: the tank is full again.',c:p=>p.stam<30,go:p=>{p.stam=100;p.fat=Math.max(0,(p.fat||0)-.4);p.lock=false}},
+ {id:'drain',who:'brick',n:'THE BIG WRENCH',d:'Closing on the carrier: three seconds twice the size.',c:(p,X)=>X.foe&&X.fd<62&&X.fd>18,go:p=>{p.fx.giant=3}},
+ {id:'light',who:'volt',n:'GOOD LIGHTING',d:'Somebody coming at you with the puck on your stick: he gets the ring light in the eyes.',c:(p,X)=>X.has&&X.near&&X.nd<26&&X.nd>9,go:(p,X)=>{X.near.fx.frozen=Math.max(X.near.fx.frozen||0,.9)}},
+ {id:'measure',who:'glenn',n:'A TEMPORARY MEASURE',d:'They carry it into your end: everything slows down for them. Temporarily.',c:(p,X)=>X.foe&&X.foe.x*tdir(p.team)<-BLX,go:(p,X)=>{X.foe.fx.frozen=Math.max(X.foe.fx.frozen||0,1)}},
+ {id:'blow',who:'kael',n:'PRESSURE RELEASE',d:'In range with the puck: the next one comes off the stick like a valve letting go.',c:(p,X)=>X.has&&X.net<96&&X.net>26,go:p=>{p.fx.cannon=3}},
+ {id:'told',who:'mort',n:'THE ICE BRINGS IT',d:'Loose puck nearby: the ice slides it over to you.',c:(p,X)=>X.loose&&X.pd<75&&X.pd>16,go:p=>{const k=GM.puck,dx=p.x-k.x,dz=p.z-k.z,l=hyp(dx,dz)||1,v=Math.max(95,l*2);k.vx=dx/l*v;k.vz=dz/l*v;k.vy=0;k.hot=false;k.noPick=null}}];
+const CTX={};for(const t of CTRICK)CTX[t.id]=t;
+const CREWS=[
+ {n:'THE REGULARS',cap:'louie',f:['erin','zeke'],tier:'pond',ovr:-8,ai:.44,hc:200,rep:60,tr:'zoom',c:'#58d078',d:'Out here every night. Nobody asked them to be.',a:['WOOF.','(HE HAS BROUGHT THE PUCK TO CENTRE ICE.)','(HE WOULD LIKE IT BACK AFTER.)'],w:['WOOF?','(HE GIVES YOU THE PUCK. IT IS A LOT, FROM HIM.)']},
+ {n:'TWO STARS',cap:'vern',f:['trish','hank'],tier:'lot',ovr:-3,ai:.58,hc:350,rep:90,tr:'fill',c:'#c83030',d:'Two stars is the rating. They are proud of both.',a:['THIS LOT IS MINE.','I FLOODED IT. ON PURPOSE.','CUSTOMERS SKATE AROUND THE BACK.'],w:['FINE. YOU CAN HAVE THE LOT.','PUMP THREE STILL STICKS.']},
+ {n:'DRAIN DADDIES',cap:'brick',f:['gary','beef'],tier:'lot',ovr:1,ai:.68,hc:500,rep:120,tr:'drain',c:'#3a78c8',d:'Three of them and one van. All gas, bro.',a:['ALL GAS, BRO.','YOU KNOW WHAT IS UNDER THIS ICE? PIPES.','OUR PIPES.'],w:['BRO.','I HAD MONEY ON THAT, BRO.']},
+ {n:'THE CONTENT HOUSE',cap:'volt',f:['nexx','kyron'],tier:'cage',ovr:5,ai:.8,hc:700,rep:160,tr:'light',c:'#ff4f8b',d:'They filmed the last crew that came in. It did numbers.',a:['OK WE ARE ROLLING.','WALK IN AGAIN BUT SCARED.','PERFECT. LINK IN BIO.'],w:['CUT. CUT.','WE ARE NOT POSTING THAT.']},
+ {n:'THE ADMINISTRATION',cap:'glenn',f:['todd','edric'],tier:'dome',ovr:4,ai:.86,hc:950,rep:220,tr:'measure',c:'#8a78d8',d:'The Mayor, his guard and his clerk. The paperwork alone.',a:['THE DOME IS TEMPORARY.','MY HOLDING IT IS NOT.','EDRIC, WRITE THAT DOWN.'],w:['THIS RESULT IS TEMPORARY.','EDRIC. DO NOT WRITE THAT DOWN.']},
+ {n:'CREW THREE',cap:'kael',f:['bottie','cache'],tier:'valve',ovr:11,ai:.96,hc:1300,rep:300,tr:'blow',c:'#ff7a20',d:'They work down here. You are on their lunch break.',a:['KEEP CLEAR OF THE VENTS.','OR DO NOT. I AM NOT YOUR FOREMAN.','TWENTY MINUTES. THEN WE ARE BACK ON.'],w:['...BALANCED.','WE NEVER HAD A CREW FOUR. THERE IS A LOCKER FREE.']},
+ {n:'THE LONG MEMORY',cap:'mort',f:['oracle','byron'],tier:'first',ovr:16,ai:1.04,hc:2000,rep:450,tr:'told',c:'#58f0b0',d:'Two oracles and forty feet of opinions, on the oldest ice there is.',a:['I KNEW YOU WOULD COME.','I KNEW WHICH SKATE FIRST.','I HAVE NOT LOOKED AT THE END. DAVID HAS.'],w:['AH. SO THAT IS WHY HE WOULD NOT TELL ME.','IT IS YOUR ICE. IT SAYS SO.']}];
+function coastS(){if(!S.coast||typeof S.coast!=='object')S.coast={h:[],mv:[],eq:null,ch:null};const C=S.coast;if(!Array.isArray(C.h))C.h=[];if(!Array.isArray(C.mv))C.mv=[];return C}
+const coastN=()=>CREWS.filter((c,i)=>coastS().h[i]).length,coastNext=()=>{const h=coastS().h,b=coastS().b|0;for(let i=0;i<CREWS.length;i++)if(!h[i]&&i<=b)return i;return-1};
+/* who wants theirs back today. b is how far down the coast you've ever got */
+function coastBack(){const C=coastS(),k=dayKey();if(C.ch&&C.ch.k===k)return C.ch;const H=CREWS.map((c,i)=>i).filter(i=>C.h[i]);if(!H.length)return null;if((C.last||0)===k)return null;C.ch={k,i:H[hashS('cb'+k)%H.length],done:0};return C.ch}
+const crewMen=q=>{const me=myCh().id,sw=[q.cap].concat(q.f);if(!sw.includes(me))return sw;const sub=['marcus','june','ranger','corbin'].find(i=>!sw.includes(i)&&i!==me);return sw.map(i=>i===me?sub:i)};
+function coastPlay(i,back){const q=CREWS[i],M=crewMen(q),cap=CHX[M[0]],tier=TIERS.findIndex(t=>t.id===q.tier);
+ const go=()=>{const list=ROSTER().filter(c=>c.id!==myCh().id&&!M.includes(c.id)&&!GOALIES.includes(c.id)).sort((a,b)=>hmLv(b.id)-hmLv(a.id)||ovrOf(chAttr(b))-ovrOf(chAttr(a))).map(c=>c.id);
+  pickMenu({title:'WHO IS WITH YOU?',sub:q.n+' · '+TIERS[tier].n,list,count:2,go:'LET\'S GO',on:ids=>{closeAll();startGame({mode:'s3',tier,mates:ids,foes:M.slice(1),cap:M[0],bet:0,boost:-1,diff:1,crew:i,back:back?1:0})}})};
+ openMenu({title:cap.n,sub:q.n+' · HOLD '+TIERS[tier].n,rows:q.a.map(s=>({t:s[0]==='('?s:'"'+s+'"',col:'#ffffff'})).concat([{sep:1},{t:back?'COME AND GET IT':'TAKE IT OFF THEM',col:'#58d078',d:(back?'Hold it and it pays half as much again. Lose and their flag goes back up.':'First to 5, win by 2. Win and the rink is yours.')+' '+cap.n+' has '+CTX[q.tr].n+'.',on:go},{t:'NOT YET',on:closeMenu}]),sel:q.a.length+1})}
+function coastMenu(){const C=coastS();openMenu({title:'TAKE THE COAST',sub:()=>coastN()+' OF '+CREWS.length+' RINKS ARE YOURS',rows:()=>{const nx=coastNext(),bk=coastBack(),R=[];
+  if(bk&&!bk.done&&C.h[bk.i])R.push({t:CREWS[bk.i].n+' WANT IT BACK',col:'#ff8a3a',r:'TODAY',d:'Hold it and it pays half as much again. Leave it and nothing happens. They will talk, though.',on:()=>coastPlay(bk.i,1)},{sep:1});
+  CREWS.forEach((q,i)=>{const h=C.h[i],op=i===nx||i<=(C.b|0);R.push({t:(i+1)+'. '+q.n,col:h?'#58d078':i===nx?'#ffd94d':op?undefined:'#6a6280',r:h?'YOURS':op?q.hc+' HC':'NOT YET',rc:h?'#58d078':op?'#ffd94d':'#6a6280',dis:!op&&!h,why:'BEAT THE CREW BEFORE THEM',d:q.d+' '+CHX[q.cap].n+(h?' lost it to you.':' holds '+TIERS.find(t=>t.id===q.tier).n+'.'),on:()=>h?toast('IT\'S ALREADY YOURS','#58d078'):coastPlay(i,0)})});
+  R.push({sep:1},{t:'TRICK',col:'#9ff5ff',r:C.eq&&CTX[C.eq]?CTX[C.eq].n:C.mv.length?'NONE':'BEAT A CREW',adj:C.mv.length?1:0,on:d=>{if(!C.mv.length)return;const L=[null].concat(C.mv);C.eq=L[(Math.max(0,L.indexOf(C.eq))+(d||1)+L.length)%L.length];save()},d:C.eq&&CTX[C.eq]?CTX[C.eq].d+' Goes off by itself, about twice a minute at most.':'Take a rink and you learn what its captain does. One at a time. It goes off by itself when the moment comes.'});return R},sel:0})}
+/* after the game */
+function crewEarn(G,win,L){const i=G.cfg.crew;if(i===undefined||G.net)return[0,0];const q=CREWS[i],C=coastS(),k=dayKey();
+ if(G.cfg.back){C.last=k;if(C.ch)C.ch.done=1;if(win){life('coastD');const h=Math.round(q.hc*.5);L.push([q.n+' GO HOME','+'+h+' HC','#58d078']);return[h,Math.round(q.rep*.5)]}C.h[i]=0;L.push([q.n+' HAVE '+TIERS.find(t=>t.id===q.tier).n+' BACK','','#e84a5f']);return[0,0]}
+ if(!win){L.push([q.n+' STILL HOLD IT','THEY WILL WAIT','#a8a0c0']);return[0,0]}
+ const first=!C.mv.includes(q.tr);C.h[i]=1;C.b=Math.max(C.b|0,i+1);C.last=k;lifeMax('coast',coastN());L.push([TIERS.find(t=>t.id===q.tier).n+' IS YOURS',first?'+'+q.hc+' HC · +'+q.rep+' RESPECT':'','#ffd94d']);for(const s of q.w)L.push([CHX[crewMen(q)[0]].n+(s[0]==='('?' '+s:': "'+s+'"'),'','#c8c0e0']);
+ if(first){C.mv.push(q.tr);if(!C.eq)C.eq=q.tr;L.push(['LEARNED '+CTX[q.tr].n,C.eq===q.tr?'IT\'S ON':'TAKE THE COAST','#9ff5ff']);return[q.hc,q.rep]}return[Math.round(q.hc*.25),Math.round(q.rep*.25)]}
+/* the tricks go off by themselves: a captain's about every quarter of a minute, yours half as often */
+function crewStep(dt){const G=GM;if(G.net||G.phase!=='live'||G.fight||G.so||G.dr||G.cfg.mode==='hub'||G.cfg.mode==='fs')return;G.crT=(G.crT||0)-dt;if(G.crT>0)return;G.crT=.2;
+ const pk=G.puck,run=(p,T,cd)=>{if(!p||!T||p.box>0||p.st!=='skate'||p.goalie||G.t<(p.crCd===undefined?7:p.crCd))return;const d=tdir(p.team),own=pk.own,has=own===p,foe=own&&!own.goalie&&own.team!==p.team?own:null;let near=null,nd=1e9,gap=1e9;for(const q of G.P){if(q.team===p.team||q.box>0||q.goalie)continue;const l=dist(p,q);if(l<nd){nd=l;near=q}if((q.x-p.x)*d>0)gap=Math.min(gap,l)}
+  const X={has,foe,fd:foe?dist(p,foe):1e9,near,nd,gap,net:hyp(d*GX-p.x,p.z),loose:!own&&!pk.gown&&!pk.hot&&pk.y<3,pd:hyp(pk.x-p.x,pk.z-p.z)};if(!T.c(p,X)||Math.random()>.3)return;p.crCd=G.t+cd;T.go(p,X);life('tricks',p.human==='local'?1:0);pop(T.n,p.x,20,p.z,p.human==='local'?'#9ff5ff':'#ff8a3a');fxs('super')};
+ if(G.cfg.crew!==undefined){const q=CREWS[G.cfg.crew];run(G.P.find(p=>p.team!==G.P[G.you].team&&p.ch.id===crewMen(q)[0]),CTX[q.tr],15)}
+ const C=S.coast;if(C&&C.eq&&!couchOn())run(G.P[G.you],CTX[C.eq],30)}
+/* flags: yours over a rink you hold, all seven along the far side of the Pond */
+function flagAt(x,z,c,h,on){mPush();mT(x,h/2,z);mS(.7,h,.7);draw(MESH.cube,{c:[.45,.4,.42]});mPop();const w=on?Math.sin(time*3+x*.2)*.22:0;for(let i=0;i<4;i++){mPush();mT(x+1.6+i*2.9,h-3.2+(on?Math.sin(time*4-i*.9+x)*.35*i*.5:-i*.5),z+w*i*2);mS(3,5.4-i*.5,.35);draw(MESH.cube,{c:on?c:[.24,.23,.3],unlit:!!on});mPop()}}
+function coastFlags(hub){const C=S.coast;if(!C||!C.h)return;const my=hex(sideCol(S.side));if(hub){if(!C.h.some(Boolean))return;CREWS.forEach((q,i)=>flagAt(-96+i*31,-RZ-13,C.h[i]?my:hex(q.c),24,!!C.h[i]));return}
+ const i=CREWS.findIndex((q,j)=>C.h[j]&&GM.tier&&q.tier===GM.tier.id);if(i<0)return;for(const s of[-1,1])flagAt(s*(RX-40),-RZ-9,my,26,1)}
+TITLES.push({id:'cst1',n:'HAS A RINK',how:'Take one rink on the Coast.',ok:()=>coastS().mv.length>=1},{id:'cst7',n:'HOLDS THE COAST',how:'All seven at once.',ok:()=>lifeN('coast')>=7});
+ACH.push({id:'q1',n:'THIS IS OURS NOW',d:'Take a rink off a crew.',k:'coast',t:1,hc:200},{id:'q2',n:'HALF THE COAST',d:'Hold four rinks at once.',k:'coast',t:4,hc:600},{id:'q3',n:'THE WHOLE COAST',d:'Hold all seven at once.',k:'coast',t:7,hc:3000},{id:'q4',n:'STILL OURS',d:'Send five crews home when they come back for it.',k:'coastD',t:5,hc:500});
+COLL.push(['RINKS TAKEN',()=>coastS().mv.length,()=>CREWS.length]);
+
+/* ================= MESSAGES =================
+   The cast text you when something happens. Each once. Some come with something */
+const MSGS=[
+ {id:'g1',who:'mama',ok:()=>lifeN('games')>=1,s:'SAW YOU PLAYED. DID YOU EAT. THERE IS SOUP. THERE IS ALWAYS SOUP.',hc:30},
+ {id:'w1',who:'will',ok:()=>lifeN('wins')>=1,s:'First win. Logged it. Also the scoreboard was off by one for an hour. That was me. Fixed.'},
+ {id:'gl10',who:'june',ok:()=>lifeN('goals')>=10,s:'TEN GOALS. I KEEP COUNT. I KEEP COUNT OF EVERYTHING.'},
+ {id:'cst1',who:'zeke',ok:()=>coastS().mv.includes('zoom'),s:'you beat LOUIE?? ok. new feature idea. what if we had you on our side'},
+ {id:'cst2',who:'vern',ok:()=>coastS().mv.includes('fill'),s:'YOU STILL OWE FOR THE AIR. FIFTY CENTS. I DO NOT FORGET.'},
+ {id:'cst3',who:'marcus',ok:()=>coastS().mv.includes('drain'),s:'YOU BEAT BRICK. I AM BUYING. DEREK IS BUYING. SOMEBODY IS BUYING.',hc:150},
+ {id:'cst4',who:'nexx',ok:()=>coastS().mv.includes('light'),s:'ok so the video of you beating us is our most watched video. this is so awkward'},
+ {id:'cst5',who:'todd',ok:()=>coastS().mv.includes('measure'),s:'Mayor says I have to give you a ticket for something. I looked. There is nothing. Here is a blank one.'},
+ {id:'cst6',who:'edric',ok:()=>coastS().mv.includes('blow'),s:'Regarding Mr. Brennick. I have read the report. He used the word "balanced". I thought you should know what that means, from him.',hc:300},
+ {id:'cst7',who:'elder',ok:()=>coastS().mv.includes('told'),s:'I SAW THE FLAGS FROM THE HILL. ALL THE WAY DOWN. IT LOOKED LIKE THE FIRST NIGHT.',hc:1000},
+ {id:'rk2',who:'trish',ok:()=>rankOf(S.rep)>=2,s:'HEARD YOUR NAME AT 4 IN THE MORNING. SO EVERYBODY KNOWS IT.'},
+ {id:'rk4',who:'glenn',ok:()=>rankOf(S.rep)>=4,s:'CONGRATULATIONS FROM THE OFFICE OF THE MAYOR. PLEASE STOP SCORING ON THE MAYOR.'},
+ {id:'rk6',who:'corbin',ok:()=>rankOf(S.rep)>=6,s:'legend. can i get a. actually no. just. legend.',hc:250},
+ {id:'hat',who:'ruby',ok:()=>lifeN('bestG')>=3,s:'THREE! RUBY SAYS THREE. THE OTHER RUBY ALSO SAYS THREE.'},
+ {id:'fgt',who:'gasguy',ok:()=>lifeN('scraps')>=3,s:'THREE SCRAPS. AND THEY CUT ME FROM THE FIGHTING ONE.'},
+ {id:'bld',who:'merv',ok:()=>!!(S.mp&&S.mp.org==='merv'),s:'SMALL ONE. I SAID NOTHING TO ANYBODY. BUT I TOLD THEM.',hc:50}];
+function msgS(){if(!Array.isArray(S.msg))S.msg=[];return S.msg}
+function msgCheck(){const M=msgS(),n0=M.length;let who=null;for(const q of MSGS)if(!M.some(e=>e[0]===q.id)&&q.ok()){M.push([q.id,0]);who=q.who;if(M.length-n0>=2)break}if(M.length>n0){save();toast('TEXT FROM '+CHX[who].n+(M.length-n0>1?' AND '+(M.length-n0-1)+' MORE':''),'#9ff5ff')}}
+const msgNew=()=>msgS().filter(e=>!e[1]).length;
+function msgMenu(){openMenu({title:'MESSAGES',sub:()=>msgS().length?msgNew()+' NEW':'NOBODY HAS YOUR NUMBER YET',rows:()=>msgS().length?msgS().slice().reverse().map(e=>{const q=MSGS.find(m=>m.id===e[0]);return q?{t:CHX[q.who].n,col:e[1]?undefined:'#ffd94d',r:e[1]?'':'NEW',d:e[1]?q.s:'Press to read it.',on:()=>{if(!e[1]&&q.hc){S.hc+=q.hc;toast('+'+q.hc+' HC','#58d078')}e[1]=1;save();infoMenu(CHX[q.who].n,wrapPx(q.s,Math.min(VW-12,330)-34,2).map(s=>[s,'','#ffffff']).concat(q.hc?[['','+'+q.hc+' HC','#58d078']]:[]))}}:{sep:1}}):[{t:'PLAY A GAME',d:'They will hear about it.',on:closeMenu}]})}
 
 /* =====================================================================
    FIVE HOLE — the Link: who else is on the pond, invites, and a game

@@ -197,14 +197,14 @@ function skatePhys(p,I,mv,dt){let vx=p.vx,vz=p.vz,sp=hyp(vx,vz);const m=Math.min
  if(p.hst>0){p.hst-=dt;const d=Math.min(sp,(205+p.attr.spd*1.1)*(1+.45*plG(p,'brakes'))*dt);if(sp>0){vx*=(sp-d)/sp;vz*=(sp-d)/sp}sp-=d;
   if(sp<10||p.hst<=0){p.hst=0;if(m>.3){const k=Math.max(sp,24+p.attr.spd*.14+12*plG(p,'brakes'));vx=I.mx/m*k;vz=I.mz/m*k;p.pushT=GM.t}}
   p.vx=vx;p.vz=vz;return}
- if(m>.05){const ux=I.mx/m,uz=I.mz/m,ts=mv*m;
+ if(m>.05){const ux=I.mx/m,uz=I.mz/m,ts=mv*m*(1+.06*(p.xo||0));
   if(sp<6){vx=ux*sp;vz=uz*sp}
   else{const a=wrapA(Math.atan2(ux,uz)-Math.atan2(vx,vz));
    if(Math.abs(a)>1.95&&sp>34&&m>.5&&p.st==='skate'&&!p.lax){p.hst=.6;p.hsS=a>0?1:-1;p.hsT=GM.t;fxs2('stop');return}
    /* slower, a short stop: a quick snow-plough and back the other way */
    if(Math.abs(a)>2.3&&sp>16&&m>.5&&p.st==='skate'&&!p.lax){p.hst=.3;p.hsS=a>0?1:-1;p.hsT=GM.t;return}
    const L=legK(p),tr=(1.8+150/(sp+20)+(1-m)*2)*L.t*(I.turbo&&sp>50?.82:1),r=clamp(a,-tr*dt,tr*dt),c=Math.cos(r),sn=Math.sin(r),nx=vx*c+vz*sn,nz=vz*c-vx*sn;
-   vx=nx;vz=nz;sp*=1-Math.min(.5,Math.abs(r)*.22);p.carve=r/dt;const al=Math.cos(a-r);
+   vx=nx;vz=nz;/* v0.81 crossovers: hold a turn at speed with your feet going and you come out of it quicker than you went in. Coast round it and you don't */p.xo=clamp((p.xo||0)+(sp>40&&m>.7&&Math.abs(r)>dt*.75&&p.st==='skate'?dt*1.5:-dt*.9),0,1);sp*=1-Math.min(.5,Math.abs(r)*(.22-.15*p.xo));p.carve=r/dt;const al=Math.cos(a-r);
    if(sp<ts)sp+=(ts-sp)*Math.min(1,3.4*L.a*dt*(sp<ts*.5?1.6+p.attr.spd*.007:1))*clamp(al,.15,1);else sp-=(sp-ts)*Math.min(1,(m<.5?3.4:1.4)*dt);
    const l=hyp(vx,vz)||1;vx=vx/l*sp;vz=vz/l*sp}
   if(sp<6){const k=Math.min(ts,sp+(ts-sp)*Math.min(1,5*dt)+(70+p.attr.spd*.6)*dt);vx=ux*k;vz=uz*k}}
@@ -684,7 +684,7 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.hs>0){G.hs-=dt;if(G.shake>0)G.s
  if(G.phase==='fight'){stepFight(dt);return}
  halfStep();
  if(G.fq&&G.phase==='live'&&G.t>=G.fq.t)startFight();if(G.phase==='fight')return;
- lineStep();ventStep(dt);
+ lineStep();ventStep(dt);crewStep(dt);
  if(G.ps&&G.phase==='live')psStep(dt);
  for(const p of G.P){if(G.ps&&p!==G.ps.p&&!p.goalie){p.vx*=.8;p.vz*=.8}else if(p.human===null)aiStep(p,dt);else if(p.human==='local'){if(p.lp)couchInput(p);else localInput(p)}else netInput(p);insStep(p,dt);persJuice(p);if(G.phase!=='live'&&p.st==='wind'){p.st='skate';p.chg=0}stepSkater(p,dt);const I=p.in;I.cut=0;I.dkDir=0;I.dkName=null;I.qc=0;I.a=I.sp=I.sup=I.bDown=I.bUp=I.wrist=I.fake=I.slap=I.roll=false;I.dkDir=0;I.ckx=I.ckz=0;I.mv=0;I.mvSide=0;I.reach=0;I.sauce=false;I.roll=false}
  /* bodies shove each other along */
@@ -744,7 +744,8 @@ function camStep(dt){if(GM.phase==='replay'){rpCam(dt);return}const G=GM,C=G.cam
   const es=Math.max(rear-back,-RX-22);
   ex=es*d;ez=fz*.62;ey=up+clamp((GX-fs)*.035,0,9)+(es-(rear-back))*.45;
   lx=(Math.max(fs,rear)+AH)*d;lz=fz*.5;ly=LY;
-  fov-=(G.slow>0?.12:0)+C.drv*.05}
+  {/* v0.81 the faster you go the more of the rink you see, and it lets go of you slowly */const k=me?ss(66,98,hyp(me.vx,me.vz)):0;C.spk=(C.spk||0)+(k-(C.spk||0))*(1-Math.exp(-(k>(C.spk||0)?3.2:1.8)*dt))}
+  fov+=.075*C.spk;fov-=(G.slow>0?.12:0)+C.drv*.03}
  if(!C.init){C.init=1;C.ex=ex;C.ey=ey;C.ez=ez;C.lx=lx;C.ly=ly;C.lz=lz;C.fov=fov}
  C.ex+=(ex-C.ex)*ke;C.ey+=(ey-C.ey)*ke;C.ez+=(ez-C.ez)*ke;C.lx+=(lx-C.lx)*kl;C.ly+=(ly-C.ly)*kl;C.lz+=(lz-C.lz)*kl;C.fov+=(fov-C.fov)*(1-Math.exp(-9*dt));
  /* a goal: push in on whoever scored it, from where the camera already is */
@@ -813,11 +814,20 @@ const MTR=[];
 function mvTrail(){const pk=GM.puck,p=pk.own;if(!p||ADT<=0){if(!p)MTR.length=0;else mvTrDraw(p);return}const go=p.st!=='skate'?!!MSH[p.st]:Math.abs((p.co?p.co[1]:0)-(p.coL||0))/ADT>42;p.coL=p.co?p.co[1]:0;
  if(go)MTR.push([pk.x-p.x,pk.y+.5,pk.z-p.z]);else if(MTR.length)MTR.shift();if(MTR.length>9)MTR.shift();mvTrDraw(p)}
 function mvTrDraw(p){for(let i=1;i<MTR.length;i++){const a=MTR[i-1],b=MTR[i],k=i/MTR.length,q=k*.42,q0=(i-1)/MTR.length*.42,c=[.75*q,.92*q,q],c0=[.75*q0,.92*q0,q0];ribbon([p.x+a[0],a[1]+1.1*k,p.z+a[2]],[p.x+a[0],a[1]-.3,p.z+a[2]],[p.x+b[0],b[1]-.3,p.z+b[2]],[p.x+b[0],b[1]+1.1*k,p.z+b[2]],c0,c0,c,c)}}
+/* v0.81 air going by: thin streaks that stand still while you go past them. Only at full tilt, only for you */
+const WIND=[];
+function windFx(y){const dt=ADT;if(dt>0){const sp=hyp(y.vx,y.vz),k=GM.phase==='live'&&y.st!=='down'&&GM.cfg.mode!=='hub'?ss(76,102,sp):0;if(k>0&&WIND.length<16&&Math.random()<k*dt*34){const ux=y.vx/sp,uz=y.vz/sp,s=(Math.random()<.5?-1:1)*rnd(8,34),a=rnd(14,46);WIND.push({x:y.x+ux*a+uz*s,z:y.z+uz*a-ux*s,y:rnd(.6,Math.random()<.6?2.5:15),ux,uz,l:rnd(9,20)*(.6+.4*k),t:0,d:.42,k})}
+  for(let i=WIND.length-1;i>=0;i--){WIND[i].t+=dt;if(WIND[i].t>WIND[i].d)WIND.splice(i,1)}}
+ for(const q of WIND){const a=Math.sin(q.t/q.d*3.14)*.17*q.k,c=[a*.85,a*.95,a],o=[0,0,0],h=.16;ribbon([q.x-q.ux*q.l,q.y+h,q.z-q.uz*q.l],[q.x-q.ux*q.l,q.y-h,q.z-q.uz*q.l],[q.x,q.y-h,q.z],[q.x,q.y+h,q.z],o,o,c,c)}}
+/* v0.81 the toe digs in at the end of a hard push: a flick of snow off that skate, more of it on a start or at full turbo */
+function strideSnow(p,v,sp){const n=Math.floor((v.ph-1.35)/3.14159);if(n===v.sn)return;const first=v.sn===undefined;v.sn=n;if(first||p.st!=='skate'||p.hst>0||!p.in||sp<9)return;const m=hyp(p.in.mx,p.in.mz),st=sp<48&&m>.6,tb=p.in.turbo&&p.tbK>.3;if(m<.3||!st&&!tb||SPRAY.length>110)return;
+ const s=n%2?1:-1,f=fwd(p),x=p.x+f[1]*s*4-f[0]*3,z=p.z-f[0]*s*4-f[1]*3,N=st?6:3;for(let i=0;i<N;i++){const pw=i%3===0;SPRAY.push({x:x+rnd(-1,1),y:.5,z:z+rnd(-1,1),vx:f[1]*s*rnd(6,18)-f[0]*rnd(8,30),vy:rnd(pw?4:9,pw?9:19),vz:-f[0]*s*rnd(6,18)-f[1]*rnd(8,30),t:0,d:rnd(.25,pw?.8:.5),s:pw?1.7:.9})}
+ if(isMe(p)&&GM.phase!=='over'){const now=time;if(now-(strideSnow.t||0)>.14){strideSnow.t=now;noise(.05,.018+.014*(st?1:.5),st?2600:3400,'bandpass')}}}
 /* the cuts each blade leaves: a stride is a V of pushes out to the side, a glide is two straight lines, a carve digs
    in deeper, and a stop scrapes a wide white band of snow */
 function iceCut(p,v,dt){const sp=hyp(p.vx,p.vz);if(p.box>0||p.st==='box'||p.goalie){v.L=v.R=null;return}
  const w=clamp(sp/72,0,1),stop=p.hst>0||(p.st==='down'&&sp>20),cv=Math.min(1,Math.abs(p.carve||0)/3),coast=!p.in||hyp(p.in.mx,p.in.mz)<.12;
- v.ph=(v.ph||0)+sp*dt/8.5;const y=p.yaw,fx=Math.sin(y),fz=Math.cos(y),rx=fz,rz=-fx;
+ v.ph=ANIM.has(p.id)?ANIM.get(p.id).ph:(v.ph||0)+sp*dt/8.5;strideSnow(p,v,sp);const y=p.yaw,fx=Math.sin(y),fz=Math.cos(y),rx=fz,rz=-fx;
  for(const s of[-1,1]){const k=s<0?'L':'R',push=coast?0:Math.max(0,Math.sin(v.ph+(s>0?3.1416:0)));
   const lat=s*(stop?1.5:1.2+1.8*push*w),x=p.x+rx*lat,z=p.z+rz*lat,q=v[k];
   if(!q||sp<3){v[k]=[x,z];continue}
@@ -847,7 +857,7 @@ function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>
  const F=G.fight,fd=F?myDir():0;
  for(const p of G.P){const y=p.i===G.you;if(F&&p.i!==F.a&&p.i!==F.b&&p.box<=0&&(p.z-G.P[F.a].z)*fd>-6)continue;
   if(p.box>0){drawSkater({id:p.id,ch:p.st==='fsp'&&p.spk==='weapon'?p.ch:skCh(p.ch,p.human==='local'&&!p.lp&&!GM.net?stickKey(p.stick):p.stick),x:p.x,z:p.z,y:6,yaw:p.team?0:3.14,st:'box',t:p.t,spd:0});continue}
-  sideRing(p,y);iceFx(p);trailFx(p,ADT);
+  sideRing(p,y);iceFx(p);trailFx(p,ADT);if(p===y&&!couchOn())windFx(y);
   const f=skF(p);
   const o={};if(p.fx.frozen>0)o.c=[.6,.85,1.2];else if(p.fire)o.add=[.22+.1*Math.sin(time*20),.07,0];else if(p.fx.turbo>0)o.add=[0,.12,.04];
   SEETHRU=ghostOf(p);try{drawSkater(f,o)}finally{SEETHRU=0}if(p.fire)sprite(p.x,16,p.z,13+2*Math.sin(time*17),[1,.5,.1],.6,true);if(p.juice>=100)sprite(p.x,2,p.z,15,[1,.85,.3],.35+.2*Math.sin(time*8),true)}
@@ -856,4 +866,4 @@ function drawMatch(){const G=GM;matchCam();frameBegin();drawRink({cheer:G.cheer>
  /* v0.41 the spare, over the boards by his gate, watching */
  if(G.bench)for(const B of G.bench)if(B){const bs=benchSpot(B.team);drawSkater({id:'bench'+B.team,ch:skCh(B.ch,B.stick),x:bs[0]+tdir(B.team)*6,z:RZ+7,yaw:Math.atan2(G.puck.x-bs[0],G.puck.z-RZ),st:'stand',t:time,spd:0})}
  for(const w of G.pw){mPush();mT(w.x,3+Math.sin(w.t*4)*1.2,w.z);mRY(w.t*2.4);draw(RK.crate,{c:hex(PWR[w.k][1]),add:.12});mPop();sprite(w.x,5,w.z,16,hex(PWR[w.k][1]),.4,true);shadow(w.x,w.z,4,.3)}
- if(G.dr)drillDraw();if(F)drawFightFx();drawSpray();rinkFx();drawGfx();drawYard();drawPuck();SKALE=1;frameEnd()}
+ if(G.dr)drillDraw();if(F)drawFightFx();drawSpray();rinkFx();coastFlags(0);drawGfx();drawYard();drawPuck();SKALE=1;frameEnd()}

@@ -10,6 +10,21 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.81 — a skater of your own, seven crews, and a real stride
+
+The wrap around the game now works the way GOT NEXT and ON TWO do it.
+
+- **Build your skater** (`src/career.js`): height, weight, one of eight types, a signature, where you came from, and twelve points to place. What you are sets a ceiling for each number (small is quicker, big hits harder); HC takes each one there in ten steps, and gear goes on top. Every build gets a name. Seven places to come from, one perk each. Players from before this, and roster players, keep the old numbers until they rebuild. The first rebuild is free, then 500 HC; HC, Respect, gear and upgrade levels all stay.
+- **TAKE THE COAST** (ON TWO's Run the City): seven crews hold the rinks. Beat one at home and your flag goes up there, and you learn its captain's trick (one on at a time, it goes off by itself). Once a day one of them can want theirs back.
+- **Messages**: the cast text you when things happen.
+- **The stride**: the drive leg goes out and back until it is nearly straight, the other one takes all of him, and the first three steps are short and quick with snow off each. The outside skate really crosses over in a turn. Backwards sits right down and carves.
+- **Crossovers**: hold a turn with your feet going and you keep your speed (it used to cost about 10%). Coast round it and you still lose some.
+- **Speed**: the camera opens up as you go faster, and thin streaks go by at full tilt.
+- Fixed: a player on the other side could also be sitting on their bench as his own spare.
+
+Tried with the computer driving a build that upgrades as it goes, 66 to 148 games a crew: 86, 74, 53, 50% against the first four; 49 and 41% against the last two. THE ADMINISTRATION was 32% and has been eased since; that has not been measured again. A person will do better or worse than that.
+Probe `c81`.
+
 ## v0.80 — goalies, rare drops, and gear that does something
 - **Saves:** WINDMILL glove grabs, THE SPLITS, a head-first PADDLE save, stacked pads and kicks, picked by where the shot's going. Kick saves and stacks used to hang in the air; every pad is on the ice now.
 - **The second effort.** A stop that leaves a rebound puts him on his knees reaching for it. He can rob you on the second one or smother it.
