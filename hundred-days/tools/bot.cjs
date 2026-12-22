@@ -1,4 +1,4 @@
-// Plays the whole campaign headlessly, by making its choices and skipping its walks.
+// Plays the whole campaign headlessly, by making its choices and skipping its walks. (tools/player.cjs walks.)
 //   node tools/bot.cjs helpful|mixed|neglectful [--daily] [--shots dir]
 // It teleports, answers dialogue by clicking the real buttons, and lets the clock run fast in between.
 // Prints a line per played day, the ending, an estimate of real playing time, and any console errors.
@@ -135,8 +135,8 @@ const inPage = function (cfg) {
     window.__api.tryRest(); await sleep(30);
     if (shown()) {
       est.words += document.querySelector('#dlgText').textContent.split(/\s+/).length;
-      if (!cfg.daily && (await pickOpt(/^Let the days/))) { if (shown() && btns().length) await click(btns().find((b) => (cfg.mode === 'helpful' ? /ones who run down|Keep the lamps/ : /Carry the post/).test(label(b))) || btns()[0]); }
-      else await pickOpt(/^Sleep until/);
+      if (!cfg.daily && (await pickOpt(/^Let the days/))) { if (shown() && btns().length) await click(btns().find((b) => ({ helpful: /ones who run down|Keep the lamps/, mixed: /Carry the post/ }[cfg.mode] || /Keep to yourself/).test(label(b))) || btns()[0]); }
+      else await pickOpt(/^Sleep (until|the day)/);
     }
     await until(() => G.day !== day, 9000, 'morning');
     await until(() => !G.fadeTo && G.player.state === 'free' || G.dialog, 9000, 'awake');

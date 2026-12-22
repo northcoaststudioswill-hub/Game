@@ -16,7 +16,6 @@
  */
 import * as THREE from 'three';
 import { iconSprite } from './ui/icons.js';
-import { CLIPS } from '../animation/clips.js';
 import { placeName } from './events.js';
 
 const REACH = 1.9;          // metres
@@ -75,8 +74,7 @@ export class RescueSprint {
 
   /** Seconds to reach someone at a run, along the streets. */
   _runTime(c) {
-    const P = this.game.player, A = P.body.anim;
-    const speed = A.strideLength('run') / A.clipDur(CLIPS.run);
+    const P = this.game.player, speed = P.runSpeed;
     return length(P.pos, this.game.world.path(P.pos.clone(), c.pos.clone())) / speed;
   }
 

@@ -147,7 +147,7 @@ export class Campaign {
     if (day === LANTERN_DAY) add(20.4, 'the lanterns');
     if (day >= 100) add(19.2, 'the last evening');
     for (const m of G.stories.meetings()) add(m.h, m.what);
-    if (G.action.lamprun.due(day)) add(19, 'the lamp round');
+    if (G.action.lamprun.due(day)) add(18.7, 'the lamp round');
     return out.sort((a, b) => a.h - b.h);
   }
 
@@ -161,7 +161,7 @@ export class Campaign {
     if (!e) return;
     const G = this.G;
     for (const [k, n] of Object.entries(e.trust || {})) { const c = this.c(k); if (!c || c.stopped) continue; if (n > 0) G.bond(c, n * 2, 'scene'); else G.sour(c, -n); }
-    if (e.all) for (const c of G.citizens) if (!c.stopped && c.trust) G.bond(c, e.all * 1.5, 'scene');
+    if (e.all) for (const c of G.citizens) if (!c.stopped && c.trust) G.bond(c, e.all, 'scene');
     if (e.energy) G.player.energy = Math.max(0.05, G.player.energy + e.energy);
     if (e.hours) G.hour = Math.min(23, G.hour + e.hours);
   }
@@ -540,17 +540,26 @@ export class Campaign {
     const now = (b) => !b.hours || (h >= b.hours[0] - 0.05 && h < b.hours[1]);
     const today = (b) => (b.day === G.day ? 0 : 1);
     const list = [...all.filter((b) => b.main && now(b)), ...all.filter((b) => b.eve && now(b))].sort((a, b) => today(a) - today(b));
-    const wait = all.filter((x) => x.main && x.hours && h < x.hours[0]).sort((x, y) => x.hours[0] - y.hours[0])[0], bag = G.courier.carrying()[0];
+    const wait = all.filter((x) => x.main && x.hours && h < x.hours[0]).sort((x, y) => x.hours[0] - y.hours[0])[0], bag = this._nextParcel();
     const b = list[0] || (bag && wait && wait.hours[0] - h > 0.6 ? null : wait);
     if (!b) {
       const to = bag && G.courier.byId(bag.to);
       if (bag && !(late && to.state === 'inside' && !to.home)) return { text: `Take ${bag.item} to ${to.name}${to.stopped ? ', who has stopped' : to.state === 'inside' && to.home ? `, at ${to.home.name}` : ''}.`, pos: this.whereabouts(to), who: to };
       if (late) return { text: 'Go home to Rookery Row, and rest.', pos: G.home.door.outside };
-      return { text: this._offers() ? 'The day is yours. People with a token over their heads could use you; or go home when you’ve had enough.' : 'The day is yours. Sit on a bench to let the time pass, or go home when you’ve had enough.', pos: null };
+      // the long form once a day; after that she knows
+      if (this._freeDay === G.day && this._freeSaid !== this.goalText) return { text: 'The day is yours.', pos: null };
+      this._freeDay = G.day;
+      return { text: this._freeSaid = this._offers() ? 'The day is yours. People with a token over their heads could use you; or go home when you’ve had enough.' : 'The day is yours. Sit on a bench to let the time pass, or go home when you’ve had enough.', pos: null };
     }
     const w = this.whoKey(b), c = w && this.c(w);
     const pos = b.pos ? b.pos(S, this) : c ? this.whereabouts(c) : b.place ? this.spot(b.place).pos : null;
     return { text: this.goalOf(b), pos: pos || null, who: c, beat: b.id };
+  }
+  /** The parcel to point at: the nearest when it is chosen, and then that one until it is delivered. */
+  _nextParcel() {
+    const J = this.G.courier, bag = J.carrying(), P = this.G.player.pos, far = (j) => this.whereabouts(J.byId(j.to)).distanceTo(P);
+    this._bag = bag.find((j) => j.id === this._bag)?.id ?? bag.sort((a, b) => far(a) - far(b))[0]?.id;
+    return bag.find((j) => j.id === this._bag);
   }
   /** Is anyone about who wants something? Looked up now and then, and slow to change its mind. */
   _offers() {

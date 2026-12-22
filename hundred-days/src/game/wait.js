@@ -28,6 +28,7 @@ export class Wait {
   start(hour, { pace = 90, slow = 1.6 } = {}) {
     const G = this.game;
     this.to = Math.min(23.9, hour); this.pace = pace; this.slow = slow; this.v = 1; this.day = G.day;
+    this.wound = G.player.energy >= 0.08;
     this.down = new Set(G.citizens.filter((c) => c.state === 'rundown'));
   }
   /** The clock's speed just now: it gathers way, and eases into the hour it was asked for. */
@@ -45,7 +46,7 @@ export class Wait {
     if (G.dialog || G.fadeTo || G.ended || (P.state !== 'seated' && P.state !== 'free') || G.action.busy) { this.stop(); return; }
     if (I.pressed.has('interact') || I.pressed.has('cancel')) { I.pressed.delete('interact'); I.pressed.delete('cancel'); this.stop(); return; }
     if (Math.hypot(I.move.x, I.move.y) > 0.3 && P.state === 'free') { this.stop(); return; }
-    if (P.energy < 0.18 && P.seat?.group !== 'stool') { this.stop(); G.toast('Your spring is getting low. The stools are round the Heartwell.'); return; }
+    if (P.energy < 0.08 && this.wound && P.seat?.group !== 'stool') { this.stop(); G.toast('Your spring is getting low. The stools are round the Heartwell.'); return; }
     if (G.citizens.some((c) => c.state === 'rundown' && !this.down.has(c))) this.stop(); // the rescue says the rest
   }
 

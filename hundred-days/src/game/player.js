@@ -19,6 +19,8 @@ export class Player {
     this.drawn = 0; // wind drawn at the stools today
     this.vel = new THREE.Vector3();
     this.radius = 0.28;
+    this.pace = 0; // 0..1, how far into her stride she is when running
+    this.lean = 0; // seconds spent pushing against somebody
     this.seat = null;
     this.awake = true;
     this.moving = 0;
@@ -27,6 +29,9 @@ export class Player {
   get pos() { return this.body.pos; }
   /** Where others look: her eyes. */
   headPos(out) { out = this.body.headPos(out); out.y += this.body.char.M.headH * 0.3; return out; }
+
+  /** Metres a second she keeps up over a run of any length: what every time limit is measured by. */
+  get runSpeed() { const A = this.body.anim; return (A.strideLength('run') / A.clipDur(CLIPS.run)) * 1.16; }
 
   /** Energy cap follows the Heartwell: a failing reserve can't wind anyone fully. */
   cap(reserve) { return 0.35 + 0.65 * reserve; }
@@ -48,7 +53,9 @@ export class Player {
         const clip = run ? 'run' : 'walk';
         if (B.anim.base.name !== clip) B.play(clip, { fade: 0.25, from: B.anim.base.gait ? B.anim.base.t : 0 });
         const nominal = B.anim.strideLength(clip) / B.anim.clipDur(CLIPS[clip]);
-        const k = run ? 1 : Math.max(0.45, m);
+        // a run gathers way over the first second; a walk at full stick is a courier's walk, not a stroll
+        this.pace = run ? Math.min(1, this.pace + dt) : 0;
+        const k = run ? 1 + 0.2 * this.pace : Math.max(0.45, m) * 1.12;
         B.anim.base.speed = k;
         const facing = Math.max(0, Math.cos(Math.min(Math.abs(d), Math.PI / 2)));
         const sp = nominal * k * (0.35 + 0.65 * facing);
@@ -57,14 +64,20 @@ export class Player {
         this.moving = run ? 2 : 1;
       } else {
         if (B.anim.base.name !== 'idle') B.play('idle', { fade: 0.3 });
-        this.moving = 0;
+        this.moving = 0; this.pace = 0;
       }
       this.world.resolve(B.pos, this.radius);
+      // people are solid until she has leaned on them for a moment; then they let her through, so that no
+      // ring of talkers and no crowd round the Heartwell can shut her in
+      const R = 0.55 - 0.37 * Math.max(0, Math.min(1, (this.lean - 0.2) / 0.35)), px = B.pos.x, pz = B.pos.z;
+      let touching = false;
       for (const c of ctx.bodies) {
         if (c === this || !c.awake) continue;
         const dx = B.pos.x - c.pos.x, dz = B.pos.z - c.pos.z, dd = Math.hypot(dx, dz);
-        if (dd < 0.55 && dd > 1e-4) { B.pos.x += (dx / dd) * (0.55 - dd) * 0.5; B.pos.z += (dz / dd) * (0.55 - dd) * 0.5; }
+        if (dd < 0.62) touching = true;
+        if (dd < R && dd > 1e-4) { B.pos.x += (dx / dd) * (R - dd) * 0.5; B.pos.z += (dz / dd) * (R - dd) * 0.5; }
       }
+      if (touching && m > 0.3) { this.lean = Math.min(0.8, this.lean + dt * (Math.hypot(B.pos.x - px, B.pos.z - pz) > 0.004 || this.lean > 0.55 ? 1 : 0.6)); } else this.lean = Math.max(0, this.lean - dt * 1.5);
     } else if (this.state === 'turnToSeat') {
       const d = wrap(this.seat.yaw - B.yaw);
       B.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * 6);

@@ -10,7 +10,7 @@
  * `c.bond` = { p: points towards the next level, n: { kind: times } } is saved with the person. A save
  * from before it existed starts at nothing towards the next level and keeps every level it had.
  */
-const COST = [1, 1.5, 3, 4, 5, 6, 8, 10]; // from level n to n + 1
+const COST = [1, 1.5, 4, 5, 6, 7, 8, 10]; // from level n to n + 1
 const AGAIN = [1, 0.7, 0.45, 0.3, 0.2];
 const FULL = new Set(['scene', 'story']);
 export const MAX = 8;

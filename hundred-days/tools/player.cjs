@@ -203,6 +203,7 @@ const inPage = function (cfg) {
   function* doBeat(b) {
     const c = b.who && C.c(C.whoKey(b));
     if (b.scene && c) {
+      if (c.state === 'inside' || c.state === 'door-out') return 'later'; // on their way
       const lab = typeof b.label === 'function' ? b.label(C.S, C) : b.label;
       const r = yield* talkTo(c); if (r !== 'ok') return r;
       if (!(yield* say(lab))) { note('fail', `${b.id}: “${lab}” is not offered by ${c.name}; has ${G.dialog?.opts?.map(label).join(' | ')}`); D.fails++; yield* leave(); return 'fail'; }
@@ -281,8 +282,10 @@ const inPage = function (cfg) {
     }
     D.lamp = `${LR.tonight?.lit.length}/${N}`; note('lamps', `${D.lamp} in ${(now() - t0).toFixed(0)} s, ${LR.tonight?.done}`); yield* wait(0.5); return 'ok';
   }
+  // someone who wouldn't part with a thing for Brann: worth going out of the way for
+  const wary = (c) => (G.quest.wary?.().includes(c) && Object.keys(G.quest.refused || {}).some((id) => G.quest.holder(PARTS.find((p) => p.id === id)) === c) ? 30 : 0);
   function* parcel() {
-    const j = G.courier.jobs.filter((q) => q.state === 'offered' && q.day === G.day && !tired(q.id)).map((q) => [q, G.courier.byId(q.from)]).filter(([, c]) => c.awake && c.state !== 'rundown').sort((a, b) => flat(a[1].pos, P.pos) - flat(b[1].pos, P.pos))[0];
+    const j = G.courier.jobs.filter((q) => q.state === 'offered' && q.day === G.day && !tired(q.id)).map((q) => [q, G.courier.byId(q.from)]).filter(([, c]) => c.awake && c.state !== 'rundown').sort((a, b) => flat(a[1].pos, P.pos) - wary(a[1]) - flat(b[1].pos, P.pos) + wary(b[1]))[0];
     if (!j) return 'later';
     const r = yield* talkTo(j[1]); if (r !== 'ok') { fail(j[0].id, r); return r; }
     if (yield* say(/^Anything to deliver/)) yield* say(/I’ll take it/); else fail(j[0].id, 'no option');
@@ -291,7 +294,7 @@ const inPage = function (cfg) {
   function* deliver(j) {
     const c = G.courier.byId(j.to);
     if (c.stopped) return yield* use(G.courier.restingPlace(c).pos, /^Leave /);
-    if (c.state === 'inside') { if (!c.home) return 'later'; const r = yield* use(c.home.door.stand, /^Leave .* door$/); if (r !== 'ok') fail(j.id, r); return r; }
+    if (c.state === 'inside') { if (!c.home) return 'later'; const r = yield* use(() => (c.state === 'inside' ? c.home.door.stand : null), /^Leave .* door$/); if (r === 'lost') { yield* wait(0.3); return 'ok'; } if (r !== 'ok') fail(j.id, r); return r; }
     const r = yield* talkTo(c); if (r !== 'ok') { fail(j.id, r); return r; }
     if (!(yield* say(/^Hand over/))) fail(j.id, 'no option'); yield* leave(); return 'ok';
   }
@@ -313,7 +316,7 @@ const inPage = function (cfg) {
       }
     }
     if (D.errands >= MODE.errands) return 'later';
-    const o = mine.filter((e) => e.state === 'offered' && c(e.from)).sort((a, b) => flat(by(a.from).pos, P.pos) - flat(by(b.from).pos, P.pos))[0]; if (!o) return 'later';
+    const o = mine.filter((e) => e.state === 'offered' && c(e.from)).sort((a, b) => flat(by(a.from).pos, P.pos) - wary(by(a.from)) - flat(by(b.from).pos, P.pos) + wary(by(b.from)))[0]; if (!o) return 'later';
     const r = yield* talkTo(by(o.from)); if (r !== 'ok') { fail(o.id, r); return r; }
     const lab = E._offerLabel(o); D.errands++;
     if (!(yield* say(lab))) { fail(o.id, 'no option'); yield* leave(); return 'fail'; }

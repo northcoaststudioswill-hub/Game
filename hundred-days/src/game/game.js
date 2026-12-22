@@ -511,7 +511,7 @@ function openChat(c) {
   P.body.play('idle', { fade: 0.3 });
   if (!c.trust) c.metNow = true;
   // talk makes an acquaintance; past that it takes things done, or time
-  if (c.talkedDay !== G.day) { if (!c.trust) c.trust = 1; else bond(c, 0.5, 'talk'); c.talkedDay = G.day; }
+  if (c.talkedDay !== G.day) { if (!c.trust) c.trust = 1; else bond(c, 0.35, 'talk'); c.talkedDay = G.day; }
   const mem = c.metNow ? null : memoryLine(c, G.day, (id) => G.courier.byId(id)?.name.split(' ')[0] || 'them');
   say(c, lineFor('greet', c, personOf(c), G, mem));
   renderChat(c);

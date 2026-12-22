@@ -12,6 +12,7 @@
  */
 import * as THREE from 'three';
 import { iconSprite } from './ui/icons.js';
+import { CLIPS } from '../animation/clips.js';
 import { makeRng } from '../core/rng.js';
 import { fresh } from './schedule.js';
 import { CAST, KEY_OF } from './cast.js';
@@ -125,7 +126,9 @@ export class Errands {
     const pool = G.citizens.filter((c) => !c.stopped && !busy.has(c.dna.id));
     const n = Math.min(pool.length, 3 + (day % 2));
     for (let k = 0; k < n; k++) {
-      const c = pool.splice(r.int(0, pool.length - 1), 1)[0];
+      // someone whose trust the hand-winder needs has a favour to ask (see quest.js `wary`)
+      const wary = k ? null : G.quest?.wary?.() || [], first = wary?.length ? pool.indexOf(wary[(day + 1) % wary.length]) : -1;
+      const c = pool.splice(first >= 0 ? first : r.int(0, pool.length - 1), 1)[0];
       const types = c.arch === 'youth' ? ['race', 'race', 'lost', 'message'] : c.arch === 'elder' ? ['company', 'company', 'lost', 'message'] : c.arch === 'outcast' ? ['company', 'lost'] : c.arch === 'merchant' ? ['message', 'lost'] : ['message', 'fetch', 'lost', 'fetch'];
       const type = r.pick(types);
       const e = { id: `e${day}-${k}`, type, from: c.dna.id, day, state: 'offered' };
@@ -258,8 +261,10 @@ export class Errands {
     if (R.t >= -1.1 && R.said === 0) { R.said = 1; G.toast('Steady…'); G.rumble?.(0, 0.3, 90); }
     if (R.t >= 0 && R.said === 1) {
       R.said = 2; G.toast('Go!'); G.rumble?.(0.3, 0.7, 220);
-      const k = 0.78 + Math.min(0.12, R.c.dna.condition.energy * 0.12);
-      R.c.runTo(R.target, k, () => this._finishRace(false));
+      // beatable on the first days by anyone who sets off on “go”; they have been practising since
+      // measured against the courier's own best, whoever it is and however long their legs
+      const k = 0.78 + Math.min(0.08, R.c.dna.condition.energy * 0.08) + Math.min(0.08, G.day * 0.0015), A = R.c.body.anim;
+      R.c.runTo(R.target, (k * G.player.runSpeed * A.clipDur(CLIPS.run)) / A.strideLength('run'), () => this._finishRace(false));
     }
     if (R.t > 0 && G.player.pos.distanceTo(R.target) < 1.4) this._finishRace(true);
     if (R && R.t > 40) this._finishRace(false);

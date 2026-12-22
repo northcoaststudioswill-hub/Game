@@ -1,7 +1,7 @@
 /**
  * Night lamp runs.
  *
- * From day 6, a few lamps gutter every evening. Between seven and half past eight the courier can
+ * From day 6, a few lamps gutter every evening. Between half past six and half past eight the courier can
  * take a flame from the night watch (or straight from a lit lamp by the Heartwell) and carry it round.
  * The flame burns down in real time; every rekindled lamp feeds it a little. The order is the
  * courier's choice: the marker only suggests one. Rain eats the flame faster.
@@ -18,10 +18,9 @@
 import * as THREE from 'three';
 import { iconSprite } from './ui/icons.js';
 import { makeRng } from '../core/rng.js';
-import { CLIPS } from '../animation/clips.js';
 import { LANTERN_DAY } from './weather.js';
 
-const FIRST_DAY = 6, DUSK = 18.9, OPEN = 19, CLOSE = 20.5, LATEST = 23.7;
+const FIRST_DAY = 6, DUSK = 18.5, OPEN = 18.6, CLOSE = 20.5, LATEST = 23.7;
 const GAIN = 0.45;       // share of a full flame that each lamp gives back
 const RAIN = 1.25;       // the flame burns this much faster in the rain
 const MAX_BURN = 78;     // seconds of flame in a whole run, so it always ends before midnight
@@ -174,7 +173,7 @@ export class LampRun {
   /* ---------------- the run ---------------- */
 
   /** Metres a second at a run, on this evening's legs. */
-  _speed() { const a = this.game.player.body.anim; return (a.strideLength('run') / a.clipDur(CLIPS.run)) * 0.96; }
+  _speed() { return this.game.player.runSpeed * 0.93; }
 
   /**
    * Size the flame from the real street distances: the smallest one that gets a slightly clumsy runner
@@ -191,7 +190,8 @@ export class LampRun {
     const low = (ts, cap, drain) => { let f = cap, m = 1; for (const t of ts) { f -= t * drain; m = Math.min(m, f / cap); f = Math.min(cap, f + cap * GAIN); } return m; };
     const A = secs(best.order), B = secs(near);
     let cap = 11;
-    while (cap < 60 && (low(A, cap, 1) < 0.2 || low(B, cap, 1) < 0.03 || low(A, cap, RAIN) < 0.03)) cap += 0.5;
+    const wet = this.game.weather.level > 0.3;
+    while (cap < 60 && (low(A, cap, 1) < 0.2 || (wet && low(B, cap, RAIN) < 0.03) || low(B, cap, 1) < 0.03 || low(A, cap, RAIN) < 0.03)) cap += 0.5;
     cap = Math.min(cap, MAX_BURN / (1 + GAIN * (ids.length - 1)));
     return { cap, between, at, plan: { metres: best.len, seconds: best.len / v, nearest: B.reduce((a, b) => a + b, 0), low: low(A, cap, 1), lowNear: low(B, cap, 1), lowRain: low(A, cap, RAIN) } };
   }
