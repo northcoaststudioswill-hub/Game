@@ -150,7 +150,8 @@ function figHumanoid(o, kind) {
   if (CIV && o.kit) { const KG = figCivKit(o.kit), km = [FIG_KITM[o.kitCol] || (FIG_KITM[o.kitCol] = new THREE.MeshStandardMaterial({ color: o.kitCol, roughness: .92, metalness: 0, vertexColors: true })), FIG_KITDARK];
     for (const [k, j, sx] of [['spine', spine, B.hw], ['chest', chestJ, B.cw], ['head', headHold, 1]]) if (KG[k] && j) { const m = new THREE.Mesh(KG[k], km); m.userData.small = true; if (k !== 'head') m.scale.set(sx, 1, B.cd); j.add(m); } }
   root.scale.setScalar(SC); scene.add(root); caster(root);
-  if (lite) { for (const m of handMeshes) m.castShadow = false; for (const c of animeParts) c.traverse(m => { if (m.isMesh && (m.geometry.type === 'ConeGeometry' || m.userData.small)) m.castShadow = false; }); } // a crowd's fingers and loose locks don't need shadows of their own sh.material.opacity = renderer.shadowMap.enabled ? .22 : .35;
+  if (lite) { for (const m of handMeshes) m.castShadow = false; for (const c of animeParts) c.traverse(m => { if (m.isMesh && (m.geometry.type === 'ConeGeometry' || m.userData.small)) m.castShadow = false; }); } // a crowd's fingers and loose locks don't need shadows of their own
+  sh.material.opacity = renderer.shadowMap.enabled ? .22 : .35;
   const reg = { suitMat: suit, trimMat: trim, isPlayer: !!o.player, base: { suit: suit.color.clone(), sr: suit.roughness, tr: trim.roughness, se: suit.envMapIntensity, te: trim.envMapIntensity }, shadow: sh }; HUMS.push(reg);
   const parts = { ...P, spine, head: headJ, neck, chest: chestJ, lClav: clav[0], rClav: clav[1], lAnkle: ankles[0], rAnkle: ankles[1], lToe: toes[0], rToe: toes[1], hips }, cur = ZERO();
   const H_ = {

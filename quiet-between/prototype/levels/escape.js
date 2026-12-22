@@ -59,7 +59,7 @@ export function build(ctx) {
         if (Math.random() < dt * .35) { SFX.thunder(); hemi.intensity = 2.4; shake(.25); after(() => { hemi.intensity = .35; }, 140); }
         if (!ESS.beats.wall) { ESS.beats.wall = 1; say('The wall comes over the beach like a door closing.', L('NOOR~', 'I\'ve lost you on the scope. Which is the point. Run.')); } } }
     // the skiff home, with the fortune aboard
-    if (S.extract && !S.done && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.8 && (!G.enc || G.enc.done) && ESS.cache.taken) {
+    if (S.extract && !S.done && p.state !== 'use' && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.8 && (!G.enc || G.enc.done) && ESS.cache.taken) {
       S.done = true; G.input = false; SFX.rumble(3);
       const { mine } = hbPayout('escape'); SAVE.reportedKilled = 1; saveGame();
       say('The skiff claws up through the storm. Lightning on both sides, the hull singing, the cache strapped down like a passenger.',

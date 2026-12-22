@@ -231,7 +231,8 @@ function figCordon(plain) {
     const UP = [[0, .051, .053], [-.1, .05, .052], [-.235, .044, .046]], FO = [[0, .045, .046], [-.1, .041, .043], [-.17, .038, .04], [-.21, .039, .041]];
     put(L + 'Arm', C, fLoft([...fDome(UP[0], plain ? .026 : .04).reverse(), ...UP, ...fDome(UP[2], -.045)], { seg: 12, n: 2.1 }));
     for (const z of [-.016, 0, .016]) put(L + 'Arm', A, fBox(.005, .034, .0065, s * .0515, -.016, z)); // three bars high on the sleeve
-    put(L + 'Fore', VEST ? FM.skin : C, fLoft([...fDome(FO[0], .045).reverse(), ...(VEST ? FO.map(k => [k[0], k[1] * .9, k[2] * .9]) : FO), [-.213, .028]], { seg: 12, n: 2.1 })); if (VEST) put(L + 'Fore', C, fLoft([[.03, .049, .05], [-.012, .05, .051], [-.03, .046, .047]], { seg: 12, n: 2.1 })); // the roll at the elbow put(L + 'Fore', A, fBand(FO, -.164, -.17, .0022, { seg: 12, n: 2.1, steps: 1 })); put(L + 'Fore', A, fBand(FO, -.178, -.184, .0022, { seg: 12, n: 2.1, steps: 1 }));
+    put(L + 'Fore', VEST ? FM.skin : C, fLoft([...fDome(FO[0], .045).reverse(), ...(VEST ? FO.map(k => [k[0], k[1] * .9, k[2] * .9]) : FO), [-.213, .028]], { seg: 12, n: 2.1 })); if (VEST) put(L + 'Fore', C, fLoft([[.03, .049, .05], [-.012, .05, .051], [-.03, .046, .047]], { seg: 12, n: 2.1 })); // the roll at the elbow
+    put(L + 'Fore', A, fBand(FO, -.164, -.17, .0022, { seg: 12, n: 2.1, steps: 1 })); put(L + 'Fore', A, fBand(FO, -.178, -.184, .0022, { seg: 12, n: 2.1, steps: 1 }));
     const TH = [[.01, .078, .09], [-.06, .08, .09], [-.2, .072, .078], [-.37, .063, .066]], SHN = [[0, .063, .067], [-.12, .061, .066], [-.25, .057, .062], [-.3, .056, .061]];
     put(L + 'Leg', LG, fLoft([[.07, .02, .03], [.055, .055, .07], [.035, .072, .084], ...TH, ...fDome(TH[3], -.055)], { seg: 14, n: 2.3 }));
     put(L + 'Knee', LG, fLoft([...fDome(SHN[0], .055).reverse(), ...SHN, [-.304, .04]], { seg: 14, n: 2.3 }));

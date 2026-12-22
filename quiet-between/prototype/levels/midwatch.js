@@ -141,7 +141,7 @@ MH.update = dt => {
     if (G.windOn) {
       const pull = z => z < -14 && z > -36.9 ? 6.2 / (1 + Math.abs(z + 38.5) * .22) : 0;
       const wp = pull(p.z); if (wp && p.state !== 'dodge') moveCircle(p, -p.x * .05 * dt, -wp * dt * .62, .38);
-      for (const c of crates) { const w = pull(c.z); if (w) c.vz -= w * dt * 1.6; if (c.z < -36.3 && !c.gone) { c.gone = true; c.m.visible = false; c.x = 99; c.z = 99; spark(c.m.position.x, 0, -38.5, 0xd8e8ff, 5, 4); } }
+      for (const c of crates) { if (c === S.pinCrate && !S.pinFree) { if (Math.hypot(c.vx, c.vz) > 1.5) S.pinFree = true; else { c.vx = c.vz = 0; continue; } } /* wedged on her until it's shoved: the wind used to clear it first */ const w = pull(c.z); if (w) c.vz -= w * dt * 1.6; if (c.z < -36.3 && !c.gone) { c.gone = true; c.m.visible = false; c.x = 99; c.z = 99; spark(c.m.position.x, 0, -38.5, 0xd8e8ff, 5, 4); } }
       if (Math.random() < dt * 30) spark(rnd(-8, 8), -.2, -38.5 + rnd(-1.2, 1.2), 0xd8e8ff, 1, 3);
       S.hzT = (S.hzT || 2) - dt;
       if (S.hzT <= 0 && p.z < -14.5) { S.hzT = rnd(2.2, 3.6); MWS.dropHazard(clamp(p.x + rnd(-1.6, 1.6), -3, 3) * (p.z < -30 ? 2.5 : 1), clamp(p.z + rnd(-2.5, .5), -36, -15)); }

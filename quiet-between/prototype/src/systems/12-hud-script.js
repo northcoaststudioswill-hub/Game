@@ -25,7 +25,7 @@ function updateCaptions(dt) {
 function speakerHue(w) { if (w === 'TENDER') return '#f0a840'; let h = 0; for (const c of w) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h},62%,72%)`; }
 const captionsBusy = () => !!capCur || queue.length > 0;
 let hintTimer = 0;
-function hint(text, t = 4) { hintEl.textContent = text; hintEl.classList.add('on'); hintTimer = t; }
+function hint(text, t = 4) { hintEl.textContent = text; const ob = $('obj'); hintEl.style.top = ''; if (ob && ob.offsetHeight) hintEl.style.top = Math.max(hintEl.offsetTop, ob.offsetTop + ob.offsetHeight + 7) + 'px'; /* under the objective, however many lines it runs to */ hintEl.classList.add('on'); hintTimer = t; }
 function objective(t) { objEl.textContent = t; }
 function bigCount(n) { return; // (no tally on screen: Tender doesn't count)
   const words = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty'];

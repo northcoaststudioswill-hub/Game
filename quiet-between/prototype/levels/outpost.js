@@ -126,7 +126,7 @@ export function build(ctx) {
     // the sergeant calls two more off the skiff at half strength
     const B = OPS.boss; if (B && B.alive && !OPS.half && B.hp < B.T.hp * .5) { OPS.half = true; say(L('ASHCOMBE', 'Off the skiff! All of you!')); spawnEnemy('warden', 12, -10).wake = .5; spawnEnemy('wardenGun', 14, -14).wake = .9; if (G.enc) G.enc.done = false; }
     if (S.extract) S.padRing.material.opacity = .45 + .4 * Math.sin(G.t * 4);
-    if (S.extract && !S.done && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done)) {
+    if (S.extract && !S.done && p.state !== 'use' && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done)) {
       S.done = true; G.input = false; SFX.rumble(2.5);
       const { tug, con, mine } = hbPayout('outpost'); SAVE.outpost = { logs: !!OPS.logsRead, mug: !!OPS.beats.mug }; saveGame();
       say('The skiff lifts. Below me the mast blinks blue at nobody.',

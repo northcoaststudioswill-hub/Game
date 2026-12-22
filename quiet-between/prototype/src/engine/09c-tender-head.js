@@ -195,6 +195,7 @@ function tenderHead() { const K = TENDER_LOOK, T = TENDER_HEAD;
     const inner = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), shadeM); inner.scale.set(.0035, .02, .01); inner.position.set(sd * .0862, -.003, -.023); inner.rotation.copy(ear.rotation); head.add(inner); }
   head.add(new THREE.Mesh(T.hair, hairM));
   // the neck: leaning forward a little, as wide as the sheet draws it, the jaw's shadow across the top
-  const ng = new THREE.CylinderGeometry(.046, .051, .18, 20, 4, true); ng.rotateY(Math.PI); ng.scale(1.04, 1, .98); ng.translate(0, .008, -.016); // the mesh sits at y .03 in neck space; its top is up inside her jaw ng.computeVertexNormals();
+  const ng = new THREE.CylinderGeometry(.046, .051, .18, 20, 4, true); ng.rotateY(Math.PI); ng.scale(1.04, 1, .98); ng.translate(0, .008, -.016); // the mesh sits at y .03 in neck space; its top is up inside her jaw
+  ng.computeVertexNormals();
   const nT = T.neckTex.clone(); nT.needsUpdate = true; const neck = new THREE.Mesh(ng, new THREE.MeshStandardMaterial({ map: nT, color: 0x8e8e8e, roughness: .85, emissive: 0xffffff, emissiveMap: nT, emissiveIntensity: .4 }));
   return { head, neck, tex, faceM, hairM }; }
