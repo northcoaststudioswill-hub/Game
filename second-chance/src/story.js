@@ -348,7 +348,7 @@
     const once = (k, id, text) => { if (F['cl_' + k]) return false; F['cl_' + k] = 1; U.callout(id, text); return true; };
     if (co.step || S.enc) return;
     if (F.path && once('power', 'mBar', 'YOUR *POWER BAR*. FIGHTING FILLS IT.')) return;
-    if (F.co_intro && F.path && !S.enc && once('obj', 'obj', 'WHAT TO DO NEXT. THE YELLOW *DIAMOND* ON SCREEN POINTS THE WAY.')) return;
+    if (F.co_intro && F.path && !S.enc && once('obj', 'obj', 'WHAT TO DO NEXT. THE *DIAMOND* ON SCREEN POINTS THE WAY.')) return;
     if (pl.hp < pl.maxHp() * 0.65 && once('chance', 'tagCh', 'YOUR *SECOND CHANCE*: GO DOWN ONCE AND YOU GET BACK UP. A CROSSING GIVES IT BACK.')) return;
     if (pl.scrip > 0 && once('scrip', 'tagSc', '*SCRIP*. SPEND IT WITH MR. TALLY AT THE CROSSINGS.')) return;
     if (S.boardReady() && once('case', 'caseBtn', 'THE *CASE BOARD*. PIN TWO CLUES THAT FIT.')) return;
