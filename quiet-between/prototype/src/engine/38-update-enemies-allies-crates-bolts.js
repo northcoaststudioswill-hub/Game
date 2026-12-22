@@ -165,7 +165,7 @@ function updateCrates(dt) {
       for (const e of enemies) {
         if (!e.alive || e.y > 1) continue; const dx = e.x - c.x, dz = e.z - c.z;
         if (Math.abs(dx) < c.s / 2 + .4 && Math.abs(dz) < c.s / 2 + .4 && sp > 3) {
-          damageEnemy(e, Math.round(14 + sp * 1.6), c.vx * .8, c.vz * .8, 2.5, 'crate'); c.vx *= .35; c.vz *= .35;
+          damageEnemy(e, Math.round(14 + sp * 1.6), c.vx * .8, c.vz * .8, 2.5, 'crate'); REC.sfx('crate'); c.vx *= .35; c.vz *= .35;
           if (!G.crateQuip) { G.crateQuip = true; say('In half a g, a crate is just a punch waiting for somebody to throw it.'); }
         }
       }

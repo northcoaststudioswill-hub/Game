@@ -54,5 +54,6 @@ const cap1 = w => w[0].toUpperCase() + w.slice(1);
 const AFTER_LINES = ['Hands. Clip. Breath. Still here.', 'I check my line without thinking. Dad\'s habit. It\'s still holding.', 'Breathe. Check the hands. Move.', 'Quiet. The ship ticks around me like it\'s cooling.',
   'My knuckles are split. Fine. They\'ve been split before.', 'Line\'s good. I\'m good. Mostly.', 'The air smells of hot metal and somebody else\'s fear. Some of it\'s mine.', 'Nobody else gets up. I wait to be sure.'];
 let afterI = 0;
+if (typeof HB !== 'undefined' && HB) AFTER_LINES.splice(3, 1); // there's no ship ticking round her on Harbor
 function countLine(from, to) { return to > from ? AFTER_LINES[(afterI++) % AFTER_LINES.length] : 'Nothing. Good. I check my line anyway.'; }
 

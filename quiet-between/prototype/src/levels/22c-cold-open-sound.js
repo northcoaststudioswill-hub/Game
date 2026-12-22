@@ -18,9 +18,9 @@ const COSND = CO ? (() => {
   return { get n() { return N; }, tick(dt, o) { if (!AC || !AU.sfx || !AC.createBiquadFilter) return; if (!N) { try { build(); } catch (e) { N = null; return; } } if (AU.mus) AU.mus.P = o.run ? P_RUN : P_FIGHT;
       const on = G.phase === 'play' ? 1 : 0, t = G.t, wob = Math.sin(t * .9) * .5 + Math.sin(t * 2.3 + 1) * .3; // o: k wind now, phase, u how far through the warning, D how near the wall is, safe, hull, run
       to(N.roar.gain, on * (.1 + o.D * .26 + o.k * .14), .4); to(N.roarF.frequency, 105 + o.D * 60 + o.k * 130, .3);
-      const w = o.phase === 'warn' ? o.u : 0, base = 330 + w * w * 420 + (o.phase === 'blow' ? 300 : 0) + wob * 28; to(N.hA.frequency, base, .08); to(N.hB.frequency, base * 1.5 + wob * 40, .08); to(N.howl.gain, on * (.12 + w * 2 + (o.phase === 'blow' ? .75 : 0) + (o.run ? .5 : 0)), .1);
+      const w = o.phase === 'warn' ? o.u : 0, base = 330 + w * w * 420 + (o.phase === 'blow' ? 300 : 0) + wob * 28; to(N.hA.frequency, base, .08); to(N.hB.frequency, base * 1.5 + wob * 40, .08); const has = REC.buffer('gale') ? .4 : 1; to(N.howl.gain, on * has * (.12 + w * 2 + (o.phase === 'blow' ? .75 : 0) + (o.run ? .5 : 0)), .1);
       to(N.body.gain, on * o.k * o.k * .34, .09); to(N.bodyF.frequency, 520 + o.k * 620 + wob * 120, .15);
       const f = on * Math.max(0, o.k - .35) * .11; to(N.fl.gain, f, .1); to(N.fm.gain, f * .95, .1); to(N.lfo.frequency, 9 + o.k * 9 + wob, .2);
       to(N.hood.frequency, o.safe ? 620 : 9000, o.safe ? .1 : .2); to(N.out.gain, o.mute ? 0 : 1, .5);
-      N.groan -= dt; if (o.hull && N.groan <= 0) { N.groan = o.k > .4 ? rnd(.5, 1.3) : rnd(3, 6.5); const q = rnd(46, 92), v = .035 + o.k * .06; tone(q, rnd(.9, 2), 'sawtooth', v, -q * rnd(.1, .35), AU.delay ? N.hood : null); tone(q * 2.76, .7, 'triangle', v * .4, q * .3, N.hood); } } };
+      N.groan -= dt; if (o.hull && N.groan <= 0 && REC.sfx('wreck-groan', .6 + o.k * .6)) N.groan = o.k > .4 ? rnd(2.4, 4) : rnd(5, 9); else if (o.hull && N.groan <= 0) { N.groan = o.k > .4 ? rnd(.5, 1.3) : rnd(3, 6.5); const q = rnd(46, 92), v = .035 + o.k * .06; tone(q, rnd(.9, 2), 'sawtooth', v, -q * rnd(.1, .35), AU.delay ? N.hood : null); tone(q * 2.76, .7, 'triangle', v * .4, q * .3, N.hood); } } };
 })() : null;

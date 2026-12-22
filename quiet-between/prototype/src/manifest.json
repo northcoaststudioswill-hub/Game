@@ -7,6 +7,7 @@
   "engine/02b-toon.js",
   "engine/03-graphics-quality-shadows-the-post-chai.js",
   "engine/04-audio-everything-synthesized-nothing-t.js",
+  "engine/04b-recorded-audio.js",
   "engine/05-procedural-textures.js",
   "levels/06-level-the-patient-ox.js",
   "levels/07-backdrop-space-harbor-meridian.js",

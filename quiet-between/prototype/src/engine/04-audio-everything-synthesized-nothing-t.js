@@ -182,7 +182,7 @@ function updateAudio(dt) {
   const target = m.mode === 'fight' ? 1 : 0; m.fightT = m.mode === 'fight' ? m.fightT + dt : Math.max(0, m.fightT - dt * 3);
   m.int = damp(m.int, target, m.mode === 'fight' ? 1.2 : .5, dt);
   AU.musLP.frequency.setTargetAtTime(G.zeroG ? 320 : m.mode === 'silent' ? 200 : 1400 + m.int * 1800, t, .25);
-  AU.music.gain.setTargetAtTime(m.mode === 'silent' ? 0 : m.on ? SET.music : 0, t, m.mode === 'silent' ? .15 : 1.5);
+  AU.music.gain.setTargetAtTime(m.mode === 'silent' ? 0 : m.on ? SET.music * (REC.talking ? .55 : 1) : 0, t, m.mode === 'silent' ? .15 : REC.talking ? .12 : m.mode === 'fight' ? .5 : 1.5); REC.tick();
   while (m.next < t + .3) { scheduleStep(m.step, m.next); m.next += (m.mode === 'theme' ? BEAT : (m.P || PLACES.ship).beat) / 2; m.step++; }
 }
 

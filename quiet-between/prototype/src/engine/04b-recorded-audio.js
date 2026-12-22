@@ -1,0 +1,36 @@
+// ================================================================ RECORDED AUDIO: Tender's voice, and real sounds over the synthesized ones
+// The files live in assets/audio with an index.json that tools/audio/make.cjs writes. Nothing here is required: with no
+// index, or before a file has arrived, the game sounds the way it always did.
+//   voice   a caption that's Tender's (her thoughts, or TENDER speaking) looks itself up by its exact text. New recordings
+//           for any chapter only have to be in the index; no code changes
+//   sounds  REC.sfx('name') plays one of that sound's takes, a little different every time, and says whether it could
+// Files are fetched small and unpacked only when they're about to be used: unpacked sound is what fills a phone's memory
+const REC = window.QB_REC = (() => {
+  const proto = !!document.querySelector('script[src="game.js"]'), im = document.querySelector('script[type="importmap"]'), single = !proto && !!im && im.textContent.includes('data:text/javascript'), /* the one-file edition carries no recordings */ base = (proto ? 'assets/' : './') + 'audio/';
+  let idx = null, cur = null, vbus = null, helm = null; const raw = new Map(), buf = new Map(), keep = [];
+  const key = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+  const ready = single ? Promise.resolve(null) : fetch(base + 'index.json').then(r => r.ok ? r.json() : null).then(j => (idx = j)).catch(() => null);
+  const get = f => { if (!raw.has(f)) raw.set(f, fetch(base + f).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)); return raw.get(f); };
+  // voices are let go again after a dozen newer ones; sounds stay
+  const open = (f, stay) => { if (buf.has(f)) return buf.get(f); const p = get(f).then(a => a && AC ? new Promise(ok => AC.decodeAudioData(a.slice(0), b => { p.b = b; ok(b); }, () => ok(null))) : (buf.delete(f), null)); buf.set(f, p); if (!stay) { keep.push(f); if (keep.length > 12) buf.delete(keep.shift()); } return p; };
+  const vol = () => typeof SET !== 'undefined' && SET.voice !== undefined ? SET.voice : 1;
+  const bus = () => { if (vbus || !AC || !AU.master) return vbus; vbus = AC.createGain(); vbus.connect(AU.master); helm = AC.createBiquadFilter(); helm.type = 'peaking'; helm.frequency.value = 1500; helm.gain.value = 5; helm.Q.value = .8; const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 260; helm.connect(hp).connect(vbus); return vbus; }; // spoken aloud she's inside a helmet; her thoughts aren't
+  const line = (who, text) => idx && idx.voice && (who === '' || who === 'TENDER' || who === 'TENDER~') ? idx.voice[key(text)] : null;
+  const R_ = { ready, key, talking: 0, get on() { return !!idx; }, has: t => !!line('', t), dur: t => { const v = line('', t); return v ? v[1] : 0; },
+    prep(who, text) { const v = line(who, text); if (v) (AC ? open(v[0]) : get(v[0])); },
+    // starts a line; answers how long it runs, so the caption can stay up for it. Late by more than half a second, it's let go
+    speak(who, text) { const v = line(who, text); if (!v || vol() <= 0) return 0; R_.hush(.08); if (!AC || !bus()) return 0; const me = cur = { s: null, g: null, t0: performance.now() };
+      open(v[0]).then(b => { if (!b || cur !== me || performance.now() - me.t0 > 600) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = 1; s.connect(g).connect(who ? helm : vbus); s.start(); me.s = s; me.g = g; R_.talking = 1; s.onended = () => { if (cur === me) { cur = null; R_.talking = 0; } }; }); return v[1]; },
+    hush(f = .15) { const c = cur; cur = null; R_.talking = 0; if (c && c.s && AC) { const t = AC.currentTime; try { c.g.gain.setTargetAtTime(0, t, f / 3); c.s.stop(t + f + .05); } catch (e) { } } },
+    // a grunt or a breath: never over a line
+    effort(k, v = .8) { if (cur || !idx || !idx.effort || !idx.effort[k] || vol() <= 0 || !AC || !bus()) return false; const L_ = idx.effort[k], f = L_[(Math.random() * L_.length) | 0]; if (f === R_.lastE && L_.length > 1) return R_.effort2(k, v, f); R_.lastE = f; return R_.shot(f, v * vol(), rnd(.97, 1.04), helm); },
+    effort2(k, v, not) { const L_ = idx.effort[k].filter(x => x !== not), f = L_[(Math.random() * L_.length) | 0]; R_.lastE = f; return R_.shot(f, v * vol(), rnd(.97, 1.04), helm); },
+    shot(f, v, rate, to) { const p = buf.get(f); if (!p || !p.b) { open(f, true); return false; } const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = p.b; s.playbackRate.value = rate; g.gain.value = v; s.connect(g).connect(to || AU.sfx); s.start(); R_.last = { s, g }; return true; },
+    loadSfx(names) { return ready.then(() => idx && AC ? Promise.all((names || Object.keys(idx.sfx || {})).flatMap(n => (idx.sfx[n] || { f: [] }).f.map(f => open(f, true)))) : null).then(() => { if (idx && idx.effort && AC) for (const k in idx.effort) for (const f of idx.effort[k]) open(f, true); }); },
+    sfx(n, v = 1, rate = 1) { const e = idx && idx.sfx && idx.sfx[n]; if (!e || !AC || !AU.sfx) return false; const a = e.f.filter(f => buf.get(f) && buf.get(f).b); if (!a.length) return false; let f = a[(Math.random() * a.length) | 0]; if (a.length > 1 && f === e.last) f = a[(a.indexOf(f) + 1) % a.length]; e.last = f; return R_.shot(f, (e.v || 1) * v, rate * rnd(.95, 1.05)); },
+    buffer(n) { const e = idx && idx.sfx && idx.sfx[n], p = e && buf.get(e.f[0]); return p && p.b || null; },
+    wake() { audio(); }, running() { return !!AC && AC.state === 'running'; },
+    tick() { if (vbus && AC) vbus.gain.setTargetAtTime(vol() * 1.15, AC.currentTime, .05); } };
+  return R_; })();
+// where a recording exists, the game's own calls use it. The synthesized one stays underneath anything that needs weight
+function recordedSfx(map) { for (const [n, [name, v, under]] of Object.entries(map)) { const synth = SFX[n]; if (!synth) continue; SFX[n] = (...a) => { const k = typeof v === 'function' ? v(...a) : v; if (!REC.sfx(typeof name === 'function' ? name(...a) : name, k)) return synth(...a); if (under) synth(...a); }; } }

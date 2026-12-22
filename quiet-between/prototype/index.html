@@ -124,6 +124,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #title.first:not(.chapters-open){justify-content:flex-end!important;align-content:end!important;padding-bottom:max(5vh,env(safe-area-inset-bottom))}
 #title.diving{pointer-events:none}#title.diving>*{opacity:0!important;transition:opacity .25s}
 #dive{position:fixed;inset:0;z-index:40;background:#d9cda8;opacity:0;pointer-events:none}
+#cineTap{position:fixed;inset:0;z-index:70;display:grid;place-content:center;justify-items:center;gap:10px;background:#04060a;color:var(--cream);font:600 clamp(17px,calc(var(--vw)*2.6),24px) var(--sign);letter-spacing:.24em;text-transform:uppercase;transition:opacity .9s;cursor:pointer}#cineTap small{font-size:12px;letter-spacing:.16em;opacity:.6}#cineTap.off{opacity:0;pointer-events:none}
 #titleDrop{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(#0000 30%,#0006);pointer-events:none}
 #titleDrop b{font-family:var(--sign,inherit);font-weight:700;text-transform:uppercase;color:#14110d;font-size:min(9.4vw,96px);letter-spacing:.04em;opacity:0;transform:scale(1.12);transition:opacity .25s,transform 4.5s cubic-bezier(.1,.7,.2,1),letter-spacing 4.5s cubic-bezier(.1,.7,.2,1);white-space:nowrap}
 #titleDrop.on b{opacity:1;transform:none;letter-spacing:.12em}
@@ -456,6 +457,7 @@ body.quiet #hp,body.quiet #count,body.quiet #obj,body.quiet #haul,body.quiet #fu
   <div class="pzgrid">
     <label>Volume<input type="range" id="setVol" min="0" max="1" step="0.05"></label>
     <label>Music<input type="range" id="setMus" min="0" max="1" step="0.05"></label>
+    <label>Voice<input type="range" id="setVoice" min="0" max="1" step="0.05"></label>
     <label>Camera speed<input type="range" id="setSens" min="0.4" max="2" step="0.1"></label>
     <label>Graphics<select id="setGfx"><option value="high">High</option><option value="med">Medium</option><option value="low">Low (fastest)</option></select></label>
     <label>Captions<select id="setCap"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></label>

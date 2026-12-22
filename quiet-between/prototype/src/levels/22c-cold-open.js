@@ -26,6 +26,18 @@ if (CO) {
   const mist0 = (ATMO.mist || []).map((m, i) => m.o * [.25, .12, 0][i]);
   player.x = 0; player.z = -2; G.checkpoint = { x: 0, z: -3 };
 
+  // ---------------------------------------------------------------- recorded sound, where there is any (04b): the game's own calls, and the level's
+  recordedSfx({ hit: [p => (p > .6 ? 'punch-big' : 'punch'), p => .55 + p * .5], swing: ['swing', 1], whiff: [b => (b ? 'swing-big' : 'swing'), 1], clang: ['clang', 1], thunder: ['thunder', 1], ui: ['ui', 1] });
+  { const go = () => { if (AC && AU.sfx) REC.loadSfx(); else setTimeout(go, 400); }; go(); }
+  let stepN = 0, stepSt = '', stepAcid = 0; const bed = {}; // loops that run under the level: made once their recording has arrived
+  const loop = (n, v, rate = 1, to = .4) => { let b = bed[n]; if (!b) { const buf_ = AC && REC.buffer(n); if (!buf_ || v <= .001) return; const s = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter(); s.buffer = buf_; s.loop = true; g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 12000; s.connect(f).connect(g).connect(AU.sfx); s.start(0, Math.random() * buf_.duration); b = bed[n] = { s, g, f }; } const t = AC.currentTime; b.g.gain.setTargetAtTime(v, t, to); b.s.playbackRate.setTargetAtTime(rate, t, .2); };
+  function soundTick(dt) { if (!AC || !REC.on) return; const p = player, on = G.phase === 'play' ? 1 : 0, st = p.state;
+    const n = Math.floor(p.phase / Math.PI); if (n !== stepN) { stepN = n; if (on && p.speed > .8 && ['idle', 'run', 'pant'].includes(st) && !COS.scene) { const metal = p.z < -13.4 && p.z > -31.9 && Math.abs(p.x) < 3.3 && [-14.5, -17.3, -21, -24.2, -28, -31].some(z => Math.abs(p.z - z) < .85); REC.sfx(metal ? 'step-metal' : 'step-sand', clamp(.35 + p.speed * .12, .4, 1.1)); } }
+    if (st !== stepSt) { if (st === 'dodge') { REC.sfx('roll'); if (Math.random() < .35) REC.effort('move', .6); } else if (st === 'vault') { REC.sfx('vault'); REC.effort('move', .6); } else if (st === 'heavy') REC.effort('heavy'); else if (['jab', 'cross', 'knee', 'shove', 'throw'].includes(st)) { if (Math.random() < .3) REC.effort('strike', .65); } else if (st === 'hit') REC.effort('hurt'); else if (st === 'ragdoll' || st === 'down') { REC.effort('hurt', 1); REC.sfx('body-fall'); } stepSt = st; }
+    if (G.inAcid && (stepAcid -= dt) <= 0) { stepAcid = 1.1; REC.sfx('acid'); }
+    const safe = blowing() && sheltered(p) && !(COS.run && COS.run.on), k = COS.k, end = COS.scene === 'lift' ? clamp(1 - (COS.st - 3) / 3, 0, 1) : 1; loop('storm-bed', on * end * (.3 + COS.dark * .5) * (COS.woken ? 1 : .6), 1 - COS.dark * .12, .8); loop('gale', on * end * Math.max(0, k - .2) * (safe ? .22 : .85), .9 + k * .15, .18); if (bed.gale) bed.gale.f.frequency.setTargetAtTime(safe ? 700 : 12000, AC.currentTime, .12);
+    if (S.skiff.visible && COS.run) { const d = Math.hypot(p.x - S.skiff.position.x, p.z - S.skiff.position.z); loop('skiff', on * end * clamp(1 - d / 75, 0, 1) ** 1.6 * .9, COS.scene === 'lift' ? 1.25 : 1); } }
+
   // ---------------------------------------------------------------- the place
   // something to stand behind: the blocker is a plain box, what's drawn in it comes from the kit (22c-cold-open-kit.js)
   const solid = (w, h, d, x, z, kind, yaw = 0) => { const b = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }; if (h < 1.36) b.y1 = h; blockers.push(b); covers.push([b.x0, b.x1, b.z0, b.z1, h]); if (kind === 'crate') box(w, h, d, M.crate, x, h / 2, z, level).rotation.y = yaw; else K.prop(kind, w, h, d, x, z, yaw); };
@@ -151,7 +163,7 @@ if (CO) {
   // ---------------------------------------------------------------- the wind
   const W = COS.wind = { on: false, phase: 'calm', t: 0, next: 0, n: 0 };
   const sheltered = o => blockers.some(b => b.on !== false && o.x > b.x0 - .3 && o.x < b.x1 + .3 && o.z > b.z1 - .1 && o.z - b.z1 < COW.cover);
-  function gust() { W.phase = 'warn'; W.t = 0; W.n++; tone(58, COW.warn + .4, 'sawtooth', .025, 40); if (COS.onWarn) COS.onWarn(W.n); }
+  function gust() { W.phase = 'warn'; W.t = 0; W.n++; REC.sfx('howl'); tone(58, COW.warn + .4, 'sawtooth', .025, 40); if (COS.onWarn) COS.onWarn(W.n); }
   const windOn = first => { W.on = true; W.phase = 'calm'; W.next = first; }, windOff = () => { W.on = false; if (W.phase !== 'blow') W.phase = 'calm'; };
   const span = () => player.z < -57 && player.z > -73.6; // out on the bridge there's nothing in the way of it
   const blowing = () => W.phase === 'blow' || (COS.run && COS.run.on);
@@ -161,14 +173,14 @@ if (CO) {
   function plate(x, z0 = player.z - 15) { const q = COS.plates.find(o => !o.on); if (!q) return; Object.assign(q, { on: true, t: 0, x, z: z0, hit: false }); q.lane.position.set(x, .035, z0 + 13); q.lane.visible = true; SFX.warn(false); }
   function platesTick(dt) { for (const q of COS.plates) { if (!q.on) continue; q.t += dt;
     if (q.t < .85) { q.lane.material.opacity = .18 + .3 * Math.abs(Math.sin(q.t * 13)); continue; }
-    q.body.visible = true; q.lane.material.opacity = .14; q.z += COW.plateV * dt; q.body.position.set(q.x, .85 + Math.abs(Math.sin(q.t * 9)) * .55, q.z); q.body.rotation.set(q.t * 11, q.t * 3, q.t * 5);
+    if (!q.body.visible) REC.sfx('plate-fly'); q.body.visible = true; q.lane.material.opacity = .14; q.z += COW.plateV * dt; q.body.position.set(q.x, .85 + Math.abs(Math.sin(q.t * 9)) * .55, q.z); q.body.rotation.set(q.t * 11, q.t * 3, q.t * 5);
     if (!q.hit && Math.abs(player.x - q.x) < .95 && Math.abs(player.z - q.z) < .8 && player.state !== 'dodge') { q.hit = true; if (hurtPlayer(12, 0, 1.2)) SFX.clang(); }
     for (const e of enemies) if (e.alive && !e.plated && Math.abs(e.x - q.x) < 1 && Math.abs(e.z - q.z) < .9) { e.plated = true; after(() => { e.plated = false; }, 900); damageEnemy(e, 22, 0, COW.throwV * .8, 2.6, 'body'); SFX.clang(); }
     if (q.t > 2.7) { q.on = false; q.lane.visible = q.body.visible = false; } } }
   function windTick(dt) {
     const run = COS.run && COS.run.on;
     if (W.phase === 'calm' && W.on && !run) { W.next -= dt; if (W.next <= 0) gust(); }
-    else if (W.phase !== 'calm') { W.t += dt; if (W.phase === 'warn' && W.t > COW.warn) { W.phase = 'blow'; W.t = 0; SFX.rumble(1.8); noise(COW.blow + .4, .7, 360); noise(COW.blow, .22, 1500, 'bandpass', null, .7); shake(.35); if (COS.onBlow) COS.onBlow(W.n); }
+    else if (W.phase !== 'calm') { W.t += dt; if (W.phase === 'warn' && W.t > COW.warn) { W.phase = 'blow'; W.t = 0; REC.sfx('gust-hit', sheltered(player) ? .5 : 1); SFX.rumble(1.8); noise(COW.blow + .4, .7, 360); noise(COW.blow, .22, 1500, 'bandpass', null, .7); shake(.35); if (COS.onBlow) COS.onBlow(W.n); }
       else if (W.phase === 'blow' && W.t > COW.blow) { W.phase = 'calm'; W.next = span() ? COW.spanEvery : COW.every; for (const e of enemies) e.blown = false; } }
     COS.k = damp(COS.k, run ? .8 : W.phase === 'blow' ? 1 : W.phase === 'warn' ? .28 : W.on ? .1 : .05, W.phase === 'blow' ? 7 : 3, dt); const k = COS.k; S.storm = k > .3;
     // the grit
@@ -201,7 +213,7 @@ if (CO) {
   function leanTick() { const p = player; if (COS.scene || !p.h.parts || !p.h.parts.spine || !['idle', 'run', 'pant', 'skid'].includes(p.state)) return; const k = blowing() && !sheltered(p) ? COS.k : W.phase === 'warn' ? COS.k * .4 : 0; COS.lean = damp(COS.lean || 0, k, 8, 1 / 60); if (COS.lean < .01) return; const f = COS.run && COS.run.on ? .1 : .34; p.h.parts.spine.rotation.x += -Math.cos(p.yaw) * f * COS.lean; p.h.parts.spine.rotation.z += Math.sin(p.yaw) * f * COS.lean; }
   const beaconReset = () => { const b = COS.beacon; b.t = -1; b.b.on = false; b.sh.visible = false; b.g.rotation.z = 0; b.g.position.y = 0; };
   function beaconHit() { const b = COS.beacon; if (b.t >= 0) return; b.t = 0; strike(12.4, -47.6); COS.strikes.find(q => q.on && q.x === 12.4).t = .55; }
-  function beaconTick(dt) { const b = COS.beacon; if (b.t < 0 || b.t > 9) return; const u0 = b.t; b.t += dt; if (b.t < .7) return; if (u0 < .7) { b.sh.visible = true; SFX.warn(true); SFX.rumble(1.6); spark(12.4, 3, -47.6, 0xffc070, 20, 7); if (!COS.beats.mast) { COS.beats.mast = 1; hint('The mast is coming down · get out from under it', 3); } }
+  function beaconTick(dt) { const b = COS.beacon; if (b.t < 0 || b.t > 9) return; const u0 = b.t; b.t += dt; if (b.t < .7) return; if (u0 < .7) { b.sh.visible = true; REC.sfx('mast'); SFX.warn(true); SFX.rumble(1.6); spark(12.4, 3, -47.6, 0xffc070, 20, 7); if (!COS.beats.mast) { COS.beats.mast = 1; hint('The mast is coming down · get out from under it', 3); } }
     const u = clamp((b.t - .7) / 1.5, 0, 1); b.g.rotation.z = Math.PI / 2 * u * u * u; b.g.position.y = .3 * u; b.sh.material.opacity = .15 + .35 * Math.abs(Math.sin(b.t * 12));
     if (u >= 1) { b.t = 99; b.sh.visible = false; b.b.on = true; SFX.big(); SFX.clang(); SFX.rumble(1.4); shake(.9); hitstop(.06); for (let x = -3; x < 12; x += 1.8) puff(x, .2, -47.6, DUST, 5, 1.5, 1.3, .7); debris(4, .6, -47.6, 12);
       const under = o => o.x > -4.2 && o.x < 12.6 && Math.abs(o.z + 47.6) < 1.05; if (under(player)) { hurtPlayer(20, 0, 1); player.z = -47.6 + (player.z > -47.6 ? 1.1 : -1.1); } for (const e of enemies) if (e.alive && under(e)) { damageEnemy(e, 60, 0, Math.sign(e.z + 47.6) * 5 || 5, 2.6, 'slam'); e.z = -47.6 + (Math.sign(e.z + 47.6) || 1) * 1.1; } stepClear(player); } }
@@ -213,7 +225,7 @@ if (CO) {
   function strike(x, z) { const q = COS.strikes.find(o => !o.on); if (!q) return; Object.assign(q, { on: true, t: 0, x, z, done: false }); for (const m of [q.ring, q.fill]) { m.visible = true; m.position.x = x; m.position.z = z; } tone(1200, 1.1, 'square', .012, 900); }
   function strikesTick(dt) { for (const q of COS.strikes) { if (!q.on) continue; q.t += dt; const T = 1.25, u = Math.min(1, q.t / T); q.fill.scale.setScalar(Math.max(.02, u)); q.ring.material.opacity = .5 + .5 * Math.abs(Math.sin(q.t * 14));
     if (u < 1) continue;
-    if (!q.done) { q.done = true; q.ring.visible = q.fill.visible = false; q.g.visible = true; q.g.position.set(q.x, 0, q.z); q.g.rotation.y = rnd(0, 6); S.flash = .3; SFX.thunder(); shake(.55); spark(q.x, .3, q.z, 0xcfeaff, 16, 7); puff(q.x, .2, q.z, 0x8a8078, 5, 1.4, 1.2, .8);
+    if (!q.done) { q.done = true; q.ring.visible = q.fill.visible = false; q.g.visible = true; q.g.position.set(q.x, 0, q.z); q.g.rotation.y = rnd(0, 6); S.flash = .3; if (!REC.sfx('strike', clamp(1.15 - Math.hypot(player.x - q.x, player.z - q.z) / 40, .4, 1))) SFX.thunder(); shake(.55); spark(q.x, .3, q.z, 0xcfeaff, 16, 7); puff(q.x, .2, q.z, 0x8a8078, 5, 1.4, 1.2, .8);
       const dp = Math.hypot(player.x - q.x, player.z - q.z); if (dp < 1.75 && !COS.beats.duelOver) hurtPlayer(12, (player.x - q.x) / (dp || 1), (player.z - q.z) / (dp || 1));
       for (const e of enemies) { const d = Math.hypot(e.x - q.x, e.z - q.z); if (e.alive && d < 2) { damageEnemy(e, 32, (e.x - q.x) * 3, (e.z - q.z) * 3, 1.6, 'slam'); if (!COS.beats.lit) { COS.beats.lit = 1; say('The sky picks a side. It won\'t last.'); } } } }
     q.g.visible = q.t < T + .07 || (q.t > T + .11 && q.t < T + .17); if (q.t > T + .3) { q.on = false; q.g.visible = false; } } }
@@ -257,7 +269,7 @@ if (CO) {
       hint(COARSE && !GP_ON() ? 'Left thumb moves · drag the right side to look' : `${KEY.move} · ${KEY.look}`, 5); } });
   // time stops with the bar over her head until she does something about it
   function freeze() { const e = COS.first; if (!e || COS.beats.woke) return; if (e.state === 'windup' && e.alive && !['counter', 'jab', 'cross', 'knee', 'shove', 'throw', 'dodge', 'charging'].includes(player.state)) {
-      e.st = Math.min(e.st, .43); G.slowmo = .7; G.slowK = .045; player.x = 0; player.z = -2; player.vx = player.vz = 0; player.yaw = Math.PI; if (Math.floor(((COS.fz || 0) + 1 / 60) / .95) > Math.floor((COS.fz || 0) / .95)) { tone(54, .16, 'sine', .2, 38); after(() => tone(48, .14, 'sine', .12, 36), 9); } /* her pulse */ COS.fz = (COS.fz || 0) + 1 / 60; G.ride = { p: [1.25 - Math.min(.25, COS.fz * .03), 1.02, -.62 - Math.min(.35, COS.fz * .04)], l: [-.12, 1.42, -3.9] }; coach('dodge', KEY.dg, 'slip it and take the bar off him', 'bD', () => COS.beats.woke, 99); return; }
+      e.st = Math.min(e.st, .43); G.slowmo = .7; G.slowK = .045; player.x = 0; player.z = -2; player.vx = player.vz = 0; player.yaw = Math.PI; if (Math.floor(((COS.fz || 0) + 1 / 60) / .95) > Math.floor((COS.fz || 0) / .95)) { if (!REC.sfx('heart')) { tone(54, .16, 'sine', .2, 38); after(() => tone(48, .14, 'sine', .12, 36), 9); } } /* her pulse */ COS.fz = (COS.fz || 0) + 1 / 60; G.ride = { p: [1.25 - Math.min(.25, COS.fz * .03), 1.02, -.62 - Math.min(.35, COS.fz * .04)], l: [-.12, 1.42, -3.9] }; coach('dodge', KEY.dg, 'slip it and take the bar off him', 'bD', () => COS.beats.woke, 99); return; }
     COS.beats.woke = 1; G.slowmo = 0; if (G.ride) { camPos.set(...G.ride.p); G.ride = null; } send(.4, -20, 2.5); objective('Get up. Get them off you.');
     say(L('FLETCHER!', 'Leave her. Bring the core. The Gannet won\'t sit in this weather for any of you.'), 'Captain Fletcher, of the salvage tug Gannet. That\'s my core on his back.');
     after(() => coach('strike', KEY.atk, 'tap it to chain: jab, cross, knee', 'bA', () => did.atk >= 3, 10), 1500); }
@@ -315,7 +327,7 @@ if (CO) {
     for (const e of enemies.splice(0)) { scene.remove(e.h.root); rdRemove(e.h); if (e.aimLine) scene.remove(e.aimLine); if (e.bar) scene.remove(e.bar.g); }
     const m = spawnEnemy('rival', .5, -43); m.wake = 4; m.hp = 26; const n = spawnEnemy('rival', -1, -27.5); n.wake = 6; n.hp = 26;
     player.yaw = 0; camYaw = Math.PI; camPitch = .2; lastLook = G.t + 1; COS.goal = { x: 0, z: -1 }; objective('RUN · the skiff'); G.musicForce = 'fight'; }
-  function runStart() { hush(); core.visible = false; coreL.intensity = 0; coachOff(); COS.run = { on: false }; COS.scene = 'wall'; COS.st = 0; G.input = false; G.checkpoint = { x: 0, z: -91 }; SFX.thunder(); SFX.rumble(4); strike(9.6, -95.4);
+  function runStart() { hush(); REC.sfx('core'); core.visible = false; coreL.intensity = 0; coachOff(); COS.run = { on: false }; COS.scene = 'wall'; COS.st = 0; G.input = false; G.checkpoint = { x: 0, z: -91 }; SFX.thunder(); SFX.rumble(4); strike(9.6, -95.4);
     { const c = coreM(); c.position.set(0, .3, -.36); c.scale.setScalar(.8); if (player.h.parts && player.h.parts.spine) player.h.parts.spine.add(c); COS.carry = c; }
     S.skiff.visible = true; S.skiff.position.set(0, 16, 6); say(L('NOOR~', 'I\'m putting down on the pad. I\'m not landing twice. RUN!')); }
   function runTick(dt) { const R = COS.run, p = player; if (!R || !R.on) return;
@@ -327,8 +339,8 @@ if (CO) {
     if (gap < 2.2) { p.hp -= dt * 16; p.lastHurt = G.t; $('flash').style.opacity = .16; setTimeout(() => { $('flash').style.opacity = 0; }, 120); if (!COS.beats.caught) { COS.beats.caught = 1; say('It\'s got my heels. It\'s got my heels.'); } if (p.hp <= 0) { p.hp = 0; playerDown(); return; } }
     R.plateT -= dt; if (R.plateT <= 0 && p.z < -8) { R.plateT = rnd(1.1, 1.7); const lim = p.z > -35 && p.z < -11 ? 3 : p.z < -55 && p.z > -75 ? 2.8 : 11; plate(clamp(p.x + rnd(-2.2, 2.2), -lim, lim), p.z - 11); }
     for (const f of COS.falls) { if (f.t < 0 && p.z > f.z - 12 && p.z < f.z) { f.t = 0; f.sh.visible = f.m.visible = true; SFX.warn(true); } if (f.t < 0 || f.t > 1) continue; const u0 = f.t; f.t += dt / 1.05; const u = Math.min(1, f.t); f.m.position.y = 12 - 11.6 * u * u; f.m.rotation.z = (1 - u) * .7; f.sh.material.opacity = .15 + .4 * u;
-      if (u0 < 1 && u >= 1) { f.sh.visible = false; f.m.rotation.z = 0; f.b.on = true; SFX.clang(); SFX.rumble(.6); shake(.5); puff(f.x, .2, f.z, DUST, 10, 1.6, 1.3, .7); debris(f.x, .5, f.z, 8); if (Math.abs(p.x - f.x) < f.w / 2 + .2 && Math.abs(p.z - f.z) < .9) { hurtPlayer(14, 0, 1); p.z = f.z + (p.z > f.z ? .85 : -.85); } stepClear(p); } }
-    for (const h of hulls) { if (h.t < 0 && p.z > h.z - 9.5) { h.t = 0; SFX.rumble(1.6); SFX.clang(); noise(1.2, .5, 300); shake(.6); for (let i = 0; i < 4; i++) { puff(rnd(-4, 4), rnd(.5, 5), h.z + rnd(-3, 3), DUST, 4, 1.6, 1.4, .7); spark(rnd(-4, 4), rnd(1, 5), h.z, 0xffc070, 6, 6); } } if (h.t >= 0 && h.t < 4) { h.t += dt; h.place(h.t); } }
+      if (u0 < 1 && u >= 1) { f.sh.visible = false; f.m.rotation.z = 0; f.b.on = true; if (!REC.sfx('plate-land')) SFX.clang(); SFX.rumble(.6); shake(.5); puff(f.x, .2, f.z, DUST, 10, 1.6, 1.3, .7); debris(f.x, .5, f.z, 8); if (Math.abs(p.x - f.x) < f.w / 2 + .2 && Math.abs(p.z - f.z) < .9) { hurtPlayer(14, 0, 1); p.z = f.z + (p.z > f.z ? .85 : -.85); } stepClear(p); } }
+    for (const h of hulls) { if (h.t < 0 && p.z > h.z - 9.5) { h.t = 0; SFX.rumble(1.6); if (!REC.sfx('hull-tear')) SFX.clang(); noise(1.2, .5, 300); shake(.6); for (let i = 0; i < 4; i++) { puff(rnd(-4, 4), rnd(.5, 5), h.z + rnd(-3, 3), DUST, 4, 1.6, 1.4, .7); spark(rnd(-4, 4), rnd(1, 5), h.z, 0xffc070, 6, 6); } } if (h.t >= 0 && h.t < 4) { h.t += dt; h.place(h.t); } }
     if (!COS.beats.gannet && p.z > -52) { COS.beats.gannet = 1; COS.gt = 0; say(L('NOOR~', 'The Gannet\'s up. She\'s got her captain. Now you.'), L('TENDER', 'Good.')); }
     if (!COS.beats.mid && p.z > -31) { COS.beats.mid = 1; say(L('NOOR~', 'I see you. Behind you, don\'t look behind you.')); }
     if (p.z > -4.2 && Math.abs(p.x) < 5 && p.state !== 'ragdoll') arrive(); }
@@ -339,10 +351,10 @@ if (CO) {
   function arrive() { const R = COS.run; R.on = false; COS.scene = 'hand'; COS.st = 0; COS.wz = Math.min(COS.wz, -34); G.input = false; coachOff(); windOff(); for (const e of enemies) { e.alive = false; e.h.root.visible = false; } for (const f of COS.falls) f.sh.visible = false; for (const q of COS.plates) { q.on = false; q.lane.visible = q.body.visible = false; }
     G.musicForce = 'bridge'; hush(); player.inv = 99; player.sprinting = false; if (!COARSE) G.sprintHeld = false; objective(''); COS.goal = null;
     say('Noor puts a hand out for me. It stops a hand\'s width short of mine.', 'The whole coast is coming down behind me, and she takes one second to think about it.', L('NOOR', '...Get in.'), { fn: () => { COS.took = COS.st; } }, 'She takes my wrist. Not my hand. The way you\'d take cargo.', { fn: lift }); }
-  function lift() { S.done = true; COS.scene = 'lift'; COS.st = 0; N_.h.root.visible = false; SFX.rumble(2.5); SAVE.coldOpen = 1; SAVE.onboarded = 1; SAVE.tutDone = 1; saveGame(); try { sessionStorage.setItem('qb-from-flash', MISSION); } catch (e) { }
+  function lift() { S.done = true; COS.scene = 'lift'; COS.st = 0; N_.h.root.visible = false; REC.sfx('skiff-lift'); SFX.rumble(2.5); SAVE.coldOpen = 1; SAVE.onboarded = 1; SAVE.tutDone = 1; saveGame(); try { sessionStorage.setItem('qb-from-flash', MISSION); } catch (e) { }
     say('Fifty days ago I was the most famous soldier in the sky. There\'s a statue. They got the chin wrong.', 'Let me tell you how that went.', { fn: () => { titleDrop(); after(() => { $('fade').classList.add('on'); }, 3600); after(() => { location.hash = 'ox'; }, 5000); } }); }
   // and then, and only then, the name of the game
-  function titleDrop() { const d = document.createElement('div'); d.id = 'titleDrop'; d.innerHTML = '<b>The Quiet Between</b>'; document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on')); SFX.big(); tone(55, 3.4, 'sine', .12, 48); tone(110, 3, 'sine', .05, 109); tone(164.8, 3.2, 'sine', .035, 164.8); shake(.25); }
+  function titleDrop() { const d = document.createElement('div'); d.id = 'titleDrop'; d.innerHTML = '<b>The Quiet Between</b>'; document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on')); if (!REC.sfx('title')) SFX.big(); tone(55, 3.4, 'sine', .12, 48); tone(110, 3, 'sine', .05, 109); tone(164.8, 3.2, 'sine', .035, 164.8); shake(.25); }
   function sceneTick(dt) { if (!COS.scene) return; COS.st += dt; const t = COS.st, p = player;
     if (COS.scene === 'reveal') { G.ride = { p: [lerp(2.6, 1.5, Math.min(1, t / 2.4)), .55, -82.4 - t * .5], l: [.2, 3.1 + t * .5, -92] }; if (t > 2.3) { COS.scene = null; G.ride = null; G.input = true; camYaw = 0; camPitch = .12; lastLook = G.t; } }
     if (COS.scene === 'wall') { COS.wzT = -112; G.ride = { p: [p.x + 1.7, 1.15, p.z + 4.6 + t * .5], l: [p.x - .6, 3.4 + t * 1.6, p.z - 12] }; p.yaw = Math.PI; if (t > 2.5) { COS.scene = null; G.ride = null; G.input = true; p.x = clamp(p.x, -3, 3); runReset(); camPos.set(p.x, 2.4, p.z - 4.4); } }
@@ -358,7 +370,7 @@ if (CO) {
   // ---------------------------------------------------------------- the frame
   MH.intro = () => { if (typeof MLIGHT !== 'undefined') { MLIGHT.next = 1e9; if (MLIGHT.s) MLIGHT.s.visible = false; } if (S.star) S.star.visible = false; VOICE.gap = 24; /* no gazing at the sky and no small talk on the radio in the middle of this */ if (TERRA.mesh) TERRA.mesh.material.color.setRGB(1.34, 1.2, 1.0); for (const o of scene.children) if (o.isMesh && o.position.y === .008) o.visible = false; if (TERRA.pud) TERRA.pud.length = 0; /* no puddles: it hasn't rained here, it's about to do something worse */ player.x = 0; player.z = -2; player.yaw = Math.PI; camYaw = .42; camPitch = .1; lastLook = G.t + 4; G.input = true; COS.goal = null;
     const c = document.createElement('div'); c.id = 'ffCard'; c.className = 'low'; c.textContent = 'HARBOR · FIFTY DAYS FROM NOW'; document.body.appendChild(c); setTimeout(() => c.remove(), 5200); objective(''); };
-  MH.update = dt => { freeze(); coachTick(dt); windTick(dt); lookTick(dt); shoulderTick(dt); leanTick(); overTick(dt); beaconTick(dt); platesTick(dt); gannetTick(dt); strikesTick(dt); duelTick(dt); runTick(dt); fletcherTick(dt); sceneTick(dt);
+  MH.update = dt => { freeze(); coachTick(dt); windTick(dt); soundTick(dt); lookTick(dt); shoulderTick(dt); leanTick(); overTick(dt); beaconTick(dt); platesTick(dt); gannetTick(dt); strikesTick(dt); duelTick(dt); runTick(dt); fletcherTick(dt); sceneTick(dt);
     const en = G.enc && !G.enc.done ? G.enc.id : ''; for (const e of enemies) if (e.hold && e.alive && e.state !== 'stagger' && !e.thrown) { e.x = damp(e.x, e.hold[0], 3, dt); e.z = damp(e.z, e.hold[1], 3, dt); } // the shooter on the far side stays there
     if (en === 'co-wreck' && !wave && live() <= 1) { wave = 1; W.next = Math.min(W.next, 2.4); spawnEnemy('rivalPlate', .2, -34.4).wake = .3; spawnEnemy('rival', -2.4, -35).wake = .6; say(L('CREW!', 'Get the plate up! Get behind the plate!')); }
     if (en === 'co-yard' && !wave && live() <= 2) { wave = 1; beaconHit(); spawnEnemy('rival', -12.3, -51.6).wake = 1.2; spawnEnemy('rival', 5.6, -54).wake = 1.6; spawnEnemy('rivalPlate', -1.5, -54.8).wake = 2.4; say(L('CREW!', 'Mast! Mast! Get out from under it!')); }

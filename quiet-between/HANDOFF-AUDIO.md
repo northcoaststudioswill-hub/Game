@@ -1,0 +1,68 @@
+# Handoff: Tender's voice and recorded sound, boot to the end of the first mission
+
+**For:** an agent that can reach the owner's ElevenLabs account. **Branch:** `claude/bold-shannon-wjw7h3` of `northcoaststudioswill-hub/Game`, folder `quiet-between/`.
+
+**What the owner asked for:** "just from the beginning through this first mission, use my 11 Labs API, and add some sound effects and Tender's voice. I have her voice in my 11 Labs."
+
+**Where it stands:** all the code is written, wired in and rehearsed with stand-in tones. **No real audio exists yet**: this workspace had no key and couldn't reach ElevenLabs, so nothing has ever been sent to their API and the generator's requests are untested. The game currently plays exactly as before (synthesized sound, no voices). What's left is to generate, listen, fix and ship.
+
+## Do this
+1. `node tools/audio/make.cjs voices Tender` to find her voice. If nothing obvious comes back, run it with no search and **ask the owner which one**. Don't guess, and don't use another voice in her place.
+   - The key goes in as a network secret for `api.elevenlabs.io`, header `xi-api-key`, no prefix (or `ELEVENLABS_API_KEY` in the environment). Never paste it in chat or commit it.
+   - No shell access to the API, only a connector? Make the files with the connector, using the names below, put them in `prototype/assets/audio/`, and run step 5.
+2. **A small test first:** `node tools/audio/make.cjs voice <id> flight` (3 lines). Let the owner hear them before spending on the rest.
+3. `node tools/audio/make.cjs voice <id>` for everything else: 87 lines and 10 grunts, about 5,900 characters.
+4. `node tools/audio/make.cjs sfx`: 32 sounds, 64 takes, about 145 seconds. Pricing pages disagreed when this was written; check the account's credits first.
+5. `node tools/audio/make.cjs index` (steps 2 to 4 also do this). Then `cd prototype && node build.js && cd ../web && npm run build`.
+6. Check it (below), listen to it, commit, push to the branch. **Publish only when the owner says "push".**
+
+Files that exist are kept, so to redo one, delete it from `prototype/assets/audio/` **and** its raw take in `$RAW` (default `/tmp/qb-audio-raw`), then run again.
+
+## The pieces
+| File | What it is |
+|---|---|
+| `tools/audio/lines.cjs` | Every Tender line reachable from boot to the end of the mission, each with an acting direction (an `eleven_v3` audio tag). Groups: flight, open, hand, look, fight, after, bark. Then the grunts |
+| `tools/audio/sounds.cjs` | Every sound: prompt, seconds, takes, level, loop |
+| `tools/audio/make.cjs` | Calls the API, trims silence, evens loudness, writes mp3s and `index.json` |
+| `prototype/assets/audio/` | Where it all lands. The web build copies it to `dist/audio/` |
+| `prototype/src/engine/04b-recorded-audio.js` | The player (`REC`) |
+| `tests/audio-check.cjs` | The rehearsal |
+
+**File names:** lines are `v-<hash>.mp3`, where the hash is of the exact caption text (`key()` in `make.cjs`, the same as `REC.key` in the game). Grunts are `e-<kind>-<n>.mp3`, sounds `s-<name>-<n>.mp3`.
+
+**If a line is rewritten in the game, change it in `lines.cjs` too, letter for letter,** or it goes silent (caption only).
+
+## How it behaves
+- A caption that's Tender's (her thoughts, or TENDER speaking) finds its recording by its text and stays up exactly as long as she talks. Thoughts play dry; spoken lines go through a helmet filter. Music dips under her.
+- Only Tender is voiced. Noor, Fletcher and the crew stay as captions with radio sounds. The owner hasn't asked for them.
+- Sounds replace the synthesized ones in the cold open only. Anything missing falls back to the old sound.
+- Browsers allow no sound before a touch, so once the flight lines exist, a new player sees "Tap to begin", and the flight stretches to fit her reading.
+- Settings has a new Voice slider.
+- To voice another chapter later: add its lines to `lines.cjs` and generate. No game code changes.
+
+## Listen for
+- Direction tags read out loud, or grunts that come out as words: redo them, or change the tag.
+- Acting that sounds heroic. She's dry, tired, fast, hardest on herself, and never sentimental. See Tender's voice in `LORE-BIBLE.md`.
+- Consistency from line to line. If it wanders, raise `stability` in `make.cjs`, or try `VOICE_MODEL=eleven_multilingual_v2` (tags are then left out automatically).
+- Balance on a phone speaker: per-sound levels are the fourth number in `sounds.cjs`; the voice bus is `1.15` in `REC.tick`.
+- `storm-bed`, `gale` and `skiff` loop under the level: check for a click at the seam.
+- Sound generation uses `eleven_text_to_sound_v2`, which ElevenLabs says it will remove on 1 March 2027 (`SFX_MODEL` overrides it).
+
+## Check it
+```
+cd prototype && python3 -m http.server 8765 &      # and web/dist on 8766
+node tests/audio-check.cjs 8766                    # boot: tap, narrated flight
+SEED=2 node tests/audio-check.cjs 8765 run         # plays the mission, lists Tender lines with no recording: want m: []
+node tests/chapter-finish.cjs 8765 coldopen ox     # still finishes
+node tests/ui-suite.js                             # 130 checks, about 9 minutes
+node tests/phone-suite.cjs 8766 coldopen           # 29 checks
+```
+
+## Publishing (only on "push")
+The live game is https://claude.ai/artifact/MYVZcjgpepwGVpAFdTwQs5 (Version 15, shared with anyone who has the link). It does **not** have the new look, crew, skiff or storm sound yet; those are on the branch. Publish everything in `web/dist` to that same artifact, `audio/` included (about 186 files; one call takes 256), and remove the old `assets/*` files it no longer uses.
+
+## House rules
+- Follow `LORE-BIBLE.md`. Never invent Tender's first name. She has no counting habit: her motif is "hands, clip, breath".
+- Dialogue is placeholder for the owner to rewrite. Don't rewrite it to suit a recording.
+- Push only to the branch above. No pull requests unless asked. Keep the owner's personal details out of code, commits and outside requests.
+- It has never been run on a real iPhone, and nobody has listened to any of the sound, old or new, only measured it.

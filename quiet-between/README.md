@@ -602,3 +602,6 @@ Measured with a new autopilot mode that plays like a first-timer (`NOVICE=1 node
 - **The skiff** is rebuilt for every drop: a proper hull, engine pods, a loaded roof, its name on the side, and a lit cabin with a door that lets down.
 - **The hand:** Noor goes down on one knee in the doorway, and the two hands really do stop a hand's width apart.
 
+### Recorded audio (22 Dec, plumbing only)
+The game can play recorded lines and sounds over its synthesized ones (`src/engine/04b-recorded-audio.js`, `assets/audio/index.json`, `tools/audio/`). Nothing has been recorded yet: see `HANDOFF-AUDIO.md`.
+

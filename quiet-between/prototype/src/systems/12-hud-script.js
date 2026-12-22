@@ -5,17 +5,18 @@ const queue = []; let capT = 0, capCur = null;
 // lines from one say() share a group: a scene's later lines start their stale clock only when the line before them shows,
 // so long scenes play out in full; separate chatter that waits too long behind them is still dropped
 let sayGrp = 0;
-function say(...lines) { const grp = ++sayGrp; for (const l of lines) { const o = typeof l === 'string' ? { who: '', text: l } : { ...l }; o.at = G.t; o.grp = grp; queue.push(o); } }
+function say(...lines) { const grp = ++sayGrp; for (const l of lines) { const o = typeof l === 'string' ? { who: '', text: l } : { ...l }; o.at = G.t; o.grp = grp; if (o.text) REC.prep(o.who, o.text); queue.push(o); } }
 // a new fight starts: drop chatter that has gone stale so lines stay on the beat they belong to
 function flushStale(age = 5) { for (let i = queue.length - 1; i >= 0; i--) if (!queue[i].fn && G.t - queue[i].at > age) queue.splice(i, 1); }
 const L = (who, text, extra = {}) => ({ who, text, ...extra });
 function updateCaptions(dt) {
-  if (capCur) { capT -= dt; if (capT <= 0) { if (G.radioOn) { G.radioOn = false; SFX.squelch(); } capCur = null; capEl.classList.remove('on'); capT = -.25; } return; }
+  if (capCur) { capT -= dt; if (capT <= 0) { if (REC.talking) REC.hush(.12); if (G.radioOn) { G.radioOn = false; SFX.squelch(); } capCur = null; capEl.classList.remove('on'); capT = -.25; } return; }
   if (capT < 0) { capT += dt; return; }
   let n = queue.shift(); while (n && !n.fn && !n.keep && n.at !== undefined && G.t - n.at > 9) n = queue.shift(); if (!n) return;
   for (const q of queue) if (q.grp === n.grp) q.at = G.t; // the rest of this scene is still on its beat
   if (n.fn) { n.fn(); return; }
   capCur = n; capT = (n.dur || clamp(1.6 + n.text.length * .052, 2, 7)) / (1 + Math.max(0, queue.length - 1) * .35) * ({ s: 1.6, n: 1, f: .72 }[(typeof SET !== 'undefined' && SET.capSpeed) || 'n'] || 1);
+  { const d = REC.speak(n.who, n.text); if (d) capT = Math.max(d + .22, Math.min(capT, d + .9)); } // a recorded line keeps its caption up exactly as long as she's saying it
   const radio = n.who.endsWith('~'), hostile = n.who.endsWith('!'), who = n.who.replace(/[~!]$/, '');
   capEl.className = 'on' + (n.who ? '' : ' narr');
   capEl.innerHTML = (who ? `<span class="who ${radio ? 'radio' : hostile ? 'hostile' : ''}" style="--sc:${speakerHue(who)}">${who}${radio ? ' · RADIO' : ''}</span>` : '') + n.text;

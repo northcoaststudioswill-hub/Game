@@ -160,7 +160,7 @@ function quillScene() {
     }, 280);
   }, 900);
 }
-function fireBolt(from, tx, ty, tz, scripted = false) {
+function fireBolt(from, tx, ty, tz, scripted = false) { REC.sfx('gun', clamp(1.1 - Math.hypot(from.x - player.x, from.z - player.z) / 40, .4, 1));
   const sx = from.x + Math.sin(from.yaw) * .5, sz = from.z + Math.cos(from.yaw) * .5, sy = 1.35 * (from.T ? from.T.scale : 1);
   const d = Math.hypot(tx - sx, ty - sy, tz - sz) || 1, sp = 15;
   const m = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4a2a }));

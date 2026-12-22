@@ -121,9 +121,13 @@ export function start(ctx) {
     [8.1, 11.3, 'They gave up on it nearly three hundred years ago. It\'s called Harbor.']];
   const ease = k => k * k * (3 - 2 * k), V = (a) => M.localToWorld(new THREE.Vector3(...a)), _p = new THREE.Vector3(), _q = new THREE.Vector3();
   let capEl = null, barsEl = null, skipEl = null, fadeEl = null;
-  function cineEnd() { if (!CINE.on) return; CINE.on = false; document.documentElement.classList.remove('cine');
+  function cineEnd() { if (!CINE.on) return; CINE.on = false; if (REC) REC.hush(.4); if (tapEl) tapEl.remove(); document.documentElement.classList.remove('cine');
     for (const el of [capEl, barsEl, skipEl]) el && el.remove(); if (fadeEl) { fadeEl.style.opacity = 0; setTimeout(() => fadeEl && fadeEl.remove(), 900); } }
   CINE.skip = cineEnd;
+  // no browser lets a page make a sound before it's been touched, and this has a voice in it: so it waits to be touched, once
+  const REC = window.QB_REC; let tapEl = null, wait = false; const spoken = new Set();
+  const fit = () => { let t0 = 0; SHOTS.forEach((s, i) => { const d = REC ? REC.dur(LINES[i][2]) : 0, len = Math.max(s.t1 - s.t0, d ? d + 1.3 : 0); s.t0 = t0; s.t1 = t0 += len; if (d) { LINES[i][0] = s.t0 + .5; LINES[i][1] = s.t1 - .35; } }); CINE.len = t0; };
+  const begin = () => { if (!wait) return; wait = false; CINE.t = 0; tapEl.classList.add('off'); setTimeout(() => tapEl.remove(), 1000); };
   const q = new URLSearchParams(location.search); let seen = false; try { seen = !!sessionStorage.getItem('qb-cine'); } catch (e) { }
   if (!seen && !q.has('nocine') && G.phase === 'title') {
     CINE.on = true; try { sessionStorage.setItem('qb-cine', '1'); } catch (e) { }
@@ -131,9 +135,10 @@ export function start(ctx) {
     const mk = (id, html) => { const el = document.createElement('div'); el.id = id; el.innerHTML = html; document.body.appendChild(el); return el; };
     barsEl = mk('cineBars', '<i></i><i></i>'); capEl = mk('cineCap', ''); skipEl = mk('cineSkip', matchMedia('(pointer: coarse)').matches ? 'Tap to skip' : 'Any button · skip'); fadeEl = mk('cineFade', '');
     // any key, click or tap skips; it doesn't also press whatever the title has focused
-    const eat = e => { if (!CINE.on) return; e.preventDefault(); e.stopImmediatePropagation(); cineEnd(); };
+    if (REC && !REC.running()) REC.ready.then(j => { if (!j || !CINE.on || !REC.has(LINES[0][2])) return; for (const l of LINES) REC.prep('', l[2]); fit(); wait = true; tapEl = mk('cineTap', '<span>Tap to begin</span><small>Best with sound on</small>'); });
+    const eat = e => { if (!CINE.on) return; if (wait) { e.preventDefault(); e.stopImmediatePropagation(); REC.wake(); for (const l of LINES) REC.prep('', l[2]); begin(); return; } e.preventDefault(); e.stopImmediatePropagation(); cineEnd(); };
     addEventListener('keydown', eat, { capture: true }); addEventListener('pointerdown', eat, { capture: true });
-    addEventListener('gamepadconnected', () => CINE.on && cineEnd());
+    addEventListener('gamepadconnected', () => CINE.on && !wait && cineEnd());
   } else document.documentElement.classList.remove('cine');
 
   // the drawing: while the title is up, this scene replaces the level's
@@ -147,14 +152,14 @@ export function start(ctx) {
     cam.position.set(Math.sin(a) * 260 * wide, 95 + Math.sin(t * .05) * 6, Math.cos(a) * 260 * wide);
     cam.lookAt(0, -10 * wide, 0);
     if (CINE.on) { // the opening flight, ending exactly where the drift above begins
-      CINE.t += dt; const ct = CINE.t, S = SHOTS.find(s => ct < s.t1) || SHOTS[2], k = ease(Math.min(1, Math.max(0, (ct - S.t0) / (S.t1 - S.t0))));
+      if (wait) CINE.t = 0; else CINE.t += dt; const ct = CINE.t, S = SHOTS.find(s => ct < s.t1) || SHOTS[2], k = ease(Math.min(1, Math.max(0, (ct - S.t0) / (S.t1 - S.t0))));
       if (S.p1) { _p.copy(V(S.p0)).lerp(V(S.p1), k); _q.copy(V(S.q0)).lerp(V(S.q1), k); }
       else { _p.copy(V(S.p0)).lerp(cam.position, k); _q.copy(V(S.q0)).lerp(new THREE.Vector3(0, -10 * wide, 0), k); }
       if (wide > 1) _p.sub(_q).multiplyScalar(wide).add(_q); // a phone held upright sees less side to side: stand further off
       cam.position.copy(_p); cam.lookAt(_q);
       // a quick dip to black at each cut
       const cut = SHOTS.slice(1).reduce((m, s) => Math.min(m, Math.abs(ct - s.t0)), 9); fadeEl.style.opacity = cut < .35 ? 1 - cut / .35 : ct < .6 ? 1 - ct / .6 : 0;
-      const line = LINES.find(([a0, a1]) => ct > a0 && ct < a1); capEl.textContent = line ? line[2] : ''; capEl.classList.toggle('on', !!line);
+      const line = LINES.find(([a0, a1]) => ct > a0 && ct < a1); if (line && REC && !wait && !spoken.has(line[2])) { spoken.add(line[2]); REC.speak('', line[2]); } capEl.textContent = line ? line[2] : ''; capEl.classList.toggle('on', !!line);
       skipEl.classList.toggle('on', ct > .8);
       if (ct >= CINE.len) cineEnd();
     }
