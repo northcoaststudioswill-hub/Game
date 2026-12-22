@@ -245,3 +245,7 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 - `petaudit.mjs pets`: a few days on the plaza; what each resident's pet spends its time on, who plays with whom, thefts.
 - `petaudit.mjs herds`: what each herd is doing at five hours of the day, and where they stand in rain.
 - `t55.mjs`: pets, thieves, jealousy, the ball, herds, trust and lines.
+
+## Round 55: shop fronts
+
+- `t56.mjs`: every shop dressed, open and shut on time, stock through the day, nothing blocking a door or a counter, level doorsteps, and the inn's regulars indoors.

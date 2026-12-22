@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { M, col, seasonUniforms, SEASON_GLSL } from '../render/materials.js';
 import { fbm, noise2, smoothstep, clamp, lerp, segDist } from '../core/util.js';
-import { WORLD, ROADS, ROAD_WIDTH, LANE_WIDTH, PADS, BUILDINGS, COMMONS } from './layout.js';
+import { WORLD, ROADS, ROAD_WIDTH, LANE_WIDTH, PADS, LEVEL, BUILDINGS, COMMONS } from './layout.js';
 
 const S = WORLD.size, HALF = S / 2, RES = 2; // metres per grid cell
 const N = S / RES + 1;
@@ -99,6 +99,7 @@ export function createTerrain() {
       h = lerp(h, r.h - 0.05, k);
       roadMask[j * N + i] = smoothstep(ROAD_WIDTH * 0.95, ROAD_WIDTH * 0.25, r.d); // (wide enough for the 2 m grid to draw a clean diagonal; the kerb is where it crosses a half)
     }
+    for (const [lx, lz, lr, lh, lb] of LEVEL) h = lerp(h, lh, smoothstep(lr + lb, lr, Math.hypot(x - lx, z - lz)));
     heights[j * N + i] = h;
   }
   /** Bilinear sample of the baked heightfield (matches the rendered mesh closely). */

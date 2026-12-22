@@ -78,6 +78,7 @@ export class NPCs {
     if (!pl) return { x: 6, z: 10, loc: 'world' };
     if (act === 'sleep' && pl.door) return { x: pl.door.x, z: pl.door.z, loc: 'world', hide: true };
     if (act === 'work' && pl.building) return { x: pl.x, z: pl.z, loc: 'world', face: true };
+    if (act === 'eat' && place === 'inn' && pl.door && g.state.hour >= 19 && (g.state.hour >= 21 || (this.list.indexOf(n) + g.state.day) % 3)) return { x: pl.door.x, z: pl.door.z, loc: 'world', hide: true, indoors: true }; // an evening at the inn is spent in it, not on the porch (a few have a table outside till nine)
     if (act === 'eat' && pl.building) return { x: pl.x + (n.def.id.length % 3 - 1) * 1.4, z: pl.z + 1.2, loc: 'world' };
     return { x: pl.x, z: pl.z, loc: 'world', wander: place === 'pier' ? 1 : act === 'stroll' ? 7 : 1.5, sit: act === 'sit' };
   }
@@ -209,7 +210,8 @@ export class NPCs {
           if (d.face && g.world.places[n.entry[1]]) { const b = g.world.buildings[n.entry[1]]; if (b) n.yaw = dampAngle(n.yaw, b.doorFace, 3, dt); }
           if (d.faceYaw !== undefined) n.yaw = dampAngle(n.yaw, d.faceYaw, 3, dt);
         }
-        n.pos.y = n.loc === 'world' ? (n.lod === 2 ? H(n.pos.x, n.pos.z) : Math.max(H(n.pos.x, n.pos.z), g.world.col.topAt(n.pos.x, n.pos.z, n.pos.y + 0.5, 'world'))) : g.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.5, n.loc);
+        const gy = H(n.pos.x, n.pos.z); // (out over the water they're on the pier, however far down the seabed is)
+        n.pos.y = n.loc === 'world' ? (n.lod === 2 ? gy : Math.max(gy, g.world.col.topAt(n.pos.x, n.pos.z, (gy < 0 ? Math.max(n.pos.y, 1) : n.pos.y) + 0.5, 'world'))) : g.groundAt(n.pos.x, n.pos.z, n.pos.y + 0.5, n.loc);
       }
       // rain: residents out of doors open an umbrella (resting on the shoulder, so any pose works)
       const wantUmb = n.loc === 'world' && g.weather && g.weather.now.rain > 0.25 && n.lod < 2 && !(n.poi && n.poi.phase === 'do' && (n.poi.s.kind === 'shelter' || n.poi.s.kind === 'window')); // folded away under an awning

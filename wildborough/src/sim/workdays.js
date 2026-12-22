@@ -288,7 +288,9 @@ export class Workdays {
       return;
     }
     // on the way (with something in their arms, if they fetched it)
-    const to = J.d, dd = hyp(n.pos.x - to.x, n.pos.z - to.z); if (dd < J.best - 0.5) { J.best = dd; J.bestT = J.t; }
+    const to = J.d, dd = hyp(n.pos.x - to.x, n.pos.z - to.z); let left = dd; if (n.way && n.way.f.length) { const f = n.way.f, i = Math.min(n.way.i, f.length - 1); left = hyp(f[i][0] - n.pos.x, f[i][1] - n.pos.z); for (let k = i + 1; k < f.length; k++) left += hyp(f[k][0] - f[k - 1][0], f[k][1] - f[k - 1][1]); }
+    // getting nearer by the way they're walking, not as the crow flies: the long way round isn't being stuck
+    if (J.way !== n.way && (J.ways = (J.ways || 0) + 1) < 8) { J.way = n.way; J.best = left; J.bestT = J.t; } if (left < J.best - 0.5) { J.best = left; J.bestT = J.t; }
     if (J.load) n.anim.keep('bear', 0.4); if (s.quick) n.boost = 1.5; n.boost = J.phase === 'run' ? 2.3 : n.boost;
     if (J.t - J.bestT > 7) { s.bad = (s.bad || 0) + 1; this.end(n); return; }
     if (dd > (J.phase === 'run' ? 1.4 : 0.62)) return;

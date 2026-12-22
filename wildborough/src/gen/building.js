@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { M, glowM, col, nightGlow } from '../render/materials.js';
 import { part, group, roundedBox, cyl, sphere, torus, cone, dome, arch, lathe , lowSeg } from './geo.js';
+import { SHOPS, dressShop } from './shopfront.js';
 import { layUV } from '../render/surfaces.js';
 import { rng, pick } from '../core/util.js';
 
@@ -47,7 +48,7 @@ export function createBuilding(cfg) {
   const worn = 1 - c.condition;
   const wallC = fade(c.wall, worn * 0.6), trimC = fade(c.trim, worn * 0.7), roofC = fade(c.roofColor, worn * 0.5);
   const root = new THREE.Group(); root.name = 'building';
-  const H = c.floors * c.floorH;
+  const H = c.floors * c.floorH, shop = c.shop && SHOPS[c.shop]; let solid = [];
   const W = c.w, D = c.d;
   // foundation
   part(root, roundedBox(W + 0.6, 0.6, D + 0.6, 0.22), M('stone', 'stone'), { p: [0, 0.1, 0] });
@@ -131,7 +132,7 @@ export function createBuilding(cfg) {
     for (let i = 0; i < nx; i++) {
       const x = (i - (nx - 1) / 2) * (W - 1.2) / Math.max(1, nx);
       if (f === 0 && Math.abs(x) < 1.3) continue; // door
-      placeWin(x, y, D / 2 + 0.03, 0, c.window);
+      if (f || !shop) placeWin(x, y, D / 2 + 0.03, 0, c.window); // (shops have display windows instead)
       placeWin(x, y, -D / 2 - 0.03, Math.PI, c.window === 'arch' ? 'rect' : c.window);
     }
     const nz = Math.max(1, Math.floor((D - 1.5) / 2.8));
@@ -146,7 +147,7 @@ export function createBuilding(cfg) {
   part(dg, cyl(0.25, 0.25, 0.05, 20), winM, { p: [0, 1.9, 0.12], r: [Math.PI / 2, 0, 0] });
   part(root, roundedBox(2.4, 0.25, 1.2, 0.1), M('stone', 'stone'), { p: [0, 0.18, dz + 0.6] });
   if (c.lamps) for (const s of [-1, 1]) {
-    const lg = group(root, { p: [s * 1.35, 2.6, dz + 0.25] });
+    const lg = group(root, { p: [s * (shop ? 1.03 : 1.35), shop ? 2.95 : 2.6, dz + 0.25] });
     part(lg, roundedBox(0.12, 0.3, 0.2, 0.04), M('brass'), { p: [0, 0, -0.1] });
     part(lg, sphere(0.16, 12, 10), glowM('ember', 'lamp'), { p: [0, -0.05, 0.08] });
     part(lg, cyl(0.1, 0.18, 0.1, 12), M('brass'), { p: [0, 0.12, 0.08] });
@@ -164,7 +165,7 @@ export function createBuilding(cfg) {
   if (c.counter) {
     part(root, roundedBox(2.6, 1.0, 0.8, 0.15), M('wood', c.trim === 'midnight' ? 'clay' : 'cream'), { p: [W * 0.25 + 0.5, 0.75, dz + 1.7] });
     part(root, roundedBox(2.8, 0.1, 0.95, 0.04), M('enamel', trimC), { p: [W * 0.25 + 0.5, 1.28, dz + 1.7] });
-    for (let i = 0; i < 3; i++) part(root, sphere(0.14, 10, 8), M('ceramic', ['coral', 'butter', 'moss', 'sky'][Math.floor(r() * 4)]), { p: [W * 0.25 - 0.2 + i * 0.6, 1.42, dz + 1.7] });
+    if (!shop) for (let i = 0; i < 3; i++) part(root, sphere(0.14, 10, 8), M('ceramic', ['coral', 'butter', 'moss', 'sky'][Math.floor(r() * 4)]), { p: [W * 0.25 - 0.2 + i * 0.6, 1.42, dz + 1.7] });
   }
   if (c.sign) {
     const sg = group(root, { p: [W / 2 - 0.2, 0.4 + c.floorH * 0.95, dz + 0.5] });
@@ -174,6 +175,7 @@ export function createBuilding(cfg) {
     if (c.emblem) { const e = emblem(sg, c.emblem, 'cream'); e.position.set(0.9, -0.3, 0.1); const e2 = emblem(sg, c.emblem, 'cream'); e2.position.set(0.9, -0.3, -0.1); e2.rotation.y = Math.PI; }
   }
   if (c.chimney) { part(root, roundedBox(0.8, 2.2, 0.8, 0.15), M('ceramic', 'clay'), { p: [W * 0.28, top + 1.2, -D * 0.2] }); part(root, roundedBox(1.0, 0.25, 1.0, 0.08), M('darkMetal'), { p: [W * 0.28, top + 2.3, -D * 0.2] }); }
+  if (shop) solid = dressShop(root, c.shop, c, dz, windowM(c.glass, c.lit));
   if (c.planters) for (const s of [-1, 1]) {
     const pg = group(root, { p: [s * (W / 2 - 0.7), 0.4, dz + 0.65] });
     part(pg, lathe([[0.001, 0], [0.4, 0], [0.48, 0.45], [0.42, 0.5], [0.001, 0.48]], 18, 'planter'), M('ceramic', trimC));
@@ -194,5 +196,5 @@ export function createBuilding(cfg) {
   }
   // worn details: cracks/patches
   if (worn > 0.5) for (let i = 0; i < 5; i++) part(root, roundedBox(0.5 + r() * 0.7, 0.3 + r() * 0.4, 0.05, 0.1), M('porcelain', 'bone'), { p: [(r() - 0.5) * (W - 1), 1 + r() * (H - 1.5), D / 2 + 0.02] });
-  return { root, door: { x: 0, z: dz + 1.3 }, work: { x: W * 0.25 + 0.5, z: dz + 2.5 }, size: [W, D], height: top, cfg: c };
+  return { root, door: { x: 0, z: dz + 1.3 }, work: { x: W * 0.25 + 0.5, z: dz + 2.5 }, size: [W, D], height: top, cfg: c, solid };
 }

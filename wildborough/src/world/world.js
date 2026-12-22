@@ -122,7 +122,7 @@ export function createWorld(scene) {
     const old = buildings[def.id];
     if (old) { old.obj.parent && old.obj.parent.remove(old.obj); col.remove(old.collider); for (const k of old.extra || []) col.remove(k); }
     // street detail: a shop front is never seen closer than its doorstep, where two corner steps read as round as three
-    const b = lowPoly(() => createBuilding({ seed: def.id.length * 13, lit: def.id, ...def.cfg, ...overrides }), 0.8);
+    const b = lowPoly(() => createBuilding({ seed: def.id.length * 13, lit: def.id, shop: def.id, ...def.cfg, ...overrides }), 0.8);
     const gy = Math.min(H(def.x, def.z), H(def.x + 3, def.z + 3), H(def.x - 3, def.z - 3)) - 0.1;
     b.root.position.set(def.x, gy, def.z); b.root.rotation.y = def.rot;
     bakeStatic(b.root);
@@ -137,6 +137,7 @@ export function createWorld(scene) {
     if (bc.porch) for (const sd of [-1, 1]) circ(sd * W * 0.32, dz + 2.3, 0.2, 3.4);
     if (bc.planters) for (const sd of [-1, 1]) circ(sd * (W / 2 - 0.7), dz + 0.65, 0.5, 1.1);
     if (bc.counter) { const q = toWorld(W * 0.25 + 0.5, dz + 1.7); ex.push(col.add({ type: 'box', x: q.x, z: q.z, hx: 1.35, hz: 0.45, rot: def.rot, y0, y1: gy + 1.35 })); }
+    for (const q of b.solid || []) { const at = toWorld(q[1], q[2]); ex.push(col.add(q[0] === 'box' ? { type: 'box', x: at.x, z: at.z, hx: q[3], hz: q[4], rot: def.rot, y0, y1: gy + q[5], noCam: true } : { type: 'circle', x: at.x, z: at.z, r: q[3], y0, y1: gy + q[4], noCam: true })); }
     // awnings and porch roofs: nobody bumps into them, but the camera has to stay on your side of them (cover = lowest edge)
     const lid = (lz, hx, hz, y, hy) => { const q = toWorld(0, lz); ex.push(col.add({ type: 'box', x: q.x, z: q.z, hx, hz, rot: def.rot, y0: gy + y - hy, y1: gy + y + hy, ghost: true, cover: true })); };
     if (bc.awning) lid(dz + 0.9, W / 2, 0.95, 0.4 + bc.floorH * 0.92, 0.28);

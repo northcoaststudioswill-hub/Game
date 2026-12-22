@@ -15,8 +15,11 @@ export const ROADS = {
 export const ROAD_WIDTH = 7, LANE_WIDTH = 4.2;
 
 // Flattened pads: [x, z, radius, height, blend]
+// Ground levelled after the roads have had their say, for buildings close enough to one that its slope would tilt their doorstep: [x, z, r, height, blend]
+export const LEVEL = [[3.2, 84, 7.6, 5.65, 3.6]];
 export const PADS = [
   [0, 4, 62, 4, 30], [126, 48, 30, 6, 22], [-132, -188, 26, 36, 14], [84, 136, 12, 3, 10], [-150, 38, 18, 5, 14], [40, 218, 18, 3, 18], [56, 72, 34, 5, 14], [92, 84, 16, 5, 10],
+  [3, 84, 8.5, 5.65, 5], // the Tidewater's own level ground (its lane used to climb over the doorstep)
   [1.5, 111, 14.5, 1.15, 7], // a level cove on the town beach: somewhere for the bonfire, the shell hunters and the sandcastles
 ];
 
@@ -118,12 +121,12 @@ export const PROPS = [
   near('cafe', -3.6, 6.6, 'cafeTable', { shade: 'teal', chair: 'teal', cup: true }); near('cafe', 3.8, 6.4, 'cafeTable', { shade: 'teal', chair: 'cream' }); near('cafe', -6.6, 3.6, 'cafeTable', { shade: 'terracotta', chair: 'teal', cup: true });
   near('cafe', 5.6, 3.2, 'flowerbed', { len: 2, colors: ['butter', 'white'] }, Math.PI / 2);
   near('bakery', -3.1, 5.8, 'cafeTable', { shade: 'terracotta', chair: 'cream', cup: true }); near('bakery', 3.1, 5.8, 'cafeTable', { shade: 'mustard', chair: 'terracotta' });
-  near('bakery', 4.6, 1.2, 'barrel', {}); near('bakery', -4.6, 2.2, 'crate', { label: 'mustard' });
+  near('bakery', 4.6, 1.2, 'barrel', {}); near('bakery', -4.6, 0.6, 'crate', { label: 'mustard' });
   near('inn', -3.8, 5.6, 'flowerbed', { len: 2.4 }); near('inn', 3.8, 5.6, 'flowerbed', { len: 2.4, colors: ['sky', 'white'] }); near('inn', 0, -7.4, 'washline', { len: 4.4 });
   near('store', -3.4, 5.4, 'crate', { label: 'moss' }); near('store', -4.2, 6.2, 'crate', {}); near('store', 3.6, 5.6, 'barrel', { color: 'moss' });
   // somewhere to have supper outside the inn, a bench for Oona and Kit, and a crate of finds for the Professor
   near('inn', -5.2, 7.6, 'cafeTable', { shade: 'mustard', chair: 'teal', cup: true }); near('inn', 5.2, 7.6, 'cafeTable', { shade: 'terracotta', chair: 'cream' });
-  near('garage', 3.7, 5.7, 'workbench', {}); near('museum', -3.6, 6.4, 'crate', { label: 'teal' });
+  near('garage', -8.3, 4.2, 'workbench', {}); near('museum', -3.6, 6.4, 'crate', { label: 'teal' });
   // cottages: picket front gardens, flowerbeds, washing out to dry
   for (const [id, cols, side] of [['res1', ['coral', 'butter'], 1], ['res2', ['lilac', 'white'], -1], ['res3', ['sky', 'butter', 'coral'], 1]]) {
     near(id, -2.65, 6.2, 'fence', {}); near(id, 2.65, 6.2, 'fence', {});

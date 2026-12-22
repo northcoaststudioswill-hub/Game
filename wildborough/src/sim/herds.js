@@ -44,7 +44,7 @@ export class Herds {
     if (ph === 'rest') {
       let r = this.rest[c.herd]; if (!r || r.day !== this.game.state.day) { const e = this.game.wildlife.herdC[c.herd]; if (!e || !e.n) return false; const T = this.tree(e.x, e.z, 16); r = this.rest[c.herd] = { day: this.game.state.day, x: T ? T.x : e.x, z: T ? T.z : e.z, out: T ? 1.6 : 0 }; }
       const a = i * 2.4, q = r.out + 0.7 + c.sp.radius * c.scale, x = r.x + Math.sin(a) * q, z = r.z + Math.cos(a) * q; if (hyp(x - c.pos.x, z - c.pos.z) > 1.1 && (c.tryT = (c.tryT || 0) + 1) < 12) { c.target = { x, z }; c.mode = 'walk'; c.thinkT = 3; return true; }
-      c.tryT = 0; const watch = i === Math.floor(this.game.state.hour * 2) % Math.max(1, L.length) && !c.young; c.mode = watch ? 'idle' : 'sleep'; c.doing = watch ? 'keeping watch' : r.out ? 'lying in the shade' : 'lying up at noon'; c.thinkT = 8 + Math.random() * 6; if (watch) c.yaw += (Math.random() - 0.5) * 2; return true;
+      c.tryT = 0; const up = L.filter((o) => !o.young), watch = c === up[Math.floor(this.game.state.hour * 2) % Math.max(1, up.length)]; c.mode = watch ? 'idle' : 'sleep'; c.doing = watch ? 'keeping watch' : r.out ? 'lying in the shade' : 'lying up at noon'; c.thinkT = 8 + Math.random() * 6; if (watch) c.yaw += (Math.random() - 0.5) * 2; return true;
     }
     return false;
   }

@@ -1087,3 +1087,20 @@ event is part of the day (`src/sim/gatherings.js`), with parts to play and visit
   gossip about the animals. Nobody repeats any of their last eight lines while they've something else to say.
 * Tests: `t55.mjs`, `petaudit.mjs`.
 
+## Round 55: shop fronts (Dec 2026)
+
+* **Every shop says what it is** (`src/gen/shopfront.js`). All nine used to share the same blank windows and the same three coloured balls on the
+  counter, with no name anywhere. Each now has its name over the door, a display window either side with its own goods, and something of its
+  trade on the pavement: a bread rack, tyres and an oil drum, crab pots, a luggage trolley, a notice board.
+* **The shops have a day** (`src/sim/shops.js`). At opening the door sign turns, the blinds go up and the chalkboard comes out. The counter sells down
+  through the morning, there's a different lot after lunch, and at closing it all goes in. Chalkboards have a line a day each; you can read them.
+* After dark the windows glow behind the goods while somebody's up, and the names catch the lamplight.
+* Fixed: the Tidewater Kitchen's doorstep was buried a metre deep by its own lane (ground levelled, `LEVEL` in `world/layout.js`); door lamps poked
+  through windows; Oona's workbench was jammed into her counter.
+* Fixed: evening regulars stood on the inn's porch all night unless one of you was inside. They go in now.
+* Fixed: a herd at rest had nobody on watch when it was the little one's turn.
+* Fixed: residents gave up on a job after seven seconds without getting nearer in a straight line, so any long way round counted as stuck. They
+  now measure the walk that's left. And someone out on the pier when you arrived could be standing on the seabed beneath it.
+* `jobaudit.mjs` had been crashing since the events round; it works again, and found three of the problems above.
+* Tests: `t56.mjs`.
+

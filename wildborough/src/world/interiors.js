@@ -399,7 +399,7 @@ export class Interiors {
         if (!on || n.away || n.companion || n.eventDest || n.loc !== id || !e || e[1] !== it.bid || e[2] !== role) { if (!n.talkingTo || !on) this.sendOut(n, it); }
       }
       if (!on) continue;
-      const free = (n) => n.visible && n.loc === 'world' && !n.inside && !n.away && !n.companion && !n.eventDest && !n.talkingTo && !n.chatWith && !n.errand && n.entry && n.entry[1] === it.bid;
+      const free = (n) => (n.visible || (n.dest && n.dest.indoors)) && n.loc === 'world' && !n.inside && !n.away && !n.companion && !n.eventDest && !n.talkingTo && !n.chatWith && !n.errand && n.entry && n.entry[1] === it.bid;
       const K = def.keepers || [];
       for (const n of N.list) {
         if (!free(n)) continue;
@@ -421,7 +421,7 @@ export class Interiors {
   bringIn(n, it, role, at, slot) {
     const g = this.game, x = it.origin.x + at[0], z = it.origin.z + at[1];
     n.inside = it.id; n.insideRole = role; n.loc = it.id; n.detour = null; n.wpt = null; n.speed = 0; n.stuck = 0; n.fresh = true;
-    if (role === 'keeper') { n.insideSlot = slot; n.insideSeat = null; } else { n.insideSeat = slot; n.insideSlot = null; n.activity = 'sit'; }
+    if (role === 'keeper') { n.insideSlot = slot; n.insideSeat = null; } else { n.insideSeat = slot; n.insideSlot = null; n.activity = 'sit'; } n.visible = true; n.ch.root.visible = true;
     if (role === 'host' && n.dest) n.dest.hide = false;
     n.pos.set(x, it.floorY, z); n.yaw = at[2]; n.dest = { x, z, loc: it.id, faceYaw: at[2] };
     n.ch.root.position.copy(n.pos); n.ch.root.rotation.y = n.yaw;
