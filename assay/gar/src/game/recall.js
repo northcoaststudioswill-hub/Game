@@ -7,6 +7,7 @@
 // (sootborn: cinema.js PROLOGUE_A/B for the First Fire and Last Bell, issue/story.js for the Table, ff.js for
 // the Drill); nothing is new in Kael's voice. The staging (where people stand, the shots, the drill as a thing you
 // play) is OURS. The card titles are canon's.
+import { onSkin, chalkMat, sunMark, RAYS, straps, shins, blindfold, strand, lipsOf } from './onbody.js';
 import { ELEVEN_SEEN } from './glimpse.js';
 import { Voice } from './voice.js';
 import { Audio } from './audio.js';
@@ -201,6 +202,11 @@ export function handsFor(c, st) {
     fists: g({ gripR: 1, gripL: 1, spine: lean(-1), head: add(st.head, [-3, 0, 0]) }),
     // both palms turned up, to be read; and a bare lamp held up to a face
     kpalms: g({ R: h('R', [0.09, -0.24, 0.32], [-0.05, 0.05, 1], [0, 1, 0]), L: h('L', [0.09, -0.25, 0.31], [-0.05, 0.05, 1], [0, 1, 0]), gripR: 0.16, gripL: 0.18, neck: add(st.neck, [4, 0, 0]) }),
+    // drawing the thread out of his throat; and the gold leaf, brought down to an eye (Ilse at the table, OURS)
+    pull0: g({ R: h('R', [0.06, -0.36, 0.5], [0.1, -0.7, 0.7], [0.4, 0, 1]), L: h('L', [0.2, -0.34, 0.4], [-0.4, -0.3, 0.9], [0, -1, 0]), gripR: 0.8, gripL: 0.4, spine: lean(16), head: add(st.head, [14, 0, 0]) }),
+    pull1: g({ R: h('R', [0.1, 0.02, 0.42], [0.1, -0.2, 1], [0.4, 0, 1]), L: h('L', [0.2, -0.34, 0.4], [-0.4, -0.3, 0.9], [0, -1, 0]), gripR: 0.8, gripL: 0.4, spine: lean(9), head: add(st.head, [10, 0, 0]) }),
+    leaf0: g({ R: h('R', [0.02, 0.45, 0.51], [0.08, -0.7, 0.75], [0, -0.75, -0.7]), L: h('L', [0.18, -0.36, 0.36], [-0.4, -0.3, 0.9], [0, -1, 0]), gripR: 0.22, gripL: 0.5, spine: lean(14), head: add(st.head, [14, 0, 0]) }),
+    leaf1: g({ R: h('R', [0.02, 0.352, 0.53], [0.08, -0.7, 0.75], [0, -0.75, -0.7]), L: h('L', [0.18, -0.36, 0.36], [-0.4, -0.3, 0.9], [0, -1, 0]), gripR: 0.22, gripL: 0.5, spine: lean(17), head: add(st.head, [16, 0, 0]) }),
     lampUp: g({ R: h('R', [0.06, 0.22, 0.4], [0, 0.6, 0.8], [0, 1, -0.3]), gripR: 0.5 }),
     // ---- on their knees: a hand on the man beside, a fist, the weight coming up onto a foot, hands turned up for the ash
     // (and the plain kneel is not the same twice: hands hanging, hands held low in front, one hand gripping the other wrist)
@@ -341,7 +347,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o }), box = (w, h, d, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w * u, h * u, d * u), m); b.castShadow = true; return b; };
     const Jd = (a, b, k) => [0, 1, 2].map(i => (J[b][i] - J[a][i]) * k), out = (sd, k) => { const n = palmOf(c, sd); return n.multiplyScalar(k * u); };
     if (key === 'seren') {
-      const w = washer(0.0112 * u), d = V(Jd('fR0R', 'fR1R', 1)).normalize(); w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d);
+      const w = washer(0.0152 * u), d = V(Jd('fR0R', 'fR1R', 1)).normalize(); w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d);
       put('ring', 'fR0R', w, Jd('fR0R', 'fR1R', 0.5));
       // the brush: held like a pencil, the tip still wet with yellow
       const b = new THREE.Group(), st = new THREE.Mesh(new THREE.CylinderGeometry(0.004 * u, 0.005 * u, 0.2 * u, 6), std('#6a4a2c')), tip = new THREE.Mesh(new THREE.ConeGeometry(0.009 * u, 0.034 * u, 7), std('#f2c040', { emissive: '#6a4400' }));
@@ -372,6 +378,9 @@ export function makeRecall(renderer, ui, opts = {}) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, std('#bdb8a6', { side: THREE.DoubleSide, roughness: 0.95 })); m.receiveShadow = true;
       put('cloth', 'head', m, [0, 0, 0]);
     }
+    if (key === 'ilse') {   // a leaf of gold, held by its edge
+      const q = new THREE.PlaneGeometry(0.046 * u, 0.046 * u, 5, 5), qp = q.attributes.position; for (let i = 0; i < qp.count; i++) qp.setZ(i, Math.sin(i * 2.7) * 0.0012); q.computeVertexNormals();
+      const lf = new THREE.Mesh(q, new THREE.MeshStandardMaterial({ color: '#f0c050', metalness: 0.9, roughness: 0.25, emissive: '#b87410', side: THREE.DoubleSide, flatShading: true })), d = V(Jd('fI1R', 'fI2R', 1)).normalize(); lf.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); put('leaf', 'fI2R', lf, d.multiplyScalar(0.05 * u).toArray()); }
     if (key === 'ilse') { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff2d8').multiplyScalar(1.8), toneMapped: false })), n = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.06, 8), std('#3a342c', { metalness: 0.6 })); n.position.y = -0.045; g.add(b, n); put('lamp', 'handR', g, V(Jd('handR', 'fM0R', 1.1)).add(out('R', 0.05)).toArray()); }
   }
   const prop = (id, name, on = true) => { const p = actors[id].c.props?.[name]; if (p) p.visible = on; };
@@ -430,13 +439,23 @@ export function makeRecall(renderer, ui, opts = {}) {
     b.visible = !!which; b.children.forEach(o => (o.visible = o.userData.tool === which || (which === 'own' && !o.userData.tool)));
     if (which) b.visible = true;
   }
+  // things that follow somebody from frame to frame, and things laid on them for one scene; both go when the cast changes
+  let live = [], laid = [], undo = null;
+  const lay = (o, on = scene) => { if (!o.parent) on.add(o); laid.push(o); return o; };
+  const clearLaid = () => { live = []; undo?.(); undo = null; for (const o of laid) { o.removeFromParent(); o.traverse(m => m.geometry?.dispose()); } laid = []; };
+  // drawn on the wrist and the hands (the First Fire)
+  function chalk(id, hands = ['R', 'L']) { const c = actors[id].c, m = chalkMat(), u = c.def.height / 1.86; for (const s of hands) { const w = V(c.J['hand' + s]), k = V(c.J['fM0' + s]), n = palmOf(c, s), at = w.clone().lerp(k, 0.62), al = k.clone().sub(w); lay(onSkin(c, 'hand' + s, at, n, al, 0.082 * u, 0.1 * u, m)); lay(onSkin(c, 'hand' + s, at, n.clone().negate(), al, 0.082 * u, 0.1 * u, m)); } }
+  const SUN_TURN = 0.8;   // the arm turns over less than the hand does: the inside of the wrist as it lies when his palm is up
+  function wristSun(id, s = 'R') { const c = actors[id].c, S = sunMark(), w = V(c.J['hand' + s]), e = V(c.J['fore' + s]), al = w.clone().sub(e), n = palmOf(c, s).applyAxisAngle(al.clone().normalize(), SUN_TURN); lay(onSkin(c, 'fore' + s, w.clone().addScaledVector(al.clone().normalize(), -0.052), n, al, 0.066, 0.066, S.mat, 12)); S.draw(0); return S; }
   async function cast(list) {
+    clearLaid();
     for (const k in actors) { actors[k].c.root.visible = false; if (actors[k].halberd) actors[k].halberd.visible = false; if (actors[k].lantern) actors[k].lantern.visible = actors[k].pool.visible = false; if (actors[k].paper) actors[k].paper.visible = false; if (actors[k].cover) actors[k].cover.visible = false; }
     for (const [id, keyName, x, z, face, pose] of list) {
       const a = await actor(id, keyName); check();
       a.c.root.visible = true; a.turnTo = null; a.face = a.c.def.rest || 'mask'; place(id, x, z, face); a.walkTo = null; a.lookAt = null; a.an.look = null; a.an.speed = 0; a.an.walk?.set(0, 0, 0);
       a.an.override = null; a.an.guard = a.P[pose || 'stand']; a.an.prev = null; a.an.action = null; a.an.force = true; a.an.replant();
       a.home = pose && a.P[pose] ? pose : 'stand'; a.line = null; a.talkUntil = 0; if (a.c.props) for (const k in a.c.props) a.c.props[k].visible = k === 'ring';   /* she wears it from the First Fire on */
+      if (keyName === 'kael') burns(id, !/^(firstfire|theline)$/.test(curId));
       a.fixedY = false; a.c.root.position.y = ground(x, z); a.c.root.rotation.x = 0; a.an.replant();
       if (/^warden/.test(keyName)) { halberd(a); a.tilt = a.tiltWant = 0; a.noHalberd = false; }
       if (a.c.sockets?.blade?.group?.userData.tools) tool(id, keyName === 'brand' ? 'baton' : 'own');
@@ -648,9 +667,10 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('seren', '...That is the worst proposal in the history of Cinderwell.', { score: [[0, 'seren', { face: 'grief', hands: 'mouth', look: 'kael' }], [0.22, 'seren', { face: 'smirk', hands: 'open' }], [0.6, 'seren', { face: 'warm', hands: 'hip', nod: -0.1 }]] });
       await say('seren', 'Aye. Obviously aye. Put it on me before I come to my senses.', { score: [[0, 'seren', { face: 'warm', nod: 0.16 }], [0.18, 'seren', { nod: 0.12, face: 'smirk' }], [0.42, 'seren', { hands: 'give', look: 'kael' }], [0.5, 'kael', { face: 'warm', look: [-0.12, 1.15, 2.2] }], [0.7, 'seren', { face: 'warm' }]] });
       // on her finger: his hand under hers, and then hers turned over to look at it
-      gest('seren', 'give', 0.05); near('kael', 'seren', 0.8); await wait(0.3); insert('seren', 'R', { a: 80, size: 0.42, up: 0.2 });
+      gest('seren', 'give', 0.05); near('kael', 'seren', 0.8); await wait(0.3); { const f = actors.seren.c.bones.fR0R.getWorldPosition(_e1), z = actors.seren.facing + 0.9; shot([f.x + Math.sin(z) * 0.34, f.y + 0.3, f.z + Math.cos(z) * 0.34], [f.x, f.y - 0.01, f.z], 0, 0.006, 0.5); }
       prop('kael', 'washer', false); prop('seren', 'ring'); look('seren', [-0.1, 1.1, 2.15]); await wait(1.0);
       gest('seren', 'ring'); look('seren', [0.0, 1.55, 2.15]); actors.seren.face = 'warm'; cu('seren', { to: 'kael', a: -34, size: 0.6 }); await wait(1.5);
+      chalk('kael'); chalk('seren'); chalk('mara', ['R', 'L']); const sun = wristSun('kael');
       stay('kael', 'stand'); gest('seren', 'stand'); actors.kael.face = 'smirk';
       // at the Pillar, with the crew round them: Mara between them with her back to its light (canon: she binds them there; who stands where is OURS)
       set.easelAt?.(1.75, -4.15, -1.15);
@@ -665,7 +685,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       // her finger on his wrist; his eyes go down to it, and hers stay on him (OURS)
       stay('kael', 'offer', 0.3); actors.seren.face = 'warm'; actors.kael.face = 'mask'; look('seren', 'kael'); look('kael', [0.0, 1.05, -3.55]); stay('seren', 'draw', 0.5);
       ots('seren', 'kael', 1, 0, 1.0, 0.7, 0.56);
-      await narr('Seren draws the last ray of her sun on your wrist with her finger. "There," she says. "Now you\'ve seen it."', { dur: 6.4, score: [[0.12, () => { near('kael', 'seren', 0.78); insert('kael', 'R', { a: -80, size: 0.46, up: 0.24 }); }], [0.5, 'kael', { look: 'seren', face: 'warm' }], [0.54, () => cu('seren', { to: 'kael', size: 0.52, dur: 0 })], [0.6, () => push(0.86, 4)], [0.8, 'seren', { nod: 0.1 }]] });
+      await narr('Seren draws the last ray of her sun on your wrist with her finger. "There," she says. "Now you\'ve seen it."', { dur: 6.4, score: [[0.08, () => { near('kael', 'seren', 0.78); const w = actors.kael.c.bones.handR.getWorldPosition(_e1); shot([w.x - 0.05, w.y + 0.42, w.z + 0.24], [w.x - 0.02, w.y, w.z], 0, 0.006, 0.42); let n = 0; live.push((dt) => { n = Math.min(RAYS, n + dt * (n < RAYS - 1 ? 7 : 1.1)); sun.draw(n); }); }], [0.5, 'kael', { look: 'seren', face: 'warm' }], [0.54, () => cu('seren', { to: 'kael', size: 0.52, dur: 0 })], [0.6, () => push(0.86, 4)], [0.8, 'seren', { nod: 0.1 }]] });
       await wait(0.6);
     },
 
@@ -860,35 +880,46 @@ export function makeRecall(renderer, ui, opts = {}) {
       veil(true); await wait(0.7);
       place('kael', 0, 0.55, 0); actors.kael.fixedY = true; actors.kael.c.root.position.y = 0.83; pose('kael', 'lie', 0.01); look('kael', [0, 2.05, 0.3]);
       place('ilse', 0.75, 0.1, -Math.PI / 2); pose('ilse', 'clasp', 0.01); look('ilse', [0, 0.95, -0.4]);
-      shot([1.7, 1.9, 1.7], [0, 0.95, -0.1]); veil(false); await wait(0.6);
-      await capt('THE STRAPS ARE NOT FOR THE PAIN.');
+      shot([1.7, 1.9, 1.7], [0, 0.95, -0.1]); await wait(0.1);
+      // on his back, his boots off him and under the cot (the last caption's), his shins bound for the wire; and the straps over him, where straps go (OURS)
+      const K = actors.kael.c, bodyM = K.root.getObjectByName('body'), was = bodyM.material, linen = new THREE.MeshStandardMaterial({ color: '#b8ac94', roughness: 0.95, side: THREE.DoubleSide }), gold = new THREE.MeshStandardMaterial({ color: '#e8b040', metalness: 0.9, roughness: 0.24, emissive: '#6a4208', emissiveIntensity: 0.6 }), tops = [];
+      bodyM.material = [was[0], was[1], linen]; K.root.traverse(o => { if (/^bootTop/.test(o.name)) { tops.push(o); o.visible = false; } }); undo = () => { bodyM.material = was; for (const o of tops) o.visible = true; };
+      set.boots(true); set.straps(false); actors.kael.an.update(0.02);
+      const wire = shins(K, linen, gold); lay(wire.group); wire.climb(0);
+      lay(straps(K, 0.82, [[-0.17, /^(chest|spine|pelvis)/], [0.4, /^(thigh|pelvis)/], [0.8, /^(shin|foot)/]], new THREE.MeshStandardMaterial({ color: '#4a3324', roughness: 0.62 }), new THREE.MeshStandardMaterial({ color: '#c8a050', metalness: 0.85, roughness: 0.35 }), wire.group));
+      // at his side by the time the shot cuts, with her right hand level with his mouth (or his eyes)
+      const atTable = (dz, pz = null) => { const I = actors.ilse; let z = lipsOf(K, _e2).z + dz; if (pz) { place('ilse', 0.6, z, -Math.PI / 2); pose('ilse', pz, 0.001); for (let i = 0; i < 4; i++) I.an.update(0.05); I.c.root.updateMatrixWorld(true); z -= I.c.bones.fI2R.getWorldPosition(_e1).z - (lipsOf(K, _e2).z - 0.052); } I.walkTo = null; I.arrive?.(); I.arrive = null; place('ilse', pz ? 0.6 : 0.62, z, -Math.PI / 2); turn('ilse', -Math.PI / 2); look('ilse', [0, 1.0, z]); };
+      veil(false); await wait(0.6);
+      await capt('THE STRAPS ARE NOT FOR THE PAIN.', { score: [[0.3, () => shot([-0.72, 1.5, 0.5], [0.05, 0.98, -0.12], 0, 0.02, 0.66)]] });
       await capt('"THEY ARE FOR THE GROWING. A BONE THAT IS BEING LENGTHENED WILL TRY TO GO BACK TO WHAT IT WAS. *SO WILL YOU.*"', { score: [[0, () => cu('ilse', { size: 0.66, to: [0, 1.0, -0.4], a: 24, up: -0.18 })], [0.7, 'ilse', { look: [0, 1.3, -0.5], face: 'worry' }]] });
       shot([0.95, 2.25, 1.3], [0, 0.95, 0.05], 1.8); actors.kael.face = 'hurt';
       walk('ilse', 0.68, 0.72, 0.5).then(() => { turn('ilse', -Math.PI / 2); look('ilse', [0, 0.92, 0.75]); pose('ilse', 'pin', 0.7); }).catch(() => {});   // to his shins
       await capt('FIRST THE BONES.');
       await capt('A CHILD\'S BONES ARE SOFT AND TAKE THE WIRE. MINE HAD TO BE OPENED. *I COUNTED THE PLACES. OF COURSE I COUNTED.*');
-      await capt('A FINGER\'S WIDTH A DAY. THE WIRE DOES NOT STRETCH THE BONE. *IT GIVES THE BONE SOMETHING TO CLIMB.*');
-      await capt('THERE WERE MORE THAN ELEVEN, AND I HAD TO START AGAIN. *THAT WAS THE FIRST MONTH.*', { score: [[0.02, () => over(0.5)], [0.3, 'kael', { face: 'shut' }], [0.6, 'kael', { face: 'strain' }]] });
+      await capt('A FINGER\'S WIDTH A DAY. THE WIRE DOES NOT STRETCH THE BONE. *IT GIVES THE BONE SOMETHING TO CLIMB.*', { score: [[0, () => { shot([-0.8, 1.42, 1.25], [0.03, 0.9, 0.78], 0, 0.02, 0.6); let u = 0; live.push((dt) => { u = Math.min(1, u + dt / 5); wire.climb(u); }); }]] });
+      wire.climb(1); await capt('THERE WERE MORE THAN ELEVEN, AND I HAD TO START AGAIN. *THAT WAS THE FIRST MONTH.*', { score: [[0.02, () => over(0.5)], [0.3, 'kael', { face: 'shut' }], [0.6, 'kael', { face: 'strain' }]] });
       actors.kael.face = 'strain'; shot([-1.05, 1.5, -0.55], [0.1, 0.98, -0.4], 1.6);   /* from across the table: Ilse works facing us, not between us and him */
-      pose('ilse', 'stand', 0.5); walk('ilse', 0.66, -0.42, 0.5).then(() => { turn('ilse', -Math.PI / 2); look('ilse', [0, 0.98, -0.38]); pose('ilse', 'pin', 0.7); }).catch(() => {});   // to his throat
+      pose('ilse', 'stand', 0.5); walk('ilse', 0.66, -0.42, 0.5).then(() => { turn('ilse', -Math.PI / 2); look('ilse', [0, 0.98, -0.38]); pose('ilse', 'pull0', 0.7); }).catch(() => {});   // to his throat
       await capt('THEN THE THROAT.');
-      await capt('TWENTY YEARS OF FURNACE AIR COMES OUT OF IT IN BLACK THREAD.');
+      const thr = strand(new THREE.MeshStandardMaterial({ color: '#0a0806', roughness: 0.55, side: THREE.DoubleSide }), 0.0026), lip = new THREE.Vector3(), fin = new THREE.Vector3(), IL = actors.ilse.c; lay(thr.mesh); const thr2 = strand(thr.mesh.material, 0.0026), end = new THREE.Vector3(); lay(thr2.mesh);
+      live.push(() => { lipsOf(K, lip); IL.bones.fI2R.getWorldPosition(fin); thr.set(lip, fin, 0.012); end.set(fin.x + 0.05, 0.828, fin.z + 0.07); thr2.set(fin, end, -0.01); });
+      await capt('TWENTY YEARS OF FURNACE AIR COMES OUT OF IT IN BLACK THREAD.', { score: [[0, () => { atTable(0.08); pose('ilse', 'pull0', 0.01); const L = lipsOf(K, _e2); shot([-0.42, 1.66, L.z + 0.34], [0.09, 1.02, L.z + 0.02], 0, 0.01, 0.62); }], [0.06, () => pose('ilse', 'pull1', 3.6)], [0.1, 'kael', { face: 'hurt' }]] });
       await capt('I HAD NOT KNOWN THAT WAS WHY EVERYBODY ON MY TIER SOUNDED ALIKE. *I HAD THOUGHT IT WAS ONLY HOW PEOPLE SOUND.*');
-      actors.kael.face = 'mask'; pose('kael', 'liePalm', 0.9); shot([-0.95, 1.75, 1.35], [0.34, 1.12, 0.1], 1.4);
+      live = []; thr.mesh.visible = thr2.mesh.visible = false; actors.kael.face = 'mask'; pose('kael', 'liePalm', 0.9); shot([-0.95, 1.75, 1.35], [0.34, 1.12, 0.1], 1.4);
       pose('ilse', 'stand', 0.5); walk('ilse', 0.7, 0.18, 0.5).then(() => { turn('ilse', -Math.PI / 2); look('ilse', [0.24, 0.9, 0.2]); pose('ilse', 'reach', 0.6); }).catch(() => {});   // his hand, turned up under the lamp
       await capt('THEN SHE TURNED MY HANDS OVER UNDER THE LAMP.');
       await capt('"AN HEIR HAS NO BURNS ON HIS PALMS. HE HAS NEVER HELD ANYTHING HOT."', { score: [[0, () => insert('kael', 'L', { a: -20, size: 0.3, up: 0.5, dist: 0.32 })]] });
       actors.kael.face = 'fury'; look('kael', actors.ilse.c.root.position.clone().setY(1.55));
       await capt('*NO.* "THEY WILL SEE THEM."', { score: [[0.4, () => cu('ilse', { size: 0.6, to: [0, 1.0, -0.4], a: 24, up: -0.15 })]] });
       await capt('"THEN THEY\'LL SEE THEM. THOSE ARE BANK SEVEN. THOSE ARE THE NIGHT I KEPT FORTY BEDS BREATHING. *TAKE THE REST. NOT THOSE.*"', { score: [[0, () => over(0.46)], [0.2, () => insert('kael', 'L', { a: -30, size: 0.26, up: 0.5, dist: 0.32 })], [0.46, () => over(0.42)], [0.66, () => cu('ilse', { size: 0.52, to: [0, 1.0, -0.4], a: 24, up: -0.15 })], [0.66, 'ilse', { face: 'warm' }]] });
-      actors.kael.face = 'shut'; shot([-0.35, 1.7, -1.4], [0.1, 1.0, -0.5], 1.6); look('kael', [0, 2.05, 0.3]);
-      pose('ilse', 'stand', 0.4); walk('ilse', 0.6, -0.6, 0.5).then(() => { turn('ilse', -Math.PI / 2 - 0.3); look('ilse', [0, 1.02, -0.5]); pose('ilse', 'pin', 0.7); }).catch(() => {});   // over his eyes
+      actors.kael.face = 'mask'; shot([-0.75, 1.62, -0.1], [0.12, 1.05, -0.48], 0, 0.02, 0.8); look('kael', [0, 2.05, 0.3]);
+      atTable(0, 'leaf0'); prop('ilse', 'leaf'); pose('ilse', 'leaf0', 0.01);   // over his eyes
       await capt('LAST, THE EYES. IT IS THE ONLY PART DONE AWAKE.');
-      await capt('GOLD LEAF, LAID BEHIND THE LENS, SO THE SUN CANNOT BURN WHAT IT WAS NEVER MEANT TO REACH.');
-      set.dim(true); snd('relay', 0.5); await wait(0.2);
+      await capt('GOLD LEAF, LAID BEHIND THE LENS, SO THE SUN CANNOT BURN WHAT IT WAS NEVER MEANT TO REACH.', { score: [[0, () => { atTable(0, 'leaf1'); prop('ilse', 'leaf'); pose('ilse', 'leaf0', 0.01); const E = lipsOf(K, _e2), ez = E.z - 0.052; shot([-0.47, E.y + 0.27, ez + 0.26], [0.05, E.y + 0.045, ez + 0.01], 0, 0.006, 0.7); }], [0.06, () => pose('ilse', 'leaf1', 3.2)], [0.1, 'kael', { face: 'strain' }]] });
+      prop('ilse', 'leaf', false); pose('ilse', 'clasp', 0.5); actors.kael.face = 'shut'; lay(blindfold(K, linen)); shot([1.5, 1.8, 1.0], [0, 0.95, -0.2], 0, 0.03, 0.86); set.dim(true); snd('relay', 0.5); await wait(0.2);
       await capt('THEN A MONTH UNDER WRAPPINGS WITH THE LAMP OUT, GROWING. *I WAS NOT IN THAT ROOM FOR MOST OF IT.*');
       // the wrappings off: Gilded
-      veil(true); await wait(0.8);
+      veil(true); await wait(0.8); undo?.(); undo = null; set.straps(true);
       await cast([['kael2', 'kaelDrill', 0, 1.7, -0.95], ['ilse', 'ilse', 0.55, 2.4, 'kael2', 'reach']]);
       gear('kael2', false, false); prop('ilse', 'lamp'); stay('ilse', 'lampUp', 0.01);
       actors.kael2.face = 'mask'; look('kael2', [0.4, 1.66, 2.25]); look('ilse', actors.kael2.c.root.position.clone().setY(1.7));
@@ -897,7 +928,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await capt('IT DID NOT HURT. NOTHING BRIGHT HAS HURT SINCE. *I HAVE NEVER FORGIVEN HOW EASY THAT WAS TO GIVE US.*', { score: [[0, () => cu('kael2', { size: 0.44, to: 'ilse', a: 26 })], [0.5, 'kael2', { face: 'set' }]] });
       shot([3.6, 1.3, 4.6], [0.2, 1.2, 1.5], 2.2); look('kael2', null);
       await capt('NINE MONTHS. FIFTEEN MONTHS AFTER THE FURNACE, I STOOD UP.');
-      await capt('THE FLOOR WAS FURTHER AWAY THAN I HAD LEFT IT. THE WIRE HAD TAKEN YEARS OFF ME, THE WAY IT KEEPS THEM YOUNG. *MY OWN BOOTS WERE UNDER THE COT. THEY WOULD NEVER FIT AGAIN.*', { dur: 8 });
+      await capt('THE FLOOR WAS FURTHER AWAY THAN I HAD LEFT IT. THE WIRE HAD TAKEN YEARS OFF ME, THE WAY IT KEEPS THEM YOUNG. *MY OWN BOOTS WERE UNDER THE COT. THEY WOULD NEVER FIT AGAIN.*', { dur: 8, score: [[0.56, () => { const B = set.bootsAt; shot([B[0] + 0.95, 0.5, B[2] + 0.42], [B[0], 0.15, B[2]], 0, 0.02, 0.6); glim.color.set('#ffd8a8'); }]] });
     },
 
     // NO GLOVES: Brand, in a sealed pump room. The second year, and the Turn.
@@ -911,7 +942,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       shot([2.6, 1.7, 3.0], [0, 1.4, 0.3]);
       await card('TWO YEARS AFTER THE FURNACE', 'A sealed pump room. Brand.', 3.6);
       veil(false); shot([2.2, 1.65, 2.6], [0, 1.45, 0.3], 6);
-      await narr('The second year. I could walk. I could say "granted" without tasting it. I still wore the gloves.');
+      await narr('The second year. I could walk. I could say "granted" without tasting it. I still wore the gloves.', { score: [[0.7, () => insert('kael2', 'R', { a: -28, size: 0.44, up: 0.3 })]] });
       stay('brand', 'behind', 0.6); look('brand', 'kael2'); look('kael2', 'brand');
       cu('brand', { size: 0.64, a: 22 });
       await say('brand', 'Take them off.', { still: true, score: [[0, 'brand', { look: [-0.35, 1.05, 1.0] }], [0.8, 'brand', { look: 'kael2' }]] });
@@ -1210,11 +1241,14 @@ export function makeRecall(renderer, ui, opts = {}) {
       veil(false);
       await sneak();
       // PROLOGUE B, from the top
-      place('seren', -4.6, -3.6, 'kael'); actors.seren.c.root.visible = true; actors.tally.c.root.visible = false; lantern(actors.tally, false);
+      place('seren', -7.0, -3.75, 'kael');   /* clear of the wheel while he turns it; she comes round to him while we are on his hands */ actors.seren.c.root.visible = true; actors.tally.c.root.visible = false; lantern(actors.tally, false);
       set.night(false); set.relay(false);
       turn('kael', [-6.2, -5.8]); look('kael', [-6.2, 3.7, -5.4]);
       shot([-3.4, 1.9, -1.2], [-6.0, 2.4, -5.4], 1.6);
-      snd('wheel', 1); snd('steam', 1); await narr("The forbidden line shudders. A sliver of the Authority's air bleeds sideways, into the clinic line, and runs downhill toward forty sleeping children.", { score: [[0.3, () => { place('kael', -5.7, -4.93, Math.PI); pose('kael', 'wheel', 0.01); look('kael', [-5.7, 1.75, -5.4]); actors.kael.face = 'strain'; shot([-4.45, 1.75, -4.5], [-5.7, 1.6, -5.15], 0, 0.02, 0.78); }], [0.62, 'kael', { look: [-6.2, 3.7, -5.4], face: 'set' }], [0.66, () => shot([-3.4, 1.9, -1.2], [-6.0, 2.4, -5.4], 0, 0.04)]] }); pose('kael', 'stand', 0.3);
+      snd('wheel', 1); snd('steam', 1); await narr("The forbidden line shudders. A sliver of the Authority's air bleeds sideways, into the clinic line, and runs downhill toward forty sleeping children.", { score: [[0.3, () => { place('kael', -5.7, -4.93, Math.PI); pose('kael', 'wheel', 0.01); look('kael', [-5.7, 1.75, -5.4]); actors.kael.face = 'strain'; shot([-4.45, 1.75, -4.5], [-5.7, 1.6, -5.15], 0, 0.02, 0.78); }], [0.62, 'kael', { look: [-6.2, 3.7, -5.4], face: 'set' }], [0.66, () => shot([-3.4, 1.9, -1.2], [-6.0, 2.4, -5.4], 0, 0.04)]] });
+      // what Bank Seven cost him (canon: "Those are Bank Seven. Those are the night I kept forty beds breathing."): he lets go of it, and looks (OURS)
+      burns('kael', true); place('kael', -5.7, -4.72, Math.PI * 0.72); stay('kael', 'kpalms', 0.01); look('kael', V([actors.kael.pos.x + Math.sin(Math.PI * 0.72) * 0.4, 1.05, actors.kael.pos.z + Math.cos(Math.PI * 0.72) * 0.4])); actors.kael.face = 'hurt'; await wait(0.15);
+      insert('kael', 'R', { a: -20, size: 0.36, up: 0.4 }); snd('steam', 0.35); await wait(1.7); place('seren', -4.6, -3.6, 'kael'); stay('kael', 'stand'); pose('kael', 'stand', 0.3);
       look('kael', 'seren'); turn('kael', 'seren'); look('seren', 'kael');
       shot([-3.4, 1.65, -2.2], [-5.0, 1.5, -4.4], 0, 0.04, 0.8); await wait(0.5); cu('seren', { size: 0.6, a: 24 });
       await say('seren', 'Kael. Did it work?', { score: [[0, 'seren', { face: 'fear', hands: 'calm' }], [0.7, 'seren', { face: 'worry' }]] });
@@ -1231,6 +1265,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('seren', 'Balance it back before the audit. Promise me. Every night until the fever breaks, and then never again.', { score: [[0, 'seren', { face: 'set', hands: 'one', nod: 0.1 }], [0.34, 'seren', { face: 'worry', hands: 'collar' }], [0.6, 'seren', { face: 'grief' }], [0.82, 'seren', { face: 'stern', nod: -0.1 }]] });
       cu('kael', { size: 0.54, a: -20 });
       await say('kael', 'Every night. Balanced by dawn. On my breath.', { score: [[0, 'kael', { face: 'mask', nod: 0.08 }], [0.66, 'kael', { face: 'warm', hands: 'heart' }]] });
+      place('seren', actors.kael.pos.x + 0.82, actors.kael.pos.z - 0.42, 'kael');   /* from the far side of the shot: she used to cross in front of the lens to get to him */
       walk('seren', actors.kael.pos.x + 0.27, actors.kael.pos.z - 0.38, 0.6).then(() => { turn('seren', 'kael'); turn('kael', 'seren'); look('seren', 'kael'); look('kael', 'seren'); }).catch(() => {}); stay('seren', 'collar', 0.5); actors.seren.face = 'warm';
       { const k = actors.kael.pos, x = k.x + 0.135, z = k.z - 0.19; shot([x + 1.35, 1.56, z + 0.95], [x, 1.5, z], 0, 0.02, 0.6); }   /* the two of them side-on, near enough to see whose hands are where */
       await narr('She pulls you close by the collar. For a moment, Cinderwell is warm for the right reasons.', { score: [[0.36, 'seren', { face: 'shut' }], [0.45, 'kael', { face: 'shut' }], [0.5, () => push(0.85, 4)]], after: 0.5 });
@@ -1355,9 +1390,17 @@ export function makeRecall(renderer, ui, opts = {}) {
   };
 
   // gloves on or off; the ram and blade shown or not
+  // the burns on his palms are Bank Seven's (canon: "Those are Bank Seven. Those are the night I kept forty beds breathing."), so
+  // before that night his hands are clean, and from it on they are not
+  const handsOf = (c) => c.meshes.filter(m => /^hand[RL]$/.test(m.name));   // (the bones have the same names: asking the root for one found the bone)
+  function burns(id, on) { const c = actors[id].c; for (const h of handsOf(c)) { if (c.mat.palm) h.material = on ? c.mat.palm : c.mat.skin; } }
   function gear(id, gloved, armed) {
     const c = actors[id].c;
-    for (const s of ['R', 'L']) { const h = c.root.getObjectByName('hand' + s); if (h) h.material = gloved ? c.mat.glove : c.mat.skin; }
+    // a glove has a cuff: without one it ended in a stalk on a bare wrist (the left wrist is under the ram's bracer)
+    if (gloved && !c.gloveCuff) { const u = c.def.height / 1.86, w = V(c.J.handR), e = V(c.J.foreR), ax = e.clone().sub(w).normalize(), P = [[0.0, -0.03], [0.031, -0.026], [0.0335, 0.0], [0.038, 0.04], [0.0425, 0.066], [0.0445, 0.07], [0.0435, 0.074], [0.039, 0.07]].map(([r, y]) => new THREE.Vector2(r * u, y * u));
+      const m = new THREE.Mesh(new THREE.LatheGeometry(P, 18), c.mat.glove.clone()); m.material.side = THREE.DoubleSide; m.scale.z = 1.12; m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax); m.position.copy(w).sub(e); m.castShadow = true; c.bones.foreR.add(m); c.gloveCuff = m; }
+    if (c.gloveCuff) c.gloveCuff.visible = gloved;
+    for (const h of handsOf(c)) { h.material = gloved ? c.mat.glove : c.mat.palm || c.mat.skin; }
     if (c.sockets?.blade) c.sockets.blade.group.visible = armed;
     if (c.ram) c.ram.group.visible = armed;
   }
@@ -1664,7 +1707,7 @@ export function makeRecall(renderer, ui, opts = {}) {
         const K = actors.kael, T = actors.tally, px = T.pos.x + Math.sin(T.facing) * POOL_AHEAD, pz = T.pos.z + Math.cos(T.facing) * POOL_AHEAD;
         if (Math.hypot(K.pos.x - px, K.pos.z - pz) < POOL_R - 0.15 || Math.hypot(K.pos.x - T.pos.x, K.pos.z - T.pos.z) < 1.1) { stealth.caught = true; ctl?.res?.('caught'); }
       }
-      set?.update(dt); if (marker.visible) marker.material.opacity = 0.45 + Math.sin(t * 4) * 0.25;
+      for (const f of live) f(dt); set?.update(dt); if (marker.visible) marker.material.opacity = 0.45 + Math.sin(t * 4) * 0.25;
       for (const k in actors) {
         const a = actors[k]; if (!a.c.root.visible) continue;
         let vx = 0, vz = 0;
@@ -1722,7 +1765,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       }
       { const f = baseFov * (cam.lens || 1); if (Math.abs(camera.fov - f) > 0.01) { camera.fov += (f - camera.fov) * (cam.to ? Math.min(1, dt * 6) : 1); camera.updateProjectionMatrix(); } }
       camera.lookAt(cam.a);
-      { const dx = cam.p.x - cam.a.x, dy = cam.p.y - cam.a.y, dz = cam.p.z - cam.a.z, d = Math.hypot(dx, dy, dz) || 1, r = Math.min(1.15, d * 0.8) / d; glim.position.set(cam.a.x + dx * r + dz / d * 0.45, cam.a.y + dy * r + 0.42, cam.a.z + dz * r - dx / d * 0.45); glim.intensity = glimK * Math.max(0, Math.min(1, (3.6 - d * (cam.lens || 1) * 1.4) / 1.6));
+      { const dx = cam.p.x - cam.a.x, dy = cam.p.y - cam.a.y, dz = cam.p.z - cam.a.z, d = Math.hypot(dx, dy, dz) || 1, r = Math.min(1.15, d * 0.8) / d; glim.position.set(cam.a.x + dx * r + dz / d * 0.45, cam.a.y + dy * r + 0.42, cam.a.z + dz * r - dx / d * 0.45); glim.intensity = glimK * Math.max(0, Math.min(1, (3.6 - d * (cam.lens || 1) * 1.4) / 1.6)) * Math.min(1, Math.max(0.36, d / 0.95));   /* a hand held up to the lens is not bleached by it */
         const h = Math.hypot(dx, dz) || 1; rim.position.set(cam.a.x - dx / h * 0.72 - dz / h * 0.5, cam.a.y + 0.5, cam.a.z - dz / h * 0.72 + dx / h * 0.5); rim.intensity = glim.intensity / (glimK || 1) * rimK;
         // lit from behind (the lift at Celestine's back): the lens light makes up for it, so a face is never the darkest thing in its own shot
         const kx = key.position.x - key.target.position.x, kz = key.position.z - key.target.position.z, back = Math.max(0, -(dx * kx + dz * kz) / (h * (Math.hypot(kx, kz) || 1))); glim.intensity *= 1 + 2.2 * back * Math.min(1, key.intensity / 2.6); }

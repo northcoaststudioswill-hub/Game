@@ -575,12 +575,17 @@ export function buildPumpRoom() {
   const drip = new THREE.Group(); drip.position.set(-0.75, 0, 0.35); gild.add(drip);
   drip.add(cyl(0.015, 0.015, 1.9, iron, 0, 0.95, 0, 6)); drip.add(cyl(0.18, 0.2, 0.04, iron, 0, 0.02, 0, 12)); drip.add(box(0.3, 0.02, 0.02, iron, 0.12, 1.9, 0));
   const bottle = cyl(0.06, 0.06, 0.2, new THREE.MeshPhysicalMaterial({ color: '#e8c060', roughness: 0.1, transmission: 0.3, transparent: true, opacity: 0.85, emissive: '#5a3a08' }), 0.24, 1.72, 0, 12); drip.add(bottle);
-  const tube = lineMesh([new THREE.Vector3(0.24, 1.6, 0), new THREE.Vector3(0.36, 1.2, -0.1), new THREE.Vector3(0.68, 0.9, -0.3)], '#c0a060'); drip.add(tube);
+  const tube = lineMesh([new THREE.Vector3(0.24, 1.6, 0), new THREE.Vector3(0.26, 1.3, -0.04), new THREE.Vector3(0.34, 1.02, -0.2), new THREE.Vector3(0.45, 0.89, -0.4)], '#c0a060'); drip.add(tube);
   // the cot along the west wall, his old boots under it, nine chalk strokes over it
   const cot = new THREE.Group(); cot.position.set(-3.6, 0, 0.9); gild.add(cot);
   cot.add(box(0.75, 0.06, 1.9, iron, 0, 0.42, 0)); for (const [x, z] of [[-0.33, -0.9], [0.33, -0.9], [-0.33, 0.9], [0.33, 0.9]]) cot.add(box(0.04, 0.42, 0.04, iron, x, 0.21, z));
   cot.add(box(0.7, 0.08, 1.85, std('#6a6458', { roughness: 0.95 }), 0, 0.49, 0)); cot.add(box(0.5, 0.08, 0.3, std('#8a8478', { roughness: 0.95 }), 0, 0.56, -0.72));
-  for (const z of [0.15, 0.32]) { const b = new THREE.Group(); b.position.set(0.12, 0, z); b.add(box(0.1, 0.14, 0.26, std('#2a1f18', { roughness: 0.7 }), 0, 0.07, 0.02)); b.add(box(0.1, 0.12, 0.1, std('#2a1f18', { roughness: 0.7 }), 0, 0.2, -0.06)); b.rotation.y = 0.3 + z; cot.add(b); }
+  // a valve hand's boots, worn to the shape of him: a slumped shaft with its top turned down, a creased toe, a sole gone at the heel
+  const oldBoots = new THREE.Group(); cot.add(oldBoots); { const lea = std('#6a5038', { roughness: 0.7 }), dk = std('#241a12', { roughness: 0.9 });
+    const shaft = new THREE.CylinderGeometry(0.054, 0.046, 0.2, 14, 6, true), q = shaft.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i) + 0.1, k = 1 + Math.sin(y * 70) * 0.05; q.setX(i, q.getX(i) * k); q.setZ(i, q.getZ(i) * k - y * y * 0.5); } shaft.computeVertexNormals();
+    const foot = new THREE.SphereGeometry(1, 16, 10), f = foot.attributes.position; for (let i = 0; i < f.count; i++) { let x = f.getX(i), y = f.getY(i), z = f.getZ(i); const t = (z + 1) / 2; f.setXYZ(i, x * (0.043 + 0.008 * Math.sin(t * 3)), Math.max(-0.03, y * (0.062 - 0.026 * t)) + (t > 0.55 && t < 0.72 && y > 0 ? -0.004 : 0), z * 0.135); } foot.computeVertexNormals();
+    for (const [x, z, ry, lean] of [[0.2, 0.12, 1.75, 0.02], [0.17, 0.33, 1.35, 0.1]]) { const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = ry; const ft = mesh(foot, lea, 0, 0.05, 0.05), sh = new THREE.Mesh(shaft, lea.clone()); sh.material.side = THREE.DoubleSide; sh.castShadow = true; sh.position.set(0, 0.16, -0.035); sh.rotation.z = lean;
+      const top = mesh(new THREE.TorusGeometry(0.056, 0.011, 6, 16), lea, 0, 0.1, -0.05); top.rotation.x = Math.PI / 2; top.scale.z = 1.8; sh.add(top); const sole = mesh(foot, dk, 0, 0.024, 0.05); sole.scale.set(1.07, 0.6, 1.04); const heel = box(0.07, 0.022, 0.06, dk, 0, 0.011, -0.05); b.add(ft, sh, sole, heel); oldBoots.add(b); } }
   const chalk = flat(0.6, 0.3, new THREE.MeshBasicMaterial({ map: canvasTex(256, 128, (c) => { c.clearRect(0, 0, 256, 128); c.strokeStyle = 'rgba(236,232,220,.85)'; c.lineWidth = 5; c.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = 20 + i * 26 + (i === 4 || i === 8 ? -8 : 0); c.beginPath(); if ((i + 1) % 5 === 0) { c.moveTo(x - 110, 40); c.lineTo(x + 6, 92); } else { c.moveTo(x, 30 + rnd() * 6); c.lineTo(x + 3, 100 + rnd() * 6); } c.stroke(); } }), transparent: true }), -4.24, 1.3, 0.9, Math.PI / 2); gild.add(chalk);
   // ---------------- Brand's room: the pit
   const pit = new THREE.Group(); g.add(pit);
@@ -660,12 +665,13 @@ export function buildPumpRoom() {
     heat(v) { heat = v; },
     strike() { for (let i = 0; i < SP; i++) { spP[i * 3] = 2.63 + (Math.random() - 0.5) * 0.04; spP[i * 3 + 1] = 0.75; spP[i * 3 + 2] = 0.45 + (Math.random() - 0.5) * 0.04; const a = Math.random() * Math.PI * 2, v = 0.6 + Math.random() * 1.6; spV[i * 3] = Math.cos(a) * v; spV[i * 3 + 1] = 0.8 + Math.random() * 2.2; spV[i * 3 + 2] = Math.sin(a) * v; spL[i] = 0.25 + Math.random() * 0.5; } heat = Math.min(1, heat + 0.05); },
     quench() { heat = 0; steamW = 0.8; },
+    straps(v) { straps.forEach(s => (s.visible = v)); }, boots(v) { oldBoots.visible = v; }, bootsAt: [-3.4, 0, 1.12],
     dim(v) { lampLights.forEach(L => (L.userData.dim = v)); },
     bare() { bare = 1; },
-    reset() { set.room('gild'); set.dim(false); set.hook(0); heat = 0; steamW = 0; steam.material.opacity = 0; spP.fill(-99); },
+    reset() { set.room('gild'); set.dim(false); set.straps(true); set.boots(false); set.hook(0); heat = 0; steamW = 0; steam.material.opacity = 0; spP.fill(-99); },
     update(dt) {
       t += dt; const f = 1 + Math.sin(t * 13) * 0.015; bare = Math.max(0, bare - dt * 0.8);
-      lampLights.forEach(L => (L.intensity = (L.userData.dim ? 1.5 : 14) * f + bare * 80));
+      lampLights.forEach(L => (L.intensity = (L.userData.dim ? 1.5 : 8.5) * f + bare * 80));
       dust.tick(dt);
       if (forge.visible) {
         const ff = 1 + Math.sin(t * 11) * 0.08 + Math.sin(t * 27) * 0.05;
