@@ -357,6 +357,7 @@ export class Sky {
     // the Heartwell is the main light at night, and throws the plaza's shadows outward from the core
     const h = world.heart?.light;
     if (h) {
+      if (h.parent !== this.scene) this.scene.add(h); // not the district's: that is hidden while someone is indoors, and one light fewer would rebuild every shader
       h.color.set(LOOK.heart.color);
       h.intensity *= LOOK.heart.boost;
       // it always owns a shadow map, or the shaders would have to be rebuilt for the qualities that don't use one; low has its own set anyway
