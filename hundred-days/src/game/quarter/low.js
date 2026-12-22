@@ -56,7 +56,7 @@ export class Low {
     const G = this.G, f = this.falling; f.t += dt; const k = Math.min(1, f.t / 7); this.Q._leaf(k * 0.998); this.Q.down = k * 0.998;
     if ((f.tick -= dt) < 0) { f.tick = 0.34; G.sound.click(); G.rumble(0.25 + 0.3 * k, 0.2, 160); }
     if (k < 1) return;
-    this.falling = null; this.Q.setBridge(1); if (!this.joined) { this._join(); for (const c of this.people) c.placeForHour(G.hour); }
+    this.falling = null; this.Q.setBridge(1); if (!this.joined) { this._join(); for (const c of this.people) c.placeForHour(G.hour); this.works.newDay(G.day); }
     G.rumble(1, 0.7, 700); G.sound.bell(1); G.toast('The two halves meet in the middle, with a sound like a very large door. Nobody on either side says anything.');
     G.player.body.play('idle', { fade: 0.4 }); if (G.player.state === 'chat' && !G.dialog) G.player.state = 'free'; G.save();
   }
