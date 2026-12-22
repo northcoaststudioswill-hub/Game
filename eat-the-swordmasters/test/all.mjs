@@ -45,6 +45,8 @@ const env = { GAME: pathToFileURL(path.join(tmp, 'index.html')).href },
     ['fuzz', ['test/fuzz.mjs', '14', String(process.argv[2] || (Date.now() % 9973) + 1)], 60],
     ['rules', ['test/rules.mjs'], 30],
     ['score', ['test/score.mjs'], 20],
+    ['growth', ['test/growth.mjs'], 120],
+    ['home', ['test/home.mjs'], 110],
     ['bots', ['test/bot.mjs', '8', '--check'], 40],
   ],
   done = [];

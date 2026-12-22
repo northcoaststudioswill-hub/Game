@@ -8,6 +8,8 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/shore.js`, `src/shoretalk.js`: the shore where spared masters live, and everything they say (no DOM in the second)
 - `src/main.js`, `src/input.js`, `src/index.html`: game flow, controls, interface
 - `src/score.js`, `src/voices.js`, `src/audio.js`: the music as notes, the instruments, and what plays them and makes the effects
+- `src/growth.js`: what lasts between hunts: wants, ways to set out, finds, what you wear. Rules only; `src/wants.js` and `src/longtalk.js` hold its tables and words
+- `src/homecoming.js`, `src/keepsakes.js`: its screens, and its shapes on the shore and on you
 - `src/options.js`, `src/access.js`, `src/save.js`: options, sounds you can see and marks you can hear, mending old saves
 
 Tests:
@@ -15,6 +17,8 @@ Tests:
 - `node test/score.mjs`, `rules`, `options`, `life`, `fuzz`: harmony; every rule and the parry; options and touch; saves, tabs, turning and leaks; random mashing
 - `node test/bot.mjs 40`: bots of three skill levels play whole runs and report win rates per room (`node test/bot.mjs 40 needle` tests one sword)
 - `node test/play.mjs eat good swim`: a bot plays the real page from title to ending
+- `node test/growth.mjs`: hundreds of made up lives and real bot hunts through growth.js; `node test/growth.mjs ways 60` is the balance table for the ways to set out
+- `node test/home.mjs`: coming home, wanting, dressing up and setting out in the real page
 - `node test/audio.mjs`: renders every sound offline and flags anything silent or clipping
 - `node test/shore.mjs`: a hundred days of conversation in node, then the shore in a real page with keys, taps, a pad and old saves
 - `node test/input.mjs`: keyboard, mouse, touch, gamepad, pause and continue

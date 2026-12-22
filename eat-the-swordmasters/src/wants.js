@@ -112,7 +112,7 @@ export const WANTS = [
     v: 'Further down there is more weight on everything. You used to live there.',
   },
   {
-    id: 'grudge', lv: 0, who: 'self', open: 'shore:effigy',
+    id: 'grudge', was: 'Eat one of whatever got you', lv: 0, who: 'self', open: 'shore:effigy',
     t: (w) => `Eat ${/^[aeiou]/i.test(kindName(w.x)) ? 'an' : 'a'} ${kindName(w.x)}. ${w.y ? 'One of them looked at you' : 'One of them got you'}`,
     key: (w) => 'bit_' + w.x, n: 1,
     // whatever felled you last. Somebody nothing has felled can have a grudge against whatever they have eaten least of
@@ -214,7 +214,7 @@ export const WANTS = [
     ],
   },
   {
-    id: 'blade', lv: 2, who: 'abbot', open: 'shore:chimes',
+    id: 'blade', was: 'Beat two masters with a sword you never carried', lv: 2, who: 'abbot', open: 'shore:chimes',
     t: (w) => `Beat two masters in one hunt with ${(BLADES[w.x] || BLADES.drowned).name.replace(/^The /, 'the ')}`,
     key: (w) => 'blade_' + w.x, n: 2,
     can: (c) => c.led.blades.length > 1,
@@ -680,7 +680,7 @@ export const PLACES = {
   table: { name: 'A long table', desc: 'It is a door on some rocks. There are more places laid than there are people.' },
   posts: {
     name: 'Practice posts',
-    desc: 'Two more reedlings heard about the lesson. All three of them are wrong in different directions.',
+    desc: 'Another reedling heard about the lesson. Both of them are wrong, in different directions.',
   },
   signpost: { name: 'A signpost', desc: 'Every arm of it says HERE.' },
   pell: { name: 'Pell', desc: 'Passing. It has been passing for about an hour.' },

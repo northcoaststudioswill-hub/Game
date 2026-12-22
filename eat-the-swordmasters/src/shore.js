@@ -126,7 +126,11 @@ export class Shore {
   }
   ctx() {
     const s = this.store.get();
-    return T.context(this.S, this.led(), { ends: s.ends || {}, blade: this.led().blade });
+    return T.context(this.S, this.led(), {
+      ends: s.ends || {},
+      blade: this.led().blade,
+      more: this.kept && this.kept.voices(),
+    });
   }
   note(k, eat) {
     const ch = T.note(this.S, this.led(), k, eat);
@@ -165,7 +169,7 @@ export class Shore {
     const c = this.c,
       nu = c.home.filter((k) => !(this.S.said[k] || {}).s?.length);
     $('sh-t').textContent = T.placeName(c);
-    $('sh-s').textContent = nu.length ? T.talkOf(nu[0]).here : '';
+    $('sh-s').textContent = nu.length ? T.talkOf(nu[0]).here : this.kept ? this.kept.hint() : '';
     $('sh-name').className = 'on';
     this.nameT = 4;
     this.giftUI();
@@ -242,6 +246,7 @@ export class Shore {
     this.grow();
     this.stage();
     if (this.S.student === 'taught') this.student();
+    if (this.kept) this.kept.build(this); // keepsakes.js
     this.bake();
     this.prints();
     this.fit();
@@ -590,6 +595,12 @@ gl_FragColor=vec4(q,1.);}`,
       new: () => (this.act && !this.act.done && this.act.m.who.includes(k)) || T.waiting(this.c, k),
       use: () => this.talkTo(k),
     });
+    return A;
+  }
+  // somebody else's body, for whoever is furnishing the place
+  actor(...o) {
+    const A = new Actor(...[o[0], this.g, ...o.slice(1)]);
+    this.actors.push(A);
     return A;
   }
   who(k) {
@@ -1214,7 +1225,7 @@ gl_FragColor=vec4(q,1.);}`,
       } else this.fit();
     }
     const v = this.view,
-      s = this.say0;
+      s = this.say0 || (this.close && { at: this.close, low: 1 });
     this.lean = damp(this.lean, s ? 1 : 0, 3.2, dt);
     if (s) {
       const p = this.sim().p;
@@ -1222,7 +1233,8 @@ gl_FragColor=vec4(q,1.);}`,
       const w = s.at || p;
       this.focus.set((w.x * 0.65 + p.x * 0.35) * 0.92, 0.8, w.z * 0.7 + p.z * 0.3);
     }
-    const k = this.lean * (this.tall ? 0.46 : 0.42),
+    if (s && s.low) this.kept.frame(this.focus, this.tall, this.lean);
+    const k = this.lean * (s && s.low ? 0.56 : this.tall ? 0.46 : 0.42),
       f = this.focus || v.l,
       l = V().lerpVectors(v.l, f, min(1, this.lean * 0.86)),
       p = V(0, sin(v.pitch - 0.06 * this.lean), cos(v.pitch - 0.06 * this.lean))
@@ -1528,7 +1540,11 @@ gl_FragColor=vec4(q,1.);}`,
     const A = w && (this.who(w) || this.who(w.replace(/2$/, '')));
     s.who = A || s.at;
     s.hand = w === 'puppet2';
-    $('talk-n').textContent = w ? (w === 'puppet2' ? 'The hand' : (MASTERS[w.replace(/2$/, '')] || { name: '' }).name) : '';
+    $('talk-n').textContent = w
+      ? w === 'puppet2'
+        ? 'The hand'
+        : (MASTERS[w.replace(/2$/, '')] || { name: w === 'pell' ? 'Pell' : '' }).name
+      : '';
     $('talk-n').hidden = !w;
     $('talk-n').style.background =
       w === 'thread2' || w === 'puppet2' ? '' : '#' + C(HOT[w] ?? INKCOL[w] ?? 0x1b0d2b).getHexString();

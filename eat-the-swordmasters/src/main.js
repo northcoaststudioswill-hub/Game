@@ -31,6 +31,9 @@ import * as O from './options.js';
 import * as X from './access.js';
 import { mendRun, mendLedger } from './save.js';
 import { warm } from './warm.js';
+import * as Grow from './growth.js';
+import { Home } from './homecoming.js';
+import { GLYPH } from './wants.js';
 const $ = (id) => document.getElementById(id),
   KEY = 'eat-the-swordmasters.v1',
   store = {
@@ -320,6 +323,7 @@ function load() {
     if ((led().pell || {}).n >= 5) sim.p.whet = 1; // Pell sharpened it
   }
   you.setBlade(sim.p.blade);
+  grow.arm(run, !run.p);
   wipeRigs();
 }
 function wipeRigs() {
@@ -381,6 +385,7 @@ function beginRush() {
   huntOver(store.get().run, 'left');
   run = newRun();
   run.rush = 1;
+  grow.ready(run);
   run.room = ROOMS;
   run.picks = 2;
   store.set({ run: null });
@@ -396,11 +401,14 @@ function begin() {
   A.start();
   huntOver(store.get().run, 'left');
   run = newRun();
+  grow.ready(run);
   store.set({ run: null });
   load();
   shore.began();
-  const gift = shore.takeGift(sim.p);
-  if (gift) later(() => run && banner(gift.name, gift.desc.replace(' for the next hunt', '')), 3000);
+  const gift = shore.takeGift(sim.p),
+    way = grow.intro();
+  if (way) later(() => run && banner(...way), 3000);
+  if (gift) later(() => run && banner(gift.name, gift.desc.replace(' for the next hunt', '')), way ? 5800 : 3000);
   if (sv2().tutDone) return wipeOr(floorIntro);
   wipe(() => {
     world.set('tide');
@@ -458,12 +466,34 @@ const shore = new Shore({
     });
   },
 });
+// ---------------------------------------------------------------- what lasts (growth.js, homecoming.js)
+const grow = new Home({
+  store,
+  led,
+  setLed: (p) => setLed(p),
+  show,
+  panel: () => panel,
+  shore: () => shore,
+  sim: () => sim,
+  you: () => you,
+  undress() {
+    you.dispose();
+    you = new Squid(scene);
+    you.setBlade(sim.p.blade);
+  },
+  audio: A,
+  fx,
+  float: (...a) => float(...a),
+  say: (s) => O.say(s),
+  still,
+});
+shore.kept = grow;
 let covered = false; // the screen is already hidden, so a scene change need not hide it again
 const wipeOr = (f) => (covered ? f() : wipe(f)),
   menu = () => show(mode === 'shore' ? null : 'title');
 // Home is the shore, once you have been taught the first cut. o: { from, end, rush }
 function home(o = {}) {
-  const r = run || {};
+  const r = run || (!sv2().run ? {} : sv2().run.home ? {} : mendRun(sv2().run)) || {}; // a hunt nobody came home from
   if (!sv2().tutDone) return toTitle();
   paused = false;
   tut = null;
@@ -476,14 +506,16 @@ function home(o = {}) {
     sim.p.blade = led().blade;
     you.dispose();
     you = new Squid(scene);
-    // you come home wearing whoever you ate
-    if (o.from !== 'new') (r.eaten || []).forEach((k) => you.mutate(k));
+    // you come home wearing whoever you ate, or whatever you have chosen
+    const back = grow.back(r, o);
     you.setBlade(sim.p.blade);
+    grow.dress(o.from !== 'new' ? r.eaten || [] : null);
     world.set('tide');
     world.g.visible = false;
     mode = 'shore';
     show(null);
     shore.enter({ from: o.from, end: o.end, rush: r.rush, deaths: r.deaths, floor: r.floor, student: r.student });
+    if (back) grow.arrived(back);
     A.music('sting' in A ? 'shore' : 'tide', 0); // the sound branch has a tune for here
   });
 }
@@ -515,7 +547,7 @@ function startRoom() {
     if (run.door === 'pool') return poolRoom();
     if (run.door === 'stranger') return meet();
     sim.hunter = run.hunt;
-    sim.startWaves(room(Math.random, run), run.floor, HAZ[run.floor]);
+    sim.startWaves(Grow.waves(run, room(Math.random, run)), run.floor, HAZ[run.floor]);
     mode = 'fight';
     show(null);
     arr = calm || run.fell ? 0 : ARR;
@@ -989,7 +1021,7 @@ function nextWay() {
 }
 function reward() {
   const p = sim.p;
-  if (!run.rush) sim.heal(p.max * 0.2);
+  if (!run.rush) sim.heal(p.max * Grow.rest(run));
   const deep = run.door === 'elite' || (run.rush && run.picks === 1 && run.floor > 0);
   if (run.rush) run.picks--;
   else if (run.door === 'whet' || run.door === 'shell') {
@@ -1004,11 +1036,10 @@ function reward() {
       undefined
     );
   }
-  if (deep && DEEP.every((m) => p.mut[m.id])) return nextWay();
+  if (!Grow.pool(run, p, deep ? DEEP : MUTATIONS).length) return nextWay();
   tx($('rw-t'), deep ? 'Something deep' : 'Grow something');
   $('reward').classList.toggle('deep', deep);
-  const pool = (deep ? DEEP : MUTATIONS)
-    .filter((m) => !p.mut[m.id])
+  const pool = Grow.pool(run, p, deep ? DEEP : MUTATIONS)
     .sort(() => Math.random() - 0.5)
     .slice(0, 3);
   mode = 'reward';
@@ -1026,6 +1057,7 @@ function reward() {
           p.max += 30;
           p.hp += 30;
         }
+        if (Grow.twice(run) && run.door === 'hunt' && (run.two = !run.two)) return reward();
         nextWay();
       };
       return b;
@@ -1038,6 +1070,7 @@ function reward() {
 function glyph(id) {
   const D = {
     ...GL,
+    ...GLYPH,
     b_drowned: 'M8 42l6-6M11 33l6 6M16 34Q34 28 42 6 40 26 20 38z',
     b_needle: 'M6 42l8-8M10 32l6 6M15 33L43 5 17 35z',
     b_penance: 'M6 42l9-9M9 31l8 8M15 30L32 8l10 2-1 8-22 15z',
@@ -1155,6 +1188,7 @@ function choose(eat) {
     D.add(d, 'blade_' + sim.p.blade);
     if (D.get(d, 'hurt') === run.unhurt) D.add(d, 'clean_' + k);
     D.add(d, 'floor', run.floor + 1);
+    grow.chose(k, eat);
   }
   const fnd = [
     found && `Their sword is yours to carry now. ${found} waits at the shore for your next hunt.`,
@@ -1348,7 +1382,8 @@ function title() {
   {
     const m = led().m,
       of = (w) => Object.keys(m).filter((k) => k !== 'first' && RIGS[k] && m[k][w]);
-    of('ate').forEach((k) => you.mutate(k));
+    grow.quiet();
+    grow.dress(null);
     stage.start('title', { spared: of('spared') });
   }
   $('b-new-d').hidden = !s.tutDone;
@@ -1504,13 +1539,17 @@ function huntOver(r, how) {
   if (!r || r.over || !r.deeds) return;
   r.over = how;
   if (how !== 'left') D.add(r.deeds, how);
+  grow.over(r, how);
   setLed({
     deeds: D.fold(led().deeds, r.deeds),
     lastHunt: { how, deeds: r.deeds, eaten: r.eaten, spared: r.spared, time: r.time, diff: r.diff },
   });
 }
 function onEvent(v) {
-  if (run && !tut) D.tally(run.deeds, v, sim.p);
+  if (run && !tut) {
+    D.tally(run.deeds, v, sim.p);
+    grow.event(v);
+  }
   jolt(v);
   const p = sim.p,
     e = v.e,
@@ -2466,7 +2505,9 @@ function sims(dt) {
       A.play('ui');
     }
     i.swap = 0;
+    if (run && !tut) grow.gate(i);
     sim.step(i);
+    if (run && !tut) grow.tick(DT);
     X.listen(sim);
     footfall();
     i.atk = i.dash = i.tech = i.guardP = false;
@@ -2524,6 +2565,9 @@ function step(dt) {
     // Enter on the button is already a click
     if (panel === 'cards' && !fresh() && (i.ok || i.atk || i.dash || (i.enter && document.activeElement !== $('card-b'))))
       nextCard();
+    if (panel === 'came' && (i.ok || i.atk || i.dash || i.back || (i.enter && document.activeElement !== $('cm-go'))))
+      grow.skip();
+    if ((panel === 'wants' || panel === 'wear') && (i.back || i.pause)) grow.shut();
     if (panel === 'minfo' && cine && cine.t > 0.5 && i.any) endIntro();
     if (panel === 'opts' && i.back) optBack();
     if ((panel === 'larder' || panel === 'blades') && i.back) menu();
@@ -2560,6 +2604,7 @@ function pause() {
     ...p.techs.map((k) => row(TECHS[k])),
     ...Object.keys(p.mut).map((k) => row([...MUTATIONS, ...DEEP].find((m) => m.id === k))),
   );
+  grow.pause($('pz'));
   show('pause');
 }
 const row = (m) => {
@@ -2617,6 +2662,7 @@ function larder() {
     ['A full hunt', L.best ? clockS(L.best) : 'none yet', !!L.best],
     ['Five courses', L.rush ? clockS(L.rush) : 'none yet', !!L.rush],
   ]);
+  grow.larder(sec);
   $('lard-g').replaceChildren(...G0);
   show('larder');
 }
@@ -2667,6 +2713,8 @@ on('sm-bl', () =>
     shore.build();
   }),
 );
+on('sm-wa', () => grow.showWants());
+on('sm-we', () => grow.showWear());
 on('sm-la', larder);
 on('sm-op', opts);
 on('sm-ti', toTitle);
@@ -2763,6 +2811,7 @@ window.__ets = {
   },
   doors,
   shore,
+  grow,
   home,
   larder,
   pickBlade,

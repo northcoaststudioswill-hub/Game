@@ -748,3 +748,24 @@ export const BECAUSE = [
     ],
   },
 ]; // prettier-ignore
+
+// Pell, once it has started passing. Two or three lines, a different few each time, then round again
+export const PELL = [
+  ['I was passing.', '*It has brought a cushion.*'],
+  [
+    'You did not take the bite. I had shut my eyes.',
+    'When I opened them you were just standing there. It was very rude. Thank you.',
+  ],
+  ['Is it raining, up there? In you?', '*You check.*', 'No. I did not think so. It has that look.'],
+  ['I tried living in a boot. It was all one room.', 'I am not saying anything against boots.'],
+  [
+    'They have asked if I would like a tent. I said that I have a scabbard.',
+    'They asked if I would like a tent as well. I had not known that you could have as well.',
+  ],
+  [
+    'The one you ate used to practise at this time of day. You could hear it from inside. Whoosh, and then a bit where she dropped it.',
+    '*You do the cut. You drop it.*',
+    'Yes. Exactly like that.',
+  ],
+  ['I have decided to stay until I leave.'],
+];
