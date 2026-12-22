@@ -131,7 +131,7 @@ export class Life {
     this._routine(c, s, act, instant);
   }
   _routine(c, s, act, instant) {
-    const list = []; for (const [name, a] of Object.entries(ACTS)) if (a.at && !a.only && hasWord(a.at, s.group) && (!a.out || s.life) && this.may(a, c)) list.push([name, a, 1]);
+    const list = []; for (const [name, a] of Object.entries(ACTS)) if (a.at && !a.only && hasWord(a.at, s.group) && (!a.out || s.life) && (!a.front || this._front(s)) && this.may(a, c)) list.push([name, a, 1]);
     if (!list.length) return;
     const [name, a] = this._pick(c, list); this._did(c, name); this._perform(c, name, a, s, instant);
   }
@@ -139,14 +139,22 @@ export class Life {
     const B = c.body, t = a.t ? c.rng.range(a.t[0], a.t[1]) : 12, was = c.doing;
     if (was?.set && was.set !== this._setFor(a, s)) was.set.visible = false;
     c.doing = { name, a, s, t: instant ? t * c.rng.next() : t, age: 0 };
-    if (a.shift || was?.at) { // a step along the bench
-      const [l, f] = a.shift || [0, 0], x = s.pos.x + Math.cos(s.yaw) * l + Math.sin(s.yaw) * f, z = s.pos.z - Math.sin(s.yaw) * l + Math.cos(s.yaw) * f, d = Math.hypot(x - B.pos.x, z - B.pos.z);
+    if (a.shift || a.front || was?.at) { // a step along the bench, or out from behind it
+      const [l, f] = a.shift || (a.front && this._front(s)) || [0, 0], x = s.pos.x + Math.cos(s.yaw) * l + Math.sin(s.yaw) * f, z = s.pos.z - Math.sin(s.yaw) * l + Math.cos(s.yaw) * f, d = Math.hypot(x - B.pos.x, z - B.pos.z);
       c.doing.at = true;
-      if (instant || d < 0.03) { B.pos.x = x; B.pos.z = z; } else if (s.kind !== 'seat') c.doing.slide = { x, z, d, k: 0, x0: B.pos.x, z0: B.pos.z };
+      if (instant || d < 0.03) { B.pos.x = x; B.pos.z = z; } else if (d > 0.7 && s.kind !== 'seat') c.doing.going = new THREE.Vector3(x, 0, z); else if (s.kind !== 'seat') c.doing.slide = { x, z, d, k: 0, x0: B.pos.x, z0: B.pos.z };
     }
     const set = this._setFor(a, s); if (set) { set.visible = true; c.doing.set = set; }
-    if (c.doing.slide) { B.overlay(null, 0.2); if (B.anim.base.name !== 'idle') B.play('idle', { fade: 0.25 }); } else this._play(c, instant);
+    if (c.doing.going) this._go(c); else if (c.doing.slide) { B.overlay(null, 0.2); if (B.anim.base.name !== 'idle') B.play('idle', { fade: 0.25 }); } else this._play(c, instant);
     if (a.with) this._ring(c, name, s);
+  }
+  /** On foot to where the act is done: further than a step. */
+  _go(c) { const d = c.doing; c.body.overlay(null, 0.3); c._walk(d.going, () => { if (c.doing === d) c._turnTo(d.s.yaw, () => { if (c.doing !== d) return; d.going = null; d.age = 0; c.state = 'station'; this._play(c, false); }); }); }
+  /** [left, ahead] of a counter's keeper: a clear spot at its end or before it, off the customers' own place; null if there is none. */
+  _front(s) {
+    if (s.front !== undefined) return s.front; const W = this.G.world, cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), near = W.stations.filter((q) => q !== s && Math.hypot(q.pos.x - s.pos.x, q.pos.z - s.pos.z) < 4); s.front = null;
+    for (const [l, f] of [[1.6, 1.45], [-1.6, 1.45], [1.25, 2.0], [-1.25, 2.0], [1.05, 2.1], [-1.05, 2.1]]) { const x = s.pos.x + cy * l + sy * f, z = s.pos.z - sy * l + cy * f; if ([0, 1, 2, 3, 4, 5, 6, 7, 8].some((i) => W.field.floor(x + (i && Math.cos(i * 0.785) * 0.33), z + (i && Math.sin(i * 0.785) * 0.33), 1.6) > 0.08)) continue; if (W.inWalkable(x, z, 0.3) && !W.obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 0.27) && !near.some((q) => Math.hypot(q.pos.x - x, q.pos.z - z) < 0.72)) { s.front = [l, f]; break; } }
+    return s.front;
   }
   _play(c, instant) {
     const { a, s } = c.doing, B = c.body, own = a.own && CLIPS[c.act?.clip], base = a.clip || (own && !own.upper ? c.act.clip : s.kind === 'seat' ? 'sit' : 'idle');
@@ -203,6 +211,7 @@ export class Life {
   resume(c) {
     const d = c.doing; if (!d) return false;
     if (d.trip) { d.i--; if (d.phase === 'stop' && d.t > 0.5) { d.i++; this._stop(c, { ...d.trip.stops[d.i], t: d.t }); } else this._leg(c); return true; }
+    if (d.going) { this._go(c); return true; }
     c.state = d.s.kind === 'seat' ? 'seated' : 'station'; c.body.yaw = d.s.yaw; this._play(c, false); return true;
   }
 
