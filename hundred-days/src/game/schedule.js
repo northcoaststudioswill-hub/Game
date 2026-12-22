@@ -48,9 +48,9 @@ export function describe(act) {
   switch (act.kind) {
     case 'home': return 'heading home';
     case 'recharge': return 'drawing wind at the Heartwell';
-    case 'seat': return act.group === 'mendseat' ? 'sitting down for five minutes at the Mender’s' : act.group === 'crate' ? 'keeping to the corner' : act.clip === 'read' ? 'reading on a bench' : 'resting on a bench';
-    case 'stand': return { workbench: 'at the workbench', repair: 'mending an engine', stall: 'minding the stall', post: 'standing watch', mendbench: 'working late at the Mender’s', lectern: 'reading at the lectern' }[act.group] || 'busy';
-    case 'social': return act.group === 'tavern' ? 'at The Slack Spring' : 'talking with friends';
+    case 'seat': return act.group === 'mendseat' ? 'sitting down for five minutes at the Mender’s' : act.group === 'dobseat' ? 'minding the boat' : /seat$/.test(act.group) && act.group !== 'mendseat' ? 'sitting down before they’re tired' : act.group === 'crate' ? 'keeping to the corner' : act.clip === 'read' ? 'reading on a bench' : 'resting on a bench';
+    case 'stand': return { workbench: 'at the workbench', repair: 'mending an engine', stall: 'minding the stall', post: 'standing watch', mendbench: 'working late at the Mender’s', lectern: 'reading at the lectern', lockgear: 'greasing the lock gear', eelstall: 'minding the eels', soupstall: 'stirring the soup', findstall: 'sorting what the canal brought', anvil: 'at the anvil', furnace: 'at the furnace', clockbench: 'mending a clock', washtub: 'at the washtub', mooring: 'watching the water', engine: 'having a look at the engine' }[act.group] || 'busy';
+    case 'social': return act.group === 'tavern' ? 'at The Slack Spring' : { fishquay: 'on the Fish Quay', washlane: 'gossiping on Wash Lane', bridgefoot: 'looking at the bridge' }[act.group] || 'talking with friends';
     case 'ward': return 'resting at the Mender’s';
     case 'wander': return 'taking a walk';
     case 'patrol': return 'on patrol';

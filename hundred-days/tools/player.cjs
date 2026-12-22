@@ -655,7 +655,7 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
   await page.addInitScript(clock);
   await page.addInitScript(fs.readFileSync(path.join(__dirname, 'pad.js'), 'utf8'));
   await page.goto('file://' + path.resolve(__dirname, '..', process.env.PAGE || 'game.html') + '?new&quality=low');
-  await page.waitForFunction('window.__done === true', null, { timeout: 180000 });
+  await page.waitForFunction('window.__done === true && !window.__api.G.unpolished?.length', null, { timeout: 180000 }); // the title goes on building faces
   const save = arg('--save', null); // start from a save written by an earlier run (--saves dir keeps one per morning)
   if (save) await page.evaluate((s) => { localStorage.setItem('lhd-district-v1', s); window.__api.load(true); window.__api.startDay(false); }, fs.readFileSync(save, 'utf8'));
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'roofs.js'), 'utf8'));

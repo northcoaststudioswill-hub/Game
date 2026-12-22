@@ -19,6 +19,9 @@
  *   { choose: [[label, reply nodes, flags, effects], ...] }
  *   (S, C) => node(s)                     decided when it is reached
  */
+import { LOW_BEATS, LOW_COUNCIL, LOW_DAY, LOW_LETTERS, LOW_NEWS_DAYS, LOW_NIGHT, lowEnding } from './quarter/story.js';
+import { LOW_CAST } from './quarter/people.js';
+
 export const CHAPTERS = [
   { n: 1, from: 1, name: 'The Last Parcel', goal: 'Find out what a courier is for, with a hundred days left.' },
   { n: 2, from: 6, name: 'Small Repairs', goal: 'Mend what can be mended: the Mender’s stores, the lamps, an old machine.' },
@@ -31,6 +34,7 @@ export const chapterOf = (day) => CHAPTERS.filter((c) => day >= c.from).pop();
 
 /** The days worth playing. The rest can be lived one at a time, or allowed to go by. */
 export const DAYS = {
+  ...LOW_DAY,
   1: { dawn: '' },
   2: { next: 'the queue', dawn: 'There’s a notice on the board: the stools open at six, first come, first wound. It’s ten to six. There are forty people in the queue, all pretending to have been passing.' },
   4: { next: 'a visitor', dawn: 'You are being followed. Whoever it is has been behind you since Tuesday and isn’t very good at it.' },
@@ -385,6 +389,7 @@ export const BEATS = [
       ['vesna', 'Shares. Same for everyone. Me included.'],
       ['fen', 'Need. Give me the tap. I’m due back in ten minutes.'],
       ['ulric', 'I abstain. I’ve seen the figures.'],
+      LOW_COUNCIL,
       ['casimir', 'Then it’s one, and one, and one. And the Post.'],
       { choose: [
         ['The List.', [['vesna', 'Right. …Right. I’ll want that in writing.', '…'], ['-', 'Fen has already gone. The door is still moving.', '…'], ['casimir', 'Thank you. It’ll be up by six. I’m so sorry. That isn’t what one says, is it, when one’s won?']], { policy: 'list', vote: 'list' }, { trust: { casimir: 3, vesna: -1, corra: -2, fen: -1 } }],
@@ -657,6 +662,7 @@ export const BEATS = [
         ['Call the count.', C.friends(4) >= 8 || C.G.quest.stage >= 4 ? [['quill', 'One.', '…'], ['-', 'It’s a small voice and it’s on the beat. You say two. Vesna says three. By nine the whole plaza is counting, and you can’t count and push. By sixty they’re swaying a bit. By a hundred, some of them have gone home to bed.', '…'], ['vesna', '…I’d have used the staff. I had it in both hands.']] : [['quill', 'One.', '…'], ['-', 'You say two. Vesna says three. Nobody knows you well enough to say four.', '…'], ['-', 'It’s nobody’s fault. The back moves up, and the front has nowhere to go. It lasts about a minute.']], { night: C.friends(4) >= 8 || C.G.quest.stage >= 4 ? 'held' : 'broken' }, { trust: { quill: 1, vesna: 1 } }],
         ['Say their names.', C.friends(3) >= 12 ? [['-', 'You start on the left. You’ve carried something to nearly all of them. Ione. Bastien. Perrin. You ask Perrin about the spoon. Every name you say takes one step back, and turns into somebody.', '…'], ['vesna', 'You just… said hello to them.', 'It’s most of the job.']] : [['-', 'You start on the left. You get four names in, and then there’s a face you don’t know, and another, and a boy who asks how come you know her and not him.', '…'], ['-', 'The back moves up. It lasts about a minute.']], { night: C.friends(3) >= 12 ? 'held' : 'broken' }, { trust: { vesna: 1 } }],
         ['Move aside, Vesna. Let them see.', three(S) === 'shares' ? [['-', 'Vesna looks at you. Then the staff goes down on the stones, and Vesna steps to one side.', '…'], ['-', 'They come forward. They look at the tap. They’ve had the same as each other for fifty days, and it’s a habit by now. Somebody says “after you”.', '…'], ['vesna', 'I’m going to have to sit down.']] : [['-', 'Vesna steps to one side. They come forward to look, and there’s only room for some of them to see, and nobody pushes.', '…'], ['-', 'It lasts about a minute.']], { night: three(S) === 'shares' ? 'held' : 'broken' }],
+        ...LOW_NIGHT(S, C),
       ] }),
       (S) => (S.night === 'broken' ? ['vesna', 'Two stools. One wrist. Nobody stopped. I’ll write “nobody stopped”. …Go home, courier.'] : ['vesna', 'Go home, courier. I’ll stand here a bit. I’d like to look at it being empty.']),
     ],
@@ -720,6 +726,8 @@ export const BEATS = [
   { id: 'midnight', day: 100, main: true, only: true, after: ['vigil'], place: 'gauge:2', hours: [19.2, 23.8], timed: true, label: 'Stay until midnight', goal: (S, C) => (C.G.quest.stage === 3 ? 'The winder is ready, and everyone is here. Turn it, or stay with them until midnight.' : 'Stay with them until midnight.'), title: 'The hundredth night', scene: [['-', 'Nobody goes home. Somebody has brought blankets, and somebody else is telling the one about the bishop. The gaps between the ticks are long enough to hold a conversation in, and people do.', 'Stay'], { do: 'midnight' }] },
 ];
 
+BEATS.push(...LOW_BEATS); // the bridge over the canal, and who is on the other side of it (quarter/story.js)
+
 /** What each of them says on the last night. */
 export const VIGIL = {
   brann: 'Listen to that. Every cog I ever cursed. …I’m glad it’s you. You don’t fidget.',
@@ -740,6 +748,7 @@ export const VIGIL = {
   casimir: 'So many people. So close together. …Would you mind if I held on to your sleeve? Thank you. No, I’m quite all right.',
   penwick: 'Elspeth would have liked your scarf. She’d have said so, too. She’d have crossed the whole plaza to say so.',
   corra: 'I’m in the middle. Have you noticed? I’m standing right in the middle.',
+  ...Object.fromEntries(Object.entries(LOW_CAST).map(([k, p]) => [k, p.vigil])),
 };
 
 /** What someone left behind, and to whom. The one who is lost on day 72 is one of these. */
@@ -776,6 +785,7 @@ export const LETTERS = {
   88: (S) => ['Tamsin Whitlock', `“Letters taken in: ${Object.keys(S.last).length}. I kept the tally on your door, hope that’s all right, it’s chalk.”`],
   90: (S, C) => (S.kesh === 'talk' ? ['Kesh Dunmore', '“Full stop. K.D.”'] : C.turned ? ['the notice board', 'Somebody has copied it out for you: “Next winding: day one hundred and ten, all being well. Bring gloves.”'] : ['the notice board', 'Somebody has copied it out for you: “There will be no further windings. Thank you all for coming.”']),
   95: (S) => (S.casimir === 'house' ? ['Corra Brindle', '“Someone’s been to see me about a chair. What did you DO? C.B.”'] : ['Casimir Vantreuil', '“I have no coat, no list, and a cold. I feel remarkably well. C.V.”']),
+  ...LOW_LETTERS,
   99: () => ['the Commons Post', 'You wrote this one yourself. You can’t remember when. “One more, then.”'],
 };
 
@@ -829,6 +839,8 @@ export const NEWS = [
   [98, 'corra', '', 'Corra walked across the middle of the plaza, sat down on the best bench, and was asked to budge up.'],
 ];
 
+NEWS.push(...LOW_NEWS_DAYS); NEWS.sort((a, b) => a[0] - b[0]);
+
 /** How the days between can be spent. */
 export const STANCES = [
   { id: 'carry', label: 'Carry the post', text: 'You’ll walk the round, and see people.', did: (n) => `You carried ${n} parcel${n === 1 ? '' : 's'}.` },
@@ -867,6 +879,7 @@ export function ending(S, C) {
   else if (S.line === 'kept') out.push('Under Copperleaf, someone read aloud to someone until midnight, on wind that eighteen other people could have used. You knew. You’ve gone on not knowing whether that was kindness.');
   else if (S.line === 'lost') out.push('Ulric never did find the eighteen parts in a hundred. There was a map with one cellar shaded in. It was still in your bag.');
   else if (S.line === 'told') out.push(`They buried Elspeth Penwick with her list of things that Auberon had lost. ${here('penwick') ? 'Penwick added one more line to it, and forgave you on a Thursday, quite suddenly, over soup.' : ''}`);
+  out.push(...lowEnding(S, C));
   if (S.kesh === 'rest') out.push('Kesh Dunmore finished the sentence. “I’ll have the window seat.” Quill was there, and says it wasn’t frightening, and Fen had not brought the key.');
   else if (S.kesh === 'talk' && chose) out.push('Kesh Dunmore called the last winding, on the ninetieth day, forty turns and not one of them late. The next evening, on the bench, with a grandchild on either side, Kesh got to the end of what they were saying.');
   else if (S.kesh === 'wound') out.push('Fen wound Kesh every night at nine, to the end, for love. Kesh never got to the last word. There was a letter about it, in pencil. You have it still.');

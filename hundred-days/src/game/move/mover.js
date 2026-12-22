@@ -37,7 +37,7 @@ export class Mover {
   get H() { return HELP[this.help] || HELP.some; }
   get pos() { return this.P.body.pos; }
   /** On a roof, a wall or in the air: not somewhere to talk to people. */
-  get high() { return (this.aloft || !!this.mode) && this.pos.y > 1.3; }
+  get high() { return (this.aloft || !!this.mode) && this.mode !== 'hop' && this.pos.y > 1.3; }
   get owns() { return this.aloft || !!this.mode; }
   /** Coat, boots, hands, line. x: how hard. */
   sfx(kind, x = 1, soft) {
@@ -77,7 +77,7 @@ export class Mover {
     const P = this.P, p = this.pos, W = this.W, F = this.F, yaw = P.body.yaw;
     if (!this.aloft) {
       const nx = p.x, nz = p.z; W.resolve(p, P.radius); this.narrow = false;
-      if (p.x < -44 || p.x > 400) { this.buffer = 0; return false; }
+      if (p.x < -44 || p.x > 400) { const j = this.buffer > 0 && p.x < 0; this.buffer = 0; if (j) this._skip(m > 0.3 ? want : yaw, sp); return j; }
       if (this.buffer > 0) { this.buffer = 0; return this.leap(m > 0.3 ? want : yaw, m, run, sp); }
       if (run && m > 0.6 && Math.abs(wrap(want - yaw)) < 0.6) { void nx; void nz; return this._flow(yaw, sp); }
       return false;
@@ -255,6 +255,14 @@ export class Mover {
   }
   /** Nobody is landed on: she comes down beside them. */
   _makeRoom() { const p = this.pos; for (let n = 0; n < 3; n++) for (const c of this.ctx?.bodies || []) { if (c === this.P || !c.awake) continue; const dx = p.x - c.pos.x, dz = p.z - c.pos.z, d = Math.hypot(dx, dz); if (d < 0.7) { const a = d > 0.01 ? Math.atan2(dx, dz) : this.yaw; p.x = c.pos.x + Math.sin(a) * 0.72; p.z = c.pos.z + Math.cos(a) * 0.72; } } this.W.resolve(p, this.P.radius); }
+
+  /** Over the canal there is no height map: a jump is only a jump, over whatever floor there is. */
+  _skip(yaw, v) { const P = this.P; this._enter('hop'); this.yaw = yaw; this.speed = Math.min(4.6, v); this.airT = 0; this.stats.leaps++; this.sfx('leap', v); this.clip = v > 1.6 ? 'leap' : 'hop'; P.body.play(this.clip, { fade: 0.09, speed: 0 }); }
+  _hop(dt) {
+    const P = this.P, p = this.pos, W = this.W; this.airT += dt; const T = 0.62, u = Math.min(1, this.airT / T), x = p.x, z = p.z, y0 = W.floor(x, z); p.x += Math.sin(this.yaw) * this.speed * dt; p.z += Math.cos(this.yaw) * this.speed * dt; W.resolve(p, P.radius); if (p.x > -44.5) p.x = Math.max(p.x, -44.5);
+    const y1 = W.floor(p.x, p.z); this.base = (this.base ?? y0) + (y1 - (this.base ?? y0)) * Math.min(1, dt * 14); p.y = this.base + 2.6 * u * (1 - u); P.body.yaw += wrap(this.yaw - P.body.yaw) * Math.min(1, dt * 14); P.body.anim.base.t = u * P.body.anim.base.clip.dur;
+    if (u >= 1) { this.base = undefined; p.y = y1; this.mode = null; P.state = 'free'; P.env.loose = 0; P.body.anim.shift = 0; this.aloft = false; this.sfx('land', 0.8); this._makeRoom(); P.body.play(this.speed > 2.6 ? 'run' : 'idle', { fade: 0.14 }); }
+  }
 
   /* ------------------------------------------------------------ over things and up on them */
 

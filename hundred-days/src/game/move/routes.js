@@ -84,7 +84,7 @@ export function buildRoutes(W) {
 
   /* ---------------- over the streets ---------------- */
   span(k, R, at(0, -3.95, 8.72, -3.4), at(11, 4.2, 8.98, -3.4), 'plank');
-  span(k, R, at(5, 2.7, 9.42, -5.6), at(6, -3.6, 9.15, -5.4), 'pipe');
+  span(k, R, at(5, 2.7, 9.42, -6.2), at(6, -3.6, 8.66, -6.3), 'pipe');
   span(k, R, at(8, 3.9, 6.62, -3.0), null, 'jetty', at(9, -3.6, 7.2, -3.0), 2.75);
   span(k, R, at(9, -3.6, 7.3, -3.0), null, 'jetty', at(8, 3.9, 6.62, -3.0), 3.05, -0.55);
   const rope = (id, a, b, o = {}) => { const r = { id, a, b, sag: 0.02 * a.distanceTo(b), ...o }; R.ropes.push(r); line(k, r); };

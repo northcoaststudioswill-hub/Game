@@ -63,7 +63,7 @@ const ROOFS = ['#5b6880', '#a5614a', '#6d747c', '#8a5a48'], BODY = ['#bfae92', '
 
 /** Roofs, landmarks and hills beyond the rows, written once into one far mesh. */
 export function skyline(k, movers) {
-  const r = k.rng, glow = 28, free = (x, z) => { if (backlot(x, z)) return false; if (x < -44 && Math.abs(z) < 33) return false; const a = Math.abs(x), b = Math.abs(z), R = Math.hypot(x, z); return R > 44 && Math.min(a, b) > 14 && !(R < 60 && Math.min(a, b) < 20); };
+  const r = k.rng, glow = 28, free = (x, z) => { if (backlot(x, z)) return false; if (x < -44 && x > -112 && Math.abs(z) < 33) return false; const a = Math.abs(x), b = Math.abs(z), R = Math.hypot(x, z); return R > 44 && Math.min(a, b) > 14 && !(R < 60 && Math.min(a, b) < 20); };
   k.with({ chunk: 'far', cast: false, glow }, () => {
     let n = 0; for (let t = 0; t < 900 && n < 150; t++) {
       const a = r.next() * PI * 2, R = 44 + Math.pow(r.next(), 0.8) * 58, x = Math.cos(a) * R, z = Math.sin(a) * R; if (!free(x, z)) continue; n++;

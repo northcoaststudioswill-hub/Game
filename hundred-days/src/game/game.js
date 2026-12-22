@@ -34,6 +34,7 @@ import { Weather } from './weather.js';
 import { Rooms } from './rooms/index.js';
 import { Action } from './action.js';
 import { Wait } from './wait.js';
+import { Low } from './quarter/low.js';
 import { Guide } from './guide.js';
 import { grow, sour } from './trust.js';
 import { UI } from './ui/index.js';
@@ -43,7 +44,7 @@ import { navigate } from './ui/nav.js';
 const $ = (s) => document.querySelector(s);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
-const BUILD = 'playtest 3 (B.9)';
+const BUILD = 'playtest 4 (B.10)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
 const SECONDS_PER_HOUR = 25; // one day ~ 10 minutes
 const TITLE_HOUR = 20.1;
@@ -181,7 +182,8 @@ async function build() {
     G.citizens.push(c);
   }
   // The detailed bodies take a while: with a title to look at they are built behind it (polish), else now.
-  G.unpolished = [...G.citizens, 0, 1, 2]; // and the three rooms
+  G.low = new Low(G);
+  G.unpolished = [...G.citizens, ...G.low.people, 0, 1, 2]; // and the three rooms
   const direct = params.has('day') || params.has('h') || params.has('nomenu');
   if (direct) while (G.unpolished.length) { polish(); if (G.unpolished.length % 2 === 0) await status('Polishing faces…', 0.68 + 0.2 * (1 - G.unpolished.length / (G.citizens.length + 3))); }
   prepareBody(G.player.body);
@@ -233,13 +235,13 @@ async function warmed() {
 function startDay(wake) {
   // nothing carries on through the night: races, quarrels, appointments, someone walking behind you
   closeDialog();
-  G.errands.cancel(); G.stories.cancel(); G.wait.stop();
+  G.errands.cancel(); G.stories.cancel(); G.wait.stop(); G.low.cancel();
   for (const c of G.citizens) c.busy = false;
   G.rooms.settle();
   if (G.player.seat) { G.player.seat.occupant = null; G.player.seat = null; }
   G.player.env.targets = {}; G.player.body.overlay(null, 0);
   G.weather.newDay(G.day); // before anyone is placed: rain keeps some indoors
-  G.campaign.newDay(G.day);
+  G.campaign.newDay(G.day); G.low.sync(); G.low.newDay(G.day);
   G.events.boostUntil = 0;
   for (const c of G.citizens) c.placeForHour(G.hour);
   G.courier.newDay(G.day);
@@ -277,7 +279,7 @@ function save() {
   try {
     const known = {};
     for (const c of G.citizens) if (c.trust || c.memory?.length) known[c.dna.id] = { trust: c.trust, bond: c.bond, day: c.talkedDay, grew: c.grewDay, mem: c.memory?.slice(-6), told: c.told || 0 };
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), quest: G.quest.save(), errands: G.errands.save(), projects: G.projects.save(), stories: G.stories.save(), guide: G.guide.save(), campaign: G.campaign.save(), rooms: G.rooms.save(), sacrifice: !!G.sacrifice, action: G.action.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, day: G.day, hour: G.hour, energy: G.player.energy, known, courier: G.courier.save(), events: G.events.save(), quest: G.quest.save(), errands: G.errands.save(), projects: G.projects.save(), stories: G.stories.save(), guide: G.guide.save(), campaign: G.campaign.save(), rooms: G.rooms.save(), low: G.low.save(), sacrifice: !!G.sacrifice, action: G.action.save(), pos: [G.player.pos.x, G.player.pos.z, G.player.body.yaw] }));
   } catch (e) { /* private mode */ }
 }
 function load(force = false) {
@@ -285,6 +287,7 @@ function load(force = false) {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
     if (!s || s.v !== 1) return;
+    G.low.preload(s); // the people over the canal, if they are part of this one
     G.day = Math.min(100, s.day); G.hour = s.day > 100 ? 23.99 : s.hour; G.player.energy = s.energy;
     for (const c of G.citizens) { const k = s.known?.[c.dna.id]; if (k) { c.trust = k.trust; c.bond = k.bond || null; c.talkedDay = k.day; c.grewDay = k.grew || 0; c.memory = k.mem || []; c.told = k.told || 0; } }
     G.courier.load(s.courier);
@@ -293,7 +296,7 @@ function load(force = false) {
     G.errands.load(s.errands);
     G.projects.load(s.projects);
     G.stories.load(s.stories);
-    G.guide.load(s.guide); G.campaign.load(s.campaign); G.rooms.load(s.rooms); G.sacrifice = !!s.sacrifice;
+    G.guide.load(s.guide); G.campaign.load(s.campaign); G.rooms.load(s.rooms); G.low.load(s.low); G.sacrifice = !!s.sacrifice;
     G.action.load(s.action);
     if (s.pos) { G.player.body.pos.set(s.pos[0], 0, s.pos[1]); G.player.body.yaw = s.pos[2]; G.loadedPos = true; }
   } catch (e) { /* ignore */ }
@@ -310,7 +313,7 @@ function reset() {
   for (const c of G.citizens) { c.trust = 0; c.bond = null; c.talkedDay = 0; c.grewDay = 0; c.askedDay = 0; c.greetDay = 0; c.recharged = false; c.memory = []; c.told = 0; c._memSaid = false; c._waved = undefined; }
   G.events.helped = 0;
   G.quest.load({}); G.quest._thanked = false;
-  G.projects.reset(); G.stories.reset(); G.campaign.reset(); G.rooms.reset(); G.campaign.muted = false; G.action.reset(); G.errands.stats = { done: 0, races: 0, quarrels: 0 }; G.errands._loaded = null;
+  G.projects.reset(); G.stories.reset(); G.campaign.reset(); G.rooms.reset(); G.low.reset(); G.campaign.muted = false; G.action.reset(); G.errands.stats = { done: 0, races: 0, quarrels: 0 }; G.errands._loaded = null;
   G.events.stopped = []; for (const c of G.citizens) { c.stopped = false; c.busy = false; }
   G.player.energy = 1;
   G.courier.reset();
@@ -376,7 +379,7 @@ function findInteractable() {
   G.projects.interactables(offer, score);
   G.stories.interactables(offer, score);
   G.weather.interactables(offer, score);
-  G.campaign.interactables(offer, score);
+  G.campaign.interactables(offer, score); G.low.interactables(offer, score);
   G.action.interactables(offer, score);
   if (G.quest.stage === 3) offer(score(G.world.winder.stand, 1.8) + 0.3, { label: 'Turn the hand-winder', act: turnWinder });
   if (G.day >= 100 && G.hour >= 19 && !G.sacrifice) offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.25, { label: 'Give the Heartwell your own spring', act: offerSpring });
@@ -610,7 +613,7 @@ const courierUI = {
 function renderChat(c) {
   const story = nextStory(c, personOf(c));
   const qui = { say, refresh: () => renderChat(c), toast, remember, close: closeDialog };
-  const opts = [...G.campaign.options(c, qui), ...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.errands.options(c, qui), ...G.action.lamprun.options(c, qui), ...G.high.options(c, qui), ...G.projects.options(c, qui), ...G.stories.options(c, qui), ...G.rooms.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ...questions(c, personOf(c), G).map(([t, q]) => [q, () => ask(t)]), ['Goodbye', () => { const d = G.dialog; say(c, lineFor('bye', c, personOf(c), G)); setTimeout(() => { if (G.dialog === d) closeDialog(); }, 900); }]];
+  const opts = [...G.campaign.options(c, qui), ...G.courier.options(c, courierUI), ...G.quest.options(c, qui), ...G.low.options(c, qui), ...G.errands.options(c, qui), ...G.action.lamprun.options(c, qui), ...G.high.options(c, qui), ...G.projects.options(c, qui), ...G.stories.options(c, qui), ...G.rooms.options(c, qui), ...(story ? [['Tell me about yourself', () => tell(c, story)]] : []), ...questions(c, personOf(c), G).map(([t, q]) => [q, () => ask(t)]), ['Goodbye', () => { const d = G.dialog; say(c, lineFor('bye', c, personOf(c), G)); setTimeout(() => { if (G.dialog === d) closeDialog(); }, 900); }]];
   const name = c.trust ? c.name : `A ${ROLE_LABEL[c.scheduleName].toLowerCase()}`;
   const sub = `${ROLE_LABEL[c.scheduleName]} · ${describe(c.act || parseActivity('wander'))}`;
   G.dialog.name = name; G.dialog.sub = sub;
@@ -677,7 +680,7 @@ function openJournal() {
   if (Q.stage === 3) tasks.push(`Turn the hand-winder when the plaza gathers: the winding at noon on day ${Math.min(90, Math.ceil((G.day + (G.day % 10 === 0 && G.hour >= 12.5 ? 1 : 0)) / 10) * 10)}, or the last night.`);
   if (Q.stage === 4) tasks.push(`The hand-winder has been turned: ${plural(Q.bonus, 'day')} added to the Heartwell. It will turn past the hundredth day.`);
   tasks.push(...G.projects.journal());
-  tasks.push(...G.stories.journal());
+  tasks.push(...G.stories.journal()); tasks.push(...G.low.journal());
   tasks.push(...G.action.journal());
   const E = G.errands.stats;
   const record = [[G.courier.delivered, 'parcels carried'], [E.done, 'errands run'], [E.races, 'races won'], [E.quarrels, 'quarrels settled'], [G.events.helped, 'given your wind'], [Q.bonus, 'days won for the Heartwell'], [G.projects.lamps.relit, 'lamps relit']].filter(([n], i) => n || i < 2);
@@ -756,7 +759,7 @@ function updateHud(it) {
   const sat = G.courier.carrying().map((j) => { const c = G.courier.byId(j.to); return `<li><b>${j.item}</b> for ${c.name}<small>${c.stopped ? G.courier.restingPlace(c).sub : c.state === 'inside' ? `at home, ${c.home.name}` : describe(c.act || parseActivity('wander'))}</small></li>`; }).join('');
   G.ui.hud.draw({
     day: G.day, clock: `${fmtHour(G.hour)} · ${partOfDay(G.hour)}${G.speed > 1 ? ` · ×${G.speed}` : ''}`, reserve: R, bonus: G.quest.bonus ? plural(G.quest.bonus, 'day') : '', energy: P.energy, cap: P.cap(R), prompt: it?.label, other: G.others && it ? G.others[(G.others.findIndex((o) => o.label === it.label && o.who === it.who) + 1) % G.others.length]?.label : '',
-    satchel: sat + G.campaign.carried() + G.quest.satchel() + G.errands.carried() + G.projects.carried() + G.stories.carried() + G.action.carried(), known: `${G.citizens.filter((c) => c.trust).length}/${G.citizens.length} known`,
+    satchel: sat + G.campaign.carried() + G.quest.satchel() + G.errands.carried() + G.projects.carried() + G.stories.carried() + G.low.carried() + G.action.carried(), known: `${G.citizens.filter((c) => c.trust).length}/${G.citizens.length} known`,
   });
   if (params.has('debug')) $('#debug').textContent = `${G.stats.fps.toFixed(0)} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1000).toFixed(0)}K tris · sim ${G.stats.ms.toFixed(1)} ms · heroes ${G.citizens.filter((c) => c.body.isNear).length} · ${G.quality} ${G.post.w}×${G.post.h} of ${canvas.width}×${canvas.height} · ${G.pace.state}`;
 }
@@ -792,12 +795,12 @@ function tick(now) {
     G.hour += gameDt;
     if (G.hour >= 24) {
       if (G.day >= 100) { G.hour = 23.999; finale(); }
-      else { G.hour -= 24; G.day++; G.campaign.newDay(G.day); G.courier.newDay(G.day); G.events.newDay(G.day, reserve()); G.errands.newDay(G.day); G.weather.newDay(G.day); G.events.boostUntil = 0; if (G.quest.newDay(G.day)) { G.world.winder.group.visible = true; toast('Brann has finished the hand-winder. It waits on the north side of the Heartwell.'); } }
+      else { G.hour -= 24; G.day++; G.campaign.newDay(G.day); G.low.newDay(G.day); G.courier.newDay(G.day); G.events.newDay(G.day, reserve()); G.errands.newDay(G.day); G.weather.newDay(G.day); G.events.boostUntil = 0; if (G.quest.newDay(G.day)) { G.world.winder.group.visible = true; toast('Brann has finished the hand-winder. It waits on the north side of the Heartwell.'); } }
     }
   }
   const R = reserve();
   const ctx = { ration: R_ration(), hour: G.hour, day: G.day, absHour: (G.day - 1) * 24 + G.hour, reserve: R, gameDt, fast, dt, frame: G.frame, player: G.player, bodies: G.bodies };
-  if (!paused) { G.events.update(ctx); G.errands.update(dt, ctx, camera); G.projects.update(dt, ctx); G.stories.update(dt, ctx); G.action.update(dt, ctx, camera); G.campaign.update(dt, ctx); }
+  if (!paused) { G.events.update(ctx); G.errands.update(dt, ctx, camera); G.projects.update(dt, ctx); G.stories.update(dt, ctx); G.action.update(dt, ctx, camera); G.campaign.update(dt, ctx); G.low.update(dt, ctx); }
   G.rooms.update(paused ? 0 : dt, ctx);
   G.weather.update(paused ? 0 : rawDt, ctx, camera);
 

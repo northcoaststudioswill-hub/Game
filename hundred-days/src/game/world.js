@@ -576,7 +576,7 @@ export class District {
   /** How high one stands at a point. */
   floor(x, z) { return this.quarter.has(x) ? this.quarter.floor(x, z) : 0; }
   /** Whose lamps light this place (sky.js). */
-  lit(p) { const Q = this.quarter; return Q.has(p.x + 6) ? (Q.asWorld ||= { heart: this.heart, poolMat: this.poolMat, lamps: Q.lamps }) : this; }
+  lit(p) { const Q = this.quarter; return Q.has(p.x + 6) ? (Q.asWorld ||= { heart: this.heart, poolMat: this.poolMat, lamps: Q.lamps.map((l) => l.light), away: true }) : this; }
 
   inWalkable(x, z, pad = 0) {
     const room = this.roomAt(x, z); if (room) return room.inWalkable(x, z, pad);
@@ -864,5 +864,6 @@ export class District {
     }
     // the dithering shader is only used while something is fading (discard costs early depth tests)
     if (active !== this._fading) { this._fading = active; for (const m of this.fadeMeshes) m.material = active ? this.mat.plainFade : this.mat.plain; }
+    this.quarter?.updateFades(dt, cam, focus, snap);
   }
 }

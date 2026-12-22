@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { CLIPS } from '../animation/clips.js';
 import { iconSprite } from './ui/icons.js';
+import { LOW_CHAINS } from './quarter/works.js';
 
 const nth = (G, arch, i = 0) => G.citizens.filter((c) => c.arch === arch && c.dna.id !== 'brann' && c.dna.id !== 'casimir')[i];
 /** States that have to play out before a story can send someone anywhere. */
@@ -93,7 +94,7 @@ export const CHAINS = [
     ending: 'Odile closed the ledger with every debt forgiven.',
     steps: [
       { type: 'talk', who: 'owner', accept: true, label: 'Doing the accounts?', line: 'Crossing them out. Three people owe me, and I want them to hear it’s forgiven before the end. I can’t say it to their faces. Would you?', journal: 'Tell three people their debts to Odile are forgiven.' },
-      { type: 'visit', who: (G, owner) => G.citizens.filter((c) => c.arch !== 'merchant' && c.dna.id !== 'brann').sort((a, b) => ((a.dna.seed * 7) % 13) - ((b.dna.seed * 7) % 13)).slice(0, 3), label: (owner) => `${first(owner)} says your debt is forgiven`, line: (c, i) => DEBT[i % DEBT.length], journal: (s, G, owner, ch) => `Tell ${ch.steps[1].who(G, owner).filter((c) => !c.stopped && !s.got.includes(c.dna.id)).map((c) => c.name).join(', ')} their debts are forgiven.` },
+      { type: 'visit', who: (G, owner) => G.citizens.filter((c) => c.arch !== 'merchant' && c.dna.id !== 'brann' && !c.low).sort((a, b) => ((a.dna.seed * 7) % 13) - ((b.dna.seed * 7) % 13)).slice(0, 3), label: (owner) => `${first(owner)} says your debt is forgiven`, line: (c, i) => DEBT[i % DEBT.length], journal: (s, G, owner, ch) => `Tell ${ch.steps[1].who(G, owner).filter((c) => !c.stopped && !s.got.includes(c.dna.id)).map((c) => c.name).join(', ')} their debts are forgiven.` },
       { type: 'talk', who: 'owner', label: 'They know', line: 'Then it’s done. Funny. The book is empty and I feel richer. Here, have the page. Frame it. Or light a fire with it.', journal: 'Tell Odile it’s done.' },
     ],
   },
@@ -118,6 +119,8 @@ export const CHAINS = [
     ],
   },
 ];
+
+CHAINS.push(...LOW_CHAINS);
 
 function lampNear(G, p) {
   let best = null, bd = 1e9;
@@ -375,7 +378,7 @@ export class Stories {
     for (const [id, c] of want) {
       let sp = this.sprites.get(id);
       if (!sp) { sp = iconSprite('star'); this.group.add(sp); this.sprites.set(id, sp); }
-      sp.position.copy(c.pos).setY(c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2.2 + id.length) * 0.03);
+      sp.position.copy(c.pos).setY(c.pos.y + c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2.2 + id.length) * 0.03);
     }
   }
 

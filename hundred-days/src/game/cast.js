@@ -1,5 +1,5 @@
 /**
- * The eighteen people of Heartwell Plaza, as an ensemble. Text only: who they are, what they want,
+ * The eighteen people of Heartwell Plaza, as an ensemble (and six from the Low Water: quarter/people.js). Text only: who they are, what they want,
  * what they are afraid of, who they mean when they say "someone", and how they talk.
  *
  *   greet    six entries, one per chapter; `|` separates alternatives
@@ -13,6 +13,8 @@
  *
  * Randomised citizens are they/them. Only Brann and Casimir (he) and Ilse (she) are fixed.
  */
+import { LOW_CAST, LOW_NEWS } from './quarter/people.js';
+
 export const CAST = {
   brann: {
     id: 'brann', name: 'Brann Okafor-Hale', home: 'Tallow House',
@@ -716,7 +718,9 @@ export const CAST = {
     pledge: ['Me. On a handle. With all of them. …You’re asking? You’re actually asking? Then I’ll come.', 'They’ll not want me on it. You’re only asking so you can say you did.'],
     last: { to: 'odile', ask: 'For the one on the stall. It’s one tin, washed. Empty. They’ll get it.', reply: 'It’s one of my oil tins. Washed. There’s a paper in it. “I knew.” Well. Well! …Six years of wastage and I’ve been audited.' },
   },
+  ...LOW_CAST, // the six across the canal, who are only there to meet once the bridge is down (quarter/)
 };
+for (const [k, lines] of Object.entries(LOW_NEWS)) CAST[k].news.push(...lines);
 
 export const KEYS = Object.keys(CAST);
 export const KEY_OF = Object.fromEntries(KEYS.map((k) => [CAST[k].id, k]));

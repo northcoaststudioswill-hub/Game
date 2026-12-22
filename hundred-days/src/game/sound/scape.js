@@ -7,6 +7,7 @@
  * is. Indoors (G.room, if the game has rooms) the plaza goes dull and small and the room has its own air.
  */
 import { clamp } from './dsp.js';
+import { lowSurface, lowBeds, lowEvents } from '../quarter/noise.js';
 import { moodOf } from './music.js';
 
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -20,7 +21,7 @@ export const flat = (R, mended) => -200 * Math.max(0, 1 - R) ** 1.5 * (mended ? 
 /** Underfoot, from the paving plan in city/surfaces.js. */
 export function surface(x, z, room, snow = 0, wet = 0) {
   if (room) return ['stepWood', 0];
-  const r = Math.hypot(x, z), lat = Math.min(Math.abs(x), Math.abs(z)); if (snow > 0.3) return ['stepSnow', 0];
+  const r = Math.hypot(x, z), lat = Math.min(Math.abs(x), Math.abs(z)); if (snow > 0.3) return ['stepSnow', 0]; if (x < -46 && x > -500) return lowSurface(x, z, wet);
   const slab = r < 5.4 || (r < 18.45 ? lat < 1.28 || r > 14.3 : lat > 2.05); return [slab ? 'stepSlab' : 'stepCobble', wet];
 }
 
@@ -148,6 +149,7 @@ export class Scape {
     // the Watch's cart
     const K = G.action?.rescue?.cart?.group, kp = K?.visible && K.position; let roll = 0; if (kp) { if (this.cartAt) roll = Math.hypot(kp.x - this.cartAt.x, kp.z - this.cartAt.z) / Math.max(0.01, now - this.cartAt.t); this.cartAt = { x: kp.x, z: kp.z, t: now }; } else this.cartAt = null;
     this.roll = (this.roll || 0) * 0.6 + Math.min(1, roll / 1.2) * 0.4; const cp = kp && this.place(kp.x, kp.z, 5); this.bed('cart', 'cart', kp ? 0.7 * cp.g * this.roll : 0, { pan: cp?.pan || 0, lp: cp?.lp, rate: 0.75 + 0.3 * this.roll, tc: 0.15 }); this.cp = kp;
+    lowBeds(this, G, out);
     // rooms
     this.bed('fire', 'fire', room === 'tavern' ? 0.3 : room === 'home' ? 0.34 : 0, { to: M.near, pan: -0.4 }); this.bed('roomTone', 'air', room ? 0.05 : 0, { to: M.near, lp: 180 });
   }
@@ -163,6 +165,7 @@ export class Scape {
     // water still falling from the gutters after the rain has stopped
     const wet = Math.max(G.weather?.wet || 0, (G.weather?.puddles || 0) * 0.7); if (!room && wet > 0.15 && (N.drip -= dt * wet) < 0) { N.drip = 0.25 + rnd() * 1.4; const a = rnd() * Math.PI * 2, R = r > 19 ? 0 : 17.6, x = R ? Math.cos(a) * R : E.x + rnd() * 6 - 3, z = R ? Math.sin(a) * R : E.z + rnd() * 6 - 3; this.at('drip', x, z, { gain: 0.24, ref: 5, rate: 0.8 + rnd() * 0.5 }); }
     if (this.cp && this.roll > 0.25 && (N.squeak -= dt * this.roll) < 0) { N.squeak = 0.72; this.at('squeak', this.cp.x, this.cp.z, { gain: 0.13, ref: 5, rate: 0.96 + rnd() * 0.06 }); }
+    lowEvents(this, dt, G, now);
     // doors
     for (const d of G.world?.doors || []) { const was = this.doors.get(d) ?? 0; if (d.open === was) continue; this.doors.set(d, d.open); const x = d.outside.x, z = d.outside.z; if (was === 0) { this.at('latch', x, z, { gain: 0.4, ref: 3 }); this.at('creak', x, z, { gain: 0.2, ref: 3, t: now + 0.1, rate: 0.9 + rnd() * 0.25 }); } else if (d.open === 0) this.at('doorShut', x, z, { gain: 0.5, ref: 3.5 }); }
     // hammers in the yard by day; mugs and mending indoors

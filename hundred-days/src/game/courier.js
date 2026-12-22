@@ -106,7 +106,7 @@ export class Courier {
   askLine(job) {
     const to = this.byId(job.to);
     if (job.ret) return `Since you’re going back that way… would you take ${job.item} to ${to.name.split(' ')[0]}? Tell them it’s my answer.`;
-    const hint = to.home ? `${to.home.name}, if they’re not about.` : 'They keep to the plaza.';
+    const hint = to.home ? `${to.home.name}, if they’re not about.` : to.low ? 'The red boat, over the canal. Knock on the side.' : 'They keep to the plaza.';
     return ASK[(job.ask + job.day) % ASK.length].replace('{item}', job.item).replace('{to}', to.name).replace('{hint}', hint);
   }
   thanksLine(job) { return (fresh(THANKS, job.item.length + job.day, this.game.day) || 'Thank you, courier.').replaceAll('{from}', this.byId(job.from).name.split(' ')[0]); }
@@ -173,8 +173,8 @@ export class Courier {
       }
       const rest = c.stopped && kind === 'deliver' ? this.restingPlace(c) : null, home = kind === 'deliver' && !c.awake && c.home;
       m.visible = c.awake || !!rest || !!home;
-      if (rest || home) m.position.copy(rest ? rest.mark : c.home.door.outside).setY(2 + Math.sin(t * 2.5 + id.length) * 0.03);
-      else if (c.awake) m.position.copy(c.pos).setY(c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2.5 + id.length) * 0.03);
+      if (rest || home) m.position.copy(rest ? rest.mark : c.home.door.outside).setY((rest ? rest.mark : c.home.door.outside).y + 2 + Math.sin(t * 2.5 + id.length) * 0.03);
+      else if (c.awake) m.position.copy(c.pos).setY(c.pos.y + c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2.5 + id.length) * 0.03);
       if (kind === 'deliver') G.arrows.put(`to-${id}`, 'deliver', m.position, c.name.split(' ')[0]);
     }
   }
