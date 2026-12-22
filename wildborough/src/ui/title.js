@@ -61,6 +61,7 @@ export class Title {
     if (a.startsWith('load:')) { save.use(+a.slice(5)); a = 'continue'; }
     else if (a.startsWith('new:')) { save.use(+a.slice(4)); a = 'new'; }
     if (a === 'continue') { const s = save.read(); if (s) g.state = s; }
+    if (!this.joined.length) this.joined.push(g.mobile ? 'touch' : 'kb1'); // a game always has someone in it
     this.joined.forEach((src, i) => g.addPlayer(i, src));
     this.el.remove();
     if (g.touch) g.touch.wrap.classList.add('on');

@@ -7,10 +7,11 @@ import { createProp } from '../gen/props.js';
 import { Animator } from '../anim/animator.js';
 import { clamp, damp, dampAngle, wrapAngle, rng, pick } from '../core/util.js';
 import { firstName } from '../core/names.js';
+import { Paths } from '../world/paths.js';
 
 /** Sitting down somewhere and staying put: on a bench they picked in town, or in a seat indoors. Chats and goodbyes
  *  never pull someone like this to their feet; they turn their head instead. */
-export const seated = (n) => !!n && n.activity === 'sit' && (n.poi ? n.poi.phase === 'do' && n.poi.s.kind === 'bench' : !!n.insideSeat);
+export const seated = (n) => !!n && n.activity === 'sit' && (n.job ? n.job.phase === 'do' && !!n.job.at.seat : n.poi ? n.poi.phase === 'do' && n.poi.s.kind === 'bench' : !!n.insideSeat);
 /** Settled at a spot they mean to stay at for now: seated, or waiting out the rain under an awning. */
 export const settled = (n) => seated(n) || !!(n && n.poi && n.poi.phase === 'do' && n.poi.s.kind === 'shelter');
 
@@ -61,6 +62,7 @@ export class NPCs {
     const h = this.game.state.hour, sch = n.def.schedule;
     const emp = this.rec(n.id).employer;
     if (emp && h >= 8 && h < 17) return [8, 'business:' + emp, 'work'];
+    const off = this.game.workdays && this.game.workdays.entry(n, h); if (off) return off; // early closing
     let cur = sch[sch.length - 1];
     for (const e of sch) if (h >= e[0]) cur = e;
     if (h < sch[0][0]) cur = sch[sch.length - 1];
@@ -69,12 +71,13 @@ export class NPCs {
   destination(n, entry) {
     const g = this.game, [, place, act] = entry;
     if (place.startsWith('business:')) return g.economy.workSpot(place.slice(9), n);
+    if (act === 'leisure' && g.workdays) return g.workdays.dest();
     const pl = g.world.places[place];
     if (!pl) return { x: 6, z: 10, loc: 'world' };
     if (act === 'sleep' && pl.door) return { x: pl.door.x, z: pl.door.z, loc: 'world', hide: true };
     if (act === 'work' && pl.building) return { x: pl.x, z: pl.z, loc: 'world', face: true };
     if (act === 'eat' && pl.building) return { x: pl.x + (n.def.id.length % 3 - 1) * 1.4, z: pl.z + 1.2, loc: 'world' };
-    return { x: pl.x, z: pl.z, loc: 'world', wander: act === 'stroll' ? 7 : 1.5, sit: act === 'sit' };
+    return { x: pl.x, z: pl.z, loc: 'world', wander: place === 'pier' ? 1 : act === 'stroll' ? 7 : 1.5, sit: act === 'sit' };
   }
   placeAll(snap) { for (const n of this.list) this.place(n, snap); }
   place(n) {
@@ -83,6 +86,7 @@ export class NPCs {
       n.entry = e; n.dest = d; n.activity = e[2]; n.speed = 0; n.stuck = 0; n.detour = null; n.wpt = null;
       const off = (n.id.charCodeAt(0) % 5 - 2) * 0.7;
       n.pos.set(d.x + off, 0, d.z + off * 0.5); n.loc = d.loc || 'world';
+      if (n.loc === 'world' && this.game.groundAt(n.pos.x, n.pos.z, 50, 'world') < 0.2) n.pos.set(d.x, 0, d.z); // (a pier is narrow)
       n.pos.y = this.game.groundAt(n.pos.x, n.pos.z, 50, n.loc);
       n.visible = !d.hide; n.ch.root.visible = n.visible;
     }
@@ -121,7 +125,7 @@ export class NPCs {
   }
   update(dt) {
     const g = this.game, players = g.players.filter(Boolean), H = g.world.height;
-    const h = g.state.hour;
+    const h = g.state.hour, ways = this.ways || (this.ways = new Paths(g.world)); ways.update(dt);
     for (const n of this.list) {
       // schedule change?
       const e = this.scheduleEntry(n);
@@ -165,13 +169,19 @@ export class NPCs {
         let tx = d.x, tz = d.z;
         if (d.wander && Math.hypot(n.pos.x - d.x, n.pos.z - d.z) < d.wander + 2) {
           n.wanderT -= dt;
-          if (!n.wpt || n.wanderT < 0) { n.wanderT = 6 + Math.random() * 8; const a = Math.random() * 6.28, rr = Math.random() * d.wander; n.wpt = { x: d.x + Math.cos(a) * rr, z: d.z + Math.sin(a) * rr }; }
+          if (!n.wpt || n.wanderT < 0) { n.wanderT = 6 + Math.random() * 8; const a = Math.random() * 6.28, rr = Math.random() * d.wander; n.wpt = { x: d.x + Math.cos(a) * rr, z: d.z + Math.sin(a) * rr }; if (n.loc === 'world' && g.groundAt(n.wpt.x, n.wpt.z, 50, 'world') < 0.3) { n.wpt = { x: d.x, z: d.z }; n.wanderT = 2; } } // (not into the sea)
           tx = n.wpt.x; tz = n.wpt.z;
         }
         // walk around buildings rather than into them
         n.navT = (n.navT || 0) - dt;
         if (n.navT < 0 || (n.detour && Math.hypot(n.detour.x - n.pos.x, n.detour.z - n.pos.z) < 0.9)) { n.navT = 0.6 + Math.random() * 0.3; n.detour = n.lod < 2 ? g.world.col.detour(n.pos.x, n.pos.z, tx, tz, n.loc) : null; }
         const goalDist = Math.hypot(tx - n.pos.x, tz - n.pos.z);
+        // near enough to be seen: find a proper way there, corner by corner (worked out a bit at a time: until it's ready they set off the old way)
+        if (n.loc === 'world' && n.lod === 0 && goalDist > 0.9) {
+          let W = n.way; if (W && (Math.hypot(W.x - tx, W.z - tz) > 0.8 || n.stuck > 1.2)) W = n.way = null;
+          if (!W && goalDist < 70 && !n.asking && ways.queue.length < 6 && (n.wayT || 0) <= g.time) { const gx = tx, gz = tz; n.asking = true; ways.ask(n.pos.x, n.pos.z, gx, gz, (f) => { n.asking = false; n.way = f ? { x: gx, z: gz, f, i: 0 } : null; n.wayT = g.time + (f ? 0.5 : 2.5); if (f) n.stuck = 0; }); }
+          if (W) { while (W.i < W.f.length - 1 && Math.hypot(W.f[W.i][0] - n.pos.x, W.f[W.i][1] - n.pos.z) < 0.45) W.i++; n.detour = W.i < W.f.length - 1 ? { x: W.f[W.i][0], z: W.f[W.i][1] } : null; n.navT = 0.5; }
+        } else n.way = null;
         if (n.detour && goalDist > 0.6) { tx = n.detour.x; tz = n.detour.z; }
         const dx = tx - n.pos.x, dz = tz - n.pos.z, dist = n.detour ? goalDist : Math.hypot(dx, dz);
         const spd = (SPEED[n.def.look.animationPersonality] || 1.4) * (dist > 40 && n.lod === 2 ? 3 : 1) * (n.boost || 1) * (n.boost > 1 ? 1 : n.pace || 1); // set by sim/lives.js: a spring in the step when happy, a trudge when low or late, a dash when it rains
@@ -183,6 +193,8 @@ export class NPCs {
           const ox = n.pos.x, oz = n.pos.z;
           n.pos.x += Math.sin(n.yaw) * n.speed * dt; n.pos.z += Math.cos(n.yaw) * n.speed * dt;
           if (n.lod < 2) g.world.col.resolve(n.pos, 0.35, n.pos.y, 1.7, n.loc);
+          // nobody walks off the pier or into the sea
+          if (n.loc === 'world' && n.lod < 2 && n.pos.y > 0.2 && H(n.pos.x, n.pos.z) < 0.05 && g.world.col.topAt(n.pos.x, n.pos.z, n.pos.y + 0.5, 'world') < 0.05) { n.pos.x = ox; n.pos.z = oz; }
           for (const p of players) if (p.loc === n.loc) { const ex = n.pos.x - p.pos.x, ez = n.pos.z - p.pos.z, ed = Math.hypot(ex, ez); if (ed < 0.75 && ed > 0.01) { n.pos.x += ex / ed * (0.75 - ed); n.pos.z += ez / ed * (0.75 - ed); } }
           const prog = Math.hypot(n.pos.x - ox, n.pos.z - oz) / Math.max(dt, 1e-4);
           n.stuck = prog < n.speed * 0.3 ? n.stuck + dt : Math.max(0, n.stuck - dt * 2);
@@ -215,9 +227,9 @@ export class NPCs {
         const adt = n.acc; n.acc = 0;
         // seated residents stay seated while they talk; anyone else with 'sit' on their schedule stands to chat
         const sitting = !moving && (seated(n) || (n.activity === 'sit' && !n.talkingTo && !n.chatWith));
-        if (n.activity === 'work' && !moving && !n.umb && !n.anim.action && Math.random() < adt * 0.15) n.anim.play(n.def.quirks && Math.random() < 0.4 ? n.def.quirks[Math.floor(Math.random() * n.def.quirks.length)] : 'gesture', 2.5);
+        if (n.activity === 'work' && !n.job && !moving && !n.umb && !n.anim.action && Math.random() < adt * 0.15) n.anim.play(n.def.quirks && Math.random() < 0.4 ? n.def.quirks[Math.floor(Math.random() * n.def.quirks.length)] : 'gesture', 2.5);
         // their own habits: the Mayor checks his watch, Sable scans the horizon, Kit tinkers…
-        else if (!moving && !sitting && !n.umb && !n.anim.action && !n.talkingTo && n.def.quirks && Math.random() < adt * 0.05) n.anim.play(n.def.quirks[Math.floor(Math.random() * n.def.quirks.length)], 2 + Math.random() * 1.5);
+        else if (!moving && !sitting && !n.job && !n.umb && !n.anim.action && !n.talkingTo && n.def.quirks && Math.random() < adt * 0.05) n.anim.play(n.def.quirks[Math.floor(Math.random() * n.def.quirks.length)], 2 + Math.random() * 1.5);
         let lookAt;
         // whoever they're talking with holds their eye, even if the other player is standing closer
         const lp = n.talkingTo && n.talkingTo.loc === n.loc ? n.talkingTo : near < 5 ? nearP : null;

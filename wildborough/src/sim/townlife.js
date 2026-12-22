@@ -82,7 +82,7 @@ export class TownLife {
   raining() { const w = this.game.weather; return !!(w && w.now && w.now.rain > 0.35); }
   eligible(n) {
     const g = this.game;
-    return n.visible && n.loc === 'world' && !n.away && !n.companion && !n.eventDest && !n.talkingTo && !n.chatWith && n.lod < 2 && n.entry && FREE_ACTS.has(n.entry[2]) && !(g.npcs.rec(n.id).employer);
+    return n.visible && n.loc === 'world' && !n.away && !n.companion && !n.eventDest && !n.talkingTo && !n.chatWith && !n.job && n.lod < 2 && n.entry && FREE_ACTS.has(n.entry[2]) && !(g.npcs.rec(n.id).employer);
   }
   /** A spot nobody (resident or player) is using. */
   taken(s) {

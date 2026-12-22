@@ -35,7 +35,7 @@ const WHY = {
   like: ['it\'s my favourite', 'I\'ve run out', 'for a special occasion'],
 };
 const THINGS = ['a jar of jam', 'a borrowed book', 'a letter', 'a spare key', 'a recipe card', 'a thank-you note', 'a pot of soup', 'a knitted scarf'];
-const MEET = [['plaza', 'the fountain', [6, 15]], ['pier', 'the end of the pier', [30, 112]], ['lighthouse', 'the lighthouse', [80, 132]], ['beach', 'the beach', [-10, 118]], ['park', 'the park', [-20, 52]], ['commons', 'the commons', [47, 74]]];
+const MEET = [['plaza', 'the fountain', [6, 15]], ['pier', 'the end of the pier', [30, 112]], ['lighthouse', 'the lighthouse', [80, 132]], ['beach', 'the beach', [-10, 113]], ['park', 'the park', [-20, 52]], ['commons', 'the commons', [47, 74]]];
 const MEET_TALK = {
   plaza: ['I come here to watch everyone go by.', 'Did you know the fountain was here before the town? Ilse says so, anyway.'],
   pier: ['I like the sound the boats make.', 'My dad used to fish off this pier every Sunday.'],

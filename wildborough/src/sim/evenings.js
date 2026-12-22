@@ -27,7 +27,7 @@ export class Evenings {
       label: (p) => (this.fire && this.ring.length ? '🔥 Sit with everyone by the fire' : null),
       act: (p) => this.join(p) });
   }
-  get spot() { const b = this.game.world.places.beach; return b ? { x: b.x + 2, y: this.game.world.height(b.x + 2, b.z - 6), z: b.z - 6 } : null; }
+  get spot() { const b = this.game.world.places.beach; return b ? { x: b.x + 2, y: this.game.world.height(b.x + 2, b.z), z: b.z } : null; }
   /** A bonfire tonight? Fine weather, not a band night, and (most nights) someone's up for it. */
   tonight(day = this.game.state.day) {
     const w = weekday(day); if (w === 4 || w === 6) return false;

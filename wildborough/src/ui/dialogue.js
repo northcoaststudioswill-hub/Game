@@ -71,6 +71,7 @@ export class Dialogue {
     else if (rec.memories.length && rec.memories[0].day >= st.day - 1 && !rec.memories[0].said) { rec.memories[0].said = true; line = this.memoryLine(n, rec.memories[0]); }
     else if (metMe && Math.random() < 0.3 && g.npcs.keepsake(n.id)) { const k = g.npcs.keepsake(n.id); k.saidDay = st.day; line = this.recall(n, k, p); }
     else { const more = metMe && this.moment(n, p); line = more && Math.random() < 0.55 ? more : pick(Math.random, metMe ? [...L.greet, ...L.work] : L.greet); }
+    const busy = metMe && g.workdays && g.workdays.opener(n); if (busy) line = `${busy} ${line}`;
     const ts = metMe && g.townStories && g.townStories.line(n, p); if (ts) line = ts;
     const bday = g.calendar && g.calendar.greeting(n, p); if (bday) line = bday;
     // how they feel today, and whether you're in their bad books, comes through in how they open
@@ -118,6 +119,7 @@ export class Dialogue {
     const g = this.game, n = p.dialog.npc, def = n.def, rec = g.npcs.rec(n.id), st = g.state;
     const o = [];
     o.push({ label: 'Chat', fn: () => this.chat(p) });
+    const own = g.workdays && g.workdays.option(p, n); if (own) o.push(own);
     const ask = g.asks && g.asks.option(p, n, () => this.npcOptions(p)); if (ask) { const fn0 = ask.fn; ask.fn = () => { if (g.tutorial) g.tutorial.done(p, 'request'); fn0(); }; o.unshift(ask); }
     const tso = g.townStories && g.townStories.option(p, n); if (tso) o.unshift(tso);
     const c3 = g.chapter3 && (g.chapter3.option(p, n) || g.chapter3.oonaOption(p, n)); if (c3) o.unshift(c3);

@@ -210,3 +210,11 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 - `roadblocks.mjs`: lists anything solid within a van's width of the middle of a road.
 - `moveaudit.mjs [shard of]`: moving day on every route between two homes, one player leading and the other only holding on.
 - `t44.mjs` now always uses the hardest route (past the cafe corner); before, which job came up decided whether it passed.
+
+## Round 49: residents' days
+
+- `lifeaudit.mjs [shard of]`: stands near each resident at six hours of the day and prints how much of the time they are working,
+  walking, resting, chatting or just standing. Names anyone it finds under water.
+- `jobaudit.mjs [shard of]`: walks every resident to every job they have and lists the ones they can't get to, with the reason.
+  "taken" means another system (an errand, the bonfire) called them away, which is fine.
+- `t50.mjs`: work, meals, personal projects, afternoons off, dry feet, paths.

@@ -978,3 +978,26 @@ Still nothing new, only what was there, looked at harder.
 * **Moving day:** if you only held on while your partner led, any corner between you stopped you dead and the furniture dropped on 5 of
   the 11 routes (in round 47 too). You now follow your partner round the corner: no drops on any route (`moveaudit.mjs`).
 
+## Round 49: residents with lives of their own (Dec 2026)
+
+* **Real work** (`src/sim/workdays.js`). "At work" used to mean standing at a point and gesturing: 92% of the time someone was near.
+  Every resident now has jobs at real spots with the right thing in their hands, does one for a while and goes on to the next.
+  Rosalind casts off the pier, Pim takes parcels door to door, Teddy wipes and serves his tables, Bettina sets out loaves, Oona is
+  under a bonnet, Juno weeds and waters, Sable watches the nearest herd, Dash runs laps. Stop them and they hold on to the job, tell
+  you what you've caught them doing, and pick it up again. Standing about at work is now under 1%.
+* **Meals.** At mealtimes they sit down at a cafe table with a cup. The inn has two tables outside.
+* **Something of their own** (`src/data/goals.js`). Each of the fourteen has two things they are working towards, a step every other
+  day: a poem, a lost recipe, Old Grumbler, a map of every footpath. Ask how it's going (once a day): they like being asked, and it
+  moves on faster. Neighbours gossip about them, and the chronicle notes the end. Two stand in the world and grow: Juno's pumpkin in
+  the park, and Kit's flying machine by the garage, which really does fly round the plaza.
+* **Early closing.** One afternoon a week (2 to 6) two people shut up shop and spend it together: chess, a kite, tea, a rod each,
+  sketching, shells. Walk up and they'll wave you over. It brings the two of them closer.
+* **Finding their way** (`src/world/paths.js`). Residents only knew how to go round buildings and jammed on tables, crates and
+  fences. They now find a proper route on foot, worked out a little each frame so it never causes a hitch. Everything that sends a
+  resident somewhere benefits.
+* **Dry feet.** The town beach spot was 3.5 m under water: Oona and Rosalind walked along the sea bed every day, and the evening
+  bonfire burned on the bottom. There is now a level sandy cove, and nobody walks off the pier.
+* A new game can no longer start with nobody in it.
+* **Cost:** about 0.5 ms a frame in town on a desktop.
+* Tests: `t50.mjs` (20 checks), `lifeaudit.mjs`, `jobaudit.mjs`.
+

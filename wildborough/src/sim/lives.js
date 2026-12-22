@@ -290,6 +290,7 @@ export class Lives {
   }
   /** What's put them in a good (or bad) mood today, told to a neighbour. */
   news(a) {
+    const wd = this.game.workdays && Math.random() < 0.5 && this.game.workdays.news(a); if (wd) return wd;
     const w = this.rec(a.id).moodWhy; if (!w || !w.talk || this.game.state.day - w.day > 1) return null;
     const t = [w.up ? ['😊', '💛', '✨'] : ['😤', '😞', '💢'], () => w.talk]; t.gossip = true; return t;
   }
