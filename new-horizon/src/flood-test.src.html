@@ -825,9 +825,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       'vec4 sfW = mix(mix(' + v4(KINDS.paint[0]) + ', ' + v4(KINDS.wood[0]) + ', sfWd), ' + v4(KINDS.steel[0]) + ', sfSt), sfK = mix(mix(' + v4(KINDS.paint[1]) + ', ' + v4(KINDS.wood[1]) + ', sfWd), ' + v4(KINDS.steel[1]) + ', sfSt);';
     function patch(sh, ud) {
       sh.uniforms.uSurfT = { value: S.tex }; sh.uniforms.uSurfInv = S.inv; sh.uniforms.uSurfW = ud.W; sh.uniforms.uSurfK = ud.K; if (ud.F) { sh.uniforms.uSurfAO = S.aoU; sh.uniforms.uSurfF = ud.F; }
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uSurfInv; varying vec2 vSurfU; varying vec4 vSurfH;\n#ifdef SURF_FLOOR\nuniform float uSurfF; varying vec2 vSurfF;\n#endif')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uSurfInv; varying vec2 vSurfU; varying vec4 vSurfH;\n#ifdef SURF_BAKED\nattribute vec3 surfB;\n#endif\n#ifdef SURF_FLOOR\nuniform float uSurfF; varying vec2 vSurfF;\n#endif')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 sfP = position; vec3 sfN = normal;\n#ifdef USE_INSTANCING\nsfP = (instanceMatrix * vec4(sfP, 1.0)).xyz; sfN = mat3(instanceMatrix) * sfN;\n#endif\n' +
-          'sfN = abs(sfN); vec3 sfQ = sfP * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); float sfUp = step(max(sfN.x, sfN.z), sfN.y);\nvSurfU = sfUp > 0.5 ? sfQ.xz : (sfN.x > sfN.z ? sfQ.zy : sfQ.xy);\nvec3 sfS = (uSurfInv * (modelMatrix * vec4(sfP, 1.0))).xyz; float sfy = sfS.y; ' + CHAIN + '\nvSurfH = vec4(sfh, sfc - sfh, step(sfr, 0.5), 1.0 - sfUp);\n' +
+          'sfN = abs(sfN); vec3 sfQ = sfP * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); float sfUp = step(max(sfN.x, sfN.z), sfN.y);\nvSurfU = sfUp > 0.5 ? sfQ.xz : (sfN.x > sfN.z ? sfQ.zy : sfQ.xy);\n#ifdef SURF_BAKED\nsfUp = surfB.z; vSurfU = surfB.xy; sfQ.xz = surfB.xy;\n#endif\nvec3 sfS = (uSurfInv * (modelMatrix * vec4(sfP, 1.0))).xyz; float sfy = sfS.y; ' + CHAIN + '\nvSurfH = vec4(sfh, sfc - sfh, step(sfr, 0.5), 1.0 - sfUp);\n' +
           '#ifdef SURF_FLOOR\nvSurfF = vec2(sfS.x / 92.0, (sfr * ' + ARH + '.0 + clamp(sfS.z / 20.0, 0.006, 0.994) * ' + ARH + '.0) / 512.0);\n#ifdef USE_UV\nvUv = sfQ.xz * uSurfF;\n#endif\n#endif');
       if (S.bare) return; // timing switch (SURF.setBare): keep the vertex side, leave the stock pixel shader
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uSurfT; uniform vec4 uSurfW; uniform vec4 uSurfK; varying vec2 vSurfU; varying vec4 vSurfH;\n#ifdef SURF_FLOOR\nuniform sampler2D uSurfAO; varying vec2 vSurfF;\n#endif')
@@ -851,7 +851,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (o.gloss != null) ud.K.value.z = o.gloss; if (o.scale) ud.K.value.x = o.scale;
       m.defines = m.defines || {}; if (auto) m.defines.SURF_AUTO = ''; if (o.floor) { ud.F = { value: 1 / o.floor }; m.defines.SURF_FLOOR = ''; S.ao(); } if (S.hi) m.defines.SURF_HI = '';
       Object.defineProperty(m.userData, 'surf', { value: ud, enumerable: false, writable: true }); // not enumerable: a clone() must not inherit a half-made patch
-      var base = m.onBeforeCompile, baseKey = m.customProgramCacheKey;
+      var base = m.onBeforeCompile, baseKey = m.customProgramCacheKey; ud.base = base; ud.baseKey = baseKey;
       m.onBeforeCompile = function (sh, r) { if (base !== S.proto) base.call(m, sh, r); patch(sh, ud); };
       m.customProgramCacheKey = function () { return baseKey.call(m) + (S.bare ? '|bare' + S.bare : '|surf'); };
       if (!renderer.capabilities.isWebGL2) m.extensions = Object.assign(m.extensions || {}, { derivatives: true });
@@ -4512,16 +4512,146 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function crowdAttach() {
     if (!window.NH_CROWD_DATA || !G || !window.NH_AVATAR) return; window.NH_AVATARS = window.NH_AVATARS || {};
     Object.keys(NH_CROWD_DATA).forEach(function (k) { if (!NH_AVATARS[k]) NH_AVATARS[k] = NH_CROWD_DATA[k]; });
-    crowdQueue(); // one body at a time, nearest first (FRAME COST 5a)
+    // a body is put on a person the first time they come near enough to need it (chLod); here each is only told which one is theirs
+    G.ents.forEach(function (e) { var b = CROWD_MAP[e.id]; if (!b || e.m.avatar || !NH_AVATARS[b] || !e.m.N) return; e._avBase = b; });
+    Object.keys(NH_CROWD_DATA).forEach(function (k, i) { setTimeout(function () { try { NH_AVATAR.swatchBase(NH_AVATARS[k]); } catch (err) {} }, 300 + i * 90); });
   }
   window.NH_CROWD_READY = function () { crowdAttach(); };
   // near: realistic; far: light. Fewer of them on the lower graphics tiers.
   function crowdLod() {
+    if (CH) return; // the level of detail now runs every frame in chLod (CHARACTERS section below)
     if (!G || !window.NH_AVATAR) return; var E = G.ezra, R = [7, 11, 16, 24][NH_GFX.tier] || 11, n = 0, cap = [6, 10, 16, 30][NH_GFX.tier] || 10;
     G.ents.map(function (e) { return [e, e.deck === E.deck ? Math.hypot(e.x - E.x, e.z - E.z) : 99]; }).sort(function (a, b) { return a[1] - b[1]; }).forEach(function (pr) {
       var e = pr[0]; if (!e.m.avatar || e.family) return; var want = pr[1] < (e.m.avatar.on ? R + 2 : R) && n < cap && alive(e); if (want) n++; NH_AVATAR.setOn(e.m, want); });
   }
 
+
+  // ================= CHARACTERS: level of detail, far figures, cost (window.__chars) =================
+  // Every frame each person on Ezra's deck is given one of four levels, nearest first, within a budget set by the tier:
+  //   0 full   the realistic body, posed every frame, with its face, fingers and eyes (the family, followers, anyone in
+  //            trouble and whoever you are looking at are always here)
+  //   1 mid    the same body, posed every 2nd or 3rd frame, face at rest
+  //   2 far    a small built figure in their colours; all of them are one draw call (NH_PEOPLE.farCrowd), nothing is posed
+  //   3 off    out of the camera's view or beyond the far range: not drawn, not posed
+  // A body and its far figure cross-fade through a screen-door dissolve over a third of a second, so the switch does not
+  // pop. People on other decks, and anyone hidden, are skipped by the scene's matrix pass as well (chRoot).
+  var CH = { frame: 0, syncMs: 0, scale: 1, n: [0, 0, 0, 0], proc: 0, list: [], list2: [], far: null, rendering: false, bg: 0, danger: null, dg: null, dgT: 0, cut: false, attT: 0, fr: new THREE.Frustum(), pm: new THREE.Matrix4(), sph: new THREE.Sphere(new THREE.Vector3(), 1.4), v: new THREE.Vector3(), rim: [1, 0.92, 0.8, 0.4], fill: [0.035, 0.028, 0.022] };
+  //                 Low Med High Ultra
+  var CH_FULL_N = [3, 4, 8, 12], CH_FULL_R = [5, 6.5, 9, 12], CH_MID_N = [6, 8, 12, 20], CH_MID_R = [12, 15, 20, 28], CH_FAR_R = [36, 44, 64, 92], CH_NEAR_R = [4.5, 5.5, 7, 9], CH_EVERY = [3, 2, 2, 2];
+  var CH_BAND_R = [16, 20, 34, 60], CH_BAND_C = [0xC68E64, 0x8D5A3B].map(function (sk, k) { return { legs: new THREE.Color(0x15181F), torso: new THREE.Color(0x15181F), skin: new THREE.Color(sk), hair: new THREE.Color(k ? 0x111111 : 0x5A3D22) }; });
+  NH_AVATAR.quality = function () { return NH_GFX.tier; }; // textures are sized for the tier the bodies are built on
+  function chRoot(m) { m._chRoot = true; var base = m.root.updateMatrixWorld; m.root.updateMatrixWorld = function (force) { if (CH.rendering && (!this.visible || (this.parent && !this.parent.visible))) return; base.call(this, force); }; }
+  function chH(e, m) {
+    if (m._chH) return m._chH; var h = 1.36 * (m.fig.scale.y || 1); if (!m.N || !m.N.headTop || m.rd || e.gettingUp) return h;
+    m.N.headTop.updateWorldMatrix(true, false); CH.v.setFromMatrixPosition(m.N.headTop.matrixWorld); m.root.worldToLocal(CH.v); if (CH.v.y > 0.6 && CH.v.y < 2.4) h = CH.v.y; return m._chH = h;
+  }
+  // the far figure's colours: read off the realistic body's textures once they have loaded, the roster's until then
+  function chCol(e, m) {
+    if (m._chC && m._chC.done) return m._chC;
+    var A = m.avatar ? m.avatar.A : (e._avBase && window.NH_AVATARS ? NH_AVATARS[e._avBase] : null), sw = A ? NH_AVATAR.swatchBase(A) : null;
+    if (!m._chC) m._chC = { legs: new THREE.Color(e.pants != null ? e.pants : 0x2B2620), torso: new THREE.Color(e.cloth != null ? e.cloth : 0x555555), skin: new THREE.Color(e.skin != null ? e.skin : 0xC68E64), hair: new THREE.Color(e.hair != null ? e.hair : 0x221A14), done: !A };
+    if (sw) { m._chC.legs = sw.legs; m._chC.torso = sw.torso; m._chC.hair = sw.hair; if (e.skin == null || e.family) m._chC.skin = sw.skin; m._chC.done = true; }
+    return m._chC;
+  }
+  // put the realistic body on someone mid-game: the avatar is fitted to the rig's REST pose, so for the fitting the rig is
+  // stood at rest, off the ship (no list, no facing), and then given its pose and place back
+  function chAttach(e, m) {
+    var N = m.N, sv = [], k, par = m.root.parent, rp = m.root.position.clone(), rq = m.root.quaternion.clone(), fp = m.fig.position.clone(), fq = m.fig.quaternion.clone();
+    for (k in N) sv.push([N[k], N[k].position.clone(), N[k].quaternion.clone()]);
+    if (m.rest) for (k in m.rest) if (N[k]) { N[k].position.copy(m.rest[k]); N[k].quaternion.identity(); }
+    if (par) par.remove(m.root); m.root.position.set(0, 0, 0); m.root.quaternion.identity(); m.fig.position.set(0, 0, 0); m.fig.quaternion.identity(); m.root.updateMatrixWorld(true);
+    try { m._skin = e.skin; NH_AVATAR.attach(m, NH_AVATARS[e._avBase]); } catch (err) { e._avBase = null; }
+    sv.forEach(function (r) { r[0].position.copy(r[1]); r[0].quaternion.copy(r[2]); }); m.root.position.copy(rp); m.root.quaternion.copy(rq); m.fig.position.copy(fp); m.fig.quaternion.copy(fq); if (par) par.add(m.root);
+  }
+  function chLod(dt) {
+    var E = G.ezra, tier = Math.max(0, Math.min(3, NH_GFX.tier | 0)), D = DECKS[E.deck], list = CH.list, i, e, m; list.length = 0;
+    var fullN = Math.max(2, Math.round(CH_FULL_N[tier] * CH.scale)), midN = Math.round(CH_MID_N[tier] * CH.scale), fullR = CH_FULL_R[tier], midR = CH_MID_R[tier], farR = CH_FAR_R[tier];
+    // a blast leaves soot on everyone near it
+    CH.danger = null; if (CH.dgT > 0) { CH.dgT -= dt; CH.danger = CH.dg; } else for (i = 0; i < BLAST_FIRES.length; i++) if (BLAST_FIRES[i].dk === E.deck) { CH.danger = { dk: E.deck, x: BLAST_FIRES[i].x, z: BLAST_FIRES[i].z, r: 9 }; break; }
+    if ((G.bombsGone || 0) !== CH.bg) { CH.bg = G.bombsGone || 0; BOMBS.forEach(function (b) { if (!b.gone || b._chS) return; b._chS = true; if (b.dk === E.deck) { CH.dg = { dk: b.dk, x: b.x, z: b.z, r: 18 }; CH.dgT = 6; } G.ents.concat([E]).forEach(function (p) { if (p.deck !== b.dk) return; var bd = Math.hypot(p.x - b.x, p.z - b.z); if (bd < 11) p.soot = Math.min(1, (p.soot || 0) + 0.8 * (1 - bd / 11)); }); }); }
+    CH.pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); CH.fr.setFromProjectionMatrix(CH.pm); CH.attT -= dt;
+    var n = CH.n; n[0] = n[1] = n[2] = n[3] = 0; CH.proc = 0; CH.list2.length = 0;
+    for (i = 0; i < G.ents.length; i++) {
+      e = G.ents[i]; m = e.m; if (!m._chRoot) chRoot(m); m._far = false;
+      if (e.deck !== E.deck) {
+        // seen through a stairwell or the atrium from another deck: always the far figure (they used to be posed in full)
+        m._skip = false; var Od = DECKS[e.deck]; if (!Od || !Od.group.visible || e.state === 'escaped' || e.state === 'hiding' || e.state === 'lost' || e.family || m.rd || e.gettingUp || e.carried || G.followers.indexOf(e) >= 0) continue;
+        CH.sph.center.set(e.x, 0.8, e.z); Od.group.localToWorld(CH.sph.center); var see = Math.hypot(e.x - E.x, e.z - E.z) < farR && CH.fr.intersectsSphere(CH.sph);
+        m._skip = true; m._far = see; m._lod = see ? 2 : 3; m._lodK = 0; n[see ? 2 : 3]++; if (see) CH.list2.push(e); continue;
+      }
+      if (e.state === 'escaped' || e.state === 'hiding') { m._skip = false; continue; }
+      e._chD = Math.hypot(e.x - E.x, e.z - E.z);
+      e._chMust = !!(e.family || e === focus || e.plea || m.rd || e.gettingUp || e.carried || e.carrying || e.state === 'lost' || e.state === 'pinned' || e.state === 'trapped' || G.followers.indexOf(e) >= 0);
+      e._chK = e._chMust ? e._chD - 1000 : e._chD * (m._lod != null && m._lod <= 1 ? 0.88 : 1) * (e.talkT > 0 || e.act || e.state === 'frozen' ? 0.7 : 1); // whoever has a body keeps it a little longer; whoever is speaking or stumbling goes up the queue
+      list.push(e);
+    }
+    list.sort(function (a, b) { return a._chK - b._chK; });
+    var nf = 0, nm = 0;
+    for (i = 0; i < list.length; i++) {
+      e = list[i]; m = e.m; var d = e._chD, cur = m._lod, lv, must = e._chMust;
+      if (!m.avatar && e._avBase && CH.attT <= 0 && (must || d < midR) && window.NH_AVATARS && NH_AVATARS[e._avBase]) { CH.attT = 0.05; chAttach(e, m); }
+      var hasAv = !!m.avatar;
+      if (must) lv = d > midR ? 1 : 0;
+      else if (d < fullR * (cur === 0 ? 1.15 : 1) && nf < fullN) lv = 0;
+      else if ((hasAv || !e._avBase) && d < (hasAv ? midR : midR * 0.6) * (cur != null && cur <= 1 ? 1.1 : 1) && nm < midN) lv = 1; // no realistic body to wear (still loading, or none): the built figure, but only close by
+      else if (hasAv && d < CH_NEAR_R[tier]) lv = 1; // over budget but right beside you: still a body, never a far figure at arm's length
+      else lv = d < farR ? 2 : 3;
+      if (lv === 0) nf++; else if (lv === 1) nm++;
+      CH.sph.center.set(e.x, 0.8 + (e.sy || 0), e.z); D.group.localToWorld(CH.sph.center);
+      var inView = d < 3.5 || CH.fr.intersectsSphere(CH.sph), shown = (inView || must) && lv < 3;
+      var tgt = lv <= 1 ? 1 : 0, K = m._lodK == null ? tgt : m._lodK;
+      if (!inView || !hasAv || cur == null || cur === 3) K = tgt; else K += Math.max(-dt / 0.3, Math.min(dt / 0.3, tgt - K));
+      m._lodK = K; m._lod = shown ? lv : 3;
+      m._skip = !must && (!shown || (lv >= 2 && K <= 0));
+      m._far = shown && inView && K < 1;
+      if (hasAv) { if (!m._skip) { NH_AVATAR.setOn(m, true); NH_AVATAR.lod(m, lv === 0 ? 0 : 1, lv === 0 ? 1 : CH_EVERY[tier], lv === 0 && (e.family || d < 4)); } NH_AVATAR.fade(m, K); m.avatar.av.mesh.visible = inView; m.avatar.av.mesh.castShadow = lv === 0 || tier >= 3; }
+      else if (lv <= 1 && shown) CH.proc++;
+      n[!shown || (lv >= 2 && !inView) ? 3 : lv]++;
+    }
+  }
+  // someone far off or out of sight: where they are, which way they face and how wet they are, and nothing else
+  function chSkip(e, m, dt, t) {
+    var sy = e.sy || 0, d = depthAt(e.deck, e.x, t, e.z) - sy / VIS, swimming = d > limitOf(e) * 0.95, sp = Math.hypot(e.vx, e.vz);
+    m.root.position.set(e.x, swimming ? d * VIS - 0.8 + sy : sy, e.z); m.root.visible = false;
+    if (sp > 0.1) { NH_PEOPLE.turn(m, Math.atan2(e.vx, e.vz), dt); e.phase += dt * sp * 3.4 * (m.gait ? m.gait.rate : 1) * (e.vary ? e.vary.rate : 1); }
+    if (e.talkT > 0) e.talkT -= dt; if (e.griefT > 0) e.griefT -= dt;
+    if (e.act) { e.act.t += dt; if (e.act.kind === 'wall' && e.act.t > e.act.hitT) e.act.hit = true; if (e.act.t >= e.act.dur) e.act = null; } // a stumble still runs its course unseen
+    var lvl = swimming ? 1 : Math.min(1, d / (e.child ? 0.7 : 1.1)); m.wetK = Math.max(lvl > (m.wetK || 0) ? lvl : 0, (m.wetK || 0) - dt * 0.004);
+    e.exKind = e.state === 'panic' || swimming || d > 0.6 ? 'fear' : (e.state === 'idle' && d < 0.05 ? 'calm' : 'worried');
+    if (m.ring) m.ring.material.opacity = 0;
+    return true;
+  }
+  function chGlance(e, m) { var g = CH.danger, dd = Math.hypot(g.x - e.x, g.z - e.z); if (dd < g.r && dd > 0.8) NH_PEOPLE.look(m, g.x, g.z, 1); }
+  function chFar() {
+    var E = G.ezra, D = DECKS[E.deck], F = CH.far || (CH.far = NH_PEOPLE.farCrowd(96)), list = CH.list; if (F.mesh.parent !== D.group) D.group.add(F.mesh);
+    var i, e, m, sp; F.begin(); for (i = 0; i < list.length; i++) { e = list[i]; m = e.m; if (!m._far) continue; sp = Math.hypot(e.vx, e.vz); F.add(e.x, m.root.position.y, e.z, m.fig.rotation.y, chH(e, m), chCol(e, m), e.phase, Math.min(0.62, sp * 0.4), 1 - m._lodK); }
+    list = CH.list2; for (i = 0; i < list.length; i++) { e = list[i]; m = e.m; if (!m._far) continue; CH.v.set(e.x, m.root.position.y, e.z); DECKS[e.deck].group.localToWorld(CH.v); D.group.worldToLocal(CH.v); sp = Math.hypot(e.vx, e.vz); F.add(CH.v.x, CH.v.y, CH.v.z, m.fig.rotation.y, chH(e, m), chCol(e, m), e.phase, Math.min(0.62, sp * 0.4), 1); }
+    // the two musicians on the boat deck (about 80 meshes each): far figures too once Ezra is well away from them
+    if (E.deck === 'A') { var tier = Math.max(0, Math.min(3, NH_GFX.tier | 0)); BAND.forEach(function (b, k) { var bm = b.m, bd = Math.hypot(b.x - E.x, b.z - E.z); if (!bm._chRoot) chRoot(bm); b._chFar = bm.root.visible && bd > CH_BAND_R[tier] * (b._chFar ? 0.9 : 1); if (b._chFar) F.add(b.x, bm.root.position.y, b.z, bm.fig.rotation.y, chH(b, bm), CH_BAND_C[k % 2], 0, 0, 1); }); }
+    F.mesh.visible = F.end() > 0;
+  }
+  // just before and after the frame is drawn
+  function chPre() {
+    CH.rendering = true; NH_AVATAR.frame(true);
+    var cut = !!(G.cine || G.climb || G.cap);
+    BAND.forEach(function (b) { b._chV = null; if (b._chFar && !cut && G.ezra.deck === 'A' && b.m.root.visible) { b._chV = true; b.m.root.visible = false; } });
+    if (cut) { if (CH.far) CH.far.mesh.visible = false; if (!CH.cut) G.ents.forEach(function (e) { var m = e.m; if (m.avatar) { NH_AVATAR.fade(m, 1); NH_AVATAR.lod(m, 0, 1, true); m.avatar.av.mesh.visible = true; } m._lodK = null; m._lod = null; m._skip = false; m._far = false; }); }
+    CH.cut = cut;
+    // the light on their edges follows where they stand: warm in the lit decks, red under the emergency lamps, cold on the open deck, green-blue under water
+    var E = G.ezra, D = DECKS[E.deck], out = !!D.powerOut, sub = depthAt(E.deck, E.x, G.t, E.z) - (E.sy || 0) / VIS > 1.5, lo = NH_GFX.tier <= 0 ? 0.75 : 1;
+    var tr = sub ? [0.4, 0.85, 0.95, 0.7] : out ? [1, 0.3, 0.2, 0.6] : E.deck === 'A' ? [0.6, 0.75, 1, 0.6] : [1, 0.92, 0.8, 0.4], tf = sub ? [0.012, 0.035, 0.04] : out ? [0.04, 0.012, 0.009] : E.deck === 'A' ? [0.02, 0.028, 0.045] : [0.035, 0.028, 0.022];
+    for (var i = 0; i < 4; i++) { CH.rim[i] += (tr[i] - CH.rim[i]) * 0.06; if (i < 3) CH.fill[i] += (tf[i] - CH.fill[i]) * 0.06; }
+    NH_AVATAR.env.uRim.value.set(CH.rim[0], CH.rim[1], CH.rim[2], CH.rim[3] * lo); NH_AVATAR.env.uFill.value.set(CH.fill[0] * lo, CH.fill[1] * lo, CH.fill[2] * lo); NH_AVATAR.env.glint = out ? 0.5 : 0.85;
+  }
+  function chPost() { CH.rendering = false; NH_AVATAR.frame(false); BAND.forEach(function (b) { if (b._chV) b.m.root.visible = true; }); }
+  // for tests and for the frame-time governor: counts per level, the cost of posing, and a budget knob (1 = the tier's own)
+  window.__chars = {
+    stats: function () { var at = 0; if (G) G.ents.forEach(function (e) { if (e.m.avatar) at++; }); return { tier: NH_GFX.tier, onDeck: CH.list.length, otherDecks: CH.list2.length, lod: { full: CH.n[0], mid: CH.n[1], far: CH.n[2], off: CH.n[3] }, built: CH.proc, bodies: at, farTris: CH.far ? CH.far.tris : 0, budget: CH.scale, syncMs: CH.syncMs, driveMs: NH_AVATAR.perf ? NH_AVATAR.perf.ms : 0, drives: NH_AVATAR.perf ? NH_AVATAR.perf.n : 0 }; },
+    budget: function (k) { if (k != null) CH.scale = Math.max(0.3, Math.min(1.5, +k)); return CH.scale; },
+    objects: function () { return CH.far ? [CH.far.mesh] : []; },
+    of: function (id) { var e = G && G.byId[id]; return e ? { lod: e.m._lod, k: e.m._lodK, skip: !!e.m._skip, far: !!e.m._far, body: !!e.m.avatar, on: !!(e.m.avatar && e.m.avatar.on), visible: e.m.root.visible } : null; }
+  };
+  // ================= end CHARACTERS =================
 
   // ---- what else a blast can do: start a fire, or blow a hole through a wall into the next room
   var BLAST_FIRES = [], WALL_HOLES = [];
@@ -5526,6 +5656,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (e.gettingUp) { m.root.position.set(e.x, 0, e.z); if (!NH_RIG.gbGetUpStep(m, dt, G.t)) { e.gettingUp = false; e.fallT = 0; } return; }
       if (m.rd) { NH_RIG.ragdollStep(m, dt); if (e.state === 'lost' && m.rd.t > 25) { m.rd.on = false; } if (e.fallT <= 0 && e.state !== 'lost') getUp(e); return; }
       if (e.state === 'lost') { if (m.N && !e.limp && m.root.visible && e.deck === E.deck) { e.limp = true; NH_RIG.ragdollStart(m, new THREE.Vector3(0, -0.2, 0), 0, { floor: 0, walls: DECKS[e.deck].coll, water: function (x) { return depthAt(e.deck, x, G.t) * VIS + 0.1; } }); return; } m.root.position.y -= dt * 0.4; m.root.visible = m.root.position.y > -1.2; return; }
+      if (!isE && m._skip && chSkip(e, m, dt, t)) return; // far off or out of sight: no posing at all (CHARACTERS section)
       // phones: people far down the corridor aren't drawn or animated (each body is dozens of draw calls)
       if (!isE && NH_GFX.tier <= 1 && !e.family && G.followers.indexOf(e) < 0 && !e.plea && dist(e, E) > (NH_GFX.tier === 0 ? 15 : 21)) { m.root.visible = false; return; }
       m.root.visible = true;
@@ -5564,6 +5695,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       NH_PEOPLE.smooth(m, dt, sp > 1.5 ? 22 : 12); ezBody(e, m, isE, sp, swimming, d, t, dt); NH_ANIM.end(m);
       if (m.wetK > 0.4 && !swimming && d < 0.4 && dist(e, E) < 8 && Math.random() < dt * 9 * m.wetK) dripFrom(e);
       if (dist(e, E) < 7 && !swimming) { if (isE) { if (focus) NH_PEOPLE.look(m, focus.x, focus.z, 0.8); } else if (e.state !== 'panic') NH_PEOPLE.look(m, E.x, E.z, e.state === 'follow' || e === focus ? 1 : 0.5); }
+      if (!isE && CH.danger && e.deck === CH.danger.dk && !swimming && e.state !== 'panic') chGlance(e, m); // heads turn to a blast or a fire near them
       NH_PEOPLE.cry(m, e.griefT > 0 || e.plea || (e.child && (e.state === 'wander' || e.state === 'panic')) || (isE && G.ezraCry > 0), t, dt);
       NH_PEOPLE.wet(m, swimming ? 1 : Math.min(1, d / (e.child ? 0.7 : 1.1)), dt);
       if (sp < 0.4 && !swimming && d < 0.3 && m.wetK > 0.3) NH_PEOPLE.shiver(m, m.wetK, t);
@@ -5582,8 +5714,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         m.ring.material.color.set(col); m.ring.material.opacity = e === focus ? 1 : (e.state === 'idle' && !e.family ? 0.25 : 0.7);
       }
     }
+    var chT0 = performance.now(); chLod(dt);
     sync(E, true); var dtAll = dt; G.ents.forEach(function (e) { if (e.deck === E.deck || e.state === 'lost' || (DECKS[e.deck] && DECKS[e.deck].group.visible)) { dt = animLod(e, dtAll); if (dt > 0) sync(e, false); } }); dt = dtAll;
-    bmSync(sync); PF('sync.people');
+    bmSync(sync);
+    chFar(); CH.syncMs = performance.now() - chT0; CH.frame++; if (NH_AVATAR.perf) NH_AVATAR.perf.roll(); PF('sync.people');
     if (E.deck === 'A') bandAnim(t, dt);
     sheenTick(E.deck, t);
     WATER_T.value = t * 3; DECKS[E.deck].water.rotation.x = -pivot.rotation.x; var D = DECKS[E.deck], wp = D.water.geometry.attributes.position; dressTick(E.deck, t, dt); stormTick(E.deck, t, dt); powerTick(E.deck, t); torchTick();
@@ -6561,7 +6695,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function bakeSig(m) {
     if (!m || !m.isMaterial || m.__nb || m.transparent || m.opacity < 1 || m.alphaTest > 0 || !m.visible || m.aoMap || m.lightMap || m.displacementMap || m.wireframe || m.clippingPlanes) return null;
     if (!(m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshPhongMaterial) || m.isMeshPhysicalMaterial) return null;
-    var s = [m.type, m.side, m.flatShading ? 1 : 0, m.fog ? 1 : 0, m.toneMapped ? 1 : 0, m.depthTest ? 1 : 0, m.depthWrite ? 1 : 0, m.blending, m.dithering ? 1 : 0, m.colorWrite ? 1 : 0, m.polygonOffset ? m.polygonOffsetFactor + '/' + m.polygonOffsetUnits : 0, bakeFnId(m.onBeforeCompile), bakeFnId(m.customProgramCacheKey)];
+    var s = [m.type, m.side, m.flatShading ? 1 : 0, m.fog ? 1 : 0, m.toneMapped ? 1 : 0, m.depthTest ? 1 : 0, m.depthWrite ? 1 : 0, m.blending, m.dithering ? 1 : 0, m.colorWrite ? 1 : 0, m.polygonOffset ? m.polygonOffsetFactor + '/' + m.polygonOffsetUnits : 0, bakeSurfId(m) || bakeFnId(m.onBeforeCompile), bakeSurfId(m) ? 0 : bakeFnId(m.customProgramCacheKey)];
     if (m.emissive) s.push(m.emissive.getHex(), m.emissiveIntensity);
     if (m.isMeshStandardMaterial) s.push(m.metalness, m.roughness, m.envMapIntensity, m.normalScale ? m.normalScale.x + '/' + m.normalScale.y : 0, m.bumpScale);
     if (m.isMeshPhongMaterial) s.push(m.specular.getHex(), m.shininess);
@@ -6571,10 +6705,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     return s.join('|');
   }
   // the one shared material for a look: the source material's clone, white, tinted per vertex
+  // a worn material (SURF.m) has its own closure per material: the ones with the same treatment can share a batch
+  function bakeSurfId(m) { var u = m.userData && m.userData.surf; if (!u || !u.W) return 0; return 'surf:' + u.kind + ':' + u.K.value.toArray().join(',') + ':' + (u.F ? u.F.value : '') + ':' + bakeFnId(u.base) + ':' + bakeFnId(u.baseKey); }
   function bakeMat(sig, m) {
     if (BAKE.matC[sig]) return BAKE.matC[sig];
     var b = m.clone(); b.color.set(0xFFFFFF); b.vertexColors = true; b.onBeforeCompile = m.onBeforeCompile; if (m.hasOwnProperty('customProgramCacheKey')) b.customProgramCacheKey = m.customProgramCacheKey;
     if (m.map) { var t = m.map.clone(); t.offset.set(0, 0); t.repeat.set(1, 1); t.rotation = 0; t.center.set(0, 0); t.needsUpdate = true; b.map = t; } // each floor's own tiling is written into its UVs instead
+    if (bakeSurfId(m)) { b.defines = Object.assign({}, m.defines, { SURF_BAKED: '' }); b.userData.bakeSurf = true; }
     b.name = 'bake'; b.userData.bakeHasUv = !!(m.map || BAKE_MAPS.some(function (k) { return k !== 'envMap' && m[k]; }));
     return BAKE.matC[sig] = b;
   }
@@ -6642,19 +6779,21 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function bakeBuild(b) {
     b.dirty = false; b.parts = b.parts.filter(function (p) { return p.u.live; }); BAKE.n.rebuilt++;
     if (!b.parts.length) { if (b.mesh) { b.mesh.geometry.dispose(); b.band.g.remove(b.mesh); b.mesh = null; } return; }
-    var geo = bakeGeo(b.parts, b.mat.userData.bakeHasUv);
+    var geo = bakeGeo(b.parts, b.mat.userData.bakeHasUv, b.mat.userData.bakeSurf);
     if (b.mesh) { b.mesh.geometry.dispose(); b.mesh.geometry = geo; }
     else { var m = b.mesh = new THREE.Mesh(geo, b.mat); m.name = 'bake'; m.castShadow = b.cast; m.receiveShadow = b.recv; m.matrixAutoUpdate = false; m.matrixWorldNeedsUpdate = true; b.band.g.add(m); }
   }
-  function bakeGeo(parts, uv) {
+  function bakeGeo(parts, uv, surf) {
     var nv = 0, ni = 0; parts.forEach(function (p) { var g = p.m.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
-    var P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), U = uv ? new Float32Array(nv * 2) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), vo = 0, io = 0;
+    var P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), U = uv ? new Float32Array(nv * 2) : null, SB = surf ? new Float32Array(nv * 3) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), vo = 0, io = 0;
     parts.forEach(function (p) {
       var g = p.m.geometry, a = g.attributes, src = a.position.array, sn = a.normal.array, n = a.position.count, e = p.rel.elements, mt = p.m.material, col = mt.color, sc = mt.vertexColors && a.color ? a.color : null, i, x, y, z, l;
       bakeN.getNormalMatrix(p.rel); var ne = bakeN.elements, flip = p.rel.determinant() < 0;
+      var sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]);
       var tm = null, map = mt.map; if (uv && map) { if (map.matrixAutoUpdate) map.updateMatrix(); tm = map.matrix.elements; }
       for (i = 0; i < n; i++) {
         x = src[i * 3]; y = src[i * 3 + 1]; z = src[i * 3 + 2]; var o3 = (vo + i) * 3;
+        if (SB) { var ax = Math.abs(sn[i * 3]), ay = Math.abs(sn[i * 3 + 1]), az = Math.abs(sn[i * 3 + 2]), up = ay >= Math.max(ax, az); SB[o3] = up ? x * sx : (ax > az ? z * sz : x * sx); SB[o3 + 1] = up ? z * sz : y * sy; SB[o3 + 2] = up ? 1 : 0; } // the worn look is laid by each piece's own shape (SURF_BAKED)
         P[o3] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[o3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[o3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
         x = sn[i * 3]; y = sn[i * 3 + 1]; z = sn[i * 3 + 2]; var nx = ne[0] * x + ne[3] * y + ne[6] * z, ny = ne[1] * x + ne[4] * y + ne[7] * z, nz = ne[2] * x + ne[5] * y + ne[8] * z; l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
         N[o3] = nx / l; N[o3 + 1] = ny / l; N[o3 + 2] = nz / l;
@@ -6665,7 +6804,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       else { for (i = 0; i < n; i += 3) { I[io + i] = vo + i; I[io + i + 1] = vo + i + (flip ? 2 : 1); I[io + i + 2] = vo + i + (flip ? 1 : 2); } io += n; }
       vo += n;
     });
-    var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); if (U) geo.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+    var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); if (U) geo.setAttribute('uv', new THREE.BufferAttribute(U, 2)); if (SB) geo.setAttribute('surfB', new THREE.BufferAttribute(SB, 3));
     geo.setIndex(new THREE.BufferAttribute(I, 1)); geo.computeBoundingSphere(); return geo;
   }
   // a group that moves as one piece (litter that slides, a chandelier that falls): its own opaque meshes become one mesh
@@ -6678,7 +6817,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var key = sig + '|' + (c.castShadow ? 1 : 0) + (c.receiveShadow ? 1 : 0); (by[key] = by[key] || []).push({ m: c, rel: c.matrix.clone(), sig: sig });
     });
     Object.keys(by).forEach(function (k) {
-      var ps = by[k]; if (ps.length < 2) return; var bm = bakeMat(ps[0].sig, ps[0].m.material), m = new THREE.Mesh(bakeGeo(ps, bm.userData.bakeHasUv), bm);
+      var ps = by[k]; if (ps.length < 2) return; var bm = bakeMat(ps[0].sig, ps[0].m.material), m = new THREE.Mesh(bakeGeo(ps, bm.userData.bakeHasUv, bm.userData.bakeSurf), bm);
       m.name = 'bake'; m.castShadow = ps[0].m.castShadow; m.receiveShadow = ps[0].m.receiveShadow; out.push(m); ps.forEach(function (p) { src.push(p.m); });
     });
     if (!out.length) return; bakeSet(g, '__rig', { src: src, out: out, on: false }); BAKE.rigid.push(g); bakeRigidSet(g, true);
@@ -7205,7 +7344,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var blurPx = Math.max((G.lurch || 0) * 1.6, (G.shake || 0) > 0.6 ? 1.0 : 0) * MOTION(); var bk = Math.round(blurPx * 4); if (bk !== G.bk) { G.bk = bk; G.fk = -1; }
     if (window.__dbgCam && G && G.ezra) dbgCam(); else if (dbgOn) { dbgOn = false; camera.near = 0.05; camera.updateProjectionMatrix(); }
     bakeTick();
-    PF('misc'); warmTick(now); if (window.NH_AVATAR) NH_AVATAR.frame = COST.frame; /* realistic bodies follow their rigs once, at draw time */ postFrame(); PF('postFrame'); NH_POST.render(renderer, scene, camera); PF('render');
+    PF('misc'); warmTick(now); postFrame(); PF('postFrame'); chPre(); NH_POST.render(renderer, scene, camera); chPost(); PF('render');
     requestAnimationFrame(frame);
   }
   $('tutSkip').addEventListener('click', function () { location.href = 'opening.html'; });

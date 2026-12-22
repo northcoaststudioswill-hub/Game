@@ -2633,7 +2633,54 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (m.torso) { var b = Math.sin(t * (2.2 + 2.6 * k)); m.torso.scale.x *= 1 + b * 0.02 * k; m.torso.scale.z *= 1 + b * 0.03 * k; }
   }
   function shiver(m, k, t) { if (k < 0.3) return; m.fig.rotation.z += Math.sin(t * 38 + m.breath) * 0.012 * k; m.torso.rotation.x += Math.sin(t * 31) * 0.01 * k; if (m.armL) { m.armL.rotation.z -= 0.15 * k; m.armR.rotation.z += 0.15 * k; m.elbowL.rotation.x = Math.min(m.elbowL.rotation.x, -1.3 * k); m.elbowR.rotation.x = Math.min(m.elbowR.rotation.x, -1.3 * k); } }
-  root.NH_PEOPLE = { wear: wear, cut: cut, tired: tired, tint: tint, support: support, cough: cough, look: look, cry: cry, snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN, setStyle: setStyle, STYLES: STYLES, BUILDS: BUILDS, style: function () { return STYLE_NAME; } };
+  // ================= THE FAR FIGURE =================
+  // Everyone too far off to read as a person is one small built figure (about 300 triangles), and all of them together
+  // are ONE draw call: an instanced mesh whose instances carry their own colours (legs, torso, skin, hair), a walk phase
+  // (the legs and arms swing in the vertex shader) and a dissolve (the same screen-door pattern the realistic bodies use,
+  // inverted, so the two cross-fade without sorting). farCrowd(cap) -> { mesh, begin(), add(...), end() }.
+  function farCrowd(cap) {
+    cap = cap || 96; var P = [], NR = [], PT = [], SW = [], mx = new T.Matrix4(), v = new T.Vector3(), nm = new T.Matrix3();
+    function put(geo, x, y, z, sx, sy, sz, part, side, piv) {
+      var g = geo.index ? geo.toNonIndexed() : geo; mx.compose(new T.Vector3(x, y, z), new T.Quaternion(), new T.Vector3(sx, sy, sz)); nm.getNormalMatrix(mx);
+      var p = g.attributes.position, n = g.attributes.normal;
+      for (var i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(mx); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); NR.push(v.x, v.y, v.z); PT.push(part); SW.push(side, piv); }
+      geo.dispose(); if (g !== geo) g.dispose();
+    }
+    // a figure one unit tall, feet at 0
+    var leg = function () { return new T.CylinderGeometry(0.056, 0.036, 0.48, 6, 1); }, arm = function () { return new T.CylinderGeometry(0.038, 0.027, 0.34, 5, 1); };
+    put(leg(), -0.062, 0.24, 0, 1, 1, 1, 0, 1, 0.48); put(leg(), 0.062, 0.24, 0, 1, 1, 1, 0, -1, 0.48);
+    put(new T.BoxGeometry(0.11, 0.035, 0.16), -0.062, 0.018, 0.03, 1, 1, 1, 0, 1, 0.48); put(new T.BoxGeometry(0.11, 0.035, 0.16), 0.062, 0.018, 0.03, 1, 1, 1, 0, -1, 0.48);
+    put(new T.CylinderGeometry(0.128, 0.105, 0.36, 8, 1), 0, 0.655, 0, 1, 1, 0.62, 1, 0, 0);
+    put(new T.SphereGeometry(0.05, 5, 3), -0.15, 0.805, 0, 1, 1, 1, 1, 0, 0); put(new T.SphereGeometry(0.05, 5, 3), 0.15, 0.805, 0, 1, 1, 1, 1, 0, 0);
+    put(arm(), -0.172, 0.645, 0, 1, 1, 1, 1, -1, 0.815); put(arm(), 0.172, 0.645, 0, 1, 1, 1, 1, 1, 0.815);
+    put(new T.SphereGeometry(0.031, 4, 3), -0.172, 0.455, 0.005, 1, 1.25, 1, 2, -1, 0.815); put(new T.SphereGeometry(0.031, 4, 3), 0.172, 0.455, 0.005, 1, 1.25, 1, 2, 1, 0.815);
+    put(new T.CylinderGeometry(0.034, 0.042, 0.06, 5, 1), 0, 0.855, 0, 1, 1, 1, 2, 0, 0);
+    put(new T.SphereGeometry(0.072, 7, 5), 0, 0.925, 0.004, 0.9, 1.1, 1, 2, 0, 0);
+    put(new T.SphereGeometry(0.078, 7, 4, 0, Math.PI * 2, 0, Math.PI * 0.52), 0, 0.93, -0.01, 0.94, 1.1, 1.04, 3, 0, 0);
+    var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(NR, 3)); geo.setAttribute('aPart', new T.Float32BufferAttribute(PT, 1)); geo.setAttribute('aSw', new T.Float32BufferAttribute(SW, 2));
+    var cols = [0, 1, 2, 3].map(function (k) { var a = new T.InstancedBufferAttribute(new Float32Array(cap * 3), 3); a.setUsage(T.DynamicDrawUsage); geo.setAttribute('aC' + k, a); return a; });
+    var anim = new T.InstancedBufferAttribute(new Float32Array(cap * 3), 3); anim.setUsage(T.DynamicDrawUsage); geo.setAttribute('aAnim', anim);
+    var mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0 }); // the same lighting model as the realistic bodies, so the two match in the same light
+    mat.onBeforeCompile = function (sh) {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart; attribute vec2 aSw; attribute vec3 aC0; attribute vec3 aC1; attribute vec3 aC2; attribute vec3 aC3; attribute vec3 aAnim; varying vec3 vNhC; varying float vNhF;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvNhC = aPart < 0.5 ? aC0 : (aPart < 1.5 ? aC1 : (aPart < 2.5 ? aC2 : aC3)); vNhF = aAnim.z;\nfloat nhA = sin(aAnim.x) * aAnim.y * aSw.x, nhCs = cos(nhA), nhSn = sin(nhA); vec3 nhP = transformed - vec3(0.0, aSw.y, 0.0);\ntransformed = vec3(nhP.x, nhP.y * nhCs - nhP.z * nhSn, nhP.y * nhSn + nhP.z * nhCs) + vec3(0.0, aSw.y, 0.0);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNhC; varying float vNhF;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vNhC;\nif (vNhF < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= vNhF) discard;');
+    };
+    mat.customProgramCacheKey = function () { return 'nhfar'; };
+    var mesh = new T.InstancedMesh(geo, mat, cap); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false; mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    var n = 0, pos = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+    return { mesh: mesh, cap: cap, tris: P.length / 9,
+      begin: function () { n = 0; },
+      // x, y, z in the mesh's parent space; ry facing; h height; c = { legs, torso, skin, hair } (THREE.Color); phase/amp of the walk; k 0..1 how much is showing
+      add: function (x, y, z, ry, h, c, phase, amp, k) {
+        if (n >= cap) return; pos.set(x, y, z); q.setFromAxisAngle(up, ry); sc.set(h, h, h); mx.compose(pos, q, sc); mesh.setMatrixAt(n, mx);
+        cols[0].setXYZ(n, c.legs.r, c.legs.g, c.legs.b); cols[1].setXYZ(n, c.torso.r, c.torso.g, c.torso.b); cols[2].setXYZ(n, c.skin.r, c.skin.g, c.skin.b); cols[3].setXYZ(n, c.hair.r, c.hair.g, c.hair.b);
+        anim.setXYZ(n, phase || 0, amp || 0, k == null ? 1 : k); n++;
+      },
+      end: function () { mesh.count = n; if (n) { mesh.instanceMatrix.needsUpdate = true; cols.forEach(function (a) { a.needsUpdate = true; }); anim.needsUpdate = true; } return n; } };
+  }
+  root.NH_PEOPLE = { farCrowd: farCrowd, wear: wear, cut: cut, tired: tired, tint: tint, support: support, cough: cough, look: look, cry: cry, snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN, setStyle: setStyle, STYLES: STYLES, BUILDS: BUILDS, style: function () { return STYLE_NAME; } };
 })(typeof window !== 'undefined' ? window : this);
 
 /*
@@ -3220,7 +3267,19 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var TEXC = {};
   // 16-bit quantised attributes (the crowd's slimmed models): q / 65535 between the stored min and max per component
   function deq(b64, r, n) { var q = dec(b64, Uint16Array), out = new Float32Array(q.length); for (var i = 0; i < q.length; i++) { var c = i % n; out[i] = r[c] + q[i] / 65535 * (r[n + c] - r[c]); } return out; }
-  function tex(url, srgb) { if (!url) return null; if (TEXC[url]) return TEXC[url]; var img = new Image(), t = new T.Texture(img); img.onload = function () { t.needsUpdate = true; }; img.src = url; if (srgb && T.sRGBEncoding) t.encoding = T.sRGBEncoding; t.flipY = true; return TEXC[url] = t; }
+  // max: on the lower graphics tiers a big texture is drawn down to max x max before it is uploaded (a quarter of the memory)
+  function tex(url, srgb, max) { if (!url) return null; var key = (max || '') + url; if (TEXC[key]) return TEXC[key]; var img = new Image(), t = new T.Texture(img);
+    img.onload = function () { if (max && img.width > max && typeof document !== 'undefined') { var c = document.createElement('canvas'); c.width = c.height = max; c.getContext('2d').drawImage(img, 0, 0, max, max); t.image = c; } t.needsUpdate = true; t.userData.ready = true; };
+    img.src = url; if (srgb && T.sRGBEncoding) t.encoding = T.sRGBEncoding; t.flipY = true; return TEXC[key] = t; }
+  // which graphics tier to build for: the page may set NH_AVATAR.quality to a number or a function (0 Low .. 3 Ultra); unset = full
+  function quality() { var q = root.NH_AVATAR && root.NH_AVATAR.quality; if (typeof q === 'function') q = q(); return q == null ? 3 : q; }
+  // one draw call per material: the converter leaves the triangles in many short runs (up to 18 a body); sort them by material
+  function mergeGroups(ix, groups) {
+    var mats = [], out = new ix.constructor(ix.length), at = 0, res = [];
+    groups.forEach(function (gr) { if (mats.indexOf(gr[2]) < 0) mats.push(gr[2]); }); mats.sort();
+    mats.forEach(function (mi) { var st = at; groups.forEach(function (gr) { if (gr[2] !== mi) return; out.set(ix.subarray(gr[0], gr[0] + gr[1]), at); at += gr[1]; }); res.push([st, at - st, mi]); });
+    return at === ix.length ? { ix: out, groups: res } : { ix: ix, groups: groups };
+  }
 
   // driver joint (rig.js names) for each avatar bone, and the child each one points at (for the rest-pose match)
   // side 'A'/'B' are resolved to L/R by which side of the body each lands on
@@ -3258,8 +3317,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     g.setAttribute('uv', new T.BufferAttribute(D.uvQ ? deq(D.uvQ, D.uq, 2) : dec(D.uv, Float32Array), 2));
     var si = dec(D.si, Uint8Array), sw = dec(D.sw, Uint8Array), swf = new Float32Array(sw.length); for (i = 0; i < sw.length; i++) swf[i] = sw[i] / 255;
     g.setAttribute('skinIndex', new T.Uint16BufferAttribute(new Uint16Array(si), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(swf, 4));
-    g.setIndex(new T.BufferAttribute(D.ix32 ? dec(D.ix, Uint32Array) : dec(D.ix, Uint16Array), 1));
-    M.groups.forEach(function (gr) { g.addGroup(gr[0], gr[1], gr[2]); });
+    var mg = mergeGroups(D.ix32 ? dec(D.ix, Uint32Array) : dec(D.ix, Uint16Array), M.groups);
+    g.setIndex(new T.BufferAttribute(mg.ix, 1));
+    mg.groups.forEach(function (gr) { g.addGroup(gr[0], gr[1], gr[2]); });
     g.morphAttributes.position = A.morphs.map(function (mo, k) { var arr = new Float32Array(nv * 3), ids = dec(mo.ids, Uint32Array), d = dec(mo.d, Float32Array); for (var j = 0; j < ids.length; j++) { arr[ids[j] * 3] = d[j * 3]; arr[ids[j] * 3 + 1] = d[j * 3 + 1]; arr[ids[j] * 3 + 2] = d[j * 3 + 2]; } dict[ALIAS[mo.name] || mo.name] = k; return new T.BufferAttribute(arr, 3); });
     g.morphTargetsRelative = true;
     g.computeBoundingSphere(); g.boundingSphere.radius *= 2;
@@ -3271,10 +3331,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var bones = M.bones.map(function (b) { var o = new T.Bone(); o.name = b.name; o.position.fromArray(b.p); o.quaternion.fromArray(b.q); o.scale.fromArray(b.s); return o; });
     M.bones.forEach(function (b, k) { (b.parent >= 0 ? bones[b.parent] : bip).add(bones[k]); });
     var inv = M.inv.map(function (a) { return new T.Matrix4().fromArray(a); });
+    // textures by tier: Low draws the big colour maps down to 512 and drops the normal maps, Medium keeps the face at full size
+    var ql = quality();
     var mats = C ? C.mats : M.mats.map(function (nm) {
       if (/opacity/.test(nm)) return new T.MeshStandardMaterial({ map: tex(A.tex.opacity, true), transparent: true, alphaTest: 0.35, side: T.DoubleSide, roughness: 0.8, depthWrite: true });
-      var head = /head/.test(nm);
-      return new T.MeshStandardMaterial({ map: tex(head ? A.tex.head_color : A.tex.body_color, true), normalMap: tex(head ? A.tex.head_normal : A.tex.body_normal, false), roughness: head ? 0.62 : 0.82, metalness: 0 });
+      var head = /head/.test(nm), mx = ql <= 0 ? 512 : (ql === 1 && !head ? 512 : 0);
+      return new T.MeshStandardMaterial({ map: tex(head ? A.tex.head_color : A.tex.body_color, true, mx), normalMap: ql <= 0 ? null : tex(head ? A.tex.head_normal : A.tex.body_normal, false), roughness: head ? 0.62 : 0.82, metalness: 0 });
     });
     if (!C) A._shared = { g: g, dict: dict, mats: mats };
     var mesh = new T.SkinnedMesh(g, mats); mesh.morphTargetDictionary = dict; mesh.morphTargetInfluences = new Array(g.morphAttributes.position.length).fill(0);
@@ -3287,13 +3349,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
 
   var q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3();
-  // World transforms. Outside drive() these walk the whole parent chain every call (always right, slow). Inside drive()
-  // they remember what they already worked out this pass (MEMO): each node's world matrix is built once, so a body costs
-  // about a hundred matrix products a frame instead of a few thousand.
-  var MEMO = false, STAMP = 0, vMp = new T.Vector3(), vMs = new T.Vector3();
-  function uw(o) { if (o._nhS === STAMP) return; var p = o.parent; if (p) uw(p); if (o.matrixAutoUpdate) o.updateMatrix(); if (p) o.matrixWorld.multiplyMatrices(p.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); o._nhS = STAMP; }
-  function wq(o, out) { if (!MEMO) { o.updateWorldMatrix(true, false); return o.getWorldQuaternion(out); } uw(o); o.matrixWorld.decompose(vMp, out, vMs); return out; }
-  function wp(o, out) { if (!MEMO) { o.updateWorldMatrix(true, false); return o.getWorldPosition(out); } uw(o); return out.setFromMatrixPosition(o.matrixWorld); }
+  function wq(o, out) { o.updateWorldMatrix(true, false); return o.getWorldQuaternion(out); }
+  function wp(o, out) { o.updateWorldMatrix(true, false); return o.getWorldPosition(out); }
 
   // put an avatar on a people.js figure: m from NH_PEOPLE.make, A the avatar data
   function attach(m, A) {
@@ -3329,20 +3386,26 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var face1 = eyeMid().sub(wp(B.Head, new T.Vector3())).normalize();
     q1.setFromUnitVectors(face1, face0); var hw = wq(B.Head, q2), hwant = q1.multiply(hw), hpw = wq(B.Head.parent, q3).invert(); B.Head.quaternion.copy(hpw.multiply(hwant)); B.Head.updateWorldMatrix(false, true);
     pairs.forEach(function (p) { p.restD = wq(p.d, new T.Quaternion()).invert(); p.restB = wq(p.b, new T.Quaternion()); });
+    // for the fast path in drive(): each pair's parent pair, whether motion capture owns the bone, and its world rotation this frame
+    pairs.forEach(function (p) { p.wq = new T.Quaternion(); p.pp = null; p.stamp = -1; p.clip = !!CLIPBONES[p.b.name]; for (var k2 = 0; k2 < pairs.length; k2++) if (pairs[k2].b === p.b.parent) { p.pp = pairs[k2]; break; } });
+    // where the eyes sit in the head's own frame (for the glint in each eye, and for reading colours off the face)
+    var eyeF = null; if (B.LEye && B.REye && B.Head) { B.Head.updateWorldMatrix(true, false); var hInv = new T.Matrix4().copy(B.Head.matrixWorld).invert(), eL = wp(B.LEye, new T.Vector3()).applyMatrix4(hInv), eR = wp(B.REye, new T.Vector3()).applyMatrix4(hInv);
+      var upL = new T.Vector3(0, 1, 0).transformDirection(hInv), rt = eR.clone().sub(eL).normalize(), mid2 = eL.clone().add(eR).multiplyScalar(0.5), fw = mid2.clone(); fw.addScaledVector(upL, -fw.dot(upL)).addScaledVector(rt, -fw.dot(rt)).normalize();
+      eyeF = { L: eL, R: eR, up: upL, right: rt, fwd: fw, mid: mid2, d: eL.distanceTo(eR) }; if (!A._eyeF) A._eyeF = eyeF; }
     var pelvisOff = wp(B.Pelvis, new T.Vector3()).sub(wp(N.pelvis, new T.Vector3())); var pelvisRest = B.Pelvis.position.clone();
     // hide the procedural body (it keeps driving), keep its ring
     fig.traverse(function (o) { if (o.isMesh && o !== av.mesh && !isIn(o, cont)) { o.visible = false; o.userData.nhHidden = true; } });
     // the night on this body: its own materials (sharing the textures) carry soot, oil and wet, and the passenger's
     // own skin tone (the base body's measured skin colour taken to theirs)
+    // uWear.w is the far-figure cross-fade (0 = all here, 1 = gone): a screen-door dissolve, so nothing pops and nothing needs sorting
     var U = { uWear: { value: new T.Vector4(0, 0, 0, 0) }, uTone: { value: new T.Vector3(1, 1, 1) }, uSkinLo: { value: 0.02 } };
     if (m._skin != null && M_SKIN(A)) { var tc = new T.Color(m._skin), bs = A.meta.skin; U.uSkinLo.value = 0.5 * Math.pow(Math.max(bs[0], bs[1], bs[2]), 2.2); ['r', 'g', 'b'].forEach(function (c, i) { U.uTone.value.setComponent(i, Math.max(0.25, Math.min(1.8, tc[c] / Math.max(0.004, Math.pow(bs[i], 2.2))))); }); }
-    av.mesh.material = [].concat(av.mesh.material).map(function (mt) { var c = mt.clone(); c.onBeforeCompile = function (sh) { sh.uniforms.uWear = U.uWear; sh.uniforms.uTone = U.uTone; sh.uniforms.uSkinLo = U.uSkinLo;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uWear; uniform vec3 uTone; uniform float uSkinLo;').replace('#include <map_fragment>', '#include <map_fragment>\n' + WEAR_GLSL).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - 0.55 * uWear.y;'); };
-      c.customProgramCacheKey = function () { return 'nhav' + (c.transparent ? 't' : ''); }; return c; });
-    var st = { U: U, sex: /^c?f\d/.test((A.meta.mats || [''])[0]) ? 'f' : 'm', pairs: pairs, av: av, cont: cont, s: s, pelvisOff: pelvisOff, pelvisRest: pelvisRest, face: { cur: {} }, m: m };
+    av.mesh.material = [].concat(av.mesh.material).map(function (mt) { var c = mt.clone(); c.onBeforeCompile = function (sh) { sh.uniforms.uWear = U.uWear; sh.uniforms.uTone = U.uTone; sh.uniforms.uSkinLo = U.uSkinLo; sh.uniforms.uRim = ENV.uRim; sh.uniforms.uFill = ENV.uFill; sh.uniforms.uCut = ENV.uCut;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uWear; uniform vec3 uTone; uniform float uSkinLo; uniform vec4 uRim; uniform vec3 uFill; uniform vec2 uCut; float nhSkin = 0.0; float nhN = 0.5;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + CUT_GLSL).replace('#include <map_fragment>', '#include <map_fragment>\n' + WEAR_GLSL).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + ROUGH_GLSL).replace('#include <output_fragment>', RIM_GLSL + '\n#include <output_fragment>'); };
+      c.customProgramCacheKey = function () { return 'nhav2' + (c.transparent ? 't' : ''); }; return c; });
+    var st = { A: A, eyeF: eyeF, lod: 0, every: 1, eyes: true, k: (SEQ++) % 6, fid: -1, U: U, sex: /^c?f\d/.test((A.meta.mats || [''])[0]) ? 'f' : 'm', pairs: pairs, av: av, cont: cont, s: s, pelvisOff: pelvisOff, pelvisRest: pelvisRest, face: { cur: {} }, m: m };
     var base = T.Object3D.prototype.updateMatrixWorld;
-    // a body that is switched off (far away, light figure shown instead) costs nothing: its 80 bones are not walked
-    st.on = true; cont.updateMatrixWorld = function (force) { if (!st.on) { st.stale = true; return; } if (st.stale) { st.stale = false; force = true; } drive(st); return base.call(this, force); };
+    st.on = true; freeze(st, true); cont.updateMatrixWorld = function (force) { if (st.on && due(st)) { var t0 = performance.now(); drive(st); PERF.acc += performance.now() - t0; PERF.cnt++; } return base.call(this, force); };
     m.avatar = st;
     return st;
   }
@@ -3350,15 +3413,46 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   var WEAR_GLSL = [
     '#ifdef USE_MAP',
     'vec3 wc = diffuseColor.rgb; float wmx = max(wc.r, max(wc.g, wc.b)), wmn = min(wc.r, min(wc.g, wc.b)), wsat = (wmx - wmn) / max(wmx, 1e-3);',
-    'float wskin = step(wc.b, wc.g) * step(wc.g, wc.r) * smoothstep(0.12, 0.25, wsat) * (1.0 - smoothstep(0.66, 0.8, wsat)) * smoothstep(uSkinLo, uSkinLo * 1.5, wmx);',
+    'float wskin = step(wc.b, wc.g) * step(wc.g, wc.r) * smoothstep(0.12, 0.25, wsat) * (1.0 - smoothstep(0.66, 0.8, wsat)) * smoothstep(uSkinLo, uSkinLo * 1.5, wmx); nhSkin = wskin;',
     'diffuseColor.rgb = mix(wc, wc * uTone, wskin);',
     'float wn = fract(sin(dot(floor(vUv * 52.0), vec2(12.9898, 78.233))) * 43758.5453), wn2 = fract(sin(dot(floor(vUv * 11.0), vec2(39.3, 11.1))) * 1531.7);',
-    'float wsm = smoothstep(0.3, 0.95, wn2 * 0.75 + wn * 0.25);',
+    'float wsm = smoothstep(0.3, 0.95, wn2 * 0.75 + wn * 0.25); nhN = dot(wc, vec3(0.3, 0.6, 0.1));',
     'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.008, 0.006, 0.005), clamp((uWear.x * 0.85 + uWear.z * 0.6) * wsm, 0.0, 0.85));',
-    'diffuseColor.rgb *= 1.0 - 0.38 * uWear.y;',
+    'diffuseColor.rgb *= 1.0 - (0.46 - 0.2 * wskin) * uWear.y;', // wet cloth and hair go darker than wet skin
     '#endif'].join('\n');
+  // THE LOOK of a body up close. Shared by every avatar (one program), all of it a handful of instructions per pixel.
+  // Too close to the camera a body dissolves instead of showing its inside (uCut: gone below x metres, whole beyond y).
+  var CUT_GLSL = [
+    'float nhDth = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));',
+    'float nhCam = length(vViewPosition);',
+    'if (nhCam < uCut.y && nhDth >= smoothstep(uCut.x, uCut.y, nhCam)) discard;',
+    'if (uWear.w > 0.0 && nhDth < uWear.w) discard;'].join('\n');
+  // roughness follows the cloth's own pattern (dark weave rougher, pale thread and buttons a little shinier), skin is a
+  // little glossier; wet makes everything shine, oil too
+  var ROUGH_GLSL = [
+    'roughnessFactor = mix(roughnessFactor * (1.1 - 0.32 * nhN), roughnessFactor * 0.8, nhSkin);',
+    'roughnessFactor = clamp(roughnessFactor * (1.0 - 0.7 * uWear.y - 0.3 * uWear.z), 0.1, 1.0);'].join('\n');
+  // a rim of light on the edges turned away from the camera (uRim: colour and strength, set by the page from where they
+  // stand) so a face still reads in a dark corridor or under the red lamps, and a soft fill in the skin's shadows (uFill)
+  var RIM_GLSL = [
+    'vec3 nhV = normalize(vViewPosition); float nhF = 1.0 - saturate(dot(normal, nhV));',
+    'float nhRim = nhF * nhF * nhF * (0.55 + 0.45 * normal.y);',
+    'outgoingLight += uRim.rgb * (uRim.w * nhRim * (1.0 + 1.2 * uWear.y)) * (diffuseColor.rgb * 0.75 + 0.05) * (0.28 + 0.72 * nhSkin);',
+    'outgoingLight += diffuseColor.rgb * uFill * (nhSkin * (0.6 + 0.4 * nhF));'].join('\n');
+  var ENV = { uRim: { value: new T.Vector4(1, 0.92, 0.8, 0.4) }, uFill: { value: new T.Vector3(0.035, 0.028, 0.022) }, uCut: { value: new T.Vector2(0.16, 0.34) }, glint: 0.85 };
+  var SEQ = 0, FID = 0, CLIPBONES = {};
+  ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'].forEach(function (n) { CLIPBONES[n] = 1; });
+  ['Clavicle', 'UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot', 'Toe0'].forEach(function (n) { CLIPBONES['L_' + n] = CLIPBONES['R_' + n] = 1; });
+  // The page may bracket its render with frame(true) / frame(false). While a frame is open each body is posed at most once
+  // (the mirror and shadow passes used to pose everyone again), and bodies at a lower level of detail only every 2nd or 3rd frame.
+  function frame(on) { FID = on ? (FID < 0 ? -FID : FID) + 1 : -Math.abs(FID); }
+  function due(st) { if (FID <= 0) return true; if (st.fid === FID) return false; st.fid = FID; return !(st.every > 1 && st.posed && (FID + st.k) % st.every); }
+  // level of detail from the page: lod 0 = everything (face, fingers, eyes), 1 = body only; every = pose it each Nth frame
+  function lod(m, level, every, eyes) { var st = m.avatar; if (!st) return; st.lod = level; st.every = every || 1; st.eyes = !!eyes; }
+  // cross-fade with the far figure: k = 1 all here, 0 gone
+  function fade(m, k) { var st = m.avatar; if (st) st.U.uWear.value.w = k >= 1 ? 0 : 1 - k; }
   // soot, wet, oil from the page (0..1 each)
-  function wear(m, soot, wet, oil) { var st = m.avatar; if (!st) return; st.U.uWear.value.set(soot || 0, wet || 0, oil || 0, 0); }
+  function wear(m, soot, wet, oil) { var st = m.avatar; if (!st) return; var w = st.U.uWear.value; w.x = soot || 0; w.y = wet || 0; w.z = oil || 0; }
   // a cut on the face: a decal on the head bone, over the brow or the cheek, facing out of the face
   function cut(m, where, tex) {
     var st = m.avatar; if (!st || !tex) return null; var B = st.av.bones, H = B.Head, LE = B.LEye || B.Head, RE = B.REye || B.Head; if (!H) return null;
@@ -3372,24 +3466,26 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   function isIn(o, p) { for (var x = o; x; x = x.parent) if (x === p) return true; return false; }
   var wpPel = new T.Vector3(), wpPel2 = new T.Vector3(), invM = new T.Matrix4();
+  var dP = new T.Vector3(), dS = new T.Vector3(), STAMP = 0;
   function drive(st) {
-    var m = st.m, N = m.N;
-    // once per frame is enough (the scene is drawn more than once a frame: mirror, post); the page counts frames in
-    // NH_AVATAR.frame. m.animHold: the page did not move this body's rig this frame (far or off screen), keep the pose.
-    var fr = root.NH_AVATAR.frame; if (fr && st.fr === fr) return; st.fr = fr; if (m.animHold && st.driven) { st.held = (st.held || 0) + 1; return; } st.driven = true;
-    MEMO = true; STAMP++;
-    try { driveBody(st, m, N); } finally { MEMO = false; st.held = 0; }
-  }
-  function driveBody(st, m, N) {
-    // pelvis follows the driver pelvis
-    var B = st.av.bones;
-    wp(N.pelvis, wpPel).add(st.pelvisOff);
-    var par = B.Pelvis.parent; par.updateWorldMatrix(true, false); invM.copy(par.matrixWorld).invert(); B.Pelvis.position.copy(wpPel.applyMatrix4(invM));
-    for (var i = 0; i < st.pairs.length; i++) {
-      var p = st.pairs[i];
-      var dq = wq(p.d, q1).multiply(p.restD).multiply(p.restB); // desired world rotation
-      var pq = wq(p.b.parent, q2).invert(); p.b.quaternion.copy(pq.multiply(dq)); p.b.updateWorldMatrix(false, false); p.b._nhS = STAMP;
+    var m = st.m, N = m.N, B = st.av.bones, pairs = st.pairs, i, p, pp;
+    st.posed = true; STAMP++;
+    // how much of the body motion capture owns this frame; at 1 the rig's pose for those bones would only be overwritten
+    locoWeight(st); var full = !(st.w >= 1);
+    if (full) {
+      // pelvis follows the driver pelvis (the rig's joints are already up to date: they come before the avatar under the figure)
+      wpPel.setFromMatrixPosition(N.pelvis.matrixWorld).add(st.pelvisOff);
+      var par = B.Pelvis.parent; par.updateWorldMatrix(true, false); invM.copy(par.matrixWorld).invert(); B.Pelvis.position.copy(wpPel.applyMatrix4(invM));
+    } else if (st.lod > 0 && st.fingered) pairs = null; // far and walking: the fingers keep the pose they had
+    if (pairs) for (i = 0; i < pairs.length; i++) {
+      p = pairs[i]; if (!full && p.clip) continue;
+      p.d.matrixWorld.decompose(dP, q1, dS); p.wq.copy(q1).multiply(p.restD).multiply(p.restB); p.stamp = STAMP; // desired world rotation
+      pp = p.pp;
+      if (pp) { if (pp.stamp !== STAMP) { pp.d.matrixWorld.decompose(dP, q1, dS); pp.wq.copy(q1).multiply(pp.restD).multiply(pp.restB); pp.stamp = STAMP; } q2.copy(pp.wq).invert(); }
+      else wq(p.b.parent, q2).invert();
+      p.b.quaternion.copy(q2.multiply(p.wq));
     }
+    if (!full) st.fingered = true;
     loco(st);
     face(st);
   }
@@ -3418,39 +3514,43 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     for (var i = 0; i < steps.length - 1; i++) if (sp <= steps[i + 1][1]) { var k = (sp - steps[i][1]) / (steps[i + 1][1] - steps[i][1]); return [[steps[i][0], 1 - k], [steps[i + 1][0], k]]; }
     return [[steps[3][0], 1]];
   }
-  function loco(st) {
-    var C = clips(), m = st.m, L = m.loco || {}; if (!C) return;
-    var now = performance.now() / 1000, dt = Math.min(0.05 * (1 + Math.min(4, st.held || 0)), Math.max(0, now - (st.lt || now))); st.lt = now;
+  function locoWeight(st) {
+    var m = st.m, L = m.loco || {}; if (!clips()) { st.w = 0; return; }
+    var now = performance.now() / 1000, dt = Math.min(st.every > 1 ? 0.12 : 0.05, Math.max(0, now - (st.lt || now))); st.lt = now; st.dt = dt;
     var ok = L.ok && L.t && now - L.t < 0.75; // a page that stops saying 'plain movement' hands the body back to the rig
-    st.w = (st.w || 0) + ((ok ? 1 : 0) - (st.w || 0)) * Math.min(1, dt * 8); if (st.w < 0.01) return;
-    var picks = pickClips(L, st.sex).filter(function (pk) { return C[pk[0]]; }); if (!picks.length) return;
+    st.w = (st.w || 0) + ((ok ? 1 : 0) - (st.w || 0)) * Math.min(1, dt * 8); if (ok && st.w > 0.995) st.w = 1;
+  }
+  function loco(st) {
+    var C = CLIPS, m = st.m, L = m.loco || {}; if (!C) return;
+    var dt = st.dt || 0; if (st.w < 0.01) return;
+    var picks = pickClips(L, st.sex), i, pk; for (i = picks.length - 1; i >= 0; i--) if (!C[picks[i][0]]) picks.splice(i, 1); if (!picks.length) return;
     // one shared phase: moving clips advance by ground speed / stride, idles by their own clock
     var lead = C[picks[0][0]], moving = lead.speed > 0;
-    if (moving) { var cyc = picks.reduce(function (a, pk) { var c = C[pk[0]]; return a + pk[1] * c.dur * Math.max(0.6, Math.min(1.6, (L.speed || c.speed) / c.speed)); }, 0); st.ph = ((st.ph || 0) + dt / Math.max(0.2, picks.reduce(function (a, pk) { var c = C[pk[0]]; return a + pk[1] * c.dur; }, 0)) * Math.max(0.6, Math.min(1.6, (L.speed || lead.speed) / (picks.reduce(function (a, pk) { return a + pk[1] * C[pk[0]].speed; }, 0) || 1)))) % 1; }
+    if (moving) { var durs = 0, sps = 0; for (i = 0; i < picks.length; i++) { durs += picks[i][1] * C[picks[i][0]].dur; sps += picks[i][1] * C[picks[i][0]].speed; } st.ph = ((st.ph || 0) + dt / Math.max(0.2, durs) * Math.max(0.6, Math.min(1.6, (L.speed || lead.speed) / (sps || 1)))) % 1; }
     else st.iph = ((st.iph || 0) + dt / lead.dur) % 1;
-    var ph = moving ? st.ph : st.iph, B = st.av.bones, w = st.w;
-    Object.keys(lead.q).forEach(function (bn) {
-      var bone = B[bn]; if (!bone) return;
-      var acc = null;
-      picks.forEach(function (pk) { if (!sample(C[pk[0]], ph, bn, tmpA)) return; qa.fromArray(tmpA); if (!acc) { acc = qb.copy(qa); acc.wt = pk[1]; } else { acc.slerp(qa, pk[1] / (acc.wt + pk[1])); acc.wt += pk[1]; } });
-      if (acc) bone.quaternion.slerp(acc, w);
-    });
-    STAMP++; // every bone just moved: nothing remembered is still true
+    var ph = moving ? st.ph : st.iph, B = st.av.bones, w = st.w, keys = lead.keys || (lead.keys = Object.keys(lead.q));
+    for (var kI = 0; kI < keys.length; kI++) {
+      var bn = keys[kI], bone = B[bn]; if (!bone) continue;
+      var acc = null, wt = 0;
+      for (i = 0; i < picks.length; i++) { pk = picks[i]; if (!sample(C[pk[0]], ph, bn, tmpA)) continue; qa.fromArray(tmpA); if (!acc) { acc = qb.copy(qa); wt = pk[1]; } else { acc.slerp(qa, pk[1] / (wt + pk[1])); wt += pk[1]; } }
+      if (acc) { if (w >= 1) bone.quaternion.copy(acc); else bone.quaternion.slerp(acc, w); }
+    }
     // the body's bob comes from the clip's root height (the rig still places him; this only lifts or drops the hips)
-    var y = picks.reduce(function (a, pk) { return a + pk[1] * sampleY(C[pk[0]], ph); }, 0), bip = B.Pelvis.parent;
+    var y = 0, bip = B.Pelvis.parent; for (i = 0; i < picks.length; i++) y += picks[i][1] * sampleY(C[picks[i][0]], ph);
     if (st.bipY0 == null) st.bipY0 = bip.position.y; bip.position.y = st.bipY0 + (y - st.bipY0) * w;
     if (w > 0.5) B.Pelvis.position.lerp(st.pelvisRest, w);
-    STAMP++;
     // keep the head turning toward what Ezra looks at
     if (B.Head && m._lookY) { var hw = wq(B.Head, q1); q3.setFromAxisAngle(v1.set(0, 1, 0), m._lookY * 0.8 * w); var want = q3.multiply(hw), pq2 = wq(B.Head.parent, q2).invert(); B.Head.quaternion.copy(pq2.multiply(want)); }
     // worn out or hurt, it shows in the captured walk too: the chest sinks forward and the head hangs
     var tk = Math.min(1, m.tiredK || 0) * w; if (tk > 0.08 && B.Spine1) { m.fig.getWorldQuaternion(q3); v2.set(1, 0, 0).applyQuaternion(q3); bip.updateWorldMatrix(false, true); lean(B.Spine1, v2, 0.2 * tk); lean(B.Head, v2, 0.13 * tk); }
-    bip.updateWorldMatrix(false, true);
   }
-  function lean(bone, axis, ang) { if (!bone) return; var bw = wq(bone, q1); q3.setFromAxisAngle(axis, ang); var want = q3.multiply(bw), pq = wq(bone.parent, q2).invert(); bone.quaternion.copy(pq.multiply(want)); bone.updateWorldMatrix(false, true); STAMP++; }
+  function lean(bone, axis, ang) { if (!bone) return; var bw = wq(bone, q1); q3.setFromAxisAngle(axis, ang); var want = q3.multiply(bw), pq = wq(bone.parent, q2).invert(); bone.quaternion.copy(pq.multiply(want)); bone.updateWorldMatrix(false, true); }
   // the face: expression from people.js (m.exKind / last express kind), blinks, eyes and the mouth while talking
   function face(st) {
     var m = st.m, mesh = st.av.mesh, dict = mesh.morphTargetDictionary, inf = mesh.morphTargetInfluences, f = m.face || {};
+    // further off nobody can read a face: it rests, once, and costs nothing after
+    if (st.lod > 0) { if (!st.faceOff) { st.faceOff = true; for (var z = 0; z < inf.length; z++) inf[z] = 0; if (st.glint) st.glint.visible = false; } return; }
+    st.faceOff = false;
     var want = FACE[m._exKind] || FACE.calm, cur = st.face.cur, k;
     for (k in dict) { var w = want[k] || 0; cur[k] = (cur[k] || 0) + (w - (cur[k] || 0)) * 0.15; inf[dict[k]] = cur[k]; }
     var shut = m.blink != null && m.blink < 0.13; if (dict.BlinkL != null) { inf[dict.BlinkL] = shut ? 1 : Math.max(inf[dict.BlinkL], m.tiredK ? m.tiredK * 0.35 : 0); inf[dict.BlinkR] = inf[dict.BlinkL]; }
@@ -3458,10 +3558,72 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // eyes follow the rig's eye direction
     var B = st.av.bones, ey = (m._eyeY || 0) + (m._sac ? m._sac.x : 0), ex = m._sac ? m._sac.y : 0;
     [B.LEye, B.REye].forEach(function (e) { if (!e) return; if (!e.userData.q0) e.userData.q0 = e.quaternion.clone(); e.quaternion.copy(e.userData.q0); e.rotateY(ey * 0.8); e.rotateX(ex * 0.6); });
+    // a point of light in each eye, so they are alive (one small mesh on the head; hidden in a blink)
+    if (st.eyes && !st.glint && st.eyeF && ENV.glint > 0) st.glint = glint(st);
+    if (st.glint) { st.glint.visible = st.eyes && !shut && ENV.glint > 0.02; st.glint.material.opacity = ENV.glint; }
+  }
+  var GLINT_TEX = null, GLINT_MAT = null;
+  function glint(st) {
+    var F = st.eyeF, H = st.av.bones.Head, r = F.d * 0.195, sz = r * 0.17, // the eye bone sits well behind the cornea: 1.75 r forward clears it on every body
+       pos = [], uv = [], ix = [];
+    if (!GLINT_TEX) { var c = document.createElement('canvas'); c.width = c.height = 32; var x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); GLINT_TEX = new T.CanvasTexture(c);
+      GLINT_MAT = new T.MeshBasicMaterial({ map: GLINT_TEX, transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false }); }
+    [F.L, F.R].forEach(function (e, k) {
+      var c = e.clone().addScaledVector(F.fwd, r * 1.75).addScaledVector(F.up, r * 0.16).addScaledVector(F.right, r * 0.24), b = k * 4;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (q) { var v = c.clone().addScaledVector(F.right, q[0] * sz).addScaledVector(F.up, q[1] * sz); pos.push(v.x, v.y, v.z); uv.push(q[0] * 0.5 + 0.5, q[1] * 0.5 + 0.5); });
+      ix.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    });
+    var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
+    var mt = GLINT_MAT.clone(); mt.side = T.DoubleSide; var me = new T.Mesh(g, mt); me.renderOrder = 3; me.matrixAutoUpdate = false; H.add(me); return me;
+  }
+  // The colours of a body, read once off its textures (legs, torso, skin, hair): the page's far figures wear them, so a
+  // person keeps their colours when they drop to the simple figure. Null until the images have loaded. A is NH_AVATARS[id].
+  function swatchBase(A) {
+    if (!A || !A.meta) return null; if (A._sw !== undefined) return A._sw;
+    if (!A._shared) { try { build(A); } catch (e) { A._sw = null; return null; } }
+    var C = A._shared, M = A.meta, mats = C.mats, imgs = [], k;
+    for (k = 0; k < mats.length; k++) { var mp = mats[k].map; if (!mp || !mp.userData.ready) return null; }
+    try {
+      var S = 48; for (k = 0; k < mats.length; k++) { var cv = document.createElement('canvas'); cv.width = cv.height = S; var cx = cv.getContext('2d'); cx.drawImage(mats[k].map.image, 0, 0, S, S); imgs.push(cx.getImageData(0, 0, S, S).data); }
+      var g = C.g, pos = g.attributes.position, uv = g.attributes.uv, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ix = g.index.array, sum = { legs: [0, 0, 0, 0], torso: [0, 0, 0, 0], skin: [0, 0, 0, 0], hair: [0, 0, 0, 0] };
+      // the eyes in the head bone's own frame, from the bind pose (the model stands y-up)
+      var bi2 = {}; M.bones.forEach(function (b, i) { bi2[b.name] = i; });
+      var toHead = null, mid = new T.Vector3(), up = new T.Vector3(0, 1, 0), fwd = new T.Vector3(), eD = 1;
+      if (bi2.Head != null && bi2.LEye != null && bi2.REye != null) {
+        var hInv = new T.Matrix4().fromArray(M.inv[bi2.Head]), eL = new T.Vector3().setFromMatrixPosition(new T.Matrix4().fromArray(M.inv[bi2.LEye]).invert()).applyMatrix4(hInv), eR = new T.Vector3().setFromMatrixPosition(new T.Matrix4().fromArray(M.inv[bi2.REye]).invert()).applyMatrix4(hInv);
+        up.transformDirection(hInv); var rt = eR.clone().sub(eL).normalize(); mid.copy(eL).add(eR).multiplyScalar(0.5); fwd.copy(mid); fwd.addScaledVector(up, -fwd.dot(up)).addScaledVector(rt, -fwd.dot(rt)).normalize(); eD = eL.distanceTo(eR) || 1;
+        toHead = hInv.multiply(new T.Matrix4().fromArray(M.meshWorld));
+      }
+      var v = new T.Vector3(), col = new T.Color();
+      g.groups.forEach(function (gr) {
+        var nm = M.mats[gr.materialIndex] || '', head = /head/.test(nm); if (/opacity/.test(nm)) return; var px = imgs[gr.materialIndex];
+        for (var i = gr.start; i < gr.start + gr.count; i += 2) {
+          var vi = ix[i], bi = si.getX(vi), bw = sw.getX(vi); if (sw.getY(vi) > bw) { bi = si.getY(vi); bw = sw.getY(vi); }
+          var bn = (M.bones[bi] || {}).name || '', part = null;
+          if (/Thigh|Calf/.test(bn)) part = 'legs'; else if (/Spine|Clavicle|UpperArm|Pelvis/.test(bn)) part = 'torso';
+          else if (head && toHead && !/Neck/.test(bn)) { v.fromBufferAttribute(pos, vi).applyMatrix4(toHead).sub(mid); var yy = v.dot(up) / eD, zz = v.dot(fwd) / eD; if (yy > 1.05) part = 'hair'; else if (yy > -1.3 && yy < 0.5 && zz > -0.1) part = 'skin'; }
+          if (!part) continue;
+          var tx = Math.min(S - 1, Math.max(0, Math.floor(uv.getX(vi) * S))), ty = Math.min(S - 1, Math.max(0, Math.floor((1 - uv.getY(vi)) * S))), o = (ty * S + tx) * 4;
+          col.setRGB(px[o] / 255, px[o + 1] / 255, px[o + 2] / 255).convertSRGBToLinear(); var a = sum[part]; a[0] += col.r; a[1] += col.g; a[2] += col.b; a[3]++;
+        }
+      });
+      var mk = function (a, fb) { return a[3] > 4 ? new T.Color(a[0] / a[3], a[1] / a[3], a[2] / a[3]) : fb; };
+      var torso = mk(sum.torso, new T.Color(0.2, 0.2, 0.22)), skin = mk(sum.skin, new T.Color(0.5, 0.33, 0.25));
+      A._sw = { legs: mk(sum.legs, torso.clone().multiplyScalar(0.6)), torso: torso, skin: skin, hair: mk(sum.hair, new T.Color(0.05, 0.04, 0.03)) };
+    } catch (e) { A._sw = null; }
+    return A._sw;
   }
   // swap between the realistic body and the light procedural one (for people far from the camera)
-  function setOn(m, on) { var st = m.avatar; if (!st || st.on === on) return; st.on = on; st.cont.visible = on; m.fig.traverse(function (o) { if (o.userData.nhHidden) o.visible = !on; }); }
-  root.NH_AVATAR = { attach: attach, build: build, setOn: setOn, wear: wear, cut: cut, frame: 0 };
+  function setOn(m, on) { var st = m.avatar; if (!st || st.on === on) return; st.on = on; st.cont.visible = on; m.fig.traverse(function (o) { if (o.userData.nhHidden) o.visible = !on; }); freeze(st, on); }
+  // while the realistic body is showing, the hidden pieces of the built figure stop recomputing their matrices every frame
+  // (dozens a person); the joints that drive the avatar are not touched
+  function freeze(st, on) {
+    var m = st.m, keep = []; if (m.N) Object.keys(m.N).forEach(function (k) { keep.push(m.N[k]); });
+    m.fig.traverse(function (o) { if (!o.userData.nhHidden || o.children.length || keep.indexOf(o) >= 0) return; o.matrixAutoUpdate = !on; if (!on) o.matrixWorldNeedsUpdate = true; });
+  }
+  // cost counters: call NH_AVATAR.perf.roll() once a frame; ms/n are the last frame's time in drive() and how many bodies it posed
+  var PERF = { acc: 0, cnt: 0, ms: 0, n: 0, roll: function () { PERF.ms = PERF.acc; PERF.n = PERF.cnt; PERF.acc = 0; PERF.cnt = 0; } };
+  root.NH_AVATAR = { perf: PERF, attach: attach, build: build, setOn: setOn, wear: wear, cut: cut, env: ENV, frame: frame, lod: lod, fade: fade, swatchBase: swatchBase, quality: root.NH_AVATAR && root.NH_AVATAR.quality };
 })(typeof window !== 'undefined' ? window : this);
 
 </script>
@@ -4283,9 +4445,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       'vec4 sfW = mix(mix(' + v4(KINDS.paint[0]) + ', ' + v4(KINDS.wood[0]) + ', sfWd), ' + v4(KINDS.steel[0]) + ', sfSt), sfK = mix(mix(' + v4(KINDS.paint[1]) + ', ' + v4(KINDS.wood[1]) + ', sfWd), ' + v4(KINDS.steel[1]) + ', sfSt);';
     function patch(sh, ud) {
       sh.uniforms.uSurfT = { value: S.tex }; sh.uniforms.uSurfInv = S.inv; sh.uniforms.uSurfW = ud.W; sh.uniforms.uSurfK = ud.K; if (ud.F) { sh.uniforms.uSurfAO = S.aoU; sh.uniforms.uSurfF = ud.F; }
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uSurfInv; varying vec2 vSurfU; varying vec4 vSurfH;\n#ifdef SURF_FLOOR\nuniform float uSurfF; varying vec2 vSurfF;\n#endif')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uSurfInv; varying vec2 vSurfU; varying vec4 vSurfH;\n#ifdef SURF_BAKED\nattribute vec3 surfB;\n#endif\n#ifdef SURF_FLOOR\nuniform float uSurfF; varying vec2 vSurfF;\n#endif')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 sfP = position; vec3 sfN = normal;\n#ifdef USE_INSTANCING\nsfP = (instanceMatrix * vec4(sfP, 1.0)).xyz; sfN = mat3(instanceMatrix) * sfN;\n#endif\n' +
-          'sfN = abs(sfN); vec3 sfQ = sfP * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); float sfUp = step(max(sfN.x, sfN.z), sfN.y);\nvSurfU = sfUp > 0.5 ? sfQ.xz : (sfN.x > sfN.z ? sfQ.zy : sfQ.xy);\nvec3 sfS = (uSurfInv * (modelMatrix * vec4(sfP, 1.0))).xyz; float sfy = sfS.y; ' + CHAIN + '\nvSurfH = vec4(sfh, sfc - sfh, step(sfr, 0.5), 1.0 - sfUp);\n' +
+          'sfN = abs(sfN); vec3 sfQ = sfP * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); float sfUp = step(max(sfN.x, sfN.z), sfN.y);\nvSurfU = sfUp > 0.5 ? sfQ.xz : (sfN.x > sfN.z ? sfQ.zy : sfQ.xy);\n#ifdef SURF_BAKED\nsfUp = surfB.z; vSurfU = surfB.xy; sfQ.xz = surfB.xy;\n#endif\nvec3 sfS = (uSurfInv * (modelMatrix * vec4(sfP, 1.0))).xyz; float sfy = sfS.y; ' + CHAIN + '\nvSurfH = vec4(sfh, sfc - sfh, step(sfr, 0.5), 1.0 - sfUp);\n' +
           '#ifdef SURF_FLOOR\nvSurfF = vec2(sfS.x / 92.0, (sfr * ' + ARH + '.0 + clamp(sfS.z / 20.0, 0.006, 0.994) * ' + ARH + '.0) / 512.0);\n#ifdef USE_UV\nvUv = sfQ.xz * uSurfF;\n#endif\n#endif');
       if (S.bare) return; // timing switch (SURF.setBare): keep the vertex side, leave the stock pixel shader
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uSurfT; uniform vec4 uSurfW; uniform vec4 uSurfK; varying vec2 vSurfU; varying vec4 vSurfH;\n#ifdef SURF_FLOOR\nuniform sampler2D uSurfAO; varying vec2 vSurfF;\n#endif')
@@ -4309,7 +4471,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (o.gloss != null) ud.K.value.z = o.gloss; if (o.scale) ud.K.value.x = o.scale;
       m.defines = m.defines || {}; if (auto) m.defines.SURF_AUTO = ''; if (o.floor) { ud.F = { value: 1 / o.floor }; m.defines.SURF_FLOOR = ''; S.ao(); } if (S.hi) m.defines.SURF_HI = '';
       Object.defineProperty(m.userData, 'surf', { value: ud, enumerable: false, writable: true }); // not enumerable: a clone() must not inherit a half-made patch
-      var base = m.onBeforeCompile, baseKey = m.customProgramCacheKey;
+      var base = m.onBeforeCompile, baseKey = m.customProgramCacheKey; ud.base = base; ud.baseKey = baseKey;
       m.onBeforeCompile = function (sh, r) { if (base !== S.proto) base.call(m, sh, r); patch(sh, ud); };
       m.customProgramCacheKey = function () { return baseKey.call(m) + (S.bare ? '|bare' + S.bare : '|surf'); };
       if (!renderer.capabilities.isWebGL2) m.extensions = Object.assign(m.extensions || {}, { derivatives: true });
@@ -7970,16 +8132,146 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function crowdAttach() {
     if (!window.NH_CROWD_DATA || !G || !window.NH_AVATAR) return; window.NH_AVATARS = window.NH_AVATARS || {};
     Object.keys(NH_CROWD_DATA).forEach(function (k) { if (!NH_AVATARS[k]) NH_AVATARS[k] = NH_CROWD_DATA[k]; });
-    crowdQueue(); // one body at a time, nearest first (FRAME COST 5a)
+    // a body is put on a person the first time they come near enough to need it (chLod); here each is only told which one is theirs
+    G.ents.forEach(function (e) { var b = CROWD_MAP[e.id]; if (!b || e.m.avatar || !NH_AVATARS[b] || !e.m.N) return; e._avBase = b; });
+    Object.keys(NH_CROWD_DATA).forEach(function (k, i) { setTimeout(function () { try { NH_AVATAR.swatchBase(NH_AVATARS[k]); } catch (err) {} }, 300 + i * 90); });
   }
   window.NH_CROWD_READY = function () { crowdAttach(); };
   // near: realistic; far: light. Fewer of them on the lower graphics tiers.
   function crowdLod() {
+    if (CH) return; // the level of detail now runs every frame in chLod (CHARACTERS section below)
     if (!G || !window.NH_AVATAR) return; var E = G.ezra, R = [7, 11, 16, 24][NH_GFX.tier] || 11, n = 0, cap = [6, 10, 16, 30][NH_GFX.tier] || 10;
     G.ents.map(function (e) { return [e, e.deck === E.deck ? Math.hypot(e.x - E.x, e.z - E.z) : 99]; }).sort(function (a, b) { return a[1] - b[1]; }).forEach(function (pr) {
       var e = pr[0]; if (!e.m.avatar || e.family) return; var want = pr[1] < (e.m.avatar.on ? R + 2 : R) && n < cap && alive(e); if (want) n++; NH_AVATAR.setOn(e.m, want); });
   }
 
+
+  // ================= CHARACTERS: level of detail, far figures, cost (window.__chars) =================
+  // Every frame each person on Ezra's deck is given one of four levels, nearest first, within a budget set by the tier:
+  //   0 full   the realistic body, posed every frame, with its face, fingers and eyes (the family, followers, anyone in
+  //            trouble and whoever you are looking at are always here)
+  //   1 mid    the same body, posed every 2nd or 3rd frame, face at rest
+  //   2 far    a small built figure in their colours; all of them are one draw call (NH_PEOPLE.farCrowd), nothing is posed
+  //   3 off    out of the camera's view or beyond the far range: not drawn, not posed
+  // A body and its far figure cross-fade through a screen-door dissolve over a third of a second, so the switch does not
+  // pop. People on other decks, and anyone hidden, are skipped by the scene's matrix pass as well (chRoot).
+  var CH = { frame: 0, syncMs: 0, scale: 1, n: [0, 0, 0, 0], proc: 0, list: [], list2: [], far: null, rendering: false, bg: 0, danger: null, dg: null, dgT: 0, cut: false, attT: 0, fr: new THREE.Frustum(), pm: new THREE.Matrix4(), sph: new THREE.Sphere(new THREE.Vector3(), 1.4), v: new THREE.Vector3(), rim: [1, 0.92, 0.8, 0.4], fill: [0.035, 0.028, 0.022] };
+  //                 Low Med High Ultra
+  var CH_FULL_N = [3, 4, 8, 12], CH_FULL_R = [5, 6.5, 9, 12], CH_MID_N = [6, 8, 12, 20], CH_MID_R = [12, 15, 20, 28], CH_FAR_R = [36, 44, 64, 92], CH_NEAR_R = [4.5, 5.5, 7, 9], CH_EVERY = [3, 2, 2, 2];
+  var CH_BAND_R = [16, 20, 34, 60], CH_BAND_C = [0xC68E64, 0x8D5A3B].map(function (sk, k) { return { legs: new THREE.Color(0x15181F), torso: new THREE.Color(0x15181F), skin: new THREE.Color(sk), hair: new THREE.Color(k ? 0x111111 : 0x5A3D22) }; });
+  NH_AVATAR.quality = function () { return NH_GFX.tier; }; // textures are sized for the tier the bodies are built on
+  function chRoot(m) { m._chRoot = true; var base = m.root.updateMatrixWorld; m.root.updateMatrixWorld = function (force) { if (CH.rendering && (!this.visible || (this.parent && !this.parent.visible))) return; base.call(this, force); }; }
+  function chH(e, m) {
+    if (m._chH) return m._chH; var h = 1.36 * (m.fig.scale.y || 1); if (!m.N || !m.N.headTop || m.rd || e.gettingUp) return h;
+    m.N.headTop.updateWorldMatrix(true, false); CH.v.setFromMatrixPosition(m.N.headTop.matrixWorld); m.root.worldToLocal(CH.v); if (CH.v.y > 0.6 && CH.v.y < 2.4) h = CH.v.y; return m._chH = h;
+  }
+  // the far figure's colours: read off the realistic body's textures once they have loaded, the roster's until then
+  function chCol(e, m) {
+    if (m._chC && m._chC.done) return m._chC;
+    var A = m.avatar ? m.avatar.A : (e._avBase && window.NH_AVATARS ? NH_AVATARS[e._avBase] : null), sw = A ? NH_AVATAR.swatchBase(A) : null;
+    if (!m._chC) m._chC = { legs: new THREE.Color(e.pants != null ? e.pants : 0x2B2620), torso: new THREE.Color(e.cloth != null ? e.cloth : 0x555555), skin: new THREE.Color(e.skin != null ? e.skin : 0xC68E64), hair: new THREE.Color(e.hair != null ? e.hair : 0x221A14), done: !A };
+    if (sw) { m._chC.legs = sw.legs; m._chC.torso = sw.torso; m._chC.hair = sw.hair; if (e.skin == null || e.family) m._chC.skin = sw.skin; m._chC.done = true; }
+    return m._chC;
+  }
+  // put the realistic body on someone mid-game: the avatar is fitted to the rig's REST pose, so for the fitting the rig is
+  // stood at rest, off the ship (no list, no facing), and then given its pose and place back
+  function chAttach(e, m) {
+    var N = m.N, sv = [], k, par = m.root.parent, rp = m.root.position.clone(), rq = m.root.quaternion.clone(), fp = m.fig.position.clone(), fq = m.fig.quaternion.clone();
+    for (k in N) sv.push([N[k], N[k].position.clone(), N[k].quaternion.clone()]);
+    if (m.rest) for (k in m.rest) if (N[k]) { N[k].position.copy(m.rest[k]); N[k].quaternion.identity(); }
+    if (par) par.remove(m.root); m.root.position.set(0, 0, 0); m.root.quaternion.identity(); m.fig.position.set(0, 0, 0); m.fig.quaternion.identity(); m.root.updateMatrixWorld(true);
+    try { m._skin = e.skin; NH_AVATAR.attach(m, NH_AVATARS[e._avBase]); } catch (err) { e._avBase = null; }
+    sv.forEach(function (r) { r[0].position.copy(r[1]); r[0].quaternion.copy(r[2]); }); m.root.position.copy(rp); m.root.quaternion.copy(rq); m.fig.position.copy(fp); m.fig.quaternion.copy(fq); if (par) par.add(m.root);
+  }
+  function chLod(dt) {
+    var E = G.ezra, tier = Math.max(0, Math.min(3, NH_GFX.tier | 0)), D = DECKS[E.deck], list = CH.list, i, e, m; list.length = 0;
+    var fullN = Math.max(2, Math.round(CH_FULL_N[tier] * CH.scale)), midN = Math.round(CH_MID_N[tier] * CH.scale), fullR = CH_FULL_R[tier], midR = CH_MID_R[tier], farR = CH_FAR_R[tier];
+    // a blast leaves soot on everyone near it
+    CH.danger = null; if (CH.dgT > 0) { CH.dgT -= dt; CH.danger = CH.dg; } else for (i = 0; i < BLAST_FIRES.length; i++) if (BLAST_FIRES[i].dk === E.deck) { CH.danger = { dk: E.deck, x: BLAST_FIRES[i].x, z: BLAST_FIRES[i].z, r: 9 }; break; }
+    if ((G.bombsGone || 0) !== CH.bg) { CH.bg = G.bombsGone || 0; BOMBS.forEach(function (b) { if (!b.gone || b._chS) return; b._chS = true; if (b.dk === E.deck) { CH.dg = { dk: b.dk, x: b.x, z: b.z, r: 18 }; CH.dgT = 6; } G.ents.concat([E]).forEach(function (p) { if (p.deck !== b.dk) return; var bd = Math.hypot(p.x - b.x, p.z - b.z); if (bd < 11) p.soot = Math.min(1, (p.soot || 0) + 0.8 * (1 - bd / 11)); }); }); }
+    CH.pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); CH.fr.setFromProjectionMatrix(CH.pm); CH.attT -= dt;
+    var n = CH.n; n[0] = n[1] = n[2] = n[3] = 0; CH.proc = 0; CH.list2.length = 0;
+    for (i = 0; i < G.ents.length; i++) {
+      e = G.ents[i]; m = e.m; if (!m._chRoot) chRoot(m); m._far = false;
+      if (e.deck !== E.deck) {
+        // seen through a stairwell or the atrium from another deck: always the far figure (they used to be posed in full)
+        m._skip = false; var Od = DECKS[e.deck]; if (!Od || !Od.group.visible || e.state === 'escaped' || e.state === 'hiding' || e.state === 'lost' || e.family || m.rd || e.gettingUp || e.carried || G.followers.indexOf(e) >= 0) continue;
+        CH.sph.center.set(e.x, 0.8, e.z); Od.group.localToWorld(CH.sph.center); var see = Math.hypot(e.x - E.x, e.z - E.z) < farR && CH.fr.intersectsSphere(CH.sph);
+        m._skip = true; m._far = see; m._lod = see ? 2 : 3; m._lodK = 0; n[see ? 2 : 3]++; if (see) CH.list2.push(e); continue;
+      }
+      if (e.state === 'escaped' || e.state === 'hiding') { m._skip = false; continue; }
+      e._chD = Math.hypot(e.x - E.x, e.z - E.z);
+      e._chMust = !!(e.family || e === focus || e.plea || m.rd || e.gettingUp || e.carried || e.carrying || e.state === 'lost' || e.state === 'pinned' || e.state === 'trapped' || G.followers.indexOf(e) >= 0);
+      e._chK = e._chMust ? e._chD - 1000 : e._chD * (m._lod != null && m._lod <= 1 ? 0.88 : 1) * (e.talkT > 0 || e.act || e.state === 'frozen' ? 0.7 : 1); // whoever has a body keeps it a little longer; whoever is speaking or stumbling goes up the queue
+      list.push(e);
+    }
+    list.sort(function (a, b) { return a._chK - b._chK; });
+    var nf = 0, nm = 0;
+    for (i = 0; i < list.length; i++) {
+      e = list[i]; m = e.m; var d = e._chD, cur = m._lod, lv, must = e._chMust;
+      if (!m.avatar && e._avBase && CH.attT <= 0 && (must || d < midR) && window.NH_AVATARS && NH_AVATARS[e._avBase]) { CH.attT = 0.05; chAttach(e, m); }
+      var hasAv = !!m.avatar;
+      if (must) lv = d > midR ? 1 : 0;
+      else if (d < fullR * (cur === 0 ? 1.15 : 1) && nf < fullN) lv = 0;
+      else if ((hasAv || !e._avBase) && d < (hasAv ? midR : midR * 0.6) * (cur != null && cur <= 1 ? 1.1 : 1) && nm < midN) lv = 1; // no realistic body to wear (still loading, or none): the built figure, but only close by
+      else if (hasAv && d < CH_NEAR_R[tier]) lv = 1; // over budget but right beside you: still a body, never a far figure at arm's length
+      else lv = d < farR ? 2 : 3;
+      if (lv === 0) nf++; else if (lv === 1) nm++;
+      CH.sph.center.set(e.x, 0.8 + (e.sy || 0), e.z); D.group.localToWorld(CH.sph.center);
+      var inView = d < 3.5 || CH.fr.intersectsSphere(CH.sph), shown = (inView || must) && lv < 3;
+      var tgt = lv <= 1 ? 1 : 0, K = m._lodK == null ? tgt : m._lodK;
+      if (!inView || !hasAv || cur == null || cur === 3) K = tgt; else K += Math.max(-dt / 0.3, Math.min(dt / 0.3, tgt - K));
+      m._lodK = K; m._lod = shown ? lv : 3;
+      m._skip = !must && (!shown || (lv >= 2 && K <= 0));
+      m._far = shown && inView && K < 1;
+      if (hasAv) { if (!m._skip) { NH_AVATAR.setOn(m, true); NH_AVATAR.lod(m, lv === 0 ? 0 : 1, lv === 0 ? 1 : CH_EVERY[tier], lv === 0 && (e.family || d < 4)); } NH_AVATAR.fade(m, K); m.avatar.av.mesh.visible = inView; m.avatar.av.mesh.castShadow = lv === 0 || tier >= 3; }
+      else if (lv <= 1 && shown) CH.proc++;
+      n[!shown || (lv >= 2 && !inView) ? 3 : lv]++;
+    }
+  }
+  // someone far off or out of sight: where they are, which way they face and how wet they are, and nothing else
+  function chSkip(e, m, dt, t) {
+    var sy = e.sy || 0, d = depthAt(e.deck, e.x, t, e.z) - sy / VIS, swimming = d > limitOf(e) * 0.95, sp = Math.hypot(e.vx, e.vz);
+    m.root.position.set(e.x, swimming ? d * VIS - 0.8 + sy : sy, e.z); m.root.visible = false;
+    if (sp > 0.1) { NH_PEOPLE.turn(m, Math.atan2(e.vx, e.vz), dt); e.phase += dt * sp * 3.4 * (m.gait ? m.gait.rate : 1) * (e.vary ? e.vary.rate : 1); }
+    if (e.talkT > 0) e.talkT -= dt; if (e.griefT > 0) e.griefT -= dt;
+    if (e.act) { e.act.t += dt; if (e.act.kind === 'wall' && e.act.t > e.act.hitT) e.act.hit = true; if (e.act.t >= e.act.dur) e.act = null; } // a stumble still runs its course unseen
+    var lvl = swimming ? 1 : Math.min(1, d / (e.child ? 0.7 : 1.1)); m.wetK = Math.max(lvl > (m.wetK || 0) ? lvl : 0, (m.wetK || 0) - dt * 0.004);
+    e.exKind = e.state === 'panic' || swimming || d > 0.6 ? 'fear' : (e.state === 'idle' && d < 0.05 ? 'calm' : 'worried');
+    if (m.ring) m.ring.material.opacity = 0;
+    return true;
+  }
+  function chGlance(e, m) { var g = CH.danger, dd = Math.hypot(g.x - e.x, g.z - e.z); if (dd < g.r && dd > 0.8) NH_PEOPLE.look(m, g.x, g.z, 1); }
+  function chFar() {
+    var E = G.ezra, D = DECKS[E.deck], F = CH.far || (CH.far = NH_PEOPLE.farCrowd(96)), list = CH.list; if (F.mesh.parent !== D.group) D.group.add(F.mesh);
+    var i, e, m, sp; F.begin(); for (i = 0; i < list.length; i++) { e = list[i]; m = e.m; if (!m._far) continue; sp = Math.hypot(e.vx, e.vz); F.add(e.x, m.root.position.y, e.z, m.fig.rotation.y, chH(e, m), chCol(e, m), e.phase, Math.min(0.62, sp * 0.4), 1 - m._lodK); }
+    list = CH.list2; for (i = 0; i < list.length; i++) { e = list[i]; m = e.m; if (!m._far) continue; CH.v.set(e.x, m.root.position.y, e.z); DECKS[e.deck].group.localToWorld(CH.v); D.group.worldToLocal(CH.v); sp = Math.hypot(e.vx, e.vz); F.add(CH.v.x, CH.v.y, CH.v.z, m.fig.rotation.y, chH(e, m), chCol(e, m), e.phase, Math.min(0.62, sp * 0.4), 1); }
+    // the two musicians on the boat deck (about 80 meshes each): far figures too once Ezra is well away from them
+    if (E.deck === 'A') { var tier = Math.max(0, Math.min(3, NH_GFX.tier | 0)); BAND.forEach(function (b, k) { var bm = b.m, bd = Math.hypot(b.x - E.x, b.z - E.z); if (!bm._chRoot) chRoot(bm); b._chFar = bm.root.visible && bd > CH_BAND_R[tier] * (b._chFar ? 0.9 : 1); if (b._chFar) F.add(b.x, bm.root.position.y, b.z, bm.fig.rotation.y, chH(b, bm), CH_BAND_C[k % 2], 0, 0, 1); }); }
+    F.mesh.visible = F.end() > 0;
+  }
+  // just before and after the frame is drawn
+  function chPre() {
+    CH.rendering = true; NH_AVATAR.frame(true);
+    var cut = !!(G.cine || G.climb || G.cap);
+    BAND.forEach(function (b) { b._chV = null; if (b._chFar && !cut && G.ezra.deck === 'A' && b.m.root.visible) { b._chV = true; b.m.root.visible = false; } });
+    if (cut) { if (CH.far) CH.far.mesh.visible = false; if (!CH.cut) G.ents.forEach(function (e) { var m = e.m; if (m.avatar) { NH_AVATAR.fade(m, 1); NH_AVATAR.lod(m, 0, 1, true); m.avatar.av.mesh.visible = true; } m._lodK = null; m._lod = null; m._skip = false; m._far = false; }); }
+    CH.cut = cut;
+    // the light on their edges follows where they stand: warm in the lit decks, red under the emergency lamps, cold on the open deck, green-blue under water
+    var E = G.ezra, D = DECKS[E.deck], out = !!D.powerOut, sub = depthAt(E.deck, E.x, G.t, E.z) - (E.sy || 0) / VIS > 1.5, lo = NH_GFX.tier <= 0 ? 0.75 : 1;
+    var tr = sub ? [0.4, 0.85, 0.95, 0.7] : out ? [1, 0.3, 0.2, 0.6] : E.deck === 'A' ? [0.6, 0.75, 1, 0.6] : [1, 0.92, 0.8, 0.4], tf = sub ? [0.012, 0.035, 0.04] : out ? [0.04, 0.012, 0.009] : E.deck === 'A' ? [0.02, 0.028, 0.045] : [0.035, 0.028, 0.022];
+    for (var i = 0; i < 4; i++) { CH.rim[i] += (tr[i] - CH.rim[i]) * 0.06; if (i < 3) CH.fill[i] += (tf[i] - CH.fill[i]) * 0.06; }
+    NH_AVATAR.env.uRim.value.set(CH.rim[0], CH.rim[1], CH.rim[2], CH.rim[3] * lo); NH_AVATAR.env.uFill.value.set(CH.fill[0] * lo, CH.fill[1] * lo, CH.fill[2] * lo); NH_AVATAR.env.glint = out ? 0.5 : 0.85;
+  }
+  function chPost() { CH.rendering = false; NH_AVATAR.frame(false); BAND.forEach(function (b) { if (b._chV) b.m.root.visible = true; }); }
+  // for tests and for the frame-time governor: counts per level, the cost of posing, and a budget knob (1 = the tier's own)
+  window.__chars = {
+    stats: function () { var at = 0; if (G) G.ents.forEach(function (e) { if (e.m.avatar) at++; }); return { tier: NH_GFX.tier, onDeck: CH.list.length, otherDecks: CH.list2.length, lod: { full: CH.n[0], mid: CH.n[1], far: CH.n[2], off: CH.n[3] }, built: CH.proc, bodies: at, farTris: CH.far ? CH.far.tris : 0, budget: CH.scale, syncMs: CH.syncMs, driveMs: NH_AVATAR.perf ? NH_AVATAR.perf.ms : 0, drives: NH_AVATAR.perf ? NH_AVATAR.perf.n : 0 }; },
+    budget: function (k) { if (k != null) CH.scale = Math.max(0.3, Math.min(1.5, +k)); return CH.scale; },
+    objects: function () { return CH.far ? [CH.far.mesh] : []; },
+    of: function (id) { var e = G && G.byId[id]; return e ? { lod: e.m._lod, k: e.m._lodK, skip: !!e.m._skip, far: !!e.m._far, body: !!e.m.avatar, on: !!(e.m.avatar && e.m.avatar.on), visible: e.m.root.visible } : null; }
+  };
+  // ================= end CHARACTERS =================
 
   // ---- what else a blast can do: start a fire, or blow a hole through a wall into the next room
   var BLAST_FIRES = [], WALL_HOLES = [];
@@ -8984,6 +9276,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (e.gettingUp) { m.root.position.set(e.x, 0, e.z); if (!NH_RIG.gbGetUpStep(m, dt, G.t)) { e.gettingUp = false; e.fallT = 0; } return; }
       if (m.rd) { NH_RIG.ragdollStep(m, dt); if (e.state === 'lost' && m.rd.t > 25) { m.rd.on = false; } if (e.fallT <= 0 && e.state !== 'lost') getUp(e); return; }
       if (e.state === 'lost') { if (m.N && !e.limp && m.root.visible && e.deck === E.deck) { e.limp = true; NH_RIG.ragdollStart(m, new THREE.Vector3(0, -0.2, 0), 0, { floor: 0, walls: DECKS[e.deck].coll, water: function (x) { return depthAt(e.deck, x, G.t) * VIS + 0.1; } }); return; } m.root.position.y -= dt * 0.4; m.root.visible = m.root.position.y > -1.2; return; }
+      if (!isE && m._skip && chSkip(e, m, dt, t)) return; // far off or out of sight: no posing at all (CHARACTERS section)
       // phones: people far down the corridor aren't drawn or animated (each body is dozens of draw calls)
       if (!isE && NH_GFX.tier <= 1 && !e.family && G.followers.indexOf(e) < 0 && !e.plea && dist(e, E) > (NH_GFX.tier === 0 ? 15 : 21)) { m.root.visible = false; return; }
       m.root.visible = true;
@@ -9022,6 +9315,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       NH_PEOPLE.smooth(m, dt, sp > 1.5 ? 22 : 12); ezBody(e, m, isE, sp, swimming, d, t, dt); NH_ANIM.end(m);
       if (m.wetK > 0.4 && !swimming && d < 0.4 && dist(e, E) < 8 && Math.random() < dt * 9 * m.wetK) dripFrom(e);
       if (dist(e, E) < 7 && !swimming) { if (isE) { if (focus) NH_PEOPLE.look(m, focus.x, focus.z, 0.8); } else if (e.state !== 'panic') NH_PEOPLE.look(m, E.x, E.z, e.state === 'follow' || e === focus ? 1 : 0.5); }
+      if (!isE && CH.danger && e.deck === CH.danger.dk && !swimming && e.state !== 'panic') chGlance(e, m); // heads turn to a blast or a fire near them
       NH_PEOPLE.cry(m, e.griefT > 0 || e.plea || (e.child && (e.state === 'wander' || e.state === 'panic')) || (isE && G.ezraCry > 0), t, dt);
       NH_PEOPLE.wet(m, swimming ? 1 : Math.min(1, d / (e.child ? 0.7 : 1.1)), dt);
       if (sp < 0.4 && !swimming && d < 0.3 && m.wetK > 0.3) NH_PEOPLE.shiver(m, m.wetK, t);
@@ -9040,8 +9334,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         m.ring.material.color.set(col); m.ring.material.opacity = e === focus ? 1 : (e.state === 'idle' && !e.family ? 0.25 : 0.7);
       }
     }
+    var chT0 = performance.now(); chLod(dt);
     sync(E, true); var dtAll = dt; G.ents.forEach(function (e) { if (e.deck === E.deck || e.state === 'lost' || (DECKS[e.deck] && DECKS[e.deck].group.visible)) { dt = animLod(e, dtAll); if (dt > 0) sync(e, false); } }); dt = dtAll;
-    bmSync(sync); PF('sync.people');
+    bmSync(sync);
+    chFar(); CH.syncMs = performance.now() - chT0; CH.frame++; if (NH_AVATAR.perf) NH_AVATAR.perf.roll(); PF('sync.people');
     if (E.deck === 'A') bandAnim(t, dt);
     sheenTick(E.deck, t);
     WATER_T.value = t * 3; DECKS[E.deck].water.rotation.x = -pivot.rotation.x; var D = DECKS[E.deck], wp = D.water.geometry.attributes.position; dressTick(E.deck, t, dt); stormTick(E.deck, t, dt); powerTick(E.deck, t); torchTick();
@@ -10019,7 +10315,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function bakeSig(m) {
     if (!m || !m.isMaterial || m.__nb || m.transparent || m.opacity < 1 || m.alphaTest > 0 || !m.visible || m.aoMap || m.lightMap || m.displacementMap || m.wireframe || m.clippingPlanes) return null;
     if (!(m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshPhongMaterial) || m.isMeshPhysicalMaterial) return null;
-    var s = [m.type, m.side, m.flatShading ? 1 : 0, m.fog ? 1 : 0, m.toneMapped ? 1 : 0, m.depthTest ? 1 : 0, m.depthWrite ? 1 : 0, m.blending, m.dithering ? 1 : 0, m.colorWrite ? 1 : 0, m.polygonOffset ? m.polygonOffsetFactor + '/' + m.polygonOffsetUnits : 0, bakeFnId(m.onBeforeCompile), bakeFnId(m.customProgramCacheKey)];
+    var s = [m.type, m.side, m.flatShading ? 1 : 0, m.fog ? 1 : 0, m.toneMapped ? 1 : 0, m.depthTest ? 1 : 0, m.depthWrite ? 1 : 0, m.blending, m.dithering ? 1 : 0, m.colorWrite ? 1 : 0, m.polygonOffset ? m.polygonOffsetFactor + '/' + m.polygonOffsetUnits : 0, bakeSurfId(m) || bakeFnId(m.onBeforeCompile), bakeSurfId(m) ? 0 : bakeFnId(m.customProgramCacheKey)];
     if (m.emissive) s.push(m.emissive.getHex(), m.emissiveIntensity);
     if (m.isMeshStandardMaterial) s.push(m.metalness, m.roughness, m.envMapIntensity, m.normalScale ? m.normalScale.x + '/' + m.normalScale.y : 0, m.bumpScale);
     if (m.isMeshPhongMaterial) s.push(m.specular.getHex(), m.shininess);
@@ -10029,10 +10325,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     return s.join('|');
   }
   // the one shared material for a look: the source material's clone, white, tinted per vertex
+  // a worn material (SURF.m) has its own closure per material: the ones with the same treatment can share a batch
+  function bakeSurfId(m) { var u = m.userData && m.userData.surf; if (!u || !u.W) return 0; return 'surf:' + u.kind + ':' + u.K.value.toArray().join(',') + ':' + (u.F ? u.F.value : '') + ':' + bakeFnId(u.base) + ':' + bakeFnId(u.baseKey); }
   function bakeMat(sig, m) {
     if (BAKE.matC[sig]) return BAKE.matC[sig];
     var b = m.clone(); b.color.set(0xFFFFFF); b.vertexColors = true; b.onBeforeCompile = m.onBeforeCompile; if (m.hasOwnProperty('customProgramCacheKey')) b.customProgramCacheKey = m.customProgramCacheKey;
     if (m.map) { var t = m.map.clone(); t.offset.set(0, 0); t.repeat.set(1, 1); t.rotation = 0; t.center.set(0, 0); t.needsUpdate = true; b.map = t; } // each floor's own tiling is written into its UVs instead
+    if (bakeSurfId(m)) { b.defines = Object.assign({}, m.defines, { SURF_BAKED: '' }); b.userData.bakeSurf = true; }
     b.name = 'bake'; b.userData.bakeHasUv = !!(m.map || BAKE_MAPS.some(function (k) { return k !== 'envMap' && m[k]; }));
     return BAKE.matC[sig] = b;
   }
@@ -10100,19 +10399,21 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function bakeBuild(b) {
     b.dirty = false; b.parts = b.parts.filter(function (p) { return p.u.live; }); BAKE.n.rebuilt++;
     if (!b.parts.length) { if (b.mesh) { b.mesh.geometry.dispose(); b.band.g.remove(b.mesh); b.mesh = null; } return; }
-    var geo = bakeGeo(b.parts, b.mat.userData.bakeHasUv);
+    var geo = bakeGeo(b.parts, b.mat.userData.bakeHasUv, b.mat.userData.bakeSurf);
     if (b.mesh) { b.mesh.geometry.dispose(); b.mesh.geometry = geo; }
     else { var m = b.mesh = new THREE.Mesh(geo, b.mat); m.name = 'bake'; m.castShadow = b.cast; m.receiveShadow = b.recv; m.matrixAutoUpdate = false; m.matrixWorldNeedsUpdate = true; b.band.g.add(m); }
   }
-  function bakeGeo(parts, uv) {
+  function bakeGeo(parts, uv, surf) {
     var nv = 0, ni = 0; parts.forEach(function (p) { var g = p.m.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; });
-    var P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), U = uv ? new Float32Array(nv * 2) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), vo = 0, io = 0;
+    var P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), U = uv ? new Float32Array(nv * 2) : null, SB = surf ? new Float32Array(nv * 3) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), vo = 0, io = 0;
     parts.forEach(function (p) {
       var g = p.m.geometry, a = g.attributes, src = a.position.array, sn = a.normal.array, n = a.position.count, e = p.rel.elements, mt = p.m.material, col = mt.color, sc = mt.vertexColors && a.color ? a.color : null, i, x, y, z, l;
       bakeN.getNormalMatrix(p.rel); var ne = bakeN.elements, flip = p.rel.determinant() < 0;
+      var sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]);
       var tm = null, map = mt.map; if (uv && map) { if (map.matrixAutoUpdate) map.updateMatrix(); tm = map.matrix.elements; }
       for (i = 0; i < n; i++) {
         x = src[i * 3]; y = src[i * 3 + 1]; z = src[i * 3 + 2]; var o3 = (vo + i) * 3;
+        if (SB) { var ax = Math.abs(sn[i * 3]), ay = Math.abs(sn[i * 3 + 1]), az = Math.abs(sn[i * 3 + 2]), up = ay >= Math.max(ax, az); SB[o3] = up ? x * sx : (ax > az ? z * sz : x * sx); SB[o3 + 1] = up ? z * sz : y * sy; SB[o3 + 2] = up ? 1 : 0; } // the worn look is laid by each piece's own shape (SURF_BAKED)
         P[o3] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[o3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[o3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
         x = sn[i * 3]; y = sn[i * 3 + 1]; z = sn[i * 3 + 2]; var nx = ne[0] * x + ne[3] * y + ne[6] * z, ny = ne[1] * x + ne[4] * y + ne[7] * z, nz = ne[2] * x + ne[5] * y + ne[8] * z; l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
         N[o3] = nx / l; N[o3 + 1] = ny / l; N[o3 + 2] = nz / l;
@@ -10123,7 +10424,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       else { for (i = 0; i < n; i += 3) { I[io + i] = vo + i; I[io + i + 1] = vo + i + (flip ? 2 : 1); I[io + i + 2] = vo + i + (flip ? 1 : 2); } io += n; }
       vo += n;
     });
-    var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); if (U) geo.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+    var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); if (U) geo.setAttribute('uv', new THREE.BufferAttribute(U, 2)); if (SB) geo.setAttribute('surfB', new THREE.BufferAttribute(SB, 3));
     geo.setIndex(new THREE.BufferAttribute(I, 1)); geo.computeBoundingSphere(); return geo;
   }
   // a group that moves as one piece (litter that slides, a chandelier that falls): its own opaque meshes become one mesh
@@ -10136,7 +10437,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       var key = sig + '|' + (c.castShadow ? 1 : 0) + (c.receiveShadow ? 1 : 0); (by[key] = by[key] || []).push({ m: c, rel: c.matrix.clone(), sig: sig });
     });
     Object.keys(by).forEach(function (k) {
-      var ps = by[k]; if (ps.length < 2) return; var bm = bakeMat(ps[0].sig, ps[0].m.material), m = new THREE.Mesh(bakeGeo(ps, bm.userData.bakeHasUv), bm);
+      var ps = by[k]; if (ps.length < 2) return; var bm = bakeMat(ps[0].sig, ps[0].m.material), m = new THREE.Mesh(bakeGeo(ps, bm.userData.bakeHasUv, bm.userData.bakeSurf), bm);
       m.name = 'bake'; m.castShadow = ps[0].m.castShadow; m.receiveShadow = ps[0].m.receiveShadow; out.push(m); ps.forEach(function (p) { src.push(p.m); });
     });
     if (!out.length) return; bakeSet(g, '__rig', { src: src, out: out, on: false }); BAKE.rigid.push(g); bakeRigidSet(g, true);
@@ -10663,7 +10964,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var blurPx = Math.max((G.lurch || 0) * 1.6, (G.shake || 0) > 0.6 ? 1.0 : 0) * MOTION(); var bk = Math.round(blurPx * 4); if (bk !== G.bk) { G.bk = bk; G.fk = -1; }
     if (window.__dbgCam && G && G.ezra) dbgCam(); else if (dbgOn) { dbgOn = false; camera.near = 0.05; camera.updateProjectionMatrix(); }
     bakeTick();
-    PF('misc'); warmTick(now); if (window.NH_AVATAR) NH_AVATAR.frame = COST.frame; /* realistic bodies follow their rigs once, at draw time */ postFrame(); PF('postFrame'); NH_POST.render(renderer, scene, camera); PF('render');
+    PF('misc'); warmTick(now); postFrame(); PF('postFrame'); chPre(); NH_POST.render(renderer, scene, camera); chPost(); PF('render');
     requestAnimationFrame(frame);
   }
   $('tutSkip').addEventListener('click', function () { location.href = 'opening.html'; });

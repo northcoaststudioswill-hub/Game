@@ -723,5 +723,52 @@
     if (m.torso) { var b = Math.sin(t * (2.2 + 2.6 * k)); m.torso.scale.x *= 1 + b * 0.02 * k; m.torso.scale.z *= 1 + b * 0.03 * k; }
   }
   function shiver(m, k, t) { if (k < 0.3) return; m.fig.rotation.z += Math.sin(t * 38 + m.breath) * 0.012 * k; m.torso.rotation.x += Math.sin(t * 31) * 0.01 * k; if (m.armL) { m.armL.rotation.z -= 0.15 * k; m.armR.rotation.z += 0.15 * k; m.elbowL.rotation.x = Math.min(m.elbowL.rotation.x, -1.3 * k); m.elbowR.rotation.x = Math.min(m.elbowR.rotation.x, -1.3 * k); } }
-  root.NH_PEOPLE = { wear: wear, cut: cut, tired: tired, tint: tint, support: support, cough: cough, look: look, cry: cry, snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN, setStyle: setStyle, STYLES: STYLES, BUILDS: BUILDS, style: function () { return STYLE_NAME; } };
+  // ================= THE FAR FIGURE =================
+  // Everyone too far off to read as a person is one small built figure (about 300 triangles), and all of them together
+  // are ONE draw call: an instanced mesh whose instances carry their own colours (legs, torso, skin, hair), a walk phase
+  // (the legs and arms swing in the vertex shader) and a dissolve (the same screen-door pattern the realistic bodies use,
+  // inverted, so the two cross-fade without sorting). farCrowd(cap) -> { mesh, begin(), add(...), end() }.
+  function farCrowd(cap) {
+    cap = cap || 96; var P = [], NR = [], PT = [], SW = [], mx = new T.Matrix4(), v = new T.Vector3(), nm = new T.Matrix3();
+    function put(geo, x, y, z, sx, sy, sz, part, side, piv) {
+      var g = geo.index ? geo.toNonIndexed() : geo; mx.compose(new T.Vector3(x, y, z), new T.Quaternion(), new T.Vector3(sx, sy, sz)); nm.getNormalMatrix(mx);
+      var p = g.attributes.position, n = g.attributes.normal;
+      for (var i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(mx); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); NR.push(v.x, v.y, v.z); PT.push(part); SW.push(side, piv); }
+      geo.dispose(); if (g !== geo) g.dispose();
+    }
+    // a figure one unit tall, feet at 0
+    var leg = function () { return new T.CylinderGeometry(0.056, 0.036, 0.48, 6, 1); }, arm = function () { return new T.CylinderGeometry(0.038, 0.027, 0.34, 5, 1); };
+    put(leg(), -0.062, 0.24, 0, 1, 1, 1, 0, 1, 0.48); put(leg(), 0.062, 0.24, 0, 1, 1, 1, 0, -1, 0.48);
+    put(new T.BoxGeometry(0.11, 0.035, 0.16), -0.062, 0.018, 0.03, 1, 1, 1, 0, 1, 0.48); put(new T.BoxGeometry(0.11, 0.035, 0.16), 0.062, 0.018, 0.03, 1, 1, 1, 0, -1, 0.48);
+    put(new T.CylinderGeometry(0.128, 0.105, 0.36, 8, 1), 0, 0.655, 0, 1, 1, 0.62, 1, 0, 0);
+    put(new T.SphereGeometry(0.05, 5, 3), -0.15, 0.805, 0, 1, 1, 1, 1, 0, 0); put(new T.SphereGeometry(0.05, 5, 3), 0.15, 0.805, 0, 1, 1, 1, 1, 0, 0);
+    put(arm(), -0.172, 0.645, 0, 1, 1, 1, 1, -1, 0.815); put(arm(), 0.172, 0.645, 0, 1, 1, 1, 1, 1, 0.815);
+    put(new T.SphereGeometry(0.031, 4, 3), -0.172, 0.455, 0.005, 1, 1.25, 1, 2, -1, 0.815); put(new T.SphereGeometry(0.031, 4, 3), 0.172, 0.455, 0.005, 1, 1.25, 1, 2, 1, 0.815);
+    put(new T.CylinderGeometry(0.034, 0.042, 0.06, 5, 1), 0, 0.855, 0, 1, 1, 1, 2, 0, 0);
+    put(new T.SphereGeometry(0.072, 7, 5), 0, 0.925, 0.004, 0.9, 1.1, 1, 2, 0, 0);
+    put(new T.SphereGeometry(0.078, 7, 4, 0, Math.PI * 2, 0, Math.PI * 0.52), 0, 0.93, -0.01, 0.94, 1.1, 1.04, 3, 0, 0);
+    var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(NR, 3)); geo.setAttribute('aPart', new T.Float32BufferAttribute(PT, 1)); geo.setAttribute('aSw', new T.Float32BufferAttribute(SW, 2));
+    var cols = [0, 1, 2, 3].map(function (k) { var a = new T.InstancedBufferAttribute(new Float32Array(cap * 3), 3); a.setUsage(T.DynamicDrawUsage); geo.setAttribute('aC' + k, a); return a; });
+    var anim = new T.InstancedBufferAttribute(new Float32Array(cap * 3), 3); anim.setUsage(T.DynamicDrawUsage); geo.setAttribute('aAnim', anim);
+    var mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0 }); // the same lighting model as the realistic bodies, so the two match in the same light
+    mat.onBeforeCompile = function (sh) {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart; attribute vec2 aSw; attribute vec3 aC0; attribute vec3 aC1; attribute vec3 aC2; attribute vec3 aC3; attribute vec3 aAnim; varying vec3 vNhC; varying float vNhF;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvNhC = aPart < 0.5 ? aC0 : (aPart < 1.5 ? aC1 : (aPart < 2.5 ? aC2 : aC3)); vNhF = aAnim.z;\nfloat nhA = sin(aAnim.x) * aAnim.y * aSw.x, nhCs = cos(nhA), nhSn = sin(nhA); vec3 nhP = transformed - vec3(0.0, aSw.y, 0.0);\ntransformed = vec3(nhP.x, nhP.y * nhCs - nhP.z * nhSn, nhP.y * nhSn + nhP.z * nhCs) + vec3(0.0, aSw.y, 0.0);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNhC; varying float vNhF;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vNhC;\nif (vNhF < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= vNhF) discard;');
+    };
+    mat.customProgramCacheKey = function () { return 'nhfar'; };
+    var mesh = new T.InstancedMesh(geo, mat, cap); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false; mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    var n = 0, pos = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+    return { mesh: mesh, cap: cap, tris: P.length / 9,
+      begin: function () { n = 0; },
+      // x, y, z in the mesh's parent space; ry facing; h height; c = { legs, torso, skin, hair } (THREE.Color); phase/amp of the walk; k 0..1 how much is showing
+      add: function (x, y, z, ry, h, c, phase, amp, k) {
+        if (n >= cap) return; pos.set(x, y, z); q.setFromAxisAngle(up, ry); sc.set(h, h, h); mx.compose(pos, q, sc); mesh.setMatrixAt(n, mx);
+        cols[0].setXYZ(n, c.legs.r, c.legs.g, c.legs.b); cols[1].setXYZ(n, c.torso.r, c.torso.g, c.torso.b); cols[2].setXYZ(n, c.skin.r, c.skin.g, c.skin.b); cols[3].setXYZ(n, c.hair.r, c.hair.g, c.hair.b);
+        anim.setXYZ(n, phase || 0, amp || 0, k == null ? 1 : k); n++;
+      },
+      end: function () { mesh.count = n; if (n) { mesh.instanceMatrix.needsUpdate = true; cols.forEach(function (a) { a.needsUpdate = true; }); anim.needsUpdate = true; } return n; } };
+  }
+  root.NH_PEOPLE = { farCrowd: farCrowd, wear: wear, cut: cut, tired: tired, tint: tint, support: support, cough: cough, look: look, cry: cry, snap: snap, smooth: smooth, turn: turn, wet: wet, shiver: shiver, clothTick: clothTick, habit: habit, emote: emote, reach: reach, hug: hug, gesture: gesture, GAITS: GAITS, make: make, express: express, bend: bend, fromRoster: fromRoster, SKIN: SKIN, setStyle: setStyle, STYLES: STYLES, BUILDS: BUILDS, style: function () { return STYLE_NAME; } };
 })(typeof window !== 'undefined' ? window : this);
