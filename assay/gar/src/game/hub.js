@@ -17,7 +17,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { buildCharacter, buildCharacterAsync } from '../char/builder.js';
 import { join } from '../char/crowd.js';
 import { RING_CAST } from '../char/before.js';
-import { posesFor } from './recall.js';
+import { posesFor, hipsUp } from './recall.js';
 import { CLERK } from '../char/defs.js';
 import { faceFor } from '../char/expression.js';
 import { Animator } from '../anim/animator.js';
@@ -456,6 +456,7 @@ export function buildHub(renderer, opts = {}) {
     L: { p: [0.215, -0.55, 0.03], aim: n([-0.08, -1, 0.16]), up: n([-1, 0, 0.1]), pole: [0.5, 0, -0.9] },
     gripR: 0.32, gripL: 0.36,
     fR: { p: [-0.095, 0.086, 0.03], yaw: -5 }, fL: { p: [0.105, 0.086, -0.02], yaw: 11 } };
+  DESK.hips[1] = hipsUp(c, DESK) - 0.004; WALK.hips[1] = hipsUp(c, WALK);   // his own legs say how high he stands
   const lookAt = new THREE.Vector3();
   const ARM0 = { R: [...WALK.R.p], L: [...WALK.L.p] }; let swingPh = 0, swingA = 0;
   const swing = (spd, dt) => {
@@ -631,6 +632,9 @@ export function buildHub(renderer, opts = {}) {
     const P = posesFor(pc); OWN[who]?.(P); PROPS[who]?.(pc);
     P.clerk = P.clerk || { ...P.clasp, spine: [1, 0, 0], head: [-1, 0, 0] }; P.bow = { ...P.clerk, neck: [16, 0, 0], head: [18, 0, 0] };
     P.palm = P.palm || { ...P.stand, spine: [4, 0, 0], R: h([-0.16, -0.08, 0.42], [0, 0.2, 1], [0, 1, -0.2], [-0.7, -0.5, 0]), gripR: 0.02 };
+    // everybody on planted feet stands to the height of their own legs; a hand that is on something stays where it was
+    for (const k in P) { const q = P[k]; if (!q?.fR || !q.fL || q.fR.p[1] !== 0.086 || q.fL.p[1] !== 0.086 || q.hips[1] < -0.03) continue; const y = hipsUp(pc, q), d = y - q.hips[1]; q.hips = [q.hips[0], y, q.hips[2] || 0];
+      if (/^(lay|trim|lower|ear2)$/.test(k)) for (const sd of 'RL') q[sd] = { ...q[sd], p: [q[sd].p[0], q[sd].p[1] - d, q[sd].p[2]] }; }
     q = { who, c: pc, an: pa, P, on: false, dir: {}, dirT: 0, eye: new THREE.Vector3(), biz: 3 + Math.random() * 4 }; people.push(q); byWho.set(who, q); return q;
   }
   const setPose = (q, pose) => { const free = pose === 'kneel', P = (free ? q.P.kneel1 || q.P.bowed1 : q.P[pose]) || q.P.stand; if (q.on && q.an.held) { q.an.prev = q.an.held; q.an.fade = 0; q.an.fadeDur = 0.45; }   /* down to a knee, and up from it, not a cut */

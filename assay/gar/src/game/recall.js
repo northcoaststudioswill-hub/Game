@@ -46,7 +46,16 @@ const palmOf = function (c, s) { const J = c.J, a = V(J['fM0' + s]).sub(V(J['han
 // Everyone stood the same way: the same straight arms, the weight on both feet, mirror-true. A crowd of that reads as
 // mannequins. Each person gets their own stand from their name: the weight on one leg and the hip dropped to it, the
 // elbows a little bent and not alike, and some of them a wrist held in front or a thumb at the belt (OURS)
-function ownStand(st, id, keepFeet = false) {
+// how high the hips ride over planted feet: up until the straighter leg is only just unlocked. Set by eye they sat 2 cm
+// low, and 2 cm at the hip is thirty degrees at the knee: a whole square of people half crouched
+export function hipsUp(c, st) {
+  const J = c.J, roll = (st.hipRot?.[2] || 0) * Math.PI / 180, yaw = (st.hipRot?.[1] || 0) * Math.PI / 180; let up = 9;
+  for (const q of 'RL') { const t = J['thigh' + q], k = J['shin' + q], a = J['foot' + q], f = st['f' + q].p, Lg = (Math.hypot(t[0] - k[0], t[1] - k[1], t[2] - k[2]) + Math.hypot(k[0] - a[0], k[1] - a[1], k[2] - a[2])) * 0.9978, y = t[1] - J.pelvis[1];
+    const hx = st.hips[0] + (t[0] * Math.cos(roll) - y * Math.sin(roll)) * Math.cos(yaw), hz = (st.hips[2] || 0) + t[2] - t[0] * Math.sin(yaw), hy = J.pelvis[1] + t[0] * Math.sin(roll) + y * Math.cos(roll), dx = hx - f[0], dz = hz - f[2];
+    up = Math.min(up, f[1] + Math.sqrt(Math.max(0, Lg * Lg - dx * dx - dz * dz)) - hy); }
+  return Math.max(-0.05, Math.min(0.03, up));
+}
+export function ownStand(st, id, keepFeet = false, c = null) {
   let h = 2166136261; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   const r = (k) => (((h >>> (k * 5)) & 1023) / 1023);
   const s = r(0) < 0.5 ? 1 : -1, w = 0.6 + r(1) * 0.4, kind = /^kael/.test(id) ? 0 : Math.floor(r(2) * 4);
@@ -54,6 +63,7 @@ function ownStand(st, id, keepFeet = false) {
   // the free leg: out a little and forward, turned out more
   const free = s > 0 ? 'fL' : 'fR', fx = s > 0 ? 1 : -1;
   if (!keepFeet) o[free] = { ...st[free], p: [fx * (0.13 + r(5) * 0.03), st[free].p[1], 0.05 + r(6) * 0.05], yaw: fx * (12 + r(7) * 6) };
+  if (c) o.hips[1] = hipsUp(c, o);
   const loose = (side, k) => { const sx = side === 'R' ? -1 : 1; return hand([sx * (0.19 + r(k) * 0.02), -0.52 - r(k + 1) * 0.05, 0.05 + r(k + 2) * 0.06], [-sx * 0.08, -1, 0.2 + r(k) * 0.15], [-sx, 0, 0], [sx * 0.4, 0, -0.9]); };
   o.R = loose('R', 8); o.L = loose('L', 11); o.gripR = 0.3 + r(14) * 0.2; o.gripL = 0.3 + r(15) * 0.2;
   if (kind === 1) {   // one wrist held in front, low
@@ -72,6 +82,7 @@ export function posesFor(c) {
   const feet = { fR: { p: [-0.1, 0.086, 0], yaw: -7 }, fL: { p: [0.1, 0.086, 0.02], yaw: 7 } };
   const arms = { R: hand([-0.2, -0.56, 0.03], [0.05, -1, 0.12], [1, 0, 0], [-0.4, 0, -0.9]), L: hand([0.2, -0.56, 0.03], [-0.05, -1, 0.12], [-1, 0, 0], [0.4, 0, -0.9]), gripR: 0.35, gripL: 0.35 };
   const stand = { hips: [0, -0.01, 0], hipRot: [0, 0, 0], spine: [2, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], ...arms, ...feet };
+  stand.hips[1] = hipsUp(c, stand);
   const knees = { fR: { p: [-0.13, 0.247 * u, -0.42 * u], yaw: -6, pitch: 62, knee: [0, -1, 2] }, fL: { p: [0.13, 0.247 * u, -0.44 * u], yaw: 6, pitch: 62, knee: [0, -1, 2] } };   // toes on the floor, not in it
   const P = {
     stand,
@@ -109,7 +120,7 @@ export function posesFor(c) {
       R: hand(us([-0.05, -0.3, 0.13]), [0.9, -0.3, 0.1], [0, 0, -1], [-0.8, 0, -0.6]), L: hand(us([0.06, -0.26, 0.15]), [-0.9, -0.2, 0.1], [0, 0, -1], [0.8, 0, -0.6]), gripR: 0.55, gripL: 0.5,
       fR: { p: [-0.1, 0.1, 0.4], yaw: -14, pitch: -64, knee: [-0.3, 4, 0] }, fL: { p: [0.12, 0.12, 0.38], yaw: 16, pitch: -62, knee: [0.3, 4, 0] } },
     // at the anvil (the forge, OURS): Brand's hammer raised and come down, the right hand; the left on his knee
-    hammerUp: { ...stand, hips: [0, -0.03, 0], spine: [16, -8, 0], neck: [4, 0, 0], head: [14, 0, 0], R: blade([-0.26, 0.08, 0.1], [0, 0.55, -0.85], [0, 0.85, 0.5], [-0.9, -0.3, -0.2]), gripR: 1,
+    hammerUp: { ...stand, hips: [0, stand.hips[1] - 0.012, 0], spine: [16, -8, 0], neck: [4, 0, 0], head: [14, 0, 0], R: blade([-0.26, 0.08, 0.1], [0, 0.55, -0.85], [0, 0.85, 0.5], [-0.9, -0.3, -0.2]), gripR: 1,
       L: hand([0.18, -0.48, 0.2], [0, -1, 0.3], [-1, 0, 0], [0.6, -0.2, -0.5]), gripL: 0.6 },
     hammerDown: { ...stand, hips: [0, -0.05, 0], spine: [22, -6, 0], neck: [4, 0, 0], head: [16, 0, 0], R: blade([-0.12, -0.5, 0.46], [0.1, -0.15, 1], [0, -1, -0.1], [-0.8, -0.3, -0.3]), gripR: 1,
       L: hand([0.18, -0.5, 0.2], [0, -1, 0.3], [-1, 0, 0], [0.6, -0.2, -0.5]), gripL: 0.6 },
@@ -291,7 +302,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     if (keyName === 'brand') baton(c);
     dress(c, keyName);
     c.expr?.ready([c.def.rest || 'mask']);
-    const P = posesFor(c); P.stand2 = ownStand(P.stand, id + '#', true); P.stand = ownStand(P.stand, id); Object.assign(P, handsFor(c, P.stand));
+    const P = posesFor(c); P.stand2 = ownStand(P.stand, id + '#', true, c); P.stand = ownStand(P.stand, id, false, c); Object.assign(P, handsFor(c, P.stand));
     // shoulders carried lower than the fighters' (OURS): people who work, at rest
     { const d = /^(celestine|vale|warden)/.test(keyName) ? 1 : keyName === 'tavi' ? 2 : 4; for (const k in P) if (P[k]?.spine) P[k] = { ...P[k], clavR: [0, 0, d], clavL: [0, 0, -d] }; }
     an.guard = P.stand; an.pose = P.stand;
@@ -301,7 +312,7 @@ export function makeRecall(renderer, ui, opts = {}) {
   // what they carry (OURS, all small and shared where they can be): the brass washer, in his palm and then on her finger; her brush;
   // Vale's ledger; the Warden's sheet and stub of pencil; the wet cloth on Tavi's forehead; the bare lamp Ilse holds up
   const brass = new THREE.MeshStandardMaterial({ color: '#d8a048', metalness: 0.85, roughness: 0.26, emissive: '#8a4a10', emissiveIntensity: 0.35 });
-  const washer = (r) => { const m = new THREE.Mesh(washerGeo(r * 1.36, r * 0.66, r * 0.3), brass); m.castShadow = true; return m; };
+  const washer = (r, bore = 0.66) => { const m = new THREE.Mesh(washerGeo(r * 1.36, r * bore, r * 0.3), brass); m.castShadow = true; return m; };
   // where something falling along `dir` would come to rest on them, standing as they were built; flakes laid there
   function drop(c, from, dir, n) {
     const ray = new THREE.Raycaster(), d = V(dir), ms = [], out = []; c.root.updateMatrixWorld(true);
@@ -348,14 +359,14 @@ export function makeRecall(renderer, ui, opts = {}) {
     const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o }), box = (w, h, d, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w * u, h * u, d * u), m); b.castShadow = true; return b; };
     const Jd = (a, b, k) => [0, 1, 2].map(i => (J[b][i] - J[a][i]) * k), out = (sd, k) => { const n = palmOf(c, sd); return n.multiplyScalar(k * u); };
     if (key === 'seren') {
-      const w = washer(0.0128 * u), d = V(Jd('fR0R', 'fR1R', 1)).normalize(); w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d);
-      put('ring', 'fR0R', w, Jd('fR0R', 'fR1R', 0.5));
+      const w = washer(0.0082 * u, 0.86), d = V(Jd('fR0R', 'fR1R', 1)).normalize(); w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d);
+      put('ring', 'fR0R', w, Jd('fR0R', 'fR1R', 0.66));   // on the finger, snug (it is 6 mm through the middle there), clear of the web
       // the brush: held like a pencil, the tip still wet with yellow
       const b = new THREE.Group(), st = new THREE.Mesh(new THREE.CylinderGeometry(0.004 * u, 0.005 * u, 0.2 * u, 6), std('#6a4a2c')), tip = new THREE.Mesh(new THREE.ConeGeometry(0.009 * u, 0.034 * u, 7), std('#f2c040', { emissive: '#6a4400' }));
       tip.position.y = 0.115 * u; b.add(st, tip); b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V(Jd('handR', 'fM0R', 1)).normalize());
       put('brush', 'handR', b, V(Jd('handR', 'fM0R', 1.15)).add(out('R', 0.03)).toArray());
     }
-    if (key === 'kael') { const w = washer(0.0135 * u); w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), out('R', 1).normalize()); put('washer', 'handR', w, V(Jd('handR', 'fM0R', 0.78)).add(out('R', 0.033)).toArray());
+    if (key === 'kael') { const w = washer(0.0112 * u); w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), out('R', 1).normalize()); put('washer', 'handR', w, V(Jd('handR', 'fM0R', 0.78)).add(out('R', 0.033)).toArray());
       // the ash (canon: "It lands in your hair. On your hands."): flakes laid where they would come to rest, on what is really there
       const on = (n, from, dir, tilt) => { const hit = drop(c, from, dir, n, tilt); return hit; };
       const S0 = c.def.height / 1.86, H = J.head, top = on(46, () => [H[0] + (Math.random() - 0.5) * 0.19 * S0, H[1] + 0.4, H[2] + (Math.random() - 0.5) * 0.2 * S0], [0, -1, 0]);

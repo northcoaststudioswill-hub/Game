@@ -152,6 +152,7 @@ export class Animator {
     const cadence = m.cadence ?? 1;
     const out = { ...pose };
     const hipsOff = pose.hips || [0, 0, 0];
+    const rest = this.pin.R.step || this.pin.L.step ? 0 : 1 - Math.min(1, this.speed / 0.4);
     let need = 0;
     for (const sd of ['R', 'L']) {
       const F = pose['f' + sd]; if (!F) continue;
@@ -196,7 +197,8 @@ export class Animator {
       out['f' + sd] = { ...F, p: P, yaw: (F.yaw || 0) + wrap(f.syaw - wyaw) / D2R * pw, pitch: (F.pitch || 0) + tip * pw };
       // how far the hips must sink for this leg to reach
       const fl = Math.hypot(lx - (this.hip[sd][0] + hipsOff[0]), lz - hipsOff[2]);
-      const reach = Math.sqrt(Math.max(0.01, (this.leg * 0.975) ** 2 - fl * fl));
+      // on the move a leg keeps a knee in hand (at 97.5% of its length: 25 degrees); a body that has come to rest may stand up on it
+      const reach = Math.sqrt(Math.max(0.01, (this.leg * (0.975 + 0.0225 * rest)) ** 2 - fl * fl));
       const tall = this.hip[sd][1] + hipsOff[1] - this.ankle - lift;
       need = Math.max(need, tall - reach);
     }

@@ -202,7 +202,7 @@ export function buildSquare() {
   const doorLit = [glow('#ffb468', 0.85), glow('#f0c890', 0.7), glow('#e0904a', 0.6)];
   for (let t = 0; t < 4; t++) {
     const y = 4.4 + t * 4.2, r = 14.6;
-    const ledge = mesh(new THREE.RingGeometry(r - 1.5, r, 64), ironM, 0, y, 0); ledge.rotation.x = -Math.PI / 2; ledge.material.side = THREE.DoubleSide; g.add(ledge);
+    const ledge = mesh(new THREE.RingGeometry(r - 1.5, r, 64), ironM, 0, y, 0); ledge.rotation.x = -Math.PI / 2; ledge.material.side = THREE.DoubleSide; ledge.castShadow = false; g.add(ledge);   /* a scene's light reaches only the corner of one, and threw that corner over the floor as a black shard */
     const rail = mesh(new THREE.TorusGeometry(r - 1.5, 0.03, 4, 96), ironM, 0, y + 0.95, 0, false); rail.rotation.x = Math.PI / 2; g.add(rail);
     for (let i = 0; i < 44; i++) {
       const a = i / 44 * Math.PI * 2; if (rnd() < 0.35) continue;
@@ -589,7 +589,7 @@ export function buildPumpRoom() {
     const h = halo('#ffe8c0', 0.5, 0.5); h.position.set(x, 1.99, z); gild.add(h);
     const L = new THREE.SpotLight('#ffe8c8', 9, 6, 0.8, 0.6, 1.4); L.position.set(x, 1.98, z); L.target.position.set(x * 0.4, 0.8, z); gild.add(L, L.target); lampLights.push(L);
   });
-  lampLights[1].castShadow = true; lampLights[1].shadow.mapSize.set(1024, 1024); lampLights[1].shadow.bias = -0.0004;
+  lampLights[1].castShadow = true; lampLights[1].shadow.mapSize.set(1024, 1024); lampLights[1].shadow.bias = -0.0004; lampLights[1].shadow.normalBias = 0.02;
   // the tray, and the spool of gold wire on it; the drip of gold in oil on its stand
   const tray = new THREE.Group(); tray.position.set(1.15, 0, -1.25); gild.add(tray);
   tray.add(box(0.6, 0.04, 0.42, plate, 0, 0.86, 0)); tray.add(cyl(0.02, 0.02, 0.84, iron, 0, 0.42, 0, 6)); tray.add(cyl(0.2, 0.22, 0.04, iron, 0, 0.02, 0, 12));
@@ -618,7 +618,7 @@ export function buildPumpRoom() {
   rack.add(box(1.2, 0.06, 0.2, wood, 0, 1.4, 0)); rack.add(box(1.2, 0.06, 0.2, wood, 0, 0.5, 0));
   for (let i = 0; i < 4; i++) { const b = cyl(0.025, 0.02, 0.62, wood, -0.42 + i * 0.28, 1.0, 0.05, 8); rack.add(b); }
   const barrel = cyl(0.3, 0.32, 0.8, wood, 3.4, 0.4, -2.6, 16); pit.add(barrel); pit.add(cyl(0.31, 0.31, 0.04, iron, 3.4, 0.6, -2.6, 16)); pit.add(cyl(0.29, 0.29, 0.02, std('#1a2830', { roughness: 0.1, metalness: 0.4 }), 3.4, 0.79, -2.6, 16));
-  const pitLamp = new THREE.SpotLight('#ffe0b8', 46, 9, 0.9, 0.6, 1.3); pitLamp.position.set(0, 3.9, 0.1); pitLamp.target.position.set(0, 0, 0.1); pitLamp.castShadow = true; pitLamp.shadow.mapSize.set(1024, 1024); pitLamp.shadow.bias = -0.0004; pit.add(pitLamp, pitLamp.target);
+  const pitLamp = new THREE.SpotLight('#ffe0b8', 46, 9, 0.9, 0.6, 1.3); pitLamp.position.set(0, 3.9, 0.1); pitLamp.target.position.set(0, 0, 0.1); pitLamp.castShadow = true; pitLamp.shadow.mapSize.set(1024, 1024); pitLamp.shadow.bias = -0.0004; pitLamp.shadow.normalBias = 0.03; pit.add(pitLamp, pitLamp.target);
   const pitBulb = mesh(new THREE.SphereGeometry(0.07, 10, 8), glow('#fff0d0', 1.6), 0, 3.95, 0.1, false); pit.add(pitBulb); const ph = halo('#ffe8c0', 0.9, 0.5); ph.position.copy(pitBulb.position); pit.add(ph);
   // what is behind Kael when Brand looks at him (OURS): the halberd Brand carried, stood in the corner of the wall under a low lamp,
   // and by it two staves and a coil of rope on a peg rail. It is over his shoulder every time he is told where not to be
@@ -637,7 +637,17 @@ export function buildPumpRoom() {
   const brick = grimy('#5a3424', { size: 10, joints: 6, rough: 0.9 });
   forge.add(box(1.1, 0.8, 1.2, brick, 3.75, 0.4, 0.6));                                        // the hearth
   forge.add(box(1.16, 0.06, 1.26, iron, 3.75, 0.82, 0.6));
-  const coals = mesh(new THREE.BoxGeometry(0.6, 0.06, 0.6), glow('#ff5a14', 0.9), 3.7, 0.86, 0.6, false); forge.add(coals);
+  // the fire: a heap of coals in a kerb of brick, black at the edges and white-hot at the heart of it, each lump its own heat, and
+  // the fire breathing over them (it was one flat lit slab). One instanced mesh
+  const COALS = 190, lump = new THREE.IcosahedronGeometry(0.036, 0); { const n = lump.attributes.position.count, K = new Float32Array(n * 3); for (let i = 0; i < n; i++) K.fill([1, 0.3, 0.7, 0.1, 0.45, 0.18, 0.9][(i / 3 | 0) % 7], i * 3, i * 3 + 3); lump.setAttribute('color', new THREE.BufferAttribute(K, 3)); }   // some faces of a lump are crusted over
+  const coals = new THREE.InstancedMesh(lump, new THREE.MeshBasicMaterial({ toneMapped: false, vertexColors: true }), COALS), coalH = new Float32Array(COALS), coalC = new THREE.Color();
+  { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), R = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+    for (let i = 0; i < COALS; i++) { const d = Math.sqrt((i + 0.5) / COALS), a = i * 2.39996, x = Math.cos(a) * d * 0.31, z = Math.sin(a) * d * 0.31, k = 0.62 + R(i, 1) * 0.75; e.set(R(i, 2) * 6, R(i, 3) * 6, R(i, 4) * 6);
+      m.compose(new THREE.Vector3(3.68 + x, 0.855 + 0.085 * (1 - d * d) + (R(i, 5) - 0.5) * 0.02, 0.6 + z), q.setFromEuler(e), new THREE.Vector3(k, k * 0.8, k)); coals.setMatrixAt(i, m); coalH[i] = Math.max(0, 1.12 - d * 1.15 + (R(i, 6) - 0.5) * 0.5); }
+    coals.computeBoundingSphere(); forge.add(coals);
+    for (const [w, d, x, z] of [[0.86, 0.09, 3.68, 0.2], [0.86, 0.09, 3.68, 1.0], [0.09, 0.71, 4.07, 0.6]]) forge.add(box(w, 0.09, d, brick, x, 0.89, z)); }
+  const stoke = (f, t) => { for (let i = 0; i < COALS; i++) { const h = Math.max(0, Math.min(1.25, coalH[i] * (0.86 + 0.14 * f) + Math.sin(t * (1.1 + i % 5 * 0.31) + i * 1.7) * 0.09)); coals.setColorAt(i, coalC.setRGB(0.012 + 2.6 * h ** 1.7, 0.006 + 0.3 * h ** 2.6, 0.005 + 0.03 * h ** 5)); } coals.instanceColor.needsUpdate = true; };
+  stoke(1, 0);
   const coalsH = halo('#ff7030', 1.1, 0.3); coalsH.position.set(3.7, 0.95, 0.6); forge.add(coalsH);
   const hood = mesh(new THREE.CylinderGeometry(0.16, 0.6, 0.7, 4, 1, true), std('#2a2420', { metalness: 0.6, roughness: 0.6, side: THREE.DoubleSide }), 3.75, 1.75, 0.6); hood.rotation.y = Math.PI / 4; forge.add(hood);
   forge.add(cyl(0.14, 0.14, 2.3, iron, 3.75, 3.25, 0.6, 10));
@@ -664,7 +674,7 @@ export function buildPumpRoom() {
   bend(0); blade.add(mesh(curl, hotM, 0.63, 0, 0));
   // the quenching trough, by the anvil
   forge.add(box(0.9, 0.36, 0.4, wood, 2.2, 0.18, -1.15)); const water = mesh(new THREE.PlaneGeometry(0.82, 0.32), std('#14242c', { roughness: 0.08, metalness: 0.4 }), 2.2, 0.34, -1.15, false); water.rotation.x = -Math.PI / 2; forge.add(water);
-  const fireF = new THREE.PointLight('#ff7a30', 0, 7, 1.5); fireF.position.set(2.95, 1.25, 0.6); fireF.castShadow = true; fireF.shadow.mapSize.set(512, 512); fireF.shadow.bias = -0.002; forge.add(fireF);
+  const fireF = new THREE.PointLight('#ff7a30', 0, 7, 1.5); fireF.position.set(2.95, 1.25, 0.6); fireF.castShadow = true; fireF.shadow.mapSize.set(512, 512); fireF.shadow.bias = -0.002; fireF.shadow.normalBias = 0.03; forge.add(fireF);
   // sparks off the strike, and the steam off the trough
   const SP = 40, spG = new THREE.BufferGeometry(), spP = new Float32Array(SP * 3), spV = new Float32Array(SP * 3), spL = new Float32Array(SP);
   spG.setAttribute('position', new THREE.BufferAttribute(spP, 3));
@@ -698,7 +708,7 @@ export function buildPumpRoom() {
       dust.tick(dt);
       if (forge.visible) {
         const ff = 1 + Math.sin(t * 11) * 0.08 + Math.sin(t * 27) * 0.05;
-        fireF.intensity = 8 * ff; coals.material.color.setRGB(1.3 * ff, 0.36 * ff, 0.08);
+        fireF.intensity = 8 * ff; stoke(ff, t);
         hotM.emissiveIntensity = heat * 2.2 * ff;
         for (let i = 0; i < SP; i++) { if (spL[i] <= 0) continue; spL[i] -= dt; spV[i * 3 + 1] -= 9.8 * dt; for (let k = 0; k < 3; k++) spP[i * 3 + k] += spV[i * 3 + k] * dt; if (spP[i * 3 + 1] < 0.02 || spL[i] <= 0) { spL[i] = 0; spP[i * 3 + 1] = -99; } }
         spG.attributes.position.needsUpdate = true;
