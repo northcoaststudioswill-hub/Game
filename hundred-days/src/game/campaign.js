@@ -428,9 +428,9 @@ export class Campaign {
     return false;
   }
   _flush(R) { for (const q of R.queue.splice(0)) { const n = typeof q === 'function' ? null : q; if (isAct(n) && !leaves(n)) this._act(R.b, n); } }
-  /** A scene takes up some of the day, however fast it is read: half an hour, never past anything today is waiting for. */
+  /** A scene takes up some of the day, however fast it is read: three quarters of an hour, never past anything today is waiting for. */
   _spend(b) {
-    const G = this.G, h = G.hour; if (h < 6 || h > 21 || G.day >= 100 || !b.who || G.high?.run) return; let to = h + 0.5;
+    const G = this.G, h = G.hour; if (h < 6 || h > 21 || G.day >= 100 || !b.who || G.high?.run) return; let to = h + 0.75;
     for (const u of this.upcoming()) to = Math.min(to, Math.max(h, u.h - 0.1));
     for (const o of this.current()) if (o !== b && o.main && o.hours && h < o.hours[1] && lastDay(o) === G.day) to = Math.min(to, Math.max(h, o.hours[1] - 1.5));
     G.hour = to;

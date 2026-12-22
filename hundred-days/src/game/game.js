@@ -283,7 +283,7 @@ function updateCitizenEnergy(c) {
 /* ------------------------------------------------------------------ save / load */
 
 function save() {
-  if (!G.started) return; // the title only looks on
+  if (!G.started || G.loop.closed) return; // the title only looks on; and a life that is over has been written down (loop/)
   try {
     const known = {};
     for (const c of G.citizens) if (c.trust || c.memory?.length) known[c.dna.id] = { trust: c.trust, bond: c.bond, day: c.talkedDay, grew: c.grewDay, mem: c.memory?.slice(-6), told: c.told || 0 };
@@ -336,7 +336,7 @@ function reset() {
 }
 /** Leave whatever was going on, the ending included (a new game, a jump to a day). */
 function startOver() {
-  G.run++;
+  G.run++; G.loop.closed = null;
   closeDialog();
   G.ended = false; G.finale = false; G.atVigil = false; G.sacrifice = false;
   G.events.vigilSaid = false; G.events._out = undefined; G.events.ritualDay = 0; G.events._bell = 0; G.events._lampToast = 0;
