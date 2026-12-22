@@ -17733,7 +17733,7 @@ void main(){${DOT}float h=smoothstep(11.,-2.,v.y);float m=step(dt,h*.62);m=max(m
       this.movers = [];
       this.steam = [];
       this.perch = [];
-      const add = (geo, mat, o = 0, keep = true) => {
+      const add2 = (geo, mat, o = 0, keep = true) => {
         const m = new Xs(geo, mat);
         m.frustumCulled = false;
         m.renderOrder = o;
@@ -17741,7 +17741,7 @@ void main(){${DOT}float h=smoothstep(11.,-2.,v.y);float m=step(dt,h*.62);m=max(m
         g.add(m);
         return m;
       };
-      const sky = add(SKYG, skyMat(), -6);
+      const sky = add2(SKYG, skyMat(), -6);
       sky.position.set(0, 26, -74);
       sky.material.uniforms.a.value.set(P2.fog);
       sky.material.uniforms.b.value.set(P2.fog).lerp(C(id === "deep" ? P2.wave : 16777215), id === "deep" ? 0.35 : 0.3);
@@ -17749,9 +17749,9 @@ void main(){${DOT}float h=smoothstep(11.,-2.,v.y);float m=step(dt,h*.62);m=max(m
       wu2.a.value.set(P2.water);
       wu2.b.value.set(P2.wave);
       wu2.c.value.set(P2.water).multiplyScalar(0.78);
-      this.water = add(QUAD, wm);
+      this.water = add2(QUAD, wm);
       this.water.position.y = -0.7;
-      const side2 = add(EDGEG, edgeMat());
+      const side2 = add2(EDGEG, edgeMat());
       side2.scale.set(RX2, 1, RZ2);
       side2.position.y = -0.385;
       side2.material.uniforms.a.value.set(P2.edge);
@@ -17760,12 +17760,12 @@ void main(){${DOT}float h=smoothstep(11.,-2.,v.y);float m=step(dt,h*.62);m=max(m
       fu2.b.value.set(P2.line);
       fu2.c.value.set(P2.edge);
       fu2.d.value.set(P2.sh).lerp(C(16777215), 0.78);
-      const top = add(QUAD, fm, -1);
+      const top = add2(QUAD, fm, -1);
       const S = D.sun, sm2 = sunMat(D.mouth ? 1 : 0);
       sm2.uniforms.a.value.set(P2.sun);
       sm2.uniforms.b.value.set(D.mouth ? 15742026 : C(P2.sun).lerp(C(P2.fog), 0.45));
       this.suns = [S, S[3] && [-S[0], S[1], S[3]]].filter(Boolean).map((q) => {
-        const s2 = add(DISC, sm2, -5);
+        const s2 = add2(DISC, sm2, -5);
         s2.position.set(q[0], q[1], -60);
         s2.scale.setScalar(q[2]);
         return s2;
@@ -17787,7 +17787,7 @@ void main(){${DOT}float h=smoothstep(11.,-2.,v.y);float m=step(dt,h*.62);m=max(m
       fk.color.set(P2.water).multiplyScalar(0.6);
       this.fish = [];
       for (let i = 0; i < 6; i++) {
-        const f = add(FISH, fk), big = i === 0;
+        const f = add2(FISH, fk), big = i === 0;
         f.position.y = -0.66;
         f.userData = {
           keep: true,
@@ -18580,6 +18580,51 @@ void main(){${DOT}float h=smoothstep(11.,-2.,v.y);float m=step(dt,h*.62);m=max(m
     }
   };
 
+  // src/deeds.js
+  var MAX = /* @__PURE__ */ new Set(["floor", "streak", "tide"]);
+  var add = (o, k, n = 1) => (o[k] = MAX.has(k) ? Math.max(o[k] || 0, n) : (o[k] || 0) + n, o);
+  var get = (o, k) => o && o[k] || 0;
+  function tally(o, v, p2) {
+    switch (v.k) {
+      case "parry":
+        add(o, "parry");
+        add(o, "streak", p2.streak);
+        break;
+      case "slip":
+      case "break":
+        add(o, v.k);
+        break;
+      case "hurt":
+      case "block":
+        add(o, "hurt", v.d || 0);
+        break;
+      case "hit":
+        if (v.how === "cut" || v.how === "heavy") add(o, v.how);
+        break;
+      case "kill":
+        add(o, "kill");
+        if (v.e) add(o, "kill_" + v.e.k);
+        if (v.e && v.e.elite) add(o, "kill_elite");
+        break;
+      case "bite":
+        add(o, "eat");
+        break;
+      case "tech":
+        add(o, "tech");
+        add(o, "tech_" + v.id);
+        break;
+      case "dead":
+        add(o, "died");
+        break;
+    }
+    return o;
+  }
+  function fold(life, one) {
+    const o = { ...life };
+    for (const k in one) if (Number.isFinite(one[k])) add(o, k, one[k]);
+    return o;
+  }
+
   // src/audio.js
   var audio_exports = {};
   __export(audio_exports, {
@@ -19343,10 +19388,10 @@ void main(){${DOT}float h=smoothstep(11.,-2.,v.y);float m=step(dt,h*.62);m=max(m
     return r;
   }
   function sting(k, over = "tide") {
-    const S = STINGS[k], T = THEMES[over] || THEMES.other, s = 60 / S.bpm / 4, L2 = [], lead = S.lead === "theme" ? T.lead : S.lead, base = { ...T, root: 48 + (T.root - 48 + 120) % 12 }, mode2 = S.mode, add = (n, i, o, v) => n.forEach(([d2, t2, l2]) => L2.push({ i, m: deg(base, d2, mode2) + 12 * o, t: t2 * s, d: l2 * s, v }));
-    add(S.n, lead, S.oct, 1);
-    if (S.c) add(S.c, S.alt, S.oct, 0.7);
-    if (S.low) add(S.low, "bass", -1, 1);
+    const S = STINGS[k], T = THEMES[over] || THEMES.other, s = 60 / S.bpm / 4, L2 = [], lead = S.lead === "theme" ? T.lead : S.lead, base = { ...T, root: 48 + (T.root - 48 + 120) % 12 }, mode2 = S.mode, add2 = (n, i, o, v) => n.forEach(([d2, t2, l2]) => L2.push({ i, m: deg(base, d2, mode2) + 12 * o, t: t2 * s, d: l2 * s, v }));
+    add2(S.n, lead, S.oct, 1);
+    if (S.c) add2(S.c, S.alt, S.oct, 0.7);
+    if (S.low) add2(S.low, "bass", -1, 1);
     if (S.bell) L2.push({ i: "bell", m: base.root + 12, t: 0, d: 2, v: 0.8 });
     return { L: L2, duck: S.duck || 0, len: Math.max(...L2.map((x) => x.t + x.d)) };
   }
@@ -24163,6 +24208,7 @@ body[data-dev=touch] #caps{bottom:auto;top:128px}
   var only = (L2, T) => [...new Set((Array.isArray(L2) ? L2 : []).filter((k) => Object.hasOwn(T, k)))];
   var pick = (o, T) => Object.fromEntries(Object.entries(obj(o) || {}).filter(([k, v]) => Object.hasOwn(T, k) && v));
   var MUT = Object.fromEntries([...MUTATIONS, ...DEEP].map((m) => [m.id, 1]));
+  var counts = (o) => Object.fromEntries(Object.entries(obj(o) || {}).filter(([, v]) => Number.isFinite(v)));
   function mendRun(r) {
     if (!obj(r)) return null;
     r.floor = num(r.floor, 0, 0, FLOORS.length - 1) | 0;
@@ -24182,6 +24228,7 @@ body[data-dev=touch] #caps{bottom:auto;top:128px}
     r.met = Array.isArray(r.met) ? r.met : [];
     for (const k of ["deaths", "time", "fell", "picks"]) r[k] = num(r[k], 0, 0);
     if (!Object.hasOwn(BLADES, r.blade)) r.blade = "drowned";
+    r.deeds = counts(r.deeds);
     const p2 = obj(r.p);
     r.p = p2;
     if (p2) {
@@ -24206,7 +24253,7 @@ body[data-dev=touch] #caps{bottom:auto;top:128px}
     const m = {};
     for (const [k, v] of Object.entries(obj(l2.m) || {}))
       if (obj(v)) m[k] = { ...v, ate: num(v.ate, 0, 0), spared: num(v.spared, 0, 0) };
-    return { ...l2, blades, blade: blades.includes(l2.blade) ? l2.blade : "drowned", m };
+    return { ...l2, blades, blade: blades.includes(l2.blade) ? l2.blade : "drowned", m, deeds: counts(l2.deeds) };
   }
 
   // src/warm.js
@@ -24436,6 +24483,7 @@ body[data-dev=touch] #caps{bottom:auto;top:128px}
   }
   var newRun = () => ({
     v: 2,
+    deeds: { hunt: 1, floor: 1 },
     seats: seat(Math.random, led().m),
     terms: {},
     came: {},
@@ -24542,6 +24590,7 @@ body[data-dev=touch] #caps{bottom:auto;top:128px}
   var go2 = () => rushNext ? beginRush() : begin();
   function beginRush() {
     start();
+    huntOver(store.get().run, "left");
     run = newRun();
     run.rush = 1;
     run.room = ROOMS;
@@ -24557,6 +24606,7 @@ body[data-dev=touch] #caps{bottom:auto;top:128px}
   }
   function begin() {
     start();
+    huntOver(store.get().run, "left");
     run = newRun();
     store.set({ run: null });
     load();
@@ -24686,6 +24736,7 @@ body[data-dev=touch] #caps{bottom:auto;top:128px}
   function meet() {
     const q = run.meet ? STR(run.meet) : stranger(Math.random, run);
     run.met = run.met || [];
+    add(run.deeds, "met_" + q.id);
     if (!run.met.includes(q.id)) run.met.push(q.id);
     run.metNow = 1;
     run.meet = null;
@@ -24809,6 +24860,7 @@ body[data-dev=touch] #caps{bottom:auto;top:128px}
           if (panel !== "doors") return;
           play("ok");
           run.door = k;
+          D.add(run.deeds, "door_" + k);
           run.fell = 0;
           sim.mercy = 1;
           snap();
@@ -24821,6 +24873,7 @@ body[data-dev=touch] #caps{bottom:auto;top:128px}
     show("doors");
   }
   function masterIntro() {
+    run.unhurt = get(run.deeds, "hurt");
     const k = F().master, M2 = MASTERS[k], B = bond(run), e = sim.startMaster(k, run.floor, B);
     e.spawnT = 0;
     e.a = 0;
@@ -25277,6 +25330,14 @@ body[data-dev=touch] #caps{bottom:auto;top:128px}
     if (mode !== "choice") return;
     const moved = shore.note(cine.e.k, eat), found = learn(cine.e.k, eat);
     run.last = eat ? "ate" : "spared";
+    {
+      const k2 = cine.e.k, d2 = run.deeds;
+      add(d2, "master_" + k2);
+      add(d2, (eat ? "ate_" : "spared_") + k2);
+      add(d2, "blade_" + sim.p.blade);
+      if (get(d2, "hurt") === run.unhurt) add(d2, "clean_" + k2);
+      add(d2, "floor", run.floor + 1);
+    }
     const fnd = [
       found && `Their sword is yours to carry now. ${found} waits at the shore for your next hunt.`,
       moved && (eat ? "There will be an empty place on the shore." : "They go down to the shore, to see what it is like.")
@@ -25350,6 +25411,7 @@ body[data-dev=touch] #caps{bottom:auto;top:128px}
   }
   function ending(ate) {
     endId = null;
+    if (run.rush) huntOver(run, "rush");
     if (run.rush) {
       const L2 = led(), best = !L2.rush || run.time < L2.rush;
       if (best) setLed({ rush: run.time });
@@ -25370,6 +25432,8 @@ body[data-dev=touch] #caps{bottom:auto;top:128px}
     const id = run.eaten.length >= 4 && ate ? "eater" : run.spared.length >= 4 && !ate ? "school" : "between", E2 = ENDINGS[id], s = store.get();
     const got = { ...s.ends || {}, [id]: 1 };
     endId = id;
+    add(run.deeds, "end_" + id);
+    huntOver(run, "won");
     store.set({ run: null, ends: got });
     sting2(id);
     wipe(() => {
@@ -25594,7 +25658,17 @@ body[data-dev=touch] #caps{bottom:auto;top:128px}
     if (s) world.impact(v.x ?? (v.shape ? v.shape.x : e.x), v.z ?? (v.shape ? v.shape.z : e.z), s);
     if (v.k === "phase") world.phase(e.phase);
   }
+  function huntOver(r, how) {
+    if (!r || r.over || !r.deeds) return;
+    r.over = how;
+    if (how !== "left") add(r.deeds, how);
+    setLed({
+      deeds: fold(led().deeds, r.deeds),
+      lastHunt: { how, deeds: r.deeds, eaten: r.eaten, spared: r.spared, time: r.time, diff: r.diff }
+    });
+  }
   function onEvent(v) {
+    if (run && !tut) tally(run.deeds, v, sim.p);
     jolt(v);
     const p2 = sim.p, e = v.e, col = e && INKCOL[e.k];
     from((v.x ?? (e ? e.x : p2.x)) - focus.x);

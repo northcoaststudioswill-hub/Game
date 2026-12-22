@@ -22,6 +22,7 @@ import { G, FX, ink, part, V, C, clamp, lerp, damp, TAU } from './gfx.js';
 import { Squid, RIGS, echoRig, INKCOL, Fist } from './rigs.js';
 import { World, PAL } from './world.js';
 import { Stage, HUSH } from './scenes.js';
+import * as D from './deeds.js';
 import * as A from './audio.js';
 import * as I from './input.js';
 import { Shore } from './shore.js';
@@ -267,6 +268,7 @@ function wipe(f) {
 // ---------------------------------------------------------------- run
 const newRun = () => ({
   v: 2,
+  deeds: { hunt: 1, floor: 1 },
   seats: seat(Math.random, led().m),
   terms: {},
   came: {},
@@ -376,6 +378,7 @@ const SEATN = { reed: 'the Reed Flats', abbot: 'the Shell Abbey', thread: 'the T
 const go = () => (rushNext ? beginRush() : begin());
 function beginRush() {
   A.start();
+  huntOver(store.get().run, 'left');
   run = newRun();
   run.rush = 1;
   run.room = ROOMS;
@@ -391,6 +394,7 @@ function beginRush() {
 }
 function begin() {
   A.start();
+  huntOver(store.get().run, 'left');
   run = newRun();
   store.set({ run: null });
   load();
@@ -523,6 +527,7 @@ let npc = null;
 function meet() {
   const q = run.meet ? STR(run.meet) : stranger(Math.random, run);
   run.met = run.met || [];
+  D.add(run.deeds, 'met_' + q.id);
   if (!run.met.includes(q.id)) run.met.push(q.id);
   run.metNow = 1;
   run.meet = null;
@@ -646,6 +651,7 @@ function doors() {
         if (panel !== 'doors') return;
         A.play('ok');
         run.door = k;
+        D.add(run.deeds, 'door_' + k);
         run.fell = 0;
         sim.mercy = 1;
         snap();
@@ -658,6 +664,7 @@ function doors() {
   show('doors');
 }
 function masterIntro() {
+  run.unhurt = D.get(run.deeds, 'hurt');
   const k = F().master,
     M = MASTERS[k],
     B = bond(run),
@@ -1140,6 +1147,15 @@ function choose(eat) {
   const moved = shore.note(cine.e.k, eat),
     found = learn(cine.e.k, eat);
   run.last = eat ? 'ate' : 'spared';
+  {
+    const k = cine.e.k,
+      d = run.deeds;
+    D.add(d, 'master_' + k);
+    D.add(d, (eat ? 'ate_' : 'spared_') + k);
+    D.add(d, 'blade_' + sim.p.blade);
+    if (D.get(d, 'hurt') === run.unhurt) D.add(d, 'clean_' + k);
+    D.add(d, 'floor', run.floor + 1);
+  }
   const fnd = [
     found && `Their sword is yours to carry now. ${found} waits at the shore for your next hunt.`,
     moved && (eat ? 'There will be an empty place on the shore.' : 'They go down to the shore, to see what it is like.'),
@@ -1216,6 +1232,7 @@ function clockS(t) {
 }
 function ending(ate) {
   endId = null;
+  if (run.rush) huntOver(run, 'rush');
   if (run.rush) {
     const L = led(),
       best = !L.rush || run.time < L.rush;
@@ -1239,6 +1256,8 @@ function ending(ate) {
     s = store.get();
   const got = { ...(s.ends || {}), [id]: 1 };
   endId = id;
+  D.add(run.deeds, 'end_' + id);
+  huntOver(run, 'won');
   store.set({ run: null, ends: got });
   A.sting(id);
   wipe(() => {
@@ -1480,7 +1499,18 @@ function jolt(v) {
   if (s) world.impact(v.x ?? (v.shape ? v.shape.x : e.x), v.z ?? (v.shape ? v.shape.z : e.z), s);
   if (v.k === 'phase') world.phase(e.phase);
 }
+// What this hunt has come to. how: 'won' | 'rush' | 'left'. Folds its deeds into the lifetime record, once.
+function huntOver(r, how) {
+  if (!r || r.over || !r.deeds) return;
+  r.over = how;
+  if (how !== 'left') D.add(r.deeds, how);
+  setLed({
+    deeds: D.fold(led().deeds, r.deeds),
+    lastHunt: { how, deeds: r.deeds, eaten: r.eaten, spared: r.spared, time: r.time, diff: r.diff },
+  });
+}
 function onEvent(v) {
+  if (run && !tut) D.tally(run.deeds, v, sim.p);
   jolt(v);
   const p = sim.p,
     e = v.e,

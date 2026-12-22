@@ -6,6 +6,7 @@ const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null),
   only = (L, T) => [...new Set((Array.isArray(L) ? L : []).filter((k) => Object.hasOwn(T, k)))],
   pick = (o, T) => Object.fromEntries(Object.entries(obj(o) || {}).filter(([k, v]) => Object.hasOwn(T, k) && v));
 const MUT = Object.fromEntries([...MUTATIONS, ...DEEP].map((m) => [m.id, 1]));
+const counts = (o) => Object.fromEntries(Object.entries(obj(o) || {}).filter(([, v]) => Number.isFinite(v)));
 // a run in progress, or null when there is nothing left worth continuing
 export function mendRun(r) {
   if (!obj(r)) return null;
@@ -27,6 +28,7 @@ export function mendRun(r) {
   r.met = Array.isArray(r.met) ? r.met : [];
   for (const k of ['deaths', 'time', 'fell', 'picks']) r[k] = num(r[k], 0, 0);
   if (!Object.hasOwn(BLADES, r.blade)) r.blade = 'drowned';
+  r.deeds = counts(r.deeds);
   const p = obj(r.p);
   r.p = p;
   if (p) {
@@ -51,5 +53,5 @@ export function mendLedger(l) {
   const m = {};
   for (const [k, v] of Object.entries(obj(l.m) || {}))
     if (obj(v)) m[k] = { ...v, ate: num(v.ate, 0, 0), spared: num(v.spared, 0, 0) };
-  return { ...l, blades, blade: blades.includes(l.blade) ? l.blade : 'drowned', m };
+  return { ...l, blades, blade: blades.includes(l.blade) ? l.blade : 'drowned', m, deeds: counts(l.deeds) };
 }
