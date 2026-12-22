@@ -22,7 +22,11 @@
     rays: null, raysStrength: 0.45,
     paint: 0.65, grain: 0.035, vignette: 0.32, streak: 0.25,
     grade: { lift: [0.012, 0.008, 0.004], gamma: [1, 1, 1], gain: [1.03, 1.0, 0.95], shadows: [0.02, 0.05, 0.07], highlights: [0.07, 0.04, 0.0], sat: 1.06, contrast: 1.06 },
-    ready: false, time: 0
+    ready: false, time: 0,
+    // the sinking's extras (all neutral by default, so other pages look as before):
+    // exposure: a multiplier before the grade (eyes adjusting to the dark, the white of a blast)
+    // under: 0..1 head under water -> wobble, depth murk in underColor, caustics rippling over what you see, shafts from above
+    exposure: 1, under: 0, underColor: [0.07, 0.3, 0.28], caustics: 1, underReach: 0.11
   };
   var rtScene, rtAO, rtAO2, rtA, rtB, rtR, rtS, rtD1, rtD2, quadScene, quadCam, quad, M = {}, w = 0, h = 0;
   var VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -61,9 +65,13 @@
       tex: { value: null }, glow: { value: null }, rays: { value: null }, streak: { value: null }, ao: { value: null }, dofT: { value: null }, tDepth: { value: null }, projInv: { value: new T.Matrix4() },
       texel: { value: new T.Vector2() }, k: { value: 0.8 }, aoK: { value: 0 }, raysK: { value: 0 }, streakK: { value: 0 }, dofK: { value: 0 }, focus: { value: 4 }, range: { value: 6 },
       dbg: { value: 0 }, paint: { value: 0.6 }, grain: { value: 0.03 }, vig: { value: 0.3 }, time: { value: 0 },
+      expo: { value: 1 }, underK: { value: 0 }, causK: { value: 1 }, uwD: { value: 0.11 }, clock: { value: 0 }, uwCol: { value: new T.Vector3() }, camW: { value: new T.Matrix4() },
       lift: { value: new T.Vector3() }, gam: { value: new T.Vector3(1, 1, 1) }, gain: { value: new T.Vector3(1, 1, 1) }, shT: { value: new T.Vector3() }, hiT: { value: new T.Vector3() }, sat: { value: 1 }, con: { value: 1 }
     }, DEPTH + [
       'uniform sampler2D tex, glow, rays, streak, ao, dofT; uniform vec2 texel; uniform float dbg, k, aoK, raysK, streakK, dofK, focus, range, paint, grain, vig, time, sat, con; uniform vec3 lift, gam, gain, shT, hiT; varying vec2 vUv;',
+      'uniform float expo, underK, causK, uwD, clock; uniform vec3 uwCol; uniform mat4 camW;',
+      // caustics: the bright net that light makes on things under moving water
+      'float caus(vec2 p, float t) { p += vec2(sin(p.y * 1.3 + t * 0.7), cos(p.x * 1.1 - t * 0.6)) * 0.55; float a = sin(p.x * 2.6 + t) + sin(p.y * 2.9 - t * 1.2) + sin((p.x + p.y) * 2.1 + t * 0.8) + sin((p.x - p.y) * 1.7 - t * 0.5); return pow(0.5 + 0.5 * sin(a * 1.9), 5.0); }',
       // Kuwahara: pick the calmest of four neighbourhoods -> flat painted strokes that keep edges
       'vec3 kuwahara(vec2 uv) { vec3 m[4]; vec3 s[4]; for (int q = 0; q < 4; q++) { m[q] = vec3(0.0); s[q] = vec3(0.0); }',
       ' for (int j = 0; j <= 2; j++) for (int i = 0; i <= 2; i++) { vec2 o = vec2(float(i), float(j)) * texel;',
@@ -72,17 +80,23 @@
       ' float best = 1e9; vec3 res = vec3(0.0); for (int q = 0; q < 4; q++) { vec3 mm = m[q] / 9.0; vec3 vv = abs(s[q] / 9.0 - mm * mm); float v = vv.r + vv.g + vv.b; if (v < best) { best = v; res = mm; } } return res; }',
       'float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }',
       'void main() {',
-      ' vec3 c = texture2D(tex, vUv).rgb; if (paint > 0.01) c = mix(c, kuwahara(vUv), paint);',
+      ' vec2 uvS = vUv; if (underK > 0.0) uvS += underK * 0.0035 * vec2(sin(vUv.y * 31.0 + clock * 2.3), cos(vUv.x * 27.0 + clock * 1.9));',
+      ' vec3 c = texture2D(tex, uvS).rgb; if (paint > 0.01) c = mix(c, kuwahara(uvS), paint);',
       ' if (aoK > 0.0) c *= mix(1.0, texture2D(ao, vUv).r, aoK);',
       ' if (dofK > 0.0) { float z = -viewPos(vUv).z; float coc = clamp(abs(z - focus) / range, 0.0, 1.0) * dofK; c = mix(c, texture2D(dofT, vUv).rgb, coc); }',
-      ' vec3 g = texture2D(glow, vUv).rgb * k; c = c + g - c * g * 0.5;',
+      ' if (underK > 0.0) { vec3 vp = viewPos(vUv); float z = min(-vp.z, 60.0); float nearK = exp(-z * 0.14);',
+      '  if (causK > 0.0) { vec3 wp = (camW * vec4(vp, 1.0)).xyz; float ca = caus(wp.xz * 0.85 + wp.y * 0.35, clock * 1.6); c += (c * 0.9 + uwCol * 0.25) * ca * causK * underK * nearK; }',
+      '  c = mix(c, uwCol, (1.0 - exp(-z * uwD)) * underK * 0.9);',
+      '  float sh = pow(max(0.0, sin(vUv.x * 8.0 + vUv.y * 1.6 + sin(clock * 0.35) * 2.0)), 8.0) + 0.6 * pow(max(0.0, sin(vUv.x * 13.0 - vUv.y * 1.1 - clock * 0.22)), 10.0); c += uwCol * sh * smoothstep(0.15, 1.0, vUv.y) * 0.5 * underK; }',
+      ' c *= expo;',
+      ' vec3 g = texture2D(glow, vUv).rgb * k; c = c + g - min(c, vec3(1.0)) * min(g, vec3(1.0)) * 0.5;', // (clamped: a blast's white-hot core used to go negative here and punch a black hole)
       ' if (raysK > 0.0) c += texture2D(rays, vUv).rgb * raysK;',
       ' if (streakK > 0.0) c += texture2D(streak, vUv).rgb * vec3(0.75, 0.85, 1.1) * streakK;',
       // grade: split toning by luminance, lift / gamma / gain, contrast around mid grey, saturation
       ' float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c += shT * (1.0 - smoothstep(0.0, 0.45, l)) + hiT * smoothstep(0.35, 1.0, l);',
       ' c = pow(max(c * gain + lift * (1.0 - c), 0.0), 1.0 / gam); c = (c - 0.18) * con + 0.18; l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, sat), 0.0);',
       ' vec2 vc = vUv - 0.5; c *= 1.0 - vig * smoothstep(0.25, 0.95, dot(vc, vc) * 2.2);',
-      ' c += (hash(vUv * 1024.0 + time) - 0.5) * grain;',
+      ' c += (hash(vUv * 1024.0 + time) - 0.5) * grain * (0.12 + 0.88 * smoothstep(0.0, 0.22, dot(c, vec3(0.2126, 0.7152, 0.0722))));', // grain rides the light: in the dark it showed as blue speckle
       ' if (dbg > 0.5 && dbg < 1.5) c = texture2D(ao, vUv).rrr; if (dbg > 1.5 && dbg < 2.5) c = vec3(fract(-viewPos(vUv).z / 4.0)); if (dbg > 2.5) c = texture2D(rays, vUv).rgb * 4.0;',
       ' gl_FragColor = vec4(c, 1.0);',
       '#include <encodings_fragment>',
@@ -126,6 +140,7 @@
     if (dofOn) { M.copy.uniforms.tex.value = rtScene.texture; pass(renderer, M.copy, rtD1); blur(renderer, rtD1, rtD2, 1.2, 1.2, 2); }
     C.tex.value = rtScene.texture; C.glow.value = rtA.texture; C.rays.value = rtR.texture; C.streak.value = rtS.texture; C.ao.value = rtAO.texture; C.dofT.value = rtD1.texture; C.tDepth.value = D;
     C.texel.value.set(1 / w, 1 / h); C.k.value = P.strength; C.aoK.value = aoOn ? P.ao.strength : 0; C.raysK.value = rk; C.streakK.value = P.streak; C.dofK.value = dofOn ? P.dof.amount : 0; C.focus.value = P.dof.focus; C.range.value = P.dof.range;
+    C.expo.value = P.exposure; C.underK.value = P.under; C.causK.value = P.caustics; C.uwD.value = P.underReach; C.uwCol.value.fromArray(P.underColor); C.camW.value.copy(camera.matrixWorld); C.clock.value = (typeof performance !== 'undefined' ? performance.now() / 1000 : 0) % 1000;
     C.dbg.value = P.debug || 0; C.paint.value = P.paint; C.grain.value = P.grain; C.vig.value = P.vignette; C.time.value = P.time;
     var g = P.grade; C.lift.value.fromArray(g.lift); C.gam.value.fromArray(g.gamma); C.gain.value.fromArray(g.gain); C.shT.value.fromArray(g.shadows); C.hiT.value.fromArray(g.highlights); C.sat.value = g.sat; C.con.value = g.contrast;
     pass(renderer, M.comp, null);
