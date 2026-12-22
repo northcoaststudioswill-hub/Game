@@ -18912,7 +18912,7 @@ const GOODS = {
 
 class Mall {
   constructor(game) {
-    this.g = game; this.s = { open: {}, met: 0, all: 0 }; this.t = 0; this.seen = 0; this.wait = 0; this.units = SHOPS.map((q) => this.build(q)); this.board(); this.escalators(); this.dressing(); this.refresh();
+    this.g = game; this.s = { open: {}, met: 0, all: 0 }; this.t = 0; this.seen = 0; this.wait = 0; const kids = game.scene.children, n0 = kids.length; this.units = SHOPS.map((q) => this.build(q)); this.board(); this.escalators(); this.dressing(); this.all = new THREE.Group(); this.all.add(...kids.slice(n0)); game.scene.add(this.all); this.refresh(); // (everything it built, under one switch)
   }
   get unlocked() { return this.g.missions.s.galleria === 'done'; }
   isOpen(id) { return !!this.s.open[id]; }
@@ -19003,7 +19003,7 @@ class Mall {
   // ---------------------------------------------------------------- every step
   get calm() { const g = this.g, P = g.player; return g.state === 'play' && !g.dlg && !g.cine?.on && !g.talking && !g.opening?.hush && !g.shopCard?.on && !g.arcade?.on && !g.sessions?.active && !g.runs?.active && !g.deliveries?.active && !g.missions.challenge && !g.act3?.chase && !(g.moxie.away) && P.state === 'ground' && !P.carrying; }
   update(dt) {
-    const g = this.g, P = g.player, p = P.pos; this.t += dt; const inside = p.x < -56 && p.x > -102 && Math.abs(p.z) < 30, n = this.count; if (!inside) { this.seen = 0; return; }
+    const g = this.g, P = g.player, p = P.pos; this.t += dt; const inside = p.x < -56 && p.x > -102 && Math.abs(p.z) < 30, n = this.count, c = g.camera.position; this.all.visible = Math.hypot(c.x + 79, c.z) < 58; // from the far side of the plaza nobody can see in if (!inside) { this.seen = 0; return; }
     if (n > 1) { this.phase = (this.phase + dt * 0.62) % STEPS; this.moveSteps(); // on foot they carry you up
       if (P.mode === 'foot' && P.state === 'ground' && !P.locked && !g.cine?.on) for (const [x, z0, s] of this.ramps) { const u = (p.z - z0) * s / 8; if (Math.abs(p.x - x) < 1.5 && u > 0.02 && u < 0.98 && Math.abs(p.y - u * 5) < 0.7) p.z += s * 1.0 * dt; } }
     if (n > 2) { this.fall.scale.set(1 + Math.sin(this.t * 7) * 0.012, 1, 1 + Math.cos(this.t * 6) * 0.012); if ((this.dr = (this.dr || 0) - dt) <= 0 && g.camera.position.distanceTo(FOUNT) < 24) { this.dr = 0.07; const a = this.t * 9; g.fx.spawn(V3(FOUNT.x, 2.5, FOUNT.z), V3(Math.cos(a) * 1.1, 2.6, Math.sin(a) * 1.1), 0x9af0ff, 0.8, 0.8, -8, 0.4, 1); if (Math.random() < 0.3) g.audio.noise(0.09, 1700 + Math.random() * 900, 0.012 * clamp(1.6 - Math.hypot(p.x - FOUNT.x, p.z - FOUNT.z) / 14, 0, 1), 'bandpass'); } }
