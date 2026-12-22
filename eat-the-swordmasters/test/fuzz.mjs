@@ -1,4 +1,4 @@
-// Mashes random keys, clicks, taps and pad buttons through menus and fights in the real page. usage: node test/fuzz.mjs [seconds] [seed]
+// Mashes random keys, clicks, taps and pad buttons through menus and fights in the real page. usage: node test/fuzz.mjs [seconds] [seed] [coast]
 import { launch, open, ok, done, errs } from './lib.mjs';
 const sec = +process.argv[2] || 30,
   seed = +process.argv[3] || 1;
@@ -124,7 +124,7 @@ await Promise.all(
             const p = G.sim.p;
             if (![p.x, p.z, p.hp, p.meter, p.a].every(Number.isFinite)) bad = 'NaN in ' + st;
             if (document.querySelectorAll('.panel.on').length > 1) bad = 'two panels in ' + st;
-            if (G.run && (G.run.floor > 4 || G.run.eaten.length + G.run.spared.length > G.run.floor + 1))
+            if (G.run && !G.run.road && (G.run.floor > 4 || G.run.eaten.length + G.run.spared.length > G.run.floor + 1))
               bad = `beat ${G.run.eaten.length + G.run.spared.length} masters by floor ${G.run.floor + 1}`;
             try {
               JSON.parse(localStorage.getItem('eat-the-swordmasters.v1') || '{}');
@@ -138,7 +138,17 @@ await Promise.all(
       },
       [seed * 977 + n, !!o.hasTouch],
     );
+    const coast = () =>
+      p.evaluate(() => {
+        const G = __ets;
+        if (G.run && G.run.road) return;
+        G.home({ from: 'new' });
+        adv(60);
+        G.coast.pick0 = {};
+        G.shore.up('road', 1);
+      });
     while (Date.now() - t0 < sec * 1000 && !errs.length) {
+      if (process.argv[4]) await coast();
       const r = await p.evaluate(() => fuzz(60));
       actions += r.acts;
       frames++;

@@ -200,8 +200,8 @@ export const COAST = {
   pen: {
     name: 'The Correspondent',
     epithet: 'Is waiting to hear back',
-    hp: 500,
-    post: 180,
+    hp: 450,
+    post: 160,
     speed: 3.5,
     r: 0.8,
     keep: 9,
@@ -215,8 +215,8 @@ export const COAST = {
       'You write to him. It takes all evening, because you have to go round to his side to post it. He reads it with his back to you. "Well," he says, "they were bound to write in the end."',
     strings: [
       { range: 30, w: 3, steps: [{ pre: 0.55, rally: { n: 1, v: 8.2 }, dmg: 9, rec: 0.8 }] },
-      { range: 4.4, w: 2, steps: [{ pre: 0.42, shape: arc(4.0, 2.3), dmg: 14, rec: 0.12 }, { pre: 0.34, shape: disc(1.9), leap: 1, across: 1, dmg: 12, rec: 0.7 }] }, // prettier-ignore
-      { range: 4.2, steps: [{ pre: 0.55, shape: disc(3.0), red: 1, dmg: 17, rec: 0.8 }] },
+      { range: 4.4, w: 2, steps: [{ pre: 0.42, shape: arc(4.0, 2.3), dmg: 12, rec: 0.12 }, { pre: 0.34, shape: disc(1.9), leap: 1, across: 1, dmg: 10, rec: 0.7 }] }, // prettier-ignore
+      { range: 4.2, steps: [{ pre: 0.55, shape: disc(3.0), red: 1, dmg: 15, rec: 0.8 }] },
       { range: 30, w: 0.9, steps: [{ pre: 0.5, zones: { n: 3, r: 1.6 }, red: 1, dmg: 12, rec: 0.7 }] },
       { p: 2, range: 30, w: 3.4, steps: [{ pre: 0.5, rally: { n: 2, v: 9 }, dmg: 9, rec: 0.6 }] },
       {
@@ -236,9 +236,9 @@ export const COAST = {
         range: 5,
         w: 1.6,
         steps: [
-          { pre: 0.36, shape: arc(4.0, 2.3), dmg: 13, rec: 0.06 },
-          { pre: 0.2, shape: line(6.4, 1.2), dmg: 13, lunge: 1, rec: 0.1 },
-          { pre: 0.34, shape: disc(2.1), leap: 1, across: 1, dmg: 12, rec: 0.9 },
+          { pre: 0.36, shape: arc(4.0, 2.3), dmg: 11, rec: 0.06 },
+          { pre: 0.2, shape: line(6.4, 1.2), dmg: 11, lunge: 1, rec: 0.1 },
+          { pre: 0.34, shape: disc(2.1), leap: 1, across: 1, dmg: 10, rec: 0.9 },
         ],
       },
     ],
