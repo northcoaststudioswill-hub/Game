@@ -137,7 +137,7 @@ export function sideEnding(S, C, days, turned) {
 /** What some answers come to, for the page of lives (G.loop.turn). Said when the flag is set. */
 export const TURNED = {
   double: { watch: 'let the Watch think you were theirs', share: 'let the Same Share think you were theirs', mend: 'let the Menders think you were theirs' },
-  found: { true: 'were found out, on both sides at once' },
+  found: { yes: 'were found out, on both sides at once' },
   stamp: { ours: 'had ten more places printed', turned: 'turned Perrin in' },
   order: { hard: 'let the List be cut to seven', soft: 'stopped Vesna signing it', sold: 'read the order out on the plaza' },
   raised: { yes: 'raised the west bridge again' }, corraHome: { post: 'took Corra home', place: 'gave Corra your place', none: 'moved Corra along' },

@@ -290,6 +290,7 @@ export class Campaign {
       if (at) return `spot:${at}`;
       if (b.crowd && !c.stopped) return `spot:${b.crowd}:${6 + KEYS.indexOf(k)}`;
     }
+    const stand = !this.G.events.isRitualDay(day) || hour > 13 ? this.sideStand(k, hour) : null; if (stand) return `spot:${stand}`;
     return null;
   }
   /** Open beats that put people somewhere. Asked for every citizen every frame, so looked up once a frame. */

@@ -62,6 +62,28 @@ export const play = {
     return `<b>${S.out ? 'All three, at once.' : S.side ? `You’re with ${SIDE_NAME[S.side]}.` : 'You’re on nobody’s side.'}</b> To ${SIDES.map((s) => `${SIDE_NAME[s]} you’re ${word(T[s])}`).join('; to ')}.${S.double ? ` ${SIDE_NAME[S.double][0].toUpperCase()}${SIDE_NAME[S.double].slice(1)} still think you’re theirs.` : ''}`;
   },
 
+  /** Where people stand, on days with no scene for them, now that somebody has the say: { spot } or null. */
+  sideStand(k, h) {
+    const S = this.S, day = this.G.day; if (day < 31 || day >= 100) return null; const P = S.policy, at = (a, b) => h >= a && h < b;
+    if (S.corraHome === 'post' && k === 'corra' && at(7, 19)) return 'home:3';
+    if (P === 'list') { if (k === 'vesna' && (at(8, 11) || at(14, 17))) return 'stools:3'; if (k === 'casimir' && at(9.5, 11.4)) return 'board:1'; if (S.order === 'hard' && k === 'corra' && at(10, 17)) return 'north:4'; }
+    if (P === 'shares') { if (k === 'ulric' && (at(8, 10) || at(12, 12.7))) return 'stools:3'; if (S.bell === 'said' && at(12, 12.7) && MEMBERS.share.concat('odile').includes(k)) return `heart:${6 + MEMBERS.share.concat('odile').indexOf(k)}`; }
+    if (P === 'need') { if (k === 'quill' && at(8, 12)) return 'mender:3'; if (['perrin', 'lunet', 'hollis'].includes(k) && at(9, 11)) return `mender:${8 + ['perrin', 'lunet', 'hollis'].indexOf(k)}`; if (S.ring && S.ring !== 'left' && k === 'brann' && at(13, 17)) return 'gauge:4'; }
+    return null;
+  },
+  /** What the notice board has to say about it. */
+  sideNotices() {
+    const S = this.S, out = [];
+    if (S.order === 'hard') out.push('BY ORDER: the List is revised. There are seven names.');
+    if (S.order === 'soft') out.push('BY THE WATCH: there is a queue. Join it anywhere. The Sergeant will see that it moves.');
+    if (S.bell === 'said') out.push('NOON, DAILY: a bell. If you are short, say so. If you aren’t, hush, and pass it.');
+    if (S.crumb === 'cut') out.push('BY VOTE: certain shares are discontinued, so as to keep the others equal.');
+    if (S.ring === 'open' || S.ring === 'given') out.push('THE THIRD RING is off for repair. Please don’t lean on it. You may look.');
+    if (S.table === 'laid') out.push('THE SLACK SPRING: the table under the clock is taken, evenings. You know who you are.');
+    if (S.out) out.push('ON THE HUNDREDTH NIGHT: come and sit down. Bring something to sit on. Bring somebody. Nobody will be in charge. V. Hask, Sgt., who is in charge.');
+    return out;
+  },
+
   /* ------------------------------------------------------------ how people greet her for it */
 
   sideGreet(c) {

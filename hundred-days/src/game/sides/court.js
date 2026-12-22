@@ -106,7 +106,7 @@ export const COURT_BEATS = [
             ...both.map((x) => [`I’m with ${SIDE_NAME[x]}.`, [['-', `So it’s ${SIDE_NAME[x]}. The other half of the plaza has stopped saying good morning.`]], { double: null, side: x, defected: x !== S.side }, { power: x, stand: { [x]: -1, [x === a ? b : a]: -4 } }]),
             ['Then with nobody.', [['-', 'You wipe both your names off, with your sleeve. It leaves a clean patch, about as wide as a person.']], { double: null, side: null }, { stand: { [a]: -2, [b]: -2 } }],
           ] },
-        ], { found: true }, {}],
+        ], { found: 'yes' }, {}],
         ['Draw the key. Nobody calls you that.', [
           ['-', 'It’s in your hand before you’ve decided. People step back, politely, and leave a space the size of the thing you’ve just done. Two of them don’t step back.', '…'],
           { fight: { foes: [{ kind: { watch: 'watch', share: 'low', mend: 'hired' }[a], n: 2 }], place: 'board', can: { spare: true, yield: true, flee: true } },
@@ -114,10 +114,10 @@ export const COURT_BEATS = [
             lost: [['-', 'They take the key off you, and hold it a while, and give it back. That’s worse. “Go home, courier,” somebody says.', '…']],
             talk: [['-', 'Nobody lifts a hand. They only look at the key, and then at you, until it’s too heavy to hold up.', '…']] },
           [FACE[a], 'That’s that, then. You’re nobody’s. You’d better go.'],
-        ], { found: true, side: null, double: null, drew: true }, { stand: { [a]: -5, [b]: -4 } }],
+        ], { found: 'yes', side: null, double: null, drew: true }, { stand: { [a]: -5, [b]: -4 } }],
       ] }; },
     ],
-    miss: { found: true, foundCold: true }, missDo: 'castOut',
+    miss: { found: 'yes', foundCold: true }, missDo: 'castOut',
     missToast: 'Your name was on the notice board all day, twice, with an equals sign between. You didn’t go and look. By the evening you were on nobody’s side, and nobody had told you.',
   },
 ];

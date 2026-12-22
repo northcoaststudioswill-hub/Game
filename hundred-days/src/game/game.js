@@ -523,6 +523,7 @@ function readGauge() {
 function readNotices() {
   const n = [
     G.day < 22 ? 'THE STOOLS open at six. First come, first wound. The Watch will remind those who forget their manners.' : !G.campaign.S.policy ? 'BY ORDER OF THE WATCH: one share each at the stools, and no more. The Council of Winding sits on the thirtieth.' : { list: 'THE LIST, as carried by the Council of Winding. Seventeen names, and then a ruled line. All others may apply.', shares: 'BY VOTE OF THE COUNCIL: the same share for everyone. The Sergeant’s is weighed in public, on request.', need: 'BY VOTE OF THE COUNCIL: Fen Dunmore has the tap. Worst first. Please don’t limp unless you have to.' }[G.campaign.S.policy],
+    ...G.campaign.sideNotices(),
     'LOST: brass key, sentimental value. Return to the Hall of Records. No questions.',
     ...(G.projects.menderOpen ? [] : ['The Mender will see damaged citizens from the eighth hour. Bring your own oil.']),
     `Day ${G.day}. ${100 - G.day} days of wind remain, by the Assessor’s reckoning.${G.quest.bonus ? ` <i>Pencilled underneath: “And ${G.quest.bonus} more. We turned it ourselves.”</i>` : ''}`,

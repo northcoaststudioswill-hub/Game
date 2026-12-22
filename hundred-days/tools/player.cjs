@@ -1,5 +1,6 @@
 // Plays the game the way a person does: only through the simulated Xbox pad (tools/pad.js).
 //   node tools/player.cjs helpful|average|careless [--from day] [--to day] [--seed n] [--fps 30] [--log file.json] [--saves dir] [-v]
+//   node tools/player.cjs helpful --side watch|share|mend|none    which side to take (src/game/sides/)
 //   node tools/player.cjs average --lamps 6,30,59     only the lamp round, on the evenings of those days
 //   node tools/player.cjs careless --capers bird,race0,shadow --runs 5 [--help off|some|lots]   the pieces on the roofs, that many times
 //   node tools/player.cjs average --routes 3           from one end of town to another, by the street and over the roofs
@@ -36,7 +37,7 @@ const inPage = function (cfg) {
     careless: { trade: 0.35, react: 0.42, cps: 42, beat: 0.14, aim: 0.2, parcels: 1, errands: 0, chats: 0, eve: 0.15, rescue: 0.35, story: 0, slip: 0.08 },
   }[cfg.mode];
   const LIKE = {
-    helpful: [/worse off/, /mend it\./, /Read me this/, /sit in it/, /noon tomorrow/, /didn’t know how to start/, /would Elspeth/, /needle didn’t/, /Give Fen the tap/, /Take mine/, /bishop/, /run this queue/, /carry something/, /I knew/, /should tell them/, /Tell them\. Now/, /Leave the key/, /back room at night/, /Say their names/, /could have asked/, /you’ll need this/, /^(Dmitri|Quill|Corra)/, /both frightened/],
+    helpful: [...(cfg.side ? { watch: [/^The List\./], share: [/^The same for everyone\./], mend: [/^Give Fen/], none: [/^The Post carries/] }[cfg.side] : []), /^I’m with you\.$/, /^Come by every/, /^It’s the (woman with the buttons|porter|man with the small)/, /^Look closely at the (woman with the b|porter|man with the small)/, /worse off/, /mend it\./, /Read me this/, /sit in it/, /noon tomorrow/, /didn’t know how to start/, /would Elspeth/, /needle didn’t/, /Give Fen the tap/, /Take mine/, /bishop/, /run this queue/, /carry something/, /I knew/, /should tell them/, /Tell them\. Now/, /Leave the key/, /back room at night/, /Say their names/, /could have asked/, /you’ll need this/, /^(Dmitri|Quill|Corra)/, /both frightened/],
     average: [/Half a turn/, /don’t know yet/, /Read me this/, /sit in it/, /let Fen/, /somewhere to put/, /council has to know/, /same for everyone/, /word with Vesna/, /queue\. Loudly/, /I knew/, /tell them for you/, /Hand over the letter/, /nine people/, /Call the count/, /keep people safe/, /together/, /both frightened/],
     careless: [/coin/, /don’t decide/, /enjoy yourself/, /only carry them/, /won’t say/, /^The List/, /isn’t fair/, /Just put it back/, /Say nothing/, /Keep winding/, /Move aside/],
   }[cfg.mode];
@@ -236,7 +237,7 @@ const inPage = function (cfg) {
     const H = G.high, r0 = H.run; if (!r0) return null; const t0 = now(), s0 = { ...MV.stats }; let n = 0;
     while (H.run === r0 && n++ < 900 && now() - t0 < 260) {
       if (G.dialog) { yield* scene(); continue; } if (G.fadeTo) { yield; continue; }
-      const label1 = G.prompt?.label || ''; if (MV.high && /^(Take the letter|Listen at|Tell Corra)/.test(label1)) { yield* wait(MODE.react); yield* press(0); yield* wait(0.3); continue; }
+      const label1 = G.prompt?.label || ''; if (MV.high && /^(Take the letter|Listen at|Tell Corra|Put your)/.test(label1)) { yield* wait(MODE.react); yield* press(0); yield* wait(0.3); continue; }
       if (/^Hold to free/.test(label1)) { rest(); set(0, 1); const w = now(); while (H.run === r0 && now() - w < 7) yield; set(0, 0); continue; }
       const m = r0.mark || (r0.perch && G.world.birds.b[25].p); if (!m) { yield; continue; }
       if (r0.name === 'Penwick') { // along with them, a little ahead, wherever there is roof
@@ -306,6 +307,18 @@ const inPage = function (cfg) {
   const tired = (k) => (gaveUp.get(k) || 0) >= 3;
   const fail = (k, why) => { gaveUp.set(k, (gaveUp.get(k) || 0) + 1); if (D) D.retries++; note('retry', `${k}: ${why}`); };
 
+  /** A scene has sent her off to do something (sides/play.js): do it, and read what came of it. */
+  function* errandOf(b) {
+    const t0 = now(); while (C.away && now() - t0 < 300) {
+      if (G.dialog) { yield* scene(); continue; }
+      if (A.rhythm.run) { note('side', `${b.id}: winding`); yield* rhythm(); continue; }
+      if (G.high?.run && !G.high.run.perch) { const r = yield* caper(); note('side', `${b.id}: climb ${JSON.stringify(r)}`); continue; }
+      if (G.fight?.busy && typeof fightOn === 'function') { yield* fightOn(b); continue; } // (whoever teaches this player to fight)
+      yield;
+    }
+    if (C.away) note('fail', `${b.id}: still away after 300 s`); if (G.dialog) yield* scene();
+  }
+
   /* ---------------- the day's goals ---------------- */
   function* doBeat(b) {
     const c = b.who && C.c(C.whoKey(b));
@@ -314,9 +327,9 @@ const inPage = function (cfg) {
       const lab = typeof b.label === 'function' ? b.label(C.S, C) : b.label;
       const r = yield* talkTo(c); if (r !== 'ok') return r;
       if (!(yield* say(lab))) { note('fail', `${b.id}: “${lab}” is not offered by ${c.name}; has ${G.dialog?.opts?.map(label).join(' | ')}`); D.fails++; yield* leave(); return 'fail'; }
-      yield* scene(); yield* leave(); yield* settle(); if (G.high?.run && !G.high.run.perch) { const c1 = yield* caper(); D.capers.push(`${b.id}:${C.S[b.id]}`); note('caper', `${b.id}: ${C.S[b.id]} ${JSON.stringify(c1)}`); } return 'ok';
+      yield* scene(); if (C.away) yield* errandOf(b); yield* leave(); yield* settle(); if (G.high?.run && !G.high.run.perch) { const c1 = yield* caper(); D.capers.push(`${b.id}:${C.S[b.id]}`); note('caper', `${b.id}: ${C.S[b.id]} ${JSON.stringify(c1)}`); } return 'ok';
     }
-    if (b.scene && b.place) { const r = yield* use(C.spot(b.place).pos, b.label); if (r !== 'ok') return r; yield* scene(); yield* leave(); yield* settle(); return 'ok'; }
+    if (b.scene && b.place) { const r = yield* use(C.spot(b.place).pos, b.label); if (r !== 'ok') return r; yield* scene(); if (C.away) yield* errandOf(b); yield* leave(); yield* settle(); return 'ok'; }
     const S = C.S;
     switch (b.id) {
       case 'round': { const j = G.courier.carrying()[0]; return yield* (j ? deliver(j) : parcel()); }
@@ -758,7 +771,7 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
   const save = arg('--save', null); // start from a save written by an earlier run (--saves dir keeps one per morning)
   if (save) await page.evaluate((s) => { localStorage.setItem('lhd-district-v1', s); window.__api.load(true); window.__api.startDay(false); }, fs.readFileSync(save, 'utf8'));
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'roofs.js'), 'utf8'));
-  await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), spots: +arg('--spots', 0), help: arg('--help', 'some'), only: arg('--only', null), trace: process.argv.includes('--trace') });
+  await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, side: arg('--side', null), live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), spots: +arg('--spots', 0), help: arg('--help', 'some'), only: arg('--only', null), trace: process.argv.includes('--trace') });
   const from = +arg('--from', 0); if (from) await page.evaluate((d) => { window.__api.jumpTo(d); }, from);
   await page.evaluate(() => { window.__v.start(); });
   const saves = arg('--saves', null); if (saves) fs.mkdirSync(saves, { recursive: true });
