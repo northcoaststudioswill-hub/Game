@@ -722,7 +722,7 @@
   };
   function climbTick(p) {
     const U = S.umbra;
-    for (const [, pl] of [[2, U.PLATS[2]], [4, U.PLATS[4]]]) if (!p.air && Math.hypot(p.pos.x - pl.x, p.pos.z - pl.z) < pl.r && Math.abs(p.pos.y - pl.top) < 0.1 && (!St.check || St.check.z !== pl.z)) { St.check = { x: pl.x, y: pl.top, z: pl.z }; S.ui.toast('The light holds here.'); S.audio.sfx('ui'); }
+    for (const [, pl] of [[2, U.PLATS[2]], [4, U.PLATS[4]]]) if (!p.air && Math.hypot(p.pos.x - pl.x, p.pos.z - pl.z) < pl.r && Math.abs(p.pos.y - pl.top) < 0.1 && (!St.check || St.check.z !== pl.z)) { St.check = { x: pl.x, y: pl.top, z: pl.z }; S.ui.toast('The light holds here.'); S.audio.sfx('ui'); S.ruin.light(pl); }
     const c = U.CELLS;   // the cells, far below the stair
     if (!St.busy && !p.air && Math.abs(p.pos.y - c.top) < 0.2 && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < c.r) {
       if (!F.sawCells) { F.sawCells = 1; cellsScene(); return; }
@@ -734,7 +734,7 @@
     await run(async () => {
       const a = A(), c = S.umbra.CELLS, cg = S.umbra.rowanCage; let rw = a.npcs.find(n => n.id === 'rowan'); if (!rw) rw = a.addNpc('rowan', 'rowan', 0, 0, 0);
       Object.assign(rw, { hidden: false, fixed: true, pose: 'kneel', talk: talkRowanCell, talkR: 3.2 }); rw.col.off = true; rw.pos.set(cg.x, c.top, cg.z); rw.yaw = Math.atan2(c.x - cg.x, c.z - cg.z); rw.fig.anim.storyExpr = 'sad';
-      St.check = { x: c.x, y: c.top, z: c.z };
+      St.check = { x: c.x, y: c.top, z: c.z }; S.ruin.light(c);
       await lines([['narr', 'Not the void: a floor, far below the stair. The cells. Scratched into the glass wall, a tally of days, more than anyone could count. And in a cage of glass, kneeling—'], ['wren', 'Rowan!', 'surprise']]);
       S.ui.goal('The cells: speak to Rowan; rise by the shaft of light');
     });
@@ -746,7 +746,7 @@
   async function liftUp() {
     await run(async () => { const p = A().player, t = S.umbra.PLATS[3]; S.audio.sfx('stair');
       for (let k = 0; k <= 40; k++) { const u = S.smooth(k / 40); p.pos.set(S.lerp(S.umbra.lift.x, t.x, u), S.lerp(S.umbra.CELLS.top, t.top, u), S.lerp(S.umbra.lift.z, t.z, u)); p.vy = 0; await wait(0.03); }
-      p.air = false; St.check = { x: t.x, y: t.top, z: t.z }; });
+      p.air = false; St.check = { x: t.x, y: t.top, z: t.z }; S.ui.goal('The Climb: up the broken stair'); });
   }
   async function climbEnd() {
     await run(async () => {

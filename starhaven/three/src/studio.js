@@ -108,7 +108,7 @@
     else if (move === 'parry') { a.mode = 'parry'; a.k = u; a.armed = true; }
     else if (['roll', 'aerial', 'cart', 'flip'].includes(move)) { a.mode = u < 0.8 ? 'roll' : 'idle'; a.k = Math.min(1, u / 0.8); a.style = move; }
     else if (move === 'bow') { a.mode = u < 0.82 ? 'bow' : 'idle'; a.k = Math.min(1, u / 0.42); a.fullT = Math.max(0, (u - 0.42) * D); a.release = u > 0.66 && u < 0.82 ? 1 - (u - 0.66) / 0.16 : 0; a.armed = true; }
-    else if (move === 'jump') { a.mode = u < 0.85 ? 'air' : 'idle'; a.rising = u < 0.42; y = Math.max(0, Math.sin(Math.min(1, u / 0.85) * Math.PI)) * 1.3; a.land = u > 0.85 ? 1 - (u - 0.85) / 0.15 : 0; }
+    else if (move === 'jump') { a.mode = u < 0.85 ? 'air' : 'idle'; a.vy = u < 0.85 ? Math.cos(u / 0.85 * Math.PI) * 7.5 : 0; y = Math.max(0, Math.sin(Math.min(1, u / 0.85) * Math.PI)) * 1.3; a.land = u > 0.85 ? 1 - (u - 0.85) / 0.15 : 0; }
     else if (move === 'hurt') { a.mode = 'hurt'; a.k = u; }
     else if (move === 'talk') { a.mode = 'talk'; a.speaking = true; if (!a.say || u < dt) a.say = { text: 'Moon, see who I found! The Vault is falling.', t: 0 }; }
     else if (move === 'turn') { g.rotation.y = Math.sin(u * Math.PI * 2) * 1.6; }

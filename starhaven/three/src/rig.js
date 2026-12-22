@@ -314,7 +314,7 @@
 
     // ---- cloth: a skirt or tunic hem pinned round the waist, a cloak pinned across the shoulders
     if (L.under) sims.push(cloth(root, { ring: true, cols: 12, rows: 4, col: L.under, trim: L.trim, len: legLen * (L.skirt || L.tunic) * 1.62, r0: hipW * 1.02, flare: 1.5, at: J.spine, y: torsoLen * 0.08, H }));   // a petticoat or underskirt showing below the hem
-    if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gown: (L.skirt || 0) >= 0.9, gap: L.coatOpen || 0, cols: (L.skirt || 0) >= 0.9 ? 20 : L.pattern ? 20 : 14, rows: (L.skirt || 0) >= 0.9 ? 8 : L.pattern ? 7 : 5, pat: L.pattern, slits: L.pattern && (L.skirt || 0) < 0.9 ? [5, 14] : null, slitRow: 2, hold: L.pattern && (L.skirt || 0) < 0.9 ? 0.3 : null,   /* a split tunic parts at the sides; a floor-length gown does not, or her legs step out through it */ col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * (L.pattern ? 1.14 : 1.08), flare: L.skirt ? 1.55 : L.pattern ? 1.42 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
+    if (L.skirt || L.tunic) sims.push(cloth(root, { ring: true, gown: (L.skirt || 0) >= 0.9, gap: L.coatOpen || 0, cols: (L.skirt || 0) >= 0.9 ? 20 : L.pattern ? 20 : 14, rows: (L.skirt || 0) >= 0.9 ? 8 : L.pattern ? 7 : 5, pat: L.pattern, slits: L.pattern && (L.skirt || 0) < 0.9 ? [5, 14] : null, slitRow: 2, hold: L.pattern && (L.skirt || 0) < 0.9 ? 0.2 : null,   /* a split tunic parts at the sides; a floor-length gown does not, or her legs step out through it */ col: L.skirt ? L.top : L.topD, trim: L.trim, len: L.skirt ? legLen * L.skirt * 1.45 : legLen * L.tunic * 1.35, r0: hipW * (L.pattern ? 1.14 : 1.08), flare: L.skirt ? 1.55 : L.pattern ? 1.42 : 1.4, at: J.spine, y: torsoLen * 0.1, H }));
     if (L.train) sims.push(cloth(root, { under: true, ring: false, cols: 11, rows: 8, col: L.train, trim: L.trim, edge: L.trim, fan: 1.15, fold: 0.012, len: legLen * 1.2, w: hipW * 1.95, at: J.spine, y: torsoLen * 0.12, z: -hipW * 0.9, H }));   // a train, sweeping the ground behind her
     if (L.cloak && !L.noCape) sims.push(cloth(root, { back: true, lining: L.lining || S.shade(L.cloak, 0.62), trim: L.trim, pat: L.cloakPat, fan: -0.04, ring: false, cols: 9, rows: 7, col: L.cloak, len: H * (L.cloakLen || (id === 'rowan' ? 0.6 : 0.5)), w: shW * 1.74, at: J.chest, y: torsoLen * 0.42, z: -H * 0.065, H }));
 
@@ -599,7 +599,7 @@
   // drops if a foot has to reach lower ground. Blended in and out, so a roll or a jump hands over cleanly.
   const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m4 = new THREE.Matrix4(), _ax = V(), _ay = V(), _az = V();
   function legIK(fig, dt, a, m) {
-    const J = fig.J, st = fig.st, H = fig.H, g = fig.group, on = a.mode !== 'roll' && a.mode !== 'air' && a.mode !== 'down' && a.mode !== 'attack' && a.mode !== 'parry' && a.mode !== 'hurt' && !a.noIK && (J.acro || 0) < 0.05;
+    const J = fig.J, st = fig.st, H = fig.H, g = fig.group, on = a.mode !== 'roll' && a.mode !== 'air' && a.mode !== 'mantle' && a.mode !== 'down' && a.mode !== 'attack' && a.mode !== 'parry' && a.mode !== 'hurt' && !a.noIK && (J.acro || 0) < 0.05;
     st.ikK = S.damp(st.ikK || 0, on ? 1 : 0, on ? 8 : 20, dt); if (st.ikK < 0.02) { st.feet = null; return; }
     g.updateMatrixWorld(true);
     const yaw = g.rotation.y, fw = V(Math.sin(yaw), 0, Math.cos(yaw)), rt = V(Math.cos(yaw), 0, -Math.sin(yaw)), vel = V(st.vel.x, 0, st.vel.z), sp = vel.length();
@@ -763,8 +763,8 @@
     if (style === 'wren') {   // a side-swept fringe, two locks framing her face, a fall of hair behind, and the braid
       if (L.sculpt) {   // a swept fringe of fine strands from a side parting, lifting clear of her brows, and two long strands framing her face
         if (L.bangs === false) [[-0.2, 0.95, 0.42, 0.62, 0.62], [-0.06, 0.95, 0.46, 0.66, 0.56], [0.08, 0.93, 0.48, 0.66, 0.5], [0.22, 0.88, 0.48, 0.62, 0.44], [0.36, 0.8, 0.46, 0.56, 0.38], [0.5, 0.68, 0.44, 0.52, 0.3]].forEach(([x, y, z, l, sx], i) =>
-          lock({ at: at(x, y, z), dir: V(sx * 0.8, -1, 0.55), len: r * l, w0: r * 0.14, w1: r * 0.03, n: 5, stiff: 0.6, droop: 0.2, col: i % 2 ? S.shade(hc, 1.12) : hl, weight: 0.3, flat: 0.7, inkW: 0.25 }));   /* a fine line only: they are strands, not straps */   // falling from the parting, down and across, ending above her right brow
-        for (const sd of [-1, 1]) for (const [dx, dz, l, w] of [[0, 0, 1.35, 0.15], [0.1, -0.16, 1.15, 0.13]]) lock({ at: at(sd * (0.7 + dx), 0.4, 0.38 + dz), dir: V(sd * 0.1, -1, 0.18), len: r * l, w0: r * w, w1: r * 0.03, n: 7, stiff: 0.24, col: dx ? S.shade(hc, 0.92) : hc, weight: 0.5, inkW: 0.4 });   /* side locks framing her face: full, rounded clumps in the hair's own colour, swinging on their own */
+          lock({ at: at(x, y, z), dir: V(sx * 0.8, -1, 0.55), len: r * l, w0: r * 0.14, w1: r * 0.03, n: 5, stiff: 0.5, stiffFall: 1.5, droop: 0.2, col: i % 2 ? S.shade(hc, 1.12) : hl, weight: 0.3, flat: 0.7, inkW: 0.25 }));   /* a fine line only: they are strands, not straps */   // falling from the parting, down and across, ending above her right brow
+        for (const sd of [-1, 1]) for (const [dx, dz, l, w] of [[0, 0, 1.35, 0.15], [0.1, -0.16, 1.15, 0.13]]) lock({ at: at(sd * (0.7 + dx), 0.4, 0.38 + dz), dir: V(sd * 0.1, -1, 0.18), len: r * l, w0: r * w, w1: r * 0.03, n: 7, stiff: 0.17, col: dx ? S.shade(hc, 0.92) : hc, weight: 0.5, inkW: 0.4 });   /* side locks framing her face: full, rounded clumps in the hair's own colour, swinging on their own */
       } else
       [[-0.45, 0.55, 0.78, -0.1, 0.55], [-0.1, 0.72, 0.8, 0.05, 0.62], [0.28, 0.7, 0.78, 0.25, 0.5], [0.58, 0.48, 0.72, 0.4, 0.42]].forEach(([x, y, z, dx, l], i) =>
         lock({ at: at(x, y, z), dir: V(dx + 0.35, -0.6, 0.55), len: r * l, w0: r * 0.17, n: 4, stiff: 0.55, droop: 0.4, col: i % 2 ? hc : hl, weight: 0.3 }));
@@ -841,7 +841,7 @@
     const cols = o.cols, rows = o.rows, ring = o.ring, wrap = ring && !o.gap, H = o.H, rest = [];   // a coat is a ring open at the front (gap)
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const k = r / (rows - 1);
-      if (ring) { const a = o.gap ? o.gap * (1 + k * 0.6) + c / (cols - 1) * (Math.PI * 2 - 2 * o.gap * (1 + k * 0.6)) : c / cols * Math.PI * 2, rr = o.r0 * (1 + (o.flare - 1) * k); rest.push(V(Math.sin(a) * rr, o.y - k * o.len, Math.cos(a) * rr * 0.82)); }
+      if (ring) { const a = o.gap ? o.gap * (1 + k * 0.6) + c / (cols - 1) * (Math.PI * 2 - 2 * o.gap * (1 + k * 0.6)) : c / cols * Math.PI * 2, rr = o.r0 * (1 + (o.flare - 1) * k) * (1 + k * (o.gown ? 0.075 : 0.045) * Math.sin(a * (o.gown ? 5 : 6) + 0.6)); rest.push(V(Math.sin(a) * rr, o.y - k * o.len, Math.cos(a) * rr * 0.82)); }
       else { const u = c / (cols - 1) - 0.5, x = u * o.w * (1 + k * (o.fan != null ? o.fan : o.back ? 0.05 : 0.35)), wrap = o.back ? (u * 2) * (u * 2) * o.w * 0.32 * (1 - k * 0.95) : -Math.abs(x) * 0.25; rest.push(V(x, o.y - k * o.len, o.z - k * H * 0.03 + wrap + (o.fold ? Math.sin(c * 2.2) * H * o.fold * (0.25 + k) : 0))); }   /* a cloak curls forward round the shoulders */
     }
     const cc = wrap ? cols + 1 : cols, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rows * cc * 3), 3));
@@ -875,6 +875,14 @@
       if (z !== _l.z) { _l.z = z; pts[i].copy(_l.applyMatrix4(_sp)); }
     }
   }
+  // a skirt and a leg: pushed out from the middle of her body, never round the back of the leg, so a lunge cannot leave the skirt behind it
+  function offLeg(b, C) {
+    const A = C.ax, hc = C.hc; _s.subVectors(b, hc); const h = _s.dot(A); _s.addScaledVector(A, -h); const rad = _s.length(); if (rad < 1e-4) return; _s.multiplyScalar(1 / rad);
+    // the part of the leg at this height (a little below it, for its thickness): so cloth slopes down over a raised thigh, and does not stand out from the hip like a shelf
+    _u.subVectors(C.b, C.a); const ha = _c.subVectors(C.a, hc).dot(A), hd = _u.dot(A), tt = Math.abs(hd) < 0.02 ? (h < ha ? 1 : 0) : S.clamp((h - C.r * 0.7 - ha) / hd, 0, 1); _c.copy(C.a).addScaledVector(_u, tt).sub(hc); _c.addScaledVector(A, -_c.dot(A));
+    const along = _c.dot(_s), perp = _c.addScaledVector(_s, -along).length();
+    if (along > 0 && perp < C.r) { const need = along + Math.sqrt(C.r * C.r - perp * perp); if (rad < need) b.addScaledVector(_s, need - rad); }
+  }
   function stepCloth(sim, fig, dt, colliders) {
     const o = sim.o, Mw = o.at.matrixWorld, cols = sim.cols, rows = sim.rows, ring = sim.ring, wrap = sim.wrap;
     const here = V().setFromMatrixPosition(Mw);
@@ -883,32 +891,35 @@
       sim.dx = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const i = r * cols + c, j = wrap ? r * cols + (c + 1) % cols : (c < cols - 1 ? i + 1 : -1); sim.dx.push(j >= 0 ? sim.rest[i].distanceTo(sim.rest[j]) : 0); }
       sim.dy = sim.rest[0].distanceTo(sim.rest[cols]);
     }
+    // how a skirt hangs: from her waist, straight down whatever her back is doing, held close at the top and hardly at all
+    // at the hem; it opens like a bell as she drops, and is drawn in as she leaps
+    let bell = 0, yc = 1, ys = 0; const acr = fig.J.acro || 0;
+    if (ring) { const vy = sim.last && dt > 1e-4 ? S.clamp((here.y - sim.last.y) / dt, -14, 9) : 0; sim.vy = S.damp(sim.vy || 0, vy, 9, dt); bell = (sim.vy < -1.5 ? S.clamp((-sim.vy - 1.5) / 9, 0, 1) * (o.gown ? 0.55 : 0.4) : -S.clamp((sim.vy - 1.5) / 7, 0, 1) * 0.14) * (1 - Math.min(1, acr)); const e = Mw.elements, yw = Math.atan2(e[8], e[10]); yc = Math.cos(yw); ys = Math.sin(yw); }
+    const plumb = ring ? (o.gown ? 0.85 : 0.55) * (1 - Math.min(1, acr * 1.5)) : 0;
     sim.last = here;
     const g = -9.8 * 0.55 * dt * dt * (1 - (fig.J.acro || 0) * 0.7);
     for (let i = 0; i < sim.p.length; i++) {
       const p = sim.p[i], q = sim.q[i];
       if (i < cols) { p.copy(sim.rest[i]).applyMatrix4(Mw); q.copy(p); continue; }   // the pinned row
       _v.subVectors(p, q).multiplyScalar(0.9); q.copy(p); p.add(_v); p.y += g; { const wd = S.wind(S.now || 0) * dt * dt * 0.9 * (Math.floor(i / cols) / rows); p.x += wd; p.z += wd * 0.4; }   /* the wind in the cloth, more at the hem */
-      { const ac2 = fig.J.acro || 0, rr = sim.rest[i], sq = ring ? 1 - (o.gown ? 0.72 : 0.5) * ac2 * Math.floor(i / cols) / rows : 1; _t.set(rr.x * sq, rr.y, rr.z * sq).applyMatrix4(Mw); }   /* tumbling, a skirt or tunic draws in round her instead of standing out like a bell */
-      p.lerp(_t, Math.min(0.95, (o.hold != null ? o.hold : ring ? 0.11 : 0.065) + (fig.J.acro || 0) * (o.back ? 0.6 : ring ? 0.55 : 0.32)));   /* in a roll or a flip the cloak keeps to her back */   /* in a roll or a flip it holds her shape, trailing a little */           // a memory of how it hangs
+      { const ac2 = fig.J.acro || 0, rr = sim.rest[i], sq = ring ? 1 - (o.gown ? 0.72 : 0.5) * ac2 * Math.floor(i / cols) / rows : 1; _t.set(rr.x * sq, rr.y, rr.z * sq).applyMatrix4(Mw);
+        if (ring) { const k = Math.floor(i / cols) / (rows - 1), b = 1 + bell * k; if (plumb > 0.01) { const top = sim.rest[i % cols]; _v.copy(sim.p[i % cols]); const ox = rr.x * b - top.x, oz = rr.z * b - top.z, L2 = (rr.x - top.x) ** 2 + (rr.y - top.y) ** 2 + (rr.z - top.z) ** 2, oy = -Math.sqrt(Math.max(L2 * 0.2, L2 - ox * ox - oz * oz)); _v.x += ox * yc + oz * ys; _v.z += oz * yc - ox * ys; _v.y += oy; _t.lerp(_v, plumb); } } }   /* tumbling, a skirt or tunic draws in round her instead of standing out like a bell */
+      p.lerp(_t, Math.min(0.95, (o.hold != null ? o.hold : ring ? 0.11 : 0.065) * (ring ? 1.15 - (o.gown ? 0.85 : 0.72) * Math.floor(i / cols) / (rows - 1) : 1) + (fig.J.acro || 0) * (o.back ? 0.6 : ring ? 0.55 : 0.32)));
+      if (ring) { const lim = o.len * (0.05 + 0.17 * Math.floor(i / cols) / (rows - 1)); _v.subVectors(p, _t); const dd = _v.length(); if (dd > lim) { p.copy(_t).addScaledVector(_v, lim / dd); q.lerp(p, 0.3); } }   // it swings and trails, it never flies up or wraps round her   /* in a roll or a flip the cloak keeps to her back */   /* in a roll or a flip it holds her shape, trailing a little */           // a memory of how it hangs
     }
     for (let it = 0; it < 3; it++) for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) {
       const i = r * cols + c, a = sim.p[i - cols], b = sim.p[i]; _v.subVectors(b, a); const d = _v.length() || 1e-4; b.copy(a).addScaledVector(_v, sim.dy / d);
       const j = sim.slit(r, c) ? -1 : wrap ? r * cols + (c + 1) % cols : (c < cols - 1 ? i + 1 : -1);
-      if (j >= 0) { const e = sim.p[j]; _v.subVectors(e, b); const dd = _v.length() || 1e-4, diff = (dd - sim.dx[i]) / dd * 0.5; e.addScaledVector(_v, -diff); b.addScaledVector(_v, diff); }
+      if (j >= 0) { const e = sim.p[j]; _v.subVectors(e, b); const dd = _v.length() || 1e-4, dx = sim.dx[i] * (1 + bell * r / (rows - 1)), diff = (dd - (ring ? S.clamp(dd, dx * 0.92, dx * (o.gown ? 1.45 : 1.2)) : dx)) / dd * 0.5;   /* pleats: a skirt opens out over a raised knee before it pulls */ e.addScaledVector(_v, -diff); b.addScaledVector(_v, diff); }
       for (const C of colliders) {
-        if (ring && C.leg) {   // a skirt and a leg: pushed out from the middle of her body, never round the back of the leg, so a lunge cannot leave the skirt behind it
-          const A = C.ax, hc = C.hc; _s.subVectors(b, hc); _s.addScaledVector(A, -_s.dot(A)); const rad = _s.length(); if (rad < 1e-4) continue; _s.multiplyScalar(1 / rad);
-          _u.subVectors(C.b, C.a); const tt = S.clamp(_c.subVectors(b, C.a).dot(_u) / (_u.lengthSq() || 1e-4), 0, 1); _c.copy(C.a).addScaledVector(_u, tt).sub(hc); _c.addScaledVector(A, -_c.dot(A));
-          const along = _c.dot(_s), perp = _c.addScaledVector(_s, -along).length();
-          if (along > 0 && perp < C.r) { const need = along + Math.sqrt(C.r * C.r - perp * perp); if (rad < need) b.addScaledVector(_s, need - rad); }
-          continue; }
+        if (ring && C.leg) { offLeg(b, C); continue; }
         let cl;
         if (C.a) { _u.subVectors(C.b, C.a); const t = S.clamp(_s.subVectors(b, C.a).dot(_u) / (_u.lengthSq() || 1e-4), 0, 1); _c.copy(C.a).addScaledVector(_u, t); cl = _v.subVectors(b, _c); }
         else cl = _v.subVectors(b, C.c);
         const dd = cl.length(); if (dd < C.r) b.addScaledVector(cl, (C.r - dd) / (dd || 1));
       }
     }
+    if (ring) for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) for (const C of colliders) if (C.leg) offLeg(sim.p[r * cols + c], C);   // and last of all, whatever the cloth wanted, her legs stay inside it
     if (o.back && fig.J.back) backLayer(fig.J, sim.p, cols, 'cloth');
     else if (o.under && fig.J.back && fig.J.back.cz != null) backLayer(fig.J, sim.p, cols, 'under');
     _mi.copy(fig.group.matrixWorld).invert(); const pos = sim.geo.attributes.position, cc = wrap ? cols + 1 : cols;
@@ -1105,13 +1116,13 @@
       { const tk = !moving && (a.mode === 'idle' || !a.mode) && Math.abs(yr) > 1.2 ? 1 : 0; st.turnK = S.damp(st.turnK || 0, tk, tk ? 14 : 6, dt); if (tk) st.turnS = Math.sign(yr);   // turning on the spot: the head and eyes lead, the chest follows, the hips last, a little dip as her weight goes over
         const q = st.turnK, sd = st.turnS || 1; if (q > 0.02) { set('neck', 0, sd * 0.45 * q, 0); set('spine', 0.04 * q, sd * 0.22 * q, 0); set('chest', 0, sd * 0.12 * q, 0); set('hips', 0, -sd * 0.08 * q, 0); set('kneeR', 0.2 * q); set('kneeL', 0.2 * q); bob -= 0.015 * H * q; st.look = [sd * 0.6 * q, 0]; } }
       if (a.pivot > 0) { const k = a.pivot; set('hipL', -0.4 * k); set('kneeL', 0.6 * k); set('hipR', 0.3 * k); set('kneeR', 0.35 * k); set('spine', 0, 0.45 * k * (a.pivotDir || 1), 0); set('shR', -0.3 * k, 0, -0.6 * k); set('shL', 0.2 * k, 0, 0.5 * k); lean -= 0.1 * k; bob -= 0.035 * H * k; }   // a sharp reversal: a planted foot, the body turning over it
-      if (a.land > 0.01) { const k = a.land; set('hipR', -0.7 * k); set('kneeR', 1.2 * k); set('hipL', -0.6 * k); set('kneeL', 1.1 * k); set('ankR', -0.5 * k); set('ankL', -0.5 * k); set('shR', -0.4 * k, 0, -0.5 * k); set('shL', -0.4 * k, 0, 0.5 * k); bob -= 0.12 * H * k; }   // a soft knee-bend landing
+      if (a.land > 0.01 && (a.mode === 'idle' || !a.mode)) { const k = a.land, run2 = moving ? S.clamp(sp / 5, 0, 1) : 0, q = k * (1 - 0.6 * run2), hard = S.clamp((k - 0.72) / 0.28, 0, 1) * (1 - run2);   // she gives at the knees; from a real height she goes right down and puts a hand to the ground; at a run, only a dip, and on
+        if (!moving) { set('hipR', -1.0 * q); set('kneeR', 1.5 * q); set('hipL', -0.75 * q); set('kneeL', 1.45 * q); set('ankR', -0.5 * q); set('ankL', -0.6 * q); set('shR', -0.5 * q - 0.35 * hard, 0, -0.75 * q + 0.6 * hard); set('shL', -0.35 * q + 0.6 * hard, 0, 0.85 * q); set('elR', -0.3 - 0.2 * q); set('elL', -0.3 - 0.2 * q); set('neck', -0.12 * q - 0.3 * hard, 0, 0); }
+        set('spine', 0.28 * q + 0.35 * hard, 0, 0); bob -= (0.13 * q + 0.1 * hard) * H; }
       st.stanceT = a.armed && !moving && (a.mode === 'idle' || !a.mode) ? 1 : 0;
       if (a.armed && !moving && (a.mode === 'idle' || !a.mode)) { const b2 = Math.sin(st.t * 3) * 0.02; set('hipR', -0.35); set('kneeR', 0.6); set('hipL', 0.15); set('kneeL', 0.55); set('ankR', -0.25); set('ankL', -0.4);
         set('spine', 0.18 + b2, 0.25, 0); set('shR', -0.9, 0.2, -0.35); set('elR', -1.5); set('wrR', 0.5, 0, 0); set('shL', -1.0, -0.1, 0.6); set('elL', -1.2); set('wrL', 0.3, 0, 0); set('neck', -0.12, -0.2, 0); bob = -0.06 * H + b2 * H; }   // ready, daggers out: the left blade held forward in guard, clear of her body
       if (a.recover > 0) { const k = a.recover; set('hipR', -0.9 * k); set('kneeR', 1.4 * k); set('hipL', -0.3 * k); set('kneeL', 1.2 * k); set('spine', 0.35 * k); set('shR', -0.6 * k, 0, -0.6 * k); set('shL', -0.3 * k, 0, 0.7 * k); bob -= 0.15 * H * k; }   // she comes up out of the roll
-      if (a.mode === 'air' && a.dash) { set('shR', -0.2, 0, -1.3); set('shL', -0.2, 0, 1.3); set('elR', -0.1); set('elL', -0.1); set('spine', 0.35); set('hipR', 0.4); set('kneeR', 0.4); set('hipL', -0.3); set('kneeL', 0.9); lean += 0.3; }   // the dash: flung forward, arms wide
-      if (a.mode === 'air' && a.rising) { set('hipR', -0.4); set('kneeR', 0.6); set('hipL', 0.1); set('kneeL', 0.25); set('shR', 0.3, 0, -0.4); set('shL', -1.6, 0, 0.3); set('elL', -0.3); }   // reaching up as she rises
     }
     // ---- in a scene: a gesture for each line, and a pose for each strong feeling
     if (a.speaking && !moving) {
@@ -1125,7 +1136,7 @@
     st.wasSpeaking = !!a.speaking;
     const ex = a.storyExpr;
     if (!moving && ex && a.mode !== 'attack' && a.mode !== 'roll' && a.mode !== 'bow') {
-      if (ex === 'surprise') { set('shR', -1.3, 0.55, 0.1); set('shL', -1.3, -0.55, -0.1); set('elR', -2.2); set('elL', -2.2); set('spine', -0.12); set('neck', -0.1); }   // hands to her mouth
+      if (ex === 'surprise') { set('shR', -0.72, 0.5, 0.1); set('shL', -0.62, -0.5, -0.1); set('elR', -2.2); set('elL', -2.2); set('spine', -0.12); set('neck', -0.1); }   // hands to her mouth
       else if (ex === 'sad' || ex === 'tears') { set('clavR', 0, 0, 0.12); set('clavL', 0, 0, -0.12); set('spine', 0.1); set('neck', 0.16); set('head', 0.07, 0, 0.05); set('shR', 0.1, 0, -0.05); set('shL', 0.1, 0, 0.05); }   // shoulders down, head bowed
       else if (ex === 'fierce' && !a.armed) { set('shR', 0.1, 0, -0.25); set('elR', -0.7); set('shL', 0.1, 0, 0.25); set('elL', -0.7); set('spine', 0.1); set('neck', -0.12); lean += 0.06; }   // fists down, chin up, leaning in
       else if (ex === 'joy') { const bnc = Math.abs(Math.sin(st.t * 5)); set('shR', -0.8, 0.5, 0); set('shL', -0.8, -0.5, 0); set('elR', -1.7); set('elL', -1.7); bob += bnc * 0.012 * H; }   // hands clasped, a little bounce
@@ -1167,9 +1178,23 @@
       if (a.combo === 2) { const up = Math.sin(Math.min(1, k / 0.22) * Math.PI / 2) * (1 - v);   // the third: up on her toes with both blades over her head, then down with the whole body behind it
         set('shR', -2.9 + v * 2.7, 0, -0.3); set('shL', -2.9 + v * 2.7, 0, 0.3); set('elR', -0.4 + v * 0.2); set('elL', -0.4 + v * 0.2); set('spine', -0.3 * up + v * 0.65, 0, 0); set('chest', v * 0.2, 0, 0); set('neck', 0.1 - v * 0.25, 0, 0); set('hips', 0, 0, 0);
         set('hipR', -0.6 - v * 0.5); set('kneeR', 0.4 + v * 0.9); set('hipL', 0.3); set('kneeL', 0.2 + v * 0.5); bob = (0.04 * up - v * 0.11) * H; lean = 0.05 + v * 0.25; }
-    } else if (m === 'air') {   // in the air: knees up, arms out for balance, the gown streaming
-      set('hipR', -0.75); set('kneeR', 1.2); set('hipL', -0.2); set('kneeL', 0.55); set('ankR', 0.3); set('ankL', 0.2);
-      set('shR', -0.3, 0, -0.75); set('shL', -0.5, 0, 0.75); set('elR', -0.5); set('elL', -0.6); set('spine', 0.08); set('neck', -0.1);
+    } else if (m === 'air') {   // in the air, by how fast she is going up or down: a leap off one foot, the front knee driving; gathered at the top; reaching down for the ground
+      if (st.lastMode !== 'air' && st.lastMode !== 'roll') st.jl = (st.lastS || 0) >= 0 ? 'R' : 'L';   // off whichever foot she was on
+      const F = st.jl || 'R', B = F === 'R' ? 'L' : 'R', zf = F === 'R' ? -1 : 1, vy = a.vy || 0, u = S.smooth(S.clamp(vy / 5, 0, 1)), d = S.smooth(S.clamp(-vy / 7, 0, 1)), t = 1 - u - d, fw = S.clamp(sp / 5, 0, 1), far = S.clamp((-vy - 12) / 6, 0, 1), fl = Math.sin(st.t * 12) * 0.4 * far;
+      if (a.dash) {   // the dash: thrown out flat, one arm reaching for the far side, the rest of her streaming behind
+        set('sh' + B, -2.7, 0, -zf * 0.15); set('el' + B, -0.1); set('sh' + F, 0.75, 0, zf * 0.35); set('el' + F, -0.15); set('hip' + F, 0.3); set('knee' + F, 0.2); set('ank' + F, 0.8); set('hip' + B, 0.05); set('knee' + B, 0.75); set('ank' + B, 0.7); set('spine', -0.05); set('chest', -0.1); set('neck', -0.75); lean = 1.0; bob = 0;
+      } else {
+        set('hip' + F, u * (-0.8 - 0.55 * fw) - t * 1.0 - d * 0.6, 0, zf * 0.04); set('knee' + F, u * 1.5 + t * 1.35 + d * 0.6); set('ank' + F, u * 0.35 + t * 0.3 - d * 0.1);
+        set('hip' + B, u * (0.3 + 0.3 * fw) - t * 0.25 - d * 0.15 + fl * 0.5, 0, -zf * 0.04); set('knee' + B, u * 0.3 + (t * 1.05 + d * 0.35) * ((fig.L.skirt || 0) >= 0.9 ? 0.5 : 1)); set('ank' + B, u * 0.8 + t * 0.5 + d * 0.05);
+        set('sh' + B, -u * 2.2 - t * 0.75 - d * 1.0 + fl, 0, -zf * (u * 0.25 + t * 0.95 + d * 1.2)); set('el' + B, -u * 0.45 - t * 0.55 - d * 0.35);   // the arm across from the driving knee goes up with it
+        set('sh' + F, u * 0.55 - t * 0.35 - d * 0.8 - fl, 0, zf * (u * 0.4 + t * 0.95 + d * 1.3)); set('el' + F, -u * 0.7 - t * 0.5 - d * 0.35);
+        set('hips', 0, zf * 0.12 * u * fw, 0); set('spine', -u * 0.05 + t * 0.18 + d * 0.12, -zf * 0.22 * u * fw, 0); set('chest', 0, 0, 0); set('neck', -u * 0.16 + d * 0.25, zf * 0.1 * u * fw, 0); set('head', 0, 0, 0);   // looking up as she goes, down for her footing as she comes
+        lean = 0.04 + fw * (u * 0.12 + t * 0.06) - d * 0.03; bob = 0; }
+    } else if (m === 'mantle') {   // over an edge: hands on it, a knee up onto it, the arms press her up, and she stands
+      const F = st.jl || 'R', B = F === 'R' ? 'L' : 'R', q = S.clamp(k, 0, 1), pr = S.smooth(S.clamp((q - 0.1) / 0.5, 0, 1)), up = S.smooth(S.clamp((q - 0.6) / 0.4, 0, 1)), kn = pr * (1 - up);
+      for (const [n, z] of [['R', -1], ['L', 1]]) { set('sh' + n, -1.85 + 1.5 * pr, 0, z * (0.12 + 0.2 * kn)); set('el' + n, -0.2 - 1.0 * Math.sin(pr * Math.PI) - 0.2 * up); set('wr' + n, 0.7 * kn, 0, 0); }
+      set('hip' + F, -0.25 - 1.65 * kn - 0.25 * up); set('knee' + F, 0.45 + 1.5 * kn); set('ank' + F, 0.2 - 0.3 * kn); set('hip' + B, 0.2 + 0.15 * kn - 0.2 * up); set('knee' + B, 0.5 - 0.1 * kn); set('ank' + B, 0.6 * (1 - up));
+      set('hips', 0, 0, 0); set('spine', 0.05 + 0.5 * kn, 0, 0); set('chest', 0.12 * kn, 0, 0); set('neck', -0.3 * (1 - up), 0, 0); lean = 0.05 + 0.16 * kn; bob = -0.03 * H * kn;
     } else if (m === 'roll') {   // the acrobatics: every one turns round the middle of her body, never round her feet
       acro = acroPose(fig, a.style || 'roll', S.clamp(k, 0, 1), set);
     } else if (m === 'bow') {   // an archer's draw, in phases: an arrow from the quiver; the bow comes up to the mark as her hand finds the string; the pull back to an anchor at her jaw, elbow high, side-on; a hold (a tremble if she holds too long)
@@ -1213,14 +1238,14 @@
       set('spine', -0.04 * r, -1.2 * r, 0); set('hips', 0, -0.3 * r, 0); set('chest', -p * 0.2 * r, 0, 0); set('neck', p * 0.4 * r, 1.35 * r, 0); set('head', 0, 0, 0); }
     // ---- her fingers: clenched round a dagger, round the bow's grip, pinched on the string, open as she talks, loose at rest
     if (J.fingersR) for (const [n, sd] of [['R', -1], ['L', 1]]) {
-      const holdD = (m === 'attack' || m === 'parry' || a.armed) && J.daggers, c = (a.release || 0) > 0 && m !== 'bow' ? (n === 'L' ? 1.35 : 0.05) : m === 'bow' ? (n === 'L' ? 1.35 : 0.6) : holdD ? 1.3 : m === 'talk' || st.gest ? 0.15 : m === 'roll' || m === 'air' ? 0.8 : 0.32;
+      const holdD = (m === 'attack' || m === 'parry' || a.armed) && J.daggers, c = (a.release || 0) > 0 && m !== 'bow' ? (n === 'L' ? 1.35 : 0.05) : m === 'bow' ? (n === 'L' ? 1.35 : 0.6) : holdD ? 1.3 : m === 'talk' || st.gest ? 0.15 : m === 'mantle' ? 0.5 : m === 'air' ? 0.25 : m === 'roll' ? 0.8 : 0.32;
       st['curl' + n] = S.damp(st['curl' + n] == null ? 0.45 : st['curl' + n], c, 12, dt); const cv = st['curl' + n];
       J['fingers' + n].forEach((f, i) => { f.base.rotation.z = -sd * cv * 0.85 + sd * (0.06 - i * 0.03); f.mid.rotation.z = -sd * cv * 1.1; });
       J['thumb' + n].mid.rotation.z = -sd * cv * 0.6;
     }
     st.lastMode = m;
     // ---- the springs: every joint chases its target; quick for a cut or a roll, softer for everything else
-    const w = m === 'attack' ? (st.snap ? 72 : 40) : m === 'roll' ? 38 : m === 'bow' ? 22 : moving ? 19 + run * 17 : 13, z = m === 'attack' ? 0.85 : 0.72, steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
+    const w = m === 'attack' ? (st.snap ? 72 : 40) : m === 'roll' ? 38 : m === 'bow' ? 22 : m === 'mantle' ? 26 : m === 'air' ? (a.dash ? 34 : 17) : moving ? 19 + run * 17 : 13, z = m === 'attack' ? 0.85 : 0.72, steps = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / steps;
     for (const n of JOINTS) {
       const j = J[n]; if (!j) continue; const t = T[n] || ZERO, sv = st.spr[n] || (st.spr[n] = [0, 0, 0]), r = j.rotation;
       for (let q = 0; q < steps; q++) {
@@ -1239,7 +1264,7 @@
     } else {
       if (fig.ankH && fig.tall == null) fig.tall = Math.max(0, (J.kneeR.position.length() + J.ankR.position.length()) * 0.998 + fig.ankH - J.hips.position.y - Math.abs(J.hipR.position.y));   // her legs' real length: she stands to it, knees soft, not always half bent
       J.body.position.y = S.damp(J.body.position.y, bob + lift + (fig.tall || 0) * (st.ikK || 0) * (st.stance > 0.05 ? 0 : 1), 18, dt); J.body.position.x = S.damp(J.body.position.x, shiftX, 6, dt); J.body.position.z = S.damp(J.body.position.z, 0, 18, dt);
-      J.body.rotation.x = S.damp(J.body.rotation.x, lean + st.leanA, 9, dt); J.body.rotation.y = S.dampAng(J.body.rotation.y, 0, 14, dt);
+      J.body.rotation.x = S.damp(J.body.rotation.x, lean + st.leanA, m === 'air' && a.dash ? 24 : 9, dt); J.body.rotation.y = S.dampAng(J.body.rotation.y, 0, 14, dt);
       J.body.rotation.z = m === 'down' ? S.damp(J.body.rotation.z, 1.45, 4, dt) : S.damp(J.body.rotation.z, st.bank, 14, dt);
       J.acro = S.damp(J.acro || 0, 0, 6, dt);
     }
@@ -1295,6 +1320,7 @@
         const wp = j => V().setFromMatrixPosition(j.matrixWorld), lr = H * 0.053;   /* a little fuller than the leg itself, so a kick never pokes through between the cloth's points */
         const hc = wp(J.hips), ax = wp(J.neck).sub(hc).normalize(), leg = (a, b2, r) => ({ a, b: b2, r, leg: true, hc, ax });
         col = [leg(wp(J.hipR), wp(J.kneeR), lr), leg(wp(J.hipL), wp(J.kneeL), lr), leg(wp(J.kneeR), wp(J.ankR), lr * 0.85), leg(wp(J.kneeL), wp(J.ankL), lr * 0.85),
+          leg(V(0, H * 0.03, 0).applyMatrix4(J.hips.matrixWorld), V(0, -H * 0.075, -H * 0.012).applyMatrix4(J.hips.matrixWorld), H * 0.09),   // and her hips, all the way round
           { c: wp(J.hips), r: H * 0.1 }, { c: V(0, H * 0.1, -H * 0.05).applyMatrix4(J.chest.matrixWorld), r: H * 0.11 }, { a: wp(J.hips), b: wp(J.neck), r: H * 0.08 }];   // and the whole torso as a capsule, hips to neck, however she bends
       }
       stepCloth(sim, fig, cdt, col);

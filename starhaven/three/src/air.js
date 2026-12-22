@@ -13,6 +13,7 @@
     dawnhold:  { n: 60, col: '#ffc8d8', size: 0.09, op: 0.7, vy: -0.35, drift: 0.6, r: 14 },
     starNight: { n: 40, col: '#d8ff9a', size: 0.07, op: 0.8, vy: 0.02, drift: 0.5, r: 12, glow: true, blink: true },
     starDay:   { n: 50, col: '#fff4dc', size: 0.05, op: 0.4, vy: 0.03, drift: 0.2, r: 12 },
+    umbra:     { n: 60, col: '#b8a0ff', size: 0.06, op: 0.6, vy: 0.22, drift: 0.25, r: 12, glow: true, blink: true },
     roofs:     { n: 30, col: '#c8c0ff', size: 0.05, op: 0.4, vy: 0.0, drift: 0.3, r: 14, blink: true } };
   let pts = null, cur = null, prof = null, seeds = null;
   function make(p) {

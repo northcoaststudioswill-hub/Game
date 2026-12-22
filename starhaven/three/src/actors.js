@@ -48,6 +48,7 @@
       else if (I.take('paint')) startPaint(p);
       else if (I.take('interact')) S.story.interact();
     }
+    if (p.state === 'mantle') { if (I.take('dodge')) p.jumpQ = p.t; mantle(p); }
     if (p.state === 'attack') {
       const sp = p.special, W = winOf(p); p.k = (p.t - p.st) / (p.dur || W.dur);
       if (I.take('attack')) p.queued = true;
@@ -162,7 +163,7 @@
       S.fx.burst(v3(p.pos.x - Math.sin(p.yaw) * 0.2, p.pos.y + 0.08, p.pos.z - Math.cos(p.yaw) * 0.2), ['#ffffff', '#e8ecff'], 1, 1.2, 0.16, { up: 1.2, life: 0.45, grav: 4, drag: 2 });
     if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz)) {   // the ice is too thin to bear her; or there is nothing there at all
       p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x) && p.pos.x < 2700 && (!p.iceT || p.t - p.iceT > 1.2)) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
-    if (p.climb) climbFall(p, dt);
+    if (p.climb) climbFall(p, dt); else if (mark) mark.visible = false;
     else { const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt); }
     // ---- her figure
     const f = p.fig; f.group.position.copy(p.pos); f.group.rotation.y = p.yaw;
@@ -173,8 +174,9 @@
     p.squash = S.damp(p.squash || 0, 0, 12, dt); f.group.scale.set(1 + p.squash * 0.5, 1 - p.squash, 1 + p.squash * 0.5);   // a little squash when she lands hard
     const a = f.anim; a.speed = p.state === 'free' || p.state === 'bow' || p.state === 'scripted' ? p.speed : 0; a.armed = A.wolves.some(w => !w.dead && w.aggro);
     if (p.flipT > 0) p.flipT -= dt;
-    a.mode = p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' || p.state === 'paint' || p.state === 'charge' || p.state === 'lunge' || p.state === 'stroke' ? 'attack' : p.state === 'parry' ? 'parry' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
-    p.recoverT = Math.max(0, (p.recoverT || 0) - dt); a.recover = p.recoverT / 0.22; a.land = Math.min(1, (p.squash || 0) * 7); a.dash = p.dashT > 0; a.rising = p.air && p.vy > 2 && (p.jumps || 0) < 2;
+    p.airT = (p.airT || 0) + dt; if (p.landT > 0) p.landT -= dt;
+    a.mode = p.state === 'mantle' ? 'mantle' : p.flipT > 0 ? 'roll' : p.air ? 'air' : p.state === 'attack' || p.state === 'paint' || p.state === 'charge' || p.state === 'lunge' || p.state === 'stroke' ? 'attack' : p.state === 'parry' ? 'parry' : p.state === 'roll' ? 'roll' : p.state === 'bow' ? 'bow' : p.state === 'hurt' ? 'hurt' : (p.pose || 'idle');
+    p.recoverT = Math.max(0, (p.recoverT || 0) - dt); a.recover = p.recoverT / 0.22; a.land = p.landT > 0 ? p.landK * S.smooth(Math.min(1, p.landT / p.landD * 1.25)) : 0; a.dash = p.dashT > 0; a.vy = p.vy || 0; a.airT = p.airT;
     a.move = p.state === 'paint' ? 'paint' : p.state === 'charge' || p.state === 'lunge' || p.state === 'stroke' ? p.state : p.state === 'attack' ? p.special : null;
     a.k = p.flipT > 0 ? 1 - p.flipT / 0.42 : p.state === 'bow' ? p.draw : p.k; a.style = p.flipT > 0 ? 'flip' : p.rollStyle; a.pivot = Math.max(0, (p.pivotT || 0) / 0.2); a.pivotDir = p.pivotDir; a.combo = p.state === 'paint' ? 1 : p.special ? 2 : p.combo; a.aimPitch = p.state === 'bow' ? S.clamp(-(S.cam.pitch - 0.08) * 0.6, -0.5, 0.6) : 0;   /* level when the aiming camera is level */ if (p.state === 'bow') a.lastPitch = a.aimPitch;
     p.fullT = p.state === 'bow' && p.draw >= 1 ? (p.fullT || 0) + dt : 0; a.fullT = p.fullT; p.releaseT = Math.max(0, (p.releaseT || 0) - dt); p.nockT = Math.max(0, (p.nockT || 0) - dt); a.release = p.releaseT / 0.38; a.speaking = p.speaking;
@@ -183,24 +185,58 @@
   };
   // ---- the Climb: a body that falls
   const GRAV = 22;
+  // what the ground gives off where she jumps from it and lands on it: glass-light in the Umbra, snow and slate elsewhere
+  const dust = p => S.world.inUmbra(p.pos.z) ? ['#a888ff', '#d8ccff', '#5a3aa8'] : ['#ffffff', '#d8dcf4', '#b8b0d0'];
+  function puff(p, n, sp) { S.fx.burst(v3(p.pos.x, p.pos.y + 0.06, p.pos.z), dust(p), n, sp, 0.13, { up: 0.5, life: 0.4, grav: 3, drag: 3 }); }
   function jump(p) {
-    if (!p.air || p.coyote > 0) { p.vy = 7.6; p.air = true; p.coyote = 0; p.jumps = 1; S.audio.sfx('swing'); }   // a moment's grace after stepping off an edge
-    else if (p.jumps < 2) { p.vy = 7.0; p.jumps = 2; p.flipT = 0.42; S.audio.sfx('chime'); S.fx.burst(v3(p.pos.x, p.pos.y + 0.2, p.pos.z), ['#a888ff', '#ffffff', '#d8ccff'], 12, 2.5, 0.2, { life: 0.5 }); }   // off nothing: Caelum's light under her feet
+    if (!p.air || p.coyote > 0) { p.vy = 7.6; p.air = true; p.coyote = 0; p.jumps = 1; p.airT = 0; p.squash = -0.05; p.jumpQ = 0; S.audio.sfx('swing'); puff(p, 5, 1.6); }   // a moment's grace after stepping off an edge
+    else if (p.jumps < 2) { p.vy = 7.0; p.jumps = 2; p.airT = 0; p.flipT = 0.42; p.jumpQ = 0; S.audio.sfx('chime'); S.fx.burst(v3(p.pos.x, p.pos.y + 0.2, p.pos.z), ['#a888ff', '#ffffff', '#d8ccff'], 12, 2.5, 0.2, { life: 0.5 }); S.fx.shockwave(v3(p.pos.x, p.pos.y + 0.05, p.pos.z), '#b8a0ff', 1.3, 0.4); }   // off nothing: Caelum's light, a disc of it under her feet
+    else p.jumpQ = p.t;   // asked for a moment before she lands: she goes the instant she does
   }
   function dash(p, mx, mz, mag) {
     if (p.dashUsed) return; p.dashUsed = true; p.dashT = 0.2;
-    const dx = mag > 0.2 ? mx / mag : Math.sin(p.yaw), dz = mag > 0.2 ? mz / mag : Math.cos(p.yaw); p.dashV = v3(dx * 11, 0, dz * 11); p.yaw = Math.atan2(dx, dz);
+    const dx = mag > 0.2 ? mx / mag : Math.sin(p.yaw), dz = mag > 0.2 ? mz / mag : Math.cos(p.yaw); p.dashV = v3(dx * 11, 0, dz * 11); p.yaw = Math.atan2(dx, dz); p.flipT = 0;
     if (p.air) p.vy = Math.max(p.vy, 0.6); S.audio.sfx('roll'); S.fx.burst(v3(p.pos.x, p.pos.y + 0.9, p.pos.z), ['#a888ff', '#ffffff'], 10, 3, 0.25, { life: 0.4 });
   }
+  // an edge just too high to land on, right in front of her as she comes down: she catches it and pulls herself up
+  function catchLedge(p, U) {
+    if (p.vy > 1.2 || p.state !== 'free' || !(p.aimM > 0.3)) return false;
+    const dx = p.aimX / p.aimM, dz = p.aimZ / p.aimM, at = s => U.groundAt(p.pos.x + dx * s, p.pos.z + dz * s, p.pos.y + 0.5);
+    for (let s = 0.12; s < 0.62; s += 0.07) { const g = at(s); if (g > p.pos.y + 0.28 && Math.abs(at(s + 0.3) - g) < 0.01) {
+      p.state = 'mantle'; p.st = p.t; p.k = 0; p.flipT = 0; p.dashT = 0; p.vx = p.vz = 0; p.vy = 0; p.yaw = Math.atan2(dx, dz);
+      p.ledge = { x0: p.pos.x, y0: p.pos.y, z0: p.pos.z, x1: p.pos.x + dx * (s + 0.3), y1: g, z1: p.pos.z + dz * (s + 0.3), px: p.pos.x, pz: p.pos.z }; S.audio.sfx('step'); puff({ pos: v3(p.pos.x + dx * s, g, p.pos.z + dz * s) }, 5, 1.2); return true; } }
+    return false;
+  }
+  function mantle(p) {
+    const L = p.ledge; p.k = Math.min(1, (p.t - p.st) / 0.42);
+    if (!p.climb || Math.hypot(p.pos.x - L.px, p.pos.z - L.pz) > 0.6) { p.state = 'free'; return; }   // the story has moved her: let go
+    const up = S.smooth(S.clamp((p.k - 0.12) / 0.6, 0, 1)), on = S.smooth(S.clamp((p.k - 0.42) / 0.58, 0, 1));
+    p.pos.set(S.lerp(L.x0, L.x1, on), S.lerp(L.y0, L.y1, up), S.lerp(L.z0, L.z1, on)); L.px = p.pos.x; L.pz = p.pos.z;
+    if (p.k >= 1) { p.state = 'free'; p.air = false; p.vy = 0; p.jumps = 0; p.dashUsed = false; p.pos.y = L.y1; if (p.jumpQ && p.t - p.jumpQ < 0.2) jump(p); }
+  }
   function climbFall(p, dt) {
-    const U = p.plat || S.umbra; p.vy = (p.vy || 0) - GRAV * dt * (p.dashT > 0 ? 0.2 : 1); p.pos.y += p.vy * dt;
+    const U = p.plat || S.umbra; if (p.state === 'mantle') { landMark(p, U); return; }
+    // a little float at the top of the arc, a little more weight coming down, and an end to how fast she can fall
+    p.vy = Math.max(-26, (p.vy || 0) - GRAV * dt * (p.dashT > 0 ? 0.2 : Math.abs(p.vy || 0) < 1.6 ? 0.85 : p.vy < 0 ? 1.13 : 1)); p.pos.y += p.vy * dt;
+    if (p.air && catchLedge(p, U)) return;
     U.pushOut(p.pos);
     const g = U.groundAt(p.pos.x, p.pos.z, p.pos.y);
-    if (g > -Infinity && p.pos.y <= g && p.vy <= 0) { if (p.air && p.vy < -4) { S.audio.sfx('step'); p.squash = Math.min(0.16, -p.vy * 0.015); } p.pos.y = g; p.vy = 0; p.air = false; p.jumps = 0; p.dashUsed = false; }
-    else if (g === -Infinity || p.pos.y > g + 0.05) { if (!p.air) p.coyote = p.vy <= 0 ? 0.12 : 0; p.air = true; }
+    if (g > -Infinity && p.pos.y <= g && p.vy <= 0) {
+      const fell = p.air ? -p.vy : 0; p.pos.y = g; p.vy = 0; p.air = false; p.jumps = 0; p.dashUsed = false;
+      if (fell > 3) { const h = S.clamp((fell - 4) / 12, 0, 1); p.landT = p.landD = 0.2 + 0.24 * h; p.landK = 0.45 + 0.55 * h; p.squash = 0.03 + 0.05 * h; S.audio.sfx('step'); puff(p, 7 + Math.round(h * 9), 1.8 + h * 1.6); if (h > 0.55) { p.vx *= 0.5; p.vz *= 0.5; S.audio.sfx('roll'); S.cam.shake(0.18); } }
+      if (p.jumpQ && p.t - p.jumpQ < 0.15 && p.state === 'free' && p.control) jump(p); }
+    else if (g === -Infinity || p.pos.y > g + 0.05) { if (!p.air) { p.coyote = p.vy <= 0 ? 0.12 : 0; p.airT = 0; p.jumps = Math.max(p.jumps || 0, 1); } p.air = true; }   // walked off an edge: that was her first jump; the one off nothing is still hers
     if (p.coyote > 0) p.coyote -= dt;
+    landMark(p, U);
     if (p.plat && p.plat.onFall) { if (p.pos.y < p.plat.fallY) p.plat.onFall(p); }
     else if (p.pos.y < -24) S.story.event(S.umbra.dark && S.umbra.dark.on ? 'caught' : 'fell');
+  }
+  // where she would come down if she let go now: a ring of light on the ground under her while she is in the air
+  let mark = null;
+  function landMark(p, U) {
+    const g = p && p.climb && p.air && p.state !== 'mantle' && !p.hidden ? U.groundAt(p.pos.x, p.pos.z, p.pos.y) : -Infinity, on = g > -Infinity && p.pos.y - g < 14;
+    if (!mark) { if (!on) return; mark = new THREE.Group(); mark.userData.dyn = true; const r = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.37, 32), new THREE.MeshBasicMaterial({ color: '#e8dcff', transparent: true, depthWrite: false, fog: false })), d = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24), new THREE.MeshBasicMaterial({ color: '#05030c', transparent: true, depthWrite: false, fog: false })); for (const m of [r, d]) { m.rotation.x = -Math.PI / 2; m.userData.dyn = true; mark.add(m); } S.gfx.scene.add(mark); }
+    mark.visible = on; if (!on) return; const h = p.pos.y - g, k = S.clamp(h / 0.5, 0, 1); mark.position.set(p.pos.x, g + 0.035, p.pos.z); mark.children[0].scale.setScalar(1 + h * 0.13); mark.children[0].material.opacity = 0.85 * k; mark.children[1].material.opacity = 0.45 * k;
   }
   // the cut itself, where it lands: a bright streak across the point of contact, along the cut, gone in a blink
   const _slashTex = (() => { let t = null; return () => { if (t) return t; const c = document.createElement('canvas'); c.width = 128; c.height = 16; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 128, 0);

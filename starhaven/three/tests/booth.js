@@ -1,6 +1,6 @@
 // Starhaven 3D photo booth: Wren in each outfit from the front, side and back and close up, and film strips of how she
 // moves (walk, run, stop, roll, cuts, idle). For looking at, not pass/fail.
-// Usage: node starhaven/three/tests/booth.js outDir start [AURELLE LIT DUSK]
+// Usage: node starhaven/three/tests/booth.js outDir start [AURELLE LIT DUSK]   (SHORT=1: only the walk and the run)
 const { chromium } = require('playwright'); const O = process.argv[2]; require('fs').mkdirSync(O, { recursive: true });
 (async () => { const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); const page = await b.newPage({ viewport: { width: 420, height: 620 } }); page.on('pageerror', e => console.log('ERR', String(e.stack).slice(0, 300))); await page.route(/fonts\./, r => r.abort()); const ev = (f, a) => page.evaluate(f, a);
  await page.goto('file://' + require('path').resolve(__dirname, '..', 'starhaven3d.html')); await page.waitForTimeout(1200); await ev(() => { localStorage.setItem('starhaven3d.howto', '1'); SH.settings.graphics = 3; SH.gfx.applyTier && SH.gfx.applyTier(3); SH.gfx.q.dpr = 1; SH.gfx.resize(); if (SH.gfx.post) SH.gfx.post.on = false; SH.test.auto = true; SH.test.hold = 30; SH.test.fast = true; SH.settings.textSpeed = 'instant'; SH.start(); });
@@ -14,6 +14,7 @@ const { chromium } = require('playwright'); const O = process.argv[2]; require('
   const home = "const p = SH.actors.player; p.pos.set(18, SH.world.height(18, 2), 2); p.yaw = 1.57; p.vx = p.vz = 0; p.state = 'free'; SH.cam.yaw = 1.57; SH.test.step(40);";
   const run = f => new Function(home + f);
   await strip('1walk', `(() => { ${home} })()`, 8, 7, [1.57, 0.5], 1.57); await strip('2run', `(() => { ${home} for (let i = 0; i < 40; i++) { SH.input.script = { x: 0, y: 1 }; SH.test.step(1); } })()`, 8, 5, [1.57, 1], 1.57);
+  if (process.env.SHORT) { await b.close(); return; }
   await strip('3stop', `(() => { ${home} for (let i = 0; i < 40; i++) { SH.input.script = { x: 0, y: 1 }; SH.test.step(1); } SH.input.script = null; })()`, 8, 4, null, 1.57);
   await strip('4roll', `(() => { ${home} for (let i = 0; i < 30; i++) { SH.input.script = { x: 0, y: 1 }; SH.test.step(1); } SH.input.press('dodge'); SH.test.step(2); })()`, 8, 5, [1.57, 1], 1.57);
   await strip('5cuts', `(() => { ${home} SH.flags.armed = 1; SH.input.press('attack'); SH.test.step(1); })()`, 8, 3, null, 1.1);

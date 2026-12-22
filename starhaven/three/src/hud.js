@@ -133,7 +133,7 @@
     if (!done.move) return show('move');
     if (!done.look && performance.now() - (H.started || (H.started = performance.now())) > 6000) return show('look');
     if (n && !done.interact) return show('interact');
-    if (climb) { if (!done.jump) return show('jump'); if (!done.dash && S.story.check && S.umbra.PLATS && p.pos.z > S.umbra.PLATS[3].z) return show('dash'); return; }
+    if (climb) { if (!done.jump) return show('jump'); if (!done.dash && S.story.check && S.umbra.PLATS && p.pos.y > 0 && Math.abs(p.pos.z - S.umbra.PLATS[3].z) < 2.2) return show('dash'); return; }
     if (fight && S.flags.canPaint && !done.paint && done.attack) return show('paint');
     if (fight) { if (!done.attack) return show('attack'); if (!done.dodge && S.actors.wolves.some(w => w.state === 'crouch')) return show('dodge'); if (!done.lock) return show('lock'); }
     if (!done.bow && (S.story.step === 'star' || (S.world.fallTree && S.flags.sawIce && !S.flags.bridge))) return show('bow');

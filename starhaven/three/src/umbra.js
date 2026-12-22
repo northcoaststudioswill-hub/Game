@@ -19,7 +19,7 @@
   };
   // the Climb: shards of the broken stair hung over nothing, each with its own height (local z); and far below the
   // middle of it, the cells
-  U.PLATS = [[0, 53.3, 1.6, 0.9], [2.6, 57.2, 1.4, 1.9], [0, 61.2, 1.6, 3.3], [-3, 64.6, 1.4, 3.7], [-3, 74.1, 1.7, 3.7], [0.6, 78.2, 1.4, 4.9], [4.2, 81.6, 1.4, 6.0], [2, 87.4, 3.5, 7.0], [-3, 69.2, 5.6, -9]]
+  U.PLATS = [[0, 53.3, 1.6, 0.9], [2.6, 57.2, 1.4, 1.9], [0, 61.2, 1.6, 3.3], [-3, 64.6, 1.4, 3.7], [-3, 74.9, 1.7, 3.7], [0.6, 78.2, 1.4, 4.9], [4.2, 81.6, 1.4, 6.0], [2, 87.4, 3.5, 7.0], [-3, 69.2, 5.6, -9]]
     .map(([x, lz, r, top]) => ({ x, z: UZ + lz, lz, r, top }));
   U.PLATS[5].crumble = true;   // this one won't hold her for long
   U.CELLS = U.PLATS[8]; U.SUMMIT = U.PLATS[7];
@@ -44,11 +44,13 @@
   };
 
   const glass = o => S.gfx.mat('#140c24', Object.assign({ emissive: '#1e1038', ei: 0.7 }, o || {}));
-  function island(x, lz, r, depth, y) {   // a slab of black glass with a jagged underside hanging into the void
+  let isl = 0;
+  function island(x, lz, r, depth, y, open) {   // a slab of black glass with a jagged underside hanging into the void
     const g = new THREE.Group(); g.position.set(x, y || 0, UZ + lz); S.gfx.scene.add(g);
     const top = M(new THREE.CylinderGeometry(r, r * 0.96, 0.5, 9), '#1a1030', { mat: glass(), inkCol: '#8a6aff', inkW: 1.4 }); top.position.y = -0.25; g.add(top);
     const under = M(new THREE.ConeGeometry(r * 0.95, depth || r * 1.6, 9), '#0e0818', { mat: glass({ flat: true }), inkCol: '#5a3aa8' }); under.rotation.x = Math.PI; under.position.y = -0.5 - (depth || r * 1.6) / 2; g.add(under);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.98, 0.04, 4, 36), S.gfx.glow('#a080ff')); rim.rotation.x = Math.PI / 2; rim.position.y = 0.01; g.add(rim);
+    S.ruin.island(g, r, ++isl * 1.37, open);
     return g;
   }
   function bridge(lz0, lz1) {
@@ -98,6 +100,7 @@
       const slab = M(new THREE.BoxGeometry(4, 2.4, 0.3), '#140c24', { mat: glass({ flat: true }), inkCol: '#8a6aff' }); slab.position.set(c.x - 1.2, c.top + 1.2, c.z + 4.6); scene.add(slab); U.climbParts.push(slab); slab.visible = false;
       const tally = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 1.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tc), transparent: true })); tally.position.set(c.x - 1.2, c.top + 1.2, c.z + 4.44); tally.rotation.y = Math.PI; scene.add(tally); U.climbParts.push(tally); tally.visible = false;
       }   // (no collider: it would reach up through the stair above)
+    S.ruin.build(U);
     // the ruins of something that stood here before the dark: broken arches, and chains hanging into nothing
     for (const [x, y, lz, r, s] of [[-14, -6, 10, 0.5, 1.2], [13, -3, 30, -0.8, 1.5], [-18, 2, 40, 1.4, 1.0], [16, -10, 6, 2.2, 1.8], [-10, -14, 34, 0.2, 2.2]]) {
       const g = new THREE.Group(); g.position.set(x, y, UZ + lz); g.rotation.set(0.2, r, 0.35); g.scale.setScalar(s); scene.add(g);
@@ -160,7 +163,7 @@
     for (const b of U.bars.children) S.fx.burst(new THREE.Vector3(b.position.x, 1.5, b.position.z), ['#a080ff', '#ffffff', '#ffd27a'], 6, 4, 0.2, { life: 0.6, grav: 5 });
     U.bars.visible = false; S.audio.sfx('crack'); S.cam.shake(0.4);
   };
-  U.openNorth = function () { U.open.north = true; U.bridge2.visible = true; U.climbIsland.visible = true; for (const g of U.climbParts) g.visible = true; S.audio.sfx('stair'); };
+  U.openNorth = function () { U.open.north = true; U.bridge2.visible = true; U.climbIsland.visible = true; for (const g of U.climbParts) g.visible = true; S.ruin.show(true); S.audio.sfx('stair'); };
   // the road, the door of light at its end, and the dark that eats it
   U.buildRoad = function () {
     if (U.roadBuilt) return; U.roadBuilt = true; U.road = true; const scene = S.gfx.scene;
@@ -230,6 +233,7 @@
       if (p.shake > 0 && !p.gone) { g.position.x = p.x + Math.sin(t * 60) * 0.05 * Math.min(1, p.shake); if (!on) p.shake = Math.max(0, p.shake - dt * 0.3); if (p.shake > 0.9) { p.gone = true; p.fallT = 0; S.audio.sfx('crack'); S.fx.burst(V(p.x, p.top, p.z), ['#8a6aff', '#140c24'], 12, 2, 0.2, { life: 0.6, grav: 6 }); } }
       if (p.gone) { p.fallT += dt; g.position.y = p.top - p.fallT * p.fallT * 6; g.rotation.z = p.fallT * 0.6; if (p.fallT > 3.2) { p.gone = false; p.shake = 0; g.position.set(p.x, p.top, p.z); g.rotation.z = 0; } } }
     if (U.lift && U.lift.s.visible) U.lift.s.material.opacity = 0.4 + Math.sin(t * 3) * 0.15;
+    S.ruin.tick(dt, t);
     if (U.shards) U.shards.rotation.y += dt * 0.004;
     for (const c of U.chains || []) c.g.rotation.z = Math.sin(t * 0.4 + c.ph) * 0.06;
     for (const a of U.altars) {

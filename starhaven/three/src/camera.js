@@ -72,7 +72,7 @@
       { let rate = 0; if (!cam.lock && !aiming && p.control && cam.sinceLook > (S.input.device === 'keys' ? 2.2 : 1.0) && p.speed > 1.5) { const diff = S.angDiff(cam.yaw, p.yaw), a = Math.abs(diff); rate = diff * 0.95 * (p.speed / T.run) * (1 - S.smooth(S.clamp((a - 1.1) / 0.9, 0, 1))); cam.pitch = S.damp(cam.pitch, T.camPitch, 0.8, dt); }
         cam.yaw += ease('recen', rate, 0.45, dt) * dt; }
       if (cam.lock && aiming) { const e = cam.lock, ty = e.pos.y + (e.aimY != null ? e.aimY : 0.5 * (e.size || 1)), c0 = S.gfx.camera.position; cam.pitch = S.damp(cam.pitch, S.clamp(-Math.atan2(ty - c0.y, Math.max(1, Math.hypot(e.pos.x - c0.x, e.pos.z - c0.z))), -1.0, 0.6), 7, dt); }   // locked on and drawn: up or down to it as well as round
-      const ty = p.pos.y + 1.2 - (p.state === 'roll' ? 0.18 : 0);   /* a small dip with her */
+      if (!(p.climb && p.air) || cam.footY == null) cam.footY = p.pos.y; const rise = p.climb && p.air ? Math.max(0, p.pos.y - cam.footY) : 0, ty = p.pos.y - Math.min(rise * 0.45, 0.9) + 1.2 - (p.state === 'roll' ? 0.18 : 0);   /* a small dip with her; and in a jump it rises only part of the way, so the ground she is jumping for stays in the picture */
       const rl = p.state === 'roll', la = p.climb || rl ? 0 : 0.2, fk = rl ? 4.5 : 7; cam.pivot.x = S.damp(cam.pivot.x, p.pos.x + (p.vx || 0) * la, fk, dt); cam.pivot.z = S.damp(cam.pivot.z, p.pos.z + (p.vz || 0) * la, fk, dt);   /* in a dodge it lets her go a little, then catches up */   /* a springier follow that looks a little ahead of her */ cam.pivot.y = Math.abs(cam.pivot.y - ty) > 6 ? ty : S.damp(cam.pivot.y, ty, 7, dt);
       let want = S.lerp(T.camDist, T.camDistCombat, cam.combatK) + Math.min(2.6, sep * 0.18); if (S.gfx.portrait) want *= 1.2;
       want = S.lerp(want, (S.gfx.portrait ? 3.0 : 2.3) - (p.state === 'bow' ? 0.25 * S.smooth(S.clamp(p.draw, 0, 1)) : 0), cam.aimK);   /* in a touch closer as the string comes back */
@@ -88,7 +88,7 @@
       cam.yaw += (cam.push || 0) * dt;
       if (Math.abs(lift - (cam.liftT || 0)) > 0.05) { cam.liftW = (cam.liftW || 0) + dt; if (cam.liftW > (lift > (cam.liftT || 0) ? 0.12 : 0.6)) { cam.liftT = lift; cam.liftW = 0; } } else cam.liftW = 0;   // it makes up its mind: up when it has to, down only once the way has stayed clear
       ease('lift', cam.liftT || 0, (cam.liftT || 0) > cam.lift ? 0.36 : 0.9, dt, 1.4);
-      const pitch = Math.min(1.3, S.lerp(cam.pitch, S.clamp(cam.pitch * 0.6, -0.14, 0.7), cam.aimK) + cam.lift * (1 - cam.aimK * 0.7) + (cam.rv || 0) * 0.16), cp = Math.cos(pitch);   /* aiming, the camera stays at her shoulder and only the view tilts */
+      const pitch = Math.min(1.3, S.lerp(cam.pitch + (cam.airK || 0) * 0.1, S.clamp(cam.pitch * 0.6, -0.14, 0.7), cam.aimK) + cam.lift * (1 - cam.aimK * 0.7) + (cam.rv || 0) * 0.16), cp = Math.cos(pitch);   /* aiming, the camera stays at her shoulder and only the view tilts */
       _d.set(-Math.sin(cam.yaw) * cp, Math.sin(pitch), -Math.cos(cam.yaw) * cp);
       // how far back it can sit: the line behind her, and a fan of feelers to each side. The nearer a corner is to swinging in
       // behind her the more it counts, so the camera has already come in by the time it gets there; a jump is the last resort
