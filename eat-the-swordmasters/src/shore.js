@@ -31,24 +31,25 @@ const LAY = {
   wide: {
     rx: 13.4, rz: 8.2, pitch: 0.55, far: -21, sun: [-6.5, 6.4],
     stair: [0, -7.5], blades: [5.1, -5.7, 1.12], gong: [-3.7, -6.0], larder: [-7.3, -5.2], post: [11.1, -4.2],
-    fire: [-4.0, 0.5], school: [3.6, -1.6],
-    reed: [10.1, 5.7], abbot: [-8.9, 4.3], cook: [-6.0, -1.1], thread: [8.7, -0.5], puppet: [-3.3, 5.7], lamp: [4.9, 2.6],
-    first: [-11.3, 0.2], toad: [5.2, 5.9], moth: [-10.9, -3.6], student: [1.7, 1.2], spare: [1.6, 4.0],
-    tents: [[-9.6, -5.7], [8.9, -5.2], [12.3, 1.9]], lights: [[2.1, 3.6], [7.4, 3.9], [-2.0, -4.0], [8.1, -3.6], [-6.7, 2.4]],
+    fire: [-3.8, 0.1], school: [2.9, -2.4],
+    reed: [10.6, 3.9], abbot: [-8.6, 4.5], cook: [-6.0, -1.3], thread: [8.9, -0.7], puppet: [-3.0, 5.9], lamp: [3.9, 2.4],
+    first: [-11.3, 0.2], toad: [5.9, 6.0], moth: [-10.9, -3.6], student: [0.7, 1.0], spare: [1.6, 4.0],
+    tents: [[-9.6, -5.7], [8.9, -5.2], [12.4, -1.2]], lights: [[1.9, 4.1], [7.4, 2.9], [-2.0, -4.0], [6.4, -3.9], [-6.2, 2.6]],
   },
   tall: {
-    rx: 8.6, rz: 13.2, pitch: 0.74, far: -27, sun: [-2.4, 5.6],
-    stair: [0, -12.4], blades: [4.5, -8.8, 0.95], gong: [-3.5, -9.7], larder: [-6.1, -7.3], post: [7.9, -3.8],
-    fire: [-2.7, 0.0], school: [2.9, -4.7],
-    reed: [5.8, 10.3], abbot: [-5.5, 5.9], cook: [-4.6, -1.7], thread: [4.9, 0.2], puppet: [-0.6, 9.0], lamp: [1.7, 4.0],
-    first: [-6.9, 2.0], toad: [5.6, 6.3], moth: [-5.4, -4.7], student: [0.3, -1.6], spare: [-1.4, 5.4],
-    tents: [[-4.6, -11.2], [6.6, -7.0], [7.8, 3.4]], lights: [[-0.9, 3.9], [2.6, 8.2], [-1.9, -6.6], [4.9, -4.6], [-4.0, 9.0]],
+    rx: 7.7, rz: 14.2, pitch: 0.82, far: -29, sun: [-2.4, 5.6],
+    stair: [0, -13.4], blades: [4.0, -10.3, 0.86], gong: [-3.2, -11.3], larder: [-4.9, -9.2], post: [6.9, -7.9],
+    fire: [-1.7, -2.6], school: [3.9, -2.9],
+    reed: [-3.9, 12.1], abbot: [-4.6, 5.4], cook: [-4.4, -2.6], thread: [4.3, -6.9], puppet: [1.6, 9.3], lamp: [3.9, 1.2],
+    first: [-5.4, 1.6], toad: [4.7, 5.3], moth: [-4.4, -6.3], student: [0.6, 0.4], spare: [0.2, -5.0],
+    tents: [[-6.4, -10.4], [6.6, -11.4], [6.7, -0.6]], lights: [[1.3, 3.4], [-1.5, 2.4], [-1.6, -8.2], [1.7, -4.6], [-1.7, 6.6]],
   },
 }; // prettier-ignore
 const blob = (a) => 1 + 0.035 * sin(3 * a + 1) + 0.022 * sin(5 * a + 0.4) + 0.01 * sin(9 * a + 2);
 const SIZE = { abbot: 0.72, cook: 0.74, reed: 0.82, first: 0.82, lamp: 0.84, thread: 0.84, puppet: 0.78 };
 // how high to hang a word above each of them, before scaling
 const TALL = { reed: 4.5, abbot: 3.1, cook: 3.7, thread: 3.5, puppet: 3.0, lamp: 4.2, first: 3.3 };
+const WIDE = { abbot: 1.5, cook: 1.3, toad: 1.9, moth: 1.2, first: 1.1 };
 const HOT = { reed: 0xff3b2f, thread2: 0x1b0d2b, puppet2: 0x2b1f6e };
 
 class Actor {
@@ -779,9 +780,18 @@ gl_FragColor=vec4(q,1.);}`,
     const L0 = A.q.L.bind(A.q),
       wr = A.q.hand.children[1],
       far = s >= 9 ? 1 : 0;
-    A.q.L = (X, Y, Z, o) => (Y > 4.2 ? L0(X - 0.9 - far * 0.9, Y - 1.45 + far * 0.4, Z + 0.2, o) : L0(X, Y, Z, o));
+    A.q.L = (X, Y, Z, o) => (Y > 4.2 ? L0(X - 0.5 - far * 0.9, Y - 1.75 + far * 0.4, Z + 0.7, o) : L0(X, Y, Z, o));
     wr.scale.y = 0.42;
     wr.position.set(0, 0.35, -0.75);
+    // and about the size of a hat, so it is not in everybody's way
+    const K = 0.5,
+      B0 = A.q.fg.bez.bind(A.q.fg),
+      H = A.q.hand.position;
+    A.q.hand.scale.setScalar(K);
+    A.q.fg.bez = (i, a, b, c, d, r0, r1) => {
+      for (const p of [a, b, c, d]) p.sub(H).multiplyScalar(K).add(H);
+      B0(i, a, b, c, d, r0 * K, r1 * K);
+    };
     // a rail, for the days when the ground is unreliable
     const M = this.M;
     for (let i = 0; i < 4; i++) this.put(new THREE.CylinderGeometry(0.06, 0.08, 1, 6), M.wood, x - 3 + i * 2, 0.4, z - 1.15);
@@ -1189,7 +1199,7 @@ gl_FragColor=vec4(q,1.);}`,
       },
       Y = (x, y, z) => q.set(x, y, z).project(p).y,
       touch = document.body.dataset.dev === 'touch',
-      bot = this.tall ? (touch ? -0.6 : -0.84) : -0.93,
+      bot = this.tall ? (touch ? -0.68 : -0.84) : -0.93,
       top = this.tall ? 0.56 : 0.58;
     let d = 12,
       tz = 0;
@@ -1261,6 +1271,12 @@ gl_FragColor=vec4(q,1.);}`,
       h = V();
     r.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), this.cam);
     return r.ray.intersectPlane(new THREE.Plane(V(0, 1, 0), 0), h) ? h : null;
+  }
+  // who and what is big enough to stand in front of you
+  bulk() {
+    const L = this.actors.map((a) => ({ x: a.x, z: a.z, r: WIDE[a.k] || 0.75, h: a.top() - 0.3 }));
+    for (const s of this.solid) if (!s.talk && s.r >= 0.85) L.push({ x: s.x, z: s.z, r: s.r, h: 2 });
+    return L;
   }
   // called with this frame's input while nothing is open. returns simulation events for main.js to turn into noise
   step(i, dt) {
@@ -1696,15 +1712,28 @@ gl_FragColor=vec4(q,1.);}`,
       const q = this.proj(n.x, n.h + 0.25, n.z),
         w = tag.offsetWidth,
         h = tag.offsetHeight;
-      tag.style.transform = `translate(${clamp(q[0] - w / 2, 10, innerWidth - w - 10)}px,${clamp(q[1] - h - (n.new && n.new() ? 34 : 6), 10, innerHeight - h - 10)}px)`;
+      if (this.tall && this.input.device === 'touch') {
+        // held upright there is no room among them, and there is plenty in the water
+        const R = document.body.dataset.hand === 'left' ? innerWidth - w - 14 : 14;
+        tag.style.transform = `translate(${R}px,${innerHeight - h - 40}px)`;
+      } else
+        tag.style.transform = `translate(${clamp(q[0] - w / 2, 10, innerWidth - w - 10)}px,${clamp(q[1] - h - (n.new && n.new() ? 34 : 6), 10, innerHeight - h - 10)}px)`;
     } else if (this.tk) {
       this.tk = null;
       $('t-atk').textContent = 'Cut';
     }
     tag.classList.toggle('on', !!n);
+    // a word over each head, and none over another
+    const put = [];
     this.dots.forEach(({ t, d }, i) => {
+      if (!d.classList.contains('on')) return;
       const q = this.proj(t.x, t.h, t.z);
-      d.style.transform = `translate(${q[0]}px,${q[1] - 6 + 3 * sin(G.uT.value * 3 + i)}px)`;
+      for (const o of put) {
+        const dx = q[0] - o[0];
+        if (abs(dx) < 50 && abs(q[1] - o[1]) < 29) q[0] = o[0] + (dx < 0 ? -50 : 50);
+      }
+      put.push(q);
+      d.style.transform = `translate(${clamp(q[0], 27, innerWidth - 27)}px,${q[1] - 6 + 2 * sin(G.uT.value * 3 + i)}px)`;
     });
     this.marks.style.opacity = open ? 0 : 1;
     const a = this.proj(this.L.stair[0], 2.95, this.L.stair[1] + 0.45);

@@ -29,6 +29,7 @@ import { Shore } from './shore.js';
 import { homes } from './shoretalk.js';
 import { Frame, DIR } from './frame.js';
 import { batch, unbatch, install } from './batch.js';
+import { see, seeFight } from './see.js';
 import * as O from './options.js';
 import * as X from './access.js';
 import { mendRun, mendLedger } from './save.js';
@@ -89,6 +90,7 @@ let you = new Squid(scene),
   crowns = new Map(),
   paused = false,
   flashA = 0;
+const uncrown = (c) => (unbatch(c.userData.b), scene.remove(c));
 const crownMat = ink(0xffc400, { shade: 0xc24a2a, gloss: 0.9 }),
   lampMat = ink(0xffc93d, { glow: 1, rim: 0xffffff }),
   lampCap = ink(0xc21d3a);
@@ -341,7 +343,7 @@ function wipeRigs() {
   afterM.clear();
   lampM.forEach((m) => scene.remove(m));
   lampM.clear();
-  crowns.forEach((m) => scene.remove(m));
+  crowns.forEach(uncrown);
   crowns.clear();
 }
 const F = () => ({ ...FLOORS[run.floor], master: (run.seats || FLOORS.map((f) => f.master))[run.floor] });
@@ -2218,6 +2220,7 @@ function draw(dt) {
     yq.eatPos = you.fake.e;
     yq.a = Math.atan2(you.fake.e.x - p.x, you.fake.e.z - p.z);
   }
+  if (you.bt) you.bt.solid = 1; // you never open up for anybody
   yq.low = shore.low;
   if (p.st === 'dead') yq.low = Math.min(0.9, p.t * 3);
   you.vis(
@@ -2318,6 +2321,7 @@ function draw(dt) {
             }),
           );
         }
+        c.userData.b = batch({ g: c });
         scene.add(c);
         crowns.set(e.id, c);
       }
@@ -2330,7 +2334,7 @@ function draw(dt) {
     }
   crowns.forEach((c, id) => {
     if (!sim.enemies.some((e) => e.id === id)) {
-      scene.remove(c);
+      uncrown(c);
       crowns.delete(id);
     }
   });
@@ -2534,6 +2538,10 @@ function step(dt) {
     draw(dt);
   }
   camera(dt);
+  cam.updateMatrixWorld();
+  if (mode === 'fight' || mode === 'wait') seeFight(R, cam, sim, dt);
+  else if (shore.on) see(R, cam, sim.p, shore.bulk(), [], dt);
+  else see(R, cam, null, [], [], 1);
   world.frame(cam, mode === 'fight' && I.device !== 'touch', [sim.p, ...sim.enemies], focus.x, dt);
   R.render(scene, cam);
   if (++hudT % 2 === 0) tickHud();
