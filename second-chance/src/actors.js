@@ -220,9 +220,11 @@
       sweep(pl, c.from.x + dx / d * stop * SC.easeOut(k), c.from.z + dz / d * stop * SC.easeOut(k)); face(e.pos.x, e.pos.z);
       pl.pose = P.uppercutW; pl.poseRate = 40; pl.vel.set(0, 0, 0);
     } else {
+      const dx = e.pos.x - pl.pos.x, dz = e.pos.z - pl.pos.z, d = Math.hypot(dx, dz) || 1;
+      // stopped short by a wall or a railing on the way: the blow finds nothing on the far side of it
+      if (!c.hit && d > e.r + 1.7) c.hit = true;
       if (!c.hit) {
         c.hit = true; pl.stats.counters++;
-        const dx = e.pos.x - pl.pos.x, dz = e.pos.z - pl.pos.z, d = Math.hypot(dx, dz) || 1;
         if (e.hittable()) { e.hit(Math.round(30 * dmgMul()), dx / d, dz / d, { heavy: true, counter: true }); if (!e.K.armor && e.state === 'down') e.vy = 8; }
         _a.copy(e.pos); _a.y += e.h * 0.7; FX.burst(_a, path.color, 2.2); _a.y += 0.9; FX.word('COUNTER!', _a, path.cssHot, 2); FX.light(_a, path.color, 60, 0.3);
         SC.time.hitstop = 0.12; SC.cam.shake(0.55); pl.gain(15); SC.audio.sfx('hit', 1);
