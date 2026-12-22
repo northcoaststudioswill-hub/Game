@@ -9604,7 +9604,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var geo = W.geometry, sc = F.sc, n = sc.length; if (!geo.attributes.aFl) { var a0 = new Float32Array(n * 12); for (var z0 = 2; z0 < a0.length; z0 += 3) a0[z0] = 1; geo.setAttribute('aFl', new THREE.BufferAttribute(a0, 3)); }
     var now = performance.now(), fdt = Math.min(0.1, (now - (F.sheetAt || 0)) / 1000); F.sheetAt = now; var ke = Math.min(1, fdt * 9), kf = Math.min(1, fdt * 6);
     var pos = geo.attributes.position, fs = geo.attributes.aFS, fl = geo.attributes.aFl, pa = pos.array, fa = fs.array, la = fl.array, h = F.h, dev = F.dev, cn = F.cn, cu = F.cu, LT = FL.LT, Lz = FL.Lz, ch = F.ch, vxs = F.vx, vzs = F.vz, any = false, dr = F.dr, chg = false,
-      maxY = D.H - 0.02, sg = SURGE.length > 0, tp = FL.tp, DRY = WL.DRY, LIFT = WL.LIFT, slk = sl * 0.15, q, c, v, k, i, j, o, y, m, b, sum, nn, nw, sx, sz, sch, base, po, lo, s, sbA = 0, sbB = 0, py, dry, wetC;
+      maxY = D.H - 0.02, sg = SURGE.length > 0, tp = FL.tp, DRY = WL.DRY, LIFT = WL.LIFT, dc = SL.dampOn && F.wetT ? SL.dc : null, slk = sl * 0.15, q, c, v, k, i, j, o, y, m, b, sum, nn, nw, sx, sz, sch, base, po, lo, s, sbA = 0, sbB = 0, py, dry, wetC;
     for (j = 0; j <= 20; j++) { var L = (j - 10) * LT; Lz[j] = SL.on ? L : L > 1.4 ? 1.4 : L < -1.4 ? -1.4 : L; }
     tp.length = 0; for (i = 0; i < WX.pools.length; i++) { var P = WX.pools[i]; if (P.dk === dk && P.mode !== 'hold' && P.lvl > 0.04) tp.push(P); }
     // how broken each wet cell is, less what its speed alone adds (speed draws streaks, not froth); and whether anything on this deck is moving at all
@@ -9613,6 +9613,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     for (q = 0; q < n; q++) { c = sc[q]; o = q * 12; wetC = h[c] > 0.004;
       if (!wetC) { b = c * 12; var nb = false; for (v = 0; v < 12; v++) { m = cn[b + v]; if (m >= 0 && h[m] > 0.004) { nb = true; break; } }
         if (!nb) { // dry, and nothing wet joins it: let what was drawn here fade, then stop drawing the cell
+          if (dc) { k = c + ((c / 92) | 0); s = dc[k]; if (dc[k + 1] > s) s = dc[k + 1]; if (dc[k + 93] > s) s = dc[k + 93]; if (dc[k + 94] > s) s = dc[k + 94];
+            if (s > 0.03) { // (THE SEA LEVEL) damp: it was under water a little while ago, or the sea is just under the floor here. A film on the floor, no ripples, no foam.
+              if (!dr[q]) { dr[q] = 1; chg = true; for (v = 0; v < 4; v++) { lo = o + v * 3; pa[lo + 1] = LIFT; la[lo] = la[lo + 1] = 0; la[lo + 2] = 1; fa[q * 8 + v * 2] = 0; } }
+              for (v = 0; v < 4; v++) { lo = o + v * 3; m = dc[k + (v & 1) + (v >> 1) * 93]; pa[lo + 1] += (LIFT - pa[lo + 1]) * ke; la[lo] *= 1 - kf; la[lo + 1] *= 1 - kf; la[lo + 2] += (1 - m * 0.55 - la[lo + 2]) * ke; po = q * 8 + v * 2; fa[po] += (-m - fa[po]) * ke; fa[po + 1] = 0; }
+              any = true; continue; } }
           if (!dr[q]) continue; if (la[o + 2] > 0.97 && la[o + 5] > 0.97 && la[o + 8] > 0.97 && la[o + 11] > 0.97) { dr[q] = 0; chg = true; continue; }
           for (v = 0; v < 4; v++) { lo = o + v * 3; la[lo + 2] += (1 - la[lo + 2]) * Math.min(1, ke * 1.6); } any = true; continue; } }
       any = true; if (!dr[q]) { dr[q] = 1; chg = true; for (v = 0; v < 4; v++) { pa[o + v * 3 + 1] = LIFT; la[o + v * 3] = la[o + v * 3 + 1] = 0; la[o + v * 3 + 2] = 1; } } i = c % 92; j = (c / 92) | 0;
@@ -9620,7 +9625,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       py = -1; if (tp.length) for (m = 0; m < tp.length; m++) { var P2 = tp[m]; if (i + 0.5 > P2.x0 && i + 0.5 < P2.x1 && j + 0.5 > P2.z0 && j + 0.5 < P2.z1) py = Math.max(py, (P2.lvl + (j + 0.5 - (P2.z0 + P2.z1) / 2) * LT) * VIS); }
       for (v = 0; v < 4; v++) { base = cu[i + (v & 1)] + Lz[j + (v >> 1)]; b = c * 12 + v * 3; nn = 1; sx = 0; sz = 0; sch = 0; if (wetC) { nw = 1; sum = base + dev[c]; } else { nw = 0; sum = DRY; }
         m = cn[b]; if (m >= 0) { nn++; if (h[m] > 0.004) { nw++; sum += base + dev[m]; } else sum += DRY; } m = cn[b + 1]; if (m >= 0) { nn++; if (h[m] > 0.004) { nw++; sum += base + dev[m]; } else sum += DRY; } m = cn[b + 2]; if (m >= 0) { nn++; if (h[m] > 0.004) { nw++; sum += base + dev[m]; } else sum += DRY; }
-        y = sum / nn * VIS + LIFT; dry = 1 - nw / nn;
+        y = sum / nn * VIS + LIFT; dry = 1 - nw / nn; if (dc && !nw) { s = dc[c + j + (v & 1) + (v >> 1) * 93]; if (s > 0.03) { dry = 1 - s * 0.55; if (y < LIFT) y = LIFT; sch = -s; } }
         if (live && nw) { if (wetC) { sx = vxs[c]; sz = vzs[c]; sch = lc[c]; } for (k = 0; k < 3; k++) { m = cn[b + k]; if (m >= 0 && h[m] > 0.004) { sx += vxs[m]; sz += vzs[m]; sch += lc[m]; } } s = 1 / nw; sx *= s; sz *= s; sch = sch * s * 0.75 + slk; }
         if (sg) { s = v & 1 ? sbB : sbA; if (s > 0) { y += s; sch += s * 0.6; } } if (sch > 1.1) sch = 1.1;
         if (y < py) { y = py; dry = 0; } if (y > maxY) y = maxY; else if (y < -0.08) y = -0.08;
@@ -9726,9 +9731,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (w < 1) { var lv = -1.5; for (var i = 0; i < 5; i++) { var Dk = DECKS[ORDER[i]], d = depthAt0(ORDER[i], 46, t); if (d > 0.02) lv = Math.max(lv, Dk.y + d * VIS - 0.4); } lv = Math.min(lv, D.y - 1.2, S); S += (lv - S) * (1 - w); h0 = (S / (ca * cb) - D.y) / VIS; } // early on that plane means nothing yet: the sea is where the old one was, low on the hull
     o.sea = S; o.h0 = h0; o.w = w; o.xa = xa; return o;
   }
-  function slAtt(t) {
+  function slAtt(t) { // (the list and the pitch are taken from the same formulas syncMeshes draws the hull with at t, not from last frame's hull)
     if (!SL.on || TUT) { FL.KX = 0; FL.SG = 1; return; }
-    var a = Math.atan(LIST_TAN), b = slTrim(t); SL.sa = Math.sin(a); SL.ca = Math.cos(a); SL.sb = Math.sin(b); SL.cb = Math.cos(b);
+    var a = Math.atan(flListTan(t)), b = slTrim(t); SL.sa = Math.sin(a); SL.ca = Math.cos(a); SL.sb = Math.sin(b); SL.cb = Math.cos(b);
     FL.LT = Math.tan(a) / SL.cb / VIS; FL.KX = Math.abs(Math.tan(b)) / VIS; FL.SG = b <= 0 ? 1 : -1;
     slSeaAt(t, a, b, SL); OUT.lvl = SL.sea; OUT.lvlT = 1; // the sea outside is this one level everywhere it is drawn or read (portholes, promenade glass)
   }
@@ -9764,11 +9769,60 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (WX.pools.length) d = poolDepth(dk, x, z, d);
     return d;
   };
+  // ---- THE LOOK, where it follows from the level (appearance only)
+  // 1. A floor stays wet. Each cell remembers when it was last under water and dries over SL.DRYS seconds; a cell the sea is
+  //    just under (within 0.35 m) is damp before the water arrives. The sheet draws those cells as a film on the floor: the
+  //    water's look block reads SL.dc, a damp value for every cell corner. No new mesh; the film is a few more of the sheet's quads.
+  SL.look = true; SL.dampOn = true; SL.DRYS = 75; SL.dc = new Float32Array(93 * 21);
+  (function () { try { SL.look = localStorage.getItem('nh.seaLook') !== '0'; SL.dampOn = SL.look && localStorage.getItem('nh.dampFloor') !== '0'; } catch (e) {} })(); // nh.seaLook=0: none of this section (for comparing)
+  function slDamp(F) {
+    var dc = SL.dc, oc = F.oc, h = F.h, ab = F.ab, held = F.held, wt = F.wetT || (F.wetT = new Float32Array(FL.N)), now = FL.clock, n = oc.length, q, c, k, s, a, inv = 1 / SL.DRYS;
+    if (F.wetG !== G) { F.wetG = G; wt.fill(-1e5); }
+    dc.fill(0);
+    for (q = 0; q < n; q++) { c = oc[q]; if (h[c] > 0.004) { wt[c] = now; s = 1; } else { s = 1 - (now - wt[c]) * inv; a = held[c] ? 0 : ab[c] > -0.7 ? 0.8 + ab[c] * 1.14 : 0; if (a > 0.8) a = 0.8; if (a > s) s = a; if (s <= 0) continue; }
+      s *= 0.25; k = c + ((c / 92) | 0); dc[k] += s; dc[k + 1] += s; dc[k + 93] += s; dc[k + 94] += s; }
+  }
+  var slSheet0 = w2Sheet; w2Sheet = function (dk, t, sl) { var F = FL.decks[dk]; if (SL.dampOn && WL.on && WL.ok && FL.live && !TUT && F && F.oc && F.ab) slDamp(F); return slSheet0(dk, t, sl); };
+  // 2. The sheet's shader: a damp corner carries a negative churn (it has none of its own), which switches the lapping foam and most
+  //    of the ripple off there; and water a finger deep carries much less foam, so thin fast water on carpet is dark and glinting, not milky.
+  (function () {
+    if (W2.FS !== WL.FS || !SL.look) { SL.dampOn = false; return; } var f = WL.FS
+      .replace(' float churn = vK.x;', ' float dmp = clamp(-vK.x, 0.0, 1.0), churn = max(vK.x, 0.0); g *= 1.0 - dmp * 0.85;')
+      .replace("smoothstep(0.3, 0.6, fn + sin(uT * 0.9 + uv.x * 2.0 + uv.y * 1.3) * 0.1) * 0.5;", "smoothstep(0.3, 0.6, fn + sin(uT * 0.9 + uv.x * 2.0 + uv.y * 1.3) * 0.1) * 0.5 * (1.0 - dmp);")
+      .replace(' float foam = clamp(lap + (streak + froth) * (0.3 + 0.7 * smoothstep(0.03, 0.16, d)), 0.0, 1.0);', ' float foam = clamp(lap + (streak + froth) * (0.05 + 0.95 * smoothstep(0.05, 0.24, d)), 0.0, 1.0);')
+      .replace('max(uWetAll, smoothstep(0.002, 0.024, vP.y + (n1.b - 0.5) * 0.014));', 'max(max(uWetAll, clamp(-vK.x, 0.0, 1.0) * 0.9), smoothstep(0.002, 0.024, vP.y + (n1.b - 0.5) * 0.014));')
+      .replace(' float a = max(1.0 - tr * 0.9, 0.34 * film); body *= 1.0 - film * 0.55;', ' float a = max(max(1.0 - tr * 0.9, 0.34 * film), 0.5 * dmp); body *= (1.0 - film * 0.55) * (1.0 - dmp * 0.35);') // a damp floor is plainly darker
+      .replace(' float gl = smoothstep(0.1, 0.42, g.x * 0.62 + g.y * 0.48);', ' float thin = 1.0 - smoothstep(0.03, 0.2, d), gl = smoothstep(0.1 + 0.24 * thin, 0.42 + 0.14 * thin, g.x * 0.62 + g.y * 0.48) * (1.0 - 0.5 * thin) * (1.0 - dmp * 0.6);') // glints on a film are sparks, not a haze
+      .replace(' vec3 env = uEnv + lit * 0.3; float Fe = 0.035 + 0.965 * pow(1.0 - ndv, 3.8);', ' vec3 env = uEnv + lit * 0.3; float Fe = (0.035 + 0.965 * pow(1.0 - ndv, 3.8)) * (0.22 + 0.78 * smoothstep(0.015, 0.14, d)) * (1.0 - dmp * 0.6);'); // a film does not mirror the room: that pale reflection was the milk
+    if (f.indexOf('float dmp') > 0 && f.indexOf('(1.0 - dmp);') > 0 && f.indexOf('0.05 + 0.95') > 0 && f.indexOf('dmp * 0.6') > 0 && f.indexOf('float thin') > 0 && f.indexOf('0.5 * dmp') > 0 && f.indexOf('clamp(-vK.x, 0.0, 1.0) * 0.9') > 0) { SL.FS0 = WL.FS; WL.FS = f; W2.FS = f; W2.tier = -2; SL.fsOk = true; } else { SL.dampOn = false; SL.fsOk = false; }
+  })();
+  // 3. Promenade glass: every pane shared one material, so they all took the colour of whichever was set last. The glass now has one
+  //    small shader that knows the sea's level: each pane goes green-black below a level waterline that climbs it, and along it as she trims.
+  SL.glassU = { uSea: { value: -99 }, uT: SEA_T, uDeep: { value: new THREE.Color(0.02, 0.085, 0.07) }, uGlass: { value: new THREE.Color(0x9FD0F0) } };
+  SL.glassM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: SL.glassU,
+    vertexShader: 'varying vec3 vW; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
+    fragmentShader: ['uniform float uSea, uT; uniform vec3 uDeep, uGlass; varying vec3 vW;', 'void main() {',
+      ' float lap = sin(vW.x * 1.7 + uT * 0.6) * 0.05 + sin(vW.x * 4.3 - uT * 0.9 + vW.z) * 0.025, dd = uSea + lap - vW.y, k = smoothstep(-0.03, 0.05, dd), deep = smoothstep(0.0, 1.6, dd);',
+      ' float line = smoothstep(0.06, 0.0, abs(dd - 0.01)) * 0.5; vec3 col = mix(uGlass * 0.55, mix(uDeep * 2.6, uDeep, deep), k) + vec3(0.5, 0.62, 0.6) * line * 0.35;',
+      ' gl_FragColor = vec4(col, mix(0.12, 0.8 + 0.1 * deep, k) + line * 0.3);', '#include <tonemapping_fragment>', '#include <encodings_fragment>', '}'].join('\n') });
+  function slGlass(dk) {
+    var D = DECKS[dk], P = D.wlPort; SL.glassU.uSea.value = OUT.seaY;
+    if (!P || !P.panes.length) return; // (the water's look block found the panes; it stops colouring them here)
+    P.panes.forEach(function (pn) { pn.m.color.copy(pn.c0); pn.m.opacity = pn.a0; pn.o.material = SL.glassM; }); D.slPanes = P.panes.length; P.panes = [];
+  }
+  var slDress0 = dressTick; dressTick = function (dk, t, dt) { slDress0(dk, t, dt); if (SL.look && WL.on && FL.live && !TUT) { try { slGlass(dk); } catch (err) { if (!SL.glassErr) SL.glassErr = err.message; } } };
+  // 4. A lot of water coming down a stair throws spray off the flight and where it lands (the sheet on the stair is the water's look block's).
+  var slWx0 = wxTick; wxTick = function (dt) { slWx0(dt); if (!SL.look || !FL.live || TUT || !FL.cols) return; var Z = FL.falls, cols = FL.cols, dk = G.ezra.deck, i, n;
+    for (n = 0; n < cols.length; n++) { var cm = cols[n]; if (!cm.visible) continue; var rate = 0; for (i = 0; i < Z.length; i++) if (Z[i].lo === dk && Z[i].rate > rate && Math.abs((Z[i].lx == null ? Z[i].x : Z[i].lx) - cm.position.x) < 2.5) rate = Z[i].rate;
+      if (rate < 0.35) continue; var k = Math.min(1, (rate - 0.35) / 1.2), cnt = Math.random() < dt * 60 ? 1 + Math.round(k * 3) : 0; if (!cnt) continue;
+      SL.v.set((Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.9, 0.05).applyMatrix4(cm.matrix); // a point on the falling sheet (or in the column), in deck space
+      var down = cm.geometry === WL.plane ? (cm.position.x > SL.v.x ? 1 : -1) : 0; flSpray(SL.v.x, Math.max(0.1, SL.v.y), SL.v.z, down * (0.4 + k * 1.2) * (Math.random() < 0.5 ? 1 : -0.3), 0.6 + k * 1.4, (Math.random() - 0.5) * 1.6, cnt); } };
   window.__sea = { SL: SL,
-    state: function () { return { on: SL.on, sea: SL.sea, h0: SL.h0, w: SL.w, xa: SL.xa, kx: FL.KX, kz: FL.LT, sg: FL.SG, drawn: OUT.seaY, seaMeshY: sea.position.y, rx: pivot.rotation.x, rz: pivot.rotation.z, trim: slTrim(G.t) }; },
+    state: function () { return { on: SL.on, damp: SL.dampOn, fsOk: SL.fsOk, glass: G && G.ezra ? DECKS[G.ezra.deck].slPanes || 0 : 0, glassErr: SL.glassErr || null, sea: SL.sea, h0: SL.h0, w: SL.w, xa: SL.xa, kx: FL.KX, kz: FL.LT, sg: FL.SG, drawn: OUT.seaY, seaMeshY: sea.position.y, rx: pivot.rotation.x, rz: pivot.rotation.z, trim: slTrim(G.t) }; },
     head: function (dk, x, z) { return slHead(dk, x, z); }, at: function (t) { var o = slSeaAt(t, Math.atan(flListTan(t)), slTrim(t)); return { sea: o.sea, h0: o.h0, w: o.w, xa: o.xa }; },
     // the water's surface at a spot, in the world: where a point of the deck plane lifted by the depth there ends up
     surfaceY: function (dk, x, z) { var d = depthAt(dk, x, G.t, z); if (!(d > 0.01)) return null; ship.updateWorldMatrix(true, false); return SL.v.set(x, DECKS[dk].y + d * VIS, z).applyMatrix4(ship.matrixWorld).y; },
+    damp: function (dk) { var F = FL.decks[dk || G.ezra.deck], n = 0, dry = 0, mx = 0; if (!F.wetT) return null; for (var q = 0; q < F.oc.length; q++) { var c = F.oc[q]; if (F.h[c] > 0.004) continue; dry++; var s = 1 - (FL.clock - F.wetT[c]) / SL.DRYS; if (s > 0.03) n++; if (s > mx) mx = s; } var W = DECKS[dk || G.ezra.deck].water; return { remembered: n, dry: dry, max: mx, drawn: W.geometry.drawRange.count / 6 }; },
     floorY: function (dk, x, z) { ship.updateWorldMatrix(true, false); return SL.v.set(x, DECKS[dk].y, z).applyMatrix4(ship.matrixWorld).y; } };
   // ================= end THE SEA LEVEL =================
   function frame(now) {
