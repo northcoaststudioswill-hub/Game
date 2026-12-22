@@ -12738,6 +12738,7 @@ body[data-tut="0"] .tb,body[data-tut="1"] :is(#t-gd,#t-da,#t-te),body[data-tut="
   function rulesFor(run2, master) {
     const f = run2.floor, T2 = {};
     if (!run2.tide || f > 4) return T2;
+    T2.eased = true;
     T2.feint = has(run2, "feint");
     T2.turns = has(run2, "both");
     T2.rise = has(run2, "rise") && !master;
@@ -14649,7 +14650,8 @@ body[data-tut="0"] .tb,body[data-tut="1"] :is(#t-gd,#t-da,#t-te),body[data-tut="
       if (sh3) k2 = k2.slice(1);
       let d2 = k2 === "pell" ? HUNTER : sh3 ? shade(k2) : FOES[k2] || (master ? MASTERS[k2] : ENEMIES[k2]);
       if (this.T.red && !master) d2 = redden(d2);
-      const hpK = (master ? 1.25 + 0.5 * this.floor : 1 + 0.54 * this.floor) * (el6 ? 5.5 : 1) * this.diff.hp;
+      const up2 = this.bare ? 0 : this.T.eased ? 0.88 : 1;
+      const hpK = (master ? 1.2 + 0.05 * up2 + (0.09 + 0.41 * up2) * this.floor : 1 + (0.27 + 0.27 * up2) * this.floor) * (el6 ? 5.5 : 1) * this.diff.hp;
       const e = {
         id: this.uid++,
         k: k2,
@@ -14677,7 +14679,7 @@ body[data-tut="0"] .tb,body[data-tut="1"] :is(#t-gd,#t-da,#t-te),body[data-tut="
         last: -1,
         flash: 0,
         y: 0,
-        dmgK: (1.28 + (master ? 0.27 : 0.3) * this.floor + (el6 ? 0.2 : 0)) * this.diff.dmg,
+        dmgK: (1.2 + 0.08 * up2 + (master ? 0.09 + 0.18 * up2 : 0.15 + 0.15 * up2) * this.floor + (el6 ? 0.2 : 0)) * this.diff.dmg,
         shade: sh3,
         ex: x2 + 2,
         ez: z,
@@ -38502,6 +38504,9 @@ body[data-place=shore][data-knock] #t-gd{display:block}
     paused = false;
     hush(false);
     tut = null;
+    delete document.body.dataset.tut;
+    $7("skip").hidden = true;
+    $7("tip").classList.remove("on");
     run = null;
     wipe2(title);
   }
@@ -38624,6 +38629,7 @@ body[data-place=shore][data-knock] #t-gd{display:block}
     else play(tut.i ? "charge" : "ui");
   }
   function endTut() {
+    if (!tut || !run) return;
     const back2 = tut && tut.back;
     tut = null;
     delete document.body.dataset.tut;

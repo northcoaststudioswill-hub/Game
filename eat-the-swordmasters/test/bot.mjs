@@ -390,15 +390,15 @@ export function run(skill, diff, seed, opt = {}) {
           st.rooms[door + (sim.goal.lost ? ' lost' : ' won')] = 1;
           sim.heal(p.max * 0.2);
           const got = prize(sim, st, door);
-          if (got[2]) grow(MUTATIONS);
+          if (got[2]) grow(false);
           continue;
         }
         if (opt.tide) {
           if (!fight(f, 'room', () => enter(sim, st, R), left)) return { log, tries, done: false, st };
           sim.heal(p.max * 0.2);
           claim(sim, door, (st.shut || []).length && R() < 0.66);
-          if (door === 'hunt') grow(MUTATIONS);
-          if (door === 'elite') grow(DEEP);
+          if (door === 'hunt') grow(false);
+          if (door === 'elite') grow(true);
           continue;
         }
         const w = room(R, st),

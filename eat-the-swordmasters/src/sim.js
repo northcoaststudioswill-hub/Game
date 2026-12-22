@@ -324,7 +324,12 @@ export class Sim {
     if (sh) k = k.slice(1);
     let d = k === 'pell' ? HUNTER : sh ? shade(k) : FOES[k] || (master ? MASTERS[k] : ENEMIES[k]);
     if (this.T.red && !master) d = redden(d);
-    const hpK = (master ? 1.25 + 0.5 * this.floor : 1 + 0.54 * this.floor) * (el ? 5.5 : 1) * this.diff.hp;
+    // how far foes keep pace with what you grow. Not at all if you left your sword behind; a little less on a rising tide
+    const up = this.bare ? 0 : this.T.eased ? 0.88 : 1;
+    const hpK =
+      (master ? 1.2 + 0.05 * up + (0.09 + 0.41 * up) * this.floor : 1 + (0.27 + 0.27 * up) * this.floor) *
+      (el ? 5.5 : 1) *
+      this.diff.hp;
     const e = {
       id: this.uid++,
       k,
@@ -352,7 +357,7 @@ export class Sim {
       last: -1,
       flash: 0,
       y: 0,
-      dmgK: (1.28 + (master ? 0.27 : 0.3) * this.floor + (el ? 0.2 : 0)) * this.diff.dmg,
+      dmgK: (1.2 + 0.08 * up + (master ? 0.09 + 0.18 * up : 0.15 + 0.15 * up) * this.floor + (el ? 0.2 : 0)) * this.diff.dmg,
       shade: sh,
       ex: x + 2,
       ez: z,

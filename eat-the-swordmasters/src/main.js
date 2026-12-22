@@ -1665,6 +1665,9 @@ function toTitle() {
   paused = false;
   A.hush(false);
   tut = null;
+  delete document.body.dataset.tut;
+  $('skip').hidden = true;
+  $('tip').classList.remove('on');
   run = null;
   wipe(title);
 }
@@ -1791,6 +1794,7 @@ function tutNext() {
   else A.play(tut.i ? 'charge' : 'ui');
 }
 function endTut() {
+  if (!tut || !run) return; // a second press, or one that comes after you have left
   const back = tut && tut.back;
   tut = null;
   delete document.body.dataset.tut;

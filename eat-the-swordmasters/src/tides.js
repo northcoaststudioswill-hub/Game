@@ -70,6 +70,7 @@ export function rulesFor(run, master) {
   const f = run.floor,
     T = {};
   if (!run.tide || f > 4) return T;
+  T.eased = true;
   T.feint = has(run, 'feint');
   T.turns = has(run, 'both');
   T.rise = has(run, 'rise') && !master;

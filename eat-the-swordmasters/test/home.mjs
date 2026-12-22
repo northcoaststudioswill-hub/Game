@@ -205,11 +205,12 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
   ok('the room ends', (await st(p)).panel === 'reward', await st(p));
   await p.waitForTimeout(400);
   await p.click('#rw button');
-  await adv(p, 3);
+  // the first one takes hold before the second is offered
+  await adv(p, 150);
   ok('and singing grows two things', (await st(p)).panel === 'reward');
   await p.waitForTimeout(400);
   await p.click('#rw button');
-  await adv(p, 3);
+  await adv(p, 150);
   ok(
     'and then the way on',
     (await st(p)).panel === 'doors' && (await p.evaluate(() => Object.keys(__ets.sim.p.mut).length)) === 2,
@@ -296,7 +297,8 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
     adv(20);
   });
   ok('she has seen the ladle', /ladle/.test(await p.textContent('#talk-t')), await p.textContent('#talk-t'));
-  await press(p, 'KeyJ');
+  // one press writes the line out, the next goes on
+  for (let i = 0; i < 8 && !(await p.$('#talk-o button')); i++) (await press(p, 'KeyJ'), await adv(p, 12));
   await p.click('#talk-o button:nth-child(1)');
   await adv(p, 12);
   ok('and is glad of it', /mine/.test(await p.textContent('#talk-t')) && (await kv(p)).shore.mem.gave_ladle > 0);

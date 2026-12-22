@@ -29,7 +29,7 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
   await p.waitForTimeout(400);
   const m = await p.evaluate(() => {
     adv(60);
-    return { panel: G.panel, name: document.querySelector('#fu-n').textContent, first: /never had this/.test(document.querySelector('#fu-of').textContent), fus: Object.keys(G.sim.p.fus), worn: Object.keys(G.you.worn || {}) }; // prettier-ignore
+    return { panel: G.panel, name: document.querySelector('#fu-n').textContent, first: /never had this/.test(document.querySelector('#fu-of').textContent), fus: Object.keys(G.sim.p.fus), worn: Object.keys(G.you.grew || {}) }; // prettier-ignore
   });
   ok('and then it does, on your body', m.panel === 'fuse' && m.name && m.first && m.fus.every((f) => m.worn.includes(f)), m);
   await p.click('#fu-b');
