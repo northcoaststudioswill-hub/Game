@@ -34,8 +34,9 @@ const path = require('path');
         const rr = await page.evaluate(id => { const out = {}; const pl = SC.player, it = () => SC.world.interacts.find(i => i.id === 'rj_' + id && (!i.when || i.when()));
           const run = (fast) => { if (window.CALM) CALM(); const s0 = SC.player.scrip, I = it(); if (!I) return Promise.resolve({ why: 'no callbox', enc: !!SC.story.enc }); pl.pos.set(I.x, 0, I.z); ST(0.2); I.act(); for (let k = 0; k < 40 && SC.ui.dlg; k++) { if (SC.ui.dlg.choosing) SC.ui.pick(0); else SC.ui.tap(); ST(0.1); }
             const t0 = performance.now(); return new Promise(res => { const step = () => { const a = SC.extras.active(); if (!a.rush && performance.now() - t0 > 4000) return res({ scrip: SC.player.scrip - s0 }); const R = SC.RUSH.find(r => r.id === id);
+              FLUSH();   // a scene on the way stops the clock: let it finish, as a player must
               ST(fast ? 0.5 : 12); const lb = document.getElementById('rushT'); if (lb && /· \d\/\d/.test(lb.textContent)) { const i = +lb.textContent.match(/(\d)\/\d/)[1] - 1, d = R.drops[i]; pl.pos.set(d[0], 0, d[1]); pl.vel.set(0, 0, 0); }
-              ST(0.1); setTimeout(step, 5); }; setTimeout(step, 2600); }); };
+              ST(0.1); FLUSH(); ST(0.1); setTimeout(step, 5); }; setTimeout(step, 2600); }); };
           return run(true).then(f => run(false).then(l => ({ fast: f, late: l, best: SC.story.flags()['rj_' + id], label: (document.getElementById('rushT') || {}).textContent }))); }, R.rush);
         check(rr.fast && rr.fast.scrip >= 40 && rr.late && rr.late.scrip <= 10 && /LATE/.test(rr.label) && rr.best > 0, 'rush job ' + R.rush + ': fast pays the bonus, late pays nothing, best kept: ' + JSON.stringify(rr));
       }
@@ -49,6 +50,7 @@ const path = require('path');
       }
       const r = await page.evaluate(a => new Promise(res => {
         const go = () => { const out = { area: SC.world.areaId, mb: [] }; const pl = SC.player;
+          for (let k = 0; k < 60 && !pl.control; k++) { ST(0.25); FLUSH(); }   // a chapter's opening may still be handing Dez over: nobody can pick anything up until it has
           SC.MATCHBOOKS.filter(m => m.area === a).forEach(m => { const c = SC.world.collect.find(c => c.id === 'mb_' + m.id); if (!c) { out.mb.push(m.id + ':none'); return; } if (!c.avail()) { out.mb.push(m.id + ':hidden'); return; }
             const wall = SC.world.inSolid(m.x, m.y + 0.9, m.z, 0.25); pl.pos.set(m.x, m.y, m.z); pl.vel.set(0, 0, 0); ST(0.3); out.mb.push(m.id + (wall ? ':WALL' : '') + (SC.story.flags()['mb_' + m.id] ? ':ok' : ':MISSED')); FLUSH(); });
           res(out); };

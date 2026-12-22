@@ -420,7 +420,7 @@
     [[-4.5, -9.5], [-15.5, -1], [-26, -8]].forEach((p, i) => {
       cyl('flat', p[0], 7.2, p[1], 0.02, 0.02, 1.8, 0x15151f, { outline: 0 }); cyl('flat', p[0], 6.2, p[1], 0.2, 0.7, 0.4, 0x23232e, { seg: 10, outline: 0.04 });
       D('glow', p[0], 5.98, p[1], 0.5, 0.06, 0.5, 0xffe9a0, { outline: 0 });
-      const l = new THREE.PointLight(0xffd9a0, i === 2 ? 22 : 60, 20, 1.6); l.position.set(p[0], i === 2 ? 6.6 : 5.6, p[1]); G.scene.add(l); l.userData.base = l.intensity; W.hallLights.push(l);
+      const l = new THREE.PointLight(0xffd9a0, i === 2 ? 22 : 40, 20, 1.6); l.position.set(p[0], i === 2 ? 6.6 : 5.6, p[1]); G.scene.add(l); l.userData.base = l.intensity; W.hallLights.push(l);
     });
 
     // ----- back alley and the cut between the north blocks -----

@@ -105,10 +105,10 @@
     const el = timerDom(), r = rush.r;
     if (W.areaId !== r.area || SC.state !== 'play') { endRush(false, 'The job\'s off. You left the street.'); return; }
     if (!rush.go) return;
-    if (!U.blocking()) rush.t += dt;
+    const held = U.blocking() || (SC.cine && SC.cine.active()); if (!held) rush.t += dt;
     beacon.children[0].material.opacity = 0.16 + Math.sin(performance.now() / 160) * 0.06;
     const d = r.drops[rush.i]; el.innerHTML = r.title + ' · ' + (rush.i + 1) + '/' + r.drops.length + ' ' + d[2] + ' · <b style="color:' + (rush.t > r.par ? (rush.t > r.limit ? '#ff6a5a' : '#e8e2d2') : '#ffc23a') + '">' + fmtT(rush.t) + '</b>';
-    if (SC.dist2(pl.pos.x, pl.pos.z, d[0], d[1]) < 1.8 && Math.abs(pl.pos.y - 0) < 2) {
+    if (!held && SC.dist2(pl.pos.x, pl.pos.z, d[0], d[1]) < 1.8 && Math.abs(pl.pos.y - 0) < 2) {   // a scene on the way stops the clock, and it cannot make the drop for him
       SC.audio.sfx('coin'); SC.input.rumble(0.3, 0.5, 90); rush.i++;
       if (rush.i >= r.drops.length) endRush(true); else showDrop();
     }

@@ -21,6 +21,9 @@ changed. This entry is kept spoiler-free.
 - **More moves:** steam, chimney smoke, drips, moths round the lamps, dust in lit rooms, candle flames and laundry.
 - **More light in the dark:** wall lamps throw a soft light on the brick, so fewer corners go to plain black.
 
+- **The cold store's lights** are turned down a third, so white coats read as white and Dez's coat is not yellow.
+- **Rush jobs:** a scene that starts on the way stops the clock, and can no longer make a drop for you.
+
 It is drawn together, so it costs a phone little: `tests/detail.js` checks that nothing solid stands on a person, a clue
 or a doorway, and that each place stays inside a drawing budget.
 
