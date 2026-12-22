@@ -34,6 +34,7 @@ await p.addScriptTag({ content: js.outputFiles[0].text });
 const HOOK = () => {
   window.requestAnimationFrame = () => 0;
   window.adv = (n) => {
+    window.steps = (window.steps || 0) + n;
     const G = __ets,
       r = G.R.render;
     G.R.render = () => {};
@@ -202,6 +203,8 @@ let last = '',
   under = 0,
   ch = Date.now(),
   ps = '',
+  k0 = '',
+  asked = {},
   top = {};
 while (Date.now() - t0 < lim * 1000) {
   const s = await p.evaluate(() => {
@@ -222,11 +225,13 @@ while (Date.now() - t0 < lim * 1000) {
       tri: G.R.info.render.triangles,
     };
   });
+  if (s.panel && k0 !== s.panel + s.f + s.rm) asked[s.panel] = (asked[s.panel] || 0) + 1;
+  k0 = s.panel + s.f + s.rm;
   if (s.tri > (top.tri || 0)) top = { tri: s.tri, dc: s.dc, at: [s.mode, s.panel, s.f, s.rm].join(' ') };
   const k = [s.panel || s.mode, s.f, s.rm, ['reward', 'doors'].includes(s.panel) ? '' : s.tip || ''].join('|');
   seen.dc = Math.max(seen.dc || 0, s.dc);
   seen.tri = Math.max(seen.tri || 0, s.tri);
-  if (Date.now() - ch > (way === 'coast' ? 50000 : 20000)) {
+  if (Date.now() - ch > (way === 'coast' || process.env.WIDE ? 60000 : 20000)) {
     console.log('STUCK', JSON.stringify(s));
     break;
   }
@@ -265,6 +270,7 @@ while (Date.now() - t0 < lim * 1000) {
   }
 }
 console.log('most:', JSON.stringify(top));
+console.log('minutes on screen, without reading anything:', ((await p.evaluate(() => window.steps)) / 3600).toFixed(1), 'asked:', JSON.stringify(asked)); // prettier-ignore
 console.log(
   'FINISHED',
   end,

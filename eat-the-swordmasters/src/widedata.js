@@ -264,7 +264,7 @@ export const WMUTS = [
     id: 'thin',
     style: 'parry',
     name: 'Thin Skin',
-    desc: 'Blows hurt you a third more. But any cut of yours stops a small one, even in the middle of the glint.',
+    desc: 'Blows hurt you a quarter more. But any cut of yours stops a small one, even in the middle of the glint.',
   },
   {
     id: 'plot',

@@ -419,7 +419,7 @@ export function dash3(S) {
 export function wounded3(S, d, a) {
   const p = S.p;
   p.wspin = 0;
-  p.wvow = 0;
+  if (p.wvow > 0) p.wvow--; // it gets a word out of you
   if (p.fus.raw) {
     S.emit('wraw', { x: p.x, z: p.z });
     for (const e of near(S, p.x, p.z, 9))
@@ -657,7 +657,7 @@ function friends(S) {
 function ground3(S) {
   const p = S.p;
   if (!p.mut.plot) return;
-  if (p.stood > 0.95 && p.stood - DT <= 0.95 && S.state === 'fight' && !S.wplots.some((q) => hyp(q.x - p.x, q.z - p.z) < 1.2)) {
+  if (p.stood > 0.95 && S.state === 'fight' && !S.wplots.some((q) => hyp(q.x - p.x, q.z - p.z) < 1.2)) {
     S.wplots.push({ x: p.x, z: p.z, r: 2.3, t: 0 });
     if (S.wplots.length > (p.fus.garden ? 3 : 1)) S.wplots.shift();
     S.emit('wplot', { x: p.x, z: p.z });

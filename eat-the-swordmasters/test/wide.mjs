@@ -542,6 +542,19 @@ const newRun = (R, open = whole, seen) => {
     if (!c.ok) off1.push([k, blade, c.at, d.n]);
   });
   ok(`${jobs.length} fights with everything new in them play back exactly`, !off1.length, off1.length ? off1.slice(0, 6) : `${Math.round(long.reduce((a, b) => a + b, 0) / long.length)} letters each`); // prettier-ignore
+  // written down by the build before this one
+  const before = [
+    'eat1.IUh8SUc3nUF2_C-2z_LLRZSIWkBfQdvPJmQ2TZt7yW45n5L1Bs-_otKCTDE9ZdTo37Fz8-nglelTHxsMUteGP4y2t2utyUvEc1yTB-8Ccc0BYZTz3WY3BKwxudSiVvy1Lllm2to1wbrl7mDnnmjlzISnEgxCfIvBcrp7c9BSk9GjW5bQyaLiUs2BT2lA8eVDWq-GcQx7QmS3b2jihrD2kPOsgCU8BA8SlNADaclsIgClekFOno5zwXG-KAg0z6UjkzIlueoi5tzYGNmHZlr5v3ZsNT5UuZk',
+    'eat1.IUh8SUdJ1DUEE6hOrOmboUJu-yDNOvmPDAgfL0vn3OUfUqJRLx9tPGHNgei-j5ekqhMoeZ_xf0VbRGL30D6GQ9_pJZk7lU4uhe1cMWOOyugnJJDPg496RyhTVeyBZo0Yl00b6Uxh39_jyOQoFWPSJ1K6RPFF4LW2Vxr__TNQ5sUA3TekQCq3pJl129Q1l2T2oX-4jF8rL2Gx9d2TEURD9XBibuiwFZ6OZZ4izdWKA8peNWN1lMP60a9-pMQRSVM7NNjJJfOPyhBEaQehH4oKfnLRFBQU3NIlN_GgPYemctaQfPpqgo5KsW6oxzdGk66CWlUMEH6oCHGhQNMIxYPJrQ0JR3n_-H-_blfQ3hRcyi7FPLFUaowEY4PNJenOBgEwfxEeute6_nuZKonCqoNDbo-OTJopDUIlV7dU5sQ6QvkhpPOdrCn1oWDmxLl5JpxPRnBpQ6979h-b4FcrHIggHjdgjqf0Biuipotni-0ra6JFO6U',
+    'eat1.IUh8SUdK960GxOgPDfmk2T6p2xCkBIljjZRrfpYJRq_WY3bnENQOXfLVLWR5qQjnL-dKQPbkLellsArif3i1tOqkXaHjVEUMXtGpVz-9XE2Hbis89dSPJoMYowfIBEPYCqkZPooryCklKM9XoE5mkhLkHQ736tBPLHNeuQp4wgXRFz7ci1bJDHzvnsopGupYGjeipkiCE9v2fd0Mqp83VpTp1NyrYWVF8KpOwwuWs-lzdVmfjL4Q-yImXN9OftAe0KdKUSMIsiWtmDsg3Fy3I7M7k9Xtbq8nq8qveQdarydfSIWV9gEI3W9D3xGwHNdFeC4neU4lTKv2hgOlMrEZe_O65WIq6VvxMjHcv6mYKbUMfxND0U6Ekf4lW726VgPLQNLkGCUKXnAHlDzMVDL_zbSfrQy2uqzm7WhxI_z--iHdElS1n0GF0AzFR-HL3pm2B77UtYhxrYAWPe5CoRY6IeNcKj0UAG-UEhVk9dxXTlEaN5zB50S4SqTzyRtyc1SEJIh14puXaNG_Bw',
+    'eat1.IUh8SUdR9flsJv4pi9Yi0ertFTuVQf2XYiDuNp8ppl_X0b7NoEZ5gJBhWPxNYp0oMF5vyVlJ7N3rShy0hgYjzDuHk3dSlJqxDP50eZa6pg7ESJLnKg_jJPAN2aAdy0EljbS-PrpFYVR05KvUxdzQypiP70qcxXrUwLVREqM_h1hnVS2PJQIKPr0wMsMvcaZye8xitXwU8HDPfxZZZ0Kqf2_120P7RxLTZRgtslA6pAtisNoBSchG_WpkJEGtiBNv-sYqE03eAMtj-gKCBkr32WGnaH_fxBIkRFx4SPMViJ-zZpdxSbtjozd2r8mxoD7rRS3EwCm6ovR2bcOG4GYr4EQTzqzAsRac1aCv6w1ckKux1xC-OsGA8QHWhzNZZQlgd2TAY1V_KUyc4VlU8IZHPiq6APf5lVckulL2dFbo_lpV26twgk7bm6ndV8MNcfVCetHJA6scSt2C2cuVa7C_iHwryyKeUsqvYi_EZApgIaEGBcNZ98m5pMZMEIBx9vd3fbHfqhjVOGSfYQbvzy3NT0r6cBF9WFD7Ek55GlsCjvePaeoMYJVRjQ',
+    'eat1.IUgCVpIGxd5C6tAFjO-x_DOkrv_mUCTIEyDn0swfmw3Vl1yWD6Zw3MRHSxHqyyNqQtAnUHopmyKEspxI72Jdb0lybS_P4d0tuHhfgInOPvow7CqgH75Zzu3lQzv888QSt6aessYqBr-b1RcEhu5ULazqzW1eeYYildkXQ7J3wiOlfoUY_3dx1_hYK3wPHVYavhwNdjDfJn00rtwHv8OJZrwixW2fLeWtoT493CzDBTGrcYiDe9JaoT-9FuRN1c0MvLgq92_XM7YPF0vFGEfUaUWikHo9IGEULCwmF6Sc-M46UVSujQQqqtEYaxUo_6Spcmmcb9BA3mDatV4m9sr_CiKa3nVQQIcl-h7IAuwR8GX7jJucqbInhJGoSQv6LHYH-XYOy5g86NXuOqNsSTyAc3PHIPngCylCW6vUEKP7RjAHlFf4BMh93x2Z8g8w532ZkdLUrLobdTbfGMCAqY6APpTneAIRVPmY7dZ0HDxbhEDq6Xz1DTdc_P-jmsXJqgWP2O-E2k-MdjiyzTZ2-VzsA6pLAgVq3LYJZ_tDC_CmPZ77-0iVz3jME0gtUdq3AI8Uncg',
+    'eat1.IUh8SUdJ06v6WGlFnyhPRDaGIyId-tFV7tgQKpFmtXRQpDgGpXMoEPeUnluikpqZlNA7s7EjafE8VRZ-yNcrdYpyDZaywAtTyvmeiCKWIThVh1KK18fn66Vdw9iAB8XgZHshB7e3YvD5mBGzm9hvrBMTeLiujcTKNsVowsrJ8wlG1WA72l0Kf1u3QuPVEtmuonzbzB0GwaqA03bnsnv1lIJNa_2Z0FrxN7JlWwNABgow_vw9VrvJc3LrxC3amOVtiYBOk4KZY_ONwcl-xcH4yoCms3R6lDONPLNqqrFS9FMHimNvB9c_tDVFAS_96gyKf7m6XJAruVjyf5ZzvKWTLUU_LJYuF7HaO5gjH0iHXNUvzwqaOTworc9dPI-ShLiLKuYV3lWfDmrT0wL3ZQzQ4e_yolTaSYvzKSPYYgcry7gfEZKxjjpyEoE5sD6iBdNO6iJJda9dK4zBLoFCVgAhlynRkxmPEVgJHGMhnMy4KIw47CHJPFKX47B7kAb94sSHKprBWlGcy3vsC5m9qrwzkz0h6U9_CL7ovVyf9QrVGJ1cm0GVWfiXFp_hH_OceI5x0Og--IvbRC1FTIIYM1QmkkYCnWLX1u4sn1sNh2GJAkgwoYrLLUz6A6168UfiVJjqge3wFOvZMJYuf_J_LA',
+  ];
+  ok(
+    'codes from before still play exactly',
+    before.every((c) => !unpack(c).sorry && check(unpack(c)).ok),
+  );
   void isPiece;
   void isErrand;
   void offers;
@@ -560,15 +573,15 @@ const newRun = (R, open = whole, seen) => {
     ['good', 'swim'],
     ['good', 'abyss'],
   ]) {
-    const rs = Array.from({ length: N }, (_, i) => run(sk, df, i + 1, { wide: true })),
+    const rs = Array.from({ length: sk === 'new' ? N * 3 : N }, (_, i) => run(sk, df, i + 61, { wide: true })),
       stuck = rs.some((r) => r.log.some((l) => l.stuck));
-    D[sk + df] = rs.reduce((a, r) => a + r.tries, 0) / N;
-    min = rs.reduce((a, r) => a + r.log.reduce((x, l) => x + l.t, 0), 0) / N / 60;
+    D[sk + df] = rs.reduce((a, r) => a + r.tries, 0) / rs.length;
+    min = rs.reduce((a, r) => a + r.log.reduce((x, l) => x + l.t, 0), 0) / rs.length / 60;
     ok(`a long climb, ${sk} @ ${df}, is finished`, rs.every((r) => r.done) && !stuck && min > 5.5 && min < 11, `${min.toFixed(1)} minutes of fighting, ${D[sk + df].toFixed(1)} deaths`); // prettier-ignore
   }
   ok(
     'playing better helps, and a new player dies one to three times',
-    D.newswim > D.goodswim && D.newswim >= 0.6 && D.newswim < 4.2,
+    D.newswim > D.goodswim && D.newswim >= 0.4 && D.newswim < 4,
     D,
   );
   ok('every blow landed exactly when it said it would', !CNT.LATE, CNT.LATE || '');

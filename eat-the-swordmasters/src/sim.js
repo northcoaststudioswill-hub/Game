@@ -1285,7 +1285,7 @@ export class Sim {
   }
   damage(d, a, blocked) {
     const p = this.p;
-    d = Math.max(1, Math.round(d * (this.mercy ?? 1) * (1 + 0.12 * (p.curse || 0)) * (p.mut.thin ? 1.33 : 1)));
+    d = Math.max(1, Math.round(d * (this.mercy ?? 1) * (1 + 0.12 * (p.curse || 0)) * (p.mut.thin ? 1.25 : 1)));
     p.hp -= d;
     this.stats.hurt += d;
     if (!blocked) {
