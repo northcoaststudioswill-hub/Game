@@ -184,6 +184,8 @@ export function buildTown(q) {
   face(E, 92.5, -8.2, 4.2, LOW, 2.6, WET); face(E, 92.5, 14.2, 20.4, LOW, 1.4, WET);
   k.use(F.oldbrass); for (const z of [-6.4, -4.8, -3.2]) k.with({ cast: false }, () => { k.tube([[-92.42, LOW, z], [-92.42, 1.9, z], [-92.42, 1.9, z + 1.1]], 0.06, 6); }); // pipes up to the lane
   put(74.4, 19.65, N, LOW, { w: 5.4, d: 6, floors: 3, door: false, foot: -1, up: tint(F.plank, '#4a4a48'), roof: 'x', glow: 5, lean: 0.12, sides: [] }); // over the lock stair
+  face(N, 20.35, 85.7, 92.6, LOW, LOW + 3.1, WET, [win(0.6, LOW, 1.7, 2.3, { rise: 0.8, d: 0.4 })]); cope(85.7, 92.6, 20.1, 20.6, LOW + 3.16); at(88.55, 20.72, N, () => { k.use(tint(F.plank, '#5a4634')); k.box(0, 1.15, 0, 1.8, 2.3, 0.06, 'f'); k.use(F.iron); for (const y of [0.4, 1.7]) k.box(0, y, 0.04, 1.7, 0.08, 0.02, 'tbf'); }, LOW); // the way out to the marsh, barred
+  put(89.6, 21.2, N, LOW, { w: 5.6, d: 6, floors: 2, door: false, foot: -1, up: tint(F.plank, '#4f463c'), roof: 'z', rh: 2.4, glow: 4 });
   lamp(78.6, 19.9, LOW, 2.8, N); lamp(92.35, 10.2 - 11, LOW, 2.8, E); lamp(87.4, 15.4, LOW);
   buildFoundry(q, { k, at, ob, put, face, movers, parts, lamp, win, r });
   steps('z', -9.2, -3.2, HIGH, -0.1, 93.5, 97.5, F.slab); steps('z', -1.8, 4.2, -0.1, LOW, 93.5, 97.5, F.slab); cope(93.5, 97.5, -3.2, -1.8, -0.1, 0.3); face(W, 93.5, -10, 4.2, LOW, 2.6, WET); cope(92.35, 93.6, -10, 4.3, 2.7); rail(92.9, -9.9, 92.9, 4.2, 2.7);
