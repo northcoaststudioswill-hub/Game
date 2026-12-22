@@ -31,7 +31,7 @@ export const CORIN = { ...KAEL, name: 'Corin Ashby', canon: 'Corin Ashby, House 
 export const VOSS = { ...VANT, name: 'Assayer Voss', canon: 'Halden Voss, the senior Assayer: ivory, a violet stole, a small crown. Look provisional.', provisional: true,
   height: 1.96, skin: '#ecdccc', lip: '#b89088',
   build: { ...VANT.build, shoulders: 0.21, chest: 1.04, waist: 0.96, muscle: 0.95, neckW: 1.0, head: 1.06 },
-  face: { jaw: 1.02, chin: 1.06, cheek: 1.0, narrow: 0.96, faceLen: 1.06, eyeSize: 0.9, eyeSpacing: 0.98, eyeTilt: 4, eyeSharp: 1.0, lidOpen: 0.44, nose: 1.14, mouth: 0.9, brow: 0.0004, browAsym: 0, browAngle: 1.0, browArch: 0.8, browThick: 0.9, smile: 0.2, iris: '#e8c25a', irisSize: 0.5, browCol: '#c8c2b4' },
+  face: { jaw: 1.02, chin: 1.06, cheek: 1.0, narrow: 0.96, faceLen: 1.06, eyeSize: 0.9, eyeSpacing: 0.98, eyeTilt: 4, eyeSharp: 1.0, lidOpen: 0.44, nose: 1.14, mouth: 0.9, brow: 0.0004, browAsym: 0, browAngle: 1.0, browArch: 0.8, browThick: 1.15, smile: 0.2, iris: '#e8c25a', irisSize: 0.5, browCol: '#8a7a62' },
   hair: { style: 'crop', color: '#e8e4dc', crown: true, seed: 83, line: 0.06 },
   palette: { plate: '#fbf8f0', gilt: '#e8c25a', cloth: '#f4f0e6', under: '#e6dfd0', leather: '#cfc2a8', glove: '#b8a47a', boot: '#d8cfbe', bronze: '#c09a50', steel: '#e4e6e8', accent: '#7a5ac8' },
   gear: { cuirass: { sun: false }, gorget: { high: 0.05 }, fauld: 2, fauldMat: 'cloth', pauldron: { size: 1.2, lames: 2, mat: 'accent' }, tassetLen: 0.4,
