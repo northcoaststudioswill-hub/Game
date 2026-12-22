@@ -11,7 +11,7 @@ export const FORMS = {
   ball:   { name: 'Ball',   r: 0.42, rest: 0.45, roll: 1.6, grav: 1.0,  mass: 1, color: 0x35d6e8, accent: 0xffffff, rough: 0.35, metal: 0.0 },
   board:  { name: 'Board',  r: 0.42, rest: 0.3,  roll: 1.6, grav: 1.0,  mass: 1, color: 0xff7a2f, accent: 0x2b1d33, rough: 0.5,  metal: 0.0 },
   rubber: { name: 'Rubber', r: 0.52, rest: 0.86, roll: 0.9, grav: 0.95, mass: 1, color: 0xff3d8b, accent: 0xffe14a, rough: 0.15, metal: 0.0 },
-  heavy:  { name: 'Heavy',  r: 0.58, rest: 0.12, roll: 0.5, grav: 1.5,  mass: 3, color: 0x6f7890, accent: 0xd0702a, rough: 0.45, metal: 0.12 },
+  heavy:  { name: 'Heavy',  r: 0.58, rest: 0.12, roll: 0.5, grav: 1.5,  mass: 3, color: 0x8a97b8, accent: 0xb8c4d8, rough: 0.42, metal: 0.25 },
   // goo: barely bounces, grips the ground, sticks to walls, ceilings and hooks
   // glass: light and floaty, precise, refracts the Lightworks beam; shatters on a hard landing
   crystal: { name: 'Crystal', r: 0.5,  rest: 0.25, roll: 2.5, grav: 0.75, mass: 1, color: 0xc4f1ff, accent: 0x7fd8ff, rough: 0.03, metal: 0.25 },
@@ -278,7 +278,6 @@ export class Moxie {
     // HYPE full: Moxie pulses with a warm glow
     const glow = this.state === 'ridden' && this.hype ? 0.35 + 0.25 * Math.sin(performance.now() / 120) : 0;
     this.glow = damp(this.glow || 0, glow, 8, dt);
-    this.mat.emissive.setRGB(this.glow, this.glow * 0.75, this.glow * 0.15);
     this.hoverT = damp(this.hoverT, this.deckStyle === 'hover' ? 1 : 0, 10, dt);
     const hv = this.hoverT, pulse = 0.8 + 0.2 * Math.sin(performance.now() / 110);
     this.trucks.scale.setScalar(Math.max(0.001, tb * (1 - hv)));
@@ -337,8 +336,8 @@ export class Moxie {
     const m = this.mood;
     this.mouth.rotation.z = m === 'dizzy' || m === 'effort' ? 0 : Math.PI;
     this.mouth.scale.set(m === 'wow' ? 0.7 : 1, m === 'wow' ? 1.6 : 1, 1);
-    // heavy form glows faintly at the seams
+    // the glass form's cold glint, over the HYPE pulse (this used to overwrite the pulse every frame, and lit all of Heavy orange)
     const glint = tc * (0.12 + 0.1 * Math.sin(performance.now() / 260));
-    this.mat.emissive.setRGB(th * 0.25 + glint * 0.6, th * 0.08 + glint * 0.9, glint);
+    this.mat.emissive.setRGB(this.glow + glint * 0.6, this.glow * 0.75 + glint * 0.9, this.glow * 0.15 + glint);
   }
 }

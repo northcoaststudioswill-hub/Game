@@ -258,7 +258,7 @@ export class Locals {
       m.head.rotation.x = -life.greet * 0.25 + life.listen * Math.max(0, Math.sin(t * 2.4 + ph)) * 0.12 - life.talk * Math.abs(Math.sin(t * 8 + ph)) * 0.08;
       if (k !== 'hop') m.body.position.y = life.greet * 0.14;
       else m.body.position.y += life.greet * 0.14;
-      m.act?.(t, life.talk, life.listen);
+      m.act?.(t, life.talk, life.listen, g.camera.position.distanceTo(n.p));
       breathe(m.body, L.bodyL || (L.bodyL = { ph: L.ph, sx: m.body.scale.x, sy: m.body.scale.y, sz: m.body.scale.z }), t, life.talk);
     }
   }

@@ -229,7 +229,7 @@ export class Opening {
     // Gilt's limo idles under a dying lamp for one line, and is gone again
     const L = g.gilt?.limo.g; if (L) { L.visible = i === GILT_LINE; if (L.visible) { L.position.copy(LIMO_AT); L.rotation.y = LIMO_YAW; if (this.shotT > 0.7) { if (!this._lit) { this._lit = 1; g.audio.tone(180, 180, 0.08, 'square', 0.08); } this.headlamps(L); } } else this.lampsOff(); }
     // last beat: along the roof behind the sign and off the end of it, over the camera
-    if (i === LEAP_LINE) { const x = 18.6 - 4 * this.shotT - 3.6 * this.shotT * this.shotT, off = Math.max(0, WEST_EDGE + 0.6 - x); P.pos.set(x, ROOF + (off ? Math.max(-3, off * 0.62 - off * off * 0.045) : 0), NEST.z); P.state = off ? 'air' : 'ground'; P.yaw = -Math.PI / 2; g.moxie.group.position.copy(P.pos); return; }
+    if (i === LEAP_LINE) { const x = 18.6 - 4 * this.shotT - 3.6 * this.shotT * this.shotT, off = Math.max(0, WEST_EDGE + 0.6 - x); P.pos.set(x, ROOF + (off ? off * 0.62 - off * off * 0.026 : 0), NEST.z); P.state = off ? 'air' : 'ground'; P.yaw = -Math.PI / 2; g.moxie.group.position.copy(P.pos); return; }
     P.yaw = i > MORPH_LINE ? Math.atan2(C.position.z - P.pos.z, -(C.position.x - P.pos.x)) : i >= NARRATED ? Math.atan2(MOX_REST.x - P.pos.x, MOX_REST.z - P.pos.z) : NEST_YAW;
     // Moxie: unseen until it falls; then a streak, an impact, three bounces; then it sits by Kip
     if (i < METEOR_LINE) { M.group.visible = false; return; }

@@ -143,7 +143,7 @@ export class Missions {
     const s = this.s;
     // act cards: each act's title shows once, when the story reaches it (an old save sees only its current act)
     const act = this.g.act3?.s.step ? 3 : s.galleria === 'done' ? 2 : s.intro === 1 && s.moe !== 'unseen' ? 1 : 0;
-    if (act > (s.act || 0) && g.state === 'play' && !g.dlg && !g.cine.on && !c && !g.opening.line && !(g.opening.callT > 0)) {
+    if (act > (s.act || 0) && g.state === 'play' && !g.dlg && !g.cine.on && !((g.cine.titleTill || 0) > g.entities.time) && !c && !g.opening.line && !(g.opening.callT > 0)) {
       (this._actWait = (this._actWait || 0) + dt) > 1.2 && (this._actWait = 0, s.act = act, g.cine.act(act), g.save());
     }
     // reaching the playground the first time after recovering

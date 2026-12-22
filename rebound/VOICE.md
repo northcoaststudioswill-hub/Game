@@ -1,6 +1,6 @@
 # Kip & Moxie: Concrete Kingdom · voice script
 
-Acts 1 and 2 have 30 spoken lines in four scenes, about 285 words. Act 3 and the ending add 55 more, about 588 words. Every other line in the game stays as
+Acts 1 and 2 have 64 spoken lines, about 630 words. Act 3 and the ending add 55 more, about 588 words. Every other line in the game stays as
 on-screen text with the little babble sound.
 
 ## How it works
@@ -57,6 +57,7 @@ sky.
 | `op_narr_4` | Narrator | But lately... the lights keep going out. | Drops, quieter. A worry. |
 | `op_narr_5` | Narrator | And somebody likes it that way. | Low, almost to himself. (We see a gold limo in the dark.) |
 | `op_narr_6` | Narrator | Up on a roof, behind a soda sign, lives Kip. Nobody's kid. | Warm again; fond. A soft landing on "Nobody's kid". |
+| `op_narr_8` | Narrator | He's got half a board, somebody else's hoodie, and a list. | Fond, counting them off. (We're looking at the list.) Comes just before `op_narr_7`. |
 | `op_narr_7` | Narrator | Tonight, something fell out of the sky. | Hushed, a storyteller's lean-in. |
 | `op_kip_1` | Kip | Huh?! Who's bouncing on my roof? | Woken up mid-dream, groggy, then indignant. |
 | `op_kip_2` | Kip | You fell out of the sky. Stuff from the sky belongs to somebody. | Curious, a bit wary, talking to a ball. |
@@ -105,6 +106,88 @@ Grimlamp's wreck has a Gilt Holdings plate on it. A gold limo pulls up and Gilt 
 
 **Adding the files to the shared link:** send me the mp3s, or drop them in `rebound/voice/`, and I'll
 publish them with the game.
+
+## Acts 1 and 2: the scenes added on Dec 22
+
+33 lines, about 333 words. Words in brackets or between asterisks are captions or sounds, not speech.
+
+### Meeting Moe
+
+| id | who | line |
+|---|---|---|
+| `a1_meet_1` | Moe Grubbins | HEY! You! The kid with the bouncy thing! C'mere. ...Please. |
+| `a1_meet_2` | Kip | Huh. Nobody ever says please to me. |
+| `a1_meet_3` | Moe Grubbins | Name's Moe. I collect doorbells. Two thousand, one hundred and nine of 'em. Rang every one myself. |
+| `a1_meet_4` | Moe Grubbins | Last night the Clank gang rolled outta the junkyard and swiped the crown jewel. My GOLDEN DOORBELL. |
+| `a1_meet_5` | Moe Grubbins | You and your pal look like trouble. So go be trouble at THEM. |
+| `a1_meet_7` | Kip | She says we'd love to. |
+
+### Through the junkyard gate
+
+| id | who | line |
+|---|---|---|
+| `a1_yard_1` | Scrapper | *bzzt* Skater. *bzzt* Skater with a BALL. |
+| `a1_yard_3` | The Bulwark | BALL. BOSS-MAN WANT BALL. |
+| `a1_yard_4` | Kip | Moe said "junkyard". Moe did NOT say "tank". |
+
+### The doorbell's home (Rubber)
+
+| id | who | line |
+|---|---|---|
+| `a1_spring_1` | Moe Grubbins | *ding-dong* ...Oh, that's the stuff. That's the stuff right there. |
+| `a1_spring_2` | Moe Grubbins | A deal's a deal. One SPRING CORE. Pulled it outta a pogo stick the size of a bus. |
+| `a1_spring_5` | Kip | That is the best thing that has EVER happened. |
+| `a1_spring_6` | Moe Grubbins | And kid? Something up on that construction tower's been humming all week. HEAVY-sounding hum. |
+
+### Top of the tower (Heavy)
+
+| id | who | line |
+|---|---|---|
+| `a1_heavy_3` | Kip | Whoa. Moxie? You're... IRON. |
+| `a1_heavy_4` | Kip | Hang on. The Galleria's got a pressure plate out front. Nobody's ever been heavy enough to open it. |
+
+### The Galleria basement (Sticky)
+
+| id | who | line |
+|---|---|---|
+| `a1_sticky_1` | Kip | The Gutterglow Half-Pipe! Still glowing! |
+| `a1_sticky_4` | Kip | Gross. Amazing. GROSS-amazing. |
+| `a1_sticky_5` | Kip | Hey. That sign gantry over the canal's got hooks on it... |
+
+### The Playground
+
+| id | who | line |
+|---|---|---|
+| `a1_lot_2` | Kip | "Night Shift Social Club. Ironworks Number Nine. Families welcome." |
+| `a1_lot_3` | Kip | Somebody used to have a really good time here. Lots of somebodies. |
+| `a1_lot_5` | Kip | Yeah. Let's build something ridiculous. |
+
+### Flicker (Crystal)
+
+| id | who | line |
+|---|---|---|
+| `a2_crystal_1` | Flicker | Eep! ...Sorry. I startle. It's a moth thing. Also the dark. Mostly the dark. |
+| `a2_crystal_2` | Flicker | We made every neon sign in Scrap City, right in there. Then the power died, and the shutter locked itself. |
+| `a2_crystal_3` | Flicker | One old searchlight still burns. Bend its beam into three photocells and the doors will open. |
+| `a2_crystal_4` | Kip | Bend light. With what? |
+| `a2_crystal_5` | Flicker | With THIS. The prism from the lighthouse lamp. The last one in the world. It's terribly, terribly fraj-- |
+| `a2_crystal_7` | Flicker | ...Your ball ate it. |
+| `a2_crystal_9` | Flicker | Well. Ride it into the beam, then. And PLEASE don't drop it. |
+
+### Grimlamp wakes
+
+| id | who | line |
+|---|---|---|
+| `a2_grim_2` | Kip | That pile of lamp posts is... breathing. |
+| `a2_grim_5` | Kip | It's been drinking the whole city's power. Okay. Big feet, little caps. Moxie? Get HEAVY. |
+
+### The lights come back
+
+| id | who | line |
+|---|---|---|
+| `a2_lights_1` | Kip | ...and STAY unplugged. |
+| `a2_lights_4` | Flicker | (crackling over a radio) Kip? KIP! Every light in the city just came back at once! Was that YOU? |
+| `a2_lights_5` | Kip | Mostly Moxie. |
 
 ## Act 3 and the ending
 

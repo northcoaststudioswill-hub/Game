@@ -464,7 +464,7 @@ export class Entities {
       breathe(n.g, L, this.time, life.talk);
       n.g.position.y = n.p.y + life.greet * 0.22 + life.talk * Math.max(0, Math.sin(this.time * 9 + L.ph)) * 0.04;
       n.g.rotation.x = life.listen * Math.max(0, Math.sin(this.time * 2.4 + L.ph)) * 0.05; // a slow nod on Kip's lines
-      n.act?.(this.time, life.talk, life.listen); // Moe's hands, brows and moustache (js/cast.js)
+      n.act?.(this.time, life.talk, life.listen, this.g.camera.position.distanceTo(n.g.position)); // Moe's hands, brows and moustache (js/cast.js)
       if (n.head) { // Cal: the head bobs to the boombox, harder while he talks; the box thumps
         n.head.rotation.x = Math.sin(this.time * 4.2) * (0.1 + life.talk * 0.08);
         const th = 1 + Math.max(0, Math.sin(this.time * 4.2)) * 0.05; n.box.scale.set(th, th, th);

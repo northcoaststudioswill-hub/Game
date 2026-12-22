@@ -31,6 +31,24 @@ there are no asset files.
 
 ## Status (Dec 22 2026)
 
+### Polish pass: the opening, and scenes for Acts 1 and 2
+
+Act 3 had eleven directed scenes; Acts 1 and 2 told most of their story in a text box over the back of Kip's head. Now:
+
+- **The opening is set at night.** The city browns out on "the lights keep going out" until only the Moxie Cola sign is
+  lit. Kip's list gets a close-up (the ending answers its last line). Moxie comes down as a comet across the skyline.
+  Kip names her with the sign on screen, and they leave by jumping off the roof. Then "The next day" and the Opening Line.
+- **New scenes** (`js/scenes.js`): meeting Moe, the gang and the Bulwark at the junkyard gate, the doorbell's return, the
+  tower core, the Galleria basement, the Playground, Flicker's prism, Grimlamp waking, and the lights coming back.
+- **Every new form has a transformation:** she swallows it, swells and bursts into it, then a card names the form and its button.
+- **Moe and Nana rebuilt** (`js/cast.js`): blinking eyes, brows, a talking mouth, and hands that knit or wave.
+- **Cleaner shots everywhere, Act 3 included:** coins hide, passers-by in the way aren't drawn, Moxie never overlaps Kip.
+- **Story fixes:** the Playground was Kip's "granddad's" lot, which broke "nobody's kid". It's now the Ironworks night
+  shift's old social club, which sets up Nana's story.
+- **Smaller fixes:** the Lightworks shutter no longer says GALLERIA; its photocells sit in brass stands instead of
+  floating like spare Moxies; opening a big shutter cuts to it; Heavy is iron grey, not brown.
+
+
 ### Act Three and the ending: the story can be finished
 
 The game now runs from the opening to the credits. After Grimlamp and Gilt's visit, go back to the plaza:
@@ -1356,6 +1374,8 @@ visited; from the city it points at the right tunnel.
 | --- | --- |
 | `build.py` (next to `js/`) | Builds `rebound.html`, the single-file copy (see the top of this README) |
 | `main.js` | Game bootstrap, renderer and quality, atmosphere, menus, save/load, main loop, service hooks |
+| `scenes.js` | Acts 1 and 2's scenes, the transformation every new form shares, quick cutaways to doors |
+| `cast.js` | Moe and Nana: models with faces and hands, driven by `npclife.js` |
 | `act3.js` | Act Three's director: one saved step at a time, every scene, the contract choice, the chase, the favours, the gate |
 | `gilding.js` | The Gilding: stoppers, signs, Polishers, Guards, district meters and the colour coming back (the gold shader is `lkGild` in `look.js`) |
 | `works.js` · `clanky.js` | The Ironworks district and its valves · Clanky Reborn |
@@ -1536,6 +1556,7 @@ The bots never use keyboard or mouse. Results from this build:
 | `bots/skate-clip.txt` | Feet on the board, measured on the meshes: the lowest point of each shoe against the drawn deck top, every frame, while cruising (slow and fast), pushing, carving, in manuals and nose manuals, ollies, a grind, up the canal bank and the quarter pipe; the pushing or braking foot is skipped while it should be on the ground. Also: the wheels on flat ground, and no body jump stepping on and off. | 13 checks pass. Before the fix the soles sat 10–27 cm inside the deck. Fixing it turned up more: a frame where ending a manual dropped the board 10 cm ahead of its tilt; push and planting fighting over the back leg (40–90° foot turns in a frame in anim-pops); and a 12 cm grab lift the feet couldn't follow. anim-pops is back to only its one intended snap. |
 | `bots/hover.txt` | The hover deck: locked in Style before a S.K.A.T.E. win (the button says how to unlock it) and can't be picked; beating Fig unlocks it with a toast; picking it hides the trucks and shows the pads; a light pool on the ground under the board that fades in the air; the hover hum exists; the soles stay on the deck through the bob; handling is unchanged (3 s of pushing reaches the same speed on hover and wheels); the choice is in the save, and a save without the win loads wheels. | 14 checks pass. The first version of the unlock toast used a real-time timer and never showed in a bot run; it now comes from the win dialog. |
 | `bots/assist.txt` | Assist settings: the three controls are in Settings under their heading; the push toggle latches on with a tap of RT and keeps Kip pushing with nothing held, a second tap or a pause turns it off, and with the option off RT works only while held; through the real frame loop with a fake clock, a 0.5 s fall at 70% covers 50% of the distance (0.7² = 49%) while play time still counts 0.50 s; shake at 0 reaches the camera as 0; all three are saved. | 13 checks pass. The Settings panel was also checked by eye at 1920×1080 and on a phone in portrait. While writing it, found that the README said the triggers were analog for manual and push; they only work as buttons, and the README now says so. |
+| `bots/scenes.txt` | Every Act 1 and 2 scene three ways: watched, mashed through with A, and skipped mid-transformation. Each must move the story on, teach the form, and leave Moxie, the sky, the coins and Kip as they should be. | 29 checks pass. Found: Moxie could stay Heavy after her scene, and mashing A skipped the change itself; both fixed. |
 | `bots/act3-gild.txt` | The Gilding: the trigger on the plaza, each kind of thing knocked off, districts coming back, save and load halfway, the limo, picking SIGN on the pad, the fake ending, all four back, the ceremony and the start of the chase. | 21 checks pass. |
 | `bots/act3-chase.txt` | Kip alone, played on the pad from the stage to the last ring: up the pipe, four roofs, the road. | Passes in 24 s of the 70 allowed. A miss restarts it with more time. |
 | `bots/act3-rally.txt` | Nana's scene, the mended board, all five favours, the gate, arriving in the Ironworks, save and load with no Moxie. | 22 checks pass. |

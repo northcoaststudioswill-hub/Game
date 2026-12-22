@@ -83,10 +83,10 @@ export class Lightworks {
     // photocells: glass domes on short posts, each with a lamp that latches on
     this.cells = RECV.map((p, i) => {
       // a brass eye on a stand: a drum, a yellow ring round the lens, a hood and a target plate, so it reads as a machine
-      B.cyl(p.x, 0, p.z, 0.62, 0.14, dark, { seg: 16, collide: false }); B.cyl(p.x, 0.1, p.z, 0.3, BEAM_Y - 0.2, dark, { seg: 12, collide: false });
-      { const br = toon(0xf2c230); B.add(new THREE.TorusGeometry(0.52, 0.07, 8, 26).rotateX(Math.PI / 2), br, p.x, BEAM_Y - 0.06, p.z); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) B.add(new THREE.BoxGeometry(0.09, 0.62, 0.09), br, p.x + dx * 0.53, 0.3, p.z + dz * 0.53); B.add(new THREE.CylinderGeometry(0.2, 0.56, 0.2, 16), dark, p.x, BEAM_Y + 0.56, p.z); B.add(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 6), dark, p.x, BEAM_Y + 0.95, p.z); }
+      B.cyl(p.x, 0, p.z, 0.62, 0.14, dark, { seg: 10, collide: false }); B.cyl(p.x, 0.1, p.z, 0.3, BEAM_Y - 0.2, dark, { seg: 8, collide: false });
+      { const br = toon(0xf2c230); B.add(new THREE.TorusGeometry(0.52, 0.07, 5, 14).rotateX(Math.PI / 2), br, p.x, BEAM_Y - 0.06, p.z); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) B.add(new THREE.BoxGeometry(0.09, 0.62, 0.09), br, p.x + dx * 0.53, 0.3, p.z + dz * 0.53); B.add(new THREE.CylinderGeometry(0.2, 0.56, 0.2, 10), dark, p.x, BEAM_Y + 0.56, p.z); B.add(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 6), dark, p.x, BEAM_Y + 0.95, p.z); }
       cw.add({ type: 'cyl', x: p.x, z: p.z, y0: 0, y1: BEAM_Y + 0.5, r: 0.5, tags: { noCam: true }, ref: { cell: i } });
-      const dome = M(new THREE.SphereGeometry(0.5, 18, 12), new THREE.MeshStandardMaterial({ color: 0x9adfff, roughness: 0.1, metalness: 0.2, emissive: 0x000000 }), p.x, BEAM_Y, p.z);
+      const dome = M(new THREE.SphereGeometry(0.5, 14, 9), new THREE.MeshStandardMaterial({ color: 0x9adfff, roughness: 0.1, metalness: 0.2, emissive: 0x000000 }), p.x, BEAM_Y, p.z);
       S.add(ol(dome, 0.02));
       return { p, dome, i };
     });

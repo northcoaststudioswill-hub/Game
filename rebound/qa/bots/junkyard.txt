@@ -11,16 +11,16 @@ const idle=(s)=>{ for(let i=0;i<s*60;i++) fr(); };
 const posted=[]; { const o=g.hud._post.bind(g.hud); g.hud._post=(t,k)=>{ posted.push(t); return o(t,k); }; } const tc=()=>posted.join(' | ')+' | '+(g.hud._toastQ||[]).map(q=>q[0]).join(' | ');
 g.opening.cine=false; g.opening.line=false; if(g.dlg) g.endDialog();
 M.s.intro=1; g.firstday.s.done=true; g.firstday.on=false; M.s.moe='unseen';
-// Moe's advice shows the buttons
+// Moe's scene
 T.place(-26,0.1,-15,-Math.PI/2,'foot'); idle(0.5); g.missions.talk?.('moe') ?? press('Y');
 let said=''; for(let n=0;n<12 && g.dlg;n++){ said+=document.getElementById('dialog')?.innerHTML||''; press('A',6); await sleep(0); }
 ok(M.s.moe==='active', 'Moe hands out the Doorbell Heist');
-ok(/Bounce on their heads/.test(said) && !/\{jump\}|\{trick\}/.test(said) && /class="gp/.test(said), "Moe's fight tips show the actual buttons");
+ok(/GOLDEN DOORBELL/.test(said) && !/\{\w+\}/.test(said), 'he says what was taken');
 // outside the fence: the marker is the gate
 T.place(4,0.1,30,0,'board'); idle(0.3);
 let o=M.objective(); ok(o.at.z===45 && /in the junkyard/.test(o.text), `outside the yard the marker is the gate (${o.at.x},${o.at.z})`);
 // inside: the nearest Clank
-T.place(4,0.1,50,0,'board'); idle(0.2);
+T.place(4,0.1,50,0,'board'); idle(0.2); ok(g.cine.on && M.s.yard, 'the first time in, the gang and the Bulwark make an entrance'); g.cine.skip(); idle(0.1); g.hud._hold=0;
 o=M.objective(); const near=E.enemies.filter(e=>e.alive).sort((a,b)=>a.p.distanceTo(P.pos)-b.p.distanceTo(P.pos))[0];
 ok(Math.hypot(o.at.x-near.p.x,o.at.z-near.p.z)<0.5, `inside, the marker sits on the nearest Clank (${near.id})`);
 // the gang spots Kip: one hint, once

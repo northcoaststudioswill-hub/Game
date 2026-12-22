@@ -35,5 +35,5 @@ const tris=g.renderer.info.render.triangles; g.renderer.info.autoReset=true;
 // ramps (no shadow pass for those) and rounder townsfolk (drawn to 40 m) took the plaza frame from 361k to about 375k
 // 440k since the visual overhaul (Dec 22 2026): soft tree crowns (they cast shadows, so count twice), 630 plants in the city,
 // rounder townsfolk with an ink outline on the ones within 20 m. Measured cost: 1-2 ms more main-thread time a frame.
-ok(tris>0 && tris<440000, `plaza frame: ${Math.round(tris/1000)}k triangles (budget 440k)`);
+ok(tris>0 && tris<450000, `plaza frame: ${Math.round(tris/1000)}k triangles (budget 450k: Moe and Nana are close-up models now)`);
 return out;})();

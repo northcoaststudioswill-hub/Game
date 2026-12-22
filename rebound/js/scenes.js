@@ -42,7 +42,7 @@ export class Scenes {
   // pull a camera spot in short of anything solid between it and what it's looking from
   clear(from, p) { const d = p.clone().sub(from), l = d.length(); if (l < 0.01) return p; d.divideScalar(l); const hit = this.g.world.raycast?.(from, d, l + 0.4) ?? 99; return hit < l + 0.4 ? from.clone().addScaledVector(d, Math.max(0.5, hit - 0.4)) : p; }
   head(d = 1.12) { return this.g.player.pos.clone().add(V3(0, d, 0)); }
-  end() { const g = this.g, M = g.moxie; this.orb.visible = this.bell.visible = false; M.lookCam = false; M.group.scale.setScalar(1); if (M.state === 'rest') { M.setForm('ball', true); M.state = 'follow'; } g.camRig.snap(g.player); }
+  end() { const g = this.g, M = g.moxie; this.orb.visible = this.bell.visible = false; M.lookCam = false; M.group.scale.setScalar(1); if (M.state !== 'ridden' && M.state !== 'carried') { M.setForm('ball', true); M.state = 'follow'; } g.camRig.snap(g.player); }
   // a quick look at something that just changed in the world: a shutter going up, a door
   cut(shot, dur, on) { const g = this.g; if (g.dlg || g.cine.on) return; let did = false; g.player.vel.set(0, 0, 0); g.cine.play({ lines: [['~', '', { t: dur }]], camera: (dt, i, t) => { if (!did) { did = true; on?.(); } g.cine.glide(shot, t, dur); }, onDone: () => g.camRig.snap(g.player) }); }
 
