@@ -25,7 +25,7 @@ function dnum(N,x,y,z,s,c,big){if(N.dn.length>90)N.dn.shift();N.dn.push({x,y,z,s
 /* ---------- hits ---------- */
 const _hit=hit;
 hit=function(e,dmg,kx=0,ky=0,quiet){const N=RN;if(!N||e.gone)return;chaosInit(N);const P_=N.h.P||{};
- let k=CHAOS.dmg*((e.D.elite||e.D.boss)&&P_.bigdmg?P_.bigdmg:1);const crit=Math.random()<CHAOS.crit+(P_.crit&&!e.hc?P_.crit:0);e.hc=1;if(crit)k*=CHAOS.critK;
+ let k=CHAOS.dmg*((e.D.elite||e.D.boss)&&P_.bigdmg?P_.bigdmg:1);const crit=Math.random()<CHAOS.crit+(N.r.dice?.13:0)+(P_.crit&&!e.hc?P_.crit:0);e.hc=1;if(crit)k*=CHAOS.critK;
  const hp0=e.hp;_hit(e,dmg*k,kx*1.5,ky*1.5,quiet);const got=hp0-e.hp;if(!(got>0))return;
 if(N.supQ>0){N.supD=(N.supD||0)+got;if(crit&&got>40)dnum(N,e.x,e.D.sz,e.y,fmtN(got*10)+'!','#ff3060',0)}else
  if(quiet){e.qd=(e.qd||0)+got;if(e.qd>6||e.gone){dnum(N,e.x,e.D.sz,e.y,fmtN(e.qd*10),'#c8f0a0',0);e.qd=0}}
@@ -81,7 +81,7 @@ upPlay=function(dt){const N=RN;if(!N)return _upPlay(dt);chaosInit(N);if(N.supQ>0
  if(N.nk>0)N.nk-=dt;
  for(const d of N.dn)d.t+=dt;N.dn=N.dn.filter(d=>d.t<(d.big?1.1:.75));
  for(const g of N.gb){g.l-=dt;if(g.y>0){g.vy-=420*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;g.z+=g.vz*dt;g.r+=g.vr*dt;if(g.y<=0){g.y=0;if(Math.abs(g.vy)>80){g.vy*=-.35;g.y=.01;g.vx*=.5;g.vz*=.5}else{g.vx=g.vz=g.vr=0}}}}N.gb=N.gb.filter(g=>g.l>0);
- for(const s of N.spl)s.t+=dt;N.spl=N.spl.filter(s=>s.t<14);
+ for(const s of N.spl)s.t+=dt;N.spl=N.spl.filter(s=>s.t<9);
  for(const b of N.bm)b.t-=dt;N.bm=N.bm.filter(b=>b.t>0)};
 /* ---------- moves: a beam, and Opie's whatever ---------- */
 function lineHit(x,y,dx,dy,len,w,dmg,quiet,kb){const N=RN;for(const e of N.en){if(e.gone)continue;const ex=e.x-x,ey=e.y-y,u=ex*dx+ey*dy;if(u<0||u>len)continue;const v=Math.abs(ex*dy-ey*dx);if(v<w+e.D.r)hit(e,dmg,dx*(kb||0),dy*(kb||0),quiet)}}
@@ -132,7 +132,7 @@ supers=function(dt){const N=RN,P=N.P;
  _supers(dt)};
 /* ---------- drawing: the 3D mess ---------- */
 function drawChaos3D(N){if(!N.dn)return;const P=N.P;
- for(const s of N.spl){const a=Math.min(1,(14-s.t)/3)*.75;mPush();mT(s.x,.3,s.z);mRY(s.a);mS(s.r,1,s.r*.8);drawT(MESH.disc,{c:s.c,a,unlit:true});mPop()}
+ for(const s of N.spl){const a=Math.min(1,(9-s.t)/3)*.55;mPush();mT(s.x,.3,s.z);mRY(s.a);mS(s.r,1,s.r*.8);drawT(MESH.disc,{c:s.c,a,unlit:true});mPop()}
  for(const g of N.gb){mPush();mT(g.x,g.y+g.s*.5,g.z);mRY(g.r);mRX(g.r*.7);mS(g.s);draw(MESH.cube,{c:g.c});mPop()}
  for(const f of N.fx)if(f.k==='boom'){const q=f.t/.4;sprite(f.x,10,f.y,f.rad*(1+q*1.6),[1,.85,.45],(1-q)*.9,true);sprite(f.x,10,f.y,f.rad*.6*(1+q),[1,1,1],(1-q),true);ringAt(f.x,f.y,f.rad*(.5+q*2),f.c?'#ffffff':'#ffd890',1-q)}
  for(const b of N.bm){const k=b.t/b.T,c=hex(b.c),w=3+k*4,px=-b.dy*w,pz=b.dx*w,x1=b.x+b.dx*b.l,z1=b.y+b.dy*b.l,cc=[c[0]*k,c[1]*k,c[2]*k];ribbon([b.x-px,7,b.y-pz],[b.x+px,7,b.y+pz],[x1+px,7,z1+pz],[x1-px,7,z1-pz],cc,cc,cc,cc);sprite(b.x+b.dx*10,8,b.y+b.dy*10,18,c,k,true)}

@@ -234,9 +234,9 @@ function deal(){const N=RN;G.ct=0;
 function take(c){const N=RN;if(c.k==='r'){const id=c.r.id;N.r[id]=1;N.rq--;if(c.r.bud)N.fr.push({id:c.r.bud,x:N.P.x,y:N.P.y+10,cd:.5,tg:null,fx:-1,star:1});N.fx.push({k:'lvl',x:N.P.x,y:N.P.y,t:0});snd(660,.06,990);if(N.rq>0||N.queue>0)deal();else{G.s='play';G.gift=0;N.P.inv=Math.max(N.P.inv,.6)}return}
  if(c.k==='w'){N.w[c.t]++;syncSwarm()}else if(c.k==='p'){N.p[c.p.id]++;if(c.p.id==='oil'){N.max+=20;N.hp=Math.min(N.max,N.hp+20)}if(c.p.id==='louie'&&!N.lou)N.lou={x:N.P.x-20,y:N.P.y,st:0,tg:null,n:0,v:0,fx:1}}else N.hp=Math.min(N.max,N.hp+30);
  N.queue--;snd(660,.06,990);if(N.queue>0)deal();else{G.s='play';G.gift=0;N.P.inv=Math.max(N.P.inv,.6)}}
-const cardName=c=>c.k==='r'?c.r.n:c.k==='w'?WP[c.t].n:c.k==='p'?c.p.n:'BERRIES';
-const cardSub=c=>c.k==='r'?'FIND':c.k==='b'?'':c.lv?'LV '+c.lv+' > '+(c.lv+1):'NEW';
-const cardDesc=c=>c.k==='r'?c.r.d:c.k==='w'?(c.lv?WP[c.t].lv[c.lv]:WP[c.t].d):c.k==='p'?(c.p.lv?c.p.lv[c.lv]:c.p.d):'Everything is maxed. Eat. +30 light.';
+const cardName=c=>c.k==='e'?EVO[c.t].n:c.k==='r'?c.r.n:c.k==='w'?WP[c.t].n:c.k==='p'?c.p.n:'BERRIES';
+const cardSub=c=>c.k==='e'?'EVOLVE':c.k==='r'?'FIND':c.k==='b'?'':c.lv?'LV '+c.lv+' > '+(c.lv+1):'NEW';
+const cardDesc=c=>c.k==='e'?EVO[c.t].d:c.k==='r'?c.r.d:c.k==='w'?(c.lv?WP[c.t].lv[c.lv]:WP[c.t].d)+pairHint(c):c.k==='p'?(c.p.lv?c.p.lv[c.lv]:c.p.d)+pairHint(c):'Everything is maxed. Eat. +30 light.';
 
 /* ---------- update: play ---------- */
 const near=(x,y,n,rad,skip)=>{const N=RN,o=[];for(const e of N.en){if(e.gone||(skip&&skip.has(e)))continue;const d=(e.x-x)*(e.x-x)+(e.y-y)*(e.y-y);if(d<rad*rad)o.push([d,e])}o.sort((a,b)=>a[0]-b[0]);return o.slice(0,n).map(q=>q[1])};
@@ -408,7 +408,7 @@ function finish(won){const N=RN,S=SV.stat,id=N.h.id,k0=krOf(S.calm)[0];let seeds
  S.calm+=N.calm;S.runs++;S.bigs+=N.bigs;S.wisps+=N.wisps;S.supers+=N.supers;S.wake+=N.woke;S.maxT=Math.max(S.maxT,Math.floor(N.t));S.maxLv=Math.max(S.maxLv,N.lv);S.maxW=Math.max(S.maxW,...N.w);const fa=won&&!S.winsAt[N.pl];if(won){S.wins++;S.winsBy[id]=1;S.winsAt[N.pl]=1}else S.falls++;const kr=krOf(S.calm);let kpay=0;for(let k=k0+1;k<=kr[0];k++)kpay+=krPay(k);seeds+=kpay;
  const r0=rankOf(id);SV.mast[id]=(SV.mast[id]||0)+N.calm;const r1=rankOf(id);
  if(won)SV.wins++;SV.seeds+=seeds;const un=checkGoals();store();setReady(false);
- G.rep={won,pl:N.pl,t:N.t,calm:N.calm,lv:N.lv,seeds,rec,first:fa,w:N.w.slice(),fr:N.fr.map(f=>f.id),un,hero:N.h,rank:r1>r0?r1:0,kr,kup:kr[0]>k0?kr[0]:0,kpay,finds:Object.keys(N.r)};G.s='report';G.t=0;G.lock=.9}
+ G.rep={won,pl:N.pl,t:N.t,calm:N.calm,lv:N.lv,seeds,rec,first:fa,w:N.w.slice(),fr:N.fr.map(f=>f.id),un,hero:N.h,rank:r1>r0?r1:0,kr,kup:kr[0]>k0?kr[0]:0,kpay,finds:Object.keys(N.r),evo:Object.assign({},N.evo),obN:N.obN||0};G.s='report';G.t=0;G.lock=.9}
 
 /* ---------- update: menus ---------- */
 const TMENU=()=>['START EXPEDITION',"KEEPER'S TRAIL",'SUNKEEP','HOW IT WORKS'];

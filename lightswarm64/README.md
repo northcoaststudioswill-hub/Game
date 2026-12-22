@@ -27,6 +27,9 @@ The rules are the cartridge's own code (`src/sim.js`), unchanged apart from thre
 - no SWAP CARTRIDGE on the title;
 - the drawing moved out to `src/draw.js`.
 
+The layers described below (CHAOS, the auto weapons, deeper runs) sit on top of those rules and do change how a run
+plays: more buddies, more damage, and Guardians with more health.
+
 Same keepers, sprouts, buddies, cards, finds, Keeper's Trail, Sunkeep upgrades, radio lines and story. The save key is
 the cartridge's (`lightswarm-v1`), but an artifact or a different web address has its own storage, so a cartridge save
 does not carry over by itself.
@@ -130,6 +133,23 @@ anything with a lantern in it, and characters the source games base on real peop
   credits, profiles, plus the profile's name in the corner (tap it to switch). On short or wide screens it goes into
   two columns. Every new screen has a tappable BACK button.
 
+### Deeper runs (`src/deep.js`)
+
+- **Evolutions.** A sprout kind at LV 5 plus the thing from home it pairs with offers an evolution at your next level-up:
+  Ember Toss + Marcus's Wrench = BONFIRE, Peb Drop + Acorn Cap = ROCKSLIDE, Dew Ring + Trail Boots = WHIRLPOOL,
+  Zip Line + Moon Pebble = THUNDERHEAD, Leaf Patch + Erin's Tea = THE GARDEN, Lucky Star + Nectar = METEOR SHOWER. The
+  cards and the pause screen say what goes with what. Evolved sprouts are bigger and glow.
+- **Eight more finds:** Bramble Coat, Stopped Watch, Horseshoe, Spare Battery, Berry Jam, Loaded Dice, Picnic Blanket and
+  Toolbox (21 finds in all).
+- **Something to do.** Three times a run (1:15, 2:45, 3:45) you get one of four tasks: hold a circle, catch a golden
+  buddy, wake three stones, or take a dare (twice the dark, twice the motes). An arrow points the way. The first three
+  pay a gift, motes and 4 seeds; the dare pays 4 seeds and whatever you can pick up.
+- **Guardians that fight their own way.** 17 of the 18 have their own set of three or four attacks, out of 12 new ones and
+  the cartridge's three. Whatever is about to land on the ground is drawn in red first. At half health they wake up
+  properly and do more. Pythorn keeps the cartridge's own attacks.
+- Guardians have more health than before (2.6 times; Pythorn 1.8 times), and a big burst inside one second counts for
+  less past a point, so the fight lasts long enough to be one.
+
 ### Buddies that move (`src/rig.js`)
 
 - Every buddy, big one and Guardian used to be one stiff shape that slid along. Now they walk, gallop, flap, roll, hop
@@ -203,6 +223,7 @@ Open from the start (`src/roster.js`), each with a move, a passive, two supers a
 - `src/engine.js`, `src/anim.js`: copied from Rootdeep 64 (`rootdeep64/` on its branch), then changed here only: the
   renderer's state object is named `GL3` instead of `RN` (the cartridge's rules already use `RN`), and the drawing is
   batched and can pose limbs. Rootdeep 64's own copy is untouched.
+- `src/deep.js` (evolutions, the newer finds, tasks, Guardian attacks): new.
 - `src/rig.js` (which shapes are limbs, and the poses): new.
 - `src/fx.js`: the weapon-trail part of Rootdeep 64's fx.js (anim.js calls it).
 - `src/sim.js`: the cartridge's rules. `src/audio.js`, `src/input.js`, `src/models.js`, `src/draw.js`,
@@ -218,9 +239,11 @@ Open from the start (`src/roster.js`), each with a move, a passive, two supers a
 - `src/engine.js` also reserves the space under the picture for phone controls only when a touch screen is seen.
 - `test/trail.js` (a fresh save starts with Will and three places, lighting a place opens its neighbours,
   milestones bring keepers, a save from before keeps everything, a new profile starts fresh).
+- `test/deep.js` (every evolution, find, task and Guardian attack; about a minute).
 - `test/weapons.js` (every auto weapon alone, measured; about 40 seconds for all 47).
 - `test/balance.js` (a bot plays whole expeditions; `node balance.js will,fenty hollow,yard 0,1,2 2` for keepers,
-  places, difficulties and runs each; prints who did the damage in each place).
+  places, difficulties and runs each; prints who did the damage in each place. `BUILD=1` picks cards sensibly instead
+  of at random).
 - `test/menus.js` (first launch, making, switching, renaming and deleting profiles, every settings tab, settings
   surviving a reload, collection, records, credits, settings from pause; phone, desktop and landscape) and `test/ui.js`
   (every main screen at desktop and phone sizes).
@@ -297,6 +320,13 @@ the bot steering, at four points of a run:
   after slowing its quickest hare. The other places were only run four times each; all but Thornback's Hollow (3 of 16) were
   won at least once in four.
 - All ten test scripts ran with no script errors, and the game still draws on a browser without batched drawing.
+
+Deeper runs pass (`test/deep.js`, `test/balance.js` with `BUILD=1`, same setup): all six evolutions are offered and raise
+damage, six of the eight new finds do what they say (Loaded Dice and Spare Battery only change a number and were not
+measured), all four tasks can be won and run out cleanly, and every Guardian used every attack in its set and reached its
+second half. Ground attacks warn, hit inside and miss outside. With sensible picks the bot got about one evolution and
+two or three tasks a run, won 38 of 64 runs over eight places, and the Guardian fight took about 43 seconds in the
+middle case (12 before the extra health). All eleven test scripts ran with no script errors.
 
 Not checked yet: whether the new keepers and places are fun (the balance pass only compares them with a bot), a person playing a full expedition, every keeper's move and both
 supers for each, a real phone, a real controller, sound, and frame rate on a phone (the test machine renders in

@@ -64,7 +64,7 @@ const hitCD=(e,k,t)=>{const N=RN;if((e['s'+k]||0)>N.t)return false;e['s'+k]=N.t+
 function burst(x,y,rad,dmg,skip){const N=RN;if(N.fx.length<50)N.fx.push({k:'thump',x,y,rad,t:.12});for(const e of N.en)if(!e.gone&&e!==skip&&Math.abs(e.x-x)<rad+e.D.r&&Math.abs(e.y-y)<rad+e.D.r)hit(e,dmg,(e.x-x)*3,(e.y-y)*3,1)}
 function sigTick(dt){const N=RN,P=N.P,h=N.h;let W=sigOf(h);if(!W)return;const S=sigInit(N),M=mul();
  if(W.k==='opie'){S.ow-=dt;if(!S.w||S.ow<=0){S.ow=10;const kk=pick(OPIEK),src=Object.values(SIGW).filter(q=>q.k===kk);S.w=Object.assign({},pick(src.length?src:[SIGW.will]));dnum(N,P.x,28,P.y,'OPIE: '+S.w.n+'?','#d8c8d0',1)}W=S.w}
- const lv=N.lv,K=(1+lv*.08)*(W.dmg||10),extra=Math.floor(lv/6),cd=(W.cd||1)*M.cd;S.cd-=dt;S.a+=dt;const fire=S.cd<=0;if(fire)S.cd=cd;
+ const lv=N.lv,K=(1+lv*.08)*(W.dmg||10)*(N.r.battery?1.35:1),extra=Math.floor(lv/6),cd=(W.cd||1)*M.cd;S.cd-=dt;S.a+=dt;const fire=S.cd<=0;if(fire)S.cd=cd;
  const n0=(W.n0||1)+extra;
  switch(W.k){
   case 'orbit':case 'wall':{const n=n0,rr=W.rad+(W.k==='wall'?lv*.3:lv*.8),Ko=K*(1+lv*.035);for(let i=0;i<n;i++){const a=S.a*W.sp+i*TAU/n,x=P.x+Math.cos(a)*rr,y=P.y+Math.sin(a)*rr*.85;
