@@ -249,6 +249,8 @@
   const BUSY = new Set(['feint', 'call', 'flank', 'crouch', 'lunge', 'windup', 'strike', 'swing', 'coil', 'whirl', 'reap', 'raise', 'slam', 'brace', 'ram']);
   // has a blade that turns right round from a0 (through `turn`, k of the way) come past an angle yet? What is drawn is what hits
   A.swept = (a0, turn, k, ang) => { const two = Math.PI * 2; let u = (ang - a0) * Math.sign(turn) % two; if (u < 0) u += two; return Math.min(1, 0.05 + S.smooth(Math.min(1, k))) * Math.abs(turn) >= Math.min(u, Math.abs(turn) * 0.98); };
+  // the first time something winds up a blow that cannot be turned aside: what the gold means
+  A.tellGold = () => { if (S.flags.toldGold) return; S.flags.toldGold = 1; S.ui.tip('Gold light on the ground: that blow cannot be turned aside. Get off the light, or {dodge} through it.', 6000); };
   A.attacking = w => !w.dead && !w.gone && BUSY.has(w.state);
   // each strike, in k (0..1 through it). fx: the blade comes through (the crescent, and what it covers is what it hits);
   // lock..open: committed, the swing can't be dodged out of (a dodge asked for waits for it); chain: the next cut may

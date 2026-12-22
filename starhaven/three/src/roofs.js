@@ -172,7 +172,7 @@
     const wind = 0.7 * S.diff().windup, coil = Math.max(0.7, 0.9 * S.diff().windup);   // (and the spin is always long enough coming to run out from under)
     if (w.state === 'climb') { g.position.y = fy - 1.8 + Math.min(1, el / 0.9) * 1.8; if (el > 0.9) { w.state = 'stalk'; w.st = w.t; } }
     else if (w.state === 'stalk') { w.yaw = S.dampAng(w.yaw, face, 7, dt); if (d > 1.9) { const sp = 3.0; w.pos.x += dx / d * sp * dt; w.pos.z += dz / d * sp * dt; }
-      if (d < 2.6 && el > 1.0 + (parseInt(w.id.slice(1)) % 3) * 0.35 && !A().wolves.some(q => q !== w && (q.kind === 'glassling' || q.vault) && A().attacking(q))) if (whirls(w)) { w.state = 'coil'; w.st = w.t; w.sore = false; w.yaw0 = w.yaw; S.fx.warn(w, coil, { col: '#ffb040' }); S.fx.zone(w, coil, WHIRL); S.audio.sfx('whet'); } else { w.state = 'windup'; w.st = w.t; S.fx.warn(w, wind); S.audio.sfx('draw'); } }   // one at a time
+      if (d < 2.6 && el > 1.0 + (parseInt(w.id.slice(1)) % 3) * 0.35 && !A().wolves.some(q => q !== w && (q.kind === 'glassling' || q.vault) && A().attacking(q))) if (whirls(w)) { w.state = 'coil'; w.st = w.t; w.sore = false; w.yaw0 = w.yaw; S.fx.warn(w, coil, { col: '#ffb040' }); S.fx.zone(w, coil, WHIRL); A().tellGold(); S.audio.sfx('whet'); } else { w.state = 'windup'; w.st = w.t; S.fx.warn(w, wind); S.audio.sfx('draw'); } }   // one at a time
     else if (w.state === 'windup') { w.yaw = S.dampAng(w.yaw, face, 10, dt); U.arms.forEach((a, i) => { a.rotation.x = -0.6 - Math.min(1, el / wind) * 1.6; }); if (el > wind - 0.3) w.parryWin = true;
       if (el > wind) { w.state = 'strike'; w.st = w.t; w.hitDone = false; S.fx.unwarn(w); S.audio.sfx('swing'); } }
     else if (w.state === 'strike') { if (el < 0.1) w.parryWin = true; U.arms.forEach(a => { a.rotation.x = -2.2 + Math.min(1, el / 0.2) * 2.6; }); if (el < 0.2) { w.pos.x += Math.sin(w.yaw) * 6 * dt; w.pos.z += Math.cos(w.yaw) * 6 * dt; }
@@ -195,19 +195,20 @@
       const k = S.clamp((el - 2.4) / 1.2, 0, 1);
       const fl = Math.min(1, el / 0.3); w.shards.forEach(s => { if (fl < 1) { s.m.position.lerpVectors(s.from, s.out, 1 - (1 - fl) * (1 - fl)); s.m.position.y += Math.sin(fl * Math.PI) * 0.45; s.m.rotation.x += dt * 14; } else s.m.position.lerpVectors(s.out, w.pos.clone().setY(fy + 0.2), k * k); s.m.rotation.y += dt * 4; });   // flung the way the blow went; then, slowly, back
       const lit = S.ash.wardNear(w.pos, 2.4) || w.broken;   // a ward's light over the shards (or Thane's word) and they are gone for good
-      if (lit) { w.state = 'dead'; w.dead = true; w.st = w.t; w.shards.forEach(s => { S.fx.burst(s.m.position, ['#c8a8ff', '#ffffff', '#ffe8a0'], 10, 2, 0.15, { life: 0.5 }); S.gfx.scene.remove(s.m); }); S.audio.sfx('crumble'); S.story.event('glassDead', w); }
+      if (lit) goneForGood(w);
       else if (k >= 1) { w.shards.forEach(s => S.gfx.scene.remove(s.m)); w.shards = null; w.hp = 2; w.state = 'stalk'; w.st = w.t; w.sore = false; unfold(U); g.visible = true; w.noTarget = false; S.fx.burst(V(w.pos.x, fy + 1, w.pos.z), ['#8a5aff', '#1a1230'], 16, 2.5, 0.2, { life: 0.5 }); S.audio.sfx('ashRise'); S.story.event('glassReform', w); } }
     else if (w.state === 'dead') { if (!w.gone && el > 0.3) { w.gone = true; S.gfx.scene.remove(g); } return; }
     // stay on the roof
     const c = ar.clamp(w.pos.x, w.pos.z); w.pos.x = c[0]; w.pos.z = c[1]; w.pos.y = fy;
     if (w.state !== 'climb') g.position.set(w.pos.x, w.pos.y, w.pos.z); else { g.position.x = w.pos.x; g.position.z = w.pos.z; }
-    g.rotation.y = w.yaw; U.core.material.color.set(w.state === 'windup' ? '#ffffff' : w.state === 'coil' || w.state === 'whirl' ? '#ffd070' : '#c8a8ff');
+    g.rotation.y = w.yaw; w.warned = w.state === 'windup' || w.state === 'coil'; U.core.material.color.set(w.state === 'windup' ? '#ffffff' : w.state === 'coil' || w.state === 'whirl' ? '#ffd070' : '#c8a8ff');
     U.legs.forEach((l, i) => { l.rotation.z = (w.state === 'stalk' && d > 1.9) ? Math.sin(w.t * 14 + i * Math.PI) * 0.4 : 0; });
   };
   const WHIRL = 2.35, SPENT = 1.0, unfold = U => { U.body.position.y = 0; U.body.rotation.set(0, 0, 0); U.arms.forEach((a, i) => { const sd = i ? 1 : -1; a.rotation.set(-0.6, 0, sd * 0.3); a.position.x = sd * 0.45; }); };
   Rf.WHIRL = WHIRL; Rf.turnN = 0;
   // which of the two it is: one she has cut and let live always spins; else every third turn, whichever of them has it
   function whirls(w) { if (w.sore) return true; if (w.next) { const n = w.next; w.next = null; return n === 'whirl'; } return ++Rf.turnN % 3 === 0; }
+  function goneForGood(w) { w.state = 'dead'; w.dead = true; w.st = w.t; w.shards.forEach(s => { S.fx.burst(s.m.position, ['#c8a8ff', '#ffffff', '#ffe8a0'], 10, 2, 0.15, { life: 0.5 }); S.gfx.scene.remove(s.m); }); S.audio.sfx('crumble'); S.story.event('glassDead', w); }
   Rf.onParry = function (w, p) { w.state = 'stagger'; w.st = w.t; w.struck = null; S.fx.unwarn(w); const dx = w.pos.x - p.pos.x, dz = w.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; w.kx = dx / d * 4; w.kz = dz / d * 4; w.kx0 = dx / d; w.kz0 = dz / d; w.hitW = 1; };
   Rf.hurt = function (w, dmg, nx, nz, o) {
     if (w.dead || w.state === 'shattered' || w.state === 'climb') return false;
@@ -218,7 +219,7 @@
     if (w.bind) { S.gfx.scene.remove(w.bind); w.bind = null; }
     w.shards = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2 + Math.random(), m = M(new THREE.ConeGeometry(0.12, 0.45, 4), '#1a1230', { mat: gm(), inkCol: '#b89aff', inkW: 0.8 }); m.position.set(w.pos.x, fy + 0.6, w.pos.z); S.gfx.scene.add(m);
       const out = V(w.pos.x + Math.sin(a) * (0.6 + Math.random() * 0.5) + nx * 0.7 * kw, fy + 0.2, w.pos.z + Math.cos(a) * (0.6 + Math.random() * 0.5) + nz * 0.7 * kw); const cl = ar.clamp(out.x, out.z); out.x = cl[0]; out.z = cl[1]; return { m, out, from: V(w.pos.x, fy + 0.9, w.pos.z) }; }); S.fx.chips(V(w.pos.x, fy + 1.1, w.pos.z), 'glass', 16, 3.6 + kw, V(nx, 0.3, nz), fy);
-    S.fx.burst(V(w.pos.x, fy + 1, w.pos.z), ['#c8a8ff', '#1a1230', '#ffffff'], 24, 4, 0.2, { life: 0.6 }); S.story.event('glassShatter', w); return true;
+    S.fx.burst(V(w.pos.x, fy + 1, w.pos.z), ['#c8a8ff', '#1a1230', '#ffffff'], 24, 4, 0.2, { life: 0.6 }); S.story.event('glassShatter', w); if (w.broken) goneForGood(w); return true;
   };
   // Vesper's shadows: every few seconds they pin one glassling where it stands
   Rf.fightTick = function (dt) {

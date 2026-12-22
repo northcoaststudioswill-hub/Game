@@ -456,7 +456,7 @@
   }
   Vt.callerModel = callerModel;
   function spawn(kind, x, z) {
-    if (kind === 'gull') { const w = S.roofs.spawn(0, z, { y: () => 0, clamp: (xx, zz) => Vt.blocked(xx, zz) ? [x, z] : [xx, zz], foes: () => Vt.foes }, x); w.vault = true; return w; }
+    if (kind === 'gull') { let gx = x, gz = z; const w = S.roofs.spawn(0, z, { y: () => 0, clamp: (xx, zz) => { if (!Vt.blocked(xx, zz)) { gx = xx; gz = zz; } return [gx, gz]; },   /* a wall holds it where it was (it used to send it all the way back to where it first stood) */ foes: () => Vt.foes }, x); w.vault = true; return w; }
     if (kind === 'tidecaller') return callerSpawn(x, z);
     const big = kind === 'captain', g = wardenModel(big); S.gfx.scene.add(g);
     const hp = big ? 14 : 5, w = { id: 'w' + A().wolves.length, kind: big ? 'captain' : 'drowned', mod: Vt, g, pos: V(x, 0, z), yaw: Math.PI, hp, maxHp: hp, state: 'rise', t: 0, st: 0, aggro: true, aimY: big ? 1.7 : 1.2, size: big ? 1.4 : 1, h: big ? 2.6 : 1.9, vault: true, guard: true, boss: big, name: big ? 'THE WARDEN CAPTAIN' : null };
@@ -527,6 +527,7 @@
       const back = S.world.resolve(w.pos.x, w.pos.z, 0.5); w.pos.x = back[0]; w.pos.z = back[1]; }
     if (w.tide && w.state !== 'rise') g.position.y = S.tide.height(w.pos.x, w.pos.z); g.position.set(w.pos.x, g.position.y, w.pos.z); g.rotation.y = w.yaw;
     if (Math.random() < dt * 1.5) S.fx.mote(V(w.pos.x + (Math.random() - 0.5) * 0.5 * sc, g.position.y + 0.9 * sc, w.pos.z + (Math.random() - 0.5) * 0.5 * sc), '#9fe8ff', 0.15, 0.7);   // it drips
+    w.warned = w.state === 'windup' || w.state === 'coil';
     R.tell(tell); R.update(dt, { speed: sp, stride: 1.1, full: 2.4, look: w.state === 'stalk' || w.state === 'windup' ? V(p.pos.x, p.pos.y + 1.2, p.pos.z) : null, lookMax: 0.6, breath, heavy: 1.3, armSwing: 0.1 });
   };
 

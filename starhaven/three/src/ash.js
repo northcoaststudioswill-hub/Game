@@ -314,7 +314,7 @@
       const reach = boss ? 4.0 : 2.7;
       if (boss && w.armour && d > 6 && el > 1.2) { w.state = 'crouch'; w.st = w.t; S.fx.warn(w, 0.8 * S.diff().windup); S.audio.sfx('growl'); }
       else if (boss && !w.armour && (w.cycle || 0) % 3 === 2 && el > 1) { w.state = 'call'; w.st = w.t; S.audio.sfx('howl'); }
-      else if (!boss && d > 4.4 && d < 10.5 && el > 1.2 && ramClear(w, p, d)) { w.state = 'brace'; w.st = w.t; w.locked = false; Ash.lastRam = t0(); const wu = braceT(); S.fx.warn(w, wu, { col: '#ffb040' }); S.fx.lane(w, wu, laneLen(w, face), 1.9); S.audio.sfx('scrape'); }   // she is keeping her distance: the door up, and it comes for her
+      else if (!boss && d > 4.4 && d < 10.5 && el > 1.2 && ramClear(w, p, d)) { w.state = 'brace'; w.st = w.t; w.locked = false; Ash.lastRam = t0(); const wu = braceT(); S.fx.warn(w, wu, { col: '#ffb040' }); S.fx.lane(w, wu, laneLen(w, face), 1.9); A().tellGold(); S.audio.sfx('scrape'); }   // she is keeping her distance: the door up, and it comes for her
       else if (d < reach && (boss || !A().wolves.some(q => q !== w && q.kind === 'brute' && A().attacking(q)))) { w.state = 'raise'; w.st = w.t; w.chain = boss ? 2 : 1; S.fx.warn(w, (boss ? 0.8 : 0.75) * S.diff().windup); S.audio.sfx('growl'); }
     } else if (w.state === 'raise') { w.yaw = S.dampAng(w.yaw, face, boss ? 3 : 1.5, dt); if (el > (boss ? 0.8 : 0.75) * S.diff().windup) { w.state = 'slam'; w.st = w.t; slam(w, p); } }
     else if (w.state === 'slam') { if (el > 0.3) { w.chain--; if (w.chain > 0) { w.state = 'raise'; w.st = w.t; S.fx.warn(w, 0.55); w.st -= 0.25; } else { w.state = 'stuck'; w.st = w.t; w.cycle = (w.cycle || 0) + 1; } } }
@@ -368,7 +368,7 @@
     U.cracks.forEach((c, i) => c.material.opacity = w.state === 'stuck' ? 0.6 + Math.sin(w.t * 12 + i) * 0.4 : 1);
     g.position.set(w.pos.x, -(1 - rise) * 2.2 * (s / 1.25), w.pos.z); g.rotation.y = w.yaw;
     R.tell(tell); R.update(dt, { speed, stride: 1.2, full: 2.2, look, lookMax: 0.5, breath, heavy: 1.7, armSwing: 0.5 });
-    if (w.warned && w.state !== 'raise' && w.state !== 'crouch' && w.state !== 'charge') { w.warned = false; }
+    w.warned = w.state === 'raise' || w.state === 'crouch' || w.state === 'charge' || w.state === 'brace' || w.state === 'ram';   // (what the lock and the list of foes on screen go red by)
     if (w.state !== 'raise' && w.state !== 'crouch' && w.state !== 'charge' && w.state !== 'walk' && w.state !== 'brace') S.fx.unwarn(w);
   };
   // ---- the brute's rush, behind its door. It cannot turn once it has started: step off the lane and it goes by, its back to

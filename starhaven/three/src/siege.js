@@ -254,7 +254,7 @@
       if (el > W + 1.1) { L.material.opacity = 0; go('recover'); } }
     else if (w.state === 'rain') {   // the fist up at the sky, the head back; the fist comes down, and the sky comes with it
       w.yaw = S.dampAng(w.yaw, face, 4, dt); const up = B.ease.snap(el / 0.35), dn = B.ease.snap((el - 0.42) / 0.12);
-      R.set('shL', -2.95 * up + 1.6 * dn, 0, -0.15).set('elL', -0.15 - 0.6 * dn, 0, 0).set('chest', -0.25 * up + 0.35 * dn, 0.2 * up, 0).set('head', -0.55 * up + 0.5 * dn, null, null); R.rootY = -0.3 * dn; tell = up * (1 - dn * 0.5);
+      R.set('shL', -2.95 * up + 1.6 * dn, 0, -0.15).set('elL', -0.15 - 0.6 * dn, 0, 0).set('chest', -0.25 * up + 0.35 * dn, 0.2 * up, 0).set('head', -0.55 * up + 0.5 * dn, null, null); R.rootY = -0.3 * dn; for (const n of ['L', 'R']) { R.addTo('th' + n, -0.5 * dn, 0, 0); R.addTo('kn' + n, 1.0 * dn, 0, 0); R.addTo('an' + n, -0.5 * dn, 0, 0); }   /* at the knees, not through the road */ tell = up * (1 - dn * 0.5);
       U.R.fistGlow.material.opacity = 0.8 * up * (1 - dn * 0.6); U.R.fistGlow.scale.setScalar(1.2 + Math.sin(el * 30) * 0.2);
       if (!w.rained && el > 0.45) { w.rained = true; const n = 3 + (w.hp < w.maxHp * 0.5 ? 2 : 0); S.audio.sfx('chime'); R.squash(0.2); S.cam.shake(0.25);
         for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, r = i === 0 ? 0 : 1.6 + Math.random() * 2.4, c = Sg.road(p.pos.x + Math.sin(a) * r + (i === 0 ? p.vx * 0.5 : 0), p.pos.z + Math.cos(a) * r + (i === 0 ? p.vz * 0.5 : 0)); Sg.dropGlass(c[0], c[1], 1.3 + i * 0.12); } }

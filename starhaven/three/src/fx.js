@@ -177,7 +177,7 @@
     for (const r of rings) {
       if (!r.who) continue; const w = r.who; r.t += sdt; const k = S.clamp(r.t / r.dur, 0, 1);
       const sz = S.lerp(3.6, 1.1, S.smooth(k)); r.m.scale.set(sz, sz, 1); place(r.m, w.pos, 0.06);
-      r.m.material.opacity = 0.35 + k * 0.6 + (k > 0.8 ? Math.sin(r.t * 60) * 0.2 : 0);
+      r.m.material.opacity = 0.5 + k * 0.45 + (k > 0.8 ? Math.sin(r.t * 60) * 0.2 : 0);
     }
     for (const q of marks) if (q.who) markTick(q, sdt);   /* the warnings run on game time too, so they close when the blow comes, through a catch or a slowing */
     chipTick(sdt);
