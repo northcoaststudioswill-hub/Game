@@ -502,6 +502,35 @@ const CHECKS = [
     const t = await p.evaluate(([id, c]) => { const G = window.__G(), e = G.byId[id]; return { wrong: e.warden.wrong, stair: e.sc && e.sc.stair, pref: G.byId[c].pref, notes: window.__people.notes().join(' | ') }; }, [w.id, w.c]);
     if (t.wrong || t.stair === 'S-3' || t.pref === 'S-3') return 'Q did not set the warden right ' + JSON.stringify(t); if (!/until you set them right/.test(t.notes)) return 'end screen account misses the warden: ' + t.notes;
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['draw calls: the baked decks look the same, cost less, and give their pieces back when the game touches them', async (b) => {
+    const p = await page(b, 'flood-test.html', { viewport: { width: 640, height: 360 } }); await FLOOD.start(p); await wait(p, 1500);
+    if (!(await p.evaluate(() => !!window.__bake))) return 'no bake';
+    // the same instant drawn baked and plain (people hidden: their shading changes per draw): pictures match, calls drop by half or more
+    const ab = (x, z, dk, yaw) => p.evaluate(([x, z, dk, yaw]) => new Promise((res) => { const G = window.__G(), D = window.__DECKS, E = G.ezra; if (E.deck !== dk) { E.m.root.parent.remove(E.m.root); E.deck = dk; D[dk].group.add(E.m.root); window.__api.showDeck(dk); } E.x = x; E.z = z; G.trail.length = 0; window.__api.CAM.yaw = yaw; window.__api.CAM.pitch = 0.2;
+      setTimeout(() => { const R = window.__R, S = window.__scene, cam = window.__cam, gl = R.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+        const ppl = G.ents.map((e) => e.m.root).concat([E.m.root]), was = ppl.map((o) => o.visible); ppl.forEach((o) => { o.visible = false; });
+        const grab = () => { R.setRenderTarget(null); R.render(S, cam); const a = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); let v = 0; S.traverseVisible((o) => { if (o.isMesh) v++; }); return { a, calls: R.info.render.calls, vis: v }; };
+        const A = grab(); window.__bake.off(); const B = grab(); window.__bake.on(); ppl.forEach((o, i) => { o.visible = was[i]; });
+        let n = 0; for (let i = 0; i < A.a.length; i += 4) if (Math.max(Math.abs(A.a[i] - B.a[i]), Math.abs(A.a[i + 1] - B.a[i + 1]), Math.abs(A.a[i + 2] - B.a[i + 2])) > 6) n++;
+        res({ dk, x, diff: n, px: w * h, calls: [A.calls, B.calls], vis: [A.vis, B.vis] }); }, 1600); }), [x, z, dk, yaw]);
+    for (const v of [[45, 10, 'C', Math.PI / 2], [20, 10, 'C', -Math.PI / 2], [48, 10, 'B', Math.PI / 2], [30, 10, 'D', Math.PI / 2], [45, 10, 'A', Math.PI / 2], [20, 10, 'E', Math.PI / 2]]) {
+      const r = await ab(...v); if (r.diff > r.px * 0.001) return 'baked and plain pictures differ ' + JSON.stringify(r);
+      if (v[2] === 'C' && (r.calls[0] > r.calls[1] * 0.5 || r.vis[0] > r.vis[1] * 0.5)) return 'cabin deck is not at least halved ' + JSON.stringify(r); await wait(p, 600); }
+    // a baked piece that the game hides, moves or removes goes back into the scene as its own mesh, at once or within a few frames
+    await FLOOD.tp(p, 30, 10, 'C'); await wait(p, 1200);
+    const t = await p.evaluate(() => new Promise((res) => { const D = window.__DECKS.C, U = window.__bake.state.units.filter((u) => u.live && u.dk === 'C' && u.root.isMesh), a = U[0].root, m = U[1].root, r = U[2].root, n0 = D.group.children.length, out = {};
+      out.readsVisible = a.visible === true; a.visible = false; out.hiddenBack = D.group.children.indexOf(a) >= 0 && a.visible === false; a.visible = true;
+      D.group.remove(r); out.removed = r.parent === null && D.group.children.indexOf(r) < 0; D.group.add(r);
+      m.position.y += 0.25; setTimeout(() => { out.movedBack = D.group.children.indexOf(m) >= 0; m.position.y -= 0.25; out.kids = D.group.children.length - n0; out.restored = window.__bake.stats().restored; res(out); }, 1500); }));
+    if (!t.readsVisible || !t.hiddenBack || !t.removed || !t.movedBack || t.kids !== 3) return 'a touched piece did not come back ' + JSON.stringify(t);
+    // lights: a fixed pool on every tier, never more than the tier's cap, and no deck lamp lit for real
+    const L = await p.evaluate(() => { let pool = 0, deck = 0; window.__scene.traverseVisible((o) => { if (!o.isPointLight || o.distance !== 8.5) return; if (o.parent === window.__scene) pool++; else deck++; }); return { pool, deck, tier: window.NH_GFX.tier }; });
+    if (L.deck || L.pool > [3, 4, 10, 12][L.tier]) return 'too many real lights ' + JSON.stringify(L);
+    // a blast and a power failure on baked decks: nothing throws, the decks stay baked
+    await p.evaluate(() => { window.__api.spectacle('lights'); if (window.__api.BOMBS().length) window.__api.blow(0); }); await wait(p, 4000);
+    const s = await p.evaluate(() => window.__bake.stats()); if (s.decks.C.units < 300 || s.decks.C.batches < 10) return 'cabin deck lost its bake ' + JSON.stringify(s.decks.C);
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 

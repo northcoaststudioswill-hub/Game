@@ -31,6 +31,25 @@ const ROOT = path.resolve(__dirname, '..'), THREE_JS = path.join(__dirname, 'ven
   await tp(45, 10, 'A'); await measure('boat deck');
   await tp(20, 10, 'E'); await measure('engine deck');
   await p.evaluate(() => { const E = window.__G().ezra, B = window.__api.BOMBS ? window.__api.BOMBS() : []; if (B.length && window.__api.blow) window.__api.blow(0); }); await measure('after a blast');
+  // ---- fixed views (the moments above look wherever the camera happens to point, which moves draw calls a lot):
+  // same spot and heading every run; "ship" leaves the people out so only the ship's own cost is counted, and
+  // "plain" is the same frame with the baked deck meshes switched back to the separate meshes they were made from.
+  if (await p.evaluate(() => !!(window.__bake && window.__api.CAM))) {
+    console.log('fixed view'.padEnd(22), 'calls and visible meshes: everything | ship only, baked | ship only, plain');
+    const view = async (name, x, z, dk, yaw) => {
+      await tp(x, z, dk); await p.evaluate((yaw) => { const C = window.__api.CAM; C.yaw = yaw; C.pitch = 0.2; }, yaw); await p.waitForTimeout(1500);
+      const r = await p.evaluate(() => { const R = window.__R, S = window.__scene, cam = window.__cam, G = window.__G(); const auto = R.info.autoReset; R.info.autoReset = true;
+        const one = () => { R.setRenderTarget(null); R.render(S, cam); let v = 0; S.traverseVisible((o) => { if (o.isMesh) v++; }); return [R.info.render.calls, v, R.info.render.triangles]; };
+        const all = one(), ppl = G.ents.map((e) => e.m.root).concat([G.ezra.m.root]), was = ppl.map((o) => o.visible); ppl.forEach((o) => { o.visible = false; });
+        const baked = one(); window.__bake.off(); const plain = one(); window.__bake.on(); ppl.forEach((o, i) => { o.visible = was[i]; }); R.info.autoReset = auto;
+        return { all: all[0] + ' calls ' + all[1] + ' meshes', shipBaked: baked[0] + ' / ' + baked[1], shipPlain: plain[0] + ' / ' + plain[1], tris: baked[2] + ' / ' + plain[2] }; });
+      console.log(name.padEnd(22), JSON.stringify(r)); await p.waitForTimeout(800);
+    };
+    const H = Math.PI / 2;
+    await view('C atrium, along', 45, 10, 'C', H); await view('C corridor, along', 20, 10, 'C', -H); await view('C corridor, across', 60, 10, 'C', 0);
+    await view('B atrium', 48, 10, 'B', H); await view('D bunks, along', 30, 10, 'D', H); await view('A boat deck', 45, 10, 'A', H); await view('E engine', 20, 10, 'E', H);
+    console.log('bake'.padEnd(22), JSON.stringify(await p.evaluate(() => window.__bake.stats())));
+  }
   if (errs.length) console.log('PAGE ERRORS:', errs.slice(0, 3));
   await b.close();
 })();
