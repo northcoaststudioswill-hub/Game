@@ -39,12 +39,12 @@ let landscape = innerWidth > innerHeight; addEventListener('resize', () => { con
 // needs when it comes back; until then nothing is drawn, and if it never comes back there's a way to start the page again.
 const GLX = { lost: false, timer: 0 };
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); GLX.lost = true; interrupted();
-  let b = $('qbGl'); if (!b) { b = document.createElement('div'); b.id = 'qbGl'; b.setAttribute('role', 'status'); b.innerHTML = '<b>The picture stopped.</b><p>The phone took the graphics away for a moment. Waiting for them to come back.</p><button type="button" hidden>Reload this chapter</button>'; document.body.appendChild(b); b.querySelector('button').onclick = () => location.reload(); }
+  let b = $('qbGl'); if (!b) { b = document.createElement('div'); b.id = 'qbGl'; b.setAttribute('role', 'status'); b.innerHTML = '<b>The picture stopped.</b><p>The phone took the graphics away for a moment. Waiting for them to come back.</p><button type="button" hidden>Reload this chapter</button>'; document.body.appendChild(b); b.querySelector('button').onclick = reloadChapter; }
   clearTimeout(GLX.timer); GLX.timer = setTimeout(() => { if (GLX.lost) b.querySelector('button').hidden = false; }, 4000); });
 canvas.addEventListener('webglcontextrestored', () => { GLX.lost = false; clearTimeout(GLX.timer); const b = $('qbGl'); if (b) b.remove(); dispatchEvent(new Event('resize')); });
 $('pzResume').onclick = () => setPaused(false);
 if ($('pzRecord')) $('pzRecord').onclick = () => { setPaused(false); recordPanel(); };
-$('pzRestart').onclick = () => { setPaused(false); if (!HB && !G.enc) { location.reload(); return; } restartEncounter(); };
+$('pzRestart').onclick = () => { setPaused(false); if (!HB && !G.enc) { reloadChapter(); return; } restartEncounter(); };
 for (const [id, key, num] of [['setVol', 'vol', 1], ['setMus', 'music', 1], ['setVoice', 'voice', 1], ['setSens', 'sens', 1]]) $(id).addEventListener('input', e => { SET[key] = parseFloat(e.target.value); saveSet(); });
 $('setCap').addEventListener('change', e => { SET.cap = e.target.value; saveSet(); });
 $('setCapSpeed').addEventListener('change', e => { SET.capSpeed = e.target.value; saveSet(); });
@@ -67,7 +67,7 @@ $('setGfx').addEventListener('change', e => { // live: post chain on or off, sha
 });
 $('pzReset').onclick = () => { const b = $('pzReset');
   if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to erase hours, gear, crew trust and records'; return; }
-  try { localStorage.removeItem('qb-save'); } catch (e) { } location.hash = 'tug'; location.reload(); };
+  try { localStorage.removeItem('qb-save'); } catch (e) { } G.toMenu = true; location.hash = 'tug'; location.reload(); };
 $('pzChapters').innerHTML = ['coldopen', 'ox', 'berth', 'ff2', 'medals', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'orbit', 'depot', 'harbor', 'terra', 'outpost', 'landing', 'escape', 'outworks', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
 function buildMoves() { // rebuilt each time the pause menu opens, so the names match the controller or keyboard in use
 const MOVES = [

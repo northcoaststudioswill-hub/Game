@@ -69,7 +69,12 @@ const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === '
 // you a little. Real Meridian (once every 116 s) is subtle at fighting speeds, so thrown bodies get it three times over.
 const SPINC = (MF || LM || MW) ? 2 * (Math.PI * 2 / 116) * 3 : 0;
 const DOCKED = MISSION === 'spine' && (() => { try { return sessionStorage.getItem('qb-arrive') === 'dock'; } catch (e) { return false; } })(); // a convict tug at the Spine docks
-addEventListener('hashchange', () => location.reload());
+// one chapter runs into the next. Changing chapter reloads the page, so a mark is left behind: a page that finds it shows the chapter's
+// name on black while it loads and goes straight in (36-flow). The menu is for arriving, and for coming back another day
+const CARRIED = (() => { try { const c = sessionStorage.getItem('qb-carry'); sessionStorage.removeItem('qb-carry'); return !!c; } catch (e) { return false; } })();
+function carry() { if (G.phase === 'title' || G.toMenu || G.travelling /* Meridian's doors bring her in their own way */) return; try { sessionStorage.setItem('qb-carry', '1'); } catch (e) { } }
+function reloadChapter() { carry(); location.reload(); }
+addEventListener('hashchange', reloadChapter);
 const SAVE = { hours: 0, filters: 0, plate: 0, spare: 0, drops: {}, loyal: {}, asked: {} };
 try { Object.assign(SAVE, JSON.parse(localStorage.getItem('qb-save') || '{}')); } catch (e) { }
 SAVE.loyal = SAVE.loyal || {}; SAVE.asked = SAVE.asked || {};
@@ -6231,13 +6236,18 @@ function begin() {
 }
 // a first game goes straight from the planet to the fight on it (title-view's dive); everyone else just starts
 $('start').onclick = () => { if (CO && !SAVE.coldOpen && window.QB_TITLE && QB_TITLE.dive && G.phase === 'title' && !/[?&]nocine/.test(location.search)) { audio(); if (!REC.sfx('dive')) { SFX.rumble(1.6); noise(1.5, .5, 700); } $('title').classList.add('diving'); QB_TITLE.dive(begin); } else begin(); };
-$('retry').onclick = () => { if (G.reloadOnRetry) { location.reload(); return; } $('dead').hidden = true; restartEncounter(); };
-$('again').onclick = () => { if (location.hash.slice(1) === MISSION) location.reload(); else location.hash = MISSION; }; // by name: Continue already points at the next chapter
+$('retry').onclick = () => { if (G.reloadOnRetry) { reloadChapter(); return; } $('dead').hidden = true; restartEncounter(); };
+$('again').onclick = () => { if (location.hash.slice(1) === MISSION) reloadChapter(); else location.hash = MISSION; }; // by name: Continue already points at the next chapter
 const NEXT = { coldopen: ['ox', 'Fifty days earlier'], ox: ['berth', 'Chapter Two'], berth: ['ff2', 'Harbor · Day 63'], ff2: ['medals', 'Interlude · Medals'], medals: ['midwatch', 'Chapter Three'], midwatch: ['struck', 'Chapter Four'], struck: ['tug', 'To the Second Opinion'], harbor: ['tug', 'Back to the tug'], terra: ['tug', 'Back to the tug'], landing: ['tug', 'Back to the tug'], run: ['tug', 'Back to the tug'], daily: ['tug', 'Back to the tug'], outworks: ['tug', 'Back to the tug'], outpost: ['tug', 'Back to the tug'], escape: ['tug', 'Back to the tug'], orbit: ['tug', 'Back to the tug'] }[MISSION];
 if (NEXT) { $('next').hidden = false; $('next').textContent = NEXT[1]; $('next').onclick = () => { location.hash = NEXT[0]; }; }
 // a finished chapter stays finished: from the end card on, Continue goes to the next one (it used to start the finished one over)
 function placeSaved() { if (NEXT) { SAVE.at = NEXT[0]; saveGame(); } }
-if (QS.has('auto')) setTimeout(function w() { if (player.ready) begin(); else setTimeout(w, 200); }, 100);
+// carried here from another chapter: the card stays until there's something behind it to see, and at least long enough to read
+if (CARRIED) { const C = $('carry'), t0 = performance.now(); $('carryK').textContent = $('tkick').textContent; $('carryT').textContent = MD.sub; C.classList.add('named'); let asked = false;
+  (function w() { if (!asked && player.ready && performance.now() - t0 > 2200) { asked = true; if (G.phase === 'title') begin(); }
+    if (G.phase === 'title' && performance.now() - t0 < 45000) { setTimeout(w, 100); return; }
+    requestAnimationFrame(() => requestAnimationFrame(() => { document.documentElement.classList.remove('carried'); C.classList.add('off'); setTimeout(() => C.remove(), 1200); })); })(); }
+else if (QS.has('auto')) setTimeout(function w() { if (player.ready) begin(); else setTimeout(w, 200); }, 100);
 
 
 function restartEncounter() {
@@ -8411,12 +8421,12 @@ let landscape = innerWidth > innerHeight; addEventListener('resize', () => { con
 // needs when it comes back; until then nothing is drawn, and if it never comes back there's a way to start the page again.
 const GLX = { lost: false, timer: 0 };
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); GLX.lost = true; interrupted();
-  let b = $('qbGl'); if (!b) { b = document.createElement('div'); b.id = 'qbGl'; b.setAttribute('role', 'status'); b.innerHTML = '<b>The picture stopped.</b><p>The phone took the graphics away for a moment. Waiting for them to come back.</p><button type="button" hidden>Reload this chapter</button>'; document.body.appendChild(b); b.querySelector('button').onclick = () => location.reload(); }
+  let b = $('qbGl'); if (!b) { b = document.createElement('div'); b.id = 'qbGl'; b.setAttribute('role', 'status'); b.innerHTML = '<b>The picture stopped.</b><p>The phone took the graphics away for a moment. Waiting for them to come back.</p><button type="button" hidden>Reload this chapter</button>'; document.body.appendChild(b); b.querySelector('button').onclick = reloadChapter; }
   clearTimeout(GLX.timer); GLX.timer = setTimeout(() => { if (GLX.lost) b.querySelector('button').hidden = false; }, 4000); });
 canvas.addEventListener('webglcontextrestored', () => { GLX.lost = false; clearTimeout(GLX.timer); const b = $('qbGl'); if (b) b.remove(); dispatchEvent(new Event('resize')); });
 $('pzResume').onclick = () => setPaused(false);
 if ($('pzRecord')) $('pzRecord').onclick = () => { setPaused(false); recordPanel(); };
-$('pzRestart').onclick = () => { setPaused(false); if (!HB && !G.enc) { location.reload(); return; } restartEncounter(); };
+$('pzRestart').onclick = () => { setPaused(false); if (!HB && !G.enc) { reloadChapter(); return; } restartEncounter(); };
 for (const [id, key, num] of [['setVol', 'vol', 1], ['setMus', 'music', 1], ['setVoice', 'voice', 1], ['setSens', 'sens', 1]]) $(id).addEventListener('input', e => { SET[key] = parseFloat(e.target.value); saveSet(); });
 $('setCap').addEventListener('change', e => { SET.cap = e.target.value; saveSet(); });
 $('setCapSpeed').addEventListener('change', e => { SET.capSpeed = e.target.value; saveSet(); });
@@ -8439,7 +8449,7 @@ $('setGfx').addEventListener('change', e => { // live: post chain on or off, sha
 });
 $('pzReset').onclick = () => { const b = $('pzReset');
   if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to erase hours, gear, crew trust and records'; return; }
-  try { localStorage.removeItem('qb-save'); } catch (e) { } location.hash = 'tug'; location.reload(); };
+  try { localStorage.removeItem('qb-save'); } catch (e) { } G.toMenu = true; location.hash = 'tug'; location.reload(); };
 $('pzChapters').innerHTML = ['coldopen', 'ox', 'berth', 'ff2', 'medals', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'orbit', 'depot', 'harbor', 'terra', 'outpost', 'landing', 'escape', 'outworks', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
 function buildMoves() { // rebuilt each time the pause menu opens, so the names match the controller or keyboard in use
 const MOVES = [
@@ -8835,6 +8845,7 @@ const QB_CTX = {
   get MD() { return MD; },
   get SPINC() { return SPINC; },
   get DOCKED() { return DOCKED; },
+  get carry() { return carry; },
   get SAVE() { return SAVE; },
   get loyal() { return loyal; },
   get saveGame() { return saveGame; },

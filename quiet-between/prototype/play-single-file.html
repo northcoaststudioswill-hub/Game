@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>The Quiet Between</title>
 <meta name="claude:search" content="The Quiet Between, a third-person 3D action game that plays in the browser on a phone, with a keyboard or with a controller. You are a disgraced commander turned salvager, fighting hand to hand through storm-torn wrecks, stolen ships and a giant rotating space station. Chapters, a story, salvage missions and an anime-style look. Science fiction brawler, beat-em-up, action adventure.">
-<script>try{if(!sessionStorage.getItem('qb-cine')&&!/[?&]nocine/.test(location.search)){document.documentElement.classList.add('cine');setTimeout(function(){if(!window.QB_CINE)document.documentElement.classList.remove('cine')},6000)}}catch(e){}</script>
+<script>try{if(sessionStorage.getItem('qb-carry'))document.documentElement.classList.add('carried')}catch(e){}</script>
+<script>try{if(!sessionStorage.getItem('qb-cine')&&!sessionStorage.getItem('qb-carry')&&!/[?&]nocine/.test(location.search)){document.documentElement.classList.add('cine');setTimeout(function(){if(!window.QB_CINE)document.documentElement.classList.remove('cine')},6000)}}catch(e){}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
 :root{--ink:#eef0f2;--dim:#9aa3ab;--amber:#ffb347;--red:#ff5a4a;--cordon:#7fb4ff;--bg:#07090c}
@@ -260,6 +261,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #dead h1{font-family:Georgia,serif;letter-spacing:.3em;text-transform:uppercase;color:#e8c0b8}
 #choice{border-radius:6px}#choice .opt{border-radius:3px}
 .pcard{position:relative}
+#carry{position:fixed;inset:0;z-index:80;display:none;place-content:center;text-align:center;background:#000;color:var(--cream);transition:opacity 1.1s;padding:24px}.carried #carry,#carry.off{display:grid}#carry.off{opacity:0;pointer-events:none}#carry p{margin:0;opacity:0;transition:opacity .7s .15s}#carry.named p{opacity:1}#carryK{font:600 14px var(--sign);letter-spacing:.16em;color:var(--dim)}#carryT{font:700 clamp(26px,calc(var(--vw)*4.4),44px)/1.1 var(--sign);margin-top:8px!important}.carried #title{visibility:hidden}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s;z-index:30}#fade.on{opacity:1}
 #obj[data-wx]::after{content:" · " attr(data-wx);color:#9fd2ff}
 @media (max-width:520px){.cards{grid-template-columns:1fr}.gc button,.pbtn{min-height:44px;min-width:64px}.gc h4{font-size:15px}.stat{font-size:13px}#chopts .opt{padding:14px 12px;font-size:15px}.pcard{max-height:calc(var(--vh) * 92)}}
@@ -436,6 +438,7 @@ body.quiet #hp,body.quiet #count,body.quiet #obj,body.quiet #haul,body.quiet #fu
     <div class="b" id="bA"><svg viewBox="0 0 24 24"><path d="M7 11V7.5a1.5 1.5 0 0 1 3 0V6a1.5 1.5 0 0 1 3 0v.5a1.5 1.5 0 0 1 3 0V8a1.5 1.5 0 0 1 3 0v5c0 4-3 7-7 7s-6-2.5-6.5-6L5 11.5a1.5 1.5 0 0 1 2-.5z"/></svg><span>STRIKE</span></div>
   </div>
 </div>
+<div id="carry" role="status"><p id="carryK"></p><p id="carryT"></p></div>
 <div class="ov" id="title">
   <h2 id="tkick">Waking Year 318 · Day 0</h2>
   <h1>The Quiet Between</h1>
@@ -562,7 +565,12 @@ const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === '
 // you a little. Real Meridian (once every 116 s) is subtle at fighting speeds, so thrown bodies get it three times over.
 const SPINC = (MF || LM || MW) ? 2 * (Math.PI * 2 / 116) * 3 : 0;
 const DOCKED = MISSION === 'spine' && (() => { try { return sessionStorage.getItem('qb-arrive') === 'dock'; } catch (e) { return false; } })(); // a convict tug at the Spine docks
-addEventListener('hashchange', () => location.reload());
+// one chapter runs into the next. Changing chapter reloads the page, so a mark is left behind: a page that finds it shows the chapter's
+// name on black while it loads and goes straight in (36-flow). The menu is for arriving, and for coming back another day
+const CARRIED = (() => { try { const c = sessionStorage.getItem('qb-carry'); sessionStorage.removeItem('qb-carry'); return !!c; } catch (e) { return false; } })();
+function carry() { if (G.phase === 'title' || G.toMenu || G.travelling /* Meridian's doors bring her in their own way */) return; try { sessionStorage.setItem('qb-carry', '1'); } catch (e) { } }
+function reloadChapter() { carry(); location.reload(); }
+addEventListener('hashchange', reloadChapter);
 const SAVE = { hours: 0, filters: 0, plate: 0, spare: 0, drops: {}, loyal: {}, asked: {} };
 try { Object.assign(SAVE, JSON.parse(localStorage.getItem('qb-save') || '{}')); } catch (e) { }
 SAVE.loyal = SAVE.loyal || {}; SAVE.asked = SAVE.asked || {};
@@ -6724,13 +6732,18 @@ function begin() {
 }
 // a first game goes straight from the planet to the fight on it (title-view's dive); everyone else just starts
 $('start').onclick = () => { if (CO && !SAVE.coldOpen && window.QB_TITLE && QB_TITLE.dive && G.phase === 'title' && !/[?&]nocine/.test(location.search)) { audio(); if (!REC.sfx('dive')) { SFX.rumble(1.6); noise(1.5, .5, 700); } $('title').classList.add('diving'); QB_TITLE.dive(begin); } else begin(); };
-$('retry').onclick = () => { if (G.reloadOnRetry) { location.reload(); return; } $('dead').hidden = true; restartEncounter(); };
-$('again').onclick = () => { if (location.hash.slice(1) === MISSION) location.reload(); else location.hash = MISSION; }; // by name: Continue already points at the next chapter
+$('retry').onclick = () => { if (G.reloadOnRetry) { reloadChapter(); return; } $('dead').hidden = true; restartEncounter(); };
+$('again').onclick = () => { if (location.hash.slice(1) === MISSION) reloadChapter(); else location.hash = MISSION; }; // by name: Continue already points at the next chapter
 const NEXT = { coldopen: ['ox', 'Fifty days earlier'], ox: ['berth', 'Chapter Two'], berth: ['ff2', 'Harbor · Day 63'], ff2: ['medals', 'Interlude · Medals'], medals: ['midwatch', 'Chapter Three'], midwatch: ['struck', 'Chapter Four'], struck: ['tug', 'To the Second Opinion'], harbor: ['tug', 'Back to the tug'], terra: ['tug', 'Back to the tug'], landing: ['tug', 'Back to the tug'], run: ['tug', 'Back to the tug'], daily: ['tug', 'Back to the tug'], outworks: ['tug', 'Back to the tug'], outpost: ['tug', 'Back to the tug'], escape: ['tug', 'Back to the tug'], orbit: ['tug', 'Back to the tug'] }[MISSION];
 if (NEXT) { $('next').hidden = false; $('next').textContent = NEXT[1]; $('next').onclick = () => { location.hash = NEXT[0]; }; }
 // a finished chapter stays finished: from the end card on, Continue goes to the next one (it used to start the finished one over)
 function placeSaved() { if (NEXT) { SAVE.at = NEXT[0]; saveGame(); } }
-if (QS.has('auto')) setTimeout(function w() { if (player.ready) begin(); else setTimeout(w, 200); }, 100);
+// carried here from another chapter: the card stays until there's something behind it to see, and at least long enough to read
+if (CARRIED) { const C = $('carry'), t0 = performance.now(); $('carryK').textContent = $('tkick').textContent; $('carryT').textContent = MD.sub; C.classList.add('named'); let asked = false;
+  (function w() { if (!asked && player.ready && performance.now() - t0 > 2200) { asked = true; if (G.phase === 'title') begin(); }
+    if (G.phase === 'title' && performance.now() - t0 < 45000) { setTimeout(w, 100); return; }
+    requestAnimationFrame(() => requestAnimationFrame(() => { document.documentElement.classList.remove('carried'); C.classList.add('off'); setTimeout(() => C.remove(), 1200); })); })(); }
+else if (QS.has('auto')) setTimeout(function w() { if (player.ready) begin(); else setTimeout(w, 200); }, 100);
 
 
 function restartEncounter() {
@@ -8904,12 +8917,12 @@ let landscape = innerWidth > innerHeight; addEventListener('resize', () => { con
 // needs when it comes back; until then nothing is drawn, and if it never comes back there's a way to start the page again.
 const GLX = { lost: false, timer: 0 };
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); GLX.lost = true; interrupted();
-  let b = $('qbGl'); if (!b) { b = document.createElement('div'); b.id = 'qbGl'; b.setAttribute('role', 'status'); b.innerHTML = '<b>The picture stopped.</b><p>The phone took the graphics away for a moment. Waiting for them to come back.</p><button type="button" hidden>Reload this chapter</button>'; document.body.appendChild(b); b.querySelector('button').onclick = () => location.reload(); }
+  let b = $('qbGl'); if (!b) { b = document.createElement('div'); b.id = 'qbGl'; b.setAttribute('role', 'status'); b.innerHTML = '<b>The picture stopped.</b><p>The phone took the graphics away for a moment. Waiting for them to come back.</p><button type="button" hidden>Reload this chapter</button>'; document.body.appendChild(b); b.querySelector('button').onclick = reloadChapter; }
   clearTimeout(GLX.timer); GLX.timer = setTimeout(() => { if (GLX.lost) b.querySelector('button').hidden = false; }, 4000); });
 canvas.addEventListener('webglcontextrestored', () => { GLX.lost = false; clearTimeout(GLX.timer); const b = $('qbGl'); if (b) b.remove(); dispatchEvent(new Event('resize')); });
 $('pzResume').onclick = () => setPaused(false);
 if ($('pzRecord')) $('pzRecord').onclick = () => { setPaused(false); recordPanel(); };
-$('pzRestart').onclick = () => { setPaused(false); if (!HB && !G.enc) { location.reload(); return; } restartEncounter(); };
+$('pzRestart').onclick = () => { setPaused(false); if (!HB && !G.enc) { reloadChapter(); return; } restartEncounter(); };
 for (const [id, key, num] of [['setVol', 'vol', 1], ['setMus', 'music', 1], ['setVoice', 'voice', 1], ['setSens', 'sens', 1]]) $(id).addEventListener('input', e => { SET[key] = parseFloat(e.target.value); saveSet(); });
 $('setCap').addEventListener('change', e => { SET.cap = e.target.value; saveSet(); });
 $('setCapSpeed').addEventListener('change', e => { SET.capSpeed = e.target.value; saveSet(); });
@@ -8932,7 +8945,7 @@ $('setGfx').addEventListener('change', e => { // live: post chain on or off, sha
 });
 $('pzReset').onclick = () => { const b = $('pzReset');
   if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Tap again to erase hours, gear, crew trust and records'; return; }
-  try { localStorage.removeItem('qb-save'); } catch (e) { } location.hash = 'tug'; location.reload(); };
+  try { localStorage.removeItem('qb-save'); } catch (e) { } G.toMenu = true; location.hash = 'tug'; location.reload(); };
 $('pzChapters').innerHTML = ['coldopen', 'ox', 'berth', 'ff2', 'medals', 'midwatch', 'struck', 'meridian', 'lowmarket', 'spine', 'hull', 'vaults', 'tug', 'orbit', 'depot', 'harbor', 'terra', 'outpost', 'landing', 'escape', 'outworks', 'run', 'daily'].map(k => `<a class="ch" href="#${k}">${MISSIONS[k].label.split(' · ').pop()}</a>`).join(' ');
 function buildMoves() { // rebuilt each time the pause menu opens, so the names match the controller or keyboard in use
 const MOVES = [
@@ -9328,6 +9341,7 @@ const QB_CTX = {
   get MD() { return MD; },
   get SPINC() { return SPINC; },
   get DOCKED() { return DOCKED; },
+  get carry() { return carry; },
   get SAVE() { return SAVE; },
   get loyal() { return loyal; },
   get saveGame() { return saveGame; },

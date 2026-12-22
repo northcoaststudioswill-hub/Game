@@ -33,7 +33,12 @@ const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === '
 // you a little. Real Meridian (once every 116 s) is subtle at fighting speeds, so thrown bodies get it three times over.
 const SPINC = (MF || LM || MW) ? 2 * (Math.PI * 2 / 116) * 3 : 0;
 const DOCKED = MISSION === 'spine' && (() => { try { return sessionStorage.getItem('qb-arrive') === 'dock'; } catch (e) { return false; } })(); // a convict tug at the Spine docks
-addEventListener('hashchange', () => location.reload());
+// one chapter runs into the next. Changing chapter reloads the page, so a mark is left behind: a page that finds it shows the chapter's
+// name on black while it loads and goes straight in (36-flow). The menu is for arriving, and for coming back another day
+const CARRIED = (() => { try { const c = sessionStorage.getItem('qb-carry'); sessionStorage.removeItem('qb-carry'); return !!c; } catch (e) { return false; } })();
+function carry() { if (G.phase === 'title' || G.toMenu || G.travelling /* Meridian's doors bring her in their own way */) return; try { sessionStorage.setItem('qb-carry', '1'); } catch (e) { } }
+function reloadChapter() { carry(); location.reload(); }
+addEventListener('hashchange', reloadChapter);
 const SAVE = { hours: 0, filters: 0, plate: 0, spare: 0, drops: {}, loyal: {}, asked: {} };
 try { Object.assign(SAVE, JSON.parse(localStorage.getItem('qb-save') || '{}')); } catch (e) { }
 SAVE.loyal = SAVE.loyal || {}; SAVE.asked = SAVE.asked || {};
