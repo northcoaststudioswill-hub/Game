@@ -41,6 +41,10 @@
     folk1:  { h: 1.72, build: 0.7, face: 'elder', skin: '#e8c0a0', hair: '#6a4a34', hairD: '#3a2418', hairL: '#8a6a50', eye: '#4a3020', top: '#a8604a', topD: '#7a4434', trim: '#e8c890', legs: '#3a3438', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'short', beard: '#6a4a34', apron: '#e8dcc0', idle: 'cross' },
     folk2:  { h: 1.58, fem: 1, build: 0.3, face: 'elder', skin: '#f0d0b8', hair: '#b8b8c0', hairD: '#7a7a84', hairL: '#e8e8f0', eye: '#4a5a7a', top: '#9a6a8a', topD: '#6a4a60', trim: '#f0d8c0', legs: '#3a3440', boots: '#3a2a20', belt: '#4a3428', hairStyle: 'bun', skirt: 0.66, shawl: '#5a8a9a', idle: 'clasp', sleeve: 'bell', under: '#e8dcc8' },
     folk3:  { h: 1.78, build: 0.5, skin: '#c89878', hair: '#2a2420', hairD: '#141010', hairL: '#5a4c44', eye: '#6a4a2a', top: '#3a6a8a', topD: '#28485c', trim: '#c8e0e8', legs: '#2e2a30', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'short', hood: '#4a5a7a' },
+    // more of the city: a woman in the middle of her life, a man without a beard, an old woman who is nobody's soft old woman
+    folk5:  { h: 1.66, fem: 1, build: 0.25, skin: '#d8a482', hair: '#5a2e22', hairD: '#33170f', hairL: '#8a5038', eye: '#5a7a4a', top: '#6a5a9a', topD: '#473a70', trim: '#e8d0a0', legs: '#3a3440', boots: '#3a2a20', belt: '#4a3428', hairStyle: 'bun', skirt: 0.7, apron: '#e8dcc8', idle: 'hip', sleeve: 'bell', lips: '#a8564c', lipsL: '#bc6a5e' },
+    folk6:  { h: 1.8, build: 0.65, skin: '#e0b290', hair: '#a8783c', hairD: '#6e4a20', hairL: '#d0a25c', eye: '#4a6a8a', top: '#8a5a3a', topD: '#5e3a24', trim: '#e0c890', legs: '#3a3438', boots: '#2a2018', belt: '#3a2a1a', hairStyle: 'short', apron: '#7a5a3a', idle: 'cross' },
+    folk7:  { h: 1.63, fem: 1, build: 0.6, face: 'elder', skin: '#9a6a4c', hair: '#5a5460', hairD: '#34303a', hairL: '#8e8894', eye: '#3a2a1a', top: '#5a5a7a', topD: '#3c3c56', trim: '#d8b468', legs: '#2e2a38', boots: '#2a2018', belt: '#c8a050', hairStyle: 'bun', skirt: 0.6, idle: 'cross' },
     // the Dawnhold: a guard in ivory and gold; Ilse, the handmaid who dresses Wren as Aurelle
     guard:  { h: 1.86, build: 0.6, skin: '#ecc8a8', hair: '#7a4a2a', hairD: '#4a2a18', hairL: '#a86a40', eye: '#5a7aa8', top: '#fbf6ec', topD: '#d8c8a8', trim: '#e8c070', legs: '#5a5a8a', boots: '#6a5030',
               belt: '#e8c070', hairStyle: 'short', tunic: 0.5, pauldron: '#e8c070', collar: '#e8c070', cloak: '#e8c070', bracer: '#5a5a8a', idle: 'regal' },
@@ -397,7 +401,7 @@
     shy: { blush: 0.55, open: 0.85, mouth: 'calm', down: 1 }, hurt: { browIn: 0.6, hurt: 1, mouth: 'grit' },
     aim: { browIn: -0.4, open: 0.8, mouth: 'flat', wink: 1 },
   };
-  R.EXPR = EXPR;
+  EXPR.happy = EXPR.smile; R.EXPR = EXPR;
   function paintFace(fig, blink, mouth, lx, ly) {
     const ex0 = (fig.anim && fig.anim.expr) || 'calm', E = EXPR[ex0] || EXPR.calm;
     if (E.down) ly = -1;

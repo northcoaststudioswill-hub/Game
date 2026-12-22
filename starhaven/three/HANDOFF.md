@@ -112,6 +112,13 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 
 ## Recent history (newest first)
 
+- **The director** (`director.js`): every spoken line gets a shot of whoever says it. `lines()` in `story.js` calls
+  `D.line`; a scene's own staged shot is kept while it shows the speaker well and comes back when the words stop. People
+  turn to whom they are speaking to (`n._to`; set `n.away = true` for someone who keeps their back turned). So a new scene
+  needs only an opening shot. Check with `tests/talk.js` (walks up to people) and `tests/scenes.js` (the opening scenes):
+  both judge every line and photograph it if given a folder. `W.resolve(x, z, r, true)` is for cameras: over water and
+  parapets is allowed. The townsfolk have their own looks (`folk5` to `folk7`); Halcyon's quay is no longer under water.
+
 - **Everyone's faces, the Five's house, and places she has left:** `head.js` builds the whole cast (the old painted ball is
   gone; the canvas face in `rig.js` is only for portraits); beards grow off the jaw; `lod` draws a far face as one shape.
   Portraits for anyone without a drawn one are taken in a studio (`G.headshot` in `post.js`; `tests/portraits.js`).

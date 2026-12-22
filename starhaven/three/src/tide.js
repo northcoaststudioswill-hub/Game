@@ -32,6 +32,7 @@
     if (Math.hypot(lx - BAR.x, z - BAR.z) < BAR.r) return false;
     for (const s of SHOALS) if (Math.hypot(lx - s[0], z - s[1]) < 3.4) return false;
     if (CANALS.some(c => inR(c, lx, z))) return true;
+    if (inR(CITY, lx, z)) return false;   // the city stands on its quay, dry, all the way to its edge, however the shore bends (its corners were under the bay)
     const dz = z - 10; return Math.hypot(lx, dz) < shoreR(Math.atan2(dz, lx));
   }
   Td.seaAt = (x, z) => seaAt(x - TX, z);

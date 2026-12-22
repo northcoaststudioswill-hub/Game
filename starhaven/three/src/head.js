@@ -226,7 +226,7 @@
     // ---- posing: bone targets for each expression; eased toward each frame; the skin rebuilt only when it changes
     const cur = { jaw: 0, cy: 0, cx: 0, cz: 0, cyR: 0, cyL: 0, ky: 0, bIn: 0, bOut: 0, lidU: 0, lidL: 0, wink: 0, happy: 0, lx: 0, ly: 0, mw: 0.95, mc: 0.15, mo: 0, mt: 0 };
     let lastKey = '';
-    const rig = { root, head, eyes, P, r, surf, lod };
+    const rig = { root, head, eyes, P, r, surf, lod, isFar: () => isFar };
     let dartT = 0, dx = 0, dy = 0, browT = 0;
     rig.update = function (E, blink, mouth, lx, ly, dt, vis, talking) {
       E = E || {}; feel(E, dt || 0.016); const k = Math.min(1, (dt || 0.016) * 14);

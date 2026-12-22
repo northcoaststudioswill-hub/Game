@@ -7,18 +7,16 @@
   const U = () => S.ui, A = () => S.actors, F = S.flags;
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const wait = s => new Promise(r => setTimeout(r, s * 1000 / (S.test && S.test.fast ? 8 : 1)));
-  // a conversation she walks up to is shot like one: the camera cuts over the listener's shoulder onto whoever is
-  // speaking (narration holds a two-shot of both), and hands back to the follow camera when the talk is over. Staged
-  // story scenes keep their own shots: this is only for talk the player starts, with the camera following her.
-  function convoShot(who) {
-    const c = St.convoWith, p = A().player; if (!c || !p || c.hidden) return;
-    if ((S.cam.shot && St.convoShot && S.cam.shot !== St.convoShot) || (S.cam.mode === 'cine' && !St.convoShot) || document.body.classList.contains('cine')) { St.convoWith = null; return; }   /* a staged scene has taken the camera: leave it its shots */ const sp = who === 'wren' ? p : who === 'narr' ? null : A().npcs.find(n => n.id === who) || (who === c.id ? c : null);
-    const a = sp || c, b = sp === p ? c : p, dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z, d = Math.hypot(dx, dz) || 1; if (d > 5) return;
-    const ux = dx / d, uz = dz / d, rx = uz, rz = -ux, hy = Math.max(a.pos.y, b.pos.y);
-    if (!sp) { const mx = (a.pos.x + b.pos.x) / 2, mz = (a.pos.z + b.pos.z) / 2; S.cam.cine(v3(mx + rx * 3.2, hy + 1.6, mz + rz * 3.2), v3(mx, hy + 1.3, mz), 44); }
-    else S.cam.cine(v3(b.pos.x - ux * 1.55 + rx * 0.85, hy + 1.8, b.pos.z - uz * 1.55 + rz * 0.85), v3(a.pos.x, a.pos.y + 1.2, a.pos.z), 34); /* over the listener's shoulder, the speaker's face high in the frame, clear of the words */ St.convoCam = true; St.convoShot = S.cam.shot; }
-  async function lines(list) { for (const [who, text, ex] of list) { if (St.convoWith) convoShot(who); await U().say(who, text, ex); } }
-  async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { if (St.convoCam) { St.convoCam = false; if (S.cam.shot === St.convoShot) S.cam.endCine(0.7); } St.convoWith = null; St.convoShot = null; p.control = true; St.busy = false; S.ui.syncTalk(); for (const q of [p, ...A().npcs]) { q.fig.anim.storyExpr = null; q.fig.anim.lookAt = null; } S.ui.lastSpeaker = null; } }   // faces relax when the scene ends
+  // every spoken line gets a shot of whoever is speaking (see director.js). A talk she walks up to is directed from its first
+  // word to its last; in a scene, each run of lines is, and the scene's own shot comes back when the words stop. A passing
+  // remark, or a line or two while she is still in the middle of something, is left to the camera that follows her.
+  async function lines(list) {
+    const Dr = S.director, talk = St.convoWith, spoken = list.filter(q => q[0] !== 'narr'), shoot = St.busy && S.cam.mode !== 'flight' && (talk ? true : S.cam.mode === 'cine' ? spoken.length > 0 : spoken.length > 1 && spoken.some(q => q[0] !== 'wren'));
+    if (shoot && !Dr.on()) { Dr.begin(talk ? 'talk' : 'scene', talk); if (talk) { const p = A().player; if (Math.hypot(talk.pos.x - p.pos.x, talk.pos.z - p.pos.z) > 0.3) p.yaw = Math.atan2(talk.pos.x - p.pos.x, talk.pos.z - p.pos.z); } }   // she faces whom she is talking to
+    for (const [who, text, ex] of list) { if (shoot) Dr.line(who, text, ex || U().guessExpr(text)); await U().say(who, text, ex); }
+    if (shoot) Dr.rest();
+  }
+  async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { S.director.end(0.7); St.convoWith = null; p.control = true; St.busy = false; S.ui.syncTalk(); for (const q of [p, ...A().npcs]) { q.fig.anim.storyExpr = null; q.fig.anim.lookAt = null; } S.ui.lastSpeaker = null; } }   // faces relax when the scene ends
 
   // ---- the cast, where they stand at dusk
   St.setup = function () {
@@ -1354,14 +1352,14 @@
   // from the end of the pier she paints her way up.
   const TPEOPLE = [
     ['tidelord', 'lord', { top: '#eef4fa', topD: '#a8c0d8', trim: '#e8c070', legs: '#2a4a6a', hair: '#2a3a4a', hairD: '#18242e', hairL: '#4a5a6a' }, -121, 5.5, Math.PI / 2],
-    ['nerys', 'lady', { top: '#6ab8e8', topD: '#3a7ab8', trim: '#e8c070', hair: '#f0e0c0', hairD: '#c8b088', hairL: '#fff8e8' }, -117, 33, Math.PI / 2],
-    ['keeper', 'folk1', { top: '#3a7ab8', topD: '#24507a' }, -158, -7.5, Math.PI],
-    ['baker', 'maid', { top: '#f0c878', topD: '#c89848' }, -137, 29.5, 0],
+    ['nerys', 'lady', { top: '#6ab8e8', topD: '#3a7ab8', trim: '#e8c070', hair: '#f0e0c0', hairD: '#c8b088', hairL: '#fff8e8' }, -118, 28.6, Math.PI / 2],
+    ['keeper', 'folk1', { top: '#3a7ab8', topD: '#24507a', apron: null, skin: '#b88460', beard: '#d8d0c8', hair: '#d8d0c8', hairD: '#98908a', hairL: '#f4f0ea' }, -158, -7.5, Math.PI],
+    ['baker', 'folk5', { top: '#f0c878', topD: '#c89848', build: 0.6, skin: '#f2ceb2', hair: '#e8c078', hairD: '#a8803c', hairL: '#fce4b0' }, -137, 29.5, 0],
     ['coral', 'folk4', { top: '#6ab8e8', topD: '#3a7ab8', hair: '#3a2a20', hairD: '#1a120c', hairL: '#5a4030' }, -104, -76, 0.7],
-    ['brannoc', 'folk3', { top: '#4a6a8a', topD: '#2a4a6a' }, -9, -130, 0], ['hm1', 'folk1', { top: '#6a8a9a', topD: '#4a6a7a' }, -4, -136.2, Math.PI]];
+    ['brannoc', 'folk3', { top: '#4a6a8a', topD: '#2a4a6a' }, -9, -130, 0], ['hm1', 'folk7', { top: '#6a8a9a', topD: '#4a6a7a', skin: '#d8a888', hair: '#8a6a50', hairD: '#584030', hairL: '#b09074' }, -4, -136.2, Math.PI]];
   // Halcyon's people about their day: along the streets between the rows of houses, and up and down the quay
-  const TWALK = [['tw1', 'folk2', { top: '#e8a050', shawl: '#6ab8e8' }, [[-180, -46], [-128, -46]]], ['tw2', 'folk1', { top: '#3a5a7a' }, [[-128, -28], [-178, -28]]], ['tw3', 'maid', { top: '#f0a0b8', topD: '#c87890' }, [[-180, 44], [-128, 44]]],
-    ['tw4', 'folk3', { top: '#8a6a4a' }, [[-117, -58], [-117, -36]]], ['hm2', 'folk4', { top: '#e8a050', hair: '#c86a30' }, [[-24, -138], [-2, -142], [16, -137], [-8, -147]]], ['tw5', 'lady', { top: '#a8d8c8', topD: '#78a898', hair: '#4a3020', hairD: '#2a1a10', hairL: '#6a4a30' }, [[-178, 59], [-128, 59]]]];
+  const TWALK = [['tw1', 'folk7', { top: '#e8a050', topD: '#a86a28', shawl: '#6ab8e8' }, [[-180, -46], [-128, -46]]], ['tw2', 'folk6', { top: '#3a5a7a', topD: '#263c54', apron: null, skin: '#8a5a3e', hair: '#1c1412', hairD: '#0e0808', hairL: '#40302a' }, [[-128, -28], [-178, -28]]], ['tw3', 'maid', { top: '#f0a0b8', topD: '#c87890' }, [[-180, 44], [-128, 44]]],
+    ['tw4', 'folk6', { top: '#8a6a4a', topD: '#5e4630', apron: null }, [[-117, -58], [-117, -36]]], ['hm2', 'folk4', { top: '#e8a050', hair: '#c86a30' }, [[-24, -138], [-2, -142], [16, -137], [-8, -147]]], ['tw5', 'lady', { top: '#a8d8c8', topD: '#78a898', hair: '#4a3020', hairD: '#2a1a10', hairL: '#6a4a30' }, [[-178, 59], [-128, 59]]]];
   const TWSAY = { hm1: ['Mending, always mending. The sea takes a little of every net, every night. Fair\'s fair.', 'Something\'s loose out there. The water\'s sitting different.'], hm2: ['Are you the painter? Paint me a crab! A big one!', 'I saw it MOVE. The palace in the sky. It moved!'], tw1: ['Fresh off the boats this morning! Well. Yesterday morning.', 'Did you see the Vault move? My whole stall shook.'], tw2: ['Mind the canal edge, my lady. Folk fall in every festival.', 'Three chains and it\'s always been three. Something\'s changing.'],
     tw3: ['Flowers for the lady? No? For the gentleman, then.', 'They say the drowned men came up out of the cave this spring. I don\'t go east any more.'], tw4: ['Can\'t stop, my lady, the tide waits for no one. Ha. Tide.', 'Your ship\'s the violet one? Lovely lines. Terrible colour.'],
     tw5: ['Halcyon is lovelier at night. The canals light up.', 'My grandmother said the Vault would fall one day and everyone would be rich. She was not a reliable woman.'] };
@@ -1408,7 +1406,7 @@
       const c = await S.ui.choose(['"He\'s your family."', '"Thank you."']);
       if (c === 0) await lines([['nerys', 'He is. He would rather it fell into the sea than into anyone\'s hands. I would rather it was read. That is the whole of our quarrel, and it is two hundred years old.']]);
       else await lines([['nerys', 'Don\'t thank me. I never said any of it. I was admiring your boat.'], ['wren', 'It\'s a very nice boat.', 'smile']]);
-      ner.pos.set(TX - 117, Td.height(TX - 117, 33), 33); ner.yaw = Math.PI / 2;
+      ner.pos.set(TX - 118, 0.6, 28.6); ner.yaw = Math.PI / 2;
       await lines([[who, { caelum: 'The bay is yours. Go where you like; I\'ll be at your shoulder.', garrick: 'Three chains, three fights. Sounds like a holiday. I\'m with you.', iris: 'I\'ll come. I want to see the lighthouse anyway.', thane: 'I will walk with you. I knew this coast once, before the Vault went up.', vesper: 'I\'ll be where you can\'t see me. Go.' }[who]]]);
       S.ui.cine(false); S.cam.endCine(0.8); Td.setFlag('met', 'arrival');
       S.ui.tip('The bay is open: go to the chains in any order. The marker points to the nearest; Halcyon\'s people have things to ask too.', 7000);
@@ -1491,7 +1489,7 @@
     await S.ui.fade(true); Td.feastG.visible = false;
     const L2 = a.npcs.find(n => n.id === 'tidelord'); if (L2) { L2.pos.set(TX - 121, 0.6, 5.5); L2.yaw = Math.PI / 2; }
     for (const [id, at] of Object.entries(TFIVE)) { const n = a.npcs.find(q => q.id === id); if (n && id !== who) { n.pos.set(TX + at[0], 0.6, at[1]); n.yaw = at[2]; } }
-    const ner = a.npcs.find(n => n.id === 'nerys'); if (ner) { ner.pos.set(TX - 117, 0.6, 33); ner.yaw = Math.PI / 2; }
+    const ner = a.npcs.find(n => n.id === 'nerys'); if (ner) { ner.pos.set(TX - 118, 0.6, 28.6); ner.yaw = Math.PI / 2; }
     const m = a.npcs.find(n => n.id === who); if (m) { m.fixed = false; m.follow = true; }
     p.pos.set(TX - 110, 0.9, 0); p.yaw = Math.PI / 2; S.cam.snapBehind(); S.ui.cine(false); S.cam.endCine(0.01); await S.ui.fade(false);
   }
@@ -1678,8 +1676,8 @@
   }
   function hubFolk(hour) {
     const X = S.star.SX, night = hour === 'starhaven', a = A();
-    const FOLK = [['hf1', 'folk1', { top: '#6a5a9a' }, -2.2, -30, [[-2.2, -30], [-2.2, -12]]], ['hf2', 'folk2', { top: '#8a6a9a', shawl: '#c8a8e8' }, 2.4, -6, [[2.4, -6], [2.4, 14]]],
-      ['hf3', 'folk4', { top: '#d8803a' }, -1.6, 22, [[-1.6, 22], [-1.6, 36]]], ['hf4', 'folk3', { top: '#4a6a8a' }, 4, 40, [[4, 40], [-3, 47]]], ['hf5', 'folk1', { top: '#7a4a5a', apron: '#e8dcc8' }, -3.4, 8, null], ['hf6', 'folk2', { top: '#3a5a6a', shawl: '#e8a8c8' }, -3.6, 31.6, null]];
+    const FOLK = [['hf1', 'folk5', { top: '#6a5a9a' }, -2.2, -30, [[-2.2, -30], [-2.2, -12]]], ['hf2', 'folk2', { top: '#8a6a9a', shawl: '#c8a8e8' }, 2.4, -6, [[2.4, -6], [2.4, 14]]],
+      ['hf3', 'folk6', { top: '#b0683a', topD: '#7a4424' }, -1.6, 22, [[-1.6, 22], [-1.6, 36]]], ['hf4', 'folk3', { top: '#4a6a8a', skin: '#e4bc9a', hair: '#c8c0b0', hairD: '#8a8070', hairL: '#ece6d8' }, 4, 40, [[4, 40], [-3, 47]]], ['hf5', 'folk1', { top: '#7a4a5a', apron: '#e8dcc8', beard: '#a8a0a0', hair: '#a8a0a0', hairD: '#6a6468', hairL: '#d0cacc' }, -3.4, 8, null], ['hf6', 'folk5', { top: '#3a5a6a', topD: '#263e4a', skin: '#f0cdb4', shawl: '#e8a8c8', apron: null, hair: '#d8a05a', hairD: '#96662c', hairL: '#f0c888' }, -3.6, 31.6, null]];
     // at night: Nell after her cat, the lamplighter, Sabine at her door
     for (const [id, look, over, lx, z, route] of FOLK.filter(f => !night || ['hf1', 'hf4', 'hf6'].includes(f[0]))) { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, X + lx, z, 0, { over, talk: null });
       Object.assign(n, { hidden: false, fixed: false, talk: hubTalk }); n.pos.set(X + lx, 0, z); n.home = route ? 0 : (lx < 0 ? Math.PI / 2 : -Math.PI / 2); n.patrol = route ? route.map(([x, zz]) => [X + x, zz]) : null; n.talkR = 2.2; }
@@ -1756,9 +1754,9 @@
   function lowSetup() {
     const L = S.low, X = S.star.SX, a = A(); L.build(); L.open = true; St.things = St.things.filter(t => !/^low/.test(t.id || ''));
     const st = i => { const s = L.STALLS[i]; return [s[0] - Math.sin(s[2]) * 1.05, s[1] - Math.cos(s[2]) * 1.05, s[2]]; };
-    const FOLK = [['lt1', 'folk2', { top: '#b8506a', shawl: '#f0d8a0' }, ...st(0), null], ['lt2', 'folk3', { top: '#8a5a3a', apron: '#e8dcc8' }, ...st(2), null], ['lt3', 'folk2', { top: '#4a3a7a', shawl: '#c8a8e8' }, ...st(5), null],
-      ['lt4', 'folk3', { top: '#3a5a6a' }, 68.6, -56.5, -Math.PI / 2, null], ['lt5', 'folk1', { top: '#5a5a7a' }, 37.4, -90.2, 0.4, null], ['lt6', 'folk4', { top: '#d8a03a' }, 96.2, -40.8, 1.2, null], ['lt7', 'folk1', { top: '#6a5a4a', shawl: '#a8a090' }, 109.4, -47.2, -2.2, null],
-      ['lt8', 'folk4', { top: '#7a4a8a' }, 30, -50, 0, [[30, -50], [38, -44], [50, -47], [51, -58], [40, -60], [31, -57]]], ['lt9', 'folk1', { top: '#4a6a5a' }, 65, -40, 0, [[65, -40], [65, -74]]]];
+    const FOLK = [['lt1', 'folk7', { top: '#b8506a', topD: '#7e3246', shawl: '#f0d8a0', skirt: 0.66 }, ...st(0), null], ['lt2', 'folk3', { top: '#8a5a3a', apron: '#e8dcc8', hood: null, build: 0.95, beard: '#2a2420' }, ...st(2), null], ['lt3', 'folk2', { top: '#4a3a7a', shawl: '#c8a8e8' }, ...st(5), null],
+      ['lt4', 'folk6', { top: '#3a5a6a', topD: '#263e4a', apron: null, skin: '#a87450', hair: '#241a16', hairD: '#120c0a', hairL: '#4a3a30' }, 68.6, -56.5, -Math.PI / 2, null], ['lt5', 'folk7', { top: '#5a5a7a', skin: '#e6c0a2', hair: '#d8d4dc', hairD: '#9a96a2', hairL: '#f6f4f8' }, 37.4, -90.2, 0.4, null], ['lt6', 'folk4', { top: '#d8a03a' }, 96.2, -40.8, 1.2, null], ['lt7', 'folk1', { top: '#6a5a4a', shawl: '#a8a090', apron: null, skin: '#c89a78', beard: '#e4e0e0', hair: '#e4e0e0', hairD: '#a8a4a8', hairL: '#ffffff' }, 109.4, -47.2, -2.2, null],
+      ['lt8', 'folk5', { top: '#7a4a8a', topD: '#523060', skin: '#b07c58', apron: null, hairStyle: 'long', hair: '#2a1c1a', hairD: '#140c0c', hairL: '#54403a' }, 30, -50, 0, [[30, -50], [38, -44], [50, -47], [51, -58], [40, -60], [31, -57]]], ['lt9', 'folk6', { top: '#4a6a5a', topD: '#30483c', apron: null, hair: '#8a3a24', hairD: '#561e12', hairL: '#b8603c', beard: '#8a3a24' }, 65, -40, 0, [[65, -40], [65, -74]]]];
     for (const [id, look, over, lx, z, yaw, route] of FOLK) { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, X + lx, z, yaw, { over, talk: null });
       Object.assign(n, { hidden: false, fixed: false, talk: lowTalk, home: yaw, yaw, talkR: 2.4 }); n.pos.set(X + lx, S.world.height(X + lx, z), z); n.patrol = route ? route.map(([x, zz]) => [X + x, zz]) : null; }
     const lit = lowQ().lan || {};
@@ -2359,6 +2357,7 @@
     A().dressPlayer(DUSK()); A().wristRing(); S.ash.clearWards();
     const place = (id, look, x, z, yaw, pose) => { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, 0, 0, 0); Object.assign(n, { hidden: false, fixed: true, pose: pose || null, walkTo: null, lvl: null, yFix: 0, talk: () => bond(id) }); n.pos.set(X + x, 0, z); n.yaw = yaw; return n; };
     place('garrick', 'garrick', -2.2, -4.2, 0.4); place('iris', 'iris', -3, 2.8, Math.PI); place('thane', 'thane', 5.6, 3.4, -2.4, 'cross'); place('vesper', 'vesper', 0.2, 5.1, 0); place('caelum', 'caelum', 3.5, 0.2, Math.PI);
+    { const v = a.npcs.find(n => n.id === 'vesper'); if (v) v.away = true; }   // at the window, with his back to the room, and he keeps it so
     { const cp = cpFor('evening'); if (cp) { const b = S.save.get().bonds || {}; for (const k in b) F['bond_' + k] = 1; p.pos.set(X - 1, 0, -1); p.yaw = 0.4; S.cam.snapBehind(); S.gfx.setHour('library'); St.hourNow = 'library'; St.hourK = 1; St.seen.house = 1; await S.ui.fade(false); S.ui.area('THE FIVE\'S HOUSE', 'Back where you left off'); eveningFree(); return; } }
     await S.ui.page('CHAPTER 2 · THE EVENING', null, 'After the wall. The Five\'s common room: a fire, a long table, every lamp in the city in the windows. Nobody has taken their boots off.');
     p.pos.set(X - 1, 0, -1); p.yaw = 0.4; S.cam.snapBehind(); S.gfx.setHour('library'); St.hourNow = 'library'; St.hourK = 1; St.seen.house = 1;

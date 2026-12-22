@@ -51,6 +51,7 @@ ORDER = [
     'actors.js',     # Wren, the people of Hollowmere, wolves, the low star
     'batch.js',      # still things drawn together; far copies not drawn
     'fx.js',         # slash trails, sparks, hit flashes, slow motion, the wolves' warning ring
+    'director.js',   # a shot for every spoken line: over the shoulder, close, both of them; and staged shots kept
     'camera.js',     # third person, always: behind her, eased, climbs instead of crowding, lock-on
     'ui.js',         # dialogue with portraits, choices, goals, prompts, title, the page between scenes
     'menu.js',       # the tabbed pause menu: where you are, journal, log, settings, accessibility

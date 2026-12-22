@@ -96,7 +96,8 @@
   W.circle = (x, z, r, h) => { const c = { x, z, r, h: h || 3 }; W.colliders.push(c); return c; };
   W.box = (x, z, hw, hd, rot, h) => { const c = { x, z, hw, hd, rot: rot || 0, h: h || 4, box: true }; W.colliders.push(c); return c; };
   // push a circle of radius r at (x, z) out of everything solid; returns the corrected position
-  W.resolve = function (x, z, r) {
+  // (cam: asked for a staged camera, which may hang out over the water, a parapet or a rail where she may not walk)
+  W.resolve = function (x, z, r, cam) {
     for (const c of W.colliders) {
       if (c.off) continue;
       if (!c.box) { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), m = c.r + r; if (d < m && d > 1e-4) { x = c.x + dx / d * m; z = c.z + dz / d * m; } continue; }
@@ -107,6 +108,7 @@
         x = c.x + nx * cs + nz * sn; z = c.z - nx * sn + nz * cs;
       }
     }
+    if (cam && (W.inTide(x) || W.inWall(x) || W.inRoofs(x) || W.inRing(x))) return [x, z];
     if (W.inTide(x)) { const c = S.tide.clamp(x, z); x = c[0]; z = c[1]; }
     else if (W.inVault(x)) { /* the Vault's rooms hold her (see W.blocked) */ }
     else if (W.inHouse(x)) { const c = S.house.clamp(x, z); x = c[0]; z = c[1]; }

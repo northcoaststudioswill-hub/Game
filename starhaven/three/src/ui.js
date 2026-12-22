@@ -90,7 +90,7 @@
   // the portrait is live when the speaker is here to be seen: a small render of their own face, refreshed while they talk
   let liveFig = null;
   setInterval(() => { if (!liveFig || !$('dialog').classList.contains('show') || !S.gfx.bust) return; try { S.gfx.bust(liveFig, $('d-face')); } catch (e) { liveFig = null; } }, 110);
-  const CAST = { herald: 'guard', baker: 'folk1', keeper: 'folk1' };   // who plays those who speak from out of sight
+  const CAST = { herald: 'guard', baker: 'folk5', keeper: 'folk1' };   // who plays those who speak from out of sight
   function portrait(who, expr) {
     const c = $('d-face'); if (c.width !== 168) { c.width = c.height = 168; }
     const sp = who === 'wren' ? S.actors.player : S.actors.npcs.find(n => n.id === who);
@@ -129,7 +129,7 @@
       // everyone near turns to the speaker; the speaker looks at Wren (or, if it's Wren, at whoever spoke last)
       const all = [S.actors.player, ...S.actors.npcs.filter(n => !n.hidden)];
       for (const q of all) if (q !== speaker && q.pos.distanceTo(speaker.pos) < 9) q.fig.anim.lookAt = speaker.pos;
-      speaker.fig.anim.lookAt = speaker === S.actors.player ? (U.lastSpeaker && U.lastSpeaker !== speaker && !U.lastSpeaker.hidden ? U.lastSpeaker.pos : null) : speaker.saysTo || S.actors.player.pos; U.lastSpeaker = speaker; }
+      speaker.fig.anim.lookAt = speaker._to ? speaker._to.pos : speaker === S.actors.player ? (U.lastSpeaker && U.lastSpeaker !== speaker && !U.lastSpeaker.hidden ? U.lastSpeaker.pos : null) : speaker.saysTo || S.actors.player.pos; U.lastSpeaker = speaker; }
     return new Promise(res => {
       const per = { slow: 1, normal: 2, fast: 5, instant: 9999 }[S.settings.textSpeed] || 2;   // text speed
       let i = 0; const step = () => { if (!typing) return; i += per; el.textContent = text.slice(0, i); if (i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) typing.done(); };

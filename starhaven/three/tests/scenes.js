@@ -1,0 +1,20 @@
+// Starhaven 3D scenes: the story scenes that open each part are played in real frames, line by line, and every line is
+// judged: is the one who is speaking in the picture, with a face, near enough to read? Photographs each if given a folder.
+// Usage: node starhaven/three/tests/scenes.js [outDir] [parts,comma,separated] [most lines per part]
+const { chromium } = require('playwright'); const path = require('path'), fs = require('fs');
+(async () => {
+  const out = process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true }); const Q = (process.argv[3] || 'jumpCh1,jumpRing,jumpLib,jumpTide,jumpLamps,jumpSiege,jumpVault,jumpDawn').split(','), most = +(process.argv[4] || 14), results = [], errs = [], all = [], check = (n, ok, x) => { results.push(!!ok); console.log((ok ? 'PASS ' : 'FAIL ') + n + (x !== undefined ? ' ' + JSON.stringify(x) : '')); };
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const one = async j => { const page = await (await b.newContext({ viewport: { width: 720, height: 405 } })).newPage(); page.on('pageerror', e => errs.push(j + ' ' + String(e.stack || e).slice(0, 200))); await page.route(/fonts\./, r => r.abort()); const ev = (f, a) => page.evaluate(f, a); let n = 0, last = '', idle = 0;
+    await page.goto('file://' + path.resolve(__dirname, '..', 'starhaven3d.html')); await page.waitForTimeout(1000); await ev(j => { localStorage.setItem('starhaven3d.howto', '1'); SH.settings.textSpeed = 'instant'; SH.settings.autoAdvance = false; SH.startAt(j); }, j);
+    const t0 = Date.now(); while (Date.now() - t0 < 75000 && n < most && idle < 12) { await page.waitForTimeout(90); const s = await ev(() => { const L = (SH.ui && SH.ui.log) || [], D = document.getElementById('dialog'); return { ready: SH.story.ready, busy: SH.story.busy, block: SH.ui.blocking(), n: L.length, show: D.classList.contains('show'), narr: D.classList.contains('narr'), ch: document.querySelectorAll('#choices .choice').length, pg: document.getElementById('page').classList.contains('show') || document.getElementById('howto').classList.contains('show') }; });
+      if (!s.ready) continue; if (!s.busy && !s.block) { idle++; continue; } idle = 0; if (s.ch) { await page.click('#choices .choice').catch(() => {}); continue; } if (s.pg) { await page.mouse.click(360, 200); continue; } if (!s.show) continue; if (last === s.n + '') { await page.mouse.click(360, 330); await page.waitForTimeout(60); continue; }
+      last = s.n + ''; if (s.narr) { await page.mouse.click(360, 330); continue; } await page.waitForTimeout(420);
+      const r = await ev(() => { const N = SH.ui.NAMES, nm = document.getElementById('d-name').textContent, p = SH.actors.player, c = SH.actors.npcs.filter(n => !n.hidden && (N[n.id] || n.id).toUpperCase() === nm)[0], id = nm === 'WREN' ? 'wren' : c && c.id; return id ? Object.assign({ id, said: document.getElementById('d-text').textContent.slice(0, 40) }, SH.director.judge(id)) : null; }); if (r) { r.part = j; r.k = n; all.push(r); }
+      if (out) await page.screenshot({ path: `${out}/${j}-${String(n).padStart(2, '0')}.png` }); n++; await page.mouse.click(360, 330); }
+    await page.close(); };
+  await Promise.all([0, 1, 2].map(async () => { while (Q.length) { const j = Q.shift(); await one(j).catch(e => check(j, false, String(e).slice(0, 200))); } }));
+  const L = all.filter(q => q.mode), few = (n, f, k) => { const x = L.filter(q => !f(q)).map(q => [q.part, q.k, q.id, q.type, q.staged ? 'staged' : q.mode, q.x, q.y, q.size, q.sees]); check(n, x.length <= L.length * k, { of: L.length, not: x.length, such: x.slice(0, 9) }); };
+  few('The speaker is in the picture', q => Math.abs(q.x) < 1 && q.y > -0.45 && q.y < 0.97, 0.05); few('Seen from the front, with nothing in the way', q => q.away || q.sees > 0.3, 0.1); few('Near enough to see who it is', q => q.size > 0.05, 0.12); few('With a face on them', q => q.face, 0.02); check('No script errors', !errs.length, errs.slice(0, 3));
+  console.log(results.filter(x => x).length + ' of ' + results.length + ' passed'); await b.close(); process.exit(results.every(x => x) ? 0 : 1);
+})();

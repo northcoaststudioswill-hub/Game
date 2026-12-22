@@ -178,6 +178,7 @@ body.talking #thought { opacity: 0; }
 #bars::before { top: 0; } #bars::after { bottom: 0; }
 body.cine #bars::before, body.cine #bars::after { height: 9vh; }
 body.cine #touch, body.cine #goal, body.cine #wings { visibility: hidden; }
+body.directed #goal, body.directed #area { opacity: 0 !important; transition: opacity .2s; } body.directed #toast { top: 10px; }   /* while a face fills the picture, nothing is written across it */
 /* ---- layers: the story's boxes always above the cinema bars; menus above everything */
 #dialog { z-index: 9; } #page { z-index: 10; } #menu { z-index: 12; } #title { z-index: 7; } #fade { z-index: 8; } #hud { z-index: 3; } #touch { z-index: 4; }   /* words and pages above the fade: a card or a line said over black shows on the black, never hidden behind it (it looked like a freeze) */
 /* while the title shows, nothing of the game's interface does */
