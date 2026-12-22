@@ -1,0 +1,132 @@
+// A bot plays the real page, menus included. node test/play.mjs <eat|spare> <skill> <diff> [seconds]
+import { createRequire } from 'module';
+const { chromium } = createRequire('/')('playwright');
+import { build } from 'esbuild';
+import fs from 'fs';
+const [, , way = 'eat', skill = 'good', diff = 'swim', lim = 58] = process.argv,
+  OUT = '/tmp/claude-0/s/775716272425/scratchpad/ets/play_' + way;
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+const js = await build({
+  stdin: {
+    contents: `import { bot, SKILL } from './bot.mjs'; let cur, b; window.__etsBot = s => { if (s !== cur || !b) { cur = s; b = bot(s, SKILL['${skill}'], Math.random); } const r = b(); if (!s.enemies.some(e => e.st !== 'dead')) r.mx = Math.sin(s.t); return { atk: false, dash: false, tech: false, guardP: false, guard: false, ...r }; };`,
+    resolveDir: 'test',
+  },
+  bundle: true,
+  write: false,
+  format: 'iife',
+  define: { 'process.argv': '["","x"]' },
+});
+const br = await chromium.launch({
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  }),
+  p = await br.newPage({ viewport: { width: 1280, height: 720 } }),
+  errs = [];
+p.on('pageerror', (e) => errs.push(e.stack.slice(0, 500)));
+p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300)));
+await p.goto('file:///home/user/eat-the-swordmasters/dist/index.html');
+await p.waitForTimeout(800);
+await p.addScriptTag({ content: js.outputFiles[0].text });
+const HOOK = () => {
+  window.requestAnimationFrame = () => 0;
+  window.adv = (n) => {
+    const G = __ets,
+      r = G.R.render;
+    G.R.render = () => {};
+    try {
+      for (let i = 0; i < n; i++) {
+        if (i === n - 1) G.R.render = r;
+        G.step(1 / 60);
+      }
+    } finally {
+      G.R.render = r;
+    }
+  };
+};
+await p.evaluate(HOOK);
+await p.waitForTimeout(100);
+await p.click(`[data-diff=${diff}]`);
+if (way === 'rush') {
+  await p
+    .evaluate(() => {
+      __ets.store.set({ ends: { eater: 1 }, tutDone: 1 });
+      __ets.setLed({ blades: ['drowned', 'needle', 'penance', 'pair', 'wick'], blade: 'wick' });
+    })
+    .catch(() => {});
+  await p.reload();
+  await p.waitForTimeout(800);
+  await p.addScriptTag({ content: js.outputFiles[0].text });
+  await p.evaluate(HOOK);
+  await p.waitForTimeout(100);
+  await p.click('#b-rush');
+} else if (process.env.FROM)
+  await p.evaluate(
+    (f) => __ets.goto(f, 2, ['reed', 'abbot', 'thread'].slice(0, f), ['reed', 'cook', 'puppet', 'lamp', 'first']),
+    +process.env.FROM,
+  );
+else await p.click('#b-new');
+const t0 = Date.now(),
+  seen = {};
+let last = '',
+  n = 0,
+  end = false,
+  ch = Date.now(),
+  ps = '';
+while (Date.now() - t0 < lim * 1000) {
+  const s = await p.evaluate(() => {
+    adv(40);
+    const G = __ets,
+      r = G.run;
+    return {
+      mode: G.mode,
+      panel: G.panel,
+      f: r && r.floor,
+      rm: r && r.room,
+      hp: Math.round(G.sim.p.hp),
+      tip: document.querySelector('#tip.on #tip-t')?.textContent,
+      d: r && r.deaths,
+      dc: G.R.info.render.calls,
+      tri: G.R.info.render.triangles,
+    };
+  });
+  const k = [s.panel || s.mode, s.f, s.rm, ['reward', 'doors'].includes(s.panel) ? '' : s.tip || ''].join('|');
+  seen.dc = Math.max(seen.dc || 0, s.dc);
+  seen.tri = Math.max(seen.tri || 0, s.tri);
+  if (Date.now() - ch > 20000) {
+    console.log('STUCK', JSON.stringify(s));
+    break;
+  }
+  if (k !== last || s.panel === 'doors') {
+    const prev = last;
+    last = k;
+    ch = Date.now();
+    if (k !== prev) console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', k, 'hp', s.hp, 'deaths', s.d);
+    await p.screenshot({ path: `${OUT}/${String(n++).padStart(2, '0')}_${s.panel || s.mode}${s.f ?? ''}${s.rm ?? ''}.png` });
+  }
+  const c = {
+    cards: '#card-b',
+    reward: '#rw button',
+    doors: `#dr button:nth-child(${1 + ((Math.random() * 3) | 0)})`,
+    meet: `#mt-o button:nth-child(${1 + ((Math.random() * 2) | 0)})`,
+    blades: '#bl-g button:not([disabled])',
+    choice: way !== 'spare' ? '#ch-eat' : '#ch-sp',
+    dead: '#b-retry',
+  }[s.panel];
+  if (c) await p.click(c, { timeout: 2000 }).catch((e) => errs.push('click ' + c + ' ' + e.message.slice(0, 120)));
+  if (s.panel === 'ending') {
+    end = true;
+    console.log(await p.textContent('#en-t'), '/', await p.textContent('#en-s'));
+    break;
+  }
+}
+console.log(
+  'FINISHED',
+  end,
+  'maxcalls',
+  seen.dc,
+  'tris',
+  seen.tri,
+  'ERRS',
+  JSON.stringify([...new Set(errs)].slice(0, 4), null, 1),
+);
+await br.close();

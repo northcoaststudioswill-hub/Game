@@ -1,0 +1,1393 @@
+// The fight itself. No graphics, no DOM, fixed 60 Hz step, so it can be played by bots in node.
+import { GLINT, ENEMIES, MASTERS, FLOORS, DIFFS, BLADES } from './data.js';
+export const DT = 1 / 60,
+  ARENA = { x: 11, z: 7.6 };
+const TAU = Math.PI * 2,
+  clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
+  hyp = Math.hypot;
+export const wrap = (a) => {
+  while (a > Math.PI) a -= TAU;
+  while (a < -Math.PI) a += TAU;
+  return a;
+};
+// direction convention: angle a points at (sin a, cos a) in (x, z)
+const ang = (dx, dz) => Math.atan2(dx, dz);
+
+export class Sim {
+  constructor(o = {}) {
+    this.seed = o.seed ?? 1;
+    this.diff = DIFFS[o.diff || 'swim'];
+    this.ev = [];
+    this.t = 0;
+    this.gt = 0;
+    this.stop = 0;
+    this.enemies = [];
+    this.shots = [];
+    this.rings = [];
+    this.zones = [];
+    this.inks = [];
+    this.waves = [];
+    this.after = [];
+    this.lamps = [];
+    this.husks = [];
+    this.haz = null;
+    this.hazT = 0;
+    this.uid = 1;
+    this.stats = { parry: 0, hurt: 0, eaten: 0, slips: 0 };
+    this.floor = 0;
+    this.state = 'idle';
+    this.endT = 0;
+    this.p = {
+      x: 0,
+      z: 3,
+      a: Math.PI,
+      vx: 0,
+      vz: 0,
+      hp: 100,
+      max: 100,
+      st: 'free',
+      t: 0,
+      combo: 0,
+      comboT: 0,
+      dash: 1,
+      dashCd: 0,
+      inv: 0,
+      meter: 1,
+      meterMax: 3,
+      blade: 'drowned',
+      whet: 0,
+      ate: 0,
+      arts: 0,
+      tech: 'cut',
+      techs: ['cut'],
+      mut: {},
+      lesson: {},
+      guard: 0,
+      guardT: 9,
+      lastGuard: 9,
+      streak: 0,
+      slip: 0,
+      third: 0,
+      saved: 0,
+      self: 0,
+      selfT: 0,
+      lamps: 0,
+      lampT: 0,
+      buf: null,
+      bufT: 0,
+      r: 0.45,
+      eat: null,
+    };
+  }
+  rnd() {
+    let t = (this.seed += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  emit(k, d) {
+    this.ev.push({ k, ...d });
+  }
+  get glint() {
+    return GLINT * this.diff.glint;
+  }
+  get parryWin() {
+    const p = this.p;
+    return 0.17 * this.diff.parry * (p.mut.eye ? 1.35 : 1) * (p.lesson.reed ? 1.45 : 1);
+  }
+  get meterCap() {
+    return this.p.meterMax + (this.p.lesson.lamp ? 1 : 0);
+  }
+
+  clearField() {
+    this.enemies = [];
+    this.shots = [];
+    this.rings = [];
+    this.zones = [];
+    this.inks = [];
+    this.after = [];
+    this.lamps = [];
+    this.husks = [];
+    this.haz = null;
+    const p = this.p;
+    Object.assign(p, {
+      x: 0,
+      z: 3,
+      a: Math.PI,
+      vx: 0,
+      vz: 0,
+      st: 'free',
+      t: 0,
+      inv: 0.6,
+      combo: 0,
+      buf: null,
+      self: 0,
+      boil: 0,
+      lamps: 0,
+      eat: null,
+      guard: 0,
+      streak: 0,
+    });
+    if (p.lesson.lamp) p.meter = Math.max(p.meter, 1);
+  }
+  startWaves(waves, floor = 0, haz = null) {
+    this.floor = floor;
+    this.clearField();
+    this.haz = haz;
+    this.hazT = 4;
+    this.waves = waves.map((w) => w.slice());
+    this.state = 'fight';
+    this.endT = 0;
+    this.nextWave();
+  }
+  startMaster(id, floor = 0) {
+    this.floor = floor;
+    this.clearField();
+    this.waves = [];
+    this.state = 'fight';
+    this.endT = 0;
+    const e = this.spawn(id, 0, -3.4, true);
+    e.spawnT = 0.2;
+    return e;
+  }
+  nextWave() {
+    const w = this.waves.shift();
+    w.forEach((k, i) => {
+      const a = ((i + 0.5) / w.length) * Math.PI - Math.PI / 2 + (this.rnd() - 0.5) * 0.3;
+      const s = this.spawn(k, Math.sin(a) * 7.4, -Math.cos(a) * 4.4 - 0.6);
+      s.cool += i * 0.55;
+    });
+  }
+  spawn(k, x, z, master = false) {
+    let el = null;
+    if (k.includes(':')) [k, el] = k.split(':');
+    const d = master ? MASTERS[k] : ENEMIES[k],
+      hpK = (master ? 1.2 + 0.09 * this.floor : 1 + 0.27 * this.floor) * (el ? 5.5 : 1) * this.diff.hp;
+    const e = {
+      id: this.uid++,
+      k,
+      d,
+      master,
+      x,
+      z,
+      a: 0,
+      vx: 0,
+      vz: 0,
+      hp: d.hp * hpK,
+      max: d.hp * hpK,
+      post: 0,
+      elite: el,
+      postMax: d.post * (el ? 3.2 : 1) * (master ? 1 : 1 + 0.12 * this.floor),
+      postT: 0,
+      st: 'idle',
+      t: 0,
+      r: d.r,
+      cool: 0.5 + this.rnd() * 0.5,
+      spawnT: 0.7,
+      phase: 1,
+      atk: null,
+      side: this.rnd() < 0.5 ? -1 : 1,
+      last: -1,
+      flash: 0,
+      y: 0,
+      dmgK: (1.2 + (master ? 0.09 : 0.15) * this.floor + (el ? 0.2 : 0)) * this.diff.dmg,
+      ex: x + 2,
+      ez: z,
+      ea: 0,
+      slow: 0,
+    };
+    this.enemies.push(e);
+    this.emit('spawn', { e });
+    return e;
+  }
+
+  target(range = 99, aim = null) {
+    let b = null,
+      bs = 1e9;
+    const p = this.p;
+    for (const e of this.enemies) {
+      if (e.st === 'dead' || e.st === 'kneel' || e.spawnT > 0.35) continue;
+      const dx = e.x - p.x,
+        dz = e.z - p.z,
+        d = hyp(dx, dz) - e.r;
+      if (d > range) continue;
+      const off = aim == null ? 0 : Math.abs(wrap(ang(dx, dz) - aim));
+      if (aim != null && off > 1.25) continue;
+      const s = d + off * 2.2 - (e.st === 'broken' ? 1.5 : 0);
+      if (s < bs) {
+        bs = s;
+        b = e;
+      }
+    }
+    return b;
+  }
+
+  // input: {mx,mz (move -1..1), aim (angle|null), atk, dash, tech (pressed edges), guard (held), guardP (edge)}
+  step(inp) {
+    const p = this.p;
+    this.t += DT;
+    if (inp.guardP) {
+      p.buf = 'guard';
+      p.bufT = 0.16;
+    }
+    if (inp.atk) {
+      p.buf = 'atk';
+      p.bufT = 0.26;
+    }
+    if (inp.dash) {
+      p.buf = 'dash';
+      p.bufT = 0.2;
+    }
+    if (inp.tech) {
+      p.buf = 'tech';
+      p.bufT = 0.2;
+    }
+    if (this.stop > 0) {
+      this.stop -= DT;
+      return;
+    }
+    this.gt += DT;
+    this.stepPlayer(inp);
+    for (const e of this.enemies) this.stepEnemy(e);
+    this.stepField();
+    this.collide();
+    this.enemies = this.enemies.filter((e) => !(e.st === 'dead' && e.t > 0.9));
+    if (this.state === 'fight' && !this.enemies.some((e) => e.st !== 'dead') && p.st !== 'dead') {
+      if (this.waves.length) {
+        this.endT += DT;
+        if (this.endT > 0.7) {
+          this.endT = 0;
+          this.nextWave();
+        }
+      } else {
+        this.endT += DT;
+        if (this.endT > 1.0) {
+          this.state = 'clear';
+          if (p.lesson.abbot) this.heal(15);
+          this.emit('clear', {});
+        }
+      }
+    }
+  }
+  heal(n) {
+    const p = this.p,
+      a = Math.min(n, p.max - p.hp);
+    p.hp += a;
+    if (a > 0) this.emit('heal', { n: Math.round(a) });
+  }
+  gain(n) {
+    const p = this.p,
+      b = Math.floor(p.meter);
+    p.meter = Math.min(this.meterCap, p.meter + n);
+    if (Math.floor(p.meter) > b) this.emit('charge', {});
+  }
+
+  stepPlayer(inp) {
+    const p = this.p;
+    p.t += DT;
+    p.inv = Math.max(0, p.inv - DT);
+    p.bufT -= DT;
+    if (p.bufT <= 0) p.buf = null;
+    p.guardT += DT;
+    p.lastGuard += DT;
+    p.comboT -= DT;
+    const dashMax = p.mut.twodash ? 2 : 1;
+    if (p.dash < dashMax) {
+      p.dashCd -= DT;
+      if (p.dashCd <= 0) {
+        p.dash++;
+        p.dashCd = p.mut.slick ? 0.32 : 0.55;
+      }
+    }
+    if (p.st === 'dead') return;
+    const ml = hyp(inp.mx, inp.mz),
+      mx = ml > 1 ? inp.mx / ml : inp.mx,
+      mz = ml > 1 ? inp.mz / ml : inp.mz,
+      moving = ml > 0.15,
+      dir = moving ? ang(mx, mz) : null;
+    let sp = 0;
+    const canAct = p.st === 'free' || p.st === 'guard' || (p.st === 'atk' && p.t > p.c.pre + p.c.act);
+    // parry and dash cancel everything except being hurt, so the game never ignores a defensive press
+    if (p.buf === 'guard' && (canAct || p.st === 'atk')) {
+      p.buf = null;
+      p.st = 'guard';
+      p.t = 0;
+      p.win = p.lastGuard < 0.32 ? this.parryWin * 0.6 : this.parryWin;
+      p.guardT = 0;
+      p.lastGuard = 0;
+      const e = this.threat();
+      if (e) p.a = ang(e.x - p.x, e.z - p.z);
+      this.emit('guard', {});
+    } else if (p.buf === 'dash' && p.dash > 0 && (canAct || p.st === 'atk')) {
+      p.buf = null;
+      p.dash--;
+      if (p.dashCd <= 0) p.dashCd = p.mut.slick ? 0.32 : 0.55;
+      p.st = 'dash';
+      p.t = 0;
+      p.da = dir ?? p.a + Math.PI;
+      p.a = dir ?? p.a;
+      p.inv = Math.max(p.inv, 0.27);
+      p.slipped = false;
+      if (p.mut.husk) this.husks.push({ x: p.x, z: p.z, a: p.a, t: 0 });
+      this.emit('dash', { x: p.x, z: p.z, a: p.da });
+    } else if (p.buf === 'tech' && canAct) {
+      p.buf = null;
+      if (p.meter >= 1) this.tech(inp, dir);
+      else this.emit('empty', {});
+    } else if (
+      p.buf === 'atk' &&
+      (p.st === 'free' || (p.st === 'guard' && p.t > p.win) || (p.st === 'atk' && p.t > p.c.pre + p.c.act + p.c.rec * 0.35))
+    ) {
+      p.buf = null;
+      const aim = inp.aim ?? dir ?? p.a,
+        br = this.enemies.find(
+          (e) =>
+            e.st === 'broken' &&
+            !e.bit &&
+            hyp(e.x - p.x, e.z - p.z) < 3.4 + e.r &&
+            Math.abs(wrap(ang(e.x - p.x, e.z - p.z) - aim)) < 1.7,
+        );
+      if (br) {
+        p.st = 'eat';
+        p.t = 0;
+        p.eat = br;
+        br.bit = true;
+        p.inv = 1.0;
+        p.a = ang(br.x - p.x, br.z - p.z);
+        this.emit('eat', { e: br });
+      } else {
+        p.combo = p.st === 'atk' || p.comboT > 0 ? (p.combo + 1) % BLADES[p.blade].combo.length : 0;
+        if (p.recall) {
+          p.recall = 0;
+          p.combo = BLADES[p.blade].combo.length - 1;
+        }
+        p.c = BLADES[p.blade].combo[p.combo];
+        p.shotDone = false;
+        const tg = this.target(p.c.thrust ? 4.6 : 3.6, aim);
+        p.a = tg ? ang(tg.x - p.x, tg.z - p.z) : aim;
+        const gap = tg ? hyp(tg.x - p.x, tg.z - p.z) - tg.r - (p.c.thrust ? 2.1 : 1.25) : 9;
+        p.step = clamp(gap, -0.1, tg ? p.c.step + 1.1 : p.c.step);
+        p.st = 'atk';
+        p.t = 0;
+        p.hits = new Set();
+        this.emit('swing', { n: p.combo, a: p.a, c: p.c });
+      }
+    }
+    if (p.st === 'free') {
+      sp = 6.3;
+      if (moving) p.a += clamp(wrap(dir - p.a), -0.3, 0.3);
+    } else if (p.st === 'guard') {
+      sp = 2.4;
+      if (!inp.guard && p.t > p.win + 0.04) p.st = 'free';
+    } else if (p.st === 'atk') {
+      const c = p.c,
+        T = c.pre + c.act;
+      if (p.t < T) {
+        const v = p.step / T;
+        p.x += Math.sin(p.a) * v * DT;
+        p.z += Math.cos(p.a) * v * DT;
+      }
+      if (p.t >= c.pre && p.t < T) this.cut(p, c);
+      if (p.t > T + c.rec * 0.5) sp = 4;
+      if (p.t > T + c.rec) {
+        p.st = 'free';
+        p.comboT = 0.32;
+      }
+    } else if (p.st === 'dash') {
+      const v = 21 * (1 - (p.t / 0.24) * 0.6);
+      p.x += Math.sin(p.da) * v * DT;
+      p.z += Math.cos(p.da) * v * DT;
+      if (p.mut.wake && Math.floor(p.t * 30) % 2 === 0) this.inks.push({ x: p.x, z: p.z, t: 2.6, r: 0.9 });
+      if (p.t > 0.2) {
+        p.st = 'free';
+        p.vx = Math.sin(p.da) * 5;
+        p.vz = Math.cos(p.da) * 5;
+      }
+    } else if (p.st === 'hurt') {
+      p.x += p.vx * DT;
+      p.z += p.vz * DT;
+      p.vx *= 0.88;
+      p.vz *= 0.88;
+      if (p.t > 0.26) p.st = 'free';
+    } else if (p.st === 'eat') {
+      const e = p.eat,
+        dx = e.x - p.x,
+        dz = e.z - p.z,
+        d = hyp(dx, dz),
+        want = e.r + 0.85;
+      if (d > want) {
+        const m = Math.min(d - want, 16 * DT);
+        p.x += (dx / d) * m;
+        p.z += (dz / d) * m;
+      }
+      if (p.t > 0.42 && !e.ate) {
+        e.ate = true;
+        this.bite(e);
+      }
+      if (p.t > 0.62) {
+        p.st = 'free';
+        p.eat = null;
+        p.inv = 0.35;
+      }
+    } else if (p.st === 'reed') {
+      const v = 34;
+      p.x += Math.sin(p.a) * v * DT;
+      p.z += Math.cos(p.a) * v * DT;
+      p.inv = 0.25;
+      for (const e of this.enemies)
+        if (!p.hits.has(e) && this.alive(e) && hyp(e.x - p.x, e.z - p.z) < e.r + 1.25) {
+          p.hits.add(e);
+          this.hurt(e, 44, 34, p.a, 'tech');
+        }
+      if (p.t > 0.23) p.st = 'free';
+    } else if (p.st === 'cast') {
+      if (p.t > 0.26) p.st = 'free';
+    }
+    if (p.st === 'free' || p.st === 'guard' || p.st === 'atk') {
+      const k = p.st === 'atk' && sp === 0 ? 0.6 : 0.26;
+      p.vx += (mx * sp - p.vx) * k;
+      p.vz += (mz * sp - p.vz) * k;
+      if (p.st !== 'atk' || sp) {
+        p.x += p.vx * DT;
+        p.z += p.vz * DT;
+      }
+    }
+    if (p.boil > 0) {
+      p.boil -= DT;
+      p.boilT -= DT;
+      if (p.boilT <= 0) {
+        p.boilT = 0.35;
+        for (const e of this.enemies)
+          if (hyp(e.x - p.x, e.z - p.z) < 3 + e.r) this.hurt(e, 8, 6, ang(e.x - p.x, e.z - p.z), 'self');
+      }
+    }
+    if (p.self > 0) {
+      p.self -= DT;
+      p.selfT -= DT;
+      const t = this.target(7);
+      if (p.selfT <= 0 && t) {
+        p.selfT = 0.62;
+        const a = ang(t.x - p.x, t.z - p.z);
+        this.emit('selfcut', { x: t.x + Math.sin(a) * (t.r + 1.1), z: t.z + Math.cos(a) * (t.r + 1.1), a: a + Math.PI });
+        this.hurt(t, 12, 9, a + Math.PI, 'self');
+      }
+    }
+    if (p.lamps > 0) {
+      p.lampT -= DT;
+      if (p.lampT <= 0) {
+        const t = this.target();
+        if (t) {
+          p.lamps--;
+          p.lampT = 0.16;
+          const a = this.t * 4 + (p.lamps * TAU) / 5;
+          this.shots.push({
+            x: p.x + Math.sin(a) * 1.3,
+            z: p.z + Math.cos(a) * 1.3,
+            a: ang(t.x - p.x, t.z - p.z) + (this.rnd() - 0.5),
+            v: 13,
+            dmg: 15,
+            post: 12,
+            own: 1,
+            home: t,
+            t: 0,
+            r: 0.3,
+          });
+          this.emit('lampfire', {});
+        }
+      }
+    }
+  }
+  alive(e) {
+    return e.y > -1 && e.st !== 'dead' && e.st !== 'kneel' && e.spawnT < 0.35;
+  }
+  threat() {
+    let b = null,
+      bt = 9;
+    for (const e of this.enemies)
+      if (e.atk && (e.st === 'pre' || e.st === 'glint' || e.st === 'act')) {
+        const d = hyp(e.x - this.p.x, e.z - this.p.z);
+        const s = (e.st === 'glint' ? 0 : 3) + d * 0.2;
+        if (s < bt) {
+          bt = s;
+          b = e;
+        }
+      }
+    return b || this.target(6);
+  }
+  dmgK() {
+    const p = this.p;
+    return (
+      (1 + 0.12 * p.whet) *
+      (p.mut.hunger ? 1 + Math.min(0.45, p.ate * 0.015) : 1) *
+      (p.mut.hot && p.hp < p.max * 0.4 ? 1.45 : 1) *
+      (p.mut.streak ? 1 + 0.08 * Math.min(5, p.streak) : 1)
+    );
+  }
+  cut(p, c) {
+    if (c.shot && !p.shotDone) {
+      p.shotDone = true;
+      this.shots.push({
+        x: p.x + Math.sin(p.a) * 1.4,
+        z: p.z + Math.cos(p.a) * 1.4,
+        a: p.a,
+        v: 15,
+        dmg: c.shot * this.dmgK(),
+        post: 12,
+        own: 1,
+        home: this.target(14, p.a),
+        t: 0,
+        r: 0.35,
+      });
+      this.emit('lampfire', {});
+    }
+    for (const l of this.lamps)
+      if (
+        !l.dead &&
+        hyp(l.x - p.x, l.z - p.z) < c.r + 0.6 &&
+        Math.abs(wrap(ang(l.x - p.x, l.z - p.z) - p.a)) < Math.max(0.7, c.a / 2)
+      ) {
+        l.dead = 1;
+        const t = this.target(20, p.a) || this.target();
+        this.shots.push({ x: l.x, z: l.z, a: p.a, v: 19, dmg: 38, post: 34, own: 1, home: t, t: 0, r: 0.6 });
+        this.stop = Math.max(this.stop, 0.05);
+        this.emit('lampfire', { x: l.x, z: l.z });
+      }
+    const R = c.r * (p.mut.long ? 1.22 : 1);
+    for (const e of this.enemies) {
+      if (p.hits.has(e) || !this.alive(e)) continue;
+      const dx = e.x - p.x,
+        dz = e.z - p.z,
+        d = hyp(dx, dz);
+      if (d - e.r > R || (d > e.r + 0.4 && Math.abs(wrap(ang(dx, dz) - p.a)) > c.a / 2 + e.r / d)) continue;
+      p.hits.add(e);
+      let k = this.dmgK();
+      if (c.heavy && p.mut.barbs) k *= 1.6;
+      if (p.slip > 0) {
+        k *= 2;
+        p.slip = 0;
+      }
+      this.hurt(e, c.dmg * k, c.dmg * (c.post ?? 0.62), p.a, c.heavy ? 'heavy' : 'cut');
+      this.gain(0.045 * (c.gain || 1));
+      if (c.heavy && p.mut.under && !e.d.heavy && !e.master) {
+        e.vx = -Math.sin(p.a) * 6;
+        e.vz = -Math.cos(p.a) * 6;
+      }
+    }
+    for (const s of this.shots)
+      if (!s.own && hyp(s.x - p.x, s.z - p.z) < R && Math.abs(wrap(ang(s.x - p.x, s.z - p.z) - p.a)) < c.a / 2) {
+        s.dead = 1;
+        this.emit('pop', { x: s.x, z: s.z });
+      }
+  }
+  hurt(e, dmg, post, a, how) {
+    if (!this.alive(e)) return;
+    if (e.st === 'broken') dmg *= 1.5;
+    if (this.p.lesson.puppet && e.hp >= e.max && how !== 'ink') dmg *= 1.7;
+    if (this.nurseOf(e)) {
+      dmg *= 0.3;
+      post *= 0.3;
+      this.emit('ward', { e, a });
+    }
+    if (e.master && (how === 'cut' || how === 'heavy')) {
+      if (e.st === 'idle' || e.st === 'pre' || e.st === 'glint') {
+        e.ward = (e.ward || 0) + 1;
+        if (e.ward > 1) {
+          dmg *= 0.3;
+          post *= 0.3;
+          e.cool = 0;
+          this.stop = Math.max(this.stop, 0.05);
+          this.emit('ward', { e, a });
+        }
+      }
+    }
+    e.hp -= dmg;
+    e.flash = 0.12;
+    e.postT = 1.3;
+    if (e.st !== 'broken') e.post += post * (this.p.mut.brittle ? 1.3 : 1);
+    const heavy = how === 'heavy' || how === 'tech';
+    this.stop = Math.max(this.stop, how === 'self' || how === 'ink' ? 0 : heavy ? 0.12 : 0.06);
+    this.emit('hit', { e, dmg: Math.round(dmg), a, how, x: e.x, z: e.z });
+    if (e.hp <= 0) return this.fell(e, a);
+    if (e.post >= e.postMax && e.st !== 'broken') return this.brk(e);
+    if (e.master && e.phase < 3) {
+      const n = e.k === 'first' ? (e.hp < e.max * 0.34 ? 3 : e.hp < e.max * 0.67 ? 2 : 1) : e.hp < e.max * 0.55 ? 2 : 1;
+      if (n > e.phase) {
+        e.phase = n;
+        e.atk = null;
+        e.st = 'roar';
+        e.t = 0;
+        this.emit('phase', { e });
+        return;
+      }
+    }
+    if (!e.master && how !== 'ink' && how !== 'self') {
+      e.poise = (e.poise || 0) + 1;
+      const armored =
+        e.st === 'glint' || e.st === 'act' || ((e.d.heavy || e.elite) && how !== 'tech') || (e.poise > 3 && how !== 'tech');
+      if (e.poise === 4) e.cool = 0;
+      if (!armored) {
+        e.st = 'stag';
+        e.t = 0;
+        e.stagT = heavy ? 0.42 : 0.26;
+        e.atk = null;
+      }
+      const kb = (heavy ? 7 : 3.4) * (e.d.heavy ? 0.3 : 1);
+      e.vx = Math.sin(a) * kb;
+      e.vz = Math.cos(a) * kb;
+    }
+  }
+  nurseOf(e) {
+    if (e.d.nurse) return null;
+    return this.enemies.find((n) => n.d.nurse && n.link === e.id && n.st !== 'dead' && n.st !== 'broken') || null;
+  }
+  brk(e) {
+    e.st = 'broken';
+    e.t = 0;
+    e.bit = e.ate = false;
+    e.atk = null;
+    e.post = e.postMax;
+    this.stop = 0.13;
+    this.emit('break', { e });
+  }
+  bite(e) {
+    const p = this.p;
+    this.heal(e.master ? 10 : 6 + (p.mut.beak ? 0 : 0));
+    if (p.mut.beak) this.heal(10);
+    this.stats.eaten++;
+    p.ate++;
+    if (p.mut.knives)
+      for (let i = 0; i < 5; i++)
+        this.shots.push({
+          x: e.x,
+          z: e.z,
+          a: (i / 5) * TAU,
+          v: 13,
+          dmg: 16,
+          post: 12,
+          own: 1,
+          home:
+            this.enemies.filter((o) => o !== e && this.alive(o))[i % Math.max(1, this.enemies.length - 1)] ||
+            (e.master ? e : null),
+          t: 0,
+          r: 0.35,
+        });
+    this.gain(0.4);
+    this.emit('bite', { e });
+    this.stop = 0.1;
+    if (!e.master) return this.fell(e, p.a);
+    e.hp -= e.max * 0.14;
+    e.post = 0;
+    e.st = 'idle';
+    e.t = 0;
+    e.cool = 0.9;
+    e.vx = Math.sin(p.a) * 9;
+    e.vz = Math.cos(p.a) * 9;
+    if (e.hp <= 0) this.fell(e, p.a);
+  }
+  fell(e, a) {
+    e.hp = 0;
+    e.atk = null;
+    e.t = 0;
+    this.stop = e.master ? 0.3 : 0.07;
+    if (e.master) {
+      e.st = 'kneel';
+      this.shots = [];
+      this.rings = [];
+      this.zones = [];
+      this.after = [];
+      this.state = 'choice';
+      this.emit('kneel', { e });
+    } else {
+      e.st = 'dead';
+      e.vx = Math.sin(a) * 5;
+      e.vz = Math.cos(a) * 5;
+      if (this.p.lesson.cook) this.heal(3);
+      this.gain(0.12);
+      this.emit('kill', { e, a });
+    }
+  }
+
+  tech(inp, dir) {
+    const p = this.p;
+    p.arts++;
+    if (!(p.mut.law && p.arts % 3 === 0)) p.meter -= 1;
+    const aim = inp.aim ?? dir ?? p.a,
+      tg = this.target(14, aim) || this.target(6);
+    p.a = tg ? ang(tg.x - p.x, tg.z - p.z) : aim;
+    p.t = 0;
+    p.st = 'cast';
+    this.emit('tech', { id: p.tech, a: p.a });
+    if (p.tech === 'cut')
+      this.shots.push({
+        x: p.x + Math.sin(p.a),
+        z: p.z + Math.cos(p.a),
+        a: p.a,
+        v: 15,
+        dmg: 30,
+        post: 22,
+        own: 1,
+        wave: 1,
+        t: 0,
+        r: 1.25,
+        hits: new Set(),
+      });
+    else if (p.tech === 'reed') {
+      p.st = 'reed';
+      p.hits = new Set();
+    } else if (p.tech === 'abbot') {
+      p.inv = 0.35;
+      for (const e of this.enemies)
+        if (this.alive(e) && hyp(e.x - p.x, e.z - p.z) < 4.6 + e.r) {
+          if (!e.master) {
+            e.st = 'stag';
+            e.stagT = 1;
+            e.t = 0;
+            e.atk = null;
+          }
+          this.hurt(e, 26, 48, ang(e.x - p.x, e.z - p.z), 'tech');
+        }
+      this.shots = this.shots.filter((s) => s.own);
+      this.rings = [];
+    } else if (p.tech === 'thread') {
+      p.self = 7;
+      p.selfT = 0.2;
+    } else if (p.tech === 'cook') {
+      p.boil = 5;
+      p.boilT = 0;
+    } else if (p.tech === 'puppet') {
+      for (const e of this.enemies)
+        if (this.alive(e) && hyp(e.x - p.x, e.z - p.z) < 9) {
+          const tx = p.x + Math.sin(p.a) * (1.9 + e.r),
+            tz = p.z + Math.cos(p.a) * (1.9 + e.r),
+            k = e.master ? 0.35 : 0.9;
+          e.x += (tx - e.x) * k;
+          e.z += (tz - e.z) * k;
+          if (!e.master) {
+            e.st = 'stag';
+            e.stagT = 1.3;
+            e.t = 0;
+            e.atk = null;
+            e.y = 0;
+          }
+          this.hurt(e, 18, e.master ? 34 : 22, p.a + Math.PI, 'tech');
+        }
+    } else if (p.tech === 'lamp') {
+      p.lamps = 5;
+      p.lampT = 0.5;
+    }
+  }
+
+  // ---- being hit
+  inShape(s, x, z, r) {
+    const dx = x - s.x,
+      dz = z - s.z,
+      d = hyp(dx, dz);
+    if (s.t === 'disc') return d < s.r + r * 0.5;
+    if (s.t === 'arc') return d < s.r + r * 0.5 && (d < 0.7 || Math.abs(wrap(ang(dx, dz) - s.a0)) < s.a / 2 + 0.1);
+    const f = dx * Math.sin(s.a0) + dz * Math.cos(s.a0),
+      l = dx * Math.cos(s.a0) - dz * Math.sin(s.a0);
+    return f > -0.4 && f < s.len + r * 0.4 && Math.abs(l) < s.w / 2 + r * 0.5;
+  }
+  // returns 'miss' | 'parry' | 'guard' | 'hurt'
+  strike(dmg, red, from, sx, sz) {
+    const p = this.p;
+    if (p.st === 'dead') return 'miss';
+    if (p.st === 'dash' || p.inv > 0) {
+      if (p.st === 'dash' && !p.slipped) {
+        p.slipped = true;
+        this.stats.slips++;
+        this.gain(0.2);
+        if (p.mut.slip) p.slip = 2;
+        this.emit('slip', { x: p.x, z: p.z });
+      }
+      return 'miss';
+    }
+    const a = ang(sx - p.x, sz - p.z);
+    if (p.st === 'guard' && (!red || (p.mut.tongue && p.t <= p.win))) {
+      p.a = a;
+      if (p.t <= p.win) {
+        this.parried(a);
+        return 'parry';
+      }
+      const d = dmg * 0.3;
+      this.damage(d, a, true);
+      return 'guard';
+    }
+    this.damage(dmg, a, false);
+    return 'hurt';
+  }
+  parried(a) {
+    const p = this.p;
+    this.stats.parry++;
+    p.streak++;
+    p.third++;
+    p.lastGuard = 9;
+    if (p.mut.memory) {
+      p.dash = Math.max(p.dash, p.mut.twodash ? 2 : 1);
+      p.recall = 1;
+    }
+    this.stop = 0.12;
+    this.gain(0.3);
+    p.vx = -Math.sin(a) * 2.6;
+    p.vz = -Math.cos(a) * 2.6;
+    p.st = 'free';
+    p.inv = Math.max(p.inv, 0.1);
+    this.emit('parry', { a, x: p.x + Math.sin(a) * 0.9, z: p.z + Math.cos(a) * 0.9 });
+    if (p.mut.reverb) {
+      this.emit('reverb', { x: p.x, z: p.z });
+      for (const e of this.enemies)
+        if (hyp(e.x - p.x, e.z - p.z) < 3 + e.r) this.hurt(e, 13, 6, ang(e.x - p.x, e.z - p.z), 'self');
+    }
+    if (p.lesson.thread && p.third % 3 === 0) {
+      const t = this.target(5);
+      if (t) {
+        this.emit('selfcut', { x: p.x, z: p.z, a });
+        this.hurt(t, 24, 16, a, 'heavy');
+      }
+    }
+  }
+  damage(d, a, blocked) {
+    const p = this.p;
+    d = Math.max(1, Math.round(d * (this.mercy ?? 1) * (1 + 0.12 * (p.curse || 0))));
+    p.hp -= d;
+    this.stats.hurt += d;
+    if (!blocked) {
+      p.streak = 0;
+      p.st = 'hurt';
+      p.t = 0;
+      p.inv = 0.75;
+      p.vx = -Math.sin(a) * 9;
+      p.vz = -Math.cos(a) * 9;
+      this.stop = 0.09;
+    } else {
+      p.vx = -Math.sin(a) * 4;
+      p.vz = -Math.cos(a) * 4;
+      this.stop = 0.03;
+    }
+    this.emit(blocked ? 'block' : 'hurt', { d, a });
+    if (p.hp <= 0) {
+      if (p.mut.hearts && !p.saved) {
+        p.saved = 1;
+        p.hp = 25;
+        p.inv = 1.4;
+        this.emit('hearts', {});
+      } else {
+        p.hp = 0;
+        p.st = 'dead';
+        p.t = 0;
+        this.state = 'dead';
+        this.emit('dead', {});
+      }
+    }
+  }
+
+  stepEnemy(e) {
+    const p = this.p,
+      d = e.d;
+    e.t += DT;
+    e.flash = Math.max(0, e.flash - DT);
+    e.slow = Math.max(0, e.slow - DT);
+    if (e.spawnT > 0) {
+      e.spawnT -= DT;
+      return;
+    }
+    if (e.st === 'dead') {
+      e.x += e.vx * DT;
+      e.z += e.vz * DT;
+      e.vx *= 0.9;
+      e.vz *= 0.9;
+      return;
+    }
+    if (e.st === 'kneel') return;
+    e.postT -= DT;
+    if (e.postT <= 0 && e.st !== 'broken') e.post = Math.max(0, e.post - e.postMax * 0.11 * DT);
+    const dx = p.x - e.x,
+      dz = p.z - e.z,
+      dist = hyp(dx, dz) || 0.01,
+      to = ang(dx, dz),
+      hasEcho = d.echo || (d.echoP && e.phase >= d.echoP);
+    e.hasEcho = hasEcho;
+    if (hasEcho && !(e.atk && e.atk.s.echo && e.st !== 'pre')) {
+      const tx = p.x + dx * 0.9,
+        tz = p.z + dz * 0.9,
+        k = 1 - Math.exp(-2.6 * DT);
+      e.ex += (clamp(tx, -ARENA.x + 1, ARENA.x - 1) - e.ex) * k;
+      e.ez += (clamp(tz, -ARENA.z + 1, ARENA.z - 1) - e.ez) * k;
+      e.ea = ang(p.x - e.ex, p.z - e.ez);
+    }
+    e.x += e.vx * DT;
+    e.z += e.vz * DT;
+    e.vx *= 0.87;
+    e.vz *= 0.87;
+    if (d.nurse && e.t % 0.5 < DT) {
+      let b = null,
+        bd = 99;
+      for (const o of this.enemies)
+        if (o !== e && !o.d.nurse && o.st !== 'dead') {
+          const q = hyp(o.x - p.x, o.z - p.z);
+          if (q < bd) {
+            bd = q;
+            b = o;
+          }
+        }
+      e.link = b ? b.id : 0;
+    }
+    if (e.st === 'broken') {
+      if (e.t > (e.master ? 3.4 : 2.8) && !e.bit) {
+        e.st = 'idle';
+        e.post = e.postMax * 0.35;
+        e.cool = 0.4;
+      }
+      return;
+    }
+    if (e.st === 'stag') {
+      if (e.t > e.stagT) {
+        e.st = 'idle';
+        e.t = 0;
+        e.cool = Math.max(e.cool, 0.25);
+      }
+      return;
+    }
+    if (e.st === 'roar') {
+      if (e.t > 1.0) {
+        e.st = 'idle';
+        e.t = 0;
+        e.cool = 0.1;
+      }
+      return;
+    }
+    if (e.st === 'idle') {
+      e.a += clamp(wrap(to - e.a), -0.14, 0.14);
+      e.cool -= DT;
+      const sp = d.speed * (e.slow > 0 ? 0.45 : 1);
+      let f = 0;
+      if (dist > d.keep + 0.5) f = 1;
+      else if (dist < d.keep - 0.7) f = -0.65;
+      const s = this.enemies.length > 1 || e.master ? e.side * (f ? 0.35 : 0.6) : 0;
+      if (this.rnd() < 0.005) e.side *= -1;
+      let vx = Math.sin(to) * f + Math.cos(to) * s,
+        vz = Math.cos(to) * f - Math.sin(to) * s;
+      e.x += vx * sp * DT;
+      e.z += vz * sp * DT;
+      e.mv = hyp(vx, vz) * sp;
+      if (e.cool <= 0 && p.st !== 'dead') {
+        const busy = this.enemies.filter((o) => o !== e && o.atk).length;
+        if (busy < (this.floor > 0 || this.enemies.length > 2 ? 2 : 1) || e.master) {
+          const c = d.strings.map((s, i) => [s, i]).filter(([s, i]) => dist < s.range + p.r && (s.p || 1) <= e.phase);
+          if (c.length) {
+            let tot = 0;
+            const w = c.map(([s, i]) => {
+              const v = (s.w || 1) * (i === e.last ? 0.35 : 1);
+              tot += v;
+              return v;
+            });
+            let r = this.rnd() * tot,
+              j = 0;
+            while (j < c.length - 1 && (r -= w[j]) > 0) j++;
+            e.last = c[j][1];
+            e.atk = { str: c[j][0], i: 0, s: c[j][0].steps[0] };
+            e.ward = Math.min(e.ward || 0, 1);
+            this.pre(e);
+          }
+        } else e.cool = 0.12;
+      }
+      return;
+    }
+    const A = e.atk;
+    if (!A) {
+      e.st = 'idle';
+      return;
+    }
+    const s = A.s;
+    const fx = s.echo ? e.ex : e.x,
+      fz = s.echo ? e.ez : e.z;
+    if (e.st === 'pre') {
+      const w = ang(p.x - fx, p.z - fz);
+      if (s.echo) e.ea = w;
+      else e.a += clamp(wrap(to - e.a), -0.2, 0.2);
+      if (e.t >= s.pre * (e.master && e.phase > 1 ? 0.92 : 1)) {
+        e.st = 'glint';
+        e.t = 0;
+        this.lock(e, fx, fz, w);
+      }
+    } else if (e.st === 'glint') {
+      const G = this.glint,
+        m = A.move;
+      if (m) {
+        const u = clamp((e.t - m.t0 * G) / (G * (1 - m.t0)), 0, 1),
+          k = m.leap ? u : u * u;
+        const nx = m.x0 + (m.x1 - m.x0) * k,
+          nz = m.z0 + (m.z1 - m.z0) * k;
+        if (s.echo) {
+          e.ex = nx;
+          e.ez = nz;
+        } else {
+          e.x = nx;
+          e.z = nz;
+        }
+        e.y = m.leap ? (s.dig ? -Math.min(1, u * 4) * Math.min(1, (1 - u) * 9) * 2.4 : Math.sin(u * Math.PI) * 3.4) : 0;
+      }
+      if (e.t >= G) {
+        e.st = 'act';
+        e.t = 0;
+        e.y = 0;
+        A.res = false;
+        e.poise = 0;
+        if (A.i === A.str.steps.length - 1) e.ward = 0;
+        this.fire(e);
+      }
+    } else if (e.st === 'act') {
+      const AC = s.charge ? 0.2 : 0.07;
+      if (s.charge) {
+        const u = clamp(e.t / AC, 0, 1),
+          m = A.ch;
+        const nx = m.x0 + (m.x1 - m.x0) * u,
+          nz = m.z0 + (m.z1 - m.z0) * u;
+        if (s.echo) {
+          e.ex = nx;
+          e.ez = nz;
+        } else {
+          e.x = nx;
+          e.z = nz;
+        }
+      }
+      if (A.shape && !A.res && this.inShape(A.shape, p.x, p.z, p.r)) {
+        const r = this.strike(s.dmg * e.dmgK, s.red, e, A.shape.x, A.shape.z);
+        if (r !== 'miss' || p.st === 'dash') A.res = true;
+        if (r === 'parry') this.deflected(e, s);
+        if (e.st !== 'act') return;
+      }
+      if (e.t >= AC) {
+        e.st = 'rec';
+        e.t = 0;
+      }
+    } else if (e.st === 'rec') {
+      if (e.t >= s.rec + (A.par && A.i === A.str.steps.length - 1 ? 0.35 : 0)) {
+        if (A.i < A.str.steps.length - 1) {
+          A.i++;
+          A.s = A.str.steps[A.i];
+          A.shape = A.move = null;
+          this.pre(e);
+        } else {
+          e.atk = null;
+          e.st = 'idle';
+          e.t = 0;
+          e.cool = (d.cd[0] + this.rnd() * (d.cd[1] - d.cd[0])) * (e.elite ? 0.4 : 1);
+        }
+      }
+    }
+  }
+  deflected(e, s) {
+    if (!this.alive(e) || e.st === 'broken' || e.st === 'roar') return;
+    if (e.atk) e.atk.par = true;
+    e.postT = 1.6;
+    e.post += (15 + s.dmg * 0.55) * (this.p.mut.brittle ? 1.3 : 1);
+    if (e.post >= e.postMax) return this.brk(e);
+    if (!e.master) {
+      if (!e.d.heavy && !e.elite) {
+        e.st = 'stag';
+        e.t = 0;
+        e.stagT = 0.6;
+        e.atk = null;
+        e.vx = -Math.sin(e.a) * 5;
+        e.vz = -Math.cos(e.a) * 5;
+      }
+    }
+  }
+  pre(e) {
+    const s = e.atk.s;
+    e.st = 'pre';
+    e.t = 0;
+    if (s.tele) {
+      const p = this.p,
+        a = this.rnd() * TAU;
+      this.emit('tele', { x: e.x, z: e.z });
+      e.x = clamp(p.x + Math.sin(a) * 3.2, -ARENA.x + 1, ARENA.x - 1);
+      e.z = clamp(p.z + Math.cos(a) * 3.2, -ARENA.z + 1, ARENA.z - 1);
+      e.a = ang(p.x - e.x, p.z - e.z);
+      this.emit('tele', { x: e.x, z: e.z });
+    }
+    this.emit('wind', { e });
+  }
+  lock(e, x, z, w) {
+    const p = this.p,
+      A = e.atk,
+      s = A.s;
+    if (!s.echo) e.a = w;
+    const dist = hyp(p.x - x, p.z - z);
+    let ax = x,
+      az = z;
+    A.move = null;
+    if (s.leap) {
+      ax = clamp(p.x + p.vx * 0.12, -ARENA.x + 1, ARENA.x - 1);
+      az = clamp(p.z + p.vz * 0.12, -ARENA.z + 1, ARENA.z - 1);
+      A.move = { x0: x, z0: z, x1: ax, z1: az, t0: 0, leap: 1 };
+    } else if (s.lunge) {
+      const l = clamp(dist - (s.shape.t === 'line' ? 2.2 : 1.3), 0, s.lunge);
+      ax = x + Math.sin(w) * l;
+      az = z + Math.cos(w) * l;
+      A.move = { x0: x, z0: z, x1: ax, z1: az, t0: 0.45 };
+    }
+    A.shape = s.shape ? { ...s.shape, x: ax, z: az, a0: w } : null;
+    if (s.charge) {
+      const L = s.shape.len;
+      A.ch = {
+        x0: x,
+        z0: z,
+        x1: clamp(x + Math.sin(w) * L, -ARENA.x + 0.6, ARENA.x - 0.6),
+        z1: clamp(z + Math.cos(w) * L, -ARENA.z + 0.6, ARENA.z - 0.6),
+      };
+    }
+    if (s.zones) {
+      const G = this.glint;
+      for (let i = 0; i < s.zones.n; i++) {
+        const a = this.rnd() * TAU,
+          r = i === 0 ? 0 : 1.6 + this.rnd() * 4.5;
+        this.zones.push({
+          x: clamp(p.x + Math.sin(a) * r, -ARENA.x, ARENA.x),
+          z: clamp(p.z + Math.cos(a) * r, -ARENA.z, ARENA.z),
+          r: s.zones.r,
+          t: 0,
+          T: G + 0.36 + i * 0.09,
+          dmg: s.dmg * e.dmgK,
+          e,
+        });
+      }
+    }
+    this.emit('glint', { e, red: !!s.red, echo: !!s.echo });
+  }
+  fire(e) {
+    const s = e.atk.s,
+      a = e.a;
+    if (e.elite) {
+      const p = this.p,
+        G = this.glint;
+      if (e.elite === 'echoing' && e.atk.shape)
+        this.after.push({ shape: { ...e.atk.shape }, t: 0, T: G + 0.12, dmg: s.dmg * e.dmgK * 0.8, red: !!s.red, e });
+      if (e.elite === 'kindled') this.zones.push({ x: p.x, z: p.z, r: 1.5, t: 0, T: G + 0.3, dmg: s.dmg * e.dmgK * 0.8, e });
+      if (e.elite === 'tidal' && e.atk.i === e.atk.str.steps.length - 1)
+        this.rings.push({ x: e.x, z: e.z, R: 0.4, v: 5.4, max: 7, dmg: s.dmg * e.dmgK * 0.7, red: false, e, res: false });
+    }
+    this.emit('strike', { e, s, shape: e.atk.shape });
+    if (s.proj) {
+      const n = s.proj.n,
+        p = this.p,
+        b = ang(p.x - e.x, p.z - e.z);
+      for (let i = 0; i < n; i++) {
+        const o = n > 1 ? (i / (n - 1) - 0.5) * s.proj.spread : 0;
+        this.shots.push({
+          x: e.x + Math.sin(b + o) * 0.8,
+          z: e.z + Math.cos(b + o) * 0.8,
+          a: b + o,
+          v: s.proj.speed,
+          dmg: s.dmg * e.dmgK,
+          own: 0,
+          e,
+          t: 0,
+          r: 0.32,
+        });
+      }
+    }
+    if (s.ring)
+      this.rings.push({ x: e.x, z: e.z, R: 0.4, v: s.ring.v, max: s.ring.max, dmg: s.dmg * e.dmgK, red: !!s.red, e, res: false });
+  }
+
+  stepField() {
+    const p = this.p;
+    if (this.haz && this.state === 'fight') this.hazard();
+    for (const h of this.husks) {
+      h.t += DT;
+      if (h.t > 0.4) {
+        h.dead = 1;
+        this.emit('husk', { x: h.x, z: h.z });
+        for (const e of this.enemies)
+          if (this.alive(e) && hyp(e.x - h.x, e.z - h.z) < 2.3 + e.r) this.hurt(e, 20, 14, ang(e.x - h.x, e.z - h.z), 'self');
+      }
+    }
+    this.husks = this.husks.filter((h) => !h.dead);
+    for (const q of this.after) {
+      q.t += DT;
+      if (q.t >= q.T) {
+        q.dead = 1;
+        this.emit('again', { shape: q.shape, red: q.red });
+        if (this.inShape(q.shape, p.x, p.z, p.r)) {
+          const o = this.strike(q.dmg, q.red, q.e, q.shape.x, q.shape.z);
+          if (o === 'parry' && q.e) this.deflected(q.e, { dmg: q.dmg });
+        }
+        if (q.all)
+          for (const e of this.enemies)
+            if (this.alive(e) && this.inShape(q.shape, e.x, e.z, e.r)) this.hurt(e, q.dmg * 1.6, 26, q.shape.a0, 'tech');
+      }
+    }
+    this.after = this.after.filter((q) => !q.dead);
+    for (const s of this.shots) {
+      s.t += DT;
+      if (s.home && this.alive(s.home)) {
+        const w = ang(s.home.x - s.x, s.home.z - s.z);
+        s.a += clamp(wrap(w - s.a), -0.16, 0.16);
+      }
+      s.x += Math.sin(s.a) * s.v * DT;
+      s.z += Math.cos(s.a) * s.v * DT;
+      if (hyp(s.x / (ARENA.x + 2), s.z / (ARENA.z + 2)) > 1.15 || s.t > 5) s.dead = 1;
+      if (s.own) {
+        for (const e of this.enemies)
+          if (!s.dead && this.alive(e) && hyp(e.x - s.x, e.z - s.z) < e.r + s.r) {
+            if (s.hits) {
+              if (!s.hits.has(e)) {
+                s.hits.add(e);
+                this.hurt(e, s.dmg, s.post, s.a, 'tech');
+              }
+            } else {
+              s.dead = 1;
+              this.hurt(e, s.dmg, s.post, s.a, 'shot');
+            }
+          }
+        if (s.wave)
+          for (const o of this.shots)
+            if (!o.own && hyp(o.x - s.x, o.z - s.z) < 1.4) {
+              o.dead = 1;
+              this.emit('pop', { x: o.x, z: o.z });
+            }
+      } else if (!s.dead && hyp(p.x - s.x, p.z - s.z) < p.r + s.r) {
+        const r = this.strike(s.dmg, false, s.e, s.x - Math.sin(s.a), s.z - Math.cos(s.a));
+        if (r === 'parry') {
+          const n = p.mut.splinter ? 3 : 1,
+            w = s.e && this.alive(s.e) ? ang(s.e.x - s.x, s.e.z - s.z) : s.a + Math.PI;
+          s.dead = 1;
+          for (let i = 0; i < n; i++)
+            this.shots.push({
+              x: s.x,
+              z: s.z,
+              a: w + (i - (n - 1) / 2) * 0.3,
+              v: 17,
+              dmg: 15,
+              post: 20,
+              own: 1,
+              home: s.e,
+              t: 0,
+              r: 0.35,
+            });
+        } else if (r !== 'miss') s.dead = 1;
+      }
+    }
+    this.shots = this.shots.filter((s) => !s.dead);
+    for (const r of this.rings) {
+      r.R += r.v * DT;
+      const d = hyp(p.x - r.x, p.z - r.z);
+      if (!r.res && Math.abs(d - r.R) < 0.34 + p.r * 0.4) {
+        const o = this.strike(r.dmg, r.red, r.e, r.x, r.z);
+        if (o !== 'miss' || p.st === 'dash') r.res = true;
+        if (o === 'parry' && this.alive(r.e)) {
+          r.e.post += 16;
+          if (r.e.post >= r.e.postMax && r.e.st !== 'broken') this.brk(r.e);
+        }
+      }
+    }
+    this.rings = this.rings.filter((r) => r.R < r.max);
+    for (const z of this.zones) {
+      z.t += DT;
+      if (z.t >= z.T) {
+        z.dead = 1;
+        this.emit('boom', { x: z.x, z: z.z, r: z.r });
+        if (hyp(p.x - z.x, p.z - z.z) < z.r + p.r * 0.4) this.strike(z.dmg, true, z.e, z.x, z.z);
+        if (z.all)
+          for (const e of this.enemies)
+            if (this.alive(e) && hyp(e.x - z.x, e.z - z.z) < z.r + e.r * 0.6)
+              this.hurt(e, z.dmg * 1.8, 30, ang(e.x - z.x, e.z - z.z), 'tech');
+      }
+    }
+    this.zones = this.zones.filter((z) => !z.dead);
+    for (const k of this.inks) {
+      k.t -= DT;
+      for (const e of this.enemies)
+        if (this.alive(e) && hyp(e.x - k.x, e.z - k.z) < k.r + e.r) {
+          e.slow = 0.3;
+          if ((e.inkT || 0) < this.t) {
+            e.inkT = this.t + 0.4;
+            this.hurt(e, 4, 2, 0, 'ink');
+          }
+        }
+    }
+    this.inks = this.inks.filter((k) => k.t > 0);
+  }
+  // arenas that fight back. They hurt your enemies more than you, so they are worth using.
+  hazard() {
+    const p = this.p;
+    this.hazT -= DT;
+    for (const l of this.lamps) {
+      l.t += DT;
+      l.x += Math.sin(l.a) * 0.55 * DT;
+      l.z += Math.cos(l.a) * 0.55 * DT;
+      if (hyp(l.x / ARENA.x, l.z / ARENA.z) > 0.8) l.a = ang(-l.x, -l.z);
+    }
+    this.lamps = this.lamps.filter((l) => !l.dead);
+    if (this.hazT > 0) return;
+    const D = (11 + 2 * this.floor) * this.diff.dmg;
+    if (this.haz === 'shells') {
+      this.hazT = 6 + this.rnd() * 2.5;
+      for (let i = 0; i < 3; i++) {
+        const a = this.rnd() * TAU,
+          r = i ? 2.4 + this.rnd() * 4.5 : 0.4;
+        this.zones.push({
+          x: clamp(p.x + Math.sin(a) * r, -ARENA.x * 0.8, ARENA.x * 0.8),
+          z: clamp(p.z + Math.cos(a) * r, -ARENA.z * 0.8, ARENA.z * 0.8),
+          r: 1.6,
+          t: 0,
+          T: 1.15 + i * 0.12,
+          dmg: D,
+          all: 1,
+          haz: 1,
+        });
+      }
+    } else if (this.haz === 'threads') {
+      this.hazT = 6.5 + this.rnd() * 2.5;
+      const a = this.rnd() * Math.PI,
+        ox = p.x - Math.sin(a) * 13,
+        oz = p.z - Math.cos(a) * 13;
+      this.after.push({
+        shape: { t: 'line', len: 26, w: 1.2, x: ox, z: oz, a0: a },
+        t: 0,
+        T: 1.15,
+        dmg: D,
+        red: true,
+        all: 1,
+        haz: 1,
+      });
+      this.emit('taut', {});
+    } else if (this.haz === 'lamps') {
+      this.hazT = 5;
+      if (this.lamps.length < 3) {
+        const a = this.rnd() * TAU;
+        this.lamps.push({ x: Math.sin(a) * 7.5, z: Math.cos(a) * 5, a: this.rnd() * TAU, t: 0 });
+      }
+    }
+  }
+  collide() {
+    const L = [this.p, ...this.enemies.filter((e) => e.st !== 'dead')];
+    for (let i = 0; i < L.length; i++)
+      for (let j = i + 1; j < L.length; j++) {
+        const a = L[i],
+          b = L[j];
+        if (a === this.p && (a.st === 'dash' || a.st === 'reed')) continue;
+        if (b.y > 0.6 || a.y > 0.6) continue;
+        const dx = b.x - a.x,
+          dz = b.z - a.z,
+          d = hyp(dx, dz) || 0.01,
+          m = a.r + b.r + 0.1 - d;
+        if (m > 0) {
+          const wa = b.d && (b.d.heavy || b.master) ? 0.9 : 0.5;
+          a.x -= (dx / d) * m * wa;
+          a.z -= (dz / d) * m * wa;
+          b.x += (dx / d) * m * (1 - wa);
+          b.z += (dz / d) * m * (1 - wa);
+        }
+      }
+    for (const o of L) {
+      const q = hyp(o.x / ARENA.x, o.z / ARENA.z);
+      if (q > 1) {
+        o.x /= q;
+        o.z /= q;
+      }
+    }
+  }
+}

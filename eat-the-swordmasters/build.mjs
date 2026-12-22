@@ -1,0 +1,25 @@
+// node build.mjs -> dist/index.html, one self-contained file. Code stays readable (not minified) except three.js.
+import { build } from 'esbuild';
+import fs from 'fs';
+const r = await build({
+  entryPoints: ['src/main.js'],
+  bundle: true,
+  format: 'iife',
+  write: false,
+  target: 'es2021',
+  legalComments: 'none',
+  charset: 'utf8',
+  alias: { three: './node_modules/three/build/three.module.min.js' },
+});
+const f = (n, file, w) =>
+  `@font-face{font-family:${n};font-weight:${w};font-display:block;src:url(data:font/woff2;base64,${fs.readFileSync(`node_modules/@fontsource/${file}`).toString('base64')}) format("woff2")}`;
+const fonts =
+  f('Dela', 'dela-gothic-one/files/dela-gothic-one-latin-400-normal.woff2', 400) +
+  ['500', '600', '700'].map((w) => f('Familjen', `familjen-grotesk/files/familjen-grotesk-latin-${w}-normal.woff2`, w)).join('');
+const h = fs
+  .readFileSync('src/index.html', 'utf8')
+  .replace('/*FONTS*/', () => fonts)
+  .replace('<!--APP-->', () => `<script>\n${r.outputFiles[0].text.replace(/<\/script/g, '<\\/script')}</script>`);
+fs.mkdirSync('dist', { recursive: true });
+fs.writeFileSync('dist/index.html', h);
+console.log((h.length / 1024).toFixed(0) + ' KB');

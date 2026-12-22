@@ -1,0 +1,20 @@
+# Eat the Swordmasters
+Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebuilds the single file.
+
+- `src/data.js`: every enemy, master, art, mutation, difficulty and line of text
+- `src/run.js`: rooms, routes, elites and arena hazards
+- `src/sim.js`: the fight, with no graphics, on a fixed 60 Hz step
+- `src/gfx.js`, `src/rigs.js`, `src/world.js`: shading and effects, bodies, arenas
+- `src/main.js`, `src/input.js`, `src/audio.js`, `src/index.html`: game flow, controls, sound, interface
+
+Tests:
+- `node test/bot.mjs 40`: bots of three skill levels play whole runs and report win rates per room (`node test/bot.mjs 40 needle` tests one sword)
+- `node test/play.mjs eat good swim`: a bot plays the real page from title to ending
+- `node test/audio.mjs`: renders every sound offline and flags anything silent or clipping
+- `node test/input.mjs`: keyboard, mouse, touch, gamepad, pause and continue
+
+Rules the design keeps:
+- Every attack glints, then lands a fixed moment later, exactly on its ground mark.
+- Gold can be parried, red must be dodged.
+- The camera is never the player's job.
+- Nothing has a human skeleton.
