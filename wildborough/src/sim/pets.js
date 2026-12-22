@@ -220,6 +220,7 @@ export class Pets {
   label(p, q) {
     const r = p.rec;
     if (p.loot) return `Get your ${itemName(p.loot)} back from ${r.name}`;
+    if (this.game.petLife && this.game.petLife.offered(p)) return `Throw the ball for ${r.name}`;
     if (p.task && p.task.type === 'fetch' && p.task.phase === 'wait') return `Throw the ball for ${r.name}`;
     return `🐾 ${r.name} · ${BOND[this.level(r)].name}`;
   }
@@ -231,6 +232,7 @@ export class Pets {
       if (this.daily(r, 'chase', q.slot)) this.addBond(p, q.slot, 2);
       return;
     }
+    if (g.petLife && g.petLife.offered(p)) { g.petLife.took(p); return this.throwBall(p, q); }
     if (p.task && p.task.type === 'fetch' && p.task.phase === 'wait') return this.throwBall(p, q);
     this.menu(p, q);
   }
@@ -300,7 +302,7 @@ export class Pets {
     if (this.daily(r, 'pet', q.slot)) this.addBond(p, q.slot, this.has(r, 'cuddly') ? 4 : 3);
     p.state = cat ? (this.has(r, 'cuddly') ? 'loaf' : 'sit') : this.has(r, 'cuddly') ? 'roll' : 'happy'; p.stateT = 2.4; this.face(p, q);
     g.toast(q, cat ? (this.has(r, 'independent') ? `${r.name} tolerates exactly three strokes, then walks off. A great honour.` : `${r.name} purrs and headbutts your hand. ♥`) : this.has(r, 'cuddly') ? `${r.name} flops over for belly rubs. ♥` : `${r.name} wags so hard ${heShe(r)} nearly falls over. ♥`);
-    q.anim.play('interact', 0.6); this.voice(r.look.kind, p.pos, 0.6, true);
+    q.anim.play('interact', 0.6); this.voice(r.look.kind, p.pos, 0.6, true); if (g.petLife) g.petLife.jealous(q, p);
   }
   treat(p, q, item) {
     const g = this.game, r = p.rec;

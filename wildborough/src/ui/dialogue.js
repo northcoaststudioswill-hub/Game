@@ -9,6 +9,7 @@ import { SCENES, SCENES2 } from '../data/scenes.js';
 import { fmt } from './glyphs.js';
 import { fmtMoney, pick, nWord } from '../core/util.js';
 import { firstName } from '../core/names.js';
+import { ANY, ANIMALS } from '../data/more.js';
 import { MORE_LINES } from '../data/lines.js';
 import { seasonOf } from '../sim/seasons.js';
 
@@ -93,7 +94,7 @@ export class Dialogue {
   }
   /** A line that fits right now: the hour, the weather, the season, or how close you are. */
   moment(n, p) {
-    const g = this.game, M = MORE_LINES[n.id]; if (!M) return null;
+    const g = this.game, M = MORE_LINES[n.id] || {}, fresh = (this.used || (this.used = {}))[n.id] || (this.used[n.id] = []);
     const h = g.state.hour, pool = [];
     if (h < 11 && M.morning) pool.push(...M.morning);
     if (h >= 18 && M.evening) pool.push(...M.evening);
@@ -101,7 +102,13 @@ export class Dialogue {
     if (snow && M.snow) pool.push(...M.snow, ...M.snow); else if (W && W.raining() && M.rain) pool.push(...M.rain, ...M.rain);
     const sk = ['spring', 'summer', 'autumn', 'winter'][seasonOf(g.state.day)]; if (M[sk]) pool.push(...M[sk]);
     const f = g.friends ? g.friends.f(n.id, p.slot) : (g.npcs.rec(n.id).friendship[p.slot] || 0); if (f >= 6 && M.friend) pool.push(...M.friend);
-    return pool.length ? pick(Math.random, pool) : null;
+    if (ANY[n.id]) pool.push(...ANY[n.id]); const an = this.animals(n); if (an && Math.random() < 0.4) pool.push(an, an);
+    // whatever they said the last few times waits its turn
+    const left = pool.filter((l) => !fresh.includes(l)), line = left.length ? pick(Math.random, left) : pool.length ? pick(Math.random, pool) : null; if (line) { fresh.push(line); if (fresh.length > 8) fresh.shift(); } return line;
+  }
+  /** Something about the animals: a neighbour's pet that's out and about, or the herds. */
+  animals(n) {
+    const g = this.game; if (!g.npcPets) return null; const L = g.npcPets.list.filter((q) => q.owner !== n.id && q.view.root.visible); if (L.length && Math.random() < 0.65) { const q = pick(Math.random, L); return pick(Math.random, ANIMALS.pet).replace(/\{pet\}/g, q.name).replace(/\{owner\}/g, firstName(q.owner)); } return pick(Math.random, ANIMALS.wild);
   }
   recall(n, m, p) {
     const ago = this.game.state.day - m.day, when = ago >= 56 ? 'ages ago' : ago >= 28 ? 'last year' : ago >= 14 ? 'a couple of weeks back' : 'last week';
@@ -173,8 +180,9 @@ export class Dialogue {
       pool.push(b < -25 ? `${nm}? Don't get me started.` : was < -25 ? `${nm} and I are getting on, believe it or not. Took us long enough.` : b >= 50 ? `${nm}? My ${how}. I'd be lost without them.` : `${nm}? My ${how}. Say hello for me.`); } }
     if (g.bonds) { const w = g.bonds.worst(n.id); if (w && g.npcs.byId[w] && !rel.some(([x]) => x === w)) pool.push(`I don't know what it is about ${g.npcs.byId[w].def.name.replace(/"[^"]*" /, '').replace(/^(Mayor|Professor) /, '').split(' ')[0]}. We just rub each other up the wrong way.`); }
     if (n.def.interests.includes('wildlife') && st.wildlife.residents.length) pool.push(`How are the creatures at your sanctuary? ${nWord(st.wildlife.residents.length, 'resident')} now, I hear.`);
-    if (g.weather) { const wr = g.weather.remark(); if (wr.length) pool.push(...wr, ...wr); }
-    p.dialog.text = pick(Math.random, pool.filter((x) => x !== p.dialog.text));
+    { const m = this.moment(n, p); if (m && Math.random() < 0.6) { p.dialog.text = m; pool.length = 0; } } // often something new, not the stock lines
+    if (pool.length && g.weather) { const wr = g.weather.remark(); if (wr.length) pool.push(...wr, ...wr); }
+    if (pool.length) p.dialog.text = pick(Math.random, pool.filter((x) => x !== p.dialog.text));
     p.dialog.sub = n.def.role + this.hearts(rec.friendship[p.slot]);
     n.talkLine = 2; n.anim.play('gesture', 1.5);
   }

@@ -239,3 +239,9 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 
 - `memoryaudit.mjs 56`: weeks of ordinary life; prints how many conversations open with something shared, how old it is, how often lines repeat, and how many squabbles come and go.
 - `t54.mjs`: memories, promises, squabbles, hugs, walks and being asked along.
+
+## Round 54: animals and conversation
+
+- `petaudit.mjs pets`: a few days on the plaza; what each resident's pet spends its time on, who plays with whom, thefts.
+- `petaudit.mjs herds`: what each herd is doing at five hours of the day, and where they stand in rain.
+- `t55.mjs`: pets, thieves, jealousy, the ball, herds, trust and lines.

@@ -221,7 +221,7 @@ export function createWorld(scene) {
       if (PADS.some(([px, pz, pr]) => dist(x, z, px, pz) < pr) && k !== 'palm') { if (r() < 0.85) continue; }
       const v = Math.floor(r() * 3);
       add('tree_' + k + v, () => createTree({ kind: k, seed: 40 + v * 7 + k.length }), x, z, 0.8 + r() * 0.5, r() * 6.28);
-      col.add({ type: 'circle', x, z, r: 0.45, y0: h - 1, y1: h + 6, noCam: true });
+      col.add({ type: 'circle', x, z, r: 0.45, y0: h - 1, y1: h + 6, noCam: true, tree: k });
     } else if (roll < density * 0.45 + 0.08) {
       const v = Math.floor(r() * 3);
       add('shrub' + v, () => createShrub({ seed: 5 + v, flowers: v === 1 ? 'coral' : v === 2 ? 'butter' : null }), x, z, 0.7 + r() * 0.6, r() * 6.28);

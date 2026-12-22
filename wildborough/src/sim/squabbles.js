@@ -5,6 +5,7 @@
 //    One squabble at a time, and nobody's real friendship is harmed: usually the opposite.
 import { NPC_BY_ID } from '../data/npcs.js';
 import { firstName } from '../core/names.js';
+import { QUARRELS } from '../data/more.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)], first = firstName, hyp = Math.hypot;
 // over: what it's about; sides: what each of them says (in either order); say: [your line, does it work, what they answer]
@@ -26,6 +27,7 @@ const OVER = [
   { id: 'hedge', over: 'a hedge', sides: ['I trimmed the hedge into a swan. {o} asked me why I\'d done a boot.', 'I said it was a LOVELY boot! I paid it a compliment! How was I to know it was a bird?'],
     say: [['It looks more like a swan from here.', 1, 'It does, doesn\'t it? From here. You have to stand here. I\'ll tell {o} where to stand.'], ['Add a second boot.', 1, 'A pair of boots! Then it\'s ON PURPOSE. That\'s genius. That\'s topiary, that is.'], ['Oh, I thought it was a kettle.', 0, 'A KETTLE.']] },
 ];
+OVER.push(...QUARRELS);
 const HUFF = ['Hmph.', 'Some people.', 'I didn\'t see them. I\'m not looking.', 'Tell them I\'m not here.', 'Lovely day. For SOME of us.'];
 
 export class Squabbles {

@@ -32,7 +32,7 @@ function leg(parent, p, upper, lower, r, mat, footMat, toes) {
   part(knee, torus(r * 0.93, r * 0.17, 6, 16), M('brass'), { r: [Math.PI / 2, 0, 0], cast: false }); // brass at the joint, like everyone in the valley
   part(knee, sphere(r * 1.15, 14, 10), footMat, { p: [0, -lower - r * 0.4, r * 0.3], s: [1, 0.6, 1.3] });
   if (toes) for (const t of [-1, 0, 1]) part(knee, sphere(r * 0.3, 8, 6), M('porcelain', toes), { p: [t * r * 0.62, -lower - r * 0.62, r * (1.52 - Math.abs(t) * 0.24)], s: [1, 0.8, 1.2], cast: false });
-  return { hip, knee };
+  return { hip, knee, len: upper + lower };
 }
 
 // the glasshorn's barrel, tail to chest, as one smooth turned shape
@@ -219,6 +219,7 @@ export function createCreature(cfg) {
     st.t += dt; const t = st.t;
     const v = ctx.speed || 0, state = ctx.state || (v > 0.1 ? 'walk' : 'idle');
     if (P.gait === 'quad' || P.gait === 'hop' || P.gait === 'insect') {
+      const lie = st.lie = damp(st.lie || 0, state === 'sleep' ? 1 : 0, 3.2, dt), dn = lie < 0.002 ? 0 : lie * lie * (3 - 2 * lie); // down onto folded legs, and up again
       st.phase += dt * (v > 0.05 ? P.stepRate * (0.6 + v * 0.35) : 0);
       const amp = clamp(v * 0.5, 0, 1) * P.legAmp;
       P.legs.forEach((l, i) => {
@@ -226,16 +227,17 @@ export function createCreature(cfg) {
         const s = Math.sin(st.phase * TAU * 0.5 + off);
         l.hip.rotation.x = s * amp; if (l.knee !== l.hip) l.knee.rotation.x = Math.max(0, -Math.cos(st.phase * TAU * 0.5 + off)) * amp * 0.9;
       });
+      if (dn && P.gait !== 'insect') P.legs.forEach((l) => { l.hip.rotation.x += (-1.35 - l.hip.rotation.x) * dn; if (l.knee !== l.hip) l.knee.rotation.x += (2.5 - l.knee.rotation.x) * dn; });
       let bob = Math.abs(Math.sin(st.phase * TAU * 0.5)) * 0.03 * (P.gait === 'hop' ? 4 : 1) * clamp(v, 0, 1);
       if (state === 'idle' || state === 'sleep') bob = Math.sin(t * 1.5) * 0.008;
-      P.body.position.y = P.bodyY + bob - (state === 'sleep' ? P.bodyY * 0.35 : 0) - (state === 'eat' ? 0.02 : 0);
+      P.body.position.y = P.bodyY + bob - dn * (P.gait === 'insect' ? P.bodyY * 0.35 : ((P.legs[0] && P.legs[0].len) || P.bodyY * 0.4) * 0.8) - (state === 'eat' ? 0.02 : 0);
       P.body.rotation.z = Math.sin(st.phase * TAU * 0.5) * 0.03 * clamp(v, 0, 1);
       P.body.rotation.x = state === 'dig' ? 0.35 + Math.sin(t * 18) * 0.06 : state === 'happy' ? -0.15 : 0;
       if (P.head) {
         const look = ctx.look || 0;
         P.head.rotation.y = damp(P.head.rotation.y, look + Math.sin(t * 0.7) * 0.15, 4, dt);
         if (P.neck) {
-          P.neck.rotation.x = (state === 'eat' ? 1.35 : 0.3) + Math.sin(t * 0.9) * 0.04 + (ctx.alert ? -0.25 : 0);
+          P.neck.rotation.x = (state === 'eat' ? 1.35 : 0.3 + dn * 0.45) + Math.sin(t * 0.9) * 0.04 + (ctx.alert ? -0.25 : 0);
           P.head.rotation.x = (state === 'eat' ? 0.25 + Math.sin(t * 6) * 0.08 : state === 'sleep' ? 0.3 : -0.25 + Math.sin(t * 1.1) * 0.05);
         } else P.head.rotation.x = state === 'eat' ? 0.5 + Math.sin(t * 6) * 0.08 : state === 'sleep' ? 0.3 : Math.sin(t * 1.1) * 0.05;
       }

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { dist, dampAngle } from '../core/util.js';
 import { firstName } from '../core/names.js';
+import { ANIMALS } from '../data/more.js';
 import { seated, settled } from './npcs.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -33,6 +34,7 @@ function topics(g) {
   // fine-weather talk only when it is fine, and daytime (nobody says 'lovely day' in a downpour or at midnight)
   if (!(wx.rain > 0.3) && h >= 7 && h < 19) T.push([['🌤️', '☀️'], () => pick(['Lovely day for it.', h < 12 ? 'Not a cloud over the ridge this morning.' : 'Not a cloud over the ridge all day.', 'Warm enough for the pier, I reckon.'])]);
   if (wx.rain > 0.3) T.push([['🌧️', '☂️'], () => pick(['Proper soaker, this.', 'The Mossbacks love it, at least.', 'My roses needed this.'])]);
+  if (g.npcPets) { const L = g.npcPets.list.filter((q) => q.view.root.visible), q = L.length ? pick(L) : null; if (q) T.push([['🐾', '😂', '🐕'], () => pick(ANIMALS.pet).replace(/\{pet\}/g, q.name).replace(/\{owner\}/g, firstName(q.owner))]); T.push([['🌿', '🦌', '💧'], () => pick(ANIMALS.wild)]); }
   if (h < 10) T.push([['🌅', '🥱'], () => pick(['Too early to be this awake.', 'Morning! Off to the market?'])]);
   if (h >= 14 && h < 20 && g.evenings && g.evenings.tonight() && !(wx.rain > 0.3)) T.push([['🔥', '🌙'], () => pick(['Bonfire on the beach tonight, I heard.', 'Coming down to the beach after supper?', 'Someone said there\'s a fire on the sand tonight.'])]);
   if (h > 18) T.push([['🌙', '🏮'], () => pick(['Lanterns are lit at the inn.', 'Mind the fireflies on the way home.', 'Late one tonight.'])]);

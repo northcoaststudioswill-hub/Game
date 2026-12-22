@@ -1072,3 +1072,18 @@ event is part of the day (`src/sim/gatherings.js`), with parts to play and visit
   they turn up. It's on the map tab, and nobody minds if you can't.
 * Tests: `t54.mjs`, `memoryaudit.mjs`.
 
+## Round 54: animals and conversation (Dec 2026)
+
+* **Residents' pets have days of their own** (`src/sim/petlife.js`). When their person isn't going far they visit friends, play chase, nap, beg
+  outside the café and creep up on pigeons. They used to do nothing but trail their owner or sit on the step. Who gets on with whom is
+  remembered and changes. Once a day one may pinch something: chase it down, or corner it between you.
+* **Your pets** join in the chases and make friends. They're jealous if you fuss over another animal, and a bored dog brings you the ball.
+* **Herds have a day** (`src/sim/herds.js`): drink at dawn, graze, lie up at noon with one keeping watch, drink again, and the little one tears
+  about before supper. They shelter under trees in rain. Little ones grow through the year, with new ones each spring.
+* **Trust** is per herd and per person. Be near and be calm over a few days and they let you closer; charge at them and you lose some.
+  Two of you sitting quietly counts for more. It's on the map tab.
+* **Three pools**, in the meadow, the forest and the high meadow, where there was no water at all.
+* **More to say** (`src/data/more.js`): six more everyday lines per resident, 69 more ways to bring up memories, six more squabbles, and
+  gossip about the animals. Nobody repeats any of their last eight lines while they've something else to say.
+* Tests: `t55.mjs`, `petaudit.mjs`.
+
