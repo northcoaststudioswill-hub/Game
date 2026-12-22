@@ -11,7 +11,11 @@
   const FACE = { mind: 'caelum', garrick: 'bram', wren: 'wren_m', nessa: 'nessa', lissa: 'lissa', corvin: 'corvin', rowan: 'rowan', caelum: 'caelum' };
   let pending = null, typing = null, choosing = null, pageDone = null, howDone = null;
 
-  U.blocking = () => !!(pending || choosing || pageDone || howDone || !$('title').hidden);
+  U.blocking = () => !!(pending || typing || choosing || pageDone || howDone || !$('title').hidden);   // (while the words are still being written too: A, E or a click finishes them)
+  // a passing remark, said while she is still in the middle of something (a fight, a run): it never takes her hands. The
+  // talk button puts it away, everything else goes on working, and left alone it goes by itself
+  const remark = () => !!(pending || typing) && !choosing && !pageDone && !howDone && $('title').hidden && !(S.story && S.story.busy) && S.cam.mode === 'follow' && !!S.actors.player && S.actors.player.control;
+  U.remark = remark;
   U.navActive = () => $('menu').classList.contains('show') || !$('title').hidden || !!choosing || !!howDone || !!U.padHook;   // (padHook: a scene that wants the pad's directions and A, like the mural)   // the pad and the arrows navigate, rather than play
   U.tap = function () {
     if (!$('title').hidden) return;
@@ -72,15 +76,15 @@
   const PICK = { interact: 1, attack: 1, dodge: 1 }, MOVE = { up: -1, left: -1, down: 1, right: 1 };
   U.key = function (act) {
     if (act === 'dev') { if ($('menu').classList.contains('show') && S.menu.tab === 'dev') U.menu(false); else if ($('title').hidden && S.dev) S.dev.open(); return true; }   // the controller's View button, with developer options on
-    if (act === 'pause') { if (howDone) { U.howtoClose(); return true; } if ($('title').hidden) U.menu(!$('menu').classList.contains('show')); return true; }
+    if (act === 'pause') { if (howDone) { U.howtoClose(); return true; } if (!$('title').hidden) { if (S.input.device === 'pad' && $('chapters').hidden) $($('continue').hidden ? 'start' : 'continue').click(); return true; }   /* the START button starts, or goes on from where she left off */ if ($('title').hidden) U.menu(!$('menu').classList.contains('show')); return true; }
     if ($('menu').classList.contains('show')) { if (S.menu && S.menu.key) S.menu.key(act); return true; }
     if (U.padHook && U.padHook(act)) return true;
     if (howDone) { if (PICK[act] || act === 'back' || act === 'any') U.howtoClose(); else if (act === 'tabL' || act === 'tabR' || MOVE[act]) howtoTab(MOVE[act] || (act === 'tabL' ? -1 : 1)); return true; }
     if (!$('title').hidden) { titleKey(act); return true; }
-    if (!U.blocking()) return false;
+    if (!U.blocking() || (remark() && act !== 'interact')) return false;
     if (choosing) {
       if (MOVE[act]) { choosing.sel = (choosing.sel + MOVE[act] + choosing.btns.length) % choosing.btns.length; choosing.btns.forEach((b, i) => b.classList.toggle('sel', i === choosing.sel)); S.audio.sfx('talk'); }
-      else if (PICK[act]) { const b = choosing.btns[choosing.sel]; if (b) b.click(); }
+      else if (PICK[act] && performance.now() - choosing.at > 350) { /* (never by the press that was hurrying the last line along) */ const b = choosing.btns[choosing.sel]; if (b) b.click(); }
       return true;
     }
     if (PICK[act] || act === 'any' || act === 'back') U.tap();
@@ -90,7 +94,7 @@
   // the portrait is live when the speaker is here to be seen: a small render of their own face, refreshed while they talk
   let liveFig = null;
   setInterval(() => { if (!liveFig || !$('dialog').classList.contains('show') || !S.gfx.bust) return; try { S.gfx.bust(liveFig, $('d-face')); } catch (e) { liveFig = null; } }, 110);
-  const CAST = { herald: 'guard', baker: 'folk5', keeper: 'folk1' };   // who plays those who speak from out of sight
+  const CAST = { mind: 'caelum', herald: 'guard', baker: 'folk5', keeper: 'folk1' };   // who plays those who speak from out of sight
   function portrait(who, expr) {
     const c = $('d-face'); if (c.width !== 168) { c.width = c.height = 168; }
     const sp = who === 'wren' ? S.actors.player : S.actors.npcs.find(n => n.id === who);
@@ -99,12 +103,9 @@
     const id = FACE[who];
     const bg = (gg, N) => { const gr = gg.createRadialGradient(N * 0.5, N * 0.4, 2, N * 0.5, N * 0.5, N * 0.7); gr.addColorStop(0, who === 'rowan' ? '#5a4a2a' : '#2e2858'); gr.addColorStop(1, '#100c20'); gg.fillStyle = gr; gg.fillRect(0, 0, N, N); };
     if (who === 'vael') { g.fillStyle = '#06040e'; g.fillRect(0, 0, 84, 84); const gr = g.createRadialGradient(42, 42, 14, 42, 42, 34); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.45, 'rgba(240,232,255,1)'); gr.addColorStop(1, 'rgba(138,106,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 84, 84); g.fillStyle = '#000'; g.beginPath(); g.arc(42, 42, 19, 0, 6.3); g.fill(); return; }   // the Eclipse: a black disc ringed in white fire
-    // one is taken in the studio, of them if they have been met, or of whoever they are cast as: everyone the same way, so
-    // nobody turns back into a drawing when they are out of sight, or on a machine that cannot draw them twice
-    const one = who === 'mind' ? 'caelum' : who, n = one === 'wren' ? S.actors.player : S.actors.npcs.find(q => q.id === one), L = n && n.fig && n.fig.L, cast = CAST[one] || one;
-    if (L || S.rig.LOOKS[cast]) { try { if (S.gfx.headshot(one, L || S.rig.LOOKS[cast], expr, c)) return; } catch (e) { console.warn('portrait:', e); } g.setTransform(2, 0, 0, 2, 0, 0); }
-    if (id && S.faces && S.faces.has(id)) { const p = S.faces.draw(id, null, bg); g.drawImage(p, 0, 0, 84, 84); }
-    else {
+    {   // one is taken in the studio, of them as they look now if they have been met, or of whoever they are cast as: the same face she sees when they stand before her
+      const n = sp || S.actors.npcs.find(q => q.id === (CAST[who] || who)), L = n && n.fig && n.fig.L, cast = CAST[who] || who; if (L || S.rig.LOOKS[cast]) { try { if (S.gfx.headshot(who, L || S.rig.LOOKS[cast], expr, c)) return; } catch (e) { console.warn('portrait:', e); } g.setTransform(2, 0, 0, 2, 0, 0); }
+      if (id && S.faces && S.faces.has(id)) { const p = S.faces.draw(id, null, bg); g.drawImage(p, 0, 0, 84, 84); return; }   // (the drawn ones, if the studio cannot)
       bg(g, 84); g.fillStyle = '#1a1630'; g.beginPath(); g.ellipse(42, 90, 36, 28, 0, 0, 6.3); g.fill(); g.beginPath(); g.moveTo(42, 12); g.bezierCurveTo(70, 18, 66, 56, 62, 74); g.lineTo(22, 74); g.bezierCurveTo(18, 56, 14, 18, 42, 12); g.fill(); g.fillStyle = '#08060f'; g.beginPath(); g.ellipse(42, 46, 14, 20, 0, 0, 6.3); g.fill(); }   // no one she has ever seen: a hood, and the dark in it
   }
   // a line of dialogue: typed out, then a tap to go on
@@ -138,7 +139,7 @@
       let i = 0; const step = () => { if (!typing) return; i += per; el.textContent = text.slice(0, i); if (i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) typing.done(); };
       const iv = setInterval(step, 22);
       typing = { done: () => { clearInterval(iv); el.textContent = text; typing = null; if (speaker) { if (speaker === S.actors.player) speaker.speaking = false; else speaker.talking = false; } pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30);
-        else if (S.settings.autoAdvance) { const mine = res; setTimeout(() => { if (pending === mine) U.tap(); }, 1400 + text.length * 38); } } };   // auto-advance, if chosen
+        else if (S.settings.autoAdvance || remark()) { const mine = res, go = () => { if (S.paused) return setTimeout(go, 300); if (pending === mine && (S.settings.autoAdvance || remark())) U.tap(); }; setTimeout(go, 1400 + text.length * 38); } } };   // auto-advance, if chosen; and a passing remark always
       if (S.test && S.test.auto) setTimeout(() => typing && typing.done(), 40);
     });
   };
@@ -149,7 +150,7 @@
     const box = $('choices'); box.innerHTML = '';
     return new Promise(res => {
       const btns = opts.map((o, i) => { const b = document.createElement('button'); b.className = 'choice' + (i ? '' : ' sel'); b.textContent = o; b.onclick = e => { if (e) e.stopPropagation(); choosing = null; box.innerHTML = ''; d.classList.remove('show'); S.audio.sfx('ui'); res(i); }; box.appendChild(b); return b; });
-      choosing = { btns, sel: 0 };
+      choosing = { btns, sel: 0, at: performance.now() };
       if (S.test && S.test.auto) setTimeout(() => btns[S.test.choice || 0].click(), 30);
     });
   };
@@ -230,7 +231,7 @@
     // (the pause menu's buttons are handled in src/menu.js)
     // hold to skip: keep a finger on the words (or the talk key down) and the lines run past
     let holdT = 0; $('dialog').addEventListener('pointerdown', () => { U.holding = true; holdT = performance.now(); }); window.addEventListener('pointerup', () => { U.holding = false; });
-    setInterval(() => { if (!S.settings.holdSkip || !$('dialog').classList.contains('show') || choosing) return; const held = (U.holding && performance.now() - holdT > 450) || (S.input.held && S.input.held.interact); if (held) U.tap(); }, 140);
+    setInterval(() => { if (!S.settings.holdSkip || !$('dialog').classList.contains('show') || choosing) return; const I = S.input, held = (U.holding && performance.now() - holdT > 450) || (I.held && I.held.interact) || (I.talkT && performance.now() - I.talkT > 550); if (held && !S.paused) U.tap(); }, 140);
     // tapping the words themselves goes on, as well as tapping the picture
     $('dialog').addEventListener('pointerdown', e => { if (choosing || e.target.closest('.choice')) return; e.preventDefault(); U.tap(); });
     $('page').addEventListener('pointerdown', e => { e.preventDefault(); U.tap(); });

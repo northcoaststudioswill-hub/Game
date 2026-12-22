@@ -163,8 +163,8 @@
       S.fx.burst(v3(p.pos.x - Math.sin(p.yaw) * 0.2, p.pos.y + 0.08, p.pos.z - Math.cos(p.yaw) * 0.2), ['#ffffff', '#e8ecff'], 1, 1.2, 0.16, { up: 1.2, life: 0.45, grav: 4, drag: 2 });
     if (S.world.blocked(p.pos.x, p.pos.z) && !S.world.blocked(ox, oz)) {   // the ice is too thin to bear her; or there is nothing there at all
       p.pos.x = ox; p.pos.z = oz; p.vx *= -0.3; p.vz *= -0.3; if (!S.world.inUmbra(p.pos.z) && !S.world.inStar(p.pos.x) && p.pos.x < 2700 && (!p.iceT || p.t - p.iceT > 1.2)) { p.iceT = p.t; S.audio.sfx('crack'); S.story.event('thinIce'); } }
-    if (p.climb) climbFall(p, dt); else if (mark) mark.visible = false;
-    else { const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt); }
+    if (p.climb) climbFall(p, dt);
+    else { if (mark) mark.visible = false; const gh = S.world.height(p.pos.x, p.pos.z); p.pos.y = S.damp(p.pos.y, S.world.onBridge(p.pos.x, p.pos.z) ? Math.max(gh, S.world.bridgeY(p.pos.x)) : gh, 20, dt); }
     // ---- her figure
     const f = p.fig; f.group.position.copy(p.pos); f.group.rotation.y = p.yaw;
     p.breathT = (p.breathT || 0) - dt;   // her breath, in the cold Below

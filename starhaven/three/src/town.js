@@ -45,8 +45,9 @@
   // o: { glow: [colours], ink, cast, seed }. Gives back { windows, lit(on) }.
   T.houses = function (list, o) {
     o = o || {}; const by = {}, out = { meshes: [], windows: null }, gl = [], cols = o.glow || ['#ffd27a', '#ffc060', '#ffe0a0', '#ffb870']; let n = (o.seed || 0) * 53;
+    const low = S.gfx.tier < 2; if (low) list = list.filter((h, i) => !h.far || i % 2);   // a small machine: half of what is far off, and no outlines on any of it
     for (const h of list) { const b = h.k + (h.far ? '|far' : ''); (by[b] = by[b] || []).push(h); kind(h.k); const s = h.s || 1, sn = Math.sin(h.ry || 0), cs = Math.cos(h.ry || 0); for (const w of slots[h.k]) if (rnd(n++) < (h.lit == null ? 0.45 : h.lit)) gl.push({ x: h.x + (w[0] * cs + w[2] * sn) * s, y: h.y + w[1] * s, z: h.z + (-w[0] * sn + w[2] * cs) * s, ry: (h.ry || 0) + w[3], sx: w[4] * s, sy: w[5] * s, c: cols[Math.floor(rnd(n + 7) * cols.length)] }); }
-    for (const k in by) out.meshes.push(S.decor.inst(shapes[k.split('|')[0]], '#ffffff', by[k], { mat: S.gfx.texMat('#ffffff', /burnt|tower/.test(k) ? 'stone' : 'plaster', 1, 1, { vc: true }), ink: !/far/.test(k), inkW: o.ink || 0.9, cast: !!o.cast }));
+    for (const k in by) out.meshes.push(S.decor.inst(shapes[k.split('|')[0]], '#ffffff', by[k], { mat: S.gfx.texMat('#ffffff', /burnt|tower/.test(k) ? 'stone' : 'plaster', 1, 1, { vc: true }), ink: !low && !/far/.test(k), inkW: o.ink || 0.9, cast: !!o.cast }));
     if (gl.length) out.windows = S.decor.inst(new THREE.PlaneGeometry(1, 1), '#ffffff', gl, { mat: new THREE.MeshBasicMaterial({ color: '#ffffff' }), ink: false, cast: false });
     out.lit = on => { if (out.windows) out.windows.visible = on; return out; }; return out;
   };

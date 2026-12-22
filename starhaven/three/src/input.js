@@ -10,7 +10,8 @@
   const press = {}, keys = {}, stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, drag = { id: null, x: 0, y: 0, moved: 0, t: 0, mouse: false };
   let lookX = 0, lookY = 0, padPrev = []; const stickNav = { dir: null, next: 0 };
   const now = () => performance.now() / 1000;
-  I.press = n => { press[n] = now(); };
+  let hush = 0; I.hush = s => { hush = now() + s; };   // a talk has just ended: the press that was hurrying it along does not start it over
+  I.press = n => { if (n === 'interact' && now() < hush) return; press[n] = now(); };
   I.take = n => { if (press[n] !== undefined && now() - press[n] <= 0.25) { delete press[n]; return true; } return false; };
   I.reset = () => { for (const k in press) delete press[k]; lookX = lookY = 0; };
   const KEY = { Digit1: 'paint1', Digit2: 'paint2', Digit3: 'paint3', KeyJ: 'attack', KeyK: 'dodge', Space: 'dodge', KeyB: 'bow', KeyE: 'interact', KeyF: 'interact', Enter: 'interact', Tab: 'lock', KeyR: 'lock', KeyQ: 'paint', Escape: 'pause' };
@@ -23,6 +24,7 @@
   window.addEventListener('gamepadconnected', () => { if (S.ui && S.ui.toast && document.getElementById('title').hidden) S.ui.toast('Controller connected'); });
   I.init = function () {
     const stage = document.getElementById('stage'), el = document.getElementById('stick'), nub = el.firstElementChild;
+    window.addEventListener('keydown', e => { if (e.isTrusted && S.ui.navActive()) setTimeout(() => { if (!S.ui.navActive()) I.takeBack(); }, 30); }, true);
     window.addEventListener('keydown', e => {
       if (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;   // typing a note in the feedback box
       if (e.repeat && !(S.ui.navActive && S.ui.navActive() && /^Arrow/.test(e.code))) return; keys[e.code] = true; S.audio.unlock(); I.use('keys');
@@ -30,7 +32,7 @@
       if (HOLD[e.code]) I.held[HOLD[e.code]] = true;
       if (/^paint\d$/.test(KEY[e.code] || '')) { const i = +KEY[e.code].slice(5) - 1; if (S.paint && S.paint.list[i]) { S.paint.i = i; S.paint.show(); S.audio.sfx('ui'); } return; }   // 1, 2, 3: choose a paint
       if (e.code === 'Escape' && I.noteEsc) I.noteEsc();
-      if (KEY[e.code]) { e.preventDefault(); if (S.ui.key(KEY[e.code])) return; I.press(KEY[e.code]); } else S.ui.key('any');
+      if (KEY[e.code]) { e.preventDefault(); if (S.ui.key(KEY[e.code])) return; I.press(KEY[e.code]); } else if (!/^(Key[WASD]|Arrow|Shift|Control|Alt|Meta)/.test(e.code)) S.ui.key('any');   /* any key goes on, but not the ones her fingers rest on */
       if (e.code.indexOf('Arrow') === 0) e.preventDefault();
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; if (HOLD[e.code]) I.held[HOLD[e.code]] = false; });
@@ -74,13 +76,19 @@
     // ---- desktop mouse look: the pointer is captured while she plays and freed for menus and choices
     const lockOn = () => document.pointerLockElement === stage;
     const canLock = () => S.settings.mouseLock !== false && !I.noLock && !I.touch && !!stage.requestPointerLock && !S.ui.blocking() && document.getElementById('title').hidden && !(S.test && S.test.fast);
-    let want = false, freeing = false, escT = 0;
+    let want = false, freeing = false, escT = 0, lockedAt = 0;
+    // back from a choice or the menu, picked by the mouse or the keys: the mouse is hers again without another click
+    const takeBack = () => { if (!I.toldLock || lockOn() || S.paused || I.device !== 'keys' || !canLock()) return; try { const r = stage.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
+    document.addEventListener('click', e => { if (e.isTrusted && e.detail && e.target.closest && e.target.closest('#menu, #choices')) setTimeout(takeBack, 30); }, true);
+    I.takeBack = takeBack;
     function mouseBtn(b, down) {
-      if (b === 0) { I.held.attack = I.mAtk = down; if (down) { I.use('keys'); if (S.ui.blocking()) S.ui.tap(); else if (!S.ui.key('attack')) I.press('attack'); } }
-      else if (b === 2) { I.held.bow = I.mBow = down; if (down && !S.ui.blocking()) I.press('bow'); }
+      if (b === 0) { I.held.attack = I.mAtk = down; if (down) { I.use('keys'); if (S.ui.blocking() && !S.ui.remark()) S.ui.tap(); else if (!S.ui.key('attack')) I.press('attack'); } }
+      else if (b === 2) { I.held.bow = I.mBow = down; if (down && (!S.ui.blocking() || S.ui.remark())) I.press('bow'); }
     }
-    document.addEventListener('mousemove', e => { if (!lockOn()) return; const k = 0.0026; lookX += (e.movementX || 0) * k; lookY += (e.movementY || 0) * k * 0.8; });
+    document.addEventListener('mousemove', e => { if (!lockOn() || !lockedAt || performance.now() - lockedAt < 80) return;   /* (as it is captured the browser reports one great leap, to where the mouse was: that is not a look) */ const k = 0.0026; lookX += (e.movementX || 0) * k; lookY += (e.movementY || 0) * k * 0.8; });
     document.addEventListener('pointerlockchange', () => {
+      if (S.hud && S.hud.deviceChanged) S.hud.deviceChanged();   // the look hint says to click first, until she has
+      lockedAt = lockOn() ? performance.now() : 0;
       if (lockOn()) { want = false; document.body.classList.add('mlock'); if (!I.toldLock) { I.toldLock = true; S.ui.toast('The mouse turns the camera. Left click strikes, hold right to aim the bow. Esc frees the mouse.'); } return; }
       document.body.classList.remove('mlock'); I.held.attack = I.held.bow = I.mAtk = I.mBow = false;
       if (freeing) { freeing = false; return; }
@@ -104,7 +112,7 @@
     let lx = lookX * S.settings.sens, ly = lookY * S.settings.sens * (S.settings.invert ? -1 : 1); lookX = lookY = 0;   // camera sensitivity, and invert look
     if (keys.ArrowLeft) lx -= 2.4 * rdt; if (keys.ArrowRight) lx += 2.4 * rdt; if (keys.ArrowUp) ly -= 1.4 * rdt; if (keys.ArrowDown) ly += 1.4 * rdt;
     if (I.freeMouse && S.ui.navActive && S.ui.navActive()) I.freeMouse();
-    { const cue = I.toldLock && !document.pointerLockElement && I.device === 'keys' && !I.touch && !I.noLock && S.settings.mouseLock !== false
+    { const cue = !!I.toldLock && !document.pointerLockElement && I.device === 'keys' && !I.touch && !I.noLock && S.settings.mouseLock !== false
         && document.getElementById('title').hidden && !S.ui.blocking() && !S.paused;   // the mouse was freed (a menu, a choice): say how to take it back
       if (cue !== !!I.cueOn) { I.cueOn = cue; document.body.classList.toggle('mcue', cue); } }   // a menu, a choice or the title: the cursor comes back
     // the controller: an Xbox pad reports the standard layout. Some other device (a headset, a wheel, a virtual pad)
@@ -121,10 +129,12 @@
       I.held.attack = !nav && (!!(gp.buttons[2] && gp.buttons[2].pressed) || !!(gp.buttons[7] && gp.buttons[7].pressed) || !!keys.KeyJ || !!I.mAtk);   // held: the charged cut
       gp.buttons.forEach((b, i) => { const a = nav ? navMap[i] : map[i]; if (b.pressed && !padPrev[i]) { I.use('pad'); if (a) { S.audio.unlock(); if (!S.ui.key(a) && !nav) { if (!/^(up|down|left|right)$/.test(a)) I.press(a); else if (a === 'up') S.ui.tipAgain(); else if ((a === 'left' || a === 'right') && !(S.paint && S.paint.cycle(a === 'left' ? -1 : 1)) && S.cam.lock) S.cam.switchLock(a === 'left' ? -1 : 1); } } }   /* in play the d-pad: up repeats the last tip, left and right move the lock */ padPrev[i] = b.pressed; });
       { const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0; if (Math.abs(ax) > 0.5 || Math.abs(ay) > 0.5 || Math.abs(gp.axes[2] || 0) > 0.5 || Math.abs(gp.axes[3] || 0) > 0.5) I.use('pad');
+        if (S.paused && Math.abs(gp.axes[3] || 0) > 0.2) { const cd = document.querySelector('#menu.show .card'); if (cd) cd.scrollTop += gp.axes[3] * 900 * rdt; }   // the right stick scrolls a long page
         if (nav) { const dir = Math.abs(ay) > 0.55 ? (ay < 0 ? 'up' : 'down') : Math.abs(ax) > 0.55 ? (ax < 0 ? 'left' : 'right') : null, t = now();   // the stick as a d-pad, with repeat
           if (dir && (dir !== stickNav.dir || t > stickNav.next)) { S.ui.key(dir); stickNav.next = t + (dir === stickNav.dir ? 0.16 : 0.38); } stickNav.dir = dir; } }
       break;
     }
+    { const p0 = pads[0], talk = !!(keys.KeyE || keys.KeyF || keys.Enter || (p0 && p0.buttons[0] && p0.buttons[0].pressed)); I.talkT = talk ? I.talkT || performance.now() : 0; }   // how long the talk button has been held: held down, the lines run past
     if (I.script) { mx = I.script.x; my = I.script.y; }
     const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
     I.move.x = m < 0.02 ? 0 : mx; I.move.y = m < 0.02 ? 0 : my; I.look.x = lx; I.look.y = ly;

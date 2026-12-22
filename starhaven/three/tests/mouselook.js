@@ -10,11 +10,15 @@ const { chromium } = require('playwright'); const path = require('path');
   await ev(() => { SH.startAt('jumpHub'); }); await page.waitForTimeout(1500);
   { const t0 = Date.now(); while (Date.now() - t0 < 90000) { if (await ev(() => SH.ui.blocking())) await page.mouse.click(640, 612); if (await ev(() => SH.story.ready && !SH.story.busy && SH.actors.player.control && !SH.ui.blocking())) break; await page.waitForTimeout(200); } }
   await page.waitForTimeout(800);
+  await page.mouse.move(200, 200); await page.waitForTimeout(100); const turn0 = await ev(() => SH.cam.yaw);
   await page.mouse.click(640, 300); await page.waitForTimeout(400);
   const locked = await ev(() => document.pointerLockElement === document.getElementById('stage'));
   check('A click on the game captures the mouse', locked, await ev(() => ({ noLock: SH.input.noLock })));
   check('...and that first click does not swing', await ev(() => SH.actors.player.state !== 'attack'));
+  check('...nor throw the view round', Math.abs(await ev(y => SH.angDiff(y, SH.cam.yaw), turn0)) < 0.1);
   if (locked) {
+    { const p = ev(() => SH.ui.choose(['one', 'two'])); await page.waitForTimeout(500); const free = await ev(() => !document.pointerLockElement); await page.click('#choices .choice:nth-child(2)'); const got = await p; await page.waitForTimeout(500);
+      check('A choice frees the mouse, and once it is made the mouse is captured again', free && got === 1 && await ev(() => document.pointerLockElement !== null)); }
     const y0 = await ev(() => SH.cam.yaw != null ? SH.cam.yaw : SH.gfx.camera.rotation.y);
     for (let i = 0; i < 10; i++) { await ev(() => document.dispatchEvent(new MouseEvent('mousemove', { movementX: 25, movementY: 0 }))); await page.waitForTimeout(30); }
     await page.waitForTimeout(300);

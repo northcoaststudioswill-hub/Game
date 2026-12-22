@@ -144,17 +144,17 @@
   function paint() { const L = items(); if (M.navI >= L.length) M.navI = L.length - 1; if (M.navI < 0) M.navI = 0; S.ui.focus(L, M.navI); }
   M.key = function (act) {
     M.padOn = true; const L = items();
-    if (act === 'up' || act === 'down') { if (L.length) { M.navI = (M.navI + (act === 'up' ? -1 : 1) + L.length) % L.length; S.audio.sfx('talk'); } paint(); return; }
+    if (act === 'up' || act === 'down') { if (L.length) { M.navI = (M.navI + (act === 'up' ? -1 : 1) + L.length) % L.length; S.audio.sfx('talk'); } else $('menu').querySelector('.card').scrollTop += act === 'up' ? -110 : 110;   /* the log, the map: nothing to pick, so it scrolls */ paint(); return; }
     if (act === 'left' || act === 'right' || act === 'tabL' || act === 'tabR') {
       const b = L[M.navI];
       if (b && b.dataset.dev && (act === 'left' || act === 'right')) { const i = L.indexOf(b) + (act === 'left' ? -1 : 1); if (L[i] && L[i].dataset.dev) { M.navI = i; L[i].click(); } return; }   // the device row in CONTROLS
       if (b && b.dataset.gfx && (act === 'left' || act === 'right')) { const i = L.indexOf(b) + (act === 'left' ? -1 : 1); if (L[i] && L[i].dataset.gfx) { M.navI = i; L[i].click(); } return; }   // the graphics slider
-      if (b && b.dataset.set && (act === 'left' || act === 'right')) { b.click(); return; }   // a setting: left and right change it too
+      if (b && b.dataset.set && (act === 'left' || act === 'right')) { set(b.dataset.set, act === 'left' ? -1 : 1); return; }   // a setting: left takes it down, right up
       if (M.tab === 'feedback') return; const ids = tabList().map(t => t[0]), i = ids.indexOf(M.tab); M.tab = ids[(i + (act === 'left' || act === 'tabL' ? -1 : 1) + ids.length) % ids.length]; M.navI = 0; S.audio.sfx('ui'); M.render(); return; }
     if (act === 'interact' || act === 'attack' || act === 'dodge') { const b = L[M.navI]; if (b) b.click(); return; }
     if (act === 'back') { if (M.tab === 'feedback') { M.tab = 'game'; M.navI = 0; M.render(); } else S.ui.menu(false); return; }
   };
-  const cyc = (v, list) => list[(list.indexOf(v) + 1) % list.length];
+  const cyc = (v, list, d) => list[(list.indexOf(v) + (d || 1) + list.length) % list.length];
   M.apply = function () {   // make every setting true now
     const s = S.settings, b = document.body.classList;
     if (S.gfx.renderer) S.gfx.setQuality();
@@ -162,10 +162,12 @@
     b.toggle('large-text', s.largeText); b.toggle('hi-contrast', s.contrast); b.toggle('calm', s.calm);
     $('fps').hidden = !s.fps;
   };
-  function set(key) {
-    const s = S.settings;
-    if (key === 'difficulty') s.difficulty = cyc(s.difficulty || 'normal', ['easy', 'normal', 'hard']);
-    else if (key === 'textSpeed') s.textSpeed = cyc(s.textSpeed, ['slow', 'normal', 'fast', 'instant']);
+  function set(key, dir) {   // dir: -1 or 1 when it is moved by left and right; picked, it goes round
+    const s = S.settings, step = (v, lo, hi) => S.clamp(Math.round((v + dir * 0.2) * 10) / 10, lo, hi);
+    if (key === 'difficulty') s.difficulty = cyc(s.difficulty || 'normal', ['easy', 'normal', 'hard'], dir);
+    else if (key === 'textSpeed') s.textSpeed = cyc(s.textSpeed, ['slow', 'normal', 'fast', 'instant'], dir);
+    else if (dir && (key === 'music' || key === 'sfx')) s[key] = step(s[key], 0, 1);
+    else if (dir && key === 'sens') s.sens = step(s.sens, 0.4, 1.6);
     else if (key === 'music' || key === 'sfx') s[key] = s[key] >= 0.99 ? 0 : Math.min(1, Math.round((s[key] + 0.2) * 10) / 10);   // 0, 20%, 40% ... 100%, then round again
     else if (key === 'sens') s.sens = s.sens >= 1.6 ? 0.4 : Math.round((s.sens + 0.2) * 10) / 10;
     else if (key === 'devOn') { S.dev.on = !S.dev.on; S.dev.save(); }

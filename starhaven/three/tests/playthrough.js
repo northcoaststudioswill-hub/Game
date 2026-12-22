@@ -88,11 +88,17 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     await tp(98, 0, Math.PI / 2); await talkThrough(0, 40000); await tp(104, 3, Math.PI / 2); await page.waitForTimeout(300);
     await key('Tab'); await page.waitForTimeout(150); await key('b', 900); await page.waitForTimeout(400);
     await until(() => SH.actors.star.fallen, 6000); await check('Holding B draws the bow; releasing looses it; the low star falls', await ev(() => SH.actors.star.fallen));
+    await advanceUntil(() => SH.story.step === 'dawn' && document.getElementById('dialog').classList.contains('show'), 0, 300000);
+    await check('The night and the square before dawn hold her still, as every scene does', await ev(() => SH.story.busy && !SH.actors.player.control));
     await advanceUntil(() => SH.story.step === 'stair' && !SH.story.busy, 0, 400000); await talkThrough(0, 30000);
+    await check('...and give her back facing the Stair, the view behind her', await ev(() => { const p = SH.actors.player; return p.control && Math.abs(SH.angDiff(SH.cam.yaw, Math.atan2(2.5 - p.pos.x, -p.pos.z))) < 0.4; }));
     await check('Night, the palm, and dawn in the Square of Names play through to the Stair', await ev(() => SH.story.step === 'stair'));
   });
   await run('dawnhold', async () => {
-    await tp(2.4, 0.2); await advanceUntil(() => SH.story.step === 'dawnhold' && !SH.story.busy, 1, 300000);
+    await tp(2.4, 0.2); let there = null; await advanceUntil(() => /Welcome home/.test(document.getElementById('d-text').textContent), 1, 300000);
+    there = await ev(() => { const r = SH.actors.npcs.find(q => q.id === 'rowan'); return { off: Math.hypot(r.pos.x - 1.8, r.pos.z - (SH.dawn.DZ - 30.5)), walking: !!r.walkTo, shown: SH.director.judge('rowan') }; });
+    await check('Rowan is there to welcome her (having come up the Stair with her)', there && there.off < 1.2 && !there.walking && there.shown && Math.abs(there.shown.x) < 0.9 && there.shown.size > 0.05, JSON.stringify(there));
+    await advanceUntil(() => SH.story.step === 'dawnhold' && !SH.story.busy, 1, 300000);
     await check('The Stair leads to the Dawnhold', await ev(() => SH.story.step === 'dawnhold' && SH.world.inDawn(SH.actors.player.pos.z)));
     await check('The area card and the way-marker show the next goal', await ev(() => /Ilse|pavilion/.test(document.getElementById('goal').textContent)));
     await ev(() => { const m = SH.actors.npcs.find(q => q.id === 'maid'), p = SH.actors.player; p.pos.set(m.pos.x + 1.2, 0, m.pos.z); SH.cam.snapBehind(); });
@@ -125,6 +131,9 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   await run('ch1', async () => {
     await advanceUntil(() => SH.story.lead != null && !SH.story.busy, 0, 400000);
     await check('Starhaven: Caelum leads up the Lamp Road', await ev(() => SH.world.inStar(SH.actors.player.pos.x)));
+    await check('No black glass is left on the terrace from three months ago', await ev(() => SH.dawn.thorns.length === 0 && !SH.dawn.harpStop));
+    await key('w', 4000); await page.waitForTimeout(400);
+    await check('She walks up the hill on the road, not under it (after the Climb\'s own ground)', await ev(() => { const p = SH.actors.player.pos; return p.z > -36 && Math.abs(p.y - SH.world.height(p.x, p.z)) < 0.15; }), await ev(() => { const p = SH.actors.player.pos; return [p.z, p.y, SH.world.height(p.x, p.z)].map(v => v.toFixed(2)).join(' '); }));
     await ev(() => { const c = SH.actors.npcs.find(q => q.id === 'caelum'), p = SH.actors.player; SH.story.lead = 5; c.walkTo = null; c.pos.set(500, 0, 38); p.pos.set(500, 0, 35); });
     await until(() => SH.flags.ch1Square, 20000); await talkThrough(0, 60000);
     for (let i = 0; i < 4; i++) {

@@ -6,17 +6,18 @@
   const St = S.story = { busy: false, step: 'home', seen: { hollowmere: 1 } };
   const U = () => S.ui, A = () => S.actors, F = S.flags;
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  const wait = s => new Promise(r => setTimeout(r, s * 1000 / (S.test && S.test.fast ? 8 : 1)));
+  const wait = s => new Promise(r => { const end = () => S.paused ? setTimeout(end, 120) : r(); setTimeout(end, s * 1000 / (S.test && S.test.fast ? 8 : 1)); });   // (the story waits out a pause)
   // every spoken line gets a shot of whoever is speaking (see director.js). A talk she walks up to is directed from its first
   // word to its last; in a scene, each run of lines is, and the scene's own shot comes back when the words stop. A passing
   // remark, or a line or two while she is still in the middle of something, is left to the camera that follows her.
-  async function lines(list) {
-    const Dr = S.director, talk = St.convoWith, spoken = list.filter(q => q[0] !== 'narr'), shoot = St.busy && S.cam.mode !== 'flight' && (talk ? true : S.cam.mode === 'cine' ? spoken.length > 0 : spoken.length > 1 && spoken.some(q => q[0] !== 'wren'));
+  // (keep: the scene's own picture stays up while they talk, because the picture is what they are talking about)
+  async function lines(list, keep) {
+    const Dr = S.director, talk = St.convoWith, spoken = list.filter(q => q[0] !== 'narr'), shoot = !keep && St.busy && S.cam.mode !== 'flight' && (talk ? true : S.cam.mode === 'cine' ? spoken.length > 0 : spoken.length > 1 && spoken.some(q => q[0] !== 'wren'));
     if (shoot && !Dr.on()) { Dr.begin(talk ? 'talk' : 'scene', talk); if (talk) { const p = A().player; if (Math.hypot(talk.pos.x - p.pos.x, talk.pos.z - p.pos.z) > 0.3) p.yaw = Math.atan2(talk.pos.x - p.pos.x, talk.pos.z - p.pos.z); } }   // she faces whom she is talking to
     for (const [who, text, ex] of list) { if (shoot) Dr.line(who, text, ex || U().guessExpr(text)); await U().say(who, text, ex); }
     if (shoot) Dr.rest();
   }
-  async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { S.director.end(0.7); St.convoWith = null; p.control = true; St.busy = false; S.ui.syncTalk(); for (const q of [p, ...A().npcs]) { q.fig.anim.storyExpr = null; q.fig.anim.lookAt = null; } S.ui.lastSpeaker = null; } }   // faces relax when the scene ends
+  async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { S.director.end(0.7); St.convoWith = null; S.input.hush(0.45); p.control = true; St.busy = false; S.ui.syncTalk(); for (const q of [p, ...A().npcs]) { q.fig.anim.storyExpr = null; q.fig.anim.lookAt = null; } S.ui.lastSpeaker = null; } }   // faces relax when the scene ends
 
   // ---- the cast, where they stand at dusk
   St.setup = function () {
@@ -111,6 +112,7 @@
       else if (c === 1) { F.nessaEat = 1; await lines([['nessa', '...You first.'], ['narr', 'Neither of them moves. They\'ve been having this argument all winter.']]); }
       else { F.nessaHard = 1; await lines([['nessa', '...No. I don\'t suppose you can.'], ['narr', 'The axe comes down harder than it needs to.']]); }
       n.talk = async () => lines([['nessa', 'Go on, then. Before you lose the light.']]); }
+    else await lines([['nessa', 'Back already? Is that good or bad?', 'worry'], ['wren', 'I\'m not done yet.']]);   // come home in the middle of it
   }
   async function talkLissa(n) {
     await lines([['lissa', 'Wren? When we have enough again... will you paint something on the wall? Like you used to, before.']]);
@@ -213,8 +215,8 @@
         // the leaning pine, its line and the knot, all in one picture; and she steps back off the ice to where the shot is clear
         S.ui.cine(true); S.cam.move(v3(sx - 1.5, 2.6, sz - 2.6), v3(k.x + 0.6, k.y - 0.5, k.z), v3(sx - 0.4, 2.3, sz - 1.6), v3(k.x, k.y - 0.1, k.z), 7, 40);
         p.pos.set(sx, S.world.height(sx, sz), sz); p.vx = p.vz = 0; p.speed = 0; p.yaw = Math.atan2(k.x - sx, k.z - sz);
-        await lines([['narr', 'The ice groans under her boot and a crack runs out across the creek, quick as a thrown stone.'], ['wren', 'Thin as paper. And the log bridge is gone. Snapped clean through.'],
-        ['wren', 'That dead pine on the bank, leaning out over the water. It\'s only held up by that old line, and the line\'s only held up by the ice on the knot.'], ['wren', 'One good arrow.']]); S.cam.snapBehind(); S.ui.cine(false); S.cam.endCine(0.8); });
+        await lines([['narr', 'The ice groans under her boot and a crack runs out across the creek, quick as a thrown stone.'], ['wren', 'Thin as paper. And the log bridge is gone. Snapped clean through.']]);
+        await lines([['wren', 'That dead pine on the bank, leaning out over the water. It\'s only held up by that old line, and the line\'s only held up by the ice on the knot.'], ['wren', 'One good arrow.']], true); S.cam.snapBehind(); S.ui.cine(false); S.cam.endCine(0.8); });
         St.prevGoal = document.getElementById('goal').textContent.slice(1); S.ui.goal('Cross the frozen creek'); S.ui.tip('{bow} to aim: put the reticle on the ice knot, and let go. Or {lock} to lock onto it.', 7000); }
       else S.ui.toast('The ice is too thin. Bring the pine down.');
     }
@@ -331,7 +333,7 @@
       await wait(1.4);
       await lines([['narr', 'The arrow flies true.'], ['narr', 'The star falls into the snow and goes still, like a held breath. For one moment the whole wood is warm, and very close to her ear, someone says a word she does not know.'], ['wren', '...What did I just do?']]);
       await S.ui.fade(true);
-      night();
+      await night();   // all one scene, to the foot of the Stair: her hands are the story's until then
     });
   };
 
@@ -351,7 +353,7 @@
     await S.ui.page('THE WORD', drawPalm, 'When Wren washes, a word stays on her palm, written in a hand she has never seen, in letters that are not letters. It will not scrub off.');
     await lines([['nessa', 'Wren. What did you shoot?']]);
     p.pose = null;
-    await S.ui.fade(true); dawn();
+    await S.ui.fade(true); await dawn();
   }
   function drawPalm(g, W, H) {   // her hand, palm up, and the word on it, drawn in ink on the page
     g.fillStyle = '#e8d8b8'; g.fillRect(0, 0, W, H);
@@ -373,7 +375,7 @@
   // a shot of one person as they speak: from in front of them and a little to one side, eyes in the upper third (the words
   // are along the bottom), easing slowly in. `up`: how far below their eyes the camera sits (looking up at the great)
   function faceShot(n, d, side, fov, up, wide) {
-    if (!n) return; const h = (n.fig && n.fig.H ? n.fig.H : 1.62) * 0.93, y = n.pos.y + h, f = [Math.sin(n.yaw), Math.cos(n.yaw)], at = k => v3(n.pos.x + f[0] * d * k + f[1] * side * k, y - (up || 0.05), n.pos.z + f[1] * d * k - f[0] * side * k), look = v3(n.pos.x, y - (wide ? 0.62 : 0.3), n.pos.z);
+    if (!n) return; const h = (n.fig && n.fig.H ? n.fig.H : 1.62) * 0.93, y = n.pos.y + h, f = [Math.sin(n.yaw), Math.cos(n.yaw)], at = k => v3(n.pos.x + f[0] * d * k + f[1] * side * k, y - (up || 0.05), n.pos.z + f[1] * d * k - f[0] * side * k), look = v3(n.pos.x, y - (wide ? 0.44 : 0.3), n.pos.z);
     S.cam.move(at(1.12), look, at(1), look.clone(), 7, fov || 32); }
   St.faceShot = faceShot;
   async function dawn() {
@@ -441,13 +443,19 @@
     await lines([['rowan', 'There is another way. Give up your own name, come up the Stair, and serve the Dawn House under the name that star never got to use. Your sisters keep theirs. This village has its names back by morning.'],
       ['narr', 'Nobody in the square says a word. Nobody in the square can.']]);
     // the goodbye, close: each sister in turn, Wren in front of her
-    const close = id => { const n = A().npcs.find(q => q.id === id), p = A().player; if (!n) return; const dx = n.pos.x - p.pos.x, dz = n.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1;
+    const close = id => { const n = A().npcs.find(q => q.id === id), p = A().player; if (!n) return; const dx = n.pos.x - p.pos.x, dz = n.pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; p.pos.set(n.pos.x - dx / d * 1.05, 0, n.pos.z - dz / d * 1.05); p.vx = p.vz = 0;   // she has gone to her (at the cut): near enough to take her face in her hands
       p.yaw = Math.atan2(dx, dz); n.yaw = p.yaw + Math.PI; S.cam.cine(v3(p.pos.x - dx / d * 0.9 + dz / d * 0.9, p.pos.y + 1.55, p.pos.z - dz / d * 0.9 - dx / d * 0.9), v3(n.pos.x, n.pos.y + 1.35, n.pos.z), 30); };
     close('lissa'); await lines([['lissa', 'Wren...'], ['wren', 'Look after each other.'],
       ['narr', 'She tries to say their names, and nothing comes. She takes Lissa\'s face in her hands instead.'], ['wren', 'Plant your seeds.']]);
     close('nessa'); await lines([['narr', 'And then Nessa\'s cold hands.'], ['wren', 'Eat something.'], ['nessa', 'Come back.'], ['wren', 'I will.']]);
+    dawnTalks(); p.yaw = Math.atan2(2.5 - p.pos.x, -p.pos.z); S.cam.snapBehind();   // she turns, and the Stair is before her
     S.cam.endCine(1.0); S.ui.cine(false); St.step = 'stair';
     S.ui.goal('Nobody makes her. Walk to the foot of the Stair');
+  }
+  // and if she stops on the way to speak to them (not what they had to say at dusk, before all this)
+  function dawnTalks() {
+    const say = { nessa: [['nessa', 'Don\'t. If you say it again I won\'t let go of you.', 'sad']], lissa: [['lissa', 'I\'ll plant all of them. So there\'s something green when you come home.', 'tears']], corvin: [['corvin', 'I only weigh things. I only ever weigh things.', 'worry']] };
+    for (const n of A().npcs) if (n.id !== 'rowan') n.talk = () => lines(say[n.id] || [['narr', 'They open their mouth to say goodbye, and the only name they have is hers, and they cannot make themselves say it.']]);
   }
   const SRUN0 = 0.5;   // the Stair's step, front to back
   async function toStair() {
@@ -482,8 +490,9 @@
   St.jumpDawn = () => run(dawnArrive);   // for tests: straight to the top of the Stair
   async function dawnArrive() {
     S.dawn.build(); const a = A(), p = a.player, D = DZ(); S.save.reach('jumpDawn');
+    F.painted = null;   // (kept from last time in the save: she has not painted for him yet, this time, or he has nothing left to ask and the story stops here)
     St.step = 'dawnhold'; St.forceHour = null; F.armed = 0;
-    for (const n of a.npcs) n.hidden = true;
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; }   // (and nobody still walking to somewhere in the last place: Rowan was, up the Stair, and was gone from his own welcome)
     for (const w of a.wolves) if (!w.gone) { w.gone = true; S.gfx.scene.remove(w.g); } S.ui.boss(null); S.cam.lock = null;
     if (a.star) a.star.g.visible = false; if (St.stair) St.stair.visible = false; S.world.stair = null; clearInterval(St.candleTick); clearInterval(St.stairMotes);
     let rw = a.npcs.find(n => n.id === 'rowan'); if (!rw) rw = a.addNpc('rowan', 'rowan', 0, 0, 0);
@@ -533,7 +542,8 @@
   async function talkMaid(n) {
     if (F.dressed) { await lines([['maid', 'You look like you were born to it, my lady.', 'smile'], ['wren', 'I was born in a cottage with a hole in the roof.']]); return; }
     await lines([['maid', 'My lady Aurelle. Arms up, if you please. Those boots will have to go, I\'m afraid. And the bow.', 'smile'], ['wren', 'It was my father\'s.', 'sad'], ['maid', 'Then I\'ll keep it somewhere safe. Nothing in the Dawnhold is ever lost.']]);
-    await S.ui.fade(true); A().dressPlayer(AURELLE); if (S.dawn.gown) S.dawn.gown.visible = false;
+    await S.ui.fade(true); { const r = A().npcs.find(q => q.id === 'rowan'); if (r && r.walkTo) { r.pos.set(r.walkTo.x, 0, r.walkTo.z); r.walkTo = null; r.yaw = -Math.PI / 2; } }   // dressing takes time: he is on his terrace by now, however quickly she goes to him
+    A().dressPlayer(AURELLE); if (S.dawn.gown) S.dawn.gown.visible = false;
     // a tall gilt mirror on a stand; she sees herself, and turns, once, the way you do in a new dress
     { const D = DZ(), p = A().player; p.pos.set(-15.4, 0, D + 4.6); p.yaw = -0.6; const mx = -15.4 + Math.sin(-0.6) * 1.6, mz = D + 4.6 + Math.cos(-0.6) * 1.6;
       if (!S.dawn.mirror) { const g = new THREE.Group(); g.position.set(mx, 0, mz); g.rotation.y = -0.6 + Math.PI; S.gfx.scene.add(g); S.dawn.mirror = g;
@@ -541,13 +551,14 @@
         const fr = S.gfx.mesh(new THREE.TorusGeometry(0.56, 0.05, 6, 32), '#e8c070', { emissive: '#6a4a10', ei: 0.3, ink: false }); fr.scale.y = 1.7; fr.position.y = 1.35; g.add(fr);
         const leg = S.gfx.mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.5, 6), '#e8c070', { ink: false }); leg.position.y = 0.25; g.add(leg);
         const gl = S.gfx.glowSprite('#ffffff', 1.4, 0.35); gl.position.set(-0.2, 1.7, 0.05); g.add(gl); }
-      S.cam.snapBehind(); S.ui.cine(true); S.cam.cine(v3(mx + Math.cos(-0.6) * 2.4, 1.5, mz - Math.sin(-0.6) * 2.4), v3((p.pos.x + mx) / 2, 1.2, (p.pos.z + mz) / 2), 42); }
+      S.cam.snapBehind(); S.ui.cine(true); S.cam.cine(v3(-12.4, 1.55, D + 6.1), v3((p.pos.x + mx) / 2, 1.2, (p.pos.z + mz) / 2), 38); }   // from the gap between two columns: her and the glass
     await wait(0.6); await S.ui.fade(false);
     { const p = A().player, y0 = p.yaw; p.pose = 'twirl'; p.fig.anim.storyExpr = 'joy'; S.audio.sfx('chime');
       for (let k = 0; k <= 36; k++) { p.yaw = y0 + S.smooth(k / 36) * Math.PI * 2; if (k % 6 === 0) S.fx.burst(v3(p.pos.x, p.pos.y + 0.4, p.pos.z), ['#ffe8a8', '#ffc8d8', '#ffffff'], 4, 1.4, 0.14, { life: 0.7 }); await wait(0.035); }
       p.pose = null; p.fig.anim.storyExpr = 'shy'; }
     await lines([['narr', 'White and gold, light as morning. Nessa\'s scarf is folded into a chest with the daggers and Father\'s bow, and the lid comes down.'],
       ['maid', 'Lovely. Nobody would ever guess you were from Below.', 'joy'], ['wren', 'No. They wouldn\'t.', 'sad']]);
+    { const p = A().player; p.yaw = Math.atan2(16.3 - p.pos.x, DZ() + 4.2 - p.pos.z); S.cam.snapBehind(); }   // and out she goes, the terrace ahead of her
     S.ui.cine(false); S.cam.endCine(0.6);
     F.dressed = 1; S.ui.goal('Find Lord Rowan on the east terrace');
   }
@@ -603,6 +614,7 @@
       for (let i = 0; i < 26; i++) { const row = Math.floor(i / 6), x = (i % 6 - 2.5) * 4.2 + (row % 2) * 1.6, lz = 20 - row * 6 - (i % 2) * 1.5; if (Math.abs(x - 16) < 3 && Math.abs(lz - 4) < 3) continue; S.dawn.spawnThorn(x, lz, 2.4 + (i % 4) * 1.3, row * 0.55 + (i % 6) * 0.07); }
       await wait(1.2);
       await lines([['vael', 'Dawn House. Your heir is out, and your light is mine. Come down into the dark, little lord. Bring nothing.'], ['rowan', 'Aurelle, get behind me. Run to the pavilion and do not look back.', 'fierce']]);
+      { const p = a.player, q = S.world.resolve(rw.pos.x - 1.2, rw.pos.z - 2.6, 0.4); p.pos.set(q[0], S.world.height(q[0], q[1]), q[1]); p.vx = p.vz = 0; p.yaw = Math.atan2(rw.pos.x - q[0], rw.pos.z - q[1]); }   // she has got behind him, clear of the glass that comes for him
       S.cam.move(v3(rw.pos.x - 5, 2.0, rw.pos.z + 3.5), v3(rw.pos.x, 2.0, rw.pos.z), v3(rw.pos.x - 4.2, 1.6, rw.pos.z + 2.8), v3(rw.pos.x, 2.2, rw.pos.z), 3, 46); await wait(0.6);
       rw.pose = 'cheer'; S.dawn.flare(rw); S.audio.sfx('chime');   // he holds up the Dawn's light against it
       await lines([['narr', 'Rowan raises his hand, and morning comes out of it, gold, the whole of the Dawn House\'s light in one fist. For a moment the glass stops.'], ['vael', 'There it is. Thank you.']]);
@@ -632,7 +644,7 @@
     S.umbra.build(); const a = A(), p = a.player, Z = UZ(); S.save.reach('jumpUmbra');
     if (!p.over) A().dressPlayer(AURELLE);   // started here from the chapter list: she is already Aurelle
     St.step = 'umbra'; St.forceHour = null; St.hourSpeed = null;
-    for (const n of a.npcs) n.hidden = true;
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; }
     if (S.dawn.eclipse) S.dawn.eclipse.visible = false;
     let cl = a.npcs.find(n => n.id === 'caelum'); if (!cl) cl = a.addNpc('caelum', 'caelum', -8.2, Z + 3.2, 1.3, { talk: talkCaelum, talkR: 6.5, fixed: true });
     cl.hidden = false; cl.col.off = true; cl.yaw = Math.atan2(8.2, -3.2);
@@ -660,7 +672,7 @@
     const c = await S.ui.choose(['"Wren."', '"Why do you want it?"']);
     if (c === 1) await lines([['wren', 'Why do you want it?', 'fierce'], ['caelum', 'Because down here she eats names first. Light second. Give it to me and I\'ll keep it where she can\'t reach it. You can have it back whole, one day.'], ['wren', '...Wren.']]);
     else await lines([['wren', 'Wren.'], ['caelum', 'Wren. Good. Now I\'ll keep it for you, where she can\'t reach it. You can have it back whole, one day.', 'smile']]);
-    S.ui.cine(true); const Z = UZ(); S.cam.move(v3(p.pos.x + 1.8, 1.6, p.pos.z + 1.2), v3(p.pos.x, 1.0, p.pos.z), v3(p.pos.x + 1.4, 1.4, p.pos.z + 0.8), v3(p.pos.x, 0.9, p.pos.z), 4, 38);
+    S.ui.cine(true); const Z = UZ(); S.cam.move(v3(p.pos.x + 2.3, 1.7, p.pos.z + 1.6), v3(p.pos.x, 1.12, p.pos.z), v3(p.pos.x + 1.9, 1.5, p.pos.z + 1.2), v3(p.pos.x, 1.05, p.pos.z), 4, 40);
     // his light crosses the gap: a thread of violet stars, and a ring of them round her wrist
     for (let i = 0; i < 6; i++) { const k = i / 5; S.fx.burst(v3(S.lerp(-8.2, p.pos.x, k), 1.4 + Math.sin(k * Math.PI) * 1.2, S.lerp(Z + 3.2, p.pos.z, k)), ['#a888ff', '#ffffff', '#d8ccff'], 5, 0.6, 0.22, { life: 1.0, drag: 1 }); await wait(0.12); }
     A().wristRing(); S.audio.sfx('chime'); p.hp = S.T.hearts; S.ui.wings();
@@ -703,8 +715,8 @@
       const p = A().player, Z = UZ();
       S.ui.cine(true); S.cam.move(v3(4, 3, Z + 44), v3(1, 4, Z + 70), v3(3, 2.4, Z + 45), v3(1, 6, Z + 84), 6, 50);
       await lines([['narr', 'Ahead the glass goes up: a stair that someone broke, its pieces hung over nothing, rising into the dark. Somewhere at the top, Rowan is shouting her name. The wrong one.'],
-        ['caelum', 'Can you hear me? Good. Don\'t look for me, I\'m still in my cage. But down here my light can do more than keep you lit.'],
-        ['caelum', 'Jump. Then jump again, off nothing. And if a gap\'s too wide, throw yourself across it. I\'ll catch you if you fall. Probably.', 'smile']]);
+        ['mind', 'Can you hear me? Good. Don\'t look for me, I\'m still in my cage. But down here my light can do more than keep you lit.'],
+        ['mind', 'Jump. Then jump again, off nothing. And if a gap\'s too wide, throw yourself across it. I\'ll catch you if you fall. Probably.', 'smile']]);
       S.ui.cine(false); S.cam.endCine(0.8);
       p.climb = true; p.air = false; p.vy = 0; F.lent = 1; S.save.reach('jumpClimb'); St.check = { x: 0, y: 0, z: Z + 48 }; setButtons(true); S.umbra.addGlasslings();
       S.ui.tip('{jump} to jump, and again in the air to jump off nothing. {dash} to throw yourself across a gap.');
@@ -715,7 +727,7 @@
     if (name === 'fell' && !St.busy) {
       const p = A().player, c = St.check;
       await run(async () => { await S.ui.fade(true); p.pos.set(c.x, c.y + 0.05, c.z); p.vy = 0; p.air = false; p.dashT = 0; S.cam.snapBehind(); S.cam.yaw = 0; await wait(0.3); await S.ui.fade(false);
-        if (!F.fellOnce) { F.fellOnce = 1; await lines([['caelum', 'Got you. Again. I\'ve got all the time in the world down here.', 'smile']]); } });
+        if (!F.fellOnce) { F.fellOnce = 1; await lines([['mind', 'Got you. Again. I\'ve got all the time in the world down here.', 'smile']]); } });
     }
   };
   function climbTick(p) {
@@ -748,11 +760,12 @@
   }
   async function climbEnd() {
     await run(async () => {
-      const Z = UZ(); S.ui.cine(true); S.cam.move(v3(6, 9, Z + 84), v3(2, 7.5, Z + 90), v3(5, 10, Z + 82), v3(0, 8, Z + 76), 5, 46);
+      const Z = UZ(); S.ui.cine(true); S.cam.move(v3(6, 9, Z + 84), v3(2, 7.5, Z + 90), v3(5, 10.4, Z + 80), v3(2, 7.8, Z + 108), 7, 46);   // from her, up and out along the road to the door
+     
       S.umbra.buildRoad();
       await lines([['vael', 'Two. You are tiresome, little Aurelle. Most of them stop climbing when they find out there is no top.'], ['narr', 'There is a top. Beyond it a road of glass runs north to a door, and through the door, unbelievably, morning.']]);
       S.cam.move(v3(6, 9.5, Z + 82), v3(2, 8, Z + 76), v3(5, 9, Z + 84), v3(2, 8, Z + 70), 3, 50); S.umbra.dark.g.visible = true; S.umbra.dark.g.position.set(2, 7, Z + 72); S.audio.sfx('howl'); S.cam.shake(0.6);
-      await lines([['narr', 'And behind her, down the broken stair, the dark is getting up. Not the dark between things: the dark itself, with eyes in it.'], ['caelum', 'Wren. Run.', 'fierce']]);
+      await lines([['narr', 'And behind her, down the broken stair, the dark is getting up. Not the dark between things: the dark itself, with eyes in it.'], ['mind', 'Wren. Run.', 'fierce']], true);
       S.ui.cine(false); S.cam.endCine(0.4); S.cam.yaw = 0;
       St.check = { x: 2, y: 7, z: Z + 89 }; St.darkCheck = Z + 78; startDark();
       S.ui.goal('The Swallowing Dark: run for the light');
@@ -771,7 +784,7 @@
     await run(async () => { const p = A().player, c = St.check; S.umbra.dark.on = false; document.getElementById('darkedge').style.opacity = 1; S.audio.sfx('growl');
       await S.ui.fade(true); p.pos.set(c.x, c.y + 0.05, c.z); p.vy = 0; p.air = false; p.dashT = 0; S.cam.snapBehind(); S.cam.yaw = 0; startDark(); S.umbra.dark.on = false;
       document.getElementById('darkedge').style.opacity = 0.4; await wait(0.4); await S.ui.fade(false);
-      if (!F.caughtOnce) { F.caughtOnce = 1; await lines([['caelum', 'Again. Don\'t look back at it. It likes that.', 'worry']]); }
+      if (!F.caughtOnce) { F.caughtOnce = 1; await lines([['mind', 'Again. Don\'t look back at it. It likes that.', 'worry']]); }
       S.umbra.dark.on = true; });
   }
   // ---- the light: Vael keeps her word, and then she keeps Wren
@@ -824,17 +837,18 @@
   St.jumpCh1 = () => run(ch1Begin);   // for tests
   St.jumpRoofTest = () => run(async () => {   // for tests: Starhaven, lamps and mural done, straight to the roof
     S.star.build(); const a = A(), p = a.player, X = S.star.SX; St.step = 'ch1'; S.gfx.setHour('starhaven'); St.hourNow = 'starhaven'; St.hourK = 1; St.seen.starhaven = 1;
-    for (const n of a.npcs) n.hidden = true; A().dressPlayer(LIT()); A().wristRing(); for (const l of S.star.lamps) S.star.light(l);
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } A().dressPlayer(LIT()); A().wristRing(); for (const l of S.star.lamps) S.star.light(l);
     let cl = a.npcs.find(n => n.id === 'caelum'); if (!cl) cl = a.addNpc('caelum', 'caelum', X, 40, 0); cl.hidden = false; p.pos.set(X, 0, 40);
     await theRoof(); });
   async function ch1Begin() {
     const a = A(), p = a.player; S.dawn.build(); const D = DZ(); S.save.reach('jumpCh1');
-    St.step = 'ch1'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; F.dressed = 1; F.ranDark = 1; p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = true;
-    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0; setButtons(false);
+    F.mural = null; St.step = 'ch1'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; F.dressed = 1; F.ranDark = 1; p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = !St.busy;
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0; setButtons(false);
     A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; S.ui.wings();
     await S.ui.page('CHAPTER 1 · ASHES', null, 'Three months in the Dawnhold, where it is always morning. She paints the winter wood, over and over, and wears the name Aurelle like a borrowed coat. Then, one morning that is exactly like every other morning, someone comes to collect a debt.');
     // her terrace: canvases, all of the same wood
     p.pos.set(16.4, 0, D + 4.0); p.yaw = 0.9; S.cam.snapBehind(); S.cam.yaw = 1.3;
+    S.dawn.mend();
     S.gfx.setHour('morning'); St.hourNow = 'morning'; St.hourK = 1;
     if (!S.dawn.canvases) { S.dawn.canvases = true; for (let i = 0; i < 5; i++) { const c = S.props.easel(); c.position.set(15 + (i % 3) * 0.9, 0, D + 7.6 + Math.floor(i / 3) * 0.7); c.rotation.y = -2.6 + i * 0.15; c.scale.setScalar(0.8); S.gfx.scene.add(c); } }
     let cl = a.npcs.find(n => n.id === 'caelum'); if (!cl) cl = a.addNpc('caelum', 'caelum', 0, 0, 0);
@@ -1097,8 +1111,8 @@
   async function ashBegin() {
     const a = A(), p = a.player; S.save.reach('jumpAsh'); S.ash.build(); const X = AX(), prog = S.save.get().ash;
     St.step = 'ash'; St.forceHour = null; St.hourSpeed = null; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 0; F.wolvesAwake = 0;
-    p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false);
-    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    p.climb = false; p.air = false; p.vy = 0; p.pose = null; p.control = !St.busy; setButtons(false);
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.kind) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); }   // nothing from the wood follows her here
     if (a.star) a.star.g.visible = false;
     A().dressPlayer(LIT()); A().wristRing(); p.hp = S.T.hearts; p.ink = S.T.inkMax; S.ui.wings();
@@ -1239,8 +1253,8 @@
   St.jumpVault = () => run(vaultBegin);
   async function vaultBegin() {
     const a = A(), p = a.player; S.save.reach('jumpVault'); St.step = 'vault'; St.forceHour = 'starhaven'; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0;
-    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false);
-    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = !St.busy; setButtons(false);
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
     A().dressPlayer(DUSK()); A().wristRing(); p.hp = S.T.hearts; p.ink = S.T.inkMax; S.ui.wings(); S.paint.load();
     S.gfx.setHour('starhaven'); St.hourNow = 'starhaven'; St.hourK = 1; St.seen.vault = 1;
@@ -1287,7 +1301,7 @@
   // the way down: riding her own Tide stroke round and round the outside of the falling Vault, to the sea
   async function tideFall(who) {
     const a = A(), Td = S.tide, TX = Td.TX; Td.build(); Td.active = true; S.vault.active = false; S.vault.clearFoes();
-    for (const n of a.npcs) n.hidden = true; St.step = 'tideFall'; St.forceHour = 'starhaven';
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } St.step = 'tideFall'; St.forceHour = 'starhaven';
     const spiral = u => { const ang = u * Math.PI * 2.6 - 0.6, r = 26 + 12 * u; return new THREE.Vector3(TX + Math.cos(ang) * r, 82 - 76 * u, 10 + Math.sin(ang) * r); };
     const end = new THREE.Vector3(TX - 76, 1.4, 0), path = u => u < 0.78 ? spiral(u) : spiral(0.78).lerp(end, S.smooth((u - 0.78) / 0.22));
     const y0 = Td.vaultY(); S.ui.cine(false); await S.ui.fade(false);
@@ -1368,8 +1382,8 @@
   St.jumpTide = () => run(tideBegin);
   async function tideBegin() {
     const a = A(), p = a.player, Td = TT(), TX = Td.TX; S.save.reach('jumpTide'); St.step = 'tide'; St.forceHour = null; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0;
-    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false);
-    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = !St.busy; setButtons(false);
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
     A().dressPlayer(DUSK()); A().wristRing(); p.hp = S.T.hearts; p.ink = S.T.inkMax; S.ui.wings(); S.paint.load();
     Td.build(); Td.active = true; Td.clearFoes(); St.seen.tide = 1;
@@ -1645,8 +1659,8 @@
   async function hubBegin() {
     const a = A(), p = a.player, X = S.star.SX, sv = S.save.get(), hb = sv.hub || { next: 'jumpRing', from: 'ash' }, H = HUB[hb.next] || HUB.jumpRing;
     S.save.reach('jumpHub'); S.star.build(); St.step = 'hub'; St.hub = hb; F.armed = 0; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0; cpClear();
-    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false);
-    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = !St.busy; setButtons(false);
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
     A().dressPlayer(DUSK()); A().wristRing(); p.hp = S.T.hearts; p.ink = S.T.inkMax; S.ui.wings();
     // the city lit: every lamp, every window, the ash gone out of the air
@@ -1870,8 +1884,8 @@
   async function ringBegin() {
     const a = A(), p = a.player; S.save.reach('jumpRing'); S.ring.build(); const X = RXp();
     St.step = 'ring'; St.forceHour = null; St.hourSpeed = null; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0;
-    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false);
-    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = !St.busy; setButtons(false);
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); }
     if (a.star) a.star.g.visible = false;
     A().dressPlayer(DUSK()); A().wristRing(); p.hp = S.T.hearts; p.ink = S.T.inkMax; S.ui.wings();
@@ -1991,8 +2005,8 @@
   async function libBegin() {
     const a = A(), p = a.player; S.save.reach('jumpLib'); S.lib.build(); const X = LXp();
     St.step = 'lib'; St.forceHour = null; St.hourSpeed = null; F.armed = 0; F.dressed = 1; F.ranDark = 1; F.canPaint = 0; F.wolvesAwake = 0;
-    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; setButtons(false); S.lib.setLvl(0); S.ash.clearWards();
-    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; }
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = !St.busy; setButtons(false); S.lib.setLvl(0); S.ash.clearWards();
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; }
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
     A().dressPlayer(DUSK()); A().wristRing(); p.hp = S.T.hearts; p.ink = S.T.inkMax; S.ui.wings();
     const cl = a.npcs.find(n => n.id === 'caelum') || a.addNpc('caelum', 'caelum', 0, 0, 0); Object.assign(cl, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: 0, yFix: 0 });
@@ -2111,7 +2125,7 @@
     const a = A(), p = a.player, T = S.tether; S.save.reach('jumpTether'); T.build(); T.active = true; const c = T.at();
     St.step = 'tether'; St.forceHour = 'night'; St.seen.ring = 1;   /* no 'Training Ring' banner up on the roof */ F.armed = 0; F.dressed = 1; F.ranDark = 1; F.canPaint = 0; F.wolvesAwake = 0;
     p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; setButtons(false);
-    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
     A().dressPlayer(DUSK()); A().wristRing(); p.hp = S.T.hearts; S.ui.wings();
     const cl = a.npcs.find(n => n.id === 'caelum') || a.addNpc('caelum', 'caelum', 0, 0, 0); Object.assign(cl, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: null, yFix: T.Y });
@@ -2182,7 +2196,7 @@
     const a = A(), p = a.player, Rf = S.roofs; S.save.reach('jumpRoofs'); Rf.build(); const X = OXp(), r0 = Rf.ROOFS[0];
     St.step = 'roofs'; St.forceHour = 'night'; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0;
     p.air = false; p.vy = 0; p.pose = null; p.hp = S.T.hearts; p.ink = S.T.inkMax; S.ui.wings();
-    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
     A().dressPlayer(DUSK()); A().wristRing(); S.ash.clearWards(); F.roofsWon = 0; F.roofsEnded = 0; Rf.vI = 0; Rf.fight = false; Rf.foes = []; Rf.falling = false; Rf.toldFar = false; Rf.arrived = false;
     let v = a.npcs.find(n => n.id === 'vesper'); if (!v) v = a.addNpc('vesper', 'vesper', 0, 0, 0);
@@ -2273,7 +2287,7 @@
     const a = A(), p = a.player, Wl = S.wall; S.save.reach('jumpWall'); Wl.build(); const X = WXp(), Y = Wl.Y;
     St.step = 'wall'; St.forceHour = 'night'; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0; F.wallWon = 0; F.wallEnded = 0;
     p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.hp = S.T.hearts; p.ink = S.T.inkMax; setButtons(false); S.ui.wings();
-    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
     A().dressPlayer(DUSK()); A().wristRing(); S.ash.clearWards(); Wl.foes = []; Wl.wave = 0; Wl.active = false; Wl.hound = null;
     const place = (id, look, x, z, yaw) => { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, 0, 0, 0); Object.assign(n, { hidden: false, fixed: true, pose: null, walkTo: null, talk: null, lvl: null, yFix: Y }); n.pos.set(X + x, Y, z); n.yaw = yaw; return n; };
@@ -2352,7 +2366,7 @@
     const a = A(), p = a.player, Ho = S.house; S.save.reach('jumpEvening'); Ho.build(); const X = HXp();
     St.step = 'evening'; St.forceHour = null; F.armed = 0; F.dressed = 1; F.ranDark = 1; F.canPaint = 0; F.wolvesAwake = 0;
     p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.hp = S.T.hearts; setButtons(false); S.ui.wings();
-    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
     A().dressPlayer(DUSK()); A().wristRing(); S.ash.clearWards();
     const place = (id, look, x, z, yaw, pose) => { let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, 0, 0, 0); Object.assign(n, { hidden: false, fixed: true, pose: pose || null, walkTo: null, lvl: null, yFix: 0, talk: () => bond(id) }); n.pos.set(X + x, 0, z); n.yaw = yaw; return n; };
@@ -2417,8 +2431,8 @@
   async function siegeBegin() {
     const a = A(), p = a.player, Sg = S.siege, X = S.star.SX; S.save.reach('jumpSiege'); S.star.build(); Sg.build();
     St.step = 'siege'; St.forceHour = 'siege'; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0; F.siegeWon = 0; F.siegeEnded = 0; F.heraldCome = 0;
-    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; p.hp = S.T.hearts; p.ink = S.T.inkMax; setButtons(false); S.ui.wings();
-    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = !St.busy; p.hp = S.T.hearts; p.ink = S.T.inkMax; setButtons(false); S.ui.wings();
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
     A().dressPlayer(DUSK()); A().wristRing(); S.ash.clearWards(); Sg.foes = []; Sg.herald = null; Sg.active = false;
     for (const l of S.star.lamps) S.star.light(l); if (S.star.ash) { S.star.ash.visible = true; S.star.ash.material.color.set('#ffb07a'); S.star.ash.material.opacity = 0.9; }   // embers on the air, not ash
@@ -2520,8 +2534,8 @@
   async function lampsBegin() {
     const a = A(), p = a.player, Sg = S.siege, Lp = S.lampl, X = S.star.SX; S.save.reach('jumpLamps'); S.star.build(); Sg.build();
     St.step = 'lamps'; F.armed = 1; F.dressed = 1; F.ranDark = 1; F.canPaint = 1; F.wolvesAwake = 0; F.wallCome = 0; F.kingMet = 0; F.wallBroken = 0; F.lampsEnded = 0; F.toldLampPack = 0; F.toldBare = 0; F.toldHeart = 0;
-    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = true; p.hp = S.T.hearts; p.ink = S.T.inkMax; setButtons(false); S.ui.wings();
-    for (const n of a.npcs) n.hidden = true; if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
+    p.climb = false; p.plat = null; p.air = false; p.vy = 0; p.pose = null; p.control = !St.busy; p.hp = S.T.hearts; p.ink = S.T.inkMax; setButtons(false); S.ui.wings();
+    for (const n of a.npcs) { n.hidden = true; n.walkTo = null; } if (S.umbra.dark) { S.umbra.dark.on = false; S.umbra.dark.g.visible = false; } document.getElementById('darkedge').style.opacity = 0;
     for (const w of a.wolves) if (!w.gone) { w.gone = true; w.dead = true; S.gfx.scene.remove(w.g); } if (a.star) a.star.g.visible = false;
     A().dressPlayer(DUSK()); A().wristRing(); S.ash.clearWards(); Sg.foes = []; Sg.herald = null; Sg.active = false; Sg.cocoons = []; Sg.clearRain(); Sg.breakGate(true);
     for (const f of Sg.fires) { f.out = true; f.k = 0; } if (S.star.ash) S.star.ash.visible = false;

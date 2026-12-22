@@ -181,6 +181,7 @@
 
   // the Eclipse: the light goes, black glass grows up through the paving, and something in the sky looks down
   Dn.spawnThorn = function (x, lz, h, delay) { const t = S.props.thorn(h); t.position.set(x, S.world.height(x, DZ + lz) - h, DZ + lz); t.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * 6, (Math.random() - 0.5) * 0.4); S.gfx.scene.add(t); Dn.thorns.push({ t, h, y0: t.position.y, k: -(delay || 0) }); return t; };
+  Dn.mend = function () { for (const th of Dn.thorns) S.gfx.scene.remove(th.t); Dn.thorns.length = 0; Dn.darken = Dn.harpStop = false; if (Dn.eclipse) Dn.eclipse.visible = false; };   // three months on: the glass cleared away, and the harp playing
   Dn.showEclipse = function () { if (!Dn.eclipse) { Dn.eclipse = S.props.eclipse(); Dn.eclipse.position.set(0, 48, DZ + 95); S.gfx.scene.add(Dn.eclipse); } Dn.eclipse.visible = true; Dn.eclipseK = 0; };
 
   Dn.tick = function (dt, t) {

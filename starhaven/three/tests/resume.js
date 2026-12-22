@@ -22,6 +22,9 @@ const { chromium } = require('playwright'); const path = require('path');
     const ok = await advance(playable, 120000);
     check(name + ' from CHAPTERS reaches a point where she can move', ok, ok ? null : await ev(() => ({ step: SH.story.step, busy: SH.story.busy, ctl: SH.actors.player.control })));
   }
+  // the Dawnhold again, by someone who has been: what she painted for Rowan last time must not have been painted already (he would have nothing left to ask, and the story would stop)
+  await fresh({ last: 'jumpDawn', reached: { begin: 1, jumpDawn: 1 }, choices: { painted: 'wood', nessaEat: 1 } }); await page.click('#continue'); await advance(playable, 60000);
+  check('The Dawnhold played again: Rowan still asks her to paint, and what she said before is kept', await ev(() => !SH.flags.painted && SH.flags.nessaEat === 1));
   // partway through the Ash Yard: the first bridge painted, the first yard quiet
   await fresh({ last: 'jumpAsh', reached: { begin: 1, jumpAsh: 1 }, ash: { pits: [true, false], zones: ['a'] } });
   check('CONTINUE is offered for a save in the Ash Yard', await ev(() => !document.getElementById('continue').hidden));
