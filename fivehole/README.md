@@ -10,6 +10,18 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.83 — out the back, and a man in front
+
+- **The back yard** (`src/yard.js`): buy the lot behind the crib from Edric and there are seven more things to put in it. THE SHOOTING PAD (five targets, thirty seconds, a game of its own), THE FIRE PIT (sit down and two of the cast are there, a different two every night, with something to say), THE FLAG FENCE (a flag for every rink you hold on the Coast), YARD LIGHTS, THE JUKEBOX (pick what plays at the Pond and in your games: three new records), SNOW YOU (Ruby made it), THE IGLOO (+2 PASSING).
+- **The night market**: Bobby Ratchet, on the bank. Four things a night at 30% off, from up to two ranks above yours. Haggle once on each: half price, or back to full.
+- **A man in front** (`src/mates.js`): when the puck is up high, one of them goes and stands on the keeper's toes, and a keeper who can't see it saves less. In test games with you carrying, there is somebody at the net 10 to 14% of the time (it was 3 to 4%), and about 1 shot in 20 goes through a screen.
+- **They talk**: MAN ON, TIME, I GOT HIM. Only when it is true.
+- They look for you a little more when they have it.
+- Fixed: under about 13 frames a second, bodies in some poses could fly apart. They hold together now however slow it gets.
+- Tried and left out: having teammates search for clear ice, come short, or cut away from a marker. None of it left anybody open more often than they already were (about 60% of the time in their zone).
+
+Probe `y83`.
+
 ## v0.82 — goals worth scoring, and left-handers
 
 - **The net** (`src/party.js`) is string now, and it gives where the puck hits it. The puck stays in the net after a goal (it could bounce back out).

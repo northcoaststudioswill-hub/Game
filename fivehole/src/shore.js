@@ -141,7 +141,7 @@ function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='
  /* lamps on the bank, a mailbox by the crib, trees behind it all */
  for(const x of[-150,-75,75,150]){b.cyl(x,0,140,1.1,.8,30,6,'#2a2838','#4a4858');b.box(x,31.5,140,4.6,5,4.6,'#2a2838','#4a4858');b.cyl(x,34,140,3.6,0,2.4,4,'#2a2838')}
  b.cyl(-104,0,160,.5,.5,8,5,'#4a3020');b.box(-104,9,160,3,3,5,'#2850c0','#4870e0');b.box(-102.3,10.5,158.5,.4,3,.4,'#e84a5f');
- for(let i=0;i<16;i++){const x=-260+i*35+((i*37)%13),z=262+((i*53)%40);pine(b,x,z,40+((i*29)%26))}
+ for(let i=0;i<16;i++){const x=-260+i*35+((i*37)%13),z=262+((i*53)%40)+(x>-275&&x<-15?118:0);pine(b,x,z,40+((i*29)%26))}
  for(const s of[-1,1])for(let i=0;i<4;i++)pine(b,s*(262+((i*41)%30)),120+i*38,38+((i*17)%22));
  SH.bank=b.done();
  /* lit glass and the store sign: drawn unlit, so they glow */
@@ -212,7 +212,7 @@ function shoreBuild(){if(SH.ok)return;SH.ok=1;let b;const wood='#6a4a38',wood2='
  o.push([HILL.x-HILL.w-8,198,HILL.x+HILL.w+8,HILL.z1+40],[HILL.x+HILL.w+11,196,HILL.x+HILL.w+13,208],[HILL.x-HILL.w-13,200,HILL.x-HILL.w-7,212],[-22,172,4.5],[-45,212,7],[-75,140,2],[75,140,2],[-150,140,2],[150,140,2],[-104,160,1.6],[116,170,4],[144,170,4])}
 /* the things you bought that stand on the floor are in the way too */
 function cribObs(){const o=[];if(cribHas('cr_couch'))o.push([-144,200,-116,209.5],[-139,215,-121,221]);if(cribHas('cr_tape'))o.push([-115,210,-101,218]);if(cribHas('cr_sharp'))o.push([-148,212,-140,218]);
- if(cribHas('cr_weights'))o.push([-121,175,-115,189]);if(cribHas('cr_sled'))o.push([-167,147,-151,155]);if(cribHas('cr_records'))o.push([-123,213,-115,219]);return ACT.on==='tub'?o:homeObs(o)}
+ if(cribHas('cr_weights'))o.push([-121,175,-115,189]);if(cribHas('cr_sled'))o.push([-167,147,-151,155]);if(cribHas('cr_records'))o.push([-123,213,-115,219]);yardObs(o);return ACT.on==='tub'?o:homeObs(o)}
 
 /* ---------------- walking: off the ice, no edges, no glide ---------------- */
 function walkPhys(p,I,turbo,dt){const W=turbo?44:27,m=Math.min(1,hyp(I.mx,I.mz)),tx=I.mx*W,tz=I.mz*W,k=1-Math.exp(-(m>.1?7:10)*dt);
@@ -234,6 +234,7 @@ function hubClamp(p){const pk=GM.puck;
   return rinkClamp(p,5)}
  gateFunnel(p,1);
  {const g=gateAt(p.x);if(g!==null&&Math.abs(p.x-g)<GHW-2&&p.z<RZ+10){if(p.z<RZ-2)p.land=0;if(p.z<RZ+6)p.x=clamp(p.x,g-GHW+4,g+GHW-4);return null}}
+ {const y=yardClamp(p);if(y)return pushOut(p,4,SHOREOB.concat(cribObs()))||y.n}
  let n=null;if(p.z<RZ+6){p.z=RZ+6;n=[0,1]}if(p.z>LANDZ){p.z=LANDZ;n=[0,-1]}if(Math.abs(p.x)>LANDX){p.x=sgn(p.x)*LANDX;n=[-sgn(p.x),0]}
  if(n){const d=p.vx*n[0]+p.vz*n[1];if(d<0){p.vx-=d*n[0];p.vz-=d*n[1]}}
  return pushOut(p,4,SHOREOB.concat(cribObs()))||n}
@@ -275,7 +276,7 @@ Object.assign(HOSTSAY,{pappy:'EIGHT TEAMS. ONE WEEK. NO REMATCHES. I KEEP THE PE
 
 /* ---------------- the menus ---------------- */
 function openSpot(id){if(id==='fish'&&FSH.on)return;sfx('ok');if(id==='fish'){HUBD=id;bucketMenu();return}HUBD=id;shoreSave();
- if(id==='store')storeMenu();else if(id==='bench')benchMenu();else if(id==='closet')closetMenu();else if(id==='couch')couchSit();else if(id==='mirror')cribMenu();else if(id==='shack')shackMenu();else if(id==='classic')classicMenu();else if(id==='hill')sledStart();else if(id==='road')roadMenu();else homeOpen(id)}
+ if(id==='store')storeMenu();else if(id==='bench')benchMenu();else if(id==='closet')closetMenu();else if(id==='couch')couchSit();else if(id==='mirror')cribMenu();else if(id==='shack')shackMenu();else if(id==='classic')classicMenu();else if(id==='hill')sledStart();else if(id==='road')roadMenu();else if(id==='market')marketMenu();else if(id==='juke')jukeMenu();else homeOpen(id)}
 /* Gas Guy's shack: one thing in your pocket for the next game. Eat it at the puck drop */
 const SNACK=[{id:'sn0',n:'HOT COCOA',d:'+6 PASSING next game. Warm hands, soft passes.',cost:30,k:'pas',v:6},
  {id:'sn1',n:'HAND WARMERS',d:'+6 HANDS next game. Two in each glove.',cost:45,k:'hnd',v:6},
@@ -289,10 +290,10 @@ function shackMenu(){openMenu({title:'THE SHACK',sub:()=>{const q=pocketSnack();
 function goSpot(id){const s=BANKSPOT.find(q=>q.id===id),y=GM&&GM.P[0];if(!s||!y)return;const pk=GM.puck;if(pk.own===y)pk.own=null;y.land=1;y.x=s.x;y.z=s.z-(s.r-4);y.vx=y.vz=0;y.yaw=0;y.st='skate';y.t=0;GM.cam.yaw=0;SHORE.inCrib=false}
 /* Edric's deal: one thing a day, 30% off. Picked the first time you walk in that day, from what you don't have yet and
    can buy at your rank, and it stays that thing all day, bought or not */
-function storeDeal(){const k=dayKey(),rk=rankOf(S.rep);if(!S.deal||S.deal.k!==k){const pool=CRIB.filter(it=>!cribHas(it.id)&&(it.rank||0)<=rk).concat(DRIP.filter(d=>d.cost&&!d.need&&!dripOwned(d.id)&&(d.rank||0)<=rk));
+function storeDeal(){const k=dayKey(),rk=rankOf(S.rep);if(!S.deal||S.deal.k!==k){const pool=CRIB.filter(it=>!cribHas(it.id)&&(!it.yard||yardOn())&&(it.rank||0)<=rk).concat(DRIP.filter(d=>d.cost&&!d.need&&!dripOwned(d.id)&&(d.rank||0)<=rk));
   S.deal={k,id:pool.length?pool[(hashS('deal'+k)>>>3)%pool.length].id:null};save()}return S.deal.id}
 function storeMenu(){shoreSave();const deal=storeDeal(),rk=()=>rankOf(S.rep),pr=it=>Math.round(price(it)*(it.id===deal?.7:1)),tap=own=>IN.touch&&!own?' Tap again to buy.':'';
- const crow=(it,tag)=>{const own=cribHas(it.id),lock=(it.rank||0)>rk();return{t:(tag||'')+it.n,r:own?'IN THE CRIB':lock?RANKS[it.rank][0]:pr(it)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':tag?'#ffd94d':'#58d078',dis:own||lock||S.hc<pr(it),why:own?'YOU HAVE ONE':lock?'RANK UP FIRST':'NOT ENOUGH HC',d:it.d+tap(own),peek:1,
+ const crow=(it,tag)=>{const own=cribHas(it.id),ny=it.yard&&!yardOn(),lock=ny||(it.rank||0)>rk();return{t:(tag||'')+it.n,r:own?it.yard?'IN THE YARD':'IN THE CRIB':ny?'NEEDS THE YARD':lock?RANKS[it.rank][0]:pr(it)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':tag?'#ffd94d':'#58d078',dis:own||lock||S.hc<pr(it),why:own?'YOU HAVE ONE':ny?'BUY THE BACK YARD FIRST':lock?'RANK UP FIRST':'NOT ENOUGH HC',d:it.d+tap(own),peek:1,
    on:()=>{S.hc-=pr(it);S.crib.own.push(it.id);sfx('buy');save();refreshMe();toast(it.n+' · IN THE CRIB','#58d078')}}};
  const drow=(d,tag)=>{const own=dripOwned(d.id),need=d.need&&!S.ach[d.need],lock=need||(d.rank||0)>rk();return{t:(tag||'')+d.n,r:own?'IN THE CLOSET':need?d.needT:lock?RANKS[d.rank][0]:pr(d)+' HC',rc:own?'#8d84a8':lock?'#e84a5f':tag?'#ffd94d':'#58d078',dis:own||lock||S.hc<pr(d),why:own?'YOU HAVE IT':need?d.needT+' FIRST':lock?'RANK UP FIRST':'NOT ENOUGH HC',
    d:(d.say?d.say+' ':'')+(own?'In your closet.':'You\'re trying it on.')+(tap(own)||' Buy it and it goes straight on.'),peek:1,drip:d.id,
@@ -331,7 +332,7 @@ const EMOTES=[{id:'wave',n:'WAVE',dur:1.6},{id:'tap',n:'STICK TAP',dur:1.2},{id:
 function emote(p,id,seat){const E=EMOTES.find(e=>e.id===id);if(!E)return;if(E.land&&!p.land){toast('ON THE SNOW, NOT THE ICE','#e84a5f');return}p.st='emote';p.em=id;p.t=0;p.seat=seat?1:0;p.vx*=.2;p.vz*=.2;SHORE.emT=0}
 function goHome(){const y=GM&&GM.P[0];if(!y)return;const pk=GM.puck;if(pk.own===y)pk.own=null;y.land=1;y.x=-130;y.z=182;y.vx=y.vz=0;y.yaw=0;y.st='skate';y.t=0;SHORE.ic=1;GM.cam.yaw=0;GM.cam.init=0;sfx('ok')}
 function emoteMenu(){openMenu({title:'EMOTES',sub:'ANY KEY OR STICK TO STOP',low:1,rows:emoMine().map((e,i)=>({t:(IN.touch||PAD()||i>8?'':(i+1)+'  ')+e.n,on:()=>{closeAll();const y=GM&&GM.P[0];if(y)emote(y,e.id)}})).concat([{t:'GET MORE',col:'#ffd94d',on:()=>{closeMenu();movesOwnMenu()}}])})}
-function emotePose(P,f,T,t){if(emotePose2(P,f,T,t))return P;const k=Math.min(1,T/.2),em=f.em,b=Math.sin(t*7);
+function emotePose(P,f,T,t){if(f.em==='pad'){const a=ACT.pt;if(a<.6)shotPose(P,f,a,.8);else ov(P,1,{tw:.2,cy:.4,cx:.45,rp:.2,lhx:.9,rhx:.9,lk:1.6,rk:1.6,lhz:.25,rhz:.25,hx:-.3,hy:-.4});return P}if(emotePose2(P,f,T,t))return P;const k=Math.min(1,T/.2),em=f.em,b=Math.sin(t*7);
  if(em==='wave')ov(P,k,{rsx:2.7,rsz:.5,re:.6+.5*Math.sin(t*12),hy:.2,lsx:.2,le:.3});
  else if(em==='tap'){const u=Math.abs(Math.sin(t*9));ov(P,k,{rsx:.9+.5*u,re:.4,lsx:.9+.5*u,le:.4,rp:.15,hx:.2})}
  else if(em==='shrug')ov(P,k*Math.sin(clamp(T/1.2,0,1)*3.14),{lsx:.4,rsx:.4,le:1.8,re:1.8,lsz:.7,rsz:.7,ry:.6,hz:.25});
@@ -369,7 +370,7 @@ function drawShoreFar(o){shoreBuild();draw(SH.bank);draw(SH.glow,{unlit:true});c
  if(cribHas('cr_lights')&&!inC)draw(SH.item.cr_lights);
  if(cribHas('cr_sled'))draw(SH.item.cr_sled);homeFar(inC);
 }
-function drawShorePeople(inC){if(inC||SHORE.ic>.02)drawCrib(inC);
+function drawShorePeople(inC){if(inC||SHORE.ic>.02)drawCrib(inC);if(!inC)yardDraw();
  /* the bank's people */
  SKALE=SKS;const e=RN.eye,fw=RN.fwd;for(const Bq of BANK){const c=CHX[Bq.id];if(!c)continue;const q=bankPos(Bq),dx=q.x-e[0],dz=q.z-e[2];if(dx*fw[0]+dz*fw[2]<-15||dx*dx+dz*dz>520*520)continue;drawSkater({id:'bk'+Bq.id,ch:skCh(c,'st0'),x:q.x,z:q.z,yaw:q.yaw,st:Bq.walk?'skate':'bank',bk:Bq.st,t:time,spd:q.spd||0,land:1,nowpn:1},{nokit:Bq.id!=='desmond'})}
  /* Trish's shovel */

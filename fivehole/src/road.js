@@ -157,16 +157,18 @@ function homeOpen(id){const y=GM&&GM.P[0];if(!y)return;homeS();closeAll();y.vx=y
  if(id==='bag'){at(-149.5,194,-1.5708,'bag');ACT.per=1.05;ACT.ph=0;ACT.hit=0}
  else if(id==='guitar'){at(-112,199,3.1416,'guitar');ACT.beat=0;ACT.ch=0}
  else if(id==='tub'){at(-78,212,3.1416,'soak');if(S.home.tub!==dayKey()){S.home.tub=dayKey();life('soaks');save();refreshMe();toast('A GOOD SOAK · +3 STAMINA TODAY','#ff8a3a');sfx('coin')}}
- else if(id==='arcade'){at(-107,177.4,3.1416,'arcade');Object.assign(ACT,{px:0,gx:0,gv:1,b:null,left:3,over:0,lv:1})}}
+ else if(id==='arcade'){at(-107,177.4,3.1416,'arcade');Object.assign(ACT,{px:0,gx:0,gv:1,b:null,left:3,over:0,lv:1})}
+ else if(HOMEX[id]&&HOMEX[id].open)HOMEX[id].open(y,at)}
 function homeStop(){const y=GM&&GM.P[0],id=ACT.on;ACT.on=null;if(y){y.st='skate';y.t=0;y.seat=0;if(id==='tub')y.z=198}}
 /* a score at the end of a round: best, the day's pay, trophies */
 function homeScore(k,sc,n){const H=homeS(),nb=sc>lifeN(k+'Best');lifeMax(k+'Best',sc);life(k+'Runs');if(H[k]!==dayKey()&&sc>0){H[k]=dayKey();const rep=10,hc=Math.min(60,sc);S.rep+=rep;S.hc+=hc;toast(n+' '+sc+' · +'+hc+' HC, +'+rep+' RESPECT','#58d078')}else toast(n+' '+sc+(nb?' · YOUR BEST':''),nb?'#ffd94d':'#e8e4f5');save();homeTrophies()}
 function homeTrophies(){for(const a of checkAch())toast((a.id?'TROPHY: ':'')+a.n+' · +'+a.hc+' HC','#ffd94d')}
 const CHORD=[[165,196,247],[131,165,196],[196,247,294],[147,185,220]];
 function actStep(dt,y){ACT.pt+=dt;ACT.sv+=(-26*ACT.sw-1.7*ACT.sv)*dt;ACT.sw+=ACT.sv*dt;if(ACT.fbT>0)ACT.fbT-=dt;if(ACT.hot>0)ACT.hot-=dt;if(!ACT.on)return;if(y.st!=='emote'){ACT.on=null;return}if(MENUS.length)return;
- ACT.t+=dt;const go=IN.pr.a||IN.pr.b,out=IN.pr.back||IN.pr.start||IN.cur.dash&&ACT.t>.6||ACT.on!=='arcade'&&ACT.t>.6&&hyp(IN.mx,IN.my)>.75;y.vx=y.vz=0;
- if(out){const o=ACT.on;if(o==='bag'&&ACT.sc>0&&!ACT.end)homeScore('bag',ACT.sc,'THE BAG:');if(o==='arcade'&&ACT.sc>0&&!ACT.over)homeScore('arc',ACT.sc,'\'86:');IN.pr.back=IN.pr.start=false;homeStop();return}
- if(ACT.on==='bag'){if(ACT.t>16){if(!ACT.end){ACT.end=1;homeScore('bag',ACT.sc,'THE BAG:')}if(ACT.t>17.4)homeStop();return}
+ ACT.t+=dt;const go=IN.pr.a||IN.pr.b,out=IN.pr.back||IN.pr.start||IN.cur.dash&&ACT.t>.6||ACT.on!=='arcade'&&!(HOMEX[ACT.on]&&HOMEX[ACT.on].hold)&&ACT.t>.6&&hyp(IN.mx,IN.my)>.75;y.vx=y.vz=0;
+ if(out){const o=ACT.on;if(o==='bag'&&ACT.sc>0&&!ACT.end)homeScore('bag',ACT.sc,'THE BAG:');if(o==='arcade'&&ACT.sc>0&&!ACT.over)homeScore('arc',ACT.sc,'\'86:');if(HOMEX[o]&&HOMEX[o].quit)HOMEX[o].quit();IN.pr.back=IN.pr.start=false;homeStop();return}
+ if(HOMEX[ACT.on])HOMEX[ACT.on].step(dt,y,go);
+ else if(ACT.on==='bag'){if(ACT.t>16){if(!ACT.end){ACT.end=1;homeScore('bag',ACT.sc,'THE BAG:')}if(ACT.t>17.4)homeStop();return}
   /* a ring closes on the bag every beat, quicker as it goes. On it is 3, near it is 1; a run of good ones counts double */
   ACT.per=Math.max(.58,1.05-ACT.t*.03);ACT.ph+=dt/ACT.per;if(ACT.ph>=1.22){ACT.ph-=1;if(!ACT.hit){ACT.co=0;ACT.fb='';}ACT.hit=0}
   if(go&&!ACT.hit&&ACT.t>.4){const off=Math.abs(ACT.ph-1)*ACT.per,q=off<.075?2:off<.17?1:0;ACT.hit=q?1:0;ACT.pk=q===2&&ACT.co>2&&ACT.co%3===2?2:1-(ACT.pk===1?1:0);ACT.pt=0;
@@ -178,7 +180,7 @@ function actStep(dt,y){ACT.pt+=dt;ACT.sv+=(-26*ACT.sw-1.7*ACT.sv)*dt;ACT.sw+=ACT
   if(!ACT.b&&go&&ACT.t>.3){ACT.b={x:ACT.px,y:0,vx:-ACT.px*.1};ACT.pt=0;snd(300,.08,600,'square',.05)}
   if(ACT.b){const B=ACT.b;B.y+=dt*2.3;B.x+=B.vx*dt;if(B.y>=1){const inNet=Math.abs(B.x)<.62,sv=Math.abs(B.x-ACT.gx)<.2,five=Math.abs(B.x-ACT.gx)<.035;if(inNet&&(!sv||five)){ACT.sc+=five?5:1;ACT.fb=five?'FIVE HOLE! +5':'GOAL';[660,880,1100].forEach((f,i)=>setTimeout(()=>snd(f,.08,f,'square',.05),i*70));if(ACT.sc>=ACT.lv*4)ACT.lv++}
     else{ACT.left--;ACT.fb=inNet?'SAVED':'WIDE';snd(180,.25,80,'square',.06);if(ACT.left<=0){ACT.over=ACT.t;homeScore('arc',ACT.sc,'\'86:')}}ACT.fbT=.8;ACT.b=null}}}}
-function actHud(){if(!ACT.on)return false;const T=IN.touch,A=T?'PASS OR SHOOT':PAD()?'A':'K';
+function actHud(){if(!ACT.on)return false;const T=IN.touch,A=T?'PASS OR SHOOT':PAD()?'A':'K';if(HOMEX[ACT.on]){HOMEX[ACT.on].hud(A);return true}
  if(ACT.on==='bag'){const cx=VW/2,cy=VH*.46,p=ACT.ph;if(!ACT.end){hx.lineWidth=3;hx.strokeStyle='rgba(255,255,255,.55)';hx.beginPath();hx.arc(cx,cy,22,0,6.3);hx.stroke();if(!ACT.hit){const r=22+Math.max(0,1-p)*58;hx.strokeStyle=Math.abs(p-1)*ACT.per<.075?'#58d078':'#ffd94d';hx.beginPath();hx.arc(cx,cy,Math.max(16,r-(p>1?(p-1)*24:0)),0,6.3);hx.stroke()}hx.lineWidth=1}
   if(ACT.fbT>0)ctext(ACT.fb,cy-52-(.5-ACT.fbT)*14,3,ACT.fb==='CLEAN'||ACT.fb==='DOUBLE!'?'#58d078':ACT.fb==='OK'?'#ffd94d':'#e84a5f');
   ctext(String(ACT.sc),36,4,'#fff');ctext(ACT.end?'BEST '+lifeN('bagBest'):Math.max(0,Math.ceil(16-ACT.t))+' · '+(ACT.co>=5?'DOUBLES ON':ACT.co>1?ACT.co+' CLEAN':'BEST '+lifeN('bagBest')),62,1,ACT.co>=5?'#58d078':'#a8a0c0');ctext(A+' WHEN THE RING CLOSES',VH-24,1,'#e8e4f5')}
@@ -222,4 +224,4 @@ ACH.push({id:'c1',n:'ONE FOOT IN FRONT',d:'Reach step 10 of the Road.',k:'roadAt
  {id:'c4',n:'THE BAG WORKS',d:'Score 40 in a round on the heavy bag.',k:'bagBest',t:40,hc:200},{id:'c5',n:'NO CONTINUES',d:'Score 25 on FIVE HOLE \'86.',k:'arcBest',t:25,hc:250},{id:'c6',n:'FOUR CHORDS',d:'Get through a whole set on the guitar (20 big ones in one go).',k:'gigs',t:1,hc:120},
  {id:'c7',n:'PRUNES',d:'Soak in the hot tub on 5 different days.',k:'soaks',t:5,hc:200},{id:'c8',n:'HEAD TO TOE',d:'Own every piece of 3 outfits.',k:'sets',t:3,hc:300},{id:'c9',n:'SHOWMAN',d:'Own 10 cellys.',k:'cellys',t:10,hc:300});
 /* the ones counted from what you have */
-function homeCount(){lifeMax('roadAt',roadS().at);lifeMax('sets',SETS.filter(setOwned).length);lifeMax('cellys',S.owned.filter(i=>i.startsWith('ce')).length);earnCount()}
+function homeCount(){lifeMax('yardN',CRIB.filter(c=>c.yard&&cribHas(c.id)).length);lifeMax('roadAt',roadS().at);lifeMax('sets',SETS.filter(setOwned).length);lifeMax('cellys',S.owned.filter(i=>i.startsWith('ce')).length);earnCount()}

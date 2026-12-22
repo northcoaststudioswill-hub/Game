@@ -315,7 +315,7 @@ const wrapA=a=>((a+Math.PI)%6.2832+6.2832)%6.2832-Math.PI;
 function aState(id,x,z,yaw){let S=ANIM.get(id);if(!S){S={x,z,yaw,sp:0,ph:Math.random()*6,t:Math.random()*20,seed:Math.random()*6,cur:{},vel:{},init:false,posed:false};for(const k of PK){S.cur[k]=0;S.vel[k]=0}ANIM.set(id,S)}return S}
 function aStep(S,x,z,dt){if(dt>0){const d=Math.hypot(x-S.x,z-S.z);let v=d/dt;if(d>30||!S.init)v=0;S.sp=lerp(S.sp,v,clamp(dt*14,0,1));if(S.sp>4)S.ph+=dt*(4+S.sp*.09);S.t+=dt;S.init=true}S.x=x;S.z=z}
 function aSpring(S,P,dt,k,d){if(!S.posed){for(const key of PK){S.cur[key]=P[key];S.vel[key]=0}S.posed=true;return}
- if(dt<=0)return;const n=dt>.02?2:1,h=dt/n;
+ if(dt<=0)return;/* v0.83 small steps however long the frame was: at 15 frames a second the quick spring used to overshoot further every time, and the body flew apart */const n=Math.min(8,Math.max(1,Math.ceil(dt/.0125))),h=dt/n;
  for(let i=0;i<n;i++)for(const key of PK){let v=S.vel[key];const c=S.cur[key];v+=((P[key]-c)*k-v*d)*h;S.vel[key]=v;S.cur[key]=c+v*h}}
 function ov(P,w,T){if(w<=0)return;for(const k in T)P[k]=lerp(P[k],T[k],w)}
 function squat(T,h){T.lhx=h;T.rhx=h;T.lk=h*2;T.rk=h*2;return T}

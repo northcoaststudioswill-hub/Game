@@ -27,7 +27,7 @@ function startMatch(cfg){const md=MODES[cfg.mode],T=TIERS[cfg.tier||0];
  useVenue(T.id);ANIM.clear();faceoffSpots(true);
  GM.rec=recOn(GM)?[]:null;
  GM.rv=[];for(const p of GM.P)if(p.team===0){const r=rivOf(p);if(r)GM.rv.push([p,r])}
- if(cfg.mode!=='hub'){if(GM.rv.length&&cfg.mode!=='dr'&&cfg.mode!=='so'&&cfg.mode!=='fs'){const[a,b]=pick(GM.rv);callB('riv',{n:a.name,m:b.name});burn(b,a)}else callB('open',{v:T.n});persOpen();music('game')}return GM}
+ if(cfg.mode!=='hub'){if(GM.rv.length&&cfg.mode!=='dr'&&cfg.mode!=='so'&&cfg.mode!=='fs'){const[a,b]=pick(GM.rv);callB('riv',{n:a.name,m:b.name});burn(b,a)}else callB('open',{v:T.n});persOpen();music(jukeOf('game'))}return GM}
 const SPOTS=[[-15,0],[-34,30],[-58,-12]];
 /* v0.41 line changes. Each side has one skater over the boards by its own gate. A tired AI skater changes at a stoppage, or on the
    fly with the puck in the other half: he skates to the gate and the fresh one steps on there. You are never changed. */
@@ -234,7 +234,7 @@ function shoot(p,chg,one){/* v0.79 off the backhand if that's where it was */p.s
  p.st='follow';p.t=0;p.chg=0;p.stats.sog++;fxs(chg>.55||one?'slap':'shot')}
 /* the puck leaves from where it is on the blade; only if it has drifted somewhere silly (behind, or way off) does it
    start a stick-length out along the line it's going */
-function fromBlade(p,ux,uz){const pk=GM.puck,dx=pk.x-p.x,dz=pk.z-p.z,fw=dx*ux+dz*uz;if(fw<3||hyp(dx,dz)>11){pk.x=p.x+ux*7;pk.z=p.z+uz*7}pk.rel=GM.t;pk.relK='shot'}
+function fromBlade(p,ux,uz){const pk=GM.puck,dx=pk.x-p.x,dz=pk.z-p.z,fw=dx*ux+dz*uz;if(fw<3||hyp(dx,dz)>11){pk.x=p.x+ux*7;pk.z=p.z+uz*7}pk.rel=GM.t;pk.relK='shot';const g=GM.G[1-p.team];pk.scn=g?screenOf(g,pk,p.x,p.z):0}
 function superShot(p){const pk=GM.puck,d=GM.half?1:tdir(p.team),tz=aimZ(p),dx=d*GX-pk.x,dz=tz-pk.z,l=hyp(dx,dz)||1;
  loose(dx/l*400,dz/l*400,p,p);pk.vy=14;pk.y=2;pk.hot=true;pk.sup=true;pk.shooter=p;pk.last=p;pk.lastTeam=p.team;p.juice=0;p.st='follow';p.t=0;p.stats.sog++;GM.slow=.55;GM.shake=.5;
  fxs('sup');const nm=(p.ch.su&&p.ch.su.n)||'THE BIG ONE';call(nm,p.name,p.ch.col,1);pk.supN=nm}
@@ -497,7 +497,7 @@ function stepGoalie(g,dt){const pk=GM.puck,d=-tdir(g.team),q=GM.gkq[g.team];g.t+
  if(pk.own||pk.gown||GM.phase!=='live')return;
  const dx=(pk.x-g.x)*-d; /* in front of him is positive */
  if(!pk.tested&&toward&&dx<5&&dx>-3&&pk.y<GH+1){pk.tested=true;if(!GM.so&&!GM.dr){const q=GM.t-(g.lastShot||-9)<3.5;g.fat=Math.min(1,(g.fat||0)+(q?.2:.1));g.lastShot=GM.t;if(g.fat>=.7&&!g.gassed){g.gassed=1;pop('GASSED',g.x,16,g.z,'#e88020');callB('gas',{n:(g.ch&&g.ch.n)||'THE KEEPER'})}}const sp=hyp(pk.vx,pk.vz),dz=Math.abs(pk.z-g.z);
-  if(dz<(scrOn(g)?8.2:7.4)){let ps=keeperOdds(g,pk,dz)+1-clamp((sp-185)/470,0,.34)-(pk.onet?.14:0)-(dz>5?.2:0)-(pk.low&&dz<1.8?.2:0)-(pk.high&&dz>3?.08:0);const sh=pk.shooter;ps-=pk.offMv?.12+.03*bl(sh,'flash'):0;if(sh){if(pk.onet)ps-=.03*bl(sh,'onet');if(GM.to&&Math.max(GM.score[0],GM.score[1])>=GM.to-1)ps-=.03*bl(sh,'clutch');if(pk.sd<36)ps-=.03*bl(sh,'garbage');if(sh.from&&sh.from.team===sh.team)ps-=.025*bl(sh.from,'vision')}if(pk.laxS)ps*=.45;if(pk.perf)ps-=.08;ps-=(g.fat||0)*.2;if(pk.tip)ps-=pk.tip>1?.21:.15;if(GM.brk&&GM.brk.p===pk.shooter)ps+=.06;ps*=.74+.26*q;if(GM.dr&&GM.dr.pk)ps*=.6;/* Merv's game: the keeper is one of his cousins and half asleep */if(pk.sup)ps=Math.min(.12,ps*.15);
+  if(dz<(scrOn(g)?8.2:7.4)){let ps=keeperOdds(g,pk,dz)+1-clamp((sp-185)/470,0,.34)-(pk.onet?.14:0)-(dz>5?.2:0)-(pk.low&&dz<1.8?.2:0)-(pk.high&&dz>3?.08:0);const sh=pk.shooter;ps-=pk.offMv?.12+.03*bl(sh,'flash'):0;if(sh){if(pk.onet)ps-=.03*bl(sh,'onet');if(GM.to&&Math.max(GM.score[0],GM.score[1])>=GM.to-1)ps-=.03*bl(sh,'clutch');if(pk.sd<36)ps-=.03*bl(sh,'garbage');if(sh.from&&sh.from.team===sh.team)ps-=.025*bl(sh.from,'vision')}if(pk.scn>.15&&pk.sd>34){ps-=.24*pk.scn;pk.scS=1}if(pk.laxS)ps*=.45;if(pk.perf)ps-=.08;ps-=(g.fat||0)*.2;if(pk.tip)ps-=pk.tip>1?.21:.15;if(GM.brk&&GM.brk.p===pk.shooter)ps+=.06;ps*=.74+.26*q;if(GM.dr&&GM.dr.pk)ps*=.6;/* Merv's game: the keeper is one of his cousins and half asleep */if(pk.sup)ps=Math.min(.12,ps*.15);
    const was=scrOn(g),sk=saveKind(g,pk);g.sv=sk;g.miss=0;
    if(Math.random()<ps){g.st='gsave';g.t=0;g.saves++;if(sp>200&&Math.random()<.6){g.rx='flash';g.rxT=GM.t+.35}if(sh&&sh.st!=='down'){if(sp>150&&Math.random()<.5)sh.frT=GM.t+.3;else if(hyp(sh.x-tdir(sh.team)*GX,sh.z)<75)react(sh,'rue',.8)}pk.hot=false;pk.sup=false;if(sp>215)callB('save');fxs('save');if(sp>215)fxs('ooh');
     if(pk.shooter)pk.shooter.juice=Math.min(100,pk.shooter.juice+6);
@@ -545,7 +545,7 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
     if(caller)open=caller;
     /* v0.31 the set-up: in their zone, a mate alone in the slot with a clear lane gets it, for the one-timer */
     else if((p.x*d>=BLX)&&Math.random()<.3+.3*ai){for(const m of ms){const[,md]=near(m,opp),mg=hyp(gx-m.x,m.z);if(md>14&&mg<52&&mg<dg-8&&(gx-m.x)*d>6&&laneClear(p,m,opp)){open=m;break}}}
-    if(open){}else if(nd<17||ahead){let bs=0;for(const m of ms){const[,md]=near(m,opp);const adv=(m.x-p.x)*d,sc=md+adv*.25+(hyp(d*GX-m.x,m.z)<70?14:0)+(m.pers==='call'?16:0);if(md>(m.pers==='call'?13:17)&&sc>bs+18){bs=sc;open=m}}}
+    if(open){}else if(nd<17||ahead){let bs=0;for(const m of ms){const[,md]=near(m,opp);const adv=(m.x-p.x)*d,sc=md+adv*.25+(hyp(d*GX-m.x,m.z)<70?14:0)+(m.pers==='call'?16:0)+(m.human?9:0);if(md>(m.pers==='call'?13:17)&&sc>bs+18){bs=sc;open=m}}}
     /* v0.70 three on three is about keeping it: in their end with a man on me and nothing on, it goes back to the high man and we go again */
     if(!open&&(p.x*d>=BLX)&&nd<20&&GM.md.size>1&&GM.t-(A.rgT||-9)>2.2){const hm=ms.filter(m=>m!==p&&(m.x-p.x)*d<-14&&m.x*d>BLX+4).sort((a,b)=>a.x*d-b.x*d)[0];if(hm&&near(hm,opp)[1]>17&&laneClear(p,hm,opp)){open=hm;A.rgT=GM.t;A.rg=1}}
     if(open&&offsOn()&&pk.x*d<BLX+1&&open.x*d>BLX-3)open=null;/* v0.68 not to a man who's over the line ahead of it */
@@ -557,7 +557,7 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
     if(A.cyc>GM.t||(gx-p.x)*d<34&&no&&nd<13&&(no.x-p.x)*d>-4&&!I.a&&!(A.cycCd>GM.t)&&Math.random()<.3*ai+.15){if(!(A.cyc>GM.t)){A.cyc=GM.t+rnd(.6,.95);A.cycCd=GM.t+3.5}A.tx=d*(GX-66);A.tz=sgn(p.z||A.lat)*(RZ-18);A.turbo=false}}}
   else if(own&&own.team===p.team){ /* support */
    if(pk.to===p){A.pri=1;A.tx=pk.x+pk.vx*.3;A.tz=pk.z+pk.vz*.3;}
-   else{const r=p.slot,c=own;supportSpot(p,A,c,d,r)
+   else{const r=p.slot,c=own;supportSpot(p,A,c,d,r);mateScreen(p,A,c,d)
     A.turbo=dist(p,{x:A.tx,z:A.tz})>(c.x*d>=BLX?34:60)&&p.stam>(c.x*d>=BLX?30:50);playAI(p,A,c,d);
     /* open in a good spot: shout for it, so the carrier (you) knows. It also makes PASS pick me */
     {const[,od]=near(p,opp),lane=laneClear(c,p,opp);if(c.human&&od>20&&lane&&dg<90&&(gx-p.x)*d>6&&GM.t-(p.callT||-9)>2.6&&Math.random()<.5){p.callT=GM.t;sayP(p,pick(['HEY!','YEAH YEAH!','HERE!','TAPE!','I\'M OPEN!']))}}}}
@@ -601,7 +601,7 @@ function aiStep(p,dt){const A=p.ai,I=p.in,pk=GM.puck,d=tdir(p.team),own=pk.own,a
  {const pri=A.pri||own===p;if(!pri&&GM.phase==='live'&&!GM.so&&!GM.dr){
    const push=(cx,cz,r)=>{let dx=A.tx-cx,dz=A.tz-cz,l=hyp(dx,dz);if(l<r){if(l<1){dx=p.x-cx;dz=p.z-cz;l=hyp(dx,dz);if(l<1){dx=0;dz=p.slot===1?1:-1;l=1}}A.tx=cx+dx/l*r;A.tz=cz+dz/l*r}};
    if(!pk.gown)push(pk.x,pk.z,own&&own.team===p.team?26:22);
-   for(const q of GM.P)if(q.team===p.team&&q!==p&&!q.goalie&&q.box<=0&&q.st!=='down'){push(q.x,q.z,24);if(!q.human&&q.ai&&q.i<p.i&&q.ai.tx!==undefined&&!q.ai.wasPri)push(q.ai.tx,q.ai.tz,22)}
+   for(const q of GM.P)if(q.team===p.team&&q!==p&&!q.goalie&&q.box<=0&&q.st!=='down'){push(q.x,q.z,A.scr?15:24);if(!q.human&&q.ai&&q.i<p.i&&q.ai.tx!==undefined&&!q.ai.wasPri)push(q.ai.tx,q.ai.tz,22)}
    A.tz=clamp(A.tz,-RZ+12,RZ-12);A.wasPri=0}else A.wasPri=1}
  /* v0.68 onside, for every computer skater: the puck goes over the blue line first (the carrier goes when he likes, unless a mate is still in there: then he holds up at the line till they're out) */
  if(offsOn()&&pk.x*d<BLX+1&&A.tx*d>BLX-(own===p?20:5)&&(own!==p||GM.P.some(q=>q.team===p.team&&q!==p&&!q.goalie&&q.box<=0&&q.x*d>BLX+2.5))){/* v0.70 mates ride the line and go the moment it's over; the carrier only holds up for a mate who is properly in there */A.tx=d*(BLX-(own===p?22:own&&own.team===p.team&&p.x*d<BLX-1?5:12));if(own===p){I.wrist=I.slap=I.bHeld=false;A.turbo=false}else if(p.x*d>BLX-2)A.turbo=p.stam>20}
@@ -685,7 +685,7 @@ function matchStep(dt){const G=GM,pk=G.puck;if(G.hs>0){G.hs-=dt;if(G.shake>0)G.s
  if(G.phase==='fight'){stepFight(dt);return}
  halfStep();
  if(G.fq&&G.phase==='live'&&G.t>=G.fq.t)startFight();if(G.phase==='fight')return;
- lineStep();ventStep(dt);crewStep(dt);netHold(dt);
+ lineStep();ventStep(dt);crewStep(dt);netHold(dt);mateTalk(dt);
  if(G.ps&&G.phase==='live')psStep(dt);
  for(const p of G.P){if(G.ps&&p!==G.ps.p&&!p.goalie){p.vx*=.8;p.vz*=.8}else if(p.human===null)aiStep(p,dt);else if(p.human==='local'){if(p.lp)couchInput(p);else localInput(p)}else netInput(p);insStep(p,dt);persJuice(p);if(G.phase!=='live'&&p.st==='wind'){p.st='skate';p.chg=0}stepSkater(p,dt);const I=p.in;I.cut=0;I.dkDir=0;I.dkName=null;I.qc=0;I.a=I.sp=I.sup=I.bDown=I.bUp=I.wrist=I.fake=I.slap=I.roll=false;I.dkDir=0;I.ckx=I.ckz=0;I.mv=0;I.mvSide=0;I.reach=0;I.sauce=false;I.roll=false}
  /* bodies shove each other along */

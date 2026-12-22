@@ -2348,3 +2348,12 @@ Titles: HAS A RINK, HOLDS THE COAST.
 ## Who shoots left (v0.82)
 
 ERIN, CORBIN, LIL BOTTIE, JUNE, DESMOND, MORT, RUBY, RANGER, NEXX, TRISH, HANK, LIL CACHE. Everybody else is a rightie.
+
+
+## Out the back (v0.83)
+
+The yard is behind your crib. What the cast say round the fire is in `FIRES` in `src/yard.js`: ERIN, MARCUS, MAMA, LOUIE, CORBIN, DEREK, RANGER, KAEL, LIL BOTTIE, JUNE, TRISH, VERN, HANK, TODD, DESMOND, THE ORACLE.
+
+BOBBY RATCHET runs the night market. *"I READ YOUR STATEMENT. YOU CAN AFFORD THIS."* Haggle and win: *"FINE. DO NOT TELL VERN."* Haggle and lose: *"NO. AND NOW IT IS FULL PRICE."*
+
+Records on the jukebox: THE POND AT NIGHT, DROP THE PUCK, MERV'S WALTZ. IT IS NOT A WALTZ., TWO STARS, CASH ONLY, FIRST LIGHT.

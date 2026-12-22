@@ -459,7 +459,7 @@ return P}
 const NOSTK={block:1,emote:1,bank:1,down:1,celeb:1,sad:1,box:1,stand:1,fidle:1,fjab:1,fhay:1,fduck:1,fhurt:1,fblk:1,fgrab:1,fthr:1,fsp:1,fsup:1};
 /* v0.56 where the blade finishes: a slapper high over the shoulder, a wrister low and rolled over, a snap short. stickPlan lifts it for a top-shelf shot and keeps it down for one along the ice */
 const SH_END={WRAPAROUND:[-2.6,1.4,8.6],SLAP:[-1.8,10.6,8.8],'ONE-TIMER':[-1.4,8.2,9.6],WRIST:[-2.6,3.4,9.8],SNAP:[-.6,2.4,9.8],MICHIGAN:[-1,6,9]};
-function stickPlan(f,Sx){const st=f.st||'skate',T=f.t||0,c=Math.cos(Sx.yaw),s=Math.sin(Sx.yaw),home=[CL,0,6.8];let B,t=[.22,0,1],one=false,snap=false;
+function stickPlan(f,Sx){const st=f.st==='emote'?'stand':f.st||'skate',T=f.t||0,c=Math.cos(Sx.yaw),s=Math.sin(Sx.yaw),home=[CL,0,6.8];let B,t=[.22,0,1],one=false,snap=false;
  const P=f.has&&f.px!==undefined?(()=>{const dx=f.px-f.x,dz=f.pz-f.z;return[c*dx-s*dz,f.py||0,s*dx+c*dz]})():null;
  switch(st){
   case'wind':{const k=clamp(f.chg||0,0,1),a=ss(0,.35,k),up=ss(.3,1,k),st0=P||home;B=v3.lerp(st0,[5.4,0,2],a);B[1]+=up*15.5;B[2]-=up*5.5;B[0]+=up*1.5;t=[.2,up*.6,1];break}
@@ -498,7 +498,7 @@ const NOSTC={11:1,12:1,14:1,15:1,18:1,19:1,20:1,21:1};
 /* v0.82 left-handers: the whole man drawn in a mirror, with everything that has a side to it turned over first, so every move there is works both ways */
 const LFT=['x','px','qx','vx','yaw','look','dk','hs','imS','pkdS','exD','br','wall','lean'];
 function drawLefty(f,o){const g=Object.assign({},f,{_m:1});for(const k of LFT)if(g[k])g[k]=-g[k];if(g.dk===undefined||g.dk===0)g.dk=-1;const x0=RN.fx;RN.fx=-1;mPush();mS(-1,1,1);const r=drawSkater(g,o);mPop();RN.fx=x0;f.kit=g.kit;return r}
-function drawSkater(f,o){if(f.ch.lh&&!f._m&&!f.goalie&&!FST[f.st]&&!(GM&&GM.fight))return drawLefty(f,o);o=o||{};if(f.st==='emote'||f.st==='celeb'&&!f.hug&&NOSTC[f.celly])f.nowpn=1;const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id]||FM.will;
+function drawSkater(f,o){if(f.ch.lh&&!f._m&&!f.goalie&&!FST[f.st]&&!(GM&&GM.fight))return drawLefty(f,o);o=o||{};if(f.st==='emote'&&f.em!=='pad'||f.st==='celeb'&&!f.hug&&NOSTC[f.celly])f.nowpn=1;const dt=o.frozen?0:ADT,Sx=aState(f.id,f.x,f.z,f.yaw),M=FM[f.ch.id]||FM.will;
  if(f.kit===undefined&&!o.nokit)f.kit=f.land?2:1;
  aStep(Sx,f.x,f.z,dt);
  /* turn rate and braking, for crossovers and hockey stops */
@@ -667,6 +667,6 @@ function rinkClamp(o,r){const ix=RX-CR,iz=RZ-CR,ax=Math.abs(o.x),az=Math.abs(o.z
 const PORT={};
 function mug(id){if(PORT[id])return PORT[id];const c=CHX[id];if(!c||!FM[id])return null;const M=FM[id],k=c.look.k||'h',s=M.s,ty=(k==='h'||k==='robot'?15.5:k==='neck'?17:k==='dog'?15:17)*s+(HIPUP+(s<.9?1.6:0))*s/* v0.71 the legs got longer in v0.55 and the faces went out of the top of the frame */,d=(k==='h'||k==='robot'?27:34)*s;
  const sv=[RN.fogC,RN.fog,lightDir,lightCol,ambCol,ADT];setLight([.4,.8,.6],[1,.96,.9],[.6,.58,.62]);ADT=0;
- setFog(shade(c.col,.5),900,2000);setCam([d*.45,ty+2,d],[0,ty,0],.5);frameBegin();drawFighter({id:'PT'+id,ch:c,x:0,y:0,z:0,yaw:.25,st:'idle',t:0,nowpn:1},{noshadow:true,frozen:true});frameEnd();
+ setFog(shade(c.col,.5),900,2000);setCam([d*.45,ty+2,d],[0,ty,0],.5);frameBegin();{/* v0.83 the same moment of the same breath every time: a random one now and then put his hat out of the frame */const A=aState('PT'+id,0,0,.25);A.seed=0;A.t=2.1;A.ph=0}drawFighter({id:'PT'+id,ch:c,x:0,y:0,z:0,yaw:.25,st:'idle',t:0,nowpn:1},{noshadow:true,frozen:true});frameEnd();
  const p=document.createElement('canvas');p.width=p.height=64;const sz=Math.min(cv.width,cv.height);p.getContext('2d').drawImage(cv,(cv.width-sz)/2,(cv.height-sz)/2,sz,sz,0,0,64,64);PORT[id]=p;ANIM.delete('PT'+id);
  RN.fogC=sv[0];RN.fog=sv[1];lightDir=sv[2];lightCol=sv[3];ambCol=sv[4];ADT=sv[5];return p}
