@@ -79,6 +79,9 @@ export class Story {
     this.save();
     return false;
   }
+  get chairless() {
+    return ['burnt', 'bench'].includes(P.endOf(this.t, 'first'));
+  }
   // Pell has stopped hunting you
   get settled() {
     return !!P.endOf(this.t, 'pell');
@@ -298,7 +301,7 @@ export class Story {
       name: d.name,
       sub: d.sub,
       tune: d.tune,
-      s: { k: 'r', foes: d.fight, f: Math.max(0, match(body) + (d.hard || 0)), seed: (Math.random() * 2e9) | 0, diff: c.opt.diff, p: body, tw: d.dark ? { dark: 1 } : {} },
+      s: { k: 'r', foes: d.fight, f: Math.max(0, match(body) + (d.hard || 0)), seed: (Math.random() * 2e9) | 0, diff: c.opt.diff, p: body, tw: { ...d.tw } },
       then: (won) => this.fought(won),
     }); // prettier-ignore
   }

@@ -899,10 +899,10 @@ gl_FragColor=vec4(q,1.);}`,
     return g;
   }
   own_first(A, x, z) {
-    const off = this.steps('first') >= 9,
+    const out = !!(this.story && this.story.chairless), // it has been burned, or sat on by four people
+      off = out || this.steps('first') >= 9,
       a = -0.55;
-    this.chair(x, z, a + 0.0);
-    this.solid.push({ x, z, r: 1 });
+    if (!out) (this.chair(x, z, a + 0.0), this.solid.push({ x, z, r: 1 }));
     A.a = A.home.a = a;
     A.o.st = 'kneel';
     if (off) {
@@ -1002,7 +1002,7 @@ gl_FragColor=vec4(q,1.);}`,
       this.put(ball(0.34, 12, 9), ink(0xc9a46a, { shade: 0x6a4a50, gloss: 0.93 }), x, 0.42, z);
       this.put(new THREE.ConeGeometry(0.46, 0.3, 10), M.ink, x, 0.86, z);
       this.put(new THREE.CylinderGeometry(0.3, 0.36, 0.12, 10), M.ink, x, 0.06, z);
-    } else if (k === 'first') this.chair(x, z, -0.55);
+    } else if (k === 'first') this.story && this.story.chairless ? null : this.chair(x, z, -0.55);
     else if (k === 'toad') {
       this.put(ball(1, 14, 8), M.dark, x, 0, z, { s: [1.9, 0.4, 1.5] });
       flat(disc, x, z, { s: [0.9, 0.7], y: 0.4, c: this.P.sh });

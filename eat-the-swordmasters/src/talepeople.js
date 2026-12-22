@@ -2,7 +2,7 @@
 // A part:  r       how far along the whole story has to be (rank in tale.js: 1 the student, 2 the chair, 3 high water, 4 one side answered, 5 the night)
 //          say     what is said, in the format of shoretalk.js. An answer may carry a word, and the word is kept: ['label', [lines], 'word']
 //          do      what they want done. { carry, f, left }: take it up and leave it on floor f. { fetch, f, left }: find it there and bring it.
-//                  { fight, ... }: here, on the sand, now. { cuts: n }: make the drowned cut next to them, n times
+//                  { fight, ... }: here, on the sand, now. tw: anything ring.js knows how to twist. { cuts: n }: make the drowned cut next to them, n times
 //          back    what they say when it has been done        won, lost   the same, for a fight. Losing is allowed and counts
 //          end     how it stays: a word, or a function of the words that were kept. taleshore.js builds what is left standing
 // One part a day between everybody, two once the water has risen. Pell does not wait its turn on the last night.
@@ -163,7 +163,7 @@ export const ARCS = {
         '*He is already getting up. It takes a while.*',
         go('"I object."'),
       ],
-      do: { fight: ['abbot'], hard: 0.4, name: 'An objection', sub: 'It is traditional' },
+      do: { fight: ['abbot'], hard: 0.1, name: 'An objection', sub: 'It is traditional' },
       won: ['*There is a silence. Then a very small voice says that it will, in spite of everything.*', 'Thank you. That was very moving. Could you find my other foot?'],
       lost: ['Overruled.', '*From inside him comes the sound of somebody throwing rice. It is sand.*', 'You objected beautifully.'],
     },
@@ -200,7 +200,7 @@ export const ARCS = {
         'It wants stirring, and they always come when it smells like that. Do not let them have it before it is ready.',
         go('Take the spoon'),
       ],
-      do: { fight: [['skit', 'skit'], ['spear', 'skit'], ['clam', 'shell']], hard: 0, name: 'Minding the pot', sub: 'It is not ready' },
+      do: { fight: [['skit', 'skit', 'skit'], ['spear', 'clam'], ['shell', 'skit', 'skit']], hard: 0.8, name: 'Minding the pot', sub: 'It is not ready' },
       won: ['*She has a spoonful. She has another.*', 'It is burnt on one side.', 'It is the side that I would have burnt it on.'],
       lost: ['They have had the lot.', '*She looks at all the very small, very full people lying on the sand.*', 'Well. That is what it is for.'],
     },
@@ -254,7 +254,7 @@ export const ARCS = {
         '2:It is the same coat.',
         go('"On me, then."'),
       ],
-      do: { fight: ['half', 'half'], hard: 0.6, name: 'One at a time', sub: 'One of them is only holding the coat' },
+      do: { fight: ['half'], hard: 1, tw: { hpK: 3.6, postK: 2.4 }, name: 'One at a time', sub: 'One of them is only holding the coat' },
       won: ['2:I was going to go left.', 'You always go left.', '2:I know. I was going to do it on purpose.'],
       lost: ['2:I won.', '*She says it to the other one first.*', 'I know. I was watching. I did not do anything. It was awful.'],
     },
@@ -324,7 +324,7 @@ export const ARCS = {
         '2:I shall be over there, dear. Behind the rock. Facing the other way.',
         go('"Properly."'),
       ],
-      do: { fight: ['puppet'], hard: 0.3, name: 'Just Marrow', sub: 'Nobody is holding him' },
+      do: { fight: ['puppet'], hard: 0, name: 'Just Marrow', sub: 'Nobody is holding him' },
       won: ['I LOST!', '*He is lying on his back with his arms out. You have never seen anybody so happy.*', 'I lost all by MYSELF!'],
       lost: ['*He looks at his sword. He looks at you. He looks at where the strings would be.*', '2:That was him, dear.', '*From behind the rock there is the sound of a very large nose being blown.*'],
       end: 'flag',
@@ -352,7 +352,7 @@ export const ARCS = {
         'I would go myself. But then who would be the light?',
         go('Go and see'),
       ],
-      do: { fight: [['angler'], ['angler', 'jelly']], hard: 0.2, dark: 1, name: 'Somebody holding it wrong', sub: 'You will see the glints' },
+      do: { fight: [['angler', 'jelly'], ['angler', 'angler']], hard: 0.9, tw: { dark: 1, hpK: 1.7, postK: 1.6 }, name: 'Somebody holding it wrong', sub: 'You will see the glints' },
       won: ['*Out on the water there are three short flashes, and then a great many, with no gaps in them at all.*', 'They say thank you. They have been saying it for some time.'],
       lost: ['Never mind. You put it off.', '*Out on the water: one long one.*', 'They say that they have been bitten by those too. It is something to have in common.'],
     },
@@ -412,7 +412,7 @@ export const ARCS = {
         'Do not let me win. But do not let them see you not let me.',
         go('Take your place'),
       ],
-      do: { fight: ['moth'], hard: 0.5, name: 'Opening night', sub: 'She is also the lighting' },
+      do: { fight: ['moth'], hard: 0.3, name: 'Opening night', sub: 'She is also the lighting' },
       won: ['*She goes down slowly, so that everybody can see. At the very end she opens one eye, to see how it is going.*', 'It is going very well.'],
       lost: ['*She is standing over you, and has no idea what comes next. It was not written that way.*', 'Stay down. They are crying. I think that I am.'],
     },
@@ -454,7 +454,7 @@ export const ARCS = {
         'You will have to make it difficult.',
         go('"I will."'),
       ],
-      do: { fight: ['first'], hard: 0.4, name: 'In the middle', sub: 'It would like to stop' },
+      do: { fight: ['first'], hard: 0, name: 'In the middle', sub: 'It would like to stop' },
       won: ['*It has already stopped. It has been standing there with its arms down for some time.*', 'There. Did you see? I was winning, and I stopped.', '*It was not winning.*'],
       lost: ['*It is standing over you with everything raised. It stays like that. You can hear the sea.*', '*It puts the swords down one at a time, like somebody putting children to bed.*', 'There.'],
     },
@@ -629,7 +629,7 @@ export const ARCS = {
         'I would like to be hit by it once more. Properly, all of it. It is the only way that I ever met her.',
         go('Draw', '"Give me a minute."'),
       ],
-      do: { fight: ['pell'], hard: 0.9, name: 'Pell', sub: 'All of it, this time', tune: 'pelllast' },
+      do: { fight: ['pell'], hard: 1.4, tw: { hpK: 1.7, postK: 1.4 }, name: 'Pell', sub: 'All of it, this time', tune: 'pelllast' },
       won: ['*It is lying in the sand in two halves, the way a clam does. It is laughing. You had not known that it could.*', 'There she is.'],
       lost: ['*It is standing over you. It holds out the scabbard to help you up.*', 'There she is. You dropped it at the end. You always do.'],
       then: [

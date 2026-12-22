@@ -333,6 +333,54 @@ const run = (o, max = 90) => {
   );
   void WAYS;
 }
+// the fights in them: over inside two minutes, and somebody who is all right at this wins most of them
+{
+  const { RingSim, plainBody, match } = await import('../src/ring.js'),
+    argv = process.argv;
+  process.argv = ['', 'x']; // bot.mjs does something by itself if it is asked to by name
+  const { bot, SKILL } = await import('./bot.mjs');
+  process.argv = argv;
+  const low = [],
+    slow = [];
+  let n = 0;
+  for (const [k, L] of Object.entries(P.ARCS))
+    for (const p of L)
+      if (p.do && p.do.fight) {
+        let won = 0;
+        n++;
+        for (let i = 0; i < 8; i++) {
+          const body = plainBody({
+              blade: ['drowned', 'needle', 'penance', 'pair'][i % 4],
+              techs: ['cut', 'reed', 'abbot'],
+              tech: 'reed',
+              lesson: { cook: 1, reed: 1 },
+            }),
+            s = new RingSim({
+              k: 'r',
+              foes: p.do.fight,
+              f: Math.max(0, match(body) + (p.do.hard || 0)),
+              seed: 100 + i * 77,
+              diff: 'swim',
+              p: body,
+              tw: { ...p.do.tw },
+            });
+          s.start();
+          const b = bot(s, SKILL.ok, rnd);
+          let t = 0;
+          for (; t < 60 * 120 && s.won === null; t++) {
+            s.step({ mx: 0, mz: 0, atk: false, dash: false, tech: false, guard: false, guardP: false, ...b() });
+            s.ev = [];
+          }
+          if (s.won === null) slow.push(k);
+          won += s.won === 1;
+        }
+        if (won < 4) low.push([k, won]);
+      }
+  ok(`${n} fights, none of them endless, and an ordinary hand wins at least half of every one`, !low.length && !slow.length, [
+    ...low,
+    ...slow,
+  ]);
+}
 // ---------------------------------------------------------------- saves from before there was any of this
 {
   const old = (o) => mendLedger({ m: {}, deeds: { hunt: 9, floor: 5 }, ...o }),

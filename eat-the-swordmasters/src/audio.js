@@ -488,7 +488,7 @@ const CUES = { glint: 1, red: 1, inside: 1, count: 1 },
   BOOST = {
     swing: 2.6,
     glint: 5.2,
-    red: 5,
+    red: 5.3,
     dash: 3.4,
     slip: 2.0,
     shot: 3.6,
@@ -913,7 +913,7 @@ export function play(k, o = {}) {
   // the warnings clear their own space
   if (k === 'glint' || k === 'red') {
     dip(E.duck, t, k === 'red' ? 0.3 : 0.42, 0.2, 0.12);
-    dip(E.fx, t, 0.5, 0.14, 0.06);
+    dip(E.fx, t, 0.38, 0.16, 0.06);
     dip(E.place, t, 0.3, 0.2, 0.2);
   } else if (k === 'parry' || k === 'hurt' || k === 'break') dip(E.duck, t, 0.55, 0.12, 0.1);
 }

@@ -48,7 +48,7 @@ Replays: a fight is its start and what was pressed.
 - Anything that lasts and changes a fight goes in `KEEP`, `SIDE` or `RUN` in `src/replay.js`. New foes must pass `mendStart` there. Add a case to `test/replay.mjs`.
 - Ground is `sim.A`, never `ARENA`. New ground goes in `LAND` in `src/roadsim.js` or the same shape.
 
-`node test/all.mjs` must pass before you finish: 610 checks today. The page must stay under 3 MB, and under 1 MB sent.
+`node test/all.mjs` must pass before you finish: about 680 checks today. The page must stay under 3 MB, and under 1 MB sent.
 
 ## The shape of the whole, and `tale.finale()`
 `src/tale.js` holds one table, `CHAPTERS`: what the player is wondering, when it opens, when it is answered, what it changes on the shore and
@@ -72,6 +72,25 @@ Whoever makes the last ending has one hook, `tale.finale()` (on the `tale` that 
   tune,         // 'uplast'
   done(how) }   // call it once, when the last scene is over. how: any short id. It opens the epilogue, which plays at the next homecoming
 ```
+### The order, what next, and people
+- Chapters: one line each in `CHAPTERS`. Down the middle: `bite` `student` `chair` `water` `night` `door` `after`. At the side, any order: `raft` `step` `kid`.
+  The night comes when all three are answered, or when two are and you have been home three more times. Every one but the first has a page (`PAGES`) with a picture for
+  each line (`src/talescenes.js`), told as you come home, through `unfold` (`t_student`, `t_chair` ...), so a page is the one new thing that day.
+- What next: `next(T, c)` gives one thing, always one that can be done today. It is written in the sand, copied into the corner of the shore, and on the pause sheet.
+  Do not add a second place that says it. To send people to something new: a line in `NEXT` (or `FREE`, for afterwards) and its words in `SAND`.
+  If its `at` is a new thing on the shore, give the thing that `id`. `test/talepage.mjs` checks that it is really there.
+- People: `ARCS` in `src/talepeople.js`. A part is something said, and sometimes something to do: `carry` it to a floor, `fetch` it from one, `fight` here, `cuts`.
+  Floors are counted from 0 and are the ones in `run.floor`. A new master who lives on the shore wants two to four parts and something in `ENDS` (`src/taleshore.js`).
+- Tests that come home and are not about the story: `open()` in `test/lib.mjs` turns the pages off (`story.mute`). Pass `story: true` to have them.
+
+### Music and sound
+- A theme plays its form three times, arranged differently each time (`compile` in `src/score.js`), with eight bars worked out from its own first line. Write only `A` and `B`.
+  `over` is a second tune on top. `modes` is a mode for each time round. `at: 1` is a place, and changes the air as well as the tune.
+- `A.follow(sim, dt)` works out how hot the fight is. Drums, bass and tune lean in and out by themselves; nothing else has to be told.
+- A new sword has a sound at once, guessed from how hard and how far it hits. To choose it: `SWORDS.yourid = { w, l, m, e, two }` in `src/audio.js`, or `snd: { w, l, m }`
+  on the sword in `data.js`. w weight 0 to 1, l length 0 to 1, m one of steel thin iron bone wood glass stone shell water fire string paper rough, e how keen,
+  two the seconds between two blades. Bodies are in `MAT`. `node test/talesound.mjs` fails if two swords sound alike or anything is louder than a warning.
+
 Tell the tale that there is something up there: it looks at `FLOORS.length > 5`, or set `ABOVE.here = () => true` from `src/tale.js`.
 Until then it never points at the door, and ends without it. Tunes for the new floors are in `src/talescore.js`: `up1` `up2` `up3`, `upm1` to `upm5`, `uplast`.
 To give one to a master or a place: `MAP.yourid = 'upm1'`. Its ambience is `AIR.yourid = 'heights'`.
