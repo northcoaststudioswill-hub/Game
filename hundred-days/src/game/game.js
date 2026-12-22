@@ -10,7 +10,10 @@ import * as THREE from 'three';
 import { PRESETS, randomCitizen, cloneDNA } from '../character/dna.js';
 import { quality } from '../character/materials.js';
 import { District } from './world.js';
+import './look.js'; // shared shader code: before any material compiles
 import { Sky } from './sky.js';
+import { Post } from './post.js';
+import { Ambience } from './ambience.js';
 import { Citizen } from './citizens.js';
 import { Player, FollowCam } from './player.js';
 import { prepareBody, setLevel, pose, move, updateScene } from './crowdlod.js';
@@ -39,11 +42,10 @@ const ROLE_LABEL = { worker: 'Worker', merchant: 'Merchant', scholar: 'Scholar',
 /* ------------------------------------------------------------------ renderer */
 
 const canvas = $('#view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMapping = THREE.CustomToneMapping; // the shared curve in look.js, for direct (Low) rendering; post.js applies the same one itself
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 if (isMobile) quality.level = 'low';
@@ -52,7 +54,7 @@ scene.matrixWorldAutoUpdate = false; // see updateScene in crowdlod.js
 const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 500);
 function resize() {
   const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false);
+  renderer.setSize(w, h, false); // post.js resizes its targets to match on the next frame
   camera.aspect = w / h; camera.userData.fov = camera.fov = w < h ? 62 : 50; camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
@@ -106,6 +108,7 @@ async function build() {
   scene.add(G.world.group);
   G.world.group.matrixAutoUpdate = false;
   G.sky = new Sky(renderer, scene, { shadowSize: isMobile ? 1024 : 2048 });
+  G.post = new Post(renderer, scene, camera);
   G.input = new Input(canvas, { stick: $('#stick'), knob: $('#stick i') });
   G.input.onPad = (ev) => {
     if (ev === 'connected') { toast('Controller connected. Press Menu for the controls.'); G.input.rumble(0.3, 0.5, 180); }
@@ -144,6 +147,8 @@ async function build() {
   }
   prepareBody(G.player.body);
   G.bodies = [G.player, ...G.citizens];
+  G.air = new Ambience(scene, G.world);
+  scene.traverse((o) => { if (o.material?.blending === THREE.AdditiveBlending) o.material.fog = false; }); // haze over added light would show as a grey patch
   G.byDist = G.citizens.map((c) => ({ c, d: 0 }));
   load();
   if (params.has('h')) G.hour = +params.get('h');
@@ -854,18 +859,19 @@ function tick(now) {
   // anyone standing right against the lens is hidden for the frame (they'd fill the screen)
   const cp = camera.position;
   for (const c of G.citizens) if (c.awake) { const g = c.body.cur.char.group; const near = Math.hypot(cp.x - c.pos.x, cp.z - c.pos.z) < 0.7 && cp.y < c.body.H + 0.3; g.visible = c.body.visible && !near; }
-  G.sky.update(G.hour, P.pos, Math.max(0, 0.6 - R) * 1.2, G.weather.level);
+  G.sky.update(G.hour, P.pos, Math.max(0, 0.6 - R) * 1.2, G.weather.snowing ? 0 : G.weather.level, { world: G.world, reserve: R, day: G.day, ...G.weather.look });
+  G.air.update({ sky: G.sky, camera, bodies: G.bodies, day: G.day, hour: G.hour, rain: G.weather.level, snow: G.weather.snow, reserve: R, low: !renderer.shadowMap.enabled });
   G.courier.update(camera, $('#arrows'));
   // sound: Heartwell, beds, footsteps on gait contacts, bells at dawn and dusk
   let talkers = 0;
   for (const c of G.citizens) if (c.awake && c.body.anim.overlay?.name === 'talk' && c.pos.distanceTo(P.pos) < 12) talkers++;
-  G.sound.update(rawDt, { listener: P.pos, listenerYaw: G.cam.yaw + Math.PI, heart: G.world.heart.pos, reserve: R, night: G.sky.night, talkers, paused, rain: G.weather.level, music: G.danceMusic || (G.projects.musicOn ? { pos: G.world.gatherings.find((g) => g.id === 'tavern').center, level: G.hour >= 18 || G.hour < 1 ? 1 : 0 } : null) });
+  G.sound.update(rawDt, { listener: P.pos, listenerYaw: G.cam.yaw + Math.PI, heart: G.world.heart.pos, reserve: R, night: G.sky.night, talkers, paused, rain: G.weather.snowing ? 0 : G.weather.level, music: G.danceMusic || (G.projects.musicOn ? { pos: G.world.gatherings.find((g) => g.id === 'tavern').center, level: G.hour >= 18 || G.hour < 1 ? 1 : 0 } : null) });
   const gait = P.body.anim.lastRecord?.gait;
   if (gait) { const ph = gait.phase, prev = G._ph ?? ph; if ((prev < 0.5 && ph >= 0.5) || ph < prev) G.sound.step(P.moving === 2); G._ph = ph; } else G._ph = undefined;
   if (!paused) { for (const bh of [6, 18]) if (G._lastHour !== undefined && G._lastHour < bh && G.hour >= bh) G.sound.bell(bh === 6 ? 2 : 3); G._lastHour = G.hour; }
   updateScene(scene);
   G.stats.ms = G.stats.ms * 0.9 + (performance.now() - t0) * 0.1;
-  renderer.render(scene, camera);
+  G.post.render(G.sky, { talk: G.cam.shot ? G.cam.blend : 0, focus: shot ? shot.dist : 3.5, mist: Math.max(G.weather.level, 1 - Math.min(1, Math.abs(G.hour - 5.8) / 1.6)) });
   autoQuality(now, rawDt, paused);
   if (++G.frame % 6 === 0) updateHud(it);
   if (G.frame % 600 === 0) save();
@@ -875,9 +881,9 @@ function tick(now) {
 /* ------------------------------------------------------------------ quality */
 
 const QUALITY = {
-  high: { label: 'High', dpr: 2, shadow: 2048, heroes: 4 },
-  balanced: { label: 'Balanced', dpr: 1.5, shadow: 1024, heroes: 3 },
-  low: { label: 'Low', dpr: 1, shadow: 0, heroes: 2 },
+  high: { label: 'High', dpr: 2, shadow: 2048, heroes: 4, lamps: 4, heartShadows: true },
+  balanced: { label: 'Balanced', dpr: 1.5, shadow: 1024, heroes: 3, lamps: 3 },
+  low: { label: 'Low', dpr: 1, shadow: 0, heroes: 2, lamps: 2 },
 };
 /** by: 'player' (menu) or 'auto' (the fallback below) is remembered; a plain default is not. */
 function setQuality(name, by = null) {
@@ -892,10 +898,7 @@ function setQuality(name, by = null) {
   resize();
   const wasOn = renderer.shadowMap.enabled;
   renderer.shadowMap.enabled = q.shadow > 0;
-  if (G.sky) {
-    const sh = G.sky.sun.shadow;
-    if (q.shadow && sh.mapSize.x !== q.shadow) { sh.mapSize.set(q.shadow, q.shadow); sh.map?.dispose(); sh.map = null; }
-  }
+  G.sky?.setQuality(q); G.post?.setLevel(name);
   // turning shadows on or off changes shader programs: recompile every material
   if (wasOn !== renderer.shadowMap.enabled) {
     scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true)); });
