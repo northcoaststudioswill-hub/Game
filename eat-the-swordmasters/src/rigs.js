@@ -45,6 +45,8 @@ class Rig {
   }
   dispose() {
     this.scene.remove(this.g, this.w);
+    // the materials share programs with every other body, so only the shapes are let go
+    for (const q of [this.g, this.w]) q.traverse((o) => o.geometry && o.geometry.dispose());
   }
   vis(v) {
     this.g.visible = this.w.visible = v;
