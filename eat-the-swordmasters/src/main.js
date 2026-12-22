@@ -23,6 +23,7 @@ import { Squid, RIGS, echoRig, INKCOL } from './rigs.js';
 import { World, PAL } from './world.js';
 import * as A from './audio.js';
 import * as I from './input.js';
+import { warm } from './warm.js';
 const $ = (id) => document.getElementById(id),
   KEY = 'eat-the-swordmasters.v1',
   store = {
@@ -2101,21 +2102,18 @@ self0();
 function self0() {
   resize();
   title();
-  /* draw every effect once out of sight, so nothing compiles mid-fight */ fx.mark(
-    { t: 'arc', x: 0, z: 0, r: 1, a: 1, a0: 0 },
-    false,
-    1,
-    -1,
-  ).position.y = -60;
-  fx.slash(0, -60, 0, 0, 1, 1, 1, 0xffffff);
-  fx.ring(0, 0, 0.1, 1, 0.3, 0xffffff, 0.2, -60);
-  fx.star(0, -60, 0, 1, 0xffffff, 0, 1, cam);
-  {
-    const o = orbM(1);
-    o.position.y = -60;
-    scene.add(o);
-    later(() => scene.remove(o), 200);
-  }
+  // draw every effect once out of sight and keep its shader, so nothing compiles mid-fight
+  later(
+    warm(scene, fx, (g) => {
+      for (const t of ['arc', 'line', 'disc']) fx.mark({ t, x: 0, z: 0, r: 1, a: 1, a0: 0, len: 1, w: 1 }, false, 1, -1);
+      fx.slash(0, 0, 0, 0, 1, 1, 1, 0xffffff);
+      fx.ring(0, 0, 0.1, 1, 0.3, 0xffffff, 0.2);
+      fx.star(0, 0, 0, 1, 0xffffff, 0, 1, cam);
+      fx.pierce(0, 0, 0, 0, 1, 0xffffff);
+      g.add(orbM(1), new THREE.Mesh(waveG, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })));
+    }),
+    200,
+  );
   last = performance.now();
   requestAnimationFrame(frame);
 }
