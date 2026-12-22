@@ -57,7 +57,9 @@ export class Chatter {
       if (!together || (a.act?.kind === 'ritual' && G.day < 100)) continue; pairs.push([a, b]);
     }
     pairs.sort(() => Math.random() - 0.5);
+    if (pairs.length && Math.random() < 0.28) { const t = G.still?.people.overheard(true); if (t && this._fresh(t[0], G.day)) { this.solo = 0; return { id: t[0], lines: t[1], who: pairs[0], low: true }; } }
     if (this.solo > 1 || !pairs.length || Math.random() < 0.7) for (const [a, b] of pairs) { const t = this._choose(a, b); if (t) { this.solo = 0; return t; } }
+    { const st = this.G.still?.people, c = near[0], t = st && c && Math.random() < 0.2 ? st.overheard(false) : null; if (t && this._fresh(t[0], G.day)) return { id: t[0], lines: t[1], who: [c], low: true }; }
     const ones = near.filter((c) => c.pos.distanceTo(P) < 7.5).sort(() => Math.random() - 0.5); for (const c of ones) { const t = this._alone(c, !!c.doing?.a.clip); if (t) { this.solo++; return t; } }
     return null;
   }

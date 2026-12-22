@@ -35,7 +35,7 @@ export const chapterOf = (day) => CHAPTERS.filter((c) => day >= c.from).pop();
 
 /** The days worth playing. The rest can be lived one at a time, or allowed to go by. */
 export const DAYS = {
-  1: { dawn: (S, C) => (C.life > 1 ? 'You wake up. You know this ceiling, and this crack in it, and this light.<br><br>It’s the first day. There’s a parcel on the shelf. The key is on the bed beside you, where you’d let go of it. Outside, somebody is laughing who, the last time you looked, was standing in the plaza, grey, with one hand up.' : '') },
+  1: { dawn: '' }, // (from the second life on: loop/words.js)
   2: { next: 'the queue', dawn: 'There’s a notice on the board: the stools open at six, first come, first wound. It’s ten to six. There are forty people in the queue, all pretending to have been passing.' },
   6: { next: 'a note from the Mender', dawn: 'A note under the door, in careful round letters. “Fen says do you know anyone with oil. Fen doesn’t say please when Fen’s busy. Please. Quill Dunmore.”<br><br>And you are being followed. Whoever it is has been behind you since Tuesday, and isn’t very good at it.' },
   10: { next: 'the first winding', dawn: 'The tenth day. The first winding since the needle dropped. Nobody has said anything about it, but everyone has got their good coat out.' },

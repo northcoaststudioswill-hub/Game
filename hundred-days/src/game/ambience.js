@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import { SHARED, HAZE } from './look.js';
+import { STILL_VERT } from './still/glsl.js';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** One set of values for every particle shader: the light of the moment. */
@@ -47,8 +48,9 @@ export class Ambience {
           vec3 pos = p + u * q.x + w * q.y; vRay = pos - cameraPosition; vP = position.xy;
           vL = 0.45 + 0.55 * abs(dot(normalize(cross(u, w)), uHazeC.xyz));
           vC = mix(mix(vec3(0.50, 0.20, 0.05), vec3(0.55, 0.36, 0.08), seed.z), vec3(0.28, 0.09, 0.04), step(0.75, seed.x));
+          if (stopped(pos.xz)) pos.y = -50.0; // nothing falls in the Stillness
           gl_Position = projectionMatrix * viewMatrix * vec4(pos, 1.0);
-        }`.replace('varying float vL;', 'varying float vL; uniform vec4 uHazeC;'),
+        }`.replace('void main', STILL_VERT + '\nvoid main').replace('varying float vL;', 'varying float vL; uniform vec4 uHazeC;'),
       fragmentShader: /* glsl */`uniform vec3 uSunCol, uAmbient; varying vec2 vP; varying vec3 vC, vRay; varying float vL; ${HAZE}
         void main() { float w = (1.0 - vP.y * vP.y) * (0.62 + 0.2 * vP.y); if (abs(vP.x) > w) discard;
           vec3 c = vC * (1.0 - 0.35 * smoothstep(0.08, 0.0, abs(vP.x))) * (uSunCol * vL + uAmbient);
@@ -84,13 +86,14 @@ export class Ambience {
     const PUFFS = 7, list = ch.slice(0, 48), sg = quads(list.length * PUFFS, (i) => { const k = i >> 2, c = list[Math.floor(k / PUFFS)]; return [c.x, c.y, c.z, (k % PUFFS) / PUFFS + Math.floor(k / PUFFS)][i & 3]; });
     this.smoke = put(scene, sg, airMaterial({
       uniforms: { uAmount: { value: 0 } },
-      vertexShader: /* glsl */`attribute vec4 seed; uniform float uTime, uAmount; varying vec2 vP; varying vec3 vRay; varying float vA, vS;
+      vertexShader: /* glsl */`attribute vec4 seed; uniform float uTime, uAmount; varying vec2 vP; varying vec3 vRay; varying float vA, vS; ${STILL_VERT}
         void main() {
-          float id = floor(seed.w), r = fract(sin(id * 78.23) * 43758.5), life = fract(seed.w + uTime * 0.055 + r);
+          bool st = stopped(seed.xz); float T = st ? 90.0 : uTime; // smoke that has stopped stands there
+          float id = floor(seed.w), r = fract(sin(id * 78.23) * 43758.5), life = fract(seed.w + T * 0.055 + r);
           float on = step(r, 0.3 + 0.6 * uAmount), h = life * (3.8 + 2.0 * r);
-          vec3 p = seed.xyz + vec3(h * h * 0.10 + sin(uTime * 0.4 + life * 6.0 + r * 9.0) * 0.25 * life, h, h * h * 0.035);
+          vec3 p = seed.xyz + vec3(h * h * 0.10 + sin(T * 0.4 + life * 6.0 + r * 9.0) * 0.25 * life, h, h * h * 0.035);
           float s = (0.28 + 1.25 * life) * on; vS = life * 7.0 + r * 20.0; vP = position.xy;
-          vA = smoothstep(0.0, 0.12, life) * pow(1.0 - life, 1.4) * (0.22 + 0.3 * uAmount);
+          vA = smoothstep(0.0, 0.12, life) * pow(1.0 - life, 1.4) * (0.22 + 0.3 * uAmount) * (st ? 1.7 : 1.0);
           vec4 v = viewMatrix * vec4(p, 1.0); v.xy += position.xy * s; vRay = p - cameraPosition; gl_Position = projectionMatrix * v;
         }`,
       fragmentShader: /* glsl */`uniform vec3 uSunCol, uAmbient; varying vec2 vP; varying vec3 vRay; varying float vA, vS; ${HAZE}

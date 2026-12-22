@@ -6,6 +6,7 @@
  * `drop` (0..255) is how far through the hundred days that card goes, so a tree thins leaf by leaf.
  */
 import * as THREE from 'three';
+import { STILL_VERT } from '../still/glsl.js';
 import { canvas, shared, SOFT_FADE, COVER, DITHER, MAX_PROPS } from './surfaces.js';
 import { makeRng } from '../../core/rng.js';
 import { F } from './kit.js';
@@ -121,9 +122,9 @@ export class Leaves {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(this.nrm), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.uv), 2));
     g.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(this.col), 4, true)); g.setAttribute('aLeaf', new THREE.BufferAttribute(new Uint8Array(this.leaf), 4)); g.setIndex(this.idx); g.computeBoundingSphere();
     const map = leafAtlas(), VP = `
-attribute vec4 aCol, aLeaf; uniform float uAge, uTime, uWind; varying vec2 vLeafUv;`, VE = `
+attribute vec4 aCol, aLeaf; uniform float uAge, uTime, uWind; varying vec2 vLeafUv; ${STILL_VERT}`, VE = `
   vLeafUv = uv; float drop = aLeaf.y / 255.0; int kind = int(aLeaf.x + 0.5);
-  float w = aLeaf.z * 0.0022 * uWind, tt = uTime * 1.9 + position.x * 0.8 + position.z * 0.6;
+  float w = aLeaf.z * 0.0022 * uWind, tt = (w > 0.0 && stopped(position.xz) ? 41.0 : uTime) * 1.9 + position.x * 0.8 + position.z * 0.6;
   transformed += vec3(sin(tt) + 0.5 * sin(tt * 2.3 + position.y * 2.0), 0.4 * sin(tt * 1.7 + position.x * 3.0), cos(tt * 0.9 + position.y)) * w;
   bool gone = (kind == 0 || kind == 2) ? uAge >= drop : kind == 3 ? (uAge < drop || uAge > drop + 0.42) : false;
   if (gone) transformed = vec3(0.0, -50.0, 0.0);`;

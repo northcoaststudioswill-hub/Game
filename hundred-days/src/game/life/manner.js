@@ -116,6 +116,7 @@ export class Manner {
         if (c._see) { c._see = null; c._g = c.rng.range(2, 7); } else {
           let best = null, bd = 5.5; const sy = Math.sin(B.yaw), cy = Math.cos(B.yaw);
           for (const o of ctx.bodies) { if (o === c || !o.awake || o === P && dp > 5) continue; const x = o.pos.x - B.pos.x, z = o.pos.z - B.pos.z, d = Math.hypot(x, z); if (d < bd && d > 0.6 && (x * sy + z * cy) / d > 0.25 && (o.state === 'walk' || o === P || o.fid || o.state === 'rundown')) { bd = d; best = o; } }
+          const S = this.G.still; if (!best && S && S.R < 0.8 && c.rng.next() < (S.near(B.pos) < 16 ? 0.3 : 0.07)) { const u = Math.hypot(B.pos.x, B.pos.z) || 1; c.eye = { at: new THREE.Vector3(B.pos.x + B.pos.x / u * 14, 4, B.pos.z + B.pos.z / u * 14), t: c.rng.range(1.5, 3.5), w: 0.8 }; } // up the street, at what is coming
           c._see = best; c._g = best ? c.rng.range(1, 2.6) : c.rng.range(0.6, 2);
           if (best && best !== P && this.feud(c, best)) { const a = B.yaw + (c.rng.next() < 0.5 ? -1 : 1) * 1.1; this._away ||= new Map(); c.eye = { at: new THREE.Vector3(B.pos.x + Math.sin(a) * 4, 1.5, B.pos.z + Math.cos(a) * 4), t: 2.5, w: 0.9 }; c._see = null; }
         }

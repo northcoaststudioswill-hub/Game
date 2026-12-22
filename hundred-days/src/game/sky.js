@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { SunLight } from 'three/examples/jsm/lights/SunLight.js';
 import { SHADOW_LAYER, BODY_SHADOW } from './world.js';
+import { STILL } from './still/glsl.js';
 import { LOOK, SHARED, HAZE, lookAt, setRGB, set4 } from './look.js';
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -52,7 +53,7 @@ const SKY_FRAG = /* glsl */`
 uniform vec3 zenith, sunDir, moonDir, sunCol, cloudLit, cloudDim; uniform vec4 uSky; // stars, clouds, time, env
 uniform float moonPhase, skyGain; uniform sampler2D cloudMap;
 varying vec3 vD;
-${HAZE}
+${HAZE}${STILL}
 float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 vec3 stars(vec3 d, float n, float keep) {
   vec3 q = d * n, c = floor(q);
@@ -112,6 +113,7 @@ void main() {
     float disc = smoothstep(0.99925, 0.99965, sd) * step(-0.04, sunDir.y);
     c += sunCol * disc * 9.0 * (1.0 - veil * 0.75);
   }
+  c = stillSky(c, d); // unpainted, over what the Stillness has
   c *= 1.0 + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) * 0.02; // hides the steps of the smaller float format
   c += sunCol * (pow(sd, 220.0) * 0.6 + pow(sd, 24.0) * 0.08) * (1.0 - veil * 0.7) * smoothstep(-0.08, 0.02, sunDir.y);
   if (d.y < 0.0) c = low * mix(1.0, 0.72, smoothstep(0.0, 0.5, -d.y));

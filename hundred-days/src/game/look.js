@@ -12,6 +12,7 @@
  * objects by reference, so writing to SHARED updates every material.
  */
 import * as THREE from 'three';
+import { STILL, STILL_SURFACE, UNIFORMS as STILL_UNIFORMS } from './still/glsl.js';
 
 /* ------------------------------------------------------------------ the table */
 
@@ -86,6 +87,7 @@ export const SHARED = {
   uGradeA: { value: v4(1, 1, 1, 1) }, // shadow tint, saturation
   uGradeB: { value: v4(1, 1, 1, 1) }, // highlight tint, contrast
   uGradeC: { value: v4() }, // failing 0..1, spare
+  ...STILL_UNIFORMS, // what has stopped (still/glsl.js)
 };
 
 /* ------------------------------------------------------------------ GLSL */
@@ -194,18 +196,19 @@ if (uSurface.x + uSurface.w > 0.002) {
   }
 #endif
 }
+${STILL_SURFACE}
 #endif
 `;
 
 const C = THREE.ShaderChunk;
 C.fog_pars_vertex = '#ifdef USE_FOG\n  varying vec3 vHazeRay;\n#endif\n';
 C.fog_vertex = '#ifdef USE_FOG\n  vHazeRay = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;\n#endif\n';
-C.fog_pars_fragment = `#ifdef USE_FOG\n  varying vec3 vHazeRay;\n${HAZE}\n#ifdef STANDARD\n${NOISE}\n#endif\n#endif\n`;
+C.fog_pars_fragment = `#ifdef USE_FOG\n  varying vec3 vHazeRay;\n${HAZE}${STILL}\n#ifdef STANDARD\n${NOISE}\n#endif\n#endif\n`;
 C.fog_fragment = ''; // haze belongs in linear light, so it is added with the final colour instead
 C.opaque_fragment += `
 #ifdef USE_FOG
   { vec3 hd = normalize(vHazeRay); float hl = length(vHazeRay);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(hazeColor(hd), skyBehind(hd), smoothstep(45.0, 100.0, hl)), min(hazeAmount(vHazeRay), 0.93)); }
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, stillSky(mix(hazeColor(hd), skyBehind(hd), smoothstep(45.0, 100.0, hl)), hd), min(hazeAmount(vHazeRay), 0.93)); }
 #endif
 #ifndef TONE_MAPPING
   gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(12.0)); // keeps a single hot sample from defeating the multisampling

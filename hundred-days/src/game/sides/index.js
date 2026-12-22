@@ -133,3 +133,18 @@ export function sideEnding(S, C, days, turned) {
   if (!S.side && S.noneEnd && !S.out) return noneEnding(S, C, days, turned);
   return null;
 }
+
+/** What some answers come to, for the page of lives (G.loop.turn). Said when the flag is set. */
+export const TURNED = {
+  double: { watch: 'let the Watch think you were theirs', share: 'let the Same Share think you were theirs', mend: 'let the Menders think you were theirs' },
+  found: { true: 'were found out, on both sides at once' },
+  stamp: { ours: 'had ten more places printed', turned: 'turned Perrin in' },
+  order: { hard: 'let the List be cut to seven', soft: 'stopped Vesna signing it', sold: 'read the order out on the plaza' },
+  raised: { yes: 'raised the west bridge again' }, corraHome: { post: 'took Corra home', place: 'gave Corra your place', none: 'moved Corra along' },
+  store: { joined: 'got Odile and Ulric to one table', open: 'gave the jars back', shut: 'shut the green door again' }, crumb: { all: 'said everyone meant everyone', cut: 'shut off the smallest shares', sold: 'gave up on the same for everyone' }, ulric: { said: 'got Ulric to say it', lent: 'gave Ulric your share', left: 'left Ulric to the sum' },
+  ring: { given: 'got Casimir to hold the lamp', open: 'took the ring off over Casimir', left: 'left the ring on', sold: 'took the tap from Fen' }, behind: { good: 'held the ring up', hurt: 'let the ring slip', out: 'called them out from behind it' },
+  table: { laid: 'got all three to one table', joined: 'took a side over supper', refused: 'ate by yourself' }, step: { open: 'opened your own door', shut: 'had only the one bed' },
+  west: { held: 'held the west street', lost: 'let Rosamund walk it alone', back: 'pulled the line back' }, lockmarrow: { fetched: 'fetched Marrow over', lost: 'waved a lantern at Marrow' }, ward: { held: 'held the Mender’s door' }, door: { held: 'met it in the street' },
+  gate: { shut: 'put the rope up', open: 'left the rope down' }, shared: { passed: 'passed it round', hungry: 'gave out the crumbs' }, stopit: { stopped: 'stopped the Heartwell to mend it', kept: 'left the lid off, and let them look' }, noneEnd: { door: 'lit the stove at the old Post Office', post: 'did every door' },
+  out: { council: 'asked for all three at once', done: 'gave the word' },
+};

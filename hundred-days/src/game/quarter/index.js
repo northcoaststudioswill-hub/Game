@@ -130,7 +130,7 @@ export class Quarter {
   }
   _out(v, o, radius) { const dx = v.x - o.x, dz = v.z - o.z, R = o.r + radius, d2 = dx * dx + dz * dz; if (d2 < R * R && d2 > 1e-12) { const d = Math.sqrt(d2); v.x = o.x + (dx / d) * R; v.z = o.z + (dz / d) * R; } }
   randomPoint(rng) {
-    for (let i = 0; i < 60; i++) { const r = [[56, 64, -8, 9], [71, 92, -8, 1], [86, 92, 0, 20], [64, 98, -15.8, -10.4], [93, 101, 5, 13], [78, 92, 16.4, 20]][Math.floor(rng.next() * 6)], x = -(r[0] + rng.next() * (r[1] - r[0])), z = r[2] + rng.next() * (r[3] - r[2]); if (this.plan.room(x, z) > 0.6 && this.obstacles.every((o) => Math.hypot(x - o.x, z - o.z) > o.r + 0.55)) return new THREE.Vector3(x, this.floor(x, z), z); }
+    for (let i = 0; i < 60; i++) { const r = [[56, 64, -8, 9], [71, 92, -8, 1], [86, 92, 0, 20], [64, 98, -15.8, -10.4], [93, 101, 5, 13], [78, 92, 16.4, 20]][Math.floor(rng.next() * 6)], x = -(r[0] + rng.next() * (r[1] - r[0])), z = r[2] + rng.next() * (r[3] - r[2]); if (this.plan.room(x, z) > 0.6 && !(this.world.still?.near({ x, z }) < 1.2) && this.obstacles.every((o) => Math.hypot(x - o.x, z - o.z) > o.r + 0.55)) return new THREE.Vector3(x, this.floor(x, z), z); }
     return new THREE.Vector3(-60, 0, 2);
   }
   /** Waypoints, all joined to what they can see by District._buildNav. */

@@ -20,7 +20,7 @@ const skinDepth = new THREE.MeshDepthMaterial({ colorWrite: false });
 const NO_PUSH = 65535;
 
 /** Merge skinned geometries, collapsing vertices closer than `cell`. look: keep normals and colours. */
-function simplify(geos, cell0, { look = false, push = false, fine = null } = {}) {
+export function simplify(geos, cell0, { look = false, push = false, fine = null } = {}) {
   const N = geos.reduce((n, g) => n + g.attributes.position.count, 0), T = geos.reduce((n, g) => n + (g.index ? g.index.count : g.attributes.position.count), 0);
   const size = 1 << Math.ceil(Math.log2(N + 1) + 1), head = new Int32Array(size).fill(-1), next = new Int32Array(N), key = new Int32Array(N * 5), src = new Int32Array(N), of = new Uint8Array(N), map = new Int32Array(N), R = Math.round;
   let count = 0;

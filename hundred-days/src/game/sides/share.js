@@ -213,6 +213,7 @@ export function shareEnding(S, C, days, turned) {
   if (S.shared === 'passed') return { id: 'share-passed', title: 'Pass it on', paras: [
     `${turned ? `The Heartwell didn’t stop at midnight; there were ${days} days on it that had been won by hand. Nobody was looking.` : 'The Heartwell stopped at midnight, and for a while nobody noticed.'} They were sitting on the ground, all of them, in a line that went round the plaza and up the steps and in and out of The Slack Spring, holding hands, and the last turn in the city was going round. You had it for a breath. You had it, all told, about two hundred times.`,
     `${turned ? 'It was still going round when it got light.' : 'It got light. It was still going round. It can’t go round for ever; Ulric had done the sum. But nobody had been able to say, all night, who it stopped with.'} ${alive(C, 'ulric') ? 'Ulric had it four times running, by accident, and apologised.' : 'There was a space kept, between Corra and Dmitri, for somebody tall.'}`,
+    'Then, in the middle of all that quiet, inside the Heartwell, something very small slipped. You felt it in your teeth.',
   ] };
   return { id: 'share-hungry', title: 'Exactly the same', paras: [
     `${turned ? `The Heartwell had ${days} more days on it, won by hand, and nobody left standing to see the needle.` : 'The Heartwell stopped at midnight.'} It had been shared out to the last grain. Everybody had a crumb. They sat at home with it, in both hands, each of them with exactly as much as the next, and nobody had enough to cross the street.`,

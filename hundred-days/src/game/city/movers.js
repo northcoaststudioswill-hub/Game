@@ -35,6 +35,7 @@ export class Movers {
   /** dt seconds, speed 0..1.. of the Heartwell, hour of the day. */
   update(dt, { strength, town, hour, time }) {
     for (const m of this.list) {
+      if (m.halt) continue; // in the Stillness
       if (m.kind === 'gear') {
         if (m.drive) { const p = m.drive; m.angle = m.dir + Math.PI - Math.PI / m.teeth + (m.dir - p.angle) * p.teeth / m.teeth; }
         else m.angle = (m.angle + dt * m.spin * (m.group === 'heart' ? strength : town)) % (Math.PI * 2);

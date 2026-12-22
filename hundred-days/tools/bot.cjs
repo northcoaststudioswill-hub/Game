@@ -1,7 +1,8 @@
 // Plays the whole campaign headlessly, by making its choices and skipping its walks. (tools/player.cjs walks.)
 //   node tools/bot.cjs helpful|mixed|neglectful|random [--daily] [--shots dir] [--from day]
 //   node tools/bot.cjs watch|share|mend|none|double-dealer|last-life [--alt] [--lose]
-//     a side taken and kept; --alt makes the other choice at the turn and the end, --lose loses every fight, climb and winding
+//     a side taken and kept; --alt makes the other choice at the turn and the end, --lose loses every fight, climb and winding,
+//     --brisk does only what the day insists on, one parcel and one chat (for how long a life takes)
 // It teleports, answers dialogue by clicking the real buttons, and lets the clock run fast in between.
 // Prints a line per played day, the ending, an estimate of real playing time, and any console errors.
 const { chromium } = require('playwright');
@@ -9,7 +10,7 @@ const path = require('path');
 const mode = process.argv[2] || 'helpful';
 const daily = process.argv.includes('--daily');
 const shotsAt = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
-const alt = process.argv.includes('--alt'), lose = process.argv.includes('--lose');
+const alt = process.argv.includes('--alt'), lose = process.argv.includes('--lose'), brisk = process.argv.includes('--brisk');
 const from = process.argv.includes('--from') ? +process.argv[process.argv.indexOf('--from') + 1] : 0;
 
 const inPage = function (cfg) {
@@ -74,7 +75,7 @@ const inPage = function (cfg) {
     const C = G.campaign; let stuck = {};
     for (let i = 0; i < max && !G.ended; i++) {
       if (G.dialog?.panel) await readOut();
-      const open = C.current().filter((b) => (b.main || (b.eve && cfg.mode !== 'neglectful')) && !stuck[b.id] && (b.day === G.day || full) && !(b.idle?.(C.S, C)));
+      const open = C.current().filter((b) => (b.main || (b.eve && cfg.mode !== 'neglectful' && !cfg.brisk)) && !stuck[b.id] && (b.day === G.day || full) && !(b.idle?.(C.S, C)));
       const b = open.sort((a, z) => (a.hours?.[0] ?? 12) - (z.hours?.[0] ?? 12))[0]; if (!b) return;
       if (cfg.mode === 'mixed' && b.eve && G.day % 3 === 0) { stuck[b.id] = 1; continue; }
       const h0 = b.hours?.[0];
@@ -173,7 +174,7 @@ const inPage = function (cfg) {
       if (day === 1 || day === 100 || G.campaign.S.dawned === day) await readOut();
       await sleep(450);
       if (cfg.mode === 'neglectful') { if (day === 1) await goals(); if (day % 4 === 0) await chat(1); }
-      else { await clock(8); await goals(6); await winder(); await parcels(full ? 2 : 1); await chat(full ? 6 : 3); await goals(); }
+      else { await clock(8); await goals(6); await winder(); await parcels(cfg.brisk ? 1 : full ? 2 : 1); await chat(cfg.brisk ? 1 : full ? 6 : 3); await goals(); }
       if (full && G.projects.mender.stage === 1) await task({ id: 'oil2' });
       const S = G.campaign.S;
       L.push(`day ${day} ${G.campaign.heading().title} | trust≥3 ${G.campaign.friends(3)} | reserve ${(G.reserveNow() * 100).toFixed(0)} | energy ${G.player.energy.toFixed(2)} | winder ${G.quest.stage}${G.quest.have.length ? '+' : ''} | stopped ${G.events.stopped.length} | ${est.words - w0} words`);
@@ -198,7 +199,7 @@ const inPage = function (cfg) {
   page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 5).join('\n')));
   await page.goto('file://' + path.resolve(__dirname, '..', process.env.PAGE || 'game.html') + '?new&nomenu&quality=low');
   await page.waitForFunction('window.__done === true', null, { timeout: 120000 });
-  await page.evaluate(inPage, { mode, daily, alt, lose, seed: +(process.env.SEED || 7) });
+  await page.evaluate(inPage, { mode, daily, alt, lose, brisk, seed: +(process.env.SEED || 7) });
   if (from) await page.evaluate((d) => window.__api.jumpTo(d), from);
   const t0 = Date.now();
   let seen = 0;

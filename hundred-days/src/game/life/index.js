@@ -69,7 +69,7 @@ export class Life {
     if (blocked) W._buildNav(); // the paths go round what has been put down
   }
   _of(group) { return (this._groups ||= new Map()).get(group) || (this._groups.set(group, [...this.places.filter((s) => s.group === group), ...this.G.world.stations.filter((s) => s.group === group)]), this._groups.get(group)); }
-  _free(group, c) { return this._of(group).filter((s) => !s.occupant && (!s.cold || this.cold)); }
+  _free(group, c) { const st = this.G.still; return this._of(group).filter((s) => !s.occupant && !(st && st.near(s.pos) < 1.2) && (!s.cold || this.cold)); }
   get cold() { const W = this.G.weather; return this.G.day >= 82 || W.snow > 0.05 || (this.G.day >= 55 && (this.G.hour > 18.5 || this.G.hour < 7)); }
   get wet() { return this.G.weather.raining || this.G.weather.level > 0.3; }
 
