@@ -177,7 +177,7 @@ const swing = (S, at, flip) => {
   q.c = { pre: 0.12, act: 0.1, a: 2.6, r: 2.6, flip };
   return true;
 };
-const SCENES = {
+export const SCENES = {
   // ------------------------------------------------ four cards over the water
   opening(S, i) {
     const { world: W, q } = S;

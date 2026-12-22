@@ -70,44 +70,48 @@ export const FOES = {
     name: 'Nobody',
     epithet: 'Has not eaten',
     hp: 900,
-    post: 150,
+    post: 330,
     speed: 3.0,
     r: 0.95,
     keep: 3.8,
     three: 1,
-    cd: [0.45, 0.9],
+    cd: [0.35, 0.75],
     intro: ['It is wearing the hats of everyone who ever came down. They have been looked after.', 'It holds out the bowl.'],
     strings: [
       {
         // three arms, one at a time, like somebody laying a table
         range: 7,
         steps: [
-          { pre: 0.42, shape: arc(4.0, 2.4), dmg: 11, lunge: 1.6, rec: 0.06 },
-          { pre: 0.26, shape: arc(4.0, 2.4), flip: 1, dmg: 11, lunge: 1.4, rec: 0.06 },
-          { pre: 0.36, shape: line(7.6, 1.1), dmg: 13, lunge: 1.4, rec: 0.8 },
+          { pre: 0.42, shape: arc(4.0, 2.4), dmg: 14, lunge: 1.6, rec: 0.06 },
+          { pre: 0.26, shape: arc(4.0, 2.4), flip: 1, dmg: 14, lunge: 1.4, rec: 0.06 },
+          { pre: 0.36, shape: line(7.6, 1.1), dmg: 17, lunge: 1.4, rec: 0.8 },
         ],
       },
       // the hats go out, and come home
-      { range: 14, w: 0.9, steps: [{ pre: 0.5, proj: { n: 3, spread: 0.8, speed: 8.6, back: 0.85, r: 0.5 }, dmg: 9, rec: 0.9 }] },
+      {
+        range: 14,
+        w: 0.9,
+        steps: [{ pre: 0.5, proj: { n: 3, spread: 0.8, speed: 8.6, back: 0.85, r: 0.5 }, dmg: 11, rec: 0.9 }],
+      },
       {
         // the knock. You have heard it before
         range: 14,
         w: 1.3,
         steps: [
-          { pre: 0.45, shape: disc(2.3), under: 1, dmg: 11, rec: 0.14 },
-          { pre: 0.1, shape: disc(2.3), under: 1, dmg: 11, rec: 0.14 },
-          { pre: 0.1, shape: disc(2.3), under: 1, dmg: 11, rec: 1.0 },
+          { pre: 0.45, shape: disc(2.3), under: 1, dmg: 14, rec: 0.14 },
+          { pre: 0.1, shape: disc(2.3), under: 1, dmg: 14, rec: 0.14 },
+          { pre: 0.1, shape: disc(2.3), under: 1, dmg: 14, rec: 1.0 },
         ],
       },
-      { range: 6, w: 0.8, steps: [{ pre: 0.55, shape: disc(3.4), red: 1, dmg: 15, rec: 0.8 }] },
+      { range: 6, w: 0.8, steps: [{ pre: 0.55, shape: disc(3.4), red: 1, dmg: 19, rec: 0.8 }] },
       {
         // it holds out the bowl, and the room goes towards it
         p: 2,
         range: 14,
         w: 1.1,
         steps: [
-          { pre: 1.1, suck: 2.6, shape: disc(4.0), red: 1, dmg: 17, rec: 0.1 },
-          { pre: 0.3, ring: { v: 5.4, max: 10 }, dmg: 12, rec: 1.0 },
+          { pre: 1.1, suck: 2.6, shape: disc(4.0), red: 1, dmg: 22, rec: 0.1 },
+          { pre: 0.3, ring: { v: 5.4, max: 10 }, dmg: 15, rec: 1.0 },
         ],
       },
       {
@@ -115,8 +119,8 @@ export const FOES = {
         p: 2,
         range: 14,
         steps: [
-          { pre: 0.55, shape: line(9.4, 0.8), fan: { n: 5, gap: 0.42 }, dmg: 12, rec: 0.3 },
-          { pre: 0.3, shape: line(9.4, 0.8), fan: { n: 4, gap: 0.42 }, dmg: 12, rec: 0.9 },
+          { pre: 0.55, shape: line(9.4, 0.8), fan: { n: 5, gap: 0.42 }, dmg: 15, rec: 0.3 },
+          { pre: 0.3, shape: line(9.4, 0.8), fan: { n: 4, gap: 0.42 }, dmg: 15, rec: 0.9 },
         ],
       },
       {
@@ -125,20 +129,20 @@ export const FOES = {
         range: 14,
         w: 1.3,
         steps: [
-          { pre: 0.4, shape: disc(2.3), under: 1, dmg: 11, rec: 0.12 },
-          { pre: 0.08, shape: disc(2.3), under: 1, dmg: 11, rec: 0.12 },
-          { pre: 0.08, shape: disc(2.3), under: 1, dmg: 11, rec: 0.12 },
-          { pre: 0.45, shape: disc(3.1), under: 1, red: 1, dmg: 17, rec: 1.1 },
+          { pre: 0.4, shape: disc(2.3), under: 1, dmg: 14, rec: 0.12 },
+          { pre: 0.08, shape: disc(2.3), under: 1, dmg: 14, rec: 0.12 },
+          { pre: 0.08, shape: disc(2.3), under: 1, dmg: 14, rec: 0.12 },
+          { pre: 0.45, shape: disc(3.1), under: 1, red: 1, dmg: 22, rec: 1.1 },
         ],
       },
       {
         p: 3,
         range: 9,
         steps: [
-          { pre: 0.36, shape: arc(4.0, 2.4), dmg: 10, lunge: 1.8, rec: 0.04 },
-          { pre: 0.14, shape: arc(4.0, 2.4), flip: 1, dmg: 10, lunge: 1.4, rec: 0.04 },
-          { pre: 0.14, shape: arc(4.0, 2.4), dmg: 10, lunge: 1.4, rec: 0.04 },
-          { pre: 0.42, shape: disc(3.4), red: 1, dmg: 15, rec: 1.0 },
+          { pre: 0.36, shape: arc(4.0, 2.4), dmg: 12, lunge: 1.8, rec: 0.04 },
+          { pre: 0.14, shape: arc(4.0, 2.4), flip: 1, dmg: 12, lunge: 1.4, rec: 0.04 },
+          { pre: 0.14, shape: arc(4.0, 2.4), dmg: 12, lunge: 1.4, rec: 0.04 },
+          { pre: 0.42, shape: disc(3.4), red: 1, dmg: 19, rec: 1.0 },
         ],
       },
     ],
@@ -241,6 +245,18 @@ export function plateWaves(L) {
   while (s.length < 3) s.push('hat');
   return [s.slice(0, 1), s.slice(1, 3), s.slice(3)].filter((w) => w.length);
 }
+// walks into one of the four rooms. The third has nobody to fight in it. Returns false if there is nothing for the sim to do
+export function enterBelow(sim, run) {
+  sim.bare = true;
+  sim.T = {};
+  sim.helpers = [];
+  const L = LEVELS[run.level];
+  if (L === 'step') sim.startWaves(plateWaves(run.plateful || []), 1);
+  else if (L === 'table') sim.startWaves([Array(9).fill('guest')], 1, null, { k: 'nine', n: 0 });
+  else if (L === 'nobody') sim.startMaster('nobody', 3);
+  else return (sim.clearField(), false);
+  return true;
+}
 // what you bring with you is whoever is alive on the shore. home: list of masters living there
 export function dress(p, home) {
   Object.assign(p, { max: 120, hp: 120, meter: 0, whet: 0, ate: 0, mut: {}, lesson: {}, techs: ['cut'], tech: 'cut' });
@@ -291,7 +307,7 @@ export const TEXT = {
     'The one at the top of the stair ate them, and never asked them anything.',
     'They would each like to show you one cut.',
   ],
-  tableB: ['Nine places', 'Answer each of them once'],
+  tableB: ['Nine places', 'They would each like to show you one thing'],
   after: [
     'They sit down again. They look better for it.',
     '“We thought nobody was coming,” says one of the hats. “It did. It sits with us. It does not know how to talk.”',
@@ -390,4 +406,20 @@ export const ENDCLUE = {
   eater: ['chair', 'Under the chair something knocks, three times, and waits. You look. Nobody is there.'],
   between: ['mirror', 'The you in the water lifts its guard first, and holds it there, as if it were your turn.'],
   school: ['bowl', 'There is one bowl too many. It is for nobody, says Auntie, and will not discuss it.'],
+};
+// what the others say the morning after
+export const SUPPERSAY = {
+  reed: ['There was somebody by the water last night. I nodded. It nodded back with nine hats.', 'It stands very well.'],
+  toad: ['Nobody came to see me.', 'We are going to do it again on Thursday.'],
+  abbot: ['I have been told my whole life that nobody listens.', 'I hummed at it for an hour. It is quite true.'],
+  cook: ['It washed the bowl. It brought it back.', 'It can have the good salt.'],
+  thread: ['Nobody knows which of us is which.', '2:It got it right first time.'],
+  puppet: ['Nobody plays with me!', '2:Look at him, dear. Look at his little face.'],
+  lamp: ['I left a light on for nobody.', 'It was still there in the morning.'],
+  moth: ['Nobody came to the matinée. It sat in the front row and it knew all the words.'],
+  first: [
+    'I came up out of there, and I never once looked back to see who was holding the step.',
+    '*It looks at the bottom of the stair for some time.*',
+    'Nobody asks you if you are full, down there. I had forgotten. That is where I got it from.',
+  ],
 };

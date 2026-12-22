@@ -5,6 +5,8 @@ import { ROOMS, room, bond, terms, hunt, beaten, offers, claim, HAZ, seat, stran
 import { enter, enterMaster, newTide, landing } from '../src/tides.js';
 import { SPECIAL, FEAST, STAKE, prize } from '../src/goals.js';
 import { tally } from '../src/deeds.js';
+import { dress, enterBelow, LEVELS, TEXT } from '../src/below.js';
+import { later } from '../src/strangers.js';
 const N = +process.argv[2] || 60;
 // react: seconds after the glint before acting; slop: timing error (s); miss: chance to not react at all; greed: attacks while threatened
 export const SKILL = {
@@ -130,6 +132,50 @@ export function bot(sim, S, R) {
   };
 }
 export const CNT = {};
+// under the bottom step, all four rooms. home: who is alive on the shore; ate: who is not
+export function below(skill, seed, home = [], ate = ['reed', 'cook'], diff = 'swim') {
+  let s = seed * 7919 + 13;
+  const R = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296,
+    sim = new Sim({ seed: seed * 101 + 7, diff }),
+    run = { below: 1, level: 0, plateful: ate },
+    log = [];
+  dress(sim.p, home);
+  for (; run.level < 4; run.level++) {
+    let fell = 0;
+    if (LEVELS[run.level] === 'her') {
+      later(sim, run, TEXT.her.opts[(R() * 3) | 0].fx, R);
+      continue;
+    }
+    while (true) {
+      sim.p.hp = fell ? sim.p.max : sim.p.hp;
+      enterBelow(sim, run);
+      sim.mercy = 1 - Math.min(0.45, 0.12 * fell);
+      const b = bot(sim, SKILL[skill], R),
+        t0 = sim.t;
+      let n = 0;
+      while (sim.state === 'fight' && n++ < 60 * 240) {
+        for (const v of sim.ev) {
+          if (v.k === 'glint') v.e.gAt = sim.gt;
+          if (v.k === 'strike' && Math.abs(sim.gt - v.e.gAt - sim.glint) > 0.035) CNT.LATE = (CNT.LATE || 0) + 1;
+        }
+        sim.ev.length = 0;
+        sim.step(b());
+      }
+      log.push({
+        f: 5,
+        rm: LEVELS[run.level],
+        win: sim.state !== 'dead' && sim.state !== 'fight',
+        t: sim.t - t0,
+        hp: sim.p.hp / sim.p.max,
+        stuck: sim.state === 'fight',
+      });
+      if (sim.state !== 'dead') break;
+      if (++fell > 25) return { log, tries: 26, done: false };
+    }
+    sim.heal(sim.p.max * 0.35);
+  }
+  return { log, tries: log.filter((l) => !l.win).length, done: !log.some((l) => l.stuck) };
+}
 // opt.way: 'eat' | 'spare' | alternate by seed. opt.blade: which sword.
 export function run(skill, diff, seed, opt = {}) {
   let s = seed * 7919 + 13;
@@ -393,14 +439,22 @@ else if (process.argv[1].endsWith('bot.mjs')) {
             }
     for (const k of Object.keys(hit).sort())
       console.log(k.padEnd(18), String(hit[k]).padStart(5), k in fell ? `  ${(fell[k] / hit[k]).toFixed(2)} deaths each` : '');
+  } else if (what === 'below') {
+    // node test/bot.mjs 24 below: the four rooms under the step, by somebody who ate everyone and somebody who ate nobody
+    const all8 = SEATS.slice(0, 4).flat();
+    for (const [who, home, ate] of [
+      ['ate everyone', [], all8],
+      ['spared everyone', all8, []],
+    ])
+      for (const sk of ['new', 'ok', 'good'])
+        table(
+          Array.from({ length: N }, (_, i) => below(sk, i + 1, home, ate)),
+          `${who}, ${sk}`,
+        );
   } else if (what === 'tides') {
     // every tide in order: node test/bot.mjs 24 tides [from] [to]
     for (let t = +(process.argv[4] || 0); t <= +(process.argv[5] || 11); t++)
-      for (const [sk, df] of [
-        ...(process.env.NEW ? [['new', 'swim']] : []),
-        ['ok', 'swim'],
-        ['good', 'swim'],
-      ]) {
+      for (const [sk, df] of [...(process.env.NEW ? [['new', 'swim']] : []), ['ok', 'swim'], ['good', 'swim']]) {
         const rs = many(sk, df, { tide: t, after: 1, bare: !!process.env.BARE }),
           n = {};
         if (brief) {

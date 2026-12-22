@@ -216,6 +216,48 @@ export const GOALS = {
     },
   },
   dark: { step() {} },
+  // the table under the step: nine people, who would each like to show you one cut
+  nine: {
+    step(sim, g) {
+      const L = sim.enemies.filter((e) => e.k === 'guest');
+      if (!g.set) {
+        g.set = 1;
+        L.forEach((e, i) => {
+          const a = ((i + 0.5) / L.length) * TAU + Math.PI;
+          Object.assign(e, {
+            x: Math.sin(a) * 7.6,
+            z: Math.cos(a) * 5.3,
+            a: a + Math.PI,
+            i,
+            cool: 1e9,
+            spawnT: 0.6 + i * 0.12,
+            seatA: a,
+          });
+        });
+        g.wait = 2.4;
+        g.at = 0;
+        g.roll = 0;
+      }
+      if (sim.p.st === 'dead') return;
+      const up = L.filter((e) => e.st !== 'kneel');
+      if (!up.length || (g.wait -= DT) > 0) return;
+      // one at a time, going round. Then in twos. The last three do not wait for each other
+      const max = up.length > 6 ? 1 : up.length > 3 ? 2 : 3;
+      if (!g.roll) {
+        if (up.some((e) => e.atk)) return;
+        g.roll = Math.min(max, up.length);
+        if (g.n++) {
+          g.wait = 0.35;
+          return;
+        }
+      }
+      while (!up.some((e) => e.i === g.at % 9)) g.at++;
+      const e = up.find((q) => q.i === g.at % 9);
+      g.at++;
+      if (!e.atk) sim.begin(e, e.d.strings[0]);
+      g.wait = --g.roll ? 0.5 : 0.2;
+    },
+  },
   chase: {
     start(sim, g) {
       const p = sim.p;

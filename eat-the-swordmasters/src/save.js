@@ -1,6 +1,7 @@
 // Makes any saved file safe to use: old ones, half-written ones, ones from a newer copy with things this one has never heard of.
 import { FLOORS, SEATS, MASTERS, TECHS, LESSONS, MUTATIONS, DEEP, DIFFS, BLADES } from './data.js';
 import { ROOMS, DOORS } from './run.js';
+import { mendTide, MAXTIDE } from './tides.js';
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null),
   num = (v, d, a = -1e9, b = 1e9) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d),
   only = (L, T) => [...new Set((Array.isArray(L) ? L : []).filter((k) => Object.hasOwn(T, k)))],
@@ -29,6 +30,13 @@ export function mendRun(r) {
   for (const k of ['deaths', 'time', 'fell', 'picks']) r[k] = num(r[k], 0, 0);
   if (!Object.hasOwn(BLADES, r.blade)) r.blade = 'drowned';
   r.deeds = counts(r.deeds);
+  if (r.below) return null; // you cannot be half way down: the step is still open, and it remembers how far you got
+  r.after = r.after ? 1 : 0;
+  r.tide = num(r.tide, 0, 0, MAXTIDE) | 0;
+  r.spec = (Array.isArray(r.spec) ? r.spec : []).filter((k) => Object.hasOwn(DOORS, k));
+  r.help = (Array.isArray(r.help) ? r.help : []).filter((k) => typeof k === 'string');
+  if (r.red && !Array.isArray(r.red)) r.red = [];
+  if (!obj(r.owed) || !Array.isArray(r.owed.help)) r.owed = null;
   const p = obj(r.p);
   r.p = p;
   if (p) {
@@ -41,8 +49,9 @@ export function mendRun(r) {
     if (!p.techs.includes(p.tech)) p.tech = p.techs[p.techs.length - 1];
     p.mut = pick(p.mut, MUT);
     p.lesson = pick(p.lesson, LESSONS);
+    p.perk = counts(p.perk);
     if (!Object.hasOwn(BLADES, p.blade)) p.blade = r.blade;
-    for (const k of ['whet', 'ate', 'arts', 'curse', 'saved']) p[k] = num(p[k], 0, 0);
+    for (const k of ['whet', 'ate', 'arts', 'curse', 'saved']) p[k] = num(p[k], 0, k === 'whet' || k === 'curse' ? -5 : 0);
   }
   return r;
 }
@@ -53,5 +62,12 @@ export function mendLedger(l) {
   const m = {};
   for (const [k, v] of Object.entries(obj(l.m) || {}))
     if (obj(v)) m[k] = { ...v, ate: num(v.ate, 0, 0), spared: num(v.spared, 0, 0) };
-  return { ...l, blades, blade: blades.includes(l.blade) ? l.blade : 'drowned', m, deeds: counts(l.deeds) };
+  return {
+    ...l,
+    blades,
+    blade: blades.includes(l.blade) ? l.blade : 'drowned',
+    m,
+    deeds: counts(l.deeds),
+    tide: mendTide(l.tide),
+  };
 }

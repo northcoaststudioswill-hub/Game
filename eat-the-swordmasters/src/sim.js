@@ -938,7 +938,7 @@ export class Sim {
     this.emit('bite', { e });
     this.stop = 0.1;
     if (!e.master) return this.fell(e, p.a);
-    e.hp -= e.max * (this.bare ? (e.d.three ? 0.225 : 0.24) : 0.14);
+    e.hp -= e.max * (this.bare ? (e.d.three ? 0.16 : 0.24) : 0.14);
     e.post = 0;
     e.st = 'idle';
     e.t = 0;
