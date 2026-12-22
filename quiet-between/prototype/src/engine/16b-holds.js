@@ -149,7 +149,7 @@ function armTo(h, side, T, w) { const A = h.parts[side + 'Arm'], F = h.parts[sid
 const SOLE = 0;
 function shoeBoxes(h) { h.root.updateMatrixWorld(true); const o = {}, inv = new THREE.Matrix4(), M = new THREE.Matrix4(), joints = new Set(Object.values(h.parts));
   for (const k of ['lAnkle', 'rAnkle', 'lToe', 'rToe']) { const J = h.parts[k], b = new THREE.Box3(); inv.copy(J.matrixWorld).invert();
-    (function walk(n) { for (const c of n.children) { if (joints.has(c)) continue; if (c.isMesh && c.geometry) { c.geometry.computeBoundingBox(); b.union(c.geometry.boundingBox.clone().applyMatrix4(M.multiplyMatrices(inv, c.matrixWorld))); } walk(c); } })(J);
+    (function walk(n) { for (const c of n.children) { if (joints.has(c)) continue; if (c.isMesh && c.geometry) { c.updateWorldMatrix(false, false); /* see tmHull, 08b */ c.geometry.computeBoundingBox(); b.union(c.geometry.boundingBox.clone().applyMatrix4(M.multiplyMatrices(inv, c.matrixWorld))); } walk(c); } })(J);
     o[k] = b.isEmpty() ? [] : [b.min.x, b.max.x].flatMap(x => [b.min.z, b.max.z].map(z => new THREE.Vector3(x, b.min.y, z))); }
   return o; }
 function shoeLow(h, k) { let lo = 9; for (const c of h.shoes[k]) lo = Math.min(lo, _hA.copy(c).applyMatrix4(h.parts[k].matrixWorld).y); return lo; }

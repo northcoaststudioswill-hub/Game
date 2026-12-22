@@ -41,6 +41,12 @@ const page=await p.evaluate(()=>{const cs=getComputedStyle(document.body),t=new 
 ok('no page scroll, pinch or text selection under the thumbs',page.ta==='none'&&page.us==='none'&&page.m&&page.g&&page.s,JSON.stringify(page));
 const size=await p.evaluate(()=>['bA','bS','bD','bU'].map(i=>Math.round(document.getElementById(i).getBoundingClientRect().width)));ok('every thumb button is at least 44 px',Math.min(...size)>=44,size.join());
 const pz=await p.evaluate(()=>{const r=document.getElementById('pz').getBoundingClientRect();const hit=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.id;};return {w:Math.round(r.width),h:Math.round(r.height),above:hit(r.left+r.width/2,r.top-9),below:hit(r.left+r.width/2,r.bottom+9)};});ok('the pause button can be hit 9 px above and below its edge',pz.above==='pz'&&pz.below==='pz',JSON.stringify(pz));
+// ---- her body, while phones draw it as one piece: code that measures her parts must still see where they are
+const body=await p.evaluate(async()=>{const P=QB.player,H=P.h,V=QB.camera.position.constructor,v=new V(),fr=()=>new Promise(r=>requestAnimationFrame(r)),r={merged:false,lo:9,hi:-9,seen:[]};
+  const watch=async(s)=>{const t=QB.G.t;while(QB.G.t<t+s){await fr();H.parts.hips.getWorldPosition(v);const y=v.y-(P.visY||0);r.lo=Math.min(r.lo,y);r.hi=Math.max(r.hi,y);if(!r.seen.includes(P.state))r.seen.push(P.state);}};
+  const t=QB.G.t;while(QB.G.t<t+8&&!r.merged){await fr();H.root.traverse(o=>{if(o.userData.qbBatch)r.merged=true;});}
+  for(const k of ['dodge','atk','shove','dodge']){QB.stick.y=.9;QB.press(k);await watch(.9);}QB.stick.y=0;return r;});await clear();
+ok('rolling and striking, she stays on the ground',body.merged&&body.seen.includes('dodge')&&body.lo>.05&&body.hi<1.3,`hips between ${body.lo.toFixed(2)} and ${body.hi.toFixed(2)} m · ${body.seen.join()}`);
 // ---- interruptions
 await down(1,K[0],K[1]);await move(1,K[0],K[1]-45);await down(2,A[0],A[1]);await gt(.1);await p.evaluate(()=>__hide(true));await p.waitForTimeout(400);
 const h=await p.evaluate(()=>({paused:QB.G.paused,held:QB.G.atkHeld,sy:QB.stick.y,ac:QB.AC()?QB.AC().state:'none',boot:sessionStorage.getItem('qb-boot')}));
