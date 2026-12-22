@@ -353,7 +353,7 @@ export class Animator {
     B.root.updateMatrixWorld(true);
     updateProxies(ch);
     if (this.cane) this._placeCane(dt);
-    if (this.secondaryOn) { this.skirt.update(Math.min(dt, 1 / 30) || 1 / 60); this.hangings.update(Math.min(dt, 1 / 30) || 1 / 60); }
+    if (this.secondaryOn) { const h = Math.min(dt, 1 / 30) || 1 / 60; this.skirt.update(h, dt || h); this.hangings.update(h, dt || h); }
     // energy flicker
     const e = ch.dna.condition.energy;
     const flick = e < 0.3 ? (this.rng.next() < 0.06 ? 0.4 : 1) : 1;

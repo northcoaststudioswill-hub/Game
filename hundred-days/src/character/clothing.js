@@ -30,8 +30,9 @@ export function buildClothing(pb, rig, dna) {
   const order = ORDER.slice(), late = (t) => { order.splice(order.indexOf(t), 1); order.splice(order.indexOf('apron') + 1, 0, t); };
   const closed = (coat && coat.worn !== 'open') || (robe && robe.cut !== 'open') || apron || has('armor');
   if (closed) { late('belt'); late('sash'); }
+  const shut = coat && coat.worn !== 'open' && coat.cut !== 'tunic';
   // which parts of an inner layer nobody will ever see: those are not sewn at all
-  const outer = (th, h) => (coat || robe) && Math.abs(wrapPi(th)) > (h < -0.7 ? 0.86 : 1.22) && h < 0.72 && h > (coat && coat.cut === 'cropped' ? -0.85 : -9);
+  const outer = (th, h) => (coat || robe) && Math.abs(wrapPi(th)) > (shut ? (h < -1.45 ? 0.86 : 0.32 + 0.9 * Math.min(1, Math.max(0, (h + 0.8) / 1.2))) : h < -0.7 ? 0.86 : 1.22) && h < 0.72 && h > (coat && coat.cut === 'cropped' ? -0.85 : -9);
   const ctx = {
     has, boots: has('boots'), over: coat || robe, sleeveless: has('shirt')?.sleeve === 'none', capeForm: null,
     covered: () => false,

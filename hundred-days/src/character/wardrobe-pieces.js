@@ -323,10 +323,11 @@ export const PIECES = {
     O.frontEdges(T, 0.021 * H, t, { to: 0.94, n: 44, lift: 0.0026 });
     O.hemBand(T, 0.014 * H, t);
     const S = O.sleeves(T, { fin: f, end: U + Fa * 0.98, ease: 0.0105 * H, bell: 0.046 * H, edge: t });
-    for (const sd of ['L', 'R']) O.cuff(S[sd], -(U + Fa * 0.98), -(U + Fa * 0.86), t, { lift: 0.003 });
+    for (const sd of ['L', 'R']) O.cuff(S[sd], -(U + Fa * 0.98), -(U + Fa * 0.86), t, { lift: 0.0045, n: 44 });
     O.collar(T.S, t, { h0: 0.95, stand: 0.024, open: [Math.max(0.3, open(0.95)[0]), Math.max(0.3, open(0.95)[1])], lean: 0.3, wide: 0.006 * H });
     if (it.hood === 'yes') hood(O, T.S, f, t);
     if (!far) for (const s of [1, -1]) patch(O.C, T.S, s * 1.0, F.hOf(Y.hips - 0.03 * H), 0.24, 0.03, t, { lift: 0.0028, nb: 1, na: 4 });
+    O.relief = far ? 0 : 0.0075 * H;
     noteSkirt(O, len, 0.018);
     O.thick(['chest', 'spine2', 'spine1', 'hips'], 0.02);
     if (!isOpen) O.lens = T;
@@ -379,7 +380,7 @@ export const PIECES = {
 
   belt(O, it, ctx) {
     const H = O.H, Y = O.M.Y, f = cloth(it, 'leather'), C = O.C, F = O.form, y = Y.waist - (it.low === 'yes' ? 0.02 : 0.002) * H, hgt = it.wide === 'yes' ? 0.017 : 0.0105;
-    const B = O.waist(F, y - hgt * H, y + hgt * H, f, { lift: 0.0042, tilt: it.low === 'yes' ? -0.006 * H : 0 });
+    const B = O.waist(F, y - hgt * H, y + hgt * H, f, { lift: 0.0042 + O.relief, tilt: it.low === 'yes' ? -0.006 * H : 0 });
     const m = metalOf(it.trim), dy = it.low === 'yes' ? -0.006 * H : 0;
     if (!FAR()) {
       const fr = new THREE.TorusGeometry(hgt * H * 1.15, 0.0017 * H, 5, 4); fr.rotateZ(PI / 4); fr.scale(1.15, 1, 1);
@@ -410,7 +411,7 @@ export const PIECES = {
     const H = O.H, Y = O.M.Y, f = cloth(it, 'silk'), t = plain(it, 'silk'), F = O.form;
     if (it.style === 'baldric') O.strap(F, [[1.25, F.hOf(Y.hips + 0.01 * H)], [0.55, -0.75], [-0.15, 0.0], [-0.75, 0.5], [-1.45, 0.8], [-2.3, 0.45], [-2.95, -0.4], [2.6 - TAU, -1.1], [1.7 - TAU, F.hOf(Y.hips + 0.015 * H)]], 0.021 * H, f, 0.0075, { fold: 0.0014 * H, edge: t });
     else {
-      O.waist(F, Y.waist - 0.022 * H, Y.waist + 0.024 * H, f, { lift: 0.0035, fold: 0.0028 * H, bulge: 0.002 * H });
+      O.waist(F, Y.waist - 0.022 * H, Y.waist + 0.024 * H, f, { lift: 0.0035 + O.relief, fold: 0.0028 * H, bulge: 0.002 * H });
       // knot and two falls on the left hip
       const a = ctx.over && ctx.has('jacket')?.worn === 'open' ? 0.2 : 1.0; O.pin(F, a, Y.waist, 0.004 * H, xf(sphere(1, 10, 7), [0, 0, 0], [0, 0, 20], [0.017 * H, 0.013 * H, 0.010 * H]), f);
       for (const [da, l, r] of [[-0.12, 0.17, 5], [0.12, 0.13, -8]]) O.fall(F, a + da, Y.waist - 0.004 * H, l * H, 0.036 * H, f, t, r);
@@ -478,7 +479,7 @@ export const PIECES = {
     else if (st === 'long') { O.collar(S, t, { h0: 0.9, stand: 0.02, fall: 0.4, points: 0, open: [e0 - 0.2, e0 - 0.2], lift: 0.006, lean: 0.15, wide: 0.012 * H }); O.strap(F, [[0.62, 0.66], [0, 0.5], [-0.62, 0.66]], 0.0042 * H, finish('#c9a45c', 'brass'), 0.004); }
     else { O.strap(F, [[0.8, 0.66], [0.2, 0.48], [-0.6, 0.5], [-1.4, 0.72], [-2.4, 0.6], [-2.6, 0.62]], 0.0055 * H, t, -0.004); O.brooch(S, 0.86, 0.6, 0.009 * H); }
     if (it.patches === 'yes' && !far) { patch(C, S, 0.75, hB + 0.55, 0.24, 0.2, finish(it.alt || it.trim, 'cotton', 'stitch', '#d8ccb4'), { lift: 0.0025, na: 4, nb: 4, rot: 0.3 }); patch(C, S, 3.6, hB + 0.7, 0.28, 0.22, finish(it.alt || it.trim, 'wool', 'stitch', '#d8ccb4'), { lift: 0.0025, na: 4, nb: 4, rot: -0.2 }); patch(C, S, -0.6, 0.05, 0.16, 0.16, shade(f, 0.8), { lift: 0.0025, na: 4, nb: 4 }); }
-    if (st === 'long') noteSkirt(O, 0.2, 0.03);
+    if (st === 'long') { noteSkirt(O, 0.2, 0.03); O.thick(['hand_L', 'hand_R'], 0.014); }
     if (st !== 'half') O.lens = null;
     O.capeForm = F;
   },
@@ -590,6 +591,7 @@ export const PIECES = {
         O.thick([sh], over + 0.005 * H);
         if (it.height === 'knee' || O.legs) O.hide('shin_' + sd);
       } else if (!far) { C.solid(rbox(0.014 * H, 0.0035 * H, 0.013 * H, 0.001), O.metal, [ft, 1], new THREE.Matrix4().makeRotationX(0.5).setPosition(cx, yJ + 0.0015 * H, 0.043 * H)); }
+      O.thick([ft], 0.008);
       O.hide('foot_' + sd, 'ankle_' + sd);
     }
   },

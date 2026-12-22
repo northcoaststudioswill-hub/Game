@@ -28,6 +28,7 @@ export class Outfit {
     this.skin = TorsoForm.body(this.M);
     this.form = this.skin; // outermost layer so far
     this.arm = armR || armForm(this.M); this.leg = legR || legForm(this.M);
+    this.relief = 0; // how far the outer layer's folds stand off its form
     this.hidden = new Set(); this.cloth = {}; this.skirt = null; this.layers = 0;
     this.seed = dna.seed % 97;
     this.wear = dna.condition.wear;
@@ -245,11 +246,10 @@ export class Outfit {
     band(this.C, T.S, (t) => { const h = lerp(hem, to, t); return [o(h)[0], h]; }, width, n, fin, { side: -1, lift: lift + (lap && T.g.lift ? T.g.lift : 0) });
     band(this.C, T.S, (t) => { const h = lerp(hem, to, t); return [TAU - o(h)[1], h]; }, width, n, fin, { side: 1, lift });
   }
-  hemBand(T, width, fin, { lift = 0.002, n = 44, ends = null } = {}) {
+  hemBand(T, width, fin, { lift = 0.0028, n = 66 } = {}) {
     const o = T.g.open ? T.g.open(T.hemOf(0)) : null;
     const a0 = o ? o[0] : 0, a1 = o ? TAU - o[1] : TAU;
     band(this.C, T.S, (t) => { const a = lerp(a0, a1, t); return [a, T.hemOf(wrapPi(a)) + 0.002]; }, width, n, fin, { side: 1, lift, closed: !o, k: 0.98 });
-    void ends;
   }
 
   /**
@@ -347,7 +347,7 @@ Outfit.prototype.strap = function (F, keys, half, fin, lift, { fold = 0, edge = 
   this.C.sheet(n, prof.length - 1, (i, j, o) => {
     T.subVectors(P[Math.min(n, i + 1)], P[Math.max(0, i - 1)]).normalize(); B2.crossVectors(N[i], T).normalize();
     const x = prof[j], rim = Math.abs(x) > 1;
-    o.p.copy(P[i]).addScaledVector(B2, x * half).addScaledVector(N[i], (rim ? Math.min(0, lift) - 0.0005 : lift + thick * 0.5) + (fold && !rim ? fold * Math.sin(j * 2.4 + i * 0.05) : 0));
+    o.p.copy(P[i]).addScaledVector(B2, x * half).addScaledVector(N[i], (rim ? Math.min(0, lift) - 0.0005 : lift + this.relief + thick * 0.5) + (fold && !rim ? fold * Math.sin(j * 2.4 + i * 0.05) : 0));
     o.w = P[i].userData; o.u = L[i]; o.v = x * half; o.k = rim ? 0.6 : fold ? 0.88 + 0.12 * Math.sin(j * 2.4) : 1;
     if (edge && !far && Math.abs(x) >= 1) o.f = edge; void stitch;
   }, { fin });

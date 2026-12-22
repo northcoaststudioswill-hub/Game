@@ -15,7 +15,7 @@ const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), down = new THREE.Ve
 const qh = new THREE.Quaternion(), qa = new THREE.Quaternion(), qinv = new THREE.Quaternion();
 const c1 = new THREE.Vector3(), c2 = new THREE.Vector3(), seg = new THREE.Vector3(), radial = new THREE.Vector3(), sa = new THREE.Vector3(), sb = new THREE.Vector3(), dir = new THREE.Vector3();
 
-const rest = new THREE.Vector3(), goal1 = new THREE.Vector3(), goal2 = new THREE.Vector3(), surf = new THREE.Vector3(), away = new THREE.Vector3();
+const moved = new THREE.Vector3(), rest = new THREE.Vector3(), goal1 = new THREE.Vector3(), goal2 = new THREE.Vector3(), surf = new THREE.Vector3(), away = new THREE.Vector3();
 
 export class SkirtSim {
   constructor(char) {
@@ -26,7 +26,8 @@ export class SkirtSim {
 
   reset() { this.ready = false; }
 
-  update(dt) {
+  /** dt: simulated step (capped); real: time since the last call, so a slow frame doesn't act like a gale. */
+  update(dt, real = dt) {
     const ch = this.char;
     if (!ch.skirt) return;
     const S = ch.skirt, B = ch.rig.bones;
@@ -41,6 +42,13 @@ export class SkirtSim {
     const damp = Math.pow(0.12, dt); // velocity retained per frame
     const stiff = 1 - Math.pow(0.02, dt);
     const N = S.cols.length;
+    // the cloth is mostly carried along with the body: only part of its travel is felt as wind
+    const at = hips.getWorldPosition(moved), last = (this.last ||= at.clone());
+    if (this.ready) {
+      moved.sub(last); last.add(moved);
+      if (moved.lengthSq() > 1) this.ready = false;
+      else { moved.multiplyScalar(1 - 0.3 * Math.min(1, dt / Math.max(dt, real))); for (const st of this.cols) { st.p1.add(moved); st.o1.add(moved); st.p2.add(moved); st.o2.add(moved); } }
+    } else last.copy(at);
     for (let i = 0; i < N; i++) {
       const col = S.cols[i], st = this.cols[i];
       const root = B[`sk${i}a`];
@@ -156,7 +164,7 @@ export class Hangings {
     this.ready = false;
   }
   reset() { this.ready = false; }
-  update(dt) {
+  update(dt, real = dt) {
     if (!this.chains.length && !this.bag) return;
     const ch = this.char, B = ch.rig.bones, H = ch.M.H, g = 9.8 * dt * dt, damp = Math.pow(0.2, dt);
     this.t += dt;
@@ -167,6 +175,7 @@ export class Hangings {
     for (const c of this.chains) {
       const root = c.bones[0].getWorldPosition(c.p[0]);
       if (this.ready && root.distanceToSquared(c.o[0]) > 0.6) this.ready = false; // teleported
+      if (this.ready && real > dt) { moved.subVectors(root, c.o[0]).multiplyScalar(1 - dt / real); for (let i = 1; i < 4; i++) { c.p[i].add(moved); c.o[i].add(moved); } }
       c.o[0].copy(root);
       if (!this.ready) for (let i = 1; i < 4; i++) { c.p[i].copy(root).addScaledVector(down, c.L * i); c.o[i].copy(c.p[i]); }
       // how far the cloth itself sits from the bone, on the outside
@@ -196,6 +205,8 @@ export class Hangings {
     if (this.bag) {
       const b = this.bag, R = 0.12 * H, root = b.bone.getWorldPosition(cp);
       if (!this.ready || root.distanceToSquared(b.p) > 0.5) { b.p.copy(root).addScaledVector(down, R); b.o.copy(b.p); }
+      if (this.ready && b.r) { moved.subVectors(root, b.r).multiplyScalar(1 - 0.25 * Math.min(1, dt / Math.max(dt, real))); b.p.add(moved); b.o.add(moved); }
+      (b.r ||= new THREE.Vector3()).copy(root);
       vel.subVectors(b.p, b.o); b.o.copy(b.p); b.p.addScaledVector(vel, Math.pow(0.06, dt)); b.p.y -= g;
       seg.subVectors(b.p, root).normalize();
       // never far from hanging straight, and never into the hip
