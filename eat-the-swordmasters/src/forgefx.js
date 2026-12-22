@@ -24,7 +24,7 @@ const mats = () =>
       depthWrite: false,
       uniforms: { uT: { value: 0 }, uA: { value: 1 } },
       vertexShader: `varying vec2 v;void main(){v=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec2 v;uniform float uT,uA;void main(){float r=length(v);if(r>1.)discard;float a=atan(v.x,v.y),s=fract((a*3.+log(r+.05)*6.)/6.2832+uT*1.6);float k=step(.62,s);vec3 c=mix(vec3(.08,.2,.45),vec3(.62,.88,1.),k);gl_FragColor=vec4(c,(k>.5?.75:.38)*uA*smoothstep(1.,.93,r));}`,
+      fragmentShader: `varying vec2 v;uniform float uT,uA;void main(){float r=length(v);if(r>1.)discard;float a=atan(v.x,v.y),s=fract((a*3.+log(r+.05)*6.)/6.2832+uT*1.6);float k=step(.62,s);vec3 c=mix(vec3(.08,.2,.45),vec3(.62,.88,1.),k);gl_FragColor=vec4(c,(k>.5?.7:.22)*uA*smoothstep(1.,.93,r));}`,
     }),
   });
 const DISC = new THREE.CircleGeometry(1, 30).rotateX(-PI / 2);
@@ -313,11 +313,6 @@ export function event(v, S) {
       if (v.up) atBlade(0xffffff, 0.5 + v.n * 0.12);
       break;
     case 'breath':
-      for (let i = 0; i < 34; i++) {
-        const a = v.a + (random() - 0.5) * 1.1,
-          q = 8 + random() * 9;
-        fx.p(p.x + sin(v.a), 1, p.z + cos(v.a), sin(a) * q, random() * 2, cos(a) * q, [0xffd23d, 0xff7a3c, 0xffffff][i % 3], 0.24, 0.35 + random() * 0.2, 0); // prettier-ignore
-      }
       H.play('boom');
       break;
     case 'called':
@@ -472,7 +467,7 @@ export function draw(dt, S, clock, on) {
     if (S.away) {
       const o = P.blade.get(),
         A = S.away;
-      o.position.set(A.x, A.st === 'stuck' ? 0.95 : 1, A.z);
+      o.position.set(A.x, A.st === 'stuck' ? 2.35 : 1, A.z); // hilt up, over whoever it is in
       if (A.st === 'stuck') o.rotation.set(PI - 0.35, A.a, 0, 'YXZ');
       else o.rotation.set(PI / 2, clock * 26, 0, 'YXZ');
     }
@@ -503,6 +498,23 @@ export function draw(dt, S, clock, on) {
         const a = clock * 2.4 + (i / 5) * TAU;
         fx.p(p.x + sin(a) * 2.1, 1, p.z + cos(a) * 2.1, 0, 1, 0, i % 2 ? 0x7de3ff : 0xffffff, 0.24, 0.2, 0);
       }
+    if (p.st === 'atk' && p.c.breath && p.t > p.c.pre && p.t < p.c.pre + p.c.act)
+      for (let i = 0; i < 7; i++) {
+        const a = p.a + (random() - 0.5) * p.c.a * 0.9,
+          v = 8 + random() * 7;
+        fx.p(
+          p.x + sin(p.a) * 0.9,
+          0.9 + random() * 0.4,
+          p.z + cos(p.a) * 0.9,
+          sin(a) * v,
+          random() * 2,
+          cos(a) * v,
+          [0xffd23d, 0xff7a3c, 0xffffff, 0xff4a2f][i % 4],
+          0.36,
+          0.3 + random() * 0.12,
+          0,
+        );
+      }
     if (p.frenzy > 0 && random() < 0.6)
       fx.p(p.x + (random() - 0.5) * 1.2, 0.6 + random(), p.z + (random() - 0.5) * 1.2, 0, 2.4, 0, 0xff3f6b, 0.16, 0.5, -1);
     // where they think you are
@@ -514,7 +526,7 @@ export function draw(dt, S, clock, on) {
       ghost.scale.setScalar(1.05);
       if (random() < 0.5) fx.p(p.x + random() - 0.5, 0.2, p.z + random() - 0.5, 0, 1.5, 0, 0xc9a0ff, 0.13, 0.4, 0);
     }
-    if (you.bl === 'stub') you.sword.scale.setScalar(damp(you.sword.scale.y, 0.42 + 0.2 * p.len, 14, dt));
+    if (you.bl === 'stub') you.sword.scale.setScalar(damp(you.sword.scale.y, 0.45 + 0.3 * p.len, 14, dt));
     if (p.orbit || p.breath || p.table > 0 || p.word) {
       const s = you.sword;
       if ((p.table > 0 || p.word) && random() < 0.35) {

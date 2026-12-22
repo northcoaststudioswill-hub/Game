@@ -445,8 +445,22 @@ gl_FragColor=vec4(q,1.);}`,
             : this.led().blade === k
               ? 'You are carrying this one. ' + tell(this.led().mast, k)
               : `${BLADES[k].desc} ${tell(this.led().mast, k)}`,
-        verb: () => (has && this.led().blade !== k ? 'Take' : ''),
+        verb: () => {
+          if (!has) return '';
+          if (this.led().blade !== k) return 'Take';
+          const q = mastery(this.led().mast, k);
+          return q && q.second ? (q.form ? 'Go back to the first form' : 'Try ' + q.second.name) : '';
+        },
         use: () => {
+          if (this.led().blade === k) {
+            const m = structuredClone(this.led().mast);
+            m[k].form = m[k].form ? 0 : 1;
+            this.setLed({ mast: m });
+            arm(this.sim().p, m);
+            this.you().kick(3);
+            this.audio.play('charge');
+            return this.fresh();
+          }
           this.setLed({ blade: k });
           this.sim().p.blade = k;
           arm(this.sim().p, this.led().mast);

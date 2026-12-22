@@ -659,10 +659,10 @@ function doors() {
   const o = offers(Math.random, run);
   $('dr').replaceChildren(
     ...o.map((k, i) => {
-      const D = DOORS[k],
+      const way = DOORS[k],
         b = el('button', 'pick door ' + k);
       if (!i) b.dataset.first = 1;
-      b.append(glyph(k), el('b', '', D.name), el('em', '', D.gives), el('span', '', D.desc));
+      b.append(glyph(k), el('b', '', way.name), el('em', '', way.gives), el('span', '', way.desc));
       b.onclick = () => {
         if (panel !== 'doors') return;
         A.play('ok');
@@ -861,7 +861,7 @@ function onBond(v) {
       break;
     case 'slam':
       A.play('boom');
-      fx.ring(v.x, v.z, 0.4, v.r || 3.4, 0.4, 0x9be04a, 0.7);
+      fx.ring(v.x, v.z, 0.4, v.r || 3.4, 0.4, v.r ? 0xffc9a8 : 0x9be04a, 0.7);
       fx.burst(v.x, 0.2, v.z, 26, 0, TAU, 8, PAL[world.id].edge, { up: 6, s: 0.15 });
       sh(0.55);
       you.kick(-8);
@@ -1054,7 +1054,7 @@ function dressUp() {
   Object.keys(sim.p.fus).forEach((id) => wear(you, id));
   Fg.arm(sim.p, led().mast);
 }
-FF.mount({ scene, fx, cam, play: (k, o) => A.play(k, o), you: () => you, float, sh, banner });
+FF.mount({ scene, fx, cam, play: (k, o) => A.play(k, o), you: () => you, float, sh: (v) => sh(v) });
 GU.init({
   led,
   setLed: (o) => setLed(o),
