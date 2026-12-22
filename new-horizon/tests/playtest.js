@@ -1056,6 +1056,41 @@ const CHECKS = [
     const end = await until(() => ev(() => !window.__G().cine && !document.getElementById('result').hidden), 150000);
     if (!end) return 'no end screen after the plunge';
     return p.errs.length ? p.errs[0] : true;
+  }],
+  ['the water\'s look: cells share their corners, a soft edge, flow carried to the sheet, a step only where a door holds, a sheet down the stair, portholes, every tier', async (b) => {
+    const p = await page(b, 'flood-test.html', { storage: { 'nh.testWater': '' } }); await FLOOD.start(p); await wait(p, 600);
+    const J = JSON.stringify, ev = (f, a) => p.evaluate(f, a);
+    const frames = (n) => ev((n) => new Promise((r) => { const f = () => (--n <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+    if (!(await ev(() => !!(window.__wl && window.__flood && window.__flood.state().live)))) return 'the water look hook or the flood model is missing';
+    const setT = async (t) => { await ev((t) => { const G = window.__G(); G.t = t; G.breath = 1; G.warm = 1; window.__api.RUN().breach2 = null; window.__flood.snap(); }, t); await wait(p, 400); };
+    // a part-flooded cabin deck, left to settle: the sheet is drawn by the new shader, cells that join agree on every corner they share, and the edge of the water is a fade, not a cell's side
+    await setT(340); await FLOOD.tp(p, 50, 10, 'C'); await frames(6); await ev(() => { window.__G().running = false; }); await frames(14);
+    const s0 = await ev(() => ({ st: window.__wl.state(), seams: window.__wl.seams('C'), tris: window.__DECKS.C.water.geometry.drawRange.count / 3 }));
+    if (!(s0.st.on && s0.st.ok && s0.st.shader && s0.st.corners && !s0.st.fails.length)) return 'the water look is not running ' + J(s0.st);
+    if (!(s0.seams.joined > 300 && s0.seams.bad <= s0.seams.joined * 0.02)) return 'joined cells disagree about their shared corners ' + J(s0.seams);
+    if (!(s0.st.soft > 5 && s0.st.soft < s0.st.cells * 0.5 && s0.tris === s0.st.cells * 2)) return 'the water\'s edge is not a soft band of cells ' + J(s0);
+    // a shut cabin door with the corridor deep against it: water outside, nothing drawn inside (the step is real, so it is kept)
+    await ev(() => { window.__G().running = true; }); await setT(430);
+    const cd = await ev(() => { const W = window.__api.WX(), f = window.__flood; let bi = -1, bv = 0; W.doors.forEach((d, i) => { if (d.open || !d.pool) return; const v = f.level('C', d.dr.x, d.dr.z - d.dr.inward * 0.8); if (v > bv) { bv = v; bi = i; } }); const d = W.doors[bi]; return d && { i: bi, rect: d.rect, door: d.dr }; }); if (!cd) return 'no held cabin tonight';
+    await FLOOD.tp(p, cd.door.x, 10, 'C'); await frames(10);
+    const hd = await ev((c) => { const w = window.__wl; return { inside: w.cell('C', (c.rect[0] + c.rect[2]) / 2, (c.rect[1] + c.rect[3]) / 2), outside: w.cell('C', c.door.x, c.door.z - c.door.inward * 0.8) }; }, cd);
+    if (!(hd.inside === null && hd.outside && Math.min.apply(null, hd.outside.y) > 0.4)) return 'a shut door does not keep its step in the sheet ' + J(hd);
+    // the door goes: the water through the doorway carries its speed and direction to the sheet (that is what draws the streaks), and the churn stays short of a fill
+    await ev((i) => { window.__G().running = false; window.__flood.burst(i); window.__flood.run(1.5); }, cd.i); await frames(12);
+    const rn = await ev((c) => { const w = window.__wl; return { st: w.state(), door: w.cell('C', c.door.x, c.door.z + c.door.inward * 0.6) }; }, cd);
+    if (!(rn.st.running > 0 && rn.st.maxSpeed > 0.8 && rn.door && rn.door.fz * cd.door.inward > 0.5 && rn.door.churn <= 1.11)) return 'fast water does not carry its flow to the sheet ' + J(rn);
+    // water put at a stair mouth on the deck above comes down the flight as a sheet
+    await ev(() => { window.__G().running = true; }); await setT(205); await FLOOD.tp(p, 18.5, 14.2, 'D'); await ev(() => window.__flood.pour('C', 20, 12, 23, 16, 1.4, 14, true));
+    await p.waitForFunction(() => window.__wl.state().falls > 0, null, { timeout: 25000 }).catch(() => {});
+    const fl = await ev(() => window.__wl.state()); if (!(fl.falls > 0 && fl.ok)) return 'no sheet of water down the stair ' + J(fl);
+    // the engine deck's portholes are under the sea late in the night
+    await setT(440); await FLOOD.tp(p, 45, 10, 'E'); await wait(p, 1500);
+    const po = await ev(() => window.__wl.ports('E')); if (!(po && po.holes > 10 && po.under > 0)) return 'no engine deck porthole has gone dark ' + J(po);
+    // every tier compiles the sheet
+    for (const t of ['0', '2', '3']) { await ev((t) => window.NH_GFX.set(t), t); await frames(4);
+      const ok = await ev(() => ({ st: window.__wl.state(), tier: window.__water.state().tier, bad: window.__R.info.programs.filter((q) => q.diagnostics && !q.diagnostics.runnable).length }));
+      if (!(ok.st.shader && ok.st.ok && ok.bad === 0 && String(ok.tier) === t)) return 'the sheet does not draw on tier ' + t + ' ' + J(ok); }
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 
