@@ -43,10 +43,11 @@ const path = require('path');
     B.pick = () => { const c = U.dlg.lines[U.dlg.i].choices, ok = q => q && (!q.when || q.when()); let k = B.choice || 0; if (k === 'first' || !ok(c[k])) k = c.findIndex(ok); return k; };
     B.taps = () => { let n = 0; while (U.blocking() && !U.menuOpen && n++ < 300) { if (U.dlg && U.dlg.choosing) { U.pick(B.pick()); B.step(2); continue; } U.tap(); B.step(9); } };
     const stick = (wx, wz) => { const cy = cam.yaw; I.script = { x: -wx * Math.cos(cy) + wz * Math.sin(cy), y: wx * Math.sin(cy) + wz * Math.cos(cy) }; };
-    B.fight = function (maxS) {
-      let n = 0; const max = (maxS || 240) / DT;
-      while (SC.story.enc && n++ < max) {
-        if (pl.state === 'dead') { B.log.push('DIED in ' + SC.story.enc.id); return false; }
+    // a story fight, or (live given) one that is not the story's: an ambush on the way somewhere
+    B.fight = function (maxS, live) {
+      let n = 0; const max = (maxS || 240) / DT, on = live || (() => SC.story.enc);
+      while (on() && n++ < max) {
+        if (pl.state === 'dead') { B.log.push('DIED in ' + (SC.story.enc ? SC.story.enc.id : 'an ambush')); return false; }
         if (U.blocking()) { if (U.menuOpen) { B.log.push('menu open in fight'); return false; } B.taps(); continue; }
         if (!pl.control) { I.script = null; B.step(1); continue; }
         const dz = SC.enemies.find(e => e.state === 'dazed');
@@ -56,7 +57,7 @@ const path = require('path');
         E.sort((p, q) => Math.hypot(p.pos.x - pl.pos.x, p.pos.z - pl.pos.z) - Math.hypot(q.pos.x - pl.pos.x, q.pos.z - pl.pos.z));
         const e = E[0]; let tx = e.pos.x, tz = e.pos.z;
         // the pier has one way on and one way through: go by the corners rather than into the railings
-        if (SC.story.enc.id === 'pier') { if (pl.pos.x < 52.4 && tx > 52) { tx = 52.8; tz = 12; } else if (pl.pos.x < 61.3 && tx > 61 && (tz < 10.6 || tz > 13.4)) { tx = 61.8; tz = 12; } }
+        if (SC.story.enc && SC.story.enc.id === 'pier') { if (pl.pos.x < 52.4 && tx > 52) { tx = 52.8; tz = 12; } else if (pl.pos.x < 61.3 && tx > 61 && (tz < 10.6 || tz > 13.4)) { tx = 61.8; tz = 12; } }
         const dx = tx - pl.pos.x, dzz = tz - pl.pos.z, d = Math.hypot(dx, dzz) || 1, de = Math.hypot(e.pos.x - pl.pos.x, e.pos.z - pl.pos.z);
         const th = SC.enemies.find(t => ((t.state === 'strike' && t.st < 0.1) || (t.state === 'windup' && t.st > t.K.wind - 0.1) || (t.state === 'leap' && t.lp.step === 1 && t.lp.t > 0.72)) && Math.hypot(t.pos.x - pl.pos.x, t.pos.z - pl.pos.z) < 5.5);
         if (th && pl.dodgeCd <= 0 && B.skill !== 0) { const tx = th.pos.x - pl.pos.x, tz = th.pos.z - pl.pos.z, td = Math.hypot(tx, tz) || 1; stick(-tz / td, tx / td); I.press('dodge'); }
@@ -65,15 +66,17 @@ const path = require('path');
         else stick(dx / d, dzz / d);
         B.step(1);
       }
-      I.script = null; if (SC.story.enc) B.log.push('FIGHT TIMEOUT ' + SC.story.enc.id + ' enemies ' + SC.enemies.map(e => e.kind + ':' + e.state + ':' + Math.round(e.hp) + '@' + e.pos.x.toFixed(1) + ',' + e.pos.y.toFixed(1) + ',' + e.pos.z.toFixed(1)).join(' ') + ' player@' + pl.pos.x.toFixed(1) + ',' + pl.pos.y.toFixed(1) + ',' + pl.pos.z.toFixed(1) + ' ' + pl.state + ' st=' + pl.st.toFixed(2) + ' time=' + JSON.stringify(SC.time) + ' freeze=' + U.freeze + ' cfreeze=' + (SC.combat.freeze ? SC.combat.freeze.kind : null) + ' ctl=' + pl.control + ' vel=' + pl.vel.x.toFixed(2) + ',' + pl.vel.z.toFixed(2) + ' script=' + JSON.stringify(I.script) + ' camyaw=' + cam.yaw.toFixed(2) + ' mode=' + cam.mode);
-      return !SC.story.enc;
+      I.script = null; if (on()) B.log.push('FIGHT TIMEOUT ' + (SC.story.enc ? SC.story.enc.id : 'ambush') + ' enemies ' + SC.enemies.map(e => e.kind + ':' + e.state + ':' + Math.round(e.hp) + '@' + e.pos.x.toFixed(1) + ',' + e.pos.y.toFixed(1) + ',' + e.pos.z.toFixed(1)).join(' ') + ' player@' + pl.pos.x.toFixed(1) + ',' + pl.pos.y.toFixed(1) + ',' + pl.pos.z.toFixed(1) + ' ' + pl.state + ' st=' + pl.st.toFixed(2) + ' time=' + JSON.stringify(SC.time) + ' freeze=' + U.freeze + ' cfreeze=' + (SC.combat.freeze ? SC.combat.freeze.kind : null) + ' ctl=' + pl.control + ' vel=' + pl.vel.x.toFixed(2) + ',' + pl.vel.z.toFixed(2) + ' script=' + JSON.stringify(I.script) + ' camyaw=' + cam.yaw.toFixed(2) + ' mode=' + cam.mode);
+      return !on();
     };
+    const ambush = () => SC.extras && SC.extras.active && SC.extras.active().amb;
     B.go = function (x, z, o) {
       o = o || {}; const tol = o.tol || 0.45; let n = 0, fought = false;
       while (n++ < (o.max || 700)) {
         if (pl.state === 'dead') { B.log.push('DEAD on the way to ' + x + ',' + z); return false; }
         // walking somewhere only to set a fight off: once it has been fought, that walk is done, wherever it ended
         if (SC.story.enc) { if (!B.fight()) return false; if (o.until) { fought = true; break; } continue; }
+        if (ambush() && SC.combat.active) { if (!B.fight(120, ambush)) return false; continue; }   // somebody waiting on the way: put them down first, as a player must
         if (U.blocking()) { if (U.menuOpen) break; B.taps(); continue; }
         const dx = x - pl.pos.x, dz = z - pl.pos.z, d = Math.hypot(dx, dz); if (d < tol) break; if (o.until && o.until()) break;
         if (pl.control) stick(dx / d, dz / d); else I.script = null; B.step(1);
