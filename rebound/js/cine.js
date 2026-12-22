@@ -81,6 +81,7 @@ export class Cine {
   }
   // is a passer-by at (x, z) in the way of the shot? (js/townsfolk.js leaves them out while they are)
   blocks(x, z) {
+    if (this.on && this.scene?.marks?.some((m) => Math.hypot(x - m.x, z - m.z) < 2.6)) return true; // nobody loiters on the actors' marks
     if (!this.on || !this.focus) return false; const C = this.g.camera.position, fx = this.focus.x - C.x, fz = this.focus.z - C.z, L = Math.min(9, Math.hypot(fx, fz)) || 1, l = Math.hypot(fx, fz) || 1, px = x - C.x, pz = z - C.z, u = (px * fx + pz * fz) / l;
     if (Math.hypot(px, pz) < 2.6) return true; return u > 0 && u < L + 1.2 && Math.abs(px * fz - pz * fx) / l < 1.1;
   }

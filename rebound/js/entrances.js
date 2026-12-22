@@ -65,7 +65,7 @@ export class Entrances {
       void dt;
     };
     const mid = at.clone().lerp(kip, 0.5), cs = lane.d.dot(sd) > 0 ? -1 : 1; // film from the side they don't come in on
-    g.cine.play({ id: 'rv_' + id, lines: out, camera: (dt, i, t) => {
+    g.cine.play({ id: 'rv_' + id, marks: [at, kip], lines: out, camera: (dt, i, t) => {
       if (!solo) S.park(out[i][0] === X ? Math.abs(Math.sin(t * 8)) * 0.35 : 0);
       if (i === 0) arrive(t, dt); else { pose.ride = pose.cheer = 0; pose.point = i === last && course ? 1 : 0; if (m.board && id === 'fig') m.board.rotation.set(0, 0, 0); place(at); if (slow && i === 1) once('land', () => this.card(W)); }
       if (i === 0) { const q = S.clear(mid.clone().add(V3(0, 1, 0)), mid.clone().addScaledVector(sd, 4.4 * cs).addScaledVector(toKip, 1.2).add(V3(0, 0.75, 0))), hi = clamp(n.g.position.y - at.y, 0, 5), look = at.clone().lerp(n.g.position, W.how === 'bomb' ? 0 : 0.45).add(V3(0, H * 0.62 + hi * 0.3, 0)); g.cine.glide([q, look, q, look], 1, 1); }
@@ -86,7 +86,7 @@ export class Entrances {
   lineUp(rules, then) {
     const g = this.g, S = g.scenes, mq = this.npc('marquee'), M0 = mq.p.clone(), crew = this.gather(), by = Object.fromEntries(crew.list.map((q) => [q.id, q])); let hit = 0; const kip = V3(-5.4, 0, 14.6); S.stage(kip, Math.atan2(M0.x - kip.x, M0.z - kip.z), kip.clone().add(V3(1.2, 0, 0.5))); mq.staged = true;
     const calls = { 1: [['dot', 0.9], ['vex', 2.6], ['penny', 4.4]], 2: [['gully', 0.7], ['bramble', 2.3], ['fig', 4.0], ['cal', 5.6]] };
-    g.cine.play({ id: 'crown_line', lines: [[MQ, 'Ladies, gentlemen and assorted vermin... the CONCRETE CROWN!', { t: 4 }], [MQ, 'From the skatepark: DOT! From the rooftops, as ever: VEX! Retired, allegedly: PENNY!', { t: 6 }], [MQ, 'From the docks, GULLY! Off a very tall ramp, BRAMBLE! Off no ramp at all, FIG! And on the boombox... COO-COO CAL!', { t: 7.4 }], [MQ, 'And from behind a soda sign on a roof... some kid. With a ball.', { t: 3.6 }], [K, '...That\'s us.', { t: 1.8, pose: 'point' }], [MQ, rules, { t: 4.6 }]],
+    g.cine.play({ id: 'crown_line', marks: [M0, kip, ...crew.list.map((q) => q.p)], lines: [[MQ, 'Ladies, gentlemen and assorted vermin... the CONCRETE CROWN!', { t: 4 }], [MQ, 'From the skatepark: DOT! From the rooftops, as ever: VEX! Retired, allegedly: PENNY!', { t: 6 }], [MQ, 'From the docks, GULLY! Off a very tall ramp, BRAMBLE! Off no ramp at all, FIG! And on the boombox... COO-COO CAL!', { t: 7.4 }], [MQ, 'And from behind a soda sign on a roof... some kid. With a ball.', { t: 3.6 }], [K, '...That\'s us.', { t: 1.8, pose: 'point' }], [MQ, rules, { t: 4.6 }]],
       camera: (dt, i, t) => {
         S.park(i === 4 ? Math.abs(Math.sin(t * 8)) * 0.35 : 0); const mp = mq.m.pose; mp.cheer = i === 0 && t > 1.6 ? 1 : 0; mq.g.rotation.y = i === 0 || i === 5 ? Math.PI * 0.75 : 0.5; const cl = calls[i]; for (const q of crew.list) q.n.m.pose.cheer = 0; let cur = null;
         if (cl) { for (const [id, a] of cl) if (t >= a) cur = [id, a]; if (cur) { by[cur[0]].n.m.pose.cheer = clamp((t - cur[1]) * 5, 0, 1); if (hit !== cur[0]) { hit = cur[0]; const W = WHO[cur[0]]; this.card(W); g.audio.tone(196, 98, 0.25, 'square', 0.1); g.audio.noise(0.7, 1800, 0.12, 'bandpass'); g.fx.burst(by[cur[0]].p.clone().add(V3(0, 2.4, 0)), CONFETTI, 14, 4); g.fx.addShake(0.15); } } }
@@ -106,7 +106,7 @@ export class Entrances {
   coronation(winLine, cheers, then) {
     const g = this.g, S = g.scenes, mq = this.npc('marquee'), M0 = mq.p.clone(), crew = this.gather(), by = Object.fromEntries(crew.list.map((q) => [q.n.name, q])), kip = V3(-1.2, 0, 24.2), C = crownMesh(0.14); g.scene.add(C); S.stage(kip, 0.15, kip.clone().add(V3(1.25, 0, 0.1))); let set = false; mq.staged = true; mq.g.position.set(-4.3, this.ground(V3(-4.3, 0, 23.6)) - 0.42, 23.6); mq.g.rotation.y = 0.5;
     const lines = [[MQ, winLine, { t: 4.6 }], ['~', '', { t: 3.6 }], [K, 'It\'s a bit big.', { t: 1.8, pose: 'shrug' }], [X, '*boing!*', { t: 1.4, sfx: 'boing' }], ...cheers, ['~', '', { t: 3.2, pose: 'celebrate' }]], end = lines.length - 1;
-    g.cine.play({ id: 'crown_win', lines, camera: (dt, i, t) => {
+    g.cine.play({ id: 'crown_win', marks: [mq.g.position, kip, ...crew.list.map((q) => q.p)], lines, camera: (dt, i, t) => {
       S.park(i === 3 || i === end ? Math.abs(Math.sin(t * 8)) * 0.45 : 0); const who = by[lines[i][0]]; for (const q of crew.list) q.n.m.pose.cheer = (i === 1 && t > 2) || i === end ? 1 : 0; mq.m.pose.cheer = i === end ? 1 : 0;
       if (i >= 1) { const k = i === 1 ? ease(clamp(t / 2.0, 0, 1)) : 1, h = S.head(1.78); if (!set) { C.visible = true; C.position.copy(h).add(V3(0, 3.2 * (1 - k), 0)); C.rotation.y += dt * 4 * (1 - k); } if (k >= 1 && !set) { set = true; C.visible = false; g.kip.setCrown(true); g.cine.flash(0xffe9b0, 0.6); g.audio.bigCollect(); g.audio.tone(523, 523, 1.2, 'triangle', 0.1); g.audio.tone(659, 659, 1.2, 'triangle', 0.1, 0.08); g.audio.tone(784, 784, 1.6, 'triangle', 0.1, 0.16); g.fx.addShake(0.4); g.input.rumble(0.7, 1, 400); } } else C.visible = false;
       if (set) this.confetti(kip, 2);
