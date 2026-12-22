@@ -33,12 +33,12 @@ export function measure(dna) {
     ankleH: 0.045 * H,
     shin: 0.215 * H * b.legs,
     thigh: 0.235 * H * b.legs,
-    pelvisUp: 0.025 * H,
+    pelvisUp: 0.027 * H,
     spine1: 0.058 * H * b.torso,
-    spine2: 0.066 * H * b.torso,
+    spine2: 0.068 * H * b.torso,
     chest: 0.075 * H * b.torso,
     chestTop: 0.07 * H * b.torso,
-    neck: 0.066 * H,
+    neck: 0.06 * H,
     headH: 0.149 * H * b.head,
     shoulderX: H * b.shoulders * (0.0965 + 0.012 * k - 0.007 * (fig - 0.4)),
     upperArm: 0.162 * H * b.arms,
@@ -137,17 +137,18 @@ function jointTable(M) {
     add(`sk${i}b`, `sk${i}a`, [0, -0.13 * M.H, 0], { x: [-60, 60], y: [-10, 10], z: [-60, 60] });
   }
   // Hanging things, moved by physics/secondary.js: two scarf tails, a bag at the hip, a cane.
-  for (const [n, x] of [[0, 0.3], [1, -0.25]]) {
-    add(`sc${n}a`, 'chest', [x * M.waistW, M.chest + M.chestTop * 0.62, M.chestD * 0.7], null);
-    add(`sc${n}b`, `sc${n}a`, [0, -SCARF * M.H, 0], null);
-    add(`sc${n}c`, `sc${n}b`, [0, -SCARF * M.H, 0], null);
+  // tail 0 falls down the chest, tail 1 is thrown over the shoulder and down the back
+  for (const [n, x, z] of [[0, 0.2, M.chestD * 0.7], [1, 0.42, -M.chestD * 0.75]]) {
+    add(`sc${n}a`, 'chest', [x * M.waistW, M.chest + M.chestTop * 0.6, z], null);
+    add(`sc${n}b`, `sc${n}a`, [0, -SCARF[n] * M.H, 0], null);
+    add(`sc${n}c`, `sc${n}b`, [0, -SCARF[n] * M.H, 0], null);
   }
   add('bag', 'hips', [M.pelvisW * 0.8, 0.03 * M.H, -M.pelvisD * 0.9], null);
   add('cane', 'root', [-M.shoulderX * 1.15, M.H * 0.47, M.footLen * 0.8], null);
   return J;
 }
-/** Length of one scarf tail segment, in heights. */
-export const SCARF = 0.062;
+/** Length of one segment of each scarf tail, in heights. */
+export const SCARF = [0.058, 0.088];
 
 /** Mirror authoring data: right-side joints negate y and z. */
 export function isRight(name) { return name.endsWith('_R'); }

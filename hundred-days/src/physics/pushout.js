@@ -42,10 +42,10 @@ function pushPoint(v, a, b, R) {
 /**
  * Per-vertex data at bind time (bones in bind pose):
  *   pushMask: capsules this vertex ignores (its own limb; torso capsules for torso cloth)
- *   pushRest: (capsule index, rest distance) for the one capsule it already sits inside at
- *             rest (fitted overlaps such as the coat flank beside the upper arm). For that
- *             capsule the vertex is only pushed back to its rest distance, never further.
- *             Other rest overlaps are masked.
+ *   pushRest: (capsule, rest distance) twice, for the two capsules it already sits closest inside
+ *             at rest (fitted overlaps such as the coat flank beside the upper arm). For those the
+ *             vertex is only pushed back to its rest distance, never further. Any other rest
+ *             overlap is masked.
  */
 export function buildPushMasks(char, geo) {
   const caps = PUSH_CAPS.map((n) => char.proxies.find((p) => p.name === n));
@@ -54,47 +54,45 @@ export function buildPushMasks(char, geo) {
     return [p.a.clone().applyMatrix4(m), p.b.clone().applyMatrix4(m), p];
   });
   const pos = geo.attributes.position, si = geo.attributes.skinIndex;
-  const mask = new Float32Array(pos.count), rest = new Float32Array(pos.count * 2).fill(-1);
-  const v = new THREE.Vector3();
+  const mask = new Float32Array(pos.count), rest = new Float32Array(pos.count * 4).fill(-1);
+  const v = new THREE.Vector3(), groups = char.rig.list.map((q) => GROUP_BITS[ownGroup(q.name)]);
   for (let i = 0; i < pos.count; i++) {
-    let m = GROUP_BITS[ownGroup(char.rig.list[si.getX(i)].name)];
+    let m = groups[si.getX(i)], k0 = -1, k1 = -1, d0 = 0, d1 = 0;
     v.fromBufferAttribute(pos, i);
-    let deepest = -1, deepD = Infinity;
-    ends.forEach(([a, b, p], k) => {
-      if ((m >> k) & 1) return;
+    for (let k = 0; k < N; k++) {
+      if ((m >> k) & 1) continue;
+      const [a, b, p] = ends[k], R = p.r + p.cloth + MARGIN;
       ab.subVectors(b, a);
       const t = Math.max(0, Math.min(1, tmp.subVectors(v, a).dot(ab) / ab.lengthSq()));
       const d = v.distanceTo(cc.copy(a).addScaledVector(ab, t));
-      if (d < p.r + p.cloth + MARGIN) {
-        // the deepest overlap keeps its rest distance; any other overlap is masked only when it
-        // reaches the bare limb (within the cloth band it is simply pushed to the surface)
-        if (d < deepD) {
-          if (deepest >= 0 && deepD < caps[deepest].r) m |= 1 << deepest;
-          deepest = k; deepD = d;
-        } else if (d < p.r) m |= 1 << k;
-      }
-    });
+      if (d >= R) continue;
+      // the two closest overlaps keep their rest distance; anything beyond that is left alone
+      if (k0 < 0 || d < d0) { if (k1 >= 0) m |= 1 << k1; k1 = k0; d1 = d0; k0 = k; d0 = d; }
+      else if (k1 < 0 || d < d1) { if (k1 >= 0) m |= 1 << k1; k1 = k; d1 = d; }
+      else m |= 1 << k;
+    }
     mask[i] = m;
-    if (deepest >= 0) { rest[i * 2] = deepest; rest[i * 2 + 1] = deepD; }
+    if (k0 >= 0) { rest[i * 4] = k0; rest[i * 4 + 1] = d0; }
+    if (k1 >= 0) { rest[i * 4 + 2] = k1; rest[i * 4 + 3] = d1; }
   }
   geo.setAttribute('pushMask', new THREE.BufferAttribute(mask, 1));
-  geo.setAttribute('pushRest', new THREE.BufferAttribute(rest, 2));
+  geo.setAttribute('pushRest', new THREE.BufferAttribute(rest, 4));
 }
 
 const HEAD = `#include <common>
 attribute float pushMask;
-attribute vec2 pushRest;
+attribute vec4 pushRest;
 uniform vec3 uCapA[${N}];
 uniform vec3 uCapB[${N}];
 uniform float uCapR[${N}];`;
 const BODY = `#include <skinning_vertex>
 {
   int pm = int(pushMask + 0.5);
-  int ri = int(pushRest.x + 0.5);
+  int ri = int(pushRest.x + 0.5), rj = int(pushRest.z + 0.5);
   for (int it = 0; it < 2; it++) // two passes: one capsule's push can land a vertex in a neighbour
   for (int i = 0; i < ${N}; i++) {
     if (((pm >> i) & 1) == 1) continue;
-    float R = (pushRest.x >= 0.0 && i == ri) ? min(uCapR[i], pushRest.y) : uCapR[i];
+    float R = (pushRest.x >= 0.0 && i == ri) ? min(uCapR[i], pushRest.y) : (pushRest.z >= 0.0 && i == rj) ? min(uCapR[i], pushRest.w) : uCapR[i];
     vec3 a = uCapA[i];
     vec3 ab = uCapB[i] - a;
     float t = clamp(dot(transformed - a, ab) / max(dot(ab, ab), 1e-10), 0.0, 1.0);
@@ -149,12 +147,12 @@ export class Pushout {
     });
   }
   /** CPU mirror of the shader, in world space (validator). */
-  apply(v, mask, ri = -1, rd = 0) {
+  apply(v, mask, ri = -1, rd = 0, rj = -1, re = 0) {
     if (!this.enabled) return v;
     for (let it = 0; it < 2; it++) this.caps.forEach((p, i) => {
       if ((mask >> i) & 1) return;
       const R = p.r + p.cloth + MARGIN;
-      pushPoint(v, p.wa, p.wb, ri >= 0 && i === Math.round(ri) ? Math.min(R, rd) : R);
+      pushPoint(v, p.wa, p.wb, ri >= 0 && i === Math.round(ri) ? Math.min(R, rd) : rj >= 0 && i === Math.round(rj) ? Math.min(R, re) : R);
     });
     return v;
   }

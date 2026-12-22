@@ -98,6 +98,7 @@ export class Character {
     this.proxies = buildProxies(M);
     for (const p of this.proxies) p.cloth = cloth.cloth[p.bone] || 0;
     this._measureTorsoCloth();
+    this.armOut = this._armOut();
 
     // garment pushout (GPU): per-vertex masks at bind time, per-character material clones
     this.pushout = new Pushout(this);
@@ -217,6 +218,18 @@ export class Character {
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
     void headMeshes;
     return mesh;
+  }
+
+  /** How far (degrees) the arms hang out so the hands clear whatever is worn at the hips. */
+  _armOut() {
+    const M = this.M, y0 = M.Y.shoulder - M.upperArm - M.foreArm * 0.6, y1 = y0 - M.foreArm * 0.4 - M.palm, d = M.Y.shoulder - (y0 + y1) / 2;
+    let w = M.pelvisW;
+    for (const g of this.garmentGeos || []) {
+      const p = g.attributes.position, si = g.attributes.skinIndex;
+      for (let i = 0; i < p.count; i += 2) { const y = p.getY(i); if (y < y1 || y > y0 || Math.abs(p.getZ(i)) > 0.03 * M.H || p.getX(i) < w) continue; const n = this.rig.list[si.getX(i)].name; if (n === 'hips' || /^(sk|thigh)/.test(n)) w = p.getX(i); }
+    }
+    const need = Math.asin(Math.max(0, Math.min(0.5, (w + M.handW * 0.3 - M.shoulderX) / d))) * 180 / Math.PI;
+    return Math.max(2.5, Math.min(11, need));
   }
 
   /** Per-column radii of the innermost skirt-like garment, for leg collision. */

@@ -15,7 +15,7 @@ import { SCARF } from './rig.js';
 const PI = Math.PI, TAU = PI * 2;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // The armhole in surface coordinates (th, h) on the left; mirrored on the right.
-const HOLE = { a: 1.59, A: 0.7, h0: -0.26, h1: 0.46 };
+const HOLE = { a: 1.59, A: 0.7, h0: -0.26, h1: 0.52 };
 HOLE.h = (HOLE.h0 + HOLE.h1) / 2; HOLE.B = (HOLE.h1 - HOLE.h0) / 2;
 const wrapPi = (a) => { a = ((a + PI) % TAU + TAU) % TAU - PI; return a; };
 /** Distance from the armhole in armhole sizes: 1 on the seam, larger on the body. */
@@ -167,7 +167,7 @@ export class Outfit {
         if (s.gather) e -= (ease + (s.puff || 0)) * 0.45 * sstep(end - 0.045 * H, end, d);
         // cloth breaks into creases at the elbow, and gathers have their own
         const crease = 0.0024 * H * Math.sin((d - U) / (0.0105 * H) + Math.sin(a) * 1.2) * bell(d, U, 0.032 * H) * (0.4 + 0.6 * Math.max(0, Math.cos(a)));
-        const soft = 0.0011 * H * wrinkle(d * 1.6, a * 0.05, t, this.seed + (sx > 0 ? 0 : 4)) * sstep(0.1, 0.4, t);
+        const soft = 0.0011 * H * wrinkle(d * 1.6, a * 0.05, t, this.seed + (sx > 0 ? 0 : 4)) * sstep(0.1, 0.4, t) + 0.0016 * H * Math.sin(d / (0.021 * H) + a * 1.6 + this.seed) * bell(d, U * 0.72, U * 0.22);
         const gat = (s.gather || s.puff ? 0.0015 * H * Math.sin(a * 11) * (s.gather ? sstep(end - 0.09 * H, end - 0.01 * H, d) : 0) : 0);
         const heavy = (s.bell || 0) ? 0.006 * H * Math.sin(a * 5 + 1) * sstep(U, U + M.foreArm, d) : 0;
         return [w + e + crease + soft + gat + heavy, z + e + crease + soft + gat + heavy];
@@ -177,7 +177,7 @@ export class Outfit {
       const armW = (d) => { const k = sstep(U - elbow, U + elbow, d); return [ua, 1 - k, fa, k]; };
       const S = new Surface(at, (a, b) => armW(-b), sx);
       const L = T.loops[sd], n = L.length, p1 = V(), d0 = V(), d1 = V(), c0 = V();
-      const uA = L.map((q) => q.a);
+      const uA = L.map((q) => q.a), crown = Math.max(...L.map((q) => q.p.y));
       const cut = s.from ?? 0;
       C.sheet(n, nA + nD, (i, j, o) => {
         const q = L[i % n], a = uA[i % n];
@@ -186,13 +186,14 @@ export class Outfit {
           const t = j / nA;
           // from the armhole outward, then down the arm: a set-in sleeve head
           at(a, -cap, p1);
-          const up = Math.sin(a), top = Math.max(0, up), want = (this.arm(0)[0] + ease) * 1.05 + (s.puff || 0) * 0.9 + (s.pad || 0) * top;
-          d0.copy(q.p).add(c0.set(sx * lerp(0.004, 0.024, 0.5 + 0.5 * up) * H, lerp(-0.030, 0.006, 0.5 + 0.5 * up) * H, Math.cos(a) * 0.006 * H));
+          const up = Math.sin(a), top = Math.max(0, up), want = (this.arm(0)[0] + ease) * 1.02 + (s.puff || 0) * 0.9 + (s.pad || 0) * top, wantUp = crown - J.y + 0.0028 * H + (s.puff || 0) * 0.7;
+          d0.copy(q.p).add(c0.set(sx * lerp(0.004, 0.020, 0.5 + 0.5 * up) * H, lerp(-0.030, 0.001, 0.5 + 0.5 * up) * H, Math.cos(a) * 0.006 * H));
           d1.copy(p1).y += cap * 0.62;
           const m = 1 - t, b0 = m * m * m, b1 = 3 * m * m * t, b2 = 3 * m * t * t, b3 = t * t * t;
           o.p.set(0, 0, 0).addScaledVector(q.p, b0).addScaledVector(d0, b1).addScaledVector(d1, b2).addScaledVector(p1, b3);
           c0.subVectors(o.p, J); const r = c0.length(), k = Math.min(1, t * 3.2) * sstep(-0.5, 0.35, up);
-          if (r < want) o.p.addScaledVector(c0.divideScalar(r), (want - r) * k);
+          const need = lerp(want, wantUp, Math.pow(Math.max(0, c0.y / r), 1.3));
+          if (r < need) o.p.addScaledVector(c0.divideScalar(r), (need - r) * k);
           if (s.puff && !far) { const g = 1 + 0.05 * Math.sin(i * PI) * Math.sin(t * PI); o.p.sub(J).multiplyScalar(g).add(J); }
           const f = sstep(0, 0.8, t);
           o.w = q.w.map((v, k) => (k % 2 ? v * (1 - f) : v)).concat([ua, f]);
@@ -335,7 +336,7 @@ export { HOLE, holeNorm, wrapPi, V, TAU, PI, curve, TorsoForm, sstep, lerp, clam
 /** A strap lying on a form through a few (th, h) points: apron straps, satchel straps, baldrics. */
 Outfit.prototype.strap = function (F, keys, half, fin, lift, { fold = 0, edge = null, stitch = false } = {}) {
   const S = new Surface((a, h, o) => F.point(a, h, o), (a, h, p) => this.torsoW(a, h, p.y)), far = FAR();
-  const xs = keys.map((_, i) => i), A = curve(xs, keys.map((k) => k[0])), B = curve(xs, keys.map((k) => k[1])), n = far ? keys.length * 2 : keys.length * 6;
+  const xs = keys.map((_, i) => i), A = curve(xs, keys.map((k) => k[0])), B = curve(xs, keys.map((k) => k[1])), n = far ? keys.length * 2 : keys.length * 5;
   const P = [], N = [], T = V();
   for (let i = 0; i <= n; i++) { const t = (i / n) * (keys.length - 1), a = A(t), h = B(t); const p = S.at(a, h, V()), m = S.normal(a, h, V(), 0.05); P.push(p); N.push(m); p.userData = S.w(a, h, p); }
   // a taut strap bridges hollows: relax the line, but never into the body

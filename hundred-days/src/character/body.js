@@ -153,7 +153,7 @@ function buildHand(add, M, sd, sx, P, MET, FR, dna) {
     const segs = [[`f${i}a_${sd}`, L * 0.42, 1, 0.9], [`f${i}b_${sd}`, L * 0.32, 0.9, 0.8], [`f${i}c_${sd}`, L * 0.27, 0.8, 0.62]];
     segs.forEach(([b, len, k0, k1], k) => {
       add('hand_' + sd, bone(len, r * k0, r * k1, k === 2), b, mat, skin);
-      if (k) add('hand_' + sd, xf(sphere(r * k0 * (gl ? 1 : 0.94), 8, 6)), b, joint, jc);
+      if (k) add('hand_' + sd, xf(sphere(r * k0 * (gl ? 1 : 1.07), 9, 6)), b, joint, jc);
     });
   }
   const tr = W * 0.142;
@@ -161,7 +161,7 @@ function buildHand(add, M, sd, sx, P, MET, FR, dna) {
   add('hand_' + sd, xf(bone(M.finger * 0.44, tr * 1.08, tr * 0.92, false), [0, 0, 0], [-8, 0, 0]), 't0_' + sd, mat, skin);
   add('hand_' + sd, bone(M.finger * 0.32, tr * 0.92, tr * 0.84, false), 't1_' + sd, mat, skin);
   add('hand_' + sd, bone(M.finger * 0.3, tr * 0.84, tr * 0.66, true), 't2_' + sd, mat, skin);
-  for (const [b, k] of [['t1_', 0.93], ['t2_', 0.85]]) add('hand_' + sd, sphere(tr * k * 0.97, 8, 6), b + sd, joint, jc);
+  for (const [b, k] of [['t1_', 0.93], ['t2_', 0.85]]) add('hand_' + sd, sphere(tr * k * (gl ? 0.97 : 1.08), 9, 6), b + sd, joint, jc);
 }
 
 /**

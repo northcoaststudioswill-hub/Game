@@ -123,7 +123,7 @@ float bandAA(float x, float w) { float f = fwidth(x); float d = abs(fract(x) - 0
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   float grain = step(1.0, vMatp.w), amt = vMatp.w - grain;
-  vec4 tx = texture2D(uCloth, vCuv * mix(26.0, 13.0, grain)) * 2.0 - 1.0;
+  vec4 tx = texture2D(uCloth, vCuv * mix(26.0, 24.0, grain)) * 2.0 - 1.0;
   gSlope = vec3(mix(tx.xy, tx.zw * 1.3, grain) * amt, grain);
   diffuseColor.rgb *= 1.0 - 0.16 * amt * clamp(abs(gSlope.x) + abs(gSlope.y), 0.0, 1.0);
   int p = int(vPat.w + 0.5); float k = 0.0; vec2 q = vCuv;

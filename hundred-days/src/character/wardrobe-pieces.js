@@ -14,7 +14,7 @@ const plain = (it, stuff, key = 'trim') => finish(it[key], stuff);
 const metalOf = (hex) => finish(hex, 'brass');
 
 /** Soft folds for a fitted body: drag lines from the armpit, gathers over the waist. */
-function bodice(O, { gather = 0.0015, drag = 0.0016, waist = 0.02 } = {}) {
+function bodice(O, { gather = 0.0015, drag = 0.0026, waist = 0.02 } = {}) {
   const H = O.H, yw = O.M.Y.waist, s = O.seed, far = FAR();
   if (far) return null;
   return (th, h, y) => {
@@ -35,7 +35,7 @@ function skirtRows(O, F, len, flare, { back = 0, front = 0, n = 2.05 } = {}) {
   const M = O.M, H = O.H, top = M.Y.hips + 0.004 * H, room = M.hipX + M.rThigh * 1.22 + 0.006 * H;
   const w0 = Math.max(F.fw(M.Y.hip), room), f0 = Math.max(F.ff(M.Y.hip), M.rThigh * 1.45), b0 = Math.max(F.fb(M.Y.hip), M.rThigh * 1.5);
   const rows = [];
-  for (const t of [1, 0.66, 0.36, 0.14]) { const f = flare * H * Math.pow(t, 0.85); rows.push([top - len * H * t, w0 + f, f0 + f * 0.8 + front * H * t, b0 + f * 0.9 + back * H * t, lerp(2.15, n, t)]); }
+  for (const t of [1, 0.66, 0.36, 0.14]) { const f = flare * H * Math.pow(t, 0.85); rows.push([top - len * H * t, w0 + flare * H * Math.pow(t, 1.7), f0 + f * 0.8 + front * H * t, b0 + f * 0.9 + back * H * t, lerp(2.15, n, t)]); }
   return F.skirt(rows, M.Y.hip + 0.004 * H);
 }
 function noteSkirt(O, len, clearance) { O.skirt = { length: Math.max(O.skirt?.length || 0, len * O.H), clearance }; }
@@ -55,18 +55,18 @@ export const PIECES = {
     const f = cloth(it, 'linen'), t = plain(it, 'linen');
     const open = it.collar === 'open';
     const hem = F.hOf((ctx.has('trousers') || ctx.has('skirt') ? Y.waist : Y.hips) - 0.02 * H);
-    const neck = open ? (th) => 1 - 0.55 * Math.pow(Math.max(0, Math.cos(th)), 9) : 0.99;
+    const neck = open ? (th) => 1 - 0.5 * Math.pow(Math.max(0, Math.cos(th)), 5) : 0.99;
     const T = O.torso({ form: F, fin: f, hem, neck, fold: bodice(O, { gather: 0.0026 }), cull: ctx.cover('shirt') });
     if (!ctx.covered('shirt')) {
       if (!open && it.collar !== 'low') { // placket
-        band(O.C, T.S, (u) => [-0.10, lerp(hem, 0.94, u)], 0.019 * H, 22, { ...f, p: 0 }, { side: -1, lift: 0.0016 });
+        band(O.C, T.S, (u) => [-0.10, lerp(F.hOf(Y.waist + 0.004 * H), 0.94, u)], 0.019 * H, 22, { ...f, p: 0 }, { side: -1, lift: 0.0016 });
         for (let i = 0; i < 5; i++) button(O.C, T.S, 0, lerp(-1.1, 0.72, i / 4), 0.0034 * H, finish('#efe6d2', 'horn'), 0.003);
       } else if (open && !FAR()) for (let i = 0; i < 3; i++) button(O.C, T.S, 0, -0.1 - i * 0.42, 0.0034 * H, finish('#d8c8a4', 'horn'), 0.001);
     }
     if (!ctx.sleeveless) {
       const len = it.sleeve, U = M.upperArm, Fa = M.foreArm;
       const end = { long: U + Fa * 0.94, rolled: U + Fa * 0.2, short: U * 0.6 }[len];
-      const S = O.sleeves(T, { fin: f, end, ease: (0.004 + 0.006 * loose) * H, puff: it.puff === 'yes' ? 0.014 * H : 0, gather: len === 'long', from: ctx.over ? U + Fa * 0.72 : 0, wide: len === 'long' ? 0.004 * H * loose * 2 : 0 });
+      const S = O.sleeves(T, { fin: f, end, ease: (0.004 + 0.006 * loose) * H, puff: it.puff === 'yes' ? 0.010 * H : 0, gather: len === 'long', from: ctx.over ? U + Fa * 0.72 : 0, wide: len === 'long' ? 0.004 * H * loose * 2 : 0 });
       for (const sd of ['L', 'R']) {
         const cuffF = it.cuff ? finish(it.cuff, 'linen') : { ...f, p: 0 };
         if (len === 'long') {
@@ -82,7 +82,7 @@ export const PIECES = {
     }
     if (it.collar === 'high') O.collar(T.S, { ...f, p: 0 }, { stand: 0.023, fall: 0.2, points: 0.2, open: [0.09, 0.09], lift: 0.003, edge: null });
     if (it.collar === 'band') O.collar(T.S, { ...f, p: 0 }, { stand: 0.016, open: [0.07, 0.07], lean: 0.35 });
-    if (it.collar === 'open') O.collar(new Surface((a, h, o) => T.S.at(a, h - 0.42 * Math.pow(Math.max(0, Math.cos(a)), 9), o), T.S.w), { ...f, p: 0 }, { stand: 0.012, fall: 0.3, points: 0.1, open: [0.2, 0.2], lift: 0.004, lean: 0.25 });
+    if (it.collar === 'open') O.collar(new Surface((a, h, o) => T.S.at(a, h - 0.44 * Math.pow(Math.max(0, Math.cos(a)), 5), o), T.S.w), { ...f, p: 0 }, { stand: 0.012, fall: 0.3, points: 0.1, open: [0.2, 0.2], lift: 0.004, lean: 0.25 });
     if (it.collar === 'ruff') for (const [q, r] of [[0.0, 1], [0.012, 0.8]]) ruffle(O, T.S, { ...f, p: 0 }, q, r);
     if (it.collar === 'low') band(O.C, T.S, (u) => [u * TAU, neck], 0.008 * H, 40, t, { side: -1, lift: 0.002, closed: true });
     O.hide('chest', 'waist', 'spine', 'chestCollar', 'pelvis');
@@ -105,7 +105,7 @@ export const PIECES = {
     };
     const wrink = far ? null : (th, y) => 0.0016 * H * Math.sin(Math.abs(th) * 9 + (y - Y.hip) / (0.009 * H)) * bell(y, Y.hip - 0.01 * H, 0.03 * H) * Math.max(0, Math.cos(th));
     const pos = (th, y, o) => { F.slice(th, y, o); if (wrink) o.z += wrink(th, y); return o; };
-    if (!ctx.covered('waistline')) C.sheet(N, rows, (i, j, o) => {
+    const hipS = C.sheet(N, rows, (i, j, o) => {
       const th = (i / N) * TAU, y = lerp(yC, yT, j / rows); pos(th, y, o.p);
       const mid = Math.abs(Math.sin(th)) < 0.06, sd = Math.sin(th) >= 0 ? 'L' : 'R';
       o.w = mid ? mix2(wAt(y, 'L'), wAt(y, 'R')) : wAt(y, sd);
@@ -131,7 +131,7 @@ export const PIECES = {
         if (!far) {
           e = 0.0021 * H * Math.sin((b - Y.knee) / (0.0085 * H) + c) * bell(b, Y.knee, 0.028 * H) * (0.5 - 0.5 * c); // creases behind the knee
           if (!blouse && it.fit !== 'shorts') e += 0.0026 * H * Math.sin((b - yEnd) / (0.0062 * H) + a) * bell(b, yEnd + 0.026 * H, 0.018 * H); // stacked at the shoe
-          e += 0.0009 * H * wrinkle(b * 1.4, a * 0.06, 0, O.seed + sx);
+          e += 0.0012 * H * wrinkle(b * 1.4, a * 0.06, 0, O.seed + sx) + 0.0019 * H * Math.sin(b / (0.024 * H) + a * 1.4 + O.seed) * (bell(b, Y.knee + 0.055 * H, 0.045 * H) + 0.7 * bell(b, Y.knee - 0.07 * H, 0.04 * H));
           if (loose > 0.008) e += loose * 0.16 * H * Math.sin(a * 4 + sx) * sstep(0.05 * H, 0.2 * H, d);
         }
         return o.set(cx + s * (w + e), b, c * ((c > 0 ? fr : bk) + e));
@@ -143,7 +143,7 @@ export const PIECES = {
       for (let i = 1; i < nC; i++) { const t = i / nC, a = ring0[nHalf].p, b = ring0[0].p; const p = V(0, 0, lerp(a.z, b.z, t)); p.y = lerp(yB, yC, Math.pow(Math.abs(t * 2 - 1), 2.2)); ring0.push({ p, w: ['hips', 0.56, 'thigh_L', 0.22, 'thigh_R', 0.22], g: lerp(PI + 0.62, TAU - 0.62, t) }); }
       const merge = 0.085 * H, nM = far ? 1 : 4, len = yC - merge - yEnd, nL = Math.max(1, Math.round(len / (H * (far ? 0.075 : 0.016))));
       const q = V();
-      C.sheet(nR, nM + nL, (i, j, o) => {
+      const legS = C.sheet(nR, nM + nL, (i, j, o) => {
         const r = ring0[i % nR], a = sx * r.g; // g: 0 front, PI/2 outside
         const t = Math.min(1, j / nM), y = j <= nM ? 0 : lerp(yC - merge, yEnd, (j - nM) / nL);
         if (j <= nM) {
@@ -154,6 +154,7 @@ export const PIECES = {
         } else { at(a, y, o.p); o.w = wLeg(y); o.k = 1 - 0.14 * bell(y, Y.knee, 0.016 * H) * (0.5 - 0.5 * Math.cos(a)); }
         o.u = i * 0.011 * H * (far ? 2 : 1); o.v = o.p.y;
       }, { closed: true, fin: f, flip: sd === 'L' });
+      for (let i = 0; i <= nHalf; i++) C.weld(legS.at[i], hipS.at[sx > 0 ? i : N - i]);
       if (it.fit === 'breeches') O.cuff(S, yEnd - 0.003 * H, yEnd + 0.012 * H, t, { lift: 0.0022 }), button(C, S, sx * 1.6, yEnd + 0.004 * H, 0.0035 * H, O.metal, 0.003);
       else if (it.fit === 'shorts') O.cuff(S, yEnd, yEnd + 0.02 * H, it.cuffs === 'yes' ? t : { ...f, p: 0 }, { lift: 0.003 });
       else if (!tuck) O.cuff(S, yEnd, yEnd + (it.cuffs === 'yes' ? 0.024 : 0.006) * H, it.cuffs === 'yes' ? { ...shade(f, 1.08), p: 0 } : f, { lift: it.cuffs === 'yes' ? 0.004 : 0.0012 });
@@ -181,7 +182,7 @@ export const PIECES = {
     const base = O.form.wear(0.0035 * H, { at: [[Y.hips, 0.002 * H, 0.002 * H, 0.004 * H]] });
     const F = skirtRows(O, base, len, flare, { back: 0.012 });
     const top = F.hOf(Y.waist + 0.004 * H), hem = F.hOf(Y.hips + 0.004 * H - len * H);
-    const n = it.cut === 'full' ? 15 : 11, fold = hang(O, n, it.cut === 'full' ? 0.0085 : 0.006, Y.waist, F.yOf(hem));
+    const n = it.cut === 'full' ? 15 : 11, fold = hang(O, n, it.cut === 'full' ? 0.0115 : 0.0075, Y.waist, F.yOf(hem));
     const pleats = (th, h, y) => (FAR() ? 0 : fold(th, h, y)) + 0.002 * H * Math.sin(th * n * 2) * bell(y, Y.waist - 0.015 * H, 0.02 * H);
     const trimH = hem + 0.17;
     const T = sheetSkirt(O, { form: F, fin: f, top, hem, fold: pleats, rows: 18, cols: it.cut === 'full' ? 76 : 60 });
@@ -218,7 +219,7 @@ export const PIECES = {
     const hem = (th) => F.hOf(hemY(th));
     const deep = bod ? 0.62 : dbl ? 0.45 : 0.72; // V or scoop at the front
     const neck = bod ? (th) => 0.9 - 0.62 * Math.pow(Math.max(0, Math.cos(th * 0.92)), 2.2) : (th) => 0.97 - (deep + 0.35) * Math.pow(Math.max(0, Math.cos(th)), 3.2);
-    const T = O.torso({ form: F, fin: f, hem, neck, fold: bodice(O, { gather: 0.0006, drag: 0.0012 }), skirt: long, cull: ctx.cover('waistcoat') });
+    const T = O.torso({ form: F, fin: f, hem, neck, fold: bodice(O, { gather: 0.0006, drag: 0.0018 }), skirt: long, cull: ctx.cover('waistcoat') });
     if (!ctx.covered('waistcoat')) O.bindHoles(T, t);
     band(O.C, T.S, (u) => [u * TAU, neck(wrapPi(u * TAU)) - 0.002], 0.0085 * H, 60, t, { side: -1, lift: 0.0022, closed: true });
     band(O.C, T.S, (u) => [u * TAU, hem(wrapPi(u * TAU)) + 0.003], 0.0075 * H, 56, t, { side: 1, lift: 0.0018, closed: true });
@@ -260,8 +261,8 @@ export const PIECES = {
       const e = Math.max(gap, 0) + up * (0.86 - Math.max(gap, 0)) + dn_;
       return gap < 0 ? [lerp(gap, e, sstep(0, 0.2, up + dn_)), Math.max(0.0, e)] : [e, e];
     };
-    const folds = hang(O, cut === 'courier' || cut === 'frock' ? 9 : 7, cut === 'courier' ? 0.0075 : 0.004, Y.waist - 0.01 * H, y0);
-    const bd = bodice(O, { gather: soft ? 0.002 : 0.0005, drag: 0.002 });
+    const folds = hang(O, cut === 'courier' || cut === 'frock' ? 9 : 7, cut === 'courier' ? 0.0105 : 0.0065, Y.waist - 0.01 * H, y0);
+    const bd = bodice(O, { gather: soft ? 0.002 : 0.0007, drag: 0.003 });
     const T = O.torso({ form: F, fin: f, hem, neck: 0.97, open, lift: gap < 0 ? 0.0022 : 0, skirt: len > 0.05, dense: 1.1, fold: far ? null : (th, h, y) => bd(th, h, y) + (len > 0.1 ? folds(th, h, y) * sstep(0.2, 0.9, Math.abs(th)) : 0) });
     O.lens = gap < 0 ? T : O.lens;
     // edges
@@ -289,7 +290,7 @@ export const PIECES = {
       const lapF = it.lapel === 'trim' ? t : { ...shade(f, 1.06), p: 0 };
       O.lapels(T, lapF, { from: brk - 0.05, to: 0.93, width: { coat: 0.056, courier: 0.046, frock: 0.044, tailcoat: 0.042, cardigan: 0.026, cropped: 0.034 }[cut] ?? 0.036, notch: 0.68, peak: cut === 'tailcoat' ? 0.12 : 0, lift: 0.0042 });
       const e = open(0.93);
-      O.collar(T.S, it.cuffs === 'fur' ? finish(it.trim, 'felt') : it.lapel === 'trim' || it.collarTrim === 'yes' ? t : lapF, { h0: 0.93, stand: 0.017, fall: cut === 'coat' ? 0.42 : 0.28, points: 0.06, open: [Math.max(0.55, e[0] - 0.12), Math.max(0.55, e[1] - 0.12)], lift: it.cuffs === 'fur' ? 0.011 : 0.005, lean: 0.25, wide: 0.007 * H });
+      O.collar(T.S, it.cuffs === 'fur' ? finish(it.trim, 'felt') : it.lapel === 'trim' || it.collarTrim === 'yes' ? t : lapF, { h0: 0.93, stand: 0.017, fall: cut === 'coat' ? 0.42 : 0.28, points: 0.06, open: [Math.max(0.55, e[0] - 0.12), Math.max(0.55, e[1] - 0.12)], lift: it.cuffs === 'fur' ? 0.011 : 0.005, lean: 0.45, wide: 0.004 * H });
       if (gap < 0) for (let i = 0; i < 3; i++) button(O.C, T.S, 0.09, lerp(hW - 0.12, brk + 0.02, i / 2), 0.0052 * H, bt, 0.005);
       else for (const s of [1, -1]) for (let i = 0; i < 3; i++) button(O.C, T.S, s * (open(lerp(hW, brk, i / 2))[0] + 0.13), lerp(hW - 0.1, brk + 0.05, i / 2), 0.0046 * H, bt, 0.003);
     }
@@ -323,7 +324,7 @@ export const PIECES = {
     O.hemBand(T, 0.014 * H, t);
     const S = O.sleeves(T, { fin: f, end: U + Fa * 0.98, ease: 0.0105 * H, bell: 0.046 * H, edge: t });
     for (const sd of ['L', 'R']) O.cuff(S[sd], -(U + Fa * 0.98), -(U + Fa * 0.86), t, { lift: 0.003 });
-    O.collar(T.S, t, { h0: 0.95, stand: 0.024, open: [Math.max(0.3, open(0.95)[0]), Math.max(0.3, open(0.95)[1])], lean: 0.12, wide: 0.012 * H });
+    O.collar(T.S, t, { h0: 0.95, stand: 0.024, open: [Math.max(0.3, open(0.95)[0]), Math.max(0.3, open(0.95)[1])], lean: 0.3, wide: 0.006 * H });
     if (it.hood === 'yes') hood(O, T.S, f, t);
     if (!far) for (const s of [1, -1]) patch(O.C, T.S, s * 1.0, F.hOf(Y.hips - 0.03 * H), 0.24, 0.03, t, { lift: 0.0028, nb: 1, na: 4 });
     noteSkirt(O, len, 0.018);
@@ -335,7 +336,7 @@ export const PIECES = {
   apron(O, it, ctx) {
     const H = O.H, M = O.M, Y = M.Y, f = cloth(it, 'suede'), t = plain(it, 'leather'), far = FAR(), C = O.C;
     const base = O.form.wear(0.0045 * H, { loose: 0.25 }), len = it.length === 'calf' ? 0.32 : 0.235;
-    const F = skirtRows(O, base, len, 0.03, { front: 0.008 }), hem = F.hOf(Y.hips + 0.004 * H - len * H), top = it.bib === 'no' ? F.hOf(Y.waist + 0.012 * H) : -0.05, hW = F.hOf(Y.waist);
+    const F = ctx.has('skirt') ? O.form.wear(0.0045 * H, { at: [[Y.hip - 0.2 * H, 0.012 * H, 0.012 * H, 0, 0.12]] }) : skirtRows(O, base, len, 0.03, { front: 0.008 }), hem = F.hOf(Y.hips + 0.004 * H - len * H), top = it.bib === 'no' ? F.hOf(Y.waist + 0.012 * H) : -0.05, hW = F.hOf(Y.waist);
     const side = curve([hem, hW - 0.4, hW, hW + 0.35, top + 0.01], [1.2, 1.25, 1.22, 0.72, 0.5]);
     const free = Y.hips - 0.012 * H;
     const S = new Surface((a, h, o) => { F.point(a, h, o); if (!far) o.z += 0.004 * H * Math.sin(a * 6 + O.seed) * sstep(hW, hem, h) + 0.001 * H * wrinkle(a * 0.5, h * 0.08, 0, O.seed); return o; }, (a, h, p) => (p.y < free ? O.skirtW(a, p.y) : O.torsoW(a, h, p.y)));
@@ -407,7 +408,7 @@ export const PIECES = {
 
   sash(O, it) {
     const H = O.H, Y = O.M.Y, f = cloth(it, 'silk'), t = plain(it, 'silk'), F = O.form;
-    if (it.style === 'baldric') O.strap(F, [[1.25, F.hOf(Y.hips + 0.01 * H)], [0.55, -0.75], [-0.15, 0.0], [-0.75, 0.5], [-1.45, 0.8], [-2.3, 0.45], [-2.9, -0.4], [2.6, -1.1], [1.7, F.hOf(Y.hips + 0.015 * H)]], 0.021 * H, f, 0.004, { fold: 0.0014 * H, edge: t });
+    if (it.style === 'baldric') O.strap(F, [[1.25, F.hOf(Y.hips + 0.01 * H)], [0.55, -0.75], [-0.15, 0.0], [-0.75, 0.5], [-1.45, 0.8], [-2.3, 0.45], [-2.95, -0.4], [2.6 - TAU, -1.1], [1.7 - TAU, F.hOf(Y.hips + 0.015 * H)]], 0.021 * H, f, 0.0075, { fold: 0.0014 * H, edge: t });
     else {
       O.waist(F, Y.waist - 0.022 * H, Y.waist + 0.024 * H, f, { lift: 0.0035, fold: 0.0028 * H, bulge: 0.002 * H });
       // knot and two falls on the left hip
@@ -463,7 +464,7 @@ export const PIECES = {
       W.push('upperArm_' + sd, up, 'clav_' + sd, c); return W;
     };
     const S = new Surface((th, h, o) => { F.point(th, h, o); if (!far) { const m = folds(wrapPi(th), h, o.y); const l = Math.hypot(o.x, o.z) || 1; o.x += (o.x / l) * m; o.z += (o.z / l) * m; } return o; }, w);
-    const a0 = left ? -0.35 : e0, a1 = left ? PI + 0.35 : TAU - e0, n = far ? 14 : left ? 34 : 56, m = far ? 4 : 15, neck = left ? 0.72 : 0.93;
+    const a0 = left ? 0.75 : e0, a1 = left ? PI + 0.55 : TAU - e0, n = far ? 14 : left ? 34 : 56, m = far ? 4 : 15, neck = left ? 0.72 : 0.93;
     const row = (t) => t; // hem to neck
     C.sheet(n, m, (i, j, o) => { const a = lerp(a0, a1, i / n), h = lerp(hem(wrapPi(a)), neck, row(j / m)); S.at(a, h, o.p); o.w = w(a, h, o.p); o.u = a * 0.1 * H; o.v = o.p.y; o.k = 1 - 0.1 * (0.5 + 0.5 * Math.sin(a * 13 + 2)) * sstep(0.5, -0.8, h); }, { closed: st === 'poncho', fin: f });
     if (!ragged) band(C, S, (u) => { const a = lerp(a0, a1, u); return [a, hem(wrapPi(a)) + 0.002]; }, 0.012 * H, 56, t, { side: 1, lift: 0.002, closed: st === 'poncho' });
@@ -473,8 +474,8 @@ export const PIECES = {
       if (!far) { const P = 76; for (let i = 0; i < P; i++) { const a = lerp(a0, a1, (i + 0.5) / P), h = hem(wrapPi(a)), p = S.at(a, h, V()), q = p.clone(); q.y -= 0.017 * H; q.x += 0.001 * Math.sin(i * 7); C.cord([p, q], [w(a, h, p), w(a, h, p)], 0.0014 * H, t, { sides: 3, ends: false }); } }
       O.brooch(S, 0, 0.36, 0.009 * H);
     } else if (st === 'poncho') O.collar(S, f, { h0: 0.88, stand: 0.026, fall: 0.3, points: 0.1, open: [0.0, 0.0], lift: 0.011, lean: 0.05, wide: 0.016 * H });
-    else if (st === 'long') { O.collar(S, t, { h0: 0.9, stand: 0.02, fall: 0.4, points: 0, open: [e0 - 0.2, e0 - 0.2], lift: 0.006, lean: 0.15, wide: 0.012 * H }); O.strap(F, [[0.62, 0.66], [0, 0.5], [-0.62, 0.66]], 0.004 * H, O.metal, 0.003); }
-    else { O.strap(F, [[-0.35, 0.7], [-0.9, 0.62], [-1.5, 0.5]], 0.007 * H, t, -0.004); O.brooch(S, 0.2, 0.55, 0.009 * H); }
+    else if (st === 'long') { O.collar(S, t, { h0: 0.9, stand: 0.02, fall: 0.4, points: 0, open: [e0 - 0.2, e0 - 0.2], lift: 0.006, lean: 0.15, wide: 0.012 * H }); O.strap(F, [[0.62, 0.66], [0, 0.5], [-0.62, 0.66]], 0.0042 * H, finish('#c9a45c', 'brass'), 0.004); }
+    else { O.strap(F, [[0.8, 0.66], [0.2, 0.48], [-0.6, 0.5], [-1.4, 0.72], [-2.4, 0.6], [-2.6, 0.62]], 0.0055 * H, t, -0.004); O.brooch(S, 0.86, 0.6, 0.009 * H); }
     if (it.patches === 'yes' && !far) { patch(C, S, 0.75, hB + 0.55, 0.24, 0.2, finish(it.alt || it.trim, 'cotton', 'stitch', '#d8ccb4'), { lift: 0.0025, na: 4, nb: 4, rot: 0.3 }); patch(C, S, 3.6, hB + 0.7, 0.28, 0.22, finish(it.alt || it.trim, 'wool', 'stitch', '#d8ccb4'), { lift: 0.0025, na: 4, nb: 4, rot: -0.2 }); patch(C, S, -0.6, 0.05, 0.16, 0.16, shade(f, 0.8), { lift: 0.0025, na: 4, nb: 4 }); }
     if (st === 'long') noteSkirt(O, 0.2, 0.03);
     if (st !== 'half') O.lens = null;
@@ -500,22 +501,25 @@ export const PIECES = {
     // knot and two tails on sprung bones
     const F = ctx.capeForm || O.form, B = O.rig.bones, front = (y) => (y > F.yA ? F.point(0.2, clamp((y - F.yA) / (N.yF - F.yA), 0, 1), V()).z : F.ff(y));
     C.solid(xf(sphere(1, 12, 9), [0.012 * H, Y.neck - 0.012 * H, front(Y.neck - 0.02 * H) + 0.012 * H], [10, 0, 25], [0.0165 * H, 0.0135 * H, 0.0125 * H]), f, ['chest', 0.75, 'neck', 0.25], null, 0.95);
-    [[0, 3, 0.05 * H], [1, 2.35, 0.044 * H]].forEach(([q, segs, wid]) => {
-      const root = V().setFromMatrixPosition(B[`sc${q}a`].matrixWorld), L = SCARF * H, len = segs * L * 1.02, n = far ? 3 : 12, m = far ? 4 : 20;
+    const back = (y) => (y > F.yA ? F.point(2.7, clamp((y - F.yA) / (N.yB - F.yA), 0, 1), V()).z : -F.fb(y));
+    [[0, 0.05 * H, 1], [1, 0.056 * H, -1]].forEach(([q, wid, face]) => {
+      const root = V().setFromMatrixPosition(B[`sc${q}a`].matrixWorld), L = SCARF[q] * H, len = 3 * L * 1.02, n = far ? 3 : 10, m = far ? 4 : 18;
       // where the tail rests against the clothes
-      const zAt = (y) => Math.max(front(y), front(root.y)) + 0.007 * H + 0.004 * H * q;
+      const hang = face > 0 ? front : (y) => -back(y), high = hang(root.y);
+      const zAt = (y) => face * (Math.max(hang(y), high) + (face > 0 ? 0.0125 : 0.014) * H);
       const wt = (y) => { const d = (root.y - y) / L, a = sstep(0.75, 1.25, d), b = sstep(1.75, 2.25, d), s = sstep(-0.35, 0.15, d); return ['chest', 1 - s, `sc${q}a`, s * (1 - a), `sc${q}b`, s * a * (1 - b), `sc${q}c`, s * b]; };
-      const y1 = root.y + 0.012 * H, y0 = root.y - len;
-      for (const back of far ? [0] : [0, 1]) C.sheet(n, m, (i, j, o) => {
+      const y1 = root.y + (face > 0 ? 0.012 : 0.026) * H, y0 = root.y - len, xAt = (t2) => root.x * (face > 0 ? 0.55 : 1) + (q ? 1 : 1) * t2 * 0.008 * H + 0.004 * H * Math.sin(t2 * 5 + q * 2);
+      for (const lining of far ? [0] : [0, 1]) C.sheet(n, m, (i, j, o) => {
         const u = lerp(-1, 1, i / n), y = lerp(y0, y1, j / m), t2 = (y1 - y) / (y1 - y0);
-        const w = wid * lerp(0.42, 1, sstep(0, 0.45, t2)) * 0.5, fo = far ? 0 : (0.0042 * H * Math.cos(u * PI * 1.6 + q) + 0.002 * H * Math.sin(u * 7 + t2 * 5)) * lerp(1.4, 0.8, t2);
-        o.p.set(root.x * 0.55 + (q ? -1 : 1) * t2 * 0.012 * H + u * w + 0.004 * H * Math.sin(t2 * 5 + q * 2), y + 0.004 * H * u * u, zAt(y) + fo - (back ? 0.0035 * H * (1 - u * u) + 0.0004 : 0));
+        const w = wid * lerp(0.42, 1, sstep(0, 0.4, t2)) * 0.5, fo = far ? 0 : (0.0042 * H * Math.cos(u * PI * 1.6 + q) + 0.002 * H * Math.sin(u * 7 + t2 * 5)) * lerp(1.4, 0.8, t2);
+        const lead = face < 0 ? 0.014 * H * sstep(0.12, 0, t2) : 0; // comes over the collar
+        o.p.set(xAt(t2) + u * w, y + 0.004 * H * u * u, zAt(y) + face * (fo - (lining ? 0.0035 * H * (1 - u * u) + 0.0004 : 0)) + lead);
         o.w = wt(y); o.u = u * w; o.v = y; o.k = 0.9 + fo / (0.03 * H);
         if (t2 > 0.86 && t2 < 0.93) o.f = t;
-      }, { fin: f, flip: !!back });
-      if (!far) for (let i = 0; i < 9; i++) { const u = lerp(-0.94, 0.94, i / 8), p = V(root.x * 0.55 + (q ? -1 : 1) * 0.012 * H + u * wid * 0.5 + 0.004 * H * Math.sin(5 + q * 2), y0 + 0.002 * H, zAt(y0) + 0.002), e = p.clone().add(V(0.0015 * Math.sin(i * 5), -0.02 * H, 0)); C.cord([p, e], [wt(y0), wt(y0)], 0.0019 * H, f, { sides: 3, ends: false }); }
+      }, { fin: f });
+      if (!far) for (let i = 0; i < 9; i++) { const u = lerp(-0.94, 0.94, i / 8), p = V(xAt(1) + u * wid * 0.5, y0 + 0.002 * H, zAt(y0) + face * 0.002), e = p.clone().add(V(0.0015 * Math.sin(i * 5), -0.02 * H, 0)); C.cord([p, e], [wt(y0), wt(y0)], 0.0019 * H, f, { sides: 3, ends: false }); }
     });
-    O.scarfTails = { L: SCARF * H, off: 0.012 * H };
+    O.scarfTails = { L: SCARF.map((l) => l * H) };
     O.lens = O.lens && { ...O.lens, side: true };
   },
 
@@ -537,9 +541,9 @@ export const PIECES = {
     const H = O.H, M = O.M, Y = M.Y, C = O.C, far = FAR();
     const f = cloth(it, it.height === 'shoe' ? 'polish' : it.stuff || 'leather'), t = plain(it, 'leather'), sole = finish('#1c1613', 'rubber'), g = lerp(1, M.girth, 0.6), shoe = it.height === 'shoe';
     const topY = { shoe: Y.ankle + 0.008 * H, ankle: Y.ankle + 0.05 * H, calf: Y.ankle + M.shin * 0.5, knee: Y.ankle + M.shin * 0.86 }[it.height] ?? Y.ankle + M.shin * 0.5;
-    const over = O.legs && O.legEnd > Y.ankle + 0.02 * H && !shoe ? 0.0045 * H : 0.0022 * H; // trouser leg inside
+    const over = O.legs && O.legEnd > Y.ankle + 0.02 * H && !shoe ? 0.0045 * H : it.height === 'ankle' && O.legs && O.legEnd < Y.knee - 0.1 * H ? 0 : 0.0022 * H; // trouser leg inside
     // instep line, heel-and-sole line, half width: from the ankle round to the toe
-    const I = [[0.028, 0.0185], [0.013, 0.024], [0.003, 0.035], [-0.006, 0.047], [-0.0135, 0.060], [-0.0195, 0.076], [-0.0235, 0.091], [-0.029, 0.103], [-0.036, 0.1095]];
+    const I = [[0.028, 0.0185], [0.013, 0.024], [0.004, 0.035], [-0.0035, 0.047], [-0.0095, 0.060], [-0.0135, 0.076], [-0.0155, 0.091], [-0.0205, 0.103], [-0.0305, 0.1095]];
     const B = [[0.028, -0.0205], [0.006, -0.027], [-0.017, -0.032], [-0.037, -0.029], [-0.0405, -0.008], [-0.0405, 0.024], [-0.0405, 0.055], [-0.0405, 0.084], [-0.0405, 0.1]];
     const W = [0.0175, 0.0185, 0.0195, 0.0195, 0.019, 0.0212, 0.0238, 0.0222, 0.0135];
     const nT = far ? 4 : 12, n = far ? 7 : 18, pts = (A, t) => { const x = t * (A.length - 1), i = Math.min(A.length - 2, Math.floor(x)), u = x - i, p = (k) => A[clamp(k, 0, A.length - 1)]; const cr = (a, b, c, d) => 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u); return Array.isArray(A[0]) ? [0, 1].map((q) => cr(p(i - 1)[q], p(i)[q], p(i + 1)[q], p(i + 2)[q])) : cr(p(i - 1), p(i), p(i + 1), p(i + 2)); };
@@ -549,7 +553,7 @@ export const PIECES = {
       const yJ = Y.ankle, zToe = M.footLen * 0.72;
       const wF = (z, y) => { const a = sstep(yJ - 0.008 * H, yJ + 0.034 * H, y), b = sstep(zToe - 0.012 * H, zToe + 0.01 * H, z); return [sh, a, ft, (1 - a) * (1 - b), to, (1 - a) * b]; };
       const slouch = it.slouch === 'yes' ? 0.004 * H : 0.0012 * H;
-      const shaft = new Surface((a, b, o) => { const [w, fr, bk] = O.leg(Y.hip - b), c = Math.cos(a), k = clamp((b - Y.ankle - 0.028 * H) / Math.max(1e-3, topY - Y.ankle - 0.028 * H), 0, 1), e = over + 0.003 * H + 0.004 * H * k * k + (it.cuff === 'yes' ? 0.003 * H * k : 0) + (far ? 0 : slouch * Math.sin((b - yJ) / (0.0082 * H) + c * 1.3) * bell(b, yJ + 0.045 * H, 0.022 * H)); return o.set(cx + Math.sin(a) * (Math.max(w, 0.0168 * H * g) + e), b, c * (Math.max(c > 0 ? fr : bk, 0.0185 * H * g) + e)); }, (a, b, p) => wF(0, b));
+      const shaft = new Surface((a, b, o) => { const [w, fr, bk] = O.leg(Y.hip - b), c = Math.cos(a), k = clamp((b - Y.ankle - 0.028 * H) / Math.max(1e-3, topY - Y.ankle - 0.028 * H), 0, 1), e = over + 0.0025 * H + (over ? 0.004 : 0) * H * k * k + (it.cuff === 'yes' ? 0.003 * H * k : 0) + (far ? 0 : slouch * Math.sin((b - yJ) / (0.0082 * H) + c * 1.3) * bell(b, yJ + 0.045 * H, 0.022 * H)); return o.set(cx + Math.sin(a) * (Math.max(w, 0.0168 * H * g) + e), b, c * (Math.max(c > 0 ? fr : bk, 0.0185 * H * g) + e)); }, (a, b, p) => wF(0, b));
       const q = V(), rows = nT + nS + (far ? 1 : 2);
       const S0_ = shoe ? 0.17 : 0;
       C.sheet(n, rows, (i, j, o) => {
@@ -571,11 +575,11 @@ export const PIECES = {
       }, { closed: true, fin: f, skip: (i, j) => shoe && j >= nT });
       // welt, sole and heel block
       const out = [], m = far ? 10 : 26;
-      for (let i = 0; i < m; i++) { const a = (i / m) * TAU, z = lerp(-0.0325, 0.1085, 0.5 - 0.5 * Math.cos(a)), t2 = clamp(lerp(0.33, 1, (z + 0.03) / 0.139), 0, 1); const e = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs((z - 0.038) / 0.0715), 5))); out.push([Math.sign(Math.sin(a)) * Math.min(1, Math.abs(Math.sin(a)) * 2.2) * (pts(W, t2) * g * e + 0.0016), z]); }
-      const slab = (y0, y1, zMax, fin) => { const mid = cx + sx * 0.002 * H;
-        C.sheet(m, 3, (i, j, o) => { const [x, z0] = out[i % m], z = Math.min(z0, zMax), y = j < 2 ? y0 : y1, k = j === 0 || j === 3 ? 0.0 : 1; o.p.set(mid + sx * 0.003 * H * sstep(0.02, 0.07, z) + x * H * k, y, lerp(Math.min(0.03, zMax * 0.5), z, k) * H); o.w = wF(o.p.z, 0); o.k = j < 2 ? 0.8 : 1; }, { closed: true, fin, flip: true }); };
+      for (let i = 0; i < m; i++) { const a = (i / m) * TAU, z = lerp(-0.0305, 0.1085, 0.5 - 0.5 * Math.cos(a)), t2 = clamp(lerp(0.33, 1, (z + 0.03) / 0.139), 0, 1); const e = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs((z - 0.039) / 0.0697), 5))); out.push([Math.sign(Math.sin(a)) * Math.min(1, Math.abs(Math.sin(a)) * 2.2) * (pts(W, t2) * g * e + 0.0016), z]); }
+      const slab = (y0, y1, zMax, fin, w = 1) => { const mid = cx + sx * 0.002 * H;
+        C.sheet(m, 3, (i, j, o) => { const [x, z0] = out[i % m], z = Math.min(z0, zMax), y = j < 2 ? y0 : y1, k = j === 0 || j === 3 ? 0.0 : 1; o.p.set(mid + sx * 0.003 * H * sstep(0.02, 0.07, z) + x * H * k * w, y, lerp(Math.min(0.03, zMax * 0.5), z, k) * H); o.w = wF(o.p.z, 0); o.k = j < 2 ? 0.8 : 1; }, { closed: true, fin, flip: true }); };
       slab(yJ - 0.045 * H + 0.0002, yJ - 0.0385 * H, 1, it.height === 'shoe' || it.sole === 'thin' ? sole : finish('#2a211b', 'rubber'));
-      if (!far) slab(yJ - 0.0445 * H, yJ - 0.031 * H, 0.004, sole);
+      if (!far) slab(yJ - 0.0445 * H, yJ - 0.031 * H, 0.004, sole, 1.04);
       if (!shoe) { // top edge, straps or laces
         if (it.cuff === 'yes') O.cuff(shaft, topY - 0.03 * H, topY + 0.002 * H, t, { lift: 0.004, flare: 0.002 });
         else O.ring(shaft, topY, t, { r: 0.0026 * H });
@@ -666,7 +670,7 @@ function sheetSkirt(O, g) {
 /** Pleated ruff. */
 function ruffle(O, S, fin, up, r) {
   const H = O.H, n = FAR() ? 20 : 96, N = O.form.neck, B = O.M.Y.neck + (0.012 + up) * H;
-  O.C.sheet(n, 2, (i, j, o) => { const a = (i / n) * TAU, z = Math.sin(a * 24), t = j / 2, R = N.w * 0.92 + t * 0.024 * H * r; o.p.set(Math.sin(a) * R, B + z * 0.0035 * H * t - 0.004 * H * Math.max(0, Math.cos(a)), N.z + Math.cos(a) * R); o.w = ['chest', 0.5, 'neck', 0.5]; o.k = 0.88 + 0.12 * z; o.u = a * 0.1; o.v = t * 0.02; }, { closed: true, fin });
+  O.C.sheet(n, 2, (i, j, o) => { const a = (i / n) * TAU, z = Math.sin(a * 18), t = j / 2, R = N.w * 0.92 + t * 0.024 * H * r; o.p.set(Math.sin(a) * R, B + z * 0.0035 * H * t - 0.004 * H * Math.max(0, Math.cos(a)), N.z + Math.cos(a) * R); o.w = ['chest', 0.5, 'neck', 0.5]; o.k = 0.88 + 0.12 * z; o.u = a * 0.1; o.v = t * 0.02; }, { closed: true, fin });
 }
 /** Narrow turned collar edge on a waistcoat's V. */
 function shawlEdge(O, T, fin, neck) {

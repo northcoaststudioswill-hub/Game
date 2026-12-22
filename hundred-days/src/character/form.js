@@ -102,7 +102,7 @@ export class TorsoForm {
     this.slice(th, this.yA, out);
     const N = this.neck, s = Math.sin(th), c = Math.cos(th), side = s * s;
     const phi = Math.min(1.12, h) * PI / 2, front = c > 0;
-    const p = lerp(front ? 1.12 : 0.86, 0.5, sstep(0.25, 0.95, side)); // slope of the chest, round of the back, square of the shoulder
+    const p = lerp(front ? 1.12 : 0.86, 0.38, sstep(0.25, 0.95, side)); // slope of the chest, round of the back, square of the shoulder
     const co = Math.pow(Math.max(0, Math.cos(phi)), p), si = Math.pow(Math.min(1, Math.sin(phi)), p);
     // the side swells out to the shoulder point above the armpit
     const edge = lerp(out.x, Math.sign(s || 1) * this.edge * Math.pow(Math.abs(s), 0.55), sstep(0, 0.32, h) * sstep(0.35, 0.95, side));

@@ -33,7 +33,7 @@ const WARDROBE = {
   ],
   scholar: [
     () => [g('shirt', '#e8dcc0', '#c4b48a', { collar: 'high' }), g('waistcoat', '#c9b78c', '#7a6a42', { cut: 'long' }), g('trousers', '#2a2f45', '#1c2030', { fit: 'fitted' }), g('robe', '#262c46', '#dccb9e', { cut: 'open', hood: 'yes' }), g('boots', '#1f1a1c', '#4a3a30', { height: 'shoe' }), g('bag', '#e0d2ac', '#5a3a24', { style: 'ledger' }), g('hat', '#262c46', '#dccb9e', { style: 'beret' })],
-    () => [g('shirt', '#e8dcc0', '#c4b48a', { collar: 'ruff' }), g('trousers', '#2a2f45', '#1c2030', { fit: 'fitted' }), g('robe', '#1f2436', '#cdb97e', { cut: 'full' }), g('sash', '#d8c69c', '#7a6a42', { style: 'waist' }), g('boots', '#1f1a1c', '#4a3a30', { height: 'ankle' })],
+    () => [g('shirt', '#e8dcc0', '#c4b48a', { collar: 'high' }), g('trousers', '#2a2f45', '#1c2030', { fit: 'fitted' }), g('robe', '#1f2436', '#cdb97e', { cut: 'full' }), g('sash', '#d8c69c', '#7a6a42', { style: 'waist' }), g('boots', '#1f1a1c', '#4a3a30', { height: 'ankle' })],
     (r, c) => [g('shirt', '#efe6cf', '#c4b48a', { collar: 'high' }), g('waistcoat', '#2c3350', '#cdb97e', { cut: 'double' }), ...(c ? [g('skirt', '#33395a', '#cdb97e', { length: 'ankle', cut: 'straight' })] : [g('trousers', '#33395a', '#1c2030', { fit: 'loose' })]), g('jacket', '#c7b285', '#2c3350', { cut: 'cardigan', worn: 'open', patches: 'yes', alt: '#5a3a24', stuff: 'knit' }), g('boots', '#2a201c', '#4a3a30', { height: 'ankle' }), g('bag', '#5a3a24', '#3a2618', { style: 'satchel' })],
   ],
   soldier: [

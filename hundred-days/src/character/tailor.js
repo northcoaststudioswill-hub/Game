@@ -213,8 +213,15 @@ export function patch(C, S, a, b, da, db, fin, { lift = 0.002, na = 3, nb = 3, r
     const A = a + xa * c - yb * s * (da / db), Bb = b + yb * c + xa * s * (db / da);
     S.at(A, Bb, o.p); S.normal(A, Bb, N); o.p.addScaledVector(N, rim ? -0.001 : lift);
     o.u = x * 0.03; o.v = y * 0.03; o.w = S.w(A, Bb, o.p); o.k = rim ? k * 0.75 : k;
-    if (edge && !rim && (Math.abs(x) === 1 || Math.abs(y) === 1)) o.f = edge;
   }, { fin });
+  if (edge && !FAR()) {
+    const P = [], W = [], sq = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    for (let e = 0; e < 4; e++) for (let i = 0; i < 4; i++) {
+      const t = i / 4, x = lerp(sq[e][0], sq[(e + 1) % 4][0], t) * (i ? 1 : 0.95), y = lerp(sq[e][1], sq[(e + 1) % 4][1], t) * (i ? 1 : 0.95), A = a + x * da * c - y * db * s * (da / db), B = b + y * db * c + x * da * s * (db / da);
+      const p = S.at(A, B, new THREE.Vector3()); p.addScaledVector(S.normal(A, B, N), lift + 0.0008); P.push(p); W.push(S.w(A, B, p));
+    }
+    C.cord(P, W, 0.0022, edge, { closed: true, sides: 4 });
+  }
 }
 
 const mBtn = new THREE.Matrix4(), qBtn = new THREE.Quaternion(), zAx = new THREE.Vector3(0, 0, 1), one = new THREE.Vector3(1, 1, 1);
