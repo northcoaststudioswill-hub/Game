@@ -3,11 +3,6 @@
   "name": "eat-the-swordmasters",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
-  "directories": {
-    "type": "module",
-    "test": "test"
-  },
   "scripts": {
     "build": "node build.mjs",
     "bots": "node test/bot.mjs 40",
@@ -19,11 +14,13 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "type": "module",
     "@fontsource/dela-gothic-one": "^5.3.1",
     "@fontsource/familjen-grotesk": "^5.3.1",
     "esbuild": "^0.28.2",
     "three": "^0.160.1"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
 }

@@ -3,7 +3,7 @@ import { createRequire } from 'module';
 const { chromium } = createRequire('/')('playwright');
 const b = await chromium.launch(),
   p = await b.newPage();
-await p.goto('file:///home/user/eat-the-swordmasters/dist/index.html');
+await p.goto(new URL('../dist/index.html', import.meta.url).href);
 await p.waitForTimeout(600);
 const r = await p.evaluate(async () => {
   const A = __ets.audio,

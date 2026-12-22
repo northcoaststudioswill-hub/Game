@@ -1,6 +1,7 @@
 // node build.mjs -> dist/index.html, one self-contained file. Code stays readable (not minified) except three.js.
 import { build } from 'esbuild';
 import fs from 'fs';
+process.chdir(new URL('.', import.meta.url).pathname);
 const r = await build({
   entryPoints: ['src/main.js'],
   bundle: true,

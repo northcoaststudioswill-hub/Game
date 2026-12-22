@@ -2,7 +2,7 @@
 import { createRequire } from 'module';
 const { chromium } = createRequire('/')('playwright');
 import fs from 'fs';
-const OUT = process.env.OUT || '/tmp/claude-0/s/775716272425/scratchpad/ets';
+const OUT = process.env.OUT || new URL('../out', import.meta.url).pathname;
 fs.mkdirSync(OUT, { recursive: true });
 const [w, h] = (process.env.VP || '1280x720').split('x').map(Number);
 const b = await chromium.launch({
@@ -12,7 +12,7 @@ const b = await chromium.launch({
   errs = [];
 p.on('pageerror', (e) => errs.push(e.stack.slice(0, 400)));
 p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 600)));
-await p.goto('file:///home/user/eat-the-swordmasters/dist/index.html');
+await p.goto(new URL('../dist/index.html', import.meta.url).href);
 await p.waitForTimeout(1200);
 // adv(n): advance n exact 1/60 s frames without waiting for the slow software renderer
 await p.evaluate(() => {

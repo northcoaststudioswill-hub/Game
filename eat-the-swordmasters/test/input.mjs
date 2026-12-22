@@ -4,7 +4,7 @@ const { chromium } = createRequire('/')('playwright');
 const b = await chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   }),
-  U = 'file:///home/user/eat-the-swordmasters/dist/index.html',
+  U = new URL('../dist/index.html', import.meta.url).href,
   errs = [],
   ok = (n, v) => console.log(v ? 'pass' : 'FAIL', n);
 const open = async (o) => {

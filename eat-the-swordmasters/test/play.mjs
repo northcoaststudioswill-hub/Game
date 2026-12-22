@@ -4,13 +4,13 @@ const { chromium } = createRequire('/')('playwright');
 import { build } from 'esbuild';
 import fs from 'fs';
 const [, , way = 'eat', skill = 'good', diff = 'swim', lim = 58] = process.argv,
-  OUT = '/tmp/claude-0/s/775716272425/scratchpad/ets/play_' + way;
+  OUT = (process.env.OUT || new URL('../out', import.meta.url).pathname) + '/play_' + way;
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 const js = await build({
   stdin: {
     contents: `import { bot, SKILL } from './bot.mjs'; let cur, b; window.__etsBot = s => { if (s !== cur || !b) { cur = s; b = bot(s, SKILL['${skill}'], Math.random); } const r = b(); if (!s.enemies.some(e => e.st !== 'dead')) r.mx = Math.sin(s.t); return { atk: false, dash: false, tech: false, guardP: false, guard: false, ...r }; };`,
-    resolveDir: 'test',
+    resolveDir: new URL('.', import.meta.url).pathname,
   },
   bundle: true,
   write: false,
@@ -24,7 +24,7 @@ const br = await chromium.launch({
   errs = [];
 p.on('pageerror', (e) => errs.push(e.stack.slice(0, 500)));
 p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300)));
-await p.goto('file:///home/user/eat-the-swordmasters/dist/index.html');
+await p.goto(new URL('../dist/index.html', import.meta.url).href);
 await p.waitForTimeout(800);
 await p.addScriptTag({ content: js.outputFiles[0].text });
 const HOOK = () => {
