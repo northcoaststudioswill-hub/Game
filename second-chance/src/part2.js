@@ -489,7 +489,7 @@
     { at: [27.0, 12.6, -26.6], look: [23.2, 12.6, -31], to: [26.4, 12.5, -27.4], fov: 34, lines: [
       ['vo', 'Voss was gone. Through a cold store floor, last I saw. I\'d given a little man with a ledger a name, and he\'d given me until dawn.'],
       ['vo', 'Well. Dawn was here. So was I. Somebody had made a clerical error, and I wasn\'t going to be the one to point it out.']] },
-    { at: [22.2, 12.3, -33.6], look: [60, 7, -22], to: [22.6, 12.5, -33.2], fov: 46, lines: [
+    { at: [20.9, 13.2, -32.7], look: [60, 7, -22], to: [21.2, 13.25, -32.4], fov: 46, lines: [
       ['vo', 'The ledger was due. I waited by the river for the man who keeps it. He\'s never late. It\'s one of his less attractive qualities.']] }] }));
   SC.cineDef('sun.open', () => ({ title: 'Sunday: the cold open', music: 'street', shots: [
     { card: 'SUNDAY  \u00b7  9:10 PM  \u00b7  CANAL STREET', at: [13.6, 2.4, 9.8], look: [26.5, 0.6, -1.5], to: [12.2, 2.6, 8.9], fov: 46, lines: [
@@ -505,12 +505,12 @@
     { card: 'MONDAY  \u00b7  5:40 PM  \u00b7  CANAL STREET', at: [13.6, 2.6, 10.4], look: [-8, 1.5, 6], to: [11.8, 2.8, 9.6], fov: 46, lines: [
       ['vo', 'Monday. The city went back to work as if nothing had happened. That\'s what cities are for.'],
       ['vo', 'Josie slept through most of the day in my chair, with her shoes on, the way she did when she was nine.']] },
-    { at: [-10.6, 1.8, 13.6], look: [-15.4, 1.4, 7.7], to: [-11.4, 1.7, 13.0], fov: 38, lines: [
+    { at: [-9.6, 1.8, 11.2], look: [-16.2, 1.4, 8.2], to: [-10.1, 1.75, 10.6], fov: 38, lines: [
       ['vo', 'At dusk the fog came up off the river, and with it the feeling of a bill on the mat that nobody has opened yet.', () => F.burned],
       ['vo', 'At dusk the fog came up off the river, and with it the feeling of having been paid for something I\'d rather not have sold.', () => !F.burned]] },
     { at: [-11.2, 1.6, 12.8], look: [-5.6, 1.35, 10.9], to: [-10.8, 1.6, 12.6], lookTo: [-8.2, 1.35, 10.3], fov: 40,
-      setup: () => { pl.place(-3.6, 0, 11.4, -PI * 0.6); pl.setState('scripted'); pl.scriptRate = 12; pl.script = t => P.run(t * 6.5, 0.32); },
-      tick: (t, dt, dur) => { const k = SC.clamp(t / dur, 0, 1); pl.pos.x = -3.6 - 5.4 * k; pl.pos.z = 11.4 - 1.2 * k; }, lines: [
+      setup: () => { pl.place(-3.6, 0, 10.8, -PI * 0.6); pl.setState('scripted'); pl.scriptRate = 12; pl.script = t => P.run(t * 6.5, 0.32); },
+      tick: (t, dt, dur) => { const k = SC.clamp(t / dur, 0, 1); pl.pos.x = -3.6 - 5.4 * k; pl.pos.z = 10.8 - 1.2 * k; }, lines: [
       ['vo', 'So I went down to Nell\'s. When the fog comes in like that, I like to be somewhere with coffee and witnesses.']] }] }));
   SC.cineDef('tue.open', () => ({ title: 'Tuesday: the cold open', music: 'street', shots: [
     { card: 'TUESDAY  \u00b7  11:20 PM  \u00b7  FERRY STREET', at: [9, 1.7, 9.2], look: [-9.2, 3.4, 17.9], to: [6, 1.8, 9.8], fov: 44, lines: [
@@ -693,15 +693,15 @@
     { card: 'THE OWL DINER  \u00b7  COUNTER, THIRD STOOL', at: [5.2, 2.1, -3.4], look: [-3.6, 1.1, 0.6], to: [4.4, 2.0, -3.0], fov: 42,
       setup: () => { standAt(-2.9, -0.4, -4.0, 0.35); if (haskP) haskP.look = true; }, lines: [
       ['vo', 'Walt Hask had been on the same stool since six, working on the same slice of pie with the patience of a man who\'d outlived most of his options.']] },
-    { at: [-6.0, 1.5, 1.2], look: [-4.0, 1.2, 0.35], fov: 34, lines: [
+    { at: [-3.3, 1.6, 2.4], look: [-4.0, 1.4, 0.35], fov: 34, lines: [
       ['hask', 'If Nell sent you, tell her I\'m good for it.']] },
-    { at: [-4.8, 1.6, 1.0], look: [-2.9, 1.5, -0.4], fov: 34, lines: [
+    { at: [-5.0, 1.65, 0.3], look: [-2.9, 1.55, -0.4], fov: 34, lines: [
       ['hero', 'She sent me about the lock. Lock 4 lets a barge called the Shepherd out at eleven tonight.']] },
-    { at: [-6.0, 1.5, 1.2], look: [-4.0, 1.2, 0.35], fov: 32, lines: [
+    { at: [-3.3, 1.6, 2.4], look: [-4.0, 1.4, 0.35], fov: 32, lines: [
       ['hask', 'Lock 4 lets out whatever pays. That\'s what a lock\'s for.']] },
-    { at: [-4.8, 1.6, 1.0], look: [-2.9, 1.5, -0.4], fov: 34, lines: [
+    { at: [-5.0, 1.65, 0.3], look: [-2.9, 1.55, -0.4], fov: 34, lines: [
       ['hero', 'Good pie?']] },
-    { at: [-6.0, 1.5, 1.2], look: [-4.0, 1.2, 0.35], fov: 30, lines: [
+    { at: [-3.3, 1.6, 2.4], look: [-4.0, 1.4, 0.35], fov: 30, lines: [
       ['hask', 'Terrible. I\'m making it last.']] }] }));
   SC.cineDef('tue.otis', () => ({ title: 'Tuesday: Otis behind the bar', music: 'bar', shots: [
     { card: 'THE LETHE  \u00b7  11:40 PM', at: [-6.2, 2.0, 25.2], look: [-11, 1.4, 30.0], to: [-6.8, 1.9, 25.8], fov: 42,
@@ -709,17 +709,17 @@
       ['vo', 'The Lethe on a Tuesday: rain on the windows, three regulars, a man at the end of the bar you could see the bottles through, and Otis.']] },
     { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 34, lines: [
       ['otis', 'Dez. You came in the front this time. I appreciate that.']] },
-    { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 36, lines: [
+    { at: [-10.1, 1.75, 31.3], look: [-11, 1.55, 28.6], fov: 36, lines: [
       ['hero', 'Otis. I\'m not here for a drink.']] },
     { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 32, lines: [
       ['otis', 'Nobody ever is. Then they have one.']] },
-    { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 34, lines: [
+    { at: [-10.1, 1.75, 31.3], look: [-11, 1.55, 28.6], fov: 34, lines: [
       ['hero', 'Mrs. Calder sent me.']] },
     { at: [-10.3, 1.8, 27.7], look: [-11, 1.6, 30.8], fov: 30, lines: [
       ['otis', '...I know. I knew on Friday, when you came in out of my alley with a hole in you and no breath on the air. I thought: she\'ll send that one. She likes them stubborn.']] },
-    { at: [-13.4, 1.7, 27.4], look: [-11, 1.55, 28.6], fov: 34, lines: [
+    { at: [-10.1, 1.75, 31.3], look: [-11, 1.55, 28.6], fov: 34, lines: [
       ['hero', 'What do you owe her, Otis?']] },
-    { at: [-8.4, 1.9, 26.6], look: [-11, 1.5, 29.8], fov: 38, lines: [
+    { at: [-10.0, 1.85, 26.3], look: [-11.1, 1.5, 29.8], fov: 38, lines: [
       ['otis', 'Ask around. It\'s a bar. Somebody always talks.'],
       ['vo', 'Thirty years I\'d known him. It was the first time he\'d ever sent me somewhere else for an answer.']] }] }));
   S.cineNell = meetNell; S.cineOtis = () => otisFirst();   // for the tests
@@ -1298,7 +1298,7 @@
   // a night's last scene: if a word with somebody was started in the moment before it, the scene waits for it to finish
   function closing(id, then) { if (U.dlg || U.pg) { after(0.3, () => closing(id, then)); return; } fade(false); SC.cine(id, then); }
   SC.cineDef('sat.end', () => ({ title: 'Saturday: the end of the night', music: 'street', shots: [
-    { card: 'SATURDAY  \u00b7  2:40 AM', at: [-10.8, 1.85, 13.8], look: [-15.2, 1.4, 7.9], to: [-11.6, 1.8, 13.0], fov: 38, lines: [
+    { card: 'SATURDAY  \u00b7  2:40 AM', at: [-9.6, 1.85, 11.2], look: [-16.2, 1.4, 8.2], to: [-10.1, 1.8, 10.6], fov: 38, lines: [
       ['vo', 'Saturday ended the way they all do on Canal Street: Nell pouring coffee nobody asked for, and me pretending to drink it.'],
       ['vo', 'Sixty crates in a crypt. Sixty-one names on a list. The sixty-first was Josie\'s, written in by hand.']] },
     { at: [13.6, 2.4, 9.8], look: [26.5, 0.6, -1.5], to: [12.4, 2.6, 9.0], fov: 46, lines: [
@@ -1335,7 +1335,10 @@
     const at = e.pos.clone(); S.enc = null; U.boss(null); SC.clearEnemies(); flag('mercy');
     scene(true); pl.setState('scripted'); pl.script = t => P.idle(t); pl.scriptRate = 5; pl.model.setSatchel(true);
     const yaw = Math.atan2(at.x - pl.pos.x, at.z - pl.pos.z); pl.yaw = yaw;
-    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), mx0 = (pl.pos.x + at.x) / 2, mz0 = (pl.pos.z + at.z) / 2;
+    // the scene is shot side-on from whichever side of the two of them has room; Josie stands on the camera's side of
+    // Dez, Tally and the men in grey on the far side, so nobody stands between the lens and the woman on her knees
+    const sd = W.ray(mx0, 1.5, mz0, fz, 0, -fx, 6) >= W.ray(mx0, 1.5, mz0, -fz, 0, fx, 6) ? 1 : -1, rx = -fz * sd, rz = fx * sd;
     let m, a1, a2, jo; here(() => {
       m = person('mercy', at.x, 0, at.z, yaw + PI, () => P.kneel(), { look: false, solid: false });
       a1 = person('adjuster', at.x + rx * 1.2 + fx * 0.8, 0, at.z + rz * 1.2 + fz * 0.8, yaw + PI, t => P.idle(t), { look: false, solid: false }); a2 = person('adjuster', at.x - rx * 1.2 + fx * 0.8, 0, at.z - rz * 1.2 + fz * 0.8, yaw + PI, t => P.idle(t), { look: false, solid: false });
@@ -1343,9 +1346,9 @@
       [a1, a2].forEach(p => { p.on = false; });
     });
     S.stage = [m, a1, a2, jo];
-    showClerk(at.x + rx * 2.4 - fx * 0.6, 0, at.z + rz * 2.4 - fz * 0.6, yaw + PI - 0.6);
-    const c0 = v3(pl.pos.x - fx * 2.6 - rx * 3.2, 1.7, pl.pos.z - fz * 2.6 - rz * 3.2), l0 = v3((pl.pos.x + at.x) / 2, 1.2, (pl.pos.z + at.z) / 2);
-    cam.move(c0, l0, c0.clone().addScaledVector(v3(rx, 0, rz), -1.0), l0, 12, 42);
+    { const cx = at.x + rx * 2.4 - fx * 0.6, cz = at.z + rz * 2.4 - fz * 0.6; showClerk(cx, 0, cz, Math.atan2(pl.pos.x - cx, pl.pos.z - cz)); }
+    const c0 = v3(mx0 - fx * 0.5 - rx * 5.0, 1.6, mz0 - fz * 0.5 - rz * 5.0), l0 = v3(mx0 + rx * 0.9 - fx * 0.75, 1.05, mz0 + rz * 0.9 - fz * 0.75);
+    cam.move(c0, l0, c0.clone().addScaledVector(v3(rx, 0, rz), 0.4), l0, 12, 42);
     const give = [{ who: 'hero', text: 'We had a deal.' }, { who: 'clerk', text: 'We did. It is a pleasure to do business with a man who reads the terms.' },
       { who: 'cap', text: 'He put her book under his arm, next to his own. Down by the plank, sixty people stood very still, as if somebody had changed hands over their heads without asking.' },
       { who: 'josie', face: 'hurt', text: 'You just sold them, Dez. To a better class of buyer.' }, { who: 'hero', face: 'hurt', text: 'I bought us time.' }, { who: 'josie', text: 'That\'s what they all say at the door.' }];
@@ -1748,8 +1751,8 @@
       setup: () => { pl.place(0, 0, 8.8, PI); pl.setState('scripted'); pl.scriptRate = 8; pl.script = t => P.walk ? P.walk(t * 4.4) : P.idle(t); },
       tick: (t, dt, dur) => { pl.pos.z = 8.8 - 2.2 * SC.clamp(t / dur, 0, 1); }, lines: [
       ['vo', 'Wednesday. The second name in her book, and she wouldn\'t tell me whose. In my experience, when somebody won\'t tell you, you already know.']] },
-    { at: [-2.6, 1.8, 4.6], look: [0, 7.9, -19.3], to: [-2.2, 1.9, 3.6], fov: 34,
-      setup: () => { pl.place(0, 0, 6.6, PI); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
+    { at: [-2.6, 1.8, 4.6], look: [0, 7.9, -19.3], to: [-2.2, 1.9, 3.6], fov: 34, always: true,   // skipped, he is still left inside the hall, not against the doors
+      setup: () => { pl.place(0, 0, 5.8, PI); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
       ['vo', 'The Hall of Justice. I used to walk in here every morning at eight with a briefcase and a theory.'],
       ['vo', 'Eleven years, and the clock on the back wall still says eleven forty-seven. They told me it stopped the night I was suspended. I never checked. I wasn\'t coming back.']] },
     { at: [-4.4, 1.7, 5.2], look: [-10.4, 1.5, 2.5], to: [-4.9, 1.65, 4.6], fov: 36, lines: [
@@ -1935,7 +1938,7 @@
     { card: 'WEDNESDAY  ·  1:30 AM  ·  THE LIFT BRIDGE', at: [-25.0, 2.4, 7.6], look: [-29.4, 1.3, 0.6], to: [-25.6, 2.2, 6.4], fov: 40, lines: [
       ['vo', 'Josie was out on the lift bridge in the fog, with her elbows on the rail. Dad used to stand just there to read his loan papers by the streetlamp.'],
       ['vo', 'He taught me to read a contract on this bridge when I was fourteen. The trouble is always on page nine.']] },
-    { at: [-27.2, 1.7, 2.3], look: [-29.4, 1.5, 0.5], to: [-27.5, 1.7, 2.1], fov: 34, lines: [
+    { at: [-26.5, 1.85, 2.9], look: [-29.3, 1.45, 0.4], to: [-26.8, 1.85, 2.6], fov: 34, lines: [
       ['josie', 'You\'ve been up the hill.'], ['hero', 'Page nine, Jo.'], ['josie', '...Page nine.']] }] }));
   function josieTruth() {
     scene(true); pl.place(-27.9, 0, 0.9, -PI / 2); pl.setState('idle'); if (wJosie) { face(wJosie, -27.9, 0.9); wJosie.pose = t => P.talk(t * 0.6); }
@@ -2010,7 +2013,7 @@
     return ['THURSDAY\'S DONE. ON TO FRIDAY FROM THE PAUSE MENU.', null];
   }
   SC.cineDef('thu.open', () => ({ title: 'Thursday: the cold open', music: 'still', shots: [
-    { card: 'THURSDAY  ·  9:40 PM  ·  CANAL STREET', at: [-10.6, 1.8, 13.6], look: [-15.4, 1.4, 7.7], to: [-11.4, 1.7, 13.0], fov: 38,
+    { card: 'THURSDAY  ·  9:40 PM  ·  CANAL STREET', at: [-9.6, 1.8, 11.2], look: [-16.2, 1.4, 8.2], to: [-10.1, 1.75, 10.6], fov: 38,
       setup: () => { pl.place(-6.4, 0, 10.6, PI); pl.setState('scripted'); pl.scriptRate = 6; pl.script = t => P.idle(t); }, lines: [
       ['vo', 'Thursday. Trial day. I used to sleep badly the night before a trial, then walk in at nine and win. I hadn\'t slept since Friday. I liked my chances.'],
       ['vo', 'Mrs. Calder\'s court would sit at midnight. A lawyer needs three things: a witness, an exhibit, and the nerve to stand up when nobody wants him to.']] },

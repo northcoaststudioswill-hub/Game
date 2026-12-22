@@ -625,7 +625,7 @@
     s.fog.color.set(night ? 0x0b0f15 : 0x6c7580); s.fog.density = night ? 0.0135 : 0.0095;
     G.amb.color.setRGB(night ? 0.125 : 0.2, night ? 0.14 : 0.21, night ? 0.185 : 0.24); G.amb.intensity = Math.PI * G.tod.amb;
     if (night) { G.uKey.value.set(0.5, 0.56, 0.72); G.sunDir.set(0.553, 0.754, 0.352).normalize(); G.sun.intensity = Math.PI; }
-    else { G.uKey.value.set(1.0, 0.8, 0.64); G.sunDir.set(0.86, 0.32, 0.4).normalize(); G.sun.intensity = Math.PI * 1.15; }
+    else { G.uKey.value.set(1.0, 0.8, 0.64); G.sunDir.set(0.86, 0.32, 0.4).normalize(); G.sun.intensity = Math.PI * 0.65; }   // any stronger and a pale coat facing it burns out to yellow
     G.sun.color.setRGB(G.uKey.value.x, G.uKey.value.y, G.uKey.value.z);
     G.lampScale = night ? 1 : 0.22;
     if (!G.domeDawn) G.domeDawn = canvasTex(1024, 256, (g, w, h) => {
