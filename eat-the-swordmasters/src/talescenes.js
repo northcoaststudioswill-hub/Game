@@ -7,7 +7,7 @@ import { spun, box, cyl, orb, disc, cone, poly, hoop } from './kit.js';
 import { HAT } from './rooms.js';
 import { PAL } from './world.js';
 import { FLOORS } from './data.js';
-import { decal, wrap } from './talepen.js';
+import { decal, wide, wrap } from './talepen.js';
 import { INKCOL } from './rigs.js';
 const { sin, cos, PI, max, min, abs, floor } = Math;
 const ease = (u) => ((u = clamp(u, 0, 1)), u * u * (3 - 2 * u)),
@@ -116,9 +116,15 @@ const PICS = {
   read(S, text) {
     const { world: W, q } = S,
       tall = S.portrait(),
-      L = text ? wrap(text.split('|'), tall ? 9 : 99) : [],
-      n = Math.max(3, ...L.map((l) => l.length)),
-      u = tall ? min(0.8, 4.1 / (n * 0.72)) : min(0.95, 6.4 / (n * 0.72), 2.6 / (L.length * 1.5 || 1));
+      T = text ? text.split('|') : [],
+      n = Math.max(3, ...T.map((l) => l.length)),
+      // on a tall screen it is broken wherever that lets it be biggest, between the arm and the words
+      [u, L] = tall
+        ? [8, 9, 10, 11, 12, 14, 16]
+            .map((k) => wrap(T, k))
+            .map((L) => [min(0.8, 3.5 / Math.max(1, ...L.map(wide)), 5.2 / (L.length * 1.9 || 1)), L])
+            .reduce((a, b) => (b[0] > a[0] ? b : a))
+        : [min(0.95, 6.4 / (n * 0.72), 2.6 / (T.length * 1.5 || 1)), T];
     W.set('tide');
     shade(S.you(), true);
     if (text) word(S, L.join('|'), tall ? 0 : 0.2, 0.1 + (L.length === 1 ? 0.3 : 0), u, { tall: 1.25 });
@@ -137,7 +143,7 @@ const PICS = {
   yours(S) {
     const { world: W, q } = S;
     W.set('tide');
-    word(S, 'HELLO', 0.3, 0.3, 1.05, { yours: true, tall: 1.3 });
+    word(S, 'HELLO', S.portrait() ? 0.15 : 0.3, 0.3, S.portrait() ? 0.9 : 1.05, { yours: true, tall: 1.3 });
     const st = S.prop((k) => k.add(cyl(1, 0.8, 6), 0x9a5a3e, { s: [0.06, 1.7, 0.06] }));
     const wash = surf(S);
     S.fn = (t) => {

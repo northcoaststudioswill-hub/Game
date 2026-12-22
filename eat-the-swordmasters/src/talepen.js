@@ -42,7 +42,7 @@ export const wrap = (L, n) =>
     }
     return o;
   });
-const wide = (l) => [...l].reduce((a, c) => a + ((A[c] || A[' '])[0] + 0.2), 0);
+export const wide = (l) => [...l].reduce((a, c) => a + ((A[c] || A[' '])[0] + 0.2), 0);
 // a transparent picture of the words: { tex, w, h } in letters
 export function sand(lines, { yours = false, dark = '#a06a4c', light = '#fff6e2', px = 84 } = {}) {
   let s = [...lines.join('')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);

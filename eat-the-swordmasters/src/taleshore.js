@@ -423,12 +423,12 @@ export const EDGE = {
 export function edge(scene, id, A, c, side = -1) {
   if (!EDGE[id]) return null;
   const k = new Kit(),
-    a = side * 0.42;
+    a = side * 0.31; // between what is already standing there
   EDGE[id](k, c);
   const m = k.mesh();
   m.position.set(sin(a) * (A.x + 0.35), 0, -cos(a) * (A.z + 0.35));
   m.rotation.y = -a * 0.7;
-  m.scale.setScalar(1.05);
+  m.scale.setScalar(1.35);
   scene.add(m);
   return m;
 }
