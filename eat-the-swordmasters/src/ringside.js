@@ -477,7 +477,7 @@ export class Ringside {
   }
   // somebody pressed pause. True: it has been dealt with
   hold() {
-    if (this.on && this.on.k === 'watch') return (this.show.toggle(), true);
+    if (this.on && this.on.k === 'watch') return (this.show.frozen || this.show.halt(true), true);
     return false;
   }
   camera(dt, cam) {

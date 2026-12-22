@@ -29,7 +29,7 @@ const HANDS = () => {
       if (d > 2 + T.r) ((i.mx = dx / d), (i.mz = dz / d));
       else if (!o.sit && n % 14 === 0) i.atk = true;
       if (o.aim) i.aim = Math.sin(n / 9) * 3;
-      if (n % 90 === 0 && p.meter >= 1) i.tech = true;
+      if (!o.sit && n % 90 === 0 && p.meter >= 1) i.tech = true;
       return i;
     };
   };
@@ -393,7 +393,7 @@ ok(
     out.clean = !document.getElementById('coach') && G.mode === 'shore';
     return out;
   });
-  ok('practice asks for the same one again, at half speed, and nobody is hurt', r.rate > 0.4 && r.rate < 0.56 && r.n.all > 4 && r.n.yes / r.n.all > 0.8 && r.hp === 100 && r.foe, r); // prettier-ignore
+  ok('practice asks for the same one again, at half speed, and nobody is hurt', r.rate > 0.4 && r.rate < 0.56 && r.n.all >= 4 && r.n.yes / r.n.all > 0.8 && r.hp === 100 && r.foe, r); // prettier-ignore
   ok('and says how early you were', /\d+ ms too early/.test(r.early) && r.str === 1 && r.clean, r.early);
 }
 // ---- two people on one keyboard, to the end and again

@@ -456,6 +456,8 @@ export class Panels {
     b.push(this.btn('btn sm', 'Back', () => R.leave()));
     Q.replaceChildren(...b);
     this.c.show('ro');
+    const ln = L.querySelector('.ln');
+    if (o.who && ln) this.c.tale.tell([{ el: ln, who: o.who, text: ln.textContent, wait: 0.25 }], () => 0);
   }
   two(o) {
     const again = this.btn('btn', 'Again', o.again, { first: 1, snd: 'ok' });
@@ -684,7 +686,7 @@ export class Panels {
       q.fillRect(X(t), 0, k, H);
     }
     const n = C.news;
-    if (n !== this.told) {
+    if (n && n !== this.told) {
       this.told = n;
       w.textContent = C.say(n) + (C.n.run > 2 ? `. ${C.n.run} in a row` : '');
       w.className = 'on ' + (n.how === 'yes' ? 'yes' : n.how === 'away' ? '' : 'bad');

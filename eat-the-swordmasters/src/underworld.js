@@ -224,6 +224,13 @@ export class Dark {
     this.m.visible = on;
     if (!on) this.eyes.forEach((e) => (e.visible = false));
     if (world.land && world.land[2]) world.land[2].children.forEach((o) => (o.renderOrder = on ? -0.9 : 0));
+    // the ground has to be there before the dark falls on it, whatever order it is usually painted in
+    if (world.g)
+      world.g.children.forEach((o) => {
+        const u = o.userData;
+        if (on && o.renderOrder < 1 && u.lit === undefined) ((u.lit = o.renderOrder), (o.renderOrder -= 1.6));
+        else if (!on && u.lit !== undefined) ((o.renderOrder = u.lit), delete u.lit);
+      });
     if (world.g)
       world.g.children.forEach((o) => (o.renderOrder === 3 || (o.isGroup && o !== (world.land || [])[2])) && (o.visible = !on));
   }

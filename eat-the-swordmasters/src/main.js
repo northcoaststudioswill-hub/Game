@@ -589,6 +589,7 @@ const unhold = () => (held = held && held.forEach(([o, t]) => (o.t = t)));
 const ring = new Ringside({
   scene, cam, canvas, R, V, A, fx, world, opt, led, show, later, banner, resize, wipe, home, leaveShore,
   setLed: (p) => setLed(p),
+  tale,
   proj: (...a) => proj(...a),
   sim: () => sim,
   run: () => run,

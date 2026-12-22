@@ -330,7 +330,7 @@ export class RingSim extends Sim {
 }
 // ---------------------------------------------------------------- learning when
 // Watches one phrase of theirs and what you did about it. After each blow it says how early or late you were, in thousandths.
-//   beats: [{ at: when it lands, red, open: when the window opened, shut: when it closed, press, how: 'yes' | 'early' | 'late' | 'none', by }]
+//   beats: [{ at: when it lands, red, open: when the window opened, shut: when it closed, press, how: 'yes' | 'early' | 'late' | 'none' | 'drop' (let go of too soon) | 'away', by }]
 export class Coach {
   constructor(sim) {
     this.sim = sim;
@@ -395,7 +395,8 @@ export class Coach {
         const q = this.last(b);
         // red that never came near you is not a mistake, and neither is gold
         if (!b.took && !q) this.mark(b, 'away');
-        else this.mark(b, !q ? 'none' : q.t < b.open ? 'early' : q.t > b.shut ? 'late' : b.took ? 'none' : 'yes');
+        else this.mark(b, !q ? 'none' : q.t < b.open ? 'early' : q.t > b.shut ? 'late' : b.took ? 'drop' : 'yes');
+        if (b.how === 'drop') return 'In time, but you moved on too soon';
         if (b.how === 'away') this.n.all--;
       }
   }
