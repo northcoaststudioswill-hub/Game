@@ -68,7 +68,7 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
     G.goto(0, 0);
     adv(60);
     G.setBlade('penance');
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 8; i++) {
       G.sim.emit('feat', { f: 'break' });
       G.sim.step({ mx: 0, mz: 0 });
       adv(1);

@@ -136,6 +136,12 @@ const P = {
   }),
   blade: new Pool(() => part(bladeGeo(1.3, 0.14, 0.34), ink(0xffd3ea, { shade: 0xa08ad8, glow: 0.5 }), {})),
 };
+// rings of yours lie under the marks, so a blow that is coming is never hidden by one you have just struck
+const under = (...a) => {
+  const m = H.fx.ring(...a);
+  m.renderOrder = 1.5;
+  return m;
+};
 let spikes = [],
   coralT = 0,
   rootT = 0,
@@ -178,7 +184,7 @@ export function event(v, S) {
       break;
     case 'pile':
       puff(v.x, v.z, 0xb07bff, 26);
-      fx.ring(v.x, v.z, 0.3, 2.6, 0.5, 0xffffff, 0.4);
+      under(v.x, v.z, 0.3, 2.6, 0.5, 0xffffff, 0.4);
       H.play('gong');
       H.float('something bigger', v.x, v.z, 'good');
       break;
@@ -194,7 +200,7 @@ export function event(v, S) {
       if (v.up) H.play('charge');
       else {
         puff(p.x, p.z, 0xff8a6b, 34, { up: 6, s: 0.18 });
-        fx.ring(p.x, p.z, 0.5, 3.4, 0.4, 0xffb596, 0.6);
+        under(p.x, p.z, 0.5, 3.4, 0.4, 0xffb596, 0.6);
         H.play('break');
         H.sh(0.45);
         H.float('it breaks on you', p.x, p.z, 'good');
@@ -202,7 +208,7 @@ export function event(v, S) {
       break;
     case 'loose':
       H.play('shot');
-      fx.ring(p.x, p.z, 1.4, 2.2, 0.25, 0x9fdcff, 0.2);
+      under(p.x, p.z, 1.4, 2.2, 0.25, 0x9fdcff, 0.2);
       break;
     case 'answer':
       fx.pierce(p.x, 1, p.z, p.a, Math.max(1.5, Math.hypot(e.x - p.x, e.z - p.z)), 0xffe45c, 0.22, 0.22);
@@ -224,7 +230,7 @@ export function event(v, S) {
       break;
     case 'redletter':
       star(v.x, v.z, 1.8, 0xffffff);
-      fx.ring(v.x, v.z, 0.4, 3.2, 0.4, 0xff9ad0, 0.5);
+      under(v.x, v.z, 0.4, 3.2, 0.4, 0xff9ad0, 0.5);
       H.float('returned to sender', v.x, v.z, 'good');
       break;
     case 'nowhere':
@@ -233,7 +239,7 @@ export function event(v, S) {
       break;
     case 'found':
       star(e.x, e.z, 1.9, 0xc9a0ff);
-      fx.ring(e.x, e.z, 0.3, 2.4, 0.35, 0xc9a0ff, 0.5);
+      under(e.x, e.z, 0.3, 2.4, 0.35, 0xc9a0ff, 0.5);
       H.play('heavy');
       H.sh(0.4);
       break;
@@ -241,12 +247,12 @@ export function event(v, S) {
       H.play('slip');
       break;
     case 'crack':
-      fx.ring(v.x, v.z, 0.5, 4.8, 0.45, 0xffe6c2, 0.7);
+      under(v.x, v.z, 0.5, 4.8, 0.45, 0xffe6c2, 0.7);
       for (let i = 0; i < 5; i++) fx.pierce(v.x, 0.3, v.z, (i / 5) * TAU + random(), 4.2, 0xffd6a0, 0.24, 0.35);
       H.sh(0.5);
       break;
     case 'blot':
-      fx.ring(v.x, v.z, 0.2, 1.7, 0.35, 0x9a5bff, 0.5);
+      under(v.x, v.z, 0.2, 1.7, 0.35, 0x9a5bff, 0.5);
       puff(v.x, v.z, 0x3b1a78, 9, { spl: 1, up: 6 });
       H.play('boom');
       break;
@@ -254,7 +260,7 @@ export function event(v, S) {
       fx.slash(v.x, 1, v.z, v.a, 2.1, 2.4, 1, 0xc9a0ff, { w: 0.7, T: 0.24 });
       break;
     case 'chorus':
-      fx.ring(v.x, v.z, 0.3, 2.2, 0.35, 0xff9ad0, 0.3);
+      under(v.x, v.z, 0.3, 2.2, 0.35, 0xff9ad0, 0.3);
       puff(v.x, v.z, 0xff9ad0, 10);
       H.play('tech', { id: v.id });
       break;
@@ -262,7 +268,7 @@ export function event(v, S) {
       mine(v, fx, puff);
       break;
     case 'spite':
-      fx.ring(v.x, v.z, 0.4, 3.5, 0.32, 0xff5fa8, 0.7);
+      under(v.x, v.z, 0.4, 3.5, 0.32, 0xff5fa8, 0.7);
       puff(v.x, v.z, 0x7a3bd0, 26, { spl: 1, up: 6 });
       H.play('boom');
       break;
@@ -270,17 +276,17 @@ export function event(v, S) {
       fx.burst(p.x + sin(v.a) * 0.8, 1, p.z + cos(v.a) * 0.8, 12, v.a, 1.6, 9, 0xfff4dc, { s: 0.12 });
       break;
     case 'eldest':
-      fx.ring(v.x, v.z, 0.3, 2.2, 0.35, 0xb07bff, 0.6);
+      under(v.x, v.z, 0.3, 2.2, 0.35, 0xb07bff, 0.6);
       H.play('block');
       H.float('not that one', v.x, v.z, 'good');
       break;
     case 'jar':
-      fx.ring(v.x, v.z, 0.4, 5, 0.45, 0x7de3ff, 0.9);
+      under(v.x, v.z, 0.4, 5, 0.45, 0x7de3ff, 0.9);
       H.play('gong');
       H.sh(0.4);
       break;
     case 'knell':
-      fx.ring(v.x, v.z, 0.4, 5, 0.5, 0x7de3ff, 0.4);
+      under(v.x, v.z, 0.4, 5, 0.5, 0x7de3ff, 0.4);
       H.play('gong');
       break;
     case 'tug':
@@ -300,7 +306,7 @@ export function event(v, S) {
       H.play('step');
       break;
     case 'flood':
-      fx.ring(p.x, p.z, 0.6, 3.4, 0.4, 0x7de3ff, 0.5);
+      under(p.x, p.z, 0.6, 3.4, 0.4, 0x7de3ff, 0.5);
       H.play('slip');
       break;
     case 'drawn':
@@ -320,13 +326,13 @@ export function event(v, S) {
       H.play(v.k === 'home' ? 'ward' : 'dash');
       break;
     case 'gather':
-      fx.ring(p.x, p.z, 1.9, 1.3, 0.25, 0x9fdcff, 0.12);
+      under(p.x, p.z, 1.9, 1.3, 0.25, 0x9fdcff, 0.12);
       break;
   }
 }
 function mine(v, fx, puff) {
   const s = v.shape,
-    ring = (c, w = 0.6) => fx.ring(v.x, v.z, 0.3, s.r * 1.05, 0.36, c, w);
+    ring = (c, w = 0.6) => under(v.x, v.z, 0.3, s.r * 1.05, 0.36, c, w);
   switch (v.what) {
     case 'note':
       ring([0x7de3ff, 0xb8f1ff, 0xffffff][v.i || 0], 0.45);

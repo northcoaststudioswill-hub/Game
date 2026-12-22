@@ -414,7 +414,7 @@ export class Sim {
         F.curtain(this, q);
         this.emit('curtain', { x: q.x, z: q.z });
         for (const e of this.enemies)
-          if (this.alive(e) && hyp(e.x - q.x, e.z - q.z) < 3 + e.r) this.hurt(e, 30, 30, ang(e.x - q.x, e.z - q.z), 'tech');
+          if (this.alive(e) && hyp(e.x - q.x, e.z - q.z) < 3 + e.r) this.hurt(e, 45, 40, ang(e.x - q.x, e.z - q.z), 'tech');
       }
     }
     if (p.st === 'dead') return;

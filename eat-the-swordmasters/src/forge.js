@@ -206,7 +206,7 @@ export const MAST = {
       combo: [K(0.06, 0.09, 0.2, 2.5, 2.4, 9, 0.55), K(0.06, 0.09, 0.2, 2.5, 2.4, 9, 0.55, { flip: 1 }), K(0.12, 0.1, 0.26, 2.9, 2.9, 16, 0.9, { heavy: 1 })], // prettier-ignore
     },
     deeds: [
-      { k: 'afterdash', n: 8, t: 'Cut someone in the moment after a dash' },
+      { k: 'afterdash', n: 6, t: 'Cut someone in the moment after a dash' },
       { k: 'afterparry', n: 8, t: 'Cut whoever you just parried' },
       { k: 'master', n: 2, t: 'Beat a master with it' },
     ],
@@ -228,7 +228,7 @@ export const MAST = {
     },
     deeds: [
       { k: 'afterdash', n: 8, t: 'Cut someone in the moment after a dash' },
-      { k: 'reach', n: 20, t: 'Cut someone from as far away as it goes' },
+      { k: 'reach', n: 30, t: 'Cut someone from as far away as it goes' },
       { k: 'neat', n: 1, t: 'Beat a master and be hurt no more than twice' },
     ],
   },
@@ -243,8 +243,8 @@ export const MAST = {
       combo: [K(0.2, 0.11, 0.3, 3.1, 3, 15, 0.7, { heavy: 1, post: 0.8 }), K(0.2, 0.11, 0.3, 3.1, 3, 15, 0.7, { heavy: 1, post: 0.8, flip: 1 })], // prettier-ignore
     },
     deeds: [
-      { k: 'break', n: 4, t: 'Break a stance' },
-      { k: 'two', n: 6, t: 'Hit two of them with one blow' },
+      { k: 'break', n: 8, t: 'Break a stance' },
+      { k: 'two', n: 12, t: 'Hit two of them with one blow' },
       { k: 'twice', n: 2, t: 'Break the same master twice in one fight' },
     ],
   },
@@ -264,8 +264,8 @@ export const MAST = {
     },
     deeds: [
       { k: 'afterdash', n: 8, t: 'Cut someone in the moment after a dash' },
-      { k: 'chain', n: 8, t: 'Land all four cuts of the chain' },
-      { k: 'arts', n: 2, t: 'Use three arts in one fight' },
+      { k: 'chain', n: 14, t: 'Land all four cuts of the chain' },
+      { k: 'arts', n: 4, t: 'Use three arts in one fight' },
     ],
   },
   wick: {
@@ -279,9 +279,9 @@ export const MAST = {
       combo: [K(0.06, 0.08, 0.2, 2.35, 2.1, 7, 0.5, { shot: 6 }), K(0.06, 0.08, 0.2, 2.35, 2.1, 7, 0.5, { flip: 1, shot: 6 }), K(0.12, 0.1, 0.26, 2.6, 2.6, 10, 0.4, { heavy: 1, shot: 11 })], // prettier-ignore
     },
     deeds: [
-      { k: 'flame', n: 12, t: 'Hit someone with its flame' },
-      { k: 'clean', n: 2, t: 'Finish a fight without being hurt' },
-      { k: 'double', n: 3, t: 'Put two of them out within a second' },
+      { k: 'flame', n: 30, t: 'Hit someone with its flame' },
+      { k: 'clean', n: 4, t: 'Finish a fight without being hurt' },
+      { k: 'double', n: 5, t: 'Put two of them out within a second' },
     ],
   },
   stub: {
@@ -823,6 +823,7 @@ export function bite(S, e, c) {
   if (c.word) k *= 3.4;
   if (p.frenzy > 0) k *= 1.4;
   if (p.mut.famine) k *= 1.25;
+  if (p.decoy) k *= 1.5; // nobody guards against somebody they are not looking at
   if (p.gone > 0) {
     k *= 6;
     e.post += e.postMax * 0.25;
@@ -1431,7 +1432,7 @@ export function field(S) {
     for (const s of S.shots) if (!s.own && hyp(s.x - p.x, s.z - p.z) < 1.8) ((s.dead = 1), S.emit('pop', { x: s.x, z: s.z }));
     if (p.candleT <= 0) {
       p.candleT = 0.34;
-      for (const e of near(S, p.x, p.z, 2.7)) S.hurt(e, 7.5, 6, toward(p, e), 'self');
+      for (const e of near(S, p.x, p.z, 2.7)) S.hurt(e, 10, 8, toward(p, e), 'self');
     }
   }
   const A = S.away;

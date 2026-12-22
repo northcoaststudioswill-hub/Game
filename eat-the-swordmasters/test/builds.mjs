@@ -96,8 +96,9 @@ if (on('muts')) {
   say('any one', b);
   for (const m of [...MUTATIONS, ...DEEP]) say(m.id, many({ plan: 'none', start: [m.id] }), b);
 }
-if (on('forks'))
+if (on('forks') || what.some((k) => k.startsWith('art_')))
   for (const k in FORKS) {
+    if (!on('forks') && !on('art_' + k)) continue;
     const o = { plan: 'none', way: 'spare', techs: k === 'cut' ? [] : [k], unripe: 1, start: ['sac'] };
     if (k === 'cut') delete o.techs;
     const b = many(o);

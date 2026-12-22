@@ -787,7 +787,7 @@ export const TECHS = {
   moth: {
     name: 'Stand-In',
     from: 'The Understudy',
-    desc: 'A you made of dust goes on in your place for four seconds. Everyone believes it. Then it bursts.',
+    desc: 'A you made of dust goes on in your place for four seconds. Everyone believes it, and nobody guards against you. Then it bursts.',
   },
 };
 export const LESSONS = {
