@@ -607,7 +607,8 @@ function meet() {
       rim: 0xffffff,
     });
     npc.L.push({ r, o: { x: 1.6, z: 0.2, a: Math.PI * 0.8, st: 'free', t: 0 } });
-  } else if (!q.k) {
+  } else if (q.id === 'student' && !q.k) depths.ground(q.text[0].includes('bowl'));
+  else if (!q.k) {
     const s = new Squid(scene, {});
     npc.L.push({
       r: {
@@ -801,7 +802,7 @@ function guestIntro(e) {
   const L = guestLines(run, e);
   tx($('mi-n'), L.name || e.d.name);
   tx($('mi-e'), L.epithet || e.d.epithet);
-  $('mi-l').replaceChildren(...L.intro.map((l) => el('p', '', l)));
+  $('mi-l').replaceChildren(...depths.guest(L.intro).map((l) => el('p', '', l)));
   show('minfo');
 }
 let parting = null;
@@ -2884,6 +2885,7 @@ window.__ets = {
     you.setBlade(k);
   },
   doors,
+  redo: startRoom,
   shore,
   depths,
   home,

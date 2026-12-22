@@ -631,7 +631,7 @@ export class World {
     this.fg.forEach((m) => {
       const u = m.material.uniforms.uK.value,
         w = 0.62 / cam.aspect;
-      let hide = on ? 0 : 1;
+      let hide = on && !this.unlit ? 0 : 1;
       if (on)
         for (const f of L)
           for (const y of [0, 2.2]) {

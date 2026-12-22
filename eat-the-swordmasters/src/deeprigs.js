@@ -781,7 +781,7 @@ class Seller extends Rig {
       for (const k of [-1, 1]) {
         const q = sandal(sm, m, 1.25);
         q.position.set(0.17 * k, 0, 0);
-        q.rotation.x = -PI / 2;
+        q.rotation.x = PI / 2 - 0.12;
         q.rotation.z = 0.12 * k;
         g.add(q);
       }
@@ -827,6 +827,7 @@ class Seller extends Rig {
     this.str.done();
   }
 }
+const WAVE = PI + 0.87; // turned so the curl shows from where the camera sits
 class Wave extends Rig {
   constructor(s) {
     super(s);
@@ -847,7 +848,7 @@ class Wave extends Rig {
       curveSegments: 14,
     });
     g.translate(0, 0, -0.25);
-    g.rotateY(-PI / 2 + 0.75);
+    g.rotateY(WAVE);
     const wt = this.m(0x23b7c9, { shade: 0x1a5f9a, rim: 0xe0ffff, gloss: 0.93 }),
       fm = this.m(0xffffff, { shade: 0xa8d8f0 });
     this.bd = this.add(g, wt, {});
@@ -869,17 +870,17 @@ class Wave extends Rig {
       }
     }
     const f = merge(L);
-    f.rotateY(-PI / 2 + 0.75);
+    f.rotateY(WAVE);
     this.fm = this.add(f, fm, { to: this.bd, sh: false });
     const eg = new THREE.Group();
-    eg.rotation.y = -PI / 2 + 0.75;
+    eg.rotation.y = WAVE;
     this.bd.add(eg);
     this.ey = [0, 1].map((i) => {
       const e = part(ball(0.13, 12, 9), this.m(0xffffff, { glow: 0.6 }), {
-        p: [-0.24 + i * 0.3, 0.82 - i * 0.02, 0.42],
+        p: [-0.24 + i * 0.3, 0.82 - i * 0.02, -0.44],
         sh: false,
       });
-      e.add(part(ball(0.065, 8, 6), this.m(INKY, { glow: 1 }), { p: [0.03, 0, 0.09], out: false, sh: false }));
+      e.add(part(ball(0.065, 8, 6), this.m(INKY, { glow: 1 }), { p: [0.03, 0, -0.09], out: false, sh: false }));
       eg.add(e);
       return e;
     });
@@ -925,6 +926,8 @@ class Snail extends Rig {
     }
     this.bd = this.strands(1, 14, 10, sk);
     this.sk = this.strands(2, 6, 6, sk);
+    this.hd = part(ball(0.27, 14, 10), sk, {});
+    this.w.add(this.hd);
     this.ey = [-1, 1].map(() => {
       const e = part(ball(0.13, 12, 9), this.m(0xffffff), {});
       e.add(part(ball(0.06, 8, 6), this.m(INKY, { glow: 1 }), { p: [0, 0, 0.09], out: false, sh: false }));
@@ -948,6 +951,7 @@ class Snail extends Rig {
       0.27,
       0.45,
     );
+    this.hd.position.copy(E);
     this.bd.done();
     [-1, 1].forEach((k, i) => {
       // one eye up the stair, one eye down it

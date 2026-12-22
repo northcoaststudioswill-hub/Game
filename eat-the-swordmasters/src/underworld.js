@@ -220,7 +220,7 @@ export class Dark {
     this.eyes = [];
   }
   set(world, on) {
-    this.on = on;
+    this.on = world.unlit = on;
     this.m.visible = on;
     if (!on) this.eyes.forEach((e) => (e.visible = false));
     if (world.land && world.land[2]) world.land[2].children.forEach((o) => (o.renderOrder = on ? -0.9 : 0));

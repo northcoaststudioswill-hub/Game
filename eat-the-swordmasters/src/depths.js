@@ -28,9 +28,10 @@ const CSS = `#tides{align-items:center;justify-content:center;background:color-m
 #td-l button:disabled{background:color-mix(in srgb,var(--cream) 40%,var(--ink));cursor:default}
 #td-r{background:var(--ink);color:var(--cream);padding:18px 22px;box-shadow:inset 0 0 0 4px var(--ink),inset 0 0 0 5.5px color-mix(in srgb,var(--cream) 45%,var(--ink));display:grid;gap:10px}
 #td-r b{color:var(--gold);font:400 23px/1.1 Dela,Impact}#td-r p{font-size:17px}#td-r small{font-size:14px;opacity:.85}
-#td-b{display:flex;gap:10px;flex-wrap:wrap}#td-b .btn{color:var(--ink)}#td-s[aria-pressed=true]{background:var(--gold)!important}
+#td-b{display:flex;gap:10px;flex-wrap:wrap}#td-b .btn{color:var(--ink);background:var(--cream)}#td-b #td-go{background:var(--gold)}#td-s[aria-pressed=true]{background:var(--gold)!important}
 .door.shut{--pc:#5b2a9d!important;--ac:#2b1260}.door.hold{--pc:#ffb01f!important;--ac:#ff5a2f}.door.ward{--pc:#fff4dc!important;--ac:#ff7a4a}.door.stake{--pc:#7fe8c4!important;--ac:#6a3fd0}.door.dark{--pc:#1b1430!important;--ac:#5b46d0}.door.dark svg{stroke:#fff4dc}.door.dark svg .mis{stroke:#ff2f4e}.door.shut svg{stroke:#fff4dc}.door.shut svg .mis{stroke:#ff2f4e}.door.chase{--pc:#8fb8ff!important;--ac:#3f7bff}.door.feast{--pc:#ffc9d8!important;--ac:#ff3f6b}
 #floats .eb em{white-space:nowrap}#goal{position:absolute;left:50%;top:clamp(12px,2.6vw,26px);transform:translateX(-50%);background:var(--ink);color:var(--cream);font-weight:700;font-size:17px;padding:4px 16px 6px;display:none;white-space:nowrap}#goal.on{display:block}#goal u{display:block;height:6px;background:linear-gradient(var(--gold) 0 0) 0 0/calc(100%*var(--v,0)) 100% no-repeat #4a3a5c;margin-top:3px;text-decoration:none}
+@media(min-width:900px){#mt-o:has(.opt:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}}
 body[data-place=shore][data-knock] #t-gd{display:block}
 #choice .in.three .two{grid-template-columns:repeat(3,minmax(0,1fr))}#choice .big:disabled{background:color-mix(in srgb,var(--cream) 35%,var(--ink));color:var(--cream);transform:none;cursor:default}#ch-3{background:var(--gold)}#choice .three .big .d{font-size:clamp(22px,3.4vw,44px)}
 @media(max-width:760px){#tides .in{grid-template-columns:minmax(0,1fr);gap:10px}#tides h2{grid-column:1}#td-l{max-height:44vh}#td-l button{font-size:16px}#goal{top:92px;font-size:15px}#choice .in.three .two{grid-template-columns:minmax(0,1fr);gap:8px}#choice .three .big{min-height:0;padding:9px 16px 12px}#choice .three .big .d{font-size:23px;padding-bottom:.1em}}
@@ -109,7 +110,11 @@ export class Depths {
         $('td-n').textContent = q ? q.name : 'Slack water';
         $('td-d').textContent = q ? q.desc : 'The stair as you first met it.';
         $('td-k').textContent =
-          n > 1 ? `And everything under it: ${list(TIDES.slice(0, n - 1).map((t) => t.name.toLowerCase()))}.` : '';
+          n > 1
+            ? `Also: ${TIDES.slice(0, n - 1)
+                .map((t) => t.name)
+                .join('. ')}.`
+            : '';
         const s = $('td-s');
         s.hidden = !bare;
         s.setAttribute('aria-pressed', !sword);
@@ -121,7 +126,7 @@ export class Depths {
             $('td-k').textContent;
       };
     L.replaceChildren(
-      ...Array.from({ length: MAXTIDE + 1 }, (_, i) => {
+      ...Array.from({ length: Math.min(MAXTIDE, T.best + 1) + 1 }, (_, i) => {
         const b = document.createElement('button'),
           I = document.createElement('i'),
           open = i <= T.best;
@@ -233,6 +238,9 @@ export class Depths {
     if (!run.after || run.below || !sim.T.learned) return lines;
     return [HEARDYOU[sim.T.learned], ...lines.slice(-1)];
   }
+  guest(lines) {
+    return this.c.sim.enemies.some((e) => e.k === 'post') ? [lines[0], 'I have brought the post. I have told it all about you.'] : lines;
+  }
   mends() {
     return !landing(this.c.run);
   }
@@ -243,6 +251,7 @@ export class Depths {
     sim.clearField();
     c.npc(k ? [{ k, x: 1.5, z: 0.7, a: -Math.PI / 2 + 0.7 }] : [{ k: 'skit', x: 0.9, z: -0.9, a: -0.9 }, { k: 'nurse', x: 3.3, z: -0.7, a: -0.5 }, { k: 'spear', x: 4.6, z: 0.8, a: -1.2 }], q); // prettier-ignore
     if (!k) this.pie(2.5, 0.7);
+    else this.glasses(0.1, 1.5);
     Object.assign(sim.p, { x: -1.6, z: 1.2, a: Math.PI / 2 - 0.5 });
     c.cine({ k: 'kneel', e: { x: 1.4, z: 0.6, k: 'npc' } });
     c.mode('choice');
@@ -274,6 +283,46 @@ export class Depths {
     }
     g.position.set(x, 0, z);
     scene.add(g);
+    this.props = g;
+  }
+  // where somebody used to practise
+  ground(bowl) {
+    const g = new THREE.Group(),
+      m = new THREE.MeshBasicMaterial({
+        color: 0x1b0d2b,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+        toneMapped: false,
+      });
+    for (const k of [-1, 1]) {
+      const q = new THREE.Mesh(new THREE.CircleGeometry(1, 20), m);
+      q.rotation.set(-Math.PI / 2, 0, 0.12 * k);
+      q.scale.set(0.17, 0.62, 1);
+      q.position.set(0.34 * k, 0.02, 0.1 * k);
+      g.add(q);
+    }
+    if (bowl) g.add(part(lathe([[0, 0], [0.3, 0.02], [0.52, 0.32], [0.55, 0.42], [0.46, 0.4], [0, 0.14]], 18), ink(0xff3b2f), { p: [0, 0.03, 0.1] })); // prettier-ignore
+    g.position.set(1.5, 0, 0.7);
+    this.c.scene.add(g);
+    this.props = g;
+  }
+  glasses(x, z) {
+    const g = new THREE.Group(),
+      m = ink(0xeafcff, { shade: 0x9fc8f0, rim: 0xffffff, gloss: 0.9 });
+    for (const k of [-1, 1]) {
+      g.add(part(lathe([[0, 0], [0.2, 0.01], [0.05, 0.06], [0.045, 0.3], [0.2, 0.44], [0.23, 0.72]], 14), m, { p: [k * 0.32, 0, k * 0.1] })); // prettier-ignore
+      g.add(
+        part(new THREE.CircleGeometry(0.2, 14), ink(0xff3f6b, { glow: 1 }), {
+          p: [k * 0.32, 0.6, k * 0.1],
+          r: [-Math.PI / 2, 0, 0],
+          out: false,
+          sh: false,
+        }),
+      );
+    }
+    g.position.set(x, 0, z);
+    this.c.scene.add(g);
     this.props = g;
   }
   // called whenever a room's people are cleared away
