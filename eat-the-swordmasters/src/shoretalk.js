@@ -649,11 +649,11 @@ export const TALK = {
   },
 
   toad: {
-    here: 'There is a large, quiet person on the big stone',
+    here: 'Somebody very large has sat down',
     steps: [
       ['*You say hello. Some time goes by.*', 'Hello.', 'I wanted to be sure.'],
       [
-        'I have tried eleven hundred cases. I was late with every one. They had mostly sorted it out by then.',
+        'I have tried eleven hundred cases. I have not finished any of them. They have mostly sorted it out by now.',
         'That is what a court is for.',
       ],
       ['You are waiting for me to say something wise.', '*You wait.*', 'There. You are doing it yourself.'],
@@ -720,7 +720,7 @@ export const TALK = {
   moth: {
     here: 'Somebody has put up a small stage',
     steps: [
-      ['Oh, you are looking. Good. Stay like that.', '*It turns, slightly, so that you have the better wing.*'],
+      ['Oh, you are looking. Good. Stay like that.', '*She turns, slightly, so that you have the better wing.*'],
       ['When nobody is watching, I stop. I do not mean I am sad. I mean I stop. Like a door.'],
       ['I have played every master on that stair. The heron was the hardest.', 'It is all in what you do not do with the leg.'],
       [
@@ -730,7 +730,7 @@ export const TALK = {
             [
               '"The death."',
               [
-                '*It dies for several minutes. Near the end it gets up to move a stool, and lies down again.*',
+                '*She dies for several minutes. Near the end she gets up to move a stool, and lies down again.*',
                 'You may breathe.',
               ],
               'death',
@@ -738,7 +738,7 @@ export const TALK = {
             [
               '"The dinner."',
               [
-                '*It sits at no table and passes nobody the salt. You find that you are hungry, and a little heartbroken.*',
+                '*She sits at no table and passes nobody the salt. You find that you are hungry, and a little heartbroken.*',
                 'Everyone asks for the death. Thank you.',
               ],
               'dinner',
@@ -762,7 +762,7 @@ export const TALK = {
       ],
       [
         'I do not know which voice is mine. This one is from a play. So is this one.',
-        '*It coughs.*',
+        '*She coughs.*',
         'I think that was me. Did you hear? I think the cough was me.',
       ],
       [
@@ -771,9 +771,9 @@ export const TALK = {
         '*You do not come. You are told it goes very well.*',
       ],
       [
-        '*The moth is mending the curtain. It does not look up.*',
+        '*She is mending the curtain. She does not look up.*',
         'Hello.',
-        '*It goes on sewing for quite some time before it remembers to be anybody.*',
+        '*She goes on sewing for quite some time before she remembers to be anybody.*',
       ],
     ],
     small: [
@@ -800,7 +800,7 @@ export const TALK = {
           'An ambiguous ending! They will argue about it on the way home. That is the best thing they can do on the way home.',
         ],
       },
-      full: ['A full house.', '*The moth has forgotten its line, and does not look as if it minds.*'],
+      full: ['A full house.', '*She has forgotten her line, and does not look as if she minds.*'],
     },
   },
 };
@@ -1215,7 +1215,7 @@ export const MOMENTS = [
       ['moth', 'Please do not do that.'],
       ['lamp', 'Do what?'],
       ['moth', 'Glow.'],
-      ['', 'It has come one step closer, and does not seem to know.'],
+      ['', 'She has come one step closer, and does not seem to know.'],
     ],
   },
   {
