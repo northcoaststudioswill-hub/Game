@@ -252,11 +252,11 @@ export class Campaign {
     S.lost = k || null;
     if (k) this.lose(k);
   }
-  /** Who that would be, some days before it: the one the courier knows least among those nobody is looking after. */
+  /** Who that would be, some days before it: the one the courier knows least among those nobody is looking after. (The Stillness has its own story with Bastien: still/people.js.) */
   leastSafe() {
     const S = this.S, open = this.G.projects.menderOpen;
     if (open && (S.policy === 'need' || S.line === 'given' || (S.policy === 'shares' && S.line === 'told'))) return null;
-    return LOSABLE.filter((k) => this.c(k) && !this.c(k).stopped && !S.watched?.[k] && !(S.policy === 'list' && LISTED.includes(k))).sort((a, b) => this.trust(a) - this.trust(b))[0] || null;
+    return LOSABLE.filter((k) => k !== 'bastien' && this.c(k) && !this.c(k).stopped && !S.watched?.[k] && !(S.policy === 'list' && LISTED.includes(k))).sort((a, b) => this.trust(a) - this.trust(b))[0] || null;
   }
 
   _rewind(day) {
