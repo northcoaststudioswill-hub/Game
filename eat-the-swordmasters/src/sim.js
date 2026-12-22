@@ -4,6 +4,7 @@ import { FOES, shade } from './below.js';
 import { GOALS } from './goals.js';
 import { school, redden } from './tides.js';
 import * as F from './forge.js';
+import { Exact as Math } from './exact.js';
 export const DT = 1 / 60,
   ARENA = { x: 11, z: 7.6 };
 const TAU = Math.PI * 2,
@@ -186,6 +187,7 @@ export class Sim {
     if (p.lesson.lamp || p.mut.sac) p.meter = Math.max(p.meter, 1);
   }
   startWaves(waves, floor = 0, haz = null, goal = null) {
+    if (this.tape) this.tape.begin(this, 'w', [waves, floor, haz, goal]); // replay.js writes every fight down
     this.floor = floor;
     this.clearField();
     this.haz = haz;
@@ -200,6 +202,7 @@ export class Sim {
   }
   // B is what bond() in run.js worked out from who you ate and spared. See there for what each field means.
   startMaster(id, floor = 0, B = null) {
+    if (this.tape) this.tape.begin(this, 'm', [id, floor, B]);
     this.floor = floor;
     this.clearField();
     this.waves = [];
@@ -393,6 +396,7 @@ export class Sim {
   // input: {mx,mz (move -1..1), aim (angle|null), atk, dash, tech (pressed edges), guard (held), guardP (edge)}
   step(inp) {
     const p = this.p;
+    if (this.tape) inp = this.tape.step(this, inp);
     this.t += DT;
     // a defensive press outranks a cut or an art pressed with it or waiting, and waits long enough to outlast being hurt or a dash
     const def = p.buf === 'guard' || p.buf === 'dash';
@@ -1430,7 +1434,10 @@ export class Sim {
       else e.a += clamp(wrap(to - e.a), -0.2, 0.2);
       if (s.up) {
         // up past the lights, and the lights look for you
-        e.y = 9 * clamp(e.t / 0.45, 0, 1) ** 2;
+        {
+          const u = clamp(e.t / 0.45, 0, 1);
+          e.y = 9 * u * u;
+        }
         e.off = e.t > 0.3;
         e.lx = p.x;
         e.lz = p.z;

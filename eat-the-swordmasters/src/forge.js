@@ -1,6 +1,7 @@
 // Builds: what grows out of what (fusions), arts that fork, arts that answer each other, and swords that remember you.
 // No DOM and no three.js, and nothing imported from sim.js, so bots play all of it. sim.js calls in here at a few named moments.
 import { MUTATIONS, DEEP, BLADES, TECHS } from './data.js';
+import { Exact as Math } from './exact.js';
 const DT = 1 / 60,
   TAU = Math.PI * 2,
   hyp = Math.hypot,

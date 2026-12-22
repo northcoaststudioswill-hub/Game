@@ -1,6 +1,7 @@
 // Rooms that ask for one thing. Each is a goal the fight is measured against: hold a place, keep somebody safe, win a touch, fight by
 // the glint, catch a thief. The feast is a decision and has no fight. No DOM, so the bots play all of them.
 import { DT, ARENA } from './sim.js';
+import { Exact as Math } from './exact.js';
 const hyp = Math.hypot,
   TAU = Math.PI * 2,
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

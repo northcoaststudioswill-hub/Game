@@ -3,6 +3,7 @@
 //   feat_*   something done in one fight (see Hunt.on)      most_*   the best of something in one fight or one hunt
 //   bit_reed eaten, by kind      wonway_loud  won, by how you set out      trench  masters beaten there
 import * as D from './deeds.js';
+import { Exact } from './exact.js';
 import { MASTERS, SEATS, MUTATIONS, DEEP, STRANGERS, LESSONS, TECHS, FLOORS, BLADES, ENEMIES, HUNTER } from './data.js';
 import { WANTS, WAYS, NEWMUT, NEWDEEP, NEWSTRANGERS, PLACES, WEAR, FINDS, GHOST, NOBODY, HATCH } from './wants.js';
 import { homes } from './shoretalk.js';
@@ -363,8 +364,8 @@ export class Hunt {
       if (H.F.friend || blocked || s.state !== 'fight') return dmg.call(this, d, a, blocked);
       H.F.friend = 1;
       s.p.inv = 0.9;
-      s.p.vx = -Math.sin(a) * 3;
-      s.p.vz = -Math.cos(a) * 3;
+      s.p.vx = -Exact.sin(a) * 3;
+      s.p.vz = -Exact.cos(a) * 3;
       s.emit('friend', { a, x: s.p.x, z: s.p.z });
     };
     s.bite = function (e) {
@@ -541,15 +542,15 @@ export class Hunt {
     const s = this.sim,
       p = s.p;
     for (const q of s.enemies.slice())
-      if (q !== not && s.alive(q) && Math.hypot(q.x - p.x, q.z - p.z) < r + q.r) {
+      if (q !== not && s.alive(q) && Exact.hypot(q.x - p.x, q.z - p.z) < r + q.r) {
         if (!q.master && q.st !== 'broken') Object.assign(q, { st: 'stag', stagT: 0.9, t: 0, atk: null, y: 0 });
-        s.hurt(q, dmg, post, Math.atan2(q.x - p.x, q.z - p.z), 'tech');
+        s.hurt(q, dmg, post, Exact.atan2(q.x - p.x, q.z - p.z), 'tech');
       }
   }
   aftertaste(e, n, a) {
     const s = this.sim;
     if (!s.alive(e)) return;
-    s.emit('selfcut', { x: e.x + Math.sin(a) * (e.r + 1.1), z: e.z + Math.cos(a) * (e.r + 1.1), a: a + Math.PI });
+    s.emit('selfcut', { x: e.x + Exact.sin(a) * (e.r + 1.1), z: e.z + Exact.cos(a) * (e.r + 1.1), a: a + Math.PI });
     s.hurt(e, n, n * 0.4, a + Math.PI, 'self');
   }
   tick() {
