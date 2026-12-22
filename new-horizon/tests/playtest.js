@@ -342,8 +342,10 @@ const CHECKS = [
         if (!R.on) { R.last = null; return; }
         const sp = Math.hypot(E.vx, E.vz); R.sp.push(sp);
         const feet = ['ankleL', 'ankleR'].map((n) => { v.setFromMatrixPosition(m.N[n].matrixWorld); par.worldToLocal(v); return [v.x, v.y, v.z]; }), low = feet[0][1] <= feet[1][1] ? 0 : 1, f = feet[low];
-        if (R.last && R.last.low === low && R.last.t !== G.t && sp > 0.5 && Math.abs(E.x - R.last.x) < 0.3 && window.NH_ANIM.bodyKind(m) === R.want) { R.slide += Math.hypot(f[0] - R.last.f[0], f[2] - R.last.f[2]); R.body += Math.hypot(E.x - R.last.x, E.z - R.last.z); R.n++; }
-        R.last = { low, f, t: G.t, x: E.x, z: E.z }; };
+        // the planted foot is the one that moved least over the deck since the last frame (which ankle is lower is not a
+        // safe guide: waist deep he barely lifts his feet, and the swinging one was sometimes taken for the planted one)
+        if (R.last && R.last.t !== G.t && sp > 0.5 && Math.abs(E.x - R.last.x) < 0.3 && window.NH_ANIM.bodyKind(m) === R.want) { R.slide += Math.min.apply(null, feet.map((q, i) => Math.hypot(q[0] - R.last.feet[i][0], q[2] - R.last.feet[i][2]))); R.body += Math.hypot(E.x - R.last.x, E.z - R.last.z); R.n++; }
+        R.last = { low, f, feet, t: G.t, x: E.x, z: E.z }; };
       requestAnimationFrame(tick);
     });
     const fails = [];
@@ -407,8 +409,9 @@ const CHECKS = [
     await p.evaluate(() => { window.__G().earT = 0; window.__hiss.value = 0.08; }); await wait(p, 800); const dryHi = await highs(); // (he wakes with ringing ears, which also dulls the world: clear that first)
     // under the surface: the highs go
     await p.evaluate(() => { const G = window.__G(), D = window.__DECKS, E = G.ezra; window.__home = [E.deck, E.x, E.z]; if (E.deck !== 'E') { E.m.root.parent.remove(E.m.root); E.deck = 'E'; D.E.group.add(E.m.root); window.__api.showDeck('E'); } let bx = 80; for (let x = 10; x < 90; x += 2) if (window.__api.depth('E', x, G.t, 10) > window.__api.depth('E', bx, G.t, 10)) bx = x; E.x = bx; E.z = 10; G.trail.length = 0; window.__br = setInterval(() => { G.breath = Math.max(G.breath, 0.9); }, 100); });
+    await p.keyboard.down('z'); // (he floats with his head clear now: hold the dive key to go under)
     await p.waitForFunction(() => window.__G().underK > 0.95, null, { timeout: 30000 }).catch(() => {}); await wait(p, 1500); const uw = await p.evaluate(() => ({ k: window.__G().underK, lv: NH_AUDIO.levels() })); if (!(uw.k > 0.8)) return 'could not get under water for the test: ' + JSON.stringify(uw.k);
-    const wetHi = await highs(); await p.evaluate(() => { window.__hiss.value = 0; }); if (!(wetHi < dryHi / 8)) return 'underwater is not muffled: highs ' + dryHi.toExponential(2) + ' -> ' + wetHi.toExponential(2);
+    const wetHi = await highs(); await p.keyboard.up('z'); await p.evaluate(() => { window.__hiss.value = 0; }); if (!(wetHi < dryHi / 8)) return 'underwater is not muffled: highs ' + dryHi.toExponential(2) + ' -> ' + wetHi.toExponential(2);
     if (!(uw.lv.under > 0.1)) return 'no underwater layer: ' + JSON.stringify(uw.lv);
     await p.evaluate(() => { clearInterval(window.__br); const G = window.__G(), D = window.__DECKS, E = G.ezra, h = window.__home; G.breath = 1; if (E.deck !== h[0]) { E.m.root.parent.remove(E.m.root); E.deck = h[0]; D[h[0]].group.add(E.m.root); window.__api.showDeck(h[0]); } E.x = h[1]; E.z = h[2]; G.trail.length = 0; G.earT = 0; });
     await wait(p, 2500); const calm = await win(2000);
@@ -749,6 +752,96 @@ const CHECKS = [
     // the debug overlay, and what it all costs
     const cost = await p.evaluate(() => new Promise((res) => { const M = window.__minds; M.debug(true); const t0 = performance.now(); for (let i = 0; i < 600; i++) M.tick(1 / 60); const ms = (performance.now() - t0) / 600; setTimeout(() => { const el = document.getElementById('mnDebug'); const n = el ? el.children.length : -1; M.debug(false); res({ ms: +ms.toFixed(3), labels: n, gone: !document.getElementById('mnDebug') }); }, 400); }));
     if (cost.ms > 0.5) return 'the minds tick costs ' + cost.ms + ' ms a frame'; if (cost.labels < 0 || !cost.gone) return 'the debug overlay did not come and go ' + JSON.stringify(cost);
+    return p.errs.length ? p.errs[0] : true;
+  }],
+  // (agent/swim) Ezra in the water. Time is held still while each thing is measured (the flood would otherwise rise
+  // under the measurement), and a clock of its own counts game seconds, so it does not matter how slow the machine is.
+  ['swimming: depth bands, afloat at the surface, diving and buoyancy, a current, holding on, climbing out, the lens and the surface', async (b) => {
+    const p = await page(b, 'flood-test.html', { viewport: { width: 640, height: 400 } }); await FLOOD.start(p);
+    const S = () => p.evaluate(() => window.__swim.state());
+    const calm = () => p.evaluate(() => { const G = window.__G(); G.breath = 1; G.warm = 1; G.pleaT = 999; G.lurchT = 99; G.slipCd = 99; window.__api.RUN().surges = []; });
+    await p.evaluate(() => {
+      const R = window.__sw = { pin: null, pinZ: null, tPin: null, tPrev: null, clock: 0, sp: [], on: false, y: null, dy: 0, track: false };
+      const tick = () => { requestAnimationFrame(tick); const G = window.__G(), E = G.ezra;
+        const dt = R.tPrev == null ? 0 : G.t - R.tPrev; if (dt > 0 && dt < 2) R.clock += dt / (window.__api.RUN().pace || 1); if (R.tPin != null) G.t = R.tPin; R.tPrev = G.t;
+        if (R.pin != null && Math.abs(E.x - R.pin) > 0.35) E.x = R.pin; if (R.pinZ != null && Math.abs(E.z - R.pinZ) > 0.12) E.z = R.pinZ; /* she lists: across the corridor the depth changes */ if (R.on) R.sp.push(Math.hypot(E.vx, E.vz));
+        const y = E.m.root.position.y; if (R.track && R.y != null) R.dy = Math.max(R.dy, Math.abs(y - R.y)); R.y = y; };
+      requestAnimationFrame(tick); window.__G().speed = 5;
+    });
+    const gw = (sec) => p.evaluate((sec) => new Promise((res) => { const R = window.__sw, c0 = R.clock, w0 = performance.now(); const tick = () => { if (R.clock - c0 >= sec || performance.now() - w0 > 90000) return res(); requestAnimationFrame(tick); }; tick(); }), sec);
+    // the flood held at the moment the water at (dk, x) is `want` deep
+    const floodAt = (dk, x, want, z) => p.evaluate(([dk, x, want, z]) => { const G = window.__G(); let best = 150, bd = 1e9; for (let t = 100; t < 470; t += 0.25) { const d = window.__api.depth(dk, x, t, z == null ? 10 : z); if (Math.abs(d - want) < bd) { bd = Math.abs(d - want); best = t; } } G.t = window.__sw.tPin = best; window.__sw.tPrev = null; }, [dk, x, want, z]);
+    const fails = [], r2 = (v) => +(+v).toFixed(2);
+    // 1. the bands: each one is slower than the one before, and his feet stay on the floor until the chest
+    await FLOOD.tp(p, 40, 10, 'D'); await p.evaluate(() => { window.__api.CAM.yaw = -Math.PI / 2; window.__sw.pin = 40; window.__sw.pinZ = 10; });
+    const bands = [];
+    for (const [d, name] of [[0, 'dry'], [0.18, 'ankle'], [0.6, 'knee'], [1.2, 'waist'], [1.65, 'chest']]) {
+      await floodAt('D', 40, d); await calm(); await p.evaluate(() => { const R = window.__sw; R.sp = []; R.on = false; });
+      await p.keyboard.down('w'); await gw(1.2); await p.evaluate(() => { window.__sw.on = true; }); await gw(1.6);
+      const r = await p.evaluate(() => { const R = window.__sw; R.on = false; const s = window.__swim.state(); return { sp: R.sp.reduce((a, c) => a + c, 0) / Math.max(1, R.sp.length), band: s.band, feet: s.feet, afloat: s.afloat }; });
+      await p.keyboard.up('w'); bands.push(r);
+      if (r.band !== name) fails.push('band at depth ' + d + ' is ' + r.band + ', not ' + name);
+      if (r.afloat || r.feet > (name === 'chest' ? 0.16 : 0.02)) fails.push(name + ': feet off the floor (' + r2(r.feet) + ')');
+    }
+    for (let i = 1; i < bands.length; i++) if (!(bands[i].sp < bands[i - 1].sp * 0.97)) fails.push('speed does not fall from ' + bands[i - 1].band + ' to ' + bands[i].band + ' (' + bands.map((q) => r2(q.sp)).join(' > ') + ')');
+    // 2. his feet leave the floor at the right depth, with a gap before they find it again; afloat his head is clear
+    await floodAt('D', 40, 1.74); await gw(0.6); if ((await S()).afloat) fails.push('afloat too early (1.74)');
+    await floodAt('D', 40, 1.95); await calm(); await gw(1.8); let s = await S();
+    if (!s.afloat || s.band !== 'afloat') fails.push('not afloat at 1.95 (' + s.band + ')');
+    if (!(s.feet > 0.08)) fails.push('feet still on the floor afloat (' + r2(s.feet) + ')');
+    if (s.under || s.breath < 0.995) fails.push('afloat but not breathing (under ' + s.under + ', breath ' + r2(s.breath) + ')');
+    if (s.camUnder || !(s.camY > s.camSurf + 0.1)) fails.push('lens not above the surface while he is afloat (' + r2(s.camY) + ' vs ' + r2(s.camSurf) + ')');
+    await floodAt('D', 40, 1.7); await gw(0.6); if (!(await S()).afloat) fails.push('feet found the floor too soon (1.7 on the way down)');
+    await floodAt('D', 40, 1.5); await gw(0.6); if ((await S()).afloat) fails.push('still afloat at 1.5');
+    // 3. diving: Z takes him under and the lens with him, breath drains; let go and he floats up; looking down holds him
+    //    under while he swims; Space kicks up
+    await floodAt('D', 40, 2.15); await calm(); await gw(2.2); const top = await S();
+    await p.keyboard.down('z'); await gw(1.7); s = await S();
+    if (!s.under || !(s.sub > 0.15)) fails.push('Z did not take him under (sub ' + r2(s.sub) + ' of ' + r2(s.maxSub) + ')');
+    if (!s.camUnder || !(s.camY < s.camSurf - 0.1)) fails.push('lens not under the surface with him (' + r2(s.camY) + ' vs ' + r2(s.camSurf) + ')');
+    if (!(s.breath < 0.97)) fails.push('breath does not drain under water (' + r2(s.breath) + ')');
+    if (!(s.rootY < top.rootY - 0.12)) fails.push('his body did not go down (' + r2(top.rootY) + ' to ' + r2(s.rootY) + ')');
+    await p.keyboard.up('z'); await calm(); await gw(2.2); s = await S();
+    if (s.under || s.sub > 0.03) fails.push('buoyancy did not bring him up (sub ' + r2(s.sub) + ')');
+    if (s.camUnder || !(s.camY > s.camSurf + 0.1)) fails.push('lens did not come back up (' + r2(s.camY) + ' vs ' + r2(s.camSurf) + ')');
+    await p.keyboard.down('z'); await gw(1.5); await p.evaluate(() => { window.__api.CAM.pitch = 0.6; }); await p.keyboard.down('w'); await p.keyboard.up('z'); await calm(); await gw(1.4); s = await S();
+    if (!s.under || !(s.sub > 0.12)) fails.push('looking down while swimming did not hold him under (sub ' + r2(s.sub) + ')');
+    await p.keyboard.down(' '); await gw(1.0); s = await S(); await p.keyboard.up(' '); await p.keyboard.up('w'); await p.evaluate(() => { window.__api.CAM.pitch = 0.2; });
+    if (s.under) fails.push('Space did not bring him up (sub ' + r2(s.sub) + ')');
+    // 4. moving water moves him; holding on to the wall resists it
+    await p.evaluate(() => { window.__sw.pin = null; window.__sw.pinZ = null; });
+    let held = null, d0 = 0, d1 = 0, d2 = 0;
+    const clear = (x) => p.evaluate((x) => { window.__G().ents.forEach((e) => { if (e.deck === 'D' && Math.abs(e.x - x) < 7) { e.x = x < 60 ? 80 : 10; e.trail.length = 0; } }); }, x); // nobody close by to grab instead of the wall
+    await FLOOD.tp(p, 40, 10, 'D'); await floodAt('D', 40, 2.1); await calm(); await clear(40); await gw(2.2);
+    { let a = (await S()).x; await gw(1.5); const c = (await S()).x; d0 = c - a; await p.evaluate(() => window.__swim.testFlow([1.5, 0])); await gw(1.5); a = (await S()).x; d1 = a - c; }
+    // (a door he could work, a trunk he could shove: by those E does that instead, so look along the corridor for bare wall)
+    for (const x of [40, 44, 36, 31, 27, 52, 23]) {
+      await FLOOD.tp(p, x, 9.42, 'D'); await floodAt('D', x, 2.1, 9.42); await calm(); await clear(x); await gw(0.6); if (!(await S()).canHold) continue;
+      await p.keyboard.down('e'); await gw(0.4); s = await S(); held = s.holdOn; const a = s.x; await gw(1.5); s = await S(); d2 = s.x - a; held = held && s.holdOn; await p.keyboard.up('e'); if (held) break;
+    }
+    await p.evaluate(() => window.__swim.testFlow(null));
+    if (!(d1 - d0 > 1.2)) fails.push('a current does not carry him (' + r2(d1) + ' against ' + r2(d0) + ' without it)');
+    if (!held) fails.push('could not hold on by the wall'); else if (!(Math.abs(d2) < Math.abs(d1) * 0.35)) fails.push('holding on does not resist the current (' + r2(d2) + ' of ' + r2(d1) + ')');
+    // 5. climbing out: he swims to a stair, his feet find it and he walks up out of the water without a jump
+    const w = (await p.evaluate(() => window.__swim.wells())).find((q) => q.id === 'S-3');
+    await FLOOD.tp(p, w.x0 - 1.2, (w.z0 + w.zc) / 2, 'D'); await floodAt('D', w.x0 - 1.2, 2.1, (w.z0 + w.zc) / 2); await calm(); await p.evaluate(() => { window.__api.CAM.yaw = Math.PI / 2; }); await gw(2.2);
+    const pre = await S(); await p.evaluate(() => { const R = window.__sw; R.dy = 0; R.y = null; R.track = true; window.__G().speed = 1; }); // one step a frame, so a jump is a jump
+    await p.keyboard.down('w'); for (let i = 0; i < 14; i++) { await calm(); await gw(0.5); s = await S(); if (!s.afloat && s.rootY > pre.rootY + 0.35) break; } await p.keyboard.up('w');
+    const dy = await p.evaluate(() => { const R = window.__sw; R.track = false; window.__G().speed = 5; return R.dy; });
+    if (!pre.afloat) fails.push('not afloat at the foot of the stair (' + pre.band + ')');
+    if (s.afloat || !(s.rootY > pre.rootY + 0.35)) fails.push('did not climb out onto the stair (' + s.band + ', y ' + r2(pre.rootY) + ' to ' + r2(s.rootY) + ', x ' + r2(s.x) + ')');
+    if (!(dy < 0.12)) fails.push('his body jumps on the way out (' + r2(dy) + ' in one frame)');
+    // 6. water to the ceiling: no air, he is under whatever he does, and the lens is under with him and below the ceiling
+    //    (unless he has found one of the night's air pockets: there he can breathe, and the test moves on to a spot without one)
+    await p.evaluate(() => { const R = window.__sw; window.__G().t = R.tPin = 460; R.tPrev = null; });
+    for (const x of [40, 33, 26, 54]) {
+      await FLOOD.tp(p, x, 10, 'D'); await calm(); await gw(2.5); s = await S();
+      if (s.air) { if (s.under) fails.push('under water in an air pocket'); continue; }
+      if (!s.under || !s.forced) fails.push('breathing with the water at the ceiling (gap ' + r2(s.gap) + ')');
+      if (!s.camUnder || !(s.camY < 1.75) || !(s.breath < 0.9)) fails.push('ceiling: lens ' + r2(s.camY) + ', breath ' + r2(s.breath));
+      break;
+    }
+    if (fails.length) return fails.join(', ');
     return p.errs.length ? p.errs[0] : true;
   }]
 ];

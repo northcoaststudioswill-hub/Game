@@ -258,6 +258,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
         <dt>V</dt><dd>Swap the camera to your other shoulder.</dd>
         <dt>Shift (hold)</dt><dd>Run. Running into people shoves them, and they remember. Running in water is how you fall.</dd></dl>
       <dl class="ctrl"><dt class="grp">Water &amp; tools</dt>
+        <dt>Z (hold) in deep water</dt><dd>Take a breath and swim down. Let go and you float back up.</dd>
+        <dt>Space in deep water</dt><dd>Kick up to the surface</dd>
+        <dt>Shift in deep water</dt><dd>Swim hard. It wears you out, and under water it burns your breath.</dd>
+        <dt>E (hold) in moving water</dt><dd>Hold on to a wall or a rail so the water can't take you</dd>
         <dt>E in deep water</dt><dd>Grab someone in an air pocket</dd>
         <dt>E, then X</dt><dd>Take a fire axe, swing it</dd>
         <dt>L</dt><dd>Flashlight</dd>
@@ -3136,7 +3140,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   POSE.swim = function (m, s, o, dt, t) {
     var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, surf = (o.surf == null ? 0.8 : o.surf) / sc, sp = o.speed || 0;
     if (s.ph == null) { s.ph = seed(m) * 3; s.mv = sp > 0.5 ? 1 : 0; s.un = o.under ? 1 : 0; }
-    s.mv = ease(s.mv, cl((sp - 0.2) / 0.6, 0, 1), dt * 3.2); s.un = ease(s.un, o.under ? 1 : 0, dt * 2.2);
+    s.mv = ease(s.mv, cl((sp - 0.2) / 0.6, 0, 1), dt * 3.2); s.un = ease(s.un, o.under ? 1 : 0, dt * (o.under ? 3.4 : 2.6));
+    // (agent/swim) bank: lean into a turn; tight: face tipped up to a low ceiling; hold: one hand on a rail or a door frame
+    s.bk = ease(s.bk || 0, cl(o.bank || 0, -0.6, 0.6), dt * 5); s.tg = ease(s.tg || 0, o.tight ? 1 : 0, dt * 3); s.hk = ease(s.hk || 0, o.hold ? 1 : 0, dt * 6);
+    var bk = s.bk, tg = s.tg, hk = s.hk;
     if (o.phase != null) s.ph = o.phase; else s.ph += dt * lerp(0.6, 0.82, cl(sp / 1.6, 0, 1)) * (0.4 + 0.6 * s.mv);
     var ph = s.ph, tt = t + seed(m) * 9;
     reset(m);
@@ -3149,10 +3156,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       n['shoulder' + S].rotation.set(-0.38 + 0.12 * Math.cos(a), sg * 0.3 * Math.sin(a), sg * (1.18 + 0.2 * Math.sin(a))); n['elbow' + S].rotation.x = -0.6 - 0.28 * Math.cos(a); n['wrist' + S].rotation.set(0.2, 0, sg * 0.3 * Math.cos(a));
       n['hip' + S].rotation.set(-0.75 + 0.3 * Math.sin(bb), 0, sg * (0.38 + 0.14 * Math.cos(bb))); n['knee' + S].rotation.x = 1.3 + 0.45 * Math.cos(bb); n['ankle' + S].rotation.x = 0.3; n['foot' + S].rotation.x = 0.2;
     });
+    n.pelvis.rotation.z -= bk * 0.35; n.pelvis.position.y -= 0.05 * tg; n.neck.rotation.x -= 0.3 * tg; n.head.rotation.x -= 0.38 * tg;
+    if (hk > 0.01) { var hs = n.shoulderL.rotation, he = n.elbowL.rotation; hs.set(lerp(hs.x, -1.75, hk), lerp(hs.y, 0, hk), lerp(hs.z, -0.2, hk)); he.x = lerp(he.x, -0.3, hk); n.pelvis.rotation.x += 0.12 * hk; }
     // head-up front crawl on the surface: reach, catch, pull under the body, elbow-high recovery; the body rolls
     layer(m, s.mv * (1 - s.un), function () {
       reset(m); var pR = frac(ph), roll = 0.36 * Math.cos(TAU * (pR - 0.775));
-      n.pelvis.rotation.set(1.36, roll, 0); n.pelvis.position.y = surf - 0.1 + 0.012 * Math.sin(TAU * ph * 2);
+      roll -= bk * 0.8; n.pelvis.rotation.set(1.36, roll, 0); n.pelvis.position.y = surf - 0.1 + (o.rise || 0) / sc * (1 - tg) - 0.05 * tg + 0.012 * Math.sin(TAU * ph * 2);
       spineSet(n, -0.2, roll * 0.5, 0); n.neck.rotation.set(-0.55, -roll * 0.6, 0); n.head.rotation.set(-0.5, -roll * 0.5, 0);
       SD.forEach(function (sd) {
         var S = sd[0], sg = sd[1], p = frac(ph + (sg > 0 ? 0 : 0.5)), u, sh = n['shoulder' + S], kk = TAU * 3 * ph + (sg > 0 ? 0 : Math.PI);
@@ -3177,7 +3186,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // under water, moving: breaststroke. Pull, fold, frog kick, glide.
     layer(m, s.un * s.mv, function () {
       reset(m); var p = frac(ph * 0.8), glide = p > 0.66 ? 1 : 0;
-      n.pelvis.rotation.set(1.42 + 0.08 * Math.sin(TAU * p) - cl((o.vy || 0) * 0.5, -0.5, 0.5), 0, 0); n.pelvis.position.y = deep - 0.03 * glide;
+      n.pelvis.rotation.set(1.42 + 0.08 * Math.sin(TAU * p) - cl((o.vy || 0) * 0.5, -0.5, 0.5), -bk * 0.9, 0); n.pelvis.position.y = deep - 0.03 * glide;
       var hd = p < 0.3 ? Math.sin(Math.PI * p / 0.3) : 0; spineSet(n, -0.12 - 0.1 * hd, 0, 0); n.neck.rotation.x = -0.4 - 0.1 * hd; n.head.rotation.x = -0.38;
       var ar = kf(BR_ARM, p), ax = ar[0], az = ar[1], ae = ar[2], lg = kf(BR_LEG, p), lx = lg[0], lz = lg[1], lk = lg[2], la = lg[3];
       SD.forEach(function (sd) {
@@ -5645,8 +5654,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       stick: stick, look: function (dx, dy) { look(dx, dy); },
       ui: function () { return ['pause', 'result', 'intro'].map($).filter(shown)[0] || null; },
       back: function () { if (G && G.paused) resumeGame(); },
-      map: { A: 'e', B: 'q', X: 'f', Y: 'c', RB: ' ', LB: 'x', RT: 'shift', LS: 'z', RS: 'v', UP: 'l', DOWN: 'm', VIEW: 'tab', MENU: 'escape' },
-      labels: { V: 'R3', E: 'A', Q: 'B', F: 'X', C: 'Y', Space: 'RB', X: 'LB', Shift: 'RT', Z: 'L3', L: 'D-pad ↑', M: 'D-pad ↓', Tab: 'View', Esc: 'Menu', 'Esc / P': 'Menu', 'WASD / arrows': 'Left stick', WASD: 'Left stick', Mouse: 'Right stick', 'E (hold)': 'A (hold)', 'F (hold)': 'X (hold)', 'E, then X': 'A, then LB', 'E in deep water': 'A in deep water', 'Shift + walk into someone': 'RT + walk into someone', 'E at a stair or ladder': 'A at a stair or ladder', 'Q at a stair': 'B at a stair', 'Shift (hold)': 'RT (hold)', 'Tab · M': 'View · D-pad ↓', 'Esc or P': 'Menu' }
+      map: { A: 'e', B: 'q', X: 'f', Y: 'c', RB: ' ', LB: 'x', RT: 'shift', LT: 'dive', LS: 'z', RS: 'v', UP: 'l', DOWN: 'm', VIEW: 'tab', MENU: 'escape' },
+      labels: { V: 'R3', E: 'A', Q: 'B', F: 'X', C: 'Y', Space: 'RB', X: 'LB', Shift: 'RT', Z: 'L3', L: 'D-pad ↑', M: 'D-pad ↓', Tab: 'View', Esc: 'Menu', 'Esc / P': 'Menu', 'WASD / arrows': 'Left stick', WASD: 'Left stick', Mouse: 'Right stick', 'E (hold)': 'A (hold)', 'F (hold)': 'X (hold)', 'E, then X': 'A, then LB', 'E in deep water': 'A in deep water', 'Shift + walk into someone': 'RT + walk into someone', 'E at a stair or ladder': 'A at a stair or ladder', 'Q at a stair': 'B at a stair', 'Shift (hold)': 'RT (hold)', 'Z (hold) in deep water': 'LT (hold) in deep water', 'Space in deep water': 'RB in deep water', 'Shift in deep water': 'RT in deep water', 'E (hold) in moving water': 'A (hold) in moving water', 'Tab · M': 'View · D-pad ↓', 'Esc or P': 'Menu' }
     };
   })();
   function pauseGame() {
@@ -5693,8 +5702,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     function press(b, k) {
       b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); try { b.setPointerCapture(ev.pointerId); } catch (e) {} b.classList.add('down'); if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
         if (k === 'p') { if (G && G.paused) resumeGame(); else pauseGame(); return; } if (k === 'm') { if (G) G.showMap = !G.showMap; b.classList.toggle('on', !!(G && G.showMap)); return; }
-        if (!keys[k]) tap(k); keys[k] = true; if (k === 'l' || k === 'z') setTimeout(function () { keys[k] = false; b.classList.remove('down'); }, 120); });
-      var up = function () { b.classList.remove('down'); if (k !== 'l' && k !== 'z') keys[k] = false; }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+        if (!keys[k]) tap(k); keys[k] = true; if (k === 'l' || (k === 'z' && !EZ.afloat)) setTimeout(function () { keys[k] = false; b.classList.remove('down'); }, 120); });
+      var up = function () { b.classList.remove('down'); if (k !== 'l') keys[k] = false; }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
     }
     Array.prototype.forEach.call(document.querySelectorAll('#pads button, #tbar button'), function (b) { press(b, b.getAttribute('data-k')); });
   })();
@@ -5728,10 +5737,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (k === 'c') { carryToggle(p); return; }
     if (k === 'x') { swingAxe(); return; }
     var nbt = nearBattery(); if (nbt && k === 'e') { NH_ANIM.play(G.ezra.m, 'pickup'); nbt.taken = true; nbt.g.visible = false; G.battery = 1; G.torchOn = true; say('Crew locker', 'Fresh batteries. The beam goes white again.'); return; }
+    if (k === ' ' && EZ.afloat && !G.vaultNear) return; // in deep water Space kicks up for the surface (at wreckage it still hauls him over)
     if (k === ' ') EZ.jumpBuf = performance.now(); // pressed a step early: the vault still goes when he gets there
     if (k === ' ' && G.vaultNear && !G.vault) { startVault(G.vaultNear); return; }
     if (k === 'l') { G.torchOn = !G.torchOn; return; }
-    if (k === 'z') { G.crouch = !G.crouch; return; }
+    if (k === 'z') { if (!EZ.afloat) G.crouch = !G.crouch; return; }
     if (it && k === 'e' && (!p || ours(p) || dist(p, G.ezra) > 0.9)) { NH_ANIM.play(G.ezra.m, 'pickup'); it.taken = true; G.carry.push(it); if (it.mesh.parent) it.mesh.parent.remove(it.mesh); G.ezra.m.fig.add(it.mesh); it.mesh.position.set(0, 0.55 + G.carry.length * 0.22, -0.32); it.mesh.scale.setScalar(0.55); say('Ezra', 'You grab ' + it.name + '. It\'s heavy.'); return; }
     var nlp = nearLight(); if (nlp && k === 'e' && (!p || ours(p) || dist(p, G.ezra) > 0.9) && !(s && stairCloser(s) && !/^S-/.test(s.id))) { pickUp(nlp); return; }
     var nb = nearBoat(G.ezra);
@@ -6181,12 +6191,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     if (G.drag) { var pd = G.drag.p, fx2 = pd.x - E.x, fz2 = pd.z - E.z, fl2 = Math.hypot(fx2, fz2) || 1; if (Math.abs(fx2) > Math.abs(fz2)) iz *= 0.15; else ix *= 0.15; }
     if (il > 0.2 && up > -0.3 && !G.drag && performance.now() / 1000 - lastLook > (TOUCHUI ? 0.6 : 0.9)) { var dy2 = Math.atan2(ix, iz) - CAM.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); CAM.yaw += dy2 * Math.min(1, dt * (E.running ? 2.8 : (TOUCHUI ? 2.0 : 1.6))); }
-    var dE = depthAt(E.deck, E.x, t, E.z) - (E.sy || 0) / VIS, swim = dE > 1.5, slow = 1;
+    var dE = depthAt(E.deck, E.x, t, E.z) - (E.sy || 0) / VIS, swim = ezWater(E, dE, dt, il, up), slow = 1;
     G.followers.forEach(function (f) { slow = Math.min(slow, speedF(f) + 0.2); });
     // walking is a brisk walk; Shift (RT, or the stick pushed past its edge) runs
     E.running = !!((keys.shift || G.stickRun) && il > 0.3 && up > -0.3 && !G.crouch && !E.shoulder && !E.carrying && !G.towing && !G.brace && !G.drag && !G.lift && dE < 1.2 && !E.m.rd && !E.gettingUp);
     var spd = (E.running ? 4.7 : 2.6) * (G.towing ? 0.72 : 1) * (E.shoulder ? 0.5 : 1) * (0.55 + 0.45 * Math.min(1, G.warm * 2)) * (E.carrying ? 0.82 : 1) * (1 - 0.1 * G.carry.length) * Math.min(1, slow) * (1 - 0.045 * G.followers.length) * (1 - DIFF.wadeSlow * Math.min(dE, 1.4) / 1.4) * (E.hang ? 0.3 : (E.onHold ? 0.45 : 1)) * (G.crushK || 1) * (dE > 1.5 ? 0.72 + 0.5 * Math.max(0, Math.sin(E.phase)) : 1) * (G.crouch ? 0.5 : 1) * (function () { var lo = lowAt(E) * (1 - 0.15 * (E.tired || 0)) * (E.m.limpOn ? 0.85 : 1); return !lo ? 1 : lo.kind === 'crawl' ? 0.42 : 0.6; })();
-    if (swim) spd = 1.5 * (0.6 + 0.4 * Math.min(1, G.warm * 2));
+    if (swim) spd = ezSwimSpd(E); else spd *= ezWadeK(dE);
     if (G.drag) spd *= 0.36; if (G.hold) spd *= G.hold.kind === 'chair' || G.hold.kind === 'crate' ? 0.78 : 0.88; if (G.lift) spd = 0;
     var drift = listDeg(t) / 18 * 0.25; if (iz < 0) spd *= 1 - Math.min(0.4, Math.sin(pivot.rotation.x) * 1.6) * -iz;
     if (!G.vault) { ezMove(E, ix, iz, spd, dt, drift, il, dE, swim);
@@ -6199,7 +6209,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       if (!G.slipCd && !E.sw && Math.random() < dt * slipP) { G.slipCd = 7; knockDown(E, E.vx * 0.45, E.vz * 0.45, 2.2, 1.3); G.shake = Math.max(G.shake, 0.7); think(['Slipped. The floor\'s wet. Slow DOWN.', 'Feet went out from under me. Running in this is stupid.', 'Down. Hard. Get up. Walk.'][Math.floor(Math.random() * 3)], true); }
       if (dE > 0.15) { G.runSplT = (G.runSplT || 0) - dt; if (G.runSplT <= 0) { G.runSplT = 0.24; splash(E.deck, E.x + E.vx * 0.1, E.z + E.vz * 0.1, 10, 0.7 + Math.min(0.8, dE)); } }
     }
-    if (swim && !airPocket()) G.breath -= dt / DIFF.breathSecs * (G.towing ? 1.45 : 1); else G.breath = Math.min(1, G.breath + dt * (swim ? 0.12 : 0.3));
+    if (EZ.under) G.breath -= dt / DIFF.breathSecs * (G.towing ? 1.45 : 1) * (EZ.sprint ? SWIM.sprintBreath : 1); else G.breath = Math.min(1, G.breath + dt * (swim ? (ezLoad(E) ? 0.12 : 0.2) : 0.3));
     // cold: time in the water drains warmth; cold legs are slow legs
     var wasW = G.warm; G.warm = Math.max(0, Math.min(1, G.warm - dt * (EASY() ? 0.5 : 1) * (swim ? 0.02 : (dE > 0.5 ? 0.008 : 0)) + (dE < 0.1 ? dt * 0.004 : 0)));
     if (wasW >= 0.5 && G.warm < 0.5) think('Can\'t feel my feet. Keep moving. Keep moving.', true);
@@ -6216,7 +6226,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (!TUT) waterPush(E, dt); else { var cur = currentAt(E.deck, E.x, t); if (cur && !G.vault) { E.x += cur * dt; collide(E); } }
     if (t >= 470 && TUT) { G.over = true; G.running = false; showResult('ashore'); return; }
     if (G.breath <= 0) { blackout(); return; }
-    if (swim) G.wasUnder = Math.max(G.wasUnder || 0, 1 - G.breath); else if (G.wasUnder > 0.45) { E.coughT = 2.8; coughSnd(); think(['*cough* ...air. Air.', 'Okay. Okay. Breathe.', 'Spat up half the ocean.'][Math.floor(Math.random() * 3)], true); G.wasUnder = 0; } else G.wasUnder = 0;
+    if (EZ.under) G.wasUnder = Math.max(G.wasUnder || 0, 1 - G.breath); else if (G.wasUnder > 0.45) { E.coughT = 2.8; coughSnd(); think(['*cough* ...air. Air.', 'Okay. Okay. Breathe.', 'Spat up half the ocean.'][Math.floor(Math.random() * 3)], true); G.wasUnder = 0; } else G.wasUnder = 0;
 
     PF('up.ezra'); G.ents.forEach(function (e) {
       if (!alive(e)) return;
@@ -6359,7 +6369,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     } else if (keys.e && !TUT && !G.hold && (G.drag || nearHeavy())) {
       if (!G.drag) startDrag(nearHeavy()); holding = true; G.holdT = 1; G.holdKind = 'drag'; G.holdAt = [G.drag.p.x, G.drag.p.z]; $('holdLabel').textContent = 'Pushing and dragging the ' + PROP_NAME[G.drag.p.kind].replace(/^An? /, '').toLowerCase();
     } else if (G.brace) {
-      holding = true; G.holdT = 1; G.holdKind = 'brace'; G.holdAt = [E.x, E.z]; $('holdLabel').textContent = E.sw ? 'Holding the stair rail' : 'Bracing against the wall';
+      holding = true; G.holdT = 1; G.holdKind = 'brace'; G.holdAt = [E.x, E.z]; $('holdLabel').textContent = E.sw ? 'Holding the stair rail' : EZ.afloat ? 'Holding on' : 'Bracing against the wall';
     } else if (keys.f && focus && dist(focus, E) < 1.8 && ppTalkable(focus)) { G.calmT += dt / 1.2; holding = true; $('holdLabel').textContent = ppTalkLabel(focus); if (G.calmT >= 1) { G.calmT = 0; ppTalked(focus); }
     } else if (keys.f && focus && dist(focus, E) < 1.8 && (focus.state === 'errand' || (focus.state === 'hiding' && focus.shelter) || focus.state === 'argue')) {
       G.calmT += dt / 1.2; holding = true; $('holdLabel').textContent = focus.state === 'errand' ? 'Talking ' + focus.name.split(' ')[0] + ' out of it' : 'Talking to ' + focus.name.split(' ')[0];
@@ -6411,14 +6421,14 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function stairDownhill(e) { var w = e.sw && e.sw.w; if (!w || w.id !== 'S-G' || !WX.pour) return 0; var u = (e.x - w.xn) * w.dir; if (u > w.run) return 0; return e.z < w.zc ? -w.dir : w.dir; }
   function waterPush(e, dt) {
     if (e.carried || e.m.rd || e.gettingUp || (e === G.ezra && G.vault)) return;
-    var E = G.ezra, t = G.t, d = depthAt(e.deck, e.x, t, e.z) - (e.sy || 0) / VIS, c = curVec(e.deck, e.x, e.z, t), sd = stairDownhill(e);
+    var E = G.ezra, t = G.t, d = depthAt(e.deck, e.x, t, e.z) - (e.sy || 0) / VIS, c = e === E ? flowAt(e.deck, e.x, e.z, t) : curVec(e.deck, e.x, e.z, t), sd = stairDownhill(e);
     if (sd) { var sk = RUN.wp.indexOf('waterfall') >= 0 ? 1.6 : 0.8; c[0] += sd * sk; }
-    var k = e === E ? (G.brace ? 0.12 : 1) : (e.child ? 1 : 0.7), m = Math.hypot(c[0], c[1]);
+    var k = e === E ? ezFlowK(E, c) : (e.child ? 1 : 0.7), m = Math.hypot(c[0], c[1]);
     if (m < 0.02) { e.curT = 0; return; }
     e.x += c[0] * dt * k; e.z += c[1] * dt * k; collide(e);
     if (e === E && m > 0.9 && !G.curSaid) { G.curSaid = 1; think('The water\'s pulling. It\'s actually pulling me.', true); }
     // fast water at the waist takes your legs; on the grand stair it can carry you down a whole flight
-    var deepish = (d > 0.45 && d < 1.6) || sd;
+    var deepish = (d > 0.45 && (e === E ? !EZ.afloat : d < 1.6)) || sd;
     if (m > 1.45 && deepish && !(e === E && G.brace)) {
       e.curT = (e.curT || 0) + dt * (m - 1.2) * (e === E ? (1 + (E.tired || 0)) * (E.running ? 1.8 : 1) : 1);
       var lim = e === E ? 1.5 : (has(e, 'strong') ? 2.8 : (e.child || has(e, 'elderly') ? 1.2 : 1.8));
@@ -6432,7 +6442,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // hold E against a wall or rail while the water hits: you don't go down
   function braceOK() {
     var E = G.ezra; if (G.climb || G.vault || E.m.rd || nearStuckDoor() || nearJam() || (focus && (focus.state === 'pinned' || focus.state === 'pocket') && dist(focus, E) < 1.5) || wxDoorNear() || rrDoorNear() || G.drag || G.lift || G.hold || nearHeavy() || nearProp(function (q) { return q.wreck && !q.cleared; })) return false;
-    var threat = SURGE.some(function (S2) { return S2.dk === E.deck && Math.abs(S2.x - E.x) < 16; }) || stairDownhill(E) || Math.hypot.apply(null, curVec(E.deck, E.x, E.z, G.t)) > 0.8 || (WX.cw && WX.cw.phase === 'warn');
+    var threat = ezHoldWanted(E) || SURGE.some(function (S2) { return S2.dk === E.deck && Math.abs(S2.x - E.x) < 16; }) || stairDownhill(E) || Math.hypot.apply(null, curVec(E.deck, E.x, E.z, G.t)) > 0.8 || (WX.cw && WX.cw.phase === 'warn');
     if (!threat) return false;
     if (E.sw) return true; // the stair rails
     var list = DECKS[E.deck].coll; for (var i = 0; i < list.length; i++) { var b = list[i], cx = Math.max(b.x0, Math.min(E.x, b.x1)), cz = Math.max(b.z0, Math.min(E.z, b.z1)); if (Math.hypot(E.x - cx, E.z - cz) < 0.75) return true; }
@@ -8481,7 +8491,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 
   // ================= READING THE WATER =================
   // depth on the body: ankles splash, knees lift, arms come up at the waist, the chin lifts at the chest
-  var DEPTH_WORDS = [[0.05, 'Ankles'], [0.3, 'Knees'], [0.9, 'Waist']]; // on screen the water is half these units: knees ~0.15 m, waist ~0.45 m, swimming from ~0.75 m
+  var DEPTH_WORDS = [[0.05, 'Ankles'], [0.3, 'Knees'], [0.9, 'Waist'], [1.5, 'Chest']]; // on screen the water is half these units: knees ~0.15 m, waist ~0.45 m, swimming from ~0.75 m
   function depthWord(d) { var w = null; DEPTH_WORDS.forEach(function (x) { if (d >= x[0]) w = x[1]; }); return w; }
   function wadePose(m, e, sp, d, t) {
     var k = Math.min(1, (d - 0.3) / 0.4), mv = Math.min(1, sp / 1.5);
@@ -8492,7 +8502,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     m.legL.rotation.x *= 0.6; m.legR.rotation.x *= 0.6; if (d > 1.25) m.head.rotation.x = -0.35 * Math.min(1, (d - 1.25) / 0.25);
   }
   function depthHud(d, swim) {
-    var el = $('depthMark'); if (!el) return; var w = swim ? 'Swimming' : depthWord(d);
+    var el = $('depthMark'); if (!el) return; var w = swim ? ezSwimWord() : depthWord(d);
     if (!w) { if (!el.hidden) el.hidden = true; return; } el.hidden = false;
     if (el.dataset.w !== w) { el.dataset.w = w; el.querySelector('b').textContent = w; }
     var lvl = swim ? 1 : Math.min(1, d / 1.5), lh = (lvl * 34).toFixed(1); if (el._nhL !== lh) { el._nhL = lh; var rc = el.querySelector('rect'); rc.setAttribute('y', (40 - lvl * 34).toFixed(1)); rc.setAttribute('height', lh); }
@@ -8847,6 +8857,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       [E].concat(G.ents).forEach(function (e) {
         if (e.deck !== S2.dk || S2.hit[e.id] || Math.abs(e.x - S2.x) > 0.7 || !alive(e) || e.carried || e.m.rd || e.gettingUp) return; if (S2.band && (e.z < S2.band[0] - 0.2 || e.z > S2.band[1] + 0.2)) return; S2.hit[e.id] = 1;
         if (e === E && G.brace) { E.x += S2.dir * 0.3; collide(E); G.breath = Math.max(0.1, G.breath - 0.08 * k); G.shake = Math.max(G.shake, 1.0 * k); think(['Hold. HOLD. ...Held.', 'It went over me. I held on. I held on.'][Math.floor(Math.random() * 2)], true); }
+        else if (e === E && EZ.afloat) ezSurgeHit(E, S2, k);
         else if (e === E) { E.x += S2.dir * (1.4 + 1.2 * k); collide(E); G.breath = Math.max(0.1, G.breath - 0.12 * k); G.shake = Math.max(G.shake, 1.4 * k); if (k > 0.5 && !E.shoulder && Math.random() < 0.6) knockDown(E, S2.dir * 4 * k, (Math.random() - 0.5) * 2, 3, 1.6); }
         else if (has(e, 'strong') && Math.random() < 0.6) e.act = { kind: 'push', t: 0, dur: 0.55, dx: S2.dir, dz: 0 };
         else knockDown(e, S2.dir * 5 * k, (Math.random() - 0.5) * 2, 3, 2.2);
@@ -9504,7 +9515,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     { text: 'Fire axes hang in red boxes near the stairs. Take the one ahead with <kbd>E</kbd>.', done: function () { return !!G.axe; } },
     { text: 'A barricade blocks the way. Stand at it and press <kbd>X</kbd> to swing the axe.', done: function () { return !G.vaults.some(function (v) { return v.tut === 'chop'; }); } },
     { text: 'The drill cuts the lights to show what a power failure is like. Press <kbd>L</kbd> for your flashlight.', enter: function () { DECKS.D.powerOut = true; DECKS.D.lamps.forEach(function (L) { killLamp(L); }); }, done: function () { return !!G.torchOn; }, exit: function () { DECKS.D.powerOut = false; DECKS.D.lamps.forEach(function (L) { L.dead = false; L.l.color.set(L.color); L.l.intensity = L.base; L.bulb.material = L.bulbMat; }); } },
-    { text: 'Kit volunteered for the hardest part: he\'s in the flooded luggage hold at the aft end. Swim in, press <kbd>E</kbd> to grab him, and tow him back to dry floor. Watch your breath.', done: function () { return !!G.dove.kit; } },
+    { text: 'Kit volunteered for the hardest part: he\'s in the flooded luggage hold at the aft end. Swim in, press <kbd>E</kbd> to grab him, and tow him back to dry floor. You float with your head clear. On your own, holding <kbd>Z</kbd> swims you under: watch your breath, and let go to come back up.', done: function () { return !!G.dove.kit; } },
     { text: 'Last one. Climb the emergency hatch ladder: stand at it, press <kbd>E</kbd>, then hold <kbd>W</kbd>.', done: function (E) { return E.deck === 'C' && !G.climb; } }
   ];
   function drillShow() { var st = DRILL_STEPS[DRILL.i]; $('tutStep').textContent = 'Lifeboat drill · step ' + (DRILL.i + 1) + ' of ' + DRILL_STEPS.length; $('tutText').innerHTML = st.text; $('tutBar').style.width = (DRILL.i / DRILL_STEPS.length * 100) + '%'; if (st.enter) st.enter(); }
@@ -9691,7 +9702,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       // phones: people far down the corridor aren't drawn or animated (each body is dozens of draw calls)
       if (!isE && NH_GFX.tier <= 1 && !e.family && G.followers.indexOf(e) < 0 && !e.plea && dist(e, E) > (NH_GFX.tier === 0 ? 15 : 21)) { m.root.visible = false; return; }
       m.root.visible = true;
-      var sy = e.sy || 0, d = depthAt(e.deck, e.x, t, e.z) - sy / VIS, swimming = (isE && d > 1.5) || (!isE && d > limitOf(e) * 0.95);
+      var sy = e.sy || 0, d = depthAt(e.deck, e.x, t, e.z) - sy / VIS, swimming = (isE && EZ.afloat) || (!isE && d > limitOf(e) * 0.95);
       if (e.shoulder && e.carried) {
         // fireman's carry: hips on Ezra's right shoulder, torso down his back, legs down his front
         var cr = e.carried, cy = cr.m.fig.rotation.y, sc = cr.m.fig.scale.y || 1, rx = Math.cos(cy), rz = -Math.sin(cy), fx2 = Math.sin(cy), fz2 = Math.cos(cy);
@@ -9706,7 +9717,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       }
       if (e.carried && e.carried.m) { NH_PEOPLE.clothTick(m, 0, 0, dt, 0); m.root.position.set(e.x, e.carried.m.root.position.y + 0.5, e.z); m.fig.rotation.y = e.carried.m.fig.rotation.y; animate(m, e, 0, false, t); if (dist(e, E) < 10) express(m, 'worried', dt); if (m.ring) m.ring.material.opacity = 0; return; }
       var onPile = !isE && G.vaults.some(function (v) { return v.dk === e.deck && e.x > v.x0 && e.x < v.x1 && e.z > v.z0 && e.z < v.z1; });
-      m.root.position.set(e.x, swimming ? d * VIS - 0.8 + sy : (isE ? (e.hop || 0) : (onPile ? 0.45 : 0)) + sy, e.z);
+      m.root.position.set(e.x, isE ? ezRootY(e, d, sy, swimming, dt) : swimming ? d * VIS - 0.8 + sy : (onPile ? 0.45 : 0) + sy, e.z);
       var sp = Math.hypot(e.vx, e.vz);
       NH_PEOPLE.snap(m); NH_ANIM.begin(m);
       if (sp > 0.1) { NH_PEOPLE.turn(m, Math.atan2(e.vx, e.vz), dt); e.phase += dt * sp * 3.4 * (m.gait ? m.gait.rate : 1) * (e.vary ? e.vary.rate : 1); }
@@ -9763,11 +9774,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var hy = E.m.root.position.y + 1.36, H = D.H + (E.sw ? E.sw.w.rises[E.sw.k] : 0), cp = Math.cos(CAM.pitch), sp2 = Math.sin(CAM.pitch), bx = -Math.sin(CAM.yaw) * cp, bz = -Math.cos(CAM.yaw) * cp;
     // over the shoulder: pull the shoulder in when a wall is right there, swap with V
     var sx0 = Math.cos(CAM.yaw) * CAM.side, sz0 = -Math.sin(CAM.yaw) * CAM.side, sideRoom = 1; for (var sc = 0; sc < D.coll.length; sc++) { var cb = D.coll[sc], qx = E.x + sx0 * 0.62, qz = E.z + sz0 * 0.62; if (qx > cb.x0 - 0.1 && qx < cb.x1 + 0.1 && qz > cb.z0 - 0.1 && qz < cb.z1 + 0.1) { sideRoom = 0.25; break; } }
-    CAM.sideK += (ezCamSide(sideRoom, D, dt) - CAM.sideK) * Math.min(1, dt * (EZ.camSwap ? 3 : 5)); hy -= EZ.camSwim;
+    CAM.sideK += (ezCamSide(sideRoom, D, dt) - CAM.sideK) * Math.min(1, dt * (EZ.camSwap ? 3 : 5)); hy -= EZ.camSwim; if (EZ.afloat) hy = Math.min(hy, H - 0.42); /* pressed up under a ceiling: the boom still has room */
     // how far back: tight in corridors, wider in the big rooms, the atrium and up top; further when running or something big happens
     var cell = D.lab[cellOf(E.x, E.z)], rmA = cell > 0 ? D.rooms[cell - 1][4] * D.rooms[cell - 1][5] : 0, inAtr = E.x > 40 && E.x < 52 && E.z > 2 && E.z < 12 && 'BCD'.indexOf(E.deck) >= 0;
     var ctxK = E.deck === 'A' || inAtr || rmA > 110 ? 1.22 : (cell === -1 ? 0.86 : 1);
-    var shoulder = 0.5 * CAM.sideK, ox = Math.cos(CAM.yaw) * shoulder, oz = -Math.sin(CAM.yaw) * shoulder, dd2 = 0.2, wantD = (depthAt(E.deck, E.x, t, E.z) > 1.5 ? Math.min(CAM.dist, 1.7) : CAM.dist * ctxK) + (E.running && Math.hypot(E.vx, E.vz) > 3 ? 0.35 : 0) + (G.drag || G.lift ? 0.4 : 0) + Math.min(1, G.wideT || 0) * 1.5 * MOTION() + (CAMFRAME ? 0.6 : 0);
+    var shoulder = 0.5 * CAM.sideK, ox = Math.cos(CAM.yaw) * shoulder, oz = -Math.sin(CAM.yaw) * shoulder, dd2 = 0.2, wantD = (EZ.afloat ? Math.min(CAM.dist, SWIM.camDist) : CAM.dist * ctxK) + (E.running && Math.hypot(E.vx, E.vz) > 3 ? 0.35 : 0) + (G.drag || G.lift ? 0.4 : 0) + Math.min(1, G.wideT || 0) * 1.5 * MOTION() + (CAMFRAME ? 0.6 : 0);
     for (; dd2 < wantD; dd2 += 0.08) {
       var px = E.x + bx * dd2 + ox, pz = E.z + bz * dd2 + oz, py = hy + (CAM.under ? Math.min(0, sp2) : sp2) * dd2, hit = false;
       if (py > H - 0.18) { dd2 -= 0.08; break; }
@@ -9778,13 +9789,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // in fast when a wall cuts in, out slowly when it clears: no popping
     if (CAM.dd == null || G.changing || dd2 < CAM.dd) CAM.dd = dd2; else CAM.dd += (dd2 - CAM.dd) * Math.min(1, dt * 2.2); dd2 = CAM.dd;
     var lift = Math.max(0, 1.4 - dd2) * 0.35, sh = G.shake > 0 ? G.shake * 0.08 * MOTION() : 0; G.shake = Math.max(0, G.shake - dt);
-    var swimB = depthAt(E.deck, E.x, t) > 1.5 ? Math.sin(E.phase) * 0.06 * MOTION() : 0, mvH = Math.hypot(E.vx || 0, E.vz || 0), hh = (0.006 + mvH * 0.004 + (1 - G.breath) * 0.01 + (G.lurch || 0) * 0.02) * MOTION(), hx = (Math.sin(t * 1.7) + Math.sin(t * 3.1) * 0.5) * hh, hyy = (Math.sin(t * 2.3 + 1) + Math.sin(t * 4.3) * 0.4) * hh;
+    var swimB = EZ.afloat ? Math.sin(EZ.swimPh * 6.28) * (CAM.under ? 0.03 : 0.012) * MOTION() : 0, mvH = Math.hypot(E.vx || 0, E.vz || 0), hh = (0.006 + mvH * 0.004 + (1 - G.breath) * 0.01 + (G.lurch || 0) * 0.02) * MOTION(), hx = (Math.sin(t * 1.7) + Math.sin(t * 3.1) * 0.5) * hh, hyy = (Math.sin(t * 2.3 + 1) + Math.sin(t * 4.3) * 0.4) * hh;
     // height eases: stairs and the step between decks don't jitter; in water it rides the surface, or goes under
     // under water the boom stays level or below him, so a low flooded ceiling doesn't squash it into his back
-    var camY = D.y + Math.min(H - 0.15, hy + (CAM.under ? Math.min(0, sp2) : sp2) * dd2 + lift), wl = depthAt(E.deck, E.x, t, E.z) * VIS, swimC = wl - (E.sy || 0) > 0.75;
-    CAM.under = swimC && !airPocket();
-    if (swimC && !CAM.under) camY = Math.max(camY, D.y + wl + 0.28); if (CAM.under) camY = Math.min(camY, D.y + wl - 0.25);
-    if (CAM.ys == null || Math.abs(CAM.ys - camY) > 1.6 || G.changing) CAM.ys = camY; else CAM.ys += (camY - CAM.ys) * Math.min(1, dt * 9);
+    var camY = D.y + Math.min(H - 0.15, hy + (CAM.under ? Math.min(0, sp2) : sp2) * dd2 + lift), wl = depthAt(E.deck, E.x, t, E.z) * VIS;
+    camY = ezCamWater(camY, D, wl, E.x + bx * dd2 + ox, E.z + bz * dd2 + oz, t, dt);
+    if (CAM.ys == null || Math.abs(CAM.ys - camY) > 1.6 || G.changing) CAM.ys = camY; else CAM.ys += (camY - CAM.ys) * Math.min(1, dt * (EZ.camX > 0 ? SWIM.camCross : 9));
     camLocal.set(E.x + bx * dd2 + ox + (Math.random() - 0.5) * sh + hx, CAM.ys + (Math.random() - 0.5) * sh + hyy + swimB, E.z + bz * dd2 + oz);
     ship.localToWorld(camLocal); if (!CAM.prev || CAM.prev.distanceTo(camLocal) > 3 || G.changing) { CAM.prev = camLocal.clone(); } else CAM.prev.lerp(camLocal, Math.min(1, dt * 12)); camera.position.copy(CAM.prev);
     lookV.set(E.x + Math.sin(CAM.yaw) * 0.8 + ox * 0.6, D.y + hy - 0.1 - lift * 0.8, E.z + Math.cos(CAM.yaw) * 0.8 + oz * 0.6);
@@ -9883,7 +9893,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var nwk = !who && nearProp(function (q) { return q.wreck && !q.cleared; }); if (nwk) { var hlp = G.followers.some(function (f) { return !f.child && f.id !== 'ila' && dist(f, G.ezra) < 4.5; }); who = 'Fallen beam<span>' + (hlp ? 'Too heavy for one. Someone from your group can take the other end.' : 'Too heavy for one. You need someone with you to lift it.') + '</span>'; ks.push('<span class="k"><b>E</b>Hold to lift' + (hlp ? ' together' : '') + '</span>'); }
     var cdh = wxDoorNear(); if (cdh && !who) { var od = depthAt(cdh.dk, cdh.dr.x, G.t); who = cdh.name + '<span>' + (cdh.locked ? 'Locked.' : cdh.jammed ? 'Jammed in its frame. Voices behind it.' : od > 0.5 ? 'Shut tight. The corridor water is leaning on it. Open it and it all comes in.' : 'The door is shut.') + '</span>'; ks.push(cdh.locked ? (G.axe ? '<span class="k"><b>X</b>Axe</span>' : '<span class="k">Locked</span>') : '<span class="k"><b>E</b>Hold to ' + (cdh.jammed ? 'force' : 'open') + '</span>'); }
     var rrh = rrDoorNear(); if (rrh && !who) { who = rrh.name + ' door<span>' + (rrh.full ? 'The room is full. The pressure is even.' : 'Jammed by the sea outside. It will move when the room is full.') + '</span>'; if (rrh.full) ks.push('<span class="k"><b>E</b>Hold to pull</span>'); }
-    if (!who && !G.brace && G.running && !TUT && braceOK()) { who = 'Brace<span>Water is coming. Hold on to the wall or the rail.</span>'; ks.push('<span class="k"><b>E</b>Hold to brace</span>'); }
+    if (!who && !G.brace && G.running && !TUT && braceOK()) { who = EZ.afloat ? 'Hold on<span>The water is pulling. Grab the wall or the rail.</span>' : 'Brace<span>Water is coming. Hold on to the wall or the rail.</span>'; ks.push('<span class="k"><b>E</b>Hold to ' + (EZ.afloat ? 'hold on' : 'brace') + '</span>'); }
+    ezKeys(ks);
     if (G.vaultNear && !who) { who = 'Wreckage<span>A table, luggage, a fallen beam. Blocking the corridor.</span>'; ks.push('<span class="k"><b>Space</b>Vault over</span>'); } else if (G.vaultNear) ks.push('<span class="k"><b>Space</b>Vault</span>');
     domH('who', who); domH('keys', ks.join('')); touchSync(ks);
     var tag = $('nameTag');
@@ -10334,7 +10345,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     scene.fog.color.copy(FOG_DRY.c).lerp(FOG_WET, k); scene.fog.near = FOG_DRY.n * (1 - k) + 0.5 * k; scene.fog.far = FOG_DRY.f * (1 - k) + 7 * k;
     if (!STORM.flash) scene.background.copy(scene.fog.color);
     BUB.pts.visible = k > 0.2; SHAFTS.g.visible = k > 0.15; if (SHAFTS.g.visible) { SHAFTS.mt.opacity = 0.09 * k * (DECKS[G.ezra.deck].powerOut ? 0.4 : 1); var hp0 = new THREE.Vector3(); G.ezra.m.head.getWorldPosition(hp0); SHAFTS.g.position.set(hp0.x, hp0.y + 1.2, hp0.z); SHAFTS.g.rotation.y += dt * 0.05; SHAFTS.g.children.forEach(function (c, i) { c.scale.x = c.scale.z = 0.8 + 0.3 * Math.sin(G.t * 1.3 + i); }); }
-    if (BUB.pts.visible) { var hp = new THREE.Vector3(); G.ezra.m.head.getWorldPosition(hp); for (var i = 0; i < BUB.n; i++) { var y = BUB.a[i * 3 + 1] + dt * (0.6 + (i % 5) * 0.15); if (y > hp.y + 1.6 || y < hp.y - 0.5 || Math.random() < 0.004) { BUB.a[i * 3] = hp.x + (Math.random() - 0.5) * 0.5; y = hp.y - 0.2 + Math.random() * 0.3; BUB.a[i * 3 + 2] = hp.z + (Math.random() - 0.5) * 0.5; } BUB.a[i * 3 + 1] = y; BUB.a[i * 3] += Math.sin(G.t * 5 + i) * dt * 0.1; } BUB.pts.geometry.attributes.position.needsUpdate = true; }
+    if (BUB.pts.visible) { var hp = new THREE.Vector3(); G.ezra.m.head.getWorldPosition(hp); for (var i = 0; i < BUB.n; i++) { var y = BUB.a[i * 3 + 1] + dt * (0.6 + (i % 5) * 0.15); if (y > ezBubTop(hp.y) || y < hp.y - 0.5 || Math.random() < 0.004) { BUB.a[i * 3] = hp.x + (Math.random() - 0.5) * 0.5; y = ezBubY(hp.y); BUB.a[i * 3 + 2] = hp.z + (Math.random() - 0.5) * 0.5; } BUB.a[i * 3 + 1] = y; BUB.a[i * 3] += Math.sin(G.t * 5 + i) * dt * 0.1; } BUB.pts.geometry.attributes.position.needsUpdate = true; }
     if (G.earT > 0) G.earT -= dt; var ear = G.earT > 0 ? Math.max(0.03, 1 - G.earT / 6.5) : 1;
     if (AC && muffle) muffle.frequency.value = (22000 - 21300 * k) * (G.slowT > 0 ? 0.08 : 1) * (ear < 1 ? Math.pow(ear, 2) : 1) + (ear < 1 ? 250 : 0);
   }
@@ -10352,11 +10363,12 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.vaultNear && performance.now() - EZ.jumpBuf < 300 && G.running && !G.pick) { EZ.jumpBuf = -9; startVault(G.vaultNear); return; }
     if (EZ.vaultEnd) { EZ.vaultEnd = false; EZ.vx = E.vx * 0.55; EZ.vz = 0; buzz(18); } // landing carries a little of the vault's speed
     spd *= (1 - 0.1 * tired) * (hurt ? 0.92 : 1);
-    if (swim) { EZ.swimPh += dt * (0.6 + 0.22 * Math.min(1, Math.hypot(EZ.vx, EZ.vz) / 1.4)) * (il > 0.1 ? 1 : 0.4); spd *= 0.88 + 0.26 * Math.abs(Math.sin(EZ.swimPh * Math.PI * 2)); }
+    if (swim) spd *= ezStroke(E, dt, il);
     var tvx = ix * spd, tvz = iz * spd, sp0 = Math.hypot(EZ.vx, EZ.vz);
     // how fast he can change what he is doing: units/s^2 to speed up, and to stop
     var acc, brk;
-    if (swim) { acc = 3.4; brk = 1.7; }
+    if (swim) { acc = EZ.under ? SWIM.accUnder : SWIM.accSurf; brk = EZ.under ? SWIM.brkUnder : SWIM.brkSurf; }
+    else if (dE > SWIM.chest) { acc = 4.2; brk = 7; }
     else if (dE > 0.9) { acc = 6.5; brk = 10; }
     else if (dE > 0.3) { acc = 9; brk = 13; }
     else if (wet) { acc = 12; brk = 12 - Math.min(5, Math.max(0, list - 8) * 0.45); }
@@ -10402,7 +10414,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       req = { kind: 'pickup', k: G.pick.t / 0.85, px: G.pick.done ? 0 : pdx * Math.cos(yaw) - pdz * Math.sin(yaw), pz: G.pick.done ? 0.42 * sc : pdx * Math.sin(yaw) + pdz * Math.cos(yaw), py: G.pick.done ? gy * sc : 0.22, hy: (G.pick.done ? gy : 0.55) * sc, hz: 0.4 * sc, rateIn: 12 };
     } else if (EZ.throwT > 0) req = { kind: 'throw', k: 1 - EZ.throwT / 0.5, rateIn: 30, rateOut: 6 };
     else if (E.swingT > 0 || E.hang || E.onHold || G.lift) req = null;
-    else if (swimming) req = { kind: 'swim', speed: sp, under: window.__ezUnder != null ? !!window.__ezUnder : !airPocket(), surf: 0.8, floor: (e.sy || 0) - m.root.position.y, tow: !!G.towing, phase: EZ.swimPh, rateIn: 3.5, rateOut: 3 };
+    else if (swimming) req = { kind: 'swim', speed: sp, under: window.__ezUnder != null ? !!window.__ezUnder : EZ.under, surf: SWIM.line - (EZ.under ? 0 : SWIM.ride), floor: (e.sy || 0) - m.root.position.y, tow: !!G.towing, phase: EZ.swimPh, vy: -EZ.sv * 1.3, bank: ezBank(yaw, sp, dt), tight: !EZ.under && EZ.gap < SWIM.gapTight, hold: EZ.holdOn, rise: SWIM.crawlRise, rateIn: 3.5, rateOut: 3 };
     else if (G.drag) {
       var b = propBox(G.drag.p), qx = Math.max(b.x0, Math.min(E.x, b.x1)), qz = Math.max(b.z0, Math.min(E.z, b.z1));
       req = { kind: 'push', dist: Math.hypot(E.x - qx, E.z - qz), h: G.drag.p.kind === 'wardrobe' ? 0.8 : 0.6, vx: lv[0], vz: lv[1] };
@@ -10414,7 +10426,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     else if (E.shoulder) req = { kind: 'carry', mode: 'shoulder', vx: lv[0], vz: lv[1], tired: E.tired };
     else if (E.carrying && E.carrying.child) req = { kind: 'carry', mode: 'child', vx: lv[0], vz: lv[1], tired: E.tired };
     else if (EZ.skidK > 0.3) req = { kind: 'skid', sx: lv[0], sz: lv[1], rateIn: 10, rateOut: 6 };
-    else if (d > 0.25 && !(e.lowK > 0.3) && !G.crouch) req = { kind: 'wade', d: d, surf: d * VIS, vx: lv[0], vz: lv[1], rateIn: 4, rateOut: 4 };
+    else if (d > 0.25 && !(e.lowK > 0.3) && !G.crouch) req = { kind: 'wade', d: d, surf: d * VIS, vx: lv[0] + EZ.pushX * Math.cos(yaw) - EZ.pushZ * Math.sin(yaw), vz: lv[1] + EZ.pushX * Math.sin(yaw) + EZ.pushZ * Math.cos(yaw), rateIn: 4, rateOut: 4 };
     else if (E.sw && Math.abs(EZ.slope) > 0.12 && sp > 0.3 && !(e.act)) req = { kind: 'stairwalk', vx: lv[0], vz: lv[1], slope: EZ.slope, rail: G.brace ? 1 : 0, rateIn: 5, rateOut: 5 };
     if (req && e.act && !swimming && req.kind !== 'vault') req = null; // a stumble or a wall catch plays out first
     var w = NH_ANIM.body(m, req, dt, t);
@@ -10457,6 +10469,195 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var yaw = (c.rel ? m.fig.rotation.y : 0) + (c.yaw || 0); dbgV.set(Math.sin(yaw) * (c.dist || 3), c.h == null ? 0.9 : c.h, Math.cos(yaw) * (c.dist || 3)); m.root.localToWorld(dbgV);
     camera.position.copy(dbgV); camera.up.set(0, 1, 0); if (m.root.parent) { dbgV.set(0, 1, 0).transformDirection(m.root.parent.matrixWorld); camera.up.copy(dbgV); } camera.lookAt(dbgL); camera.up.set(0, 1, 0); if (c.fov && camera.fov !== c.fov) camera.fov = c.fov; camera.near = c.xray ? Math.max(0.05, (c.dist || 3) - c.xray) : 0.05; camera.updateProjectionMatrix(); dbgOn = true;
   }
+
+  // ================= EZRA IN THE WATER (agent/swim): wading, floating, diving, currents, holding on =================
+  // Water has bands. Ankles, knees and waist slow him more and more; from the chest up he is half floating and
+  // pushes through with his arms; when the water is deep enough his feet leave the floor and he swims AT THE SURFACE,
+  // head clear, breathing. He goes under only when he swims down (hold Z / Dive / LT), when something dunks him, or
+  // when the water has reached the ceiling and there is no air left. Under water he has a height of his own (EZ.sub,
+  // how far below floating he is): buoyancy lifts him unless he swims down, the floor and the ceiling stop him.
+  // Moving water moves him: everything reads it through flowAt(). Holding E by a wall or a rail holds on against it.
+  // Every number that shapes the feel is in SWIM.
+  var SWIM = {
+    chest: 1.5,           // depth (the page's units; on screen the water is half of this) where the chest band starts
+    floatOn: 1.8,         // deeper than this his feet leave the floor
+    floatOff: 1.62,       // shallower than this they find it again (the gap stops flicker at the edge)
+    line: 0.8,            // floating: the surface sits this far above his origin (world units)
+    ride: 0.1,            // how high he rides at the surface: shoulders awash, chin clear
+    crawlRise: 0.14,      // and a little higher again when he is stroking: back and arms break the surface
+    lift: 0.14,           // chest deep: how far the water takes his weight before he floats
+    chestDrag: 0.34,      // extra slowing by the top of the chest band, on top of the wading drag
+    headUnder: 0.11, headUp: 0.05, // how far below floating before his face is under; and back out
+    floorGap: 0.76,       // he cannot swim lower than this far under the surface minus the floor
+    gapNoAir: 0.12,       // air gap under a ceiling (world units) below which there is nothing to breathe
+    gapTight: 0.42,       // below this he swims with his face tipped up to the ceiling
+    inhale: 0.28,         // seconds: the breath he takes before he goes under on purpose
+    vDown: 0.8, vUp: 1.05, buoyV: 0.34, vEase: 5, pitchDive: 1.8, // swimming down / kicking up / floating up (units per second)
+    spSurf: 1.2, spUnder: 1.45, spSprint: 1.9, spTow: 0.72, spLoad: 0.8, // swimming speeds and what a load costs
+    accSurf: 3.0, brkSurf: 1.1, accUnder: 4.4, brkUnder: 0.8, // how fast a stroke bites, and how long he glides
+    windSecs: 9, windBack: 15, spentSecs: 2.5, // seconds of hard swimming in his arms, seconds to get them back
+    sprintBreath: 1.9,    // under water, swimming hard burns breath this much faster
+    panic: 0.25,          // breath below this: faster, ragged strokes, streaming bubbles
+    bank: 0.4,            // how far he rolls into a turn, per radian a second of turning
+    flowSurf: 1, flowUnder: 0.55, flowHold: 0.08, // how much of the flow takes him: afloat, under water, holding on
+    holdFlow: 0.6,        // a flow faster than this offers the hold (E by a wall or a rail)
+    sweep: 0.9,           // a flow faster than this is taking him somewhere
+    surgeDuck: 0.3,       // a surge passes over him if he is at least this far under
+    surgeThrow: 3.2,      // otherwise it throws him this fast
+    camDist: 1.15, camHigh: 0.46, camAbove: 0.26, camBelow: 0.22, camCross: 26 // the lens keeps this far from the surface, and crosses it quickly
+  };
+  // THE FLOW FIELD. flowAt(deck, x, z, t) -> [vx, vz]: how fast the water at that spot is moving along the deck, in
+  // world units per second (x along the ship, z across). The flood engine can hand over its own field by setting
+  // FLOW_SRC (same signature; window.__swim.setFlow does it from outside). Until then this is built from what the
+  // game already has: the depth-gradient current, local flows (burst pipes, opened doors), and the run of a surge.
+  var FLOW_SRC = null;
+  function flowAt(dk, x, z, t) {
+    var c;
+    if (FLOW_SRC) { c = FLOW_SRC(dk, x, z, t) || [0, 0]; c = [c[0] || 0, c[1] || 0]; }
+    else {
+      c = curVec(dk, x, z, t);
+      for (var i = 0; i < SURGE.length; i++) { var S2 = SURGE[i]; if (S2.dk !== dk || (S2.band && (z < S2.band[0] || z > S2.band[1]))) continue; var b = (S2.x - x) * S2.dir; if (b > -5 && b < 0.6) c[0] += S2.dir * (b > 0 ? 1 - b / 0.6 : 1 + b / 5) * 2.2 * S2.g.scale.y; }
+    }
+    if (EZ.testFlow) { c[0] += EZ.testFlow[0]; c[1] += EZ.testFlow[1]; }
+    return c;
+  }
+  function ezSm(k) { k = k < 0 ? 0 : k > 1 ? 1 : k; return k * k * (3 - 2 * k); }
+  function ezLoad(E) { return !!(G.towing || E.shoulder || E.carrying); }
+  function ezSwimInit() { EZ.afloat = EZ.under = EZ.forced = EZ.sprint = EZ.holdOn = EZ.diveArm = false; EZ.sub = EZ.sv = EZ.maxSub = EZ.inh = EZ.tumble = EZ.exh = EZ.spent = EZ.bank = EZ.flowM = EZ.camX = EZ.outT = EZ.tipT = EZ.lack = 0; EZ.wind = 1; EZ.gap = 9; EZ.exhT = 1.5; EZ.lastDE = null; EZ.ry = null; EZ.yaw0 = null; EZ.surfW = 1e9; EZ.testFlow = null; EZ.strokeI = 0; EZ.band = 'dry'; EZ.duckSaid = EZ.sweptSaid = EZ.floatSaid = 0; EZ.pushX = EZ.pushZ = 0; }
+  ezSwimInit(); var ezReset0 = ezReset; ezReset = function () { ezReset0(); ezSwimInit(); };
+  function ezBand(dE) { return EZ.afloat ? (EZ.under ? 'under' : 'afloat') : dE > SWIM.chest ? 'chest' : dE > 0.9 ? 'waist' : dE > 0.3 ? 'knee' : dE > 0.05 ? 'ankle' : 'dry'; }
+  // once a frame, from update(): is he afloat, how far under, is there air. Returns true while his feet are off the floor.
+  function ezWater(E, dE, dt, il, up) {
+    var D = DECKS[E.deck], sy = E.sy || 0, rel = dE * VIS, Hc = (D.open ? 99 : D.H) - sy, was = EZ.afloat, wasU = EZ.under;
+    var jump = EZ.lastDE != null ? dE - EZ.lastDE : 0; EZ.lastDE = dE; EZ.gap = Hc - rel; EZ.pushX = EZ.pushZ = 0;
+    if (EZ.tumble > 0) EZ.tumble -= dt; if (EZ.exh > 0) EZ.exh -= dt; if (EZ.spent > 0) EZ.spent -= dt; if (EZ.outT > 0) EZ.outT -= dt; if (EZ.camX > 0) EZ.camX -= dt;
+    EZ.maxSub = Math.max(0, Math.min(1.1, Math.min(rel, Hc - 0.1) - SWIM.floorGap));
+    if (!was && dE > SWIM.floatOn) {
+      // the moment his feet leave the floor: eased in if he waded there, a plunge if he dropped or was thrown in
+      EZ.afloat = true; G.crouch = false; var sp = Math.hypot(EZ.vx, EZ.vz);
+      if (jump > 0.7 && !E.sw) { EZ.sub = Math.min(EZ.maxSub, 0.45); EZ.sv = 0.9; EZ.exh = 0.9; splash(E.deck, E.x, E.z, 26, 1.5); G.shake = Math.max(G.shake, 0.6); buzz([40, 30, 60]); thump(); }
+      else if (sp > 1.6) { EZ.sub = Math.min(EZ.maxSub, 0.2); EZ.sv = 0.5; EZ.exh = 0.5; splash(E.deck, E.x, E.z, 16, 1.1); buzz(20); }
+      else { EZ.sub = 0; EZ.sv = 0.22; splash(E.deck, E.x, E.z, 6, 0.5); }
+      if (!EZ.floatSaid && !TUT) { EZ.floatSaid = 1; think('Can\'t touch the floor. Swim. Head up, and swim.', false); }
+    } else if (was && dE < SWIM.floatOff) {
+      // his feet find the floor, a stair or a ledge: he hauls himself up out of it, streaming
+      EZ.afloat = false; EZ.sub = EZ.sv = 0; EZ.outT = 0.6; EZ.vx *= 0.7; EZ.vz *= 0.7; splash(E.deck, E.x, E.z, E.sw ? 12 : 6, E.sw ? 0.8 : 0.5); step(true, 0.9); buzz(12);
+    }
+    EZ.holdOn = EZ.afloat && !!G.brace;
+    if (!EZ.afloat) {
+      EZ.forced = EZ.sprint = EZ.diveArm = false; EZ.under = false; EZ.wind = Math.min(1, EZ.wind + dt / SWIM.windBack * 1.6);
+      if (wasU) ezSurface(E); EZ.band = ezBand(dE); return false;
+    }
+    EZ.tipT += dt;
+    // air: none once the water is at the ceiling, unless this is a pocket
+    var forced = EZ.gap < SWIM.gapNoAir && !airPocket(), load = ezLoad(E); EZ.forced = forced;
+    var down = !!(keys.z || keys.dive) && !load && !G.brace && EZ.maxSub > SWIM.headUnder + 0.02, upK = !!keys[' '];
+    if (down && !EZ.under && !EZ.diveArm) { EZ.diveArm = true; EZ.inh = SWIM.inhale; gasp(); G.breath = Math.min(1, G.breath + 0.06); } // the breath before he goes under
+    if (!down && !EZ.under) EZ.diveArm = false;
+    if (EZ.inh > 0) { EZ.inh -= dt; if (EZ.inh > 0) down = false; }
+    // swimming down, kicking up, steering with where he looks, or just floating up
+    var want;
+    if (EZ.tumble > 0) want = -SWIM.buoyV * 0.4;
+    else if (down) want = SWIM.vDown;
+    else if (upK) want = -SWIM.vUp;
+    else want = (EZ.under && il > 0.2 && up > 0.2 && !load ? Math.max(-0.7, Math.min(0.7, (CAM.pitch - 0.2) * SWIM.pitchDive)) * il : 0) - SWIM.buoyV;
+    EZ.sv += (want - EZ.sv) * Math.min(1, dt * SWIM.vEase); EZ.sub += EZ.sv * dt;
+    if (EZ.sub <= 0) { if (forced && EZ.sv < -0.45) { buzz(10); G.shake = Math.max(G.shake, 0.12); } EZ.sub = 0; if (EZ.sv < 0) EZ.sv = 0; } // the surface, or the ceiling: he slides along under it
+    if (EZ.sub >= EZ.maxSub) { EZ.sub = EZ.maxSub; if (EZ.sv > 0) EZ.sv = 0; }
+    EZ.under = forced || EZ.sub > (EZ.under ? SWIM.headUp : SWIM.headUnder);
+    if (EZ.under && !wasU) { EZ.lack = 0; EZ.exh = Math.max(EZ.exh, 0.45); EZ.exhT = 2.2; if (!forced) splash(E.deck, E.x, E.z, 4, 0.4); }
+    if (EZ.under) { EZ.lack = Math.max(EZ.lack, 1 - G.breath); EZ.exhT -= dt * (EZ.sprint ? 2.2 : 1) * (G.breath < SWIM.panic ? 3 : 1); if (EZ.exhT <= 0) { EZ.exhT = 2.4; EZ.exh = 0.55; } }
+    else if (wasU) ezSurface(E);
+    // swimming hard: it is in his arms, and it runs out
+    var hard = !!(keys.shift || G.stickRun) && il > 0.3 && !load && !G.brace && !(EZ.tumble > 0);
+    EZ.sprint = hard && EZ.wind > 0 && !(EZ.spent > 0);
+    if (EZ.sprint) { EZ.wind -= dt / SWIM.windSecs; if (EZ.wind <= 0) { EZ.wind = 0; EZ.spent = SWIM.spentSecs; EZ.sprint = false; think(['Arms are lead. Ease off.', 'Can\'t keep that up.'][Math.floor(Math.random() * 2)], false); } }
+    else EZ.wind = Math.min(1, EZ.wind + dt / SWIM.windBack * (il < 0.1 ? 1.6 : 1));
+    EZ.band = ezBand(dE);
+    return true;
+  }
+  function ezSurface(E) { splash(E.deck, E.x, E.z, 10, 0.8); buzz(15); if (EZ.lack > 0.22) gasp(); EZ.lack = 0; EZ.exh = 0; }
+  function ezSwimSpd(E) {
+    var s = EZ.sprint ? SWIM.spSprint : EZ.under ? SWIM.spUnder : SWIM.spSurf;
+    if (G.towing) s *= SWIM.spTow; else if (E.shoulder || E.carrying) s *= SWIM.spLoad;
+    if (EZ.tumble > 0) s *= 0.3; if (EZ.spent > 0) s *= 0.8; if (!EZ.under && EZ.gap < SWIM.gapTight) s *= 0.8;
+    if (EZ.under && G.breath < SWIM.panic) s *= 1.1;
+    return s * (0.6 + 0.4 * Math.min(1, G.warm * 2));
+  }
+  // chest deep the water takes his weight and his stride with it
+  function ezWadeK(dE) { return (1 - SWIM.chestDrag * ezSm((dE - 1.3) / 0.5)) * (EZ.outT > 0 ? 0.7 : 1); }
+  // the stroke: its rhythm, and how hard it is pulling right now (the animation runs on the same phase)
+  function ezStroke(E, dt, il) {
+    var sp = Math.hypot(EZ.vx, EZ.vz), panic = EZ.under && G.breath < SWIM.panic;
+    EZ.swimPh += dt * (0.6 + 0.22 * Math.min(1, sp / 1.4)) * (il > 0.1 ? 1 : 0.4) * (EZ.sprint ? 1.4 : 1) * (panic ? 1.45 : 1);
+    if (EZ.under) { var p = EZ.swimPh * 0.8; p -= Math.floor(p); return p < 0.46 ? 0.75 + 0.55 * Math.sin(Math.PI * p / 0.46) : p < 0.66 ? 1.45 : 0.55; } // pull, kick, glide
+    var si = Math.floor(EZ.swimPh * 2);
+    if (si !== EZ.strokeI) { EZ.strokeI = si; if (il > 0.2 && sp > 0.4) { var a = Math.atan2(EZ.vx, EZ.vz), sd = si % 2 ? 0.22 : -0.22; splash(E.deck, E.x + Math.sin(a) * 0.45 + Math.cos(a) * sd, E.z + Math.cos(a) * 0.45 - Math.sin(a) * sd, EZ.sprint ? 5 : 2, EZ.sprint ? 0.55 : 0.3); step(true, EZ.sprint ? 0.55 : 0.3); } }
+    return 0.86 + 0.3 * Math.abs(Math.sin(EZ.swimPh * Math.PI * 2));
+  }
+  // how much of the flow takes him (called from waterPush with the flow at his feet)
+  function ezFlowK(E, c) {
+    if (EZ.afloat && G.lurch > 0) c[1] += G.lurch * 0.9;
+    EZ.flowM = Math.hypot(c[0], c[1]);
+    if (EZ.afloat && EZ.flowM > SWIM.sweep && !G.brace && !EZ.sweptSaid) { EZ.sweptSaid = 1; think('It\'s carrying me. Grab something. Anything.', true); }
+    var k = G.brace ? (EZ.afloat ? SWIM.flowHold : 0.12) : EZ.afloat ? (EZ.under ? SWIM.flowUnder : SWIM.flowSurf) : 1;
+    EZ.pushX = c[0] * k; EZ.pushZ = c[1] * k; // what the water is doing to him this frame: his legs have to know, or his feet skate
+    return k;
+  }
+  function ezHoldWanted(E) { return EZ.afloat && EZ.flowM > SWIM.holdFlow; }
+  function ezSurgeHit(E, S2, k) {
+    if (EZ.sub > SWIM.surgeDuck) { E.x += S2.dir * 0.25; collide(E); G.shake = Math.max(G.shake, 0.5 * k); if (!EZ.duckSaid) { EZ.duckSaid = 1; think('Under it. It went right over me.', true); } return; }
+    EZ.vx += S2.dir * SWIM.surgeThrow * k; EZ.sv = 1.1; EZ.sub = Math.min(EZ.maxSub, Math.max(EZ.sub, 0.14)); EZ.tumble = 0.3 + 1.1 * k; EZ.exh = 0.9;
+    G.breath = Math.max(0.1, G.breath - 0.1 * k); G.shake = Math.max(G.shake, 1.2 * k); buzz([60, 30, 90]); splash(E.deck, E.x, E.z, 22, 1.4);
+    think(['It rolled me. Which way is up?', 'Thrown. Just ride it. Ride it.'][Math.floor(Math.random() * 2)], true);
+  }
+  // where his body rides: on his feet (lifted a little once the water takes his weight), or hung from the surface
+  var ezV = new THREE.Vector3();
+  function ezRootY(E, d, sy, swimming, dt) {
+    var D = DECKS[E.deck], rel = d * VIS, top = Math.min(rel, (D.open ? 99 : D.H) - sy - 0.1), y;
+    if (swimming) y = sy + top - SWIM.line - EZ.sub - (ezLoad(E) ? 0.04 : 0) + (EZ.under ? 0 : Math.sin(G.t * 2.3) * 0.012);
+    else y = (E.hop || 0) + sy + Math.max(0, Math.min(SWIM.lift, rel - SWIM.line));
+    if (EZ.ry == null || Math.abs(y - EZ.ry) > 0.5 || G.changing || G.vault) EZ.ry = y; else EZ.ry += (y - EZ.ry) * Math.min(1, dt * 14);
+    ezV.set(E.x, sy + top, E.z); D.group.localToWorld(ezV); EZ.surfW = rel > 0.05 ? ezV.y : 1e9;
+    return EZ.ry;
+  }
+  function ezBank(yaw, sp, dt) {
+    var dy = EZ.yaw0 == null ? 0 : Math.atan2(Math.sin(yaw - EZ.yaw0), Math.cos(yaw - EZ.yaw0)); EZ.yaw0 = yaw;
+    EZ.bank += (Math.max(-0.5, Math.min(0.5, (dt > 0 ? dy / dt : 0) * SWIM.bank)) * Math.min(1, sp / 0.8) - EZ.bank) * Math.min(1, dt * 4); return EZ.bank;
+  }
+  // the lens and the surface: above it while he is at the surface, under it with him, and across it quickly so the
+  // waterline never sits through the picture. With no room between the water and the ceiling it goes under.
+  function ezCamWater(camY, D, wl, cx, cz, t, dt) {
+    var E = G.ezra, Hd = D.open ? 99 : D.H, wc = depthAt(E.deck, cx, t, cz) * VIS, hi = Math.min(Math.max(wl, wc), Hd), lo = Math.min(wl, wc, Hd), was = !!CAM.under;
+    CAM.under = EZ.afloat && lo > 0.5 && (EZ.under || Hd - 0.15 - hi - SWIM.camAbove < 0.02);
+    if (CAM.under) camY = Math.max(D.y + 0.2, Math.min(camY, D.y + lo - SWIM.camBelow - EZ.sub * 0.5));
+    else if (hi > 0.25) camY = Math.max(EZ.afloat ? Math.min(camY, D.y + hi + SWIM.camHigh) : camY, D.y + hi + SWIM.camAbove);
+    if (CAM.under !== was) EZ.camX = 0.3;
+    EZ.camSurf = D.y + (CAM.under ? lo : hi);
+    return camY;
+  }
+  // the underwater look follows the lens; the breath follows his head
+  function ezSubm() { var E = G.ezra; if (G.climb || G.cine) return EZ.afloat && EZ.under && depthAt(E.deck, E.x, G.t, E.z) - (E.sy || 0) / VIS > SWIM.floatOn; return EZ.under || (EZ.afloat && !!CAM.under); }
+  function ezUnderLook() { var o = 0.5 + (1 - G.breath) * 0.35; if (!EZ.under) return o * 0.55; if (G.breath < SWIM.panic) o += 0.1 * Math.sin(performance.now() * 0.012) * MOTION(); return Math.min(1, o); }
+  function ezBubTop(hy) { return Math.min(hy + 1.6, EZ.surfW - 0.03); }
+  function ezBubY(hy) { return EZ.under && EZ.exh > 0 && Math.random() < 0.14 ? hy - 0.12 + Math.random() * 0.2 : -999; }
+  function ezSwimWord() { return EZ.holdOn ? 'Holding on' : EZ.under ? (G.breath < SWIM.panic ? 'No air' : 'Under water') : EZ.spent > 0 ? 'Spent' : EZ.sprint ? 'Swimming hard' : 'Swimming'; }
+  // what the water lets him do right now, for the key hints (and the phone's Duck button becomes Dive)
+  function ezKeys(ks) {
+    var zb = EZ.zBtn || (EZ.zBtn = document.querySelector('#tbar button[data-k="z"]')), lbl = EZ.afloat ? 'Dive' : 'Duck'; if (zb && zb.textContent !== lbl) { zb.textContent = lbl; zb.setAttribute('aria-label', EZ.afloat ? 'Dive' : 'Crouch'); }
+    if (!EZ.afloat || !G.running) return; var load = ezLoad(G.ezra);
+    if (EZ.under) ks.push('<span class="k"><b>Space</b>Up for air</span>');
+    else if (EZ.tipT < 30 && !load && EZ.maxSub > SWIM.headUnder + 0.02) ks.push('<span class="k"><b>Z</b>Hold to dive</span>');
+    if (EZ.tipT < 30 && !load && !EZ.sprint && !(EZ.spent > 0)) ks.push('<span class="k"><b>⇧</b>Swim hard</span>');
+  }
+  window.__swim = {
+    wells: function () { return STAIRWELLS.map(function (w) { return { id: w.id, decks: w.decks, x0: w.x0, x1: w.x1, z0: w.z0, z1: w.z1, xn: w.xn, zc: w.zc, dir: w.dir, run: w.run }; }); },
+    SWIM: SWIM, flowAt: flowAt, setFlow: function (f) { FLOW_SRC = f || null; }, testFlow: function (v) { EZ.testFlow = v || null; },
+    state: function () { var E = G.ezra, D = DECKS[E.deck], dE = depthAt(E.deck, E.x, G.t, E.z) - (E.sy || 0) / VIS;
+      return { band: EZ.band, depth: dE, air: EZ.afloat && airPocket(), canHold: EZ.afloat && braceOK(), afloat: EZ.afloat, under: EZ.under, forced: EZ.forced, sub: EZ.sub, sv: EZ.sv, maxSub: EZ.maxSub, gap: EZ.gap, wind: EZ.wind, sprint: EZ.sprint, spent: EZ.spent > 0, holdOn: EZ.holdOn, tumble: EZ.tumble > 0,
+        speed: Math.hypot(E.vx, E.vz), flow: EZ.flowM, rootY: E.m.root.position.y, feet: E.m.root.position.y - (E.sy || 0), surf: dE * VIS + (E.sy || 0), breath: G.breath, camUnder: !!CAM.under, camY: CAM.ys, camSurf: EZ.camSurf, x: E.x, z: E.z }; }
+  };
+  // ================= end EZRA IN THE WATER =================
 
   // ================= THE LOOK II (agent/look): lighting, water, fire, smoke, atmosphere =================
   // Everything here only draws; it changes no rules. One tick (lookTick, called from frame) drives:
@@ -11362,8 +11563,8 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (G.running || !G.over) hud(dt); PF('hud');
     if (G.running && TUT) drillTick(dt);
     if (G.running) { barkTick(dt); if (!TUT) thinkTick(dt); noorTick(dt); pleaTick(dt); pleaHud(); rippleTick(dt); foamTick(dt); } PF('speech');
-    var subm = G.running && !G.cap && depthAt(G.ezra.deck, G.ezra.x, G.t, G.ezra.z) - (G.ezra.sy || 0) / VIS > 1.5 && !airPocket();
-    $('under').style.opacity = subm ? (0.55 + (1 - G.breath) * 0.35) : 0;
+    var subm = G.running && !G.cap && ezSubm();
+    $('under').style.opacity = subm ? ezUnderLook() : 0;
     PF('misc'); underTick(subm, dt); lookTick(subm, dt); PF('look');
     var desat = Math.max(0, Math.min(1, Math.max(0.6 - G.breath, 0) * 1.6 + Math.max(0, 0.4 - (G.warm == null ? 1 : G.warm)) * 1.2));
     var fk = (desat * 20 | 0); if (fk !== G.fk) { G.fk = fk; canvas.style.filter = G.bk && NH_GFX.tier >= 2 ? 'blur(' + (G.bk / 4).toFixed(2) + 'px)' : ''; } G.desat = desat;
