@@ -3773,7 +3773,7 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     if (!low) { sPing(near, t + 0.35 + R() * 0.5, 600 + R() * 500); sKnock(near, t + 0.6 + R() * 0.8, 0.35 * near); }
   };
   // ---- key moments for the score
-  A.moment = function (what) {
+  A.moment = function (what, arg) {
     if (!A.on || !SC || quiet) return; var now = AC.currentTime, t = now + 0.05;
     if (what === 'family') {
       // found them: the dread drops out and one warm chord opens, then quiet
@@ -3788,7 +3788,41 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
       var sg = gain(0, score), so = osc('sine', 72, sg, t); so.frequency.setValueAtTime(72, t); so.frequency.exponentialRampToValueAtTime(23, t + 10); sg.gain.setValueAtTime(0.0001, t); sg.gain.linearRampToValueAtTime(0.5, t + 1.5); sg.gain.setValueAtTime(0.5, t + 8); sg.gain.exponentialRampToValueAtTime(0.0001, t + 12); so.stop(t + 12.2); done(so);
       var lp = filt('lowpass', 1100, 1, score); lp.frequency.setValueAtTime(1100, t); lp.frequency.exponentialRampToValueAtTime(140, t + 10);
       [0, 1, 6, 12].forEach(function (s) { var f = 116.5 * Math.pow(2, s / 12), g = gain(0, lp), o = osc('sawtooth', f, g, t); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.5, t + 10); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.055, t + 2.5); g.gain.setValueAtTime(0.055, t + 7); g.gain.exponentialRampToValueAtTime(0.0001, t + 11.5); o.stop(t + 11.7); });
-    } else if (what === 'hush') { SC.duckT = now + 6; }
+    } else if (what === 'hush') { SC.duckT = now + 6;
+    // ---- the night's small sounds (THE NIGHT III): all one-shots, all quiet, none allocated until asked for
+    } else if (what === 'phone') {
+      // a telephone ringing in an empty room: two bells under a clapper, four rings, heard through a wall
+      if (!voice(true)) return; var pp = panner(world), pg = gain(0, pp), pf = filt('bandpass', 1900, 1.4, pg), am = gain(0.5, pf), lfo = osc('square', 21, null, t), lg = gain(0.5, null); lfo.connect(lg); lg.connect(am.gain);
+      var b1 = osc('square', 1040, am, t), b2 = osc('square', 1318, am, t); setPan(pp, arg || 0);
+      for (var r = 0; r < 4; r++) { var r0 = t + 0.3 + r * 3.1; pg.gain.setValueAtTime(0.0001, r0); pg.gain.linearRampToValueAtTime(0.05, r0 + 0.03); pg.gain.setValueAtTime(0.05, r0 + 1.25); pg.gain.linearRampToValueAtTime(0.0001, r0 + 1.6); }
+      [b1, b2, lfo].forEach(function (o) { o.stop(t + 13); }); done(b1);
+    } else if (what === 'band') {
+      // the band, heard from decks away: a slow phrase, all the top taken off it
+      if (!voice(true)) return; SC.duckT = now + 9; var bf = filt('lowpass', 640, 0.6, world), lastB = null;
+      [69, 66, 62, 64, 66, 62, 57, 62].forEach(function (m, i) { var f = 440 * Math.pow(2, (m - 69) / 12), ti = t + 0.4 + i * 1.05, g = gain(0, bf), o = osc('triangle', f, g, ti), o2 = osc('sine', f / 2, gain(0.6, g), ti); o.detune.value = R() * 10 - 5;
+        g.gain.setValueAtTime(0.0001, ti); g.gain.linearRampToValueAtTime(0.045, ti + 0.25); g.gain.setValueAtTime(0.045, ti + 0.8); g.gain.exponentialRampToValueAtTime(0.0001, ti + 1.7); o.stop(ti + 1.8); o2.stop(ti + 1.8); lastB = o; });
+      done(lastB);
+    } else if (what === 'engstop') {
+      // the engines run down and stop, and the score stays out of the silence
+      if (!voice(true)) return; SC.duckT = now + 10; var eg = gain(0, world), el = filt('lowpass', 220, 1, eg), eo = osc('sawtooth', 46, el, t), eo2 = osc('sawtooth', 69, el, t);
+      eo.frequency.setValueAtTime(46, t); eo.frequency.exponentialRampToValueAtTime(14, t + 4); eo2.frequency.setValueAtTime(69, t); eo2.frequency.exponentialRampToValueAtTime(21, t + 4);
+      eg.gain.setValueAtTime(0.0001, t); eg.gain.linearRampToValueAtTime(0.16, t + 0.3); eg.gain.exponentialRampToValueAtTime(0.0001, t + 4.2); eo.stop(t + 4.4); eo2.stop(t + 4.4); done(eo); sKnock(0.6, t + 4.3, 0.3);
+    } else if (what === 'rocket') {
+      // a distress rocket: the rush going up, the crack, the sizzle coming down. arg: how near (1 on the boat deck)
+      if (!voice(true)) return; var nr = arg == null ? 1 : arg, wg = gain(0, world), wf = filt('bandpass', 600, 1.2, wg); once(B.white, 1, wf, t, 1.3);
+      wf.frequency.setValueAtTime(500, t); wf.frequency.exponentialRampToValueAtTime(2800, t + 1.1); wg.gain.setValueAtTime(0.0001, t); wg.gain.linearRampToValueAtTime(0.12 * nr, t + 0.5); wg.gain.linearRampToValueAtTime(0.0001, t + 1.2);
+      var kg = gain(0, world), kh = filt('highpass', 900, 0.5, kg); once(B.white, 1.3, kh, t + 1.15, 0.4); hit(kg.gain, t + 1.15, 0.5 * nr, 0.003, 0.22);
+      var tg = gain(0, world), to = osc('sine', 120, tg, t + 1.15); to.frequency.setValueAtTime(120, t + 1.15); to.frequency.exponentialRampToValueAtTime(45, t + 1.5); hit(tg.gain, t + 1.15, 0.35 * nr + 0.1, 0.004, 0.5); to.stop(t + 1.9);
+      var zg = gain(0, world), zf = filt('bandpass', 5200, 2, zg), zs = once(B.crack, 1.6, zf, t + 1.3, 4.2); zg.gain.setValueAtTime(0.0001, t + 1.3); zg.gain.linearRampToValueAtTime(0.07 * nr, t + 1.6); zg.gain.exponentialRampToValueAtTime(0.0001, t + 5.4); done(zs);
+    } else if (what === 'steam') {
+      // a steam line letting go: a hard hiss that sags but does not stop for a long while
+      if (!voice(true)) return; var sg2 = gain(0, world), sf = filt('highpass', 2600, 0.7, sg2), ss = once(B.white, 1.2, sf, t, 9.2);
+      sg2.gain.setValueAtTime(0.0001, t); sg2.gain.linearRampToValueAtTime(0.3, t + 0.04); sg2.gain.exponentialRampToValueAtTime(0.09, t + 1.8); sg2.gain.setValueAtTime(0.09, t + 6); sg2.gain.linearRampToValueAtTime(0.0001, t + 9); done(ss); sPing(0.9, t + 0.02, 420);
+    } else if (what === 'settle') {
+      // she groans along her whole length and settles: a slow swell from under the floor
+      if (!voice(true)) return; var ug = gain(0, world), uo = osc('sine', 41, ug, t), uo2 = osc('triangle', 61.5, gain(0.35, ug), t); uo.frequency.setValueAtTime(41, t); uo.frequency.linearRampToValueAtTime(33, t + 4.5);
+      ug.gain.setValueAtTime(0.0001, t); ug.gain.linearRampToValueAtTime(0.2, t + 1.6); ug.gain.exponentialRampToValueAtTime(0.0001, t + 5); uo.stop(t + 5.2); uo2.stop(t + 5.2); done(uo); sKnock(0.5, t + 0.9, 0.22); sKnock(0.5, t + 2.7, 0.16);
+    } else if (what === 'thud') { sKnock(0.5, t, 0.28); }
   };
 
   // ---------------------------------------------------------------- the control step (about 10 times a second)
