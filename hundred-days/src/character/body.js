@@ -155,17 +155,17 @@ function buildHand(add, M, sd, sx, P, MET, FR, dna) {
     const segs = [[`f${i}a_${sd}`, L * 0.42, 1, 0.9], [`f${i}b_${sd}`, L * 0.32, 0.9, 0.8], [`f${i}c_${sd}`, L * 0.27, 0.8, 0.62]];
     segs.forEach(([b, len, k0, k1], k) => {
       add('hand_' + sd, () => bone(len, r * k0, r * k1, k === 2), b, mat, skin);
-      if (k && !far) add('hand_' + sd, () => sphere(r * k0 * (gl ? 1 : 1.06), 10, 6), b, joint, jc);
+      if (k && !far) add('hand_' + sd, () => sphere(r * k0 * (gl ? 1 : 1.06), 8, 4), b, joint, jc);
     });
-    if (!far && !gl) add('hand_' + sd, () => xf(sphere(1, 7, 5), [sx * r * 0.42, -L * 0.165, 0], [0, 0, 0], [r * 0.3, L * 0.075, r * 0.44]), `f${i}c_${sd}`, mat, nail);
+    if (!far && !gl) add('hand_' + sd, () => xf(sphere(1, 6, 4), [sx * r * 0.42, -L * 0.165, 0], [0, 0, 0], [r * 0.3, L * 0.075, r * 0.44]), `f${i}c_${sd}`, mat, nail);
   }
   const tr = W * 0.152;
-  add('hand_' + sd, () => xf(sphere(1, 10, 8), [-sx * 0.1 * W, -M.palm * 0.46, 0.3 * W], [-14, 0, 0], [0.2 * W, M.palm * 0.42, 0.25 * W]), hd, mat, skin); // the ball of the thumb
+  add('hand_' + sd, () => xf(sphere(1, 9, 6), [-sx * 0.1 * W, -M.palm * 0.46, 0.3 * W], [-14, 0, 0], [0.2 * W, M.palm * 0.42, 0.25 * W]), hd, mat, skin); // the ball of the thumb
   add('hand_' + sd, () => sphere(tr * 0.98, 8, 5), 't0_' + sd, joint, jc);
   add('hand_' + sd, () => xf(bone(M.finger * 0.44, tr * 1.08, tr * 0.92, false), [0, 0, 0], [-8, 0, 0]), 't0_' + sd, mat, skin);
   add('hand_' + sd, () => bone(M.finger * 0.32, tr * 0.92, tr * 0.84, false), 't1_' + sd, mat, skin);
   add('hand_' + sd, () => bone(M.finger * 0.3, tr * 0.84, tr * 0.66, true), 't2_' + sd, mat, skin);
-  if (!far) for (const [b, k] of [['t1_', 0.93], ['t2_', 0.85]]) add('hand_' + sd, () => sphere(tr * k * (gl ? 0.97 : 1.05), 10, 6), b + sd, joint, jc);
+  if (!far) for (const [b, k] of [['t1_', 0.93], ['t2_', 0.85]]) add('hand_' + sd, () => sphere(tr * k * (gl ? 0.97 : 1.05), 8, 4), b + sd, joint, jc);
 }
 
 /**

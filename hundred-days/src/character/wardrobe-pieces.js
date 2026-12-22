@@ -244,7 +244,7 @@ export const PIECES = {
     const tunic = cut === 'tunic', soft = cut === 'cardigan';
     const len = { cropped: -0.004, hip: 0.075, cardigan: 0.13, frock: 0.27, tailcoat: 0.31, coat: 0.33, courier: 0.27, tunic: 0.12 }[cut] ?? 0.1;
     const loose = { cropped: 0.2, hip: 0.22, cardigan: 0.45, coat: 0.12, courier: 0.05, tunic: 0.1 }[cut] ?? 0.05, nip = ctx.has('sash') ? -0.0035 : { coat: 0.0035, frock: 0.004, tailcoat: 0.004, courier: 0.003, tunic: 0.003, hip: 0.002 }[cut] ?? 0; // tailored in at the waist
-    const over = O.form.wear(0.0065 * H, { shoulder: 0.007 * H, neck: 0.009 * H, loose, pad: soft ? 0 : 0.0075 * H, at: nip ? [[Y.waist, -nip * H, -nip * 0.3 * H, -nip * H, 0.026]] : [] });
+    const over = O.form.wear((ctx.has('sash')?.style === 'baldric' && cut !== 'tunic' ? 0.0115 : 0.0065) * H, { shoulder: 0.007 * H, neck: 0.009 * H, loose, pad: soft ? 0 : 0.0075 * H, at: nip ? [[Y.waist, -nip * H, -nip * 0.3 * H, -nip * H, 0.026]] : [] });
     const flare = { frock: 0.072, coat: 0.074, courier: 0.078, tailcoat: 0.05, cardigan: 0.02, tunic: 0.03, hip: 0.018 }[cut] ?? 0;
     const F = len > 0.05 ? skirtRows(O, over, len, flare, { back: cut === 'courier' || cut === 'coat' ? 0.02 : 0.008 }) : over;
     const y0 = Y.hips + 0.004 * H - len * H;
@@ -318,7 +318,7 @@ export const PIECES = {
     const H = O.H, M = O.M, Y = M.Y, U = M.upperArm, Fa = M.foreArm, far = FAR();
     const f = cloth(it, 'wool'), t = plain(it, 'silk'), len = 0.45, isOpen = it.cut === 'open';
     const over = O.form.wear(0.008 * H, { shoulder: 0.008 * H, neck: 0.009 * H, loose: 0.55 });
-    const F = skirtRows(O, over, len, 0.05, { back: 0.02 }), y0 = Y.hips + 0.004 * H - len * H, hHem = F.hOf(y0);
+    const F = skirtRows(O, over, len, ctx.has('skirt') ? 0.082 : 0.06, { back: 0.02 }), y0 = Y.hips + 0.004 * H - len * H, hHem = F.hOf(y0);
     const open = isOpen ? (h) => { const e = 0.2 + 0.5 * sstep(-0.6, 1, h) + 0.12 * sstep(-1.5, hHem, h); return [e, e]; } : (h) => { const e = 0.6 * Math.pow(sstep(-0.15, 1, h), 1.2); return [e - 0.05, e]; };
     const folds = hang(O, 10, 0.007, Y.chest, y0, 0, 0.8);
     const yoke = 0.52; // pleats released from the yoke at the back
@@ -339,8 +339,8 @@ export const PIECES = {
 
   apron(O, it, ctx) {
     const H = O.H, M = O.M, Y = M.Y, f = cloth(it, 'suede'), t = plain(it, 'leather'), far = FAR(), C = O.C;
-    const base = O.form.wear(0.0045 * H, { loose: 0.25 }), len = it.length === 'calf' ? 0.32 : 0.235;
-    const F = ctx.has('skirt') ? O.form.wear(0.0045 * H, { at: [[Y.hip - 0.2 * H, 0.014 * H, 0.014 * H, 0, 0.12], [Y.hips, 0.005 * H, 0.006 * H, 0, 0.05]] }) : skirtRows(O, base, len, 0.03, { front: 0.008 }), hem = F.hOf(Y.hips + 0.004 * H - len * H), top = it.bib === 'no' ? F.hOf(Y.waist + 0.012 * H) : -0.05, hW = F.hOf(Y.waist);
+    const base = O.form.wear((far ? 0.01 : ctx.has('waistcoat')?.cut === 'bodice' ? 0.0075 : 0.0045) * H, { loose: 0.25 }), len = it.length === 'calf' ? 0.32 : 0.235;
+    const F = ctx.has('skirt') ? O.form.wear((far ? 0.01 : ctx.has('waistcoat')?.cut === 'bodice' ? 0.0075 : 0.0045) * H, { at: [[Y.hip - 0.2 * H, 0.014 * H, 0.014 * H, 0, 0.12], [Y.hips, 0.005 * H, 0.006 * H, 0, 0.05]] }) : skirtRows(O, base, len, 0.03, { front: 0.008 }), hem = F.hOf(Y.hips + 0.004 * H - len * H), top = it.bib === 'no' ? F.hOf(Y.waist + 0.012 * H) : -0.05, hW = F.hOf(Y.waist);
     const side = curve([hem, hW - 0.4, hW, hW + 0.35, top + 0.01], [1.2, 1.25, 1.22, 0.72, 0.5]);
     const free = Y.hips - 0.012 * H;
     const S = new Surface((a, h, o) => { F.point(a, h, o); if (!far) o.z += 0.004 * H * Math.sin(a * 6 + O.seed) * sstep(hW, hem, h) + 0.001 * H * wrinkle(a * 0.5, h * 0.08, 0, O.seed); return o; }, (a, h, p) => (p.y < free ? O.skirtW(a, p.y) : O.torsoW(a, h, p.y)));
