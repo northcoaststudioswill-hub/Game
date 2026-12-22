@@ -407,7 +407,7 @@ Object.assign(GOALS, {
   },
   flight: {
     start(S) {
-      Object.assign(S.p, { x: -9.6, z: 0, a: Math.PI / 2 });
+      Object.assign(S.p, { x: -8.6, z: 0, a: Math.PI / 2 });
     },
     step(S, g) {
       if (!g.open) return;
@@ -417,14 +417,14 @@ Object.assign(GOALS, {
         S.enemies.forEach((e) => Object.assign(e, { x: -2, z: 0 }));
       }
       g.t += DT;
-      more(S, g, 4, 1.9, (n) => [Math.min(11.5, p.x + 7.5), ((n * 1.9) % 4) - 2]);
+      more(S, g, 4, 1.9, (n) => [Math.min(9.8, p.x + 7), ((n * 1.9) % 4) - 2]);
       // down, all the time, at a walk
-      const v = 2.5 * DT;
+      const v = 2.7 * DT;
       if (p.st !== 'dash' && !p.rooted) p.x -= v * (p.st === 'guard' ? 0.35 : p.st === 'atk' ? 0.5 : 1);
       for (const e of S.enemies) if (e.st === 'idle' || e.st === 'stag' || e.st === 'broken') e.x -= v * (e.d.heavy ? 0.8 : 1);
-      for (const e of S.enemies) if (e.st !== 'dead' && e.x < -12.2) Object.assign(e, { st: 'dead', left: 1, t: 0, atk: null }); // prettier-ignore
-      g.v = clamp((p.x + 9.6) / 20.2, 0, 1);
-      if (p.x > 10.6 || g.t > g.T) {
+      for (const e of S.enemies) if (e.st !== 'dead' && e.x < -10.1) Object.assign(e, { st: 'dead', left: 1, t: 0, atk: null }); // prettier-ignore
+      g.v = clamp((p.x + 8.6) / 17.8, 0, 1);
+      if (p.x > 9.2 || g.t > g.T) {
         g.clean = g.t < 20;
         finish(S, g);
       }

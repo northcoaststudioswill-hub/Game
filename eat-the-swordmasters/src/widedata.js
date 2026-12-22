@@ -250,3 +250,95 @@ export const WFOLK = {
   },
 }; // prettier-ignore
 Object.assign(ENEMIES, WFOLK);
+
+// ================================================================ things that grow in you. Each of these is a different way to go about it, and
+// none of them is only a number. wide: they turn up when unfold says so (wgrow)
+export const WMUTS = [
+  {
+    id: 'borrow',
+    style: 'parry',
+    name: 'Borrowed Cut',
+    desc: 'After a parry your next cut is theirs as well: the same shape, going the other way, twice as hard.',
+  },
+  {
+    id: 'thin',
+    style: 'parry',
+    name: 'Thin Skin',
+    desc: 'Blows hurt you a third more. But any cut of yours stops a small one, even in the middle of the glint.',
+  },
+  {
+    id: 'plot',
+    style: 'still',
+    name: 'A Plot of Your Own',
+    desc: 'Stand still for a second and the ground there is yours. Every cut you make on it lands twice.',
+  },
+  {
+    id: 'swap',
+    style: 'dash',
+    name: 'Change Places',
+    desc: 'Dash into somebody small and you change places. Any blow that was meant for you is theirs now.',
+  },
+  {
+    id: 'wade',
+    style: 'dash',
+    name: 'At Home',
+    desc: 'Whatever you cut down leaves a pool. In a pool your dash comes straight back, and everybody else wades.',
+  },
+  { id: 'change', style: 'art', name: 'Small Change', desc: 'An art costs half a charge, and is a little over half as strong.' },
+  {
+    id: 'volley',
+    style: 'throw',
+    name: 'Keep It Up',
+    desc: 'Cut anything of yours that is in the air and it goes again, harder every time.',
+  },
+  {
+    id: 'bag',
+    style: 'blood',
+    name: 'For Later',
+    desc: 'Eating does not heal you. You keep it, up to three. One is eaten by itself when you are nearly done for.',
+  },
+  {
+    id: 'stray',
+    style: 'brood',
+    name: 'Talk It Round',
+    desc: 'Break a small one and leave it be. When it gets up, it is on your side.',
+  },
+  {
+    id: 'skittle',
+    style: 'heavy',
+    name: 'Skittles',
+    desc: 'Whoever you knock back goes further, and knocks over whoever they hit.',
+  },
+];
+export const WDEEPS = [
+  { id: 'waltz', style: 'dash', name: 'The Waltz', desc: 'A dash through a gold blow counts as a parry as well.' },
+  {
+    id: 'vow',
+    style: 'art',
+    name: 'Vow of Silence',
+    desc: 'You use no arts. Press for one and every charge you hold goes into your next cut instead.',
+  },
+  {
+    id: 'ending',
+    style: 'heavy',
+    name: 'Somebody Else’s Ending',
+    desc: 'Your last cut is always the last cut of some other sword. A different one every time.',
+  },
+];
+export const WFUSIONS = [
+  { id: 'verbatim', of: ['borrow', 'answer'], style: 'parry', col: 0xffb0d8, name: 'Word for Word', desc: 'The cut you borrowed goes off three times, turning, wherever you are.' },
+  { id: 'raw', of: ['thin', 'spite'], style: 'blood', col: 0xff6a5a, name: 'Raw', desc: 'Whenever you are hurt, everybody small in the room loses their place, whatever they were doing.' },
+  { id: 'garden', of: ['plot', 'root'], style: 'still', col: 0x9be04a, name: 'Kitchen Garden', desc: 'You may keep three plots. A cut on any one of them comes up on all of them.' },
+  { id: 'musical', of: ['swap', 'gaff'], style: 'dash', col: 0xb8a0ff, name: 'Musical Chairs', desc: 'When you change places with somebody, everybody else goes down.' },
+  { id: 'spring', of: ['wade', 'wake'], style: 'dash', col: 0x3fc8dc, name: 'Spring Tide', desc: 'Dash through a pool and it gets up and comes with you.' },
+  { id: 'coppers', of: ['change', 'sac'], style: 'art', col: 0xffc070, name: 'A Pocketful', desc: 'Every third small art is a whole one, and costs you nothing.' },
+  { id: 'rally', of: ['volley', 'spit'], style: 'throw', col: 0x9fe8ff, name: 'Long Rally', desc: 'Whatever you keep up brings another one with it.' },
+  { id: 'lunch', of: ['bag', 'beak'], style: 'blood', col: 0xffd9a0, name: 'Packed Lunch', desc: 'Every meal you are carrying makes you hit 12% harder, and there is room for five.' },
+  { id: 'school', of: ['stray', 'brood'], style: 'brood', col: 0xff9ad0, name: 'Night School', desc: 'Whoever you talk round stays for the whole fight, and there may be three of them.' },
+  { id: 'ninepins', of: ['skittle', 'brittle'], style: 'heavy', col: 0xffe6c2, name: 'Ninepins', desc: 'Anyone knocked over by somebody you knocked over is broken.' },
+  { id: 'trip', of: ['waltz', 'slip'], style: 'dash', col: 0x8dffd0, name: 'Excuse Me', desc: 'Whoever you dance out of the way of falls over. Masters only stumble.' },
+  { id: 'another', of: ['ending', 'under'], style: 'heavy', col: 0xffb347, name: 'And Another Thing', desc: 'The last cut comes back a moment later, from behind them.' },
+  { id: 'loud', of: ['vow', 'barbs'], style: 'heavy', col: 0xc9a0ff, name: 'Out Loud', desc: 'The cut you put your charges into goes right across the room.' },
+]; // prettier-ignore
+WMUTS.forEach((m) => MUTATIONS.push({ ...m, wide: 1 }));
+WDEEPS.forEach((m) => DEEP.push({ ...m, wide: 1 }));

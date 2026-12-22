@@ -37,7 +37,7 @@ const ART = {
   soup: `float r=length(v);if(r>1.)discard;float k=fract(an*.955/2.+r*1.6-uT*.18);vec3 q=mix(a,b,step(.7,k)*.7);for(int i=0;i<4;i++){float f=float(i);vec2 o=vec2(sin(f*2.4+floor(uT*.7+f*.25)*2.1),cos(f*3.7+floor(uT*.7+f*.25)*1.3))*.6;float u=fract(uT*.7+f*.25),m=length(v-o);q=mix(q,vec3(1.,.95,.75),step(abs(m-.17*u),.02)*step(u,.92));}q=mix(q,c,step(.93,r));gl_FragColor=vec4(q,1.);`,
   glow: `float r=length(v);if(r>1.)discard;float o=step(dt,.62*(1.-r))*uK;if(o<.5)discard;gl_FragColor=vec4(a,.75);`,
   shade: `float r=length(v*vec2(1.,1.15)+vec2(.05*sin(v.y*9.+uT*2.),0.));if(r>1.)discard;float o=step(dt,.8*(1.-r)+.1)*uK;if(o<.5)discard;gl_FragColor=vec4(c,.8);`,
-  steps: `float x=w.x+uT*2.5;float k=fract(x*.5);vec3 q=mix(a,b,step(.5,fract(floor(x*.5)*.5)));float o=.0;if(k<.07){q=c;o=1.;}else if(k<.2){q=vec3(1.);o=.35;}else o=step(.5,fract(floor(x*.5)*.5))*.35;gl_FragColor=vec4(q,o);`,
+  steps: `float x=w.x+uT*2.7;float k=fract(x*.5);vec3 q=mix(a,b,step(.5,fract(floor(x*.5)*.5)));float o=.0;if(k<.07){q=c;o=1.;}else if(k<.2){q=vec3(1.);o=.35;}else o=step(.5,fract(floor(x*.5)*.5))*.35;gl_FragColor=vec4(q,o);`,
   hot: `float r=length(v)+.05*sin(an*5.+uT*1.3)+.03*sin(an*8.-uT*2.);if(r>1.)discard;float k=step(.5,fract((v.x+v.y)*3.));vec3 q=mix(a,b,k*.55);float u=fract(uT*.9),m=length(v-vec2(.25*sin(floor(uT*.9)*2.7),.25*cos(floor(uT*.9)*1.9)));q=mix(q,vec3(1.,.95,.7),step(abs(m-.22*u),.045));q=mix(q,c,step(.88,r));gl_FragColor=vec4(q,uK);`,
 };
 const ground = (k, art, x, z, sx, sz, cols, y = 0.014, ro = 0.45) => {
@@ -199,7 +199,7 @@ export class Ground {
   }
   wipe() {
     if (this.g) {
-      this.L.forEach((q) => q.bt && unbatch(q.bt));
+      this.L.forEach((o) => this.drop(o));
       this.c.scene.remove(this.g);
       this.g.traverse((o) => o.geometry && !o.userData.keep && o.geometry.dispose && o.geometry.dispose());
     }
@@ -255,7 +255,10 @@ export class Ground {
   }
   drop(o) {
     if (o.bt) unbatch(o.bt);
-    if (o.own) this.c.scene.remove(o.own);
+    if (o.own) {
+      this.c.scene.remove(o.own);
+      o.own.traverse((m) => m.geometry && m.geometry.dispose());
+    }
     if (o.f) this.g.remove(o.f);
     o.bt = o.own = o.f = null;
   }
@@ -332,6 +335,28 @@ export class Ground {
 }
 
 // ================================================================ set pieces: one maker each. It gives back f(dt, t, g, S) and, if it has any, ev(v)
+// a light, drawn after whatever the dark has been drawn over
+const flame = (col, r, h) => {
+  const g = new THREE.Group();
+  [
+    [0x1c0a26, 1.28, 0],
+    [col, 1, 0.02],
+    [0xffffff, 0.5, 0.04],
+  ].forEach(([k, q, z], i) => {
+    const s = new THREE.Shape();
+    s.moveTo(0, h * (0.5 + q * 0.6));
+    s.quadraticCurveTo(r * 1.5 * q, h * 0.35, r * 0.75 * q, h * 0.02);
+    s.quadraticCurveTo(0, -h * 0.16 * q, -r * 0.75 * q, h * 0.02);
+    s.quadraticCurveTo(-r * 1.5 * q, h * 0.35, 0, h * (0.5 + q * 0.6));
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(s, 8), new THREE.MeshBasicMaterial({ color: k, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); // prettier-ignore
+    m.position.z = z;
+    m.renderOrder = 3.1 + i * 0.01;
+    m.frustumCulled = false;
+    g.add(m);
+  });
+  g.rotation.x = -0.5; // towards whoever is looking
+  return g;
+};
 const STUFF = {};
 const group = (c) => {
   const g = new THREE.Group();
@@ -478,8 +503,8 @@ STUFF.soup = (c) => {
 };
 STUFF.vespers = (c, S) => {
   const g = group(c),
-    fl = part(new THREE.ConeGeometry(0.22, 0.8, 7), mat(0x7de3ff, { glow: 1, rim: 0xffffff }), { sh: false }),
-    halo = ground('glowb', 'glow', 0, 0, 2.6, 2.6, [0x7de3ff, 0, 0], 0.02, 1.2);
+    fl = flame(0x4fd0ff, 0.42, 1.25),
+    halo = ground('glowb', 'glow', 0, 0, 2.6, 2.6, [0x4fd0ff, 0, 0], 0.02, 1.2);
   g.add(fl, halo);
   fl.frustumCulled = false;
   return {
@@ -487,7 +512,7 @@ STUFF.vespers = (c, S) => {
       const b = S0.wst.find((o) => o.k === 'bell' && o.n === q.on);
       fl.visible = halo.visible = !!b && !!q.open;
       if (!b) return;
-      fl.position.set(damp(fl.position.x, b.x, 12, dt), 2.75 + 0.1 * sin(t * 6), damp(fl.position.z, b.z, 12, dt));
+      fl.position.set(damp(fl.position.x, b.x, 12, dt), 2.35 + 0.1 * sin(t * 6), damp(fl.position.z, b.z, 12, dt));
       fl.scale.set(1 + 0.15 * sin(t * 13), 1 + 0.25 * sin(t * 9), 1);
       halo.position.set(b.x, 0.02, b.z);
       halo.scale.setScalar(2.5 + 0.25 * sin(t * 5));
@@ -706,6 +731,7 @@ STUFF.wicks = (c, S, G0) => {
         }),
         s = part(ball(0.09, 8, 6), mat(0x3a2a5a), { p: [0, 1.5, 0], sh: false }),
         h = ground('glowl' + q.x.toFixed(0), 'glow', q.x, q.z, 3.6, 3.6, [0xffd98a, 0, 0], 0.02, 0.6);
+      f.position.set(0, 1.45, 0);
       o.add(f, s);
       g.add(o, h);
       return { f, s, h, u: q.on ? 1 : 0 };

@@ -21,7 +21,7 @@ const clone = (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)
 // what you bring to a fight. Everything else about you starts the same every time
 const KEEP = [
   'hp', 'max', 'meter', 'meterMax', 'tech', 'techs', 'mut', 'lesson', 'saved', 'blade', 'whet', 'ate', 'arts', 'curse',
-  'fus', 'fork', 'perk', 'know', 'form', 'len', 'third',
+  'fus', 'fork', 'perk', 'know', 'form', 'len', 'third', 'bag', 'wcop', 'wend',
 ]; // prettier-ignore
 const REST = {
   dash: 1, dashCd: 0, guardT: 9, lastGuard: 9, comboT: 0, buf: null, bufT: 0, slip: 0, late: null, slipped: false, lampT: 0,
@@ -565,6 +565,9 @@ export function mendBody(p) {
     ['len', 1, 0, 5],
     ['third', 0, 0, 9999],
     ['saved', 0, 0, 1],
+    ['bag', 0, 0, 5],
+    ['wcop', 0, 0, 9999],
+    ['wend', 0, 0, 99],
   ])
     // prettier-ignore
     if (out[k] !== undefined) out[k] = num(out[k], d, a, b);

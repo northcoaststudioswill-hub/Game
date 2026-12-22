@@ -3,7 +3,7 @@
 import * as W from './roadarts.js'; // the three arts from the coast
 import * as Wd from './wideforge.js'; // the longer climb: five swords and what grows there
 import * as Wg from './wideground.js';
-import { WMAST } from './widedata.js';
+import { WMAST, WFUSIONS } from './widedata.js';
 import { MUTATIONS, DEEP, BLADES, TECHS } from './data.js';
 import { Exact as Math } from './exact.js';
 const DT = 1 / 60,
@@ -60,6 +60,7 @@ export const FUSIONS = [
   { id: 'whole', of: ['stomach', 'beak'], style: 'heavy', col: 0xff7a5c, name: 'Bottomless', desc: 'You can eat anyone under two fifths of their health, broken or not. Masters lose a bigger mouthful.' }, // prettier-ignore
   { id: 'big', of: ['stomach', 'hunger'], style: 'heavy', col: 0x7a3bd0, name: 'Too Big', desc: 'You grow with every meal, and your last cut shakes the floor.' }, // prettier-ignore
 ];
+FUSIONS.push(...WFUSIONS); // widedata.js
 export const FUSE = Object.fromEntries(FUSIONS.map((f) => [f.id, f]));
 const ALL = [...MUTATIONS, ...DEEP];
 export const mutation = (id) => ALL.find((m) => m.id === id);
@@ -929,6 +930,7 @@ export function deal(S, e, dmg, how) {
 export function broke(S, e) {
   const p = S.p;
   feat(S, 'break');
+  Wd.broke3(S, e);
   if (e.master && !e.guest && ++S.F.brk === 2) feat(S, 'twice');
   if (p.mut.brood) hatch(S, 1, 0, e.x + 0.6, e.z + 0.6);
   if (p.fus.fed) hatch(S, 2, 0, e.x - 0.6, e.z + 0.6);
@@ -945,6 +947,7 @@ export function broke(S, e) {
 }
 export function ate(S, e) {
   const p = S.p;
+  Wd.ate3(S, e);
   if (p.mut.queen) hatch(S, 1, 0, e.x, e.z);
   if (p.fus.table) p.table = 5;
   if (p.fus.whole && e.master) e.hp -= e.max * 0.1;
@@ -983,6 +986,7 @@ export function dash(S) {
 }
 export function dashing(S) {
   const p = S.p;
+  Wd.dashing3(S);
   if (p.mut.gaff)
     for (const e of near(S, p.x, p.z, 1.15))
       if (!p.gaff.has(e)) {
@@ -1021,6 +1025,7 @@ export function parried(S, a, e) {
   const p = S.p,
     foe = e && S.alive(e) ? e : null;
   p.parryAt = S.gt;
+  Wd.parried3(S, a, foe);
   W.parried2(S, foe);
   loose(S);
   build(S, p.form ? 5 : 1);
@@ -1104,7 +1109,7 @@ export const steady = (p) => p.fus.fever && p.hp > 0 && p.hp < p.max * 0.5;
 export function wounded(S, d, a) {
   const p = S.p;
   W.wounded2(S);
-  Wd.wounded3(S);
+  Wd.wounded3(S, d, a);
   S.F.hurt++;
   S.F.chain = 0;
   p.mom = 0;
@@ -1118,7 +1123,7 @@ export function wounded(S, d, a) {
 export function lastHeart(S) {
   if (S.p.fus.fourth) S.p.frenzy = 6;
 }
-export const blood = (S) => S.p.fus.bone && S.p.hp > 7;
+export const blood = (S) => (S.p.fus.bone && S.p.hp > 7) || Wd.cheap(S);
 
 // ================================================================ arts
 function ring(S, x, z, k = 1) {
@@ -1194,13 +1199,14 @@ export function thrust(S) {
   return false;
 }
 export function cast(S, id, tg, o = {}) {
+  let k = o.k ?? 1;
   const p = S.p,
-    k = o.k ?? 1,
     g = o.ghost,
     f = (p.fork || {})[id],
     x = p.x,
     z = p.z;
   if (!g) {
+    k *= Wd.small(S);
     p.fed = p.fed || {};
     p.fed[id] = (p.fed[id] || 0) + 1;
     if (++S.F.arts === 3) feat(S, 'arts');

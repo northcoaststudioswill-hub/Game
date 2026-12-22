@@ -26,7 +26,8 @@ import { SPECIAL, FEAST, STAKE, prize } from '../src/goals.js';
 import { tally } from '../src/deeds.js';
 import { dress, enterBelow, LEVELS, TEXT } from '../src/below.js';
 import { later } from '../src/strangers.js';
-import { rest } from '../src/growth.js';
+import { MUTATIONS, DEEP } from '../src/data.js';
+const rest = (st) => (st.wide && st.wide.n > 4 ? 0.14 : 0.2); // the same as in growth.js
 import * as Kf from '../src/kidfight.js';
 const N = +process.argv[2] || 60;
 // react: seconds after the glint before acting; slop: timing error (s); miss: chance to not react at all; greed: attacks while threatened
@@ -395,7 +396,13 @@ export function run(skill, diff, seed, opt = {}) {
   const grow = (deep) => {
     const k = Fg.ripe(p);
     if (k && !opt.unripe) Fg.feed(p, k, Fg.FORKS[k][(R() * 2) | 0].id);
-    const q = Fg.draft(R, p, deep);
+    const q = Fg.draft(
+      R,
+      p,
+      deep,
+      3,
+      (deep ? DEEP : MUTATIONS).filter((m) => !m.wide || st.wide),
+    );
     if (!q.length) return;
     const W = opt.plan,
       score = (m) => {

@@ -30,7 +30,7 @@ const DT = 1 / 60,
 export const PLACES = {
   // The Reed Flats
   w_grass: { f: 0, land: oval(), stuff: [G(-5.4, -1.6, 1.7), G(4.8, -2.8, 1.8), G(-1.2, 3.9, 1.6), G(6.6, 2.6, 1.5)], say: ['Long grass', 'Stand still in it and they lose you'] },
-  w_dyke: { f: 0, land: bar(12, 2.9, 2.2), stuff: [], say: ['The dyke', 'Anybody small can be knocked off it'] },
+  w_dyke: { f: 0, land: bar(10.7, 2.9, 2.2), stuff: [], say: ['The dyke', 'Anybody small can be knocked off it'] },
   w_stakes: { f: 0, land: oval(), stuff: [P(-4.2, -1.9), P(4.2, -1.9), P(-2.9, 2.9), P(5.4, 3.1), P(0.4, -4.6)], say: ['Mooring posts', 'Let them run into one'] },
   w_pools: { f: 0, land: oval(), stuff: [W(-4.7, 0.4, 2.3), W(4.4, -1.8, 2.0), W(2.3, 4.2, 1.7)], say: ['Standing water', 'A dash comes back sooner in it. You are from there'] },
   w_sheaves: { f: 0, land: oval(), stuff: [J('sheaf', -3.6, -2.6), J('sheaf', 3.5, -2.9), J('sheaf', -5.8, 2.4), J('sheaf', 5.6, 1.9), G(0, -5.2, 1.4)], say: ['Sheaves', 'Cut one and it falls the way you cut it'] },
@@ -43,7 +43,7 @@ export const PLACES = {
   w_race: { f: 2, land: oval(), stuff: [{ k: 'river', z0: -1.35, z1: 1.35, v: 3.1 }, P(-7.4, 3.2, 0.6), P(7.2, -3.4, 0.6)], haz: false, say: ['The mill race', 'It goes that way. So will you, unless you dash'] },
   w_gap: { f: 2, land: oval({ hole: [1.55, 4.7], wall: 0 }), stuff: [], say: ['The gap', 'Across is quicker than round'] },
   w_spools: { f: 2, land: oval(), stuff: [J('spool', -4.6, -2.2), J('spool', 4.4, -2.4), J('spool', 0.2, 4.4), P(-7.2, 2.2, 0.7), P(7.0, 2.0, 0.7)], say: ['Spools', 'Cut one and it ties up whoever is near. Hurt one, hurt all'] },
-  w_plank: { f: 2, land: bar(12, 3.1, 0.8), stuff: [{ k: 'high', x: -5.2, z: 0, r: 2.0 }, { k: 'high', x: 5.4, z: 0, r: 2.0 }], haz: false, say: ['The plank', 'You reach further from the high ends of it'] },
+  w_plank: { f: 2, land: bar(10.7, 3.1, 0.8), stuff: [{ k: 'high', x: -5.2, z: 0, r: 2.0 }, { k: 'high', x: 5.4, z: 0, r: 2.0 }], haz: false, say: ['The plank', 'You reach further from the high ends of it'] },
   // The Lantern Deep
   w_jars: { f: 3, land: oval(), stuff: [J('lamp', -4.8, -2.4), J('lamp', 0.4, -4.2), J('lamp', 5.2, -1.4), J('lamp', 3.0, 3.8), J('lamp', -4.4, 3.0)], haz: false, say: ['Jars of light', 'They burst. You will be fine'] },
   w_vents: { f: 3, land: oval(), stuff: [{ k: 'vent', x: -4.6, z: -1.6, r: 1.7, ph: 0 }, { k: 'vent', x: 4.7, z: -2.0, r: 1.7, ph: 1.6 }, { k: 'vent', x: 0.2, z: 3.4, r: 1.7, ph: 3.2 }], haz: false, say: ['The floor is breathing', 'Always in the same three places. It minds them more than you'] },
@@ -58,7 +58,7 @@ export const STAGES = {
   p_bells: { land: oval(), stuff: [B(-6.2, -2.4, 0), B(-2.1, -4.7, 1), B(2.1, -4.7, 2), B(6.2, -2.4, 3)] },
   p_chains: { land: oval(), stuff: [] },
   p_wicks: { land: oval(), stuff: [] },
-  p_flight: { land: bar(13, 2.8, 0.6), stuff: [] },
+  p_flight: { land: bar(10.7, 2.9, 0.6), stuff: [] },
 };
 for (const [k, q] of Object.entries({ ...PLACES, ...STAGES })) LAND[k] = q.land;
 export const mine = (A) => !!(A && A.id && LAND[A.id] && LAND[A.id].wide);

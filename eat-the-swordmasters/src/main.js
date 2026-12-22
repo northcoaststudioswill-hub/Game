@@ -379,6 +379,7 @@ function snap() {
     fed: p.fed,
   };
   run.p.perk = p.perk;
+  for (const k of ['bag', 'wcop', 'wend']) if (p[k]) run.p[k] = p[k];
   if (!run.below && !run.ring) store.set({ run });
 }
 const led = () => mendLedger(store.get().led),
@@ -1564,6 +1565,7 @@ function growCards() {
   if (sp) {
     if (sp[2] !== 'mut' || run.door !== 'elite') run.door = 'hunt';
     if (!sp[2]) {
+      show(null); // whatever was being decided before this has been decided
       A.play('charge');
       later(() => mode === 'reward' && nextWay(), 1700);
       mode = 'reward';

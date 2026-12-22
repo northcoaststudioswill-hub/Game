@@ -494,6 +494,7 @@ export class Sim {
     }
   }
   heal(n) {
+    if (Wd.kept(this)) return;
     const p = this.p,
       a = Math.max(0, Math.min(n, (p.mut.famine ? Math.ceil(p.max * 0.5) : p.max) - p.hp));
     p.hp += a;
@@ -573,7 +574,7 @@ export class Sim {
       this.emit('dash', { x: p.x, z: p.z, a: p.da });
     } else if (p.buf === 'tech' && canAct) {
       p.buf = null;
-      if (F.trapdoor(this));
+      if (F.trapdoor(this) || Wd.vow(this));
       else if ((p.meter >= 1 || F.blood(this)) && !(this.bond && this.bond.plain)) this.tech(inp, dir);
       else this.emit('empty', {});
     } else if (
@@ -848,6 +849,7 @@ export class Sim {
     const reach = F.reach(p, c);
     R.cutThings(this, c, reach);
     Wg.cut(this, c, reach);
+    Wd.keepUp(this, c, reach);
     for (const e of this.enemies) {
       if (p.hits.has(e) || !this.alive(e) || Wf.above(e) || Wd.miss(this, e, c)) continue;
       const dx = e.x - p.x,
@@ -958,7 +960,9 @@ export class Sim {
     if (!e.master && !g && how !== 'ink' && how !== 'self') {
       e.poise = (e.poise || 0) + 1;
       const armored =
-        e.st === 'glint' || e.st === 'act' || ((e.d.heavy || e.elite) && how !== 'tech') || (e.poise > 3 && how !== 'tech');
+        ((e.st === 'glint' || e.st === 'act') && !(this.p.mut.thin && (how === 'cut' || how === 'heavy') && !e.elite)) ||
+        ((e.d.heavy || e.elite) && how !== 'tech') ||
+        (e.poise > 3 && how !== 'tech');
       if (e.poise === 4) e.cool = 0;
       if (!armored) {
         e.st = 'stag';
@@ -992,8 +996,10 @@ export class Sim {
   }
   bite(e) {
     const p = this.p;
+    this.wbite = 1;
     this.heal(e.master ? 10 : 6 + (p.mut.beak ? 0 : 0));
     if (p.mut.beak) this.heal(10);
+    this.wbite = 0;
     if (!e.hunter) {
       this.stats.eaten++;
       p.ate++;
@@ -1087,6 +1093,7 @@ export class Sim {
       e.vx = Math.sin(a) * 5;
       e.vz = Math.cos(a) * 5;
       F.killed(this);
+      Wd.killed3(this, e);
       Wf.fell(this, e);
       if (this.p.lesson.cook) this.heal(3);
       this.gain(0.12);
@@ -1156,7 +1163,7 @@ export class Sim {
   tech(inp, dir) {
     const p = this.p;
     p.arts++;
-    if (!(p.mut.law && p.arts % 3 === 0)) {
+    if (!(p.mut.law && p.arts % 3 === 0) && !Wd.pays(this)) {
       if (p.meter >= 1) p.meter -= 1;
       else p.hp = Math.max(1, p.hp - 6);
     }
@@ -1192,6 +1199,7 @@ export class Sim {
         this.gain(0.2);
         this.cheer();
         if (p.mut.slip) p.slip = 2;
+        if (p.mut.waltz && !red) this.wwaltz = { a: ang(sx - p.x, sz - p.z), d: dmg, from };
         if (this.bare && from && this.alive(from) && from.st !== 'broken') {
           if (from.d.sit) this.sat(from);
           else {
@@ -1276,7 +1284,7 @@ export class Sim {
   }
   damage(d, a, blocked) {
     const p = this.p;
-    d = Math.max(1, Math.round(d * (this.mercy ?? 1) * (1 + 0.12 * (p.curse || 0))));
+    d = Math.max(1, Math.round(d * (this.mercy ?? 1) * (1 + 0.12 * (p.curse || 0)) * (p.mut.thin ? 1.33 : 1)));
     p.hp -= d;
     this.stats.hurt += d;
     if (!blocked) {
@@ -1397,6 +1405,7 @@ export class Sim {
     }
     if (e.st === 'broken') {
       if (e.t > (e.master ? 3.4 : 2.8) + (you.mut.brittle ? 1.2 : 0) && !e.bit) {
+        if (Wd.round3(this, e)) return;
         e.st = 'idle';
         e.post = e.postMax * 0.35;
         e.cool = 0.4;

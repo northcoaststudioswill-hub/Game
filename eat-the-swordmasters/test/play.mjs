@@ -156,6 +156,35 @@ if (way === 'rush') {
     await p.evaluate(() => (__ets.shore.leave('up'), adv(10)));
     await p.click('#td-go');
   }
+} else if (process.env.WIDE) {
+  // the longest climb there is: everything has turned up. WIDE=oar carries that sword. FROM=3 starts there
+  await p.evaluate(
+    (k) => {
+      __ets.store.set({ tutDone: 1 });
+      __ets.setLed({
+        pace: { v: 1, rooms: 200, homes: 20, open: {}, all: 3, last: -1 },
+        blades: ['drowned', 'needle', ...(k ? [k] : [])],
+        blade: k || 'drowned',
+      });
+    },
+    process.env.WIDE === '1' ? '' : process.env.WIDE,
+  );
+  await p.reload();
+  await p.waitForTimeout(800);
+  await p.addScriptTag({ content: js.outputFiles[0].text });
+  await p.evaluate(HOOK);
+  await p.waitForTimeout(100);
+  await p.evaluate((d) => document.querySelector(`[data-diff=${d}]`).click(), diff);
+  await p.click('#b-new');
+  await p.evaluate(
+    (f) => {
+      adv(90);
+      __ets.shore.leave('up');
+      adv(60);
+      if (f) (Object.assign(__ets.run, { floor: f, room: 0 }), __ets.redo());
+    },
+    +(process.env.FROM || 0),
+  );
 } else if (process.env.FROM || process.env.SEATS)
   await p.evaluate(
     ([f, S, n]) => {
