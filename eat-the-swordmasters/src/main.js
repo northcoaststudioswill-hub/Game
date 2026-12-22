@@ -12,14 +12,14 @@ import {
   ENDINGS,
   BLADES,
   DEEP,
-  HEARD,
   POOLS,
   SCHOOL,
   STRANGERS,
 } from './data.js';
-import { ROOMS, DOORS, HAZ, TRAITS, waves, offers, claim, seat, stranger, resolve } from './run.js';
+import { ROOMS, DOORS, HAZ, TRAITS, offers, claim, seat, stranger, resolve } from './run.js';
+import { room, bond, terms, heard, hunt, guestLines, beaten } from './run.js';
 import { G, FX, ink, part, V, C, clamp, lerp, damp, TAU } from './gfx.js';
-import { Squid, RIGS, echoRig, INKCOL } from './rigs.js';
+import { Squid, RIGS, echoRig, INKCOL, Fist } from './rigs.js';
 import { World, PAL } from './world.js';
 import { Stage, HUSH } from './scenes.js';
 import * as A from './audio.js';
@@ -243,6 +243,9 @@ function wipe(f) {
 const newRun = () => ({
   v: 2,
   seats: seat(Math.random, led().m),
+  terms: {},
+  came: {},
+  hunt: hunt(Math.random, led().pell),
   met: [],
   door: 'hunt',
   pooled: 0,
@@ -285,13 +288,17 @@ function load() {
   you.dispose();
   you = new Squid(scene);
   run.eaten.forEach((k) => you.mutate(k));
-  if (!run.p) sim.p.blade = run.blade || 'drowned';
+  if (!run.p) {
+    sim.p.blade = run.blade || 'drowned';
+    if ((led().pell || {}).n >= 5) sim.p.whet = 1; // Pell sharpened it
+  }
   you.setBlade(sim.p.blade);
   wipeRigs();
 }
 function wipeRigs() {
   stage.stop();
   endMeet();
+  endBond();
   rigs.forEach((r) => r.dispose());
   rigs.clear();
   echoes.forEach((r) => r.dispose());
@@ -380,6 +387,7 @@ function cont() {
   const s = store.get().run;
   if (!s) return begin();
   run = s;
+  run.seats = run.seats || FLOORS.map((f) => f.master);
   if (run.v !== 2) {
     run.v = 2;
     run.door = 'hunt';
@@ -409,7 +417,8 @@ function startRoom() {
   if (run.room < ROOMS && run.floor < 4) {
     if (run.door === 'pool') return poolRoom();
     if (run.door === 'stranger') return meet();
-    sim.startWaves(waves(Math.random, run.floor, run.room, run.door), run.floor, HAZ[run.floor]);
+    sim.hunter = run.hunt;
+    sim.startWaves(room(Math.random, run), run.floor, HAZ[run.floor]);
     mode = 'fight';
     show(null);
     arr = calm || run.fell ? 0 : ARR;
@@ -555,22 +564,18 @@ function doors() {
   tx($('dr-t'), run.room === ROOMS - 1 ? 'One more room, then the master' : 'Which way?');
   show('doors');
 }
-function heard(k, M) {
-  const H = HEARD[k],
-    pv = run.floor && F0(run.floor - 1);
-  if (!H || !run.last) return M.intro;
-  return (H[pv] || H)[run.last] || M.intro;
-}
-const F0 = (f) => (run.seats || [])[f];
 function masterIntro() {
   const k = F().master,
     M = MASTERS[k],
-    e = sim.startMaster(k, run.floor);
+    B = bond(run),
+    e = sim.startMaster(k, run.floor, B);
   e.spawnT = 0;
   e.a = 0;
   sim.p.z = 4.4;
-  if (k === 'first' && run.spared.length) {
-    sim.ally = run.spared.slice();
+  if (terms(run)) return offerTerms(e, terms(run));
+  if (B && B.feed && !run.fed) {
+    run.fed = 1;
+    sim.heal(999);
   }
   mode = 'intro';
   cine = { k: 'master', t: 0, e };
@@ -578,21 +583,292 @@ function masterIntro() {
   A.play('gong');
   tx($('mi-n'), M.name);
   tx($('mi-e'), M.epithet);
-  $('mi-l').replaceChildren(...heard(k, M).map((l) => el('p', '', l)));
+  $('mi-l').replaceChildren(...heard(run, led().m).map((l) => el('p', '', l)));
   show('minfo');
+}
+// ---- people who know each other: terms before a fight, and guests in the middle of one
+function offerTerms(e, T) {
+  cine = { k: 'kneel', e };
+  mode = 'choice';
+  Object.assign(sim.p, { x: e.x - 2.6 - e.r, z: e.z + 0.6, a: Math.PI / 2 });
+  e.a = -0.4;
+  A.music(F().id, 0);
+  tx($('mt-n'), e.d.name);
+  $('mt-t').replaceChildren(...[heard(run, led().m)[0], ...T.text].map((l) => el('p', '', l)));
+  $('mt-o').replaceChildren(
+    ...T.opts.map((o, i) => {
+      const b = el('button', 'opt');
+      if (!i) b.dataset.first = 1;
+      b.append(el('b', '', o.t), el('span', '', o.d));
+      b.onclick = () => {
+        if (panel !== 'meet') return;
+        A.play('ok');
+        run.terms = { ...(run.terms || {}), [e.k]: o.id };
+        run.fed = 0;
+        snap();
+        wipeRigs();
+        masterIntro();
+      };
+      return b;
+    }),
+  );
+  show('meet');
+}
+function guestIntro(e) {
+  mode = 'intro';
+  cine = { k: 'master', t: 0, e };
+  A.play('gong');
+  const L = guestLines(run, e);
+  tx($('mi-n'), L.name || e.d.name);
+  tx($('mi-e'), L.epithet || e.d.epithet);
+  $('mi-l').replaceChildren(...L.intro.map((l) => el('p', '', l)));
+  show('minfo');
+}
+let parting = null;
+function guestLeft(e, how) {
+  const L = guestLines(run, e),
+    lines = L.left,
+    M = beaten(run, e, how);
+  if (M) setLed({ pell: M });
+  if (L.end) sim.p.whet++;
+  parting = { lines, name: L.name || e.d.name, end: L.end };
+}
+let fist = null;
+const friends = [];
+// everything that happens in a fight because of who somebody knows
+function onBond(v) {
+  const p = sim.p,
+    e = v.e;
+  switch (v.k) {
+    case 'guest':
+      return guestIntro(e);
+    case 'left':
+      A.play('dash');
+      fx.burst(e.x, 1, e.z, 20, 0, TAU, 7, INKCOL[e.k], { up: 5, s: 0.13 });
+      return guestLeft(e, v.how);
+    case 'cue':
+      if (v.c === 'hands') {
+        A.play('red');
+        banner('Spare hands', 'Cut one down and he sags');
+      }
+      if (v.c === 'hand') {
+        A.play('gong');
+        banner('The Hand comes down', 'It will not mind who it lands on');
+      }
+      if (v.c === 'walkon') {
+        const r = RIGS.puppet(scene),
+          o = {
+            k: 'puppet',
+            x: e.x - 2.2,
+            z: e.z + 1,
+            a: Math.PI / 2,
+            y: 0,
+            st: 'idle',
+            t: 0,
+            spawnT: 0,
+            flash: 0,
+            d: MASTERS.puppet,
+          };
+        friends.push({ r, o, T: 2.6 });
+        banner('"Hello! I came back!"', 'Little Marrow');
+        fx.slash(e.x, 1.4, e.z, 1, 3, 2.6, 1, INKCOL.puppet, { w: 1.4, T: 0.35 });
+        A.play('heavy');
+      }
+      if (v.c === 'ally') {
+        fx.slash(e.x, 1.4, e.z, Math.random() * TAU, 3, 2.6, 1, INKCOL[v.who], { w: 1.4, T: 0.35 });
+        A.play('heavy');
+        float(MASTERS[v.who].name, e.x, e.z, 'good');
+        sh(0.25);
+      }
+      break;
+    case 'vow':
+      float('shaken', e.x, e.z, 'good');
+      fx.ring(e.x, e.z, 0.4, 2.6, 0.4, 0xffffff, 0.4, 0.9);
+      break;
+    case 'told':
+      float('she was right', e.x, e.z, 'good');
+      break;
+    case 'gift':
+      float('first cut', e.x, e.z, 'good');
+      sh(0.4);
+      break;
+    case 'bow':
+      float('she takes a bow', e.x, e.z, 'good');
+      A.play('win');
+      for (let i = 0; i < 26; i++)
+        fx.p(
+          e.x + (Math.random() - 0.5) * 5,
+          4 + Math.random() * 2,
+          e.z + (Math.random() - 0.5) * 4,
+          0,
+          -1.5,
+          0,
+          i % 2 ? 0xff3f6b : 0xffecd2,
+          0.13,
+          1.4,
+          2,
+        );
+      break;
+    case 'flowers':
+      float('flowers', p.x, p.z, 'good');
+      for (let i = 0; i < 14; i++)
+        fx.p(
+          p.x + (Math.random() - 0.5) * 2,
+          3 + Math.random(),
+          p.z + (Math.random() - 0.5) * 2,
+          0,
+          -1,
+          0,
+          i % 2 ? 0xff5fa8 : 0xffc93d,
+          0.13,
+          1,
+          3,
+        );
+      break;
+    case 'feint':
+      A.play('ward');
+      break;
+    case 'reel':
+      A.play('dash');
+      fx.burst(p.x, 1, p.z, 10, p.a, 1, 9, INKCOL[e.k], { s: 0.1 });
+      break;
+    case 'burst':
+      A.play('boom');
+      fx.ring(e.x, e.z, 0.4, v.r * 1.1, 0.35, 0xffd21f, 0.6);
+      fx.burst(e.x, 0.8, e.z, 26, 0, TAU, 9, 0xffd21f, { up: 5, s: 0.13 });
+      sh(0.35);
+      break;
+    case 'poised':
+      A.play('charge');
+      you.kick(2);
+      fx.star(you.sword.position.x, 1.5, you.sword.position.z, 0.8, 0xffc400, 0, 0.5, cam);
+      break;
+    case 'slam':
+      A.play('boom');
+      fx.ring(v.x, v.z, 0.4, 3.4, 0.4, 0x9be04a, 0.7);
+      fx.burst(v.x, 0.2, v.z, 26, 0, TAU, 8, PAL[world.id].edge, { up: 6, s: 0.15 });
+      sh(0.55);
+      you.kick(-8);
+      break;
+    case 'curtain':
+      A.play('boom');
+      fx.ring(v.x, v.z, 0.4, 3.2, 0.4, 0xffecd2, 0.6);
+      fx.burst(v.x, 1, v.z, 30, 0, TAU, 7, 0xffecd2, { up: 4, s: 0.16, T: 0.7 });
+      break;
+    case 'turn':
+      A.play('swing', { n: 1 });
+      break;
+  }
+}
+const dustG = new THREE.CircleGeometry(1, 26).rotateX(-Math.PI / 2),
+  dustMat = new THREE.MeshBasicMaterial({
+    color: 0xffecd2,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false,
+    toneMapped: false,
+  });
+let dustM = [],
+  standIn = null;
+function drawBond(dt) {
+  while (dustM.length < sim.dust.length) {
+    const m = new THREE.Mesh(dustG, dustMat);
+    m.frustumCulled = false;
+    scene.add(m);
+    dustM.push(m);
+  }
+  dustM.forEach((m, i) => {
+    const q = sim.dust[i];
+    m.visible = !!q;
+    if (!q) return;
+    m.position.set(q.x, 0.035 + i * 0.002, q.z);
+    m.scale.setScalar(q.r * Math.min(1, 0.3 + q.t * 4));
+    if (Math.random() < 0.12)
+      fx.p(
+        q.x + (Math.random() - 0.5) * q.r * 1.4,
+        0.2,
+        q.z + (Math.random() - 0.5) * q.r * 1.4,
+        0,
+        1,
+        0,
+        0xffecd2,
+        0.1,
+        0.8,
+        -0.5,
+      );
+  });
+  const z = sim.zones.find((q) => q.hand);
+  if (z) {
+    fist = fist || new Fist(scene);
+    const u = clamp((z.t - z.T + 0.2) / 0.2, 0, 1);
+    fist.vis(true);
+    fist.g.position.set(z.x, 11 - 1.5 * clamp(z.t, 0, 1) - 9.5 * u * u, z.z);
+    fist.up = 0;
+  } else if (fist) {
+    fist.up += dt;
+    fist.g.position.y += dt * (fist.up > 0.35 ? 16 : 0);
+    if (fist.up > 1.2) fist.vis(false);
+  }
+  for (const f of friends) {
+    f.T -= dt;
+    f.o.t += dt;
+    f.o.y = f.T < 0.6 ? (0.6 - f.T) * 14 : 0;
+    f.r.update(f.o, dt, GLINT);
+  }
+  for (let i = friends.length - 1; i >= 0; i--) if (friends[i].T <= 0) friends.splice(i, 1)[0].r.dispose();
+  const d = sim.p.decoy;
+  if (d) {
+    standIn =
+      standIn || new Squid(scene, { c: { skin: 0xffecd2, deep: 0xe89a9a, tip: 0xff3f6b, cloth: 0xff3f6b, eye: 0x1c0a26 } });
+    standIn.update({ x: d.x, z: d.z, a: d.a, st: Math.floor(d.t * 1.6) % 2 ? 'guard' : 'free', t: d.t }, dt);
+  } else if (standIn) {
+    standIn.dispose();
+    standIn = null;
+  }
+  for (const e of sim.enemies)
+    if (e.atk && e.atk.s.suck && e.st !== 'rec') {
+      const a = Math.random() * TAU,
+        r = 5 + Math.random() * 3;
+      fx.p(
+        e.x + Math.sin(a) * r,
+        0.5 + Math.random(),
+        e.z + Math.cos(a) * r,
+        -Math.sin(a) * 9,
+        0,
+        -Math.cos(a) * 9,
+        0xffffff,
+        0.12,
+        0.5,
+        0,
+      );
+    }
+}
+function endBond() {
+  if (fist) fist.vis(false);
+  dustM.forEach((m) => (m.visible = false));
+  friends.splice(0).forEach((f) => f.r.dispose());
 }
 function endIntro() {
   cine = null;
   mode = 'fight';
   show(null);
   A.music(F().id, 2);
-  sim.enemies[0].cool = 0.8;
+  const M = sim.enemies.find((e) => e.master);
+  if (M) M.cool = Math.max(M.cool, 0.8);
 }
 function onClear() {
   const p = sim.p;
   if (tut) return;
   A.play('win');
   mode = 'wait';
+  if (parting) {
+    const P = parting;
+    parting = null;
+    return later(
+      () => mode === 'wait' && cards(P.lines, () => (P.end ? cards([P.end], reward, 'The Click') : reward()), P.name),
+      500,
+    );
+  }
   later(() => {
     if (mode === 'wait') reward();
   }, 700);
@@ -745,7 +1021,7 @@ function learn(k, eat) {
     r = L.m[k] || { ate: 0, spared: 0 };
   r[eat ? 'ate' : 'spared']++;
   L.m[k] = r;
-  const home = { cook: 'abbot', puppet: 'thread' }[k] || k,
+  const home = { cook: 'abbot', puppet: 'thread', toad: 'reed', moth: 'lamp' }[k] || k,
     b = Object.keys(BLADES).find((q) => BLADES[q].from === home);
   let got = null;
   if (b && !L.blades.includes(b)) {
@@ -895,6 +1171,8 @@ function endText(id, E) {
         ? 'Far below, somebody is practising the same wrong cut. You find that you are glad of it.'
         : 'The reedling is there too, making its cut. It is still wrong. It is entirely its own.',
     );
+  if ((led().pell || {}).n >= 5)
+    T.splice(T.length - 1, 0, 'Pell is on the bottom step with the door open, listening to the weather.');
   if (run.student === 'eaten')
     T.splice(T.length - 1, 0, 'Now and then your arm makes a small mistake, always the same one. You remember whose it was.');
   return T;
@@ -903,6 +1181,7 @@ function onDead() {
   mode = 'dead';
   run.deaths++;
   run.fell = (run.fell || 0) + 1;
+  if (run.hunt && sim.enemies.some((e) => e.hunter)) run.hunt.fell = (run.hunt.fell || 0) + 1;
   slow = 0.3;
   slowT = 1;
   A.music(world.id, 0);
@@ -1056,6 +1335,7 @@ let banT = 0;
 function banner(a, b) {
   tx($('ban-a'), a);
   tx($('ban-b'), b || '');
+  $('ban').style.bottom = sim.enemies.some((e) => e.master) ? '17%' : '';
   $('ban').classList.add('on');
   banT = 2.4;
 }
@@ -1091,6 +1371,7 @@ function onEvent(v) {
   const p = sim.p,
     e = v.e,
     col = e && INKCOL[e.k];
+  onBond(v);
   switch (v.k) {
     case 'swing': {
       const c = v.c,
@@ -1279,23 +1560,6 @@ function onEvent(v) {
       fx.ring(e.x, e.z, 0.5, 6, 0.7, INKCOL[e.k], 0.7);
       sh(0.5);
       banner(e.k === 'first' && e.phase === 3 ? 'All of them at once' : 'The second lesson', '');
-      if (e.k === 'first' && sim.ally && sim.ally.length) {
-        const n = sim.ally.length;
-        sim.ally.forEach((a, i) =>
-          later(
-            () => {
-              if (sim.state !== 'fight' || !sim.enemies.includes(e)) return;
-              const an = (i / n) * TAU;
-              fx.slash(e.x, 1.4, e.z, an, 3, 2.6, 1, INKCOL[a], { w: 1.4, T: 0.35 });
-              A.play('heavy');
-              e.hp = Math.max(1, e.hp - e.max * 0.025);
-              float(MASTERS[a].name, e.x, e.z, 'good');
-              sh(0.25);
-            },
-            500 + i * 260,
-          ),
-        );
-      }
       break;
     case 'tech':
       A.play('tech');
@@ -1502,7 +1766,7 @@ function tickHud() {
     let b = bars.get(e.id);
     if (!b) {
       b = el('div', 'eb');
-      b.append(el('i'), el('u'), el('em', '', 'EAT'));
+      b.append(el('i'), el('u'), el('em', '', e.hunter ? 'BITE' : 'EAT'));
       if (e.elite) b.append(el('s', '', `${TRAITS[e.elite]} ${e.d.name}`));
       $('floats').append(b);
       bars.set(e.id, b);
@@ -1572,8 +1836,9 @@ function camera(dt) {
     cine.t = (cine.t || 0) + dt;
     const e = cine.e,
       s = Math.sin(cine.t * 0.12) * 1.5;
-    const bg = { abbot: 1.5, first: 1.25, lamp: 1.12, reed: 1.15, cook: 1.35, puppet: 1.35 }[e.k] || 1,
-      hh = { abbot: 2.0, reed: 2.0, lamp: 2.1, first: 1.8, puppet: 2.7, cook: 1.8 }[e.k] || 1.8;
+    const bg =
+        { abbot: 1.5, first: 1.25, lamp: 1.12, reed: 1.15, cook: 1.35, puppet: 1.35, toad: 1.3, moth: 1.3, pell: 0.85 }[e.k] || 1,
+      hh = { abbot: 2.0, reed: 2.0, lamp: 2.1, first: 1.8, puppet: 2.7, cook: 1.8, toad: 1.7, moth: 2.2, pell: 1.35 }[e.k] || 1.8;
     if (cine.k === 'kneel') {
       tp = V(e.x - 1.3 + s, 2.0, e.z + 9.2 * (pt ? 2.25 : 1));
       tl = V(e.x - 1.3, pt ? -1.4 : 0.35, e.z);
@@ -1688,7 +1953,8 @@ function field(dt) {
     }
     m.position.set(s.x, s.wave ? 0.8 : 1, s.z);
     m.rotation.y = s.a;
-    if (!s.wave) m.scale.setScalar(1 + 0.12 * Math.sin(clock * 30));
+    if (s.back) m.scale.set(1.9, 0.5, 1.9);
+    else if (!s.wave) m.scale.setScalar(1 + 0.12 * Math.sin(clock * 30));
     if (Math.random() < 0.4) fx.p(s.x, 1, s.z, 0, 0.5, 0, s.own ? 0x7de3ff : 0xffc400, 0.1, 0.3, 0);
   }
   shotM.length = L.length;
@@ -1754,7 +2020,7 @@ function field(dt) {
 const yq = {};
 function draw(dt) {
   const p = sim.p;
-  Object.assign(yq, { x: p.x, z: p.z, a: p.a, st: p.st, t: p.t, combo: p.combo, c: p.c, eatPos: p.eat, flash: 0, y: 0, low: 0 });
+  Object.assign(yq, { x: p.x, z: p.z, a: p.a, st: p.st, t: p.t, combo: p.combo, c: p.c, eatPos: p.eat, flash: 0, y: p.y || 0, low: 0 });
   if (stage.on) {
     stage.update(dt);
     Object.assign(yq, stage.q);
@@ -1816,7 +2082,7 @@ function draw(dt) {
       yq2.assign(e);
       r.update(yq2.o, dt, sim.glint);
     } else r.update(e, dt, sim.glint);
-    if (e.hasEcho || e.d.echo) {
+    if (e.hasEcho || (e.d.echo && !e.guest)) {
       let q = echoes.get(e.id);
       if (!q) {
         q =
@@ -1828,7 +2094,7 @@ function draw(dt) {
             : echoRig(scene);
         echoes.set(e.id, q);
       }
-      const on = e.atk && e.atk.s.echo,
+      const on = e.atk && (e.atk.s.echo || e.atk.s.both),
         o = q.o || (q.o = {});
       Object.assign(o, {
         x: e.ex,
@@ -1923,6 +2189,7 @@ function draw(dt) {
   for (const e of sim.enemies)
     if (e.k === 'clam' && e.y < -0.8 && Math.random() < 0.7)
       fx.burst(e.x, 0.1, e.z, 3, 0, TAU, 2, PAL[world.id].edge, { up: 3, s: 0.12, T: 0.4 });
+  drawBond(dt);
   field(dt);
   fx.update(dt);
   for (const s of stars) {

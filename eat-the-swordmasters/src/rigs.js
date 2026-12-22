@@ -120,7 +120,7 @@ const _q0 = new THREE.Quaternion();
 export function pose(e, R, h, d, t, glintT) {
   const A = e.atk,
     s = A && A.s,
-    sh = s && s.shape,
+    sh = s && (s.shape || s.show),
     st = e.st,
     y = R * 1.0;
   const f = s && s.flip ? -1 : 1;
@@ -333,6 +333,48 @@ export class Squid extends Rig {
           r: [-0.5, 0, 0],
         });
     }
+    if (id === 'toad') {
+      // his eyes, on top, where they can keep an eye on things
+      const m = this.m(0x5fae3c, { shade: 0x1f5a3a, rim: 0xe2ff9a, gloss: 0.95 }),
+        w = this.m(0x8fd04a, { shade: 0x2f7a3e });
+      this.tEyes = [-1, 1].map((k) => {
+        this.add(ball(0.25, 14, 10), m, { to: H, p: [0.33 * k, 0.5, -0.02] });
+        const e = this.add(ball(0.2, 14, 10), this.m(0xffd23d, { glow: 0.8, gloss: 0.93 }), {
+          to: H,
+          p: [0.35 * k, 0.6, 0.06],
+          sh: false,
+        });
+        e.add(
+          part(ball(0.1, 10, 6), this.m(0x1c0a26, { glow: 1 }), {
+            p: [0, 0.1, 0.12],
+            s: [1.5, 0.55, 0.8],
+            out: false,
+            sh: false,
+          }),
+        );
+        return e;
+      });
+      [
+        [0, 0.78, -0.55, 0.13],
+        [0.2, 0.62, -0.78, 0.1],
+        [-0.22, 0.6, -0.72, 0.12],
+        [0.03, 0.55, -1.02, 0.08],
+      ].forEach(([x, y, z, r]) => this.add(ball(r, 8, 6), w, { to: H, p: [x, y, z] }));
+    }
+    if (id === 'moth') {
+      this.wings = [-1, 1].map((k) => {
+        const g = new THREE.Group();
+        g.position.set(0.16 * k, 1.12, -0.36);
+        g.add(mothWing(this, k, 0.62));
+        this.g.add(g);
+        return g;
+      });
+      const m = this.m(0xffe9cf, { shade: 0xe08a9a, side: THREE.DoubleSide });
+      [-1, 1].forEach((k) => {
+        const a = this.add(bladeGeo(0.85, 0.12, 0.35), m, { to: H, p: [0.14 * k, 0.5, 0.18] });
+        a.rotation.set(0.35, 0, -0.55 * k);
+      });
+    }
     if (id === 'cook') {
       const m = this.m(0x3b57b0, { shade: 0x1d2a6b, gloss: 0.94 });
       this.add(
@@ -382,6 +424,15 @@ export class Squid extends Rig {
     this.head.rotation.z = 0.05 * sin(t * 1.3);
     const bl = t % 3.7 < 0.12 || st === 'hurt' ? 0.12 : 0.72;
     this.eyes.forEach((e) => (e.scale.y = damp(e.scale.y, bl * S, 40, dt)));
+    if (this.tEyes) this.tEyes.forEach((e) => (e.scale.y = damp(e.scale.y, (t + 1.1) % 5.3 < 0.3 ? 0.1 : 0.85, 14, dt)));
+    if (this.wings)
+      this.wings.forEach((w, i) => {
+        const k = i ? 1 : -1,
+          f = st === 'dash' || st === 'leap' ? 1.1 : st === 'eat' ? 0.1 : 0.55 + 0.3 * sin(t * (sp > 1 ? 13 : 3));
+        w.rotation.set(-1.15, 0, 0.1 * k);
+        w.rotation.y = damp(this.wf || 0, f, 20, dt) * k;
+        if (i) this.wf = damp(this.wf || 0, f, 20, dt);
+      });
     // legs: planted tentacles
     this.feet.update(q.x, q.z, this.a, this.v.x, this.v.z, dt);
     const a = this._a,
@@ -454,6 +505,10 @@ export class Squid extends Rig {
       h.set(0.2, 0.9, 1.1);
       d.set(0, 0, 1);
       k = 80;
+    } else if (st === 'leap') {
+      h.set(0.15, 1.9, 0.5);
+      d.set(0, -0.75, 0.6);
+      k = 40;
     } else if (st === 'cast') {
       h.set(0.1, 1.5, 0.9);
       d.set(0, 0.7, 0.7);
@@ -560,9 +615,9 @@ class Foe extends Rig {
     const wob = e.st === 'broken' ? 0.12 * sin(e.t * 22) * max(0, 1 - e.t) : 0;
     const a = e.a + (e.st === 'broken' || e.st === 'kneel' ? 0 : 0) + wob;
     const fl = e.master ? 0.3 : 0.7;
-    const y = (e.y || 0) - (1 - ease(sp)) * 2.2 - (dead ? e.t * 1.6 : 0);
+    const y = (e.y || 0) - (1 - ease(sp)) * 2.2 + (dead ? (e.left ? e.t * e.t * 26 : -e.t * 1.6) : 0);
     this.base(e.x, y, e.z, a, dt, e.flash > 0 ? fl : 0);
-    if (dead) this.g.rotateX(-min(1.2, e.t * 4));
+    if (dead && !e.left) this.g.rotateX(-min(1.2, e.t * 4));
     this.low = damp(this.low || 0, e.st === 'broken' || e.st === 'kneel' ? 1 : 0, 9, dt);
     pose(e, this.R || 0.9, this.hd, this.dd, this.t, gl);
     if (e.st === 'kneel') {
@@ -768,7 +823,12 @@ class Shell extends Foe {
     const S = this.S,
       t = this.t,
       lo = this.low * 0.35 * S;
+    // the procession: into the shell, and over and over
+    const rl = e.atk && e.atk.s.roll && (e.st === 'glint' || e.st === 'act');
+    this.fc.visible = !rl;
+    this.ey.forEach((y) => (y.visible = !rl && !this.stk));
     this.bd.position.y = 0.6 * S - lo + 0.03 * sin(t * 2.4);
+    this.bd.rotation.y = rl ? this.bd.rotation.y + dt * 26 : 0;
     this.bd.rotation.x = e.st === 'pre' || e.st === 'glint' ? -0.22 : e.st === 'act' ? 0.3 : -0.06 + this.low * 0.25;
     this.ft.update(e.x, e.z, this.a, this.v.x, this.v.z, dt);
     this.ft.f.forEach((f, i) => {
@@ -1535,6 +1595,789 @@ class Puppet extends Foe {
     this.st.done();
   }
 }
+
+// ---- the second cast
+const wingShape = (P) => {
+  const s = new THREE.Shape();
+  s.moveTo(P[0][0], P[0][1]);
+  for (let i = 1; i < P.length; i++) s.quadraticCurveTo(...P[i]);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false, curveSegments: 7 });
+  g.translate(0, 0, -0.025);
+  return g;
+};
+const WING = {
+  up: [
+    [0, 0],
+    [0.7, 1.5, 2.1, 1.75],
+    [2.45, 1.5, 2.1, 0.75],
+    [1.7, -0.1, 0, -0.12],
+  ],
+  upIn: [
+    [0.12, 0.05],
+    [0.75, 1.15, 1.75, 1.42],
+    [2.0, 1.2, 1.75, 0.7],
+    [1.4, 0.05, 0.12, 0.0],
+  ],
+  lo: [
+    [0, 0.1],
+    [1.3, 0.15, 1.55, -0.6],
+    [1.6, -1.35, 1.0, -1.3],
+    [0.35, -1.0, 0, -0.1],
+  ],
+};
+// one side of a moth: k is -1 or 1. The spots on it are eyes, and they are kept on wing.eyes
+function mothWing(rig, k, S = 1) {
+  const g = new THREE.Group(),
+    rd = rig.m(0xff3f6b, { shade: 0x9a1a5a, side: THREE.DoubleSide }),
+    cr = rig.m(0xffecd2, { shade: 0xf0a09a, side: THREE.DoubleSide }),
+    gd = rig.m(0xffc93d, { glow: 0.7 }),
+    dk = rig.m(0x1c0a26, { glow: 1 });
+  g.add(part(wingShape(WING.up), rd, {}));
+  g.add(part(wingShape(WING.upIn), cr, { s: [1, 1, 1.9], out: false, sh: false }));
+  g.add(part(wingShape(WING.lo), cr, { p: [0, 0, -0.07] }));
+  g.eyes = [
+    [1.42, 0.86, 0.34],
+    [0.95, -0.6, 0.24],
+  ].map(([x, y, r], i) => {
+    const e = new THREE.Group(),
+      c = (q, d, m) => part(new THREE.CylinderGeometry(q, q, d, 18), m, { r: [PI / 2, 0, 0], out: false, sh: false });
+    e.position.set(x, y, i ? -0.07 : 0);
+    e.add(c(r, 0.13, dk), c(r * 0.8, 0.16, gd), c(r * 0.4, 0.19, dk));
+    g.add(e);
+    return e;
+  });
+  g.scale.set(k * S, S, S);
+  return g;
+}
+class Toad extends Foe {
+  constructor(s) {
+    super(s, 1);
+    this.R = 1.7;
+    const gr = this.m(0x5fae3c, { shade: 0x1f5a3a, rim: 0xe2ff9a, gloss: 0.975 }),
+      dk = this.m(0x2f7a3e, { shade: 0x174a38 }),
+      ink0 = this.m(0x1c0a26, { glow: 1 });
+    // one boulder of an animal, wider than it is anything else
+    const g = ball(1.5, 30, 20),
+      p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i) / 1.5,
+        y = p.getY(i) / 1.5,
+        z = p.getZ(i) / 1.5;
+      y = y < 0 ? y * 0.62 : y * 0.78 + max(0, z) * 0.1;
+      x *= 1.16 + max(0, -y) * 0.35;
+      z *= z > 0 ? 1.0 : 1.12;
+      p.setXYZ(i, x * 1.5, y * 1.5, z * 1.5);
+    }
+    g.computeVertexNormals();
+    this.bd = this.add(g, gr, { p: [0, 0.98, 0] });
+    const W = [];
+    for (let i = 0; i < 17; i++) {
+      const a = i * 2.4,
+        u = 0.25 + ((i * 0.618) % 1) * 0.7,
+        r = Math.sqrt(1 - u * u * 0.8),
+        z = cos(a) * r;
+      if (z > 0.35) continue;
+      const w = ball(0.1 + ((i * 7) % 5) * 0.025, 8, 6);
+      w.translate(sin(a) * r * 1.72, u * 1.17, z * 1.66);
+      W.push(w);
+    }
+    this.add(merge(W), dk, { to: this.bd });
+    this.sac = this.add(ball(0.78, 20, 14), this.m(0xffd9a0, { shade: 0xe58a5e, rim: 0xffffff, gloss: 0.96 }), {
+      p: [0, 0.66, 0.92],
+      s: [1.25, 0.62, 0.8],
+    });
+    this.add(new THREE.TorusGeometry(1.3, 0.05, 6, 26, PI * 0.86), ink0, {
+      to: this.bd,
+      p: [0, 0.2, 0.17],
+      r: [PI / 2 - 0.2, 0, PI * 0.07],
+      s: [1.17, 1.03, 1],
+      out: false,
+      sh: false,
+    });
+    this.lids = [];
+    this.eyb = [-1, 1].map((k) => {
+      this.add(ball(0.46, 16, 12), gr, { to: this.bd, p: [0.78 * k, 1.0, 0.56] });
+      const e = this.add(ball(0.37, 16, 12), this.m(0xffc93d, { shade: 0xd9761f, gloss: 0.93 }), {
+        to: this.bd,
+        p: [0.82 * k, 1.1, 0.93],
+      });
+      e.add(part(ball(0.2, 12, 8), ink0, { p: [0, 0.03, 0.24], s: [1.25, 0.42, 0.7], out: false, sh: false }));
+      const l = part(new THREE.SphereGeometry(0.42, 16, 8, 0, TAU, 0, PI / 2), gr, { sh: false });
+      e.add(l);
+      this.lids.push(l);
+      return e;
+    });
+    // hind legs, folded up like deckchairs
+    this.th = [-1, 1].map((k) =>
+      this.add(ball(0.72, 16, 12), gr, { p: [1.62 * k, 0.72, -0.5], s: [0.62, 0.85, 1.15], r: [-0.45, 0.2 * k, -0.12 * k] }),
+    );
+    const foot = (n) => {
+      const L = [ball(0.24, 10, 6)];
+      L[0].scale(1, 0.5, 1.2);
+      for (let i = 0; i < n; i++) {
+        const b = ball(0.13, 8, 6);
+        b.scale(1, 0.7, 1.7);
+        b.rotateY((i - (n - 1) / 2) * 0.55);
+        b.translate(sin((i - (n - 1) / 2) * 0.55) * 0.42, 0, cos((i - (n - 1) / 2) * 0.55) * 0.42);
+        L.push(b);
+      }
+      return merge(L);
+    };
+    this.ftm = [0, 1, 2, 3].map((i) => {
+      const f = part(foot(i < 2 ? 4 : 3), dk, {});
+      this.w.add(f);
+      f.scale.setScalar(i < 2 ? 1.15 : 0.85);
+      return f;
+    });
+    this.fl = [0, 1, 2, 3].map(tipLag);
+    this.lg = this.strands(4, 8, 7, gr);
+    // the hat, and the clerk who lives on the hat
+    this.hat = new THREE.Group();
+    this.hat.position.set(0, 1.27, -0.12);
+    this.bd.add(this.hat);
+    const pad = this.m(0xc6e84a, { shade: 0x5f9e3a, side: THREE.DoubleSide });
+    this.hat.add(part(new THREE.CylinderGeometry(0.92, 0.7, 0.1, 22, 1, false, 0.5, TAU - 0.55), pad, { r: [0, PI, 0] }));
+    const ck = this.m(0x3a1a5e, { shade: 0x1c0a36, rim: 0xc9a0ff, gloss: 0.94 });
+    this.clk = part(ball(0.23, 14, 10), ck, { p: [0, 0.3, 0.05], s: [1, 0.95, 1.05] });
+    this.hat.add(this.clk);
+    this.clk.add(part(new THREE.ConeGeometry(0.12, 0.6, 6), ck, { p: [0, -0.04, -0.36], r: [-PI / 2 - 0.35, 0, 0] }));
+    [-1, 1].forEach((k) =>
+      this.clk.add(
+        part(ball(0.085, 8, 6), this.m(0xfff6e2, { glow: 0.8 }), { p: [0.1 * k, 0.08, 0.18], out: false, sh: false }),
+        part(ball(0.04, 6, 5), ink0, { p: [0.1 * k, 0.08, 0.25], out: false, sh: false }),
+      ),
+    );
+    this.flg = [0xffc400, 0xff1f3d].map((c, i) => {
+      const f = new THREE.Group();
+      f.position.set(i ? -0.24 : 0.24, 0.24, 0.1);
+      f.add(
+        part(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 5), this.m(0x2a1330), { p: [0, 0.42, 0], sh: false }),
+        part(new THREE.BoxGeometry(0.42, 0.3, 0.03), this.m(c, { glow: 0.7 }), { p: [i ? -0.22 : 0.22, 0.7, 0] }),
+      );
+      this.hat.add(f);
+      return f;
+    });
+    // no arms worth the name. He holds the sword in his tongue
+    this.tg = this.strands(1, 18, 8, this.m(0xff5f8a, { shade: 0xb01f5e, rim: 0xffd0e0, gloss: 0.95 }));
+    this.sword = this.blade(2.3, 0.3, 0.1, 0xfff6e2, { grip: 0.5 });
+  }
+  body(e, dt, dead) {
+    const t = this.t,
+      s = e.atk && e.atk.s,
+      ln = s && s.shape && s.shape.t === 'line',
+      air = (e.y || 0) > 0.25 || dead,
+      lo = this.low,
+      hot = e.st === 'pre' || e.st === 'glint',
+      wait = e.st === 'pre' ? clamp(e.t / (s.pre || 0.5), 0, 1) : e.st === 'glint' ? 1 : 0;
+    // breath: the throat fills while he makes up his mind
+    this.pf = damp(
+      this.pf || 0,
+      wait * (s && s.pre > 1 ? 1.5 : 1) + (e.st === 'idle' ? 0.22 + 0.2 * sin(t * 1.6) : 0) - lo * 0.4,
+      hot ? 9 : 14,
+      dt,
+    );
+    const f = 1 + this.pf * 0.55;
+    this.sac.scale.set(1.25 * (0.75 + 0.25 * f), 0.62 * f, 0.8 * f);
+    this.sac.position.set(0, 0.66 + this.pf * 0.06, 0.92 + this.pf * 0.12);
+    const crouch = e.st === 'pre' && s.leap ? 0.3 * wait : 0;
+    this.bd.position.y = 0.98 - lo * 0.3 - crouch + 0.02 * sin(t * 1.6);
+    this.bd.rotation.x = air ? -0.35 : e.st === 'act' ? 0.16 : crouch * 0.5 + lo * 0.12;
+    this.bd.scale.set(1 + crouch * 0.25 + lo * 0.08, 1 - crouch * 0.4 - lo * 0.14, 1);
+    this.th.forEach((h, i) => {
+      h.position.y = air ? 0.55 : 0.72 - crouch;
+      h.position.z = air ? -1.0 : -0.5;
+      h.rotation.x = air ? 0.7 : -0.45;
+    });
+    // slow eyes
+    const bl = (t % 6.1 < 0.5 ? 1 : 0) || lo > 0.5,
+      ld = bl ? 1.62 : e.st === 'glint' || e.st === 'act' || air ? -0.85 : hot ? -0.4 : -0.28;
+    this.ld = damp(this.ld ?? 0.6, ld, e.st === 'glint' ? 40 : 7, dt);
+    this.lids.forEach((l) => (l.rotation.x = this.ld));
+    // the clerk
+    this.clk.position.y = 0.3 + (hot ? 0.05 * abs(sin(t * 14)) : 0.02 * sin(t * 3));
+    this.flg.forEach((g, i) => {
+      const up = e.st === 'glint' && s && (i ? s.red : !s.red);
+      g.rotation.z = damp(g.rotation.z, up ? 0 : i ? 1.75 : -1.75, up ? 45 : 10, dt);
+      g.scale.setScalar(damp(g.scale.x, up ? 1.55 : 0.8, up ? 45 : 10, dt));
+    });
+    // feet stay where he put them until he goes somewhere
+    [
+      [1.75, 0.3, 1],
+      [-1.75, 0.3, 1],
+      [0.95, 1.35, 0],
+      [-0.95, 1.35, 0],
+    ].forEach(([x, z, hind], i) => {
+      if (air) this.L(x * 0.8, hind ? -0.75 : 0.35, hind ? -2.1 : 1.5, this._b);
+      else this.L(x, 0.1, z, this._b);
+      const q = follow(this.fl[i], this._b.x, max(0.1, this._b.y), this._b.z, air ? 22 : 40, dt);
+      this.ftm[i].position.copy(q);
+      this.ftm[i].rotation.set(air ? 0.9 : 0, this.a + (x > 0 ? 0.35 : -0.35), 0, 'YXZ');
+      this.L(x * (hind ? 0.95 : 0.85), hind ? 0.5 : 0.75 - crouch, hind ? -0.75 : 0.65, this._a);
+      this.L(x * (hind ? 1.12 : 1.28), hind ? 0.35 : 0.55, hind ? -0.35 : 0.85, this._b);
+      this.lg.leg(i, this._a, this._b, q, hind ? 0.26 : 0.24, 0.17);
+    });
+    this.lg.done();
+    // tongue and sword
+    let k = e.st === 'act' ? 60 : 13;
+    if (ln && s.shape) {
+      const out = e.st === 'act' || (e.st === 'rec' && !e.atk.hit && e.t < (s.rec || 1) - 0.35);
+      if (out) {
+        this.hd.set(0, e.st === 'act' ? 0.7 : max(0.16, 0.7 - e.t * 4), s.shape.len - 2.1);
+        this.dd.set(0.02, 0.02, 1);
+        k = 70;
+      } else if (hot) {
+        this.hd.set(0, 1.0, 1.05 - 0.35 * wait);
+        this.dd.set(0, 0.06, 1);
+      }
+    } else if (!s && e.st === 'idle') {
+      // resting: point down, like a man leaning on a gate
+      this.hd.set(1.15, 1.75, 1.75);
+      this.dd.set(-0.16, -1, 0.05);
+      k = 8;
+    }
+    if (air && !dead) {
+      this.hd.set(0.3, 1.4, 1.5);
+      this.dd.set(0.1, -0.5, 0.8);
+      k = 24;
+    }
+    if (e.st === 'kneel' || e.st === 'broken') {
+      this.hd.set(1.1, 0.14, 1.9);
+      this.dd.set(0.9, 0, 0.45);
+    }
+    this.hold(this.sword, this.hd, this.dd, dt, k);
+    this.L(0, 1.1 - lo * 0.3 - crouch, 1.35, this._a);
+    const h = this.sword.position,
+      dd = h.distanceTo(this._a),
+      sag = ln ? (e.st === 'rec' ? 0.15 : 0.02) : 0.5;
+    this.L(0, 1.05 - lo * 0.3, 1.35 + min(1.1, dd * 0.4), this._b);
+    _u.lerpVectors(this._b, h, 0.6);
+    _u.y += (ln ? -0.1 : 0.35) - sag * 0.3;
+    this.tg.bez(
+      0,
+      this._a,
+      this._b,
+      _u,
+      _w.copy(h).addScaledVector(_y.set(0, 1, 0).applyQuaternion(this.sword.quaternion), -0.15),
+      0.2,
+      0.13,
+    );
+    this.tg.done();
+  }
+}
+class Moth extends Foe {
+  constructor(s) {
+    super(s, 1);
+    this.R = 1.0;
+    const pl = this.m(0x8a2a66, { shade: 0x431040, rim: 0xffb0d0 }),
+      fur = this.m(0xffecd2, { shade: 0xe89a9a, rim: 0xffffff }),
+      dk = this.m(0x1c0a26, { glow: 1 });
+    this.tors = new THREE.Group();
+    this.tors.position.y = 1.9;
+    this.g.add(this.tors);
+    // a banded body that hangs
+    for (let i = 0; i < 5; i++)
+      this.add(ball(0.34 - i * 0.045, 14, 9), i % 2 ? fur : pl, {
+        to: this.tors,
+        p: [0, -0.35 - i * 0.27, -0.03 * i * i],
+        s: [1, 0.62, 1],
+      });
+    // the ruff
+    const L = [],
+      q = new THREE.Quaternion();
+    for (let r = 0; r < 2; r++)
+      for (let i = 0; i < 12; i++) {
+        const a = ((i + r * 0.5) / 12) * TAU,
+          c = new THREE.ConeGeometry(0.13, 0.62 - r * 0.12, 5),
+          d = V(sin(a), r ? 0.5 : 0.02, cos(a)).normalize();
+        q.setFromUnitVectors(UPV, d);
+        c.applyQuaternion(q);
+        c.translate(d.x * 0.34, d.y * 0.2, d.z * 0.34);
+        L.push(c);
+      }
+    this.add(merge(L), fur, { to: this.tors, p: [0, 0.08, 0] });
+    // a head, and over it a face that is not hers
+    this.hdm = new THREE.Group();
+    this.hdm.position.y = 0.55;
+    this.tors.add(this.hdm);
+    this.hdm.add(part(ball(0.3, 16, 12), pl, { s: [1, 1.05, 0.95] }));
+    const mk = part(ball(0.3, 18, 14), this.m(0xffffff, { shade: 0xc9b8e8, rim: 0xffffff, gloss: 0.97 }), {
+      p: [0, 0, 0.13],
+      s: [0.95, 1.18, 0.72],
+    });
+    this.hdm.add(mk);
+    this.mask = mk;
+    [-1, 1].forEach((k) => {
+      mk.add(
+        part(ball(0.075, 10, 8), dk, {
+          p: [0.12 * k, 0.06, 0.262],
+          s: [1.15, 0.75, 0.5],
+          r: [0, 0, 0.35 * k],
+          out: false,
+          sh: false,
+        }),
+      );
+      mk.add(
+        part(ball(0.035, 6, 5), this.m(0xff3f6b, { glow: 1 }), {
+          p: [0.13 * k, -0.06, 0.28],
+          s: [0.7, 2.0, 0.4],
+          out: false,
+          sh: false,
+        }),
+      );
+    });
+    this.lip = part(new THREE.TorusGeometry(0.075, 0.022, 5, 12, PI), this.m(0xff3f6b, { glow: 1 }), {
+      p: [0, -0.14, 0.265],
+      r: [0.25, 0, PI],
+      out: false,
+      sh: false,
+    });
+    mk.add(this.lip);
+    this.an = [-1, 1].map((k) => {
+      const g = new THREE.Group();
+      g.position.set(0.13 * k, 0.24, 0.08);
+      const L = [bladeGeo(1.05, 0.05, 0.3)];
+      for (let i = 1; i < 7; i++)
+        [-1, 1].forEach((z) => {
+          const u = i / 7.5,
+            c = new THREE.ConeGeometry(0.035, 0.36 * (1 - u * 0.65), 4);
+          c.rotateZ(-1.0 * z);
+          c.translate(0.14 * z * (1 - u * 0.5), u * 1.05 + 0.05, -0.3 * u * u);
+          L.push(c);
+        });
+      L[0].deleteAttribute('uv');
+      g.add(part(merge(L), fur, {}));
+      this.hdm.add(g);
+      return g;
+    });
+    this.wg = [-1, 1].map((k) => {
+      const g = new THREE.Group();
+      g.position.set(0.12 * k, 0.12, -0.22);
+      const w = mothWing(this, k, 1.12);
+      g.add(w);
+      g.eyes = w.eyes;
+      this.tors.add(g);
+      return g;
+    });
+    this.am = this.strands(6, 8, 5, pl);
+    this.lgs = Array.from({ length: 4 }, tipLag);
+    this.sword = this.blade(2.05, 0.09, 0.0, 0xffffff, { grip: 0.35 });
+    // the light that looks for you
+    this.beam = new THREE.Group();
+    const bm = (o) =>
+      new THREE.MeshBasicMaterial({
+        color: 0xfff1b0,
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        side: THREE.DoubleSide,
+        opacity: o,
+      });
+    const cg = new THREE.CircleGeometry(1.7, 30);
+    cg.rotateX(-PI / 2);
+    const c0 = new THREE.Mesh(cg, bm(0.55)),
+      c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.7, 14, 24, 1, true), bm(0.16));
+    c0.position.y = 0.04;
+    c1.position.y = 7;
+    this.beam.add(c0, c1);
+    this.beam.visible = false;
+    this.w.add(this.beam);
+    // the house: they have come on foot, in the wet, to see her
+    this.house = Array.from({ length: 9 }, (_, i) => {
+      const a = PI + ((i - 4) / 4) * 1.18,
+        c = [0xff3f6b, 0xffc93d, 0x7de3ff, 0xffecd2, 0xc9a0ff][i % 5],
+        h = new THREE.Group(),
+        b = ball(0.42, 12, 9);
+      b.scale(1, 1.15 + (i % 3) * 0.2, 0.9);
+      const e = [-1, 1].map((k) => {
+        const q = new THREE.ConeGeometry(0.09, 0.5, 5);
+        q.rotateZ(-0.4 * k);
+        q.translate(0.2 * k, 0.6 + (i % 3) * 0.08, 0);
+        return q;
+      });
+      h.add(part(merge([b, ...e]), this.m(c, {}), {}));
+      const y = [-1, 1].map((k) => ball(0.085, 8, 6).translate(0.15 * k, 0.14, 0.36));
+      h.add(part(merge(y), dk, { out: false, sh: false }));
+      h.position.set(sin(a) * 12.1, 0.4, cos(a) * 8.5);
+      h.rotation.y = a + PI;
+      this.w.add(h);
+      return h;
+    });
+  }
+  body(e, dt, dead) {
+    const t = this.t,
+      s = e.atk && e.atk.s,
+      lo = this.low,
+      bow = e.st === 'bow' ? clamp(min(e.t / 0.3, (1.9 - e.t) / 0.3), 0, 1) : 0,
+      hot = e.st === 'pre' || e.st === 'glint',
+      bob = 0.12 * sin(t * 2.3),
+      fly = e.st === 'glint' && s && s.charge;
+    this.tors.position.y = 1.95 + bob - lo * 0.95 - bow * 0.25;
+    this.tors.rotation.x =
+      bow * 1.05 + (fly || (e.st === 'act' && s && s.charge) ? 0.8 : e.st === 'pre' ? -0.2 : 0.05) + lo * 0.45;
+    this.hdm.rotation.z = 0.14 * sin(t * 1.1) * (1 - lo) + lo * 0.35;
+    this.hdm.rotation.y = 0.2 * sin(t * 0.7);
+    this.lip.rotation.z = lo > 0.4 || e.st === 'roar' ? 0 : PI;
+    this.lip.position.y = lo > 0.4 ? -0.2 : -0.14;
+    this.an.forEach((a, i) =>
+      a.rotation.set(0.35 + 0.08 * sin(t * 3 + i), 0, (i ? -1 : 1) * (0.5 + (hot ? -0.2 : 0) + 0.07 * sin(t * 2.2 + i))),
+    );
+    // wings: closed like a curtain, open like one too
+    const op = hot ? 0.08 : e.st === 'act' || bow ? 0.0 : lo > 0.3 ? 1.15 : 0.5 + 0.28 * sin(t * 4.2),
+      ey = e.st === 'glint' || e.st === 'act' ? 1.18 : hot ? 0.8 : lo > 0.3 ? 0.1 : t % 4.3 < 0.2 ? 0.1 : 0.62;
+    this.op = damp(this.op ?? 0.6, op, hot ? 12 : 9, dt);
+    this.ey = damp(this.ey ?? 0.5, ey, e.st === 'glint' ? 45 : 14, dt);
+    this.wg.forEach((w, i) => {
+      const k = i ? 1 : -1;
+      w.rotation.set(-0.42 + 0.1 * this.op, this.op * 1.15 * k, (0.12 - lo * 0.7) * k + (hot ? 0.05 * sin(t * 30) : 0));
+      w.eyes.forEach((q) => q.scale.set(1, this.ey, 1));
+    });
+    this.hold(this.sword, this.hd, this.dd, dt, e.st === 'act' ? 60 : 18);
+    if (bow) {
+      this.hd.set(0.95, 1.5, 0.1);
+      this.dd.set(0.95, 0.35, -0.2);
+      this.hold(this.sword, this.hd, this.dd, dt, 18);
+    }
+    const T = this.tors.position.y;
+    this.L(0.2, T + 0.02, 0.14, this._a);
+    this.L(0.72, T - 0.2, 0.15, this._b);
+    this.am.leg(0, this._a, this._b, this.sword.position, 0.075, 0.045);
+    this.L(-0.2, T + 0.02, 0.14, this._a);
+    this.L(-0.75, T - 0.05 + bow * 0.2, 0.2, this._b);
+    this.L(-0.85 + bow * 0.75, T - 0.6 + 0.08 * sin(t * 2) + (hot ? 0.95 : 0), 0.5, _w);
+    this.am.leg(1, this._a, this._b, _w, 0.075, 0.04);
+    for (let i = 0; i < 4; i++) {
+      const k = i % 2 ? 1 : -1,
+        z = i < 2 ? 0.12 : -0.12;
+      this.L(0.2 * k, T - 0.35, z, this._a);
+      this.L(0.42 * k, T - 0.8, z * 2.2, this._b);
+      this.L(0.3 * k + 0.05 * sin(t * 2 + i), max(0.1, T - 1.55), z * 2 - 0.25, _u);
+      const p = follow(this.lgs[i], _u.x, _u.y, _u.z, 10, dt);
+      this.am.leg(2 + i, this._a, this._b, p, 0.06, 0.03);
+    }
+    this.am.done();
+    const up = e.st === 'pre' && s && s.up && e.t > 0.25;
+    this.beam.visible = !!up;
+    if (up) this.beam.position.set(e.lx || e.x, 0, e.lz || e.z);
+    this.house.forEach((h, i) => {
+      const j = e.st === 'bow' || lo > 0.4 ? abs(sin(t * 9 + i * 1.7)) * 0.7 : e.st === 'glint' ? 0.12 : 0.05 * sin(t * 1.5 + i);
+      h.position.y = damp(h.position.y, 0.4 + j, 20, dt);
+      h.rotation.z = 0.1 * sin(t * 1.3 + i * 2);
+    });
+  }
+}
+// The rival. A soft thing that lives in a scabbard, and swings the house
+class Pell extends Foe {
+  constructor(s) {
+    super(s, 1);
+    this.R = 1.0;
+    const sk = this.m(0xc8f03c, { shade: 0x5f9a2a, rim: 0xfbffd0, gloss: 0.94 }),
+      lq = this.m(0x2a0f33, { shade: 0x12061c, rim: 0xff7a5a, gloss: 0.93 }),
+      gd = this.m(0xffc93d, { shade: 0xb5602b, gloss: 0.94 }),
+      dk = this.m(0x1c0a26, { glow: 1 });
+    this.bd = this.add(ball(0.42, 18, 14), sk, { p: [0, 0.95, 0.1], s: [1, 0.92, 1] });
+    // one eye it uses, and one it is saving
+    this.eys = [
+      [0.1, 0.12, 0.27, 0.23],
+      [-0.24, 0.2, 0.2, 0.13],
+    ].map(([x, y, z, r]) => {
+      const e = this.add(ball(r, 14, 10), this.m(0xffffff, { shade: 0xd0c0f0 }), { to: this.bd, p: [x, y, z] });
+      e.add(part(ball(r * 0.5, 10, 8), dk, { p: [0, 0, r * 0.72], out: false, sh: false }));
+      return e;
+    });
+    this.lg = this.strands(8, 9, 6, sk);
+    this.ft = new Feet(legsOff(5, 0.62), { step: 0.45, T: 0.09, lift: 0.26, max: 3 });
+    const S = new THREE.Group();
+    S.add(
+      part(
+        lathe(
+          [
+            [0.0, 2.42],
+            [0.13, 2.38],
+            [0.17, 2.1],
+            [0.2, 1.2],
+            [0.235, 0.1],
+            [0.27, 0.0],
+            [0.17, -0.02],
+          ],
+          10,
+        ),
+        lq,
+        { s: [1.25, 1, 0.8] },
+      ),
+      part(new THREE.CylinderGeometry(0.275, 0.29, 0.2, 10), gd, { p: [0, 0.06, 0], s: [1.25, 1, 0.8] }),
+      part(new THREE.CylinderGeometry(0.235, 0.24, 0.09, 10), gd, { p: [0, 0.72, 0], s: [1.25, 1, 0.8] }),
+      part(new THREE.CylinderGeometry(0.225, 0.23, 0.09, 10), gd, { p: [0, 0.9, 0], s: [1.25, 1, 0.8] }),
+      part(ball(0.2, 10, 8), gd, { p: [0, 2.32, 0], s: [1.05, 1.1, 0.8] }),
+      part(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 10), dk, { p: [0, -0.05, 0], s: [1.25, 1, 0.8], out: false, sh: false }),
+    );
+    // a small window, with a curtain
+    S.add(
+      part(new THREE.BoxGeometry(0.16, 0.22, 0.05), this.m(0xffe45c, { glow: 1 }), { p: [0, 1.32, 0.17], sh: false }),
+      part(new THREE.BoxGeometry(0.05, 0.22, 0.06), this.m(0xff5fa8), { p: [0.055, 1.32, 0.175], sh: false }),
+    );
+    this.w.add(S);
+    this.sword = S;
+    this.cord = this.strands(2, 9, 5, this.m(0xff3b2f, { shade: 0x9a1440 }));
+    this.cl = [tipLag(), tipLag()];
+    this.hilt.set(0, 1, -0.3);
+  }
+  body(e, dt, dead) {
+    const t = this.t,
+      lo = this.low * 0.4,
+      s = e.atk && e.atk.s,
+      busy = s && ['pre', 'glint', 'act', 'rec'].includes(e.st),
+      sp = hypot(this.v.x, this.v.z);
+    this.bd.position.y = 0.95 - lo + 0.05 * sin(t * 5) + (busy ? 0.1 : 0);
+    this.bd.rotation.x = e.st === 'pre' ? -0.2 : e.st === 'act' ? 0.3 : 0;
+    const bl = t % 3.1 < 0.12 ? 0.1 : 1;
+    this.eys.forEach((q, i) => {
+      q.scale.y = damp(q.scale.y, i ? bl * (e.st === 'glint' ? 1.2 : 0.55) : bl, 30, dt);
+      q.rotation.x = lo ? 0.5 : 0;
+    });
+    // at home: the scabbard rides on its back like a chimney
+    let k = 13;
+    if (!busy && e.st !== 'broken') {
+      this.hd.set(0.05, 0.92 - lo, -0.28);
+      this.dd.set(0.16 * sin(t * 1.4), 1, -0.5 - min(0.7, sp * 0.12));
+    } else if (e.st === 'broken') {
+      this.hd.set(0.2, 0.45, -0.2);
+      this.dd.set(0.7, 0.25, -0.6);
+    } else k = e.st === 'act' ? 60 : 24;
+    if (s && s.proj && busy) {
+      // a scabbard is also a blowpipe, if you live in the other end
+      this.hd.set(0.05, 1.05, 0.35);
+      this.dd.set(0, 0.08, 1);
+    }
+    this.hold(this.sword, this.hd, this.dd, dt, k);
+    this.ft.update(e.x, e.z, this.a, this.v.x, this.v.z, dt);
+    this.ft.f.forEach((f, i) => {
+      const [ox, oz] = this.ft.off[i];
+      this.L(ox * 0.35, 0.85 - lo, oz * 0.35 + 0.05, this._a);
+      this.L(ox * 1.1, 0.75 - lo, oz * 1.1, this._b);
+      _w.copy(f.p);
+      _w.y += this.py + 0.03;
+      _u.lerpVectors(this._b, _w, 0.7);
+      _u.y -= 0.1;
+      this.lg.bez(i, this._a, this._b, _u, _w, 0.13, 0.045);
+    });
+    const up = _y.set(0, 1, 0).applyQuaternion(this.sword.quaternion),
+      P = this.sword.position;
+    // the part of it that never comes all the way out
+    this.L(0, 0.95 - lo, 0.02, this._a);
+    _w.copy(P).addScaledVector(up, 0.1);
+    this._b.lerpVectors(this._a, _w, 0.5);
+    this.lg.bez(5, this._a, this._b, this._b, _w, 0.3, 0.2);
+    [1, -1].forEach((q, i) => {
+      this.L(0.3 * q, 1.0 - lo, 0.15, this._a);
+      this.L(0.75 * q, 1.05 - lo, 0.2, this._b);
+      if (busy) _w.copy(P).addScaledVector(up, 0.25 + i * 0.3);
+      else this.L(0.6 * q, 0.55 - lo + 0.06 * sin(t * 3 + i * 2), 0.45, _w);
+      _u.lerpVectors(this._b, _w, 0.6);
+      this.lg.bez(6 + i, this._a, this._b, _u, _w, 0.11, 0.06);
+    });
+    this.lg.done();
+    for (let i = 0; i < 2; i++) {
+      _w.copy(P).addScaledVector(up, 0.82);
+      const q = follow(this.cl[i], _w.x + 0.2 * (i ? 1 : -1), _w.y - 0.75, _w.z + 0.1, 8 - i * 2, dt);
+      _u.lerpVectors(_w, q, 0.5);
+      this.cord.bez(i, _w, _u, _u, q, 0.045, 0.09);
+    }
+    this.cord.done();
+  }
+}
+class Huff extends Foe {
+  constructor(s) {
+    super(s);
+    this.R = 0.7;
+    const yl = this.m(0xffd21f, { shade: 0xe0701f, rim: 0xfffbd0, gloss: 0.95 }),
+      dk = this.m(0x1c0a26, { glow: 1 });
+    this.bl = new THREE.Group();
+    this.g.add(this.bl);
+    this.bl.add(part(ball(0.5, 20, 14), yl, { s: [1.08, 0.95, 1] }));
+    this.bl.add(
+      part(ball(0.44, 16, 10), this.m(0xfff6e2, { shade: 0xf0b0a0 }), {
+        p: [0, -0.1, 0.09],
+        s: [1, 0.9, 1],
+        out: false,
+        sh: false,
+      }),
+    );
+    const L = [],
+      q = new THREE.Quaternion(),
+      n = 26;
+    for (let i = 0; i < n; i++) {
+      const y = 1 - ((i + 0.5) / n) * 1.6,
+        r = Math.sqrt(max(0, 1 - y * y)),
+        a = i * 2.39996,
+        d = V(cos(a) * r, y, sin(a) * r);
+      if (d.z > 0.72) continue;
+      const c = new THREE.ConeGeometry(0.06, 0.26, 5);
+      c.translate(0, 0.13, 0);
+      q.setFromUnitVectors(UPV, d);
+      c.applyQuaternion(q);
+      c.translate(d.x * 0.52, d.y * 0.46, d.z * 0.48);
+      L.push(c);
+    }
+    this.sp = part(merge(L), this.m(0xff3f6b, { shade: 0x9a1a5a }), {});
+    this.bl.add(this.sp);
+    this.ee = [-1, 1].map((k) => {
+      const e = part(ball(0.15, 12, 8), this.m(0xffffff, { shade: 0xd8c8f0 }), { p: [0.3 * k, 0.16, 0.36] });
+      e.add(part(ball(0.075, 8, 6), dk, { p: [0.02 * k, 0, 0.1], out: false, sh: false }));
+      this.bl.add(e);
+      return e;
+    });
+    this.bl.add(part(new THREE.TorusGeometry(0.075, 0.035, 6, 12), this.m(0xff3f6b), { p: [0, -0.08, 0.5], sh: false }));
+    this.fn = [-1, 1].map((k) => {
+      const f = part(ball(0.2, 10, 6), yl, { p: [0.55 * k, -0.02, -0.05], s: [1, 0.18, 0.7] });
+      this.bl.add(f);
+      return f;
+    });
+    this.sword = new THREE.Group();
+    this.w.add(this.sword);
+  }
+  body(e, dt) {
+    const t = this.t,
+      s = e.atk && e.atk.s,
+      u = e.st === 'pre' ? clamp(e.t / s.pre, 0, 1) : e.st === 'glint' || e.st === 'act' ? 1 : 0,
+      k = 1 + u * 1.05;
+    this.sc = damp(this.sc || 1, k, u ? 14 : 8, dt);
+    this.bl.position.y = 0.85 + this.sc * 0.12 + 0.08 * sin(t * 3.4) - this.low * 0.35;
+    const sh = u > 0.8 ? 0.05 * sin(t * 60) : 0;
+    this.bl.scale.setScalar(this.sc + sh);
+    this.sp.scale.setScalar(0.84 + u * 0.2);
+    this.bl.rotation.z = 0.12 * sin(t * 2.1) + this.low * 0.6;
+    this.ee.forEach((q) => q.scale.setScalar(u > 0.3 ? 1.15 : 1));
+    this.fn.forEach((f, i) => (f.rotation.z = (i ? 1 : -1) * 0.5 * sin(t * (u ? 26 : 9))));
+    this.L(0, 1.9, 0.2, this.sword.position);
+  }
+}
+class Angler extends Foe {
+  constructor(s) {
+    super(s);
+    this.R = 0.95;
+    const wk = this.m(0xe8964a, { shade: 0x8c3f3a, rim: 0xffdca0 }),
+      dk = this.m(0x3a1138, { shade: 0x1b0720 }),
+      rd = this.m(0xff4f6b, { shade: 0x9a1a5a });
+    // a fishing basket, with somebody in it
+    this.bk = new THREE.Group();
+    this.g.add(this.bk);
+    this.bk.add(
+      part(
+        lathe(
+          [
+            [0, -0.42],
+            [0.4, -0.4],
+            [0.58, -0.1],
+            [0.55, 0.22],
+            [0.46, 0.32],
+          ],
+          12,
+        ),
+        wk,
+        { s: [1.15, 1, 0.9] },
+      ),
+      part(new THREE.TorusGeometry(0.55, 0.05, 6, 18), dk, {
+        p: [0, -0.08, 0],
+        r: [PI / 2, 0, 0],
+        s: [1.17, 0.92, 1],
+        sh: false,
+      }),
+      part(ball(0.44, 14, 8), dk, { p: [0, 0.2, 0], s: [1.12, 0.6, 0.88], out: false }),
+    );
+    this.eb = [-1, 1].map((k) => {
+      const e = part(ball(0.13, 10, 8), this.m(0xfff6e2, { glow: 0.7 }), { p: [0.19 * k, 0.42, 0.28], sh: false });
+      e.add(part(ball(0.06, 8, 6), this.m(0x1c0a26, { glow: 1 }), { p: [0, 0, 0.09], out: false, sh: false }));
+      this.bk.add(e);
+      return e;
+    });
+    this.lid = new THREE.Group();
+    this.lid.position.set(0, 0.32, -0.42);
+    this.lid.add(part(new THREE.CylinderGeometry(0.5, 0.56, 0.12, 14), wk, { p: [0, 0.04, 0.42], s: [1.15, 1, 0.92] }));
+    this.lid.add(part(ball(0.09, 8, 6), rd, { p: [0, 0.14, 0.42] }));
+    this.bk.add(this.lid);
+    this.lg = this.strands(5, 8, 5, rd);
+    this.ft = new Feet(legsOff(4, 0.8), { step: 0.6, T: 0.13, lift: 0.3, max: 2 });
+    this.sword = new THREE.Group();
+    this.sword.add(
+      part(new THREE.CylinderGeometry(0.025, 0.06, 2.3, 6), this.m(0x2f7a3e, { shade: 0x174a38 }), { p: [0, 1.0, 0] }),
+      part(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 8), this.m(0xffc93d), { p: [0, 0.25, 0.1], r: [PI / 2, 0, 0] }),
+    );
+    this.w.add(this.sword);
+    this.ln = this.strands(1, 12, 4, this.m(0xfff6e2, { glow: 1 }), { sh: false });
+    this.hk = new THREE.Group();
+    this.hk.add(
+      part(new THREE.TorusGeometry(0.17, 0.045, 6, 12, PI * 1.35), this.m(0xffffff, { glow: 0.6 }), { r: [0, 0, PI] }),
+      part(ball(0.1, 8, 6), this.m(0xff3b2f), { p: [0, 0.25, 0] }),
+    );
+    this.w.add(this.hk);
+    this.hl = tipLag();
+  }
+  body(e, dt) {
+    const t = this.t,
+      lo = this.low * 0.5,
+      s = e.atk && e.atk.s,
+      cast = s && s.pull,
+      y = 1.12 - lo + 0.05 * sin(t * 3);
+    this.bk.position.y = y;
+    this.bk.rotation.x = e.st === 'pre' ? -0.22 : e.st === 'act' ? 0.3 : 0.06;
+    this.ld = damp(
+      this.ld ?? 0.7,
+      this.low > 0.3 ? 1.9 : e.st === 'pre' ? 0.35 : e.st === 'glint' ? 1.25 : 0.72 + 0.1 * sin(t * 1.7),
+      14,
+      dt,
+    );
+    this.lid.rotation.x = -this.ld;
+    this.ft.update(e.x, e.z, this.a, this.v.x, this.v.z, dt);
+    this.ft.f.forEach((f, i) => {
+      const [ox, oz] = this.ft.off[i];
+      this.L(ox * 0.45, y - 0.2, oz * 0.45, this._a);
+      this.L(ox * 1.25, y + 0.1, oz * 1.25, this._b);
+      _w.copy(f.p);
+      _w.y += this.py;
+      this.lg.leg(i, this._a, this._b, _w, 0.09, 0.035);
+    });
+    const thrown = cast && (e.st === 'act' || (e.st === 'rec' && e.t < s.rec - 0.35 && !e.atk.hit));
+    if (cast) {
+      this.hd.set(0.45, 1.25, e.st === 'pre' || e.st === 'glint' ? -0.1 : 0.7);
+      this.dd.set(0.1, e.st === 'pre' || e.st === 'glint' ? 0.9 : 0.35, e.st === 'pre' || e.st === 'glint' ? -0.7 : 1);
+    } else if (!s) {
+      this.hd.set(0.55, 1.15, 0.3);
+      this.dd.set(0.2, 0.9, 0.55);
+    }
+    this.hold(this.sword, this.hd, this.dd, dt, e.st === 'act' ? 55 : 14);
+    this.L(0.4, y, 0.2, this._a);
+    this.L(0.85, y + 0.15, 0.1, this._b);
+    this.lg.leg(4, this._a, this._b, this.sword.position, 0.09, 0.06);
+    this.lg.done();
+    _y.set(0, 1, 0).applyQuaternion(this.sword.quaternion);
+    this._a.copy(this.sword.position).addScaledVector(_y, 2.1);
+    if (thrown) this.L(0, e.st === 'act' ? 0.8 : 0.15, s.shape.len - 0.3, this._b);
+    else this._b.copy(this._a).setY(max(0.25, this._a.y - 1.0));
+    const q = follow(this.hl, this._b.x, this._b.y, this._b.z, thrown ? 60 : 9, dt);
+    this.hk.position.copy(q);
+    this.hk.rotation.y = this.a + PI / 2;
+    _u.lerpVectors(this._a, q, 0.5);
+    if (!thrown) _u.y += 0.05;
+    this.ln.bez(0, this._a, _u, _u, q, 0.018, 0.018);
+    this.ln.done();
+  }
+}
+// the Hand, when it comes down for somebody. o.u runs 0 to 1 as it falls
+export class Fist extends Rig {
+  constructor(scene) {
+    super(scene);
+    const hm = this.m(0x2b1f6e, { shade: 0x120a3c, rim: 0xff7fb4, gloss: 0.96 });
+    this.add(ball(1.5, 22, 14), hm, { p: [0, 1.3, 0], s: [1.25, 0.7, 1.05] });
+    this.add(new THREE.CylinderGeometry(0.75, 1.05, 9, 14), hm, { p: [0, 5.6, -1.6], r: [-0.32, 0, 0] });
+    for (let i = 0; i < 5; i++) {
+      const k = (i - 2) / 2;
+      this.add(new THREE.CapsuleGeometry(0.33, 1.0, 5, 9), hm, {
+        p: [k * 1.45, 0.75, 1.25 - abs(k) * 0.35],
+        r: [0.75, 0, -k * 0.25],
+      });
+    }
+  }
+}
 const floor8 = (v) => Math.floor(v);
 
 export const RIGS = {
@@ -1547,6 +2390,9 @@ export const RIGS = {
   clam: (s) => new Clam(s),
   urchin: (s) => new Urchin(s),
   nurse: (s) => new Nurse(s),
+  huff: (s) => new Huff(s),
+  angler: (s) => new Angler(s),
+  half: (s) => new Twin(s, true),
   cook: (s) => new Cook(s),
   puppet: (s) => new Puppet(s),
   reed: (s) => new Heron(s),
@@ -1554,6 +2400,9 @@ export const RIGS = {
   thread: (s) => new Twin(s),
   lamp: (s) => new Lamp(s),
   first: (s) => new First(s),
+  toad: (s) => new Toad(s),
+  moth: (s) => new Moth(s),
+  pell: (s) => new Pell(s),
 };
 export const echoRig = (s) => new Twin(s, true);
 export const INKCOL = {
@@ -1573,4 +2422,10 @@ export const INKCOL = {
   thread: 0xff4f8b,
   lamp: 0xffc93d,
   first: 0xff2f4e,
+  toad: 0x9be04a,
+  moth: 0xff3f6b,
+  pell: 0xc8f03c,
+  huff: 0xffd21f,
+  angler: 0xff4f6b,
+  half: 0x7de3ff,
 };

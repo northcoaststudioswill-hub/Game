@@ -141,6 +141,52 @@ export const ENEMIES = {
     cd: [2.2, 3.4],
     strings: [{ range: 14, steps: [{ pre: 0.6, proj: { n: 1, speed: 6 }, dmg: 8, rec: 1.0 }] }],
   },
+  // swells and bursts. Cut it down near its friends and it bursts on them instead.
+  huff: {
+    name: 'Huff',
+    hp: 26,
+    post: 40,
+    speed: 2.9,
+    r: 0.55,
+    keep: 1.6,
+    pop: 2.7,
+    cd: [0.5, 1.0],
+    strings: [{ range: 3.2, steps: [{ pre: 0.95, shape: disc(2.7), red: 1, burst: 1, dmg: 16, rec: 0.6 }] }],
+  },
+  // fishes for you. If the hook lands you arrive in front of it.
+  angler: {
+    name: 'Angler',
+    hp: 62,
+    post: 40,
+    speed: 2.4,
+    r: 0.6,
+    keep: 6.2,
+    cd: [1.1, 2.0],
+    strings: [
+      {
+        range: 8.5,
+        steps: [
+          { pre: 0.5, shape: line(8.2, 0.9), pull: 1, dmg: 7, rec: 1.1, recHit: 0.1 },
+          { need: 1, pre: 0.3, shape: arc(2.8, 2.6), dmg: 12, rec: 0.9 },
+        ],
+      },
+    ],
+  },
+  // what is left of the Twice-Born after you have eaten one of them
+  half: {
+    name: 'The Other One',
+    hp: 150,
+    post: 90,
+    speed: 3.6,
+    r: 0.6,
+    keep: 4.4,
+    heavy: 1,
+    cd: [1.6, 2.6],
+    strings: [
+      { range: 8, steps: [{ pre: 0.45, shape: line(7.4, 1.0), dmg: 7, lunge: 1.4, rec: 0.9 }] },
+      { range: 5, steps: [{ pre: 0.4, shape: arc(3.0, 2.2), dmg: 7, lunge: 1.8, rec: 0.9 }] },
+    ],
+  },
 };
 
 export const MASTERS = {
@@ -188,6 +234,73 @@ export const MASTERS = {
           { pre: 0.45, shape: line(6.8, 1.1), dmg: 16, lunge: 1.8, rec: 0.9 },
         ],
       },
+      {
+        // the reed bed: five thrusts at once, with room to stand between them
+        p: 2,
+        range: 10,
+        w: 1.2,
+        steps: [
+          { pre: 0.55, shape: line(9, 0.8), fan: { n: 5, gap: 0.42 }, dmg: 13, rec: 0.35 },
+          { pre: 0.3, shape: line(9, 0.8), fan: { n: 4, gap: 0.42 }, dmg: 13, rec: 0.9 },
+        ],
+      },
+    ],
+  },
+  toad: {
+    name: 'Old Verdict',
+    epithet: 'He is still considering his first case',
+    hp: 600,
+    post: 190,
+    speed: 0,
+    r: 1.35,
+    keep: 3,
+    heavy: 1,
+    cd: [1.0, 1.7],
+    intro: ['I have judged every duel on this sand. I have not finished.', 'Take your time. I am going to take mine.'],
+    down: 'Point. Yours. You have no idea how long I have wanted to give that to somebody.',
+    eat: 'He does not hurry, even now. Inside him is every duel ever fought here, in order, and he was fair about all of them.',
+    spare:
+      '"Next time," he says, "try not moving." You wait for the rest of it. Some hours later he opens one eye. "There," he says. "You see?"',
+    strings: [
+      {
+        range: 14,
+        w: 1.3,
+        steps: [
+          { pre: 0.6, shape: line(9.4, 1.0), pull: 1, open: 1, dmg: 9, rec: 1.5, recHit: 0.1 },
+          { need: 1, pre: 0.42, shape: disc(3.1), red: 1, dmg: 17, rec: 0.9 },
+        ],
+      },
+      { range: 30, w: 1.1, steps: [{ pre: 0.75, shape: disc(3.0), leap: 4.6, red: 1, dmg: 21, rec: 1.1 }] },
+      { range: 5.4, w: 1.2, steps: [{ pre: 0.55, shape: arc(4.5, 2.9), dmg: 17, rec: 0.95 }] },
+      { greed: 1, range: 6, steps: [{ pre: 0.34, shape: disc(3.2), dmg: 17, rec: 0.8 }] },
+      {
+        p: 2,
+        range: 30,
+        w: 1.3,
+        steps: [
+          { pre: 0.6, shape: disc(2.8), leap: 4.6, red: 1, dmg: 19, rec: 0.1 },
+          { pre: 0.34, shape: disc(2.8), leap: 4.6, red: 1, dmg: 19, rec: 0.1 },
+          { pre: 0.4, shape: arc(4.5, 2.9), dmg: 17, rec: 1.2 },
+        ],
+      },
+      {
+        // the long wait: nothing at all, and then everything
+        p: 2,
+        range: 30,
+        steps: [
+          { pre: 1.5, shape: disc(3.4), leap: 5.8, red: 1, dmg: 23, rec: 0.05 },
+          { pre: 0.2, ring: { v: 5.4, max: 9 }, dmg: 14, rec: 1.4 },
+        ],
+      },
+      {
+        p: 2,
+        range: 14,
+        steps: [
+          { pre: 0.5, shape: line(9.4, 1.0), dmg: 13, rec: 0.12 },
+          { pre: 0.3, shape: line(9.4, 1.0), pull: 1, open: 1, dmg: 10, rec: 1.5, recHit: 0.1 },
+          { need: 1, pre: 0.42, shape: disc(3.1), red: 1, dmg: 17, rec: 0.9 },
+        ],
+      },
     ],
   },
   abbot: {
@@ -205,32 +318,43 @@ export const MASTERS = {
     eat: 'It takes a long time. Inside the shell is another, and inside that a soft old man humming a hymn. You know the hymn now.',
     spare: 'He turns the broken plate over in his hands. "Air," he says, astonished. "It gets in."',
     strings: [
-      { range: 5, steps: [{ pre: 0.62, shape: arc(4.2, 2.9), dmg: 17, lunge: 1, rec: 0.8 }] },
+      { range: 5, steps: [{ pre: 0.62, shape: arc(4.2, 2.9), dmg: 16, lunge: 1, rec: 0.8 }] },
       {
         range: 5,
         steps: [
-          { pre: 0.55, shape: arc(4.2, 2.9), dmg: 14, lunge: 1, rec: 0.1 },
-          { pre: 0.4, shape: arc(4.2, 2.9), dmg: 14, lunge: 1, rec: 0.1, flip: 1 },
-          { pre: 0.6, shape: disc(3.7), red: 1, dmg: 22, rec: 1.1 },
+          { pre: 0.55, shape: arc(4.2, 2.9), dmg: 13, lunge: 1, rec: 0.1 },
+          { pre: 0.4, shape: arc(4.2, 2.9), dmg: 13, lunge: 1, rec: 0.1, flip: 1 },
+          { pre: 0.6, shape: disc(3.7), red: 1, dmg: 21, rec: 1.1 },
         ],
       },
-      { range: 11, w: 0.9, steps: [{ pre: 0.62, shape: line(9.5, 2.3), charge: 1, red: 1, dmg: 20, rec: 1.0 }] },
+      { range: 11, w: 0.9, steps: [{ pre: 0.62, shape: line(9.5, 2.3), charge: 1, red: 1, dmg: 19, rec: 1.0 }] },
       {
         p: 2,
         range: 13,
         w: 1.3,
         steps: [
-          { pre: 0.6, ring: { v: 6, max: 11 }, dmg: 13, rec: 0.1 },
-          { pre: 0.5, ring: { v: 6, max: 11 }, dmg: 13, rec: 0.1 },
-          { pre: 0.6, ring: { v: 6, max: 11 }, red: 1, dmg: 16, rec: 1.2 },
+          { pre: 0.6, ring: { v: 6, max: 11 }, dmg: 12, rec: 0.1 },
+          { pre: 0.5, ring: { v: 6, max: 11 }, dmg: 12, rec: 0.1 },
+          { pre: 0.6, ring: { v: 6, max: 11 }, red: 1, dmg: 15, rec: 1.2 },
         ],
       },
       {
         p: 2,
         range: 13,
         steps: [
-          { pre: 0.55, shape: disc(3.0), leap: 1, red: 1, dmg: 20, rec: 0.1 },
-          { pre: 0.35, shape: disc(3.0), leap: 1, red: 1, dmg: 20, rec: 1.2 },
+          { pre: 0.55, shape: disc(3.0), leap: 1, red: 1, dmg: 19, rec: 0.1 },
+          { pre: 0.35, shape: disc(3.0), leap: 1, red: 1, dmg: 19, rec: 1.2 },
+        ],
+      },
+      {
+        // the procession: he goes into the shell and rolls. The last pass is gold, and worth waiting for
+        p: 2,
+        range: 14,
+        w: 1.2,
+        steps: [
+          { pre: 0.6, shape: line(11, 2.2), charge: 1, roll: 1, red: 1, dmg: 16, rec: 0.1 },
+          { pre: 0.4, shape: line(11, 2.2), charge: 1, roll: 1, red: 1, dmg: 16, rec: 0.1 },
+          { pre: 0.5, shape: line(11, 2.2), charge: 1, roll: 1, big: 3, dmg: 14, rec: 1.3 },
         ],
       },
     ],
@@ -291,12 +415,23 @@ export const MASTERS = {
           { pre: 0.4, shape: disc(3.2), red: 1, dmg: 18, rec: 0.9 },
         ],
       },
+      {
+        // agreed: both of them, at the same moment, from both sides
+        p: 2,
+        range: 11,
+        w: 1.2,
+        steps: [
+          { pre: 0.5, shape: line(9, 1.0), both: 1, dmg: 13, rec: 0.1 },
+          { pre: 0.34, shape: line(9, 1.0), both: 1, dmg: 13, rec: 0.1 },
+          { pre: 0.5, shape: line(9, 1.5), both: 1, red: 1, dmg: 16, rec: 1.0 },
+        ],
+      },
     ],
   },
   cook: {
     name: 'Auntie Salt',
     epithet: 'She would like to know how you intend to season her',
-    hp: 790,
+    hp: 800,
     post: 240,
     speed: 2.9,
     r: 1.1,
@@ -311,38 +446,49 @@ export const MASTERS = {
       {
         range: 4.6,
         steps: [
-          { pre: 0.34, shape: arc(3.1, 1.7), dmg: 10, lunge: 1.4, rec: 0.02 },
-          { pre: 0.08, shape: arc(3.1, 1.7), dmg: 10, lunge: 1.2, flip: 1, rec: 0.02 },
-          { pre: 0.08, shape: arc(3.1, 1.7), dmg: 10, lunge: 1.2, rec: 0.02 },
-          { pre: 0.34, shape: arc(3.5, 2.4), dmg: 15, lunge: 1.4, flip: 1, rec: 0.9 },
+          { pre: 0.36, shape: arc(3.1, 1.7), dmg: 8, lunge: 1.4, rec: 0.03 },
+          { pre: 0.1, shape: arc(3.1, 1.7), dmg: 8, lunge: 1.2, flip: 1, rec: 0.03 },
+          { pre: 0.36, shape: arc(3.5, 2.4), dmg: 13, lunge: 1.4, rec: 1.0 },
         ],
       },
-      { range: 13, w: 0.8, steps: [{ pre: 0.5, zones: { n: 4, r: 1.7 }, red: 1, dmg: 16, rec: 0.7 }] },
+      { range: 13, w: 0.8, steps: [{ pre: 0.5, zones: { n: 4, r: 1.7 }, red: 1, dmg: 15, rec: 0.7 }] },
       {
         range: 5,
         steps: [
-          { pre: 0.55, shape: arc(4.1, 2.9), dmg: 15, lunge: 0.8, rec: 0.1 },
-          { pre: 0.3, ring: { v: 5.6, max: 9 }, dmg: 12, rec: 0.9 },
+          { pre: 0.55, shape: arc(4.1, 2.9), dmg: 13, lunge: 0.8, rec: 0.1 },
+          { pre: 0.4, ring: { v: 5.4, max: 9 }, dmg: 10, rec: 1.0 },
         ],
       },
+      // a plate goes out and comes back. You may send it back either time
+      { range: 13, w: 0.9, steps: [{ pre: 0.5, proj: { n: 1, speed: 9.5, back: 0.75, r: 0.5 }, dmg: 10, rec: 0.8 }] },
+      { opener: 1, range: 30, steps: [{ pre: 0.9, zones: { n: 7, r: 1.5 }, red: 1, dmg: 12, rec: 1.0 }] },
       {
         p: 2,
         range: 5,
         w: 1.3,
         steps: [
-          { pre: 0.3, shape: arc(3.1, 1.7), dmg: 9, lunge: 1.4, rec: 0 },
-          { pre: 0.05, shape: arc(3.1, 1.7), dmg: 9, lunge: 1.2, flip: 1, rec: 0 },
-          { pre: 0.05, shape: arc(3.1, 1.7), dmg: 9, lunge: 1.2, rec: 0 },
-          { pre: 0.05, shape: arc(3.1, 1.7), dmg: 9, lunge: 1.2, flip: 1, rec: 0 },
-          { pre: 0.45, shape: disc(3.6), red: 1, dmg: 20, rec: 1.1 },
+          { pre: 0.3, shape: arc(3.1, 1.7), dmg: 8, lunge: 1.4, rec: 0 },
+          { pre: 0.08, shape: arc(3.1, 1.7), dmg: 8, lunge: 1.2, flip: 1, rec: 0 },
+          { pre: 0.08, shape: arc(3.1, 1.7), dmg: 8, lunge: 1.2, rec: 0 },
+          { pre: 0.5, shape: disc(3.5), red: 1, dmg: 16, rec: 1.2 },
         ],
       },
       {
         p: 2,
         range: 11,
         steps: [
-          { pre: 0.55, shape: line(8.6, 2.1), charge: 1, red: 1, dmg: 18, rec: 0.05 },
-          { pre: 0.3, zones: { n: 5, r: 1.6 }, red: 1, dmg: 15, rec: 0.9 },
+          { pre: 0.55, shape: line(8.6, 2.1), charge: 1, red: 1, dmg: 17, rec: 0.05 },
+          { pre: 0.3, zones: { n: 5, r: 1.6 }, red: 1, dmg: 13, rec: 0.9 },
+        ],
+      },
+      {
+        // the whole dinner service
+        p: 2,
+        range: 13,
+        w: 1.2,
+        steps: [
+          { pre: 0.5, proj: { n: 3, spread: 0.9, speed: 9, back: 0.8, r: 0.5 }, dmg: 9, rec: 0.5 },
+          { pre: 0.4, shape: arc(4.1, 2.9), dmg: 13, lunge: 2.4, rec: 1.0 },
         ],
       },
     ],
@@ -361,28 +507,28 @@ export const MASTERS = {
     eat: 'There is nothing in him but sawdust and one long thread. You swallow the thread. Somewhere above you, something lets go in surprise.',
     spare: 'He takes a step. Nobody pulled him. He looks at his foot for a long time, and then takes another.',
     strings: [
-      { range: 8, steps: [{ pre: 0.12, shape: line(6.2, 1.0), dmg: 13, lunge: 2, rec: 0.6 }] },
+      { range: 8, steps: [{ pre: 0.12, shape: line(6.2, 1.0), dmg: 14, lunge: 2, rec: 0.6 }] },
       {
         range: 6,
         steps: [
-          { pre: 0.95, shape: arc(3.4, 2.5), dmg: 15, lunge: 2.4, rec: 0.03 },
-          { pre: 0.08, shape: arc(3.4, 2.5), dmg: 12, lunge: 1.4, flip: 1, rec: 0.7 },
+          { pre: 0.95, shape: arc(3.4, 2.5), dmg: 16, lunge: 2.4, rec: 0.03 },
+          { pre: 0.08, shape: arc(3.4, 2.5), dmg: 13, lunge: 1.4, flip: 1, rec: 0.7 },
         ],
       },
       {
         range: 6,
         w: 1.1,
         steps: [
-          { pre: 0.3, shape: disc(2.9), dmg: 12, rec: 0.05 },
-          { pre: 0.7, shape: disc(2.9), dmg: 14, rec: 0.7 },
+          { pre: 0.3, shape: disc(2.9), dmg: 13, rec: 0.05 },
+          { pre: 0.7, shape: disc(2.9), dmg: 15, rec: 0.7 },
         ],
       },
       {
         range: 13,
         w: 0.9,
         steps: [
-          { pre: 0.4, zones: { n: 3, r: 2.2 }, red: 1, dmg: 17, rec: 0.3 },
-          { pre: 0.12, shape: line(6.2, 1.0), dmg: 13, lunge: 2.4, rec: 0.7 },
+          { pre: 0.4, zones: { n: 3, r: 2.2 }, red: 1, dmg: 19, rec: 0.3 },
+          { pre: 0.12, shape: line(6.2, 1.0), dmg: 14, lunge: 2.4, rec: 0.7 },
         ],
       },
       {
@@ -390,17 +536,28 @@ export const MASTERS = {
         range: 12,
         w: 1.3,
         steps: [
-          { pre: 0.3, shape: line(8.4, 1.2), charge: 1, dmg: 13, rec: 0.03 },
-          { pre: 0.6, shape: line(8.4, 1.2), charge: 1, dmg: 13, rec: 0.03 },
-          { pre: 0.1, shape: line(8.4, 1.2), charge: 1, dmg: 13, rec: 0.8 },
+          { pre: 0.3, shape: line(8.4, 1.2), charge: 1, dmg: 14, rec: 0.03 },
+          { pre: 0.6, shape: line(8.4, 1.2), charge: 1, dmg: 14, rec: 0.03 },
+          { pre: 0.1, shape: line(8.4, 1.2), charge: 1, dmg: 14, rec: 0.8 },
         ],
       },
       {
         p: 2,
         range: 13,
         steps: [
-          { pre: 0.35, zones: { n: 6, r: 1.8 }, red: 1, dmg: 16, rec: 0.1 },
-          { pre: 0.3, shape: disc(2.6), leap: 1, red: 1, dmg: 18, rec: 0.9 },
+          { pre: 0.35, zones: { n: 6, r: 1.8 }, red: 1, dmg: 18, rec: 0.1 },
+          { pre: 0.3, shape: disc(2.6), leap: 1, red: 1, dmg: 20, rec: 0.9 },
+        ],
+      },
+      {
+        // picked up by the strings and swung, there and back
+        p: 2,
+        range: 8,
+        w: 1.2,
+        steps: [
+          { pre: 0.9, shape: arc(6.4, 2.3), lift: 1, dmg: 15, rec: 0.05 },
+          { pre: 0.5, shape: arc(6.4, 2.3), lift: 1, flip: 1, dmg: 15, rec: 0.05 },
+          { pre: 0.2, shape: arc(6.4, 2.3), lift: 1, dmg: 15, rec: 1.0 },
         ],
       },
     ],
@@ -446,6 +603,82 @@ export const MASTERS = {
         steps: [
           { pre: 0.4, zones: { n: 6, r: 1.6 }, red: 1, dmg: 16, rec: 0.1 },
           { pre: 0.4, proj: { n: 7, speed: 7.4, spread: 1.7 }, dmg: 11, rec: 0.9 },
+        ],
+      },
+      {
+        // the carousel: rings of flame that turn a little each time
+        p: 2,
+        range: 15,
+        w: 1.2,
+        steps: [
+          { pre: 0.5, proj: { n: 11, speed: 5.6, spread: 5.71 }, dmg: 10, rec: 0.1 },
+          { pre: 0.3, proj: { n: 10, speed: 5.6, spread: 5.65 }, dmg: 10, rec: 0.1 },
+          { pre: 0.3, proj: { n: 11, speed: 5.6, spread: 5.71 }, dmg: 10, rec: 1.0 },
+        ],
+      },
+    ],
+  },
+  moth: {
+    name: 'The Understudy',
+    epithet: 'She has been ready to go on for years',
+    hp: 860,
+    post: 225,
+    speed: 4.0,
+    r: 0.7,
+    keep: 5,
+    float: 1,
+    vain: 1,
+    cd: [0.35, 0.8],
+    intro: ['Are you watching? I will not begin until you are watching.', 'I know every part. Tonight I am playing all of them.'],
+    down: 'Was that the end? Nobody told me which scene was the end.',
+    eat: "She is mostly dust and other people's lines. You will find yourself bowing at odd moments. It is not the worst thing to have caught.",
+    spare: 'She waits for the applause. There is only you. You put your tentacles together, badly, for quite a long time.',
+    strings: [
+      {
+        range: 9,
+        steps: [
+          { feint: 1, pre: 0.5, show: line(8, 1.1), rec: 0.08 },
+          { pre: 0.22, shape: line(8, 1.2), charge: 1, dmg: 15, rec: 0.75 },
+        ],
+      },
+      {
+        range: 6,
+        steps: [
+          { pre: 0.38, shape: arc(3.3, 2.4), dmg: 14, lunge: 2.6, rec: 0.03 },
+          { feint: 1, pre: 0.4, show: arc(3.3, 2.4), flip: 1, rec: 0.03 },
+          { pre: 0.2, shape: arc(3.3, 2.4), dmg: 15, lunge: 1.8, flip: 1, rec: 0.8 },
+        ],
+      },
+      {
+        range: 9,
+        w: 1.1,
+        steps: [
+          { pre: 0.42, shape: disc(2.9), dust: { n: 4, r: 1.7 }, dmg: 15, rec: 0.4 },
+          { pre: 0.6, light: 1, red: 1, dmg: 17, rec: 0.8 },
+        ],
+      },
+      { enter: 1, range: 30, w: 0.8, steps: [{ pre: 0.95, up: 1, leap: 1, shape: disc(2.7), red: 1, dmg: 20, rec: 0.9 }] },
+      {
+        p: 2,
+        range: 12,
+        w: 1.3,
+        steps: [
+          { pre: 0.42, shape: line(8.6, 1.2), charge: 1, dust: { n: 2, r: 1.6 }, dmg: 14, rec: 0.04 },
+          { feint: 1, pre: 0.45, show: line(8, 1.1), rec: 0.04 },
+          { pre: 0.14, shape: line(8.6, 1.2), charge: 1, dust: { n: 2, r: 1.6 }, dmg: 14, rec: 0.3 },
+          { pre: 0.5, light: 1, red: 1, dmg: 17, rec: 0.9 },
+        ],
+      },
+      {
+        // the finale. She has rehearsed it more than the rest
+        p: 2,
+        range: 30,
+        w: 1.1,
+        steps: [
+          { pre: 0.9, up: 1, leap: 1, shape: disc(2.7), red: 1, dmg: 19, rec: 0.05 },
+          { pre: 0.24, shape: arc(3.5, 2.6), dmg: 14, lunge: 1.8, rec: 0.03 },
+          { feint: 1, pre: 0.4, show: arc(3.5, 2.6), flip: 1, rec: 0.03 },
+          { pre: 0.16, shape: arc(3.5, 2.6), dmg: 15, lunge: 1.8, flip: 1, rec: 1.0 },
         ],
       },
     ],
@@ -515,6 +748,13 @@ export const MASTERS = {
           { pre: 0.3, tele: 1, shape: arc(3.6, 2.6), dmg: 15, lunge: 1, rec: 0.9 },
         ],
       },
+      {
+        // breathing in: walk against it, then dash
+        p: 2,
+        range: 14,
+        w: 0.9,
+        steps: [{ pre: 1.1, suck: 2.8, shape: disc(4.1), red: 1, dmg: 20, rec: 1.2 }],
+      },
     ],
   },
 };
@@ -525,6 +765,11 @@ export const TECHS = {
     name: 'Reed Through Water',
     from: 'Mother Reed',
     desc: 'Cross the arena in one thrust. Nothing can touch you while you travel.',
+  },
+  toad: {
+    name: 'Verdict',
+    from: 'Old Verdict',
+    desc: 'Leave the ground and come down on somebody. Nothing can touch you in between.',
   },
   abbot: {
     name: 'Tide Bell',
@@ -539,14 +784,24 @@ export const TECHS = {
     desc: 'Hook everyone in reach and drag them together in front of you, helpless.',
   },
   lamp: { name: 'Five Lanterns', from: 'The Lantern Duelist', desc: 'Five flames circle you, then hunt.' },
+  moth: {
+    name: 'Stand-In',
+    from: 'The Understudy',
+    desc: 'A you made of dust goes on in your place for four seconds. Everyone believes it. Then it bursts.',
+  },
 };
 export const LESSONS = {
   reed: { name: 'Back Foot', desc: 'Your parry window is much wider.' },
+  toad: { name: 'Say Nothing', desc: 'Stand still for a moment, or hold your guard, and your next cut lands twice as hard.' },
   abbot: { name: 'Let It In', desc: '+40 health, and you heal 15 after every fight.' },
   thread: { name: 'Lean', desc: 'Every third parry strikes back on its own.' },
   cook: { name: 'Seconds', desc: 'Everything you kill heals you a little.' },
   puppet: { name: 'Own Two Feet', desc: 'The first cut on an unhurt enemy hits 70% harder.' },
   lamp: { name: 'Ordinary Light', desc: 'You always hold one more technique charge, and start fights with one.' },
+  moth: {
+    name: 'A Small Audience',
+    desc: 'Parry or dodge five times without being hurt and somebody throws you flowers. Heals 12.',
+  },
 };
 
 export const MUTATIONS = [
@@ -709,8 +964,8 @@ export const BLADES = {
     from: 'abbot',
     desc: 'Two slow blows. Breaks stances like nothing else.',
     combo: [
-      { pre: 0.17, act: 0.11, rec: 0.28, r: 3.1, a: 2.8, dmg: 20, post: 1.05, step: 0.7, heavy: 1 },
-      { pre: 0.24, act: 0.12, rec: 0.38, r: 3.4, a: 3.1, dmg: 31, post: 1.05, step: 0.9, heavy: 1, flip: 1 },
+      { pre: 0.17, act: 0.11, rec: 0.28, r: 3.1, a: 2.8, dmg: 19, post: 0.95, step: 0.7, heavy: 1 },
+      { pre: 0.24, act: 0.12, rec: 0.38, r: 3.4, a: 3.1, dmg: 30, post: 0.95, step: 0.9, heavy: 1, flip: 1 },
     ],
   },
   pair: {
@@ -748,49 +1003,287 @@ export const DEEP = [
   { id: 'hunger', name: 'It Grows', desc: 'Each thing you have eaten this run adds 1.5% damage, up to 45%.' },
   { id: 'husk', name: 'Left Behind', desc: 'Dashing leaves a husk of you that bursts.' },
 ];
-// What each master says if they know what you did to the one before.
+// What each master says if they know what you did to the one before. Most of these are also a promise: see bond() in run.js.
 export const HEARD = {
+  // the first floor has nobody below it, so these two remember other hunts
+  reed: {
+    past: {
+      ate: ['You have done this before. My knees remember, even if I do not.', 'Again, then. From the back foot.'],
+      spared: ['You came back. You are still leaning forward.', 'Good. That gives us something to do.'],
+      toad: ['The toad says he is still thinking about you.', 'I would not wait for it. Draw.'],
+    },
+  },
+  toad: {
+    past: {
+      ate: ['I believe I was in the middle of a sentence.', 'It will come to me. Sit. Or do not sit.'],
+      spared: ['Ah. You. I have nearly decided.', 'Do that again, from the beginning, and slower.'],
+      reed: ['The heron asked me to rule on what you did to her.', 'I said I would need to see it again.'],
+    },
+  },
   abbot: {
-    ate: ['I know that hymn you hum. No. That is not a hymn. That is how she breathed.', 'You are a very small part of the sea.'],
-    spared: ['She sent word. She says you lean too far forward.', 'She is right. Come here and be corrected.'],
+    toad: {
+      ate: [
+        'He was deciding something about me. It had been nineteen years.',
+        'Now I will never know. Novices. Come and stand with me.',
+      ],
+      spared: [
+        'The judge sent his clerk to watch us. Do not wave at it.',
+        'A clean parry counts for more today. His rule. Not mine.',
+      ],
+    },
+    ate: [
+      'I know that hymn you hum. No. That is not a hymn. That is how she breathed.',
+      'I would rather not do this alone. Novices. Come and stand with me.',
+    ],
+    spared: [
+      'She sent word. She says you lean too far forward.',
+      'She told you which hand I start with, too. I can see it on your face.',
+    ],
   },
   cook: {
-    ate: ['You ate her raw? Standing up?', 'Wash your hands. All of them.'],
-    spared: ['She told me you left her alone. Good. She is all gristle.', 'You must be starving. Draw.'],
+    toad: {
+      ate: ['A toad that age wants six hours on a low flame.', 'You did not even take his hat off. Stand there. This is hot.'],
+      spared: ['He has had his supper here since before there was a stair.', 'He says you can wait. Nobody can wait. Sit.'],
+    },
+    ate: ['You ate her raw? Standing up?', 'Then you can have the pot the same way.'],
+    spared: ['She told me you left her alone. Good. She is all gristle.', 'You must be starving. Sit.'],
   },
   puppet: {
-    ate: ['Hello! I am a brave swordsman! I heard what you did!', 'He did not hear anything, dear. I did.'],
+    ate: [
+      'Hello! I am a brave swordsman! I heard what you did!',
+      'He did not hear anything, dear. I did. I have brought spare hands.',
+    ],
     spared: ['Hello! I am told you are kind!', 'We will see how kind, dear. Mind his elbows.'],
+    met: ['Hello again! I have a bruise! It is mine!', 'He will not stop showing it to people, dear. It has slowed him down.'],
   },
   thread: {
     cook: {
       ate: ['We used to have supper on the ninth day.', 'It is the ninth day.'],
-      spared: ['She sent us soup. She said to give you some.', 'Afterwards.'],
+      spared: ['She sent us soup. She said to give you some.', 'Also the first cut. She was very firm about it. Go on.'],
     },
     ate: ['The Abbot always answered letters.', 'He has not answered this one. We think we know why.'],
     spared: [
       'The Abbot has a draught now. He is delighted. He told us everything.',
-      'He told us you hesitate before the third cut.',
+      'He says you are owed a first cut. Go on. We will hold still.',
     ],
+    met: ['You met one of us on the stair.', 'We are both limping. That is how it works.'],
   },
   lamp: {
     puppet: {
-      ate: ['Something is feeling around in the dark up here for a small sword.', 'I have not told it. Should I tell it?'],
+      ate: [
+        'Something is feeling around in the dark up here for a small sword.',
+        'When it hears us it will come down. It will not mind who it lands on.',
+      ],
       spared: [
-        'A small wooden man walked past. He was very proud of it.',
+        'A small wooden man walked past. He says he will be back to help you.',
         'I dimmed the light so he would not see me crying. Come on, then.',
       ],
     },
-    ate: ['One of them came to me, looking for the other half.', 'I did not know what to say. Show me what to say.'],
+    ate: [
+      'One of them came to me, looking for the other half.',
+      'I said it could stand here with me. I did not know what else to say.',
+    ],
+    spared: ['They walk side by side now. I saw them from up here.', 'It did not look like leaning. Wait. Before we start.'],
+  },
+  moth: {
+    puppet: {
+      ate: [
+        'I had a supporting player. Small. Wooden. The back row adored him.',
+        'His manager is in tonight. He leans over the stage. He will not mind who he lands on.',
+      ],
+      spared: [
+        'He came to the stage door on his own two feet. We were both in tears.',
+        'He says if it goes on too long he will walk on and help you. That is not in the script.',
+      ],
+    },
+    ate: [
+      'They were a double act, you know. Now they are an act.',
+      'I have given the other one a part. It has no lines. It only looks at you.',
+    ],
     spared: [
-      'They walk side by side now. I saw them from up here.',
-      'It did not look like leaning. Come. Let me see how you did it.',
+      'They sat in the front row, side by side, and did not look at me once.',
+      'It was the best night of my life. Wait. Before we start.',
     ],
   },
   first: {
-    ate: ['Even the lantern. I can see it in you from here.', 'Then you know why I never stopped either.'],
+    moth: {
+      ate: ['She had one good line left, and now it is in you.', 'I had her too, once. Watch. I still know the steps.'],
+      spared: ['I can hear clapping. Down there. For her.', 'I never thought of that. I never once thought of that.'],
+    },
+    ate: ['Even the lantern. I can see it in you from here.', 'I had one too, once. Look.'],
     spared: ['You let the lantern go out on its own. How strange.', 'I never thought of that. I never once thought of that.'],
   },
+};
+// Offered before the fight, if you left the right person alive. fx codes are read by bond() in run.js.
+export const TERMS = {
+  cook: {
+    text: ['She puts a bowl down in front of you, and one in front of herself.', '"Nobody fights hungry in my kitchen."'],
+    opts: [
+      { t: 'Eat with her', d: 'Heal fully. So does she: 8% more health.', id: 'yes' },
+      { t: 'Leave it', d: 'She takes it personally. Her stance is 25% weaker, and she starts with the pot.', id: 'no' },
+    ],
+  },
+  lamp: {
+    text: ['"I would like to see you without all of it," they say. "Shall we put the lights out?"'],
+    opts: [
+      { t: 'Lights out', d: 'You use no arts. They drop no fire, and have 8% less health.', id: 'yes' },
+      { t: 'Leave them on', d: 'You both fight as you are.', id: 'no' },
+    ],
+  },
+  moth: {
+    text: ['"Could we try it plain?" she says. "No dust. No tricks. I have never dared."'],
+    opts: [
+      { t: 'Plain', d: 'You use no arts. She uses no dust, and has 8% less health.', id: 'yes' },
+      { t: 'The full show', d: 'You both fight as you are.', id: 'no' },
+    ],
+  },
+};
+// When somebody cannot wait for their own floor and comes down to find you.
+export const EARLY = {
+  thread: {
+    name: 'One of the Twice-Born',
+    epithet: 'Has come without the other one',
+    intro: ['The other one said to wait.', 'I have never done anything on my own before. Hold still.'],
+    left: ['It looks behind itself for somebody to agree with, and goes.', 'Upstairs, two people begin to limp.'],
+  },
+  puppet: {
+    name: 'Little Marrow',
+    epithet: 'Is supposed to be upstairs',
+    intro: [
+      'Hello! I got out! Are you the kind one?',
+      'He is not meant to be down here, dear. Send him back when you have finished.',
+    ],
+    left: [
+      '"That was my first one!" he shouts, going up through the ceiling.',
+      'He will be slower tomorrow. He is very proud of why.',
+    ],
+  },
+};
+// The rival. It lives in the scabbard your sword came out of. It cannot be eaten and it does not give up.
+// n on a string: the meeting it first turns up. c: only if this is how you beat it last time.
+export const HUNTER = {
+  name: 'Pell',
+  epithet: 'Has the scabbard. Would like the sword.',
+  hp: 330,
+  post: 125,
+  speed: 4.3,
+  r: 0.6,
+  keep: 3.4,
+  cd: [0.5, 1.1],
+  strings: [
+    {
+      range: 5.5,
+      steps: [
+        { pre: 0.4, shape: arc(3.4, 2.4), dmg: 14, lunge: 1.8, rec: 0.06 },
+        { pre: 0.28, shape: arc(3.4, 2.4), dmg: 14, lunge: 1.4, flip: 1, rec: 0.8 },
+      ],
+    },
+    { range: 8, steps: [{ pre: 0.42, shape: line(6.6, 1.0), dmg: 15, lunge: 2, rec: 0.7 }] },
+    {
+      range: 11,
+      w: 0.9,
+      steps: [
+        { pre: 0.42, shape: disc(2.3), leap: 1, dmg: 12, rec: 0.06 },
+        { pre: 0.24, shape: disc(2.3), leap: 1, dmg: 12, rec: 0.9 },
+      ],
+    },
+    {
+      n: 3,
+      range: 7,
+      steps: [
+        { pre: 0.36, shape: line(6.6, 1.0), dmg: 14, lunge: 1.6, rec: 0.05 },
+        { pre: 0.2, shape: arc(3.4, 2.4), dmg: 14, lunge: 1.4, rec: 0.05 },
+        { pre: 0.4, shape: disc(2.6), leap: 1, red: 1, dmg: 18, rec: 0.9 },
+      ],
+    },
+    {
+      c: 'parry',
+      range: 6,
+      w: 1.6,
+      steps: [
+        { pre: 0.36, shape: arc(3.4, 2.4), dmg: 14, lunge: 1.6, rec: 0.05 },
+        { pre: 0.4, shape: disc(2.9), red: 1, dmg: 18, rec: 0.9 },
+      ],
+    },
+    { c: 'cut', range: 9, w: 1.6, steps: [{ pre: 0.36, shape: line(8.4, 1.0), dmg: 15, lunge: 0.6, rec: 0.7 }] },
+    { c: 'art', range: 14, w: 1.6, steps: [{ pre: 0.45, proj: { n: 3, speed: 8, spread: 0.5 }, dmg: 11, rec: 0.7 }] },
+    {
+      c: 'dash',
+      range: 7,
+      w: 1.6,
+      steps: [
+        { pre: 0.36, shape: line(6.6, 1.0), dmg: 14, lunge: 1.4, rec: 0.02 },
+        { pre: 0.12, shape: arc(4.2, 3.4), dmg: 15, lunge: 1.8, rec: 0.9 },
+      ],
+    },
+  ],
+  learned: {
+    parry: 'You knock everything away. So I have brought something red.',
+    cut: 'You like to stand close. I have decided to be further off.',
+    art: 'I have waxed the scabbard. Your tricks will only half stick.',
+    dash: 'You always jump aside. I have been practising where you land.',
+  },
+  again: ['No, no. Take your time. I live here.', 'Ready? You do not look ready. Neither do I.'],
+  meet: [
+    {
+      intro: [
+        'Excuse me. That is my sword.',
+        'It used to be in my scabbard. I live in the scabbard. It is complicated. Put it down.',
+      ],
+      left: [
+        '"It is fine," it says, from inside. "It is a very roomy scabbard. That is what is wrong with it."',
+        'It hops away down the stair and hits every step.',
+      ],
+    },
+    {
+      intro: ['I have been practising on a post.', 'The post was very good.'],
+      left: [
+        '"The one you ate used to talk to me," it says. "Through the lacquer. Mostly about the weather."',
+        'It waits a moment, in case you have anything to add.',
+      ],
+    },
+    {
+      intro: ['Do they still talk about the weather? In you?', 'Never mind. Draw.'],
+      left: [
+        'You tell it what the weather is. It listens with its whole body.',
+        '"Yes," it says. "That is just how they would have put it."',
+      ],
+    },
+    {
+      intro: ['I have worked something out, and I do not like it.', 'If the sword goes back in here, there is no room for me.'],
+      left: [
+        '"So I am not sure what I have been asking you for," it says.',
+        'You sit on the step together. Neither of you brings it up.',
+      ],
+    },
+    {
+      intro: ['I have swept. I have aired the place out.', 'If you win, you can put it in. Once. I only want to hear it.'],
+      left: [
+        'It climbs out. It is much smaller than you thought, and does not know where to put its arms.',
+        'You slide the sword home. It clicks.',
+        'Neither of you says anything. It is the best sound either of you has ever heard.',
+        'Then it pulls the sword out again and hands it to you, handle first. "Too cramped," it says, climbing in. "I like it empty."',
+      ],
+      end: 'Pell has sharpened it. It did not mention this. Your blade cuts 12% harder on every hunt from now on.',
+    },
+  ],
+  after: [
+    {
+      intro: ['I was passing.', 'I was not passing. Draw.'],
+      left: ['"Better," it says, meaning itself.', 'It leaves you half a rice cake. The other half has been eaten very neatly.'],
+    },
+    {
+      intro: ['I told the post about you.', 'It was not surprised.'],
+      left: [
+        '"Listen," it says, and holds the scabbard to where your ear would be. You can hear the sea. You both know it is not the sea.',
+        'It leaves something warm on the step.',
+      ],
+    },
+    {
+      intro: ['It is raining up there. I thought you would want to know.', 'One of you would.'],
+      left: ['"Tell them it cleared up," it says.', 'You do. You feel somebody be glad about it.'],
+    },
+  ],
 };
 export const POOLS = [
   [
@@ -809,14 +1302,16 @@ export const POOLS = [
 ];
 
 // Which masters can hold each floor. Beating either one finds that floor's sword.
-export const SEATS = [['reed'], ['abbot', 'cook'], ['thread', 'puppet'], ['lamp'], ['first']];
+export const SEATS = [['reed', 'toad'], ['abbot', 'cook'], ['thread', 'puppet'], ['lamp', 'moth'], ['first']];
 export const SCHOOL = {
   reed: 'the one who stands',
+  toad: 'the one who is still thinking about it',
   abbot: 'the one who cracked',
   cook: 'the one with the ladle',
   thread: 'the two who lean',
   puppet: 'the small one, walking by himself',
   lamp: 'the one with the lamp',
+  moth: 'the one who was ready to go on',
 };
 // People you meet instead of a fight. fx codes are resolved in run.js.
 export const STRANGERS = [
