@@ -33,7 +33,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     for (const n of names) { const o = masks[n]; if (o) m = Math.max(m, -o(x, y, z) - tuck); }
     return m;
   };
-  function plate(name, { off, thick, mask, box, bones, fixed, trimW = 0, trimMat = 'gilt', m = 'plate', cover = true, h = H, k = 0.006, flare = 0.005, flareW = 0.028, shape = null, below = null, body = B, gild = null, groove = null, emblem = null, inc = true, coverIn = 0 }) {
+  function plate(name, { off, thick, mask, box, bones, fixed, trimW = 0, trimMat = 'gilt', m = 'plate', cover = true, h = H, k = 0.006, flare = 0.005, flareW = 0.028, shape = null, below = null, body = B, gild = null, groove = null, emblem = null, inc = true, coverIn = 0, slack = 0 }) {
     masks[name] = mask;
     if (below) mask = under(mask, below, U(0.014));
     // a shell must be several grid cells thick or the mesher tears it
@@ -77,7 +77,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
         // A limb plate is cut from a clean limb form, slimmer than the flesh where limb meets trunk. Only what
         // truly lies beneath the plate is removed; flesh that stands well clear of it stays and meets the plate
         // in a clean line, and cloth near the plate is drawn in under it so nothing stands proud of the steel.
-        covers.push((x, y, z) => { const m = mask(x, y, z); return m > 0 ? m : Math.max(m, B.d(x, y, z) - (off + flare) * u, body.d(x, y, z) - (off + 0.003) * u - (mod ? mod(x, y, z, m) : 0)); });
+        covers.push((x, y, z) => { const m = mask(x, y, z); return m > 0 ? m : Math.max(m, B.d(x, y, z) - (off + flare) * u, body.d(x, y, z) - (off + 0.003 + slack) * u - (mod ? mod(x, y, z, m) : 0)); });
         tucks.push({ f: body, max: (off - 0.004) * u, mod, mask, w: (x, y, z) => {
           const m = mask(x, y, z); if (m > U(0.03)) return 0;
           return (1 - sstep(0, U(0.03), m)) * (1 - sstep(U(0.008), U(0.03), body.d(x, y, z) - off * u - (mod ? mod(x, y, z, Math.min(m, 0)) : 0)));
@@ -282,7 +282,7 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
     if (want('poleyn')) plate('poleyn' + s, { body: knee, cover: false, m: opt('poleyn').m || 'plate', off: 0.017 + ll, thick: 0.008, mask: po, trimW: 0.009, flare: 0.004, shape: SHAPE.swell(pc, [0, 0, 1], U(0.006), U(0.05)), fixed: { ['thigh' + s]: 0.45, ['shin' + s]: 0.55 }, box: bx(pc, [U(0.1), U(0.1), U(0.1)]) });
     if (plated) rondel('rondelK' + s, add3(kn, [0, 0, U(0.006)]), [k, 0, 0.2], U(0.036), 0.025, { ['thigh' + s]: 0.45, ['shin' + s]: 0.55 });
     const gr = M.andS(U(0.008), M.limb(kn, an, 0.05, 0.86, U(0.1)));
-    if (want('greave')) plate('greave' + s, { gild: stripe(kn, an, [0, 0, 1], 0.0032), body: sf, cover: plated, m: opt('greave').m || 'plate', off: 0.007 + ll, below: ['poleyn' + s], thick: 0.006, mask: gr, trimW: 0.007, flare: 0.009, flareW: 0.04, shape: SHAPE.sum(SHAPE.keel([1, 0, 0], kn, U(0.006), U(0.013), (x, y, z) => z > kn[2]), SHAPE.swell(add3(lerp3(kn, an, 0.3), [0, 0, -U(0.02)]), [0, 0, -1], U(0.016), U(0.1))), fixed: { ['shin' + s]: 1 }, box: bx(lerp3(kn, an, 0.47), [U(0.1), U(0.2), U(0.1)]) });
+    if (want('greave')) plate('greave' + s, { slack: 0.03, /* the calf is fuller than the plain limb the plate is laid on: what stood past the plate showed through the back of it */ gild: stripe(kn, an, [0, 0, 1], 0.0032), body: sf, cover: plated, m: opt('greave').m || 'plate', off: 0.007 + ll, below: ['poleyn' + s], thick: 0.006, mask: gr, trimW: 0.007, flare: 0.009, flareW: 0.04, shape: SHAPE.sum(SHAPE.keel([1, 0, 0], kn, U(0.006), U(0.013), (x, y, z) => z > kn[2]), SHAPE.swell(add3(lerp3(kn, an, 0.3), [0, 0, -U(0.02)]), [0, 0, -1], U(0.016), U(0.1))), fixed: { ['shin' + s]: 1 }, box: bx(lerp3(kn, an, 0.47), [U(0.1), U(0.2), U(0.1)]) });
     // sabaton: articulated plate over the whole foot, ankle to toe, its lames drawn across it
     const tip = add3(to, [0, 0, U(0.075)]);
     const ft = M.andS(U(0.006), M.limb(add3(an, [0, -U(0.02), 0]), tip, -0.42, 1.0, U(0.075)), M.half([0, -1, 0], [0, U(0.018), 0]));

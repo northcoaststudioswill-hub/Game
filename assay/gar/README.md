@@ -35,6 +35,21 @@ URL flags: `tab`, `c` (character), `light`, `render`, `v` (view), `inset=0`, `sh
 - **Clothes are cut and worn in layers** (`src/char/gear.js`). Out of harness a figure is dressed from named garments, each its own cloth: a robe or long coat that hangs from the belt as a skirt of its own shape (`robe`), sleeves with room in them (`sleeves`), a shoulder mantle with a clasp (`mantle`), loose trousers tucked into turned boots (`trousers`, `boots`), an apron (`apron`), and what hangs from a belt (`kit`: a pouch, keys, a cased book, a roll of tools). Single pieces of plate can be worn over them by name (`gorget`, `pauldron` with a `side`, `vambrace`, `poleyn`, `greave`), in plate, bronze or leather. Clerk Sorrel wears the pale gilt-trimmed robe canon gives the Accredited over a dark shirt, an ink-blue mantle and sash, and the plate of an office: a gorget, one pauldron, bracers, greaves. The service wear rolled shirts, leather vests, the ochre scarf, and a carrying pad on one shoulder. The cut of all of it is ours, and provisional. See them in the suite with `suite.html?cast=ring`.
 - **Painted light** is in every character material. Ivory falls to a soft mauve on the side turned from the key, never to steel blue. Skin, hair, leather and dyed cloth deepen in their own hue instead of going grey, and the terminator runs warm. A sky rim lifts silhouettes, scaled down on dark surfaces so black leather stays black. Gilt is leaf: it takes the light but does not mirror the sky. Whatever the sky's colour, a reflection in gilt or bronze keeps its strength and takes the metal's own hue, so gold reads as gold; steel is held to a bright grey. An eye on the shaded side of the face keeps its colour.
 
+### Seen close (`GCLOSE` in `src/render/materials.js`)
+
+The people who are on screen most carry a second layer of detail that is only worked out when a pixel covers less than about
+half a centimetre of them, which is within a few paces. A crowd does not have it. All of it is *ours*; no look in canon was changed.
+
+- **Plate** is planished, riveted along the trunk's borders, streaked under its seams, and chipped and scored by `worn` (0 to 1,
+  one number per person in `defs.js` and `assay2.js`): Oswin and Kael the most, Lucan and Voss hardly at all.
+- **Cloth**: a twill you can see, long folds and a stitched line on tabards and sashes, a quilted arming doublet under harness,
+  creases in shirts and coats.
+- **Heads**: combed scalps, short hairs drawn along the hairline of anyone whose hair is pulled back, lips with their own colour.
+- **Fixed here**: bare forearms thinned to a stick at phone quality (the mesh step was wider than the arm); a turned hand now
+  takes half its turn from the forearm (`rig.js`, arms with nothing strapped to them); the calf no longer shows through the
+  back of the greave.
+- **Cost**: `join()` in `crowd.js` merges each person's pieces by material. Kael went from 120 pieces to 39.
+
 ### People: age, features and plain clothes
 
 - **Plain clothes have real shoulders.** Anyone out of harness (`gear.plate === false`) gets a narrower shoulder set lower on the trunk, a smaller deltoid, a sloped trapezius and a few degrees of droop at rest (`skeleton.js`, `anatomy.js`, `rig.js`). Sleeves are set in from the shoulder with a round cap, collars are cut oval, and a neckerchief is a roll, a knot and two tails.
@@ -412,6 +427,10 @@ Nothing was added to the story here. These are the same places, built closer to 
 - **What things are made of** (`src/world/surfaces.js`): coursed stone, found rock, patched canvas, timber and flag cloth, worked out in the shader with no textures. They replace the armour shading on scenery, which turned everything in shade slate blue. Violet's and Teal's flags now read as violet and teal.
 - **What grows** (`forest.js`): reeds in the shallows (canon), ferns, small flowers and fallen trees (ours). Only the short flowers stand where the fights are.
 - **Air.** The sky, the hills and the trees fade into one haze colour, thicker in mist and rain. Campfire smoke is lit by the hour. A storm at night has no stars.
+- **The Pairing chamber** (`chamber.js`): a round marble room with half columns, a chequered floor with a gold ring, a gallery of
+  hooded Assayers with their candles. *Ours:* the ribbon and wax on the south door, the score desks, the half loaf on a lift ticket.
+- **The fourth ring** (`hub.js`). *Canon:* a white corridor, gilt doors, teal lamps, tall windows, the ochre line. *Ours:* the marble
+  slabs and panelling, the sun beaten into the door panels, and the coffered vault, which is drawn only for close shots.
 - **Cost.** Props that never move are joined by material (`bakeStill`). Over the same 18 views of the valley at high quality, the busiest went from 656 draw calls to about 470, and triangles rose about 6%.
 
 ## Welcome note and sound
