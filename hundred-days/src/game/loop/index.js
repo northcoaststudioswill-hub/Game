@@ -39,7 +39,8 @@ export class Loop {
   /** Facts that have come true since last asked. */
   _sweep(quiet) {
     const S = this.G.campaign.S; for (const [id, f] of Object.entries(FACTS)) if (!this.knows(id) && (f.beats?.some((b) => S.done[b]) || f.flag?.(S) || f.when?.(this.G))) this.learn(id, f.line, quiet);
-    if (S.lost && !this.knows(`lost:${S.lost}`)) this.learn(`lost:${S.lost}`, `${CAST[S.lost].name} stopped, on the morning of the seventieth. Nobody had been looking.`, true);
+    for (const l of S.losses || []) if (!l.still && CAST[l.key] && !this.knows(`lost:${l.key}`)) this.learn(`lost:${l.key}`, `${CAST[l.key].name} stopped, on day ${l.day}. Nobody had been looking.`, true);
+    if (S.lost && CAST[S.lost] && !this.knows(`lost:${S.lost}`)) this.learn(`lost:${S.lost}`, `${CAST[S.lost].name} stopped, on the morning of the seventieth. Nobody had been looking.`, true);
   }
   turn(id, text) { const T = this.D.turns; if (!T.some((t) => t.id === id && t.text === text)) { T.push({ id, day: this.G.day, text }); this.save(); } }
 

@@ -35,7 +35,7 @@ export class Uses {
     });
     if (k === 'nettle' && L.knows('short') && S.bridge === 'down' && !S.tally) add('I’m short', () => { this._set('early:tally', { tally: 'asked' }, ['tally']); this._early('nineteen'); G.bond(c, 5, 'scene'); G.player.energy = Math.min(1, G.player.energy + 0.3); say('Well! Somebody brought you up properly. Hush, and take it. Move over, Dob. …Now, who are you, love? Not that it matters. You said it, so you live here.'); });
     if (k === 'fen' && G.day >= 40 && S.lost === undefined) for (const id of Object.keys(L.D.know)) {
-      const w = id.startsWith('lost:') && id.slice(5); if (!w || S.watched?.[w] || !C.c(w) || C.c(w).stopped) continue;
+      const w = id.startsWith('lost:') && id.slice(5); if (!w || L.D.know[id].day > 74 || S.watched?.[w] || !C.c(w) || C.c(w).stopped) continue;
       add(`Go and see ${CAST[w].name.split(' ')[0]}, on the sixty-ninth. In the evening`, () => { (S.watched ||= {})[w] = G.day; G.bond(c, 1, 'scene'); say(`Why the sixty-ninth? …You’ve got a face on. I know that face, I see it over the bench all day. All right. I’ll take the good oil. I’ll say I was passing.`); }); break;
     }
     return out;
