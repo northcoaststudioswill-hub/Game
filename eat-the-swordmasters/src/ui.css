@@ -398,3 +398,9 @@ body[data-big] #boss-n {
     padding: 0;
   }
 }
+/* in a short window the words have the whole of it */
+@media (max-height: 600px) {
+  body:is([data-panel='reward'], [data-panel='doors'], [data-panel='blades']) #hud {
+    opacity: 0;
+  }
+}
