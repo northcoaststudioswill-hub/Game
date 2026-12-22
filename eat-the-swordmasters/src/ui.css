@@ -404,3 +404,11 @@ body[data-big] #boss-n {
     opacity: 0;
   }
 }
+/* on a narrow screen the rooms go under the pause button, clear of the name of your art */
+@media (max-width: 480px) {
+  body[data-dev='touch'] #prog,
+  #prog {
+    top: 70px;
+    right: 14px;
+  }
+}

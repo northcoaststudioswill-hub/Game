@@ -134,11 +134,16 @@ const HELP = () => {
   for (let n = 0; n < 700 && !end; n++) {
     const s = await p.evaluate(() => {
       const G = __ets,
-        click = (q) => ($$(q) ? ($$(q).click(), q) : null);
-      fwd(20);
+        click = (q) => ($$(q) ? ($$(q).click(), q) : null),
+        labels = new Set(),
+        // what is written over somebody on their knees is only there for a moment, so look often
+        look = (n) => {
+          for (; n > 0; n -= 4) (fwd(4), document.querySelectorAll('.eb.br em').forEach((q) => labels.add(q.textContent)));
+        };
+      look(20);
       if (G.mode === 'fight' && G.sim.p.hp < 40) G.sim.p.hp = 60; // the bot is here to see the place, not to win it: test/deep.mjs does that
       const c = { cards: '#card-b', meet: '#mt-o button', dead: '#b-retry' }[G.panel];
-      fwd(24);
+      look(24);
       if (c) click(c);
       if (G.panel === 'choice') {
         if ($$('#ch-eat').disabled) {
@@ -152,13 +157,13 @@ const HELP = () => {
         lev: G.run && G.run.level,
         kept: !!G.store.get().run,
         bare: G.sim.bare,
-        label: $$('.eb.br em')?.textContent,
+        labels: [...labels],
         third: !$$('#ch-3').hidden,
         title: $$('#en-t').textContent,
       };
     });
     if (s.lev !== lev) ((lev = s.lev), seen.push(s.lev));
-    if (s.label) seen[s.label] = 1;
+    s.labels.forEach((q) => (seen[q] = 1));
     if (s.third) seen.third = 1;
     if (!s.kept) stuck = 'lost the hunt above';
     if (s.panel === 'ending') end = s;

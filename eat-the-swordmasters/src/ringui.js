@@ -1,4 +1,5 @@
 // Every panel and strip that belongs to the ring. ringside.js decides; this draws. The styles are here too, so index.html stays small.
+import { holdOn } from './input.js';
 import { MASTERS, BLADES, TECHS, LESSONS, ENEMIES, HUNTER } from './data.js';
 import { INKCOL } from './rigs.js';
 import { phrase, match, fusesOf } from './ring.js';
@@ -793,7 +794,7 @@ export class Panels {
     let pinch = 0;
     st.onpointerdown = (e) => {
       if (A.shot) return;
-      st.setPointerCapture(e.pointerId);
+      holdOn(st, e.pointerId);
       P.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button });
     };
     st.onpointermove = (e) => {

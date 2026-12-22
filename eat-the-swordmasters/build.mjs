@@ -1,4 +1,4 @@
-// node build.mjs [folder] -> dist/index.html (or folder/index.html), one self-contained file. Code stays readable (not minified) except three.js.
+// node build.mjs [folder] -> dist/index.html (or folder/index.html), one self-contained file. Spaces are squeezed out of the script; names are kept, so an error still says where it was.
 import { build } from 'esbuild';
 import fs from 'fs';
 const out = process.argv[2] || 'dist';
@@ -11,6 +11,7 @@ const r = await build({
   target: 'es2021',
   legalComments: 'none',
   charset: 'utf8',
+  minifyWhitespace: true,
   alias: { three: './node_modules/three/build/three.module.min.js' },
 });
 const f = (n, file, w) =>
@@ -21,10 +22,10 @@ const fonts =
 // The title is only words, so it is painted first. Nearly two megabytes of script is then run as one function, which the browser skims
 // on the way past instead of reading twice, once there is something to look at
 const boot = (t) => {
-  const a = t.indexOf('(() => {'),
+  const a = t.indexOf('(()=>{'),
     b = t.lastIndexOf('})();');
   if (a < 0 || b < a) throw new Error('esbuild wraps things differently now: see build.mjs');
-  return `function __boot() {${t.slice(a + 8, b)}}\nrequestAnimationFrame(() => setTimeout(__boot));`;
+  return `function __boot() {${t.slice(a + 6, b)}}\nrequestAnimationFrame(() => setTimeout(__boot));`;
 };
 const h = fs
   .readFileSync('src/index.html', 'utf8')

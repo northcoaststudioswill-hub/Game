@@ -66,7 +66,10 @@ if (way === 'rush') {
 } else if (way === 'coast') {
   await p.evaluate(() => {
     __ets.store.set({ tutDone: 1, ends: { eater: 1 } });
-    __ets.setLed({ m: { toad: { ate: 1, spared: 0 }, reed: { ate: 0, spared: 1 }, cook: { ate: 0, spared: 1 } } });
+    __ets.setLed({
+      pace: { v: 1, rooms: 40, homes: 9, open: {}, all: 2, last: -1 },
+      m: { toad: { ate: 1, spared: 0 }, reed: { ate: 0, spared: 1 }, cook: { ate: 0, spared: 1 } },
+    });
   });
   await p.reload();
   await p.waitForTimeout(800);
@@ -169,7 +172,8 @@ let last = '',
   end = false,
   under = 0,
   ch = Date.now(),
-  ps = '';
+  ps = '',
+  top = {};
 while (Date.now() - t0 < lim * 1000) {
   const s = await p.evaluate(() => {
     adv(40);
@@ -189,6 +193,7 @@ while (Date.now() - t0 < lim * 1000) {
       tri: G.R.info.render.triangles,
     };
   });
+  if (s.tri > (top.tri || 0)) top = { tri: s.tri, dc: s.dc, at: [s.mode, s.panel, s.f, s.rm].join(' ') };
   const k = [s.panel || s.mode, s.f, s.rm, ['reward', 'doors'].includes(s.panel) ? '' : s.tip || ''].join('|');
   seen.dc = Math.max(seen.dc || 0, s.dc);
   seen.tri = Math.max(seen.tri || 0, s.tri);
@@ -230,6 +235,7 @@ while (Date.now() - t0 < lim * 1000) {
     break;
   }
 }
+console.log('most:', JSON.stringify(top));
 console.log(
   'FINISHED',
   end,

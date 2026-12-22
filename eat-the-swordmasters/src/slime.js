@@ -7,6 +7,9 @@ const { sin, cos, PI, abs, max, min, hypot, exp, sqrt, random } = Math;
 const LIMBS = 16, // eight legs, six round the mouth, two for swords
   STR = 14, // strings and drops
   ITEMS = 10;
+let lean = false, // is the machine struggling?
+  star = null; // whoever is cut finely while it is
+export const thrift = (on) => (lean = on);
 // how finely it is all cut: once for a fight, and once for when you fill the picture. Which corner belongs to which triangle never
 // changes, so every body shares it. HU, HV: the head, round and up. SEG, RAD: a limb, along and round. WU, WV: the web. SS, SR: a string
 const cutTo = (HU, HV, SEG, RAD, WU, WV, SS, SR) => {
@@ -262,11 +265,17 @@ export class Goo {
       p = c.position,
       far = hypot(p.x - r.px, p.y - r.py - 1, p.z - r.pz),
       px = (innerHeight * this.S) / (2 * Math.tan((c.fov * PI) / 360) * far),
-      D = px > (this.D === NEAR ? 88 : 104) ? NEAR : FAR;
+      // where the machine is struggling, only the biggest one in the picture gets it
+      spare = !lean || !star || star === this || px > star.px * 1.2 || star.D !== NEAR,
+      D = spare && px > (this.D === NEAR ? 88 : 104) ? NEAR : FAR;
+    this.px = px;
+    if (D === NEAR) star = this;
+    else if (star === this) star = null;
     if (D !== this.D) this.take(D);
   }
   // somebody else can have them now
   free() {
+    if (star === this) star = null;
     for (const k in this.sets) {
       const B = this.sets[k];
       if (B.D.spare.length < 4) B.D.spare.push(B);

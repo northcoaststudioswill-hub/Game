@@ -1,4 +1,10 @@
 // Keyboard + mouse, gamepad and touch all reduce to the same small set of actions.
+// keep hold of a finger that wanders off. It may already have gone
+export const holdOn = (el, id) => {
+  try {
+    el.setPointerCapture(id);
+  } catch (e) {}
+};
 export const inp = {
   mx: 0,
   mz: 0,
@@ -284,7 +290,7 @@ function touch() {
   };
   const grabIt = (el, e) => {
     try {
-      el.setPointerCapture(e.pointerId);
+      holdOn(el, e.pointerId);
     } catch (_) {}
     e.preventDefault();
   };

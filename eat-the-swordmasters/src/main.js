@@ -16,7 +16,7 @@ import { Frame, DIR } from './frame.js';
 import { batch, unbatch, install, gather } from './batch.js';
 import { see, seeFight } from './see.js';
 import { Pace } from './pace.js';
-import { Wet } from './slime.js';
+import { Wet, thrift } from './slime.js';
 import { Unfold } from './unfold.js';
 import { Payoff } from './payoff.js';
 import * as B from './babble.js';
@@ -3333,6 +3333,7 @@ function frame(now) {
   if (document.visibilityState === 'visible' && pace.frame(raw)) {
     resize();
     A.lite(pace.px < pace.top * 0.9);
+    thrift(pace.px < pace.top * 0.9);
   }
 }
 // rest: leave the picture as it is
