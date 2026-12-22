@@ -187,19 +187,24 @@ function blade() {
 
 // The far forest: a card per tree, painted once on a canvas (two firs and a broadleaf, dark side and lit side),
 // alpha-tested, standing on the ground round the edge of the valley and always facing the camera about its own axis.
-function farCards(rnd) {
+function farCards(rnd, list) {   /* list: [x, z, height, kind] of trees to stand in for; none: the ring round the edge */
   const cv = document.createElement('canvas'); cv.width = 192; cv.height = 128; const g = cv.getContext('2d');
-  const fir = (x0, w, h, lean) => { for (let t = 0; t < 6; t++) { const y = 120 - t * h / 7.2, ww = w * (1 - t / 7); g.beginPath(); g.moveTo(x0 - ww / 2, y); g.lineTo(x0 + lean, y - h / 3.2); g.lineTo(x0 + ww / 2, y); g.closePath(); g.fill(); } g.fillRect(x0 - 1.5, 112, 3, 10); };
-  const oak = (x0) => { for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(x0 + Math.sin(i * 2.3) * 16, 62 + Math.cos(i * 1.7) * 14 - (i % 3) * 6, 15 + (i % 4) * 2.5, 0, 7); g.fill(); } g.fillRect(x0 - 3, 76, 6, 46); };
-  const paint = (lit) => { g.fillStyle = lit ? 'rgb(150,170,120)' : 'rgb(255,255,255)'; };
-  g.clearRect(0, 0, 192, 128);
-  paint(false); fir(32, 46, 116, 0); fir(96, 40, 100, 2); oak(160);
-  g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(150,150,150,1)'); g.fillStyle = gr; g.fillRect(0, 0, 192, 128); g.globalCompositeOperation = 'source-over';
+  // red is how much light a leaf has: each tier of a fir pale at its edge and dark where the one above shades it, each lobe of a crown lit from over the left
+  g.clearRect(0, 0, 192, 128); let sd = 11; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const grey = (v) => { const k = Math.round(255 * Math.max(0, Math.min(1, v))); return `rgb(${k},${k},${k})`; };
+  const fir = (x0, w, h, lean) => { g.fillStyle = grey(0.25); g.fillRect(x0 - 1.5, 112, 3, 12);
+    for (let t = 0; t < 9; t++) { const y = 121 - t * h / 10.2, ww = w * (1 - t / 10), top = y - h / 4.6, q = g.createLinearGradient(x0 - ww / 2, top, x0 + ww * 0.3, y); q.addColorStop(0, grey(1)); q.addColorStop(0.55, grey(0.7)); q.addColorStop(1, grey(0.4)); g.fillStyle = q;
+      g.beginPath(); g.moveTo(x0 + lean * t / 9, top); const n = 7; for (let k = 0; k <= n; k++) { const u = k / n; g.lineTo(x0 + ww / 2 - ww * u, y + (k % 2 ? -2.6 : 0) + rr() * 1.6 - Math.abs(u - 0.5) * 3); } g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0 - ww * 0.4, y - 1.4); g.lineTo(x0 + ww * 0.4, y - 1.4); g.stroke(); } };
+  const oak = (x0) => { g.fillStyle = grey(0.25); g.fillRect(x0 - 3, 74, 6, 50); const L = []; for (let i = 0; i < 16; i++) { const a = i * 2.4, d = Math.sqrt(i / 16) * 19; L.push([x0 + Math.cos(a) * d, 54 + Math.sin(a) * d * 0.85, 9 + rr() * 5]); } L.sort((p, q) => q[1] - p[1]);
+    for (const [x, y, r] of L) { const q = g.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.1, x, y, r); q.addColorStop(0, grey(1.05 - (y - 34) / 90)); q.addColorStop(1, grey(0.55 - (y - 34) / 130)); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } };
+  fir(32, 46, 116, 0); fir(96, 40, 104, 2); oak(160);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const N = 340, quad = new THREE.PlaneGeometry(1, 1); quad.translate(0, 0.5, 0);
+  const N = list ? list.length : 340, quad = new THREE.PlaneGeometry(1, 1); quad.translate(0, 0.5, 0);
   const geo = new THREE.InstancedBufferGeometry(); geo.index = quad.index; geo.attributes.position = quad.attributes.position; geo.attributes.uv = quad.attributes.uv;
   const off = new Float32Array(N * 4), kind = new Float32Array(N * 2); let n = 0;
-  for (let i = 0; i < N * 4 && n < N; i++) {
+  if (list) for (const [x, z, s, k] of list) { off.set([x, height(x, z) - 0.4, z, s], n * 4); kind.set([k, 0.72 + rnd() * 0.45], n * 2); n++; }
+  else for (let i = 0; i < N * 4 && n < N; i++) {
     const a = rnd() * Math.PI * 2, r = 64 + rnd() * 16, x = Math.cos(a) * r * 1.15, z = Math.sin(a) * r;
     if (Math.abs(x) > 74 || Math.abs(z) > 74) continue;   /* on the ground, which ends at the valley's edge */
     if (riverDist(x, z) < RIVER.half(x) + 2) continue;
@@ -207,13 +212,13 @@ function farCards(rnd) {
     off.set([x, height(x, z) - 0.6, z, s], n * 4); kind.set([k, 0.8 + rnd() * 0.35], n * 2); n++;
   }
   geo.setAttribute('off', new THREE.InstancedBufferAttribute(off, 4)); geo.setAttribute('kind', new THREE.InstancedBufferAttribute(kind, 2)); geo.instanceCount = n;
-  const mat = new THREE.ShaderMaterial({ fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null }, uDark: { value: new THREE.Color('#24361f') }, uLit: { value: new THREE.Color('#58703c') } }]),
-    vertexShader: `attribute vec4 off; attribute vec2 kind; varying vec2 vUv; varying float vK; varying float vT;
+  const mat = new THREE.ShaderMaterial({ fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null }, uShift: { value: new THREE.Vector3() }, uDark: { value: new THREE.Color('#24361f') }, uLit: { value: new THREE.Color('#58703c') } }]),
+    vertexShader: `attribute vec4 off; attribute vec2 kind; uniform vec3 uShift; varying vec2 vUv; varying float vK; varying float vT;
       #include <fog_pars_vertex>
       void main(){
         float w = kind.x < 1.5 ? 0.42 : 0.62;   /* a fir is narrow, a broadleaf broad */
-        vec3 toC = cameraPosition - off.xyz; toC.y = 0.0; toC = normalize(toC); vec3 side = vec3(toC.z, 0.0, -toC.x);
-        vec3 p = off.xyz + side * position.x * off.w * w + vec3(0.0, position.y * off.w * (kind.x < 1.5 ? 1.0 : 0.8), 0.0);
+        vec3 at = off.xyz + uShift, toC = cameraPosition - at; toC.y = 0.0; toC = normalize(toC); vec3 side = vec3(toC.z, 0.0, -toC.x);
+        vec3 p = at + side * position.x * off.w * w + vec3(0.0, position.y * off.w * (kind.x < 1.5 ? 1.0 : 0.8), 0.0);
         vUv = vec2((kind.x + uv.x) / 3.0, uv.y); vK = kind.y; vT = position.y;
         vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
@@ -221,12 +226,38 @@ function farCards(rnd) {
     fragmentShader: `uniform sampler2D map; uniform vec3 uDark, uLit; varying vec2 vUv; varying float vK; varying float vT;
       #include <fog_pars_fragment>
       void main(){ vec4 t = texture2D(map, vUv); if (t.a < 0.5) discard;
-        gl_FragColor = vec4(mix(uDark, uLit, t.r * vT) * vK, 1.0);
+        gl_FragColor = vec4(mix(uDark, uLit, t.r * (0.35 + 0.65 * vT)) * vK, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
         #include <fog_fragment>
       }` });
   mat.uniforms.map.value = tex;
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = -0.5;
   return mesh;
+}
+
+// What grows low: all from the same bent blade. o: n blades, h tall, w wide, lean out, base and tip colours, serrated (a fern's leaflets)
+function strands(o) {
+  const P = [], N = [], S = [], I = [], K = [], base = C(o.base), tip = C(o.tip), c = new THREE.Color();
+  const v = (x, y, z, nx, nz, t, k) => { P.push(x, y, z); N.push(nx * 0.35, 0.88, nz * 0.35); S.push(t * t * (o.sway ?? 1)); K.push(k.r, k.g, k.b); return P.length / 3 - 1; };
+  for (let b = 0; b < o.n; b++) {
+    const a = b / o.n * 6.283 + (b * 37 % 10) * 0.08, h = o.h * (0.68 + (b * 53 % 10) / 10 * 0.42), out = o.lean * (0.6 + (b * 29 % 10) / 10 * 0.7), dx = Math.cos(a), dz = Math.sin(a), r0 = (o.root ?? 0) * (0.3 + (b * 71 % 10) / 14);
+    const at = (t) => [dx * (r0 + out * t * t), h * (o.arch ? Math.sin(t * o.arch) / Math.sin(Math.min(1.57, o.arch)) : t), dz * (r0 + out * t * t)];
+    for (let i = 0; i <= o.segs; i++) { const t = i / o.segs, w = o.w * (1 - t * 0.92), [x, y, z] = at(t); c.copy(base).lerp(tip, t); v(x + dz * w, y, z - dx * w, dx, dz, t, c); v(x - dz * w, y, z + dx * w, dx, dz, t, c); if (i) { const k = P.length / 3 - 4; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+    if (o.serrated) for (let i = 1; i <= o.serrated; i++) { const t = i / (o.serrated + 1), L = o.leaf * Math.sin(Math.PI * Math.pow(t, 0.62)), [x, y, z] = at(t), [x1, y1, z1] = at(t + 0.09); c.copy(base).lerp(tip, 0.25 + t * 0.6);
+      for (const s of [-1, 1]) { const p = v(x, y, z, dx, dz, t, c), q = v(x1, y1, z1, dx, dz, t, c), e = v(x1 + dz * s * L, y1 - L * 0.22, z1 - dx * s * L, dx + dz * s * 0.5, dz - dx * s * 0.5, t, tip); s > 0 ? I.push(p, q, e) : I.push(p, e, q); } }
+    if (o.head && b % o.head.every === 0) { const [x, y, z] = at(1), H = o.head, hc = C(H.col), cc = C(H.eye || H.col);
+      if (H.kind === 'club') { for (let i = 0; i < 5; i++) { const q = i / 5 * 6.283, w = v(x + Math.cos(q) * H.r, y - H.l, z + Math.sin(q) * H.r, Math.cos(q) * 2, Math.sin(q) * 2, 1, hc); v(x + Math.cos(q) * H.r, y, z + Math.sin(q) * H.r, Math.cos(q) * 2, Math.sin(q) * 2, 1, hc); const nx = w - i * 2 + ((i + 1) % 5) * 2; I.push(w, w + 1, nx, w + 1, nx + 1, nx); } }
+      else { const m = v(x, y + 0.004, z, 0, 0, 1, cc); for (let i = 0; i < 6; i++) { const q = i / 6 * 6.283; v(x + Math.cos(q) * H.r, y + H.r * 0.3, z + Math.sin(q) * H.r, 0, 0, 1, hc); v(x + Math.cos(q + 0.75) * H.r * 0.9, y + H.r * 0.24, z + Math.sin(q + 0.75) * H.r * 0.9, 0, 0, 1, hc); I.push(m, m + 2 + i * 2, m + 1 + i * 2); } } }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('sway', new THREE.Float32BufferAttribute(S, 1)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); return g;
+}
+// a tree that came down some winters ago: bark, a pale broken end, moss along the top of it
+function fallen(rnd) {
+  const L = 3.6, g = new THREE.CylinderGeometry(0.2, 0.3, L, 11, 9), p = g.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const k = 1 + (fbm(p[i] * 5 + 3, p[i + 1] * 1.6 + p[i + 2] * 5) - 0.5) * 0.35; p[i] *= k; p[i + 2] *= k; if (Math.abs(p[i + 1]) > L / 2 - 0.01) p[i + 1] += (rnd() - 0.5) * 0.35; } g.rotateZ(Math.PI / 2); g.computeVertexNormals();
+  const parts = [{ g, col: (x, y, z) => Math.abs(x) > L / 2 - 0.2 && Math.hypot(y, z) < 0.24 ? C('#a88d62') : C('#5a4735').multiplyScalar(0.7 + fbm(x * 1.5, y * 9 + z * 9) * 0.6).lerp(C('#6a7a30'), Math.max(0, Math.min(1, (y - 0.04) * 6)) * (fbm(x * 2.2, z * 3) > 0.42 ? 0.85 : 0.15)), sway: () => 0 }];
+  for (const [x, a, l] of [[-0.7, 0.5, 0.7], [0.4, -0.9, 0.5], [1.1, 1.2, 0.85]]) { const b = new THREE.CylinderGeometry(0.025, 0.06, l, 6); b.translate(0, l / 2 + 0.15, 0); b.rotateX(a); b.translate(x, 0, 0); parts.push({ g: b, col: () => C('#54432f'), sway: () => 0 }); }
+  return finalize(parts);
 }
 
 // Where the field of play is: no trees there.
@@ -327,19 +358,46 @@ export function buildForest(opts = {}) {
     }
     im.count = made; for (const m of im.into(group)) grassCells.push({ m, c: m.boundingSphere.center.clone(), r: m.boundingSphere.radius });
   }
+  // What grows between: reeds standing in the shallows (canon: the reeds by the ford), ferns under the trees, small flowers in the
+  // open grass, and a few trees that have come down. None of it stands where the fights are but the flowers, which are short.
+  {
+    const r2 = rng(4242), m = new THREE.Matrix4(), qu = new THREE.Quaternion(), ps = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), HSL = new THREE.Color();
+    const sow = (geo, mat, n, size, tries, put, far, cast = false) => { const im = new Cells(geo, mat, cast, true, size); let made = 0;
+      for (let t = 0; t < n * tries && made < n; t++) { const o = put(); if (!o) continue; ps.set(o[0], height(o[0], o[1]) + (o[4] || 0), o[1]); qu.setFromAxisAngle(up, o[3] ?? r2() * 6.283); sc.setScalar(o[2]); im.setColorAt(made, o[5] || HSL.setHSL(0.19 + (r2() - 0.5) * 0.05, 0.22, 0.5 + r2() * 0.1).multiplyScalar(1.7)); im.setMatrixAt(made++, m.compose(ps, qu, sc)); }
+      im.count = made; for (const q of im.into(group)) if (far) grassCells.push({ m: q, c: q.boundingSphere.center.clone(), r: q.boundingSphere.radius }); };
+    const near = lit({ side: THREE.DoubleSide, roughness: 0.9 }), low = patch(near, { grass: true, fade: false }), stalk = patch(lit({ side: THREE.DoubleSide, roughness: 0.85 }), { wind: 0.09, fade: true });
+    const onField = (x, z, k = 1) => (x / 17) ** 2 + ((z - 1) / 14) ** 2 < k;
+    sow(strands({ n: 9, h: 1.35, w: 0.014, lean: 0.34, root: 0.2, segs: 3, base: '#4a5a26', tip: '#a3a45a', head: { kind: 'club', every: 4, col: '#4e2f1a', r: 0.02, l: 0.16 } }), stalk, Math.round(520 * q), 14, 60, () => {
+      const x = (r2() - 0.5) * 104, side = r2() < 0.5 ? -1 : 1, z = RIVER.center(x) + side * (RIVER.half(x) - 0.5 + r2() * 1.1); if (onField(x, z, 1.05) || pathMask(x, z) > 0.2 || Math.hypot(x + 26, z - RIVER.center(-26)) < 6.5) return null;
+      if (fbm(x * 0.17 + 40, side * 3) < 0.5) return null; return [x, z, 0.75 + r2() * 0.55, undefined, -0.05]; }, false);
+    if (trees.length) sow(strands({ n: 8, h: 0.56, w: 0.009, lean: 0.66, segs: 3, arch: 2.1, base: '#3d5a24', tip: '#8fa648', serrated: 8, leaf: 0.17, sway: 0.5 }), low, Math.round(900 * q), 12, 12, () => {
+      const t = trees[r2() * trees.length | 0], a = r2() * 6.283, d = 0.6 + r2() * 2.4, x = t[0] + Math.cos(a) * d, z = t[1] + Math.sin(a) * d; if (riverDist(x, z) < RIVER.half(x) + 1.4 || pathMask(x, z) > 0.25 || onField(x, z, 0.92)) return null; return [x, z, 0.8 + r2() * 0.9]; }, true);
+    const petals = ['#f4f0e2', '#f4f0e2', '#e9cf5c', '#a9a4d8'].map(h => C(h));
+    petals.forEach((pc, i) => sow(strands({ n: 5, h: 0.52, w: 0.004, lean: 0.2, root: 0.22, segs: 2, base: '#4a6326', tip: '#6f8a3a', head: { kind: 'flower', every: 1, col: '#' + pc.getHexString(), eye: i === 2 ? '#c98f22' : '#d8b23c', r: i === 2 ? 0.028 : 0.034 } }), low, Math.round(420 * q), 12, 30, () => {
+      const x = (r2() - 0.5) * 64, z = (r2() - 0.5) * 50 + 1; if (riverDist(x, z) < RIVER.half(x) + 1.6 || pathMask(x, z) > 0.35 || Math.hypot(x - 3, z - 9.5) < 3.4 || Math.hypot(x - 1.2, z - 12.2) < 2.3 || Math.hypot(x - 5.6, z - 12.6) < 2.3 || Math.hypot(x + 26, z - RIVER.center(-26)) < 7 || fbm(x * 0.23 + i * 31, z * 0.23) < 0.6) return null; return [x, z, 0.8 + r2() * 0.6, undefined, 0, C('#ffffff')]; }, true));
+    sow(fallen(r2), patch(lit({ roughness: 0.95 }), { fade: true }), Math.max(6, Math.round(14 * q)), 20, 400, () => {
+      const a = r2() * 6.283, r = 21 + r2() * 26, x = Math.cos(a) * r * 1.15, z = Math.sin(a) * r; if (onField(x, z, 1.5) || inClearing(x, z) || riverDist(x, z) < RIVER.half(x) + 2.6 || pathMask(x, z) > 0.05 || Math.abs(height(x + 1, z) - height(x - 1, z)) > 0.5 || trees.some(t => Math.hypot(t[0] - x, t[1] - z) < 2)) return null; return [x, z, 0.85 + r2() * 0.4, (r2() - 0.5) * 0.9, 0.16]; }, false, true);
+  }
   // far off, past the last trees: one ring of painted cards, a fir or a broadleaf on each, turned to the camera in the
   // vertex shader. A few hundred quads stand in for a forest that would cost a million triangles.
   const cards = farCards(rnd); group.add(cards);
+  // for looking down on the valley from the keep: a card for every tree in it, and for the wood that goes on beyond it. Made when first wanted
+  let wide = null;
+  const country = () => { if (wide) return wide; const L = [], rr = rng(77);
+    for (let i = 0; i < 2600 && L.length < 1300; i++) { const a = rr() * Math.PI * 2, r = 70 + Math.pow(rr(), 0.8) * 118, x = Math.cos(a) * r, z = Math.sin(a) * r; if (riverDist(x, z) < RIVER.half(x) + 3 || fbm(x * 0.03, z * 0.03) < 0.4) continue; L.push([x, z, 8 + rr() * 8, rr() < 0.66 ? (rr() < 0.5 ? 0 : 1) : 2]); }
+    const beyond = L.length; trees.forEach(([x, z, r], i) => L.push([x, z, (Math.abs(z - RIVER.center(x)) > 9 ? 11.5 : 7.5) * (r / 0.4), i % 3 === 0 ? 2 : i % 2]));
+    wide = farCards(rr, L); wide.userData.only = (far) => { wide.geometry.instanceCount = far ? beyond : L.length; };   /* the wood beyond, first; the valley's own trees after */ for (const k of ['uDark', 'uLit']) wide.material.uniforms[k].value.copy(cards.material.uniforms[k].value); return wide; };
   // each frame: whole crowns near the camera, light ones far off; grass only where it can be seen
   const LOD = 30, GF = LEAF.uGrassFar;
+  let high = false;   /* seen from the stack: no blade of grass can be made out, so none is drawn */
   function update(cam) {
     for (const L of lods) { const d = Math.hypot(L.c.x - cam.x, L.c.z - cam.z) - L.r * 0.6; const g = d > LOD ? L.lo : L.hi; if (L.m.geometry !== g) L.m.geometry = g; }
-    for (const G of grassCells) G.m.visible = Math.hypot(G.c.x - cam.x, G.c.z - cam.z) - G.r < GF.value;
+    for (const G of grassCells) G.m.visible = !high && Math.hypot(G.c.x - cam.x, G.c.z - cam.z) - G.r < GF.value;
   }
   function light(t, sunDir) {
     LEAF.uSunDir.value.copy(sunDir); LEAF.uSunCol.value.set(t.col).multiplyScalar(Math.min(1.2, t.I / 2.6)); LEAF.uSkyCol.value.set(t.sky).multiplyScalar(0.4 + t.hemi * 0.5);
     const k = Math.max(0.16, Math.min(1.1, t.I / 3 * 0.75 + t.hemi * 0.45));
-    cards.material.uniforms.uDark.value.set('#24361f').multiplyScalar(k); cards.material.uniforms.uLit.value.set('#58703c').multiplyScalar(k).multiply(new THREE.Color(t.col).lerp(new THREE.Color('#ffffff'), 0.5));
+    for (const c of [cards, wide]) { if (!c) continue; c.material.uniforms.uDark.value.set('#24361f').multiplyScalar(k); c.material.uniforms.uLit.value.set('#58703c').multiplyScalar(k).multiply(new THREE.Color(t.col).lerp(new THREE.Color('#ffffff'), 0.5)); }
   }
-  return { group, trees, update, light };
+  return { group, trees, update, light, cards, country, set high(v) { high = v; } };
 }

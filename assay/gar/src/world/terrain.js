@@ -74,6 +74,7 @@ export function pathMask(x, z) {
   return m;
 }
 
+export const GROUND = { uHigh: { value: 0 } };
 export function buildTerrain(opts = {}) {
   const size = opts.size ?? 150, res = opts.res ?? 0.5;
   const n = Math.round(size / res) + 1;
@@ -83,8 +84,8 @@ export function buildTerrain(opts = {}) {
   const mix = new Float32Array(cnt * 4);   // grass, dirt/path, gravel, rock
   for (let i = 0; i < cnt; i++) {
     const x = p[i * 3], z = p[i * 3 + 2];
-    const h = height(x, z); p[i * 3 + 1] = h;
     const d = riverDist(x, z), hw = RIVER.half(x);
+    const h = opts.far ? (d < hw + 2.5 ? RIVER.level - 1.2 : height(x, z) - opts.far) : height(x, z); p[i * 3 + 1] = h;   /* far: the country beyond the valley, laid just under it, on a coarse net; the river has room to run */
     const nrm = normalAt(x, z, 0.3), slope = 1 - nrm.y;
     let gravel = 1 - smooth(hw - 0.2, hw + 1.4, d + (vnoise(x * 0.6, z * 0.6) - 0.5) * 1.2);
     let rock = smooth(0.1, 0.3, slope);
@@ -98,12 +99,12 @@ export function buildTerrain(opts = {}) {
   g.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 });
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, GLOBAL, { uWater: { value: RIVER.level } });
+    Object.assign(sh.uniforms, GLOBAL, GROUND, { uWater: { value: RIVER.level } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 mix; varying vec4 vMix; varying vec3 vW;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMix = mix; vW = (modelMatrix * vec4(position, 1.0)).xyz;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMix = mix; vW = position;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vMix; varying vec3 vW; uniform float uTime, uWater;\n' + NOISE + CLOUD_SH + `
+      .replace('#include <common>', '#include <common>\nvarying vec4 vMix; varying vec3 vW; uniform float uTime, uWater, uHigh;\n' + NOISE + CLOUD_SH + `
       vec2 pebble(vec2 x) { // distance to the nearest stone centre, and that stone's tone
         vec2 i = floor(x), f = fract(x); float d = 9.0, id = 0.0;
         for (int yy = -1; yy <= 1; yy++) for (int xx = -1; xx <= 1; xx++) {
@@ -121,6 +122,8 @@ export function buildTerrain(opts = {}) {
         // painted ground: a controlled, natural palette
         vec3 grass = mix(vec3(0.24, 0.3, 0.13), vec3(0.37, 0.4, 0.17), n1) * (0.85 + n2 * 0.25);
         grass = mix(grass, vec3(0.42, 0.38, 0.2), smoothstep(0.6, 0.8, gf(p * 0.12)) * 0.5);   // dry patches
+        grass *= 0.76 + 0.34 * gn(p * 21.0) + 0.06 * n3;   // thatch and shadow at the roots, not a painted lawn
+        grass = mix(grass, vec3(0.15, 0.205, 0.075) * (0.75 + n2 * 0.6 + (n3 - 0.5) * 0.3), uHigh * 0.85);   // looked down on, where no blade is drawn, the ground is the colour of its grass
         vec3 dirt = mix(vec3(0.33, 0.26, 0.18), vec3(0.42, 0.34, 0.24), n2) * (0.9 + n3 * 0.15);
         vec2 c = vec2(gn(p * 6.0), gn(p * 6.0 + 4.0));
         vec2 pb = pebble(p.xz * 5.0 + vec2(gf(p * 1.3), gf(p * 1.3 + 7.0)) * 0.8), ps = pebble(p.xz * 17.0 + 3.1);

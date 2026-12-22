@@ -28,9 +28,9 @@ export function skyMaterial(sunDir) {
     side: THREE.BackSide, depthWrite: false,
     uniforms: { uSun: { value: sunDir.clone().normalize() }, uZen: { value: new THREE.Color('#5d86b8') }, uHor: { value: new THREE.Color('#cfd9d8') }, uGround: { value: new THREE.Color('#56604a') },
       uCloud: { value: new THREE.Color(0.93, 0.94, 0.95) }, uGlow: { value: new THREE.Color(1.0, 0.86, 0.62) }, uDrift: { value: 0 }, uFlash: { value: 0 }, uFlashDir: { value: new THREE.Vector3(0, 1, 0) },
-      uCover: { value: 0.42 }, uStars: { value: 0 } },
+      uCover: { value: 0.42 }, uStars: { value: 0 }, uHazeC: { value: new THREE.Color('#c3cfcf') }, uHazeK: { value: 0 }, uHazeH: { value: 0.1 } },
     vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }`,
-    fragmentShader: `varying vec3 vD; uniform vec3 uSun, uZen, uHor, uGround, uCloud, uGlow, uFlashDir; uniform float uDrift, uFlash, uCover, uStars;
+    fragmentShader: `varying vec3 vD; uniform vec3 uSun, uZen, uHor, uGround, uCloud, uGlow, uFlashDir; uniform float uDrift, uFlash, uCover, uStars, uHazeK, uHazeH; uniform vec3 uHazeC;
       ${NOISE}
       // the cloud layer: a flat deck overhead seen in perspective (bigger above, crowding to the horizon), three octaves
       float deck(vec2 q){ return gn(vec3(q * 0.55, 0.0)) * 0.52 + gn(vec3(q * 1.27, 3.1)) * 0.3 + gn(vec3(q * 2.9, 7.7)) * 0.18; }
@@ -56,6 +56,8 @@ export function skyMaterial(sunDir) {
             c = mix(c, cc, cov * smoothstep(0.0, 0.2, h) * 0.9);
           }
         }
+        // the air along the ground: near the horizon the sky goes into the same colour the far trees do, more of it the thicker the day
+        if (uHazeK > 0.0) { c = mix(c, linearToOutputTexel(vec4(uHazeC, 1.0)).rgb, uHazeK * exp(-max(h, 0.0) / uHazeH)); }
         c += vec3(0.62, 0.68, 0.9) * uFlash * (0.3 + pow(max(dot(d, uFlashDir), 0.0), 5.0) * 1.3) * smoothstep(-0.02, 0.2, h);   /* lightning in the cloud, brightest where it came from */
         gl_FragColor = vec4(c, 1.0); }`,
   });

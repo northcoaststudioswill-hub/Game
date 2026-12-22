@@ -403,6 +403,17 @@ Dev: `GAME.dev.startRun(2)` starts it; `?at=N` opens it on fight N (0 to 4); `?n
 
 On the Island and the Dais: kick throws a pebble the way he faces, and any lamp within earshot walks over to look, stands a moment, and goes back to its round. The valve, the standard and the roster are held, not pressed. Anything solid between a lamp and him (a tent, a crate, the stack, a lectern) hides him. The hint line is the old game's; the distances and timings are ours.
 
+## The country (the places themselves)
+
+Nothing was added to the story here. These are the same places, built closer to how the old game describes them.
+
+- **One valley, seen from everywhere** (`src/world/country.js`, `setVista` in `ford.js`). From the Keep and from each turn of the vent stack, what lies below is the valley he fought in: the river, the island, the camp and his own fire. It is not built twice; the same ground is moved under the set and put back afterwards. From the Keep its trees are painted cards.
+- **The Keep.** *Canon:* white stone, marble floor with gold inlay, towers, braziers, a sea of cloud below, snow peaks, the keep on its ridge seen from the valley, and on the last day the Assayers' board with two bars in colour and ten gone grey. *Ours:* the eye and sun as the pattern of the inlay, slate roofs, the runner, the scalloped canopy, the Watcher cloth behind her chair, blue for the second bar, and where the ridge stands. The two near towers lose their tops when they would block the camera.
+- **What things are made of** (`src/world/surfaces.js`): coursed stone, found rock, patched canvas, timber and flag cloth, worked out in the shader with no textures. They replace the armour shading on scenery, which turned everything in shade slate blue. Violet's and Teal's flags now read as violet and teal.
+- **What grows** (`forest.js`): reeds in the shallows (canon), ferns, small flowers and fallen trees (ours). Only the short flowers stand where the fights are.
+- **Air.** The sky, the hills and the trees fade into one haze colour, thicker in mist and rain. Campfire smoke is lit by the hour. A storm at night has no stars.
+- **Cost.** Props that never move are joined by material (`bakeStill`). Over the same 18 views of the valley at high quality, the busiest went from 656 draw calls to about 470, and triangles rose about 6%.
+
 ## Welcome note and sound
 
 **The welcome note** (`src/game/welcome.js`) opens before the desk takes any input. It has five tabs: Welcome (what this is), In this build (the scope: night one to day nineteen, eight memories, practice), Known bugs, The road ahead (the canon calendar's later pages, Now / Next / Later / Throughout, undated) and Controls (keyboard and Xbox pad side by side). The stick or A/D switches tabs, up and down scrolls, and A or Enter begins. **About this playtest** at the foot of the ledger opens it again. It is skipped under automation; `?welcome=1` forces it and `?welcome=0` hides it.

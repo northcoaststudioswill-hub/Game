@@ -1,6 +1,6 @@
 // The Ford, day nineteen: terrain, river, forest, landmarks, light and air, assembled.
 import * as THREE from 'three';
-import { buildTerrain, height, waterDepth, RIVER, riverDist, inFord } from './terrain.js';
+import { buildTerrain, ISLE, GROUND, height, waterDepth, RIVER, riverDist, inFord } from './terrain.js';
 import { buildWater } from './water.js';
 import { buildForest, FADE } from './forest.js';
 import { buildProps } from './props.js';
@@ -9,6 +9,8 @@ import { NOISE, GLOBAL } from '../render/materials.js';
 import { buildChamber, CHAMBER } from './chamber.js';
 import { buildKeep, KEEP } from './keep.js';
 import { buildStackSet, STACK } from './stack.js';
+import { BOUNCE } from './surfaces.js';
+import { farKeep, cloudSea, crag, KEEP_AT, HAZE, HAZE_SH } from './country.js';
 
 export function buildFord(renderer, scene, q = {}) {
   const quality = q.world ?? 1;
@@ -34,6 +36,7 @@ export function buildFord(renderer, scene, q = {}) {
   // how much of the sky is cloud, and how dark the cloud's shadows on the ground (ours). None where there is no sun to throw them.
   const SKYC = { dawn: [0.4, 0.18], morning: [0.36, 0.32], noon: [0.42, 0.34], overcast: [0.9, 0], dusk: [0.45, 0.16], ford: [0.5, 0.18], golden: [0.36, 0.3], mist: [0.7, 0], rain: [0.95, 0], thunder: [1, 0], night: [0.3, 0] };
   let water = null, hour = TIMES.noon, hourName = 'noon';
+  const smokeC = new THREE.Color('#c9c4ba'); let vista = null;
   let campLit = null, smokeOn = 1;   // day three: the fire is cold until he lights it
   const fireLight = new THREE.PointLight('#ff9a4a', 0, 18, 2);
   function setTime(name) {
@@ -47,10 +50,13 @@ export function buildFord(renderer, scene, q = {}) {
     water?.setSun(light.sunDir); water?.setSky(t.river, t.glint, t.spread);
     setAir(t.air, t.thin ?? 1); tintRidges(t);
     forest?.light(t, light.sunDir);
-    u.uCover.value = SKYC[name]?.[0] ?? 0.4; u.uStars.value = name === 'night' ? 1 : 0;
+    u.uCover.value = SKYC[name]?.[0] ?? 0.4; u.uStars.value = name === 'night' && !stormOn ? 1 : 0; if (stormOn) u.uCover.value = 0.95;   /* no stars in a storm */
+    { const thick = Math.max(0, Math.min(1, (112 - t.far) / 74)), night = name === 'night';   /* mist 1, rain 0.8, a clear noon next to nothing */
+      HAZE.uHazeC.value.set(t.fog); HAZE.uHazeK.value = thick; u.uHazeC.value.set(t.fog); u.uHazeK.value = night ? 0.55 : 0.3 + thick * 0.7; u.uHazeH.value = 0.035 + thick * (0.1 + thick * 0.2);
+      BOUNCE.uBounce.value.set(t.col).lerp(new THREE.Color('#c8b088'), 0.5).multiplyScalar(night ? 0.012 : 0.03 + t.I * 0.028 + t.hemi * 0.04); smokeC.set(t.fog).lerp(new THREE.Color('#c9c4ba'), 0.4).multiplyScalar(night ? 0.22 : 0.95); }
+    if (vista) vistaAir(t);
     GLOBAL.uCloudSh.value = inside ? 0 : SKYC[name]?.[1] ?? 0;
-    birds.visible = !inside && !!BIRD_DAY[name];
-    if (inside === 'keep') { scene.fog.near = 30; scene.fog.far = 160; }
+    birds.visible = (!inside || !!vista) && !!BIRD_DAY[name];
   }
   // The far country (ours): two rings of ridges beyond the valley's slopes, the near one wooded and ragged at the
   // top, the far one higher and paler, both going into the haze at the foot. Coloured from the hour.
@@ -58,23 +64,25 @@ export function buildFord(renderer, scene, q = {}) {
     const N = 160, P = [], H = [], I = [];
     for (let i = 0; i <= N; i++) {
       const a = i / N * Math.PI * 2, x = Math.cos(a), z = Math.sin(a);
-      let h = 0; for (let o = 0, f = 1, w = 1; o < 4; o++, f *= 2.1, w *= 0.5) h += Math.sin(a * 3 * f + seed * (o + 1) * 1.7) * Math.cos(a * 2 * f - seed * 0.9 * (o + 1)) * w;
+      let h = 0; for (let o = 0, f = 1, w = 1; o < 4; o++, f *= 2.1, w *= 0.5) h += Math.sin(a * Math.round(3 * f) + seed * (o + 1) * 1.7) * Math.cos(a * Math.round(2 * f) - seed * 0.9 * (o + 1)) * w;
       h = lo + (h * 0.5 + 0.5) * (hi - lo) + (rough ? (Math.sin(a * 211 + seed) * 0.5 + Math.sin(a * 397) * 0.5) * rough : 0);
       P.push(x * R, -14, z * R, x * R, h, z * R); H.push(0, 1, 0, 1);
       if (i < N) { const k = i * 2; I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('h', new THREE.Float32BufferAttribute(H, 1)); g.setIndex(I);
-    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: true, fog: false, uniforms: { uTop: { value: new THREE.Color() }, uBase: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uLit: { value: 1 } },
+    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: true, fog: false, uniforms: { uTop: { value: new THREE.Color() }, uBase: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uLit: { value: 1 }, uSnow: { value: 0 }, ...HAZE },
       vertexShader: 'attribute float h; varying float vH; varying vec3 vP; void main(){ vH = h; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       // folds in the hillside (noise on the ring), the faces turned toward the sun lighter, and on the hills with the sun
       // behind them a bright edge along the crest. One pass, no textures.
-      fragmentShader: `uniform vec3 uTop, uBase, uGlow, uSunD; uniform float uLit; varying float vH; varying vec3 vP; ${NOISE}
+      fragmentShader: `uniform vec3 uTop, uBase, uGlow, uSunD; uniform float uLit, uSnow; varying float vH; varying vec3 vP; ${NOISE}${HAZE_SH}
         void main(){ vec3 c = mix(uBase, uTop, smoothstep(0.35, 1.0, vH));
           vec2 r = normalize(vP.xz); vec2 sd = normalize(uSunD.xz + vec2(1e-4));
           float fold = gn(vec3(vP.x * 0.045, vP.y * 0.07, vP.z * 0.045)) * 0.6 + gn(vec3(vP.x * 0.13, vP.y * 0.2, vP.z * 0.13)) * 0.4;
           float face = max(dot(-r, sd), 0.0), back = max(dot(r, sd), 0.0), up = smoothstep(0.3, 1.0, vH);
           c *= 1.0 + ((fold - 0.5) * 0.34 + face * (fold * 0.5 + 0.1) * 0.5) * uLit * up;
+          if (uSnow > 0.0) { float sn = smoothstep(56.0, 74.0, vP.y + (fold - 0.5) * 30.0); c = mix(c, mix(c * 1.35, vec3(0.93, 0.95, 0.98), 0.3 + 0.55 * uLit * (0.4 + face * 0.6)), sn * (0.45 + fold * 0.55)); }
           c = mix(c, uGlow, smoothstep(0.93, 1.0, vH) * pow(back, 3.0) * 0.55 * uLit);
+          c = mix(c, hazeCol(), mix(uHazeK * 0.75 + (1.0 - uHazeK) * 0.4 * (1.0 - smoothstep(0.3, 0.85, vH)), 0.94 - 0.14 * vH, smoothstep(0.28, 0.6, uHazeK)));   // thick air takes the far country; clear air lies in the feet of the hills
           gl_FragColor = vec4(c, 1.0); }` });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = -1; return mesh;
   };
@@ -85,8 +93,8 @@ export function buildFord(renderer, scene, q = {}) {
     const R = 128, P = [], H = [], I = [], rnd = (n) => ((Math.sin(n * 12.9898 + 4.1) * 43758.5453) % 1 + 1) % 1;
     let a = 0, n = 0;
     while (a < Math.PI * 2) {   /* crown by crown, each its own width and height, some in clumps */
-      const w = (2.2 + rnd(n) * 4.5) / R, tall = 2.5 + rnd(n + 0.5) * 5 + (rnd(n * 0.13 | 0) > 0.6 ? 2 : 0), fir = rnd(n + 0.7) < 0.6;
-      const steps = fir ? 3 : 5;
+      const fir = rnd(n + 0.7) < 0.66, w = (fir ? 1.7 + rnd(n) * 1.7 : 4 + rnd(n) * 4) / R, tall = (3 + rnd(n + 0.5) * 5 + (rnd(n * 0.13 | 0) > 0.6 ? 2 : 0)) * (fir ? 1 : 0.42);
+      const steps = fir ? 4 : 6;
       for (let j = 0; j < steps; j++) {
         const k = j / steps, aa = Math.min(a + k * w, Math.PI * 2), x = Math.cos(aa), z = Math.sin(aa);
         const ground = 2 + Math.sin(aa * 5 + 1.3) * 2.5 + Math.sin(aa * 13 + 0.4) * 1.2;
@@ -99,9 +107,12 @@ export function buildFord(renderer, scene, q = {}) {
     for (let i = 0, M = P.length / 6 - 1; i < M; i++) { const j = i * 2; I.push(j, j + 2, j + 1, j + 1, j + 2, j + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('h', new THREE.Float32BufferAttribute(H, 1)); g.setIndex(I);
     const m = ridges[1].material.clone(); for (const k in m.uniforms) m.uniforms[k] = { value: m.uniforms[k].value.clone?.() ?? m.uniforms[k].value };
+    Object.assign(m.uniforms, HAZE);   /* the one haze, shared, not a copy of it */
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = -1; ridges.push(mesh);
   }
   for (const r of ridges) scene.add(r);
+  ridges[0].material.uniforms.uSnow.value = 1;   /* canon: snow peaks behind the hills */
+  const keepFar = farKeep(); scene.add(keepFar);
   // a few birds wheeling high over the valley by day (ours): two thin wings each, flapping and gliding, one draw for the lot
   const BIRD_N = 7, birdP = new Float32Array(BIRD_N * 9), birdSeed = Array.from({ length: BIRD_N }, (_, i) => [i * 0.83 + 0.2, 0.7 + (i * 0.37) % 0.6, (i * 1.7) % 3]);
   const birdG = new THREE.BufferGeometry(); birdG.setAttribute('position', new THREE.BufferAttribute(birdP, 3));
@@ -129,7 +140,8 @@ export function buildFord(renderer, scene, q = {}) {
     far.material.uniforms.uTop.value.copy(hor).lerp(zen, 0.28).lerp(fog, 0.25); far.material.uniforms.uBase.value.copy(hor).lerp(fog, 0.6);
     near.material.uniforms.uTop.value.copy(fog).lerp(wood, t === TIMES.night ? 0.3 : t.near < 12 ? 0.18 : 0.42); near.material.uniforms.uBase.value.copy(fog);
     const k = Math.min(1, Math.max(0, (t.far - 40) / 50));   /* where the air is thick (mist, rain) the far country goes into it */
-    for (const r of ridges) { r.material.uniforms.uTop.value.lerp(fog, 1 - k); r.material.uniforms.uBase.value.lerp(fog, 1 - k); r.visible = k > 0.02 && !inside; }
+    for (const r of ridges) { r.material.uniforms.uTop.value.lerp(fog, 1 - k); r.material.uniforms.uBase.value.lerp(fog, 1 - k); r.visible = k > 0.02 && (!inside || !!vista); }
+    keepFar.userData.hour(t, light.sunDir, k, night); keepFar.visible = k > 0.3 && !inside;
   }
   const terrain = buildTerrain({ res: quality < 1 ? 0.8 : 0.55 });
   scene.add(terrain);
@@ -277,6 +289,12 @@ export function buildFord(renderer, scene, q = {}) {
   const fireAt = new THREE.Vector3(3.3, height(3.3, 9.6) + 0.2, 9.6);
   fireLight.position.copy(fireAt).setY(fireAt.y + 0.55);
   setAir('petals');
+  function smokeUp(t) { const hi = vista ? 2.2 : 1;   /* seen from a height, a taller thread of it: it is how he finds his own fire */
+    for (const s of smoke) {
+      const u = (s.userData.t + t * 0.08) % 1;
+      s.position.set(fireAt.x + (Math.sin(u * 5 + s.userData.t * 9) * 0.3 * u + u * 0.8) * hi, fireAt.y + u * 4.5 * hi, fireAt.z - u * 0.4 * hi).add(vO);
+      s.scale.setScalar((0.4 + u * 2.4) * (vista ? 1.4 : 1)); s.material.opacity = Math.sin(u * Math.PI) * 0.32 * smokeOn; s.material.color.copy(smokeC);
+    } }
 
   const blockers = [...forest.trees, ...props.blockers];
   // Indoors: the sealed room of the Pairing. While he is in it the valley is put away and the ground is the room's floor.
@@ -284,14 +302,39 @@ export function buildFord(renderer, scene, q = {}) {
   const keep = buildKeep(); scene.add(keep.group);
   const stack = buildStackSet(); scene.add(stack.group);   /* the vent stack, climbed (day thirty-one) */
   let inside = false;   // false | 'pairing' (the sealed room) | 'keep' (the top of the keep, under the sky)
-  const outdoor = [terrain, water.mesh, forest.group, props.group, light.sky, air, ...smoke, ...ridges, birds];
-  const storm = (on, light = true, warm = false) => { stormOn = !!on; bolts = light; heat = !on && !!warm; rain.visible = stormOn && !inside; if (!stormOn || !bolts) { bolt.intensity = 0; } if (!stormOn && !heat) { strike = null; boltMesh.visible = false; cloudGlow.visible = false; groundGlow.intensity = 0; } };   /* light false: rain without the lightning; warm: heat lightning on a dry evening */   /* light false: rain without the lightning */
+  const outdoor = [terrain, water.mesh, forest.group, props.group, light.sky, air, ...smoke, ...ridges, birds, keepFar];
+  // Looking down on it. The valley is not built again: the same one is set down where it lies from the stack or the keep, and put back.
+  // From the stack (12, 24 and 36 metres over the island) it is all there but the grass. From the keep, a hundred metres off, the trees are cards.
+  const fogBase = [light.sky, terrain, water.mesh, forest.group, props.group, birds], vO = new THREE.Vector3(), camV = new THREE.Vector3(); let land = null, farWater = null, sea = null, rockUnder = null, level = 1;
+  function vistaAir(t) { const night = hourName === 'night', k = vista === 'keep' ? 1 : 0.62; scene.fog.near = vista === 'keep' ? 18 : 26 + t.near * 1.4; scene.fog.far = Math.min(250, Math.max(150, t.far * 3.4)) * k; light.sky.material.uniforms.uGround.value.copy(scene.fog.color); sea?.userData.hour(t, light.sunDir, night);
+    HAZE.uHazeK.value *= 0.45; for (const r of ridges) r.visible = r !== ridges[2]; }
+  function setVista(on, n = 1) {
+    GROUND.uHigh.value = on ? 1 : 0;
+    vista = on || null; level = n; forest.high = !!on;
+    if (on && !land) { land = buildTerrain({ size: 400, res: 5, far: 0.7 }); land.receiveShadow = false; farWater = buildWater({ len: 400, seg: 130 }); scene.add(land, farWater.mesh); sea = cloudSea(); scene.add(sea);
+      rockUnder = new THREE.Mesh(crag(11.5, 40, 25), new THREE.MeshStandardMaterial({ color: '#8d897c', roughness: 0.95, flatShading: true })); scene.add(rockUnder); }
+    if (on === 'keep') vO.set(KEEP.x - KEEP_AT.x, -KEEP_AT.y, KEEP.z - KEEP_AT.z);
+    else if (on === 'stack') vO.set(STACK.x - ISLE.x, -12 * n - height(ISLE.x, ISLE.z), STACK.z - (n < 3 ? 6.7 : 0) - ISLE.z);
+    else vO.set(0, 0, 0);
+    for (const o of [terrain, water.mesh, forest.group, props.group, birds]) o.position.copy(vO);
+    forest.cards.material.uniforms.uShift.value.copy(vO); props.vent.visible = on !== 'stack';   /* the stack he is standing on is the set's own */
+    ridges.forEach((r) => on ? r.position.set(on === 'keep' ? KEEP.x : STACK.x, vO.y * (on === 'keep' ? 0.62 : 0.8), on === 'keep' ? KEEP.z : STACK.z) : r.position.set(0, 0, 0));
+    if (land) { land.visible = farWater.mesh.visible = !!on; land.position.copy(vO); farWater.mesh.position.copy(vO).setY(vO.y - 0.04); sea.visible = rockUnder.visible = on === 'keep'; sea.position.set(KEEP.x, -15.5, KEEP.z); rockUnder.position.set(KEEP.x, -4.5, KEEP.z - 2.5); }
+    if (on) { const w = forest.country(); if (!w.parent) scene.add(w); w.visible = true; w.userData.only(on === 'stack'); w.material.uniforms.uShift.value.copy(vO); } else if (land) forest.country().visible = false;
+    if (!on) return;
+    light.sky.visible = true; for (const r of ridges) r.visible = r !== ridges[2];   /* the painted tree line is for looking at from the ground */
+    birds.visible = on === 'stack' || !!BIRD_DAY[hourName]; if (on === 'stack') { terrain.visible = water.mesh.visible = forest.group.visible = props.group.visible = true; for (const s of smoke) s.visible = true; }
+  }
+  const skyU = () => light.sky.material.uniforms;   /* storm's own 'light' is the lightning */
+  const storm = (on, light = true, warm = false) => { if (stormOn !== !!on) { stormOn = !!on; const u = skyU(); u.uStars.value = hourName === 'night' && !on ? 1 : 0; u.uCover.value = on ? 0.95 : SKYC[hourName]?.[0] ?? 0.4; } bolts = light; heat = !on && !!warm; rain.visible = stormOn && !inside; if (!stormOn || !bolts) { bolt.intensity = 0; } if (!stormOn && !heat) { strike = null; boltMesh.visible = false; cloudGlow.visible = false; groundGlow.intensity = 0; } };   /* light false: rain without the lightning; warm: heat lightning on a dry evening */   /* light false: rain without the lightning */
+  { const lv0 = stack.level; stack.level = (n) => { lv0.call(stack, n); level = n; if (inside === 'stack') { setVista('stack', n); setTime(hourName); } }; }   /* each turn of the stair, the valley lies twelve metres lower */
   function setInterior(on) {
     inside = on === 'keep' || on === 'stack' ? on : on ? 'pairing' : false; chamber.group.visible = inside === 'pairing'; keep.group.visible = inside === 'keep'; stack.group.visible = inside === 'stack';
     for (const o of outdoor) o.visible = !inside;
+    setVista(inside === 'keep' || inside === 'stack' ? inside : null, level);
     light.sky.material.uniforms.uGround.value.set('#56604a');
     if (inside === 'keep' || inside === 'stack') { scene.background = null; light.sky.visible = true; setTime(hourName); fireLight.intensity = 0;
-      if (inside === 'stack') light.sky.material.uniforms.uGround.value.copy(scene.fog.color); }   /* from that height the land goes off into the haze */
+    }
     else if (inside) {
       light.sun.intensity = 0.12; light.sun.color.set('#9fb0d8'); light.hemi.intensity = 0.16; light.hemi.color.set('#6a6f88');
       scene.fog.color.set('#0b0a0c'); scene.fog.near = 9; scene.fog.far = 26; scene.environmentIntensity = 0.12; fireLight.intensity = 0;
@@ -326,8 +369,8 @@ export function buildFord(renderer, scene, q = {}) {
     airy(v) { airDense = v ? 1 : 0; },
     get hour() { return hour; },
     update(t, dt) {
-      if (inside === 'keep') { keep.update(t); light.sky.material.uniforms.uDrift.value = t * 0.004; return; }
-      if (inside === 'stack') { stack.update(t); light.sky.material.uniforms.uDrift.value = t * 0.004; return; }
+      if (inside === 'keep') { keep.update(t); sea.userData.tick(t); light.sky.material.uniforms.uDrift.value = t * 0.004; if (birds.visible) flock(t); return; }
+      if (inside === 'stack') { stack.update(t); light.sky.material.uniforms.uDrift.value = t * 0.004; if (birds.visible) flock(t); forest.update(camV.copy(FADE.uCamPos.value).sub(vO)); smokeUp(t); return; }
       if (inside) { chamber.update(t, airC, dt); return; }
       if (stormOn || heat || strike) stormTick(dt);
       forest.update(FADE.uCamPos.value);
@@ -346,11 +389,7 @@ export function buildFord(renderer, scene, q = {}) {
       }
       air.geometry.attributes.position.needsUpdate = true;
       air.geometry.setDrawRange(0, Math.round(AIR_N * (airDense ? 1 : 0.5) * airThin));
-      for (const s of smoke) {
-        const u = (s.userData.t + t * 0.08) % 1;
-        s.position.set(fireAt.x + Math.sin(u * 5 + s.userData.t * 9) * 0.3 * u + u * 0.8, fireAt.y + u * 4.5, fireAt.z - u * 0.4);
-        s.scale.setScalar(0.4 + u * 2.4); s.material.opacity = Math.sin(u * Math.PI) * 0.32 * smokeOn;
-      }
+      smokeUp(t);
     },
   };
 }

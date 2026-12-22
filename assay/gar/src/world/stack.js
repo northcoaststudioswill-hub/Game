@@ -2,17 +2,19 @@
 // metres, with a platform at each turn; on the crown is a collar worn bright where the Assayers stand their
 // boots to charge them, and a chain across the edge. A slate tag is wired to the rail of the first turn
 // (CHECKED, a date, K.D.) and a gilt plate is riveted at the second (DRAWN FROM RISER NINE).
-// How the platforms and the crown are built, and the valley seen from them, are ours.
+// How the platforms and the crown are built is ours.
 import * as THREE from 'three';
 import { makeMaterial, wearState } from '../render/materials.js';
+import { bakeStill } from './surfaces.js';
 
 export const STACK = { x: 70, z: -90, turn: 3.6, crown: 5.0, edge: 5.6 };   /* well outside the valley, like the keep */
 
 const wear = wearState(); wear.uDirt.value = 0.3; wear.uSoot.value = 0.2; wear.uScratch.value = 0.3;
+const plain = wearState(); plain.uDirt.value = 0.35; plain.uSoot.value = 0.25; plain.uScratch.value = 0;
 const M = {
   white: makeMaterial('plate', { color: '#eee9dc', rough: 0.5 }, wear),
-  iron: makeMaterial('steel', { color: '#4b4a47', rough: 0.55 }, wear),
-  deck: makeMaterial('steel', { color: '#6a6964', rough: 0.7 }, wear),
+  iron: makeMaterial('steel', { color: '#4b4a47', rough: 0.55 }, plain),
+  deck: makeMaterial('steel', { color: '#6a6964', rough: 0.75 }, plain),
   gilt: makeMaterial('gilt', {}, wear),
   bronze: makeMaterial('bronze', { color: '#c9a064', rough: 0.25 }, wearState()),
   dark: makeMaterial('dark', {}, wear),
@@ -27,26 +29,9 @@ function words(lines, o = {}) {
   lines.forEach(([t, px], i) => { g.font = `${o.style || '600'} ${px}px Georgia, serif`; g.fillText(t, w / 2, h / 2 + (i - (lines.length - 1) / 2) * (o.lh || 70)); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-// the valley from above: grass, the river, the island under him, his own fire across the ford
-function valleyTex() {
-  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
-  g.fillStyle = '#56704a'; g.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 5000; i++) { const k = 0.8 + Math.random() * 0.4; g.fillStyle = `rgba(${70 * k | 0},${104 * k | 0},${52 * k | 0},0.5)`; g.beginPath(); g.arc(Math.random() * 1024, Math.random() * 1024, 2 + Math.random() * 9, 0, 7); g.fill(); }
-  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(38,62,36,${0.5 + Math.random() * 0.4})`; const a = Math.random() * 7, r = 400 + Math.random() * 120; g.beginPath(); g.arc(512 + Math.cos(a) * r, 512 + Math.sin(a) * r, 5 + Math.random() * 10, 0, 7); g.fill(); }
-  /* the river, and the island it parts round */
-  g.strokeStyle = '#7f9aa6'; g.lineWidth = 64; g.lineCap = 'round'; g.beginPath(); g.moveTo(-20, 560); g.bezierCurveTo(300, 470, 700, 600, 1050, 500); g.stroke();
-  g.strokeStyle = '#a9c0c8'; g.lineWidth = 10; g.beginPath(); g.moveTo(-20, 552); g.bezierCurveTo(300, 462, 700, 592, 1050, 492); g.stroke();
-  g.fillStyle = '#6c8450'; g.beginPath(); g.ellipse(512, 524, 46, 26, 0.1, 0, 7); g.fill();
-  /* our fire: a coal, west across the ford */
-  const fr = g.createRadialGradient(404, 470, 1, 404, 470, 16); fr.addColorStop(0, 'rgba(255,196,110,1)'); fr.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = fr; g.fillRect(380, 446, 48, 48);
-  /* the dais across the river: a white banner */
-  g.fillStyle = '#f2ede4'; g.fillRect(470, 610, 14, 6);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
-}
 export function buildStackSet() {
   const group = new THREE.Group(); group.position.set(STACK.x, 0, STACK.z); group.visible = false;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.MeshStandardMaterial({ map: valleyTex(), roughness: 1, metalness: 0 })); ground.rotation.x = -Math.PI / 2; group.add(ground);
-  { const far = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshStandardMaterial({ color: '#4d6642', roughness: 1, metalness: 0 })); far.rotation.x = -Math.PI / 2; far.position.y = -0.4; ground.add(far); far.rotation.x = 0; far.position.set(0, 0, -0.4); }   /* out to the horizon, under the picture of the valley */
+  // what is under it is the valley itself (ford.js, vista)
   // ---- a turn of the stair: a platform against the stack
   const turn = new THREE.Group(); group.add(turn);
   const SZ = -6.7, SR = 3.2;   /* the stack behind the platform */
@@ -88,11 +73,12 @@ export function buildStackSet() {
   { const c = new THREE.Mesh(new THREE.TorusGeometry(STACK.crown + 0.3, 0.035, 5, 64), M.rust); c.rotation.x = Math.PI / 2; c.position.y = 0.78; chain.add(c);
     for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; box(0.07, 0.8, 0.07, M.iron, Math.sin(a) * (STACK.crown + 0.3), 0.4, Math.cos(a) * (STACK.crown + 0.3), chain); } }
   const glow = new THREE.PointLight('#5fd0ff', 0, 16, 1.6); glow.position.set(0, 1.2, 3.0); crown.add(glow);
+  bakeStill(turn, [tag, plate]); bakeStill(crown, [chain, collar]); bakeStill(chain); bakeStill(collar);
   let live = false, lv = 1;
   return {
     group,
     /* 1, 2: the turns at twelve and twenty-four metres. 3: the crown, at thirty-six */
-    level(n) { lv = n; turn.visible = n < 3; crown.visible = n === 3; ground.position.y = -12 * n; tag.visible = n === 1; plate.visible = n === 2; this.charged(false); },
+    level(n) { lv = n; turn.visible = n < 3; crown.visible = n === 3; tag.visible = n === 1; plate.visible = n === 2; this.charged(false); },
     charged(on) { live = !!on; chain.visible = !live; },
     update(t) { glow.intensity = lv === 3 ? (live ? 8 + Math.sin(t * 9) * 2 : 2.5 + Math.sin(t * 2) * 0.8) : 0; },
   };
