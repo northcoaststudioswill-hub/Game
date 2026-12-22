@@ -626,3 +626,11 @@ Nobody moved: same people, conversations, choices and tables. Six blockers are n
 - **Tender's voice**: groups `roll` and `hall`.
 - **The forty days could vanish.** If he'd been pressed about Lowmarket, the closing lines waited too long and were dropped. They now wait for the conversation to finish.
 - Whoever's caption is up is the one who moves as if talking.
+
+### Harbor · Day Sixty-Three, brought up to the same level (22 Dec)
+Same salvage, crew, pools and story, where they were. Six pieces of cover are new.
+- **The place**: a sleeper ship's hold, broken open: three tiers of empty preservation chambers under a torn hull, one still blinking. Rain, wet painted ground with a trail to follow, a cord on posts, and the storm wall far off, going somewhere else. In `22e-day-sixty-three.js`. The painted "SLEEPERS 1201 – 1278" is a placeholder.
+- **The cold open's kit is now for any Harbor site**: `makeHarborKit()` in `22c-cold-open-kit.js`. `ground(..., { X0, Z0, W, D, pad, rust })` for another site's size, `pools()` for acid, `front()` for the storm wall as cloud.
+- **Salvage looks like what it's called on every site** (`salvageLook` in `20-the-drop`): chamber, plate, cable reel, core, filter. Only the live parts glow. The skiff throws up dust as it lands and lifts.
+- **Sound for any site**: `harborSound({ rain, wind, wreck, metal })` in `22d-harbor-sound.js`. Seven new sounds, names start `hb-`. She breathes louder as the filter empties.
+- **Tender's voice**: groups `f63` and `harbor` (lines any drop can use).

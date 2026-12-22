@@ -10,6 +10,8 @@
 
 **And Chapter Two** (22 Dec, same voice): 27 more lines (groups `roll`, `hall`) and 11 sounds (`bh-`), 291 files in all, about 11 MB. Checked by speech recognition, not yet listened to, not published. Wired up in `sound()` in `game/levels/berth.js`.
 
+**And Harbor Day Sixty-Three** (22 Dec, same voice): 11 lines (groups `f63`, `harbor`) and 7 sounds (`hb-`), 314 files in all, 12.4 MB. Checked by speech recognition, not yet listened to, not published. Wired up in `22d-harbor-sound.js`.
+
 ## Do this
 1. `node tools/audio/make.cjs voices Tender` to find her voice. If nothing obvious comes back, run it with no search and **ask the owner which one**. Don't guess, and don't use another voice in her place.
    - The key goes in as a network secret for `api.elevenlabs.io`, header `xi-api-key`, no prefix (or `ELEVENLABS_API_KEY` in the environment). Never paste it in chat or commit it.

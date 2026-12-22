@@ -66,6 +66,16 @@ const M = {
     ['Then forty days of medals pass in a page.', '[tired]'],
     ['A ribbon from the Steward. A plaque from Structure. A child in the Floor Gardens who asks if I\'m the statue.', '[tired] [dry]'],
     ['Of course it does.', '[tired] [dry]'] ],
+  // ---- Harbor, day sixty-three: tired, thirteen days in, still counting
+  f63: [
+    ['Day sixty-three. Thirteen days on Harbor, and I\'ve learned three things.', '[tired] [dry]'], ['The air wants my suit. The acid doesn\'t take sides. And other convicts will take the plate off your back if you let them.', '[dry]'],
+    ['Noor hasn\'t said a word to me in thirteen days that wasn\'t about filters.', '[quietly] [dry]'], ['The skiff lifts. The chamber\'s strapped down behind me, empty, the way it\'s been for three hundred years.', '[quietly] [sad]'],
+    ['Thirteen days. Before this there were medals. Let\'s go back to the medals.', '[tired] [dry]'] ],
+  // ---- any drop on Harbor
+  harbor: [
+    ['A preservation chamber. Empty. Somebody\'s great-great-grandmother slept in this for two hundred years, and I\'m going to sell it by the kilo.', '[quietly]'], ['One point one g. My arms have opinions about this.', '[strained] [dry]'],
+    ['A clean filter. The air in my mouth stops tasting like a battery.', '[exhales] [relieved]'], ['The filter\'s gone. The air tastes like a battery and burns like an argument.', '[coughs] [strained]'],
+    ['Into the skiff. My shoulders thank me. My filter thanks me. Sealer would charge me for the thanks.', '[exhales] [dry]'], ['He took it off my back. Off my back. Twenty-one years in the Cordon and I\'ve just been pickpocketed by a man in a borrowed suit.', '[breathless] [indignant]'] ],
   bark: [
     ['Ow. Noted.', '[in pain] [dry]'], ['That one I felt in a tooth I don\'t have any more.', '[in pain]'], ['Fine. My fault. I was standing where he was hitting.', '[in pain] [dry]'], ['Twenty-one years and I still lead with my face.', '[in pain] [dry]'], ['He hits like a door. I should know. I\'ve been hit by doors.', '[in pain] [dry]'],
     ['I\'ve had worse. I was younger when I had worse.', '[exhausted]'], ['Bleeding is just the body filing a complaint.', '[exhausted] [dry]'], ['Ribs are a suggestion at this point.', '[exhausted]'], ['If I sit down now I won\'t get up. So. Not sitting down.', '[exhausted] [determined]'],

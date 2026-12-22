@@ -50,5 +50,6 @@ if (TG) { // the tug, lived in
 function hbVisTick(dt) {
   if (!HB) return; const S = HBS;
   if (S.wallBolts) for (const b of S.wallBolts) { b.t -= dt; if (b.t < 0) { b.s.material.opacity = Math.random() < .5 ? 1 : .6; b.t = rnd(2, 9) / (EVS.stormT > 0 ? 3 : 1); } else b.s.material.opacity = Math.max(0, b.s.material.opacity - dt * 6); }
-  if (S.skNav) S.skNav.forEach((l, i) => { l.visible = ((G.t + i * .5) % 1.4) < .2; }); if (S.skGlow) for (const g of S.skGlow) g.scale.setScalar(.8 + (S.liftT > 0 || (S.dropT !== undefined && !S.landed) ? 1.4 : .2) + Math.random() * .2);
+  if (S.skNav) S.skNav.forEach((l, i) => { l.visible = ((G.t + i * .5) % 1.4) < .2; }); if (S.skGlow) for (const g of S.skGlow) g.scale.setScalar(.8 + (S.liftT > 0 || (S.dropT !== undefined && !S.landed) ? .45 : .15) + Math.random() * .2);
+  if (S.dropT !== undefined && !S.landed && S.skiff.position.y < 11 || (S.liftT > .8 && S.skiff.position.y < 12)) { S.washT = (S.washT || 0) - dt; if (S.washT <= 0) { S.washT = .05; const a = rnd(0, 6.28), k = S.skiff.position; puff(k.x + Math.cos(a) * 1.4, .15, k.z + Math.sin(a) * 1.4, DUST, 2, 1.1, 1.3, .5); const p = PUFFS[PUFFS.length - 1]; if (p) { p.vx = Math.cos(a) * 9; p.vz = Math.sin(a) * 9; } } }
 }

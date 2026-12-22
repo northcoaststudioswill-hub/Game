@@ -22,4 +22,10 @@ module.exports = {
   'bh-step': ['Single dress boot footstep on polished stone floor in a large hall, crisp heel, short', .5, 4, .4], 'bh-rug': ['Single soft boot footstep on thick carpet, dull, short', .5, 4, .4], 'bh-glass': ['Two crystal glasses clinking gently once in a large room', 1, 3, .4], 'bh-laugh': ['Large polite crowd of wealthy older guests laughing warmly together in a stone hall, then fading, no words', 3, 1, .7],
   'bh-bell': ['Single strike of a small heavy bronze bell in a stone vault, clear solemn tone, long natural decay', 5, 1, .8], 'bh-engrave': ['Hand engraving tool cutting letters into a steel plate, a few short metallic scratches and taps, then it stops, in a quiet stone room', 3, 1, .5], 'bh-hand': ['Open palm laid gently flat against a large steel plate, soft low metallic touch', .8, 2, .6],
   'bh-doors': ['Pair of tall heavy wooden doors swinging open in a grand hall, low creak, soft boom', 2.5, 1, .7], 'bh-feed': ['Short sober television news bulletin chime from a small wall speaker, three notes', 1.5, 1, .5],
+
+  // ---- Harbor, any drop. hb-
+  'hb-step': ['Single heavy boot footstep on wet gravel and mud, soft crunch with a little squelch, short', .5, 4, .4], 'hb-rain': ['Steady rain falling on open muddy ground and on the shell of a hard helmet, close light patter, continuous, no thunder, no music', 10, 1, .4, true],
+  'hb-land': ['Small heavy cargo shuttle setting down on wet gravel, landing legs taking the weight, hydraulic groan, engines winding down', 3, 1, .8], 'hb-take': ['Heavy scrap metal plate hauled up off gravel and strapped onto a backpack, metal scrape, buckle click', 1.3, 2, .6],
+  'hb-bank': ['Heavy metal salvage dropped onto a steel cargo ramp and slid inside, two dull clangs', 1.8, 2, .7], 'hb-filter': ['Gas mask filter canister twisted off and a new one screwed in, click, then one clean deep breath', 1.8, 1, .8],
+  'hb-warn': ['Small tired electronic suit alarm, two soft low beeps', .8, 1, .4],
 };
