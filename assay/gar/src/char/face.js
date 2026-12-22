@@ -134,12 +134,16 @@ export function faceTextures(def, yl = (y) => y, x = {}) {
       // or a shout (taller than it is wide at the middle)
       const sh = x.shape || 'crescent';
       const T = sh === 'rect' ? (u) => 0.45 * (1 - u ** 6) : sh === 'oval' ? (u) => 0.34 * Math.pow(1 - u * u, 0.8) : (u) => 0.12 * (1 - u * u);
-      const B = sh === 'rect' ? (u) => 0.55 * (1 - u ** 6) : sh === 'oval' ? (u) => 0.66 * Math.pow(1 - u * u, 0.6) : (u) => Math.pow(1 - u * u, 0.7);
+      const B = sh === 'rect' ? (u) => 0.55 * (1 - u ** 6) : sh === 'oval' ? (u) => 0.66 * Math.pow(1 - u * u, x.jaw ? 0.74 : 0.6) : (u) => Math.pow(1 - u * u, 0.7);
       const top = [], bot = [];
       for (let i = 0; i <= n; i++) { const u = -1 + 2 * i / n, y = cy(u); top.push([u * mw, y + op * T(u)]); bot.push([u * mw, y - op * B(u)]); }
       const shape = [...top, ...bot.slice().reverse()];
       path(g, shape); g.fillStyle = 'rgba(40,14,12,0.95)'; g.fill();
       g.save(); path(g, shape); g.clip();
+      if (op > 0.008) {   /* wide open, there is a tongue in it */
+        const ty = my - op * 0.62, tg = g.createRadialGradient(X(0), Y(ty), 0, X(0), Y(ty), px(mw * 0.62)); tg.addColorStop(0, 'rgba(168,74,66,0.95)'); tg.addColorStop(0.65, 'rgba(140,56,52,0.8)'); tg.addColorStop(1, 'rgba(110,40,38,0)');
+        g.save(); g.translate(X(0), Y(ty)); g.scale(1, op * 0.42 / (mw * 0.62)); g.translate(-X(0), -Y(ty)); g.fillStyle = tg; g.fillRect(X(-mw), Y(ty) - px(mw), px(mw * 2), px(mw * 2)); g.restore();
+      }
       const tooth = 'rgba(236,226,210,0.97)', band = Math.min(op * (sh === 'rect' ? 0.5 : 0.3), 0.0026);
       const strip = (edge, dir) => { const P2 = []; for (let i = 0; i <= n; i++) { const u = -1 + 2 * i / n; P2.push([edge[i][0], edge[i][1]]); } for (let i = n; i >= 0; i--) { const u = -1 + 2 * i / n; P2.push([edge[i][0], edge[i][1] + dir * band * (1 - u ** 8)]); } path(g, P2); g.fillStyle = tooth; g.fill(); };
       if (x.teeth === 'top' || x.teeth === 'both') strip(top, -1);

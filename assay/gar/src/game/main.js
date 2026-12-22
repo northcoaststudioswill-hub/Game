@@ -638,7 +638,7 @@ function resetFight(full) {
 
 // ------------------------------------------------------------------------------ the desk
 function enterHub() {
-  G.mode = 'hub'; G.run = null; G.room = null; G.enc = null; G.melee = false; G.mods = newMods(); G.paused = false;
+  G.mode = 'hub'; ui.sub(null); G.run = null; G.room = null; G.enc = null; G.melee = false; G.mods = newMods(); G.paused = false;
   clearFoes(); housePool(null); cloak(false); if (G.world) { G.world.arena = null; G.world.setInterior(false); G.world.storm(false); courtShow(false); } if (G.kael) G.kael.boots = false; if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
   ui.hud(false); input.showTouch(false); ui.hideCard(); ui.clearCaption(); ui.strip(null); ui.carried([], 0); ui.pause(false); ui.drain(false);
   G.view = 'hub'; G.hubT = G.t; G.hub.enter(G.hubAt); G.hubAt = null; G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
@@ -908,7 +908,7 @@ async function enterRoom(i, resumed = false) {
   run.secs = G.t - run.started; checkpoint(G.ledger, run, { hp: K.hp, max: K.maxHp });
   if (Q.get('arena') && run.rooms[i].kind === 'fight' && ARENAS[Q.get('arena')]) run.rooms[i].arena = Q.get('arena');   /* dev: ?arena=bend */
   if (Q.get('hour') && run.rooms[i].kind === 'fight') run.rooms[i].time = Q.get('hour');
-  const room = run.rooms[i], A = ARENAS[room.arena]; G.room = room; G.bookCtx = null;
+  const room = run.rooms[i], A = ARENAS[room.arena]; G.room = room; G.bookCtx = null; ui.sub(null);   /* a fight's hint does not follow him out of it */
   G.mode = 'cine'; ui.hud(false); input.showTouch(false); ui.setVeil(true);
   await wait(0.55);
   ui.hideCard(); ui.clearCaption();

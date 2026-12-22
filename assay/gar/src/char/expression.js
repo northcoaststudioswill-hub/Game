@@ -24,7 +24,9 @@ export const EXPR = {
   // a heavy blow let go: the breath goes out with it
   shout:  { brow: -0.0018, browIn: -0.006, knit: 1.1, arch: 0.5, lid: 0.95, low: 0.85, smile: -0.4, open: 0.012, teeth: 'both', shape: 'oval', wide: 0.9, crease: 1, browOut: 0.0016 },
   // the roar, and the last of the eleven
-  roar:   { brow: -0.0012, browIn: -0.0062, knit: 1.1, arch: 0.4, lid: 1.2, smile: -0.3, open: 0.015, teeth: 'top', shape: 'oval', wide: 0.95, crease: 1, browOut: 0.0018 },
+  roar:   { brow: -0.0012, browIn: -0.0062, knit: 1.1, arch: 0.4, lid: 1.2, smile: -0.3, open: 0.016, jaw: 0.15, teeth: 'top', shape: 'oval', wide: 1.08, crease: 1, browOut: 0.0018 },
+  // the furnace: her name, until something in his throat tears. Not the fighter's roar: the brows give, the eyes are half shut on it (OURS)
+  scream: { brow: -0.0006, browIn: 0.0052, knit: 1.3, arch: 0.5, lid: 0.92, low: 0.72, smile: -0.7, open: 0.019, jaw: 0.2, teeth: 'top', shape: 'oval', wide: 1.2, crease: 1, strain: 1, browOut: -0.0008 },
   // hit: eyes screwed shut on it, the inner brows up, teeth bared
   hurt:   { brow: -0.0026, browIn: 0.0062, knit: 1.0, arch: 0.5, lid: 0.1, low: 0.5, smile: -0.9, open: 0.004, teeth: 'both', shape: 'rect', wide: 1.2, crease: 1, strain: 1, browOut: -0.001 },
   // down
@@ -119,7 +121,7 @@ const BLINKS = ['set', 'mask', 'fury', 'strain', 'grief', 'smirk', 'warm', 'sick
 // where the eyes go, as a share of their travel (x across, y up)
 const GAZE = { grief: [0, -0.7], strain: [0, -0.3], mask: [0, 0], hurt: [0, 0.2], sick: [0, -0.25], worry: [0, -0.15], cool: [0, -0.1], lowered: [0, -0.6], ashamed: [0, -0.6], haughty: [0, -0.35], gentle: [0, 0], wonder: [0, 0.05] };
 // the faces only the people from before wear: not painted ahead for Kael in the Assay
-const BEFORE_FACES = ['warm', 'sick', 'cool', 'stern', 'worry', 'fear', 'plead', 'flinch', 'laugh', 'jeer', 'shaken', 'curious', 'dry', 'sheepish', 'ashamed', 'haughty', 'sly', 'keen', 'gentle', 'wonder', 'aghast', 'lowered', 'plain', 'polite', 'uneasy', 'bare', 'cagey', 'eager'];
+const BEFORE_FACES = ['scream', 'warm', 'sick', 'cool', 'stern', 'worry', 'fear', 'plead', 'flinch', 'laugh', 'jeer', 'shaken', 'curious', 'dry', 'sheepish', 'ashamed', 'haughty', 'sly', 'keen', 'gentle', 'wonder', 'aghast', 'lowered', 'plain', 'polite', 'uneasy', 'bare', 'cagey', 'eager'];
 // a mouth mid-word: the face it is said with, opened a little (stepped, a drawn mouth shape at a time)
 const talkOf = (x) => ({ ...x, open: x.talk || Math.max(x.open || 0, 0.0032), shape: x.shape || 'oval', wide: (x.wide ?? 1) * 0.9, teeth: x.teeth || 'top' });
 
@@ -142,7 +144,9 @@ export class Face {
       const blink = name.endsWith('_b'), b0 = blink ? name.slice(0, -2) : name, talk = b0.endsWith('_t');
       let x = EXPR[talk ? b0.slice(0, -2) : b0] || EXPR.set;
       if (talk) x = talkOf(x);
+      const open = x.open || 0;
       t = faceTextures(this.def, this.yl, blink ? { ...x, lid: 0, open: x.open, strain: x.strain } : x);
+      t.jaw = x.jaw ?? Math.max(0, open - 0.001) * 9;   // the jaw drops with the mouth
       this.cache.set(name, t);
       if (this.cache.size > this.cap) for (const [k, o] of this.cache) {
         if (k === 'base' || k === name || k === this.shown) continue;
@@ -165,7 +169,7 @@ export class Face {
   show(name) {
     if (name === this.shown) return;
     const t = this.textures(name); this.shown = name;
-    this.u.uFaceLine.value = t.line; this.u.uFaceMask.value = t.mask;
+    this.u.uFaceLine.value = t.line; this.u.uFaceMask.value = t.mask; if (this.u.uJaw) this.u.uJaw.value = t.jaw || 0;
   }
   // want: the face this moment calls for. A face holds for at least a drawn frame or two before it changes.
   // talking: the mouth opens and closes on its own beat while a line is being said

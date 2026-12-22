@@ -19,6 +19,7 @@ export const KAEL = {
   smudge: [-0.047, 0.058, 0.078, 0.017],   // the same soot smudge on the same cheek
   hair: { style: 'swept', color: '#d9a63c', streak: '#2a1d16', part: -1, band: true, bandAt: 1.56, seed: 11, volume: 0.3, line: 0.2 },   // the band sits low on the brow, where the fringe leaves it showing
   palette: { plate: '#dccaa2', gilt: '#d4a446', cloth: '#593c9e', under: '#281f48', leather: '#3d2a1e', glove: '#2f231c', boot: '#2b2019', bronze: '#9a6636', steel: '#c8ccd2' },
+  palms: 1,                     // the valve burns he would not let the Gilding take
   gloved: true,                 // the valve burns stay; gloves hide them
   gear: {
     cuirass: {}, gorget: { high: 0.028 }, fauld: 3, pauldron: { size: 1.12, lames: 2 }, tassetLen: 0.3, belt: true, sash: { len: 0.2, w: 0.055 },
@@ -65,7 +66,7 @@ export const LUCAN = {
   skin: '#e6c3a2', lip: '#b8806e',
   // the High Auditor's son: fine-boned, heavy-lidded, sure of the room
   face: { jaw: 0.95, chin: 1.04, cheek: 1.1, narrow: 0.96, faceLen: 1.02, eyeSize: 1.02, eyeSpacing: 0.98, eyeTilt: 4, eyeSharp: 0.7, lidOpen: 0.56, nose: 0.98, mouth: 0.95, brow: 0.0006, browAsym: 0, browAngle: 0.2, browArch: 0.9, browThick: 0.95, smile: 0.3, lash: 1.2, iris: '#6f9fd8', irisSize: 0.54, browCol: '#a8802e' },
-  hair: { style: 'tail', color: '#e8c873', seed: 23, line: 0.1, crown: { rays: 5, span: 1.15, stone: '#3f6fd0' } },
+  hair: { style: 'tail', tie: 'gilt', color: '#e8c873', seed: 23, line: 0.1, crown: { rays: 5, span: 1.15, stone: '#3f6fd0' } },
   palette: { stone: '#2f62cc', plate: '#f3ecda', gilt: '#e0b452', cloth: '#2f55a6', under: '#24345c', leather: '#3a2c22', glove: '#2c2620', boot: '#231d18', bronze: '#a77a42', steel: '#d8dcdf', accent: '#d6a842' },
   gloved: true,
   gear: { cuirass: { stone: true }, gorget: { high: 0.05, m: 'gilt' }, fauld: 2, pauldron: { size: 1.12, lames: 1, fin: true }, sash: { len: 0.3, w: 0.075 }, tassetLen: 0.32, sword: { len: 0.86, width: 0.024, guard: 0.16 }, cape: { w: 0.4, len: 0.95, color: '#d6a842', hem: '#2a3f74', lining: '#1e2c58', flare: 1.5 } },
@@ -74,7 +75,7 @@ export const LUCAN = {
 // Cadets watching from the tree line. Faces and names are not canon; they are the crowd.
 export const TEAL_CADET = { ...VANT, name: 'Teal cadet', canon: 'A Teal cadet, watching.', height: 1.78, skin: '#d9ae8c',
   face: { jaw: 1.04, chin: 0.96, cheek: 1.0, narrow: 1.0, faceLen: 0.97, eyeSize: 1.08, eyeSpacing: 1.02, eyeTilt: 0, eyeSharp: 0.25, lidOpen: 0.8, nose: 0.94, mouth: 1.05, brow: 0.0008, browAngle: -0.2, browArch: 0.8, browThick: 1.3, smile: 0.2, iris: '#5d7f6a', irisSize: 0.55, browCol: '#2c2018' }, hair: { style: 'crop', color: '#3a2a1e', seed: 41 }, gear: { cuirass: { plackart: false, sun: false }, gorget: false, fauld: 1, pauldron: { size: 0.9, lames: 0, mat: 'accent' }, tabard: { len: 0.2, w: 0.085 } } };
-export const VIOLET_CADET = { ...KAEL, name: 'Violet cadet', canon: 'A Violet cadet, watching.', height: 1.72, smudge: null, skin: '#b98a66', face: { jaw: 0.98, chin: 1.0, cheek: 1.08, narrow: 0.97, faceLen: 0.99, eyeSize: 1.0, eyeSpacing: 1.0, eyeTilt: 5, eyeSharp: 0.75, lidOpen: 0.62, nose: 0.96, mouth: 0.98, brow: 0.0, browAsym: 0, browAngle: 0.8, browArch: 0.9, browThick: 1.0, smile: 0.1, lash: 1.15, iris: '#8a5f36', irisSize: 0.55, browCol: '#3a2418' }, hair: { style: 'pinned', color: '#5a3a26', seed: 52 }, gear: { cuirass: { plackart: false }, gorget: false, fauld: 1, pauldron: { size: 0.9, lames: 0 }, cape: null } };
+export const VIOLET_CADET = { ...KAEL, name: 'Violet cadet', canon: 'A Violet cadet, watching.', height: 1.72, smudge: null, palms: null, skin: '#b98a66', face: { jaw: 0.98, chin: 1.0, cheek: 1.08, narrow: 0.97, faceLen: 0.99, eyeSize: 1.0, eyeSpacing: 1.0, eyeTilt: 5, eyeSharp: 0.75, lidOpen: 0.62, nose: 0.96, mouth: 0.98, brow: 0.0, browAsym: 0, browAngle: 0.8, browArch: 0.9, browThick: 1.0, smile: 0.1, lash: 1.15, iris: '#8a5f36', irisSize: 0.55, browCol: '#3a2418' }, hair: { style: 'pinned', color: '#5a3a26', seed: 52 }, gear: { cuirass: { plackart: false }, gorget: false, fauld: 1, pauldron: { size: 0.9, lames: 0 }, cape: null } };
 
 // Edric Sorrel, Clerk of the Count, fourth ring of the Spire, nine years after the furnace: the same man
 // out of plate. Canon gives the name, the post and the gloves. The clothes are PROVISIONAL.

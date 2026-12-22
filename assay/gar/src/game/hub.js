@@ -676,7 +676,7 @@ export function buildHub(renderer, opts = {}) {
     begin(base) { if (mode === 'desk') mode = 'walk'; an.guard = WALK; G_RING = true; hub.base = base; me.dir = {}; me.turn = null; me.to = null; me.on = true; },
     // cut to a shot, or let the camera go back to walking with him
     shot(s) { if (!s) { if (shot) { shot = null; cut = true; } return; } s = typeof s === 'string' ? { on: s } : s; const same = shot && shot.on === s.on && shot.az === s.az && shot.d === s.d && !s.pt; shot = s; if (!same) { cut = true; shotT = t; } },
-    ungloved(v) { for (const m of c.meshes) if (/^hand/.test(m.name)) m.material = v ? c.mat.skin : c.mat.glove; },
+    ungloved(v) { for (const m of c.meshes) if (/^hand/.test(m.name)) m.material = v ? c.mat.palm || c.mat.skin : c.mat.glove; },
     gone(id) { const q = byWho.get(id); if (q) { q.on = false; q.c.root.visible = false; } },
     // ---- the nights he remembers: who stands where (see ring.js), and what the set does
     async cast(list, base) {

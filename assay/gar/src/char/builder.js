@@ -142,6 +142,7 @@ function* buildSteps(def, opts = {}) {
   const mat = {};
   const mk = (key, kind, o = {}) => (mat[key] = makeMaterial(kind, o, wear));
   mk('skin', 'skin', { color: def.skin });
+  if (def.palms) mk('palm', 'skin', { color: def.skin, vcol: true });
   mk('face', 'skin', { color: def.skin, vcol: true, face: true });
   mk('lip', 'lip', { color: def.lip || new THREE.Color(def.skin).lerp(new THREE.Color('#a05a50'), 0.4).getStyle() });
   mk('cloth', 'cloth', { color: pal.cloth });
@@ -165,6 +166,7 @@ function* buildSteps(def, opts = {}) {
   mk('hairCap', 'hair', { color: new THREE.Color(def.hair.color).multiplyScalar(0.9).getStyle(), strand: true });
   mk('hairS', 'hair', { color: def.hair.color, strand: true, vcol: true, side: THREE.DoubleSide });
   mk('hairM', 'hair', { color: '#ffffff', strand: true, vcol: true });
+  if (def.hair.beard) mk('beard', 'hair', { color: '#ffffff', strand: true, vcol: true });
   mk('dark', 'dark', {});
 
   const meshes = [];
@@ -248,7 +250,23 @@ function* buildSteps(def, opts = {}) {
     const w = weightsFor(S, g.attributes.position.array, sk.index, 0.006 * u);
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(w.si, 4));
     g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w.sw, 4));
-    addSkinned(g, def.gloved === false ? mat.skin : mat.glove, 'hand' + side);
+    // the valve burns (canon: the Gilding took his bones, his throat and his eyes; he kept the burns on his palms): a wheel's
+    // rim across the palm and the pads of the fingers, healed pale and tight, darker at the edge
+    if (def.palms) {
+      const pos = g.attributes.position.array, nrm = g.attributes.normal.array, n = pos.length / 3, col = new Float32Array(n * 3), k = side === 'R' ? -1 : 1, a = (def.aPose ?? 50) * Math.PI / 180;
+      const dn = [k * Math.sin(a), -Math.cos(a)], pn = [-k * Math.cos(a), -Math.sin(a)], mid = J['fM0' + side], L = Math.hypot(mid[0] - wr[0], mid[1] - wr[1]), amt = +def.palms;
+      const st = (p, q2, x) => { const t = Math.min(1, Math.max(0, (x - p) / (q2 - p))); return t * t * (3 - 2 * t); };
+      for (let v = 0; v < n; v++) {
+        const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], al = ((x - wr[0]) * dn[0] + (y - wr[1]) * dn[1]) / L, ac = (z - wr[2]) / (0.036 * u);
+        const wob = 0.09 * Math.sin(ac * 5.1 + k) + 0.05 * Math.sin(ac * 11.3 + 2 * k), face = st(0.15, 0.6, nrm[v * 3] * pn[0] + nrm[v * 3 + 1] * pn[1]);
+        // how deep into a burn: the rim's band, a patch on the heel of the hand, and the pads
+        const d = Math.max(1 - Math.abs(al - 0.78 - wob - ac * 0.12) / 0.2, 1 - Math.hypot((al - 0.3) / 0.17, (ac + 0.45 * k) / 0.42), 1 - Math.abs(al - 1.52 - wob * 0.6) / 0.13);
+        const core = st(0.18, 0.5, d) * face * amt, rim = st(-0.12, 0.12, d) * (1 - st(0.12, 0.42, d)) * face * amt, mot = 0.5 + 0.5 * Math.sin(al * 41 + ac * 17) * Math.sin(ac * 23 - al * 9);
+        col[v * 3] = 1 - core * (0.2 - 0.12 * mot) - rim * 0.5; col[v * 3 + 1] = 1 - core * (0.62 - 0.16 * mot) - rim * 0.8; col[v * 3 + 2] = 1 - core * (0.62 - 0.16 * mot) - rim * 0.78;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    addSkinned(g, def.gloved === false ? mat.palm || mat.skin : mat.glove, 'hand' + side);
     yield;
   }
 
@@ -333,6 +351,9 @@ export function headParts(def, J, mat, wear, q = 1, coarse = 1) {
     uFaceLine: { value: ft.line }, uFaceMask: { value: ft.mask }, uIris: { value: iris.col },
     uEyeC: { value: new THREE.Vector4() }, uEyeS: { value: FACE.span * 0.3 / eL.irisR },
   };
+  // the jaw: a hinge in the shader, opened by the face he is making (a beard goes with it)
+  const jaw = mat.face.userData.jaw = { uJaw: { value: 0 }, uJawO: { value: new THREE.Vector4(O[0], O[1], O[2], s) }, uJawM: { value: new THREE.Vector2(hs.yl(FACE.mouthY), 0.0168 * (def.face.mouth ?? 1)) } };
+  fu.uJaw = jaw.uJaw; if (mat.beard) mat.beard.userData.jaw = jaw;
   // the gaze: a pivot per eye; turning it slides the iris behind the lids
   const dir = new THREE.Vector3(), RG = 0.0125, lim = eL.W * 0.42;
   for (const e of [eR, eL]) { const pv = new THREE.Object3D(); pv.name = 'eye'; pv.position.set(e.iris[0] * s, e.iris[1] * s, 0.085 * s); extras.push(pv); eyes.push(pv); }
@@ -363,6 +384,7 @@ export function buildHead(def, opts = {}) {
   mk('hairCap', 'hair', { color: new THREE.Color(def.hair.color).multiplyScalar(0.9).getStyle(), strand: true });
   mk('hairS', 'hair', { color: def.hair.color, strand: true, vcol: true, side: THREE.DoubleSide });
   mk('hairM', 'hair', { color: '#ffffff', strand: true, vcol: true });
+  if (def.hair.beard) mk('beard', 'hair', { color: '#ffffff', strand: true, vcol: true });
   mk('skin', 'skin', { color: def.skin }); mk('gilt', 'gilt', { color: def.palette.gilt });
   const hp = headParts(def, J, mat, wear, opts.quality ?? 1);
   const root = new THREE.Group(); root.name = def.name + ' (head)';

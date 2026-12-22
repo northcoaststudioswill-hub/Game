@@ -285,3 +285,6 @@ own(PORTER1, { noseW: 1.35, lips: 1.35, gaunt: 0.3 }); own(PORTER2, { age: 0.75,
 own(CLERK4, { noseW: 0.94, lips: 0.9, gaunt: 0.2 }); own(SABLE, { age: 0.28, noseW: 1.28, lips: 1.35 });
 own(KESTREL, { freckles: 0.9, noseW: 1.02 }); own(KESTREL_RING, { freckles: 0.9, noseW: 1.02 });
 own(VALVEHAND, { age: 0.55, noseW: 1.45, lips: 1.3, hump: 0.5 }); own(PLATES, { age: 0.45, noseW: 1.15, lips: 1.1 }); own(TRIMMER, { age: 1, hump: 1.2, gaunt: 0.4 });
+
+// a valve burns whoever turns it: the crew have Kael's palms, less of them (the amounts are ours)
+for (const [d, a] of [[MARA, 0.7], [ORIN, 0.9], [IVO, 0.6], [VALVEHAND, 0.8]]) d.palms = a;

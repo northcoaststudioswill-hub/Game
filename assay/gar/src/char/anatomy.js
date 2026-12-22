@@ -166,7 +166,12 @@ export function headSculpt(def, J) {
   // ears: close to the head, between the eye and nose lines
   for (const k of [-1, 1]) {
     S.add(E([k * 0.0735 * nar, 0.072, -0.014], [0.0085, 0.0245, 0.0165], [0.12, k * 0.3, 0]), 0.008, T('skin'));
-    S.sub(E([k * 0.0805 * nar, 0.07, -0.01], [0.004, 0.0125, 0.0078], [0.12, k * 0.3, 0]), 0.004);                  // concha
+    S.sub(E([k * 0.0805 * nar, 0.07, -0.01], [0.004, 0.0115, 0.0066], [0.12, k * 0.3, 0]), 0.004);                  // concha
+    // the ear is folded, not a cup: a groove inside the rim, the ridge that divides it, the small flap at the front, the lobe
+    S.sub(E([k * 0.0828 * nar, 0.0785, -0.0165], [0.0042, 0.0158, 0.0108], [0.12, k * 0.3, 0]), 0.0024);
+    S.add(E([k * 0.0775 * nar, 0.0735, -0.0195], [0.0036, 0.0125, 0.0026], [0.32, k * 0.3, 0]), 0.0026, T('skin'));
+    S.add(E([k * 0.0755 * nar, 0.0668, -0.0008], [0.0036, 0.0052, 0.0034]), 0.003, T('skin'));
+    S.add(E([k * 0.0738 * nar, 0.0512, -0.0085], [0.0046, 0.0068, 0.0066]), 0.005, T('skin'));
   }
   // nose: a low straight bridge that rises out of the face to a small tip; a clean plane under it
   // (noseW: how broad across the tip and wings; hump: a bridge that stands out; both 'ours', to tell people apart)
@@ -178,6 +183,13 @@ export function headSculpt(def, J) {
   S.sub(E([0, ny - 0.0094, tipZ + 0.002], [0.0125, 0.0046, 0.0085]), 0.004);
   // neck: slimmer than the jaw, set back under the skull
   S.add(cone(P(0, def.gear?.plate === false ? -0.052 : -0.08, def.gear?.plate === false ? -0.036 : -0.03), P(0, 0.05, -0.034), 0.044 * s * (def.build.neckW ?? 1), 0.038 * s * (def.build.neckW ?? 1)), 0.014, T('skin', 'neck'));
+  // what a neck is made of: the two long muscles from behind the ears to the notch, the hollow between them, the throat
+  {
+    const nw2 = def.build.neckW ?? 1, z0 = def.gear?.plate === false ? -0.036 : -0.03, thr = f.throat ?? sst(0.96, 1.1, jw), mus = 0.75 + 0.25 * (def.build.muscle ?? 1);
+    for (const k of [-1, 1]) S.add(cone(P(k * 0.0365 * nw2, 0.044, -0.032), P(k * 0.0135, -0.082, z0 + 0.0385 * nw2), 0.0088 * s * mus, 0.0066 * s * mus), 0.011, T('skin', 'neck'));
+    S.sub(E([0, -0.079, z0 + 0.05 * nw2], [0.0085, 0.012, 0.0085]), 0.008);
+    if (thr > 0.05) S.add(E([0, -0.034, z0 + 0.0385 * nw2], [0.0068, 0.0092, 0.0052 + 0.003 * thr]), 0.009, T('skin', 'neck'));
+  }
   // the hair is its own sculpt and mesh (hair.js), so the hairline is a clean line on the skin
   return { S, s, P, yl, lipW };
 }
@@ -191,7 +203,7 @@ export function handSculpt(def, J, s) {
   const hw = (def.build.hand ?? 1);
   const palmC = lerp3(wr, mid, 0.5);
   S.add(rbox(palmC, [0.014 * u * hw, 0.042 * u * hw, 0.036 * u * hw], 0.012 * u, [0, 0, k * a]), 0.012, { bone: 'hand' + s, region: 'glove' });
-  S.add(cone(add3(wr, scl([k * Math.sin(a), -Math.cos(a), 0], -0.02 * u)), wr, 0.03 * u, 0.026 * u, { ax: [0, 0, 1], k: 1.25 }), 0.015, { bone: 'fore' + s, region: 'glove' });
+  S.add(cone(add3(wr, scl([k * Math.sin(a), -Math.cos(a), 0], -0.02 * u)), wr, (def.gloved === false ? 0.0195 : 0.03) * u, (def.gloved === false ? 0.0165 : 0.026) * u, { ax: [0, 0, 1], k: 1.25 }), 0.015, { bone: 'fore' + s, region: 'glove' });
   for (const fn of ['I', 'M', 'R', 'P', 'T']) {
     const segs = fn === 'T' ? ['fT0', 'fT1', 'fT2', 'fTtip'] : [`f${fn}0`, `f${fn}1`, `f${fn}2`, `f${fn}tip`];
     const rad = fn === 'T' ? [0.0115, 0.0105, 0.0095] : fn === 'P' ? [0.0085, 0.0078, 0.007] : [0.0098, 0.0092, 0.0085];

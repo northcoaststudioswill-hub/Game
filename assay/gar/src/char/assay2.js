@@ -16,7 +16,7 @@ export const ANSA = { ...VANT, name: 'Ansa Vey', canon: 'Ansa Vey, House Teal, t
   move: { ...VANT.move, cadence: 1.05, formal: 1, confidence: 0.95, nerves: 0 } };
 export const ORIA = { ...ANSA, name: 'Oria Vey', canon: 'Oria Vey, House Teal, the younger sister. Look provisional.',
   height: 1.76, face: { ...ANSA.face, eyeSize: 1.08, lidOpen: 0.66, eyeSharp: 0.6, smile: 0.25, browAngle: -0.2 },
-  hair: { style: 'tail', color: '#2e2622', seed: 47, line: 0.08 },
+  hair: { style: 'tail', tie: 'leather', color: '#2e2622', seed: 47, line: 0.08 },
   gear: { ...ANSA.gear, pauldron: { ...ANSA.gear.pauldron, side: 'L' } },   /* one pair of shoulders between the two of them (ours) */
   move: { ...ANSA.move, confidence: 0.8, nerves: 0.2, bounce: 0.8 } };
 
@@ -82,7 +82,7 @@ export const THORNE = { ...KAEL, name: 'Cassel Thorne', canon: 'Cassel Thorne, H
   height: 1.83, skin: '#ecd0b6', lip: '#bc8a7c',
   build: { ...KAEL.build, shoulders: 0.2, chest: 1.0, waist: 0.9, hipW: 0.94, muscle: 0.92, neckW: 0.96, neck: 1.08, head: 1.06, hand: 1.0 },
   face: { jaw: 0.98, chin: 1.12, cheek: 1.06, narrow: 0.97, faceLen: 1.04, eyeSize: 0.94, eyeSpacing: 0.97, eyeTilt: 3, eyeSharp: 0.7, lidOpen: 0.5, nose: 1.1, mouth: 0.9, brow: 0.0008, browAsym: 0, browAngle: 0.9, browArch: 1.1, browThick: 0.9, smile: 0.2, lash: 1.0, iris: '#7a9ac0', irisSize: 0.5, browCol: '#54432f' },
-  hair: { style: 'tail', color: '#8a7660', seed: 139, line: 0.1 },   /* long and tied back, ash brown: the gold heads are Kael's and Lucan's, and nobody should be taken for either (ours) */
+  hair: { style: 'tail', tie: 'leather', color: '#8a7660', seed: 139, line: 0.1 },   /* long and tied back, ash brown: the gold heads are Kael's and Lucan's, and nobody should be taken for either (ours) */
   palette: { ...VPAL, plate: '#ece0c4', gilt: '#e0b452', cloth: '#6a46b4', accent: '#e0b452', leather: '#4a3424', boot: '#2a1e18' },
   gear: { cuirass: { sun: false }, gorget: { high: 0.04 }, fauld: 3, pauldron: { size: 1.1, lames: 2, mat: 'accent' }, tassetLen: 0.32, belt: true, sash: { len: 0.24, w: 0.06 },
     cape: { w: 0.36, len: 0.86, color: '#6a46b4', hem: '#e0b452', lining: '#2c2058' },   /* "He takes off his cloak and folds it." */
@@ -123,3 +123,6 @@ own(THORNE, { hump: 1.3, noseW: 0.92, gaunt: 0.4, lips: 0.8, chin: 1.14 });
 own(MERROW, { noseW: 1.05, lips: 1.2, gaunt: 0.25 });
 own(ANSA, { gaunt: 0.4, hump: 0.7, lips: 0.95 }); own(ORIA, { gaunt: 0, hump: 0.7, lips: 1.1 });
 own(VOSS, { gaunt: 0.9, hump: 1.6, lips: 0.6 });
+
+// the burns on the palms are a valve hand's: nobody raised above has them (they are all cut from Kael's pattern, so it is said here)
+for (const d of [CORIN, PETRA, OSWIN, THORNE]) d.palms = null;

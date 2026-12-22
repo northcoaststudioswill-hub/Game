@@ -63,8 +63,17 @@ export function buildHair(def, J, hs, mat, opts = {}) {
     for (; ph < 2.7; ph += 0.02) { const m = P(toR(onCap(a, ph).p, vol - 0.01)); if (capD(m[0], m[1], m[2]) > 0.001 * s) break; }
     hlCache.set(key, ph - 0.02); return ph - 0.02;
   };
+  // the true edge: where the mass meets the skin of the forehead (hairline() above stops short of it, which suits a tip but not a root)
+  const edge = (th) => {
+    let ph = hairline(th);
+    for (let k = 0; k < 30; k++, ph += 0.02) {
+      const p = toR(onCap(th, ph + 0.02).p, 0.8), n = shellN(p); for (let i = 0; i < 24; i++) { const d = headD(p); if (d > 0.0008) break; p.addScaledVector(n, Math.max(0.0006, 0.0009 - d)); }
+      const m = P(p); if (capD(m[0], m[1], m[2]) > 0) break;
+    }
+    return ph;
+  };
   const locks = [];
-  if (!h.hood) (STYLES[h.style] || STYLES.swept)(locks, { rand, h, def, hairline });
+  if (!h.hood) (STYLES[h.style] || STYLES.swept)(locks, { rand, h, def, hairline, edge });
   const base = new THREE.Color(h.color), streak = new THREE.Color(h.streak || h.color);
   const pos = [], nrm = [], col = [], strand = [], along = [], ao = [], uv = [], idx = [];
   let capVerts = 0;
@@ -153,6 +162,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
       const a = c0 + r * RING + j, b = c0 + r * RING + (j + 1) % RING, c = a + RING, d = b + RING;
       if (flip) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
     }
+    for (let j = 1; j < RING - 1; j++) if (flip) idx.push(c0, c0 + j, c0 + j + 1); else idx.push(c0, c0 + j + 1, c0 + j);   // the root is closed: an open end reads as a black slit
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -222,7 +232,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
   // a crown: a gilt circlet over the hair, with short rays at the front (Celestine's, the Authority's sun)
   if (h.crown) {
     const C = h.crown === true ? {} : h.crown, ph0 = C.at ?? 1.18, ring = [];
-    for (let i = 0; i <= 48; i++) { const th = i / 48 * Math.PI * 2; ring.push(V(...P(overHair(th, ph0 + 0.12 * (1 - Math.cos(th)) * 0.5, 0.004)))); }
+    for (let i = 0; i <= 48; i++) { const th = i / 48 * Math.PI * 2; ring.push(V(...P(overHair(th, ph0 + 0.12 * (1 - Math.cos(th)) * 0.5, 0.004 + 0.0035 * ss((Math.abs(th > Math.PI ? th - 2 * Math.PI : th) - 0.5) / 0.6))))); }   /* over the locks at the sides and back */
     tube(ring, 0.0034, mat.gilt, true, 'crown');
     const rays = C.rays ?? 9;
     for (let i = 0; i < rays; i++) {
@@ -234,6 +244,11 @@ export function buildHair(def, J, hs, mat, opts = {}) {
       o.quaternion.setFromUnitVectors(V(0, 1, 0), up);
     }
     if (C.stone) { const b = overHair(0, ph0, 0.007); solid(new THREE.OctahedronGeometry(0.0085 * s, 1), new THREE.MeshStandardMaterial({ color: C.stone, roughness: 0.15, metalness: 0.1, emissive: C.stone, emissiveIntensity: 0.25 }), b, null, 'crownStone'); }   /* a stone at the brow (Lucan's) */
+  }
+  // what a high tail is bound with: a gilt ring (canon: Lucan) or a cord of leather
+  if (h.tie) {
+    const r = 0.0215, at = onCap(PI, 0.93), dir = V(0, -0.42, -0.9), c = at.p.clone().addScaledVector(at.n, 0.0125), m = h.tie === 'gilt' ? mat.gilt : mat.leather || mat.gilt;
+    for (const q2 of h.tie === 'gilt' ? [0] : [-0.004, 0.003]) { const o = solid(h.tie === 'gilt' ? new THREE.CylinderGeometry(r * 0.94 * s, r * 1.04 * s, 0.014 * s, 22, 1, true) : new THREE.TorusGeometry(r * 0.92 * s, 0.0032 * s, 7, 22).rotateX(Math.PI / 2), m, c.clone().addScaledVector(dir, q2), null, 'tie'); o.quaternion.setFromUnitVectors(V(0, 1, 0), dir); o.material.side = THREE.DoubleSide; }
   }
   // a scar: a fine pale line on the skin (Celestine's, at her hairline)
   if (h.scar) {
@@ -280,20 +295,25 @@ export function buildHair(def, J, hs, mat, opts = {}) {
     const E = (c, r) => ellipsoid(P(V(...c)), r.map(v => v * s));
     const jaw = E([0, 0.012, 0.035], [0.074 * nar, 0.05, 0.075]), burns = [-1, 1].map(k => E([k * 0.07 * nar, 0.058, 0.0], [0.011, 0.04, 0.016]));
     const cheekCut = [-1, 1].map(k => E([k * 0.047, 0.08, 0.085], [0.036, 0.03, 0.055]));
-    const mouth = E([0, my - 0.001, 0.1], [0.02 * (def.face.mouth ?? 1), 0.0058, 0.04]), nose = E([0, 0.062, 0.1], [0.018, 0.014, 0.04]);
-    const tache = E([0, my + 0.012, 0.09], [0.03, 0.009, 0.03]);
+    const mouth = E([0, my - 0.001, 0.1], [0.02 * (def.face.mouth ?? 1), 0.0058, 0.04]), nose = E([0, 0.062, 0.1], [0.021, 0.019, 0.04]);
+    // the moustache: two lobes laid on the lip itself, from under the nose, over the mouth and down past its corners
+    const mc = 0.0168 * (def.face.mouth ?? 1), on = (x, y, out) => { let z = 0.13; for (; z > 0.05; z -= 0.0004) if (headD(V(x, y, z)) < 0) break; return P(V(x, y, z + out)); };
+    const tache = [-1, 1].flatMap(k => { const a = on(k * 0.0036, my + 0.0112, 0.0006), b = on(k * mc * 0.72, my + 0.0088, 0.0004), c = on(k * (mc + 0.0062), my - 0.0035, 0), d = on(k * (mc + 0.0074), my - 0.015, 0); return [cone(a, b, 0.004 * s, 0.0052 * s), cone(b, c, 0.0052 * s, 0.0046 * s), cone(c, d, 0.0046 * s, 0.003 * s)]; });
     const throat = E([0, -0.07, 0.0], [0.07, 0.05, 0.09]);
     const beardD = (x, y, z) => {
-      let m = jaw.d(x, y, z); for (const b of burns) m = smin(m, b.d(x, y, z), 0.01 * s); m = smin(m, tache.d(x, y, z), 0.008 * s);
+      let m = jaw.d(x, y, z); for (const b of burns) m = smin(m, b.d(x, y, z), 0.01 * s);
       for (const c of cheekCut) m = smax(m, -c.d(x, y, z), 0.012 * s);
       m = smax(m, -mouth.d(x, y, z), 0.004 * s); m = smax(m, -nose.d(x, y, z), 0.006 * s); m = smax(m, -throat.d(x, y, z), 0.01 * s);
       // kept to the face: nothing under the line from the chin back to the angle of the jaw, nothing behind the ear
       const yl = (y - O[1]) / s, zl = (z - O[2]) / s;
       m = smax(m, (-0.026 + (0.085 - zl) * 0.62 - yl) * s, 0.004 * s); m = smax(m, (-0.012 - zl) * s, 0.006 * s);
-      return smax(hs.S.d(x, y, z) - T, m, 0.004 * s);
+      const xl = (x - O[0]) / s, yy = (y - O[1]) / s, low = ss((0.03 - yy) / 0.05), an = Math.atan2(xl, (z - O[2]) / s + 0.02);   // combed down: shallow clumps, deeper toward the edge
+      const clump = Math.abs(Math.sin(an * 13 + Math.sin(yy * 60) * 0.25)) ** 0.7;
+      let r = smax(hs.S.d(x, y, z) - T * (0.86 + 0.34 * clump * (0.35 + 0.65 * low)), m + (1 - clump) * low * 0.0055 * s, 0.0085 * s), t = 1; for (const c of tache) t = smin(t, c.d(x, y, z), 0.003 * s);
+      return smin(r, t, 0.0022 * s);
     };
     const lo = P(V(-0.1, -0.06, -0.06)), hi = P(V(0.1, 0.12, 0.14));
-    const m = surfaceNets(beardD, [lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]], 0.0028 * s / Math.sqrt(q));
+    const m = surfaceNets(beardD, [lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]], 0.0024 * s / Math.sqrt(q));
     if (m.pos.length) {
       const bg = new THREE.BufferGeometry();
       bg.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(m.nrm, 3)); bg.setIndex(Array.from(m.idx));
@@ -307,7 +327,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
       }
       bg.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); bg.setAttribute('strand', new THREE.Float32BufferAttribute(sd, 3));
       bg.setAttribute('along', new THREE.Float32BufferAttribute(al, 1)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(bu, 2));
-      const bm = new THREE.Mesh(bg, mat.hairM || mat.hair); bm.name = 'beard'; group.add(bm);
+      const bm = new THREE.Mesh(bg, mat.beard || mat.hairM || mat.hair); bm.name = 'beard'; group.add(bm);
     }
   }
   group.userData.locks = locks.length;
@@ -367,21 +387,22 @@ const STYLES = {
     for (let i = 0; i < 9; i++) { const u = i / 8 - 0.5; K([PI + u * 2.5, 1.62 + (i % 2) * 0.06], [PI + u * 2.3, 2.26 + ((i * 5) % 4) * 0.045 - Math.abs(u) * 0.12], { w: 0.019, flat: 0.2, lift: [0, 0.006, 0.004], tone: 0.86, bow: (i % 2 ? 0.05 : -0.05), taper: 1.15 }); }
   },
   // Swept straight back and tied low at the nape (Vant): sleek, formal, nothing out of place.
-  tied(L, { rand, hairline }) {
+  tied(L, { rand, edge }) {
     const tie = [PI, 2.0], j = (a) => (rand() - 0.5) * a;
-    for (let i = 0; i < 19; i++) { const th = (i / 18 - 0.5) * 5.6; L.push({ a: [th, hairline(th) - 0.01], b: [tie[0] + j(0.03), tie[1] - 0.02], comb: true, root: 0.03, rw: 0.62, w: 0.021, flat: 0.2, lift: [0, 0.0045, 0.002], taper: 3.2, ridge: j(1.0), tone: 0.97 + (i % 2) * 0.06 }); }
+    for (let i = 0; i < 19; i++) { const th = (i / 18 - 0.5) * 5.6; L.push({ a: [th, edge(th) - 0.02], b: [tie[0] + j(0.03), tie[1] - 0.02], comb: true, root: 0.22, rw: 0.7, w: 0.021, flat: 0.2, lift: [0.0012, 0.0045, 0.002], taper: 3.2, ridge: j(1.0), tone: 0.97 + (i % 2) * 0.06 }); }
     for (let i = 0; i < 4; i++) { const th = PI + (i - 1.5) * 0.42; L.push({ a: [th, 2.42], b: tie, w: 0.02, flat: 0.22, lift: [0, 0.004, 0.002], taper: 2.2, tone: 0.9 }); }
     for (let i = 0; i < 3; i++) L.push({ a: [PI + (i - 1) * 0.05, 1.99], b: [PI + (i - 1) * 0.1, 2.16], w: 0.012, flat: 0.5, lift: [0.01, 0.012, 0.012], taper: 1.2, ext: { len: 0.085 + j(0.02), fall: 0.3, dir: V((i - 1) * 0.25, -1, -0.3) } });
   },
   // High tail with two long temple locks (Lucan).
-  tail(L, { rand, hairline }) {
+  tail(L, { rand, edge }) {
     const knot = [PI, 0.8], j = (a) => (rand() - 0.5) * a;
-    for (let i = 0; i < 20; i++) { const th = (i / 20 - 0.5) * 2 * PI + 0.16; L.push({ a: [th, hairline(th) - 0.01], b: [knot[0] + j(0.05), knot[1] - 0.06], comb: true, root: 0.03, rw: 0.62, w: 0.022, flat: 0.2, lift: [0, 0.005, 0.004], taper: 3.0, ridge: j(1.0), tone: 0.97 + (i % 2) * 0.06 }); }
+    for (let i = 0; i < 20; i++) { const th = (i / 20 - 0.5) * 2 * PI + 0.16; L.push({ a: [th, edge(th) - 0.02], b: [knot[0] + j(0.05), knot[1] - 0.06], comb: true, root: 0.22, rw: 0.7, w: 0.022, flat: 0.2, lift: [0.0012, 0.005, 0.004], taper: 3.0, ridge: j(1.0), tone: 0.97 + (i % 2) * 0.06 }); }
     for (let i = 0; i < 5; i++) L.push({ a: [PI + (i - 2) * 0.06, 0.78], b: [PI + (i - 2) * 0.13, 1.15], w: 0.017, flat: 0.45, lift: [0.018, 0.034, 0.04], taper: 1.25, ext: { len: 0.22 + j(0.05), fall: 0.16, dir: V((i - 2) * 0.12, -0.7, -0.6) } });
     for (const k of [-1, 1]) L.push({ a: [k * 0.96, 1.3], b: [k * 1.0, 1.78], w: 0.012, flat: 0.45, lift: [0, 0.006, 0.006], taper: 1.2, ext: { len: 0.1, fall: 0.2, dir: V(0, -1, 0.1) } });
   },
   // Short crop: cut close and brushed out from the whorl in long flat layers, with a short lifted front.
-  crop(L, { rand, hairline }) {
+  crop(L, { rand, hairline, edge }) {
+    const brow = (th) => { let a = th % (2 * PI); if (a > PI) a -= 2 * PI; const f = 1 - ss((Math.abs(a) - 0.9) / 0.5); return hairline(th) + (edge(th) - hairline(th)) * f; };   // over the forehead the tips reach the true edge
     const j = (a) => (rand() - 0.5) * a, wh = [2.6, 0.42];
     const wx = wh[1] * Math.sin(wh[0]), wz = wh[1] * Math.cos(wh[0]);
     const at = (r, a2) => { const x = wx + r * Math.sin(a2), z = wz + r * Math.cos(a2); return [Math.atan2(x, z), Math.hypot(x, z)]; };
@@ -391,27 +412,34 @@ const STYLES = {
       const an = (i + ph) / n * 2 * PI + j(0.08), tw = 0.32;
       const a = at(r0 + j(0.03), an);
       let b = at(2.6, an + tw);
-      b = [b[0], hairline(b[0]) + 0.05 - back - (i % 2) * 0.07 + j(0.04)];
+      b = [b[0], brow(b[0]) + 0.03 - back - (i % 2) * 0.07 + j(0.04)];
       if (b[1] < a[1] + 0.3) continue;
       L.push({ a, b, comb: true, root: 0.03, rw: 0.5, w, flat: 0.16, lift: [0, lift, 0.002 + (i % 3) * 0.001], taper: 1.5, ridge: j(0.8), tone: tone + (i % 2) * 0.08 });
     }
-    for (let i = 0; i < 6; i++) { const th = (i / 5 - 0.5) * 1.7; L.push({ a: [th + 0.12, 0.72], b: [th - 0.12, hairline(th - 0.12) + 0.07 + j(0.05)], w: 0.022, flat: 0.24, root: 0.05, lift: [0, 0.008, 0.004], taper: 1.35, bow: -0.06 }); }
+    for (let i = 0; i < 6; i++) { const th = (i / 5 - 0.5) * 1.7; L.push({ a: [th + 0.12, 0.72], b: [th - 0.12, brow(th - 0.12) + 0.04 + j(0.07)], w: 0.022, flat: 0.24, root: 0.05, lift: [0, 0.008, 0.004], taper: 1.35, bow: -0.06 }); }
   },
   // Long and loose (Seren): a centre part, combed back behind the ears, falling free past the shoulders.
-  long(L, { rand, hairline, h }) {
+  long(L, { rand, edge, h }) {
     const j = (a) => (rand() - 0.5) * a, len = h.len ?? 0.2;
     for (let i = 0; i < 22; i++) {
       const u = (i + 0.5) / 22 - 0.5, th = u * 5.9, k = Math.sign(u), bt = k * Math.min(PI - 0.08, Math.abs(th) * 0.55 + 1.75);
-      L.push({ a: [th, hairline(th) - 0.01], b: [bt + j(0.08), 2.12 + j(0.06)], comb: true, root: 0.03, rw: 0.62, w: 0.024, flat: 0.2, lift: [0, 0.006, 0.008], taper: 1.6, ridge: j(1.0), tone: 0.96 + (i % 2) * 0.07,
+      if (Math.abs(th) < 0.62) continue;   // over the brow the hair falls from the parting
+      L.push({ a: [th, edge(th) - 0.02], b: [bt + j(0.08), 2.12 + j(0.06)], comb: true, root: 0.03, rw: 0.62, w: 0.024, flat: 0.2, lift: [0, 0.006, 0.008], taper: 1.6, ridge: j(1.0), tone: 0.96 + (i % 2) * 0.07,
         ext: { len: len * (0.85 + 0.3 * rand()) * (Math.abs(u) > 0.35 ? 1.08 : 0.92), fall: 0.32, out: 0.06, dir: V(Math.sin(bt) * 0.35, -1, Math.cos(bt) * 0.35 - 0.15) } });
+    }
+    // the top: a parting down the middle from the brow to behind the crown, and the hair laid over from it to either side
+    for (const k of [-1, 1]) for (let i = 0; i < 8; i++) {
+      const u = i / 7, z = 1.02 - u * 1.95, a = [Math.atan2(-k * 0.045, z), Math.max(0.06, Math.hypot(0.045, z))], bt = k * (1.86 + u * 1.14);
+      L.push({ a, b: [bt + j(0.05), 2.0 + j(0.06) + u * 0.12], root: 0.2, rw: 0.9, w: 0.029, flat: 0.17, lift: [0.0004, 0.009, 0.0105], taper: 1.8, ridge: j(0.9), tone: 0.99 + (i % 2) * 0.07, bow: k * Math.max(0, 0.34 - i * 0.1),   /* drawn back off the brow, and behind the ear */
+        ext: { len: len * (0.8 + 0.3 * rand()), fall: 0.32, out: 0.05, dir: V(Math.sin(bt) * 0.35, -1, Math.cos(bt) * 0.35 - 0.15) } });
     }
     // the under layer at the back, so no scalp shows between the falls
     for (let i = 0; i < 7; i++) { const u = i / 6 - 0.5, th = PI + u * 2.2; L.push({ a: [th, 1.95], b: [th, 2.35], w: 0.03, flat: 0.2, lift: [0, 0.005, 0.006], taper: 1.4, tone: 0.86, ext: { len: len * (0.95 + 0.2 * rand()), fall: 0.35, out: 0.04, dir: V(u * 0.3, -1, -0.3) } }); }
   },
   // Pinned flat to a knot at the back (the Violet cadet), with a centre part.
-  pinned(L, { rand, hairline }) {
+  pinned(L, { rand, edge }) {
     const knot = [PI, 2.0], j = (a) => (rand() - 0.5) * a;
-    for (let i = 0; i < 19; i++) { const th = (i / 18 - 0.5) * 5.6; L.push({ a: [th, hairline(th) - 0.01], b: [knot[0] + j(0.2), knot[1] - 0.14], comb: true, root: 0.03, rw: 0.62, w: 0.021, flat: 0.2, lift: [0, 0.0045, 0.003], taper: 3.2, ridge: j(1.0), tone: 0.97 + (i % 2) * 0.06 }); }
+    for (let i = 0; i < 19; i++) { const th = (i / 18 - 0.5) * 5.6; L.push({ a: [th, edge(th) - 0.02], b: [knot[0] + j(0.2), knot[1] - 0.14], comb: true, root: 0.22, rw: 0.7, w: 0.021, flat: 0.2, lift: [0.0012, 0.0045, 0.003], taper: 3.2, ridge: j(1.0), tone: 0.97 + (i % 2) * 0.06 }); }
     for (let i = 0; i < 4; i++) { const th = PI + (i - 1.5) * 0.42; L.push({ a: [th, 2.42], b: [PI, 2.15], w: 0.02, flat: 0.22, lift: [0, 0.004, 0.002], taper: 2.2, tone: 0.9 }); }
     for (const k of [-1, 1]) L.push({ a: [k * 0.95, 1.34], b: [k * 1.02, 1.8], w: 0.01, flat: 0.45, lift: [0, 0.005, 0.004], taper: 1.2, ext: { len: 0.03, fall: 0.2 } });
   },

@@ -666,9 +666,9 @@ export function makeRecall(renderer, ui, opts = {}) {
       cu('kael', { size: 0.62, a: 12 }); actors.kael.face = 'grief';
       const k = await choose('', ['SCREAM HER NAME.', 'BREAK FREE. RUN FOR HER.', "HOLD HER EYES. DON'T LET HER BE ALONE."]);
       if (k === 0) {
-        actors.kael.face = 'roar'; actors.kael.an.hitReact(0, 0.5); cu('kael', { size: 0.5, a: 8 });
+        actors.kael.face = 'scream'; actors.kael.an.hitReact(0, 0.5); cu('kael', { size: 0.5, a: 8 });
         walk('mara', -0.52, 1.82, 1.6).then(() => { turn('mara', 'kael'); look('mara', 'kael'); stay('mara', 'bar', 0.2); }).catch(() => {});
-        await narr("You scream her name until something in your throat tears and the sound turns to nothing. Mara's forearm locks across your chest. She is crying too. You will never forgive her for that. You will never forgive anyone for anything.", { score: [[0.12, 'kael', { face: 'rage' }], [0.24, 'kael', { face: 'roar' }], [0.32, () => { shot([0.55, 1.55, -0.1], [-0.2, 1.45, 1.95], 0, 0.02, 0.62); act('mara', { face: 'grief' }); }], [0.36, 'kael', { face: 'strain' }], [0.52, 'mara', { face: 'shut' }], [0.6, () => her(0.5)], [0.62, 'seren', { face: 'grief' }], [0.78, () => cu('kael', { size: 0.5, a: 10 })], [0.8, 'kael', { face: 'grief' }]] });
+        await narr("You scream her name until something in your throat tears and the sound turns to nothing. Mara's forearm locks across your chest. She is crying too. You will never forgive her for that. You will never forgive anyone for anything.", { score: [[0.12, 'kael', { face: 'rage' }], [0.2, 'kael', { face: 'scream' }], [0.32, () => { shot([0.55, 1.55, -0.1], [-0.2, 1.45, 1.95], 0, 0.02, 0.62); act('mara', { face: 'grief' }); }], [0.36, 'kael', { face: 'strain' }], [0.52, 'mara', { face: 'shut' }], [0.6, () => her(0.5)], [0.62, 'seren', { face: 'grief' }], [0.78, () => cu('kael', { size: 0.5, a: 10 })], [0.8, 'kael', { face: 'grief' }]] });
       } else if (k === 1) {
         actors.kael.face = 'fury'; shot([1.9, 1.35, -0.8], [0, 1.2, 1.2], 0, 0.03, 0.9); await walk('kael', 0, 0.4, 2.8); ui.flash(); shake = 0.7; snd('heavy', 0.8); snd('hurt', 0.8); pose('kael', 'fold', 0.1); actors.kael.face = 'hurt';
         walk('ivo', 0.5, 0.7, 2.6).then(() => { turn('ivo', 'kael'); look('ivo', 'kael'); actors.ivo.face = 'grief'; pose('ivo', 'bowed', 0.25); }).catch(() => {});
@@ -848,7 +848,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await say('brand', 'Ilse is teaching you to pass. I am teaching you to live. Every heir you meet has been handed a blade since he was six and has never once been hit. You have been hit all your breath. That is the only thing you have that they do not. Take them off and use it.', { score: [
         [0, 'brand', { face: 'stern' }], [0.14, 'brand', { nod: 0.06 }], [0.26, 'brand', { hands: 'weigh', look: [-2.5, 1.7, 1.2] }], [0.32, () => shot([2.1, 1.6, 1.9], [0.05, 1.48, 0.25], 0, 0.03, 0.72)], [0.5, 'brand', { hands: 'behind', look: 'kael2' }], [0.53, () => cu('kael2', { size: 0.56, a: -20 })], [0.56, 'kael2', { face: 'set' }], [0.7, () => cu('brand', { size: 0.5, a: 20 })], [0.72, 'brand', { hands: 'shut1' }], [0.88, 'brand', { look: [-0.35, 1.05, 1.0], nod: 0.08 }]] });
       { const K = actors.kael2, f = K.facing; look('kael2', V([K.pos.x + Math.sin(f) * 0.45, 1.0, K.pos.z + Math.cos(f) * 0.45])); K.face = 'shut'; }   // he looks at his hands (OURS)
-      gear('kael2', false, false); stay('kael2', 'kpalms', 0.4); await wait(0.5); insert('kael2', 'R', { a: -20, size: 0.56, up: 0.42 });
+      gear('kael2', false, false); stay('kael2', 'kpalms', 0.4); await wait(0.5); insert('kael2', 'R', { a: -20, size: 0.34, up: 0.42 });
       await wait(1.6);
       stay('kael2', 'stand'); look('kael2', 'brand'); actors.kael2.face = 'set';
       cu('brand', { size: 0.7, a: 24 });
@@ -869,7 +869,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       stay('kael2', 'kpalms', 0.01); const palms = [actors.kael2.pos.x + Math.sin(actors.kael2.facing) * 0.32, 1.16, actors.kael2.pos.z + Math.cos(actors.kael2.facing) * 0.32];
       look('brand', palms); look('kael2', 'brand'); actors.brand.face = 'mask';
       shot([1.7, 1.66, 1.8], [0.1, 1.36, 0.3], 0, 0.03, 0.9); veil(false);
-      await narr('He looked at my palms afterwards, the way a man looks at a tool he sold once. He knew what a valve burn was. He had stood guard over the people who got them.', { score: [[0.3, () => insert('kael2', 'R', { a: -24, size: 0.56, up: 0.42 })], [0.56, () => cu('brand', { size: 0.54, a: 22 })], [0.6, 'brand', { face: 'worry' }]] });
+      await narr('He looked at my palms afterwards, the way a man looks at a tool he sold once. He knew what a valve burn was. He had stood guard over the people who got them.', { score: [[0.3, () => insert('kael2', 'R', { a: -24, size: 0.3, up: 0.42 })], [0.56, () => cu('brand', { size: 0.54, a: 22 })], [0.6, 'brand', { face: 'worry' }]] });
       stay('kael2', 'stand'); stay('brand', 'behind', 0.6);
       cu('brand', { size: 0.56, a: 24 });
       // the one thing he has told anybody; he tells it to the floor

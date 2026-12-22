@@ -87,6 +87,7 @@ export function makeMaterial(kind, opts = {}, wear) {
     if (k.strand) sh.defines.GSTRAND = 1;
     if (k.cape) { sh.defines.GCAPE = 1; sh.uniforms.uHem = { value: new THREE.Color(k.hem || k.color) }; sh.uniforms.uLining = { value: new THREE.Color(k.lining || k.color).multiplyScalar(k.lining ? 1 : 0.55) }; m.userData.capeU = { hem: sh.uniforms.uHem.value, lining: sh.uniforms.uLining.value }; }
     if (k.face && m.userData.face) { sh.defines.GFACE = 1; Object.assign(sh.uniforms, m.userData.face); }
+    if (m.userData.jaw) { sh.defines.GJAW = 1; Object.assign(sh.uniforms, m.userData.jaw); }
     if (k.trim) { sh.defines.GTRIM = 1; sh.uniforms.uTrimCol = { value: new THREE.Color(k.trim) }; }
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -98,11 +99,29 @@ export function makeMaterial(kind, opts = {}, wear) {
         #endif
         #ifdef GFACE
         attribute float fw; varying float vFw;
+        #endif
+        #ifdef GJAW
+        uniform float uJaw; uniform vec4 uJawO; uniform vec2 uJawM;   // how far it has dropped (radians); the head's origin and scale; the mouth's height and half width
+        // the jaw turns on its hinge under the ear, and takes with it everything below the line of the mouth
+        vec3 jawDrop(vec3 p) {
+          vec3 l = (p - uJawO.xyz) / uJawO.w; float ax = abs(l.x);
+          float out1 = smoothstep(uJawM.y * 0.35, uJawM.y + 0.03, ax);
+          float edge = mix(uJawM.x, 0.052, smoothstep(0.075, 0.0, l.z)), soft = mix(0.0045 + uJaw * 0.05, 0.034, out1);
+          float below = 1.0 - smoothstep(edge - soft, edge + soft * mix(0.0, 0.6, out1), l.y);
+          float w = below * smoothstep(-0.066, -0.018, l.y) * smoothstep(-0.005, 0.045, l.z);
+          vec2 r = l.yz - vec2(0.05, -0.012);
+          l.y -= uJaw * r.y * w; l.z += uJaw * r.x * w * 0.7;
+          l.x *= 1.0 - uJaw * 0.22 * w * smoothstep(0.02, 0.06, ax);
+          return l * uJawO.w + uJawO.xyz;
+        }
         #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vRest = position; vRestN = normal; vGuv = uv;
         #ifdef GFACE
         vFw = fw;
+        #endif
+        #ifdef GJAW
+        if (uJaw > 0.0) transformed = jawDrop(transformed);
         #endif
         #ifdef GTRIM
         vTw = tw;
@@ -444,7 +463,7 @@ export function makeMaterial(kind, opts = {}, wear) {
         }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'gar' + KD + (k.vcol ? 'v' : '') + (k.trim ? 't' : '') + (k.strand ? 's' : '') + (k.cape ? 'c' : '') + (k.ao === false ? 'n' : '') + (k.face ? 'f' : '');
+  m.customProgramCacheKey = () => 'gar' + KD + (k.vcol ? 'v' : '') + (k.trim ? 't' : '') + (k.strand ? 's' : '') + (k.cape ? 'c' : '') + (k.ao === false ? 'n' : '') + (k.face ? 'f' : '') + (m.userData.jaw ? 'j' : '');
   return m;
 }
 
