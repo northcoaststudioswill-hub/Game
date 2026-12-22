@@ -819,25 +819,7 @@ export class District {
       if (p.y + dy * t < top) best = t;
       else if (dy < 0) { const tt = (top - p.y) / dy; if (tt < t2) best = Math.min(best, tt); }
     }
-    for (const o of this.solids) {
-      const rx = p.x - o.x, rz = p.z - o.z;
-      if (rx * rx + rz * rz > 400 + max * max) continue;
-      // local frame: +z out of the front, x along it
-      const lx = rx * o.c - rz * o.s, lz = rx * o.s + rz * o.c, ux = dx * o.c - dz * o.s, uz = dx * o.s + dz * o.c;
-      let t0 = 0, t1 = best, hit = true;
-      for (let k = 0; k < 3; k++) {
-        const q = k === 0 ? lx : k === 1 ? p.y : lz, u = k === 0 ? ux : k === 1 ? dy : uz;
-        const lo = k === 0 ? -o.hw - margin : k === 1 ? -1 : -o.depth - margin, hi = k === 0 ? o.hw + margin : k === 1 ? o.h + margin : margin;
-        if (Math.abs(u) < 1e-7) { if (q < lo || q > hi) { hit = false; break; } continue; }
-        let a = (lo - q) / u, b = (hi - q) / u;
-        if (a > b) { const w = a; a = b; b = w; }
-        if (a > t0) t0 = a;
-        if (b < t1) t1 = b;
-        if (t0 > t1) { hit = false; break; }
-      }
-      if (hit && t0 < best) best = t0;
-    }
-    return best;
+    return this.field.ray(p, dx, dy, dz, best, margin); // houses, by what is drawn of them: over a roof is free, through one isn't
   }
 
   /**

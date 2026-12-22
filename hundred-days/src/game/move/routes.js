@@ -43,16 +43,19 @@ export function buildRoutes(W) {
   // two gables nobody had looked at from up here
   for (const [i, y, h, D, fin] of [[1, 8.9, 1.7, 8.6, tint(F.brick, '#93584a')], [2, 6.5, 3.1, 9, tint(F.plaster, '#bc9861')]]) for (const s of [-1, 1]) { k.use(fin); const X = 3.8, p = [at(i, s * X, y, 0), at(i, s * X, y, -D), at(i, s * X, y + h, -D / 2)].map((v) => v.toArray()); k.tri3(...(s > 0 ? p : [p[1], p[0], p[2]])); }
 
+  // and a coping round the Watch House's flat roof, where the lead stopped short of the wall
+  { const g = B[9]; k.at(g.pos.x, 0, g.pos.z, g.yaw, () => { k.use(tint(F.paint, '#a5a9aa', { r: 0.85 })); for (const s of [-1, 1]) k.rbox(s * 3.74, 7.13, -4.6, 0.3, 0.34, 8.9, 0.02, true); k.rbox(0, 7.13, -8.88, 7.6, 0.34, 0.3, 0.02, true); }); }
+
   /* ---------------- ways up from the street ---------------- */
   climb('rookery', 'ladder', 0, [[-4.42, 0, -5.6], [-4.42, 8.62, -5.6]], L);
-  climb('tallow', 'pipe', 2, [[4.02, 0.1, -3.5], [4.02, 9.0, -3.5]], Rt);
+  climb('tallow', 'pipe', 2, [[4.02, 0.1, -5.7], [4.02, 8.88, -5.7]], Rt);
   climb('slack', 'ladder', 3, [[-4.12, 0, -5.5], [-4.12, 6.75, -5.5], [-3.15, 9.2, -5.5]], L);
   climb('weller', 'trellis', 4, [[3.3, 0.05, 0.6], [3.3, 6.72, 0.6]], IN);
-  climb('mender', 'rungs', 5, [[4.12, 0.1, -3.5], [4.12, 7.1, -3.5], [3.1, 9.4, -3.5]], Rt);
-  climb('clock', 'ladder', 6, [[-4.16, 0, -2.9], [-4.16, 8.62, -2.9]], L);
-  climb('lantern', 'pipe', 8, [[4.36, 0.1, -3.5], [4.36, 6.6, -3.5]], Rt);
+  climb('mender', 'rungs', 5, [[4.12, 0.1, -6.1], [4.12, 7.1, -6.1], [3.1, 9.4, -6.1]], Rt);
+  climb('clock', 'ladder', 6, [[-4.16, 0, -5.5], [-4.16, 8.9, -5.5]], L);
+  climb('lantern', 'pipe', 8, [[4.36, 0.1, -6.1], [4.36, 6.6, -6.1]], Rt);
   climb('watch', 'rungs', 9, [[-4.02, 0.1, -5.5], [-4.02, 7.27, -5.5]], L);
-  climb('sundial', 'ladder', 11, [[4.72, 0, -3.5], [4.72, 9.05, -3.5]], Rt);
+  climb('sundial', 'ladder', 11, [[4.72, 0, -6.1], [4.72, 9.05, -6.1]], Rt);
   climb('south-row', 'ladder', 18, [[-3.3, 0, 0.58], [-3.3, 6.12, 0.58]], IN);
   climb('west-row', 'ladder', 21, [[3.4, 0, 0.58], [3.4, 6.3, 0.58]], IN);
   climb('north-row', 'ladder', 27, [[3.4, 0, 0.58], [3.4, 6.3, 0.58]], IN);
@@ -65,8 +68,8 @@ export function buildRoutes(W) {
   climb('r0', 'ladder', 14, [[4.12, 8.4, -4.2], [4.12, 12.45, -4.2]], Rt); // Rookery Row to the tall house
   climb('r1', 'ladder', 14, [[-4.1, 8.4, -5.8], [-4.1, 12.45, -5.8]], L);
   climb('r2', 'ladder', 16, [[-4.12, 6.7, -4.2], [-4.12, 10.15, -4.2]], L); // Tallow House to the row
-  climb('r3', 'ladder', 13, [[4.1, 7.6, -3.2], [4.1, 10.45, -3.2]], Rt);
-  climb('r4', 'ladder', 19, [[-4.1, 7.5, -3.2], [-4.1, 10.45, -3.2]], L);
+  climb('r3', 'ladder', 13, [[4.1, 7.6, -3.2], [4.1, 11.1, -3.2]], Rt);
+  climb('r4', 'ladder', 19, [[-4.1, 7.5, -3.2], [-4.1, 11.3, -3.2]], L);
   climb('r5', 'ladder', 3, [[-1.6, 6.8, -9.18], [-1.6, 9.15, -8.1]], OUT); // the back of The Slack Spring
   climb('r6', 'ladder', 20, [[-4.12, 8.7, -4.2], [-4.12, 14.2, -4.2]], L); // The Mender to the canal row
   climb('r7', 'ladder', 20, [[4.1, 8.2, -3.0], [4.1, 13.55, -3.0]], Rt);
@@ -81,15 +84,15 @@ export function buildRoutes(W) {
   span(k, R, at(0, -3.95, 8.72, -3.4), at(11, 4.2, 8.98, -3.4), 'plank');
   span(k, R, at(5, 2.7, 9.42, -4.6), at(6, -3.6, 9.5, -4.6), 'pipe');
   span(k, R, at(8, 3.9, 6.62, -3.0), null, 'jetty', at(9, -3.6, 7.2, -3.0), 2.75);
-  span(k, R, at(9, -3.6, 7.3, -3.0), null, 'jetty', at(8, 3.9, 6.62, -3.0), 2.6);
+  span(k, R, at(9, -3.6, 7.3, -3.0), null, 'jetty', at(8, 3.9, 6.62, -3.0), 3.05, -0.55);
   const rope = (id, a, b, o = {}) => { const r = { id, a, b, sag: 0.02 * a.distanceTo(b), ...o }; R.ropes.push(r); line(k, r); };
   rope('letters', at(2, 3.55, 11.4, -4.5), at(3, -2.0, 11.2, -4.0)); // Tallow House to The Slack Spring
   rope('answers', at(3, -2.0, 11.7, -2.6), at(2, 3.3, 9.9, -2.3)); // and back
   // the long lines, over the back lots from one street to the next
-  rope('south-east', at(17, 2.0, 15.9, -5.6), at(15, 1.6, 10.7, -6.4));
-  rope('south-west', at(19, 1.6, 14.3, -5.2), at(21, 1.2, 10.6, -6.0));
-  rope('east-north', at(13, -1.6, 14.0, -5.2), at(27, 1.0, 10.2, -6.0));
-  rope('west-north', at(23, -2.0, 15.3, -5.6), at(25, -1.2, 12.6, -6.4));
+  rope('south-east', at(17, 0, 17.95, -7.8), at(15, 0, 11.2, -5.2));
+  rope('south-west', at(19, 3.0, 13.6, -5.9), at(21, -2.25, 9.9, -7.3));
+  rope('east-north', at(13, -3.0, 13.4, -5.9), at(27, 2.25, 9.65, -7.3));
+  rope('west-north', at(23, 0.75, 16.65, -7.8), at(25, -3.0, 12.5, -7.3));
 
   // the iron rails on the low walls are thin, but nobody goes through them
   for (const [i, side, d] of [[0, 1], [1, -1], [2, -1]]) { const a = [0, PI / 2, PI, -PI / 2][i], c = Math.cos(a), s = Math.sin(a); R.low.push({ x: c * 23.6 - s * 3.2 * side, z: s * 23.6 + c * 3.2 * side, c, s, hw: 3.75, hd: 0.16, y: 1.38 }); void d; }
@@ -105,6 +108,8 @@ export function settle(R, field) {
     if (!head) console.warn('climb', c.id, 'leads nowhere', field.top(b.x + f.x * 0.7, b.z + f.z * 0.7).toFixed(2), b.y);
     c.head = head || b.clone().addScaledVector(f, 0.7);
     c.foot = a.clone().addScaledVector(f, -0.42); c.foot.y = field.floor(c.foot.x, c.foot.z, a.y + 0.5);
+    // the foot of a ladder between two roofs hangs over the gap: one jumps to it and from it
+    c.open = c.foot.y < 0.06 ? !field.ground(c.foot.x, c.foot.z) : Math.abs(c.foot.y - a.y) > 0.9;
     c.len = 0; c.at = [0]; for (let i = 1; i < c.pts.length; i++) c.at.push(c.len += c.pts[i].distanceTo(c.pts[i - 1]));
     c.f = f;
   }
@@ -149,12 +154,12 @@ function draw(k, c) {
       }
     }, -tilt);
   }
-  const a = c.pts[0], q = c.kind === 'lift' ? 0.62 : 0.5; k.at(a.x + f.z * q * 0.9, a.y, a.z - f.x * q * 0.9, c.yaw + PI, () => { k.use(SPAR); k.box(0, 1.5, -0.1, 0.05, 0.4, 0.05, 'lrfk'); plate(k, 1.62); });
+  const a = c.pts[0], q = c.kind === 'lift' ? 0.62 : 0.5; k.at(a.x + f.z * q * 0.9, a.y, a.z - f.x * q * 0.9, c.yaw + PI, () => { k.use(SPAR); k.box(0, 0.87, 0.0, 0.05, 1.74, 0.05, 'lrtfk'); plate(k, 1.62); });
 }
 
 /** A way across: from a to b, or a jetty reaching `len` out from a toward `to`. */
-function span(k, R, a, b, kind, to, len) {
-  const d = (b || to).clone().sub(a).setY(0), L = len || d.length(), yaw = Math.atan2(d.x, d.z), rise = b ? b.y - a.y : 0, w = kind === 'jetty' ? 1.0 : kind === 'pipe' ? 0.6 : 0.56;
+function span(k, R, a, b, kind, to, len, dip = 0) {
+  const d = (b || to).clone().sub(a).setY(0), L = len || d.length(), yaw = Math.atan2(d.x, d.z), rise = b ? b.y - a.y : dip, w = kind === 'jetty' ? 1.0 : kind === 'pipe' ? 0.6 : 0.56;
   const e = a.clone().addScaledVector(d.normalize(), L).setY(a.y + rise); R.spans.push({ a, b: e, w, kind });
   k.at(a.x, a.y, a.z, yaw, () => {
     if (kind === 'plank') {
@@ -168,13 +173,13 @@ function span(k, R, a, b, kind, to, len) {
     } else {
       k.use(WOOD); const n = 4; for (let i = 0; i < n; i++) k.box((i - (n - 1) / 2) * 0.25, -0.04, L / 2 - 0.2, 0.235, 0.07, L + 0.4 + (i % 2) * 0.12, 'lrtbf'); k.use(SPAR); for (const s of [-1, 1]) { k.box(s * 0.4, -0.15, L / 2 - 0.2, 0.12, 0.16, L + 0.3, 'lrbf'); k.tube([[s * 0.4, -0.2, L * 0.72], [s * 0.4, -1.9, -0.1]], 0.06, 6); } k.box(0, -0.15, L - 0.15, 1.0, 0.14, 0.12, 'lrbfk'); k.use(tint(F.paint, '#e9e0cb')); k.box(0, 0.0, L - 0.06, 0.94, 0.012, 0.1, 't');
     }
-  });
+  }, -Math.atan2(rise, L));
 }
 function line(k, r) {
   const p = [], n = 14; for (let i = 0; i <= n; i++) { const v = onRope(r, i / n, V()); p.push([v.x, v.y, v.z]); }
   k.with({ chunk: r.len > 20 ? 'mid' : null, cast: false }, () => { k.use(tint(F.cloth, '#c2a673')); k.tube(p, 0.03, 5); });
   const yaw = Math.atan2(r.b.x - r.a.x, r.b.z - r.a.z);
   for (const [q, s] of [[r.a, -1], [r.b, 1]]) k.at(q.x, q.y, q.z, yaw, () => { // the posts it is tied to
-    const h = 2.25 + (s < 0 ? 0.2 : 0.15); k.use(SPAR); k.box(0, -h / 2 + 0.15, s * 0.12, 0.13, h + 0.3, 0.13, 'lrtfk'); k.at(0, -0.65, s * 0.55, 0, () => k.box(0, 0, 0, 0.09, 1.75, 0.09, 'lrfk'), s * 0.55); k.use(F.iron); k.ball(0, 0.0, s * 0.03, 0.075, 8); if (s < 0) k.at(0, -0.75, 0.2, 0, () => plate(k, 0));
+    const h = 2.25 + (s < 0 ? 0.2 : 0.15); k.use(SPAR); k.box(0.5, -h / 2 + 0.15, s * 0.12, 0.13, h + 0.3, 0.13, 'lrtfk'); k.at(0.5, -0.65, s * 0.55, 0, () => k.box(0, 0, 0, 0.09, 1.75, 0.09, 'lrfk'), s * 0.55); k.box(0.2, 0.06, s * 0.12, 0.72, 0.1, 0.1, 'lrtbfk'); k.use(F.iron); k.ball(0, 0.0, s * 0.03, 0.075, 8); if (s < 0) k.at(0.5, -0.75, -0.2, PI, () => plate(k, 0));
   });
 }

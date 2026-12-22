@@ -23,10 +23,11 @@ export class Field {
   /** k: the Kit, before it is flushed. solids: the houses' boxes. yards(x, z): ground behind the garden walls. */
   constructor(k, solids, { yards, street, routes }) {
     this.skip = routes.skip; this.posts = routes.posts;
-    this.high = new Float32Array(N * N); this.low = new Float32Array(N * N); this.in = new Uint8Array(N * N);
+    this.high = new Float32Array(N * N); this.low = new Float32Array(N * N); this.in = new Uint8Array(N * N); this.box = new Float32Array(N * N);
     this.yard = yards; this.street = street; this.solids = solids; this.n = N; this.q = Q; this.m = M;
     for (const [key, b] of k.bins) if (key !== 'far') { this._read(b, b.idx, b.ni); this._read(b, b.idf, b.nf); this._read(b, b.sh, b.ns, true); }
     this.high = this._open(this.high); this.low = this._open(this.low);
+    for (let c = 0; c < N * N; c++) if (this.box[c] > this.low[c]) this.low[c] = this.box[c]; this.box = null; // slats and boards count as the whole they make up
     for (const s of solids) this._box(s, (c) => { this.in[c] = 1; });
     // out of doors only what belongs to a house, or was put there to be climbed, is worth standing on; the rest of the city is scenery
     for (let j = 0, c = 0; j < N; j++) for (let i = 0; i < N; i++, c++) if (this.high[c] > 0.2 && !this.in[c]) { const x = i * Q - M, z = j * Q - M; if (Math.hypot(x, z) > 18.4 && !this.near(x, z, 0.95) && !routes.spans.some((p) => onSpan(p, x, z, 0.15))) this.high[c] = 0; }
@@ -49,14 +50,16 @@ export class Field {
       if (F[ix[t] * 4 + 3]) continue; // comes or goes with the city's decline: nothing to rely on
       const x0 = P[a], y0 = P[a + 1], z0 = P[a + 2], x1 = P[c], y1 = P[c + 1], z1 = P[c + 2], x2 = P[d], y2 = P[d + 1], z2 = P[d + 2];
       const area = (x1 - x0) * (z2 - z0) - (x2 - x0) * (z1 - z0); if (Math.abs(area) < 1e-5) continue; // a wall, seen from above
-      const top = Math.max(y0, y1, y2); if (top < 0.16 || (shade && top > 1.5)) continue;
+      const top = Math.max(y0, y1, y2); if (top < 0.16 || (shade && (top > 1.5 || Math.abs(area) < 0.09))) continue;
       const i0 = Math.max(0, Math.ceil((Math.min(x0, x1, x2) + M) / Q - 0.5)), i1 = Math.min(N - 1, Math.floor((Math.max(x0, x1, x2) + M) / Q - 0.5));
       const j0 = Math.max(0, Math.ceil((Math.min(z0, z1, z2) + M) / Q - 0.5)), j1 = Math.min(N - 1, Math.floor((Math.max(z0, z1, z2) + M) / Q - 0.5));
       if (top > 11.5 && this.skip.some((r) => top > r.y && within(r, (x0 + x1 + x2) / 3, (z0 + z1 + z2) / 3))) continue;
+      // two centimetres over, so that boards laid side by side leave no slit
+      const A = 0.02 / Math.abs(area), eu = -A * Math.hypot(x2 - x0, z2 - z0), ev = -A * Math.hypot(x1 - x0, z1 - z0), ew = 1 + A * Math.hypot(x2 - x1, z2 - z1);
       for (let j = j0; j <= j1; j++) { const z = (j + 0.5) * Q - M; for (let i = i0; i <= i1; i++) {
         const x = (i + 0.5) * Q - M, u = ((x - x0) * (z2 - z0) - (x2 - x0) * (z - z0)) / area, v = ((x1 - x0) * (z - z0) - (x - x0) * (z1 - z0)) / area;
-        if (u < -0.001 || v < -0.001 || u + v > 1.002) continue;
-        const y = y0 + (y1 - y0) * u + (y2 - y0) * v, q = j * N + i; if (y > H[q]) H[q] = y; if (top < 1.5 && y > L[q]) L[q] = y;
+        if (u < eu || v < ev || u + v > ew) continue;
+        const y = y0 + (y1 - y0) * u + (y2 - y0) * v, q = j * N + i; if (shade) { if (y > this.box[q]) this.box[q] = y; continue; } if (y > H[q]) H[q] = y; if (top < 1.5 && y > L[q]) L[q] = y;
       } }
     }
   }
@@ -89,6 +92,8 @@ export class Field {
     if (this.inside(x, z)) { const h = this._near(this.high, x, z); return h > y + STEP ? h : 0; }
     const l = this._near(this.low, x, z); return l > y + STEP ? l : 0;
   }
+  /** A platform's edge above feet at height y, within reach of the hands: a plank, a jetty, an eave. */
+  lip(x, z, y) { if (this.inside(x, z)) return 0; const h = this._near(this.high, x, z); return h > y + STEP && h < y + 1.8 ? h : 0; }
   /** Can anyone be on the ground here? */
   ground(x, z) { return !this.inside(x, z) && (this.street(x, z) || this.yard(x, z)); }
   normal(x, z, y, out) {

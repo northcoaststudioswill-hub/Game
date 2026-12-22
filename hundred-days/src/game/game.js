@@ -348,6 +348,7 @@ function findInteractable() {
     return pickOf([{ label: 'Let the time pass', act: () => G.wait.ask() }, { label: 'Stand up', act: () => P.standUp() }]);
   }
   if (P.state !== 'free') return null;
+  if (P.move.high) return G.high?.prompt(P) || null; // doors and people are for the street
   const fwd = new THREE.Vector3(Math.sin(P.body.yaw), 0, Math.cos(P.body.yaw));
   const score = (q, maxD) => {
     const v = new THREE.Vector3(q.x - p.x, 0, q.z - p.z), d = v.length();
@@ -885,7 +886,7 @@ function tick(now) {
   P.body.char.bone('hips').getWorldPosition(focus).y += 0.45;
   if (P.state === 'seated' || P.state === 'sitdown') focus.y += 0.15;
   G.cam.quiet = !!G.dialog?.c || title; // someone else decides what fades
-  G.cam.update(rawDt, focus, I, { moving: G.dialog || P.state !== 'free' ? 0 : P.moving, yaw: P.body.yaw });
+  G.cam.update(rawDt, focus, I, P.move.owns && !G.dialog ? P.move.view(P.moving) : { moving: G.dialog || P.state !== 'free' ? 0 : P.moving, yaw: P.body.yaw });
   if (title) G.ui.menu.camera(G.unpolished.length ? 0 : rawDt, /* holds still until the faces are done */ camera, G.world, !G._title); else G.ui.talkcam.update(rawDt, camera);
   if (G._title !== title) { G._title = title; if (!title) G.cam.cur = null; }
   const T = G.ui.talkcam;

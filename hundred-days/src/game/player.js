@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { CLIPS } from '../animation/clips.js';
 import { Body } from './citizens.js';
+import { Mover } from './move/mover.js';
 
 const UP = new THREE.Vector3(0, 1, 0), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -12,7 +13,9 @@ export class Player {
     this.game = game;
     this.world = game.world;
     this.dna = dna;
-    this.env = { ground: (x, z) => this.lift === undefined ? this.world.ground(x, z) : { y: this.lift, n: UP }, floor: (x, z) => this.lift ?? this.world.floor(x, z), seatY: 0.46, surfaceY: 0, targets: {} };
+    this.env = {
+      ground: (x, z) => (this.lift !== undefined ? { y: this.lift, n: UP } : this.move?.owns ? this.footing(x, z) : this.world.ground(x, z)),
+      floor: (x, z) => this.lift ?? (this.move?.owns ? this.body.pos.y : this.world.floor(x, z)), seatY: 0.46, surfaceY: 0, targets: {} };
     this.body = new Body(game.scene, dna, this.env);
     this.state = 'free';
     this.energy = 1;
@@ -25,7 +28,10 @@ export class Player {
     this.awake = true;
     this.moving = 0;
     this.body.play('idle', { fade: 0 });
+    this.move = new Mover(this); // off the pavement: jumps, ledges, ladders, roofs
   }
+  /** The slates under one foot. */
+  footing(x, z) { const F = this.world.field, y = this.body.pos.y, h = F.floor(x, z, y); return Math.abs(h - y) > 0.5 ? { y, n: UP } : { y: h, n: F.normal(x, z, y, this._fn ||= new THREE.Vector3()).clone() }; }
   get pos() { return this.body.pos; }
   /** Where others look: her eyes. */
   headPos(out) { out = this.body.headPos(out); out.y += this.body.char.M.headH * 0.3; return out; }
@@ -38,40 +44,41 @@ export class Player {
 
   update(dt, input, camYaw, ctx) {
     const B = this.body;
-    const hoursDt = ctx.gameDt;
+    const hoursDt = ctx.gameDt, MV = this.move;
+    MV.begin(dt, input, ctx);
     if (this.state === 'free') {
       let mx = input.move.x, my = input.move.y;
       const m = Math.min(1, Math.hypot(mx, my));
       const tired = this.energy < 0.15;
-      const run = input.run && m > 0.5 && !tired;
+      const run = input.run && m > 0.5 && !tired, x0 = B.pos.x, z0 = B.pos.z; let sp = 0, want = B.yaw;
       if (m > 0.08) {
         // camera-relative direction
         const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
         const yaw = Math.atan2(-fz * mx + fx * my, fx * mx + fz * my);
-        const d = wrap(yaw - B.yaw);
+        const d = wrap((want = yaw) - B.yaw);
         B.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * (run ? 7 : 9));
-        const clip = run ? 'run' : 'walk';
-        if (B.anim.base.name !== clip) B.play(clip, { fade: 0.25, from: B.anim.base.gait ? B.anim.base.t : 0 });
-        const nominal = B.anim.strideLength(clip) / B.anim.clipDur(CLIPS[clip]);
+        const clip = MV.blockT > 0.2 ? 'idle' : run ? 'run' : 'walk'; // stopped by an edge: no running on the spot
+        if (B.anim.base.name !== clip) B.play(clip, { fade: 0.25, from: B.anim.base.gait ? B.anim.base.t : 0 }); const gait = run ? 'run' : 'walk';
+        const nominal = B.anim.strideLength(gait) / B.anim.clipDur(CLIPS[gait]);
         // a run gathers way over the first second; a walk at full stick is a courier's walk, not a stroll
         this.pace = run ? Math.min(1, this.pace + dt) : 0;
-        const k = run ? 1 + 0.2 * this.pace : Math.max(0.45, m) * 1.12;
-        B.anim.base.speed = k;
+        const k = (run ? 1 + 0.2 * this.pace : Math.max(0.45, m) * 1.12) * MV.pace;
+        B.anim.base.speed = clip === 'idle' ? 1 : k;
         const facing = Math.max(0, Math.cos(Math.min(Math.abs(d), Math.PI / 2)));
-        const sp = nominal * k * (0.35 + 0.65 * facing);
+        sp = nominal * k * (0.35 + 0.65 * facing);
         B.pos.x += Math.sin(B.yaw) * sp * dt;
         B.pos.z += Math.cos(B.yaw) * sp * dt;
-        this.moving = run ? 2 : 1;
+        this.moving = clip === 'idle' ? 0 : run ? 2 : 1;
       } else {
         if (B.anim.base.name !== 'idle') B.play('idle', { fade: 0.3 });
-        this.moving = 0; this.pace = 0;
+        this.moving = 0; this.pace = Math.max(0, this.pace - dt * 4);
       }
-      this.world.resolve(B.pos, this.radius);
+      MV.walk(x0, z0, dt, { m, run, sp, want });
       // people are solid until she has leaned on them for a moment; then they let her through, so that no
       // ring of talkers and no crowd round the Heartwell can shut her in
       const R = 0.55 - 0.37 * Math.max(0, Math.min(1, (this.lean - 0.2) / 0.35)), px = B.pos.x, pz = B.pos.z;
       let touching = false;
-      for (const c of ctx.bodies) {
+      for (const c of MV.owns ? [] : ctx.bodies) {
         if (c === this || !c.awake) continue;
         const dx = B.pos.x - c.pos.x, dz = B.pos.z - c.pos.z, dd = Math.hypot(dx, dz);
         if (dd < 0.62) touching = true;
@@ -109,10 +116,11 @@ export class Player {
       this.rationed = ctx.ration && this.drawn >= ctx.ration - 1e-4;
     }
     else if (this.state === 'seated') this.energy = Math.max(0, this.energy - hoursDt * 0.01);
-    else this.energy = Math.max(0, this.energy - hoursDt * (0.035 + (this.moving === 2 ? 0.09 : this.moving ? 0.02 : 0)));
+    else this.energy = Math.max(0, this.energy - hoursDt * (0.035 + (this.moving === 2 || this.state === 'move' ? 0.09 : this.moving ? 0.02 : 0)));
     if (ctx.day >= 100 && ctx.hour >= 18) this.energy = Math.max(0.03, this.energy); // on the last night there is always an arm to hold
     if (this.energy > cap) this.energy = Math.max(cap, this.energy - hoursDt * 0.2);
     this.dna.condition.energy = Math.max(0.12, this.energy);
+    MV.end();
     if (this._gaitE === undefined || Math.abs(this._gaitE - this.energy) > 0.08) { this._gaitE = this.energy; B.anim.updateGait(); }
   }
 
@@ -173,21 +181,27 @@ export class FollowCam {
     this._auto(dt, auto);
 
     const room = this.world.roomAt(focus.x, focus.z); // less of a run-up indoors
-    const dist = Math.min(this.zoomed * (1 + 0.14 * this.run), room ? room.camDist : 99);
+    // up on the roofs: further back, looking a little down and ahead of her, so the next edge is in the picture
+    const up = auto?.up || 0; this.up = (this.up || 0) + (up - (this.up || 0)) * ease(1.6, dt); this.far = (this.far || 0) + ((auto?.vista || 0) - (this.far || 0)) * ease(0.7, dt);
+    if (snap) { this.up = up; this.far = 0; }
+    const dist = Math.min(this.zoomed * (1 + 0.14 * this.run + 0.16 * this.up + 0.75 * this.far), room ? room.camDist : 99);
+    const lead = (this.lead ||= new THREE.Vector3()), on = this.up * (auto?.moving ? 1 : 0.25) * 1.15; if (auto) lead.x += (Math.sin(auto.yaw) * on - lead.x) * ease(2.2, dt), lead.z += (Math.cos(auto.yaw) * on - lead.z) * ease(2.2, dt);
+    if (this.up > 0.01) this._focus.copy(focus).add(lead); else this._focus.copy(focus);
+    if (this.idle > 1.1 && auto && !room) { const want = auto.pitch ?? null; if (want !== null) { this.pitch += (want - this.pitch) * ease(0.9, dt); this.tipped = true; } else if (this.tipped) { this.pitch += (0.23 - this.pitch) * ease(1.2, dt); if (Math.abs(this.pitch - 0.23) < 0.02) this.tipped = false; } } else if (this.idle < 0.05 && !up) this.tipped = false;
     const side = this.camera.aspect > 1 ? 0.2 + 0.075 * Math.min(dist, 6) : 0; // portrait screens keep her centred
-    this._place(dt, this._focus.copy(focus), this.yaw, this.pitch, dist, 0.3, side, snap);
+    this.fall = auto?.fall || 0; this._place(dt, this._focus, this.yaw, this.pitch, dist, 0.3, side, snap);
   }
   _auto(dt, auto) {
     // gently swing behind the player while they walk, once the camera has been left alone for a moment
     if (!auto || !auto.moving || this.idle < 0.9) return;
     const d = wrap(auto.yaw + Math.PI - this.yaw);
-    if (Math.abs(d) < 2.4) this.yaw += d * ease(0.6 * auto.moving * Math.min(1, this.idle - 0.9), dt);
+    if (Math.abs(d) < 2.4 || auto.swing) this.yaw += d * ease((auto.swing || 0.6 * auto.moving) * Math.min(1, this.idle - 0.9), dt);
   }
   _place(dt, focus, yaw, pitch, dist, lift, side, snap) {
     const W = this.world, c = this.cur, p = this.pivot;
     const k = ease(8, dt);
     c.x += (focus.x - c.x) * k; c.z += (focus.z - c.z) * k;
-    c.y += (focus.y - c.y) * ease(4.5, dt); // slower: takes the bob out of the gait
+    c.y += (focus.y - c.y) * ease(4.5 + 5 * (this.fall || 0), dt); // slower: takes the bob out of the gait
     const cp = Math.cos(pitch), dy = Math.sin(pitch);
     const dx = Math.sin(yaw) * cp, dz = Math.cos(yaw) * cp, rx = Math.cos(yaw), rz = -Math.sin(yaw);
     // squeezed against a wall: look over her head rather than into her back
