@@ -11,14 +11,12 @@
  *        names 'walk'|'letter', then 'said'|'sent' · engine 'low'|'heart' (works.js)
  * Everything can be left alone: each beat simply lapses, and the endings know how to say so.
  */
-const LAST = 79; // the bridge can still be let down until then
+const LAST = 69; // the bridge can still be let down until then
 const down = (S) => S.bridge === 'down';
-
-export const LOW_DAY = { 24: { next: 'a light over the canal', dawn: 'There’s a light on your ceiling. It goes on, and off, and on. Somebody a long way off has got hold of the sun and is pointing it at you.<br><br>You lean out. It’s coming from the end of the west street, over the canal, where the bridge has been up for as long as you’ve been alive.' } };
 
 export const LOW_BEATS = [
   {
-    id: 'signal', day: 24, main: true, until: LAST, place: 'canal', hours: [6, 21.5], label: 'Answer the light', title: 'The end of the west street',
+    id: 'signal', day: 14, main: true, until: LAST, gain: { share: 1 }, place: 'canal', hours: [6, 21.5], label: 'Answer the light', title: 'The end of the west street',
     goal: 'Somebody is signalling from over the canal. Go to the far end of the west street, and look up.',
     scene: [
       ['-', 'The bridge stands on end, the way it always has. You’ve turned round here every working day for nine years. You’ve never thought of it as a bridge. It was where the street stopped.', 'Look up'],
@@ -34,8 +32,8 @@ export const LOW_BEATS = [
     ],
   },
   {
-    id: 'order', day: 24, main: true, until: LAST, after: ['signal'], when: (S) => !S.missed?.signal, who: 'vesna', spot: 'watch', hours: [6, 21], label: 'Who keeps the key to the bridge?',
-    goal: (S) => `The bridge is up by order of the Watch. Ask Vesna Hask about the key${S.done.hearVesna || S.missed.hearVesna ? ', at the Watch House, on the north side' : ': at the stools, round the Heartwell, just now'}.`,
+    id: 'order', day: 14, main: true, until: LAST, after: ['signal'], when: (S) => !S.missed?.signal, who: 'vesna', spot: 'watch', hours: [6, 21], label: 'Who keeps the key to the bridge?',
+    goal: (S) => `The bridge is up by order of the Watch. Ask Vesna Hask about the key, at the Watch House, on the north side.`,
     scene: [
       ['vesna', 'Which bridge? …Oh. That’s on the third hook. I dust it.', 'Do you know what it’s for?'],
       ['vesna', 'It came with the building. There’s an order in a frame. “West bridge to be raised until tempers cool.” Signed by the Assessor. The old one. Nobody’s ever reported the tempers.', 'There are sixty-one people over there.'],
@@ -50,7 +48,7 @@ export const LOW_BEATS = [
     ],
   },
   {
-    id: 'lower', day: 24, main: true, until: LAST, after: ['order'], when: (S) => !!S.bridgeBy, place: 'windlass', hours: [6, 21.8], label: 'Let the bridge down', title: 'The windlass',
+    id: 'lower', day: 14, main: true, until: LAST, after: ['order'], when: (S) => !!S.bridgeBy, place: 'windlass', hours: [6, 21.8], label: 'Let the bridge down', title: 'The windlass',
     goal: 'You have the key. Let the bridge down, at the windlass by the end of the west street.',
     scene: [
       ['-', 'It’s stiff. Then it isn’t. Somebody, over there, has kept the other half of it greased.', 'Turn it'],
@@ -59,7 +57,7 @@ export const LOW_BEATS = [
     ],
   },
   {
-    id: 'crossing', day: 24, main: true, until: LAST, after: ['lower'], when: down, who: 'marrow', spot: 'footing:0', cast: { jory: 'footing:1' }, hours: [5.5, 21.8], label: 'I’m sorry it took so long',
+    id: 'crossing', day: 14, main: true, until: LAST, after: ['lower'], when: down, who: 'marrow', spot: 'footing:0', cast: { jory: 'footing:1' }, hours: [5.5, 21.8], label: 'I’m sorry it took so long',
     goal: 'Nobody has set foot on the bridge yet. There’s somebody standing at the other end of it. Go across.',
     scene: [
       ['marrow', 'What did?', 'The bridge.'],
@@ -72,7 +70,7 @@ export const LOW_BEATS = [
     ],
   },
   {
-    id: 'tally', day: 24, main: true, until: LAST, after: ['crossing'], when: down, who: 'nettle', spot: 'quay:0', cast: { dob: 'quay:1' }, hours: [5.5, 21], label: 'How do you share it out?',
+    id: 'tally', day: 14, main: true, until: LAST, after: ['crossing'], when: down, who: 'nettle', spot: 'quay:0', cast: { dob: 'quay:1' }, hours: [5.5, 21], label: 'How do you share it out?',
     goal: 'Go down the long stair, over the canal, to the Fish Quay. Ask Nettle Achterby how sixty-one people live on a quarter turn.',
     scene: [
       ['nettle', 'Share what? Oh, the wind. Same as the soup. It’s over the arch there. Everyone thinks it’s about fish.', 'Read it'],
@@ -81,15 +79,15 @@ export const LOW_BEATS = [
       ['dob', 'We tried a list, once. The one who wrote it was top.', '…'],
       ['nettle', 'And then we tried the same for everybody, and the big ones fell over. So. What do you do, your side?'],
       { choose: [
-        [(S) => (S.policy ? 'We had a vote.' : 'We’re going to have a vote.'), [['nettle', 'On what? …On WHO? Oh, my love. Sit down. Eat something.']], { tally: 'ate' }, { trust: { nettle: 1 } }],
-        ['Mostly we say we’re fine.', [['nettle', 'All of you? At the same time? …That must be exhausting.']], { tally: 'ate' }, { trust: { nettle: 2 } }],
-        ['I’m short.', [['-', 'You hadn’t known you were going to say it. It comes out very small. Nobody turns round. Somebody puts a bowl into your hands, and somebody else moves up.', '…'], ['nettle', 'There. That’s the hard bit done. You can live here now.']], { tally: 'asked' }, { trust: { nettle: 3, dob: 1 }, energy: 0.3 }],
+        [(S) => (S.policy ? 'We had a vote.' : 'We’re going to have a vote.'), [['nettle', 'On what? …On WHO? Oh, my love. Sit down. Eat something.']], { tally: 'ate' }, { trust: { nettle: 1 }, stand: { share: 1 } }],
+        ['Mostly we say we’re fine.', [['nettle', 'All of you? At the same time? …That must be exhausting.']], { tally: 'ate' }, { trust: { nettle: 2 }, stand: { share: 1 } }],
+        ['I’m short.', [['-', 'You hadn’t known you were going to say it. It comes out very small. Nobody turns round. Somebody puts a bowl into your hands, and somebody else moves up.', '…'], ['nettle', 'There. That’s the hard bit done. You can live here now.']], { tally: 'asked' }, { trust: { nettle: 3, dob: 1 }, stand: { share: 2 }, energy: 0.3 }],
       ] },
       ['nettle', 'Now, if you’re stopping. Marrow Tench wants another pair of hands on that lock, and won’t say so, which is against the law. And somebody ought to go and shout at Osric Thole, in the foundry. Ask about the wheel. They’ll say it’s finished.'],
     ],
   },
   {
-    id: 'nineteen', day: 26, main: true, until: LAST, after: ['tally'], when: down, who: 'mina', spot: 'chapel:0', hours: [6.5, 19], label: 'Your clocks have stopped',
+    id: 'nineteen', day: 22, eve: true, until: LAST, after: ['tally'], when: down, who: 'mina', spot: 'chapel:0', hours: [6.5, 19], label: 'Your clocks have stopped',
     goal: 'There’s a chapel at the top of the Low Water, at the end of Wash Lane, with nineteen clocks on the front. All of them have stopped.',
     scene: [
       ['mina', 'They haven’t stopped, dear. I stopped them. Ten past four. It’s when it was over.', 'When what was over?'],
@@ -106,7 +104,7 @@ export const LOW_BEATS = [
     ],
   },
   {
-    id: 'column', day: 36, main: true, until: 59, after: ['tally'], when: down, who: 'ulric', spot: 'records:2', hours: [7, 20.5], label: 'Your sum stops at the canal',
+    id: 'column', day: 40, eve: true, until: 59, after: ['tally'], when: down, who: 'ulric', spot: 'records:2', hours: [7, 20.5], label: 'Your sum stops at the canal',
     goal: 'Ulric Voss’s sum has never counted the people of the Low Water. They’re at the Hall of Records. Have it out with them.',
     scene: [
       ['ulric', 'It does. I had been wondering when you’d say so. I’ve been wondering since the bridge came down. I had rather hoped you’d shout.', 'Sixty-one people, Ulric.'],
@@ -121,7 +119,7 @@ export const LOW_BEATS = [
     miss: { low: 'apart' },
   },
   {
-    id: 'edge', day: 40, main: true, until: 49, after: ['nineteen'], when: (S) => down(S) && !!S.nineteen, who: 'casimir', spot: 'canal:1', hours: [8, 19.5], label: 'Are you going over, my lord?',
+    id: 'edge', day: 40, eve: true, until: 59, after: ['nineteen'], when: (S) => down(S) && !!S.nineteen, who: 'casimir', spot: 'canal:1', hours: [8, 19.5], label: 'Are you going over, my lord?',
     goal: 'Casimir Vantreuil has been standing at the end of the west street since the morning, looking at the bridge.',
     scene: [
       ['casimir', 'I’m admiring the engineering.', 'You’ve been admiring it for three hours.'],
@@ -134,7 +132,7 @@ export const LOW_BEATS = [
     ],
   },
   {
-    id: 'saying', day: 40, main: true, until: 59, after: ['edge'], when: (S) => S.names === 'walk', who: 'casimir', spot: 'chapel:1', cast: { mina: 'chapel:0' }, hours: [6.5, 21], label: 'I’m here',
+    id: 'saying', day: 40, eve: true, until: 69, after: ['edge'], when: (S) => S.names === 'walk', who: 'casimir', spot: 'chapel:1', cast: { mina: 'chapel:0' }, hours: [6.5, 21], label: 'I’m here',
     goal: 'Casimir has got as far as the Chapel of All Hours, at the end of Wash Lane. Go and stand with him.',
     scene: [
       ['mina', 'You’ll be the boy.', '…'],
@@ -149,7 +147,7 @@ export const LOW_BEATS = [
     ],
   },
   {
-    id: 'sent', day: 40, main: true, until: 59, after: ['edge'], when: (S) => S.names === 'letter', who: 'mina', spot: 'chapel:0', hours: [6.5, 19], label: 'A letter, from over the bridge',
+    id: 'sent', day: 40, eve: true, until: 69, after: ['edge'], when: (S) => S.names === 'letter', who: 'mina', spot: 'chapel:0', hours: [6.5, 19], label: 'A letter, from over the bridge',
     goal: 'Take Casimir’s letter to Mina Sexton, at the Chapel of All Hours, at the end of Wash Lane.',
     scene: [
       { do: 'give' },
@@ -161,7 +159,7 @@ export const LOW_BEATS = [
     ],
   },
   {
-    id: 'moving', day: 88, main: true, until: 98, when: (S) => down(S) && !S.missed?.crossing, who: 'marrow', spot: 'footing:0', hours: [6, 20.5], label: 'What are you all carrying?',
+    id: 'moving', day: 90, main: true, until: 98, when: (S) => down(S) && !S.missed?.crossing, who: 'marrow', spot: 'footing:0', hours: [6, 20.5], label: 'What are you all carrying?',
     goal: 'There are people on the west bridge with chairs on their heads. Marrow Tench is at the far end, directing.',
     scene: [
       (S) => ['marrow', { asking: 'Chairs. Your lot asked. Stood up on the plaza, at noon, some tall fellow with a ledger, and said, “We’re rather short of people.” So. We’re not short of people. We’re bringing them.', book: 'Chairs. If it’s the last ten days we’re not spending it looking at you through a window. We’re in the book now. We may as well be in the room.', apart: 'Chairs. Nobody asked us. I know. We’ve decided not to mind. Somebody’s got to go first, and it’s usually whoever’s got furthest to come.' }[S.low || 'apart'], 'The whole quarter?'],
@@ -193,7 +191,7 @@ export const LOW_NIGHT = (S, C) => (down(S) && C.trust('marrow') >= 2 && !C.c('m
 ], { night: 'held', sat: 'yes' }, { trust: { vesna: 2, marrow: 2, nettle: 2 }, all: 0.5 }]] : []);
 
 export const LOW_LETTERS = {
-  24: (S) => (down(S) ? ['Jory Tench', '“DEAR POST. THIS IS A LETTER. YOU CAN’T SEE THE LAMP FROM YOUR BED BECAUSE OF THE CHIMNEY SO I HAVE MOVED THE LAMP. LOOK UP. J.”'] : ['nobody', 'There’s no letter. There’s a small round light on the ceiling, going on, and off, and on.']),
+  14: (S, C) => (S.corra && !down(S) ? null : down(S) ? ['Jory Tench', '“DEAR POST. THIS IS A LETTER. YOU CAN’T SEE THE LAMP FROM YOUR BED BECAUSE OF THE CHIMNEY SO I HAVE MOVED THE LAMP. LOOK UP. J.”'] : ['nobody', 'There’s no letter. There’s a small round light on the ceiling, going on, and off, and on.']),
 };
 
 /** [day, who (on the plaza), condition, what happened, otherwise]: see NEWS in script.js. */
@@ -216,7 +214,8 @@ export const LOW_NEWS_DAYS = [
 export function lowEnding(S, C) {
   const out = [], G = C.G, here = (k) => C.c(k) && !C.c(k).stopped;
   if (!down(S)) {
-    if (G.day >= 24) out.push(S.signal ? 'The west bridge was still up. You had meant to go back. There was a window on the other side with a light in it, and on the last night it went on, and off, and on, and everybody on the plaza agreed how pretty it was.' : 'At the end of the west street the bridge stood up on end, as it always had. On the last night there was a light over there, going on and off. Somebody said it was probably the wind.');
+    if (S.raised === 'yes') out.push('The west bridge was up. You’d seen to that. On the last night there was a light over there, going on, and off, and on, and people on the plaza had stopped looking at it.');
+    else if (G.day >= 24) out.push(S.signal ? 'The west bridge was still up. You had meant to go back. There was a window on the other side with a light in it, and on the last night it went on, and off, and on, and everybody on the plaza agreed how pretty it was.' : 'At the end of the west street the bridge stood up on end, as it always had. On the last night there was a light over there, going on and off. Somebody said it was probably the wind.');
     return out;
   }
   const how = { asking: 'By then nobody could have told you which ones were from over the canal, except that they were the ones who said “I’m short” without going red.', book: 'Ulric read all the names that night, the whole book, and nobody noticed where the canal had been.', apart: 'They stood together, a little to one side, because nobody had quite got round to asking them to come in. Then Quill went and took Jory’s hand, and that was the edge gone.' }[S.low || 'apart'];

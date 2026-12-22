@@ -13,25 +13,25 @@
 
 export const PARTS = [
   {
-    id: 'steel', item: 'a coil of spring steel', arch: 'merchant', trust: 3,
+    id: 'steel', item: 'a coil of spring steel', arch: 'merchant', trust: 2,
     ask: 'Brann needs a coil of spring steel. For the old hand-winder.',
     give: 'My last coil. I was keeping it back for someone who needed it more than I need the money. Seems that’s everyone. Take it.',
     no: 'Spring steel is worth more than wind right now. Come back when I know you better.',
   },
   {
-    id: 'gaskets', item: 'a bundle of winder gaskets', arch: 'worker', trust: 3,
+    id: 'gaskets', item: 'a bundle of winder gaskets', arch: 'worker', trust: 2,
     ask: 'Brann says you have gaskets that fit the old winding gear.',
     give: 'The big ones? Nobody’s asked for those in forty years. Here. Tell Brann he still owes me a spanner.',
     no: 'Those gaskets are the last of their kind. I don’t hand them to strangers.',
   },
   {
-    id: 'drawings', item: 'the winder drawings', arch: 'scholar', trust: 4,
+    id: 'drawings', item: 'the winder drawings', arch: 'scholar', trust: 3,
     ask: 'Brann needs the drawings for the hand-winder. He says the archive has them.',
     give: 'The archive lost them years ago. I copied them first, of course. Every line. Mind the folds.',
     no: 'Drawings? I couldn’t say. Not to someone I hardly know.',
   },
   {
-    id: 'key', item: 'an old brass key', arch: 'outcast', trust: 4,
+    id: 'key', item: 'an old brass key', arch: 'outcast', trust: 3,
     ask: 'Brann needs a winding key. The old kind, made for the hand-winder.',
     give: 'This? It never fit my door. It was never a door key, was it. They took my house for it and never found it. Here. Use it well.',
     no: 'I don’t know what you mean. Go away.',

@@ -20,6 +20,9 @@ import { clock } from './wait.js';
 import { REMEMBER } from './loop/words.js';
 import { BEATS, CAMPAIGN_DAYS, CHAPTERS, COLD_OPEN, DAYS, EFFECTS, LETTERS, LOSABLE, NEEDLE, NEWS, STANCES, chapterOf, ending } from './script.js';
 
+import { isAct, leaves, play } from './sides/play.js';
+import { TURNED } from './sides/index.js';
+
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /** Above the ruled line, if the council chooses the List. */
@@ -43,7 +46,11 @@ export class Campaign {
     this.passed = null; // what to tell in the morning
     this.goalText = undefined;
     this.t = 0;
+    this.away = null;   // { b, day }: a scene put by while she is off doing something it asked for (sides/play.js)
+    this.auto = null;   // tools/bot.cjs: how such things come out, without doing them
   }
+  /** Which time round this is (loop/). */
+  get life() { return this.G.loop?.life || 1; }
 
   /* ------------------------------------------------------------ what scripts may ask */
 
@@ -56,7 +63,7 @@ export class Campaign {
   /** How many people trust the courier at least this much, and are still going. */
   friends(n) { return this.G.citizens.filter((c) => !c.stopped && c.trust >= n).length; }
   closest(n) { return KEYS.map((k) => [k, this.c(k)]).filter(([, c]) => c && !c.stopped).sort((a, b) => b[1].trust - a[1].trust).slice(0, n).map(([k]) => k); }
-  firstOf(...keys) { return keys.find((k) => !this.c(k).stopped) || 'brann'; }
+  firstOf(...keys) { return keys.find((k) => this.c(k) && !this.c(k).stopped) || 'tamsin'; }
   vigilWith() { const w = this.S.with; return CAST[w] && !this.c(w).stopped ? w : this.closest(1)[0]; }
   whereabouts(c) { return c.stopped ? this.G.courier.restingPlace(c).pos : c.state === 'inside' && c.home ? c.home.door.outside : c.pos; }
   parcelPos() {
@@ -86,7 +93,7 @@ export class Campaign {
     const n = this.S.pledged.length, hands = `${n || 'Nobody'} ${n === 1 ? 'has' : n ? 'have' : 'has'} said yes`, wait = next < 90 ? ` It only turns once: noon today with the hands you have, or day ${next + 10} with more.` : '';
     return next === G.day ? `Turn the hand-winder at noon, when the plaza has gathered. ${hands}.${wait}` : `The hand-winder is ready for the gathering on day ${next}. ${hands}. The more hands, the more days.`;
   }
-  effectsLeft() { const S = this.S; return Object.keys(EFFECTS[S.lost] || {}).filter((k) => !S.given.includes(k) && !this.c(k).stopped); }
+  effectsLeft(lost = this.S.lost) { return Object.keys(EFFECTS[lost] || {}).filter((k) => !this.S.given.includes(`${lost}:${k}`) && this.c(k) && !this.c(k).stopped); }
   lastHeld() { return Object.keys(this.S.last).filter((k) => this.S.last[k] === 'held'); }
   lastTo(k) { return this.c(CAST[k].last.to); }
   get turned() { return this.G.quest.stage >= 4; }
@@ -117,6 +124,7 @@ export class Campaign {
   newsFor(c) {
     const k = this.key(c), p = CAST[k]; if (!p) return null;
     const heard = (this.S.heard[k] ||= []);
+    const side = this.sideGreet(c); if (side) return side;
     const i = p.news.findIndex(([cond], n) => !heard.includes(n) && this.holds(cond));
     if (i < 0) return null;
     heard.push(i);
@@ -129,6 +137,8 @@ export class Campaign {
     const S = this.S, day = this.G.day;
     if (typeof b === 'string') b = BEATS.find((x) => x.id === b);
     if (S.done[b.id] || S.missed[b.id] || day < (S.early?.[b.id] ?? b.day) || day > lastDay(b)) return false; // (early: she knew; loop/uses.js)
+    if (this.away?.b === b) return false;
+    if (b.who) { const c = this.c(this.whoKey(b)); if (!c || c.stopped) return false; } // nobody there to talk to any more: it lapses, and the world goes on
     return (!b.after || b.after.every((id) => S.done[id] || S.missed[id])) && (!b.when || !!b.when(S, this));
   }
   whoKey(b) { return b.who && val(b.who, this.S, this); }
@@ -164,7 +174,7 @@ export class Campaign {
   _set(b, flags) {
     if (!flags) return;
     const S = this.S;
-    for (const [k, v] of Object.entries(flags)) { S[k] = v; S.at[k] = this.G.day; }
+    for (const [k, v] of Object.entries(flags)) { S[k] = v; S.at[k] = this.G.day; if (TURNED[k]?.[v]) this.G.loop?.turn?.(k, TURNED[k][v]); }
     S.log.push([b.id, flags]);
   }
   _effects(e) {
@@ -172,6 +182,7 @@ export class Campaign {
     const G = this.G;
     for (const [k, n] of Object.entries(e.trust || {})) { const c = this.c(k); if (!c || c.stopped) continue; if (n > 0) G.bond(c, n * 2, 'scene'); else G.sour(c, -n); }
     if (e.all) for (const c of G.citizens) if (!c.stopped && c.trust) G.bond(c, e.all, 'scene');
+    this.sideEffects(e);
     if (e.energy) G.player.energy = Math.max(0.05, G.player.energy + e.energy);
     if (e.hours) G.hour = Math.min(23, G.hour + e.hours);
   }
@@ -182,12 +193,14 @@ export class Campaign {
     this.S.done[b.id] = this.G.day; this.G.loop?.finished(b.id);
     const d = val(b.done, this.S, this);
     if (d && !quiet) this.G.toast(d);
+    if (b.gain) this.sideEffects({ stand: b.gain });
     this.t = 0;
   }
   _miss(b, quiet) {
     const S = this.S;
     S.missed[b.id] = this.G.day;
     if (b.miss) { const f = {}; for (const [k, v] of Object.entries(b.miss)) if (S[k] === undefined) f[k] = v; this._set(b, f); }
+    if (b.missDo) this.sideDo(b.missDo);
     if (b.missToast && !quiet) (this.passed ||= { lines: [] }).lines.unshift(b.missToast);
   }
 
@@ -203,7 +216,9 @@ export class Campaign {
       if (d >= 31 && !S.policy) S.policy = 'list';
       // Kesh, at a time of their own choosing
       if ((S.kesh === 'rest' && d > S.at.kesh) || (S.kesh === 'talk' && d >= 92)) this.stop('kesh', d);
-      if (d === 72) this._loss(d);
+      if (d === 60 && !S.side) this.markSomeone();
+      if (d === 70) this._loss();
+      for (const [k, w] of Object.entries(S.danger)) if (d > w.until) { const n = this.name(k); if (S.watched?.[k]) this.safe(k); else if (this.lose(k)) (this.passed ||= { lines: [] }).lines.push(`<b>${n} stopped.</b> You’d been told.`); }
     }
     S.upto = day;
     this.goalText = undefined;
@@ -229,14 +244,19 @@ export class Campaign {
   lose(key, why = '') { if (!this.stop(key, this.G.day)) return false; const S = this.S; S.losses.push({ key, why, day: this.G.day, warned: S.danger[key]?.day ?? null }); delete S.danger[key]; return true; }
 
   /** The seventieth morning: whoever the city was least careful of. */
-  _loss(day) {
+  _loss() {
     const S = this.S, open = this.G.projects.menderOpen;
     if (S.lost !== undefined) return;
     S.menderShut = !open;
-    const safe = open && (S.policy === 'need' || S.line === 'given' || (S.policy === 'shares' && S.line === 'told'));
-    const pool = safe ? [] : LOSABLE.filter((k) => !this.c(k).stopped && !S.watched?.[k] && !(S.policy === 'list' && LISTED.includes(k)));
-    S.lost = pool.sort((a, b) => this.trust(a) - this.trust(b))[0] || null;
-    if (S.lost) this.stop(S.lost, day);
+    const k = Object.keys(S.danger).find((q) => S.danger[q].until < 70 && !S.watched?.[q] && this.c(q) && !this.c(q).stopped); // nobody goes who wasn’t warned of
+    S.lost = k || null;
+    if (k) this.lose(k);
+  }
+  /** Who that would be, some days before it: the one the courier knows least among those nobody is looking after. */
+  leastSafe() {
+    const S = this.S, open = this.G.projects.menderOpen;
+    if (open && (S.policy === 'need' || S.line === 'given' || (S.policy === 'shares' && S.line === 'told'))) return null;
+    return LOSABLE.filter((k) => this.c(k) && !this.c(k).stopped && !S.watched?.[k] && !(S.policy === 'list' && LISTED.includes(k))).sort((a, b) => this.trust(a) - this.trust(b))[0] || null;
   }
 
   _rewind(day) {
@@ -250,7 +270,9 @@ export class Campaign {
     const E = this.G.events;
     for (const e of E.stopped) if (e.day >= day) this.G.citizens.find((c) => c.dna.id === e.id).stopped = false;
     E.stopped = E.stopped.filter((e) => e.day < day);
-    if (S.lost && !this.c(S.lost).stopped) delete N.lost; else if (S.lost !== undefined && day > 72) { N.lost = S.lost; N.given = S.given; }
+    if (S.lost && !this.c(S.lost).stopped) delete N.lost; else if (S.lost !== undefined && day > 70) { N.lost = S.lost; N.given = S.given; }
+    for (const k of ['side', 'double', 'policy', 'lost']) if (N[k] === undefined) N[k] = k === 'side' ? null : undefined;
+    this.away = null; if (day > 6) { N.standing = S.standing; N.promised = S.promised; N.losses = S.losses.filter((l) => l.day < day); N.said = S.said; N.uncanny = S.uncanny; } if (N.lost === undefined) delete N.lost; if (N.policy === undefined) delete N.policy;
     this.S = N;
   }
 
@@ -263,11 +285,12 @@ export class Campaign {
     if (S.gather === day && hour < S.gatherTo && k !== 'kesh') return 'ritual';
     for (const b of this._staged()) {
       if (b.hours && (hour < b.hours[0] || hour >= b.hours[1])) continue;
-      if (this.whoKey(b) === k) return `spot:${b.spot}`;
+      if (this.whoKey(b) === k) return `spot:${val(b.spot, S, this)}`;
       const at = b.stage?.[k] || (b.cast && b.cast[k]);
       if (at) return `spot:${at}`;
       if (b.crowd && !c.stopped) return `spot:${b.crowd}:${6 + KEYS.indexOf(k)}`;
     }
+    const stand = !this.G.events.isRitualDay(day) || hour > 13 ? this.sideStand(k, hour) : null; if (stand) return `spot:${stand}`;
     return null;
   }
   /** Open beats that put people somewhere. Asked for every citizen every frame, so looked up once a frame. */
@@ -311,7 +334,7 @@ export class Campaign {
     if (!k) return out;
     for (const b of this.current()) if (b.who && b.scene && this.whoKey(b) === k && (!b.hours || (G.hour >= b.hours[0] - 0.5 && G.hour < b.hours[1] + 0.5))) out.push([val(b.label, S, this), () => this.play(b, c)]);
     // what someone who has stopped left behind
-    if (S.lost && (S.done.box || S.missed.box) && this.effectsLeft().includes(k)) { const [thing, line] = EFFECTS[S.lost][k]; out.push([`${this.first(S.lost)} left you ${thing}`, () => { S.given.push(k); G.bond(c, 3, 'scene'); ui.say(c, line); ui.refresh(); }]); }
+    for (const L of new Set([S.lost, ...S.losses.map((l) => l.key)])) if (L && (L !== S.lost || S.done.box || S.missed.box) && this.effectsLeft(L).includes(k)) { const [thing, line] = EFFECTS[L][k]; out.push([`${this.first(L)} left you ${thing}`, () => { S.given.push(`${L}:${k}`); G.bond(c, 3, 'scene'); ui.say(c, line); ui.refresh(); }]); }
     // the last post
     for (const f of this.lastHeld()) if (CAST[f].last.to === k) out.push([`Last post, from ${this.first(f)}`, () => { S.last[f] = 'sent'; G.bond(c, 1.5, 'letter'); G.sound.click(); ui.say(c, CAST[f].last.reply); ui.refresh(); }]);
     if (G.day >= 88 && !S.last[k] && c.trust >= 2) out.push(['Last post. Anything to send?', () => {
@@ -325,6 +348,7 @@ export class Campaign {
       if (yes) { S.pledged.push(k); G.toast(S.pledged.length === 1 ? 'One person has said yes.' : `${S.pledged.length} people have said yes.`); } else (S.asked ||= {})[k] = G.day;
       ui.say(c, CAST[k].pledge[yes ? 0 : 1]); ui.refresh();
     }]);
+    out.push(...this.sideOptions(c, ui));
     return out;
   }
 
@@ -353,7 +377,8 @@ export class Campaign {
       if (!n) continue;
       if (Array.isArray(n) && Array.isArray(n[0])) { R.queue.unshift(...n); continue; }
       if (Array.isArray(n) && typeof n[0] === 'object') { R.queue.unshift(...n); continue; }
-      if (n.set || n.do || (n.trust && !n.choose)) { if (this._act(R.b, n)) return; continue; }
+      if (isAct(n)) { if (this._act(R.b, n)) return; continue; }
+      if (Array.isArray(n) && !n[0]) n = [R.b.who ? this.whoKey(R.b) : '-', ...n.slice(1)];
       if (Array.isArray(n) && n[0] !== '-' && (!this.c(n[0]) || this.c(n[0]).stopped)) continue;
       if (R.skip && !n.choose) { R.lastNode = n; continue; } // she remembers this
       break;
@@ -374,7 +399,7 @@ export class Campaign {
     R.lastNode = n;
     // a question straight after a line is asked on the same page
     if (nx?.choose) { R.queue.shift(); R.queue.unshift(nx); this._step(); return; }
-    const last = !R.queue.some((q) => !(q && (q.set || q.do)));
+    const last = !R.queue.some((q) => !(isAct(q) && !leaves(q)));
     if (last && R.c && n[0] === this.key(R.c)) { this._show(R, n, []); this._flush(R); return this._endScene(true); }
     this._show(R, n, [...(R.known && !R.held && !last ? [[REMEMBER, () => { R.skip = true; this._step(); }]] : []), [n[2] || (last ? 'Leave' : 'Go on'), () => this._step()]]);
   }
@@ -387,7 +412,8 @@ export class Campaign {
   _act(b, n) {
     const G = this.G;
     if (n.set) this._set(b, n.set);
-    if (n.trust || n.all) this._effects(n);
+    if (n.trust || n.all || (n.energy && !leaves(n))) this._effects(n);
+    if (this.sideAct(b, n)) return true;
     if (n.do === 'startMender' && G.projects.mender.stage === 0) { G.projects.mender.stage = 1; }
     if (n.do === 'startWinder' && G.quest.stage === 0) { G.quest.stage = 1; }
     if (n.do === 'give' && G.dialog?.c) { G.dialog.giving = { t: 0 }; G.player.body.play('exchange', { fade: 0.25 }); G.rumble(0.15, 0.35, 160); }
@@ -399,17 +425,29 @@ export class Campaign {
     if (n.do === 'midnight') { this._endScene(); G.closeDialog(); G.fadeOut(() => { G.hour = 23.97; G.player.state = 'free'; }); return true; }
     return false;
   }
-  _flush(R) { for (const q of R.queue.splice(0)) { const n = typeof q === 'function' ? null : q; if (n && (n.set || n.do)) this._act(R.b, n); } }
+  _flush(R) { for (const q of R.queue.splice(0)) { const n = typeof q === 'function' ? null : q; if (isAct(n) && !leaves(n)) this._act(R.b, n); } }
   _endScene(stay) {
     const R = this.run; if (!R) return;
     this.run = null;
     this.finish(R.b);
     this.G.save();
+    if (R.after) this.G.later(50, R.after);
     if (stay) { this.G.dialog.text = R.lastNode[1]; this.G.refreshChat(); }
     else if (this.G.dialog === R.d) this.G.closeDialog();
   }
   /** The panel was closed: a scene past its choice counts as finished, one before it can be begun again. */
-  closed() { const R = this.run; if (!R) return; this.run = null; if (R.held) { this._flush(R); this.finish(R.b); this.G.save(); } }
+  closed() {
+    const R = this.run; if (!R) return; this.run = null;
+    // a choice still to be made, or something she has set out to do: closing the page doesn’t get her out of it
+    const kept = R.held && this._owing(R); if (kept) { this.away = { b: R.b, day: this.G.day }; this._return({ b: R.b, c: R.c, after: R.after, queue: kept }, []); return; }
+    if (R.held) { this._flush(R); this.finish(R.b); this.G.save(); if (R.after) this.G.later(50, R.after); }
+  }
+  _owing(R) {
+    const q = []; for (const n of R.queue) { let e = typeof n === 'function' ? this._expand(n) : n; if (!e) continue; if (Array.isArray(e) && typeof e[0] === 'object' && e[0]) q.push(...e); else q.push(e); }
+    R.queue = q; const i = q.findIndex((n) => typeof n === 'function' || n?.choose || leaves(n)); if (i < 0) return null;
+    for (const n of q.slice(0, i)) if (isAct(n)) this._act(R.b, n);
+    return [...(q[i].choose ? [q[i - 1] && Array.isArray(q[i - 1]) ? q[i - 1] : ['-', 'They’re still waiting for you to say.']] : []), ...q.slice(i)];
+  }
 
   /** 07:18 on the first day. */
   _needle() {
@@ -440,6 +478,7 @@ export class Campaign {
     if (S.policy === 'need') r *= 0.85;
     if (S.line === 'told' || S.line === 'given') r += 0.05;
     if (S.night === 'broken') r *= 0.7;
+    if (S.standing.watch <= -3) r *= 0.6; else if (S.side === 'watch') r *= 1.25; // the Watch keeps the stools, whoever has the say of them
     return r;
   }
   /** How many run down today, and who is likeliest. */
@@ -463,6 +502,7 @@ export class Campaign {
     if (L) lines.push(`<p><small>${L[0].startsWith('no') || L[0] === 'the crates' ? 'On the doorstep' : `Under the door, from ${L[0]}`}</small><br>${L[1]}</p>`);
     const post = G.courier.table().filter((j) => j.due <= day);
     if (post.length && early) lines.push(`<p>On the table still: ${post.map((j) => `${j.item}${j.anon ? '' : ` for ${this.first(G.courier.byId(j.to))}`}`).join(', ')}.</p>`);
+    for (const d of this.dangers()) lines.push(`<p>${d}</p>`);
     if (left.length) lines.push(`<p><b>It won’t keep:</b> ${left.map((b) => this.goalOf(b)).join(' ')}</p>`);
     // what would lapse if the days went by, said plainly before the choice
     const lapse = later.filter((b) => lastDay(b) < next);
@@ -617,7 +657,8 @@ export class Campaign {
   journal() {
     const S = this.S;
     const now = this.goalText; // the page already leads with this one
-    return this.current().filter((b) => b.goal && this.goalOf(b) !== now && (b.main || b.eve)).map((b) => `${this.goalOf(b)}${b.eve ? ' <small>(this evening, if you like)</small>' : ''}`);
+    const about = [this.sideNote(), ...this.dangers()].filter(Boolean);
+    return about.concat(this.current().filter((b) => b.goal && this.goalOf(b) !== now && (b.main || b.eve)).map((b) => `${this.goalOf(b)}${b.eve ? ' <small>(if you like)</small>' : ''}`));
   }
   carried() {
     const out = [], S = this.S;
@@ -631,7 +672,8 @@ export class Campaign {
   ending() { return ending(this.S, this); }
 
   save() { return this.S; }
-  load(s) { this.S = { ...fresh(), ...(s ? JSON.parse(JSON.stringify(s)) : {}) }; if (!s) this.S.dawned = this.G.day; this.run = null; this.passed = null; this.goalText = undefined; }
-  reset() { this.S = fresh(); this.run = null; this.passed = null; this.goalText = undefined; }
+  load(s) { this.away = null; this.S = { ...fresh(), ...(s ? JSON.parse(JSON.stringify(s)) : {}) }; if (!s) this.S.dawned = this.G.day; this.run = null; this.passed = null; this.goalText = undefined; }
+  reset() { this.away = null; this.S = fresh(); this.run = null; this.passed = null; this.goalText = undefined; }
 }
+Object.assign(Campaign.prototype, play);
 export { BEATS, CHAPTERS };
