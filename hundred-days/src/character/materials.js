@@ -11,6 +11,14 @@ export const METAL_COLORS = {
   brass: '#c9a45c', gold: '#e2bd5f', copper: '#c27a4e', steel: '#a7adb3', iron: '#6d6a66', gunmetal: '#4f5459',
 };
 
+/** White clay and linen kept a step under white, so that a face in full sun still has cheeks. */
+const CLAY = (k) => `\n{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb *= 1.0 - ${k} * smoothstep(0.38, 0.85, l); }\n`;
+function clay(m) {
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + CLAY('0.24')); };
+  m.customProgramCacheKey = () => 'clay';
+  return m;
+}
+
 export const quality = { level: 'high' };
 const cache = new Map();
 
@@ -117,7 +125,7 @@ function perVertex(m, hi) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
 attribute vec4 matp; attribute vec4 pat; varying vec4 vMatp; varying vec4 vPat; varying vec2 vCuv;`)
       .replace('#include <color_vertex>', '#include <color_vertex>\n vMatp = matp; vPat = pat; vCuv = uv;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+    sh.fragmentShader = '#define LHD_CLOTH\n' + sh.fragmentShader.replace('#include <common>', `#include <common>
 uniform sampler2D uCloth; varying vec4 vMatp; varying vec4 vPat; varying vec2 vCuv; vec3 gSlope;
 float bandAA(float x, float w) { float f = fwidth(x); float d = abs(fract(x) - 0.5) - w * 0.5; return mix(1.0 - smoothstep(-f, f, d), w, clamp(f * 1.6 - 0.4, 0.0, 1.0)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -136,7 +144,7 @@ float bandAA(float x, float w) { float f = fwidth(x); float d = abs(fract(x) - 0
   else if (p == 7) { vec2 g = q / 0.024; g.x += 0.5 * mod(floor(g.y), 2.0); vec2 c = fract(g) - 0.5; float f = max(fwidth(q.x), fwidth(q.y)) / 0.024; k = mix(1.0 - smoothstep(0.16 - f, 0.16 + f, length(c)), 0.08, clamp(f * 2.0 - 0.5, 0.0, 1.0)); }
   else if (p == 8) k = bandAA(q.y / 0.034, 0.5);
   diffuseColor.rgb = mix(diffuseColor.rgb, vPat.rgb, k);
-}`)
+}` + CLAY('0.16'))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vMatp.x - 0.06 * gSlope.z * (gSlope.x + gSlope.y), 0.05, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMatp.y;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -164,7 +172,7 @@ export function getMaterials(gloss = 0.7) {
   const hi = quality.level === 'high';
   const Phys = hi ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
   const m = {
-    porcelain: new Phys({ vertexColors: true, roughness: 0.62 - 0.42 * g, metalness: 0, ...(hi ? { clearcoat: 0.25 + 0.7 * g, clearcoatRoughness: 0.32 - 0.2 * g } : {}) }),
+    porcelain: clay(new Phys({ vertexColors: true, roughness: 0.62 - 0.42 * g, metalness: 0, ...(hi ? { clearcoat: 0.25 + 0.7 * g, clearcoatRoughness: 0.32 - 0.2 * g } : {}) })),
     metal: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.92, roughness: 0.34 }),
     frame: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.55 }),
     fabric: new Phys({ vertexColors: true, roughness: 0.86, metalness: 0, normalMap: weaveNormal(), normalScale: new THREE.Vector2(0.55, 0.55), side: THREE.DoubleSide, ...(hi ? { sheen: 0.22, sheenRoughness: 0.7, sheenColor: new THREE.Color('#8a8070') } : {}) }),
@@ -182,7 +190,7 @@ export function farMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 matp; varying vec2 vMatp;').replace('#include <color_vertex>', '#include <color_vertex>\n vMatp = matp.xy;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vMatp;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMatp.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMatp.y;');
+    sh.fragmentShader = '#define LHD_CLOTH\n' + sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vMatp;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMatp.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMatp.y;').replace('#include <color_fragment>', '#include <color_fragment>' + CLAY('0.2'));
   };
   m.customProgramCacheKey = () => 'far-crowd';
   return m;
@@ -250,6 +258,7 @@ export function faceMaterial(map, { color, gloss, crackle }) {
       .replace('#include <map_fragment>', `#include <map_fragment>
         { vec2 k = texture2D(uCrackleMap, vMapUv * 3.6).rg;
           diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.42, 0.31, 0.24), vec3(1.0), k.r) * mix(vec3(0.9, 0.84, 0.76), vec3(1.0), k.g), uCrackle); }`)
+      .replace('#include <color_fragment>', '#include <color_fragment>' + CLAY('0.24'))
       .replace('#include <lights_physical_fragment>', `
         { float g = 1.0 - saturate(dot(normal, normalize(vViewPosition))); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 0.8, 0.7), g * g * 0.75); }
         #include <lights_physical_fragment>`);

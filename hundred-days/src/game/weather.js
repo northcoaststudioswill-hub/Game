@@ -34,7 +34,7 @@ const SPLASH = /* glsl */`attribute vec4 seed; uniform float uTime, uLevel, uPx;
     vec2 q = fract(sin((seed.xy + k * 0.017) * vec2(127.1, 311.7)) * 43758.5453) * box; q = mod(q - cameraPosition.xz, box) - box * 0.5 + cameraPosition.xz;
     vec3 p = vec3(q.x, 0.02 + life * (1.0 - life) * 0.22, q.y); vRay = p - cameraPosition;
     vA = (1.0 - life) * step(seed.z, uLevel) * smoothstep(9.0, 5.0, length(vRay));
-    vec4 v = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = clamp(uPx * 0.026 * (0.4 + life) / -v.z, 1.0, 9.0);
+    vec4 v = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = clamp(uPx * 0.026 * (0.4 + life) / -v.z, 1.0, uPx * 0.012);
   }`;
 const FLAKE = /* glsl */`attribute vec4 seed; uniform float uTime, uLevel, uPx; varying float vA; varying vec3 vRay;
   void main() {
@@ -42,7 +42,7 @@ const FLAKE = /* glsl */`attribute vec4 seed; uniform float uTime, uLevel, uPx; 
     vec3 p = seed.xyz * box + vec3(t * 0.55 + sin(t * 0.8 + seed.w * 50.0) * 0.5, -t * (0.75 + 0.5 * seed.w), t * 0.2 + cos(t * 0.7 + seed.x * 50.0) * 0.5), c = cameraPosition + vec3(0.0, 1.5, 0.0);
     p = mod(p - c, box) - box * 0.5 + c; vRay = p - cameraPosition; float l = length(vRay);
     vA = step(fract(seed.w * 3.7), uLevel) * smoothstep(0.4, 1.2, l) * smoothstep(10.0, 7.0, l) * step(0.0, p.y);
-    vec4 v = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = clamp(uPx * (0.018 + 0.02 * seed.x) / -v.z, 1.0, 12.0);
+    vec4 v = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * v; gl_PointSize = clamp(uPx * (0.018 + 0.02 * seed.x) / -v.z, 1.0, uPx * 0.016);
   }`;
 const FALL = (round, k) => /* glsl */`uniform vec3 uSunCol, uAmbient; varying float vA; varying vec3 vRay; ${HAZE}
   void main() { if (vA < 0.01) discard; float a = vA; ${round ? 'vec2 q = gl_PointCoord * 2.0 - 1.0; a *= max(0.0, 1.0 - dot(q, q));' : ''}
@@ -82,6 +82,9 @@ export class Weather {
     this.lgroup = new THREE.Group(); game.scene.add(this.lgroup);
     this.released = 0;
   }
+
+  /** Something of every kind this file can put in the scene, for compiling ahead of time. Returns the way to undo it. */
+  sample() { this.release(new THREE.Vector3(0, -50, 0)); const s = this.lanterns.pop().s; return () => { s.visible = false; }; }
 
   /** The hours it rains or snows on a day, or null. */
   _spell(day) {
@@ -150,6 +153,7 @@ export class Weather {
   get look() { return { wet: this.wet, puddles: this.puddles, snow: this.snow, overcast: Math.max(this.level * (this.snowing ? 0.75 : 1), this.flurry * 0.9, this.snowing ? 0.25 : 0) }; }
 
   /** Take the lanterns out of the sky (a jump, a new game). */
+  // (the hidden sample stays, or its shader would be thrown away)
   clear() { for (const L of this.lanterns) { this.lgroup.remove(L.s); L.s.material.dispose(); } this.lanterns = []; }
 
   /** Held out ahead and above the head, so the glow doesn't cover the face. */

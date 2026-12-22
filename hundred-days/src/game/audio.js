@@ -79,7 +79,7 @@ export class Sound {
 
   update(dt, o) {
     if (this.muted) return;
-    const G = this.game = o.game || this.game; if (!this.offline) this.bank.work(o.paused ? 5 : clamp(dt * 120, 2, 11));
+    const G = this.game = o.game || this.game; if (!this.offline) this.bank.work(o.paused ? 5 : dt > 1 / 45 ? 1 : 2); // a machine that is already late gets less to do, not more
     if (!this._live || !G) return;
     const st = sense(G, this.scape.live), now = this.ctx.currentTime, was = this.state; this.state = st; this.room = st.room;
     // a menu left open: after half a minute of silence the whole desk goes to sleep

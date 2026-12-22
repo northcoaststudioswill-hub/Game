@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { L } from './surfaces.js';
 
-export const SHADOW_LAYER = 1; // drawn into the shadow map only
+export const SHADOW_LAYER = 1, BODY_SHADOW = 2; // drawn into the shadow map only: the city, and people
 
 const f = (l, c, r = 0.85, m = 0) => ({ l, c, r, m });
 /** Finishes. */
@@ -293,6 +293,8 @@ export class Kit {
   /** Geometry of a bin's steady ('idx'), fading ('idf') or shadow ('sh') triangles; `share` reuses its vertices. */
   geometry(b, list = 'idx', share = null) {
     const g = new THREE.BufferGeometry(), A = (a, s, norm) => new THREE.BufferAttribute(a, s, norm), count = { idx: b.ni, idf: b.nf, sh: b.ns }[list], ix = b[list].slice(0, count);
+    // last made, first drawn: trimmings and furniture before the walls they stand against, so less of the wall is shaded twice
+    if (list === 'idx') for (let i = 0, j = count - 3; i < j; i += 3, j -= 3) for (let k = 0; k < 3; k++) { const t = ix[i + k]; ix[i + k] = ix[j + k]; ix[j + k] = t; }
     if (share) for (const a of list === 'sh' ? ['position', 'aFx', 'aMat'] : Object.keys(share.attributes)) g.setAttribute(a, share.attributes[a]);
     else {
       g.setAttribute('position', A(b.pos.slice(0, b.n * 3), 3)); g.setAttribute('normal', A(b.nrm.slice(0, b.n * 4), 4, true)); g.setAttribute('uv', A(b.uv.slice(0, b.n * 2), 2));
@@ -301,7 +303,7 @@ export class Kit {
     g.setIndex(A(ix, 1));
     // bounds of the triangles actually listed, so shadows and fading parts cull on their own
     const box = new THREE.Box3(), v = new THREE.Vector3(); for (let i = 0; i < count; i++) box.expandByPoint(v.fromArray(b.pos, ix[i] * 3));
-    g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 0.3;
+    g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 0.3; g.boundingBox = box;
     return g;
   }
   /** Make the meshes. mats: { plain, plainFade, depth }. Returns the meshes whose parts can fade. */

@@ -211,7 +211,27 @@ C.opaque_fragment += `
   gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(12.0)); // keeps a single hot sample from defeating the multisampling
 #endif
 `;
+// the glare of a lamp on wet stone rolls off instead of burning out
+C.lights_fragment_end += `
+#if defined( USE_FOG ) && defined( STANDARD ) && ! defined( USE_SKINNING )
+  if (uSurface.x > 0.002) { vec3 s = reflectedLight.directSpecular; reflectedLight.directSpecular = s / (1.0 + max(s.r, max(s.g, s.b)) * 2.2 * uSurface.x); }
+#endif
+`;
 C.lights_physical_fragment = SURFACE + C.lights_physical_fragment;
+// Lights that throw nothing here cost nothing here: lamps by day or out of reach, the Heartwell's shadow by day, and
+// the sun on faces turned away from it (three.js itself shades and filters shadows for all of them, everywhere).
+C.lights_fragment_begin = C.lights_fragment_begin
+  .replace('( directLight.visible && receiveShadow ) ? getPointShadow(', '( directLight.visible && receiveShadow && pointLightShadow.shadowIntensity > 0.001 ) ? getPointShadow(')
+  .replace('getSunLightInfo( sunLight, directLight );', 'getSunLightInfo( sunLight, directLight );\n\t\tdirectLight.visible = dot( geometryNormal, directLight.direction ) > 0.0 && sunLight.color.r > 0.0004;')
+  .replaceAll('RE_Direct( directLight,', 'if ( directLight.visible ) RE_Direct( directLight,');
 C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
   `${TONE}\nvec3 CustomToneMapping( vec3 color ) { return lhdTone( color * toneMappingExposure ); }`);
+// cloth seen from its inner side (collars, cuffs) is moved off its own shadow toward the viewer, not further into it
+C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('vSunShadowWorldNormal * sunLightShadow.shadowNormalBias', `vSunShadowWorldNormal * sunLightShadow.shadowNormalBias
+#if defined( LHD_CLOTH )
+ * ( gl_FrontFacing ? 1.0 : - 1.0 )
+#endif
+`);
+// one filtered read instead of five where the map asks for no softening (Low)
+C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('if ( frustumTest ) {', 'if ( frustumTest && shadowRadius < 1.0 ) shadow = texture( shadowMap, shadowCoord.xyz );\n\t\t\telse if ( frustumTest ) {');
 for (const s of Object.values(THREE.ShaderLib)) Object.assign(s.uniforms, SHARED);

@@ -96,9 +96,22 @@ export class SkirtSim {
             const d = cp.distanceTo(c1);
             if (d < rr) {
               if (d > 1e-6) away.subVectors(cp, c1).divideScalar(d); else away.copy(st.radialOut);
+              // cloth that has slipped to the inner side of a leg comes back round the outside of it
+              const side = away.dot(st.radialOut); if (side < 0) away.addScaledVector(st.radialOut, -2 * side);
               p.addScaledVector(away, rr - d);
             }
           }
+        }
+      }
+      // kneeling: a shin along the ground lifts the cloth behind it, which lies over the calf instead of hanging through the boot
+      for (const L of legs) {
+        if (!/^shin/.test(L.name)) continue;
+        dir.subVectors(L.wb, L.wa).normalize(); if (Math.abs(dir.y) > 0.62) continue;
+        const flat = 1 - Math.max(0, (Math.abs(dir.y) - 0.4) / 0.22);
+        for (let i = 0; i < N; i++) {
+          const st = this.cols[i], along = dir.dot(st.radialOut), w = Math.min(1, Math.max(0, (along - 0.45) / 0.25)) * flat; if (w <= 0) continue;
+          surf.copy(L.wb).addScaledVector(st.radialOut, -Math.max(0, S.cols[i].r2 - S.cols[i].rb)); surf.y += L.r + L.cloth - 0.01; // where the bone goes so that the cloth, which stands out from it, touches the calf
+          seg.subVectors(surf, st.p1).setLength(S.cols[i].Lb); seg.add(st.p1); if (seg.y > st.p2.y) st.p2.lerp(seg, w);
         }
       }
       // neighbours keep the hem from tearing apart or bunching

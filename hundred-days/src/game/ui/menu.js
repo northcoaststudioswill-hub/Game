@@ -84,10 +84,10 @@ export class Menu {
     if (I.pressed.has('cancel')) { I.pressed.delete('cancel'); if (!this.close() && !this.title) { S('back'); leave(); } }
   }
 
-  /** The title's camera: a slow walk around the Heartwell, never quite the same twice. */
+  /** The title's camera: a slow sway where two lamps frame the Heartwell and nothing stands in front of it. */
   camera(dt, camera, world, snap) {
     this.t += calm() ? 0 : dt; const t = this.t, tall = innerHeight > innerWidth;
-    const a = 0.62 + Math.sin(t * 0.021) * 0.5, r = 11.6 + Math.sin(t * 0.033 + 1) * 1.1, y = 1.55 + (Math.sin(t * 0.027) * 0.5 + 0.5) * 1.1;
+    const a = -0.39 + Math.sin(t * 0.021) * 0.11, r = 11.6 + Math.sin(t * 0.033 + 1) * 1.1, y = 1.55 + (Math.sin(t * 0.027) * 0.5 + 0.5) * 1.1;
     const p = camera.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
     camera.lookAt(0, tall ? 1.6 : 2.7, 0); if (!tall) camera.rotateY(0.3);
     const f = camera.userData.fov || 50; if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); }

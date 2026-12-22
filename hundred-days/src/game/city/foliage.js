@@ -150,13 +150,13 @@ varying vec3 vCol; varying vec2 vLeafUv; varying float vFade; uniform sampler2D 
         // the shading normal belongs to the whole crown, whichever side of a card is seen
         .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
     };
-    const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+    const dm = new THREE.MeshDepthMaterial({ colorWrite: false, side: THREE.DoubleSide });
     dm.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, shared, { uLeaf: { value: map } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${VP}`).replace('#include <begin_vertex>', `#include <begin_vertex>${VE}`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLeafUv; uniform sampler2D uLeaf;').replace('#include <map_fragment>', 'if (texture2D(uLeaf, vLeafUv).a < 0.4) discard;');
     };
-    const mesh = new THREE.Mesh(g, m); mesh.name = 'leaves'; mesh.castShadow = mesh.receiveShadow = true; mesh.customDepthMaterial = dm; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;
+    const mesh = new THREE.Mesh(g, m); mesh.name = 'leaves'; mesh.renderOrder = 1; mesh.castShadow = mesh.receiveShadow = true; mesh.customDepthMaterial = dm; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;
     parent.add(mesh); this.mesh = mesh;
     for (const a of ['pos', 'nrm', 'uv', 'col', 'leaf', 'idx']) this[a] = [];
     return mesh;

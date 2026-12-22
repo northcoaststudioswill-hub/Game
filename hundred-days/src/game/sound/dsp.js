@@ -49,8 +49,9 @@ export function* fft(re, im, inverse) {
   yield;
   const s = inverse ? 1 : -1, q = SN >> 2;
   for (let L = 2; L <= N; L <<= 1) {
-    const h = L >> 1, st = SN / L;
+    const h = L >> 1, st = SN / L; let n = 0;
     for (let i = 0; i < N; i += L) for (let k = 0; k < h; k++) {
+      if ((++n & 16383) === 0) yield; // a whole pass over a long note is too much for one frame
       const a = k * st, wr = SIN[(a + q) & (SN - 1)], wi = s * SIN[a], p = i + k, o = p + h, xr = re[o] * wr - im[o] * wi, xi = re[o] * wi + im[o] * wr;
       re[o] = re[p] - xr; im[o] = im[p] - xi; re[p] += xr; im[p] += xi;
     }
@@ -72,7 +73,7 @@ export function* band(sr, N, f0, parts, noise, seed = 1) {
     for (let k = k0; k <= k1; k++) { const a = (amp / Math.sqrt(sig)) * Math.exp(-0.5 * ((k - c) / sig) ** 2), p = r.next() * TAU; re[k] += a * Math.cos(p); im[k] += a * Math.sin(p); }
   }
   yield;
-  if (noise) for (let k = 1; k < N / 2; k++) { const a = noise(k * bin) * Math.sqrt(bin); if (a > 1e-7) { const p = r.next() * TAU; re[k] += a * Math.cos(p); im[k] += a * Math.sin(p); } }
+  if (noise) for (let k = 1; k < N / 2; k++) { if ((k & 8191) === 0) yield; const a = noise(k * bin) * Math.sqrt(bin); if (a > 1e-7) { const p = r.next() * TAU; re[k] += a * Math.cos(p); im[k] += a * Math.sin(p); } }
   yield;
   yield* fft(re, im, true);
   let e = 0; for (let i = 0; i < N; i++) e += re[i] * re[i];

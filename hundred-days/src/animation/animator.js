@@ -52,6 +52,10 @@ function prepare(clip) {
   return clip._prep;
 }
 
+/** Short-lived [x, y, z] triples, handed out in rotation: a pose uses under two hundred and is done with them at once. */
+const RING = Array.from({ length: 1024 }, () => [0, 0, 0]); let turn = 0;
+const triple = (x, y, z) => { const t = RING[turn = (turn + 1) & 1023]; t[0] = x; t[1] = y; t[2] = z; return t; };
+const seg = { k: 0, u: 0 };
 function findSeg(times, t, loop, dur) {
   const n = times.length;
   if (loop) t = ((t % dur) + dur) % dur;
@@ -59,16 +63,14 @@ function findSeg(times, t, loop, dur) {
   let k = 0;
   while (k < n - 2 && times[k + 1] <= t) k++;
   const span = Math.max(1e-6, times[k + 1] - times[k]);
-  return { k, u: Math.min(1, Math.max(0, (t - times[k]) / span)) };
+  seg.k = k; seg.u = Math.min(1, Math.max(0, (t - times[k]) / span)); return seg;
 }
 
 function sampleChannel(arr, k, u, loop) {
   const n = arr.length;
-  const idx = (i) => (loop ? ((i % (n - 1)) + (n - 1)) % (n - 1) : Math.min(n - 1, Math.max(0, i)));
-  const p0 = arr[idx(k - 1)], p1 = arr[k], p2 = arr[Math.min(n - 1, k + 1)], p3 = arr[loop ? idx(k + 2) : Math.min(n - 1, k + 2)];
-  const out = [0, 0, 0];
-  for (let c = 0; c < 3; c++) out[c] = catmull(p0[c], p1[c], p2[c], p3[c], u);
-  return out;
+  const m = n - 1, a = loop ? (((k - 1) % m) + m) % m : Math.max(0, k - 1), b = loop ? (((k + 2) % m) + m) % m : Math.min(m, k + 2);
+  const p0 = arr[a], p1 = arr[k], p2 = arr[Math.min(m, k + 1)], p3 = arr[b];
+  return triple(catmull(p0[0], p1[0], p2[0], p3[0], u), catmull(p0[1], p1[1], p2[1], p3[1], u), catmull(p0[2], p1[2], p2[2], p3[2], u));
 }
 
 /** Sample a keyframed clip into a pose record. */
@@ -106,6 +108,7 @@ function gaitRecord(spec) {
   return out;
 }
 
+const HAND = Object.fromEntries(['L', 'R'].map((s) => [s, { f: [0, 1, 2, 3].map((i) => ['a', 'b', 'c'].map((k) => `f${i}${k}_${s}`)), t: [0, 1, 2].map((i) => `t${i}_${s}`) }]));
 const _f = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], _t = [0, 0, 0, 0];
 /** Linear combination of hand shapes -> finger joint angles (deg). */
 function handJoints(side, weights, out) {
@@ -126,13 +129,15 @@ function handJoints(side, weights, out) {
   if (tot <= 0) return;
   for (let i = 0; i < 4; i++) {
     const sp = (1.5 - i) * spread / tot * 0.6;
-    out[`f${i}a_${side}`] = [sp, 0, -sgn * f[i][0] / tot];
-    out[`f${i}b_${side}`] = [0, 0, -sgn * f[i][1] / tot];
-    out[`f${i}c_${side}`] = [0, 0, -sgn * f[i][2] / tot];
+    const K = HAND[side].f[i];
+    out[K[0]] = triple(sp, 0, -sgn * f[i][0] / tot);
+    out[K[1]] = triple(0, 0, -sgn * f[i][1] / tot);
+    out[K[2]] = triple(0, 0, -sgn * f[i][2] / tot);
   }
-  out[`t0_${side}`] = [t[0] / tot, 0, sgn * t[1] / tot];
-  out[`t1_${side}`] = [t[2] / tot, 0, 0];
-  out[`t2_${side}`] = [t[3] / tot, 0, 0];
+  const K = HAND[side].t;
+  out[K[0]] = triple(t[0] / tot, 0, sgn * t[1] / tot);
+  out[K[1]] = triple(t[2] / tot, 0, 0);
+  out[K[2]] = triple(t[3] / tot, 0, 0);
 }
 
 export class Animator {
@@ -286,15 +291,15 @@ export class Animator {
     for (const rec of [A, P, O]) if (rec) for (const sd of ['L', 'R']) handJoints(sd, rec.hands[sd], rec.joints);
     // every body joint is written every frame (unkeyed joints return to neutral), so nothing
     // from a previous clip or the whole-body rotation can accumulate
-    if (!this._bodyJoints) this._bodyJoints = ch.rig.list.map((b) => b.name).filter((n) => n !== 'root' && !/^(sk\d|sc\d|bag|cane|jaw|eye_|lid|brow_)/.test(n));
-    const joints = new Set([...this._bodyJoints, ...Object.keys(A.joints), ...(P ? Object.keys(P.joints) : []), ...(O ? Object.keys(O.joints) : [])]);
+    if (!this._bodyJoints) this._bodyJoints = ch.rig.list.map((b) => b.name).filter((n) => n !== 'root' && !/^(sk\d|sc\d|bag|cane|jaw|eye_|lid|brow_)/.test(n)), this._upper = new Set(this._bodyJoints.filter(UPPER));
+    // (every joint a clip can name is one of these)
     const addit = this._additive(A, P, fw);
-    for (const j of joints) {
+    for (const j of this._bodyJoints) {
       const b = B[j];
       if (!b) continue;
       quatFromDeg(A.joints[j] || NEUTRAL[j] || [0, 0, 0], qa);
       if (P) { quatFromDeg(P.joints[j] || NEUTRAL[j] || [0, 0, 0], qb); qa.copy(qb.slerp(qa, fw)); }
-      if (O && UPPER(j)) {
+      if (O && this._upper.has(j)) {
         const wj = j.startsWith('spine2') ? ow * 0.5 : ow;
         quatFromDeg(O.joints[j] || NEUTRAL[j] || [0, 0, 0], qb);
         qa.slerp(qb, wj);
@@ -420,9 +425,10 @@ export class Animator {
     const e = _e;
     if (this._limitsOf !== L) { this._limitsOf = L; this._limits = null; } // rebuilt character
     this._limits ||= Object.entries(L).filter(([name]) => !NO_LIMIT.has(name) && !name.startsWith('sk')).map(([name, lim]) => ({ b: B[name], lim }));
+    if (this._chin === undefined) this._chin = /full|long|great|forked/.test(this.char.dna.hair?.beard || '') ? 0.21 : 0; // a big beard stops the chin before it is buried in the shirt
     for (const { b, lim } of this._limits) {
       e.setFromQuaternion(b.quaternion, 'XYZ');
-      const x = Math.min(lim.x[1], Math.max(lim.x[0], e.x));
+      const x = Math.min(this._chin && (b === B.neck || b === B.head) ? this._chin : lim.x[1], Math.max(lim.x[0], e.x));
       const y = Math.min(lim.y[1], Math.max(lim.y[0], e.y));
       const z = Math.min(lim.z[1], Math.max(lim.z[0], e.z));
       if (x !== e.x || y !== e.y || z !== e.z) { e.set(x, y, z, 'XYZ'); b.quaternion.setFromEuler(e); }
@@ -571,7 +577,7 @@ export class Animator {
       yaw = Math.atan2(d.x, d.z);
       pitch = -Math.atan2(d.y, Math.hypot(d.x, d.z));
       yaw = Math.max(-1.25, Math.min(1.25, yaw)) * L.weight;
-      pitch = Math.max(-0.6, Math.min(0.7, pitch)) * L.weight;
+      pitch = Math.max(-0.6, Math.min(this._chin ? 0.2 : 0.7, pitch)) * L.weight;
     }
     const k = dt > 0 ? Math.min(1, dt * 7) : 1;
     L.yaw += (yaw - L.yaw) * k;

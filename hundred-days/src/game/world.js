@@ -32,7 +32,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { surfaceTexture, pavingTexture, cityMaterial, cityDepthMaterial, groundMaterial, shared, canvas, noiseField, DITHER, MAX_PROPS } from './city/surfaces.js';
-import { Kit, F, tint, until, from, SHADOW_LAYER } from './city/kit.js';
+import { Kit, F, tint, until, from, SHADOW_LAYER, BODY_SHADOW } from './city/kit.js';
 import { Movers } from './city/movers.js';
 import { Leaves } from './city/foliage.js';
 import { HOUSES, rowHouse, doorLeaf } from './city/buildings.js';
@@ -42,7 +42,7 @@ import { Birds } from './city/life.js';
 import * as P from './city/props.js';
 import { makeRng } from '../core/rng.js';
 
-export { SHADOW_LAYER };
+export { SHADOW_LAYER, BODY_SHADOW };
 export const PLAZA_R = 18.0; // walkable radius of the plaza floor
 const FACADE_R = 18.3; // building fronts
 const STREET_HALF = 2.8;
@@ -117,7 +117,7 @@ export class District {
     this.glow = shared.uGlow.value;
     this.solids = [];
     this.props = [{ caps: [], fade: 1 }]; // id 0 never fades
-    this.fades = shared.uFade.value.fill(1);
+    this.fades = shared.uFade.value.fill(1); this.fadeLevels = 4; // samples per pixel, set by the picture quality
     this.rooms = []; // Space per room (rooms/): places a kilometre off that answer the same questions
     this.time = 0; this.age = -1;
     this.focus = new THREE.Vector3(0, 0, 99);
@@ -159,7 +159,7 @@ export class District {
     streetEnds(k, this.movers);
     skyline(k, this.movers);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(620, 620), m.ground);
-    ground.rotation.x = -PI / 2; ground.receiveShadow = true; ground.name = 'ground'; g.add(ground);
+    ground.rotation.x = -PI / 2; ground.receiveShadow = true; ground.name = 'ground'; ground.renderOrder = 3; g.add(ground); // under everything: drawn last, so only the stones you see are shaded
     this._drawPlan();
     this.fadeMeshes = k.flush(g, m); // compiled up front with the fading shader; swapped for the cheaper one while nothing fades
     this.movers.flush(g, m); this.leaves.flush(g);
@@ -177,7 +177,7 @@ export class District {
     const [a] = caps;
     let reach = 0;
     for (const c of caps) reach = Math.max(reach, Math.hypot(c[0] - a[0], c[2] - a[2]) + c[6], Math.hypot(c[3] - a[0], c[5] - a[2]) + c[6]);
-    this.props.push({ caps: list, x: a[0], z: a[2], reach, fade: 1 });
+    this.props.push({ caps: list, x: a[0], z: a[2], reach, fade: 1, thin: list.every((c) => c.r < 0.35) });
     if (this.props.length > MAX_PROPS) throw new Error('too many props');
     return this.props.length - 1;
   }
@@ -731,7 +731,7 @@ export class District {
     const lampOn = night > 0.15 ? Math.min(1, (night - 0.15) * 3) : 0;
     const flick = reserve < 0.3 ? (Math.random() < 0.04 ? 0.3 : 1) : 1;
     this.mat.bulb.emissiveIntensity = lampOn * (0.6 + 2.4 * strength) * flick;
-    this.poolMat.opacity = lampOn * 0.55 * strength * flick;
+    this.poolMat.opacity = lampOn * 0.55 * strength * flick; this.pools.visible = this.poolMat.opacity > 0.002;
     // individual lamps failing: a few seconds of stutter near their threshold, then dark
     this.lampsOut = 0;
     let dirty = false;
@@ -836,10 +836,13 @@ export class District {
           const mid = len > 0.01 ? smooth(0.72, 0.93, (mx * dx + mz * dz) / (ml * len)) : 0;
           let f = smooth(0.7 + big * 0.5 + mid * (0.25 + big * 0.7), 1.45 + big * 1.6 + mid * (0.3 + big * 0.5), near);
           f = Math.min(f, smooth(0.08, 0.5, line));
-          if (big < 0.8) f = Math.max(f, 0.1 * smooth(0.7, 2, near)); // a ghost of small things stays, unless right at the lens
+          if (p.thin && near > 2.6) f = Math.max(f, 0.5); // half of a thin thing (a post, a bench) stays; close to the lens it would be a grey bar down the picture, so there it goes
           if (f < want) want = f;
         }
       }
+      // Rest only on whole numbers of samples (half, a quarter ...): anything between them shows as a grain that stays
+      // for as long as the camera stands still. A little reluctance keeps it from hopping between two of them.
+      const L = this.fadeLevels; if (want > 0 && want < 1) { if (p.aim === undefined || Math.abs(want - p.aim) > 0.68 / L) p.aim = Math.round(want * L) / L; want = p.aim; } else p.aim = want;
       if (want !== p.fade) {
         p.fade = snap ? want : p.fade + (want - p.fade) * (want < p.fade ? out : back);
         if (Math.abs(p.fade - want) < 0.004) p.fade = want;
