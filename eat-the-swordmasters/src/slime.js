@@ -132,7 +132,8 @@ const depthM = new THREE.ShaderMaterial({ transparent: true, colorWrite: false, 
     });
 // what each thing you eat looks like once it is in there: [shape, turn speed]
 export const SHAPE = { bubble: 0, body: 1, bone: 2, blade: 3, ring: 4, shell: 5 };
-const _a = V(),
+const W3 = new Float64Array(3),
+  _a = V(),
   _b = V(),
   _m = new THREE.Matrix4(),
   _q = new THREE.Quaternion(),
@@ -236,7 +237,7 @@ export class Goo {
     this.bul = new Float32Array(LIMBS).fill(9);
     this.t = random() * 9;
     this.drip = Array.from({ length: 5 }, (_, i) => ({ a: i * 1.26 + random(), l: random() * 0.2, v: 0.05 + random() * 0.09 }));
-    this.str = Array.from({ length: STR }, () => ({ on: 0, a: V(), b: V(), m: V(), v: V() }));
+    this.str = Array.from({ length: STR }, () => ({ on: 0, was: 0, t: 0.5, T: 0.5, r: 0.5, far: 0.5, A: null, B: null, a: V(), b: V(), m: V(), v: V() })); // prettier-ignore
     this.kids = new Map();
     this.items = [];
     this.onDrop = null; // where a drop landed
@@ -290,6 +291,17 @@ export class Goo {
   }
   // any place on the head at rest, moved to where the goo has it now
   warp(o, x, y, z) {
+    W3[0] = x;
+    W3[1] = y;
+    W3[2] = z;
+    this.bend();
+    return o.set(W3[0], W3[1], W3[2]);
+  }
+  // the same for the place in W3, without making anything
+  bend() {
+    let x = W3[0],
+      y = W3[1],
+      z = W3[2];
     const L = this.L,
       u = clamp((y + 0.5) / 1.5, 0, 1);
     // hanging
@@ -331,10 +343,9 @@ export class Goo {
         0.022 * sin(y * 4.2 - t * 3.1) +
         0.016 * sin(x * 5 + t * 2.3) +
         this.rip * 0.13 * sin(abs(y - this.ry) * 9 - this.rt * 27) * exp(-abs(y - this.ry) * 0.7);
-    o.x = x * w;
-    o.y = y;
-    o.z = z * w;
-    return o;
+    W3[0] = x * w;
+    W3[1] = y;
+    W3[2] = z * w;
   }
   motion(dt, x, z, sag) {
     this.t += dt;
@@ -410,19 +421,23 @@ export class Goo {
       }
     }
     for (let i = 0; i < nHead * 3; i += 3) {
-      this.warp(_a, R[i], R[i + 1], R[i + 2]);
+      W3[0] = R[i];
+      W3[1] = R[i + 1];
+      W3[2] = R[i + 2];
+      this.bend();
       if (R[i + 1] < -0.2) {
         const an = Math.atan2(R[i], R[i + 2]),
           k = smooth(-0.2, -0.45, R[i + 1]) * smooth(-0.62, -0.5, R[i + 1]);
-        for (const d of this.drip) {
+        for (let n = 0; n < 5; n++) {
+          const d = this.drip[n];
           let q = an - d.a;
           q = abs(Math.atan2(sin(q), cos(q)));
-          if (q < 0.5) _a.y -= d.l * k * exp(-q * q * 30);
+          if (q < 0.5) W3[1] -= d.l * k * exp(-q * q * 30);
         }
       }
-      H[i] = _a.x * S;
-      H[i + 1] = _a.y * S;
-      H[i + 2] = _a.z * S;
+      H[i] = W3[0] * S;
+      H[i + 1] = W3[1] * S;
+      H[i + 2] = W3[2] * S;
     }
     // which way each bit of it faces, from its neighbours
     const e = _m.elements,
@@ -577,10 +592,27 @@ export class Goo {
       let r = lerp(r0, r1, pw === 1 ? u : u ** pw) * (1 + 0.07 * sin(u * 9 - t * 5 + i * 1.9));
       if (bl > -0.2 && bl < 1.2) r += 0.085 * exp(-(((1 - u - bl) / 0.14) ** 2)); // a lump on its way up
       if (pad && u > 0.75) r += pad * smooth(0.75, 1, u);
-      this.ring(oL + (i * (SEG + 1) + s) * RAD, RAD, x, y, z, nx, ny, nz, s === SEG ? r * 0.45 : r, P, M);
+      Q[0] = x;
+      Q[1] = y;
+      Q[2] = z;
+      Q[3] = nx;
+      Q[4] = ny;
+      Q[5] = nz;
+      Q[6] = s === SEG ? r * 0.12 : r;
+      this.ring(oL + (i * (SEG + 1) + s) * RAD, RAD);
     }
   }
-  ring(o, R, x, y, z, tx, ty, tz, r, P, M) {
+  // where, which way and how thick are in Q
+  ring(o, R) {
+    const P = this.P,
+      M = this.N,
+      x = Q[0],
+      y = Q[1],
+      z = Q[2],
+      tx = Q[3],
+      ty = Q[4],
+      tz = Q[5],
+      r = Q[6];
     // two directions across the way it is going
     const up = abs(ty) > 0.92;
     let ax = up ? 0 : tz,
@@ -689,7 +721,13 @@ export class Goo {
   // a string between two places that may both be moving. A, B: (v) => sets v. far: how long before it breaks
   string(A, B, r = 0.05, far = 2.2, T = 1) {
     const s = this.slot();
-    Object.assign(s, { on: 1, A, B, r, far, T, t: 0, e: null });
+    s.on = 1;
+    s.A = A;
+    s.B = B;
+    s.r = r;
+    s.far = far;
+    s.T = T;
+    s.t = 0;
     A(s.a);
     B(s.b);
     s.m.lerpVectors(s.a, s.b, 0.5);
@@ -698,7 +736,10 @@ export class Goo {
   }
   drop(p, vx, vy, vz, r = 0.07) {
     const s = this.slot();
-    Object.assign(s, { on: 2, r, T: 2, t: 0 });
+    s.on = 2;
+    s.r = r;
+    s.T = 2;
+    s.t = 0;
     s.a.copy(p);
     s.v.set(vx, vy, vz);
   }
@@ -732,7 +773,14 @@ export class Goo {
           const x = s.a.x - (s.v.x / l) * h,
             y = s.a.y - (s.v.y / l) * h,
             z = s.a.z - (s.v.z / l) * h;
-          this.ring(o + k * SR, SR, x, max(0.02, y), z, -s.v.x / l, -s.v.y / l, -s.v.z / l, r, P, M);
+          Q[0] = x;
+          Q[1] = max(0.02, y);
+          Q[2] = z;
+          Q[3] = -s.v.x / l;
+          Q[4] = -s.v.y / l;
+          Q[5] = -s.v.z / l;
+          Q[6] = r;
+          this.ring(o + k * SR, SR);
         }
         continue;
       }
@@ -746,8 +794,13 @@ export class Goo {
           s.on = 3;
           s.t = 0;
           s.T = 0.2;
-          s.l = 0.5;
-          if (q !== s) Object.assign(q, { on: 3, A: s.B, B: s.B, r: s.r, t: 0, T: 0.2, was: 1 });
+          if (q !== s) {
+            q.on = 3;
+            q.A = q.B = s.B;
+            q.r = s.r;
+            q.t = 0;
+            q.T = 0.2;
+          }
           q.a.copy(s.b);
           q.m.copy(s.m);
           this.drop(s.m, s.v.x * 0.2, 0.5, s.v.z * 0.2, s.r * 1.1);
@@ -771,19 +824,14 @@ export class Goo {
             z = s.a.z * v * v + (2 * s.m.z - (s.a.z + s.b.z) / 2) * 2 * v * u + s.b.z * u * u,
             e = (2 * u - 1) ** 2,
             r = s.r * lerp(thin * 0.75 + 0.55 * exp(-((u - 0.45) ** 2) * 160) * (1 - thin), 2.1, e * e);
-          this.ring(
-            o + k * SR,
-            SR,
-            x,
-            y,
-            z,
-            (s.b.x - s.a.x) / (d || 1),
-            (s.b.y - s.a.y) / (d || 1),
-            (s.b.z - s.a.z) / (d || 1),
-            r,
-            P,
-            M,
-          );
+          Q[0] = x;
+          Q[1] = y;
+          Q[2] = z;
+          Q[3] = (s.b.x - s.a.x) / (d || 1);
+          Q[4] = (s.b.y - s.a.y) / (d || 1);
+          Q[5] = (s.b.z - s.a.z) / (d || 1);
+          Q[6] = r;
+          this.ring(o + k * SR, SR);
         }
         continue;
       }
@@ -800,7 +848,14 @@ export class Goo {
       const l = _a.length() || 1;
       for (let k = 0; k <= SS; k++) {
         const u = k / SS;
-        this.ring(o + k * SR, SR, s.a.x + _a.x * u, s.a.y + _a.y * u + 0.05 * sin(u * 9 + s.t * 60) * (1 - u0), s.a.z + _a.z * u, _a.x / l, _a.y / l, _a.z / l, s.r * lerp(1.8, 0.7, u) * sin(PI * min(1, u * 0.9 + 0.1)), P, M); // prettier-ignore
+        Q[0] = s.a.x + _a.x * u;
+        Q[1] = s.a.y + _a.y * u + 0.05 * sin(u * 9 + s.t * 60) * (1 - u0);
+        Q[2] = s.a.z + _a.z * u;
+        Q[3] = _a.x / l;
+        Q[4] = _a.y / l;
+        Q[5] = _a.z / l;
+        Q[6] = s.r * lerp(1.8, 0.7, u) * sin(PI * min(1, u * 0.9 + 0.1));
+        this.ring(o + k * SR, SR);
       }
     }
   }
@@ -808,7 +863,8 @@ export class Goo {
     this.aP.needsUpdate = this.aN.needsUpdate = true;
   }
 }
-const CR = [],
+const Q = new Float64Array(7),
+  CR = [],
   CS = [];
 for (let k = 0; k < RAD; k++) CR.push(cos((k / RAD) * TAU), sin((k / RAD) * TAU));
 for (let k = 0; k < SR; k++) CS.push(cos((k / SR) * TAU), sin((k / SR) * TAU));
@@ -896,6 +952,11 @@ export class Wet {
     this.seen = null;
     this.stuck = new WeakMap();
     this.edge = null;
+  }
+  // its shaders, for warm.js
+  warmed(g) {
+    g.add(new THREE.Mesh(this.trail.geometry, this.trail.material), new THREE.Mesh(this.blobs.geometry, this.blobs.material));
+    if (!this.edge) this.edge = edges();
   }
   clear() {
     this.ta.fill(-1);

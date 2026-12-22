@@ -114,6 +114,10 @@ export function part(geo, mat, o = {}) {
   return g;
 }
 
+const circles = {};
+const circle = (n) =>
+  circles[n] ||
+  (circles[n] = Float32Array.from({ length: n * 2 }, (_, i) => (i & 1 ? Math.sin : Math.cos)(((i >> 1) / n) * TAU)));
 export class Strands {
   // n tubes in one mesh, rebuilt from curves each frame
   constructor(n, segs, rad, mat, o = {}) {
@@ -179,23 +183,65 @@ export class Strands {
       }
     }
   }
+  // the usual curve, worked out without making anything: there are hundreds of these a frame
   bez(i, a, b, c, d, r0, r1, pw = 1) {
-    this.set(
-      i,
-      (u, o) => {
-        const v = 1 - u,
-          k0 = v * v * v,
-          k1 = 3 * v * v * u,
-          k2 = 3 * v * u * u,
-          k3 = u * u * u;
-        o.set(
-          a.x * k0 + b.x * k1 + c.x * k2 + d.x * k3,
-          a.y * k0 + b.y * k1 + c.y * k2 + d.y * k3,
-          a.z * k0 + b.z * k1 + c.z * k2 + d.z * k3,
-        );
-      },
-      (u) => lerp(r0, r1, Math.pow(u, pw)),
-    );
+    const S = this.S,
+      R = this.R,
+      P = this.pos,
+      N = this.nor,
+      T = circle(R);
+    let tx = 0,
+      ty = 1,
+      tz = 0;
+    for (let s = 0; s <= S; s++) {
+      const u = s / S,
+        v = 1 - u,
+        k0 = v * v * v,
+        k1 = 3 * v * v * u,
+        k2 = 3 * v * u * u,
+        k3 = u * u * u,
+        x = a.x * k0 + b.x * k1 + c.x * k2 + d.x * k3,
+        y = a.y * k0 + b.y * k1 + c.y * k2 + d.y * k3,
+        z = a.z * k0 + b.z * k1 + c.z * k2 + d.z * k3,
+        X = v * v * (b.x - a.x) + 2 * v * u * (c.x - b.x) + u * u * (d.x - c.x),
+        Y = v * v * (b.y - a.y) + 2 * v * u * (c.y - b.y) + u * u * (d.y - c.y),
+        Z = v * v * (b.z - a.z) + 2 * v * u * (c.z - b.z) + u * u * (d.z - c.z);
+      let l = X * X + Y * Y + Z * Z;
+      if (l > 1e-9) {
+        l = 1 / Math.sqrt(l);
+        tx = X * l;
+        ty = Y * l;
+        tz = Z * l;
+      }
+      // two directions across it
+      const up = Math.abs(ty) > 0.92;
+      let ax = up ? 0 : tz,
+        ay = up ? -tz : 0,
+        az = up ? ty : -tx;
+      l = 1 / Math.sqrt(ax * ax + ay * ay + az * az || 1);
+      ax *= l;
+      ay *= l;
+      az *= l;
+      const bx = ty * az - tz * ay,
+        by = tz * ax - tx * az,
+        bz = tx * ay - ty * ax,
+        rr = r0 + (r1 - r0) * (pw === 1 ? u : Math.pow(u, pw)),
+        o = (i * (S + 1) + s) * R * 3;
+      for (let k = 0; k < R; k++) {
+        const e = T[k * 2],
+          n = T[k * 2 + 1],
+          j = o + k * 3,
+          nx = ax * e + bx * n,
+          ny = ay * e + by * n,
+          nz = az * e + bz * n;
+        N[j] = nx;
+        N[j + 1] = ny;
+        N[j + 2] = nz;
+        P[j] = x + nx * rr;
+        P[j + 1] = y + ny * rr;
+        P[j + 2] = z + nz * rr;
+      }
+    }
   }
   leg(i, h, k, f, r0, r1) {
     this.set(

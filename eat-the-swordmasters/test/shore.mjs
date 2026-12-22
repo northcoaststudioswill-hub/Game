@@ -123,15 +123,23 @@ const open = async (save, o = {}) => {
   };
   // hold direction keys until close enough
   p.walk = async (x, z, near = 0.6) => {
-    let on = [];
-    for (let i = 0; i < 120; i++) {
+    let on = [],
+      was = 1e9,
+      stuck = 0;
+    for (let i = 0; i < 160; i++) {
       const [dx, dz, pan] = await p.g(([x, z]) => [x - __ets.sim.p.x, z - __ets.sim.p.z, __ets.panel], [x, z]);
+      // people wander about, and may be standing in the way: go round
+      const d = Math.hypot(dx, dz);
+      stuck = d > was - 0.05 ? stuck + 1 : Math.max(0, stuck - 1);
+      was = d;
       const want =
-        Math.hypot(dx, dz) < near || pan
+        d < near || pan
           ? []
-          : [Math.abs(dx) > 0.25 && (dx > 0 ? 'KeyD' : 'KeyA'), Math.abs(dz) > 0.25 && (dz > 0 ? 'KeyS' : 'KeyW')].filter(
-              Boolean,
-            );
+          : stuck > 5
+            ? ((stuck -= 0.7), [Math.abs(dx) > Math.abs(dz) ? 'KeyS' : 'KeyA'])
+            : [Math.abs(dx) > 0.25 && (dx > 0 ? 'KeyD' : 'KeyA'), Math.abs(dz) > 0.25 && (dz > 0 ? 'KeyS' : 'KeyW')].filter(
+                Boolean,
+              );
       for (const k of on) if (!want.includes(k)) await p.keyboard.up(k);
       for (const k of want) if (!on.includes(k)) await p.keyboard.down(k);
       on = want;

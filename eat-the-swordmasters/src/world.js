@@ -494,6 +494,7 @@ export class World {
       () =>
         new THREE.MeshBasicMaterial({
           side: THREE.DoubleSide,
+          forceSinglePass: true, // or three.js draws it twice, and works out its shader again both times, every frame
           transparent: true,
           opacity: 0.75,
           depthWrite: false,

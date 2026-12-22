@@ -13,7 +13,7 @@ import * as I from './input.js';
 import { Shore } from './shore.js';
 import { homes } from './shoretalk.js';
 import { Frame, DIR } from './frame.js';
-import { batch, unbatch, install } from './batch.js';
+import { batch, unbatch, install, gather } from './batch.js';
 import { see, seeFight } from './see.js';
 import { Pace } from './pace.js';
 import { Wet } from './slime.js';
@@ -59,6 +59,8 @@ const canvas = $('c'),
   R = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
 R.outputColorSpace = THREE.LinearSRGBColorSpace;
 R.toneMapping = THREE.NoToneMapping;
+// asking whether a shader compiled makes the page wait until it has. The tests ask; players do not have to
+R.debug.checkShaderErrors = !!navigator.webdriver && !window.__asPlayed;
 const scene = new THREE.Scene(),
   cam = new THREE.PerspectiveCamera(36, 1, 0.5, 120),
   world = new World(scene),
@@ -2343,7 +2345,8 @@ function tickHud() {
   hud();
   $('hp-f').style.transform = `scaleX(${clamp(p.hp / p.max, 0, 1)})`;
   $('hp-g').style.transform = `scaleX(${clamp(p.hp / p.max, 0, 1)})`;
-  $('hp').style.width = `${Math.min(330, p.max * 2.1)}px`;
+  $('hp').style.width = `${Math.min(270, p.max * 1.7)}px`;
+  $('hud').classList.toggle('low', danger());
   const key = [
     Math.ceil(p.hp),
     p.max,
@@ -2364,9 +2367,17 @@ function tickHud() {
         return b;
       }),
     );
-    tx($('tech-n'), Fg.artName(p, p.tech));
+    const art = Fg.artName(p, p.tech) + p.techs.length,
+      n = $('tech-n');
+    if (n.dataset.k !== art) {
+      n.dataset.k = art;
+      tx(n, Fg.artName(p, p.tech));
+      n.style.animation = 'none';
+      void n.offsetWidth;
+      n.style.animation = '';
+    }
     const L = I.LABEL[I.device];
-    tx($('tech-k'), I.device === 'touch' ? '' : L.tech + (p.techs.length > 1 ? `, ${L.swap} to change` : ''));
+    tx($('tech-k'), I.device === 'touch' ? '' : L.tech + (p.techs.length > 1 ? ` · ${L.swap}` : ''));
   }
   [...$('pips').children].forEach((b, i) => {
     const v = clamp(p.meter - i, 0, 1);
@@ -2763,9 +2774,13 @@ function draw(dt) {
     selfRig.dispose();
     selfRig = null;
   }
+  let made = 0;
   for (const e of sim.enemies) {
     let r = rigs.get(e.id);
     if (!r) {
+      // while they are still coming up through the floor there is time to make them one a frame
+      if (made && e.spawnT > 0.3) continue;
+      made = 1;
       r = RIGS[e.k](scene);
       rigs.set(e.id, r);
     }
@@ -2997,24 +3012,39 @@ function sims(dt) {
     if (mode !== 'fight' && mode !== 'wait' && mode !== 'dead') break;
   }
 }
+// what a frame is worth. The fight moves in sixtieths, so a screen that asks for more than that only gets hotter; a paused picture is
+// drawn once; and a menu nobody has touched for a while is drawn half as often
+let drawn = 0, // how many frames in a row have left the picture alone
+  quietT = 0;
+const worth = () => {
+  if (paused) return drawn++ < 2;
+  drawn = 0;
+  return !(panel && quietT > 4) || (hudT & 1) === 0;
+};
+const woke = () => (quietT = drawn = 0);
+for (const k of ['pointerdown', 'pointermove', 'keydown', 'resize']) addEventListener(k, woke, { passive: true });
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - last) / 1000;
+  if (raw < 0.0101) return;
   last = now;
+  quietT += raw;
   const dt = Math.min(0.05, Math.max(0.001, raw));
-  step(dt);
+  step(dt, !worth());
   if (document.visibilityState === 'visible' && pace.frame(raw)) {
     resize();
     A.lite(pace.px < pace.top * 0.9);
   }
 }
-function step(dt) {
+// rest: leave the picture as it is
+function step(dt, rest = false) {
   if (!paused) {
     clock += dt;
     runTimers();
     tale.update(dt);
   }
   const i = I.poll(aimAt);
+  if (i.any) woke();
   if (window.__etsBot && mode === 'fight' && !panel) Object.assign(i, window.__etsBot(sim));
   if (i.pause && run && mode === 'fight' && !paused) {
     pause();
@@ -3064,7 +3094,7 @@ function step(dt) {
   else if (shore.on) see(R, cam, sim.p, shore.bulk(), [], dt);
   else see(R, cam, null, [], [], 1);
   world.frame(cam, mode === 'fight' && I.device !== 'touch', [sim.p, ...sim.enemies], focus.x, dt);
-  R.render(scene, cam);
+  if (!rest) R.render(scene, cam);
   pay.after();
   if (++hudT % 2 === 0) tickHud();
   X.frame(paused ? 0 : dt, sim, proj);
@@ -3262,20 +3292,33 @@ function self0() {
   resize();
   title();
   // draw every effect once out of sight and keep its shader, so nothing compiles mid-fight
-  later(
-    warm(scene, fx, (g) => {
+  warm(
+    scene,
+    fx,
+    (g) => {
       for (const t of ['arc', 'line', 'disc']) fx.mark({ t, x: 0, z: 0, r: 1, a: 1, a0: 0, len: 1, w: 1 }, false, 1, -1);
       fx.slash(0, 0, 0, 0, 1, 1, 1, 0xffffff);
       fx.ring(0, 0, 0.1, 1, 0.3, 0xffffff, 0.2);
       fx.star(0, 0, 0, 1, 0xffffff, 0, 1, cam);
       fx.pierce(0, 0, 0, 0, 1, 0xffffff);
       FF.warmed(g);
+      wet.warmed(g);
       g.add(orbM(1), new THREE.Mesh(waveG, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })));
-    }),
-    200,
+    },
+    later,
   );
-  last = performance.now();
-  requestAnimationFrame(frame);
+  // where the browser can put its shaders together to one side, let it: the title is already up, and nothing is held still meanwhile
+  let gone = 0;
+  const start = () => {
+    if (gone++) return;
+    last = performance.now();
+    requestAnimationFrame(frame);
+  };
+  if (!R.extensions.has('KHR_parallel_shader_compile')) return start();
+  draw(0.016);
+  gather();
+  R.compileAsync(scene, cam).then(start, start);
+  setTimeout(start, 4000);
 }
 window.__ets = {
   get sim() {
