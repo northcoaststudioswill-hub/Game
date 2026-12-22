@@ -6,7 +6,11 @@ import { school, redden } from './tides.js';
 import * as F from './forge.js';
 import { Exact as Math } from './exact.js';
 import * as R from './roadsim.js'; // the coast: other shapes of ground, and what people do on them
-import * as Wd from './wideforge.js'; // the longer climb
+import * as Wd from './wideforge.js'; // the longer climb: swords and growths, its small ones, its ground
+import * as Wf from './widefoes.js';
+import * as Wg from './wideground.js';
+import './wideset.js';
+import { isRival, shape as shapeRival } from './widerivals.js';
 import * as Kid from './kidfight.js';
 import { foeDef } from './kid.js';
 export const DT = 1 / 60,
@@ -57,6 +61,8 @@ export class Sim {
     this.bare = false; // fighting with nothing in your hands
     this.A = { ...ARENA, kind: 'oval', k: 1, holes: [], t: 0 }; // the ground: roadsim.js has the odd ones
     this.anchor = null;
+    this.wst = [];
+    this.wpud = [];
     this.T = {}; // what the tide has changed about this room: rulesFor() in tides.js
     this.goal = null; // what this room asks for besides a fight: goals.js
     this.risen = []; // things that are about to get up again
@@ -168,6 +174,8 @@ export class Sim {
     this.goal = null;
     this.risen = [];
     this.anchor = null;
+    this.wst = []; // what stands about: wideground.js
+    this.wpud = [];
     const p = this.p;
     Object.assign(p, {
       x: 0,
@@ -196,6 +204,7 @@ export class Sim {
     if (p.lesson.lamp || p.mut.sac) p.meter = Math.max(p.meter, 1);
   }
   startWaves(waves, floor = 0, haz = null, goal = null) {
+    Wg.before(this, goal);
     if (this.tape) this.tape.begin(this, 'w', [waves, floor, haz, goal]); // replay.js writes every fight down
     this.floor = floor;
     this.clearField();
@@ -205,6 +214,7 @@ export class Sim {
     this.state = 'fight';
     this.endT = 0;
     this.goal = goal;
+    Wg.lay(this);
     if (goal && GOALS[goal.k].start) GOALS[goal.k].start(this, goal);
     F.fresh(this);
     if (this.kid) Kid.place(this);
@@ -212,6 +222,7 @@ export class Sim {
   }
   // B is what bond() in run.js worked out from who you ate and spared. See there for what each field means.
   startMaster(id, floor = 0, B = null) {
+    Wg.plain(this);
     if (this.tape) this.tape.begin(this, 'm', [id, floor, B]);
     this.floor = floor;
     this.clearField();
@@ -322,6 +333,13 @@ export class Sim {
       e.hp = e.max = e.max * (1 + 0.07 * Math.min(5, H.n - 1));
       if (e.learned === 'cut') e.d = { ...e.d, keep: 4.8 };
       e.tal = { parry: 0, cut: 0, art: 0, dash: 0 };
+    } else if (isRival(k)) {
+      const m = (this.wriv || {})[k] || {};
+      e.d = shapeRival(k, m);
+      e.r = e.d.r;
+      e.n = (m.n || 0) + 1;
+      e.wriv = m;
+      e.hp = e.max = e.max * (1 + 0.07 * Math.min(5, m.n || 0));
     } else {
       e.hp = e.max = e.max * 0.42;
       e.postMax *= 0.7;
@@ -382,6 +400,7 @@ export class Sim {
     };
     this.enemies.push(e);
     R.born(this, e);
+    Wf.born(this, e);
     this.emit('spawn', { e });
     return e;
   }
@@ -398,7 +417,7 @@ export class Sim {
       if (d > range) continue;
       const off = aim == null ? 0 : Math.abs(wrap(ang(dx, dz) - aim));
       if (aim != null && off > 1.25) continue;
-      const s = d + off * 2.2 - (e.st === 'broken' ? 1.5 : 0);
+      const s = d + off * 2.2 - (e.st === 'broken' ? 1.5 : 0) + (e.kup ? 5 : 0) + (e.asleep ? 7 : 0);
       if (s < bs) {
         bs = s;
         b = e;
@@ -444,13 +463,14 @@ export class Sim {
     if (this.kid) Kid.step(this);
     this.stepField();
     R.ground(this);
+    Wg.step(this);
     if (this.goal && this.state === 'fight') GOALS[this.goal.k].step(this, this.goal);
     this.collide();
     this.enemies = this.enemies.filter((e) => !(e.st === 'dead' && e.t > 0.9));
     if (this.risen.length) this.rise();
     if (
       this.state === 'fight' &&
-      !this.enemies.some((e) => e.st !== 'dead' && !(e.st === 'kneel' && !e.master)) &&
+      !this.enemies.some((e) => e.st !== 'dead' && !(e.st === 'kneel' && !e.master) && !Wf.quiet(e)) &&
       !this.risen.length &&
       !(this.goal && this.goal.open) &&
       p.st !== 'dead'
@@ -464,6 +484,7 @@ export class Sim {
       } else {
         this.endT += DT;
         if (this.endT > 1.0) {
+          Wf.goHome(this);
           this.state = 'clear';
           if (p.lesson.abbot) this.heal(15);
           F.finished(this);
@@ -826,8 +847,9 @@ export class Sim {
       }
     const reach = F.reach(p, c);
     R.cutThings(this, c, reach);
+    Wg.cut(this, c, reach);
     for (const e of this.enemies) {
-      if (p.hits.has(e) || !this.alive(e) || Wd.miss(this, e, c)) continue;
+      if (p.hits.has(e) || !this.alive(e) || Wf.above(e) || Wd.miss(this, e, c)) continue;
       const dx = e.x - p.x,
         dz = e.z - p.z,
         d = hyp(dx, dz),
@@ -887,7 +909,7 @@ export class Sim {
       post *= 0.3;
       this.emit('ward', { e, a });
     }
-    const g = R.guarded(this, e, a, how);
+    const g = R.guarded(this, e, a, how) || Wf.guarded(this, e, a, how);
     if (g) {
       dmg *= g[0];
       post *= g[1];
@@ -1065,6 +1087,7 @@ export class Sim {
       e.vx = Math.sin(a) * 5;
       e.vz = Math.cos(a) * 5;
       F.killed(this);
+      Wf.fell(this, e);
       if (this.p.lesson.cook) this.heal(3);
       this.gain(0.12);
       this.emit('kill', { e, a });
@@ -1284,6 +1307,13 @@ export class Sim {
         p.inv = 1.4;
         F.lastHeart(this);
         this.emit('hearts', {});
+      } else if ((p.perk || {}).wbox) {
+        // Mr Plank had it ready
+        p.perk.wbox = 0;
+        p.hp = 40;
+        p.inv = 1.8;
+        this.shots = this.shots.filter((s) => s.own);
+        this.emit('wbox', { x: p.x, z: p.z });
       } else if ((p.perk || {}).wave) {
         p.perk.wave = 0;
         p.hp = 30;
@@ -1323,6 +1353,7 @@ export class Sim {
       return;
     }
     R.tick(this, e);
+    Wf.tick(this, e);
     if (e.st === 'dead') {
       e.x += e.vx * DT;
       e.z += e.vz * DT;
@@ -1407,7 +1438,7 @@ export class Sim {
       else if (dist < d.keep - 0.7) f = -0.65;
       const s = this.enemies.length > 1 || e.master ? e.side * (f ? 0.35 : 0.6) : 0;
       if (this.rnd() < 0.005) e.side *= -1;
-      if (!R.idle(this, e, to, dist)) {
+      if (!R.idle(this, e, to, dist) && !Wf.idle(this, e)) {
         const w = this.A.hole && f > 0 ? R.way(this.A, e.x, e.z, p.x, p.z) : to,
           vx = Math.sin(w) * f + Math.cos(w) * s,
           vz = Math.cos(w) * f - Math.sin(w) * s;
@@ -1553,7 +1584,7 @@ export class Sim {
       if (A.shape && !A.res && this.inShape(A.shape, you.x, you.z, you.r)) {
         const r = this.strike(s.dmg * e.dmgK, s.red, e, A.shape.x, A.shape.z);
         if (r !== 'miss' || you.st === 'dash') A.res = true;
-        if (r === 'hurt') this.landed(e, s);
+        if (r === 'hurt') (this.landed(e, s), Wf.landed(this, e, s));
         if (r === 'parry') this.deflected(e, s);
         if (r === 'parry') A.safe = true;
         if (e.st !== 'act') return;
@@ -1563,11 +1594,12 @@ export class Sim {
         e.t >= AC &&
         this.goal &&
         this.goal.w &&
+        !this.goal.w.off &&
         A.shape &&
         !A.safe &&
         this.inShape(A.shape, this.goal.w.x, this.goal.w.z, 0.35)
       )
-        GOALS.ward.hit(this, this.goal);
+        (GOALS[this.goal.k].hit ? GOALS[this.goal.k] : GOALS.ward).hit(this, this.goal, s.dmg * e.dmgK, e);
       if (e.t >= AC && this.kid) Kid.landed(this, e, s);
       if (e.t >= AC) {
         e.st = 'rec';
@@ -1657,6 +1689,8 @@ export class Sim {
     if (e.atk) e.atk.par = true;
     e.postT = 1.6;
     R.parried(this, e, s);
+    Wf.parried(this, e, s);
+    if (e.st === 'broken') return;
     if (e.d.sit) return this.sat(e);
     if (e.tell) {
       e.tell--;
@@ -1722,6 +1756,7 @@ export class Sim {
     }
     A.shape = s.shape ? { ...s.shape, x: ax, z: az, a0: w } : null;
     R.lock(this, e, A, s, w);
+    Wf.lock(this, e, A, s, w);
     if (s.fan)
       for (let i = 0; i < s.fan.n; i++) {
         const o = (i - (s.fan.n - 1) / 2) * s.fan.gap;
@@ -1783,6 +1818,7 @@ export class Sim {
     }
     this.emit('strike', { e, s, shape: e.atk.shape });
     if (R.fire(this, e, s, e.atk)) return;
+    Wf.fire(this, e, s);
     // knee deep: anything heavy makes a wave, and a wave can be turned aside like anything else
     if (
       this.T.flood &&
@@ -1848,6 +1884,7 @@ export class Sim {
   stepField() {
     const p = this.p;
     F.field(this);
+    Wf.floor(this);
     if (this.haz && this.haz.length && this.state === 'fight' && !this.enemies.some((e) => e.guest)) this.hazard();
     for (const c of this.cues)
       if ((c.t -= DT) <= 0) {
@@ -1889,7 +1926,9 @@ export class Sim {
         if (this.inShape(q.shape, p.x, p.z, p.r)) {
           const o = this.strike(q.dmg, q.red, q.e, q.shape.x, q.shape.z);
           if (o === 'parry' && q.e) this.deflected(q.e, { dmg: q.dmg });
+          q.got = o;
         }
+        if (q.wgust && this.goal) GOALS[this.goal.k].gust(this, this.goal, q);
         if (q.all)
           for (const e of this.enemies)
             if (this.alive(e) && this.inShape(q.shape, e.x, e.z, e.r)) this.hurt(e, q.dmg * 1.6, 26, q.shape.a0, 'tech');
@@ -1978,6 +2017,7 @@ export class Sim {
       if (z.t >= z.T) {
         z.dead = 1;
         this.emit('boom', { x: z.x, z: z.z, r: z.r });
+        if (z.slop) this.wpud.push({ x: z.x, z: z.z, r: z.r * 0.92, t: 0, T: 5, dmg: z.dmg * 0.55 });
         if (hyp(p.x - z.x, p.z - z.z) < z.r + p.r * 0.4) this.strike(z.dmg, true, z.e, z.x, z.z);
         if (z.all)
           for (const e of this.enemies)
@@ -2060,7 +2100,7 @@ export class Sim {
         const a = L[i],
           b = L[j];
         if (a === this.p && (a.st === 'dash' || a.st === 'reed' || a.st === 'leap' || (a.st === 'atk' && a.c.thru))) continue;
-        if (a.off || b.off) continue;
+        if (a.off || b.off || a.kup || b.kup) continue;
         if (b.y > 0.6 || a.y > 0.6) continue;
         const dx = b.x - a.x,
           dz = b.z - a.z,
@@ -2074,6 +2114,7 @@ export class Sim {
           b.z += (dz / d) * m * (1 - wa);
         }
       }
+    Wg.solid(this, L);
     if (this.A.id) return R.shore(this, L);
     for (const o of L) {
       const q = hyp(o.x / this.A.x, o.z / this.A.z);

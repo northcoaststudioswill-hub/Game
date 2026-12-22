@@ -2,12 +2,31 @@
 import { Sim, DT } from '../src/sim.js';
 import { FLOORS, SEATS } from '../src/data.js';
 import * as Fg from '../src/forge.js';
-import { ROOMS, room, bond, terms, hunt, beaten, offers, claim, HAZ, seat, stranger, resolve } from '../src/run.js';
+import {
+  rooms,
+  enterRoom,
+  isPiece,
+  isErrand,
+  bond,
+  terms,
+  hunt,
+  beaten,
+  offers,
+  claim,
+  seat,
+  stranger,
+  resolve,
+} from '../src/run.js';
+import { plan, whole } from '../src/widerun.js';
+import { prizeOf } from '../src/wideset.js';
+import { errand, dues } from '../src/wideerrands.js';
+import { isRival, lines, remember, choose } from '../src/widerivals.js';
 import { enter, enterMaster, newTide, landing } from '../src/tides.js';
 import { SPECIAL, FEAST, STAKE, prize } from '../src/goals.js';
 import { tally } from '../src/deeds.js';
 import { dress, enterBelow, LEVELS, TEXT } from '../src/below.js';
 import { later } from '../src/strangers.js';
+import { rest } from '../src/growth.js';
 import * as Kf from '../src/kidfight.js';
 const N = +process.argv[2] || 60;
 // react: seconds after the glint before acting; slop: timing error (s); miss: chance to not react at all; greed: attacks while threatened
@@ -29,7 +48,59 @@ export function bot(sim, S, R) {
       i = { mx: 0, mz: 0, aim: null };
     // someone who has gone up out of the light is still worth watching
     let T = sim.target() || sim.enemies.find((e) => e.off || (e.y < -1 && e.st !== 'dead'));
-    if (!T) return i;
+    // a set piece asks for something besides a fight
+    const G = sim.goal;
+    if (G && G.open && !plan) {
+      const go = (x, z, near = 0.6, hit = 0) => {
+        const d = Math.hypot(x - p.x, z - p.z) || 1;
+        if (d > near) ((i.mx = (x - p.x) / d), (i.mz = (z - p.z) / d));
+        if (hit && d < near + 0.4 && sim.t > next)
+          ((i.atk = 1), (i.aim = Math.atan2(x - p.x, z - p.z)), (next = sim.t + 1 / S.aps));
+        return i;
+      };
+      const close = T && T.atk && Math.hypot(T.x - p.x, T.z - p.z) < 4.5;
+      if (G.k === 'wicks' && !close) {
+        const L = G.L.filter((l) => l.on < 2.5).sort(
+          (a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z),
+        );
+        if (L.length && R() > S.miss * 0.6) return go(L[0].x, L[0].z, 1.7, 1);
+      }
+      if (G.k === 'vespers' && !close) {
+        const b = sim.wst.find((q) => q.k === 'bell' && q.n === G.on);
+        if (b && !b.rest) return go(b.x, b.z + 0.3, 1.7, 1);
+      }
+      if (G.k === 'chains') {
+        const c = G.ch
+          .filter((q) => q.hp > 0)
+          .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+        if (G.bite) {
+          if (
+            G.bite.T - G.bite.t < 0.55 + S.react * 0.4 &&
+            Math.hypot(G.bite.x - p.x, G.bite.z - p.z) < 3 &&
+            R() > S.miss * 0.1
+          ) {
+            const a = Math.atan2(p.x - G.bite.x, p.z - G.bite.z) || 1;
+            return { ...i, mx: Math.sin(a), mz: Math.cos(a), dash: G.bite.T - G.bite.t < 0.2 && p.dash > 0 ? 1 : 0 };
+          }
+        } else if (c && !close) return go(c.x, c.z, 1.0);
+      }
+      if (G.k === 'flight' && !close && R() > 0.3) return { ...go(12, 0), ...(p.dash > 0 && R() < 0.05 ? { dash: 1 } : {}) };
+    }
+    if (!T) {
+      // nobody there, and something may still be coming
+      for (const q of sim.after)
+        if (!q.seen && q.T - q.t < 0.42) {
+          q.seen = 1;
+          if (R() < S.miss * 0.8 || !sim.inShape(q.shape, p.x, p.z, p.r + 0.5)) continue;
+          plan = {
+            at: sim.gt + Math.max(0.02, q.T - q.t - 0.09 + (R() + R() - 1) * S.slop),
+            red: q.red,
+            e: { x: q.shape.x, z: q.shape.z },
+          };
+        }
+      if (plan && sim.gt >= plan.at) ((plan = null), (i.guardP = 1), (i.guard = 1));
+      return i;
+    }
     const nn = sim.nurseOf(T);
     if (nn && R() > S.miss * 0.5 && sim.alive(nn)) T = nn;
     const key = (e) => e.id + ':' + e.atk.i + ':' + (e.atk.key || (e.atk.key = R()));
@@ -117,7 +188,11 @@ export function bot(sim, S, R) {
       m = p.mut,
       // someone who fights standing still lets them come; everyone else goes and gets them
       still = m.root || m.slack || p.fus.reef || p.fus.breath,
-      want = (L[0].thrust ? 2.8 : 1.7) + T.r + (m.long ? 0.3 : 0) + (m.root ? 0.5 : 0);
+      want =
+        (L[0].near ? L[0].near + 0.75 : L[0].hook ? 2.6 : L[0].thrust ? 2.8 : 1.7) +
+        T.r +
+        (m.long ? 0.3 : 0) +
+        (m.root ? 0.5 : 0);
     if (block > sim.t) {
       i.guard = 1;
       return i;
@@ -301,7 +376,7 @@ export function run(skill, diff, seed, opt = {}) {
       }
       log.push({
         f,
-        rm,
+        rm: typeof rm === 'function' ? rm() : rm,
         win: sim.state !== 'dead' && sim.state !== 'fight',
         t: sim.t - t0,
         hp: p.hp / p.max,
@@ -356,8 +431,15 @@ export function run(skill, diff, seed, opt = {}) {
   const people = opt.people || {};
   if (opt.tide) newTide(R, st, opt.tide, opt.life);
   sim.bare = !!opt.bare;
+  // a climb as long as it gets, with everything in it. opt.wide: true, or what has turned up so far: (id) => bool
+  if (opt.wide) {
+    plan(st, R, opt.wide === true ? whole : opt.wide, opt.seen || {});
+    st.wide.mem = opt.riv || {};
+    st.wide.own = opt.own || ['drowned', p.blade, 'needle', 'penance'];
+  }
   const left = (v) => {
     st.guests[v.e.k] = (st.guests[v.e.k] || 0) + 1;
+    if (isRival(v.e.k)) st.riv = v.e.k;
     mem = beaten(st, v.e, v.how) || mem;
   };
   for (let f = 0; f < FLOORS.length; f++) {
@@ -366,15 +448,38 @@ export function run(skill, diff, seed, opt = {}) {
     st.metNow = 0;
     st.floor = f;
     let door = 'hunt';
-    if (F.master !== 'first')
-      for (let r = 0; r < ROOMS; r++) {
+    st.room = 0;
+    dues(sim, st, 'floor', R);
+    {
+      for (let r = 0; r < rooms(st); r++) {
         st.room = r;
-        if (r) {
+        st.p = p;
+        if (r || f > 3) {
           const o = offers(R, st);
           door = p.hp < p.max * 0.45 && !p.mut.famine && o.includes('pool') ? 'pool' : o[(R() * o.length) | 0];
           // somebody after something in particular goes where the cards are
           if (opt.plan && opt.plan !== 'none' && door !== 'pool')
             door = o.includes('hunt') && R() < 0.6 ? 'hunt' : o.includes('elite') ? 'elite' : door;
+        }
+        if (isErrand(door)) {
+          const q = errand(sim, st, door.slice(2), R),
+            o = q.opts[(R() * q.opts.length) | 0];
+          o.go();
+          Fg.fuse(p);
+          st.err = [...(st.err || []), door];
+          Fg.arm(p, { [p.blade]: { lv: opt.know || 0, form: 0 } });
+          continue;
+        }
+        if (isPiece(door)) {
+          const id = door.slice(2);
+          st.door = door;
+          if (!fight(f, id, () => enterRoom(sim, st, R), left)) return { log, tries, done: false, st };
+          st.rooms[id + (sim.goal.lost ? ' lost' : sim.goal.clean ? ' clean' : ' won')] = 1;
+          sim.heal(p.max * rest(st));
+          const got = prizeOf(sim, st, id)[2];
+          if (got) grow(got === 'deep');
+          if (got === 'two') grow(false);
+          continue;
         }
         if (door === 'stranger') {
           const q = stranger(R, st, people);
@@ -399,39 +504,55 @@ export function run(skill, diff, seed, opt = {}) {
           if (door === 'stake') st.stake = STAKE.opts[(R() * 3) | 0].fx;
           if (!fight(f, door, () => enter(sim, st, R), left)) return { log, tries, done: false, st };
           st.rooms[door + (sim.goal.lost ? ' lost' : ' won')] = 1;
-          sim.heal(p.max * 0.2);
+          sim.heal(p.max * rest(st));
           const got = prize(sim, st, door);
           if (got[2]) grow(false);
           continue;
         }
         if (opt.tide) {
           if (!fight(f, 'room', () => enter(sim, st, R), left)) return { log, tries, done: false, st };
-          sim.heal(p.max * 0.2);
+          sim.heal(p.max * rest(st));
           claim(sim, door, (st.shut || []).length && R() < 0.66);
           if (door === 'hunt') grow(false);
           if (door === 'elite') grow(true);
           continue;
         }
-        const w = room(R, st),
-          who = w[w.length - 1][0];
-        sim.hunter = st.hunt;
+        const who = () => (st.lastW.flat().find((k) => k[0] === '@') || '').slice(1);
         if (
-          !fight(f, who[0] === '@' ? who.slice(1) : door === 'elite' ? 'elite' : 'room', () => sim.startWaves(w, f, HAZ[f]), left)
+          !fight(
+            f,
+            () => who() || (door === 'elite' ? 'elite' : 'room'),
+            () => enterRoom(sim, st, R, (r, W) => (st.lastW = W)),
+            left,
+          )
         )
-          return { log, tries, done: false };
-        sim.heal(p.max * 0.2);
+          return { log, tries, done: false, st };
+        if (st.riv) {
+          // whoever it was has something to ask
+          const k = st.riv,
+            m = st.wide.mem[k] || {},
+            q = lines(st, k, m);
+          let kind = 0;
+          if (q.ask) kind = choose(sim, st, q.ask.opts[(R() * q.ask.opts.length) | 0].fx, R)[1];
+          st.wide.mem[k] = remember(m, { beaten: 1, kind, sword: p.blade });
+          st.riv = null;
+        }
+        sim.heal(p.max * rest(st));
         claim(sim, door);
         Fg.fuse(p);
         if (door === 'hunt') grow(false);
         if (door === 'elite') grow(true);
       }
+    }
+    st.room = rooms(st);
+    dues(sim, st, 'door', R);
     if (terms(st)) st.terms[F.master] = R() < 0.5 ? 'yes' : 'no';
     const B = bond(st);
     if (B) st.bonds[F.master + ':' + B.id] = (st.bonds[F.master + ':' + B.id] || 0) + 1;
     if (B && B.feed) sim.heal(999);
     const eat = eats(f),
       t1 = tries;
-    if (!fight(f, F.master, () => (st.after ? enterMaster(sim, st, B) : sim.startMaster(F.master, f, B)), left))
+    if (!fight(f, F.master, () => (st.after || st.wide ? enterMaster(sim, st, B) : sim.startMaster(F.master, f, B)), left))
       return { log, tries, done: false, st };
     if (B) st.fell = { ...(st.fell || {}), [F.master + ':' + B.id]: tries - t1 };
     if (F.master !== 'first') {
@@ -522,7 +643,16 @@ else if (process.argv[1].endsWith('bot.mjs')) {
       ['ok', 'abyss'],
       ['good', 'abyss'],
     ];
-  if (what === 'bonds') {
+  if (what === 'wide') {
+    // a climb as long as it gets: node test/bot.mjs 24 wide [blade]
+    for (const [sk, df] of all) {
+      const rs = many(sk, df, { wide: true, blade: process.argv[4] }),
+        n = {};
+      table(rs, `wide ${sk} @ ${df}`);
+      rs.forEach((r) => r.st && [...Object.keys(r.st.rooms), ...(r.st.err || [])].forEach((k) => (n[k] = (n[k] || 0) + 1)));
+      if (!brief) console.log('  ' + JSON.stringify(n));
+    }
+  } else if (what === 'bonds') {
     const hit = {},
       fell = {};
     for (const a of SEATS[0])

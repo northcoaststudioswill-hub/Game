@@ -2,8 +2,14 @@
 import { SEATS, DEEP, MASTERS, HEARD, TERMS, EARLY, HUNTER } from './data.js';
 import { SPECIAL } from './goals.js';
 import { known, visitor, later } from './strangers.js';
-export const ROOMS = 3; // fights per floor before the master
-const COST = {
+import { WDOORS, pieceAt, isPiece, errandDoor, groundFor, hazFor, folk, rivalAt, rooms } from './widerun.js';
+import { put } from './wideground.js';
+import { enterPiece } from './wideset.js';
+import { isRival, lines as rivalLines } from './widerivals.js';
+import { collector } from './wideerrands.js';
+export { ROOMS, rooms, isPiece, isErrand } from './widerun.js'; // rooms(run) says how many there are on a floor. ROOMS is only how many there used to be
+const ROOMS0 = 3,
+  COST = {
   skit: 1,
   spear: 1.3,
   jelly: 1,
@@ -15,6 +21,16 @@ const COST = {
   nurse: 1.5,
   huff: 1.1,
   angler: 1.6,
+  doze: 1.4,
+  cask: 1.4,
+  pod: 1.4,
+  crock: 1.7,
+  ladle: 1.4,
+  drum: 1.3,
+  stitch: 1.5,
+  kite: 1.3,
+  snuff: 1.4,
+  pane: 1.7,
 };
 const POOL = [
   ['skit', 'skit', 'spear', 'clam', 'huff'],
@@ -30,10 +46,12 @@ export const DOORS = {
   shell: { name: 'The nursery', gives: '+20 maximum health', desc: 'A fight among the eggs.' },
   stranger: { name: 'Someone is sitting there', gives: 'Hard to say', desc: 'They have not seen you yet.' },
   pool: { name: 'A quiet pool', gives: 'Heal most wounds, one art charge', desc: 'Nobody is there. You rest.' },
+  ...WDOORS, // set pieces and errands, on a longer climb: widerun.js
   ...SPECIAL, // one kind of room each; only after a first ending (run.after)
 };
-export function waves(rnd, floor, room, door) {
-  const P = POOL[floor],
+export function waves(rnd, floor, room, door, more = []) {
+  const P = POOL[floor].concat(more, more), // whoever is new turns up more than their share
+   
     n = room === 0 ? 2 : 3,
     W = [];
   for (let j = 0; j < n; j++) {
@@ -46,6 +64,7 @@ export function waves(rnd, floor, room, door) {
           !(k === 'nurse' && (!w.length || w.includes('nurse'))) &&
           // the first room of all is for learning, and a Huff needs somebody to go off next to
           !(k === 'huff' && (!w.length || (!floor && !room))) &&
+          !(['drum', 'doze', 'ladle'].includes(k) && (w.includes(k) || (k === 'drum' && !w.length))) &&
           !(w.filter((q) => q === k).length >= 2),
       );
       if (!c.length) break;
@@ -56,7 +75,7 @@ export function waves(rnd, floor, room, door) {
     W.push(w);
   }
   if (door === 'elite') {
-    const c = P.filter((k) => !['bell', 'nurse', 'jelly', 'huff'].includes(k)),
+    const c = P.filter((k) => !['bell', 'nurse', 'jelly', 'huff', 'drum', 'doze', 'pod', 'kite', 'ladle'].includes(k)),
       k = c[(rnd() * c.length) | 0],
       t = Object.keys(TRAITS)[(rnd() * 3) | 0];
     W[n - 1] = [k + ':' + t, 'skit'].slice(0, floor ? 2 : 1);
@@ -64,7 +83,23 @@ export function waves(rnd, floor, room, door) {
   }
   return W;
 }
+// on a long floor the last stop before a master is for getting ready: rest, sharpen, or somebody to talk to
+function landingOffers(rnd, run) {
+  const shy = run.shy || [],
+    a = ['whet', 'shell'].filter((k) => !shy.includes(k)),
+    o = [];
+  if (!run.pooled && !shy.includes('pool')) o.push('pool');
+  if (!run.metNow && known(run).length && !shy.includes('stranger')) a.push('stranger');
+  const er = errandDoor(rnd, run);
+  if (er) o.push(er);
+  while (o.length < 3 && a.length) o.push(a.splice((rnd() * a.length) | 0, 1)[0]);
+  run.shut = run.tide >= 3 ? [1, 2] : [];
+  return o.length ? o : ['hunt'];
+}
 export function offers(rnd, run) {
+  const pc = pieceAt(run); // whatever is in the middle of the floor is not a question
+  if (pc) return ['p_' + pc];
+  if (run.wide && rooms(run) > 4 && run.room === rooms(run) - 1 && run.floor < 4) return landingOffers(rnd, run);
   const shy = run.shy || [], // what this player has not been shown yet (unfold.js)
     a = ['hunt', 'elite', 'whet', 'shell'].filter((k) => !shy.includes(k));
   if (!run.pooled && !shy.includes('pool')) a.push('pool');
@@ -80,6 +115,9 @@ export function offers(rnd, run) {
   if (s.length && rnd() < 0.8) o[2] = s[(rnd() * s.length) | 0];
   // a door that is shut keeps what is behind it to itself. The first is always open
   if (run.first === 'special' && s.length && o.length > 2) o[2] = s[(rnd() * s.length) | 0];
+  // and now and then a stop where nobody fights and something is decided
+  const er = run.first !== o[1] && o.length > 1 ? errandDoor(rnd, run) : null;
+  if (er) o[1] = er;
   run.shut = run.tide >= 3 ? [1, 2] : [];
   return o;
 }
@@ -265,18 +303,25 @@ export function hunt(rnd, mem = {}) {
 }
 // the fights in the room you are standing in, including anyone who has come looking for you
 export function room(rnd, run) {
-  const W = waves(rnd, run.floor, run.room, run.door),
+  const all = rooms(run),
+    // however many rooms there are, the first is the easiest and the last is the hardest, and neither is harder than it was
+    W = waves(rnd, run.floor, all > ROOMS0 ? (run.room * (ROOMS0 - 1)) / (all - 1) : run.room, run.door, folk(run)),
     k = (run.seats || [])[run.floor],
     B = bond(run),
     H = run.hunt,
     shy = run.shy || [];
+  const due = !run.rush && collector(run);
+  if (due && run.room < 2 && run.door !== 'elite') return [W[0], due];
   if (run.room < 1 || run.rush) return W;
   if (B && B.early && EARLY[k] && !shy.includes('early')) return [W[0], ['@' + k]];
   if (H && !H.done && !shy.includes('pell') && run.floor >= H.f && run.door !== 'elite') return [W[0], ['@pell']];
+  const rv = rivalAt(run);
+  if (rv) return [W[0], [rv]];
   return W;
 }
 // the words for a guest, before and after
 export function guestLines(run, e) {
+  if (isRival(e.k)) return rivalLines(run, e.k, ((run.wide || {}).mem || {})[e.k], (run.wide || {}).fell);
   if (!e.hunter) return EARLY[e.k];
   const H = run.hunt,
     M = HUNTER.meet[H.n - 1] || HUNTER.after[(H.n - HUNTER.meet.length - 1) % HUNTER.after.length];
@@ -291,10 +336,27 @@ export function guestLines(run, e) {
 }
 // call when a guest has been beaten. Returns the hunter's new memory, if it was the hunter
 export function beaten(run, e, how) {
+  if (isRival(e.k)) {
+    const w = run.wide || {};
+    (w.riv || []).forEach((r) => r.id === e.k && (r.done = 1));
+    w.rivF = run.floor;
+    w.fell = 0;
+    return null;
+  }
   if (!e.hunter) {
     run.came = { ...(run.came || {}), [e.k]: 1 };
     return null;
   }
   run.hunt.done = 1;
   return { n: run.hunt.n, how };
+}
+// walks into the room you are standing at the door of, on whatever ground it has. bend: what a way of setting out does to a wave
+export function enterRoom(sim, run, rnd, bend = (r, w) => w) {
+  if (run.wide) sim.wriv = run.wide.mem;
+  if (isPiece(run.door)) return enterPiece(sim, run, rnd);
+  const g = groundFor(run, rnd);
+  put(sim, g);
+  sim.hunter = run.hunt;
+  sim.startWaves(bend(run, room(rnd, run)), run.floor, hazFor(g, HAZ[run.floor]));
+  return { ground: g };
 }

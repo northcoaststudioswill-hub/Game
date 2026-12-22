@@ -2,6 +2,7 @@
 // No DOM and no three.js, and nothing imported from sim.js, so bots play all of it. sim.js calls in here at a few named moments.
 import * as W from './roadarts.js'; // the three arts from the coast
 import * as Wd from './wideforge.js'; // the longer climb: five swords and what grows there
+import * as Wg from './wideground.js';
 import { WMAST } from './widedata.js';
 import { MUTATIONS, DEEP, BLADES, TECHS } from './data.js';
 import { Exact as Math } from './exact.js';
@@ -438,6 +439,7 @@ export function blank(S) {
 }
 export function fresh(S) {
   const p = S.p;
+  Wd.fresh3(S);
   if (p.fus.fourth) p.saved = 0;
   if (p.mut.brood) hatch(S, 0, 1);
   if (p.mut.queen) (hatch(S, 1, 1), hatch(S, 2, 1));
@@ -759,7 +761,7 @@ export function build(S, n) {
   if (now === 5 && !p.form) feat(S, 'full');
 }
 export function reach(p, c) {
-  return c.r * (p.mut.long ? 1.22 : 1) * (p.rooted ? 1.25 : 1) * (p.fus.big ? 1.08 : 1);
+  return c.r * (p.mut.long ? 1.22 : 1) * (p.rooted ? 1.25 : 1) * (p.fus.big ? 1.08 : 1) * (p.whigh ? 1.2 : 1);
 }
 // the first moment of the cut that counts: whatever leaves the blade leaves now
 export function edge(S, c) {
@@ -1506,7 +1508,9 @@ export function field(S) {
   }
 }
 export function mark(S) {
-  const p = S.p;
+  const p = S.p,
+    q = Wg.hidden(S);
+  if (q) return q;
   return p.gone > 0 && p.ghost ? p.ghost : null;
 }
 // ---- saves

@@ -10,6 +10,8 @@ import { Hunt } from './growth.js';
 import { FUSIONS, FORKS } from './forge.js';
 import { RingSim, FOE, mendTwists } from './ring.js';
 import { land, LAND } from './roadsim.js';
+import { GOALS } from './goals.js';
+import { isRival, mendRivals } from './widerivals.js';
 export const FORMAT = 1; // of the text. Raise it if the bytes change
 export const CHECK = 240,
   LONGEST = 60 * 60 * 15;
@@ -27,7 +29,7 @@ const REST = {
 }; // prettier-ignore
 // the parts of a hunt that change what happens in a fight (growth.js)
 const RUN = ['way', 'rush', 'student', 'fell', 'diff', 'floor', 'hunt'];
-const SIDE = ['assist', 'mercy', 'bare', 'T', 'helpers', 'hunter', 'kid', 'kidIs'];
+const SIDE = ['assist', 'mercy', 'bare', 'T', 'helpers', 'hunter', 'kid', 'kidIs', 'wriv'];
 // a promise can hold one of a master's own strings; write down which, not what
 const packBond = (B) => {
     if (!B) return null;
@@ -572,7 +574,7 @@ export function mendBody(p) {
 const CROWN = /[:^](kindled|echoing|tidal)$/,
   small = (k) => typeof k === 'string' && (has(FOES, k.replace(CROWN, '')) || has(ENEMIES, k.replace(CROWN, '')) || (k[0] === '%' && has(MASTERS, k.slice(1)))),
   foe = (k) => typeof k === 'string' && has(FOE, k.replace(CROWN, '')),
-  wave = (w) => Array.isArray(w) && w.length > 0 && w.length < 13 && w.every((k, i) => small(k) || (!i && typeof k === 'string' && k[0] === '@' && (k === '@pell' || has(MASTERS, k.slice(1))))); // prettier-ignore
+  wave = (w) => Array.isArray(w) && w.length > 0 && w.length < 13 && w.every((k, i) => small(k) || (!i && typeof k === 'string' && k[0] === '@' && (k === '@pell' || isRival(k.slice(1)) || has(MASTERS, k.slice(1))))); // prettier-ignore
 export function mendStart(s) {
   s = obj(s);
   if (!has(DIFFS, s.diff)) return null;
@@ -603,11 +605,12 @@ export function mendStart(s) {
     if (!Array.isArray(a[0]) || !a[0].length || a[0].length > 12) return null;
     if (!a[0].every(wave)) return null;
     const g = a[3] ? plain(a[3]) : null;
-    if (g && !['hold', 'ward', 'stake', 'dark', 'chase', 'nine'].includes(g.k)) return null;
+    if (g && !has(GOALS, g.k)) return null;
     if (g && g.pool && !(Array.isArray(g.pool) && g.pool.length && g.pool.every(small))) return null;
     o.a = [a[0].map((w) => w.slice()), num(a[1], 0, 0, 40), typeof a[2] === 'string' || Array.isArray(a[2]) ? plain(a[2]) : null, g];
   } else return null;
   for (const f of SIDE) if (s[f] !== undefined) o[f] = f === 'bare' ? !!s[f] : f === 'assist' ? num(s[f], 1, 0.5, 3) : f === 'mercy' ? num(s[f], 1, 0.2, 1) : plain(s[f]); // prettier-ignore
+  if (o.wriv) o.wriv = mendRivals(o.wriv);
   o.T = obj(o.T);
   if (o.T.other && !has(MASTERS, o.T.other)) return null;
   if (o.T.crowd && !(Array.isArray(o.T.crowd) && o.T.crowd.every((k) => has(MASTERS, k)))) return null;

@@ -23,6 +23,16 @@ export const STEPS = [
   { id: 'wants', at: 'home', when: (c) => c.homes >= 2 },
   { id: 'finds', at: 'home', when: (c) => c.homes >= 3 },
   { id: 'wear', at: 'home', when: (c) => c.homes >= 4 },
+  // a longer stair, a piece at a time (wide*.js). Each of these is its own idea, and none of them needs explaining before it happens
+  { id: 'wpiece', at: 'room', since: 3, when: (c) => c.homes >= 2 && c.room === 1 }, // something is going on in the middle of the floor
+  { id: 'wlands', at: 'room', since: 3, when: (c) => c.homes >= 3 && c.room >= 1 }, // places that change how you fight in them
+  { id: 'wfolk', at: 'room', since: 3, when: (c) => c.homes >= 3 && c.floor >= 1 }, // small ones nobody has met
+  { id: 'wlong', at: 'room', since: 3, when: (c) => c.homes >= 4 && c.has('wpiece') && c.room >= 1 }, // two more stops a floor
+  { id: 'wrivals', at: 'room', since: 3, when: (c) => c.homes >= 4 && c.has('pell') && c.floor >= 1 && c.room >= 1 }, // more people who come back
+  { id: 'wgrow', at: 'grow', since: 3, when: (c) => c.homes >= 5 && c.has('kin') && c.muts >= 2 }, // stranger things to grow
+  { id: 'werrands', at: 'door', since: 3, when: (c) => c.homes >= 5 && c.has('stranger') }, // stops where nobody fights
+  { id: 'wfolk2', at: 'room', since: 3, when: (c) => c.homes >= 6 && c.has('wfolk') && c.floor >= 1 },
+  { id: 'wswords', at: 'home', since: 3, when: (c) => c.homes >= 5 && c.has('sword') }, // empty places on the log, and how each is filled
   // after an ending
   { id: 'special', at: 'door', when: (c) => c.ended && c.homes >= 1 }, // rooms that are not only a fight
   { id: 'road', at: 'home', since: 2, when: (c) => c.ended }, // the raft: another way to go altogether

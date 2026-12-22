@@ -186,8 +186,10 @@ export function shore(S, L) {
     if (!you && !o.master && !o.d.heavy && !o.elite && !o.guest && o.st !== 'dead') {
       // knocked clean off. Something out there catches them
       const v = hyp(o.vx, o.vz);
-      if (v > 2.6 && off(A, o.x, o.z) > 0.04 && (o.st === 'stag' || o.st === 'broken')) {
+      if (!A.wall && v > 2.6 && off(A, o.x, o.z) > 0.04 && (o.st === 'stag' || o.st === 'broken')) {
         S.emit('splash', { e: o, x: o.x, z: o.z });
+        S.emit('feat', { f: 'flung' });
+        if (S.goal && S.goal.k === 'soup') S.goal.got = (S.goal.got || 0) + (hyp(o.x, o.z) < 3.6 ? 1 : 0);
         o.x += (o.vx / v) * 0.9;
         o.z += (o.vz / v) * 0.9;
         o.wet = 1;

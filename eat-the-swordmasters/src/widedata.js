@@ -173,3 +173,80 @@ export const WMAST = {
   },
 };
 Object.assign(BLADES, WBLADES);
+
+// ================================================================ ten small ones. Each asks something nobody has asked you yet
+export const WFOLK = {
+  // asleep. It would like to stay that way, and so would you
+  doze: {
+    name: 'Dozer', hp: 150, post: 70, speed: 3.4, r: 0.8, keep: 2.4, heavy: 1, sleep: 1, cd: [0.3, 0.7],
+    strings: [
+      { range: 5, steps: [{ pre: 0.4, shape: arc(3.3, 2.8), dmg: 16, lunge: 2.2, rec: 0.12 }, { pre: 0.3, shape: arc(3.3, 2.8), flip: 1, dmg: 16, lunge: 1.8, rec: 0.8 }] },
+      { range: 7, steps: [{ pre: 0.5, shape: disc(2.7), leap: 1, red: 1, dmg: 20, rec: 1.0 }] },
+    ],
+  },
+  // comes at you rolling. Knock it back and it goes through its friends
+  cask: {
+    name: 'Tumbler', hp: 70, post: 46, speed: 2.6, r: 0.62, keep: 5.4, cask: 1, cd: [1.0, 1.9],
+    strings: [{ range: 10, steps: [{ pre: 0.55, shape: line(8.8, 1.4), charge: 1, tumble: 1, dmg: 13, rec: 1.0 }] }],
+  },
+  // cut it down and there are two. Eat it, and there are none
+  pod: {
+    name: 'Pod', hp: 46, post: 26, speed: 2.4, r: 0.6, keep: 2.4, split: 'pea', cd: [0.9, 1.7],
+    strings: [{ range: 3.8, steps: [{ pre: 0.5, shape: disc(2.1), leap: 1, dmg: 11, rec: 0.9 }] }],
+  },
+  pea: {
+    name: 'Pea', hp: 15, post: 12, speed: 5.0, r: 0.34, keep: 1.5, cd: [0.5, 1.4],
+    strings: [{ range: 2.8, steps: [{ pre: 0.3, shape: arc(1.8, 1.9), dmg: 7, lunge: 1.3, rec: 0.6 }] }],
+  },
+  // lives in a pot. A light cut only makes it ring
+  crock: {
+    name: 'Lodger', hp: 58, post: 60, speed: 1.9, r: 0.7, keep: 2.2, crock: 2, heavy: 1, cd: [0.9, 1.6],
+    strings: [
+      { range: 3.8, steps: [{ pre: 0.5, shape: arc(2.8, 2.4), dmg: 13, lunge: 1, rec: 0.8 }] },
+      { range: 4.2, w: 0.6, steps: [{ pre: 0.6, shape: disc(2.4), red: 1, dmg: 16, rec: 1.0 }] },
+    ],
+  },
+  // what it throws is hot, and stays where it lands
+  ladle: {
+    name: 'Ladler', hp: 52, post: 34, speed: 2.7, r: 0.55, keep: 6.4, cd: [1.4, 2.4],
+    strings: [
+      { range: 11, steps: [{ pre: 0.55, zones: { n: 2, r: 1.35 }, slop: 1, red: 1, dmg: 11, rec: 1.0 }] },
+      { range: 3.2, w: 1.4, steps: [{ pre: 0.36, shape: arc(2.6, 2.2), dmg: 10, lunge: 0.8, rec: 0.8 }] },
+    ],
+  },
+  // nobody has ever been hurt by it. Everybody else keeps time to it
+  drum: {
+    name: 'Drummer', hp: 60, post: 40, speed: 2.4, r: 0.6, keep: 7.4, drum: 1, cd: [2.4, 3.6],
+    strings: [{ range: 9, steps: [{ pre: 0.55, ring: { v: 5.2, max: 7 }, dmg: 9, rec: 1.1 }] }],
+  },
+  // three seams, one after another, and you are in the middle of the cloth
+  stitch: {
+    name: 'Stitcher', hp: 54, post: 34, speed: 3.0, r: 0.5, keep: 6.2, cd: [1.2, 2.1],
+    strings: [
+      { range: 11, steps: [{ pre: 0.5, shape: line(11, 0.85), seam: 3, dmg: 11, rec: 1.2 }] },
+      { range: 3, w: 1.3, steps: [{ pre: 0.32, shape: line(3.8, 0.9), dmg: 10, lunge: 0.8, rec: 0.7 }] },
+    ],
+  },
+  // up out of reach, until it isn't
+  kite: {
+    name: 'Kite', hp: 44, post: 26, speed: 3.6, r: 0.55, keep: 5.2, kite: 1, cd: [1.1, 2.0],
+    strings: [{ range: 10, steps: [{ pre: 0.55, shape: line(8.4, 1.15), charge: 1, swoop: 1, dmg: 13, rec: 1.9 }] }],
+  },
+  // it is only after the light you are carrying
+  snuff: {
+    name: 'Snuffer', hp: 56, post: 36, speed: 4.2, r: 0.5, keep: 3, snuff: 1, cd: [0.8, 1.6],
+    strings: [
+      { range: 5.4, steps: [{ pre: 0.36, shape: arc(2.7, 2.2), pinch: 1, dmg: 8, lunge: 2.4, rec: 0.8 }] },
+      { range: 6, w: 0.5, steps: [{ pre: 0.4, shape: line(5.2, 0.9), charge: 1, pinch: 1, dmg: 9, rec: 0.9 }] },
+    ],
+  },
+  // throw something at it and it is thrown back. It has no answer to a sword
+  pane: {
+    name: 'Pane', hp: 84, post: 48, speed: 2.5, r: 0.62, keep: 3.6, pane: 1, turn: 0.07, cd: [1.0, 1.8],
+    strings: [
+      { range: 4.6, steps: [{ pre: 0.42, shape: line(4.6, 1.3), dmg: 13, lunge: 1.4, rec: 0.9 }] },
+      { range: 11, w: 0.6, steps: [{ pre: 0.55, proj: { n: 2, speed: 7.4, spread: 0.34 }, dmg: 10, rec: 1.0 }] },
+    ],
+  },
+}; // prettier-ignore
+Object.assign(ENEMIES, WFOLK);

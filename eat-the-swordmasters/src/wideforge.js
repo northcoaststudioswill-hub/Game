@@ -118,6 +118,12 @@ export function bite3(S, e, c) {
     if (due) S.emit('wafter', { e });
   }
   if (S.wnow) k *= S.wnow.k || 1;
+  if (S.wamb > S.gt) {
+    // out of the grass
+    k *= 1.6;
+    S.wamb = 0;
+    S.emit('wambush', { e });
+  }
   return k;
 }
 // ---------------------------------------------------------------- it has landed
@@ -133,6 +139,12 @@ export function struck3(S, e, c) {
     e.vz = (Math.cos(a) - Math.sin(a) * s) * v;
     if (small && e.st !== 'broken') Object.assign(e, { st: 'stag', stagT: 0.5, t: 0, atk: null, y: 0 });
     if (!e.master) fling(S, e, c.heavy ? 0.5 : 0.36);
+  }
+  if (S.goal && S.goal.k === 'soup' && small && S.alive(e) && !c.push) {
+    // everybody is light on their feet round a good pot
+    const v = c.heavy ? 17 : 11;
+    e.vx = Math.sin(a) * v;
+    e.vz = Math.cos(a) * v;
   }
   if (c.hook && S.alive(e)) {
     const d = hyp(e.x - p.x, e.z - p.z) - e.r - 1.15,
@@ -208,6 +220,7 @@ export function tick3(S) {
     c = p.st === 'atk' ? p.c : null;
   p.wreplyT = Math.max(0, p.wreplyT - DT);
   p.wquiet += DT;
+  p.whigh = S.wst.some((q) => q.k === 'high' && hyp(p.x - q.x, p.z - q.z) < q.r) ? 1 : 0;
   if (c && c.vault) {
     const u = clamp((p.t - c.pre * 0.6) / (c.act + c.pre * 0.4), 0, 1);
     p.y = Math.sin(u * Math.PI) * 1.9;
@@ -288,3 +301,26 @@ export const wounded3 = (S) => {
   S.p.wspin = 0;
 };
 void near;
+// somebody who does what you do, on the other side of the room (the mirror, in wideset.js)
+export function twin(S, g, w) {
+  const p = S.p,
+    c = p.c;
+  if (p.t < c.pre || p.t >= c.pre + c.act || hang(S, c)) return;
+  if (g.cut !== p.hits) {
+    g.cut = p.hits;
+    g.seen = new Set();
+    S.emit('wtwincut', { x: w.x, z: w.z, a: w.a, c });
+  }
+  const was = [p.x, p.z, p.a, p.hits, p.did];
+  Object.assign(p, { x: w.x, z: w.z, a: w.a, hits: g.seen, did: { ...p.did, wst: 1 } });
+  S.cut(p, c);
+  [p.x, p.z, p.a, p.hits, p.did] = was;
+}
+// a fight has begun
+export function fresh3(S) {
+  const K = S.p.perk || {};
+  if (K.wtwin) {
+    S.p.self = Math.max(S.p.self, 6);
+    S.p.selfT = 0.8;
+  }
+}

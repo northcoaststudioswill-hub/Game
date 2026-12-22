@@ -1,6 +1,8 @@
 // Makes any saved file safe to use: old ones, half-written ones, ones from a newer copy with things this one has never heard of.
 import { FLOORS, SEATS, MASTERS, TECHS, LESSONS, MUTATIONS, DEEP, DIFFS, BLADES } from './data.js';
-import { ROOMS, DOORS } from './run.js';
+import { ROOMS, DOORS, rooms } from './run.js';
+import { mendWide } from './widerun.js';
+import { mendRivals } from './widerivals.js';
 import { mend as mendGrow } from './growth.js'; // which also adds its mutations to the tables, so this comes before MUT
 import { mendTide, MAXTIDE } from './tides.js';
 import { mendMast } from './forge.js';
@@ -16,7 +18,8 @@ const counts = (o) => Object.fromEntries(Object.entries(obj(o) || {}).filter(([,
 export function mendRun(r) {
   if (!obj(r)) return null;
   r.floor = num(r.floor, 0, 0, FLOORS.length - 1) | 0;
-  r.room = num(r.room, 0, 0, ROOMS) | 0;
+  mendWide(r);
+  r.room = num(r.room, 0, 0, rooms(r)) | 0;
   // the first version had two rooms a floor, no routes and one master to a seat
   if (r.v !== 2) {
     r.v = 2;
@@ -85,5 +88,6 @@ export function mendLedger(l) {
     ...(l.road ? { road: mendRoadLed(l.road) } : {}),
     mast: mendMast(l.mast),
     ...(l.kid ? { kid: mendKid(l.kid) } : {}),
+    ...(l.wide ? { wide: { seen: {}, ...(obj(l.wide) || {}), riv: mendRivals((obj(l.wide) || {}).riv) } } : {}),
   };
 }

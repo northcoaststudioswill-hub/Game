@@ -325,7 +325,7 @@ export const waves = (run, W) =>
     ? [...W, [...W[1], ...W[0]].filter((k) => !k.includes(':')).slice(0, 5)].filter((w) => w.length)
     : W;
 export const twice = (run) => run.way === 'loud' && !run.rush;
-export const rest = (run) => (twice(run) ? 0 : 0.2); // how much a cleared room gives back
+export const rest = (run) => (twice(run) ? 0 : run && run.wide && run.wide.n > 4 ? 0.14 : 0.2); // how much a cleared room gives back
 export function gate(run, i) {
   if (run.way === 'planted' && i.dash) {
     i.dash = false;

@@ -4,6 +4,9 @@
 import { MASTERS, SEATS, HUNTER } from './data.js';
 import { HAZ, TRAITS, room as baseRoom } from './run.js';
 import { goalFor } from './goals.js';
+import { isPiece, groundFor, hazFor } from './widerun.js';
+import { put } from './wideground.js';
+import { enterPiece } from './wideset.js';
 export const TIDES = [
   { id: 'heard', name: 'They have heard about you', desc: 'Masters know what you lean on, and have practised against it.' },
   { id: 'crown', name: 'Crowns', desc: 'One in every room has found a crown. Its blows burn, or come twice, or make rings.' },
@@ -89,6 +92,11 @@ const NOSHOT = { jelly: 'skit', bell: 'spear', nurse: 'skit', angler: 'spear' };
 // walks into the room you are standing at the door of
 export function enter(sim, run, rnd) {
   const T = rulesFor(run, false);
+  if (run.wide) sim.wriv = run.wide.mem;
+  if (isPiece(run.door)) {
+    if (run.p && run.p.perk && run.p.perk.sandals) sim.p.perk = run.p.perk;
+    return enterPiece(sim, run, rnd, T);
+  }
   let W = baseRoom(rnd, run);
   if (T.red) W = W.map((w) => w.map((k) => NOSHOT[k] || k));
   // a crown without the size that usually goes with one: only the manners
@@ -103,7 +111,9 @@ export function enter(sim, run, rnd) {
   if (run.p && run.p.perk && run.p.perk.sandals) sim.p.perk = run.p.perk;
   sim.hunter = run.hunt;
   sim.T = T;
-  sim.startWaves(W, run.floor, g ? null : HAZ[run.floor], g && g.goal);
+  const gr = g ? null : groundFor(run, rnd);
+  put(sim, gr);
+  sim.startWaves(W, run.floor, g ? null : hazFor(gr, HAZ[run.floor]), g && g.goal);
   return { T, goal: g && g.goal };
 }
 export function enterMaster(sim, run, B) {
