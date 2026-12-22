@@ -27,6 +27,7 @@ import * as A from './audio.js';
 import * as I from './input.js';
 import { Shore } from './shore.js';
 import { homes } from './shoretalk.js';
+import { Frame, DIR } from './frame.js';
 import * as O from './options.js';
 import * as X from './access.js';
 import { mendRun, mendLedger } from './save.js';
@@ -73,7 +74,6 @@ let you = new Squid(scene),
   shake = 0,
   kick = V(),
   focus = V(0, 0, 0),
-  zoom = 1,
   cine = null,
   tut = null,
   px = 1.5,
@@ -1984,6 +1984,15 @@ const cp = V(0, 12, 11),
   cl = V(),
   ap = V(),
   aq = V();
+const frm = new Frame(),
+  view = () => ({
+    w: innerWidth,
+    h: innerHeight,
+    touch: document.body.dataset.dev === 'touch',
+    left: opt.hand === 'left',
+    size: opt.btn,
+    boss: sim.enemies.some((e) => e.master),
+  });
 function camera(dt) {
   if (shore.on) {
     shake = Math.max(0, shake - dt * 2.4);
@@ -1996,7 +2005,6 @@ function camera(dt) {
   let tp,
     tl,
     k = 5;
-  const wide = clamp(1.55 / cam.aspect, 1, 1.9);
   if (cine && cine.k === 'scene') {
     tp = stage.tp.clone();
     tl = stage.tl.clone();
@@ -2027,27 +2035,11 @@ function camera(dt) {
       k = 4;
     }
   } else {
-    let fx0 = p.x * 0.55,
-      fz = p.z * 0.8,
-      n = 1,
-      far = 0;
-    for (const e of sim.enemies)
-      if (e.st !== 'dead') {
-        fx0 += e.x * 0.35;
-        fz += e.z * 0.35;
-        n += 0.35;
-        far = Math.max(far, Math.hypot(e.x - p.x, e.z - p.z));
-      }
-    focus.x = damp(focus.x, clamp((fx0 / n) * 1.1, -5, 5), 3.5, dt);
-    focus.z = damp(focus.z, Math.max(clamp(fz / n, -3, 4.6), p.z - 1.1 * zoom), 4.5, dt);
-    {
-      const hx = 7.2 * zoom * Math.min(1, cam.aspect / 1.5);
-      focus.x = clamp(focus.x, p.x - hx, p.x + hx);
-    }
-    zoom = damp(zoom, (0.77 + clamp(far, 3, 11) * 0.03) * wide, 2.2, dt);
-    tp = V(focus.x * 0.92, 11.7 * zoom, focus.z + 12.1 * zoom);
-    tl = V(focus.x, 0.6, focus.z - 0.4);
-    k = 9;
+    frm.update(sim, dt, view());
+    focus.set(frm.x, 0, frm.z);
+    tp = V(frm.x + DIR[0] * frm.L, 0.6 + DIR[1] * frm.L, frm.z + DIR[2] * frm.L);
+    tl = V(frm.x, 0.6, frm.z);
+    k = 40; // it has already been smoothed
     if (arr > 0) {
       // come in low, see where you are, then rise to the fight
       if (arr === ARR) camera.last = 0;
@@ -2738,6 +2730,7 @@ window.__ets = {
   },
   R,
   fx,
+  frm,
   rigs,
   I,
   meet(id) {
