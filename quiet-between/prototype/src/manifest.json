@@ -28,6 +28,7 @@
   "engine/14-combat-helpers.js",
   "engine/15-fight-visuals-swing-arcs-impact-flashe.js",
   "engine/15b-gannet-crew.js",
+  "engine/15c-machines.js",
   "engine/16-player-actions.js",
   "engine/16b-holds.js",
   "systems/17-encounters-story.js",

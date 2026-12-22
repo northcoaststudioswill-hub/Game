@@ -674,3 +674,14 @@ Same haul, same lines, same fight with Fletcher. The wreck was a black cylinder 
 - **The Gannet's lander** is white with a yellow head and black tips.
 - **Sound**: `hb-surf`, `hb-canopy`, `hb-roof`. **Voice**: group `coast`, 16 lines. The payout line has numbers in it, so it stays a caption.
 - **Phone**: typically 137 draws and 264k triangles.
+
+### Terraforming Station Six, brought up to the same level (22 Dec)
+Same haul, same race with Derya, same machines to fight. The station was black boxes under plain cylinders.
+- **The towers** go up into cloud: ribbed, buttressed, joined by galleries. The hall is the foot of the first one, with a 6 on it a pilot could read.
+- **The yard**: five condensers with radiator leaves and stopped fans, the relay on a lattice mast with its lines to the roof, a line of rail.
+- **The hall**: four processors stacked with trays, a floor fan under a grating, a shut iris over the core, the keeper's desk, a parked crane, day through high windows.
+- **It wakes up.** When the relay takes: relay, hall lights, floor fan, processors, yard fans winding up, then the lamps on the towers one after another.
+- **Machines are machines** (`15c-machines.js`, `MACH.dress(e)`): loaders, sentries and colony automation were people in yellow suits. Now they're frames and plates on the same joints, in every chapter that has them. How they fight hasn't changed.
+- `OWNROOMS` in `02` lists the chapters that build their own rooms, so the old general dressing stays out of them. Add a chapter there when it gets its own.
+- **Sound**: `hb-hall`, `hb-fans`, `hb-power`, `hb-bigdoor`. **Voice**: group `terra`, 17 lines, two of them the glimpse of Meridian that any Harbor drop can show.
+- **Phone**: typically 154 draws and 242k triangles, 210 and 408k at worst.

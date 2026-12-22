@@ -128,7 +128,7 @@ lorePoints(); for (const k of LEARN_AT[MISSION] || []) learn(k, true);
 // ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): riveted plates in odd metals,
 // some stencilled with the year somebody fixed it. Merged into a few draws per mission.
 { const tints = [0x8a8478, 0x6e7278, 0x9a8a6a, 0x5e6a6e, 0x7a6a5a], G_ = tints.map(() => []), dates = [], rng = mulberry(MISSION.length * 977 + 31);
-  if (!BH && !ST && !HL) for (const r of Object.values(ROOMS)) { if (r.open || r.corr || r.noFloor) continue; const w = r.x1 - r.x0, d = r.z1 - r.z0, n = Math.round((w + d) * .35);
+  if (!OWNROOMS) for (const r of Object.values(ROOMS)) { if (r.open || r.corr || r.noFloor) continue; const w = r.x1 - r.x0, d = r.z1 - r.z0, n = Math.round((w + d) * .35);
     for (let i = 0; i < n; i++) { const side = (rng() * 4) | 0, pw = .5 + rng() * 1.3, ph = .4 + rng() * 1, y = .6 + rng() * Math.max(.4, r.h - 1.8), k = (rng() * tints.length) | 0;
       let x, z, ry; if (side < 2) { x = r.x0 + .5 + rng() * (w - 1); z = side ? r.z1 - .16 : r.z0 + .16; ry = 0; } else { z = r.z0 + .5 + rng() * (d - 1); x = side === 2 ? r.x0 + .16 : r.x1 - .16; ry = Math.PI / 2; }
       if (Math.abs(x) < 1.6 && (side < 2)) continue; // keep doorways clear

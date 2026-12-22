@@ -18,6 +18,10 @@
 
 **And Struck** (22 Dec, same voice): 17 lines (group `struck`) and 9 sounds (`st-`), 473 files in all, 20.0 MB. Not yet listened to, not published. Worth an ear: "That night she comes to my cell." (a transcriber hears "myself" in both takes), and "Lindqvist".
 
+**And the Coast Lander** (22 Dec, same voice): 16 lines (group `coast`) and 3 sounds. Worth an ear: "I'm not Cordon any more", and "Karaca".
+
+**And Terraforming Station Six** (22 Dec, same voice): 17 lines (group `terra`) and 4 sounds (`hb-hall`, `hb-fans`, `hb-power`, `hb-bigdoor`). In all: 329 lines, 105 sounds, 513 files, 22.9 MB. Not yet listened to, not published.
+
 ## Do this
 1. `node tools/audio/make.cjs voices Tender` to find her voice. If nothing obvious comes back, run it with no search and **ask the owner which one**. Don't guess, and don't use another voice in her place.
    - The key goes in as a network secret for `api.elevenlabs.io`, header `xi-api-key`, no prefix (or `ELEVENLABS_API_KEY` in the environment). Never paste it in chat or commit it.

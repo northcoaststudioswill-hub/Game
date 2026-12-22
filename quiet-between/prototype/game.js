@@ -64,6 +64,8 @@ const MISSIONS = {
 const MISSION = MISSIONS[location.hash.slice(1)] ? location.hash.slice(1) : (() => { try { const s = JSON.parse(localStorage.getItem('qb-save') || '{}'); return MISSIONS[s.at] ? s.at : s.coldOpen ? 'ox' : 'coldopen'; } catch (e) { return 'ox'; } })(); // Continue goes to the last place she reached
 const HL = MISSION === 'harbor', TF = MISSION === 'terra', OP = MISSION === 'outpost', ES = MISSION === 'escape', CO = MISSION === 'coldopen', FF = CO || MISSION === 'ff2', TG = MISSION === 'tug', LD = MISSION === 'landing', BH = MISSION === 'berth', DY = MISSION === 'daily', RN = MISSION === 'run' || DY || MISSION === 'outworks', OW = MISSION === 'outworks';
 const LM = MISSION === 'lowmarket', SP = MISSION === 'spine', HU = MISSION === 'hull', VA = MISSION === 'vaults', MED = MISSION === 'medals', OR = MISSION === 'orbit', DP = MISSION === 'depot', MF = MISSION === 'meridian' || MED, OX = MISSION === 'ox', MW = MISSION === 'midwatch', HB = HL || TF || LD || RN || OP || ES || FF, ST = MISSION === 'struck', MD = MISSIONS[MISSION];
+// chapters that build their own rooms from the floor up: the old house dressing (stencils, crates, consoles, puddles of grime) stays out of them
+const OWNROOMS = BH || ST || HL || TF;
 // The spin, felt. On the Floor (and Lowmarket, Medals, Midwatch) anything moving feels the drum turning: a = -2w x v, with
 // the axis along z and spinward toward +x. Move spinward and you get heavier; move antispinward and the drum lets go of
 // you a little. Real Meridian (once every 116 s) is subtle at fighting speeds, so thrown bodies get it three times over.
@@ -755,7 +757,7 @@ const ROOMS = OX ? {
   // Terraforming Station Six: landing pad, machine yard, and the processor hall
   pad: { x0: -6, x1: 6, z0: -8, z1: 4, h: 40, open: true, link: true, floor: 'ground' },
   yard: { x0: -14, x1: 14, z0: -28, z1: -8, h: 40, open: true, floor: 'ground' },
-  hall: { x0: -8, x1: 8, z0: -48, z1: -28, h: 10, link: true, strip: 'red', name: 'Processor hall', holes: { z1: [{ a0: -1.6, a1: 1.6, y1: 3.4 }] } },
+  hall: { x0: -8, x1: 8, z0: -48, z1: -28, h: 10, link: true, strip: 'red', name: 'Processor hall', window: { side: 'x1', a0: -46.6, a1: -29.4, y0: 6.2, y1: 9 }, holes: { z1: [{ a0: -1.6, a1: 1.6, y1: 3.4 }] } },
 } : SP ? {
   lift: { x0: -3, x1: 3, z0: -3, z1: 3, h: 4.2, strip: 'amber', name: 'Spoke Seven car', link: true, window: { side: 'x1', a0: -2.2, a1: 2.2, y0: .8, y1: 3.4 }, holes: { z0: [{ a0: -1.2, a1: 1.2, y1: 2.6 }] } },
   hub: { x0: -14, x1: 14, z0: -40, z1: -3, h: 20, strip: 'cold', name: 'Spoke Seven hub', link: true, window: { side: 'x0', a0: -36, a1: -7, y0: 2, y1: 18 }, holes: { z1: [{ a0: -1.2, a1: 1.2, y1: 2.6 }], z0: [{ a0: -5, a1: 5, y1: 14 }] } },
@@ -3527,6 +3529,35 @@ const GANNET = (() => {
     h.gannet = { who, n, scarf: F ? 0x2a2426 : SCARF[(n * 3 + 1) % SCARF.length] }; return h; }
   return { look, dress(e) { if (/^(rival|rivalGun|rivalPlate|boss)$/.test(e.type)) look(e.h, e.type === 'boss' ? 'boss' : 'crew'); return e; }, mats };
 })();
+// ================================================================ MACHINES, built: loaders, sentries, colony automation
+// They move like the people they were made to work beside (the same joints, 08d's 'mach' walk), but there's nobody in there: the figure's own
+// meshes are put away and a frame, plates and a sensor hung on the same joints, fitted to what each one measured. So it still merges on a
+// phone and still goes down in pieces that belong together. familyInit (52b) calls it for every machine.
+//   MACH.dress(e)     e.type picks the build: loader (big, yellow, all shoulders) · sentry (pale, one long eye) · anything else (rust)
+const MACH = (() => {
+  const mats = {}, paint = c => mats[c] || (mats[c] = new THREE.MeshStandardMaterial({ roughness: .62, metalness: .2, map: canvasTex(128, 128, (g, w, h) => { const k = new THREE.Color(c); g.fillStyle = '#' + k.getHexString(); g.fillRect(0, 0, w, h); let s = c % 977 + 3; const r = () => (s = s * 48271 % 2147483647) / 2147483647; for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${r() < .6 ? '30,22,14' : '255,250,230'},${.03 + r() * .12})`; g.fillRect(r() * w, r() * h, 2 + r() * 26, 2 + r() * 12); } for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${r() < .5 ? '84,46,22' : '60,58,54'},${.4 + r() * .5})`; g.fillRect(r() * w, r() * h, 1 + r() * 9, 1 + r() * 4); } for (let i = 0; i < 12; i++) { g.fillStyle = 'rgba(96,52,24,.3)'; g.fillRect(r() * w, r() * h, 2, 12 + r() * 30); } }) }));
+  const dark = () => mats.d || (mats.d = new THREE.MeshStandardMaterial({ color: 0x2b2c2c, roughness: .6, metalness: .35 })), steel = () => mats.s || (mats.s = new THREE.MeshStandardMaterial({ color: 0x9a9c98, roughness: .35, metalness: .6 })), haz = () => mats.h || (mats.h = new THREE.MeshStandardMaterial({ roughness: .7, map: canvasTex(64, 32, (g, w, h) => { g.fillStyle = '#d8a420'; g.fillRect(0, 0, w, h); g.fillStyle = '#1c1a16'; for (let x = -32; x < w; x += 32) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 16, h); g.lineTo(x + 48, 0); g.lineTo(x + 32, 0); g.fill(); } }) })), cell = () => mats.c || (mats.c = new THREE.MeshStandardMaterial({ color: 0x3a2008, emissive: 0xff9a30, emissiveIntensity: 1.8 }));
+  const B = new THREE.Box3(), span = j => { B.makeEmpty(); for (const c of j.children) if (c.isMesh && c.visible) { if (!c.geometry.boundingBox) c.geometry.computeBoundingBox(); const b = c.geometry.boundingBox.clone(); b.min.multiply(c.scale).add(c.position); b.max.multiply(c.scale).add(c.position); B.union(b); } return B.isEmpty() ? null : B.clone(); };
+  const bevel = (w, h, d, t = 1) => { const g = new THREE.CylinderGeometry(.7071 * t, .7071, 1, 4, 1).rotateY(Math.PI / 4).toNonIndexed(); g.scale(w, h, d); g.computeVertexNormals(); return g; }; // a block, narrower at the top when t < 1
+  function dress(e) { const h = e.h, P = h && h.parts; if (!P || !P.chest || h.mach) return e; const L = e.type === 'loader', Y = e.type === 'sentry', body = paint(e.T.suit), D = dark(), Sx = steel(), J = {}; h.mach = true; if (h.setHelm) h.setHelm(true);
+    for (const k of ['spine', 'chest', 'neck', 'head', 'hips', 'lArm', 'rArm', 'lFore', 'rFore', 'lLeg', 'rLeg', 'lKnee', 'rKnee', 'lAnkle', 'rAnkle']) if (P[k]) J[k] = span(P[k]);
+    // everything soft goes away; what's in its hands stays
+    const joints = new Set(Object.values(P)); const hide = j => { for (const c of j.children) { if (joints.has(c) || c === h.hand) continue; if (c.isMesh) c.visible = false; else c.traverse(o => { if (o.isMesh) o.visible = false; }); } }; for (const k of Object.keys(J)) hide(P[k]);
+    const hang = (k, g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { if (!P[k]) return; const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; P[k].add(o); return o; }, cyl = (r, l, r2 = r) => new THREE.CylinderGeometry(r, r2, l, 10), W = L ? 1.3 : Y ? .9 : 1.12;
+    { const c = J.chest || new THREE.Box3(new THREE.Vector3(-.2, -.1, -.14), new THREE.Vector3(.2, .3, .14)), H = c.max.y - c.min.y, y = (c.min.y + c.max.y) / 2;
+      hang('chest', bevel(.46 * W, H * 1.02, .34 * W, L ? 1.22 : .86), body, 0, y, 0); hang('chest', bevel(.3 * W, H * .5, .05), D, 0, y - H * .06, .18 * W); for (let i = 0; i < 4; i++) hang('chest', bevel(.27 * W, .018, .03), Sx, 0, y - H * .24 + i * H * .12, .2 * W); hang('chest', bevel(.48 * W, .06, .36 * W), haz(), 0, c.min.y + .03, 0);
+      hang('chest', bevel(.34 * W, H * .8, .16 * W), D, 0, y + .02, -.24 * W); for (const x of [-.09, .09]) { hang('chest', cyl(.045 * W, H * .72), Sx, x * W, y + .03, -.33 * W); hang('chest', cyl(.047 * W, .05), cell(), x * W, y + H * .22, -.33 * W); } if (L) for (const x of [-.2, .2]) hang('chest', cyl(.03, .3), D, x * W, c.max.y + .1, -.2 * W); }
+    { hang('neck', cyl(.06, .1), D, 0, .04, 0); if (Y) { hang('head', bevel(.15, .3, .2, .7), body, 0, .15, 0); hang('head', cyl(.055, .12), D, 0, .16, .12, Math.PI / 2); hang('head', cyl(.042, .02), h.visorMat, 0, .16, .185, Math.PI / 2); hang('head', cyl(.006, .34), D, .07, .42, -.04, -.12, 0, -.1); } else { const w = L ? .3 : .24; hang('head', bevel(w, .17, .26, .8), body, 0, .1, .01); hang('head', bevel(w * .9, .065, .05), D, 0, .1, .135); hang('head', bevel(w * .74, .024, .03), h.visorMat, 0, .1, .155); hang('head', bevel(w * 1.1, .03, .3), haz(), 0, .195, .01); hang('head', cyl(.03, .05), h.visorMat, w * .36, .235, -.04); } }
+    if (P.spine) { for (let i = 0; i < 4; i++) hang('spine', cyl(.115 * W, .028), i % 2 ? Sx : D, 0, .0 + i * .05, 0); } if (P.hips) { hang('hips', bevel(.34 * W, .15, .24 * W, 1.1), body, 0, .02, 0); hang('hips', cyl(.06, .4 * W), D, 0, -.03, 0, 0, 0, Math.PI / 2); }
+    for (const s of ['l', 'r']) { const sx = s === 'l' ? 1 : -1, lim = k => { const b = J[s + k]; return b ? Math.max(.12, -b.min.y) : .28; };
+      { const l = lim('Arm'); hang(s + 'Arm', new THREE.SphereGeometry(.085 * W, 12, 8), D); if (!Y) { hang(s + 'Arm', bevel(.2 * W, .17 * W, .23 * W, .74), body, sx * .035, .035, 0, 0, 0, -sx * .2); hang(s + 'Arm', bevel(.21 * W, .025, .24 * W), haz(), sx * .025, -.045 * W, 0, 0, 0, -sx * .2); } hang(s + 'Arm', cyl(.045 * W, l), D, 0, -l / 2, 0); hang(s + 'Arm', cyl(.018, l * .8), Sx, 0, -l * .55, -.06 * W); }
+      { const l = lim('Fore'); hang(s + 'Fore', cyl(.055 * W, .13 * W), Sx, 0, 0, 0, 0, 0, Math.PI / 2); hang(s + 'Fore', bevel((L ? .17 : .1) * W, l * .84, (L ? .18 : .11) * W, .72), body, 0, -l * .54, 0); if (L) { hang(s + 'Fore', bevel(.18 * W, .04, .19 * W), haz(), 0, -l * .86, 0); hang(s + 'Fore', cyl(.02, l * .7), Sx, 0, -l * .5, -.125 * W); } }
+      { const l = lim('Leg'); hang(s + 'Leg', new THREE.SphereGeometry(.08 * W, 10, 8), D); for (const z of [-.045, .045]) hang(s + 'Leg', cyl(.032 * W, l), z < 0 ? Sx : D, 0, -l / 2, z * W); hang(s + 'Leg', bevel(.13 * W, l * .5, .06, .9), body, sx * .02, -l * .4, .085 * W); }
+      { const l = lim('Knee'); hang(s + 'Knee', cyl(.06 * W, .15 * W), Sx, 0, 0, 0, 0, 0, Math.PI / 2); hang(s + 'Knee', cyl(.04 * W, l), D, 0, -l / 2, 0); hang(s + 'Knee', bevel(.15 * W, l * .72, .17 * W, .66), body, 0, -l * .58, .01); hang(s + 'Knee', cyl(.016, l * .7), Sx, 0, -l * .45, -.095 * W); }
+      { const b = J[s + 'Ankle'], y = b ? b.min.y : -.08; hang(s + 'Ankle', bevel(.15 * W, .07, .3 * W, .8), D, 0, y + .036, .05); hang(s + 'Ankle', bevel(.155 * W, .02, .31 * W), Sx, 0, y + .012, .05); } }
+    return e; }
+  return { dress };
+})();
 // ---------------------------------------------------------------- player actions
 const ACTIONS = {
   jab: { dur: .32, hit: .11, dmg: 9, reach: 1.55, push: 2.5, up: 0 }, /* jab and cross keep him on his feet: any lift and he glides off on the air and the knee that ends the chain misses */
@@ -5346,13 +5377,13 @@ if (TG) MH.update = dt => {
 const TFS = { powered: false, race: 230, beats: {}, coreLost: false };
 // terra: lifted to game/levels/terra.js (loaded on demand)
 function tfPower() {
-  TFS.powered = true; TFS.relayScr.material = M.screen; TFS.relayLight.color.set(0x3fd28a); SFX.door(); SFX.rumble(2); shake(.3);
-  TFS.doorB.on = false; TFS.doorOpen = true;
+  TFS.powered = true; TFS.powT = G.t; TFS.relayLight.color.set(0x3fd28a); SFX.door(); SFX.rumble(2); shake(.3);
+  TFS.doorB.on = false; TFS.doorOpen = true; REC.sfx('hb-power', .9); setTimeout(() => REC.sfx('hb-bigdoor', .8), 900);
   say('The relay takes. Somewhere under my feet, something very large remembers what it was for.', L('NOOR~', 'Power on the hall. Which means power on whatever\'s inside the hall.'));
   objective('Into the processor hall');
 }
 function tfLogs() {
-  TFS.logsRead = true; HBS.hours += 60; HBS.got.push({ name: 'Station logs' }); TFS.logScr.material = M.stripAmber; hint('+60 h · Station logs', 3);
+  TFS.logsRead = true; HBS.hours += 60; HBS.got.push({ name: 'Station logs' }); hint('+60 h · Station logs', 3);
   say(L('MIRIAM~', 'Read them to me. Slowly.'),
     'Station Six ran for forty-one years. Every quarter the same line: air chemistry improving. Then, in the last log, a single order.',
     '"Cease operation. By vote of the Berth Council."',
@@ -7036,7 +7067,7 @@ function screensTick(dt) {
   const consoleM = mat(null, 0x2a2f34, .55, .6), netM = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, alphaTest: .2 });
   const STEN = { hold1: ['HOLD 1', 'MAX LOAD 4000 T'], hold2: ['HOLD 2', 'NO NAKED LIGHTS'], engine: ['ENGINE HALL', 'BURN ZONE · CLEAR'], bridge: ['BRIDGE'], airlock: ['DORSAL LOCK', 'SUIT CHECK'], bay: ['DROP BAY', 'MIND THE SKIFF'], mess: ['MESS', 'WASH YOUR CUP'], vaults: ['THE VAULTS', 'DEPOSITS · ROLL'], car: ['SPOKE CAR 3', 'HOLD THE RAIL'], hull: ['VOYAGE STORE 7', 'PRESERVE · DO NOT OPEN'], bunker: ['SURVEY 12', 'FILTERS IN · FILTERS OUT'], hall: TF ? ['PROCESSOR 6', 'ATMOSPHERE WORKS'] : [], archive: ['RECORDS', 'QUIET PLEASE'] };
   for (const [key, r] of Object.entries(ROOMS)) {
-    if (r.corr || r.open || !r.strip || BH || ST || HL) continue; // Chapters Two and Four dress their own rooms
+    if (r.corr || r.open || !r.strip || OWNROOMS) continue; // Chapters Two and Four dress their own rooms
     const w = r.x1 - r.x0, d = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
     // a path worn into the deck by three centuries of boots, down the middle
     const wear = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(2.4, w * .4), d - .6), wearM); wear.rotation.x = -Math.PI / 2; wear.position.set(cx, .006, cz); level.add(wear);
@@ -7349,7 +7380,7 @@ const DROPS = (() => { const N = 256, d = new Uint8Array(N * N * 4); for (let i 
     for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .09, 10), plain([0x8a3a2a, 0x3a6a8a, 0xb89a3a, 0x6a6a6a][i], .4, .6)); t.position.set(-.95 + (i % 2) * .11, .86 + Math.floor(i / 2) * .09, -4.15); level.add(t); }
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(.06, .05, .1, 10), plain(0x2a2420, .9, 0)); cup.position.set(.7, .86, -4.85); level.add(cup);
   }
-  if (HB && !LD && !HL) { // a Harbor site: what a landing three centuries back leaves lying about
+  if (HB && !LD && !OWNROOMS) { // a Harbor site: what a landing three centuries back leaves lying about
     const rust = c => mat(TEX.hull, c, .9, .45), acidM = new THREE.MeshBasicMaterial({ color: 0x9ab83a, transparent: true, opacity: .35, depthWrite: false });
     for (let i = 0; i < 14; i++) { const side = rr() < .5 ? -1 : 1, near = i < 6, x = side * (near ? R(13, 15.5) : R(17, 34)), z = R(-38, -6), k = i % 4;
       if (k === 0) { const t = new THREE.Mesh(new THREE.CylinderGeometry(R(.8, 1.3), R(.8, 1.3), R(2.5, 4), 14), rust(0x7a6a58)); t.rotation.set(R(-.4, .4), R(0, 3), Math.PI / 2 + R(-.3, .3)); t.position.set(x, R(.1, .5), z); scene.add(t); if (near) blockers.push({ x0: x - 1.4, x1: x + 1.4, z0: z - 1.4, z1: z + 1.4 }); }
@@ -8513,7 +8544,7 @@ const MACHINES = /^(colony|loader|sentry|buried)$/;
 function familyInit(e) {
   if (e.type === 'warden') { e.family = 'warden'; if (!e.T.shield) { e.T = { ...e.T, shield: true }; leagueDress(e); if (e.shieldM && e.shieldM.material && e.shieldM.material.color) e.shieldM.material.color.setHex(0x2a3a50); } }
   else if (e.type === 'rival' && HB) e.family = 'thief';
-  else if (MACHINES.test(e.type)) { e.family = 'machine'; e.T = { ...e.T, noFlinch: true }; }
+  else if (MACHINES.test(e.type)) { e.family = 'machine'; e.T = { ...e.T, noFlinch: true }; MACH.dress(e); }
   castFor(e); // how this one stands, walks and swings (08d)
 }
 // movement for the families that move differently; null means "fight like anyone else"
@@ -9106,7 +9137,7 @@ lorePoints(); for (const k of LEARN_AT[MISSION] || []) learn(k, true);
 // ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): riveted plates in odd metals,
 // some stencilled with the year somebody fixed it. Merged into a few draws per mission.
 { const tints = [0x8a8478, 0x6e7278, 0x9a8a6a, 0x5e6a6e, 0x7a6a5a], G_ = tints.map(() => []), dates = [], rng = mulberry(MISSION.length * 977 + 31);
-  if (!BH && !ST && !HL) for (const r of Object.values(ROOMS)) { if (r.open || r.corr || r.noFloor) continue; const w = r.x1 - r.x0, d = r.z1 - r.z0, n = Math.round((w + d) * .35);
+  if (!OWNROOMS) for (const r of Object.values(ROOMS)) { if (r.open || r.corr || r.noFloor) continue; const w = r.x1 - r.x0, d = r.z1 - r.z0, n = Math.round((w + d) * .35);
     for (let i = 0; i < n; i++) { const side = (rng() * 4) | 0, pw = .5 + rng() * 1.3, ph = .4 + rng() * 1, y = .6 + rng() * Math.max(.4, r.h - 1.8), k = (rng() * tints.length) | 0;
       let x, z, ry; if (side < 2) { x = r.x0 + .5 + rng() * (w - 1); z = side ? r.z1 - .16 : r.z0 + .16; ry = 0; } else { z = r.z0 + .5 + rng() * (d - 1); x = side === 2 ? r.x0 + .16 : r.x1 - .16; ry = Math.PI / 2; }
       if (Math.abs(x) < 1.6 && (side < 2)) continue; // keep doorways clear
@@ -9670,6 +9701,7 @@ const QB_CTX = {
   get FIX() { return FIX; },
   get lightCone() { return lightCone; },
   get doors() { return doors; },
+  get makeDoor() { return makeDoor; },
   get crates() { return crates; },
   get crate() { return crate; },
   get engine() { return engine; }, set engine(v) { engine = v; },
@@ -9740,6 +9772,7 @@ const QB_CTX = {
   get HBS() { return HBS; },
   get glow() { return glow; },
   get item() { return item; },
+  get ATMO() { return ATMO; },
   get hbFilter() { return hbFilter; },
   get hbPayout() { return hbPayout; },
   get STS() { return STS; },
@@ -9779,6 +9812,7 @@ const QB_CTX = {
   get block() { return block; },
   get handLantern() { return handLantern; },
   get smooth() { return smooth; },
+  get TERRA() { return TERRA; },
   get SPACE() { return SPACE; },
   get makeLook() { return makeLook; },
   get CITY() { return CITY; },
@@ -9802,6 +9836,7 @@ const QB_CTX = {
   get medCase() { return medCase; },
   get TRAM() { return TRAM; },
   get ORB() { return ORB; },
+  get harborSite() { return harborSite; },
   get DPS() { return DPS; },
   get RECORD() { return RECORD; },
   get TICKS() { return TICKS; },
