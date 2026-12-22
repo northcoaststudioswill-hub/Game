@@ -335,7 +335,6 @@ if (CO) {
 
   // ---------------------------------------------------------------- 6 · the hand
   const N_ = { h: humanoid({ suit: 0x55606a, trim: 0x2c3238, visor: 0xffe0a0, scale: .95, ...crewSuit('NOOR') }) }; N_.h.root.visible = false; scene.add(N_.h.root);
-  const gate = box(2, .1, 1.1, M.beam, 0, .52, -2.7, S.skiff); gate.material = M.dark;
   const hush = () => { queue.length = 0; if (capCur) capT = Math.min(capT, .05); }; // the scene wants the floor
   function arrive() { const R = COS.run; R.on = false; COS.scene = 'hand'; COS.st = 0; COS.wz = Math.min(COS.wz, -34); G.input = false; coachOff(); windOff(); for (const e of enemies) { e.alive = false; e.h.root.visible = false; } for (const f of COS.falls) f.sh.visible = false; for (const q of COS.plates) { q.on = false; q.lane.visible = q.body.visible = false; }
     G.musicForce = 'bridge'; hush(); player.inv = 99; player.sprinting = false; if (!COARSE) G.sprintHeld = false; objective(''); COS.goal = null;
@@ -348,11 +347,11 @@ if (CO) {
     if (COS.scene === 'reveal') { G.ride = { p: [lerp(2.6, 1.5, Math.min(1, t / 2.4)), .55, -82.4 - t * .5], l: [.2, 3.1 + t * .5, -92] }; if (t > 2.3) { COS.scene = null; G.ride = null; G.input = true; camYaw = 0; camPitch = .12; lastLook = G.t; } }
     if (COS.scene === 'wall') { COS.wzT = -112; G.ride = { p: [p.x + 1.7, 1.15, p.z + 4.6 + t * .5], l: [p.x - .6, 3.4 + t * 1.6, p.z - 12] }; p.yaw = Math.PI; if (t > 2.5) { COS.scene = null; G.ride = null; G.input = true; p.x = clamp(p.x, -3, 3); runReset(); camPos.set(p.x, 2.4, p.z - 4.4); } }
     if (COS.scene === 'hand' || COS.scene === 'lift') { const sk = S.skiff.position;
-      if (COS.scene === 'hand') { p.x = damp(p.x, 0, 6, dt); p.z = damp(p.z, -.75, 5, dt); p.yaw = 0; p.vx = p.vz = 0; sk.set(Math.sin(G.t * 1.3) * .05, .8 + Math.sin(G.t * 2.1) * .06, 3.6); S.skFlame.visible = true; S.skFlame.scale.setScalar(.42 + Math.random() * .1); COS.wzT = COS.wz = damp(COS.wz, -34, 1.2, dt);
+      if (COS.scene === 'hand') { p.x = damp(p.x, 0, 6, dt); p.z = damp(p.z, -.42, 5, dt); p.yaw = 0; p.vx = p.vz = 0; sk.set(Math.sin(G.t * 1.3) * .05, .8 + Math.sin(G.t * 2.1) * .06, 3.6); S.skFlame.visible = true; S.skFlame.scale.setScalar(.22 + Math.random() * .06); COS.wzT = COS.wz = damp(COS.wz, -34, 1.2, dt);
         if (t < 3.4) { G.slowmo = .6; G.slowK = .5; } const reach = clamp(t / .8, 0, 1), got = COS.took ? clamp((t - COS.took) / .35, 0, 1) : 0;
-        N_.h.root.visible = true; N_.h.root.position.set(.05, sk.y + .57, sk.z - 2.75); N_.h.root.rotation.y = Math.PI; N_.h.pose(poseFor({ state: 'idle', t: G.t, phase: 0, speed: 0, h: N_.h }), 12, dt); const P = N_.h.parts; P.spine.rotation.x = .5 + .15 * got; P.lArm.rotation.set(-1.05 - .0 * got, 0, -.1); P.lFore.rotation.x = lerp(-.55, -.12, got) ; P.head.rotation.x = .25;
-        const Q = p.h.parts; Q.rArm.rotation.set(-2.35 * reach, 0, .05); Q.rFore.rotation.x = -.1; Q.head.rotation.x = -.3 * reach;
-        G.ride = { p: [3.35 - t * .05, 1.62, .55], l: [0, 1.85, -.7] }; }
+        N_.h.root.visible = true; N_.h.root.position.set(.12, sk.y + .47, sk.z - 2.98 + .05 * (1 - got)); N_.h.root.rotation.y = Math.PI; N_.h.pose(poseFor({ state: 'idle', t: G.t, phase: 0, speed: 0, h: N_.h }), 12, dt); const P = N_.h.parts; N_.h.hips.position.y = .52; P.lLeg.rotation.set(-1.5, .1, 0); P.lKnee.rotation.x = 1.62; P.rLeg.rotation.set(.12, 0, 0); P.rKnee.rotation.x = 1.75; P.spine.rotation.x = .62 + .1 * got; P.lArm.rotation.set(-.82 - .1 * got, 0, .1); P.lFore.rotation.x = lerp(-.62, -.1, got); P.rArm.rotation.set(-.7, 0, -.95); P.rFore.rotation.x = -.9; P.head.rotation.x = -.05; /* down on one knee in the door, holding on to the frame */
+        const Q = p.h.parts; Q.rArm.rotation.set(-2.2 * reach, 0, .1); Q.rFore.rotation.x = -.16; Q.head.rotation.x = -.3 * reach;
+        G.ride = { p: [2.75 - t * .06, 1.5, -.75 + t * .02], l: [0, 1.72, .12] }; }
       else { COS.wzT = COS.wz = COS.wz + dt * 5; p.h.root.visible = false; sk.y = .8 + t * t * 2.1; sk.x = Math.sin(t * .8) * .6; sk.z = 3.6 + t * .8; S.skiff.rotation.z = Math.sin(t * 1.1) * .07; S.liftT = .5 + 3 * clamp((sk.y - 60) / 120, 0, 1); S.skFlame.visible = true; S.skFlame.scale.setScalar(1.3 + Math.random() * .4);
         G.ride = { p: [7.6, 2.4 + sk.y, sk.z + 9.5], l: [0, sk.y * .985 + .2, sk.z - 3] }; } } }
 

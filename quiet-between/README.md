@@ -594,3 +594,11 @@ Measured with a new autopilot mode that plays like a first-timer (`NOVICE=1 node
 - **The storm:** cloud painted from a height map, sunlit while it's far off, with lightning that stays inside it.
 - Also: the lander has frames, stringers and torn lining; a camp, surveyors' cairns and tripods, a clip-on line along the span, standing stones and fused glass at the edge; the acid has a crust and bubbles.
 
+### The Wall: people, sound, the skiff (22 Dec)
+- **The Gannet's crew** (`src/engine/15b-gannet-crew.js`): slate suits, a piece of hull for a shoulder, the tug's painted bird on their backs, no two alike. Captain Fletcher wears oxblood, a crest and a storm coat. `GANNET.dress(enemy)`; First Salvage uses it too, so he's the same man both times. Everything hangs on the figure's own joints, so it goes down with them.
+- **Loose cloth:** scarves and the coat are part of the level's one cloth mesh (`K.looseFlags`), moved by the wind and by how fast the wearer is going.
+- **The storm's sound** (`src/levels/22c-cold-open-sound.js`): roar, howl, flutter and the wreck's groans, shaped by the wind. The howl climbs as a gust gathers; behind cover it's muffled. Fights play at 104 beats a minute here and the run at 138 (Harbor's own pace is 60).
+- **The camera** eases round when whoever she's fighting is hidden behind her.
+- **The skiff** is rebuilt for every drop: a proper hull, engine pods, a loaded roof, its name on the side, and a lit cabin with a door that lets down.
+- **The hand:** Noor goes down on one knee in the doorway, and the two hands really do stop a hand's width apart.
+
