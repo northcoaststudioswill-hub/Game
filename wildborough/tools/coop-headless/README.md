@@ -223,3 +223,8 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 
 - `eventaudit.mjs [name,name]`: goes to each of the town's events and prints how many residents are there and what they are doing.
 - `t51.mjs`: fairs and their results, market, lanterns, bandstand, bonfire, breakdowns.
+
+## Round 51: evenings
+
+- `homeaudit.mjs`: goes into the inn and the three homes at three hours of the evening and prints who is in and what they are doing.
+- `t52.mjs`: the inn, suppers, windows, bedtime.

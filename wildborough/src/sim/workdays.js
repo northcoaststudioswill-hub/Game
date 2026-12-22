@@ -213,6 +213,7 @@ export class Workdays {
   dest() { const T = this.today(), P = this.game.world.places[T.place]; return { x: P.x, z: P.z, loc: 'world', wander: 1.5 }; }
   // ------------------------------------------------------------------ doing them
   can(n) {
+    if (n.loc !== 'world') return !!this.game.homelife && this.game.homelife.can(n);
     const g = this.game, a = n.entry && n.entry[2];
     return n.visible && n.loc === 'world' && n.lod === 0 && !n.away && !n.companion && !n.eventDest && !n.poi && !n.errand && !n.chore && !n.greet && !n.escort && !n.umb && (a === 'work' || a === 'eat' || a === 'leisure' || a === 'gather') && !g.npcs.rec(n.id).employer;
   }
@@ -222,7 +223,7 @@ export class Workdays {
     if (n.partKey !== k) { n.partKey = k; n.partJobs = G.jobs(n).filter((s) => this.settle(s)); } return n.partJobs;
   }
   choose(n) {
-    const all = n.entry[2] === 'gather' ? this.events(n) : this.jobs(n, n.entry[1], n.entry[2]), ok = [], wet = this.game.weather && this.game.weather.now.rain > 0.2; if (wet) return null;
+    const all = n.loc !== 'world' ? this.game.homelife.jobs(n) : n.entry[2] === 'gather' ? this.events(n) : this.jobs(n, n.entry[1], n.entry[2]), ok = [], wet = n.loc === 'world' && this.game.weather && this.game.weather.now.rain > 0.2; if (wet) return null;
     for (const s of all) {
       if ((s.bad || 0) >= 2 || (s === n.lastJob && all.length > 1)) continue; const at = s.live ? s.live() : s; if (!at) continue;
       if (this.busy(at, n)) continue; for (let k = 0; k < (s.w || 1) * (s.last ? 1 : 3); k++) ok.push([s, at]);
@@ -232,16 +233,18 @@ export class Workdays {
   }
   busy(at, n) {
     for (const [o, q] of this.taken) if (o !== n && hyp(q.x - at.x, q.z - at.z) < 0.8) return true;
-    return !!at.seat && this.game.players.some((p) => p && p.loc === 'world' && hyp(p.pos.x - at.seat.x, p.pos.z - at.seat.z) < 0.8);
+    return !!at.seat && this.game.players.some((p) => p && p.loc === n.loc && hyp(p.pos.x - at.seat.x, p.pos.z - at.seat.z) < 0.8);
   }
   start(n, [s, at]) {
+    if (n.loc !== 'world') { n.insideSeat = null; if (n.activity === 'sit') n.activity = 'home'; }
     const J = n.job = { s, at, entry: n.entry, phase: s.from ? 'fetch' : 'go', t: 0, best: 1e9, bestT: 0, dur: s.dur[0] + Math.random() * (s.dur[1] - s.dur[0]) }; this.taken.set(n, at); n.lastJob = s;
     this.walk(n, s.from || at);
     // nobody close enough to see them get there: they've been at it a while already
-    const g = this.game, far = !g.players.some((p) => p && p.loc === 'world' && (hyp(p.pos.x - n.pos.x, p.pos.z - n.pos.z) < 30 || hyp(p.pos.x - at.x, p.pos.z - at.z) < 24));
+    if (n.fresh) { n.fresh = false; if (!s.from && !s.run) { n.pos.set(at.x, 0, at.z); this.arrive(n, J); J.t = Math.random() * J.dur * 0.6; return; } } // you've just walked in: they were already at it
+    const g = this.game, far = n.loc === 'world' && !g.players.some((p) => p && p.loc === 'world' && (hyp(p.pos.x - n.pos.x, p.pos.z - n.pos.z) < 30 || hyp(p.pos.x - at.x, p.pos.z - at.z) < 24));
     if (far && !s.run && !s.from) { n.pos.set(at.x, g.groundAt(at.x, at.z, Math.max(0, g.world.height(at.x, at.z)) + 3, 'world'), at.z); this.arrive(n, J); J.t = Math.random() * J.dur * 0.7; }
   }
-  walk(n, to, yaw) { n.dest = { x: to.x, z: to.z, loc: 'world', faceYaw: yaw !== undefined ? yaw : to.yaw, job: true }; n.job.d = n.dest; n.wpt = null; n.navT = 0; n.job.best = 1e9; n.job.bestT = n.job.t; }
+  walk(n, to, yaw) { n.dest = { x: to.x, z: to.z, loc: n.loc, faceYaw: yaw !== undefined ? yaw : to.yaw, job: true }; n.job.d = n.dest; n.wpt = null; n.navT = 0; n.job.best = 1e9; n.job.bestT = n.job.t; }
   give(n, J) {
     const s = J.s; if (J.obj || !s.prop || n.umb) return; if (n.ch.held) holdProp(n.ch, null);
     const o = J.obj = createProp(s.prop); holdProp(n.ch, o, s.side || 'R'); if (s.rot) o.rotation.set(...s.rot); if (s.px) o.position.x = s.px;
@@ -250,7 +253,7 @@ export class Workdays {
     const s = J.s, at = J.at, g = this.game; J.phase = 'do'; J.t = 0; J.k = 0; n.speed = 0; n.yaw = at.yaw !== undefined ? at.yaw : n.yaw;
     if (J.load) { J.load.parent && J.load.parent.remove(J.load); J.load = null; n.anim.stopAction('bear'); }
     this.give(n, J); if (s.hold) { J.load = createProp(s.hold); J.load.position.set(0, 0.0, 0.42); n.ch.J.chest.add(J.load); }
-    if (at.seat) { n.dest = null; J.d = null; n.activity = 'sit'; n.pos.set(at.seat.x, at.seat.y, at.seat.z); }
+    if (at.seat) { n.dest = null; J.d = null; n.activity = 'sit'; n.pos.set(at.seat.x, at.seat.y, at.seat.z); if (at.iseat) n.insideSeat = at.iseat; }
     if (s.fish) this.cast(n, J); if (s.kite) this.kiteUp(n, J);
     if (s.board) { const o = J.extra = chess(); o.position.set(at.table[0], g.world.height(at.table[0], at.table[1]) + 0.8, at.table[1]); o.rotation.y = at.yaw; g.scene.add(o); }
     if (s.run) { J.phase = 'run'; J.i = 1; J.n = s.run.length * s.laps; this.walk(n, s.run[1 % s.run.length]); }
@@ -264,9 +267,9 @@ export class Workdays {
     if (J.load && J.load.parent) J.load.parent.remove(J.load);
     if (J.extra) { g.scene.remove(J.extra); } if (J.line) { g.scene.remove(J.line); J.line.geometry.dispose(); }
     for (const a of [J.s.act, 'bear']) if (a && n.anim.action === a) n.anim.stopAction(a);
-    if (J.phase === 'do' && J.at.seat) { n.pos.set(J.at.x, g.world.height(J.at.x, J.at.z), J.at.z); if (n.entry) n.activity = n.entry[2]; }
+    if (J.phase === 'do' && J.at.seat) { n.pos.set(J.at.x, n.loc === 'world' ? g.world.height(J.at.x, J.at.z) : 0, J.at.z); if (n.entry) n.activity = n.loc === 'world' ? n.entry[2] : 'home'; if (J.at.iseat && n.insideSeat === J.at.iseat) n.insideSeat = null; }
     if (J.s.run || J.s.quick) n.boost = 0;
-    if (settle && (!n.dest || n.dest === J.d) && n.entry && n.visible) n.dest = g.npcs.destination(n, n.entry);
+    if (settle && (!n.dest || n.dest === J.d) && n.entry && n.visible) n.dest = n.loc === 'world' ? g.npcs.destination(n, n.entry) : { x: n.pos.x, z: n.pos.z, loc: n.loc };
   }
   step(n, dt) {
     const J = n.job, s = J.s, g = this.game;
@@ -278,7 +281,7 @@ export class Workdays {
       if (J.at.seat) { n.pos.set(J.at.seat.x, J.at.seat.y, J.at.seat.z); n.yaw = J.at.yaw; n.speed = 0; }
       if (J.at.watch) n.yaw += Math.atan2(Math.sin(Math.atan2(J.at.watch.pos.x - n.pos.x, J.at.watch.pos.z - n.pos.z) - n.yaw), Math.cos(Math.atan2(J.at.watch.pos.x - n.pos.x, J.at.watch.pos.z - n.pos.z) - n.yaw)) * Math.min(1, dt * 2);
       if (s.act) { if (s.every) { J.k -= dt; if (J.k <= 0 && !n.anim.action) { J.k = s.every * (0.8 + Math.random() * 0.5); n.anim.play(s.act, Math.min(2.4, s.every * 0.7)); } } else if (!n.anim.action || n.anim.action === s.act) n.anim.keep(s.act, 0.5); }
-      this.after(n, J); if (J.t > J.dur) { if (g.lives) g.lives.lift(n.id, 0.004); this.end(n); if (n.entry[2] === 'gather') g.gatherings.finished(n, s); }
+      this.after(n, J); if (J.t > J.dur) { if (g.lives) g.lives.lift(n.id, 0.004); this.end(n); if (n.loc !== 'world') g.homelife.finished(n, s); else if (n.entry[2] === 'gather') g.gatherings.finished(n, s); }
       return;
     }
     // on the way (with something in their arms, if they fetched it)
@@ -315,7 +318,7 @@ export class Workdays {
     const g = this.game; if (!g.started) return; this.t += dt; if (!this.shown) { this.shown = true; this.showMarks(); }
     this.scan = (this.scan || 0) - dt; const scan = this.scan <= 0; if (scan) this.scan = 0.5;
     for (const n of g.npcs.list) {
-      if (n.job) { if (n.job.entry !== n.entry || !this.can(n)) this.end(n, n.loc === 'world' && !n.eventDest && n.visible && !n.poi && !n.companion); else this.step(n, dt); continue; }
+      if (n.job) { if (n.job.entry !== n.entry || !this.can(n)) this.end(n, !n.eventDest && n.visible && !n.poi && !n.companion); else this.step(n, dt); continue; }
       if (!scan || n.talkingTo || n.chatWith || n.anim.action === 'celebrate' || !this.can(n) || (n.jobT || 0) > this.t) continue;
       const c = this.choose(n); if (c) this.start(n, c); else n.jobT = this.t + 3;
     }

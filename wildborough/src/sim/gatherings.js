@@ -38,8 +38,16 @@ export class Gatherings {
     const r = rng(day * 313 + 11), list = [], all = g.npcs.list.map((n) => n.id).sort(() => r() - 0.5), W = weekday(day), F = festivalOn(day);
     // w: where to hang about between things (not in the fountain, on the stage or in the fire)
     const off = (g.workdays && g.workdays.today(day)) || { pair: [] }; // two people with the afternoon to themselves
-    const show = (id, x, z, h0, h1, on) => { const w = { fair: [-1, 8], market: [0, 0], lanterns: [-1, 8], petshow: [0, 8], concert: [0, 8], bonfire: [-7, -5] }[id], s = { id, x, z, wx: x + w[0], wz: z + w[1], h0, h1, on, cast: {} }; list.push(s); return s; };
+    const show = (id, x, z, h0, h1, on) => { const w = { fair: [-1, 8], market: [0, 0], lanterns: [-1, 8], petshow: [0, 8], concert: [0, 8], bonfire: [-7, -5], evening: [0, 8] }[id], s = { id, x, z, wx: x + w[0], wz: z + w[1], h0, h1, on, cast: {} }; list.push(s); return s; };
     const role = (s, id, name, spans, at) => { if (!g.npcs.byId[id] || s.cast[id]) return; s.cast[id] = { role: name, spans, x: at ? at.x : s.wx, z: at ? at.z : s.wz, e: [Math.floor(s.h0), 'plaza', 'gather'] }; };
+    // who's having whom round for supper: settled first, so it isn't only whoever's left over (and Marlo has an inn to run)
+    const B = g.bonds, pairs = [], busy = new Set(['marlo']), quiet = day % 5 && W !== 4 && W !== 6 && !(g.evenings && g.evenings.tonight(day));
+    if (B) for (const home of ['res1', 'res2', 'res3'].sort(() => r() - 0.5)) {
+      if (pairs.length >= (quiet ? 2 : 1)) break; const live = g.npcs.list.filter((n) => n.def.home === home).map((n) => n.id), host = live.filter((id) => !busy.has(id)).sort((a, b) => (a === 'teddy') - (b === 'teddy') || r() - 0.5)[0]; if (!host) continue;
+      const guest = all.filter((id) => !busy.has(id) && !live.includes(id) && !live.some((o) => B.rivals(id, o)) && B.get(host, id) > 0).sort((a, b) => B.get(host, b) - B.get(host, a) + (r() - 0.5) * 40)[0]; if (!guest) continue;
+      busy.add(host); busy.add(guest); pairs.push({ home, host, guest });
+    }
+    const free = all.filter((id) => !busy.has(id)); // for the evening's events
     if (F) {
       const s = show('fair', PX, PZ, 9, 18.5), end = [17.25, 18.45]; s.f = F; role(s, 'hollis', 'judge', [[8.8, 18.45]], { x: BOOTH.x + Math.sin(OUT) * 2.6, z: BOOTH.z + Math.cos(OUT) * 2.6 });
       const away = F.id === 'derby' ? { x: 30, z: 121 } : null; F.rivals.forEach(([id], i) => { role(s, id, 'rival', [[9, 17.25], end], away); if (s.cast[id]) s.cast[id].i = i; });
@@ -47,25 +55,32 @@ export class Gatherings {
       for (const id of all) { const a = 9.2 + r() * 2.4; role(s, id, 'visitor', [[a, a + 3.2 + r() * 3], end]); }
     } else if (W === 3) { // Market Day (sim/market.js)
       const s = show('market', PX, PZ + 6, 8, 14); Object.keys(TRADERS).forEach((id, i) => { role(s, id, 'trader', [[7.8, 14]]); if (s.cast[id]) s.cast[id].i = i; });
-      for (const id of all.slice(0, 12)) { const a = 8.2 + r() * 3.6; role(s, id, 'shopper', [[a, a + 1.8 + r()]]); }
+      let early = 5; for (const id of all.filter((x) => !s.cast[x]).slice(0, 10)) { const a = early-- > 0 ? 8.1 + r() * 0.4 : 8.2 + r() * 3.6; role(s, id, 'shopper', [[a, a + 1.8 + r()]]); }
     }
-    if (W === 5 && !F) { const s = show('petshow', BX, BZ, 10, 16); OWNERS.forEach((id, i) => { role(s, id, 'owner', [[9.8, 16]]); if (s.cast[id]) s.cast[id].i = i; }); for (const id of all.filter((x) => !off.pair.includes(x)).slice(0, 10)) { const a = 10 + r() * 3.4; role(s, id, 'audience', [[a, a + 1.8 + r()]]); } }
-    if (W === 4 || W === 6) { const s = show('concert', BX, BZ, 18, 21, () => g.park.band.isConcertTime()); for (const id of all.slice(0, 9)) role(s, id, 'audience', [[17.8 + r() * 0.5, 21]]); }
-    if (day % 5 && W !== 4 && W !== 6 && g.evenings && g.evenings.tonight(day)) { const q = g.evenings.spot, s = show('bonfire', q.x, q.z, 19, 23, () => g.evenings.on()); let k = 0; for (const id of all) if (k < 8 && g.npcs.byId[id].def.look.animationPersonality !== 'elderly') { role(s, id, 'fireside', [[19.2 + r() * 0.8, 22.5]]); k++; } }
-    if (day % 5 === 0) { const s = show('lanterns', PX, PZ, 19, 23), C = list.find((q) => q.id === 'concert'); for (const id of all.slice().reverse().slice(0, 10)) { const a = C && C.cast[id] ? 21 : 18.8 + r() * 0.5; role(s, id, 'lantern', [[a, 22.4 + r() * 0.5]]); } }
+    if (W === 5 && !F) { const s = show('petshow', BX, BZ, 10, 16); OWNERS.forEach((id, i) => { role(s, id, 'owner', [[9.8, 16]]); if (s.cast[id]) s.cast[id].i = i; }); let early = 5; for (const id of all.filter((x) => !off.pair.includes(x) && !s.cast[x]).slice(0, 10)) { const a = early-- > 0 ? 9.9 : 10 + r() * 3.4; role(s, id, 'audience', [[a, a + 1.8 + r()]]); } }
+    if (W === 4 || W === 6) { const s = show('concert', BX, BZ, 18, 21, () => g.park.band.isConcertTime()); for (const id of free.slice(0, 9)) role(s, id, 'audience', [[17.8 + r() * 0.5, 21]]); }
+    if (day % 5 && W !== 4 && W !== 6 && g.evenings && g.evenings.tonight(day)) { const q = g.evenings.spot, s = show('bonfire', q.x, q.z, 19, 23, () => g.evenings.on()); let k = 0; for (const id of free) if (k < 7 && g.npcs.byId[id].def.look.animationPersonality !== 'elderly') { role(s, id, 'fireside', [[19.2 + r() * 0.8, 22.5]]); k++; } }
+    if (day % 5 === 0) { const s = show('lanterns', PX, PZ, 19, 23), C = list.find((q) => q.id === 'concert'); for (const id of free.slice().reverse().slice(0, 10)) { const a = C && C.cast[id] ? 21 : 18.8 + r() * 0.5; role(s, id, 'lantern', [[a, 22.4 + r() * 0.5]]); } }
+    // the rest of the evening: friends round for supper, and the usual faces at the inn
+    const out = new Set(); for (const s of list) for (const [id, c] of Object.entries(s.cast)) if (c.spans.some(([, b]) => b > 19)) out.add(id);
+    const E = show('evening', PX, PZ, 19, 23); out.add('marlo');
+    for (const q of pairs) { const b = g.world.buildings[q.home]; for (const [id, name] of [[q.host, 'host'], [q.guest, 'guest']]) { out.add(id); role(E, id, name, [[name === 'host' ? 18.6 : 19.1, 22.3]], b.door); const c = E.cast[id]; if (c) { c.home = q.home; c.with = name === 'host' ? q.guest : q.host; if (name === 'host') c.e = [18, q.home, 'sleep']; } } }
+    const inn = [], left = (id) => { const h = g.npcs.byId[id].def.home; return !/^res/.test(h) || g.npcs.list.some((n) => n.def.home === h && n.id !== id && !inn.includes(n.id) && (!out.has(n.id) || (E.cast[n.id] && E.cast[n.id].home === h))); }; // somebody stays in at every house
+    for (const id of all) { if (inn.length >= 5 || out.has(id) || ['agnes', 'bettina'].includes(id) || !left(id)) continue; inn.push(id); role(E, id, 'regular', [[19 + r() * 0.9, 21.6 + r() * 1.2]]); if (E.cast[id]) E.cast[id].e = [19, 'inn', 'eat']; }
     this.cache = { key, list }; return list;
   }
   /** The part someone has in something that's on right now, or null. */
   part(n, h = this.game.state.hour) {
     const b = this.game.events && this.game.events.breakdown; // stuck by the roadside with a steaming bonnet
-    for (const s of this.shows()) { const c = s.cast[n.id]; if (c && (!s.on || s.on()) && c.spans.some(([a, z]) => h >= a && h < z)) { c.s = s; return c; } }
+    for (const s of this.shows()) { const c = s.cast[n.id]; if (c && c.role === 'regular' && this.game.interiors && this.game.interiors.visiting(n.def.home)) continue; // you're round at theirs: they're not going anywhere
+      if (c && (!s.on || s.on()) && c.spans.some(([a, z]) => h >= a && h < z)) { c.s = s; return c; } }
     if (b && b.npc === n.id && h >= 9 && h < 16 && !b.leaving) { const c = b.part || (b.part = { role: 'stranded', x: b.x, z: b.z, e: [9, 'plaza', 'gather'], s: { id: 'breakdown', x: b.x, z: b.z, b } }); return c; }
     return null;
   }
   entry(n, h) { const c = this.part(n, h); return c ? c.e : null; }
-  dest(n) { const c = this.part(n); return c ? { x: c.x, z: c.z, loc: 'world', wander: 2.5 } : { x: PX, z: PZ + 6, loc: 'world', wander: 3 }; }
+  dest(n) { const c = this.part(n); if (c && c.home) return { x: c.x, z: c.z, loc: 'world', hide: true }; return c ? { x: c.x, z: c.z, loc: 'world', wander: 2.5 } : { x: PX, z: PZ + 6, loc: 'world', wander: 3 }; }
   /** People with a part to play aren't for borrowing (market customers, onlookers…). */
-  busy(n) { const c = this.part(n); return !!c && !['fireside', 'visitor', 'shopper', 'audience', 'lantern'].includes(c.role); }
+  busy(n) { const c = this.part(n); return !!c && c.s.id !== 'evening' && !['fireside', 'visitor', 'shopper', 'audience', 'lantern'].includes(c.role); }
   ceremony() { const f = this.game.festivals; return !!(f && f.fair && this.game.state.hour >= 17.25); }
   // ------------------------------------------------------------------ what there is to do
   table(i) { const a = TABLES[i], R = 9.2; return { x: PX + Math.sin(a) * R, z: PZ + Math.cos(a) * R, yaw: a + Math.PI }; }

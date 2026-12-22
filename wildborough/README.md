@@ -1022,3 +1022,19 @@ event is part of the day (`src/sim/gatherings.js`), with parts to play and visit
 * **Cost:** an ordinary day is unchanged. A fair, the busiest scene in the game, takes about a third longer to draw.
 * Tests: `t51.mjs` (32 checks), `eventaudit.mjs`.
 
+## Round 51: evenings indoors (Dec 2026)
+
+* **Home life** (`src/sim/homelife.js`). Residents used to sit in a chair until you left. Now someone sees to supper, someone reads by
+  the fire, and each does what they'd do: Agnes inks her map, Oona fixes the toaster, Kit tinkers, Juno talks to the ferns, Dash
+  polishes trophies. Every house has a stove. Help yourself to supper, once an evening each; it counts for more if you both do.
+* **Friends round.** Most evenings someone has a friend to supper, chosen from people who get on, never rivals.
+* **The inn** is full at night: cards at the long table, armchairs by the fire, requests at the piano (you can hear it) and clapping
+  after, and Marlo bringing the tray round.
+* **Lights in the windows.** Each building has its own. They are lit while somebody is up and go out at each house's own bedtime;
+  the inn is last.
+* **Rooms know what time it is.** Windows seen from inside go from pale sky to dusk to night, and the lamplight gets lower and warmer.
+  They used to show broad daylight at any hour.
+* Everyone goes to one thing of an evening: suppers are settled first, then events, then the inn, and somebody stays in at each house.
+* Fixed: after a time skip, residents could be left marked as inside the last house they were in and never come home.
+* Tests: `t52.mjs` (22 checks), `homeaudit.mjs`.
+

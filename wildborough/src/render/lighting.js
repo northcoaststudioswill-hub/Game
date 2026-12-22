@@ -1,6 +1,6 @@
 // Lighting, sky dome, environment reflections and the day/night palette.
 import * as THREE from 'three';
-import { nightGlow, PALETTE } from './materials.js';
+import { nightGlow, roomGlass, PALETTE } from './materials.js';
 import { clamp, lerp, smoothstep } from '../core/util.js';
 
 // Key times of day → sky/sun colours. Interpolated through the day.
@@ -24,6 +24,7 @@ function sample(h, key) {
 }
 
 export function createLighting(renderer, scene) {
+  const gC = new THREE.Color();
   const hemi = new THREE.HemisphereLight('#DDE6E0', '#8A7A62', 0.8);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight('#FFF0D6', 2.2);
@@ -98,7 +99,8 @@ export function createLighting(renderer, scene) {
       grey(scene.fog.color, Math.min(1, c * 0.6 + wx.fog * 0.4), 1.0);
     }
     scene.fog.near = lerp(90, 10, f); scene.fog.far = lerp(420, 95, f);
-    for (const m of nightGlow) m.emissiveIntensity = lerp(0.05, 1.6, state.night);
+    for (const m of nightGlow) m.emissiveIntensity = lerp(0.05, 1.6, state.night) * (m.userData.lit ?? 1);
+    { const n = state.night, d = Math.min(1, n * 2), k = Math.max(0, n * 2 - 1); roomGlass.color.set('#CFE6EC').lerp(gC.set('#E2A183'), d).lerp(gC.set('#22305A'), k); roomGlass.emissive.copy(roomGlass.color); roomGlass.emissiveIntensity = lerp(0.9, 0.35, n); }
   }
   /** Re-centre the shadow frustum on whatever a viewport is looking at. */
   function focus(x, y, z) {
@@ -108,20 +110,21 @@ export function createLighting(renderer, scene) {
     sun.target.position.set(x, y, z); sun.position.set(x + d.x * 80, y + d.y * 80, z + d.z * 80);
     sun.target.updateMatrixWorld(); sky.position.set(x, 0, z);
   }
-  const saved = { on: false };
+  const saved = { on: false }, inC = new THREE.Color();
   function setIndoor(mode) {
     // Interiors live far away: warm, steady lamp lighting regardless of the hour. Caves: cool, dim, rune-lit.
     if (saved.on && saved.mode !== mode) {
       saved.on = false; hemi.intensity = saved.hemiI; hemi.color.copy(saved.hemiC); hemi.groundColor.copy(saved.hemiG); sun.intensity = saved.sunI; sun.color.copy(saved.sunC); scene.environmentIntensity = saved.env;
-      scene.fog.near = saved.fogN; scene.fog.far = saved.fogF; scene.fog.color.copy(saved.fogC); for (const m of nightGlow) m.emissiveIntensity = saved.glow;
+      scene.fog.near = saved.fogN; scene.fog.far = saved.fogF; scene.fog.color.copy(saved.fogC); for (const m of nightGlow) m.emissiveIntensity = saved.glow * (m.userData.lit ?? 1);
     }
     if (mode && !saved.on) {
-      Object.assign(saved, { on: true, mode, hemiI: hemi.intensity, hemiC: hemi.color.clone(), hemiG: hemi.groundColor.clone(), sunI: sun.intensity, sunC: sun.color.clone(), env: scene.environmentIntensity, fogN: scene.fog.near, fogF: scene.fog.far, fogC: scene.fog.color.clone(), glow: [...nightGlow][0] ? [...nightGlow][0].emissiveIntensity : 1 });
+      Object.assign(saved, { on: true, mode, hemiI: hemi.intensity, hemiC: hemi.color.clone(), hemiG: hemi.groundColor.clone(), sunI: sun.intensity, sunC: sun.color.clone(), env: scene.environmentIntensity, fogN: scene.fog.near, fogF: scene.fog.far, fogC: scene.fog.color.clone(), glow: lerp(0.05, 1.6, state.night) });
       if (mode === 'cave') {
         hemi.intensity = 0.7; hemi.color.set('#AFC4EE'); hemi.groundColor.set('#3A3050'); sun.intensity = 0.45; sun.color.set('#9FF3E4'); scene.environmentIntensity = 0.35;
         scene.fog.near = 14; scene.fog.far = 75; scene.fog.color.set('#2A2840'); for (const m of nightGlow) m.emissiveIntensity = 1.5;
       } else {
-        hemi.intensity = 1.25; hemi.color.set('#FFE8CC'); hemi.groundColor.set('#8A6A52'); sun.intensity = 1.1; sun.color.set('#FFE2B8'); scene.environmentIntensity = 0.8; scene.fog.near = 200; scene.fog.far = Math.max(scene.fog.far, 400);
+        // lamplight: soft by day, lower and more golden in the evening
+        const n = state.night; hemi.intensity = lerp(1.25, 0.86, n); hemi.color.set('#FFE8CC').lerp(inC.set('#FFCB94'), n); hemi.groundColor.set('#8A6A52').lerp(inC.set('#6A4636'), n); sun.intensity = lerp(1.1, 0.92, n); sun.color.set('#FFE2B8').lerp(inC.set('#FFBE78'), n); scene.environmentIntensity = lerp(0.8, 0.46, n); scene.fog.near = 200; scene.fog.far = Math.max(scene.fog.far, 400);
       }
     }
   }

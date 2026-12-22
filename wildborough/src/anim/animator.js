@@ -7,10 +7,10 @@ export const JOINTS = ['hips', 'spine', 'chest', 'neck', 'head', 'shL', 'elL', '
 const JI = Object.fromEntries(JOINTS.map((j, i) => [j, i]));
 const OFF = JOINTS.length * 3, RIG = OFF + 3, N = RIG + 3;
 export const ANIM_STATES = ['idle', 'walk', 'run', 'jump', 'fall', 'land', 'sit', 'drive', 'ride', 'passenger', 'swim', 'climb', 'glide', 'ko', 'bench', 'groundsit'];
-export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn', 'fish', 'dance', 'highfive', 'think', 'watch', 'wipe', 'scan', 'stretch', 'shrug', 'tinker', 'nod', 'hips', 'sweep', 'pour', 'scrub', 'toss', 'paint', 'kite', 'tug', 'shape', 'pat', 'hammer', 'hug', 'fiddle', 'horn', 'drum', 'sip', 'write', 'wipeT', 'bear', 'clap', 'sway', 'point'];
+export const ACTIONS = ['interact', 'wave', 'celebrate', 'tool', 'attack', 'carry', 'lens', 'pulse', 'gesture', 'turn', 'fish', 'dance', 'highfive', 'think', 'watch', 'wipe', 'scan', 'stretch', 'shrug', 'tinker', 'nod', 'hips', 'sweep', 'pour', 'scrub', 'toss', 'paint', 'kite', 'tug', 'shape', 'pat', 'hammer', 'hug', 'fiddle', 'horn', 'drum', 'sip', 'write', 'wipeT', 'bear', 'clap', 'sway', 'point', 'read', 'stir', 'piano', 'warm'];
 /** Idle quirks: short personal gestures residents and players fall into when standing about. */
 /** Actions that put the hands exactly on something (see reach): the ordinary arm limits stand aside for them. */
-const PLACED = new Set(['hug', 'kite', 'tug', 'shape', 'fish', 'fiddle', 'horn', 'drum', 'sip', 'write', 'wipeT', 'bear', 'clap', 'point']);
+const PLACED = new Set(['hug', 'kite', 'tug', 'shape', 'fish', 'fiddle', 'horn', 'drum', 'sip', 'write', 'wipeT', 'bear', 'clap', 'point', 'read', 'stir', 'piano', 'warm']);
 export const QUIRKS = ['think', 'watch', 'wipe', 'scan', 'stretch', 'shrug', 'tinker', 'nod', 'hips'];
 
 class Pose {
@@ -103,7 +103,7 @@ const TASKS = {
     p.set('shL', (-0.95 - b * 0.45) * k, 0, ab + 0.12); p.set('elL', -0.25 * k, 0, 0); p.set('wrL', 0.4 * k, 0, 0);
     p.add('spine', 0.4 * k); p.add('head', 0.35 * k, Math.sin(at * 0.8) * 0.15 * k, 0);
   },
-  sip() {}, write() {}, wipeT() {}, bear() {}, clap() {}, point() {},
+  sip() {}, write() {}, wipeT() {}, bear() {}, clap() {}, point() {}, read() {}, stir() {}, piano() {}, warm() {},
   sway(p, at, k, ab) { const s = Math.sin(at * 2.6); p.add('spine', 0.02, s * 0.06, s * 0.09); p.add('head', Math.abs(Math.sin(at * 5.2)) * 0.06, 0, s * 0.12); p.a[OFF] += s * 0.035; p.set('shL', -0.25, 0, ab + 0.1 + s * 0.06); p.set('shR', -0.25, 0, -ab - 0.1 + s * 0.06); p.set('elL', -0.7, 0, 0); p.set('elR', -0.7, 0, 0); }, // (all in the hands: see taskHands)
   // tapping away at the bench with a little hammer, left hand steadying the work
   hammer(p, at, k, ab) {
@@ -304,7 +304,7 @@ export class Animator {
 
   /** Jobs where the hands have to meet a thing: the kite's spool, the clay on the wheel. */
   taskHands(a, p, at) {
-    if (a !== 'kite' && a !== 'tug' && a !== 'shape' && a !== 'sip' && a !== 'write' && a !== 'wipeT' && a !== 'bear' && a !== 'clap' && a !== 'point') return;
+    if (a !== 'kite' && a !== 'tug' && a !== 'shape' && a !== 'sip' && a !== 'write' && a !== 'wipeT' && a !== 'bear' && a !== 'clap' && a !== 'point' && a !== 'read' && a !== 'stir' && a !== 'piano' && a !== 'warm') return;
     const D = this.ch.dims, hip = D.legLen + p.a[OFF + 1], sy = hip + D.torsoL * 0.92;
     if (a === 'sip') { // a cup in the right hand: up for a sip, down again, a look round in between
       const T = (at + 1) % 5.4, k = smooth(clamp(T / 0.8, 0, 1)) * (1 - smooth(clamp((T - 2) / 0.8, 0, 1)));
@@ -315,6 +315,12 @@ export class Animator {
       const T = at % 6.5, w = T < 4.6 ? 1 : 0; this.reach(p, 'L', 0.1, sy - 0.3, 0.34, hip, 0.05);
       this.reach(p, 'R', -0.01 + Math.sin(at * 9) * 0.022 * w + (T / 6.5) * 0.05, sy - 0.2 + (1 - w) * 0.1 + Math.abs(Math.sin(at * 14)) * 0.008 * w, 0.37, hip, 0.05); p.set('spine', 0.05, 0, 0); p.set('head', w ? 0.42 : -0.08, w ? 0.08 : Math.sin(at) * 0.25, 0); return;
     }
+    if (a === 'read') { // a book held in both hands; now and then a page is turned
+      const T = at % 9, k = Math.sin(clamp((T - 7.8) / 1.0, 0, 1) * Math.PI); this.reach(p, 'L', 0.115, sy - 0.24, 0.36, hip, 0.06); this.reach(p, 'R', -0.115 + k * 0.17, sy - 0.24 + k * 0.08, 0.36, hip, 0.06); p.set('spine', 0.06, 0, 0); p.set('head', 0.36, Math.sin(at * 0.7) * 0.1, 0); return;
+    }
+    if (a === 'stir') { const c = Math.cos(at * 3.2), s = Math.sin(at * 3.2); p.set('spine', 0.14, s * 0.03, 0); p.set('head', 0.34, 0, 0); this.reach(p, 'R', -0.06 + c * 0.05, 1.2, 0.46 + s * 0.05, hip, 0.14); this.reach(p, 'L', 0.19, hip + 0.12, 0.12, hip, 0.14); return; }
+    if (a === 'piano') { const b = at * 5.8; p.set('spine', 0.12 + Math.sin(at * 1.4) * 0.03, Math.sin(at * 0.9) * 0.08, 0); p.set('head', 0.2, Math.sin(at * 0.9) * 0.16, Math.sin(at * 1.4) * 0.05); for (const [s, k, q] of [['L', 1, 0], ['R', -1, 1.7]]) this.reach(p, s, k * (0.17 + Math.sin(at * 1.1 + q) * 0.09), 0.9 + Math.abs(Math.sin(b + q)) * 0.035, 0.44, hip, 0.12); return; }
+    if (a === 'warm') { for (const [s, k] of [['L', 1], ['R', -1]]) this.reach(p, s, k * (0.12 + Math.sin(at * 2.4) * 0.03), sy - 0.34 + k * Math.sin(at * 2.4) * 0.02, 0.42, hip, 0.06); p.set('spine', 0.06, 0, 0); p.set('head', 0.12, 0, 0); return; }
     if (a === 'clap') { const o = 0.045 + Math.abs(Math.sin(at * 8.5)) * 0.13; for (const [s, k] of [['L', 1], ['R', -1]]) this.reach(p, s, k * o, sy - 0.1 + k * 0.01, 0.4, hip); p.add('head', Math.sin(at * 4) * 0.05, 0, 0); return; }
     if (a === 'point') { const k = Math.sin(clamp(at / Math.max(0.6, this.actionDur), 0, 1) * Math.PI); this.reach(p, 'R', -0.12, sy - 0.5 + k * 0.42, 0.16 + k * 0.36, hip); p.add('spine', 0.06 * k, 0, 0); p.set('shL', -0.2, 0, this.minAb + 0.1); p.set('elL', -0.5, 0, 0); return; }
     if (a === 'bear') { for (const [s, k] of [['L', 1], ['R', -1]]) this.reach(p, s, k * 0.17, sy - 0.27, 0.36, hip); return; } // something held out in front in both arms

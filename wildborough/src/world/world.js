@@ -122,7 +122,7 @@ export function createWorld(scene) {
     const old = buildings[def.id];
     if (old) { old.obj.parent && old.obj.parent.remove(old.obj); col.remove(old.collider); for (const k of old.extra || []) col.remove(k); }
     // street detail: a shop front is never seen closer than its doorstep, where two corner steps read as round as three
-    const b = lowPoly(() => createBuilding({ seed: def.id.length * 13, ...def.cfg, ...overrides }), 0.8);
+    const b = lowPoly(() => createBuilding({ seed: def.id.length * 13, lit: def.id, ...def.cfg, ...overrides }), 0.8);
     const gy = Math.min(H(def.x, def.z), H(def.x + 3, def.z + 3), H(def.x - 3, def.z - 3)) - 0.1;
     b.root.position.set(def.x, gy, def.z); b.root.rotation.y = def.rot;
     bakeStatic(b.root);

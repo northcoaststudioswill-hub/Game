@@ -111,6 +111,8 @@ export function M(kind, color, key = '') {
 }
 /** Emissive materials that the day cycle brightens at night (windows, lamps, ancient tech). */
 export const nightGlow = new Set();
+/** Window glass seen from inside a room: pale sky by day, dusk, then night (render/lighting.js sets it with the hour). */
+export const roomGlass = new THREE.MeshStandardMaterial({ color: '#CFE6EC', emissive: '#CFE6EC', emissiveIntensity: 0.9, roughness: 0.4 });
 export function glowM(color, key = 'night') {
   const m = M('emissive', color, key);
   nightGlow.add(m);

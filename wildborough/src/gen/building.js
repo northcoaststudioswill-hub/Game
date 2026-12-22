@@ -8,10 +8,12 @@ import { rng, pick } from '../core/util.js';
 
 const winCache = new Map();
 /** Window glass: tinted by day, warm lamplight at night. */
-function windowM(tint = '#86B6B4') {
+export const windowLights = new Map(); // building id → { m }: each building in town has its own lamps (sim/homelife.js)
+function windowM(tint0 = '#86B6B4', id) {
+  const tint = id ? tint0 + '|' + id : tint0;
   if (!winCache.has(tint)) {
-    const m = new THREE.MeshStandardMaterial({ color: tint, emissive: '#FFC979', emissiveIntensity: 0.05, roughness: 0.12, metalness: 0.2, envMapIntensity: 1.6 });
-    nightGlow.add(m); winCache.set(tint, m);
+    const m = new THREE.MeshStandardMaterial({ color: tint0, emissive: '#FFC979', emissiveIntensity: 0.05, roughness: 0.12, metalness: 0.2, envMapIntensity: 1.6 });
+    nightGlow.add(m); winCache.set(tint, m); if (id) windowLights.set(id, { m });
   }
   return winCache.get(tint);
 }
@@ -75,7 +77,7 @@ export function createBuilding(cfg) {
       part(end, eg, M('plaster', wallC), { cast: false });
       part(end, roundedBox(hw * 2 * k - 0.1, 0.16, 0.14, 0.04), M('enamel', trimC), { p: [0, 0.18, 0.06], cast: false });
       { const at = 0.42 * hw, tq = 1 - at / (hw * k), py = (2 * tq * (1 - tq) * 0.62 + tq * tq) * rh * k * 1.0 - 0.02; for (const q of [-1, 1]) part(end, roundedBox(0.12, py - 0.2, 0.1, 0.03), M('enamel', trimC), { p: [q * at, 0.2 + (py - 0.2) / 2, 0.07], cast: false }); }
-      part(end, cyl(0.42, 0.42, 0.1, 24), windowM(c.glass), { p: [0, rh * 0.44, 0.08], r: [Math.PI / 2, 0, 0], cast: false }); part(end, torus(0.42, 0.07, 8, 24), M('brass'), { p: [0, rh * 0.44, 0.13], cast: false });
+      part(end, cyl(0.42, 0.42, 0.1, 24), windowM(c.glass, c.lit), { p: [0, rh * 0.44, 0.08], r: [Math.PI / 2, 0, 0], cast: false }); part(end, torus(0.42, 0.07, 8, 24), M('brass'), { p: [0, rh * 0.44, 0.13], cast: false });
       part(end, roundedBox(0.84, 0.045, 0.04, 0.01), M('brass'), { p: [0, rh * 0.44, 0.14], cast: false }); part(end, roundedBox(0.045, 0.84, 0.04, 0.01), M('brass'), { p: [0, rh * 0.44, 0.14], cast: false });
     }
     part(root, cyl(0.16, 0.16, D + 1.0, 14), M('brass'), { p: [0, top + rh + 0.12, 0], r: [Math.PI / 2, 0, 0] });
@@ -102,7 +104,7 @@ export function createBuilding(cfg) {
       const mk = (sh, d) => { const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 26 }); g.computeVertexNormals(); return g; };
       const end = group(root, { p: [sd * (len / 2 - 0.1), top + 0.06, 0], r: [0, sd * Math.PI / 2, 0] });
       part(end, mk(outer, 0.12), roofM); part(end, mk(e, 0.06), M('plaster', wallC), { p: [0, 0, 0.12], cast: false });
-      const rw = Math.min(0.5, ry * 0.3), wy = ry * 0.42; part(end, cyl(rw, rw, 0.1, 24), windowM(c.glass), { p: [0, wy, 0.19], r: [Math.PI / 2, 0, 0], cast: false }); part(end, torus(rw, 0.07, 8, 24), M('brass'), { p: [0, wy, 0.24], cast: false });
+      const rw = Math.min(0.5, ry * 0.3), wy = ry * 0.42; part(end, cyl(rw, rw, 0.1, 24), windowM(c.glass, c.lit), { p: [0, wy, 0.19], r: [Math.PI / 2, 0, 0], cast: false }); part(end, torus(rw, 0.07, 8, 24), M('brass'), { p: [0, wy, 0.24], cast: false });
       // a fan of glazing bars from the window to the arch, each cut to meet it
       for (let i = 0; i < 7; i++) { const a = (i + 0.5) / 7 * Math.PI, dx = Math.cos(a), dy = Math.sin(a), A = rz * 0.9, B = ry * 0.9, qa = dx * dx / A / A + dy * dy / B / B, qb = 2 * wy * dy / B / B, qc = wy * wy / B / B - 1, far = (-qb + Math.sqrt(qb * qb - 4 * qa * qc)) / (2 * qa), r0 = rw + 0.06, l = far - r0; if (l > 0.12) part(end, roundedBox(l, 0.09, 0.06, 0.02), M('enamel', trimC), { p: [dx * (r0 + l / 2), wy + dy * (r0 + l / 2), 0.2], r: [0, 0, a], cast: false }); }
     }
@@ -114,7 +116,7 @@ export function createBuilding(cfg) {
     part(root, roundedBox(W + 0.3, 0.6, D + 0.3, 0.2), M('roof', roofC), { p: [0, top + 0.2, 0] });
   }
   // windows
-  const winM = windowM(c.glass), frameM = M(worn > 0.5 ? 'ceramic' : 'brass', worn > 0.5 ? 'bone' : undefined);
+  const winM = windowM(c.glass, c.lit), frameM = M(worn > 0.5 ? 'ceramic' : 'brass', worn > 0.5 ? 'bone' : undefined);
   const placeWin = (x, y, z, ry, kind) => {
     const g = group(root, { p: [x, y, z], r: [0, ry, 0] });
     if (kind === 'round') { part(g, cyl(0.5, 0.5, 0.12, 24), winM, { r: [Math.PI / 2, 0, 0] }); part(g, torus(0.5, 0.08, 8, 24), frameM, { p: [0, 0, 0.06] }); }

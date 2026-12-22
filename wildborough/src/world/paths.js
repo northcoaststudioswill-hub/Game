@@ -4,7 +4,7 @@ const CELL = 0.5, KEEP = 45, MAXN = 3000, STEP = 90; // at most STEP squares loo
 const DIRS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
 
 export class Paths {
-  constructor(world) { this.world = world; this.seen = new Map(); this.age = 0; this.queue = []; }
+  constructor(world, loc = 'world') { this.world = world; this.loc = loc; this.seen = new Map(); this.age = 0; this.queue = []; }
   update(dt) { this.age += dt; if (this.age > KEEP) { this.age = 0; this.seen.clear(); } // things get built, moved and parked: look again now and then
     const job = this.queue[0]; if (job) { const r = job.it.next(); if (r.done) { this.queue.shift(); job.done(r.value); } } }
   /** Work a route out over the next few frames, then call back with it (or null). */
@@ -13,6 +13,7 @@ export class Paths {
   /** Height you'd stand at in a cell, or null if you can't (or shouldn't: nobody strolls over the fountain or along a bench). */
   cell(i, j) {
     const k = this.key(i, j); let v = this.seen.get(k); if (v !== undefined) return v;
+    if (this.loc !== 'world') { const x = i * CELL, z = j * CELL, C = this.world.col, q = this.q || (this.q = { x: 0, z: 0 }); q.x = x; q.z = z; v = C.resolve(q, 0.27, 0, 1.6, this.loc) || C.topAt(x, z, 0.9, this.loc) > 0.3 ? null : 0; this.seen.set(k, v); return v; }
     const W = this.world, x = i * CELL, z = j * CELL, h = W.height(x, z), y = Math.max(h, W.col.topAt(x, z, Math.max(h, 0) + 0.9, 'world'));
     const q = this.q || (this.q = { x: 0, z: 0 }); q.x = x; q.z = z;
     v = y < 0.15 || (h > 0.2 && y - h > 0.45) || W.col.resolve(q, 0.36, y, 1.6, 'world') ? null : y; this.seen.set(k, v); return v;

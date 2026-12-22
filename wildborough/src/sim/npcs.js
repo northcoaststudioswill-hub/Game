@@ -85,6 +85,7 @@ export class NPCs {
   place(n) {
     {
       const e = this.scheduleEntry(n); const d = this.destination(n, e);
+      n.inside = null; n.insideSeat = null; n.insideRole = null; n.insideSlot = null; // (not still in whoever's house they were in before)
       n.entry = e; n.dest = d; n.activity = e[2]; n.speed = 0; n.stuck = 0; n.detour = null; n.wpt = null;
       const off = (n.id.charCodeAt(0) % 5 - 2) * 0.7;
       n.pos.set(d.x + off, 0, d.z + off * 0.5); n.loc = d.loc || 'world';
@@ -179,7 +180,8 @@ export class NPCs {
         if (n.navT < 0 || (n.detour && Math.hypot(n.detour.x - n.pos.x, n.detour.z - n.pos.z) < 0.9)) { n.navT = 0.6 + Math.random() * 0.3; n.detour = n.lod < 2 ? g.world.col.detour(n.pos.x, n.pos.z, tx, tz, n.loc) : null; }
         const goalDist = Math.hypot(tx - n.pos.x, tz - n.pos.z);
         // near enough to be seen: find a proper way there, corner by corner (worked out a bit at a time: until it's ready they set off the old way)
-        if (n.loc === 'world' && n.lod === 0 && goalDist > 0.9) {
+        if ((n.loc === 'world' || (n.inside && g.homelife)) && n.lod === 0 && goalDist > 0.9) {
+          const ways = n.loc === 'world' ? this.ways : g.homelife.way(n.loc);
           let W = n.way; if (W && (Math.hypot(W.x - tx, W.z - tz) > 0.8 || n.stuck > 1.2)) W = n.way = null;
           if (!W && goalDist < 70 && !n.asking && ways.queue.length < 6 && (n.wayT || 0) <= g.time) { const gx = tx, gz = tz; n.asking = true; ways.ask(n.pos.x, n.pos.z, gx, gz, (f) => { n.asking = false; n.way = f ? { x: gx, z: gz, f, i: 0 } : null; n.wayT = g.time + (f ? 0.5 : 2.5); if (f) n.stuck = 0; }); }
           if (W) { while (W.i < W.f.length - 1 && Math.hypot(W.f[W.i][0] - n.pos.x, W.f[W.i][1] - n.pos.z) < 0.45) W.i++; n.detour = W.i < W.f.length - 1 ? { x: W.f[W.i][0], z: W.f[W.i][1] } : null; n.navT = 0.5; }
@@ -240,7 +242,7 @@ export class NPCs {
         // with their eyes as both move rather than staring at the spot where they first noticed them
         if (!lookAt && n.chatWith && seated(n)) { const o = n.chatWith, a = wrapAngle(Math.atan2(o.pos.x - n.pos.x, o.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.6) lookAt = [a, -0.04]; }
         if (!lookAt && n.glanceAt && n.glanceAt.pos) { const o = n.glanceAt, a = wrapAngle(Math.atan2(o.pos.x - n.pos.x, o.pos.z - n.pos.z) - n.yaw); if (Math.abs(a) < 1.5) lookAt = [a, -0.03]; }
-        n.anim.update(adt, { state: sitting ? 'bench' : 'loco', speed: moving ? n.speed : 0, grounded: true, lookAt, talking: (!!n.talkingTo && n.talkLine > 0) || !!n.chatTalk, seatY: n.eventDest && n.eventDest.sit ? 0.3 : 0.42, umbrella: !!n.umb, mood: n.mood });
+        n.anim.update(adt, { state: sitting ? 'bench' : 'loco', speed: moving ? n.speed : 0, grounded: true, lookAt, talking: (!!n.talkingTo && n.talkLine > 0) || !!n.chatTalk, seatY: n.eventDest && n.eventDest.sit ? 0.3 : n.job && n.job.at.seatY || (n.insideSeat ? 0.5 : 0.42), umbrella: !!n.umb, mood: n.mood });
         if (n.talkingTo) n.talkLine = Math.max(0, (n.talkLine || 0) - adt);
         n.ch.root.position.copy(n.pos); n.ch.root.rotation.y = n.yaw;
       }
