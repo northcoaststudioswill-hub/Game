@@ -1,5 +1,6 @@
 // ---------------------------------------------------------------- THE SPINE
 // spine: lifted to game/levels/spine.js (loaded on demand)
+const ZG_DRIFT = 2; // m/s: how fast someone comes at her in zero g (on foot it's 3.3); 0 puts them back to hanging still
 function spineTick(dt) {
   const p = player;
   // the ride: gravity bleeds away as the car climbs toward the axis
@@ -22,6 +23,9 @@ function spineTick(dt) {
     if (XS.dv.lengthSq() > .02) { const nx = p.x + XS.dv.x * dt, nz = p.z + XS.dv.z * dt; if (inWalk(nx, p.z, .4)) p.x = nx; else XS.dv.x *= -.3; if (inWalk(p.x, nz, .4)) p.z = nz; else XS.dv.z *= -.3; XS.dv.multiplyScalar(Math.pow(.4, dt)); }
     for (const e of enemies) { if (!e.alive) continue;
       if (!['stagger', 'float', 'down'].includes(e.state)) e.vy = damp(e.vy || 0, clamp((p.fy - (e.y || 0)) * 1.4, -3, 3), 3, dt);
+      // and they come to her: walking needs feet on a floor, so up here they hung where they started and waited to be hit
+      if (e.state === 'idle' && !(e.wake > 0) && p.state !== 'down' && !G.cut) { const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), a = Math.atan2(dx, dz) + (d > 4 ? (e.flank || 0) * .15 : 0), v = d > e.T.reach * .8 ? ZG_DRIFT : 0;
+        e.vx = damp(e.vx, Math.sin(a) * v, 1.6, dt); e.vz = damp(e.vz, Math.cos(a) * v, 1.6, dt); }
       if ((e.y || 0) > .4 && (e.state === 'idle' || e.state === 'run')) e.h.pose(floatPose(G.t, e.phase || 0), 3, dt); }
   }
   // the world in the windows turns with the Spine: nothing to do, it's all co-rotating. The cargo drifts; the metal floats.
