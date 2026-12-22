@@ -326,7 +326,7 @@ if (SPACE.on) {
       void main(){ vec3 n = normalize(vN), v = normalize(cameraPosition - vW); float d = dot(n, sun);
         vec3 c = texture2D(map, vUv).rgb; c = pow(c, vec3(2.2));
         float cl = smoothstep(.55, .9, sin(vUv.y * 40. + sin(vUv.x * 30. + t * .02) * 2.) * .5 + .5) * .5; c = mix(c, vec3(.95, .9, .78), cl);
-        float lit = smoothstep(-.12, .35, d); vec3 col = c * (lit * 1.25 + .015);
+        float lit = smoothstep(-.12, .35, d); vec3 col = c * (lit * ${TG ? '.62' : '1.25'} + .015);
         float rim = pow(1. - max(dot(n, v), 0.), 3.); col += vec3(.95, .85, .55) * rim * smoothstep(-.3, .4, d) * .9;
         gl_FragColor = vec4(col, 1.);
         #include <tonemapping_fragment>
@@ -379,7 +379,7 @@ function spaceTick(dt) {
   for (let i = SPACE.ships.length - 1; i >= 0; i--) { const s = SPACE.ships[i]; s.t += dt / s.dur; s.g.position.lerpVectors(s.a0, s.a1, s.t); s.lit.visible = (G.t % 1.2) < .15; if (s.t >= 1) { scene.remove(s.g); SPACE.ships.splice(i, 1); } }
   // flare: is the sun on screen and in clear view through a window?
   _sv.copy(SPACE.sun.position).project(camera); const on = _sv.z < 1 && Math.abs(_sv.x) < 1.1 && Math.abs(_sv.y) < 1.1;
-  if ((SPACE.seen -= dt) <= 0) { SPACE.seen = .2; SPACE.clear = false; if (on) { SPACE.ray.set(cam, SUN_DIR); const hit = SPACE.ray.intersectObject(level, true).find(h => !h.object.material.transparent); SPACE.clear = !hit; } }
+  if ((SPACE.seen -= dt) <= 0) { SPACE.seen = .2; SPACE.clear = false; if (on) { SPACE.ray.set(cam, SUN_DIR); SPACE.ray.camera = camera; const hit = SPACE.ray.intersectObject(level, true).find(h => !h.object.material.transparent); SPACE.clear = !hit; } }
   SPACE.vis = damp(SPACE.vis, on && SPACE.clear ? 1 : 0, 6, dt);
   for (const f of SPACE.flare) { f.m.visible = SPACE.vis > .01; if (!f.m.visible) continue; const x = lerp(_sv.x, -_sv.x * .6, f.t), y = lerp(_sv.y, -_sv.y * .6, f.t);
     _sv2.set(x, y, .5).unproject(camera).sub(cam).normalize().add(cam); f.m.position.copy(_sv2); f.m.material.opacity = SPACE.vis * (f.t === 0 ? .35 : .22) * (1 - Math.hypot(_sv.x, _sv.y) * .35); }

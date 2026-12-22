@@ -81,5 +81,13 @@ module.exports = {
   // ---- Reported Killed
   'hb-clamp': ['Heavy magnetic clamp locking onto a steel mast, ratchet, then two short electronic beeps from a radio transponder', 2, 1, .8],
   'hb-wallhit': ['A gigantic storm wall arriving, sudden roaring wall of wind and rain hitting a beach, metal wreckage groaning, thunder', 6, 1, .9],
-  'hb-above': ['Vast quiet above the clouds at the edge of space, very soft low warm drone, faint distant ship engines idling, peaceful, continuous', 14, 1, .5, true]
+  'hb-above': ['Vast quiet above the clouds at the edge of space, very soft low warm drone, faint distant ship engines idling, peaceful, continuous', 14, 1, .5, true],
+  // ---- the Second Opinion
+  'tg-hum': ['Interior of an old small spaceship in orbit, soft low engine drone, gentle air circulation, faint hull rattle, cozy, continuous', 14, 1, .5, true],
+  'tg-mess': ['Cozy ship mess room, ceiling fan ticking slowly, faint metal cutlery and mugs shifting now and then, warm quiet room tone, no voices, no music, continuous', 14, 1, .45, true],
+  'tg-kettle': ['Metal kettle simmering on a small electric hob, gentle bubbling and a thin wisp of steam, close, continuous', 10, 1, .5, true],
+  'tg-cockpit': ['Old spaceship cockpit, soft electronic hum, slow quiet instrument ticks, occasional gentle radar blip, faint radio static, continuous', 14, 1, .45, true],
+  'tg-bay': ['Large cold metal hangar bay inside a small spaceship, low echoing hum, chain hoist creaking and clinking softly, air vents, continuous', 14, 1, .5, true],
+  'tg-clink': ['Ceramic mug sliding slightly and clinking against another on a metal shelf', 1, 3, .5],
+  'tg-fit': ['Tool being clipped into a metal rack, ratchet strap clicking tight, satisfying final snap', 1.6, 1, .8]
 };

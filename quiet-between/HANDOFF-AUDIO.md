@@ -28,6 +28,8 @@
 
 **And Reported Killed** (22 Dec, same voice): 11 lines (group `escape`) and 3 sounds. In all: 388 lines, 115 sounds, 584 files, 27.7 MB.
 
+**And the tug** (22 Dec, same voice): 72 lines (group `tug`) and 7 sounds (`tg-`). In all: 460 lines, 122 sounds, 665 files, 33.6 MB.
+
 ## Do this
 1. `node tools/audio/make.cjs voices Tender` to find her voice. If nothing obvious comes back, run it with no search and **ask the owner which one**. Don't guess, and don't use another voice in her place.
    - The key goes in as a network secret for `api.elevenlabs.io`, header `xi-api-key`, no prefix (or `ELEVENLABS_API_KEY` in the environment). Never paste it in chat or commit it.

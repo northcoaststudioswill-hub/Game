@@ -715,3 +715,14 @@ Same plan, same clock, same fight. The end of Act Two used to be captions over a
 - **The ending is shown now**: up through the inside of the storm; out above the cloud with four League ships sitting dark and the Second Opinion on the tow lines; then one last look at the mast, the water coming up, and the green light stopping.
 - **Sound**: `hb-clamp`, `hb-wallhit`, `hb-above`. **Voice**: group `escape`, 11 lines.
 - **Phone**: typically 102 draws and 147k triangles, 148 and 270k at worst.
+
+### The tug, brought up to the same level (22 Dec)
+Same rooms, same terminals, same crew. It was dark boxes and flat green panels.
+- **Warm where they live, cold where they work.** Mess, quarters and hold under yellow lamps; the drop bay blue-white; the cockpit lit by Harbor. No two plates match, and the odd ones carry the year they went in. The hull paint picked at the locker is the band round every room.
+- **The mess**: a steel table on trestles with whatever setting is chosen on it, four lockers with names, a cushioned seat under the window. The seven things on the gear benches are real things now, each with a card: a price, or HERS.
+- **The bay** has the skiff she really flies, on its cradle with the ramp down. Each site has its own screen: next, worked, open, or no clearance. The Landing's stays dark until Anand's crate is read.
+- **The hold**: a rack of salvage, one piece on the stack for every drop flown (up to eighteen), and a shadow board where owned gear hangs in its own outline.
+- **Quarters**: a galley with a kettle that steams, six bunks and what each of them keeps by theirs, her bell and notice, the relic shelf. **Cockpit**: two seats, live screens, and a Harbor that no longer burns out white.
+- **Sound**: `tg-hum`, `tg-mess`, `tg-kettle`, `tg-cockpit`, `tg-bay`, `tg-clink`, `tg-fit`. **Voice**: group `tug`, 72 lines (the crate, the lessons, her bunk, relics, the galley, letters home, skills).
+- **Fixed on the way**: a side room's wall could run on through the room next door (`holesOf` in 06b).
+- **Phone**: typically 87 draws and 174k triangles, 180 and 355k at worst.

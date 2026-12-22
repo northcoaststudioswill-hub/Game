@@ -39,7 +39,8 @@ if (TG) {
 // the Landing is on the board once she knows why it matters: the moment she's read it, not the next time the tug loads (the objective
 // sent her to a terminal that wasn't there)
 function landingBoard() {
-  box(.5, 1, .6, M.dark, 5, .5, -15.9, level); blockers.push({ x0: 4.7, x1: 5.5, z0: -16.2, z1: -15.6 }); box(.06, .4, .4, M.stripRed, 4.73, 1.1, -15.9, level);
+  if (TUGX.atlas) TUGX.atlas(); else
+  { box(.5, 1, .6, M.dark, 5, .5, -15.9, level); blockers.push({ x0: 4.7, x1: 5.5, z0: -16.2, z1: -15.6 }); box(.06, .4, .4, M.stripRed, 4.73, 1.1, -15.9, level); }
   USES.push({ id: 'drop-landing', x: 4.3, z: -15.9, r: 1, label: () => exileOpen('landing') ? `${KEY.use}: drop on the Landing (forbidden)` : 'The Landing · Station Fourteen first', can: () => true,
     use: () => { if (!exileOpen('landing')) { say(L('SEALER', 'Not before Fourteen. Captain Sealer has one forbidden site per week in him.')); return; } G.input = false; say(L('SEALER', 'Captain Sealer would like it on record that this is forbidden, insane, and his idea of a bad week.'), L('MIRIAM', 'Nine years. Thank you, Desmond.')); SFX.rumble(1.5); after(() => { location.hash = 'landing'; }, 2200); } });
 }

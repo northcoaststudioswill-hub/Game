@@ -132,7 +132,7 @@ function present() {
 // each place gets its own grade: Meridian steel, the Ox's sodium and rust, Harbor's sick yellow, the tug's tired warmth
 if (HB) { POST.grade.setRGB(1.04, .98, .8); POST.sat = .97; POST.grain = .055; POST.vig = .5; }
 else if (OX) { POST.grade.setRGB(1.02, .99, .97); POST.sat = 1.05; }
-else if (TG) { POST.grade.setRGB(1.04, .99, .93); POST.sat = .95; }
+else if (TG) { POST.grade.setRGB(1.01, 1, .98); POST.sat = .98; }
 else if (MW) { POST.grade.setRGB(1.03, .97, .95); POST.sat = 1.08; POST.vig = .5; }
 else if (MF || LM) { POST.grade.setRGB(1.03, 1.0, .95); POST.sat = 1.02; POST.vig = .4; }
 else if (SP) { POST.grade.setRGB(.98, 1.0, 1.04); POST.sat = 1.0; POST.vig = .42; }
