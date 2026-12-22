@@ -39,7 +39,7 @@
     for (const x of [-12, -4, 4, 12]) { const pole = M(new THREE.CylinderGeometry(0.05, 0.05, 3.2, 6), '#2a2034', { ink: false }); put(pole, x, -3.05, Y + 1.6);
       const bn = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.6), new THREE.MeshToonMaterial({ color: '#4a2e7a', side: THREE.DoubleSide, gradientMap: S.gfx.gmap })); put(bn, x + 0.48, -3.05, Y + 2.3); W.banners = W.banners || []; W.banners.push(bn);
       const st = new THREE.Mesh(new THREE.CircleGeometry(0.2, 5), new THREE.MeshBasicMaterial({ color: '#d0d4f0', side: THREE.DoubleSide })); put(st, x + 0.48, -3.0, Y + 2.5); }
-    for (const x of [-12.2, -4.2, 3.8, 11.8]) { const cr = M(new THREE.BoxGeometry(0.8, 0.6, 0.6), '#6a4a34', { inkW: 0.5 }); put(cr, x - 1.4, -2.55, Y + 0.3, 0.2);
+    for (const x of [-12.2, -4.2, 3.8, 11.8]) { 
       const bu = new THREE.Group(); put(bu, x + 1.5, -2.6, Y); for (let k = 0; k < 9; k++) { const ar = M(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 4), '#8a6a3a', { ink: false }); ar.position.set((k % 3 - 1) * 0.05, 0.45, (Math.floor(k / 3) - 1) * 0.05); ar.rotation.z = (k % 3 - 1) * 0.06; bu.add(ar);
           const fl = M(new THREE.ConeGeometry(0.03, 0.08, 3), '#f0f0f8', { ink: false }); fl.position.set(ar.position.x, 0.92, ar.position.z); bu.add(fl); }
         const tie = M(new THREE.TorusGeometry(0.1, 0.015, 4, 10), '#5a3a2a', { ink: false }); tie.rotation.x = Math.PI / 2; tie.position.y = 0.4; bu.add(tie); }
@@ -66,8 +66,7 @@
         if (S.gfx.glowSprite) put(S.gfx.glowSprite('#ffc070', 1.6, 0.5), x, -2.62, Y + 1.56); }
       S.gfx.mergeStatic(deco); }
     // the city behind, lit; the dark north in front, and far off a cold glitter where the glass is waking
-    for (let i = 0; i < 22; i++) { const x = -40 + i * 3.8, h = 5 + (i * 37 % 9), z = -12 - (i * 13 % 5) * 3, b = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, 3.2), S.gfx.texMat('#3a3050', 'plaster', 2, 2)); S.gfx.ink(b, 0.9); put(b, x, z, h / 2 - 2);
-      for (let k = 0; k < 2; k++) { const wl = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), S.gfx.glow('#ffd27a')); put(wl, x - 0.6 + k * 1.2, z + 1.62, h - 4 - k); } }
+    W.beyond(put);
     for (let i = 0; i < 30; i++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.4 + (i % 4) * 0.3, 0), S.gfx.glow('#9a8aff', 0.7)); put(s, -60 + i * 4, 60 + (i * 17 % 30), 2 + (i % 5)); }
     // the glass ladders up the north face: thin and bright, growing when a wave comes
     W.ladderMeshes = W.LADDERS.map(x => { const g = new THREE.Group(); put(g, x, 3.6, 0);
@@ -76,6 +75,40 @@
       g.scale.y = 0.01; g.visible = false; return g; });
     // Iris's call: a gold beam where the next one climbs
     W.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 14, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); S.gfx.scene.add(W.beam);
+  };
+  // ---------------------------------------------------------------- what the wall is for: the city it keeps, and what it keeps out
+  W.beyond = function (put) {
+    const D = S.decor, T = S.town, R = k => S.rnd(k + 400), st = '#6a6078', lt = '#9a90b0', dk = '#4a4258';
+    // the wall itself goes on, past both towers, as far as the air lets her see
+    { const P = D.painter(); for (const sd of [-1, 1]) { P.at(WX + sd * 72, 0, 0); P.box(dk, 90, 20, 6.4, 0, -4.4, 0); P.box(lt, 90, 0.3, 6.7, 0, 5.4, 0); for (let k = -44; k <= 44; k += 2.2) P.box(st, 1.2, 1.4, 0.6, k, 6.2, 3); P.box(st, 90, 0.7, 0.3, 0, 5.9, -3.05);
+        for (const k of [-24, 14]) { const x = k * sd; P.cyl(st, 3.4, 3.9, 27, 10, x, 0, 0); P.cyl(lt, 4, 3.5, 0.8, 10, x, 12, 0); P.add(new THREE.ConeGeometry(4.3, 5.4, 10), '#2a2048', x, 16, 0); } } P.done({ cast: false, inkW: 1 });
+    }
+    // the two towers at the ends of the walk: a door she can see was used tonight, slits with a light in them, stone rings, a gallery under the roof
+    { const P = D.painter(), G = D.painter(); for (const sd of [-1, 1]) { const cx = WX + sd * (HALF + 4); P.at(cx, Y, 0, -sd * Math.PI / 2);   /* +z here is toward her */
+        P.box(lt, 2.1, 3, 0.5, 0, 1.4, 3.25); P.box('#3a2a30', 1.5, 2.5, 0.5, 0, 1.25, 3.34); for (const x of [-0.5, 0, 0.5]) P.box('#5a4048', 0.42, 2.4, 0.5, x, 1.2, 3.38); for (const y of [0.6, 1.8]) P.box('#26222e', 1.44, 0.12, 0.5, 0, y, 3.42); P.arch(lt, 1.05, 0.2, 0.5, 0, 2.9, 3.3); P.box('#8a8098', 2.6, 0.16, 1, 0, 0.08, 3.6);
+        for (const y of [4.2, 8.6]) P.cyl(lt, 3.5, 3.6, 0.3, 10, 0, y, 0); P.cyl(lt, 4, 3.3, 0.8, 10, 0, 9.6, 0); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; P.box(st, 0.9, 0.9, 0.5, Math.sin(a) * 3.8, 10.4, Math.cos(a) * 3.8, { ry: a }); }
+        G.at(cx, Y, 0, -sd * Math.PI / 2); for (const [x, y, a] of [[0, 6.2, 0], [-1.9, 5.4, -0.6], [1.9, 7.2, 0.6]]) { P.box(lt, 0.7, 1.6, 0.3, Math.sin(a) * 3.2, y, Math.cos(a) * 3.2, { ry: a }); G.box('#ffc878', 0.3, 1.1, 0.1, Math.sin(a) * 3.36, y, Math.cos(a) * 3.36, { ry: a }); } }
+      P.done({ cast: false, inkW: 0.7 }); G.done({ ink: false, cast: false, mat: new THREE.MeshBasicMaterial({ vertexColors: true }) }); }
+    // what the watch has left along the walk: crates, a barrel of water, a coil of rope, a bench, blankets, a pot on its iron
+    D.inst(D.crateGeo(), '#ffffff', [[-13.6, -2.5, 0.2, 0], [-5.6, -2.55, -0.1, 0], [-5.55, -2.5, 0.5, 0.72], [2.4, -2.5, 0.15, 0], [10.4, -2.55, 0.3, 0], [18.2, 2.3, 0.4, 0], [-18.4, 2.2, -0.3, 0]].map(q => ({ x: WX + q[0], y: Y + 0.36 + q[3], z: q[1], ry: q[2], c: '#8a6448' })), { mat: D.tinted('#ffffff'), inkW: 0.4 });
+    D.inst(D.barrelGeo(), '#ffffff', [[-10.2, -2.55], [6, -2.6], [14, -2.55]].map(q => ({ x: WX + q[0], y: Y + 0.5, z: q[1], c: '#7a5842' })), { mat: D.tinted('#ffffff'), inkW: 0.4 });
+    { const P = D.painter(); P.at(WX, Y, 0); for (const x of [-7.2, 9.6]) { P.box('#6a4a38', 1.7, 0.1, 0.42, x + 1, 0.46, -2.62); for (const q of [-0.65, 0.65]) P.box('#4a3428', 0.12, 0.44, 0.36, x + 1 + q, 0.22, -2.62); P.box('#7a4a5c', 0.6, 0.14, 0.44, x + 1.4, 0.58, -2.62); P.box('#4a5a8a', 0.5, 0.1, 0.42, x + 1.36, 0.7, -2.62); }
+      for (const x of [-15, 1.2, 12.8]) for (let k = 0; k < 3; k++) P.add(new THREE.TorusGeometry(0.26 - k * 0.03, 0.05, 5, 12), k % 2 ? '#b09468' : '#c0a478', x, 0.05 + k * 0.09, 2.5, { rx: Math.PI / 2 });
+      for (let k = 0; k < 9; k++) P.box(k % 3 ? '#8a8098' : '#a49ab4', 0.3 + R(k) * 0.24, 0.2 + R(k + 9) * 0.14, 0.26, -17 + k * 4.2 + R(k + 20), 0.1, 2.55 + R(k + 30) * 0.12, { ry: R(k + 40) * 3 }); P.done({ inkW: 0.4 }); }
+    // the flags of the walk are not one grey sheet: some stones paler, some sunk, snow in the joints
+    { const a = [], b = []; for (let k = 0; k < 120; k++) { const x = -HALF + R(k + 60) * HALF * 2, z = -2.6 + R(k + 160) * 5; (k % 3 ? a : b).push({ x: WX + x, y: Y + 0.014 + (k % 5) * 0.0012, z, rx: -Math.PI / 2, ry: 0, sx: k % 3 ? 0.9 + R(k) * 0.5 : 0.5 + R(k) * 1.1, sy: k % 3 ? 0.5 + R(k + 5) * 0.3 : 0.12, c: ['#7a7090', '#a094b4', '#6e6686'][k % 3] }); }
+      const g = new THREE.PlaneGeometry(1, 1); D.inst(g, '#ffffff', a, { ink: false, cast: false, mat: new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: S.gfx.gmap, transparent: true, opacity: 0.42, depthWrite: false }) }); D.inst(g, '#eef0fa', b, { ink: false, cast: false, mat: S.gfx.mat('#eef0fa', {}) }); }
+    // the city, below on its own ground: rows of roofs going back from the foot of the wall, streets with their lamps lit
+    const gy = (x, z) => -12.5 + S.clamp((-z - 12) / 90, 0, 1) * 7 + (S.noise2(x * 0.02, z * 0.03) - 0.5) * 2, near = (x, z) => gy(x, z) - 0.3;
+    T.land(WX, -90, near, 260, 174, { a: '#565280', b: '#403c66' });
+    const rows = []; for (let k = 0; k < 9; k++) rows.push(...T.rows(WX - 78 + (k % 2) * 4, WX + 78, -13 - k * 9.2, -13 - k * 9.2, { y: near, far: () => k > 3, seed: 11 + k * 3, lit: 0.42, mix: k < 2 ? ['tall', 'hip', 'wide', 'tall', 'shop'] : undefined, step: 9.8 })); rows.forEach((h, i) => { if (i % 2) h.ry += Math.PI; }); T.houses(rows, { seed: 5 });
+    const la = []; for (let k = 0; k < 8; k++) for (let j = 0; j < 8; j++) { const x = WX - 63 + j * 18 + R(k * 9 + j) * 4, z = -17.6 - k * 9.2; la.push([x, near(x, z), z]); } T.lamps(la);
+    // the north: a white slope going down into the dark, dead trees, stones, the road nobody takes now, and its milestones
+    const ny = (x, z) => -13 - S.clamp((z - 6) / 80, 0, 1) * 6 + (S.noise2(x * 0.035, z * 0.035) - 0.5) * 5; T.land(WX, 82, ny, 260, 160, { a: '#c8ccec', b: '#8e94c8', tex: 'snow', tile: 9 });
+    const tr = [], stn = [], pine = []; for (let k = 0; k < 90; k++) { const x = WX + (R(k + 300) - 0.5) * 190, z = 12 + R(k + 420) * 84; if (Math.abs(x - WX - Math.sin(z * 0.05) * 14) < 4) continue; if (k % 3 === 0) tr.push([x, ny(x, z) - 0.2, z, 0.9 + R(k) * 1.1]); else if (k % 3 === 1) stn.push({ x, y: ny(x, z) + 0.2, z, s: 0.6 + R(k) * 1.6, ry: k, sy: 0.7 }); else pine.push({ x, y: ny(x, z) - 0.3, z, s: 0.9 + R(k) * 0.9, ry: k, c: ['#5a6a98', '#4a5a88', '#6a7aa8'][k % 9 / 3 | 0] }); }
+    T.trees(tr, { bare: true, cols: ['#3a3450', '#46405c'] }); D.inst(new THREE.DodecahedronGeometry(0.8, 0), '#7a7aa4', stn, { inkW: 0.6, cast: false });
+    { const P = D.painter(); P.cyl('#6a5a6a', 0.2, 0.3, 1.4, 6, 0, 0.7, 0); for (let k = 0; k < 4; k++) { P.add(new THREE.ConeGeometry(2 - k * 0.42, 2.2, 8), '#ffffff', 0, 2 + k * 1.25, 0); P.add(new THREE.ConeGeometry(1.5 - k * 0.34, 0.8, 8), '#ffffff', 0, 2.8 + k * 1.25, 0); } D.inst(P.geo(), '#ffffff', pine, { mat: D.tinted('#ffffff'), inkW: 0.7, cast: false }); }
+    { const g = new THREE.PlaneGeometry(4.4, 90, 4, 46); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i) + 52, x = WX + Math.sin(z * 0.05) * 14 + p.getX(i); p.setXYZ(i, x, ny(x, z) + 0.14, z); } g.computeVertexNormals(); const m = new THREE.Mesh(g, S.gfx.texMat('#6a6a9a', 'cobble', 1, 20)); m.receiveShadow = true; S.gfx.scene.add(m); }
   };
   W.growLadder = function (i, on) { const g = W.ladderMeshes[i]; g.visible = true; g.userData.on = on; };
 

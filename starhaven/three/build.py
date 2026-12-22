@@ -25,6 +25,7 @@ ORDER = [
     'northwood.js',  # the north of the wood: Father's hut, the Frozen Tarn, deer, the ridge
     'decor.js',      # set dressing: lanterns, bunting, icicles, the stall, birches, berries, crystals, motes, glitter
     'garnish.js',    # what grows and lies about: grass in the wind, flowers, stones, shells, all instanced
+    'town.js',       # the rest of the town: houses, streets, lamps and trees beyond the edge of each place in the city
     'starhaven.js',  # Starhaven, the Dusk city: the Lamp Road, its houses, the four dead lamps, the square and its wall
     'sky.js',        # the far world: mountain layers, painted clouds, aurora, tinted by the hour
     'ruin.js',       # the broken place in the Umbra: inlaid floors, railings, the great stair, the lamps, Caelum's spark

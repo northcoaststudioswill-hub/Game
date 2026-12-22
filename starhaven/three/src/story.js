@@ -1752,7 +1752,7 @@
   // needed; all of it kept: seven paper lanterns to paint the light back into, a wish, a light set afloat, the bell.
   const lowQ = () => S.save.get().low || {}; const lowPut = (k, v) => { const q = lowQ(); q[k] = v; S.save.put('low', q); };
   function lowSetup() {
-    const L = S.low, X = S.star.SX, a = A(); L.build(); L.open = true; St.things = St.things.filter(t => !/^low/.test(t.id || ''));
+    const L = S.low, X = S.star.SX, a = A(); L.build(); L.open = true; if (S.star.farLit) S.star.farLit(); St.things = St.things.filter(t => !/^low/.test(t.id || ''));
     const st = i => { const s = L.STALLS[i]; return [s[0] - Math.sin(s[2]) * 1.05, s[1] - Math.cos(s[2]) * 1.05, s[2]]; };
     const FOLK = [['lt1', 'folk7', { top: '#b8506a', topD: '#7e3246', shawl: '#f0d8a0', skirt: 0.66 }, ...st(0), null], ['lt2', 'folk3', { top: '#8a5a3a', apron: '#e8dcc8', hood: null, build: 0.95, beard: '#2a2420' }, ...st(2), null], ['lt3', 'folk2', { top: '#4a3a7a', shawl: '#c8a8e8' }, ...st(5), null],
       ['lt4', 'folk6', { top: '#3a5a6a', topD: '#263e4a', apron: null, skin: '#a87450', hair: '#241a16', hairD: '#120c0a', hairL: '#4a3a30' }, 68.6, -56.5, -Math.PI / 2, null], ['lt5', 'folk7', { top: '#5a5a7a', skin: '#e6c0a2', hair: '#d8d4dc', hairD: '#9a96a2', hairL: '#f6f4f8' }, 37.4, -90.2, 0.4, null], ['lt6', 'folk4', { top: '#d8a03a' }, 96.2, -40.8, 1.2, null], ['lt7', 'folk1', { top: '#6a5a4a', shawl: '#a8a090', apron: null, skin: '#c89a78', beard: '#e4e0e0', hair: '#e4e0e0', hairD: '#a8a4a8', hairL: '#ffffff' }, 109.4, -47.2, -2.2, null],

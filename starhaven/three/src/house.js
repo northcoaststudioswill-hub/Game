@@ -37,6 +37,7 @@
     if (i === 1) { add(new THREE.CylinderGeometry(0.05, 0.05, 0.2, 8), '#f4ecdc', 0.5, -0.84, 0.16); const f = S.gfx.flame(0.06, '#ffa040'); f.position.set(0.5, -0.73, 0.16); g.add(f); } else { add(new THREE.CylinderGeometry(0.11, 0.08, 0.17, 9), '#b0603c', -0.5 + i * 0.1, -0.85, 0.16, { inkW: 0.3 }); for (let k = 0; k < 9; k++) { const l = add(new THREE.SphereGeometry(0.06, 6, 4), k % 3 ? '#4a8a52' : '#e88aa0', -0.5 + i * 0.1 + Math.sin(k * 2.4) * 0.09, -0.7 + (k % 4) * 0.035, 0.16 + Math.cos(k * 2.4) * 0.07); l.scale.set(1, 0.6, 1); } }
     return g;
   }
+  H.couch = couch;
   H.height = (x, z) => 0;
   H.clamp = (x, z) => [S.clamp(x, HX - HW + 0.5, HX + HW - 0.5), S.clamp(z, -HD + 0.5, HD - 0.5)];
   H.build = function () {

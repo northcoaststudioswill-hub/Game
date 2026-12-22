@@ -131,6 +131,7 @@
   W.camWall = function (x, y, z) {
     if (W.inTide(x)) return S.tide.camWall(x, y, z);
     if (W.inVault(x)) return S.vault.camWall(x, y, z);
+    if (W.inWall(x)) { const lx = Math.abs(x - S.wall.WX); return Math.hypot(lx - 23, z) < 3.9 || lx > 23; }   /* the towers at the ends of the walk */
     if (W.inHouse(x)) { const lx = x - S.house.HX; return Math.abs(lx) > 7.6 || Math.abs(z) > 5.6 || y > 4.7; }
     if (W.inLib(x)) { const L = S.lib, lx = x - L.LX, r = Math.hypot(lx, z); if (r > 10.2) return true; const above = L.LVY[L.lvl + 1]; return above != null && r > 7.1 && y > above - 0.35; }
     if (W.inAsh(x) && S.ash.blocked) return y < 5 && S.ash.blocked(x, z);

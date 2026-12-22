@@ -49,14 +49,12 @@
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const m = new THREE.Mesh(geo, S.gfx.texMat('#ffffff', 'cobble', 9, 28, { vc: true })); m.receiveShadow = true; scene.add(m); }
     // the burned houses down both sides: shells of wall, roofs fallen in, a few beams left, windows still glowing
-    const glowAt = [];
+    const glowAt = [], BURNT = [];
     const shell = (lx, z, w, h, d, r) => {
       const g = new THREE.Group(); put(g, lx, z, r);
-      const wallM = S.gfx.texMat('#4a4450', 'stone', 2, 2);
-      for (const [x, zz, ww, dd] of [[0, d / 2, w, 0.3], [0, -d / 2, w, 0.3], [-w / 2, 0, 0.3, d], [w / 2, 0, 0.3, d]]) {
-        const hh = h * (0.55 + ((x * 7 + zz * 3 + lx) % 4 + 4) % 4 * 0.12); const m = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, dd), wallM); m.position.set(x, hh / 2, zz); m.castShadow = true; m.receiveShadow = true; S.gfx.ink(m, 1); g.add(m); }
-      for (let i = 0; i < 3; i++) { const bm = M(new THREE.BoxGeometry(0.2, 0.2, d * 0.9), '#241c1a'); bm.position.set(-w / 3 + i * w / 3, h * 0.7 - i * 0.4, 0); bm.rotation.x = 0.2 - i * 0.25; g.add(bm); }
-      for (let i = 0; i < 2; i++) { const wn = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), S.gfx.glow('#e86a28')); wn.position.set(-w / 4 + i * w / 2, h * 0.42, d / 2 + 0.17); g.add(wn); glowAt.push([g, wn.position.x, wn.position.y, wn.position.z + 0.2]); }   /* the glows are gathered into one draw, below */
+      BURNT.push({ x: AX + lx, y: -0.05, z, ry: r, k: 'burnt', s: w / 5.4, c: ['#5c5462', '#54505e', '#645860'][BURNT.length % 3], lit: 0.35 });   // the house itself, out of the same kit as the rest of the quarter
+      for (const x of [-1.6, 1.4]) glowAt.push([g, x, 1.6, d / 2 - 0.4]);   /* the glows are gathered into one draw, below */
+      S.world.box(AX + lx, z, 3.05, w / 2 + 0.1, 0, 7);   // its walls are walls: she goes round it, and so does everything else
       return g;
     };
     for (let z = -26; z < 70; z += 9) { if (z > 40 && z < 72) continue; shell(-11.5, z + 2, 5, 5.5, 6, Math.PI / 2); shell(11.5, z - 1, 5, 6, 6, -Math.PI / 2); FRONTS.push([-1, z + 2], [1, z - 1]); }
@@ -161,7 +159,10 @@
         const back = M(new THREE.BoxGeometry(2.7, 1.7, 0.1), '#3a302c', { inkW: 0.6 }); back.position.set(0, 0.95, -0.7); g.add(back); }
       { const lf = [], bl = []; for (let i = 0; i < 46; i++) { const a = rnd(i + 200) * 6.28, r = rnd(i + 201) * 1.3, x = AX + 6.7 + Math.sin(a) * r * 0.5, z = -17.2 + Math.cos(a) * r; lf.push({ x, y: 0.07, z, ry: a, s: 0.6 + rnd(i) * 0.7 }); if (i % 4 === 0) bl.push({ x, y: 0.2, z, s: 0.8 + rnd(i + 3) * 0.5 }); } D.inst(new THREE.ConeGeometry(0.035, 0.18, 4), '#5a9a5a', lf, { ink: false, cast: false }); D.inst(new THREE.DodecahedronGeometry(0.045, 0), '#c8a0ff', bl, { ink: false, cast: false, emissive: '#6a4aa8', ei: 0.5 }); }
       // the rest of the quarter, gone the same way: roofless gables against the sky, a few still alight behind
-      for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1, z = -30 + i * 7, x = sd * (22 + rnd(i + 20) * 14), h = 6 + rnd(i + 21) * 9, w = 5 + rnd(i + 22) * 4, b = M(new THREE.BoxGeometry(w, h, 1.2), '#231d2a', { inkW: 1 }); put(b, x, z, sd * -0.3 + (rnd(i) - 0.5)); b.position.y = h / 2 - 1; if (i % 3) { const gb = M(new THREE.ConeGeometry(w * 0.55, 3, 3), '#231d2a', { inkW: 0.8 }); put(gb, x, z, sd * -0.3); gb.position.y = h + 0.3; } for (let k = 0; k < 2; k++) { const wd = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.1), S.gfx.glow(rnd(i * 3 + k) < 0.4 ? '#ff7a30' : '#3a2a34')); wd.position.set(-w * 0.2 + k * w * 0.4, h * 0.18, 0.62); b.add(wd); } b.rotation.y = -sd * Math.PI / 2; } }
+      { const T = S.town, R = k => S.rnd(k + 700), gy = (X, z) => { const d = Math.max(0, Math.abs(X - AX) - 18, -32 - z, z - 77); return d < 0.5 ? -0.5 : -0.1 + (S.noise2(X * 0.06, z * 0.06) - 0.5) * Math.min(3, d * 0.2); };
+        T.land(AX, 22, gy, 240, 250, { a: '#4c4654', b: '#352f3e' }); const keep = (X, z) => !(Math.abs(X - AX) < 22.5 && z > -38 && z < 84), far = (X, z) => Math.abs(X - AX) > 48 || z < -52 || z > 100;
+        const rest = T.rows(AX - 90, AX + 90, -72, 122, { y: gy, keep, far, step: 11, street: 20, seed: 9, mix: ['burnt', 'burnt', 'burnt', 'tower', 'burnt', 'hip'], pal: ['#4a4450', '#443e4c', '#524a54'], lit: 0.1 }); for (const h of rest) if (h.k !== 'burnt') h.lit = 0; T.houses(rest.concat(BURNT), { glow: ['#ff7a30', '#e86a28', '#ff9a48'], seed: 4 });
+        const tr = [], hp = []; for (let k = 0; k < 40; k++) { const sd = k % 2 ? 1 : -1, x = AX + sd * (20 + R(k) * 46), z = -40 + R(k + 50) * 120; (k % 3 ? hp : tr).push(k % 3 ? { x, y: gy(x, z) - 0.2, z, s: 1 + R(k + 9) * 2, sy: 0.35, ry: k, c: ['#5a5462', '#4e4856', '#3a3440'][k % 3] } : [x, gy(x, z), z, 1 + R(k) * 0.6]); } T.trees(tr, { bare: true, cols: ['#1e1618', '#2a2026'] }); D.inst(new THREE.IcosahedronGeometry(1, 1), '#ffffff', hp, { ink: false, cast: false }); } }
     // warm light from the fires, low
     for (const z of [-10, 20, 56]) { const l = new THREE.PointLight('#ff8a40', 1.6, 26, 1.6); l.position.set(AX, 2.5, z); scene.add(l); }
     mergeStatic(scene);

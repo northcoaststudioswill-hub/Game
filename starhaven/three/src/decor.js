@@ -30,7 +30,8 @@
       arch(col, r, t, d, x, y, z, o) { return P.add(new THREE.TorusGeometry(r, t, 4, 10, Math.PI), col, x, y, z, Object.assign({ sz: d / (t * 2) }, o)); },   // half a ring, standing: over a door, round a niche
       geo() { let n = 0; for (const [g] of parts) n += g.attributes.position.count; const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3); let k = 0;
         for (const [g, c] of parts) { pos.set(g.attributes.position.array, k); nor.set(g.attributes.normal.array, k); for (let i = 0; i < g.attributes.position.array.length; i += 3) { const A = g.attributes.color; col[k + i] = c.r * (A ? A.array[i] : 1); col[k + i + 1] = c.g * (A ? A.array[i + 1] : 1); col[k + i + 2] = c.b * (A ? A.array[i + 2] : 1); } k += g.attributes.position.array.length; g.dispose(); }
-        const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('color', new THREE.BufferAttribute(col, 3)); return G; },
+        const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        const uv = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const a = Math.abs(nor[i * 3]), b = Math.abs(nor[i * 3 + 1]), c = Math.abs(nor[i * 3 + 2]), u = a > c && a > b ? pos[i * 3 + 2] : pos[i * 3], v = b > a && b > c ? pos[i * 3 + 2] : pos[i * 3 + 1]; uv[i * 2] = u / 3; uv[i * 2 + 1] = v / 3; } G.setAttribute('uv', new THREE.BufferAttribute(uv, 2));   /* a painted texture, laid on at three metres to the repeat */ return G; },
       done(o) { const mesh = S.gfx.mesh(P.geo(), '#ffffff', Object.assign({ mat: S.gfx.mat('#ffffff', { vc: true }), inkW: 0.6 }, o)); S.gfx.scene.add(mesh); return mesh; } };
     return P;
   };

@@ -103,10 +103,12 @@
       St.lamps.push({ g, glass, glow, lx, z, x: SX + lx, lit: false });
     }
     // the city beyond: towers against the stars, and the Dusk palace on its crag
-    for (let i = 0; i < 26; i++) { const sd = i % 2 ? 1 : -1, x = SX + sd * (18 + S.rnd(i * 3) * 30), z = -30 + S.rnd(i * 7) * 90, h = 8 + S.rnd(i * 5) * 16, r = 1.2 + S.rnd(i) * 1.6;
-      const t = M(new THREE.CylinderGeometry(r, r * 1.1, h, 8), '#2a2a46', { ink: false }); t.position.set(x, H(SX, z) - 4 + h / 2, z); scene.add(t);
-      const roof = M(new THREE.ConeGeometry(r * 1.3, r * 2.2, 8), '#1e2a52', { ink: false }); roof.position.set(x, t.position.y + h / 2 + r * 1.1, z); scene.add(roof);
-      if (i % 3 === 0) { const w = S.gfx.glowSprite('#8a9aff', 1.2, 0.5); w.position.set(x, t.position.y + h * 0.3, z); scene.add(w); } }
+    { const T = S.town, gy = (x, z) => { const lx = Math.abs(x - SX), d = Math.max(0, lx - 18, -48 - z, z - 57); return d < 0.5 ? H(SX, S.clamp(z, -46, 54)) - 0.8 : H(SX, S.clamp(z, -46, 54)) - 0.15 + (S.noise2(x * 0.04, z * 0.04) - 0.5) * Math.min(3, d * 0.15) - Math.min(7, Math.max(0, lx - 22) * 0.07); }, X = SX, east = x => x > X;
+      // the Low Town lies east of the road's foot, on its own ground: this side of the city stands there only until it is opened
+      const pal = ['#5c5a7e', '#6a6690', '#50547a', '#666284'], far = (x, z) => Math.abs(x - X) > 46 || z > 84 || z < -72, side = (w, x0, x1, z0, z1, seed) => { const hs = T.rows(x0, x1, z0, z1, { y: gy, step: 9.4, street: 18, seed, pal, far, lit: 0.4, keep: (x, z) => !(Math.abs(x - X) < 18.5 && z > -52 && z < 60) && !(Math.abs(x - X - 4) < 26 && z > 88) }); return T.houses(hs, { seed, glow: ['#ffcf8a', '#ffc070', '#ffe0a8'] }); };
+      T.land(X - 66, 10, gy, 96, 200, { a: '#4e4e70', b: '#38385a' }); T.land(X, 87, gy, 36, 62, { a: '#4e4e70', b: '#38385a' }); T.land(X + 66, 42, gy, 96, 136, { a: '#4e4e70', b: '#38385a' }); const foot = T.land(X, -72, gy, 36, 50, { a: '#4e4e70', b: '#38385a' }), e2 = T.land(X + 66, -58, gy, 96, 64, { a: '#4e4e70', b: '#38385a' });
+      St.far = [side('w', X - 88, X - 12, -82, 84, 21), side('e', X + 20, X + 88, -18, 84, 33)]; const low = side('se', X - 4, X + 88, -82, -26, 45); St.far.push(low); St.farLow = [e2, ...low.meshes, low.windows]; for (const f of St.far) f.lit(false);
+      St.farLit = () => { const on = St.lamps.filter(l => l.lit).length >= 2; for (const f of St.far) f.lit(on); if (S.low && S.low.open) for (const m of St.farLow) if (m) m.visible = false; }; }
     { const crag = M(new THREE.ConeGeometry(18, 30, 9), '#1a1a30', { flat: true, ink: false }); crag.position.set(SX + 4, 2, 110); scene.add(crag);
       for (const [dx, h, r] of [[0, 26, 3], [-6, 18, 2], [6, 20, 2.2], [-2, 34, 1.6]]) { const t = M(new THREE.CylinderGeometry(r, r * 1.15, h, 9), '#24244a', { ink: false }); t.position.set(SX + 4 + dx, 14 + h / 2, 108); scene.add(t);
         const rf = M(new THREE.ConeGeometry(r * 1.4, r * 3, 9), '#3a3a8a', { ink: false }); rf.position.set(SX + 4 + dx, 14 + h + r * 1.5, 108); scene.add(rf); }
@@ -344,13 +346,13 @@
     m.rotation.x = -Math.PI / 2 - Math.atan((St.height(px, lamp.z + 1.5) - St.height(px, lamp.z - 1.5)) / 3); m.position.set(px, St.height(px, lamp.z) + 0.07, lamp.z); m.renderOrder = 2; S.gfx.scene.add(m); lamp.pool = m; return m;
   }
   St.light = function (lamp) {
-    if (lamp.lit) return; lamp.lit = true; const wi = St.lamps.indexOf(lamp); if (St.windowMeshes && St.windowMeshes[wi]) St.windowMeshes[wi].material = S.gfx.glow('#ffcf8a');   /* the houses near it wake */ lamp.glass.material = S.gfx.glow('#ffd890'); lamp.glow.material.opacity = 0.85; lamp.t = 0; pool(lamp).visible = true;
+    if (lamp.lit) return; lamp.lit = true; St.farLit(); const wi = St.lamps.indexOf(lamp); if (St.windowMeshes && St.windowMeshes[wi]) St.windowMeshes[wi].material = S.gfx.glow('#ffcf8a');   /* the houses near it wake */ lamp.glass.material = S.gfx.glow('#ffd890'); lamp.glow.material.opacity = 0.85; lamp.t = 0; pool(lamp).visible = true;
     S.fx.burst(V(lamp.x, lamp.g.position.y + 3.95, lamp.z), ['#ffd890', '#fff4dc', '#c8a8ff'], 18, 2.5, 0.25, { life: 0.8 }); S.audio.sfx('chime');
     S.fx.shockwave(V(lamp.x, lamp.g.position.y + 3.95, lamp.z), '#ffd890', 3, 0.7, true); S.fx.shockwave(V(lamp.x, lamp.g.position.y + 0.1, lamp.z), '#ffcf8a', 9, 1.4);   // light rolling out down the street
   };
   // a lamp put out again (the Night of Glass): its glass dull, the windows round it dark
   St.unlight = function (lamp) {
-    lamp.lit = false; const wi = St.lamps.indexOf(lamp); if (St.windowMeshes && St.windowMeshes[wi]) St.windowMeshes[wi].material = S.gfx.mat('#23233c', { flat: true });
+    lamp.lit = false; St.farLit(); const wi = St.lamps.indexOf(lamp); if (St.windowMeshes && St.windowMeshes[wi]) St.windowMeshes[wi].material = S.gfx.mat('#23233c', { flat: true });
     lamp.glass.material = S.gfx.mat('#2c2a44', { flat: true }); lamp.glow.material.opacity = 0; if (lamp.pool) lamp.pool.visible = false;
   };
   // a cat: a round body, a head with two ears, a tail that never stops
