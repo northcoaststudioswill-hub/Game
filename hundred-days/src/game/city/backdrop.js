@@ -70,21 +70,21 @@ export function skyline(k, movers) {
       const a = r.next() * PI * 2, R = 44 + Math.pow(r.next(), 0.8) * 58, x = Math.cos(a) * R, z = Math.sin(a) * R; if (!free(x, z)) continue; n++;
       const w = r.range(6, 11), d = r.range(7, 12), h = r.range(7, 12) + (R > 100 ? 3 : 0) + R * 0.02, rh = r.range(2.4, 4.6);
       k.at(x, 0, z, Math.round(a / 0.5) * 0.5 + r.range(-0.2, 0.2), () => {
-        k.use(tint(r.next() < 0.4 ? F.brick : F.plaster, r.pick(BODY))); const foot = x < -44 && Math.abs(z) < 48 ? -2.8 : 0; k.box(0, (h + foot) / 2, 0, w, h - foot, d, 'lrfk'); k.use(tint(r.next() < 0.5 ? F.slate : F.tile, r.pick(ROOFS)));
-        const X = w / 2 + 0.3, Z = d / 2 + 0.3; k.quad([-X, h - 0.2, Z], [X, h - 0.2, Z], [X, h + rh, 0], [-X, h + rh, 0]); k.quad([X, h - 0.2, -Z], [-X, h - 0.2, -Z], [-X, h + rh, 0], [X, h + rh, 0]); k.use(tint(F.plaster, r.pick(BODY))); k.tri3([X - 0.3, h, d / 2], [X - 0.3, h, -d / 2], [X - 0.3, h + rh, 0]); k.tri3([-X + 0.3, h, -d / 2], [-X + 0.3, h, d / 2], [-X + 0.3, h + rh, 0]);
+        const body = tint(r.next() < 0.4 ? F.brick : F.plaster, r.pick(BODY)); k.use(body); const foot = x < -44 && Math.abs(z) < 48 ? -2.8 : 0; k.box(0, (h + foot) / 2, 0, w, h - foot, d, 'lrfk'); k.use(tint(r.next() < 0.5 ? F.slate : F.tile, r.pick(ROOFS)));
+        const X = w / 2 + 0.3, Z = d / 2 + 0.3; k.quad([-X, h - 0.2, Z], [X, h - 0.2, Z], [X, h + rh, 0], [-X, h + rh, 0]); k.quad([X, h - 0.2, -Z], [-X, h - 0.2, -Z], [-X, h + rh, 0], [X, h + rh, 0]); r.pick(BODY); k.use(body); k.tri3([X - 0.3, h, d / 2], [X - 0.3, h, -d / 2], [X - 0.3, h + rh, 0]); k.tri3([-X + 0.3, h, -d / 2], [-X + 0.3, h, d / 2], [-X + 0.3, h + rh, 0]);
         k.use(F.brick, '#7a5a4c'); const stack = w * r.range(-0.35, 0.35); k.box(stack, h + rh * 0.8, d * 0.2, 0.9, 2.6, 0.8, 'lrtfk');
         // the sides somebody can see from the plaza's roofs: rows of windows, a course between the floors, a cornice, a plinth
-        const e = k.m.elements, near = R < 70, bars = R < 58, st = r.pick(TRIM), fl = Math.max(2, Math.floor((h - 1) / 2.9)), sh = r.next() < 0.45 ? r.pick(SHUT) : null;
+        const e = k.m.elements, near = R < 65, bars = R < 55, st = r.pick(TRIM), fl = Math.max(2, Math.floor((h - 1) / 2.9)), sh = r.next() < 0.45 ? r.pick(SHUT) : null;
         for (let q = 0; q < 4; q++) {
-          const yaw = q * PI / 2, nx = Math.sin(yaw), nz = Math.cos(yaw), wx = e[0] * nx + e[8] * nz, wz = e[2] * nx + e[10] * nz; if (wx * x + wz * z > R * (R < 66 ? 0.6 : 0.2)) continue; // turned away
-          const W = q % 2 ? d : w, D = (q % 2 ? w : d) / 2, m = Math.max(2, Math.round((W - 1) / 2.1));
+          const yaw = q * PI / 2, nx = Math.sin(yaw), nz = Math.cos(yaw), wx = e[0] * nx + e[8] * nz, wz = e[2] * nx + e[10] * nz; if (wx * x + wz * z > R * (R < 78 ? 0.93 : 0.2)) continue; // turned away
+          const W = q % 2 ? d : w, D = (q % 2 ? w : d) / 2, away = wx * x + wz * z > R * 0.45, m = away ? 2 : Math.max(2, Math.round((W - 1) / 2.1)); // fewer on the sides mostly turned away
           k.at(0, 0, 0, yaw, () => {
             k.use(tint(F.paint, st, { r: 0.9 })); k.box(0, h - 0.18, D + 0.08, W + 0.2, 0.3, 0.2, 'bf'); if (near) { k.card(0, h - 2.95, D + 0.015, W, 0.16); k.card(0, 0.5, D + 0.015, W, 1.0); }
             for (let f = 0; f < fl; f++) for (let i = 0; i < m; i++) {
               const xx = ((i + 0.5) / m - 0.5) * (W - 0.7), yy = h - 1.65 - f * 2.8, tall = f === fl - 1 ? 1.25 : 1.5; if (r.next() < 0.07) continue; // bricked up, against the tax on daylight
-              if (near) { k.use(tint(F.paint, st, { r: 0.9 })); k.card(xx, yy, D + 0.02, 1.16, tall + 0.3); if (sh && q % 2 === 0) { k.use(tint(F.plank, sh)); for (const s of [-1, 1]) k.card(xx + s * 0.78, yy, D + 0.03, 0.42, tall, [0, 0, 0.42, tall]); } }
+              if (near && !away) { k.use(tint(F.paint, st, { r: 0.9 })); k.card(xx, yy, D + 0.02, 1.16, tall + 0.3); if (sh && q % 2 === 0) { k.use(tint(F.plank, sh)); for (const s of [-1, 1]) k.card(xx + s * 0.78, yy, D + 0.03, 0.42, tall, [0, 0, 0.42, tall]); } }
               const c = r.int(0, 3), cu = (c % 2) * 0.5, cv = (c >> 1) * 0.5; k.use(F.pane); k.with({ lit: r.next() < 0.6 ? 235 : 0 }, () => k.card(xx, yy, D + 0.035, 0.86, tall, [cu + 0.01, cv + 0.01, cu + 0.49, cv + 0.49]));
-              if (bars) { k.use(tint(F.paint, st, { r: 0.9 })); k.card(xx, yy + 0.1, D + 0.05, 0.05, tall); k.card(xx, yy + tall * 0.12, D + 0.05, 0.86, 0.05); }
+              if (bars && !away) { k.use(tint(F.paint, st, { r: 0.9 })); k.card(xx, yy + 0.1, D + 0.05, 0.05, tall); k.card(xx, yy + tall * 0.12, D + 0.05, 0.86, 0.05); }
             }
           });
         }
@@ -92,7 +92,7 @@ export function skyline(k, movers) {
       });
     }
     // trees between them, and garden walls, so that the ground isn't bare down there
-    for (let t = 0, m = 0; t < 700 && m < 60; t++) {
+    for (let t = 0, m = 0; t < 700 && m < 44; t++) {
       const a = r.next() * PI * 2, R = r.range(46, 96), x = Math.cos(a) * R, z = Math.sin(a) * R; if (!free(x, z)) continue; m++;
       const h = r.range(3.2, 6), c = r.pick(['#66743f', '#78713c', '#5b6a45', '#8a6a3a']);
       k.at(x, 0, z, t, () => { k.use(tint(F.plaster, c, { r: 1 })); for (let j = 0; j < 3; j++) { const q = j * 2.1 + t, o = j ? h * 0.2 : 0; k.ball(Math.cos(q) * o, h * (j ? 0.46 + 0.07 * j : 0.68), Math.sin(q) * o, h * (j ? 0.21 : 0.26), 8, 1.15); } k.use(F.timber); k.box(0, h * 0.2, 0, 0.3, h * 0.4, 0.3, 'lrfk'); if (m % 3 === 0) { k.use(tint(F.rubble, '#8d816e')); k.box(0, 0.8, 2.6, r.range(6, 12), 1.6, 0.3, 'lrtfk'); } });

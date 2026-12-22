@@ -125,7 +125,7 @@ const PAINT = {
         h.fillStyle = grey(190 + t); rr(h, X + 2, Y + 2, W - 4, H - 4, 3);
       });
     }
-    return [0.26, 0.4];
+    return [0.13, 0.35];
   },
   [L.PLANK](g, h, r) { // vertical boards
     const n = 8, W = S / n;
