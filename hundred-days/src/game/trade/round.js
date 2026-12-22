@@ -16,7 +16,7 @@ import * as noise from './noise.js';
 
 export const MAX_STRIDE = 5;
 const HOLD = 11, LOSE = 3.5; // seconds a stride keeps, beyond the walk to the next door; and how fast it goes after that
-const COOL = 1.7;            // game hours something stays hot
+const COOL = 1.4;            // game hours something stays hot
 const LOOKS = 12;            // metres somebody notices a parcel from
 const first = (c) => c.name.split(' ')[0];
 const the = (s) => s.replace(/^an? /, 'the ');
@@ -26,7 +26,7 @@ const v = new THREE.Vector3();
 
 export class Round {
   constructor(game, courier) { this.G = game; this.J = courier; this.calls = new Map(); this.reset(); }
-  reset() { this.S = fresh(); this.hist = []; this.stride = 0; this.t = 0; this.cool = 0; this.jolt = 0; this.bumpT = 0; this.said = {}; this.release(); }
+  reset() { this.S = fresh(); this.hist = []; this.stride = 0; this.t = 0; this.cool = 0; this.bumpT = 0; this.said = {}; this.release(); }
   save() { return { S: this.S, hist: this.hist.slice(-60) }; }
   load(s) { this.reset(); if (s) { this.S = { ...fresh(), ...s.S }; this.hist = s.hist || []; } }
   /** Yesterday goes in the book. */

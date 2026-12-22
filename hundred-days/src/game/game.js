@@ -574,6 +574,7 @@ function say(c, text) {
   c.body.overlay('talk', 0.3);
 }
 const courierUI = {
+  toast: (t) => toast(t), remember: (c, e) => remember(c, e), close: () => closeDialog(),
   say: (c, t) => say(c, t), refresh: () => { if (G.dialog?.c) renderChat(G.dialog.c); },
   /** One thing or several, into their hands. first: said before the rest. */
   deliver(jobs, first = '') {

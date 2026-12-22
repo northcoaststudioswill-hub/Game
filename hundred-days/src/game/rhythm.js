@@ -291,6 +291,7 @@ export class Rhythm {
     const names = who.map((c) => c.name).join(' and '), wind = P.energy - before > 0.005 ? ' A little of the wind is yours to keep.' : '';
     G.toast(who.length ? `Your shift wound ${names}. They’ll remember it.${wind}` : score < 0.5 ? `It caught and slipped, but it’s wound.${wind}` : `Everyone in the queue goes home ticking.${wind}`);
     G.sound.click();
+    if (score >= 0.5) G.courier?.round.bump(null, score >= 0.85 ? 2 : 1); // she comes away from it in step
   }
 
   journal() {

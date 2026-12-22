@@ -34,7 +34,7 @@ const CSS = `
 #desk .it .sq{display:flex;gap:.1rem;flex-wrap:wrap;width:1.8rem;justify-content:center}#desk .it .sq i{width:.62rem;height:.8rem;border:1.4px solid #8a6433;background:#e2c78e;border-radius:.08rem}
 #desk .it em{font:600 .82rem/1.2 var(--sans);font-style:normal;color:#6b4a20;text-align:right;white-space:nowrap}#desk .it em.bad{color:#a83d26}
 #desk .it.padfocus{background:var(--ink);color:#fff3d8;box-shadow:0 0 0 2px var(--brass)}#desk .it.padfocus span,#desk .it.padfocus em{color:#e6d1a2}#desk .it.padfocus em.bad{color:#ffb39c}
-#desk .none{font:italic 500 1.12rem/1.4 var(--serif);color:var(--umber);margin:.6rem .3rem}
+#desk .also{margin:.4rem 0 0;padding:.45rem .3rem 0;border-top:1px solid #d9c394;font:500 .9rem/1.35 var(--sans);color:var(--umber)}#desk .none{font:italic 500 1.12rem/1.4 var(--serif);color:var(--umber);margin:.6rem .3rem}
 #desk .pic{width:100%;height:9.6rem;display:block;flex:none}#desk .C h4{margin:.2rem 0 .1rem;font:600 1.34rem/1.15 var(--serif)}#desk .C p{margin:.3rem 0;line-height:1.35}#desk .hand{font:italic 500 1.13rem/1.35 var(--serif);color:#3a2c20}
 #desk .rule{display:flex;gap:.6rem;align-items:center;padding:.3rem 0;border-top:1px solid #d9c394;font:500 .96rem/1.3 var(--sans)}#desk .rule .ic{width:1.8rem;height:1.8rem}
 #desk .map{width:100%;flex:1 1 13rem;min-height:9.5rem;max-height:17rem;margin-top:auto}#desk .acts{display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0}
@@ -150,9 +150,14 @@ export class Table {
     const crate = G.day >= 6 && D.left.length ? `<button type="button" class="it" data-id="crate"><i class="ic" style="width:1.8rem;height:1.8rem;background-image:url(${iconURL('quest')})"></i><div><b>The crate of dead letters</b><span>${D.inBag ? 'one of them in your bag' : `${D.left.length} still looking for somebody`}</span></div><em></em></button>` : '';
     this.el.innerHTML = `<div class="top"><header><h2>The sorting table</h2><p>Day ${G.day}, ${hhmm(G.hour)}</p><div class="pins">${J.used} of ${J.cap} ${pins}</div>${this.say ? `<p class="note"><b>—</b>${this.say}</p>` : note && tab.length ? `<p class="note"><b>${note[0]}</b>${note[1]}</p>` : ''}</header>
 <section class="L"><h3>On the table<small>${tab.filter((j) => j.due <= G.day).length ? `${tab.filter((j) => j.due <= G.day).length} wanted today` : ''}</small></h3><div class="list">${tab.map((j) => row(j)).join('') || `<p class="none">${bag.length ? 'All of it’s in the bag.' : EMPTY[G.day % EMPTY.length]}</p>`}${crate}</div></section>
-<section class="B"><h3>In the bag, in order<small>${plan.length ? `back by about ${hhmm(plan[plan.length - 1].h)}` : ''}</small></h3><div class="list">${bag.map((j, i) => row(j, i)).join('') || '<p class="none">Nothing yet. It won’t all go in, and it needn’t.</p>'}</div></section>
+<section class="B"><h3>In the bag, in order<small>${plan.length ? `back by about ${hhmm(plan[plan.length - 1].h)}` : ''}</small></h3><div class="list">${bag.map((j, i) => row(j, i)).join('') || '<p class="none">Nothing yet. It won’t all go in, and it needn’t.</p>'}</div>${this._also()}</section>
 <section class="C"></section><footer>${this._keys()}<button type="button" class="go" data-act="go"><i class="k b">${G.input.mode === 'pad' ? 'B' : 'Esc'}</i>${bag.length ? 'Shoulder the bag' : 'Leave it for now'}</button></footer></div>`;
     this._focus();
+  }
+  /** What else the day is asking for: the crank and the lamps are part of the round. */
+  _also() {
+    const G = this.G, A = G.action, out = []; if (A.enabled && A.rhythm.open && G.hour < 18) out.push('The public crank wants a pair of hands. You come away from it in step.'); if (A.enabled && A.lamprun.due?.(G.day)) out.push('Rosamund’s short of a runner for the lamps, at half past six.'); if (G.events.isRitualDay(G.day) && G.hour < 12) out.push('Everybody will be at the Heartwell at noon. That’s a good place to find people.');
+    return out.length ? `<p class="also">${out.join('<br>')}</p>` : '';
   }
   _keys() { const pad = this.G.input.mode === 'pad', k = (c, a, b, t) => `<span><i class="k ${c}">${pad ? a : b}</i> ${t}</span>`; return this.mode === 'dead' ? k('a', 'A', 'E', 'take it with you, or put it back') : `${k('a', 'A', 'E', 'in, or out')} ${k('', 'LB', '[', 'sooner')} ${k('', 'RB', ']', 'later')}`; }
   _focus() {

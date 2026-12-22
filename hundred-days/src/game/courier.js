@@ -24,7 +24,7 @@ import { CAST, KEYS, KEY_OF } from './cast.js';
 import { GLASS, HEARD, HEAVY, HOT, LETTERS, PARCELS, POST, QUIET, STOPPED, TURN_NOTES, TURN_THANKS } from './trade/words.js';
 import { PIECES } from './trade/pieces.js';
 import { COOL, Round, clock, the } from './trade/round.js';
-import { Dead } from './trade/dead.js';
+import { DEAD, Dead } from './trade/dead.js';
 import { Gains } from './trade/gains.js';
 import { Things } from './trade/things.js';
 import { Table } from './trade/table.js';
@@ -58,12 +58,14 @@ const SIGNED = ['Sign? Where? …I’ve spelt it wrong. No, that’s right. It�
 /** The first few sacks are packed by hand, so that each new thing arrives by itself. */
 const PACKED = {
   2: [['odile', 'perrin', 'L', { item: 'a bill marked PAID' }], ['lunet', 'dmitri', 'L', { item: 'a letter with no comma in it' }], ['quill', 'hollis', 'L', { item: 'a folded drawing' }], ['fen', 'ulric', 'P', { item: 'a bundle of lamp wicks' }]],
-  4: [['ione', 'dmitri', 'G', { item: 'a lamp chimney' }], ['ulric', 'vesna', 'L', { item: 'a letter sealed twice', by: 11 }], ['perrin', 'odile', 'L', { item: 'a card that says sorry on the front' }], ['hollis', 'quill', 'L', { item: 'a page torn out of a songbook' }]],
-  6: [['', '', 'H', { n: 0 }], ['vesna', 'quill', 'S', { n: 0 }], ['rosamund', 'corra', 'L', { item: 'a note folded very small' }], ['bastien', 'hollis', 'L', { item: 'a recipe, much crossed out' }]],
-  10: [['', 'fen', 'W', { n: 0 }], ['corra', 'rosamund', '?', {}], ['odile', 'penwick', 'L', { item: 'an invitation' }], ['tamsin', 'lunet', 'L', { item: 'a letter in green ink' }]],
-  14: [['', '', 'Q', { n: 0 }], ['!', 'notice'], ['', '', 'H', { n: 2 }], ['ione', 'ulric', 'L', { item: 'a folded drawing' }]],
-  18: [['casimir', 'ione', 'L', { item: 'a letter with a crest on it', sign: true }], ['dmitri', 'tamsin', 'S', { n: 2 }], ['', '', '?', {}], ['hollis', 'casimir', 'L', { item: 'a thick letter', by: 12 }]],
+  4: [['ione', 'dmitri', 'G', { item: 'a lamp chimney', by: 10 }], ['ulric', 'vesna', 'L', { item: 'a letter sealed twice', by: 8 }], ['perrin', 'odile', 'L', { item: 'a card that says sorry on the front' }], ['hollis', 'quill', 'L', { item: 'a page torn out of a songbook' }], ['casimir', 'penwick', 'P', { item: 'a borrowed book', due: 4 }]],
+  6: [['', '', 'H', { n: 0 }], ['vesna', 'quill', 'S', { n: 0 }], ['rosamund', 'corra', 'L', { item: 'a note folded very small' }], ['bastien', 'hollis', 'L', { item: 'a recipe, much crossed out', by: 9 }], ['lunet', 'ulric', 'P', { item: 'a pair of mended gloves', due: 6 }], ['odile', 'casimir', 'L', { item: 'a bill marked PAID' }]],
+  10: [['', 'fen', 'W', { n: 0 }], ['corra', 'rosamund', '?', {}], ['odile', 'penwick', 'L', { item: 'an invitation', by: 9 }], ['tamsin', 'lunet', 'L', { item: 'a letter in green ink' }], ['dmitri', 'kesh', 'G', { item: 'a jar of plums', due: 10, by: 11 }], ['quill', 'bastien', 'L', { item: 'a folded drawing' }]],
+  14: [['', '', 'Q', { n: 0 }], ['!', 'notice'], ['', '', 'H', { n: 2 }], ['ione', 'ulric', 'L', { item: 'a folded drawing', by: 9 }], ['perrin', 'casimir', 'P', { item: 'a box that rattles', due: 14 }], ['lunet', 'vesna', 'L', { item: 'a thin letter' }]],
+  18: [['casimir', 'ione', 'L', { item: 'a letter with a crest on it', sign: true, by: 10 }], ['dmitri', 'tamsin', 'S', { n: 2 }], ['', '', '?', {}], ['hollis', 'casimir', 'L', { item: 'a thick letter', by: 8 }], ['fen', 'odile', 'G', { item: 'a flask of hinge tonic', due: 18 }], ['kesh', 'penwick', 'L', { item: 'an invitation' }], ['brann', 'perrin', 'P', { item: 'a bag of odd screws', due: 18 }]],
 };
+
+if (typeof window !== 'undefined') window.__trade = { DEAD, PIECES }; // for the test drivers in tools/
 
 export class Courier {
   constructor(game) {
@@ -136,7 +138,7 @@ export class Courier {
 
   /** The first day has two parcels: Quill's, which is short and near, and one that asks for a walk. */
   _first() {
-    [['quill', 'dmitri', 'a drawing of three rings', 1], ['odile', 'hollis', 'a borrowed book', 2]].forEach(([a, b, item, size], k) => { if (this.who(a) && this.who(b)) this._add({ id: `1-${k}`, from: CAST[a].id, to: CAST[b].id, item, size, state: 'offered', day: 1, ask: k * 2 }); });
+    [['quill', 'dmitri', 'a drawing of three rings, rolled up', 2], ['odile', 'hollis', 'a borrowed book', 2]].forEach(([a, b, item, size], k) => { if (this.who(a) && this.who(b)) this._add({ id: `1-${k}`, from: CAST[a].id, to: CAST[b].id, item, size, state: 'offered', day: 1, ask: k * 2 }); });
   }
 
   /** Fill the sack on her step. Returns everybody who has put something in it. */
@@ -147,13 +149,13 @@ export class Courier {
       const pickFrom = (l) => { for (let i = 0; i < 8; i++) { const q = l[(i ? r.int(0, l.length - 1) : o.n ?? r.int(0, l.length - 1)) % l.length]; if (ok(q[1]) && ok(q[2])) return q; } return null; };
       if (t === 'L') return put(from, to, { item: r.pick(LETTERS), ...o });
       if (t === 'P') return put(from, to, { item: r.pick(PARCELS), size: 2, due: day + 1, ...o });
-      if (t === 'G') return put(from, to, { item: r.pick(GLASS), size: 2, glass: true, due: day + 1, ...o });
+      if (t === 'G') return put(from, to, { item: r.pick(GLASS), size: 2, glass: true, ...o });
       if (t === 'W') { const l = HEAVY.filter((x) => ok(x[1]) && x[1] !== to), q = HEAVY[o.n] || r.pick(l.length ? l : HEAVY), who = to || r.pick(KEYS.filter((k) => ok(k) && k !== q[1])); return put(q[1], who, { item: q[0], size: 4, note: q[2], due: day + 2 }); }
       if (t === 'S') { const q = pickFrom(STOPPED); return q && put(q[1], q[2], { item: q[0], size: 2, stopped: true, note: q[3], due: day + 2 }); }
       if (t === 'Q') { const q = QUIET[(o.n ?? r.int(0, QUIET.length - 1)) % QUIET.length]; return ok(q[0]) && ok(q[1]) && ok(q[2]) ? put(q[0], q[1], { item: q[3], size: 1, quiet: CAST[q[2]].id, note: q[4], seenLine: q[5], due: day + 1 }) : null; }
       if (t === 'H') { const q = pickFrom(HOT); return q && put(q[1], q[2], { item: q[0], size: 2, hot: true, note: q[3] }); }
       if (t === '?') { const keys = KEYS.filter((k) => ok(k) && k !== from), k = to || r.pick(keys), l = POST[k].label; return put(from || r.pick(keys.filter((x) => x !== k)), k, { item: 'a letter with no name on it', label: l[r.int(0, l.length - 1)], anon: true, due: day + 3 }); }
-      if (t === 'T') { const e = this._flagging(day); if (!e) return null; const giver = r.pick(keysNot(ok, e.key)); return put(giver, e.key, { item: 'a spare turn, in a tin', turn: true, by: Math.max(8, Math.floor(e.hour)), note: r.pick(TURN_NOTES) }); }
+      if (t === 'T') { const e = this._flagging(day); if (!e) return null; const giver = r.pick(keysNot(ok, e.key)); return put(giver, e.key, { item: 'a spare turn, in a tin', turn: true, by: Math.max(8, Math.floor(e.hour)), falls: e.hour, note: r.pick(TURN_NOTES) }); }
       return null;
     };
     const keysNot = (f, k) => KEYS.filter((x) => f(x) && x !== k);
@@ -165,10 +167,10 @@ export class Courier {
     due.slice(0, 1).forEach(piece);
     // ordinary days: a few letters (two of them, if it can be managed, for the same door), a parcel, and something with a mind of its own
     const alive = KEYS.filter(ok), any = (not) => { for (let i = 0; i < 20; i++) { const k = r.pick(alive); if (k !== not && !used.has(CAST[k].id)) return k; } return null; };
-    const letters = (day < 6 ? 2 : 3) + (day >= 22 ? 1 : 0); let door = null, last = null;
-    for (let i = 0; i < letters; i++) { const same = i === 1 && door ? alive.filter((k) => CAST[k].home === door && k !== last) : null, to = same?.length ? r.pick(same) : r.pick(alive), from = any(to); if (!from) break; door ||= CAST[to].home; last = to; kind(from, to, 'L', i === 0 && r.next() < 0.6 ? { by: r.pick([10, 11, 12]) } : i === 2 && day > 18 && r.next() < 0.4 ? { sign: true } : {}); }
+    const letters = day < 6 ? 3 : 4; let door = null, last = null;
+    for (let i = 0; i < letters; i++) { const same = i === 1 && door ? alive.filter((k) => CAST[k].home === door && k !== last) : null, to = same?.length ? r.pick(same) : r.pick(alive), from = any(to); if (!from) break; door ||= CAST[to].home; last = to; kind(from, to, 'L', i === 0 && r.next() < 0.75 ? { by: r.pick([8, 9, 9, 10]) } : i === 2 && day > 18 && r.next() < 0.4 ? { sign: true } : {}); }
     const pool = [day >= 3 && 'G', day >= 6 && 'H', day >= 6 && 'S', day >= 11 && 'W', day >= 11 && '?', day >= 15 && 'Q', 'P'].filter(Boolean), odd = r.pick(pool), odd2 = r.pick(pool.filter((x) => x !== odd));
-    for (const t of day >= 9 ? [odd, odd2] : [odd]) { if (['H', 'W', 'S', 'Q', '?'].includes(t)) kind(null, null, t); else { const to = r.pick(alive), from = any(to); if (from) kind(from, to, t); } }
+    for (const t of day >= 9 ? [odd, odd2] : [odd]) { if (['H', 'W', 'S', 'Q', '?'].includes(t)) kind(null, null, t); else { const to = r.pick(alive), from = any(to); if (from) kind(from, to, t, { due: day, ...(r.next() < 0.45 ? { by: r.pick([9, 10, 11]) } : {}) }); } }
     if (day >= 22) kind(null, null, 'T');
     return used;
   }
@@ -176,6 +178,8 @@ export class Courier {
   _flagging(day) {
     const G = this.game, r = makeRng(day * 4241 + 7), list = G.events.fallen(day, G.reserveNow(), r), out = [];
     for (const c of list) { const hour = 9 + r.next() * 8; if (hour > 10) out.push({ key: KEY_OF[c.dna.id], hour }); }
+    // before the falls begin in earnest: whoever leaks worst is living close to the edge already (see step)
+    if (!out.length) { const weak = G.citizens.filter((c) => !c.stopped && !G.campaign.needs(c) && ['elder', 'outcast', 'youth', 'scholar'].includes(c.arch)); if (weak.length) out.push({ key: KEY_OF[r.pick(weak).dna.id], hour: 12.8 + r.next() * 2.5 }); }
     return out.sort((a, b) => a.hour - b.hour)[0] || null;
   }
   /** Days go by in a summary. If they were spent carrying, what was waiting has gone where it was going. */
@@ -248,8 +252,8 @@ export class Courier {
     const G = this.game, from = job.from && this.byId(job.from), to = this.byId(job.to), o = how === 'tamsin' ? {} : this.round.judge(job, how), size = this.size(job);
     job.state = 'delivered'; job.done = G.day; this.delivered++; if (how === 'tamsin') { this.round.S.done++; }
     const k = (o.late || o.cold ? 0.6 : 1) * (o.broke ? 0.5 : 1) * (how === 'tamsin' ? 0.6 : 1), known = (c) => c && !c.stopped && (c.trust || inPerson);
-    if (known(from)) G.bond(from, k * (job.turn ? 1.5 : size > 2 ? 2 : size > 1 ? 1.3 : 0.9), 'post');
-    if (!to.stopped) { if (inPerson) G.bond(to, (job.turn ? 2.5 : job.mended ? 2 : 1) * (o.broke ? 0.4 : 1), job.turn ? 'turn' : 'got'); else if (to.trust) G.bond(to, 0.3 * k, 'got'); }
+    if (known(from)) G.bond(from, k * (job.turn ? 1.2 : size > 2 ? 1.5 : size > 1 ? 0.8 : 0.5), 'post');
+    if (!to.stopped) { if (inPerson) G.bond(to, (job.turn ? 2 : job.mended ? 1.5 : 0.7) * (o.broke ? 0.4 : 1), job.turn ? 'turn' : 'got'); else if (to.trust) G.bond(to, 0.15 * k, 'box'); }
     if (from) G.remember(from, { kind: 'sent', who: job.to, item: the(job.item) });
     const bad = o.seen ? 'seen' : o.broke && !job.stopped ? 'broke' : o.late || o.cold ? 'late' : job.mended && job.stopped ? 'mended' : null;
     G.remember(to, bad ? { kind: bad, who: job.from, item: the(job.item) } : { kind: 'got', who: job.wasAnon ? null : job.from, item: the(job.item) });
@@ -330,6 +334,8 @@ export class Courier {
     if (this.out && ctx.hour >= this.out.at) this._tamsinBack();
     if (G.input.pressed.has('whistle')) this.round.whistle();
     if (G.frame % 20) return;
+    // the tin wasn't there in time
+    for (const j of this.jobs) if (j.turn && j.day === G.day && j.falls && ctx.hour >= j.falls && ['table', 'carrying'].includes(j.state)) { const E = G.events; if (!E.plan.some((e) => e.id === j.to) && !E.settled.some((e) => e.id === j.to) && !E.isCarried(this.byId(j.to), ctx.hour)) E.plan.push({ id: j.to, hour: j.falls, done: false }); delete j.falls; }
     for (const j of this.carrying()) if (j.piece) { const p = PIECES.find((q) => q.id === j.piece), f = S[p.flag]; if (f === 'given') { this.pieces[p.id].end = 'given'; this.complete(j, true); } else if (f === 'talked') { this.pieces[p.id].end = 'talked'; j.state = 'returned'; } else if (f === 'held') { this.pieces[p.id].end ||= 'held'; j.state = 'returned'; } }
   }
 

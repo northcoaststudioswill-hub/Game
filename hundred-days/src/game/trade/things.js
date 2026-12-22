@@ -26,7 +26,7 @@ export class Things {
   _mesh(fn, cast = false) { const k = this._kit(); k.cast = cast; fn(k); const g = k.geometry(k.bins.values().next().value), m = new THREE.Mesh(g, this.G.world.mat.plain); m.receiveShadow = true; m.frustumCulled = false; return m; }
 
   _slot(k, b) {
-    k.with({ cast: false }, () => k.at(SLOT[0], SLOT[1], 0.02, 0, () => {
+    k.with({ cast: false }, () => k.at(SLOT[0], SLOT[1], 0.13, 0, () => { // clear of the pilaster it is screwed to
       k.use(tint(F.paint, '#23424a', { r: 0.45 })); k.rbox(0, 0.0, 0.05, 0.3, 0.36, 0.11, 0.022, true); k.use(F.brass); k.rbox(0, 0.075, 0.112, 0.225, 0.062, 0.016, 0.008, true); k.use(F.black); k.box(0, 0.073, 0.121, 0.165, 0.014, 0.004, 'f');
       k.use(F.brass); k.at(0, 0.098, 0.122, 0, () => k.rbox(0, -0.012, 0.004, 0.18, 0.034, 0.008, 0.003, true), 0.5); k.use(tint(F.paint, '#efe6d0', { r: 0.8 })); k.rbox(0, -0.055, 0.108, 0.17, 0.085, 0.006, 0.003, true); k.use(tint(F.paint, '#4a3a30')); for (const [y, w] of [[-0.035, 0.12], [-0.055, 0.1], [-0.075, 0.07]]) k.box(0, y, 0.113, w, 0.008, 0.002, 'f');
       k.use(tint(F.paint, '#1b343b', { r: 0.4 })); k.at(0, 0.2, 0.05, 0, () => k.extrude([[-0.17, -0.02], [0.17, -0.02], [0.1, 0.05], [-0.1, 0.05]], -0.055, 0.075)); k.use(F.brass); k.ball(0, 0.262, 0.05, 0.02, 9);
@@ -56,13 +56,20 @@ export class Things {
   wear() {
     const S = this.J.gains?.S || {}, P = this.G.player; if (!P) return; for (const k in this.worn) if (k !== 'pack' && k !== 'box') this.worn[k].visible = false;
     const M = P.body.char.M;
-    if (S.whistle) this._hang('whistle', 'chest', (k) => { const y = M.chestTop * 0.1, z = M.chestD * 1.05 + 0.03; k.use(tint(F.cloth, '#6b3f63')); k.tube([[-0.06, y + 0.17, z - 0.035], [-0.035, y + 0.06, z], [0, y, z + 0.006], [0.035, y + 0.06, z], [0.06, y + 0.17, z - 0.035]], 0.0045, 5, { smooth: 4 }); k.use(F.brass); k.at(0.0, y - 0.022, z + 0.012, 0.4, () => { k.lathe([[0, -0.018], [0.018, -0.018], [0.02, -0.012], [0.02, 0.012], [0.018, 0.018], [0, 0.018]], 14); }, PI / 2); k.rbox(0.028, y - 0.01, z + 0.014, 0.045, 0.014, 0.022, 0.003, true); });
-    if (S.boots) for (const s of ['L', 'R']) this._hang('boot' + s, 'foot_' + s, (k) => { const y = -M.ankleH * 0.9, L = M.footLen; k.use(F.brass); k.at(0, y, -L * 0.2, 0, () => k.extrude([[-0.034, 0.0], [0.034, 0.0], [0.036, 0.022], [-0.036, 0.022]], -0.014, 0.004)); k.at(0, y + 0.006, L * 0.86, 0, () => { k.lathe([[0.038, 0], [0.04, 0.012], [0.036, 0.024]], 12, { a0: -PI * 0.5, a1: PI * 0.5 }); }); });
-    if (S.bag) this._hang('gusset', 'bag', (k) => { k.use(tint(F.cloth, '#f0694c', { r: 0.85 })); this._bagAt(k, () => { for (const s of [-1, 1]) k.at(s * 0.112, -0.01, 0, 0, () => { k.rbox(0, 0, 0, 0.03, 0.15, 0.075, 0.012); }); k.rbox(0, -0.088, 0, 0.2, 0.024, 0.075, 0.01); k.use(tint(F.paint, '#ffd9a0')); for (let i = 0; i < 7; i++) for (const s of [-1, 1]) k.box(s * 0.098, -0.06 + i * 0.02, 0.036, 0.012, 0.004, 0.004, 'f'); }); });
+    if (S.whistle) this._hang('whistle', 'chest', (k) => { // on its cord, clear of the scarf, over her right side
+      const x = -M.waistW * 0.62, y = -M.chestTop * 0.35, z = M.chestD * 1.12 + 0.02; k.use(tint(F.cloth, '#6b3f63')); k.tube([[x * 0.5, y + 0.24, z - 0.05], [x * 0.85, y + 0.12, z - 0.004], [x, y + 0.02, z]], 0.0055, 5, { smooth: 4 }); k.use(F.brass); k.at(x, y - 0.012, z + 0.004, 0.3, () => k.lathe([[0, -0.02], [0.022, -0.02], [0.025, -0.013], [0.025, 0.013], [0.022, 0.02], [0, 0.02]], 14), PI / 2); k.rbox(x + 0.034, y + 0.006, z + 0.006, 0.055, 0.017, 0.026, 0.004, true);
+    });
+    if (S.boots) for (const s of ['L', 'R']) this._hang('boot' + s, 'foot_' + s, (k) => { const y = -M.ankleH * 0.9, L = M.footLen; k.use(F.brass); k.at(0, y + 0.004, -L * 0.13, 0, () => k.lathe([[0.039, 0], [0.042, 0.006], [0.042, 0.022], [0.038, 0.028]], 14, { a0: PI * 0.62, a1: PI * 1.38 })); });
+    if (S.bag) this._hang('gusset', 'bag', (k) => { k.use(tint(F.cloth, '#f0694c', { r: 0.85 })); this._bagAt(k, () => { for (const q of [-1, 1]) k.rbox(q * 0.112, -0.012, 0, 0.026, 0.135, 0.07, 0.01); k.rbox(0, -0.082, 0, 0.215, 0.022, 0.07, 0.009); k.use(tint(F.paint, '#ffd9a0')); for (let i = 0; i < 6; i++) for (const q of [-1, 1]) k.box(q * 0.101, -0.06 + i * 0.02, 0.036, 0.013, 0.004, 0.003, 'f'); }); });
   }
   /** In the frame of the satchel on her left hip. */
   _bagAt(k, fn) { const m = this._bagM ||= this._findBag(); k.at(m[0], m[1], m[2], m[3], fn); }
-  _findBag() { const M = this.G.player.body.char.M; return [M.pelvisW * 0.42, -0.06, 0.09, 1.75]; }
+  /** Where the satchel hangs from its bone: the middle of everything that bone carries. */
+  _findBag() {
+    const c = this.G.player.body.char, box = new THREE.Box3(), p = new THREE.Vector3(); let m = null;
+    c.group.traverse((o) => { if (!o.isSkinnedMesh || m) return; const b = o.skeleton.bones.findIndex((x) => x.name === 'bag'), S = o.geometry.attributes.skinIndex, W = o.geometry.attributes.skinWeight, P = o.geometry.attributes.position; if (b < 0 || !S) return; let n = 0; for (let i = 0; i < S.count; i++) if (S.getX(i) === b && W.getX(i) > 0.9) { p.set(P.getX(i), P.getY(i), P.getZ(i)).applyMatrix4(o.bindMatrix).applyMatrix4(o.skeleton.boneInverses[b]); box.expandByPoint(p); n++; } if (n > 40) m = box.getCenter(new THREE.Vector3()); });
+    return m ? [m.x, m.y - 0.012, m.z, 2.0] : [0.14, -0.1, 0, 2.0];
+  }
 
   /** The big thing on her back, or a middling one: what's in the bag that wouldn't fit in a bag. */
   pack() {
