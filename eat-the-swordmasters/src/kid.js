@@ -17,7 +17,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
 export const WAYS = ['answer', 'slip', 'quick', 'trick', 'hungry', 'gentle'];
 export const AGES = [0, 5, 11, 17]; // how much of a life has gone by when each age starts
 export const READY = 22, // and when it wants to fight you properly
-  LEAVES = 25.5; // and when it stops waiting to be asked
+  LEAVES = 24; // and when it stops waiting to be asked
 export const HABITS = ['fall', 'early', 'empty', 'chew', 'sorry', 'leave', 'show', 'limp', 'hat', 'fast', 'bare', 'wait'];
 export const MOODS = ['glad', 'proud', 'sulk', 'sore', 'itchy', 'thinking'];
 export const LESSONS_ = ['show', 'hit', 'parry', 'catch', 'still', 'both'];
@@ -170,7 +170,7 @@ export function habit(K, d, o, rnd) {
       hat: (o.worn || 0) >= 3,
       fast: k > 20 && o.time > 0 && o.time / k < 4.4,
       bare: !!o.bare,
-      wait: k > 14 && !g('slip') && g('parry') / k > 1.05,
+      wait: k > 14 && g('slip') / k < 0.05 && g('parry') / k > 1.05,
     };
   const c = HABITS.filter((h) => L[h] && !K.hab.includes(h) && !K.said['habit_' + h]);
   if (!c.length || rnd() > 0.7) return null;
@@ -239,7 +239,7 @@ function grow(K, c, { d, t, E, S }) {
   S.forEach((k) => (K.spared[k] = (K.spared[k] || 0) + 1));
   // time goes by. A little faster for somebody who is being paid attention to
   const was = K.age;
-  K.at += u * (0.92 + (K.taught ? 0.2 : 0) + (with_ ? 0.25 : 0));
+  K.at += u * (0.97 + (K.taught ? 0.22 : 0) + (with_ ? 0.25 : 0));
   K.taught = 0;
   K.age = ageOf(K.at);
   const tell = (id) => K.news.includes(id) || K.news.push(id);
@@ -499,9 +499,10 @@ const HOW = {
 };
 const PLAIN_ = ['shape', 'pre', 'rec', 'dmg', 'red', 'flip', 'lunge', 'charge', 'leap', 'ring', 'proj', 'big'];
 // q: a sum(). Everything it does up there comes from down here
-export function duelDef(q, hp = 560, post = 185) {
-  const b = 1,
-    W = WRONG[q.blade] || WRONG.drowned,
+// b: how hard. Down on the sand it is everything you have against everything it has, and either of you may win
+export const PROPER = { hp: 1150, post: 300, b: 1.32 };
+export function duelDef(q, hp = PROPER.hp, post = PROPER.post, b = PROPER.b) {
+  const W = WRONG[q.blade] || WRONG.drowned,
     M = masterWords(q),
     S = [
       { range: 7, w: 1.5, cut: 1, steps: W(b) },
@@ -515,7 +516,7 @@ export function duelDef(q, hp = 560, post = 185) {
     const s =
       MASTERS[k] &&
       MASTERS[k].strings.find((x) => !x.opener && !x.greed && x.steps.length > 1 && x.steps.every((z) => Object.keys(z).every((f) => PLAIN_.includes(f)))); // prettier-ignore
-    if (s) S.push({ ...s, p: 2, w: 0.8, from: k, steps: s.steps.map((z) => ({ ...z, dmg: Math.min(z.dmg, 13), lunge: z.lunge && Math.min(z.lunge, 3) })) }); // prettier-ignore
+    if (s) S.push({ ...s, p: 2, w: 0.8, from: k, steps: s.steps.map((z) => ({ ...z, dmg: Math.min(z.dmg, 13) * b, lunge: z.lunge && Math.min(z.lunge, 3) })) }); // prettier-ignore
   }
   return {
     ...M,
@@ -578,7 +579,7 @@ const NOBODY_ = {
 export const seated = (K) => [...K.past].reverse().find((q) => q.way === 'seat' || q.way === 'own') || null;
 // makes MASTERS.kid be this one
 export function install(q) {
-  hide(MASTERS, 'kid', duelDef({ ...NOBODY_, ...q }, 880, 235));
+  hide(MASTERS, 'kid', duelDef({ ...NOBODY_, ...q }, 960, 250, 0.98));
   return MASTERS.kid;
 }
 install(NOBODY_);

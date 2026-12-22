@@ -212,7 +212,7 @@ export function step(S) {
   k.cool -= DT;
   for (const e of S.enemies) if (e.mkK && e.mk === k && (!e.atk || !up(k))) e.mk = e.mkK = null;
   const foes = S.enemies.filter((e) => S.alive(e)),
-    aim = S.enemies.find((e) => e.mk === k && e.atk && (e.st === 'pre' || e.st === 'glint'));
+    aim = S.enemies.find((e) => e.mk === k && e.atk && (e.st === 'pre' || e.st === 'glint' || e.st === 'act'));
   k.y = 0;
   if (k.st === 'thrown') {
     // straight at them, over the heads of anybody who was not expecting it
@@ -284,7 +284,7 @@ export function step(S) {
         k.vz = Math.cos(a) * 15;
         if (k.st !== 'hop') go(k, 'hop');
       }
-    } else k.plan = null;
+    } else if (aim.st === 'pre') k.plan = null;
   } else if (k.st === 'wind') {
     const e = k.who;
     if (!e || !S.alive(e)) go(k, 'idle');

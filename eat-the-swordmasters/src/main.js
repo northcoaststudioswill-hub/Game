@@ -2403,7 +2403,7 @@ function tickHud() {
     let b = bars.get(e.id);
     if (!b) {
       b = el('div', 'eb');
-      b.append(el('i'), el('u'), el('em', '', depths.eatWord(e) || (e.hunter ? 'BITE' : 'EAT')));
+      b.append(el('i'), el('u'), el('em', '', depths.eatWord(e) || (e.hunter || e.k === 'kid' ? 'BITE' : 'EAT')));
       if (e.elite) b.append(el('s', '', `${TRAITS[e.elite]} ${e.d.name}`));
       $('floats').append(b);
       bars.set(e.id, b);
