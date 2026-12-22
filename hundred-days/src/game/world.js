@@ -42,6 +42,8 @@ import { Birds } from './city/life.js';
 import * as P from './city/props.js';
 import { Quarter, SHORE } from './quarter/index.js';
 import { makeRng } from '../core/rng.js';
+import { Field } from './move/field.js';
+import { buildRoutes, settle, inYard } from './move/routes.js';
 
 export { SHADOW_LAYER, BODY_SHADOW };
 export const PLAZA_R = 18.0; // walkable radius of the plaza floor
@@ -160,6 +162,8 @@ export class District {
     this._yards();
     streetEnds(k, this.movers);
     skyline(k, this.movers);
+    this.routes = buildRoutes(this); // ladders, ropes and planks, and the back roofs (move/)
+    this.field = new Field(k, this.solids, { yards: inYard, street: (x, z) => this.inWalkable(x, z, 0.05), routes: this.routes }); settle(this.routes, this.field);
     const ground = new THREE.Mesh(this._groundPlane(), m.ground);
     ground.receiveShadow = true; ground.name = 'ground'; ground.renderOrder = 3; g.add(ground); // under everything: drawn last, so only the stones you see are shaded
     this._drawPlan();

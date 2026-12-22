@@ -1,0 +1,180 @@
+/**
+ * The High Round: the way the Commons Post used to go, over the roofs. Built with the city, before it is sent off.
+ *
+ *   climbs   ladders, drainpipes, trellises, iron rungs and hoists: a line `pts` from the bottom to the top, the way
+ *            one faces on it, and where one steps off at either end (`foot`, `head`: worked out from the field)
+ *   ropes    lines to slide down, a (high) to b
+ *   spans    planks, pipes and jetties across the streets: plain geometry, stood on like any roof
+ *   posts    upright things in the open that the height map can't know about (the bell)
+ *
+ * Places are given in a house's own frame (x along its front, z behind it negative), as the houses are built.
+ */
+import * as THREE from 'three';
+import { F, tint } from '../city/kit.js';
+import { rowHouse } from '../city/buildings.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, WOOD = tint(F.wood, '#a07a4e', { r: 0.8 }), SPAR = tint(F.wood, '#6d5138');
+
+/** The gardens behind the low walls at the street corners. */
+export function inYard(x, z) {
+  const a = Math.abs(x), b = Math.abs(z), d = Math.max(a, b), l = Math.min(a, b); return d > 19.4 && d < 27.3 && l > 2.7 && l < 3.0 + 0.41 * (d - 18.4);
+}
+/** The back lots: houses behind the houses, one storey's gap from one another. [x, z, turn, roof] for each corner of the city. */
+const LOTS = [[36.6, 19.2, 0, 'x'], [19.2, 36.6, 0, 'hip'], [26.6, 26.6, PI / 4, 'x']];
+export const backlot = (x, z) => LOTS.some(([a, b]) => Math.hypot(Math.abs(x) - a, Math.abs(z) - b) < 12.5);
+
+export function buildRoutes(W) {
+  const k = W.k, B = W.solids.map((o) => ({ pos: o, yaw: Math.atan2(o.s, o.c) })), R = { climbs: [], ropes: [], spans: [], posts: [], skip: [], low: [] };
+  const at = (i, lx, y, lz) => { const b = B[i], c = Math.cos(b.yaw), s = Math.sin(b.yaw); return V(b.pos.x + c * lx + s * lz, y, b.pos.z - s * lx + c * lz); };
+  /** Something fixed to house i: line of [x, y, z] in its frame, facing (dx, dz) there. */
+  const climb = (id, kind, i, line, dir, o = {}) => { const yaw = B[i].yaw + Math.atan2(dir[0], dir[1]), c = { id, kind, pts: line.map((p) => at(i, ...p)), yaw, ...o }; R.climbs.push(c); draw(k, c); return c; };
+  const L = [1, 0], Rt = [-1, 0], IN = [0, -1], OUT = [0, 1]; // facing the wall on the left side, the right, the front, the back
+
+  /* ---------------- the back lots ---------------- */
+  const cast = k.cast; k.cast = false;
+  for (const [sx, sz] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) LOTS.forEach(([a, b, turn, roof], j) => {
+    if (sx < 0 && a > 40) return;
+    const x = a * sx, z = b * sz, yaw = Math.atan2(-sx * (j === 1 ? 0 : 1), -sz * (j === 0 ? 0 : 1)), c = Math.cos(yaw), s = Math.sin(yaw), px = x + s * 4.5, pz = z + c * 4.5; void turn;
+    k.at(px, 0, pz, yaw, () => rowHouse(k, 7.8, 2, { door: false, simple: true, roof: j === 2 ? (sx * sz > 0 ? 'x' : 'man') : roof }));
+    W.solids.push({ x: px, z: pz, c, s, hw: 3.9, depth: 9, h: 9.4, back: true });
+  });
+  k.cast = cast;
+
+  // two gables nobody had looked at from up here
+  for (const [i, y, h, D, fin] of [[1, 8.9, 1.7, 8.6, tint(F.brick, '#93584a')], [2, 6.5, 3.1, 9, tint(F.plaster, '#bc9861')]]) for (const s of [-1, 1]) { k.use(fin); const X = 3.8, p = [at(i, s * X, y, 0), at(i, s * X, y, -D), at(i, s * X, y + h, -D / 2)].map((v) => v.toArray()); k.tri3(...(s > 0 ? p : [p[1], p[0], p[2]])); }
+
+  /* ---------------- ways up from the street ---------------- */
+  climb('rookery', 'ladder', 0, [[-4.42, 0, -5.6], [-4.42, 8.62, -5.6]], L);
+  climb('tallow', 'pipe', 2, [[4.02, 0.1, -3.5], [4.02, 9.0, -3.5]], Rt);
+  climb('slack', 'ladder', 3, [[-4.12, 0, -5.5], [-4.12, 6.75, -5.5], [-3.15, 9.2, -5.5]], L);
+  climb('weller', 'trellis', 4, [[3.3, 0.05, 0.6], [3.3, 6.72, 0.6]], IN);
+  climb('mender', 'rungs', 5, [[4.12, 0.1, -3.5], [4.12, 7.1, -3.5], [3.1, 9.4, -3.5]], Rt);
+  climb('clock', 'ladder', 6, [[-4.16, 0, -2.9], [-4.16, 8.62, -2.9]], L);
+  climb('lantern', 'pipe', 8, [[4.36, 0.1, -3.5], [4.36, 6.6, -3.5]], Rt);
+  climb('watch', 'rungs', 9, [[-4.02, 0.1, -5.5], [-4.02, 7.27, -5.5]], L);
+  climb('sundial', 'ladder', 11, [[4.72, 0, -3.5], [4.72, 9.05, -3.5]], Rt);
+  climb('south-row', 'ladder', 18, [[-3.3, 0, 0.58], [-3.3, 6.12, 0.58]], IN);
+  climb('west-row', 'ladder', 21, [[3.4, 0, 0.58], [3.4, 6.3, 0.58]], IN);
+  climb('north-row', 'ladder', 27, [[3.4, 0, 0.58], [3.4, 6.3, 0.58]], IN);
+  climb('east-row', 'ladder', 15, [[-3.4, 0, 0.58], [-3.4, 6.3, 0.58]], IN);
+  // hoists: the loads that used to go up are long gone; the counterweights still come down
+  climb('exchange', 'lift', 17, [[-2.9, 0.1, 0.95], [-2.9, 13.2, 0.95]], IN);
+  climb('canal', 'lift', 23, [[2.9, 0.1, 0.95], [2.9, 13.1, 0.95]], IN);
+
+  /* ---------------- from roof to roof ---------------- */
+  climb('r0', 'ladder', 14, [[4.12, 8.4, -4.2], [4.12, 12.45, -4.2]], Rt); // Rookery Row to the tall house
+  climb('r1', 'ladder', 14, [[-4.1, 8.4, -5.8], [-4.1, 12.45, -5.8]], L);
+  climb('r2', 'ladder', 16, [[-4.12, 6.7, -4.2], [-4.12, 10.15, -4.2]], L); // Tallow House to the row
+  climb('r3', 'ladder', 13, [[4.1, 7.6, -3.2], [4.1, 10.45, -3.2]], Rt);
+  climb('r4', 'ladder', 19, [[-4.1, 7.5, -3.2], [-4.1, 10.45, -3.2]], L);
+  climb('r5', 'ladder', 3, [[-1.6, 6.8, -9.18], [-1.6, 9.15, -8.1]], OUT); // the back of The Slack Spring
+  climb('r6', 'ladder', 20, [[-4.12, 8.7, -4.2], [-4.12, 14.2, -4.2]], L); // The Mender to the canal row
+  climb('r7', 'ladder', 20, [[4.1, 8.2, -3.0], [4.1, 13.55, -3.0]], Rt);
+  climb('r8', 'ladder', 22, [[4.12, 6.8, -4.2], [4.12, 10.15, -4.2]], Rt); // Clockmaker Court to the row
+  climb('r9', 'ladder', 25, [[4.1, 6.9, -4.5], [4.1, 11.6, -4.5]], Rt);
+  climb('r10', 'ladder', 26, [[-4.12, 7.1, -4.2], [-4.12, 12.45, -4.2]], L); // the Watch House to the tall house
+  climb('r11', 'ladder', 26, [[4.1, 8.0, -5.2], [4.1, 12.45, -5.2]], Rt);
+  climb('belfry', 'rungs', 9, [[2.5, 7.3, -3.2], [2.5, 11.9, -3.2]], OUT);
+  { const g = B[9], p = at(9, 2.5, 0, -1.2); R.skip.push({ x: p.x, z: p.z, c: Math.cos(g.yaw), s: Math.sin(g.yaw), hw: 1.9, hd: 2.0, y: 11.5 }); R.posts.push({ x: p.x, z: p.z, r: 0.66, y0: 11, y1: 13.6 }); for (const a of [-1, 1]) for (const b of [-1, 1]) { const q = at(9, 2.5 + a, 0, -1.2 + b * 1.05); R.posts.push({ x: q.x, z: q.z, r: 0.14, y0: 11, y1: 14 }); } R.belfry = p.setY(11.25); }
+
+  /* ---------------- over the streets ---------------- */
+  span(k, R, at(0, -3.95, 8.72, -3.4), at(11, 4.2, 8.98, -3.4), 'plank');
+  span(k, R, at(5, 2.7, 9.42, -4.6), at(6, -3.6, 9.5, -4.6), 'pipe');
+  span(k, R, at(8, 3.9, 6.62, -3.0), null, 'jetty', at(9, -3.6, 7.2, -3.0), 2.75);
+  span(k, R, at(9, -3.6, 7.3, -3.0), null, 'jetty', at(8, 3.9, 6.62, -3.0), 2.6);
+  const rope = (id, a, b, o = {}) => { const r = { id, a, b, sag: 0.02 * a.distanceTo(b), ...o }; R.ropes.push(r); line(k, r); };
+  rope('letters', at(2, 3.55, 11.4, -4.5), at(3, -2.0, 11.2, -4.0)); // Tallow House to The Slack Spring
+  rope('answers', at(3, -2.0, 11.7, -2.6), at(2, 3.3, 9.9, -2.3)); // and back
+  // the long lines, over the back lots from one street to the next
+  rope('south-east', at(17, 2.0, 15.9, -5.6), at(15, 1.6, 10.7, -6.4));
+  rope('south-west', at(19, 1.6, 14.3, -5.2), at(21, 1.2, 10.6, -6.0));
+  rope('east-north', at(13, -1.6, 14.0, -5.2), at(27, 1.0, 10.2, -6.0));
+  rope('west-north', at(23, -2.0, 15.3, -5.6), at(25, -1.2, 12.6, -6.4));
+
+  // the iron rails on the low walls are thin, but nobody goes through them
+  for (const [i, side, d] of [[0, 1], [1, -1], [2, -1]]) { const a = [0, PI / 2, PI, -PI / 2][i], c = Math.cos(a), s = Math.sin(a); R.low.push({ x: c * 23.6 - s * 3.2 * side, z: s * 23.6 + c * 3.2 * side, c, s, hw: 3.75, hd: 0.16, y: 1.38 }); void d; }
+  return R;
+}
+
+/** After the height map is made: where each climb is stepped on to and off. */
+export function settle(R, field) {
+  for (const c of R.climbs) {
+    const f = V(Math.sin(c.yaw), 0, Math.cos(c.yaw)), a = c.pts[0], b = c.pts.at(-1);
+    let head = null;
+    for (const d of [0.55, 0.7, 0.85, 1.0, 1.2, 0.4]) { const x = b.x + f.x * d, z = b.z + f.z * d, h = field.floor(x, z, b.y + 0.7); if (h > b.y - 0.9 && h < b.y + 1.1 && field.normal(x, z, h, _n).y > 0.6) { head = V(x, h, z); break; } }
+    if (!head) console.warn('climb', c.id, 'leads nowhere', field.top(b.x + f.x * 0.7, b.z + f.z * 0.7).toFixed(2), b.y);
+    c.head = head || b.clone().addScaledVector(f, 0.7);
+    c.foot = a.clone().addScaledVector(f, -0.42); c.foot.y = field.floor(c.foot.x, c.foot.z, a.y + 0.5);
+    c.len = 0; c.at = [0]; for (let i = 1; i < c.pts.length; i++) c.at.push(c.len += c.pts[i].distanceTo(c.pts[i - 1]));
+    c.f = f;
+  }
+  for (const r of R.ropes) { r.d = r.b.clone().sub(r.a); r.len = r.d.length(); r.yaw = Math.atan2(r.d.x, r.d.z); }
+}
+const _n = V(0, 1, 0);
+
+/** Point `s` metres up a climb. */
+export function onClimb(c, s, out) { let i = 1; while (i < c.pts.length - 1 && s > c.at[i]) i++; const l = c.at[i] - c.at[i - 1]; return out.lerpVectors(c.pts[i - 1], c.pts[i], Math.max(0, Math.min(1, (s - c.at[i - 1]) / l))); }
+/** Point at t (0..1) down a rope. */
+export function onRope(r, t, out) { out.lerpVectors(r.a, r.b, t); out.y -= 4 * r.sag * t * (1 - t); return out; }
+
+/* ---------------------------------------------------------------- what they look like */
+
+/** The runners' mark: a small enamel plate with a winged arrow, wherever the round begins or goes on. */
+function plate(k, y) {
+  k.with({ cast: false }, () => { k.use(F.oldbrass); k.at(0, y, 0.03, 0, () => k.lathe([[0.115, 0], [0.115, 0.012], [0.1, 0.016]], 16), PI / 2); k.use(tint(F.paint, '#e9e0cb', { r: 0.35 })); k.at(0, y, 0.034, 0, () => k.lathe([[0.102, 0], [0, 0.006]], 16), PI / 2); k.use(tint(F.paint, '#2f6f74', { r: 0.4 })); for (const d of [0, 0.045]) k.extrude([[-0.062, y - 0.045 + d], [0, y + 0.002 + d], [0.062, y - 0.045 + d], [0.062, y - 0.02 + d], [0, y + 0.03 + d], [-0.062, y - 0.02 + d]], 0.042, 0.047, { back: false }); });
+}
+function draw(k, c) {
+  const n = c.pts.length, f = V(Math.sin(c.yaw), 0, Math.cos(c.yaw)), inv = k.m.clone().invert(); void inv;
+  for (let i = 1; i < n; i++) {
+    const a = c.pts[i - 1], b = c.pts[i], run = Math.hypot(b.x - a.x, b.z - a.z), len = a.distanceTo(b), tilt = Math.atan2(run, b.y - a.y), last = i === n - 1;
+    k.at(a.x, a.y, a.z, c.yaw + PI, () => { // the climber's side is +z
+      if (c.kind === 'ladder') {
+        const up = last ? len + (n > 2 ? 0.1 : 0.62) : len; k.use(WOOD);
+        for (const s of [-1, 1]) k.box(s * 0.235, up / 2, -0.06, 0.055, up, 0.075, 'lrtfk');
+        for (let y = 0.28; y < len + 0.02; y += 0.3) k.box(0, y, -0.06, 0.44, 0.04, 0.045, 'btfk');
+        k.use(F.iron); k.with({ cast: false }, () => { for (const y of [len * 0.12, len * 0.9]) for (const s of [-1, 1]) k.box(s * 0.235, y, -0.16, 0.03, 0.05, 0.24, 'lrtb'); });
+      } else if (c.kind === 'rungs') {
+        k.use(F.iron); for (let y = 0.3; y < len + (last ? 0.05 : 0); y += 0.32) { k.box(0, y, -0.07, 0.42, 0.034, 0.034, 'btfk'); for (const s of [-1, 1]) k.box(s * 0.2, y, -0.15, 0.032, 0.032, 0.17, 'lrtb'); }
+        if (last) for (const s of [-1, 1]) k.tube([[s * 0.2, len - 0.35, -0.07], [s * 0.2, len + 0.45, -0.07], [s * 0.2, len + 0.6, -0.25], [s * 0.2, len + 0.55, -0.5]], 0.02, 5);
+      } else if (c.kind === 'pipe') {
+        k.use(F.copper); k.tube([[0, 0, -0.08], [0, len, -0.08]], 0.062, 9); k.use(F.oldbrass); for (let y = 0.5; y < len; y += 0.62) { k.box(0, y, -0.1, 0.34, 0.045, 0.05, 'btfk'); for (const s of [-1, 1]) k.box(s * 0.15, y, -0.17, 0.03, 0.045, 0.14, 'lrtb'); k.cyl(0, y - 0.05, -0.08, 0.075, 0.075, 0.1, 9); }
+        k.use(F.lead); k.box(0, len + 0.08, -0.1, 0.3, 0.2, 0.22, 'lrtfb');
+      } else if (c.kind === 'trellis') {
+        k.use(tint(F.wood, '#d8ccb2', { r: 0.8 })); for (const x of [-0.36, 0, 0.36]) k.box(x, len / 2, -0.07, 0.035, len, 0.03, 'lrfk'); for (let y = 0.2; y < len; y += 0.34) k.box(0, y, -0.05, 0.82, 0.03, 0.03, 'btfk'); k.use(F.iron); for (const y of [0.8, len * 0.5, len - 0.4]) for (const s of [-1, 1]) k.box(s * 0.36, y, -0.33, 0.025, 0.025, 0.55, 'lrtb');
+        k.leaves?.climb((x, y, dz) => k.world(x, y, dz - 0.06), k.world(0, 0, 1).sub(k.world(0, 0, 0)), -0.42, 0.1, -0.16, len, 46, 'wisteria'); k.leaves?.climb((x, y, dz) => k.world(x, y, dz - 0.06), k.world(0, 0, 1).sub(k.world(0, 0, 0)), 0.18, 0.1, 0.44, len, 46, 'wisteria');
+      } else if (c.kind === 'lift') {
+        k.use(F.timber); k.box(0, len + 1.75, -0.75, 0.16, 0.2, 2.2, 'lrtbf'); k.at(0, len + 1.3, -1.2, 0, () => k.box(0, 0, 0, 0.12, 0.13, 1.1, 'lrtbf'), -0.75); k.use(F.iron); k.at(0, len + 1.56, 0, PI / 2, () => { k.ring(0.13, 0.03, 14, 6); k.ball(0, 0, 0, 0.05, 6); }); k.box(0, len + 1.6, 0, 0.05, 0.3, 0.05, 'lrfk');
+        k.use(tint(F.cloth, '#b99b6a')); k.tube([[0.13, 0.35, 0], [0.13, len + 1.55, 0]], 0.02, 5); k.tube([[-0.13, len - 0.9, 0], [-0.13, len + 1.55, 0]], 0.02, 5);
+        k.use(F.gun); k.at(-0.13, len - 1.5, 0, 0, () => k.lathe([[0.02, 0], [0.13, 0.06], [0.15, 0.4], [0.09, 0.56], [0, 0.6]], 10)); k.use(F.iron); k.at(0.13, 0.42, 0, 0, () => k.ring(0.1, 0.022, 14, 6)); k.use(F.stone); k.box(0.05, 0.03, 0, 0.9, 0.06, 0.7, 'lrtfk');
+      }
+    }, -tilt);
+  }
+  const a = c.pts[0], q = c.kind === 'lift' ? 0.62 : 0.5; k.at(a.x + f.z * q * 0.9, a.y, a.z - f.x * q * 0.9, c.yaw + PI, () => { k.use(SPAR); k.box(0, 1.5, -0.1, 0.05, 0.4, 0.05, 'lrfk'); plate(k, 1.62); });
+}
+
+/** A way across: from a to b, or a jetty reaching `len` out from a toward `to`. */
+function span(k, R, a, b, kind, to, len) {
+  const d = (b || to).clone().sub(a).setY(0), L = len || d.length(), yaw = Math.atan2(d.x, d.z), rise = b ? b.y - a.y : 0, w = kind === 'jetty' ? 1.0 : kind === 'pipe' ? 0.6 : 0.56;
+  const e = a.clone().addScaledVector(d.normalize(), L).setY(a.y + rise); R.spans.push({ a, b: e, w, kind });
+  k.at(a.x, a.y, a.z, yaw, () => {
+    if (kind === 'plank') {
+      k.use(WOOD); for (const s of [-1, 1]) k.box(s * 0.145, -0.03, L / 2, 0.27, 0.06, L + 0.3, 'lrtbfk'); k.use(SPAR); for (let z = 0.8; z < L; z += 1.3) k.box(0, -0.09, z, 0.7, 0.07, 0.1, 'lrtbfk');
+      // a truss of rope and struts under it, or it would never hold
+      k.box(0, -0.5, L / 2, 0.09, 0.85, 0.09, 'lrfk'); k.use(tint(F.cloth, '#b99b6a')); for (const s of [-1, 1]) { k.tube([[s * 0.3, -0.1, 0.1], [s * 0.05, -0.95, L / 2], [s * 0.3, -0.1, L - 0.1]], 0.014, 4); }
+      k.use(SPAR); for (const z of [0.15, L - 0.15]) k.box(0.42, 0.5, z, 0.07, 1.1, 0.07, 'lrtfk'); k.use(tint(F.cloth, '#b99b6a')); const p = []; for (let i = 0; i <= 8; i++) { const t = i / 8; p.push([0.42, 0.98 - 0.35 * 4 * t * (1 - t) * 0.6, 0.15 + (L - 0.3) * t]); } k.tube(p, 0.014, 4);
+    } else if (kind === 'pipe') {
+      k.use(F.copper); k.tube([[0, -0.3, -0.9], [0, -0.3, L + 0.7]], 0.3, 14); k.use(F.oldbrass); for (let z = 0.4; z < L; z += 1.7) k.at(0, -0.3, z, 0, () => k.ring(0.31, 0.035, 16, 6)); k.use(F.iron); k.at(0, 0, 0, 0, () => { const p = []; for (let i = 0; i <= 10; i++) { const t = i / 10; p.push([0, -2.1 + 1.45 * 4 * t * (1 - t), t * L]); } k.tube(p, 0.07, 6); for (let i = 1; i < 10; i++) { const t = i / 10; k.tube([[0, -2.1 + 1.45 * 4 * t * (1 - t), t * L], [0, -0.55, t * L]], 0.03, 4); } });
+      k.use(F.brass); k.at(0.0, -0.3, L * 0.5, PI / 2, () => { k.ring(0.46, 0.03, 18, 5); for (let i = 0; i < 3; i++) k.at(0, 0, 0, 0, () => k.box(0, 0, 0, 0.9, 0.035, 0.035, 'tbfk'), 0, i * PI / 3); });
+    } else {
+      k.use(WOOD); const n = 4; for (let i = 0; i < n; i++) k.box((i - (n - 1) / 2) * 0.25, -0.04, L / 2 - 0.2, 0.235, 0.07, L + 0.4 + (i % 2) * 0.12, 'lrtbf'); k.use(SPAR); for (const s of [-1, 1]) { k.box(s * 0.4, -0.15, L / 2 - 0.2, 0.12, 0.16, L + 0.3, 'lrbf'); k.tube([[s * 0.4, -0.2, L * 0.72], [s * 0.4, -1.9, -0.1]], 0.06, 6); } k.box(0, -0.15, L - 0.15, 1.0, 0.14, 0.12, 'lrbfk'); k.use(tint(F.paint, '#e9e0cb')); k.box(0, 0.0, L - 0.06, 0.94, 0.012, 0.1, 't');
+    }
+  });
+}
+function line(k, r) {
+  const p = [], n = 14; for (let i = 0; i <= n; i++) { const v = onRope(r, i / n, V()); p.push([v.x, v.y, v.z]); }
+  k.with({ chunk: r.len > 20 ? 'mid' : null, cast: false }, () => { k.use(tint(F.cloth, '#c2a673')); k.tube(p, 0.03, 5); });
+  const yaw = Math.atan2(r.b.x - r.a.x, r.b.z - r.a.z);
+  for (const [q, s] of [[r.a, -1], [r.b, 1]]) k.at(q.x, q.y, q.z, yaw, () => { // the posts it is tied to
+    const h = 2.25 + (s < 0 ? 0.2 : 0.15); k.use(SPAR); k.box(0, -h / 2 + 0.15, s * 0.12, 0.13, h + 0.3, 0.13, 'lrtfk'); k.at(0, -0.65, s * 0.55, 0, () => k.box(0, 0, 0, 0.09, 1.75, 0.09, 'lrfk'), s * 0.55); k.use(F.iron); k.ball(0, 0.0, s * 0.03, 0.075, 8); if (s < 0) k.at(0, -0.75, 0.2, 0, () => plate(k, 0));
+  });
+}

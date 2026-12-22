@@ -215,6 +215,7 @@ export class Animator {
   /** Evaluate a layer record for clip state. */
   _evalLayer(L) {
     const clip = this._own(L.clip);
+    if (clip.spin && L.t >= clip.dur - 1e-3) { const r = sampleClip(clip, clip.dur, false); r.rot = [0, 0, 0]; return r; } // once round is no turn at all
     if (clip.gait) {
       const g = clip.gait === 'run' ? this.gaitRun : this.gaitWalk;
       const dur = this.clipDur(clip);
@@ -324,6 +325,8 @@ export class Animator {
     // --- contacts: pelvis height from feet / seat / lying surface ---
     this._contacts(A, P, fw, seat, lie, dt);
 
+    if (this.env.reach && this.ik) this._reach(this.env.reach);
+
     // --- interaction IK (hands) ---
     const ikRec = O && ow > 0.5 ? O : A;
     for (const sd of ['L', 'R']) {
@@ -343,7 +346,7 @@ export class Animator {
     if (this.correct) this.stats.worst = resolveContacts(ch, 3);
     else this.stats.worst = 0;
     // legs may have been nudged: re-plant feet
-    if (this.ik && lie < 0.5 && this.correct) this._footIK(A, P, fw, 1 - lie, true);
+    if (this.ik && lie < 0.5 && this.correct && !this.env.loose) this._footIK(A, P, fw, 1 - lie, true);
 
     // --- look-at, face ---
     this._lookAt(dt);
@@ -375,7 +378,7 @@ export class Animator {
     this.rootAdvance = rootAdvance;
     this.lastRecord = A;
     B.root.updateMatrixWorld(true);
-    this._floorClamp();
+    if (!this.env.loose) this._floorClamp();
     ch.group.updateMatrixWorld(true);
     updateProxies(ch);
     ch.pushout?.update();
@@ -468,6 +471,7 @@ export class Animator {
 
   _contacts(A, P, fw, seat, lie, dt) {
     const ch = this.char, B = ch.rig.bones;
+    if (this.env.loose) { this.shift += (0 - this.shift) * (dt > 0 ? Math.min(1, dt * 18) : 1); B.hips.position.y += this.shift; B.root.updateMatrixWorld(true); return; } // off the ground: the mover says how high
     const feetW = Math.max(0, 1 - seat - lie);
     let shiftFeet = 0, shiftSeat = 0, shiftLie = 0;
     // feet: lift is relative to the lower foot (what the animation intends), target = ground + lift
@@ -495,6 +499,16 @@ export class Animator {
     B.root.updateMatrixWorld(true);
     this._floorClamp();
     if (this.ik && lie < 0.99) this._footIK(A, P, fw, 1 - lie, false);
+  }
+
+  /** Hands and feet on real edges: env.reach = { hand_L: { p, w }, foot_R: ... }, in the world (feet: where the sole goes). */
+  _reach(R) {
+    const ch = this.char, B = ch.rig.bones;
+    for (const sd of ['L', 'R']) {
+      const h = R['hand_' + sd], f = R['foot_' + sd];
+      if (h?.w > 0.01) { const hand = B['hand_' + sd], sw = ch.sockets['hand_' + sd].pos.clone().applyMatrix4(hand.matrixWorld).sub(hand.getWorldPosition(new THREE.Vector3())); twoBoneIK(B['upperArm_' + sd], B['foreArm_' + sd], hand, h.p.clone().sub(sw), -1, h.w); }
+      if (f?.w > 0.01) { const foot = B['foot_' + sd]; twoBoneIK(B['thigh_' + sd], B['shin_' + sd], foot, f.p.clone().setY(f.p.y + ch.M.ankleH), 1, f.w); if (f.n) { const q = new THREE.Quaternion(); ch.group.getWorldQuaternion(q); plantFoot(foot, q, f.n, f.w); } }
+    }
   }
 
   _footIK(A, P, fw, w, settleOnly) {

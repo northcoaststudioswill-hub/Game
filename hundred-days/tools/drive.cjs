@@ -9,9 +9,9 @@ const { chromium } = require('playwright');
   page.on('console', (m) => { if (m.type() !== 'log' || logs.length < 40) logs.push(m.type() + ': ' + m.text()); });
   page.on('pageerror', (e) => logs.push('PAGEERROR: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));
   await page.goto('file://' + require('path').resolve(__dirname, '..') + '/' + (process.env.PAGE || 'index.html') + (q || ''));
-  try { await page.waitForFunction('window.__done === true', null, { timeout: 120000 }); } catch (e) {}
+  try { await page.waitForFunction("window.__done === true || /^Error/.test(document.querySelector('#loading p')?.textContent)", null, { timeout: 120000 }); } catch (e) {}
   if (!process.env.PAGE || process.env.LAB) await page.evaluate(require('fs').readFileSync(__dirname + '/cam.js', 'utf8'));
-  try { await page.waitForFunction('window.__done === true', null, { timeout: 120000 }); } catch (e) { logs.push('TIMEOUT'); }
+  try { await page.waitForFunction("window.__done === true || /^Error/.test(document.querySelector('#loading p')?.textContent)", null, { timeout: 120000 }); } catch (e) { logs.push('TIMEOUT'); }
   for (const [k, v] of JSON.parse(stepsJson || '[]')) {
     try {
       if (k === 'eval') { const r = await page.evaluate(v); if (r !== undefined) console.log('=>', typeof r === 'string' ? r : JSON.stringify(r)); }

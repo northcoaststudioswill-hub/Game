@@ -17,6 +17,7 @@
  *   upper (true: usable as an upper-body overlay on locomotion).
  */
 import { expand, mirrorSpec } from './pose.js';
+import { CLIMB_CLIPS } from './clips-climb.js';
 
 const K = (t, s, ease = 'inOut') => ({ t, s: expand(s), ease });
 
@@ -389,7 +390,9 @@ CLIPS.standUp = {
 // Standing up needs more forward lean (momentum) than sitting down
 CLIPS.standUp.keys[1] = { ...CLIPS.standUp.keys[1], s: { ...CLIPS.standUp.keys[1].s, spine1: [34, 0, 0], head: [-16, 0, 0] } };
 
+Object.assign(CLIPS, CLIMB_CLIPS);
 export const CLIP_GROUPS = {
+  Climbing: Object.keys(CLIMB_CLIPS),
   Locomotion: ['idle', 'walk', 'run', 'turnLeft', 'turnRight', 'stop', 'crouch', 'stumble', 'fall', 'getUp'],
   Social: ['talk', 'listen', 'point', 'wave', 'bow', 'laugh', 'argue', 'whisper', 'cry', 'celebrate', 'dance', 'embrace', 'fear'],
   'Daily life': ['sit', 'sitDown', 'standUp', 'sleep', 'recharge', 'read', 'carry', 'openDoor', 'work', 'repair', 'exchange'],
