@@ -89,13 +89,13 @@ node tests/phone-suite.cjs 8766 coldopen           # 29 checks
 ## Publishing (only on "push")
 The live game is https://claude.ai/artifact/MYVZcjgpepwGVpAFdTwQs5 (shared with anyone who has the link). Version 17 has all of this branch: the recorded audio, the new look, the crew, the skiff and the storm. 
 
-**The owner said "push" again on 23 Dec: everything on this branch is cleared to go live.** It has to be published to that same artifact from a session that can open it (the audio session gets "not found"). How:
+**23 Dec: the whole game has a new page**, because the old one can't be opened from the account this work is done in: https://claude.ai/artifact/XDkRaMLBEHVhxC2qqLFiyk (private until the owner shares it). It holds everything on this branch. The old link above still has only the first-mission audio, and saves don't carry over between the two.
 
-1. `cd quiet-between/web && npm install && npm run build`. That gives `web/dist`: about 920 files, 50 MB.
-2. `list_files` on the artifact, for the live version id and the old `assets/*` names.
-3. One call takes 256 files and 64 MB, so send it in parts, **new sounds first**: the `.mp3` files in `dist/audio/`, 250 at a time, each call using the version id the last one returned.
-4. Last, in one call: `audio/index.json`, everything in `dist/assets/`, `CREDITS.md` and `index.html`, with the old `assets/*` that are no longer in `dist` in `remove`. Until this call, players still get the old game, whole.
-5. Open the live page: the cold open, one contract and the tug should load with sound. Then note the version number here.
+To update it, on the owner's word:
+
+1. `cd quiet-between/web && npm install && npm run build`. The build lays the recordings end to end in packs, so `web/dist` is about 103 files and 49 MB: one call.
+2. Copy `web/dist` into the session's working folder if the publisher refuses to read it where it is.
+3. `list_files` on the page for the live version, then publish all of `dist` to it with mode `replace`, so old `assets/*` and packs go.
 
 ## House rules
 - Follow `LORE-BIBLE.md`. Never invent Tender's first name. She has no counting habit: her motif is "hands, clip, breath".
