@@ -97,6 +97,28 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass C.1: live it again (build "playtest 6 (C.1)")
+
+![A street the Stillness has](img/c1-stillness.jpg)
+![The satchel's map](img/c1-map.jpg)
+
+Design: `OVERHAUL.md`, `SIDES.md`, `UI.md`. The player's own answers are at the top of each.
+
+- **The Stillness** (`still/`): unpainted grey that comes in with the reserve, seen over the roofs from the first morning.
+- **Living it again** (`loop/`): 15 played days to a life; what is learned lasts, and so does the blade. Named people are only
+  taken after a warning on a day the player lived.
+- **Three sides** (`sides/`): the Watch, the Same Share, the Menders, or nobody; nine endings, one of them the way out.
+- **Fighting** (`fight/`): see below. Ropes and bunting fade when they come near the lens, sooner in a fight (`over` props in
+  `world.js`; 121 of 128 fading props are used).
+- **Screen and satchel** (`ui/`), **controller suite** (`pad/`): `tools/satchel.cjs`, `tools/screens.cjs`, `tools/suite.cjs`.
+- **Polish**: Ilse's hair and coat, plaster, rain light, the Low Water at night, far roofs.
+- **Length** of a life, pad player on the release build: average 100 and 108 min, careless 54. The wish was 60 to 90. Most of
+  what is left is reading and optional work.
+- **Checked**: all six bot modes and nine endings; quarter 48 of 48; loop, satchel and suite; a playtest 5 save.
+- **Not checked**: a real GPU, a real controller, ears, a person.
+
+---
+
 ## Pass C.1, fighting (branch wt/fight)
 
 - **What it is**: `src/game/fight/`. The key-blade, a three-strike string, a wound strike that goes all the way round, a leap, guard, a timed parry,
