@@ -788,3 +788,17 @@ It was a black room with holes in it. Now it's a promenade in the belly of the d
 - **Talk:** `systems/17b` (`talk(id)`, `talkSet`, `sayLight`, the Spine's lines), `17c` (what enemies shout), `28c` (21 mess scenes, more from each of the crew), `57b` (the Floor, Lowmarket, Medals, the depot, the air). `window.QB_TALK` for tests. About 640 new lines, placeholders for the owner to rewrite. Miriam no longer stands on the tug after the Landing.
 - **Checks:** `fight-feel.cjs PORT 1-8` runs part of the list, so it can be split. New: all six strings land all four blows.
 - **The cast** (`engine/09f` to `09k`): heads and painted faces, hair, clothes, the `PEOPLE` table, manner, sealed suits. To add a person: a row in `PEOPLE`, and one in `CM_ROW` if they move their own way; a level then needs only `name` (or `cast` if the shown name differs). A line can carry a `mood`. Other `humanoid()` options: `crowd: n`, `wear: n`, `vary: true`. On the console: `castShow(h, 'stand' | 'fold' | 'fid:cuffs' | 'say:grand')`, `castSay('NOOR', '...')`. `CREW_LOOKS` is gone.
+
+## Things to do that aren't the job (23 Dec)
+
+A pass on the five thinnest places in the game. Each was a room with things to look at; each now has something to do, somebody to do it with, and something a later chapter remembers. All of it is optional.
+
+- **How they work:** `prototype/src/systems/40c-pastimes.js` (`SIDE`). While one is running it has the stick, the buttons (renamed on a phone, hidden if unused), the camera and her pose, then hands them all back. `SIDE.frame()` holds a conversation shot. `inAGame()` keeps tips, idle lines and overheard talk quiet meanwhile.
+- **The Port Gallery** (`#hull`): brass telescopes on a turning ship. A child has five things on a list and is banned from the big glass; find them for her. The notebook has a name on the cover. `SAVE.tilda`, `SAVE.log`.
+- **Lowmarket** (`#lowmarket`): Sami, three baskets and a floor that spins, so a straight throw leans. Win and choose what goes on Midwatch's first lantern (`SAVE.lantern`), which is there on the night.
+- **Structure and Records** (`#vaults`): four surveys of Section Eight, slid over each other until the lines meet, and Anand in person (`SAVE.anand`, remembered in his crate).
+- **The Vaults** (`#vaults`): stand a row of beds with Ruth, working on the breath, and then listening (`SAVE.row`, remembered in Struck).
+- **The League depot** (`#depot`): three rounds in a chalk ring against Pim, Oda and Cem. They cover up after a few straight hits and answer with a punch that has to be dodged; a heavy or a shove opens them (`COVER` in `engine/16d`; `boxer: n` on an enemy type). Losing costs nothing. At the end, a lamp nobody would light (`SAVE.lamp309`, Outworks standing +1).
+- **Orbit** (`#orbit`, from the tug's helm once Derya is speaking to you): fifteen gates against the Gannet: the Litter, a dead hauler's ribs, the front of Meridian, and home through the hole in dish twenty-four. The middle of a gate and the Gannet's wake refill the boost. She gets quicker each time you win (`SAVE.raceBest`, `SAVE.raceWins`).
+- **Audio:** 121 more Tender lines (groups `ports`, `socks`, `records`, `chalk`, `race`; 905 in all) and 16 more sounds (193 in all).
+- **Test:** `tests/pastimes.cjs` plays all seven from start to finish on a fast clock (`PHONE=1` for a phone).
