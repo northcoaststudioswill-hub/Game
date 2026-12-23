@@ -152,8 +152,8 @@ if (what === 'cover') {
     const p = await open({ width: w, height: h });
     await title(p);
     // the name as large as it will go, and you clear of it
-    await p.addStyleTag({ content: `#title.panel{padding:0!important}#title .in{justify-content:flex-start!important;max-width:none!important}#title h1{font-size:${w > h ? 218 : w * 0.158}px!important;margin:${w > h ? 70 : w * 0.05}px 0 0 ${w > h ? 84 : w * 0.05}px!important}` }); // prettier-ignore
-    if (w > h) await stand(p, 36, [-2.4, 1.45, 6.9], [-2.05, 1.75, 0]);
+    await p.addStyleTag({ content: `#title.panel{padding:0!important}#title .in{justify-content:flex-start!important;max-width:none!important}#title h1{font-size:${w > h ? 164 : w * 0.158}px!important;margin:${w > h ? 70 : w * 0.05}px 0 0 ${w > h ? 84 : w * 0.05}px!important}` }); // prettier-ignore
+    if (w > h) await stand(p, 34, [-2.4, 1.45, 6.9], [-2.12, 1.62, 0]);
     else if (w === h) await stand(p, 40, [-0.5, 1.5, 8.2], [-0.62, 2.35, 0]);
     else await stand(p, 44, [0, 1.55, 9.2], [0, 2.75, 0]);
     await p.screenshot({ path: `${OUT}/${f}.png` });
