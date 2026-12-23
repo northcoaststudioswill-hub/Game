@@ -1600,6 +1600,82 @@ const CHECKS = [
       if (!(d0 > 0.3)) fails.push('a loose piece that has not moved is not solid (he stayed ' + r2(d0) + ' m from its middle)'); if (!(d1 < 0.05 && open)) fails.push('a piece that has slid away still blocks (moved ' + r2(d1) + ' m off its place, open ' + open + ')'); if (!(d2 > 0.3)) fails.push('a piece put back for a new night does not block again (' + r2(d2) + ')'); }
     if (p.errs.length) fails.push(p.errs[0]);
     return fails.length ? fails.slice(0, 6).join(' | ') : true;
+  }],
+  ['water on the stairs: walking every flight up and down on a dry ship and on a listed late night he never floats or swims unless the water at his feet is really deep, a flooded stairwell is still swum, a ladder leaves him on his feet', async (b) => {
+    const p = await page(b, 'flood-test.html', { viewport: { width: 320, height: 200 } }); await FLOOD.start(p);
+    if (!(await p.evaluate(() => !!(window.__stairwater && window.__swim && window.__ezra && window.__flood)))) return 'the stair water hook is missing';
+    await p.keyboard.down('w');
+    // one walk, or one ladder, a frame at a time on the test clock. Every frame: is he afloat / in a swim band / in the swim pose, and how
+    // deep is the water over his feet really (measured in the world: on a flight, the higher of the two decks' surfaces at the well's mouth)
+    const run = (jobs) => p.evaluate((jobs) => {
+      const G = window.__G(), D = window.__DECKS, E = G.ezra, api = window.__api, RUN = api.RUN(), VIS = 0.5, DT = 1 / 12, out = [];
+      RUN.breach2 = null; RUN.surges = []; RUN.jam = null;
+      const wells = window.__swim.wells();
+      const place = (x, z, dk) => { if (E.deck !== dk) { E.m.root.parent.remove(E.m.root); E.deck = dk; D[dk].group.add(E.m.root); api.showDeck(dk); } E.x = x; E.z = z; E.vx = E.vz = 0; E.sw = null; E.sy = 0; G.trail.length = 0; G.vault = null; };
+      const calm = () => { G.breath = 1; G.warm = 1; G.pleaT = 999; G.lurchT = 99; G.lurch = 0; G.slipCd = 99; E.fallT = 0; };
+      const real = () => { const sw = E.sw, fy = D[E.deck].y + (E.sy || 0);
+        if (!sw || !sw.w) { const d = api.depth(E.deck, E.x, G.t, E.z) - (E.sy || 0) / VIS; return [d, d]; }
+        const w = sw.w, lo = w.decks[sw.k], hi = w.decks[sw.k + 1], mx = w.xn - w.dir * 0.5, z = Math.max(w.z0 + 0.02, Math.min(w.z1 - 0.02, E.z));
+        const dl = api.depth(lo, mx, G.t, z), dh = api.depth(hi, mx, G.t, z), a = (D[lo].y + dl * VIS - fy) / VIS;
+        return [Math.max(a, dh > 0.004 ? (D[hi].y + dh * VIS - fy) / VIS : -9), a]; };
+      const setT = (t) => { G.t = t; window.__flood.snap(); calm(); window.__ezra.step(DT, 3, true); window.__flood.snap(); };
+      for (const J of jobs) {
+        const r = { id: J.id, from: J.from, dir: J.dir, t: J.t, frames: 0, bad: 0, swim: 0, deepSwim: 0, oldWrong: 0, first: null };
+        const look = () => { const s = window.__swim.state(), tr = real(), sw = s.afloat || s.band === 'afloat' || s.band === 'under' || window.__ezra.state().kind === 'swim';
+          r.frames++; if (sw) r.swim++; if (sw && tr[1] > 2.1) r.deepSwim++; if (E.sw && tr[0] < 0.9 && window.__stairwater.old() > 1.8) r.oldWrong++;
+          if (sw && tr[0] < 0.9) { r.bad++; if (!r.first) r.first = { deck: E.deck, x: +E.x.toFixed(2), z: +E.z.toFixed(2), sy: +(E.sy || 0).toFixed(2), band: s.band, pose: window.__ezra.state().kind, real: +tr[0].toFixed(2) }; } };
+        if (J.ladder) {
+          const s = api.STAIRS().find((q) => q.id === J.id), ds = Object.keys(s.at).sort((a, c) => D[a].y - D[c].y), from = J.dir > 0 ? ds[0] : ds[1];
+          place(s.at[from][0], s.at[from][1], from); setT(J.t); place(s.at[from][0], s.at[from][1], from); window.__ezra.step(DT, 8, true);
+          r.before = window.__swim.state().afloat; api.changeDeck(s, J.dir); let after = 0;
+          for (let i = 0; i < 200 && after < 12; i++) { calm(); window.__ezra.step(DT, 1, true); if (!G.climb) { after++; look(); } }
+          r.done = !G.climb; r.end = E.deck; out.push(r); continue;
+        }
+        const w = wells.find((q) => q.id === J.id), k = w.decks.indexOf(J.from) - (J.dir > 0 ? 0 : 1);
+        const zA = (w.z0 + w.zc) / 2, zB = (w.zc + w.z1) / 2, xo = w.xn - w.dir * 0.55, xl = w.xn + w.dir * (w.run + 0.6);
+        const wp = J.dir > 0 ? [[xl, zA], [xl, zB], [w.xn - w.dir * 0.15, zB], [xo, zB]] : [[xl, zB], [xl, zA], [w.xn - w.dir * 0.15, zA], [xo, zA]], st = [xo, J.dir > 0 ? zA : zB];
+        place(st[0], st[1], J.from); setT(J.t); place(st[0], st[1], J.from); window.__ezra.step(DT, 4, true);
+        let wi = 0, after = 0;
+        for (let i = 0; i < (J.max || 200) && after < 12; i++) {
+          calm();
+          if (wi < wp.length) { const dx = wp[wi][0] - E.x, dz = wp[wi][1] - E.z; if (Math.hypot(dx, dz) < 0.25) wi++; else api.CAM.yaw = Math.atan2(dx, dz); }
+          if (wi >= wp.length) { after++; api.CAM.yaw = Math.atan2(-w.dir, 0); }
+          window.__ezra.step(DT, 1, true); look();
+        }
+        r.done = wi >= wp.length; r.end = E.deck; r.want = w.decks[k + (J.dir > 0 ? 1 : 0)]; r.endAfloat = window.__swim.state().afloat; out.push(r);
+      }
+      return out;
+    }, jobs);
+    const wells = await p.evaluate(() => window.__swim.wells()), fails = [], J = JSON.stringify;
+    const flights = []; for (const w of wells) for (let k = 0; k < w.decks.length - 1; k++) { flights.push({ id: w.id, from: w.decks[k], dir: 1 }); flights.push({ id: w.id, from: w.decks[k + 1], dir: -1 }); }
+    const say = (r) => r.id + ' ' + r.from + (r.dir > 0 ? ' up' : ' down') + ' at ' + r.t;
+    // 1. a dry ship: every flight of every stairwell, up and down. He gets there, and never floats. (The old reading, the drop to the
+    //    upper floor counted as water, called the landing and the steps above it two metres deep: the check must have walked through that.)
+    const dry = await run(flights.map((f) => Object.assign({ t: 100 }, f)));
+    let oldWrong = 0;
+    for (const r of dry) { oldWrong += r.oldWrong;
+      if (!r.done || r.end !== r.want) fails.push('did not walk the flight ' + say(r) + ' (ended on ' + r.end + ')');
+      if (r.bad) fails.push('swimming on a dry stair: ' + say(r) + ', ' + r.bad + ' of ' + r.frames + ' frames ' + J(r.first)); }
+    if (!(oldWrong >= flights.length)) fails.push('the dry walks never crossed the part of a flight the old reading called deep (' + oldWrong + ' frames)');
+    // 2. late, listed hard: the stairs on the high side and the high end are dry or shallow, the others are under. Whatever the water is
+    //    at each, he swims only where it is deep
+    const late = await run([['S-A', 'C', 1], ['S-A', 'B', -1], ['S-A', 'B', 1], ['S-A', 'A', -1], ['S-G', 'B', -1], ['S-G', 'C', -1], ['S-3', 'C', 1], ['S-3', 'B', -1]].map((f) => ({ id: f[0], from: f[1], dir: f[2], t: 385, max: 140 })));
+    let shallow = 0; for (const r of late) { if (!r.swim) shallow++; if (r.bad) fails.push('swimming over shallow water on a listed late night: ' + say(r) + ', ' + r.bad + ' of ' + r.frames + ' frames ' + J(r.first)); }
+    if (!(shallow >= 4)) fails.push('the late night had no dry or shallow stairs to walk (' + shallow + ')');
+    // 3. a stairwell that really is under water is still swum: afloat at the foot, on his feet by the top
+    const wet = (await run([{ id: 'S-3', from: 'D', dir: 1, t: 340, max: 320 }]))[0];
+    if (wet.bad) fails.push('swimming over shallow water in the flooded stairwell: ' + wet.bad + ' frames ' + J(wet.first));
+    if (!(wet.deepSwim >= 10)) fails.push('a flooded stairwell is not swum (' + wet.deepSwim + ' frames afloat over deep water of ' + wet.frames + ')');
+    if (!(wet.done && wet.end === 'C' && !wet.endAfloat)) fails.push('did not come out of the flooded stairwell onto the deck above on his feet ' + J([wet.done, wet.end, wet.endAfloat]));
+    // 4. a ladder from a flooded deck to a dry one: he is on his feet the frame he arrives
+    const lad = await p.evaluate(() => { const G = window.__G(), D = window.__DECKS, api = window.__api; G.t = 340; window.__flood.snap(); const out = [];
+      api.STAIRS().forEach((s) => { if (!/^L-/.test(s.id)) return; const ds = Object.keys(s.at).sort((a, c) => D[a].y - D[c].y), lo = api.depth(ds[0], s.at[ds[0]][0], G.t, s.at[ds[0]][1]), hi = api.depth(ds[1], s.at[ds[1]][0], G.t, s.at[ds[1]][1]); if (lo > 1.9 && hi < 0.6) out.push([s.id, lo, hi]); else out.push([null, s.id, lo, hi]); }); return out; });
+    const lid = (lad.find((q) => q[0]) || [])[0];
+    if (!lid) fails.push('no ladder with a flooded foot and a dry top at 340 ' + J(lad));
+    else { const r = (await run([{ id: lid, ladder: true, dir: 1, t: 340 }]))[0]; if (!r.before) fails.push('not afloat at the foot of the ' + lid + ' ladder'); if (!r.done || r.bad) fails.push('afloat on the dry deck at the top of the ' + lid + ' ladder: ' + r.bad + ' frames ' + J(r.first)); }
+    await p.keyboard.up('w');
+    if (p.errs.length) fails.push(p.errs[0]);
+    return fails.length ? fails.slice(0, 6).join(' | ') : true;
   }]
 ];
 
