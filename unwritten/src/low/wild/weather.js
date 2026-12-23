@@ -21,23 +21,25 @@ const NOISE = 'uniform sampler2D uNoise; uniform float uTime; uniform vec3 uCol;
 const _hc = new THREE.Vector3();
 
 export class Weather {
-  constructor(wild) { this.wild = wild; this.low = wild.low; this.dust = 0; this.front = 0; this.hush = 0; this.on = false; this.lead = 0; this.next = 200 + Math.random() * 60; this.kill = 0; this.count = 0; this.col = new THREE.Color(); this._fc = new THREE.Color(); this.amt = { value: 0 }; }
+  constructor(wild) { this.wild = wild; this.low = wild.low; this.dust = 0; this.front = 0; this.hush = 0; this.on = false; this.lead = 0; this.next = 200 + Math.random() * 60; this.kill = 0; this.count = 0; this.col = new THREE.Color(); this._fc = new THREE.Color(); this.amt = { value: 0 }; this.wa = { value: 0 }; }
   *build(group) {
     const W = this.low.world, com = this.com = { uTime: W.shared.uTime, uNoise: W.shared.uNoise, uCol: { value: this.col } }, out = '#include <tonemapping_fragment>\n#include <colorspace_fragment>';
     // the wall: five sheets across the wind, standing one behind another; aW: offset along the wind, height, which, side
     const P = [], A = [], U = [], I = [], NX = 40, NY = 5, add = (off, H, w, seed) => { const o = P.length / 3; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const u = i / NX, v = j / NY, x = (u - 0.5) * 2; P.push(x * w, v * H - 14, off - 60 * x * x + 10 * Math.sin(u * 23 + seed) - v * v * 34); U.push(u, v); A.push(seed, off < 0 ? 1 : 0); } for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = o + j * (NX + 1) + i, b = a + NX + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } };
     add(-DEEP, 96, 420, 7.1); add(-DEEP + 34, 118, 430, 3.7); add(-46, 128, 430, 5.3); add(-20, 100, 420, 2.2); add(0, 66, 410, 0.4);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aW', new THREE.Float32BufferAttribute(A, 2)); g.setIndex(I);
-    this.wall = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...com, uA: { value: 0 }, uSun: { value: W.sun.dir } },
-      vertexShader: 'attribute vec2 aW; varying vec2 vU; varying float vK; varying float vD; varying vec3 vP; void main() { vU = uv; vK = aW.x; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vD = distance(w.xyz, cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: `${NOISE} uniform float uA; uniform vec3 uSun; varying vec2 vU; varying float vK; varying float vD; varying vec3 vP;
+    this.wall = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...com, uA: this.wa, uCut: { value: 0.004 } },
+      vertexShader: 'attribute vec2 aW; varying vec2 vU; varying float vK; varying float vD; void main() { vU = uv; vK = aW.x; vec4 w = modelMatrix * vec4(position, 1.0); vD = distance(w.xyz, cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `${NOISE} uniform float uA; uniform float uCut; varying vec2 vU; varying float vK; varying float vD;
         void main() { vec2 q = vec2(vU.x * 7.0 + vK, vU.y * 0.9 - uTime * 0.011); float a = texture2D(uNoise, q * 0.22 + vec2(uTime * 0.0013, 0.0)).r, b = texture2D(uNoise, q * vec2(0.9, 0.9) - vec2(0.0, uTime * 0.022)).g, c = texture2D(uNoise, q * 3.1 - vec2(uTime * 0.01, uTime * 0.05)).b;
-          float n = a * 0.55 + b * 0.3 + c * 0.15, top = 0.5 + 0.75 * (a - 0.5) * 2.0 * 0.7 + 0.3 * (b - 0.5);
+          float n = a * 0.55 + b * 0.3 + c * 0.15, top = 0.72 + 0.95 * (a - 0.45) + 0.3 * (b - 0.45);
           float k = smoothstep(top + 0.24, top - 0.16, vU.y + (c - 0.5) * 0.12) * smoothstep(0.0, 0.1, vU.x) * smoothstep(1.0, 0.9, vU.x);
-          k *= uA * smoothstep(8.0, 46.0, vD) * mix(1.0, 0.8, vU.y); if (k < 0.004) discard;
+          k *= uA * smoothstep(8.0, 46.0, vD) * mix(1.0, 0.8, vU.y); if (k < uCut) discard;
           float lit = 0.62 + 0.75 * (n - 0.42) + 0.5 * vU.y * vU.y + 0.2 * smoothstep(top - 0.3, top, vU.y); gl_FragColor = vec4(uCol * lit, k);
           ${out} }` }));
-    this.wall.name = 'low-front'; this.wall.renderOrder = 4; yield;
+    this.wall.name = 'low-front'; this.wall.renderOrder = 4;
+    // (and where it is solid, its depth after it: the post pass draws the far land's ruled lines by depth, and would draw them through it)
+    const dm = this.wall.material.clone(); dm.uniforms = { ...com, uA: this.wa, uCut: { value: 0.62 } }; dm.colorWrite = false; dm.depthWrite = true; this.solid = new THREE.Mesh(g, dm); this.solid.name = 'low-front-depth'; this.solid.renderOrder = 4.5; this.solid.frustumCulled = false; this.wall.add(this.solid); yield;
     // the dome of it round him, and the grains
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(74, 20, 12), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, fog: false, uniforms: { ...com, uA: this.amt }, vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `${NOISE} uniform float uA; varying vec3 vP; void main() { vec3 d = normalize(vP); float w = atan(dot(d.xz, vec2(-0.243, 0.97)), dot(d.xz, vec2(0.97, 0.243))); float n = texture2D(uNoise, vec2(w * 0.5 - uTime * 0.03, d.y * 1.1 + uTime * 0.012)).r * 0.6 + texture2D(uNoise, vec2(w * 1.3 - uTime * 0.09, d.y * 2.6)).g * 0.4;
@@ -85,8 +87,8 @@ export class Weather {
     if (this._h > 0) { this._h -= dt; this.hush = Math.min(1 - this.dust, this.hush + dt / 5); } else this.hush = Math.max(0, this.hush - dt / 25);
     // drawn
     const f = this.low.game.scene.fog.color, on = this.on, cam = this.low.game.camera.position, l = f.r * 0.3 + f.g * 0.5 + f.b * 0.2; this.col.setRGB(l * TAN[0] * 0.55 + f.r * 0.3, l * TAN[1] * 0.55 + f.g * 0.24, l * TAN[2] * 0.55 + f.b * 0.14);
-    this.wall.visible = on && this.dust < 0.96; if (on) { this.wall.position.set(p.x + WIND.x * (this.lead - s), 0, p.z + WIND.z * (this.lead - s)); this.wall.position.y = this.low.land.groundAt(p.x, p.z) - 4; this.wall.material.uniforms.uA.value = (1 - this.kill) * Math.min(1, (this.lead - s + FROM + 6) / 40) * (1 - smoothstep(DEEP + 180, DEEP + 400, this.lead - s)); }
-    this.amt.value = smoothstep(0.02, 0.75, this.dust); this.dome.visible = this.dust > 0.01; if (this.dome.visible) this.dome.position.copy(cam);
+    this.wall.visible = on && this.dust < 0.96; if (on) { this.wall.position.set(p.x + WIND.x * (this.lead - s), 0, p.z + WIND.z * (this.lead - s)); this.wall.position.y = this.low.land.groundAt(p.x, p.z) - 4; this.wa.value = (1 - this.kill) * Math.min(1, (this.lead - s + FROM + 6) / 40) * (1 - smoothstep(DEEP + 180, DEEP + 400, this.lead - s)); }
+    this.amt.value = smoothstep(0.02, 0.75, this.dust); this.dome.visible = this.dust > 0.01; if (this.dome.visible) { this.dome.position.copy(cam); this.dome.material.depthWrite = this.amt.value > 0.9; }
     const g = Math.max(this.dust, 0.16 * smoothstep(0.55, 1, w.gust)); this.grains.visible = g > 0.03; this.v = (this.v + dt * (5 + 11 * this.dust + 4 * w.gust)) % 5200;
     if (this.grains.visible) { const U = this.grains.material.uniforms; U.uA.value = g; U.uV.value = this.v; U.uC.value.copy(cam); }
     if (this.on && this.front > 0.1 && this.front < 0.9 && s > this.lead) w.note('dust-coming', p.x, p.z); if (this.dust > 0.7) w.note('dust-in', p.x, p.z); if (this.hush > 0.6) w.note('dust-after', p.x, p.z);

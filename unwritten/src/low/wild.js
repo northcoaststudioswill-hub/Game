@@ -42,6 +42,8 @@ export class Wild {
   ready(x, z) { if (!this._g) this._g = this._build(); while (!this.built) this._g.next(); this.growth.ready(x, z); this.group.visible = true; this.still = 0; }
   hide() { if (!this.built) return; this.group.visible = false; this.drays.hide(); this.weather.clear(); this.air.stop(); this.gust = this.dust = 0; this.screeds.reset(); }
   awake() { return this.built && this.screeds.awake(); }
+  /** Metres outside the rock between the places (forms.js; its smaller parts are met by their colliders: wild/ground.js). */
+  rock(x, z) { const F = this.low.forms; return F && F.over ? F.over(x, z) : 1e9; }
   trackD(x, z) { return this.drays.trackD(x, z); }
   /** Something seen: his notes keep it (once; world/lives.js). */
   note(id, x, z, r = 16) { if (this._noted.has(id)) return; const L = this.game && this.game.lives; if (!L) return; L.note(id, x, z, r); if (L.seen.has(id)) this._noted.add(id); }

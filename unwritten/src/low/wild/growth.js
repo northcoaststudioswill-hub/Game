@@ -34,7 +34,7 @@ export class Growth {
     const { strata, shared } = this.low.world, grass = grassGeo(), heads = headGeo(), reeds = reedGeo(); tintGrowth(strata, grass, heads, reeds);
     const straw = new THREE.Color('#f7e3bb'), geos = [grass, heads, reeds]; yield; geos.push(bushGeo(strata)); yield;
     KINDS.forEach((K, i) => {
-      const m = new THREE.InstancedMesh(geos[i], growingMat(shared, K.far, { tint: i === 3 ? new THREE.Color('#ecd3ad') : i === 2 ? null : straw, mask: 0, sway: [0.095, 0.075, 0.06, 0.05][i] }), K.max);
+      const m = new THREE.InstancedMesh(geos[i], growingMat(shared, K.far, { tint: i === 3 ? new THREE.Color('#e2cdaa') : i === 2 ? null : straw, mask: 0, sway: [0.095, 0.075, 0.06, 0.05][i] }), K.max);
       m.count = 0; m.name = 'low-' + K.id; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = i === 3; if (i === 3) shadowNearest(m, () => 9); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(m); this.meshes.push(m);
     });
   }
@@ -55,7 +55,7 @@ export class Growth {
       for (let t = 0; t < K.tries; t++) {
         const x = (ci + r()) * CELL, z = (cj + r()) * CELL, pick = r(), a = r() * TAU, sz = r();
         if (edgeIn(x, z) < MARGIN - 9 || (z < lineZ(x) + 1.5 && x > 540 && x < 885)) continue;
-        const so = siteOut(x, z); if (so < -5) continue;
+        const so = siteOut(x, z); if (so < -5 || this.wild.rock(x, z) < 0.2) continue;
         const lv = levelOut(x, z); if (lv < 0.2) continue;
         let g = this.lush(x, z, L); if (L.road < 0.12) continue;
         if (so < 0) g *= 0.35 * (1 + so / 5);

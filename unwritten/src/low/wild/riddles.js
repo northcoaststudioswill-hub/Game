@@ -31,7 +31,7 @@ export class Riddles {
     const W = this.low.world, T = (x, z) => this.low.land.groundAt(x, z), r = this.rng = makeRng(8207);
     for (const [fx, fz] of FLOCKS) {
       // up from the plan's point to the crest nearest it; the line of the crest is the way the ground stays high
-      let x = fx, z = fz, best = -1e9, bx = x, bz = z; for (let a = 0; a < 9; a++) for (let q = 0; q <= 14; q += 2) { const px = fx + Math.cos(a / 9 * TAU) * q, pz = fz + Math.sin(a / 9 * TAU) * q; if (siteOut(px, pz) < 9 || levelOut(px, pz) < 9 || roadAt(px, pz).d < 5) continue; const h = T(px, pz) - q * 0.02; if (h > best) { best = h; bx = px; bz = pz; } } x = bx; z = bz;
+      let x = fx, z = fz, best = -1e9, bx = x, bz = z; for (let a = 0; a < 9; a++) for (let q = 0; q <= 14; q += 2) { const px = fx + Math.cos(a / 9 * TAU) * q, pz = fz + Math.sin(a / 9 * TAU) * q; if (siteOut(px, pz) < 9 || levelOut(px, pz) < 9 || roadAt(px, pz).d < 5 || this.wild.rock(px, pz) < 3) continue; const h = T(px, pz) - q * 0.02; if (h > best) { best = h; bx = px; bz = pz; } } x = bx; z = bz;
       let ax = 0, ah = -1e9; for (let a = 0; a < 8; a++) { const s = Math.sin(a / 8 * Math.PI), c = Math.cos(a / 8 * Math.PI), h = T(x + c * 6, z + s * 6) + T(x - c * 6, z - s * 6) + T(x + c * 12, z + s * 12) + T(x - c * 12, z - s * 12); if (h > ah) { ah = h; ax = a / 8 * Math.PI; } }
       const F = { x, z, ux: Math.cos(ax), uz: Math.sin(ax), d: 1e9, list: [] }; this.flocks.push(F);
       for (let k = 0; k < N; k++) { const o = { F, k, x: x + F.ux * (k * 4 - 6), z: z + F.uz * (k * 4 - 6), y: T(x, z) + 1.4, vx: 0, vy: 0, vz: 0, tx: 0, tz: 0, h: 1.4, st: 'pick', t: r() * 4, load: r(), nx: 0, ny: 1, nz: 0, yaw: r() * TAU, ph: r() * TAU, fall: 0, shake: 0, size: 0.88 + r() * 0.3 }; F.list.push(o); this.list.push(o); }
@@ -63,7 +63,7 @@ export class Riddles {
       const night = w.night > 0.6, dust = w.dust > 0.2;
       for (const o of F.list) { this._one(o, F, dt, p, ctx, w, night, dust); this._draw(o, n++, F, w); }
     }
-    this.im.count = this.vm.count = n; this.im.visible = this.vm.visible = n > 0; if (n) { this.im.instanceMatrix.needsUpdate = this.vm.instanceMatrix.needsUpdate = this.falls.needsUpdate = true; }
+    this.im.count = this.vm.count = n; this.im.visible = this.vm.visible = n > 0; this.im.castShadow = !w.weather.front; if (n) { this.im.instanceMatrix.needsUpdate = this.vm.instanceMatrix.needsUpdate = this.falls.needsUpdate = true; }
   }
   _one(o, F, dt, p, ctx, w, night, dust) {
     const T = this.low.land, r = this.rng, S = ctx.sound, gy = T.groundAt(o.x, o.z), d = Math.hypot(p.x - o.x, p.z - o.z); o.t += dt; let h = o.h, sp = 1.0, sift = 0, ex = 0, ez = 0, on = 0;
@@ -71,13 +71,13 @@ export class Riddles {
     if (dust && o.st !== 'edge') { o.st = 'edge'; o.t = 0; } if (night && !dust && o.st !== 'stack') { o.st = 'stack'; o.t = -o.k * 2.2; }
     switch (o.st) {
       case 'pick': {   // down on the crest somewhere along it, for more
-        const a = (r() - 0.5) * 2 * REACH; let x = F.x + F.ux * a, z = F.z + F.uz * a; if (siteOut(x, z) < 5 || stands(this.low.world.collision, x, z, 1.2)) { x = F.x; z = F.z; } o.tx = x; o.tz = z; o.st = 'down'; o.t = 0; break;
+        const a = (r() - 0.5) * 2 * REACH; let x = F.x + F.ux * a, z = F.z + F.uz * a; if (siteOut(x, z) < 5 || this.wild.rock(x, z) < 1.2 || stands(this.low.world.collision, x, z, 1.2)) { x = F.x; z = F.z; } o.tx = x; o.tz = z; o.st = 'down'; o.t = 0; break;
       }
       case 'down': h = 0.75; sp = 1.7; if (Math.hypot(o.tx - o.x, o.tz - o.z) < 0.6 || o.t > 12) { o.st = 'scoop'; o.t = 0; if (d < 40) riddleScoop(S, this._v.set(o.x, o.y, o.z)); } break;
       case 'scoop': {   // the rim along the sand, its edge in it
         h = lerp(0.75, 0.2, smoothstep(0, 0.5, o.t)) + smoothstep(1.1, 1.7, o.t) * 0.9; sp = 1.1; o.tx = F.x + F.ux * 30 * (o.k & 1 ? 1 : -1); o.tz = F.z + F.uz * 30 * (o.k & 1 ? 1 : -1); ex = F.ux * (o.k & 1 ? 1 : -1) * 0.62; ez = F.uz * (o.k & 1 ? 1 : -1) * 0.62;
         if (o.t > 0.4 && o.t < 1.2 && d < 45 && Math.random() < dt * 22) w.puffs.spawn(o.x, gy + 0.08, o.z, 2, 0.6, -ex, -ez, 0.9);
-        o.load = Math.min(1, o.load + dt * 0.75); if (o.t > 1.7) { o.st = 'sift'; o.t = 0; o.h = 1.35 + r() * 1.1; const b = r() * TAU, q = 5 + r() * 9; o.tx = F.x + Math.cos(b) * q + WIND.x * 5; o.tz = F.z + Math.sin(b) * q; if (siteOut(o.tx, o.tz) < 4) { o.tx = F.x; o.tz = F.z; } } break;
+        o.load = Math.min(1, o.load + dt * 0.75); if (o.t > 1.7) { o.st = 'sift'; o.t = 0; o.h = 1.35 + r() * 1.1; const b = r() * TAU, q = 5 + r() * 9; o.tx = F.x + Math.cos(b) * q + WIND.x * 5; o.tz = F.z + Math.sin(b) * q; if (siteOut(o.tx, o.tz) < 4 || this.wild.rock(o.tx, o.tz) < 1.2) { o.tx = F.x; o.tz = F.z; } } break;
       }
       case 'sift': {   // along, slowly, rocking, the sand falling through it
         sp = 0.62; sift = 1; on = 1; o.load -= dt * 0.085;
@@ -85,7 +85,7 @@ export class Riddles {
         if (w.still > 3.4 && d < 13 && !w.drays.riding && w.sanded <= 0 && !F.list.some((q) => q !== o && q.over)) { o.over = true; } if (o.over) { if (w.still < 0.4) o.over = false; else { o.tx = p.x; o.tz = p.z; o.h = 2.75; sp = 1.1; o.load = Math.max(o.load, 0.2); if (d < 0.7) { o.oT = (o.oT || 0) + dt; if (Math.random() < dt * 16) w.puffs.spawn(p.x, p.y + 1.7, p.z, 2, 0.35, 0, 0, 1); if (o.oT > 3) { w.sanded = 40; w.note('riddle-him', o.x, o.z, 4); o.over = false; o.oT = 0; o.load = 0; } } } }
         if (d < 9 && w.growth.near > 0.35) w.note('riddle-seed', o.x, o.z, 9);
         if ((o.shake -= dt) <= 0) { o.shake = 2.4 + r() * 1.5; if (d < 34) riddleShake(S, this._v.set(o.x, o.y, o.z)); }
-        if (o.load <= 0 || (o.t > 5 && Math.hypot(o.tx - o.x, o.tz - o.z) < 0.5)) { if (o.load <= 0) { o.st = 'pick'; o.over = false; } else { const b = r() * TAU, q = 4 + r() * 10; o.tx = F.x + Math.cos(b) * q; o.tz = F.z + Math.sin(b) * q; if (siteOut(o.tx, o.tz) < 4) { o.tx = F.x; o.tz = F.z; } o.t = 0; } } break;
+        if (o.load <= 0 || (o.t > 5 && Math.hypot(o.tx - o.x, o.tz - o.z) < 0.5)) { if (o.load <= 0) { o.st = 'pick'; o.over = false; } else { const b = r() * TAU, q = 4 + r() * 10; o.tx = F.x + Math.cos(b) * q; o.tz = F.z + Math.sin(b) * q; if (siteOut(o.tx, o.tz) < 4 || this.wild.rock(o.tx, o.tz) < 1.2) { o.tx = F.x; o.tz = F.z; } o.t = 0; } } break;
       }
       case 'edge': {   // the dust over them: up on their edges, in a row across it
         const a = (o.k - 1.5) * 1.25; o.tx = F.x - WIND.z * a; o.tz = F.z + WIND.x * a; h = 0.95; sp = 2.6; ex = -WIND.x * 1.32; ez = -WIND.z * 1.32; sift = w.dust * 0.8; if (o.t > 4 && d < 14) w.note('riddle-edge', o.x, o.z, 14); if (!dust) { o.st = 'sift'; o.t = 0; o.load = 1; } break;

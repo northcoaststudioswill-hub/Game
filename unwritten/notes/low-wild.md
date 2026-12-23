@@ -1,0 +1,79 @@
+# The Low Country: what grows, lives and blows over it
+
+`src/low/wild.js` and `src/low/wild/`. Check: `node tools/check.mjs low-wild`.
+
+## Canon
+
+Everything here that moves is a thing the Makers left, woken, doing what it was for. Nothing says who loaded the drays
+last, why nothing loads them now, or whether any Maker is left. What he sees is the work going on without the reason
+for it. The one strand that runs through all of it is the empty place: a ring of straw worn to the shape of a jar, a
+board made level for beds nobody is laying, a road swept for nobody.
+
+- **Drays.** A bed of planks between two standing loops of wood. No wheels: it goes on rollers, and each roller left
+  behind climbs over the loop and is let down again in front. The Makers walked them round by hand; it does that for
+  itself now. In the middle of the bed, a ring of packed straw with nothing in it.
+- **Whisks.** Dry grass bound in a clay cap. They keep the roads clear of sand.
+- **Riddles.** Round sieves. Clay cracks in the fire unless the sand in it is all of a size.
+- **Screeds.** The long board that made each bed level, drawn over the wet by one at each end. A screed keeps a round
+  of ground level. He stands up out of it. It is not angry with him.
+- **Cup-reeds.** The plant that grows only here: a bent stalk with one dry cup at the end, mouth to the wind.
+
+## How they are tied together
+
+| what happens | who answers |
+|---|---|
+| a gust | the grass goes over in waves; riddles are carried off down-wind; whisks lean; discs on the drays knock; the reeds sound; he braces |
+| he keeps still by a road | the nearest whisk sweeps his feet and stands by him |
+| he keeps still under riddles | one comes over him and shakes its sand down on him |
+| he has sand on him | whisks come from twice as far |
+| a dray goes by | whisks follow it, sweeping up behind |
+| a whisk wears short | it goes into the grass and comes back full |
+| he stands in front of a dray | it stops, and those behind it, and they wait |
+| the dust comes | drays sit down on their rollers; whisks get in behind them or lie flat; riddles stand on edge and strain it; screeds lie down; prints go |
+| the dust has gone | whisks work twice as fast; still air, and the far mesas clear |
+| night | drays slow, their glaze lit; whisks lean together at the road's edge; riddles lie in a stack; screeds lie flat and are slower to know him |
+
+## The dray's round
+
+Two herds of three, half a round apart, on one closed line past every place (`plan.js ROUTE`). They stand 24 s near each
+place. The bed is one step up, so he walks onto it; he is carried, and turned as it turns, for as long as he likes. They
+steer round anything solid that has been put on the line, up to 8 m either way.
+
+## The screed
+
+Four of them, on four levels away from the roads (`plan.js HAUNTS`), at least 20 m outside every place. Only the one he
+is on is ever up. Off its level it gives up, knocks once, goes back to its lines and mends.
+
+| attack | tell | answer | hurts |
+|---|---|---|---|
+| the run | turns its length to him, leans back, the ground hums and rises in pitch | jump it (rock stops it dead) | 14 |
+| the swing | one end bites into the ground, the other draws back | strike it as it comes, facing it; or go in to the planted end | 13 |
+| the fall | goes up on its end and turns to him, then stops turning | step to the side | 18 |
+
+After a run or a fall its edge is in the ground, and it is open; struck out of a swing it is open longest. Twenty-one in all
+to break it (a light blow is 1). Broken, it lies in two until he rests.
+
+## The dust
+
+A front comes out of the west every five and a half to nine and a half minutes (the first after about four). It starts
+some 340 m off and takes 40 s to reach him, 40 s to go over, and leaves a minute and a half of still, clear air. No harm.
+If something in one of the places is awake it blows itself out in 4 s.
+
+`low.wild.dust` and `low.wild.gust` (0..1) are there for anyone to read. `low.wild.weather.start(metres)` sends one.
+
+## How it is built
+
+- `mats.js` turns the sediment material twice: *moving* (beds stay with the thing, not the world) and *growing* (each
+  plant rises out of the ground at its own distance, gusts cross in waves). Both read any row of the atlas in one mesh,
+  so a dray is one draw of wood, clay and straw.
+- Growth is planted in 12 m cells from a seed, a cell a frame, and refilled when he crosses into another. A cell is
+  planted again if colliders have been added since, so nothing stands in a rock.
+- The dust thickens the scene's fog only while the scene is drawn (`scene.onBeforeRender`), and puts it back; the post
+  pass's haze is turned down for that frame.
+- Down here `way.gust` and `shared.uGust` are eased over to `wild.gust`, so his bracing and every plant follow one wind.
+  It blows toward +x. (The older parts' `GUST_DIR` in the Clay Pits and Ahn-Meru points the other way.)
+- His notes add themselves to the journal (`notes.js registerNotes`), as the Clay Pits' do.
+
+## Costs
+
+COSTS

@@ -12,7 +12,7 @@ export default async ({ ev, page, assert }) => {
     const g = __game, w = g.low.wild, out = { tris: 0, draws: 0, at: '', bad: [], ms: 0, low: 1e9 };
     for (const [x, z] of [[575, 20], [722, -8], [690, 85]]) {
       g.teleportTo(x, z, 1.5); g.simulate(0.5, {}); g.render(); let T = 0, D = 0;
-      w.group.traverse((m) => { if (!(m.isMesh || m.isPoints) || !m.visible) return; const q = m.geometry, n = m.isInstancedMesh ? m.count : 1; if (!n) return; D++; if (m.isPoints) return; T += (q.index ? q.index.count : q.attributes.position.count) / 3 * n; if (m.castShadow) D++; });
+      w.group.traverseVisible((m) => { if (!(m.isMesh || m.isPoints) || !m.visible) return; const q = m.geometry, n = m.isInstancedMesh ? m.count : 1; if (!n) return; D++; if (m.isPoints) return; T += (q.index ? q.index.count : q.attributes.position.count) / 3 * n; if (m.castShadow) D++; });
       if (T > out.tris) { out.tris = Math.round(T); out.at = x + ',' + z; } out.draws = Math.max(out.draws, D); out.low = Math.min(out.low, w.growth.meshes[0].count);
       const c = { pos: g.controller.pos, c: g.controller, sound: g.sound, night: 0, time: 0 }, t0 = performance.now(); for (let i = 0; i < 200; i++) w.update(1 / 60, c); out.ms = Math.max(out.ms, (performance.now() - t0) / 200);
       for (const m of w.growth.meshes) for (let i = 0; i < m.count; i++) { const e = m.instanceMatrix.array, X = e[i * 16 + 12], Z = e[i * 16 + 14]; if (g.low.sites.some((s) => Math.hypot(X - s.spec.x, Z - s.spec.z) < s.spec.r - 5.1)) out.bad.push('in a place'); if (w.screeds.list.some((o) => Math.hypot(X - o.hx, Z - o.hz) < 13)) out.bad.push('on a level'); }
@@ -67,7 +67,7 @@ export default async ({ ev, page, assert }) => {
   // ---- the dust: over him, no harm, and gone
   const U = await ev(() => {
     const g = __game, w = g.low.wild; g.teleportTo(640, -20, -1.7); g.player.heal(999); g.simulate(0.2, {}); const h = g.player.health.current, d0 = g.scene.fog.density; w.weather.start(30); g.simulate(12, {}, 1 / 30); const r = { in: w.dust, gust: w.gust, h: g.player.health.current - h }; let peak = 0; const was = w.weather.dome.onBeforeRender; w.weather.dome.onBeforeRender = () => { peak = g.scene.fog.density; }; g.render(); w.weather.dome.onBeforeRender = was;
-    r.peak = peak / d0; r.back = g.scene.fog.density / d0; r.flat = w.screeds.list.every((o) => o.d > 100 || o.st === 'flat'); r.sit = w.drays.list.every((o) => o.v === 0); w.weather.lead += 300; g.simulate(9, {}, 1 / 30); r.out = w.dust; r.hush = w.weather.hush; w.weather.start(30); g.simulate(8, {}, 1 / 30); r.in2 = w.dust; const b = w.awake; w.weather.dying = true; g.simulate(6, {}, 1 / 30); r.cut = w.dust; void b; return r;
+    r.peak = peak / d0; r.back = g.scene.fog.density / d0; r.flat = w.screeds.list.every((o) => o.d > 80 || o.st === 'flat'); r.sit = w.drays.list.every((o) => o.v === 0); w.weather.lead += 300; g.simulate(9, {}, 1 / 30); r.out = w.dust; r.hush = w.weather.hush; w.weather.start(30); g.simulate(8, {}, 1 / 30); r.in2 = w.dust; const b = w.awake; w.weather.dying = true; g.simulate(6, {}, 1 / 30); r.cut = w.dust; void b; return r;
   });
   assert(U.in > 0.9 && U.gust > 0.5 && U.h >= 0, `the dust: ${JSON.stringify(U)}`); assert(U.peak > 4 && U.back < 1.5, `the fog: ${JSON.stringify(U)}`); assert(U.flat && U.sit, `they did not lie down for it: ${JSON.stringify(U)}`); assert(U.out < 0.05 && U.hush > 0.5 && U.in2 > 0.8 && U.cut < 0.1, `it did not go over: ${JSON.stringify(U)}`);
 

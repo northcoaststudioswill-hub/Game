@@ -90,7 +90,7 @@ export class Screeds {
   struck(p, dx, dz, power, ray) {
     const o = this.cur; if (!this.alive || this.wild.dust > 0.5) return false; const q = this._on(o, p.x, p.z); if (q.d > (ray ? 0.6 : 0.62) || p.y < o.y - 0.4 || p.y > this.top + 0.5) return false;
     if (o.st === 'home') this._to(o, 'notice');
-    let k = o.st === 'open' ? o.openK : o.st === 'swing' || o.st === 'run' || o.st === 'drop' ? 0.6 : 1; if (ray) k *= 0.8;
+    let k = o.st === 'open' ? o.openK : o.st === 'swing' || o.st === 'run' || o.st === 'drop' ? 0.35 : 0.55; if (ray) k *= 0.8;
     o.hp -= power * k; o.flash = 1; o.sh = 1; const S = this.sound; if (o.st !== 'open') { o.x += dx * 0.06; o.z += dz * 0.06; }
     this._v.set(q.x, o.y + 0.4, q.z); this.wild.puffs.spawn(q.x, o.y + 0.4, q.z, 5, 0.9, dx * 0.6, dz * 0.6, 0.7); const f = 1 - o.hp / K.hp; if (S && Math.floor(f * 3) > (o.cr || 0)) { o.cr = Math.floor(f * 3); screedCrack(S, this._v); }
     if (o.hp <= 0) { this._break(o, S); this.link.felled(); } return true;
@@ -105,20 +105,20 @@ export class Screeds {
   _open(o, s, k) { this._to(o, 'open'); o.openS = s; o.openK = k; }
   awake() { const o = this.cur; return !!o && this.alive && o.st !== 'home'; }
   /** All of them whole again, and at their work. */
-  reset() { for (const o of this.list) { o.hp = K.hp; o.cr = 0; o.gap = 0; o.rear = o.tilt = o.sink = o.lift = 0; o.x = o.hx; o.z = o.hz; this._to(o, 'work'); } this.link.kb.set(0, 0, 0); this.cur = null; }
+  reset() { for (const o of this.list) { o.hp = K.hp; o.cr = 0; o.gap = o.step = 0; o.shift = undefined; o.over2 = o.flatOpen = false; o.rear = o.tilt = o.sink = o.lift = 0; o.x = o.hx; o.z = o.hz; this._to(o, 'work'); } this.link.kb.set(0, 0, 0); this.cur = null; }
   tell(id, t, s, n = 7) { if (this._say.has(id)) return; this._say.add(id); const g = this.low.game; if (g && g.hud) g.hud.toast(t, s, n); }
 
   update(dt, ctx, w) {
-    const p = ctx.pos, c = ctx.c; let near = null, bd = 90, n = 0;
+    const p = ctx.pos, c = ctx.c; let near = null, bd = 75, n = 0;
     for (const o of this.list) { o.d = Math.hypot(p.x - o.hx, p.z - o.hz); if (o.d < bd) { bd = o.d; near = o; } }
     if (!this.alive) this.cur = near; else if (this.cur !== near && this.cur.d > 60) { this._to(this.cur, 'work'); this.cur = near; }
     this.link.update(dt, near && near.d < 30 ? c : null); if (near && near.d < 30 && c && this.link.blowAt < 0) this.link.blowAt = -9;
     for (const o of this.list) {
-      if (o.d > 100) { if (o.st !== 'down' && o.st !== 'work') { this._to(o, 'work'); o.x = o.hx; o.z = o.hz; } continue; }
+      if (o.d > 80) { if (o.st !== 'down' && o.st !== 'work') { this._to(o, 'work'); o.x = o.hx; o.z = o.hz; } continue; }
       this._one(o, dt, p, c, w); this._draw(o, n); n += 2;
     }
     this.im.count = n; this.im.visible = n > 0; if (n) this.im.instanceMatrix.needsUpdate = true;
-    for (const o of this.list) { const on = o === near; if (on && !this.levels[o.i]) this.levels[o.i] = this._level(o); if (this.levels[o.i]) this.levels[o.i].visible = on; }
+    for (const o of this.list) { const on = o === near && o.d < 62; if (on && !this.levels[o.i]) this.levels[o.i] = this._level(o); if (this.levels[o.i]) this.levels[o.i].visible = on; }
     if (this.cur) { const q = this._on(this.cur, p.x, p.z); this._cx = q.x; this._cz = q.z; }
   }
   /** The board kept on its level. */
@@ -187,7 +187,7 @@ export class Screeds {
         const u = clamp01(o.t / (K.fall.rise * q)); if (!o.told) { o.told = true; o.end = o.pickEnd; const s = Math.sin(o.yaw), k = Math.cos(o.yaw); o.px = o.x + k * SCREED.half * o.end; o.pz = o.z - s * SCREED.half * o.end; if (S) screedRear(S, this._v.set(o.x, o.y + 1, o.z)); w.note('screed-rear', o.x, o.z, 14); }
         const e = easeInOutSine(u); o.rear = e; o.x = lerp(o.x, o.px, Math.min(1, e * 0.5)); o.z = lerp(o.z, o.pz, Math.min(1, e * 0.5)); if (u >= 1) { o.x = o.px; o.z = o.pz; this._to(o, 'stand'); } break;
       }
-      case 'stand': { const all = K.fall.stand * q, fix = o.t > all; if (!fix) this._turn(o, toHim - Math.PI / 2 * o.end, dt, 3.4); else if (!o.told) { o.told = true; o.flash = 1; if (S) screedCrack(S, this._v.set(o.x, o.y + 2, o.z)); } o.rear = 1 + (fix ? -0.05 * Math.sin((o.t - all) / K.fall.fix * Math.PI) : 0); if (!fix) o.sh = Math.max(o.sh, 0.25); if (o.t > all + K.fall.fix) this._to(o, 'drop'); break; }
+      case 'stand': { const all = K.fall.stand * q, fix = o.t > all; if (!fix) this._turn(o, toHim + Math.PI / 2 * o.end, dt, 3.4); else if (!o.told) { o.told = true; o.flash = 1; if (S) screedCrack(S, this._v.set(o.x, o.y + 2, o.z)); } o.rear = 1 + (fix ? -0.05 * Math.sin((o.t - all) / K.fall.fix * Math.PI) : 0); if (!fix) o.sh = Math.max(o.sh, 0.25); if (o.t > all + K.fall.fix) this._to(o, 'drop'); break; }
       case 'drop': {
         const u = clamp01(o.t / K.fall.drop); o.rear = 1 - u * u; if (u >= 1 && !o.landed) {
           o.landed = true; o.rear = 0; const s = Math.sin(o.yaw), k = Math.cos(o.yaw), ux = -k * o.end, uz = s * o.end, al = (p.x - o.x) * ux + (p.z - o.z) * uz, sd = Math.abs((p.x - o.x) * uz - (p.z - o.z) * ux); const g = this.low.game;
@@ -219,12 +219,13 @@ export class Screeds {
     const s = o.sh > 0.02 ? (Math.random() - 0.5) * 0.05 * o.sh : 0, T = this.low.land, sy = Math.sin(o.yaw), c = Math.cos(o.yaw), L = SCREED.half, e = o.end;
     // lying along the ground: from the ground under its two ends
     const ya = T.groundAt(o.x + c * L, o.z - sy * L), yb = T.groundAt(o.x - c * L, o.z + sy * L), mid = Math.max((ya + yb) / 2, T.groundAt(o.x, o.z)), roll = Math.atan2(ya - yb, 2 * L);
-    this._e.set(o.tilt, o.yaw, 0); this._q.setFromEuler(this._e); this._m.compose(this._v.set(o.x + s, mid - o.sink + (Math.abs(o.tilt) > 1 ? 0.06 : 0), o.z), this._q, this._s);
+    const lie = smoothstep(0.6, 1.3, Math.abs(o.tilt));                                  // (laid over, its bow or its grips are under it)
+    this._e.set(o.tilt, o.yaw, 0); this._q.setFromEuler(this._e); this._m.compose(this._v.set(o.x + s, mid - o.sink * (1 - lie) + lie * (o.tilt > 0 ? 0.24 : 0.17), o.z), this._q, this._s);
     // its own roll: an end lifted, or right up on the one that is planted
     const up = o.rear * Math.PI / 2 * (o.rear > 0.001 ? 1 : 0); this._e.set(0, 0, roll * (1 - o.rear) + o.lift + 0); this._m2.makeRotationFromEuler(this._e); this._m.multiply(this._m2);
     if (up) { const gone = o.st === 'stand' || o.st === 'drop' ? 0 : L * e; this._m2.makeTranslation(gone, 0, 0); this._m.multiply(this._m2); this._e.set(0, 0, -e * up); this._m2.makeRotationFromEuler(this._e); this._m.multiply(this._m2); this._m2.makeTranslation(-L * e, 0, 0); this._m.multiply(this._m2); }
     // its two halves, the joint between them opening as it is worn
-    for (let h = 0; h < 2; h++) { this._e.set(0, h ? Math.PI : 0, 0); this._m2.makeRotationFromEuler(this._e); if (h) { _f.makeScale(1, 1, -1); this._m2.multiply(_f); } const g = o.gap + 0.0; _g.makeRotationY((h ? -1 : 1) * (o.kink || 0) * 0.5); _t.makeTranslation((h ? -1 : 1) * g * 0.5, 0, 0); _r.multiplyMatrices(this._m, _t).multiply(_g).multiply(this._m2); this.im.setMatrixAt(i + h, _r); }
+    for (let h = 0; h < 2; h++) { this._e.set(0, h ? Math.PI : 0, 0); this._m2.makeRotationFromEuler(this._e); if (h) { _f.makeScale(1, 1, -1); this._m2.multiply(_f); } const g = o.gap + 0.0; _g.makeRotationZ((h ? -1 : 1) * (o.kink || 0) * 0.5); _t.makeTranslation((h ? -1 : 1) * g * 0.5, 0, 0); _r.multiplyMatrices(this._m, _t).multiply(_g).multiply(this._m2); this.im.setMatrixAt(i + h, _r); }
   }
   probe() { const o = this.cur; return o ? { st: o.st, t: o.t, x: o.x, z: o.z, y: o.y, yaw: o.yaw, hp: o.hp, d: o.d, hx: o.hx, hz: o.hz, end: o.end, px: o.px, pz: o.pz, miss: o.miss, i: o.i } : null; }
 }

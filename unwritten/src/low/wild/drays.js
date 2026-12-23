@@ -132,7 +132,7 @@ export class Drays {
       if (o.d < 30 && o.v > 0.3 && Math.random() < dt * 0.16) bedCreak(ctx.sound, this._v.set(o.x, o.y + 0.6, o.z));
       if (w.gust > 0.75 && o.d < 40 && Math.random() < dt * 2.2) discClack(ctx.sound, this._v.set(o.x, o.y + 2.5, o.z), 0.35);
       // round anything that stands in its way
-      if ((o.look -= dt) <= 0) { o.look = 0.35; if (o.d < 130) this._round(o); }
+      if ((o.look -= dt) <= 0) { o.look = 0.35; this._round(o); }
       const ov = clamp((o.want - o.off) * 0.6, -0.42, 0.42) * Math.min(1, o.v); o.offV += (ov - o.offV) * Math.min(1, dt * 1.2); o.off += o.offV * dt;
       if (o.v > 0 || o.first || o.d < 60) { this._place(o, o.first || o.d > 260 ? 1 : Math.min(1, dt * 5), dt); o.first = false; }
       // the bed's own small give: each roller that lands under the nose, each change of pace
@@ -147,7 +147,7 @@ export class Drays {
   }
   _dropping(f) { const u = (((f * DRAY.N) % 1) + 1) % 1; return u > 1 - (1 - CROSS) * 0.12 * DRAY.N; }
   _round(o) {
-    const C = this.low.world.collision, hit = (off) => { for (let a = 1; a <= 12; a += 2.2) { this.at(o.s + a, _a); this.at(o.s + a + 1, _b); const l = Math.hypot(_b.x - _a.x, _b.z - _a.z) || 1, x = _a.x - (_b.z - _a.z) / l * off, z = _a.z + (_b.x - _a.x) / l * off; if (stands(C, x, z, 1.75, 'low-dray')) return true; } return false; };
+    const C = this.low.world.collision, hit = (off) => { for (let a = 1; a <= 12; a += 2.2) { this.at(o.s + a, _a); this.at(o.s + a + 1, _b); const l = Math.hypot(_b.x - _a.x, _b.z - _a.z) || 1, x = _a.x - (_b.z - _a.z) / l * off, z = _a.z + (_b.x - _a.x) / l * off; if (this.wild.rock(x, z) < 1.75 || stands(C, x, z, 1.75, 'low-dray')) return true; } return false; };
     if (!hit(o.want)) { if (o.want !== 0) { const back = Math.abs(o.want) < 1 ? 0 : o.want - Math.sign(o.want); if (!hit(back)) o.want = back; } return; }
     const near = Math.sign(o.off) || 1; for (let d = 1; d <= 8; d++) for (const s of [near, -near]) if (!hit(s * d)) { o.want = s * d; if (o.d > 60) o.off = o.want; return; }
   }
