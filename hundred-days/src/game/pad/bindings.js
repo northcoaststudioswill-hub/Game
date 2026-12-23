@@ -34,8 +34,9 @@ export class Bindings {
     return { ok: true, moved: { action: had, button: was }, text: `${ACTION[a].name} is on ${SHORT[b]} now. ${SHORT[b]} was ${low(ACTION[had].name)}, so that has gone to ${SHORT[was]}.` };
   }
   /** Is what they've made one of ours after all? */
-  _name() { const D = this.dev; D.layout = Object.keys(LAYOUTS).find((k) => LAYOUTS[k].swap === D.swap && LAYOUTS[k].binds.every((a, i) => D.binds[i] === a)) || 'own'; }
-  use(id) { const L = LAYOUTS[id]; if (!L) return; Object.assign(this.dev, { layout: id, binds: [...L.binds], swap: L.swap }); this._changed(); }
+  _name() { const D = this.dev; D.layout = Object.keys(LAYOUTS).find((k) => LAYOUTS[k].swap === D.swap && LAYOUTS[k].binds.every((a, i) => D.binds[i] === a)) || 'own'; if (D.layout === 'own') D.own = { binds: [...D.binds], swap: D.swap }; }
+  /** 'own': what they made themselves, last time they did. */
+  use(id) { const L = id === 'own' ? this.dev.own : LAYOUTS[id]; if (!L) return; Object.assign(this.dev, { layout: id, binds: [...L.binds], swap: L.swap }); this._changed(); }
   setSwap(on) { this.dev.swap = !!on; this._name(); this._changed(); }
   reset() { this.use('standard'); }
 

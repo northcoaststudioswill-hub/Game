@@ -12,7 +12,7 @@ export class FightCam {
   end() { const C = this.F.G.cam; if (this.was) { C.dist = this.was.dist; C.pitch = clamp(this.was.pitch, 0.1, 0.4); this.was = null; } }
   view(dt, focus, I) {
     const F = this.F, C = F.G.cam, T = F.target, me = F.ilse.pos, hold = F.hands.guard, look = Math.abs(I.look.x) + Math.abs(I.look.y) > 1e-4; if (hold && look && Math.abs(I.look.x) > 0) I.look.x *= 0.25; this.idle = look && !hold ? 0 : this.idle + dt;
-    const f = T && (T.live || F.asking) ? T : null, auto = f && (hold || (this.idle > 0.8 && !(f.kind === 'patient' && !f.opened))), big = f?.kind === 'lamplighter';
+    const f = T && (T.live || F.asking) ? T : null, auto = f && (hold || (F.G.input.settings.lock !== 'off' && this.idle > (F.G.input.settings.lock === 'lots' ? 0.3 : 0.8) && !(f.kind === 'patient' && !f.opened))), big = f?.kind === 'lamplighter';
     this.w += ((f ? 1 : 0) - this.w) * ease(4, dt);
     if (f) {
       const dx = f.pos.x - me.x, dz = f.pos.z - me.z, d = Math.hypot(dx, dz), k = big ? 0.3 : clamp(0.42 - Math.max(0, d - 4) * 0.02, 0.25, 0.42) * (f.kind === 'patient' && !auto ? 0 : 1); this.k = (this.k ?? 0) + (k - (this.k ?? 0)) * ease(5, dt); focus.x += dx * this.k * this.w; focus.z += dz * this.k * this.w; focus.y += (big ? 0.75 : 0.05) * this.w;

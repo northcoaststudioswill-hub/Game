@@ -47,7 +47,7 @@ export class Input {
     this.bindings.keyName = (c) => this.glyphs.keyName(c);
     this.bindings.on(() => this.glyphs.refresh());
     this.where = () => 'city';
-    this.catch = null; // (kind: 'pad' | 'key', what) => true to keep it: a page that is listening for a button
+    this.catch = null; // (kind: 'pad' | 'key', what) => true to keep it: whoever is listening for a button. .sticks, .nav: those still work meanwhile
     this.away = false; this.reset = 0;
     this.state = null; // the controller in use, read this frame (pad/device.js)
     this.onPad = null; // (event: 'connected' | 'disconnected' | 'reset', name, used, how) => void
@@ -55,7 +55,7 @@ export class Input {
     this._keyboard();
     this._mouse();
     this._touch(ui);
-    addEventListener('blur', () => { this.away = true; this.letGo(); }); addEventListener('focus', () => { this.away = false; });
+    addEventListener('blur', () => { this.away = true; this.letGo(); this.runToggle = false; }); addEventListener('focus', () => { this.away = false; });
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.letGo(); });
   }
 
@@ -170,18 +170,23 @@ export class Input {
   /** The controller in use, or the first there is. */
   pad() { return this.pads.pad; }
 
-  /** Rumble: strong (low motor) and weak (high motor) 0..1 for ms. */
-  rumble(strong, weak, ms, kind = 'city') {
+  /**
+   * Rumble: strong (low motor) and weak (high motor) 0..1 for ms. kind: 'steps' | 'fights' | 'city' | 'ui', each with its own
+   * strength in the settings. on: an action; if it sits on a trigger, that trigger shakes too, where the browser can.
+   * A small one never cuts a big one short.
+   */
+  rumble(strong, weak, ms, kind = 'city', on = null) {
     const S = this.settings, k = S.vib[kind] ?? 1; if (!S.rumble || !k || this.mode !== 'pad' || this.away) return;
-    const gp = this.pad();
-    try { gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong * k), weakMagnitude: Math.min(1, weak * k) })?.catch?.(() => {}); } catch (e) { /* */ }
+    const act = this.pad()?.vibrationActuator, now = performance.now(), p = Math.max(strong, weak) * k; if (!act?.playEffect || p < 0.02 || (now < (this._shook?.till || 0) && p < this._shook.p * 0.6)) return;
+    this._shook = { till: now + ms, p }; const o = { duration: ms, strongMagnitude: Math.min(1, strong * k), weakMagnitude: Math.min(1, weak * k) }, b = on ? this.bindings.button(on) : -1, can = (e) => act.effects?.includes(e) || act.canPlayEffectType?.(e);
+    try { (((b === 6 || b === 7) && can('trigger-rumble')) ? act.playEffect('trigger-rumble', { ...o, leftTrigger: b === 6 ? Math.min(1, p) : 0, rightTrigger: b === 7 ? Math.min(1, p) : 0 }) : act.playEffect('dual-rumble', o))?.catch?.(() => {}); } catch (e) { /* */ }
   }
 
   poll(dt = 1 / 60) {
     const w = this.where(), menu = w === 'menu', S = this.settings, B = this.bindings, key = (a) => B.keys(a).some((c) => this.keys.has(c)), k = this.keys;
     // keyboard
     let x = (key('right') || k.has('ArrowRight') ? 1 : 0) - (key('left') || k.has('ArrowLeft') ? 1 : 0);
-    let y = (key('fwd') || k.has('ArrowUp') ? 1 : 0) - (key('back') || k.has('ArrowDown') ? 1 : 0);
+    let y = (key('fwd') || k.has('ArrowUp') ? 1 : 0) - (key('bwd') || k.has('ArrowDown') ? 1 : 0);
     if (x && y) { x *= Math.SQRT1_2; y *= Math.SQRT1_2; }
     if (this.touchMove) { x = this.touchMove.x; y = this.touchMove.y; }
     // controller
@@ -192,7 +197,7 @@ export class Input {
       if (any || far) this._mode('pad');
       if (this.mode === 'pad') {
         const swap = D.swap && !menu, [lx, ly, rx, ry] = swap ? [bx, by, ax, ay] : [ax, ay, bx, by];
-        if (!this.catch) {
+        if (!this.catch || this.catch.sticks) {
           if (lx || ly) { x = lx; y = -ly; }
           if (menu) this.scroll += by * 900 * dt;
           else { this.look.x -= rx * 3.0 * S.lookX * dt * (S.invertX ? -1 : 1); this.look.y += ry * 2.0 * S.lookY * dt * (S.invertY ? -1 : 1); }
@@ -202,7 +207,7 @@ export class Input {
           if (menu) { if (MENU_WORDS[i]) this.pressed.add(MENU_WORDS[i]); else if ((i < 12) && (a === 'satchel' || a === 'map')) this._tap(a); } else this._tap(a);
         }
         // navigation: the d-pad, or the left stick pushed most of the way (the raw stick: no setting can take it away)
-        if (!this.catch) {
+        if (!this.catch || this.catch.nav) {
           navX += (s.down[15] ? 1 : 0) - (s.down[14] ? 1 : 0); navY += (s.down[12] ? 1 : 0) - (s.down[13] ? 1 : 0); const qx = s.axes[0], qy = s.axes[1];
           if (Math.abs(qx) > 0.6 && Math.abs(qx) > Math.abs(qy)) navX += Math.sign(qx); if (Math.abs(qy) > 0.6 && Math.abs(qy) >= Math.abs(qx)) navY -= Math.sign(qy);
         }

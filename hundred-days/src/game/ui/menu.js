@@ -60,7 +60,7 @@ export class Menu {
   _first(pg) { const els = controls(pg).filter((e) => !e.closest('.tabs')); setFocus(this.el, els[0] || $('#mBack')); }
   tab(pg, id, quiet) {
     pg._tab = id; pg.querySelectorAll('.tabs [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
-    pg.querySelectorAll('[data-of]').forEach((d) => (d.hidden = d.dataset.of !== id));
+    pg.querySelectorAll('[data-of]').forEach((d) => (d.hidden = d.dataset.of !== id)); pg.querySelector(`[data-of="${id}"]`)?._shown?.();
     $('#mPanel .mbody').scrollTop = 0; if (!quiet) { this.game.sound.ui?.('page'); if (this.game.input.mode !== 'touch') this._first(pg); }
   }
   close(quiet) {
@@ -73,6 +73,7 @@ export class Menu {
   /** Buttons while it is open. leave() resumes the game. */
   input(I, leave) {
     const S = (k) => this.game.sound.ui?.(k);
+    { const n = this.page === 'settings' && $('#mPanel [data-of="controller"]'); if (n && !n.hidden && n._input?.(I)) return; } // the Controller section's own pages (pad/section.js)
     if (I.scroll && this.page) $('#mPanel .mbody').scrollTop += I.scroll;
     if (this.page) {
       const pg = $(`#mPanel [data-pg="${this.page}"]`), tabs = [...pg.querySelectorAll('.tabs [data-tab]')], d = I.pressed.has('tabR') ? 1 : I.pressed.has('tabL') ? -1 : 0;
