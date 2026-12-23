@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Turns the recorded lines into what the game loads: each trimmed, levelled, made small, and laid end to end in the order of
-the story in packs of about a megabyte (voice/00.mp3 ...), with an index of where each one is (src/voice_index.js).
+the story in packs of under half a megabyte (small, so that each is there in time) (voice/00.mp3 ...), with an index of where each one is (src/voice_index.js).
 Usage: voice_pack.py RAW_DIR"""
 import sys, re, json, math, pathlib, subprocess, concurrent.futures as cf
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import voice_lines
@@ -19,7 +19,7 @@ L = voice_lines.lines()
 with cf.ThreadPoolExecutor(4) as ex: got = [g for g in ex.map(small, L) if g]
 out = HERE / 'voice'; out.mkdir(exist_ok=True); [f.unlink() for f in out.glob('*.mp3')]; idx, pack, no, starts = {}, bytearray(), 0, []
 for q, b, d in got:
-    if len(pack) + len(b) > 1_000_000: (out / f'{no:02d}.mp3').write_bytes(pack); pack = bytearray(); no += 1
+    if len(pack) + len(b) > 450_000: (out / f'{no:02d}.mp3').write_bytes(pack); pack = bytearray(); no += 1
     if q['file'] == 'story': starts.append((q['line'], no))
     idx[h53(q['who'] + '|' + q['text'])] = [no, len(pack), len(b), d]; pack += b
 (out / f'{no:02d}.mp3').write_bytes(pack)

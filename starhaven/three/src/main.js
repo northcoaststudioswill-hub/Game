@@ -37,6 +37,7 @@
   // on to the next part: where, kept in the session and in the save (and as where CONTINUE goes), then the page starts over
   S.go = function (target, reload) { try { sessionStorage.setItem('starhaven3d.autostart', target); } catch (e) {} S.save.put('auto', target); S.save.put('autoAt', Date.now()); if (target !== 'begin') S.save.put('last', target); if (reload) location.reload(); };
   async function startAt(jump) {
+    S.voice.ready(jump);
     if (started) return; started = true; S.playing = true; S.audio.unlock(); S.ui.title(false);
     document.getElementById('fade').classList.add('on'); await new Promise(r => setTimeout(r, 300));
     S.story.ready = true; S.voice.ready(jump);
@@ -58,6 +59,7 @@
   };
   function titleMenu() {
     const s = S.save.get(), cont = document.getElementById('continue'), list = document.getElementById('chapters');
+    setTimeout(() => S.voice.ready(s.last || 'begin'), 900);   // her first words are fetched while the title is up
     if (s.last && s.last !== 'begin') { cont.hidden = false; cont.onclick = () => startAt(s.last); }
     list.innerHTML = ''; for (const [id, name, sub] of CHAPTERS) { const b = document.createElement('button'); b.innerHTML = name + '<small>' + sub + '</small>'; if (s.reached && s.reached[id]) b.classList.add('reached'); b.onclick = () => (S.save.put('cp', null), id === 'begin') ? start() : startAt(id); list.appendChild(b); }
     document.getElementById('chapters-btn').onclick = () => { list.hidden = !list.hidden; };

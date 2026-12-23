@@ -75,3 +75,9 @@ the code, the repo or the game. Only finished audio files ship. The narrator is 
 A line whose words change needs recording again: it is found by its exact words. Lines of one or two words get hardly any
 direction, or the direction is read out. The mood given to a line in the story (`'sad'`, `'fierce'`) is its direction.
 Test: `tests/voice.js` (it serves the game over http: opened as a file, there are no voices).
+
+## How they are played
+
+- A line on the screen waits (up to 7 seconds) for a voice still being fetched; the words are written as they are said (text speed Slow and Normal), and the mouth begins with the voice.
+- What Wren answers, when it is picked, stays up as her own line until she has said it. A press still moves any line on.
+- One passing remark waits for another to end. Packs are under half a megabyte, and four are fetched ahead.

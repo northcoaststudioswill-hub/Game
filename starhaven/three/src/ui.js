@@ -135,7 +135,11 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
   // 'go on' on whatever she is played with: the A button, E or a click, or a tap
   U.contHTML = (what) => { const d = S.input.device; return d === 'pad' ? '<k class="pa">A</k> ' + (what || '') + ' &#9656;' : d === 'keys' && !S.input.touch ? '<k>E</k> / click ' + (what || '') + ' &#9656;' : 'TAP ' + (what || '') + ' &#9656;'; };
   U.contRefresh = () => { const n = $('d-next'); if (n) n.innerHTML = U.contHTML(); const pg = $('page') && $('page').querySelector('small'); if (pg) pg.innerHTML = U.contHTML('to turn the page'); };
+  // one passing remark waits for another to be said, rather than cutting it off; if a scene has begun by then, or it has waited too long, it is let go
+  let queue = Promise.resolve();
+  function after(who, text, expr) { const t0 = performance.now(); return queue = queue.then(() => new Promise(res => { const go = () => { if (S.paused) return setTimeout(go, 200); if (S.story.busy || performance.now() - t0 > 9000) return res(); if (U.blocking()) return setTimeout(go, 90); U.say(who, text, expr).then(res); }; go(); })); }
   U.say = function (who, text, expr) {
+    if (remark() && S.voice.on() && S.voice.left() > 0) return after(who, text, expr);
     U.contRefresh();
     const d = $('dialog'), narr = who === 'narr'; if (narr) return tell(text); const vo = S.voice.say(who, text), rate = vo ? text.length / vo.dur : 0; document.body.classList.add('talking');
     d.classList.toggle('narr', narr); d.classList.add('show'); $('choices').innerHTML = ''; $('d-next').style.display = '';
@@ -150,10 +154,13 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
       speaker.fig.anim.lookAt = speaker._to ? speaker._to.pos : speaker === S.actors.player ? (U.lastSpeaker && U.lastSpeaker !== speaker && !U.lastSpeaker.hidden ? U.lastSpeaker.pos : null) : speaker.saysTo || S.actors.player.pos; U.lastSpeaker = speaker; }
     return new Promise(res => {
       const per = { slow: 1, normal: 2, fast: 5, instant: 9999 }[S.settings.textSpeed] || 2;   // text speed
-      let i = 0; const step = () => { if (!typing) return; i += per; el.textContent = text.slice(0, i); if (!vo && i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) typing.done(); };
+      let i = 0, t0 = performance.now(); const pace = vo && per <= 2, step = () => { if (!typing) return;
+        if (vo) { const at = S.voice.at(), sy = speaker && speaker.fig.anim.say; if (at != null && at >= 0) { if (sy && sy.text === text && !sy.kept) { sy.t = at * rate; sy.kept = true; } }   /* the mouth begins when the voice does */
+          if (pace && at != null) { if (at < 0 && performance.now() - t0 < 900) return; i = at < 0 ? i + 0.6 : Math.max(i, Math.ceil(at * rate * 1.12) + 1); } else i += per; } else i += per;   /* the words come as they are said, never far ahead of her */
+        i = Math.max(1, i); el.textContent = text.slice(0, Math.floor(i)); if (!vo && i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) typing.done(); };
       const iv = setInterval(step, 22);
       typing = { done: () => { clearInterval(iv); el.textContent = text; typing = null; const hush = () => { if (speaker) { if (speaker === S.actors.player) speaker.speaking = false; else speaker.talking = false; } }; if (vo && S.voice.left() > 0) S.voice.whenDone(hush); else hush(); pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30);
-        else if (S.settings.autoAdvance || remark()) { const mine = res, go = () => { if (S.paused) return setTimeout(go, 300); if (pending === mine && S.voice.left() > 0) return setTimeout(go, S.voice.left() * 1000 + 350); if (pending === mine && (S.settings.autoAdvance || remark())) U.tap(); }; setTimeout(go, vo ? S.voice.left() * 1000 + 450 : 1400 + text.length * 38); } } };   // auto-advance, if chosen; and a passing remark always
+        else if (S.settings.autoAdvance || remark()) { const mine = res, go = () => { if (S.paused) return setTimeout(go, 300); if (pending === mine && S.voice.left() > 0) return setTimeout(go, S.voice.left() * 1000 + 350); if (pending === mine && (S.settings.autoAdvance || remark())) U.tap(); }; setTimeout(go, vo && S.voice.left() > 0 ? S.voice.left() * 1000 + 450 : 1400 + text.length * 38); } } };   // auto-advance, if chosen; and a passing remark always
       if (S.test && S.test.auto) setTimeout(() => typing && typing.done(), 40);
     });
   };
@@ -163,7 +170,9 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
     const d = $('dialog'); d.classList.remove('narr'); d.classList.add('show'); portrait('wren'); $('d-name').textContent = 'WREN'; $('d-text').textContent = ''; $('d-next').style.display = 'none';
     const box = $('choices'); box.innerHTML = '';
     return new Promise(res => {
-      const btns = opts.map((o, i) => { const b = document.createElement('button'); b.className = 'choice' + (i ? '' : ' sel'); b.textContent = o; b.onclick = e => { if (e) e.stopPropagation(); choosing = null; box.innerHTML = ''; d.classList.remove('show'); S.audio.sfx('ui'); { const q = /^["\u201c](.+)["\u201d]$/.exec(o); if (q) S.voice.say('wren', q[1], true); } res(i); };   /* what she says, in her own voice; whoever answers waits for her */ box.appendChild(b); return b; });
+      const btns = opts.map((o, i) => { const b = document.createElement('button'); b.className = 'choice' + (i ? '' : ' sel'); b.textContent = o; b.onclick = e => { if (e) e.stopPropagation(); choosing = null; box.innerHTML = ''; S.audio.sfx('ui'); const q = /^["\u201c](.+)["\u201d]$/.exec(o), over = () => { d.classList.remove('show'); res(i); };
+        if (!q || !S.voice.say('wren', q[1], true)) return over();   /* what she says, in her own voice: it stays up, hers alone, till it is said (or a press moves it on) */
+        const p = S.actors.player; $('d-text').textContent = q[1]; $('d-next').style.display = ''; p.speaking = true; p.fig.anim.say = { text: q[1], t: 0, rate: q[1].length / S.voice.left() }; S.voice.whenDone(() => { p.speaking = false; }); pending = over; const go = () => { if (pending !== over) return; if (S.paused || S.voice.left() > 0) return setTimeout(go, 120); setTimeout(() => { if (pending === over) U.tap(); }, 260); }; go(); }; box.appendChild(b); return b; });
       choosing = { btns, sel: 0, at: performance.now() };
       if (S.test && S.test.auto) setTimeout(() => btns[S.test.choice || 0].click(), 30);
     });
