@@ -161,7 +161,7 @@ MH.update = dt => {
       const holding = near && G.useHeld && G.input;
       if (holding !== !!S.sealCut) { S.sealCut = holding; G.cut = holding; } // close on her face while her hand is on it
       if (!holding && S.sealP > .08) { S.letGo = (S.letGo || 0) + dt; if (S.letGo > 1.8 && !S.beats.letGo) { S.beats.letGo = 1; say(L('IDRIS~', 'Tender. The air.'), L('IDRIS~', '...Bring it down.')); } } else S.letGo = 0;
-      if (holding && S.sealP > .55 && !S.beats.hala) { S.beats.hala = 1; say(L('SAMI~', 'Hala\'s here. From the tea stall. She says tell her cousin she\'s sorry about the shoes. I don\'t know what that means.'), ...(SAVE.cups ? ['I do.'] : [])); }
+      if (holding && S.sealP > .55 && !S.beats.hala) { S.beats.hala = 1; say(L('SAMI~', 'The oil seller\'s here. She says if anybody sees her cousin, she\'s sorry about the shoes. I don\'t know what that means.'), ...(SAVE.cups ? ['I do.'] : [])); }
       if (holding) {
         S.sealP = Math.min(1, S.sealP + dt / 9); p.state = 'use'; p.st = 0; p.dur = .3; hint(`Sealing Bulkhead Eight… ${Math.round(S.sealP * 100)}%`, .4);
         if (S.sealP > .05 && !S.beats.s1) { S.beats.s1 = 1; flushStale(0); say(L('SAMI~', 'Tender? We\'re at the plant door. There\'s a lot of us. The floor\'s gone between—', { keep: true })); }

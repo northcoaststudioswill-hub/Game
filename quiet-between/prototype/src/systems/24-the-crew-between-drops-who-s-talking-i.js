@@ -16,7 +16,7 @@ const SCENES = [
     join: [['"Gravity does the work. I just introduce people to it."', [['RUSLAN', 'Hm.'], ['SEALER', 'Write that down. No, don\'t, the Concession reads our logs.']], 'ruslan'], ['Say nothing.', [], null]] },
   { id: 'debt', who: ['SEALER', 'MIRIAM'], cond: () => (SAVE.remit || 0) > 0 || (SAVE.debtPaid || 0) > 0, lines: [['SEALER', 'She\'s paying into the book, Miriam. Remission. Years off.'], ['MIRIAM', 'Forty years is a long time to buy back by the hour.'], ['SEALER', 'Everything up here is bought by the hour. That\'s the point of the hours.']],
     join: [['"I\'ve got time."', [['MIRIAM', 'That\'s the one thing they made sure you have.']], 'miriam'], ['"It\'s not for me. It\'s for the tug."', [['SEALER', '...Captain Sealer has something in his eye. It\'s rust. Leave him.']], 'sealer']] },
-  { id: 'lowmarket', who: ['NOOR', 'MIRIAM'], cond: () => (SAVE.runs || 0) >= 3, lines: [['MIRIAM', 'Your cousin. What was her name?'], ['NOOR', 'Why? You\'ll put it on a list?'], ['MIRIAM', 'Somebody should. The Roll only takes the ones they choose.']],
+  { id: 'lowmarket', who: ['NOOR', 'MIRIAM'], cond: () => (SAVE.runs || 0) >= 3 && !SAVE.hala, lines: [['MIRIAM', 'Your cousin. What was her name?'], ['NOOR', 'Why? You\'ll put it on a list?'], ['MIRIAM', 'Somebody should. The Roll only takes the ones they choose.']],
     join: [['Ask Noor her cousin\'s name.', [['NOOR', '...Not to you.'], ['NOOR', 'Maybe one day.']], 'noor'], ['Leave them to it.', [], null]] },
 ];
 function sceneTick() {

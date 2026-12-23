@@ -5293,7 +5293,7 @@ function mwSealDone() {
     'Sixty-one on the far side. I make myself see every face I can remember. I can remember too many.',
     L('IDRIS~', '...'),
     'Idris doesn\'t say anything. He doesn\'t say anything for a long time.',
-    ...(SAVE.light ? [{ sami: 'There\'s a lantern on the far side. Somebody\'s holding it up, quite high, so it can be seen.', nadia: (MWS.saved || []).includes('Nadia') ? 'Nadia\'s standing in the square with a lantern in each hand. They\'re both lit. Nobody\'s told her she can put one down.' : 'There are two lanterns on the ground by the Eight, side by side. They\'re both still lit.', dad: 'I\'ve still got the taper in my hand. It\'s burned down to the brass and I haven\'t noticed.' }[SAVE.light]] : []), // the last of the flame (midwatch.js)
+    ...(SAVE.light ? [{ sami: 'There\'s a lantern, through the port. Somebody\'s holding it up, quite high, so it can be seen. I watch it until it goes out.', nadia: (MWS.saved || []).includes('Nadia') ? 'Nadia\'s sitting against the wall with a lantern in each hand. They\'ve both gone out. She won\'t let anybody take the second one.' : 'There\'s a lantern on its side by the Eight. It\'s out. I know whose it is, because there ought to be two.', dad: 'The taper\'s in my pocket. I don\'t remember putting it there. I don\'t remember it going out.' }[SAVE.light]] : []), // the last of the flame (midwatch.js)
     ...(SAVE.lantern ? ['The first lantern\'s still lit. It\'s got a ' + SAVE.lantern + ' on it.'] : []), // the one he let her choose (lowmarket.js)
     'Three hundred and forty, by morning.',
     'Through the port in the bulkhead I can see the edge of the hole. The plates are bent down. Out. Toward space.',
@@ -6396,7 +6396,7 @@ if (TG) {
       use: () => { flushStale(0); queue.length = 0; c.talking = G.t + 4; c.yaw = Math.atan2(player.x - c.x, player.z - c.z);
         if (c.injured) { say(L(name, { NOOR: 'I\'m resting. Under protest. Go away. ...Bring tea first.', RUSLAN: 'Next drop. I\'ll be up for the next one.', MIRIAM: 'My hip and I have agreed to read for a while.', SEALER: 'Captain Sealer is indisposed.' }[name])); return; }
         const d = SAVE.lastDrop; SAVE.heard = SAVE.heard || {}; if (d && SAVE.heard[name] !== d.id) { SAVE.heard[name] = d.id; saveGame(); say(L(name, afterDrop(name, d))); return; }
-        const l = c.lines[c.i % c.lines.length]; c.i++; say(L(l[0], l[1])); if (c.i === 1) hint(`${name[0] + name.slice(1).toLowerCase()} · level ${crewLvl(name)}: ${LVL_TXT[name][crewLvl(name) - 1]}`, 4); } });
+        let l = c.lines[c.i % c.lines.length]; if (SAVE.hala && /never knew her name/.test(l[1])) l = ['NOOR', 'Hala would have sold you oil you didn\'t need. You\'d have thanked her for it.']; c.i++; say(L(l[0], l[1])); if (c.i === 1) hint(`${name[0] + name.slice(1).toLowerCase()} · level ${crewLvl(name)}: ${LVL_TXT[name][crewLvl(name) - 1]}`, 4); } });
   }
 }
 // ================================================================ THE CREW BETWEEN DROPS: who's talking in the mess, how they grow, how the tug looks
@@ -6417,7 +6417,7 @@ const SCENES = [
     join: [['"Gravity does the work. I just introduce people to it."', [['RUSLAN', 'Hm.'], ['SEALER', 'Write that down. No, don\'t, the Concession reads our logs.']], 'ruslan'], ['Say nothing.', [], null]] },
   { id: 'debt', who: ['SEALER', 'MIRIAM'], cond: () => (SAVE.remit || 0) > 0 || (SAVE.debtPaid || 0) > 0, lines: [['SEALER', 'She\'s paying into the book, Miriam. Remission. Years off.'], ['MIRIAM', 'Forty years is a long time to buy back by the hour.'], ['SEALER', 'Everything up here is bought by the hour. That\'s the point of the hours.']],
     join: [['"I\'ve got time."', [['MIRIAM', 'That\'s the one thing they made sure you have.']], 'miriam'], ['"It\'s not for me. It\'s for the tug."', [['SEALER', '...Captain Sealer has something in his eye. It\'s rust. Leave him.']], 'sealer']] },
-  { id: 'lowmarket', who: ['NOOR', 'MIRIAM'], cond: () => (SAVE.runs || 0) >= 3, lines: [['MIRIAM', 'Your cousin. What was her name?'], ['NOOR', 'Why? You\'ll put it on a list?'], ['MIRIAM', 'Somebody should. The Roll only takes the ones they choose.']],
+  { id: 'lowmarket', who: ['NOOR', 'MIRIAM'], cond: () => (SAVE.runs || 0) >= 3 && !SAVE.hala, lines: [['MIRIAM', 'Your cousin. What was her name?'], ['NOOR', 'Why? You\'ll put it on a list?'], ['MIRIAM', 'Somebody should. The Roll only takes the ones they choose.']],
     join: [['Ask Noor her cousin\'s name.', [['NOOR', '...Not to you.'], ['NOOR', 'Maybe one day.']], 'noor'], ['Leave them to it.', [], null]] },
 ];
 function sceneTick() {
@@ -6667,8 +6667,8 @@ const LOYAL_Q = {
 function askLoyalty(name) {
   const L_ = LOYAL_Q[name]; if (!L_ || SAVE.asked[name]) return false;
   choose(L_.q, L_.opts.map(([text, d, who, reply]) => ({ text, fn: () => {
-    SAVE.asked[name] = 1; SAVE.loyal[L_.key] = (SAVE.loyal[L_.key] || 0) + d; saveGame();
-    say(L(who, reply), ...(name === 'NOOR' && d === 2 && SAVE.cups ? [L('TENDER', '...She had your good shoes on.'), L('NOOR', 'I knew it. I knew it. I looked for those for a month.'), 'She laughs, and then it stops being laughing. I stay where I am until it\'s finished.'] : [])); hint(`${name[0] + name.slice(1).toLowerCase()} · trust ${'●'.repeat(Math.max(0, loyal(L_.key)))}${'○'.repeat(Math.max(0, 2 - loyal(L_.key)))}`, 4);
+    SAVE.asked[name] = 1; if (name === 'NOOR' && d === 2) SAVE.hala = 1; /* now she knows the name */ SAVE.loyal[L_.key] = (SAVE.loyal[L_.key] || 0) + d; saveGame();
+    say(L(who, reply), ...(name === 'NOOR' && d === 2 ? [L('TENDER', SAVE.cups ? '...She had your good shoes on. She said to tell you she\'s sorry.' : '...She said to tell you she\'s sorry about the shoes.'), L('NOOR', 'I knew it. I knew it. I turned this whole tug over for those.'), 'She laughs, and then it stops being laughing. I stay where I am until it\'s finished.'] : [])); hint(`${name[0] + name.slice(1).toLowerCase()} · trust ${'●'.repeat(Math.max(0, loyal(L_.key)))}${'○'.repeat(Math.max(0, 2 - loyal(L_.key)))}`, 4);
   } })));
   return true;
 }

@@ -44,7 +44,7 @@ function mwSealDone() {
     'Sixty-one on the far side. I make myself see every face I can remember. I can remember too many.',
     L('IDRIS~', '...'),
     'Idris doesn\'t say anything. He doesn\'t say anything for a long time.',
-    ...(SAVE.light ? [{ sami: 'There\'s a lantern on the far side. Somebody\'s holding it up, quite high, so it can be seen.', nadia: (MWS.saved || []).includes('Nadia') ? 'Nadia\'s standing in the square with a lantern in each hand. They\'re both lit. Nobody\'s told her she can put one down.' : 'There are two lanterns on the ground by the Eight, side by side. They\'re both still lit.', dad: 'I\'ve still got the taper in my hand. It\'s burned down to the brass and I haven\'t noticed.' }[SAVE.light]] : []), // the last of the flame (midwatch.js)
+    ...(SAVE.light ? [{ sami: 'There\'s a lantern, through the port. Somebody\'s holding it up, quite high, so it can be seen. I watch it until it goes out.', nadia: (MWS.saved || []).includes('Nadia') ? 'Nadia\'s sitting against the wall with a lantern in each hand. They\'ve both gone out. She won\'t let anybody take the second one.' : 'There\'s a lantern on its side by the Eight. It\'s out. I know whose it is, because there ought to be two.', dad: 'The taper\'s in my pocket. I don\'t remember putting it there. I don\'t remember it going out.' }[SAVE.light]] : []), // the last of the flame (midwatch.js)
     ...(SAVE.lantern ? ['The first lantern\'s still lit. It\'s got a ' + SAVE.lantern + ' on it.'] : []), // the one he let her choose (lowmarket.js)
     'Three hundred and forty, by morning.',
     'Through the port in the bulkhead I can see the edge of the hole. The plates are bent down. Out. Toward space.',

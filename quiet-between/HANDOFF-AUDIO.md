@@ -36,7 +36,7 @@
 
 **And the chamber on her line, the last flight of Lander Nine, and the lamps at the Landing** (23 Dec, same voice): in groups `f63`, `harbor` and `landing`, with sounds `ff-`, `hl-` and `ld-`. Eleven older lines were recorded again after a check against the lore bible. In all: 1,083 lines, 233 sounds, 1,466 files, 71 MB. Not listened to yet. Worth an ear: "Good morning. Mind your head. You were no trouble.", "They got out and walked.", "Now it's two."
 
-**And the last letter on the Roll, seven cups at Lowmarket, and the first light on Midwatch** (23 Dec, same voice): in groups `cut`, `cups` and `flame`, with five sounds (`bh-graver`, `lm-hauler`, `lm-cup`, `lm-rattle`, `mw-puff`). In all: 1,142 lines, 238 sounds, 1,537 files, 74 MB. Not listened to yet. Worth an ear: "She laughs, and then it stops being laughing.", "It's only smoke.", "I do."
+**And the last letter on the Roll, seven cups at Lowmarket, and the first light on Midwatch** (23 Dec, same voice): in groups `cut`, `cups` and `flame`, with five sounds (`bh-graver`, `lm-hauler`, `lm-cup`, `lm-rattle`, `mw-puff`). In all: 1,147 lines, 238 sounds, 1,542 files, 74 MB. Not listened to yet. Worth an ear: "She laughs, and then it stops being laughing.", "It's only smoke.", "I do."
 
 ## Do this
 1. `node tools/audio/make.cjs voices Tender` to find her voice. If nothing obvious comes back, run it with no search and **ask the owner which one**. Don't guess, and don't use another voice in her place.

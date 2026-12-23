@@ -20,8 +20,8 @@ const LOYAL_Q = {
 function askLoyalty(name) {
   const L_ = LOYAL_Q[name]; if (!L_ || SAVE.asked[name]) return false;
   choose(L_.q, L_.opts.map(([text, d, who, reply]) => ({ text, fn: () => {
-    SAVE.asked[name] = 1; SAVE.loyal[L_.key] = (SAVE.loyal[L_.key] || 0) + d; saveGame();
-    say(L(who, reply), ...(name === 'NOOR' && d === 2 && SAVE.cups ? [L('TENDER', '...She had your good shoes on.'), L('NOOR', 'I knew it. I knew it. I looked for those for a month.'), 'She laughs, and then it stops being laughing. I stay where I am until it\'s finished.'] : [])); hint(`${name[0] + name.slice(1).toLowerCase()} · trust ${'●'.repeat(Math.max(0, loyal(L_.key)))}${'○'.repeat(Math.max(0, 2 - loyal(L_.key)))}`, 4);
+    SAVE.asked[name] = 1; if (name === 'NOOR' && d === 2) SAVE.hala = 1; /* now she knows the name */ SAVE.loyal[L_.key] = (SAVE.loyal[L_.key] || 0) + d; saveGame();
+    say(L(who, reply), ...(name === 'NOOR' && d === 2 ? [L('TENDER', SAVE.cups ? '...She had your good shoes on. She said to tell you she\'s sorry.' : '...She said to tell you she\'s sorry about the shoes.'), L('NOOR', 'I knew it. I knew it. I turned this whole tug over for those.'), 'She laughs, and then it stops being laughing. I stay where I am until it\'s finished.'] : [])); hint(`${name[0] + name.slice(1).toLowerCase()} · trust ${'●'.repeat(Math.max(0, loyal(L_.key)))}${'○'.repeat(Math.max(0, 2 - loyal(L_.key)))}`, 4);
   } })));
   return true;
 }

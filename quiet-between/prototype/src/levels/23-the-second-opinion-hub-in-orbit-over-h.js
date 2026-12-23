@@ -72,6 +72,6 @@ if (TG) {
       use: () => { flushStale(0); queue.length = 0; c.talking = G.t + 4; c.yaw = Math.atan2(player.x - c.x, player.z - c.z);
         if (c.injured) { say(L(name, { NOOR: 'I\'m resting. Under protest. Go away. ...Bring tea first.', RUSLAN: 'Next drop. I\'ll be up for the next one.', MIRIAM: 'My hip and I have agreed to read for a while.', SEALER: 'Captain Sealer is indisposed.' }[name])); return; }
         const d = SAVE.lastDrop; SAVE.heard = SAVE.heard || {}; if (d && SAVE.heard[name] !== d.id) { SAVE.heard[name] = d.id; saveGame(); say(L(name, afterDrop(name, d))); return; }
-        const l = c.lines[c.i % c.lines.length]; c.i++; say(L(l[0], l[1])); if (c.i === 1) hint(`${name[0] + name.slice(1).toLowerCase()} · level ${crewLvl(name)}: ${LVL_TXT[name][crewLvl(name) - 1]}`, 4); } });
+        let l = c.lines[c.i % c.lines.length]; if (SAVE.hala && /never knew her name/.test(l[1])) l = ['NOOR', 'Hala would have sold you oil you didn\'t need. You\'d have thanked her for it.']; c.i++; say(L(l[0], l[1])); if (c.i === 1) hint(`${name[0] + name.slice(1).toLowerCase()} · level ${crewLvl(name)}: ${LVL_TXT[name][crewLvl(name) - 1]}`, 4); } });
   }
 }
