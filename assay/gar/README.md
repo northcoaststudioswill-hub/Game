@@ -634,3 +634,31 @@ Measured at phone quality; nothing here is meant to be seen.
   clear of the trunk, and if that will not do it the hand comes up and away too.
 - **The river** is some 13 dB lower under a voice. `node sound/mix-check.mjs <url> air` measures the air with no music.
 - People added here are baked: after changing one, `node tools/bake.mjs`.
+
+## The fist fight, the talk in the battles, and what they wear (OURS unless quoted; no words changed)
+
+- **Everybody stands there alive.** The figures behind Kael, round the lamp and up in the gallery (`char/ranks.js`, `char/gallery.js`) each carry
+  three stances, not one: his own, a look along the line, and the weight over on the other leg. Everybody drifts between his three on his own
+  clock (`drift`), in the vertex shader, so seventy of them cost what they did. In the gallery the pen goes on writing, the whisperer whispers,
+  a man at the rail looks at his neighbour. The full bodies in front do the same with their own bones (`crowdTick`, ten times a second each).
+- **The fight on the wood** (`anim/fists.js`, `FistAI` in `game/ai.js`). No blades, so no blade moves: Kael has a jab, a cross, a hook, one to the
+  ribs, an uppercut and an overhand; Thorne has a fencer's straight right, his left, and at the end a wild swing he falls after. He goes through
+  three men: the pupil, the captain, the boy. It is fought on open ground by the river, seen from close and low, with the camp and the House
+  standing round it ("Forty of them have come out to watch"), and the ring of them is as far as either may back off. It lasts until the
+  eight lines in it have been said. A boulder that lay there is gone.
+- **The battles talk** (`game/fightlines.js`, `remark`, `call`, `warTick` in `game/main.js`). The patrols, the trained blade and the battles were
+  silent but for steel. Now he has something to say as one begins, for a man down, a blow turned, a guard broken, his own blood, a full reserve, one
+  of his own on the ground, a fresh file coming on, the last two; and where nothing happens to say it for him, something he sees. One at a time, a
+  breath between, none of it twice in a run, in a different order each run, never over a fight with a story of its own.
+  *The old game's words:* the lines for a man down, a parry, a guard broken, low health, a full reserve and the drop, and Thorne's "One expected
+  more." and "That is not form." *OURS, 24 lines:* the start of a battle (3), a patrol, the trained blade, the five in the middle, the one about
+  Violet and the fire, the fresh file, the last two (2), one of ours down, three calls out loud ("Violet! With me!", "Hold there! Hold!", "On your
+  feet!"), Kael's four in the fist fight, and Thorne's "You struck one. In the mouth." and "Again! One is not finished!" `voice/gen/fight_lines.json` marks
+  each. Recorded in the voices the game already had.
+- **The washer on its cord** lies on what he wears. It was hung straight from neck to breastbone, through whatever was between. It is now let
+  down step by step on to the outermost thing there, round the neck over the collar, and is skinned like the plate it lies on (`washerPieces`).
+- **Plate.** The rank and file are cut coarsely, and the small plates fell between the mesher's cells: elbow discs in shards, the gilt line of the
+  forearm torn to blots. Small plates now have a finest cell of their own (`HS`). A tasset hangs from the hips at its top and rides on the thigh
+  at its point, and the skirt behind goes exactly with it, so nothing stabs through at a raised knee. Trousers are two legs, not one with a seam,
+  with no body left under them. The figures in the back rows are the white of the plate in front, not tan. A full reserve lights the plate less.
+- **The ram went seventy degrees to his right.** The blow landed where it should; the arm did not point there. It does now.

@@ -316,6 +316,26 @@
    "t": "...Blades down. The Assayers mark a drawn blade inside one's own camp. I shall do this the other way.",
    "src": "main.js:1460",
    "shout": false
+  },
+  {
+   "t": "One expected more.",
+   "src": "fists",
+   "shout": false
+  },
+  {
+   "t": "That is not form.",
+   "src": "fists",
+   "shout": false
+  },
+  {
+   "t": "You struck one. In the mouth.",
+   "src": "fists",
+   "shout": false
+  },
+  {
+   "t": "Again! One is not finished!",
+   "src": "fists",
+   "shout": true
   }
  ],
  "Captain Vant": [

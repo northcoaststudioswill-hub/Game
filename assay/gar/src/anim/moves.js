@@ -14,6 +14,7 @@
 // frames, the next cut available a fifth of a second after the last. Each character's movement
 // profile (def.move) scales anticipation and recovery.
 import { Clip, REST, lerpPose, addPose } from './rig.js';
+import { bareGuard, fistMoves, ahead } from './fists.js';
 
 export const styleOf = (def) => ((def.move?.formal ?? 0) > 0.6 ? 'measure' : 'turn');
 
@@ -57,7 +58,8 @@ function cut(tw, tc, tf, o) {
 }
 
 // ---------------------------------------------------------------------------------------- stances
-export function guardPose(def) {
+export function guardPose(def, bare = false) {
+  if (bare) return bareGuard(styleOf(def) === 'measure');
   const m = def.move || {}, st = m.stance ?? 1, low = (st - 1) * 0.12;
   if (styleOf(def) === 'measure') {
     // the school's guard: upright, side-on, point in line, off hand at the small of the back
@@ -136,8 +138,8 @@ export function runPose(def, phase, speed, guard) {
 // Each clip: keys [time, pose, ease], plus what the combat system reads:
 //   hit [t0, t1] active window · cancel: earliest follow-up · lunge: metres travelled, over lungeAt [t0, t1]
 //   dmg, poise, push (m/s of knockback), reach (m) and arc (half-angle) · guardBreak · launch (off his feet)
-export function moveList(def, J) {
-  const G = guardPose(def), m = def.move || {};
+export function moveList(def, J, bare = false) {
+  const G = guardPose(def, bare), m = def.move || {};
   const ant = m.anticipation ?? 1, rec = m.recovery ?? 1;
   const T = (t) => t * ant, U = (t) => t * rec;
   const L = {}, stances = {};
@@ -247,8 +249,7 @@ export function moveList(def, J) {
       L.ram = new Clip([
         [0, REST],
         [tw, { hips: g('hips', [0, 0, -0.03]), hipRot: [0, -4, 0], spine: [8, 26, 0], L: hand([0.24, -0.14, 0.06], [0, 0.15, 1], [-0.95, 0, 0.1], [0.8, -0.3, -0.5]) }, 'out'],
-        [tc, { hips: g('hips', [0, -0.06, 0.18]), hipRot: [0, -44, 0], spine: [14, -26, 0],
-          L: hand([0.04, -0.03, 0.66], [-0.1, 0.03, 1], [-0.95, 0, 0], [0.7, -0.7, 0]),
+        [tc, { ...ahead({ hips: g('hips', [0, -0.06, 0.18]), hipRot: [0, -44, 0], spine: [14, -26, 0], l: [[0.03, 0.06, 0.74], [0, 0.03, 1], [-0.95, 0, 0], [0.75, -0.65, 0]] }),   /* straight ahead of him: it used to go out to his right */
           R: blade([-0.3, -0.3, -0.02], [0.3, 0.2, 0.9], [0, -0.95, 0.2], [-0.6, -0.1, -0.8]),
           fL: { p: [0.12, 0.086, 0.44], yaw: 4 }, fR: { p: [-0.17, 0.086, -0.24], yaw: -44, pitch: 10 } }, 'snap'],
         [tc + 0.1, { hips: g('hips', [0, -0.06, 0.16]) }, 'lin'],
@@ -791,6 +792,7 @@ export function moveList(def, J) {
   ], { name: 'Rise', pin: false, look: 0.5, fade: 0.01 });
   // the old names, for anything that still asks for them
   L.down = L.fallB; L.getup = L.getupB;
+  if (bare) fistMoves(L, stances, G, style === 'measure', T, U);
   // Stances for the moments between fights, the same for every body (OURS): arms folded across the chest; one hand
   // open and out while the other talks; the weight gone out of the shoulders; and the blade held low, not raised.
   if (!stances.fold) {

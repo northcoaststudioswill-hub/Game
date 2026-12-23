@@ -341,7 +341,7 @@ export function buildForest(opts = {}) {
       const s = inPlay ? 0.2 + rnd() * 0.3 : 0.35 + rnd() * rnd() * 1.6;
       if (inPlay && rnd() < 0.6) continue;
       ps.set(x, height(x, z) - s * 0.15, z); qu.setFromEuler(new THREE.Euler(rnd() * 0.4, rnd() * 6.28, rnd() * 0.4)); sc.set(s * (0.8 + rnd() * 0.5), s, s * (0.8 + rnd() * 0.5));
-      im.setMatrixAt(made++, m.compose(ps, qu, sc)); if (isleAt(x, z) < 5.3 || (Math.abs(x + 26) < 19 && z < RIVER.center(x) + RIVER.half(x) - 5 && z > RIVER.center(x) - RIVER.half(x) + 1)) im.drop(made - 1);   /* no boulder in a tent */
+      im.setMatrixAt(made++, m.compose(ps, qu, sc)); if (isleAt(x, z) < 5.3 || Math.hypot(x - 3.3, z - 5) < 2.9 || (Math.abs(x + 26) < 19 && z < RIVER.center(x) + RIVER.half(x) - 5 && z > RIVER.center(x) - RIVER.half(x) + 1)) im.drop(made - 1);   /* no boulder in a tent, nor on the ground where the two of them fight on day three */
     }
     im.count = made; im.into(group);
   }

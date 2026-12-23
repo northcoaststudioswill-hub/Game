@@ -32,7 +32,7 @@ export function resolve(A, D, env = {}) {
   if (D.lift > 0.4 && !clip.high && !A.air) return { ...out, res: 'evade' };
   const frontal = to.dot(D.forward()) < -0.2;
   // the parry: only steel can be parried, and only from the front
-  if (D.inParry() && s.kind === 'blade' && frontal) {
+  if (D.inParry() && (s.kind === 'blade' || s.kind === 'fist') && frontal) {
     D.stats.parries++;
     if (D.style === 'turn') {
       // he does not stop the pressure; he turns it, and is behind the man before the blow has finished
@@ -55,7 +55,7 @@ export function resolve(A, D, env = {}) {
   const behind = to.dot(D.forward()) > 0.4;
   if (behind) dmg *= 1.25;
   A.riposte = 0;
-  const hit = { from: A, dmg, poise: clip.poise ?? 10, push: clip.push, kind: s.kind, point, big: clip.big, launch: clip.launch || !!env.launch?.(A), dir, high: clip.high, level: clip.level, rising: clip.rising };
+  const hit = { from: A, dmg, poise: clip.poise ?? 10, push: clip.push, kind: s.kind, point, big: clip.big, launch: clip.launch || !!env.launch?.(A), dir, high: clip.high, level: clip.level, rising: clip.rising, react: clip.react };
   // the guard: the Measure turns a light cut on the forte
   // (Kael's guard takes an ordinary blow; a heavy one goes through it)
   if (D.guarding && frontal && !clip.guardBreak && !(D.gdMax && clip.big) && D.composed()) {
@@ -78,18 +78,20 @@ export function feedback(r, env) {
   const { fx, world, cam, time } = env, { point, dir, res, kind, clip, dmg, D } = r;
   const d = dir.toArray(), big = !!clip.big;
   if (res === 'evade') return;
+  const bare = kind === 'fist';
   if (res === 'parry') {
-    fx.sparks(point, [0, 1, 0], 36); cam?.shake(0.4); time.hitstop = 0.13; time.slow = 0.4;
+    if (bare) fx.dust(point, 5, [0.85, 0.8, 0.72]); else fx.sparks(point, [0, 1, 0], 36); cam?.shake(0.4); time.hitstop = 0.13; time.slow = 0.4;
     env.pop?.(D.style === 'turn' ? 'TURN' : 'PARRIED', point, 'gold');
     return;
   }
   if (res === 'block' || res === 'break') {
-    fx.sparks(point, d, res === 'break' ? 30 : 16); time.hitstop = Math.max(time.hitstop, res === 'break' ? 0.11 : 0.045); cam?.shake(res === 'break' ? 0.4 : 0.14);
-    env.pop?.(res === 'break' ? 'GUARD BROKEN' : 'TURNED', point, res === 'break' ? 'gold' : 'dim');
+    if (bare) fx.dust(point, res === 'break' ? 10 : 5, [0.85, 0.8, 0.72]); else fx.sparks(point, d, res === 'break' ? 30 : 16); time.hitstop = Math.max(time.hitstop, res === 'break' ? 0.11 : 0.045); cam?.shake(res === 'break' ? 0.4 : 0.14);
+    env.pop?.(res === 'break' ? 'GUARD BROKEN' : bare ? 'BLOCKED' : 'TURNED', point, res === 'break' ? 'gold' : 'dim');
     return;
   }
   if (kind === 'blade') { fx.sparks(point, d, big ? 22 : 12); fx.blood(point, d, big ? 14 : 8); }
-  else { fx.dust(point, 6, [0.8, 0.78, 0.72]); fx.sparks(point, d, 8); if (kind === 'ram') fx.steam(point, d, 16); }
+  else if (bare) { fx.dust(point, big ? 9 : 5, [0.86, 0.82, 0.76]); fx.sweat?.(point, d, big ? 12 : 5); if (big && !clip.body) fx.blood(point, d, 3); }
+  else { fx.dust(point, 6, [0.8, 0.78, 0.72]); fx.sparks(point, d, 8); if (kind === 'ram') fx.steam(point, d, D.fisted ? 4 : 16); }
   const depth = world.waterDepth(D.pos.x, D.pos.z), fell = res === 'down' || res === 'thrown';
   if (depth > 0.02) { fx.splash(D.pos.clone().setY(world.height(D.pos.x, D.pos.z) + depth), fell ? 60 : 22, fell ? 1.4 : 1); world.water?.splash(D.pos.x, D.pos.z, 1); }
   else if (fell) fx.dust(D.pos.clone().setY(world.height(D.pos.x, D.pos.z) + 0.1), 14);

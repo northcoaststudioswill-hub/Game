@@ -260,3 +260,45 @@ export class CadetAI {
     }
   }
 }
+
+// Thorne with his hands up (day three, bare hands: see anim/fists.js). Three men, one after another, by how much he has left:
+//   the pupil:  at arm's length, circling, one straight right at a time and out again. He covers up, so go under it or round it.
+//   the captain: he has been hit. The right and then the left behind it, his guard slower to come up.
+//   the boy:    he has been knocked about in front of forty people. He walks in swinging; each one can be seen coming, and when it
+//               misses it carries him past, and he stands there with his hands down getting his breath.
+export class FistAI {
+  constructor(me, foe, o = {}) { this.me = me; this.foe = foe; this.o = o; this.cool = 1.4; this.circle = 1; this.think = 1; this.n = 0; this.next = null; this.tele = 0; this.held = null; this.taunted = 0; this.age = 0; }
+  drop() {}
+  get stage() { const h = this.me.hp / this.me.maxHp; return h > 0.68 ? 0 : h > 0.36 ? 1 : 2; }
+  update(dt) {
+    const me = this.me, foe = this.foe, s = this.stage, a = me.action, h = a?.clip.hit;
+    this.cool -= dt; this.think -= dt; this.age += dt;
+    this.tele += ((a && h && me.state === 'action' && a.t < h[0] ? 1 : 0) - this.tele) * Math.min(1, dt * 18); me.c.wear.uTele.value = this.tele * 0.55;
+    me.guarding = false; if (!me.alive()) { me.move.set(0, 0); return; }
+    me.lockFace = foe.pos;
+    const d = me.pos.distanceTo(foe.pos), to = foe.pos.clone().sub(me.pos).setY(0).normalize(), side = new THREE.Vector3(to.z, 0, -to.x);
+    if (me.busy()) {
+      me.move.set(0, 0); if (me.state === 'hit' || me.state === 'stagger') this.hurt = me.struck;
+      if (me.state === 'hit' && me.struck >= 3 && me.t > 0.12) { me.state = 'idle'; return; }   /* nobody is held for a fifth */
+      if (this.next && me.canCancel()) { const n = this.next; this.next = null; if (foe.state !== 'down' && d < 2.2) me.act(n, { target: foe, speed: this.o.atk }); return; }
+      // the wild one missed: he goes on past, and it is a moment before his hands come up
+      if (h && a && a.name === 'over' && a.t > h[1] + 0.18 && !me.hitDone.has(foe) && !a.spent) { a.spent = true; this.blown = true; }
+      return;
+    }
+    if (this.blown) { this.blown = false; this.cool = 1.1; if (me.anim.moves.winded) me.act('winded', { force: true }); return; }
+    this.next = null;
+    // three of them taken and he remembers he has feet: back out of it, or an answer thrown from where he stands
+    if (this.hurt) { const n = this.hurt; this.hurt = 0; if (n >= (s === 2 ? 3 : 2) && d < 2) { if (s < 2 && Math.random() < 0.4) { me.act('dodge', { dir: to.clone().negate().addScaledVector(side, this.circle * 0.6).normalize() }); this.cool = Math.max(this.cool, 0.4); } else { me.act(s === 2 ? 'over' : 'answer', { target: foe, speed: this.o.atk }); me.steadyT = s === 2 ? 0.8 : 0.6; this.cool = 1.2; }   /* thrown through whatever is coming at him */ return; } }
+    // his hands: up in front of him while he remembers them
+    me.guarding = s < 2 && d < 1.9 && me.struck < (s ? 1 : 2) && this.cool > 0.15;
+    const mv = new THREE.Vector3(), want = s === 0 ? 1.65 : s === 1 ? 1.45 : 1.15;
+    if (d > want + 0.2) mv.add(to); else if (d < want - 0.3) mv.addScaledVector(to, -0.9);
+    mv.addScaledVector(side, this.circle * (s === 2 ? 0.2 : 0.55)); if (this.think < 0) { this.think = 1 + Math.random() * 1.4; if (Math.random() < 0.45) this.circle *= -1; }
+    const l = mv.length(); if (l > 1) mv.multiplyScalar(1 / l); me.move.set(mv.x, mv.z).multiplyScalar(d > 3 ? 0.9 : s === 2 ? 0.7 : 0.5);
+    if (this.cool > 0 || d > 2.1 || foe.state === 'down' || !foe.alive()) return;
+    this.n++; const r = Math.random();
+    if (s === 0) { me.act('lunge', { target: foe, speed: this.o.atk }); this.cool = 1.5 + Math.random() * 0.8; }
+    else if (s === 1) { me.act('lunge', { target: foe, speed: this.o.atk }); if (r < 0.75) this.next = 'cut'; this.cool = 1.5 + Math.random() * 0.7; }
+    else { me.act('over', { target: foe, speed: this.o.atk * 1.05 }); me.steadyT = 0.7; this.cool = 1.1 + Math.random() * 0.5; }
+  }
+}

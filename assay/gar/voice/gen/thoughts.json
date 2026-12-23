@@ -3247,5 +3247,330 @@
 "part": 13
 }
 ]
+},
+{
+"scene": "In the thick of a fight",
+"lines": [
+{
+"id": "T399",
+"src": "fightsay.js kill (canon)",
+"t": "Down. Stay down, aye?",
+"orig": "DOWN. STAY DOWN, AYE?",
+"tag": "flat, short of breath",
+"part": 14
+},
+{
+"id": "T400",
+"src": "fightsay.js kill (canon)",
+"t": "That's one. I'm not counting. I'm counting.",
+"orig": "THAT'S ONE. I'M NOT COUNTING. I'M COUNTING.",
+"tag": "dry",
+"part": 14
+},
+{
+"id": "T401",
+"src": "fightsay.js kill (canon)",
+"t": "He'll wake. That's more than she got.",
+"orig": "HE'LL WAKE. THAT'S MORE THAN SHE GOT.",
+"tag": "quiet, hard",
+"part": 14
+},
+{
+"id": "T402",
+"src": "fightsay.js kill (canon)",
+"t": "One does not gloat. One moves to the next.",
+"orig": "ONE DOES NOT GLOAT. ONE MOVES TO THE NEXT.",
+"tag": "cold, wry",
+"part": 14
+},
+{
+"id": "T403",
+"src": "fightsay.js kill (canon)",
+"t": "Ilse says a fight is a valve. I just closed one.",
+"orig": "ILSE SAYS A FIGHT IS A VALVE. I JUST CLOSED ONE.",
+"tag": "steady",
+"part": 14
+},
+{
+"id": "T404",
+"src": "fightsay.js kill (canon)",
+"t": "He was born with a blade in his hand. I was born with a wrench. The wrench is heavier.",
+"orig": "HE WAS BORN WITH A BLADE IN HIS HAND. I WAS BORN WITH A WRENCH. THE WRENCH IS HEAVIER.",
+"tag": "hard",
+"part": 14
+},
+{
+"id": "T405",
+"src": "fightsay.js parry (canon)",
+"t": "Saw that coming since Bay Three.",
+"orig": "SAW THAT COMING SINCE BAY THREE.",
+"tag": "wry",
+"part": 14
+},
+{
+"id": "T406",
+"src": "fightsay.js parry (canon)",
+"t": "Pipes kick harder than you.",
+"orig": "PIPES KICK HARDER THAN YOU.",
+"tag": "gritted",
+"part": 14
+},
+{
+"id": "T407",
+"src": "fightsay.js parry (canon)",
+"t": "Do not stop the pressure. Turn it.",
+"orig": "DO NOT STOP THE PRESSURE. TURN IT.",
+"tag": "level, reciting",
+"part": 14
+},
+{
+"id": "T408",
+"src": "fightsay.js parry (canon)",
+"t": "Never give ground. Ground is all we ever had.",
+"orig": "NEVER GIVE GROUND. GROUND IS ALL WE EVER HAD.",
+"tag": "fierce",
+"part": 14
+},
+{
+"id": "T409",
+"src": "fightsay.js break (canon)",
+"t": "There. Now you know what a double shift feels like.",
+"orig": "THERE. NOW YOU KNOW WHAT A DOUBLE SHIFT FEELS LIKE.",
+"tag": "gritted, satisfied",
+"part": 14
+},
+{
+"id": "T410",
+"src": "fightsay.js break (canon)",
+"t": "Legs gone? Aye. Welcome below.",
+"orig": "LEGS GONE? AYE. WELCOME BELOW.",
+"tag": "dry",
+"part": 14
+},
+{
+"id": "T411",
+"src": "fightsay.js break (canon)",
+"t": "A seized valve gives all at once. So do they.",
+"orig": "A SEIZED VALVE GIVES ALL AT ONCE. SO DO THEY.",
+"tag": "measured",
+"part": 14
+},
+{
+"id": "T412",
+"src": "fightsay.js break (canon)",
+"t": "There is the crack. Widen it.",
+"orig": "THERE IS THE CRACK. WIDEN IT.",
+"tag": "intent",
+"part": 14
+},
+{
+"id": "T413",
+"src": "fightsay.js low (canon)",
+"t": "Get up. She walked. You can stand.",
+"orig": "GET UP. SHE WALKED. YOU CAN STAND.",
+"tag": "breathing hard, to himself",
+"part": 14
+},
+{
+"id": "T414",
+"src": "fightsay.js low (canon)",
+"t": "I've breathed worse air than this.",
+"orig": "I'VE BREATHED WORSE AIR THAN THIS.",
+"tag": "hoarse",
+"part": 14
+},
+{
+"id": "T415",
+"src": "fightsay.js low (canon)",
+"t": "Pain is only pressure. Find where it wants to go.",
+"orig": "PAIN IS ONLY PRESSURE. FIND WHERE IT WANTS TO GO.",
+"tag": "in pain, controlled",
+"part": 14
+},
+{
+"id": "T416",
+"src": "fightsay.js low (canon)",
+"t": "Ilse said the gilding would go all the way down. I am bleeding. It did not.",
+"orig": "ILSE SAID THE GILDING WOULD GO ALL THE WAY DOWN. I AM BLEEDING. IT DID NOT.",
+"tag": "breathing hard, bitter",
+"part": 14
+},
+{
+"id": "T417",
+"src": "fightsay.js full (canon)",
+"t": "Oh, now I'm warm.",
+"orig": "OH, NOW I'M WARM.",
+"tag": "low, dangerous",
+"part": 14
+},
+{
+"id": "T418",
+"src": "fightsay.js full (canon)",
+"t": "This is not their form any more. This is mine.",
+"orig": "THIS IS NOT THEIR FORM ANY MORE. THIS IS MINE.",
+"tag": "fierce",
+"part": 14
+},
+{
+"id": "T419",
+"src": "fightsay.js drop (canon)",
+"t": "I came up a lift shaft. I come down like one.",
+"orig": "I CAME UP A LIFT SHAFT. I COME DOWN LIKE ONE.",
+"tag": "hard",
+"part": 14
+},
+{
+"id": "T420",
+"src": "fightsay.js battle (ours)",
+"t": "They have sent the whole file. I have worked longer shifts than this.",
+"orig": "THEY HAVE SENT THE WHOLE FILE. I HAVE WORKED LONGER SHIFTS THAN THIS.",
+"tag": "low, wry",
+"part": 14
+},
+{
+"id": "T421",
+"src": "fightsay.js battle (ours)",
+"t": "A crowd is only pressure. It wants somewhere to go.",
+"orig": "A CROWD IS ONLY PRESSURE. IT WANTS SOMEWHERE TO GO.",
+"tag": "calm, focused",
+"part": 14
+},
+{
+"id": "T422",
+"src": "fightsay.js battle (ours)",
+"t": "They stand in a line because somebody told them to. They will run for the same reason.",
+"orig": "THEY STAND IN A LINE BECAUSE SOMEBODY TOLD THEM TO. THEY WILL RUN FOR THE SAME REASON.",
+"tag": "contemptuous",
+"part": 14
+},
+{
+"id": "T423",
+"src": "fightsay.js skirmish (ours)",
+"t": "A patrol. I heard them before I saw them. Nobody ever taught them to be quiet.",
+"orig": "A PATROL. I HEARD THEM BEFORE I SAW THEM. NOBODY EVER TAUGHT THEM TO BE QUIET.",
+"tag": "dry",
+"part": 14
+},
+{
+"id": "T424",
+"src": "fightsay.js blade (ours)",
+"t": "That one stands properly. The rest of them are standing near him.",
+"orig": "THAT ONE STANDS PROPERLY. THE REST OF THEM ARE STANDING NEAR HIM.",
+"tag": "measuring",
+"part": 14
+},
+{
+"id": "T425",
+"src": "fightsay.js mid (ours)",
+"t": "They keep looking at each other. Each of them is waiting for somebody else to be brave.",
+"orig": "THEY KEEP LOOKING AT EACH OTHER. EACH OF THEM IS WAITING FOR SOMEBODY ELSE TO BE BRAVE.",
+"tag": "low, observing",
+"part": 14
+},
+{
+"id": "T426",
+"src": "fightsay.js mid (ours)",
+"t": "None of them has ever worked a double shift. I can watch it arrive.",
+"orig": "NONE OF THEM HAS EVER WORKED A DOUBLE SHIFT. I CAN WATCH IT ARRIVE.",
+"tag": "breathing hard, grim",
+"part": 14
+},
+{
+"id": "T427",
+"src": "fightsay.js mid (ours)",
+"t": "They are fighting for a place on a board. I would like to see them fight for air.",
+"orig": "THEY ARE FIGHTING FOR A PLACE ON A BOARD. I WOULD LIKE TO SEE THEM FIGHT FOR AIR.",
+"tag": "bitter",
+"part": 14
+},
+{
+"id": "T428",
+"src": "fightsay.js mid (ours)",
+"t": "Keep moving. On the floor, the one who stands still is the one who burns.",
+"orig": "KEEP MOVING. ON THE FLOOR, THE ONE WHO STANDS STILL IS THE ONE WHO BURNS.",
+"tag": "urgent",
+"part": 14
+},
+{
+"id": "T429",
+"src": "fightsay.js mid (ours)",
+"t": "My hands know all of this. I wish they did not.",
+"orig": "MY HANDS KNOW ALL OF THIS. I WISH THEY DID NOT.",
+"tag": "quiet, troubled",
+"part": 14
+},
+{
+"id": "T430",
+"src": "fightsay.js ally (ours)",
+"t": "Violet is still standing. On day three they could not light a fire.",
+"orig": "VIOLET IS STILL STANDING. ON DAY THREE THEY COULD NOT LIGHT A FIRE.",
+"tag": "surprised, almost proud",
+"part": 14
+},
+{
+"id": "T431",
+"src": "fightsay.js wave (ours)",
+"t": "More of them. There are always more of them. There were always more of us.",
+"orig": "MORE OF THEM. THERE ARE ALWAYS MORE OF THEM. THERE WERE ALWAYS MORE OF US.",
+"tag": "grim",
+"part": 14
+},
+{
+"id": "T432",
+"src": "fightsay.js few (ours)",
+"t": "Not many now. They have started counting themselves.",
+"orig": "NOT MANY NOW. THEY HAVE STARTED COUNTING THEMSELVES.",
+"tag": "cold",
+"part": 14
+},
+{
+"id": "T433",
+"src": "fightsay.js few (ours)",
+"t": "The last one always looks behind him. There is never anybody there.",
+"orig": "THE LAST ONE ALWAYS LOOKS BEHIND HIM. THERE IS NEVER ANYBODY THERE.",
+"tag": "quiet",
+"part": 14
+},
+{
+"id": "T434",
+"src": "fightsay.js allydown (ours)",
+"t": "One of ours is down. Ours. Listen to me.",
+"orig": "ONE OF OURS IS DOWN. OURS. LISTEN TO ME.",
+"tag": "startled, then quiet",
+"part": 14
+},
+{
+"id": "T435",
+"src": "fightsay.js fist0 (ours)",
+"t": "No blades. Good. This one I learned at home.",
+"orig": "NO BLADES. GOOD. THIS ONE I LEARNED AT HOME.",
+"tag": "low, wry",
+"part": 14
+},
+{
+"id": "T436",
+"src": "fightsay.js fist1 (ours)",
+"t": "There. That is what it tastes like.",
+"orig": "THERE. THAT IS WHAT IT TASTES LIKE.",
+"tag": "grim satisfaction",
+"part": 14
+},
+{
+"id": "T437",
+"src": "fightsay.js fist2 (ours)",
+"t": "He is waiting for somebody to call the point.",
+"orig": "HE IS WAITING FOR SOMEBODY TO CALL THE POINT.",
+"tag": "dry",
+"part": 14
+},
+{
+"id": "T438",
+"src": "fightsay.js fist3 (ours)",
+"t": "Nobody is teaching him now. He is only angry. It suits him better.",
+"orig": "NOBODY IS TEACHING HIM NOW. HE IS ONLY ANGRY. IT SUITS HIM BETTER.",
+"tag": "breathing hard",
+"part": 14
+}
+]
 }
 ]

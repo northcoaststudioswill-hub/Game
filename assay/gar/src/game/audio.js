@@ -118,6 +118,10 @@ export const Audio = {
       case 'kick': this.sweep(t, 0.12, 0.4 * v, 300, 1200, 1); break;
       case 'cut': this.noise(t, 0.09, 0.7 * v, 1700, 1.2); this.noise(t, 0.13, 0.55 * v, 300, 1, 'lowpass'); this.ring(t, 0.04 * v, 0.18, 2400 + Math.random() * 600); this.tone(110, t, 0.1, 'triangle', 0.25 * v, this.sfx, 60); break;
       case 'hit': case 'thud': this.noise(t, 0.14, 0.7 * v, 380, 1, 'lowpass'); this.tone(70, t, 0.16, 'sine', 0.45 * v, this.sfx, 38); break;
+      // a fist, bare: the flat of it, the bone under it; and a forearm knocked aside
+      case 'punch': this.noise(t, 0.05, 0.6 * v, 1500, 0.9); this.noise(t, 0.1, 0.6 * v, 420, 0.9, 'lowpass'); this.tone(120, t, 0.09, 'sine', 0.4 * v, this.sfx, 55); break;
+      case 'punchBig': this.noise(t, 0.06, 0.8 * v, 1300, 0.8); this.noise(t, 0.2, 0.8 * v, 300, 0.9, 'lowpass'); this.tone(105, t, 0.2, 'sine', 0.6 * v, this.sfx, 36); break;
+      case 'slap': this.noise(t, 0.045, 0.45 * v, 2100, 0.9); this.noise(t, 0.07, 0.3 * v, 600, 0.9, 'lowpass'); break;
       case 'heavy': this.noise(t, 0.18, 0.5 * v, 1100, 1); this.noise(t, 0.32, 0.5 * v, 170, 1, 'lowpass'); this.tone(90, t, 0.34, 'sine', 0.45 * v, this.sfx, 32); this.ring(t, 0.035 * v, 0.45, 1500); break;
       case 'block': this.ring(t, 0.05 * v, 0.35, 1500 + Math.random() * 300); this.noise(t, 0.05, 0.3 * v, 2600, 1); break;
       case 'parry': this.ring(t, 0.09 * v, 0.8, 1450); this.ring(t + 0.03, 0.05 * v, 0.6, 2250); this.noise(t, 0.1, 0.4 * v, 3000, 1); this.tone(70, t, 0.25, 'sine', 0.3 * v, this.sfx, 40); break;

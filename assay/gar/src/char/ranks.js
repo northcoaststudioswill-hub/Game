@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { FACE } from './anatomy.js';
 
-const V = () => new THREE.Vector3(), _v = V(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = V(), _p = V(), _c = new THREE.Color(), PALE = new THREE.Color('#ece7db'), FAIR = new THREE.Color('#f9cdbb'), CHALK = new THREE.Color('#b9b2c4');   // plate is painted paler than the colour it is mixed from
+const V = () => new THREE.Vector3(), _v = V(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = V(), _p = V(), _c = new THREE.Color(), PALE = new THREE.Color('#e9e7ec'), FAIR = new THREE.Color('#f9cdbb'), CHALK = new THREE.Color('#b9b2c4');   // plate is painted paler than the colour it is mixed from
 
 // Plate has an inside as well as an outside, and gathered up together the two come through each other. So the inside is left out:
 // what faces in toward the bone it hangs on. Fewer triangles, and the ones there are go to the side that is seen.
@@ -27,7 +27,7 @@ function outside(g) {
 // The corners of a body gathered into small cubes, and one corner made for each at the middle of what it gathered: its place, the way
 // it faces, its colour. Only corners that go with the same bone are gathered together (or one knee grows into the other), and
 // where a plate has an edge the corner is made on the edge, so the plate keeps its outline and its gilt band (`edge`, in widths of the band).
-const TINT = { plate: [PALE, 0.55], skin: [FAIR, 0.8] };
+const TINT = { plate: [PALE, 0.85], skin: [FAIR, 0.8] };
 const EYE = [   /* what a face is at ten steps: [colour, how far in front, corners], for the left eye; the other is its mirror */
   ['#e9dfd3', 0.0035, [[-0.0145, 0], [-0.006, -0.0052], [0.006, -0.005], [0.0145, 0.002], [0.006, 0.0062], [-0.006, 0.0056]]],
   ['#2a1b15', 0.0042, [[-0.0052, -0.0044], [0.0052, -0.0044], [0.0062, 0.001], [0.0042, 0.006], [-0.0042, 0.006], [-0.0062, 0.001]]],
@@ -79,6 +79,15 @@ export function figure(c, parts) {
   g.computeBoundingSphere(); return g;
 }
 
+// The same figure again in another stance, kept beside the first: only where each corner goes. Everybody in the ranks moves between
+// the three of his own (a look along the line, the weight over on to the other leg), and it costs a phone two sums a corner.
+export function also(g, slot, c, parts) { const h = figure(c, parts); g.setAttribute(slot, h.attributes.position); h.dispose(); return g; }
+// where somebody is between his stances at a moment: [how far into the second, how far into the third]. Nobody does it when his neighbour does.
+const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, ease = (u) => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); };
+export function drift(T, ph, still = 0.22) {
+  const L = 3.6 + ph * 3.2, t = T + ph * 47, n = Math.floor(t / L), u = t - n * L, h = hash(n, ph), d = 0.9 + hash(ph, n) * (L - 2), w = ease(u / 0.55) * (1 - ease((u - d) / 0.6));
+  return h < still ? [0, 0] : h < 0.5 + still * 0.5 ? [w, 0] : [0, w];
+}
 // A shadow for each of them, painted, not cast: seventy more bodies drawn for the light would cost a phone too much, and with
 // none they hung over the ground. One soft shape (dark at the feet, a body's length, thinning to the head) laid away from the sun; one call for all.
 function shadeMap() {
@@ -94,13 +103,14 @@ function shadeMap() {
 export function makeRanks(scene, figs, { max = 80, shadows = false, height, sun = null, room = null, also = null } = {}) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.8, side: THREE.DoubleSide }), M = {};
   mat.onBeforeCompile = (sh) => {   /* the gilt band along the edge of a plate, and the line cut beside it */
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float edge; varying float vEdge;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEdge = edge;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float edge; attribute vec3 posB; attribute vec3 posC; attribute vec2 idle; varying float vEdge;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEdge = edge; if (idle.x + idle.y > 0.001) transformed += (posB - position) * idle.x + (posC - position) * idle.y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vEdge;').replace('#include <color_fragment>', `#include <color_fragment>
       { float aa = max(fwidth(vEdge), 0.05), b = 1.0 - smoothstep(1.0 - aa * 0.5, 1.0 + aa * 0.5, vEdge); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.3 * (1.0 - smoothstep(1.2, 1.5 + aa, vEdge))), vec3(0.56, 0.33, 0.08), b); }`);
   };
   mat.customProgramCacheKey = () => 'ranks edge';
-  let who = [], t0 = 0, last = -1;
-  for (const [k, g] of Object.entries(figs)) { const m = new THREE.InstancedMesh(g, mat, max); m.name = 'ranks ' + k; m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = shadows; m.receiveShadow = true; m.setColorAt(0, _c.set('#ffffff')); scene.add(m); M[k] = m; }
+  let who = [], t0 = 0, last = -1, now = 0, hit = [-9, 0];
+  for (const [k, g] of Object.entries(figs)) { const m = new THREE.InstancedMesh(g, mat, max); m.name = 'ranks ' + k; m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = shadows; m.receiveShadow = true; m.setColorAt(0, _c.set('#ffffff')); scene.add(m); M[k] = m;
+    if (g.attributes.posB) { m.idle = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2); g.setAttribute('idle', m.idle); } }
   // laid flat, its near end at the feet. Where the real shadows reach (not on a phone) only the dark under the feet is wanted
   const flat = new THREE.PlaneGeometry(1, 1, 1, 1); flat.rotateX(-Math.PI / 2); flat.translate(0, 0, 0.5); { const p = flat.attributes.position, u = flat.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) + 0.5, p.getZ(i)); }
   const shade = new THREE.InstancedMesh(flat, new THREE.MeshBasicMaterial({ map: shadeMap(), color: '#0b0a10', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), max + 40);
@@ -114,17 +124,21 @@ export function makeRanks(scene, figs, { max = 80, shadows = false, height, sun 
     figs, shade, get on() { return who.length; }, who: () => who,
     set(people, t = 0) { who = people; t0 = t; last = -1; R.tick(t); },
     clear() { who = []; for (const m of [shade, ...Object.values(M)]) { m.count = 0; m.visible = false; } },
+    jolt(k = 1) { hit = [now, k]; },   /* something in front of them they felt: it goes back through the rows */
     tick(t) {
+      now = t;
       if (!who.length) return; const f = Math.floor(t * 12); if (f === last) return; const lie = last === -1 || f % 12 === 0 || who.some(p => p.to); last = f;   /* shadows are laid when they are stood there, while they walk, and once a second */ const T = f / 12, n = {}; let ns = 0;
       for (const p of who) {
         let k = p.k, x = p.x, z = p.z, yaw = p.yaw, y = 0, lean = Math.sin(T * 0.9 + p.ph * 6.3) * 0.012, nod = Math.sin(T * 1.7 + p.ph * 9) * 0.007;
         if (p.to) { const [tx, tz, v, late = 0] = p.to, L = Math.hypot(tx - x, tz - z), d = Math.max(0, T - t0 - late) * v, u = Math.min(1, d / L), dx = (tx - x) / L, dz = (tz - z) / L; x += dx * L * u; z += dz * L * u; if (u > 0 && u < 1) { k = 'tw' + (Math.floor(((d / 1.25) + p.ph) * 4) % 4); yaw = Math.atan2(dx, dz); } }
+        { const u = T - hit[0] - p.ph * 0.16; if (u > 0 && u < 0.7) { nod -= 0.075 * hit[1] * Math.exp(-u * 5) * (0.6 + p.ph); lean += 0.04 * hit[1] * Math.exp(-u * 5) * (p.ph - 0.5); } }
         if (p.lift) { const q = Math.max(0, Math.sin(T * p.lift + p.ph * 0.9)); y = q * 0.05; lean *= 2; }
         const m = M[k] || M[p.k]; if (!m) continue; const i = n[m.name] = (n[m.name] ?? -1) + 1; if (i >= max) continue;
         if (lie && ns < max) lay(ns++, x, z, 1.75 * p.s);
         _e.set(nod, yaw, lean, 'YXZ'); m.setMatrixAt(i, _m.compose(_p.set(x, height(x, z) + y, z), _q.setFromEuler(_e), _s.set(p.s * (p.w || 1), p.s, p.s * (p.w || 1)))); m.setColorAt(i, _c.setScalar(p.shade || 1));
+        if (m.idle) { const beat = m.geometry.userData.beat, d = drift(T, p.ph, m.geometry.userData.still); if (beat) d[0] = (1 - d[1]) * (0.5 + 0.5 * Math.sin(T * (p.lift || beat) + p.ph * (p.lift ? 0.9 : 6)) * (p.lift ? 1 : 0.6 + 0.4 * Math.sin(T * 0.7 + p.ph * 9))); m.idle.setXY(i, d[0], d[1]); }
       }
-      for (const m of Object.values(M)) { m.count = Math.min(max, (n[m.name] ?? -1) + 1); m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+      for (const m of Object.values(M)) { m.count = Math.min(max, (n[m.name] ?? -1) + 1); m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; if (m.idle) m.idle.needsUpdate = true; }
       if (!lie) return; for (const q of also?.() || []) if (ns < max + 40) lay(ns++, q.x, q.z, 1.75);
       shade.count = ns; shade.visible = ns > 0; shade.instanceMatrix.needsUpdate = true; shade.material.opacity = Math.min(0.72, 0.34 + (sun?.(who[0].x, who[0].z).I ?? 1) * 0.16);
     },

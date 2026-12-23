@@ -36,15 +36,22 @@ function weightsFor(sculpt, pos, index, soft, allowed, fixed) {
   const n = pos.length / 3, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
   for (let v = 0; v < n; v++) {
     let acc = {};
-    if (fixed) acc = { ...fixed };
+    const X = pos[v * 3], Y = pos[v * 3 + 1], Z = pos[v * 3 + 2];
+    if (fixed && typeof fixed !== 'function') acc = { ...fixed };
     else {
-      const inf = sculpt.influences(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2], soft);
-      for (const [o, w] of inf) {
-        let b = o.bone;
-        if (allowed && !allowed.includes(b)) { b = nearestAllowed(b, allowed); if (!b) continue; }
-        acc[b] = (acc[b] || 0) + w;
+      // (which bones may move it, and what it must go with, can differ from place to place: a trouser leg is one leg's or the
+      // other's, and the skirt under a tasset goes where the tasset goes)
+      const al = typeof allowed === 'function' ? allowed(X, Y, Z) : allowed, fx = fixed && fixed(X, Y, Z), kf = fx ? fx.k : 0;
+      if (kf < 1) {
+        const inf = sculpt.influences(X, Y, Z, soft);
+        for (const [o, w] of inf) {
+          let b = o.bone;
+          if (al && !al.includes(b)) { b = nearestAllowed(b, al); if (!b) continue; }
+          acc[b] = (acc[b] || 0) + w;
+        }
+        if (!Object.keys(acc).length) acc[al ? al[0] : 'pelvis'] = 1;
       }
-      if (!Object.keys(acc).length) acc[allowed ? allowed[0] : 'pelvis'] = 1;
+      if (kf > 0) { const t = Object.values(acc).reduce((s, w) => s + w, 0) || 1; for (const b in acc) acc[b] *= (1 - kf) / t; for (const b in fx.w) acc[b] = (acc[b] || 0) + fx.w[b] * kf; }
     }
     const top = Object.entries(acc).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const tot = top.reduce((s, e) => s + e[1], 0);
@@ -283,7 +290,7 @@ function* buildSteps(def, opts = {}) {
   // ---- armour meshes
   for (const piece of gear.pieces) {
     const g = Baked.geo(piece.name, () => {
-    const g = geomFrom(piece.fn, piece.box, piece.h, { aoField: piece.ao || piece.fn, aoScale: piece.aoScale ?? 0.012 });
+    const g = piece.make ? piece.make() : geomFrom(piece.fn, piece.box, piece.h, { aoField: piece.ao || piece.fn, aoScale: piece.aoScale ?? 0.012 });
     if (!g.index.count) return g;
     if (piece.tattr) {
       const pos = g.attributes.position.array, n = pos.length / 3, tw = new Float32Array(n * 4), uv = new Float32Array(n * 2), em = piece.emblem;

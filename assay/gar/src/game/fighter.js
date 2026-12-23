@@ -2,6 +2,7 @@
 // Pace is the first style test's: quick to start, quick to chain, every landed blow moves the man it lands on.
 import * as THREE from 'three';
 import { Animator } from '../anim/animator.js';
+import { guardPose, moveList } from '../anim/moves.js';
 
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpC = new THREE.Vector3();
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -60,6 +61,13 @@ export class Fighter {
     this.place();
   }
   get blade() { return this.c.sockets.blade; }
+  // blades down: the sword put away, and a second set of moves under the same names (see anim/fists.js)
+  bareHands(on) {
+    const A = this.anim; if (!!this.fisted === on) return; this.fisted = on;
+    if (on) { this.armed = { moves: A.moves, guard: A.guard }; const M = this.fists || (this.fists = moveList(this.def, this.c.J, true)); for (const k in A.moves.stances) if (!(k in M.stances)) M.stances[k] = A.moves.stances[k]; A.moves = M; A.guard = guardPose(this.def, true); }
+    else if (this.armed) { A.moves = this.armed.moves; A.guard = this.armed.guard; }
+    if (this.blade) this.blade.group.visible = !on; A.alt = A.altPose = null; A.altW = 0; A.force = true;
+  }
   place() {
     this.pos.y = this.world.height(this.pos.x, this.pos.z);
     this.c.root.position.copy(this.pos); this.c.root.position.y += this.lift;
@@ -135,6 +143,7 @@ export class Fighter {
     const kind = a.clip.kind || 'blade';
     if (kind === 'kick') { const L = a.clip.foot === 'L', f = (L ? b.footL : b.footR).getWorldPosition(V()), t = (L ? b.toeL : b.toeR).getWorldPosition(V()); return { a: f, b: t.add(t.clone().sub(f).multiplyScalar(0.6)), r: 0.16, kind }; }
     if (kind === 'ram') { const h = b.handL.getWorldPosition(V()), f = b.foreL.getWorldPosition(V()); return { a: h, b: h.clone().add(h.clone().sub(f).normalize().multiplyScalar(0.3)), r: 0.18, kind }; }
+    if (kind === 'fist') { const s = a.clip.hand || 'R', h = b['hand' + s].getWorldPosition(V()), f = b['fore' + s].getWorldPosition(V()); return { a: h, b: h.clone().add(h.clone().sub(f).normalize().multiplyScalar(0.12)), r: 0.13, kind }; }
     if (kind === 'butt') { const h = b.head.getWorldPosition(V()); return { a: h, b: h.clone().addScaledVector(this.forward(), 0.2), r: 0.16, kind }; }
     const t = this.blade.tip.getWorldPosition(V()), s = this.blade.base.getWorldPosition(V());
     return { a: s, b: t, r: 0.06, kind: 'blade', vel: t.clone().sub(this.prevTip) };
@@ -179,7 +188,7 @@ export class Fighter {
     this.state = 'hit'; this.t = 0; this.action = null; this.orbit = null; this.hook = null;
     // how he takes it depends on what it was and where it came from
     const behind = toward.dot(this.forward()) < -0.3;
-    const clip = behind ? 'hitBack' : h.kind === 'kick' || h.kind === 'ram' ? 'hitGut' : h.kind === 'butt' || h.rising ? 'hitFace' : h.high ? 'hitDown' : h.big ? 'reel' : sx > 0 ? 'hitL' : 'hitR';
+    const clip = behind ? 'hitBack' : h.react && this.anim.moves[h.react] ? h.react : h.kind === 'kick' || h.kind === 'ram' ? 'hitGut' : h.kind === 'butt' || h.rising ? 'hitFace' : h.high ? 'hitDown' : h.big ? 'reel' : sx > 0 ? 'hitL' : 'hitR';
     this.anim.play(clip, { fade: 0.03 });
     if (push > 4.5) this.skid = 0.3;
     return 'hit';

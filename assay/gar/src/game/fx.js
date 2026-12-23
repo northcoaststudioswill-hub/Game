@@ -57,6 +57,7 @@ export class FX {
   splash(pos, n = 30, s = 1) { this.emit('water', pos, n, { dir: [0, 1, 0], spread: 0.55, speed: 3.2 * s, life: 0.7, color: [0.82, 0.9, 0.92], size: 0.07 * s, alpha: 0.75, gravity: 9.8, drag: 0.2, jitter: 0.25 }); }
   dust(pos, n = 10, col = [0.55, 0.48, 0.38]) { this.emit('dust', pos, n, { dir: [0, 0.4, 0], spread: 1, speed: 0.9, life: 0.9, color: col, size: 0.16, alpha: 0.35, gravity: -0.3, drag: 2.2, grow: 0.5, jitter: 0.2 }); }
   steam(pos, dir, n = 12) { this.emit('steam', pos, n, { dir, spread: 0.35, speed: 2.4, life: 0.8, color: [0.92, 0.92, 0.9], size: 0.12, alpha: 0.5, gravity: -1.2, drag: 2.5, grow: 0.9 }); }
+  sweat(pos, dir, n = 6) { this.emit('water', pos, n, { dir, spread: 0.7, speed: 2.6, life: 0.4, color: [0.92, 0.94, 0.95], size: 0.035, alpha: 0.8, gravity: 9.8, drag: 0.4 }); }
   blood(pos, dir, n = 8) { this.emit('blood', pos, n, { dir, spread: 0.6, speed: 2.5, life: 0.5, color: [0.35, 0.03, 0.03], size: 0.03, alpha: 0.95, gravity: 11, drag: 0.3 }); }
 
   // blade trail: a ribbon from recent base/tip samples
