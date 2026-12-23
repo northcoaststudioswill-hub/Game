@@ -1,2 +1,90 @@
+// The Blank: a page of the Low Country that was never written. The Makers' road comes north to a last line, set in
+// stone, and past it the land is paper: ruled, squared up, begun in a dozen places and rubbed out in some.
+//
+//   blank/plan.js      where everything is, and the page as fields          blank/page.js      the sheet, and what is out of it
+//   blank/drawing.js   line and wash: how the drawings are drawn             blank/drawings.js  the drawings
+//   blank/written.js   the stone side: the drawing stone (his rest), the kerb
+//   blank/keepers.js   the Drafts that live on it                            blank/fight.js     the one at its far middle
+//   drafts/corrected.js  that one's kind
+//
+// How it plays: rest at the drawing stone; over the line; the rub lies across the road (a line written over it, or round
+// its end on foot); the square; the ring (a line written over it); the island, and what stands on it. Falling into what
+// was rubbed out only puts him back at its edge. Once the drawing on the island is finished it stays finished
+// (FLAGS.blank), the ring closes on the near side, and the drawing can be seen from half the country.
+
+import * as THREE from 'three';
 import { Site } from './site.js';
-export class Blank extends Site {}
+import { Rest } from '../rest.js';
+import { RESTS, FLAGS, lineZ } from '../plan.js';
+import { patch, LEVEL, ISLE, BOARD, RUB, inPage, sdGap } from './blank/plan.js';
+import { drawingUniforms, Wash, Strokes, washMaterial, strokeMaterial } from './blank/drawing.js';
+import { drawings } from './blank/drawings.js';
+import { stoneside, boardLines } from './blank/written.js';
+import { Page } from './blank/page.js';
+import { farPage } from './blank/far.js';
+
+export class Blank extends Site {
+  static patches() { return [patch()]; }
+  constructor(low, spec) { super(low, spec); this.page = new Page(this); this.boilT = 0; this.taught = 0; this.fillT = 0; }
+
+  buildFar(group) { farPage(this, group); }
+
+  *build(group) {
+    const U = this.U = drawingUniforms(this.world, this.game.sunDir), C = this.world.collision;
+    yield* this.page.build(group, U);
+    const by = yield* stoneside(this, C);
+    const W = new Wash(), K = new Strokes(5);
+    yield* drawings(W, K, C, this);
+    this.wash = this.mesh(W.geometry(), this.washMat = washMaterial(U), { name: 'blank-wash' }); yield;
+    this.ink = this.mesh(K.geometry(), this.inkMat = strokeMaterial(U), { cast: false, name: 'blank-ink' }); this.ink.renderOrder = 2; yield;
+    const G = new Strokes(9); boardLines(G, by); this.glowMat = strokeMaterial({ ...U, uNight: { value: 0 } }); this.glowLines = this.mesh(G.geometry(), this.glowMat, { cast: false, name: 'blank-board' }); this.glowLines.renderOrder = 2;
+    this.glowMat.uniforms.uGlow = { value: 0 }; this.glowMat.fragmentShader = this.glowMat.fragmentShader.replace('uniform float uNight;', 'uniform float uNight, uGlow;').replace('vC * (1.0 - 0.75 * uNight), a)', 'mix(vec3(0.16, 0.12, 0.09), vC * 1.5, uGlow), a * mix(0.75, 1.0, uGlow))');
+    const R = RESTS.blank;
+    this.rest = new Rest(this.low, {
+      id: 'blank', at: { x: BOARD.x, y: by + 1.0, z: BOARD.z }, respawn: { x: R.x - 0.2, y: this.y(R.x - 0.2, R.z + 0.6), z: R.z + 0.6, yaw: Math.PI }, radius: 2.1,
+      prompt: 'Lay a hand on the drawing stone', again: 'Rest',
+      first: ['The drawing stone', 'A board of dressed stone, tilted to work at, and the page in front of it. The straightedge is still where it was put down. The lines on the board take the light, all of them that go to one point, and none past it.'],
+      rested: ['Rested', 'The lines on the board brighten under his hand.'], woke: ['The drawing stone', 'You come apart, and are drawn again, from the feet up, beside the board.'],
+      sound: (S, at, first) => { S.settle(at, first ? 5 : 2); S.scratch(at, 1); },
+    });
+    this.rest.canRest = () => !this.awake();
+  }
+
+  register(I, game) {
+    super.register(I, game); this.rest.register(I, game);
+  }
+
+  update(dt, ctx) {
+    const c = ctx.c, p = ctx.pos, g = this.game, W = g.writing; this.night = ctx.night || 0;
+    this.boilT += dt; this.U.uBoil.value = Math.floor(this.boilT * 5); this.U.uNight.value = this.night;
+    const cam = g.camera; if (cam && cam.isPerspectiveCamera) this.U.uPx.value = 1.35 * 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(400, g.renderer.domElement.height);
+    this.page.update(dt); this.rest.update(dt, ctx); this.glowMat.uniforms.uGlow.value = this.rest.glow * (0.86 + 0.14 * Math.sin(this.boilT * 1.3));
+    const ip = inPage(p.x, p.z), on = Math.min(ip.s, ip.o) > 0.4 && Math.abs(p.y - LEVEL) < 9; this.on = on;
+    // his light comes back quicker where nothing is written yet, and at the drawing stone once it is lit
+    if (W && W.light < 1) W.light = Math.min(1, W.light + dt * (this.rest.lit && Math.hypot(p.x - BOARD.x, p.z - BOARD.z) < 4.5 ? 0.2 : on ? 0.05 : 0));
+    if (on) this._onPage(dt, ctx);
+    if (this.page.fallen(c)) this._back(c);
+  }
+
+  _onPage(dt, ctx) {
+    const g = this.game, p = ctx.pos, F = g.player.progress.flags;
+    if (!this.has('lowBlankOn')) { this.flag('lowBlankOn'); this.toast('Never written', 'Past the kerb there is no sand and no stone, only the page. Somebody ruled it, and began, and began again.', 7); }
+    // he can always write here, however he came: the page is the place it was learned for
+    if (!F.line) g.player.setFlag('line');
+    if (this.taught < 1 && sdGap(p.x, p.z) < 3.2) {
+      this.taught = 1; const far = Math.hypot(p.x - ISLE.x, p.z - ISLE.z) > ISLE.ring + 6;
+      if (!F.wrote && !(g.writing && g.writing.laid) || !this.has('lowBlankRub')) { this.flag('lowBlankRub'); this.toast(far ? 'Rubbed out' : 'Out, all round', `<i>${far ? 'The page has been rubbed right through, all the way across the road. It gives out before it gets to the east side.' : 'Nothing joins the round in the middle to the rest of the page.'}</i><br><small>Write (T, d-pad down, or the Write button), look across, and strike to lay the line. Then walk it.</small>`, 9); }
+    }
+  }
+
+  _back(c) {
+    const p = this.page.last, g = this.game; this.page.falls++;
+    if (!this.page.hasLast) p.set(c.pos.x, 0, lineZ(c.pos.x) + 2).setY(this.y(c.pos.x, lineZ(c.pos.x) + 2));
+    c.teleport(p.x, p.y + 0.1, p.z, c.yaw); g.post.pulse('erase', 0.9); g.sound.smudge(c.pos); g.input.rumble(0.4, 0.3, 160);
+    if (this.page.falls === 1) this.toast('Not there', 'There is nothing down there to land on. He is drawn again at the edge.', 5);
+  }
+
+  away() { }
+  reset() { }
+}
+void THREE; void RUB; void FLAGS;
