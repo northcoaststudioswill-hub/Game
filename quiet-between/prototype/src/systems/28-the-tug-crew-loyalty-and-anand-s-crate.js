@@ -50,6 +50,7 @@ function tgCrate() {
     'A Structure survey of Section Eight, four years old. Signed: Anand Rao. Rating: critical. Never filed.',
     'Anand. Three years of my life. He knew, and he was talked into silence, and he put it in a crate and sent it to the one person who can\'t do anything about it.',
     ...({ asked: ['I asked him if it was safe. He cleaned his glasses.'], joked: ['A very stable cup of tea, he said. I laughed.'], kind: ['He asked me not to be nice to him. I thought he meant the job.'] }[SAVE.anand] || []), // Records (vaults.js)
+    ...({ said: ['That piece of dish had been on a shelf. I said so, and he had an answer, and I let him have it.'], asked: ['All of Structure\'s engineers, he told the inquiry. Not this one.'], quiet: ['I had that piece of dish in my hands. I handed it back.'] }[SAVE.frag] || []), // the inquiry (struck.js)
     'Clipped to the back, an older page. WY 291. A Section Eight survey, the rigger\'s countersignature line empty. A note: Rigger Tender declined to sign.',
     'Twenty-two days later his certified safety line failed.',
     'My father didn\'t fall. He said no.',

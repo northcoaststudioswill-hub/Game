@@ -105,7 +105,9 @@ window.BOT = (() => {
       const i = S.civs.filter(c => c.rescue).indexOf(n[0]); if (U('civ' + i)) return use('civ' + i);
       if (n[1] > 1.3) return walk(n[0].x, n[0].z, 1.2, n[0].name + ', pinned'); const k = QB.crates.map(c => [c, Math.hypot(c.x - p.x, c.z - p.z)]).sort((a, b) => a[1] - b[1])[0];
       if (k) { p.yaw = Math.atan2(k[0].x - p.x, k[0].z - p.z); if (k[1] > 1.5) return walk(k[0].x, k[0].z, 1.3, 'the crate on her'); halt(); if (now() > nextUse) { QB.press('shove'); nextUse = now() + .9; log('SHOVE the crate off ' + n[0].name); } } return true; },
-    struck: () => any('bell') || walk(QB.STS.ruthS.x, QB.STS.ruthS.z, 1.6, 'Ruth'),
+    struck: () => { const Q = QB.STS.inq, S = QB.stick; if (QB.STS.phase !== 'inquiry') return any('bell') || walk(QB.STS.ruthS.x, QB.STS.ruthS.z, 1.6, 'Ruth'); if (!Q.day) return walk(100, -6.6, .6, 'the dock');
+      if (Q.hold) { const g = Q.got || {}, t = !g.cut ? [Math.PI / 2, 0] : !g.stencil ? [Math.PI, 0] : [Math.PI + .25, -.81], c = v => Math.max(-1, Math.min(1, v * 2.5)); note('turning the fragment over'); if (g.tag) { halt(); if (now() > nextUse) { QB.press('dodge'); nextUse = now() + 1; } return true; } S.x = c(t[0] - Q.hold.yaw); S.y = c(Q.hold.pit - t[1]); return true; }
+      halt(); note('the inquiry'); if (Q.names && now() > nextUse) { QB.press('atk'); nextUse = now() + .8; } return true; },
     berth: () => any('b-roll', 'b-marg', 'b-tobias') || walk(1.4, -21, 1.5, 'Tobias'),
     landing: () => X() ? PAD() : loot() || any('charter') || (QB.enc.archive && QB.enc.archive.done ? PAD() : walk(0, -62, 1.5, 'the archive')),
     terra: () => X() ? PAD() : loot() || any('relay', 't-core') || walk(0, -45, 1.5, 'the hall'),

@@ -42,7 +42,7 @@ const MISSIONS = {
   berth: { kicker: 'Waking Year 318 · Day 1', sub: 'Chapter Two · The Roll', blurb: 'Quill is read onto the Roll in the morning. In the evening the Council throws a reception, and its favourite soldier is the centrepiece.', go: 'Go to the reception', label: 'Chapter Two · The Roll' },
   medals: { kicker: 'Waking Year 318 · Day 19', sub: 'Interlude · Medals', blurb: 'Twenty-two days to Midwatch. The Council wants a photograph of its favourite soldier beside her own statue. Somebody else wants a sealed Structure case, and they came down Spoke Seven to get it.', go: 'Go to the Gardens', label: 'Interlude · Medals' },
   midwatch: { kicker: 'Waking Year 318 · Day 41', sub: 'Chapter Three · Midwatch', blurb: 'One silent hour a year, for someone who will never know you kept it. The Council has sent her to light Lowmarket\'s first lantern.', go: 'Light the lantern', label: 'Chapter Three · Midwatch' },
-  struck: { kicker: 'Waking Year 318 · Day 50', sub: 'Chapter Four · Struck', blurb: 'The inquiry has its answer and the Roll has one name fewer. Then a four-minute lift ride to the Spine, in chains, with three men who lost people at Lowmarket.', go: 'Go down to the Vaults', label: 'Chapter Four · Struck' },
+  struck: { kicker: 'Waking Year 318 · Day 46', sub: 'Chapter Four · Struck', blurb: 'Four days in front of the Assembly, and the Roll has one name fewer. Then a four-minute lift ride to the Spine, in chains, with three men who lost people at Lowmarket.', go: 'Go in', label: 'Chapter Four · Struck' },
   orbit: { kicker: 'The Drop · In orbit', sub: 'The helm', blurb: 'Fly the Second Opinion: line up a drop window through the Litter, cut a dead satellite free on an EVA, or dock at Meridian\'s Spine to sell in person.', go: 'Take the helm', label: 'The Drop · Fly the tug' },
   depot: { kicker: 'The Drop · Beyond the hull', sub: 'The League depot', blurb: 'An Outworks depot bolted to a rock past the Litter: Karaca\'s people, League prices, and long memories.', go: 'Dock', label: 'The Drop · The Outworks depot' },
   tug: { kicker: 'The Drop · In orbit', sub: 'The Second Opinion', blurb: 'A convict salvage tug over the poisoned planet. Talk to the crew, spend your hours on gear, and pick the next drop.', go: 'Come aboard', label: 'The Second Opinion · Home' },
@@ -699,6 +699,7 @@ const ROOMS = OX ? {
 } : ST ? {
   // the Vaults under the forward cap (the Roll on the walls, 06e's room, where Chapter Two stands), her cell, and a spoke lift car. Not connected: she is moved between them
   roll: { x0: 54, x1: 66, z0: -14, z1: 0, h: 5, strip: 'amber', name: 'The Vaults' },
+  chamber: { x0: 88, x1: 112, z0: -24, z1: 5, h: 9, strip: 'amber', name: 'The Assembly chamber' }, // the inquiry: four days of it, before the Vaults
   cell: { x0: 28, x1: 32, z0: -5, z1: 0, h: 3, strip: 'cold', name: 'Cordon cells' },
   car: { x0: -4, x1: 4, z0: -34, z1: -23, h: 4.2, noFloor: false, strip: 'amber', name: 'Spoke lift car', window: { side: 'x1', a0: -32.5, a1: -24.5, y0: .9, y1: 3.2 } },
 } : BH ? {
@@ -3791,7 +3792,7 @@ const _kT = { L: [0, 0, 0], R: [0, 0, 0], pl: [0, 0, 0], pr: [0, 0, 0], gl: [0, 
 const CM_DEF = { L: CM_HOLD.hang.L, R: CM_HOLD.hang.R, pl: CM_EL, pr: CM_EL, gl: CM_G, gr: CM_G, wl: CM_W, wr: [.1, 0, -.05], hd: CM_0, sp: CM_0 }, CM_ONE = ['L', 'pl', 'gl', 'wl'], CM_TWO = ['R', 'pr', 'gr', 'wr'];
 // a pose laid over what's there: a hand it doesn't mention is left where it was
 function cmLay(q, w) { if (w <= 0) return; const T = _kT; for (const S of [CM_ONE, CM_TWO]) if (q[S[0]]) for (const k of S) _mix(T[k], q[k] || CM_DEF[k], w); for (const k of ['hd', 'sp']) if (q[k]) for (let i = 0; i < 3; i++) T[k][i] += q[k][i] * w; }
-function castManner(H, tgt, dt, calm) { const r = H.root.position, cx = r.x - camera.position.x, cz = r.z - camera.position.z; if (cx * cx + cz * cz > 260 || G.zeroG) return; // from sixteen metres it's just somebody standing
+function castManner(H, tgt, dt, calm) { const r = H.root.position, cx = r.x - camera.position.x, cz = r.z - camera.position.z; if (cx * cx + cz * cz > 260 && H.busy !== 'sit' || G.zeroG) return; // from sixteen metres it's just somebody standing
   const M = H.mn || (H.mn = { t: 0, next: rnd(1, 6), fid: null, talk: 0, lis: 0, yaw: 0, hold: null, hw: 1, to: 0 }), R = cmRow(H), nm = H.face && H.face.name, sp = cmSpeaker(), self = !!nm && sp.who === nm && (sp.h === H || !sp.h), t = G.t + (H.root.id % 17);
   const heard = !self && sp.at && sp.at !== r && Math.hypot(sp.at.x - r.x, sp.at.z - r.z) < 7; let to = self ? (sp.prev && sp.prev !== r && Math.hypot(sp.prev.x - r.x, sp.prev.z - r.z) < 7 ? sp.prev : player) : heard ? sp.at : null; if (self && Math.hypot(player.x - r.x, player.z - r.z) > 9 && to === player) to = null;
   M.talk += ((self ? 1 : 0) - M.talk) * Math.min(1, dt * 5); M.lis += ((heard ? 1 : 0) - M.lis) * Math.min(1, dt * 3.4);
@@ -5610,10 +5611,10 @@ const STS = { phase: 'vaults', ride: 0, beats: {} };
 // struck: lifted to game/levels/struck.js (loaded on demand)
 function stStrike() {
   STS.phase = 'struck'; G.input = false; objective('');
-  say('The inquiry takes four days.', 'Advocate-General Okafor holds up a piece of Listening dish and says they pulled it out of the breach. My knock on Day 0 broke Lowmarket.',
+  say(...(STS.inq && !STS.inq.skip ? [] : ['The inquiry takes four days.', 'Advocate-General Okafor holds up a piece of Listening dish and says they pulled it out of the breach. My knock on Day 0 broke Lowmarket.',
     'Idris testifies that I sealed the Eight early. He doesn\'t look at me. He has every right.',
     'Derya Karaca is asked to testify against me. She says no, which costs her, and I don\'t understand why.',
-    'Speaker Gauge calls for the Drop. Tobias Lindqvist says nothing at all. Sentence: the Drop, for life.',
+    'Speaker Gauge calls for the Drop. Tobias Lindqvist says nothing at all. Sentence: the Drop, for life.']),
     'They let me watch them strike me from the Roll. That\'s a courtesy.',
     L('RUTH', 'Tender. Commander, the Cordon. Stood her watch at the blockade and the bearing.'),
     { fn: () => { STS.cutT = G.t; SFX.clang(); shake(.2); } },
@@ -5636,7 +5637,7 @@ function stDescent() {
   say('They put us in a Lindqvist lander with the ore buckets. The news shows the launch. Somewhere a canteen goes back to lunch.',
     'The lander drops through the cloud, and for the first time in my life the sky doesn\'t have another side.',
     L('MIRIAM', 'Welcome to the promised land.'),
-    { fn: () => after(() => endMission('Welcome to the promised land.', `Struck from the Roll · Sentence: the Drop, for life · Down in the lift: ${G.count} · Carried: one harness bell`), 1200) });
+    { fn: () => after(() => endMission('Welcome to the promised land.', `Struck from the Roll · Sentence: the Drop, for life · ${{ names: 'Said at the inquiry: the names she had · ', seal: 'Said at the inquiry: I\'d seal it again · ', survey: 'Said at the inquiry: fatigue, underlined · ', nothing: 'Said at the inquiry: nothing · ' }[SAVE.inq] || ''}Down in the lift: ${G.count} · Carried: one harness bell`), 1200) });
 }
 // struck: lifted to game/levels/struck.js (loaded on demand)
 // struck: lifted to game/levels/struck.js (loaded on demand)
@@ -6643,6 +6644,7 @@ function tgCrate() {
     'A Structure survey of Section Eight, four years old. Signed: Anand Rao. Rating: critical. Never filed.',
     'Anand. Three years of my life. He knew, and he was talked into silence, and he put it in a crate and sent it to the one person who can\'t do anything about it.',
     ...({ asked: ['I asked him if it was safe. He cleaned his glasses.'], joked: ['A very stable cup of tea, he said. I laughed.'], kind: ['He asked me not to be nice to him. I thought he meant the job.'] }[SAVE.anand] || []), // Records (vaults.js)
+    ...({ said: ['That piece of dish had been on a shelf. I said so, and he had an answer, and I let him have it.'], asked: ['All of Structure\'s engineers, he told the inquiry. Not this one.'], quiet: ['I had that piece of dish in my hands. I handed it back.'] }[SAVE.frag] || []), // the inquiry (struck.js)
     'Clipped to the back, an older page. WY 291. A Section Eight survey, the rigger\'s countersignature line empty. A note: Rigger Tender declined to sign.',
     'Twenty-two days later his certified safety line failed.',
     'My father didn\'t fall. He said no.',
@@ -11907,6 +11909,7 @@ const QB_CTX = {
   get HL() { return HL; },
   get TG() { return TG; },
   get SP() { return SP; },
+  get OR() { return OR; },
   get ST() { return ST; },
   get MD() { return MD; },
   get SPINC() { return SPINC; },
@@ -11946,6 +11949,7 @@ const QB_CTX = {
   get boxGeo() { return boxGeo; },
   get box() { return box; },
   get ROOMS() { return ROOMS; },
+  get WALK() { return WALK; },
   get blockers() { return blockers; },
   get level() { return level; },
   get FIX() { return FIX; },
@@ -11977,12 +11981,14 @@ const QB_CTX = {
   get AFT() { return AFT; },
   get humanoid() { return humanoid; },
   get crewSuit() { return crewSuit; },
+  get SO() { return SO; },
   get RAIL() { return RAIL; },
   get rdEnd() { return rdEnd; },
   get G() { return G; },
   get player() { return player; },
   get enemies() { return enemies; },
   get bolts() { return bolts; },
+  get fx() { return fx; },
   get acidPool() { return acidPool; },
   get MH() { return MH; },
   get USES() { return USES; },
@@ -12045,6 +12051,7 @@ const QB_CTX = {
   get STS() { return STS; },
   get stStrike() { return stStrike; },
   get stBell() { return stBell; },
+  get stFade() { return stFade; },
   get stDescent() { return stDescent; },
   get GEAR() { return GEAR; },
   get paintHex() { return paintHex; },

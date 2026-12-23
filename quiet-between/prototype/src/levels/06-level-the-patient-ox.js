@@ -17,6 +17,7 @@ const ROOMS = OX ? {
 } : ST ? {
   // the Vaults under the forward cap (the Roll on the walls, 06e's room, where Chapter Two stands), her cell, and a spoke lift car. Not connected: she is moved between them
   roll: { x0: 54, x1: 66, z0: -14, z1: 0, h: 5, strip: 'amber', name: 'The Vaults' },
+  chamber: { x0: 88, x1: 112, z0: -24, z1: 5, h: 9, strip: 'amber', name: 'The Assembly chamber' }, // the inquiry: four days of it, before the Vaults
   cell: { x0: 28, x1: 32, z0: -5, z1: 0, h: 3, strip: 'cold', name: 'Cordon cells' },
   car: { x0: -4, x1: 4, z0: -34, z1: -23, h: 4.2, noFloor: false, strip: 'amber', name: 'Spoke lift car', window: { side: 'x1', a0: -32.5, a1: -24.5, y0: .9, y1: 3.2 } },
 } : BH ? {

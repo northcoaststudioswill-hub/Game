@@ -5,10 +5,10 @@ const STS = { phase: 'vaults', ride: 0, beats: {} };
 // struck: lifted to game/levels/struck.js (loaded on demand)
 function stStrike() {
   STS.phase = 'struck'; G.input = false; objective('');
-  say('The inquiry takes four days.', 'Advocate-General Okafor holds up a piece of Listening dish and says they pulled it out of the breach. My knock on Day 0 broke Lowmarket.',
+  say(...(STS.inq && !STS.inq.skip ? [] : ['The inquiry takes four days.', 'Advocate-General Okafor holds up a piece of Listening dish and says they pulled it out of the breach. My knock on Day 0 broke Lowmarket.',
     'Idris testifies that I sealed the Eight early. He doesn\'t look at me. He has every right.',
     'Derya Karaca is asked to testify against me. She says no, which costs her, and I don\'t understand why.',
-    'Speaker Gauge calls for the Drop. Tobias Lindqvist says nothing at all. Sentence: the Drop, for life.',
+    'Speaker Gauge calls for the Drop. Tobias Lindqvist says nothing at all. Sentence: the Drop, for life.']),
     'They let me watch them strike me from the Roll. That\'s a courtesy.',
     L('RUTH', 'Tender. Commander, the Cordon. Stood her watch at the blockade and the bearing.'),
     { fn: () => { STS.cutT = G.t; SFX.clang(); shake(.2); } },
@@ -31,7 +31,7 @@ function stDescent() {
   say('They put us in a Lindqvist lander with the ore buckets. The news shows the launch. Somewhere a canteen goes back to lunch.',
     'The lander drops through the cloud, and for the first time in my life the sky doesn\'t have another side.',
     L('MIRIAM', 'Welcome to the promised land.'),
-    { fn: () => after(() => endMission('Welcome to the promised land.', `Struck from the Roll · Sentence: the Drop, for life · Down in the lift: ${G.count} · Carried: one harness bell`), 1200) });
+    { fn: () => after(() => endMission('Welcome to the promised land.', `Struck from the Roll · Sentence: the Drop, for life · ${{ names: 'Said at the inquiry: the names she had · ', seal: 'Said at the inquiry: I\'d seal it again · ', survey: 'Said at the inquiry: fatigue, underlined · ', nothing: 'Said at the inquiry: nothing · ' }[SAVE.inq] || ''}Down in the lift: ${G.count} · Carried: one harness bell`), 1200) });
 }
 // struck: lifted to game/levels/struck.js (loaded on demand)
 // struck: lifted to game/levels/struck.js (loaded on demand)

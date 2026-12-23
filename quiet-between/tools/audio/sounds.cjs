@@ -167,5 +167,12 @@ module.exports = {
   'dp-bell': ['Dented metal pan hit once with a spoon as a boxing bell, bright ringing clank', 1.6, 1, .8],
   'dp-crowd': ['Small crowd of eight miners cheering and whooping briefly around a fist fight in a rock cavern, no words', 2.5, 3, .7],
   'dp-match': ['Wooden match struck, flares, lights an oil lamp wick, close and quiet', 2, 1, .8],
+  'iq-room': ['Large old wooden council chamber full of quiet seated people, faint coughs, benches creaking, low murmur far away, no words, continuous', 14, 1, .5, true],
+  'iq-gavel': ['Wooden gavel struck twice on a block in a large wooden hall, firm, dry echo', 1.6, 1, .8],
+  'iq-lamp': ['Old brass gas lamp lit with a soft pop and a small warm whoosh, one heavy brass switch click', 1.4, 2, .7],
+  'iq-stand': ['A dozen people slowly standing up from wooden benches in a hall, creaking wood, shuffling boots, cloth, no voices', 3, 2, .7],
+  'iq-murmur': ['Crowd of a hundred people in a hall gasping quietly and murmuring in shock, no clear words', 3, 1, .8],
+  'iq-metal': ['Thin sheet metal panel set down on a cloth covered table, light hollow ring', 1.4, 1, .7],
+  'iq-stamp': ['Heavy brass desk stamp pressed down hard on paper, one solid thunk and spring return', 1, 1, .9],
   'or-horn': ['Old space tug\'s horn heard through the hull, one deep cheerful brassy blast', 1.6, 1, .7]
 };
