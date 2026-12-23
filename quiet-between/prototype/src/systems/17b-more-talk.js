@@ -10,7 +10,7 @@ const TALK_ID = {};
 const talkF = (...v) => ({ f: 1, v }), talkC = (...v) => ({ c: 1, v });
 // is she a convict yet, here? (the tug, the coast, and the Spine docks she comes back to on the Lindqvist chain)
 const talkConvict = () => !!(DOCKED || (typeof TG !== 'undefined' && TG) || HB);
-const talkFree = () => G.phase === 'play' && !G.cut && !G.choosing && !G.panelOpen && !G.barkQuiet && !captionsBusy() && player.state !== 'down';
+const talkFree = () => G.phase === 'play' && !G.travelling && !G.cut && !G.choosing && !G.panelOpen && !G.barkQuiet && !captionsBusy() && player.state !== 'down';
 // lines that give way: marked soft, dropped unsaid as soon as anything that matters is waiting
 function sayLight(...lines) { say(...lines.map(l => typeof l === 'string' ? { who: '', text: l, soft: 1 } : { ...l, soft: 1 })); TALK.last = G.t; }
 // one from a pool, going right through it before any comes round again, and never the one just said
@@ -48,7 +48,7 @@ talkSet('zg-spin', { cd: 24, gap: 5, ttl: 1.2 },
   'Spinning. Pick one thing and look at it. Not that one. That one\'s spinning too.', 'Arms out. Out slows it. In is how I got here.', 'Would somebody please stop the ship.',
   'Breakfast wants to know which way is down. Breakfast can wait.', 'Little jets. Nobody ever fixed a spin by being angry at it.', 'There goes that wall again. Hello, wall.');
 talkSet('zg-hub-out', { once: 1, max: 1, ttl: 8, p: 1, calm: 1 },
-  talkF([SC('Suit in the hub, this is Spine Control. You\'re drifting across a traffic lane. Who is that?'), TD('Tender. Cordon.'), SC('...Take whichever lane you like, Commander.')]),
+  talkF([SC('Suit on the truss, this is Spine Control. You\'re drifting across a traffic lane. Who is that?'), TD('Tender. Cordon.'), SC('...Take whichever lane you like, Commander.')]),
   talkC([SC('Convict suit, you\'re off the yellow line.'), TD('There isn\'t a line. It\'s air.'), SC('Then stay inside the yellow air.')]));
 talkSet('zg-outside', { once: 1, max: 2, cd: 60, ttl: 8, p: 1 },
   'That\'s the end of the ship. After that there\'s only the rest of everything.', 'Quiet. Proper quiet. Just me, breathing in a bucket.',
@@ -63,7 +63,7 @@ talkSet('zg-lightline', { once: 1, max: 2, cd: 50, ttl: 8, p: 1 },
 talkSet('zg-rib', { max: 2, cd: 50, ttl: 6 },
   'Dad worked ribs like this one. Check your line, he said. Then check the thing it\'s tied to.', 'A rib. Good. Something to hold, something to kick, something to hide behind.',
   'Somebody put every one of these bolts in by hand. I bet you they signed one.');
-talkSet('zg-cutter', { max: 1, cd: 60, ttl: 8, p: 2 }, /* the one they're stealing, on its way out */
+talkSet('zg-cutter', { max: 1, cd: 60, ttl: 12, p: 2 }, /* the one they're stealing, on its way out */
   'There goes Cutter Twelve. Sideways, on a string, through a foundry.',
   [L('SANTOS~', 'Commander, is that Twelve going through the foundry backwards?'), TD('I\'m on it.'), L('SANTOS~', 'I\'ve only just had her nose done.')]);
 talkSet('zg-cradle', { once: 1, max: 2, cd: 60, gap: 10, ttl: 0, calm: 1 }, /* close to the ones still asleep */
@@ -110,8 +110,7 @@ talkSet('zg-idle', { cd: 75, gap: 20, ttl: .5, max: 4, calm: 1 },
   'I take my hands off everything. It\'s the only place on the ship where nothing\'s leaning on me.', 'A washer goes by. Somebody\'s going to miss that.', 'Glove flat on the metal. You can feel the whole ship going round, slowly, like it\'s thinking.',
   [SC('Suit, are you lost, or resting?'), TD('Is there a form for either?'), SC('There\'s one for both.')]);
 talkSet('zg-home', { cd: 90, ttl: 5, max: 2 },
-  'My knees have started complaining, and there isn\'t even any weight yet.',
-  talkF([SC('Cutter Twelve, you\'re flying beautifully, and you have no clearance whatsoever.'), TD('Which one are you writing down?'), SC('The first one.')], [L('SANTOS~', 'Is she scratched?'), TD('She\'s lived a bit.'), L('SANTOS~', 'Commander.')]), talkC([SC('Convict suit, your tug\'s waiting on you.'), TD('It does that.')]));
+  talkF([SC('Fly Twelve home yourself, Commander, and that\'s a citation and a commendation.'), TD('Which one are you writing down?'), SC('The first one.')], [L('SANTOS~', 'Is she scratched?'), TD('She\'s lived a bit.'), L('SANTOS~', 'Commander.')]), talkC('My knees have started complaining, and there isn\'t even any weight yet.', [SC('Convict suit, your tug\'s waiting on you.'), TD('It does that.')]));
 
 window.QB_TALK = { talk, say: talkSay, TALK, IDS: TALK_ID }; /* for the test scripts */
 // ---- the channel up here, when nobody's fighting: people at work, with nothing to do with her
@@ -128,11 +127,12 @@ const SPINE_AIR = {
   convict: [[L('TROOPER~', 'Is that her? On the tug?'), SC('Off the channel, trooper.'), L('TROOPER~', 'She taught me to dock.'), SC('...Then do it properly.')],
     [SC('All cradles. Nobody salutes. That\'s from upstairs. ...They didn\'t say anything about looking.')],
     [SC('Lindqvist tug, you\'ve got the clamps till the shift changes. After that I have to charge somebody.')]] };
-if (SP) { let air = 40, at = '', legT = 0, still = 0, px = 0, py = 0, pz = 0; setTimeout(() => TICKS.push(dt => { if (G.phase !== 'play' || !G.zeroG) return; const p = player;
+if (SP) { let air = 40, at = '', legT = 0, wonT = 0, still = 0, px = 0, py = 0, pz = 0; setTimeout(() => TICKS.push(dt => { if (G.phase !== 'play' || !G.zeroG) return; const p = player;
   still = Math.hypot(p.x - px, (p.fy || 0) - py, p.z - pz) / Math.max(dt, .001) < .5 ? still + dt : 0; px = p.x; py = p.fy || 0; pz = p.z;
   const calm = (!G.enc || G.enc.done) && !enemies.some(e => e.alive && !(e.wake > 0)), leg = (window.QB_AFT || {}).leg; /* which stretch of the job she's on, if the level says */
   if (leg !== at) { at = leg; legT = 0; } legT += dt;
   if (leg === 'yard' && calm && (legT > 18 && legT < 40 || legT > 75 && legT < 95)) talk('zg-outside-floor'); if (leg === 'ride' && legT > 5 && legT < 12) talk('zg-ride'); if (leg === 'lock' && QB_AFT.pumping && QB_AFT.pump > 2.8 && QB_AFT.pump < 6) talk('zg-lock');
+  if (calm && leg === 'out' && QB_AFT.won) { if ((wonT += dt) > 16) talk('zg-home'); }
   if (calm && p.z < -48 && p.z > -88 && Math.abs(p.x) > 5) talk('zg-cradle');
   if (!calm) { air = Math.max(air, 25); still = 0; return; }
   if (still > 14) { still = 0; talk('zg-idle'); }
