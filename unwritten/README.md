@@ -41,6 +41,9 @@ From the title screen:
   - **The Clay Pits** (the third level): beat the Setter and the road east from the spire floor opens too. Rest at
     the pit-head on the rim, spiral down the benches to the floor, where the pug-mill works the wet clay. Beat it,
     knock out the peg at the cut stair's foot, and the stair takes you straight back up to the pit-head.
+  - **The Low Country** (the open land): that same peg fits the bar across the road round the pit's north side. Past
+    it there are no walls: a wide country with a way-house at its crossing of roads and four big places round it, in
+    any order you like, with sounding posts to travel by and a map in the journal.
 - **Sandbox** skips the story: everyone already knows you, nothing is saved. Pause, then *Sandbox*,
   to set the time of their day (and speed it up), jump to any place, start any of their five
   stories beside whoever leads it, take the Mason's Arm, mend, or play the ending.
