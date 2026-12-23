@@ -44,7 +44,7 @@ export const SHARE_BEATS = [
         { name: 'the coal man', look: 'He’s loud, and he’s pink, and he’s got to the part with the horse. He’s sitting down because he’s got an audience.' },
       ], then: (i) => (i === 1 ? [
         ['-', 'You don’t say it. You sit down on the next crate, and hold out the jar, and look at something else. After a bit the weight goes out of your hand.', '…'],
-        ['corra', 'See? You never told her she was. You just made it so she wasn’t the only one looking at the wall. It’s the same with the ones who want to hit you. Go quiet. Let them be the loud one. …You’re all right at this.'], { teach: 'hush' },
+        ['corra', 'See? You never told her she was. You just made it so she wasn’t the only one looking at the wall. It’s the same with the cold. You don’t fight it off. You let it think you’ve stopped, and then you haven’t. …You’re all right at this.'], { teach: 'hush' },
         { set: { look: 'right' }, stand: { share: 1 }, trust: { corra: 2 } },
       ] : [
         ['-', 'They’re very nice about it. They take it, because you’ve asked, and because it’d be rude not to. It’s the woman with the buttons who gets up to go, and gets as far as the lamp.', '…'],
@@ -145,7 +145,8 @@ export const SHARE_BEATS = [
       ['-', 'Nettle’s hand is very warm. You notice there’s something in it, small, going round, like a bird. Then it’s in yours. It’s all you can do not to close your fingers.', 'Pass it on'],
       { learn: 'share.passing', line: 'A whole quarter lived a night on one turn: sat down, held hands, and passed it on every breath. Nobody hung on to it. A city could do it, if it had to stand still.' },
       { set: { passing: 'told' }, stand: { share: 1 }, trust: { nettle: 2, marrow: 1 } }, { teach: 'gaff' },
-      ['marrow', 'I’ve told that to your side once. Forty years ago, across the water. I expect it was windy.'],
+      ['marrow', 'I’ve told that to your side once. Forty years ago, across the water. I expect it was windy.', '…'],
+      ['nettle', 'And if you’re ever holding on to something and it comes at you: don’t go away from it, sweetheart. Go past it.'],
     ],
   },
   /* ---------------------------------------------------------- the last ten days */
