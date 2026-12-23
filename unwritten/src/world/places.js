@@ -36,6 +36,13 @@ export const PLACES = [
   { id: 'bench2', title: 'The Benches', sub: 'worked down a face at a time', x: 423.9, z: 64.7, r: 5.5 },
   { id: 'pitfloor', title: 'The Pit Floor', sub: 'water standing in the bottom of it', x: 412, z: 40, r: 17.6 },
   { id: 'pits', title: 'The Clay Pits', sub: 'where the Makers dug their clay', theirs: ['Ahn-Rhu, where the long voice comes up', 0.72], x: 412, z: 40, r: 47 },
+  // the Low Country (low/plan.js). `go`: where the sandbox puts him, from the middle
+  { id: 'lowhouse', low: 1, title: 'The Way-House', sub: 'a roof over a crossing of roads', x: 650, z: 5, r: 24, go: [-12, 0] },
+  { id: 'lowrows', low: 1, title: 'The Sleeping Rows', sub: 'as they were set down, every one', x: 582, z: 104, r: 50, go: [22, -36] },
+  { id: 'lowtown', low: 1, title: 'The Drowned Town', sub: 'roofs, under the water', x: 738, z: 162, r: 64, go: [-22, -53] },
+  { id: 'lowkiln', low: 1, title: 'The Climbing Kiln', sub: 'built up the side of a hill', x: 850, z: 2, r: 66, go: [-52, 10] },
+  { id: 'lowblank', low: 1, title: 'The Blank', sub: 'the page they never wrote', x: 706, z: -138, r: 62, go: [-9, 53] },
+  { id: 'low', low: 1, title: 'The Low Country', sub: 'where the roads go on', x: 710, z: 30, r: 300, go: [-220, -10] },
   { id: 'waydown', title: 'The Way Down', sub: 'a stair to the low country', theirs: ['Meru-Tann, the Stair to Ahn-Meru', 0.64], x: 119.6, z: 4.4, r: 6 },
   { id: 'kolu', title: 'Kolu\'s Way', sub: 'the dry bed that goes down the valley', theirs: ['Kolu-Meru, where Kolu went down', 0.6], x: 84, z: -1.5, r: 30 },
   { id: 'basin', title: 'The Basin', sub: 'the floor of the First Stratum', theirs: ['Ahn-Dunu, the Great Chamber', 0.55], x: -1, z: 4, r: 15 },

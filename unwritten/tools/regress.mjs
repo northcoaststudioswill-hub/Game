@@ -8,6 +8,7 @@
 
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import { loadChecks } from './checks/load.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const URL = 'file://' + resolve('index.html') + '?play';
@@ -155,16 +156,18 @@ check('gamepad', async ({ ev, page }) => {
   // an Xbox controller (standard mapping), stubbed: menus by d-pad and A, then write with d-pad down and lay with X
   await ev(() => {
     const pad = { index: 0, id: 'Xbox Wireless Controller (STANDARD GAMEPAD)', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
-    window.__pad = pad; navigator.getGamepads = () => [pad];
+    window.__pad = pad; navigator.getGamepads = () => [pad]; __game.render = () => {};   // (input and menus only: nothing here looks at the picture)
     window.__frames = 0; const f = () => { __frames++; requestAnimationFrame(f); }; requestAnimationFrame(f);
   });
   const frames = async (n) => { const f0 = await ev(() => __frames); await page.waitForFunction((t) => __frames >= t, f0 + n, { timeout: 30000 }); };
   const tap = async (i) => { await ev((i) => { __pad.buttons[i] = { pressed: true, value: 1 }; }, i); await frames(3); await ev((i) => { __pad.buttons[i] = { pressed: false, value: 0 }; }, i); await frames(3); };
   const focusOn = async (act) => {
-    for (let k = 0; k < 40; k++) {
+    for (let k = 0; k < 90; k++) {
       const cur = await ev(() => { const m = __game.menu, el = m.nav[m.focus]; return el && el.dataset.act; });
       if (cur === act) return true;
-      await tap(13);
+      // down by rows; along the row once the one wanted is in it
+      const along = await ev((act) => { const m = __game.menu, a = m.nav[m.focus], b = m.nav.find((e) => e.dataset.act === act); if (!a || !b) return 0; const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return Math.abs(p.top + p.bottom - q.top - q.bottom) < 24 ? Math.sign(q.left - p.left) : 0; }, act);
+      await tap(along > 0 ? 15 : along < 0 ? 14 : 13);
     }
     return false;
   };
@@ -450,6 +453,9 @@ check('ending', async ({ ev }) => {
   const r = await ev(() => { const g = __game; g.enterSandbox(); g.simulate(3, {}); g.sandboxDo('sb-ending'); for (let i = 0; i < 100 && g.menu.screen !== 'end'; i++) g.simulate(1, {}); return g.menu.screen; });
   assert(r === 'end', `the end card did not come: ${r}`);
 });
+
+// the checks that live beside what they check (tools/checks, also run alone by tools/check.mjs)
+for (const C of await loadChecks()) check(C.name, (h) => C.fn({ ...h, assert }));
 
 // ---------------------------------------------------------------- runner
 

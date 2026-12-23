@@ -612,7 +612,7 @@ class Game {
     else if (k === 'sb-speed') { this.timeScale = +v; hud.toast('Their day', v === '1' ? 'At its own pace.' : `${v} times as fast.`, 3); }
     else if (k === 'sb-go') {
       const P = PLACES.find((p) => p.id === v); if (!P) return;
-      const off = { hollow: [6, -4], basin: [3, 4], dais: [0, 4.5], chamber: [0, -3], study: [3, 5], row: [0, 6], arch: [0, 4], overlook: [0, 6], gate: [-3.5, 0], kolu: [-2, 0.5], row18: [0, 5.5], waydown: [-3, 0.2], stairmid: [-0.5, 0], stairfoot: [-4, -0.5], round: [0, 8], cleft: [0, 0], brann: [-3, 0], spirefloor: [-14, 0], pithead: [-3, 0], bench2: [0, 0], pitfloor: [-8, 0] }[v] || [0, 0];
+      const off = { hollow: [6, -4], basin: [3, 4], dais: [0, 4.5], chamber: [0, -3], study: [3, 5], row: [0, 6], arch: [0, 4], overlook: [0, 6], gate: [-3.5, 0], kolu: [-2, 0.5], row18: [0, 5.5], waydown: [-3, 0.2], stairmid: [-0.5, 0], stairfoot: [-4, -0.5], round: [0, 8], cleft: [0, 0], brann: [-3, 0], spirefloor: [-14, 0], pithead: [-3, 0], bench2: [0, 0], pitfloor: [-8, 0] }[v] || P.go || [0, 0];
       this.teleportTo(P.x + off[0], P.z + off[1]);
     } else if (k === 'sb-beat' && V) {
       const S = V.stories, A = ARCS.find((a) => a.id === v); if (!A) return;

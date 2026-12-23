@@ -86912,6 +86912,13 @@ void main() {
     { id: "bench2", title: "The Benches", sub: "worked down a face at a time", x: 423.9, z: 64.7, r: 5.5 },
     { id: "pitfloor", title: "The Pit Floor", sub: "water standing in the bottom of it", x: 412, z: 40, r: 17.6 },
     { id: "pits", title: "The Clay Pits", sub: "where the Makers dug their clay", theirs: ["Ahn-Rhu, where the long voice comes up", 0.72], x: 412, z: 40, r: 47 },
+    // the Low Country (low/plan.js). `go`: where the sandbox puts him, from the middle
+    { id: "lowhouse", low: 1, title: "The Way-House", sub: "a roof over a crossing of roads", x: 650, z: 5, r: 24, go: [-12, 0] },
+    { id: "lowrows", low: 1, title: "The Sleeping Rows", sub: "as they were set down, every one", x: 582, z: 104, r: 50, go: [22, -36] },
+    { id: "lowtown", low: 1, title: "The Drowned Town", sub: "roofs, under the water", x: 738, z: 162, r: 64, go: [-22, -53] },
+    { id: "lowkiln", low: 1, title: "The Climbing Kiln", sub: "built up the side of a hill", x: 850, z: 2, r: 66, go: [-52, 10] },
+    { id: "lowblank", low: 1, title: "The Blank", sub: "the page they never wrote", x: 706, z: -138, r: 62, go: [-9, 53] },
+    { id: "low", low: 1, title: "The Low Country", sub: "where the roads go on", x: 710, z: 30, r: 300, go: [-220, -10] },
     { id: "waydown", title: "The Way Down", sub: "a stair to the low country", theirs: ["Meru-Tann, the Stair to Ahn-Meru", 0.64], x: 119.6, z: 4.4, r: 6 },
     { id: "kolu", title: "Kolu's Way", sub: "the dry bed that goes down the valley", theirs: ["Kolu-Meru, where Kolu went down", 0.6], x: 84, z: -1.5, r: 30 },
     { id: "basin", title: "The Basin", sub: "the floor of the First Stratum", theirs: ["Ahn-Dunu, the Great Chamber", 0.55], x: -1, z: 4, r: 15 }
@@ -92832,6 +92839,8 @@ void main() {
       <div class="sb-row" style="margin-top:8px">${[1, 4, 12].map((k) => b(`sb-speed:${k}`, `\xD7${k}`, k === 1 ? "normal" : "faster days", g2.timeScale === k)).join("")}</div>
       <h4 class="uw-label">Go to</h4>
       <div class="sb-row">${GO.map((id) => PLACES.find((p2) => p2.id === id)).filter(Boolean).map((P7) => b(`sb-go:${P7.id}`, P7.title)).join("")}</div>
+      <h4 class="uw-label">Go to: the Low Country</h4>
+      <div class="sb-row">${PLACES.filter((p2) => p2.low).map((P7) => b(`sb-go:${P7.id}`, P7.title)).join("")}</div>
       <h4 class="uw-label">Their stories</h4><p>Starts the next part now and puts you beside whoever leads it. Stay near them to see it through.</p>
       <div class="sb-row">${stories}</div>
       <h4 class="uw-label">New: fighting, writing and the Drafts</h4><p>Writing is open everywhere in the sandbox. Raise the writing hand, look where the line should go, and strike. A fight wakes the Drafts by the Mouth to try Focus and the new moves.</p>
@@ -93210,6 +93219,30 @@ void main() {
       this._kbd = true;
       this._setFocus(this.focus + d2);
     }
+    /** Up and down: to the next row on the screen, the nearest thing in it (a sheet of buttons is many to a row);
+     *  off the end it goes round, as _move does. */
+    _moveV(d2) {
+      const cur = this.nav[this.focus];
+      if (!cur || !cur.getBoundingClientRect || !cur.classList.contains("sb-b") && !(this.nav[this.focus + d2] && this.nav[this.focus + d2].classList.contains("sb-b"))) {
+        this._move(d2);
+        return;
+      }
+      const a2 = cur.getBoundingClientRect(), ax = (a2.left + a2.right) / 2, ay = (a2.top + a2.bottom) / 2;
+      let row = Infinity, best = -1, bx = Infinity;
+      const at6 = this.nav.map((el) => {
+        const r2 = el.getBoundingClientRect();
+        return { x: (r2.left + r2.right) / 2, dy: ((r2.top + r2.bottom) / 2 - ay) * d2, h: r2.height };
+      });
+      for (const q2 of at6) if (q2.dy > Math.max(6, a2.height * 0.4)) row = Math.min(row, q2.dy);
+      at6.forEach((q2, i2) => {
+        if (q2.dy > Math.max(6, a2.height * 0.4) && q2.dy < row + 10 && Math.abs(q2.x - ax) < bx) {
+          bx = Math.abs(q2.x - ax);
+          best = i2;
+        }
+      });
+      this._kbd = true;
+      this._setFocus(best >= 0 ? best : d2 > 0 ? 0 : this.nav.length - 1);
+    }
     _key(e2) {
       const g2 = this.g;
       if (e2.target && /INPUT|TEXTAREA/.test(e2.target.tagName) && e2.code !== "Escape") return;
@@ -93226,8 +93259,8 @@ void main() {
         e2.preventDefault();
         e2.stopPropagation();
       }
-      if (k === "ArrowDown" || k === "KeyS") this._move(1);
-      else if (k === "ArrowUp" || k === "KeyW") this._move(-1);
+      if (k === "ArrowDown" || k === "KeyS") this._moveV(1);
+      else if (k === "ArrowUp" || k === "KeyW") this._moveV(-1);
       else if (k === "ArrowLeft" || k === "KeyA") {
         this._kbd = true;
         this._adjust(-1);
@@ -93263,8 +93296,8 @@ void main() {
           this._repeat -= dt;
           if (dir !== this._dir || this._repeat <= 0) {
             this._repeat = dir === this._dir ? 0.12 : 0.38;
-            if (dir === "u") this._move(-1);
-            else if (dir === "d") this._move(1);
+            if (dir === "u") this._moveV(-1);
+            else if (dir === "d") this._moveV(1);
             else this._adjust(dir === "l" ? -1 : 1);
           }
         }
@@ -96367,7 +96400,7 @@ void main() {
       } else if (k === "sb-go") {
         const P7 = PLACES.find((p2) => p2.id === v);
         if (!P7) return;
-        const off = { hollow: [6, -4], basin: [3, 4], dais: [0, 4.5], chamber: [0, -3], study: [3, 5], row: [0, 6], arch: [0, 4], overlook: [0, 6], gate: [-3.5, 0], kolu: [-2, 0.5], row18: [0, 5.5], waydown: [-3, 0.2], stairmid: [-0.5, 0], stairfoot: [-4, -0.5], round: [0, 8], cleft: [0, 0], brann: [-3, 0], spirefloor: [-14, 0], pithead: [-3, 0], bench2: [0, 0], pitfloor: [-8, 0] }[v] || [0, 0];
+        const off = { hollow: [6, -4], basin: [3, 4], dais: [0, 4.5], chamber: [0, -3], study: [3, 5], row: [0, 6], arch: [0, 4], overlook: [0, 6], gate: [-3.5, 0], kolu: [-2, 0.5], row18: [0, 5.5], waydown: [-3, 0.2], stairmid: [-0.5, 0], stairfoot: [-4, -0.5], round: [0, 8], cleft: [0, 0], brann: [-3, 0], spirefloor: [-14, 0], pithead: [-3, 0], bench2: [0, 0], pitfloor: [-8, 0] }[v] || P7.go || [0, 0];
         this.teleportTo(P7.x + off[0], P7.z + off[1]);
       } else if (k === "sb-beat" && V19) {
         const S4 = V19.stories, A4 = ARCS.find((a2) => a2.id === v);

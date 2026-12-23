@@ -321,6 +321,8 @@ export class Menu {
       <div class="sb-row" style="margin-top:8px">${[1, 4, 12].map((k) => b(`sb-speed:${k}`, `\u00d7${k}`, k === 1 ? 'normal' : 'faster days', g.timeScale === k)).join('')}</div>
       <h4 class="uw-label">Go to</h4>
       <div class="sb-row">${GO.map((id) => PLACES.find((p) => p.id === id)).filter(Boolean).map((P) => b(`sb-go:${P.id}`, P.title)).join('')}</div>
+      <h4 class="uw-label">Go to: the Low Country</h4>
+      <div class="sb-row">${PLACES.filter((p) => p.low).map((P) => b(`sb-go:${P.id}`, P.title)).join('')}</div>
       <h4 class="uw-label">Their stories</h4><p>Starts the next part now and puts you beside whoever leads it. Stay near them to see it through.</p>
       <div class="sb-row">${stories}</div>
       <h4 class="uw-label">New: fighting, writing and the Drafts</h4><p>Writing is open everywhere in the sandbox. Raise the writing hand, look where the line should go, and strike. A fight wakes the Drafts by the Mouth to try Focus and the new moves.</p>
@@ -518,6 +520,16 @@ export class Menu {
     return false;
   }
   _move(d) { this._kbd = true; this._setFocus(this.focus + d); }
+  /** Up and down: to the next row on the screen, the nearest thing in it (a sheet of buttons is many to a row);
+   *  off the end it goes round, as _move does. */
+  _moveV(d) {
+    const cur = this.nav[this.focus]; if (!cur || !cur.getBoundingClientRect || !cur.classList.contains('sb-b') && !(this.nav[this.focus + d] && this.nav[this.focus + d].classList.contains('sb-b'))) { this._move(d); return; }
+    const a = cur.getBoundingClientRect(), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2; let row = Infinity, best = -1, bx = Infinity;
+    const at = this.nav.map((el) => { const r = el.getBoundingClientRect(); return { x: (r.left + r.right) / 2, dy: ((r.top + r.bottom) / 2 - ay) * d, h: r.height }; });
+    for (const q of at) if (q.dy > Math.max(6, a.height * 0.4)) row = Math.min(row, q.dy);
+    at.forEach((q, i) => { if (q.dy > Math.max(6, a.height * 0.4) && q.dy < row + 10 && Math.abs(q.x - ax) < bx) { bx = Math.abs(q.x - ax); best = i; } });
+    this._kbd = true; this._setFocus(best >= 0 ? best : d > 0 ? 0 : this.nav.length - 1);
+  }
 
   _key(e) {
     const g = this.g;
@@ -529,8 +541,8 @@ export class Menu {
     }
     const k = e.code;
     if (/Arrow|Key[WASD]|Tab|Enter|Space|Escape|Backspace|KeyQ|KeyE/.test(k)) { e.preventDefault(); e.stopPropagation(); }
-    if (k === 'ArrowDown' || k === 'KeyS') this._move(1);
-    else if (k === 'ArrowUp' || k === 'KeyW') this._move(-1);
+    if (k === 'ArrowDown' || k === 'KeyS') this._moveV(1);
+    else if (k === 'ArrowUp' || k === 'KeyW') this._moveV(-1);
     else if (k === 'ArrowLeft' || k === 'KeyA') { this._kbd = true; this._adjust(-1); }
     else if (k === 'ArrowRight' || k === 'KeyD') { this._kbd = true; this._adjust(1); }
     else if (k === 'KeyQ') this._tabStep(-1);
@@ -550,7 +562,7 @@ export class Menu {
       const ay = pad.axes[1] || 0, ax = pad.axes[0] || 0;
       const up = b(12) || ay < -0.55, down = b(13) || ay > 0.55, left = b(14) || ax < -0.55, right = b(15) || ax > 0.55;
       const dir = up ? 'u' : down ? 'd' : left ? 'l' : right ? 'r' : '';
-      if (dir) { this._kbd = true; this._repeat -= dt; if (dir !== this._dir || this._repeat <= 0) { this._repeat = dir === this._dir ? 0.12 : 0.38; if (dir === 'u') this._move(-1); else if (dir === 'd') this._move(1); else this._adjust(dir === 'l' ? -1 : 1); } }
+      if (dir) { this._kbd = true; this._repeat -= dt; if (dir !== this._dir || this._repeat <= 0) { this._repeat = dir === this._dir ? 0.12 : 0.38; if (dir === 'u') this._moveV(-1); else if (dir === 'd') this._moveV(1); else this._adjust(dir === 'l' ? -1 : 1); } }
       this._dir = dir;
       if (edge(0)) { const el = this.nav[this.focus]; if (el) this._activate(el); }
       else if (edge(1)) { if (this.screen === 'end') { /* choose */ } else if (this.screen === 'pause' && !this._confirm) this.close(); else this.back(); }
