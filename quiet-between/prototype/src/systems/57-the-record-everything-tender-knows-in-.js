@@ -9,7 +9,7 @@ const RECORD = {
   spine: ['Places', 'The Spine', 'The zero-g axis: docks, foundries, the Cordon. You can tell a Spine worker by how they put a cup down. Very gently.'],
   spokes: ['Places', 'The spokes', 'Twelve of them, Floor to Spine. Four minutes in a lift car, and you get lighter the whole way up. Your stomach gets there first.'],
   berthhall: ['Places', 'The Berth Hall', 'The old bridge of the Patience, in the forward cap. The only window on Meridian that holds Harbor still. The rich get the still view. Everyone else gets it in flashes, once every two minutes.'],
-  vaults: ['Places', 'The Vaults', 'The old preservation halls in the forward cap. Empty pods in rows, cleaned every year by people whose great-grandparents cleaned them full. The Roll is kept there.'],
+  vaults: ['Places', 'The Vaults', 'The old preservation halls in the forward cap. Empty pods in rows, cleaned every year by people whose families cleaned them full. The Roll is kept there.'],
   structure: ['Places', 'Structure', 'The engineering offices in the old Constancy section. Drawings, surveys, records. Lindqvist territory, by concession.'],
   listening: ['Places', 'The Listening', 'Forty dishes on booms past the aft cap, completed in Waking Year 201. They have heard nothing since. Thirty-nine now. I took one off with a hauler.'],
   litter: ['Places', 'The Litter', 'The debris cloud trailing Meridian: three hundred years of things that broke, came loose, or were thrown away by people who assumed "away" was a place.'],
@@ -61,7 +61,7 @@ const LOOKS_AT = {
     [-.9, -28.6, 'Scratches on the bulkhead', 'Somebody has kept a tally in the paint with a bolt. Days, in fives. Above it, two words, cut deep: NO VOTE.', 'classes'],
     [-6, -31.6, 'A rigger\'s bedroll', 'They\'ve been sleeping in here. A bedroll, a flask, and a child\'s drawing pinned to a crate: a market street, lanterns on poles, and a big number eight on a wall.', 'lowmarket'],
     [46.8, -33.5, 'Her name on the hull', 'PATIENT OX, in letters two metres tall, painted over an older name I can\'t read. Everything out here used to be something else.', null],
-    [41.2, -42.5, 'The Listening, from outside', 'There it is, past the aft cap: forty dishes on their booms, pointed at nothing. Two hundred years of hearing nothing, and we still polish them.', 'listening'],
+    [41.2, -42.5, 'The Listening, from outside', 'There it is, past the aft cap: forty dishes on their booms, pointed at nothing. A hundred and seventeen years of hearing nothing, and we still polish them.', 'listening'],
     [46.8, -53, 'The Litter', 'A slow river of bolts, flakes and lost gloves, trailing Meridian the way a wake trails a ship. Three centuries of things somebody let go of.', 'litter'],
     [-6.9, -48, 'The governor housing', 'An empty bracket on the burn manifold, bright where the tool bit. Somebody pulled the governor off her main burn. Recently. Carefully.', null],
     [-6.9, -53, 'The engine-hall port', 'Meridian, filling the port. Six old ships welded into a drum, turning once every two minutes. Six hundred thousand people, and every one of them inside it.', 'meridian'],
@@ -123,7 +123,7 @@ const AIRWAVES = {
   TG: [['MERIDIAN NEWS~', 'The Listening is operating on thirty-nine dishes. The Council says a fortieth is planned. It has said so before.'], ['MERIDIAN NEWS~', 'Air plant output steady. Lowmarket reconstruction continues. The Council thanks the districts for their patience.'], ['MERIDIAN NEWS~', 'Concession salvage figures for the quarter are, quote, satisfactory. No further figures were released.'], ['MERIDIAN NEWS~', 'Advocate-General Okafor will not take questions today.']],
 };
 function airTick(dt) { const k = MF && !MED ? 'MF' : RN || HL || TF || OP || ES || (FF && !CO) ? 'HB' : TG ? 'TG' : null; if (!k || G.phase !== 'play' || G.cut || G.choosing || HB && HBS.done) return;
-  G.airT = (G.airT ?? rnd(25, 45)) - dt; if (G.airT > 0 || captionsBusy()) return; G.airT = rnd(55, 95); const L_ = AIRWAVES[k], i = (G.airI = ((G.airI ?? (Math.random() * L_.length) | 0) + 1) % L_.length); say(L(L_[i][0], L_[i][1])); }
+  G.airT = (G.airT ?? rnd(25, 45)) - dt; if (G.airT > 0 || captionsBusy() || SIDE.on) return; G.airT = rnd(55, 95); const L_ = AIRWAVES[k], i = (G.airI = ((G.airI ?? (Math.random() * L_.length) | 0) + 1) % L_.length); say(L(L_[i][0], L_[i][1])); }
 lorePoints(); for (const k of LEARN_AT[MISSION] || []) learn(k, true);
 // ---- three generations of repairs on every wall (Lore Bible: old, patched, lived in): riveted plates in odd metals,
 // some stencilled with the year somebody fixed it. Merged into a few draws per mission.
@@ -149,7 +149,7 @@ function mlightTick(dt) { if (!MLIGHT.s || G.phase !== 'play') return; const p =
   if (!MLIGHT.on) return; MLIGHT.t += dt; const u = MLIGHT.t / 40, a = MLIGHT.a + u * 1.4, el = .5 + Math.sin(u * Math.PI) * .35;
   MLIGHT.s.position.set(p.x + Math.cos(a) * Math.cos(el) * 600, 40 + Math.sin(el) * 600, p.z + Math.sin(a) * Math.cos(el) * 600);
   MLIGHT.s.material.opacity = Math.sin(Math.min(1, u) * Math.PI) * (.6 + .4 * Math.sin(G.t * 3.1) * Math.sin(G.t * 1.7));
-  if (u > .2 && !SAVE.sawMeridian && !captionsBusy() && !inAGame() && !(HB && HBS.done)) { SAVE.sawMeridian = 1; saveGame(); say('There. A break in the cloud, and a point of light crossing it faster than any star would.', 'Meridian. Six hundred thousand people and my mother, going round. From down here it\'s smaller than my thumbnail.'); learn('meridian'); }
+  if (u > .2 && !SAVE.sawMeridian && !captionsBusy() && !inAGame() && !(HB && HBS.done) && !(LD && LDS.stormed) && !(FF && TOW.lid)) { SAVE.sawMeridian = 1; saveGame(); say('There. A break in the cloud, and a point of light crossing it faster than any star would.', 'Meridian. Six hundred thousand people and my mother, going round. From down here it\'s smaller than my thumbnail.'); learn('meridian'); }
   if (u >= 1) { MLIGHT.on = false; MLIGHT.s.material.opacity = 0; MLIGHT.next = rnd(70, 140); } }
 // ---- the world tick
 const TICKS = []; // per-frame hooks from lifted system modules

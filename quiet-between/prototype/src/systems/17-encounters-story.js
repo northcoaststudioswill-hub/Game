@@ -207,7 +207,7 @@ function bridgeScene() {
     { fn: () => after(endChapter, 1200) });
   const hit = () => { G.flyby.hit = true; after(rest, 2600); };
   const window_ = () => say('Meridian comes up the window, the whole drum turning once every two minutes, older than anyone\'s grandmother and twice as patched.',
-    'And between us and it, the Listening. Forty dishes, two hundred years of hearing nothing.', step(hit, 40));
+    'And between us and it, the Listening. Forty dishes, a hundred and seventeen years of hearing nothing.', step(hit, 40));
   say(L('DERYA!', 'You knock loud, Commander.', { keep: 1 }), L('TENDER', 'Hands off the yoke.', { keep: 1 }), /* keep: Derya's kettle may still be on the radio when Tender walks in */
     L('DERYA!', 'Take it. She won\'t stop now anyway. You saw to that.', { keep: 1 }),
     L('', 'She\'s twenty-five, maybe. Pilot\'s hands. The calm of somebody who has already paid for this.', { keep: 1 }), step(window_, 48));

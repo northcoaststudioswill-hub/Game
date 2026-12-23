@@ -203,9 +203,9 @@ function hbTake(it) {
   HBS.hours += it.hours; HBS.got.push(it); tone(523, .12, 'sine', .06); tone(784, .2, 'sine', .05);
   hint(`+${it.hours} h · ${it.name}`, 3.5); { /* a pick-up never rubs out what she was doing: the goal stays, with the haul in front of it */ const goal = $('obj').textContent.replace(/^Haul: \d+ h · /, ''), fight = G.enc && !G.enc.done;
   objective(HBS.extract ? 'Back to the pad' : HL ? (fight ? goal : `Haul: ${HBS.hours} h · ${it.kind === 'core' || HBS.beats.core ? 'back to the skiff' : 'find the lander\'s data core'}`) : FF ? (G.enc && !G.enc.done ? 'A rival crew · get to the skiff' : 'Bank it at the skiff') : fight ? goal : `Haul: ${HBS.hours} h · ${goal}`); }
-  if (it.kind === 'pod' && !HBS.beats.pod) { HBS.beats.pod = 1; say('A preservation chamber. Empty. Somebody\'s great-great-grandmother slept in this for two hundred years, and I\'m going to sell it by the kilo.', ...(ES || SAVE.landing ? [] : [L('MIRIAM~', 'Gently with that one. They used to sing to them.')])); /* not on the band after the Landing */ }
+  if (it.kind === 'pod' && !HBS.beats.pod) { HBS.beats.pod = 1; say('A preservation chamber. Empty. Some family on Meridian starts in this box. Two hundred years asleep in it, and I\'m going to sell it by the kilo.', ...(ES || SAVE.landing ? [] : [L('MIRIAM~', 'Gently with that one. They used to sing to them.')])); /* not on the band after the Landing */ }
   if (it.kind === 'core' && HL && !HBS.beats.core) { HBS.beats.core = 1;
-    say(L('MIRIAM~', 'That\'s the one. Lander cores keep their logs. Somebody thought this lander was worth forgetting.'),
+    say(...(SAVE.landing ? [] : [L('MIRIAM~', 'Bring it up. Carefully. I want to hear the rest of it, and I\'ve got a cupboard.')]),
       L('SEALER~', 'Captain Sealer would like it noted that he has a bad feeling, and that he is usually right, and that nobody ever notes it.'));
     after(hbGannet, 4500);
   }
@@ -229,7 +229,7 @@ if (HL) MH.intro = () => {
   after(() => hint('Watch the SUIT FILTER bar · yellow canisters refill it', 6), 9000);
 };
 function hbFilter(dt) {
-  const p = player, S = HBS, inside = p.z < S.insideZ; if (S.done) return; // aboard: the skiff has air
+  const p = player, S = HBS, inside = p.z < S.insideZ; if (S.done || FLT.on) return; // aboard: the skiff has air. (And the flight in 22j isn't hers to breathe through)
   S.filter = Math.max(0, S.filter - dt * (S.drainMul || 1) * (1 + .5 * Math.min(1, S.load / haulCap())) / ((inside ? 260 : 165) * (SAVE.filters ? 1.4 : 1) * (skillHas('air') ? 1.15 : 1))); $('fuelbar').style.width = (S.filter * 100).toFixed(1) + '%';
   if (S.filter <= 0 && p.state !== 'down') {
     if (!G.choosing) p.hp -= dt * 6; p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }

@@ -4,7 +4,7 @@
 function harborSound(o = {}) {
   const S = HBS, USED = ['punch', 'punch-big', 'swing', 'swing-big', 'clang', 'ui', 'roll', 'vault', 'body-fall', 'thunder', 'gun', 'acid', 'gale', 'storm-bed', 'skiff', 'skiff-lift', 'step-metal', 'wreck-groan', 'ox-breath'];
   recordedSfx({ hit: [p => (p > .6 ? 'punch-big' : 'punch'), p => .55 + p * .5], swing: ['swing', 1], whiff: [b => (b ? 'swing-big' : 'swing'), 1], clang: ['clang', .8], thunder: ['thunder', .7], ui: ['ui', 1] });
-  { const go = () => { if (AC && AU.sfx) REC.loadSfx(n => n.startsWith('hb-') || (ES && n.startsWith('es-')) || (TF && n.startsWith('tf-')) || (OP && n.startsWith('op-')) || USED.includes(n)); else setTimeout(go, 400); }; go(); }
+  { const go = () => { if (AC && AU.sfx) REC.loadSfx(n => n.startsWith('hb-') || (ES && n.startsWith('es-')) || (TF && n.startsWith('tf-')) || (OP && n.startsWith('op-')) || (FF && n.startsWith('ff-')) || (HL && n.startsWith('hl-')) || (LD && n.startsWith('ld-')) || USED.includes(n)); else setTimeout(go, 400); }; go(); }
   let stepN = 0, stepSt = '', acidT = 0, groan = 9, warn = 0, load = 0, banked = 0, filt = S.filter, lifted = false, down = false;
   setTimeout(() => TICKS.push(dt => { if (!AC || !REC.on) return; const p = player, on = G.phase === 'play' && !G.paused ? 1 : 0, st = p.state, hush = REC.talking ? .6 : 1, up = S.liftT || 0, end = clamp(1 - (up - 2) / 3, 0, 1);
     const n = Math.floor(p.phase / Math.PI); if (n !== stepN) { stepN = n; if (on && p.speed > .8 && ['idle', 'run', 'pant'].includes(st)) REC.sfx(o.metal && o.metal(p.x, p.z) ? 'step-metal' : 'hb-step', clamp(.35 + p.speed * .12, .4, 1.1)); }

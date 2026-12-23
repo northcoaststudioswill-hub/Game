@@ -25,7 +25,7 @@ export function build(ctx) {
   E({ id: 'machines', trigger: () => TFS.powered && player.z < -29.6, cp: { x: 0, z: -26 },
     spawn() { spawnEnemy('loader', -2.5, -42); spawnEnemy('loader', 3, -43.5); spawnEnemy('sentry', -6, -47); spawnEnemy('sentry', 6.5, -36); },
     start() { G.musicForce = 'fight'; objective('The station\'s machines are awake');
-      say('Two hundred years alone and the station still has opinions about visitors.', L('MIRIAM~', 'Loaders and sentries. They were built to keep weather out. They\'ve decided you\'re weather.')); },
+      say('A hundred years alone, and the station still has opinions about visitors.', L('MIRIAM~', 'Loaders and sentries. They were built to keep weather out. They\'ve decided you\'re weather.')); },
     clear() { G.musicForce = null; TFS.quiet = 1; say(countLine(this.c0, G.count), 'Machines. They don\'t get names. Somebody built them, though, and somebody stopped coming to fix them.'); objective(TFS.core.taken ? 'Back to the pad' : 'Take the processor core'); } });
 
   }
@@ -71,7 +71,7 @@ MH.update = dt => {
       { text: 'Say nothing.', fn: () => say('I say nothing. On the Drop, nothing is the most common currency.') } ]); }
   // and before she goes, the thing the logs were about
   if (TFS.quiet && TFS.core.taken && !TFS.beats.air && G.t - (TFS.coreT || (TFS.coreT2 = TFS.coreT2 || G.t)) > 7 && !G.choosing && G.input && !S.done && p.z < -28) { TFS.beats.air = 1;
-    say(L('MIRIAM~', 'Commander. Before you go. Is there a stand by the big fan? Four levers?'), L('TENDER', 'There is.'), L('MIRIAM~', 'I\'ve read about those levers for thirty years. Would it still run?')); objective('The four levers · or back to the pad'); }
+    say(L('MIRIAM~', 'Commander. Before you go. Is there a stand by the big fan? Four levers?'), L('TENDER', 'There is.'), L('MIRIAM~', 'I read about those levers for thirty years. Would it still run?')); objective('The four levers · or back to the pad'); }
   if (TFS.doorOpen) TFS.door.position.y = damp(TFS.door.position.y, 5.2, 3, dt);
   if (S.extract && !S.done && p.state !== 'use' && p.z > -6 && Math.hypot(p.x, p.z + 1) < 3.6 && (!G.enc || G.enc.done || G.enc.id !== 'machines')) {
     S.done = true; G.input = false; SFX.rumble(2.5);
@@ -152,7 +152,7 @@ function look(ctx) {
   // ribs like the inside of an animal: tapered, doubled at every bay, meeting over your head
   for (const z of [-28.5, -33.7, -38, -42.3, -47.5]) for (const s of [-1, 1]) { const g = new THREE.ExtrudeGeometry(new THREE.Shape([[8, 0], [7.35, 0], [7.2, 4.6], [6.5, 7.4], [4, 9.2], [0, 9.6], [0, 10], [8, 10]].map(q => V2(...q))), { depth: .42, bevelEnabled: false }); if (s < 0) { const P = g.attributes.position, x = g.index; for (let i = 0; i < P.count; i++) P.setX(i, -P.getX(i)); const n = g.toNonIndexed(), A = n.attributes.position; for (let i = 0; i < A.count; i += 3) for (let c = 0; c < 3; c++) { const t = A.array[(i + 1) * 3 + c]; A.array[(i + 1) * 3 + c] = A.array[(i + 2) * 3 + c]; A.array[(i + 2) * 3 + c] = t; } n.computeVertexNormals(); at(n, 0, 0, z - .21); put('paint', n, [.36, .4, .41]); } else put('paint', at(g, 0, 0, z - .21), [.36, .4, .41]); put('metal', bar(.05, 4.4, .5, s * 7.32, 2.3, z), oxide); }
   for (const x of [-4, 0, 4]) put('paint', bar(.24, .3, 19.6, x, 9.5, -38), T.iron); for (const z of bays) put('metal', bar(.3, 2.8, .16, 7.95, 7.6, z), T.iron); put('metal', bar(.3, .1, 17.2, 7.95, 7.6, -38), T.iron);
-  // the crane they lifted cores with, parked for two hundred years with its hook down
+  // the crane they lifted cores with, parked for a hundred years with its hook down
   put('paint', bar(14.4, .5, .5, 0, 8.4, -34.6), T.mustard); put('paint', bar(14.4, .5, .5, 0, 8.4, -35.6), T.mustard); put('paint', bar(1.6, .7, 1.7, 2.6, 8.7, -35.1), slate); for (const s of [-1, 1]) put('metal', bar(.3, .3, 19, s * 7, 8, -38), T.iron); I.chain(2.6, 8.3, 4.6, -35.1);
   // four processors: a stack of catalyst trays in a cage, the light in it dead or not
   const trays = [[], [], [], []]; for (const [x, z] of PROC) { const s = x < 0 ? 1 : -1; put('paint', bar(2.4, .5, 3, x, .25, z), T.iron); put('paint', bar(1.9, 4.4, 2.5, x - s * .1, 2.6, z), slate); for (const a of [-1, 1]) for (const b of [-1, 1]) { put('paint', bar(.24, 5.4, .24, x + a * 1.05, 2.7, z + b * 1.35), oxide); } for (const y of [.6, 1.9, 3.2, 4.5]) { put('paint', bar(2.36, .16, 2.96, x, y, z), T.iron); for (const b of [-1.42, 1.42]) put('metal', bar(2.1, .05, .05, x, y + .6, z + b), T.steel); }
@@ -200,7 +200,7 @@ function look(ctx) {
     const damp_ = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
     // the fan takes
     function running() { A.done = true; A.run = G.t; SIDE.stop(); G.input = false; objective('Four minutes of air'); REC.sfx('tf-air', 1); player.x = 4.9; player.z = sz; player.yaw = -PI / 2; HBS.filter = 1; const wide = innerWidth < innerHeight ? [[-1.6, 1.9, -28.9], [2.6, 2.4, -36.6], 66] : [[-3.4, 1.5, -29.3], [1.5, 2.7, -37.2], 56], her = innerWidth < innerHeight ? [[2.55, 1.62, -37.1], [4.9, 1.5, -35.98], 34] : [[2.9, 1.6, -37.05], [4.86, 1.47, -36.1], 27];
-      SIDE.frame(...wide, { cut: true, face: [0, -36] }); say('The big fan takes a breath. It\'s the first one in about two hundred years, and it takes it slowly.', N_('Tender, your gauge is reading the hall. It says... it says that\'s air.'), M_('How long have you got?'), T_('There\'s four minutes in the cells. If that.'), M_('Then don\'t stand there talking to me.'),
+      SIDE.frame(...wide, { cut: true, face: [0, -36] }); say('The big fan takes a breath. It\'s the first one in about a hundred years, and it takes it slowly.', N_('Tender, your gauge is reading the hall. It says... it says that\'s air.'), M_('How long have you got?'), T_('There\'s four minutes in the cells. If that.'), M_('Then don\'t stand there talking to me.'),
         { fn: () => choose('Four minutes of air, on Harbor.', [
           { text: 'Take the helmet off.', fn: () => said('breath', [{ fn: () => { SIDE.frame(...her, { cut: true, face: [0, -36.4] }); } }, { who: '', text: '', dur: .9, keep: 1 }, { fn: () => { if (player.h.setHelmet) player.h.setHelmet(false); A.bare = 1; REC.sfx('tf-breath', 1); } }, { who: '', text: '', dur: 3.2, keep: 1 }, 'It smells like a coin. Then it doesn\'t smell of anything.', M_('Well?'), T_('It\'s just air.'), M_('...Yes. That\'s what they were making.'), 'There\'s air moving on my face. I\'d forgotten it did that.', T_('Lid on.'), { fn: () => { if (player.h.setHelmet) player.h.setHelmet(true); A.bare = 0; } }, N_('Thank you. I\'ve aged.')]) },
           { text: 'Fill a canister with it.', fn: () => said('jar', [{ fn: () => { REC.sfx('hb-filter', .8); } }, 'There\'s an empty canister on my belt. I hold it over the grating until the needle goes round, and I screw it shut.', N_('Did you just bottle it?'), T_('Somebody should have some.'), M_('Put a label on. The date, and where. People will say you made it up.')], 'noor') },

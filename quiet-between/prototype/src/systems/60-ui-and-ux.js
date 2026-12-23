@@ -124,7 +124,7 @@ function hitFrom(fx, fz) {
 }
 
 // ---- objective marker: a bobbing chevron over the next goal, an arrow at the screen edge when it's off-screen
-const KEYS = ['engineer', 'evalock', 'aftlock', 'console', 'lantern', 'seal', 'relay', 'charter', 'bell', 'b-roll', 'b-marg', 'b-tobias', 'crate', 'core', 't-core', 'op-lock', 'op-core', 'es-transponder', 'es-cache', 'f2-pod', 'r-core', 'logs', 'ledger'];
+const KEYS = ['engineer', 'evalock', 'aftlock', 'console', 'lantern', 'seal', 'relay', 'charter', 'bell', 'b-roll', 'b-marg', 'b-tobias', 'crate', 'core', 't-core', 'op-lock', 'op-core', 'es-transponder', 'es-cache', 'l-lamp', 'l-swing', 'f2-pod', 'r-core', 'logs', 'ledger'];
 const chev = new THREE.Mesh(new THREE.ConeGeometry(.28, .55, 4), new THREE.MeshBasicMaterial({ color: 0xffb347, depthTest: false, fog: false, transparent: true, opacity: .9 }));
 chev.rotation.x = Math.PI; chev.renderOrder = 20; chev.visible = false; scene.add(chev);
 const _mv = new THREE.Vector3();
@@ -135,6 +135,7 @@ function markerTarget() {
   if (ST && STS.phase === 'vaults') return { x: STS.ruthS.x, z: STS.ruthS.z };
   if (TG) { const n = exileNext(), u = n && USES.find(q => q.id === { harbor: 'drop-lander', terra: 'drop-terra', outpost: 'drop-outpost', crate: 'crate', landing: 'drop-landing', escape: 'drop-escape' }[n.k]); return u ? { x: u.x, z: u.z } : null; } // the next story drop, on the board
   if (MW && MWS.phase === 'rescue') { const w = MWS.civs.filter(c => c.rescue && c.state === 'wait'), f = MWS.civs.filter(c => c.state === 'follow').length, d = c => Math.hypot(c.x - player.x, c.z - player.z); return f >= 3 || !w.length ? { x: 0, z: -12 } : w.reduce((a, b) => (d(b) < d(a) ? b : a)); }
+  if (FF && typeof TOW !== 'undefined' && TOW.it && !TOW.on && !TOW.lid) return { x: TOW.x, z: TOW.z };
   if (FF && HBS.items.some(i => i.taken && /f2-pod/.test(i.id)) && !HBS.done && !enemies.some(e => e.alive && e.loot)) return { x: 0, z: -1 };
   if (RN && RNS.core && !RNS.core.taken && RNS.core.x < 150) return { x: RNS.core.x, z: RNS.core.z }; // knocked off her back up here
   if (RN && RNS.core && !RNS.core.taken && RNS.lift) { if (player.x > 150) return { x: 208, z: -62 }; if (player.z < -40) return RNS.lift.powered ? { x: 0, z: -58.4 } : { x: 4.4, z: -50 }; return { x: 0, z: -44 }; }

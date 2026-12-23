@@ -34,6 +34,8 @@
 
 **And the inquiry, the tideline and the climb, four minutes of air, and the mast** (23 Dec, same voice): in groups `struck`, `escape`, `terra`, `outpost` and `mess2`, with sounds `iq-`, `es-`, `tf-` and `op-`. In all: 1,038 lines, 218 sounds, 1,400 files, 68.2 MB. Not listened to yet. Worth an ear: "I always wait to find out.", "It's just air.", "That's what they were making, Miriam." The two hums at Station Six are made in code, not recorded, because they have to change as you steer.
 
+**And the chamber on her line, the last flight of Lander Nine, and the lamps at the Landing** (23 Dec, same voice): in groups `f63`, `harbor` and `landing`, with sounds `ff-`, `hl-` and `ld-`. Eleven older lines were recorded again after a check against the lore bible. In all: 1,083 lines, 233 sounds, 1,466 files, 71 MB. Not listened to yet. Worth an ear: "Good morning. Mind your head. You were no trouble.", "They got out and walked.", "Now it's two."
+
 ## Do this
 1. `node tools/audio/make.cjs voices Tender` to find her voice. If nothing obvious comes back, run it with no search and **ask the owner which one**. Don't guess, and don't use another voice in her place.
    - The key goes in as a network secret for `api.elevenlabs.io`, header `xi-api-key`, no prefix (or `ELEVENLABS_API_KEY` in the environment). Never paste it in chat or commit it.

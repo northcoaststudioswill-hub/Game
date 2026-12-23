@@ -1,5 +1,5 @@
 // outpost: Survey Station Fourteen. A Structure survey outpost on Harbor's coast shelf that is on no chart; the Council
-// says nobody has built anything down here in two hundred years. Three half-buried modules (bunks, survey, core), a
+// says nobody has built anything down here in a hundred years. Three half-buried modules (bunks, survey, core), a
 // dead beacon mast, a sump of acid run-off in the yard. Taking the survey core brings the concession wardens down,
 // and their sergeant, Ashcombe, who charges. From the Lore Bible: "survey outposts, some officially never built";
 // wardens are Lindqvist's enforcers. World-building only: what the survey was for is left for the story.
@@ -24,7 +24,7 @@ export function build(ctx) {
   // ---- 14-A, the bunks: made beds, and a mug with a ring in it
   for (const z of BUNKS) blockers.push({ x0: -12.5, x1: -10.3, z0: z - .5, z1: z + .5, y1: .7 });
   USES.push({ id: 'op-mug', x: -6.4, z: -37.6, r: 1.6, label: () => `${KEY.use}: look`, can: () => !OPS.beats.mug, use: () => { OPS.beats.mug = 1;
-    say('A mug. There\'s a ring of tea dried in the bottom, and the dust on the table stops where the mug was.', 'Two hundred years. Nobody\'s been here in two hundred years. Somebody had tea here this year.'); } });
+    say('A mug. There\'s a ring of tea dried in the bottom, and the dust on the table stops where the mug was.', 'A hundred years. Nobody\'s been here in a hundred years. Somebody had tea here this year.'); } });
 
   // ---- 14-B, the survey module: core racks, a sounding table, the logs
   for (const x of [-3.2, 3.2]) for (const z of RACKS) blockers.push({ x0: x - .25, x1: x + .25, z0: z - 1.2, z1: z + 1.2 });
@@ -34,14 +34,14 @@ export function build(ctx) {
     say('Structure\'s survey format. I\'ve seen a thousand of these on Meridian. Core samples, the coast shelf, bearing strata.',
       'Sea-wall footings, measured. Every one of them, along forty kilometres of coast.',
       'The last entry is two years old.',
-      L('NOOR~', 'Two years? Tender, the Council says nobody\'s been down here since the Deferral.'),
+      L('NOOR~', 'Two years? Tender, the Council says nobody\'s been down here since the terraforming stopped.'),
       L('TENDER', 'The Council says a lot of things. Structure writes them down.')); } });
 
   // ---- 14-C, the core module: a Structure lock, fresh
   OPS.hatch = new THREE.Group(); OPS.hatch.position.set(9, 0, -29.72); scene.add(OPS.hatch); OPS.hatchB = { x0: 8, x1: 10, z0: -30.2, z1: -29.9, on: true }; blockers.push(OPS.hatchB);
   USES.push({ id: 'op-lock', x: 9, z: -28.8, r: 1.6, label: () => `${KEY.use}: force the lock`, can: () => !OPS.open, use: () => {
     OPS.open = true; OPS.hatchB.on = false; OPS.lock.material.color.setRGB(.3, 1.6, .8); if (!REC.sfx('hb-slide', .9)) SFX.door(); shake(.2);
-    say('Structure lock. Not two hundred years old. Not two years old either. The seal\'s still soft.', 'A convict pry bar opens it anyway. That\'s the thing about locks: they\'re a polite request.');
+    say('Structure lock. Not a hundred years old. Not two years old either. The seal\'s still soft.', 'A convict pry bar opens it anyway. That\'s the thing about locks: they\'re a polite request.');
     objective('Take the survey core'); } });
   for (const [x, z] of STACKS) blockers.push({ x0: x - .5, x1: x + .5, z0: z - .8, z1: z + .8 });
   OPS.core = item('op-core', 'Survey data core', 240, 9, -38.4, 'core');
@@ -81,7 +81,7 @@ export function build(ctx) {
     say('The skiff puts me down on a ridge over the coast shelf. Three modules, half buried, Structure grey. A mast with a dead light.',
       L('NOOR~', 'Sealer. It\'s not on the chart. Sealer, it\'s not on any chart.'),
       L('SEALER~', 'Then we were never here, and neither was it. Captain Sealer is very much not here.'),
-      'Structure\'s survey paint, still yellow. Officially nobody has built anything on Harbor in two hundred years.', 'The paint didn\'t get the memo.');
+      'Structure\'s survey paint, still yellow. Officially nobody has built anything on Harbor in a hundred years.', 'The paint didn\'t get the memo.');
     hint(`Three modules: 14-A, 14-B, 14-C · ${KEY.use} to look, read, force`, 7);
   };
 
@@ -183,7 +183,7 @@ function look(ctx, OPS) {
   const I = makeLook({ sunAt, sunc: { dorm: [1, .66, .4], lab: [1, .66, .4], core: [1, .66, .4] }, amb: { dorm: [.26, .22, .25], lab: [.2, .24, .27], core: [.17, .19, .24] }, lamps: { dorm: [[-9, 2.7, -35, 0xffc880, 1.6, 2.2], [-6.3, 1.5, -38.4, 0xffb060, 1.5, 1.1]], lab: [[0, 1.5, -36, 0x8fe8d8, 1.2, 1.5], [0, 2.9, -33, 0xdcecff, .9, 1.9], [0, 2.9, -39.6, 0xdcecff, 1.3, 2]], core: [[9, 1.1, -38.6, 0x7fd0ff, 2, 2], [9, 2.7, -33, 0xff7050, .8, 1.7], [6.8, 1.6, -35.5, 0x7fd0ff, .6, 1], [11.2, 1.6, -35.5, 0x7fd0ff, .6, 1]] } }), { put, bar, rod, ring, strut, line, plate, sign, glow, T } = I, grn = [.44, .52, .44], crm = [.74, .72, .62], yel = [.74, .54, .1], olive = [.3, .34, .26];
   const shellOf = (k, a, b) => { I.room(k); I.deck(k, [.5, .5, .46]); const h = ROOMS[k].h; for (const s of ['x0', 'x1', 'z0', 'z1']) I.wall(k, s, [[.22, T.iron], [1.05, a], [1.12, yel], [2.4, b], [h, b]], 1.35); I.roof(k, crm.map(v => v * .8)); for (const z of [-32.4, -34.9, -37.4, ...(k === 'lab' ? [-39.9] : [])]) I.frame(k, z, [.34, .4, .36], .6, .14); };
   const slab = (x, z, y = .1) => { put('metal', bar(.34, .07, 1.5, x, ROOMS.lab.h - y, z), T.iron); glow(bar(.2, .03, 1.36, x, ROOMS.lab.h - y - .05, z), 0xe8f2ff, 1.5); };
-  // 14-A. Nobody's been here in two hundred years. The beds are made
+  // 14-A. Nobody's been here in a hundred years. The beds are made
   shellOf('dorm', olive, grn); BUNKS.forEach((z, i) => { const b = [[.5, .2, .12], [.22, .32, .42], [.36, .36, .22]][i]; put('metal', bar(2.2, .1, .96, -11.4, .3, z), T.iron); for (const x of [-12.4, -10.4]) for (const q of [-.42, .42]) put('metal', bar(.07, .66, .07, x, .33, z + q), T.steel); put('paint', bar(2.06, .18, .88, -11.4, .44, z), [.7, .68, .6]); put('paint', bar(1.42, .06, .96, -11.12, .55, z), b); put('paint', bar(.22, .075, .97, -11.92, .56, z), [.78, .76, .7]); put('paint', at(new THREE.SphereGeometry(1, 12, 8), 0, 0, 0).scale(.2, .09, .3).translate(-12.2, .6, z), [.82, .8, .74]); put('paint', bar(1.44, .24, .03, -11.12, .44, z + .47), b.map(v => v * .8)); put('paint', bar(.26, .04, .9, -12.84, 1.5, z), T.iron); for (let k = 0; k < 4; k++) put('paint', bar(.17, R(.16, .26), .045, -12.84, 1.63, z - .3 + k * .07, R(-.05, .05)), [[.5, .16, .1], [.2, .3, .4], [.6, .5, .3], [.3, .34, .26]][(k + i) % 4]); put('metal', bar(.1, .06, .2, -12.88, 1.32, z + .3), T.brass); });
   for (const [z, o] of [[-32.2, 0], [-33, 0], [-33.8, .5]]) { put('paint', bar(.5, 1.9, .74, -5.3, .95, z), [.36, .42, .4]); put('paint', bar(.03, 1.78, .66, -5.57 - Math.sin(o) * .3, .96, z - (1 - Math.cos(o)) * .3, 0, o), [.42, .5, .46]); for (let i = 0; i < 4; i++) put('metal', bar(.02, .02, .3, -5.59, 1.6 + i * .06, z), T.iron); }
   put('paint', bar(1.2, .06, .7, -6.2, .8, -38.6), [.5, .4, .28]); for (const x of [-6.74, -5.66]) for (const z of [-38.88, -38.32]) put('metal', rod(.025, .8, x, .4, z), T.steel); put('paint', at(new THREE.CylinderGeometry(.055, .048, .13, 14, 1, true), -6.1, .895, -38.5), [.86, .82, .7]); put('paint', at(new THREE.CylinderGeometry(.05, .05, .01, 14), -6.1, .86, -38.5), [.22, .1, .04]); put('metal', at(new THREE.TorusGeometry(.036, .009, 5, 12), -6.03, .9, -38.5), [.8, .76, .66]); put('metal', at(new THREE.RingGeometry(.05, .062, 20), -6.32, .832, -38.44, -PI / 2), [.2, .1, .05]);

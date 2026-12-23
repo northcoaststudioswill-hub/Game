@@ -287,7 +287,7 @@ function inquiry(ctx, K, rr) {
 
   function dayFour() { G.input = false; Q.derya.off = 1; Q.idris.off = 0; Object.assign(Q.idris, { x: 105.8, y: 0, z: -8.6, yaw: toDock(105.8, -8.6) });
     const lamp = i => ({ fn: () => { Q.lit[i] = 1; REC.sfx('iq-lamp', .9) || SFX.count(); } }), wait = t => ({ who: '', text: '', dur: t, keep: 1 });
-    say(sh('gauge'), G_('There are nine thousand people in my districts. Three hundred and forty of them aren\'t coming to the next meeting.'), G_('I asked for this inquiry, because somebody has to be able to ask. I\'d have liked a different answer. I looked for one.'), G_('I call for the Drop.'),
+    say(sh('gauge'), G_('There are forty thousand people in Lowmarket. Three hundred and forty of them aren\'t coming to the next meeting.'), G_('I asked for this inquiry, because somebody has to be able to ask. I\'d have liked a different answer. I looked for one.'), G_('I call for the Drop.'),
       sh('six'), 'Six lamps. Lit means yes.', lamp(0), wait(.8), lamp(5), wait(.7), lamp(1), wait(.9), lamp(4), wait(1.2), lamp(2), wait(1.4), sh('gauge'), 'Hers is the last. She looks at it as if it might do it by itself.', lamp(3), wait(1),
       cut([106.2, 3.95, -9.9], [108.2, 4.18, -10.75], 32), 'Tobias Lindqvist is reading the back of his own hand.', sh('stew'), S_('The dock may speak. It won\'t change anything, Commander. I\'m sorry. It\'s only the rule.'), sh('over'), { fn: () => choose('The whole chamber\'s waiting.', [
         { text: 'Say the names you\'ve got.', fn: names }, { text: '"I\'d seal it again."', fn: () => last('seal', [sh('her'), T_('I sealed it. If it was tonight, I\'d seal it again.'), T_('I\'d like somebody to tell me that isn\'t the worst part.'), sh('gal'), 'Nobody does.']) },

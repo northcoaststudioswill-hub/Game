@@ -1,5 +1,6 @@
 // ================================================================ HARBOR · DAY SIXTY-THREE, THE LOOK (the story and the fight are in 22b)
-// A sleeper ship came down here and broke open. What's standing is one side of its hold: three tiers of preservation chambers,
+// A heavy lander came down here and broke open, one of the ones that ferried chambers to the Landing (all six ships are up there, being
+// Meridian). What's standing is one side of its hold: three tiers of preservation chambers,
 // lids up, every one of them empty. It's raining, the way it mostly is. Grey morning, one thin break in the cloud behind her,
 // and the storm wall a long way off doing something else today.
 // The kit is the cold open's (makeHarborKit). Six low things to stand behind have blockers; everything else is out of reach.

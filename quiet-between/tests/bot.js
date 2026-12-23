@@ -96,7 +96,7 @@ window.BOT = (() => {
   const X = () => QB.HBS && QB.HBS.extract && !QB.HBS.done;
   const STORY = {
     ox: () => any('engineer', 'quill-notebook', 'evalock', 'aftlock') || (QB.G.onHull ? walk(44, -60.3, 1, 'the aft lock') : walk(0, -71, 1, 'aft')),
-    harbor: () => X() ? PAD() : loot() || any('core') || walk(0, -47, 1.5, 'the back of the site'),
+    harbor: () => { const F = QB.XS.flt, S = QB.stick; if (F && F.on) { note('flying the log'); if (F.state === 'fly') { QB.G.atkHeld = F.vy < -1.2 && F.y < 26 || F.y < 12 && F.vy < 1.5; S.x = .55; } else { QB.G.atkHeld = false; S.x = 0; } return true; } return X() ? PAD() : loot() || any('core') || walk(0, -47, 1.5, 'the back of the site'); },
     midwatch: () => { const S = QB.MWS, p = QB.player, fol = S.civs.filter(c => c.state === 'follow');
       if (S.phase === 'festival' && !S.samiMet) return walk(S.samiS.x, S.samiS.z, 1.6, 'Sami'); if (any('lantern')) return true; if (S.phase === 'silent' || S.phase === 'festival' || S.phase === 'sealed') return halt(), true;
       const wait = S.civs.filter(c => c.rescue && c.state === 'wait'), tight = S.air < .3; if (S.phase === 'seal' && (S.air < .17 || !wait.length)) return use('seal') || walk(4.6, -12.6, 1, 'the panel');
@@ -109,7 +109,7 @@ window.BOT = (() => {
       if (Q.hold) { const g = Q.got || {}, t = !g.cut ? [Math.PI / 2, 0] : !g.stencil ? [Math.PI, 0] : [Math.PI + .25, -.81], c = v => Math.max(-1, Math.min(1, v * 2.5)); note('turning the fragment over'); if (g.tag) { halt(); if (now() > nextUse) { QB.press('dodge'); nextUse = now() + 1; } return true; } S.x = c(t[0] - Q.hold.yaw); S.y = c(Q.hold.pit - t[1]); return true; }
       halt(); note('the inquiry'); if (Q.names && now() > nextUse) { QB.press('atk'); nextUse = now() + .8; } return true; },
     berth: () => any('b-roll', 'b-marg', 'b-tobias') || walk(1.4, -21, 1.5, 'Tobias'),
-    landing: () => X() ? PAD() : loot() || any('charter') || (QB.enc.archive && QB.enc.archive.done ? PAD() : walk(0, -62, 1.5, 'the archive')),
+    landing: () => { const A = QB.LDS && QB.LDS.lamp || QB.XS.lds && QB.XS.lds.lamp, S = QB.stick; if (A && A.swing) { note('swinging the lamp'); S.x = A.down ? 0 : Math.sign(A.om) || 1; S.y = 0; return true; } if (A && A.on) return U('l-lamp') ? use('l-lamp') : U('l-swing') ? use('l-swing') : walk(0, -46, 1.5, 'the forecourt'); return X() ? PAD() : loot() || any('charter') || (QB.enc.archive && QB.enc.archive.done ? PAD() : walk(0, -62, 1.5, 'the archive')); },
     terra: () => { const A = QB.XS.air, S = QB.stick; if (A && A.on && !A.done) { const d = A.i < 4 ? A.d[A.i] : 0; note('the four levers'); S.x = Math.abs(d) > .12 ? Math.max(-1, Math.min(1, -d * 1.5)) : 0; return true; } if (A && A.done && !A.__s) { A.__s = 1; S.x = 0; }
       return X() ? (A && !A.done && U('tf-air') ? use('tf-air') : PAD()) : loot() || any('relay', 't-core') || walk(0, -45, 1.5, 'the hall'); },
     outpost: () => { const C = QB.XS.mast, G = QB.G; if (C && C.on && !C.done) { note('up the mast'); if (C.gust > 0) G.atkHeld = true; else { G.atkHeld = false; if (.5 + .5 * Math.cos((C.t % 1.15) / 1.15 * Math.PI * 2) > .75 && C.cool <= 0 && !C.fall) QB.press('atk'); } return true; } if (C && C.done && !C.__s) { C.__s = 1; G.atkHeld = false; }

@@ -27,7 +27,7 @@ export function build(ctx) {
   USES.push({ id: 'l-drawing', x: 4, z: -59.2, r: 1.5, label: () => 'Look: a drawing in the case', can: () => !LDS.beats.drawing, use: () => { LDS.beats.drawing = 1;
     say('A child\'s drawing, kept under glass. The sea, the wall, five little red people standing on top of it.', '"The wall. My dad bilt it." Spelled like that.', 'Somebody kept this for three hundred years. Somebody thought it was a record.'); } });
   // ---- the tide: over the low middle of the causeway, rising through the visit, and fast once the Charter is out
-  LDS.tide = 0; LDS.water = new THREE.Group(); scene.add(LDS.water); look(ctx);
+  LDS.tide = 0; LDS.water = new THREE.Group(); scene.add(LDS.water); look(ctx); lamps(ctx);
   // salvage worth carrying out: the archive's data cores
   item('l-core1', 'Colony archive core', 120, -4.6, -58, 'core'); item('l-core2', 'Colony archive core', 120, 4.6, -58, 'core'); item('l-filt', 'Spare filter', 0, 1.6, -36, 'filter');
   // Miriam comes down; Ruslan too, if he trusts her
@@ -58,8 +58,8 @@ export function build(ctx) {
   E({ id: 'archive', trigger: () => LDS.read && LDS.stormed, cp: { x: 0, z: -56 },
     spawn() { LDS.cap = spawnEnemy('captain', 0, -51.5); spawnEnemy('warden', -2, -52); spawnEnemy('warden', 2, -52.4); if (extra) spawnEnemy('wardenGun', 0, -50.6); },
     start() { G.musicForce = 'fight'; objective('Get the Charter out'); },
-    clear() { G.musicForce = null; say(countLine(this.c0, G.count), 'I don\'t count her with them. I will never count her with them.', L('NOOR~', 'Skiff\'s coming in low. The storm\'s on top of you. Run.'));
-      objective('Back to the shelf'); HBS.extract = true; } });
+    clear() { G.musicForce = null; say(countLine(this.c0, G.count), 'I don\'t count her with them. I will never count her with them.', L('NOOR~', 'The storm\'s on top of you. I\'ve had to take the skiff off the shelf, or there wouldn\'t be one. Get outside.'));
+      objective('Out to the forecourt'); LDS.lamp.away(); } });
 
   }
   // from prototype/src/levels/29-the-landing-forbidden.js
@@ -83,15 +83,15 @@ MH.update = dt => {
     // the wardens come in while the scene still has her hands: nobody swings until she can swing back
     if (LDS.stormed && m && !m.down) { p.inv = Math.max(p.inv, .4); for (const e of enemies) if (e.alive) e.wake = Math.max(e.wake || 0, .5); } }
   // the tide: ankle-deep at first, waist-deep by the end; four times faster once the storm and the Charter are out
-  LDS.tide = Math.min(1, LDS.tide + dt / (LDS.stormed ? 110 : 420)); const depth = .12 + LDS.tide * .7;
+  const surge = LDS.stormed && !LDS.lamp.on; if (!LDS.lamp.on || LDS.tide < .5) LDS.tide = Math.min(1, LDS.tide + dt / (surge ? 110 : 420)); /* it waits for her while there's no skiff to run to */ const depth = .12 + LDS.tide * .7;
   LDS.water.scale.y = depth + .03 * Math.sin(G.t * 1.1);
   const wading = p.z < -15 && p.z > -28 && Math.abs(p.x) < 4.5;
   G.slow = wading ? Math.max(.38, .85 - depth * .6) : 1;
   if (wading && Math.hypot(p.vx || 0, p.vz || 0) > .5 && Math.random() < dt * 6) puff(p.x + rnd(-.3, .3), depth, p.z + rnd(-.3, .3), 0xc8d8dc, 1, .35, .5, .5);
   if (wading && !LDS.beats.wade) { LDS.beats.wade = 1; say('The tide\'s over the middle of the causeway. Sterile water, clear as glass, nothing in it at all. Not a weed. Not a shell.', L('MIRIAM', 'It came in like this the night of the Drowning. Only faster, and higher, and in the dark.')); }
   if (LDS.tide > .45 && !LDS.beats.tide1) { LDS.beats.tide1 = 1; say(L('NOOR~', 'Tide\'s turning. The causeway goes under at high water. Don\'t be on it.')); }
-  if (LDS.stormed && !LDS.beats.tide2) { LDS.beats.tide2 = 1; after(() => say(L('NOOR~', 'Storm surge. The tide\'s coming up the causeway fast. Go now or swim.')), 8000); }
-  { const o = document.getElementById('obj'), left = Math.ceil((1 - LDS.tide) * (LDS.stormed ? 110 : 420)); if (o) { if (S.done || LDS.tide >= 1) delete o.dataset.wx; else o.dataset.wx = `high tide ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; } }
+  if (LDS.stormed && S.extract && !LDS.beats.tide2) { LDS.beats.tide2 = 1; after(() => say(L('NOOR~', 'Storm surge. The tide\'s coming up the causeway fast. Go now or swim.')), 5000); }
+  { const o = document.getElementById('obj'), left = Math.ceil((1 - LDS.tide) * (surge ? 110 : 420)); if (o) { if (S.done || LDS.tide >= 1 || LDS.lamp.on) delete o.dataset.wx; else o.dataset.wx = `high tide ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; } }
   // Miriam, inside the hall she worked in
   if (p.z < -52 && !LDS.beats.inside) { LDS.beats.inside = 1; say(L('MIRIAM', 'Record Hall. I had a desk like this. Smaller. Further from the sea.'), L('MIRIAM', 'Everything they wanted forgotten, they filed. Archivists are a dangerous profession, Commander. We keep things.')); }
   if (S.extract && !S.done && p.state !== 'use' && p.z > -5.5 && Math.hypot(p.x, p.z + 1) < 3.8) {
@@ -211,4 +211,61 @@ function look(ctx) {
   K.ticks.push((dt, inside) => { TERRA.sea.position.y = -.62 + LDS.tide * .4; LDS.foamT.offset.y += dt * .05; LDS.foamT.offset.x = .06 * Math.sin(G.t * .7); st = damp(st, LDS.stormed ? 1 : 0, .35, dt); if (LDS.stormed && !surged) { surged = 1; REC.sfx('hb-surge', 1); }
     if (st > .002) { ATMO.fog0.copy(fogA).lerp(fogB, st); ATMO.ground.hor.copy(horA).lerp(horB, st); ATMO.ground.top.copy(topA).lerp(topB, st); scene.fog.near = lerp(34, 12, st); scene.fog.far = lerp(300, 120, st); if (Math.random() < dt * .3 * st) { HBS.flash = .5; fl = 1; } } fl = Math.max(0, fl - dt * 3); const day = 1 - .5 * st + fl * 1.2; for (const m of mats) m.color.setScalar(day); LDS.rose.material.color.setScalar(1.05 * (1 - .6 * st) + fl); LDS.beamM.opacity = .15 * (1 - .8 * st) + fl * .2; const g = LDS.read ? clamp((G.t - (LDS.lit || G.t)) / 2, 0, 1) : 0; LDS.halo.material.opacity = .1 + g * .22; if (lg) lg.intensity = 6 + g * 6;
     const n = Math.floor(player.phase / PI); if (n !== wade) { wade = n; if (player.speed > .8 && player.z < -14.5 && player.z > -28.5) REC.sfx('hb-wade', .7); } });
+}
+
+// ================================================================ THE LAMPS: bringing the skiff in
+// Eleven hand lamps, set down in a row in front of the shut round door. The night of the Drowning somebody stood on the wall and swung them for
+// a lander, and one came (Lander Nine: 22j-the-last-flight.js). Now it's her standing there, and Noor who can't see the ground.
+// She swings it like a swing: push when it's already going. A wide arc is a light Noor can see; hold it wide and the skiff finds its way down.
+//   LDS.lamp: on (from the archive till the skiff's down) · have (it's in her hand) · th om (the lamp's swing) · k (how far in the skiff is, 0..1)
+//   SAVE.lamp11: wall (left burning) / noor (taken home) / row (put back with the other ten)
+function lamps(ctx) {
+  const { COARSE, G, HBS, KEY, L, LDS, PUFF_TEX, REC, SAVE, SFX, SIDE, USES, XS, after, choose, clamp, damp, hint, lerp, objective, player, poseFor, queue, saveGame, say, scene, shake, TICKS } = ctx, PI = Math.PI, N_ = t => L('NOOR~', t), T_ = t => L('TENDER', t);
+  const A = LDS.lamp = { on: false, have: false, swing: false, th: 0, om: 0, k: 0, t: 0, amp: 0, best: 0 }, W = 2 * PI / 2.3, SX = 0, SZ = -35.3, DX = -8.6, DZ = -42.4; XS.lds = LDS;
+  // a hand lamp: a cage, a glass, a loop to hold it by
+  const iron = new THREE.MeshStandardMaterial({ color: 0x3a3d3a, roughness: .7, metalness: .5 }), brass = new THREE.MeshStandardMaterial({ color: 0x8a7440, roughness: .5, metalness: .7 }), dead = new THREE.MeshStandardMaterial({ color: 0x9ab0a8, roughness: .15, metalness: .2 });
+  const hand = lit => { const g = new THREE.Group(), add = (m, geo, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; g.add(o); return o; }; add(brass, new THREE.CylinderGeometry(.075, .085, .06, 14), 0, .03, 0); add(brass, new THREE.CylinderGeometry(.05, .08, .06, 14), 0, .27, 0); g.glass = add(lit || dead, new THREE.CylinderGeometry(.055, .065, .18, 12), 0, .15, 0); for (let i = 0; i < 4; i++) { const a = i / 4 * PI * 2 + .4; add(iron, new THREE.CylinderGeometry(.007, .007, .2, 5), Math.cos(a) * .072, .155, Math.sin(a) * .072); } add(iron, new THREE.TorusGeometry(.055, .008, 5, 16), 0, .34, 0); return g; };
+  const row = []; for (let i = 0; i < 11; i++) { const g = hand(); g.position.set(DX - .55 + Math.sin(i * 2.3) * .07, 0, DZ - 1.75 + i * .35); g.rotation.y = i * 1.7; g.traverse(o => { o.castShadow = true; }); scene.add(g); row.push(g); }
+  // and at the end of the row, a flying helmet
+  { const g = new THREE.Group(), t = document.createElement('canvas'); t.width = t.height = 64; const c = t.getContext('2d'); c.fillStyle = '#7a2c1c'; c.font = '800 50px Georgia, serif'; c.textAlign = 'center'; c.fillText('9', 32, 50); const tx = new THREE.CanvasTexture(t); tx.colorSpace = THREE.SRGBColorSpace;
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(.17, 20, 14, 0, PI * 2, 0, 1.95), new THREE.MeshStandardMaterial({ color: 0xcfc6a6, roughness: .6, side: THREE.DoubleSide })), v = new THREE.Mesh(new THREE.SphereGeometry(.174, 16, 8, -.9, 1.8, 1.15, .6), new THREE.MeshStandardMaterial({ color: 0x1c2624, roughness: .1, metalness: .4 })), n = new THREE.Mesh(new THREE.PlaneGeometry(.13, .13), new THREE.MeshBasicMaterial({ map: tx, color: 0xb4b4ac, transparent: true, depthWrite: false }));
+    n.position.set(0, .115, .128); n.rotation.x = -.86; sh.castShadow = true; g.add(sh, v, n); v.rotation.y = -PI / 2 + PI / 2; g.position.set(DX - .5, .09, DZ + 2.2); g.rotation.y = PI / 2 + .25; scene.add(g); A.helm = g; }
+  const hot = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.7, .85) }), mine = hand(hot), glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: 0xffb860, transparent: true, opacity: .6, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })), pl = new THREE.PointLight(0xffb060, 0, 9, 1.4); mine.visible = glow.visible = false; scene.add(mine, glow, pl);
+  // the trail it leaves on the dark, and the skiff's lamp out there looking for it
+  const TR = 26, trail = Array.from({ length: TR }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: 0xffa040, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); scene.add(s); return s; }), tp = []; const eye = [0, 1].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: 0xcfe8ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); scene.add(s); return s; }), sk = HBS.skiff, HOME = [-8.5, 0, 3];
+  const tall = () => innerWidth < innerHeight, put = (g, x, y, z, rz = 0) => { g.position.set(x, y, z); g.rotation.z = rz; };
+  A.away = () => { A.on = true; A.gone = G.t; };
+  USES.push({ id: 'l-lamp', x: DX, z: DZ, r: 1.9, label: () => `${KEY.use}: the lamps by the door`, can: () => A.on && !A.have && !!A.asked && G.input, use: take });
+  USES.push({ id: 'l-swing', x: SX, z: SZ, r: 1.7, label: () => `${KEY.use}: swing it where they can see it`, can: () => A.on && A.have && !A.swing && !A.down && G.input, use: begin });
+  function take() { A.have = true; G.input = false; player.x = DX + .35; player.z = DZ + .3; player.yaw = -PI / 2; REC.loop('ld-swing', 0, 1, .1); objective(''); const t = tall(); SIDE.frame([DX + (t ? 2.9 : 1.9), t ? 2.0 : 1.45, DZ + (t ? 1.6 : 2.5)], [DX - .6, .35, DZ + .75], t ? 56 : 46, { cut: true, face: [DX - 3, DZ + .3] });
+    say('Eleven hand lamps, set down in a row in front of a shut door. The way you\'d leave your boots.', { fn: () => { const q = tall(); SIDE.frame([DX + (q ? 1.05 : .75), .8, DZ + 2.45], [DX - .5, .14, DZ + 2.0], q ? 52 : 40, { cut: true }); } }, 'And a flying helmet, with a nine on it.', ...(SAVE.nine ? ['Eleven kilometres, in that. They made it.', 'They got here, and then they stood with them.'] : ['Somebody flew in here that night. When everyone else was flying out.']),
+      { fn: () => { row[8].visible = false; REC.sfx('ld-lamp', 1) || SFX.ui(); } }, 'I put the cell from my suit light into one of them. It fits. Three hundred years, and nobody\'s changed the thread.', { fn: () => { SIDE.stop(); G.input = true; mine.visible = true; objective('Swing it from the top of the causeway'); } }); }
+  function begin() { A.swing = true; A.t = 0; A.th = .25; A.om = 0; A.k = 0; A.li = 0; tp.length = 0; player.x = SX; player.z = SZ; player.yaw = 0; objective('Bring her in'); say('Eleven people stood here and swung these for a lander. And one came.');
+    SIDE.start({ ease: 1, keep: true, labels: {}, help: 'Left and right: push the lamp\nPush the way it\'s already going', cam, tick, her, stop() { REC.loop('ld-swing', 0, 1, .2); } }); hint(COARSE ? 'Stick left and right · push it the way it\'s already going' : 'Left and right · push it the way it\'s already going', 7); }
+  const cam = () => { const t = tall(); return { p: [SX - (t ? 0 : .7), t ? 2.0 : 1.75, SZ - (t ? 4.3 : 3.5)], l: [SX + (t ? 0 : .25), t ? 2.45 : 2.25, SZ + 6], fov: t ? 62 : 52 }; };
+  // up over her head, where it shows against the sky; the lamp hangs from her hand and trails it a little
+  const hv = new THREE.Vector3(), at = () => { player.h.hand.getWorldPosition(hv); const l = clamp(-A.om * .11, -.6, .6); return [hv.x - Math.sin(l) * .34, hv.y - Math.cos(l) * .36, hv.z + .02, l]; };
+  function her(dt) { const p = player, P = poseFor({ state: 'idle', t: G.t, phase: 0, speed: 0, h: p.h }); P.rArm[0] = -2.85; P.rArm[1] = 0; P.rArm[2] = clamp(A.th, -1.3, 1.3) * .8; P.rFore[0] = -.1; P.lArm[0] = -.15; P.lArm[2] = .3 + Math.abs(A.th) * .15; P.spine[2] = A.th * .13; P.head[1] = -A.th * .12; P.head[0] = -.22; p.h.pose(P, 16, dt); }
+  const SAYS = [[.22, () => say(N_('There. There\'s something. Is that you?'))], [.55, () => say(N_('I\'ve got it. Don\'t stop. Tender, don\'t stop.'))], [.86, () => say(N_('I see you. I see you. I see you.'))]];
+  function tick(dt, I) { A.t += dt; const gust = Math.sin(G.t * 1.7) * Math.sin(G.t * .61) * .5; A.om += (-W * W * Math.sin(A.th) - .55 * A.om + (I.x * 3.3 + gust)) * dt; A.th += A.om * dt; if (Math.abs(A.th) > 1.45) { A.th = Math.sign(A.th) * 1.45; A.om *= -.2; }
+    A.amp = Math.hypot(A.th, A.om / W); const wide = A.amp > .78 || A.t > 45 && A.amp > .4; A.best = damp(A.best, wide ? 1 : 0, 3, dt); A.k = clamp(A.k + dt * (wide ? 1 / 13 : -1 / 40), 0, 1); const n = SAYS[A.li]; if (n && A.k > n[0]) { A.li++; n[1](); }
+    if (A.th * A.was < 0) REC.sfx('ld-creak', clamp(A.amp * .7, .15, .9), .9 + Math.random() * .2); A.was = A.th || .01; REC.loop('ld-swing', clamp(A.amp - .3, 0, 1) * .5, .8 + Math.abs(A.om) * .06, .15); const q = at(); tp.unshift([q[0], q[1] + .3, q[2], A.best]); if (tp.length > TR) tp.pop(); if (A.k >= 1 && !A.down) land(); }
+  function land() { A.down = G.t; G.input = false; if (HBS.skFlame) HBS.skFlame.visible = true; sk.visible = true; REC.sfx('skiff-lift', .8) || SFX.rumble(2); }
+  function choice() { A.swing = false; say('Now it\'s two.', { fn: () => { const t = tall(); SIDE.frame([SX - (t ? .2 : .9), t ? 1.75 : 1.6, SZ + (t ? 3.0 : 2.4)], [SX - .1, 1.2, SZ], t ? 54 : 42, { cut: true }); choose('The lamp.', [
+      { text: 'Leave it burning, on the wall.', fn: () => fin('wall', ['I hang it on the wall, where they\'d have hung it.', N_('I can still see it. ...I don\'t think I\'m going to stop seeing it.')]) },
+      { text: 'Take it home, for Noor.', fn: () => fin('noor', ['It goes on my belt. It\'s heavier than it looks.', T_('You\'re getting a lamp, Noor.'), N_('Just get in the skiff.'), N_('...What sort of lamp?')]) },
+      { text: 'Put it back with the other ten.', fn: () => fin('row', ['I put it back in the row, and I leave it lit. It\'s my cell. It\'s their lamp.', 'That\'s one light on this side of the door. It\'s late. But it\'s one.']) } ]); } }); }
+  function fin(k, lines) { SAVE.lamp11 = k; saveGame(); if (k === 'wall') A.hang = [2.5, 1.02, -33.4]; if (k === 'row') { A.hang = [row[8].position.x, 0, row[8].position.z]; } if (k === 'noor') A.belt = 1; REC.sfx('ld-lamp', .8) || SFX.ui(); say(...lines, { fn: () => { SIDE.stop(); A.swing = false; A.on = false; G.input = true; HBS.extract = true; objective('Back to the shelf'); } }); }
+  setTimeout(() => TICKS.push(dt => { const p = player;
+    if (A.on && !A.off) { A.off = 1; A.t0 = G.t; } // up and gone: she's inside when it goes
+    if (A.on && !A.down) { const k = clamp((G.t - A.t0) / 3, 0, 1); sk.position.set(HOME[0], HOME[1] + k * k * 60, HOME[2]); sk.visible = k < 1; }
+    if (A.on && !A.asked && p.z > -49.4 && !(G.enc && !G.enc.done) && G.input) { A.asked = 1; say(N_('I can\'t see you. I can\'t see the shelf. I can\'t see anything. Tender, talk to me.'), T_('I\'m here. Keep your lights on.'), 'She told me on my first day that she\'d never come down here for me.'); objective('A light · the round door, across the forecourt'); }
+    // her light, wherever it is: in her hand, on the wall, back in the row, on her belt
+    let q = null, rz = 0; if (A.hang) q = A.hang; else if (A.belt) q = [p.x + Math.cos(p.yaw) * .3, .72 + (p.visY || 0), p.z - Math.sin(p.yaw) * .3]; else if (A.swing) { const s = at(); q = s.slice(0, 3); rz = -s[3]; } else if (A.have && mine.visible) q = [p.x - Math.cos(p.yaw) * .42 + Math.sin(p.yaw) * .1, .5 + (p.visY || 0) + Math.sin(p.phase * 2) * .02, p.z + Math.sin(p.yaw) * .42 + Math.cos(p.yaw) * .1];
+    if (q) { mine.visible = !!(p.h.root.visible || A.hang); put(mine, ...q, rz); glow.visible = mine.visible; const f = 1 + .06 * Math.sin(G.t * 21), b = A.swing && !A.hang ? .55 + .6 * A.best : .8; glow.position.set(q[0], q[1] + .16, q[2]); glow.scale.setScalar(1.7 * b * f); pl.position.set(q[0], q[1] + .3, q[2]); pl.intensity = 5 * b * f; } else pl.intensity = 0;
+    trail.forEach((s, i) => { const t = A.swing && !A.hang && !A.belt && tp[i]; s.material.opacity = t ? .3 * (1 - i / TR) * t[3] : 0; if (t) { s.position.set(t[0], t[1] - .14, t[2]); s.scale.setScalar(.42 * (1 - i / TR * .5)); } });
+    // the skiff: two lamps in the cloud, all over the place, and then less so
+    if (A.swing && !A.landed) { let x, y, z; const w = 1 - A.k; if (!A.down) { x = -3 + Math.sin(G.t * .53) * 20 * w + Math.sin(G.t * 1.3) * 3 * w; y = 7 + 15 * w + Math.sin(G.t * .9) * 2.5 * w; z = 12 + 42 * w; A.from = [x, y, z]; } else { const k = clamp((G.t - A.down) / 3.2, 0, 1), e = k * k * (3 - 2 * k); x = lerp(A.from[0], HOME[0], e); y = lerp(A.from[1], HOME[1], e); z = lerp(A.from[2], HOME[2], e); sk.position.set(x, y, z); if (HBS.skFlame) HBS.skFlame.scale.setScalar(1 + Math.sin(G.t * 40) * .2); shake(.03); if (k >= 1) { A.landed = true; if (HBS.skFlame) HBS.skFlame.visible = false; SFX.clang(); shake(.3); after(choice, 700); } }
+      eye.forEach((s, i) => { s.position.set(x + (i ? .9 : -.9), y + 1.4, z - 1.6); s.material.opacity = A.down ? .9 : (.18 + .7 * A.k) * (Math.sin(G.t * 2.1) > -.6 - A.k ? 1 : .15); s.scale.setScalar(1.6 + 2.4 * A.k); }); } else for (const s of eye) s.material.opacity = 0;
+  }), 0);
 }

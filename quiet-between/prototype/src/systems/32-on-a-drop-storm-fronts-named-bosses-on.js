@@ -13,7 +13,7 @@ const LOGS = [
 // bosses with names, plans and reasons, by who you're up against
 const BOSSES = {
   rival: { name: 'WAINWRIGHT', who: 'WAINWRIGHT!', title: 'Captain Wainwright of the Gannet\'s sister crew', plan: ['Lindqvist pays me a bonus for every convict tug that comes home light, Commander.', 'Nothing personal. You\'re a line in somebody\'s budget. So am I.'], half: 'Gannet crew! On me! Now!' },
-  poachers: { name: 'SEFTON', who: 'SEFTON!', title: 'Sefton, poacher chief', plan: ['Forty years I\'ve picked this coast. Before the concession. Before your chains.', 'The Council forgot this place. Forgotten things belong to whoever remembers them.'], half: 'Boys! Pots! Throw the pots!' },
+  poachers: { name: 'SEFTON', who: 'SEFTON!', title: 'Sefton, poacher chief', plan: ['Forty years I\'ve picked this coast. Before your chains. Before your boots.', 'The Council forgot this place. Forgotten things belong to whoever remembers them.'], half: 'Boys! Pots! Throw the pots!' },
   machines: { name: 'OVERSEER', who: '', title: 'Overseer Unit Six, the colony\'s last foreman', plan: ['A voice from a speaker on its chest, three hundred years old: "WORK CREW. RETURN TO THE LOWER DOMES. THE SECOND LAUNCH IS COMING."', 'It\'s been telling people to wait for the second launch for three hundred years.'], half: '"WORK CREW. HOLD FOR THE SECOND LAUNCH. HOLD."' },
   outwork: { name: 'FOREMAN', who: 'FOREMAN!', title: 'Karaca\'s foreman', plan: ['That core is League salvage, convict. Karaca\'s word on it.', 'You took the Ox from us once, Commander. You don\'t get to take this.'], half: 'Rig crew! Out of the tents!' },
 };

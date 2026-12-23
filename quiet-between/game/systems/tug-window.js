@@ -36,7 +36,7 @@ export function start(ctx) {
   // ---- standing at the glass
   const NEXT = {
     harbor: 'Somewhere under that cloud there\'s a coast lander nobody wanted. Tomorrow it\'s mine. That\'s the job now: what nobody wanted.',
-    terra: 'Station Six is on the night side. Its towers are taller than the Spine, and nobody\'s switched them on in two hundred years.',
+    terra: 'Station Six is on the night side. Its towers are taller than the Spine, and nobody\'s switched them on in a hundred years.',
     outpost: 'The coast shelf. Somebody built something down there and didn\'t tell the chart. Charts don\'t forget by accident.',
     crate: 'There\'s a crate in the bay with my name on it, and I\'m looking at a planet instead. That\'s called putting it off. I\'m good at it now.',
     landing: 'The Landing is under that coast. When the cloud breaks the domes catch the light. Miriam\'s been looking at them for nine years.',
