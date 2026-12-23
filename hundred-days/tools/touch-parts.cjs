@@ -1,7 +1,7 @@
 // The things tools/touch.cjs tries, by part.
 exports.walk = async ({ ev, wait, tap, box, down, move, up, snap, ok, frames, at, W, H }) => {
   await snap('0-title'); ok('Begin', !!(await tap('#resume'))?.free); await wait(3000); await snap('1-first');
-  let q0 = null; for (let i = 0; i < 150 && (await ev(() => !!window.__game.dialog || !document.body.classList.contains('playing'))); i++) { const q = (await tap('#dlgOpts button')) ; if (!q && (await ev(() => window.__game.ui.notices.holding))) { await down(9, W / 2, H / 2); await wait(60); await up(9); } if (q && !q.free) q0 = q; if (!q || q.blocked) await wait(500); }
+  let q0 = null; for (let i = 0; i < 150 && (await ev(() => !!window.__game.dialog || !document.body.classList.contains('playing') || window.__game.campaign.S.dawned !== window.__game.day)); i++) { const q = (await tap('#dlgOpts button')) ; if (!q && (await ev(() => window.__game.ui.notices.holding))) { await down(9, W / 2, H / 2); await wait(60); await up(9); } if (q && !q.free) q0 = q; if (!q || q.blocked) await wait(500); }
   await wait(800); await snap('2-play'); const a = await at(); ok('playing', !a.dlg && !a.paused, [a, q0]);
   await down(1, W * 0.2, H * 0.72); await move(1, W * 0.2, H * 0.72 - 50); await frames(40); const m = await at(); ok('the stick walks', Math.hypot(m.x - a.x, m.z - a.z) > 0.3, [m.moving, Math.hypot(m.x - a.x, m.z - a.z)]);
   await down(2, W * 0.8, H * 0.4); await move(2, W * 0.55, H * 0.4); await frames(4); const l = await at(); ok('look about while walking', Math.abs(l.yaw - m.yaw) > 0.3 && l.moving > 0, l.yaw - m.yaw); await up(2);
