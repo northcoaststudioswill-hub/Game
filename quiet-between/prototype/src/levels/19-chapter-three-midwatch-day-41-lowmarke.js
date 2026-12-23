@@ -44,6 +44,7 @@ function mwSealDone() {
     'Sixty-one on the far side. I make myself see every face I can remember. I can remember too many.',
     L('IDRIS~', '...'),
     'Idris doesn\'t say anything. He doesn\'t say anything for a long time.',
+    ...(SAVE.lantern ? ['The first lantern\'s still lit. It\'s got a ' + SAVE.lantern + ' on it.'] : []), // the one he let her choose (lowmarket.js)
     'Three hundred and forty, by morning.',
     'Through the port in the bulkhead I can see the edge of the hole. The plates are bent down. Out. Toward space.',
     'Nothing hit it. It broke.',

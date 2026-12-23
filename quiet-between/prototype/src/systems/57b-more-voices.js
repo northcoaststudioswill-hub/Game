@@ -36,7 +36,7 @@ const SPOTS_ = LM ? [
     { at: [[4.5, -4]], r: 3.5, k: 'dph', on: () => DPS.talked, v: [[P('DOCKHAND', 'Your tug\'s got a rattle.'), TD('That\'s the captain.')]] }, { at: [[0, -14.6]], r: 3, k: 'dpq', v: [[P('QUARTERMASTER', 'You pick it up, you pay for it. You lean on it, you pay for it.')]] },
     { at: [[0, -2]], r: 5, k: 'dpl', v: [[P('LEAGUE~', 'Convict tug. Your two hours started when you docked. Karaca\'s fair. Nobody ever called him soft.')]] }]
   : HU ? [
-    { at: [[4.5, -34.6]], r: 4.5, k: 'hu1', v: [[P('CHILD', 'That one\'s a chair.'), TD('Where?'), P('CHILD', 'You missed it. It\'ll be back.')], [P('CHILD', 'I\'ve seen the chair again. It\'s never the same way up.'), TD('Nor am I.')]] },
+    { at: [[4.5, -34.6]], r: 4.5, k: 'hu1', on: () => !SAVE.log, v: [[P('CHILD', 'That one\'s a chair.'), TD('Where?'), P('CHILD', 'You missed it. It\'ll be back.')], [P('CHILD', 'I\'ve seen the chair again. It\'s never the same way up.'), TD('Nor am I.')]] },
     { at: [[-4, -16.5]], r: 3.2, k: 'hu2', v: [[P('WATCHER', 'Shh. It\'s nearly round.')]] }, { at: [[4, -26]], r: 3.5, k: 'hu3', v: [[P('WATCHER', 'My mum used to hold me up to this one. Before I got my own feet for it.')]] },
     { at: [[-4, -35.5]], r: 3.5, k: 'hu4', v: [[P('WATCHER', 'Somebody told me it\'s blue because of the sea.'), P('WATCHER', 'Everybody told you that.'), P('WATCHER', 'Well. It is, though.')]] },
     { at: [[4, -45]], r: 4, k: 'hu5', v: [[P('WATCHER', 'I come down on my break. It\'s about ten Harbors to a sandwich.')]] }, { at: [[-5.8, -14.9]], r: 2.6, k: 'hu6', v: [[P('TEA SELLER', 'Tea\'s three minutes, Commander. You get one Harbor and a bit.')]] }] : [];

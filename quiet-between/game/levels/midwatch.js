@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { $, COARSE, LMK, MER, handLantern,  G, KEY, L, M, MD, MH, MWS, NUM, SFX, TEX, USES, angDiff, bigCount, blockers, box, canvasTex, cap1, clamp, crates, damp, facingVec, flushStale, hemi, hint, humanoid, hurtPlayer, keyLight, lerp, level, mat, moveCircle, mwLightLantern, mwPinned, mwSealDone, objective, player, poseFor, rnd, say, scene, shake, spark, strideRate, tone } = ctx;
+  const { $, SAVE, COARSE, LMK, MER, handLantern,  G, KEY, L, M, MD, MH, MWS, NUM, SFX, TEX, USES, angDiff, bigCount, blockers, box, canvasTex, cap1, clamp, crates, damp, facingVec, flushStale, hemi, hint, humanoid, hurtPlayer, keyLight, lerp, level, mat, moveCircle, mwLightLantern, mwPinned, mwSealDone, objective, player, poseFor, rnd, say, scene, shake, spark, strideRate, tone } = ctx;
   // from prototype/src/levels/19-chapter-three-midwatch-day-41-lowmarke.js
   {
   scene.background.set(0x05070c); scene.fog.color.set(0x080b12); scene.fog.near = 60; scene.fog.far = 1500;
@@ -44,7 +44,13 @@ export function build(ctx) {
     for (let i = 0; i < 26; i++) { const a = i * 2.4, r = .2 + (i % 3) * .06; K.put('leaf', K.at(new THREE.IcosahedronGeometry(.09, 0), Math.cos(a) * r, .24, -7 + Math.sin(a) * r), lin(['#e8604a', '#f0c050', '#6b9a44', '#f0b8c0'][i % 4]), o); } // what people leave at the foot of it
     K.flush(level); }
   MWS.lanternMat = new THREE.MeshStandardMaterial({ color: 0xb09468, emissive: 0xff9838, emissiveIntensity: 0, roughness: .8 });
-  MWS.lantern = new THREE.Mesh(LMK.lantern(.3, .62), MWS.lanternMat); MWS.lantern.position.set(.8, 3.2, -7); level.add(MWS.lantern);
+  if (SAVE.lantern) { // the picture Sami let her choose, by day, over the socks (lowmarket.js): brushed on the paper, and it only really shows once it's lit
+    const t = canvasTex(1024, 512, (g, W, H) => { g.fillStyle = '#fff2dc'; g.fillRect(0, 0, W, H); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(150,96,40,${.02 + (i % 5) * .012})`; g.fillRect(0, (i * 53) % H, W, 2); } g.strokeStyle = g.fillStyle = '#2a120a'; g.lineWidth = 17; g.lineCap = g.lineJoin = 'round';
+      for (const cx of [256, 768]) { g.save(); g.translate(cx, H / 2); g.beginPath(); if (SAVE.lantern === 'fan') { g.arc(0, 0, 118, .15, 6.2); g.stroke(); for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(8, -16); g.quadraticCurveTo(52, -62, 24, -98); g.lineTo(-16, -96); g.quadraticCurveTo(-4, -50, -8, -16); g.fill(); g.restore(); } g.beginPath(); g.arc(0, 0, 17, 0, 7); g.fill(); }
+        else if (SAVE.lantern === 'kettle') { g.moveTo(-84, 84); g.quadraticCurveTo(-104, -28, -34, -48); g.lineTo(38, -48); g.quadraticCurveTo(104, -28, 86, 84); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(88, 22); g.quadraticCurveTo(134, 6, 142, -42); g.stroke(); g.beginPath(); g.arc(0, -50, 62, 3.4, 6.02); g.stroke(); g.beginPath(); g.arc(0, -60, 9, 0, 7); g.fill(); g.lineWidth = 9; for (const x of [150, 174]) { g.beginPath(); g.moveTo(x, -66); g.bezierCurveTo(x + 20, -88, x - 18, -104, x + 4, -128); g.stroke(); } }
+        else { g.moveTo(-34, -112); g.lineTo(-30, 22); g.quadraticCurveTo(-30, 60, 6, 74); g.lineTo(72, 100); g.quadraticCurveTo(112, 104, 104, 62); g.quadraticCurveTo(98, 40, 40, 6); g.lineTo(38, -112); g.closePath(); g.stroke(); g.lineWidth = 11; g.beginPath(); for (const y of [-84, -64]) { g.moveTo(-32, y); g.lineTo(38, y); } g.moveTo(-28, 30); g.quadraticCurveTo(6, 20, 22, 2); g.stroke(); g.lineWidth = 6; for (const [x, y] of [[64, 66], [0, -20]]) for (const d of [-9, 0, 9]) { g.beginPath(); g.moveTo(x + d, y - 11); g.lineTo(x + d, y + 11); g.moveTo(x - 11, y + d); g.lineTo(x + 11, y + d); g.stroke(); } } g.restore(); } });
+    MWS.lanternMat.map = MWS.lanternMat.emissiveMap = t; }
+  MWS.lantern = new THREE.Mesh(LMK.lantern(.3, .62), MWS.lanternMat); MWS.lantern.position.set(.8, 3.2, -7); if (SAVE.lantern) MWS.lantern.rotation.y = -Math.PI / 2; level.add(MWS.lantern);
   blockers.push({ x0: -.25, x1: .25, z0: -7.25, z1: -6.75 });
   MWS.lanternLight = new THREE.PointLight(0xffa850, 0, 22, 1.3); MWS.lanternLight.position.set(.8, 3, -7); scene.add(MWS.lanternLight);
   MWS.alarm = new THREE.PointLight(0xffa050, 20, 26, 1.2); MWS.alarm.position.set(0, 5.4, -7.5); // the square's own light, until it's the alarm
@@ -108,6 +114,7 @@ MH.update = dt => {
     say(L('SAMI', 'Commander. It\'s eleven fifty-nine, which means it\'s nearly the hour, which means—'),
       L('TENDER', 'Sami.'), L('SAMI', 'Why did the air plant break up with the reservoir?'), L('TENDER', 'Don\'t.'),
       L('SAMI', 'It needed space.'), 'It is the worst joke I have ever heard. I will think about it every day for the rest of my life.',
+      ...(SAVE.lantern ? { fan: [L('SAMI', 'I put the fan on. Number Four. The whole plant\'s been out to look at it.'), L('SAMI', 'They want one each now.')], kettle: [L('SAMI', 'I put the kettle on. The lantern, I mean.'), L('SAMI', 'That\'s not even the joke. That one just happened.')], sock: [L('SAMI', 'I did the sock. They asked me what it means.'), L('TENDER', 'What did you say?'), L('SAMI', 'I said you\'d explain.')] }[SAVE.lantern] : []),
       L('SAMI', 'Light it before the bell, or they\'ll say we did it wrong. Then I\'m back to the fans. If the air stops, it\'s my fault. If it doesn\'t, nobody notices.'),
       { fn: () => { S.samiDone = true; objective('Light Lowmarket\'s first lantern'); hint(`${KEY.use} at the lantern post`, 6); } });
   }

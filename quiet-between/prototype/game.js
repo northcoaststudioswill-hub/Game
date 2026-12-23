@@ -3500,6 +3500,11 @@ const PEOPLE = {
     L: { skin: '#dcae88', iris: ['#2a1c10', '#6a4a28', '#b08848'], T: 32, low: 24, len: 134, ir: 30, tilt: 6, lt: 7, soc: .35, crease: .4, bi: 300, bp: 276, bo: 282, bt: 15, bc: '#4a3220', mw: 70, my: 592, freck: 66, cheeks: .38, blush: '#e07a5a', hairRag: 10, rest: { bi: -6, bp: -4 } },
     hair(k) { CHS.crop(k, { fw: 1, a: .01, len: 1.25, sw: 22 }); if (!k.lite) for (const [x, l] of [[.004, .03], [-.008, .024], [.014, .02]]) k.lock([k.at(170, .97, false, .01).add(k.V(x, 0, 0)), k.at(168, .985, false, .026).add(k.V(x * 1.6, l * .4, -.004)), k.at(166, .97, false, .03).add(k.V(x * 2, l, -.018))], .008, { tp: 1.8, flat: .7 }); },
     fit: 'cordon' },
+  TILDA: { col: 0x5a3c26, HL: 'full', build: 'slim', D: { m: 0 }, stripe: 0xb06a2a, // eleven: her brother's ears, her brother's freckles, plaits done by somebody in a hurry; a pencil lives in one of them
+    S: { long: .92, wide: 1.0, jaw: -.08, chinW: -.1, chinOut: -.002, cheek: .008, nose: { out: .0125, w: .0036, tip: .38 }, ear: { s: 1.2, out: .56 } },
+    L: { skin: '#dcae88', iris: ['#2a1c10', '#6a4a28', '#b08848'], T: 36, low: 27, len: 138, ir: 34, tilt: 5, lt: 7, lash: .4, soc: .25, crease: .3, bi: 302, bp: 280, bo: 286, bt: 14, bc: '#4a3220', mw: 60, my: 594, freck: 80, cheeks: .42, blush: '#e07a5a', hairRag: 9, rest: { bi: 3 }, marks(g, CX) { chSmudge(g, CX - 92, 560, 20, 7, .4, .3); } },
+    hair(k) { CHS.braid(k, { len: .2, tie: 0xc8402c }); k.box(.0055, .0055, .12, .05, .07, -.08, 0xe0a030, .4, 1.2, 0); },
+    wear(T) { T.trousers(0x4a5a6a, { fit: 'baggy', knees: 0x8a5a3a }); T.boots(0x5a3c28); T.top(0xd8cdb0, { collar: 'crew', g: .004, hem: .05 }); T.coat(0xb06a2a, { len: .16, gap: .5, g: .016, gather: .014, lapel: 'none', collarH: .03, cuff: 0x7a4418, cuffH: .04, wide: .014, pockets: true }); } },
   LEDGER: { col: 0x8a857c, HL: 'man', build: 'broad', D: { m: 1, belly: .014 }, stripe: 0xd8e4f0, neck: 1.18, // has seen it. Has seen that too. A moustache that does the smiling so the face doesn't have to
     S: { wide: 1.05, long: 1.0, jaw: .08, chinW: .3, jowl: .05, brow: .004, sq: 1.05, nose: { out: .0195, w: .0058, bridge: .005, tip: .36, wing: .0018 }, ear: { s: 1.05 } },
     L: { skin: '#d6a482', iris: ['#243444', '#587890', '#94b2c4'], T: 19, low: 17, len: 126, ir: 23, tilt: 2, lt: 7, hood: .8, bags: .7, crow: .8, fold: .6, fline: .9, soc: .7, bi: 306, bp: 292, bo: 296, bt: 19, bc: '#6e675e', brag: 1, nside: .6, nwing: .6, nx: 27, mw: 78, my: 600, tache: '#8a8378', tacheD: 46, stub: .16, stubc: '#6a625a', cheeks: .28, blush: '#cf6a4c', rest: { o: .92 }, marks(g, CX, K) { chScar(g, K, [[CX + 120, 636], [CX + 96, 690], [CX + 104, 716]], 6); } },
@@ -4085,7 +4090,7 @@ $('bR').addEventListener('pointerdown', e => { audio(); G.sprintHeld = !G.sprint
 // Dragging the thumb that holds STRIKE turns the camera once it has clearly moved (TOUCH.strikeLook px; 0 turns that off),
 // so moving, looking and charging a blow can all happen with two thumbs.
 const TOUCH = { slop: 14, strikeLook: 18, btns: [] };
-function lookBy(dx, dy) { if (ZG.on) { ZG.lookBy(dx, dy); return; } camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -dy : dy) * .004 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t; }
+function lookBy(dx, dy) { if (SIDE.on) { SIDE.lookBy(dx, dy); return; } if (ZG.on) { ZG.lookBy(dx, dy); return; } camYaw -= dx * .006 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -dy : dy) * .004 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); if (Math.abs(dx) + Math.abs(dy) > 1) lastLook = G.t; }
 for (const [id, act] of [['bA', 'atk'], ['bS', 'shove'], ['bD', 'dodge'], ['bU', 'use']]) {
   const el = $(id), b = { el, id: null, x: 0, y: 0, drag: false }; TOUCH.btns.push(b);
   b.down = e => { audio(); if (b.id !== null) return; b.id = e.pointerId; b.x = e.clientX; b.y = e.clientY; b.drag = false; try { el.setPointerCapture(e.pointerId); } catch (_) { } pressed.add(act); if (act === 'use') G.useHeld = true; if (act === 'atk') G.atkHeld = true; el.classList.add('down'); e.preventDefault(); };
@@ -5259,6 +5264,7 @@ function mwSealDone() {
     'Sixty-one on the far side. I make myself see every face I can remember. I can remember too many.',
     L('IDRIS~', '...'),
     'Idris doesn\'t say anything. He doesn\'t say anything for a long time.',
+    ...(SAVE.lantern ? ['The first lantern\'s still lit. It\'s got a ' + SAVE.lantern + ' on it.'] : []), // the one he let her choose (lowmarket.js)
     'Three hundred and forty, by morning.',
     'Through the port in the bulkhead I can see the edge of the hole. The plates are bent down. Out. Toward space.',
     'Nothing hit it. It broke.',
@@ -7452,6 +7458,8 @@ if (TG) {
       { text: 'Ring the bell.', fn: () => { SFX.bell(523); say('My father\'s harness bell. A rigger clips it to the line so the crew can hear where you are in the dark.', 'My mother gave it to me in the cell. It\'s the only thing she\'s given me since the Cordon.'); } },
       { text: 'Read the notice.', fn: () => say(...noticeLine()) } ];
     if (SAVE.miriamBadge) opts.push({ text: 'Miriam\'s badge.', fn: () => say('Structure Records, Meridian. Revoked nine years ago. I polish it with my sleeve.', 'She\'d tell me that\'s bad for the enamel. She\'d be right.') });
+    const kept = [...(SAVE.log ? ['Tilda Quill\'s drawing, folded in four. A ship going up, and somebody at the window, waving. I still haven\'t worked out if it\'s me.'] : []), ...(SAVE.sock ? ['One sock. Orange. Darned in three places, by three different people.', 'He said I needed it more than he did. I didn\'t know what he meant either.'] : [])]; // hull.js, lowmarket.js
+    if (kept.length) opts.push({ text: 'What I kept.', fn: () => say(...kept) });
     opts.push({ text: 'Lie down for a while.', fn: () => { G.input = false; $('fade').classList.add('on');
       after(() => { player.hp = 100; $('fade').classList.remove('on'); G.input = true; say(sleepLine()); hint('Rested · health full', 2.5); }, 1600); } });
     choose('Your bunk. Lower, by the Record terminal. It\'s the one nobody wanted.', opts); } });
@@ -7513,7 +7521,7 @@ function moveCircle(o, dx, dz, r) {
   return hitWall;
 }
 function useTarget() { // the nearest thing in reach, not the first one listed
-  let best = null, bd = 1e9;
+  let best = null, bd = 1e9; if (SIDE.on) return null;
   for (const u of USES) { const d = Math.hypot(player.x - u.x, player.z - u.z, ZG.on && u.y !== undefined ? player.fy + 1 - u.y : 0); /* up on the Spine a thing can say how high it is (y) */ if (d < u.r && d < bd && (!u.can || u.can())) { bd = d; best = u.id; } }
   return best;
 }
@@ -7533,6 +7541,7 @@ function doUse(t) {
   if (t === 'console') { G.input = false; G.fuel = 1; engineTrick(); }
 }
 function updatePlayer(dt) {
+  if (SIDE.on) { SIDE.player(dt); return; } // sitting down to something (40c)
   if (ZG.on) { ZG.player(dt); return; } // no floor: the Spine (37c)
   const p = player; p.st += dt; p.inv = Math.max(0, p.inv - dt);
   if (p.state === 'ragdoll') { // limp until the body settles, then up the way she landed
@@ -8643,6 +8652,47 @@ function fightView(p, dt, m, inCombat) { const C = CROOM; let foe = null;
   if (C.threat && C.threat !== foe) { const t = C.threat, to2 = angDiff(camYaw, Math.atan2(-(t.x - p.x), -(t.z - p.z))); if (Math.abs(to2) > .85) { camYaw += Math.sign(to2) * (Math.abs(to2) - .7) * (1 - Math.exp(-4 * dt)); return; } } // someone else is about to hit her: he has to be in the picture
   if (to !== null) camYaw += angDiff(camYaw, line + C.side * to) * (1 - Math.exp(-rate * dt));
   camPitch = damp(camPitch, CAMR.fightPitch, 1.6, dt); }
+// ---------------------------------------------------------------- pastimes: sitting down to something that isn't walking or fighting
+// A brass telescope, a throwing stall, a table with two drawings on it, a row of beds. While one is on, she stands where she is, the
+// camera belongs to it, and her buttons mean what it says they mean.
+//   SIDE.start({ labels: { bA: 'LOOK', bD: 'DONE' }, help: 'text' or () => text, scope: true, first: true, cam(dt) -> { p, l, fov }, tick(dt, I), stop() })
+//   I: x y (the stick or WASD) · dx dy (what a dragged finger or mouse did this frame, in radians) · hit (pressed this frame) · held · alt (shove) · fast (sprint held)
+// DODGE, Space or B always leaves, unless it says keep: true. Nothing here touches the save: whoever starts one keeps its own score.
+const SIDE = (() => {
+  const css = document.createElement('style'); css.textContent = `
+.side #hp,.side #count,.side #bS,.side #tip{opacity:0!important;pointer-events:none!important}.side.sideStill #stick{opacity:0!important;pointer-events:none!important}
+#sideHelp{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));font:600 14px/1.5 var(--sign);letter-spacing:.08em;color:var(--cream);background:#0b0f0fd0;box-shadow:inset 0 0 0 1px #e9dfc644;border-radius:2px;padding:6px 12px;white-space:pre-line;pointer-events:none}.coarse #sideHelp{display:none}#sideHelp:empty{display:none}
+#scope{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}#scope.on{opacity:1}#scope svg{position:absolute;inset:0;width:100%;height:100%}
+#sideCard{position:absolute;right:max(16px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 58px);width:min(212px,calc(var(--vw) * 30));padding:12px 14px 12px;color:#2c2418;background:#eadfc2;border-radius:2px;box-shadow:0 8px 22px #000a;transform:rotate(1.1deg);font:600 14px/1.35 var(--sign);letter-spacing:.02em;pointer-events:none}
+#sideCard b{display:block;font-size:12px;letter-spacing:.16em;text-transform:uppercase;opacity:.62;margin-bottom:4px}#sideCard i{font-style:normal;display:block;padding:2px 0 2px 20px;position:relative;border-top:1px solid #2c241822}#sideCard i::before{content:"";position:absolute;left:3px;top:7px;width:9px;height:9px;border:1.5px solid #2c2418aa;border-radius:1px}#sideCard i.y{opacity:.55}#sideCard i.y::before{background:#8f3428;border-color:#8f3428}#sideCard:empty{display:none}
+.coarse #sideCard{font-size:11.5px;line-height:1.2;width:min(168px,calc(var(--vw) * 24));padding:7px 10px;top:calc(max(14px,env(safe-area-inset-top)) + 44px)}.coarse #sideCard i::before{top:5px;width:7px;height:7px}
+@media (orientation:portrait){.coarse #sideCard{width:calc(var(--vw) * 44)}}`; document.head.append(css);
+  const mk = (id, html = '') => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; objEl.parentNode.insertBefore(d, id === 'scope' ? helpEl : objEl); return d; };
+  let scopeEl = null, arcEl = null; const helpEl = mk('sideHelp'), cardEl = mk('sideCard');
+  function scope() { if (scopeEl) return; const A = (r, w, c, x = '') => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" ${x}/>`; let t = ''; for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2, l = i % 6 ? .7 : 1.6; t += `<path d="M${50 + Math.cos(a) * 41.2} ${50 + Math.sin(a) * 41.2}L${50 + Math.cos(a) * (41.2 - l)} ${50 + Math.sin(a) * (41.2 - l)}" stroke="#f0d9a0" stroke-width=".18" opacity=".7"/>`; }
+    scopeEl = mk('scope', `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="overflow:visible"><defs><radialGradient id="scG" cx=".5" cy=".5" r=".5"><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset=".97" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity=".8"/></radialGradient><linearGradient id="scB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4d690"/><stop offset=".45" stop-color="#8a6428"/><stop offset="1" stop-color="#d8ac58"/></linearGradient></defs>
+      <path d="M-400 -400H500V500H-400Z M50 8a42 42 0 1 0 .01 0Z" fill="#040506" fill-rule="evenodd"/><circle cx="50" cy="50" r="42" fill="url(#scG)"/>${A(43, 2, 'url(#scB)')}${A(44.3, .5, '#2c1f0c')}${A(41.9, .3, '#1c140a')}${t}
+      <path d="M50 40V46M50 54V60M40 50H46M54 50H60" stroke="#f0d9a0" stroke-width=".22" opacity=".8"/>${A(5.4, .16, '#f0d9a0', 'opacity=".6"')}<circle id="scA" cx="50" cy="50" r="6.6" fill="none" stroke="#ffb347" stroke-width=".7" stroke-dasharray="0 100" pathLength="100" transform="rotate(-90 50 50)"/></svg>`); arcEl = scopeEl.querySelector('#scA'); }
+  const S = { on: null, t: 0, kIn: 0, I: { x: 0, y: 0, dx: 0, dy: 0, hit: false, held: false, alt: false, fast: false } }, LBL = { bA: 'STRIKE', bD: 'DODGE', bU: 'USE', bR: 'SPRINT' };
+  const lab = (id, t) => { const el = $(id); if (!el) return; const s = id === 'bU' ? $('bUl') : el.querySelector('span'); if (s && s.textContent !== t) s.textContent = t; }, from = { p: new THREE.Vector3(), l: new THREE.Vector3(), fov: 62 }, a_ = new THREE.Vector3(), b_ = new THREE.Vector3();
+  let heldWas = false, fov0 = 62;
+  S.arc = k => { if (arcEl) arcEl.setAttribute('stroke-dasharray', `${(clamp(k, 0, 1) * 100).toFixed(1)} 100`); };
+  S.card = html => { if (cardEl.innerHTML !== html) cardEl.innerHTML = html; };
+  S.start = o => { if (S.on) return; S.on = o; S.t = 0; S.kIn = o.cut ? 1 : 0; from.p.copy(camera.position); camera.getWorldDirection(from.l).multiplyScalar(4).add(camera.position); from.fov = fov0 = camera.fov; player.vx = player.vz = player.speed = 0; if (!['down', 'ragdoll'].includes(player.state)) { player.state = 'idle'; player.st = 0; } pressed.clear(); S.I.dx = S.I.dy = 0; heldWas = true;
+    document.body.classList.add('side'); document.body.classList.toggle('sideStill', !!o.still); if (o.scope) { scope(); S.arc(0); scopeEl.classList.add('on'); } S.first = !!o.first; o.bq = G.barkQuiet; G.barkQuiet = true; tgtRing.visible = false; for (const id in LBL) { const el = $(id), l = (o.labels || {})[id]; if (el) el.style.visibility = l ? '' : 'hidden'; } };
+  S.stop = () => { const o = S.on; if (!o) return; S.on = null; G.ride = null; camera.up.set(0, 1, 0); G.barkQuiet = !!o.bq; document.body.classList.remove('side', 'sideStill'); if (scopeEl) scopeEl.classList.remove('on'); helpEl.textContent = ''; S.card(''); for (const id in LBL) { const el = $(id); if (el) el.style.visibility = ''; lab(id, LBL[id]); } camera.fov = fov0; camera.updateProjectionMatrix(); player.h.root.visible = true; pressed.clear(); G.atkHeld = false; G.atkHoldT = 0; if (o.stop) o.stop(); };
+  // called from updatePlayer, in place of everything else she does
+  S.player = dt => { const o = S.on, I = S.I, p = player; S.t += dt; p.st += dt; p.inv = .3;
+    const k = c => keys[c] ? 1 : 0; I.x = clamp(k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft') + stick.x, -1, 1); I.y = clamp(k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown') + stick.y, -1, 1);
+    const live = G.phase === 'play' && !G.choosing && !G.panelOpen && !(o.keep && !G.input); I.held = live && !!(G.atkHeld || G.useHeld); I.hit = live && (pressed.has('atk') || pressed.has('use') || I.held && !heldWas); I.let = heldWas && !I.held; heldWas = I.held; I.alt = live && pressed.has('shove'); I.fast = live && !!G.sprintHeld; if (!live) I.x = I.y = 0;
+    const out = live && pressed.has('dodge') && !o.keep; pressed.clear(); if (o.labels) for (const id in o.labels) lab(id, typeof o.labels[id] === 'function' ? o.labels[id]() : o.labels[id]); const h = typeof o.help === 'function' ? o.help() : o.help || ''; if (!COARSE && helpEl.textContent !== h) helpEl.textContent = h;
+    if (S.t > .25) o.tick(dt, I); I.dx = I.dy = 0; if (S.on !== o) return; if (out && S.t > .3) { S.stop(); return; }
+    p.root.visible = !S.first || S.kIn < .55; if (o.her) o.her(dt); else p.h.pose(poseFor({ state: 'idle', t: G.t, phase: 0, speed: 0, h: p.h }), 8, dt);
+    if (o.cam) { const c = o.cam(dt); S.kIn = Math.min(1, S.kIn + dt / (o.ease || .7)); const e = smooth(0, 1, S.kIn); a_.copy(from.p).lerp(b_.fromArray(c.p), e); const q = b_.fromArray(c.l); camera.up.set(...(c.up || [0, 1, 0])); from.w = from.w || new THREE.Vector3(); from.w.copy(from.l).lerp(q, e); G.ride = { p: a_.toArray(), l: from.w.toArray() }; const f = lerp(from.fov, c.fov || 55, e); if (Math.abs(camera.fov - f) > .01) { camera.fov = f; camera.updateProjectionMatrix(); } } };
+  // a conversation that deserves a camera: hold on this until SIDE.stop(). Call again to cut or ease to another angle. face: [x, z] she turns to
+  S.frame = (p, l, fov = 40, o = {}) => { if (S.on && S.on.shot) { from.p.copy(camera.position); camera.getWorldDirection(from.l).multiplyScalar(4).add(camera.position); from.fov = camera.fov; S.kIn = o.cut ? 1 : 0; S.on.shot = { p, l, fov }; } else { if (S.on) S.stop(); const q = { keep: true, still: true, cut: o.cut, ease: o.ease || 1.1, shot: { p, l, fov }, cam: () => q.shot, tick() { } }; S.start(q); } if (o.face) player.yaw = Math.atan2(o.face[0] - player.x, o.face[1] - player.z); };
+  S.lookBy = (dx, dy) => { S.I.dx += dx * .006 * SET.sens; S.I.dy += (SET.invertY ? -dy : dy) * .006 * SET.sens; };
+  return S; })();
 // ---------------------------------------------------------------- world animation
 function updateWorld(dt) {
   for (const k in doors) { const d = doors[k]; d.y = damp(d.y, d.t, 14, dt); d.slab.position.y = DOOR_H / 2 + d.y; }
@@ -10101,7 +10151,7 @@ const SPC = (() => {
 // hull: lifted to game/levels/hull.js (loaded on demand)
 const _up0 = new THREE.Vector3(0, 1, 0), _bd = new THREE.Vector3();
 function hullTick(dt) {
-  const a = -G.t * MER.w; XS.spin.rotation.z = a; XS.spin.position.copy(camera.position); XS.lamp[1].copy(XS.lamp[0]).applyAxisAngle(XS.axis || (XS.axis = new THREE.Vector3(0, 0, 1)), a);
+  const a = -(G.t + (XS.skip || 0)) * MER.w; XS.spin.rotation.z = a; XS.spin.position.copy(camera.position); XS.lamp[1].copy(XS.lamp[0]).applyAxisAngle(XS.axis || (XS.axis = new THREE.Vector3(0, 0, 1)), a);
   XS.litter.rotation.z = a * .985; // the Litter falls behind, very slowly
   // the sun's direction in the room's frame: when it points up through the floor, the ports throw light on the ceiling
   const sd = XS.sunDir.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), a), up = -sd.y;
@@ -10114,7 +10164,7 @@ function hullTick(dt) {
   if (!XS.seen.harbor && onPort && below) { XS.seen.harbor = 1; say('There. Harbor, under my boots, for about twenty seconds out of every two minutes.', 'The rich have a window where it holds still. Down here you learn to wait for it.'); }
   if (!XS.seen.litter && player.z < -30 && G.t > 20) { XS.seen.litter = 1; say('The Litter. Three hundred years of everything we dropped, following us round like a dog.', 'Somewhere out there is the dish the Ox clipped. It\'s Litter now too.'); }
   if (!XS.seen.listening && player.z < -55) { XS.seen.listening = 1; say('Aft, past the cap: the Listening. Forty dishes. Thirty-nine.', 'Two hundred years of hearing nothing, and the first thing they caught was us.'); }
-  xsObjective([['harbor', 'Watch Harbor pass under a port'], ['litter', 'The Litter'], ['listening', 'The Listening, aft']], 'The gallery is yours · Harbor comes round every two minutes');
+  if (XS.note) objective(XS.note); else xsObjective([['harbor', 'Watch Harbor pass under a port'], ['litter', 'The Litter'], ['listening', 'The Listening, aft']], XS.log && !XS.log.done ? 'The gallery is yours · Somebody on the floor is keeping a list' : 'The gallery is yours · Harbor comes round every two minutes');
 }
 // ---------------------------------------------------------------- STRUCTURE AND THE VAULTS
 // vaults: lifted to game/levels/vaults.js (loaded on demand)
@@ -11149,7 +11199,7 @@ const SPOTS_ = LM ? [
     { at: [[4.5, -4]], r: 3.5, k: 'dph', on: () => DPS.talked, v: [[P('DOCKHAND', 'Your tug\'s got a rattle.'), TD('That\'s the captain.')]] }, { at: [[0, -14.6]], r: 3, k: 'dpq', v: [[P('QUARTERMASTER', 'You pick it up, you pay for it. You lean on it, you pay for it.')]] },
     { at: [[0, -2]], r: 5, k: 'dpl', v: [[P('LEAGUE~', 'Convict tug. Your two hours started when you docked. Karaca\'s fair. Nobody ever called him soft.')]] }]
   : HU ? [
-    { at: [[4.5, -34.6]], r: 4.5, k: 'hu1', v: [[P('CHILD', 'That one\'s a chair.'), TD('Where?'), P('CHILD', 'You missed it. It\'ll be back.')], [P('CHILD', 'I\'ve seen the chair again. It\'s never the same way up.'), TD('Nor am I.')]] },
+    { at: [[4.5, -34.6]], r: 4.5, k: 'hu1', on: () => !SAVE.log, v: [[P('CHILD', 'That one\'s a chair.'), TD('Where?'), P('CHILD', 'You missed it. It\'ll be back.')], [P('CHILD', 'I\'ve seen the chair again. It\'s never the same way up.'), TD('Nor am I.')]] },
     { at: [[-4, -16.5]], r: 3.2, k: 'hu2', v: [[P('WATCHER', 'Shh. It\'s nearly round.')]] }, { at: [[4, -26]], r: 3.5, k: 'hu3', v: [[P('WATCHER', 'My mum used to hold me up to this one. Before I got my own feet for it.')]] },
     { at: [[-4, -35.5]], r: 3.5, k: 'hu4', v: [[P('WATCHER', 'Somebody told me it\'s blue because of the sea.'), P('WATCHER', 'Everybody told you that.'), P('WATCHER', 'Well. It is, though.')]] },
     { at: [[4, -45]], r: 4, k: 'hu5', v: [[P('WATCHER', 'I come down on my break. It\'s about ten Harbors to a sandwich.')]] }, { at: [[-5.8, -14.9]], r: 2.6, k: 'hu6', v: [[P('TEA SELLER', 'Tea\'s three minutes, Commander. You get one Harbor and a bit.')]] }] : [];
@@ -11679,7 +11729,7 @@ if (TG) {
 }
 
 // debug hooks for automated playtests
-window.QB = { marker: () => markerTarget(), scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { marker: () => markerTarget(), XS, SIDE, LMS, capSkip: () => { if (capCur) capT = Math.min(capT, .02); return capCur ? [capCur.who, capCur.text] : null; }, scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer, RNS: typeof RNS !== 'undefined' ? RNS : null, RIVALS }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); Object.defineProperty(window.QB, 'camPitch', { get: () => camPitch }); Object.assign(window.QB, { MISSION, SET, inWalk, blockers, WALK, POST, RIM, MANNER, say, L, FIDGETS, VOICE, bark, BARKS }); // for scripted checks
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
@@ -11797,7 +11847,7 @@ function padTick(now) {
       const lx = ax(0), ly = ax(1);
       if (stick.id === null) { if (lx || ly) { stick.x = lx; stick.y = -ly; GP.ownStick = true; } else if (GP.ownStick) { stick.x = stick.y = 0; GP.ownStick = false; } }
       // the right stick is the camera
-      const rx = ax(2), ry = ax(3); if (ZG.on) { const m = b(7), P = ZG.pad; /* no floor (37c): the right stick turns her; with RT held it rolls her and lifts her */ if ((rx || ry) && !m) ZG.turnBy(-rx * dt * 2.7 * SET.sens, -(SET.invertY ? -ry : ry) * dt * 2.1 * SET.sens); P.roll = (b(15) ? 1 : 0) - (b(14) ? 1 : 0) + (m ? rx : 0); P.up = (b(12) ? 1 : 0) - (b(13) ? 1 : 0) - (m ? ry : 0); P.brake = b(6); P.dodge = b(1); P.shove = b(3); } else if (rx || ry) { camYaw -= rx * dt * 2.8 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -ry : ry) * dt * 1.9 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); lastLook = G.t; }
+      const rx = ax(2), ry = ax(3); if (ZG.on) { const m = b(7), P = ZG.pad; /* no floor (37c): the right stick turns her; with RT held it rolls her and lifts her */ if ((rx || ry) && !m) ZG.turnBy(-rx * dt * 2.7 * SET.sens, -(SET.invertY ? -ry : ry) * dt * 2.1 * SET.sens); P.roll = (b(15) ? 1 : 0) - (b(14) ? 1 : 0) + (m ? rx : 0); P.up = (b(12) ? 1 : 0) - (b(13) ? 1 : 0) - (m ? ry : 0); P.brake = b(6); P.dodge = b(1); P.shove = b(3); } else if (SIDE.on) { SIDE.I.dx += rx * dt * 1.6; SIDE.I.dy += ry * dt * 1.6; } else if (rx || ry) { camYaw -= rx * dt * 2.8 * SET.sens; camPitch = clamp(camPitch + (SET.invertY ? -ry : ry) * dt * 1.9 * SET.sens, MF || LM ? -.75 : SP ? -.6 : OR ? -.9 : .02, OR ? 1.1 : .9); lastLook = G.t; }
       if (down(2)) pressed.add('atk'); G.atkHeld = b(2);
       if (down(3)) pressed.add('shove');
       if (down(1)) pressed.add('dodge');
@@ -11848,6 +11898,7 @@ const QB_CTX = {
   get playerLight() { return playerLight; },
   get exileDone() { return exileDone; },
   get exileNext() { return exileNext; },
+  get RIM() { return RIM; },
   get GFXQ() { return GFXQ; }, set GFXQ(v) { GFXQ = v; },
   get KEY_OFF() { return KEY_OFF; },
   get texBudget() { return texBudget; },
@@ -11947,6 +11998,7 @@ const QB_CTX = {
   get E() { return E; },
   get enc() { return enc; },
   get endMission() { return endMission; },
+  get sayLight() { return sayLight; },
   get talk() { return talk; },
   get spawnAlly() { return spawnAlly; },
   get MWS() { return MWS; },
@@ -11988,6 +12040,7 @@ const QB_CTX = {
   get _v() { return _v; },
   get moveCircle() { return moveCircle; },
   get ZG() { return ZG; },
+  get SIDE() { return SIDE; },
   get WRNG() { return WRNG; },
   get wr() { return wr; },
   get mergeGeos() { return mergeGeos; },

@@ -21,6 +21,8 @@ if (TG) {
       { text: 'Ring the bell.', fn: () => { SFX.bell(523); say('My father\'s harness bell. A rigger clips it to the line so the crew can hear where you are in the dark.', 'My mother gave it to me in the cell. It\'s the only thing she\'s given me since the Cordon.'); } },
       { text: 'Read the notice.', fn: () => say(...noticeLine()) } ];
     if (SAVE.miriamBadge) opts.push({ text: 'Miriam\'s badge.', fn: () => say('Structure Records, Meridian. Revoked nine years ago. I polish it with my sleeve.', 'She\'d tell me that\'s bad for the enamel. She\'d be right.') });
+    const kept = [...(SAVE.log ? ['Tilda Quill\'s drawing, folded in four. A ship going up, and somebody at the window, waving. I still haven\'t worked out if it\'s me.'] : []), ...(SAVE.sock ? ['One sock. Orange. Darned in three places, by three different people.', 'He said I needed it more than he did. I didn\'t know what he meant either.'] : [])]; // hull.js, lowmarket.js
+    if (kept.length) opts.push({ text: 'What I kept.', fn: () => say(...kept) });
     opts.push({ text: 'Lie down for a while.', fn: () => { G.input = false; $('fade').classList.add('on');
       after(() => { player.hp = 100; $('fade').classList.remove('on'); G.input = true; say(sleepLine()); hint('Rested · health full', 2.5); }, 1600); } });
     choose('Your bunk. Lower, by the Record terminal. It\'s the one nobody wanted.', opts); } });
