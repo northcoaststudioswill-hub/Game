@@ -485,6 +485,7 @@ const inPage = function (cfg) {
     if (c.stopped) return yield* use(G.courier.restingPlace(c).pos, /^Leave /);
     if (c.state === 'inside') { if (!c.home) return 'later'; const r = yield* use(() => (c.state === 'inside' ? c.home.door.stand : null), /^Leave .* door$/); if (r === 'lost') { yield* wait(0.3); return 'ok'; } if (r !== 'ok') fail(j.id, r); return r; }
     const r = yield* talkTo(c); if (r !== 'ok') { fail(j.id, r); return r; }
+    if (!G.dialog) { fail(j.id, 'the talk ended'); return 'fail'; }
     if (j.piece) { const PL = G.dialog.opts.map(label); const i = PL.findIndex((x) => /^(There’s something for you, from the Watch|A letter|There’s a form|There’s a catalogue|This must have got left)/.test(x)); if (i < 0) fail(j.id, 'no piece option: ' + PL.join(' | ')); else { yield* choose(i); yield* wait(0.2); yield* scene(); note('piece', `${j.piece}: ${C.S[{ notice: 'p_notice', rude: 'p_rude', form: 'p_form', seeds: 'p_seeds', thursday: 'p_thursday', after: 'p_after' }[j.piece]]}`); } yield* leave(); return 'ok'; }
     if (!(yield* say(/^Hand over/))) fail(j.id, 'no option'); else if ((yield* aside(c)) === 'gone') return 'ok'; yield* leave(); return 'ok';
   }
@@ -649,6 +650,7 @@ const inPage = function (cfg) {
         { const x = yield* music(); if (x !== 'later') continue; }
         { const x = yield* poke(); if (x !== 'later') continue; }
         { const x = yield* visit(); if (x !== 'later') continue; }
+        { const x = yield* knowing(); if (x !== 'later') continue; }
         { const x = yield* fetch(); if (x !== 'later') continue; }
         if (!late) { const x = yield* tops(); if (x !== 'later') continue; }
         { const x = yield* errand(); if (x !== 'later') continue; }
@@ -686,6 +688,13 @@ const inPage = function (cfg) {
     const L = { tavern: [[-2.85, 0.1, 'Pour yourself something'], [1.35, 3.95, 'Read the book on the last day'], [-4, -3.9, 'Look at the mugs']], mender: [[-4.05, 0.6, 'Open one of the drawers']], home: [] }[r.id];
     if (r.id === 'home') { for (const [p, l] of [[r.wallAt, 'Read the letters on the wall'], [r.shelfAt, 'Look along the shelf'], [r.winAt, 'Look out of the window']]) if (G.day % 3 === ['Read the letters on the wall', 'Look along the shelf', 'Look out of the window'].indexOf(l)) L.push([p.x - r.space.o.x, p.z - r.space.o.z, l]); }
     if (!L.length) return 'later'; const [x, z, l] = L[G.day % L.length], x1 = yield* use(r.space.p(x, z), l, { tries: 2, max: 20 }); if (x1 === 'ok') { yield* wait(0.2); yield* scene(); yield* leave(); } note('room', `${r.id}: ${l}: ${x1}`); return 'ok';
+  }
+  /** What she knows from another life, said to whoever it's of use to. */
+  function* knowing() {
+    const L = G.loop; if (!L?.again || cfg.mode === 'careless' && rnd() < 0.5) return 'later'; const ui = { say() {}, refresh() {} };
+    for (const c of G.citizens) { if (!c.awake || c.stopped || c.state === 'rundown' || c.busy || tired('know' + c.dna.id)) continue; const o = L.options(c, ui)[0]; if (!o) continue;
+      const r = yield* talkTo(c); if (r !== 'ok') { fail('know' + c.dna.id, r); return r; } const ok = yield* say(o[0]); note('knew', `${c.name}: ${o[0]}${ok ? '' : ' (not offered)'}`); if (!ok) fail('know' + c.dna.id, 'not offered'); yield* leave(); return 'ok'; }
+    return 'later';
   }
   /** Somebody is caught in the Stillness: in, a turn, and out. */
   function* fetch() {
@@ -796,6 +805,9 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
   if (save) await page.evaluate((s) => { localStorage.setItem('lhd-district-v1', s); window.__api.load(true); window.__api.startDay(false); }, fs.readFileSync(save, 'utf8'));
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'roofs.js'), 'utf8'));
   await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, side: arg('--side', null), live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), spots: +arg('--spots', 0), help: arg('--help', 'some'), only: arg('--only', null), lives: +arg('--lives', 1), trace: process.argv.includes('--trace') });
+  if (!process.argv.includes('--fight')) await page.evaluate(() => window.__api.G.fight?.setAssist?.('story')); // fights in a short scene, as the setting allows; tools/fight.cjs plays them out
+  // --life 2: as if a first life had just been lived, everything in it seen and its small facts learned
+  const life = +arg('--life', 1); if (life > 1) await page.evaluate((n) => { const { G } = window.__api, L = G.loop; for (const id of ['needle', 'king', 'corra', 'bridge', 'short', 'cellar', 'clutch', 'boy', 'names', 'still']) L.learn(id, undefined, true); L.D.life = n; for (const b of G.campaign.beats) if (!b.out) L.D.seen[b.id] = 1; for (const c of G.citizens) { const k = G.campaign.key(c); L.D.met[k] = 1; L.D.close[k] = 4; } G.nextLife(); }, life);
   const from = +arg('--from', 0); if (from) await page.evaluate((d) => { window.__api.jumpTo(d); }, from);
   await page.evaluate(() => { window.__v.start(); });
   const saves = arg('--saves', null); if (saves) fs.mkdirSync(saves, { recursive: true });

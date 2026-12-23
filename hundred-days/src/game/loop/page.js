@@ -27,10 +27,11 @@ export class LivesPage {
   draw(all0) {
     const all = all0.slice(-6), off = all0.length - all.length, W = 900, X0 = 34, X1 = 760, rowH = 50, H = 44 + rowH * all.length, x = (d) => X0 + (X1 - X0) * (Math.min(100, d) - 1) / 99, y = (i) => 26 + rowH * i + 12, out = [];
     for (const d of [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]) out.push(`<path d="M${x(d)} 14V${H - 10}" stroke="#8a7350" stroke-opacity=".16"/><text x="${x(d)}" y="11" font-size="11" text-anchor="middle" fill-opacity=".7">${d}</text>`);
-    const val = (l) => new Map(l.turns.filter((t) => t.v).map((t) => [t.id, t]));
+    const way = [], val = (l) => new Map(l.turns.filter((t) => t.v).map((t) => [t.id, t]));
     all.forEach((l, i) => {
       // which earlier thread it runs along longest, and where it leaves it
-      const mine = val(l); let from = -1, leave = 1; for (let j = 0; j < i; j++) { const o = val(all[j]); let d = Math.min(l.day, all[j].day); for (const [id, t] of mine) if (o.has(id) && o.get(id).v !== t.v) d = Math.min(d, t.day, o.get(id).day); for (const [id, t] of o) if (!mine.has(id) && t.day < l.day) d = Math.min(d, t.day); if (d >= leave) { leave = d; from = j; } }
+      const mine = val(l); let from = -1, leave = 1; for (let j = 0; j < i; j++) { const o = val(all[j]); let d = Math.min(l.day, all[j].day); for (const [id, t] of mine) if (o.has(id) && o.get(id).v !== t.v) d = Math.min(d, t.day, o.get(id).day); for (const [id, t] of o) if (!mine.has(id) && t.day < l.day) d = Math.min(d, t.day); for (const [id, t] of mine) if (!o.has(id) && t.day < all[j].day) d = Math.min(d, t.day); if (d >= leave) { leave = d; from = j; } }
+      while (from >= 0 && way[from].from >= 0 && way[from].leave >= leave) from = way[from].from; way.push({ from, leave }); // (that one was still running along another)
       const col = SIDES[l.side || 'none'][1], sel = i + off === this.at, w = sel ? 3.4 : 2.2, yy = y(i), end = x(l.day); let p;
       if (from < 0) p = `M${x(1)} ${yy}H${end}`; else { const a = Math.max(x(1), x(leave) - 26), y0 = y(from); p = `M${a} ${y0}C${a + 20} ${y0} ${a + 8} ${yy} ${a + 34} ${yy}H${Math.max(end, a + 36)}`; }
       const g = [`<path d="${p}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${l.now ? 'stroke-dasharray="1 0"' : ''}/>`];

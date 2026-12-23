@@ -31,13 +31,19 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 - **Look** (`src/game/look.js`, `sky.js`, `post.js`, `ambience.js`): all light tuning is in the table in `look.js`.
 - **City** (`src/game/city/`), **people** (`src/character/`), **interface** (`src/game/ui/`).
 
+- **The Stillness** (`src/game/still/`, checks in `node tools/loop.cjs still`, pictures with `tools/still.cjs`): `field.js` is one map
+  (how far in the edge must have come for each spot) and one curve (reserve to metres); the shaders read the same map (`glsl.js`, hooked
+  into `look.js`, `sky.js`, the city's vertex code, leaves and smoke). `people.js`: who moves house, who is caught, fetching them.
+- **Lives** (`src/game/loop/`, checks in `node tools/loop.cjs saves|uses|page`): `facts.js` what is learned and the turning points,
+  `uses.js` what it is good for, `page.js` the threads in the journal, `words.js` waking, early endings, flickers. Kept in
+  `lhd-lives-v1` (spare `…v1b`), apart from the life's save `lhd-district-v1`, which carries `lifeNo`.
 - **Whose side** (`src/game/sides/`, map in `docs/SIDES.md`): the three sides, nobody's, the way out; what scenes can ask for besides talk (`play.js`); standing, warnings, losses. `tools/bot.cjs watch|share|mend|none|double-dealer|last-life` plays each.
 - **Low Water** (`src/game/quarter/`, checks in `tools/quarter.cjs`): the second district, open from day 24. `plan.js` holds its heights.
 - **The post** (`src/game/trade/`, `courier.js`): sorting table, parcels, dead letters, mending.
 - **City life** (`src/game/life/`, `tools/life.cjs`): activities, overheard talk, small events, animals.
 - **Climbing** (`src/game/move/`, `tools/climb.cjs`): the mover, roof routes, set pieces and the Climbing help setting.
 
-- **Clock and reserve:** 25 s per game hour. `reserve() = clamp(1 - ((day-1) + h/24 - G.quest.bonus)/100, 0, 1)`. Read it with `G.reserveNow()`.
+- **Clock and reserve:** 18 s per game hour (`game.js`, `wait.js`); a finished scene also takes an hour of the day (`campaign.js` `_spend`). `reserve() = clamp(1 - ((day-1) + h/24 - G.quest.bonus)/100, 0, 1)`. Read it with `G.reserveNow()`.
 - **Events** (`src/game/events.js`): rundowns, the 16:00 Mender revive, the 20:00 Watch carts (which can stop people for good), the rain and vigil overrides, and Lantern Night.
 - **Errands** (`src/game/errands.js`): messages, fetches, lost items, company, races (these call `G.rumble`), quarrels, and map markers.
 - **Projects** (`src/game/projects.js`): the Mender's clock oil, lamp oil (relights lamps), and the music box.
