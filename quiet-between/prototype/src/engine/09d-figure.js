@@ -303,7 +303,7 @@ function figHelmet(style) {
   // the glass knows where the face behind it is, so someone with a name can be seen through it (09e)
   for (const [g, mi] of K.J.helm) if (mi === FM.glass) { const P = g.attributes.position, U = g.attributes.uv; if (P.count > 40 || style !== 'work') for (let i = 0; i < P.count; i++) U.setXY(i, clamp(.5 + P.getX(i) / .232, .04, .96), clamp(.592 + (P.getY(i) - .143) / .22, .04, .96)); }
   // the neck seal: three ribs of black rubber (neck space, under the helmet)
-  for (const [y, r] of [[-.004, .1], [.021, .105], [.046, .099]]) put('seal', D, fPlace(new THREE.TorusGeometry(r, .0155, 8, 22), 0, y, -.014, H, 0, 0, 1, 1.12, 1));
+  for (const [y, r] of [[-.004, .1], [.021, .105], [.046, .099]]) put('seal', D, fPlace(new THREE.TorusGeometry(r, .0155, fq(8, 5), fq(22, 14)), 0, y, -.014, H, 0, 0, 1, 1.12, 1));
   put('seal', FM.metal, fLoft([[.056, .104, .128, 0, -.016], [.066, .11, .138, 0, -.018]], { seg: 20, n }));
   return K.done();
 }

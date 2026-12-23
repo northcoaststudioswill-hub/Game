@@ -75,6 +75,7 @@ function tugCrewTick(dt) {
     if (c.blk) { c.blk.x0 = c.x - .35; c.blk.x1 = c.x + .35; c.blk.z0 = c.z - .35; c.blk.z1 = c.z + .35; c.blk.on = !c.path; }
     // what they do when they get there
     const at = c.spot && !c.path ? spots.indexOf(c.spot) : 0; c.busy = at > 0 ? { SEALER: ['', 'fly', 'kettle', 'count'], NOOR: ['', 'fix', 'fix'], MIRIAM: ['', 'read', 'read'], RUSLAN: ['', 'train', 'idle'] }[name][at] : '';
+    if (name === 'MIRIAM' && at === 0 && !c.path && Math.hypot(c.x - spots[0][0], c.z - spots[0][1]) < .5) { c.busy = 'sit'; c.x = damp(c.x, spots[0][0], 4, dt); c.z = damp(c.z, spots[0][1], 4, dt); c.yaw += angDiff(c.yaw, 1) * Math.min(1, dt * 4); } // on her box, and it can wait
   }
 }
 if (TG) MH.intro = () => {
@@ -91,9 +92,9 @@ if (TG) MH.update = dt => {
   tugCrewTick(dt); sceneTick();
   for (const [name, c] of Object.entries(CREW)) {
     c.ph += dt; const near = Math.hypot(player.x - c.x, player.z - c.z) < 4;
-    if (!c.path && (near || c.talking > G.t)) c.yaw += angDiff(c.yaw, Math.atan2(player.x - c.x, player.z - c.z)) * dt * 3;
+    if (!c.path && c.busy !== 'sit' && (near || c.talking > G.t)) c.yaw += angDiff(c.yaw, Math.atan2(player.x - c.x, player.z - c.z)) * dt * 3;
     c.h.root.position.set(c.x, 0, c.z); c.h.root.rotation.y = c.yaw;
-    const busy = !near && !c.path ? c.busy : ''; c.h.busy = c.injured ? 'lie' : busy; // what their hands are doing is theirs (09j)
+    const busy = !c.path && (!near || c.busy === 'sit') ? c.busy : ''; c.h.busy = c.injured ? 'lie' : busy; // what their hands are doing is theirs (09j)
     const tr = busy === 'train' ? (G.t * .48) % 1 : 1; // a slow swing, the blow, the haul back
     c.h.pose(poseFor({ state: c.talking > G.t ? 'talk' : tr < .4 ? 'windup' : tr < .57 ? 'strike' : 'idle', t: G.t + c.x, phase: c.wph || c.ph, speed: c.walk || 0, guard: busy === 'train', k: tr < .4 ? tr / .4 : (tr - .4) / .17, since: tr < 1 ? (tr - .57) * 2.1 : 9, h: c.h }), 6, dt);
     if (c.injured) { c.h.tilt.rotation.x = -1.45; c.h.tilt.position.y = .55; c.h.root.position.y = .1; }

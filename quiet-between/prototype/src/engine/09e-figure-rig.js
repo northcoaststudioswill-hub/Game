@@ -27,10 +27,10 @@ function crewSuit(name) { const W = PEOPLE[name]; return W ? { kind: 'convict', 
 // hands for the sheet-built figure: the same joints humanHands (09) gives, so every grip and fidget still drives them, but
 // shaped: a palm that tapers to the wrist, fingers of their own lengths that round off at the tip, a guard over the knuckles
 const FIG_HAND = {};
-function figHands(lWrist, rWrist, mat, FULL, gloved) {
+function figHands(lWrist, rWrist, mat, FULL, gloved, slim) { // slim: the same five fingers with fewer rings in them
   const fing = { l: [], r: [] }, thumb = {}, geo = (k, f) => FIG_HAND[k] || (FIG_HAND[k] = f());
-  const seg = (w, L, d, tip, n = 2.3) => geo([w, L, d, tip, n].join(':'), () => fLoft([[.003, w * .3, d * .3], [0, w * .5, d * .5], [-L * .2, w * .53, d * .53], [-L * .8, w * .48, d * .48], [-L, w * (tip ? .41 : .46), d * (tip ? .38 : .46)], [-L - (tip ? w * .3 : .003), w * .2, d * .18]], { seg: FULL ? 6 : 8, n }));
-  const palm = geo('palm' + gloved, () => { const L = [[fLoft([[.014, .025, .018], [0, .03, .021], [-.03, .037, .0215], [-.062, .041, .02], [-.086, .04, .017], [-.094, .036, .013], [-.098, .02, .006]], { seg: 10, n: 2.7 }), 0]];
+  const seg = (w, L, d, tip, n = 2.3) => geo([w, L, d, tip, n, slim].join(':'), () => slim ? fLoft([[0, w * .5, d * .5], [-L * .85, w * .48, d * .47], [-L - (tip ? w * .22 : 0), w * .3, d * .26]], { seg: FULL ? 6 : 8, n }) : fLoft([[.003, w * .3, d * .3], [0, w * .5, d * .5], [-L * .2, w * .53, d * .53], [-L * .8, w * .48, d * .48], [-L, w * (tip ? .41 : .46), d * (tip ? .38 : .46)], [-L - (tip ? w * .3 : .003), w * .2, d * .18]], { seg: FULL ? 6 : 8, n }));
+  const palm = geo('palm' + gloved + slim, () => { const L = [[slim ? fLoft([[.014, .025, .018], [-.03, .037, .0215], [-.062, .041, .02], [-.09, .038, .015], [-.098, .02, .006]], { seg: 8, n: 2.7 }) : fLoft([[.014, .025, .018], [0, .03, .021], [-.03, .037, .0215], [-.062, .041, .02], [-.086, .04, .017], [-.094, .036, .013], [-.098, .02, .006]], { seg: 10, n: 2.7 }), 0]];
     if (gloved) { L.push([fBox(.066, .03, .009, 0, -.068, .0185, -.06), 0]); L.push([fBox(.05, .012, .006, 0, -.04, .0215), 0]); // the knuckle guard and the strap across the back
       L.push([fLoft([[.014, .03, .0225], [.004, .0335, .025], [-.008, .031, .023]], { seg: 10, n: 2.7 }), 0]); } // the cuff's rolled edge
     return figMerge(L); });
@@ -48,13 +48,14 @@ function figHands(lWrist, rWrist, mat, FULL, gloved) {
   return { fing, thumb };
 }
 // the clothes cut for one person (09h, 09i), built the first time they're seen
-function wearGeo(W) { if (WD_GEO[W.id]) return WD_GEO[W.id]; const T = tailor(W.D); W.wear(T); return WD_GEO[W.id] = { geo: T.done(), glove: T.glove }; }
+function wearGeo(W) { if (WD_GEO[W.id]) return WD_GEO[W.id]; FQ = COARSE ? (W.crew ? .85 : .7) : 1; try { const T = tailor(W.D); W.wear(T); return WD_GEO[W.id] = { geo: T.done(), glove: T.glove }; } finally { FQ = 1; } } // a phone's cut has fewer sides to it
 const nameSeed = n => [...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 function figHumanoid(o, kind) {
   const WHO = PEOPLE[o.cast] || PEOPLE[o.name] || null; if (WHO && WHO.hard && !o.anime) o = { ...o, ...WHO.hard }; // hard: their own suit's colours. WHO: a row in the people table: a head, a frame and clothes of their own
   // AN: someone whose face you can see (Tender, the crews, anyone in a room with air). Everyone else is sealed in; if they have a name you can see their eyes through the glass.
+  const VX = o.vary && !o.anime ? sealN++ : -1; if (VX >= 0) o = { ...o, suit: sealDye(o.suit, VX), trim: sealDye(o.trim, VX + .5) }; // someone in the way: 09k
   const style = FIG_KIND[kind], CIV = style === 'civ', AN = !!(o.anime || o.player || CIV), lite = !o.player && !WHO && (CIV || !AN) ? '~' : '', KID = (o.scale || 1) < .75, OWN = WHO && WHO.wear && AN && !o.sealed && style !== 'cordon' ? wearGeo(WHO) : null; let WEAR = OWN;
-  const TND = AN && !CIV && (o.hairStyle || 'tender') === 'tender' && !o.look && !WHO ? tenderHead() : null, WH = TND ? null : WHO || (AN ? o.crowd !== undefined ? crowdHead(o.crowd, KID) : crowdPick(o.look ? !!o.look.male : undefined, o.name ? nameSeed(o.name) : undefined, KID) : null), MAN = WH && (WH.m ?? (WH.D && WH.D.m) ?? 0) > .4 ? 'M' : '';
+  const TND = AN && !CIV && (o.hairStyle || 'tender') === 'tender' && !o.look && !WHO && style !== 'work' && o.crowd === undefined ? tenderHead() : null, WH = TND ? null : WHO || (AN ? o.crowd !== undefined ? crowdHead(o.crowd, KID) : crowdPick(o.look ? !!o.look.male : undefined, o.name ? nameSeed(o.name) : undefined, KID) : null), MAN = WH && (WH.m ?? (WH.D && WH.D.m) ?? 0) > .4 ? 'M' : '';
   if (CIV && !WEAR) WEAR = railWear(KID ? 'shift' : o.cls, !!MAN, o.wear ?? (o.name ? nameSeed(o.name) >>> 3 : undefined)); // off the rail (09h)
   const G = WEAR ? WEAR.geo : figGeo((style === 'cordon' ? 'cordon' + MAN : 'salvage') + lite), HG = figGeo((style === 'cordon' ? 'helmC' : style === 'work' ? 'helmW' : 'helm') + lite), CT = suitTex('cloth'), SC = (o.scale || 1) * FIG.scale;
   const B = FIG_BUILD[o.build || WHO && WHO.build || (KID ? 'slim' : CIV ? (MAN ? ['mid', 'broad', 'broad'] : ['slim', 'slim', 'mid'])[(Math.random() * 3) | 0] : AN ? (o.look && o.look.male ? 'broad' : 'slim') : (o.scale || 1) >= 1.2 ? 'heavy' : o.name ? 'mid' : Math.random() < .4 ? 'mid' : 'broad')];
@@ -78,13 +79,14 @@ function figHumanoid(o, kind) {
   }
   const kit = [], M = {}; // kit: what's only worn with the helmet
   const hang = (set, k, sc) => { const m = new THREE.Mesh(set[k], WEAR && set === G ? wmats : mats); m.castShadow = true; if (sc) m.scale.setScalar(sc); J[k].add(m); M[k] = m; return m; };
-  for (const k in G) { const m = hang(G, k); if (k.endsWith('Kit')) kit.push(m);
-    if (B !== FIG_BUILD.slim) { if (k === 'chest' || k === 'pack') m.scale.set(B.cw, 1, B.cd); else if (k === 'spine') m.scale.set(B.hw, 1, B.cd); else if (/Arm|Fore|Wrist/.test(k)) m.scale.set(B.arm, 1, B.arm); else m.scale.set(B.leg, 1, B.leg); } }
+  const fit = (m, k) => { if (B !== FIG_BUILD.slim) { if (k === 'chest' || k === 'pack') m.scale.set(B.cw, 1, B.cd); else if (k === 'spine') m.scale.set(B.hw, 1, B.cd); else if (/Arm|Fore|Wrist/.test(k)) m.scale.set(B.arm, 1, B.arm); else m.scale.set(B.leg, 1, B.leg); } };
+  for (const k in G) { const m = hang(G, k); if (k.endsWith('Kit')) kit.push(m); fit(m, k); }
+  if (VX >= 0 && style !== 'cordon') { const X = sealKit(VX), q = { ...M }; for (const k in X) fit(hang(X, k), k); Object.assign(M, q); }
   const helm = hang(HG, 'helm', FIG.helm), seal = hang(HG, 'seal', FIG.helm); helm.position.z = FIG.headZ * .5;
   const pack = M.pack;
   // hands: gloved in the salvage issue, bare in the uniform (gloved again when the helmet goes on)
   const hl = grp(P.lWrist), hr = grp(P.rWrist), hs = .9 * (1 + (B.arm - 1) * .6); hl.scale.setScalar(hs); hr.scale.setScalar(hs);
-  const FULL = !!(o.player || o.name || o.commander), bareHands = style === 'cordon' || CIV || !!WEAR, handM = WEAR && WEAR.glove ? glove : bareHands ? skinM : glove, { fing, thumb } = figHands(hl, hr, handM, FULL, !bareHands), handMeshes = [];
+  const FULL = !!(o.player || o.name || o.commander), bareHands = style === 'cordon' || CIV || !!WEAR, handM = WEAR && WEAR.glove ? glove : bareHands ? skinM : glove, { fing, thumb } = figHands(hl, hr, handM, FULL, !bareHands, COARSE && !o.player), handMeshes = [];
   for (const h of [hl, hr]) h.traverse(m => { if (m.isMesh) { m.castShadow = true; handMeshes.push(m); } });
   const hand = grp(hr, 0, -.02);
   // faces: one behind the visor (kept so the talk and blink machinery has something to drive), one of her own

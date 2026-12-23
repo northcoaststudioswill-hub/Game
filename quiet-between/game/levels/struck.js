@@ -137,7 +137,7 @@ function rooms(ctx) {
     #include <colorspace_fragment>
     }` })); cloud.position.set(24, 2, -28.5); cloud.rotation.y = -PI / 2; cloud.visible = false; level.add(cloud);
   // the others going down: Miriam Oyelaran's age is on her face, and she's looking at the window, not at Tender
-  const down = [['MIRIAM', { suit: 0x5a4a6a, trim: 0x2a2232, visor: 0xe0d0ff, scale: .92 }, 2.7, -27.2, PI * .62], [null, {}, 2.4, -30.6, PI * .4], [null, {}, -3.1, -31.6, PI * .55]].map(([n, o, x, z, yaw]) => { const h = humanoid({ kind: 'convict', suit: 0x6d7075, trim: 0x34363a, visor: 0xffe8c0, ...o, ...(n ? { ...crewSuit(n), name: n } : {}) }); if (n && h.setHelmet) h.setHelmet(false); h.root.position.set(x, 0, z); h.root.visible = false; return { h, n, x, z, yaw }; });
+  const down = [['MIRIAM', { suit: 0x5a4a6a, trim: 0x2a2232, visor: 0xe0d0ff, scale: .92 }, 2.7, -27.2, PI * .62], [null, { anime: true, crowd: 21 }, 2.4, -30.6, PI * .4], [null, { anime: true, crowd: 14 }, -3.1, -31.6, PI * .55]].map(([n, o, x, z, yaw]) => { const h = humanoid({ kind: 'convict', suit: 0x6d7075, trim: 0x34363a, visor: 0xffe8c0, ...o, ...(n ? { ...crewSuit(n), name: n } : {}) }); if (h.setHelmet) h.setHelmet(false); h.root.position.set(x, 0, z); h.root.visible = false; return { h, n, x, z, yaw }; });
   if (MER.W) { MER.W.visible = false; MER.day = .42; if (MER.U) MER.U.hazeD.value = 26000; MER.W.position.set(-26, 0, 3400 - MER.Z0); }
   const lamp = GFXQ === 'low' ? null : new THREE.PointLight(0xffd8a0, 8, 10, 1.4); if (lamp) scene.add(lamp);
   let place = '';

@@ -25,7 +25,7 @@ const CM_HOLD = {
   stiff: { L: [.185, -.185, .0], R: [-.185, -.185, .0], gl: [.12, .02, .2], gr: [.12, .02, .2] },
   clasp: { L: [.022, -.115, .15], R: [-.02, -.1, .165], pl: [1, -.6, -.4], pr: [1, -.6, -.4], gl: [.55, .1, .5], gr: [.5, .1, .5], wl: [0, 0, -.35], wr: [0, 0, .35] },
   breast: { L: [.028, .02, .16], R: [-.028, .035, .172], pl: [1, -.7, -.3], pr: [1, -.7, -.3], gl: [.4, .1, .5], gr: [.4, .1, .5], wl: [0, 0, -.5], wr: [0, 0, .5] },
-  steeple: { L: [.022, .03, .19], R: [-.022, .03, .19], pl: [1, -.6, -.2], pr: [1, -.6, -.2], gl: [.12, .35, .1], gr: [.12, .35, .1], wl: [-.5, 0, -.3], wr: [-.5, 0, .3] },
+  steeple: { L: [.022, .03, .19], R: [-.022, .03, .19], pl: [1, -.6, -.2], pr: [1, -.6, -.2], gl: [.12, .35, .1], gr: [.12, .35, .1], wl: [-.35, 1.45, 0], wr: [-.35, -1.45, 0] },
   back: { L: [.05, -.12, -.135], R: [-.045, -.1, -.15], pl: [1, -.4, -.5], pr: [1, -.4, -.5], gl: [.6, .1, .5], gr: [.6, .1, .5], sp: [-.03, 0, 0] },
   fold: { L: [-.1, .055, .135], R: [.085, .08, .16], pl: [.9, -1, .1], pr: [.9, -1, .1], gl: [.5, .1, .4], gr: [.45, .1, .4], sp: [-.03, 0, .03] },
   hips: { L: [.175, -.115, .035], R: [-.175, -.115, .035], pl: [1, .1, -.5], pr: [1, .1, -.5], gl: [.7, .1, .2], gr: [.7, .1, .2], wl: [.2, 0, .5], wr: [.2, 0, -.5], sp: [-.04, 0, 0] },
@@ -37,6 +37,7 @@ const CM_HOLD = {
   ledger: { L: [.075, -.03, .15], R: [-.03, -.02, .18], pl: [.8, -1, -.2], pr: [.9, -.8, -.2], gl: [.75, .1, .7], gr: [.35, .1, .4], wr: [0, 0, .4] },
   fly: { L: [.13, .0, .27], R: [-.13, .0, .27], pl: [.6, -1, -.2], pr: [.6, -1, -.2], gl: [.8, .1, .7], gr: [.8, .1, .7], hd: [.04, 0, 0], sp: [.08, 0, 0] },
   kettle: { L: [.19, -.15, .06], R: [-.08, .02, .25], pr: [.8, -.8, -.2], gr: [.85, .1, .8], hd: [.24, 0, 0], sp: [.06, 0, 0] },
+  sit: { L: [.09, -.155, .27], R: [-.02, -.13, .23], pl: [1, -.5, -.6], pr: [1, -.6, -.5], gl: [.45, .15, .4], gr: [.55, .1, .6], wl: [.1, 0, -.2], wr: [0, 0, .4], sp: [.05, 0, 0] },
   lie: { L: [.05, .0, .13], R: [-.04, -.05, .14], pl: [1, -.4, -.4], pr: [1, -.4, -.4], gl: [.3, .1, .3], gr: [.3, .1, .3] },
   read: { L: [.075, .07, .2], R: [-.075, .07, .2], pl: [.6, -1, -.2], pr: [.6, -1, -.2], gl: [.6, .1, .7], gr: [.6, .1, .7], wl: [-.3, 0, 0], wr: [-.3, 0, 0], hd: [.34, 0, 0], sp: [.06, 0, 0] },
 };
@@ -77,16 +78,16 @@ const CM_FID = {
 const CM_BARE = { brim: 1, nose: 1, neck: 1, skull: 1, specs: 1, beard: 1, ear: 1, coif: 1, brow: 1, eyes: 1, mop: 1, braid: 1, throat: 1 };
 // ---- how the hands talk. (t, b the beat -1..1, u a slower one, A how worked up) => where they go
 const CM_TALK = {
-  grand: (t, b, u, A) => ({ L: [.17 + .05 * u, .02 + .05 * b * A, .2 + .03 * b], R: [-.17 - .05 * u, .03 - .04 * b * A, .2 - .03 * b], pl: [.7, -1, -.3], pr: [.7, -1, -.3], gl: [.12, .4, .15], gr: [.12, .4, .15], wl: [-.3, .5, .2], wr: [-.3, -.5, -.2], hd: [.03 * b, 0, .05 * u] }),
-  small: (t, b, u, A) => ({ R: [-.11 - .03 * u, -.02 + .035 * b * A, .19], pr: [.7, -1, -.3], gr: [.25, .25, .2], wr: [-.2, -.5, 0], hd: [.03 * Math.max(0, b), 0, 0] }),
-  chop: (t, b, u, A) => ({ R: [-.07, .05 + .07 * b * A, .22], pr: [.8, -1, -.2], gr: [.08, .05, .1], wr: [-.05, 0, .25], hd: [.07 * Math.max(0, -b) * A, 0, 0], sp: [.05, .06 * b, 0] }),
+  grand: (t, b, u, A) => ({ L: [.17 + .05 * u, .02 + .05 * b * A, .2 + .03 * b], R: [-.17 - .05 * u, .03 - .04 * b * A, .2 - .03 * b], pl: [.7, -1, -.3], pr: [.7, -1, -.3], gl: [.12, .4, .15], gr: [.12, .4, .15], wl: [-.2, 1.7 + .3 * u, .1], wr: [-.2, -1.7 - .3 * u, -.1], hd: [.03 * b, 0, .05 * u] }),
+  small: (t, b, u, A) => ({ R: [-.11 - .03 * u, -.02 + .035 * b * A, .19], pr: [.7, -1, -.3], gr: [.25, .25, .2], wr: [-.15, -1.3, 0], hd: [.03 * Math.max(0, b), 0, 0] }),
+  chop: (t, b, u, A) => ({ R: [-.07, .05 + .07 * b * A, .22], pr: [.8, -1, -.2], gr: [.08, .05, .1], wr: [-.05, -1.4, .1], hd: [.07 * Math.max(0, -b) * A, 0, 0], sp: [.05, .06 * b, 0] }),
   point: (t, b, u, A) => ({ R: [-.09 + .03 * u, .1 + .03 * b * A, .215], pr: [.8, -1, -.2], gr: [.6, .1, .7], wr: [-.4, 0, .05], hd: [.06 + .03 * b, 0, .05 * u], sp: [.03, 0, 0] }), // a lesson, one point at a time
   nod: (t, b, u, A) => ({ hd: [.07 * Math.max(0, b) * A, 0, .04 * u], sp: [.02 * b, 0, 0] }),
-  shrug: (t, b, u, A) => { const s = Math.max(0, u - .3) * 1.4; return { L: [.21, -.13 + .06 * s, .1 + .05 * s], R: [-.21, -.13 + .06 * s, .1 + .05 * s], gl: [.3 - .2 * s, .2, .2], gr: [.3 - .2 * s, .2, .2], wl: [-.1, .8 * s, 0], wr: [-.1, -.8 * s, 0], hd: [.05 * Math.max(0, b), 0, .1 * s] }; },
-  quick: (t, b, u, A) => ({ L: [.11, .03 + .05 * b * A, .2], R: [-.11, .03 - .05 * b * A, .2], pl: [.8, -1, -.3], pr: [.8, -1, -.3], gl: [.2, .3, .2], gr: [.2, .3, .2], hd: [.05 * b, .04 * u, 0] }),
+  shrug: (t, b, u, A) => { const s = Math.max(0, u - .3) * 1.4; return { L: [.21, -.13 + .06 * s, .1 + .05 * s], R: [-.21, -.13 + .06 * s, .1 + .05 * s], gl: [.3 - .2 * s, .2, .2], gr: [.3 - .2 * s, .2, .2], wl: [-.1, 1.9 * s, 0], wr: [-.1, -1.9 * s, 0], hd: [.05 * Math.max(0, b), 0, .1 * s] }; },
+  quick: (t, b, u, A) => ({ L: [.11, .03 + .05 * b * A, .2], R: [-.11, .03 - .05 * b * A, .2], pl: [.8, -1, -.3], pr: [.8, -1, -.3], gl: [.2, .3, .2], gr: [.2, .3, .2], wl: [0, 1.3, 0], wr: [0, -1.3, 0], hd: [.05 * b, .04 * u, 0] }),
   flick: (t, b, u, A) => ({ R: [-.13 - .03 * Math.max(0, b), .08 + .02 * u, .18], pr: [.9, -.9, -.2], gr: [.3, .3, .1], wr: [-.5 + .5 * Math.max(0, b) * A, 0, -.3], hd: [-.04, .05 * u, .05 * u] }),
   wring: (t, b, u, A) => ({ L: [.018, -.04, .175], R: [-.018 + .012 * b, -.03 + .008 * u, .185], pl: [1, -.7, -.3], pr: [1, -.7, -.3], gl: [.7, .1, .6], gr: [.6, .1, .6], hd: [.08, 0, .04 * u] }),
-  open: (t, b, u, A) => ({ R: [-.13 - .04 * u, .0 + .03 * b, .22], pr: [.7, -1, -.3], gr: [.08, .3, .1], wr: [-.3, -.9, 0], hd: [.03 * b, 0, .07], sp: [.03, 0, 0] }), // the warm one: a palm, offered
+  open: (t, b, u, A) => ({ R: [-.13 - .04 * u, .0 + .03 * b, .22], pr: [.7, -1, -.3], gr: [.08, .3, .1], wr: [-.2, -2.1, 0], hd: [.03 * b, 0, .07], sp: [.03, 0, 0] }), // the warm one: a palm, offered
 };
 // ---- the rows. hold: how they stand (the first most of all) · say: how they talk · fid: habits · tilt: head to one side listening
 // · f: how much further out the front of them is than Tender's · gait: changes to their row in CAST
@@ -144,6 +145,7 @@ function castManner(H, tgt, dt, calm) { const r = H.root.position, cx = r.x - ca
   if (M.talk > .01) { const m = lineMoodNow(), A = m === 'shout' ? 1.7 : m === 'stern' ? 1.3 : m === 'sad' ? .5 : 1, b = Math.sin(t * (m === 'sad' ? 3.6 : 5.1)) * (.6 + .4 * Math.sin(t * 1.9)), u = Math.sin(t * 1.35), w = _ease(M.talk); cmLay((CM_TALK[R.say] || CM_TALK.small)(t, b, u, A), w);
     if (m === 'sad') T.hd[0] += .1 * w; else if (m === 'laugh') { T.sp[0] += (.02 * Math.sin(t * 22) - .04) * w; T.hd[0] -= .08 * w; } else if (m === 'shout') T.sp[0] += .09 * w; else if (m === 'wry') T.hd[2] += .07 * w; }
   // ---- eyes and head to whoever has the floor
+  if ((M.sit = M.sit === undefined ? +(busy === 'sit') : damp(M.sit, busy === 'sit' ? 1 : 0, 3.2, dt)) > .01) { const w = _ease(M.sit), S = SIT_LEGS; tgt.crouch += (FIG.hip - .5 / H.scale - tgt.crouch) * w; for (const k in S) _mix(tgt[k], S[k], w); } // outlasted chairs
   if (R.down && !self && !heard) T.hd[0] += R.down;
   if (to) { M.to = clamp(angDiff(H.root.rotation.y, Math.atan2(to.x - r.x, to.z - r.z)), -1.45, 1.45); H.lookAt = H.lookAt || { x: 0, z: 0, t: 0 }; H.lookAt.x = to.x; H.lookAt.z = to.z; H.lookAt.t = G.t + .3; }
   const lw = _ease(Math.max(M.talk * .9, M.lis)) * calm; if (lw > .01) { const q = 1 - (busy ? .5 : 0); tgt.head[1] += (M.to * .62 - tgt.head[1]) * lw * q; tgt.spine[1] += M.to * .22 * lw * q; T.hd[2] += (R.tilt || 0) * M.lis; T.hd[0] += .03 * M.lis + (Math.sin(t * .9) > .93 ? .06 * Math.sin(t * 9) : 0) * M.lis; } // a nod, now and then: go on
@@ -151,6 +153,8 @@ function castManner(H, tgt, dt, calm) { const r = H.root.position, cx = r.x - ca
   for (let i = 0; i < 3; i++) { tgt.head[i] += T.hd[i] * calm; tgt.spine[i] += T.sp[i] * calm; } tgt.neck[0] = tgt.head[0] * .35; tgt.neck[1] = tgt.head[1] * .35; tgt.neck[2] = tgt.head[2] * .3;
   if (armed) return; const f = R.f || 0, wd = H.wide || 1, sx = FIG.shX * wd;
   for (const [s, S, a, fo, g, w] of [[1, CM_ONE, 'lArm', 'lFore', 'lGrip', 'lWrist'], [-1, CM_TWO, 'rArm', 'rFore', 'rGrip', 'rWrist']]) { const q = T[S[0]]; _kH[0] = q[0] * (Math.abs(q[0]) > .12 ? wd : 1); _kH[1] = q[1]; _kH[2] = q[2] + (q[2] > .06 && q[1] < .2 ? f : q[2] < -.08 ? -f * .5 : 0); cmArm(s, sx, _kH, T[S[1]], _kA, _kF); _mix(tgt[a], _kA, calm); _mix(tgt[fo], _kF, calm); _mix(tgt[g], T[S[2]], calm); _mix(tgt[w], T[S[3]], calm); } }
+const SIT_LEGS = { lLeg: [-1.53, .1, .1], rLeg: [-1.5, -.06, -.07], lKnee: [1.5, 0, 0], rKnee: [1.24, 0, 0], lAnkle: [.03, 0, 0], rAnkle: [.24, 0, 0], lToe: [0, 0, 0], rToe: [0, 0, 0] };
 const _kH = [0, 0, 0], _kA = [0, 0, 0], _kF = [0, 0, 0], lineMoodNow = () => capCur ? lineMood(capCur) : 'calm';
 // from the console: castShow(h, 'stand') | 'fold' | 'fid:cuffs' | 'say:grand' puts somebody in a pose and holds it there to be looked at
 window.castShow = (h, q, k = .5) => { const [a, b] = q.split(':'), row = cmRow(h), M = h.mn = { t: 0, next: 99, fid: null, talk: 0, lis: 0, yaw: 0, hold: b || a === 'stand' ? row.hold[0] : a, hw: 99, to: 0, set: 1 }; for (let i = 0; i < 3; i++) { if (a === 'fid') { M.fid = b; M.t = CM_FID[b][0] * k; } if (a === 'say') M.talk = 1; const p = poseFor({ state: 'idle', t: 1, phase: 0, speed: 0, h }), say = row.say; if (a === 'say') row.say = b; h.pose(p, 1e3, 1e-6 + (i ? .001 : 1)); row.say = say; } };
+window.castSay = (w, x) => { queue.length = 0; capT = 0; capCur = null; say(L(w, x)); }; // and castSay('NOOR', '...') has them say something now, whatever was on

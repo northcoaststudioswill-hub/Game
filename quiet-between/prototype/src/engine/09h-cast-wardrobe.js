@@ -121,4 +121,4 @@ const RAIL = {
   ] };
 const RAIL_AT = {}; // dealt in turn, so the next one along has something else on
 function railWear(cls, m, pick) { const k = RAIL[cls] ? cls : 'shift', L = RAIL[k], i = pick !== undefined ? pick % L.length : (RAIL_AT[k] = ((RAIL_AT[k] ?? (Math.random() * L.length) | 0) + (k === 'shift' ? 3 : 1)) % L.length), key = 'rail' + k + i + (m ? 'm' : 'f'); if (WD_GEO[key]) return WD_GEO[key];
-  FQ = .6; try { const T = tailor({ m: m ? 1 : 0, bust: m ? 0 : .5, belly: i % 3 === 2 ? .014 : 0, rail: true }); L[i](T); WD_GEO[key] = { geo: T.done(), glove: T.glove, rail: true }; } finally { FQ = 1; } return WD_GEO[key]; }
+  FQ = COARSE ? .5 : .6; try { const T = tailor({ m: m ? 1 : 0, bust: m ? 0 : .5, belly: i % 3 === 2 ? .014 : 0, rail: true }); L[i](T); WD_GEO[key] = { geo: T.done(), glove: T.glove, rail: true }; } finally { FQ = 1; } return WD_GEO[key]; }

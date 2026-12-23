@@ -87,7 +87,7 @@ if (OX) { const ck = humanoid({ kind: 'civ', name: 'OX COOK', suit: 0xd8d2c4, tr
 function weldStart() { if (G.weld) return; G.weld = { p: 0, on: true, last: -1, spark: 0 }; const q = allies.find(a => a.name === 'QUILL'); if (q) { q.script = true; q.x = 0; q.z = -23.1; q.yaw = Math.PI; }
   objective('Quill\'s weld · 0%'); say(L('QUILL', 'Cutting. Give me a minute, Commander. Maybe two.')); }
 if (OX) {
-  const host = [[-11.9, -13.7], [-12.2, -17.7], [-8.4, -18], [-8.8, -13.4]].map(([x, z], i) => { const h = humanoid({ kind: 'civ', name: 'OX CREW', suit: [0xd8d2c4, 0x8a9aa8, 0xb8a888, 0x7a8a7a][i], trim: 0x4a4038, visor: 0x9fd2ff, skin: [0xc48a62, 0xe0b896, 0x8a5a3a, 0xd8a880][i], hairStyle: i % 3 }); h.root.position.set(x, 0, z); h.root.rotation.y = Math.atan2(-10.5 - x, -15.6 - z); return h; });
+  const host = [[-11.9, -13.7], [-12.2, -17.7], [-8.4, -18], [-8.8, -13.4]].map(([x, z], i) => { const h = humanoid({ kind: 'civ', name: 'OX CREW', wear: [0, 4, 8, 2][i], crowd: [5, 6, 13, 10][i], suit: [0xd8d2c4, 0x8a9aa8, 0xb8a888, 0x7a8a7a][i], trim: 0x4a4038, visor: 0x9fd2ff, skin: [0xc48a62, 0xe0b896, 0x8a5a3a, 0xd8a880][i], hairStyle: i % 3 }); h.root.position.set(x, 0, z); h.root.rotation.y = Math.atan2(-10.5 - x, -15.6 - z); return h; });
   const eng = humanoid({ kind: 'civ', name: 'OX ENGINEER', suit: 0x6a7a5a, trim: 0x3a3a2a, visor: 0x9fd2ff, skin: 0xd09a72, hair: 0x6a6a6a, hairStyle: 0 }); eng.root.position.set(-11.6, 0, -15.7); eng.root.rotation.y = Math.PI / 2;
   blockers.push({ x0: -11.9, x1: -11.3, z0: -16, z1: -15.4 });
   USES.push({ id: 'engineer', x: -11.6, z: -15.7, r: 1.9, label: () => `${KEY.use}: the Ox's engineer`, can: () => enc.weld && enc.weld.done && !G.crewFreed, use: () => { G.crewFreed = true; flushStale(0);

@@ -155,7 +155,7 @@ const PEOPLE = {
     hair(k) { CHS.bun(k, { a: .006, r: .03, y: .01 }); },
     wear(T) { T.trousers(0x24242a, { fit: 'slim' }); T.shoes(0x14120f); T.top(0xe8e4d8, { collar: 'high', hem: .06, front: .02, buttons: 0x2a2a2a }); T.top(0x2a2a2e, { collar: 'none', g: .007, hem: .08, front: .014, buttons: 0xc9a24f }); T.sleeves(0xe8e4d8, 'long', { cuff: 0xc9c2b0, cuffH: .03 }); T.cl('spine', 0xf0ece0, fShell(T.SK(-.32, .012, 1.1), 2.5, Math.PI / 2 - 1, Math.PI / 2 + 1, -.31, .14, .008, { na: 8, ny: 3 })); } },
 };
-for (const k in PEOPLE) PEOPLE[k].id = k;
+for (const k in PEOPLE) { PEOPLE[k].id = k; PEOPLE[k].crew = /^(SEALER|NOOR|RUSLAN|MIRIAM)$/.test(k); }
 PEOPLE.HALIMA = PEOPLE.CASTELLANOS = PEOPLE.STEWARD;
 const PEOPLE_AS = { TROOPER: null }; // names that are really a job: somebody off the crowd's own shelf
 // ---- everybody else: faces off a shelf. A dozen skulls and faces and as many heads of hair, mixed; each pairing is built once.

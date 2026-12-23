@@ -8,7 +8,7 @@ if (MF) {
   for (const [x, z0, z1, c] of [[-2.5, -20, -140, 0x2a1e30], [3, -180, -300, 0x1e2a34]]) {
     walker({ suit: c, trim: 0x0c0a10, visor: 0x2a1c10, cls: 'berthed', scale: 1 }, route(x, z0, z1), { sp: .8 });
     walker({ suit: c + 0x0a0a0a, trim: 0x0c0a10, visor: 0x2a1c10, cls: 'berthed', scale: .94 }, route(x + .9, z0 - .6, z1 - .6), { sp: .8 });
-    walker({ suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, kind: 'cordon', stripe: 0xd8e4f0, cls: 'escort' }, route(x - 1.2, z0 + 1.5, z1 + 1.5), { sp: .8 }); }
+    walker({ suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, kind: 'cordon', stripe: 0xd8e4f0, cls: 'escort', anime: true, crowd: x < 0 ? 17 : 8 }, route(x - 1.2, z0 + 1.5, z1 + 1.5), { sp: .8 }); }
   for (let i = 0; i < (COARSE ? 3 : 6); i++) { const x = wr(-8, 8), z0 = wr(-400, 0); walker({ suit: [0x4a5a6a, 0x5a4a3a, 0x3a5a5a][i % 3], trim: 0x1a1a1e, visor: 0x2a1c10, cls: 'rowed' }, route(x, z0, z0 - wr(60, 160)), { sp: 1 }); }
   // family plates on the street doors: voyage trade surnames and the sleeper rows they kept, three hundred years on
   if (MER.fronts) { const fam = [['COLDWRIGHT', 9], ['GAUGE', 44], ['FERRIER', 71], ['QUILL', 23], ['LAMPKEEPER', 112], ['LEDGER', 37], ['SEALER', 88], ['TENDER', 58], ['GAUGE', 145], ['COLDWRIGHT', 61], ['QUILL', 130], ['FERRIER', 19]];
