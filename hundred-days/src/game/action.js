@@ -63,7 +63,7 @@ export class Action {
     const el = document.querySelector('#actionHud'); if (!el) return;
     el.hidden = !s; if (!s) return;
     el.classList.toggle('warn', s.tone === 'warn');
-    el.querySelector('b').textContent = s.title || ''; el.querySelector('span').textContent = s.text || '';
+    const put = (e, t = '') => { if (e._t !== t) { e._t = t; e.innerHTML = this.game.input.say(t); } }; put(el.querySelector('b'), s.title); put(el.querySelector('span'), s.text);
     el.querySelector('i').style.width = `${Math.max(0, Math.min(1, s.frac ?? 0)) * 100}%`;
   }
 

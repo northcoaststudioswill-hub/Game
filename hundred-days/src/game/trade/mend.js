@@ -57,7 +57,7 @@ export class Mend {
   input(I) {
     const R = this.run, G = this.G; if (!R) return; const dt = Math.min(0.05, this.dt || 1 / 60); if (I.mode === 'pad') R.mouse = false; else if (I.mode === 'keyboard' && (I.move.x || I.move.y)) R.mouse = false;
     if (I.pressed.has('cancel')) { I.pressed.delete('cancel'); I.pressed.delete('interact'); if (R.end) this._end(); else this.cancel(); return; }
-    const press = I.pressed.has('interact') || R.click, held = I.interactHeld || R.down; I.pressed.delete('interact'); R.click = false; for (const k of ['up', 'down', 'left', 'right', 'tabL', 'tabR', 'journal']) I.pressed.delete(k);
+    const press = I.pressed.has('interact') || R.click, held = I.interactHeld || R.down; I.pressed.delete('interact'); R.click = false; for (const k of ['up', 'down', 'left', 'right', 'tabL', 'tabR', 'alt1', 'alt2', 'journal', 'map']) I.pressed.delete(k);
     if (R.end) { if (press && R.end > 0.6) this._end(); return; }
     const p = R.parts[R.i], m = Math.hypot(I.move.x, I.move.y);
     // how far round the hand has gone this frame, whatever is doing the turning
@@ -153,10 +153,10 @@ export class Mend {
     if (R.phase === 'hold') { g.strokeStyle = '#1a100acc'; g.lineWidth = 15; g.beginPath(); g.arc(CX, CY, 176, 0, TAU); g.stroke(); g.strokeStyle = '#ffd98a'; g.lineWidth = 7; g.beginPath(); g.arc(CX, CY, 176, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, R.held / 1.5)); g.stroke(); }
   }
   _words(g, R) {
-    const pad = this.G.input.mode === 'pad', M = R.mouse, serif = '"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif', sans = '"Alegreya Sans","Avenir Next","Segoe UI",system-ui,sans-serif';
-    const A = pad ? 'A' : M ? 'click' : 'E', line = R.phase === 'done' ? this.words : { carry: `${pad ? 'Left stick' : M ? 'Move' : 'WASD'}: bring it ${R.china ? 'to its gap' : 'to the post that fits it'}. ${A} to set it down.`, turn: `${pad ? 'Roll the left stick round' : M ? 'Circle round it' : 'A and D'} to turn it, until it settles. ${A} to press it home.`, wind: `${pad ? 'Roll the stick clockwise' : M ? 'Circle clockwise' : 'Hold D'} to wind it into the green. ${A} to let go.`, hold: `${M ? 'Hold the button' : `Hold ${A}`} while the glue takes.` }[R.phase];
+    const I = this.G.input, pad = I.mode === 'pad', M = R.mouse, stick = I.label('stick'), serif = '"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif', sans = '"Alegreya Sans","Avenir Next","Segoe UI",system-ui,sans-serif';
+    const A = M ? 'click' : I.label('confirm'), line = R.phase === 'done' ? this.words : { carry: `${M ? 'Move' : pad ? 'Left stick' : stick}: bring it ${R.china ? 'to its gap' : 'to the post that fits it'}. ${A} to set it down.`, turn: `${pad ? 'Roll the left stick round' : M ? 'Circle round it' : `${I.glyphs.keyName(I.bindings.keys('left')[0])} and ${I.glyphs.keyName(I.bindings.keys('right')[0])}`} to turn it, until it settles. ${A} to press it home.`, wind: `${pad ? 'Roll the stick clockwise' : M ? 'Circle clockwise' : `Hold ${I.glyphs.keyName(I.bindings.keys('right')[0])}`} to wind it into the green. ${A} to let go.`, hold: `${M ? 'Hold the button' : `Hold ${A}`} while the glue takes.` }[R.phase];
     g.textBaseline = 'alphabetic'; g.fillStyle = '#17100cdd'; g.fillRect(0, 0, W, 50); g.fillStyle = '#c1934c'; g.fillRect(0, 50, W, 1.5); g.textAlign = 'left'; g.font = `600 24px ${serif}`; g.fillStyle = '#fff3d8'; const t = the(R.job.item).replace(/^./, (c) => c.toUpperCase()); g.fillText(t, 20, 33); const w = g.measureText(t).width; g.font = `500 17px ${sans}`; g.fillStyle = '#e9d6ac'; g.fillText(line, 38 + w, 32, W - w - 56);
     if (R.sayT > 0 && R.phase !== 'done') { g.font = `600 21px ${serif}`; g.textAlign = 'center'; const q = g.measureText(R.say).width + 34; g.globalAlpha = Math.min(1, R.sayT * 2); g.fillStyle = '#17100ce6'; g.beginPath(); g.roundRect(CX - q / 2, H - 58, q, 38, 8); g.fill(); g.fillStyle = '#ffc9a8'; g.fillText(R.say, CX, H - 32); g.globalAlpha = 1; }
-    g.fillStyle = '#17100ccc'; g.beginPath(); g.roundRect(W - 158, H - 48, 142, 34, 8); g.fill(); g.textAlign = 'center'; g.font = `600 15px ${sans}`; g.fillStyle = '#e9d6ac'; g.fillText(`${pad ? 'B' : 'Esc'}  ${R.phase === 'done' ? 'done' : 'put it down'}`, W - 87, H - 26);
+    g.fillStyle = '#17100ccc'; g.beginPath(); g.roundRect(W - 158, H - 48, 142, 34, 8); g.fill(); g.textAlign = 'center'; g.font = `600 15px ${sans}`; g.fillStyle = '#e9d6ac'; g.fillText(`${I.label('back')}  ${R.phase === 'done' ? 'done' : 'put it down'}`, W - 87, H - 26);
   }
 }

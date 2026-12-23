@@ -123,11 +123,11 @@ export class RescueSprint {
     if (hold && r.tick <= 0) { r.tick = 0.32 - 0.16 * r.wind; G.sound.click(); G.rumble(0.1 + 0.6 * r.wind, 0.15 + 0.4 * r.wind, 220); }
     else if (!hold && r.left < 5 && r.tick <= 0) { r.tick = 1; G.sound.click(); G.rumble(0.12, 0.25, 90); }
 
-    const secs = Math.ceil(r.left), key = { pad: 'A', touch: 'the button' }[G.input.mode] || 'E';
+    const secs = Math.ceil(r.left);
     const cart = secs > 0 ? `the cart is ${secs} s away` : 'the cart is waiting for you';
     const near = d < REACH;
     G.action.hud('rescue', near || r.wind > 0
-      ? { title: hold ? `Winding ${nameOf(c)}` : `Hold ${key} to wind ${nameOf(c)}`, text: hold ? `Keep holding: ${cart}` : r.wind > 0 ? `It’s slipping back: ${cart}` : cap(cart), frac: r.wind, tone: !hold && r.wind > 0 ? 'warn' : null }
+      ? { title: hold ? `Winding ${nameOf(c)}` : `Hold {act} to wind ${nameOf(c)}`, text: hold ? `Keep holding: ${cart}` : r.wind > 0 ? `It’s slipping back: ${cart}` : cap(cart), frac: r.wind, tone: !hold && r.wind > 0 ? 'warn' : null }
       : { title: `${cap(nameOf(c))} has run down`, text: `${Math.round(d)} m · ${cart}`, frac: r.left / r.limit, tone: r.left / r.limit < 0.3 ? 'warn' : null });
   }
 

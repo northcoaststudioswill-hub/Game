@@ -33,7 +33,7 @@ export class Journal {
   /** data: { tasks: [html], record: [[n, label]], roles } */
   html(data) {
     this.data = data;
-    return `<div class="journal"><nav class="tabs"><i class="xb xs pad">LB</i>${TABS.map(([id, t]) => `<button type="button" data-tab="${id}">${t}</button>`).join('')}<i class="xb xs pad">RB</i></nav><div class="pages"></div></div>`;
+    return `<div class="journal"><nav class="tabs"><span class="pad">${this.game.input.glyph('tabL')}</span>${TABS.map(([id, t]) => `<button type="button" data-tab="${id}">${t}</button>`).join('')}<span class="pad">${this.game.input.glyph('tabR')}</span></nav><div class="pages"></div></div>`;
   }
   /** Once it is in the page. */
   mount() {

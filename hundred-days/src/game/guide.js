@@ -6,11 +6,6 @@
  * order, and can be hidden (H, the ×, or the menu). Progress is saved with the game; a save from
  * before the guide existed simply doesn't have one.
  */
-const KEYS = {
-  keyboard: { act: 'E', hide: 'H hides this' },
-  pad: { act: 'A', hide: 'Hide this from the Menu' },
-  touch: { act: 'the button at the lower right', hide: '' },
-};
 
 const near = (G, list) => list.sort((a, b) => a.pos.distanceToSquared(G.player.pos) - b.pos.distanceToSquared(G.player.pos))[0] || null;
 /** Where each goal can be met just now: a point, a person, or nothing. */
@@ -60,7 +55,7 @@ export class Guide {
     this.el.hidden = !show;
     if (!this.on || this.hidden) G.objective(null, null, 'guide');
     if (!show) return;
-    const k = KEYS[G.input.mode] || KEYS.keyboard;
+    const I = G.input, k = { act: I.label('act'), hide: I.mode === 'keyboard' ? `${I.label('guide')} hides this` : I.mode === 'pad' ? `Hide this from the menu (${I.label('satchel')})` : '' };
     const next = GOALS.find((g) => !this.done.includes(g.id));
     const rows = GOALS.map((g) => `<li class="${this.done.includes(g.id) ? 'done' : g === next ? 'now' : ''}">${g.short}</li>`);
     if (!next) rows.push('<li class="now">That’s the work. The rest is up to you.</li>');

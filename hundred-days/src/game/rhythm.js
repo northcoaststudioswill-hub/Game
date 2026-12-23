@@ -33,15 +33,12 @@ const CSS = `
 #rhythm .rt span{display:block;font:500 .96rem/1.35 var(--sans);color:#ead9b8}
 #rhythm .rd{position:relative;width:${SIZE}px;height:${SIZE}px;margin:0 auto}
 #rhythm canvas{width:100%;height:100%;display:block}
-#rhythm .rk{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:44px;height:44px;border-radius:9px;background:var(--parch);color:var(--ink);font:800 20px var(--sans)}
+#rhythm .rk{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;height:44px}#rhythm .rk .gl{height:44px}
 #rhythm .rk.hit{transform:translate(-50%,-50%) scale(1.18)}
-body.pad #rhythm .rk{border-radius:50%;background:#2c7a2a;color:#fff;box-shadow:inset 0 0 0 2px #ffffff30,0 0 0 1px #0008}
-#rhythm.tap .rk{font-size:14px;border-radius:50%}
 #rhythm .rf{position:absolute;left:0;right:0;top:58px;font:700 17px/1.4 var(--sans)}
 #rhythm .rf span{background:#17110de6;border-radius:8px;padding:2px 9px}
 #rhythm .rf span:empty{display:none}
 #rhythm .rl{display:inline-flex;gap:7px;align-items:center;margin-top:6px;padding:3px 12px;border-radius:999px;background:#1a120dee;border:1px solid var(--brass2);color:#ead9b8;font:500 .88rem var(--sans);cursor:pointer;pointer-events:auto}
-#rhythm .rl .gp,body.pad #rhythm .rl .kb{display:none} body.pad #rhythm .rl .gp{display:inline-grid}
 @media (min-width:1000px){#rhythm .rw{left:calc(50% + 270px);bottom:7vh}} /* beside the courier, so the crank stays in view */
 @media (max-height:560px){#rhythm .rt{position:absolute;right:calc(50% + ${SIZE / 2 - 8}px);bottom:80px;width:230px}#rhythm .rl{position:absolute;right:calc(50% + ${SIZE / 2 - 8}px);bottom:36px;white-space:nowrap}}
 `;
@@ -181,11 +178,10 @@ export class Rhythm {
   _build() {
     const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
     const el = document.createElement('div'); el.id = 'rhythm'; el.hidden = true;
-    el.innerHTML = `<div class="rw"><div class="rt" role="status"><b></b><span></span></div><div class="rd"><canvas width="${SIZE * 2}" height="${SIZE * 2}"></canvas><div class="rf"><span></span></div><div class="rk">E</div></div><button class="rl" type="button" tabindex="-1"><span class="kb">Esc or Q</span><i class="gp xb xbb">B</i> stop turning</button></div>`;
+    el.innerHTML = `<div class="rw"><div class="rt" role="status"><b></b><span></span></div><div class="rd"><canvas width="${SIZE * 2}" height="${SIZE * 2}"></canvas><div class="rf"><span></span></div><div class="rk"><i data-glyph="act"></i></div></div><button class="rl" type="button" tabindex="-1"><i data-glyph="leave"></i> stop turning</button></div>`;
     document.querySelector('#view').after(el); // under the menu, the toasts and the corner buttons
     this.el = el; this.$title = el.querySelector('.rt b'); this.$sub = el.querySelector('.rt span');
     this.$key = el.querySelector('.rk'); this.$say = el.querySelector('.rf span'); this.g = el.querySelector('canvas').getContext('2d');
-    this.$leave = el.querySelector('.rl .kb');
     el.addEventListener('pointerdown', (e) => {
       if (!this.run) return;
       e.preventDefault();
@@ -198,8 +194,6 @@ export class Rhythm {
   _draw() {
     const r = this.run, g = this.g, mode = this.game.input.mode, C = SIZE / 2, TAU = Math.PI * 2;
     if (!r.ticks) r.ticks = countIn(r.beats);
-    const key = mode === 'pad' ? 'A' : mode === 'touch' ? 'Tap' : 'E';
-    if (this.$key.textContent !== key) { this.$key.textContent = key; this.$leave.textContent = mode === 'touch' ? '✕' : 'Esc or Q'; }
     this.el.classList.toggle('tap', mode === 'touch');
     this.$key.classList.toggle('hit', r.flash > 0.5);
     const say = r.hold > 0 ? 'Ready…' : r.sayT > 0 ? r.say : r.t < r.beats[0].at - APPROACH ? 'Ready…' : '';

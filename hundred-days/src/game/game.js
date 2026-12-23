@@ -148,10 +148,17 @@ async function build() {
   G.post = new Post(renderer, scene, camera); G.sky.camera = camera; G.pace = new Pace();
   G.ui = new UI(G);
   G.input = new Input(canvas, { stick: $('#stick'), knob: $('#stick i') });
-  G.input.onPad = (ev) => {
-    if (ev === 'connected') { toast('Controller connected. Press Menu for the controls.'); G.input.rumble(0.3, 0.5, 180); }
-    else if (!G.ended && G.started && $('#menu').hidden && G.input.mode === 'pad') { openMenu(); toast('Controller disconnected. Paused.'); }
+  G.input.glyphs.refresh();
+  // whose hands these are: anything with a page open wants the menu's buttons, a fight its own
+  G.input.where = () => (!G.started || G.paused || G.ended || G.dialog || G.ui.notices.holding || !$('#menu').hidden ? 'menu' : G.fight?.busy && G.fight.hands.on ? 'fight' : 'city');
+  G.input.onPad = (ev, name, used, how) => {
+    const playing = !G.ended && G.started && $('#menu').hidden;
+    if (ev === 'connected') { toast(how === 'guess' ? 'A controller the game doesn’t know. Settings, Controller, Test can teach it which button is which.' : 'Controller connected. The buttons are in the settings, under Controller.'); G.input.rumble(0.3, 0.5, 180, 'ui'); }
+    else if (ev === 'reset') { toast('The buttons are back where they were.'); G.input.rumble(0.4, 0.4, 200, 'ui'); }
+    else if (used && playing && G.input.mode === 'pad') { openMenu(); toast('Controller disconnected. Paused.'); }
   };
+  // somebody has gone to look at something else: everything waits (a moment later, so that fullscreen coming and going doesn't count)
+  addEventListener('blur', () => setTimeout(() => { if (G.input.away && G.input.mode !== 'touch' && G.started && !G.ended && !G.paused && !G.finale && $('#menu').hidden) openMenu(); }, 300));
   syncPadButtons();
   chooseQuality();
   await status('Winding the courier…', 0.34);
@@ -758,7 +765,7 @@ function closeMenu() {
   if (!G.started) {
     G.started = true; G.cam.cur = null;
     if (!$('#fade').classList.contains('on')) morningCard();
-    if (G.day > 1 || !G.loop.again) toast(G.input.mode === 'touch' ? 'Drag on the left to walk, on the right to look. The round buttons act and run.' : G.input.mode === 'pad' ? 'Left stick walks, A talks, X opens your journal, Menu pauses.' : 'WASD to walk, drag to look, E to talk, J for your journal, Esc to pause.');
+    if (G.day > 1 || !G.loop.again) toast(G.input.mode === 'touch' ? 'Drag on the left to walk, on the right to look. The round buttons act and run.' : G.input.mode === 'pad' ? '{stick} walks, {act} talks, {map} opens your journal, {satchel} pauses.' : '{stick} to walk, drag to look, {act} to talk, {tasks} for your journal, Esc to pause.');
   }
 }
 function toggleFullscreen() {
@@ -807,12 +814,12 @@ function tick(now) {
   if (!$('#menu').hidden) G.ui.menu.input(I, closeMenu);
   else if (!$('#ending').hidden) { G.ui.ending.update(rawDt, I); navigate($('#ending'), I, (k) => G.sound.ui(k)); }
   G.ui.notices.update(rawDt, I);
-  if (I.pressed.has('journal') && !G.paused) { if (G.dialog?.journal) closeDialog(); else if (!G.dialog && !G.fadeTo && ['free', 'seated'].includes(G.player.state)) openJournal(); }
+  if ((I.pressed.has('journal') || I.pressed.has('map')) && !G.paused) { if (G.dialog?.journal) closeDialog(); else if (!G.dialog && !G.fadeTo && ['free', 'seated'].includes(G.player.state)) openJournal(); }
   const paused = G.paused || G.ended;
   const title = G.ui.menu.title; // behind the title the plaza goes on, at lamp-lighting, and no time passes
   const dt = paused && !title ? 0 : rawDt;
   G.wait.update(I);
-  const fast = G.wait.on ? G.wait.rate(rawDt) : I.fastHeld ? 30 : G.speed;
+  const fast = G.wait.on ? G.wait.rate(rawDt) : I.fastHeld || I.held('wheel') ? 30 : G.speed;
   const gameDt = paused || G.dialog || G.fight.busy ? 0 : (rawDt * fast) / SECONDS_PER_HOUR;
   if (!paused) {
     G.hour += gameDt;
@@ -871,6 +878,7 @@ function tick(now) {
   if (P.state === 'seated' && !G.dialog && !paused) { G._off = Math.hypot(I.move.x, I.move.y) > 0.5 ? (G._off || 0) + dt : 0; if (G._off > 0.15) { G.wait.stop(); P.standUp(); G._off = 0; } }
   if (I.pressed.has('cancel') && P.state === 'seated') P.standUp();
   else if (I.pressed.has('cancel') && !G.dialog && P.state === 'free' && I.mode === 'keyboard' && !paused) openMenu();
+  if (I.hit('behind') && !paused) G.cam.behind();
   if (I.pressed.has('fullscreen')) toggleFullscreen();
   if (I.pressed.has('guide') && !paused && G.guide.available) G.guide.setHidden(!G.guide.hidden);
 

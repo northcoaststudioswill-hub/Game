@@ -15,7 +15,7 @@ import { CAST } from '../cast.js';
 import { onClimb, onRope } from './routes.js';
 import { PLATES, LINES, FELL, CAPERS, COURSES } from './high-lines.js';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), KEYNAME = { pad: 'B', touch: 'Tap', keyboard: 'C' };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const HINTS = { climb: 'ladder', rope: 'line' };
 
 /** Several shapes as one. */
@@ -32,7 +32,7 @@ export class High {
     this.at = at; this.plates = PLATES.map((p) => ({ ...p, pos: p.belfry ? this.R.belfry.clone().add(V(0.95, 0, 0.95)) : at(p.at) }));
     this.hatches = S.map((s, i) => i).filter((i) => S[i].back).map((i) => Object.assign(at([i, 0.9, -2.3]), { yaw: Math.atan2(S[i].s, S[i].c) })); this._hatchMesh();
     this._plateMesh();
-    this.el = document.createElement('div'); this.el.id = 'leapHint'; this.el.className = 'hud plate'; this.el.hidden = true; this.el.innerHTML = '<kbd></kbd><span></span>'; document.querySelector('#prompt').after(this.el);
+    this.el = document.createElement('div'); this.el.id = 'leapHint'; this.el.className = 'hud plate'; this.el.hidden = true; this.el.innerHTML = '<i data-glyph="leap"></i><span></span>'; document.querySelector('#prompt').after(this.el);
     this.el.addEventListener('pointerdown', (e) => { e.preventDefault(); game.input.pressed.add('leap'); });
     this.mark = iconSprite('goal', 0.95); this.mark.visible = false; game.scene.add(this.mark);
   }
@@ -62,7 +62,7 @@ export class High {
       let h = !G.dialog && !G.action.busy && !G.fadeTo && outdoors && P.state === 'free' && G.started ? M.look() : null;
       if (h && /^(Over|Climb up|Jump)/.test(h) && (this.hintN[h] || 0) > 5) h = null; // she knows
       if (h !== this._hint) { if (h) this.hintN[h] = (this.hintN[h] || 0) + 1; this._hint = h; }
-      this.el.hidden = !h; if (h) { this.el.firstChild.textContent = KEYNAME[G.input.mode] || 'C'; this.el.lastChild.textContent = h; }
+      this.el.hidden = !h; if (h) this.el.lastChild.textContent = h;
     }
     // plates turn while they are wound
     let turn = false; for (const [i, q] of this.plates.entries()) if (q.wound > 0) { q.wound -= dt; q.spin = (q.spin || 0) + dt * 5 * Math.min(1, q.wound); turn = true; if (Math.random() < dt * 7) G.sound.fx?.('ratchet', { gain: 0.12 }); void i; } if (turn) this._turnPlates();
@@ -283,7 +283,7 @@ export class High {
         if (gust <= 0) { blow = 1.5; gust = 6.5 + Math.random() * 2.5; this.run.said = 0; G.rumble(0.5, 0.6, 900); }
         if (blow > 0) { blow -= dt; if (M.high && P.state === 'free' && P.moving === 2 && M.help !== 'lots') { M.slow = 0.3; const s = 1.1 * dt, x = p.x + s, z = p.z + s * 0.5; if (!this.F.wall(x, z, p.y) && p.y - this.F.floor(x, z, p.y) < 0.4) { p.x = x; p.z = z; } } }
         wound = Math.max(0, Math.min(1, wound + (H ? dt / 4.5 : -dt * 0.08))); tick -= dt; if (H && tick < 0) { tick = 0.3 - 0.15 * wound; G.sound.click(); G.rumble(0.2 + 0.5 * wound, 0.3, 200); }
-        const key = { pad: 'A', touch: 'the button' }[G.input.mode] || 'E';
+        const key = G.input.label('act');
         this.hud(near ? { title: H ? 'It’s giving' : `Hold ${key} to free the hand`, text: H ? 'Don’t look down' : 'Ice, mostly', frac: wound } : { title: blow > 0 ? 'Hold still!' : gust < 1.1 ? 'Here it comes' : 'The storm', text: blow > 0 || gust < 1.1 ? 'It’ll have you if you run' : `Your fingers have ${Math.ceil(cold)} s in them`, frac: cold / 170, tone: blow > 0 || gust < 1.1 || cold < 35 ? 'warn' : null });
         if (wound >= 1) { this.end({ clock: 'struck' }); const c = G.campaign.c('ione'); if (c && !c.stopped) G.bond(c, 3, 'scene'); G.sound.bell(8); G.rumble(0.8, 0.6, 1600); this.world.flare = 1.2; G.panel('Clockmaker Court', 'Twenty to nine', L.struck, [['Hold on to the chimney', () => this._down()]]); } else if (cold <= 0) { this.end({ clock: 'stuck' }); G.panel('Clockmaker Court', 'Still twenty to', L.stuck, [['Go home', () => this._down()]]); }
       },
