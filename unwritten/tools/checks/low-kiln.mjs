@@ -109,7 +109,7 @@ export default async ({ ev, page, assert }) => {
 
   // ---- what was left about it: the load on the carriers' way, the treading ring, three bowls; and the wind in it, now it is cold
   r = await ev(() => { const k = window.__k, g = k.g, o = { said: [] }; for (const l of k.site.looks) { const dx = l.p.x - k.wx(20, 0), dz = l.p.z - k.wz(20, 0), a = Math.atan2(dx, dz); g.teleportTo(l.p.x + Math.sin(a) * 1.7, l.p.z + Math.cos(a) * 1.7, a + Math.PI); g.simulate(0.4, {}); const T = g.interactions.current || g.interactions.active; o.said.push(T ? T.id : null); }
-    const C = k.site.cold, own = C.site; g.simulate(25, {}, 1 / 30); C.site = { __proto__: own, low: { wild: { gust: 0.9 } } }; const n = C.times; for (let i = 0; i < 200; i++) C.update(1 / 30, { pos: g.controller.pos, night: 0.5, sound: null }); o.wind = C.times - n; o.done = C.run; C.site = own; return o; });
+    const C = k.site.cold, own = C.site; g.simulate(25, {}, 1 / 30); const air = { gust: 0 }; C.site = { __proto__: own, low: { wild: air } }; for (let i = 0; i < 200; i++) C.update(1 / 30, { pos: g.controller.pos, night: 0.5, sound: null }); /* (still air first: a gust of the land's own may be going) */ air.gust = 0.9; const n = C.times; for (let i = 0; i < 200; i++) C.update(1 / 30, { pos: g.controller.pos, night: 0.5, sound: null }); o.wind = C.times - n; o.done = C.run; C.site = own; return o; });
   assert(r.said.length === 3 && r.said.every((q) => q && q.startsWith('low-kiln-')), 'the finds: ' + JSON.stringify(r)); assert(r.wind === 1 && r.done === -1, 'the wind in it: ' + JSON.stringify(r));
 
   // ---- gone and come back
