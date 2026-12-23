@@ -7383,7 +7383,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     } else if (p) {
       who = p.name + '<span>' + p.role + (p.story ? ' · ' + p.story.split('. ')[0] + '.' : '') + '</span>';
       if (p.state === 'trapped') ks.push('<span class="k">Behind a jammed door</span>');
-      else if (p.state === 'pinned') ks.push('<span class="k"><b>E</b>Hold to lift the beam</span>');
+      else if (p.state === 'pinned') ks.push('<span class="k"><b>E</b>Hold to lift it</span>');
       else if (p.state === 'panic' || p.state === 'frozen') ks.push('<span class="k"><b>F</b>Hold to calm</span>');
       else if (p.state === 'errand' || (p.state === 'hiding' && p.shelter) || p.state === 'argue') ks.push('<span class="k"><b>F</b>Hold to talk them out of it</span>');
       else if (ppTalkable(p)) ks.push('<span class="k"><b>F</b>Hold to ' + ({ sit: 'get them up', pray: 'talk to them', warden: 'say that stair is blocked' }[p.sc.kind] || 'steady them') + '</span>');
