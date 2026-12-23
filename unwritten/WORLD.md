@@ -567,11 +567,19 @@ No Ouren live here. Drafts keep to the Blank.
   stop if he runs or strikes. He sets right what keeps three rows silent. None of them wakes; the text says so, and no more.
 - **The Blank** (`notes/low-blank.md`): the page past the last line the Makers wrote, with what they had begun on it.
   Drafts live there. In its far middle a figure was tried three times in one place; finished, it stays.
+- **The Drowned Town** (`notes/low-town.md`): four terraces round a court, under a lake that a shut gate keeps up. Mend the
+  gutter and the gate's weight lifts it, and the lake goes down the hill. How they lived is still on the shelves. The
+  keeper of the gates, the Makers' lifting frame, is still keeping the water in; beaten, it stands in the works' mouth.
+- **The Climbing Kiln** (`notes/low-kiln.md`): six chambers one above another up the only hill, holding one firing's heat and
+  letting it go a breath at a time. The Stoker, a fork on a pole with a clay weight, minds the hearth at the top.
+- **What moves out there** (`notes/low-wild.md`): the Makers' gear, woken, doing what it was for. Drays go their round with
+  nothing on them, and carry him; whisks sweep the roads; riddles sift the sand; screeds keep level beds nobody is laying, and
+  he stands up out of them. Dust comes over from the west, and all of them know what to do.
 - **The land between** (`notes/low-forms.md`): the arch, the dry wash, the slots, the balanced rocks, the brow over the
   Rows, and ten small things off the roads.
 
-Shown here and never explained: why these jars were left whole, what stopped the work on the Blank, and what is behind
-the shut door at the top of the kiln's hill.
+Shown here and never explained: why these jars were left whole, what stopped the work on the Blank, why the town was left or
+whether its lake was meant, who loaded the drays last, and what is behind the shut door at the top of the kiln's hill.
 
 ### If he comes apart
 

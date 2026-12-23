@@ -50,7 +50,8 @@ export class Wild {
   toastOnce(flag, title, html, s = 6) { const g = this.game; if (!g || g.player.progress.flags[flag]) return; g.player.setFlag(flag); g.hud.toast(title, `<i>${html}</i>`, s); }
 
   update(dt, ctx) {
-    if (!this.built) { if (!this._g) this._g = this._build(); const t0 = performance.now(); do { this._g.next(); } while (!this.built && performance.now() - t0 < 3); return; }
+    if (!this.built) { if (!this.low.land.T.full) return;      // (asking for the ground before it is all there would make it all at once)
+      if (!this._g) this._g = this._build(); const t0 = performance.now(); do { this._g.next(); } while (!this.built && performance.now() - t0 < 3); return; }
     if (!this.group.visible) { this.group.visible = true; this.growth.ready(ctx.pos.x, ctx.pos.z); }
     const g = this.game, c = ctx.c, p = ctx.pos; this._t += dt; this.night = ctx.night || 0; this.sanded = Math.max(0, this.sanded - dt);
     this.still = c && (c.state === 'ground' || c.state === 'interact') && (c.speed || 0) < 0.15 ? this.still + dt : 0;

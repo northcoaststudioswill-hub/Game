@@ -200,6 +200,7 @@ export class Hud {
   }
   /** A place's name as you enter it. */
   showPlace(title, sub = '') {
+    if (this.act.classList.contains('on')) { if (title !== this.act.querySelector('.t').textContent) { clearTimeout(this._laterT); this._laterT = setTimeout(() => this.showPlace(title, sub), 5600); } return; }   // (an act's card is up: after it, or not at all if that says the same)
     this.place.querySelector('.t').textContent = title; this.place.querySelector('.s').textContent = sub;
     this.place.classList.add('on'); clearTimeout(this._placeT); this._placeT = setTimeout(() => this.place.classList.remove('on'), 4200);
   }
@@ -212,7 +213,7 @@ export class Hud {
   _nextNotice() {
     const now = performance.now();
     if (!this._q.length) { clearInterval(this._pump); this._pump = 0; return; }
-    if (this.toastEl.classList.contains('on') || now - (this._lastNote || 0) < 1600 || this.notes.children.length >= (this.device === 'touch' ? 1 : 2)) return;
+    if (this.toastEl.classList.contains('on') || this.act.classList.contains('on') || now - (this._lastNote || 0) < 1600 || this.notes.children.length >= (this.device === 'touch' ? 1 : 2)) return;
     this._lastNote = now;
     const [label, name, meaning, colour, seconds] = this._q.shift();
     const el = document.createElement('div'); el.className = 'uw-note uw-panel';
@@ -241,7 +242,7 @@ export class Hud {
     if (this.bars.classList.contains('on') || this.integrity.style.visibility === 'hidden') return;
     if (this.toastEl.classList.contains('on') && tries < 12) { setTimeout(() => this.actCard(n, title, sub, tries + 1), 1500); return; }
     this.act.querySelector('.n').textContent = n; this.act.querySelector('.t').textContent = title; this.act.querySelector('.s').textContent = sub || '';
-    this.act.classList.add('on'); clearTimeout(this._actT); this._actT = setTimeout(() => this.act.classList.remove('on'), 5200);
+    this.place.classList.remove('on'); this.act.classList.add('on'); clearTimeout(this._actT); this._actT = setTimeout(() => this.act.classList.remove('on'), 5200);
   }
   /** A short how-to, above the interaction prompt. */
   tip(text, seconds = 9) {
