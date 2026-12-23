@@ -69,7 +69,7 @@ Object.assign(ENEMY_TYPES, {
 // zero g: a blow only lands on someone at about your own height
 const yGap = e => ZG.on ? ZG.dist(e) : SP ? Math.abs((e.y || 0) - (player.fy || 0)) : 0;
 function spawnEnemy(type, x, z, yaw = 0) {
-  const T = ENEMY_TYPES[type]; const h = humanoid({ suit: T.suit, trim: T.trim, visor: T.visor, weapon: T.weapon, scale: T.scale, kind: type === 'convict' || type === 'ruslan' ? 'convict' : 'work', stripe: type === 'heavy' || type === 'boss' ? 0xff6a00 : null });
+  const T = ENEMY_TYPES[type]; const h = humanoid({ suit: T.suit, trim: T.trim, visor: T.visor, weapon: T.weapon, scale: T.scale, kind: type === 'convict' || type === 'ruslan' ? 'convict' : 'work', stripe: type === 'heavy' || type === 'boss' ? 0xff6a00 : null, cast: type === 'ruslan' ? 'RUSLAN' : type === 'boss' ? RN && BOSSES.rival.name || 'FLETCHER' : undefined, vary: type !== 'boss' && type !== 'ruslan' });
   const e = { flank: T.ranged || T.poise ? 0 : rnd(-1.3, 1.3), type, T, h, x, z, y: 0, vx: 0, vy: 0, vz: 0, yaw, hp: T.hp, state: 'idle', st: 0, cd: rnd(.6, 1.6), phase: 0, speed: 0, spin: 0, alive: true, down: false, aimT: 0, wake: rnd(0, .6) };
   h.root.position.set(x, 0, z); enemies.push(e); if (T.shield || T.net) leagueDress(e); familyInit(e); return e;
 }

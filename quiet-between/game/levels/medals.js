@@ -8,11 +8,11 @@ export function build(ctx) {
   for (let i = USES.length - 1; i >= 0; i--) if (USES[i].id.startsWith('go-')) USES.splice(i, 1); // no trams today: the Council has her afternoon
   const npc = (o, x, z, yaw) => { const h = humanoid(o); h.root.position.set(x, 0, z); h.root.rotation.y = yaw; LOOKERS.push({ h, x, z, yaw }); blockers.push({ x0: x - .35, x1: x + .35, z0: z - .35, z1: z + .35 }); return h; };
   MEDS.npcs.MARGUERITE = npc({ name: 'MARGUERITE', cls: 'berthed', suit: 0x5a2a3a, trim: 0x2a1018, visor: 0xffe0b0, stripe: 0xe8d090 }, -18.5, -146, -Math.PI / 2);
-  MEDS.npcs.FEEDS = npc({ suit: 0x3a3a40, trim: 0x18181c, visor: 0x9fd2ff }, -14.5, -151, -Math.PI / 2);
-  box(.3, .22, .2, M.dark, -14.5 + .0, 1.45, -151.35, level); // the feeds camera, held up
-  MEDS.idris = spawnAlly('IDRIS', { suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0, kind: 'cordon', weapon: 'bar', follow: [1.2, 1.7] }, 1.2, 4.6);
+  MEDS.npcs.FEEDS = npc({ cast: 'FEEDS', kind: 'civ', suit: 0x3a3a40, trim: 0x18181c, visor: 0x9fd2ff }, -14.5, -151, -Math.PI / 2);
+  { const cam = box(.17, .3, .15, M.dark, 0, -.15, .0, level); MEDS.npcs.FEEDS.hand.add(cam); MEDS.npcs.FEEDS.busy = 'cam'; } // the feeds camera, held up
+  MEDS.idris = spawnAlly('IDRIS', { anime: true, suit: 0x39485a, trim: 0x1f2630, visor: 0x7fb4ff, stripe: 0xd8e4f0, kind: 'cordon', weapon: 'bar', follow: [1.2, 1.7] }, 1.2, 4.6);
   // the courier, down by the reservoir rail, his case gone
-  MEDS.courier = npc({ name: 'COURIER', suit: 0x6a6e72, trim: 0x2e3236, visor: 0xc8d8e0, stripe: 0x9aa4ac }, 9, -196, -Math.PI / 2); MEDS.courier.root.visible = false;
+  MEDS.courier = npc({ name: 'COURIER', kind: 'civ', suit: 0x6a6e72, trim: 0x2e3236, visor: 0xc8d8e0, stripe: 0x9aa4ac }, 9, -196, -Math.PI / 2); MEDS.courier.root.visible = false;
   MEDS.caseM = box(.55, .38, .16, mat(null, 0x8a8e92, .35, .8), 0, -5, 0, level); box(.56, .06, .17, M.hazard, 0, .08, 0, MEDS.caseM); // grey Structure case, a yellow seal band
   USES.push({ id: 'talk-marguerite', x: -18.5, z: -146, r: 2.4, label: () => `${KEY.use}: talk to Marguerite Lindqvist`, can: () => MEDS.step === 'photo', use: () => medPhoto() });
   USES.push({ id: 'take-case', x: 0, z: 0, r: 1.6, label: () => `${KEY.use}: pick up the case`, can: () => MEDS.step === 'case', use: () => medCase() });

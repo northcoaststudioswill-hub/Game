@@ -163,7 +163,7 @@ const CAST_EXACT = ['lLeg', 'rLeg', 'lKnee', 'rKnee', 'lAnkle', 'rAnkle', 'lToe'
 const cSet = (a, x, y, z) => { a[0] = x; a[1] = y; a[2] = z; };
 function castWeapon(h, tgt, dt) { const n = h.hand.rotation; n.x += (tgt - n.x) * Math.min(1, dt * 16); } // the grip turns in the hand so a bar or a barrel points where the pose says
 function castPose(s) { const h = s.h, st = s.state;
-  if (!h || !h.fig || G.zeroG || h.root.position.y > .3 || !(CAST_OWN[st] || CAST_FEET[st])) { if (h && h.gait) { const g = h.gait; g.on = false; g.t = G.t; g.x = h.root.position.x; g.z = h.root.position.z; if (h.wk) castWeapon(h, 0, 1 / 60); } return poseDetail(poseBase(s), s); }
+  if (!h || !h.fig || G.zeroG || h.root.position.y > .3 || !(CAST_OWN[st] || CAST_FEET[st])) { if (h && h.gait) { const g = h.gait; g.on = false; g.t = G.t; g.x = h.root.position.x; g.z = h.root.position.z; if (h.wk) castWeapon(h, 0, 1 / 60); } const q = poseDetail(poseBase(s), s); return !h && (st === 'idle' || st === 'talk') && !s.guard ? cmTag(q, 1 - Math.min(1, (s.speed || 0) * 2)) : q; } // cmTag: only standing about, so their own manner (09j) goes on top
   const G0 = h.gait; if (G0 && G0.on && G0.st === st && st === 'idle') { const r = h.root.position, c = camera.position, ax = r.x - c.x, az = r.z - c.z; // too far off to see a foot land: worked out every third frame, held in between
     if (ax * ax + az * az > CAST_FAR * CAST_FAR && (G0.skip = (G0.skip + 1) % 3)) return h.castP; }
   const C = castLook(h), g = castGait(h, C, st), dt = g.dt, t = s.t || 0, own = CAST_OWN[st], att = st === 'windup' || st === 'strike' || st === 'aim' || st === 'rushup', k = clamp(s.k || 0, 0, 1);
@@ -204,4 +204,4 @@ function castPose(s) { const h = s.h, st = s.state;
   const cur = h.cur, ex = g.mt > .22 ? 1 : 1 - Math.exp(-22 * dt), q = 1 - Math.exp(-(st === 'strike' ? 60 : att ? 14 : 11 * mw) * dt);
   for (const n of CAST_EXACT) { const c = cur[n], a = p[n]; for (let i = 0; i < 3; i++) a[i] = c[i] += (a[i] - c[i]) * ex; } p.crouch = cur.crouch += (p.crouch - cur.crouch) * ex;
   if (own && q > 0) for (const n of CAST_QUICK) { const c = cur[n], a = p[n]; for (let i = 0; i < 3; i++) c[i] += (a[i] - c[i]) * q; }
-  return p; }
+  return st === 'idle' || st === 'talk' ? cmTag(p, (1 - gw) * (1 - Math.min(1, mw * 2)) * (s.since < 1.2 ? 0 : 1)) : p; }
