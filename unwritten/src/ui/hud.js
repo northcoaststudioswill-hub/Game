@@ -48,7 +48,7 @@ const CSS = `
   background: linear-gradient(90deg, rgba(22,16,12,0.15), rgba(22,16,12,0.72) 18%, rgba(22,16,12,0.72) 82%, rgba(22,16,12,0.15)); border-top: 1px solid var(--uw-amber-line); border-bottom: 1px solid var(--uw-amber-line); }
 .uw-prompt.on { opacity: 1; transform: translate(-50%, 0); }
 
-.uw-toast { position: absolute; left: 50%; top: max(23%, calc(var(--uw-safe-t) + 150px)); transform: translateX(-50%); width: min(86vw, 560px); text-align: center; opacity: 0; transition: opacity .9s ease; }
+.uw-toast { position: absolute; left: 50%; top: calc(var(--uw-safe-t) + 52px); transform: translateX(-50%); width: min(86vw, 560px); text-align: center; opacity: 0; transition: opacity .9s ease; }
 .uw-toast.on { opacity: 1; }
 .uw-place.hush, .uw-hints.hush { opacity: 0 !important; transition: opacity .4s ease; }
 .touch-ui .uw-toast { top: calc(var(--uw-safe-t) + 58px); width: min(42vw, 400px); }
@@ -58,6 +58,16 @@ const CSS = `
 .uw-toast .uw-strata { width: 60%; margin: 0 auto 10px; }
 .uw-toast p { margin: 0; font: italic 400 clamp(15px, 2.1vw, 19px)/1.5 var(--uw-serif); text-shadow: 0 1px 14px rgba(10,6,3,0.95), 0 0 3px rgba(10,6,3,0.7); }
 
+/* a soft dark behind it, so it reads over striped rock and pale ground */
+.uw-toast::before { content: ''; position: absolute; left: -70px; right: -70px; top: -26px; bottom: -30px; z-index: -1; background: radial-gradient(closest-side, rgba(16,11,8,0.62), rgba(16,11,8,0.40) 62%, transparent); }
+/* a phone held sideways, by touch or with a pad: down the left side, clear of him and of whatever he is fighting */
+@media (max-height: 520px) and (orientation: landscape) {
+  .uw-toast, .touch-ui .uw-toast { left: var(--uw-safe-l); top: calc(var(--uw-safe-t) + 36px); transform: none; width: min(33vw, 300px); text-align: left; }
+  .uw-toast::before { left: calc(-1 * var(--uw-safe-l) - 4px); right: -46px; top: -14px; bottom: -18px; background: linear-gradient(90deg, rgba(16,11,8,0.66), rgba(16,11,8,0.50) 62%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 18px), transparent); }
+  .uw-toast .uw-label { margin-bottom: 7px; } .uw-toast .uw-strata { width: 46%; margin: 0 0 7px; }
+  .uw-toast p, .touch-ui .uw-toast p { font-size: 14px; line-height: 1.36; }
+  .uw-thread.hush { opacity: 0 !important; transition: opacity .4s ease; }
+}
 .uw-notes { position: absolute; right: var(--uw-safe-r); top: calc(var(--uw-safe-t) + 50px); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 .uw-note { display: flex; align-items: center; gap: 10px; padding: 7px 12px 8px 10px; min-width: 190px; max-width: min(70vw, 290px); animation: uw-rise .5s var(--uw-ease); transition: opacity .6s, transform .6s; }
 .touch-ui .uw-notes { right: var(--uw-safe-r); left: auto; top: calc(var(--uw-safe-t) + 50px); align-items: flex-end; max-width: 42vw; }
@@ -96,6 +106,7 @@ const CSS = `
 .uw-act { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); text-align: center; opacity: 0; transition: opacity 1.6s ease; white-space: nowrap; pointer-events: none; }
 .uw-act.on { opacity: 1; }
 .touch-ui .uw-act { top: 60%; }
+@media (max-height: 520px) and (orientation: landscape) { .uw-act, .touch-ui .uw-act { top: 26%; } .uw-act .t { font-size: 24px; } }
 .uw-act::before { content: ''; position: absolute; left: -90px; right: -90px; top: -40px; bottom: -36px; z-index: -1; background: radial-gradient(closest-side, rgba(16,11,8,0.6), rgba(16,11,8,0.3) 60%, transparent); }
 .uw-act .n { font: 400 15px/1 var(--uw-serif); letter-spacing: 0.4em; text-indent: 0.4em; color: var(--uw-amber); }
 .uw-act .t { margin-top: 12px; font: 400 clamp(24px, 4.4vw, 40px)/1 var(--uw-serif); letter-spacing: 0.26em; text-indent: 0.26em; text-transform: uppercase; text-shadow: 0 2px 18px rgba(0,0,0,0.7); }
@@ -193,10 +204,11 @@ export class Hud {
   }
   toast(title, text, seconds = 6, force = false) {
     if (this.bars.classList.contains('on') && !force) return;     // the ending speaks for itself
+    clearTimeout(this._waitT); if (this.act.classList.contains('on') && !force) { this._waitT = setTimeout(() => this.toast(title, text, seconds), 700); return; }   // (an act's card is up: after it)
     this.toastEl.querySelector('.uw-label').textContent = title;
     this.toastEl.querySelector('p').innerHTML = text;
-    this.toastEl.classList.add('on'); this.place.classList.add('hush'); this.hints.classList.add('hush');     // one thing at a time at the top of the screen
-    clearTimeout(this._toastT); this._toastT = setTimeout(() => { this.toastEl.classList.remove('on'); this.place.classList.remove('hush'); this.hints.classList.remove('hush'); }, seconds * 1000);
+    this.toastEl.classList.add('on'); for (const e of [this.place, this.hints, this.thread]) e.classList.add('hush');     // one thing at a time at the top of the screen
+    clearTimeout(this._toastT); this._toastT = setTimeout(() => { this.toastEl.classList.remove('on'); for (const e of [this.place, this.hints, this.thread]) e.classList.remove('hush'); }, seconds * 1000);
   }
   /** A place's name as you enter it. */
   showPlace(title, sub = '') {
@@ -256,7 +268,7 @@ export class Hud {
     if (on) { this.tipEl.classList.remove('on'); this.act.classList.remove('on'); this.showHints(false); }
   }
   /** Clear what is showing in the middle of the screen (the closing card is coming). */
-  clearCentre() { for (const el of [this.toastEl, this.tipEl, this.act, this.place]) el.classList.remove('on'); }
+  clearCentre() { clearTimeout(this._waitT); for (const el of [this.toastEl, this.tipEl, this.act, this.place]) el.classList.remove('on'); }
   /** The opening: a few lines on black, one after another; any key or tap skips. */
   prologue(lines, done) {
     const el = document.createElement('div'); el.className = 'uw-prologue';

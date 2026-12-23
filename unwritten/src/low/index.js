@@ -66,7 +66,8 @@ export class LowCountry {
     for (const s of this.sites) if (this._d(s, x, z) < BUILD) this._finish(s);
     this.forms.ready(x, z); this.wild.ready(x, z);
   }
-  _wake() { if (this.awake) return; this.awake = true; for (const s of this.sites) s.buildFar(s.far); }
+  /** The places' far shapes: all of them, or (walking up) one a frame. */
+  _wake(n = 99) { this._far = this._far || 0; while (n-- > 0 && this._far < this.sites.length) { const s = this.sites[this._far++]; s.buildFar(s.far); } this.awake = this._far >= this.sites.length; }
   _d(s, x, z) { return Math.max(0, Math.hypot(x - s.spec.x, z - s.spec.z) - s.spec.r); }
   _finish(s) { if (s.state === 2) return; if (!s._g) s._g = s.build(s.near) || [][Symbol.iterator](); s.state = 1; while (!s._g.next().done); this._built(s); }
   _built(s) { s.state = 2; s._g = null; this.world.collision.invalidate(); s.register(this._I, this.game); }
@@ -109,7 +110,7 @@ export class LowCountry {
     if (p.x > GONE + 4) this._valley(true); else if (p.x < GONE - 4) this._valley(false);
     this.roads.update(dt, ctx); this.posts.home.update(dt, ctx);
     if (p.x < WAKE) { if (this.near) { this.near = false; for (const s of this.sites) this._show(s, false); this.wild.hide(); this.forms.hide(); } return; }
-    this.near = true; this._wake();
+    this.near = true; if (!this.awake) { this._wake(1); if (!this.awake) return; }
     // build: the ground first, then the nearest place wanting it, a few ms a frame
     let left = BUDGET; const t0 = performance.now();
     if (!this.land.step(left, p.x, p.z)) left = 0; else left -= performance.now() - t0;

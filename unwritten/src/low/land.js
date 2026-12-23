@@ -59,26 +59,23 @@ export class Land {
     this.patches.push(P); return P;
   }
   /** Fills some rows of the table, then the patches; true when it is all there. */
-  _fill(rows) {
+  _fill(until) {
     const T = this.T; if (T.full) return true;
-    for (; rows > 0 && this._row < NZ; rows--, this._row++) { const j = this._row, z = Z0 + j * ST; for (let i = 0; i < NX; i++) T.h[j * NX + i] = lowField(X0 + i * ST, z); }
-    if (this._row < NZ) return false;
-    // (a patch's row costs as its length does: counted against the table's)
+    for (; this._row < NZ; this._row++) { const j = this._row, z = Z0 + j * ST; for (let i = 0; i < NX; i++) T.h[j * NX + i] = lowField(X0 + i * ST, z); if (performance.now() >= until) { this._row++; return false; } }
+    // (a patch's own shape can cost many times the open land's: looked at the clock within its rows)
     for (const P of this.patches) {
-      const G = P.G, cost = G.nx / NX * 1.5; if (P._row === undefined) P._row = 0;
-      for (; P._row < G.nz; P._row++) {
-        if (rows <= 0) return false; rows -= cost;
-        const j = P._row, z = G.z0 + j * G.st;
-        for (let i = 0; i < G.nx; i++) {
-          const x = G.x0 + i * G.st, edge = Math.min(i, G.nx - 1 - i, j, G.nz - 1 - j), coarse = T.at(x, z);
-          if (edge === 0) { G.h[j * G.nx + i] = coarse; continue; }
-          const y = lowField(x, z); G.h[j * G.nx + i] = lerp(coarse, P.height ? P.height(x, z, y) : y, smoothstep(0, P.k * 2, edge));
-        }
+      const G = P.G, n = G.nx * G.nz;
+      for (let q = P._at || 0; q < n; q++) {
+        if ((q & 31) === 31 && performance.now() >= until) { P._at = q; return false; }
+        const i = q % G.nx, j = (q - i) / G.nx, x = G.x0 + i * G.st, z = G.z0 + j * G.st, edge = Math.min(i, G.nx - 1 - i, j, G.nz - 1 - j), coarse = T.at(x, z);
+        if (edge === 0) { G.h[q] = coarse; continue; }
+        const y = lowField(x, z); G.h[q] = lerp(coarse, P.height ? P.height(x, z, y) : y, smoothstep(0, P.k * 2, edge));
       }
+      P._at = n;
     }
     T.full = true; return true;
   }
-  ensure() { while (!this._fill(64)); }
+  ensure() { this._fill(Infinity); }
   patchAt(x, z) { for (const P of this.patches) if (x >= P.wx0 && x <= P.wx1 && z >= P.wz0 && z <= P.wz1) return P; return null; }
   groundAt(x, z) { if (!this.T.full) this.ensure(); const P = this.patches.length ? this.patchAt(x, z) : null; return P ? P.G.at(x, z) : this.T.at(x, z); }
 
@@ -212,7 +209,7 @@ export class Land {
   }
   step(ms, x, z) {
     const t0 = performance.now();
-    if (!this.T.full) { do { if (this._fill(3)) break; } while (performance.now() - t0 < ms); return false; }
+    if (!this.T.full) { this._fill(t0 + ms); return false; }
     this._want(x, z);
     while (this.queue.length) { const [, ci, cj] = this.queue.shift(); this._chunk(ci, cj); if (performance.now() - t0 >= ms) { this._want(x, z); return !this.queue.length; } }
     // (the near detail's tiles last, a few rows a frame: until they are there the ground is only plainer)
