@@ -601,25 +601,27 @@ const inPage = function (cfg) {
   }
 
   /* ---------------- one day ---------------- */
+  /** What a day's minutes went on: D.spent[kind], in seconds; and of the story's, which scene (D.by). */
+  function* T(kind, g, id) { const t = now(), d = D; const r = yield* g; const s = now() - t; if (d) { d.spent[kind] = (d.spent[kind] || 0) + s; if (id) d.by[id] = (d.by[id] || 0) + s; } return r; }
   function* day() {
     const d0 = G.day; let evening = null, tries = {}, nights = 0;
     yield* settle(); let n = 0; while (C.S.dawned !== G.day && !G.dialog && n++ < 600) yield; yield* wait(0.3); if (G.dialog?.panel) yield* scene();
     yield* settle();
-    if (G.room?.id === 'home' && J.table().length && rnd() < MODE.trade) { yield* sort(); if (cfg.mode !== 'careless' && J.dead.S.opened && !J.dead.inBag && J.dead.left.length) yield* crate(); }
+    if (G.room?.id === 'home' && J.table().length && rnd() < MODE.trade) { yield* T('sort', sort()); if (cfg.mode !== 'careless' && J.dead.S.opened && !J.dead.inBag && J.dead.left.length) yield* T('crate', crate()); }
     while (G.day === d0 && !G.ended && !G.finale) {
       yield;
       if (G.dialog) { if (G.dialog.panel || C.run) yield* scene(); else yield* leave(); continue; }
       if (G.fadeTo || P.state === 'collapsed') continue;
       if (P.state === 'seated' && !A.rescue.cur) yield* press(1);
-      if (A.rescue.cur && wantsRescue()) { yield* rescue(); continue; }
+      if (A.rescue.cur && wantsRescue()) { yield* T('rescue', rescue()); continue; }
       const cap = P.cap(G.reserveNow());
-      if (P.energy < 0.3 && !P.rationed && cap > P.energy + 0.12) { const r = yield* wind(); if (r === 'ok') continue; }
+      if (P.energy < 0.3 && !P.rationed && cap > P.energy + 0.12) { const r = yield* T('wind', wind()); if (r === 'ok') continue; }
       const g = C.goal(), b = g.beat && BEATS.find((x) => x.id === g.beat), h = G.hour;
       evening ??= rnd() < MODE.eve; evening0 = evening;
       const nowOK = b && (!b.hours || (h >= b.hours[0] - 0.02 && h < b.hours[1])) && !(tries[b.id] >= 4) && (!b.eve || evening);
       let r = 'later';
       if (nowOK && !(b.day !== G.day && !b.main)) {
-        const t0 = now(); r = yield* doBeat(b);
+        const t0 = now(); r = yield* T(b.main ? 'story' : 'evening', doBeat(b), b.id);
         if (!['ok', 'later', 'rescue', 'dialog', 'over'].includes(r)) { tries[b.id] = (tries[b.id] || 0) + 1; fail(b.id, r); }
         if (r === 'ok' || r === 'rescue' || r === 'dialog') continue;
         if (r !== 'later') continue;
@@ -627,35 +629,36 @@ const inPage = function (cfg) {
       const late = h >= 17.5;
       const soon = b && b.main && !b.eve && b.hours && h < b.hours[0] && b.hours[0] - h < 0.4;
       if (!soon) {
+        { const x = yield* T('heed', heed()); if (x !== 'later') continue; }
         const j = G.courier.carrying().find((q) => !tired(q.id) && !(q.piece && C.S[q.flag]) && kept(q) && (() => { const c = G.courier.byId(q.to); return c.stopped || c.state !== 'inside' || c.home; })() && !['rundown'].includes(G.courier.byId(q.to).state));
-        if (j) { const x = yield* deliver(j); if (x !== 'later') continue; fail(j.id, 'later'); }
-        if (!late && D.parcels < MODE.parcels && G.courier.carrying().length < 3) { const x = yield* parcel(); if (x !== 'later') { D.parcels++; continue; } }
-        if (!late && G.quest.stage === 1 && cfg.mode !== 'careless') { const x = yield* winder(); if (x !== 'later') continue; }
-        if (rnd() < MODE.story || cfg.mode === 'helpful') { const x = yield* story(); if (x !== 'later') continue; }
-        { const x = yield* dead(); if (x !== 'later') continue; }
-        if (!late && cfg.mode !== 'careless' && J.dead.S.opened && !J.dead.inBag && J.dead.left.length && G.room?.id === 'home') { const x = yield* crate(); if (x !== 'later') continue; }
-        if (h < 14.5 && cfg.mode === 'helpful' && (sorted.get(G.day) || 0) < 2 && J.table().some((q) => q.due <= G.day && J.fits(q) && !tired(q.id))) { const x = yield* sort(); if (x !== 'later') continue; }
-        { const x = yield* music(); if (x !== 'later') continue; }
-        { const x = yield* poke(); if (x !== 'later') continue; }
-        { const x = yield* visit(); if (x !== 'later') continue; }
-        { const x = yield* knowing(); if (x !== 'later') continue; }
-        { const x = yield* fetch(); if (x !== 'later') continue; }
-        if (!late) { const x = yield* tops(); if (x !== 'later') continue; }
-        { const x = yield* errand(); if (x !== 'later') continue; }
-        if (!late) { const x = yield* chat(); if (x !== 'later') continue; }
-        if (!late && D.winds < 1 && P.energy < cap * 0.75 && !P.rationed) { const x = yield* wind(); if (x === 'ok') continue; }
-        if (evening && h >= 19 && h < 20.4 && A.lamprun.offering && cfg.mode === 'helpful') { const x = yield* lampRun(); if (x !== 'later') continue; }
+        if (j) { const x = yield* T('deliver', deliver(j)); if (x !== 'later') continue; fail(j.id, 'later'); }
+        if (!late && D.parcels < MODE.parcels && G.courier.carrying().length < 3) { const x = yield* T('parcel', parcel()); if (x !== 'later') { D.parcels++; continue; } }
+        if (!late && G.quest.stage === 1 && cfg.mode !== 'careless') { const x = yield* T('winder', winder()); if (x !== 'later') continue; }
+        if (rnd() < MODE.story || cfg.mode === 'helpful') { const x = yield* T('personal', story()); if (x !== 'later') continue; }
+        { const x = yield* T('dead', dead()); if (x !== 'later') continue; }
+        if (!late && cfg.mode !== 'careless' && J.dead.S.opened && !J.dead.inBag && J.dead.left.length && G.room?.id === 'home') { const x = yield* T('crate', crate()); if (x !== 'later') continue; }
+        if (h < 14.5 && cfg.mode === 'helpful' && (sorted.get(G.day) || 0) < 2 && J.table().some((q) => q.due <= G.day && J.fits(q) && !tired(q.id))) { const x = yield* T('sort', sort()); if (x !== 'later') continue; }
+        { const x = yield* T('music', music()); if (x !== 'later') continue; }
+        { const x = yield* T('poke', poke()); if (x !== 'later') continue; }
+        { const x = yield* T('visit', visit()); if (x !== 'later') continue; }
+        { const x = yield* T('knowing', knowing()); if (x !== 'later') continue; }
+        { const x = yield* T('fetch', fetch()); if (x !== 'later') continue; }
+        if (!late) { const x = yield* T('tops', tops()); if (x !== 'later') continue; }
+        { const x = yield* T('errand', errand()); if (x !== 'later') continue; }
+        if (!late) { const x = yield* T('chat', chat()); if (x !== 'later') continue; }
+        if (!late && D.winds < 1 && P.energy < cap * 0.75 && !P.rationed) { const x = yield* T('wind', wind()); if (x === 'ok') continue; }
+        if (evening && h >= 19 && h < 20.4 && A.lamprun.offering && cfg.mode === 'helpful') { const x = yield* T('lampRun', lampRun()); if (x !== 'later') continue; }
       }
       // nothing left that this player would do: the bed, or a wait for something with an hour to it
       const nx = C.current().filter((x) => (x.main || (x.eve && evening)) && x.hours && h < x.hours[0] && x.day === G.day && !(x.idle?.(C.S, C))).sort((a, z) => a.hours[0] - z.hours[0])[0];
       const wn = b && ['winding10', 'winding40', 'winding90', 'turn'].includes(b.id) && h < 12 && (b.id !== 'turn' || C.G.events.isRitualDay(G.day)) ? 11.95 : null;
-      if (G.wait && G.day >= 100 && h < 19 && (yield* passTime(19.2, 'the last day'))) continue;
-      if (G.wait && (wn || nx) && (yield* passTime(wn || nx.hours[0], wn ? 'the winding' : nx.id))) continue;
+      if (G.wait && G.day >= 100 && h < 19 && (yield* T('waiting', passTime(19.2, 'the last day')))) continue;
+      if (G.wait && (wn || nx) && (yield* T('waiting', passTime(wn || nx.hours[0], wn ? 'the winding' : nx.id)))) continue;
       if (G.day >= 100) { if (h < 19.2) yield* sitOut(() => G.hour >= 19.25, 'the last day, until the vigil'); else yield* sitOut(() => G.ended || C.goal().beat !== g.beat, 'the vigil'); continue; }
       if (wn) { yield* sitOut(() => G.hour >= wn, 'the winding at noon'); continue; }
       if (nx) { yield* sitOut(() => G.hour >= nx.hours[0], `${nx.id} at ${nx.hours[0]}`); continue; }
       if (early()) { yield* sitOut(() => !early(), 'too early to rest'); continue; }
-      const x = yield* bed(); if (x === 'fail' || x === 'stuck') { nights++; note('fail', `bed: ${x}`); if (nights > 5) yield* wait(20); }
+      const x = yield* T('bed', bed()); if (x === 'fail' || x === 'stuck') { nights++; note('fail', `bed: ${x}`); if (nights > 5) yield* wait(20); }
     }
   }
 
@@ -677,6 +680,14 @@ const inPage = function (cfg) {
     if (r.id === 'home') { for (const [p, l] of [[r.wallAt, 'Read the letters on the wall'], [r.shelfAt, 'Look along the shelf'], [r.winAt, 'Look out of the window']]) if (G.day % 3 === ['Read the letters on the wall', 'Look along the shelf', 'Look out of the window'].indexOf(l)) L.push([p.x - r.space.o.x, p.z - r.space.o.z, l]); }
     if (!L.length) return 'later'; const [x, z, l] = L[G.day % L.length], x1 = yield* use(r.space.p(x, z), l, { tries: 2, max: 20 }); if (x1 === 'ok') { yield* wait(0.2); yield* scene(); yield* leave(); } note('room', `${r.id}: ${l}: ${x1}`); return 'ok';
   }
+  /** Somebody means to stay where the Stillness is coming, and she has been told so: most people would say something. */
+  const heeds = new Map();
+  function* heed() {
+    if (!G.still || late0()) return 'later'; for (const q of G.still.people.atRisk()) { if (!G.still.people.S.warned[q.k] || tired('heed' + q.k)) continue; if (!heeds.has(q.k + G.loop.life)) heeds.set(q.k + G.loop.life, rnd() < { helpful: 1, average: 0.75, careless: 0.3 }[cfg.mode]); if (!heeds.get(q.k + G.loop.life) || !q.c.awake || q.c.busy || q.c.state === 'rundown' || G.still.people.S.asked[q.k] === G.day) continue;
+      const r = yield* talkTo(q.c); if (r !== 'ok') { fail('heed' + q.k, r); return r; } const ok = yield* say(/Where will you go|^Don’t go up to the last lamp/); note('heed', `${q.c.name}: ${ok ? (G.still.people.S.told[q.k] ? 'will go' : 'won’t hear of it') : 'no option; ' + G.dialog?.opts?.map(label).join(' | ')} (trust ${q.c.trust}, ${q.n} days)`); if (!ok) fail('heed' + q.k, 'no option'); yield* leave(); return 'ok'; }
+    return 'later';
+  }
+  const late0 = () => G.hour > 17.5 || G.hour < 6;
   /** What she knows from another life, said to whoever it's of use to. */
   function* knowing() {
     const L = G.loop; if (!L?.again || cfg.mode === 'careless' && rnd() < 0.5) return 'later'; const ui = { say() {}, refresh() {} };
@@ -699,7 +710,7 @@ const inPage = function (cfg) {
 
   /** Something she has decided to give back: that waits for whoever sent it. */
   const kept = (j) => !j.piece || !['kept', 'held', 'given', 'talked'].includes(C.S['p_' + j.piece]);
-  const COUNT = () => ({ capers: [], doors: 0, day: G.day, t0: now(), min: 0, idle: 0, gap: 0, hurried: 0, metres: 0, low: 1, presses: 0, words: 0, wrong: 0, stuck: 0, retries: 0, fails: 0, cycled: 0, tight: 0, parcels: 0, errands: 0, chats: 0, winds: 0, winding: 0, rescues: [], races: [], lamp: '', notes: {}, doneBefore: Object.keys(C.S.done), missBefore: Object.keys(C.S.missed), trust0: Object.fromEntries(G.citizens.map((c) => [first(c), c.trust])) });
+  const COUNT = () => ({ spent: {}, by: {}, capers: [], doors: 0, day: G.day, t0: now(), min: 0, idle: 0, gap: 0, hurried: 0, metres: 0, low: 1, presses: 0, words: 0, wrong: 0, stuck: 0, retries: 0, fails: 0, cycled: 0, tight: 0, parcels: 0, errands: 0, chats: 0, winds: 0, winding: 0, rescues: [], races: [], lamp: '', notes: {}, doneBefore: Object.keys(C.S.done), missBefore: Object.keys(C.S.missed), trust0: Object.fromEntries(G.citizens.map((c) => [first(c), c.trust])) });
   function close() {
     D.min = (now() - D.t0) / 60; const S = C.S;
     D.done = Object.keys(S.done).filter((k) => !D.doneBefore.includes(k)); D.missed = Object.keys(S.missed).filter((k) => !D.missBefore.includes(k));
@@ -767,13 +778,30 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
       D = null; yield* wait(1);
     }
   }
+  /** One scene after another, each from the day it belongs to, on a last life or on a side: --scenes w_west,o_grey,o_finale [--lose n --answers again,stands] */
+  function* scenesOnly() {
+    yield* wait(1); let n = 0; while (!G.started && n++ < 10) { yield* press(0); yield* wait(0.6); }
+    for (const id of cfg.scenes) {
+      const b = BEATS.find((q) => q.id === id), day1 = b.day; for (const k of ['watch.ring', 'share.passing', 'mend.catch']) G.loop.learn(k, k, true); if (G.loop.life < 3) G.loop.D.life = 3;
+      window.__api.jumpTo(day1); C.muted = true; const S = C.S; S.dawned = day1; G.fight.armed = true; const side = { w: 'watch', s: 'share', m: 'mend', n: null, o: null }[id[0]]; S.side = side; S.policy = 'shares'; S.at.policy = 30; if (id[0] === 'o') { S.out = 'council'; S.quarrel = 'mended'; S.lamp = 'brann'; S.grey = 'held'; } S.bridge = 'down'; S.at.bridge = 14; G.low.sync(); S.done.winding90 = S.done.crossing = 90;
+      for (const q of ['order', 'raised', 'gate', 'crumb', 'shared', 'ring', 'stopit']) S[q] ??= { order: 'soft', crumb: 'all', ring: 'given' }[q]; for (const c of G.citizens) c.trust = Math.max(c.trust, 4);
+      yield* wait(2.5); if (G.dialog) { yield* scene(); yield* leave(); } G.hour = Math.max(b.hours[0] + 0.3, 6.6); for (const c of G.citizens) c.placeForHour(G.hour); D = COUNT(); yield* wait(0.5); P.energy = P.cap(G.reserveNow());
+      if (!C.open(b)) { L.push(`SCENE ${id}: not open (${C.S.done[id] ? 'done' : C.S.missed[id] ? 'missed' : b.when && !b.when(S, C) ? 'when' : 'after'})`); continue; }
+      const t = now(), life = G.loop.life; LIKE.unshift(/^Draw the key/, /^“It is not ours/, /Draw the key/); let r = ''; for (let k = 0; k < 4 && !S.done[id] && r !== 'over' && !G.ended; k++) { r = yield* doBeat(b); if (r === 'rescue') { yield* rescue(); k--; } if (P.energy < 0.2) P.energy = 0.4; } LIKE.splice(0, 3); yield* wait(3);
+      L.push(`SCENE ${id}: ${r}, ${S.done[id] ? 'done' : 'not done'} in ${(now() - t).toFixed(0)} s; fight ${G.fight.last ? `${G.fight.last.foes} ${G.fight.last.result} ${G.fight.last.verdict} tries ${G.fight.last.tries || 0}` : 'none'}; life ${life} to ${G.loop.life}, ended ${G.ended}; ${JSON.stringify({ grey: S.grey, west: S.west, out: S.out, greyIlse: S.greyIlse })}`);
+      if (G.ended) { let q = 0; while (document.querySelector('#ending').hidden && q++ < 900) yield; yield* wait(5); L.push(`SCENE   the ending shown: ${document.querySelector('#ending h2').textContent} / ${document.querySelector('#restart').textContent}; lives ${JSON.stringify(G.loop.lives.map((l) => [l.life, l.ending, l.day]))}`); yield* press(0); yield* wait(4); L.push(`SCENE   after A: day ${G.day}, life ${G.loop.life}, ended ${G.ended}, armed ${G.fight.armed}, techniques ${G.fight.techniques.length}`); if (G.dialog) { yield* scene(); yield* leave(); } } D = null;
+    }
+  }
   window.__play = async () => {
     // nobody is watching: everything runs but the drawing of it
     G.renderer.render = () => {}; G.post.render = () => {}; G.air.update = () => {}; G.sound.voice = () => {}; G.sound.update = () => {}; G.heroCap = 0;
-    const run = cfg.capers ? capersOnly() : cfg.spots ? spotsOnly() : cfg.routes ? routesOnly() : cfg.lamps ? lampsOnly() : game(); let t = V.real.now();
+    const run = cfg.scenes ? scenesOnly() : cfg.capers ? capersOnly() : cfg.spots ? spotsOnly() : cfg.routes ? routesOnly() : cfg.lamps ? lampsOnly() : game(); let t = V.real.now();
     for (let r = run.next(); !r.done; r = run.next()) {
       V.step(1000 / cfg.fps); watch();
-      if (G.fight?.busy) { const t0 = now(), e0 = P.energy; let n = 0; while (G.fight.busy) { if (++n % 8 === 0) await new Promise((q) => V.real.st(q, 0)); window.__fightFrame({ helpful: 'good' }[cfg.mode] || cfg.mode, 1 / cfg.fps); V.step(1000 / cfg.fps); if (now() - t0 > 400) { L.push(`SPOTTED a fight that never ends: ${G.fight.phase}`); break; } } rest(); for (const i of [0, 1, 2, 6]) set(i, 0); const q = G.fight.last; L.push(`${at()} [fight] ${q?.foes} ${q?.result} in ${q?.time?.toFixed(0)} s, ${q?.turns} of ${q?.from} turns left, spring ${(100 * (P.energy - e0)).toFixed(0)}%`); lastNew = now(); }
+      if (G.fight?.busy) { const t0 = now(), e0 = P.energy; let n = 0; while (G.fight.busy) { if (++n % 8 === 0) await new Promise((q) => V.real.st(q, 0)); if (G.dialog?.opts) { // a mortal fight lost: read, and answer as asked (--answers again,stands)
+        for (let k = 0; k < 17; k++) set(k, 0); rest(); for (let k = 0; k < 50; k++) V.step(1000 / cfg.fps); const say1 = cfg.answers.shift() || 'again', d = G.dialog, i = d.opts.findIndex((o) => (say1 === 'again' ? /^Try it again/ : /^Let it stand/).test(label(o))); L.push(`${at()} [answer] ${d.name || document.querySelector('#dialog h2, #dialog .ttl')?.textContent || ''}: ${label(d.opts[i])}`);
+        for (let g = choose(i), q = g.next(); !q.done; q = g.next()) V.step(1000 / cfg.fps); cfg.lose--; for (let k = 0; k < 40; k++) V.step(1000 / cfg.fps); continue; }
+        if (cfg.lose > 0) rest(); else window.__fightFrame({ helpful: 'good' }[cfg.mode] || cfg.mode, 1 / cfg.fps); V.step(1000 / cfg.fps); if (now() - t0 > 400) { L.push(`SPOTTED a fight that never ends: ${G.fight.phase}`); break; } } rest(); for (const i of [0, 1, 2, 6]) set(i, 0); const q = G.fight.last; L.push(`${at()} [fight] ${q?.foes} ${q?.result} in ${q?.time?.toFixed(0)} s, ${q?.turns} of ${q?.from} turns left, spring ${(100 * (P.energy - e0)).toFixed(0)}%`); lastNew = now(); }
       if (V.real.now() - t > 250) { await new Promise((q) => V.real.st(q, 0)); t = V.real.now(); }
     }
     return true;
@@ -794,7 +822,7 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
   if (save) await page.evaluate((s) => { localStorage.setItem('lhd-district-v1', s); window.__api.load(true); window.__api.startDay(false); }, fs.readFileSync(save, 'utf8'));
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'roofs.js'), 'utf8'));
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'fighter.js'), 'utf8'));
-  await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, side: arg('--side', null), live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), spots: +arg('--spots', 0), help: arg('--help', 'some'), only: arg('--only', null), lives: +arg('--lives', 1), trace: process.argv.includes('--trace') });
+  await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, side: arg('--side', null), live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), spots: +arg('--spots', 0), help: arg('--help', 'some'), only: arg('--only', null), lives: +arg('--lives', 1), scenes: arg('--scenes', null)?.split(',') || null, lose: +arg('--lose', 0), answers: (arg('--answers', '') || '').split(',').filter(Boolean), trace: process.argv.includes('--trace') });
   if (process.argv.includes('--story')) await page.evaluate(() => window.__api.G.fight?.setAssist?.('story')); // fights in a short scene, as the setting allows
   // --life 2: as if a first life had just been lived, everything in it seen and its small facts learned
   const life = +arg('--life', 1); if (life > 1) await page.evaluate((n) => { const { G } = window.__api, L = G.loop; for (const id of ['needle', 'king', 'corra', 'bridge', 'short', 'cellar', 'clutch', 'boy', 'names', 'still']) L.learn(id, undefined, true); L.D.life = n; for (const b of G.campaign.beats) if (!b.out) L.D.seen[b.id] = 1; for (const c of G.citizens) { const k = G.campaign.key(c); L.D.met[k] = 1; L.D.close[k] = 4; } G.nextLife(); }, life);
@@ -805,11 +833,11 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
   let seen = 0, shown = 0; const all = [], days = [];
   const poll = async () => {
     const r = await page.evaluate(([a, b]) => ({ l: window.__log.slice(a), d: window.__days.slice(b), s: localStorage.getItem('lhd-district-v1') }), [seen, shown]);
-    seen += r.l.length; shown += r.d.length; for (const x of r.l) { all.push(x); if (verbose || /ENDING|^LIFE|^CAPER|^ROUTE|^SPOT/.test(x)) console.log('   ' + x); }
+    seen += r.l.length; shown += r.d.length; for (const x of r.l) { all.push(x); if (verbose || /ENDING|^LIFE|^SCENE|^CAPER|^ROUTE|^SPOT/.test(x)) console.log('   ' + x); }
     for (const d of r.d) { days.push(d); console.log(row(d)); }
     if (saves && r.d.length && r.s) fs.writeFileSync(path.join(saves, `${mode}-${JSON.parse(r.s).day}.json`), r.s);
   };
-  const row = (d) => `${d.life > 1 ? 'L' + d.life + ' ' : ''}d${String(d.day).padEnd(3)} ${d.min.toFixed(1).padStart(5)} min | idle ${d.idle > 0 ? (d.idle / 60).toFixed(1) : '0'} gap ${d.gap.toFixed(0)}s (${d.gapBefore || ''}) | ${d.metres.toFixed(0)} m | low ${(d.low * 100).toFixed(0)}% winds ${d.winds} (${d.winding.toFixed(0)}s) | ≥3 ${d.friends3} ≥5 ${d.friends5} known ${d.known} | done ${d.done.join(' ')}${d.missed.length ? ' MISSED ' + d.missed.join(' ') : ''} | retry ${d.retries} wrong ${d.wrong} cycled ${d.cycled} doors ${d.doors} stuck ${d.stuck} fail ${d.fails} tight ${d.tight.toFixed(0)}s | round ${d.round} dead ${d.dl}${d.mends ? ` mended ${d.mends}` : ''}${d.whistles ? ` whistled ${d.whistles}` : ''} | par ${d.delivered} err ${d.errands} resc ${d.rescues.join('')} race ${d.races.join('')} lamp ${d.lamp}${d.capers?.length ? ' ' + d.capers.join(' ') : ''} | to ${d.endHour}h | ${d.words} w | cpu ${d.cpu}s`;
+  const row = (d) => `${d.life > 1 ? 'L' + d.life + ' ' : ''}d${String(d.day).padEnd(3)} ${d.min.toFixed(1).padStart(5)} min | idle ${d.idle > 0 ? (d.idle / 60).toFixed(1) : '0'} gap ${d.gap.toFixed(0)}s (${d.gapBefore || ''}) | ${d.metres.toFixed(0)} m | low ${(d.low * 100).toFixed(0)}% winds ${d.winds} (${d.winding.toFixed(0)}s) | ≥3 ${d.friends3} ≥5 ${d.friends5} known ${d.known} | done ${d.done.join(' ')}${d.missed.length ? ' MISSED ' + d.missed.join(' ') : ''} | retry ${d.retries} wrong ${d.wrong} cycled ${d.cycled} doors ${d.doors} stuck ${d.stuck} fail ${d.fails} tight ${d.tight.toFixed(0)}s | round ${d.round} dead ${d.dl}${d.mends ? ` mended ${d.mends}` : ''}${d.whistles ? ` whistled ${d.whistles}` : ''} | par ${d.delivered} err ${d.errands} resc ${d.rescues.join('')} race ${d.races.join('')} lamp ${d.lamp}${d.capers?.length ? ' ' + d.capers.join(' ') : ''} | to ${d.endHour}h | ${d.words} w | cpu ${d.cpu}s\n       on: ${Object.entries(d.spent || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')} | scenes: ${Object.entries(d.by || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}`;
   const t0 = Date.now(); let on = true;
   const loop = (async () => { while (on) { await new Promise((r) => setTimeout(r, 2000)); try { await poll(); } catch (e) { /* */ } } })();
   const stop = setTimeout(() => browser.close(), +arg('--limit', 1500) * 1000);

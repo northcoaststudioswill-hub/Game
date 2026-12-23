@@ -439,7 +439,7 @@ export const BEATS = [
       ] },
     ],
   },
-  { id: 'winding40', day: 40, main: true, only: true, place: 'heart', goal: 'Stand with the others at the Heartwell for the winding, at noon.', hours: [11.7, 12.6], timed: true, soon: 'the winding', test: (S, C) => C.atWinding(), over: 12.6, done: 'The keepers heave, and the needle stays exactly where it is, and everyone agrees that it moved.' },
+  { id: 'winding40', day: 40, main: true, only: true, place: 'heart', fetch: { who: 'quill', at: 11.4, again: 12.15, hour: 11.9, to: 'heart:2', line: 'It’s nearly noon. You’re not going to miss it, are you? Everybody looks round for who’s not there, and then nobody says.', yes: 'Go with Quill, to the Heartwell', no: 'You go. Save me a place' }, goal: 'Stand with the others at the Heartwell for the winding, at noon.', hours: [11.7, 12.6], timed: true, soon: 'the winding', test: (S, C) => C.atWinding(), over: 12.6, done: 'The keepers heave, and the needle stays exactly where it is, and everyone agrees that it moved.' },
 
   /* ------------------------------------------------------------ IV. Halfway */
   {
@@ -626,7 +626,7 @@ export const BEATS = [
       { do: 'high', id: 'clock' },
     ],
   },
-  { id: 'winding90', day: 90, main: true, only: true, place: 'heart', hours: [11.7, 12.6], timed: true, soon: 'the winding', goal: 'Stand with the others at the Heartwell for the ninetieth winding, at noon.', test: (S, C) => C.atWinding(), over: 12.6, done: (S, C) => (S.kesh === 'talk' && !C.c('kesh').stopped ? 'Kesh stands up to call it. Forty turns. The last word of it hangs there for a moment, finished.' : C.c('kesh').stopped ? 'Quill calls it. Forty turns, in a clear small voice, and not one of them late.' : 'Forty turns. Nobody wants to be the first to let go.') },
+  { id: 'winding90', day: 90, main: true, only: true, place: 'heart', fetch: { who: 'quill', at: 11.4, again: 12.15, hour: 11.9, to: 'heart:2', line: 'It’s the ninetieth. It’s the last one there is. I’ve got your place, I’m standing in it, only I’ve had to come and find you. So now there’s nobody in either.', yes: 'Go with Quill, to the Heartwell', no: 'You go. Save me a place' }, hours: [11.7, 12.6], timed: true, soon: 'the winding', goal: 'Stand with the others at the Heartwell for the ninetieth winding, at noon.', test: (S, C) => C.atWinding(), over: 12.6, done: (S, C) => (S.kesh === 'talk' && !C.c('kesh').stopped ? 'Kesh stands up to call it. Forty turns. The last word of it hangs there for a moment, finished.' : C.c('kesh').stopped ? 'Quill calls it. Forty turns, in a clear small voice, and not one of them late.' : 'Forty turns. Nobody wants to be the first to let go.') },
   {
     id: 'reckoning', day: 96, main: true, who: 'casimir', spot: 'board', hours: [6, 21], label: 'You’re without a coat, my lord',
     goal: 'Casimir Vantreuil is at the notice board, by The Slack Spring, in his shirtsleeves. Ask him why.',

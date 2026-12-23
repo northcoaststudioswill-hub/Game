@@ -11,9 +11,10 @@
 import * as THREE from 'three';
 import { KEY_OF } from '../cast.js';
 import { pose } from '../crowdlod.js';
+import { nextDayAfter } from '../campaign.js';
 import { LEAVE, OPINION, ASK, TALK, ALONE } from './lines.js';
 
-const STUBBORN = new Set(['penwick', 'hollis', 'dmitri', 'odile', 'lunet', 'osric']);
+const STUBBORN = new Set(['hollis', 'odile', 'osric']);
 const POSE = { bastien: ['wave', 0.9], penwick: ['read', 1.2], dmitri: ['laugh', 0.8], hollis: ['read', 0.6], odile: ['talk', 0.7], lunet: ['whisper', 0.7] };
 const fresh = () => ({ caught: [], moved: {}, told: {}, out: 0, news: [], asked: {}, warned: {} });
 const first = (c) => c.name.split(' ')[0];
@@ -37,19 +38,21 @@ export class People {
       const gone = still.metres(h0.door.outside) > still.true;
       if (!gone) { if (c.home !== h0) { c.home = h0; delete S.moved[k]; if (!quiet) S.news.push(`${first(c)} has gone home to ${h0.name}. They took the bag back, and a loaf.`); } continue; }
       if (c.stopped || (c.home !== h0 && c.home && still.metres(c.home.door.outside) <= still.true)) continue;
-      if (!quiet && c.home === h0 && STUBBORN.has(k) && !S.told[k] && !this._must(c) && this.catch(c, h0.door.outside, h0.door.yaw + Math.PI, `on the step of ${h0.name}`)) continue;
+      if (!quiet && c.home === h0 && STUBBORN.has(k) && !S.told[k] && this._fair(k) && !this._must(c) && this.catch(c, h0.door.outside, h0.door.yaw + Math.PI, `on the step of ${h0.name}`)) continue;
       const host = this._host(c); c.home = host ? host.home : null; S.moved[k] = host ? this.key(host) : '';
       if (!quiet) S.news.push(host ? `${first(c)} has moved in with ${first(host)}. ${['They’ve brought one chair.', 'There’s an argument about the window.', 'Neither of them has mentioned how long for.'][k.length % 3]}` : `${first(c)} is sleeping at The Slack Spring, with most of the plaza.`);
     }
     this._loose(quiet);
   }
+  /** Nobody is taken who wasn't warned of, in plain words, on a day the player lived. */
+  _fair(k) { return this.S.warned[k] !== undefined; }
   _must(c) { return this.G.campaign.protects(c) || this.G.campaign.needs(c); }
   /** Whose spare chair: somebody they're close to, or whoever has a door still. */
   _host(c) { const ok = (o) => o && o !== c && !o.stopped && o.home && o.home === this._homeOf(o) && this.still.metres(o.home.door.outside) < this.still.true - 0.6 && !o.low === !c.low; const P = this.G.campaign, near = [...(this.G.life?.manner?.ties?.(c) || [])].map((k) => P.c(k)); return near.find(ok) || this.G.citizens.find(ok) || null; }
   /** Bastien goes to look at the last lamp, while there is one. */
   _lamp() {
     const c = this.c('bastien'), S = this.S, st = this.still; if (!c || c.stopped || S.lamp || !st.taken('north')) return;
-    S.lamp = 1; if (S.told.bastien || this.G.stories.state.edge?.done) return;
+    S.lamp = 1; if (S.told.bastien || !this._fair('bastien') || this.G.stories.state.edge?.done) return;
     this.catch(c, new THREE.Vector3(0.9, 0, -41.2), Math.PI, 'at the last lamp, up the north street');
   }
 
@@ -91,29 +94,38 @@ export class People {
   /* ------------------------------------------------------------ what can be done about it */
 
   interactables(offer, score) { for (const e of this.S.caught) offer(score(new THREE.Vector3(e.x, 0, e.z), 1.9) + 0.6, { label: `Give ${first(this.c(e.k))} a turn, and run`, act: () => this._fetch(e) }); }
-  /** Whose house goes within a week. */
-  _soon(c) { const h = this._homeOf(c); if (!h || c.home !== h) return null; const n = (this.still.R - this._r(h)) * 100; return n > 0 && n <= 9 ? Math.ceil(n) : null; }
+  /** How far ahead to say so: at least until the next day that will be played. */
+  get _ahead() { return Math.max(9, nextDayAfter(this.G.day) - this.G.day + 4); }
+  /** Whose house goes within that time. */
+  _soon(c) { const h = this._homeOf(c); if (!h || c.home !== h) return null; const n = (this.still.R - this._r(h)) * 100; return n > 0 && n <= this._ahead ? Math.ceil(n) : null; }
   _r(h) { return (h._stillR ??= this.still.places.find((p) => p.house === h) ? this._res(this.still.places.find((p) => p.house === h).m) : this._res(this.still.metres(h.door.outside))); }
   _res(m) { let a = 0, b = 1; for (let i = 0; i < 20; i++) { const c = (a + b) / 2; if (this.still.edge(c) > m) b = c; else a = c; } return b; }
   options(c, ui) {
     const G = this.G, k = this.key(c), out = [], S = this.S; if (!k || G.day < 2) return out;
-    const n = this._soon(c), lamp = k === 'bastien' && !S.told.bastien && !S.lamp && G.day >= 22 && this.still.days(this.still.by.north) < 26;
-    if (n && STUBBORN.has(k) && !S.told[k] && S.asked[k] !== G.day) out.push([LEAVE.ask(n), () => { S.asked[k] = G.day; const ok = c.trust >= 3; if (ok) S.told[k] = G.day; ui.say(c, ok ? LEAVE.yes[k.length % 2] : LEAVE.no); if (ok) G.bond(c, 1, 'scene'); else G.toast(`${first(c)} would have to know you better than that.`); ui.refresh(); }]);
+    const n = this._soon(c), lamp = k === 'bastien' && !S.told.bastien && !S.lamp && G.day >= 22 && this.still.days(this.still.by.north) < 28;
+    if (n && STUBBORN.has(k) && !S.told[k] && S.asked[k] !== G.day) out.push([LEAVE.ask(n), () => { S.asked[k] = G.day; const ok = c.trust >= 2; if (ok) S.told[k] = G.day; ui.say(c, ok ? LEAVE.yes[k.length % 2] : LEAVE.no); if (ok) G.bond(c, 1, 'scene'); else G.toast(`${first(c)} would have to know you better than that.`); ui.refresh(); }]);
     if (lamp) out.push(['Don’t go up to the last lamp. Not now', () => { S.told.bastien = G.day; ui.say(c, 'How did you know I was — all right. ALL right. I’ll look at it from Weller House. With my hands in my pockets.'); ui.refresh(); }]);
     const stage = this.still.R > 0.72 ? 0 : this.still.R > 0.3 ? 1 : 2, O = OPINION[k]; if (O && (S.said ||= {})[k] !== stage && (G.day >= 6 || (G.loop?.life || 1) > 1)) out.push([ASK, () => { S.said[k] = stage; ui.say(c, O[stage]); ui.refresh(); }]);
     return out;
   }
-  journal() { return this.S.caught.map((e) => `${this.c(e.k)?.name} is in the Stillness, ${e.where}. Walk in, give them a turn, and run. You’ll have ${Math.round(this.still.limit)} seconds, wound as you are.`); }
+  /** Who means to stay where it's coming, by name, with what to do about it: for the journal, and the page at bed. */
+  atRisk() {
+    const out = []; for (const c of this.G.citizens) { const k = this.key(c); if (!STUBBORN.has(k) || c.stopped || this.S.told[k] || this._must(c)) continue; const n = this._soon(c); if (n) out.push({ k, c, n, text: `<b>${c.name} isn’t going to leave ${this._homeOf(c).name}</b>, and the Stillness will be there in ${n} day${n === 1 ? '' : 's'}. Ask them where they’ll go: they’d listen to somebody they know a little.` }); }
+    const b = this.c('bastien'), n = Math.ceil(this.still.days(this.still.by.north)); if (b && !b.stopped && !this.S.told.bastien && !this.S.lamp && n > 0 && n < 16 && this.G.day >= 22 && !this.G.stories.state.edge?.done) out.push({ k: 'bastien', c: b, n, text: `<b>Bastien Rook keeps going up to the last lamp in the north street, to look at it.</b> The Stillness will be there in ${n} day${n === 1 ? '' : 's'}. Tell them not to.` });
+    return out;
+  }
+  /** At bed: those who'd be taken before the next day she plays. (Being told only here isn't warning enough: see `update`.) */
+  risks(next) { const G = this.G; return this.atRisk().filter((r) => G.day + r.n <= next + 1).map((r) => (this.S.warned[r.k] ? r.text : `${r.text} They’ll most likely think better of it by themselves.`)); }
+  journal() { return [...this.atRisk().map((r) => r.text.replace(/<\/?b>/g, '')), ...this.S.caught.map((e) => `${this.c(e.k)?.name} is in the Stillness, ${e.where}. Walk in, give them a turn, and run. You’ll have ${Math.round(this.still.limit)} seconds, wound as you are.`)]; }
   /** Overheard when it has come to the street ends (chatter.js asks). */
   overheard(two) { if (this.still.R > 0.6) return null; const l = two ? TALK : ALONE, i = Math.floor(Math.random() * l.length); return [`still${two ? 't' : 'a'}${i}`, two ? l[i] : [l[i]]]; }
   news() { const l = this.S.news.splice(0); return l.slice(-3); }
 
   update(dt, ctx) {
     if ((this._t = (this._t || 0) - dt) > 0 || dt <= 0) return; this._t = 1.5; this._lamp();
-    // the warnings, a few days ahead
-    const G = this.G; if (G.day < 6 || ctx.hour < 7 || G.dialog) return;
-    for (const c of G.citizens) { const k = this.key(c); if (!STUBBORN.has(k) || c.stopped || this.S.warned[k] || this.S.told[k] || !this._soon(c)) continue; this.S.warned[k] = G.day; G.toast(`<b>${c.name} isn’t going to leave ${this._homeOf(c).name}.</b> The Stillness will be there in ${this._soon(c)} days. Somebody they trust could ask.`); break; }
-    { const b = this.c('bastien'), n = this.still.days(this.still.by.north); if (b && !b.stopped && !this.S.warned.bastien && !this.S.told.bastien && !this.S.lamp && n > 0 && n < 14 && !G.stories.state.edge?.done) { this.S.warned.bastien = G.day; G.toast('<b>Bastien Rook has been going up to the last lamp, to look at it.</b> It’ll be there soon. Somebody might say something.'); } }
+    // the warnings, a few days ahead, and early enough in the day to do something about it
+    const G = this.G; if (G.day < 6 || ctx.hour < 6.5 || ctx.hour > 15.5 || G.dialog || G.fadeTo) return;
+    for (const r of this.atRisk()) { if (this.S.warned[r.k]) continue; this.S.warned[r.k] = G.day; G.toast(r.text); break; }
   }
 
   /* ------------------------------------------------------------ saves */

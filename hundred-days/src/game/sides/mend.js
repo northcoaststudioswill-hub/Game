@@ -153,7 +153,7 @@ export const MEND_BEATS = [
       [null, 'It came in under the back door. There were two in the end cots, and I turned round for a cloth. They’re not hurt. They’re just stopped, with their mouths open, as if they’d been going to say something. I’ve got eleven more in there, and it’s slow, and I’m slower.'],
       ['-', 'You can see down the passage from here. It’s tidy. It’s the tidiest you’ve ever seen it. And there’s somebody standing at the end, with their back to you, doing up an apron. Nobody’s doing up an apron. ' + MORTAL],
       { choose: [
-        ['Draw the key. “Get them out behind me.”', [{ fight: { foes: [{ kind: 'grey', n: 2, level: 2 }], place: 'mender', mortal: true, can: { flee: true } },
+        ['Draw the key. “Get them out behind me.”', [{ fight: { foes: [{ kind: 'grey', n: 2, level: 1 }], place: 'mender', mortal: true, can: { flee: true } },
           won: [['-', 'It comes apart like wet paper. It was only the shape of somebody. Behind you eleven cots go down the step, one, two, three, with Quill counting, and somebody in the last one says, “Is it breakfast?”', '…'], [null, 'Eleven. That’s all of them. I counted twice. Nobody’s ever stood in front of that door before. They’ve only ever come in at it.'], { set: { ward: 'held' }, stand: { mend: 2 }, all: 0.5 }],
           lost: [['-', 'You’re in a cot. Somebody’s carried you out in it. There are ten others, and one gap.'], { set: { ward: 'lost' } }],
           talk: [['-', 'You stand in the passage with the key held low, and it doesn’t come any further. It’s only waiting for somebody to stop. You don’t stop. It’s nearly morning when Quill says, “That’s eleven.”'], { set: { ward: 'held' }, stand: { mend: 2 } }] }]],

@@ -162,18 +162,19 @@ export class Courier {
     const piece = (p) => { const S1 = S, from = typeof p.from === 'function' ? p.from(S1) : p.from, to = typeof p.to === 'function' ? p.to(S1) : p.to; const j = this._add({ id: `p-${p.id}`, from: from ? CAST[from].id : null, to: CAST[to].id, item: p.what, size: p.size, state: 'table', day, due: day + 9, note: p.note, piece: p.id, sign: p.sign }); if (from) used.add(j.from); this.pieces[p.id] = { day }; };
     const due = PIECES.filter((p) => !this.pieces[p.id] && day >= p.day && (p.any || day < p.day + 8) && (!p.when || p.when(S, G.campaign)) && (typeof p.to === 'function' || ok(p.to)) && (!p.from || typeof p.from === 'function' || ok(p.from)));
     const plan = PACKED[day], over = KEYS.filter((k) => this.who(k)?.low && ok(k));
-    if (plan) { for (const [a, b, t, o] of plan) if (a === '!') { const p = due.find((q) => q.id === b); if (p) piece(p); } else kind(a || null, b || null, t, { ...o }); return used; }
+    // a life is short, and so is a round: four things in the sack, or five (each says a little more than it did when there were twice as many days to carry them)
+    if (plan) { for (const [a, b, t, o] of plan.slice(0, 4)) if (a === '!') { const p = due.find((q) => q.id === b); if (p) piece(p); } else kind(a || null, b || null, t, { ...o }); return used; }
     if (day < 3 || day >= 100) return used;
     due.slice(0, 1).forEach(piece);
     // one for the other side of the bridge, or from it; it can wait a day or two, and it had better
     if (over.length && day % 2 === 0) { const k = r.pick(over), here = KEYS.filter((x) => ok(x) && !this.who(x).low), out = r.next() < 0.7; kind(out ? r.pick(here) : k, out ? k : r.pick(here), out && r.next() < 0.3 ? 'P' : 'L', { due: day + 3 }); }
     // ordinary days: a few letters (two of them, if it can be managed, for the same door), a parcel, and something with a mind of its own
     const alive = KEYS.filter((k) => ok(k) && !this.who(k).low), any = (not) => { for (let i = 0; i < 20; i++) { const k = r.pick(alive); if (k !== not && !used.has(CAST[k].id)) return k; } return null; };
-    const letters = day < 6 || day >= 62 ? 3 : 4; // towards the end people go round themselves, while they can
+    const letters = 2; // towards the end people go round themselves, while they can
     let door = null, last = null;
     for (let i = 0; i < letters; i++) { const same = i === 1 && door ? alive.filter((k) => CAST[k].home === door && k !== last) : null, to = same?.length ? r.pick(same) : r.pick(alive), from = any(to); if (!from) break; door ||= CAST[to].home; last = to; kind(from, to, 'L', i === 0 && r.next() < 0.75 ? { by: r.pick([7.5, 8, 8, 8.5, 9]) } : i === 2 && day > 18 && r.next() < 0.4 ? { sign: true } : {}); }
     const pool = [day >= 3 && 'G', day >= 6 && 'H', day >= 6 && 'S', day >= 11 && 'W', day >= 11 && '?', day >= 15 && 'Q', 'P'].filter(Boolean), odd = r.pick(pool), odd2 = r.pick(pool.filter((x) => x !== odd));
-    for (const t of day >= 9 ? [odd, odd2] : [odd]) { if (['H', 'W', 'S', 'Q', '?'].includes(t)) kind(null, null, t); else { const to = r.pick(alive), from = any(to); if (from) kind(from, to, t, { due: day, ...(r.next() < 0.45 ? { by: r.pick([8.5, 9, 10]) } : {}) }); } }
+    for (const t of day >= 22 ? [] : day >= 9 ? [odd, odd2] : [odd]) { if (['H', 'W', 'S', 'Q', '?'].includes(t)) kind(null, null, t); else { const to = r.pick(alive), from = any(to); if (from) kind(from, to, t, { due: day, ...(r.next() < 0.45 ? { by: r.pick([8.5, 9, 10]) } : {}) }); } }
     if (day >= 22) kind(null, null, 'T');
     return used;
   }
@@ -255,8 +256,8 @@ export class Courier {
     const G = this.game, from = job.from && this.byId(job.from), to = this.byId(job.to), o = how === 'tamsin' ? {} : this.round.judge(job, how), size = this.size(job);
     job.state = 'delivered'; job.done = G.day; this.delivered++; if (how === 'tamsin') { this.round.S.done++; }
     const k = (o.late || o.cold ? 0.6 : 1) * (o.broke ? 0.5 : 1) * (how === 'tamsin' ? 0.6 : 1), known = (c) => c && !c.stopped && (c.trust || inPerson);
-    if (known(from)) G.bond(from, k * (job.turn ? 1 : size > 2 ? 1.2 : size > 1 ? 0.6 : 0.35), 'post');
-    if (!to.stopped) { if (inPerson) G.bond(to, (job.turn ? 1.6 : job.mended ? 1.2 : 0.5) * (o.broke ? 0.4 : 1), job.turn ? 'turn' : 'got'); else if (to.trust) G.bond(to, 0.15 * k, 'box'); }
+    if (known(from)) G.bond(from, k * (job.turn ? 1 : size > 2 ? 1.2 : size > 1 ? 0.8 : 0.55), 'post');
+    if (!to.stopped) { if (inPerson) G.bond(to, (job.turn ? 1.6 : job.mended ? 1.3 : 0.8) * (o.broke ? 0.4 : 1), job.turn ? 'turn' : 'got'); else if (to.trust) G.bond(to, 0.15 * k, 'box'); }
     if (from) G.remember(from, { kind: 'sent', who: job.to, item: the(job.item) });
     const bad = o.seen ? 'seen' : o.broke && !job.stopped ? 'broke' : o.late || o.cold ? 'late' : job.mended && job.stopped ? 'mended' : null;
     G.remember(to, bad ? { kind: bad, who: job.from, item: the(job.item) } : { kind: 'got', who: job.wasAnon ? null : job.from, item: the(job.item) });

@@ -23,7 +23,7 @@ import { Input } from './input.js';
 import { Courier } from './courier.js';
 import { Sound } from './audio.js';
 import { describe, lineFor, activityAt, parseActivity, memoryLine, nextStory, questions } from './schedule.js';
-import { Campaign, BEATS } from './campaign.js';
+import { Campaign, BEATS, nextDayAfter } from './campaign.js';
 import { castName, personOf } from './cast.js';
 import { Events } from './events.js';
 import { Quest, PARTS } from './quest.js';
@@ -50,7 +50,7 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
 const BUILD = 'playtest 5 (B.11)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
-const SECONDS_PER_HOUR = 15; // six in the morning till ten at night in four minutes, talk not counted (and wait.js)
+const SECONDS_PER_HOUR = 15; // evenings; by daylight 13. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
 const TITLE_HOUR = 20.1;
 const smooth01 = (t) => { const x = Math.max(0, Math.min(1, t || 0)); return x * x * (3 - 2 * x); };
 const SAVE_KEY = 'lhd-district-v1';
@@ -545,6 +545,7 @@ function sleepUntilMorning(collapsed) {
   G.collapsed = collapsed;
   fadeOut(() => {
     if (G.day >= 100 && G.hour > 6) { lastDayRest(); return; }
+    if (collapsed && !G.campaign.muted && nextDayAfter(G.day) > G.day + 1) { carriedHome(); return; }
     if (G.hour > 6) G.day++;
     G.hour = 6.0;
     for (const c of G.citizens) c.recharged = false;
@@ -553,6 +554,14 @@ function sleepUntilMorning(collapsed) {
     save();
     morningCard(collapsed ? 'Someone carried you home. Your spring aches.' : '');
   });
+}
+/** She ran down, and somebody took her home: it is evening, she's in bed, and the days between can go by. Not a day by itself. */
+function carriedHome() {
+  const P = G.player; if (G.hour > 5) G.hour = Math.max(G.hour, 21);
+  G.errands.cancel(); G.stories.cancel(); G.low.cancel(); G.rooms.settle(); G.life.cancel(); if (P.seat) { P.seat.occupant = null; P.seat = null; }
+  for (const c of G.citizens) if (!c.busy && !c.chatWith && c.state !== 'rundown') c.placeForHour(G.hour);
+  G.rooms.wake(); P.env.targets = {}; P.move.reset(); P.body.play('idle', { fade: 0 }); P.state = 'free'; P.energy = Math.max(P.energy, P.cap(reserve()) * 0.45);
+  toast('Someone carried you home. Your spring aches.'); save(); later(500, () => { if (!G.dialog) G.campaign.rest(true); });
 }
 /** The card between two days (over the black of the fade). */
 function morningCard(note = '') {
@@ -813,7 +822,7 @@ function tick(now) {
   const dt = paused && !title ? 0 : rawDt;
   G.wait.update(I);
   const fast = G.wait.on ? G.wait.rate(rawDt) : I.fastHeld ? 30 : G.speed;
-  const gameDt = paused || G.dialog || G.fight.busy ? 0 : (rawDt * fast) / SECONDS_PER_HOUR;
+  const gameDt = paused || G.dialog || G.fight.busy ? 0 : (rawDt * fast) / (G.hour > 6 && G.hour < 17.5 ? 13 : SECONDS_PER_HOUR);
   if (!paused) {
     G.hour += gameDt;
     if (G.hour >= 24) {
