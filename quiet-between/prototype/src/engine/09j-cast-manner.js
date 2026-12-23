@@ -37,6 +37,7 @@ const CM_HOLD = {
   ledger: { L: [.075, -.03, .15], R: [-.03, -.02, .18], pl: [.8, -1, -.2], pr: [.9, -.8, -.2], gl: [.75, .1, .7], gr: [.35, .1, .4], wr: [0, 0, .4] },
   fly: { L: [.13, .0, .27], R: [-.13, .0, .27], pl: [.6, -1, -.2], pr: [.6, -1, -.2], gl: [.8, .1, .7], gr: [.8, .1, .7], hd: [.04, 0, 0], sp: [.08, 0, 0] },
   kettle: { L: [.19, -.15, .06], R: [-.08, .02, .25], pr: [.8, -.8, -.2], gr: [.85, .1, .8], hd: [.24, 0, 0], sp: [.06, 0, 0] },
+  cam: { L: [.05, -.02, .17], R: [-.17, .3, .13], pr: [.8, -1, .1], gl: [.5, .1, .4], gr: [.7, .2, .7], wr: [-.9, 0, 0], hd: [0, -.1, -.05] }, // something held up to look through
   sit: { L: [.09, -.155, .27], R: [-.02, -.13, .23], pl: [1, -.5, -.6], pr: [1, -.6, -.5], gl: [.45, .15, .4], gr: [.55, .1, .6], wl: [.1, 0, -.2], wr: [0, 0, .4], sp: [.05, 0, 0] },
   lie: { L: [.05, .0, .13], R: [-.04, -.05, .14], pl: [1, -.4, -.4], pr: [1, -.4, -.4], gl: [.3, .1, .3], gr: [.3, .1, .3] },
   read: { L: [.075, .07, .2], R: [-.075, .07, .2], pl: [.6, -1, -.2], pr: [.6, -1, -.2], gl: [.6, .1, .7], gr: [.6, .1, .7], wl: [-.3, 0, 0], wr: [-.3, 0, 0], hd: [.34, 0, 0], sp: [.06, 0, 0] },
@@ -135,7 +136,7 @@ function castManner(H, tgt, dt, calm) { const r = H.root.position, cx = r.x - ca
   const heard = !self && sp.at && sp.at !== r && Math.hypot(sp.at.x - r.x, sp.at.z - r.z) < 7; let to = self ? (sp.prev && sp.prev !== r && Math.hypot(sp.prev.x - r.x, sp.prev.z - r.z) < 7 ? sp.prev : player) : heard ? sp.at : null; if (self && Math.hypot(player.x - r.x, player.z - r.z) > 9 && to === player) to = null;
   M.talk += ((self ? 1 : 0) - M.talk) * Math.min(1, dt * 5); M.lis += ((heard ? 1 : 0) - M.lis) * Math.min(1, dt * 3.4);
   if (!M.hold || (M.hw -= dt) < 0) { M.hold = M.hold && Math.random() < .5 ? R.hold[0] : R.hold[(Math.random() * R.hold.length) | 0]; if (!M.set) { M.set = 1; M.hold = R.hold[nm ? 0 : H.root.id % R.hold.length]; } M.hw = rnd(14, 34); }
-  const armed = H.wk || H.busyHands, busy = H.busy; // hands full: the head still listens
+  const armed = H.wk || H.arms || H.busyHands, busy = H.busy; // hands full: the head still listens
   if (!self && !heard && !busy && calm > .9) { M.next -= dt; if (!M.fid && M.next < 0) { let k = R.fid[(Math.random() * R.fid.length) | 0]; if (k === M.last) k = R.fid[(R.fid.indexOf(k) + 1) % R.fid.length]; if (!(H.helmet && CM_BARE[k]) && CM_FID[k]) { M.fid = k; M.t = 0; M.last = k; } M.next = rnd(3.5, 10); } }
   else if (M.fid) M.t = Math.max(M.t, CM_FID[M.fid][0] - .4); // cut short, gracefully
   const T = _kT; for (const k in T) { const d = CM_DEF[k]; T[k][0] = d[0]; T[k][1] = d[1]; T[k][2] = d[2]; }
@@ -155,6 +156,8 @@ function castManner(H, tgt, dt, calm) { const r = H.root.position, cx = r.x - ca
   for (const [s, S, a, fo, g, w] of [[1, CM_ONE, 'lArm', 'lFore', 'lGrip', 'lWrist'], [-1, CM_TWO, 'rArm', 'rFore', 'rGrip', 'rWrist']]) { const q = T[S[0]]; _kH[0] = q[0] * (Math.abs(q[0]) > .12 ? wd : 1); _kH[1] = q[1]; _kH[2] = q[2] + (q[2] > .06 && q[1] < .2 ? f : q[2] < -.08 ? -f * .5 : 0); cmArm(s, sx, _kH, T[S[1]], _kA, _kF); _mix(tgt[a], _kA, calm); _mix(tgt[fo], _kF, calm); _mix(tgt[g], T[S[2]], calm); _mix(tgt[w], T[S[3]], calm); } }
 const SIT_LEGS = { lLeg: [-1.53, .1, .1], rLeg: [-1.5, -.06, -.07], lKnee: [1.5, 0, 0], rKnee: [1.24, 0, 0], lAnkle: [.03, 0, 0], rAnkle: [.24, 0, 0], lToe: [0, 0, 0], rToe: [0, 0, 0] };
 const _kH = [0, 0, 0], _kA = [0, 0, 0], _kF = [0, 0, 0], lineMoodNow = () => capCur ? lineMood(capCur) : 'calm';
+// people a level stands somewhere and never touches again (LOOKERS, 42): they stand the way they stand. Anyone whose level poses them is left to it
+function standAbout(h, dt) { if (!h.root.visible || G.zeroG || SP || h.own && !h.mine || !h.mine && h.pt !== undefined && G.t - h.pt < .3) return; const r = h.root.position; if (Math.hypot(r.x - camera.position.x, r.z - camera.position.z) > 18 && h.mine) return; h.mine = true; CM.by = true; h.pose(poseFor({ state: 'idle', t: G.t + r.x, phase: 0, speed: 0, since: 9, h }), 8, dt); CM.by = false; }
 // from the console: castShow(h, 'stand') | 'fold' | 'fid:cuffs' | 'say:grand' puts somebody in a pose and holds it there to be looked at
 window.castShow = (h, q, k = .5) => { const [a, b] = q.split(':'), row = cmRow(h), M = h.mn = { t: 0, next: 99, fid: null, talk: 0, lis: 0, yaw: 0, hold: b || a === 'stand' ? row.hold[0] : a, hw: 99, to: 0, set: 1 }; for (let i = 0; i < 3; i++) { if (a === 'fid') { M.fid = b; M.t = CM_FID[b][0] * k; } if (a === 'say') M.talk = 1; const p = poseFor({ state: 'idle', t: 1, phase: 0, speed: 0, h }), say = row.say; if (a === 'say') row.say = b; h.pose(p, 1e3, 1e-6 + (i ? .001 : 1)); row.say = say; } };
 window.castSay = (w, x) => { queue.length = 0; capT = 0; capCur = null; say(L(w, x)); }; // and castSay('NOOR', '...') has them say something now, whatever was on

@@ -116,9 +116,9 @@ function figHumanoid(o, kind) {
   const reg = { suitMat: suit, trimMat: trim, isPlayer: !!o.player, base: { suit: suit.color.clone(), sr: suit.roughness, tr: trim.roughness, se: suit.envMapIntensity, te: trim.envMapIntensity }, shadow: sh }; HUMS.push(reg);
   const parts = { ...P, spine, head: headJ, neck, chest: chestJ, lClav: clav[0], rClav: clav[1], lAnkle: ankles[0], rAnkle: ankles[1], lToe: toes[0], rToe: toes[1], hips }, cur = ZERO();
   const H_ = {
-    bare: false, wide: B.sh, who: o.cast, anime: AN, fig: style, cls: o.cls, faceMat: faceM, hairMat: null,
+    bare: false, wide: B.sh, who: o.cast, arms: o.weapon, anime: AN, fig: style, cls: o.cls, faceMat: faceM, hairMat: null,
     reg, visGeo: () => new THREE.SphereGeometry(.155, 24, 10, -1.0, 2.0, 1.22, .42).rotateY(Math.PI / 2), root, tilt, hips, shadow: sh, visorMat: visor, weaponMat: wm, warn, cur, parts, hand, suitMat: suit, trimMat: trim, scale: SC,
-    pose(tgt, k, dt) { if (tgt === CM.p) { CM.p = null; if (CM.calm > .02 && !o.player) castManner(H_, tgt, dt, CM.calm); } blendPose(cur, tgt, k, dt); for (const key in parts) parts[key].rotation.set(cur[key][0], cur[key][1], cur[key][2], 'XYZ'); hips.position.y = FIG.hip - cur.crouch;
+    pose(tgt, k, dt) { H_.pt = G.t; if (H_.mine && !CM.by) H_.mine = false; H_.own = tgt !== CM.p; if (tgt === CM.p) { CM.p = null; if (CM.calm > .02 && !o.player) castManner(H_, tgt, dt, CM.calm); } blendPose(cur, tgt, k, dt); for (const key in parts) parts[key].rotation.set(cur[key][0], cur[key][1], cur[key][2], 'XYZ'); hips.position.y = FIG.hip - cur.crouch;
       if (POSTURE[o.cls]) { const [c, hd] = POSTURE[o.cls]; parts.chest.rotation.x += c; parts.head.rotation.x += hd; }
       for (const [key, sd] of [['l', 1], ['r', -1]]) { const gq = cur[key + 'Grip'], ch = fing[key];
         ch.forEach((chain, fi) => chain.forEach((j, i) => { j.rotation.x = gq[0] * [1.35, 1.6, 1.2][i]; if (!i && ch.length > 1) j.rotation.z = sd * (fi - 1.5) * .12 * gq[1]; }));

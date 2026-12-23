@@ -48,7 +48,7 @@ function walkersTick(dt) {
     if (w.flinch > 0) { w.flinch -= dt; w.h.tilt.rotation.x = -Math.sin(Math.min(1, w.flinch / .55) * Math.PI) * .25; } else w.h.tilt.rotation.x = 0;
     if (pd < 5 && !fleeing) _hl(w.h, w.x, w.z, w.yaw, pd < 2.5 ? 1 : .6);
   }
-  for (const l of LOOKERS) { const pd = Math.hypot(player.x - l.x, player.z - l.z); if (pd < 5) _hl(l.h, l.x, l.z, l.yaw, .8); }
+  for (const l of LOOKERS) { standAbout(l.h, dt); const pd = Math.hypot(player.x - l.x, player.z - l.z); if (pd < 5) _hl(l.h, l.x, l.z, l.yaw, .8); }
 }
 const signTex = (text, bg, fg, w = 256, h = 64, font = 30) => canvasTex(w, h, (g) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.globalAlpha = .5; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8); g.globalAlpha = 1; g.fillStyle = fg; g.font = `bold ${font}px monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); }, false);
 // a facade: a block of flats with a grid of windows, some lit; the lit ones glow through the bloom

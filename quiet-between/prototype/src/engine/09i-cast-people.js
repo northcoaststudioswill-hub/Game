@@ -153,7 +153,7 @@ const PEOPLE = {
   SERVER: { col: 0x1c1614, HL: 'full', build: 'slim', D: { m: .5 }, S: { jaw: -.03, nose: { out: .0155, w: .0046, tip: .37 } },
     L: { skin: '#9a6644', iris: ['#160d09', '#3a2212', '#744c26'], T: 25, low: 18, len: 138, ir: 27, tilt: 10, lt: 9, soc: .4, bi: 304, bp: 284, bo: 280, bt: 14, bc: '#17100e', nwing: .5, mw: 68, my: 592, lip: 10, cheeks: .1 },
     hair(k) { CHS.bun(k, { a: .006, r: .03, y: .01 }); },
-    wear(T) { T.trousers(0x24242a, { fit: 'slim' }); T.shoes(0x14120f); T.top(0xe8e4d8, { collar: 'high', hem: .06, front: .02, buttons: 0x2a2a2a }); T.top(0x2a2a2e, { collar: 'none', g: .007, hem: .08, front: .014, buttons: 0xc9a24f }); T.sleeves(0xe8e4d8, 'long', { cuff: 0xc9c2b0, cuffH: .03 }); T.cl('spine', 0xf0ece0, fShell(T.SK(-.32, .012, 1.1), 2.5, Math.PI / 2 - 1, Math.PI / 2 + 1, -.31, .14, .008, { na: 8, ny: 3 })); } },
+    wear(T) { T.trousers(0x24242a, { fit: 'slim' }); T.shoes(0x14120f); T.top(0xe8e4d8, { collar: 'high', hem: .06, front: .02, buttons: 0x2a2a2a }); T.top(0x2a2a2e, { collar: 'none', g: .007, hem: .08, front: .014, buttons: 0xc9a24f }); T.sleeves(0xe8e4d8, 'long', { cuff: 0xc9c2b0, cuffH: .03 }); T.drape(0xf0ece0, fShell(T.SK(-.32, .012, 1.1), 2.5, Math.PI / 2 - 1, Math.PI / 2 + 1, -.31, .14, .008, { na: 8, ny: 4 })); } },
 };
 for (const k in PEOPLE) { PEOPLE[k].id = k; PEOPLE[k].crew = /^(SEALER|NOOR|RUSLAN|MIRIAM)$/.test(k); }
 PEOPLE.HALIMA = PEOPLE.CASTELLANOS = PEOPLE.STEWARD;
