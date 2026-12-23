@@ -174,5 +174,13 @@ module.exports = {
   'iq-murmur': ['Crowd of a hundred people in a hall gasping quietly and murmuring in shock, no clear words', 3, 1, .8],
   'iq-metal': ['Thin sheet metal panel set down on a cloth covered table, light hollow ring', 1.4, 1, .7],
   'iq-stamp': ['Heavy brass desk stamp pressed down hard on paper, one solid thunk and spring return', 1, 1, .9],
+  'es-wave': ['One slow ocean wave running up a hard flat beach and hissing back over grit, no birds, no voices', 4, 2, .7],
+  'es-splash': ['Heavy boots caught by a shallow wave, splash, then a faint acid fizz on rubber', 1.4, 1, .8],
+  'es-set': ['Small leather object set down on wet sand, soft pat, tiny squelch', .8, 2, .8],
+  'es-rise': ['Electric charge building in the air, faint crackle rising quickly to a tense buzz, no strike', 1.1, 2, .7],
+  'es-bolt': ['Very close lightning strike, instant sharp violent crack and a short tearing boom', 2.2, 2, .95],
+  'es-gap': ['Small aircraft bursting through thin cloud, soft airy whoosh, sudden lightness', 1.8, 2, .7],
+  'es-strap': ['Heavy cargo ratchet strap snapping under load, sharp twang and a crate shifting on metal', 1.2, 2, .9],
+  'es-grab': ['Gloved hand slamming onto a sliding wooden crate and hauling it back, thud, buckle clicks shut', 1.2, 1, .9],
   'or-horn': ['Old space tug\'s horn heard through the hull, one deep cheerful brassy blast', 1.6, 1, .7]
 };

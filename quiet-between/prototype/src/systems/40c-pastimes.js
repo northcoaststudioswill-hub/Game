@@ -6,7 +6,7 @@
 // DODGE, Space or B always leaves, unless it says keep: true. Nothing here touches the save: whoever starts one keeps its own score.
 const SIDE = (() => {
   const css = document.createElement('style'); css.textContent = `
-.side #hp,.side #count,.side #bS,.side #tip{opacity:0!important;pointer-events:none!important}.side.sideStill #stick{opacity:0!important;pointer-events:none!important}
+.side #hp,.side #count,.side #edge,.side #bS,.side #tip{opacity:0!important;pointer-events:none!important}.side.sideStill #stick{opacity:0!important;pointer-events:none!important}
 #sideHelp{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));font:600 14px/1.5 var(--sign);letter-spacing:.08em;color:var(--cream);background:#0b0f0fd0;box-shadow:inset 0 0 0 1px #e9dfc644;border-radius:2px;padding:6px 12px;white-space:pre-line;pointer-events:none}.coarse #sideHelp{display:none}#sideHelp:empty{display:none}
 #scope{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}#scope.on{opacity:1}#scope svg{position:absolute;inset:0;width:100%;height:100%}
 #sideCard{position:absolute;right:max(16px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 58px);width:min(212px,calc(var(--vw) * 30));padding:12px 14px 12px;color:#2c2418;background:#eadfc2;border-radius:2px;box-shadow:0 8px 22px #000a;transform:rotate(1.1deg);font:600 14px/1.35 var(--sign);letter-spacing:.02em;pointer-events:none}

@@ -112,7 +112,9 @@ window.BOT = (() => {
     landing: () => X() ? PAD() : loot() || any('charter') || (QB.enc.archive && QB.enc.archive.done ? PAD() : walk(0, -62, 1.5, 'the archive')),
     terra: () => X() ? PAD() : loot() || any('relay', 't-core') || walk(0, -45, 1.5, 'the hall'),
     outpost: () => X() ? PAD() : loot() || any('op-lock', 'op-core') || walk(9, -36, 1.5, 'the evidence room'),
-    escape: () => X() ? PAD() : loot() || any('es-transponder', 'es-cache') || halt() || true,
+    escape: () => { const E = QB.XS.esc, B = E.bag, C = E.climb, S = QB.stick; if (C.on) { const c = v => Math.max(-1, Math.min(1, v)), b = C.bolts.find(q => q.on && q.t < 1.1 && Math.abs(q.X - C.x) < 3.4), p = C.pale.filter(q => q.on && q.D > 0).sort((a, b) => a.D - b.D)[0]; note('flying up'); S.x = b ? (C.x >= b.X ? 1 : -1) : p ? c((p.X - C.x) / 2) : 0; S.y = p ? c((p.Y - C.y) / 2) : 0; if (C.loose && C.loose.t < 1.8) QB.press('atk'); return true; }
+      if (!B.done && !E.planted) { if (!B.have) return use('es-bag') || true; const [x, z] = [[-6, -32.3], [-9.2, -32.3], [-13, -32.3], [9.6, -32.3], [13, -32.3]][Math.min(4, B.n)], p = QB.player; if (Math.hypot(x - p.x, z - p.z) > .9) { if (p.z < -29 && Math.sign(x) !== Math.sign(p.x)) return walk(Math.sign(p.x) * 7, -24, 1.4, 'round the wreck'); if (Math.sign(x) !== Math.sign(p.x) && p.z < -20) return walk(x, -22, 1.4, 'the other side'); return walk(x, z, .7, 'the tideline'); } halt(); if (now() > nextUse && !B.wait) { QB.press('use'); nextUse = now() + 1; } return true; }
+      return X() ? PAD() : loot() || any('es-transponder', 'es-cache') || halt() || true; },
     medals: () => any('talk-marguerite', 'take-case') || (t => t ? walk(t.x, t.z, 1.5, 'the marker') : (halt(), true))(marker()),
     coldopen: () => any('co-core') || (t => t ? walk(t.x, t.z, 1, 'the marker') : (halt(), true))(marker()), ff2: () => flash('f2-pod', ['f2-filt']),
     depot: () => !BOTS.traded ? use('quartermaster') || true : U('dockhand') ? use('dockhand') : use('undock') || true,

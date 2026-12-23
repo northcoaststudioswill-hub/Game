@@ -50,12 +50,18 @@ SCENES.push(
   { id: 't-read', who: ['NOOR', 'RUSLAN'], cond: dead, lines: [['NOOR', 'What\'s that you\'re reading?'], ['RUSLAN', 'Hers. She wrote small.'], ['NOOR', 'You don\'t even like reading.'], ['RUSLAN', 'No.']],
     join: [['"Read it out."', [['RUSLAN', '"Ask yourself who decided that. And how quickly." ...Hm.'], ['NOOR', 'Do the next one.']], 'ruslan'], ['"What page are you on?"', [['RUSLAN', 'Same one. All week.'], ['NOOR', 'Shift up. I\'ll do the long words.']], 'noor']] });
 
+// ---- and the day they were all reported killed (game/levels/escape.js): what the feeds made of what they left on the beach. First in the list, so
+// it's the first thing she walks in on. SAVE.left is what she left there herself
+SCENES.unshift({ id: 't-wake', who: ['SEALER', 'NOOR'], cond: () => !!SAVE.reportedKilled && !!SAVE.left, get lines() { return [['SEALER', '"Captain Desmond Sealer, a debtor." That\'s it. That\'s the whole of me. They gave the boot longer.'], ['RUSLAN', 'It\'s a good boot.'], ['NOOR', 'They found the salt. They\'ve got it down as "domestic".'],
+    ...{ clip: [['NOOR', 'And a line clip. Commander Coldwright signed for it. They said he read the form twice.']], number: [['SEALER', 'And a number. They read out the number, and then somebody must have gone and looked, because then they stopped.']], nothing: [['NOOR', '"Nothing of the former commander was recovered." They said that at the top, and they said it again at the end.']] }[SAVE.left] || []]; },
+  join: [['"Read Miriam\'s again."', [['NOOR', '"Miriam Achterberg, seventy-four. Archivist."'], ['SEALER', 'They got that one right.'], ['NOOR', 'It\'s the only one they did.']], 'noor'], ['"Which of us had the best funeral?"', [['RUSLAN', 'The boot.'], ['SEALER', 'Captain Sealer will be writing to them.'], ['NOOR', 'You can\'t. You\'re dead.'], ['SEALER', '...He is, isn\'t he. He doesn\'t owe anybody anything.'], ['NOOR', 'They\'ll only sell it on.'], ['SEALER', 'Let me have a minute, Noor.']], 'sealer'], ['Put the kettle on.', [['', 'Five cups. I\'ve stopped correcting it.']], null]] });
+
 // ---- more to say when she just walks up to them. The three they always had come first; the rest as time goes on.
 const MORE = {
-  SEALER: [['Captain Sealer has a system. Everything that rattles is fine. Anything that stops rattling is an emergency.'], ['People say the Second Opinion is held together with tape. That\'s slander. There\'s rope as well.'],
+  SEALER: [['I\'ve crossed your number out of the book. In pencil. It looked so final in ink.', () => SAVE.left === 'number'], ['Captain Sealer has a system. Everything that rattles is fine. Anything that stops rattling is an emergency.'], ['People say the Second Opinion is held together with tape. That\'s slander. There\'s rope as well.'],
     ['You\'ve been good for business, Commander. Captain Sealer is saying it quietly, so business doesn\'t hear.', () => runs(4)], ['Somebody on the band offered me money for you. I was insulted by the amount. Then I was insulted that I\'d asked the amount.', () => loyal('sealer') >= 2],
     ['I told her that coast would kill somebody. I have never wanted so badly to be bad at my job.', dead]],
-  NOOR: [['Your left seal\'s worn. I\'ve ordered one. It\'s coming out of your share.'], ['If I say turn round, you turn round. You don\'t say "one second". There\'s no such thing as one second.', () => runs(2)],
+  NOOR: [['They read it out again this morning. No trace of you. Your mum\'ll have heard that. ...I\'m not saying anything. I\'m only saying.', () => SAVE.left === 'nothing'], ['Your left seal\'s worn. I\'ve ordered one. It\'s coming out of your share.'], ['If I say turn round, you turn round. You don\'t say "one second". There\'s no such thing as one second.', () => runs(2)],
     ['I used to practise what I\'d say to you. I had a whole speech. It was really good.', () => loyal('noor') >= 1], ['My cousin would have liked you. That\'s the part that makes me so angry.', () => loyal('noor') >= 2],
     ['Miriam labelled everything in the galley. I can\'t bring myself to move the salt.', dead]],
   MIRIAM: [['Thirty years of "No, sir, that file isn\'t here." I was a very good liar, for a law-abiding woman.'], ['You read like somebody who expects to be interrupted. Sit down. Nobody\'s coming.', () => runs(2)],
@@ -63,6 +69,9 @@ const MORE = {
   RUSLAN: [['I fixed the door. It used to squeak. Now I can\'t hear who\'s coming.'], ['You drop your left hand when you\'re tired. I\'ve been standing on your left.', () => crewLvl('RUSLAN') >= 2],
     ['Noor says "thank you" is a normal thing to say. ...So.', () => loyal('ruslan') >= 1], ['My sister would have had a name for you. She only gave them to people she\'d decided about.', () => loyal('ruslan') >= 2],
     ['Her coat was still on the hook. It\'s under my bunk. Don\'t tell Noor.', dead]] };
+// she left her clip on the beach. Noor said she'd issue another, and Noor does what she says
+if (TG && SAVE.left === 'clip' && !SAVE.clip2) { const u = USES.find(x => x.id === 'talk-NOOR'); if (u) { const old = u.use; u.use = () => { if (SAVE.clip2) return old(); SAVE.clip2 = 1; SAVE.loyal.noor = Math.min(3, (SAVE.loyal.noor || 0) + 1); saveGame();
+  say(L('NOOR', 'Hold still.'), 'She clips it on me herself, and pulls it, hard, twice.', L('NOOR', 'That\'s yours. It\'s certified. I certified it. I tested it three times, and then I tested it again, because the first three were me.'), L('TENDER', 'Thank you.'), L('NOOR', 'Don\'t leave this one on a beach.'), 'My father\'s was signed off by somebody who never touched it. I put my hand on this one. It\'s still warm.'); }; } }
 if (TG) { SAVE.cl = SAVE.cl || {};
   for (const [name, c] of Object.entries(CREW)) { for (const [t, when] of MORE[name] || []) if (!when || when()) c.lines.push([name, t]);
     /* carry on from where they'd got to last time, instead of opening with the same line every time the tug loads */

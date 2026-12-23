@@ -1,6 +1,6 @@
 // The Quiet Between: the things to do that aren't the job. Plays each one from start to finish on a fast clock and checks what it leaves behind.
 //   cd quiet-between/prototype && python3 -m http.server 8765
-//   node ../tests/pastimes.cjs [port] [log socks trace row chalk chalklose inquiry race]     (needs: npm i playwright; each takes 15 to 40 s, so run them side by side; PHONE=1 for a phone)
+//   node ../tests/pastimes.cjs [port] [log socks trace row chalk chalklose inquiry drowned race]     (needs: npm i playwright; each takes 15 to 40 s, so run them side by side; PHONE=1 for a phone)
 const PORT = process.argv[2] || '8765', WANT = process.argv.slice(3), PHONE = !!process.env.PHONE, { chromium } = require('playwright'), SIM = require('fs').readFileSync(__dirname + '/fast-sim.js', 'utf8'); let bad = 0;
 const ok = (n, c, d = '') => { if (!c) bad++; console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${d ? '  · ' + d : ''}`); };
 async function open(hash, save = {}) { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
@@ -43,6 +43,11 @@ const T = {
     await S.ev(() => { QB.stick.x = QB.stick.y = 0; }); await S.run(60000, 'QB.capSkip();return !document.getElementById("choice").hidden'); await S.pick(0); await S.run(120000, 'QB.capSkip();return !document.getElementById("choice").hidden'); await S.pick(0);
     await S.run(200000, 'QB.capSkip();return QB.STS.inq.day===4&&!document.getElementById("choice").hidden'); await S.pick(0); ok('the names are said and she\'s in the Vaults', await S.run(200000, 'QB.capSkip();if(QB.STS.inq.names&&QB.G.input&&(window.__n=(window.__n||0)+1)%40===0)QB.press("atk");return QB.STS.phase==="vaults"'));
     await S.run(2500); await S.talk(); ok('all three answers are kept', await S.ev(() => QB.SAVE.frag === 'said' && QB.SAVE.idris === 'sleep' && QB.SAVE.inq === 'names')); return S; },
+  // Reported Killed: five things on the wet sand, then up through the storm. The autopilot (bot.js) plays the drop; this checks what it leaves behind
+  async drowned() { const S = await open('escape', { landing: 1 }); await S.ev(c => { window.BOTCFG = { choice: 2 }; const f = document.createElement('script'); f.textContent = c; document.head.append(f); }, require('fs').readFileSync(__dirname + '/bot.js', 'utf8'));
+    ok('five things are down, and the last one\'s hers', await S.run(150000, 'return QB.XS.esc.bag.done')); ok('nothing of hers is remembered as nothing', await S.ev(() => QB.SAVE.left === 'nothing' && QB.XS.esc.bag.n === 5));
+    ok('the wardens come, and she flies out', await S.run(250000, 'return QB.XS.esc.climb.on')); ok('she gets above the weather', await S.run(90000, 'return !QB.XS.esc.climb.on')); ok('what\'s left on the net is kept', await S.ev(() => QB.SAVE.crates === QB.XS.esc.climb.crates && QB.SAVE.reportedKilled === 1), await S.ev(() => `${QB.SAVE.crates} crates, ${QB.XS.esc.climb.gaps} pale patches, ${QB.XS.esc.climb.hits} hits`));
+    ok('the end card', await S.run(90000, 'return !document.getElementById("end").hidden')); return { ...S, busy: 1 }; },
   // round the course against the Gannet
   async race() { const S = await open('orbit', { orbitJob: 'race', outpost: 1 }); await S.run(30000, 'QB.capSkip();return QB.ORB.race.on');
     ok('all fifteen gates', await S.run(120000, 'QB.capSkip();const W=QB.ORB.race;if(W.over){QB.stick.x=QB.stick.y=0;return true}const p=QB.ORB.ship.position,d=W.mark.clone().sub(p).addScaledVector(QB.ORB.vel,-.3);let a=Math.atan2(-d.x,-d.z)-QB.camYaw;a=Math.atan2(Math.sin(a),Math.cos(a));QB.stick.x=Math.max(-1,Math.min(1,-a*4));QB.stick.y=Math.abs(a)>1.2?.2:1;QB.ORB.boost=Math.abs(a)<.35&&(QB.ORB.boost?W.tank>.05:W.tank>.4);return false') && await S.ev(() => QB.ORB.race.gi === 15), await S.ev(() => `${QB.ORB.race.t.toFixed(1)} s, ${QB.ORB.race.won ? 'won' : 'lost'}, ${QB.ORB.race.clean} clean, ${QB.ORB.race.miss} wide`));
