@@ -3,7 +3,13 @@
 //   house/plan.js   its numbers: the roof's shape, the pillars, the floor's scale, the benches
 //   house/roof.js   the roof, the pillars, the timbers, and the plain house seen from far off
 //   house/floor.js  the floor: the country at one to thirty          house/ware.js  the small clay and wooden things
+//   house/small.js  the small town in the floor           house/left.js  what was put down there, the work part way
+//   house/eye.js    the light that comes in by the eye, and its dust
 //   house/build.js  all of it stood up, with colliders               house/fx.js    what lights up, drains and moves
+//
+// Afterwards (lowClosed) lights still go by along the floor's roads, now and then, in by one and out by another; and
+// there is room at the end of the wall's last row for a mark of his own (lowHouseMark). Twice in a day and a night the
+// light from the eye comes to something: to the water about midday, and the moon to the hung jars (lowHouseNoon, lowHouseMoon).
 //
 // Here is what happens in it. He reaches it (FLAGS.house). The hearth is covered, as it was left at night; he lifts
 // the cover and the ash takes (the rest). When one of the four places is done, the floor shows it the next time he
@@ -22,6 +28,8 @@ import { C, FY, WAYS, SEATS, GAPS, RINGS, polar, floorR } from './house/plan.js'
 import { PATCH, buildHouse } from './house/build.js';
 import { farHouse } from './house/roof.js';
 import { HouseFx, CH, beacon } from './house/fx.js';
+import { EyeLight } from './house/eye.js';
+import { GAME } from './house/left.js';
 
 export const CLOSED = 'lowClosed';
 /** The four places, in the floor: the flag that says the floor has shown it, how long that takes, and what is said. */
@@ -40,7 +48,7 @@ const T_IN = 6.6, T_SEAT = 0.62, T_HOLD = 4.2;                       // the clos
 export class House extends Site {
   static patches() { return [PATCH]; }
   constructor(low, spec) {
-    super(low, spec); this.fl = Object.fromEntries(FLOOR.map((f) => [f.id, 0])); this.run = null; this.cl = null; this.coverK = 0; this.h = null; this.fx = null; this.wait = 0; this._pulse = 0;
+    super(low, spec); this.fl = Object.fromEntries(FLOOR.map((f) => [f.id, 0])); this.run = null; this.cl = null; this.coverK = 0; this.h = null; this.fx = null; this.wait = 0; this._pulse = 0; this.eye = null; this._go = { t: 18, on: false, a: 0, b: 1, s: 0 }; this._ring = 0; this._beam = 0;
   }
   buildFar(g) {
     // darker the further off he is: the air between lightens it, and this keeps its shape against the pale cliffs (shine())
@@ -49,7 +57,7 @@ export class House extends Site {
     this.star = beacon(this.low.group);
     try { this._litFar = !!JSON.parse(localStorage.getItem('unwritten.low.rest.house') || '{}').lit; } catch (e) { this._litFar = false; }
   }
-  *build() { this.h = yield* buildHouse(this); this.fx = new HouseFx(this, this.h); yield; }
+  *build() { this.h = yield* buildHouse(this); this.fx = new HouseFx(this, this.h); yield; this.eye = new EyeLight(this); yield; }
 
   register(I, game) {
     super.register(I, game);
@@ -71,6 +79,13 @@ export class House extends Site {
     const [sx, sz] = polar(GAPS.staffs, 9.0);
     I.add({ id: 'low-house-staffs', position: new THREE.Vector3(sx, FY + 1.0, sz), radius: 1.5, prompt: 'Look at the staffs', onInteract: () => {
       this.toast('The staffs', 'Nine holes in the stone, and six staffs stood in them. Each is dark at one height, where a hand went. Whoever left them meant to pick them up on the way back.', 8); } });
+    I.add({ id: 'low-house-game', position: new THREE.Vector3(GAME.x, GAME.y + 0.6, GAME.z), radius: 1.15, prompt: 'Look at the stones', onInteract: () => {
+      this.toast('On the bench', 'A slab with two rows of hollows, and pebbles in some of them: three, one, none, two, four. A game, part way through. One pebble has been set down beside the board.', 8); } });
+    // room at the end of the last row
+    this.h.mark.visible = this.has('lowHouseMark'); const mk = polar(GAPS.wall, 8.7);
+    this.mk = I.add({ id: 'low-house-mark', position: new THREE.Vector3(mk[0], FY + 0.9, mk[1]), radius: 1.5, prompt: 'Cut a mark', enabled: this.closed && !this.h.mark.visible, onInteract: () => {
+      if (this.has('lowHouseMark')) return; this.flag('lowHouseMark'); this.h.mark.visible = true; this.mk.enabled = false; const S = game.sound; if (S && S.ready && S.scratch) S.scratch(this.h.wall, 4);
+      this.toast('A mark', 'One long stroke, and one short one across it. It goes after the last of theirs, where there was room.', 8); } });
     this._apply();
   }
   /** Every light in the floor put where the state says. */
@@ -109,7 +124,7 @@ export class House extends Site {
     if (!c.out && t > T0) {
       c.out = true; const list = []; ORDER.forEach((seat, i) => { if (seat !== KEPT) { const w = WAYS.slice().sort((a, b) => Math.cos(SEATS[seat].a - b.a) - Math.cos(SEATS[seat].a - a.a))[i % 2]; list.push({ seat, way: w.id, t0: i * 0.5 }); } }); F.startMotes(list);
     }
-    if (t > T0 + 5.5 && !this.closed) { this.closed = true; this.flag(CLOSED); this.toast('Under the roof', 'Every place on the benches was taken, for a while. Then they went, by all five roads. One place is still warm.', 9); if (this.game.post) this.game.post.pulse('song', 0.4); }
+    if (t > T0 + 5.5 && !this.closed) { this.closed = true; this.flag(CLOSED); if (this.mk) this.mk.enabled = !this.has('lowHouseMark'); this.toast('Under the roof', 'Every place on the benches was taken, for a while. Then they went, by all five roads. One place is still warm.', 9); if (this.game.post) this.game.post.pulse('song', 0.4); }
     if (t > T0 + 20) { this.cl = null; for (const w of WAYS) { F.L[CH[w.id]] = 0; F.P[CH[w.id]] = -9; } this._apply(); }
   }
 
@@ -129,10 +144,30 @@ export class House extends Site {
     // all four: the light comes in along the floor's roads, and waits for him to sit down to it
     if (this.cl) this._closing(dt);
     else if (this.ready4 && !this.run) { this._pulse += dt; for (let i = 0; i < 5; i++) { const s = (this._pulse * 0.42 + i * 0.2) % 1; F.P[CH[WAYS[i].id]] = lerp(12.5, 0.8, s); } }
+    else if (this.closed && !this.run) this._goBy(dt, under);
+    // the light from the eye, and the two things it comes to
+    this.eye.update(dt, ctx, g, this.gust || 0); this._comes(dt, ctx, under);
     // the cover: up off the ashes, across, and down against the kerb
     if (this.rest.lit && this.coverK < 1) this.coverK = Math.min(1, this.coverK + dt / 1.5);
     this._cover(this.coverK);
-    this.gust = Math.max(0, Math.sin(F.t * 0.21) * Math.sin(F.t * 0.13 + 1.2)) ** 2; F.update(dt, ctx, this.rest.glow, this.gust);
+    this.gust = Math.max(0, Math.sin(F.t * 0.21) * Math.sin(F.t * 0.13 + 1.2)) ** 2; this.gust = Math.max(this.gust, 0.85 * ((this.low.wild && this.low.wild.gust) || 0)); F.update(dt, ctx, this.rest.glow, this.gust);
+  }
+  /** Afterwards: a light goes by along the floor, in by one road and out by another. Its road's post, very low, as it goes. */
+  _goBy(dt, under) {
+    const G = this._go, F = this.fx; if (!G.on) { G.t -= dt; if (G.t <= 0 && under) { G.on = true; G.s = 0; G.a = Math.floor(Math.random() * 5); G.b = (G.a + 1 + Math.floor(Math.random() * 4)) % 5; } return; }
+    const s0 = G.s, s = G.s += dt, a = CH[WAYS[G.a].id], b = CH[WAYS[G.b].id]; F.P[a] = s < 6.2 ? lerp(12.5, 0.2, s / 6) : -9; F.P[b] = s > 6.6 ? lerp(0.2, 13, (s - 6.6) / 6.4) : -9;
+    if (s0 < 12.6 && s >= 12.6) { const P = this.low.posts, p = P && P.post(WAYS[G.b].id === 'long' ? 'pit' : WAYS[G.b].id); if (p && p.awake) P.voice(p.id, 0.22); }
+    if (s > 13) { G.on = false; G.t = 26 + 30 * Math.random(); F.P[a] = F.P[b] = -9; }
+  }
+  /** The light comes to the water near midday, and the moon's to the jars in their cords. */
+  _comes(dt, ctx, under) {
+    const night = ctx.night > 0.6, w = night ? HUNG : WATER, k = this._beam = this.eye.at(w[0], night ? 1.9 : 1.1, w[1]); if (k < 0.35 || !under) { this._ring = Math.max(this._ring, 1.2); return; }
+    this._ring -= dt; if (night) {
+      if (this._ring <= 0) { const i = Math.floor(Math.random() * 3), J = this.h.hungAt[i]; this._ring = 2.2 + 3.5 * Math.random(); J.v += 0.32; this._tone([293.66, 349.23, 440][i], _v.set(J.x, J.y - 0.7, J.z), 0.45, 2.6); this.fx.tap = 1; }
+      if (Math.hypot(ctx.pos.x - w[0], ctx.pos.z - w[1]) < 5) this._see = (this._see || 0) + dt; if (this._see > 2.5 && this.flag('lowHouseMoon')) this.toast('The jars in their cords', 'The moon has come in by the eye and got round to them. They turn a little, and now and then one of them touches the next.', 8);
+    } else if (Math.hypot(ctx.pos.x - w[0], ctx.pos.z - w[1]) < 4.2 && this._ring <= 0) {
+      this._ring = 5 + 5 * Math.random(); this._tone(587.33, _v.set(w[0], FY + 0.4, w[1]), 0.3, 1.8); if (this.flag('lowHouseNoon')) this.toast('Midday', 'The light from the eye has come across the floor as far as the water jar, and stands on it. They put the water where it would.', 8);
+    }
   }
   _cover(k) {
     if (this._ck === k) return; this._ck = k; const m = this.h.cover, a = 2.66, e = easeInOutSine(k), up = Math.sin(Math.PI * clamp01(k)) * 0.62, r = lerp(0, 1.4, e), tilt = 1.08 * smoothstep(0.35, 1, k);
@@ -146,6 +181,6 @@ export class House extends Site {
     const k = Math.max(day, (this._litFar ? 1 : 0.12) * n); s.visible = k > 0.02; if (!s.visible) return;
     s.scale.setScalar(lerp(0.8 + d * 0.022, 2.2 + d * 0.035, n)); s.material.uniforms.uA.value = lerp(day, k * (0.5 + 0.35 * smoothstep(20, 120, d)), n);
   }
-  away() { if (this.cl && this.closed) { this.cl = null; if (this.fx) { for (const w of WAYS) { this.fx.L[CH[w.id]] = 0; this.fx.P[CH[w.id]] = -9; } this._apply(); } } else if (this.cl) { this.cl = null; this.fx.L.fill(0); this.fx.P.fill(-9, 0, 5); this._apply(); } }
+  away() { if (this._go.on) { this._go.on = false; this._go.t = 20; if (this.fx && !this.cl) this.fx.P.fill(-9, 0, 5); } if (this.cl && this.closed) { this.cl = null; if (this.fx) { for (const w of WAYS) { this.fx.L[CH[w.id]] = 0; this.fx.P[CH[w.id]] = -9; } this._apply(); } } else if (this.cl) { this.cl = null; this.fx.L.fill(0); this.fx.P.fill(-9, 0, 5); this._apply(); } }
 }
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), WATER = polar(GAPS.water, 8.8), HUNG = polar(GAPS.cords, 9.3);

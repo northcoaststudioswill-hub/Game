@@ -171,7 +171,7 @@ function ghosts(K, r) {
 
 // ------------------------------------------------------------------ how far on each is
 export class Studies {
-  constructor(site) { this.site = site; this.f = new Float32Array(LIVE.length); this._s = 0; this.him = 0; this.stillT = 0; }
+  constructor(site) { this.site = site; this.f = new Float32Array(LIVE.length); this._s = 0; this.him = 0; this.stillT = 0; this.stance = STANCE; }
   update(dt, ctx) {
     const S = this.site, U = S.U.uFill.value, p = ctx.pos, c = ctx.c, done = S.fight.done && S.fight.revealT < 0; this._s -= dt; let grew = null;
     LIVE.forEach((q, i) => {

@@ -76,3 +76,25 @@ the road's head D, the Rows F, the Way-House A, the town C, the kiln E, the Blan
 - `low.posts.voice(id, gain)` makes a post sound from wherever he is. `low.map.seen(x, z)` and `.state(id)` for anyone
   who wants what he has seen. A place needs to do nothing for the house or the map but set its own flag in plan.js.
 - Kept: `unwritten.low.rest.house`, `unwritten.low.map`, and the flags above.
+
+### The second pass
+
+- **The small town** (`house/small.js`) is the Drowned Town's own plan (`town/shape.js`) at one to thirty across and a
+  little over half that in height: four terraces and the court, thirteen stairs, every plot, the tower with its
+  stair, the works on their causeway, the gutter. The paving is cut to its rim, and the ground he walks on follows it.
+- **The contours** run up and down between two seams of teal, so that teal in the floor is only ever a road. The stones are paler
+  and a finger lower where people walked: in along the roads, round the hearth, up to each rack. The seats are worn pale.
+- **Left part way** (`house/left.js`): a game of pebbles, a staff half shaped with its shavings, a sandal being mended, a
+  ball of cord run off a bench end, a folded mat, the ash rake, and pale rings on the shelf where jars had stood.
+- **The light by the eye** (`house/eye.js`): a shaft that leans as the sun does and crosses the floor through the middle of the
+  day, and the moon's at night, with dust in it that he stirs. Found per pixel as the length of the line of sight
+  within it, so it can be stood in. About midday it comes to the water (`lowHouseNoon`), and the moon's to the hung
+  jars, which touch and ring (`lowHouseMoon`).
+- **Afterwards** (`lowClosed`): now and then a light goes by along the floor, in by one road and out by another, and that road's post
+  sounds, very low. There is room at the end of the wall's last row for a mark of his own (`lowHouseMark`).
+- **The posts** (`posts/tied.js`): packed in with stones, trodden flat on the road's side; cord wound over the struck place, and
+  tied to it what the place down the road had to spare. It goes with the wind and shakes when the post is struck. Made as he
+  first comes near one, and only the nearest is drawn.
+
+Canon added: they put the water where the midday light would come; people tied things to the posts. Never said: who
+is going by along the floor.

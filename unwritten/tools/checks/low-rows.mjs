@@ -67,4 +67,7 @@ export default async ({ ev, page, assert }) => {
   await page.reload(); await page.waitForFunction('window.__game && window.__game.ready !== false', null, { timeout: 90000 }); await ready(); await ev(helpers);
   const h = await ev(() => { const { g, S, sec, J } = R, o = {}; g.teleportTo(601, 68, 0); sec(4); const s = S(); o.flag = !!s.done; o.lit = s.rest.lit; o.last = g.low.lastRest; o.all = Math.min(...s.rowK); o.dust = J().dyn[41]; o.turn = s.offs.turn1; o.sand = s.sandItem.enabled; o.sandv = s.stone.sand.visible; o.thumb = s.thumbItem.enabled; o.fin = !!s.song.fin; return o; });
   assert(h.flag && h.lit && h.last === 'rows' && h.all > 0.7 && h.dust < 0.3 && h.turn === 0 && !h.sand && !h.sandv && !h.thumb && !h.fin, 'not as it was left: ' + JSON.stringify(h));
+  // the hours: last light from the one place, first light down the rows; and a jar brushed by, now that they all hum
+  const q = await ev(() => { const { g, S, sec, polar } = R, o = {}, s = S(), H = s.hours; g.sandboxDo('sb-time', 0.76); g.teleportTo(601, 71, 0); sec(2); o.dusk = H.dusk; o.once = s.saved.dusk || s.saved['once-dusk'] || 0; g.sandboxDo('sb-time', 0.02); sec(1.2); o.dawn = H.dawn; o.mist = H.mist; g.sandboxDo('sb-time', 0.42); sec(0.5); let e = 0; const r = s.rowInfo[1]; for (let a = r.a0 + 0.2; a < r.a0 + 0.8; a += 0.05) { const p = polar(r.R - 0.7, a); R.go(p.x, p.z, 0.4, 3); e = Math.max(e, ...s.song.env.slice(r.first, r.first + r.n)); } o.env = e; return o; });
+  assert(q.dusk > 0.6 && q.dawn >= 0 && q.mist > 0.6 && q.env > 0.3, 'the hours: ' + JSON.stringify(q));
 };

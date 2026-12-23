@@ -7,9 +7,11 @@ import * as THREE from 'three';
 import { TAU, lerp, makeRng, smoothstep, noise2, clamp01 } from '../../../core/math.js';
 import { ROW, mergeSed } from '../../../world/strata.js';
 import { prism, rect, revolve, wallStrip, sweep, superSection, butte } from '../../../world/sedgen.js';
-import { C, FY, PILLARS, PILLAR_R, HEARTH, BENCH, BENCHES, GAPS, polar, relief, floorR, brimR, ceilY, lobe, angD } from './plan.js';
+import { C, FY, PILLARS, PILLAR_R, HEARTH, BENCH, BENCHES, GAPS, polar, relief, under, floorR, brimR, ceilY, lobe, angD } from './plan.js';
 import { roofTop, ceiling, eyeRing, pillar, timbers } from './roof.js';
-import { floorTiles, inlays, JARS, HOUSES, CHAMBERS } from './floor.js';
+import { floorTiles, inlays, JARS, CHAMBERS } from './floor.js';
+import { smallTown } from './small.js';
+import { leftThere, hisMark } from './left.js';
 import { Ware, CLAY, lathe, box, stick, JARS_PROF, glazed, coverGeo, smallJarGeo, hungGeo } from './ware.js';
 
 // ------------------------------------------------------------------ the ground under it
@@ -38,13 +40,10 @@ export function* buildHouse(site) {
   for (const g of timbers(strata)) wood.push(g); yield;
 
   // ---- the floor
-  { const g = yield* floorTiles(strata, y, (x, z) => site.land.T.at(x, z)); yield; const t = [g, inlays(strata, y)]; yield; const m = site.mesh(mergeSed(t), mats.floor, { cast: false, name: 'house-floor' }); out.floor = m; } yield;
+  { const g = yield* floorTiles(strata, (x, z) => FY + under(x, z), (x, z) => site.land.T.at(x, z)); yield; const t = [g, inlays(strata, y)]; yield; const m = site.mesh(mergeSed(t), mats.floor, { cast: false, name: 'house-floor' }); out.floor = m; } yield;
   { const m = out.jars = new THREE.InstancedMesh(smallJarGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 }), JARS.length), M = new THREE.Matrix4(); m.name = 'house-floor-jars'; m.receiveShadow = true;
     JARS.forEach(([x, z], i) => { M.makeRotationY(i * 1.7); M.scale(_v.set(0.15, 0.13 + 0.012 * Math.sin(i * 2.3), 0.15)); M.setPosition(x, y(x, z) - 0.004, z); m.setMatrixAt(i, M); }); m.computeBoundingSphere(); site.near.add(m); }
-  HOUSES.forEach(([x, z, hx, hz, h, yaw], i) => {
-    const y0 = y(x, z) - 0.03, roof = new THREE.CylinderGeometry(0.0001, 1, 1, 4, 1); roof.rotateY(Math.PI / 4); roof.translate(0, 0.5, 0);
-    ware.add(box(hx * 2, h + 0.03, hz * 2), [x, y0 + (h + 0.03) / 2, z], yaw, 1, i % 3 ? CLAY.sand : CLAY.cream); ware.add(roof, [x, y0 + h + 0.028, z], yaw, [hx * 1.72, h * 0.62, hz * 1.78], i % 4 === 1 ? CLAY.rose : CLAY.terra);
-  });
+  yield; yield* smallTown(ware); yield;
   CHAMBERS.forEach(([x, z, r, yaw], i) => {      // each chamber a barrel lying across the hill, a step above the last
     const L = r * 2.1, g = new THREE.CylinderGeometry(0.098, 0.105, L, 10, 1, false, 0, Math.PI); g.rotateZ(Math.PI / 2); g.rotateX(-Math.PI / 2);
     const y0 = y(x, z) + 0.012, shade = i % 2; ware.add(g, [x, y0, z], yaw, [1, 1.12, 1], (p, n, c) => { c.copy(CLAY.terra).lerp(CLAY.umber, 0.12 + 0.2 * shade); if (Math.abs(p.x) > L / 2 - 0.003) c.lerp(CLAY.ochre, 0.4); });
@@ -61,17 +60,20 @@ export function* buildHouse(site) {
     ware.add(ash, [C.x, FY, C.z], 0, 1, (p, n, c) => { const r = Math.hypot(p.x, p.z); c.copy(CLAY.ash).lerp(CLAY.bone, 0.35 * (Math.round(r / 0.0707) % 2)).lerp(CLAY.dark, 0.35 * (1 - smoothstep(0.1, 0.5, r))); }, 0.25);
     W.addCylinder({ x: C.x, z: C.z, r: 1.3, y0: FY - 1, y1: FY + 0.85, walkable: false, blocksCamera: false, tag: 'low-house' });
     const cv = out.cover = new THREE.Mesh(coverGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 })); cv.castShadow = cv.receiveShadow = true; cv.name = 'house-cover'; site.near.add(cv); }
+  // (pale where people sat, and down the front of it, and at the foot where their heels were; the rest of it darker)
+  const sat = (B, x, y, z) => { const a = Math.atan2(z - C.z, x - C.x), r = Math.hypot(x - C.x, z - C.z); let d = 0; for (const q of B.seats) d = Math.max(d, Math.exp(-((angD(a, q) * 2.8 / 0.23) ** 2))); return d * (y > FY + 0.3 ? 1 : r < BENCH.r0 + 0.12 ? 0.75 : 0); };
   BENCHES.forEach((B, i) => {
-    const n = Math.ceil((B.a1 - B.a0) * 2.8 / 0.11), R = (BENCH.r0 + BENCH.r1) / 2, path = Array.from({ length: n + 1 }, (_, k) => polar(lerp(B.a0, B.a1, k / n), R));
-    stone.push(wallStrip(strata, { row: ROW.ARCH, path, thickness: BENCH.r1 - BENCH.r0, y0: FY - 0.12, rowH: 0.09, amp: 0.016, erosion: 0.022, fracture: 0.02, seed: 8520 + i, coord: (p) => (p.y - FY) * 1.2 + 6.3 + i * 0.31, capLift: -0.004,
-      top: (s) => { const a = lerp(B.a0, B.a1, s); let d = 0; for (const q of B.seats) d = Math.max(d, Math.exp(-(((a - q) * R / 0.22) ** 2))); return FY + BENCH.h - 0.05 * d; } }));
+    const n = Math.ceil((B.a1 - B.a0) * 2.8 / 0.075), R = (BENCH.r0 + BENCH.r1) / 2, path = Array.from({ length: n + 1 }, (_, k) => polar(lerp(B.a0, B.a1, k / n), R));
+    stone.push(wallStrip(strata, { row: ROW.ARCH, path, thickness: BENCH.r1 - BENCH.r0, y0: FY - 0.12, rowH: 0.09, amp: 0.016, erosion: 0.022, fracture: 0.02, seed: 8520 + i, coord: (p) => (p.y - FY) * 1.2 + 6.3 + i * 0.31, capLift: -0.012,
+      top: (s) => { const a = lerp(B.a0, B.a1, s); let d = 0; for (const q of B.seats) d = Math.max(d, Math.exp(-(((a - q) * R / 0.22) ** 2))); return FY + BENCH.h - 0.062 * d; } }));
+    { const g = stone[stone.length - 1], P = g.attributes.position, T = g.attributes.aSed; for (let k = 0; k < P.count; k++) T.setY(k, T.getY(k) * (0.74 + 0.62 * sat(B, P.getX(k), P.getY(k), P.getZ(k)))); }
     const m = Math.max(1, Math.round((B.a1 - B.a0) / 0.4)), da = (B.a1 - B.a0) / m;
     for (let k = 0; k < m; k++) { const o = local(B.a0 + da * (k + 0.5), R); boxC({ x: o.x, z: o.z, hx: Math.tan(da / 2) * R, hz: (BENCH.r1 - BENCH.r0) / 2, yaw: o.yaw, y0: FY - 1, y1: FY + BENCH.h - 0.02 }); }
   });
   yield;
 
   // ---- jars on a shelf (east-south-east)
-  const r = makeRng(8600), put = (kind, x, z, y0, body, glaze, s = 1, o = {}) => ware.add(lathe(JARS_PROF[kind], 14), [x, y0, z], r() * TAU, s, glazed(body, glaze, JARS_PROF[kind][JARS_PROF[kind].length - 3][1], o));
+  const r = makeRng(8600), put = (kind, x, z, y0, body, glaze, s = 1, o = {}) => ware.add(lathe(JARS_PROF[kind], 20), [x, y0, z], r() * TAU, s, glazed(body, glaze, JARS_PROF[kind][JARS_PROF[kind].length - 3][1], o));
   const slab = (o, hx, hz, y0, y1, seed, row = ROW.ARCH, extra = {}) => stone.push(prism(strata, { row, outline: rect(o.x, o.z, hx, hz, o.yaw), y0, y1, rowH: 0.1, maxSeg: 0.35, amp: 0.016, erosion: 0.024, seed, chamfer: 0.03, coord: (p) => (p.y - FY) * 1.1 + seed * 0.37, ...extra }));
   { const o = local(GAPS.shelf, 8.65), b = local(GAPS.shelf, 8.93); slab(o, 1.15, 0.32, FY - 0.1, FY + 0.46, 8601); slab(b, 1.02, 0.13, FY + 0.3, FY + 0.86, 8602); boxC({ x: o.x, z: o.z, hx: 1.15, hz: 0.4, yaw: o.yaw, y0: FY - 1, y1: FY + 0.88 });
     const on = (u, d) => [o.x + o.tx * u + o.nx * d, o.z + o.tz * u + o.nz * d];
@@ -100,7 +102,7 @@ export function* buildHouse(site) {
     out.wall = new THREE.Vector3(o.x - o.nx * 0.25, FY + 1.1, o.z - o.nz * 0.25);
     for (let j = 0; j < 9; j++) { let u = -1.08 + r.range(0, 0.05); const n = j === 8 ? 4 : 99; for (let i = 0; i < n && u < 1.06; i++) {
       const L = r.range(0.07, 0.15), h = FY + 1.55 - j * 0.145, d = -0.182, w = 0.011 - 0.0006 * (8 - Math.min(8, 8 - j + 0)), at = (uu, yy) => [o.x + o.tx * uu + o.nx * d, yy, o.z + o.tz * uu + o.nz * d];
-      ware.add(box(L, 0.016, 0.012), at(u + L / 2, h), o.yaw, 1, j < 3 ? CLAY.ochre : CLAY.umber); const k = Math.floor(r() * 4); if (k < 3) ware.add(box(w, 0.04, 0.012), at(u + L * (0.25 + 0.25 * k), h + (r() < 0.5 ? 0.028 : -0.028)), o.yaw, 1, j < 3 ? CLAY.ochre : CLAY.umber); u += L + r.range(0.05, 0.09);
+      ware.add(box(L, 0.016, 0.012), at(u + L / 2, h), o.yaw, 1, j < 3 ? CLAY.ochre : CLAY.umber); const k = Math.floor(r() * 4); if (k < 3) ware.add(box(w, 0.04, 0.012), at(u + L * (0.25 + 0.25 * k), h + (r() < 0.5 ? 0.028 : -0.028)), o.yaw, 1, j < 3 ? CLAY.ochre : CLAY.umber); u += L + r.range(0.05, 0.09); if (j === 8) out.last = u;
     } } }
   { const o = local(GAPS.frames, 8.75); for (const s of [-0.42, 0.5]) {
     const x = o.x + o.tx * s, z = o.z + o.tz * s, lean = 0.34, f = (u, v) => [x + o.tx * u + o.nx * Math.sin(lean) * v, FY + 0.02 + Math.cos(lean) * v, z + o.tz * u + o.nz * Math.sin(lean) * v];
@@ -113,6 +115,7 @@ export function* buildHouse(site) {
     { const [x, z] = at(-0.42, 0.04); put('store', x, z, FY + 0.2, CLAY.ochre, CLAY.deep, 1, { from: 0.58, band: 0.52 }); ware.add(lathe([[0.27, 0], [0.26, 0.03], [0.12, 0.07], [0.04, 0.08], [0.045, 0.12], [0, 0.13]], 16), [x, FY + 1.255, z], 0, 1, CLAY.terra); put('cup', x + 0.13, z - 0.06, FY + 1.29, CLAY.cream, CLAY.teal, 1.1); W.addCylinder({ x, z, r: 0.42, y0: FY - 1, y1: FY + 1.25, climbable: false, walkable: false, blocksCamera: false, tag: 'low-house' }); }
     { const [x, z] = at(0.45, 0.02); put('squat', x, z, FY + 0.2, CLAY.rose, CLAY.teal, 1.35, { band: 0.45 }); } { const [x, z] = at(0.84, -0.12); put('bowl', x, z, FY + 0.2, CLAY.cream, CLAY.teal, 1.1); put('bowl', x + 0.02, z + 0.01, FY + 0.235, CLAY.bone, CLAY.deep, 1); } }
   yield;
+  yield* leftThere(ware); yield; out.mark = site.mesh(hisMark(out.last), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }), { name: 'house-his-mark', cast: false }); out.mark.visible = false; yield;
   out.stone = site.mesh(mergeSed(stone), mats.arch, { name: 'house-stone' }); yield;
   site.mesh(mergeSed(wood), mats.wood, { name: 'house-timber', cast: false });
   yield;

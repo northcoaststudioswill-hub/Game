@@ -45,7 +45,10 @@ out so that the island comes apart. Staggers can not be chained: just up from on
 
 The last try does not fight. One line through it finishes it, and so do four blows. The ink comes off, and it is drawn
 once more at the size the squares were ruled for: eleven and a half metres, in red bedded stone. The ring closes on the
-near side for good. If he leaves or comes apart before the last try, it all starts over; the last try waits for him.
+near side for good. A try it has given up it
+does not get back when he comes apart or walks off: it gets up again with the ones it has left (kept in
+`unwritten.low.blank`), until he rests anywhere but at the drawing stone. A square going, or a fall, puts him down on
+whole ground well in from the edge and well off from the Draft, and no blow carries him over an edge.
 
 ### How it is built
 
@@ -61,3 +64,25 @@ posed from what the inked one did a few redraws ago.
 
 Near: 32k triangles in 11 meshes, the figure 4k more once finished; Drafts not counted. Far: 1.5k in 2 meshes.
 Update about 0.02 ms, the Corrected about 0.1 ms with its tries (software renderer, headless).
+
+### The second pass
+
+**The paper.** It is a sheet now and has a surface: laid lines and the chain lines across them, tooth, the joins where
+one sheet was pasted to the next, the pin-holes at their corners, lines rubbed out that can still be seen, a smear where
+the side of a hand went across, a grey patch where someone knelt. `wear.js` bakes these (graphite, rubbed, walked) into
+one small texture. Its near rim is lifted off the written ground and torn, with weights set along it to hold it down;
+along that margin somebody tried out the washes for the cliffs, a contour at a time.
+
+**Studies** (`studies.js`): an arcade in five stages of finish, the last only its centres and radii; a line of trees,
+one inked, one in pencil, the rest scaffold; nine jars from a turned one to a circle; a page of hands; a figure's stance.
+They draw themselves on as he comes and slip back, slower, when he goes. Once the figure is finished they stay on.
+
+**To find:** two feet marked on the page beside a staff ticked off in heads: stand in them and keep still
+(`lowBlankStood`). The peg everything was measured from (`lowBlankPeg`). On the back of the house's one side, the
+whole house, small (`lowBlankHouse`).
+
+**The Corrected** carries weight: it dips before a blow, steps into it, is dragged after its own arm, rocks back; its feet are
+heard, and felt close by. Layered over its poses (`weight` in `corrected.js`); no timing of any hit was changed.
+
+Canon added: the sheet was pasted up, pinned and weighted; they knelt on boards; they checked a height by standing a
+person at it. Never said: whose hands, and why the peg was left in.
