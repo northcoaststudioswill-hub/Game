@@ -4,6 +4,7 @@
  * dropped into the plaza with a button half changed.
  */
 import { navigate, setFocus, follow } from '../ui/nav.js';
+import { ic } from '../ui/kit.js';
 
 const CSS = `#padSheet { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: linear-gradient(#0c182073, #0c1820a6); color: #fff; font: 450 var(--f4)/1.4 var(--sans); padding: max(5.4rem, calc(env(safe-area-inset-top) + 4.6rem)) max(2.8rem, 5vw) max(1.6rem, env(safe-area-inset-bottom)); animation: fade .24s; } #padSheet[hidden] { display: none; } body:has(#padSheet:not([hidden])) #satchel > :not(#satchelVeil) { visibility: hidden; }
 #padSheet > header { flex: none; } #padSheet h2 { margin: 0; font: 600 3.8rem/1 var(--serif); letter-spacing: -.01em; text-shadow: var(--sh); } #padSheet > header p { margin: 1rem 0 0; font: italic 500 var(--f5)/1.35 var(--serif); max-width: 60rem; text-wrap: pretty; }
@@ -28,7 +29,7 @@ export class Sheet {
   }
   say(t) { this.st.innerHTML = this.G.input.say(t); }
   /** What the way back says: usually just the word. */
-  way(t = '{back} Back to the controller') { if (this._way !== t) { this._way = t; this.bk.innerHTML = this.G.input.say(t); } }
+  way(t = '{back} Back to the controller') { const touch = this.G.input.mode === 'touch', k = t + touch; if (this._way !== k) { this._way = k; this.bk.innerHTML = touch ? t.replace(/^\{back\}/, ic('back', 16)) : this.G.input.say(t); } }
   hold(sticks) { this._catch.sticks = this._catch.nav = !sticks; }
   back() { if (this.page?.back?.()) return; this.close(); }
   close() { const p = this.page; if (!p) return; this.page = null; this.el.hidden = true; this.hold(false); if (this.G.input.catch === this._catch) this.G.input.catch = null; p.close?.(); this.G.sound.ui?.('back'); const f = this.from; if (f?.isConnected) { const root = f.closest('.sheet, [data-pg]') || document.body; setFocus(root, f); } this.onclose?.(); }

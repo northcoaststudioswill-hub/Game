@@ -102,7 +102,7 @@ export class Shots {
 
   /** Ilse, as she stands: from in front, far enough to one side to see the key on her back. In a tight place, or half way up a wall, in her own room. */
   ilse() {
-    const G = this.G, P0 = G.player, B = P0.body, wide = !tall(), free = ['free', 'chat', 'seated'].includes(P0.state) && !P0.move.high && !P0.move.owns, room = G.rooms.of(B.pos), lens = (F, yaw, d, fov) => ({ pos: V(F.x + Math.sin(yaw) * d, F.y - 0.1, F.z + Math.cos(yaw) * d), at: V(F.x, F.y - 0.2, F.z), fov, off: wide ? [-0.3, 0.1] : [-0.36, 0.13] }); let undo;
+    const G = this.G, P0 = G.player, B = P0.body, wide = !tall(), free = !['collapsed', 'door'].includes(P0.state) && !P0.move.high && !P0.move.owns, room = G.rooms.of(B.pos), lens = (F, yaw, d, fov) => ({ pos: V(F.x + Math.sin(yaw) * d, F.y - 0.1, F.z + Math.cos(yaw) * d), at: V(F.x, F.y - 0.2, F.z), fov, off: wide ? [-0.3, 0.1] : [-0.36, 0.13] }); let undo;
     const set = (away) => { undo = hold(B); B.env.targets = {}; const A = B.anim; if (away) { const o = this.lodging.o; B.pos.set(o.x, 0, o.z); B.yaw = 0; } if (P0.state !== 'seated' || away) { A.overlay = null; A.play('idle', { fade: 0, from: 1.1 }); } still(B, 12); return faceOf(B); };
     if (free) {
       const F = set(false), l = []; undo(); for (const [i, a] of [0.42, -0.42, 0.2, -0.2, 0.7, -0.7, 1.0, -1.0, 1.5, -1.5, 2.2, -2.2, 3.1].entries()) { const yaw = B.yaw + Math.min(0.42, Math.abs(a)) * Math.sign(a), turn = a - (yaw - B.yaw), r = this._clear(F, yaw + turn, 0, 2.4, [P0]); l.push({ pen: r.pen + i * 0.12, yaw: yaw + turn, turn, room: r.room }); } l.sort((a, b) => a.pen - b.pen);

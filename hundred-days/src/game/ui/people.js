@@ -54,7 +54,7 @@ export class PeoplePage {
     this.faces.onwheel = (e) => { this.faces.scrollLeft += e.deltaY + e.deltaX; };
   }
   unmount() { this.root.onclick = null; this.root = null; this.ui.faces.rest(); }
-  face(r) { const e = this.root && r.c && [...this.faces.children].find((q) => q.dataset.id === r.id), f = r.c && this.ui.faces.of(r.c); if (e && f && r.c.trust) { e.textContent = ''; e.style.backgroundImage = `url(${f})`; } }
+  face(r) { const e = this.root && r.c && [...this.faces.children].find((q) => q.dataset.id === r.id), f = r.c && this.ui.faces.of(r.c); if (e && f) { e.textContent = ''; e.style.backgroundImage = `url(${f})`; } }
   mark(smooth = true) { for (const e of this.faces.children) { const on = e.dataset.id === this.sel; e.classList.toggle('on', on); if (on) { const w = this.faces, x = e.offsetLeft - w.clientWidth / 2 + e.offsetWidth / 2; w.scrollTo({ left: x, behavior: smooth ? 'smooth' : 'instant' }); } } }
   pick(id) { if (id === this.sel || !id) return; this.sel = id; this.open = false; $('.one', this.root).classList.remove('open'); this.mark(); this.say(); this.ui.stage.show(this.shot()); this.G.sound.ui?.('move'); this.bag.footing(); }
   step(d) { const i = this.rows.findIndex((r) => r.id === this.sel), n = this.rows.length; if (n > 1) this.pick(this.rows[(i + d + n) % n].id); }

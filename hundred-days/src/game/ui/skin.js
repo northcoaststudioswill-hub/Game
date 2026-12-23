@@ -28,7 +28,7 @@ const CSS = `
 .wind { animation: windk .3s var(--ease); } @keyframes windk { from { transform: rotate(-26deg); } }
 
 /* ------------------------------------------------ the map */
-.p-map h1 { position: absolute; left: 2.6rem; top: 5.2rem; font-size: 4rem !important; pointer-events: none; } .p-map .grey { position: absolute; right: 2.4rem; top: 6.2rem; text-align: right; text-shadow: var(--sh); pointer-events: none; max-width: 15rem; }
+.p-map h1 { position: absolute; left: 2.6rem; top: 5.2rem; font-size: 4rem !important; pointer-events: none; } .p-map .grey { position: absolute; right: 2.4rem; top: 6.2rem; text-align: right; text-shadow: var(--sh); pointer-events: none; max-width: 15rem; text-wrap: balance; }
 .city { position: absolute; inset: 0; touch-action: none; cursor: grab; overflow: hidden; } .city.drag { cursor: grabbing; } .city > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .city .edge { fill: none; stroke: #fff; stroke-width: 1.3; stroke-dasharray: 2 6; stroke-linecap: round; opacity: .95; } .city .way { fill: none; stroke: var(--you); stroke-width: 2.8; stroke-dasharray: .1 6.4; stroke-linecap: round; filter: drop-shadow(0 0 1.5px #0b141c); }
 .pin { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; pointer-events: none; } .pin > * { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
