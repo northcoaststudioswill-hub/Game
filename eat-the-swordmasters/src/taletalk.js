@@ -239,3 +239,20 @@ export const LAST = (f) =>
     f.brings.pupil && f.kid && `A long way below, ${f.kid.name} is making the cut. You can tell from here that it is wrong.`,
     f.kind === 'fed' && !f.words && 'There are a good many people in you. For once they all want to know the same thing.',
   ].filter(Boolean).slice(0, 5); // prettier-ignore
+
+// ---------------------------------------------------------------- when you get to the end of the stair before the stair does. One for each of the first three times
+export const NOSTEP = [
+  [
+    'You go to go up, and there is nothing to go up.',
+    'There is half of a step, and a pencil line where the rest of it is meant to be.',
+    'A long way over your head somebody is hammering. It sounds as though it will be a day or so.',
+  ],
+  [
+    'This flight was not here last time. You have just come up it. And then it stops.',
+    'Somebody has left a cup of tea on the top step. It is still warm.',
+  ],
+  [
+    'Another one, and it smells of sawdust.',
+    'You can see the back of a chair from here. There are six steps between you and it. None of them are in yet.',
+  ],
+];

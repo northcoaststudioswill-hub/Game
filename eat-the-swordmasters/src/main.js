@@ -46,6 +46,7 @@ import { wear, dressed } from './growths.js';
 import * as Keep from './keepsakes.js';
 import { Ringside } from './ringside.js'; // the ring on the shore, trials, replays, pictures
 import { Kid } from './kidplay.js'; // the student
+import { NOSTEP } from './taletalk.js';
 import { Story } from './taleplay.js'; // the shape of the whole, and what is worth doing now
 import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
 import { Upper, CAM } from './upperplay.js'; // above the chair
@@ -1940,6 +1941,23 @@ function seeAgain() {
   b.hidden = !ring.canPeek();
 }
 // the walk up: a few seconds the first time, half that afterwards, over the moment anything is pressed
+// The first few times up, there is not as much stair as there is going to be. Somebody is still putting it in (upper*.js, a long way from here)
+const unbuilt = (r) =>
+  !story.mute && !r.rush && !Object.keys(sv2().ends || {}).length && r.floor + 1 > 1 + unfold.pace.homes && r.floor < 4;
+function noStep() {
+  const L = NOSTEP[clamp(run.floor - 1, 0, NOSTEP.length - 1)];
+  huntOver(run, 'left');
+  store.set({ run: null });
+  wipe(() => {
+    wipeRigs();
+    sim.clearField();
+    place();
+    cine = null;
+    Object.assign(sim.p, { x: 0, z: -2.6, a: Math.PI, vx: 0, vz: 0 }); // looking up at where it would have been
+    A.music(world.id, 0);
+    cards(L, () => home({ from: 'left' }), 'That is as far as it goes');
+  });
+}
 function climb(from, to) {
   if (calm) return wipe(floorIntro);
   const seen = store.get().climbed || {};
@@ -2018,6 +2036,7 @@ function choose(eat) {
     p.saved = 0;
     if (run.road) return coast.after(k, eat);
     if (run.upper) return upper.after(k, eat);
+    if (unbuilt(run)) return noStep();
     run.floor++;
     run.room = 0;
     run.fell = 0;

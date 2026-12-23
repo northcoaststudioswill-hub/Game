@@ -32,6 +32,7 @@ await p.goto(process.env.GAME || new URL('../dist/index.html', import.meta.url).
 await p.waitForTimeout(800);
 await p.addScriptTag({ content: js.outputFiles[0].text });
 const HOOK = () => {
+  __ets.story.mute = 1; // the whole stair from the first day, and no pages
   window.requestAnimationFrame = () => 0;
   window.adv = (n) => {
     window.steps = (window.steps || 0) + n;

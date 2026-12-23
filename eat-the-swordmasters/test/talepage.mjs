@@ -420,4 +420,40 @@ for (const [w, h] of [
     ok(above ? 'behind the chair, and home again' : 'an end, when there is nothing behind the chair', r.join() === (above ? 'Behind the Chair,true,Only a Door,true,true,shore3' : 'Only a Door,true,true,shore3'), r); // prettier-ignore
   }
 }
+// ---- the first few times up there is less stair than there is going to be, and nobody who has finished ever sees that
+for (const [homes, ends, floor, stops] of [
+  [0, {}, 1, 1],
+  [1, {}, 1, 0],
+  [1, {}, 2, 1],
+  [2, {}, 3, 1],
+  [3, {}, 3, 0],
+  [0, { eater: 1 }, 1, 0],
+]) {
+  const p = await open(b, { story: true, save: { tutDone: 1, ends, led: { m: {}, blades: ['drowned'], blade: 'drowned', pace: { v: 1, rooms: 3 + homes * 9, homes, open: {}, all: 0, last: -1 } } } }); // prettier-ignore
+  const r = await p.evaluate((floor) => {
+    const G = __ets,
+      seats = ['reed', 'cook', 'thread', 'lamp', 'first'],
+      t = () => (G.panel === 'cards' ? document.querySelector('#card-t').textContent : '');
+    G.goto(floor, 5, [], seats);
+    adv(60);
+    if (G.mode === 'intro') G.endIntro();
+    for (let i = 0; i < 60 && G.mode === 'fight'; i++) {
+      G.sim.enemies.forEach((e) => ((e.spawnT = 0), G.sim.alive(e) && G.sim.hurt(e, 4000, 0, 0, 'tech')));
+      adv(8);
+    }
+    for (let i = 0; i < 30 && G.panel !== 'choice'; i++) adv(20);
+    document.querySelector('#ch-sp').click();
+    let far = 0;
+    for (let i = 0; i < 90 && !far && G.run && G.run.floor === floor; i++) {
+      adv(20);
+      if (/as far as it goes/.test(t())) far = 1;
+      else if (G.panel === 'cards') document.querySelector('#card-b').click();
+    }
+    if (!far) return [0, G.run && G.run.floor === floor + 1];
+    for (let i = 0; i < 20 && G.panel === 'cards'; i++) (G.tale.finish(), document.querySelector('#card-b').click(), adv(20));
+    for (let i = 0; i < 20 && G.mode !== 'shore' && G.stage.on !== 'tale'; i++) adv(20);
+    return [1, !G.store.get().run];
+  }, floor);
+  ok(`home ${homes} times${ends.eater ? ' and finished once' : ''}: the stair ${stops ? 'stops after' : 'goes on from'} floor ${floor + 1}`, r[0] === stops && r[1], r); // prettier-ignore
+}
 await done(b);
