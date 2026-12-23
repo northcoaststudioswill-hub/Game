@@ -285,7 +285,7 @@ check('moves', async ({ ev }) => {
 
 check('way', async ({ ev }) => {
   // the road out: walk from Liri's stones through the Low Gate and down Kolu's Way to the head of the stair,
-  // on the controller (no teleports), then sing the song-stones and look down the stair; the lip holds
+  // on the controller (no teleports), on over the lip onto the Makers' stair, then sing the song-stones
   const r = await ev(() => {
     const g = __game, c = g.controller, out = {};
     g.enterSandbox(); g.sandboxDo('sb-time', 0.45); g.simulate(2, {});
@@ -296,7 +296,7 @@ check('way', async ({ ev }) => {
     }
     out.end = [c.pos.x, c.pos.z, c.pos.y]; out.gate = !!g.player.progress.flags.lowGate;
     for (let i = 0; i < 240; i++) { g.cam.yaw = Math.PI / 2; g.simulate(1 / 60, { moveY: 1 }); }
-    out.lip = c.pos.x; out.down = !!g.player.progress.flags.wayDown;   // the stair head registers at the lip itself
+    out.lip = c.pos.x; out.low = c.pos.y; out.down = !!g.player.progress.flags.wayDown;   // the stair head registers at the lip itself
     for (const s of g.way.stones) g.way.sing(s);
     g.simulate(1, {}); out.kolu = !!g.player.progress.flags.koluStones; out.wet = g.contact.isWet(100, 0);
     out.place = g.place && g.place.id;
@@ -305,7 +305,7 @@ check('way', async ({ ev }) => {
   const j = JSON.stringify(r);
   assert(r.end[0] > 117 && Math.abs(r.end[1] - 4.6) < 2, 'did not walk down to the stair: ' + j);
   assert(r.gate && r.down, 'the Low Gate or the stair head did not register: ' + j);
-  assert(r.lip < 121.6, 'walked off the lip: ' + j);
+  assert(r.lip > 122 && r.low < -8, 'the lip should open onto the Makers\' stair: ' + j);
   assert(r.kolu && !r.wet, 'song-stones or dry ground: ' + j);
 });
 
@@ -388,6 +388,51 @@ check('pose', async ({ ev }) => {
   assert(r.portraits >= 1 && r.drawn && r.item && r.calm > 1, 'they left no drawing, or no calm: ' + j);
   assert(r.calmAfter < 0.3, 'they hunted again at once after the pose: ' + j);
   assert(r.again, 'a second pose did not bring them back to draw: ' + j);
+});
+
+check('levels', async ({ ev }) => {
+  // the three levels on the way down: each rest takes him, each hard fight wakes, and coming apart brings him back
+  const r = await ev(() => {
+    const g = __game, c = g.controller, out = {}; g.enterSandbox(); g.simulate(1, {});
+    const L = { descent: [g.descent, null], meru: [g.meru, null], pits: [g.pits, null] };
+    for (const id in L) {
+      const D = L[id][0], R = D.rest, P = R.respawn, o = out[id] = {};
+      g.teleportTo(P.x, P.z, P.yaw); g.simulate(0.5, {}); o.at = +Math.abs(c.pos.y - P.y).toFixed(2);
+      g.player.health.current = 40; R.rest(); g.simulate(0.5, {}); o.healed = g.player.health.current >= g.player.health.max - 1; o.lit = !!R.lit;
+      g.teleportTo(P.x + 0.5, P.z + 0.5); g.simulate(0.3, {}); g.player.health.current = 5; g.player.damage ? g.player.damage(50) : g.player.emit('collapse'); g.simulate(0.8, {});
+      o.back = +Math.hypot(c.pos.x - P.x, c.pos.z - P.z).toFixed(1); o.hp = g.player.health.current;
+    }
+    return out;
+  });
+  const j = JSON.stringify(r);
+  for (const id in r) assert(r[id].at < 0.6 && r[id].healed && r[id].lit && r[id].back < 3 && r[id].hp > 50, id + ': ' + j);
+});
+
+check('low', async ({ ev }) => {
+  // into the Low Country on the controller: the bar holds until the stair's peg is out, then the road round the pit,
+  // the long road to the Way-House, and every road from there; he never falls, sticks or leaves the country
+  const r = await ev(() => {
+    const g = __game, c = g.controller, L = g.low, out = { roads: {} }; g.enterSandbox(); g.sandboxDo('sb-time', 0.42);
+    g.teleportTo(363.5, 38.2); g.simulate(0.4, {});
+    const go = (x, z, sec, near = 1.6) => { for (let i = 0; i < 30 * sec && Math.hypot(x - c.pos.x, z - c.pos.z) > near; i++) { g.cam.yaw = Math.atan2(x - c.pos.x, z - c.pos.z); g.simulate(1 / 30, { moveY: 1, sprint: true }); g.player.health.current = g.player.health.max; if (c.pos.y < -99) out.fell = [c.pos.x, c.pos.z]; } return +Math.hypot(x - c.pos.x, z - c.pos.z).toFixed(1); };
+    const W = L.wayIn; go(W[1].x, W[1].z, 4); out.held = +Math.hypot(c.pos.x - W[0].x, c.pos.z - W[0].z).toFixed(1);
+    g.player.setFlag('pitsStair', 1); g.teleportTo(363.5, 38.2); L.roads.openBar(false); g.simulate(1.6, {});
+    for (const q of W.slice(1)) out.in = go(q.x, q.z, 12, 2.2);
+    for (const id of ['long', 'kiln', 'hill', 'town', 'rows', 'shore', 'blank', 'page']) {
+      const P = L.roadLine(id); if (id !== 'long' && id !== 'kiln') { g.teleportTo(P[0].x, P[0].z); g.simulate(0.1, {}); }
+      let miss = 0; for (let i = 3; i < P.length + 2; i += 3) { const q = P[Math.min(i, P.length - 1)]; miss = Math.max(miss, go(q.x, q.z, 6, 2.4)); }
+      out.roads[id] = miss;
+    }
+    out.reached = !!g.player.progress.flags.lowReached;
+    // the edge holds: straight at the ridge from inside
+    g.teleportTo(900, 60); for (let i = 0; i < 180; i++) { g.cam.yaw = Math.PI / 2; g.simulate(1 / 30, { moveY: 1, sprint: true }); } out.edge = +c.pos.x.toFixed(1);
+    return out;
+  });
+  const j = JSON.stringify(r);
+  assert(r.held < 3, 'the bar did not hold: ' + j);
+  assert(r.in < 3 && !r.fell && r.reached, 'the road round the pit: ' + j);
+  for (const id in r.roads) assert(r.roads[id] < 3.5, `stuck on the ${id} road: ` + j);
+  assert(r.edge < 927 && r.edge > 905, 'the country\'s edge did not hold him: ' + j);
 });
 
 check('story', async ({ ev }) => {

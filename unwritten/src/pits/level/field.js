@@ -144,7 +144,7 @@ export const WAY_ON_PATH = [
 ];
 { let s = 0; WAY_ON_PATH[0].s = 0; for (let i = 1; i < WAY_ON_PATH.length; i++) { const p = WAY_ON_PATH[i - 1], q = WAY_ON_PATH[i]; s += Math.hypot(q.x - p.x, q.z - p.z); q.s = s; } }
 /** The dune across the road on, just past J, and the drifts after it. */
-export const dune = (s, x, z) => 2.3 * smoothstep(2.4, 5.0, s) * (1 - smoothstep(7.5, 12, s)) + 0.45 * smoothstep(12, 16, s) * smoothstep(0.52, 0.72, fbm2(x * 0.09 + 5, z * 0.09 - 2, 2));
+export const dune = (s, x, z) => 1.25 * smoothstep(2.4, 5.0, s) * (1 - smoothstep(7.5, 12, s)) + 0.45 * smoothstep(12, 16, s) * smoothstep(0.52, 0.72, fbm2(x * 0.09 + 5, z * 0.09 - 2, 2));
 
 const _q = { d: 0, t: 0, x: 0, z: 0 };
 function segQ(x, z, a, b) {

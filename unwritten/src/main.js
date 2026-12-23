@@ -29,6 +29,7 @@ import { KolusWay } from './gameplay/way.js';
 import { Descent } from './descent/index.js';
 import { Meru } from './meru/index.js';
 import { Pits } from './pits/index.js';
+import { LowCountry } from './low/index.js';
 import { RayArm, GATHER } from './gameplay/rayArm.js';
 import { buildHollowfolk } from './hollowfolk/build.js';
 import * as ROSTER from './hollowfolk/roster.js';
@@ -122,6 +123,8 @@ class Game {
       // DESCENT (life part): come apart down the stair, he wakes at the rest area instead (descent/life.js collapse, which hands him to Kolu's fire, rest.takeCollapse)
       // AHN-MERU: come apart there, he wakes in Brann's dome once he has rested there (meru/life.js collapse)
       // THE CLAY PITS: come apart there, he wakes at the pit-head once he has rested there (pits/life.js collapse)
+      // THE LOW COUNTRY: the last place he rested there, or the pit-head (low/index.js collapse)
+      if (this.low && this.low.collapse(this)) return;
       if (this.pits && this.pits.life && this.pits.life.collapse(this)) return;
       if (this.meru && this.meru.life && this.meru.life.collapse(this)) return;
       if (this.descent && this.descent.life && this.descent.life.collapse(this)) return;
@@ -423,6 +426,9 @@ class Game {
       // and on, down Ahn-Meru's road east once the Setter is beaten, to the Makers' clay pits (pits/plan.js)
       this.pits = new Pits(w, this.scene, { descent: this.descent, meru: this.meru });
       this.pits.register(I, this);
+      // and out, round the pit and past the bar, into the open: the Low Country (low/plan.js)
+      this.low = new LowCountry(w, this.scene, { descent: this.descent, meru: this.meru, pits: this.pits });
+      this.low.register(I, this);
       this.way.onNote = (id, x, z, r) => this.lives.note(id, x, z, r || 12);
       this.way.onGate = () => {
         if (P.progress.flags.lowGate) return;
@@ -683,6 +689,7 @@ class Game {
 
   /** Put him down at (x, z), on the ground, the camera behind him. */
   teleportTo(x, z, yaw) {
+    if (this.low) this.low.ready(x, z);            // (its land and places are built as he comes: low/index.js)
     const c = this.controller, W = this.world.collision, y = W.groundHeight(x, z, 60);
     this.phase.reset(this.character, c);
     c.teleport(x, y + 0.1, z, yaw ?? c.yaw); this.cam.snapTo(c, yaw ?? this.cam.yaw); this.safe.set(x, y, z);
@@ -884,6 +891,7 @@ class Game {
     if (this.descent) this.descent.update(dt, { pos: c.pos, c, sound: this.sound, night: this.dayL ? this.dayL.night : 0, time: this.time });
     if (this.meru) this.meru.update(dt, { pos: c.pos, c, sound: this.sound, night: this.dayL ? this.dayL.night : 0, time: this.time });
     if (this.pits) this.pits.update(dt, { pos: c.pos, c, sound: this.sound, night: this.dayL ? this.dayL.night : 0, time: this.time });
+    if (this.low) this.low.update(dt, { pos: c.pos, c, sound: this.sound, night: this.dayL ? this.dayL.night : 0, time: this.time });
     if (this.animator) this.animator.wind = this.way ? this.way.brace || null : null;
     if (this.animator && this.way && this.animator.shed !== this._shed) {   // grit he shakes off himself
       if (this._shed !== undefined) this.way.shedGrit(this.animator.handWorld[this.animator.shedHand], c.pos.y);

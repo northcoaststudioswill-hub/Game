@@ -220,7 +220,7 @@ export const getEastBounds = () => _east;
 
 /** Where a fall is caught (main.js puts him back on the last safe ground): below the valley floor, or, past the
  *  lip, well below the low country; and east of Ahn-Meru, below the Clay Pits' floor (pits/plan.js FLOOR). */
-export const fallY = (x) => (x > 356 ? -100 : x > WAY_END - 2 ? -76 : -18);
+export const fallY = (x) => (x > 472 ? -125 : x > 356 ? -100 : x > WAY_END - 2 ? -76 : -18);
 
 /** Soft limit of the playable area (invisible; the cliffs do the visible work). */
 const _c = { hw: 0, y: 0, s: 0, x: 0, z: 0 };

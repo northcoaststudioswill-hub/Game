@@ -10,12 +10,15 @@ import { MESH, AHN, underLevel } from '../descent/level/extent.js';
 import { TABLE as MERU, DTABLE } from '../meru/level/extent.js';
 import { WAY_ON } from '../meru/plan.js';
 import { TABLE as PITS } from '../pits/level/extent.js';
-import { WAY_ON as PITS_WAY_ON } from '../pits/plan.js';
+import { TABLE as LOW } from '../low/plan.js';
 
 /** How far (x, z) lies in under Ahn-Meru's own ground (0 outside its table): from the nearer edge of the two
  *  levels' tables that it is inside (meru/level/extent.js), so the low country can sink away under it. */
 const inRect = (R, x, z) => Math.max(0, Math.min(x - R.x0, R.x1 - x, z - R.z0, R.z1 - z));
 const underMeru = (x, z) => (inRect(MERU, x, z) > 0 ? Math.max(inRect(MERU, x, z), inRect(DTABLE, x, z)) : 0);
+
+/** In the Low Country, or near enough that a mesa here would stand into it. */
+const inLow = (x, z) => x > LOW.x0 - 170 && x < LOW.x1 + 170 && z > LOW.z0 - 170 && z < LOW.z1 + 170;
 
 /** Height of the lowlands below the northern edge. */
 export const lowY = (x, z) => {
@@ -28,11 +31,15 @@ export function buildDistance(env) {
   const far = [];
   // lowlands: a coarse banded heightfield
   const n = Math.round(110 * detail), X = 2100, Z0 = -2300, Z1 = -64;
+  // (the Low Country's own ground, low/land.js, lies in both these sheets: each has a hole in it the shape of its
+  // table, a column and a row put on each of its edges, and the edge sunk a little under that ground's own)
+  const LX = [], LZ = [], snap = (A, v, from) => { let bi = from; for (let i = from; i < A.length - 1; i++) if (Math.abs(A[i] - v) < Math.abs(A[bi] - v)) bi = i; A[bi] = v; return bi; };
+  for (let i = 0; i <= n; i++) { const x = i / n * 2 - 1; LX.push(Math.sign(x) * Math.pow(Math.abs(x), 1.5) * X); LZ.push(lerp(Z1, Z0, Math.pow(i / n, 1.6))); }
+  const li0 = snap(LX, LOW.x0, 1), li1 = snap(LX, LOW.x1, li0 + 1), lj1 = snap(LZ, LOW.z0, 1);
   const low = gridSurface(n, n, (u, v, p) => {
-    const x = (u * 2 - 1), z = v;
-    const px = Math.sign(x) * Math.pow(Math.abs(x), 1.5) * X, pz = lerp(Z1, Z0, Math.pow(z, 1.6));
-    p.set(px, lowY(px, pz), pz);
-  });
+    const i = Math.round(u * n), j = Math.round(v * n), px = LX[i], pz = LZ[j];
+    p.set(px, lowY(px, pz) - (i >= li0 && i <= li1 && j <= lj1 ? 0.6 : 0), pz);
+  }, { skip: (u, v) => { const i = Math.floor(u * n), j = Math.floor(v * n); return i >= li0 && i < li1 && j < lj1; } });
   stratify(low, strata, { row: ROW.STONE, amp: 0, erosion: 0, coord: (p) => p.y * 0.09 + 6 + (fbm2(p.x * 0.004, p.z * 0.004, 2) - 0.5) * 1.2 });
   { const nr = low.attributes.normal; let s = 0; for (let i = 0; i < nr.count; i++) s += nr.getY(i); if (s < 0) { const a = low.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } low.computeVertexNormals(); } }
   far.push(low);
@@ -44,17 +51,17 @@ export function buildDistance(env) {
     // them left out, and the edge sunk a little under their ground's own: pits/level/extent.js)
     const PX = [], PZ = [];
     for (let i = 0; i <= nE; i++) { PX.push(lerp(XE0, XE1, Math.pow(i / nE, 1.7))); PZ.push(lerp(ZE0, ZE1, Math.pow(i / nE, 1.5))); }
-    const snap = (A, v, from) => { let bi = from; for (let i = from; i < A.length - 1; i++) if (Math.abs(A[i] - v) < Math.abs(A[bi] - v)) bi = i; A[bi] = v; return bi; };
     const pi0 = snap(PX, PITS.x0, 1), pi1 = snap(PX, PITS.x1, pi0 + 1), pj0 = snap(PZ, PITS.z0, 1), pj1 = snap(PZ, PITS.z1, pj0 + 1);
+    const ci1 = snap(PX, LOW.x1, pi1 + 1), cj1 = snap(PZ, LOW.z1, pj1 + 1);   // (the Low Country: from the pits' east edge on, and from the north)
     const east = gridSurface(nE, nE, (u, v, p) => {
       const i = Math.round(u * nE), j = Math.round(v * nE), px = PX[i], pz = PZ[j];
       // (under the Descent's own ground at the stair's foot it sinks out of the way: descent/level/extent.js; and
       // under Ahn-Meru's, the deeper the further in, so that near the edge of its ground no hollow shows: a far
       // cell here is about `cell` across)
       const cell = Math.max(1984 * 1.7 * Math.pow(Math.max(u, 1e-3), 0.7), 1564 * 1.5 * Math.sqrt(Math.max(v, 1e-3))) / nE;
-      const edge = i >= pi0 && i <= pi1 && j >= pj0 && j <= pj1 ? 0.6 : 0;
+      const edge = (i >= pi0 && i <= pi1 && j >= pj0 && j <= pj1) || (i >= pi1 && i <= ci1 && j <= cj1) ? 0.6 : 0;
       p.set(px, lowY(px, pz) - edge - (underLevel(px, pz) ? 3 : 3 * smoothstep(0.5, cell * 0.45, underMeru(px, pz))), pz);
-    }, { skip: (u, v) => { const i = Math.floor(u * nE), j = Math.floor(v * nE); return i >= pi0 && i < pi1 && j >= pj0 && j < pj1; } });
+    }, { skip: (u, v) => { const i = Math.floor(u * nE), j = Math.floor(v * nE); return (i >= pi0 && i < pi1 && j >= pj0 && j < pj1) || (i >= pi1 && i < ci1 && j < cj1); } });
     stratify(east, strata, { row: ROW.STONE, amp: 0, erosion: 0, coord: (p) => p.y * 0.09 + 6 + (fbm2(p.x * 0.004, p.z * 0.004, 2) - 0.5) * 1.2 });
     { const nr = east.attributes.normal; let s = 0; for (let i = 0; i < nr.count; i++) s += nr.getY(i); if (s < 0) { const a = east.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } east.computeVertexNormals(); } }
     far.push(east);
@@ -66,6 +73,7 @@ export function buildDistance(env) {
   for (let k = 0; k < 15; k++) {
     const a = lerp(-1.35, 1.35, (k + r() * 0.7) / 15), dist = 230 + r() * 1100;
     const x = Math.sin(a) * dist, z = -60 - Math.cos(a) * dist;
+    if (inLow(x, z)) continue;
     if (Math.abs(x - M.x) < 150 && z > M.z - 100) continue;                   // keep the monument's sightline clear
     const R = 45 + r() * 110, H = 50 + r() * 120 + dist * 0.05;
     far.push(butte(strata, {
@@ -80,6 +88,7 @@ export function buildDistance(env) {
   for (let k = 0; k < 7; k++) {
     const a = lerp(-0.95, 1.25, (k + r() * 0.6) / 7), dist = 300 + r() * 900;
     const x = 120 + Math.cos(a) * dist, z = Math.sin(a) * dist;
+    if (inLow(x, z)) continue;                                              // (not in the Low Country)
     if (Math.abs(Math.atan2(z - 4, x - 120) - Math.atan2(A.z - 4, A.x - 120)) < 0.22 && dist < Math.hypot(A.x - 120, A.z) + 260) continue;
     const R = 40 + r() * 90, H = 45 + r() * 110 + dist * 0.05;
     far.push(butte(strata, {
@@ -139,16 +148,7 @@ export function buildDistance(env) {
         bed(ax, az, bx, bz, i, i === 23);
         if (i % 3 === 1) posts.push([mx + (i % 2 ? 3.4 : -3.4) * (bz - az) / L, mz - (i % 2 ? 3.4 : -3.4) * (bx - ax) / L, i]);
       }
-      // and on east past Ahn-Meru and past the Clay Pits (whose own ground carries it round the pit's north side:
-      // pits/level/field.js WAY_ON_PATH), toward the rows still asleep down the valley: the same raised bed, sanded
-      // over in long stretches, its posts leaning or broken off
-      const W0 = PITS_WAY_ON, dx = W0.toward.x - W0.x, dz = W0.toward.z - W0.z, dl = Math.hypot(dx, dz), ux = dx / dl, uz = dz / dl;
-      const s0 = (PITS.x1 - 2 - W0.x) / ux;
-      for (let k = 0; k < 14; k++) {
-        const a = s0 + k * 14, b = a + 14, ax = W0.x + ux * a, az = W0.z + uz * a, bx = W0.x + ux * b, bz = W0.z + uz * b;
-        if (k % 4 !== 2) bed(ax, az, bx, bz, 30 + k, false);
-        if (k % 2 === 1) posts.push([(ax + bx) / 2 + uz * 3.4 * (k % 4 === 1 ? 1 : -1), (az + bz) / 2 - ux * 3.4 * (k % 4 === 1 ? 1 : -1), 40 + k]);
-      }
+      // (on east past Ahn-Meru it is the Clay Pits' and the Low Country's own: pits/level, low/road.js)
       for (const [x, z, i] of posts) if (!ours(x, z)) mon.push(butte(strata, { row: ROW.ARCH, x, z, y0: lowY(x, z) - 1, height: i % 4 === 3 ? 1.6 : 4.2, radius: 0.75, seed: 570 + i,
         rowH: 0.6 / detail, segs: 7, amp: 0.1, erosion: 0.1, fracture: i % 4 === 3 ? 0.4 : 0.05, lobes: 0, profile: [[0, 1.1], [0.9, 1.0], [1, 0.85]], coord: (p) => p.y * 0.1 + i, minBed: 0.03, fullH: true }));
     }
