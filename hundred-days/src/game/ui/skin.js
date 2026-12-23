@@ -40,7 +40,7 @@ const CSS = `
 .p-map .fit { position: absolute; right: 1.4rem; bottom: calc(var(--bar) + 2.4rem + var(--sheet, 7.6rem)); width: 4.4rem; height: 4.4rem; border-radius: 50%; display: grid; place-items: center; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); z-index: 2; } .fit .ic1 { width: 1.8rem; height: 1.8rem; }
 
 /* ------------------------------------------------ wide: the same things beside each other instead of under */
-@media (orientation: portrait) { body:not(.touch) #satchelFoot, #satchelTabs > .gl, #desk .F span { display: none; } }
+body.touch .pill [data-glyph], body.touch .pill > .gl { display: none; } /* a finger needs no button named */ @media (orientation: portrait) { body:not(.touch) #satchelFoot, #satchelTabs > .gl, #desk .F span { display: none; } }
 @media (min-aspect-ratio: 1.2) {
   :root { --px: max(6vw, 4rem, env(safe-area-inset-left)); --pt: 7.4rem; --wide: 1; }
   #satchelBack { left: calc(var(--px) - .7rem); top: max(2rem, env(safe-area-inset-top)); } .p-map h1 { left: calc(var(--px) - .2rem); top: 6.6rem; } .p-map .grey { right: var(--px); top: 2.8rem; max-width: 24rem; }
