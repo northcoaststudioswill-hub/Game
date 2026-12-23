@@ -82,7 +82,7 @@ export const GUTTER = (() => {
   for (let a = a0 + 2; a <= WORKS.a - 3.2; a += 2) { const [x, z] = ring(a); push(x, z); }
   const side = -(CAUSEWAY.hw + 0.32);                             // along the causeway's near side
   for (let r = 46.6; r > WORKS.r + 3.4; r -= 2) { const [x, z] = at(WORKS.a, r, side); push(x, z); }
-  { const [x, z] = at(WORKS.a, WORKS.r + 2.15, side - 0.45); push(x, z); } { const [x, z] = at(WORKS.a, WORKS.r + 1.3, -WORKS.hx - 0.75); push(x, z); }
+  { const [x, z] = at(WORKS.a, WORKS.r + 2.15, side - 0.45); push(x, z); } { const [x, z] = at(WORKS.a, WORKS.r + 1.15, -WORKS.hx - 0.72); push(x, z); }
   return P;
 })();
 export const GUTTER_L = GUTTER[GUTTER.length - 1].s;

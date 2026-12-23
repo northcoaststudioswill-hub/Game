@@ -31,15 +31,20 @@ export function* fabric(env, bins) {
     box({ x: mx, z: mz, hx: L / 2 + 0.2, hz: 0.65, yaw: Math.atan2(nx, nz), y0: bot - 1, y1: top, climbable: top - bot < 2.3 });
     if (i % 3 === 2) yield;
   }
-  // the ends of the terraces, against the bare rock: raw stone heaped where the walls stop
-  for (const [a, sg] of [[A0, -1], [A1, 1]]) for (let k = 0; k < 4; k++) {
-    const r = edgeR(k, a) - 0.4, [x, z] = at(a + sg * 1.2, r + (k ? -2.2 : -3.2), 0, 0), h = EDGE_TOP[k] - EDGE_BOT[k];
-    for (let q = 0; q < 2; q++) {
-      const [x1, z1] = at(a + sg * (1.4 + q * 1.8), r - 0.8 - q * 3.6), R = 1.9 - q * 0.3, g = env.ground(x1, z1);
-      bins.stone.push(butte(strata, { x: x1, z: z1, y0: g - 1.2, height: h * (0.95 - q * 0.25) + 1.2, radius: R, rowH: 0.42, segs: 13, amp: 0.2, erosion: 0.1, seed: 300 + k * 7 + q + (sg > 0 ? 50 : 0), lobes: 0.3, sz: 1.3, yaw: q + k, profile: [[0, 1.2], [0.7, 0.95], [1, 0.6]], capRows: 2 }));
-      col.addCylinder({ x: x1, z: z1, r: R * 0.95, y0: g - 2, y1: g + h * (0.95 - q * 0.25), walkable: false, climbable: false, tag: 'low-town' });
+  // the ends of the terraces: a wall across each, down to the bare rock, and rock heaped at its foot
+  for (const [a, sg] of [[A0 - 0.9, -1], [A1 + 0.9, 1]]) for (let k = 0; k < 4; k++) {
+    const rOut = edgeR(k, a) + (k ? -0.6 : 1.2), rIn = k < 3 ? edgeR(k + 1, a) - 0.75 : COURT_R + 0.4, [ax, az] = at(a, rOut), [bx, bz] = at(a, rIn), L = rOut - rIn, y = yawAt(a) - sg * Math.PI / 2, top = EDGE_BOT[k] + 0.55; let low = 0;
+    for (const t of [0, 0.5, 1]) low = Math.min(low, env.ground(...at(a + sg * 2.2, lerp(rOut, rIn, t))));
+    if (k < 3) {
+      const q = quarter(a), nx = -Math.sin(y), nz = -Math.cos(y);
+      bins.arch[q].push(wallFace(strata, { ax, az, bx, bz, nx, nz, y0: low - 0.6, y1: top, back: 0.62, seed: 70 + k + sg })); bins.arch[q].push(...wallRun(strata, { ax: ax - nx * 0.42, az: az - nz * 0.42, bx: bx - nx * 0.42, bz: bz - nz * 0.42, th: 0.5, y0: EDGE_BOT[k] - 0.3, top: () => top - 0.02, seg: 1.4, rowH: 0.5, seed: 77 + k }));
+      box({ x: (ax + bx) / 2 - nx * 0.3, z: (az + bz) / 2 - nz * 0.3, hx: L / 2, hz: 0.4, yaw: y, y0: low - 1, y1: top, walkable: false });
     }
-    void x; void z;
+    for (let i = 0; i < (k === 3 ? 1 : 2); i++) {
+      const [x1, z1] = at(a + sg * (3.2 + 2.6 * i + k), lerp(rOut, rIn, 0.25 + 0.5 * i)), R = 1.5 + 0.8 * noise2(k * 3.1 + i, sg * 5), g = env.ground(x1, z1), H = 1.0 + 1.5 * noise2(i * 5.3, k + sg * 2);
+      bins.stone.push(butte(strata, { x: x1, z: z1, y0: g - 1.4, height: H + 1.4, radius: R, rowH: 0.3, segs: 15, amp: 0.3, erosion: 0.14, fracture: 0.12, seed: 300 + k * 7 + i + (sg > 0 ? 50 : 0), lobes: 0.55, lobeFreq: 1.9, sz: 1.5, yaw: i * 1.3 + k, profile: [[0, 1.3], [0.55, 1.0], [0.8, 0.82], [1, 0.7]], capRows: 2, capRise: 0.02 }));
+      col.addCylinder({ x: x1, z: z1, r: R * 0.92, y0: g - 2, y1: g + H, walkable: H < 1.4, climbable: H < 2, tag: 'low-town' });
+    }
   }
   yield;
   // the court's wall, all the way round but for the gate's mouth
