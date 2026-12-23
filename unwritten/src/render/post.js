@@ -82,7 +82,7 @@ void main() {
     c = mix(c, hz, f);
 
     // ---- the unwritten lowlands
-    float low = smoothstep(-8.0, -34.0, wp.y) * smoothstep(-62.0, -95.0, wp.z);
+    float low = smoothstep(-8.0, -34.0, wp.y) * smoothstep(-62.0, -95.0, wp.z) * smoothstep(330.0, 240.0, wp.x);     // (north of the valley only: the Clay Pits and the Low Country lie as low, and were written)
     if (low > 0.001) {
       float n = vnoise(wp.xz * 0.012) * 0.6 + vnoise(wp.xz * 0.05 + 7.0) * 0.4;
       float far = smoothstep(40.0, 520.0, dist);
