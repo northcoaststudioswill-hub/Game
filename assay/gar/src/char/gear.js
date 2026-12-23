@@ -542,7 +542,10 @@ export function buildGear(def, J, body, bodyF, { u, mat, q }) {
   if (G.cape) {
     const c = G.cape, y = J.chest[1] + U(0.075), pts = [];
     // march in from behind to the first solid (plate or body)
-    const backAt = (x, yy) => { let z = -U(0.4); for (let it = 0; it < 200; it++) { if (B.d(x, yy, z) < 0 || solid(x, yy, z) < 0) break; z += U(0.003); } return z; };
+    // (a pace at a time, but where the nearest thing is far off, as many paces as are surely clear: the same answer for a tenth of the asking)
+    const pace = U(0.003), backAt = (x, yy) => {
+      let z = -U(0.4); for (let it = 0; it < 200;) { const d = Math.min(B.d(x, yy, z), solid(x, yy, z)); if (d < 0) break; for (let n = Math.max(1, Math.floor(d * 0.5 / pace)); n > 0 && it < 200; n--, it++) z += pace; }
+      return z; };
     const n = 13;   // matches the cloth grid's width
     for (let i = 0; i < n; i++) {
       const x = (i / (n - 1) - 0.5) * U(c.w ?? 0.34), yy = y - Math.abs(x) * 0.3;

@@ -203,6 +203,8 @@ export function buildFord(renderer, scene, q = {}) {
   const cloudGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#dfe6ff', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
   cloudGlow.renderOrder = 4; cloudGlow.visible = false; scene.add(cloudGlow);
   const groundGlow = new THREE.PointLight('#c8d4ff', 0, 40, 1.6); scene.add(groundGlow);
+  // on the island's night, when there is no lightning, the light that is the lightning's glow is one of the pump's two lamps
+  let lentTo = false; const lend = () => { const l = props.island.lent, on = l.intensity > 0; if (on !== lentTo) { lentTo = on; groundGlow.color.set(on ? '#ffd890' : '#c8d4ff'); groundGlow.distance = on ? 15 : 40; groundGlow.decay = on ? 1.55 : 1.6; if (!on) groundGlow.intensity = 0; } if (on) { groundGlow.position.copy(l.position); groundGlow.intensity = l.intensity; } };
   // the channel: a jagged walk down from the cloud, and a few forks that die out on the way
   const strokes = [];   // [[a, b, w]] segments in world space
   function channel(a, b, w, depth, fork) {
@@ -377,7 +379,7 @@ export function buildFord(renderer, scene, q = {}) {
       if (inside) { chamber.update(t, airC, dt, FADE.uCamPos.value); return; }
       if (stormOn || heat || strike) stormTick(dt);
       forest.update(FADE.uCamPos.value);
-      props.update(t);
+      props.update(t); lend();
       light.sky.material.uniforms.uDrift.value = t * 0.004; flock(t);
       fireLight.intensity = (campLit ?? hour.fire ?? 0) * (1 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23) * 0.06);
       // the air: wrapped round whoever the camera is on, so it is there in every part of the valley

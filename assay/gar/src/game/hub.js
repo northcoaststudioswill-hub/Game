@@ -207,6 +207,7 @@ export function buildHub(renderer, opts = {}) {
   lamp.add(cyl(0.05, 0.065, 0.03, brass, 0, 0.015, 0)); lamp.add(cyl(0.035, 0.045, 0.06, brass, 0, 0.06, 0)); lamp.add(cyl(0.012, 0.012, 0.03, brass, 0, 0.1, 0));
   const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.042, 0.17, 16, 1, true), new THREE.MeshStandardMaterial({ color: '#fff3dc', transparent: true, opacity: 0.16, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false })); chimney.position.y = 0.19; lamp.add(chimney);
   const flame = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd9a0', toneMapped: false })); flame.scale.set(1, 1.9, 1); flame.position.y = 0.135; lamp.add(flame);
+  let candle = null;
   const lampLight = new THREE.PointLight('#ffad5c', 2.6, 8, 1.6); lampLight.position.set(0.74, 1.3, 0.62); scene.add(lampLight);
   // a writing table against the back wall: his spare gloves laid out on it, palms up
   const wt = new THREE.Group(); wt.position.set(1.35, 0, -1.95); room.add(wt);
@@ -238,7 +239,7 @@ export function buildHub(renderer, opts = {}) {
     const pg2 = pg.clone(); pg2.position.x = 0.04; ct.add(pg2);
     ct.add(box(0.012, 0.004, 0.3, std('#8e2a1e'), 0.09, 0.813, 0));                                        // one line in red
     ct.add(cyl(0.035, 0.05, 0.05, brass, 0.33, 0.785, -0.12)); const fl2 = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd9a0', toneMapped: false })); fl2.scale.y = 1.8; fl2.position.set(0.33, 0.85, -0.12); ct.add(fl2);
-    const cl = new THREE.PointLight('#ffad5c', 0.9, 2.6, 1.8); cl.position.set(0.33, 1.0, -0.12); ct.add(cl); }
+    const cl = new THREE.PointLight('#ffad5c', 0.9, 2.6, 1.8); cl.position.set(0.33, 1.0, -0.12); ct.add(cl); candle = cl; cl.home = ct; }
 
   // ---------------------------------------------------------------- the fourth ring, outside his door
   // Canon (bible v0.72; the old game's ring): eleven doors on the length he walks, his the last; a teal lamp between
@@ -286,7 +287,7 @@ export function buildHub(renderer, opts = {}) {
   const shadeMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), shade = () => { const g = new THREE.LatheGeometry([[0.03, 0], [0.055, 0.02], [0.074, 0.08], [0.074, 0.13], [0.06, 0.19], [0.045, 0.215]].map(([r, y]) => new THREE.Vector2(r, y)), 14), y = g.attributes.position, C = [], a = new THREE.Color('#2f9f98'), b = new THREE.Color('#d6fff6'), t = new THREE.Color(); for (let i = 0; i < y.count; i++) { const k = Math.exp(-(((y.getY(i) - 0.085) / 0.075) ** 2)); t.copy(a).lerp(b, k); C.push(t.r, t.g, t.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; };
   // gilt doors, a slate by each, a teal lamp between each, tall windows
   const nightMat = nightMaterial(), panes = [], halos = [], shades = [], falls = [], shafts = [];   // one night, seen from every window; and what is joined into one piece once the bays are laid out
-  const tealLights = [], SLATES = { 0: ['ALDANE, M.', 'SECOND CLERK'], 2: ['DRAY, K.', 'ENGINEER · EAST MANIFOLD'] };
+  let atStall = false; const tealLights = [], SLATES = { 0: ['ALDANE, M.', 'SECOND CLERK'], 2: ['DRAY, K.', 'ENGINEER · EAST MANIFOLD'] };
   const BELL_BAY = 3, STALL_BAY = 5, WATCH_BAY = 8, SVC_X = doorX(9) + 2.2;
   const leaves = [];
   for (let i = 0; i < NDOOR; i++) {
@@ -345,7 +346,7 @@ export function buildHub(renderer, opts = {}) {
     const sl = words(['CHARD', 'KALE', 'SORREL'], 0.26, 0.32, { s1: 0.2, s2: 0.2, pad: 0.3 }); sl.position.set(0.62, 1.3, 0.62); sl.rotation.set(-0.25, -0.3, 0); greens.add(sl);
     for (let k = 0; k < 9; k++) shutter.add(box(1.5, 0.15, 0.03, std(k % 2 ? '#8a775a' : '#7d6b50', { roughness: 0.8 }), 0, 0.98 + 0.075 + k * 0.16, 0.19));
     const ch = words(['F3 · 4 · 9'], 0.5, 0.14, { bg: '#665741', fg: '#e8e2d2', s1: 0.5 }); ch.position.set(0.2, 1.7, 0.21); ch.rotation.z = -0.06; shutter.add(ch);
-    const sl2 = new THREE.PointLight('#ffc070', 0, 3.2, 1.6); sl2.position.set(0, 1.9, 0.5); stall.add(sl2); stall.lamp = sl2;
+    stall.lamp = 0;   // how bright; the light itself is the candle from his room (see update)
     greens.visible = false; }
   // an air riser beside the engineer's door, worn bright at the height of a hand (canon, the fourth ring); the
   // memory it opens is the one his hand flat on a pipe always brings back
@@ -774,7 +775,7 @@ export function buildHub(renderer, opts = {}) {
     behind(v) { an.guard = v ? { ...WALK, ...GEST.behind } : WALK; an.force = true; },
     palm(v) { an.guard = v ? { ...WALK, spine: [4, 0, 0], L: h([0.36, -0.12, 0.4], [0.1, 1, 0.12], [0.8, 0.1, 0.5], [0.7, -0.7, -0.1]), gripL: 0.02 } : WALK; an.force = true; },
     bell(k) { bellN = k; bellT = 0.001; },
-    stall(open) { shutter.visible = !open; greens.visible = !!open; stall.lamp.intensity = open ? 5.5 : 0; },
+    stall(open) { shutter.visible = !open; greens.visible = !!open; stall.lamp = open ? 5.5 : 0; },
     wheel(a, needle) { wheels[SEIZED].rotation.z = a; if (needle != null) land.needle.rotation.z = needle; },
     // through the door no clerk uses, and back
     go(where) { if (where === 'land') pos.set(Lx0 + 3.3, 0, -0.9); else pos.set(SVC_X, 0, -1.3); svcOn = where === 'land'; lit(); vel.set(0, 0, 0); facing = where === 'land' ? Math.PI / 2 : 0; c.root.rotation.y = facing; an.replant(); an.force = true; near = null; wantCam(camPos, camAt); camera.position.copy(camPos); camera.lookAt(camAt); },
@@ -817,6 +818,9 @@ export function buildHub(renderer, opts = {}) {
       else if (pos.x < xR && mode === 'walk') { ringFill.position.set(pos.x + 0.7, 1.95, Math.min(2.9, pos.z + 2.0)); ringFill.color.set('#ffc48c'); ringFill.intensity = 2.2; }   // in his room, away from the lamp: enough of its light come round to see his face by
       else { ringFill.position.set(Math.max(x0 + 1.4, Math.min(pos.x + 0.5, pos.x > Lx0 - 2 ? Lx1 : x1 - 1.6)), 2.7, 2.6); ringFill.color.set('#fff0dc'); ringFill.intensity = mode === 'walk' ? 5.0 : 3.4; }
       const f = 1 + Math.sin(t * 11) * 0.05 + Math.sin(t * 27.3) * 0.03 + Math.sin(t * 5.1) * 0.04;
+      // the candle on his side table and the lamp over the stall are one light: from where either can be seen the other cannot, and
+      // a light costs every pixel of the ring whether it is lit or not
+      { const st = camera.position.x > 3.6 && stall.lamp > 0; if (st !== atStall) { atStall = st; (st ? stall : candle.home).add(candle); candle.position.set(...(st ? [0, 1.9, 0.5] : [0.33, 1.0, -0.12])); candle.color.set(st ? '#ffc070' : '#ffad5c'); candle.distance = st ? 3.2 : 2.6; candle.decay = st ? 1.6 : 1.8; } candle.intensity = st ? stall.lamp : 0.9; }
       lampLight.intensity = 2.6 * f; lampHalo.material.opacity = 0.5 * f; key.intensity = 16 * f; flame.scale.y = 1.9 * (0.94 + (f - 1) * 1.5);
       const p = motes.geometry.attributes.position.array;
       for (let i = 0; i < p.length; i += 3) { p[i] += Math.sin(t * 0.4 + i) * dt * 0.01; p[i + 1] += dt * 0.012; if (p[i + 1] > 2.1) p[i + 1] = 0.9; }

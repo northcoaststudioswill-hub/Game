@@ -449,10 +449,13 @@ export function buildProps() {
       if (i % 4 !== 2) for (const k of [0, 1]) { const b = new THREE.Group(); b.position.set(bk(-curl, 0.52) + k * 0.13, 0, 0.62 + k * 0.05); b.rotation.y = 0.3 * curl + k * 0.25; const sf = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.045, 0.26, 9), M.woodDark); sf.position.y = 0.17; b.add(sf); box(b, M.woodDark, 0.09, 0.07, 0.24, 0, 0.035, 0.06); g.add(b); }
       shadow(g); place(g, ix + x, iz + z); g.rotation.y = ry; asleep.add(g); });
     bakeStill(asleep, []); }
-  const P = L.pump, lampL = [[-5.0, 1.0, 20], [4.9, 0.9, 20]].map(([dx, dz, I]) => { const l = new THREE.PointLight('#ffd890', 0, 15, 1.55); l.position.set(ix + dx, height(ix + dx, iz + dz) + 2.5, iz + dz); l.userData.I = I; isle.add(l); return l; });
+  const P = L.pump, lampL = [[-5.0, 1.0, 20], [4.9, 0.9, 20]].map(([dx, dz, I], i) => {
+    const l = i ? new THREE.PointLight('#ffd890', 0, 15, 1.55) : { position: new THREE.Vector3(), userData: {}, intensity: 0 };   // the first is lent by the lightning (ford.js): no storm that night, and an unlit light costs as much as a lit one
+    l.position.set(ix + dx, height(ix + dx, iz + dz) + 2.5, iz + dz); l.userData.I = I; if (i) isle.add(l); return l; });
   const island = {
     at: [ix, iz], lampAt: L.lamps.map(([dx, dz]) => [ix + dx, iz + dz]), stdAt: [ix + L.stand[0], iz + L.stand[1]], pumpAt: [ix + P[0], iz + P[1]],
     // the lamps: lit as they always are, or out for an hour; the light they throw is only paid for on the night he is there
+    lent: lampL[0],
     lamps(lit, night = false) { lampOn.emissiveIntensity = lit ? 2.4 : 0; lampOn.color.set(lit ? '#ffe090' : '#3a3830'); for (const l of lampL) l.intensity = lit && night ? l.userData.I : 0; ipump.userData.needle.rotation.z = lit ? -0.6 : 0.9; },
     standard(v) { istd.visible = v; }, sleepers(v) { asleep.visible = v; }, breathe(k) { asleep.scale.y = 1 + 0.055 * k; asleep.position.y = -height(ix + L.stand[0], iz + L.stand[1]) * 0.055 * k; },
   };

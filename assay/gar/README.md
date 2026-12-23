@@ -76,6 +76,8 @@ node build.mjs --dev    # readable
 - **A new person** goes in the list at `bodies()` in `main.js`, at the quality they are built with.
 - **Publishing:** the changed files in `bodies/` go with the page, before it. They are JSON and not something smaller because the page's host has to be able to read every file it serves.
 - **Shaders are made once.** Two things had them made twice: lamps hidden in a hidden room were switched on while the shaders were warmed (`warmAll` keeps them out now), and the character material wrote its settings onto itself while compiling. If a scene stalls on its first frame, compare `renderer.info.programs` before and after it.
+- **The people's shader** (`render/materials.js`) is the dearest thing on the screen: near the desk it is over half the frame. Mud, soot, scratches, dents, blood and Kael's smudge are each worked out only where there is any; gilt is only looked for where there is trim. Keep to that when adding to it. A new noise lookup costs every pixel of everybody.
+- **A lamp that is out costs as much as one that is lit,** and showing or hiding one has every shader made again. So a lamp for one scene is borrowed from somewhere that cannot be seen from there: the stall's is Sorrel's side-table candle (`hub.js`), and one of the pump's two is the lightning's glow (`ford.js`).
 - **The order:** the desk is built, its shaders are set going, and the valley is built while the machine works through them. Kael and Vant come once the desk is up, then Dorian and the crowd. `?prof=1` logs the time of each stage.
 
 ## Fighting

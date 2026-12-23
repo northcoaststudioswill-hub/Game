@@ -7,9 +7,11 @@ import * as THREE from 'three';
 
 export const NOISE = /* glsl */`
 float gh(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+// the eight corners' numbers are gh() of each, worked out together: what the corners share is summed once (the same noise as asking eight times)
 float gn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
-  return mix(mix(mix(gh(i), gh(i+vec3(1,0,0)), f.x), mix(gh(i+vec3(0,1,0)), gh(i+vec3(1,1,0)), f.x), f.y),
-             mix(mix(gh(i+vec3(0,0,1)), gh(i+vec3(1,0,1)), f.x), mix(gh(i+vec3(0,1,1)), gh(i+vec3(1,1,1)), f.x), f.y), f.z); }
+  vec3 a = fract(i * 0.3183099 + 0.1) * 17.0, b = fract((i + 1.0) * 0.3183099 + 0.1) * 17.0;
+  vec4 u = vec4(a.x, b.x, a.x, b.x), v = vec4(a.y, a.y, b.y, b.y), m = u * v, s = u + v;
+  vec4 h = mix(fract(m * a.z * (s + a.z)), fract(m * b.z * (s + b.z)), f.z); vec2 w = mix(h.xy, h.zw, f.y); return mix(w.x, w.y, f.x); }
 float gf(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++){ s += a * gn(p); p = p * 2.03 + 11.7; a *= 0.5; } return s; }
 // cellular, for gilt leaf and hammered metal
 vec2 gcell(vec3 p){ vec3 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
@@ -290,8 +292,8 @@ export function makeMaterial(kind, opts = {}, wear) {
               }
             #endif
             gGilt = max(max(band, line), emb);
-            vec2 c2 = gcell(rp * 70.0); float leaf = smoothstep(0.0, 0.08, c2.y - c2.x);
-            vec3 gc = uTrimCol * (0.94 + gh(floor(rp * 70.0)) * 0.1); gc = mix(gc * 0.93, gc, leaf);
+            float leaf = 0.0; vec3 gc = uTrimCol;   // the leaf is looked for only where there is some
+            if (gGilt > 0.0) { vec2 c2 = gcell(rp * 70.0); leaf = smoothstep(0.0, 0.08, c2.y - c2.x); gc = uTrimCol * (0.94 + gh(floor(rp * 70.0)) * 0.1); gc = mix(gc * 0.93, gc, leaf); }
             col *= 1.0 - 0.55 * max(seat, max(inc, grv) * 0.85);
             col = mix(col, gc, gGilt);
             roughnessFactor = mix(roughnessFactor, 0.3 + (1.0 - leaf) * 0.08, gGilt); metalnessFactor = mix(metalnessFactor, 1.0, gGilt);
@@ -372,17 +374,20 @@ export function makeMaterial(kind, opts = {}, wear) {
             #endif
           }
           #endif
-          // ---- deterioration
+          // ---- deterioration. Each is worked out only where there is any of it: most of the noise in this shader is here, and on
+          // clean harness it was all being summed, for every pixel of everybody, to be multiplied by nothing
           float h = vRest.y;
           // dirt: settles in recesses and low on the body
           float dirtM = uDirt * smoothstep(0.35, 0.75, n1 + (1.0 - vAO) * 0.6 + (1.0 - smoothstep(0.0, 1.0, h)) * 0.3);
           vec3 dirtC = vec3(0.24, 0.19, 0.14);
           // mud: climbs from the feet, splashed edge
-          gMud = uMud * (1.0 - smoothstep(uMudLine - 0.06, uMudLine + 0.06, h + (n2 - 0.5) * 0.16));
-          gMud = max(gMud, uMud * 0.6 * smoothstep(0.72, 0.9, gf(rp * 22.0 + 3.0)) * (1.0 - smoothstep(0.0, uMudLine + 0.5, h)));
+          if (uMud > 0.0) {
+            gMud = uMud * (1.0 - smoothstep(uMudLine - 0.06, uMudLine + 0.06, h + (n2 - 0.5) * 0.16));
+            if (h < uMudLine + 0.5) gMud = max(gMud, uMud * 0.6 * smoothstep(0.72, 0.9, gf(rp * 22.0 + 3.0)) * (1.0 - smoothstep(0.0, uMudLine + 0.5, h)));
+          }
           vec3 mudC = vec3(0.2, 0.15, 0.1);
           // soot: smears where hands and blades pass
-          float sootM = uSoot * smoothstep(0.6, 0.85, gf(rp * 6.0 + 9.0));
+          float sootM = uSoot > 0.0 ? uSoot * smoothstep(0.6, 0.85, gf(rp * 6.0 + 9.0)) : 0.0;
           #if GK == 9
             dirtM = 0.0; gMud = 0.0; sootM = 0.0;
           #endif
@@ -397,27 +402,28 @@ export function makeMaterial(kind, opts = {}, wear) {
           metalnessFactor *= 1.0 - max(gMud, dirtM * 0.4);
           // scratches on hard surfaces
           #if GK == 1 || GK == 2 || GK == 3 || GK == 4
-            float sc = smoothstep(0.985, 1.0, abs(sin(dot(rp, normalize(vec3(3.0, 1.0, 2.0))) * 240.0 + gn(rp * 30.0) * 8.0)));
-            sc *= step(1.0 - uScratch, gn(rp * 12.0)) * (1.0 - smoothstep(0.002, 0.007, length(fwidth(rp))));   // a scratch finer than a pixel is not a white speck
-            col = mix(col, vec3(0.92, 0.88, 0.8) * (GK == 2 ? 1.2 : 0.7), sc * 0.7 * smoothstep(0.02, 0.2, uScratch));
-            roughnessFactor = mix(roughnessFactor, 0.6, sc);
+            float scf = 1.0 - smoothstep(0.002, 0.007, length(fwidth(rp)));   // a scratch finer than a pixel is not a white speck
+            if (scf > 0.0 && uScratch > 0.0 && gn(rp * 12.0) >= 1.0 - uScratch) {
+              float sc = smoothstep(0.985, 1.0, abs(sin(dot(rp, normalize(vec3(3.0, 1.0, 2.0))) * 240.0 + gn(rp * 30.0) * 8.0))) * scf;
+              col = mix(col, vec3(0.92, 0.88, 0.8) * (GK == 2 ? 1.2 : 0.7), sc * 0.7 * smoothstep(0.02, 0.2, uScratch));
+              roughnessFactor = mix(roughnessFactor, 0.6, sc);
+            }
             // dents
-            float dent = uDamage * smoothstep(0.62, 0.8, gf(rp * 14.0 + 21.0));
-            col *= 1.0 - dent * 0.25;
+            if (uDamage > 0.0) col *= 1.0 - uDamage * smoothstep(0.62, 0.8, gf(rp * 14.0 + 21.0)) * 0.25;
           #endif
           // cloth wear: frayed, faded patches
           #if GK == 6
             col = mix(col, col * vec3(1.15, 1.1, 1.05) + 0.03, uFray * smoothstep(0.55, 0.8, n2));
           #endif
           // blood: splats at recorded hit points
-          float bl = 0.0;
-          for (int i = 0; i < 8; i++) {
-            vec4 b = uBloodPts[i];
-            float d = length(vRest - b.xyz) / max(b.w, 1e-3);
-            bl = max(bl, (1.0 - smoothstep(0.3, 1.0, d + (gn(vRest * 90.0) - 0.5) * 0.7)) * step(0.0001, b.w));
+          if (uBlood > 0.0) {
+            float bd = 9.0; for (int i = 0; i < 8; i++) if (uBloodPts[i].w >= 0.0001) bd = min(bd, length(vRest - uBloodPts[i].xyz) / max(uBloodPts[i].w, 1e-3));
+            if (bd < 1.36) {
+              float bl = 1.0 - smoothstep(0.3, 1.0, bd + (gn(vRest * 90.0) - 0.5) * 0.7);
+              col = mix(col, vec3(0.28, 0.035, 0.03), bl * uBlood * 0.85);
+              roughnessFactor = mix(roughnessFactor, 0.25, bl * uBlood * 0.6);
+            }
           }
-          col = mix(col, vec3(0.28, 0.035, 0.03), bl * uBlood * 0.85);
-          roughnessFactor = mix(roughnessFactor, 0.25, bl * uBlood * 0.6);
           // wet: darker and glossier below the water line, drying from the top
           gWet = uWet * (1.0 - smoothstep(uWetLine - 0.05, uWetLine + 0.05, h + (n1 - 0.5) * 0.1));
           #if GK != 9
@@ -426,6 +432,7 @@ export function makeMaterial(kind, opts = {}, wear) {
           #endif
           // canonical soot smudge (Kael's cheek), independent of procedural dirt
           #if GK == 5
+            if (uSmudge.w > 0.0 && distance(vRest, uSmudge.xyz) < uSmudge.w * 2.6) {
             vec3 sd = (vRest - uSmudge.xyz) / max(uSmudge.w, 1e-4);
             vec2 st = vec2(dot(sd.xy, vec2(0.83, -0.55)), dot(sd.xy, vec2(0.55, 0.83)));   // along and across the stroke
             // a thumb of soot dragged across the cheek: dense where it landed, feathering along the drag
@@ -433,6 +440,7 @@ export function makeMaterial(kind, opts = {}, wear) {
             float streak = 0.62 + 0.38 * gn(vec3(st.y * 7.0, st.x * 0.9, 0.0));
             float smm = (1.0 - smoothstep(0.25, 1.0, sm + (gn(vRest * 110.0) - 0.5) * 0.3)) * streak * step(0.0001, uSmudge.w);
             col = mix(col, vec3(0.07, 0.062, 0.06), clamp(smm, 0.0, 1.0) * 0.8 * (1.0 - gEye));
+            }
           #endif
           diffuseColor.rgb = col;
           roughnessFactor = clamp(roughnessFactor, 0.04, 1.0);

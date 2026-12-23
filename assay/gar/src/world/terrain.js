@@ -7,10 +7,13 @@ import { ISLAND } from './isle.js';
 
 // deterministic value noise on the CPU, matching the shape of the GPU one closely enough
 function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+// the grid's numbers, kept once worked out: the ground, the trees and the grass ask for the same few thousand of them a million times
+const KEPT = new Float64Array(1 << 18).fill(-1);
+const node = (i, j) => { if (i < -256 || i > 255 || j < -256 || j > 255) return hash(i, j); const k = (i + 256) << 9 | (j + 256), v = KEPT[k]; return v >= 0 ? v : (KEPT[k] = hash(i, j)); };
 export function vnoise(x, y) {
   const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
   const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1);
+  const a = node(i, j), b = node(i + 1, j), c = node(i, j + 1), d = node(i + 1, j + 1);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 export function fbm(x, y, o = 4) { let s = 0, a = 0.5; for (let i = 0; i < o; i++) { s += a * vnoise(x, y); x = x * 2.03 + 7.1; y = y * 2.03 + 3.3; a *= 0.5; } return s; }
@@ -44,8 +47,8 @@ export function height(x, z) {
   const d = riverDist(x, z), hw = RIVER.half(x);
   // valley: banks rise away from the water, wooded slopes rise beyond the clearing
   let h = smooth(hw - 0.5, hw + 4, d) * 0.55;
-  h += smooth(14, 40, d) * (3 + fbm(x * 0.03, z * 0.03) * 9);
-  h += (fbm(x * 0.12, z * 0.12) - 0.5) * 0.35 * smooth(hw, hw + 3, d);
+  if (d > 14) h += smooth(14, 40, d) * (3 + fbm(x * 0.03, z * 0.03) * 9);
+  if (d > hw) h += (fbm(x * 0.12, z * 0.12) - 0.5) * 0.35 * smooth(hw, hw + 3, d);
   // riverbed: deep channels; a broad, shallow gravel bar at the ford
   if (d < hw + 0.5) {
     const bed = 1 - smooth(hw - 2.5, hw + 0.5, d);
@@ -57,7 +60,7 @@ export function height(x, z) {
   const cd = Math.hypot(x - 3, z - 9.5);
   if (cd < 6) h = h * smooth(2.5, 6, cd) + 0.42 * (1 - smooth(2.5, 6, cd));
   // Teal's island upstream
-  const id = isleAt(x, z);
+  const id = Math.hypot((x - ISLE.x) * 0.36, (z - ISLE.z) * 0.62) < 6.3 ? isleAt(x, z) : 9;   // (its shore wanders by a quarter: past that it is not asked)
   if (id < 6) h = Math.max(h, 0.45 - smooth(4.1, 6, id) * 1.2 + (fbm(x * 0.5, z * 0.5) - 0.47) * 0.16 * (1 - smooth(4, 5, id)));
   // and the ford to it from the south bank: cold to the knee
   { const [ax, az, bx, bz] = ISLE.ford, dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), fd = Math.hypot(x - ax - dx * t, z - az - dz * t);
