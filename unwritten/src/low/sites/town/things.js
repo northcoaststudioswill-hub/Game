@@ -9,7 +9,7 @@ import { inPlot, quarter } from './build.js';
 import { Blocks } from './mason.js';
 import * as V from './voices.js';
 
-const JAR = (r, h, lid) => [[r * 0.52, 0], [r * 0.86, h * 0.2], [r, h * 0.46], [r * 0.9, h * 0.66], [r * 0.5, h * 0.86], [r * 0.5, h * 0.92], [r * 0.6, h], ...(lid ? [[r * 0.66, h * 1.01], [r * 0.6, h * 1.06], [r * 0.18, h * 1.09], [r * 0.16, h * 1.16], [0, h * 1.17]] : [[r * 0.46, h], [r * 0.4, h * 0.86], [0, h * 0.8]])];
+const JAR = (r, h, lid) => [[r * 0.52, 0], [r * 0.88, h * 0.22], [r, h * 0.46], [r * 0.9, h * 0.66], [r * 0.5, h * 0.88], [r * 0.6, h], ...(lid ? [[r * 0.58, h * 1.05], [r * 0.18, h * 1.08], [r * 0.15, h * 1.17], [0, h * 1.17]] : [[r * 0.42, h * 0.97], [0, h * 0.8]])];
 const BOWL = (r, h) => [[r * 0.4, 0], [r * 0.8, h * 0.45], [r, h], [r * 0.9, h], [r * 0.6, h * 0.45], [0, h * 0.3]];
 const HEAP = (r, h) => [[r * 1.2, 0], [r * 0.95, h * 0.25], [r * 0.8, h * 0.6], [r * 0.45, h * 0.92], [0, h]];
 
@@ -19,7 +19,7 @@ export function* things(env, bins, box) {
   for (const P of PLOTS) {
     const B = bins.small[quarter(P.a)], yaw = yawAt(P.a), y = P.y + 0.045, hw = P.w / 2, L = (lx, lz) => inPlot(P, lx, lz), r = makeRng(40 + P.i * 31);
     const bx = (lx, lz, hx, hz, y0, y1, o = {}) => { const [x, z] = L(lx, lz); B.box(x, z, hx, hz, yaw + (o.turn || 0), y + y0, y + y1, { h: 90 + P.i * 1.37 + y0, ch: 0.025, ...o }); };
-    const tu = (lx, lz, y0, prof, n, o = {}) => { const [x, z] = L(lx, lz); B.turned(x, z, y + y0, prof, n, { h: 1 + r() * 9, hs: 2.2, k: 0.8, yaw: r() * 6, ...o }); };
+    const tu = (lx, lz, y0, prof, n, o = {}) => { const [x, z] = L(lx, lz), big = prof.reduce((m, q) => Math.max(m, q[0]), 0); B.turned(x, z, y + y0, prof, big > 0.3 ? n : big > 0.17 ? Math.min(n, 9) : big > 0.07 ? 7 : 6, { h: 1 + r() * 9, hs: 2.2, k: 0.8, yaw: r() * 6, ...o }); };
     const solid = (lx, lz, hx, hz, h, o) => { const [x, z] = L(lx, lz); box({ x, z, hx, hz, yaw, y0: y - 1, y1: y + h, blocksCamera: false, walkable: h < 0.6, ...o }); };
     const look = (id, lx, lz, up, title, text, R = 1.5) => { const [x, z] = L(lx, lz); looks.push({ id, p: new THREE.Vector3(x, y + up, z), title, text, r: R }); };
     const shelf = (lx, w, h, d = 0.17) => { bx(lx, 0.02 + d, w, d, h, h + 0.07, { bottom: true, m: 0.2 }); for (const s of [-1, 1]) bx(lx + s * w * 0.72, 0.1, 0.05, 0.12, h - 0.2, h, { bottom: true }); };
@@ -118,10 +118,10 @@ export function* things(env, bins, box) {
 function this_water(bins, L, x0, x1, z0, z1, y) { (bins.pools = bins.pools || []).push([L(x0, z0), L(x1, z0), L(x1, z1), L(x0, z1), y]); }
 
 // ------------------------------------------------------------------ jars that came up off their shelves, shut, and float
-const FLOATS = [[-112, 33], [-88, 30.5], [-70, 40.2], [-140, 40], [-30, 33.6], [-52, 24.6], [-150, 23.5], [110, 41], [30, 39], [-10, 25]];
+const FLOATS = [[-112, 33], [-88, 30.5], [-70, 40.2], [-140, 40], [-30, 33.6], [-52, 24.6], [-150, 23.5], [110, 41], [30, 39]];
 export class Floats {
   constructor(site, group, mat, ground) {
-    const B = new Blocks(); B.turned(0, 0, -0.22, JAR(0.2, 0.5, true), 12, { h: 0.6, hs: 3 }); const m = this.mesh = new THREE.InstancedMesh(B.build(), mat, FLOATS.length); m.name = 'low-town-floats'; m.castShadow = true; m.frustumCulled = false; group.add(m);
+    const B = new Blocks(); B.turned(0, 0, -0.22, JAR(0.2, 0.5, true), 9, { h: 0.6, hs: 3 }); const m = this.mesh = new THREE.InstancedMesh(B.build(), mat, FLOATS.length); m.name = 'low-town-floats'; m.castShadow = true; m.frustumCulled = false; group.add(m);
     this.at = FLOATS.map(([a, r], i) => { const [x, z] = at(a, r); return { x, z, g: ground(x, z), a: i * 2.1, s: 0.8 + 0.13 * (i % 4), low: false }; }); this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(); this.still = false; void site;
   }
   update(time, level) {

@@ -42,7 +42,7 @@ export function* fabric(env, bins) {
     }
     for (let i = 0; i < (k === 3 ? 0 : 2); i++) {
       const [x1, z1] = at(a + sg * (3.2 + 2.6 * i + k), lerp(rOut, rIn, 0.25 + 0.5 * i)), R = 1.5 + 0.8 * noise2(k * 3.1 + i, sg * 5), g = env.ground(x1, z1), H = 1.0 + 1.5 * noise2(i * 5.3, k + sg * 2);
-      bins.stone.push(butte(strata, { x: x1, z: z1, y0: g - 1.4, height: H + 1.4, radius: R, rowH: 0.3, segs: 15, amp: 0.3, erosion: 0.14, fracture: 0.12, seed: 300 + k * 7 + i + (sg > 0 ? 50 : 0), lobes: 0.55, lobeFreq: 1.9, sz: 1.5, yaw: i * 1.3 + k, profile: [[0, 1.3], [0.55, 1.0], [0.8, 0.82], [1, 0.7]], capRows: 2, capRise: 0.02 }));
+      bins.stone.push(butte(strata, { x: x1, z: z1, y0: g - 1.4, height: H + 1.4, radius: R, rowH: 0.42, segs: 13, amp: 0.3, erosion: 0.14, fracture: 0.12, seed: 300 + k * 7 + i + (sg > 0 ? 50 : 0), lobes: 0.55, lobeFreq: 1.9, sz: 1.5, yaw: i * 1.3 + k, profile: [[0, 1.3], [0.55, 1.0], [0.8, 0.82], [1, 0.7]], capRows: 2, capRise: 0.02 }));
       col.addCylinder({ x: x1, z: z1, r: R * 0.92, y0: g - 2, y1: g + H, walkable: H < 1.4, climbable: H < 2, tag: 'low-town' });
     }
   }
@@ -69,7 +69,7 @@ export function* fabric(env, bins) {
     for (let i = 0; i < S.n - 1; i++) {
       const y = S.top - rise * (i + 1), [x, z] = at(S.a, S.r, 0, (i + 0.5) * S.run);
       // (each tread worn down a little in the middle: laid as three stones, the middle one lower)
-      for (const [m, w, dy] of [[-1, 0.3, 0], [0, 0.4, -0.035], [1, 0.3, 0]]) { const lx = m * S.w * 0.7, [sx, sz] = at(S.a, S.r, lx, (i + 0.5) * S.run); B.box(sx, sz, S.w * w - 0.01, S.run / 2 + 0.005, yaw, i > 2 ? y - rise * 2.2 : S.bot - 0.2, y + dy, { h: 90 + y, ch: 0.035, k: m ? 0.74 : 0.8, m: m ? 0 : 0.2 }); }
+      for (const [m, w, dy] of [[-1, 0.3, 0], [0, 0.4, -0.035], [1, 0.3, 0]]) { const lx = m * S.w * 0.7, [sx, sz] = at(S.a, S.r, lx, (i + 0.5) * S.run); B.box(sx, sz, S.w * w - 0.01, S.run / 2 + 0.005, yaw, i > 2 ? y - rise * 2.2 : S.bot - 0.2, y + dy, { h: 90 + y, ch: m ? 0 : 0.035, k: m ? 0.74 : 0.8, m: m ? 0 : 0.2 }); }
       void x; void z;
     }
     const [mx, mz] = at(S.a, S.r, 0, S.len / 2); box({ x: mx, z: mz, hx: S.w, hz: S.len / 2, yaw, y0: S.bot - 1, y1: S.top, yEnd: S.bot, steps: S.n });
@@ -88,9 +88,9 @@ export function* fabric(env, bins) {
 
   // ---------------------------------------------------------------- the paving
   const rng = makeRng(6120), F = bins.floor;
-  const lay = (a, r, w, l, y, h) => {
+  const lay = (a, r, w, l, y, h, n) => {
     if (rng() < 0.1) return; const [x, z] = at(a, r), sink = rng() < 0.12 ? rng.range(0.02, 0.05) : 0;
-    F.box(x, z, w / 2 - 0.025, l / 2 - 0.025, yawAt(a) + rng.range(-0.02, 0.02), y - 0.05, y + 0.035 - sink + rng.range(0, 0.012), { h, hs: 2, ch: y > T1 - 0.1 ? 0.022 : 0, k: rng.range(0.66, 0.8), tiltX: rng.range(-0.008, 0.008), tiltZ: rng.range(-0.01, 0.01) });
+    F.box(x, z, w / 2 - 0.025, l / 2 - 0.025, yawAt(a) + rng.range(-0.02, 0.02), y - 0.05, y + 0.035 - sink + rng.range(0, 0.012), { h, hs: 2, ch: y > T1 - 0.1 && n < 3 ? 0.022 : 0, k: rng.range(0.66, 0.8), tiltX: rng.range(-0.008, 0.008), tiltZ: rng.range(-0.01, 0.01) });
   };
   for (let k = 0; k < 4; k++) {
     const y = EDGE_BOT[k], plots = PLOTS.filter((p) => p.k === k), nr = [7, 7, 6, 4][k], W = 1.16;
@@ -102,7 +102,7 @@ export function* fabric(env, bins) {
         if (plots.some((p) => { const s = (am - p.a) * D * rr; return Math.abs(s) < p.w / 2 + l * 0.42 && rr > p.r - p.d - 0.3; })) continue;
         if (Math.hypot(at(am, rr)[0] - TOWER.x, at(am, rr)[1] - TOWER.z) < TOWER.r + 0.5) continue;
         if (k === 0 && noise2(am * 0.13, n * 0.4 + 5) < 0.22) continue;
-        lay(am, rr, l, W, y, am * 0.021 + n * 0.37 + k * 1.3);
+        lay(am, rr, l, W, y, am * 0.021 + n * 0.37 + k * 1.3, n);
       }
       yield;
     }
@@ -125,7 +125,7 @@ function house(env, bins, P, box) {
   P.seed = 900 + P.i * 17;
   if (P.kind === 'house') {
     const H = r.range(2.45, 2.85) - (P.k === 2 ? 0.15 : 0), [x, z] = L(0, P.d / 2 - 0.1), h = 90 + P.i * 1.37;
-    A.push(prism(strata, { row: ROW.ARCH, outline: rect(x, z, hw, P.d / 2 + 0.1, yaw), y0: y - 0.35, y1: y + H, rowH: 0.42, maxSeg: 1.5, chamfer: 0.08, amp: 0.04, erosion: 0.05, seed: P.seed, coord: (p) => p.y + h, cap: false, scale: (v) => 1.02 - 0.05 * v }));
+    A.push(prism(strata, { row: ROW.ARCH, outline: rect(x, z, hw, P.d / 2 + 0.1, yaw), y0: y - 0.35, y1: y + H, rowH: 0.7, maxSeg: 1.8, chamfer: 0.08, amp: 0.04, erosion: 0.05, seed: P.seed, coord: (p) => p.y + h, cap: false, scale: (v) => 1.02 - 0.05 * v }));
     // the roof: laid as they laid land, course on course, each set in from the one under it
     const n = r.int(5, 7), RH = r.range(1.05, 1.5), stepK = (v) => { const u = Math.floor(v * n + 1e-3) / n; return 1.0 - 0.74 * u * u * 0.4 - 0.74 * u * 0.6; };
     A.push(prism(strata, { row: ROW.ARCH, outline: rect(x, z, hw + 0.28, P.d / 2 + 0.36, yaw), y0: y + H - 0.05, y1: y + H + RH, rowH: RH / (n * 2) + 1e-4, maxSeg: 2.2, chamfer: 0.12, amp: 0.012, erosion: 0.05, seed: P.seed + 1, minBed: 0.5, scale: stepK, coord: (p) => (p.y - y - H) * 0.8 + h + r.range(0, 0.0) + 2.2 * (P.i % 3), capRings: 1 }));
@@ -140,7 +140,7 @@ function house(env, bins, P, box) {
   if (P.kind === 'open') {
     // roofless: the side walls run out from the terrace's wall, the front has a doorway and a window, worn down unevenly
     const h = 90 + P.i * 1.37, dl = P.id === 'home' ? -1.1 : (r() < 0.5 ? -1 : 1) * r.range(0.6, 1.0), half = 0.72, s1 = r() * 9, ruin = (v) => y + 1.55 + 0.75 * fbm2(v * 1.7 + s1, P.i * 3.3, 2) + 0.35 * smoothstep(0.75, 1, Math.abs(v));
-    const run = (l0, z0, l1, z1, top, sd) => { const p = L(l0, z0), e = L(l1, z1); A.push(...wallRun(strata, { ax: p[0], az: p[1], bx: e[0], bz: e[1], y0: y - 0.3, top, seg: 0.8, seed: P.seed + sd, h })); };
+    const run = (l0, z0, l1, z1, top, sd) => { const p = L(l0, z0), e = L(l1, z1); A.push(...wallRun(strata, { ax: p[0], az: p[1], bx: e[0], bz: e[1], y0: y - 0.3, top, seg: 1.0, rowH: 0.62, seed: P.seed + sd, h })); };
     const wall = (l0, z0, l1, z1, y1) => { const p = L(l0, z0), e = L(l1, z1), len = Math.hypot(e[0] - p[0], e[1] - p[1]); box({ x: (p[0] + e[0]) / 2, z: (p[1] + e[1]) / 2, hx: 0.21, hz: len / 2 + 0.05, yaw: Math.atan2(e[0] - p[0], e[1] - p[1]), y0: y - 1, y1, walkable: false }); };
     const f = P.d - 0.21, sw = hw - 0.21, back = (t) => y + lerp(2.45, ruin(1) - y, smoothstep(0, 0.5, t)) - 0.25 * fbm2(t * 6, s1, 2);
     for (const sg of [-1, 1]) { run(sg * sw, -0.2, sg * sw, P.d, (t) => back(t), sg + 2); wall(sg * sw, -0.2, sg * sw, P.d, y + 1.9); }

@@ -25,13 +25,22 @@ import { Lake } from './town/lake.js';
 import { Works } from './town/works.js';
 import { Spring } from './town/spring.js';
 import { things, Floats, registerThings } from './town/things.js';
+import { Keeper, courtBlocks } from './town/keeper.js';
+import { KeeperLink } from './town/foe.js';
 import * as V from './town/voices.js';
 
+const SAID = {
+  wake: ['The court', 'A frame of two posts and a beam is standing in the shallow water, with a gate hung in it. It is for lifting sluices. It turns round on one foot.', 6],
+  turned: ['Turned', 'You met the post as it came round, and the whole frame rocked back on its heels.<br><small>Strike the far foot as it swings to you, and it stands open.</small>', 6],
+  jam: ['Wedged', 'The slab has come down on one of the blocks, and stuck.', 4],
+  flood: ['The gate is shut', 'The water has nowhere to go, and the court is filling. A stop beside the mouth of the works holds the gate down.', 7],
+  dragged: ['Let go', 'The gate lifts, and the water goes all at once and takes the frame with it.', 5],
+};
 const BOX = { x0: 691.0, z0: 116.0, x1: 796.6, z1: 218.0 };
 
 export class Town extends Site {
   static patches() { return [{ id: 'town', ...BOX, k: 2, height, mask, skip: own }]; }
-  constructor(low, spec) { super(low, spec); this.uni = UNI(); this.lake = new Lake(this.uni); this.works = new Works(this); this.spring = null; this._snd = 0; this._lap = 2; }
+  constructor(low, spec) { super(low, spec); this.uni = UNI(); this.lake = new Lake(this.uni); this.works = new Works(this); this.spring = null; this.link = new KeeperLink(null); this.keeper = new Keeper(this, this.link); this.link.foe = this.keeper; this._snd = 0; this._lap = 2; }
   buildFar(group) { this.farLake = buildFar(this, group, this.has(FLAGS.sluice) ? LAKE.low : LAKE.full); }
   /** A solid thing of the town's. */
   box(o) { return this.world.collision.addBox({ climbable: false, tag: 'low-town', ...o }); }
@@ -43,6 +52,7 @@ export class Town extends Site {
     const bins = { arch: [[], [], [], []], small: [new Blocks(), new Blocks(), new Blocks(), new Blocks()], floor: new Blocks(), floorBig: [], stone: [], dark: new Blocks() };
     const env = { strata: S, col, ground: (x, z) => this.y(x, z) };
     yield* fabric(env, bins);
+    courtBlocks(bins.small[2], (o) => this.box(o)); this.keeper.build(group, col); yield;
     this._looks = (yield* things(env, bins, (o) => this.box(o))).looks; yield;
     this.spring = new Spring(this); this.spring.build(group, bins.small[1], col); yield;
     this.lake.build(group, env.ground, W.water && W.water.uniforms ? W.water.uniforms.uSunDir.value : null); yield;
@@ -62,21 +72,28 @@ export class Town extends Site {
     this.game = game; const opened = this.has(FLAGS.sluice);
     if (opened) this.lake.open(true);
     this.works.onOpen = () => { this.lake.open(false); this.flag(FLAGS.sluice); if (this.farLake) this.farLake.position.y = LAKE.low; };
-    this.works.register(I, game, opened); this.spring.register(I, game); registerThings(this, I, game, this._looks, () => this.keeper && this.keeper.answer());
+    this.works.register(I, game, opened); this.spring.register(I, game); registerThings(this, I, game, this._looks, () => this.keeper.answer());
+    const K = this.keeper; this.link.attach(game); K.register(I, game); if (this.has(FLAGS.town)) { K.place(); this.lake.ease = 1; }
+    K.onToast = (k) => { const t = SAID[k]; if (t && !(this._said = this._said || {})[k]) { this._said[k] = 1; this.toast(t[0], t[1], t[2] || 6); } };
+    K.onWon = () => { this.lake.ease = Math.max(this.lake.ease, 0.001); this.flag(FLAGS.town); this.toast('The gate', 'It stands in the mouth of the works with its feet in the two holes there, and its own gate drawn up over its head, and pegged. The last of the water runs out past it.', 9); };
+    this.spring.rest.onRest.push(() => K.reset()); this.spring.rest.canRest = () => !K.awake;
     this.lake.onLow = () => { if (Math.hypot(game.controller.pos.x - C.x, game.controller.pos.z - C.z) < 90) this.toast('The town', 'The lake has gone down the hill. Four streets, one under another, and a round court at the bottom with a little water left standing in it.', 9); };
     if (game.contact && game.contact.isWet) { const was = game.contact.isWet; game.contact.isWet = (x, z) => was(x, z) || ((x - C.x) ** 2 + (z - C.z) ** 2 < 2400 && this.lake.wading > 0.02); }
   }
   update(dt, ctx) {
     const p = ctx.pos, S = ctx.sound, L = this.lake, g = this.game, d = Math.hypot(p.x - C.x, p.z - C.z);
-    L.update(dt, ctx, g, null); this.works.update(dt, ctx); this.spring.update(dt, ctx); this.floats.update(ctx.time || 0, L.level);
+    this.link.update(dt, ctx.c); this.keeper.update(dt, ctx); L.update(dt, ctx, g, this.keeper.ripple); this.works.update(dt, ctx); this.spring.update(dt, ctx); this.floats.update(ctx.time || 0, L.level);
     // put into deep water by a jump of place: out to the spring
     if (L.level > LAKE.low + 1 && d < 50 && g && L.drowned(this.world.collision, p)) { const R = RESTS.town; g.teleportTo(R.x, R.z, 0.35); return; }
     if (L.turned === 0) { L.turned = 1; if (!this._deep && L.state === 'full') { this._deep = true; this.toast('The lake', 'It is up to his waist here, and the street goes on down. This is as far as he can wade.', 6); } }
     this._first(d);
+    { const n = Math.hypot(p.x - 724, p.z - 157) < 30; if (this.lake.poolMesh && this.lake.poolMesh.visible !== n) this.lake.poolMesh.visible = n; const w = Math.hypot(p.x - 753, p.z - 188) < 36; if (this.works.pegMesh.visible !== w) this.works.pegMesh.visible = w; }
     // what it sounds like: the shore; the lake going; drips after
     if ((this._lap -= dt) <= 0) { this._lap = 1.6 + Math.random() * 2.4; if (L.state === 'full' && d > 34 && d < 56) V.lap(S, this._by(p, 3), 1 - Math.abs(d - 46) / 14); else if (L.state === 'low' && L.after < 200 && d < 52 && p.y < -75) V.drip(S, this._by(p, 5)); }
     if (L.state === 'falling' && (this._snd -= dt) <= 0) { this._snd = 0.95; const u = L.t / 33; V.rush(S, this._at(C.x + 8, L.level, C.z + 18), Math.min(1, L.t / 3) * (1 - 0.6 * u)); V.pour(S, this._by(p, 12), 0.4 + 0.6 * Math.sin(Math.min(1, u) * Math.PI)); if (g.cam) g.cam.shake = Math.max(g.cam.shake, 0.006); }
   }
+  awake() { return this.keeper.awake; }
+  reset() { this.keeper.reset(); }
   /** The first sight of it. */
   _first(d) {
     if (this._seen || d > 66 || !this.game) return; this._seen = true; let s = false; try { s = localStorage.getItem('unwritten.low.town.seen') === '1'; localStorage.setItem('unwritten.low.town.seen', '1'); } catch (e) { /* storage unavailable */ }

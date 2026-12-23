@@ -15,11 +15,11 @@ export const WADE = 1.02, FALL = 33, FLOOD = 0.62;
 const NEARDRY = -84.3;                                 // below this things stay damp for good
 
 export class Lake {
-  constructor(uni) { this.uni = uni; this.level = LAKE.full; this.damp = LAKE.full; this.dry = 0; this.state = 'full'; this.t = 0; this.flood = 0; this.after = 99; this.onLow = null; this.turned = null; this._good = { x: 0, z: 0, y: 0, ok: false }; this._pos = { x: 0, y: 0, z: 0 }; this._snd = 0; }
+  constructor(uni) { this.uni = uni; this.level = LAKE.full; this.damp = LAKE.full; this.dry = 0; this.state = 'full'; this.t = 0; this.flood = 0; this.ease = 0; this.after = 99; this.onLow = null; this.turned = null; this._good = { x: 0, z: 0, y: 0, ok: false }; this._pos = { x: 0, y: 0, z: 0 }; this._snd = 0; }
 
   // ------------------------------------------------------------------ what is drawn
   build(group, ground, sun) {
-    const rr = [0, 5, 10, 13.5, 14.8, 16, 18.5, 20.3, 21.2, 24, 27.8, 28.7, 32, 36.3, 37.3, 39.5, 41.5, 43, 44.2, 45.4, 46.4, 48.6], na = 84, pos = [C.x, 0, C.z], fl = [COURT], idx = [];
+    const rr = [0, 5, 10, 13.5, 14.8, 16, 18.5, 20.3, 21.2, 24, 27.8, 28.7, 32, 36.3, 37.3, 39.5, 41.5, 43, 44.2, 45.4, 46.4, 48.6], na = 64, pos = [C.x, 0, C.z], fl = [COURT], idx = [];
     for (let j = 1; j < rr.length; j++) for (let i = 0; i < na; i++) { const [x, z] = at(i / na * 360, rr[j]); pos.push(x, 0, z); fl.push(ground(x, z)); }
     for (let i = 0; i < na; i++) idx.push(0, 1 + (i + 1) % na, 1 + i);
     for (let j = 1; j < rr.length - 1; j++) for (let i = 0; i < na; i++) { const a = 1 + (j - 1) * na + i, b = 1 + (j - 1) * na + (i + 1) % na, c = a + na, d = b + na; idx.push(a, b, c, b, d, c); }
@@ -73,7 +73,7 @@ export class Lake {
           vec3 col = mix(body, sky, fres); float edge = 1.0 - smoothstep(0.0, 0.07, depth + (w2 - 0.5) * 0.03);
           float foam = edge * 0.35 + abs(ring) * 0.10 + abs(rf) * 0.12 + sw * smoothstep(0.55, 0.9, w2 * 0.6 + sw * 0.6) * 1.2 + smoothstep(0.35, 1.0, bank + (w2 - 0.5) * 0.5) * 1.1;
           col += uHor * foam * (0.12 + 0.5 * uDay) + uSun * glint * uDay;
-          float alpha = clamp(mix(0.12, 0.62, smoothstep(0.0, 3.2, depth)) + fres * 0.85 + foam * 0.5 + glint, 0.0, 0.97) * smoothstep(0.0, 0.03, depth);
+          float alpha = clamp(mix(0.13, 0.68, smoothstep(0.0, 2.3, depth)) + fres * 0.85 + foam * 0.5 + glint, 0.0, 0.97) * smoothstep(0.0, 0.03, depth);
           gl_FragColor = vec4(col, alpha);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -86,7 +86,7 @@ export class Lake {
   pools(group, list) {
     if (!list.length) return; const pos = [], idx = []; for (const [a, b, c, d, y] of list) { const o = pos.length / 3; for (const p of [a, b, c, d]) pos.push(p[0], y, p[1]); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#4d7f76', roughness: 0.08, metalness: 0.0, transparent: true, opacity: 0.72, side: THREE.DoubleSide })); m.name = 'low-town-pools'; m.renderOrder = 4; group.add(m);
+    const m = this.poolMesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#4d7f76', roughness: 0.08, metalness: 0.0, transparent: true, opacity: 0.72, side: THREE.DoubleSide })); m.name = 'low-town-pools'; m.renderOrder = 4; group.add(m);
   }
   /** Where the water comes off things as it goes down past them: eaves, and the edges of the terraces. */
   _sheets(group, ground) {
@@ -149,7 +149,7 @@ export class Lake {
     if (this.state === 'falling') {
       this.t += dt; const u = clamp01(this.t / FALL), e = 0.45 * u + 0.55 * u * u * (3 - 2 * u); this.level = lerp(LAKE.full, LAKE.low, e);
       if (u >= 1) { this.state = 'low'; this.after = 0.001; if (this.onLow) this.onLow(); }
-    } else if (this.state === 'low') { this.after += dt; this.level = LAKE.low + this.flood * FLOOD; }
+    } else if (this.state === 'low') { this.after += dt; if (this.ease > 0 && this.ease < 1) this.ease = Math.min(1, this.ease + dt / 20); this.level = LAKE.low + this.flood * FLOOD - this.ease * 0.1; }
     // it dries from the top down, slower than the water went
     if (this.state !== 'full') { if (this.damp > NEARDRY) this.damp = Math.max(NEARDRY, this.level, this.damp - dt * (this.t > 3 ? 0.105 : 0)); if (this.dry < 1) this.dry = Math.min(1, this.dry + dt / 130); }
     U.uTime.value = ctx.time || 0; U.uLevel.value = this.level; U.uDay.value = 0.10 + 0.90 * day; this._sphere.center.y = this.level;
