@@ -3,8 +3,8 @@
 function spineTick(dt) {
   const p = player;
   // the ride: gravity bleeds away as the car climbs toward the axis
-  if (XS.ride < XS.rideDur) { XS.ride += dt; const k = XS.ride / XS.rideDur; G.gravity = 8.8 * Math.pow(1 - k, 1.6); XS.shaft.offset.y -= dt * .2 * (k < .8 ? 3 + k * 6 : (1 - k) * 30);
-    if (XS.ride >= XS.rideDur) { G.gravity = 0; G.zeroG = true; XS.carDoor.visible = false; XS.carBlock.on = false; blockers.splice(blockers.indexOf(XS.carBlock), 1); SFX.door && SFX.door();
+  if (XS.ride < XS.rideDur) { XS.ride += dt; if (XS.hold && XS.hold() && XS.ride > XS.rideDur * .8) XS.ride = XS.rideDur * .8; /* the last of the weight goes when the last of them has */ const k = XS.ride / XS.rideDur; G.lite = true; G.gravity = 8.8 * Math.pow(1 - k, 1.6); XS.shaft.offset.y -= dt * .2 * (k < .8 ? 3 + k * 6 : (1 - k) * 30);
+    if (XS.ride >= XS.rideDur) { G.gravity = 0; G.lite = false; G.zeroG = true; XS.carDoor.visible = false; XS.carBlock.on = false; blockers.splice(blockers.indexOf(XS.carBlock), 1); SFX.door && SFX.door();
       say('Zero g. My stomach arrives about a second after the rest of me.', 'Look up to rise, look down to sink. Hold sprint to thrust. Everything you push pushes back.');
       objective('The hub window · the Cordon docks · the foundry'); } }
   // no gravity: she flies, and so does everyone else (engine/37c)

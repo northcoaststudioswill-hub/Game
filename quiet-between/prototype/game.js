@@ -4527,6 +4527,7 @@ function startAction(name, forced) {
   player.state = name; player.st = 0; player.dur = ACTIONS[name] ? ACTIONS[name].dur : .4; player.hitDone = false; player.hold = null; player.landed = false; player.lunge = 0; player.strikeN = (player.strikeN || 0) + 1; SFX.swing();
   let t = forced || strikeTarget(); const P = player;
   if (t) player.yaw = Math.atan2(t.x - player.x, t.z - player.z);
+  if (LITE.k) LITE.leap(t);
   if (forced) { player.vx *= .2; player.vz *= .2; holdStart(player, forced, player.special || name); return; }
   // and she closes the gap: a short lunge that lands her just inside reach as the blow lands (further for a strike thrown from a sprint).
   // It is walked out by distance, not time (see lungeStep), so it neither falls short on a slow frame nor slides past him on a fast one.
@@ -4596,8 +4597,8 @@ function resolveHit(name) {
   for (const e of enemies) {
     if (!e.alive || yGap(e) > 1.7) continue; const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz);
     if (d > A.reach * (e.T.scale || 1) || Math.abs(angDiff(player.yaw, Math.atan2(dx, dz))) > 1.1) continue;
-    const air = G.zeroG ? 2.5 : 1;
-    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1) * (player.hp < 30 && skillHas('nothing') ? 1.25 : 1) * (G.t < (player.openT || 0) ? 1.5 : 1) * (player.runHit ? 1.3 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air, name); any = true; if (A.down) floorHim(e, f, A.push);
+    const air = G.zeroG ? 2.5 : LITE.push();
+    damageEnemy(e, A.dmg * (player.armedT > 0 ? 1.45 : 1) * (player.hp < 30 && skillHas('nothing') ? 1.25 : 1) * (G.t < (player.openT || 0) ? 1.5 : 1) * (player.runHit ? 1.3 : 1), f[0] * A.push * air, f[1] * A.push * air, A.up * air + LITE.lift(), name); any = true; if (A.down) floorHim(e, f, A.push);
   }
   if (name === 'shove') for (const c of crates) {
     const dx = c.x - player.x, dz = c.z - player.z, d = Math.hypot(dx, dz);
@@ -7752,7 +7753,7 @@ function doUse(t) {
 function updatePlayer(dt) {
   if (SIDE.on) { SIDE.player(dt); return; } // sitting down to something (40c)
   if (ZG.on) { ZG.player(dt); return; } // no floor: the Spine (37c)
-  const p = player; p.st += dt; p.inv = Math.max(0, p.inv - dt);
+  const p = player; p.st += dt; p.inv = Math.max(0, p.inv - dt); LITE.tick(dt); const grip = LITE.grip(); // how much of a hold her feet have on the deck (37d)
   if (p.state === 'ragdoll') { // limp until the body settles, then up the way she landed
     const rd = p.h.rd, pel = rd.R.pel.p; p.x = pel.x; p.z = pel.z; pressed.clear();
     if ((rd.still > .5 && rd.t > 1) || rd.t > 4) {
@@ -7797,24 +7798,24 @@ function updatePlayer(dt) {
     const ut = useTarget(); $('bU').classList.toggle('live', !!ut);
     const near = (r, pred) => { let b = null, bd = r; for (const e of enemies) { if (!e.alive || !pred(e)) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; b = e; } } return b; };
     const counterT = pressed.has('dodge') && !busy ? near(2.6 * 1.1, e => e.state === 'windup' && e.st > e.T.windup * .4) : null;
-    const throwT = pressed.has('shove') && !busy ? near(1.7, e => e.y < .3 && ((e.state === 'stagger' && (!e.T.poise || e.hp < e.T.hp * .4)) || (!e.T.poise && e.state !== 'windup'))) : null;
+    const throwT = pressed.has('shove') && !busy ? near(1.7, e => LITE.near(e) && ((e.state === 'stagger' && (!e.T.poise || e.hp < e.T.hp * .4)) || (!e.T.poise && e.state !== 'windup'))) : null;
     const finishT = pressed.has('atk') && !busy ? near(2.4, finishable) : null;
     // three moves that ride on the same buttons, picked by what's in front of her (close, fast, never fair):
     // a charging boss + DODGE = reversal; a shove at someone with a wall behind them = wall slam; a counter on an armed one = disarm
     const revT = pressed.has('dodge') && !busy ? near(REV.reach, chargeAtHer) : null;
-    const wallT = !revT && pressed.has('shove') && !busy ? near(1.9, e => e.y < .3 && (!e.T.poise || e.state === 'stagger') && (e === strikeTarget() || Math.abs(angDiff(aimYaw, Math.atan2(e.x - p.x, e.z - p.z))) < .9) && wallBehind(e)) : null;
+    const wallT = !revT && pressed.has('shove') && !busy ? near(1.9, e => LITE.near(e) && (!e.T.poise || e.state === 'stagger') && (e === strikeTarget() || Math.abs(angDiff(aimYaw, Math.atan2(e.x - p.x, e.z - p.z))) < .9) && wallBehind(e)) : null;
     if (face && !strikeTarget() && (pressed.has('atk') || pressed.has('shove')) && !busy) p.yaw = aimYaw; // nobody in reach: the blow (or the crate she shoves) goes where the stick points, not at the man across the room
     if (revT) { p.target = revT; p.special = 'reversal'; startAction('counter', revT); p.inv = .6; }
     else if (counterT) { p.target = counterT; if (['bar', 'gun'].includes(counterT.T.weapon) && !counterT.disarmed) p.special = 'disarm'; startAction('counter', counterT); p.inv = .45; }
     else if (wallT) { p.target = wallT; p.special = 'wallslam'; startAction('throw', wallT); }
     else if (throwT) { p.target = throwT; startAction('throw', throwT); }
     else if (finishT) finish(p, finishT); /* 16d */
-    else if (pressed.has('shove') && !busy && SAVE.grapple && HB && (() => { const g = near(7.5, e => e.y < .3 && Math.hypot(e.x - p.x, e.z - p.z) > 2.2 && Math.abs(angDiff(aimYaw, Math.atan2(e.x - p.x, e.z - p.z))) < .8 && (!e.T.poise || e.state === 'stagger')); if (g) { p.target = g; startAction('grapple', g); } return !!g; })()) { }
+    else if (pressed.has('shove') && !busy && SAVE.grapple && HB && (() => { const g = near(7.5, e => LITE.near(e) && Math.hypot(e.x - p.x, e.z - p.z) > 2.2 && Math.abs(angDiff(aimYaw, Math.atan2(e.x - p.x, e.z - p.z))) < .8 && (!e.T.poise || e.state === 'stagger')); if (g) { p.target = g; startAction('grapple', g); } return !!g; })()) { }
     else if (pressed.has('dodge') && dodgeNow) {
       p.state = 'dodge'; p.st = 0; p.lunge = 0; p.dur = m > .1 ? .46 : .38; p.rolling = m > .1; p.inv = skillHas('ghost') ? .48 : .34; SFX.swing(); after(() => puff(player.x, .05, player.z, DUST, 2, .6, .7, .4), 220);
       /* away from the one she's facing it's a leap back with her guard up and her eyes on him; any other way she turns into a roll as she dives (the turn is eased below) */
       const dx = m > .1 ? mx : -Math.sin(p.yaw), dz = m > .1 ? mz : -Math.cos(p.yaw), to = Math.atan2(dx, dz); if (p.face && Math.abs(angDiff(p.yaw, to)) > TMOVE.face.hop) p.rolling = false;
-      p.vx = dx * (SAVE.boots && HB ? 15 : 11); p.vz = dz * (SAVE.boots && HB ? 15 : 11); p.rollYaw = to;
+      p.vx = dx * (SAVE.boots && HB ? 15 : 11) * (1 - .45 * LITE.k); p.vz = dz * (SAVE.boots && HB ? 15 : 11) * (1 - .45 * LITE.k); if (LITE.k) LITE.v += LITE.k * LITE.k * .8; p.rollYaw = to;
     } else if (pressed.has('use') && ut && !busy) doUse(ut);
     else if (pressed.has('use') && !ut && !busy && HB && HBS.carried.length) haulDrop();
     else if (pressed.has('shove') && (!busy || (p.st > p.dur * .7 && p.state !== 'dodge'))) startAction('shove');
@@ -7829,7 +7830,7 @@ function updatePlayer(dt) {
   holdStep(p, dt); // the moves on one man: she closes to arm's length and carries him with her (16b)
   if (ACTIONS[p.state]) {
     const A = ACTIONS[p.state]; lungeStep(dt);
-    if (!p.hitDone && p.st >= A.hit) { p.hitDone = true; resolveHit(p.state); }
+    if (!p.hitDone && p.st >= A.hit) { p.hitDone = true; const st = p.state; resolveHit(st); if (LITE.k) LITE.recoil(st, p.landed || !!p.hold || ['counter', 'takedown', 'grapple'].includes(st)); }
     // a jab or cross that landed can be followed as soon as it has struck (about two thirds through); one that missed plays out in full
     if (p.buffer && inString(p) && p.hitDone && p.landed && p.st >= Math.max(A.hit + .09, p.dur * .62)) { p.buffer = false; p.comboT = G.t; if (!stringNext(p) && p.st >= p.dur) p.state = 'idle'; }
     else if (p.st >= p.dur) { const was = inString(p); p.state = 'idle'; p.comboT = G.t; if (p.buffer && was) { p.buffer = false; stringNext(p); } else p.buffer = false; }
@@ -7853,11 +7854,11 @@ function updatePlayer(dt) {
     if (k >= 1) { p.vault = null; p.vaultOff = .2; p.visY = 0; p.state = 'idle'; p.vx = v.dx * v.sp * .9; p.vz = v.dz * v.sp * .9; }
   }
   else if (free && m > .08) {
-    p.vx = damp(p.vx, mx * topSp * m, wantSprint ? 6 : 14, dt); p.vz = damp(p.vz, mz * topSp * m, wantSprint ? 6 : 14, dt);
+    p.vx = damp(p.vx, mx * topSp * m, (wantSprint ? 6 : 14) * grip, dt); p.vz = damp(p.vz, mz * topSp * m, (wantSprint ? 6 : 14) * grip, dt);
     if (!face || wantSprint) { if (G.t < (p.faceOff || 0)) tenderTurn(p, Math.atan2(mx, mz), dt); else p.yaw += angDiff(p.yaw, Math.atan2(mx, mz)) * (1 - Math.exp(-14 * dt)); } // she faces where she goes; in a fight, below a sprint, she faces him (just below)
     if (G.t - lastLook > 1.2 && !inCombat) camYaw += angDiff(camYaw, Math.atan2(-mx, -mz)) * (1 - Math.exp(-.9 * dt)) * clamp(iy, 0, 1);
   } else if (!p.vault && G.t < (p.lungeUntil || 0) && ACTIONS[p.state]) { /* stepping in: the lunge carries until the blow lands */ }
-  else if (!p.vault) { if (p.lungeUntil && G.t >= p.lungeUntil) { p.lungeUntil = 0; p.vx *= .25; p.vz *= .25; } const fr = p.state === 'dodge' ? 4 : p.state === 'skid' ? 7 : 10; p.vx = damp(p.vx, 0, fr, dt); p.vz = damp(p.vz, 0, fr, dt); if (p.state === 'skid') p.yaw = Math.atan2(p.vx, p.vz) || p.yaw; }
+  else if (!p.vault) { if (p.lungeUntil && G.t >= p.lungeUntil) { p.lungeUntil = 0; p.vx *= .25; p.vz *= .25; } const fr = p.state === 'dodge' ? 4 : p.state === 'skid' ? 7 : 10; p.vx = damp(p.vx, 0, fr * grip, dt); p.vz = damp(p.vz, 0, fr * grip, dt); if (p.state === 'skid') p.yaw = Math.atan2(p.vx, p.vz) || p.yaw; }
   if (face && !wantSprint && !p.vault && (free || (p.state === 'dodge' && (!p.rolling || p.st > p.dur * TMOVE.roll.to)))) { tenderTurn(p, Math.atan2(face.x - p.x, face.z - p.z), dt); p.faceOff = G.t + .4; }
   else if (p.state === 'dodge' && p.rolling) p.yaw += angDiff(p.yaw, p.rollYaw) * (1 - Math.exp(-32 * dt)); // into the roll: turned by the time her hands are down
   /* in a fight the camera keeps the one about to hit her in view (winding up close by, or charging), else the nearest: a telegraph off-screen can't be read. A gunner's aim line reaches her wherever he is, so it doesn't swing the camera */
@@ -7889,8 +7890,9 @@ function updatePlayer(dt) {
     if (sp0 > maxSp * 1.42) playerKnockdown(-p.vx * .35, -p.vz * .35);
     else { p.state = 'hit'; p.st = 0; p.dur = .6; p.vx *= -.35; p.vz *= -.35; SFX.clang(); shake(.15); p.sprintT = 0; }
   }
+  LITE.rise(dt, bx, bz); if (LITE.k && !p.vault) p.visY += LITE.y;
   // push out of enemies
-  for (const e of enemies) { if (e.down || e.y > .6 || p.hold && p.hold.t === e) continue; const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), r = .7 * (e.T.scale || 1); if (d < r && d > .001) moveCircle(p, dx / d * (r - d) * .5, dz / d * (r - d) * .5, .38); }
+  for (const e of enemies) { if (e.down || Math.abs(e.y - LITE.y) > .6 && (e.y > .6 || LITE.k) || p.hold && p.hold.t === e) continue; const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), r = .7 * (e.T.scale || 1); if (d < r && d > .001) moveCircle(p, dx / d * (r - d) * .5, dz / d * (r - d) * .5, .38); }
   for (const c of crates) { const dx = p.x - c.x, dz = p.z - c.z, r = c.s / 2 + .38;
     // in a doorway she shoulders a loose crate along instead of being stopped by it (one wedged in a hatch can't seal the way on)
     if (OX && Math.abs(dx) < r && Math.abs(dz) < r && c.y < .5 && Object.values(doors).some(d => Math.abs(c.x) < 1.3 + c.s / 2 && Math.abs(c.z - d.z) < 1.4 + c.s / 2)) { c.vx = -dx * 7; c.vz = -dz * 7; continue; }
@@ -7900,7 +7902,7 @@ function updatePlayer(dt) {
     if (p.leanC && m > .5 && moved < dt * 1.2) { p.leanT = (p.leanT || 0) + dt; if (p.leanT > .5) { const c = p.leanC, dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz) || 1; c.vx = dx / d * 5; c.vz = dz / d * 5; p.leanT = 0; SFX.clang && SFX.clang(); } } else p.leanT = Math.max(0, (p.leanT || 0) - dt * 2);
     p.leanC = null; }
   p.speed = Math.hypot(p.vx, p.vz);
-  p.phase += dt * tenderStepRate(p.speed); // her own stride (08b): the feet stay where she puts them
+  p.phase += dt * tenderStepRate(p.speed) * LITE.stride(); // her own stride (08b): the feet stay where she puts them
   G.inAcid = POOLS.length && inPool(p.x, p.z);
   if (POOLS.length && p.state !== 'dodge' && p.state !== 'down' && inPool(p.x, p.z)) { p.hp -= 9 * dt; player.h.reg.acid = Math.min(.35, (player.h.reg.acid || 0) + dt * .25); p.lastHurt = G.t; if (p.hp <= 0) { p.hp = 0; playerDown(); }
     if (!G.poolHint) { G.poolHint = true; hint('Acid · get out of it · knock them into it instead', 4); } }
@@ -7913,13 +7915,13 @@ function updatePlayer(dt) {
   p.lastYaw = p.yaw;
   const look = p.face || nearestEnemy(9, Math.PI); if (look && free) tgt.head[1] += clamp(angDiff(p.yaw, Math.atan2(look.x - p.x, look.z - p.z)), -1.1, 1.1) * .8;
   tenderManner(tgt, p, dt, { free, inCombat, m }); voiceTick(); if (st === 'getup') getupPose(p, tgt, dt);
-  tenderPlant(p, tgt, dt); // the feet are where she put them (08b)
+  LITE.pose(tgt, dt); if (LITE.a < .05) tenderPlant(p, tgt, dt); LITE.heels(tgt); // the feet are where she put them (08b)
   p.h.pose(tgt, ACTIONS[p.state] && p.st < ACTIONS[p.state].hit + .05 ? 62 : ACTIONS[p.state] || p.state === 'dodge' ? 30 : (free && p.speed > .3) || p.state === 'skid' || p.state === 'vault' ? TMOVE.blend : 12, dt);
   p.root.position.set(p.x, p.visY || 0, p.z); p.root.rotation.y = p.yaw;
   if (p.state === 'down') { p.tilt.rotation.x = damp(p.tilt.rotation.x, -1.45, 6, dt); p.tilt.position.y = damp(p.tilt.position.y, .2, 6, dt); }
   else if (p.state === 'dodge' && p.rolling) tenderRollFloor(p, tmS(TMOVE.roll.from, TMOVE.roll.to, p.st / p.dur) * Math.PI * 2, p.st / p.dur); // over her hips, the deck under her (08b)
   else if (p.state === 'getup') getupFloor(p); // off her back or her face, never through the deck (16b)
-  else { p.tilt.rotation.x = p.tilt.rotation.y = 0; p.tilt.rotation.z = damp(p.tilt.rotation.z, tenderBank(p), 10, dt); p.tilt.position.set(0, 0, 0); if (p.vaultOff > 0 || p.vault && p.vault.s > p.vault.s1) { p.vaultOff -= dt; p.tilt.position.y = tenderLandLift(p) / p.h.scale; } p.soleT = ACTIONS[p.state] ? .35 : (p.soleT || 0) - dt; if (p.soleT > 0 && !(p.mv.feet && p.mv.feet.on)) shoesOnDeck(p); /* 16b: through the move, and while she straightens up after it */ }
+  else { p.tilt.rotation.x = p.tilt.rotation.y = 0; p.tilt.rotation.z = damp(p.tilt.rotation.z, tenderBank(p), 10, dt); p.tilt.position.set(0, 0, 0); if (p.vaultOff > 0 || p.vault && p.vault.s > p.vault.s1) { p.vaultOff -= dt; p.tilt.position.y = tenderLandLift(p) / p.h.scale; } p.soleT = ACTIONS[p.state] ? .35 : (p.soleT || 0) - dt; if (p.soleT > 0 && !(p.mv.feet && p.mv.feet.on) && !(LITE.y > .02)) shoesOnDeck(p); LITE.tip(dt); if (LITE.k || p.h.shadow.position.y !== .015) { p.h.shadow.position.y = .015 - LITE.y; for (const o of p.h.root.children) if (o.isMesh && o.geometry.type === 'RingGeometry') o.position.y = .03 - LITE.y; } /* 16b: through the move, and while she straightens up after it */ }
   playerLight.position.set(p.x - Math.sin(camYaw) * 1.4, 2.6, p.z - Math.cos(camYaw) * 1.4);
   strikeTrail(p); // 15d
   const tg = G.phase === 'play' && !G.cut ? strikeTarget() : null; /* the same choice her next strike makes */
@@ -8516,6 +8518,78 @@ const ZG = { on: false, v: new THREE.Vector3(), q: new THREE.Quaternion(), w: ne
   ZG.tick = dt => { for (const h of riders) { ride(h); if (h.cargo && h.on) nudge(h, dt); } jetTick(dt); };
 }
 setTimeout(() => { Object.assign(window.QB, { ZG, ZGT, XS }); }, 0); // for scripted checks
+// ---------------------------------------------------------------- light gravity: on her feet, with less and less holding them down
+// The ride up Spoke Seven. It starts at the Floor's nine tenths of a g and ends at nothing, and the body has to show it all the way:
+//   standing   her heels come up, then she's on her toes, then every breath lifts her off them
+//   walking    steps turn into bounds; in the air she can't steer, and on the deck there's not much to stop with
+//   striking   whatever goes into him goes into her: she's pushed back off a blow that lands, and carried round by one that doesn't
+//   everybody  the same goes for them. A knock that would have staggered a man sends him up the wall
+// A level turns it on with G.lite = true and moves G.gravity. k is how much of her weight has gone (0 all there, 1 none left).
+const LITE = {
+  k: 0, y: 0, v: 0, a: 0, foot: 0, side: 1, pitch: 0, pv: 0, twist: 0, tv: 0, hurt: false, hinted: false,
+  full: 8.8, head: 1.85, // the Floor's weight; how much room she needs over her feet
+  tick(dt) { const p = player, was = this.k; this.k = G.lite && !ZG.on && !G.zeroG ? clamp(1 - G.gravity / this.full, 0, 1) : 0; if (!this.k) { if (was && !ZG.on) { this.reset(); p.fy = 0; } return; }
+    const down = ['down', 'ragdoll', 'getup'].includes(p.state); if (down) { this.y = this.v = 0; p.fy = 0; }
+    if (p.state === 'hit') { if (!this.hurt) { this.hurt = true; this.v += this.k * 1.1; this.pv -= this.k * 2.4; } } else this.hurt = false; },
+  reset() { this.y = this.v = this.a = this.foot = this.pitch = this.pv = this.twist = this.tv = 0; },
+  // how much of a hold her feet have: all of it at full weight, next to none in the air
+  grip() { return this.k < .04 ? 1 : this.y > .03 ? .05 : lerp(1, .24, Math.pow(this.k, 1.4)); },
+  stride() { return this.y > .05 ? .3 : 1; },
+  // up and down. Called once she's been moved across the floor; (bx, bz) is where she was
+  rise(dt, bx, bz) { const p = player, k = this.k; if (!k) return; const g = G.gravity, up = !['down', 'ragdoll', 'getup', 'vault'].includes(p.state);
+    if (this.y <= 0 && this.v <= 0) { this.y = 0; this.v = 0; this.foot += dt; if (up && k > .12) {
+      if (p.speed > .6 && p.wishM > .3 && this.foot > .07 && (p.state === 'idle' || p.state === 'run')) { this.v = this.hop(.7 + .34 * p.speed); this.side = -this.side; }
+      else if (k > .72 && this.foot > .5) this.v = (k - .6) * .95; } } // a breath's enough
+    if (this.v > 0 || this.y > 0) { this.foot = 0; this.v -= g * dt; this.y += this.v * dt; const top = ceilingAt(p.x, p.z) - this.head; if (this.y > top) { this.y = top; this.v = -Math.abs(this.v) * .3; this.pv += .8; }
+      if (this.y <= 0) { if (this.v < -.9) puff(p.x, .05, p.z, DUST, 2, .5, .7, .3); this.y = 0; this.v = 0; } }
+    // the wall gives back what it's given
+    if (k > .2 && Math.hypot(p.vx, p.vz) > .8) { const ix = p.vx * dt, iz = p.vz * dt; if (Math.abs(ix) > .004 && Math.abs(p.x - bx) < Math.abs(ix) * .3) { p.vx *= -.45 * k; this.pv += .5 * k; } if (Math.abs(iz) > .004 && Math.abs(p.z - bz) < Math.abs(iz) * .3) { p.vz *= -.45 * k; this.pv += .5 * k; } }
+    p.fy = this.y; },
+  // how hard the deck throws somebody up off an ordinary step: never higher than half a metre, but at a tenth of a g that's two seconds in the air
+  hop(v) { return Math.min(Math.pow(this.k, 1.4) * v, Math.sqrt(2 * G.gravity * .5)); },
+  // is he at about her height? On an ordinary floor that only means on it
+  near(e) { return this.k ? Math.abs(e.y - this.y) < .75 : e.y < .3; },
+  // a strike begins: at someone who's further up than she is, she goes up to meet him
+  leap(t) { const k = this.k; if (k < .15) return; const dy = t ? (t.y || 0) - this.y : 0; this.v = Math.max(this.v, dy > .25 ? Math.min(3, dy * 1.9 + .4) * k : this.y > .5 ? this.v : this.hop(1.15)); },
+  // and lands, or doesn't
+  recoil(name, hit) { const k = this.k, room = clamp(1.3 - this.y, 0, 1); /* already up there: it turns her, it doesn't take her any higher */ if (k < .08 || name === 'throw' && !hit) return; const p = player, w = (.45 + (HIT_W[name] || .45)) * Math.pow(k, -.35), // it shows from about half weight
+       f = facingVec(p.yaw), s = ['cross', 'heavy', 'elbow', 'roundhouse', 'lowkick'].includes(name) ? 1 : -1;
+    if (hit) { p.vx = p.vx * (1 - k) - f[0] * w * k * 3.1; p.vz = p.vz * (1 - k) - f[1] * w * k * 3.1; this.v += this.hop(w * 1.1) * room; this.pv -= k * w * 3.6; this.tv += s * k * w * 1.1; }
+    else { p.vx += f[0] * k * 1.1; p.vz += f[1] * k * 1.1; this.v += this.hop(w * .5) * room; this.pv += k * w * 2.4; this.tv += s * k * w * 5; }
+    if (!this.hinted && hit && k > .3) { this.hinted = true; hint('Getting light \u00b7 every blow pushes you back as well', 5); } },
+  // what a blow adds to somebody who hardly weighs anything
+  push() { return 1 + this.k * .55; }, lift() { return this.k * this.k * 1.5; },
+  // the car goes over a joint in the rail, and everything in it that isn't held down goes up
+  jolt(j) { const k = this.k; if (this.y <= 0 && !['down', 'ragdoll'].includes(player.state)) { this.v = Math.max(this.v, j * Math.pow(k, .8)); this.pv += k * .5; } for (const e of enemies) if (e.y <= 0 && e.alive) e.vy = Math.max(e.vy, j * Math.pow(k, .8));
+    if (k > .25) for (const h of ragdolls) if (h.rd && h.rd.on) { h.rd.sleep = false; h.rd.still = 0; for (const q of h.rd.list) q.o.y -= j * .8 / 120; } },
+  // her shape: t is the pose about to be drawn
+  pose(t, dt) { const k = this.k, p = player; if (!k) return; this.a = damp(this.a, tmS(.015, .16, this.y), 12, dt); const a = this.a, st = p.state, act = !!ACTIONS[st], T = G.t, sw = Math.sin(T * 1.15), sv = Math.cos(T * .83);
+    const mix = (key, v, w) => { for (let i = 0; i < 3; i++) t[key][i] = lerp(t[key][i], v[i], w); };
+    if (['dodge', 'vault', 'use', 'down', 'ragdoll', 'getup'].includes(st)) return;
+    // off it: nothing under them, so they trail. One leads when she's bounding; a kick keeps its own leg
+    const go = clamp(p.speed / 4, 0, 1) * (act ? 0 : 1), kick = /kick|teep|knee|house/.test(st), L = this.side > 0;
+    const lead = [-.38 - .5 * go + sw * .06, 0, .07], trail = [.16 + .42 * go + sv * .07, 0, -.07], lk = .72 + .1 * go + sw * .06, tk = .86 + sv * .08;
+    const legs = (s, v, kn, w) => { mix(s + 'Leg', [v[0], v[1], s === 'l' ? Math.abs(v[2]) : -Math.abs(v[2])], w); t[s + 'Knee'][0] = lerp(t[s + 'Knee'][0], kn, w); t[s + 'Ankle'][0] = lerp(t[s + 'Ankle'][0], .55, w); t[s + 'Toe'][0] = lerp(t[s + 'Toe'][0], .15, w); };
+    if (act) { const u = clamp(p.st / (p.dur || .4), 0, 1), e = Math.sin(Math.PI * u); legs('l', [.3 + .25 * e, 0, .09], .7 + .3 * e, a * (kick ? .5 : .85)); if (!kick) legs('r', [.52 + .3 * e, 0, -.1], .85 + .3 * e, a * .85); }
+    else { legs(L ? 'l' : 'r', lead, lk, a); legs(L ? 'r' : 'l', trail, tk, a); }
+    t.crouch = lerp(t.crouch, 0, a);
+    // arms: they come up by themselves, and she uses them to stay level
+    const free = tmS(.2, .85, k) * (act ? 0 : 1) * (p.face ? .28 : 1); mix('lArm', [-.28 + sw * .1, 0, .62 + sv * .08], free); mix('rArm', [-.24 + sv * .1, 0, -.62 - sw * .08], free); mix('lFore', [-.62 + sv * .06, 0, 0], free); mix('rFore', [-.56 + sw * .06, 0, 0], free);
+    t.spine[0] = lerp(t.spine[0], .05, free * .6); },
+  // on the deck: up on the balls of her feet. Comes after the feet are planted (08b), because it's the planted foot that rises
+  heels(t) { const k = this.k; this.toe = 0; if (!k || ['dodge', 'vault', 'down', 'ragdoll', 'getup'].includes(player.state)) return; const u = this.toe = tmS(.15, .7, k) * (1 - this.a) * (1 - .5 * clamp(player.speed / 3, 0, 1)); for (const s of ['l', 'r']) { t[s + 'Ankle'][0] += .62 * u; t[s + 'Toe'][0] -= .58 * u; } },
+  // and how the whole of her is tipped. About her feet while they're down, about her middle once they're not
+  tip(dt) { const k = this.k, p = player; if (!k && !this.a) return; const n = Math.max(1, Math.ceil(dt / .02)), h = dt / n, w = lerp(13, 2.4, k), z = lerp(1, .5, k); for (let i = 0; i < n; i++) { this.pv += (-this.pitch * w * w - 2 * z * w * this.pv) * h; this.pitch += this.pv * h; this.tv += (-this.twist * w * w - 2 * z * w * this.tv) * h; this.twist += this.tv * h; }
+    const a = this.a, m = lerp(.16, .62, a); if (Math.abs(this.pitch) > m) { this.pitch = Math.sign(this.pitch) * m; this.pv *= .5; } this.twist = clamp(this.twist, -1.5, 1.5);
+    if (['down', 'ragdoll', 'getup', 'dodge'].includes(p.state)) return; const c = .95 / (p.h.scale || 1) * a, T = p.h.tilt; T.rotation.x += this.pitch; T.rotation.y += this.twist * lerp(.25, 1, a); T.position.y += c * (1 - Math.cos(this.pitch)) + (this.toe || 0) * .085; T.position.z -= c * Math.sin(this.pitch); },
+  // ---- the other people in the room
+  foe(e, dt) { const k = this.k; if (!k || !e.alive) return; if (e.y <= 0 && e.vy <= 0) { e.ltT = (e.ltT || 0) + dt; if (k > .12 && e.state === 'idle' && !(e.wake > 0)) { if ((e.speed || 0) > .6 && e.ltT > .08) e.vy = this.hop(.6 + .28 * e.speed); else if (k > .72 && e.ltT > .7) e.vy = (k - .6) * .8; } } else e.ltT = 0; if (e.vy > 2.6) e.vy = 2.6; },
+  foeGrip(e) { return this.k ? lerp(9, 1.6, this.k) : 9; },
+  foePose(e, t, dt) { const k = this.k; if (!k) return t; const a = e.lta = damp(e.lta || 0, e.alive ? tmS(.02, .2, e.y) : 0, 10, dt), w = Math.sin(G.t * 1.3 + (e.phase0 || (e.phase0 = Math.random() * 6))); if (a < .02) return t; const hurt = e.state === 'stagger' || e.state === 'float';
+    for (const [s, q, kn] of [['l', -.35 + w * .12, .75], ['r', .3 - w * .1, .95]]) { t[s + 'Leg'][0] = lerp(t[s + 'Leg'][0], hurt ? q - .45 : q, a); t[s + 'Knee'][0] = lerp(t[s + 'Knee'][0], kn, a); t[s + 'Ankle'][0] = lerp(t[s + 'Ankle'][0], .5, a); }
+    if (hurt) for (const [s, z] of [['l', 1], ['r', -1]]) { t[s + 'Arm'][0] = lerp(t[s + 'Arm'][0], -.9 + w * .3, a * .8); t[s + 'Arm'][2] = lerp(t[s + 'Arm'][2], z * .9, a * .8); t[s + 'Fore'][0] = lerp(t[s + 'Fore'][0], -.5, a * .8); } t.crouch = lerp(t.crouch, 0, a); return t; },
+  foeTip(e) { return this.k && e.y > .06 && e.state === 'stagger' ? -clamp(.35 + e.y * .5, 0, 1.15) * this.k : 0; },
+};
 // ---------------------------------------------------------------- update: enemies, allies, crates, bolts
 // how a group shares the floor. space: metres between two people of ordinary size; push, pushMax: how briskly they make room; start, stop: how fast a walk builds and dies (per second)
 const CROWD = { space: .95, push: 7, pushMax: 3.2, start: 14, stop: 20 }; window.CROWD = CROWD;
@@ -8526,7 +8600,7 @@ function updateEnemy(e, dt) {
   const TG_ = e.alive ? enemyTarget(e) : { x: player.x, z: player.z, ally: null }, dx = TG_.x - e.x, dz = TG_.z - e.z, d = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), T = e.T;
   let sp = 0, mvA = toP;
   // physics: knockback arcs, gravity, walls
-  const grounded = e.y <= 0 && e.vy <= 0;
+  LITE.foe(e, dt); const grounded = e.y <= 0 && e.vy <= 0;
   if (SPINC && (!grounded || e.thrown)) { const ax = SPINC * e.vy, ay = -SPINC * e.vx; e.vx += ax * dt; if (!grounded) e.vy += ay * dt; // the spin: see SPINC
     if (e.thrown && !G.spinSaid && Math.abs(e.vx) > 7 && !grounded) { G.spinSaid = true; say(e.vx > 0 ? 'Spinward. The faster he goes that way, the more he weighs. The floor comes up to meet him.' : 'Antispinward, and he floats. Throw against the spin and the drum lets go of you a little.', 'Kids learn it with a ball. I learned it with people.'); } }
   if (!grounded || G.zeroG) { e.vy -= G.gravity * dt; e.y += e.vy * dt; if (G.zeroG) { e.vx *= Math.pow(.6, dt); e.vz *= Math.pow(.6, dt); } }
@@ -8542,7 +8616,7 @@ function updateEnemy(e, dt) {
     const wall = moveCircle(e, e.vx * dt, e.vz * dt, .36 * (T.scale || 1));
     if (wall && spd > 6 && e.charging) { e.chargeWall = true; }
     else if (wall && spd > 6) { damageEnemy(e, Math.round(spd * 2.2), -e.vx * .3, -e.vz * .3, 0, 'wall'); spark(e.x, 1 + e.y, e.z, 0xffffff, 10, 4); shake(.15); debris(e.x, 1 + e.y, e.z, 7); puff(e.x, 1 + e.y, e.z, DUST, 5, .8, 1, .3); smoke(e.x, 1.2, e.z, 2, .4, 1, 3); if (!G.wallQuip) { G.wallQuip = true; say('The wall does most of the work. I just introduce them.'); } e.vx *= -.2; e.vz *= -.2; }
-    const fr = e.y > 0 || G.zeroG ? .5 : 9; e.vx = damp(e.vx, 0, fr, dt); e.vz = damp(e.vz, 0, fr, dt);
+    const fr = e.y > 0 || G.zeroG ? .5 : LITE.foeGrip(e); e.vx = damp(e.vx, 0, fr, dt); e.vz = damp(e.vz, 0, fr, dt);
   }
   // burn while standing: crushed flat
   if (G.burn && e.alive && e.y === 0 && e.state !== 'down' && !e.burned) { e.burned = true; damageEnemy(e, T.poise ? 35 : 30, 0, 0, 0); if (e.alive) { e.state = 'stagger'; e.st = -.8; } }
@@ -8638,13 +8712,13 @@ function updateEnemy(e, dt) {
   e.h.shadow.position.y = .015 - e.y; e.h.shadow.material.opacity = .35 / (1 + e.y);
   if (e.state === 'down') { e.h.tilt.rotation.x = damp(e.h.tilt.rotation.x, -1.5, 8, dt); e.h.tilt.position.y = damp(e.h.tilt.position.y, .2, 8, dt); }
   else if (e.state === 'float') { e.h.tilt.rotation.x += e.spin * dt * .7; }
-  else { e.h.tilt.rotation.x = damp(e.h.tilt.rotation.x, 0, 8, dt); e.h.tilt.position.y = 0; }
+  else { e.h.tilt.rotation.x = damp(e.h.tilt.rotation.x, LITE.foeTip(e), LITE.k ? 4 : 8, dt); e.h.tilt.position.y = 0; }
   if (e.disarmed && e.h.wk) { e.h.wk = null; e.h.cast = { ...castLook(e.h), carry: 'hang', guard: 'gBrawl', atk: 'fist' }; } // his bar's gone: fists
   const chg = e.chg || (typeof HBS !== 'undefined' && HBS.boss === e ? HBS.chg : null); // a boss's charge (22, 34): coiled while the lane burns, then the run
   const ps = e.state === 'stagger' ? 'hit' : e.state === 'idle' && e.charging ? 'rush' : e.state === 'idle' && chg ? 'rushup' : e.state;
   const pk = ps === 'windup' ? e.st / T.windup : ps === 'strike' ? e.st / .35 : ps === 'aim' ? e.st / .8 : ps === 'rushup' ? chg.t / .85 : 0;
   if (ps === 'strike') { e.rec = 0; e.recShot = false; } else if (ps === 'aim') { e.rec = 0; e.recShot = true; } else if (ps === 'idle' || ps === 'rush') e.rec = (e.rec ?? 9) + dt; else e.rec = 9; // since the last swing or shot
-  coverTick(e); e.h.pose(coverPose(e, poseFor({ state: ps, t: G.t, phase: e.phase, speed: e.speed, guard: d < 4, k: pk, since: e.rec, shot: e.recShot, h: e.h })), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt); swingTrail(e);
+  coverTick(e); e.h.pose(LITE.foePose(e, coverPose(e, poseFor({ state: ps, t: G.t, phase: e.phase, speed: e.speed, guard: d < 4, k: pk, since: e.rec, shot: e.recShot, h: e.h })), dt), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt); swingTrail(e);
 }
 function updateAlly(a, dt) {
   if (a.down) { a.h.tilt.rotation.x = damp(a.h.tilt.rotation.x, -1.5, 7, dt); a.h.tilt.position.y = damp(a.h.tilt.position.y, .2, 7, dt); a.h.pose(poseFor({ state: 'down', t: G.t }), 8, dt); a.h.root.position.set(a.x, 0, a.z); return; }
@@ -10317,8 +10391,8 @@ function floatPose(t, ph) { const p = ZERO(), s = Math.sin(t * .7 + ph), c = Mat
 function spineTick(dt) {
   const p = player;
   // the ride: gravity bleeds away as the car climbs toward the axis
-  if (XS.ride < XS.rideDur) { XS.ride += dt; const k = XS.ride / XS.rideDur; G.gravity = 8.8 * Math.pow(1 - k, 1.6); XS.shaft.offset.y -= dt * .2 * (k < .8 ? 3 + k * 6 : (1 - k) * 30);
-    if (XS.ride >= XS.rideDur) { G.gravity = 0; G.zeroG = true; XS.carDoor.visible = false; XS.carBlock.on = false; blockers.splice(blockers.indexOf(XS.carBlock), 1); SFX.door && SFX.door();
+  if (XS.ride < XS.rideDur) { XS.ride += dt; if (XS.hold && XS.hold() && XS.ride > XS.rideDur * .8) XS.ride = XS.rideDur * .8; /* the last of the weight goes when the last of them has */ const k = XS.ride / XS.rideDur; G.lite = true; G.gravity = 8.8 * Math.pow(1 - k, 1.6); XS.shaft.offset.y -= dt * .2 * (k < .8 ? 3 + k * 6 : (1 - k) * 30);
+    if (XS.ride >= XS.rideDur) { G.gravity = 0; G.lite = false; G.zeroG = true; XS.carDoor.visible = false; XS.carBlock.on = false; blockers.splice(blockers.indexOf(XS.carBlock), 1); SFX.door && SFX.door();
       say('Zero g. My stomach arrives about a second after the rest of me.', 'Look up to rise, look down to sink. Hold sprint to thrust. Everything you push pushes back.');
       objective('The hub window · the Cordon docks · the foundry'); } }
   // no gravity: she flies, and so does everyone else (engine/37c)
@@ -12042,7 +12116,7 @@ if (TG) {
 }
 
 // debug hooks for automated playtests
-window.QB = { SOLID, FACES, marker: () => markerTarget(), XS, SIDE, LMS, capSkip: () => { if (capCur) capT = Math.min(capT, .02); return capCur ? [capCur.who, capCur.text] : null; }, scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
+window.QB = { LITE, SOLID, FACES, marker: () => markerTarget(), XS, SIDE, LMS, capSkip: () => { if (capCur) capT = Math.min(capT, .02); return capCur ? [capCur.who, capCur.text] : null; }, scene, MER, MEDS, poseFor, RECORD, recordPanel, TUGX, SCENES, queueLen: () => queue.length, stand, standAdd, DPS, ORB, TRAV, allyHurt, ARCS, CREW, WXF, LOGS, MKT, boardFill, TRAM, FACES, swingArc, hitFlash, humanoid, FFX, renderer, playerDown, endMission, PRINTS, PUFFS, FIX, ATMO, EVS, pickCrew, spawnEnemy, ENEMY_TYPES, RNS, makeContract, POOLS, LDS, BHS, choose, TFS, SAVE, STS, MWS, HBS, USES, AU, AC: () => AC, knockOut, damageEnemy, useTarget, doUse, ENC, G, player, enemies, allies, crates, doors, enc, setDoor, begin, camera, camSet: (y, p) => { camYaw = y; camPitch = p; }, press: a => pressed.add(a), stick };
 Object.assign(window.QB, { specialMove, wallBehind, BHS, AU, choose, hurtPlayer, RNS: typeof RNS !== 'undefined' ? RNS : null, RIVALS }); Object.defineProperty(window.QB, 'camYaw', { get: () => camYaw }); Object.defineProperty(window.QB, 'camPitch', { get: () => camPitch }); Object.assign(window.QB, { MISSION, SET, inWalk, blockers, WALK, POST, RIM, MANNER, say, L, FIDGETS, VOICE, bark, BARKS }); // for scripted checks
 $('snd').addEventListener('click', e => { e.stopPropagation(); audio(); setMuted(!MUTED); });
 setMuted(MUTED);
@@ -12367,6 +12441,7 @@ const QB_CTX = {
   get _v() { return _v; },
   get moveCircle() { return moveCircle; },
   get ZG() { return ZG; },
+  get LITE() { return LITE; },
   get SIDE() { return SIDE; },
   get handTo() { return handTo; },
   get WRNG() { return WRNG; },

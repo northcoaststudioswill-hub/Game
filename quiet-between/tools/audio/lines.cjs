@@ -542,6 +542,8 @@ const M = {
     ['I learned to fly here. I learned to stop here, which is the harder part.', '[dry]'],
     ['The foundry. No floor for the melt to sit on, so they hold it in the air with fields and let it be round.', '[quietly] [awe]'],
     ['Every beam in the drum was a ball of light in here once.', '[quietly] [awe]'],
+    ['Dockhands clip on before the car moves. These two haven\'t.', '[quietly] [wary]'], ['You\'re wearing the same boots.', '[deadpan]'],
+    ['He\'s been waiting for the weight to go. So have I.', '[quietly]'], ['One of them\'s still coming down.', '[breathless] [dry]'],
     ['Outworkers, cutting one of our cutters out of its cradle.', '[tense]'],
     ['Zero g. Everything I hit keeps going. So do I.', '[dry]'],
     ['Floating, they all go the same way. Slowly, and surprised.', '[dry]'],
