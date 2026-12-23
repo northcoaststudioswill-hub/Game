@@ -38,7 +38,7 @@ export class Voices {
     if (!this.n) { if (any < 0.002) return; this._make(); }
     this.idle = any < 0.002 ? this.idle + 0.05 : 0; if (this.idle > 6) { this.stop(); return; }
     const N = this.n, t = S.ctx.currentTime;
-    for (let i = 0; i < NROWS; i++) { const br = 0.78 + 0.22 * Math.sin(this.t * 0.7 - i * 0.62), low = i > 7 ? 1.35 : 1; N.rows[i].g.gain.setTargetAtTime(this.want[i] * br * 0.05 * low, t, this.want[i] < 0.02 ? 0.09 : 0.5); }
+    for (let i = 0; i < NROWS; i++) { const br = 0.78 + 0.22 * Math.sin(this.t * 0.7 - i * 0.62), low = i > 7 ? 1.35 : 1; N.rows[i].g.gain.setTargetAtTime(this.want[i] * br * 0.055 * low, t, this.want[i] < 0.02 ? 0.09 : 0.5); }
     N.tg.gain.setTargetAtTime(this.tw * 0.06, t, 0.12); N.ta.frequency.setTargetAtTime(this.tf, t, 0.03); N.tb.frequency.setTargetAtTime(this.tf + this.tb, t, 0.05); if (N.pan) N.pan.pan.setTargetAtTime(this.tp, t, 0.1);
     N.ng.gain.setTargetAtTime(this.gw * 0.55, t, 0.05); N.nf.frequency.setTargetAtTime(300 + 260 * this.gw, t, 0.08);
   }

@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 import { makeRng, noise2, TAU } from '../../../core/math.js';
 import { ROW, mergeSed } from '../../../world/strata.js';
-import { prism, rect, disc, butte } from '../../../world/sedgen.js';
-import { F, LANE, ROWS, NROWS, PLACES, FAULTS, PLAN, TABLET, BENCHES, STAND, STEP, BASE, dish, polar, jarAt } from './field.js';
+import { prism, rect, disc } from '../../../world/sedgen.js';
+import { F, LANE, ROWS, NROWS, PLACES, FAULTS, PLAN, TABLET, BENCHES, STEP, BASE, polar, jarAt } from './field.js';
 
 /** A dressed block, its top edge worn round; local x across it, z along; its top at y 0. */
 function block(hx, hz, depth, k = 1) {
@@ -110,12 +110,11 @@ export function* buildStone(site) {
   yield;
   // ---- the sand in the jar that is full of it (heaped in its mouth; later, in a heap at its foot)
   {
-    const g = new THREE.ConeGeometry(0.2, 0.075, 14, 3), n = g.attributes.position.count, sd = new Float32Array(n * 3), q = g.attributes.position;
-    for (let i = 0; i < n; i++) { const x = q.getX(i), z = q.getZ(i), rr = Math.hypot(x, z) / 0.2; q.setY(i, 0.075 * Math.exp(-rr * rr * 2.2) - 0.008 + 0.01 * noise2(x * 30, z * 30)); sd[i * 3] = 0.3 + rr * 0.05; sd[i * 3 + 1] = 0.85; sd[i * 3 + 2] = 1; }
-    g.computeVertexNormals(); g.setAttribute('aSed', new THREE.BufferAttribute(sd, 3));
-    out.sand = new THREE.Mesh(g, M.terrain); out.sand.receiveShadow = true; out.sand.name = 'rows-sand'; near.add(out.sand);
+    const g = new THREE.ConeGeometry(0.2, 0.075, 14, 3), n = g.attributes.position.count, q = g.attributes.position;
+    for (let i = 0; i < n; i++) { const x = q.getX(i), z = q.getZ(i), rr = Math.hypot(x, z) / 0.2; q.setY(i, 0.075 * Math.exp(-rr * rr * 2.2) - 0.008 + 0.01 * noise2(x * 30, z * 30)); }
+    g.computeVertexNormals();
+    out.sand = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#cbb083', roughness: 1 })); out.sand.receiveShadow = true; out.sand.name = 'rows-sand'; near.add(out.sand);
   }
-  void butte; void dish; void STAND;
   return out;
 }
 

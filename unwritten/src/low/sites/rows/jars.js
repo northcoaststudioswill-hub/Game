@@ -92,7 +92,7 @@ export function glazeMaterial(shared) {
         float deep = vJ.w * smoothstep(1.0, 0.86, y); col *= 1.0 - 0.8 * deep;
         jarRough = mix(mix(0.92, 0.3 + 0.2 * nf.g, gz), 0.95, max(du, deep));
         float lum = vD.x * mix(2.8, 2.2, uNight), rim = smoothstep(0.945, 0.985, y);
-        jarGlow = mix(uCool, uWarm, vD.z) * lum * (vJ.w * (0.35 + 1.1 * smoothstep(0.72, 0.95, y)) + 0.6 * rim * (1.0 - vJ.w) + 0.42 * max(band, 0.6 * dab) + (0.12 + 0.3 * vD.x) * smoothstep(0.3, 0.9, y));
+        jarGlow = mix(uCool, uWarm, vD.z) * lum * (vJ.w * (0.35 + 1.1 * smoothstep(0.72, 0.95, y)) + 0.6 * rim * (1.0 - vJ.w) + 0.42 * max(band, 0.12 * dab) + (0.1 + 0.2 * vD.x) * (1.0 - 0.8 * dab) * smoothstep(0.3, 0.9, y));
         diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = jarRough;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += jarGlow;');

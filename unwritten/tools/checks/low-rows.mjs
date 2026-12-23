@@ -44,7 +44,7 @@ export default async ({ ev, page, assert }) => {
   // the second: two jars turned on their feet
   const d = await ev(() => {
     const { g, S, sec, use, along, sound, follow, jar, step } = R, o = { f: [] }, s = S(); const p = R.polar(s.rowInfo[2].R - 1.7, 1.12); along(2, 0, 30); void p; o.s = sound(5);
-    for (const [k, id] of [[13, 'turn1'], [28, 'turn2']]) { o.f.push(follow(5)); along(5, k, 12); const j = jar(5, k); o[id + 'u'] = use('rows-' + id, j.x, j.z); sec(0.6); o[id + 's'] = R.c.state; let n = 0; const o0 = s.offs[id]; while (!s.saved[id] && n++ < 30 * 14) step({ moveX: Math.abs(s.offs[id]) > 0.05 ? Math.sign(s.offs[id]) * (Math.abs(s.offs[id]) > 0.4 ? 1 : 0.5) : 0 }); o[id] = [o0, +(n / 30).toFixed(1), s.saved[id] || 0, +s.offs[id].toFixed(3)]; sec(1.2); o[id + 'e'] = R.c.state; }
+    for (const [k, id] of [[13, 'turn1'], [28, 'turn2']]) { o.f.push(follow(5)); along(5, k, 12); const j = jar(5, k); o[id + 'u'] = use('rows-' + id, j.x, j.z); sec(0.6); o[id + 's'] = R.c.state; let n = 0; const o0 = s.offs[id]; while (!s.saved[id] && n++ < 30 * 14) step({ moveX: Math.abs(s.offs[id]) > 0.05 ? -Math.sign(s.offs[id]) * (Math.abs(s.offs[id]) > 0.4 ? 1 : 0.5) : 0 }); o[id] = [o0, +(n / 30).toFixed(1), s.saved[id] || 0, +s.offs[id].toFixed(3)]; sec(1.2); o[id + 'e'] = R.c.state; }
     o.f.push(follow(5)); o.row = s.saved.row5; void g; return o;
   });
   assert(d.turn1[2] && d.turn2[2] && d.turn1s === 'interact' && d.turn1e === 'ground' && d.row, 'the turned jars: ' + JSON.stringify(d));

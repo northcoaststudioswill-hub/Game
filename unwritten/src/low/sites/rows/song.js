@@ -31,7 +31,7 @@ export class Song {
   }
   get S() { return this.site.saved; }
   fixed(f) { return !!this.S[f.id]; }
-  sound(i) { return SILENT.indexOf(i) < 0 || !!this.S['row' + i]; }
+  sound(i) { return this.site.done || SILENT.indexOf(i) < 0 || !!this.S['row' + i]; }
   /** Where a jar's mouth is. */
   mouth(j, out) { const J = this.site.jars; return out.set(J.x[j.id], J.y[j.id] + J.h[j.id], J.z[j.id]); }
 
@@ -99,7 +99,7 @@ export class Song {
     if (leave || T.out > 0.35) { this.site.voices.grind(0); this.turning = null; if (c.state === 'interact') c.stateTime = Math.max(c.stateTime, 1.15); return; }
     c.stateTime = Math.min(c.stateTime, 0.8);                        // hands kept on it
     const slow = 0.35 + 0.65 * smoothstep(0.05, 0.5, Math.abs(O[f.id]));   // heavier to hurry near home
-    T.v += (-x * 0.95 * slow - T.v) * Math.min(1, dt * (x ? 4 : 9)); if (!x && Math.abs(T.v) < 0.02) T.v = 0;
+    T.v += (x * 0.95 * slow - T.v) * Math.min(1, dt * (x ? 4 : 9)); if (!x && Math.abs(T.v) < 0.02) T.v = 0;
     let o = O[f.id] + T.v * dt; if (o > Math.PI) o -= Math.PI * 2; if (o < -Math.PI) o += Math.PI * 2; T.grip += T.v * dt; if (Math.abs(T.grip) > 0.34) T.grip = -T.grip * 0.9;   // hand over hand
     if (Math.abs(o) < 0.11 && Math.abs(T.v) < 0.3) { o *= Math.exp(-dt * 3); T.still += dt; } else T.still = 0;
     O[f.id] = o; const J = this.site.jars; J.yaw[T.j.id] = T.base + o; J.tilt[T.j.id] = 0.018 * Math.sin(this.t * 7) * Math.min(1, Math.abs(T.v) * 2); J.place(T.j.id); this._reach(); c.interactWorld.copy(_w);

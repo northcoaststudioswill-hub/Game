@@ -14,11 +14,10 @@ import { Site } from './site.js';
 import { Rest } from '../rest.js';
 import { FLAGS } from '../plan.js';
 import { clamp01, smoothstep, damp } from '../../core/math.js';
-import { REGION } from '../../character/anatomy.js';
 import { PATCH, ROWS, NROWS, PLACES, SILENT, FAULTS, STAND, PLAN, THUMB, BASE, jarAt, rowDist, toField } from './rows/field.js';
 import { Jars, Halos, farJars, N, NT } from './rows/jars.js';
 import { buildStone, postAt } from './rows/stone.js';
-import { Voices, jarRing, sandOut } from './rows/voices.js';
+import { Voices, jarRing } from './rows/voices.js';
 import { Song } from './rows/song.js';
 import { Keepers } from './rows/keepers.js';
 import { Dust } from './rows/dust.js';
@@ -37,7 +36,7 @@ export class Rows extends Site {
     this.hush = 0; this.quiet = 9; this.heard = 0; this.done = false; this.rowOn = new Float32Array(NROWS); this.rowH = new Float32Array(NROWS); this.rowK = new Float32Array(NROWS); this._fm = 1; this.level = 0; this._night = 0; this._f = { R: 0, a: 0 }; this._p = new THREE.Vector3();
   }
   get S() { return this.game && this.game.sound; }
-  get filled() { return !!this.saved.gap; }
+  get filled() { return this.done || !!this.saved.gap; }
   isGap(row, k) { return row === GAP.row && k === GAP.k; }
   save() { try { localStorage.setItem(STORE, JSON.stringify(this.saved)); } catch (e) { /* storage unavailable */ } }
 
@@ -72,9 +71,9 @@ export class Rows extends Site {
     this.rest.register(I, game);
     const J = this.jars, V = (j, dy = 1) => new THREE.Vector3(j.x, j.y + dy, j.z), use = (o) => I.add(o), hands = (j, y, s, fn) => game.controller.startInteract(V(j, y), s, fn);
     // the first jar of every row
-    this.first = ROWS.map((r) => { const j = jarAt(r.i, 0); return use({ id: 'rows-first-' + r.i, position: V(j), radius: 1.55, prompt: 'Lay a hand on the jar', onInteract: () => hands(j, 1.1, 1.3, () => this.song.start(r.i)) }); });
-    const sj = jarAt(SAND.row, SAND.k); this.sandItem = use({ id: 'rows-sand', position: V(sj), radius: 1.6, prompt: 'Scoop out the sand', enabled: !this.saved.sand, onInteract: () => hands(sj, J.h[sj.id], 1.7, () => { this.song.scoop(SAND); this._sand(); }) });
-    this.turnItems = TURNS.map((f) => { const j = jarAt(f.row, f.k); return use({ id: 'rows-' + f.id, position: V(j), radius: 1.6, prompt: 'Turn the jar', enabled: false, onInteract: () => { this.song.take(f); this._once('turnhow', 'Turned on its foot', '<small>Left and right to turn it. Interact, or step back, to let go.</small>', 7); } }); });
+    this.first = ROWS.map((r) => { const j = jarAt(r.i, 0); return use({ id: 'rows-first-' + r.i, position: V(j), radius: 1.3, prompt: 'Lay a hand on the jar', onInteract: () => hands(j, 1.1, 1.3, () => this.song.start(r.i)) }); });
+    const sj = jarAt(SAND.row, SAND.k); this.sandItem = use({ id: 'rows-sand', position: V(sj), radius: 1.3, prompt: 'Scoop out the sand', enabled: !this.saved.sand, onInteract: () => hands(sj, J.h[sj.id], 1.7, () => { this.song.scoop(SAND); this._sand(); }) });
+    this.turnItems = TURNS.map((f) => { const j = jarAt(f.row, f.k); return use({ id: 'rows-' + f.id, position: V(j), radius: 1.25, prompt: 'Turn the jar', enabled: false, onInteract: () => { this.song.take(f); this._once('turnhow', 'Turned on its foot', '<small>Left and right to turn it. Interact, or step back, to let go.</small>', 7); } }); });
     const tp = THUMB[6]; this.thumbItem = use({ id: 'rows-thumb', position: new THREE.Vector3(tp.x, J.y[N + 6] + 0.8, tp.z), radius: 1.5, prompt: 'Set it on its foot', enabled: !this.saved.thumb, onInteract: () => game.controller.startInteract(new THREE.Vector3(tp.x, J.y[N + 6] + 0.15, tp.z), 1.9, () => { this._flip = 0.001; }) });
     use({ id: 'rows-tablet', position: this.stone.tablet, radius: 1.7, prompt: 'Read the Makers\u2019 writing', onInteract: () => game.controller.startInteract(this.stone.tablet, 1.2, () => this.toast('Cut in the stone', 'Sound the first of a row with your hand, never with a stick. Walk beside the note. It goes no further than it is heard. Where it stops, see why, and put it right.', 11)) });
     // as it was left
@@ -124,7 +123,7 @@ export class Rows extends Site {
       const on = this.quiet > 2.6 + (NROWS - 1 - i) * 0.3; this.rowH[i] = damp(this.rowH[i], on ? 1 : 0, on ? 1.1 : 11, dt);
       const s = song.sound(i) ? 1 : 0; this.rowOn[i] = damp(this.rowOn[i], s, 0.7, dt);
       const k = this.rowK[i] = this.rowOn[i] * this.rowH[i] * this._fm;
-      const d = D[i], a = k * smoothstep(34, 3, d) / (1 + d * d / 60); V.hum(i, a * this.soft * (this.done ? 1.15 : 0.85)); lv += a;
+      const d = D[i], a = k * smoothstep(34, 3, d) / (1 + d * d / 150); V.hum(i, a * this.soft * (this.done ? 1.15 : 0.85)); lv += a;
     }
     this.level = damp(this.level, Math.min(1, lv), 3, dt); if (this.level > 0.35) this.heard += dt;
     V.update(dt, ctx.sound);
@@ -134,7 +133,7 @@ export class Rows extends Site {
     const free = !(fin && !fin.short); for (let i = 0; i < NROWS; i++) this.first[i].enabled = free;
     // ---- light: every jar's, from its row's and its own
     this._light(dt, ctx, t);
-    if (this._flip) { this._flip = Math.min(1, this._flip + dt / 0.75); const e = this._flip * this._flip * (3 - 2 * this._flip); J.turnOver(N + 6, Math.PI * (1 - e)); if (this._flip >= 1) { this._flip = 0; this.saved.thumb = 1; this.save(); this.thumbItem.enabled = false; song.env[N + 6] = 1; for (let k = 0; k < NT; k++) this._ping = 0.001; this.toast('A small row', 'Nine of them, a hand high, pressed out with a thumb and set in the same curve behind the last row. One had been put back upside down.', 9); } }
+    if (this._flip) { this._flip = Math.min(1, this._flip + dt / 0.75); const e = this._flip * this._flip * (3 - 2 * this._flip); J.turnOver(N + 6, Math.PI * (1 - e)); if (this._flip >= 1) { this._flip = 0; this.saved.thumb = 1; this.save(); this.thumbItem.enabled = false; song.env[N + 6] = 1; this._ping = 0.001; this.toast('A small row', 'Nine of them, a hand high, pressed out with a thumb and set in the same curve behind the last row. One had been put back upside down.', 9); } }
     if (this._ping) { const a = Math.floor(this._ping / 0.13), b = Math.floor((this._ping += dt) / 0.13); if (b > a && b <= NT) { const i = N + b - 1; song.env[i] = 1; if (this.S && this.S.ready) { const o = this.S._out(this._p.set(J.x[i], J.y[i], J.z[i]), 0.5); if (o) this.S._tone(o, { freq: 1174.7 * Math.pow(2, [0, 3, 5, 7, 10, 12, 15, 17, 19][b - 1] / 12), dur: 0.7, gain: 0.05, attack: 0.004 }); } } if (b > NT) this._ping = 0; }
     // ---- the rest
     this.keepers.update(dt, ctx, fin && !fin.short ? 1 : this.hush, this.quiet); if (this.pile.s > 0 && Math.abs(this.pile.s - (this._ps || 0)) > 0.02) { this._ps = this.pile.s; this._sand(); }
@@ -164,9 +163,8 @@ export class Rows extends Site {
 
   away() {
     const s = this.song; if (!s) return; this.voices.stop(); s.n = null; s.turning = null; s.thru = 0;
-    if (s.fin && !s.fin.short) for (let i = 0; i < J_COUNT; i++) this.jars.dyn[i * 4 + 1] = this.jars.dust0[i] * 0.14; s.fin = null;
+    if (s.fin && !s.fin.short) for (let i = 0; i < N + NT; i++) this.jars.dyn[i * 4 + 1] = this.jars.dust0[i] * 0.14; s.fin = null;
     for (const f of TURNS) if (!this.saved[f.id]) this.saved['o_' + f.id] = Math.round(this.offs[f.id] * 1000) / 1000; this.save(); this._pn = undefined;
   }
   reset() { if (this.song) { this.song.n = null; this.song.turning = null; this.song.thru = 0; this.voices.grind(0); } }
 }
-const J_COUNT = N + NT; void REGION; void sandOut;

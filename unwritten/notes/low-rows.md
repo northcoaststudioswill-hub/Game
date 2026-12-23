@@ -59,7 +59,7 @@ Both stop in a hush (the whisks fall over) and stand all night. Ten journal note
 ### What it costs
 
 About 96k triangles by the rest, 111k in the thick of it (of them 60k the far jars), 13 draws; 5 of those cast shadows,
-16k to 39k triangles more. The far view: 968 triangles, one draw. `update` 0.04 to 0.08 ms without sound. Built in
-33 pieces, the longest 5 ms (software GL machine). No lights.
+16k to 39k triangles more. The far view: 968 triangles, one draw. `update` 0.04 to 0.08 ms, 0.12 ms with sound running. Built in
+33 pieces, the longest 5 to 7 ms (software GL machine). No lights.
 
 Checked by `tools/checks/low-rows.mjs`.
