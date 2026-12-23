@@ -34,7 +34,7 @@ export class SettingsPage {
     const cur = navigate(secs, I, S); if (cur?.dataset.tab && cur.dataset.tab !== this.at) this.tab(cur.dataset.tab); return true;
   }
   back() { return this.inside ? 'Back to the list' : ''; }
-  foot() { const n = controls(this.sec).length; return this.inside ? [['confirm', 'Change'], ['nav', 'Move, or turn it up and down']] : [...(n ? [['confirm', 'Go in']] : [['scroll', 'Read on']]), ...(this.bag.isOpen ? [['tabL tabR', 'Turn the page']] : [])]; }
+  foot() { const n = controls(this.sec).length; return this.inside ? [['confirm', 'Change'], ['nav', 'Move, or turn it up and down']] : [...(n ? [['confirm', 'Go in']] : [['scroll', 'Read on']])]; }
   /** The written help draws its buttons from the list of what the hands can do, so it is never out of date. */
   help() {
     const I = this.G.input; if (!I || this._rev === I.bindings.rev) return; this._rev = I.bindings.rev; const box = $('#helpKeys'), row = (g, t) => `<dt>${g}</dt><dd>${t}</dd>`;

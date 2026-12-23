@@ -14,7 +14,7 @@ export class Dialogue {
   constructor(game, ui) {
     this.game = game; this.ui = ui; this.el = $('#dialog'); this.text = ''; this.n = 0; this.typing = false; this.shotT = 0;
     this.speech = $('#dlgText'); this.opts = $('#dlgOpts');
-    new ResizeObserver(() => this._measure()).observe(this.el); addEventListener('resize', () => this._measure());
+    new ResizeObserver(() => this._measure()).observe(this.el); addEventListener('resize', () => { this._measure(); if (!this.el.hidden) this._more(); }); this.speech.addEventListener('scroll', () => this._more(), { passive: true });
     this.el.addEventListener('pointerdown', (e) => { if (this.typing && !e.target.closest('button')) this.finish(); });
     this.opts.addEventListener('pointermove', (e) => { const b = e.target.closest('button'); if (b && e.pointerType === 'mouse') this.select([...this.opts.children].indexOf(b), true); });
   }
@@ -38,7 +38,7 @@ export class Dialogue {
     this.opts.innerHTML = '';
     opts.forEach(([label], i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<kbd>${i + 1}</kbd>${this.game.input.glyphs.html('b:0')}<span>${label}</span>`; b.onclick = () => this.pick(i); this.opts.append(b); });
     this.opts.classList.toggle('many', opts.length > 5);
-    d.opts = opts; d.sel = 0; this.mark(); this._measure();
+    d.opts = opts; d.sel = 0; this.mark(); this._measure(); if (html) this._more();
     if (fresh) this.game.sound.ui?.(html ? 'page' : 'open');
   }
 
@@ -54,6 +54,8 @@ export class Dialogue {
     if (cam.on && this.d?.c) cam.cut(asked ? 'answer' : 'single');
     if (prefs.speech === 'instant') { this.finish(); const c = this.d?.speaker || this.d?.c; if (c) this.game.sound.voice(c.dna.seed, 3 + text.length / 25, 0.055, { force: true }); }
   }
+  /** Is there more of the page than can be seen? */
+  _more() { const s = this.speech; this.el.classList.toggle('more', this.el.classList.contains('reading') && s.scrollTop + s.clientHeight < s.scrollHeight - 12); }
   finish() {
     if (!this.typing) return;
     if (this.n < this.line.length) this.game.sound.hush();

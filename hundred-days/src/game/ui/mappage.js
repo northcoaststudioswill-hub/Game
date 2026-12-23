@@ -65,7 +65,7 @@ export class MapPage {
 
   fit() {
     const b = this.cv.parentElement, d = (this.dpr = Math.min(2.5, devicePixelRatio || 1)), w = Math.round(b.clientWidth * d), h = Math.round(b.clientHeight * d); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; }
-    this.u = parseFloat(getComputedStyle(document.documentElement).fontSize) / 20 * d; const all = Math.min(w / (X1 - X0), h / (Z1 - Z0)) * 0.985; this.K = [Math.max(all * 1.25, h / 72), all]; // pixels to the metre: the quarter she is in, and everything
+    this.u = parseFloat(getComputedStyle(document.documentElement).fontSize) / 20 * d; const all = Math.min(w / (X1 - X0), h / (Z1 - Z0)) * 0.985; this.K = [Math.max(all * 1.25, (h / 72) * Math.max(1, Math.min(1.6, (this.u * 24 / h) / 0.0277))), all]; // pixels to the metre: the quarter she is in, and everything
   }
   hold() { const w = this.cv.width / this.k / 2, h = this.cv.height / this.k / 2, q = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v))); this.c.x = q(this.c.x, X0 + w, X1 - w); this.c.z = q(this.c.z, Z0 + h, Z1 - h); }
   centre(now) {
@@ -85,7 +85,7 @@ export class MapPage {
   marked(o) { const M = this.bag.ui.marker, A = M.at; if (!A) return false; if (o?.who) return A.who === o.who; const p = M.where; return Math.hypot(p.x - (o ? o.x : this.at.x), p.z - (o ? o.z : this.at.z)) < (o ? 0.5 : 2.5); }
 
   input(I, dt = 1 / 60) {
-    const p = I.pressed, d = I.state?.down, padCross = d && (d[12] || d[13] || d[14] || d[15]); let mx = 0, mz = 0; if (!padCross) { mx = I.move.x; mz = -I.move.y; }
+    const M = $('#mapDay', this.root); if (I.scroll) M.scrollTop += I.scroll; const p = I.pressed, d = I.state?.down, padCross = d && (d[12] || d[13] || d[14] || d[15]); let mx = 0, mz = 0; if (!padCross) { mx = I.move.x; mz = -I.move.y; }
     if (Math.hypot(mx, mz) > 0.12) { const v = Math.hypot(mx, mz), s = (this.zoom ? 62 : 24) * Math.min(0.05, dt); this.at = { x: Math.max(X0 + 2, Math.min(X1 - 2, this.at.x + mx * v * s)), z: Math.max(Z0 + 2, Math.min(Z1 - 2, this.at.z + mz * v * s)) }; const was = this.on; this.on = this.near(this.at, 30 * this.u / this.k); if (this.on !== was) { if (this.on) this.G.sound.ui?.('move'); this.say(); } this.moving = 0; this.dirty = true; }
     else { if ((this.moving = (this.moving || 0) + dt) < 0.4 && this.on) { this.at.x += (this.on.px - this.at.x) * 0.3; this.at.z += (this.on.pz - this.at.z) * 0.3; this.dirty = true; } if (padCross) for (const [k, x, z] of [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]]) if (p.has(k)) this.jump(x, z); }
     for (const k of ['left', 'right', 'up', 'down']) p.delete(k);
@@ -93,7 +93,7 @@ export class MapPage {
     if (p.has('alt1') && this.goals.length) { this.today = (this.today + 1) % this.goals.length; const o = this.goals[this.today]; this.on = o; this.at = { x: o.px, z: o.pz }; this.G.sound.ui?.('move'); this.say(); this.dirty = true; }
     return true;
   }
-  foot() { const t = this.marked(this.on); return [['confirm', t ? 'Take the thread off' : 'Tie a thread here'], ...(this.goals?.length ? [['alt1', 'Today’s places']] : []), ['alt2', this.zoom ? 'Closer' : 'The whole city'], ['tabL tabR', 'Turn the page']]; }
+  foot() { const t = this.marked(this.on); return [['confirm', t ? 'Take the thread off' : 'Tie a thread here'], ...(this.goals?.length ? [['alt1', 'Today’s places']] : []), ['alt2', this.zoom ? 'Closer' : 'The whole city'], ...(this.more ? [['scroll', 'Read on']] : [])]; }
 
   /* ------------------------------------------------------------ the margin */
 
@@ -115,7 +115,7 @@ export class MapPage {
     const next = G.day >= 90 ? null : Math.ceil((G.day + (G.day % 10 === 0 && G.hour >= 12.5 ? 1 : 0)) / 10) * 10, gone = [...S.took].map((id) => S.by[id]?.name).filter(Boolean), row = (ic, t) => `<li><i class="ic" style="background-image:url(${iconURL(ic)})"></i><span>${t}</span></li>`;
     const danger = this.list.filter((o) => o.danger || o.caught);
     el.innerHTML = `<h4>Today</h4><ul>${goal ? row('goal', goal) : row('goal', 'The day is yours.')}${bag.length ? row('deliver', `${plural(bag.length, 'thing')} in the bag`) : ''}${danger.slice(0, 2).map((o) => row(o.caught ? 'still' : 'key', `${o.name}, ${o.caught ? 'in the grey' : 'in danger'}`)).join('')}${M ? row('mark', M.label === 'Your mark' ? 'Your thread is tied' : `Your thread: ${M.label}`) : ''}</ul>
-<h4 class="cold">The Stillness</h4><ul>${n ? row('still', `Wants <b>${n.name}</b>, ${n.days <= 1 ? 'by tomorrow' : `in ${n.days} days`}`) : row('still', 'It has everything but this.')}</ul><p class="small">${gone.length ? `It has ${plural(gone.length, 'place')}. Last, ${gone[gone.length - 1]}. ` : 'It hasn’t come in yet. '}The broken line is ten days from now, if nobody winds.${next ? ` ${next === G.day ? 'The winding is today, at noon.' : `The next winding is on day ${next}, at noon.`}` : ''}${W.lampsOut ? ` ${W.lampsOut} of ${W.lamps.length} lamps are out.` : ''} Your spring winds to ${Math.round(G.player.cap(R) * 100)}% now.</p>`;
+<h4 class="cold">The Stillness</h4><ul>${n ? row('still', `Wants <b>${n.name}</b>, ${n.days <= 1 ? 'by tomorrow' : `in ${n.days} days`}`) : row('still', 'It has everything but this.')}</ul><p class="small">${gone.length ? `It has ${plural(gone.length, 'place')}. Last, ${gone[gone.length - 1]}. ` : 'It hasn’t come in yet. '}The broken line is ten days from now, if nobody winds.${next ? ` ${next === G.day ? 'The winding is today, at noon.' : `The next winding is on day ${next}, at noon.`}` : ''}${W.lampsOut ? ` ${W.lampsOut} of ${W.lamps.length} lamps are out.` : ''} Your spring winds to ${Math.round(G.player.cap(R) * 100)}% now.</p>`; this.more = el.scrollHeight > el.clientHeight + 8;
   }
 
   /* ------------------------------------------------------------ drawing */

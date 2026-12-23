@@ -49,7 +49,7 @@ class ListPage {
     const i = this.rows.findIndex((r) => r.id === this.sel); for (const [k, d] of [['up', -1], ['down', 1]]) if (p.has(k) && this.rows.length) { this.pick(this.rows[(i + d + this.rows.length) % this.rows.length].id); return true; }
     if (p.has('left') || p.has('right')) this.box.scrollBy({ top: (p.has('right') ? 1 : -1) * this.box.clientHeight * 0.4, behavior: 'smooth' }); return true;
   }
-  foot() { const r = this.row, l = r ? this.doing(r).map(([, g, t]) => [g, t]) : []; if (this.box && this.box.scrollHeight > this.box.clientHeight + 8) l.push(['scroll', 'Read on']); l.push(['tabL tabR', 'Turn the page']); return l; }
+  foot() { const r = this.row, l = r ? this.doing(r).map(([, g, t]) => [g, t]) : []; if (this.box && this.box.scrollHeight > this.box.clientHeight + 8) l.push(['scroll', 'Read on']); return l; }
   at(p) { const q = this.bag.pages.map.door(p); return { x: q.x, z: q.z }; }
 }
 
@@ -150,5 +150,5 @@ export class LivesView {
   unmount() { this.root.onclick = null; }
   redraw() { this.root.firstElementChild.innerHTML = this.P.html(); this.G.sound.ui?.('move'); }
   input(I) { const p = I.pressed, d = p.has('down') ? 1 : p.has('up') ? -1 : 0, b = this.root.firstElementChild; if (I.scroll) b.scrollTop += I.scroll; if (d) { if (this.P.step(d)) this.redraw(); else b.scrollBy({ top: d * b.clientHeight * 0.4, behavior: 'smooth' }); } return true; }
-  foot() { return [...(this.P.list.length > 1 ? [['nav', 'Another life']] : []), ['scroll', 'Read on'], ['tabL tabR', 'Turn the page']]; }
+  foot() { return [...(this.P.list.length > 1 ? [['nav', 'Another life']] : []), ['scroll', 'Read on']]; }
 }
