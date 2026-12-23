@@ -1,0 +1,45 @@
+// The bowl's ground as the town draws it: the land patch's own heights (shape.js height, low/land.js), so what he
+// sees is what he stands on, but the level streets in large quads instead of a cell at a time (the patch is drawn
+// at a quarter of the triangles).
+
+import * as THREE from 'three';
+import { clamp, clamp01 } from '../../../core/math.js';
+import { mask, own } from './shape.js';
+
+/** A generator (a few ms between yields); returns the geometry. P: the land patch. */
+export function* groundGeometry(strata, P) {
+  const G = P.G, H = G.h, nx = G.nx, nz = G.nz, cx = nx - 1, cz = nz - 1, st = G.st, y = (i, j) => H[clamp(j, 0, nz - 1) * nx + clamp(i, 0, nx - 1)];
+  const pos = [], nor = [], sed = [], idx = [], shared = new Map();
+  const vert = (i, j, flat) => {
+    const key = (j * nx + i) * 2 + (flat ? 1 : 0); let v = shared.get(key); if (v !== undefined) return v;
+    const X = G.x0 + i * st, Z = G.z0 + j * st, Y = y(i, j); let rise = 0;
+    for (const [a, b] of [[8, 0], [-8, 0], [0, 8], [0, -8], [3, 3], [-3, 3], [3, -3], [-3, -3]]) rise += clamp(y(i + a, j + b) - Y, -4, 4);
+    pos.push(X, Y, Z); sed.push(Y + strata.warp(X, Y, Z), clamp01(0.8 - rise / 8 * 0.16), mask(X, Z));
+    if (flat) nor.push(0, 1, 0); else { const sx = (y(i + 1, j) - y(i - 1, j)) / (2 * st), sz = (y(i, j + 1) - y(i, j - 1)) / (2 * st), l = 1 / Math.hypot(sx, 1, sz); nor.push(-sx * l, l, -sz * l); }
+    v = pos.length / 3 - 1; shared.set(key, v); return v;
+  };
+  const done = new Uint8Array(cx * cz), mine = new Uint8Array(cx * cz);
+  for (let j = 0; j < cz; j++) for (let i = 0; i < cx; i++) mine[j * cx + i] = own(G.x0 + (i + 0.5) * st, G.z0 + (j + 0.5) * st) ? 1 : 0;
+  const flatAt = (i, j, h) => i < cx && j < cz && mine[j * cx + i] && !done[j * cx + i] && Math.abs(y(i, j) - h) < 0.003 && Math.abs(y(i + 1, j) - h) < 0.003 && Math.abs(y(i, j + 1) - h) < 0.003 && Math.abs(y(i + 1, j + 1) - h) < 0.003;
+  const MAX = 5;
+  for (let j = 0; j < cz; j++) {
+    for (let i = 0; i < cx; i++) {
+      if (!mine[j * cx + i] || done[j * cx + i]) continue;
+      const h = y(i, j);
+      if (flatAt(i, j, h)) {
+        let w = 1, d = 1; while (w < MAX && flatAt(i + w, j, h)) w++;
+        grow: while (d < MAX) { for (let k = 0; k < w; k++) if (!flatAt(i + k, j + d, h)) break grow; d++; }
+        for (let b = 0; b < d; b++) for (let a = 0; a < w; a++) done[(j + b) * cx + i + a] = 1;
+        const a = vert(i, j, true), b = vert(i + w, j, true), c = vert(i, j + d, true), e = vert(i + w, j + d, true); idx.push(a, c, e, a, e, b);
+      } else {
+        const a = vert(i, j, false), b = vert(i + 1, j, false), c = vert(i, j + 1, false), e = vert(i + 1, j + 1, false);
+        if ((i + j) & 1) idx.push(a, c, b, b, c, e); else idx.push(a, c, e, a, e, b);
+      }
+    }
+    if (j % 12 === 11) yield;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aSed', new THREE.Float32BufferAttribute(sed, 3));
+  g.setIndex(new THREE.BufferAttribute(pos.length / 3 > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1)); g.computeBoundingSphere(); g.computeBoundingBox();
+  return g;
+}
