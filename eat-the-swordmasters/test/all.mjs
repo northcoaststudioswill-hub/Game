@@ -42,7 +42,7 @@ const T = [
   ['bots', ['test/bot.mjs', '8', '--check'], 8],
   ['replay', ['test/replay.mjs', '500'], 14],
   ['trials', ['test/trials.mjs', '160'], 16],
-  ['table', ['test/table.mjs', '30'], 7],
+  ['table', ['test/table.mjs', '90'], 30],
   ['pair', ['test/pair.mjs'], 7],
   ['ring', ['test/ring.mjs'], { first: 5, 'buttons,two': 14, trials: 10, same: 26, 'book,pictures,again': 13, phone: 10 }],
   ['road', ['test/road.mjs', '6'], 10],
