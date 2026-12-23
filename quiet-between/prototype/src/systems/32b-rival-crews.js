@@ -20,13 +20,26 @@ const RIVALS = {
     truce: ['Commander, a pleasure. Shall we not do this today?', 'The bunker\'s yours. We\'ll pick the edges. Wardens are inbound later, by the way. Kindly.'],
     half: 'Regards! All hands, please!', news: 'The Kind Regards is selling a dead satellite to the depot, polite as anything. Tolliver sends his regards. To you. By name.' },
 };
+// more of the same people, for a coast she's worked a while: other ways each of them says it, taken in turn after the first ones
+const RIVALS_MORE = {
+  gannet: { grudge: [['My lot drew you on the galley wall. They throw forks at it.', 'They\'re getting good.'], ['You owe me a skiff door, Commander.', 'I\'ve brought the whole crew, to help you remember it.']],
+    truce: [['I told them you let me walk. They asked if you were ill.', 'Take your half. I\'m not saying thank you in front of them.']], half: ['Tea down! All of you, out here!'],
+    news: ['Somebody\'s painted MIND THE COMMANDER on the side of the Gannet\'s skiff. Fletcher wants a name.', 'The Gannet\'s asking round for a welder and an apology. In that order.'] },
+  fair: { grudge: [['I\'ve got you in the accounts, Commander. Under losses.', 'Today I\'d like to move you.'], ['Do you know what you cost me a minute? I do. I worked it out.', 'Let\'s see if we can bring it down.']],
+    truce: [['You let me walk off a site on my own feet. There\'s no column for that.', 'So I\'ve left it blank. Have the bunker.']], half: ['Everybody up! This is overtime!'],
+    news: ['Wainwright of the Fair Weather has put her accounts on the open band, to embarrass Lindqvist. She\'s on page nine. She\'s still going.'] },
+  kind: { grudge: [['We wrote you a letter, Commander. It\'s very rude.', 'We thought we\'d deliver it by hand.'], ['I do hate to keep bringing this up.', 'Would you all hit her, please?']],
+    truce: [['We kept you some tea. It\'s gone cold. It\'s the thought, and so on.', 'After you, Commander. Do take the bunker.']], half: ['Everyone! If you\'d be so good!'],
+    news: ['Tolliver of the Kind Regards has apologised to a wreck for boarding it. He says you never know.'] } };
+// the originals first; then round all of them in turn
+const rivalSay = (k, what, n) => { const all = [RIVALS[k][what], ...((RIVALS_MORE[k] || {})[what] || [])]; return all[Math.max(0, n) % all.length]; };
 function rivalMem(k) { SAVE.rivals = SAVE.rivals || {}; return SAVE.rivals[k] = SAVE.rivals[k] || { met: 0, beat: 0, spared: 0, robbed: 0, grudge: 0 }; }
 // called when a contract's opposition is a rival crew: which tug, what they remember, and what that changes
 function rivalSetup(C) {
   const keys = Object.keys(RIVALS), k = keys[(C.n || 0) % keys.length], R = RIVALS[k], m = rivalMem(k);
   C.rival = k; C.truce = m.grudge <= -1; C.rivalExtra = m.grudge >= 3 ? 2 : m.grudge >= 1 ? 1 : 0;
-  const plan = m.met === 0 ? R.first : C.truce ? R.truce : m.grudge > 0 ? R.grudge : R.first;
-  BOSSES.rival = { name: R.cap, who: R.cap + '!', title: R.title, plan, half: R.half };
+  const plan = m.met === 0 ? R.first : C.truce ? rivalSay(k, 'truce', m.met - 1) : m.grudge > 0 ? rivalSay(k, 'grudge', m.met - 1) : R.first;
+  BOSSES.rival = { name: R.cap, who: R.cap + '!', title: R.title, plan, half: rivalSay(k, 'half', m.met) };
   m.met++; SAVE.lastRival = k; saveGame();
   // their banked salvage, sitting by where their skiff came down: take it and they'll know who did
   RNS.rivalCache = item('rv-cache', `The ${R.ship}'s banked salvage`, 90 + C.tier * 20, 13, -37, 'cable');
@@ -47,4 +60,4 @@ function rivalTick(dt) {
 }
 // between drops: news of them on the band
 if (TG && SAVE.lastRival && SAVE.rivalNews !== (SAVE.lastDrop && SAVE.lastDrop.id)) { SAVE.rivalNews = SAVE.lastDrop && SAVE.lastDrop.id; saveGame();
-  after(() => say(L('TUG BAND~', RIVALS[SAVE.lastRival].news)), 16000); }
+  after(() => say(L('TUG BAND~', rivalSay(SAVE.lastRival, 'news', rivalMem(SAVE.lastRival).met - 1))), 16000); }
