@@ -137,6 +137,8 @@ export class Targeting {
     if (this._nearT <= 0) {
       this._nearT = 0.25; this.foeNear = false;
       if (a.drafts) for (const t of a.drafts.targets) if (t.alive && Math.hypot(t.x - c.pos.x, t.z - c.pos.z) < 14) { this.foeNear = true; break; }
+      // ...and is anything awake after him? (then he keeps his guard up: animator.js)
+      c.threat = (this.foeNear && a.drafts.alarm > 0.25) || (a.cairns || []).some((t) => t.alive === true && Math.hypot(t.x - c.pos.x, t.z - c.pos.z) < 13);
     }
     c.lockTarget = this.lock;
     cam.lockOn = this.lock;

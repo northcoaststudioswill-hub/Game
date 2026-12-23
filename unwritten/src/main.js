@@ -983,7 +983,8 @@ class Game {
     const root = this._root || (this._root = new THREE.Vector3());
     root.set(c.pos.x, c.pos.y + 1.32, c.pos.z);
     const live = attacking && c.stateT > def.hit[0] - 0.1 && c.stateT < def.hit[1] + 0.04;
-    this.trail.update(dt, hand, root, live, c.attackPower);
+    this.trail.mat.uniforms.uHeat.value = def.arm === 1 && this.keeps && this.keeps.has('breath') ? 0.55 : 0;
+    this.trail.update(dt, hand, root, live, c.attackPower * c.strikeMul);
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     const power = c.attackPower * c.strikeMul;
     // the heavy and the plunge also break the ground around them

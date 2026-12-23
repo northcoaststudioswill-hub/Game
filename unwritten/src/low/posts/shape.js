@@ -16,14 +16,15 @@ export function postGeometry(strata) {
   out.push(prism(strata, { row: ROW.ARCH, outline: rect(0, 0, 0.92, 0.8, 0), y0: -1.1, y1: 0.2, rowH: 0.12, maxSeg: 0.3, amp: 0.02, erosion: 0.03, fracture: 0.04, seed: 9101, coord: (p) => p.y * 0.9 + 4.2 }));
   out.push(prism(strata, { row: ROW.ARCH, outline: rect(0, 0, 0.62, 0.55, 0), y0: 0.1, y1: FOOT, rowH: 0.1, maxSeg: 0.25, amp: 0.016, erosion: 0.024, seed: 9102, coord: (p) => p.y * 0.9 + 2.4 }));
   const coord = (p) => (p.y > 1.86 && p.y < 2.02 ? teal : p.y * 0.52 + 1.1);
+  // (u runs clockwise from above, so that the faces look outward)
   // the stem, worn hollow at the hand's height on the road's side (+z)
-  { const nu = 20, nv = 26, g = gridSurface(nu, nv, (u, v, o) => { const y = lerp(FOOT - 0.06, 2.62, v), a = u * TAU, w = lerp(0.36, 0.33, v) + 0.05 * smoothstep(0.7, 1, v), d = lerp(0.31, 0.27, v), c = Math.cos(a), s = Math.sin(a), worn = 0.075 * Math.exp(-(((y - HAND) / 0.2) ** 2)) * Math.pow(Math.max(0, s), 2.5); return o.set(sg(c, 0.62) * w, y, sg(s, 0.62) * d - worn); }, { wrapU: true });
+  { const nu = 20, nv = 26, g = gridSurface(nu, nv, (u, v, o) => { const y = lerp(FOOT - 0.06, 2.62, v), a = -u * TAU, w = lerp(0.36, 0.33, v) + 0.05 * smoothstep(0.7, 1, v), d = lerp(0.31, 0.27, v), c = Math.cos(a), s = Math.sin(a), worn = 0.075 * Math.exp(-(((y - HAND) / 0.2) ** 2)) * Math.pow(Math.max(0, s), 2.5); return o.set(sg(c, 0.62) * w, y, sg(s, 0.62) * d - worn); }, { wrapU: true });
     out.push(stratify(g, strata, { row: ROW.ARCH, amp: 0.016, erosion: 0.022, fullH: true, seed: 9103, coord: (p) => { const k = Math.exp(-(((p.y - HAND) / 0.17) ** 2)) * smoothstep(0.02, 0.2, p.z); return k > 0.45 ? bedOf(strata, ROW.ARCH, 'cream', 1) : coord(p); } })); }
   // the prongs: they leave the stem together, part, and stand straight; cut on a slant at the top, one longer
   for (const s of [-1, 1]) {
     const top = s < 0 ? TALL : TALL - 0.34, nu = 14, nv = 22;
     const g = gridSurface(nu, nv, (u, v, o) => {
-      const f = Math.min(1, v / 0.94), cap = v > 0.94 ? 1 - (v - 0.94) / 0.06 : 1, a = u * TAU, y0 = lerp(2.3, top, f), part = smoothstep(2.3, 2.95, y0), w = lerp(0.135, 0.12, f) * cap, d = lerp(0.25, 0.2, f) * cap, x = s * lerp(0.17, 0.262, part);
+      const f = Math.min(1, v / 0.94), cap = v > 0.94 ? 1 - (v - 0.94) / 0.06 : 1, a = -u * TAU, y0 = lerp(2.3, top, f), part = smoothstep(2.3, 2.95, y0), w = lerp(0.135, 0.12, f) * cap, d = lerp(0.25, 0.2, f) * cap, x = s * lerp(0.17, 0.262, part);
       const px = sg(Math.cos(a), 0.55) * w; return o.set(x + px, y0 + (f >= 0.999 ? px * s * -0.9 * 1 : 0), sg(Math.sin(a), 0.55) * d);
     }, { wrapU: true });
     out.push(stratify(g, strata, { row: ROW.ARCH, amp: 0.01, erosion: 0.016, fullH: true, seed: 9104 + s, coord }));

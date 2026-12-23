@@ -391,7 +391,8 @@ src/
     character.js          assembly, construction views, energy events, reinforcement
   animation/
     pose.js  rig.js       flat pose format; FK trunk + analytic two-bone IK
-    motions.js            procedural idle / gait / air / dodge / climb / reach / 3-hit melee
+    motions.js            procedural idle / gait / air / dodge / climb / reach; the blows' timings
+    strikes.js            his blows and his guard as keyed poses (gather, coil, hips, contact, hold), run through smoothly
     animator.js           blending, lean, landing spring, foot planting, energy response
   physics/
     colliders.js          height function + boxes / ramps / stairs / cylinders / ring walls

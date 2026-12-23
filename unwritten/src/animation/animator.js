@@ -37,7 +37,62 @@ export class Animator {
     this.shHold = 0; this.shakeT = -1;         // how long the arm has been up; the shake-off after (seconds in, -1 none)
     this.shed = 0; this.shedHand = 0;          // a count of grit shed (each stroke and the flick), and from which hand
     this.lastAttackKey = -1;
+    this.guardAmt = 0; this.fightT = 0; this.guardPose = new Pose(); this.atkFrom = new Pose(); this.atkLast = new Pose(); this.atkK = 0; this.atkSeq = -1; this.lift = [0, 0];
+    this.hold = [{ on: false, x: 0, z: 0, ox: 0, oz: 0 }, { on: false, x: 0, z: 0, ox: 0, oz: 0 }];   // his feet, in a blow: where each was set down
     this.handWorld = [new THREE.Vector3(), new THREE.Vector3()];
+  }
+
+  /** The stance: up while he is fighting, down again a few seconds after. Moving, only the arms and the trunk keep it. */
+  _guard(dt, c, speed, w) {
+    if (c.state === 'attack' || c.lockTarget || c.hurtT > 0) this.fightT = 2.6; else if (c.threat && this.fightT < 1) this.fightT = 1; else this.fightT = Math.max(0, this.fightT - dt);
+    const calm = c.crouching || c.aim > 0.05 || (c.gesture && c.gesture.w > 0.05) || c.posing || c.state === 'wave' || c.state === 'interact' ? 0 : 1;
+    this.guardAmt = damp(this.guardAmt, this.fightT > 0 ? calm : 0, this.fightT > 0 ? 14 : 3.2, dt); if (this.guardAmt < 0.004 || w <= 0) return;
+    const g = this.motions.guard(this.guardPose, this.time).v, v = this.poses[0].v, still = this.guardAmt * (1 - smoothstep(0.25, 1.3, speed)), go = this.guardAmt * 0.72 * (1 - smoothstep(4.4, 6.4, speed));
+    for (let k = 0; k < O.SIZE; k++) { const legs = k >= O.legL || k < O.spine, u = legs ? still : Math.max(still, k < O.armL ? go * 0.5 : go); v[k] += (g[k] - v[k]) * u; }
+    v[O.pelvis + 1] -= 0.035 * (go > still ? go - still : 0);
+  }
+  /**
+   * Struck: his body goes the way the stroke sent him. The shove the foe gave him says which
+   * way; the trunk is thrown along it at once and the head and arms are left behind, then whip after it; then he gathers.
+   * A stroke he turns goes through him the same way, much smaller, and into the ground.
+   */
+  _recoil(dt, c, v) {
+    const R = this.rec || (this.rec = { n: c.hurtSeq || 0, wait: 0, px: c.pos.x, pz: c.pos.z, turned: c.turned || 0, f: 0, s: 0, vf: 0, vs: 0, hf: 0, hs: 0, vhf: 0, vhs: 0, d: 0, vd: 0 }), cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
+    if ((c.hurtSeq || 0) !== R.n) { R.n = c.hurtSeq; R.wait = 5; }
+    if (R.wait > 0 && dt > 0.004) {   // the foe moves him bodily, a frame or so later: what his own legs do not account for is the shove
+      const dx = (c.pos.x - R.px) / dt - c.vel.x, dz = (c.pos.z - R.pz) / dt - c.vel.z, l = Math.hypot(dx, dz), told = l > 1.2 && l < 40;
+      if (told || --R.wait === 0) { R.wait = 0; const ux = told ? dx / l : -sy, uz = told ? dz / l : -cy, a = c.hurtHard ? 1 : 0.55; R.vf = (ux * sy + uz * cy) * 16 * a; R.vs = (ux * cy - uz * sy) * 16 * a; R.vd = -2.2 * a; }
+    }
+    if ((c.turned || 0) !== R.turned) { R.turned = c.turned || 0; R.vf = -2.6; R.vd = -1.5; }
+    R.px = c.pos.x; R.pz = c.pos.z;
+    const h = Math.min(dt, 1 / 40); // two springs: the trunk, and the head and arms chasing it
+    R.vf += (-230 * R.f - 17 * R.vf) * h; R.f += R.vf * h; R.vs += (-230 * R.s - 17 * R.vs) * h; R.s += R.vs * h; R.vd += (-190 * R.d - 19 * R.vd) * h; R.d += R.vd * h;
+    R.vhf += (260 * (R.f - R.hf) - 15 * R.vhf) * h; R.hf += R.vhf * h; R.vhs += (260 * (R.s - R.hs) - 15 * R.vhs) * h; R.hs += R.vhs * h;
+    if (Math.abs(R.f) + Math.abs(R.s) + Math.abs(R.d) + Math.abs(R.hf) + Math.abs(R.hs) < 1e-3) return;
+    const f = R.f, s = R.s, lf = R.hf - R.f, ls = R.hs - R.s;
+    v[O.pelvis] += 0.16 * s; v[O.pelvis + 1] += clamp(R.d, -0.12, 0.03); v[O.pelvis + 2] += 0.18 * f;
+    v[O.pelvisRot] += 0.32 * f; v[O.pelvisRot + 2] -= 0.30 * s; v[O.spine] += 0.95 * f; v[O.spine + 1] += 0.55 * s; v[O.spine + 2] -= 0.80 * s;
+    v[O.head] += 1.5 * lf; v[O.head + 2] -= 1.3 * ls;
+    for (const a of [O.armL, O.armR]) { v[a + A.hand] += 0.55 * ls; v[a + A.hand + 1] += 0.35 * (Math.abs(f) + Math.abs(s)); v[a + A.hand + 2] += 0.75 * lf; }
+  }
+  /** A blow: out of whatever pose the last one had got to, and with the feet kept where they are set down. */
+  _strike(dt, c, w) {
+    const P = this.poses[5], v = P.v, air = c.attackIndex === 4 && !c.plungeLanded;
+    if (c.attackSeq !== this.atkSeq) { this.atkSeq = c.attackSeq; this.atkK = w > 0.35 && c.state === 'attack' ? 1 : 0; if (this.atkK) this.atkFrom.copy(this.atkLast); }
+    this.motions.attack(P, { index: c.attackIndex, t: c.stateT, time: this.time, tremble: c.charging ? c.heavyCharge : 0, variant: c.attackIndex === 0 && (c.dash || c.riposte) ? 'rise' : null, air }, this.lift);
+    if (this.atkK > 0) { const k = this.atkK * this.atkK * (3 - 2 * this.atkK), f = this.atkFrom.v; for (let i = 0; i < O.SIZE; i++) v[i] += (f[i] - v[i]) * k; this.atkK = Math.max(0, this.atkK - dt / 0.10); }
+    this.atkLast.copy(P);
+    const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
+    for (let i = 0; i < 2; i++) {
+      const h = this.hold[i], o = (i ? O.legR : O.legL) + L.foot, x = v[o], z = v[o + 2];
+      if (this.lift[i] < 0.02 && !air && c.state === 'attack') {
+        if (!h.on) { h.on = true; h.x = c.pos.x + (x + h.ox) * cy + (z + h.oz) * sy; h.z = c.pos.z - (x + h.ox) * sy + (z + h.oz) * cy; }
+        const dx = h.x - c.pos.x, dz = h.z - c.pos.z; let ox = dx * cy - dz * sy - x, oz = dx * sy + dz * cy - z; const d = Math.hypot(ox, oz), far = 0.30;
+        if (d > far) { ox *= far / d; oz *= far / d; h.x = c.pos.x + (x + ox) * cy + (z + oz) * sy; h.z = c.pos.z - (x + ox) * sy + (z + oz) * cy; }   // it drags
+        h.ox = ox; h.oz = oz;
+      } else { h.on = false; const k = Math.exp(-16 * dt); h.ox *= k; h.oz *= k; }
+      v[o] += h.ox; v[o + 2] += h.oz;
+    }
   }
 
   /** Call after the character is rebuilt (proportions / density changed). */
@@ -86,7 +141,8 @@ export class Animator {
     if (W[2] > 0) mot.dodge(this.poses[2], { t: c.stateT });
     if (W[3] > 0) mot.climb(this.poses[3], { t: c.stateT, ledgeY: c.climb.ledgeYLocal, hands: c.climb.handsLocal });
     if (W[4] > 0) mot.interact(this.poses[4], { t: c.stateT, time: this.time, target: c.interactLocal });
-    if (W[5] > 0) mot.attack(this.poses[5], { index: c.attackIndex, t: c.stateT, time: this.time, tremble: c.charging ? c.heavyCharge : 0 });
+    this._guard(dt, c, speed, W[0]);
+    if (W[5] > 0) this._strike(dt, c, W[5]);
     const f = blendPoses(this.final, this.poses, W), v = f.v;
 
     // ---- secondary motion
@@ -218,6 +274,8 @@ export class Animator {
       v[a + A.hand + 1] += -comp * 0.25 + 0.03 * an;
       v[a + A.hand + 2] += -comp * 0.55 - 0.24 * an;
     }
+
+    this._recoil(dt, c, v);
 
     // look toward where the camera looks when calm
     const calm = W[0] * (1 - smoothstep(2.5, 5.5, speed));

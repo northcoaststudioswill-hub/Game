@@ -57,7 +57,8 @@ export class Keeps {
     if (g.burst) g.burst.spawn(p, dx / d, dz / d, 1.2, true); return true;
   }
   /** A stroke turned, or dodged as it landed (whoever's it was). */
-  ring() {
+  ring(dodged) {
+    if (!dodged && this.g.controller) this.g.controller.turned = (this.g.controller.turned || 0) + 1;   // (he feels it: animator.js)
     if (!this.on.note || this._ringCd > 0) return; this._ringCd = 0.7; this.rings++;
     const g = this.g, c = g.controller; let n = 0;
     this._foes((t) => { const d = Math.hypot(t.x - c.pos.x, t.z - c.pos.z); if (d < RING && Math.abs((t.y0 ?? c.pos.y) - c.pos.y) < 2.5 && this._blow(t, 1.5 - 0.6 * d / RING)) n++; });
@@ -110,7 +111,7 @@ export class Keeps {
   update(dt) {
     const g = this.g, c = g.controller, F = this.flags; this._ringCd = Math.max(0, this._ringCd - dt);
     // a perfect dodge opens a riposte, whoever's stroke it was: that is what is looked for
-    if (c.riposteT > this._rip + 0.3) this.ring(); this._rip = c.riposteT || 0;
+    if (c.riposteT > this._rip + 0.3) this.ring(true); this._rip = c.riposteT || 0;
     if (c.state === 'attack' && c.attackIndex === 2) { if (c.attackHitOpen && !this._breathed) { this._breathed = true; this.breath(); } } else this._breathed = false;
     if (this.fanT < 0.8) {
       this.fanT += dt; this.fan.material.uniforms.uT.value = this.fanT; const P = this.sp, V = this.sv, k = Math.exp(-dt * 4.5);

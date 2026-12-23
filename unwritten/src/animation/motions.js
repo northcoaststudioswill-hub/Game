@@ -3,6 +3,7 @@
 // only "keys" are the short hand-authored tables for the melee sequence.
 
 import { O, A, L, Pose } from './pose.js';
+import { strike, guard } from './strikes.js';
 import { keyed, lerp, smoothstep, clamp01, clamp, easeOutCubic, easeInOutSine } from '../core/math.js';
 
 const TAU = Math.PI * 2;
@@ -14,75 +15,16 @@ export function gaitTiming(v) {
   };
 }
 
-// Melee sequence key tables. Columns:
-//  0-2 right hand | 3-5 left hand (chest space, from the shoulder) | 6-8 spine pitch/yaw/roll
-//  9-11 pelvis offset x/y/z | 12-13 pelvis pitch/yaw | 14 L foot z | 15 L foot lift | 16 R foot z | 17 R foot lift
-//  18 L heel pitch | 19 R heel pitch | 20 right elbow out | 21 left elbow out
+// The blows' timings, as fractions of `duration`. The poses are in strikes.js.
 const ATTACKS = [
-  { // 1: right forehand sweep, stepping in with the left foot
-    duration: 0.50, hit: [0.30, 0.56], chain: 0.52, arm: 1, lunge: 0.9,
-    keys: [
-      [0.00, [-0.16, -0.26, 0.26, 0.16, -0.28, 0.22, 0.06, 0.0, 0, 0, -0.03, 0, 0.05, 0.0, 0.04, 0, -0.06, 0, 0, 0.1, 0.8, 0.8]],
-      [0.24, [-0.40, -0.02, -0.14, 0.20, -0.20, 0.32, 0.02, -0.62, -0.05, -0.02, -0.07, -0.04, 0.04, -0.28, 0.10, 0.07, -0.10, 0, -0.2, 0.2, 1.2, 0.6]],
-      [0.42, [0.02, -0.10, 0.53, 0.24, -0.30, 0.05, 0.16, 0.22, 0.06, 0.02, -0.10, 0.10, 0.12, 0.10, 0.34, 0.0, -0.16, 0, 0, 0.55, 0.9, 0.9]],
-      [0.58, [0.36, -0.22, 0.24, 0.24, -0.36, -0.16, 0.18, 0.66, 0.08, 0.03, -0.10, 0.13, 0.12, 0.28, 0.34, 0, -0.18, 0, 0, 0.75, 0.5, 1.0]],
-      [1.00, [0.20, -0.30, 0.22, 0.20, -0.34, 0.04, 0.10, 0.40, 0.03, 0.01, -0.05, 0.08, 0.07, 0.15, 0.30, 0, -0.14, 0, 0, 0.5, 0.6, 0.9]],
-    ],
-  },
-  { // 2: left rising backhand, stepping through with the right foot
-    duration: 0.50, hit: [0.28, 0.56], chain: 0.52, arm: 0, lunge: 0.9,
-    keys: [
-      [0.00, [0.20, -0.30, 0.22, 0.20, -0.34, 0.04, 0.10, 0.40, 0.03, 0.01, -0.05, 0.08, 0.07, 0.15, 0.30, 0, -0.14, 0, 0, 0.5, 0.6, 0.9]],
-      [0.22, [0.10, -0.26, 0.26, -0.18, -0.30, 0.10, 0.10, 0.72, 0.08, 0.02, -0.09, 0.04, 0.06, 0.30, 0.22, 0, -0.02, 0.08, 0.3, -0.2, 0.7, 0.3]],
-      [0.42, [-0.20, -0.30, 0.08, 0.06, -0.02, 0.53, 0.10, -0.20, -0.06, -0.02, -0.09, 0.10, 0.10, -0.10, 0.02, 0, 0.36, 0, 0.6, 0, 0.9, 0.9]],
-      [0.58, [-0.24, -0.36, -0.12, 0.40, 0.10, 0.20, 0.06, -0.64, -0.10, -0.03, -0.07, 0.13, 0.08, -0.28, 0.00, 0, 0.36, 0, 0.8, 0, 1.0, 0.5]],
-      [1.00, [-0.20, -0.34, 0.06, 0.24, -0.18, 0.22, 0.08, -0.36, -0.04, -0.01, -0.05, 0.08, 0.06, -0.14, 0.02, 0, 0.30, 0, 0.5, 0, 0.9, 0.6]],
-    ],
-  },
-  { // 3: right overhead strike, deep lunge
-    duration: 0.78, hit: [0.36, 0.56], chain: 2, arm: 1, lunge: 1.5,
-    keys: [
-      [0.00, [-0.20, -0.34, 0.06, 0.24, -0.18, 0.22, 0.08, -0.36, -0.04, -0.01, -0.05, 0.08, 0.06, -0.14, 0.02, 0, 0.30, 0, 0.5, 0, 0.9, 0.6]],
-      [0.30, [-0.20, 0.36, -0.16, 0.20, -0.06, 0.36, -0.22, -0.50, -0.04, -0.02, 0.03, -0.06, -0.06, -0.26, 0.10, 0.12, 0.22, 0, 0.0, 0.3, 1.0, 0.5]],
-      [0.46, [0.00, -0.20, 0.54, 0.26, -0.34, -0.10, 0.46, 0.30, 0.04, 0.02, -0.24, 0.20, 0.22, 0.14, 0.46, 0, -0.10, 0, 0, 0.9, 0.5, 1.0]],
-      [0.62, [0.04, -0.30, 0.50, 0.26, -0.36, -0.14, 0.52, 0.36, 0.05, 0.02, -0.28, 0.22, 0.24, 0.16, 0.46, 0, -0.12, 0, 0, 0.95, 0.5, 1.0]],
-      [1.00, [-0.10, -0.38, 0.22, 0.14, -0.40, 0.12, 0.14, 0.08, 0, 0, -0.08, 0.10, 0.08, 0.04, 0.30, 0, -0.10, 0, 0, 0.4, 0.7, 0.8]],
-    ],
-  },
-  { // 4: the heavy: both hands raised behind the head (held while it charges), then brought down into the ground
-    duration: 0.86, hit: [0.42, 0.58], chain: 2, arm: 1, lunge: 1.2, charge: true, hold: 0.30, power: 2,
-    keys: [
-      [0.00, [-0.10, -0.30, 0.25, 0.12, -0.30, 0.25, 0.05, 0.0, 0, 0, -0.03, 0, 0.04, 0.0, 0.05, 0, -0.08, 0, 0, 0.1, 0.7, 0.7]],
-      [0.30, [0.10, 0.48, -0.12, -0.10, 0.48, -0.12, -0.28, -0.10, 0, 0, -0.07, -0.04, -0.08, -0.10, 0.18, 0, -0.22, 0, 0, 0.25, 1.1, 1.1]],
-      [0.46, [0.12, -0.38, 0.50, -0.12, -0.38, 0.50, 0.64, 0.05, 0, 0, -0.26, 0.22, 0.26, 0.0, 0.42, 0, -0.24, 0, 0, 0.9, 0.4, 0.4]],
-      [0.62, [0.12, -0.42, 0.48, -0.12, -0.42, 0.48, 0.68, 0.05, 0, 0, -0.28, 0.22, 0.28, 0.0, 0.42, 0, -0.24, 0, 0, 0.95, 0.4, 0.4]],
-      [1.00, [-0.10, -0.34, 0.22, 0.14, -0.36, 0.14, 0.12, 0.05, 0, 0, -0.06, 0.08, 0.08, 0.0, 0.30, 0, -0.12, 0, 0, 0.4, 0.7, 0.8]],
-    ],
-  },
-  { // 5: the plunge: from the air, knees up and hands high (held while falling), then down with him into the ground
-    duration: 0.70, hit: [0.38, 0.56], chain: 2, arm: 1, lunge: 0, plunge: true, hold: 0.30, power: 1.8,
-    keys: [
-      [0.00, [0.06, 0.40, 0.00, -0.06, 0.40, 0.00, -0.20, 0, 0, 0, 0.04, 0, -0.10, 0, 0.12, 0.18, -0.10, 0.24, 0.3, 0.3, 1.0, 1.0]],
-      [0.30, [0.08, 0.46, 0.05, -0.08, 0.46, 0.05, 0.10, 0, 0, 0, 0.02, 0, 0.10, 0, 0.18, 0.28, -0.04, 0.34, 0.4, 0.4, 1.1, 1.1]],
-      [0.40, [0.10, -0.52, 0.40, -0.10, -0.52, 0.40, 0.80, 0, 0, 0, -0.36, 0.12, 0.30, 0, 0.28, 0, -0.22, 0, 0, 1.0, 0.4, 0.4]],
-      [0.62, [0.10, -0.54, 0.40, -0.10, -0.54, 0.40, 0.80, 0, 0, 0, -0.36, 0.12, 0.30, 0, 0.28, 0, -0.22, 0, 0, 1.0, 0.4, 0.4]],
-      [1.00, [-0.10, -0.34, 0.22, 0.14, -0.36, 0.14, 0.12, 0.05, 0, 0, -0.06, 0.08, 0.08, 0.0, 0.30, 0, -0.12, 0, 0, 0.4, 0.7, 0.8]],
-    ],
-  },
+  { duration: 0.52, hit: [0.30, 0.54], chain: 0.56, arm: 1, lunge: 0.9 },                                              // 1: a right cut
+  { duration: 0.54, hit: [0.29, 0.54], chain: 0.56, arm: 0, lunge: 0.9 },                                              // 2: a left backhand
+  { duration: 0.84, hit: [0.36, 0.54], chain: 2, arm: 1, lunge: 1.5 },                                                 // 3: the palm, all of him behind it
+  { duration: 0.92, hit: [0.41, 0.56], chain: 2, arm: 1, lunge: 1.2, charge: true, hold: 0.30, power: 2 },             // the heavy: held while it charges
+  { duration: 0.76, hit: [0.36, 0.54], chain: 2, arm: 1, lunge: 0, plunge: true, hold: 0.30, power: 1.8 },             // the plunge: held while he falls
 ];
 export const ATTACK_DEFS = ATTACKS;
 export const HEAVY = 3, PLUNGE = 4;
-
-const _k = new Float32Array(22);
-function sampleKeys(keys, t, out) {
-  let i = 0;
-  while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
-  const [t0, a] = keys[i], [t1, b] = keys[i + 1];
-  let u = clamp01((t - t0) / (t1 - t0));
-  u = u * u * (3 - 2 * u);
-  for (let k = 0; k < a.length; k++) out[k] = a[k] + (b[k] - a[k]) * u;
-  return out;
-}
 
 export class Motions {
   constructor(metrics) { this.setMetrics(metrics); this._idle = new Pose(); this._gait = new Pose(); }
@@ -111,10 +53,10 @@ export class Motions {
     let w = Math.sin(t * TAU / 9.5 + 1.4 * Math.sin(t * 0.23));           // slow weight shift
     w = Math.sign(w) * smoothstep(0.0, 0.75, Math.abs(w));
     // resting on one leg: the pelvis slides over it and its hip rises, the shoulders tilt back the other way
-    p.set3(O.pelvis, 0.050 * w, M.pelvisY - 0.016 - 0.010 * Math.abs(w) + 0.0035 * b, -0.006);
+    p.set3(O.pelvis, 0.050 * w, M.pelvisY - 0.006 - 0.005 * Math.abs(w) + 0.0015 * b, -0.004);   // (a drop of 2 cm is a knee bent 25 degrees: he stands up straight)
     p.set3(O.pelvisRot, 0.0, 0.05 * w, 0.085 * w);
-    p.set3(O.spine, 0.025 - 0.014 * b, -0.04 * w, -0.115 * w);
-    p.set3(O.head, -0.02 + 0.008 * b, 0.03 * w, 0.045 * w);
+    p.set3(O.spine, -0.035 - 0.016 * b, -0.04 * w, -0.115 * w);
+    p.set3(O.head, 0.03 + 0.010 * b, 0.03 * w, 0.045 * w);
     v[O.clav] = v[O.clav + 1] = 0.02 + 0.022 * b;
     for (let i = 0; i < 2; i++) {
       const s = i ? -1 : 1, a = i ? O.armR : O.armL, l = i ? O.legR : O.legL;
@@ -361,28 +303,8 @@ export class Motions {
     return p;
   }
 
-  // ------------------------------------------------------------------ melee
-  attack(p, s) {
-    const M = this.M, v = this.neutral(p).v;
-    const def = ATTACKS[s.index], k = sampleKeys(def.keys, s.t, _k);
-    p.set3(O.armR + A.hand, k[0], k[1], k[2]);
-    p.set3(O.armL + A.hand, k[3], k[4], k[5]);
-    p.set3(O.armR + A.pole, -k[20], -0.35, -0.7);
-    p.set3(O.armL + A.pole, k[21], -0.35, -0.7);
-    p.set3(O.spine, k[6], k[7], k[8]);
-    p.set3(O.pelvis, k[9], M.pelvisY - 0.02 + k[10], k[11]);
-    p.set3(O.pelvisRot, k[12], k[13], 0);
-    p.set3(O.head, -k[6] * 0.7 - k[12] * 0.6, -(k[7] + k[13]) * 0.75, 0);
-    v[O.clav] = v[O.clav + 1] = 0.08;
-    p.set3(O.legL + L.foot, M.hipX + 0.03, M.ankleY + k[15], k[14]);
-    p.set3(O.legR + L.foot, -(M.hipX + 0.03), M.ankleY + k[17], k[16]);
-    v[O.legL + L.pitch] = k[18]; v[O.legR + L.pitch] = k[19];
-    v[O.legL + L.knee] = v[O.legR + L.knee] = 0.12;
-    v[O.legL + L.yaw] = 0.10; v[O.legR + L.yaw] = -0.28;
-    // open blade-hand on the striking side, loose guard on the other
-    v[O.armR + A.curl] = def.arm === 1 ? 0.12 : 0.5; v[O.armL + A.curl] = def.arm === 0 || def.charge || def.plunge ? 0.12 : 0.5;
-    if (s.tremble) { v[O.armR + A.hand] += Math.sin(s.time * 71) * 0.006 * s.tremble; v[O.armL + A.hand + 1] += Math.sin(s.time * 63) * 0.006 * s.tremble; }
-    return p;
-  }
+  // ------------------------------------------------------------------ melee (strikes.js)
+  attack(p, s, lift) { this.neutral(p); return strike(p, s, this.M, lift); }
+  guard(p, time) { this.neutral(p); return guard(p, this.M, time); }
 }
 const _a1 = { y: 0, z: 0 }, _a2 = { y: 0, z: 0 };

@@ -303,7 +303,7 @@ export class CharacterController {
   _startJump() { this.jumpT = MOVE.anticipation; this.jumpBuffer = 0; }
 
   _startAttack(index, opts = {}) {
-    this.attackIndex = index; this.attackQueued = false; this.attackHitOpen = false; this.attackHitDone = false;
+    this.attackSeq = (this.attackSeq || 0) + 1; this.attackIndex = index; this.attackQueued = false; this.attackHitOpen = false; this.attackHitDone = false;
     this.crouching = false;
     this.dash = !!opts.dash; this.plungeLanded = false;
     this.charging = !!ATTACK_DEFS[index].charge; this.chargeT = opts.charged || 0; this.heavyCharge = 0;
@@ -324,7 +324,7 @@ export class CharacterController {
    * winding is broken off. Short on purpose: it never lasts long enough for the next stroke to catch him in it.
    */
   hurt(hard) {
-    this.hurtT = Math.max(this.hurtT, hard ? 0.3 : 0.12); this.charging = false;
+    this.hurtT = Math.max(this.hurtT, hard ? 0.3 : 0.12); this.charging = false; this.hurtSeq = (this.hurtSeq || 0) + 1; this.hurtHard = !!hard;
     if (!hard) return;
     this.hardLand = Math.max(this.hardLand, 0.24);
     const def = ATTACK_DEFS[this.attackIndex];

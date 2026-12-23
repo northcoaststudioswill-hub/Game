@@ -2,52 +2,52 @@
 // trail drawn by the striking hand and an impact ring. No particles, no bloom.
 
 import * as THREE from 'three';
-import { damp } from '../core/math.js';
+import { damp, clamp01 } from '../core/math.js';
 
+/**
+ * The mark a blow leaves in the air: a crescent swept by the forearm and a little beyond the fingers, solid at its
+ * leading edge and torn into the lines he is drawn with behind it. A smooth curve runs through the hand's path, so it
+ * stays round however few frames there were.
+ */
 export class HandTrail {
-  constructor(n = 18) {
-    this.n = n; this.pts = []; this.life = 0.26;
-    const geo = new THREE.BufferGeometry();
-    this.pos = new Float32Array(n * 2 * 3); this.al = new Float32Array(n * 2);
-    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    geo.setAttribute('aAlpha', new THREE.BufferAttribute(this.al, 1));
-    const idx = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-    geo.setIndex(idx);
+  constructor(n = 14, sub = 4) {
+    this.n = n; this.sub = sub; this.pts = []; this.life = 0.19; this.free = Array.from({ length: n + 1 }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), age: 0 }));
+    const m = this.m = (n - 1) * sub + 1, geo = new THREE.BufferGeometry(); this.pos = new Float32Array(m * 6); this.al = new Float32Array(m * 4);
+    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); geo.setAttribute('aA', new THREE.BufferAttribute(this.al, 2));   // age 0..1, across 0..1
+    const idx = []; for (let i = 0; i < m - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } geo.setIndex(idx);
     this.mat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      uniforms: { uColor: { value: new THREE.Color('#ffe9bd') }, uPower: { value: 1 } },
-      vertexShader: 'attribute float aAlpha; varying float vA; varying float vS; void main() { vA = aAlpha; vS = mod(float(gl_VertexID), 2.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 uColor; uniform float uPower; varying float vA; varying float vS;
-        void main() { float e = vS; float body = smoothstep(0.0, 0.5, e) * 0.22 + smoothstep(0.82, 0.97, e) * 0.75 + smoothstep(0.42, 0.5, e) * (1.0 - smoothstep(0.5, 0.58, e)) * 0.3;
-          gl_FragColor = vec4(uColor * (1.0 + 0.3 * uPower), body * vA * vA);
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uColor: { value: new THREE.Color('#fff0cb') }, uPower: { value: 1 }, uHeat: { value: 0 } },
+      vertexShader: 'attribute vec2 aA; varying vec2 v; void main() { v = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 uColor; uniform float uPower; uniform float uHeat; varying vec2 v;
+        void main() {
+          float age = v.x, e = v.y; if (age >= 1.0) discard;
+          float keep = 1.0 - age, lead = smoothstep(0.30, 0.0, age);
+          float edge = smoothstep(0.70, 0.93, e) * smoothstep(1.0, 0.97, e);
+          float lines = smoothstep(0.35, 0.75, abs(fract(e * 5.0) * 2.0 - 1.0)), torn = mix(1.0, lines, smoothstep(0.08, 0.5, age));
+          float body = smoothstep(0.0, 0.95, e) * (0.08 + 0.10 * min(uPower, 3.0) * lead) * torn;
+          float a = (body + edge * (0.55 + 0.45 * lead)) * keep * keep * min(1.0, 0.8 + 0.12 * uPower);
+          vec3 c = mix(uColor, vec3(1.0, 0.58, 0.22), clamp(uHeat + 0.35 * age, 0.0, 1.0)) * (1.0 + 0.35 * lead + 0.12 * uPower);
+          if (a < 0.01) discard; gl_FragColor = vec4(c, a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
     });
-    this.mesh = new THREE.Mesh(geo, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 29; this.mesh.name = 'hand-trail';
-    this._a = new THREE.Vector3();
+    this.mesh = new THREE.Mesh(geo, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 29; this.mesh.name = 'hand-trail'; this._a = new THREE.Vector3();
   }
 
-  /** hand and root (elbow-ish) in world space; `emit` while the blow is live. */
+  /** hand and root (the shoulder) in world space; `emit` while the blow is live. */
   update(dt, hand, root, emit, power = 1) {
-    for (const p of this.pts) p.age += dt;
-    while (this.pts.length && this.pts[0].age > this.life) this.pts.shift();
-    if (emit) {
-      const dir = this._a.subVectors(hand, root).normalize();
-      this.pts.push({ a: hand.clone().addScaledVector(dir, -0.10), b: hand.clone().addScaledVector(dir, 0.16 + 0.05 * power), age: 0 });
-      if (this.pts.length > this.n) this.pts.shift();
+    const P = this.pts; for (const p of P) p.age += dt; while (P.length && (P[0].age > this.life || P.length > this.n - 1)) this.free.push(P.shift());
+    if (emit) { const d = this._a.subVectors(hand, root).normalize(), p = this.free.pop(); p.age = 0; p.a.copy(hand).addScaledVector(d, -0.26); p.b.copy(hand).addScaledVector(d, 0.30 + 0.08 * Math.min(power, 3)); P.push(p); }
+    const k = P.length; this.mesh.visible = k > 1; if (k < 2) return;
+    let o = 0; const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+    for (let i = 0; i < this.m; i++) {
+      const f = Math.min(i / this.sub, k - 1.0001), j = Math.floor(f), t = f - j, p0 = P[Math.max(0, j - 1)], p1 = P[j], p2 = P[j + 1], p3 = P[Math.min(k - 1, j + 2)], age = clamp01((p1.age + (p2.age - p1.age) * t) / this.life), thin = 1 - 0.55 * age;
+      const bx = cr(p0.b.x, p1.b.x, p2.b.x, p3.b.x, t), by = cr(p0.b.y, p1.b.y, p2.b.y, p3.b.y, t), bz = cr(p0.b.z, p1.b.z, p2.b.z, p3.b.z, t);
+      this.pos[o] = bx + (cr(p0.a.x, p1.a.x, p2.a.x, p3.a.x, t) - bx) * thin; this.pos[o + 1] = by + (cr(p0.a.y, p1.a.y, p2.a.y, p3.a.y, t) - by) * thin; this.pos[o + 2] = bz + (cr(p0.a.z, p1.a.z, p2.a.z, p3.a.z, t) - bz) * thin; this.pos[o + 3] = bx; this.pos[o + 4] = by; this.pos[o + 5] = bz;
+      const q = i * 4; this.al[q] = this.al[q + 2] = age; this.al[q + 1] = 0; this.al[q + 3] = 1; o += 6;
     }
-    const m = this.pts.length;
-    for (let i = 0; i < this.n; i++) {
-      const p = this.pts[Math.min(i, m - 1)];
-      if (!p) { this.al[i * 2] = this.al[i * 2 + 1] = 0; continue; }
-      this.pos.set([p.a.x, p.a.y, p.a.z, p.b.x, p.b.y, p.b.z], i * 6);
-      const a = i < m ? 1 - p.age / this.life : 0;
-      this.al[i * 2] = this.al[i * 2 + 1] = a;
-    }
-    this.mat.uniforms.uPower.value = power;
-    this.mesh.visible = m > 1;
-    this.mesh.geometry.attributes.position.needsUpdate = true; this.mesh.geometry.attributes.aAlpha.needsUpdate = true;
+    this.mat.uniforms.uPower.value = power; this.mesh.geometry.attributes.position.needsUpdate = true; this.mesh.geometry.attributes.aA.needsUpdate = true;
   }
 }
 
