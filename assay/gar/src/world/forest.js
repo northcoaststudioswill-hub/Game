@@ -26,11 +26,12 @@ function patch(mat, { wind = 0, fade = true, grass = false, leaf = false } = {})
           float ph = org.x * 0.37 + org.z * 0.23;
           float w = sin(uTime * 1.3 + ph) * 0.6 + sin(uTime * 2.7 + ph * 1.7) * 0.25 + sin(uTime * 0.4 + ph * 0.3) * 0.5;
           ${grass ? '{ float gd = distance(org.xz, uCamPos.xz), keep = fract(sin(dot(org.xz, vec2(12.9898, 78.233))) * 43758.5453); transformed *= smoothstep(uGrassFar, uGrassFar * 0.72, gd) * step(keep, 0.3 + 0.7 * smoothstep(uGrassFar * 0.85, uGrassFar * 0.3, gd)); } transformed.x += w * sway * 0.12; transformed.z += w * sway * 0.05; { vec2 tu = (org.xz - uTreadAt.xy) * uTreadAt.z + 0.5; if (tu.x > 0.0 && tu.y > 0.0 && tu.x < 1.0 && tu.y < 1.0) { vec4 tr = texture2D(uTread, tu); mat3 im = mat3(instanceMatrix); vec3 pd = vec3(tr.r * 2.0 - 1.0, 0.0, tr.g * 2.0 - 1.0) * im / dot(im[0], im[0]); transformed.xz += pd.xz * tr.b * sway * 0.26; transformed.y *= 1.0 - 0.78 * tr.b; } }' : `transformed.x += w * sway * ${wind.toFixed(3)}; transformed.z += cos(uTime * 1.1 + ph) * sway * ${(wind * 0.6).toFixed(3)};`}
-          // canopy fade: how close this tree stands to the line from the camera to the fighters
+          // canopy fade: how close this tree stands to the line from the camera to the fighters (and right up to the glass when the
+          // camera stands back, as in a fight: a crown half gone in front of the lens was a dark screen over a corner)
           vec3 a = uCamPos, b = uFocus; vec3 ab = b - a; vec3 wp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
           float t = clamp(dot(wp - a, ab) / dot(ab, ab), 0.0, 1.0);
           float d = length(wp - (a + ab * t));
-          vFade = ${fade ? 'smoothstep(uFadeR, uFadeR * 0.45, d) * step(t, 0.93) * smoothstep(0.0, 0.25, t)' : '0.0'};
+          vFade = ${fade ? 'smoothstep(uFadeR, uFadeR * 0.45, d) * step(t, 0.93) * max(smoothstep(0.0, 0.25, t), step(6.0, length(ab)))' : '0.0'};
           vWp = wp;
         }`);
     sh.fragmentShader = sh.fragmentShader

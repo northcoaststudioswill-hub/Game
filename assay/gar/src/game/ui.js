@@ -3,7 +3,7 @@
 // shown on the pause card, so a playtest note can say which build it was
 import { Voice } from './voice.js';
 import { called } from './glimpse.js';
-export const BUILD = '2026-12-21';
+export const BUILD = '2026-12-23';
 export class UI {
   constructor() {
     const css = document.createElement('style');
@@ -85,7 +85,8 @@ export class UI {
       #where .lbl{opacity:.85;color:#f4ecd8}#where .nm{font-size:22px;margin:4px 0 0;letter-spacing:.14em}
       #voice{left:16px;top:120px;max-width:340px;color:#f4ecd8;font-style:italic;font-size:14px;letter-spacing:.05em;text-shadow:0 1px 3px rgba(0,0,0,.85);opacity:0;transition:opacity .3s}
       #voice.show{opacity:1}
-      #taunt{right:16px;top:120px;max-width:300px;text-align:right;color:#dff1ee;font-size:14px;letter-spacing:.08em;text-shadow:0 1px 3px rgba(0,0,0,.85);opacity:0;transition:opacity .3s}
+      #voice,#taunt{background:linear-gradient(90deg,rgba(14,11,8,.66),rgba(14,11,8,.5) 78%,rgba(14,11,8,0));padding:6px 26px 7px 11px;border-left:2px solid rgba(201,162,58,.75);line-height:1.4;box-sizing:border-box}   /* a line over grass has to be read in a glance */
+      #taunt{background:linear-gradient(270deg,rgba(14,11,8,.66),rgba(14,11,8,.5) 78%,rgba(14,11,8,0));border-left:0;border-right:2px solid rgba(110,190,180,.75);padding:6px 11px 7px 26px;right:16px;top:120px;max-width:300px;text-align:right;color:#dff1ee;font-size:14px;letter-spacing:.08em;text-shadow:0 1px 3px rgba(0,0,0,.85);opacity:0;transition:opacity .3s}
       #taunt.show{opacity:1}
       @media (max-height:520px),(max-width:700px){
         #hudL,#hudR{width:min(200px,28vw);padding:5px 8px 6px;top:8px}#hudL{left:8px}#hudR{right:8px}
@@ -94,7 +95,9 @@ export class UI {
         #hint{gap:2px;font-size:10px;top:auto;bottom:8px}#hint .k{height:18px;min-width:18px;font-size:9px}#hint .g{min-width:44px}
         #ready{bottom:auto;top:92px}#ready div{font-size:12px;padding:4px 10px 4px 6px}
         #rec{padding:12px 16px 10px;max-height:94vh;overflow:auto}#rec h2{font-size:17px}#rec table{font-size:12px;margin:6px 0 8px}#rec td{padding:2px 0}
-        #big h1{font-size:clamp(26px,6vw,60px)}
+        #big h1{font-size:clamp(24px,5.2vw,60px);letter-spacing:.15em;padding:0 5vw}
+        .rsN,.sbN{white-space:nowrap}
+        div#pause.show{display:flex;flex-direction:column}#pause>*{flex:none}#pause .acts{order:1;display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}#pause .ab{order:0;margin:2px 0 6px}#pause .hd{order:-1}#pause .rest{order:2}#pause .acts .btn{margin:0;padding:11px 13px}
       }
       #rec{left:50%;top:50%;transform:translate(-50%,-50%) rotate(-.6deg);width:min(460px,88vw);padding:22px 26px 18px;opacity:0;transition:opacity .5s;pointer-events:none}
       #rec:not(.show){visibility:hidden;transition:opacity .5s,visibility 0s .5s}#rec:not(.show) .btn{pointer-events:none}#rec.show{opacity:1;pointer-events:auto}
@@ -106,7 +109,7 @@ export class UI {
       .btn:hover{background:var(--ink);color:var(--paper)}
       #pause{left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:92vh;overflow:auto;box-sizing:border-box;display:none}
       #pause .ctl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 12px;align-items:center;margin:8px 0 10px;font:500 12.5px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.04em}#pause .ctl span:nth-child(odd){text-align:right}
-      #pause.show{display:block;pointer-events:auto}
+      #pause.show{display:block;pointer-events:auto;box-shadow:0 0 0 200vmax rgba(10,8,6,.46)}
       #roster{left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,94vw);height:min(86vh,720px);box-sizing:border-box;display:none;z-index:45}
       #roster.show{display:flex;flex-direction:column;pointer-events:auto}
       #roster h2{margin:0 0 8px;font-weight:500;letter-spacing:.16em;font-size:18px}
@@ -184,7 +187,7 @@ export class UI {
       #mem{left:50%;top:84px;transform:translateX(-50%);text-align:center;max-width:min(560px,max(200px,calc(100vw - 690px)));color:#f2ead6;font:500 11.5px/1.8 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.8);opacity:.9}
       #mem span{display:inline-block;margin:0 5px 3px 0;padding:0 5px;border:1px solid rgba(242,234,214,.5)}
       #mem .w{border-color:var(--gilt);color:#ffd98a}#mem .h{border:0;opacity:.7;padding:0}
-      #choice.pad .k.no{display:none}
+      #choice.pad .k.no,#choice.touch .k.no{display:none}#choice.touch .slip .no~h4{padding-right:0}#choice.touch .slip .tg{margin-right:0}
       #choice{inset:0;display:none;place-items:center;align-content:center;gap:14px;background:rgba(13,11,9,.55);text-align:center}
       #choice.show{display:grid;pointer-events:auto}
       #choice h3{margin:0;font-weight:500;font-size:clamp(18px,3vw,30px);letter-spacing:.2em;color:#f4ecd8;text-shadow:0 2px 8px rgba(0,0,0,.7)}
@@ -254,7 +257,7 @@ export class UI {
       #hubp .seen{text-shadow:0 0 3px #000,0 0 8px rgba(0,0,0,.95);display:block;margin-top:6px;font:500 11px ui-monospace,monospace;letter-spacing:.12em;opacity:.65;text-transform:uppercase}
       #deskhint .btn{color:#eadfc6;border-color:#eadfc6}#deskhint .btn:hover{background:#eadfc6;color:#1d1812}
       @media (max-height:520px),(max-width:700px){
-        #mem{top:8px;font-size:8px;max-width:calc(100vw - 2 * min(200px,28vw) - 72px)}
+        #mem{top:8px;font-size:8px;max-width:calc(100vw - 2 * min(200px,28vw) - 172px)}
         #slips{gap:8px;margin-top:4px}.slip{padding:8px 10px;width:min(200px,30vw)}.slip.on,.slip:hover{transform:translateY(-4px) rotate(0)}.slip h4{font-size:14px;margin:0 0 3px;min-height:22px}.slip q{font-size:10.5px;margin-bottom:4px}.slip p{font-size:10.5px;padding-top:4px}
         #choice{gap:6px}#book .pg{padding:10px 12px}#book h2{font-size:15px}#book table,#book .ent{font-size:11px}
       }
@@ -329,7 +332,7 @@ export class UI {
     set(this.L, k.hp / k.maxHp, k.fury / 100); set(this.R, v.hp / v.maxHp, Math.max(0, v.poise / v.maxPoise));
     this.L.querySelector('.hpN').textContent = `${Math.max(0, Math.ceil(k.hp))} / ${k.maxHp}`;
     const rs = this.L.querySelector('.rsN'), f = k.fury;
-    rs.textContent = f >= 100 ? 'Full: ELEVEN ready' : f >= 50 ? 'Half: Breach ready' : 'Breach at ½ · ELEVEN at full'; rs.classList.toggle('hot', f >= 50);
+    rs.textContent = f >= 100 ? 'Full: ELEVEN ready' : f >= 50 ? 'Half: Breach ready' : innerHeight < 520 || innerWidth < 700 ? '½ Breach · full ELEVEN' : 'Breach at ½ · ELEVEN at full'; rs.classList.toggle('hot', f >= 50);
     this.R.querySelector('.hpN').textContent = `${Math.max(0, Math.ceil(v.hp))} / ${v.maxHp}`;
     const sb = this.R.querySelector('.sbN'), sk = this.subKind;
     sb.textContent = sk === 'guard' ? (v.poise <= 0 ? 'Broken: hit him now' : 'Break it to stagger him') : sk === 'count' ? `${Math.max(0, Math.round(v.poise))} of ${v.maxPoise}` : '';
@@ -439,7 +442,9 @@ export class UI {
     this.card(name, l1, 3.6, `<p style="font-style:normal;letter-spacing:.14em;font-size:clamp(12px,1.6vw,17px);opacity:.9">${l2}</p>`); }
   // his line under his panel and the other man's under his, wherever the panels end on this screen
   under(e, pan) { const r = pan.getBoundingClientRect(); if (r.height) e.style.top = Math.round(r.bottom + 8) + 'px'; }
-  voice(t, d = 3.2, who = null) { this.remember(who, t); { const v = Voice.play(who, t, 'bark'); if (v) d = Math.max(d, v + 0.3); } this.under(this.voiceEl, this.L); { const h = this.hintEl.getBoundingClientRect(); if (h.height && h.bottom < innerHeight * 0.55) this.voiceEl.style.top = Math.round(h.bottom + 8) + 'px'; }   /* clear of the controls chip as well */ this.voiceEl.textContent = t; this.voiceEl.classList.add('show'); clearTimeout(this.vT); this.vT = setTimeout(() => this.voiceEl.classList.remove('show'), d * 1000); }
+  // his thought sits under his card, and under whatever else is written there: the controls chip, and on a small screen the reserve's prompt
+  placeVoice() { this.under(this.voiceEl, this.L); for (const e of [this.hintEl, this.readyEl]) { const h = e.getBoundingClientRect(); if (h.height > 4 && h.bottom < innerHeight * 0.62 && h.bottom + 8 > parseFloat(this.voiceEl.style.top || 0)) this.voiceEl.style.top = Math.round(h.bottom + 8) + 'px'; } }
+  voice(t, d = 3.2, who = null) { this.remember(who, t); { const v = Voice.play(who, t, 'bark'); if (v) d = Math.max(d, v + 0.3); } this.placeVoice(); this.voiceEl.textContent = t; this.voiceEl.classList.add('show'); clearTimeout(this.vT); this.vT = setTimeout(() => this.voiceEl.classList.remove('show'), d * 1000); }
   // a foe's shout over the fight; `who` (his name) lets it be heard in his own voice if it was recorded
   taunt(t, d = 2.4, who = null) { if (who) { const v = Voice.play(who, t, 'taunt'); if (v) d = Math.max(d, v + 0.3); } this.under(this.tauntEl, this.R); this.tauntEl.textContent = t; this.tauntEl.classList.add('show'); clearTimeout(this.tT); this.tT = setTimeout(() => this.tauntEl.classList.remove('show'), d * 1000); }
   setVeil(v) { this.veil.classList.toggle('show', v); }
@@ -488,7 +493,8 @@ export class UI {
     return SEQ.map((b, i) => one(b, hold && i === SEQ.length - 1)).join('<b class="plus">+</b>');
   }
   // text with {action} in it, the buttons drawn in
-  keys(t, mode = this.mode) { return String(t).replace(/\{(\w+)\}/g, (_, a) => this.btn(a, mode)); }
+  // (on a phone the button is the word: "Hook [HOOK]" is said once)
+  keys(t, mode = this.mode) { if (mode === 'touch') t = String(t).replace(/(\w+) \{(\w+)\}/g, (m, w, a) => (this.btn(a, mode).replace(/<[^>]*>/g, '') === w.toUpperCase() ? `{${a}}` : m)); return String(t).replace(/\{(\w+)\}/g, (_, a) => this.btn(a, mode)); }
   hint(mode) {
     if (mode) this.mode = mode;
     if (!mode || mode === 'touch') { this.hintEl.innerHTML = ''; this.ready(this.fury0 || 0, true); return; }
@@ -516,6 +522,7 @@ export class UI {
     rB.innerHTML = `BREACH ${this.btn('breach')}<small>ready</small>`; rE.innerHTML = `ELEVEN ${this.btn('eleven')}<small>hold</small>`;
     rB.classList.toggle('on', b && !e); rE.classList.toggle('on', e);
     for (const d of this.hintEl.querySelectorAll('div')) { const a = d.dataset.a; if (a === 'breach') { d.classList.toggle('dim', !b); d.classList.toggle('hot', b); } if (a === 'eleven') { d.classList.toggle('dim', !e); d.classList.toggle('hot', e); } }
+    if (this.voiceEl.classList.contains('show')) this.placeVoice();
     if (rose && this.hudOn) {
       const p = this.readyPop;
       p.innerHTML = rose === 'e' ? `ELEVEN<small>hold ${this.btn('eleven')} · eleven blows, one for each second</small>` : `BREACH<small>${this.btn('breach')} · half the reserve: a blow that goes through anything</small>`;
@@ -549,7 +556,7 @@ export class UI {
     c.classList.add('show');
     this.choiceN = opts.length; this.choiceI = -1; this.choiceCb = onPick; this.choiceAt = performance.now();
     // on a pad the first slip is marked from the start (A takes it), and its number is not a button there
-    c.classList.toggle('pad', this.mode === 'pad'); if (this.mode === 'pad') this.choiceSel(0); else onSel?.(0);
+    c.classList.toggle('pad', this.mode === 'pad'); c.classList.toggle('touch', this.mode === 'touch'); if (this.mode === 'pad') this.choiceSel(0); else onSel?.(0);
     c.querySelectorAll('.slip').forEach(b => { b.onclick = () => this.choicePick(+b.dataset.i); b.onmouseenter = () => this.choiceSel(+b.dataset.i); });
     if (!this.choiceKeys) { this.choiceKeys = true; addEventListener('keydown', (e) => { if (!this.choiceCb) return; const n = +e.key; if (n >= 1 && n <= this.choiceN) this.choicePick(n - 1); }); }
   }
@@ -560,7 +567,7 @@ export class UI {
   desk(show, out) {
     if (out !== undefined) this.deskOut = out;   // out on the ring: the ledger is back in his room
     this.deskEl.classList.toggle('show', !!show); this.hubSpot = null; if (!show) { this.hubPrompt(null); return; }
-    const m = this.mode, walk = m === 'pad' ? '<span class="k st">L</span>' : m === 'touch' ? 'the stick' : '<span class="k w">WASD</span>';
+    const m = this.mode, walk = m === 'pad' ? '<span class="k st">L</span>' : m === 'touch' ? 'Slide your left thumb to' : '<span class="k w">WASD</span>';
     this.deskEl.innerHTML = `<div class="lbl" style="opacity:.8">Nine years after the furnace · the Sun Spire, fourth ring · the night before the Stair</div><div class="t">THE COUNT</div><div class="s">Edric Sorrel, Clerk. His room, and the ring outside his door. The things on the ring are nights he walked it.</div>
       <div class="how">${walk} walk · ${this.btn('strike')} look at what is near${m === 'touch' || this.deskOut ? '' : ` · ${m === 'pad' ? '<span class="k pa A">A</span>' : '<span class="k m">ENTER</span>'} the ledger`}</div>`;
   }
@@ -649,13 +656,13 @@ export class UI {
   pause(show, opts) {
     this.pauseEl.classList.toggle('show', show); this.hintEl.classList.toggle('hide', !!show || !this.hudOn);
     if (!show) return;
-    this.pauseEl.innerHTML = `<div class="lbl">Paused · Recess</div><h2>${opts.title}</h2>
-      <p>${opts.about}</p>
-      <div class="lbl">Controls</div><div class="ctl">${this.controlRows()}</div>
+    this.pauseEl.innerHTML = `<div class="lbl hd">Paused · Recess</div><h2 class="hd">${opts.title}</h2>
+      <p class="ab">${opts.about}</p>
+      <div class="rest"><div class="lbl">Controls</div><div class="ctl">${this.controlRows()}</div>
       <p style="font-size:13px;opacity:.85">A parry (guard tapped as his blow lands) puts you behind him. The boot, the ram, the heavy and the Wide Cut break a guard. The reserve fills as you hit and are hit: half buys a Breach, all of it ELEVEN.</p>
       ${opts.carried && opts.carried.length ? `<p style="font-size:13px"><span class="lbl">Carried</span><br>${opts.carried.map(m => `<b style="font-variant:small-caps;letter-spacing:.04em">${m.name}.</b> ${m.text}`).join('<br>')}</p>` : ''}
-      <p class="lbl" style="opacity:.7">Quality: ${opts.quality} · Impact frames: ${opts.flashes ? 'on' : 'off'} · Sound: ${opts.sound ? 'on' : 'off'} (M) · Build ${BUILD}</p>
-      <button class="btn" id="pRes">Resume</button><button class="btn" id="pRo">Roster</button><button class="btn" id="pQ">Quality</button><button class="btn" id="pF">Impact frames</button><button class="btn" id="pS">Sound</button>${opts.restart ? '<button class="btn" id="pRe">Restart</button>' : ''}<button class="btn" id="pD">${opts.leave}</button>${opts.giveUp ? '<button class="btn" id="pG">Give up the run<i>· written in the ledger as unfinished</i></button>' : ''}`;
+      <p class="lbl" style="opacity:.7">Quality: ${opts.quality} · Impact frames: ${opts.flashes ? 'on' : 'off'} · Sound: ${opts.sound ? 'on' : 'off'}${this.mode === 'touch' ? '' : ' (M)'} · Build ${BUILD}</p></div>
+      <div class="acts"><button class="btn" id="pRes">Resume</button><button class="btn" id="pRo">Roster</button><button class="btn" id="pQ">Quality</button><button class="btn" id="pF">Impact frames</button><button class="btn" id="pS">Sound</button>${opts.restart ? '<button class="btn" id="pRe">Restart</button>' : ''}<button class="btn" id="pD">${opts.leave}</button>${opts.giveUp ? '<button class="btn" id="pG">Give up the run<i>· written in the ledger as unfinished</i></button>' : ''}</div>`;
     this.pauseEl.querySelector('#pRes').onclick = opts.resume;
     this.pauseEl.querySelector('#pD').onclick = opts.desk;
     this.pauseEl.querySelector('#pQ').onclick = opts.quality2;

@@ -60,6 +60,8 @@ export class Input {
       #tbtns{position:fixed;right:14px;bottom:14px;width:236px;height:236px;z-index:21;touch-action:none}
       #tbtns b{position:absolute;display:grid;place-items:center;border:1px solid rgba(232,224,204,.55);background:rgba(24,22,19,.45);color:#efe6cf;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;border-radius:50%;user-select:none;-webkit-user-select:none}
       #tbtns b.on{background:rgba(210,163,74,.6)}
+      #tpause{position:fixed;top:8px;right:calc(min(200px,28vw) + 38px);width:42px;height:42px;z-index:22;display:none;place-items:center;border:1px solid rgba(232,224,204,.55);border-radius:50%;background:rgba(24,22,19,.5);touch-action:none}
+      #tpause i{width:4px;height:14px;background:#efe6cf;box-shadow:8px 0 #efe6cf;margin-left:-8px}
       #tbtns.one{pointer-events:none}#tbtns.one b{pointer-events:auto}#tbtns.one b:not(:first-child){display:none}`;
     document.head.appendChild(css);
     const st = document.createElement('div'); st.id = 'tstick'; document.body.appendChild(st);
@@ -79,7 +81,11 @@ export class Input {
     const end = (e) => { for (const t of e.changedTouches) if (t.identifier === this.touch.id) { this.touch.id = null; this.touch.x = this.touch.y = 0; kn.style.display = 'none'; kn.firstChild.style.transform = ''; } };
     st.addEventListener('touchend', end); st.addEventListener('touchcancel', end);
     this.touchEls = [st, kn, B];
+    // pause: a phone had no way to stop a fight, save and leave, or turn the sound down
+    const P = this.pauseEl = document.createElement('div'); P.id = 'tpause'; P.innerHTML = '<i></i>'; P.setAttribute('role', 'button'); P.setAttribute('aria-label', 'Pause'); document.body.appendChild(P);
+    P.addEventListener('touchstart', (e) => { e.preventDefault(); this.mode = 'touch'; this.press('pause', 'tp'); this.release('pause', 'tp'); }, { passive: false });
   }
+  showPause(v) { if (this.pauseEl && v !== this.pauseOn) { this.pauseOn = v; this.pauseEl.style.display = v ? 'grid' : 'none'; } }
   showTouch(v, only) { this.touchEls?.forEach(e => (e.style.visibility = v ? 'visible' : 'hidden')); this.touchEls?.[2].classList.toggle('one', !!only); }   // only: the lobby, where CUT is the one button that does anything
   poll() {
     // keyboard

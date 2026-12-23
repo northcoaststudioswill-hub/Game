@@ -7,9 +7,7 @@ const TABS = ['Welcome', 'In this build', 'Known bugs', 'The road ahead', 'Contr
 
 // honest, and short enough to read
 const BUGS = [
-  ['Day three', 'In the fight with Thorne, Kael\'s bare-handed swing still uses the sword\'s timing and arc.'],
   ['Faces', 'The rank and file share a handful of faces. The named people (Petra, Oswin, Thorne, Merrow, Corin, the Sisters Vey, Lucan and the rest) have their own.'],
-  ['Night eighteen', 'The night before the Ford is still a choice card, not a scene you play.'],
   ['After the Ford', 'Newer and rougher than the first half. The boots (hold jump to fly, from the vent stack on) are new; the Assayer and the Auditor\'s Blade wear them too.'],
   ['After the Ford', 'Five nights are walked between the fights (the Island, the Lamp, the Dais, the Cloak, the Last Night). On the night of the Lamp he asks and looks, then names one of them at the fire; a wrong name costs him. On the two crept nights he can throw a pebble to draw a lamp off, the wheel, the pole and the page are held, and tents and crates hide him. Straight after the Keep, the Pinning: her own champion, who has the boots too.'],
   ['Loading', 'The first memory takes a few seconds to open on slower machines. Its name stays on the screen while it builds.'],
@@ -21,12 +19,15 @@ const BUGS = [
 // the canon calendar: what is open now, then what is next and later. Nothing here is dated.
 const ROAD = [
   { when: 'Now', what: 'Playable in this build', items: ['Night one: the Pairing', 'Day three: the camp, walked', 'Days four to eighteen: the war for the river', 'Day nineteen: the Ford, and Vant', 'After the Ford, in the same run: five nights walked, the Standard, the Lamp, the Assayer, the vent stack, the Valley, the Keep and the Pinning', 'Accounts on this device, and a run that saves each day', 'Eight memories from before, in the room and on the ring', 'The fourth ring remembered, and the landing behind the painted line', 'Music and sound through all of it'] },
-  { when: 'Next', what: 'Finishing what is here', items: ['Night eighteen played, not a card', 'The camp at ease: sitting, eating, sleeping poses', 'Faces of their own for more of the cadets'] },
+  { when: 'Next', what: 'Finishing what is here', items: ['The camp at ease: sitting, eating, sleeping poses', 'Faces of their own for more of the cadets'] },
   { when: 'Later', what: 'The rest of the Assay', items: ['The days between the set pieces, walked and fought', 'The arrival and the sorting'] },
   { when: 'Throughout', what: 'Alongside the pages', items: ['More memories from before, each bringing a power into the runs', 'A theme of its own for each new page', 'Rebinding keys and buttons', 'Lighter settings for older machines and phones'] },
 ];
 
-export function welcome(ui, { onBegin, again = false }) {
+// the same list for thumbs
+const TAPS = { Walk: 'Left thumb, slid', 'Look, talk, use': 'CUT, or tap its slip', 'Next line': 'Tap', 'Open the ledger at the desk': 'CUT at the desk', 'Move through a menu': 'Drag', 'Take, choose': 'Tap', 'Close the ledger, back': 'Tap Close', 'Leave a memory': 'Tap Leave, at the top', 'Controls list': 'Pause', 'Sound on or off': 'Pause, then Sound' };
+
+export function welcome(ui, { onBegin, onSound = null, again = false }) {
   let el = document.getElementById('welcome');
   if (!el) {
     const st = document.createElement('style');
@@ -61,12 +62,16 @@ export function welcome(ui, { onBegin, again = false }) {
       #welcome footer .nav{font:500 11px ui-monospace,monospace;letter-spacing:.08em;opacity:.75}
       #welcome footer .snd{margin-left:auto;font:600 11px ui-monospace,monospace;letter-spacing:.1em}
       #welcome footer .snd.off{color:var(--red)}
+      @media (max-height:520px){#welcome .wc{height:96vh}#welcome header{padding:10px 20px 2px}#welcome header h1{font-size:17px}#welcome nav{padding:0 16px}#welcome nav button{padding:7px 10px 6px;flex:none}#welcome .body{padding:10px 20px 14px;font-size:13.5px;line-height:1.5}#welcome .body p{max-width:none;margin-bottom:7px}#welcome footer{padding:7px 20px 9px}#welcome footer .go{padding:10px 26px}#welcome .road>div{font-size:12.5px}#welcome .ctl2{gap:7px 14px}}
+      #welcome .body{-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}
+      #welcome footer .snd{cursor:pointer;padding:8px 0}
       @media (max-width:640px){#welcome .road{grid-template-columns:1fr 1fr}#welcome .ctl2{font-size:11.5px}}`;
     document.head.appendChild(st);
     el = document.createElement('div'); el.id = 'welcome'; document.body.appendChild(el);
   }
   const W = { i: 0, el, open: true, begin: onBegin, snd: null };
   const draw = () => {
+    const tch = ui.mode === 'touch', K0 = tch ? 'On a phone' : 'Keyboard';
     const m = ui.mode, pad = m === 'pad', B = (a, mode) => ui.btn(a, mode);
     const go = pad ? '<span class="k pa A">A</span>' : m === 'touch' ? '' : '<span class="k m">ENTER</span>';
     const page = [
@@ -80,6 +85,7 @@ export function welcome(ui, { onBegin, again = false }) {
        <ul><li><b>Night one, the Pairing.</b> Dorian teaches the moves one at a time, then you fight him for real.</li>
        <li><b>Day three, the camp.</b> Walked, not fought: talk to House Violet, take the wood off Thorne, work the pump, light the fire.</li>
        <li><b>Days four to eighteen, the war for the river.</b> A choice of path each day: battles, raids and duels against House Teal.</li>
+       <li><b>Night eighteen, the camp.</b> The fire, or the watch.</li>
        <li><b>Day nineteen, the Ford.</b> Vant, the boss duel.</li>
        <li><b>Night twenty-five, the Island.</b> Crept: the vent stack on Teal's island.</li>
        <li><b>Day twenty-six, the Standard.</b> The Sisters Vey.</li>
@@ -109,14 +115,14 @@ export function welcome(ui, { onBegin, again = false }) {
        <div class="road">${ROAD.map((r, k) => `<div class="${k ? '' : 'now'}"><b>${r.when}</b><i>${r.what}</i><ul>${r.items.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
        <p style="margin-top:12px;font-size:13px;opacity:.75">Nothing here is dated, and the order can change after a playtest.</p>`,
       // 4: controls, keyboard and Xbox side by side
-      `<div class="ctl2"><span class="h">In a fight</span><span class="h">Keyboard</span><span class="h">Xbox pad</span>
+      `<div class="ctl2"><span class="h">In a fight</span><span class="h">${K0}</span><span class="h">Xbox pad</span>
        ${[['move', 'Move'], ['strike', 'Cut (×3 chain) · hold: heavy'], ['kick', 'Kick (×3) · hold: boot'], ['jump', 'Jump'], ['dodge', 'Dash'], ['guard', 'Tap: parry · hold: guard'], ['hook', 'Hook line · up close: ram'], ['heavy', 'Wide cut'], ['butt', 'Throw or headbutt'], ['breach', 'Breach (half reserve)'], ['eleven', 'ELEVEN (full reserve)'], ['pause', 'Pause']]
-          .map(([a, l]) => `<span>${l}</span><span>${B(a, 'keyboard')}</span><span>${B(a, 'pad')}</span>`).join('')}
-       <span class="h" style="margin-top:8px">Out of a fight</span><span class="h" style="margin-top:8px">Keyboard</span><span class="h" style="margin-top:8px">Xbox pad</span>
+          .map(([a, l]) => `<span>${l}</span><span>${a === 'move' && tch ? 'Left thumb, slid' : B(a, tch ? 'touch' : 'keyboard')}</span><span>${B(a, 'pad')}</span>`).join('')}
+       <span class="h" style="margin-top:8px">Out of a fight</span><span class="h" style="margin-top:8px">${K0}</span><span class="h" style="margin-top:8px">Xbox pad</span>
        ${[['Walk', B('move', 'keyboard'), B('move', 'pad')], ['Look, talk, use', B('strike', 'keyboard'), `${B('strike', 'pad')} or <span class="k pa A">A</span>`], ['Next line', '<span class="k m">ENTER</span>', '<span class="k pa A">A</span>'],
           ['Open the ledger at the desk', '<span class="k m">ENTER</span>', '<span class="k pa A">A</span>'], ['Move through a menu', '<span class="k w">WASD</span>', '<span class="k st">L</span>'], ['Take, choose', '<span class="k m">ENTER</span>', '<span class="k pa A">A</span>'],
           ['Close the ledger, back', '<span class="k">C</span>', '<span class="k pa B">B</span>'], ['Leave a memory', '<span class="k w">ESC</span>', '<span class="k st">☰</span>'], ['Controls list', '<span class="k w">TAB</span>', '<span class="k st">⧉</span>'], ['Sound on or off', '<span class="k">M</span>', 'Pause, then Sound']]
-          .map(([l, k, p]) => `<span>${l}</span><span>${k}</span><span>${p}</span>`).join('')}</div>
+          .map(([l, k, p]) => `<span>${l}</span><span>${tch ? TAPS[l] || '' : k}</span><span>${p}</span>`).join('')}</div>
        <p style="margin-top:10px;font-size:13px">Checked with an Xbox pad in Chrome and Edge. Touch works on phones and tablets.</p>`,
     ][W.i];
     el.innerHTML = `<div class="wc">
@@ -127,7 +133,7 @@ export function welcome(ui, { onBegin, again = false }) {
         <span class="nav">${pad ? '<span class="k st">L</span> left and right: tabs · up and down: read on' : m === 'touch' ? 'Tap a tab' : '<span class="k w">A</span><span class="k w">D</span> or the arrows: tabs · <span class="k w">W</span><span class="k w">S</span>: read on'}</span>
         <span class="snd"></span></footer></div>`;
     el.querySelectorAll('nav button').forEach(b => b.onclick = () => W.tab(+b.dataset.i));
-    el.querySelector('#wGo').onclick = () => W.close();
+    el.querySelector('#wGo').onclick = () => W.close(); el.querySelector('.snd').onclick = () => W.heard && onSound?.();
     W.snd = null;
   };
   W.tab = (i) => { const n = TABS.length; i = ((i % n) + n) % n; if (i === W.i) return; W.i = i; ui.sfx?.('page'); draw(); };
@@ -135,8 +141,8 @@ export function welcome(ui, { onBegin, again = false }) {
   W.redraw = () => { const top = el.querySelector('.body')?.scrollTop || 0; draw(); el.querySelector('.body').scrollTop = top; };
   // the sound line: on, off, or waiting for the browser's first gesture
   W.sound = (on, running) => {
-    const s = on ? (running ? 'Sound on · M to mute' : 'Press a key or click once for sound') : 'Sound off · M to turn it on';
-    if (s === W.snd) return; W.snd = s; const e = el.querySelector('.snd'); if (e) { e.textContent = s; e.classList.toggle('off', on && !running); }
+    const T = ui.mode === 'touch', s = on ? (running ? (T ? 'Sound on · tap to mute' : 'Sound on · M to mute') : T ? 'Tap once for sound' : 'Press a key or click once for sound') : T ? 'Sound off · tap to turn it on' : 'Sound off · M to turn it on';
+    W.heard = running; if (s === W.snd) return; W.snd = s; const e = el.querySelector('.snd'); if (e) { e.textContent = s; e.classList.toggle('off', on && !running); }
   };
   W.close = () => { if (!W.open) return; W.open = false; ui.sfx?.('ok'); el.classList.remove('show'); setTimeout(() => { el.style.display = 'none'; }, 500); W.begin?.(); };
   draw(); el.style.display = 'grid'; requestAnimationFrame(() => el.classList.add('show'));

@@ -750,7 +750,7 @@ function enterHub() {
 function openWelcome(again) {
   if (G.mode !== 'hub') return;
   G.mode = 'welcome'; ui.desk(false); ui.hubPrompt(null); input.showTouch(false); ui.mode = input.mode;
-  G.wel = welcome(ui, { again, onBegin: () => { G.wel = null; G.mode = 'hub'; G.hubT = G.t; if (!again) return openAccounts(true); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy), true); } });
+  G.wel = welcome(ui, { again, onSound: () => Audio.toggle(), onBegin: () => { G.wel = null; G.mode = 'hub'; G.hubT = G.t; if (!again) return openAccounts(true); ui.desk(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy), true); } });
 }
 // who is keeping the ledger: after the welcome note, and from the ledger's own page
 function openAccounts(first, toBook = false) {
@@ -895,7 +895,7 @@ async function startRun(part = 1, resume = false) {
     return enterRoom(Math.max(0, at));
   }
   if (!G.ledger.seen.opening || Q.get('opening')) await opening();
-  await enterRoom(Q.get('day3') ? 1 : 0);   // dev: ?day3=1 opens on the camp
+  await enterRoom(Q.get('eve') ? G.run.rooms.findIndex(r => r.kind === 'camp') : Q.get('day3') ? 1 : 0);   // dev: ?day3=1 opens on the camp, ?eve=1 on the night before the Ford
 }
 // the first time: the valley, what the Assay is, and who he is. Any button moves it on.
 async function opening() {
@@ -1660,7 +1660,7 @@ function beatWalk(W, dt) {
     else { f.move.set(0, 0); if (b.on) { b.on = false; b.t = o.beat[1 + b.i]; if (!b.i) f.spin = Math.atan2(Math.sin(b.face - f.facing), Math.cos(b.face - f.facing)); } b.t -= dt; if (b.t <= 0) b.i = 1 - b.i, b.t = 1e9; }
   }
 }
-const bizTable = (N) => (!N ? BUSINESS : { 28: NIGHT_BIZ, 31: N.camp && CLOAK_BIZ, 49: LAST_BIZ }[N.day] || null);
+const bizTable = (N) => (!N ? BUSINESS : { 28: NIGHT_BIZ, 31: N.camp && CLOAK_BIZ, 49: LAST_BIZ, 18: EVE_BIZ }[N.day] || null);
 const BIZ_AT = { fire: new THREE.Vector3(3.3, 0.5, 9.6), ridge: new THREE.Vector3(10.2, 1.6, 10.4),  cache: new THREE.Vector3(-8.7, 0.8, 7.0), cairn: new THREE.Vector3(-2.6, 0.5, 4.0), board: new THREE.Vector3(5.75, 1.7, 8.35) };
 // Thorne on the captain's wood: sat on the pile's lower step, on its south side (the pile is turned half a radian)
 const THORNE_SEAT = (() => { const a = 0.5, r = 0.56; return { x: 8.8 + Math.sin(a) * r, z: 6.4 + Math.cos(a) * r, facing: a }; })();
@@ -2228,23 +2228,63 @@ function campDone() {
   ui.hubPrompt(null); ui.where(null); ui.sub(null);
   G.walk = null; G.foes = []; G.ais = [];
 }
-// the night before: the fire, or the watch
+// the night before: the fire, or the watch. The two choices, their words and what each gives are as they were; OURS is what is seen:
+// who is up, each with his own way of not sleeping, a place left at the fire, the far bank with its lamps, and him in the one or the other
+const EVE = { day: 18, camp: true, folk: [
+  { id: 'petra', name: 'Petra Lune', body: 'petra', at: [0.95, 8.95], face: [3.3, 9.6], lines: [] },
+  { id: 'oswin', name: 'Oswin Hale', body: 'oswin', sit: true, at: [5.3, 10.15], face: [3.3, 9.6], lines: [] },
+  { id: 'cadv2', name: 'A cadet', body: 'v1', sit: true, at: [1.35, 10.6], face: [3.3, 9.6], lines: [] },
+  { id: 'thorne', name: 'Cassel Thorne', body: 'thorne', at: [6.2, 9.2], face: [3.3, 9.6], lines: [] },
+  { id: 'corin', name: 'Corin Ashby', body: 'corin', at: [-1.6, 11.3], face: [2.4, 9.9], lines: [] },
+  { id: 'cadv1', name: 'A cadet', body: 'v0', at: [-2.9, 9.6], face: [0.4, 8.8], lines: [] },
+] };
+const EVE_BIZ = {
+  petra: { slate: true, rest: 'slateHug', steps: [['slateHug', 4, 'mask', 2.6, 'fire'], ['slateTap', 1.4, 'mask', 2.6, 'slate']] },
+  oswin: { rest: 'sit', steps: [['sit', 5, 'worry', 2.2, 'fire']] },
+  thorne: { rest: 'fold', steps: [['fold', 6, 'cool', 2.2, 'fire'], ['fold', 2.4, 'cool', 2.2, 'kael']] },
+  corin: { rest: 'fold', steps: [['fold', 3.4, 'cool', 2.6, 'ridge'], ['count', 3, 'cool', 3, 'cache', 'mutter']] },
+  cadv1: { rest: 'oil', blade: true, steps: [['oil', 0.7, 'mask', 4, 'blade'], ['oil2', 0.8, 'mask', 4, 'blade']] },
+};
 async function campNight(day, A) {
-  const run = G.run, K = G.kael;
-  G.enc = 'room';
-  K.pos.set(2.3, 0, 8.4); K.facing = Math.atan2(3.3 - 2.3, 9.6 - 8.4); K.place(); K.anim.replant(); K.anim.cape?.teleport();
-  G.ease = true;
+  const run = G.run, K = G.kael, FX = 3.3, FZ = 9.6, bd = K.c.sockets.blade;
+  G.enc = 'walk'; G.foes = []; G.ais = []; G.allies = [];
+  G.world.arena = { x: 0, z: 8.2, rx: 11, rz: 4.8 }; G.world.campFire('lit'); G.world.camp.day(18); G.world.moon(1.7);
+  ui.card(day, `${A.name} · House Violet`, 0);
+  const folk = await nightFolk(EVE), W = G.walk = { night: EVE, room: G.room, folk, guards: [], spots: [], blocks: [], spawn: [0, 0], look: [FX, FZ], cover: [], read: new Set(), trail: [], busy: true, grace: 1e9, clock: 0, joined: 0, foe: null, tap: false, undo() {} };
+  const stand = (x, z, tx, tz) => { K.pos.set(x, 0, z); K.facing = Math.atan2(tx - x, tz - z); K.move.set(0, 0); K.vel.set(0, 0, 0); K.place(); K.anim.replant(); K.anim.cape?.teleport(); }, up = (x, z, h) => [x, G.world.height(x, z) + h, z];
+  stand(0.95, 6.2, FX, FZ); G.ease = true; cue(K, { face: 'mask', look: () => BIZ_AT.fire });
   ui.place('Night eighteen', A.name);
-  G.cam.cut(closeUp(K, 4.4, 1.6, 0.7), closeUp(K, 3.3, 1.1, 0.35), 9);
+  // outside the light, and all of them in it
+  G.cam.cut([up(-3.5, 4.6, 2.5), up(2.4, 9.3, 0.95)], [up(-2.7, 5.0, 2.15), up(2.5, 9.3, 0.95)], 8);
   await wait(0.25);
   ui.setVeil(false); ui.card(day, `${A.name} · House Violet`, 2.4, `<p style="font-style:normal;letter-spacing:.12em;font-size:clamp(11px,1.4vw,15px);opacity:.85">Positions are provisional. Debts are not.</p>` + ui.cal(18, true));
-  await wait(2.6);
-  const pick = await choose('THE NIGHT BEFORE THE FORD', 'One or the other.', [
+  await wait(3.6);
+  // each slip shows what it is: the place they have left at the fire, or the bank and what is on the other side of it
+  const views = [
+    () => { cue(K, { face: 'mask', look: () => BIZ_AT.fire }); stand(0.6, 6.6, FX, FZ); G.cam.cut([up(6.4, 12.2, 2.0), up(2.7, 8.7, 0.6)], [up(6.0, 11.9, 1.85), up(2.7, 8.7, 0.6)], 9); },
+    () => { cue(K, { face: 'set', look: null }); stand(0.1, 6.3, -0.6, -6); G.cam.cut([up(1.9, 9.6, 2.1), up(-0.7, 0, 1.3)], [up(1.5, 9.0, 1.95), up(-0.7, 0, 1.3)], 9); }];
+  let seen = -1; const pick = await choose('THE NIGHT BEFORE THE FORD', 'One or the other.', [
     { id: 'fire', name: 'Sit at the fire', line: null, text: 'Half his health comes back.' },
     { id: 'watch', name: 'Keep the watch', line: null, text: 'No rest. A memory comes back instead.' },
-  ]);
-  if (pick.id === 'fire') K.hp = Math.min(K.maxHp, K.hp + K.maxHp * 0.5);
-  else { const opts = offer(run, G.ledger); if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one to the Ford.', opts)); }
+  ], (i) => { if (i !== seen && views[i]) { seen = i; views[i](); } }, 'stage');
+  ui.setVeil(true); await wait(0.45);
+  const v0 = bd?.group.visible;
+  if (pick.id === 'fire') {
+    // he sits. Nobody says anything; the one next to him moves up
+    stand(2.3, 8.15, FX, FZ); K.sit = true; K.anim.altRate = 9; K.anim.force = true; if (bd) bd.group.visible = false; cue(K, { face: 'plain', look: () => BIZ_AT.fire });
+    const h0 = Math.round(K.hp), from = K.hp / K.maxHp; K.hp = Math.min(K.maxHp, K.hp + K.maxHp * 0.5);
+    G.cam.cut([up(3.7, 12.6, 1.5), up(3.75, 8.4, 0.75)], [up(3.55, 12.1, 1.35), up(3.7, 8.4, 0.75)], 6); await wait(0.5); ui.setVeil(false);
+    for (const id of ['oswin', 'petra']) { const o = folk.find(q => q.id === id); if (o) cue(o.f, { look: () => K.headPos() }); }
+    await wait(1.5); ui.tally({ title: 'THE NIGHT BEFORE THE FORD', day: `Day ${dayWord(18)}`, place: A.name, rows: [['Health', `${h0} → ${Math.round(K.hp)}`]], bar: [from, K.hp / K.maxHp], seal: false });
+    await wait(1.9); G.cam.cut([up(2.25, 10.45, 1.2), up(2.85, 8.15, 0.78)], [up(2.25, 10.2, 1.12), up(2.8, 8.15, 0.8)], 4); cue(K, { face: 'shut' }); await wait(0.7); cue(K, { face: 'soft' }); await wait(1.7); ui.tally(null);
+  } else {
+    stand(0.1, 6.3, -0.6, -6); cue(K, { face: 'set', look: null });
+    G.cam.cut([up(-0.7, 3.2, 1.35), up(1.2, 7.4, 1.3)], [up(-0.5, 3.5, 1.4), up(1.15, 7.4, 1.3)], 7); ui.setVeil(false); await wait(2.4);   /* from the water: his face, and their fire small behind him */
+    const opts = offer(run, G.ledger); if (opts.length) carry(await choose('A MEMORY COMES BACK', 'Carry one to the Ford.', opts));
+    G.cam.cut([up(1.9, 9.6, 2.1), up(-0.7, 0, 1.3)], [up(2.3, 10.4, 2.5), up(-0.7, 0, 1.4)], 5); await wait(2.2);
+  }
+  ui.setVeil(true); await wait(0.6);
+  K.sit = false; K.anim.altRate = 0; K.anim.force = true; if (bd) bd.group.visible = v0; cue(K, null); if (G.walk === W) campDone(); G.world.camp.day(0); G.world.moon(1);
   await enterRoom(run.i + 1);
 }
 // ------------------------------------------------------------------------------ the nights between (nights.js)
@@ -2276,6 +2316,21 @@ function handLamp() {
 const _lh = new THREE.Vector3();
 function lampTick(g) { g.lamp.visible = g.f.c.root.visible; if (!g.lamp.visible) return; g.f.c.bones.handL.getWorldPosition(_lh); const y = g.f.facing, sp = Math.min(1, g.f.anim.speed / 1.5), s = Math.sin(G.t * 6.5 + g.i) * 0.1 * sp; g.lamp.position.set(_lh.x + Math.sin(y) * 0.05, _lh.y - 0.02, _lh.z + Math.cos(y) * 0.05); g.lamp.rotation.set(s, y, 0, 'YXZ'); }
 const lampOff = (g) => { scene.remove(g.lamp); g.lamp.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); };
+// the people of a night in the camp: each on his mark, with the thing he does there
+async function nightFolk(N) {
+  const B = campBodies(), use = { v0: 0, v1: 0 };
+  const own = await ownBodies(N.folk);   /* those with a face of their own */
+  const folk = N.folk.map(o => {
+    const f = own[o.body] ? own[o.body] : o.body === 't0' ? B.t0 : o.body === 't0b' ? B.t0b : B[o.body][use[o.body]++];
+    dress(f, ALLY); fresh(f); freshWear(f); f.ai?.drop?.(); f.ai = null; f.state = 'idle'; f.anim.override = null;
+    f.pos.set(o.at[0], 0, o.at[1]); f.facing = Math.atan2(o.face[0] - o.at[0], o.face[1] - o.at[1]); f.c.root.visible = true; f.place(); f.anim.replant();
+    f.anim.lame = o.id === 'oswin' ? LAME.oswin : o.id === 'corin' ? LAME.corin : null; o.beat = N.day === 28 ? BEAT[o.id] : null;
+    f.atEase = !o.sit; f.sit = !!o.sit; f.folk = true; f.pose = null; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
+    return { ...o, f, n: 0, gone: !o.lines, fol: 0 };
+  });
+  { const T = bizTable(N); if (T) { for (const o of folk) { o.face1 = NIGHT_FACE[o.id]; const B = T[o.id]; if (B) { o.pose1 = B.rest; o.f.pose = B.rest; if (B.rest.startsWith('sit')) { o.f.sit = false; o.f.perch = true; } } } bizProps(folk, T); } if (N.day === 28) campCloak(folk.find(o => o.id === 'cadv1')?.f); }
+  return folk;
+}
 async function nightRoom(room) {
   const N = NIGHTS[room.id], K = G.kael, [ox, oz] = N.keep ? [KEEP.x, KEEP.z] : N.isle ? G.world.island.at : [0, 0], at = ([x, z]) => [x + ox, z + oz];
   G.enc = 'walk'; G.foes = []; G.ais = []; G.allies = [];
@@ -2283,17 +2338,7 @@ async function nightRoom(room) {
   let folk = [], guards = [];
   if (N.camp) {
     G.world.arena = { x: 0, z: 8.2, rx: 11, rz: 4.8 }; G.world.campFire('lit'); G.world.camp.day(N.day); G.world.moon(1.7);
-    const B = campBodies(), use = { v0: 0, v1: 0 };
-    const own = await ownBodies(N.folk);   /* those with a face of their own */
-    folk = N.folk.map(o => {
-      const f = own[o.body] ? own[o.body] : o.body === 't0' ? B.t0 : o.body === 't0b' ? B.t0b : B[o.body][use[o.body]++];
-      dress(f, ALLY); fresh(f); freshWear(f); f.ai?.drop?.(); f.ai = null; f.state = 'idle'; f.anim.override = null;
-      f.pos.set(o.at[0], 0, o.at[1]); f.facing = Math.atan2(o.face[0] - o.at[0], o.face[1] - o.at[1]); f.c.root.visible = true; f.place(); f.anim.replant();
-      f.anim.lame = o.id === 'oswin' ? LAME.oswin : o.id === 'corin' ? LAME.corin : null; o.beat = N.day === 28 ? BEAT[o.id] : null;
-      f.atEase = !o.sit; f.sit = !!o.sit; f.folk = true; f.pose = null; if (f.c.sockets.blade) f.c.sockets.blade.group.visible = false;
-      return { ...o, f, n: 0, gone: !o.lines, fol: 0 };
-    });
-    { const T = bizTable(N); if (T) { for (const o of folk) { o.face1 = NIGHT_FACE[o.id]; const B = T[o.id]; if (B) { o.pose1 = B.rest; o.f.pose = B.rest; if (B.rest.startsWith('sit')) { o.f.sit = false; o.f.perch = true; } } } bizProps(folk, T); } if (N.day === 28) campCloak(folk.find(o => o.id === 'cadv1')?.f); }
+    folk = await nightFolk(N);
   }
   if (N.isle) { G.world.island.sleepers(!!N.sleepers); G.world.moon(2.3); }
   if (N.arena) G.world.arena = { x: ox + N.arena[0], z: oz + N.arena[1], rx: N.arena[2], rz: N.arena[3] };
@@ -4021,6 +4066,7 @@ function loop(now) {
     if (G.ins?.key) { G.ins.update(dt); G.ins.render(renderer, innerWidth / innerHeight); } else renderer.render(G.hub.scene, G.hub.camera);
     return;
   }
+  input.showPause(G.mode === 'fight' && !G.paused && !!input.touch && (input.mode === 'touch' || touchy));
   if (!G.kael) return;   // the cast is still being built (dev start modes): nothing of the valley to draw yet
   if (pressed.has('pause') && (G.mode === 'fight') && !ui.rosterOn) togglePause();
   if (pressed.has('controls') && G.mode === 'fight' && !G.paused) ui.controls();
@@ -4168,7 +4214,7 @@ function loop(now) {
   if (!G.blind) draw(dt);
 }
 function togglePause() {
-  G.paused = !G.paused; ui.pauseI = 0; Audio.play(G.paused ? 'page' : 'back');
+  G.paused = !G.paused; ui.pauseI = 0; Audio.play(G.paused ? 'page' : 'back'); input.showTouch(!G.paused && !!input.touch && (input.mode === 'touch' || touchy));   /* the fight's buttons lay over the sheet and took its taps */
   const run = G.run, room = G.room, toHub = () => { G.mode = 'cine'; ui.hud(false); input.showTouch(false); ui.setVeil(true); setTimeout(enterHub, 650); };
   const toDesk = () => { G.paused = false; ui.pause(false); if (run) { vq.length = 0; vBusy = 0; campDone(); run.secs = G.t - run.started; if (G.ledger.cont) { G.ledger.cont.secs = run.secs; saveLedger(G.ledger); } } toHub(); };   /* in a run: kept, to be taken up again at the start of this day */
   ui.pause(G.paused, {

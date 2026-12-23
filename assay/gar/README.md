@@ -664,3 +664,15 @@ Measured at phone quality; nothing here is meant to be seen.
 - **The ram went seventy degrees to his right.** The blow landed where it should; the arm did not point there. It does now.
 - **Publishing after a full bake:** one version of the page may hold 256 MiB in all, and the bodies are about 200 of it. Send new bodies in batches and take the
   old ones out in the same call, late-game people first, `index.html` last. A body that is missing meanwhile is built on the player's machine.
+
+## Night eighteen, and the phone screen (OURS unless quoted; no words changed)
+
+- *The night before the Ford* was one still shot and a card. It is now seen, without a line spoken: the fire lit, six of House Violet not sleeping
+  (Petra with the slate held to her, Oswin sat, Thorne with his arms folded, Corin counting, one cadet sat, one oiling a blade; `EVE`, `EVE_BIZ` in
+  `main.js`). The two choices, their words and what each gives are the same. Highlighting *Sit at the fire* shows the fire; *Keep the watch* shows the
+  far bank and its standards. Then he does the one he picked. `?eve=1` starts a run there.
+- *A phone had no pause button*, so no way to save and leave, mute or change quality in a fight. There is one now, left of the right-hand card. On a small
+  screen the pause sheet puts its buttons first, and the fight buttons hide behind it. Not yet tried on a real phone.
+- *His thoughts in a fight* have a dark edge behind them, and sit below the reserve's prompt (they were printed over "ELEVEN: hold").
+- *The controls page* shows the touch buttons on a phone, and the touch prompts say each button once.
+- *Leaves right in front of the fight camera* fade out fully; they could leave a dark striped screen over the picture.
