@@ -169,7 +169,7 @@ const ZG = { on: false, v: new THREE.Vector3(), q: new THREE.Quaternion(), w: ne
   // ================================================================ one frame of her
   // how a blow is thrown with nothing to stand on: ACTIONS keeps the damage and the names (16), this says when it lands, how far it carries and what it does to them both
   const ZA = { jab: { dur: .32, hit: .11, push: 2.6, rec: 1, reach: 1.7, spin: 1.2 }, cross: { dur: .4, hit: .15, push: 4.4, rec: 1.6, reach: 1.75, spin: 2.6 }, knee: { dur: .62, hit: .27, push: 9.5, rec: 3.4, reach: 1.9, spin: 5.5 }, heavy: { dur: .66, hit: .24, push: 15, rec: 6, reach: 2.15, spin: 6 }, flykick: { dur: .62, hit: 0, push: 15, rec: 2, reach: 1.8, spin: 7 }, takedown: { dur: .6, hit: .26, push: 11, rec: 4, reach: 2, spin: 8 }, counter: { dur: .5, hit: .13, push: 9, rec: 3, reach: 2.6, spin: 9 }, shove: { dur: .46, hit: .14, push: 12, rec: 7, reach: 2.1, spin: 4 }, throw: { dur: .4, hit: .1, push: 0, rec: 0, reach: 3, spin: 7 } };
-  if (!ACTIONS.flykick) ACTIONS.flykick = { dur: .62, hit: 0, dmg: 18, reach: 1.8, push: 15, up: 0 };
+  { const D = { jab: 9, cross: 11, knee: 20, heavy: 30, flykick: 18, takedown: 45, counter: 16, shove: 6, throw: 8 }; for (const k in ZA) if (!ACTIONS[k]) ACTIONS[k] = { dur: ZA[k].dur, hit: ZA[k].hit, dmg: D[k], reach: ZA[k].reach, push: ZA[k].push, up: 0 }; } // whatever the list on the ground is called these days (16), she has these up here
   ZG.acts = ZA;
   function begin_(name, t) { const p = player; p.state = name; p.st = 0; p.dur = ZA[name].dur; p.hitDone = false; p.landed = false; p.hold = null; p.lunge = 0; S.tgt = t || null; S.miss = false; SFX.swing(); const T = S.aim || (S.aim = V()); if (t) cen(t, T).sub(C).normalize(); else T.copy(S.wish.lengthSq() > .1 ? S.wish : LF).normalize(); }
   // give somebody a blow along dir. The thruster frames are plated in front: from there most of it goes into the plate
@@ -207,7 +207,7 @@ const ZG = { on: false, v: new THREE.Vector3(), q: new THREE.Quaternion(), w: ne
     // flat against the floor or the ceiling and still pushing at it: the view comes up along it
     S.stuckT = G.t - (S.wallT || -9) < .12 && I.m > .3 && S.lookT > .6 && Math.abs(LF.y) > .7 && ZG.v.length() < 2.5 ? (S.stuckT || 0) + dt : 0; if (S.stuckT > .5) ZG.look.multiply(_q.setFromAxisAngle(X1, -Math.sign(LF.y) * 1.3 * dt)).normalize();
     // ---- nothing pressed and nobody about: her head comes round to the room's idea of up, slowly, and stops the moment you touch anything
-    const idle = I.m < .1 && !I.up && !I.roll; S.idleT = idle ? S.idleT + dt : 0; axes();
+    const idle = I.m < .1 && !I.up && !I.roll; S.idleT = idle ? S.idleT + dt : 0; if (S.idleT > 22 && !fight) once('idle', 'zg-idle'); axes();
     if (!fight && S.lookT > 1.5 && S.rollT > 1.8 && (S.idleT > 1.4 || S.lookT > 3.5) && Math.abs(LF.y) < .95) { const er = Math.atan2(-LR.y, LU.y), sp = (idle ? .85 : .4) * sm(1.5, 3.2, S.lookT); if (Math.abs(er) > .01) ZG.look.multiply(_q.setFromAxisAngle(Z1, clamp(er * 1.6, -sp, sp) * dt)).normalize(); }
     if (!fight && S.idleT > 4 && S.lookT > 4 && Math.abs(LF.y) > .9) ZG.look.multiply(_q.setFromAxisAngle(X1, -Math.sign(LF.y) * .35 * dt)).normalize();
     // ---- in a fight the view finds whoever matters, unless you're looking for yourself
@@ -389,10 +389,11 @@ const ZG = { on: false, v: new THREE.Vector3(), q: new THREE.Quaternion(), w: ne
   // ================================================================ the camera
   // It rides on the view, not on her back: her bank and her tumbles only reach it in part, so she rolls and you don't. It stands off to one
   // side when she's trading blows, so the blow is seen, backs off with speed, and stays out of the walls.
+  const CALM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1; // asked for less motion: no lean and no widening
   const cq = Q(), cw = V(), cp_ = V(); const FO = { v: 0 };
   ZG.camera = dt => { const p = player, por = innerWidth < innerHeight, sp = ZG.v.length(); if (p.state !== 'down') { S.piv.lerp(C, 1 - Math.exp(-15 * dt)); if (S.piv.distanceTo(C) > .6) S.piv.sub(C).setLength(.6).add(C); } axes();
     const t = S.tgt && live(S.tgt) ? S.tgt : S.threat, td = t ? ZG.dist(t) : 99, close = fighting() && p.state !== 'down' ? 1 - sm(3.4, 7, td) : 0; S.closeK = damp(S.closeK || 0, close, close > S.closeK ? 5 : 2.2, dt); const K = S.closeK;
-    S.bankC = damp(S.bankC, S.side * .2 + (S.move === 'burst' && S.burstAx.z ? S.burstAx.z * .16 * Math.sin(PI * clamp(p.st / p.dur, 0, 1)) : 0), 5, dt);
+    S.bankC = CALM * damp(S.bankC, S.side * .2 + (S.move === 'burst' && S.burstAx.z ? S.burstAx.z * .16 * Math.sin(PI * clamp(p.st / p.dur, 0, 1)) : 0), 5, dt);
     // which side: the one with more room, and it doesn't change its mind lightly
     S.sideT = (S.sideT || 0) - dt; if (K > .1 && S.sideT <= 0) { S.sideT = 1.2; const r = s => { cw.copy(S.piv).addScaledVector(LF, -3.6).addScaledVector(LR, s * 2.6).addScaledVector(LU, .9); return ZG.clear(S.piv, cw, .3, .5); }; const a = r(S.side_), b = r(-S.side_); if (b > a + .25) S.side_ = -S.side_; }
     S.sideS = damp(S.sideS ?? 1, S.side_, 2.6, dt); const dist = (por ? 4.8 : 3.8) + .7 * sm(6, 13, sp) + .3 * K, sd = S.sideS * lerp(por ? .15 : .42, por ? 1.5 : 3, K), up = lerp(1.6, .95, K);
@@ -402,7 +403,7 @@ const ZG = { on: false, v: new THREE.Vector3(), q: new THREE.Quaternion(), w: ne
     cq.copy(ZG.look).multiply(_q.setFromAxisAngle(X1, -.1)); _a.subVectors(S.piv, cw).normalize(); if (_a.dot(want) < .9995) { _q.setFromUnitVectors(want, _a); _q2.identity().slerp(_q, .75); cq.premultiply(_q2); } if (K > .02 && t) { cen(t, _p); _p.lerp(S.piv, .5); _a.subVectors(_p, cw); if (_a.lengthSq() > .5) { _a.normalize().multiplyScalar(-1); face(_a, LU, _q3); const q3 = _q3.clone(); cq.slerp(q3, K * .8); } } cq.multiply(_q.setFromAxisAngle(Z1, -S.bankC));
     S.camIn = Math.min(1, S.camIn + dt / 1.1); const k = sm(0, 1, S.camIn); if (k < 1) { S.camP.lerp(cw, k); S.camQ.slerp(cq, k); camera.position.copy(S.camP); camera.quaternion.copy(S.camQ); } else { S.camP.copy(cw); S.camQ.slerp(cq, 1 - Math.exp(-26 * dt)); camera.position.copy(cw); camera.quaternion.copy(dt ? S.camQ : cq); }
     camPos.copy(camera.position); camLook.copy(S.piv); camera.position.add(PUNCH.v); PUNCH.v.multiplyScalar(Math.exp(-dt * 16)); PUNCH.zoom *= Math.exp(-dt * 7);
-    if (!S.fov) S.fov = S.fov0 = camera.fov; const base = por ? 74 : 62; S.fov = damp(S.fov, base + 9 * sm(6.5, 13, sp), 4, dt); const f = S.fov - (PUNCH.zoom > .01 ? PUNCH.zoom : 0); if (Math.abs(f - camera.fov) > .02) { camera.fov = f; camera.updateProjectionMatrix(); } S.fov0 = base; applyShake(dt); };
+    if (!S.fov) S.fov = S.fov0 = camera.fov; const base = por ? 74 : 62; S.fov = damp(S.fov, base + CALM * 9 * sm(6.5, 13, sp), 4, dt); const f = S.fov - (PUNCH.zoom > .01 ? PUNCH.zoom : 0); if (Math.abs(f - camera.fov) > .02) { camera.fov = f; camera.updateProjectionMatrix(); } S.fov0 = base; applyShake(dt); };
 
   // ================================================================ markers for whoever's out of sight, and the plate
   const mk = []; let mkN = 0;
