@@ -3,6 +3,7 @@
 //   land.js      the ground, its bounds, its mesh in chunks          height.js   the ground as a function; the roads' lines
 //   road.js      the bar at the pit, the roads' flags and posts      rest.js     resting, the same in every place
 //   posts.js     going along the sounding posts                      wild.js     what grows, lives and blows over it all
+//   forms.js     the rock between the places
 //   sites/       the five places (site.js says what one is)
 //
 // main.js makes one LowCountry after the Clay Pits and calls update every frame; its 'collapse' handler asks
@@ -18,6 +19,7 @@ import { WAY_ON_PATH } from '../pits/level/field.js';
 import { Roads } from './road.js';
 import { Posts } from './posts.js';
 import { Wild } from './wild.js';
+import { Forms } from './forms.js';
 import { House } from './sites/house.js';
 import { Rows } from './sites/rows.js';
 import { Town } from './sites/town.js';
@@ -35,9 +37,10 @@ export class LowCountry {
     this.land = new Land(world, this.group);
     const C = world.collision, before = C.terrain, L = this.land;
     this.sites = [[House, SITES.house], [Rows, SITES.rows], [Town, SITES.town], [Kiln, SITES.kiln], [Blank, SITES.blank]].map(([K, s]) => { for (const p of K.patches(s)) L.addPatch(p); return new K(this, s); });
+    for (const p of Forms.patches()) L.addPatch(p);
     C.setTerrain((x, z) => (x > TABLE.x0 && x <= TABLE.x1 && z >= TABLE.z0 && z <= TABLE.z1 ? L.groundAt(x, z) : before(x, z)));
     const pb = getEastBounds(); if (pb) setEastBounds(L.bounds(pb));
-    this.roads = new Roads(this); this.posts = new Posts(this); this.wild = new Wild(this);
+    this.roads = new Roads(this); this.posts = new Posts(this); this.wild = new Wild(this); this.forms = new Forms(this);
     for (const s of this.sites) { this.group.add(s.far); this.group.add(s.near); }
     this._gen = null; this._I = null; this._pt = 0; this.reached = false;
   }
@@ -49,7 +52,7 @@ export class LowCountry {
 
   register(I, game) {
     this._I = I; this.game = game; for (const s of this.sites) s.game = game;
-    this.roads.register(I, game); this.posts.register(I, game); this.wild.register(I, game);
+    this.roads.register(I, game); this.posts.register(I, game); this.wild.register(I, game); this.forms.register(I, game);
     const DL = game.descent && game.descent.life; this._down = (p) => this.inLow(p.x, p.z);
     if (DL && Array.isArray(DL.alsoDown) && !DL.alsoDown.includes(this._down)) DL.alsoDown.push(this._down);
   }
@@ -60,7 +63,7 @@ export class LowCountry {
     if (x < WAKE) return;
     this._wake(); this.land.ready(x, z); this.roads.ready(x, z);
     for (const s of this.sites) if (this._d(s, x, z) < BUILD) this._finish(s);
-    this.wild.ready(x, z);
+    this.forms.ready(x, z); this.wild.ready(x, z);
   }
   _wake() { if (this.awake) return; this.awake = true; for (const s of this.sites) s.buildFar(s.far); }
   _d(s, x, z) { return Math.max(0, Math.hypot(x - s.spec.x, z - s.spec.z) - s.spec.r); }
@@ -92,7 +95,7 @@ export class LowCountry {
   update(dt, ctx) {
     const p = ctx.pos;
     this.roads.update(dt, ctx);
-    if (p.x < WAKE) { if (this.near) { this.near = false; for (const s of this.sites) this._show(s, false); this.wild.hide(); } return; }
+    if (p.x < WAKE) { if (this.near) { this.near = false; for (const s of this.sites) this._show(s, false); this.wild.hide(); this.forms.hide(); } return; }
     this.near = true; this._wake();
     // build: the ground first, then the nearest place wanting it, a few ms a frame
     let left = BUDGET; const t0 = performance.now();
@@ -112,7 +115,7 @@ export class LowCountry {
       if (done) this._built(best);
     }
     for (const s of this.sites) if (s.near.visible) { ctx.d = Math.hypot(p.x - s.spec.x, p.z - s.spec.z); s.update(dt, ctx); }
-    this.posts.update(dt, ctx); this.wild.update(dt, ctx);
+    this.forms.update(dt, ctx); this.posts.update(dt, ctx); this.wild.update(dt, ctx);
     if (!this.reached && p.x > 478 && this.inLow(p.x, p.z)) {
       this.reached = true; const g = this.game;
       if (g && !g.player.progress.flags[FLAGS.reached]) {
