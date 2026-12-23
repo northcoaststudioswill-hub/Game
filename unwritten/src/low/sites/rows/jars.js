@@ -2,7 +2,7 @@
 // and glaze (field.js make), worked out on the graphics card from a few numbers a jar, drawn in three instanced
 // meshes (close, near, far off), which jar is in which decided again whenever he has gone a stride or two.
 //
-//   J.dyn        four numbers a jar: 0 glow, 1 dust lying on it, 2 how warm its light is, 3 spare; J.touch() after writing
+//   J.dyn        four numbers a jar: 0 glow, 1 dust lying on it, 2 how warm its light is, 3 whose it is and what befell it; J.touch() after writing
 //   J.sort(x, z) which jars are close, near, far (cheap; nothing if he has not moved)      J.flush() sends dyn on
 //   J.yaw[i]     a jar turned on its foot: J.place(i) after changing it
 //
@@ -39,7 +39,8 @@ function lathe(rows, nu, lug) {
 }
 
 const VHEAD = `attribute vec4 aP; attribute vec4 aA; attribute vec4 aB; attribute vec4 aD;
-  varying vec4 vJ; varying vec4 vB; varying vec4 vD; varying float vUp;
+  varying vec4 vJ; varying vec4 vB; varying vec4 vD; varying float vUp; flat varying vec4 vH; flat varying vec4 vK; varying float vGl; uniform vec3 uMe;
+  vec4 jarH(float s) { return fract(sin(vec4(s * 12.9898, s * 78.233, s * 37.719, s * 4.898) + 1.7) * 43758.5453); }
   vec3 jarN; vec3 jarP;
   void jar() {
     if (aP.w == 0.0 && aP.z == 0.0) { jarP = position * vec3(aA.y, aA.x / 1.55, aA.y); jarN = normalize(normal); }
@@ -47,7 +48,9 @@ const VHEAD = `attribute vec4 aP; attribute vec4 aA; attribute vec4 aB; attribut
       float y = aP.y, e1 = (y - 0.72) / 0.14, e2 = (y - 0.38) / 0.2, b1 = aA.z * 0.032 * exp(-e1 * e1), b2 = aA.w * 0.036 * exp(-e2 * e2);
       float dr = aP.z + (b1 * -2.0 * e1 / 0.14 + b2 * -2.0 * e2 / 0.2) * aP.w, dy = aP.w * aA.x, r = (aP.x + step(0.001, aP.x) * (b1 + b2)) * aA.y;
       vec2 n = normalize(vec2(dy, -dr * aA.y));
-      jarN = vec3(normal.x * n.x, n.y, normal.z * n.x); jarP = vec3(normal.x * r, y * aA.x, normal.z * r);
+      // thrown by hand: a little out of round, more at the mouth, and not quite plumb
+      vec4 h = jarH(aB.w); float an = atan(normal.x, normal.z), ov = 0.012 + 0.016 * h.x; r *= 1.0 + ov * (0.35 + 1.3 * smoothstep(0.84, 1.0, y)) * cos(2.0 * an + h.y * 6.28) + 0.006 * sin(3.0 * an + h.z * 6.28) * step(0.8, y);
+      jarN = vec3(normal.x * n.x, n.y, normal.z * n.x); jarP = vec3(normal.x * r, y * aA.x, normal.z * r); jarP.xz += (h.zw - 0.5) * 0.05 * y * y; jarP.y += step(0.9, y) * 0.012 * (h.x - 0.3) * sin(an + h.w * 6.28) * aA.x;
     }
   }`;
 
@@ -56,44 +59,70 @@ const VHEAD = `attribute vec4 aP; attribute vec4 aA; attribute vec4 aB; attribut
  *  stamp under it; and dust, a long time's dust, on everything that looks up. */
 export function glazeMaterial(shared) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0 });
-  const c = (h) => new THREE.Color(h), U = { uClay: { value: c('#a8674a') }, uSlip: { value: c('#ece0c0') }, uDustC: { value: c('#d8c29a') }, uIron: { value: c('#6d4a34') }, uCool: { value: c('#a9f0e0') }, uWarm: { value: c('#ffcf8a') }, uNight: shared.uNight, uNoise: shared.uNoise };
+  const c = (h) => new THREE.Color(h), U = { uClay: { value: c('#a8674a') }, uSlip: { value: c('#ece0c0') }, uDustC: { value: c('#d8c29a') }, uIron: { value: c('#6d4a34') }, uCool: { value: c('#a9f0e0') }, uWarm: { value: c('#ffcf8a') }, uNight: shared.uNight, uNoise: shared.uNoise, uMe: shared.uMe };
   m.userData.U = U;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VHEAD)
       .replace('#include <beginnormal_vertex>', 'jar(); vec3 objectNormal = jarN;')
-      .replace('#include <begin_vertex>', 'vec3 transformed = jarP; vJ = vec4(jarP, aP.w < -0.01 && aP.y > 0.7 ? 1.0 : 0.0); vB = aB; vD = aD; vD.w = aA.x; vUp = jarN.y;');
+      .replace('#include <begin_vertex>', 'vec3 transformed = jarP; vJ = vec4(jarP, aP.w < -0.01 && aP.y > 0.7 ? 1.0 : 0.0); vB = aB; vD = aD; vD.w = aA.x; vUp = jarN.y;\n        { float cd = floor(aD.w + 0.5); vH = jarH(aB.w + 3.1); vK = vec4(mod(cd, 4.0), mod(floor(cd / 4.0), 2.0), floor(cd / 8.0), 0.0); vec2 to = normalize(uMe.xy - instanceMatrix[3].xz), fz = normalize(instanceMatrix[2].xz); vGl = uMe.z * pow(max(0.0, dot(to, fz)), 380.0); }');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         uniform vec3 uClay; uniform vec3 uSlip; uniform vec3 uDustC; uniform vec3 uIron; uniform vec3 uCool; uniform vec3 uWarm; uniform float uNight; uniform sampler2D uNoise;
-        varying vec4 vJ; varying vec4 vB; varying vec4 vD; varying float vUp; float jarRough; vec3 jarGlow;`)
+        varying vec4 vJ; varying vec4 vB; varying vec4 vD; varying float vUp; flat varying vec4 vH; flat varying vec4 vK; varying float vGl; float jarRough; vec3 jarGlow; float jarDn = 0.0;
+        float wrapA(float a) { return a - 6.28318 * floor(a / 6.28318 + 0.5); }`)
       .replace('#include <color_fragment>', `
         float H = vD.w, y = vJ.y / H, an = atan(vJ.x, vJ.z), sd = vB.w, rr = length(vJ.xz);
         vec4 nz = texture2D(uNoise, vec2(an * 0.32 + sd, y * 0.7 + sd * 0.37)), nf = texture2D(uNoise, vec2(an * 1.4 + sd * 1.7, y * 3.1));
         float line = 0.235 + 0.05 * sin(an * 2.0 + sd) + 0.028 * sin(an * 5.0 + sd * 2.3) + (nz.r - 0.5) * 0.12;
-        float gz = smoothstep(line - 0.006, line + 0.006, y);
-        vec3 body = uClay * (0.82 + 0.36 * nf.g) * (0.9 + 0.1 * sin(y * H * 210.0));
-        float pool = exp(-max(0.0, y - line) * 26.0) * 0.55 + 0.4 * exp(-pow((y - 0.9) / 0.03, 2.0));
+        bool nearJ = length(vViewPosition) < 17.0; float bead = 0.0, bare = 0.0, scar = 0.0, mend = 0.0, print = 0.0;
+        // it ran, here and there, and stopped in a bead
+        { float u = (an / 6.28318 + 0.5) * 13.0, ce = floor(u); vec2 h = fract(sin(vec2(ce * 17.3, ce * 41.7) + vH.xy * 57.0) * 9241.7); float len = max(0.0, h.x - 0.55) * 0.34, w = 0.2 + 0.14 * h.y, d = abs(fract(u) - 0.5 - 0.16 * (h.y - 0.5)); d = smoothstep(w, w * 0.45, d); bead = d * step(0.02, len) * exp(-pow((y - line + len) / 0.013, 2.0)); line -= len * d; }
+        if (nearJ && vJ.w < 0.5) {
+          // held by the foot when it was dipped: four fingers one side, the thumb the other, where the glaze did not take
+          float x = wrapA(an - vH.x * 6.28318) * rr, yy = (y - line) * H - 0.03, i = clamp(floor(x / 0.029 + 2.0), 0.0, 3.0), cx = (i - 1.5) * 0.029; bare = 1.0 - smoothstep(0.8, 1.05, length(vec2(x - cx, yy - 0.012 * sin(i * 1.3 + 0.4)) / vec2(0.0115, 0.021)));
+          x = wrapA(an - vH.x * 6.28318 - 2.7) * rr; bare = max(bare, 1.0 - smoothstep(0.8, 1.05, length(vec2(x, yy + 0.01) / vec2(0.016, 0.022))));
+          // where it leaned on the next one in the kiln and had to be broken off it
+          if (vK.z > 0.5) { x = wrapA(an - (vH.y < 0.5 ? 1.5708 : -1.5708) - (vH.z - 0.5) * 0.5) * rr; float d = length(vec2(x, (y - 0.5 - 0.14 * vH.w) * H) * vec2(1.0, 0.72)) + (nf.g - 0.5) * 0.022; scar = 1.0 - smoothstep(0.03, 0.034, d); bead = max(bead, 0.8 * smoothstep(0.055, 0.036, d)); }
+          // cracked from the rim down, once, and filled with pale clay and pressed home with a thumb, print by print
+          if (vK.y > 0.5 && y > 0.46) { x = wrapA(an - 0.66) * rr - 0.045 * sin(y * 15.0 + vH.y * 6.0) - 0.016 * sin(y * 47.0); float x2 = x - 0.42 * max(0.0, y - 0.72) * H, lo = smoothstep(0.46, 0.52, y); mend = lo * (1.0 - smoothstep(0.011, 0.015, min(abs(x), y > 0.72 ? abs(x2) : 9.0) + (nf.r - 0.5) * 0.012));
+            float t = y * H / 0.048, s = y > 0.6 ? 1.0 : 0.66; vec2 pq = vec2(x + 0.004 * sin(floor(t) * 2.1), (fract(t) - 0.5) * 0.048) / (vec2(0.0155, 0.021) * s); float pd = length(pq); print = lo * (1.0 - smoothstep(0.85, 1.0, pd)); mend = max(mend, print); print *= 0.55 + 0.45 * sin(length(pq + vec2(0.0, 0.35)) * 20.0); }
+          float rk = y * H * 330.0 + an + 1.5 * nz.r, fw = fwidth(rk); jarDn = cos(rk) * (1.0 - smoothstep(0.7, 2.2, fw)) * (y < 0.86 ? 1.0 : 0.3);
+        }
+        float gz = smoothstep(line - 0.006, line + 0.006, y) * (1.0 - bare) * (1.0 - scar); jarDn *= mix(0.17, 0.055, gz);
+        vec3 body = uClay * (0.82 + 0.36 * nf.g) * (0.9 + 0.1 * sin(y * H * 210.0)); body = mix(body, uClay * vec3(1.18, 1.12, 1.05), 0.5 * bare + 0.7 * scar);
+        float pool = exp(-max(0.0, y - line) * 26.0) * 0.55 + 0.75 * bead + 0.4 * exp(-pow((y - 0.9) / 0.03, 2.0));
         vec3 gl = vB.rgb * (0.86 + 0.34 * nz.g) * (0.94 + 0.12 * nf.b);
         gl = mix(gl, gl * gl * 1.1, clamp(pool, 0.0, 1.0));
         gl = mix(gl, mix(uSlip, uClay, 0.42), 0.75 * smoothstep(0.972, 0.99, y) * (1.0 - vJ.w));
         gl = mix(gl, uIron, 0.4 * smoothstep(0.7, 0.78, nf.r) * smoothstep(0.4, 0.75, nz.b));
-        float bw = fwidth(y), band = (1.0 - smoothstep(0.018, 0.021 + bw, abs(y - 0.735 - (nz.a - 0.5) * 0.004))) + 0.8 * (1.0 - smoothstep(0.003, 0.006 + bw, abs(y - 0.697)));
+        float bw = fwidth(y), yb = y - 0.735 - (nz.a - 0.5) * 0.004, band = 0.0;
+        // each of the four who made them had a way of banding, and a stamp
+        if (vK.x < 0.5) band = (1.0 - smoothstep(0.018, 0.021 + bw, abs(yb))) + 0.8 * (1.0 - smoothstep(0.003, 0.006 + bw, abs(y - 0.697)));
+        else if (vK.x < 1.5) band = 1.0 - smoothstep(0.0075, 0.0105 + bw, abs(abs(yb) - 0.0165));
+        else if (vK.x < 2.5) band = (1.0 - smoothstep(0.021, 0.024 + bw, abs(yb))) * (1.0 - 0.8 * (1.0 - smoothstep(0.0018, 0.0034 + bw, abs(yb - 0.0085 * sin(an * 23.0)))));
+        else { band = 1.0 - smoothstep(0.009, 0.012 + bw, abs(yb - 0.01)); float sx = fract(an * 5.09) - 0.5; band = max(band, 1.0 - smoothstep(0.011, 0.015 + bw, length(vec2(sx * 0.1964 * rr, (y - 0.7) * H * 0.7)))); }
         // the stamp: a square pressed in a dab of slip under the band, and three strokes in it
         vec2 st = vec2(an * rr, (y - 0.625) * H); float dab = 1.0 - smoothstep(0.085, 0.097, length(st * vec2(1.0, 0.92)) + (nf.r - 0.5) * 0.02);
-        vec2 q = abs(st); float sq = max(q.x, q.y), mk = (1.0 - smoothstep(0.004, 0.009, abs(sq - 0.048))) + step(q.x, 0.03) * (1.0 - smoothstep(0.004, 0.008, abs(fract((st.y + 0.0475) / 0.025) - 0.5) * 0.025));
+        vec2 q = abs(st); float sq = max(q.x, q.y), mk;
+        if (vK.x < 0.5) mk = (1.0 - smoothstep(0.004, 0.009, abs(sq - 0.048))) + step(q.x, 0.03) * (1.0 - smoothstep(0.004, 0.008, abs(fract((st.y + 0.0475) / 0.025) - 0.5) * 0.025));
+        else if (vK.x < 1.5) mk = (1.0 - smoothstep(0.004, 0.009, abs(length(st) - 0.052))) + step(q.y, 0.036) * (1.0 - smoothstep(0.004, 0.008, q.x));
+        else if (vK.x < 2.5) mk = (1.0 - smoothstep(0.004, 0.009, abs(sq - 0.048))) + step(sq, 0.034) * (1.0 - smoothstep(0.004, 0.008, abs(q.x - q.y) * 0.7));
+        else mk = (1.0 - smoothstep(0.004, 0.009, abs(length(st - vec2(0.0, -0.03)) - 0.064))) * step(-0.03, st.y) + step(q.x, 0.062) * (1.0 - smoothstep(0.004, 0.008, abs(st.y + 0.03))) + (1.0 - smoothstep(0.008, 0.012, length(st - vec2(0.0, -0.006))));
         dab *= step(0.5, H) * (1.0 - vJ.w);
         band = clamp(band * (1.0 - vJ.w), 0.0, 1.0);
         gl = mix(gl, uSlip * (0.86 + 0.2 * nf.g), max(band * 0.92, dab)); gl *= 1.0 - 0.6 * dab * clamp(mk, 0.0, 1.0);
-        vec3 col = mix(body, gl, gz);
+        vec3 col = mix(body, gl, gz); col = mix(col, uSlip * vec3(0.98, 0.93, 0.84) * (0.9 + 0.16 * nf.g), mend * 0.95); col *= 1.0 - 0.22 * print; float fr = max(mend, 0.8 * bare);
         float up = smoothstep(0.1, 0.85, vUp + (nz.b - 0.5) * 0.5), du = clamp(vD.y * (up * 0.95 + 0.26 * nz.g + 0.5 * smoothstep(0.12, 0.0, y + (nf.g - 0.5) * 0.06)), 0.0, 0.93);
         du = max(du * (1.0 - vJ.w), 0.55 * smoothstep(0.07, 0.0, y + (nf.g - 0.5) * 0.05));
-        col = mix(col, uDustC * (0.86 + 0.24 * nf.b), du * (1.0 - 0.55 * gz * max(band, dab)));
+        du *= 1.0 - 0.6 * fr; col = mix(col, uDustC * (0.86 + 0.24 * nf.b), du * (1.0 - 0.55 * gz * max(band, dab)));
         col *= mix(0.55, 1.0, smoothstep(0.0, 0.07, y));
         float deep = vJ.w * smoothstep(1.0, 0.86, y); col *= 1.0 - 0.8 * deep;
-        jarRough = mix(mix(0.92, 0.3 + 0.2 * nf.g, gz), 0.95, max(du, deep));
+        jarRough = mix(mix(0.92, 0.3 + 0.2 * nf.g, gz * (1.0 - mend)), 0.95, max(du, deep));
         float lum = vD.x * mix(2.8, 2.2, uNight), rim = smoothstep(0.945, 0.985, y);
         jarGlow = mix(uCool, uWarm, vD.z) * lum * (vJ.w * (0.35 + 1.1 * smoothstep(0.72, 0.95, y)) + 0.6 * rim * (1.0 - vJ.w) + 0.42 * max(band, 0.12 * dab) + (0.1 + 0.2 * vD.x) * (1.0 - 0.8 * dab) * smoothstep(0.3, 0.9, y));
+        jarGlow += vec3(1.0, 0.62, 0.3) * vGl * (dab * (1.0 - 0.75 * clamp(mk, 0.0, 1.0)) * 2.4 + 0.3 * band * (1.0 - vJ.w));
         diffuseColor.rgb = col;`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * jarDn);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = jarRough;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += jarGlow;');
   };
@@ -101,7 +130,7 @@ export function glazeMaterial(shared) {
 }
 function depthMaterial() {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VHEAD).replace('#include <begin_vertex>', 'jar(); vec3 transformed = jarP; vJ = vB = vD = vec4(0.0); vUp = 0.0;'); };
+  m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VHEAD).replace('#include <begin_vertex>', 'jar(); vec3 transformed = jarP; vJ = vB = vD = vK = vH = vec4(0.0); vUp = vGl = 0.0;'); sh.uniforms.uMe = { value: new THREE.Vector3() }; };
   return m;
 }
 
@@ -123,7 +152,7 @@ export class Jars {
       const p = PLACES[i], m = M[i]; this.x[i] = p.x; this.z[i] = p.z; this.y[i] = p.y + 0.07 - m.sunk * 0.5; this.h[i] = m.h; this.tilt[i] = m.tilt;
       this.yaw[i] = Math.atan2(F.x - p.x, F.z - p.z) + m.yaw; if (p.fault && p.fault.kind === 'gap') this.off[i] = 1;
       this.A.set([m.h, m.g, m.sh, m.be], i * 4); c.copy(GLAZE[p.row]).getHSL(hsl); c.setHSL(hsl.h + m.hue * 0.036, clamp(hsl.s * (1 + m.be * 0.3), 0, 1), clamp(hsl.l * (1 + m.sh * 0.17), 0, 1)); this.B.set([c.r, c.g, c.b, m.seed], i * 4);
-      this.dust0[i] = m.dust; this.dyn[i * 4 + 1] = m.dust;
+      m.dust *= p.k ? 1 : 0.35; this.dust0[i] = m.dust; this.dyn[i * 4 + 1] = m.dust; this.dyn[i * 4 + 3] = m.hand + (m.mend ? 4 : 0) + (m.kiss ? 8 : 0);
     }
     // the small row: pressed out with a thumb, set the same way
     THUMB.forEach((p, k) => { const i = N + k, h = 0.15 + 0.012 * Math.sin(k * 2.3); this.x[i] = p.x; this.z[i] = p.z; this.y[i] = dish(79.2) - 0.012; this.h[i] = h; this.yaw[i] = Math.atan2(F.x - p.x, F.z - p.z) + Math.sin(k * 5) * 0.2; this.tilt[i] = 0.06 * Math.sin(k * 3.1); this.over[k] = k === 6 ? Math.PI : 0;
@@ -132,7 +161,7 @@ export class Jars {
     yield;
     const mat = this.mat = glazeMaterial(shared), dm = depthMaterial();
     const cx = 580, cz = 104, sphere = new THREE.Sphere(new THREE.Vector3(cx, dish(50), cz), 54);
-    const geo = []; for (const a of [[HI, 20, [6, 5]], [MID, 11, [3, 3]], [LO, 9, null]]) { geo.push(lathe(...a)); yield; }
+    const geo = []; for (const a of [[HI, 28, [7, 6]], [MID, 14, [3, 3]], [LO, 9, null]]) { geo.push(lathe(...a)); yield; }
     this.lod = [[geo[0], 20, 5.8, true], [geo[1], 84, 14.5, true], [geo[2], T, 1e9, false]].map(([g, cap, r, cast], q) => {
       const im = new THREE.InstancedMesh(g, mat, cap); im.name = 'rows-jars-' + q; im.count = 0; im.castShadow = cast; im.receiveShadow = q < 2; im.customDepthMaterial = dm; im.boundingSphere = sphere;
       const at = (n, d) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); if (d) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; };
@@ -171,7 +200,7 @@ export class Jars {
   touch() { this._dirty = true; }
   flush() {
     if (!this._dirty) return; this._dirty = false; const D = this.dyn;
-    for (const L of this.lod) { const d = L.d.array, n = L.im.count; for (let q = 0; q < n; q++) { const s = L.idx[q] * 4, o = q * 4; d[o] = D[s]; d[o + 1] = D[s + 1]; d[o + 2] = D[s + 2]; } L.d.needsUpdate = true; }
+    for (const L of this.lod) { const d = L.d.array, n = L.im.count; for (let q = 0; q < n; q++) { const s = L.idx[q] * 4, o = q * 4; d[o] = D[s]; d[o + 1] = D[s + 1]; d[o + 2] = D[s + 2]; d[o + 3] = D[s + 3]; } L.d.needsUpdate = true; }
   }
 }
 
@@ -179,7 +208,7 @@ export class Jars {
 /** A soft light standing over the mouth of every jar that has one, all in one draw. (dyn is read each time.) */
 export class Halos {
   constructor(group, extra = 16) {
-    const cap = this.cap = N + NT + extra, q = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
+    const cap = this.cap = N * 2 + NT + extra, q = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
     this.p = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage); this.c = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aC', this.p); g.setAttribute('aG', this.c); g.instanceCount = 0;
     this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uCool: { value: new THREE.Color('#8fe3d2') }, uWarm: { value: new THREE.Color('#ffbf70') }, uNight: { value: 0 } },
       vertexShader: `attribute vec4 aC; attribute vec2 aG; varying vec2 vU; varying vec2 vG; varying float vF;
