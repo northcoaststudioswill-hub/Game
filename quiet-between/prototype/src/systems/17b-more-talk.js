@@ -25,7 +25,7 @@ function talkPool(d) { const c = talkConvict(); return d.all.filter(x => c ? !x.
 function talkSay(id) { const d = TALK_ID[id], pool = talkPool(d), key = id + (talkConvict() ? '.c' : ''); if (!pool.length || (d.once && talkHeard(key) >= pool.length)) return false;
   const v = talkPick(key, pool); TALK.on[id] = G.t; TALK.n[id] = (TALK.n[id] || 0) + 1; TALK.want = null; sayLight(...(Array.isArray(v) ? v : [v]).map(l => typeof l !== 'string' && /^BOSS/.test(l.who) ? { ...l, who: talkBoss() + '!' } : l)); return true; }
 // who the big one at the docks is, once the level says (XS.boss = 'NAME'); until then, their job
-const talkBoss = () => (typeof XS !== 'undefined' && XS.boss) || 'CREW CHIEF';
+const talkBoss = () => (typeof XS !== 'undefined' && XS.boss) || (enemies.some(e => e.type === 'spDrogue') ? 'DROGUE' : 'CREW CHIEF');
 function talk(id) { const d = TALK_ID[id]; if (!d || G.phase !== 'play') return false;
   if (G.t - (TALK.on[id] === undefined ? -999 : TALK.on[id]) < d.cd || (d.max && (TALK.n[id] || 0) >= d.max)) return false;
   if (talkFree() && G.t - TALK.last >= d.gap && !(d.calm && hintTimer > 0)) return talkSay(id);
@@ -51,9 +51,10 @@ talkSet('zg-hub-out', { once: 1, max: 1, ttl: 8, p: 1, calm: 1 },
   talkF([SC('Suit in the hub, this is Spine Control. You\'re drifting across a traffic lane. Who is that?'), TD('Tender. Cordon.'), SC('...Take whichever lane you like, Commander.')]),
   talkC([SC('Convict suit, you\'re off the yellow line.'), TD('There isn\'t a line. It\'s air.'), SC('Then stay inside the yellow air.')]));
 talkSet('zg-outside', { once: 1, max: 2, cd: 60, ttl: 8, p: 1 },
-  'Outside the hull and still inside the ship. My stomach would like to see that in writing.', 'Three kilometres of nothing under my boots. Then somebody\'s cabbages.',
+  'That\'s the end of the ship. After that there\'s only the rest of everything.', 'Quiet. Proper quiet. Just me, breathing in a bucket.',
   'Hands. Clip. Breath. Then let go, because somebody has to.', 'Nobody comes out here to look. They come out to tighten something. I look anyway.');
 talkSet('zg-outside-floor', { once: 1, max: 2, cd: 50, ttl: 9, p: 1 },
+  'Outside the hull and still inside the ship. My stomach would like to see that in writing.', 'Three kilometres of nothing under my boots. Then somebody\'s cabbages.',
   'Whoever drew this place drew a town, rolled it up, and asked everybody to hold on.', 'Somewhere on that Floor, somebody\'s looking up and seeing a speck. Good morning. I\'m the speck.',
   'Roofs, fields, reservoirs, all the way round and back to where I started. And not one of them feels upside down.', talkC('Six hundred thousand people. Most of them never did a thing to me except believe the newsfeed.'));
 talkSet('zg-lightline', { once: 1, max: 2, cd: 50, ttl: 8, p: 1 },
@@ -62,10 +63,15 @@ talkSet('zg-lightline', { once: 1, max: 2, cd: 50, ttl: 8, p: 1 },
 talkSet('zg-rib', { max: 2, cd: 50, ttl: 6 },
   'Dad worked ribs like this one. Check your line, he said. Then check the thing it\'s tied to.', 'A rib. Good. Something to hold, something to kick, something to hide behind.',
   'Somebody put every one of these bolts in by hand. I bet you they signed one.');
-talkSet('zg-cutter', { max: 2, cd: 60, ttl: 8 },
+talkSet('zg-cutter', { max: 1, cd: 60, ttl: 8, p: 2 }, /* the one they're stealing, on its way out */
+  'There goes Cutter Twelve. Sideways, on a string, through a foundry.',
+  [L('SANTOS~', 'Commander, is that Twelve going through the foundry backwards?'), TD('I\'m on it.'), L('SANTOS~', 'I\'ve only just had her nose done.')]);
+talkSet('zg-cradle', { once: 1, max: 2, cd: 60, gap: 10, ttl: 0, calm: 1 }, /* close to the ones still asleep */
   'There\'s a dent by this lock the size of my helmet. It\'s exactly the size of my helmet.',
-  talkF([L('SANTOS~', 'Is that my cutter you\'re leaning on, Commander?'), TD('Floating near.'), L('SANTOS~', 'Float further. I\'ve just had the nose done.')], 'Nose-in, asleep, one light on by the lock. Somebody always leaves the light on for them.'),
+  talkF([L('SANTOS~', 'Is that my cutter you\'re leaning on, Commander?'), TD('Floating near.'), L('SANTOS~', 'Float further.')], 'Nose-in, asleep, one light on by the lock. Somebody always leaves the light on for them.'),
   talkC('Somebody\'s painted over my pennant. One coat. You can still read it, if you know where to look.', 'I could fly this out of here in my sleep. That\'s why there\'s a trooper on the door.'));
+talkSet('zg-ride', { once: 1, max: 1, ttl: 6, p: 1 }, 'The whole ship going past, and I haven\'t had to do a thing. I don\'t trust it.');
+talkSet('zg-lock', { once: 1, max: 1, ttl: 6, p: 1 }, 'The air goes out with a sigh. So do I.');
 talkSet('zg-thieves', { cd: 40, gap: 0, ttl: 9, p: 2, max: 3 },
   [OW_('You kept our boats after the blockade. We\'re having one back.'), TD('There\'s a form for that.'), OW_('We filled it in. Nine years running.')],
   [OW_('Two more cuts and this one\'s loose. Keep her off me!')],
@@ -79,15 +85,17 @@ talkSet('zg-line', { cd: 26, ttl: 2, p: 1 },
 talkSet('zg-heavy', { cd: 30, ttl: 4, p: 2 },
   'A cargo frame. Built to push forty tonnes about. Today it\'s got me.', 'Big engine, big arms, turns like a wardrobe. Get behind it.', 'Hit it from above. There\'s no above. From the top of its head, then.', [OW_('Let the frame have her! Get out of its way!')]);
 talkSet('zg-boss', { cd: 60, gap: 0, ttl: 12, p: 3, max: 2 },
+  talkF([BO('I built this frame out of two you\'d thrown away.'), TD('It\'s good work.'), BO('I know it is. So I\'ll be keeping the cutter.')]),
   talkF([BO('Commander Tender. I was on the line in three-oh-nine. You won\'t remember me.'), TD('No. I\'m sorry. I should.')]),
   talkC([BO('Look at that. They put you on a chain as well.'), TD('Longer chain. Same people holding it.')]),
   [BO('Get the cutter clear. I\'ll hold her.'), TD('You\'re welcome to try. It\'s been that sort of day.')],
   'Plate on the front, a line on one arm. Whoever welded that had me in mind.');
 talkSet('zg-boss-half', { cd: 60, gap: 0, ttl: 6, p: 3, max: 2 },
   [BO('After the blockade they halved our ore price. You got a statue.'), TD('The chin\'s wrong. If it helps.')], [BO('My whole crew\'s out here in patched suits. Yours has a lamp in every cradle.'), TD('I know. I can see the patches.')],
+  [BO('You want her back? Here. Catch.'), 'That\'s one of ours. I\'m being hit with one of ours.'],
   'They\'re slower now. So am I. Nobody mention it.');
 talkSet('zg-boss-down', { cd: 60, gap: 0, ttl: 10, p: 3, max: 2 },
-  'I catch a sleeve and clip it to the rail. Nobody drifts off and gets forgotten. Not on my dock.',
+  'I catch a sleeve and clip it to the rail. Nobody drifts off and gets forgotten.',
   talkF([BO('...Go on, then. Call your cutters.'), TD('Medic first. Then the cutters.')]),
   talkC([BO('...They sold you too, then.'), 'I haven\'t got an answer for that. I clip them to the rail, and I check it twice.']));
 talkSet('zg-low', { cd: 45, ttl: 3, p: 1 },
@@ -97,13 +105,13 @@ talkSet('zg-foundry-hot', { cd: 40, ttl: 3, p: 1 },
   [L('FOUNDRY HAND~', 'You by the melt! It won\'t chase you, but it won\'t move over either!')]);
 talkSet('zg-clear', { cd: 40, gap: 3, ttl: 9, p: 2 },
   'Nobody\'s moving on their own any more. I clip them to the rail, so they don\'t wander.', 'Quiet. A glove goes past. I give it back.', [OW_('...Is she gone?'), OW_('If I can hear you ask, so can she.')],
-  [SC('Docks, we\'ve stopped seeing people in the lanes.'), TD('They\'re having a rest.')], 'My hands are still going. I give them a rail to hold until they\'ve finished.');
+  [SC('Suit, we\'ve stopped seeing any lamps out there but yours.'), TD('They\'re having a rest.')], 'My hands are still going. I give them a rail to hold until they\'ve finished.');
 talkSet('zg-idle', { cd: 75, gap: 20, ttl: .5, max: 4, calm: 1 },
   'I take my hands off everything. It\'s the only place on the ship where nothing\'s leaning on me.', 'A washer goes by. Somebody\'s going to miss that.', 'Glove flat on the metal. You can feel the whole ship going round, slowly, like it\'s thinking.',
   [SC('Suit, are you lost, or resting?'), TD('Is there a form for either?'), SC('There\'s one for both.')]);
 talkSet('zg-home', { cd: 90, ttl: 5, max: 2 },
-  'My knees have started complaining, and there isn\'t even any weight yet.', 'Four minutes down, and I weigh something again. I always forget how much.',
-  talkF([SC('Spoke Seven\'s holding for you, Commander. Mind the floor. You\'ll have one.')]), talkC([SC('Convict suit, your tug\'s waiting on you.'), TD('It does that.')]));
+  'My knees have started complaining, and there isn\'t even any weight yet.',
+  talkF([SC('Cutter Twelve, you\'re flying beautifully, and you have no clearance whatsoever.'), TD('Which one are you writing down?'), SC('The first one.')], [L('SANTOS~', 'Is she scratched?'), TD('She\'s lived a bit.'), L('SANTOS~', 'Commander.')]), talkC([SC('Convict suit, your tug\'s waiting on you.'), TD('It does that.')]));
 
 window.QB_TALK = { talk, say: talkSay, TALK, IDS: TALK_ID }; /* for the test scripts */
 // ---- the channel up here, when nobody's fighting: people at work, with nothing to do with her
@@ -120,9 +128,12 @@ const SPINE_AIR = {
   convict: [[L('TROOPER~', 'Is that her? On the tug?'), SC('Off the channel, trooper.'), L('TROOPER~', 'She taught me to dock.'), SC('...Then do it properly.')],
     [SC('All cradles. Nobody salutes. That\'s from upstairs. ...They didn\'t say anything about looking.')],
     [SC('Lindqvist tug, you\'ve got the clamps till the shift changes. After that I have to charge somebody.')]] };
-if (SP) { let air = 40, still = 0, px = 0, py = 0, pz = 0; setTimeout(() => TICKS.push(dt => { if (G.phase !== 'play' || !G.zeroG) return; const p = player;
+if (SP) { let air = 40, at = '', legT = 0, still = 0, px = 0, py = 0, pz = 0; setTimeout(() => TICKS.push(dt => { if (G.phase !== 'play' || !G.zeroG) return; const p = player;
   still = Math.hypot(p.x - px, (p.fy || 0) - py, p.z - pz) / Math.max(dt, .001) < .5 ? still + dt : 0; px = p.x; py = p.fy || 0; pz = p.z;
-  const calm = (!G.enc || G.enc.done) && !enemies.some(e => e.alive && !(e.wake > 0));
+  const calm = (!G.enc || G.enc.done) && !enemies.some(e => e.alive && !(e.wake > 0)), leg = (window.QB_AFT || {}).leg; /* which stretch of the job she's on, if the level says */
+  if (leg !== at) { at = leg; legT = 0; } legT += dt;
+  if (leg === 'yard' && calm && (legT > 18 && legT < 40 || legT > 75 && legT < 95)) talk('zg-outside-floor'); if (leg === 'ride' && legT > 5 && legT < 12) talk('zg-ride'); if (leg === 'lock' && QB_AFT.pumping && QB_AFT.pump > 2.8 && QB_AFT.pump < 6) talk('zg-lock');
+  if (calm && p.z < -48 && p.z > -88 && Math.abs(p.x) > 5) talk('zg-cradle');
   if (!calm) { air = Math.max(air, 25); still = 0; return; }
   if (still > 14) { still = 0; talk('zg-idle'); }
   if ((air -= dt) <= 0) { if (!talkFree() || hintTimer > 0 || G.t - TALK.last < 12) { air = 3; return; } air = 55 + Math.random() * 45;

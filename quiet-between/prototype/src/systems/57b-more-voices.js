@@ -28,6 +28,7 @@ const SPOTS_ = LM ? [
     { at: [[-26, -150]], r: 9, k: 'gdn', v: [[P('GARDENER', 'You broke a blockade, Commander, and I\'m grateful. But you\'re standing on my beans.')], [P('GARDENER', 'Three hundred years of soil, this. We made it ourselves. Don\'t ask out of what.')]] },
     { at: [[9, -200], [9, -260], [9, -310]], r: 6, k: 'res', v: [[P('SWIMMER', 'It isn\'t cold. It isn\'t cold. It isn\'t cold.')], [P('SWIMMER', 'Didn\'t they say Number Six is closed?'), P('SWIMMER', 'To swimmers. I\'m mostly standing.')]] },
     { at: [[0, -180], [0, -330]], r: 6, k: 'rig', v: [[P('OLD RIGGER', 'You\'re Tender\'s girl. He checked his line twice, every time. We used to laugh at him for it.'), 'I check mine as I walk off. Twice.']] },
+    { at: [[0, -438]], r: 7, k: 'down', on: () => Object.keys(TALK.said).some(k => /^zg/.test(k)), v: ['Four minutes down, and I weigh something again. I always forget how much.'] },
     { at: [[0, -438]], r: 5, k: 'spoke', v: [[P('LIFT ATTENDANT', 'Up or down, Commander?'), TD('What\'s down?'), P('LIFT ATTENDANT', 'You\'re standing on it.')]] }]
   : MED ? [{ at: [[-15, -146], [-18, -150]], r: 9, k: 'med', on: () => MEDS.step === 'walk', v: [[P('SPECTATOR', 'Is that the real one?'), P('SPECTATOR', 'The real one\'s taller.')], [P('SPECTATOR', 'Look, she\'s smiling.'), P('SPECTATOR', 'That\'s not smiling. That\'s teeth.')]] }]
   : MISSION === 'depot' ? [
