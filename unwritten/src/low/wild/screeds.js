@@ -30,8 +30,8 @@ import { movingMat } from './mats.js';
 import { screedKnock, screedHum, screedRun, screedPlant, screedRear, screedFall, screedCrack } from './voices.js';
 
 export const K = {
-  hp: 15, see: LEVEL_R + 0.5, leave: LEVEL_R + 2.6, notice: 1.0,
-  run: { wind: 0.72, speed: 9.2, over: 4.2, h: 0.62, dmg: 14, open: 1.7, k: 1.4, min: 4.2 },
+  hp: 21, see: LEVEL_R + 0.5, leave: LEVEL_R + 2.6, notice: 1.0,
+  run: { wind: 0.72, speed: 9.2, over: 4.2, h: 0.23, dmg: 14, open: 1.7, k: 1.4, min: 4.2 },
   swing: { wind: 0.62, dur: 0.5, arc: 3.5, dmg: 13, reach: 4.7, turned: 2.0, k: 1.6, rec: 0.7 },
   fall: { rise: 0.85, stand: 0.62, fix: 0.3, drop: 0.3, dmg: 18, w: 0.62, open: 1.9, k: 1.5 },
   rest: 0.55, parryS: 0.5,
@@ -160,7 +160,7 @@ export class Screeds {
         if (Math.random() < dt * 60) { const t = (Math.random() - 0.5) * 2 * SCREED.half; w.puffs.spawn(o.x + o.fz * t + o.fx * 0.2, o.y + 0.05, o.z - o.fx * t + o.fz * 0.2, 2, 0.8, o.fx * 2.4, o.fz * 2.4, 0.7); }
         // over him, or under him: his place against the board's before and after this frame
         const a0 = (p.x - x0) * o.fx + (p.z - z0) * o.fz, a1 = (p.x - o.x) * o.fx + (p.z - o.z) * o.fz, side = Math.abs((p.x - o.x) * o.fz - (p.z - o.z) * o.fx);
-        if (!o.hit && side < SCREED.half + 0.2 && a1 < 0.4 && a0 > -0.35) { if (p.y - gh > K.run.h * 0.62) o.over = true; else { o.hit = true; const r = this.link.hurt(this._p.set(p.x - o.fx, o.y + 0.4, p.z - o.fz), K.run.dmg, 8); if (r === 'perfect' || r === 'dodged') o.over = true; } }
+        if (!o.hit && side < SCREED.half + 0.2 && a1 < 0.22 && a0 > -0.2) { if (p.y - gh > K.run.h) o.over = true; else { o.hit = true; const r = this.link.hurt(this._p.set(p.x - o.fx, o.y + 0.4, p.z - o.fz), K.run.dmg, 8); if (r === 'perfect' || r === 'dodged') o.over = true; } }
         if (o.over && a1 < -0.4) { o.over = false; w.note('screed-jump', o.x, o.z, 8); }
         const C = this.low.world.collision; this._p.set(o.x + o.fx * 0.4, o.y + 0.1, o.z + o.fz * 0.4); const wall = _solid(C, this._p.x, this._p.z, o.y);
         if (wall) { if (S) screedFall(S, this._p, 0.8); w.note('screed-rock', o.x, o.z, 14); o.miss++; o.sink = 0.05; this._open(o, 2.2, 1.6); break; }
