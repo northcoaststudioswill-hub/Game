@@ -28,16 +28,17 @@ function rdStart(h, vx, vy, vz, spin = 2) {
   h.root.visible = false; h.rdMesh.visible = true; if (!ragdolls.includes(h)) ragdolls.push(h);
 }
 function rdCollide(q) {
+  if (ZG.on) { ZG.rd(q); return; }
   const p = q.p;
   if (p.y < q.r) { p.y = q.r; q.o.x = lerp(q.o.x, p.x, .35); q.o.z = lerp(q.o.z, p.z, .35); }
   const c = ceilingAt(p.x, p.z) - q.r; if (p.y > c) p.y = c;
   if (!inWalk(p.x, p.z, q.r * .6)) { if (inWalk(q.o.x, p.z, q.r * .6)) p.x = q.o.x; else if (inWalk(p.x, q.o.z, q.r * .6)) p.z = q.o.z; else { p.x = q.o.x; p.z = q.o.z; } }
 }
 function rdStep(h, dt) {
-  const rd = h.rd, H = 1 / 120, steps = Math.min(6, Math.max(1, Math.round(dt / H))), g = G.gravity * 1.6;
+  const rd = h.rd, H = 1 / 120, steps = Math.min(6, Math.max(1, Math.round(dt / H))), g = G.gravity * 1.6, DR = ZG.on ? .9988 : .996; // no air to speak of slows a body on the Spine
   rd.t += dt; let fastest = 0;
   for (let k = 0; k < steps; k++) {
-    for (const q of rd.list) { const vx = (q.p.x - q.o.x) * .996, vy = (q.p.y - q.o.y) * .996, vz = (q.p.z - q.o.z) * .996; q.o.copy(q.p); q.p.x += vx + SPINC * vy * H; q.p.y += vy - g * H * H - SPINC * vx * H; q.p.z += vz; }
+    for (const q of rd.list) { const vx = (q.p.x - q.o.x) * DR, vy = (q.p.y - q.o.y) * DR, vz = (q.p.z - q.o.z) * DR; q.o.copy(q.p); q.p.x += vx + SPINC * vy * H; q.p.y += vy - g * H * H - SPINC * vx * H; q.p.z += vz; }
     for (let it = 0; it < 6; it++) {
       for (const c of rd.cons) { _rv.subVectors(c.b.p, c.a.p); const d = _rv.length() || 1e-6, diff = (d - c.L) / d * .5 * c.k; c.a.p.addScaledVector(_rv, diff); c.b.p.addScaledVector(_rv, -diff); }
       if (it % 2 === 1) for (const q of rd.list) rdCollide(q);

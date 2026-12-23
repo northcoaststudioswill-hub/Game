@@ -25,6 +25,7 @@ function camStep(dt) {
   }
   if (G.photo) { camera.position.set(...G.photo.p); camera.lookAt(...G.photo.l); return; }
   if (G.ride) { camera.position.set(...G.ride.p); camera.lookAt(...G.ride.l); return; } // riding something: the tram // a fixed camera for close-ups and tests
+  if (ZG.on) { ZG.camera(dt); return; } // the Spine (37c)
   if (G.cut && G.flyby) {
     // bridge: over Tender's shoulder, out the big window
     const tp = new THREE.Vector3(.7, 2, -64.6), lk = new THREE.Vector3(-.4, 1.9, -78);

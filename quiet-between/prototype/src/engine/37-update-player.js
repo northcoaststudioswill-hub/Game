@@ -10,7 +10,7 @@ function moveCircle(o, dx, dz, r) {
 }
 function useTarget() { // the nearest thing in reach, not the first one listed
   let best = null, bd = 1e9;
-  for (const u of USES) { const d = Math.hypot(player.x - u.x, player.z - u.z); if (d < u.r && d < bd && (!u.can || u.can())) { bd = d; best = u.id; } }
+  for (const u of USES) { const d = Math.hypot(player.x - u.x, player.z - u.z, ZG.on && u.y !== undefined ? player.fy + 1 - u.y : 0); /* up on the Spine a thing can say how high it is (y) */ if (d < u.r && d < bd && (!u.can || u.can())) { bd = d; best = u.id; } }
   return best;
 }
 if (OX) USES.push({ id: 'panel', x: 1.15, z: -25.6, r: 1.6, can: () => G.enc && G.enc.id === 'door' && !G.enc.done },
@@ -29,6 +29,7 @@ function doUse(t) {
   if (t === 'console') { G.input = false; G.fuel = 1; engineTrick(); }
 }
 function updatePlayer(dt) {
+  if (ZG.on) { ZG.player(dt); return; } // no floor: the Spine (37c)
   const p = player; p.st += dt; p.inv = Math.max(0, p.inv - dt);
   if (p.state === 'ragdoll') { // limp until the body settles, then up the way she landed
     const rd = p.h.rd, pel = rd.R.pel.p; p.x = pel.x; p.z = pel.z; pressed.clear();

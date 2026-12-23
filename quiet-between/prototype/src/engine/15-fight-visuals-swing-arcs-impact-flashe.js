@@ -67,7 +67,7 @@ Object.assign(ENEMY_TYPES, {
   foreman: { hp: 185, speed: 2.6, reach: 2.3, windup: .8, dmg: 20, poise: 1, suit: 0x5a3a1e, trim: 0x22180e, visor: 0xffc040, weapon: 'maul', scale: 1.32, charger: true },
 });
 // zero g: a blow only lands on someone at about your own height
-const yGap = e => SP ? Math.abs((e.y || 0) - (player.fy || 0)) : 0;
+const yGap = e => ZG.on ? ZG.dist(e) : SP ? Math.abs((e.y || 0) - (player.fy || 0)) : 0;
 function spawnEnemy(type, x, z, yaw = 0) {
   const T = ENEMY_TYPES[type]; const h = humanoid({ suit: T.suit, trim: T.trim, visor: T.visor, weapon: T.weapon, scale: T.scale, kind: type === 'convict' || type === 'ruslan' ? 'convict' : 'work', stripe: type === 'heavy' || type === 'boss' ? 0xff6a00 : null });
   const e = { flank: T.ranged || T.poise ? 0 : rnd(-1.3, 1.3), type, T, h, x, z, y: 0, vx: 0, vy: 0, vz: 0, yaw, hp: T.hp, state: 'idle', st: 0, cd: rnd(.6, 1.6), phase: 0, speed: 0, spin: 0, alive: true, down: false, aimT: 0, wake: rnd(0, .6) };
@@ -105,7 +105,7 @@ function knockOut(e) {
   { const a = Math.atan2(e.x - player.x, e.z - player.z), sp = Math.hypot(e.vx, e.vz), push = sp < 2 ? 2.5 : 0;
     if (e.aimLine) e.aimLine.visible = false; e.h.warn.visible = false;
     const wt = e.T.poise ? .85 : 1.2; rdStart(e.h, (e.vx + Math.sin(a) * push) * wt, Math.max(1.2, e.vy + 1.2) * (e.T.poise ? .8 : 1), (e.vz + Math.cos(a) * push) * wt, e.T.poise ? 1.4 : 2.6); }
-  after(() => { const p = e.h.rd && e.h.rd.R ? e.h.rd.R.pel.p : e; surfaceFx(p.x, p.z, e.T.poise ? 2 : 1); shake(e.T.poise ? .3 : .12); tone(e.T.poise ? 55 : 80, .2, 'sine', .14, -30); }, e.T.poise ? 520 : 380);
+  if (!ZG.on) after(() => { const p = e.h.rd && e.h.rd.R ? e.h.rd.R.pel.p : e; surfaceFx(p.x, p.z, e.T.poise ? 2 : 1); shake(e.T.poise ? .3 : .12); tone(e.T.poise ? 55 : 80, .2, 'sine', .14, -30); }, e.T.poise ? 520 : 380);
   lastBlow(e);
 }
 function hurtPlayer(dmg, fx_, fz) {

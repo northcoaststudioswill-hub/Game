@@ -82,7 +82,12 @@ const ROOMS = OX ? {
   lift: { x0: -3, x1: 3, z0: -3, z1: 3, h: 4.2, strip: 'amber', name: 'Spoke Seven car', link: true, window: { side: 'x1', a0: -2.2, a1: 2.2, y0: .8, y1: 3.4 }, holes: { z0: [{ a0: -1.2, a1: 1.2, y1: 2.6 }] } },
   hub: { x0: -14, x1: 14, z0: -40, z1: -3, h: 20, strip: 'cold', name: 'Spoke Seven hub', link: true, window: { side: 'x0', a0: -36, a1: -7, y0: 2, y1: 18 }, holes: { z1: [{ a0: -1.2, a1: 1.2, y1: 2.6 }], z0: [{ a0: -5, a1: 5, y1: 14 }] } },
   docks: { x0: -18, x1: 18, z0: -92, z1: -40, h: 22, strip: 'cold', name: 'Cordon docks', link: true, window: { side: 'x0', a0: -88, a1: -44, y0: 3, y1: 19 }, holes: { z1: [{ a0: -5, a1: 5, y1: 14 }], z0: [{ a0: -5, a1: 5, y1: 14 }] } },
-  foundry: { x0: -14, x1: 14, z0: -130, z1: -92, h: 20, strip: 'red', name: 'Spine foundry', link: true, holes: { z1: [{ a0: -5, a1: 5, y1: 14 }] } },
+  foundry: { x0: -14, x1: 14, z0: -130, z1: -92, h: 20, strip: 'red', name: 'Spine foundry', link: true, holes: { z1: [{ a0: -5, a1: 5, y1: 14 }], z0: [{ a0: -13, a1: -4.6, y1: 13 }] } },
+  // out of the back of the foundry: the open truss, the line car, the lock in the aft cap, the end of a boom (game/levels/spine.js builds what's seen of them)
+  yard: { x0: -60, x1: 34, z0: -254, z1: -130, h: 60, name: 'The open truss', link: true, open: true, noFloor: true },
+  linecar: { x0: -12, x1: 30, z0: -300, z1: -254, h: 21, name: 'Line car', link: true, open: true, noFloor: true },
+  lock: { x0: -12, x1: 30, z0: -340, z1: -300, h: 21, name: 'Aft cap lock', link: true, open: true, noFloor: true, noWall: true, wallH: 21 },
+  outside: { x0: -44, x1: 62, z0: -470, z1: -340, h: 60, name: 'The end of the boom', link: true, open: true, noFloor: true },
 } : HU ? {
   gallery: { x0: -8, x1: 8, z0: -60, z1: 0, h: 5, strip: 'amber', name: 'Port gallery', noFloor: true, window: { side: 'z0', a0: -6, a1: 6, y0: .8, y1: 4.4 } },
 } : VA ? {

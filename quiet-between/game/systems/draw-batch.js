@@ -141,7 +141,7 @@ export function start(ctx) {
     if (!S) { const B = bake(src, true); let w = 0; const ranges = []; for (let k = 0; k < mats.length; k++) src.forEach((s, i) => s.slots.forEach((sl, q) => { if (sl === k) { const a = w; w = B.put(s, s.pieces[q], w); ranges.push([i, k, a, w - a]); } })); S = { g: B.g, ranges }; shared.set(key, S); }
     const g = new THREE.BufferGeometry(); for (const k in S.g.attributes) g.setAttribute(k, S.g.attributes[k]); g.setIndex(S.g.index); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2);
     const mesh = new THREE.SkinnedMesh(g, mats); mesh.userData.qbBatch = true; mesh.raycast = NOOP; mesh.castShadow = mesh.receiveShadow = true; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2); mesh.bind(new Joints(joints), new THREE.Matrix4());
-    root.add(mesh); for (const s of src) hide(s.o);
+    root.add(mesh); mesh.updateMatrixWorld(true); /* or the first off-screen test reads it at twice its distance, and the person blinks out for a frame */ for (const s of src) hide(s.o);
     const f = { root, mesh, src, nodes, ranges: S.ranges, vis: new Uint8Array(src.length).fill(2), nv: new Uint8Array(nodes.length), scale, redo: 0, n: 0, lost: 0 }; stats.figures++; checkFig(f); return f;
   }
   const _s = new THREE.Vector3();
