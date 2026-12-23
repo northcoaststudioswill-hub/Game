@@ -72,7 +72,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ets-')),
   live = new Set();
 const run = (j, env = {}, quiet) =>
   new Promise((res) => {
-    const limit = (j.t * 6 + 60) * SLOW,
+    const limit = (j.t * 10 + 120) * SLOW, // only for something that has really stopped: a busy machine is not a fault
       t = Date.now(),
       c = spawn(process.execPath, j.args, { cwd: root, env: { ...process.env, ...env, ...(j.part ? { PART: j.part } : {}) } }),
       say = (j.name + (j.part ? ':' + j.part.split(',')[0] : '')).padEnd(14);

@@ -554,7 +554,7 @@ if (part('phone'))
     [390, 844],
     [740, 360],
   ]) {
-    p = await open(b, { save: save(), viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+    p = await open(b, { every: 1, save: save(), viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
     await p.evaluate(tools);
     r = await p.evaluate(async () => {
       const out = [],
