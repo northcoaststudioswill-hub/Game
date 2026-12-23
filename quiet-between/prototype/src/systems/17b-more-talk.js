@@ -81,7 +81,8 @@ talkSet('zg-heavy', { cd: 30, ttl: 4, p: 2 },
 talkSet('zg-boss', { cd: 60, gap: 0, ttl: 12, p: 3, max: 2 },
   talkF([BO('Commander Tender. I was on the line in three-oh-nine. You won\'t remember me.'), TD('No. I\'m sorry. I should.')]),
   talkC([BO('Look at that. They put you on a chain as well.'), TD('Longer chain. Same people holding it.')]),
-  [BO('Get the cutter clear. I\'ll hold her.'), TD('You\'re welcome to try. It\'s been that sort of day.')]);
+  [BO('Get the cutter clear. I\'ll hold her.'), TD('You\'re welcome to try. It\'s been that sort of day.')],
+  'Plate on the front, a line on one arm. Whoever welded that had me in mind.');
 talkSet('zg-boss-half', { cd: 60, gap: 0, ttl: 6, p: 3, max: 2 },
   [BO('After the blockade they halved our ore price. You got a statue.'), TD('The chin\'s wrong. If it helps.')], [BO('My whole crew\'s out here in patched suits. Yours has a lamp in every cradle.'), TD('I know. I can see the patches.')],
   'They\'re slower now. So am I. Nobody mention it.');
