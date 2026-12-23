@@ -103,7 +103,7 @@ function knockOut(e) {
   { const a = Math.atan2(e.x - player.x, e.z - player.z), sp = Math.hypot(e.vx, e.vz), push = sp < 2 ? 2.5 : 0;
     if (e.aimLine) e.aimLine.visible = false; e.h.warn.visible = false;
     const wt = e.T.poise ? .85 : 1.2; rdStart(e.h, (e.vx + Math.sin(a) * push) * wt, Math.max(1.2, e.vy + 1.2) * (e.T.poise ? .8 : 1), (e.vz + Math.cos(a) * push) * wt, e.T.poise ? 1.4 : 2.6); }
-  after(() => { const p = e.h.rd && e.h.rd.R ? e.h.rd.R.pel.p : e; surfaceFx(p.x, p.z, e.T.poise ? 2 : 1); shake(e.T.poise ? .3 : .12); tone(e.T.poise ? 55 : 80, .2, 'sine', .14, -30); }, e.T.poise ? 520 : 380);
+  if (!ZG.on) after(() => { const p = e.h.rd && e.h.rd.R ? e.h.rd.R.pel.p : e; surfaceFx(p.x, p.z, e.T.poise ? 2 : 1); shake(e.T.poise ? .3 : .12); tone(e.T.poise ? 55 : 80, .2, 'sine', .14, -30); }, e.T.poise ? 520 : 380);
   lastBlow(e);
 }
 function hurtPlayer(dmg, fx_, fz) {

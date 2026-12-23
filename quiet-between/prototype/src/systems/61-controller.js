@@ -11,7 +11,7 @@ function padLabels(on) {
   const pp = $('padPrompt'); if (pp) pp.hidden = on;
   PAD_ON = on; Object.assign(KEY, on ? PAD_KEY : KB_KEY); if (window.onboardRender && $('onboard')) window.onboardRender(); document.documentElement.classList.toggle('pad', on);
   const c = $('ctl'); if (c) { if (c.dataset.orig === undefined) c.dataset.orig = c.textContent;
-    c.textContent = on ? 'Controller: left stick moves · right stick looks · X strike, hold for heavy · Y shove · B dodge · A use · LB sprint · RB skips a line · Start pause · View the Record' : c.dataset.orig; }
+    c.textContent = ZG.on ? ZG.help[on ? 1 : 0] : on ? 'Controller: left stick moves · right stick looks · X strike, hold for heavy · Y shove · B dodge · A use · LB sprint · RB skips a line · Start pause · View the Record' : c.dataset.orig; }
 }
 addEventListener('gamepadconnected', e => { GP.fresh = true; GP.on = true; GP.idx = e.gamepad.index; GP.name = (e.gamepad.id || 'Controller').replace(/\s*\(.*$/, '').slice(0, 40); padLabels(true); hint(`Controller connected · ${GP.name}`, 3); audio(); });
 addEventListener('gamepaddisconnected', e => { if (e.gamepad.index !== GP.idx) return; GP.on = false; GP.idx = -1; padLabels(false); if (GP.ownStick) { stick.x = stick.y = 0; GP.ownStick = false; } setFocus(null); hint('Controller disconnected', 3); if (G.phase === 'play' && !G.paused) setPaused(true); });
