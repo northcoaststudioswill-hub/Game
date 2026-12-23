@@ -29,13 +29,13 @@
 import { Draft, clamp, lerp, ease, hash, CONS, TERRA, INK, GHOST, TELL_LEAD } from './draft.js';
 import { live, leaveLife } from './life.js';
 import { SCRAWL, GESTURE } from './anatomy.js';
-import { CLIPS, SWIPE, LASH, REACH, TURNED, BROKEN, FELLED, FELLED_ON, RULED } from './clips.js';
+import { CLIPS, SWIPE, LASH, REACH, TURNED, BROKEN, FELLED, FELLED_ON, RULED, RULED_BIG } from './clips.js';
 
 /** How a figure study moves and fights: the Scrawl is deliberate; the Gesture (a quick sketch) darts.
  *  wind/lunge: how fast it winds up and strikes; held: how often a swipe is held back (0..1); reach, rule:
  *  whether it has the long arm and the ruled line; dmg: what its swipe does; heavy: slower, deeper cues. */
 const TEMPO = { run: 1, wind: 1, lunge: 1, measure: true, retreat: 0, held: 0.25, reach: true, rule: true, dmg: 12, ruleCd: 9, reachCd: 6, hw: 3.2 };
-const KIT = { swipe: SWIPE, turned: TURNED, broken: BROKEN, down: [0.44, 0.72], felled: FELLED, felledOn: FELLED_ON };
+const KIT = { swipe: SWIPE, rule: RULED, turned: TURNED, broken: BROKEN, down: [0.44, 0.72], felled: FELLED, felledOn: FELLED_ON };
 const tempo = (T) => ({ ...TEMPO, held: 0, reach: false, rule: false, ...T });
 
 export class Scrawl extends Draft {
@@ -43,7 +43,8 @@ export class Scrawl extends Draft {
     super(drafts, plan, x, z, id);
     this.T = plan.tempo ? tempo(plan.tempo) : TEMPO;
     this.ruleCd = 3 + Math.random() * 3; this.reachCd = 2 + Math.random() * 3; this.rule = null; this.reachE = 0;
-    this.kit = plan.kind === 'gesture' ? { ...KIT, swipe: LASH } : KIT; this.gd = 0; this.way = id % 2 ? 1 : -1; this.toldT = 0;
+    this.kit = plan.kind === 'gesture' ? { ...KIT, swipe: LASH } : plan.scale > 1.6 ? { ...KIT, rule: RULED_BIG } : KIT; this.ruleAt = plan.scale > 1.6 ? 0.62 * plan.scale : 0;      // (how far out its hands come down to rule: rules.js)
+    this.gd = 0; this.way = id % 2 ? 1 : -1; this.toldT = 0;
     this.measureCd = 0; this.corrCd = 3 + Math.random() * 4; this.corr = null; this.offs = [];
   }
 
@@ -74,7 +75,7 @@ export class Scrawl extends Draft {
 
   /** The ruled line's own clip, on this figure's clock: `t` seconds into it, `lay` when it presses, `press` when it lets go. */
   ruling(P, t, lay, press) {
-    const C = CLIPS[RULED]; P.clip = RULED;
+    const C = CLIPS[RULED]; P.clip = this.kit.rule;
     P.ct = t < lay ? C.press * t / lay : t < press ? C.press + (C.let - C.press) * (t - lay) / (press - lay) : Math.min(C.up, C.let + t - press);
   }
   /** What of the line is there yet: from where its hand came down, out to that end; then after the hand; then flicked out to the other. */
@@ -85,7 +86,7 @@ export class Scrawl extends Draft {
   }
 
   /** The line goes with the hand as it has just been drawn. */
-  redraw(P, step, camera) { super.redraw(P, step, camera); if (this.rule && this.rule.phase === 'laid' && P.clip === RULED) { this.penned(this.rule, P.ct); this.drafts.rules.draw(this.drafts.rules._step); } }
+  redraw(P, step, camera) { super.redraw(P, step, camera); if (this.rule && this.rule.phase === 'laid' && P.clip === this.kit.rule) { this.penned(this.rule, P.ct); this.drafts.rules.draw(this.drafts.rules._step); } }
 
   think(dt, player, d) {
     const D = this.drafts, P = this.blank(), near = this.near;
@@ -165,7 +166,7 @@ export class Scrawl extends Draft {
         this.vel.multiplyScalar(0.6);
         if (!this.told) this.turn(dt, 4);
         this.ruling(P, this.t, lay, press); P.rule = ease(clamp(this.t / 0.4, 0, 1)); P.push = this.t > press ? ease(clamp((this.t - press) / 0.35, 0, 1)) : 0;
-        if (!this.rule && this.t > 0.22) this.rule = D.rules.lay(this, this.yaw, { hw: T.hw, speed: T.heavy ? 6.2 : 7, max: T.heavy ? 11 : 9.5, dmg: T.heavy ? 18 : 14 }), this.penned(this.rule, 0);
+        if (!this.rule && this.t > 0.22) this.rule = D.rules.lay(this, this.yaw, { hw: T.hw, speed: T.heavy ? 6.2 : 7, max: T.heavy ? 11 : 9.5, dmg: T.heavy ? 18 : 14, at: this.ruleAt }), this.penned(this.rule, 0);
         const r = this.rule;
         if (r && r.phase === 'laid') { const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw); r.dx = dx; r.dz = dz; r.px = -dz; r.pz = dx; r.ox = this.pos.x + dx * 0.9; r.oz = this.pos.z + dz * 0.9; r.oy = this.pos.y; }
         if (!this.told && this.t >= lay) { this.told = true; if (r) D.rules.press(r); D.onTell(this); }
@@ -252,7 +253,7 @@ export class Scrawl extends Draft {
   }
 
   pose(P) {
-    if (this.pattern === 'rule' && this.mode === 'recover') { const C = CLIPS[RULED]; P.clip = RULED; P.ct = C.up + (C.end - C.up) * clamp(this.t / (this.recoverFor || 1), 0, 1); }   // up off the ground
+    if (this.pattern === 'rule' && this.mode === 'recover') { const C = CLIPS[RULED]; P.clip = this.kit.rule; P.ct = C.up + (C.end - C.up) * clamp(this.t / (this.recoverFor || 1), 0, 1); }   // up off the ground
     this.resetPose();
     const J = this.J, M = this.motion, t = P.t || 0, amp = P.amp || 0, sw = M.sw, cr = P.crouch || 0;
     const W = P.windup || 0, K = P.strike || 0, ST = P.stagger || 0, MS = P.measure || 0;
@@ -390,13 +391,15 @@ export class Scrawl extends Draft {
           const e = Math.min(L * grow, d + (told ? 0.5 : 0.22));
           (told ? bold : seg)(sx + fx * d, y, sz + fz * d, sx + fx * e, y, sz + fz * e, told ? 0.006 : 0.004, told ? TERRA : CONS);
         }
-      } else {                 // sent: the forearm stretched to the hand, as construction
-        const el = T[3].setFromMatrixPosition(this.J.elR.matrixWorld);
-        const R = T[4].set(fz, 0, -fx).multiplyScalar(0.04 * this.scale);
-        for (const sg of [1, -1]) seg(el.x + R.x * sg, el.y, el.z + R.z * sg, hand.x + R.x * sg * 0.6, hand.y, hand.z + R.z * sg * 0.6, 0.004, CONS);
-        for (let d = 0.6; d < el.distanceTo(hand) - 0.2; d += 0.7) { const p = T[2].copy(hand).sub(el).normalize().multiplyScalar(d).add(el); seg(p.x - R.x * 1.3, p.y - 0.04, p.z - R.z * 1.3, p.x + R.x * 1.3, p.y + 0.04, p.z + R.z * 1.3, 0.003, CONS); }
-      }
+      } else this.stretched(seg, T, hand, fx, fz);
     }
+  }
+  /** Sent: the forearm stretched to the hand, as construction. */
+  stretched(seg, T, hand, fx, fz) {
+    const el = T[3].setFromMatrixPosition(this.J.elR.matrixWorld);
+    const R = T[4].set(fz, 0, -fx).multiplyScalar(0.04 * this.scale);
+    for (const sg of [1, -1]) seg(el.x + R.x * sg, el.y, el.z + R.z * sg, hand.x + R.x * sg * 0.6, hand.y, hand.z + R.z * sg * 0.6, 0.004, CONS);
+    for (let d = 0.6; d < el.distanceTo(hand) - 0.2; d += 0.7) { const p = T[2].copy(hand).sub(el).normalize().multiplyScalar(d).add(el); seg(p.x - R.x * 1.3, p.y - 0.04, p.z - R.z * 1.3, p.x + R.x * 1.3, p.y + 0.04, p.z + R.z * 1.3, 0.003, CONS); }
   }
 
   /** A fast stroke smears: the hand's way through the air, drawn behind it as a sheaf of strokes that thins toward the tail. */

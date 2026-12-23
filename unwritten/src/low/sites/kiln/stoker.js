@@ -53,7 +53,7 @@ export class Stoker {
     this.site = site; this.link = new KilnLink(this); this.hp = K.hp; this.awake = false; this.beaten = false; this.state = 'tend'; this.t = 0;
     this.yaw = Math.atan2(-1, 0.2); this.lift = K.rest; this.w = 0; this.cd = 1; this.last = ''; this.stokeCd = 6; this.toldAt = -9; this.told = false; this.dir = 1; this.away = 0; this.flash = 0;
     this.heat = 0; this.hotT = 0; this.hotTick = 0; this.ring = null; this.swung = false; this.near = 0; this.rng = makeRng(5150);
-    this.weight = new THREE.Vector3(CX, FY + 1, CZ); this.tip = new THREE.Vector3(CX, FY + 3, CZ); this._p = new THREE.Vector3(); this._q = new THREE.Vector3(); this._bob = 0; this._bobV = 0;
+    this.weight = new THREE.Vector3(CX, FY + 1, CZ); this.tip = new THREE.Vector3(CX, FY + 3, CZ); this._p = new THREE.Vector3(); this._q = new THREE.Vector3(); this._bob = 0; this._bobV = 0; this.J = { x: 0, z: 0, vx: 0, vz: 0, l: 0, vl: 0, w: 0, vw: 0 };
     this.damp = DAMP.map((d, i) => ({ ...d, i, y: 0, want: 0, spent: 0, target: strikeable('low-damper-' + i, d.x, FY + 1.5, d.z, 0.8, () => this._damper(i)) }));
     this.coals = Array.from({ length: COALS }, () => ({ on: false, fly: 0, x: 0, y: 0, z: 0, x0: 0, y0: 0, z0: 0, t: 0, life: 0, tick: 0, k: 1 }));
     this.stats = { slam: 0, sweep: 0, toss: 0, stoke: 0, damped: 0, turned: 0, hits: 0, took: 0 };
@@ -77,6 +77,8 @@ export class Stoker {
     }
     if (!k) return false;
     this.hp -= (ray ? 1.6 * power / 2.2 : power) * k; this.flash = 1; this.stats.hits++; this._bobV += 2.4;
+    // (drawn only) the weight goes off along the blow and comes back, spinning on its rope, and the pole feels it from end to end; the fork, struck where it lies, leaps
+    { const J = this.J, q = Math.min(2, 0.55 + 0.45 * power), l = Math.hypot(dx, dz) || 1, onW = Math.hypot(p.x - W.x, p.z - W.z) < Math.hypot(p.x - this.tip.x, p.z - this.tip.z); if (onW) { J.vx += dx / l * 2.3 * q; J.vz += dz / l * 2.3 * q; J.vw += ((this.stats.hits & 1) ? 3 : -3) * q; { const o = ((this.stats.hits & 1) ? 2.4 : -2.4) * q; J.vx += -dz / l * o; J.vz += dx / l * o; } J.vl -= 0.75 * q; if (this.bv) this.bv.vy -= 2.4 * q; } else { J.vl += 0.3 * q; if (this.bv) this.bv.vy += 4.2 * q; } }
     if (this.puffs) this.puffs.spawn(p.x, p.y, p.z, 6, 0.9, dx * 0.7, dz * 0.7, 0.8); const S = this._S(); if (S) V.weightStruck(S, p, k > 1);
     if (!this.awake) this.wake();
     if (this.hp <= 0.05) { this.hp = 0; this.link.felled(); this._beat(); }
@@ -227,7 +229,8 @@ export class Stoker {
     }
   }
   _slamStuck(dt) { this.w = 0; this.lift = K.down + 0.055 * Math.exp(-this.t * 8) * Math.abs(Math.sin(this.t * 20)) + Math.sin(this.t * 34) * 0.012 * clamp01((this.t - 0.9) * 2); if (this.t > K.slam.stuck * (this.worn ? 0.85 : 1)) { this.enter('rec'); this.recS = 0.5; const S = this._S(); if (S) V.poleCreak(S, this.tip, 0.9); } }
-  _turned(dt) { this.w *= Math.exp(-dt * 6); this.yaw += this.w * dt; this._to(K.up + 0.04, dt, 12); if (this.t > K.turned.dur) { this.enter('rec'); this.recS = 0.4; } }
+  _turned(dt) { if (!this.swung && this.weight.y < FY + 0.68) { this.swung = true; if (this.puffs) this.puffs.spawn(this.weight.x, FY + 0.08, this.weight.z, 16, 1.7, 0, 0, 1.1); this.J.vw += 4; }
+    this.w *= Math.exp(-dt * 6); this.yaw += this.w * dt; this._to(K.up + 0.04, dt, 12); if (this.t > K.turned.dur) { this.enter('rec'); this.recS = 0.4; } }
   _rec(dt, him) { this._to(K.rest, dt, 4); this._face(him, dt, 0.4); if (this.t > (this.recS || 0.5)) { this.enter('hunt'); this.cd = K.gap * this.k; } }
   // ---- the sweep
   _sweepWind(dt) {
@@ -310,7 +313,8 @@ export class Stoker {
   /** On the floor, before it lands: where the pole will lie; where coals are coming down; how far the hearth will reach. */
   _marks() {
     const M = this.markM, O = this._o, A = M.geometry.attributes.aM; let n = 0; const s = this.state, put = (kind, x, z, yaw, w, l, k, go) => { if (n >= MARKS) return; O.position.set(x, FY + 0.045 + n * 0.004, z); O.rotation.set(0, yaw, 0); O.scale.set(w, 1, l); O.updateMatrix(); M.setMatrixAt(n, O.matrix); A.setXYZ(n, kind, k, go); n++; };
-    if (s === 'slamWind' || s === 'slamFall') { const Q = K.slam, u = s === 'slamFall' ? 1 : clamp01(this.t / (Q.wind * this.k)), m = (Q.r0 + K.L + 0.75) / 2; put(0, CX + Math.sin(this.yaw) * m, CZ + Math.cos(this.yaw) * m, this.yaw, Q.halfTip * 2 + 0.3, K.L + 0.75 - Q.r0, u, this.told || s === 'slamFall' ? 1 : 0); }
+    if (s === 'slamWind' || s === 'slamFall') { const Q = K.slam, u = s === 'slamFall' ? 1 : clamp01(this.t / (Q.wind * this.k)), m = (Q.r0 + K.L + 0.75) / 2, faint = 0.12 + 0.3 * u;      // (its edges show from the start, and burn once it is decided)
+      put(0, CX + Math.sin(this.yaw) * m, CZ + Math.cos(this.yaw) * m, this.yaw, Q.halfTip * 2 + 0.3, K.L + 0.75 - Q.r0, u, this.told || s === 'slamFall' ? 1 : faint); }
     if (s === 'stokeWind') { const Q = K.stoke, u = clamp01(this.t / (Q.wind * this.k)), R = this.worn ? Q.r1Low : Q.r1; put(1, CX, CZ, 0, R * 2, R * 2, u * 0.55, u * 0.7 + (this.told ? 0.3 : 0)); }
     for (const q of this.coals) if (q.on && q.fly > 0) put(1, q.x, q.z, 0, K.toss.r * 2, K.toss.r * 2, clamp01(q.t / q.fly), 1);
     if (n || M.count) { M.count = n; M.instanceMatrix.needsUpdate = true; A.needsUpdate = true; }
@@ -323,8 +327,18 @@ export class Stoker {
     // the weight on its rope: hangs, swings out as the pole turns, sits down on the floor when the rope is slack
     this._bobV += (-this._bob * 46 - this._bobV * 5) * dt; this._bob += this._bobV * dt; const lag = clamp(this.w * 0.22, -0.7, 0.7);
     this.weight.set(ex + cy * -lag * -1 + 0, Math.max(FY + 0.64, ey - K.rope - 0.62 + Math.abs(lag) * 0.2 + this._bob * 0.12), ez - sy * lag * 1);
-    if (!this.arm) return; this._give(dt); this._marks(); this.arm.rotation.set(-this.lift, this.yaw, 0); this.yoke.rotation.y = this.yaw;
-    this.bob.position.copy(this.weight); this.bob.rotation.set(this._bob * 0.3, this.yaw, lag * 0.5); const W = this.weight, d = Math.hypot(ex - W.x, ey - W.y - 0.72, ez - W.z); this.rope.position.set(ex, ey, ez); this._q.set(W.x - ex, W.y + 0.72 - ey, W.z - ez).normalize(); this.rope.quaternion.setFromUnitVectors(DOWN, this._q); this.rope.scale.set(1, Math.max(0.05, d), 1);
+    if (!this.arm) return; this._give(dt); this._marks();
+    // the rest is only drawn: what it is struck with goes through it, and stuck, or reaching, or thrown up, it is never still
+    const J = this.J, h = Math.min(dt, 1 / 30), sat = this.weight.y < FY + 0.7, wj = sat ? 81 : 38; J.vx += (-J.x * wj - J.vx * (sat ? 4.5 : 1.7)) * h; J.vz += (-J.z * wj - J.vz * (sat ? 4.5 : 1.7)) * h; J.x += J.vx * h; J.z += J.vz * h; J.vl += (-J.l * 150 - J.vl * 5) * h; J.l += J.vl * h; J.vw += (-J.w * 30 - J.vw * 2.2) * h; J.w += J.vw * h;
+    let a = J.l, hop = 0, tip = 0, bow = 0; const st = this.state, t = this.t;
+    if (st === 'slamStuck') { const e = t > 0.3 ? Math.max(0, Math.sin((t - 0.3) * 12.5)) : 0; a += 0.034 * e; bow = -0.25 * e; hop = -0.1 * e; }                      // it heaves at the tines; they hold
+    else if (st === 'choke' && t > K.choke.go + 0.5 && !this.swung) { const q = (t - K.choke.go) * 7.4, g = clamp01((t - K.choke.go - 0.5) * 2); a += 0.075 * g * Math.sin(q); hop = 0.17 * g * Math.max(0, -Math.sin(q)); tip = 0.16 * g * Math.sin(q * 0.5); }     // up at the slab with the fork, and again, the weight dragged about under it
+    else if (st === 'turned') { const g = clamp01((K.turned.dur - t) * 4) * (0.25 + 0.75 * Math.exp(-t * 1.6)); a += 0.075 * g * Math.sin(t * 9); hop = 0.12 * g * Math.max(0, -Math.sin(t * 9)); tip = 0.24 * g * Math.sin(t * 6.3); }
+    if (bow) this.bend.value.x += bow; const lf = this.lift + a, ca = Math.cos(lf), ex1 = CX - sy * ca * K.S, ey1 = py - Math.sin(lf) * K.S, ez1 = CZ - cy * ca * K.S;
+    this.arm.rotation.set(-lf, this.yaw, 0); this.yoke.rotation.y = this.yaw; const B = this.bob.position.copy(this.weight); B.y += Math.max(hop, FY + 0.6 - B.y);
+    // sat on the floor it rocks where it sits; hung, it swings
+    if (sat) { B.x += J.x * 0.35; B.z += J.z * 0.35; B.y += Math.min(0.16, Math.hypot(J.x, J.z) * 0.4); } else { B.x += J.x; B.z += J.z; B.y += Math.min(0.3, (J.x * J.x + J.z * J.z) * 0.4); }
+    { const k = sat ? 1.15 : 0.55; this.bob.rotation.set(this._bob * 0.3 + (J.x * sy + J.z * cy) * k, this.yaw + J.w, lag * 0.5 - (J.x * cy - J.z * sy) * k + tip); } const W = this.bob.position, d = Math.hypot(ex1 - W.x, ey1 - W.y - 0.72, ez1 - W.z); this.rope.position.set(ex1, ey1, ez1); this._q.set(W.x - ex1, W.y + 0.72 - ey1, W.z - ez1).normalize(); this.rope.quaternion.setFromUnitVectors(DOWN, this._q); this.rope.scale.set(1, Math.max(0.05, d), 1);
     this.matW.emissiveIntensity = this.flash * 0.9 + (this.alive && this.grounded && (this.state === 'choke' || this.state === 'turned') ? 0.18 + 0.1 * Math.sin(this.t * 7) : 0);
     this.loadS = (this.loadS || 0) + (Math.max(this.loadK || 0, this.worn && this.alive ? 0.6 : 0) - (this.loadS || 0)) * Math.min(1, dt * 10); this.load.scale.setScalar(Math.max(0.001, this.loadS)); this.load.visible = this.loadS > 0.02;
     const y0 = this.damp[0].y + this.damp[1].y * 3; if (y0 !== this._sy) { this._sy = y0; const O = this._o; for (const D of this.damp) { O.position.set(D.x, FY + 1.25 - D.y * 1.25, D.z); O.rotation.set(0, 0.216, 0); O.scale.setScalar(1); O.updateMatrix(); this.slabs.setMatrixAt(D.i, O.matrix); } this.slabs.instanceMatrix.needsUpdate = true; }

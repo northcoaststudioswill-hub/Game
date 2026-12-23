@@ -83,6 +83,14 @@ export const RULED = clip({ lay: 0.22, off: 0.5, press: 0.62, let: 1.04, up: 1.6
   [2.74, { P: [0, -0.06, 0], pelvis: [0, 0, 0], spine: [0.24, 0, 0], chest: [0.16, 0, 0], neck: [0.36, 0, 0], head: [-0.2, 0, 0], shR: [0.02, 0, -0.12], elR: [-0.45, 0, 0], wrR: [-0.2, 0, 0], shL: [-0.05, 0, 0.12], elL: [-0.3, 0, 0], wrL: [0, 0, 0], FL: [0, 0, 0] }],
 ] });
 
+/** The same, for a figure twice his height (corrected.js): it leans on the line and shoves it, and does not go after it. All
+ *  of it stays behind where its hands were, or it would be lying over him before the line had left it. */
+const REACHED = 0.4;
+export const RULED_BIG = clip({ ...CLIPS[RULED], keys: CLIPS[RULED].keys.map(([t, p]) => {
+  if (t < CLIPS[RULED].let) return [t, p]; const q = { ...p }; for (const n of ['GR', 'GL']) if (q[n]) q[n] = [q[n][0], q[n][1], q[n][2] * REACHED];
+  if (q.P && q.P[2] > 0) q.P = [q.P[0], q.P[1] + 0.12, q.P[2] * REACHED]; if (q.pelvis && t < 2) q.pelvis = [q.pelvis[0] * 0.82, 0, 0]; return [t, q];
+}) });
+
 /** The long arm: down on its back leg, the worked elbow drawn high behind it and the other hand laid along the line;
  *  then all of it goes out behind the hand. */
 export const REACH = clip({ step: 'L', told: 0.6, wind: 0.78, hit: 0.94, end: 2.26, keys: [

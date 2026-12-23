@@ -55,7 +55,7 @@ export function courtBlocks(B, box) {
 export class Keeper {
   constructor(site, link) {
     this.site = site; this.link = link; this.F = new V3(HOME.x, COURT, HOME.z); this.yaw = HOME.yaw; this.state = 'idle'; this.t = 0; this.hp = K.hp; this.awake = false; this.settled = false; this.woke = false;
-    this.lift = 0.12; this.pitch = 0; this.pitchV = 0; this.pitchTo = 0; this.roll = 0; this.rollTo = 0; this.rise = 0; this.wheelA = 0; this.flash = 0; this.jolt = 0; this.stepS = null; this.cd = 0.8; this.surgeCd = 2; this.last = ''; this.told = false; this.toldAt = -9; this.sw = null; this.wave = null; this.away = 0;
+    this.lift = 0.12; this.rk = { p: 0, v: 0, s: 1, up: 0, q: 0, sv: 0 }; this.pitch = 0; this.pitchV = 0; this.pitchTo = 0; this.roll = 0; this.rollTo = 0; this.rise = 0; this.wheelA = 0; this.flash = 0; this.jolt = 0; this.stepS = null; this.cd = 0.8; this.surgeCd = 2; this.last = ''; this.told = false; this.toldAt = -9; this.sw = null; this.wave = null; this.away = 0;
     this.gate = { state: 'open', t: 0, cd: 0, k: 0 }; this.rng = makeRng(771); this.force = null; this.onWon = null; this.onToast = null; this.tooth = 0; this.idleT = 3; this.k = 1;
     this.stats = { drops: 0, dropHits: 0, swings: 0, swingHits: 0, turned: 0, surges: 0, surgeHits: 0, floods: 0, drags: 0, hits: 0 };
     this._p = new V3(); this._q = new V3(); this._foeW = { x: 0, z: 0, k: 0 };
@@ -141,13 +141,16 @@ export class Keeper {
     if (!ray) { if (p.y < COURT - 0.3 || p.y > COURT + K.H + 0.4) return false; if (Math.abs(lx) > K.W + 0.55 || lz > 0.62 || lz < -1.05) return false; }
     const P = this.link.controller ? this.link.controller.pos : p, hx = P.x - this.F.x, hz = P.z - this.F.z, from = angleDiff(this.yaw, Math.atan2(hx, hz)), back = Math.abs(from) > 1.75, front = Math.abs(from) < 1.05;
     let k = this.open > 1 ? this.open * (back ? 1.15 : 1) : back ? K.backK : front ? K.frontK : 1; const ct = this.link.controller; if (this.open > 1 && ct && ct.state === 'attack' && ct.attackIndex === PLUNGE) k *= 1.2;
-    this.hp -= (ray ? 1.6 * power / 2.2 : power) * k; this.flash = 1; this.jolt = Math.min(1, this.jolt + 0.25 * power); this.stats.hits++; S.knock(this._snd(), p, back ? 1.25 : front ? 0.85 : 1); this._cracks();
+    this.hp -= (ray ? 1.6 * power / 2.2 : power) * k; this.flash = 1; this.jolt = Math.min(1, this.jolt + 0.25 * power); this.stats.hits++; this._rock(lx, back, power); S.knock(this._snd(), p, back ? 1.25 : front ? 0.85 : 1); this._cracks();
     if (!this.awake) this.wake();
     if (this.hp <= 0.05) { this.hp = 0; this.link.felled(); this._beaten(); return true; }
     // the post met as it is about to come round
     if (!ray && this.state === 'swing' && !this.sw.hit && this.link.blowFresh && this.link.blowAt >= this.toldAt - 0.05) { this._turned(); return true; }
     return true;
   }
+  /** Struck (drawn only): rocked away from it on to its far foot, the near one lifting and coming down, the slab rattling up in its grooves. */
+  _rock(lx, back, power) {
+    const q = Math.min(2, 0.55 + 0.45 * power), sd = Math.abs(lx) > 0.2 ? Math.sign(lx) : (this.stats.hits & 1) ? 1 : -1, k = this.stepS || this.sw ? 0.45 : 1, J = this.rk; J.v += sd * 0.95 * q * k; J.s = sd; J.up = 1; J.sv += 0.85 * q; this.pitchV += (back ? 0.75 : -0.75) * q * k; }
   _cracks() { const f = this.hp / K.hp, n = f < 0.22 ? 3 : f < 0.5 ? 2 : f < 0.76 ? 1 : 0; this.cracks.visible = n > 0; this.cracks.geometry.setDrawRange(0, this.crackN[n]); }
   _snd() { return this.link.game && this.link.game.sound; }
   _splash(x, z, k = 1) { const G = this.link.game, w = this.site.lake; if (G && G.rings) G.rings.spawn(this._q.set(x, Math.max(COURT + 0.03, w.level + 0.02), z), UP, 0.9 * k); this._foeW.x = x; this._foeW.z = z; this._foeW.k = Math.min(1, this._foeW.k + 0.8 * k); }
@@ -185,7 +188,7 @@ export class Keeper {
       case 'stuck': this._stuck(dt); break;
       case 'swingWind': this._swingWind(dt); break;
       case 'swing': this._swing(dt, P); break;
-      case 'reel': this.pitchTo = -0.2 * (1 - this.t / K.swing.reel) + 0.02 * Math.sin(this.t * 9); this.rollTo = 0; this._slab(0.12, dt, 3); if (this.t > K.swing.reel) this._next(0.2); break;
+      case 'reel': this.pitchTo = -0.2 * (1 - this.t / K.swing.reel) + 0.02 * Math.sin(this.t * 9); this._teeter(dt); this._slab(0.12, dt, 3); if (this.t > K.swing.reel) this._next(0.2); break;
       case 'surgeWind': this._surgeWind(dt, P); break;
       case 'gateGo': this._slab(0.7, dt, 1); if (this._walk(dt, GATE_AT.x, GATE_AT.z, 0.8, 1.15) || this.t > 9) this.enter('gateShut'); break;
       case 'gateShut': this._gateShut(dt); break;
@@ -262,8 +265,14 @@ export class Keeper {
     const ix = this.x0 + fx * 1.5, iz = this.z0 + fz * 1.5, jam = BLOCKS.some((b) => Math.hypot(b.x - ix, b.z - iz) < 1.5); S.slam(this._snd(), this._p.set(ix, COURT, iz)); this._splash(ix, iz, 1.8); const G = this.link.game; if (G && G.cam && Math.hypot(P.x - ix, P.z - iz) < 12) G.cam.shake = Math.max(G.cam.shake, 0.09); if (G && G.input) G.input.rumble(0.5, 0.3, 140);
     this.pitchV -= 3.4; this.jolt = 1; this.bounce = 1; this._splash(ix + fz * 0.9, iz - fx * 0.9, 1.1); this._splash(ix - fz * 0.9, iz + fx * 0.9, 1.1); this.stuckFor = jam ? D.jam : D.stuck * this.k; this.enter('stuck'); if (jam && this.onToast) this.onToast('jam');
   }
+  /** Turned, it goes from foot to foot, a little less each time, until it stands. */
+  _teeter() {
+    const R = K.swing.reel, u = this.t / R, w = 4.9, g = 0.12 * (1 - 0.55 * u) * Math.min(1, this.t * 3) * clamp01((R - this.t) / 0.25), n = Math.floor(this.t * w / Math.PI); this.rollTo = g * Math.sin(this.t * w);
+    if (n !== this.teeterN) { this.teeterN = n; if (n > 0 && u < 0.95) { const q = (n & 1) ? 1 : -1; this._p.set(this.F.x + q * K.W * Math.cos(this.yaw), COURT, this.F.z - q * K.W * Math.sin(this.yaw)); S.foot(this._snd(), this._p, 0.7); this._splash(this._p.x, this._p.z, 0.7); } }
+  }
   _stuck(dt) {
-    const T = this.stuckFor, u = this.t / T; this.pitchTo = u < 0.72 ? 0.3 + 0.02 * Math.sin(this.t * 14) * (u > 0.35 ? 1 : 0.2) : 0; if (u > 0.72) this._slab(0.12, dt, 1.2);
+    // the slab is down in the floor: it leans on it, then heaves back at it, three times, and at the last it comes
+    const T = this.stuckFor, u = this.t / T, hv = u > 0.24 && u < 0.72 ? Math.max(0, Math.sin((u - 0.24) / 0.48 * Math.PI * 6 - 0.6)) : 0; this.pitchTo = u < 0.72 ? 0.3 - 0.2 * hv : 0; this.heave = hv; this.rollTo = hv * 0.055 * (Math.floor((u - 0.24) / 0.16) & 1 ? 1 : -1); if (u > 0.72) this._slab(0.12, dt, 1.2);
     if (this.t > T) { if (this.worn && this.rng() < 0.45) { this.enter('hunt'); this._start('swing', this.ctx.pos); } else this._next(K.pause * this.k); }
   }
 
@@ -350,15 +359,16 @@ export class Keeper {
     // (its lean is a weight on a spring: it goes past, and comes back)
     if (dt > 0) { this.pitchV += ((this.pitchTo - this.pitch) * 130 - this.pitchV * 13) * dt; this.pitch += this.pitchV * dt; this.roll += (this.rollTo - this.roll) * Math.min(1, dt * 11); }
     // what hangs on it comes after: the beam's own movement, felt late
-    { const V = this.hv || (this.hv = { x: 0, z: 0, vx: 0, vz: 0, px: null, pz: 0, bx: 0, bz: 0 }), c = Math.cos(this.yaw), s = Math.sin(this.yaw), bx = this.F.x + s * Math.sin(this.pitch) * 3.3 - c * Math.sin(this.roll) * 3.3, bz = this.F.z + c * Math.sin(this.pitch) * 3.3 + s * Math.sin(this.roll) * 3.3;
+    { const V = this.hv || (this.hv = { x: 0, z: 0, vx: 0, vz: 0, px: null, pz: 0, bx: 0, bz: 0 }), c = Math.cos(this.yaw), s = Math.sin(this.yaw), bx = this.F.x + s * Math.sin(this.pitch) * 3.3 - c * Math.sin(this.roll) * 3.3 - c * this.rk.p * 3.3, bz = this.F.z + c * Math.sin(this.pitch) * 3.3 + s * Math.sin(this.roll) * 3.3 + s * this.rk.p * 3.3;
       if (dt > 0) { if (V.px === null) { V.px = bx; V.pz = bz; } const mx = clamp((bx - V.px) / dt, -9, 9), mz = clamp((bz - V.pz) / dt, -9, 9); V.px = bx; V.pz = bz; V.vx += (-mx * 0.16 - V.x) * 60 * dt - V.vx * 3.2 * dt; V.vz += (-mz * 0.16 - V.z) * 60 * dt - V.vz * 3.2 * dt; V.x = clamp(V.x + V.vx * dt, -0.9, 0.9); V.z = clamp(V.z + V.vz * dt, -0.9, 0.9); }
       const lx = V.x * c - V.z * s, lz = V.x * s + V.z * c; if (this.hang) this.hang.value.set(lx - Math.sin(this.roll) * -0.9, 0.35 * Math.hypot(lx, lz), lz - Math.sin(this.pitch) * 0.9); }
     this._marks();
-    const F = this.F, j = this.jolt * 0.03 * Math.sin((this.ctx ? this.ctx.time || 0 : 0) * 61), W = K.W, b = this.body, r = this.root; r.position.set(F.x, COURT, F.z); r.rotation.y = this.yaw;
+    const RK = this.rk; if (dt > 0) { const h = Math.min(dt, 1 / 30); RK.v += (-RK.p * 90 - RK.v * 4.6) * h; RK.p = clamp(RK.p + RK.v * h, -0.2, 0.2); RK.sv += (-RK.q * 260 - RK.sv * 9) * h; RK.q += RK.sv * h; if (RK.up && RK.p * RK.s <= 0 && RK.v * RK.s < 0) { RK.up = 0; const w = -RK.s * K.W; this._splash(this.F.x - w * Math.cos(this.yaw), this.F.z + w * Math.sin(this.yaw), 0.4); } }
+    const roll = this.roll + RK.p, F = this.F, j = this.jolt * 0.03 * Math.sin((this.ctx ? this.ctx.time || 0 : 0) * 61), W = K.W, b = this.body, r = this.root; r.position.set(F.x, COURT, F.z); r.rotation.y = this.yaw;
     // leaning, it turns on the foot (or the toes) it leans over
-    const zp = this.pitch > 0 ? 0.55 : -0.55, xp = this.roll > 0 ? -W - 0.3 : W + 0.3, sr = Math.sin(this.roll), cr = Math.cos(this.roll), sp = Math.sin(this.pitch), cp = Math.cos(this.pitch); b.rotation.set(this.pitch, 0, this.roll + j, 'XYZ'); b.position.set(xp - xp * cr, -xp * sr + zp * sp, zp - zp * cp);
+    const zp = this.pitch > 0 ? 0.55 : -0.55, xp = roll > 0 ? -W - 0.3 : W + 0.3, sr = Math.sin(roll), cr = Math.cos(roll), sp = Math.sin(this.pitch), cp = Math.cos(this.pitch); b.rotation.set(this.pitch, 0, roll + j, 'XYZ'); b.position.set(xp - xp * cr, -xp * sr + zp * sp, zp - zp * cp);
     if (dt > 0) this.bounce = (this.bounce || 0) * Math.exp(-dt * 7);
-    this.slab.position.y = this.lift + (this.state === 'stuck' ? -0.05 + 0.13 * this.bounce * Math.abs(Math.sin(this.t * 21)) : (this.state === 'dropWind' && this.told ? 0.05 * Math.sin(this.t * 55) * clamp01((W0(this) - this.t) * 6) : 0)); this.wheel.rotation.x = -this.lift * 3.6; this.mat.emissiveIntensity = this.flash * 0.22 + 0.05 * (this.ctx ? this.ctx.night || 0 : 0);
+    this.slab.position.y = this.lift + (this.state === 'stuck' ? -0.05 + 0.13 * this.bounce * Math.abs(Math.sin(this.t * 21)) : (this.state === 'dropWind' && this.told ? 0.05 * Math.sin(this.t * 55) * clamp01((W0(this) - this.t) * 6) : 0)); this.slab.position.y += Math.abs(RK.q) + (this.state === 'stuck' ? 0.05 * (this.heave || 0) : 0); this.wheel.rotation.x = -this.lift * 3.6 - RK.q * 5 - (this.state === 'stuck' ? 0.3 * (this.heave || 0) : 0); this.mat.emissiveIntensity = this.flash * 0.22 + 0.05 * (this.ctx ? this.ctx.night || 0 : 0);
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw), X = this.shapes, put = (q, lx, lz, y0) => { const x = F.x + lx * c + lz * s, z = F.z - lx * s + lz * c; if (q.x !== x) q.x = x; if (q.z !== z) q.z = z; q.y0 = y0; };
     put(X[0], -W, 0, COURT); put(X[1], W, 0, COURT); const y = COURT + (this.lift > 1.7 ? 2.4 : this.lift); put(X[2], -0.55, 0.1, y); put(X[3], 0, 0.1, y); put(X[4], 0.55, 0.1, y);
   }
