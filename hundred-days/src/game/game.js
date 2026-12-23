@@ -386,7 +386,7 @@ function findInteractable() {
   for (const s of G.world.stations) {
     if (s.kind !== 'seat' || s.occupant) continue;
     if (s.group === 'stool' && P.rationed) continue;
-    if (s.group === 'bed') { offer(score(s.approach, 1.5) + (G.hour > 5 && G.hour < 17.5 ? 0.25 : 0.6), { label: G.hour > 5 && G.hour < 17.5 ? 'Sit on the bed' : 'Go to bed', act: () => G.player.sitOn(s) }); continue; }
+    if (s.group === 'bed') { offer(score(s.approach, 1.5) + (G.hour > 5 && G.hour < 17.5 ? 0.45 : 0.6), { label: G.hour > 5 && G.hour < 17.5 ? 'Sit on the bed' : 'Go to bed', act: () => G.player.sitOn(s) }); continue; }
     offer(score(s.approach, 1.4) + (s.group === 'stool' && P.energy < 0.35 ? 0.45 : 0.15), { label: s.group === 'stool' ? 'Sit and draw wind' : P.leaks(s) && P.energy < 0.33 ? 'Sit where the warm air comes up' : 'Sit down', act: () => G.player.sitOn(s) });
   }
   offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.2, { label: 'Read the Heartwell gauge', act: readGauge });

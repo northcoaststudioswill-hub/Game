@@ -256,7 +256,7 @@ const inPage = function (cfg) {
   const label = (o) => o[0].replace(/<[^>]+>/g, '');
   function* choose(i) {
     const d = G.dialog; if (!d?.opts?.[i]) return false;
-    if (rnd() < MODE.slip && d.opts.length > 1) { const j = (i + 1) % d.opts.length; note('slip', `“${label(d.opts[j])}” instead of “${label(d.opts[i])}”`); i = j; }
+    if (rnd() < MODE.slip && d.opts.length > 1 && !d.opts.some((o) => /^Let it stand/.test(label(o)))) { const j = (i + 1) % d.opts.length; note('slip', `“${label(d.opts[j])}” instead of “${label(d.opts[i])}”`); i = j; }
     const n = d.opts.length;
     for (let k = 0; k < 12 && G.dialog === d && d.sel !== i; k++) { const down = (i - d.sel + n) % n <= n / 2; yield* press(down ? 13 : 12, 0.07); yield* wait(0.06); }
     if (G.dialog !== d) return false;

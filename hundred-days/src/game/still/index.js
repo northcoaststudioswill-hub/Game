@@ -111,6 +111,7 @@ export class Still {
     const G = this.G, P = G.player, deep = -this.near(P.pos), last = G.day >= 100;
     P.state = 'collapsed'; P.body.play('idle', { fade: 0.6 }); G.rumble(0.6, 0.2, 900); this.stuck = true;
     G.later(1500, () => {
+      if (last && deep < 5) { G.toast('Somebody has hold of your coat. It’s most of the plaza, in a line, holding on to each other’s.'); G.later(900, () => { G.hour = Math.min(Math.max(G.hour, 18.7), G.hour + 1); this.back(); }); return; }
       if (deep < 9 && !last) { // somebody could reach her
         G.toast('Somebody has hold of your coat.'); G.later(900, () => { this.stuck = false; this.inT = 0; G.campaign.S.pulled = (G.campaign.S.pulled || 0) + 1; G.sleep(true); }); return;
       }

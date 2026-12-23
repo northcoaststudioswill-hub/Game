@@ -77,7 +77,8 @@ export class Loop {
     return this.closed;
   }
   ended(kind, how = '') {
-    const G = this.G; if (this.closed || G.ended) return; const c = CUT[kind] || CUT.broken;
+    const G = this.G; if (this.closed || G.ended) return; if (kind === 'fell') { kind = JSON.stringify(how?.foes || '').includes('grey') ? 'grey' : 'duel'; } if (typeof how !== 'string') how = ''; // (fight/ says who with)
+    const c = CUT[kind] || CUT.broken;
     G.finishLife(kind, { id: kind, title: c[0], paras: [...(how ? [how] : []), ...c[1], 'It isn’t the end of it, though. You’d thought it would be.'] }, how);
   }
   /** Day 1 again. game.js has put everything back; this is what's different. */

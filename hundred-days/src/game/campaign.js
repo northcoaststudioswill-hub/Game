@@ -606,6 +606,7 @@ export class Campaign {
       const c = this.c('corra'), near = c.pos.distanceTo(G.player.pos) < 17 && G.player.state === 'free' && !G.dialog;
       if (c.awake && !c.chatWith && !c.busy && ['social', 'idle', 'walk', 'turn', 'station'].includes(c.state) && ctx.hour > 6.3 && (near || ctx.hour > 13)) { S.fell = 14; S.fellHelped = G.events.helped; c.runDown(); }
     }
+    this._smallHours(ctx);
     this.t -= dt;
     if (this.t > 0 && G.frame % 20) return;
     this.t = 0.4;
@@ -621,6 +622,13 @@ export class Campaign {
     this._objective();
   }
 
+  /** Up past two, with nothing to stay up for: her feet take her home, and she's asked how the days between will go. */
+  _smallHours(ctx) {
+    const G = this.G, S = this.S, h = ctx.hour, day = G.day; if (h < 2 || h > 4.5 || S.late === day || CAMPAIGN_DAYS.includes(day) || nextDayAfter(day) <= day + 1) return;
+    if (G.player.state !== 'free' || G.dialog || G.fadeTo || G.action.busy || G.high?.run && !G.high.run.perch || G.errands.race || G.still?.inT || this.run || this.away || this.muted) return;
+    S.late = day; G.fadeOut(() => { if (G.room?.id !== 'home') G.rooms.wake(); G.player.state = 'free'; G.toast('It’s gone two. Your feet took you home without asking.'); this._chooseStance(nextDayAfter(day)); });
+  }
+
   /** What to do next, and where. */
   goal() {
     const G = this.G, S = this.S, h = G.hour, late = h >= 17.5 || h < 5;
@@ -631,8 +639,8 @@ export class Campaign {
     const wait = all.filter((x) => x.main && x.hours && h < x.hours[0]).sort((x, y) => x.hours[0] - y.hours[0])[0], bag = this._nextParcel();
     const b = list[0] || (bag && wait && wait.hours[0] - h > 0.6 ? null : wait);
     if (!b) {
-      const to = bag && G.courier.byId(bag.to);
-      if (bag && !(late && to.state === 'inside' && !to.home)) {
+      const to = bag && G.courier.byId(bag.to), gone = bag && !bag.anon && G.still?.at(G.courier.whereTo(bag)) > 0.5; // that door is in the Stillness
+      if (bag && !gone && !(late && to.state === 'inside' && !to.home)) {
         const slot = G.courier.through(bag) && !to.stopped;
         return { text: slot ? (to.home ? `Post ${bag.item} for ${to.name} through the door at ${to.home.name}.` : `Put ${bag.item} for ${to.name} in ${to.low ? 'the bucket on the red boat, over the canal' : 'the tin by the crates'}.`) : `Take ${bag.item} to ${to.name}${to.stopped ? ', who has stopped' : to.state === 'inside' && to.home ? `, at ${to.home.name}` : ''}.`, pos: slot ? G.courier.whereTo(bag) : this.whereabouts(to), who: slot ? null : to };
       }
