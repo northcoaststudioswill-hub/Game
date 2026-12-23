@@ -113,6 +113,7 @@ export class Drafts {
    *   opts.x, opts.z     where it sleeps (required)
    *   opts.y             a height hint for the first ground lookup (default: the ground under x, z from 40 m up)
    *   opts.kind          'scrawl' | 'gesture' | 'hatcher' | 'overdrawn' (default 'scrawl')
+   *   opts.make          (drafts, x, z, id) => Draft: a kind of the caller's own, instead of opts.kind (corrected.js)
    *   opts.arena         { x, z, r } the ground it keeps to and wakes on (default: a ring of 9 m round x, z).
    *                      Drafts given the same arena object (===) share one alarm.
    *   opts.wake          how far past the ring's edge he may stand before it wakes (default 0.5)
@@ -124,7 +125,7 @@ export class Drafts {
    */
   spawn(opts) {
     const kind = opts.kind || 'scrawl', i = this.list.length;
-    const s = kind === 'hatcher' ? new Hatcher(this, opts.x, opts.z, 40 + i) : kind === 'gesture' ? new Gesture(this, opts.x, opts.z, 40 + i)
+    const s = opts.make ? opts.make(this, opts.x, opts.z, 40 + i) : kind === 'hatcher' ? new Hatcher(this, opts.x, opts.z, 40 + i) : kind === 'gesture' ? new Gesture(this, opts.x, opts.z, 40 + i)
       : kind === 'overdrawn' ? new Overdrawn(this, opts.x, opts.z, 40 + i) : new Scrawl(this, opts.x, opts.z, 40 + i);
     let a = opts.arena && this.arenas.find((o) => o.src === opts.arena);
     if (!a) {
