@@ -46,7 +46,7 @@ export class Lake {
           vec2 rc = p - vec2(${C.x.toFixed(1)}, ${C.z.toFixed(1)});
           float w1 = vn(p * 0.55 + vec2(uTime * 0.10, uTime * 0.06)), w2 = vn(p * 1.9 - vec2(uTime * 0.16, -uTime * 0.11)), w3 = vn(p * 0.09 + vec2(uTime * 0.02, 0.0));
           float calm = 0.35 + 0.9 * smoothstep(0.35, 0.7, w3);                     // breaths of wind lie on it in patches
-          vec2 dn = (vec2(w1, w2) - 0.5) * vec2(0.075, 0.055) * calm;
+          vec2 dn = (vec2(w1, w2) - 0.5) * vec2(0.075, 0.055) * calm; { float fr = distance(cameraPosition, vW); dn /= 1.0 + fr * fr * 0.0011; }
           // rings round his feet, and the keeper's
           vec2 dp = p - uPlayer.xz; float pd = length(dp) + 0.01, ring = sin(pd * 13.0 - uTime * 6.5) * exp(-pd * 1.15) * uPlayer.w; dn += dp / pd * ring * 0.22;
           vec2 df = p - uFoe.xz; float fd = length(df) + 0.01, rf = sin(fd * 6.0 - uTime * 6.0) * exp(-fd * 0.55) * uFoe.w; dn += df / fd * rf * 0.22;

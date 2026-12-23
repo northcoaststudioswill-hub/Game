@@ -29,6 +29,8 @@ export function* fabric(env, bins) {
     bins.arch[quarter(am)].push(wallFace(strata, { ax, az, bx, bz, nx, nz, y0: bot - 0.35, y1: top, back: 1.65, seed: 20 + k * 11 + i }));
     const mx = (ax + bx + ox + px) / 4, mz = (az + bz + oz + pz) / 4;
     box({ x: mx, z: mz, hx: L / 2 + 0.2, hz: 0.8, yaw: Math.atan2(nx, nz), y0: bot - 1, y1: top, climbable: top - bot < 2.3 });
+    // a stone at the corner, over the joint
+    if (i) { const [cx, cz] = at(a0, r0 + 0.12); small[quarter(a0)].box(cx, cz, 0.44, 0.94, yawAt(a0), bot - 0.3, top + 0.07, { h: 90 + bot, ch: 0.05, m: 0.15 }); }
     if (i % 3 === 2) yield;
   }
   // the ends of the terraces: a wall across each, down to the bare rock, and rock heaped at its foot
@@ -93,11 +95,11 @@ export function* fabric(env, bins) {
     F.box(x, z, w / 2 - 0.025, l / 2 - 0.025, yawAt(a) + rng.range(-0.02, 0.02), y - 0.05, y + 0.035 - sink + rng.range(0, 0.012), { h, hs: 2, ch: y > T1 - 0.1 && n < 3 ? 0.022 : 0, k: rng.range(0.66, 0.8), tiltX: rng.range(-0.008, 0.008), tiltZ: rng.range(-0.01, 0.01) });
   };
   for (let k = 0; k < 4; k++) {
-    const y = EDGE_BOT[k], plots = PLOTS.filter((p) => p.k === k), nr = [7, 7, 6, 4][k], W = 1.16;
+    const y = EDGE_BOT[k], plots = PLOTS.filter((p) => p.k === k), nr = [7, 7, 5, 4][k], W = nr > 6 ? 1.24 : nr > 4 ? 1.3 : 1.16;
     for (let n = 0; n < nr; n++) {
       const rm = (k < 3 ? edgeR(k + 1, -90) : COURT_R) + 1.2 + n * W; let a = A0 + 0.6 + (n & 1) * 0.9;
       while (a < A1 - 1) {
-        const l = rng.range(1.0, 1.6), da = l / rm / D, am = a + da / 2, rr = (k < 3 ? edgeR(k + 1, am) : COURT_R) + 1.2 + n * W; a += da;
+        const l = rng.range(1.05, 1.75), da = l / rm / D, am = a + da / 2, rr = (k < 3 ? edgeR(k + 1, am) : COURT_R) + 1.2 + n * W; a += da;
         if (rr + W / 2 > edgeR(k, am) - 0.62) continue;
         if (plots.some((p) => { const s = (am - p.a) * D * rr; return Math.abs(s) < p.w / 2 + l * 0.42 && rr > p.r - p.d - 0.3; })) continue;
         if (Math.hypot(at(am, rr)[0] - TOWER.x, at(am, rr)[1] - TOWER.z) < TOWER.r + 0.5) continue;
@@ -134,7 +136,8 @@ function house(env, bins, P, box) {
     const dl = r.range(-0.24, 0.24) * P.w, front = P.d + 0.06, dy = y + 1.92, side = dl > 0 ? -1 : 1;
     dark(bins.dark, L, yaw, dl, front, 0.52, y, dy); frame(B, L, yaw, dl, front, 0.52, y, dy, h, true);
     const wl = dl + side * hw * r.range(0.72, 0.9); if (Math.abs(wl) < hw - 0.5) { dark(bins.dark, L, yaw, wl, front, 0.26, y + 1.0, y + 1.62); frame(B, L, yaw, wl, front, 0.26, y + 1.0, y + 1.62, h + 0.7, false); }
-    box({ x, z, hx: hw + 0.02, hz: P.d / 2 + 0.12, yaw, y0: y - 1, y1: y + H + RH * 0.55, walkable: false });
+    box({ x, z, hx: hw + 0.02, hz: P.d / 2 + 0.12, yaw, y0: y - 1, y1: y + H + RH * 0.55, walkable: false, blocksCamera: false });   // (a street is narrow: seen from inside, a house's walls are not drawn, so the eye may go back into it)
+    { const [bx, bz] = L(0, (P.d - 1.2) / 2); box({ x: bx, z: bz, hx: hw, hz: (P.d - 1.2) / 2, yaw, y0: y - 1, y1: y + H + RH * 0.5, walkable: false }); }   // (but not far)
     P.door = dl; P.front = front; return;
   }
   if (P.kind === 'open') {
@@ -163,9 +166,9 @@ function house(env, bins, P, box) {
 }
 function dark(K, L, yaw, lx, lz, hw, y0, y1) { const n = [Math.sin(yaw), 0, Math.cos(yaw)], a = L(lx - hw, lz + 0.02), b = L(lx + hw, lz + 0.02); K.quad([a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], n, 0, 0, 0, 0); }
 function frame(B, L, yaw, lx, lz, hw, y0, y1, h, sill) {
-  for (const sg of [-1, 1]) { const [x, z] = L(lx + sg * (hw + 0.09), lz); B.box(x, z, 0.1, 0.13, yaw, y0 - 0.05, y1, { h, hs: 0.8, ch: 0.02 }); }
-  { const [x, z] = L(lx, lz + 0.01); B.box(x, z, hw + 0.3, 0.17, yaw, y1, y1 + 0.24, { h: h + 2.6, ch: 0.03, bottom: true }); }
-  { const [x, z] = L(lx, lz + (sill ? 0.18 : 0.04)); B.box(x, z, hw + (sill ? 0.16 : 0.12), sill ? 0.3 : 0.16, yaw, y0 - (sill ? 0.25 : 0.12), y0 + (sill ? 0.1 : 0), { h: h + 4.1, ch: 0.04, m: sill ? 0.3 : 0 }); }
+  for (const sg of [-1, 1]) { const [x, z] = L(lx + sg * (hw + 0.09), lz); B.box(x, z, 0.1, 0.13, yaw, y0 - 0.05, y1, { h, hs: 0.8, ch: 0.02, back: false }); }
+  { const [x, z] = L(lx, lz + 0.01); B.box(x, z, hw + 0.3, 0.17, yaw, y1, y1 + 0.24, { h: h + 2.6, ch: 0.03, bottom: true, back: false }); }
+  { const [x, z] = L(lx, lz + (sill ? 0.18 : 0.04)); B.box(x, z, hw + (sill ? 0.16 : 0.12), sill ? 0.3 : 0.16, yaw, y0 - (sill ? 0.25 : 0.12), y0 + (sill ? 0.1 : 0), { h: h + 4.1, ch: 0.04, m: sill ? 0.3 : 0, back: false }); }
 }
 
 // ------------------------------------------------------------------ the tower

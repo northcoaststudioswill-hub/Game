@@ -17,6 +17,7 @@ const HEAP = (r, h) => [[r * 1.2, 0], [r * 0.95, h * 0.25], [r * 0.8, h * 0.6], 
 export function* things(env, bins, box) {
   const looks = [], rng = makeRng(8181);
   for (const P of PLOTS) {
+    if (P.kind !== 'house') yield;
     const B = bins.small[quarter(P.a)], yaw = yawAt(P.a), y = P.y + 0.045, hw = P.w / 2, L = (lx, lz) => inPlot(P, lx, lz), r = makeRng(40 + P.i * 31);
     const bx = (lx, lz, hx, hz, y0, y1, o = {}) => { const [x, z] = L(lx, lz); B.box(x, z, hx, hz, yaw + (o.turn || 0), y + y0, y + y1, { h: 90 + P.i * 1.37 + y0, ch: 0.025, ...o }); };
     const tu = (lx, lz, y0, prof, n, o = {}) => { const [x, z] = L(lx, lz), big = prof.reduce((m, q) => Math.max(m, q[0]), 0); B.turned(x, z, y + y0, prof, big > 0.3 ? n : big > 0.17 ? Math.min(n, 9) : big > 0.07 ? 7 : 6, { h: 1 + r() * 9, hs: 2.2, k: 0.8, yaw: r() * 6, ...o }); };
@@ -111,7 +112,7 @@ export function* things(env, bins, box) {
   }
   yield;
   // the tower's head: a clay bell on a beam, a stool
-  { const B = bins.small[2], T = TOWER; B.box(T.x, T.z, 1.9, 0.09, 0.4, T.top + 2.2, T.top + 2.38, { h: 93, bottom: true }); B.turned(T.x, T.z, T.top + 1.32, [[0.36, 0], [0.335, 0.06], [0.28, 0.32], [0.23, 0.56], [0.12, 0.68], [0.05, 0.7], [0.045, 0.9], [0, 0.9]], 16, { h: 1.0, hs: 2 }); B.turned(T.x, T.z, T.top + 1.32, [[0.3, 0.0], [0.25, 0.3], [0.1, 0.6], [0, 0.62]], 12, { h: 46, k: 0.3 }); B.turned(T.x, T.z, T.top + 1.2, [[0, 0], [0.06, 0.02], [0.06, 0.1], [0.015, 0.14], [0.012, 0.6]], 8, { h: 95 }); { const x = T.x - 1.35, z = T.z + 0.7; B.box(x, z, 0.24, 0.2, 0.5, T.top, T.top + 0.4, { h: 95, m: 0.5, ch: 0.05 }); B.turned(x + 0.5, z + 0.35, T.top, BOWL(0.1, 0.075), 10, { h: 2 }); } }
+  { const B = bins.small[2], T = TOWER; env.col.addCylinder({ x: T.x, z: T.z, r: 0.34, y0: T.top + 1.25, y1: T.top + 2.3, walkable: false, climbable: false, blocksCamera: false, tag: 'low-town' }); B.box(T.x, T.z, 1.9, 0.09, 0.4, T.top + 2.2, T.top + 2.38, { h: 93, bottom: true }); B.turned(T.x, T.z, T.top + 1.32, [[0.36, 0], [0.335, 0.06], [0.28, 0.32], [0.23, 0.56], [0.12, 0.68], [0.05, 0.7], [0.045, 0.9], [0, 0.9]], 16, { h: 1.0, hs: 2 }); B.turned(T.x, T.z, T.top + 1.32, [[0.3, 0.0], [0.25, 0.3], [0.1, 0.6], [0, 0.62]], 12, { h: 46, k: 0.3 }); B.turned(T.x, T.z, T.top + 1.2, [[0, 0], [0.06, 0.02], [0.06, 0.1], [0.015, 0.14], [0.012, 0.6]], 8, { h: 95 }); { const x = T.x - 1.35, z = T.z + 0.7; B.box(x, z, 0.24, 0.2, 0.5, T.top, T.top + 0.4, { h: 95, m: 0.5, ch: 0.05 }); B.turned(x + 0.5, z + 0.35, T.top, BOWL(0.1, 0.075), 10, { h: 2 }); } }
   return { looks };
 }
 /** Still water in a tank: goes in its own small sheet (Things.pools). */

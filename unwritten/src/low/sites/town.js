@@ -52,7 +52,7 @@ export class Town extends Site {
     const bins = { arch: [[], [], [], []], small: [new Blocks(), new Blocks(), new Blocks(), new Blocks()], floor: new Blocks(), floorBig: [], stone: [], dark: new Blocks() };
     const env = { strata: S, col, ground: (x, z) => this.y(x, z) };
     yield* fabric(env, bins);
-    courtBlocks(bins.small[2], (o) => this.box(o)); this.keeper.build(group, col); yield;
+    courtBlocks(bins.small[2], (o) => this.box(o)); yield; yield* this.keeper.build(group, col); yield;
     this._looks = (yield* things(env, bins, (o) => this.box(o))).looks; yield;
     this.spring = new Spring(this); this.spring.build(group, bins.small[1], col); yield;
     this.lake.build(group, env.ground, W.water && W.water.uniforms ? W.water.uniforms.uSunDir.value : null); yield;
@@ -92,6 +92,8 @@ export class Town extends Site {
     if ((this._lap -= dt) <= 0) { this._lap = 1.6 + Math.random() * 2.4; if (L.state === 'full' && d > 34 && d < 56) V.lap(S, this._by(p, 3), 1 - Math.abs(d - 46) / 14); else if (L.state === 'low' && L.after < 200 && d < 52 && p.y < -75) V.drip(S, this._by(p, 5)); }
     if (L.state === 'falling' && (this._snd -= dt) <= 0) { this._snd = 0.95; const u = L.t / 33; V.rush(S, this._at(C.x + 8, L.level, C.z + 18), Math.min(1, L.t / 3) * (1 - 0.6 * u)); V.pour(S, this._by(p, 12), 0.4 + 0.6 * Math.sin(Math.min(1, u) * Math.PI)); if (g.cam) g.cam.shake = Math.max(g.cam.shake, 0.006); }
   }
+  /** Put away while the water is going, or the keeper is after him: the one is finished, the other goes back to its place. */
+  away() { const L = this.lake; if (L.state === 'falling') { L.t = 99; L.state = 'low'; L.after = 60; L.level = LAKE.low; } if (this.keeper.awake) this.keeper.reset(); }
   awake() { return this.keeper.awake; }
   reset() { this.keeper.reset(); }
   /** The first sight of it. */

@@ -22,13 +22,13 @@ export class Blocks {
    * A dressed block: half sizes hx, hz at (x, z) turned `yaw` (as rect), from y0 to y1, its top edges worn off (`ch`).
    * h: the layer it is cut from at y0 (its sides show beds up from there; its top one bed). taper: its top's half sizes' share.
    */
-  box(x, z, hx, hz, yaw, y0, y1, { h = y0, hs = 1, ch = 0.03, k = 0.74, kb = 0.5, taper = 1, bottom = false, tiltX = 0, tiltZ = 0, m = 0, top = true } = {}) {
+  box(x, z, hx, hz, yaw, y0, y1, { h = y0, hs = 1, ch = 0.03, k = 0.74, kb = 0.5, taper = 1, bottom = false, tiltX = 0, tiltZ = 0, m = 0, top = true, back = true } = {}) {
     const c = Math.cos(yaw), s = Math.sin(yaw), P = (lx, lz, y) => [x + lx * c + lz * s, y + tiltX * lx + tiltZ * lz, z - lx * s + lz * c];
     const cc = Math.min(ch, hx * 0.4, hz * 0.4, (y1 - y0) * 0.5), tx = hx * taper, tz = hz * taper, ym = y1 - cc;
     const lo = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]], up = [[-tx, -tz], [tx, -tz], [tx, tz], [-tx, tz]], cap = [[-tx + cc, -tz + cc], [tx - cc, -tz + cc], [tx - cc, tz - cc], [-tx + cc, tz - cc]];
     const N = [[0, -1], [1, 0], [0, 1], [-1, 0]], o = this.idx.length; void o;
     const h0 = h, h1 = h + (ym - y0) * hs, ht = h1 + cc * hs;
-    for (let i = 0; i < 4; i++) {
+    for (let i = back ? 0 : 1; i < 4; i++) {
       const j = (i + 1) % 4, [nx, nz] = N[i], n = [nx * c + nz * s, 0, -nx * s + nz * c], b = this.pos.length / 3;
       // (sides darker at the foot)
       const a0 = P(...lo[i], y0), a1 = P(...lo[j], y0), b0 = P(...up[i], ym), b1 = P(...up[j], ym);

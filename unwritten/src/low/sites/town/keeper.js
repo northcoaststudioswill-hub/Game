@@ -62,7 +62,7 @@ export class Keeper {
   }
 
   // ------------------------------------------------------------------ body
-  build(group, col) {
+  *build(group, col) {
     const part = () => { const B = new Blocks(), spans = []; return { B, add(c, f) { const a = B.pos.length / 3; f(B); spans.push([a, B.pos.length / 3, new THREE.Color(c)]); return this; }, build() {
       const n = B.pos.length / 3, c = new Float32Array(n * 3), sed = B.sed, pos = B.pos; for (const [a, b, q] of spans) for (let i = a; i < b; i++) { const k = 0.62 + 0.5 * sed[i * 3 + 1] + 0.05 * Math.sin(pos[i * 3 + 1] * 23 + pos[i * 3] * 9); c[i * 3] = q.r * k; c[i * 3 + 1] = q.g * k; c[i * 3 + 2] = q.b * k; }
       const g = B.build(); g.deleteAttribute('aSed'); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; } }; };
@@ -87,12 +87,12 @@ export class Keeper {
       p.add(COL.wheel, (B) => { B.box(0.46, -0.44, 0.045, 0.045, 0, 1.42, 3.4, { ch: 0.01, bottom: true }); B.box(0.46, -0.44, 0.12, 0.06, 0, 1.3, 1.44, { ch: 0.03, bottom: true }); });
       // what has grown on it hangs in strings from the beam
       for (let i = 0; i < 13; i++) { const x = -1.35 + i * 0.226, l = 0.18 + r() * 0.55, z = i % 2 ? 0.335 : -0.335; if (Math.abs(x) < 0.12) continue; p.add(COL.weed, (B) => B.quad([x - 0.035, 3.26, z], [x + 0.035, 3.26, z], [x + 0.012, 3.26 - l, z * 1.03], [x - 0.012, 3.26 - l, z * 1.03], [0, 0, Math.sign(z)], 0, 0, 0, 0, 0.7)); }
-      this.frame = M(p, 'frame', body); }
+      this.frame = M(p, 'frame', body); } yield;
     { // the slab, its foot shod, ribbed; and the toothed bar it hangs on
       const p = part(), w = K.W - 0.24; for (let i = 0; i < 4; i++) p.add(i & 1 ? COL.slab : COL.slab2, (B) => B.box(0, 0.12, w, 0.12, 0, 0.16 + i * 0.4, 0.55 + i * 0.4, { ch: 0.018, k: 0.76 })); p.add(COL.shoe, (B) => B.box(0, 0.12, w + 0.01, 0.15, 0, 0, 0.17, { ch: 0.045, bottom: true }));
       p.add(COL.dark, (B) => B.box(0, 0.12, w - 0.01, 0.105, 0, 0.15, 1.75, { ch: 0 })); p.add(COL.teal, (B) => B.box(0, 0.245, w * 0.8, 0.012, 0, 1.1, 1.17, { ch: 0, bottom: true })); for (const s of [-1, 1]) p.add(COL.post, (B) => B.box(s * 0.5, 0.26, 0.075, 0.035, 0, 0.2, 1.72, { ch: 0.02, bottom: true }));
       p.add(COL.wheel, (B) => { B.box(0, 0.06, 0.3, 0.16, 0, 1.72, 1.92, { ch: 0.04 }); B.box(0, 0.06, 0.07, 0.06, 0, 1.9, 4.05, { ch: 0.02 }); for (let i = 0; i < 15; i++) B.box(0, -0.02, 0.07, 0.055, 0, 2.0 + i * 0.135, 2.065 + i * 0.135, { ch: 0.012, bottom: true }); });
-      this.slab = M(p, 'slab', body); }
+      this.slab = M(p, 'slab', body); } yield;
     { // the wheel on the beam that winds it
       const p = part(), n = 12; p.add(COL.wheel, (B) => { for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, m = (a + b) / 2, q = (t, r2, x) => [x, Math.cos(t) * r2, Math.sin(t) * r2]; B.quad(q(a, 0.27, -0.6), q(a, 0.27, 0.6), q(b, 0.27, 0.6), q(b, 0.27, -0.6), [0, Math.cos(m), Math.sin(m)], 0, 0, 0, 0, 0.5 + 0.35 * (i & 1)); for (const s of [-1, 1]) B.quad([s * 0.6, 0, 0], [s * 0.6, 0, 0], q(a, 0.27, s * 0.6), q(b, 0.27, s * 0.6), [s, 0, 0], 0, 0, 0, 0, 0.7); } });
       // (arms at both its ends, to be walked round by hand: square bars with a pale knob at the end of each)
@@ -102,12 +102,14 @@ export class Keeper {
     { // what shows on it as it is worn: cracks across the slab and the posts, a set at a time
       const p = part(), r = makeRng(90), T = this.crackN = [0]; for (let k = 0; k < 3; k++) { for (let i = 0; i < 6; i++) { const onSlab = i < 4; let x = onSlab ? r.range(-0.75, 0.75) : (i & 1 ? 1 : -1) * K.W, y = onSlab ? r.range(0.3, 1.5) : r.range(0.8, 2.8); const z = onSlab ? 0.262 : 0.3; for (let j = 0; j < 3; j++) { const x2 = x + r.range(-0.16, 0.16), y2 = y - r.range(0.08, 0.2); p.add('#1b120d', (B) => B.quad([x - 0.012, y, z], [x + 0.012, y, z], [x2 + 0.01, y2, z], [x2 - 0.01, y2, z], [0, 0, 1], 0, 0, 0, 0, 0.7)); x = x2; y = y2; } } T.push(p.B.idx.length); }
       this.cracks = M(p, 'cracks', this.slab); this.cracks.castShadow = false; this.cracks.visible = false; }
+    yield;
     // the bank of water it shoves: a long low curl, foam at its head
     { const nu = 16, nv = 7, pos = [], colr = [], idx = [], prof = [[-2.6, 0, 0.0], [-1.7, 0.11, 0.0], [-0.9, 0.31, 0.05], [-0.4, 0.5, 0.2], [-0.06, 0.6, 1], [0.12, 0.52, 0.9], [0.17, 0.3, 0.1], [0.24, 0.1, 0.15], [0.5, 0, 0.8]], A = new THREE.Color('#33594f'), F = new THREE.Color('#d3dccb'), c = new THREE.Color(); void nv;
       for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, e = Math.sqrt(Math.max(0, 1 - u * u * u * u)); for (const [z, y, f] of prof) { const q = 0.5 + 0.5 * Math.sin(i * 2.4 + z * 5); pos.push(u * K.surge.half, y * e * (0.94 + 0.08 * Math.sin(i * 1.1)), z - 0.7 * u * u); c.copy(A).lerp(F, clamp01(f * (0.35 + 0.5 * q))); colr.push(c.r, c.g, c.b); } }
       const w = prof.length; for (let i = 0; i < nu; i++) for (let j = 0; j < w - 1; j++) { const a = i * w + j, b = a + w; idx.push(a, a + 1, b, b, a + 1, b + 1); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.setIndex(idx); g.computeVertexNormals();
-      const m = this.waveMesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, transparent: true, opacity: 0.9, side: THREE.DoubleSide })); m.name = 'low-town-surge'; m.visible = false; m.renderOrder = 6; group.add(m); }
+      const m = this.waveMesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, transparent: true, opacity: 0.88, side: THREE.DoubleSide })); m.name = 'low-town-surge'; m.visible = false; m.renderOrder = 6; group.add(m); }
+    yield;
     // the stop by the works' mouth: a wedge that drives in over the gate when it is shut
     { const p = part(); p.add(COL.post, (B) => { B.box(0, 0, 0.3, 0.16, 0, -0.5, 0.95, { ch: 0.05 }); B.box(0, 0.02, 0.38, 0.22, 0, 0.92, 1.12, { ch: 0.05, bottom: true }); }); p.add(COL.teal, (B) => B.box(0, 0.165, 0.2, 0.012, 0, 0.55, 0.62, { ch: 0, bottom: true })); const [x, z] = at(WORKS.a, COURT_R - 1.05, WORKS.mouthW + 0.95), g = new THREE.Mesh(p.build(), mat); g.name = 'low-town-stop'; g.position.set(x, COURT, z); g.rotation.y = WORKS.yaw; g.castShadow = true; group.add(g);
       const w = part(); w.add(COL.shoe, (B) => B.box(0, 0, 0.62, 0.09, 0, -0.1, 0.1, { ch: 0.03, bottom: true })); w.add(COL.teal, (B) => B.box(0.4, 0.095, 0.05, 0.01, 0, -0.1, 0.1, { ch: 0, bottom: true })); this.stopMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#7fe0cc', emissiveIntensity: 0 }); this.wedge = new THREE.Mesh(w.build(), this.stopMat); this.wedge.name = 'low-town-wedge'; this.wedge.position.set(0.15, 1.24, 0); g.add(this.wedge); this.stopAt = new V3(x, COURT + 1.1, z);
@@ -343,7 +345,7 @@ export class Keeper {
     const F = this.F, j = this.jolt * 0.03 * Math.sin((this.ctx ? this.ctx.time || 0 : 0) * 61), W = K.W, b = this.body, r = this.root; r.position.set(F.x, COURT, F.z); r.rotation.y = this.yaw;
     // leaning, it turns on the foot (or the toes) it leans over
     const zp = this.pitch > 0 ? 0.55 : -0.55, xp = this.roll > 0 ? -W - 0.3 : W + 0.3, sr = Math.sin(this.roll), cr = Math.cos(this.roll), sp = Math.sin(this.pitch), cp = Math.cos(this.pitch); b.rotation.set(this.pitch, 0, this.roll + j, 'XYZ'); b.position.set(xp - xp * cr, -xp * sr + zp * sp, zp - zp * cp);
-    this.slab.position.y = this.lift + (this.state === 'stuck' ? -0.05 : 0); this.wheel.rotation.x = -this.lift * 3.6; this.mat.emissiveIntensity = this.flash * 0.22;
+    this.slab.position.y = this.lift + (this.state === 'stuck' ? -0.05 : 0); this.wheel.rotation.x = -this.lift * 3.6; this.mat.emissiveIntensity = this.flash * 0.22 + 0.05 * (this.ctx ? this.ctx.night || 0 : 0);
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw), X = this.shapes, put = (q, lx, lz, y0) => { const x = F.x + lx * c + lz * s, z = F.z - lx * s + lz * c; if (q.x !== x) q.x = x; if (q.z !== z) q.z = z; q.y0 = y0; };
     put(X[0], -W, 0, COURT); put(X[1], W, 0, COURT); const y = COURT + (this.lift > 1.7 ? 2.4 : this.lift); put(X[2], -0.55, 0.1, y); put(X[3], 0, 0.1, y); put(X[4], 0.55, 0.1, y);
   }
