@@ -14,7 +14,9 @@ import { cue } from './cues.js';
 
 const MAX = 4, SEGS = 120, PTS = 9;
 const hash = (n) => { n = Math.imul(n ^ (n >>> 15), 2246822519); n = Math.imul(n ^ (n >>> 13), 3266489917); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
-const BOIL = 12;
+const BOIL = 12, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+/** How far ahead of a Draft's middle the line is laid (m): its hands go there (motion.js). */
+export const RULE_AT = 0.9;
 
 export class Rules {
   constructor(D) {
@@ -33,15 +35,17 @@ export class Rules {
   lay(s, yaw, o = {}) {
     if (this.list.length >= MAX) this.list.shift();
     const dx = Math.sin(yaw), dz = Math.cos(yaw);
+    const E = (o.hw || 3.2) + 0.25;
     const r = {
-      from: s, ox: s.pos.x + dx * 0.9, oz: s.pos.z + dz * 0.9, oy: s.pos.y, dx, dz, px: -dz, pz: dx,
+      from: s, ox: s.pos.x + dx * RULE_AT, oz: s.pos.z + dz * RULE_AT, oy: s.pos.y, dx, dz, px: -dz, pz: dx,
       hw: o.hw || 3.2, speed: o.speed || 7, max: o.max || 10, dmg: o.dmg || 14, d: 0, prevD: 0,
       phase: 'laid', t: 0, fade: 1, seed: (s.seed * 53 + this.D.time * 100) | 0, done: false, ys: null,
+      a: -E, b: E, ink: 9,                             // how much of it is drawn yet (a hand ruling it: scrawl.js), and how far the black has run out along it
     };
     this.list.push(r); this._step = -1;
     return r;
   }
-  press(r) { r.phase = 'pressed'; r.t = 0; this._step = -1; }
+  press(r) { r.phase = 'pressed'; r.t = 0; r.ink = 0.5; r.b = r.hw + 0.25; r.a = -r.b; this._step = -1; }
   release(r) { r.phase = 'slide'; r.t = 0; if (r.from.dist < 20) cue(this.D.app.sound, 'ruling', r.from.pos, r.max / 10); }
   cancel(r) { if (r && r.phase !== 'spent') { r.phase = 'spent'; r.t = 0; } }
   clear() { this.list.length = 0; this.mesh.geometry.setDrawRange(0, 0); }
@@ -64,12 +68,13 @@ export class Rules {
             else D.hurtPlayer(r.from, r.dmg, 6, { unparry: true });
           }
         }
-        if (r.d >= r.max) { r.phase = 'spent'; r.t = 0; }
-      } else if (r.phase === 'spent') r.fade = Math.max(0, 1 - r.t / 1.6);
+        r.ink = 9; if (r.d >= r.max) { r.phase = 'spent'; r.t = 0; }
+      } else if (r.phase === 'pressed') r.ink += dt * 20;
+      else if (r.phase === 'spent') r.fade = Math.max(0, 1 - r.t / 1.6);
     }
     this.list = this.list.filter((r) => r.fade > 0);
     const step = Math.floor(D.time * BOIL);
-    if (step !== this._step || this.list.some((r) => r.phase === 'slide')) { this._step = step; this.draw(step); }
+    if (step !== this._step || this.list.some((r) => r.phase === 'slide' || r.ink < r.hw)) { this._step = step; this.draw(step); }
   }
 
   draw(step) {
@@ -88,20 +93,24 @@ export class Rules {
         r._yStep = step; r.ys = r.ys || new Float32Array(PTS);
         for (let i = 0; i < PTS; i++) { const u = (i / (PTS - 1) - 0.5) * 2 * r.hw; r.ys[i] = W.groundHeight(cx + r.px * u, cz + r.pz * u, r.oy + 1.5) + 0.035; }
       }
-      const j = (i) => (hash(r.seed + step * 17 + i) - 0.5) * 0.03;
-      // the line itself, ruled: overshooting both ends, drawn twice (three times once pressed)
-      for (let w = 0; w < (heavy ? 3 : 1); w++) {
+      const j = (i) => (hash(r.seed + step * 17 + i) - 0.5) * 0.03, E = r.hw + 0.25;
+      const at = (u) => { const q = clamp((u / E * 0.5 + 0.5) * (PTS - 1), 0, PTS - 1.001), i = q | 0; return r.ys[i] + (r.ys[i + 1] - r.ys[i]) * (q - i); };
+      // the line itself, ruled: overshooting both ends, drawn twice (three times once pressed); as much of it as the hand
+      // has drawn, and black as far as it has been pressed
+      for (let w = 0; w < (heavy ? 3 : 2); w++) {
         const off = (w - 1) * 0.018;
         for (let i = 0; i < PTS - 1; i++) {
-          const u0 = (i / (PTS - 1) - 0.5) * 2 * (r.hw + 0.25), u1 = ((i + 1) / (PTS - 1) - 0.5) * 2 * (r.hw + 0.25);
-          seg(cx + r.px * u0 + r.dx * off + j(i + w * 40), r.ys[i], cz + r.pz * u0 + r.dz * off, cx + r.px * u1 + r.dx * off, r.ys[i + 1], cz + r.pz * u1 + r.dz * off + j(i + w * 40 + 9), cr, cg, cb);
+          const u0 = Math.max(r.a, (i / (PTS - 1) - 0.5) * 2 * E), u1 = Math.min(r.b, ((i + 1) / (PTS - 1) - 0.5) * 2 * E); if (u1 - u0 < 1e-3) continue;
+          const f = !heavy ? (r.b - r.a < r.hw * 2 && u0 < r.a + 1 ? -0.08 : w * 0.05) : Math.abs(u0 + u1) * 0.5 > r.ink ? 0.09 : 0; if (f && w && heavy) continue;
+          seg(cx + r.px * u0 + r.dx * off + j(i + w * 40), at(u0), cz + r.pz * u0 + r.dz * off, cx + r.px * u1 + r.dx * off, at(u1), cz + r.pz * u1 + r.dz * off + j(i + w * 40 + 9), cr + f, cg + f, cb + f);
         }
       }
-      // pressed: hatched across, short strokes leaning the way it will go
+      // pressed: hatched across, short strokes leaning the way it will go; pushed, they stand up off the ground ahead of it
       if (heavy) for (let i = 0; i <= 22; i++) {
-        const u = (i / 22 - 0.5) * 2 * r.hw, yi = r.ys[Math.min(PTS - 1, Math.round((u / r.hw * 0.5 + 0.5) * (PTS - 1)))];
-        const l = 0.16 + 0.1 * hash(r.seed + i), x = cx + r.px * u, z = cz + r.pz * u;
-        seg(x - r.dx * l * 0.3 + j(i + 70), yi, z - r.dz * l * 0.3, x + r.dx * l + r.px * 0.06, yi, z + r.dz * l + r.pz * 0.06, cr, cg, cb);
+        const u = (i / 22 - 0.5) * 2 * r.hw; if (Math.abs(u) > r.ink) continue;
+        const yi = at(u), l = 0.16 + 0.1 * hash(r.seed + i), x = cx + r.px * u, z = cz + r.pz * u, up = r.phase === 'slide' ? Math.min(1, r.t * 8) : r.phase === 'spent' ? Math.max(0, 1 - r.t * 4) : 0;
+        seg(x - r.dx * l * 0.3 + j(i + 70), yi, z - r.dz * l * 0.3, x + r.dx * l + r.px * 0.06, yi + 0.02 * up, z + r.dz * l + r.pz * 0.06, cr, cg, cb);
+        if (up > 0) { const v = u + 0.13, h = (0.14 + 0.12 * hash(r.seed + i + step * 3)) * up, x1 = cx + r.px * v, z1 = cz + r.pz * v; seg(x1, yi, z1, x1 + r.dx * (0.1 + h * 0.5) + r.px * 0.03, yi + h, z1 + r.dz * (0.1 + h * 0.5) + r.pz * 0.03, cr, cg, cb); }
       }
       // where it has been: faint ruled guides left behind every metre and a half
       for (let g = 1.5; g < r.d; g += 1.5) {

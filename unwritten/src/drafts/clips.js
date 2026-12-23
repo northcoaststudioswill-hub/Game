@@ -5,12 +5,14 @@
 // A key names only what changes from the key before it. Joints: [x, y, z] in radians, in their own space:
 //   trunk   x bows forward, y turns to its left, z leans to its right      arms, legs   x swings back, z out to its left
 //   P       the hips, off where they rest (x its left, y up, z forward)     FL, FR       a foot, off where it stands (y: held up)
+//   GR, GL  (a ruled line) where that wrist is held against the ground: across from its middle, up, ahead of the line it
+//           rules; gR, gL how firmly (0..1). While it is held, wrR's and wrL's x is the pitch of the hand in the world.
 //   on      1 its feet are on the ground, 0 it is off them                   HR, HL       (Hatcher) that arm is off the ground
 // `lag`: how late each part comes after the hips. `gaze`: how far its eye stays on him.
 
 const NAMES = ['pelvis', 'spine', 'chest', 'neck', 'head', 'shR', 'elR', 'wrR', 'shL', 'elL', 'wrL', 'hipL', 'knL', 'ankL', 'hipR', 'knR', 'ankR'];
-export const EXTRA = 12;                            // P(3) FL(3) FR(3) on HR HL
-const AT = { P: 0, FL: 3, FR: 6, on: 9, HR: 10, HL: 11 };
+export const EXTRA = 20;                            // P(3) FL(3) FR(3) on HR HL GR(3) GL(3) gR gL
+const AT = { P: 0, FL: 3, FR: 6, on: 9, HR: 10, HL: 11, GR: 12, GL: 15, gR: 18, gL: 19 }, ONE = ['on', 'HR', 'HL', 'gR', 'gL'];
 const LAG = { pelvis: 0, P: 0, FL: 0, FR: 0, on: 0, spine: 0.015, chest: 0.03, neck: 0.05, head: 0.06, shR: 0.035, elR: 0.055, wrR: 0.08, shL: 0.05, elL: 0.08, wrL: 0.1 };
 
 /** Numbers and tangents, once per clip: [key][channel], monotone (Fritsch-Carlson), flat at both ends. */
@@ -18,8 +20,8 @@ export function COMPILED(C) {
   if (C._c) return C._c;
   const ch = [], lag = [], k = C.lag ?? 1, seen = [];
   for (const [, p] of C.keys) for (const n in p) if (!seen.includes(n)) seen.push(n);
-  for (const n of seen) { const j = NAMES.indexOf(n), b = j >= 0 ? j * 3 : NAMES.length * 3 + AT[n], w = n === 'on' || n === 'HR' || n === 'HL' ? 1 : 3; for (let i = 0; i < w; i++) { ch.push(b + i); lag.push((LAG[n] || 0) * k); } }
-  const cur = {}; for (const n of seen) cur[n] = n === 'on' ? [1] : n === 'HR' || n === 'HL' ? [0] : [0, 0, 0];
+  for (const n of seen) { const j = NAMES.indexOf(n), b = j >= 0 ? j * 3 : NAMES.length * 3 + AT[n], w = ONE.includes(n) ? 1 : 3; for (let i = 0; i < w; i++) { ch.push(b + i); lag.push((LAG[n] || 0) * k); } }
+  const cur = {}; for (const n of seen) cur[n] = n === 'on' ? [1] : ONE.includes(n) ? [0] : [0, 0, 0];
   const keys = C.keys.map(([, p]) => { for (const n in p) cur[n] = [].concat(p[n]); return Float32Array.from(seen.flatMap((n) => cur[n])); });
   const t = C.keys.map((q) => q[0]), n = keys.length, m = keys.map((q) => new Float32Array(q.length));
   for (let c = 0; c < ch.length; c++) for (let i = 1; i < n - 1; i++) {
@@ -40,9 +42,9 @@ const clip = (o) => CLIPS.push(o) - 1;
 export const SWIPE = clip({ step: 'R', told: 0.4, wind: 0.62, hit: 0.96, end: 1.71, keys: [
   [0.00, { P: [0, -0.06, 0], pelvis: [0, 0, 0], spine: [0.2, 0, 0], chest: [0.16, 0, 0], neck: [0.34, 0, 0], head: [-0.2, 0, 0], shR: [0.0, 0, -0.14], elR: [-0.5, 0, 0], wrR: [-0.2, 0, 0], shL: [0.1, 0, 0.12], elL: [-0.25, 0, 0], FL: [0, 0, 0.05], FR: [0, 0, -0.05] }],
   [0.12, { P: [0, -0.2, 0.06], pelvis: [0.08, 0.16, 0], spine: [0.42, 0, 0], chest: [0.24, 0.24, 0], shR: [-0.35, 0, 0.12], elR: [-0.9, 0, 0], shL: [0.35, 0, 0.2] }],
-  [0.33, { P: [-0.03, 0.02, -0.2], pelvis: [-0.08, -0.26, 0.04], spine: [-0.16, -0.08, 0.08], chest: [-0.1, -0.3, 0.14], neck: [0.2, 0, 0], shR: [-2.4, 0, -0.75], elR: [-0.85, 0, 0], wrR: [0.3, 0, 0], shL: [-0.9, 0, 0.62], elL: [-0.2, 0, 0], FL: [0.02, 0, 0.16], FR: [-0.08, 0, -0.42] }],
-  [0.44, { P: [-0.04, 0.0, -0.26], spine: [-0.22, -0.12, 0.1], chest: [-0.16, -0.36, 0.2], shR: [-2.55, 0, -0.72], elR: [-0.95, 0, 0], wrR: [0.5, 0, 0], shL: [-1.0, 0, 0.66] }],
-  [0.60, { P: [-0.05, -0.03, -0.3], pelvis: [-0.1, -0.32, 0.04], spine: [-0.27, -0.1, 0.12], chest: [-0.2, -0.42, 0.24], shR: [-2.65, 0, -0.7], elR: [-1.1, 0, 0], wrR: [0.6, 0, 0], shL: [-1.05, 0, 0.7] }],
+  [0.33, { P: [-0.03, 0.02, -0.2], pelvis: [-0.08, -0.26, 0.04], spine: [-0.16, -0.08, 0.02], chest: [-0.1, -0.3, 0], neck: [0.2, 0, 0], shR: [-2.2, 0, -0.95], elR: [-0.6, 0, 0], wrR: [0.2, 0, 0], shL: [-0.9, 0, 0.62], elL: [-0.2, 0, 0], FL: [0.02, 0, 0.16], FR: [-0.08, 0, -0.42] }],
+  [0.44, { P: [-0.04, 0.0, -0.26], spine: [-0.22, -0.12, 0.01], chest: [-0.16, -0.36, -0.03], shR: [-2.28, 0, -0.95], elR: [-0.7, 0, 0], wrR: [0.35, 0, 0], shL: [-1.0, 0, 0.66] }],
+  [0.60, { P: [-0.05, -0.03, -0.3], pelvis: [-0.1, -0.32, 0.04], spine: [-0.27, -0.1, 0], chest: [-0.2, -0.42, -0.05], shR: [-2.35, 0, -0.92], elR: [-0.82, 0, 0], wrR: [0.45, 0, 0], shL: [-1.05, 0, 0.7] }],
   [0.67, { P: [0, -0.1, -0.02], pelvis: [0.05, 0.1, 0], spine: [-0.05, 0, 0], chest: [0, -0.35, 0.05], shR: [-2.75, 0, -0.3], elR: [-0.9, 0, 0], wrR: [0.6, 0, 0], shL: [-0.4, 0, 0.6], elL: [-0.7, 0, 0], FR: [-0.02, 0, 0.5], FL: [0.04, 0, -0.1] }],
   [0.72, { P: [0.03, -0.2, 0.24], pelvis: [0.22, 0.42, -0.04], spine: [0.42, 0.12, -0.05], chest: [0.3, 0.55, -0.12], neck: [0.3, 0, 0], shR: [-1.6, 0, 0.3], elR: [-0.08, 0, 0], wrR: [0.1, 0, 0], shL: [0.55, 0, 0.7], elL: [-1.0, 0, 0] }],
   [0.80, { P: [0.05, -0.34, 0.32], pelvis: [0.3, 0.55, -0.06], spine: [0.72, 0.18, -0.08], chest: [0.4, 0.95, -0.2], shR: [-0.7, 0, 0.95], elR: [-0.12, 0, 0], wrR: [-0.5, 0, 0], shL: [0.85, 0, 0.75] }],
@@ -50,6 +52,35 @@ export const SWIPE = clip({ step: 'R', told: 0.4, wind: 0.62, hit: 0.96, end: 1.
   [1.18, { P: [0.03, -0.38, 0.26], pelvis: [0.22, 0.36, 0], spine: [0.78, 0.1, -0.02], chest: [0.42, 0.62, -0.1], shR: [-0.35, 0, 0.5], elR: [-0.3, 0, 0], wrR: [-0.3, 0, 0], shL: [0.1, 0, 0.3], elL: [-0.3, 0, 0] }],
   [1.48, { P: [0, -0.16, 0.08], pelvis: [0.08, 0.1, 0], spine: [0.42, 0, 0], chest: [0.24, 0.12, 0], neck: [0.4, 0, 0], shR: [-0.1, 0, -0.05], elR: [-0.4, 0, 0], shL: [-0.05, 0, 0.12], FR: [0, 0, 0.1], FL: [0, 0, 0] }],
   [1.71, { P: [0, -0.06, 0], pelvis: [0, 0, 0], spine: [0.24, 0, 0], chest: [0.16, 0, 0], shR: [0.02, 0, -0.12], elR: [-0.45, 0, 0], wrR: [-0.2, 0, 0], FR: [0, 0, 0] }],
+] });
+
+/** The ruled line. Its clock: 0.22 the hand is on the ground and the line begins under it, 0.50 it lifts off the far end,
+ *  0.62 pressed, 1.04 let go, 1.64 it begins to get up. It throws the worked arm up and out, drops on to its haunches, the
+ *  dead arm planted for a straightedge, and rules across in front of it, all of it going over after the hand; comes up
+ *  over both hands and down on to them; sinks back off them; and drives the line out from its back foot, laid out behind it. */
+export const RULED = clip({ lay: 0.22, off: 0.5, press: 0.62, let: 1.04, up: 1.64, end: 2.74, join: 24, lag: 0.7, gaze: 0.75, keys: [
+  [0.00, { P: [0, -0.02, 0], pelvis: [0, 0, 0], spine: [0.1, 0, 0], chest: [0.06, 0, 0], neck: [0.3, 0, 0], head: [-0.2, 0, 0], shR: [-0.6, 0, -0.5], elR: [-0.5, 0, 0], wrR: [-0.2, 0, 0], shL: [-0.3, 0, 0.3], elL: [-0.25, 0, 0], wrL: [0, 0, 0], FL: [0, 0, 0], FR: [0, 0, 0], GR: [-1.25, 0.6, 0.1], GL: [0.7, 0.5, -0.1], gR: 0, gL: 0 }],
+  [0.08, { P: [-0.02, 0.04, -0.06], pelvis: [-0.08, -0.1, 0.05], spine: [-0.08, 0, 0.06], chest: [-0.06, -0.12, 0.08], shR: [-1.9, 0, -1.0], elR: [-0.35, 0, 0], shL: [-1.1, 0, 0.7], FL: [0.16, 0, 0.1], FR: [-0.2, 0, -0.08] }],
+  [0.21, { P: [-0.24, -0.5, 0.02], pelvis: [0.5, -0.15, 0.12], spine: [0.4, 0, 0.12], chest: [0.3, -0.2, 0.05], neck: [-0.2, 0, 0], head: [-0.3, 0, 0], shR: [-1.2, 0, -0.7], wrR: [0, 0, 0], shL: [-0.9, 0, 0.3], elL: [-0.3, 0, 0], FL: [0.3, 0, 0.12], FR: [-0.3, 0, -0.12], GR: [-1.28, 0.33, 0], GL: [0.62, 0.1, -0.14], gR: 1, gL: 1 }],
+  [0.28, { P: [-0.2, -0.64, 0.04], pelvis: [0.55, -0.1, 0.1], spine: [0.5, 0, 0.12], GR: [-1.12, 0.33, 0] }],
+  [0.40, { P: [0.06, -0.58, 0.08], pelvis: [0.55, 0.12, 0], spine: [0.5, 0, 0], chest: [0.32, 0.1, 0], GR: [0.0, 0.33, 0] }],
+  [0.50, { P: [0.3, -0.56, 0.06], pelvis: [0.5, 0.35, -0.12], spine: [0.46, 0.05, -0.1], chest: [0.28, 0.35, -0.08], GR: [1.2, 0.36, 0], GL: [0.62, 0.1, -0.14] }],
+  [0.56, { P: [0.1, -0.3, 0.12], pelvis: [0.45, 0.1, 0], spine: [0.36, 0, 0], chest: [0.2, 0, 0], neck: [0, 0, 0], shR: [-1.6, 0, -0.4], GR: [0.3, 0.75, 0.0], GL: [0.6, 0.5, -0.05], gR: 0.8, gL: 0.8, wrR: [-0.6, 0, 0], wrL: [-0.6, 0, 0] }],
+  [0.63, { P: [0, -0.42, 0.3], pelvis: [0.75, 0, 0], spine: [0.5, 0, 0], chest: [0.35, 0, 0], neck: [-0.35, 0, 0], head: [-0.35, 0, 0], shR: [-1.5, 0, -0.35], elR: [-0.2, 0, 0], wrR: [-1.35, 0, 0], shL: [-1.5, 0, 0.35], elL: [-0.2, 0, 0], wrL: [-1.35, 0, 0], GR: [-0.5, 0.07, 0], GL: [0.5, 0.07, 0], gR: 1, gL: 1, FL: [0.2, 0, 0.1], FR: [-0.2, 0, -0.2] }],
+  [0.72, { P: [0, -0.56, 0.32], pelvis: [0.85, 0, 0], spine: [0.55, 0, 0], chest: [0.42, 0, 0] }],
+  [0.82, { P: [0, -0.46, 0.24], pelvis: [0.85, 0, 0], FL: [0.16, 0, 0.15], FR: [-0.2, 0, -0.45] }],
+  [0.98, { P: [0, -0.2, -0.04], pelvis: [1.12, 0, 0], spine: [0.6, 0, 0], chest: [0.42, 0, 0], neck: [-0.45, 0, 0], head: [-0.5, 0, 0] }],
+  [1.04, { P: [0, -0.22, 0.0], pelvis: [1.14, 0, 0], FL: [0.16, 0, 0.6] }],
+  [1.10, { P: [0, -0.46, 0.22], pelvis: [0.85, 0, 0], spine: [0.5, 0, 0], chest: [0.3, 0, 0], GR: [-0.42, 0.09, 0.52], GL: [0.42, 0.09, 0.52] }],
+  [1.17, { P: [0, -0.5, 0.58], pelvis: [1.0, 0, 0], spine: [0.36, 0, 0], chest: [0.12, 0, 0], shR: [-2.4, 0, 0], shL: [-2.3, 0, 0.1], wrR: [-1.7, 0, 0], wrL: [-1.7, 0, 0], GR: [-0.32, 0.16, 1.32], GL: [0.34, 0.14, 1.26], FR: [-0.2, 0, -0.62] }],
+  [1.27, { P: [0, -0.46, 0.64], pelvis: [0.96, 0, 0], spine: [0.28, 0, 0], chest: [0.02, 0, 0], wrR: [-2.0, 0, 0], wrL: [-2.0, 0, 0], GR: [-0.36, 0.46, 1.5], GL: [0.4, 0.4, 1.44] }],
+  [1.42, { P: [0, -0.62, 0.56], pelvis: [1.0, 0, 0], spine: [0.46, 0, 0], chest: [0.3, 0, 0], wrR: [-1.35, 0, 0], wrL: [-1.35, 0, 0], GR: [-0.46, 0.07, 1.26], GL: [0.48, 0.07, 1.22] }],
+  [1.54, { P: [0, -0.68, 0.54], spine: [0.52, 0, 0], chest: [0.4, 0, 0], neck: [-0.2, 0, 0], GR: [-0.48, 0.07, 1.1], GL: [0.5, 0.07, 1.08] }],
+  [1.70, { P: [0, -0.62, 0.42], pelvis: [0.95, 0, 0], spine: [0.52, 0, 0], chest: [0.36, 0, 0], neck: [-0.2, 0, 0], shR: [-1.5, 0, -0.1], elR: [-0.3, 0, 0], GR: [-0.4, 0.07, 0.55], GL: [0.45, 0.07, 0.55] }],
+  [1.92, { P: [0, -0.4, 0.3], pelvis: [0.95, 0, 0], spine: [0.62, 0, 0], chest: [0.4, 0, 0], shR: [-1.2, 0, -0.1], elR: [-0.35, 0, 0], wrR: [-0.5, 0, 0], gR: 0, FR: [-0.1, 0, -0.1], FL: [0.05, 0, 0.35] }],
+  [2.10, { P: [0, -0.24, 0.2], pelvis: [0.7, 0, 0], spine: [0.7, 0, 0], shR: [-0.95, 0, -0.1], shL: [-1.2, 0, 0.15], elL: [-0.2, 0, 0], wrL: [-0.3, 0, 0], GL: [0.4, 0.2, 0.2], gL: 0 }],
+  [2.40, { P: [0, -0.1, 0.06], pelvis: [0.2, 0, 0], spine: [0.5, 0, 0], chest: [0.32, 0, 0], neck: [0.2, 0, 0], head: [-0.25, 0, 0], shR: [-0.35, 0, -0.1], elR: [-0.4, 0, 0], shL: [-0.4, 0, 0.12], elL: [-0.3, 0, 0], FL: [0, 0, 0.06], FR: [0, 0, 0] }],
+  [2.74, { P: [0, -0.06, 0], pelvis: [0, 0, 0], spine: [0.24, 0, 0], chest: [0.16, 0, 0], neck: [0.36, 0, 0], head: [-0.2, 0, 0], shR: [0.02, 0, -0.12], elR: [-0.45, 0, 0], wrR: [-0.2, 0, 0], shL: [-0.05, 0, 0.12], elL: [-0.3, 0, 0], wrL: [0, 0, 0], FL: [0, 0, 0] }],
 ] });
 
 /** The long arm: down on its back leg, the worked elbow drawn high behind it and the other hand laid along the line;
