@@ -8,6 +8,7 @@
 //   speaking    they face who they're talking to and the hands keep the beat, each in their own way
 //   otherwise   the way they stand, and now and then one of their habits
 const CM = { p: null, calm: 0, t: -1, who: '', at: null, prev: null }; // p: the pose castPose just made for somebody standing still
+const cmT = () => G.t; // the clock, for the rig, where G is something else
 const cmTag = (p, calm) => { CM.p = p; CM.calm = calm; return p; };
 // ---- the arm. Hand at T (chest space), elbow toward P. Writes the shoulder's and the elbow's turns into a and f
 const _ca = new THREE.Vector3(), _cb1 = new THREE.Vector3(), _cc = new THREE.Vector3(), _cd = new THREE.Vector3(), _ce = new THREE.Vector3(), _cf = new THREE.Vector3(), _cM = new THREE.Matrix4(), _cN = new THREE.Matrix4(), _cE = new THREE.Euler();
@@ -146,7 +147,7 @@ function castManner(H, tgt, dt, calm) { const r = H.root.position, cx = r.x - ca
   if (M.talk > .01) { const m = lineMoodNow(), A = m === 'shout' ? 1.7 : m === 'stern' ? 1.3 : m === 'sad' ? .5 : 1, b = Math.sin(t * (m === 'sad' ? 3.6 : 5.1)) * (.6 + .4 * Math.sin(t * 1.9)), u = Math.sin(t * 1.35), w = _ease(M.talk); cmLay((CM_TALK[R.say] || CM_TALK.small)(t, b, u, A), w);
     if (m === 'sad') T.hd[0] += .1 * w; else if (m === 'laugh') { T.sp[0] += (.02 * Math.sin(t * 22) - .04) * w; T.hd[0] -= .08 * w; } else if (m === 'shout') T.sp[0] += .09 * w; else if (m === 'wry') T.hd[2] += .07 * w; }
   // ---- eyes and head to whoever has the floor
-  if ((M.sit = M.sit === undefined ? +(busy === 'sit') : damp(M.sit, busy === 'sit' ? 1 : 0, 3.2, dt)) > .01) { const w = _ease(M.sit), S = SIT_LEGS; tgt.crouch += (FIG.hip - .5 / H.scale - tgt.crouch) * w; for (const k in S) _mix(tgt[k], S[k], w); } // outlasted chairs
+  if ((M.sit = M.sit === undefined ? +(busy === 'sit') : damp(M.sit, busy === 'sit' ? 1 : 0, 3.2, dt)) > .01) { const w = _ease(M.sit), S = SIT_LEGS; tgt.crouch += (FIG.hip - .55 / H.scale - tgt.crouch) * w; H.cur.crouch = tgt.crouch; for (const k in S) { _mix(tgt[k], S[k], w); for (let i = 0; i < 3; i++) H.cur[k][i] = tgt[k][i]; } } // outlasted chairs
   if (R.down && !self && !heard) T.hd[0] += R.down;
   if (to) { M.to = clamp(angDiff(H.root.rotation.y, Math.atan2(to.x - r.x, to.z - r.z)), -1.45, 1.45); H.lookAt = H.lookAt || { x: 0, z: 0, t: 0 }; H.lookAt.x = to.x; H.lookAt.z = to.z; H.lookAt.t = G.t + .3; }
   const lw = _ease(Math.max(M.talk * .9, M.lis)) * calm; if (lw > .01) { const q = 1 - (busy ? .5 : 0); tgt.head[1] += (M.to * .62 - tgt.head[1]) * lw * q; tgt.spine[1] += M.to * .22 * lw * q; T.hd[2] += (R.tilt || 0) * M.lis; T.hd[0] += .03 * M.lis + (Math.sin(t * .9) > .93 ? .06 * Math.sin(t * 9) : 0) * M.lis; } // a nod, now and then: go on

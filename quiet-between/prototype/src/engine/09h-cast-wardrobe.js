@@ -15,7 +15,7 @@ function tailor(D = {}) {
   // a colour is a number, or 'S' or 'T' for the suit and trim colours a level asked for: clothes off the rail (crowd) are cut once and dyed per person
   const cl = (j, c, g, k) => (K.put(j, c === 'S' ? 0 : c === 'T' ? 3 : D.rail ? 2 : 0, fDye(g, typeof c === 'string' ? 0xffffff : c, k)), T), sk = (j, g) => (K.put(j, 1, g), T), sh = (j, c, g, k) => (K.put(j, typeof c === 'string' ? (c === 'S' ? 0 : 3) : 2, fDye(g, typeof c === 'string' ? 0xffffff : c, k)), T);
   // a long front hangs from the thighs, not the belt: it's cut into three below the hip, the back staying put and each front going with its leg
-  T.drape = (c, g, k) => { g = g.index ? g.toNonIndexed() : g; for (const [j, ok, dx] of [['spine', (x, y, z) => !(y < -.07 && z > 0), 0], ['lLeg', (x, y, z) => y < -.07 && z > 0 && x >= 0, -FIG.legX], ['rLeg', (x, y, z) => y < -.07 && z > 0 && x < 0, FIG.legX]]) { const q = fPick(g, ok, dx); if (q) cl(j, c, q, k); } return T; };
+  T.drape = (c, g, k) => { g = g.index ? g.toNonIndexed() : g; for (const [j, ok, dx] of [['spine', (x, y, z) => !(y < -.07 && z > .06), 0], ['lLeg', (x, y, z) => y < -.07 && z > -.02 && x >= 0, -FIG.legX], ['rLeg', (x, y, z) => y < -.07 && z > -.02 && x < 0, FIG.legX]]) { const q = fPick(g, ok, dx); if (q) cl(j, c, q, k); } return T; };
   // the body: rings the clothes are cut round
   const CH = [[-.055, .119, .083, be], [0, .121, .085, be * .7], [.08, mx(.13, .141), mx(.09, .094), be * .25 + bu * .006, .003], [.16, mx(.137, .149), mx(.095, .1), bu * .012, .005 + bu * .008], [.212, mx(.137, .149), .094, bu * .002, .004], [.246, mx(.131, .139), .086, 0, -.001], [.274, .102, .073, 0, -.005], [.296, .07, .065, 0, -.007]].map(([y, x, z, b, cz = 0]) => [y, x + b * .55, z + b * .5, 0, cz + b * .5]);
   const PW = [[-.095, .045, .055, 0], [-.06, .128, .094, 0], [0, .152 - .006 * m, .104, 0, -.003], [.08, .14, .096, be * .5], [.15, .125, .088, be], [.215, .12, .084, be]].map(([y, x, z, b, cz = 0]) => [y, x + hip * (y < .12 ? 1 : .3) + b * .55, z + b * .5, 0, cz + b * .5]);
@@ -23,7 +23,7 @@ function tailor(D = {}) {
   const COL = [[.288, .066, .064, 0, -.007], [.345, .061, .059, 0, -.008]];
   const grown = (keys, g) => keys.map(k => { const q = fK(k); return [q[0], q[1] + g, q[2] + g, q[3], q[4]]; });
   // a skirt of cloth from the waist down to `hem`: follows the hips, then flares enough to clear a stride
-  const SK = (hem, g, fl = 1) => { const k = [], f = y => { const q = fAt(PW, Math.max(y, .0)), d = Math.max(0, -y); return [y, q[1] + g + (y < .1 ? .006 : 0) + d * .075 * fl, q[2] + g + d * .085 * fl, 0, q[4] - d * .012]; }; for (const y of [.215, .16, .1, .04, -.05, -.18, -.32, -.46, -.6]) if (y > hem + .015) k.push(f(y)); k.push(f(hem)); return k; };
+  const SK = (hem, g, fl = 1) => { const k = [], f = y => { const q = fAt(PW, Math.max(y, .0)), d = Math.max(0, -y); const w = clamp((.13 - y) / .13, 0, 1), e = w * w * (3 - 2 * w); return [y, lerp(q[1] + (y < .1 ? .006 : 0), T.hipW || .19, e) + g + d * .075 * fl, lerp(q[2], Math.max(q[2], .112), e) + g + d * .085 * fl, 0, q[4] - d * .012]; }; for (const y of [.215, .16, .1, .04, -.05, -.18, -.32, -.46, -.6]) if (y > hem + .015) k.push(f(y)); k.push(f(hem)); return k; };
   Object.assign(T, { K, D, CH, PW, UP, FO, COL, grown, SK, cl, sk, sh, both: f => { for (const s of [1, -1]) f(s > 0 ? 'l' : 'r', s); return T; } });
   const line = (j, c, w, t, q, k = 1, lift = .0005) => cl(j, c, fRibbon(q.map(e => e.p), q.map(e => e.n), w, t, lift), k); T.line = line;
   const F = (keys, y, x, f = 1, g = 0) => fSurf(keys, N, y, x, f, g); T.F = F;
@@ -56,7 +56,7 @@ function tailor(D = {}) {
     if (o.pockets) for (const s of [-1, 1]) { const ca = H - s * 1.0; cl('spine', c, fShell(S, N, ca - .3, ca + .3, -.1, .045, .006, { na: 4, ny: 1, tint: .88 })); cl('spine', c, fShell(S, N, ca - .33, ca + .33, .02, .05, .011, { na: 4, ny: 1 }), .96); }
     T.last = C; T.lastS = S; return T; };
   // ---- legs. fit: slim, straight, baggy (bloused into the boot), wide
-  T.trousers = (c, o = {}) => { const f = o.fit || 'straight', e = { slim: 0, straight: .008, baggy: .02, wide: .012 }[f], n = 2.4, P0 = grown(PW, .002 + e * .4);
+  T.trousers = (c, o = {}) => { const f = o.fit || 'straight', e = { slim: 0, straight: .008, baggy: .02, wide: .012 }[f], n = 2.4, P0 = grown(PW, .002 + e * .4); T.hipW = .194 + hip * .4 + e * 1.1;
     cl('spine', c, fLoft(P0.slice(0, o.high ? 6 : 5), { seg: 16, sub: 2, n: N }));
     if (o.fly !== false) line('spine', c, .016, .002, [.14, .08, .02, -.03].map(y => F(P0, y, 0)), .7);
     T.both((L, s) => { const TH = [[.01, .078 + hip * .5 + e, .09 + e], [-.06, .08 + hip * .4 + e * 1.1, .09 + e * 1.1], [-.2, .072 + e, .08 + e], [-.37, .063 + e * 1.1, .067 + e * 1.1]], SHN = f === 'baggy' ? [[0, .083, .087], [-.08, .086, .092], [-.2, .085, .092], [-.25, .082, .088], [-.276, .074, .078], [-.31, .066, .07]] : f === 'wide' ? [[0, .077, .081], [-.12, .078, .083], [-.25, .08, .087], [-.36, .084, .094], [-.385, .085, .096]] : [[0, .063 + e, .067 + e], [-.12, .061 + e, .066 + e], [-.25, .057 + e, .062 + e], [o.over ? -.375 : -.3, .058 + e * (o.over ? 1.3 : .6), .064 + e * (o.over ? 1.5 : .6)]];
