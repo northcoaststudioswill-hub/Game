@@ -110,6 +110,10 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
   }
   // the storyteller. No box: one thought at a time, low on the picture, its words coming up one after another, and for each
   // thought a picture of its own (see broll.js). While the game is hers to play, it is only a caption, and asks for nothing
+  // each line has the box to itself. One that is overtaken by another (a remark, when a scene begins) stops writing at once, and
+  // whatever was waiting for it goes on when the box is free again: it never finishes, or writes over, the line that came after it
+  let cur = null;
+  function claim(res) { const old = cur; cur = res; if (!old || !(typing || pending === old)) return; pending = null; typing = null; const go = () => { if (S.paused || S.story.busy || U.blocking()) return setTimeout(go, 150); old(); }; setTimeout(go, 150); }
   async function tell(text) {
     const d = $('dialog'), el = $('d-text'), own = !!(S.story && S.story.busy), beats = own ? S.broll.beats(text) : [text]; (U.log = U.log || []).push({ who: '', text }); if (U.log.length > 60) U.log.shift();
     for (let i = 0; i < beats.length; i++) {
@@ -117,9 +121,9 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
       const per = { slow: 85, normal: 48, fast: 22, instant: 0 }[S.settings.textSpeed]; el.textContent = ''; let k = 0; const bits = beats[i].split(/(\s+)/), gap = per == null ? 48 : S.settings.calm ? 0 : per;
       for (const w of bits) { if (!w.trim()) { el.appendChild(document.createTextNode(w)); continue; } const s = document.createElement('span'); s.className = 'w'; s.textContent = w; s.style.animationDelay = (gap * k++) + 'ms'; el.appendChild(s); } if (!gap) el.classList.add('now'); else el.classList.remove('now');
       await new Promise(res => {
-        let tm = 0; typing = { done: () => { clearTimeout(tm); el.classList.add('now'); typing = null; pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30);
+        let tm = 0; claim(res); const mine = typing = { done: () => { clearTimeout(tm); el.classList.add('now'); typing = null; pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30);
           else if (S.settings.autoAdvance || remark()) { const go = () => { if (S.paused) return setTimeout(go, 300); if (pending === res && (S.settings.autoAdvance || remark())) U.tap(); }; setTimeout(go, 1500 + beats[i].length * 42); } } };
-        tm = setTimeout(() => typing && typing.done(), S.test && S.test.auto ? 40 : gap * k + (gap ? 260 : 20)); });
+        tm = setTimeout(() => typing === mine && mine.done(), S.test && S.test.auto ? 40 : gap * k + (gap ? 260 : 20)); });
     }
   }
   // a line of dialogue: typed out, then a tap to go on
@@ -154,14 +158,13 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
       speaker.fig.anim.lookAt = speaker._to ? speaker._to.pos : speaker === S.actors.player ? (U.lastSpeaker && U.lastSpeaker !== speaker && !U.lastSpeaker.hidden ? U.lastSpeaker.pos : null) : speaker.saysTo || S.actors.player.pos; U.lastSpeaker = speaker; }
     return new Promise(res => {
       const per = { slow: 1, normal: 2, fast: 5, instant: 9999 }[S.settings.textSpeed] || 2;   // text speed
-      let i = 0, t0 = performance.now(); const pace = vo && per <= 2, step = () => { if (!typing) return;
+      let i = 0, t0 = performance.now(); const pace = vo && per <= 2, step = () => { if (typing !== me) { clearInterval(iv); if (speaker && !(speaker.fig.anim.say && speaker.fig.anim.say.text !== text)) { if (speaker === S.actors.player) speaker.speaking = false; else speaker.talking = false; } return; }
         if (vo) { const at = S.voice.at(), sy = speaker && speaker.fig.anim.say; if (at != null && at >= 0) { if (sy && sy.text === text && !sy.kept) { sy.t = at * rate; sy.kept = true; } }   /* the mouth begins when the voice does */
           if (pace && at != null) { if (at < 0 && performance.now() - t0 < 900) return; i = at < 0 ? i + 0.6 : Math.max(i, Math.ceil(at * rate * 1.12) + 1); } else i += per; } else i += per;   /* the words come as they are said, never far ahead of her */
-        i = Math.max(1, i); el.textContent = text.slice(0, Math.floor(i)); if (!vo && i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) typing.done(); };
-      const iv = setInterval(step, 22);
-      typing = { done: () => { clearInterval(iv); el.textContent = text; typing = null; const hush = () => { if (speaker) { if (speaker === S.actors.player) speaker.speaking = false; else speaker.talking = false; } }; if (vo && S.voice.left() > 0) S.voice.whenDone(hush); else hush(); pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30);
+        i = Math.max(1, i); el.textContent = text.slice(0, Math.floor(i)); if (!vo && i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) me.done(); };
+      claim(res); const iv = setInterval(step, 22), me = typing = { done: () => { clearInterval(iv); el.textContent = text; typing = null; const hush = () => { if (speaker) { if (speaker === S.actors.player) speaker.speaking = false; else speaker.talking = false; } }; if (vo && S.voice.left() > 0) S.voice.whenDone(hush); else hush(); pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30);
         else if (S.settings.autoAdvance || remark()) { const mine = res, go = () => { if (S.paused) return setTimeout(go, 300); if (pending === mine && S.voice.left() > 0) return setTimeout(go, S.voice.left() * 1000 + 350); if (pending === mine && (S.settings.autoAdvance || remark())) U.tap(); }; setTimeout(go, vo && S.voice.left() > 0 ? S.voice.left() * 1000 + 450 : 1400 + text.length * 38); } } };   // auto-advance, if chosen; and a passing remark always
-      if (S.test && S.test.auto) setTimeout(() => typing && typing.done(), 40);
+      if (S.test && S.test.auto) setTimeout(() => typing === me && me.done(), 40);
     });
   };
   // a choice: the options as buttons under the last line

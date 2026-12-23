@@ -31,16 +31,17 @@ const { chromium } = require('playwright'); const path = require('path');
     await page.mouse.up({ button: 'right' }); { const t0 = Date.now(); while (Date.now() - t0 < 8000 && !(await ev(n => SH.actors.arrows.length > n, n0))) await page.waitForTimeout(100); }
     check('Holding right draws the bow, letting go looses', s2 === 'bow' && await ev(n => SH.actors.arrows.length > n, n0), s2);
     await page.waitForTimeout(1200);
-    await ev(() => document.exitPointerLock()); await page.waitForTimeout(700);
-    check('Esc (the browser freeing the mouse) pauses the game', await ev(() => document.getElementById('menu').classList.contains('show')));
-    await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-    check('...and Esc closes the menu again', await ev(() => !document.getElementById('menu').classList.contains('show')));
+    const till = async (f, a) => { const t0 = Date.now(); while (Date.now() - t0 < 9000) { if (await ev(f, a)) return true; await page.waitForTimeout(80); } return false; };   // (a slow machine takes its time over each of these)
+    await till(() => !!document.pointerLockElement); await ev(() => document.exitPointerLock());
+    check('Esc (the browser freeing the mouse) pauses the game', await till(() => document.getElementById('menu').classList.contains('show')));
+    await page.waitForTimeout(500); await page.keyboard.press('Escape');
+    check('...and Esc closes the menu again', await till(() => !document.getElementById('menu').classList.contains('show')));
     await page.mouse.click(640, 300); await page.waitForTimeout(400);
     await ev(() => SH.ui.menu(true)); await page.waitForTimeout(300);
     check('Opening the menu from a controller gives the cursor back', await ev(() => document.pointerLockElement === null));
     await ev(() => SH.ui.menu(false));
     await page.waitForTimeout(400);
-    check('Back in play with the mouse free, a cue says click to look', await ev(() => document.body.classList.contains('mcue') && getComputedStyle(document.getElementById('mcue')).opacity > 0.5));
+    check('Back in play with the mouse free, a cue says click to look', await till(() => document.body.classList.contains('mcue') && getComputedStyle(document.getElementById('mcue')).opacity > 0.5));
     await page.mouse.click(640, 300); await page.waitForTimeout(500);
     check('...and it goes once the mouse is captured again', await ev(() => document.pointerLockElement !== null && !document.body.classList.contains('mcue')));
   }
