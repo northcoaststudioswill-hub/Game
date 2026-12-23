@@ -27,8 +27,8 @@ export class Walkers {
   _fight() {
     const G = this.G, S = this.S, st = this.still, p = this.at.clone(), d = p.clone().normalize().multiplyScalar(-1); if (S.done) return; S.done = true; this.hide();
     while (st.near(p) < 3.5) p.addScaledVector(d, 0.5); // out on the stones, where there is colour
-    const n = st.R < 0.2 ? 2 : 1, name = STREETS[S.st][1];
-    G.fight.start({ foes: [{ kind: 'grey', n, level: st.R < 0.3 ? 2 : 1 }], place: p, can: { flee: true }, words: 'It came out of the grey. It can’t hurt you worse than tired.' }).then((r) => {
+    const name = STREETS[S.st][1];
+    G.fight.start({ foes: [{ kind: 'grey', n: 1, level: st.R < 0.12 ? 3 : st.R < 0.3 ? 2 : 1 }], place: p, can: { flee: true }, words: 'It came out of the grey. It can’t hurt you worse than tired.' }).then((r) => {
       if (r === 'won' || r === 'stilled' || r === 'spared') { G.toast(`It sits down on the kerb of ${name}, and it’s only somebody’s coat, with grey dust in the pockets.`); for (const k of ['vesna', 'rosamund']) { const c = G.campaign.c(k); if (c) G.bond(c, 1.5, 'grey', true); } const e = st.people.S.caught.find((q) => Math.hypot(q.x - p.x, q.z - p.z) < 26); if (e) { st.people.free(e.k, 'wound'); G.toast(`And a little way off, ${G.campaign.first(e.k)} finishes a sentence.`); } }
       else if (r === 'lost') { G.hour = Math.min(23.5, G.hour + 2); G.toast('When you come round it has gone back in. Somebody has put a coat over you.'); }
       G.save();

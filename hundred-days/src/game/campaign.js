@@ -152,7 +152,7 @@ export class Campaign {
   /** What a goal says: the thing to do and where, with the hour it opens, or the hour it closes once that is near. */
   goalOf(b) {
     let t = val(b.goal, this.S, this); const h = this.G.hour, going = t && this.soonStill(b);
-    if (going) t += ` <i>The Stillness will be there ${going <= 1 ? 'tomorrow' : `in ${going} days`}.</i>`;
+    if (going) t += ` The Stillness will be there ${going <= 1 ? 'tomorrow' : `in ${going} days`}.`;
     if (!t || !b.hours || b.timed) return t;
     if (h < b.hours[0] - 0.05) return `${t} From ${clock(b.hours[0])}.`;
     return lastDay(b) === this.G.day && b.hours[1] < 22.5 && b.hours[1] - h < 3 && h < b.hours[1] ? `${t} Before ${clock(b.hours[1])}.` : t;
