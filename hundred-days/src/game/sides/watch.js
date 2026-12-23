@@ -100,7 +100,7 @@ export const WATCH_BEATS = [
   },
   /* ---------------------------------------------------------- the turning point */
   {
-    id: 'w_order', day: 60, main: true, only: true, when: watch, who: 'vesna', spot: 'watch', cast: { casimir: 'watch:1' }, hours: [6, 21], label: 'You’ve got a paper in your hand', title: 'The Watch House',
+    id: 'w_order', day: 60, main: true, only: true, fetch: { who: 'tamsin', at: 16.5, line: 'Vesna’s been standing in the Watch House since this morning with a bit of paper. Vesna isn’t reading it. Vesna’s waiting for you to be there. I’d come now. I’d run.' }, when: watch, who: 'vesna', spot: 'watch', cast: { casimir: 'watch:1' }, hours: [6, 21], label: 'You’ve got a paper in your hand', title: 'The Watch House',
     goal: 'Vesna has had an order, and wants you there while it’s read. The Watch House, on the north side.',
     scene: [
       ['casimir', 'It’s seven. It has to be seven, now, not seventeen. I’ve been over it with a ruler. I’m sorry. I’ve got so good at saying that.', '…'],

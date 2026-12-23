@@ -48,7 +48,7 @@ export const NONE_BEATS = [
     miss: { corner: 'robbed' },
   },
   {
-    id: 'n_table', day: 60, main: true, only: true, when: none, who: (S, C) => C.firstOf('odile', 'dmitri', 'perrin'), spot: 'slack:0', hours: [15, 23], soon: 'three people have booked the same table', label: 'All three of them?', title: 'The Slack Spring',
+    id: 'n_table', day: 60, main: true, only: true, fetch: { who: 'tamsin', at: 19, line: 'There are three people at The Slack Spring who each think that they’re having supper with you. They’ve all seen each other. Nobody’s ordered.' }, when: none, who: (S, C) => C.firstOf('odile', 'dmitri', 'perrin'), spot: 'slack:0', hours: [15, 23], soon: 'three people have booked the same table', label: 'All three of them?', title: 'The Slack Spring',
     goal: 'Vesna, Ulric and Fen have each sent word that they’d like you for supper at The Slack Spring. Separately. At the same time.',
     scene: [
       [null, 'I’ve got the Watch by the door, the ledger under the clock, and the Mender in the kitchen, seeing to the cook. They’ve all said “a table for two”. I’ve put out one table. I thought I’d see what you did.', 'Sit down at it'],

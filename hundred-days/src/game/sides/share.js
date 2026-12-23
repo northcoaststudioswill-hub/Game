@@ -92,7 +92,7 @@ export const SHARE_BEATS = [
   },
   /* ---------------------------------------------------------- the turning point */
   {
-    id: 's_crumb', day: 60, main: true, only: true, when: share, who: 'ulric', spot: 'records:2', cast: { vesna: 'records:1' }, hours: [6, 21], label: 'What does the crumb come to?', title: 'The Hall of Records',
+    id: 's_crumb', day: 60, main: true, only: true, fetch: { who: 'tamsin', at: 16.5, line: 'They’re going to vote, up at the Records. On the crumb. Ulric keeps saying they can’t start, because there’s a chair empty. It’s your chair. They’ll start in a minute anyway.' }, when: share, who: 'ulric', spot: 'records:2', cast: { vesna: 'records:1' }, hours: [6, 21], label: 'What does the crumb come to?', title: 'The Hall of Records',
     goal: 'The share is about to be cut again, and Ulric would like somebody else to be in the room. The Hall of Records.',
     scene: [
       ['ulric', 'I’ve divided it as finely as I can. There’s a size of share that a person can’t stand up on. I’d hoped we shouldn’t meet it until the nineties. We’ll meet it in ten days.', 'What can be done?'],

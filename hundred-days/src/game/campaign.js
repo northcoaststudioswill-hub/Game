@@ -628,7 +628,7 @@ export class Campaign {
     const all = this.current().filter((b) => b.goal && !this._idle(b) && !(late && b.day !== G.day && G.day < 100));
     const now = (b) => !b.hours || (h >= b.hours[0] - 0.05 && h < b.hours[1]);
     const today = (b) => (b.day === G.day ? 0 : 1);
-    const list = [...all.filter((b) => b.main && now(b)), ...all.filter((b) => b.eve && now(b))].sort((a, b) => today(a) - today(b));
+    const list = [...all.filter((b) => b.main && now(b)), ...all.filter((b) => b.eve && now(b))].sort((a, b) => !!b.main - !!a.main || lastDay(a) - lastDay(b) || today(a) - today(b)); // what won’t keep comes first
     const wait = all.filter((x) => x.main && x.hours && h < x.hours[0]).sort((x, y) => x.hours[0] - y.hours[0])[0], bag = this._nextParcel();
     const b = list[0] || (bag && wait && wait.hours[0] - h > 0.6 ? null : wait);
     if (!b) {

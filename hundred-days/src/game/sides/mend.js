@@ -64,7 +64,7 @@ export const MEND_BEATS = [
   },
   /* ---------------------------------------------------------- the turning point. The rival */
   {
-    id: 'm_ring', day: 60, main: true, only: true, when: mend, who: 'fen', spot: 'gauge', cast: { brann: 'gauge:1', casimir: 'gauge:3', vesna: 'gauge:4' }, hours: [13, 22], soon: 'they mean to take the ring off', label: 'Are you going to do it?', title: 'The third ring',
+    id: 'm_ring', day: 60, main: true, only: true, fetch: { who: 'quill', at: 17.5, line: 'They’re all at the gauge, and Casimir’s got a SWORD. It’s a small one. It was in a stick. Fen’s shouting. Come and be there.' }, when: mend, who: 'fen', spot: 'gauge', cast: { brann: 'gauge:1', casimir: 'gauge:3', vesna: 'gauge:4' }, hours: [13, 22], soon: 'they mean to take the ring off', label: 'Are you going to do it?', title: 'The third ring',
     goal: 'Fen and Brann mean to have the third ring off. Casimir means that they shan’t. The gauge, on the south side of the Heartwell, this afternoon.',
     scene: [
       ['fen', 'It’s not a decoration, it’s a splint. Somebody put a splint on it forty years ago, and never came back to look. I want to look.', '…'],
