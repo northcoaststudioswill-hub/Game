@@ -40,8 +40,7 @@ const CSS = `
 #desk .map{width:100%;flex:1 1 13rem;min-height:9.5rem;max-height:17rem;margin-top:auto}#desk .acts{display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0}
 #desk .acts button,#desk footer button{display:inline-flex;gap:.45rem;align-items:center;padding:.28rem .7rem .34rem .45rem;border:1.5px solid #a9824a;border-radius:.25rem;font:600 .95rem/1.2 var(--sans)}#desk .acts button:hover,#desk footer button:hover{background:#fdf6e6}
 #desk footer{grid-area:f;display:flex;gap:.5rem 1rem;align-items:center;flex-wrap:wrap;border-top:1px solid #cdb27c;padding-top:.5rem;font:500 .92rem/1.2 var(--sans);color:var(--umber)}#desk footer .go{margin-left:auto;background:var(--ink);color:#fff3d8;border-color:var(--ink);font-size:1.05rem;padding-right:1rem}#desk footer .go:hover{background:#4a3522}
-#desk .k{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;padding:0 .3rem;border-radius:.3rem;background:var(--parch);color:var(--ink);box-shadow:inset 0 -.12rem 0 #b99d68,0 0 0 1px #6d4a1f;font:700 .8rem var(--sans)}
-body.pad #desk .k{border-radius:.75rem;color:#fff;background:#40372f;box-shadow:inset 0 0 0 1.5px #ffffff30}body.pad #desk .k.a{background:#2c7a2a}body.pad #desk .k.b{background:#b52d22}body.pad #desk .k.x{background:#2459ad}body.pad #desk .k.y{background:#8a6400}
+#desk footer .gl,#desk .acts .gl{height:1.6rem;margin-right:.15rem}
 #desk .clues{list-style:none;margin:.3rem 0;padding:0}#desk .clues li{padding:.34rem 0 .34rem 1.2rem;border-top:1px solid #d9c394;position:relative;font:500 1rem/1.35 var(--sans)}#desk .clues li::before{content:'';position:absolute;left:.2rem;top:.72rem;width:.42rem;height:.42rem;transform:rotate(45deg);background:var(--brass)}#desk .clues .think{font:italic 500 1.12rem/1.35 var(--serif);color:#7a2b1e}
 #desk.dead .top{grid-template:"h h" auto "l c" minmax(0,1fr) "f f" auto/minmax(0,.8fr) minmax(0,1.6fr)}#desk.dead .B{display:none}#desk.dead .pic{height:15rem}
 @media (max-width:900px),(orientation:portrait){#desk .top{grid-template:"h" auto "l" minmax(6rem,1fr) "b" minmax(6rem,1fr) "c" minmax(8rem,1.1fr) "f" auto/1fr;padding:1rem}#desk.dead .top{grid-template:"h" auto "l" minmax(6rem,.7fr) "c" minmax(8rem,1.4fr) "f" auto/1fr}#desk .C{border:0;border-top:1px solid #cdb27c;padding:.4rem 0 0}#desk .map{display:none}#desk .pic{height:8rem}}
@@ -81,8 +80,8 @@ export class Table {
     if (this.mend.run) { this.mend.input(I); return; }
     const p = I.pressed; if (I.scroll) $('.C', this.el).scrollTop += I.scroll;
     if (p.has('cancel')) { p.delete('cancel'); this.leave(); return; }
-    if (p.has('tabL')) this.act('earlier'); if (p.has('tabR')) this.act('later'); if (p.has('journal')) this.act('bench'); if (I.fastHeld && !this._y) this.act('send'); this._y = I.fastHeld;
-    p.delete('journal'); const at = navigate(this.el, I, (k) => this.G.sound.ui?.(k)); if (this.open && at?.isConnected && at.dataset.id && at.dataset.id !== this.sel) { this.sel = at.dataset.id; this._card(); }
+    if (p.has('tabL')) this.act('earlier'); if (p.has('tabR')) this.act('later'); if (p.has('alt1')) this.act('bench'); if (p.has('alt2')) this.act('send');
+    p.delete('journal'); p.delete('map'); const at = navigate(this.el, I, (k) => this.G.sound.ui?.(k)); if (this.open && at?.isConnected && at.dataset.id && at.dataset.id !== this.sel) { this.sel = at.dataset.id; this._card(); }
   }
   update(dt) { this.mend.update(dt); }
   _press(b) {
@@ -152,7 +151,7 @@ export class Table {
     this.el.innerHTML = `<div class="top"><header><h2>The sorting table</h2><p>Day ${G.day}, ${hhmm(G.hour)}</p><div class="pins">${J.used} of ${J.cap} ${pins}</div>${this.say ? `<p class="note"><b>—</b>${this.say}</p>` : note && tab.length ? `<p class="note"><b>${note[0]}</b>${note[1]}</p>` : ''}</header>
 <section class="L"><h3>On the table<small>${tab.filter((j) => j.due <= G.day).length ? `${tab.filter((j) => j.due <= G.day).length} wanted today` : ''}</small></h3><div class="list">${tab.map((j) => row(j)).join('') || `<p class="none">${bag.length ? 'All of it’s in the bag.' : EMPTY[G.day % EMPTY.length]}</p>`}${crate}</div></section>
 <section class="B"><h3>In the bag, in order<small>${plan.length ? `back by about ${hhmm(plan[plan.length - 1].h)}` : ''}</small></h3><div class="list">${bag.map((j, i) => row(j, i)).join('') || '<p class="none">Nothing yet. It won’t all go in, and it needn’t.</p>'}</div>${this._also()}</section>
-<section class="C"></section><footer>${this._keys()}<button type="button" class="go" data-act="go"><i class="k b">${G.input.mode === 'pad' ? 'B' : 'Esc'}</i>${bag.length ? 'Shoulder the bag' : 'Leave it for now'}</button></footer></div>`;
+<section class="C"></section><footer>${this._keys()}<button type="button" class="go" data-act="go">${G.input.glyph('back')}${bag.length ? 'Shoulder the bag' : 'Leave it for now'}</button></footer></div>`;
     this._focus();
   }
   /** What else the day is asking for: the crank and the lamps are part of the round. */
@@ -160,7 +159,7 @@ export class Table {
     const G = this.G, A = G.action, out = []; if (A.enabled && A.rhythm.open && G.hour < 18) out.push('The public crank wants a pair of hands. You come away from it in step.'); if (A.enabled && A.lamprun.due?.(G.day)) out.push('Rosamund’s short of a runner for the lamps, at half past six.'); if (G.events.isRitualDay(G.day) && G.hour < 12) out.push('Everybody will be at the Heartwell at noon. That’s a good place to find people.');
     return out.length ? `<p class="also">${out.join('<br>')}</p>` : '';
   }
-  _keys() { const pad = this.G.input.mode === 'pad', k = (c, a, b, t) => `<span><i class="k ${c}">${pad ? a : b}</i> ${t}</span>`; return this.mode === 'dead' ? k('a', 'A', 'E', 'take it with you, or put it back') : `${k('a', 'A', 'E', 'in, or out')} ${k('', 'LB', '[', 'sooner')} ${k('', 'RB', ']', 'later')}`; }
+  _keys() { const k = (a, t) => `<span>${this.G.input.glyph(a)} ${t}</span>`; return this.mode === 'dead' ? k('confirm', 'take it with you, or put it back') : `${k('confirm', 'in, or out')} ${k('tabL', 'sooner')} ${k('tabR', 'later')}`; }
   _focus() {
     const b = (this.sel && this.el.querySelector(`[data-id="${CSS_escape(this.sel)}"]`)) || this.el.querySelector('.it'); this.el.querySelectorAll('footer button,.acts button').forEach((x) => x.setAttribute('data-skip', ''));
     if (b) { this.sel = b.dataset.id; setFocus(this.el, b); } else { this.sel = null; const g = this.el.querySelector('.go'); g.removeAttribute('data-skip'); setFocus(this.el, g); } this._card();
@@ -185,9 +184,9 @@ export class Table {
     if (this.mode === 'dead') return this._cardDead();
     const J = this.J, G = this.G, box = $('.C', this.el), j = J.jobs.find((x) => x.id === this.sel); if (!box) return;
     if (!j) { box.innerHTML = this.sel === 'crate' ? '<h4>The crate</h4><p class="hand">Letters nobody could deliver. You don’t open them. You look at the outside, and you ask.</p>' : `<p class="none">${J.gains.hints().join(' ') || 'A clear table, and a whole day.'}</p>`; return; }
-    const c = J.byId(j.to), f = j.from && J.byId(j.from), k = f && KEY_OF[f.dna.id], own = j.note || (k && POST[k].note[(j.item.length + j.day) % 3]), pad = G.input.mode === 'pad', acts = [];
-    if (this.wants(j)) acts.push(`<button type="button" data-act="bench"><i class="k x">${pad ? 'X' : 'J'}</i>Put it right at the bench</button>`);
-    if (J.canSend(j)) acts.push(`<button type="button" data-act="send"><i class="k y">${pad ? 'Y' : 'T'}</i>Let Tamsin take it</button>`);
+    const c = J.byId(j.to), f = j.from && J.byId(j.from), k = f && KEY_OF[f.dna.id], own = j.note || (k && POST[k].note[(j.item.length + j.day) % 3]), acts = [];
+    if (this.wants(j)) acts.push(`<button type="button" data-act="bench">${G.input.glyph('alt1')}Put it right at the bench</button>`);
+    if (J.canSend(j)) acts.push(`<button type="button" data-act="send">${G.input.glyph('alt2')}Let Tamsin take it</button>`);
     box.innerHTML = `<canvas class="pic"></canvas><h4>${j.item[0].toUpperCase()}${j.item.slice(1)}</h4>${own && !j.anon ? `<p class="hand">${j.note || !f ? '' : `${f.name.split(' ')[0]}: `}“${own}”</p>` : ''}${j.anon ? '' : `<p><b>${c.name}.</b> ${J.through(j) && c.home ? `${c.home.name}.` : this.day(c)}</p>`}${this._rules(j)}${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}<canvas class="map"></canvas>`;
     box.querySelectorAll('.acts button').forEach((x) => x.setAttribute('data-skip', '')); drawPost($('.pic', box), lookOf(j, f, c, (x) => KEY_OF[x?.dna.id] || 'none')); this._map($('.map', box), j); box.scrollTop = 0;
   }
@@ -210,7 +209,7 @@ export class Table {
     const row = (d) => `<button type="button" class="it" data-id="${d.id}"><i class="ic" style="width:1.8rem;height:1.8rem;background-image:url(${iconURL(d.last ? 'star' : 'quest')})"></i><div><b>${d.title}</b><span>${d.last ? 'It was at the very bottom' : `${Object.keys(D.st(d.id).asked).length ? `${D.notes(d).length} thing${D.notes(d).length === 1 ? '' : 's'} written down` : 'Not asked about yet'}`}</span></div><em>${D.st(d.id).at === 'bag' ? 'in your coat' : ''}</em></button>`;
     this.el.innerHTML = `<div class="top"><header><h2>Dead letters</h2><p>${n ? `${n} delivered` : 'From the back of the top shelf'}</p>${this.say ? `<p class="note">${this.say}</p>` : note ? `<p class="note"><b>${note[0]}</b>${note[1]}</p>` : ''}</header>
 <section class="L"><h3>In the crate<small>one at a time</small></h3><div class="list">${list.map(row).join('') || `<p class="none">${n >= 10 ? 'It’s empty. You turn it over and tap the bottom.' : 'That’s all there is in this layer. There’s lining paper under it, and something under that. It can wait.'}</p>`}</div></section><section class="B"></section><section class="C"></section>
-<footer>${this._keys()}<button type="button" class="go" data-act="go"><i class="k b">${G.input.mode === 'pad' ? 'B' : 'Esc'}</i>Back to the table</button></footer></div>`; this._focus();
+<footer>${this._keys()}<button type="button" class="go" data-act="go">${G.input.glyph('back')}Back to the table</button></footer></div>`; this._focus();
   }
   _cardDead() {
     const D = this.J.dead, box = $('.C', this.el), d = DEAD.find((x) => x.id === this.sel); if (!box) return; if (!d) { box.innerHTML = '<p class="none">You don’t open other people’s letters. You look at the outside, and you ask.</p>'; return; }

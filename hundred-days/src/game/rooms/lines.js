@@ -155,7 +155,7 @@ export class Doings {
     const C = this.G.campaign.S, heir = ['tamsin', 'both'].includes(C.heir), J = this.G.courier.gains;
     if (J.has('whistle') && !heir) { this._panel('An empty hook', 'By the door', p('There’s a whistle-shaped patch of clean wall behind it. The whistle’s round your neck. You keep finding you’ve got hold of it.')); return; }
     this._panel(heir ? 'An empty hook' : 'Anselm’s whistle', 'By the door', heir ? p('You’d hung it up on the last day of the Post, and you’d meant that to be that.', 'You can hear it from here, some mornings. It’s very loud. They do it on every corner.') : p('It’s brass, and it’s dented on one side where he bit it, the winter the river froze. You blew it on every corner for nineteen years.', C.tamsin === 'hired' ? 'Tamsin looks at it whenever they’re in the doorway. They haven’t asked. They’ve asked how you *clean* it.'.replace(/\*(.*?)\*/g, '<i>$1</i>') : 'You hung it up the night before the needle dropped. Your hand still goes to where it used to be.'), heir || this.G.day < 2 ? undefined : [
-      ['Take it down', () => { J._get('whistle'); this.R.home.refresh(); this._close(`It’s cold, and then it isn’t. ${this.G.input.mode === 'pad' ? 'Down on the d-pad' : 'G'}, out on the plaza, and whoever you’ve something for will come to you.`); }],
+      ['Take it down', () => { J._get('whistle'); this.R.home.refresh(); this._close(`It’s cold, and then it isn’t. ${this.G.input.label('whistle')}, out on the plaza, and whoever you’ve something for will come to you.`); }],
       ['Leave it where it is', () => this._close()],
     ]);
   }

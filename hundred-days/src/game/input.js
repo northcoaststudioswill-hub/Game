@@ -1,33 +1,29 @@
 /**
- * One input model for keyboard + mouse, gamepad and touch.
+ * One input model for keyboard + mouse, gamepad and touch. What the hands can ask for has names (pad/actions.js); which
+ * button or key that is, is the player's business (`bindings`) and nobody else's.
  *
  * Each frame the game reads:
- *   move   {x, y}  -1..1, y forward (left stick, WASD, touch joystick)
- *   look   {x, y}  camera orbit delta in radians (mouse drag, right stick, touch drag)
- *   zoom           camera distance delta (wheel, pinch, triggers)
- *   run            held (Shift, B / right trigger, touch toggle)
- *   pressed        Set of one-frame actions: interact, cancel, menu, journal, fast, choice1..7,
- *                  up / down / left / right (UI navigation, with key-repeat on sticks and d-pad),
- *                  tabL / tabR (LB / RB, [ ]: sections of a book or a menu), info (d-pad up, I: show the HUD)
- *   leap           B on her feet, C: jump, climb, vault, slide (move/mover.js); B still leaves whatever is open
- *   altL / altR    d-pad left / right, R: the next thing the button could do here
- *   scroll         UI scroll delta (right stick while a panel is open)
+ *   hit(action)    was it pressed this frame?         held(action)  is it down?      (either kind of device; aliases work)
+ *   move, look     -1..1, y forward; camera orbit delta in radians. zoom, scroll: camera distance, page scroll
+ *   run            held, or toggled
+ *   pressed        Set of this frame's words. Out and about: interact, cancel, leap, menu, map, journal (today's tasks),
+ *                  info, whistle, altL / altR, guide, fullscreen, choice1..9. In a menu: interact, cancel, alt1 (X, J), alt2 (Y, T),
+ *                  tabL / tabR (LB / RB), menu, map, and up / down / left / right with key-repeat
  * and calls endFrame() afterwards.
  *
- * Buttons the post takes (courier.js, trade/):
- *   whistle        d-pad down, G: calls people over. The only one out on the plaza
- *   at the sorting table only: LB / RB, [ ] order · X, J the bench · Y, T Tamsin · B, Esc done
+ * Prompts: glyph(action) is the drawn button or key for the device in use, as HTML; say('{act} Talk') does a whole line;
+ * label(action) is its name in plain words; paint(...) draws it on a canvas. Never write a button into a text.
  *
- * Gamepads use the browser's "standard" mapping, which is what Xbox controllers report on every
- * desktop browser:
- *   left stick move · right stick camera · RT or left-stick click run · LB / RB zoom
- *   A interact / choose · B leave / back · X journal · Y (hold) hurry time · View journal · Menu menu
- *   d-pad / left stick navigate menus and answers
- * Sticks use a radial dead zone with a response curve, and the camera turns at a fixed rate in
- * radians per second, so it feels the same at any frame rate. Rumble goes through the controller's
- * vibrationActuator where the browser supports it.
+ * where() says whose hands these are just now: 'city', 'fight' or 'menu'. In a menu A, B, X, Y, the bumpers, the d-pad and
+ * the stick always mean the same, whatever has been changed, so nobody can be locked out. View and Menu held together for
+ * three seconds put the buttons back, anywhere.
  */
-const SETTINGS_KEY = 'lhd-pad';
+import { Pads, shape } from './pad/device.js';
+import { Bindings } from './pad/bindings.js';
+import { Glyphs } from './pad/glyphs.js';
+import { load, save, title } from './pad/store.js';
+import { ALIAS, FIXED, MENU, MENU_KEYS, MENU_WORDS, WORDS } from './pad/actions.js';
+
 export class Input {
   constructor(canvas, ui) {
     this.canvas = canvas;
@@ -38,34 +34,69 @@ export class Input {
     this.run = false;
     this.runToggle = false;
     this.pressed = new Set();
+    this.taps = new Set(); // actions that went down this frame
     this.fastHeld = false;
-    this.interactHeld = false; // A / E / Space / Enter / the touch action button, held
+    this.interactHeld = false; // act, held (in a menu: A / E / Space / Enter), or the touch action button
     this.touchHold = false;
     this.mode = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard';
-    this.pads = {};
     this.scroll = 0;
     this.nav = { dir: null, t: 0 };
-    this.settings = { invertY: false, sensitivity: 1, rumble: true };
-    try { Object.assign(this.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { /* */ }
-    this.onPad = null; // (event: 'connected' | 'disconnected', name) => void
-    addEventListener('gamepadconnected', (e) => { this.mode = 'pad'; this.onPad?.('connected', e.gamepad.id); });
-    addEventListener('gamepaddisconnected', (e) => this.onPad?.('disconnected', e.gamepad.id));
+    this.settings = load();
+    this.bindings = new Bindings(this.settings);
+    this.glyphs = new Glyphs(this);
+    this.bindings.keyName = (c) => this.glyphs.keyName(c);
+    this.bindings.on(() => this.glyphs.refresh());
+    this.where = () => 'city';
+    this.catch = null; // (kind: 'pad' | 'key', what) => true to keep it: a page that is listening for a button
+    this.away = false; this.reset = 0;
+    this.state = null; // the controller in use, read this frame (pad/device.js)
+    this.onPad = null; // (event: 'connected' | 'disconnected' | 'reset', name, used, how) => void
+    this.pads = new Pads({ point: (gp) => this.bindings.for(gp)?.trigger ?? 0.3, taught: (gp) => this.bindings.for(gp)?.wiring, event: (ev, gp, used, how) => { if (ev === 'connected' && this.mode !== 'touch') this._mode('pad'); this.onPad?.(ev, title(gp), used, how); } });
     this._keyboard();
     this._mouse();
     this._touch(ui);
+    addEventListener('blur', () => { this.away = true; this.letGo(); }); addEventListener('focus', () => { this.away = false; });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.letGo(); });
   }
 
+  /* ------------------------------------------------------------ asking */
+
+  hit(a) { return this.taps.has(ALIAS[a] || a); }
+  held(a) {
+    a = ALIAS[a] || a; if (a === 'act' && this.touchHold) return true; const w = this.where(); if (w === 'menu') return false;
+    const s = this.state; if (s && s.down[this.bindings.button(a)] && s.gp.index === this.pads.cur) return true;
+    for (const c of this.keys) if ((this.bindings.key(c, w === 'fight') || FIXED[w][c]) === a) return true; return false;
+  }
+  glyph(a, o) { return this.glyphs.html(a, o); }
+  label(a) { return this.glyphs.label(a); }
+  say(t) { return this.glyphs.say(t); }
+  plain(t) { return this.glyphs.plain(t); }
+  paint(g, a, x, y, h) { return this.glyphs.paint(g, a, x, y, h); }
+
+  _mode(m) { if (this.mode === m) return; this.mode = m; document.body.classList.toggle('pad', m === 'pad'); this.glyphs.refresh(); }
+  /** Nothing is down any more: the window has gone, or somebody else wants the hands. */
+  letGo() { this.keys.clear(); this.touchHold = false; }
+  /** An action went down. */
+  _tap(a) { this.taps.add(a); for (const w of WORDS[a] || []) this.pressed.add(w); }
+
   _keyboard() {
-    const map = { ArrowLeft: 'left', ArrowRight: 'right', KeyE: 'interact', Enter: 'interact', Space: 'interact', Escape: 'cancel', KeyQ: 'cancel', KeyM: 'menu', Tab: 'menu', Digit1: 'choice1', Digit2: 'choice2', Digit3: 'choice3', Digit4: 'choice4', Digit5: 'choice5', Digit6: 'choice6', Digit7: 'choice7', KeyJ: 'journal', KeyR: 'altR', KeyI: 'info', KeyC: 'leap', BracketLeft: 'tabL', BracketRight: 'tabR', PageUp: 'tabL', PageDown: 'tabR', NumpadEnter: 'interact', KeyH: 'guide', KeyG: 'whistle', KeyF: 'fullscreen', ArrowUp: 'up', ArrowDown: 'down' };
     addEventListener('keydown', (e) => {
       if (e.target.closest?.('input,select,textarea')) return;
-      if (!e.repeat && map[e.code]) this.pressed.add(map[e.code]);
-      if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
-      this.keys.add(e.code);
-      this.mode = 'keyboard';
+      if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'Quote', 'Slash'].includes(e.code)) e.preventDefault();
+      if (!e.repeat) this._key(e.code);
+      this.keys.add(e.code); this.away = false;
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
-    addEventListener('blur', () => this.keys.clear());
+  }
+  _key(c) {
+    this._mode('keyboard'); if (this.catch?.('key', c)) return;
+    const w = this.where(), menu = w === 'menu', a = this.bindings.key(c, w === 'fight'), d = /^(?:Digit|Numpad)([1-9])$/.exec(c);
+    if (menu) { const m = MENU_KEYS[c]; if (m) this.pressed.add(m); else if (['map', 'satchel', 'tasks', 'fullscreen'].includes(a)) this._tap(a); }
+    else {
+      const act = a || FIXED[w][c]; if (act) this._tap(act);
+      if (c === 'Escape') this.pressed.add(w === 'fight' ? 'menu' : 'cancel'); if (MENU_KEYS[c] && c.startsWith('Arrow')) this.pressed.add(MENU_KEYS[c]);
+    }
+    if (d && !a) this.pressed.add('choice' + d[1]);
   }
 
   _mouse() {
@@ -75,6 +106,10 @@ export class Input {
       drag = { x: e.clientX, y: e.clientY };
       this.canvas.setPointerCapture(e.pointerId);
     });
+    // the mouse's buttons are keys like any other: 'Mouse0' and so on
+    this.canvas.addEventListener('mousedown', (e) => { const c = 'Mouse' + e.button; this.keys.add(c); if (this.mode !== 'touch') this._key(c); if (e.button > 1) e.preventDefault(); });
+    addEventListener('mouseup', (e) => this.keys.delete('Mouse' + e.button));
+    this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.canvas.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse' || !drag) return;
       this.look.x -= (e.clientX - drag.x) * 0.006; this.look.y += (e.clientY - drag.y) * 0.005;
@@ -91,7 +126,7 @@ export class Input {
     const R = 56;
     this.canvas.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse') return;
-      this.mode = 'touch';
+      this._mode('touch');
       const r = this.canvas.getBoundingClientRect();
       if (!move && e.clientX - r.left < r.width * 0.45) {
         move = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -130,73 +165,64 @@ export class Input {
     this.canvas.addEventListener('pointercancel', end);
   }
 
-  saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch (e) { /* */ } }
+  saveSettings() { save(this.settings); }
 
-  /** The first connected pad (for rumble and glyphs). */
-  pad() { for (const gp of navigator.getGamepads?.() || []) if (gp && gp.connected) return gp; return null; }
+  /** The controller in use, or the first there is. */
+  pad() { return this.pads.pad; }
 
   /** Rumble: strong (low motor) and weak (high motor) 0..1 for ms. */
-  rumble(strong, weak, ms) {
-    if (!this.settings.rumble || this.mode !== 'pad') return;
+  rumble(strong, weak, ms, kind = 'city') {
+    const S = this.settings, k = S.vib[kind] ?? 1; if (!S.rumble || !k || this.mode !== 'pad' || this.away) return;
     const gp = this.pad();
-    try { gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }); } catch (e) { /* */ }
+    try { gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong * k), weakMagnitude: Math.min(1, weak * k) })?.catch?.(() => {}); } catch (e) { /* */ }
   }
 
   poll(dt = 1 / 60) {
+    const w = this.where(), menu = w === 'menu', S = this.settings, B = this.bindings, key = (a) => B.keys(a).some((c) => this.keys.has(c)), k = this.keys;
     // keyboard
-    const k = this.keys;
-    let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
-    let y = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+    let x = (key('right') || k.has('ArrowRight') ? 1 : 0) - (key('left') || k.has('ArrowLeft') ? 1 : 0);
+    let y = (key('fwd') || k.has('ArrowUp') ? 1 : 0) - (key('back') || k.has('ArrowDown') ? 1 : 0);
     if (x && y) { x *= Math.SQRT1_2; y *= Math.SQRT1_2; }
-    let run = k.has('ShiftLeft') || k.has('ShiftRight');
-    this.fastHeld = k.has('KeyT');
-    this.interactHeld = !!this.touchHold || k.has('KeyE') || k.has('Enter') || k.has('Space');
     if (this.touchMove) { x = this.touchMove.x; y = this.touchMove.y; }
-    // gamepads
-    let navX = 0, navY = 0;
-    for (const gp of navigator.getGamepads?.() || []) {
-      if (!gp || !gp.connected) continue;
-      // radial dead zone, rescaled, with a response curve for fine control near the centre
-      const stick = (ax, ay, dead, curve) => {
-        const m = Math.hypot(ax, ay);
-        if (m < dead) return [0, 0];
-        const k = Math.pow(Math.min(1, (m - dead) / (1 - dead)), curve) / m;
-        return [ax * k, ay * k];
-      };
-      const [lx, ly] = stick(gp.axes[0] || 0, gp.axes[1] || 0, 0.16, 1.2);
-      const [rx, ry] = stick(gp.axes[2] || 0, gp.axes[3] || 0, 0.14, 1.7);
-      if (lx || ly) { x = lx; y = -ly; this.mode = 'pad'; }
-      if (rx || ry) this.mode = 'pad';
-      const sens = this.settings.sensitivity;
-      this.look.x -= rx * 3.0 * sens * dt;
-      this.look.y += ry * 2.0 * sens * dt * (this.settings.invertY ? -1 : 1);
-      this.scroll += ry * 900 * dt;
-      const btn = (i) => !!gp.buttons[i]?.pressed;
-      const prev = this.pads[gp.index] || [];
-      if (gp.buttons.some((b) => b.pressed)) this.mode = 'pad';
-      const edge = (i, name) => { if (btn(i) && !prev[i]) { this.pressed.add(name); this.mode = 'pad'; } };
-      edge(0, 'interact'); edge(1, 'cancel'); edge(1, 'leap'); edge(9, 'menu'); edge(8, 'journal'); edge(2, 'journal'); edge(12, 'info'); edge(13, 'whistle'); edge(4, 'tabL'); edge(5, 'tabR'); edge(14, 'altL'); edge(15, 'altR');
-      // left-stick click toggles running, right trigger runs while held
-      if (btn(10) && !prev[10]) this.runToggle = !this.runToggle;
-      run = run || (gp.buttons[7]?.value || 0) > 0.35;
-      if (btn(3)) this.fastHeld = true;
-      if (btn(0)) this.interactHeld = true;
-      if (btn(4)) this.zoom += 1.6 * dt; if (btn(5)) this.zoom -= 1.6 * dt;
-      // navigation: d-pad, or the left stick pushed most of the way
-      navX += (btn(15) ? 1 : 0) - (btn(14) ? 1 : 0); navY += (btn(12) ? 1 : 0) - (btn(13) ? 1 : 0);
-      const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
-      if (Math.abs(ax) > 0.6 && Math.abs(ax) > Math.abs(ay)) navX += Math.sign(ax);
-      if (Math.abs(ay) > 0.6 && Math.abs(ay) >= Math.abs(ax)) navY -= Math.sign(ay);
-      this.pads[gp.index] = gp.buttons.map((b) => b.pressed);
+    // controller
+    let navX = 0, navY = 0; const s = (this.state = this.pads.read(dt, this.away)); if (s && this.pads.cur === s.gp.index) B.take(s.gp);
+    if (s) {
+      const D = B.dev, tap = (i) => s.down[i] && !s.was[i], any = s.down.some((d, i) => d && !s.was[i]);
+      const [ax, ay] = shape(s.axes[0], s.axes[1], D.left), [bx, by] = shape(s.axes[2], s.axes[3], D.right), far = Math.hypot(ax, ay) > 0.25 || Math.hypot(bx, by) > 0.25;
+      if (any || far) this._mode('pad');
+      if (this.mode === 'pad') {
+        const swap = D.swap && !menu, [lx, ly, rx, ry] = swap ? [bx, by, ax, ay] : [ax, ay, bx, by];
+        if (!this.catch) {
+          if (lx || ly) { x = lx; y = -ly; }
+          if (menu) this.scroll += by * 900 * dt;
+          else { this.look.x -= rx * 3.0 * S.lookX * dt * (S.invertX ? -1 : 1); this.look.y += ry * 2.0 * S.lookY * dt * (S.invertY ? -1 : 1); }
+        }
+        for (let i = 0; i < 16; i++) if (tap(i)) {
+          if (this.catch?.('pad', i)) continue; const a = B.action(i);
+          if (menu) { if (MENU_WORDS[i]) this.pressed.add(MENU_WORDS[i]); else if ((i < 12) && (a === 'satchel' || a === 'map')) this._tap(a); } else this._tap(a);
+        }
+        // navigation: the d-pad, or the left stick pushed most of the way (the raw stick: no setting can take it away)
+        if (!this.catch) {
+          navX += (s.down[15] ? 1 : 0) - (s.down[14] ? 1 : 0); navY += (s.down[12] ? 1 : 0) - (s.down[13] ? 1 : 0); const qx = s.axes[0], qy = s.axes[1];
+          if (Math.abs(qx) > 0.6 && Math.abs(qx) > Math.abs(qy)) navX += Math.sign(qx); if (Math.abs(qy) > 0.6 && Math.abs(qy) >= Math.abs(qx)) navY -= Math.sign(qy);
+        }
+        // the way back, wherever they are and whatever they've done
+        this.reset = s.down[8] && s.down[9] ? this.reset + dt : 0; if (this.reset > 3 && this.reset - dt <= 3) { B.reset(); this.onPad?.('reset'); }
+      }
     }
+    // what is being held
+    if (this.hit('keep')) this.runToggle = !this.runToggle;
+    this.fastHeld = !menu && key('hurry');
+    this.interactHeld = menu ? !!this.touchHold || k.has('KeyE') || k.has('Enter') || k.has('Space') || !!(s && this.mode === 'pad' && s.down[MENU.confirm]) : this.held('act');
+    if (w === 'city') { if (this.held('out')) this.zoom += 1.6 * dt; if (this.held('in')) this.zoom -= 1.6 * dt; }
     // navigation with repeat: first step at once, then after 0.4 s every 0.13 s
     const dir = navY > 0 ? 'up' : navY < 0 ? 'down' : navX > 0 ? 'right' : navX < 0 ? 'left' : null;
     if (dir !== this.nav.dir) { this.nav.dir = dir; this.nav.t = 0.4; if (dir) this.pressed.add(dir); }
     else if (dir) { this.nav.t -= dt; if (this.nav.t <= 0) { this.nav.t = 0.13; this.pressed.add(dir); } }
     this.move.x = x; this.move.y = y;
-    this.run = run || this.runToggle;
+    this.run = this.held('run') || this.runToggle;
     document.body.classList.toggle('pad', this.mode === 'pad');
   }
 
-  endFrame() { this.look.x = 0; this.look.y = 0; this.zoom = 0; this.scroll = 0; this.pressed.clear(); }
+  endFrame() { this.look.x = 0; this.look.y = 0; this.zoom = 0; this.scroll = 0; this.pressed.clear(); this.taps.clear(); }
 }

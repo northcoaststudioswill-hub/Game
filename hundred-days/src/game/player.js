@@ -200,7 +200,10 @@ export class FollowCam {
     const side = this.camera.aspect > 1 ? 0.2 + 0.075 * Math.min(dist, 6) : 0; // portrait screens keep her centred
     this.fall = auto?.fall || 0; this._place(dt, this._focus, this.yaw, this.pitch, dist, 0.3, side, snap);
   }
+  /** Round behind her, quickly, whatever she's doing. */
+  behind() { this.back = 0.7; }
   _auto(dt, auto) {
+    if (this.back > 0 && auto) { this.back = Math.abs(wrap(auto.yaw + Math.PI - this.yaw)) < 0.03 || this.idle < 0.02 ? 0 : this.back - dt; this.yaw += wrap(auto.yaw + Math.PI - this.yaw) * ease(9, dt); this.pitch += (0.23 - this.pitch) * ease(6, dt); return; }
     // gently swing behind the player while they walk, once the camera has been left alone for a moment
     if (!auto || !auto.moving || this.idle < 0.9) return;
     const d = wrap(auto.yaw + Math.PI - this.yaw);
