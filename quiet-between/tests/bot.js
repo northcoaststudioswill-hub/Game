@@ -38,7 +38,7 @@ window.BOT = (() => {
   const running_ = () => !!(window.COS && COS.run && COS.run.on && now() % 6 > 1.5);
   function halt() { QB.stick.x = QB.stick.y = 0; QB.G.sprintHeld = false; }
   // walk to within `reach` of a point; true when there
-  function go(x, z, reach = 1, hurry = true) {
+  function go(x, z, reach = 1, hurry = true) { if (flying()) return fly(x, 7, z, Math.max(reach, 1.6), hurry);
     const p = QB.player, d = Math.hypot(x - p.x, z - p.z); if (d <= reach) { halt(); return true; }
     if (now() < unstick) { steer(p.x + Math.cos(stuckN * 2.4) * 3, p.z + Math.sin(stuckN * 2.4) * 3, false); return false; }
     if (!plan || Math.hypot(plan.x - x, plan.z - z) > .7 || now() - plan.t > 1.2 || !plan.pts.length) { plan = { x, z, t: now(), ...findPath(p.x, p.z, x, z, reach) }; }
@@ -47,6 +47,11 @@ window.BOT = (() => {
     const [tx, tz] = P[Math.min(1, P.length - 1)], td = Math.hypot(tx - p.x, tz - p.z);
     if (P.length <= 2 && td < .25) { halt(); if (!plan.got && plan.short > .5 && waitNote !== goalNote) { waitNote = goalNote; log(`  waiting: no way through to ${x.toFixed(1)},${z.toFixed(1)} yet (${plan.short.toFixed(1)} m short at ${p.x.toFixed(1)},${p.z.toFixed(1)})`); } return false; }
     steer(tx, tz, hurry && (!CFG.novice || running_()) && td > 3.2 && (p.stam === undefined || p.stam > .25)); return false; }
+  // no floor (the Spine): look where she's going and push; round a thing in the way by going over it, under it or past it. y is where her middle should be
+  const flying = () => M === 'spine' && QB.G.zeroG; let fly0 = { t: 0, d: 0, k: 0 };
+  function fly(x, y, z, reach = 1.6, sprint = false) { const p = QB.player, dx = x - p.x, dy = y - (p.fy + 1), dz = z - p.z, d = Math.hypot(dx, dy, dz); if (d <= reach) { halt(); return true; }
+    if (now() - fly0.t > 1.6) { const s = Math.hypot(p.x - (fly0.x || 0), p.fy - (fly0.y || 0), p.z - (fly0.z || 0)); fly0 = { t: now(), x: p.x, y: p.fy, z: p.z, k: s < 1 && d > reach + 1 ? (fly0.k || 0) + 1 : 0, n: (fly0.n || 0) + (s < 1 ? 1 : 0) }; }
+    QB.camSet(Math.atan2(-dx, -dz), Math.max(-1.45, Math.min(1.45, -Math.asin(dy / d)))); QB.stick.y = d < 2.5 ? .6 : 1; QB.stick.x = 0; QB.G.sprintHeld = sprint && d > 9; if (fly0.k) { const a = fly0.n * 2.4; QB.camSet(Math.atan2(-dx, -dz) + Math.cos(a) * 1.3, Math.sin(a) * 1.2); } return false; }
   function note(s) { if (s !== goalNote) { goalNote = s; waitNote = ''; log('  ' + s); } }
 
   // ---- using things
@@ -54,7 +59,7 @@ window.BOT = (() => {
   const U = id => { const u = QB.USES.find(q => q.id === id); return u && (!u.can || u.can()) && !(off[id] > now()) ? u : null; };
   function use(u) { if (typeof u === 'string') u = U(u); if (!u) return false;
     const p = QB.player, d = Math.hypot(u.x - p.x, u.z - p.z), hold = HOLD.test(u.id); note('to use ' + u.id);
-    const at = QB.useTarget() === u.id; if (!(at && d < u.r * .8) && !go(u.x, u.z, Math.min(1, u.r * .6))) { if (!(at && plan && !plan.got)) return true; }
+    const at = QB.useTarget() === u.id; if (flying() && !at) return fly(u.x, u.y === undefined ? 5 : u.y, u.z, .5), true; if (!(at && d < u.r * .8) && !go(u.x, u.z, Math.min(1, u.r * .6))) { if (!(at && plan && !plan.got)) return true; }
     halt(); if (hold) { QB.G.useHeld = true; event('holding ' + u.id); return true; }
     if (now() < nextUse || p.state !== 'idle') return true;
     if (!at) { const o = QB.useTarget(); if ((uses[u.id + '?'] = (uses[u.id + '?'] || 0) + 1) === 30) { log(`  can't reach ${u.id}: standing ${d.toFixed(1)} m off, the game offers ${o}`); off[u.id] = now() + 20; } nextUse = now() + .1; if (o && uses[u.id + '?'] > 8 && u.id !== o) QB.press('use'); return true; }
@@ -70,12 +75,17 @@ window.BOT = (() => {
   const lost = {}, lose = {};
   // CFG.novice: someone who has never played. Half a second behind, dodges one swing in three, taps slowly, stands about when the objective changes, seldom sprints
   const nov = {}; const roll = (e, odds) => { const k = e.state + '|' + Math.round(((now() - e.st) || 0) * 4); if (e.__rk !== k) { e.__rk = k; e.__rv = Math.random() < odds; } return e.__rv; };
-  function fight(near, d) { const p = QB.player, e = near, E = QB.G.enc; if (CFG.lose && E && !E.done && !lost[E.id]) { const L0 = lose[E.id] = lose[E.id] || { t: now(), n: deaths }; if (deaths > L0.n) lost[E.id] = 1; else if (now() - L0.t > 60) { lost[E.id] = 1; log('  ' + E.id + ' could not put her down in a minute'); } else return halt(); } p.yaw = Math.atan2(e.x - p.x, e.z - p.z); const wind = e.T.windup || .4;
+  function fight(near, d) { const p = QB.player, e = near, E = QB.G.enc; if (CFG.lose && E && !E.done && !lost[E.id]) { const L0 = lose[E.id] = lose[E.id] || { t: now(), n: deaths }; if (deaths > L0.n) lost[E.id] = 1; else if (now() - L0.t > 60) { lost[E.id] = 1; log('  ' + E.id + ' could not put her down in a minute'); } else return halt(); } if (flying()) return fightZ(e); p.yaw = Math.atan2(e.x - p.x, e.z - p.z); const wind = e.T.windup || .4;
     const threat = QB.enemies.find(q => q.alive && q.state === 'windup' && Math.hypot(q.x - p.x, q.z - p.z) < 2.9 && q.st > (q.T.windup || .4) * .5) || QB.enemies.find(q => q.alive && q.chg && q.chg.t > .6 && Math.hypot(q.x - p.x, q.z - p.z) < 9);
     if (threat && now() > (fight.dodge || 0) && (!CFG.novice || roll(threat, .34))) { fight.dodge = now() + .5; const a = Math.atan2(threat.x - p.x, threat.z - p.z) + (threat.chg ? Math.PI / 2 : Math.PI); steer(p.x + Math.sin(a) * 3, p.z + Math.cos(a) * 3, false); QB.press('dodge'); return; }
     if (d > 1.45) { if (clear(p.x, p.z, e.x, e.z)) { if (now() < unstick) return steer(p.x + side * 3, p.z + .5, false); steer(e.x, e.z, d > 5 && !e.T.ranged); } else go(e.x, e.z, 1.2, d > 5); return; }
     halt(); if (now() > nextAtk) { QB.press(e.state === 'stagger' && e.hp > 16 ? 'shove' : 'atk'); nextAtk = now() + (CFG.novice ? .5 + Math.random() * .5 : .32); } }
 
+  // no floor: the nearest of them in three dimensions, out of the way of whatever's coming, and a push at the ones with a plate in front
+  function fightZ() { const p = QB.player, D = e => Math.hypot(e.x - p.x, (e.y || 0) + (e.T.scale || 1) - p.fy - 1, e.z - p.z), L = QB.enemies.filter(e => e.alive && !e.fled && !(e.held > 0)).sort((a, b) => D(a) - D(b)), e = L[0]; if (!e) return halt(); const d = D(e);
+    const threat = L.find(q => (q.state === 'windup' || q.state === 'strike' && q.st < .3) && D(q) < 7 && q.st > (q.T.windup || .4) * .6); if (threat && now() > (fight.dodge || 0) && (!CFG.novice || roll(threat, .34))) { fight.dodge = now() + .9; QB.stick.x = side; QB.stick.y = 0; side = -side; QB.press('dodge'); return; }
+    if (d > 1.9 + .4 * (e.T.scale || 1)) { fly(e.x, (e.y || 0) + (e.T.scale || 1), e.z, 1, d > 9); return; }
+    halt(); const dx = e.x - p.x, dy = (e.y || 0) + (e.T.scale || 1) - p.fy - 1, dz = e.z - p.z; QB.camSet(Math.atan2(-dx, -dz), Math.max(-1.45, Math.min(1.45, -Math.asin(dy / (d || 1))))); if (now() > nextAtk) { QB.press(e.state === 'stagger' && e.hp > 16 && !e.T.poise ? 'shove' : 'atk'); nextAtk = now() + (CFG.novice ? .5 + Math.random() * .5 : .32); } }
   // ---- what each chapter asks for, in the order its objectives ask for it. Every entry is a thing the player is told about.
   const near2 = (x, z, r) => Math.hypot(QB.player.x - x, QB.player.z - z) < r;
   const items = () => (QB.HBS && QB.HBS.items || []).filter(i => !i.taken);
@@ -108,7 +118,13 @@ window.BOT = (() => {
     tug: () => { for (const n of ['SEALER', 'NOOR', 'MIRIAM', 'RUSLAN']) if (!uses['talk-' + n] && U('talk-' + n)) return use('talk-' + n); if (U('crate')) return use('crate'); if (now() - S0 < 20) return halt(), true;
       const o = lastObj, id = CFG.drop || (/First Salvage/.test(o) ? 'drop-lander' : /Station Six/.test(o) ? 'drop-terra' : /Not on the Chart/.test(o) ? 'drop-outpost' : /The Landing|new site/.test(o) ? 'drop-landing' : /Reported Killed/.test(o) ? 'drop-escape' : 'drop-contract'); return use(id) || true; },
     // the places with no end card: everything on the list seen, then the way out
-    spine: () => !QB.G.zeroG ? (halt(), true) : tour([['window', -8, -10], ['docks', 0, -52], ['foundry', 0, -101]], 'go-floor'),
+    // up the spoke, the three places, then after the stolen cutter: down the truss, along the line, through the lock, out to the mast, and home in it
+    spine: () => { if (!QB.G.zeroG) return halt(), true; const p = QB.player, o = lastObj, at = (x, y, z, r = 3) => (note(`flying to ${x},${y},${z}`), fly(x, y, z, r, true), true), via = L_ => at(...(L_.find(q => q[2] < p.z - 2) || L_[L_.length - 1]));
+      if (U('cutter-home')) return use('cutter-home'); if (/is yours \u00b7 fly/.test(o)) return halt(), true;
+      if (p.z < -340 || /Out to the mast/.test(o)) return via([[9, 12, -345], [9, 24, -376], [-4, 28, -398]]); if (p.z < -300 || /aft cap \u00b7 into the lock/.test(o)) return via([[9, 9, -302], [9, 9, -322]]);
+      if (/line car \u00b7 [\d.]+ km/.test(o)) return halt(), true; if (p.z < -131) return U('linecar') ? use('linecar') : via([[-9, 6.5, -145], [-14, 13, -168], [-8, 31, -186], [4, 34, -208], [9, 20, -234], [9, 5, -252], [9, 3, -258]]);
+      if (/back door/.test(o)) return via([[0, 7, -94], [-11, 7, -104], [-10.8, 7, -118], [-8.8, 6.5, -127], [-8.8, 6.5, -136]]); if (/foundry$/.test(o) && !/hub window/.test(o)) return p.z > -90 ? via([[0, 8, -60], [0, 7, -90]]) : at(0, 7, -99.5);
+      if (!/\u2713 The hub window/.test(o)) return at(-9, 9, -12); if (!/\u2713 The Cordon docks/.test(o)) return via([[0, 7, -36], [0, 7, -48]]); return via([[0, 7, -88], [0, 7, -100]]); },
     vaults: () => tour([['Structure', 0, -8], ['Records', 0, -34], ['The Vaults', 0, -64]], 'go-floor'),
     hull: () => tour([['Watch Harbor', 4, -7], ['The Litter', 0, -33], ['The Listening', 0, -58]], 'go-floor'),
     lowmarket: () => tour([['Sami', 'talk-sami'], ['Idris', 'talk-idris'], ['the yard floor', 0, -35]], 'go-floor'),
