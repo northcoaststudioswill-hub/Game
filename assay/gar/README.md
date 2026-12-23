@@ -751,4 +751,8 @@ Violet has no patron, so what they carry they made. `ALLIES` and `allyOf(k, n, d
 - **A copy's own hair** is `dye(c, colour)`: the locks are drawn with `hairM`, whose colour multiplies the one they were made in.
 - The kit is for fights only: `clearFoes` takes it off, and the crowd is cut from them bare (`kit.bare`).
 - `onPole` never asks for more arm than there is: past that the hand comes back along the shaft.
+- **Sitting down.** Each has a way of their own (`sits` in `ALLIES`, `sitAs` on the fighter): `sitKnee`, an arm over a knee and the other leg out; `sitHug`, arms round the shins and the chin down; `sitBack`, back on both hands, looking up.
+- **Behind the two doors** (`waiting`): the front of both sides are the real bodies in the gear they will fight in, and only the rows behind are `RANKS` figures. They have no `ai` until the room is entered, and they stay until the screen is dark. The lens tries ten places and takes the one with least in its way (pump house, trunks, bushes, crowns); anyone the wall leaves no room for steps in from it (`place`).
+- **The tally shot** (`aftermath`) keeps the pump house and the bushes out of the front and middle of the picture. `world.bushes` is there for lenses only: nobody collides with it.
+- The watchers in the tree line are not drawn when they would be standing inside the ground being fought over.
 - `aftermath` moves his own out of the lens and keeps the pump house and the slip off the fallen; `bread` turns him to face a clear way.

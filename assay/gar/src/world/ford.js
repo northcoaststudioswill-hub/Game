@@ -370,7 +370,7 @@ export async function buildFord(renderer, scene, q = {}, breathe = () => {}) {
       if (Math.abs(x) > 22 || z < -16 || z > 16) return false;
       return true;
     },
-    blockers, trees: forest.trees,
+    blockers, trees: forest.trees, bushes: forest.bushes,
     focus(cam, target) { FADE.uCamPos.value.copy(cam); FADE.uFocus.value.copy(target).setY(target.y + 1.0); light.follow(target); airC.copy(target); },
     // more in the air when nobody is fighting under it
     airy(v) { airDense = v ? 1 : 0; },

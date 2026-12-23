@@ -941,6 +941,13 @@ export function moveList(def, J, bare = false) {
       R: hand([-0.18, -0.4, 0.4], [0.3, -0.35, 0.88], [0.2, 1, 0.2], [-0.8, -0.5, 0]), L: hand([0.18, -0.4, 0.4], [-0.3, -0.35, 0.88], [-0.2, 1, 0.2], [0.8, -0.5, 0]), gripR: 0.5, gripL: 0.5,
       fL: { p: [0.16, 0.086, 0.4], yaw: 10 }, fR: { p: [-0.16, 0.086, 0.36], yaw: -12 } };
     // bread and water, sat on the ground (OURS): the roll in both hands, pulled apart, the one half up to his mouth, let down again; and the flask tipped up
+    // House Violet, sat down at the end of it (OURS): an arm over a knee and the other leg out; both arms round the shins, the chin down; back on the hands, looking up
+    stances.sitKnee = { ...stances.sit, spine: [12, -6, 0], neck: [4, 0, 0], head: [6, 8, 4], R: hand([-0.2, -0.42, 0.2], [0.35, -0.6, 0.7], [0, -0.7, -0.7], [-0.85, -0.2, -0.4]), L: hand([0.14, -0.17, 0.5], [-0.25, -0.75, 0.6], [0, -0.6, 0.8], [0.9, -0.3, 0]), gripR: 0.3, gripL: 0.25,
+      fL: { p: [0.17, 0.086, 0.36], yaw: 12 }, fR: { p: [-0.19, 0.11, 0.76], yaw: -18, pitch: -52 } };
+    stances.sitHug = { ...stances.sit, spine: [30, 0, 0], neck: [12, 0, 0], head: [10, 0, -5], R: hand([-0.02, -0.29, 0.44], [0.95, -0.15, 0.2], [0, 0.2, -0.95], [-0.8, -0.5, 0]), L: hand([0.03, -0.24, 0.46], [-0.95, -0.15, 0.2], [0, 0.2, -0.95], [0.8, -0.5, 0]), gripR: 0.5, gripL: 0.5,
+      fL: { p: [0.1, 0.086, 0.34], yaw: 6 }, fR: { p: [-0.1, 0.086, 0.34], yaw: -6 } };
+    stances.sitBack = { ...stances.sit, hips: [0, -0.76, -0.16], spine: [-16, 0, 0], neck: [6, 0, 0], head: [-10, -8, 0], R: hand([-0.27, -0.5, -0.26], [-0.25, -0.25, -0.93], [0, -0.95, 0.25], [-0.5, 0, -0.85]), L: hand([0.27, -0.5, -0.26], [0.25, -0.25, -0.93], [0, -0.95, 0.25], [0.5, 0, -0.85]), gripR: 0.1, gripL: 0.1,
+      fL: { p: [0.19, 0.11, 0.72], yaw: 16, pitch: -48 }, fR: { p: [-0.17, 0.086, 0.46], yaw: -14 } };
     stances.bread = { ...stances.sit, spine: [12, 0, 0], neck: [8, 0, 0], head: [14, 0, 0], R: hand([-0.085, -0.13, 0.36], [0.72, 0.1, 0.6], [0.35, 0.5, -0.4], [-0.8, -0.5, 0]), L: hand([0.085, -0.13, 0.36], [-0.72, 0.1, 0.6], [-0.35, 0.5, -0.4], [0.8, -0.5, 0]), gripR: 0.55, gripL: 0.55 };
     stances.breadTear = { ...stances.bread, spine: [10, 0, 0], head: [11, 3, 3], R: hand([-0.17, -0.09, 0.34], [0.62, 0.25, 0.6], [0.35, 0.5, -0.4], [-0.8, -0.5, 0]), L: hand([0.16, -0.17, 0.35], [-0.62, 0.05, 0.6], [-0.35, 0.5, -0.4], [0.8, -0.5, 0]) };
     stances.breadBite = { ...stances.bread, spine: [10, 0, 0], neck: [8, 0, 0], head: [6, -4, -3], R: hand([-0.075, 0.2, 0.2], [0.62, 0.7, 0.1], [0.1, 0.1, -1], [-0.85, -0.6, 0]), L: hand([0.18, -0.24, 0.4], [-0.45, -0.2, 0.85], [0, 0.95, 0.2], [0.8, -0.5, 0]) };

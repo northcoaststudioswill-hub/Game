@@ -214,9 +214,9 @@ export const ALLY = { name: 'Violet cadet', hp: 70, poise: 22, speed: 3.6, dmg: 
 // And who they are (OURS). House Violet has no patron and nobody lowers it anything: a tent pole with a knife tied on, a shield of crate
 // boards, a blanket for a cloak. From the day of the Standard, when they had been over the river, some of it is Teal's, painted over.
 export const ALLIES = {
-  pole:  { hp: 66, cool: 1.6, atk: 0.74, dmg: 0.42, long: true, reach: 0.7, blade: 1.42, way: 'long', kit: ['tentpole', 'bind'], later: ['lance', 'bind'], after: 'leanPole', faces: ['worry', 'strain'] },       // keeps them off at the length of it
-  quick: { hp: 58, speed: 4.1, atk: 0.84, cool: 1.5, dmg: 0.32, way: 'quick', kit: ['wrap'], finish: true, after: 'spent', faces: ['stern', 'strain'] },                                                  // goes for whoever has just been staggered
-  lid:   { hp: 84, poise: 46, speed: 3.4, atk: 0.74, cool: 1.8, guards: true, way: 'wall', kit: ['lid'], later: ['taken'], by: true, draws: 0.6, after: 'lowered', faces: ['stern', 'strain'] },         // keeps by him, takes on whoever is nearest him, and is hit instead
+  pole:  { hp: 66, cool: 1.6, atk: 0.74, dmg: 0.42, long: true, reach: 0.7, blade: 1.42, way: 'long', kit: ['tentpole', 'bind'], later: ['lance', 'bind'], after: 'leanPole', sits: 'sitKnee', faces: ['worry', 'strain'] },       // keeps them off at the length of it
+  quick: { hp: 58, speed: 4.1, atk: 0.84, cool: 1.5, dmg: 0.32, way: 'quick', kit: ['wrap'], finish: true, after: 'spent', sits: 'sitHug', faces: ['stern', 'strain'] },                                                  // goes for whoever has just been staggered
+  lid:   { hp: 84, poise: 46, speed: 3.4, atk: 0.74, cool: 1.8, guards: true, way: 'wall', kit: ['lid'], later: ['taken'], by: true, draws: 0.6, after: 'lowered', sits: 'sitBack', faces: ['stern', 'strain'] },         // keeps by him, takes on whoever is nearest him, and is hit instead
 };
 export const allyOf = (k, n, day) => { const o = { ...ALLY, ...ALLIES[n > 2 ? ['pole', 'quick', 'lid'][k % 3] : ['pole', 'lid'][k % 2]] }; if (day >= 26 && o.later) o.kit = o.later; return o; };
 // What a day can be.

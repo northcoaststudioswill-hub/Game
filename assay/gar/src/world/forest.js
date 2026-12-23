@@ -304,7 +304,7 @@ export async function buildForest(opts = {}, breathe = () => {}) {
     { geo: birHi, lo: birLo, mat: patch(lit(), { wind: 0.12, leaf: true }), n: Math.round(60 * q), place: (x, z, d) => d > SOWN.half(x) + 1.5 && d < 14 && !inClearing(x, z), s: [0.8, 1.2] },
     { geo: bush(rnd), mat: patch(lit(), { wind: 0.06, leaf: true }), n: Math.round(220 * q), place: (x, z, d) => d > SOWN.half(x) + 0.8 && Math.abs(Math.sqrt((x / 17) ** 2 + ((z - 1) / 14) ** 2) - 1.08) < 0.35 || (d > 7 && !inClearing(x, z)), s: [0.7, 1.6] },
   ];
-  const trees = [];  // for collision
+  const trees = [], bushes = [];  // for collision; and what a lens has to look round
   const lods = [], grassCells = [];
   const tint = new THREE.Color();
   for (const sp of species) {
@@ -326,7 +326,7 @@ export async function buildForest(opts = {}, breathe = () => {}) {
       im.setColorAt(made, tint.setHSL(0.2 + (rnd() - 0.5) * 0.08, 0.2 + rnd() * 0.25, 0.4 + rnd() * 0.14).multiplyScalar(1.75));
       im.setMatrixAt(made++, m.compose(ps, qu, sc));
       if (riverDist(x, z) < RIVER.half(x) + 0.8 || Math.hypot(x - ISLE.x - 4.4, z - ISLE.z - 18) < 6.5 || campBare(x, z, 0.7) || fellBare(x, z, 0.8)) { im.drop(made - 1); continue; }   /* (see RIVER.sown) */
-      if (sp !== species[3]) trees.push([x, z, 0.4 * s]);
+      if (sp !== species[3]) trees.push([x, z, 0.4 * s]); else bushes.push([x, z, 0.95 * s]);
     }
     im.count = made; const ms = im.into(group); if (sp.lo) for (const m of ms) lods.push({ m, hi: sp.geo, lo: sp.lo, c: m.boundingSphere.center.clone(), r: m.boundingSphere.radius });
   }
@@ -421,5 +421,5 @@ export async function buildForest(opts = {}, breathe = () => {}) {
     const k = Math.max(0.16, Math.min(1.1, t.I / 3 * 0.75 + t.hemi * 0.45));
     for (const c of [cards, wide]) { if (!c) continue; c.material.uniforms.uDark.value.set('#24361f').multiplyScalar(k); c.material.uniforms.uLit.value.set('#58703c').multiplyScalar(k).multiply(new THREE.Color(t.col).lerp(new THREE.Color('#ffffff'), 0.5)); }
   }
-  return { group, trees, update, light, cards, country, set high(v) { high = v; } };
+  return { group, trees, bushes, update, light, cards, country, set high(v) { high = v; } };
 }

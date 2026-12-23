@@ -1017,7 +1017,7 @@ function dress(f, o) {
   { const W = o.way ? WAYS[o.way] : null, A = f.anim, S = A.moves.stances; f.guard0 = f.guard0 || A.guard; f.high0 = f.high0 || S.guardHigh; A.guard = W ? { ...f.guard0, ...W } : f.guard0; S.guardHigh = o.way === 'wall' ? { ...f.guard0, ...WAYS.wallUp } : f.high0; A.force = true;
     A.def = o.way === 'early' ? (f.def0 || (f.def0 = { ...f.def, move: { ...f.def.move, nerves: 0.5, tremble: 0.75 } })) : f.def; }
   }
-  f.maxHp = o.hp; f.maxPoise = o.poise; f.speedMax = o.speed; f.dmgScale = o.dmg ?? 1; f.kindName = o.name; f.reach = o.reach || 0; f.stepK = o.step ?? 1; f.draws = o.draws || 0; f.after = o.after || null;
+  f.maxHp = o.hp; f.maxPoise = o.poise; f.speedMax = o.speed; f.dmgScale = o.dmg ?? 1; f.kindName = o.name; f.reach = o.reach || 0; f.stepK = o.step ?? 1; f.draws = o.draws || 0; f.after = o.after || null; f.sitAs = o.sits || null;
   f.c.root.scale.setScalar((o.scale || 1) * (f.c.build || 1));
   const bl = f.c.sockets.blade; if (bl) bl.group.scale.set(1, 1, o.blade || 1);          // a lancer's blade is half as long again
   // a trained blade wears gilt at the shoulder, where a cadet wears his House's colour
@@ -1077,12 +1077,13 @@ async function enterRoom(i, resumed = false) {
   const run = G.run, K = G.kael, V = G.vant;
   run.i = i; if (run.rooms[i].kind !== 'pairing' && G.tut) { G.tut = null; ui.lesson(null); }   // the Pairing's lessons never follow him out of it
   // two doors: he chooses the day
+  let seen = false;
   if (run.rooms[i].doors) {
     ui.strip(run); ui.hud(false);
     await wait(0.45);   // a beat, so the last choice is not carried into this one
     G.rise?.();
     const pick = await choose('THE NEXT DAY', 'Two ways the war can go. He remembers one of them.', run.rooms[i].doors.map(doorCard), (k) => preview(run.rooms[i].doors[k]), 'stage');
-    G.preview = null; RANKS?.clear();
+    G.preview = null; seen = true;
     run.rooms[i] = pick.room;
   }
   G.rise?.();
@@ -1095,6 +1096,7 @@ async function enterRoom(i, resumed = false) {
   await wait(0.55);
   ui.hideCard(); ui.clearCaption();
   if (G.walk) campDone();   /* whatever way a night was left, it is put away */
+  if (seen) RANKS?.clear();   /* they stood there until it was dark */
   clearFoes(); hideVant(); if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; }
   const SET = room.set ? BOSSES[room.set] : null, NIGHT = room.kind === 'night' ? NIGHTS[room.id] : null;
   if ((SET || room.kind === 'ford' || room.kind === 'stack' || room.kind === 'campday') && !RANKS) { buildRanks(); warmAll(); }   /* behind the dark, not in the middle of a line */
@@ -1261,9 +1263,12 @@ async function aftermath(R, A) {
   // up and back over the ground of it, by whichever way has no tree standing in it
   { const from = [K.pos.x + bx * 3.2 + bz * 1.2, gy + 1.9, K.pos.z + bz * 3.2 - bx * 1.2], room = (p) => { let m = 9; for (const u of [0.45, 0.7, 1]) { const x = from[0] + (p[0] - from[0]) * u, z = from[2] + (p[2] - from[2]) * u; for (const t of G.world.trees) m = Math.min(m, Math.hypot(t[0] - x, t[1] - z) - t[2] * 7.5); }
     // nor a pump house between the lens and the ones on the ground
-    const ex = p[0] - A.c[0], ez = p[2] - A.c[1], L = Math.hypot(ex, ez); for (const t of G.world.blockers) if (!t[3] && t[2] > 0.4) { const x = t[0] - A.c[0], z = t[1] - A.c[1], u = (x * ex + z * ez) / L; if (u > 0.5 && u < L) m = Math.min(m, Math.abs(x * ez - z * ex) / L - t[2] - 0.35 - ((x * ez - z * ex) > 0 ? 1.2 : 0)); }
+    const ex = p[0] - A.c[0], ez = p[2] - A.c[1], L = Math.hypot(ex, ez); for (const t of G.world.blockers) if (!t[3] && t[2] > 0.4) { const x = t[0] - A.c[0], z = t[1] - A.c[1], u = (x * ex + z * ez) / L; if (u > 0.5 && u < L) m = Math.min(m, Math.abs(x * ez - z * ex) / L - t[2] - 0.35 - ((x * ez - z * ex) > 0 ? 1.2 : 0));
+      const cx = t[0] - p[0], cz = t[1] - p[2], d = Math.hypot(cx, cz); if (d < L * 0.8) m = Math.min(m, (Math.acos(Math.max(-1, Math.min(1, -(cx * ex + cz * ez) / (d * L || 1)))) - 0.5) * d - t[2]); }   /* and nothing of that size in the front of the picture at all */
+    // nor a bush in the near half of it
+    for (const t of G.world.bushes) { const cx = t[0] - p[0], cz = t[1] - p[2], d = Math.hypot(cx, cz); if (d < L * 0.8) m = Math.min(m, (Math.acos(Math.max(-1, Math.min(1, -(cx * ex + cz * ez) / (d * L || 1)))) - 0.45) * d - t[2] * 0.7); }
     return m; };
-    let best = null, most = -99; for (const [d, w] of [[8, 0], [6, 0], [8, 0.35], [8, -0.35], [5, 0.3], [5, -0.3], [3, 0], [6, 0.7], [6, -0.7], [3, 0.8], [3, -0.8], [6, 1], [6, -1]]) { const p = [A.c[0] + Math.sin(yaw + w) * (far + d), cy + 6.2 + d * 0.29, A.c[1] + Math.cos(yaw + w) * (far + d)], r = room(p); if (r > most) { most = r; best = p; } if (r > 0.4) break; }
+    let best = null, most = -99; for (const [d, w] of [[8, 0], [6, 0], [8, 0.35], [8, -0.35], [5, 0.3], [5, -0.3], [3, 0], [6, 0.7], [6, -0.7], [3, 0.8], [3, -0.8], [6, 1], [6, -1], [5, 1.4], [5, -1.4], [5, 1.8], [5, -1.8], [5, 2.3], [5, -2.3]]) { const p = [A.c[0] + Math.sin(yaw + w) * (far + d), cy + 6.2 + d * 0.29, A.c[1] + Math.cos(yaw + w) * (far + d)], r = room(p); if (r > most) { most = r; best = p; } if (r > 0.4) break; }
     G.cam.cut([from, [K.pos.x, gy + 1.3, K.pos.z]], [best, (([fx, fz], l) => [A.c[0] - fz / l * 2.6, cy + 0.4, A.c[1] + fx / l * 2.6])([A.c[0] - best[0], A.c[1] - best[2]], Math.hypot(A.c[0] - best[0], A.c[1] - best[2]))], 4.2); }   /* a little to the right of it: the slip is on that side */
   ui.tally({ title: 'RESULT ENTERED', day: `Day ${dayWord(R.day)}`, place: A.name, hour: HOUR_WORD[R.time] || '', rows: [['House Teal', dayWord(roomTotal(R))], ['Felled', String(felled)], ['The day took', clock(secs)], ['Blood given', lost ? String(lost) : 'none']] });
   for (let i = 0; i < 4; i++) { await wait(0.22); Audio.play('tally', i * 2); }
@@ -1338,24 +1343,41 @@ async function remembers(opts) {
   return m;
 }
 // who is there already, as many as the slip says: a patrol strung out, a file in its rows, or the one who has been taught with the rest behind him; and
-// Kael, and his own if they are with him, on this side of it (OURS). They are the light figures of the ranks: two dozen for a few calls
+// Kael, and his own if they are with him, on this side of it (OURS). The front of them are who they are, in what they carry; the rows behind
+// are the light figures of the ranks: two dozen for a few calls
 function waiting(room, A) {
   const K = G.kael, P = K.pos.clone(), H = (x, z) => G.world.height(x, z), n = room.roster.length, dx = Math.sin(K.facing), dz = Math.cos(K.facing), l = Math.hypot(A.c[0] - K.pos.x, A.c[1] - K.pos.z), sx = dz, sz = -dx;
   const at = (b, s) => [P.x + dx * b + sx * s, P.z + dz * b + sz * s], free = (x, z) => !G.world.blockers.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + 0.45), out = [], far = l + 4.2, yaw = Math.atan2(-dx, -dz);
+  // a place to stand, as near to that far out as the walls leave room for
+  const place = (b, w, k) => { for (let d = 0; d <= 3; d += 0.3) { const p = at(b, -k * (w - d)); if (free(...p)) return [p, d]; } return [null, 3]; };
   // from behind him and to the side, him at the edge of the picture and them across the top of it, clear of the slips
-  const ky = H(P.x, P.z), cam = (k, b, s, h) => { const [x, z] = at(-b, s * k); return [x, Math.max(ky + h, H(x, z) + 1.4), z]; }, clear = (k) => { const p = cam(k, 4.6, 3.8, 2.8); let m = 9; for (const u of [0, 0.25, 0.5]) for (const q of G.world.blockers) m = Math.min(m, Math.hypot(q[0] - p[0] - (A.c[0] - p[0]) * u, q[1] - p[2] - (A.c[1] - p[2]) * u) - q[2]); return m; };
-  const side = clear(1) >= clear(-1) ? 1 : -1; { const [x, z] = at(0.2, -1.35 * side); K.pos.set(x, 0, z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); }   /* clear of the slips */
+  const ky = H(P.x, P.z), cam = (k, b, s, h) => { const [x, z] = at(-b, s * k); return [x, Math.max(ky + h, H(x, z) + 1.9), z]; };
+  // how open it is from there to him and to them: walls, trunks, bushes, and the leaves of a tree the lens would be in
+  const open = (k, b, s) => { const p = cam(k, b, s, 2.9), c = [p[0], p[2]], t = [A.c[0], A.c[1]], u = at(0.2, -1.35 * k), e1 = at(far - 1, 2.4), e2 = at(far - 1, -2.4); let m = 2; const see = (q, r) => { m = Math.min(m, offLine(q[0], q[1], c, t) - r, offLine(q[0], q[1], c, u) - r, offLine(q[0], q[1], c, e1) - r + 0.2, offLine(q[0], q[1], c, e2) - r + 0.2); };   /* (and to either end of their line) */
+    for (const q of G.world.blockers) if (!q[3]) see(q, q[2]); for (const q of G.world.bushes) see(q, q[2]); for (const q of G.world.trees) m = Math.min(m, Math.hypot(q[0] - c[0], q[1] - c[1]) - q[2] * 7);
+    for (const [b, w] of [[0.2, 1.35], [2.0, 1.0], [3.7, 3.0], [5.2, 1.5]].slice(0, room.allies ? 4 : 1)) m -= place(b, w, k)[1] * 0.25; return m; };   /* and somewhere for him and his to stand */
+  let shot = null, most = -99; for (const [b, s] of [[6.6, 3.2], [5.6, 2.8], [6.2, 2.2], [4.6, 2.4], [5.2, 1.6]]) for (const k of [1, -1]) { const m = open(k, b, s); if (m > most + 0.25) { most = m; shot = [k, b, s]; } }
+  const side = shot[0]; { const [x, z] = place(0.2, 1.35, side)[0] || at(0.2, 0); K.pos.set(x, 0, z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); }   /* clear of the slips */
+  // the full bodies, stood there: nobody thinks and nobody is hit until the day has begun
+  const real = (f, o, x, z, yaw, L) => { dress(f, o); fresh(f); freshWear(f); f.c.root.visible = true; f.pos.set(x, 0, z); f.facing = yaw; f.place(); f.anim.replant(); f.anim.cape?.teleport(); L.push(f); };
+  const kinds = [...room.roster]; if (room.type === 'blade' && kinds.includes('d')) { kinds.splice(kinds.indexOf('d'), 1); kinds.unshift('d'); }
   buildRanks(); if (RANKS) {
     const wide = room.type === 'battle' ? 7 : 4, gap = room.type === 'battle' ? 1.15 : 1.75;
     for (let i = 0, k = 0; k < n && i < n * 3; i++) {
       const lead = room.type === 'blade' && !k, r = Math.floor(i / wide), c = i % wide, h = Math.sin(i * 12.9 + room.day * 7.1) * 43758.5, j = h - Math.floor(h), loose = room.type === 'battle' ? 0.2 : 0.95;
       const [x, z] = lead ? at(far - 2.0, 0) : at(far + r * (gap + 0.1) + (j - 0.5) * loose, (c - (wide - 1) / 2) * gap + (r % 2) * gap * 0.4 + (((j * 7) % 1) - 0.5) * loose); if (!lead && !free(x, z)) continue; k++;
+      if (G.pool[k - 1] && FOES[kinds[k - 1]]) { real(G.pool[k - 1], FOES[kinds[k - 1]], x, z, yaw + (j - 0.5) * 0.3, G.foes); continue; }
       out.push({ ...rankOf('t', k), x, z, yaw: yaw + (j - 0.5) * 0.3 }); }
-    for (let i = 0; i < (room.allies || 0); i++) { const [x, z] = at(2.4 + i * 1.8, -side * (1.7 + i * 2.1)); if (free(x, z)) out.push({ ...rankOf('v', i + 2), x, z, yaw: K.facing }); }
+    for (let i = 0; i < (room.allies || 0); i++) { const [q] = place(...[[2.0, 1.0], [3.7, 3.0], [5.2, 1.5]][i % 3], side); if (!q) continue; const [x, z] = q; if (G.vpool[i]) real(G.vpool[i], allyOf(i, Math.min(room.allies, G.vpool.length), room.day || 0), x, z, K.facing, G.allies); else out.push({ ...rankOf('v', i + 2), x, z, yaw: K.facing }); }
     for (const q of [...CROWD.v, ...CROWD.t]) q.c.root.visible = false; RANKS.set(out, G.t);
   }
-  const k = side, [lx, lz] = at(far, 1.1 * k), look = [lx, H(lx, lz) - 1.1, lz];
-  G.cam.cut([cam(k, 5.0, 4.1, 2.9), look], [cam(k, 4.3, 3.5, 2.6), look], 10);
+  const k = side; let [lx, lz] = at(far, 1.1 * k);
+  {   /* turned as far his way as it takes to have the whole of him in it */
+    const p = cam(k, shot[1] - 0.7, shot[2], 2.9), aK = Math.atan2(K.pos.x - p[0], K.pos.z - p[2]), aF = Math.atan2(lx - p[0], lz - p[2]), d = Math.atan2(Math.sin(aK - aF), Math.cos(aK - aF)), L = Math.hypot(lx - p[0], lz - p[2]);
+    if (Math.abs(d) > 0.44) { const a = aK - Math.sign(d) * 0.44; lx = p[0] + Math.sin(a) * L; lz = p[2] + Math.cos(a) * L; } }
+  const look = [lx, H(...at(far, 1.1 * k)) - 1.1, lz];
+  const [, b, s] = shot; for (const e of [0, 0.7]) { const p = cam(k, b - e, s, 0); for (const u of [0.9, 2.1]) { const l2 = Math.hypot(lx - p[0], lz - p[2]); tread(p[0] + (lx - p[0]) / l2 * u, p[2] + (lz - p[2]) / l2 * u, 1.1, 1, 0.2); } }   /* no grass up against the glass */
+  G.cam.cut([cam(k, b, s, 2.9), look], [cam(k, b - 0.7, s, 2.6), look], 10);
 }
 // two doors: each one shown as it would be, the ground and the hour, while it is looked at
 function preview(room) {
@@ -4444,6 +4466,7 @@ function loop(now) {
   }
   // watchers: they breathe and watch
   for (const w of G.watchers) { const p = w.c.root.position, e = camera.matrixWorld.elements;   /* in the trees, and only drawn when they can be seen: a skinned body is never culled by itself */
+    const N = G.world.arena; if (N && Math.hypot((p.x - N.x) / ((N.rx || N.r) + 0.6), (p.z - N.z) / ((N.rz || N.r) + 0.6)) < 1) { w.c.root.visible = false; continue; }   /* nobody stands about in the middle of a fight */
     w.c.root.visible = !G.world.inside && (p.x - camera.position.x) * -e[8] + (p.z - camera.position.z) * -e[10] > -2 && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 70;
     const hp = K.pos; if (Math.hypot(hp.x - w.c.root.position.x, hp.z - w.c.root.position.z) > 40) continue; if (w.c.expr) { w.c.expr.update(dt, 'curious'); w.an.look = (w.eye || (w.eye = new THREE.Vector3())).set(hp.x, hp.y + 1.55, hp.z); } w.an.update(dt); { const dy = Math.atan2(hp.x - w.c.root.position.x, hp.z - w.c.root.position.z) - w.c.root.rotation.y; w.c.root.rotation.y += Math.atan2(Math.sin(dy), Math.cos(dy)) * Math.min(1, dt * 0.8); } }
   pumpVoice();
