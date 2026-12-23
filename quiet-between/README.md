@@ -89,17 +89,14 @@ Ten places, picked on the title screen (or by link: `#ox`, `#berth`, `#midwatch`
 - **The people:** an Outworker crew in rigger suits, and their foreman as the boss, who charges.
 
 ### Meridian · The Spine (`#spine`)
-- **The ride up:** you start in Spoke Seven's lift car. The shaft slides past the window, gravity bleeds away over the ride, and the doors open at the axis.
-- **Zero g:** Tender floats. Look up or down and move to rise or sink, hold SPRINT to thrust, and suit jets slow her drift. She hangs loose when she's still.
-- **The hub:** its window looks out on the lightline, close enough to warm your face, with the whole Floor wrapped round beyond it.
-- **The Cordon docks:** cutters in their cradles, cargo drifting on tethers, and dockhands floating at their work.
-- **The foundry:** molten metal held in a field ring, drifting in spheres that never touch a wall.
-- **Three places to find:** the hub window, the docks and the foundry.
-- **Zero-g fighting:**
-  - Outworkers are cutting a cutter out of its cradle on the docks.
-  - A blow only lands on someone at about your own height, and enemies swim up or down to meet you.
-  - A shove or a throw sends them drifting until they slam into a bulkhead.
-  - Dodge next to a wall, floor or ceiling to push off it and drift.
+Rebuilt 23 Dec: she flies like a ship, and the level runs the length of Meridian and out of the far end.
+- **The route:** the lift car, the hub window, the Cordon docks (Cutter Twelve is cut loose), Foundry 2, the open truss with the Floor turning all the way round her, the line car (fifteen kilometres down the lightline), the aft cap lock, the end of the boom. She flies Twelve home.
+- **Flight** (`engine/37c-zero-g-flight.js`, knobs in `ZGT`): full six-way attitude and momentum. She banks, loops, rolls, drifts when left alone, lands on any surface and kicks off it. About 25 blended poses; limbs trail her turns.
+- **Controls:** stick or WASD fly, drag or right stick turns her. Up and down: look and fly, or R / V. Roll: hold DODGE and slide sideways, Z / C, d-pad left and right. SPRINT boosts; hold DODGE brakes; tap DODGE tumbles, or kicks off a wall. SHOVE held grabs and throws. Boosting into someone is a flying kick.
+- **The thieves** (`levels/45c-spine-crew.js`): kicker, gunner, line-thrower, heavy, and Marit Drogue in the tow frame. Each attack has its own warning. Heavy frames are plated in front.
+- **Finds:** a tin in the truss (+12 h), a mail bag outside (+18 h), the hoops. Bringing Twelve home the first time pays +30 h.
+- **For scripts:** `QB_AFT.at('yard' | 'ride', metres | 'lock' | 'out')` jumps to a place (the talk reads `leg`, `pump`, `pumping`, `won` from it). `ZG.solid`, `float`, `gate`, `open`, `mind`, `hooks`. Checkpoints there may carry a `y`.
+- **Not done:** no save part way; trusses and cables aren't solid; heaviest frames are the docks (over the phone target).
 
 ### Meridian · The Port Gallery (`#hull`)
 - **Ports in the floor:** a public gallery in the hull, with round ports in the floor that you can stand on.
@@ -322,17 +319,19 @@ From Will's Greybox movement engine (`Game` branch `claude/character-skeleton-jo
 - Voices: Floor notices on Meridian's public address, other convict tugs on the Harbor band, Meridian news on the tug between drops.
 
 ### Combat
-- STRIKE chains jab, cross, knee. Hold STRIKE to charge a heavy blow, release to swing it.
+- STRIKE throws strings of four, never the same string twice running: jab, cross, hook, body hook, elbow, low kick, headbutt, and a knee, push kick or roundhouse that puts him on his back. Hold STRIKE to charge a heavy blow, release to swing it.
 - SHOVE grabs and throws anyone who isn't heavy (heavies once they're staggered and hurt). Thrown bodies bowl others over and slam walls.
-- DODGE late in a windup (red ring) to counter. STRIKE a staggered, nearly beaten enemy for a takedown.
+- DODGE late in a windup (red ring) to counter. STRIKE a staggered, nearly beaten enemy to finish it (four finishes).
+- Heavies and bosses have a balance bar under their health. Every blow fills it; full, they're open to a finish.
+- Two close in at a time; the rest stand off and circle.
 - Acid pools on Harbor burn anyone in them: knock enemies in, stay out yourself.
 - Enemies spread out to flank; gunners move to cover; crews call it out.
 
-Controls: phone has a left stick and STRIKE / SHOVE / DODGE / USE; drag the right side to look. Keyboard: WASD, Shift sprint, drag mouse to look, J strike (tap again to chain jab, cross, knee), K shove, Space dodge, E use.
+Controls: phone has a left stick and STRIKE / SHOVE / DODGE / USE; drag the right side to look. Keyboard: WASD, Shift sprint, drag mouse to look, J strike (tap again to chain), K shove, Space dodge, E use.
 
 Debug: `?auto` skips the title. `window.QB` exposes state for scripted playtests.
 
-Moves: STRIKE chains jab, cross, knee. SHOVE a staggered enemy to throw them; DODGE late in an enemy's windup (red ring) to counter; STRIKE a staggered, nearly beaten enemy for a takedown.
+Moves: STRIKE chains strings of four. SHOVE a staggered enemy to throw them; DODGE late in an enemy's windup (red ring) to counter; STRIKE a staggered, nearly beaten enemy for a takedown.
 
 Sound and music are synthesized in the browser (no audio files). SOUND button or M toggles it.
 
@@ -782,3 +781,9 @@ It was a black room with holes in it. Now it's a promenade in the belly of the d
 - **Things you use:** the trench and its walkway, the tower and the line, the crane, the hull plate, the welded yard and the sealed lockers.
 - **The bunker, inside:** a watch desk, a map of the site you're standing on (drawn from the layout, acid in red), the breaker, a cage lift, and the lower level: racks of the site's memory and the core's cradle.
 - **Sound:** 11 (`ct-`): lift, breaker, grapple, line, crane, walkway (and its fall), hatch, pod, and the air in both rooms. **Voice:** nothing new needed; the contract lines came with the depot. Lines with a number in them stay text.
+
+### Combat, the camera, talk and zero g (23 Dec)
+- **Blows:** poses in `engine/08e-more-strikes.js`; strings, finishes, balance, knockdowns and turn-taking in `16d-the-exchange.js` (`STRINGS`, `BAL`, `TURN` on the console); trails and contact flashes in `15d-blows-you-can-see.js`. Trails follow the real fist, boot or bar.
+- **Camera:** `engine/40b-camera-room.js`, knobs in `CAMR`. In a fight it comes round to the side so both of them can be seen, keeps a windup in view and steps round anyone in the way. In a tight place it looks for a better angle before it comes in, and can't pass through a wall. Known weak spot: her back flat to a wall right after a fast turn of the view.
+- **Talk:** `systems/17b` (`talk(id)`, `talkSet`, `sayLight`, the Spine's lines), `17c` (what enemies shout), `28c` (21 mess scenes, more from each of the crew), `57b` (the Floor, Lowmarket, Medals, the depot, the air). `window.QB_TALK` for tests. About 640 new lines, placeholders for the owner to rewrite. Miriam no longer stands on the tug after the Landing.
+- **Checks:** `fight-feel.cjs PORT 1-8` runs part of the list, so it can be split. New: all six strings land all four blows.

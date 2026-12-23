@@ -243,7 +243,7 @@ if (CO) {
       e.st = Math.min(e.st, .43); G.slowmo = .7; G.slowK = .045; player.x = 0; player.z = -2; player.vx = player.vz = 0; player.yaw = Math.PI; if (Math.floor(((COS.fz || 0) + 1 / 60) / .95) > Math.floor((COS.fz || 0) / .95)) { if (!REC.sfx('heart')) { tone(54, .16, 'sine', .2, 38); after(() => tone(48, .14, 'sine', .12, 36), 9); } } /* her pulse */ COS.fz = (COS.fz || 0) + 1 / 60; G.ride = { p: [1.25 - Math.min(.25, COS.fz * .03), 1.02, -.62 - Math.min(.35, COS.fz * .04)], l: [-.12, 1.42, -3.9] }; coach('dodge', KEY.dg, 'slip it and take the bar off him', 'bD', () => COS.beats.woke, 99); return; }
     COS.beats.woke = 1; G.slowmo = 0; if (G.ride) { camPos.set(...G.ride.p); G.ride = null; } send(.4, -20, 2.5); objective('Get up. Get them off you.');
     say(L('FLETCHER!', 'Leave her. Bring the core. The Gannet won\'t sit in this weather for any of you.'), 'Captain Fletcher, of the salvage tug Gannet. That\'s my core on his back.');
-    after(() => coach('strike', KEY.atk, 'tap it to chain: jab, cross, knee', 'bA', () => did.atk >= 3, 10), 1500); }
+    after(() => coach('strike', KEY.atk, 'tap it to chain blows: four to a string', 'bA', () => did.atk >= 3, 10), 1500); }
 
   // ---------------------------------------------------------------- 2 · the wreck: what the wind does
   E({ id: 'co-wreck', trigger: () => player.z < -16.2, cp: { x: 0, z: -14.8 },

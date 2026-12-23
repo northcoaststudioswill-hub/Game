@@ -76,6 +76,8 @@ Files that exist are kept, so to redo one, delete it from `prototype/assets/audi
 - `storm-bed`, `gale` and `skiff` loop under the level: check for a click at the seam.
 - Sound generation uses `eleven_text_to_sound_v2`, which ElevenLabs says it will remove on 1 March 2027 (`SFX_MODEL` overrides it).
 
+**23 Dec: talk and the Spine.** 165 more Tender lines (groups `zero`, `zerofight`, `zerosaid`, `bark2`, `places`, `mess2`; 784 in all) and 13 more sounds (`sp-`; 177 in all). Everyone but Tender is still text. Checked by speech recognition and by length and loudness only: nobody has listened. Worth an ear: "I'd thought I was only doing that on the inside" and "...until they've finished" (each may lose a letter), and the `sp-breath`, `sp-yard` and `sp-ride` loops. Still using stand-ins: a jet loop that follows thrust, a brake hiss, boots on plating, a tether throw, a whine before a dive.
+
 ## Check it
 ```
 cd prototype && python3 -m http.server 8765 &      # and web/dist on 8766
