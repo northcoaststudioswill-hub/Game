@@ -78,7 +78,8 @@ The Round. The sandbox can go to the Fallen Stretch, the Foot of the Stair and t
 
 - **Floors.** Every walked floor's layer coordinate is slid into the pale beds (`floorCoord`), and the beds of the banks
   beside it slide with it, so the beds stay level and no dark thin one comes up through a floor as a blot. The same in
-  Ahn-Meru and the Clay Pits, each with its own beds. The heights are untouched.
+  Ahn-Meru and the Clay Pits, each with its own beds. The column repeats every 96 m, and `calm` slides to
+  the nearest repeat. The heights are untouched.
 - **The dome row** is built as shells of laid courses: a low arched door each, a footing, a ring left open at the top,
   upright joints between the blocks. The fallen ones stand to a ragged course and lie in curved plates. Same places,
   same colliders.

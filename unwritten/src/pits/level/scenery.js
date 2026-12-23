@@ -14,7 +14,7 @@ import { ROW, gridSurface, mergeSed } from '../../world/strata.js';
 import { butte, prism, rect, wallStrip, line, superSection, sweep } from '../../world/sedgen.js';
 import { P, RIM, BENCHES, FLOOR, POOL, REST, WAY_ON, STAIR } from '../plan.js';
 import { TABLE, MERU_I } from './extent.js';
-import { groundTable, groundAt, levelAt } from './ground.js';
+import { groundTable, groundAt, levelAt, boundsAt } from './ground.js';
 import { calm } from '../../descent/detail/kit.js';
 import {
   angd, FACE_R, LEVEL_Y, CUT, BANK, rimR, faceR, RAMPS, rampS, rampB, rampY, lipH, LIP, ST, SU, SV, stairA, stairP, stairXZ, stairLine, upperAt, bank,
@@ -30,18 +30,19 @@ const coordOf = (strata, x, y, z) => y + strata.warp(x, y, z);
 const CLEAN = [[32.8, 33.95], [27.85, 28.5], [22.6, 23.6], [21.5, 22.4], [16.7, 17.15]];
 export const floorCoord = (strata, x, y, z) => {
   const h = coordOf(strata, x, y, z), lv = levelAt(x, z), W = CLEAN[lv]; if (!W) return h;
-  if (lv === 0) {
-    // the pit-head, as the benches; and the rim round the pit, all of it what was tipped there out of the pit: one
-    // mixed pale ground, the heaps no more bedded than a heap is
-    const kH = smoothstep(HEAD.r + 5, HEAD.r + 1, Math.hypot(x - REST.x, z - REST.z)) * smoothstep(1.0, 0.3, Math.abs(y - REST.y));
-    const kR = smoothstep(365, 371, x) * smoothstep(54, 45, Math.hypot(x - P.x, z - P.z));
-    return lerp(lerp(h, 33.35 - 96 + 0.5 * Math.tanh((y - RIM.y) / 2.4) + 0.2 * (noise2(x * 0.35, z * 0.35) - 0.5), kR), h + calm(REST.y + strata.warp(x, REST.y, z), W[0], W[1]), kH);
-  }
-  // (the head of a ramp down from the level above lies in that one's bed for its first metre and a half)
-  const Y = LEVEL_Y[lv], up = lv === 1 ? REST.y : LEVEL_Y[lv - 1], U = CLEAN[lv - 1];
-  return h + smoothstep(3.0, 0.4, Math.abs(y - Y)) * calm(Y + strata.warp(x, Y, z), W[0], W[1])
-    + smoothstep(1.9, 1.2, Math.abs(y - up)) * calm(h, U[0], U[1]);
+  if (lv === 0) return rimCoord(strata, x, y, z);
+  const Y = LEVEL_Y[lv];
+  return h + smoothstep(3.0, 0.4, Math.abs(y - Y)) * calm(Y + strata.warp(x, Y, z), W[0], W[1]);
 };
+/** The same for the ground above the pit: the pit-head, and the rim. */
+function rimCoord(strata, x, y, z) {
+  const h = coordOf(strata, x, y, z), W = CLEAN[0];
+  // the pit-head, as the benches; and the rim round the pit, all of it what was tipped there out of the pit: one
+  // mixed pale ground, the heaps no more bedded than a heap is
+  const kH = smoothstep(HEAD.r + 5, HEAD.r + 1, Math.hypot(x - REST.x, z - REST.z)) * smoothstep(1.0, 0.3, Math.abs(y - REST.y));
+  const kR = smoothstep(361.4, 365.4, x) * smoothstep(52.5, 48, Math.hypot(x - P.x, z - P.z));
+  return lerp(lerp(h, 33.35 - 96 + 0.5 * Math.tanh((y - RIM.y) / 2.4) + 0.2 * (noise2(x * 0.35, z * 0.35) - 0.5), kR), h + calm(REST.y + strata.warp(x, REST.y, z), W[0], W[1]), kH);
+}
 
 // ------------------------------------------------------------------ the ground
 /** Where a ground vertex is worn (aSed.z): the ramps' and the flight's walked line, a little on the benches. */
@@ -58,26 +59,32 @@ function wear(x, z) {
   return 0;
 }
 
+/** How light the ground is at a sample of the table: darker lower than the ground about it, lighter on a rise. */
+function openTone(ti, tj) {
+  const T = groundTable(), K = 6; let sum = 0;
+  for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if (di || dj) sum += T.h[Math.min(T.nz - 1, Math.max(0, tj + dj * K)) * T.nx + Math.min(T.nx - 1, Math.max(0, ti + di * K))];
+  return 0.82 - (sum / 8 - T.h[tj * T.nx + ti]) * 0.14;
+}
 /** The ground mesh over the table's columns `cols` and rows `rows` (index lists, ascending): the same triangles
  *  groundAt reads where they are single cells, with a skirt hung 2.5 m from its open edges so no crack shows. */
 export function groundGeometry(strata, cols, rows, keep = null) {
   const T = groundTable(), { st, x0, z0, h: H } = T, nx = cols.length, nz = rows.length;
-  const pos = [], sed = [], idx = [], K = 6;
+  const pos = [], sed = [], idx = [], flat = [];
   const vi = new Int32Array(nx * nz).fill(-1);
   const vert = (ci, cj) => {
     const k = cj * nx + ci; if (vi[k] >= 0) return vi[k];
     const ti = cols[ci], tj = rows[cj], x = x0 + ti * st, z = z0 + tj * st, y = H[tj * T.nx + ti];
-    let sum = 0, c = 0;
-    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-      if (!di && !dj) continue;
-      const ii = Math.min(T.nx - 1, Math.max(0, ti + di * K)), jj = Math.min(T.nz - 1, Math.max(0, tj + dj * K));
-      sum += H[jj * T.nx + ii]; c++;
-    }
-    const rise = sum / c - y, r = Math.hypot(x - P.x, z - P.z);
+    const r = Math.hypot(x - P.x, z - P.z);
     // the pit's floor and the clay round the water dark with wet
     const wet = levelAt(x, z) === 4 ? 0.24 + 0.16 * (1 - smoothstep(POOL.r - 1, POOL.r + 2.5, Math.hypot(x - POOL.x, z - POOL.z))) : 0;
+    // (level ground stopping at a cut, or starting at its foot, is level right up to it: the cut's own fall would shade
+    // the last cells of it dark, in steps)
+    if (ti && tj && ti < T.nx - 1 && tj < T.nz - 1) {
+      let lvl = 0, far = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if (di || dj) { const d = Math.abs(H[(tj + dj) * T.nx + ti + di] - y); if (d < 0.07) lvl++; else if (d > 0.45) far++; }
+      if (far && lvl >= 2) flat.push(pos.length / 3);
+    }
     pos.push(x, y, z);
-    sed.push(floorCoord(strata, x, y, z), clamp01(0.82 - rise * 0.14 - wet + (r > RIM.r + 2 ? 0.04 : 0)), wear(x, z));
+    sed.push(floorCoord(strata, x, y, z), clamp01(openTone(ti, tj) - wet + (r > RIM.r + 2 ? 0.04 : 0)), wear(x, z));
     return (vi[k] = pos.length / 3 - 1);
   };
   const edges = new Map();
@@ -97,10 +104,36 @@ export function groundGeometry(strata, cols, rows, keep = null) {
   g.setAttribute('aSed', new THREE.Float32BufferAttribute(sed, 3));
   g.setIndex(new THREE.BufferAttribute(pos.length / 3 > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
   g.computeVertexNormals();
+  for (const v of flat) g.attributes.normal.setXYZ(v, 0, 1, 0);
   // (the skirt is wound both ways, so its foot's normals come to nothing and it lit white in a line: they are the edge's)
   { const N = g.attributes.normal; for (const [v, o] of low) N.setXYZ(o, N.getX(v), N.getY(v), N.getZ(v)); }
   g.computeBoundingSphere(); g.computeBoundingBox();
   return g;
+}
+/** The crest where the way in comes out over the pit: the first of it he sees, from three or four metres. The table's
+ *  own cells there are 0.6 m, long straight edges against the hole; this lies over them at a third of that, a lip of
+ *  tipped clay, lumpy along the crest and thin on the walked way, and runs in under the ground at its sides. */
+const CREST = { x0: 360.1, x1: 366.1, z0: 33.1, z1: 45.1 };
+const crestAt = (x, z) => { let m = 0; for (let i = 0; i < 8; i++) m += groundAt(x + Math.cos(i * TAU / 8) * 0.9, z + Math.sin(i * TAU / 8) * 0.9); return smoothstep(0.02, 0.3, groundAt(x, z) - m / 8); };
+function crestLip(strata) {
+  const { x0, x1, z0, z1 } = CREST, st = 0.2, nx = Math.round((x1 - x0) / st), nz = Math.round((z1 - z0) / st), pos = [], sed = [], idx = [], up = [];
+  const W = [[0, 0, 0.2]]; for (let i = 0; i < 8; i++) W.push([Math.cos(i * TAU / 8) * 0.42, Math.sin(i * TAU / 8) * 0.42, 0.1]);
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+    const x = x0 + i * st, z = z0 + j * st, y0 = groundAt(x, z), e = smoothstep(0, 0.9, Math.min(x - x0, x1 - x, z - z0, z1 - z));
+    let y = 0; for (const [a, b, w] of W) y += groundAt(x + a, z + b) * w;
+    // (off the way: lumps, most along the crest)
+    const off = smoothstep(-0.35, 0.35, boundsAt(x, z)), n = noise2(x * 1.7 + 5, z * 1.7) * 0.6 + noise2(x * 4.1, z * 4.1 + 9) * 0.4;
+    const lift = lerp(0.015, 0.05 + (0.05 + 0.22 * crestAt(x, z)) * n + 0.34 * smoothstep(0.35, 0.8, noise2(x * 0.9 + 3, z * 0.9 + 40)), off);
+    y = Math.max(y, y0) + lift; y = lerp(y0 - 0.12, y, e);
+    pos.push(x, y, z); up.push(e); sed.push(floorCoord(strata, x, y0, z), clamp01(0.74 + 0.16 * n * off), 0.25 * (1 - off));
+  }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; if (!(up[a] + up[b] + up[c] + up[d])) continue;
+    if ((i + j) & 1) idx.push(a, c, b, b, c, d); else idx.push(a, c, d, a, d, b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aSed', new THREE.Float32BufferAttribute(sed, 3));
+  g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 const range = (a, b, s = 1) => { const out = []; for (let i = a; i < b; i += s) out.push(i); out.push(b); return out; };
 /** The four pieces of the ground: near and far, the strip where Ahn-Meru's table overlaps this one (x 358 to 362.2,
@@ -112,7 +145,7 @@ export function groundPieces(strata) {
   const fineBlock = (i, j) => { const x = T.x0 + (i - (i - MERU_I) % 2 + 1) * T.st, z = T.z0 + (j - j % 2 + 1) * T.st; return Math.hypot(x - P.x, z - P.z) < 40 || x < 381 || Math.hypot(x - J.x, z - J.z) < 16; };
   const colsC = range(MERU_I, T.nx - 1, 2);
   return {
-    near: mergeSed([groundGeometry(strata, range(MERU_I, T.nx - 1), rowsN, (i, j) => fineBlock(i, j)), groundGeometry(strata, colsC, rowsF, (i, j) => !fineBlock(i, j))]),
+    near: mergeSed([groundGeometry(strata, range(MERU_I, T.nx - 1), rowsN, (i, j) => fineBlock(i, j)), groundGeometry(strata, colsC, rowsF, (i, j) => !fineBlock(i, j)), crestLip(strata)]),
     nearStrip: groundGeometry(strata, range(0, MERU_I), rowsN),
     far: groundGeometry(strata, [MERU_I, ...range(MERU_I + 1, T.nx - 1, 2)], rowsF),
     farStrip: groundGeometry(strata, [...range(0, MERU_I - 1, 2), MERU_I], rowsF),
@@ -142,7 +175,7 @@ function relief(strata, t, y, coord, seed, fine) {
 /** A worked face along a line of points { x, z, nx, nz (where the face looks), t (arc metres), top, bot }: from bot
  *  up to top, cut back into the clay (relief); then its cap, back from the top edge: one row at each of `capRows`
  *  (metres behind the face's line), at capY(point, back) (default: level at top). Faces the n side. */
-function cutFace(strata, pts, { rowH = 0.28, cap = 0.75, capRows = null, capY = null, seed = 1, fine = true, ends = false } = {}) {
+function cutFace(strata, pts, { rowH = 0.28, cap = 0.75, capRows = null, capY = null, seed = 1, fine = true, ends = false, capCoord = coordOf, capTone = null } = {}) {
   const backs = capRows || [cap / 2, cap];
   const nu = pts.length - 1, maxH = Math.max(...pts.map((p) => p.top - p.bot)), nv = Math.max(2, Math.ceil(maxH / rowH)), rows = nv + backs.length;
   const cols = pts.length, pos = new Float32Array(cols * (rows + 1) * 3), sed = new Float32Array(cols * (rows + 1) * 3);
@@ -162,7 +195,7 @@ function cutFace(strata, pts, { rowH = 0.28, cap = 0.75, capRows = null, capY = 
       }
       const o = (i * (rows + 1) + j) * 3;
       pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
-      sed[o] = coordOf(strata, x, y, z); sed[o + 1] = clamp01(0.7 - (j <= nv ? d : 0) * 1.8 + 0.08 * (hash(i * 0.37 + j) - 0.5)); sed[o + 2] = 0;
+      sed[o] = (j <= nv ? coordOf : capCoord)(strata, x, y, z); sed[o + 1] = clamp01(j > nv && capTone ? capTone(x, z) : 0.7 - (j <= nv ? d : 0) * 1.8 + 0.08 * (hash(i * 0.37 + j) - 0.5)); sed[o + 2] = 0;
     }
   }
   const idx = [];
@@ -218,7 +251,7 @@ export function faceGeometry(strata, far = false) {
       pts.push({ x, z, nx: -Math.cos(b), nz: -Math.sin(b), t: b * ri0, b, R, top: upperAt(k, R + CUT.s1 + 0.02, b) - 0.02, bot: LEVEL_Y[k + 1] - 0.4 });
     }
     const capY = (p, back) => { const r = p.R - CUT.foot + back, x = P.x + Math.cos(p.b) * r, z = P.z + Math.sin(p.b) * r; return (k === 0 ? upperAt(0, Math.max(r, p.R + CUT.s1 + 0.02), p.b) : LEVEL_Y[k]) - 0.02 + bank(k, r, p.b, x, z); };
-    const g = cutFace(strata, pts, { rowH, seed: 11 + k * 5, fine: !far, capRows: backs, capY, ends: true });
+    const g = cutFace(strata, pts, { rowH, seed: 11 + k * 5, fine: !far, capRows: backs, capY, ends: true, capCoord: k ? coordOf : rimCoord, capTone: k ? null : (x, z) => { const T = groundTable(); return openTone(clamp(Math.round((x - T.x0) / T.st), 0, T.nx - 1), clamp(Math.round((z - T.z0) / T.st), 0, T.nz - 1)); } });
     if (!far) FACE_GRID[k] = { b0, b1, n, rows: Math.max(2, Math.ceil(Math.max(...pts.map((p) => p.top - p.bot)) / rowH)) , stride: 0, pos: g.attributes.position.array };
     if (!far) FACE_GRID[k].stride = FACE_GRID[k].rows + backs.length + 1;
     geos.push(g);
@@ -243,6 +276,12 @@ export function clods(strata) {
     for (const [px, py, pz] of P0) { const j = rng.range(0.82, 1.12), lx = px * fx * j, lz = pz * fz * j; pos.push(x + lx * cy + lz * sy, y + py * fy * j, z - lx * sy + lz * cy); sed.push(c + py * r * 0.4, clamp01(0.66 + py * 0.16 - dark + (rng() - 0.5) * 0.1), 0); }
     for (const i of I0) idx.push(b + i);
   };
+  // (and along the crest where the way comes out over the pit, off the walked line)
+  for (let i = 0; i < 420; i++) {
+    const x = rng.range(CREST.x0 + 0.8, CREST.x1 - 0.3), z = rng.range(CREST.z0 + 0.8, CREST.z1 - 0.5), c = crestAt(x, z);
+    if (rng() > c * 0.3 || boundsAt(x, z) < 0.25) continue;
+    const s = rng() < 0.15 ? rng.range(0.1, 0.17) : rng.range(0.03, 0.09); clod(x, groundAt(x, z) + 0.06 + s * 0.3, z, s, 33.35 - 96 + rng.range(-0.4, 0.4), 0);
+  }
   for (let k = 1; k <= 3; k++) {
     const n = Math.round(TAU * FACE_R[k] * 2.6);
     for (let i = 0; i < n; i++) {
@@ -287,8 +326,10 @@ export function rampGeometry(strata, far = false) {
       o.set(P.x + Math.cos(b) * r, rampY(R, s) + 0.012, P.z + Math.sin(b) * r);
     });
     { const N = top.attributes.normal; let sy = 0; for (let i = 0; i < N.count; i++) sy += N.getY(i); if (sy < 0) { const a = top.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } top.computeVertexNormals(); } }
+    // (trodden all the way with the pale clay of the level it goes down to)
+    const W = CLEAN[LEVEL_Y.indexOf(R.yl)] || CLEAN[1];
     const P2 = top.attributes.position, sed = new Float32Array(P2.count * 3);
-    for (let i = 0; i < P2.count; i++) { const x = P2.getX(i), y = P2.getY(i), z = P2.getZ(i); sed[i * 3] = coordOf(strata, x, y, z); sed[i * 3 + 1] = 0.74; sed[i * 3 + 2] = 0.3; }
+    for (let i = 0; i < P2.count; i++) { const h = coordOf(strata, P2.getX(i), P2.getY(i), P2.getZ(i)); sed[i * 3] = h + calm(h, W[0], W[1]); sed[i * 3 + 1] = 0.74; sed[i * 3 + 2] = 0.3; }
     top.setAttribute('aSed', new THREE.BufferAttribute(sed, 3));
     geos.push(top);
   }

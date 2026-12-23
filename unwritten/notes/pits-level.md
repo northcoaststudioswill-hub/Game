@@ -124,6 +124,8 @@ bounds 0.18 µs inside, 3 µs sliding along an edge. Building it: about 0.6 s.
 ## The detail pass (`detail.js`, `level/scenery.js`)
 
 - **Floors:** each level lies in one clean pale bed (`CLEAN`, `floorCoord`); the pit's floor is darker, wet.
+- **The crest** where the way in comes out over the pit is a lip of tipped clay, a finer mesh over the table's cells
+  (`crestLip`), lumpy off the walked way and a centimetre or two thick on it. Drawn only; the heights are untouched.
 - **Clods** along the spoil banks and crumbled at the faces' feet (`clods`).
 - **The pool** holds the faces round it: each ring the reflected line of sight meets, its beds in bands (`buildPool`).
 - **The skidway:** two grooves down the middle of every bench and ramp, sleepers across the ramps, a snubbing post at each
