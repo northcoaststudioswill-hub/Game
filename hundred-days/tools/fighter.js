@@ -2,9 +2,9 @@
 (() => {
   const { G } = __api, F = G.fight, pad = __pad, V = __v, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const SK = { //  how late they see it   how much that varies   do they try to parry, dodge, guard   how greedy   how often they misjudge
-    good: { see: 0.2, sd: 0.04, parry: 0.65, dodge: 0.95, greed: 0.12, slip: 0.05, reads: 1, timing: 0.05 },
-    average: { see: 0.3, sd: 0.08, parry: 0.25, dodge: 0.8, greed: 0.35, slip: 0.16, reads: 0.8, timing: 0.1 },
-    careless: { see: 0.42, sd: 0.13, parry: 0.06, dodge: 0.55, greed: 0.65, slip: 0.3, reads: 0.45, timing: 0.17 },
+    good: { see: 0.2, sd: 0.04, parry: 0.65, dodge: 0.95, greed: 0.12, slip: 0.05, reads: 1, ring: 0.92, timing: 0.05 },
+    average: { see: 0.3, sd: 0.08, parry: 0.25, dodge: 0.8, greed: 0.35, slip: 0.16, reads: 0.8, ring: 0.68, timing: 0.1 },
+    careless: { see: 0.42, sd: 0.13, parry: 0.06, dodge: 0.55, greed: 0.65, slip: 0.3, reads: 0.45, ring: 0.42, timing: 0.17 },
   };
   let B = null;
   /** Nobody is watching: no picture, no crowd, no bones. Only what decides a fight. */
@@ -20,7 +20,7 @@
   const tap = (i, ms = 0.08) => { set(i, 1); B.release[i] = B.t + ms; };
   const go = (yaw, m = 1) => { const r = yaw - (G.cam.yaw + Math.PI); B.ax = [-Math.sin(r) * m, -Math.cos(r) * m]; };
   function think() {
-    const I = F.ilse, S = B.S, T = F.target; B.ax = [0, 0]; let guard = false, run = false, look = 0, hold = false; if (F.phase === 'verdict') { if (F.asking && F.asking.t > 0.6 && !F.asking.pick) tap(0); fin(0, 0, 0); return; } if (F.phase !== 'on' || !T) { fin(0, 0, 0); return; }
+    const I = F.ilse, S = B.S, T = F.target; B.ax = [0, 0]; let guard = false, run = false, look = 0, hold = false; if (F.phase === 'verdict') { if (F.asking && F.asking.t > 0.6 && !F.asking.pick) tap(0); fin(0, 0, 0); return; } if (F.phase === 'wind') { if (F.windT > 3 && !B.release[2] && B.t > (B.next || 0)) { B.next = B.t + 0.6; tap(2); } fin(0, 0, 0); return; } if (F.phase !== 'on' || !T) { fin(0, 0, 0); return; }
     const to = Math.atan2(T.pos.x - I.pos.x, T.pos.z - I.pos.z), d = F.reach(T), busy = !['move', 'charge'].includes(I.s), press = B.t > B.wait;
     // somebody is winding up: seen a little late, answered a little early or a little late
     const by = F.foes.find((f) => f.live && f.s === 'attack' && f.t < f.tHit + 0.05 && (f.K.grey ? f.kind !== 'patient' : true) && (F.looking(f) || B.rnd() < 0.2));
@@ -36,12 +36,12 @@
       }
     } else B.handled = null;
     // the ring: through it as it comes
-    const tl = F.foes.find((f) => f.kind === 'toller' && f.live && f.r > 0 && !f.rung); if (tl) { const dd = Math.hypot(I.pos.x - tl.from.x, I.pos.z - tl.from.z), left = (dd - tl.r) / 5.2; if (left > 0 && left < 0.16 + Math.abs(gauss()) * S.timing && B.rnd() < 0.7 * S.reads + 0.2) { go(Math.atan2(tl.pos.x - I.pos.x, tl.pos.z - I.pos.z)); tap(1); fin(0, 0, 0); return; } if (left > 0 && left < 0.6) { fin(0, 0, 0); return; } }
-    const G_ = F.foes.find((f) => f.kind === 'lamplighter'); if (G_ && G_.advice) { const a = G_.advice(I); if (a) { if (a.dodge && B.rnd() < S.reads * 0.5) { go(a.yaw); tap(1); fin(0, 0, 0); return; } if (a.yaw !== undefined && !a.dodge) { go(a.yaw); run = !!a.run; if (a.hold !== undefined) hold = a.hold; if (a.strike && B.t > (B.next || 0)) { B.next = B.t + 0.16 + 0.1 * B.rnd(); tap(2); } fin(0, run, 0, hold); return; } } }
+    const tl = F.foes.find((f) => f.kind === 'toller' && f.live && f.r > 0 && !f.rung); if (tl) { const dd = Math.hypot(I.pos.x - tl.from.x, I.pos.z - tl.from.z), left = (dd - tl.r) / 5.2; if (left > 0.3) B.ringOk = B.rnd() < S.ring; if (left > 0 && left < 0.17 && B.ringOk) { go(Math.atan2(tl.pos.x - I.pos.x, tl.pos.z - I.pos.z)); tap(1); fin(0, 0, 0); return; } if (left > 0 && left < 0.6) { fin(0, 0, 0); return; } }
+    const G_ = F.foes.find((f) => f.kind === 'lamplighter'); if (G_ && G_.advice) { const a = G_.advice(I); if (a) { if (!a.dodge) B.dgOk = B.rnd() < S.ring + 0.08; if (a.dodge && B.dgOk) { go(a.yaw); tap(1); fin(0, 0, 0); return; } if (a.yaw !== undefined && (!a.dodge || !B.dgOk)) { go(a.yaw); run = !!a.run; if (a.hold !== undefined) hold = a.hold; if (a.strike && B.t > (B.next || 0)) { B.next = B.t + 0.16 + 0.1 * B.rnd(); tap(2); } fin(0, run, 0, hold); return; } } }
     if (I.unarmed && F.lost) { go(Math.atan2(F.lost.x - I.pos.x, F.lost.z - I.pos.z)); fin(0, 0, 0); return; }
     // the ones with a trick to them
     if (T.kind === 'patient' && !T.opened) { // turn away, listen, turn back
-      const away = wrap(G.cam.yaw + Math.PI - to), dd = F.reach(T); if (T.s === 'attack') { if (T.t > T.tHit * 0.22 + S.see * 0.55 * (1 + 0.4 * gauss())) B.turnBack = true; } else B.turnBack = false; const goal = B.turnBack ? 0 : Math.PI, r = wrap(goal - Math.abs(away)); void r; if (B.turnBack) { guard = true; } else if (Math.abs(away) < 2.2) look = away > 0 ? -1 : 1; if (!B.turnBack && dd > 5) { /* wait for it */ } B.lookX = look; fin(guard, 0, look); return; }
+      const away = wrap(G.cam.yaw + Math.PI - to), dd = F.reach(T); if (T.s === 'attack') { if (T.t > T.tHit * 0.22 + S.see * (0.7 + 0.5 * Math.abs(B.g ||= gauss()))) B.turnBack = true; } else { B.turnBack = false; B.g = 0; } const goal = B.turnBack ? 0 : Math.PI, r = wrap(goal - Math.abs(away)); void r; if (B.turnBack) { guard = true; } else if (Math.abs(away) < 2.2) look = away > 0 ? -1 : 1; if (!B.turnBack && dd > 5) { /* wait for it */ } B.lookX = look; fin(guard, 0, look); return; }
     if (T.kind === 'echo' && !T.opened) { if (B.t > (B.next || 0) && !busy) { B.next = B.t + 1.5 + B.rnd() * 0.6; if (d < 2.4 || B.rnd() < 0.4) { tap(2); } } if (d > 3.2) go(to); fin(0, 0, 0); return; }
     if (F.foes.filter((f) => f.kind === 'file' && f.live).length > 1 && B.rnd() < 1) { const near = F.foes.filter((f) => f.kind === 'file' && f.live && F.reach(f) < 2.05).length, all = F.foes.filter((f) => f.kind === 'file' && f.live).length; if (B.S.reads < 0.6 && !B.learnt && F.time < 9) { if (d < 1.7 && B.t > (B.next || 0)) { B.next = B.t + 0.22; tap(2); } else if (d >= 1.7) go(to); fin(0, 0, 0); return; } hold = !(I.s === 'charge' && I.full > 0.66 && near >= all); if (I.s === 'strike' && I.t < 0.05) hold = true; if (hold && I.s === 'move' && !pad.buttons[2].pressed) set(2, 1); fin(0, 0, 0, hold); return; }
     const shut = T.K.shield && !T.opened; if (shut) { // wait for it to strike; go round a shield if it won't
@@ -51,5 +51,7 @@
     fin(guard, run, look, hold);
   }
   function fin(guard, run, look, hold) { set(6, guard); set(7, run); pad.axes[0] = B.ax[0]; pad.axes[1] = B.ax[1]; pad.axes[2] = look || 0; if (hold) set(2, 1); else if (B.hold && !hold) { set(2, 0); } B.hold = !!hold; }
+  /** One frame of a fight somebody else started (tools/player.cjs): presses what this kind of player would. */
+  window.__fightFrame = (skill, dt) => { if (!B || B.of !== F._promise) { B = { S: SK[skill] || SK.average, rnd: Math.random, t: 0, release: {}, ax: [0, 0], wait: 0, of: F._promise }; for (let i = 0; i < 17; i++) set(i, 0); } B.t += dt; for (const i in B.release) if (B.t >= B.release[i]) { set(+i, 0); delete B.release[i]; } if (G.dialog) { if (Math.floor(B.t * 2) % 2 && !B.release[0]) tap(0); return; } think(); };
   window.__run = (ms, see) => { for (let t = 0; t < ms; t += 16.67) { B.t += 0.01667; for (const i in B.release) if (B.t >= B.release[i]) { set(+i, 0); delete B.release[i]; } if (F.busy) think(); else { for (let i = 0; i < 17; i++) if (!B.release[i]) set(i, 0); pad.axes.fill(0); } window.__see = see && t + 16.67 >= ms; __v.step(16.67); if (B.res) { const r = B.res; const flat = (o) => { const q = {}; for (const k in o || {}) { const v = o[k]; q[k] = v === null || typeof v !== 'object' ? (typeof v === 'function' ? 'fn' : v) : k === 'stats' ? flat(v) : `<${v.constructor?.name}>`; } return q; }; return flat(r); } } return null; };
 })();

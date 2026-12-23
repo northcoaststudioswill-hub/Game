@@ -739,6 +739,7 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
     const run = cfg.capers ? capersOnly() : cfg.spots ? spotsOnly() : cfg.routes ? routesOnly() : cfg.lamps ? lampsOnly() : game(); let t = V.real.now();
     for (let r = run.next(); !r.done; r = run.next()) {
       V.step(1000 / cfg.fps); watch();
+      if (G.fight?.busy) { const t0 = now(), e0 = P.energy; let n = 0; while (G.fight.busy) { if (++n % 8 === 0) await new Promise((q) => V.real.st(q, 0)); window.__fightFrame({ helpful: 'good' }[cfg.mode] || cfg.mode, 1 / cfg.fps); V.step(1000 / cfg.fps); if (now() - t0 > 400) { L.push(`SPOTTED a fight that never ends: ${G.fight.phase}`); break; } } rest(); for (const i of [0, 1, 2, 6]) set(i, 0); const q = G.fight.last; L.push(`${at()} [fight] ${q?.foes} ${q?.result} in ${q?.time?.toFixed(0)} s, ${q?.turns} of ${q?.from} turns left, spring ${(100 * (P.energy - e0)).toFixed(0)}%`); lastNew = now(); }
       if (V.real.now() - t > 250) { await new Promise((q) => V.real.st(q, 0)); t = V.real.now(); }
     }
     return true;
@@ -758,6 +759,7 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
   const save = arg('--save', null); // start from a save written by an earlier run (--saves dir keeps one per morning)
   if (save) await page.evaluate((s) => { localStorage.setItem('lhd-district-v1', s); window.__api.load(true); window.__api.startDay(false); }, fs.readFileSync(save, 'utf8'));
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'roofs.js'), 'utf8'));
+  await page.evaluate(fs.readFileSync(path.join(__dirname, 'fighter.js'), 'utf8'));
   await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), spots: +arg('--spots', 0), help: arg('--help', 'some'), only: arg('--only', null), trace: process.argv.includes('--trace') });
   const from = +arg('--from', 0); if (from) await page.evaluate((d) => { window.__api.jumpTo(d); }, from);
   await page.evaluate(() => { window.__v.start(); });

@@ -100,22 +100,24 @@ export class Foe {
     if (this.opened) dmg *= 1.15; return this.wound(dmg, m, from);
   }
   /** Ready for it? A shield always is, from in front; other people are when nothing else is on their mind. */
-  wards(m, front) { const K = this.K; if (!front || this.s === 'hit' || (this.s === 'attack' && !K.armor)) return false; if (this.block_ > 0) return true; const p = K.guard * ([0, 0.75, 1, 1.15][this.level] || 1) * this.F.kind.guard; return K.shield ? true : rnd() < p; }
-  fend() { this.block_ = 0.3; this.set('fend'); this.play(`fg_${this.stance}`, 0.05); this.shoved(this.F.ilse.pos, 1.8, 0.2); if (this.blocks > 2 && rnd() < 0.6) { this.blocks = 0; this.cool = 0; } }
-  _fend() { this.at(0.4 * this.t); if (this.t > 0.26) this.set('stance'); }
+  wards(m, front) { const K = this.K; if (!front || this.s === 'hit' || (this.s === 'attack' && !K.armor)) return false; if (this.block_ > 0) return !K.armor; const p = K.guard * ([0, 0.75, 1, 1.15][this.level] || 1) * this.F.kind.guard; return K.shield ? true : rnd() < p; }
+  fend() { this.block_ = 0.3; this.set('fend'); this.play(`fg_${this.stance}`, 0.05); this.shoved(this.F.ilse.pos, 1.8, 0.2); this.cool = Math.min(this.cool, 0.5); if (this.blocks >= 2) { this.blocks = 0; this.cool = 0; this.sure_ = true; } }
+  _fend() { this.at(0.4 * this.t); if (this.t > 0.26) this._answer(); }
+  /** Leaned on too long, they stop defending and hit back. */
+  _answer() { this.set('stance'); if (this.sure_ && this.F.reach(this) < 2.4) { this.sure_ = false; if (this.F.turn(this, true)) { const a = this.choose(this.F.reach(this)); this.attack(a); } } }
   wound(dmg, m, from) {
     const F = this.F; this.hp = Math.max(0, this.hp - dmg); this.took++; this.tookT = 1.3; this.blocks = 0; F.stats.hits++;
     if (this.hp <= 0) { this.fall(from); return 'hit'; }
     this.turnPhase?.();
-    if (this.s === 'attack' && this.K.armor && !m.heavy) return 'hit';
+    this.cool = Math.min(this.cool, 0.7) - 0.15; if (this.K.armor && !this.opened && (!m.heavy || this.grey)) { this.shoved(from, m.push, 0.15); return 'hit'; }
     if (this.s === 'attack') F.done(this); this.stay = 0; this.plan = null; this.swinging = false;
     // three in a row is all anybody stands still for
     if (this.took >= (this.K.stands || 4)) { this.took = 0; this.shoved(from, 4.6, 0.36); this.set('getoff'); this.play(`fg_${this.stance}_B`, 0.08); this.cool = Math.min(this.cool, 0.35); return 'hit'; }
     const long = this.s === 'open' ? Math.max(0, this.openT - this.t) : 0; if (long > 0.45 && !m.heavy) { this.shoved(from, m.push * 2, 0.2); return 'hit'; }
     this.set('hit'); this.hitT = m.heavy ? 0.62 : 0.34; this.play('foeHitL', 0.03); this.shoved(from, m.push * 3.4 * (this.K.weight || 1), 0.3); return 'hit';
   }
-  _hit() { this.at(Math.min(0.42, this.t * (0.42 / this.hitT))); if (this.t > this.hitT) { this.set('stance'); this.block_ = 0.75; } }
-  _getoff() { this.body.anim.base.speed = 1.7; if (this.t > 0.36) { this.set('stance'); this.block_ = 1; } }
+  _hit() { this.at(Math.min(0.42, this.t * (0.42 / this.hitT))); if (this.t > this.hitT) { this.block_ = 0.75; this._answer(); } }
+  _getoff() { this.body.anim.base.speed = 1.7; if (this.t > 0.36) { this.block_ = 1; this.sure_ = true; this.cool = 0; this._answer(); } }
   open(T) { if (this.s === 'attack') this.F.done(this); this.stay = 0; this.plan = null; this.swinging = false; this.set('open'); this.openT = T; this.play('foeOpen', 0.05); this.shoved(this.F.ilse.pos, 1.6, 0.2); }
   _open() { this.at(Math.min(1.09, this.t * (1.1 / Math.max(1.1, this.openT)))); if (this.t > this.openT) { this.set('stance'); this.block_ = 0.6; this.cool = Math.max(this.cool, 0.5); } }
   shoved(from, v, T = 0.3) { const a = Math.atan2(this.pos.x - from.x, this.pos.z - from.z); this.push = { x: Math.sin(a) * v, z: Math.cos(a) * v, t: 0, T }; }
