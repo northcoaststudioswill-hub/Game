@@ -4,8 +4,8 @@
 // To add something: one line in STEPS, and unfold.has('your-id') wherever it would show.
 //   at     where it can turn up: 'room' walking into a fight, 'grow' choosing what to grow, 'door' choosing a way on, 'home' on the shore
 //   when   c => is it any use yet? c is: rooms (fights begun, ever), homes (times you have come home), floor, room, hp (0 to 1),
-//          muts, arts (how many you have now), fell (deaths in this room), ended (seen an ending), ripe (an art is ready to change), has(id)
-//   since  2 for anything new in this round. People with older saves meet those one at a time too; the rest they already have
+//          tale (the page of the story that is waiting), muts, arts (how many you have now), fell (deaths in this room), ended (seen an ending), ripe (an art is ready to change), has(id)
+//   since  2 or 3 for anything new since the first round. People with older saves meet those one at a time too; the rest they already have
 // Higher in the table goes first. Never more than one a beat: a beat is a fight begun, or a time you come home.
 export const STEPS = [
   // the first hunt. Rooms are 1, 2, 3 and a master, then 5, 6, 7
@@ -16,11 +16,15 @@ export const STEPS = [
   { id: 'elite', at: 'door', when: (c) => c.rooms >= 9 },
   { id: 'stranger', at: 'door', when: (c) => c.rooms >= 10 },
   { id: 'fork', at: 'grow', when: (c) => c.ripe && c.rooms >= 11 }, // an art used often enough changes
+  // the story, a page at a time, before anything else that day. c.tale is the page that is waiting (tale.js), so these come in its order
+  { id: 't_sand', at: 'home', since: 3, when: (c) => c.homes >= 1 }, // a word in the sand at the foot of the stair
+  ...['student', 'chair', 'water', 'raft', 'step', 'kid', 'night', 'door', 'after', 'after2'].map((k) => ({ id: 't_' + k, at: 'home', since: 3, when: (c) => c.tale === k })), // prettier-ignore
   // the hunts after that
   { id: 'pell', at: 'room', when: (c) => c.homes >= 1 && c.floor >= 1 }, // somebody is hunting you back
   { id: 'sword', at: 'room', when: (c) => c.homes >= 2 }, // what your sword has to teach
   { id: 'early', at: 'room', when: (c) => c.homes >= 3 && c.floor >= 1 }, // masters who do not wait their turn
   { id: 'wants', at: 'home', when: (c) => c.homes >= 2 },
+  { id: 'road', at: 'home', since: 2, when: (c) => c.ended }, // after an ending, the raft: another way to go altogether
   { id: 'finds', at: 'home', when: (c) => c.homes >= 3 },
   { id: 'wear', at: 'home', when: (c) => c.homes >= 4 },
   // a longer stair, a piece at a time (wide*.js). Each of these is its own idea, and none of them needs explaining before it happens
@@ -35,7 +39,6 @@ export const STEPS = [
   { id: 'wswords', at: 'home', since: 3, when: (c) => c.homes >= 5 && c.has('sword') }, // empty places on the log, and how each is filled
   // after an ending
   { id: 'special', at: 'door', when: (c) => c.ended && c.homes >= 1 }, // rooms that are not only a fight
-  { id: 'road', at: 'home', since: 2, when: (c) => c.ended }, // the raft: another way to go altogether
   { id: 'tides', at: 'home', when: (c) => c.ended && c.has('special') },
   { id: 'rush', at: 'home', when: (c) => c.ended && c.has('tides') }, // five courses
   { id: 'clues', at: 'home', when: (c) => c.ended && c.has('tides') && c.homes >= 6 }, // something about the bottom step
@@ -72,8 +75,12 @@ export const beat = (p) => p.rooms + p.homes;
 export function next(p, at, c = {}) {
   if (p.last === beat(p)) return null;
   const C = { rooms: p.rooms, homes: p.homes, floor: 0, room: 0, hp: 1, muts: 0, arts: 0, fell: 0, ended: false, ripe: false, ...c, has: (k) => has(p, k) }; // prettier-ignore
+  // after the first hunt, two new things between one time home and the next is plenty. Whatever does not fit is still there tomorrow
+  if (p.day !== p.homes) ((p.day = p.homes), (p.got = 0));
+  if (p.homes && p.got >= 2) return null;
   const s = STEPS.find((q) => q.at === at && !has(p, q.id) && q.when(C));
   if (!s) return null;
+  p.got++;
   p.open[s.id] = p.last = beat(p);
   return s.id;
 }

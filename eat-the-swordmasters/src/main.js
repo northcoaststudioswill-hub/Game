@@ -45,6 +45,7 @@ import * as GU from './growui.js';
 import { wear, dressed } from './growths.js';
 import { Ringside } from './ringside.js'; // the ring on the shore, trials, replays, pictures
 import { Kid } from './kidplay.js'; // the student
+import { Story } from './taleplay.js'; // the shape of the whole, and what is worth doing now
 const $ = (id) => document.getElementById(id),
   KEY = 'eat-the-swordmasters.v1',
   store = {
@@ -332,6 +333,7 @@ const unfold = new Unfold({
     ripe: !!(run && Fg.ripe(sim.p)),
     ended: Object.keys(sv2().ends || {}).length > 0,
     led: led(),
+    tale: story.due(),
   }),
 });
 // ---------------------------------------------------------------- run
@@ -342,7 +344,8 @@ const newRun = () => ({
   seats: seat(Math.random, led().m),
   terms: {},
   came: {},
-  hunt: hunt(Math.random, led().pell),
+  // it does not lie in wait for somebody it lives with
+  hunt: story.settled ? { f: 9, n: 0, how: null, done: 1 } : hunt(Math.random, led().pell),
   met: [],
   door: 'hunt',
   pooled: 0,
@@ -412,6 +415,7 @@ function wipeRigs() {
   stage.stop();
   coast.wipe();
   wide.wipe();
+  story.clear();
   fx.off = null;
   depths.undress();
   kid.wipe();
@@ -558,7 +562,7 @@ const shore = new Shore({
     saveOpt();
     diffUI();
   },
-  extra: (S) => (depths.build(S), ring.build(S), coast.build(S), kid.build(S)),
+  extra: (S) => (depths.build(S), ring.build(S), coast.build(S), kid.build(S), story.build(S)),
   kidHere: () => kid.instead,
   kidName: (old) => (old ? kid.K.last(kid.k).name : kid.name),
   up(k, asked) {
@@ -868,6 +872,23 @@ const wide = new Wide({
     return sim;
   },
 }); // prettier-ignore
+// the story (tale.js, taleplay.js). It is told: due, page, build, hint, heard, room, pause, step, arrived, before, wear, larder
+const story = new Story({
+  scene, stage, A, store, led, opt, ring, show, cards, wipe, banner, home,
+  setLed: (p) => setLed(p),
+  later: (f, ms) => later(f, ms),
+  has: (k) => unfold.has(k),
+  homes: () => unfold.pace.homes,
+  shore: () => shore,
+  grow: () => grow,
+  sim: () => sim,
+  you: () => you,
+  get run() {
+    return run;
+  },
+}); // prettier-ignore
+shore.story = story;
+tale.finale = () => story.finale(); // for whoever makes the last ending. See DESIGN.md
 let covered = false; // the screen is already hidden, so a scene change need not hide it again
 const wipeOr = (f) => (covered ? f() : wipe(f)),
   menu = () => show(mode === 'shore' ? null : 'title');
@@ -903,17 +924,22 @@ function home(o = {}) {
     grow.dress(!plain && o.from !== 'lesson' ? r.eaten || [] : null);
     if (!plain && r.p) sim.p.fus = { ...r.p.fus };
     dressUp();
-    world.set('tide');
-    world.g.visible = false;
-    mode = 'shore';
-    pace.moved();
-    show(null);
-    shore.enter({ from: o.from, end: o.end, rush: r.rush, deaths: r.deaths, floor: r.floor, student: r.student });
-    if (o.from === 'ring') ring.landed(shore);
-    if (o.from === 'lesson') kid.landed();
-    if (back) grow.arrived(back);
-    kid.arrived();
-    A.music('sting' in A ? 'shore' : 'tide', 0); // the sound branch has a tune for here
+    const land = () => {
+      stage.stop();
+      world.set('tide');
+      world.g.visible = false;
+      mode = 'shore';
+      pace.moved();
+      show(null);
+      shore.enter({ from: o.from, end: o.end, rush: r.rush, deaths: r.deaths, floor: r.floor, student: r.student });
+      if (o.from === 'ring' && !o.tale) ring.landed(shore);
+      if (o.from === 'lesson') kid.landed();
+      if (back) grow.arrived(back);
+      kid.arrived();
+      story.arrived(o);
+      A.music(story.tune(), 0);
+    };
+    if (!(plain || o.from === 'lesson' ? o.from === 'new' && story.missed(land) : story.page(news, land))) land();
   });
 }
 function leaveShore() {
@@ -945,6 +971,7 @@ function startRoom() {
   wide.step(run);
   wipeRigs();
   snap();
+  story.room();
   if (run.room < rooms(run)) {
     if (!enterable()) place();
     if (run.door === 'pool') return poolRoom();
@@ -1194,7 +1221,7 @@ function masterIntro() {
     sim.heal(999);
   }
   A.music(k, 0);
-  introduce(e, M.name, M.epithet, depths.heard(heard(run, led().m)));
+  introduce(e, M.name, M.epithet, story.heard(k, run.floor, depths.heard(heard(run, led().m))));
 }
 function introduce(e, name, epithet, lines) {
   mode = 'intro';
@@ -1623,6 +1650,7 @@ function growCards() {
 function dressUp() {
   Object.keys(sim.p.fus).forEach((id) => wear(you, id));
   Fg.arm(sim.p, led().mast);
+  story.wear(you);
 }
 FF.mount({ scene, fx, cam, play: (k, o) => A.play(k, o), you: () => you, float, sh: (v) => sh(v) });
 WF.mount({
@@ -1994,7 +2022,7 @@ function ending(ate) {
   store.set({ run: null, ends: got });
   A.sting(id);
   wipe(() => {
-    A.music(id === 'school' ? 'shore' : 'tide', 0);
+    A.music('ending_' + id, 0);
     wipeRigs();
     sim.clearField();
     const T = depths.won(R0, id, endText(id, E));
@@ -2082,6 +2110,7 @@ function toTitle() {
   wipe(title);
 }
 function title() {
+  story.noted();
   leaveShore();
   mode = 'title';
   world.set('tide');
@@ -2120,7 +2149,7 @@ function title() {
     );
   diffUI();
   show('title', s.run ? '#b-cont' : '#b-new');
-  A.music('tide', 0);
+  A.music('title', 0);
   $('hud').classList.remove('on');
 }
 
@@ -2344,7 +2373,7 @@ function onEvent(v) {
         hv = c.heavy,
         r = Fg.reach(p, c),
         bc = { stub: 0xe8ffd0, drowned: 0x7de3ff, needle: 0xffd9a0, penance: 0xff9a5c, pair: 0xff9ad0, wick: 0xffd23d }[p.blade];
-      A.play('swing', { n: hv ? 2 : p.combo % 2, w: p.blade, r: p.wspin });
+      A.play('swing', { n: hv ? 2 : p.combo % 2, w: p.blade, r: p.wspin, pre: c.pre });
       you.kick(hv ? 3 : 1.5);
       if (WF.swing(v, sim)) break;
       later(() => {
@@ -2371,7 +2400,7 @@ function onEvent(v) {
     }
     case 'hit': {
       const hv = v.how === 'heavy' || v.how === 'tech';
-      A.play(hv ? 'heavy' : 'hit', { k: e.k });
+      A.play(hv ? 'heavy' : 'hit', { k: e.k, w: p.blade, n: p.combo % 2 });
       fx.burst(v.x, 1.0, v.z, hv ? 16 : 8, v.a + WF.along(v, p), 1.5, hv ? 10 : 7, col, { spl: 1, s: hv ? 0.15 : 0.1, up: 4 });
       {
         const ro = e.r + 0.15,
@@ -2523,7 +2552,7 @@ function onEvent(v) {
       A.play('eat');
       break;
     case 'bite':
-      A.play('bite');
+      A.play('bite', { k: e && e.k });
       fx.burst(e.x, 1.1, e.z, 30, p.a, 4, 8, col, { spl: 1, s: 0.17, up: 6 });
       sh(0.5);
       you.kick(6);
@@ -3304,7 +3333,7 @@ function draw(dt) {
   WF.draw(dt, sim);
   FF.draw(dt, sim, clock, !!run && ['fight', 'wait', 'dead'].includes(mode));
   dressed(you, dt, clock, p.fus.big ? 1.12 + Math.min(0.2, p.ate * 0.007) : 1);
-  if (shore.on) shore.draw(dt);
+  if (shore.on) (shore.draw(dt), story.draw());
   pay.update(dt);
   fx.update(dt);
   for (const s of stars) {
@@ -3358,6 +3387,7 @@ function sims(dt) {
       E.forEach(onEvent);
       if (mode === 'shore') depths.shoreStep(E, dt);
       if (mode === 'shore') kid.shoreStep(E, dt);
+      if (mode === 'shore') story.step(E);
     }
     return;
   }
@@ -3507,6 +3537,7 @@ function step(dt, rest = false) {
   pay.after();
   if (++hudT % 2 === 0) tickHud();
   X.frame(paused ? 0 : dt, sim, proj);
+  if (mode === 'fight' && !paused) A.follow(sim, dt);
   A.tick();
   I.clear();
 }
@@ -3523,7 +3554,7 @@ function pause() {
     ...p.techs.map((k) => GU.artRow(p, k, unfold.has('fork'))),
     ...GU.mutRows(p, unfold.has('kin')),
   );
-  if (!ring.on) (grow.pause($('pz')), kid.pause($('pz')));
+  if (!ring.on) (grow.pause($('pz')), kid.pause($('pz')), story.pause($('pz')));
   picture();
   show('pause');
 }
@@ -3602,6 +3633,7 @@ function larder() {
     ['Five courses', L.rush ? clockS(L.rush) : 'none yet', !!L.rush],
     ...depths.tideRow(),
   ]);
+  story.larder(sec);
   grow.larder(sec);
   kid.larder(sec);
   $('lard-g').replaceChildren(...G0);
@@ -3633,7 +3665,7 @@ on('b-rush', () => pickBlade(true));
 on('b-lard', larder);
 on('b-lback', menu);
 on('b-bback', menu);
-on('b-cont', cont);
+on('b-cont', () => story.before(cont));
 on('b-opt', opts);
 on('b-popt', opts);
 on('b-res', unpause);
@@ -3821,6 +3853,9 @@ window.__ets = {
   ring,
   coast,
   kid,
+  story,
+  // for tests: another day
+  unfoldTick: () => unfold.tick('homes'),
   home,
   larder,
   pickBlade,

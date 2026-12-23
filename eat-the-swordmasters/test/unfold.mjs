@@ -2,6 +2,9 @@
 import { STEPS, blank, mend, has, next, beat } from '../src/unfold.js';
 import { offers, room } from '../src/run.js';
 import { launch, open, ok, done } from './lib.mjs';
+// the pages of the story, in some order they could be waiting in (tale.js decides; test/tale.mjs walks it)
+const PG = ['student', 'chair', 'water', 'raft', 'step', 'kid', 'night', 'door', 'after', 'after2'],
+  waiting = (p, ended) => PG.find((k, i) => !has(p, 't_' + k) && p.homes > 1 && (i < 2 || ended));
 // somebody plays: how far they get each hunt, and what opens when
 function live(p, hunts, floors, won) {
   const log = [];
@@ -22,7 +25,7 @@ function live(p, hunts, floors, won) {
       }
     if (won(h)) ended = true;
     p.homes++;
-    const id = next(p, 'home', { ended });
+    const id = next(p, 'home', { ended, tale: waiting(p, ended) });
     if (id) log.push({ h, home: 1, id, b: beat(p) });
   }
   return log;
@@ -31,11 +34,11 @@ function live(p, hunts, floors, won) {
   const p = blank(),
     L = live(
       p,
-      15,
+      26,
       () => 4,
       (h) => h > 1,
     ),
-    by = (h) => L.filter((q) => q.h === h).length;
+    by = (h) => L.filter((q) => q.h === h && q.id !== 't_sand').length; // one word in the sand is not something to learn
   ok('one new idea a beat, never two', new Set(L.map((q) => q.b)).size === L.length);
   ok('nothing new in the first room, and seven at most in the first hunt', !L.some((q) => q.b < 2) && by(0) <= 7, by(0));
   ok(
@@ -56,7 +59,7 @@ function live(p, hunts, floors, won) {
     most = Math.max(...Array.from({ length: 15 }, (_, h) => L.filter((q) => q.h === h).length));
   ok(
     'somebody who never gets far still meets things, a few at a time',
-    L.length >= 9 && most <= 4,
+    L.length >= 9 && Math.max(...Array.from({ length: 14 }, (_, h) => L.filter((q) => q.h === h + 1).length)) <= 3 && most <= 7,
     `${L.length} in 15 hunts, at most ${most} in one`,
   );
   ok('and nothing from after the ending', !['special', 'tides', 'rush', 'clues'].some((k) => has(p, k)));

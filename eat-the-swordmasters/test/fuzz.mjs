@@ -140,7 +140,12 @@ await Promise.all(
             const p = G.sim.p;
             if (![p.x, p.z, p.hp, p.meter, p.a].every(Number.isFinite)) bad = 'NaN in ' + st;
             if (document.querySelectorAll('.panel.on').length > 1) bad = 'two panels in ' + st;
-            if (G.run && !G.run.road && !G.run.ring && (G.run.floor > 4 || G.run.eaten.length + G.run.spared.length > G.run.floor + 1))
+            if (
+              G.run &&
+              !G.run.road &&
+              !G.run.ring &&
+              (G.run.floor > 4 || G.run.eaten.length + G.run.spared.length > G.run.floor + 1)
+            )
               bad = `beat ${G.run.eaten.length + G.run.spared.length} masters by floor ${G.run.floor + 1}`;
             try {
               JSON.parse(localStorage.getItem('eat-the-swordmasters.v1') || '{}');

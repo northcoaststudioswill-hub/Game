@@ -807,7 +807,7 @@ export class Depths {
     if (L === 'her') return this.her();
     B.enterBelow(sim, run);
     if (L === 'nobody') return this.meetNobody();
-    c.A.music('under', 1);
+    c.A.music(L === 'table' ? 'nine' : 'under', 1);
     const go = () => {
       c.cine(null);
       c.mode('fight');
@@ -855,7 +855,7 @@ export class Depths {
     Object.assign(sim.p, { x: -1.5, z: 0.9, a: Math.PI / 2 - 0.4 });
     c.cine({ k: 'kneel', e: { x: 1.4, z: 0.4, k: 'npc' } });
     c.mode('choice');
-    c.A.music('shore', 0);
+    c.A.music('her', 0);
     c.ask(h.name, h.text, h.opts, (o) => {
       c.A.play('ok');
       resolve(sim, run, o.fx, Math.random);
@@ -957,7 +957,7 @@ export class Depths {
     c.wipe(() => {
       c.wipeRigs();
       c.sim.clearField();
-      c.A.music('shore', 0);
+      c.A.music('ending_supper', 0);
       c.stage.start('supper', { n: text.length, cook, spared });
       c.cards(text, () => {
         c.mode('end');

@@ -1,8 +1,13 @@
-// All sound is made here, from nothing: no files. Starts on the first click or key press.
+// All sound can be made here, from nothing. samples.js has recordings for some of it, and is asked first. Starts on the first click or key press.
 // The notes are in score.js, the instruments in voices.js. This file plays them, makes the effects, and keeps room for the warnings.
 import { wideSound } from './widesound.js';
-import { THEMES, compile, sting as stingOf } from './score.js';
+import { THEMES, MAP, AIR, compile, sting as stingOf } from './score.js';
+import './roadscore.js';
+import './talescore.js';
 import { band, RATE } from './voices.js';
+import { BLADES } from './data.js';
+import * as Smp from './samples.js';
+export { Smp as samples };
 const rnd = (a, b) => a + Math.random() * (b - a),
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const vol = { music: 0.6, sfx: 0.8, voice: 0.8 };
@@ -12,7 +17,7 @@ let E = null, // the running engine: one audio context and everything hanging of
   off = false, // rendering offline, for tests
   boost = 1,
   onPlay = null;
-const want = { id: 'tide', l: 0, place: 'surf', low: false, hush: false };
+const want = { id: 'tide', l: 0, place: 'surf', low: false, hush: false, heat: 0.5 };
 let raw = null;
 
 function engine(ac) {
@@ -82,6 +87,7 @@ export function start() {
   try {
     E = engine(new (window.AudioContext || window.webkitAudioContext)());
     setVol();
+    Smp.open(E.ac);
   } catch (e) {
     E = null;
   }
@@ -274,14 +280,184 @@ export const MAT = {
   plank: 'wood',
   bunting: 'puff',
 };
+// the story's own (taleplay.js). A page, a stick in wet sand, something put down where you said you would leave it
+const TALE = {
+  page(t) {
+    nz(t, 0.24, 2400, { f2: 5200, g: 0.16, q: 0.7, a: 0.07 });
+    nz(t + 0.2, 0.05, 1500, { g: 0.2, q: 0.9, a: 0.002 });
+  },
+  scratch(t) {
+    for (let i = 0; i < 5; i++) nz(t + i * 0.1 + rnd(0, 0.02), 0.085, rnd(1500, 2100), { f2: rnd(1900, 2700), g: 0.2, q: 2.2, a: 0.02 });
+  },
+  leave(t) {
+    tone(210, t, 0.09, { f2: 150, g: 0.4, w: 'triangle', a: 0.001 });
+    nz(t, 0.04, 900, { g: 0.24, q: 1.4 });
+    [440, 587].forEach((f, i) => tone(f, t + 0.14 + i * 0.07, 0.7, { g: 0.1, a: 0.02 }));
+  },
+}; // prettier-ignore
+// what each of them has to say about it, as it goes. Short, and none of it dignified
+const CRY = {
+  // a squawk
+  skit: (t, p) => (tone(980 * p, t, 0.06, { f2: 1420, g: 0.16, w: 'sawtooth', a: 0.004 }), tone(1300 * p, t + 0.06, 0.09, { f2: 760, g: 0.14, w: 'sawtooth' })),
+  // a honk, all the way down its neck
+  spear: (t, p) => [1, 1.5].forEach((m, i) => tone(370 * m * p, t, 0.34, { f2: 175 * m, g: 0.15 / (i + 1), w: 'sawtooth', a: 0.015 })),
+  // out, like a light
+  jelly: (t, p) => (tone(620 * p, t, 0.36, { f2: 210, g: 0.2, a: 0.02 }), tone(930 * p, t + 0.02, 0.2, { f2: 340, g: 0.07, a: 0.02 })),
+  // a grunt, and the suction letting go
+  shell(t, p) {
+    tone(150 * p, t, 0.13, { f2: 104, g: 0.26, w: 'sawtooth', a: 0.01 });
+    tone(230 * p, t + 0.17, 0.05, { f2: 620, g: 0.24, a: 0.002 });
+  },
+  eel: (t, p) => (nz(t, 0.16, 4200 * p, { f2: 1500, g: 0.3, q: 3, a: 0.01 }), tone(420 * p, t + 0.12, 0.09, { f2: 700, g: 0.12 }), tone(520 * p, t + 0.2, 0.08, { f2: 300, g: 0.1 })),
+  // somebody in there
+  bell: (t, p) => (tone(247 * p, t, 0.24, { f2: 239, g: 0.24, w: 'triangle', a: 0.001 }), tone(131 * p, t + 0.12, 0.24, { f2: 98, g: 0.2, w: 'sawtooth', a: 0.05 })),
+  // one last snap
+  clam: (t, p) => [0, 0.1].forEach((d, i) => (nz(t + d, 0.016, 2400 * p, { g: 0.5, q: 1, a: 0.001 }), tone((520 - i * 160) * p, t + d, 0.04, { f2: 230, g: 0.24, w: 'square', a: 0.001 }))),
+  // spines, settling
+  urchin(t, p) {
+    for (let i = 0; i < 7; i++) tone((1900 - i * 130) * p * rnd(0.95, 1.05), t + i * 0.028, 0.03, { g: 0.12, w: 'triangle', a: 0.001 });
+    tone(1150 * p, t + 0.21, 0.08, { f2: 1650, g: 0.1 });
+  },
+  // tut, tut, and a sigh
+  nurse(t, p) {
+    [0, 0.09].forEach((d) => nz(t + d, 0.02, 1900 * p, { g: 0.42, q: 5, a: 0.001 }));
+    tone(440 * p, t + 0.18, 0.28, { f2: 262, g: 0.14, w: 'triangle', a: 0.05 });
+  },
+  // a long way down, and embarrassed about it
+  huff(t, p) {
+    for (let i = 0; i < 9; i++) tone((300 - i * 17) * p, t + i * 0.052, 0.045, { f2: (262 - i * 17) * p, g: 0.2 - i * 0.012, w: 'sawtooth', a: 0.004 });
+  },
+  angler: (t, p) => (tone(210 * p, t, 0.17, { f2: 84, g: 0.32, a: 0.01 }), tone(1760 * p, t + 0.2, 0.18, { f2: 1700, g: 0.1, w: 'triangle' })),
+}; // prettier-ignore
+// ---- the student. Everything it does is a size smaller than yours, and higher, so that there is never a doubt whose it was
+const KID = {
+  kcut: (t, p) => nz(t, 0.08, 2300 * p, { f2: 4200, g: 0.16, q: 2.2, a: 0.02 }),
+  khit(t, p, o) {
+    nz(t, 0.02, 3800, { g: 0.4, q: 0.8, a: 0.001 });
+    tone(420 * p, t, 0.05, { f2: 210, g: 0.34, w: 'triangle', a: 0.001 });
+    body(MAT[o.k], t, p * 1.35, 0.24);
+  },
+  kparry(t, p) {
+    [1240, 1860].forEach((f, i) => tone(f * p, t, 0.22 - i * 0.06, { g: 0.16 / (i + 1), w: 'triangle', a: 0.001 }));
+    nz(t, 0.02, 5200, { g: 0.26, a: 0.001 });
+  },
+  khop(t, p) {
+    tone(300 * p, t, 0.09, { f2: 720, g: 0.2 });
+    nz(t, 0.09, 1200 * p, { f2: 3000, g: 0.12, q: 1.4, a: 0.01 });
+  },
+  // it would like it known that it did not hurt
+  kouch(t, p) {
+    tone(620 * p, t, 0.16, { f2: 340, g: 0.26, w: 'triangle', a: 0.002 });
+    nz(t, 0.05, 900, { g: 0.3, q: 2 });
+    tone(510 * p, t + 0.17, 0.1, { f2: 430, g: 0.12, w: 'triangle' });
+  },
+  kcall(t) {
+    [659, 880].forEach((f, i) => tone(f, t + i * 0.075, 0.14, { g: 0.16, w: 'triangle' }));
+  },
+  // both of you, at the same time, on purpose
+  kboth(t, p, o) {
+    strike(t, p, profile(o.w), 1, 0.8);
+    strike(t + 0.012, p * 1.5, { w: 0.2, l: 0.4, m: 'thin' }, 0, 0.4);
+    [523, 784, 1047].forEach((f, i) => tone(f, t + 0.03 + i * 0.02, 0.6, { g: 0.13 / (i + 1), w: 'triangle' }));
+  },
+}; // prettier-ignore
+// ---- along the coast
+const ROAD = {
+  // a letter, going out. And one arriving, all of it at once
+  posted(t, p) {
+    nz(t, 0.07, 3200 * p, { f2: 5200, g: 0.2, q: 0.8, a: 0.01 });
+    tone(290, t + 0.06, 0.05, { f2: 210, g: 0.26, w: 'triangle' });
+  },
+  delivered(t) {
+    tone(240, t, 0.12, { f2: 90, g: 0.6, a: 0.001 });
+    nz(t, 0.05, 1500, { f2: 600, g: 0.6, q: 0.8, a: 0.001 });
+    for (let i = 0; i < 7; i++) nz(t + 0.04 + i * 0.032, 0.05, rnd(2600, 5200), { g: 0.26, q: 0.7, a: 0.004 });
+  },
+  lettercut(t) {
+    nz(t, 0.09, 4200, { f2: 6400, g: 0.5, q: 0.9, a: 0.002 });
+    nz(t + 0.08, 0.05, 2400, { g: 0.3, q: 0.8 });
+  },
+  // where there was floor there is sea
+  sank(t) {
+    tone(190, t, 0.34, { f2: 58, g: 0.5 });
+    nz(t, 0.5, 1700, { f2: 320, g: 0.6, q: 0.7, a: 0.03 });
+    for (let i = 0; i < 5; i++) tone(rnd(260, 520), t + 0.2 + i * 0.07, 0.07, { f2: rnd(560, 900), g: 0.1 });
+  },
+  flow: (t) => (nz(t, 0.9, 420, { f2: 1500, g: 0.34, q: 0.8, a: 0.35 }), nz(t + 0.5, 0.6, 2600, { f2: 1100, g: 0.14, q: 0.6, a: 0.2 })),
+  // timber, all of it, thinking about it
+  groan(t) {
+    tone(92, t, 0.9, { f2: 128, g: 0.26, w: 'sawtooth', a: 0.25 });
+    tone(187, t + 0.05, 0.8, { f2: 251, g: 0.12, w: 'sawtooth', a: 0.3 });
+    nz(t + 0.2, 0.5, 420, { f2: 760, g: 0.24, q: 8, a: 0.2 });
+  },
+  gale: (t) => (nz(t, 1.0, 500, { f2: 1900, g: 0.42, q: 2.2, a: 0.4 }), nz(t + 0.1, 0.8, 2400, { f2: 3600, g: 0.1, q: 3, a: 0.4 })),
+  puffed: (t, p) => (tone(130 * p, t, 0.1, { f2: 260, g: 0.4 }), nz(t, 0.34, 900, { f2: 2700, g: 0.5, q: 0.9, a: 0.03 })),
+  splash(t) {
+    tone(230, t, 0.08, { f2: 90, g: 0.5, a: 0.001 });
+    nz(t, 0.42, 2600, { f2: 700, g: 0.7, q: 0.6, a: 0.004 });
+    for (let i = 0; i < 6; i++) tone(rnd(700, 1500), t + 0.16 + i * rnd(0.03, 0.06), 0.03, { f2: rnd(900, 1900), g: 0.06 });
+  },
+  // links, one after another. n: how many
+  chain(t, p, o) {
+    for (let i = 0; i < (o.n || 6); i++) {
+      const u = t + i * 0.036 + rnd(0, 0.01);
+      [1, 1.47].forEach((m) => tone(rnd(1050, 1400) * m * p, u, 0.07, { g: 0.12, w: 'triangle', a: 0.001 }));
+      nz(u, 0.014, 3600, { g: 0.2, a: 0.001 });
+    }
+    tone(160, t, 0.1, { f2: 90, g: 0.3 });
+  },
+  snap(t) {
+    nz(t, 0.03, 2600, { g: 1.0, q: 0.6, a: 0.001 });
+    tone(330, t, 0.3, { f2: 146, g: 0.3, w: 'sawtooth', a: 0.001 });
+    nz(t + 0.02, 0.2, 1400, { f2: 3800, g: 0.3, q: 2, a: 0.01 });
+  },
+  // an umbrella, the wrong way
+  inside(t) {
+    nz(t, 0.05, 1900, { f2: 3600, g: 0.6, q: 1, a: 0.002 });
+    tone(196, t + 0.03, 0.22, { f2: 392, g: 0.24, w: 'triangle' });
+    for (let i = 0; i < 4; i++) nz(t + 0.09 + i * 0.04, 0.03, rnd(2200, 3800), { g: 0.24, q: 1.4 });
+  },
+  // it has held its breath as long as it can
+  gasp: (t) => (nz(t, 0.26, 1100, { f2: 2700, g: 0.5, q: 2.6, a: 0.1 }), tone(470, t + 0.02, 0.2, { f2: 700, g: 0.08, a: 0.05 })),
+  shutup: (t, p) => (tone(260 * p, t, 0.07, { f2: 170, g: 0.6, w: 'triangle', a: 0.001 }), nz(t, 0.03, 1500, { g: 0.5, q: 1.4, a: 0.001 }), tone(130, t + 0.05, 0.08, { f2: 90, g: 0.4 })),
+  // your own noise, a moment later, from over there
+  aped: (t) => [0, 0.09].forEach((d, i) => tone(740 - i * 110, t + d, 0.12, { f2: 880 - i * 260, g: 0.16, w: 'triangle' })),
+  landfall(t) {
+    tone(120, t, 0.9, { f2: 36, g: 0.62 });
+    tone(340, t, 0.12, { f2: 140, g: 0.4, w: 'triangle', a: 0.001 });
+    nz(t, 0.9, 900, { f2: 180, g: 0.6, q: 0.6, a: 0.002 });
+    for (let i = 0; i < 7; i++) nz(t + 0.2 + i * 0.08, 0.06, rnd(400, 1600), { g: 0.2, q: 2 });
+  },
+  // four of them, in the right order, going like anything. n: how many strides
+  hooves(t, p, o) {
+    for (let j = 0; j < (o.n || 2); j++)
+      [0, 0.075, 0.15].forEach((d, i) => {
+        tone((300 - i * 30) * p, t + d + j * 0.27, 0.05, { f2: 130, g: 0.5, w: 'triangle', a: 0.001 });
+        nz(t + d + j * 0.27, 0.03, 900, { g: 0.34, q: 1.6, a: 0.001 });
+      });
+  },
+  // two fingers in the mouth, and somebody a mile away looks up. Well under the glint, so that nobody ever ducks because of it
+  whistling: (t) => (
+    tone(830, t, 0.12, { f2: 1320, g: 0.14, a: 0.02 }), tone(1320, t + 0.13, 0.26, { f2: 930, g: 0.14, a: 0.02 }), nz(t, 0.36, 1300, { g: 0.07, q: 6, a: 0.03 })
+  ),
+  bugle: (t) => [0, 0.09, 0.18, 0.3].forEach((d, i) => tone([392, 392, 523, 659][i], t + d, i === 3 ? 0.4 : 0.09, { g: 0.13, w: 'sawtooth', a: 0.008 })),
+  door(t) {
+    tone(150, t, 0.2, { f2: 58, g: 0.62, a: 0.001 });
+    tone(390, t, 0.07, { f2: 180, g: 0.6, w: 'triangle', a: 0.001 });
+    nz(t, 0.06, 1400, { f2: 500, g: 0.7, q: 0.8, a: 0.001 });
+    tone(1250, t + 0.07, 0.04, { g: 0.12, w: 'triangle' });
+  },
+  key: (t) => (nz(t, 0.02, 3400, { g: 0.3 }), tone(1180, t, 0.05, { g: 0.16, w: 'triangle' }), tone(880, t + 0.09, 0.05, { g: 0.16, w: 'triangle' }), [294, 440, 587].forEach((f, i) => tone(f, t + 0.2 + i * 0.05, 0.9, { g: 0.11, a: 0.02 }))),
+}; // prettier-ignore
 // the rare ones: one for each thing payoff.js and the people in the fight do
 const MORE = {
   // the blow that ends a room, or a master: one clean edge, and then nothing at all
   last(t) {
     nz(t, 0.05, 7000, { g: 0.55, q: 0.4 });
     nz(t + 0.01, 0.5, 2600, { f2: 260, g: 0.34, q: 0.9 });
-    tone(64, t, 0.7, { f2: 31, g: 0.85 });
-    tone(1480, t + 0.02, 0.9, { f2: 1440, g: 0.05 });
+    tone(150, t, 0.6, { f2: 33, g: 0.6 });
+    tone(420, t, 0.12, { f2: 160, g: 0.4, w: 'triangle', a: 0.001 });
+    [1480, 2220].forEach((f, i) => tone(f, t + 0.02, 1.1 - i * 0.3, { f2: f * 0.975, g: 0.06 / (i + 1) }));
   },
   // sword shaken dry
   flick(t) {
@@ -290,8 +466,10 @@ const MORE = {
   },
   // that would have been the end of you
   near(t) {
-    tone(58, t, 0.16, { f2: 44, g: 0.7 });
-    tone(55, t + 0.2, 0.2, { f2: 40, g: 0.55 });
+    tone(92, t, 0.16, { f2: 50, g: 0.5 });
+    tone(320, t, 0.06, { f2: 150, g: 0.3, w: 'triangle' });
+    tone(86, t + 0.2, 0.2, { f2: 46, g: 0.4 });
+    tone(290, t + 0.2, 0.07, { f2: 140, g: 0.24, w: 'triangle' });
     tone(2350, t, 1.0, { f2: 2330, g: 0.045, a: 0.05 });
   },
   clean(t) {
@@ -480,28 +658,28 @@ const CUES = { glint: 1, red: 1, inside: 1, count: 1 },
   },
   // evened out from measured loudness (test/audio.mjs). After a parry, the warnings are the loudest things there are.
   BOOST = {
-    swing: 4.6,
+    swing: 2.6,
     glint: 5.2,
-    red: 5,
-    dash: 3,
-    slip: 3.2,
+    red: 5.3,
+    dash: 3.4,
+    slip: 2.0,
     shot: 3.6,
-    eat: 4,
-    hit: 1.8,
-    ward: 1.8,
+    eat: 1.3,
+    hit: 3.1,
+    ward: 2.4,
     block: 2,
-    empty: 2,
+    empty: 1.0,
     charge: 2.2,
     heal: 2,
     kill: 1.8,
-    heavy: 1.4,
+    heavy: 2.0,
     parry: 1.9,
     tech: 1.7,
     hurt: 1.8,
     step: 4,
     inside: 1.7,
     count: 5,
-    ui: 2,
+    ui: 4.6,
     ok: 2,
     boom: 1.2,
     flick: 3.4,
@@ -519,73 +697,175 @@ const CUES = { glint: 1, red: 1, inside: 1, count: 1 },
     turn: 3,
     tongue: 3.2,
     guest: 0.85,
+    kcut: 2.4,
+    khit: 2.3,
+    kparry: 1.5,
+    khop: 1.7,
+    kouch: 1.6,
+    posted: 1.8,
+    delivered: 2.0,
+    lettercut: 2.2,
+    chain: 1.7,
+    whistling: 1.8,
+    aped: 1.7,
+    gasp: 1.6,
+    flow: 1.7,
+    scratch: 1.6,
+    page: 1.8,
     fin: 1.3,
+    snap: 2.0,
+    gale: 1.8,
+    landfall: 0.85,
+    splash: 1.3,
+    shutup: 0.9,
   };
 const CAP = 14;
+const HOT = { parry: 0.12, hurt: 0.14, break: 0.2, heavy: 0.05, near: 0.3, bite: 0.08, hit: 0.015 };
+// ---- swords. What one sounds like is four numbers, so a new one has a voice the day it is made
+//   w  weight, 0 a needle to 1 a door      l  length, 0 a stub to 1 a lance
+//   m  what it is made of: steel, thin, iron, bone, wood, glass, stone, shell, water, fire, string, paper, rough
+//   e  how keen the edge is, 0 to 1 (0.6)  two  seconds between the first and second blade, if there are two
+// Put it here, or on the sword itself as `snd: { w, l, m }` in data.js. A sword with neither is worked out from how hard and how far it hits.
+export const SWORDS = {
+  drowned: { w: 0.5, l: 0.5, m: 'steel' },
+  needle: { w: 0.16, l: 0.95, m: 'thin', e: 0.95 },
+  penance: { w: 1, l: 0.62, m: 'iron', e: 0.3 },
+  pair: { w: 0.14, l: 0.2, m: 'steel', e: 0.8, two: 0.042 },
+  wick: { w: 0.42, l: 0.4, m: 'fire' },
+  stub: { w: 0.36, l: 0.06, m: 'rough', e: 0.35 },
+  // the five from wideblades.js. This is the weight and the bite; widesound.js lays what is peculiar to each over it
+  oar: { w: 0.92, l: 0.9, m: 'wood', e: 0.2 },
+  clapper: { w: 0.8, l: 0.8, m: 'iron', e: 0.25 },
+  reply: { w: 0.18, l: 0.45, m: 'glass', e: 0.95 },
+  question: { w: 0.45, l: 0.5, m: 'string', e: 0.6 },
+  after: { w: 0.38, l: 0.6, m: 'steel', e: 0.85 },
+};
+const guessed = {};
+export function profile(k) {
+  if (SWORDS[k]) return SWORDS[k];
+  const B = BLADES[k];
+  if (!B) return SWORDS.drowned;
+  if (B.snd) return B.snd;
+  if (guessed[k]) return guessed[k];
+  const C = B.combo || [],
+    big = (f) => Math.max(...C.map(f), 0);
+  return (guessed[k] = {
+    w: clamp(big((c) => c.dmg || 0) / 34 + big((c) => c.pre || 0) * 1.1 - 0.2, 0, 1),
+    l: clamp((big((c) => c.r || 0) - 2) / 2.6, 0, 1),
+    m: C.some((c) => c.shot) ? 'fire' : C.every((c) => c.thrust) && C.length ? 'thin' : 'steel',
+  });
+}
+const mix = (a, b, u) => a + (b - a) * u;
+// what each metal, and everything that is not metal, goes on doing after it has hit something: [how high, how long, how loud, ratios]
+const RINGS = {
+  steel: [1, 0.26, 1, [1, 2.76, 5.4]],
+  thin: [1.7, 0.34, 0.8, [1, 2.01, 3.9]],
+  iron: [0.42, 0.5, 1.5, [1, 1.71, 2.6]],
+  bone: [0.9, 0.05, 1.4, [1, 2.2]],
+  wood: [0.62, 0.06, 1.7, [1, 1.62]],
+  glass: [2.1, 0.5, 0.9, [1, 2.32, 4.25]],
+  stone: [0.55, 0.05, 1.6, [1, 1.38]],
+  shell: [1.25, 0.07, 1.3, [1, 1.5, 2.9]],
+  water: [0.5, 0.12, 0.6, [1]],
+  fire: [0.7, 0.16, 0.6, [1, 2.4]],
+  string: [0.5, 0.42, 0.9, [1, 1.5, 2]],
+  paper: [1, 0.03, 0.3, [1]],
+  rough: [0.76, 0.1, 1.2, [1, 1.93]],
+};
+// one sword, meeting something. big: a heavy one. Four things at once and all of them now: the edge, the bite, the weight, and what rings after
+function strike(t, p, S, big, k = 1) {
+  const e = S.e ?? 0.6,
+    w = clamp(S.w + (big ? 0.28 : 0), 0, 1.2),
+    R = RINGS[S.m] || RINGS.steel,
+    f = mix(1500, 620, S.l) * mix(1.25, 0.72, S.w) * R[0] * p;
+  // the edge: over before you know it was there, and it is why it sounds sharp
+  nz(t, 0.012 + 0.01 * (1 - e), mix(3200, 6400, e), { g: (0.34 + 0.5 * e) * k, q: 0.7, a: 0.0008 });
+  // the bite: through it, not against it
+  nz(t, mix(0.045, 0.1, w), mix(2300, 1150, w) * p, { f2: mix(900, 340, w), g: mix(0.5, 0.85, w) * k, q: 0.9, a: 0.001 });
+  // the weight: once for a chest and once for a telephone
+  tone(mix(230, 116, w) * p, t, mix(0.08, 0.3, w), { f2: mix(84, 37, w), g: mix(0.36, 0.95, w) * k, a: 0.001 });
+  tone(mix(520, 330, w) * p, t, mix(0.04, 0.085, w), { f2: mix(230, 140, w), g: mix(0.3, 0.52, w) * k, w: 'triangle', a: 0.001 });
+  // and it rings, a little, on the way out
+  R[3].forEach((m, i) => tone(f * m, t + 0.002, (R[1] * (big ? 1.4 : 1)) / (1 + i * 0.5), { g: (0.085 * R[2] * k) / (1 + i * 0.9), a: 0.001 }));
+  if (S.m === 'fire') for (let i = 0; i < 3; i++) nz(t + 0.03 + i * rnd(0.02, 0.05), 0.02, rnd(1800, 4200), { g: 0.2 * k, q: 1.6 });
+  if (S.m === 'rough') nz(t + 0.004, 0.09, 820 * p, { f2: 520, g: 0.5 * k, q: 7 }); // it does not cut so much as insist
+  if (S.m === 'water') nz(t + 0.015, 0.2, 700, { f2: 2600, g: 0.4 * k, q: 1.5 });
+} // prettier-ignore
+// how much of the thump each kind of body gives back, and then what it says for itself
+const GIVE = { shell: 0.6, jelly: 0.75, reed: 0.5, bell: 0.4, glass: 0.4, wood: 0.62, string: 0.5, paper: 0.32, puff: 0.45 };
 function body(mat, t, p, k) {
   // what the blade meets
   if (mat === 'shell') {
-    tone(1150 * p, t, 0.05, { f2: 700, g: 0.3 * k, w: 'triangle' });
-    tone(1710 * p, t, 0.035, { g: 0.2 * k, w: 'triangle' });
-    nz(t, 0.09, 900 * p, { g: 0.4 * k, q: 3 });
+    // a crack, and then the piece coming off
+    tone(1320 * p, t, 0.035, { f2: 820, g: 0.62 * k, w: 'triangle', a: 0.001 });
+    tone(2210 * p, t, 0.022, { g: 0.4 * k, w: 'triangle', a: 0.001 });
+    nz(t, 0.05, 1900 * p, { g: 0.6 * k, q: 2.2, a: 0.001 });
+    tone(1700 * p, t + 0.055, 0.03, { f2: 1200, g: 0.2 * k, w: 'triangle' });
   } else if (mat === 'jelly') {
-    tone(300 * p, t, 0.16, { f2: 95, g: 0.34 * k });
-    nz(t + 0.01, 0.16, 340 * p, { f2: 1100, g: 0.45 * k, q: 6 });
+    // it goes in, and it is some time before it comes out
+    tone(360 * p, t, 0.2, { f2: 88, g: 0.62 * k });
+    nz(t + 0.005, 0.2, 300 * p, { f2: 1250, g: 0.8 * k, q: 6 });
+    tone(210 * p, t + 0.1, 0.12, { f2: 440, g: 0.26 * k });
   } else if (mat === 'reed') {
-    nz(t, 0.03, 3600 * p, { g: 0.6 * k, q: 0.8 });
-    nz(t + 0.025, 0.05, 1700 * p, { g: 0.5 * k, q: 3 });
-    tone(520 * p, t, 0.05, { f2: 260, g: 0.2 * k, w: 'triangle' });
+    // dry, hollow, snapped
+    nz(t, 0.022, 4300 * p, { g: 1.0 * k, q: 0.8, a: 0.001 });
+    tone(880 * p, t, 0.03, { f2: 560, g: 0.5 * k, w: 'triangle', a: 0.001 });
+    nz(t + 0.028, 0.045, 2500 * p, { g: 0.46 * k, q: 3 });
+    tone(1240 * p, t + 0.03, 0.03, { f2: 900, g: 0.2 * k, w: 'triangle' });
   } else if (mat === 'bell') {
-    [1, 2.4, 4.1].forEach((m, i) => tone(640 * m * p, t, 0.34 - i * 0.08, { g: (0.17 * k) / (i + 1) }));
-    nz(t, 0.03, 4200, { g: 0.3 * k });
+    [1, 2.4, 4.1].forEach((m, i) => tone(560 * m * p, t, 0.5 - i * 0.12, { g: (0.42 * k) / (i + 1), a: 0.001 }));
+    nz(t, 0.02, 4200, { g: 0.4 * k });
   } else if (mat === 'glass') {
-    [1, 2.7, 5.1].forEach((m, i) => tone(1250 * m * p, t + i * 0.008, 0.2 - i * 0.05, { g: (0.15 * k) / (i + 1) }));
-    nz(t, 0.03, 5200, { g: 0.3 * k });
+    [1, 2.7, 5.1].forEach((m, i) => tone(1320 * m * p, t + i * 0.006, 0.26 - i * 0.06, { g: (0.3 * k) / (i + 1), a: 0.001 }));
+    for (let i = 0; i < 4; i++) tone(rnd(2600, 5200), t + 0.03 + i * rnd(0.012, 0.03), 0.05, { g: 0.07 * k });
   } else if (mat === 'wood') {
-    tone(610 * p, t, 0.07, { f2: 520, g: 0.36 * k });
-    tone(980 * p, t, 0.04, { g: 0.2 * k });
-    nz(t, 0.03, 2200, { g: 0.35 * k });
+    tone(470 * p, t, 0.075, { f2: 400, g: 0.85 * k, a: 0.001 });
+    tone(1130 * p, t, 0.03, { g: 0.45 * k, a: 0.001 });
+    nz(t, 0.018, 2000, { g: 0.4 * k });
   } else if (mat === 'string') {
-    tone(330 * p, t, 0.22, { f2: 318, g: 0.16 * k, w: 'sawtooth' });
-    tone(494 * p, t + 0.01, 0.16, { g: 0.1 * k, w: 'triangle' });
-    nz(t, 0.04, 2600, { g: 0.4 * k });
+    // a string that did not want to be touched
+    tone(247 * p, t, 0.34, { f2: 233, g: 0.32 * k, w: 'sawtooth', a: 0.001 });
+    tone(494 * p, t, 0.24, { f2: 470, g: 0.24 * k, w: 'triangle' });
+    nz(t, 0.02, 3000, { g: 0.5 * k });
   } else if (mat === 'paper') {
-    nz(t, 0.1, 3000 * p, { f2: 1500, g: 0.5 * k, q: 0.6 });
-    nz(t + 0.03, 0.05, 5200, { g: 0.3 * k });
+    nz(t, 0.13, 5200 * p, { f2: 2100, g: 1.0 * k, q: 0.5, a: 0.002 });
+    nz(t + 0.05, 0.07, 6200, { f2: 3800, g: 0.6 * k, q: 0.8 });
   } else if (mat === 'puff') {
     // a full bag, and the air it lets go of
-    tone(210 * p, t, 0.09, { f2: 330, g: 0.26 * k });
-    nz(t + 0.03, 0.17, 1500 * p, { f2: 700, g: 0.42 * k, q: 1.2, a: 0.02 });
+    tone(230 * p, t, 0.1, { f2: 390, g: 0.6 * k });
+    nz(t + 0.02, 0.22, 1500 * p, { f2: 620, g: 0.75 * k, q: 1.2, a: 0.02 });
   } else {
-    nz(t, 0.12, 420 * p, { g: 0.5 * k, q: 2 });
-    nz(t, 0.04, 2400, { g: 0.35 * k, q: 0.7 });
+    // only meat
+    nz(t, 0.13, 380 * p, { f2: 240, g: 0.9 * k, q: 2 });
+    nz(t + 0.012, 0.05, 1300, { f2: 600, g: 0.5 * k, q: 1.4 });
   }
 }
-function whoosh(w, n, t, p, o = {}) {
-  if (WS.whoosh[w]) return WS.whoosh[w](n, t, p, o); // widesound.js
-  const up = n === 1 ? 1.16 : 1;
-  if (w === 'needle') {
-    nz(t, n === 2 ? 0.17 : 0.1, 2300 * p * up, { f2: 5400, g: 0.2, q: 2.6, a: 0.02 });
-    if (n === 2) tone(900, t, 0.12, { f2: 1900, g: 0.03 });
-  } else if (w === 'penance') {
-    nz(t, 0.3, 240 * p * up, { f2: 950, g: 0.17, q: 1.1, a: 0.1 });
-    tone(74 * p, t + 0.04, 0.26, { f2: 118, g: 0.05, a: 0.08 });
-  } else if (w === 'pair') {
-    nz(t, 0.08, 1500 * p * up, { f2: 3300, g: 0.17, q: 1.8, a: 0.012 });
-    nz(t + 0.045, 0.08, 2000 * p * up, { f2: 4000, g: 0.13, q: 1.8, a: 0.012 });
-  } else if (w === 'wick') {
-    nz(t, 0.17, 700 * p * up, { f2: 2100, g: 0.2, q: 1.1, a: 0.03 });
-    for (let i = 0; i < 3; i++) nz(t + rnd(0.02, 0.18), 0.02, rnd(2600, 5200), { g: 0.16, q: 2 });
-  } else {
-    nz(t, n === 2 ? 0.24 : 0.16, 760 * p * up, { f2: n === 2 ? 2000 : 2500, g: n === 2 ? 0.28 : 0.2, q: 1.4, a: 0.035 });
-    nz(t + 0.03, 0.12, 300 * p, { f2: 620, g: 0.1, q: 4 });
-  }
-}
+// air, getting out of the way. n: 0 and 1 are there and back, 2 is the heavy one. pre: how long until it lands, so that it is loudest just before
+function whoosh(S, n, t, p, pre) {
+  const e = S.e ?? 0.6,
+    w = clamp(S.w + (n === 2 ? 0.26 : 0), 0, 1.2),
+    T = Math.max(0.07, (pre || mix(0.04, 0.17, S.w)) + mix(0.05, 0.12, w) * (n === 2 ? 1.6 : 1)),
+    a = Math.min(T * 0.62, pre ? pre * 0.85 : T),
+    lo = mix(1500, 210, w) * mix(1.12, 0.86, S.l) * p,
+    hi = lo * mix(2.3, 3.6, S.l) * (n === 1 ? 1.24 : 1),
+    g = mix(0.2, 0.26, w) * (n === 2 ? 1.35 : 1);
+  // one way it opens, and the other way it closes
+  nz(t, T, n === 1 ? hi : lo, { f2: n === 1 ? lo * 1.35 : hi, g, q: mix(2.6, 1.1, w), a });
+  if (w > 0.35) nz(t, T * 1.1, lo * 0.5, { f2: lo * 1.1, g: g * 0.7 * w, q: 2, a: a * 1.05 });
+  if (S.l > 0.7) tone(mix(900, 420, w) * p, t + a * 0.4, T * 0.8, { f2: mix(2100, 880, w), g: 0.028 * e, a: a * 0.6 });
+  if (w > 0.8) tone(70 * p, t, T * 1.15, { f2: 112, g: 0.07 * w, a });
+  if (S.m === 'fire') for (let i = 0; i < 4; i++) nz(t + rnd(0.01, T * 0.7), 0.02, rnd(2400, 5200), { g: 0.1, q: 2 });
+  if (S.m === 'rough') nz(t, T, 420, { f2: 640, g: g * 0.7, q: 7, a });
+  if (S.m === 'glass' || S.m === 'thin') nz(t + a * 0.3, T * 0.7, 5200 * p, { f2: 7600, g: 0.07, q: 5, a: a * 0.5 });
+  if (S.m === 'water') nz(t, T * 1.2, 500, { f2: 1700, g: g * 0.7, q: 4, a });
+  if (S.m === 'string') tone(196 * p, t, T * 1.4, { f2: 247, g: 0.04, w: 'sawtooth', a });
+  if (S.two) nz(t + S.two, T, (n === 1 ? lo : hi) * 1.25, { f2: (n === 1 ? hi : lo) * 1.3, g: g * 0.55, q: 2.2, a });
+} // prettier-ignore
 const SCALE = [0, 2, 4, 5, 7, 9, 12];
 const FXS = {
   // yours by sword (w), theirs by body (k). n: 0 or 1 alternates, 2 is the heavy one
   swing(t, p, o) {
-    if (!o.k) return whoosh(o.w, o.n || 0, t, p, o);
+    if (!o.k) return WS.whoosh[o.w] ? WS.whoosh[o.w](o.n || 0, t, p, o) : whoosh(profile(o.w), o.n || 0, t, p, o.pre); // widesound.js has the newer ones
     const m = MAT[o.k];
     if (m === 'shell' || m === 'flesh') nz(t, 0.22, 330 * p, { f2: 1000, g: 0.3, q: 1.1, a: 0.03 });
     else if (m === 'jelly') nz(t, 0.18, 500 * p, { f2: 1500, g: 0.24, q: 3.5, a: 0.03 });
@@ -594,14 +874,23 @@ const FXS = {
       tone(740 * p, t, 0.2, { g: 0.03 });
     } else nz(t, 0.13, 1300 * p, { f2: 3200, g: 0.2, q: 1.9, a: 0.02 });
   },
+  // w: whose sword (yours), k: whose body
   hit(t, p, o) {
-    tone(170 * p, t, 0.12, { f2: 62, g: 0.42, w: 'triangle' });
-    body(MAT[o.k], t, p * rnd(0.96, 1.05), 0.8);
+    const m = MAT[o.k],
+      S = profile(o.w),
+      v = p * rnd(0.97, 1.04) * (o.n === 1 ? 1.07 : 1);
+    strike(t, v, S, 0, 0.56 * (0.5 + 0.5 * (GIVE[m] ?? 1)));
+    body(m, t, v, 0.62);
+    if (S.two) strike(t + S.two, v * 1.12, S, 0, 0.27);
   },
   heavy(t, p, o) {
-    nz(t, 0.1, 1700, { g: 0.4, q: 0.6 });
-    tone(128 * p, t, 0.26, { f2: 38, g: 0.75 });
-    body(MAT[o.k], t + 0.012, p * 0.84, 1.15);
+    const m = MAT[o.k],
+      S = profile(o.w);
+    strike(t, p * 0.96, S, 1, 0.84 * (0.62 + 0.38 * (GIVE[m] ?? 1)));
+    body(m, t + 0.004, p * 0.84, 0.72);
+    if (S.two) strike(t + S.two, p * 1.08, S, 1, 0.3);
+    // what it did to them, a moment later
+    nz(t + 0.05, 0.16, 520 * p, { f2: 170, g: 0.3, q: 2.4 });
   },
   // climbs a scale while you keep parrying
   parry(t, p, o) {
@@ -609,17 +898,23 @@ const FXS = {
     [1, 2.76, 4.07, 5.4, 8.1].forEach((m, i) =>
       tone(f * m, t, 0.55 - i * 0.07, { g: 0.24 / (i + 1), w: i ? 'sine' : 'triangle' }),
     );
-    nz(t, 0.05, 6000, { g: 0.5, q: 0.5 });
-    tone(120, t, 0.16, { f2: 50, g: 0.5 });
+    nz(t, 0.05, 6000, { g: 0.46, q: 0.5, a: 0.001 });
+    nz(t, 0.03, 1700, { g: 0.5, q: 0.8, a: 0.001 });
+    tone(300, t, 0.06, { f2: 150, g: 0.34, w: 'triangle', a: 0.001 });
+    tone(130, t, 0.16, { f2: 52, g: 0.42 });
     if (WS.met[o.w]) WS.met[o.w](t, p); // widesound.js
   },
+  // off the shell: nothing went in
   ward(t, p) {
-    tone(420 * p, t, 0.14, { g: 0.16, w: 'square' });
-    nz(t, 0.05, 3000, { g: 0.3 });
+    [1, 1.52, 2.77].forEach((m, i) => tone(640 * m * p, t, 0.13 - i * 0.03, { g: 0.24 / (i + 1), w: 'triangle', a: 0.001 }));
+    nz(t, 0.03, 3600, { g: 0.4, a: 0.001 });
+    tone(230 * p, t, 0.06, { f2: 170, g: 0.26 });
   },
+  // held up too soon: it stops it, and it is not nice
   block(t, p) {
-    tone(220 * p, t, 0.15, { g: 0.26, w: 'square', f2: 150 });
-    nz(t, 0.08, 1500, { g: 0.3 });
+    tone(196 * p, t, 0.17, { g: 0.3, w: 'square', f2: 138, a: 0.001 });
+    [1, 1.41].forEach((m) => tone(415 * m * p, t, 0.12, { g: 0.13, w: 'triangle', a: 0.001 }));
+    nz(t, 0.07, 1300, { g: 0.45, q: 0.7, a: 0.001 });
   },
   // gold: two clean high notes, going up. You can answer it.
   glint(t) {
@@ -643,31 +938,54 @@ const FXS = {
     tone(415, t, 0.09, { g: 0.12, w: 'square' });
     tone(392, t + 0.1, 0.09, { g: 0.12, w: 'square' });
   },
+  // wet, off the floor, and down again
   dash(t, p) {
-    nz(t, 0.2, 480 * p, { f2: 1700, g: 0.28, q: 0.9, a: 0.02 });
-    tone(240 * p, t, 0.12, { f2: 90, g: 0.16 });
-    nz(t + 0.13, 0.07, 300 * p, { g: 0.18, q: 5 });
+    tone(150 * p, t, 0.07, { f2: 420, g: 0.24 });
+    nz(t, 0.19, 520 * p, { f2: 2300, g: 0.3, q: 0.9, a: 0.018 });
+    nz(t + 0.005, 0.1, 340 * p, { f2: 900, g: 0.3, q: 6 });
+    nz(t + 0.15, 0.07, 280 * p, { f2: 180, g: 0.22, q: 4 });
   },
+  // it went through where you were
   slip(t) {
-    tone(880, t, 0.25, { f2: 1760, g: 0.12 });
+    tone(740, t, 0.3, { f2: 1660, g: 0.11, a: 0.02 });
+    tone(1110, t + 0.04, 0.26, { f2: 2490, g: 0.05, a: 0.02 });
+    nz(t, 0.2, 1800, { f2: 5200, g: 0.1, q: 3, a: 0.04 });
   },
   hurt(t, p) {
-    tone(210 * p, t, 0.3, { f2: 60, g: 0.5, w: 'sawtooth' });
-    nz(t, 0.2, 500, { g: 0.5, q: 0.7 });
+    tone(230 * p, t, 0.3, { f2: 62, g: 0.42, w: 'sawtooth', a: 0.001 });
+    tone(120 * p, t, 0.2, { f2: 46, g: 0.5, a: 0.001 });
+    nz(t, 0.05, 1500, { f2: 500, g: 0.6, q: 0.8, a: 0.001 });
+    // you are mostly soup
+    nz(t + 0.03, 0.2, 380 * p, { f2: 1100, g: 0.5, q: 5 });
   },
+  // whatever was holding them up. A crack for the small speakers, and the floor for the rest
   break(t) {
-    tone(90, t, 0.6, { f2: 30, g: 0.8 });
-    nz(t, 0.35, 3800, { f2: 300, g: 0.45, q: 0.6 });
-    for (let i = 0; i < 4; i++) tone(rnd(900, 2400), t + 0.03 + i * 0.035, 0.05, { g: 0.09, w: 'triangle' });
+    nz(t, 0.05, 2600, { f2: 700, g: 0.9, q: 0.6, a: 0.001 });
+    tone(620, t, 0.09, { f2: 210, g: 0.5, w: 'triangle', a: 0.001 });
+    tone(118, t, 0.55, { f2: 31, g: 0.62 });
+    nz(t + 0.02, 0.4, 3200, { f2: 260, g: 0.5, q: 0.6 });
+    for (let i = 0; i < 5; i++) tone(rnd(1100, 2600), t + 0.05 + i * rnd(0.03, 0.05), 0.045, { g: 0.13, w: 'triangle' });
   },
+  // big, close, and no manners
   eat(t) {
-    for (let i = 0; i < 5; i++) nz(t + i * 0.07, 0.09, rnd(250, 700), { f2: rnd(150, 900), g: 0.4, q: 5 });
+    for (let i = 0; i < 4; i++) {
+      const f = rnd(260, 520);
+      nz(t + i * 0.085, 0.1, f, { f2: f * rnd(2, 3.2), g: 0.5, q: 6, a: 0.012 });
+      tone(f * 0.7, t + i * 0.085 + 0.03, 0.05, { f2: f * 1.4, g: 0.2 });
+    }
+    tone(170, t + 0.36, 0.14, { f2: 82, g: 0.4 });
   },
-  bite(t) {
-    tone(110, t, 0.3, { f2: 40, g: 0.8 });
-    nz(t, 0.18, 700, { f2: 160, g: 0.7, q: 3 });
-    nz(t + 0.09, 0.2, 340, { f2: 900, g: 0.4, q: 7 });
-    tone(190, t + 0.24, 0.16, { f2: 420, g: 0.16 });
+  bite(t, p, o) {
+    // it closes
+    nz(t, 0.045, 2300, { f2: 700, g: 1.3, q: 0.8, a: 0.001 });
+    tone(430, t, 0.07, { f2: 170, g: 0.8, w: 'triangle', a: 0.001 });
+    tone(120, t, 0.26, { f2: 42, g: 0.62 });
+    if (o.k) body(MAT[o.k], t + 0.012, p * 0.8, 0.4);
+    // it chews, once
+    nz(t + 0.09, 0.2, 320, { f2: 1050, g: 0.6, q: 7 });
+    // it is gone
+    tone(200, t + 0.25, 0.07, { f2: 330, g: 0.12 });
+    tone(330, t + 0.32, 0.13, { f2: 96, g: 0.17 });
   },
   tech(t, p, o) {
     nz(t, 0.4, 400, { f2: 3200, g: 0.34, q: 0.8 });
@@ -680,13 +998,28 @@ const FXS = {
     else tone(110, t, 0.45, { f2: 420, g: 0.26, w: 'sawtooth' });
   },
   kill(t, p, o) {
-    nz(t, 0.3, 500 * p, { f2: 120, g: 0.42, q: 2 });
-    tone(150 * p, t, 0.25, { f2: 40, g: 0.4 });
-    body(MAT[o.k], t + 0.05, p * 0.7, 0.6);
+    nz(t, 0.045, 1500 * p, { f2: 500, g: 0.5, q: 0.8, a: 0.001 });
+    nz(t + 0.02, 0.3, 480 * p, { f2: 120, g: 0.5, q: 2 });
+    tone(170 * p, t, 0.25, { f2: 44, g: 0.4 });
+    tone(360 * p, t, 0.1, { f2: 130, g: 0.24, w: 'triangle' });
+    body(MAT[o.k], t + 0.04, p * 0.7, 0.5);
+    const cry = CRY[o.k] || WS.cry[o.k];
+    if (cry) {
+      // well under the warnings: somebody else is always about to hit you
+      const b = boost;
+      boost *= 0.5;
+      cry(t + 0.05, p, o);
+      boost = b;
+    }
+    // whatever they were made of, landing
+    for (let i = 0; i < 3; i++) nz(t + 0.17 + i * rnd(0.05, 0.08), 0.05, rnd(260, 620) * p, { g: 0.2, q: 4 });
   },
   boom(t, p) {
-    tone(80 * p, t, 0.4, { f2: 30, g: 0.8 });
-    nz(t, 0.25, 600, { f2: 120, g: 0.4 });
+    tone(110 * p, t, 0.36, { f2: 34, g: 0.6 });
+    tone(390 * p, t, 0.09, { f2: 150, g: 0.62, w: 'triangle', a: 0.001 });
+    nz(t, 0.05, 1900, { f2: 700, g: 0.6, q: 0.7, a: 0.001 });
+    nz(t, 0.28, 900, { f2: 170, g: 0.7, q: 0.8, a: 0.001 });
+    for (let i = 0; i < 3; i++) nz(t + 0.12 + i * 0.05, 0.05, rnd(500, 1300), { g: 0.14, q: 2 });
   },
   // three of these, and then it is your turn
   knock(t, p) {
@@ -695,8 +1028,9 @@ const FXS = {
     nz(t, 0.05, 900 * p, { g: 0.4, q: 2 });
   },
   shot(t, p) {
-    tone(520 * p, t, 0.14, { f2: 260, g: 0.14, w: 'triangle' });
-    nz(t, 0.06, 1800 * p, { g: 0.08 });
+    tone(620 * p, t, 0.15, { f2: 270, g: 0.18, w: 'triangle' });
+    tone(930 * p, t, 0.07, { f2: 520, g: 0.07 });
+    nz(t, 0.09, 1500 * p, { f2: 3200, g: 0.16, q: 1.6 });
   },
   charge(t) {
     tone(660, t, 0.14, { g: 0.1 });
@@ -705,33 +1039,48 @@ const FXS = {
   heal(t) {
     [523, 659, 784].forEach((f, i) => tone(f, t + i * 0.05, 0.25, { g: 0.08 }));
   },
+  // you reached for something, and it was not there
   empty(t) {
-    tone(140, t, 0.1, { g: 0.2, w: 'square' });
+    tone(165, t, 0.06, { g: 0.16, w: 'square' });
+    tone(123, t + 0.075, 0.09, { g: 0.18, w: 'square' });
+    nz(t, 0.03, 700, { g: 0.12, q: 2 });
   },
-  // a wet foot going down
+  // a wet foot going down, on whatever there is here
   step(t, p) {
+    const k = want.place;
     nz(t, 0.045, rnd(260, 420), { g: 0.2, q: 3 });
     tone(rnd(300, 380), t + 0.012, 0.03, { f2: rnd(480, 700), g: 0.035 });
+    if (k === 'surf' || k === 'reeds' || k === 'gulls') nz(t + 0.004, 0.05, rnd(2600, 3600), { g: 0.045, q: 0.7, a: 0.01 });
+    else if (k === 'drips' || k === 'hollow') tone(rnd(900, 1100) * p, t, 0.02, { g: 0.03, w: 'triangle' });
+    else if (k === 'bubbles') tone(rnd(240, 300), t + 0.03, 0.05, { f2: 620, g: 0.04 });
+    else if (k === 'creaks' || k === 'rope') nz(t, 0.05, rnd(900, 1200), { g: 0.05, q: 5 });
+    else if (k === 'heights' || k === 'draught') nz(t, 0.02, rnd(1700, 2300), { g: 0.06, q: 1.4 });
   },
+  // a fingertip, on wood
   ui(t) {
-    tone(520, t, 0.07, { g: 0.1, w: 'triangle' });
+    tone(620, t, 0.05, { f2: 540, g: 0.13, w: 'triangle', a: 0.001 });
+    nz(t, 0.012, 2600, { g: 0.1, q: 1.4, a: 0.001 });
   },
   ok(t) {
-    tone(392, t, 0.1, { g: 0.13, w: 'triangle' });
-    tone(587, t + 0.05, 0.16, { g: 0.13, w: 'triangle' });
+    tone(392, t, 0.1, { g: 0.13, w: 'triangle', a: 0.001 });
+    tone(587, t + 0.05, 0.18, { g: 0.13, w: 'triangle' });
+    nz(t, 0.014, 2200, { g: 0.12, q: 1.2, a: 0.001 });
   },
   gong(t) {
-    [1, 1.48, 2.3, 3.1].forEach((m, i) => tone(98 * m, t, 2.4 - i * 0.4, { g: 0.32 / (i + 1) }));
-    nz(t, 0.7, 900, { f2: 200, g: 0.2 });
+    [1, 1.48, 2.3, 3.1, 4.6].forEach((m, i) =>
+      tone(110 * m, t, 2.4 - i * 0.36, { g: [0.24, 0.17, 0.14, 0.09, 0.06][i], a: 0.004 }),
+    );
+    nz(t, 0.05, 1200, { g: 0.3, q: 0.8, a: 0.001 });
+    nz(t, 0.7, 900, { f2: 300, g: 0.16 });
   },
   win(t) {
     [392, 523, 659, 784].forEach((f, i) => tone(f, t + i * 0.09, 0.5, { g: 0.13, w: 'triangle' }));
   },
 };
 const WS = wideSound(tone, nz, rnd);
-Object.assign(FXS, MORE, WS);
+Object.assign(FXS, MORE, TALE, KID, ROAD, WS);
 Object.assign(BOOST, {
-  whit: 1.5,
+  whit: 0.95, // over the top of a hit that already has its weight
   wcry: 1.7,
   wbonk: 1.6,
   wclose: 2.4,
@@ -745,6 +1094,7 @@ Object.assign(BOOST, {
 });
 // o: n strength or count, w your sword, k whose body, x where in the arena, at delay
 export function play(k, o = {}) {
+  if (k in HOT) spike = Math.min(0.5, spike + HOT[k]);
   if (onPlay && !off) onPlay(k, o, E ? E.x : 0);
   if (!live() || !FXS[k]) return;
   const ac = E.ac,
@@ -778,13 +1128,16 @@ export function play(k, o = {}) {
     p.connect(cue ? E.cue : E.fx);
   } else out.connect(cue ? E.cue : E.fx);
   V = { out, pr, k, end: t };
-  boost = BOOST[k] || 1;
-  FXS[k](t, rnd(0.94, 1.07), o);
+  // a recording if there is one, from this very moment, and as much of the made-up one as it wants underneath
+  const R = Smp.fx(ac, out, t, k, o, profile(o.w), o.k && MAT[o.k]);
+  boost = (BOOST[k] || 1) * (R ? R.under : 1);
+  if (boost) FXS[k](t, rnd(0.94, 1.07), o);
+  if (R) V.end = Math.max(V.end, R.end);
   E.voices.push(V);
   // the warnings clear their own space
   if (k === 'glint' || k === 'red') {
     dip(E.duck, t, k === 'red' ? 0.3 : 0.42, 0.2, 0.12);
-    dip(E.fx, t, 0.5, 0.14, 0.06);
+    dip(E.fx, t, 0.38, 0.16, 0.06);
     dip(E.place, t, 0.3, 0.2, 0.2);
   } else if (k === 'parry' || k === 'hurt' || k === 'break') dip(E.duck, t, 0.55, 0.12, 0.1);
 }
@@ -805,11 +1158,30 @@ export const voices = () => (E ? E.voices.filter((v) => v.end > E.ac.currentTime
 // ---- music
 // f: any id in score.js. A floor keeps its place (surf, reeds, drips) under its masters. l: 0 calm, 1 fight, 2 master, 3 second lesson
 export function music(f, l = 0) {
+  const air = AIR[f];
+  f = MAP[f] || f;
   const known = !!THEMES[f];
   want.id = known ? f : 'other';
   want.l = l;
-  if (known && l < 2 && ['tide', 'reeds', 'abbey', 'weir', 'deep', 'stair', 'shore', 'under'].includes(f))
-    want.place = THEMES[f].amb;
+  if (!l) want.heat = 0.5;
+  if (air || (known && l < 2 && (THEMES[f].at || PLACES.has(f)))) want.place = air || AIR[f] || THEMES[f].amb;
+}
+const PLACES = new Set('tide reeds abbey weir deep stair shore under coast spit ring bank cross house rest'.split(' '));
+// how hot the fight is, 0 to 1. The drums lean in, the bass starts to run and the pad gets out of the way; when it cools down it is the tune again
+export function heat(v) {
+  want.heat = clamp(v, 0, 1);
+}
+// worked out from the fight itself, a little at a time. dt in seconds
+let hot = 0.5,
+  spike = 0;
+export function follow(sim, dt) {
+  const M = sim.enemies.find((e) => e.master && e.st !== 'dead'),
+    n = sim.enemies.reduce((a, e) => a + (e.st !== 'dead' && e.st !== 'kneel' ? (e.elite || e.d.heavy ? 1.5 : 1) : 0), 0),
+    busy = sim.enemies.some((e) => e.atk) ? 0.08 : 0;
+  spike *= Math.exp(-dt / 2.4);
+  const to = M ? 0.34 + 0.42 * (1 - M.hp / M.max) + 0.1 * (M.phase - 1) + busy : n ? 0.2 + 0.14 * Math.min(5, n) + busy : 0.1;
+  hot += (clamp(to + spike, 0, 1) - hot) * (1 - Math.exp(-dt / 1.6));
+  heat(hot);
 }
 export const now = () => ({ ...want, bar: E && E.song ? Math.floor(E.song.st / E.song.c.T.bar) : 0 });
 // a short piece on top, in the key of whatever is playing
@@ -818,12 +1190,19 @@ export function sting(k) {
   const t = E.ac.currentTime + 0.02,
     s = stingOf(k, want.id);
   if (t < (E.stingEnd || 0) && k.startsWith('chain')) return;
+  const R = Smp.sting(E.ac, E.stingBus, t, k);
+  if (R) {
+    E.stingEnd = t + R;
+    dip(E.rest, t, 0.16, Math.max(s.duck || 0, R * 0.7), 0.5);
+    return R;
+  }
   E.stingEnd = t + s.len;
   if (s.duck) dip(E.rest, t, 0.16, s.duck, 0.5);
   for (const n of s.L) note(n.i, n.m, t + n.t, n.d, n.v * 1.15, E.stingBus);
   return s.len;
 }
 const LAG = 0.2;
+const BUS = { lead: 'tune', canon: 'tune', over: 'tune', under: 'tune', double: 'tune', pad: 'hold', inner: 'hold', comp: 'hold', bass: 'hold', drive: 'drum', drum: 'drum' }; // prettier-ignore
 export function tick(at) {
   if (!live()) return;
   const T = at ?? E.ac.currentTime;
@@ -837,7 +1216,19 @@ export function tick(at) {
     const g = E.ac.createGain();
     g.gain.value = THEMES[want.id].gain || 1;
     g.connect(E.rest);
-    S = E.song = { id: want.id, c: compile(want.id), st: 0, next: T + (S ? 0.35 : 0.06), g };
+    // the tune, what holds it up, and what drives it, each on its own string
+    const bus = {};
+    for (const k of ['tune', 'hold', 'drum']) {
+      bus[k] = E.ac.createGain();
+      bus[k].connect(g);
+    }
+    S = E.song = { id: want.id, c: compile(want.id), st: 0, next: T + (S ? 0.35 : 0.06), g, bus };
+  }
+  // recorded, and playing by itself. The beat is still counted, for whoever wants to know what bar it is
+  const rec = Smp.tune(E.ac, E.rest, T, want.id, want.l, want.heat);
+  if (S.rec !== rec) {
+    if (rec || S.rec) S.g.gain.setTargetAtTime(rec ? 0 : THEMES[want.id].gain || 1, T, rec === 1 ? 0.5 : 0.05);
+    S.rec = rec;
   }
   const c = S.c;
   // fell behind (a hitch, a hidden tab): skip ahead in time with the beat rather than play a pile of late notes
@@ -846,14 +1237,22 @@ export function tick(at) {
     S.next += n * c.step;
     S.st = (S.st + n) % c.steps;
   }
+  const h = want.l ? want.heat : 0.5;
+  if (S.h === undefined || Math.abs(S.h - h) > 0.04 || S.hl !== !!want.l) {
+    S.h = h;
+    S.hl = !!want.l;
+    S.bus.tune.gain.setTargetAtTime(0.9 + 0.18 * h, T, 0.5);
+    S.bus.hold.gain.setTargetAtTime(1.06 - 0.12 * h, T, 0.5);
+    S.bus.drum.gain.setTargetAtTime(want.l ? 0.62 + 0.66 * h : 1, T, 0.4);
+  }
   while (S.next < T + LAG) {
     const t = S.next;
     for (const e of c.ev[S.st]) {
-      if (e.l > want.l) continue;
-      if (E.lite && (e.r === 'inner' || e.r === 'double' || e.r === 'pad' || e.i === 'ds')) continue;
+      if (rec || e.l > want.l || (e.x && h < e.x)) continue;
+      if (E.lite && (e.r === 'inner' || e.r === 'under' || e.r === 'double' || e.r === 'pad' || e.i === 'ds')) continue;
       // calm: the tune is played gently
       const soft = want.l === 0 ? 0.72 : e.r === 'lead' && want.l === 1 ? 0.8 : 1;
-      note(e.i, e.m, t, e.n * c.step, e.v * soft, S.g, e.p);
+      note(e.i, e.m, t, e.n * c.step, e.v * soft, S.bus[BUS[e.r]], e.p);
     }
     const B = c.T.bar;
     if (want.low && want.l && (S.st % B === 0 || S.st % B === 3)) {
@@ -877,10 +1276,75 @@ const PLACE = {
   bubbles: { f: 170, q: 0.9, g: 0.14, sw: 0.08, ev: 'bubble', gap: [1, 3.5] },
   heights: { f: 820, q: 1.8, g: 0.06, sw: 0.07, ev: 'chain', gap: [4, 9] },
   boil: { f: 300, q: 0.8, g: 0.08, sw: 0.3, ev: 'bubble', gap: [0.3, 1] },
+  // along the coast
+  gulls: { f: 520, q: 0.5, g: 0.1, sw: 0.09, ev: 'gull', gap: [5, 14] },
+  wind: { f: 900, q: 1.1, g: 0.09, sw: 0.05, ev: 'gust', gap: [4, 9] },
+  rope: { f: 380, q: 0.7, g: 0.1, sw: 0.16, ev: 'rope', gap: [2.5, 6] },
+  clock: { f: 260, q: 0.6, g: 0.05, sw: 0.07, ev: 'tick', gap: [0.98, 1.02] },
+  // in the scabbard, on the last night, and above the chair
+  rain: { f: 3400, q: 0.5, g: 0.03, sw: 0.13, ev: 'patter', gap: [0.15, 0.6] },
+  snaps: { f: 420, q: 0.5, g: 0.08, sw: 0.1, ev: 'fire', gap: [0.4, 2.2] },
+  draught: { f: 640, q: 4, g: 0.1, sw: 0.09, ev: 'gust', gap: [5, 11] },
+  hollow: { f: 150, q: 1.2, g: 0.15, sw: 0.04, ev: 'far', gap: [6, 13] },
+};
+const some = (n, f) => {
+  for (let i = 0; i < n; i++) f(i);
+};
+const AIRS = {
+  rustle: (t) => some(4, (i) => nz(t + i * rnd(0.05, 0.09), 0.12, rnd(2600, 5000), { g: 0.05, q: 1.5, a: 0.04 })),
+  drip(t) {
+    const f = rnd(700, 1300);
+    [0, 0.17, 0.34].forEach((d, i) => tone(f, t + d, 0.06, { f2: f * 1.5, g: 0.07 / (1 + i * 1.6) }));
+  },
+  creak: (t) => tone(rnd(160, 240), t, 0.5, { f2: rnd(200, 300), g: 0.03, w: 'sawtooth', a: 0.2 }),
+  bubble: (t) =>
+    some(1 + Math.random() * 4, (i) => {
+      const f = rnd(240, 560);
+      tone(f, t + i * 0.08, 0.07, { f2: f * 1.9, g: 0.05 });
+    }),
+  chain: (t) => some(3, (i) => tone(rnd(1500, 2100), t + i * rnd(0.07, 0.12), 0.08, { g: 0.012, w: 'triangle' })),
+  // two or three, each a bit lower, a long way off
+  gull(t) {
+    const f = rnd(1150, 1500);
+    some(2 + Math.random() * 2, (i) => {
+      tone(f * (1 - i * 0.05), t + i * 0.34, 0.26, { f2: f * 0.68, g: 0.016, a: 0.05, w: 'triangle' });
+      tone(f * 2.02 * (1 - i * 0.05), t + i * 0.34, 0.2, { f2: f * 1.4, g: 0.005, a: 0.05 });
+    });
+  },
+  gust: (t) => nz(t, rnd(1.6, 2.8), rnd(420, 700), { f2: rnd(900, 1500), g: 0.06, q: 5, a: 0.9 }),
+  rope(t) {
+    tone(rnd(110, 150), t, 0.42, { f2: rnd(150, 190), g: 0.035, w: 'sawtooth', a: 0.18 });
+    nz(t + 0.5, 0.25, 420, { f2: 260, g: 0.05, q: 2, a: 0.08 });
+  },
+  tick(t) {
+    const up = (AIRS.n = !AIRS.n);
+    tone(up ? 1900 : 1560, t, 0.02, { g: 0.02, w: 'triangle' });
+    nz(t, 0.012, 4200, { g: 0.03 });
+  },
+  patter: (t) => some(3, (i) => nz(t + i * rnd(0.02, 0.08), 0.02, rnd(2200, 5200), { g: 0.05, q: 3 })),
+  fire(t) {
+    nz(t, 0.018, rnd(1400, 3400), { g: 0.09, q: 1 });
+    if (Math.random() < 0.4) nz(t + rnd(0.05, 0.12), 0.012, rnd(2400, 4600), { g: 0.05, q: 1 });
+  },
+  // something that size, moving, on another floor
+  far(t) {
+    tone(rnd(52, 66), t, 1.5, { f2: 44, g: 0.09, a: 0.3 });
+    nz(t + 0.1, 0.9, 240, { f2: 140, g: 0.05, q: 2, a: 0.3 });
+  },
 };
 function ambience(T) {
   const k = want.place,
-    P = PLACE[k];
+    P = PLACE[k],
+    rec = Smp.air(E.ac, E.place, T, k);
+  if (rec) {
+    if (E.amb) {
+      E.amb.g.gain.setTargetAtTime(0, T, 0.8);
+      E.amb.s.stop(T + 5);
+      E.amb.w.stop(T + 5);
+      E.amb = null;
+    }
+    return;
+  }
   if (!E.amb || E.amb.k !== k) {
     if (E.amb) {
       const o = E.amb;
@@ -916,7 +1380,7 @@ function ambience(T) {
     E.amb = { k, s, g, w, next: T + 2 };
   }
   if (P.ev && T > E.amb.next) {
-    E.amb.next = T + rnd(...P.gap);
+    E.amb.next = Math.max(E.amb.next, T - 1) + rnd(...P.gap);
     const out = E.ac.createGain(),
       t = T + 0.02;
     V = { out, end: t };
@@ -928,20 +1392,7 @@ function ambience(T) {
       to.connect(E.place);
     }
     out.connect(to);
-    if (P.ev === 'rustle')
-      for (let i = 0; i < 4; i++) nz(t + i * rnd(0.05, 0.09), 0.12, rnd(2600, 5000), { g: 0.05, q: 1.5, a: 0.04 });
-    if (P.ev === 'drip') {
-      const f = rnd(700, 1300);
-      [0, 0.17, 0.34].forEach((d, i) => tone(f, t + d, 0.06, { f2: f * 1.5, g: 0.07 / (1 + i * 1.6) }));
-    }
-    if (P.ev === 'creak') tone(rnd(160, 240), t, 0.5, { f2: rnd(200, 300), g: 0.03, w: 'sawtooth', a: 0.2 });
-    if (P.ev === 'bubble')
-      for (let i = 0; i < 1 + Math.random() * 4; i++) {
-        const f = rnd(240, 560);
-        tone(f, t + i * 0.08, 0.07, { f2: f * 1.9, g: 0.05 });
-      }
-    if (P.ev === 'chain')
-      for (let i = 0; i < 3; i++) tone(rnd(1500, 2100), t + i * rnd(0.07, 0.12), 0.08, { g: 0.012, w: 'triangle' });
+    AIRS[P.ev](t);
   }
 }
 
@@ -960,7 +1411,9 @@ export async function render(sec, fill, o = {}) {
   off = true;
   const ac = E.ac;
   if (o.quiet) E.place.disconnect();
+  const back = Smp.aside();
   fill(play, tick, music, sting);
+  back();
   off = false;
   E = keep;
   Object.assign(want, kw);

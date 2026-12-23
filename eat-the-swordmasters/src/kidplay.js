@@ -401,7 +401,7 @@ export class Kid {
           A.o.act = { swing: 'cut', dash: 'hop', guard: 'brace' }[q.k];
           A.a = q.a + (q.k === 'swing' ? 0.5 : 0);
           if (q.k === 'swing') this.swish(A);
-          if (q.k !== 'dash') this.c.A.play('swing', { n: 1 });
+          if (q.k !== 'dash') this.c.A.play('kcut');
         } else {
           this.copy.shift();
           A.o.act = 'look';
@@ -804,30 +804,30 @@ export class Kid {
       case 'hit':
       case 'bite':
         this.slash(k, v.a);
-        A.play('hit', { k: e.k });
+        A.play('khit', { k: e.k });
         fx.burst(v.x, 0.9, v.z, 5, v.a, 1.5, 6, INKCOL[e.k], { spl: 1, s: 0.09, up: 3 });
         fx.star(v.x - sin(v.a) * e.r, 1.0, v.z - cos(v.a) * e.r, v.w === 'bite' ? 0.6 : 0.5, col, 0.6, 0.35, cam);
         if (k.q.hab.includes('sorry') && Math.random() < 0.5) this.shout('sorry');
         break;
       case 'toss': {
-        A.play('shot');
+        A.play('khop');
         fx.pierce(k.x + sin(v.a) * 0.4, 0.9, k.z + cos(v.a) * 0.4, v.a, max(0.6, hypot(v.x - k.x, v.z - k.z) - e.r - 0.3), 0xffd23d, 0.2, 0.2); // prettier-ignore
         fx.star(v.x - sin(v.a) * e.r, 1.1, v.z - cos(v.a) * e.r, 0.5, 0xffd23d, 0.6, 0.3, cam);
         break;
       }
       case 'parry':
-        A.play('ward');
+        A.play('kparry');
         fx.star(k.x + sin(v.a) * 0.6, 0.9, k.z + cos(v.a) * 0.6, 0.8, 0xffc400, 0, 0, cam);
         fx.ring(k.x, k.z, 0.2, 1.4, 0.26, 0xffffff, 0.24, 0.8);
         this.shout('parry');
         break;
       case 'slip':
-        A.play('dash');
+        A.play('khop');
         this.shout('slip');
         break;
       case 'down':
       case 'out':
-        A.play('hurt');
+        A.play('kouch');
         fx.burst(k.x, 0.7, k.z, 10, v.a + PI, 2, 5, 0x3f9dff, { spl: 1, s: 0.11, up: 4 });
         this.shout(v.w === 'out' ? 'out' : Math.random() < 0.5 ? 'hurt' : 'down');
         break;
@@ -841,17 +841,17 @@ export class Kid {
         break;
       case 'guard':
         this.slash(k, v.a);
-        A.play('heavy');
+        A.play('kparry');
         this.shout('guard');
         break;
       case 'now':
       case 'throw':
-        A.play('charge');
+        A.play('kcall');
         fx.ring(k.x, k.z, 1.8, 0.5, 0.4, col, 0.3, 0.6);
         this.shout(v.w);
         break;
       case 'both': {
-        A.play('heavy');
+        A.play('kboth', { w: this.c.sim().p.blade });
         A.sting('chain2');
         this.c.sh(0.5);
         this.c.slow(0.3, 0.22);
@@ -891,7 +891,7 @@ export class Kid {
     }
   }
   slash(k, a) {
-    this.c.A.play('swing', { n: 1 });
+    this.c.A.play('kcut');
     this.c.fx.slash(k.x, 0.75, k.z, a, 1.7 + 0.15 * this.k.age, 2.3, (this.n = -(this.n || 1)), 0x7fc4ff, {
       w: 0.5,
       T: 0.2,
@@ -1063,7 +1063,7 @@ export class Kid {
       if (id === 'duel') return this.duel(L);
       c.mode('fight');
       c.show(null);
-      c.A.music('shore', 1);
+      c.A.music('kidsmall', 1);
       $('skip').hidden = false;
       $('skip').textContent = 'That will do';
       const s = { show: [this.lShow, 5], hit: [this.lHit, 3], parry: [this.lParry, 5], catch: [this.lCatch, 3], still: [this.lStill, 7], both: [this.lBoth, 3] }[id] || [this.lShow, 5]; // prettier-ignore
@@ -1228,8 +1228,8 @@ export class Kid {
           o.act = { cut: 'cut', dash: 'hop', guard: 'brace', tech: 'shout' }[q.k];
           if (q.k === 'cut') {
             this.swish({ x: o.x, z: o.z, a: o.a + 0.4, S: 1.15 }, 1.6);
-            c.A.play('swing', { n: 1 });
-            if (hypot(o.x - L.e.x, o.z - L.e.z) < 2.6) c.A.play('hit', { k: 'post' });
+            c.A.play('kcut');
+            if (hypot(o.x - L.e.x, o.z - L.e.z) < 2.6) c.A.play('khit', { k: 'post' });
           }
           if (q.k === 'dash') o.push = 0.2;
           if (q.k === 'tech') (c.fx.burst(o.x, 1, o.z, 8, o.a, 1.4, 4, 0x9fd8ff, { up: 3, s: 0.1 }), c.A.play('empty'));
@@ -1449,7 +1449,7 @@ export class Kid {
     const c = this.c;
     c.mode('wait');
     c.slow(0.25, 0.9);
-    c.A.music('shore', 0);
+    c.A.music('kidsmall', 0);
     c.later(() => this.after2(e, 'won'), 1700);
   }
   // or you have
@@ -1458,7 +1458,7 @@ export class Kid {
       e = this.L && this.L.e;
     c.mode('wait');
     c.slow(0.3, 1);
-    c.A.music('shore', 0);
+    c.A.music('kidsmall', 0);
     if (e) Object.assign(e, { st: 'idle', atk: null, act: 'look', y: 0 });
     c.later(() => this.after2(e, 'lost'), 1700);
   }

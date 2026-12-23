@@ -4,6 +4,8 @@
 // The title states it plainly. Each floor bends it into its own mode and metre, and the first eater plays it against its own mirror.
 //
 // Melody: "step/length" with lengths in 16ths, 0 is the root, 7 the octave, "." a rest, "+" a semitone up. "|" ends a bar.
+// A piece is its form, played through three times (TURNS), and never the same way twice: whoever has the tune changes, the middle is worked out
+// from the first eight bars (develop), and one time round begins with almost nobody playing. So it is three to six minutes before anything repeats.
 // Chords: scale steps per bar; two or three share the bar at the theme's cuts. Patterns have one character per 16th.
 const MODE = {
   major: [0, 2, 4, 5, 7, 9, 11],
@@ -19,6 +21,9 @@ const MODE = {
 // gain evens the themes out, from measurement (test/audio.mjs).
 // Drum lines: k low skin, t brushed skin, w wood, c clack, s shaker, m tom, b bell. A capital is an accent.
 // drums[0] plays in a fight, drums[1] is added for a master, drums[2] for the second lesson.
+// who plays what, if it is not under their own name, and what the air is like in places that are not in the book. Filled by talescore.js
+export const MAP = {},
+  AIR = {};
 export const THEMES = {
   // the title and the shallows. The tune, plainly.
   tide: {
@@ -738,19 +743,54 @@ const notes = (s, bar) => {
   });
   return L;
 };
-// Turns a theme into a list of events per 16th. ev: {i instrument, m midi, n length in 16ths, v loudness, l lowest layer, p side, r role}
+// eight bars more, made of the first sixteen: the opening a fourth higher, the third line where it was, the second tune's opening a step down, and
+// the last line, left hanging. The chords move with the tune, so whatever agreed before still agrees
+function develop(T) {
+  const line = (s) => s.split('|').map((b) => b.trim()),
+    A = line(T.A),
+    a = line(T.a),
+    B = line(T.B),
+    b = line(T.b),
+    up = (s, k) => s.replace(/(^| )(-?\d+)(?=\/|\s|$)/g, (_, w, d) => w + (+d + k)),
+    chord = (s, k) => s.split(/\s+/).map((d) => (+d + k + 14) % 7).join(' '),
+    top = (L) => Math.max(...L.join(' ').split(/\s+/).map((w) => (w[0] === '.' ? -9 : +w.split('/')[0]))),
+    hi = T.oct > 1 ? 7 : 10,
+    k = top(A.slice(0, 2)) + 3 > hi ? -4 : 3,
+    j = top(B.slice(0, 2)) - 1 > hi ? -8 : -1;
+  return {
+    m: [up(A[0], k), up(A[1], k), A[4], A[5], up(B[0], j), up(B[1], j), A[6], up(A[1], 0)].join(' | '),
+    c: [chord(a[0], k), chord(a[1], k), a[4], a[5], chord(b[0], j), chord(b[1], j), a[6], a[1]].join('|'),
+  };
+} // prettier-ignore
+export const TURNS = 3;
+// if a theme does not say who else might like the tune
+const ALT = { gut: 'reed', glass: 'hum', hum: 'gut', reed: 'gut', wood: 'glass', horn: 'reed' };
+// Turns a theme into a list of events per 16th. ev: {i instrument, m midi, n length in 16ths, v loudness, l lowest layer, p side, r role,
+// x how hot the fight has to be}
 // layer 0 calm, 1 fight, 2 master, 3 second lesson
 const done = new Map();
 export function compile(id) {
   if (done.has(id)) return done.get(id);
   const T = THEMES[id] || THEMES.other,
     B = T.bar,
-    steps = T.form.length * 8 * B,
+    // one of them comes back a last time, after the middle
+    form = T.C ? T.form : T.form + 'C' + T.form[0],
+    turns = T.turns || TURNS,
+    once = form.length * 8 * B,
+    steps = once * turns,
     out = Array.from({ length: steps }, () => []),
     put = (t, e) => out[((t % steps) + steps) % steps].push(e),
-    sec = {};
-  for (const k of 'AB')
-    sec[k] = { n: notes(T[k], B), c: T[k.toLowerCase()].split('|').map((c) => c.trim().split(/\s+/).map(Number)) };
+    sec = {},
+    dev = T.C ? { m: T.C, c: T.c } : develop(T),
+    src = { A: [T.A, T.a], B: [T.B, T.b], C: [dev.m, dev.c] };
+  for (const k of 'ABC') {
+    const over = (T.over || {})[k];
+    sec[k] = {
+      n: notes(src[k][0], B),
+      c: src[k][1].split('|').map((c) => c.trim().split(/\s+/).map(Number)),
+      o: over ? notes(over, B) : null,
+    };
+  }
   const dr = T.drums.map((d) =>
     d.split('/').map((q) => {
       const [k, p] = q.split(':').map((x) => x.trim());
@@ -759,97 +799,135 @@ export function compile(id) {
     }),
   );
   for (const k of ['compPat', 'bassPat']) if (T[k].length !== B) throw new Error(`${id} ${k} is ${T[k].length} long`);
-  T.form.split('').forEach((k, s) => {
-    const S = sec[k],
-      t0 = s * 8 * B,
-      again = s > 0 && T.form[s - 1] === k;
-    // the tune. In the calm it is played every other section, so a long rest is not nagged at.
-    for (const q of S.n) {
-      const m = deg(T, q.d) + 12 * T.oct,
-        low = s % 2 ? 2 : 0;
-      put(t0 + q.t, { i: T.lead, m, n: q.n, v: 0.9, l: low, p: T.canon ? -1 : 0, r: 'lead' });
-      if (T.canon) put(t0 + q.t + T.canon, { i: T.lead, m, n: q.n, v: 0.72, l: Math.max(1, low), p: 1, r: 'canon' });
-      // second lesson: the tune gains its upper octave on long notes only
-      if (q.n >= 4) put(t0 + q.t, { i: 'glass', m: m + (m > 74 ? 0 : 12), n: q.n, v: 0.4, l: 3, p: 1, r: 'double' });
-    }
-    S.c.forEach((c, b) => {
-      const bt = t0 + b * B,
-        at = c.length === 1 ? [0] : c.length === T.cuts.length ? T.cuts : [T.cuts[0], T.cuts[T.cuts.length - 1]],
-        chord = (t) => c[at.filter((x) => x <= t).length - 1],
-        tri = (d, lo) =>
-          [0, 2, 4]
-            .map((x) => {
-              let m = deg(T, d + x);
-              while (m < lo) m += 12;
-              while (m >= lo + 12) m -= 12;
-              return m;
-            })
-            .sort((x, y) => x - y);
-      at.forEach((a, j) => {
-        const n = (at[j + 1] ?? B) - a;
-        if (T.pad) for (const m of tri(c[j], 53)) put(bt + a, { i: T.pad, m, n, v: 0.36, l: 0, p: 0, r: 'pad' });
-        // a slow inner line, answering the tune when it repeats
-        if (again || k === 'B') {
-          const m = tri(c[j], 60);
-          put(bt + a, {
-            i: T.mirror ? 'horn' : 'hum',
-            m: m[T.mirror ? (b + j) % 3 : 1] - (T.mirror ? 12 : 0),
-            n,
-            v: 0.42,
-            l: 2,
+  const alt = T.alt || ALT[T.lead],
+    drop = (i, m) => (['hum', 'horn', 'reed', 'gut'].includes(i) && m > 82 ? m - 12 : i === 'wood' && m < 60 ? m + 12 : m);
+  for (let turn = 0; turn < turns; turn++)
+    form.split('').forEach((k, s) => {
+      const S = sec[k],
+        n0 = turn * form.length + s, // which section this is, counting from the very beginning
+        t0 = turn * once + s * 8 * B,
+        again = s > 0 && form[s - 1] === k,
+        mode = T.modes ? T.modes[turn % T.modes.length] : T.mode,
+        dg = (d) => deg(T, d, mode),
+        // the second time round somebody else has it. The third time it begins with hardly anybody
+        who = turn === 1 ? (s % 2 ? T.lead : alt) : k === 'C' && turn !== 2 ? alt : T.lead,
+        thin = turn === 2 && s === 0,
+        rich = turn === 2 && s > 0 && !T.canon;
+      // the tune. In the calm it is played every other section, so a long rest is not nagged at.
+      for (const q of S.n) {
+        const m = drop(who, dg(q.d) + 12 * T.oct),
+          low = n0 % 2 ? 2 : 0;
+        put(t0 + q.t, { i: who, m, n: q.n, v: thin ? 0.8 : 0.9, l: low, p: T.canon ? -1 : 0, r: 'lead' });
+        if (T.canon) put(t0 + q.t + T.canon, { i: who, m, n: q.n, v: 0.72, l: Math.max(1, low), p: 1, r: 'canon' });
+        // second lesson: the tune gains its upper octave on long notes only
+        if (q.n >= 4) put(t0 + q.t, { i: 'glass', m: m + (m > 74 ? 0 : 12), n: q.n, v: 0.4, l: 3, p: 1, r: 'double' });
+        // and later on somebody underneath, a sixth away
+        else if (rich && q.n >= 2 && T.lead !== 'glass')
+          put(t0 + q.t, { i: 'gut', m: drop('gut', dg(q.d - 5) + 12 * T.oct), n: q.n, v: 0.3, l: 2, p: -1, r: 'under', x: 0.5 });
+      }
+      // the other tune, over the top of a fight; or by itself, in the calm, where the first one is resting
+      if (S.o)
+        for (const q of S.o)
+          put(t0 + q.t, {
+            i: alt === who ? T.lead : alt,
+            m: drop(alt === who ? T.lead : alt, dg(q.d) + 12 * T.oct),
+            n: q.n,
+            v: 0.62,
+            l: T.at && n0 % 2 ? 0 : T.at && turn ? 1 : 2,
             p: 1,
-            r: 'inner',
+            r: 'over',
           });
-        }
-      });
-      let ai = 0;
-      for (let t = 0; t < B; t++) {
-        const d = chord(t);
-        if (T.compPat[t] === 'x') {
-          const m = tri(d, 57);
-          (T.arp ? [m[[0, 1, 2, 1][ai++ % 4]]] : m).forEach((x, j) =>
-            put(bt + t, {
-              i: T.comp,
-              m: x,
-              n: 2,
-              v: T.arp ? 0.5 : 0.34,
-              l: T.arp || t === 0 ? 0 : 1,
-              p: j % 2 ? 1 : -1,
-              r: 'comp',
+      S.c.forEach((c, b) => {
+        const bt = t0 + b * B,
+          at = c.length === 1 ? [0] : c.length === T.cuts.length ? T.cuts : [T.cuts[0], T.cuts[T.cuts.length - 1]],
+          chord = (t) => c[at.filter((x) => x <= t).length - 1],
+          tri = (d, lo) =>
+            [0, 2, 4]
+              .map((x) => {
+                let m = dg(d + x);
+                while (m < lo) m += 12;
+                while (m >= lo + 12) m -= 12;
+                return m;
+              })
+              .sort((x, y) => x - y);
+        at.forEach((a, j) => {
+          const n = (at[j + 1] ?? B) - a;
+          if (T.pad || thin)
+            for (const m of tri(c[j], [53, 57, 50][turn % 3]))
+              put(bt + a, { i: T.pad || 'organ', m, n, v: 0.36, l: 0, p: 0, r: 'pad' });
+          // a slow inner line, answering the tune when it repeats
+          if ((again || k !== 'A') && !(S.o && T.at)) {
+            const m = tri(c[j], 60);
+            put(bt + a, {
+              i: T.mirror ? 'horn' : 'hum',
+              m: m[T.mirror ? (b + j) % 3 : (1 + turn) % 3] - (T.mirror ? 12 : 0),
+              n,
+              v: 0.42,
+              l: 2,
+              p: 1,
+              r: 'inner',
+            });
+          }
+        });
+        let ai = 0;
+        for (let t = 0; t < B; t++) {
+          const d = chord(t),
+            arp = turn === 1 ? !T.arp : !!T.arp; // the second time round, chords come apart, and broken ones come together
+          if (T.compPat[t] === 'x' && !(thin && t)) {
+            const m = tri(d, [57, 60, 55][turn % 3]);
+            (arp ? [m[[0, 1, 2, 1][ai++ % 4]] + (turn === 1 && ai % 8 > 4 ? 12 : 0)] : m).forEach((x, j) =>
+              put(bt + t, {
+                i: T.comp,
+                m: x,
+                n: 2,
+                v: arp ? 0.5 : 0.34,
+                l: arp || t === 0 ? 0 : 1,
+                p: j % 2 ? 1 : -1,
+                r: 'comp',
+              }),
+            );
+          }
+          const bp = T.bassPat[t];
+          if (bp !== '.' && !(thin && t && bp !== 'R')) {
+            let m = dg(d + (bp === '5' ? 4 : 0)) + (bp === 'o' ? 12 : 0);
+            while (m > 50) m -= 12;
+            while (m < 33) m += 12;
+            put(bt + t, { i: 'bass', m, n: 4, v: bp === 'R' ? 1 : 0.8, l: t === 0 ? 0 : 1, p: 0, r: 'bass' });
+          } else if (t % 4 === 2 && !thin) {
+            // when it is really going, the bass does not stand still
+            let m = dg(d);
+            while (m > 50) m -= 12;
+            while (m < 33) m += 12;
+            put(bt + t, { i: 'bass', m, n: 2, v: 0.42, l: 2, p: 0, r: 'drive', x: 0.7 });
+          }
+          dr.forEach((L, l) =>
+            L.forEach(([ch, q]) => {
+              // the sticks go back the way they came, the second time round
+              const p = turn === 1 && (ch === 'w' || ch === 'c') ? [...q].reverse().join('') : q;
+              if (p[t] === '.') return;
+              // every fourth bar breathes, every eighth fills
+              if (ch === 's' && b % 4 === 3 && t >= B - 4) return;
+              // the third time round begins with sticks and seeds only, unless it is somebody with a name
+              const soft = thin && 'ktmb'.includes(ch) && b < 6;
+              put(bt + t, {
+                i: 'd' + ch,
+                m: ch === 'm' ? 60 - (t % 3) * 3 : 60,
+                n: 1,
+                v: p[t] < 'a' ? 1 : 0.7,
+                l: soft ? Math.max(2, l + 1) : l + 1,
+                p: ch === 'c' ? 1 : ch === 'w' ? -1 : 0,
+                r: 'drum',
+              });
             }),
           );
         }
-        const bp = T.bassPat[t];
-        if (bp !== '.') {
-          let m = deg(T, d + (bp === '5' ? 4 : 0)) + (bp === 'o' ? 12 : 0);
-          while (m > 50) m -= 12;
-          while (m < 33) m += 12;
-          put(bt + t, { i: 'bass', m, n: 4, v: bp === 'R' ? 1 : 0.8, l: t === 0 ? 0 : 1, p: 0, r: 'bass' });
-        }
-        dr.forEach((L, l) =>
-          L.forEach(([ch, p]) => {
-            if (p[t] === '.') return;
-            // every fourth bar breathes, every eighth fills
-            if (ch === 's' && b % 4 === 3 && t >= B - 4) return;
-            put(bt + t, {
-              i: 'd' + ch,
-              m: ch === 'm' ? 60 - (t % 3) * 3 : 60,
-              n: 1,
-              v: p[t] < 'a' ? 1 : 0.7,
-              l: l + 1,
-              p: ch === 'c' ? 1 : ch === 'w' ? -1 : 0,
-              r: 'drum',
-            });
-          }),
-        );
-      }
-      if (b === 7)
-        [4, 3, 2, 1].forEach((x, j) =>
-          put(bt + B - x, { i: 'dm', m: 64 - j * 3, n: 1, v: 0.5 + j * 0.12, l: 1, p: 0, r: 'drum' }),
-        );
+        if (b === 7)
+          [4, 3, 2, 1].forEach((x, j) =>
+            put(bt + B - x, { i: 'dm', m: n0 % 2 ? 58 + j * 2 : 64 - j * 3, n: 1, v: 0.5 + j * 0.12, l: 1, p: 0, r: 'drum' }),
+          );
+      });
     });
-  });
-  const r = { id, T, steps, step: 60 / T.bpm / 4, ev: out, bars: steps / B };
+  const r = { id, T, steps, once, turns, step: 60 / T.bpm / 4, ev: out, bars: steps / B };
   done.set(id, r);
   return r;
 }

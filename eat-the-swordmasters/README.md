@@ -33,6 +33,11 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/kid.js`: the student you raise: what it learns from watching you, its ages, moods, lessons, wishes, the last duel and what becomes of it. Rules only
 - `src/kidfight.js`: the student in a fight, called by the sim; `src/kidrig.js`: its body and every pose; `src/kidtalk.js`: every word
 - `src/kidplay.js`: all of that on the page, one object made once in `main.js`
+- `src/tale.js`: the shape of the whole game: the one table of chapters, what is worth doing now, where you were, and what the last ending is handed. Rules only
+- `src/taletalk.js`, `src/talepeople.js`: its words; and the story of everybody who lives on the shore, in parts, with things to do in them
+- `src/taleplay.js`, `src/talescenes.js`, `src/taleshore.js`, `src/talepen.js`: that on the page: the pictures for each page, what is left on the sand, and the handwriting
+- `src/talescore.js`: the music for the story, the student, Pell, the endings and the floors above; `src/audio.js` has `SWORDS`, what each sword sounds like
+- `src/samples.js`: plays an MP3 in place of a made-up sound, if there is one in `sound/`. There are none, and none are needed. `sound/README.md` says how to add some
 - `src/options.js`, `src/access.js`, `src/save.js`: options, sounds you can see and marks you can hear, mending old saves
 - `src/widedata.js`: the longer climb's tables: five swords, eleven small ones, thirteen growths and what they fuse into. `src/widerun.js` how many rooms a floor has (`rooms(run, floor)`, the only place that says), and what is in them
 - `src/wideforge.js`, `src/widefoes.js`, `src/wideground.js`, `src/wideset.js`, `src/widerivals.js`, `src/wideerrands.js`, `src/widegoals.js`: its rules: swords and growths, small ones, places, set pieces, people who come back, stops where nobody fights, and the table goals live in
@@ -57,6 +62,10 @@ Tests:
 - `node test/bot.mjs 24 tides 0 11` (`BRIEF=1`, `NEW=1`, `BARE=1`) and `node test/bot.mjs 24 below`: balance past the first ending
 - `node test/road.mjs`, `node test/coast.mjs`: bots travel the whole coast at every skill; the same in the page, left and picked up again at every kind of place. `node test/road.mjs 20 table` prints win rates, `TIDE=n` at a tide
 - `node test/play.mjs coast ok swim 300`: a bot plays a journey in the real page. `LEG=3` starts it near the end
+- `node test/tale.mjs`: the story in every order there is, whoever has been eaten, and what the sand says at every step; how many hours it comes to
+- `node test/talepage.mjs`: the story in the real page: pages, people, errands, fights, Pell, two weeks away, both ways it can end
+- `node test/talesound.mjs`: swords that differ, hits on time, music that takes minutes to come round, a band that follows the fight
+- `node test/samples.mjs`: the list of possible recordings, and stand-in MP3s made for the test: on the dot, looped, as loud as asked, and nothing lost without them
 - `node test/audio.mjs`: renders every sound offline and flags anything silent or clipping
 - `node test/shore.mjs`: a hundred days of conversation in node, then the shore in a real page with keys, taps, a pad and old saves
 - `node test/frame.mjs`: bots fight everything on three screens and it measures how often an attacker or its mark is out of the picture

@@ -289,7 +289,8 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
   await p.waitForTimeout(300);
   await p.click('#cm-go');
   await p.waitForTimeout(60);
-  await p.click('#cm-go');
+  // on a slow enough machine everything has already come up, and one press was all it needed
+  if ((await st(p)).panel === 'came') await p.click('#cm-go');
   await p.evaluate(() => {
     __ets.shore.S.said.cook = { s: [0], on: {}, day: 0, rday: 99, small: 0 };
     __ets.shore.S.said.cook.rday = __ets.shore.S.day;

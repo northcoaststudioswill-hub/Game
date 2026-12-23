@@ -957,6 +957,15 @@ Object.assign(RIGS, {
   hat: (s) => new HatOnly(s),
   guest: (s) => new HatOnly(s, { size: 0.82 }),
   her: (s) => new HatOnly(s, { size: 0.95, band: 0xff3b2f, cloth: 0xff3b2f, bare: 1, cough: 1 }),
+  // the other one. She has no scarf. It got as far as the water
+  whistle: (s) => {
+    const r = new HatOnly(s, { size: 0.9, band: 0x23c7c0, cloth: 0x23c7c0, bare: 1 }),
+      m = r.m(0xeaf4f8, { shade: 0x8fa6c0, gloss: 0.94 });
+    r.nk.visible = r.sc.mesh.visible = false;
+    r.ht.add(part(new THREE.CylinderGeometry(0.05, 0.055, 0.34, 9), m, { p: [0.16, -0.42, 0.34], r: [0.3, 0, PI / 2 - 0.35] }));
+    r.ht.add(part(new THREE.SphereGeometry(0.095, 10, 8), m, { p: [-0.02, -0.47, 0.34] }));
+    return r;
+  },
   nobody: (s) => new Nobody(s),
   second: (s) => new Second(s),
   snatch: (s) => new Snatch(s),
@@ -968,7 +977,7 @@ Object.assign(RIGS, {
   wave: (s) => new Wave(s),
   snail: (s) => new Snail(s),
 });
-Object.assign(INKCOL, { hat: 0xffe2a0, guest: 0xffe2a0, her: 0xff3b2f, nobody: 0xffe2a0, second: 0x7fe8c4, snatch: 0xff8a3c, post: 0xc98a52, chick: 0xff7a4a, hand: 0x5b46d0, wave: 0x23b7c9 }); // prettier-ignore
+Object.assign(INKCOL, { hat: 0xffe2a0, guest: 0xffe2a0, her: 0xff3b2f, whistle: 0x23c7c0, nobody: 0xffe2a0, second: 0x7fe8c4, snatch: 0xff8a3c, post: 0xc98a52, chick: 0xff7a4a, hand: 0x5b46d0, wave: 0x23b7c9 }); // prettier-ignore
 // somebody you ate: the same body, all in one ink
 export function oneInk(r, k) {
   const c = C(INKCOL[k] ?? 0xff5fa8),

@@ -19,7 +19,7 @@ const js = await build({
   define: { 'process.argv': '["","x"]' },
 });
 const br = await launch(),
-  p = await open(br, { viewport: { width: 1280, height: 720 } });
+  p = await open(br, { story: true, viewport: { width: 1280, height: 720 } });
 await p.addScriptTag({ content: js.outputFiles[0].text });
 const L = await p.evaluate(
   async ([N, FELL, lim]) => {

@@ -174,7 +174,11 @@ export class Shore {
     const c = this.c,
       nu = c.home.filter((k) => !(this.S.said[k] || {}).s?.length);
     $('sh-t').textContent = T.placeName(c);
-    $('sh-s').textContent = nu.length ? T.talkOf(nu[0]).here : this.kept ? this.kept.hint() : '';
+    $('sh-s').textContent = nu.length
+      ? T.talkOf(nu[0]).here
+      : this.kept && !(this.story && this.story.slip) // once there is writing in the sand, that is the one line there is
+        ? this.kept.hint()
+        : '';
     $('sh-name').className = 'on';
     this.nameT = 4;
     this.giftUI();
@@ -271,6 +275,7 @@ export class Shore {
   }
   fresh() {
     this.c = this.ctx();
+    if (this.story) this.story.fc = null;
     this.dots.forEach(({ t, d }) => d.classList.toggle('on', !!t.new && t.new()));
   }
   put(geo, m, x, y, z, o = {}) {
@@ -629,7 +634,8 @@ gl_FragColor=vec4(q,1.);}`,
       name: () => MASTERS[k].name,
       desc: () => '',
       verb: () => (this.act && !this.act.done && this.act.m.who.includes(k) ? 'Listen to' : 'Talk to'),
-      new: () => (this.act && !this.act.done && this.act.m.who.includes(k)) || T.waiting(this.c, k),
+      new: () =>
+        (this.act && !this.act.done && this.act.m.who.includes(k)) || !!(this.story && this.story.has(k)) || T.waiting(this.c, k),
       use: () => this.talkTo(k),
     });
     return A;
@@ -904,10 +910,10 @@ gl_FragColor=vec4(q,1.);}`,
     return g;
   }
   own_first(A, x, z) {
-    const off = this.steps('first') >= 9,
+    const out = !!(this.story && this.story.chairless), // it has been burned, or sat on by four people
+      off = out || this.steps('first') >= 9,
       a = -0.55;
-    this.chair(x, z, a + 0.0);
-    this.solid.push({ x, z, r: 1 });
+    if (!out) (this.chair(x, z, a + 0.0), this.solid.push({ x, z, r: 1 }));
     A.a = A.home.a = a;
     A.o.st = 'kneel';
     if (off) {
@@ -1007,7 +1013,7 @@ gl_FragColor=vec4(q,1.);}`,
       this.put(ball(0.34, 12, 9), ink(0xc9a46a, { shade: 0x6a4a50, gloss: 0.93 }), x, 0.42, z);
       this.put(new THREE.ConeGeometry(0.46, 0.3, 10), M.ink, x, 0.86, z);
       this.put(new THREE.CylinderGeometry(0.3, 0.36, 0.12, 10), M.ink, x, 0.06, z);
-    } else if (k === 'first') this.chair(x, z, -0.55);
+    } else if (k === 'first') this.story && this.story.chairless ? null : this.chair(x, z, -0.55);
     else if (k === 'toad') {
       this.put(ball(1, 14, 8), M.dark, x, 0, z, { s: [1.9, 0.4, 1.5] });
       flat(disc, x, z, { s: [0.9, 0.7], y: 0.4, c: this.P.sh });
@@ -1517,6 +1523,7 @@ gl_FragColor=vec4(q,1.);}`,
         null,
       );
     }
+    if (this.story && this.story.talk(k)) return;
     const r = T.talk(this.c, k),
       A = this.who(k);
     this.S.walk = k; // the last person you spoke to is the one who walks you to the stair

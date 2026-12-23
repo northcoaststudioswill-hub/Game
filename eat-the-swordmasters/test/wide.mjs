@@ -84,8 +84,8 @@ const newRun = (R, open = whole, seen) => {
   // what a new player meets, hunt by hunt
   const p = blank(),
     by = [],
-    W = STEPS.filter((s) => s.since === 3).map((s) => s.id);
-  for (let h = 0; h < 14; h++) {
+    W = STEPS.filter((s) => s.since === 3 && s.id[0] === 'w').map((s) => s.id);
+  for (let h = 0; h < 18; h++) {
     let n = 0;
     for (let f = 0; f < 4; f++)
       for (let r = 0; r < 4; r++) {
@@ -97,7 +97,11 @@ const newRun = (R, open = whole, seen) => {
     if (W.includes(next(p, 'home', { ended: h > 3 }))) n++;
     by.push(n);
   }
-  ok('none of it in the first two hunts, and all of it in the end', !by[0] && !by[1] && W.every((k) => has(p, k)), by.join(' '));
+  ok(
+    'none of it in the first two hunts, never more than two in one, and all of it in the end',
+    !by[0] && !by[1] && by.every((n) => n < 3) && W.every((k) => has(p, k)),
+    by.join(' '),
+  );
 }
 // ---------------------------------------------------------------- the rooms
 {

@@ -144,16 +144,27 @@ const count = (p, k) =>
   await p.keyboard.press('ArrowLeft');
   await p.waitForTimeout(120);
   ok('arrow keys move a slider', f === 'o-music' && (await p.evaluate(() => +document.getElementById('o-music').value)) < m0, f);
-  await p.evaluate(() => document.querySelector('[data-bind="kb.atk"]').focus());
-  await p.keyboard.press('Enter');
-  await p.waitForTimeout(250);
-  await p.keyboard.press('KeyF');
-  await p.waitForTimeout(400);
-  await p.evaluate(() => document.querySelector('[data-bind="kb.guard"]').focus());
-  await p.keyboard.press('Enter');
-  await p.waitForTimeout(250);
-  await p.keyboard.press('KeyQ');
-  await p.waitForTimeout(400);
+  // options.js listens 120 ms after it says so, and is deaf for 250 ms after it has been told. Counted by the page's own clock,
+  // because a busy machine draws four frames a second and fires its timers when it can
+  const rebind = async (b, key) => {
+    const q = `[data-bind="kb.${b}"]`,
+      page = (ms) => p.evaluate((ms) => new Promise((r) => setTimeout(r, ms)), ms),
+      asks = (on) =>
+        p
+          .waitForFunction(([q, on]) => /Press a key/.test(document.querySelector(q).textContent) === on, [q, on], {
+            timeout: 8000,
+          })
+          .catch(() => 0);
+    await p.evaluate((q) => document.querySelector(q).focus(), q);
+    await p.keyboard.press('Enter');
+    await asks(true);
+    await page(250);
+    await p.keyboard.press(key);
+    await asks(false);
+    await page(400);
+  };
+  await rebind('atk', 'KeyF');
+  await rebind('guard', 'KeyQ');
   const k = await p.evaluate(() => __ets.store.get().opt.keys.kb);
   ok(
     'keys rebound and saved, none left empty',
