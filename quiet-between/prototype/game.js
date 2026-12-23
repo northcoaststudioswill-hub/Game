@@ -1928,7 +1928,7 @@ const CAST = {
   ruslan: { step: [.36, .148], width: .15, stag: .16, toe: .2, sway: 1.8, twist: 1.1, sink: .035, stoop: .07, carry: 'hang', guard: 'gBrawl', atk: 'fist' },
 };
 for (const k in CAST) CAST[k] = Object.assign({}, CAST_D, CAST[k]);
-const CAST_NAME = { LEDGER: 'cordon', QUILL: 'cordon', IDRIS: 'cordon', DERYA: 'out', RUSLAN: 'ruslan', MIRIAM: 'old', NOOR: 'noor', SEALER: 'sealer' };
+const CAST_NAME = { LEDGER: 'cordon', QUILL: 'cordon', IDRIS: 'cordon', DERYA: 'out', RUSLAN: 'ruslan', MIRIAM: 'old', NOOR: 'noor', SEALER: 'sealer', PIM: 'out', ODA: 'out', CEM: 'out' };
 const CAST_TYPE = [[/^(warden|captain|ashcombe)/, 'warden'], [/^(poacher|chief)/, 'poach'], [/^(loader|colony|sentry|buried)/, 'mach'], [/^ruslan/, 'ruslan'], [/^convict/, 'con'], [/^(rival|boss)/, 'crew'], [/./, 'out']]; // bruisers, gunners, outworkers, the League: outworkers all
 window.CAST = CAST; window.CPOSE = CPOSE; // tuning from the console
 // which row a figure moves by. The big ones keep their family's feet and swing the maul
@@ -3594,6 +3594,20 @@ const PEOPLE = {
     L: { skin: '#7e5236', iris: ['#120b08', '#321e12', '#6a4424'], T: 25, low: 19, len: 132, ir: 27, tilt: 6, lt: 8, soc: .5, bi: 306, bp: 288, bo: 288, bt: 18, bc: '#17110f', nwing: .8, nx: 30, mw: 82, my: 592, lip: 12, lipc: '#864a3a', stub: .16, stubc: '#100d0c', cheeks: 0 },
     hair(k) { CHS.knit(k, { c: 0xc8642a }); },
     wear(T) { T.trousers(0x4a4438, { fit: 'baggy', knees: 0x34302a }); T.boots(0x2a2420); T.top(0x6a5228, { collar: 'high', g: .006, hem: .06, gather: .014 }); T.sleeves(0x6a5228, 'roll', { g: .006 }); T.harness(0xd0a020, { metal: 0xb0aca0 }); T.belt(0x2a2420, { y: .13 }); T.gloves(0xc89a4a); } },
+  // ---- the three in the chalk at the depot
+  PIM: { col: 0x7a4a26, HL: 'full', build: 'slim', D: { m: .6 }, stripe: 0xd0a020, S: { long: .98, wide: .99, jaw: -.04, chinW: -.04, nose: { out: .015, w: .0042, tip: .37 }, ear: { s: 1.18, out: .6 } },
+    L: { skin: '#e0b090', iris: ['#1c2a1a', '#4a6a3a', '#98b070'], T: 33, low: 24, len: 134, ir: 31, tilt: 5, lt: 7, soc: .3, bi: 302, bp: 276, bo: 284, bt: 14, bc: '#5a3a20', nx: 26, mw: 76, my: 592, freck: 50, cheeks: .4, blush: '#e0705a', rest: { bp: -5 } },
+    hair(k) { CHS.crop(k, { a: .012, len: 1.35, fw: 1, sw: 16 }); },
+    wear(T) { T.trousers(0x4a4438, { fit: 'baggy', knees: 0x34302a }); T.boots(0x2a2420); T.top(0x8a5a2a, { collar: 'crew', hem: .08, gather: .012 }); T.sleeves(0x8a5a2a, 'roll'); T.belt(0x2a2420, { y: .12 }); T.gloves(0xd8ccb0); } },
+  ODA: { col: 0x5a4a44, HL: 'full', build: 'heavy', D: { m: .8, arm: 1.2 }, neck: 1.2, stripe: 0x6a8a5a, S: { wide: 1.06, long: 1.0, jaw: .07, chinW: .16, cheek: .02, nose: { out: .018, w: .006, bridge: .004, tip: .364, wing: .002 }, lips: .0014 },
+    L: { skin: '#a87048', iris: ['#1a120c', '#4a301c', '#8a6238'], T: 22, low: 18, len: 130, ir: 26, tilt: 4, lt: 8, hood: .4, bags: .4, crow: .4, fold: .4, bi: 306, bp: 288, bo: 294, bt: 18, bc: '#2a201c', nwing: .7, nx: 30, mw: 88, my: 596, lip: 9, lipc: '#94503e', cheeks: .2 },
+    hair(k) { CHS.knit(k, { c: 0x4a6a4a }); },
+    wear(T) { T.trousers(0x3a4238, { fit: 'baggy', cargo: 1 }); T.boots(0x241f1c); T.top(0x4a5a46, { collar: 'crew', g: .008, hem: .1, gather: .014 }); T.sleeves(0x4a5a46, 'none'); T.belt(0x2a211b, { y: .12, h: .042, buckle: 0x8a8a88 }); T.gloves(0xb89868); } },
+  CEM: { col: 0x1e1612, HL: 'man', build: 'broad', D: { m: 1, arm: 1.12 }, stripe: 0xc8642a, S: { wide: 1.03, jaw: .06, chinW: .16, nose: { out: .018, w: .0058, hump: .0014, tip: .364, wing: .0028 }, lips: .0016 }, // the dockhand's face, with less sleep in it
+    L: { skin: '#7e5236', iris: ['#120b08', '#321e12', '#6a4424'], T: 22, low: 18, len: 128, ir: 26, tilt: 5, lt: 8, soc: .7, hood: .3, bags: .7, fold: .35, knit: .5, bi: 308, bp: 290, bo: 290, bt: 19, bc: '#17110f', nwing: .8, nx: 30, mw: 80, my: 594, lip: 11, lipc: '#864a3a', stub: .4, stubc: '#100d0c', cheeks: 0,
+      marks(g, CX, K) { chScar(g, K, [[CX + 120, 250], [CX + 132, 300], [CX + 126, 344]], 6); } },
+    hair(k) { CHS.buzz(k, { a: .002, tint: .9 }); },
+    wear(T) { T.trousers(0x3c3830, { fit: 'baggy', knees: 0x2a2824 }); T.boots(0x241f1c); T.top(0x5a4a30, { collar: 'crew', g: .006, hem: .08, gather: .012 }); T.sleeves(0x5a4a30, 'none'); T.belt(0x2a2420, { y: .12 }); T.gloves(0xd8ccb0); } },
   COURIER: { col: 0x3a3634, HL: 'full', build: 'slim', D: { m: .5 }, S: { long: 1.0, wide: .97, jaw: -.04, cheek: .02, nose: { out: .017, w: .0036, tip: .366 } },
     L: { skin: '#e0b898', iris: ['#2c3a3c', '#647e80', '#aec4c2'], T: 27, low: 18, len: 142, ir: 27, tilt: 13, lt: 9, wing: 4, soc: .4, bi: 304, bp: 282, bo: 276, bt: 14, bc: '#33302e', mw: 68, my: 592, lip: 7, cheeks: .18 },
     hair(k) { CHS.part(k, { a: .012, s: 1, drop: .05 }); },
@@ -4244,21 +4258,21 @@ Object.assign(ENEMY_TYPES, {
 // zero g: a blow only lands on someone at about your own height
 const yGap = e => ZG.on ? ZG.dist(e) : SP ? Math.abs((e.y || 0) - (player.fy || 0)) : 0;
 function spawnEnemy(type, x, z, yaw = 0) {
-  const T = ENEMY_TYPES[type]; const h = humanoid({ suit: T.suit, trim: T.trim, visor: T.visor, weapon: T.weapon, scale: T.scale, kind: type === 'convict' || type === 'ruslan' ? 'convict' : 'work', stripe: type === 'heavy' || type === 'boss' ? 0xff6a00 : null, cast: type === 'ruslan' ? 'RUSLAN' : type === 'boss' ? RN && BOSSES.rival.name || 'FLETCHER' : undefined, vary: type !== 'boss' && type !== 'ruslan' });
+  const T = ENEMY_TYPES[type]; const h = humanoid({ suit: T.suit, trim: T.trim, visor: T.visor, weapon: T.weapon, scale: T.scale, kind: type === 'convict' || type === 'ruslan' ? 'convict' : 'work', stripe: type === 'heavy' || type === 'boss' ? 0xff6a00 : null, cast: type === 'ruslan' ? 'RUSLAN' : type === 'boss' ? RN && BOSSES.rival.name || 'FLETCHER' : undefined, vary: type !== 'boss' && type !== 'ruslan', ...(T.body || {}) });
   const e = { flank: T.ranged || T.poise ? 0 : rnd(-1.3, 1.3), type, T, h, x, z, y: 0, vx: 0, vy: 0, vz: 0, yaw, hp: T.hp, state: 'idle', st: 0, cd: rnd(.6, 1.6), phase: 0, speed: 0, spin: 0, alive: true, down: false, aimT: 0, wake: rnd(0, .6) };
   h.root.position.set(x, 0, z); enemies.push(e); if (T.shield || T.net) leagueDress(e); familyInit(e); return e;
 }
 function damageEnemy(e, dmg, kx, kz, kup = 0, from = 'hit') {
   if (!e.alive) return;
   const hers = from in HIT_W && from !== 'body' && from !== 'slam'; if (hers) { const c = contactPoint(e, from), w = HIT_W[from]; burst(c.x, c.y, c.z, w); hitFlash(c.x, c.y, c.z, .1 + w * .3); } else if (from !== 'acid' && dmg < 900) hitFlash(e.x, 1.25 * (e.T.scale || 1) + e.y, e.z, dmg / 40);
-  dmg = shieldCheck(e, dmg, from); e.h.faceHurt = G.t + .5;
+  dmg = coverCheck(e, shieldCheck(e, dmg, from), from); e.h.faceHurt = G.t + .5;
   e.hp -= dmg; SFX.hit(clamp(dmg / 40, .1, 1)); spark(e.x, 1.2 + e.y, e.z, 0xffc070, hers ? 3 + Math.round(HIT_W[from] * 6) : 6); e.h.reg.flash = .16 + (hers ? HIT_W[from] : .4) * .14;
   if (from === 'acid') puff(e.x, .1, e.z, 0xc8e050, 2, .5, .6, .4);
-  const resist = e.T.poise ? .35 : 1; e.vx += kx * resist; e.vz += kz * resist; e.vy += kup * resist;
+  const resist = e.T.poise ? .35 : e.sure > G.t ? .2 : 1; e.vx += kx * resist; e.vz += kz * resist; e.vy += kup * resist;
   hitFeel(e, dmg, kx, kz, from); familyHit(e, dmg, from); balance(e, from);
   if (e.hp <= 0) { knockOut(e); return; }
   if (e.T.noFlinch && !['heavy', 'takedown', 'throw', 'counter', 'slam', 'body', 'grapple'].includes(from)) return; // machines: only real force staggers them
-  if (e.state !== 'float' && !(e.open > G.t) && (!e.T.poise || dmg >= 18)) { e.state = 'stagger'; e.st = 0; }
+  if (e.state !== 'float' && !(e.open > G.t) && !(e.cover > G.t) && !(e.sure > G.t) && (!e.T.poise || dmg >= 18)) { e.state = 'stagger'; e.st = 0; }
 }
 const HPBG = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .6, depthTest: false, fog: false }), HPFG = new THREE.MeshBasicMaterial({ color: 0xff8a50, depthTest: false, fog: false });
 const HPBAL = new THREE.MeshBasicMaterial({ color: 0xf4f0e0, depthTest: false, fog: false }); /* a big one's balance, under his health: fill it and he can be finished (16d) */
@@ -4511,7 +4525,7 @@ function resolveHit(name) {
   else SFX.whiff(!!A.down); // a miss is air: no thump, no pause, and (see the chain) no early follow-up
   player.landed = any;
 }
-function playerDown() { player.state = 'down'; player.st = 0; G.input = false; tgtRing.visible = false; rdStart(player.h, player.vx * .5, 1.5, player.vz * .5, 1.5); const dl = DOWN_LINES[(Math.random() * DOWN_LINES.length) | 0]; setTimeout(() => { $('deadline').textContent = dl; $('dead').hidden = false; REC.speak('', dl); }, 1600); }
+function playerDown() { if (G.bout) { G.bout.lost(); return; } /* chalk on a floor, not a war (depot.js) */ player.state = 'down'; player.st = 0; G.input = false; tgtRing.visible = false; rdStart(player.h, player.vx * .5, 1.5, player.vz * .5, 1.5); const dl = DOWN_LINES[(Math.random() * DOWN_LINES.length) | 0]; setTimeout(() => { $('deadline').textContent = dl; $('dead').hidden = false; REC.speak('', dl); }, 1600); }
 // what she thinks on the floor: her father's line first among them (hands, clip, breath), never a count
 const DOWN_LINES = ['Hands. Clip. Breath. Then get up.', 'The floor has a point. I don\'t have to agree with it.', 'Somebody is going to write this down wrong.', 'Not here. Not like this. Up.'];
 // knocked flat (a charge, a sprint into a wall): limp, tumble, then get up the way she landed
@@ -4726,10 +4740,10 @@ function finish(p, t) { const big = !!t.T.poise; finishN = (finishN + 1 + ((Math
 function finishLand(sp, t, f) { if (!(sp in HOLD) || !FINISHES.includes(sp)) return false; const S = { kneeface: [1.5, 2.2, .5], reap: [.6, .2, .4], dropelbow: [1.2, -.5, .5] }[sp]; damageEnemy(t, ACTIONS.takedown.dmg, f[0] * S[0], f[1] * S[0], Math.max(0, S[1]), 'takedown'); t.open = 0; hitstop(.15); shake(S[2]); if (t.alive) { t.state = 'stagger'; t.st = -.8; } return true; }
 // ---- a big one can't be floored by fists, but he can be put off his balance: every blow adds up, and drains when she lets him breathe
 const BAL = { need: 100, of: { jab: 9, cross: 11, hook: 14, bodyhook: 14, elbow: 15, lowkick: 20, headbutt: 18, knee: 22, teep: 20, roundhouse: 26, heavy: 38, counter: 45, body: 40, wall: 40 }, drain: 9, wait: 1.6, open: 2.3 }; window.BAL = BAL;
-function balance(e, from) { if (!e.T.poise || !e.alive || e.T.noFlinch || e.open > G.t) return; const n = BAL.of[from]; if (!n) return; e.bal = (e.bal || 0) + n; e.balT = G.t; if (e.bal < BAL.need) return; e.bal = 0; e.open = G.t + BAL.open; e.state = 'stagger'; e.st = .4 - BAL.open; e.charging = false; SFX.clang(); shake(.25); burst(e.x, 1.5 * (e.T.scale || 1), e.z, 1.2, 0xffffff); if (!G.balHint) { G.balHint = true; hint(`He's off his balance · ${KEY.atk || 'STRIKE'} to finish it`, 4); } }
+function balance(e, from) { if (!e.T.poise || !e.alive || e.T.noFlinch || e.open > G.t) return; const n = BAL.of[from]; if (!n) return; e.bal = (e.bal || 0) + n; e.balT = G.t; if (e.bal < BAL.need) return; e.bal = 0; e.open = G.t + BAL.open; e.state = 'stagger'; e.st = .4 - BAL.open; e.charging = false; SFX.clang(); shake(.25); burst(e.x, 1.5 * (e.T.scale || 1), e.z, 1.2, 0xffffff); if (!G.balHint) { G.balHint = true; hint(`Off balance · ${KEY.atk || 'STRIKE'} to finish it`, 4); } }
 function balanceTick(e, dt) { if (!e.T.poise) return; if (e.bal && G.t - (e.balT || 0) > BAL.wait) e.bal = Math.max(0, e.bal - BAL.drain * dt); }
 // ---- knocked off his feet and getting up again, for the last blow of a string: back, over his shoulders, up into a crouch (16b's fall)
-function floorHim(e, f, push) { if (!e.alive || e.T.poise || e.T.noFlinch || G.zeroG || e.y > .5) return; e.vic = vicNew(e, 'throw', 'after'); e.state = 'stagger'; e.st = -.75; e.vx = f[0] * push; e.vz = f[1] * push; e.vy = .55 * Math.sqrt(Math.max(1, G.gravity)); e.y = Math.max(e.y, .02); e.react = null; }
+function floorHim(e, f, push) { if (!e.alive || e.T.poise || e.T.noFlinch || e.sure > G.t || G.zeroG || e.y > .5) return; e.vic = vicNew(e, 'throw', 'after'); e.state = 'stagger'; e.st = -.75; e.vx = f[0] * push; e.vz = f[1] * push; e.vy = .55 * Math.sqrt(Math.max(1, G.gravity)); e.y = Math.max(e.y, .02); e.react = null; }
 // ---- whose turn it is. Two of them work at a time; the others stand off at a few paces, spread round her and shifting, so each
 // one coming in can be seen coming in
 const TURN = { near: 2, ring: 3.1, slack: .5, pace: 1.15 }; window.TURN = TURN; let turnT = -1; const turnSet = new Set();
@@ -4742,6 +4756,14 @@ function standOff(e, d, toP) { if (d > TURN.ring + 1.6) return null; e.orb = e.o
 const ALT = { side: 'long', long: 'side', low: 'side', chop: 'side', fist: 'fist', maul: 'side', butt: 'butt', mach: 'mach' };
 function swingPick(e) { const C = e.h.cast || castFor(e); if (!C) return; e.atk0 = e.atk0 || C.atk; const base = e.disarmed ? 'fist' : e.atk0; e.h.cast.atk = Math.random() < .4 ? ALT[base] || base : base; e.again = !e.T.poise && !e.T.ranged && !e.T.noFlinch && Math.random() < .3; }
 function swingAgain(e, d) { if (!e.again || d > e.T.reach + .6 || !e.alive) return false; e.again = false; e.h.cast.atk = ALT[e.h.cast.atk] || e.h.cast.atk; e.state = 'windup'; e.st = Math.max(0, e.T.windup - .4); e.struck = false; return true; } // .4 s to read the second one
+
+// ---- somebody who's boxed before (the depot's chalk). Land a few and the arms go up: straights bounce off, and one comes back the moment the arms drop. A heavy, a shove or a knee opens them
+const COVER = { gap: 1.3, t: .95, soak: .12, opens: ['heavy', 'shove', 'knee', 'teep', 'takedown', 'throw', 'grapple', 'counter', 'roundhouse', 'lowkick'] };
+function coverCheck(e, dmg, from) { if (!e.T.boxer || !(from in HIT_W || BAL.of[from])) return dmg;
+  if (e.cover > G.t) { if (COVER.opens.includes(from)) { e.cover = 0; e.run = -1; e.cd = Math.max(e.cd, .7); return dmg; } SFX.hit(.12); e.soaked = true; return Math.max(1, Math.round(dmg * COVER.soak)); }
+  e.run = G.t - (e.runT ?? -9) < COVER.gap ? (e.run || 0) + 1 : 1; e.runT = G.t; if (e.sure > G.t) { e.run = 0; return Math.round(dmg * .6); } if (e.run >= e.T.boxer && e.state !== 'float' && !(e.open > G.t)) { e.run = 0; e.cover = G.t + COVER.t; e.answer = true; if (!G.coverHint) { G.coverHint = true; hint(`Arms up · hold ${KEY.atk || 'STRIKE'} for a heavy, or ${KEY.sh}, to open them`, 4); } } return dmg; }
+function coverTick(e) { if (!e.T.boxer || !e.alive) return; if (e.cover > G.t) { if (e.state === 'stagger' && e.st > .16 || e.state === 'windup') { e.state = 'idle'; e.st = 0; } e.cd = Math.max(e.cd, .3); } else if (e.answer && e.cover) { e.answer = false; if (e.state === 'idle' && Math.hypot(player.x - e.x, player.z - e.z) < e.T.reach + .8) { e.state = 'windup'; e.st = 0; e.struck = false; e.cd = 0; e.sure = G.t + e.T.windup + .3; e.run = 0; if (!G.sureHint) { G.sureHint = true; hint(`Here it comes · ${KEY.dg}`, 2.5); } } } }
+function coverPose(e, Q) { if (e.cover > G.t) { const s = Math.sin(G.t * 9) * .04; Q.lArm = [-1.5 + s, 0, -.12]; Q.rArm = [-1.58 - s, 0, .12]; Q.lFore = [-2.25, 0, 0]; Q.rFore = [-2.3, 0, 0]; } return Q; }
 // ---------------------------------------------------------------- encounters & story
 const ENC = [];
 function E(def) { ENC.push(def); return def; }
@@ -8430,7 +8452,7 @@ function updateEnemy(e, dt) {
   const ps = e.state === 'stagger' ? 'hit' : e.state === 'idle' && e.charging ? 'rush' : e.state === 'idle' && chg ? 'rushup' : e.state;
   const pk = ps === 'windup' ? e.st / T.windup : ps === 'strike' ? e.st / .35 : ps === 'aim' ? e.st / .8 : ps === 'rushup' ? chg.t / .85 : 0;
   if (ps === 'strike') { e.rec = 0; e.recShot = false; } else if (ps === 'aim') { e.rec = 0; e.recShot = true; } else if (ps === 'idle' || ps === 'rush') e.rec = (e.rec ?? 9) + dt; else e.rec = 9; // since the last swing or shot
-  e.h.pose(poseFor({ state: ps, t: G.t, phase: e.phase, speed: e.speed, guard: d < 4, k: pk, since: e.rec, shot: e.recShot, h: e.h }), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt); swingTrail(e);
+  coverTick(e); e.h.pose(coverPose(e, poseFor({ state: ps, t: G.t, phase: e.phase, speed: e.speed, guard: d < 4, k: pk, since: e.rec, shot: e.recShot, h: e.h })), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt); swingTrail(e);
 }
 function updateAlly(a, dt) {
   if (a.down) { a.h.tilt.rotation.x = damp(a.h.tilt.rotation.x, -1.5, 7, dt); a.h.tilt.position.y = damp(a.h.tilt.position.y, .2, 7, dt); a.h.pose(poseFor({ state: 'down', t: G.t }), 8, dt); a.h.root.position.set(a.x, 0, a.z); return; }
@@ -11953,6 +11975,7 @@ const QB_CTX = {
   get humanoid() { return humanoid; },
   get crewSuit() { return crewSuit; },
   get RAIL() { return RAIL; },
+  get rdEnd() { return rdEnd; },
   get G() { return G; },
   get player() { return player; },
   get enemies() { return enemies; },
@@ -11993,6 +12016,7 @@ const QB_CTX = {
   get spawnEnemy() { return spawnEnemy; },
   get damageEnemy() { return damageEnemy; },
   get hurtPlayer() { return hurtPlayer; },
+  get playerKnockdown() { return playerKnockdown; },
   get HOLD() { return HOLD; },
   get LAST() { return LAST; },
   get finish() { return finish; },
@@ -12047,6 +12071,7 @@ const QB_CTX = {
   get wr() { return wr; },
   get mergeGeos() { return mergeGeos; },
   get lumpGeo() { return lumpGeo; },
+  get WALKERS() { return WALKERS; },
   get LOOKERS() { return LOOKERS; },
   get walker() { return walker; },
   get signTex() { return signTex; },

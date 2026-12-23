@@ -84,7 +84,7 @@ const CAST = {
   ruslan: { step: [.36, .148], width: .15, stag: .16, toe: .2, sway: 1.8, twist: 1.1, sink: .035, stoop: .07, carry: 'hang', guard: 'gBrawl', atk: 'fist' },
 };
 for (const k in CAST) CAST[k] = Object.assign({}, CAST_D, CAST[k]);
-const CAST_NAME = { LEDGER: 'cordon', QUILL: 'cordon', IDRIS: 'cordon', DERYA: 'out', RUSLAN: 'ruslan', MIRIAM: 'old', NOOR: 'noor', SEALER: 'sealer' };
+const CAST_NAME = { LEDGER: 'cordon', QUILL: 'cordon', IDRIS: 'cordon', DERYA: 'out', RUSLAN: 'ruslan', MIRIAM: 'old', NOOR: 'noor', SEALER: 'sealer', PIM: 'out', ODA: 'out', CEM: 'out' };
 const CAST_TYPE = [[/^(warden|captain|ashcombe)/, 'warden'], [/^(poacher|chief)/, 'poach'], [/^(loader|colony|sentry|buried)/, 'mach'], [/^ruslan/, 'ruslan'], [/^convict/, 'con'], [/^(rival|boss)/, 'crew'], [/./, 'out']]; // bruisers, gunners, outworkers, the League: outworkers all
 window.CAST = CAST; window.CPOSE = CPOSE; // tuning from the console
 // which row a figure moves by. The big ones keep their family's feet and swing the maul

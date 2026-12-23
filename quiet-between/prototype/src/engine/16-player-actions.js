@@ -106,7 +106,7 @@ function resolveHit(name) {
   else SFX.whiff(!!A.down); // a miss is air: no thump, no pause, and (see the chain) no early follow-up
   player.landed = any;
 }
-function playerDown() { player.state = 'down'; player.st = 0; G.input = false; tgtRing.visible = false; rdStart(player.h, player.vx * .5, 1.5, player.vz * .5, 1.5); const dl = DOWN_LINES[(Math.random() * DOWN_LINES.length) | 0]; setTimeout(() => { $('deadline').textContent = dl; $('dead').hidden = false; REC.speak('', dl); }, 1600); }
+function playerDown() { if (G.bout) { G.bout.lost(); return; } /* chalk on a floor, not a war (depot.js) */ player.state = 'down'; player.st = 0; G.input = false; tgtRing.visible = false; rdStart(player.h, player.vx * .5, 1.5, player.vz * .5, 1.5); const dl = DOWN_LINES[(Math.random() * DOWN_LINES.length) | 0]; setTimeout(() => { $('deadline').textContent = dl; $('dead').hidden = false; REC.speak('', dl); }, 1600); }
 // what she thinks on the floor: her father's line first among them (hands, clip, breath), never a count
 const DOWN_LINES = ['Hands. Clip. Breath. Then get up.', 'The floor has a point. I don\'t have to agree with it.', 'Somebody is going to write this down wrong.', 'Not here. Not like this. Up.'];
 // knocked flat (a charge, a sprint into a wall): limp, tumble, then get up the way she landed
