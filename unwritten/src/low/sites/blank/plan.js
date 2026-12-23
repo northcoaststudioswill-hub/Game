@@ -46,6 +46,18 @@ export const STAIR = { x: 683.5, z: -114.5, yaw: -2.55, hw: 1.35, n: 16, rise: 0
 export const HOUSE = { x: 731, z: -120.5, yaw: -1.28, hw: 5.6, h: 6.4, depth: 7.5, door: { u: -1.5, w: 1.5, h: 2.75 }, win: [{ u: 1.35, w: 1.2, y: 1.35, h: 1.35 }, { u: 3.7, w: 1.2, y: 1.35, h: 1.35 }, { u: -3.9, w: 1.1, y: 3.9, h: 1.3 }, { u: -1.5, w: 1.1, y: 3.9, h: 1.3 }, { u: 1.35, w: 1.1, y: 3.9, h: 1.3 }] };
 /** The hill, only outlined. */
 export const HILL_OUT = { x: 671, z: -163, rx: 15, rz: 9, h: 11.5 };
+/** The arcade that was begun down the west side: five arches from (x, z0) north, each less done than the one before. */
+export const ARCADE = { x: 665.5, z0: -106, span: 7.4, n: 5, pier: 0.62, spring: 3.5, h: 7.4 };
+/** The line of trees up the east side, set out to the vanishing point: { x, z, k, s (size) }. */
+export const GROVE = Array.from({ length: 7 }, (_, k) => { const z = -133.5 - k * 6.9 + k * k * 0.12; return { k, z, x: VP.x + 38.5 * (z - VP.z) / (-133.5 - VP.z), s: 1 + 0.08 * Math.sin(k * 2.1) }; });
+/** One jar drawn nine times over, lying along the page south of the rub: its first axis at (x, z), d between. */
+export const JARROW = { x: 711.5, z: -95.4, d: 2.05 };
+/** The hand, tried three times: middles, and which way the fingers go. */
+export const HANDS = [{ x: 694.5, z: -131.5, a: 2.7 }, { x: 689.6, z: -135.5, a: 2.95 }, { x: 684.6, z: -138.6, a: 3.2 }];
+/** Where somebody stood to be drawn: two feet marked on the page, and a staff of heads beside them. */
+export const STANCE = { x: 747, z: -152, yaw: -1.35 };
+/** The peg every ruled line was struck from, as near the vanishing point as the page goes. */
+export const PEG = { x: VP.x + 0.4, z: -179.8 };
 /** The drawing stone (the rest), on the written side. */
 export const BOARD = { x: 700.7, z: -83.6, yaw: 3.0 };
 
@@ -100,3 +112,20 @@ export function patch() {
     // where the sheet is flat, or rubbed out, the paper (page.js) is all there is to see
     skip: (x, z) => { const o = at(x - PATCH.st / 2, z - PATCH.st / 2), n = PATCH.nx; return Math.min(F.flat[o], F.flat[o + 1], F.flat[o + n], F.flat[o + n + 1]) >= 1 || Math.min(F.gap[o], F.gap[o + 1], F.gap[o + n], F.gap[o + n + 1]) < -HANG; } };
 }
+
+/** The sheet's edge where it is a sheet's edge (west, north, east): points round it, evenly, from the south-west corner to the
+ *  south-east, each with the way in from it. Made once. */
+export const RIM_C = { x: 705.4, z: -134 };
+let _rim = null;
+export function rim() {
+  if (_rim) return _rim; const R = [], o = (x, z) => inPage(x, z).o, N = 420;
+  for (let i = 0; i < N; i++) {
+    const a = 0.62 + (Math.PI * 2 - 1.24) * i / (N - 1), dx = Math.sin(a), dz = Math.cos(a); let lo = 20, hi = 75; for (let k = 0; k < 11; k++) { const m = (lo + hi) / 2; if (o(RIM_C.x + dx * m, RIM_C.z + dz * m) > 0) lo = m; else hi = m; }
+    const x = RIM_C.x + dx * lo, z = RIM_C.z + dz * lo; if (inPage(x, z).s > 1.2) R.push({ x, z, l: 0, nx: 0, nz: 0 });
+  }
+  const out = [R[0]]; let l = 0; for (let i = 1; i < R.length; i++) { const a = R[i - 1], b = R[i], L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.round(L / 0.75)); for (let k = 1; k <= n; k++) { l += L / n; out.push({ x: a.x + (b.x - a.x) * k / n, z: a.z + (b.z - a.z) * k / n, l, nx: 0, nz: 0 }); } }
+  out.forEach((q, i) => { const a = out[Math.max(0, i - 2)], b = out[Math.min(out.length - 1, i + 2)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1; q.nx = -(b.z - a.z) / L; q.nz = (b.x - a.x) / L; if (q.nx * (RIM_C.x - q.x) + q.nz * (RIM_C.z - q.z) < 0) { q.nx = -q.nx; q.nz = -q.nz; } });
+  return (_rim = out);
+}
+/** The stones that hold it down: places along the rim, one every eight or ten metres. */
+export function weights() { const R = rim(), W = []; let next = 3; for (const q of R) if (q.l >= next) { W.push({ x: q.x + q.nx * 0.55, z: q.z + q.nz * 0.55, l: q.l, k: W.length }); next += 7.4 + 3.4 * noise2(q.l * 0.31, 5); } return W; }

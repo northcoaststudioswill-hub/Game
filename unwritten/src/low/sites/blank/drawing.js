@@ -12,7 +12,10 @@ import * as THREE from 'three';
 
 export const INK = [0.1, 0.082, 0.07], PENCIL = [0.26, 0.225, 0.19], FAINT = [0.42, 0.375, 0.32], TERRA = [0.5, 0.135, 0.05];
 export const PAPER = [0.95, 0.915, 0.84], SHADE = [0.76, 0.705, 0.615], TEAL = [0.36, 0.56, 0.52], ROSE = [0.8, 0.5, 0.37], OCHRE = [0.86, 0.68, 0.42];
-export const PARTS = 14;
+/** Pieces of the drawing that can be brought on by themselves. 0..6 traced by the Drafts; 8..13 the walls (fight.js); from
+ *  NEAR on, those that draw themselves as he comes up to them (studies.js): their lines first, a stroke at a time, then
+ *  their wash; and only a ghost of the lines when he has gone. uFill[part] 0..1 (0..6 and the walls: added to the wash). */
+export const PARTS = 26, NEAR = 14;
 const hash = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
 
 export class Wash {
@@ -47,6 +50,13 @@ export class Wash {
     });
     for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < seg; i++) { const o = base + j * (seg + 1) + i, u = o + seg + 1; this.i.push(o, u, o + 1, o + 1, u, u + 1); }
   }
+  /** A tube along points [[x, y, z, r, fin]...] (a trunk, a bough). */
+  tube(P, col, { seg = 7, part = -1 } = {}) {
+    const base = this.count, up = new THREE.Vector3(), T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3();
+    P.forEach((p, j) => { const a = P[Math.max(0, j - 1)], b = P[Math.min(P.length - 1, j + 1)]; T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); up.set(0, 0, 1); N.crossVectors(up, T).normalize(); B.crossVectors(T, N);
+      for (let i = 0; i <= seg; i++) { const q = i / seg * Math.PI * 2, c = Math.cos(q), s = Math.sin(q), x = N.x * c + B.x * s, y = N.y * c + B.y * s, z = N.z * c + B.z * s; this.vert(p[0] + x * p[3], p[1] + y * p[3], p[2] + z * p[3], x, y, z, col, p[4], part); } });
+    for (let j = 0; j + 1 < P.length; j++) for (let i = 0; i < seg; i++) { const o = base + j * (seg + 1) + i, u = o + seg + 1; this.i.push(o, o + 1, u, o + 1, u + 1, u); }
+  }
   geometry() {
     const g = new THREE.BufferGeometry(), A = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
     A('position', this.p, 3); A('normal', this.n, 3); A('aCol', this.c, 3); A('aFin', this.f, 2);
@@ -55,14 +65,17 @@ export class Wash {
 }
 
 export class Strokes {
-  constructor(seed = 1) { this.p = []; this.d = []; this.l = []; this.c = []; this.i = []; this.s = seed; this.n = 0; }
+  constructor(seed = 1) { this.p = []; this.d = []; this.l = []; this.c = []; this.i = []; this.q = []; this.s = seed; this.n = 0; this.pt = -1; this.len = 0; this._from = 0; }
+  /** What is drawn between begin(k) and end() belongs to part k, and comes on in the order it was drawn in. */
+  begin(k) { this.pt = k; this.len = 0; this._from = this.q.length; }
+  end() { const L = this.len || 1; for (let i = this._from + 1; i < this.q.length; i += 2) this.q[i] /= L; this.pt = -1; }
   _r() { return hash(++this.s); }
   /** One stroke along points [[x, y, z]...]; w metres, a alpha at its ends and middle, live: how much it trembles. */
   path(P, col = PENCIL, w = 0.03, a = 0.85, live = 0) {
     const base = this.n, N = P.length, sd = this._r() * 40;
     for (let j = 0; j < N; j++) {
-      const p = P[j], A = P[Math.max(0, j - 1)], B = P[Math.min(N - 1, j + 1)];
-      for (const s of [1, -1]) { this.p.push(p[0], p[1], p[2]); this.d.push(B[0] - A[0], B[1] - A[1], B[2] - A[2]); this.l.push(s, w, N > 2 && (j === 0 || j === N - 1) ? a * 0.55 : a, live); this.c.push(col[0], col[1], col[2], sd); this.n++; }
+      const p = P[j], A = P[Math.max(0, j - 1)], B = P[Math.min(N - 1, j + 1)]; if (j && this.pt >= 0) this.len += 0.25 + Math.hypot(p[0] - A[0], p[1] - A[1], p[2] - A[2]);
+      for (const s of [1, -1]) { this.p.push(p[0], p[1], p[2]); this.d.push(B[0] - A[0], B[1] - A[1], B[2] - A[2]); this.l.push(s, w, N > 2 && (j === 0 || j === N - 1) ? a * 0.55 : a, live); this.c.push(col[0], col[1], col[2], sd); this.q.push(this.pt, this.len); this.n++; }
       if (j) { const o = base + (j - 1) * 2; this.i.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
     }
   }
@@ -90,14 +103,14 @@ export class Strokes {
   }
   geometry() {
     const g = new THREE.BufferGeometry(), A = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
-    A('position', this.p, 3); A('aDir', this.d, 3); A('aLine', this.l, 4); A('aInk', this.c, 4);
+    A('position', this.p, 3); A('aDir', this.d, 3); A('aLine', this.l, 4); A('aInk', this.c, 4); A('aPart', this.q, 2);
     g.setIndex(this.n > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }
 }
 
 /** Shared by all of it: the noise texture, the sun, the redraw count, what the tracers have filled in. */
 export function drawingUniforms(world, sunDir) {
-  return { uNoise: world.shared.uNoise, uSunW: { value: sunDir }, uBoil: { value: 0 }, uFill: { value: new Float32Array(PARTS) }, uPx: { value: 0.0016 } };
+  return { uNoise: world.shared.uNoise, uSunW: { value: sunDir }, uBoil: { value: 0 }, uFill: { value: new Float32Array(PARTS) }, uPx: { value: 0.0016 }, uGust: { value: 0 }, uT: { value: 0 } };
 }
 
 /** What every drawn surface shares: hatching that answers the light, in world space (three.js lights it afterwards). */
@@ -115,9 +128,12 @@ export function washMaterial(U) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec3 aCol; attribute vec2 aFin; uniform float uFill[${PARTS}]; varying vec3 vCol; varying float vFin; varying vec3 vPW; varying vec3 vNW;`)
+      attribute vec3 aCol; attribute vec2 aFin; uniform float uFill[${PARTS}]; uniform float uGust, uT; varying vec3 vCol; varying float vFin; varying vec3 vPW; varying vec3 vNW;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-      vCol = aCol; vFin = aFin.x; if (aFin.y > -0.5) vFin += uFill[int(aFin.y + 0.5)]; vPW = position; vNW = normal;`);
+      vCol = aCol; vFin = aFin.x; if (aFin.y > -0.5) { float fl = uFill[int(aFin.y + 0.5)]; vFin += aFin.y > ${NEAR - 0.5} ? 3.4 * smoothstep(0.45, 1.0, fl) - 3.4 : fl; }
+      // (leaves: what is hung on the trees stirs)
+      if (aFin.x > 6.5) { vFin -= 6.0; float sw = sin(uT * 1.7 + position.x * 0.9 + position.z * 1.3) * (0.02 + 0.13 * uGust) + 0.12 * uGust; transformed.x += sw; transformed.y += sw * 0.3 * sin(position.x * 5.0 + uT * 2.3); }
+      vPW = position; vNW = normal;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform sampler2D uNoise; uniform vec3 uSunW; uniform float uBoil; varying vec3 vCol; varying float vFin; varying vec3 vPW; varying vec3 vNW; ${HATCH}`)
       .replace('#include <color_fragment>', `
@@ -140,9 +156,9 @@ export function washMaterial(U) {
 export function strokeMaterial(U) {
   const F = THREE.UniformsLib.fog;
   return new THREE.ShaderMaterial({
-    uniforms: { uBoil: U.uBoil, uPx: U.uPx, uNight: (U.uNight = U.uNight || { value: 0 }), fogColor: F.fogColor, fogDensity: F.fogDensity, fogNear: F.fogNear, fogFar: F.fogFar },
+    uniforms: { uBoil: U.uBoil, uPx: U.uPx, uNight: (U.uNight = U.uNight || { value: 0 }), uFill: U.uFill, fogColor: F.fogColor, fogDensity: F.fogDensity, fogNear: F.fogNear, fogFar: F.fogFar },
     vertexShader: /* glsl */`
-      attribute vec3 aDir; attribute vec4 aLine; attribute vec4 aInk; uniform float uBoil, uPx; varying float vS; varying float vA; varying vec3 vC;
+      attribute vec3 aDir; attribute vec4 aLine; attribute vec4 aInk; attribute vec2 aPart; uniform float uBoil, uPx, uFill[${PARTS}]; varying float vT; varying float vS; varying float vA; varying vec3 vC;
       #include <fog_pars_vertex>
       float h1(float n) { return fract(sin(n * 91.7) * 4358.3); }
       void main() {
@@ -151,18 +167,18 @@ export function strokeMaterial(U) {
         vec3 v = cameraPosition - p; float d = length(v); v /= max(d, 1e-3);
         vec3 s = cross(normalize(aDir), v); float sl = length(s); s = sl > 1e-3 ? s / sl : vec3(0.0, 1.0, 0.0);
         float px = d * uPx, w = max(aLine.y * 1.45, px);
-        vA = aLine.z * mix(1.0, clamp(aLine.y * 1.45 / px, 0.0, 1.0), 0.35); vS = aLine.x; vC = aInk.xyz;
+        vA = aLine.z * mix(1.0, clamp(aLine.y * 1.45 / px, 0.0, 1.0), 0.35); vS = aLine.x; vC = aInk.xyz; vT = aPart.x < -0.5 ? -1.0 : aPart.y - uFill[int(aPart.x + 0.5)] * 1.75;
         vec4 mvPosition = viewMatrix * vec4(p + s * aLine.x * w * 0.5 + v * min(0.03, d * 0.002), 1.0);
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
     fragmentShader: /* glsl */`
-      uniform float uNight; varying float vS; varying float vA; varying vec3 vC;
+      uniform float uNight; varying float vT; varying float vS; varying float vA; varying vec3 vC;
       #include <common>
       #include <fog_pars_fragment>
       void main() {
-        float a = (1.0 - smoothstep(0.45, 1.0, abs(vS))) * vA; if (a < 0.01) discard;
-        gl_FragColor = vec4(vC * (1.0 - 0.75 * uNight), a);
+        float a = (1.0 - smoothstep(0.45, 1.0, abs(vS))) * vA; a *= mix(1.0, 0.17, smoothstep(0.0, 0.012, vT)); if (a < 0.01) discard;
+        gl_FragColor = vec4(vC * (1.0 - 0.75 * min(1.0, uNight * 1.8)), a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>

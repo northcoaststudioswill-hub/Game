@@ -5,16 +5,21 @@
 // point behind the far middle, crossed by lines that crowd toward it, a double margin round the sheet, the island
 // squared up in cells for a figure to be enlarged on.
 //
+// Over that is the paper's own surface: the mould's lines, the sheets it was joined from and the pins that held them,
+// what kneeling and leaning on it did (wear.js), and the country's own colours, tried in washes along its margin. Its
+// edge where it meets the cliffs is a sheet's edge: torn thin, lifting between the stones that hold it down.
+//
 // What is rubbed out is really out: the sheet is what he stands on (Sheet, a walkable shape), and it is cut, its cut edge
 // hatched dark and fading to nothing on the way down. The rub and the ring are always out; the island's cells go out
 // and come back while the Draft that keeps it corrects them (rub, mend). `last` is where he last stood safely: a fall
 // puts him back there, on the near side, and that is all it does.
 
 import * as THREE from 'three';
-import { clamp01, smoothstep } from '../../../core/math.js';
-import { PATCH, LEVEL, DEEP, HANG, ISLE, CELL, VP, F, isCell, cellPos, inPage } from './plan.js';
+import { clamp01, noise2, smoothstep } from '../../../core/math.js';
+import { PATCH, LEVEL, DEEP, HANG, ISLE, CELL, VP, F, isCell, cellPos, inPage, rim, weights } from './plan.js';
 import { CylinderShape } from '../../../physics/colliders.js';
 import { HATCH } from './drawing.js';
+import { wear, WT, WX, WZ } from './wear.js';
 
 const N = ISLE.n * 2 + 1, { x0: X0, z0: Z0, st: ST, nx: NX, nz: NZ } = PATCH;
 /** The sheet as he stands on it: everywhere it is flat and not rubbed out. Nothing to walk into; the camera keeps above it. */
@@ -43,8 +48,9 @@ export class Page {
     }
     const tex = (d, w, h, f) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.magFilter = t.minFilter = f; t.needsUpdate = true; return t; };
     this.mask = tex(M, NX, NZ, THREE.LinearFilter); this.cellTex = tex(this.data, N, N, THREE.NearestFilter);
-    this.U = { uNoise: U.uNoise, uMask: { value: this.mask }, uCells: { value: this.cellTex }, uShut: { value: 0 }, uBoil: U.uBoil };
+    this.U = { uNoise: U.uNoise, uMask: { value: this.mask }, uCells: { value: this.cellTex }, uShut: { value: 0 }, uBoil: U.uBoil, uGust: U.uGust, uT: U.uT };
     yield;
+    const wr = tex(yield* wear(), WX, WZ, THREE.LinearFilter); wr.generateMipmaps = true; wr.minFilter = THREE.LinearMipmapLinearFilter; wr.anisotropy = 4; this.U.uWear = { value: wr }; yield;
     // ---- the sheet
     const paper = (o) => PG[o] > -0.9, flat = (o) => F.flat[o] >= 1, gone = (o) => Math.max(F.gap[o], F.gap[o + 1], F.gap[o + NX], F.gap[o + NX + 1]) < -1 && Math.max(F.shut[o], F.shut[o + 1], F.shut[o + NX], F.shut[o + NX + 1]) < -1;
     const kind = new Uint8Array((NX - 1) * (NZ - 1)), pos = [], idx = [];
@@ -69,6 +75,8 @@ export class Page {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
     this.sheet = new THREE.Mesh(g, this._paper()); this.sheet.name = 'blank-page'; this.sheet.receiveShadow = true; group.add(this.sheet);
     yield;
+    this.lift = new THREE.Mesh(yield* this._rim(G), this._paper(true)); this.lift.name = 'blank-rim'; this.lift.receiveShadow = this.lift.castShadow = true; group.add(this.lift);
+    yield;
     // ---- what is under it: the cut edges, and the pale nothing they go down to
     this.wallMat = this._cut();
     this.walls = new THREE.Mesh(this._edges(F.gap), this.wallMat); this.walls.name = 'blank-edges'; group.add(this.walls);
@@ -79,6 +87,17 @@ export class Page {
     const q = new THREE.PlaneGeometry(CELL, DEEP).translate(0, -DEEP / 2, 0);
     this.cuts = new THREE.InstancedMesh(q, this.wallMat, 120); this.cuts.name = 'blank-cuts'; this.cuts.count = 0; this.cuts.frustumCulled = false; group.add(this.cuts);
     this.ready = true;
+  }
+
+  /** The sheet's own edge, where it lifts: four rows round it, the outer two curled up and back between the weights. */
+  *_rim(G) {
+    const R = rim(), W = weights(), pos = [], up = [], idx = [], gy = (x, z) => { const u = Math.min(NX - 1.001, Math.max(0, (x - X0) / ST)), v = Math.min(NZ - 1.001, Math.max(0, (z - Z0) / ST)), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * NX + i, h = (k) => (F.flat[k] >= 1 ? LEVEL : G.h[k]); return (h(o) * (1 - a) + h(o + 1) * a) * (1 - b) + (h(o + NX) * (1 - a) + h(o + NX + 1) * a) * b; };
+    R.forEach((q, n) => {
+      let d = 9; for (const w of W) d = Math.min(d, Math.abs(w.l - q.l)); const wob = noise2(q.l * 0.9, 3) - 0.5, tear = (noise2(q.l * 2.7, 8) - 0.5) * 0.34, c = smoothstep(0.35, 3.0, d) * (0.45 + 0.75 * noise2(q.l * 0.17, 1)) * smoothstep(0, 4, q.l) * smoothstep(0, 4, R[R.length - 1].l - q.l);
+      for (const [i, h, l] of [[1.35, 0.012, 0], [0.8, 0.05, 0.1], [0.32 + tear * 0.4, 0.22, 0.45], [0.05 + tear + 0.2 * c, 0.46 + 0.2 * wob, 1]]) { const x = q.x + q.nx * i, z = q.z + q.nz * i; pos.push(x, Math.max(gy(x, z), l ? gy(q.x + q.nx * 0.8, q.z + q.nz * 0.8) - 0.12 : -1e3) + 0.03 + h * c, z); up.push(l * c, i); }
+      if (n) for (let k = 0; k < 3; k++) { const a = n * 4 - 4 + k, b = a + 4; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    });
+    yield; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aUp', new THREE.Float32BufferAttribute(up, 2)); g.setIndex(idx); g.computeVertexNormals(); { const N = g.attributes.normal; if (N.getY(0) < 0) { for (let i = 0; i < idx.length; i += 3) { const t = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = t; } g.setIndex(idx); g.computeVertexNormals(); } } g.computeBoundingSphere(); return g;
   }
 
   /** The cut edge round everything rubbed out for good: the line where `f` crosses 0, let down. */
@@ -97,29 +116,47 @@ export class Page {
   }
 
   // ---------------------------------------------------------------- shading
-  _paper() {
-    const m = new THREE.MeshLambertMaterial({ color: 0xffffff }), f = (v) => v.toFixed(4);
+  _paper(edge = false) {
+    const m = new THREE.MeshLambertMaterial({ color: 0xffffff, side: edge ? THREE.DoubleSide : THREE.FrontSide }), f = (v) => v.toFixed(4);
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.U);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPW = position;');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPW; ${edge ? 'attribute vec2 aUp; varying vec2 vUp; uniform float uGust, uT;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvPW = position; ${edge ? 'vUp = aUp; transformed.y += aUp.x * (sin(uT * 2.1 + (position.x + position.z) * 0.55) * (0.02 + 0.09 * uGust) + sin(uT * 9.0 + (position.x - position.z) * 1.9) * 0.035 * uGust + 0.12 * uGust);' : ''}`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        uniform sampler2D uNoise, uMask, uCells; uniform float uShut, uBoil; varying vec3 vPW; ${HATCH}
+        ${edge ? 'varying vec2 vUp;' : ''} uniform sampler2D uWear; uniform sampler2D uNoise, uMask, uCells; uniform float uShut, uBoil; varying vec3 vPW; ${HATCH}
         // a ruled line where c is whole, w metres wide where c runs k to the metre
         float ruled(float c, float k, float w) { float d = abs(fract(c + 0.5) - 0.5) / k, f = fwidth(c) / k; return (1.0 - smoothstep(w * 0.5, w * 0.5 + f, d)) * min(1.0, w / f) * (1.0 - smoothstep(0.25, 0.8, fwidth(c))); }
         vec4 cellAt(vec2 q) { return texture2D(uCells, (floor(q) + 0.5) / ${f(N)}); }`)
         .replace('#include <color_fragment>', `
         vec2 p = vPW.xz; vec3 n1 = texture2D(uNoise, p * 0.043).rgb, n2 = texture2D(uNoise, p * 0.37).rgb, n3 = texture2D(uNoise, p * 2.3).rgb;
         vec3 mk = texture2D(uMask, (p - vec2(${f(X0)}, ${f(Z0)})) / ${f(ST)} / vec2(${f(NX)}, ${f(NZ)}) + 0.5 / vec2(${f(NX)}, ${f(NZ)})).rgb * 6.0 - 3.0;
-        float rag = (n2.r - 0.5) * 0.3 + (n3.g - 0.5) * 0.1, gap = mix(mk.r, mk.g, uShut) + rag * 0.6, edge = mk.b + rag * 1.5 + (n1.g - 0.5) * 0.4;
-        if (gap < 0.0 || edge < 0.0) discard;
+        float rag = (n2.r - 0.5) * 0.3 + (n3.g - 0.5) * 0.1, gap = mix(mk.r, mk.g, uShut) + rag * 0.6, edge = mk.b + rag * 0.7 + (n1.g - 0.5) * 0.4;
+        ${edge ? 'edge = max(edge, 0.05 + vUp.y);' : ''} if (gap < 0.0 || edge < 0.0) discard;
         // the island's cells: out, or going (a rub that spreads in from one side), or about to
         vec2 q = (p - vec2(${f(ISLE.x)}, ${f(ISLE.z)})) / ${f(CELL)} + ${f(N / 2)}; vec4 ce = vec4(0.0); float cr = 9.0; float isle = length(p - vec2(${f(ISLE.x)}, ${f(ISLE.z)}));
         if (isle < ${f(ISLE.r + 2)}) { ce = cellAt(q); vec2 u = fract(q); cr = min(min(u.x, 1.0 - u.x), min(u.y, 1.0 - u.y)) * ${f(CELL)};
           if (ce.r > 0.996 || ce.r > 0.004 && (u.x * 0.5 + u.y * 0.3 + n2.r * 0.55) < ce.r * 1.45) discard; }
         vec3 col = vec3(0.90, 0.875, 0.81) * (0.95 + 0.1 * n1.r) * (0.965 + 0.07 * n3.r);
-        col = mix(col, vec3(0.72, 0.64, 0.52), 0.28 * smoothstep(0.52, 0.72, n1.b) + 0.35 * (1.0 - smoothstep(0.0, 2.2, edge)));       // foxed, and toned at its edges
+        col = mix(col, vec3(0.72, 0.64, 0.52), 0.28 * smoothstep(0.52, 0.72, n1.b) + 0.2 * (1.0 - smoothstep(0.0, 2.2, edge)));       // foxed, and toned at its edges
+        // the paper itself: joined from sheets, each its own tone, a lap where they meet and a pin at the corners; the mould's lines
+        vec4 wr = texture2D(uWear, (p - vec2(${f(X0)}, ${f(Z0)})) / vec2(${f(WX * WT)}, ${f(WZ * WT)})); float dc = length(vViewPosition);
+        vec2 sh = vec2(p.x / 7.6, p.y / 5.4); sh.x += 0.37 * floor(sh.y); vec2 si = floor(sh), sf = fract(sh); float st = fract(sin(dot(si, vec2(12.9, 78.2))) * 437.5);
+        col *= 0.955 + 0.075 * st; col = mix(col, col * vec3(0.985, 0.95, 0.88), step(0.72, st) * 0.8);
+        vec2 sm2 = vec2(min(sf.x, 1.0 - sf.x) * 7.6, min(sf.y, 1.0 - sf.y) * 5.4); float seam = (sf.y > 0.5 ? smoothstep(0.02 + fwidth(p.y), 0.0, sm2.y) : 0.0) + (sf.x > 0.5 ? smoothstep(0.02 + fwidth(p.x), 0.0, sm2.x) : 0.0);
+        col *= 1.0 - 0.17 * min(1.0, seam) * (1.0 - smoothstep(25.0, 70.0, dc)) - 0.05 * (1.0 - smoothstep(0.0, 0.16, min(sf.x > 0.5 ? 9.0 : sm2.x, sf.y > 0.5 ? 9.0 : sm2.y)));
+        float nearK = 1.0 - smoothstep(7.0, 22.0, dc), pin = length(sm2 - vec2(0.16)); col = mix(col, vec3(0.36, 0.25, 0.18), nearK * 0.85 * (1.0 - smoothstep(0.018, 0.03, pin)) + nearK * 0.22 * (1.0 - smoothstep(0.02, 0.12, pin)));
+        float laid = sin(p.x * 78.0 + n2.g * 2.2) * (1.0 - smoothstep(0.35, 1.3, fwidth(p.x) * 78.0)), tooth = texture2D(uNoise, p * 9.7).g - 0.5;
+        col *= 1.0 + 0.034 * laid * (0.5 + n2.r) + tooth * 0.2 * (1.0 - smoothstep(2.0, 9.0, dc)); col *= 1.0 - 0.055 * ruled(p.y * 1.12, 1.12, 0.03) * (1.0 - smoothstep(6.0, 20.0, dc));
+        // worked on: gone over and paler, the tooth down; leaned on, and darker with it
+        col = mix(col, vec3(0.97, 0.955, 0.91), wr.g * 0.8); col = mix(col, vec3(0.60, 0.50, 0.375), wr.b * (0.5 + 0.45 * n2.b));
+        float gr = smoothstep(0.12, 0.75, wr.r + (n3.b - 0.5) * 0.36 + tooth * 0.3) * (0.4 + 0.6 * hStroke((p.x * 0.6 + p.y) * 3.1 + n2.g * 1.4, 0.55)); col = mix(col, vec3(0.36, 0.34, 0.33), gr * 0.62);
+        // the country's colours, tried along the margin: bands laid in from the edge, wet edge to dry, each to a pencil line
+        float bd = min(min(p.x - ${f(X0 + 5)}, ${f(PATCH.x1 - 5)} - p.x), p.y - ${f(Z0 + 4.5)}) + (n1.r - 0.5) * 2.2 + (n1.b - 0.5) * 1.4, g = 0.0;
+        if (bd < 5.2 && p.y < -92.0) { float bk = clamp(bd, 0.0, 5.2) / 0.74, bi = floor(bk), bf = fract(bk), h1 = fract(bi * 0.618 + 0.1), al = (p.x + p.y) * 0.11 + (p.x - p.y) * 0.06 + bi * 2.7, there = smoothstep(0.42, 0.5, texture2D(uNoise, vec2(al * 0.31, bi * 0.137 + 0.31)).r + 0.30 - bd * 0.075);
+          vec3 wc = h1 < 0.2 ? vec3(0.79, 0.47, 0.34) : h1 < 0.4 ? vec3(0.86, 0.70, 0.47) : h1 < 0.6 ? vec3(0.50, 0.65, 0.60) : h1 < 0.8 ? vec3(0.87, 0.66, 0.58) : vec3(0.68, 0.36, 0.26);
+          float wet = 0.42 + 0.35 * smoothstep(0.72, 0.97, bf) + 0.25 * (n2.r - 0.3), run = smoothstep(0.03, 0.07, bf) * smoothstep(1.0, 0.97, bf);
+          col = mix(col, col * wc * 1.16, there * run * wet * (1.0 - 0.62 * smoothstep(0.6, 4.6, bd)) * 1.15); g = max(g, (1.0 - smoothstep(0.02, 0.03 + fwidth(bk) * 0.74, min(bf, 1.0 - bf) * 0.74)) * 0.5 * (1.0 - smoothstep(3.6, 5.2, bd)) * smoothstep(0.0, 0.3, bd)); }
         // ruled before anything was drawn
-        vec2 v = p - vec2(${f(VP.x)}, ${f(VP.z)}); float dv = length(v), far = smoothstep(14.0, 40.0, dv), g = 0.0;
+        vec2 v = p - vec2(${f(VP.x)}, ${f(VP.z)}); float dv = length(v), far = smoothstep(14.0, 40.0, dv);
         g = max(g, ruled(atan(v.x, v.y) * 17.0, 17.0 / dv, 0.03) * far * 0.8);
         float tr = 2100.0 / max(v.y, 1.0); g = max(g, ruled(tr, tr / max(v.y, 1.0), 0.025) * far * 0.6);
         // the margin round the sheet: two lines, and a red tick where the ruling crosses them
@@ -127,7 +164,7 @@ export class Page {
         g = max(g, (1.0 - smoothstep(0.02, 0.02 + fwidth(mg), abs(mg))) * 0.85); g = max(g, (1.0 - smoothstep(0.012, 0.012 + fwidth(mg), abs(mg - 0.32))) * 0.6);
         // the island, squared up; the cells he should be out of are smudged first, the ones to be walled are pressed in
         float sq = isle < ${f(ISLE.r)} ? (1.0 - smoothstep(0.014, 0.014 + fwidth(cr), cr)) * 0.75 : 0.0; g = max(g, sq);
-        g *= 0.62 + 0.5 * n2.b;
+        g *= 0.62 + 0.5 * n2.b; g *= 1.0 - 0.7 * wr.g;
         float sm = ce.g * smoothstep(0.0, 0.5, cr + (n2.r - 0.5) * 0.7) * (0.55 + 0.45 * hStroke((p.x + p.y) * 1.6 + n2.g * 1.6 + uBoil * 0.37 * step(0.3, ce.g), 0.5));
         col = mix(col, vec3(0.42, 0.385, 0.35), sm * 0.72); g = max(g, ce.g * (1.0 - smoothstep(0.05, 0.08, abs(cr - 0.16))) * 0.8);
         // the lip of what is out: a dark line, and the hatching that runs up to it
@@ -139,7 +176,7 @@ export class Page {
         col = mix(col, vec3(0.6, 0.55, 0.49), 0.55 * (1.0 - smoothstep(0.0, 1.5, lip)));
         diffuseColor.rgb = mix(col, vec3(0.15, 0.125, 0.105), clamp(g, 0.0, 1.0) * 0.8);`);
     };
-    m.customProgramCacheKey = () => 'blank-page'; return m;
+    m.customProgramCacheKey = () => 'blank-page' + edge; return m;
   }
   _cut() {
     const m = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), f = (v) => v.toFixed(4);

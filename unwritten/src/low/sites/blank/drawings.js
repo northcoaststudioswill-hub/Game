@@ -11,13 +11,14 @@
 import { TAU, clamp01, lerp, makeRng, noise2 } from '../../../core/math.js';
 import { LEVEL, WAY, COLS, colX, COL_H, COL_R, STAIR, HOUSE, HILL_OUT, ISLE, VP, sdGap } from './plan.js';
 import { INK, PENCIL, FAINT, TERRA, PAPER, SHADE, TEAL, ROSE, OCHRE } from './drawing.js';
+import { studies } from './studies.js';
 
 const Y = LEVEL + 0.03;
 
 export function* drawings(W, K, C, S) {
   const r = makeRng(6120);
   yield* road(W, K, r); yield* colonnade(W, K, C, r); yield* stair(W, K, C, r, S); yield* house(W, K, C, r); hill(K, r); yield;
-  crossings(K);
+  crossings(K); yield; yield* studies(W, K, C);
 }
 
 // ------------------------------------------------------------------ the road, drawn on
@@ -158,6 +159,13 @@ function* house(W, K, C, r) {
   const st = P(door.u, 0, -0.5); W.box(st[0], st[2], 1.15, 0.5, yaw, y0 - 0.3, y0 + 0.2, SHADE, 1.5); C.addBox({ x: st[0], z: st[2], hx: 1.15, hz: 0.5, yaw, y0: y0 - 1, y1: y0 + 0.2, climbable: false, tag: 'blank' });
   for (const [a, b] of [[-hw, door.u - door.w / 2], [door.u + door.w / 2, hw]]) { const m = P((a + b) / 2, 0, T / 2); C.addBox({ x: m[0], z: m[2], hx: (b - a) / 2, hz: T / 2, yaw, y0: y0 - 1, y1: y0 + h, climbable: false, walkable: false, tag: 'blank' }); }
   { const m = P(door.u, 0, T / 2); C.addBox({ x: m[0], z: m[2], hx: door.w / 2, hz: T / 2, yaw, y0: y0 + door.h, y1: y0 + h, climbable: false, walkable: false, tag: 'blank' }); }
+  // on the back of the front, small, where only somebody inside would see it: the house, whole
+  { const S = 0.13, ou = -3.95, ov = 1.35, B = (u, v) => P(ou - u * S, ov + v * S, T + 0.03), b = (a, c, col = INK, w = 0.012) => K.line(B(...a), B(...c), col, w, { over: 0.02, off: 0.006 });
+    for (const [a, c] of [[[-hw, 0], [hw, 0]], [[-hw, 0], [-hw, h]], [[hw, 0], [hw, h]], [[-hw - 0.4, h], [hw + 0.4, h]], [[-hw - 0.4, h], [-hw + 1.5, h + 3]], [[hw + 0.4, h], [hw - 1.5, h + 3]], [[-hw + 1.5, h + 3], [hw - 1.5, h + 3]], [[3.4, h + 3], [3.4, h + 4.3]], [[4.2, h + 3], [4.2, h + 4.3]], [[3.3, h + 4.3], [4.3, h + 4.3]], [[hw, 0], [hw + 4.4, 1.1]], [[hw, h], [hw + 4.4, h - 0.4]], [[hw + 4.4, 1.1], [hw + 4.4, h - 0.4]], [[hw - 1.5, h + 3], [hw + 2.8, h + 2.2]], [[hw + 2.8, h + 2.2], [hw + 4.4, h - 0.4]]]) b(a, c);
+    for (const o of O) { const e = Math.max(0, o.y), A = o.u - o.w / 2, D = o.u + o.w / 2, q = o.y + o.h; b([A, e], [A, q]); b([D, e], [D, q]); b([A, q], [D, q]); if (e) b([A, e], [D, e]); }
+    for (let i = 0; i < 9; i++) b([-7.4 + i * 0.3, -0.5 - i * 0.3], [-4.6 + i * 0.9, -0.5 - i * 0.3], PENCIL, 0.008);
+    K.path([[-2.0, 0], [-1.95, 0.9], [-2.0, 1.5], [-1.7, 1.62], [-1.42, 1.5], [-1.45, 0.9], [-1.4, 0]].map((q) => B(...q)), INK, 0.011); K.ring(B(-1.7, 1.88), [nz, 0, -nx], [0, 1, 0], 0.2 * S, 0.24 * S, INK, 0.01, { n: 10 });
+    for (let i = 0; i < 5; i++) K.path([[-5.2 + i * 0.5, h + 4.6], [-4.9 + i * 0.6, h + 5.4], [-5.0 + i * 0.5, h + 6.2]].map((q) => B(q[0] + 8.4, q[1])), FAINT, 0.01, 0.6); }
   const nt = P(-hw + 0.4, 2.6, -0.03); K.note(nt[0], nt[1], nt[2], nz, -nx, { rows: 4, s: 0.9, flat: false }); yield;
 }
 

@@ -15,7 +15,7 @@
 import { Site } from './site.js';
 import { Rest } from '../rest.js';
 import { RESTS, FLAGS, lineZ } from '../plan.js';
-import { patch, LEVEL, ISLE, BOARD, inPage, sdGap } from './blank/plan.js';
+import { patch, LEVEL, ISLE, BOARD, PEG, HOUSE, inPage, sdGap } from './blank/plan.js';
 import { drawingUniforms, Wash, Strokes, washMaterial, strokeMaterial } from './blank/drawing.js';
 import { drawings } from './blank/drawings.js';
 import { stoneside, boardLines } from './blank/written.js';
@@ -23,10 +23,14 @@ import { Page } from './blank/page.js';
 import { farPage, farFigure } from './blank/far.js';
 import { Keepers } from './blank/keepers.js';
 import { Fight } from './blank/fight.js';
+import { Studies } from './blank/studies.js';
+
+/** Where he stands to see what is drawn on the back of the house's front. */
+const WHOLE = { x: HOUSE.x + Math.cos(HOUSE.yaw) * -3.95 - Math.sin(HOUSE.yaw) * 1.4, z: HOUSE.z + Math.sin(HOUSE.yaw) * 3.95 - Math.cos(HOUSE.yaw) * 1.4 };
 
 export class Blank extends Site {
   static patches() { return [patch()]; }
-  constructor(low, spec) { super(low, spec); this.page = new Page(this); this.boilT = 0; this.taught = 0; this.keepers = new Keepers(this); this.fight = new Fight(this); }
+  constructor(low, spec) { super(low, spec); this.page = new Page(this); this.boilT = 0; this.taught = 0; this.keepers = new Keepers(this); this.fight = new Fight(this); this.studies = new Studies(this); }
 
   buildFar(group) { farPage(this, group); if (this.has(FLAGS.blank)) this.farFigure(); }
   farFigure() { if (!this._ff) this._ff = farFigure(this); }
@@ -41,7 +45,7 @@ export class Blank extends Site {
     this.ink = this.mesh(K.geometry(), this.inkMat = strokeMaterial(U), { cast: false, name: 'blank-ink' }); this.ink.renderOrder = 2; yield;
     const G = new Strokes(9); boardLines(G, by); this.glowMat = strokeMaterial({ ...U, uNight: { value: 0 } }); this.glowLines = this.mesh(G.geometry(), this.glowMat, { cast: false, name: 'blank-board' }); this.glowLines.renderOrder = 2;
     this.fight.build(this.washMat, this.inkMat);
-    this.glowMat.uniforms.uGlow = { value: 0 }; this.glowMat.fragmentShader = this.glowMat.fragmentShader.replace('uniform float uNight;', 'uniform float uNight, uGlow;').replace('vC * (1.0 - 0.75 * uNight), a)', 'mix(vec3(0.16, 0.12, 0.09), vC * 1.5, uGlow), a * mix(0.75, 1.0, uGlow))');
+    this.glowMat.uniforms.uGlow = { value: 0 }; this.glowMat.fragmentShader = this.glowMat.fragmentShader.replace('uniform float uNight;', 'uniform float uNight, uGlow;').replace('vC * (1.0 - 0.75 * min(1.0, uNight * 1.8)), a)', 'mix(vec3(0.16, 0.12, 0.09), vC * 1.5, uGlow), a * mix(0.75, 1.0, uGlow))');
     const R = RESTS.blank;
     this.rest = new Rest(this.low, {
       id: 'blank', at: { x: BOARD.x, y: by + 1.0, z: BOARD.z }, respawn: { x: R.x - 0.2, y: this.y(R.x - 0.2, R.z + 0.6), z: R.z + 0.6, yaw: Math.PI }, radius: 2.4,
@@ -62,7 +66,7 @@ export class Blank extends Site {
     const c = ctx.c, p = ctx.pos, g = this.game, W = g.writing; this.night = ctx.night || 0;
     this.boilT += dt; this.U.uBoil.value = Math.floor(this.boilT * 5); this.U.uNight.value = this.night;
     const cam = g.camera; if (cam && cam.isPerspectiveCamera) this.U.uPx.value = 1.35 * 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(400, g.renderer.domElement.height);
-    this.page.update(dt); this.fight.update(dt, ctx); this.keepers.update(dt, ctx); this._landing(dt, p); this.rest.update(dt, ctx); this.glowMat.uniforms.uGlow.value = this.rest.glow * (0.86 + 0.14 * Math.sin(this.boilT * 1.3));
+    this.page.update(dt); this.fight.update(dt, ctx); this.studies.update(dt, ctx); this.U.uT.value = this.boilT % 600; this.U.uGust.value = this.low.wild ? this.low.wild.gust : 0; this.keepers.update(dt, ctx); this._landing(dt, p); this.rest.update(dt, ctx); this.glowMat.uniforms.uGlow.value = this.rest.glow * (0.86 + 0.14 * Math.sin(this.boilT * 1.3));
     const ip = inPage(p.x, p.z), on = Math.min(ip.s, ip.o) > 0.4 && Math.abs(p.y - LEVEL) < 9; this.on = on;
     // his light comes back quicker where nothing is written yet, and at the drawing stone once it is lit
     if (W && W.light < 1) W.light = Math.min(1, W.light + dt * (this.rest.lit && Math.hypot(p.x - BOARD.x, p.z - BOARD.z) < 4.5 ? 0.2 : on ? 0.05 : 0));
@@ -73,6 +77,8 @@ export class Blank extends Site {
   _onPage(dt, ctx) {
     const g = this.game, p = ctx.pos, F = g.player.progress.flags;
     if (!this.has('lowBlankOn')) { this.flag('lowBlankOn'); this.toast('Never written', 'Past the kerb there is no sand and no stone, only the page. Somebody ruled it, and began, and began again.', 7); }
+    if (!this.has('lowBlankPeg') && Math.hypot(p.x - PEG.x, p.z - PEG.z) < 1.7) { this.flag('lowBlankPeg'); this.toast('The peg', 'A wooden peg, let in through the page, and a cord still tied to it. Every ruled line on the sheet was struck from here. It was pulled tight so often that it has cut the peg half through.', 8); ctx.sound.knock?.(p); }
+    if (!this.has('lowBlankHouse') && Math.hypot(p.x - WHOLE.x, p.z - WHOLE.z) < 1.6) { this.flag('lowBlankHouse'); this.toast('The house, whole', 'On the back of the front, no bigger than two hands, somebody drew all of it: the other three sides, the roof, the way up to the door, and a person standing in it.', 8); }
     // he can always write here, however he came: the page is the place it was learned for
     if (!F.line) g.player.setFlag('line');
     if (this.taught < 1 && sdGap(p.x, p.z) < 3.2) {
@@ -98,10 +104,10 @@ export class Blank extends Site {
       let ok = false; for (let r = 1; r < 9 && !ok; r += 1) for (let a = 0; a < 12 && !ok; a++) { const x = c.pos.x + Math.sin(a * 0.524) * r, z = c.pos.z + Math.cos(a * 0.524) * r; if (P.solid(x, z) > 0.6) { p.set(x, LEVEL, z); ok = true; } }
       if (!ok) { const z = lineZ(c.pos.x) + 2; p.set(c.pos.x, this.y(c.pos.x, z), z); }
     }
-    else if (P.solid(p.x, p.z) < (this.fight.busy && Math.hypot(p.x - ISLE.x, p.z - ISLE.z) < ISLE.r + 1 ? 1.4 : 0.4)) { const q = this.fight.spot(p, 0, 2.5) || p; p.x = q.x; p.z = q.z; }
-    const hurt = this.fight.busy && Math.hypot(p.x - ISLE.x, p.z - ISLE.z) < ISLE.r + 1;
+    else if (P.solid(p.x, p.z) < 0.4 && !this.fight.busy) { const q = this.fight.spot(p, 0, 2.5) || p; p.x = q.x; p.z = q.z; }
+    const hurt = this.fight.busy && Math.hypot(p.x - ISLE.x, p.z - ISLE.z) < ISLE.r + 1; if (hurt) { const q = this.fight.haven(p); if (q) { p.x = q.x; p.z = q.z; } }
     c.teleport(p.x, p.y + 0.1, p.z, c.yaw); if (g.drafts) g.drafts.kb.set(0, 0, 0); g.post.pulse('erase', 0.9); g.sound.smudge(c.pos); g.input.rumble(0.4, 0.3, 160);
-    if (hurt) { const H = g.player.health; if (H.current > 9) g.player.damage(8, 'blank'); if (g.drafts) g.drafts.graceT = 0.6; }
+    if (hurt) { const H = g.player.health; if (H.current > 9) g.player.damage(8, 'blank'); if (g.drafts) g.drafts.graceT = 1.3; const b = this.fight.boss; if (b && b.mode === 'stalk') b.cd = Math.max(b.cd, 1.1); }
     if (P.falls === 1) this.toast('Not there', 'There is nothing down there to land on. He is drawn again at the edge.', 5);
   }
 

@@ -17,7 +17,7 @@
 //   itself, again       it rubs itself out and draws itself far off, mending as it goes: the ray stops that, or any blow
 //
 // A line he writes through it holds it, for a while. When its first strength goes, it gives one try up; when the second
-// goes, another. The last try does not correct itself any more. It stands, with one arm not done, and does nothing at
+// goes, another; and what it gave up stays given up, however he comes apart, till he rests somewhere else (host.kept). The last try does not correct itself any more. It stands, with one arm not done, and does nothing at
 // all, until he puts one line through it (or drives the ink home with his hands). Then it is finished.
 //
 // Everything about the ground goes through `host`: solid(x, z), rub(who), lane(who), clear(), spot(...), felled().
@@ -41,10 +41,32 @@ KINDS.splice(6, 0, { id: 'corrected', name: 'The Corrected', sub: 'three tries a
 const LAG = 9;                                        // how many redraws back the others may be
 const QUEUE = [['chain', 'rub', 'lane', 'chain', 'rule'], ['rule', 'again', 'chain', 'lane', 'rub', 'chain']];
 
+/** What carries its weight, on top of the shared poses (scrawl.js): every one 0..1, so the tries that follow it a beat late
+ *  carry it too.
+ *    dip    it sinks before it rises          back   on its hind leg, turned away from what it will hit
+ *    rise   drawn up, all of it, on the beat that decides                step   the front foot thrown out and landed on
+ *    over   the blow carried past where it was meant to stop, the head after it
+ *    lift   the worked hand high and flat, over the page                 rock   its whole back behind the heel of its hand
+ *    bear   how heavily it walks                                         drag   the sent arm hauled home, the body hung off it */
+function weight(J, P) {
+  const d = P.dip || 0, b = P.back || 0, u = P.rise || 0, st = P.step || 0, o = P.over || 0, l = P.lift || 0, r = P.rock || 0, w = P.bear || 0, g = P.drag || 0;
+  if (w > 0) { const f = Math.abs(Math.sin(P.phase || 0)), sw = Math.sin(P.phase || 0); J.pelvis.position.y -= 0.1 * w * (1 - f) ** 2; J.pelvis.rotation.z += 0.07 * sw * w; J.spine.rotation.z -= 0.09 * sw * w; J.chest.rotation.x += 0.1 * w * (1 - f) ** 2; J.shL.rotation.x += 0.18 * w * Math.sin((P.phase || 0) - 1.5); }
+  if (d > 0) { J.pelvis.position.y -= 0.2 * d; J.spine.rotation.x += 0.26 * d; J.head.rotation.x -= 0.1 * d; for (const s of SIDES) { J['hip' + s].rotation.x -= 0.42 * d; J['kn' + s].rotation.x += 0.8 * d; J['ank' + s].rotation.x -= 0.36 * d; } J.shL.rotation.x += 0.4 * d; }
+  if (b > 0) { J.pelvis.position.z -= 0.24 * b; J.pelvis.position.y -= 0.1 * b; J.pelvis.rotation.y -= 0.34 * b; J.head.rotation.y += 0.5 * b; J.hipR.rotation.x += 0.16 * b; J.knR.rotation.x += 0.3 * b; J.hipL.rotation.x -= 0.42 * b; J.knL.rotation.x += 0.12 * b; J.ankL.rotation.x -= 0.18 * b; J.shL.rotation.x -= 0.5 * b; J.shL.rotation.z += 0.25 * b; }
+  if (u > 0) { J.pelvis.position.y += 0.1 * u; J.spine.rotation.x -= 0.16 * u; J.knL.rotation.x *= 1 - 0.5 * u; J.knR.rotation.x *= 1 - 0.4 * u; J.elR.rotation.x += 0.55 * u; J.shR.rotation.x -= 0.12 * u; J.ankR.rotation.x += 0.35 * u; }
+  if (st > 0) { J.pelvis.position.z += 0.36 * st; J.pelvis.position.y -= 0.24 * st; J.pelvis.rotation.y += 0.3 * st; J.hipL.rotation.x -= 0.2 * st; J.knL.rotation.x += 0.3 * st; J.ankL.rotation.x += 0.2 * st; J.hipR.rotation.x += 0.75 * st; J.knR.rotation.x += 0.12 * st; J.ankR.rotation.x += 0.5 * st; }
+  if (o !== 0) { J.chest.rotation.y += 0.5 * o; J.spine.rotation.x += 0.22 * o; J.spine.rotation.z -= 0.16 * o; J.shR.rotation.z += 0.5 * o; J.shR.rotation.x += 0.4 * o; J.head.rotation.x += 0.28 * o; J.shL.rotation.x += 0.5 * o; }
+  if (l > 0) { J.shR.rotation.x = lerp(J.shR.rotation.x, -2.7, l); J.shR.rotation.z = lerp(J.shR.rotation.z, 0.1, l); J.elR.rotation.x = lerp(J.elR.rotation.x, -0.35, l); J.wrR.rotation.x = lerp(J.wrR.rotation.x, 0.9, l); J.spine.rotation.x -= 0.4 * l; J.head.rotation.x += 0.35 * l; }
+  if (r !== 0) { J.pelvis.position.z += 0.16 * r; J.spine.rotation.x += 0.12 * r; J.chest.rotation.y += 0.16 * r; J.head.rotation.x += 0.05 * r; J.hipL.rotation.x -= 0.12 * r; J.hipR.rotation.x -= 0.12 * r; }
+  if (g > 0) { J.pelvis.position.z -= 0.2 * g; J.pelvis.position.y -= 0.16 * g; J.spine.rotation.x += 0.1 * g; J.chest.rotation.y -= 0.35 * g; J.knL.rotation.x += 0.3 * g; J.knR.rotation.x += 0.35 * g; J.hipR.rotation.x -= 0.2 * g; }
+}
+const SIDES = ['L', 'R'], bump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin((t - a) / (b - a) * Math.PI)), up = (t, a, b) => ease(clamp((t - a) / (b - a), 0, 1));
+
 /** One of the tries that is not the inked one: only its lines, posed from what the inked one did a moment ago. */
 class Try extends Scrawl {
   constructor(D, x, z, id) { super(D, x, z, id, CORRECTED); this.mode = 'stalk'; this.erase = 1; this.gone = false; this.sx = x; this.sz = z; this.fix.fill(-1.6); this.plan = { ...this.plan, ring: false, annotate: false }; this.want = 0; }
   syncGround() { }
+  pose(P) { super.pose(P); weight(this.J, P); }
   drive(dt, P, step, camera, y) {
     this.erase += clamp(this.want - this.erase, -dt * 3.2, dt * 4); this.pos.y = y; this.fix.fill(-1.6);
     const on = this.erase < 0.98; this.lines.visible = on; this.mesh.visible = this.hull.visible = false;
@@ -58,7 +80,8 @@ export class Corrected extends Scrawl {
     this.tries = [new Try(drafts, x, z, id + 1), new Try(drafts, x, z, id + 2)]; for (const t of this.tries) drafts.group.add(t.group);
     this.hist = Array.from({ length: LAG }, () => ({})); this.hi = 0; this._z = { crouch: 1 }; this.start();
   }
-  start() { this.phase = 0; this.qi = 0; this.left = 2; this.maxHp = this.plan.hp; this.hp = this.maxHp; this.chain = 0; this.heldCd = 0; this.steady = 0; this.inks = 0; this.tryOut = 0; this.away = 0; for (const t of this.tries || []) { t.want = 1; t.erase = 1; } }
+  /** As it is when he comes to it: with as many tries as it had left the last time (host.kept). */
+  start() { this.phase = this.host && this.host.kept ? this.host.kept() : 0; this.qi = 0; this.left = 2 - this.phase; this.maxHp = this.plan.hp; this.hp = this.maxHp; this.chain = 0; this.heldCd = 0; this.steady = 0; this.inks = 0; this.tryOut = 0; this.away = 0; for (const t of this.tries || []) { t.want = 1; t.erase = 1; } }
   get heavy() { return true; }
   get threat() { return super.threat || (this.mode === 'arm' && this.told && !this.hurtDone); }
   get committed() { return super.committed || this.mode === 'arm'; }
@@ -122,10 +145,10 @@ export class Corrected extends Scrawl {
 
   common(dt, d) {
     const D = this.drafts;
-    if (this.mode === 'sketch') { this.erase = 1; this.ink = 0; if (this.arena && this.arena.alarm > 0.9 && this.t > 0.4 && D.time > (D.calmUntil || 0)) { super.enter('draw'); D.onWake(this); this.host.woke(); } return this.blank({ crouch: 1 }); }
+    if (this.mode === 'sketch') { this.erase = 1; this.ink = 0; if (this.arena && this.arena.alarm > 0.9 && this.t > 0.4 && D.time > (D.calmUntil || 0)) { this.start(); if (this.phase === 2) { const s = this.host.middle(); this.pos.x = s.x; this.pos.z = s.z; this.yaw = 0; super.enter('still'); D.onWake(this); this.host.woke(); this.host.still(); return this.blank({ crouch: 1 }); } super.enter('draw'); D.onWake(this); this.host.woke(); } return this.blank({ crouch: 1 }); }
     if (this.mode === 'draw') {                       // each try gets up in turn, and the last one stays
       const k = clamp(this.t / 3.0, 0, 1), u = (k * 3) % 1; this.erase = k < 1 ? (k < 0.667 ? 0.25 + 0.75 * Math.abs(1 - 2 * u) : 1 - ease(u)) : 0; this.turn(dt, 3);
-      if (this.tryOut < 2 && k > 0.33 * (this.tryOut + 1)) { const t = this.tries[this.tryOut++]; t.pos.copy(this.pos); t.yaw = this.yaw; t.want = 0; D.onCorrect(this); D.app.sound.scratch(this.pos, 1); }
+      if (this.tryOut < this.left && k > 0.33 * (this.tryOut + 1)) { const t = this.tries[this.tryOut++]; t.pos.copy(this.pos); t.yaw = this.yaw; t.want = 0; D.onCorrect(this); D.app.sound.scratch(this.pos, 1); }
       if (k >= 1) { this.tryOut = 0; this.drawn(); }
       return this.blank({ crouch: 0.75 * (1 - ease(clamp(k * 1.2 - 0.1, 0, 1))) });
     }
@@ -141,6 +164,14 @@ export class Corrected extends Scrawl {
     if (this.away > 1 && this.phase < 2) { this.hp = Math.min(this.maxHp, this.hp + dt * 1.2); if (this.away > 14 && this.mode === 'stalk') { super.enter('unsketch'); H.clear(); return this.blank(); } }
     if (this.mode === 'windup' || this.mode === 'strike' || this.mode === 'rule') {
       const was = this.mode, P = super.think(dt, player, d);
+      if (was === 'windup') {                        // sinks, winds back on to its hind leg, and is drawn up tall on the beat that decides
+        const q = this.t; P.dip = bump(q, 0, 0.36); P.back = up(q, 0.14, 0.62); P.rise = this.told ? up(D.time - (this.tellT ?? D.time), 0, 0.09) : 0;
+      } else if (was === 'strike' && this.mode === 'strike') {
+        const q = this.t; P.back = 1 - up(q, 0, 0.1); P.step = up(q, 0.02, 0.17); P.over = up(q, 0.16, 0.34); this._foot(q, dt, 0.14, 0.02);
+      } else if (was === 'strike') { P.strike = P.step = P.over = 1; }
+      else if (this.mode === 'rule') {               // the hand up first, and brought down flat; then its back put into the push
+        const q = this.t, laid = 0.84, press = 1.41; P.lift = bump(q, 0, 0.42); this._foot(q, dt, 0.36, 0.015); P.rock = q < press ? -0.8 * up(q, laid, press) : lerp(-0.8, 1.3, up(q, press, press + 0.22)); if (this.told && q < press) P.rock += 0.16 * Math.sin(q * 60);
+      }
       if (was === 'rule') this._second();
       if (this.mode === 'recover') { if (this.chain > 0) { this.recoverFor = 0.5; } else this.recoverFor = was === 'rule' ? 1.2 : 1.35; }
       return P;
@@ -153,20 +184,22 @@ export class Corrected extends Scrawl {
         this.corrections(dt); this.turn(dt, 3.5); moving = this._stalk(dt, player, d, P); break;
       }
       case 'recover': {
-        this.vel.multiplyScalar(0.8); P.strike = this.pattern === 'swipe' ? 1 - ease(clamp(this.t / 0.5, 0, 1)) : 0; P.lean = 0.3 * Math.max(0, 1 - this.t); if (this.pattern === 'rule') P.rule = 1 - ease(clamp(this.t / this.recoverFor, 0, 1));
+        this.vel.multiplyScalar(0.8); if (this.pattern === 'swipe') {               // it has thrown itself: it stays down over its foot a moment, then hauls itself up
+          const q = this.t, e = this.chain > 0 ? 0.42 : 1.05, h = 1 - up(q, this.chain > 0 ? 0.08 : 0.26, e); P.strike = h; P.step = h; P.over = h * (1 + 0.22 * Math.sin(q * 9) * Math.exp(-q * 4)); P.dip = 0.5 * bump(q, e * 0.55, e + 0.25);
+        } P.lean = 0.3 * Math.max(0, 1 - this.t); if (this.pattern === 'rule') P.rule = 1 - ease(clamp(this.t / this.recoverFor, 0, 1));
         if (this.t > (this.recoverFor || 1)) { if (this.chain > 0) this._other(player); else { super.enter('stalk'); this.recoverFor = 0; this.cd = this.phase ? 0.8 : 1.1; } }
         break;
       }
       case 'rub': {                                   // the heel of its hand to the page, back and forth
         this.vel.multiplyScalar(0.6); if (this.t < 0.5) this.turn(dt, 4); const k = ease(clamp(this.t / 0.45, 0, 1)) * ease(clamp((2.5 - this.t) / 0.4, 0, 1));
-        P.rule = k; P.push = 0.5 + 0.5 * Math.sin(this.t * 13) * k; P.look = 0;
+        { const s = Math.sin((this.t - 0.4) * 11); P.lift = bump(this.t, 0, 0.5); P.rule = k; P.push = 0.5 + 0.5 * s * k; P.rock = s * k * 0.9; P.look = 0; this._foot(this.t, dt, 0.42, 0.02); }
         if (!this.told && this.t > 0.4) { this.told = true; H.rub(this, player.pos); D.note('corrected-ground'); }
         if (Math.floor(this.t * 5) !== Math.floor((this.t - dt) * 5) && this.t > 0.4 && this.t < 2) D.app.sound.scratch(this.pos, 5);
         if (this.t > 2.5) { this.pattern = ''; super.enter('recover'); this.recoverFor = 0.7; }
         break;
       }
       case 'lane': {                                  // it sights along its arm; the walls are ruled up either side of the line
-        this.vel.multiplyScalar(0.6); P.measure = ease(clamp(this.t / 0.4, 0, 1)); P.aim = -0.5; P.tilt = 0.25 * P.measure;
+        this.vel.multiplyScalar(0.6); P.measure = ease(clamp(this.t / 0.4, 0, 1)); P.aim = -0.5; P.tilt = 0.25 * P.measure; P.back = 0.55 * P.measure; P.sweep = this.told ? 0.34 * Math.sin(Math.min(1, (this.t - 0.55) / 0.62) * Math.PI * 2) : 0;
         if (!this.told) this.turn(dt, 5);
         if (!this.told && this.t > 0.55) { this.told = true; this.laneYaw = Math.atan2(player.pos.x - this.pos.x, player.pos.z - this.pos.z); H.lane(this, player.pos, this.laneYaw); }
         if (this.t > 1.75) { this.told = false; this.tellT = null; this.unparry = false; this.reachE = 0; this.pattern = ''; super.enter('arm'); D.onWindup(this); }
@@ -174,10 +207,10 @@ export class Corrected extends Scrawl {
       }
       case 'arm': {                                   // and the arm comes down it, along the ground
         const W = 0.95, lead = TELL_LEAD - 0.06; this.vel.set(0, 0, 0); if (!this.told) this.turn(dt, 3); this.reachLen = 12.5;
-        P.coil = ease(clamp(this.t / 0.55, 0, 1));
+        P.coil = ease(clamp(this.t / 0.55, 0, 1)); P.dip = bump(this.t, 0, 0.4); P.back = up(this.t, 0.1, 0.6); P.rise = this.told ? up(this.t, W - lead, W - lead + 0.09) : 0;
         if (!this.told && this.t >= W - lead) { this.told = true; this.reachYaw = this.yaw; D.onTell(this); }
         if (this.t >= W) {
-          const u = this.t - W, out = clamp(u / 0.24, 0, 1), back = clamp((u - 0.5) / 0.4, 0, 1), prev = this.reachE; this.reachE = this.reachLen * ease(out) * (1 - ease(back)); P.coil = 0;
+          const u = this.t - W, out = clamp(u / 0.24, 0, 1), back = clamp((u - 0.5) / 0.4, 0, 1), prev = this.reachE; this.reachE = this.reachLen * ease(out) * (1 - ease(back)); P.coil = P.rise = P.dip = 0; P.back = 1 - up(u, 0, 0.12); P.step = up(u, 0, 0.16) * (1 - up(u, 0.5, 0.9)); P.over = 0.5 * up(u, 0.1, 0.26) * (1 - up(u, 0.45, 0.7)); P.drag = bump(u, 0.46, 0.98); this._foot(u, dt, 0.12, 0.03);
           P.reach = Math.hypot(this.reachE, 3.0 * Math.min(1, this.reachE / 3)); P.down = Math.atan2(3.0, Math.max(1.4, this.reachE)); if (out < 1 && prev === 0) D.onReach(this);
           if (!this.hurtDone && back === 0) { const fx = Math.sin(this.reachYaw), fz = Math.cos(this.reachYaw), ex = player.pos.x - this.pos.x, ez = player.pos.z - this.pos.z, l = ex * fx + ez * fz, b = Math.abs(ex * fz - ez * fx);
             if (b < 0.85 && l > prev - 0.5 && l < this.reachE + 0.4 && player.pos.y < this.pos.y + 1.7) { this.hurtDone = true; D.hurtPlayer(this, 13, 6); } }
@@ -211,8 +244,12 @@ export class Corrected extends Scrawl {
       }
       default: super.enter('stalk');
     }
-    this.walkPhase += dt * 3.9 * (moving ? 1 : 0.25); P.phase = this.walkPhase; P.amp = moving; return P;
+    this.walkPhase += dt * 3.9 * (moving ? 1 : 0.25); P.phase = this.walkPhase; P.amp = moving; P.bear = moving;
+    if (moving > 0.2 && Math.floor(this.walkPhase / Math.PI) !== Math.floor((this.walkPhase - dt * 3.9) / Math.PI)) { D.onStep(this); if (d < 7) D.app.cam.shake = Math.max(D.app.cam.shake, 0.008); }
+    return P;
   }
+  /** Something of it comes down on the page at `at`: heard, and felt in the ground if he is near. */
+  _foot(t, dt, at, shake) { if (!(t >= at && t - dt < at)) return; const A = this.drafts.app; this.drafts.onStep(this); if (A.sound.ready) A.sound.scratch(this.pos, 4); if (this.dist < 11) { A.cam.shake = Math.max(A.cam.shake, shake); } }
 
   /** On its feet: round him at a few strides, and the next thing on its list when it is ready. */
   _stalk(dt, player, d, P) {
@@ -278,7 +315,7 @@ export class Corrected extends Scrawl {
   redraw(P, step, camera) { super.redraw(P, step, camera); if (!this.hist) return; const h = this.hist[this.hi = (this.hi + 1) % LAG]; for (const k in h) h[k] = 0; for (const k in P) h[k] = P[k]; }
 
   pose(P) {
-    super.pose(P); const J = this.J, D = P.down || 0, O = P.open || 0;
+    super.pose(P); weight(this.J, P); const J = this.J, D = P.down || 0, O = P.open || 0;
     if (D > 0) { J.chest.rotation.y = 0; J.pelvis.rotation.y = 0; J.shR.rotation.x = -1.5 + D - 0.36; J.shR.rotation.z = 0.48 / Math.max(2, this.reachE); J.elR.rotation.x = 0; }
     if (O > 0) { J.spine.rotation.x = lerp(J.spine.rotation.x, 0.02, O); J.chest.rotation.x = lerp(J.chest.rotation.x, 0.02, O); J.neck.rotation.x = lerp(J.neck.rotation.x, 0.12, O); J.head.rotation.x = lerp(J.head.rotation.x, 0.1, O); J.shR.rotation.x = lerp(J.shR.rotation.x, -0.55, O); J.shR.rotation.z = lerp(J.shR.rotation.z, -0.28, O); J.elR.rotation.x = lerp(J.elR.rotation.x, -0.5, O); J.knL.rotation.x = lerp(J.knL.rotation.x, 0.05, O); J.knR.rotation.x = lerp(J.knR.rotation.x, 0.05, O); }
   }
