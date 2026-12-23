@@ -702,7 +702,7 @@ function syncPadButtons() {
 }
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-/** Everything there is to do, and what has been done: for the satchel's pages (ui/pages.js). */
+/** Everything there is to do, and what has been done: for the satchel's pages (ui/today.js and the rest). */
 G.pageData = () => {
   const Q = G.quest, tasks = [];
   for (const j of G.courier.carrying()) { const c = G.courier.byId(j.to); if (j.anon) { tasks.push(`Deliver a letter with no name on it: “${j.label}”. Ask whoever you think it means.`); continue; } tasks.push(`Deliver ${j.item} to ${c.name}${c.stopped ? `. ${c.name.split(' ')[0]} has stopped: leave it ${G.courier.restingPlace(c).where}, or take it back to ${G.courier.byId(j.from).name}` : c.state === 'inside' ? ` (at home, ${c.home.name})` : ''}.`); }

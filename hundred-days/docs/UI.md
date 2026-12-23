@@ -71,7 +71,8 @@ the place itself, held still and out of focus (`ui/stage.js`). News that isn't a
 
 **The satchel** (`ui/satchel.js`): `G.ui.satchel.open(page?, { note })`, `close()`, `turn(page)`, `isOpen`, `page`. The menu button opens Tasks, or whatever
 news was just about; the map button the map. A page is `{ html, mount, input, foot, unmount }`; `foot()` is what the buttons do, always after the
-way out. `ui/pages.js` tasks, people, bag, lives; `ui/map.js` draws the paper and the grey, `ui/mappage.js` everything on it; `ui/settings.js` one
+way out. One file each: `ui/today.js` (tasks), `people.js`, `bag.js`, `lives.js`, `mappage.js` (the real city from above, and everything on it); the pictures
+behind them are in “As built: the menus” in `docs/LOOK.md`. `ui/settings.js` one
 piece of the page that the title and the satchel share. `G.ui.marker`: `at`, `set(pos, label, who)`, `here()`, `clear()`: her red thread.
 
 **Checking it.** `node tools/screens.cjs outdir --sizes 1280x720,1920x1080 --text largest --set walk,talk,pages` takes every screen and measures it (text too
