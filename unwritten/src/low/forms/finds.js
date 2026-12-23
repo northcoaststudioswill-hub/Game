@@ -4,6 +4,7 @@
 //
 //   finds.list   { id, name, text, at (Vector3), found }      finds.found   a Set of ids
 
+import { fired } from '../../world/close.js';
 import * as THREE from 'three';
 import { TAU, lerp, clamp, clamp01, smoothstep, makeRng, noise2, easeInOutSine, easeOutCubic } from '../../core/math.js';
 import { ROW, mergeSed, stratify, gridSurface } from '../../world/strata.js';
@@ -22,7 +23,7 @@ const GLAZE = '#5f9c95', SLIP = '#d8c49a', CLAY = '#b98a62', DARK = '#3b2c22', P
 // ------------------------------------------------------------------ plain made things: colour in the vertices
 let _mats = null;
 const mats = () => _mats || (_mats = {
-  clay: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }), glaze: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, side: THREE.DoubleSide }),
+  clay: fired(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide })), glaze: fired(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, side: THREE.DoubleSide }), 0.45),
   water: new THREE.MeshStandardMaterial({ color: '#4f7f7a', roughness: 0.12, transparent: true, opacity: 0.86 }), dark: new THREE.MeshBasicMaterial({ color: '#120d0a' }),
   drop: new THREE.MeshStandardMaterial({ color: '#cfeee6', roughness: 0.1, emissive: '#3b6b64', emissiveIntensity: 0.4 }),
 });

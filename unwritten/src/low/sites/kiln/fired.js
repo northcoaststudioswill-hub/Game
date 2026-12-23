@@ -48,6 +48,13 @@ const GROUND = `
   } else {
     float dr = clamp(vSed.z - 4.0, 0.0, 1.0); sedCol = mix(vec3(0.40, 0.37, 0.30), vec3(0.60, 0.54, 0.435), dr) * (0.82 + 0.20 * nB.g + 0.16 * nA.b) * (0.95 + 0.05 * sin(vWPos.y * 60.0 + nA.r * 9.0));
   }
+  // (near to: the grain of it, and what is lying in it, clinker in the ash and crumbs in the clay)
+  { float gd = length(vViewPosition), gn = uCloseOn * (1.0 - smoothstep(10.0, 20.0, gd)); vec2 gq = vWPos.xz * 0.71 + 0.13, gx = dFdx(gq), gy = dFdy(gq);
+    if (gn > 0.0) {
+      vec4 pe = textureGrad(uGritC, gq, gx, gy); float g3 = textureGrad(uPanC, gq * 1.9, gx * 1.9, gy * 1.9).a - 0.5, th = mix(0.74, 0.44, smoothstep(0.3, 0.7, nA.g * 0.6 + nB.b * 0.4)), st = smoothstep(th, th + 0.09, pe.a) * gn, foot = smoothstep(th - 0.2, th, pe.a) * (gn - st);
+      vec3 sc = vSed.z < 3.5 ? mix(vec3(0.13, 0.11, 0.10), vec3(0.47, 0.25, 0.17), step(0.72, pe.b)) * (0.7 + 0.7 * pe.b) : sedCol * (0.72 + 0.5 * pe.b);
+      sedCol *= (1.0 + 0.5 * g3 * gn) * closeK * (1.0 - 0.2 * foot); sedCol = mix(sedCol, sc, st * 0.85); closeN = mix(closeN + vec3(g3, 0.0, -g3) * 0.12 * gn, vec3(pe.r - 0.502, 0.0, pe.g - 0.502) * 1.8, st);
+    } }
   sedCol /= uTint;`;
 const STONEY = `
   if (vSed.z > 0.5) {

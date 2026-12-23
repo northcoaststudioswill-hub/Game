@@ -62,6 +62,8 @@ import { installSaves } from './core/saves.js';
 import { Keeps } from './gameplay/keeps.js';
 import { Writing } from './gameplay/writing.js';
 import { Score } from './core/score.js';
+import { fillTiles, tilesFull } from './low/ground/tex.js';
+import { closeUp, fireAll } from './world/close.js';
 import { Targeting } from './gameplay/targeting.js';
 
 // Saves: slots and the sandbox's keep-nothing mode wrap localStorage before anything reads it (core/saves.js).
@@ -434,6 +436,7 @@ class Game {
       // and out, round the pit and past the bar, into the open: the Low Country (low/plan.js)
       this.low = new LowCountry(w, this.scene, { descent: this.descent, meru: this.meru, pits: this.pits });
       this.low.register(I, this);
+      for (const L of [this.way, this.descent, this.meru, this.pits]) fireAll(L.group);
       this.way.onNote = (id, x, z, r) => this.lives.note(id, x, z, r || 12);
       this.way.onGate = () => {
         if (P.progress.flags.lowGate) return;
@@ -827,7 +830,7 @@ class Game {
     dt *= this.config.anim.timeScale;
     if (this.hitStop > 0) { this.hitStop -= dt; dt *= 0.06; }
     else if (this.slowMo > 0) { this.slowMo -= dt; dt *= 0.3 + 0.7 * Math.min(1, Math.max(0, 1 - this.slowMo / 0.45)); }   // a finishing blow: time slows, then catches up
-    this.time += dt;
+    this.time += dt; fillTiles(1); closeUp(dt, tilesFull());
     const c = this.controller, input = this.input, hud = this.hud;
     input.update(dt);
     this.targeting.update(dt, input);

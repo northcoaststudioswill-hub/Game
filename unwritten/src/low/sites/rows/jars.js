@@ -60,7 +60,7 @@ const VHEAD = `attribute vec4 aP; attribute vec4 aA; attribute vec4 aB; attribut
 export function glazeMaterial(shared) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0 });
   const c = (h) => new THREE.Color(h), U = { uClay: { value: c('#a8674a') }, uSlip: { value: c('#ece0c0') }, uDustC: { value: c('#d8c29a') }, uIron: { value: c('#6d4a34') }, uCool: { value: c('#a9f0e0') }, uWarm: { value: c('#ffcf8a') }, uNight: shared.uNight, uNoise: shared.uNoise, uMe: shared.uMe };
-  m.userData.U = U;
+  m.userData.U = U; m.userData.plain = true;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VHEAD)

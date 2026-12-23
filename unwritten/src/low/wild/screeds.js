@@ -227,7 +227,8 @@ export class Screeds {
   /** What is only drawn of it, over what it is doing: into _x (tilt, lift, up). It chatters as it leans; draws back before it drops; and works to get itself out, a heave at a time. */
   _extra(o) {
     let tilt = 0, lift = 0, up = 0; const J = o.J;
-    if (o.st === 'lean') { const u = clamp01(o.t / K.run.wind); tilt = -0.2 * u; lift = 0.055 * u * Math.sin(o.t * 46); up = 0.05 * u; }
+    if (o.st === 'lean') { const u = clamp01(o.t / K.run.wind); // (it comes up off its edge as it gathers itself, rocking from end to end, and is down on it again as it goes: from in front the lean alone is hardly seen)
+      tilt = -0.2 * u; lift = 0.055 * u * Math.sin(o.t * 46) + 0.13 * Math.sin(u * Math.PI) * Math.sin(u * 15.7); up = 0.05 * u + 0.30 * Math.sin(Math.PI * Math.pow(u, 0.8)); }
     else if (o.st === 'stand') { const a = o.t - K.fall.stand * (o.hp < K.hp * 0.45 ? 0.82 : 1); tilt = 0.05 * Math.sin(o.t * 9) * Math.exp(-2.5 * o.t); if (a > 0) up = -0.17 * Math.sin(clamp01(a / K.fall.fix) * Math.PI * 0.5); }
     else if (o.st === 'drop') up = -0.17 * (1 - smoothstep(0, 0.4, o.t / K.fall.drop));
     else if (o.st === 'open' && o.openS > 1) {   // (three heaves, each a little further)

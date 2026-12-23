@@ -40,7 +40,7 @@ export function tiles() { if (!TILES.grit) { TILES.grit = tile(4); TILES.pan = t
 let _work = null;
 /** The one filling of them there is, whoever asks first (the first levels are walked before the land is laid). */
 export const tileWork = () => _work || (_work = makeTiles());
-let _full = false;
+let _full = false; export const tilesFull = () => _full;
 export function fillTiles(ms) { if (_full) return; const t0 = performance.now(), W = tileWork(); do { if (W.next().done) { _full = true; return; } } while (performance.now() - t0 < ms); }
 
 /** Fills the three: a generator, a millisecond or two at a step. */

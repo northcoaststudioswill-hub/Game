@@ -78,7 +78,7 @@ export class Stoker {
     if (!k) return false;
     this.hp -= (ray ? 1.6 * power / 2.2 : power) * k; this.flash = 1; this.stats.hits++; this._bobV += 2.4;
     // (drawn only) the weight goes off along the blow and comes back, spinning on its rope, and the pole feels it from end to end; the fork, struck where it lies, leaps
-    { const J = this.J, q = Math.min(2, 0.55 + 0.45 * power), l = Math.hypot(dx, dz) || 1, onW = Math.hypot(p.x - W.x, p.z - W.z) < Math.hypot(p.x - this.tip.x, p.z - this.tip.z); if (onW) { J.vx += dx / l * 2.3 * q; J.vz += dz / l * 2.3 * q; J.vw += ((this.stats.hits & 1) ? 3 : -3) * q; { const o = ((this.stats.hits & 1) ? 2.4 : -2.4) * q; J.vx += -dz / l * o; J.vz += dx / l * o; } J.vl -= 0.75 * q; if (this.bv) this.bv.vy -= 2.4 * q; } else { J.vl += 0.3 * q; if (this.bv) this.bv.vy += 4.2 * q; } }
+    { const J = this.J, q = Math.min(2, 0.55 + 0.45 * power), l = Math.hypot(dx, dz) || 1, onW = Math.hypot(p.x - W.x, p.z - W.z) < Math.hypot(p.x - this.tip.x, p.z - this.tip.z); if (onW) { J.vx += dx / l * 2.3 * q; J.vz += dz / l * 2.3 * q; J.vw += ((this.stats.hits & 1) ? 3 : -3) * q; { const o = ((this.stats.hits & 1) ? 3.3 : -3.3) * q; J.vy = Math.max(J.vy || 0, 0) + 2.3 * q; /* (along the blow it goes behind him: to the side and up he can see it) */ J.vx += -dz / l * o; J.vz += dx / l * o; } J.vl -= 0.75 * q; if (this.bv) this.bv.vy -= 2.4 * q; } else { J.vl += 0.3 * q; if (this.bv) this.bv.vy += 4.2 * q; } }
     if (this.puffs) this.puffs.spawn(p.x, p.y, p.z, 6, 0.9, dx * 0.7, dz * 0.7, 0.8); const S = this._S(); if (S) V.weightStruck(S, p, k > 1);
     if (!this.awake) this.wake();
     if (this.hp <= 0.05) { this.hp = 0; this.link.felled(); this._beat(); }
@@ -329,7 +329,7 @@ export class Stoker {
     this.weight.set(ex + cy * -lag * -1 + 0, Math.max(FY + 0.64, ey - K.rope - 0.62 + Math.abs(lag) * 0.2 + this._bob * 0.12), ez - sy * lag * 1);
     if (!this.arm) return; this._give(dt); this._marks();
     // the rest is only drawn: what it is struck with goes through it, and stuck, or reaching, or thrown up, it is never still
-    const J = this.J, h = Math.min(dt, 1 / 30), sat = this.weight.y < FY + 0.7, wj = sat ? 81 : 38; J.vx += (-J.x * wj - J.vx * (sat ? 4.5 : 1.7)) * h; J.vz += (-J.z * wj - J.vz * (sat ? 4.5 : 1.7)) * h; J.x += J.vx * h; J.z += J.vz * h; J.vl += (-J.l * 150 - J.vl * 5) * h; J.l += J.vl * h; J.vw += (-J.w * 30 - J.vw * 2.2) * h; J.w += J.vw * h;
+    const J = this.J, h = Math.min(dt, 1 / 30), sat = this.weight.y < FY + 0.7, wj = sat ? 81 : 38; J.vx += (-J.x * wj - J.vx * (sat ? 4.5 : 1.7)) * h; J.vz += (-J.z * wj - J.vz * (sat ? 4.5 : 1.7)) * h; J.x += J.vx * h; J.z += J.vz * h; J.vy = (J.vy || 0) + (-(J.y || 0) * 120 - (J.vy || 0) * 7) * h; J.y = (J.y || 0) + J.vy * h; J.vl += (-J.l * 150 - J.vl * 5) * h; J.l += J.vl * h; J.vw += (-J.w * 30 - J.vw * 2.2) * h; J.w += J.vw * h;
     let a = J.l, hop = 0, tip = 0, bow = 0; const st = this.state, t = this.t;
     if (st === 'slamStuck') { const e = t > 0.3 ? Math.max(0, Math.sin((t - 0.3) * 12.5)) : 0; a += 0.034 * e; bow = -0.25 * e; hop = -0.1 * e; }                      // it heaves at the tines; they hold
     else if (st === 'choke' && t > K.choke.go + 0.5 && !this.swung) { const q = (t - K.choke.go) * 7.4, g = clamp01((t - K.choke.go - 0.5) * 2); a += 0.075 * g * Math.sin(q); hop = 0.17 * g * Math.max(0, -Math.sin(q)); tip = 0.16 * g * Math.sin(q * 0.5); }     // up at the slab with the fork, and again, the weight dragged about under it
@@ -338,6 +338,7 @@ export class Stoker {
     this.arm.rotation.set(-lf, this.yaw, 0); this.yoke.rotation.y = this.yaw; const B = this.bob.position.copy(this.weight); B.y += Math.max(hop, FY + 0.6 - B.y);
     // sat on the floor it rocks where it sits; hung, it swings
     if (sat) { B.x += J.x * 0.35; B.z += J.z * 0.35; B.y += Math.min(0.16, Math.hypot(J.x, J.z) * 0.4); } else { B.x += J.x; B.z += J.z; B.y += Math.min(0.3, (J.x * J.x + J.z * J.z) * 0.4); }
+    B.y += Math.max(0, J.y);
     { const k = sat ? 1.15 : 0.55; this.bob.rotation.set(this._bob * 0.3 + (J.x * sy + J.z * cy) * k, this.yaw + J.w, lag * 0.5 - (J.x * cy - J.z * sy) * k + tip); } const W = this.bob.position, d = Math.hypot(ex1 - W.x, ey1 - W.y - 0.72, ez1 - W.z); this.rope.position.set(ex1, ey1, ez1); this._q.set(W.x - ex1, W.y + 0.72 - ey1, W.z - ez1).normalize(); this.rope.quaternion.setFromUnitVectors(DOWN, this._q); this.rope.scale.set(1, Math.max(0.05, d), 1);
     this.matW.emissiveIntensity = this.flash * 0.9 + (this.alive && this.grounded && (this.state === 'choke' || this.state === 'turned') ? 0.18 + 0.1 * Math.sin(this.t * 7) : 0);
     this.loadS = (this.loadS || 0) + (Math.max(this.loadK || 0, this.worn && this.alive ? 0.6 : 0) - (this.loadS || 0)) * Math.min(1, dt * 10); this.load.scale.setScalar(Math.max(0.001, this.loadS)); this.load.visible = this.loadS > 0.02;

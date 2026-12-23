@@ -52,7 +52,8 @@ export function* spoil(site, geos, out) {
 
   // ---- the clay: as it was dug and carried, cut into on its near side; the ring it was trodden in; the boxes drying
   { const s = -3.6, p = 14.6, g = G(s, p); sheet(26, 9, (u, v) => { const a = u * TAU, n = noise2(Math.cos(a) * 1.4 + 3, Math.sin(a) * 1.4 + v), lump = noise2(Math.cos(a) * v * 7 + 9, Math.sin(a) * v * 7), r = 2.9 * v * (0.85 + 0.35 * n), P = p + Math.sin(a) * r * 0.85, cut = P < p - 0.55 && Math.cos(a) > -0.75 ? 1 : 0, k = Math.max(0, 1 - v * v); let h = (1.45 * k * (0.75 + 0.5 * n) + 0.42 * (lump - 0.4) * Math.min(1, k * 3)); if (cut) h = Math.min(h, 0.5 * Math.floor(k * 3) / 3 + 0.12); return [s + Math.cos(a) * r, P, g + h - (v === 1 ? 0.05 : 0), cut ? 4.05 : 4.2 + 0.7 * lump, v === 1 ? 0.1 : 1]; });
-    C.addCylinder({ x: wx(s, p + 0.4), z: wz(s, p + 0.4), r: 1.7, y0: g - 1, y1: g + 1.0, tag: 'low-kiln', blocksCamera: false }); }
+    // (its foot is trodden up on to, a step at a time, and not waded through)
+    for (const [r, h] of [[1.7, 1.0], [2.15, 0.5], [2.6, 0.24]]) C.addCylinder({ x: wx(s, p + 0.4), z: wz(s, p + 0.4), r, y0: g - 1, y1: g + h, tag: 'low-kiln', blocksCamera: false }); }
   { const s = -1.2, p = 9.9, g = G(s, p), x = wx(s, p), z = wz(s, p); geos.push(revolve(S, { x, y: g, z, row: ROW.WOOD, nu: 22, nv: 5, profile: (v) => [[1.95, g - 0.3], [1.9, g + 0.3], [1.84, g + 0.46], [1.62, g + 0.5], [1.5, g + 0.44], [1.45, g + 0.12]][Math.round(v * 5)], coord: (q) => brickH(0.2 + q.y * 0.5), amp: 0.03, erosion: 0.04 }));
     sheet(18, 4, (u, v) => { const a = u * TAU, r = 1.48 * v; return [s + Math.cos(a) * r, p + Math.sin(a) * r, g + 0.2 + 0.05 * Math.sin(a * 9 + v * 6) * v - (v < 0.2 ? 0.05 : 0), 4.05]; });
     for (let i = 0; i < 2; i++) L.logs.push({ s: s + 1.2 + i * 1.6, p: p + 1.6 - i * 0.1, y: g + 0.5 - i * 0.34, ry: YAW + 0.1, rz: 0.24, k: 0.5, kx: 1.0 });

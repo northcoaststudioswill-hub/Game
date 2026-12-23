@@ -18,6 +18,7 @@ import { roadLine } from './height.js';
 import { WAY_ON_PATH } from '../pits/level/field.js';
 import { Roads } from './road.js';
 import { Posts } from './posts.js';
+import { fireAll } from '../world/close.js';
 import { Wild } from './wild.js';
 import { Forms } from './forms.js';
 import { House } from './sites/house.js';
@@ -70,7 +71,7 @@ export class LowCountry {
   _wake(n = 99) { this._far = this._far || 0; while (n-- > 0 && this._far < this.sites.length) { const s = this.sites[this._far++]; s.buildFar(s.far); } this.awake = this._far >= this.sites.length; }
   _d(s, x, z) { return Math.max(0, Math.hypot(x - s.spec.x, z - s.spec.z) - s.spec.r); }
   _finish(s) { if (s.state === 2) return; if (!s._g) s._g = s.build(s.near) || [][Symbol.iterator](); s.state = 1; while (!s._g.next().done); this._built(s); }
-  _built(s) { s.state = 2; s._g = null; this.world.collision.invalidate(); s.register(this._I, this.game); }
+  _built(s) { s.state = 2; s._g = null; if (s !== this.site('blank')) fireAll(s.near); this.world.collision.invalidate(); s.register(this._I, this.game); }
 
   /** He came apart in the Low Country: the last place he rested takes him, or the pit-head; else false (Kolu's fire). */
   collapse(game) {

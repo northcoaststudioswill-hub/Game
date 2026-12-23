@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { makeRng } from '../core/math.js';
+import { closeUniforms, CLOSE, CLOSE_HEAD } from './close.js';
 
 function makeNoiseTexture(size = 128, seed = 11) {
   const r = makeRng(seed);
@@ -75,6 +76,7 @@ export function sedimentMaterial(shared, opts = {}) {
     uRipple: { value: opts.ripple ?? 0 },
     uVarnish: { value: opts.varnish ?? 0 },
     uCloud: shared.uCloud || { value: 0 },
+    ...closeUniforms(opts.close ?? (opts.haze > 0 || opts.sway > 0 || opts.cloud ? 0 : 1)),
   };
   mat.userData.sed = u;
   mat.onBeforeCompile = (sh) => {
@@ -121,6 +123,7 @@ export function sedimentMaterial(shared, opts = {}) {
         uniform vec3 uDust; uniform vec3 uGlowColor; uniform vec3 uHazeColor; uniform vec3 uRow; uniform vec3 uTint;
         uniform vec4 uSedA; uniform vec4 uSedB; uniform float uRipple; uniform float uVarnish;
         varying vec3 vSed; varying vec3 vWPos; varying float vWNy;
+        ${CLOSE_HEAD}
         float sedGlow = 0.0; float sedPan = 0.0; float sedPast = 0.0;
         float sedHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `
@@ -206,7 +209,9 @@ export function sedimentMaterial(shared, opts = {}) {
           float vv = smoothstep(0.55, 0.8, st) * steep * uVarnish;
           sedCol = mix(sedCol, sedCol * vec3(0.56, 0.48, 0.43), vv * 0.5);
         }
+${CLOSE}
         diffuseColor.rgb = sedCol * uTint;`)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  if (uClose > 0.0) normal = normalize(normal - mat3(viewMatrix) * closeN);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += uGlowColor * sedGlow * uSedA.z * uGlowG;
         #if NUM_DIR_LIGHTS > 0

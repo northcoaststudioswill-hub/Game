@@ -9,6 +9,7 @@
 // A mesh to a post, made as he first comes near it, and only the nearest one drawn. It leans with the wind and shakes
 // when its post is struck. A generator: a few milliseconds at a time.
 
+import { fired } from '../../world/close.js';
 import * as THREE from 'three';
 import { TAU, makeRng, clamp01 } from '../../core/math.js';
 import { Ware, CLAY, lathe, box, stick } from '../sites/house/ware.js';
@@ -49,6 +50,6 @@ export function* tiedMesh(p, ground) {
     MAT.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSw; uniform float uT; uniform float uGust; uniform float uHit;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         { float h = uHit, k = aSw * aSw, f = position.x * 5.0; transformed.x += k * ((0.012 + 0.16 * uGust) * sin(uT * 1.7 + f) + 0.03 * h * sin(uT * 31.0 + f)); transformed.z += k * ((0.012 + 0.14 * uGust) * cos(uT * 1.3 + f * 0.7) + 0.03 * h * sin(uT * 27.0 + f)); transformed.y += k * 0.1 * uGust * abs(sin(uT * 1.7 + f)); }`); };
-    MAT.customProgramCacheKey = () => 'low-tied'; }
+    MAT.customProgramCacheKey = () => 'low-tied'; fired(MAT); }
   const m = new THREE.Mesh(g, MAT); m.name = 'low-post-tied'; m.castShadow = m.receiveShadow = true; m.visible = false; return { m, u: U };
 }

@@ -404,6 +404,7 @@ src/
   world/
     strata.js             stratigraphic columns, atlas, stratify(): layers -> geometry + shading
     sedimentMaterial.js   the sediment shader (inside three's lighting / shadow / fog)
+    close.js              near detail on what is built and on props (grain, tool strokes, pits, smoke), from the ground's tiles
     sedgen.js             generators: buttes, sweeps, prisms, wall strips, domes, discs
     layout.js             site plan + the analytic terrain height function
     firstStratum.js       the level: geometry batches + collision shapes
@@ -534,6 +535,11 @@ and a daub of Hann's clay pressed in, waiting to be mended (Brann says so, at wo
 Past the Low Gate the ground has near detail as well (`src/low/ground/mat.js`: grain, stones, cracked clay, the
 beds standing out of a rock face), and in the Descent, Ahn-Meru and the Clay Pits `src/world/underfoot.js` lays
 loose things on it: gravel and blocks at the banks' feet, curled clay, broken ware by the domes, dry grass.
+
+What is built has near detail too (`src/world/close.js`, within 13 m of the camera). `CLOSE` is part of every sediment
+material except the ones that have the ground's own (`close: 0` turns it off, a smaller number weakens it). Props take
+`fired(material)`, which is held to the prop, so it moves with it; `fireAll(group)` gives it to every bare
+MeshStandardMaterial below a group, and `material.userData.plain = true` keeps one out. Call it before the first draw.
 
 Whatever stands between him and the camera, his lines show through it faintly (`character.js seen()`).
 

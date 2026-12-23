@@ -78,7 +78,7 @@ const asGround = (f) => f.replace(/vSed\.z/g, 'sedZ')
 /** Gives a sediment material (or one already turned another way) the near detail. rowed: its meshes carry any of the
  *  atlas's rows, as r * 512 + h (wild/mats.js rowed). */
 export function detail(mat, { rowed = false, rows = null } = {}) {
-  if (mat.userData.lowDetail) return mat; mat.userData.lowDetail = true;
+  if (mat.userData.lowDetail) return mat; mat.userData.lowDetail = true; if (mat.userData.sed) mat.userData.sed.uClose.value = 0;      // (its own, instead: world/close.js)
   const base = mat.onBeforeCompile, key = mat.customProgramCacheKey.call(mat), T = tiles();
   mat.onBeforeCompile = (sh, r) => {
     base.call(mat, sh, r); sh.uniforms.uGrit = { value: T.grit }; sh.uniforms.uPan = { value: T.pan }; sh.uniforms.uRock = { value: T.rock };
