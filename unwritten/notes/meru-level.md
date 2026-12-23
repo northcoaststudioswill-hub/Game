@@ -116,3 +116,20 @@ about a third of a second (the table 0.2 s).
   Found, not changed: the round's ring posts (descent/life, 'striker-ring') are climbable and stand at the bounds'
   edge, so a climb onto one ends a moment outside the bounds before they pull him back, and a step onto one is 0.54.
 - WORLD.md does not have Ahn-Meru's places yet.
+
+## The detail pass (`detail.js`, `level/scenery.js`)
+
+- **Whole domes** are shells laid in courses on a footing, with a ring at the top and two low arched doors (out, and in
+  toward the spire), each filled with sand most of the way up. Colliders as they were: no door can be gone into.
+- **Caved walls** stand block by block to a ragged top; the wall beside Brann's door is left exactly as high as it was.
+- **Sherds** are curved plates of shell, their courses showing in the break. Sand lies against the domes and the spire.
+- **Floors:** as in the Descent (`floorCoord`; notes/descent-level.md).
+- **The cleft:** a line worn by hands at hip height down both walls, less deep on the side for coming back (`meru-hand`).
+- **Dome 1:** eleven pieces of its shell laid out in the curve they stood in, numbered in strokes, room for the twelfth
+  (`meru-laid`). He walks in and stops, and the dome gives him back his last steps from its far wall, late.
+- **The outer loop:** a yoke set down over two baskets of red clay gone hard (`meru-yoke`).
+- **The spire floor** carries the prints of the Setter's three feet, round and round. **The fallen top's** bands sound
+  under him, rising toward the tip; the turquoise ones ring longer.
+- **After the Setter:** at night the rows it set hold a low heat that comes and goes along them, and the cones go to it.
+- **Canon added:** someone was mending dome 1, with red clay carried from the Clay Pits (the sledge there, notes/pits-
+  level.md). Not said who, nor why they stopped. The hand line: not said whose hands.

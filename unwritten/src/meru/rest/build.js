@@ -16,6 +16,7 @@
 // a = ±π is -z, a = -π/2 is -x (toward the way in), a = +π/2 is +x (the door, and the spire beyond it).
 
 import * as THREE from 'three';
+import { softDrifts } from '../../descent/detail/kit.js';
 import { makeRng, fbm2, TAU } from '../../core/math.js';
 import { ROW, stratify, mergeSed } from '../../world/strata.js';
 import { meshFieldG, fieldAOG, slice, runSync } from '../../hollowfolk/mesher.js';
@@ -634,11 +635,8 @@ export function buildRest(world, group) {
     sandH(out.tipped.x + 0.35, out.tipped.z + 0.15, 0.3, 0.2, 0.035, 0.4);
     // the hearth's ring, filled a little
     sandH(HEARTH.x, HEARTH.z, 0.24, 0.24, 0.05);
-    const hemi = new THREE.SphereGeometry(1, 10, 4, 0, TAU, 0, Math.PI / 2);
-    const hp = new THREE.InstancedMesh(hemi, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }), heaps.length);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
-    heaps.forEach(([x, z, rx, rz, h, yaw, k], i) => { e.set(0, yaw, 0); q.setFromEuler(e); m.compose(v.set(x, FY - 0.012, z), q, sc.set(rx, h, rz)); hp.setMatrixAt(i, m); hp.setColorAt(i, c.copy(sandCol).multiplyScalar(k * (0.95 + rng() * 0.06))); });
-    hp.receiveShadow = true; hp.castShadow = false; hp.name = 'meru-rest-drifts'; group.add(hp); out.drifts = hp;
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    out.drifts = softDrifts(heaps.map(([x, z, rx, rz, h, yaw, k]) => [x, z, rx, rz, h, yaw, k * (0.87 + rng() * 0.06)]), sandCol, FY, 'meru-rest-drifts'); group.add(out.drifts);
 
     // chips and pebbles about the floor (fewer where feet went), and the pebble stack at the stone's foot
     const chip = stratify(new THREE.DodecahedronGeometry(0.05, 0).scale(1.2, 0.55, 0.9), S, { row: ROW.STONE, amp: 0.005, erosion: 0.01, seed: 5710, coord: (p) => p.y * 5 + 2 });

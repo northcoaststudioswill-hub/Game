@@ -15,6 +15,7 @@ import { butte, prism, rect, wallStrip, line, superSection, sweep } from '../../
 import { P, RIM, BENCHES, FLOOR, POOL, REST, WAY_ON, STAIR } from '../plan.js';
 import { TABLE, MERU_I } from './extent.js';
 import { groundTable, groundAt, levelAt } from './ground.js';
+import { calm } from '../../descent/detail/kit.js';
 import {
   angd, FACE_R, LEVEL_Y, CUT, BANK, rimR, faceR, RAMPS, rampS, rampB, rampY, lipH, LIP, ST, SU, SV, stairA, stairP, stairXZ, stairLine, upperAt, bank,
   J, FLIGHT, flightQ, rampR, WAY_ON_PATH, TRACK, HEAD, poolShore, pitsOwn,
@@ -24,6 +25,14 @@ import {
 export const tanYaw = (b) => Math.atan2(-Math.cos(b), -Math.sin(b));
 const hash = (n) => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
 const coordOf = (strata, x, y, z) => y + strata.warp(x, y, z);
+/** Each level was dug down to a clean pale bed and left there: the layer coordinates its floor lies between (field.js
+ *  LEVEL_Y, out to in; a bed of the master column each). The faces between show the rest. */
+const CLEAN = [[32.8, 33.95], [27.85, 28.5], [22.4, 24.1], [20.7, 22.3], [16.7, 17.15]];
+export const floorCoord = (strata, x, y, z) => {
+  const h = coordOf(strata, x, y, z), lv = levelAt(x, z), W = CLEAN[lv]; if (!W) return h;
+  const Y = lv === 0 ? REST.y : LEVEL_Y[lv], off = Math.abs(y - Y), k = lv === 0 ? smoothstep(HEAD.r + 5, HEAD.r + 1, Math.hypot(x - REST.x, z - REST.z)) : smoothstep(1.3, 0.5, off);
+  return h + k * calm(Y + strata.warp(x, Y, z), W[0], W[1]);
+};
 
 // ------------------------------------------------------------------ the ground
 /** Where a ground vertex is worn (aSed.z): the ramps' and the flight's walked line, a little on the benches. */
@@ -57,9 +66,9 @@ export function groundGeometry(strata, cols, rows, keep = null) {
     }
     const rise = sum / c - y, r = Math.hypot(x - P.x, z - P.z);
     // the pit's floor and the clay round the water dark with wet
-    const wet = levelAt(x, z) === 4 ? 0.16 + 0.12 * (1 - smoothstep(POOL.r - 1, POOL.r + 2.5, Math.hypot(x - POOL.x, z - POOL.z))) : 0;
+    const wet = levelAt(x, z) === 4 ? 0.24 + 0.16 * (1 - smoothstep(POOL.r - 1, POOL.r + 2.5, Math.hypot(x - POOL.x, z - POOL.z))) : 0;
     pos.push(x, y, z);
-    sed.push(coordOf(strata, x, y, z), clamp01(0.82 - rise * 0.14 - wet + (r > RIM.r + 2 ? 0.04 : 0)), wear(x, z));
+    sed.push(floorCoord(strata, x, y, z), clamp01(0.82 - rise * 0.14 - wet + (r > RIM.r + 2 ? 0.04 : 0)), wear(x, z));
     return (vi[k] = pos.length / 3 - 1);
   };
   const edges = new Map();
@@ -181,6 +190,7 @@ function cutFace(strata, pts, { rowH = 0.28, cap = 0.75, capRows = null, capY = 
 
 /** The faces between the levels, round the pit (each stopping against the stair's rib), near (fine) or far: each
  *  with its cap back over the ground's step behind it, and the spoil bank standing on the cap. */
+export const FACE_GRID = [];
 export function faceGeometry(strata, far = false) {
   const geos = [], seg = far ? 1.6 : 0.55, rowH = far ? 1.0 : 0.34;
   const backs = far ? [0.9, 1.6, 1.85, 2.1, CUT.back + CUT.foot] : [0.9, 1.6, 1.68, 1.78, 1.87, 1.97, 2.06, 2.13, CUT.back + CUT.foot];
@@ -199,8 +209,47 @@ export function faceGeometry(strata, far = false) {
       pts.push({ x, z, nx: -Math.cos(b), nz: -Math.sin(b), t: b * ri0, b, R, top: upperAt(k, R + CUT.s1 + 0.02, b) - 0.02, bot: LEVEL_Y[k + 1] - 0.4 });
     }
     const capY = (p, back) => { const r = p.R - CUT.foot + back, x = P.x + Math.cos(p.b) * r, z = P.z + Math.sin(p.b) * r; return (k === 0 ? upperAt(0, Math.max(r, p.R + CUT.s1 + 0.02), p.b) : LEVEL_Y[k]) - 0.02 + bank(k, r, p.b, x, z); };
-    geos.push(cutFace(strata, pts, { rowH, seed: 11 + k * 5, fine: !far, capRows: backs, capY, ends: true }));
+    const g = cutFace(strata, pts, { rowH, seed: 11 + k * 5, fine: !far, capRows: backs, capY, ends: true });
+    if (!far) FACE_GRID[k] = { b0, b1, n, rows: Math.max(2, Math.ceil(Math.max(...pts.map((p) => p.top - p.bot)) / rowH)) , stride: 0, pos: g.attributes.position.array };
+    if (!far) FACE_GRID[k].stride = FACE_GRID[k].rows + backs.length + 1;
+    geos.push(g);
   }
+  return geos;
+}
+/** A point on face k's own worked surface (near) at bearing b, height y: [x, y, z], or null where the rib stands. */
+export function onFace(k, b, y) {
+  const G = FACE_GRID[k]; let u = (((b - G.b0) % TAU) + TAU) % TAU / (G.b1 - G.b0); if (u >= 1) return null;
+  const fi = u * G.n, i = Math.min(G.n - 1, Math.floor(fi)), at = (ii, j) => (ii * G.stride + j) * 3, Q = G.pos;
+  const yb = Q[at(i, 0) + 1], yt = Q[at(i, G.rows) + 1], fj = clamp((y - yb) / (yt - yb), 0, 0.9999) * G.rows, j = Math.floor(fj), a = fi - i, c = fj - j, o = [0, y, 0];
+  for (const ax of [0, 2]) o[ax] = lerp(lerp(Q[at(i, j) + ax], Q[at(i + 1, j) + ax], a), lerp(Q[at(i, j + 1) + ax], Q[at(i + 1, j + 1) + ax], a), c);
+  return o;
+}
+/** Clods: dug clay as it was thrown down, along the spoil banks and in crumbled heaps at the faces' feet. */
+export function clods(strata) {
+  const geos = [], rng = makeRng(6151), P0 = [], I0 = [], ico = new THREE.IcosahedronGeometry(1, 0), Q = ico.attributes.position, key = new Map();
+  for (let i = 0; i < Q.count; i++) { const k = [Q.getX(i), Q.getY(i), Q.getZ(i)].map((v) => v.toFixed(3)).join(); if (!key.has(k)) { key.set(k, P0.length); P0.push([Q.getX(i), Q.getY(i), Q.getZ(i)]); } I0.push(key.get(k)); }
+  const pos = [], sed = [], idx = [];
+  const clod = (x, y, z, r, c, dark) => {
+    const b = pos.length / 3, yaw = rng() * TAU, cy = Math.cos(yaw), sy = Math.sin(yaw), fx = r * rng.range(0.8, 1.3), fy = r * rng.range(0.55, 0.85), fz = r * rng.range(0.7, 1.1);
+    for (const [px, py, pz] of P0) { const j = rng.range(0.82, 1.12), lx = px * fx * j, lz = pz * fz * j; pos.push(x + lx * cy + lz * sy, y + py * fy * j, z - lx * sy + lz * cy); sed.push(c + py * r * 0.4, clamp01(0.66 + py * 0.16 - dark + (rng() - 0.5) * 0.1), 0); }
+    for (const i of I0) idx.push(b + i);
+  };
+  for (let k = 1; k <= 3; k++) {
+    const n = Math.round(TAU * FACE_R[k] * 2.6);
+    for (let i = 0; i < n; i++) {
+      const b = (i + rng()) / n * TAU, thick = noise2(b * 5 + k * 3, k * 1.7); if (rng() > smoothstep(0.25, 0.75, thick) * 0.95 + 0.12) continue;
+      const u = rng.range(BANK.a + 0.05, BANK.b - 0.02), r = FACE_R[k] + u, x = P.x + Math.cos(b) * r, z = P.z + Math.sin(b) * r, h = bank(k, r, b, x, z); if (h < 0.12) continue;
+      const big = rng() < 0.12, s = big ? rng.range(0.16, 0.26) : rng.range(0.06, 0.15);
+      clod(x, LEVEL_Y[k] + h + s * 0.15, z, s, rng.pick(CLEAN[Math.min(4, k + 1)]) + rng.range(-0.3, 0.3), big ? 0.08 : 0);
+    }
+    // at the foot of the face above: a fall of crumbs here and there
+    for (let i = 0; i < 26; i++) {
+      const b0 = rng() * TAU, m = rng.int(5, 12), far = Math.abs(angd(b0, STAIR.b)) < 0.12 || RAMPS.some((R) => { const s = rampS(R, b0); return s > -R.land - 1.5 && s < R.L + 1.5 && (R.face === k - 1); });
+      if (far) continue;
+      for (let j = 0; j < m; j++) { const t = Math.pow(rng(), 1.6), r = faceR(k - 1, b0) - CUT.foot - 0.04 - t * 0.55, b = b0 + (rng() - 0.5) * 0.09, x = P.x + Math.cos(b) * r, z = P.z + Math.sin(b) * r, s = lerp(0.12, 0.04, t) * rng.range(0.7, 1.4); clod(x, groundAt(x, z) + s * 0.25, z, s, coordOf(strata, x, LEVEL_Y[k] + rng.range(0.5, 3), z), 0); }
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aSed', new THREE.Float32BufferAttribute(sed, 3)); g.setIndex(idx); g.computeVertexNormals(); geos.push(g);
   return geos;
 }
 /** Each ramp: its walked top, its open side (a lip of clay over the drop) and its head end, all sheer onto the level
@@ -429,11 +478,12 @@ export function buildPool(world) {
     uTime: { value: 0 }, uSunDir: { value: new THREE.Vector3(0.3, 0.8, 0.2) },
     uDeep: { value: new THREE.Color() }, uSky: { value: new THREE.Color('#cfd9d0') }, uLine: { value: new THREE.Color('#efe6d2') },
     uPlayer: { value: new THREE.Vector4(0, -999, 0, 0) },
+    uPale: { value: new THREE.Color() }, uDark: { value: new THREE.Color() }, uClear: { value: 0 }, uLit: { value: 1 },   // (the faces it holds; how far it has cleared: detail.js)
   }]);
   // (the sun's direction is the valley water's own, the same vector main.js sets every frame)
   if (wu && wu.uSunDir) uniforms.uSunDir.value = wu.uSunDir.value;
   if (wu && wu.uSky) uniforms.uSky.value = wu.uSky.value;
-  const setPalette = (c) => { uniforms.uDeep.value.copy(c.shadow).multiplyScalar(0.7).lerp(c.turquoise, 0.16); };
+  const setPalette = (c) => { uniforms.uDeep.value.copy(c.shadow).multiplyScalar(0.7).lerp(c.turquoise, 0.16); uniforms.uPale.value.copy(c.cream).lerp(c.ochre, 0.4); uniforms.uDark.value.copy(c.terracotta).lerp(c.umber, 0.35); };
   setPalette(cols);
   const mat = new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, fog: true,
@@ -447,7 +497,7 @@ export function buildPool(world) {
         #include <fog_vertex>
       }`,
     fragmentShader: `
-      uniform float uTime; uniform vec3 uSunDir; uniform vec3 uDeep; uniform vec3 uSky; uniform vec3 uLine; uniform vec4 uPlayer;
+      uniform float uTime; uniform vec3 uSunDir; uniform vec3 uDeep; uniform vec3 uSky; uniform vec3 uLine; uniform vec4 uPlayer; uniform vec3 uPale; uniform vec3 uDark; uniform float uClear; uniform float uLit;
       varying float vShore; varying vec3 vW;
       #include <common>
       #include <fog_pars_fragment>
@@ -468,11 +518,21 @@ export function buildPool(world) {
         vec3 R = reflect(-V, N);
         float glint = pow(max(dot(R, uSunDir), 0.0), 400.0) * 2.0 + pow(max(dot(R, uSunDir), 0.0), 40.0) * 0.12;
         // the sky in it, a little warmed by the faces round it, darker toward the zenith
-        vec3 sky = mix(uSky * 0.72, uSky, smoothstep(0.0, 0.5, 1.0 - R.y));
-        vec3 col = mix(uDeep, sky, fres);
+        vec3 sky = mix(uSky * 0.72, uSky, smoothstep(0.0, 0.5, 1.0 - R.y)) * uLit;
+        // and the pit itself: each ring of worked face the reflected line of sight meets on its way up, its beds in bands
+        vec3 Rf = reflect(-V, normalize(vec3(N.x * 0.22, 1.0, N.z * 0.22)));
+        vec2 rp = p - vec2(412.0, 40.0), rd = normalize(Rf.xz + 1e-5); float up = Rf.y / max(length(Rf.xz), 1e-3), b = dot(rp, rd), c = dot(rp, rp), lit = dot(uSky, vec3(0.3)) * uLit;
+        for (int k = 3; k >= 0; k--) {
+          float rr = k == 3 ? 17.7 : k == 2 ? 23.7 : k == 1 ? 29.7 : 35.7, h0 = float(3 - k) * 4.0, y = (-b + sqrt(max(b * b + rr * rr - c, 0.0))) * up + 0.15;
+          if (y > h0 + 4.15) continue;
+          float band = vn(vec2(y * 3.1, 3.0)) * 0.5 + vn(vec2(y * 1.3, 9.0)) * 0.5, far = float(3 - k);
+          vec3 face = mix(uDark, uPale, smoothstep(0.32, 0.6, band)) * (y < h0 ? 0.6 : 1.0) * lit * (0.7 + 0.3 * smoothstep(h0, h0 + 4.0, y));
+          sky = mix(face, uSky * uLit, 0.06 * far); break;
+        }
+        vec3 col = mix(uDeep * (0.35 + 0.65 * uLit), sky, clamp(fres * 1.25 + 0.05, 0.0, 1.0));
         float shore = 1.0 - smoothstep(-0.25, 0.0, edge);
         col += uLine * (abs(ring) * 0.10 + shore * 0.05) + vec3(1.0, 0.95, 0.85) * glint;
-        float alpha = mix(0.78, 0.97, fres) * smoothstep(0.0, -0.12, edge);
+        float alpha = mix(mix(0.78, 0.16, uClear), 0.97, fres) * smoothstep(0.0, -0.12, edge);
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

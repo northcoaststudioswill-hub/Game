@@ -120,3 +120,20 @@ bounds 0.18 µs inside, 3 µs sliding along an edge. Building it: about 0.6 s.
   Ahn-Meru's own walk with the arena not won fails its three shortcut runs: the Setter stands across the way west
   then, the same on the game before this part.
 - WORLD.md does not have the Clay Pits' places yet.
+
+## The detail pass (`detail.js`, `level/scenery.js`)
+
+- **Floors:** each level lies in one clean pale bed (`CLEAN`, `floorCoord`); the pit's floor is darker, wet.
+- **Clods** along the spoil banks and crumbled at the faces' feet (`clods`).
+- **The pool** holds the faces round it: each ring the reflected line of sight meets, its beds in bands (`buildPool`).
+- **The skidway:** two grooves down the middle of every bench and ramp, sleepers across the ramps, a snubbing post at each
+  ramp's head. On bench 2 a loaded sledge, its rope made off for a short stop (`pits-sledge`, with a collider against
+  the face, clear of the way).
+- **The lengths:** a scored line every 4.7 m of face and beside it the mark of whoever dug that length: a thumb, two
+  strokes, or three dots (`pits-marks`). All three round the rim's face, fewer down each face, one only on the last.
+- **The seeps:** wet down the faces of bench 3 and the floor; one drips from a spout into a full bowl (`pits-seep`).
+- **The mill's track** is worn in the floor in a spiral. **Crumbs** come off the face when he lands hard under it.
+- **After the mill:** the water clears, and at the middle of the floor under it is a peg, driven flush, a cross in its
+  head (`pits-peg`). A hand on it swings every bob on every face, and they knock and hang true.
+- **Canon added:** three people dug the pit's faces, by their marks; fewer lower down; one at the last. The pit was set
+  out from one peg. The sledge's rope is tied as you tie it when you are coming straight back.

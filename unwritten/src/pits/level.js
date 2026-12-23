@@ -28,7 +28,7 @@ import { setEastBounds, getEastBounds } from '../world/layout.js';
 import { P, REST, FLOOR, POOL } from './plan.js';
 import { groundTable, groundAt, walkAt, groundHere, boundsGrid, inPits, floorAt, levelAt, inPool, unionBounds, WALK_IN, WALK_LOOP, WALK_STAIR } from './level/ground.js';
 import { J, FLIGHT, ST, SU, stairXZ, treadTop } from './level/field.js';
-import { groundPieces, faceGeometry, rampGeometry, ribGeometry, treadGeometry, flightGeometry, trackway, cutBlocks, roadOn, printGeometry, buildPool } from './level/scenery.js';
+import { groundPieces, faceGeometry, rampGeometry, ribGeometry, treadGeometry, flightGeometry, trackway, cutBlocks, clods, roadOn, printGeometry, buildPool } from './level/scenery.js';
 import { StairBoard, DOOR_FLAG } from './level/door.js';
 
 export { groundAt, walkAt, inPits, floorAt, levelAt, inPool, WALK_IN, WALK_LOOP, WALK_STAIR };
@@ -79,7 +79,7 @@ export class PitsLevel {
     const tw = trackway(strata), cb = cutBlocks(strata), ro = roadOn(strata);
     mk(this.detail, 'pits-arch', mergeSed([...tw.geos, ...ro.stone]), mats.arch, true);
     mk(this.detail, 'pits-flags', mergeSed([...flight.geos, ...ro.floor]), mats.floor || mats.arch);
-    mk(this.detail, 'pits-blocks', mergeSed(cb.geos), mats.terrain, true);
+    mk(this.detail, 'pits-blocks', mergeSed([...cb.geos, ...clods(strata)]), mats.terrain, true);
     for (const [x, z, hx, hz, yaw, y0, y1, walkable] of [...tw.boxes, ...cb.boxes]) C.addBox({ x, z, hx, hz, yaw, y0, y1, walkable, climbable: false, tag: 'pits' });
     // the prints, gone glassy
     { const m = new THREE.Mesh(printGeometry(ro.prints), new THREE.MeshStandardMaterial({ color: 0x2e3a36, roughness: 0.14, metalness: 0.0 })); m.name = 'pits-prints'; m.receiveShadow = true; this.detail.add(m); }

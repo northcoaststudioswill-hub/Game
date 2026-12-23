@@ -73,3 +73,22 @@ this level's mesh is left off the edges in there (`scenery.js`), and Ahn-Meru dr
 
 The Fallen Stretch (the mid landing), The Foot of the Stair ("where the Second Stratum begins"), The Fallen Domes,
 The Round. The sandbox can go to the Fallen Stretch, the Foot of the Stair and the Round.
+
+## The detail pass (`detail.js`, `detail/kit.js`, `level/scenery.js`)
+
+- **Floors.** Every walked floor's layer coordinate is slid into the pale beds (`floorCoord`), and the beds of the banks
+  beside it slide with it, so the beds stay level and no dark thin one comes up through a floor as a blot. The same in
+  Ahn-Meru and the Clay Pits, each with its own beds. The heights are untouched.
+- **The dome row** is built as shells of laid courses: a low arched door each, a footing, a ring left open at the top,
+  upright joints between the blocks. The fallen ones stand to a ragged course and lie in curved plates. Same places,
+  same colliders.
+- **Fallen blocks** are one pale bed each, corners gone, set into the ground with sand gone in against them.
+- **Sand runs** down the banks of the narrows (`sandRuns`), more in a gust, a sheet of it when he lands hard or runs by.
+- **Three small things:** a line of pebbles on the mid landing's wall (`descent-pebbles`); jar seats inside the second
+  dome, seen through its door (`descent-seats`); a counted stone at the mouth of the round (`descent-count`).
+- **After the Striker:** its last note shakes the sand of the round's floor into figures, out from the middle. They stay,
+  and tremble when he lands or strikes there, and the floor gives the note back very low.
+- **Shared shapes** for the three older levels are in `detail/kit.js`: soft drifts, mounds, shells, plates, blocks, marks,
+  small things merged into one mesh, falling sand.
+- **Canon added:** the pebbles are river pebbles, twenty-three, the count of the beads over the fire, and the dust is
+  thinner on each than on the one before. Someone counted the Striker's blows on a stone. Neither says who.

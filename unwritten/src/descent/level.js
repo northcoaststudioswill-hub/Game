@@ -21,7 +21,8 @@ import { prism, rect } from '../world/sedgen.js';
 import { WAY_END, setEastBounds, terrainHeight } from '../world/layout.js';
 import { REST, DOOR } from './plan.js';
 import { groundAt, groundTable, clampLevel, stairNet } from './level/ground.js';
-import { groundGeometry, escarpmentGeometry, domeRow, fallenBlocks, roadFlags } from './level/scenery.js';
+import { mound } from './detail/kit.js';
+import { groundGeometry, escarpmentGeometry, domeRow, fallenBlocks, roadFlags, sandRuns, countedStone, floorCoord } from './level/scenery.js';
 
 export { groundAt };
 
@@ -47,10 +48,11 @@ export class DescentLevel {
 
     // what it looks like
     const mk = (name, geo, mat, cast = false) => { const m = new THREE.Mesh(geo, mat); m.name = name; m.castShadow = cast; m.receiveShadow = true; this.group.add(m); return m; };
-    mk('level-ground', groundGeometry(strata), mats.terrain);
     mk('level-escarpment', escarpmentGeometry(strata), mats.stone);
     const domes = domeRow(strata), blocks = fallenBlocks(strata);
-    mk('level-arch', mergeSed([...domes.geos, ...roadFlags(strata)]), mats.arch, true);
+    mk('level-ground', mergeSed([groundGeometry(strata), ...domes.sand, ...blocks.sand, ...sandRuns().map(([ax, , az, bx, , bz, , gx, gz], i) => mound(groundAt, (x, y, z) => floorCoord(strata, x, y, z), { x: (ax + bx) / 2 + gx * 0.96, z: (az + bz) / 2 + gz * 0.96, rx: 1.0, rz: 0.75, h: 0.3, yaw: i, seed: i + 60 }))]), mats.terrain);
+    this.domes = domes.doors; this.runs = sandRuns(); this.counted = countedStone(strata);
+    mk('level-arch', mergeSed([...domes.geos, this.counted.geo, ...roadFlags(strata)]), mats.arch, true);
     mk('level-stone', mergeSed(blocks.geos), mats.stone, true);
     for (const [x, z, r, top] of domes.colliders) C.addCylinder({ x, z, r, y0: top - 4, y1: top, walkable: false, tag: 'descent' });
     for (const [x, z, hx, hz, yaw, top] of blocks.boxes) C.addBox({ x, z, hx, hz, yaw, y0: top - 1.5, y1: top, walkable: true, climbable: false, tag: 'descent' });

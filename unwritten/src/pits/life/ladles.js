@@ -26,7 +26,7 @@ import * as THREE from 'three';
 import { P, FLOOR, POOL, BENCHES, LOOP, atBearing } from '../plan.js';
 import { inPool } from './ground.js';
 import { GUST_DIR } from './bobs.js';
-import { ladleGeo, waterGeo, patchGeo } from './shapes.js';
+import { ladleGeo, waterGeo, softPatchGeo } from './shapes.js';
 import { ladleScrape, ladlePour, ladleDip, ladleHop } from './voices.js';
 import { angleDiff, clamp01, makeRng, TAU } from '../../core/math.js';
 
@@ -56,12 +56,12 @@ export class Ladles {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
     this.im = new THREE.InstancedMesh(ladleGeo(BOWL), mat, N); this.im.name = 'pits-ladles';
     this.waterIM = new THREE.InstancedMesh(waterGeo(BOWL), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.15, metalness: 0.1 }), N); this.waterIM.name = 'pits-ladle-water';
-    const pmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-    this.spotIM = new THREE.InstancedMesh(patchGeo('#ffffff', 11), pmat, Math.max(1, this.spots.length)); this.spotIM.name = 'pits-wet-clay';
+    const pmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    this.spotIM = new THREE.InstancedMesh(softPatchGeo(11), pmat, Math.max(1, this.spots.length)); this.spotIM.name = 'pits-wet-clay';
     this.spotIM.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, this.spots.length) * 3).fill(1), 3);
     for (const im of [this.im, this.waterIM, this.spotIM]) { im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(im); }
     this.im.castShadow = true; this.spotIM.receiveShadow = true;
-    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(0, 0, 0, 'YXZ'); this._v = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1); this._z = new THREE.Matrix4().makeScale(0, 0, 0); this._c = new THREE.Color(); this._wet = new THREE.Color(0.45, 0.33, 0.25); this._dry = new THREE.Color(0.9, 0.8, 0.66);
+    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(0, 0, 0, 'YXZ'); this._v = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1); this._z = new THREE.Matrix4().makeScale(0, 0, 0); this._c = new THREE.Color(); this._wet = new THREE.Color(0.22, 0.16, 0.115); this._dry = new THREE.Color(0.54, 0.45, 0.33);
     this.nightPrev = -1; this.still = 0; this.gust = 0; this.onNote = null; this.active = false; this.spotT = 0;
     this._drawSpots(); this.drawAll();
   }
