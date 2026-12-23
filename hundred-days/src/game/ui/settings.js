@@ -17,7 +17,7 @@ export class SettingsPage {
   tab(id, quiet) { if (this.at === id && !quiet) return; this.at = id; $$('.secs [data-tab]', this.node).forEach((b) => b.classList.toggle('on', b.dataset.tab === id)); $$('[data-of]', this.node).forEach((d) => (d.hidden = d.dataset.of !== id)); $('.rows', this.node).scrollTop = 0; this.sec._shown?.(); }
   /** Into the rows, and back to the list of sections. */
   enter() { const l = controls(this.sec); if (l.length) setFocus(this.node, l[0]); return !!l.length; }
-  out() { setFocus(this.node, $(`.secs [data-tab="${this.at}"]`, this.node)); }
+  out() { $('.rows', this.node).scrollTop = 0; setFocus(this.node, $(`.secs [data-tab="${this.at}"]`, this.node)); }
   next(d) { const l = $$('.secs [data-tab]', this.node), i = l.findIndex((b) => b.dataset.tab === this.at); this.tab(l[(i + d + l.length) % l.length].dataset.tab); this.out(); }
   /** The Controller section opens sheets of its own, and then every press is theirs (pad/sheet.js). */
   raw(I) { return !!this.sec._input?.(I); }

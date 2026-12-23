@@ -39,3 +39,29 @@ rebinding, a quick-pick wheel, and a tuning and test screen. ART.md still binds 
 "pad" owns src/game/input.js, new src/game/pad/, the wheel, layouts, the Controller section inside Settings, tools/pad.js, and `glyph()` art. "screen" owns
 src/game/ui/ (apart from the Controller section), the look of game.html and its CSS, and all prompts' placement. "pad" ships `bindings` and `glyph()` as its
 first commit (merge wt/pad early). "loop" is still finishing src/game/{loop,still}, campaign.js and the Lives page's content: restyle, don't rewrite, that page.
+
+## As built (screen, C.1)
+
+**What was wrong before** (every screen at 720p and 1080p, on the pad): text shrank as the screen grew (14.7 px for the hour at 1080p); four text
+plates stacked in the top left, a day plate, a spring plate, the goal and up to four parcels; notices sat over the Heartwell, or over the sorting
+table's title; the spring was a percentage in the plaza and turns in a fight, in two different pictures; no map (a 300 px picture on the sixth page
+of the journal); "Esc to leave" on a pad until its first press; the bed page and the journal had the same "Close" for different things; prompts sat in
+the middle, under the edge arrows; the clock stood still under the journal but rescues went on; the sorting table's little map had black streets.
+
+**System.** 1 rem = 20 px at 1080p and follows the height of the screen (`ui/prefs.js`; text size small, normal, large, largest). Type only from
+`--t-s` 24 px, `--t-m` 27, `--t-l` 33, `--t-xl` 44, `--t-xxl` 66. Ink over the plaza, parchment in the hand, brass for what is lit or chosen. The
+chosen thing on parchment always turns to ink with a brass rim. Motion: 160 to 450 ms, one curve (`--ease`), all of it off with reduced motion.
+Sounds: `sound.ui('move' | 'select' | 'back' | 'page' | 'open' | 'note')` and the satchel's own buckle; pad/ makes each of them felt as well.
+
+**On screen** (`ui/hud.js`): `#hGoal` and what is against the clock (`#actionHud`, `#hLate`) top left, `#hDoom` top right, `#hSpring` and `#hBag`
+bottom left, `#hActs` (with `#prompt`, `#leapHint`) bottom right, news (`#toast`, `ui/notices.js`) over the spring, or top left in a conversation.
+`G.toast(text, { now, urgent, icon, page })`: warnings go to the front; `page` is where the satchel opens for the next 14 seconds. The last ones are kept on
+the Tasks page. `G.objective(line, pos, slot)` as before.
+
+**The satchel** (`ui/satchel.js`): `G.ui.satchel.open(page?, { note })`, `close()`, `turn(page)`, `isOpen`, `page`. The menu button opens Tasks, or whatever
+news was just about; the map button the map. A page is `{ html, mount, input, foot, unmount }`; `foot()` is what the buttons do, always after the
+way out. `ui/pages.js` tasks, people, bag, lives; `ui/map.js` draws the paper and the grey, `ui/mappage.js` everything on it; `ui/settings.js` one
+piece of the page that the title and the satchel share. `G.ui.marker`: `at`, `set(pos, label, who)`, `here()`, `clear()`: her red thread.
+
+**Checking it.** `node tools/screens.cjs outdir --sizes 1280x720,1920x1080 --text largest --set walk,talk,pages` takes every screen and measures it (text too
+small, plates over each other, words off the side). `node tools/satchel.cjs --part pad|keys|title|touch` walks every page and counts the presses.

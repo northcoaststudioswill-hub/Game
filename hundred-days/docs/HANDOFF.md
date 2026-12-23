@@ -20,7 +20,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 - `node tools/bot.cjs helpful|mixed|neglectful` plays the campaign to an ending (PAGE=dist/game.html for the release build).
 - `node tools/player.cjs helpful|average|careless` plays with the pad only and prints a table per day; `node tools/perf.cjs`
   prints draws, triangles and texture reads for fixed views; `tools/sound.sh` renders music and sounds to WAV.
-- `tools/look.sh name [day] [hour]` makes the standard contact sheet; `tools/ui.sh` drives the interface with the pad only;
+- `tools/look.sh name [day] [hour]` makes the standard contact sheet; `tools/ui.sh` drives the interface with the pad only; `node tools/screens.cjs` pictures and measures every screen, `node tools/satchel.cjs` walks the satchel (docs/UI.md);
   `node tools/hours.cjs out.jpg plaza,quay 7,12.5,22,12r 5,95` shows places at any hour, day and weather;
   `tools/faces.sh` and `tools/sheet.sh` render heads and line-ups; `tools/val.sh` checks clothes for clipping.
 
@@ -29,7 +29,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 - **Art direction:** `docs/ART.md`.
 - **Campaign** (`src/game/campaign.js`, `script.js`, `cast.js`): chapters, goals (`G.objective`), day skipping, endings, lines.
 - **Look** (`src/game/look.js`, `sky.js`, `post.js`, `ambience.js`): all light tuning is in the table in `look.js`.
-- **City** (`src/game/city/`), **people** (`src/character/`), **interface** (`src/game/ui/`).
+- **City** (`src/game/city/`), **people** (`src/character/`), **interface** (`src/game/ui/`, as built at the end of `docs/UI.md`).
 
 - **The Stillness** (`src/game/still/`, checks in `node tools/loop.cjs still`, pictures with `tools/still.cjs`): `field.js` is one map
   (how far in the edge must have come for each spot) and one curve (reserve to metres); the shaders read the same map (`glsl.js`, hooked
@@ -55,7 +55,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 - **Crowd and draw calls** (`src/game/crowdlod.js`, `world.js`): static geometry is merged and the scene's matrices are updated by hand (`updateScene`). `l.bulb` is a position marker, not a mesh.
 - **Weather** (`src/game/weather.js`): rain (about 18% of days) and Lantern Night (day 50, 20:30–23:30).
 - **Input** (`src/game/input.js`): the controller model, with dead zones, a frame-rate-independent camera, nav repeat, and rumble. Settings are stored in `lhd-pad`.
-- **Menu and playtest** (`src/game/game.js`): the title sheet, the Playtest row with jump-to-day buttons, Esc and F keys, and the press-twice New game button.
+- **Title and satchel** (`src/game/ui/menu.js`, `satchel.js`): the title sheet with settings, Playtest and the press-twice New game button; while a day runs every menu is the satchel's.
 
 ## Known limitations
 

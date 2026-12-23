@@ -301,7 +301,7 @@ export class Dead {
     for (const k of d.who) { const c = C.c(k); if (c && !c.stopped) { G.bond(c, 5, 'scene'); G.remember(c, { kind: 'dead', item: d.id }); } }
     const f = d.flags?.(C.S); if (f && how === 'done') C._set({ id: 'dead:' + d.id }, f);
     G.courier.delivered++; G.courier.round.bump(null, 1); G.sound.ui?.('note'); G.rumble?.(0.2, 0.4, 300);
-    const n = this.placed.length; G.later(2600, () => G.toast(n === 1 ? 'One dead letter, delivered. It’s in your journal.' : n >= 10 ? 'That’s the last of them. The crate’s empty.' : `${n} dead letters delivered.`));
+    const n = this.placed.length; G.later(2600, () => G.toast(n === 1 ? 'One dead letter, delivered. It’s in your satchel.' : n >= 10 ? 'That’s the last of them. The crate’s empty.' : `${n} dead letters delivered.`));
   }
   /** The last one is hers. */
   open(d) { this._done(d, 'done'); this.G.campaign.play({ id: 'dead:' + d.id, scene: d.scene, title: 'The bottom of the crate' }, null); const P = this.G.player; P.energy = Math.max(P.energy, P.cap(this.G.reserveNow())); }
