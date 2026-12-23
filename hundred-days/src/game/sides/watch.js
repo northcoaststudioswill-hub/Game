@@ -147,7 +147,7 @@ export const WATCH_BEATS = [
       ['corra', 'I can, you know. I’ve had practice. It’s the starting that’s hard, and I started years ago.', 'You’ll stop, Corra.'],
       ['corra', 'Everyone’s going to stop. I’m only going to be punctual. …What’ve you come for? You’ve got the band on. Are you moving me along?'],
       { choose: [
-        ['Come home with me. There’s a chair by the kettle.', [['corra', 'You’d lose your band.', 'Yes.'], ['-', 'Corra looks at the good crate for a bit, and pats it, the way you’d pat a dog that isn’t coming. Then they get up. They weigh nothing at all. They’ve brought their own cup.'], { safe: 'corra' }], { corraHome: 'post' }, { stand: { watch: -2 }, trust: { corra: 4 } }],
+        ['Come home with me. There’s a chair by the kettle.', [['corra', 'You’d lose your band.', 'Yes.'], ['-', 'Corra looks at the good crate for a bit, and pats it, the way you’d pat a dog that isn’t coming. Then they get up. They weigh nothing at all. They’ve brought their own cup. All the way back they show you how to walk so that nobody looks round.'], { teach: 'hush' }, { safe: 'corra' }], { corraHome: 'post' }, { stand: { watch: -2 }, trust: { corra: 4 } }],
         ['Have my place. I’m on the seven.', [['corra', 'And what’ll you run on?', 'Less.'], ['corra', '…I’ll take it. I’m going to say thank you, and you’re not going to make a face. Thank you. You made a face.'], { safe: 'corra' }], { corraHome: 'place' }, { stand: { watch: -1 }, trust: { corra: 4 }, energy: -0.3 }],
         ['Move along, Corra.', [['corra', 'There. That wasn’t so hard, was it? …No. I can see it was. Go on, then. I’ll go. I know where there’s a doorway.']], { corraHome: 'none' }, { stand: { watch: 1 }, trust: { corra: -4 } }],
       ] },
@@ -174,19 +174,19 @@ export const WATCH_BEATS = [
     goal: 'The grey has got into the streets. The Watch means to hold a line of lanterns across the west street tonight, and they’re short. The Watch House.',
     scene: [
       (S, C) => (alive(C, 'rosamund') ? [
-        ['rosamund', 'It comes on after dark. It doesn’t do anything. It just gets to a lamp, and then there isn’t a lamp. I thought, if somebody walks along behind the lanterns and keeps them lit, it’ll have to wait.', 'Who’s walking it?'],
+        ['rosamund', 'There’s a big one. It’s as tall as the lamps. It’s made of lamps, I think, and benches, and a street’s worth of coats. It comes along after dark and puts them out, one at a time, ever so gently. It’s doing my round, only backwards. I thought, if somebody walked behind it and lit them again, it’d have to wait.', 'Who’s walking it?'],
         ['rosamund', 'Me. I’ve done nine years of it. I’m only afraid of the dark, and it isn’t dark, is it? It’s grey.'],
         { warn: 'rosamund', text: 'Rosamund means to walk the grey line alone tonight. If nobody goes with them, or goes instead, they won’t come back.', until: 90 },
         { choose: [
-          ['I’ll walk it. You keep the lamps behind me.', [['rosamund', 'There are people in it. Standing. If one of them moves, that’s not them. That’s only it, wearing them.', MORTAL]], { west: 'mine' }, { trust: { rosamund: 2 } }],
+          ['I’ll walk it. You keep the lamps behind me.', [['rosamund', 'It’s got a place in its back. A square one. I’ve seen it when it bends down. I think it was somebody’s job, once. I think it only wants winding.', MORTAL]], { west: 'mine' }, { trust: { rosamund: 2 } }],
           ['Nobody walks it. Pull the line back to the plaza.', [['rosamund', 'That’s nineteen houses.', 'They’re empty. You’re not.'], ['-', 'Rosamund stands there with a lantern in each hand. Then puts one out, to save the oil. By morning the west street is the colour of slate, and Rosamund Sallow is asleep in the Watch House, with both boots on.'], { safe: 'rosamund' }], { west: 'back' }, { stand: { watch: -1, share: 1 }, trust: { rosamund: 1 } }],
           ['It’s your round. I trust you with it.', [['rosamund', 'You always did have nice manners.'], ['-', 'The lanterns stay lit all night. Everybody says so. In the morning they’re still in a row, across the west street, burning. There’s somebody standing at the far end of it, grey, with one arm up, reaching to light the last.'], { lose: 'rosamund', why: 'is standing in the west street, with one arm up, reaching for the last lamp' }], { west: 'lost' }, { stand: { watch: 1 } }],
         ] },
-      ] : [['vesna', 'There’s only me to walk it. I’d be obliged if there were two of us. If one of them moves, out there, it isn’t anybody. It’s only the grey, with somebody’s coat on.', MORTAL], { set: { west: 'mine' } }]),
+      ] : [['vesna', 'There’s a thing out there as tall as the lamps, putting them out. There’s a square hole in its back. I’d be obliged if there were two of us.', MORTAL], { set: { west: 'mine' } }]),
       (S) => (S.west === 'mine' ? [
         { choose: [
-          ['Draw the key, and go.', [{ fight: { foes: [{ kind: 'grey', n: 2, level: 2 }], place: 'canal', mortal: true, can: { flee: true } },
-            won: [['-', 'They come apart like frost off a window. There’s nothing in them. Behind you, one after another, all down the street, the lanterns are still going, and somebody’s singing, a bit flat, so you’ll know it’s them and not the quiet.', '…'], { safe: 'rosamund' }, { set: { west: 'held' }, stand: { watch: 2 } }],
+          ['Draw the key, and go.', [{ fight: { foes: [{ kind: 'lamplighter' }], place: 'canal', mortal: true, can: { flee: true } },
+            won: [['-', 'You get the key in, up between two bench slats, and turn it. It stops, bent over, with a lamp between its fingers. It thinks. And it lights it. It goes off along the west street the right way round, one after another, and somebody’s walking beside it, singing, a bit flat, so it’ll know that it isn’t on its own.', '…'], { safe: 'rosamund' }, { set: { west: 'held' }, stand: { watch: 2 } }],
             lost: [['-', 'You don’t remember getting back. Somebody carried you, and somebody sang. The line’s at the plaza now.'], { safe: 'rosamund' }, { set: { west: 'back' } }],
             talk: [['-', 'You walk it all night. It’s only walking. Whenever you stop you can hear your own spring, and behind you, one after another, all down the street, the lanterns. In the morning it’s exactly where it was.'], { safe: 'rosamund' }, { set: { west: 'held' }, stand: { watch: 2 } }] }]],
           ['Not tonight. Call them all in.', [['-', 'So you pull it back. It’s nineteen houses. They were empty. It’s only that you’d carried something to every one of them.'], { safe: 'rosamund' }], { west: 'back' }],

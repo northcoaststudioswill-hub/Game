@@ -3,6 +3,7 @@
  *
  *   { warn: key, text, until }     someone can be lost, said plainly       { lose: key, why }   someone is
  *   { safe: key }                                                          { learn: id, line }  known for ever (G.loop)
+ *   { teach: id }                  a technique (G.fight.learn)
  *   { stand: { watch: 1 } }        how a side thinks of her
  *   { fight: { foes, place, mortal, can }, won, lost, spared…, talk }      the key (G.fight); `talk` where there is no fighting
  *   { wind: { title, beats, bpm, hint, seed, pass }, good, poor }          the winding rhythm (rhythm.js)
@@ -29,6 +30,7 @@ export const play = {
     if (n.safe) this.safe(n.safe);
     if (n.lose) this.lose(n.lose, n.why);
     if (n.learn) { G.loop?.learn?.(n.learn, n.line); S.learned = { ...S.learned, [n.learn]: G.day }; }
+    if (n.teach) G.fight?.learn?.(n.teach); // a way of fighting, from somebody who has it
     if (n.do) this.sideDo(n.do);
     if (leaves(n)) { this._leave(b, n); return true; }
     return false;

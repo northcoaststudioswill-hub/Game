@@ -307,25 +307,13 @@ const inPage = function (cfg) {
   const tired = (k) => (gaveUp.get(k) || 0) >= 3;
   const fail = (k, why) => { gaveUp.set(k, (gaveUp.get(k) || 0) + 1); if (D) D.retries++; note('retry', `${k}: ${why}`); };
 
-  /** A fight in a scene, plainly: go in, step aside from what's coming, strike the opening, and let them go. (tools/fighter.js is the one that measures.) */
-  function* fightOn(b) {
-    const F = G.fight, I = F.ilse, t0 = now(); let seen = null, n = 0; const walk = (y, m) => { const r = y - (G.cam.yaw + Math.PI); stick(-Math.sin(r) * m, -Math.cos(r) * m); };
-    while (F.busy && now() - t0 < 240) {
-      const T = F.target; if (F.asking) { stick(0, 0); yield* wait(0.7); yield* press(0, 0.08); yield* wait(0.4); continue; }
-      if (!T) { stick(0, 0); if (G.dialog) yield* scene(); yield; continue; }
-      const to = Math.atan2(T.pos.x - I.pos.x, T.pos.z - I.pos.z), d = F.reach(T), by = F.foes.find((f) => f.live && f.s === 'attack' && f.t < f.tHit);
-      if (by && seen !== by.a && by.t > by.tHit - 0.3) { seen = by.a; walk(to + (rnd() < 0.5 ? 1.5 : -1.5), 1); yield* press(1, 0.07); yield* wait(0.25); continue; } if (!by) seen = null;
-      if (d > 1.6) { walk(to, 1); yield; continue; } stick(0, 0); if (T.opened || !by) { yield* press(2, 0.07); yield* wait(0.22); if (++n % 3 === 0) yield* wait(0.5); } else yield;
-    }
-    stick(0, 0); note('side', `${b.id}: fight ${F.last?.verdict || ''} in ${(now() - t0).toFixed(0)} s${F.busy ? ', still going' : ''}`);
-  }
   /** A scene has sent her off to do something (sides/play.js): do it, and read what came of it. */
   function* errandOf(b) {
     const t0 = now(); while (C.away && now() - t0 < 300) {
       if (G.dialog) { yield* scene(); continue; }
       if (A.rhythm.run) { note('side', `${b.id}: winding`); yield* rhythm(); continue; }
       if (G.high?.run && !G.high.run.perch) { const r = yield* caper(); note('side', `${b.id}: climb ${JSON.stringify(r)}`); continue; }
-      if (G.fight?.busy) { yield* fightOn(b); continue; }
+      // (a fight is played outside this script: see __fightFrame, in the loop that runs it)
       yield;
     }
     if (C.away) note('fail', `${b.id}: still away after 300 s`); if (G.dialog) yield* scene();
@@ -805,15 +793,11 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
   const save = arg('--save', null); // start from a save written by an earlier run (--saves dir keeps one per morning)
   if (save) await page.evaluate((s) => { localStorage.setItem('lhd-district-v1', s); window.__api.load(true); window.__api.startDay(false); }, fs.readFileSync(save, 'utf8'));
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'roofs.js'), 'utf8'));
-<<<<<<< HEAD
+  await page.evaluate(fs.readFileSync(path.join(__dirname, 'fighter.js'), 'utf8'));
   await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, side: arg('--side', null), live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), spots: +arg('--spots', 0), help: arg('--help', 'some'), only: arg('--only', null), lives: +arg('--lives', 1), trace: process.argv.includes('--trace') });
   if (!process.argv.includes('--fight')) await page.evaluate(() => window.__api.G.fight?.setAssist?.('story')); // fights in a short scene, as the setting allows; tools/fight.cjs plays them out
   // --life 2: as if a first life had just been lived, everything in it seen and its small facts learned
   const life = +arg('--life', 1); if (life > 1) await page.evaluate((n) => { const { G } = window.__api, L = G.loop; for (const id of ['needle', 'king', 'corra', 'bridge', 'short', 'cellar', 'clutch', 'boy', 'names', 'still']) L.learn(id, undefined, true); L.D.life = n; for (const b of G.campaign.beats) if (!b.out) L.D.seen[b.id] = 1; for (const c of G.citizens) { const k = G.campaign.key(c); L.D.met[k] = 1; L.D.close[k] = 4; } G.nextLife(); }, life);
-=======
-  await page.evaluate(fs.readFileSync(path.join(__dirname, 'fighter.js'), 'utf8'));
-  await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), spots: +arg('--spots', 0), help: arg('--help', 'some'), only: arg('--only', null), trace: process.argv.includes('--trace') });
->>>>>>> wt/fight
   const from = +arg('--from', 0); if (from) await page.evaluate((d) => { window.__api.jumpTo(d); }, from);
   await page.evaluate(() => { window.__v.start(); });
   const saves = arg('--saves', null); if (saves) fs.mkdirSync(saves, { recursive: true });

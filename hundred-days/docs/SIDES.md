@@ -17,7 +17,7 @@ day 30     council ── The List ───────────── The s
  60-79     the drawer ▸ watch.ring   the quay ▸ share.passing       behind it ▸ mend.catch   eleven on the step       the quarrel
                                                                     (Brann in danger)
  80        the night at the stools: count, names, step aside, sit down; ring the bell / "Who's worst?" / link arms; or draw the key
- 90        the grey line (Rosamund)  Marrow at the lock             the cots                 meet it in the street     it comes from everywhere
+ 90        the last lamplighter       Marrow at the lock             the cots                 meet it in the street     the last lamplighter
              mortal                    mortal                         mortal                   mortal                   mortal
  96        rope up / rope down       pass it / a crumb each         stop it / lid off        every door / open doors  who goes behind
  100       list-gate / list-line     share-hungry / share-passed    mend-broken / mend-open  none-post / none-door    out (day 101)

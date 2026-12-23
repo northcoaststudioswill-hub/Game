@@ -44,7 +44,7 @@ export const SHARE_BEATS = [
         { name: 'the coal man', look: 'He’s loud, and he’s pink, and he’s got to the part with the horse. He’s sitting down because he’s got an audience.' },
       ], then: (i) => (i === 1 ? [
         ['-', 'You don’t say it. You sit down on the next crate, and hold out the jar, and look at something else. After a bit the weight goes out of your hand.', '…'],
-        ['corra', 'See? You never told her she was. You just made it so she wasn’t the only one looking at the wall. …You’re all right at this.'],
+        ['corra', 'See? You never told her she was. You just made it so she wasn’t the only one looking at the wall. It’s the same with the ones who want to hit you. Go quiet. Let them be the loud one. …You’re all right at this.'], { teach: 'hush' },
         { set: { look: 'right' }, stand: { share: 1 }, trust: { corra: 2 } },
       ] : [
         ['-', 'They’re very nice about it. They take it, because you’ve asked, and because it’d be rude not to. It’s the woman with the buttons who gets up to go, and gets as far as the lamp.', '…'],
@@ -144,7 +144,7 @@ export const SHARE_BEATS = [
       ['nettle', 'All night, that went on. You can’t hang on to it, that’s the trick. The minute anybody hangs on to it, it stops with them. I had it four hundred times. I’ve never had so much of anything in my life.', '…'],
       ['-', 'Nettle’s hand is very warm. You notice there’s something in it, small, going round, like a bird. Then it’s in yours. It’s all you can do not to close your fingers.', 'Pass it on'],
       { learn: 'share.passing', line: 'A whole quarter lived a night on one turn: sat down, held hands, and passed it on every breath. Nobody hung on to it. A city could do it, if it had to stand still.' },
-      { set: { passing: 'told' }, stand: { share: 1 }, trust: { nettle: 2, marrow: 1 } },
+      { set: { passing: 'told' }, stand: { share: 1 }, trust: { nettle: 2, marrow: 1 } }, { teach: 'gaff' },
       ['marrow', 'I’ve told that to your side once. Forty years ago, across the water. I expect it was windy.'],
     ],
   },

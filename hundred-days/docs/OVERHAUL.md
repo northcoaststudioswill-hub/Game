@@ -49,7 +49,6 @@ side you take). Copy none of their content: no moon, no three days, no masks, no
 - **sides:** script.js, cast.js, new src/game/sides/, council, endings, side jobs, what must be learned.
 - Meanwhile **people** (src/character, animation polish) and **light** (look, sky, post, city, quarter scenery) are finishing the polish round.
 
-<<<<<<< HEAD
 ## Calendar (proposed by "sides"; "loop" owns the skipping, script.js `DAYS` holds the list and the words)
 Fifteen played days: **1, 2, 6, 10, 14, 22, 30, 40, 50, 60, 70, 80, 90, 96, 100**. All the tenth-day windings are played.
 | Day | What it is for |
@@ -73,7 +72,6 @@ Days in between can still be slept through one at a time: beats have an `until`,
 winding key isn't wound back with it. **The way out:** give the order that lets go the third ring (Watch), pass one winding from hand to hand through
 the whole city while it stands still (Share), and mend the catch while it is stopped on purpose (Menders). Then wind it, together. Day 101.
 Endings: `list-line`, `list-gate`, `share-passed`, `share-hungry`, `mend-open`, `mend-broken`, `none-post`, `none-door`, and `out`.
-=======
 ## Fighting, as built (src/game/fight/, C.1)
 **Calling it.** `G.fight.start({ foes, place, mortal, can, music, words, teach })`. `foes`: a cast key, a kind, or `{ kind, n, level }`. `place`: a
 campaign spot id, `{ x, z }` or nothing (where she stands). `can`: `{ spare, still, yield, flee }`, all true unless said (`flee` is false when mortal).
@@ -95,4 +93,3 @@ Brann teaches theirs by itself (`teach: false` to stop that). `G.fight.lesson.be
 **Checking it.** `?fight=kind&n=2&level=2&place=gauge&mortal&assist=story`, `?fight=lesson`. `node tools/fight.cjs watch:2:2,vesna --skill all --runs 12`
 fights with the pad only; add `--shots out.jpg` for pictures. `node tools/strip.cjs out.jpg '[["fgCut1",["keyblade"]]]'` lays a clip out in frames.
 `tools/player.cjs` fights whatever the story starts.
->>>>>>> wt/fight
