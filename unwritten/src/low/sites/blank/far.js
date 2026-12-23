@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { clamp01, smoothstep, lerp } from '../../../core/math.js';
 import { lineZ } from '../../plan.js';
-import { PATCH, LEVEL, COLS, colX, COL_H, STAIR, HOUSE, HILL_OUT, sdGap } from './plan.js';
+import { PATCH, LEVEL, COLS, colX, COL_H, STAIR, HOUSE, HILL_OUT, ISLE, sdGap } from './plan.js';
+import { figure } from './figure.js';
 import { Strokes, Wash, washMaterial, strokeMaterial, drawingUniforms, INK, PENCIL, PAPER, SHADE } from './drawing.js';
 
 export function farPage(site, group) {
@@ -23,3 +24,6 @@ export function farPage(site, group) {
   const U = site.farU = drawingUniforms(site.world, site.game ? site.game.sunDir : new THREE.Vector3(0, 1, 0)); U.uPx.value = 0.0021;
   const w = new THREE.Mesh(W.geometry(), washMaterial(U)); w.name = 'blank-far'; w.receiveShadow = false; const k = new THREE.Mesh(K.geometry(), strokeMaterial(U)); k.name = 'blank-far-ink'; k.renderOrder = 2; group.add(w, k);
 }
+
+/** Once it is finished it is there from everywhere. */
+export function farFigure(site) { const m = new THREE.Mesh(figure(site.world.strata, ISLE.x, LEVEL, ISLE.z, 0, 0.42), site.world.mats.arch); m.name = 'blank-far-figure'; site.far.add(m); return m; }

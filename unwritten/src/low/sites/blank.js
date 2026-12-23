@@ -12,22 +12,24 @@
 // was rubbed out only puts him back at its edge. Once the drawing on the island is finished it stays finished
 // (FLAGS.blank), the ring closes on the near side, and the drawing can be seen from half the country.
 
-import * as THREE from 'three';
 import { Site } from './site.js';
 import { Rest } from '../rest.js';
 import { RESTS, FLAGS, lineZ } from '../plan.js';
-import { patch, LEVEL, ISLE, BOARD, RUB, inPage, sdGap } from './blank/plan.js';
+import { patch, LEVEL, ISLE, BOARD, inPage, sdGap } from './blank/plan.js';
 import { drawingUniforms, Wash, Strokes, washMaterial, strokeMaterial } from './blank/drawing.js';
 import { drawings } from './blank/drawings.js';
 import { stoneside, boardLines } from './blank/written.js';
 import { Page } from './blank/page.js';
-import { farPage } from './blank/far.js';
+import { farPage, farFigure } from './blank/far.js';
+import { Keepers } from './blank/keepers.js';
+import { Fight } from './blank/fight.js';
 
 export class Blank extends Site {
   static patches() { return [patch()]; }
-  constructor(low, spec) { super(low, spec); this.page = new Page(this); this.boilT = 0; this.taught = 0; this.fillT = 0; }
+  constructor(low, spec) { super(low, spec); this.page = new Page(this); this.boilT = 0; this.taught = 0; this.keepers = new Keepers(this); this.fight = new Fight(this); }
 
-  buildFar(group) { farPage(this, group); }
+  buildFar(group) { farPage(this, group); if (this.has(FLAGS.blank)) this.farFigure(); }
+  farFigure() { if (!this._ff) this._ff = farFigure(this); }
 
   *build(group) {
     const U = this.U = drawingUniforms(this.world, this.game.sunDir), C = this.world.collision;
@@ -38,10 +40,11 @@ export class Blank extends Site {
     this.wash = this.mesh(W.geometry(), this.washMat = washMaterial(U), { name: 'blank-wash' }); yield;
     this.ink = this.mesh(K.geometry(), this.inkMat = strokeMaterial(U), { cast: false, name: 'blank-ink' }); this.ink.renderOrder = 2; yield;
     const G = new Strokes(9); boardLines(G, by); this.glowMat = strokeMaterial({ ...U, uNight: { value: 0 } }); this.glowLines = this.mesh(G.geometry(), this.glowMat, { cast: false, name: 'blank-board' }); this.glowLines.renderOrder = 2;
+    this.fight.build(this.washMat, this.inkMat);
     this.glowMat.uniforms.uGlow = { value: 0 }; this.glowMat.fragmentShader = this.glowMat.fragmentShader.replace('uniform float uNight;', 'uniform float uNight, uGlow;').replace('vC * (1.0 - 0.75 * uNight), a)', 'mix(vec3(0.16, 0.12, 0.09), vC * 1.5, uGlow), a * mix(0.75, 1.0, uGlow))');
     const R = RESTS.blank;
     this.rest = new Rest(this.low, {
-      id: 'blank', at: { x: BOARD.x, y: by + 1.0, z: BOARD.z }, respawn: { x: R.x - 0.2, y: this.y(R.x - 0.2, R.z + 0.6), z: R.z + 0.6, yaw: Math.PI }, radius: 2.1,
+      id: 'blank', at: { x: BOARD.x, y: by + 1.0, z: BOARD.z }, respawn: { x: R.x - 0.2, y: this.y(R.x - 0.2, R.z + 0.6), z: R.z + 0.6, yaw: Math.PI }, radius: 2.4,
       prompt: 'Lay a hand on the drawing stone', again: 'Rest',
       first: ['The drawing stone', 'A board of dressed stone, tilted to work at, and the page in front of it. The straightedge is still where it was put down. The lines on the board take the light, all of them that go to one point, and none past it.'],
       rested: ['Rested', 'The lines on the board brighten under his hand.'], woke: ['The drawing stone', 'You come apart, and are drawn again, from the feet up, beside the board.'],
@@ -51,14 +54,15 @@ export class Blank extends Site {
   }
 
   register(I, game) {
-    super.register(I, game); this.rest.register(I, game);
+    super.register(I, game); this.rest.register(I, game); this.keepers.register(game); this.fight.register(game);
+    this.rest.onRest.push(({ reason }) => { if (reason === 'rest') { this.keepers.reset(); this.fight.reset(); this.reward = 0; } });
   }
 
   update(dt, ctx) {
     const c = ctx.c, p = ctx.pos, g = this.game, W = g.writing; this.night = ctx.night || 0;
     this.boilT += dt; this.U.uBoil.value = Math.floor(this.boilT * 5); this.U.uNight.value = this.night;
     const cam = g.camera; if (cam && cam.isPerspectiveCamera) this.U.uPx.value = 1.35 * 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(400, g.renderer.domElement.height);
-    this.page.update(dt); this.rest.update(dt, ctx); this.glowMat.uniforms.uGlow.value = this.rest.glow * (0.86 + 0.14 * Math.sin(this.boilT * 1.3));
+    this.page.update(dt); this.fight.update(dt, ctx); this.keepers.update(dt, ctx); this._landing(dt, p); this.rest.update(dt, ctx); this.glowMat.uniforms.uGlow.value = this.rest.glow * (0.86 + 0.14 * Math.sin(this.boilT * 1.3));
     const ip = inPage(p.x, p.z), on = Math.min(ip.s, ip.o) > 0.4 && Math.abs(p.y - LEVEL) < 9; this.on = on;
     // his light comes back quicker where nothing is written yet, and at the drawing stone once it is lit
     if (W && W.light < 1) W.light = Math.min(1, W.light + dt * (this.rest.lit && Math.hypot(p.x - BOARD.x, p.z - BOARD.z) < 4.5 ? 0.2 : on ? 0.05 : 0));
@@ -77,14 +81,31 @@ export class Blank extends Site {
     }
   }
 
-  _back(c) {
-    const p = this.page.last, g = this.game; this.page.falls++;
-    if (!this.page.hasLast) p.set(c.pos.x, 0, lineZ(c.pos.x) + 2).setY(this.y(c.pos.x, lineZ(c.pos.x) + 2));
-    c.teleport(p.x, p.y + 0.1, p.z, c.yaw); g.post.pulse('erase', 0.9); g.sound.smudge(c.pos); g.input.rumble(0.4, 0.3, 160);
-    if (this.page.falls === 1) this.toast('Not there', 'There is nothing down there to land on. He is drawn again at the edge.', 5);
+  /** On the landing nobody drew the way to: one kept line, and his light with it. Again after a rest. */
+  _landing(dt, p) {
+    const D = this.game.drafts, L = this.landing, d = Math.hypot(p.x - L[0], p.z - L[2]); if (!D || this.reward === 2) return;
+    if (!this.reward && d < 34) { this.reward = 1; this.kept = { x: L[0], y: L[1], z: L[2], t: 0, seed: 77, got: -1 }; D.kept.push(this.kept); }
+    if (this.reward === 1) {
+      const k = this.kept; if (k.got >= 0) { this.reward = 2; if (this.game.writing) this.game.writing.light = 1; if (!this.has('lowBlankStair')) { this.flag('lowBlankStair'); this.toast('Drawn first', 'The landing was done before any of the steps were. From up here you can see what the rest of it was for: all of the page, and the one place in it that everything points to.', 8); } }
+      else { if (k.t > 8) k.t = 2; if (!D.kept.includes(k)) { if (d < 40) D.kept.push(k); } else if (d > 50) { D.kept.splice(D.kept.indexOf(k), 1); this.reward = 0; } }
+    }
   }
 
-  away() { }
-  reset() { }
+  _back(c) {
+    const P = this.page, g = this.game, p = P.last; P.falls++;
+    // (never stood on the page near here: put here some other way. The nearest whole ground, or the written side)
+    if (!P.hasLast || Math.hypot(p.x - c.pos.x, p.z - c.pos.z) > 16) {
+      let ok = false; for (let r = 1; r < 9 && !ok; r += 1) for (let a = 0; a < 12 && !ok; a++) { const x = c.pos.x + Math.sin(a * 0.524) * r, z = c.pos.z + Math.cos(a * 0.524) * r; if (P.solid(x, z) > 0.6) { p.set(x, LEVEL, z); ok = true; } }
+      if (!ok) { const z = lineZ(c.pos.x) + 2; p.set(c.pos.x, this.y(c.pos.x, z), z); }
+    }
+    else if (P.solid(p.x, p.z) < 0.4) { const q = this.fight.spot(p, 0, 2.5) || p; p.x = q.x; p.z = q.z; }
+    const hurt = this.fight.busy && Math.hypot(p.x - ISLE.x, p.z - ISLE.z) < ISLE.r + 1;
+    c.teleport(p.x, p.y + 0.1, p.z, c.yaw); if (g.drafts) g.drafts.kb.set(0, 0, 0); g.post.pulse('erase', 0.9); g.sound.smudge(c.pos); g.input.rumble(0.4, 0.3, 160);
+    if (hurt) { const H = g.player.health; if (H.current > 9) g.player.damage(8, 'blank'); if (g.drafts) g.drafts.graceT = 0.6; }
+    if (P.falls === 1) this.toast('Not there', 'There is nothing down there to land on. He is drawn again at the edge.', 5);
+  }
+
+  awake() { return this.fight.busy || this.keepers.awake; }
+  away() { this.keepers.away(); this.fight.reset(); }
+  reset() { this.keepers.reset(); this.fight.reset(); }
 }
-void THREE; void RUB; void FLAGS;

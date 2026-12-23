@@ -58,13 +58,13 @@ function* colonnade(W, K, C, r) {
       const q = [[-hs, -hs], [hs, -hs], [hs, hs], [-hs, hs]]; for (let e = 0; e < 4; e++) { const u = q[e], v = q[(e + 1) % 4]; K.line([x + u[0], y0 + a, z + u[1]], [x + v[0], y0 + a, z + v[1]], PENCIL, 0.022, { over: 0.25 }); K.line([x + u[0], y0 + b, z + u[1]], [x + v[0], y0 + b, z + v[1]], PENCIL, 0.024, { over: 0.25 }); K.line([x + u[0], y0 + a, z + u[1]], [x + u[0], y0 + b, z + u[1]], PENCIL, 0.02, { over: 0.08 }); }
     }
     if (f > 0.2) {
-      const g = (y) => f + 0.55 - 1.0 * (y / h) * (1.35 - f * 0.62);                   // finished from the foot up
-      W.box(x, z, 0.62, 0.62, 0, y0 - 0.3, y0 + 0.2, SHADE, (_, y) => g(y - y0) + 0.2); W.box(x, z, 0.53, 0.53, 0, y0 + 0.2, y0 + 0.36, PAPER, (_, y) => g(y - y0) + 0.1);
+      const part = c.k >= 2 && c.k <= 4 ? (c.k - 2) * 2 + (s > 0 ? 1 : 0) : -1, o = { part }, g = (y) => f + 0.55 - 1.0 * (y / h) * (1.35 - f * 0.62);                   // finished from the foot up
+      W.box(x, z, 0.62, 0.62, 0, y0 - 0.3, y0 + 0.2, SHADE, (_, y) => g(y - y0) + 0.2, o); W.box(x, z, 0.53, 0.53, 0, y0 + 0.2, y0 + 0.36, PAPER, (_, y) => g(y - y0) + 0.1, o);
       const rows = []; for (let q = 0; q <= 11; q++) { const t = q / 11, yy = 0.36 + t * (h - 0.76); rows.push([y0 + yy, COL_R * (1.1 - 0.24 * t + 0.05 * Math.sin(t * Math.PI)) * (q === 0 ? 1.12 : 1), g(yy)]); }
-      W.turned(x, z, rows, PAPER, { seg: 14 });
-      W.turned(x, z, [[y0 + 0.36, COL_R * 1.3, g(0.4)], [y0 + 0.44, COL_R * 1.36, g(0.4)], [y0 + 0.52, COL_R * 1.2, g(0.5)]], TERRA2, { seg: 14 });
-      W.turned(x, z, [[y0 + h - 0.62, COL_R * 0.88, g(h - 0.6)], [y0 + h - 0.5, COL_R * 1.02, g(h - 0.5)], [y0 + h - 0.4, COL_R * 1.32, g(h - 0.4)]], TEAL2, { seg: 14 });
-      W.box(x, z, 0.6, 0.6, 0, y0 + h - 0.4, y0 + h, PAPER, (_, y) => g(y - y0));
+      W.turned(x, z, rows, PAPER, { seg: 14, part });
+      W.turned(x, z, [[y0 + 0.36, COL_R * 1.3, g(0.4)], [y0 + 0.44, COL_R * 1.36, g(0.4)], [y0 + 0.52, COL_R * 1.2, g(0.5)]], TERRA2, { seg: 14, part });
+      W.turned(x, z, [[y0 + h - 0.62, COL_R * 0.88, g(h - 0.6)], [y0 + h - 0.5, COL_R * 1.02, g(h - 0.5)], [y0 + h - 0.4, COL_R * 1.32, g(h - 0.4)]], TEAL2, { seg: 14, part });
+      W.box(x, z, 0.6, 0.6, 0, y0 + h - 0.4, y0 + h, PAPER, (_, y) => g(y - y0), o);
       C.addCylinder({ x, z, r: 0.6, y0: y0 - 1, y1: y0 + 0.36, climbable: false, tag: 'blank' }); C.addCylinder({ x, z, r: COL_R + 0.08, y0: y0 - 1, y1: y0 + (f > 0.8 ? h : 3), climbable: false, walkable: false, tag: 'blank' });
     }
     yield;
@@ -130,8 +130,8 @@ function* house(W, K, C, r) {
   const uniq = (a) => [...new Set(a.map((v) => +v.toFixed(3)))].sort((a, b) => a - b), U = uniq(us), V = uniq(vs), open = (u, v) => O.some((o) => Math.abs(u - o.u) < o.w / 2 && v > o.y && v < o.y + o.h);
   for (let i = 0; i + 1 < U.length; i++) for (let j = 0; j + 1 < V.length; j++) {
     const a = U[i], b = U[i + 1], c = V[j], d = V[j + 1]; if (open((a + b) / 2, (c + d) / 2)) continue;
-    const F = [fin(a, c), fin(b, c), fin(b, d), fin(a, d)], cut = b - a > 1 ? 2 : 1;
-    W.quad(P(a, c, 0), P(b, c, 0), P(b, d, 0), P(a, d, 0), c < 0.5 ? SHADE : PAPER, F, { cut }); W.quad(P(b, c, T), P(a, c, T), P(a, d, T), P(b, d, T), PAPER, [F[1] - 0.12, F[0] - 0.12, F[3] - 0.12, F[2] - 0.12], { cut });
+    const F = [fin(a, c), fin(b, c), fin(b, d), fin(a, d)], cut = b - a > 1 ? 2 : 1, part = a > 1.9 ? 6 : -1;
+    W.quad(P(a, c, 0), P(b, c, 0), P(b, d, 0), P(a, d, 0), c < 0.5 ? SHADE : PAPER, F, { cut, part }); W.quad(P(b, c, T), P(a, c, T), P(a, d, T), P(b, d, T), PAPER, [F[1] - 0.12, F[0] - 0.12, F[3] - 0.12, F[2] - 0.12], { cut, part });
   }
   yield;
   // its courses, begun
@@ -177,6 +177,6 @@ function hill(K, r) {
 function crossings(K) {
   // the edges of a bridge, dotted, each side of what was rubbed out: nobody drew it
   const go = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L; for (const s of [-0.62, 0.62]) { for (let d = 0; d < L; d += 0.72) { const e = Math.min(L, d + 0.4), near = sdGap(x0 + ux * d, z0 + uz * d) > 0; K.line([x0 + ux * d - uz * s, Y + 0.02, z0 + uz * d + ux * s], [x0 + ux * e - uz * s, Y + 0.02, z0 + uz * e + ux * s], TERRA, near ? 0.05 : 0.036, { over: 0, live: near ? 0 : 0.03, al: 0.95 }); } } };
-  go(702.7, -100.4, 704.1, -110.2); go(ISLE.x, ISLE.z + ISLE.ring + 1.3, ISLE.x, ISLE.z + ISLE.r - 1.2); void RUB;
-  for (const [x, z] of [[702.7, -100.4], [ISLE.x, ISLE.z + ISLE.ring + 1.3]]) K.line([x - 1.3, Y + 0.02, z], [x + 1.3, Y + 0.02, z], TERRA, 0.05, { over: 0.2 });
+  go(703.2, -102.5, 704.1, -110.2); go(ISLE.x, ISLE.z + ISLE.ring + 0.7, ISLE.x, ISLE.z + ISLE.r - 0.8); void RUB;
+  for (const [x, z] of [[703.2, -102.5], [ISLE.x, ISLE.z + ISLE.ring + 0.7]]) K.line([x - 1.3, Y + 0.02, z], [x + 1.3, Y + 0.02, z], TERRA, 0.05, { over: 0.2 });
 }

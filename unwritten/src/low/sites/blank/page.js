@@ -5,17 +5,23 @@
 // point behind the far middle, crossed by lines that crowd toward it, a double margin round the sheet, the island
 // squared up in cells for a figure to be enlarged on.
 //
-// What is rubbed out is really out: the ground is let down there (plan.js patch) and the sheet is cut, its cut edge
+// What is rubbed out is really out: the sheet is what he stands on (Sheet, a walkable shape), and it is cut, its cut edge
 // hatched dark and fading to nothing on the way down. The rub and the ring are always out; the island's cells go out
 // and come back while the Draft that keeps it corrects them (rub, mend). `last` is where he last stood safely: a fall
 // puts him back there, on the near side, and that is all it does.
 
 import * as THREE from 'three';
-import { clamp01, smoothstep, lerp } from '../../../core/math.js';
+import { clamp01, smoothstep } from '../../../core/math.js';
 import { PATCH, LEVEL, DEEP, HANG, ISLE, CELL, VP, F, isCell, cellPos, inPage } from './plan.js';
+import { CylinderShape } from '../../../physics/colliders.js';
 import { HATCH } from './drawing.js';
 
 const N = ISLE.n * 2 + 1, { x0: X0, z0: Z0, st: ST, nx: NX, nz: NZ } = PATCH;
+/** The sheet as he stands on it: everywhere it is flat and not rubbed out. Nothing to walk into; the camera keeps above it. */
+class Sheet extends CylinderShape {
+  constructor(page) { super({ x: X0 + (NX - 1) * ST / 2, z: Z0 + (NZ - 1) * ST / 2, r: Math.hypot(NX - 1, NZ - 1) * ST / 2, y0: LEVEL - 0.6, y1: LEVEL, solid: false, climbable: false, tag: 'blank-page' }); this.page = page; }
+  sd(x, z) { return this.page.flat(x, z) ? -(this.page.foot(x, z) + HANG) : 1; }
+}
 const RATE = 1.9;                       // a cell goes out, or comes back, in about half a second
 
 export class Page {
@@ -25,10 +31,10 @@ export class Page {
     this.data = new Uint8Array(N * N * 4); this.last = new THREE.Vector3(); this.hasLast = false; this.shut = 0; this.shutTo = 0; this.falls = 0; this._dirty = true;
   }
   cell(i, j) { return Math.abs(i) > ISLE.n || Math.abs(j) > ISLE.n ? null : this.cells[(j + ISLE.n) * N + i + ISLE.n]; }
-  get G() { return this._G || (this._G = this.low.land.patches.find((p) => p.id === 'blank-page').G); }
 
   *build(group, U) {
-    this.low.land.ensure(); const G = this.G;
+    this.low.land.ensure(); this.low.world.collision.add(this.shape = new Sheet(this));
+    const G = this.low.land.patches.find((p) => p.id === 'blank-page').G;
     // ---- the masks the sheet is cut and lined by: metres from what is rubbed out (open, shut), metres in from the edge
     const M = new Uint8Array(NX * NZ * 4), enc = (d) => Math.round(clamp01((d + 3) / 6) * 255), PG = new Float32Array(NX * NZ);
     for (let j = 0; j < NZ; j++) {
@@ -47,7 +53,7 @@ export class Page {
       kind[j * (NX - 1) + i] = flat(o) && flat(o + 1) && flat(o + NX) && flat(o + NX + 1) ? 1 : 2;
     }
     yield;
-    const vert = new Map(), V = (i, j) => { const k = j * NX + i; let v = vert.get(k); if (v === undefined) { v = pos.length / 3; pos.push(X0 + i * ST, Math.max(G.h[k], LEVEL - 3 * (1 - F.flat[k])) + 0.022, Z0 + j * ST); vert.set(k, v); } return v; };
+    const vert = new Map(), V = (i, j) => { const k = j * NX + i; let v = vert.get(k); if (v === undefined) { v = pos.length / 3; pos.push(X0 + i * ST, (F.flat[k] >= 1 ? LEVEL : G.h[k]) + 0.022, Z0 + j * ST); vert.set(k, v); } return v; };
     for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) {
       const k = kind[j * (NX - 1) + i];
       if (k === 2) { const a = V(i, j), b = V(i + 1, j), c = V(i, j + 1), d = V(i + 1, j + 1); if ((i + j) & 1) idx.push(a, c, b, b, c, d); else idx.push(a, c, d, a, d, b); }
@@ -161,28 +167,14 @@ export class Page {
 
   // ---------------------------------------------------------------- the island's cells
   /** Rubs a cell out (true) or draws it back. A cell coming back takes his weight at once. */
-  rub(i, j, out) { const c = this.cell(i, j); if (!c || !c.on) return; c.want = out ? 1 : 0; if (!out && c.down) this._let(c, false); }
+  rub(i, j, out) { const c = this.cell(i, j); if (!c || !c.on) return; c.want = out ? 1 : 0; if (!out && c.down) { c.down = false; this._cutDirty = true; } }
   /** 0..1: how plainly a cell is being smudged before it goes. */
   warn(i, j, k) { const c = this.cell(i, j); if (c && c.on) c.warnTo = k; }
   out(i, j) { const c = this.cell(i, j); return !c || !c.on || c.want > 0 || c.down; }
-  whole(now = false) { for (const c of this.cells) { c.warnTo = 0; if (now) { c.gap = c.want = c.warn = 0; } c.want = 0; if (c.down) this._let(c, false); } this._dirty = true; }
-  _let(c, down) {
-    c.down = down; this._cutDirty = true; const G = this.G, p = cellPos(c.i, c.j), k = Math.round(CELL / ST), i0 = Math.round((p.x - CELL / 2 - G.x0) / G.st), j0 = Math.round((p.z - CELL / 2 - G.z0) / G.st);
-    const outN = (a, b) => { const q = this.cell(a, b); return !q || (q.on && q.down) || !q.on; };
-    for (let b = 0; b <= k; b++) for (let a = 0; a <= k; a++) {
-      const o = (j0 + b) * G.nx + i0 + a, own = this._sd(o) < -HANG;
-      // its own rim stands while a neighbour's does
-      const L = a === 0, R = a === k, T = b === 0, B = b === k, di = L ? -1 : R ? 1 : 0, dj = T ? -1 : B ? 1 : 0;
-      const free = (!di || outN(c.i + di, c.j)) && (!dj || outN(c.i, c.j + dj)) && (!di || !dj || outN(c.i + di, c.j + dj));
-      G.h[o] = own || (down && free) ? LEVEL - DEEP : LEVEL;
-    }
-  }
-  _sd(o) { return this.shutTo ? F.shut[o] : F.gap[o]; }
-
+  whole(now = false) { for (const c of this.cells) { c.warnTo = 0; if (now) { c.gap = c.want = c.warn = 0; } c.want = 0; c.down = false; } this._cutDirty = true; this._dirty = true; }
   /** The ring closes on the south side: a way out on foot. At once, or drawn in. */
   close(now) {
-    if (this.shutTo) return; this.shutTo = 1; if (now) this.shut = 1; this._closing = !now; const G = this.G;
-    for (let o = 0; o < F.gap.length; o++) if (F.gap[o] < -HANG && F.shut[o] >= -HANG) G.h[o] = LEVEL;
+    if (this.shutTo) return; this.shutTo = 1; if (now) this.shut = 1;
     if (this.walls) { this.walls.geometry.dispose(); this.walls.geometry = this._edges(F.shut); }
   }
 
@@ -194,7 +186,7 @@ export class Page {
     for (const c of this.cells) {
       if (!c.on) continue; const w = c.warn + Math.sign(c.warnTo - c.warn) * Math.min(Math.abs(c.warnTo - c.warn), dt * (c.warnTo ? 2.2 : 4)), g = c.gap + Math.sign(c.want - c.gap) * Math.min(Math.abs(c.want - c.gap), dt * RATE);
       if (w === c.warn && g === c.gap) continue; c.warn = w; c.gap = g; dirty = true;
-      if (c.want && g > 0.55 && !c.down) this._let(c, true);
+      if (c.want && g > 0.55 && !c.down) { c.down = true; this._cutDirty = true; }
     }
     if (dirty) { this.cells.forEach((c, k) => { this.data[k * 4] = Math.round(c.gap * 255); this.data[k * 4 + 1] = Math.round(c.warn * 255); }); this.cellTex.needsUpdate = true; }
     if (this._cutDirty) { this._cutDirty = false; this._place(); }
@@ -211,18 +203,22 @@ export class Page {
     this.cuts.count = n; this.cuts.instanceMatrix.needsUpdate = true;
   }
 
-  /** Where the page is solid under (x, z): metres to spare, about. */
-  solid(x, z) {
-    const o = Math.round((z - Z0) / ST) * NX + Math.round((x - X0) / ST); if (!(x > X0 && x < X0 + (NX - 1) * ST && z > Z0 && z < Z0 + (NZ - 1) * ST)) return 3;
-    let d = this._sd(o); const ci = Math.round((x - ISLE.x) / CELL), cj = Math.round((z - ISLE.z) / CELL);
-    if (Math.hypot(x - ISLE.x, z - ISLE.z) < ISLE.r + 1) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const c = this.cell(ci + a, cj + b); if (!c || !c.on || !(c.want || c.down || c.warnTo > 0.5)) continue; const p = cellPos(c.i, c.j); d = Math.min(d, Math.max(Math.abs(x - p.x), Math.abs(z - p.z)) - CELL / 2); }
+  /** Is (x, z) on the flat of the sheet? */
+  flat(x, z) { const i = Math.floor((x - X0) / ST), j = Math.floor((z - Z0) / ST); if (i < 0 || j < 0 || i >= NX - 1 || j >= NZ - 1) return false; const o = j * NX + i, f = F.flat; return Math.max(f[o], f[o + 1], f[o + NX], f[o + NX + 1]) >= 1; }
+  _sd(x, z) { const u = (x - X0) / ST, v = (z - Z0) / ST; if (!(u >= 0 && v >= 0 && u < NX - 1 && v < NZ - 1)) return 3; const i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * NX + i, f = this.shutTo ? F.shut : F.gap; return (f[o] * (1 - a) + f[o + 1] * a) * (1 - b) + (f[o + NX] * (1 - a) + f[o + NX + 1] * a) * b; }
+  _near(x, z, d, soon) {
+    if (Math.abs(x - ISLE.x) > ISLE.r + 1 || Math.abs(z - ISLE.z) > ISLE.r + 1) return d; const ci = Math.round((x - ISLE.x) / CELL), cj = Math.round((z - ISLE.z) / CELL);
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const c = this.cell(ci + a, cj + b); if (!c || !(c.down || (soon && (c.want || c.warnTo > 0.5)))) continue; d = Math.min(d, Math.max(Math.abs(x - ISLE.x - c.i * CELL), Math.abs(z - ISLE.z - c.j * CELL)) - CELL / 2); }
     return d;
   }
+  /** Metres of sheet to spare round (x, z), below 0 where it is out: as it is now; and with what is about to go. */
+  foot(x, z) { return this._near(x, z, this._sd(x, z), false); }
+  solid(x, z) { return this._near(x, z, this._sd(x, z), true); }
   /** Keeps `last`; true once he has gone in. */
   fallen(c) {
     const p = c.pos;
     if (c.grounded && c.state === 'ground' && Math.abs(p.y - LEVEL) < 0.6 && this.solid(p.x, p.z) > 0.55) { this.last.set(p.x, LEVEL, p.z); this.hasLast = true; }
-    return p.y < LEVEL - 2.3 && this.solid(p.x, p.z) < 1.2;
+    return p.y < LEVEL - 2.3 && this.flat(p.x, p.z);
   }
 }
-const _m = new THREE.Matrix4(); void lerp;
+const _m = new THREE.Matrix4();

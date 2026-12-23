@@ -9,7 +9,8 @@
 //   THE RING, rubbed out all round the island · the island at the page's far middle, squared up in cells (corrected.js
 //   draws on it and rubs it out) · a hill, outlined, behind.
 //
-// Everything rubbed out is a hole in the ground patch: he goes in to the waist and the page sets him back at the edge.
+// The sheet is its own ground: a walkable shape cut to the drawing (page.js), with the land let down out of the way under
+// it. Where it is rubbed out there is nothing; the page sets him back at the edge.
 
 import { smoothstep, clamp01, noise2, fbm2 } from '../../../core/math.js';
 import { TABLE, SITES, lineZ } from '../../plan.js';
@@ -29,7 +30,7 @@ export const ISLE = { x: X0 + 196 * ST + CELL / 2, z: Z0 + 43 * ST + CELL / 2, r
 /** The way over the ring that closes once the drawing is finished (half width). */
 export const CAUSEWAY = 2.5;
 /** The swath rubbed out across the road: a line and half widths. */
-export const RUB = { pts: [[665, -99.5], [680, -102], [694, -105.6], [708, -107], [724, -104.6], [737, -101.5]], hw: 3.15 };
+export const RUB = { pts: [[665, -102], [680, -103], [694, -105.6], [708, -107], [724, -104.6], [737, -101.5]], hw: 3.15 };
 /** Where every ruled line on the page goes. */
 export const VP = { x: ISLE.x, z: -205 };
 
@@ -58,8 +59,10 @@ export function inPage(x, z) {
 /** How level the page has the ground here: 1 the sheet, 0 the land as it is. */
 export function flatness(x, z) {
   const s = lineZ(x) - z, w = Math.min(x - PATCH.x0, PATCH.x1 - x) - 1, n = z - PATCH.z0 - 1;
-  return smoothstep(1.2, 6, s) * smoothstep(0, 7, w) * smoothstep(0, 7, n);
+  return smoothstep(1.2, 4.5, s) * smoothstep(0, 7, w) * smoothstep(0, 7, n);
 }
+/** How far the ground is let down under the flat of the sheet, out of the way: what he stands on there is the sheet (page.js). */
+function under(x, z) { const s = lineZ(x) - z, w = Math.min(x - PATCH.x0, PATCH.x1 - x) - 1, n = z - PATCH.z0 - 1; return 1.2 * smoothstep(4.5, 7, s) * smoothstep(7, 9.5, w) * smoothstep(7, 9.5, n); }
 function sdRub(x, z) {
   let d = 1e9; const P = RUB.pts;
   for (let i = 0; i + 1 < P.length; i++) { const ax = P[i][0], az = P[i][1], ex = P[i + 1][0] - ax, ez = P[i + 1][1] - az, t = clamp01(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)); d = Math.min(d, Math.hypot(x - ax - ex * t, z - az - ez * t)); }
@@ -85,13 +88,14 @@ export const F = { gap: null, shut: null, flat: null, n: 0 };
 const alloc = () => { const n = PATCH.nx * PATCH.nz; F.gap = new Float32Array(n).fill(3); F.shut = new Float32Array(n).fill(3); F.flat = new Float32Array(n); };
 export const at = (x, z) => Math.round((z - PATCH.z0) / PATCH.st) * PATCH.nx + Math.round((x - PATCH.x0) / PATCH.st);
 
-/** The ground patch (land.js addPatch): level inside, the land's own at its edges, let down where it is rubbed out. */
+/** The ground patch (land.js addPatch): the land's own at its edges, coming level with the sheet; let down under it. */
 export function patch() {
   return { id: 'blank-page', x0: PATCH.x0, z0: PATCH.z0, x1: PATCH.x1, z1: PATCH.z1, k: PATCH.k,
     height: (x, z, base) => {
       if (!F.gap) alloc(); const o = at(x, z), f = F.flat[o] = flatness(x, z), g = f > 0.2 ? sdGap(x, z, false) : 3;
       F.gap[o] = g; F.shut[o] = g < 3 && Math.abs(x - ISLE.x) < 6 && z > ISLE.z ? sdGap(x, z, true) : g;
-      return g < -HANG ? LEVEL - DEEP : base + (LEVEL - base) * f;
+      const u = f >= 1 ? under(x, z) : 0;
+      return u > 0.5 && (g < 1.2 || Math.hypot(x - ISLE.x, z - ISLE.z) < ISLE.ring) ? LEVEL - DEEP : base + (LEVEL - base) * f - u;
     },
     // where the sheet is flat, or rubbed out, the paper (page.js) is all there is to see
     skip: (x, z) => { const o = at(x - PATCH.st / 2, z - PATCH.st / 2), n = PATCH.nx; return Math.min(F.flat[o], F.flat[o + 1], F.flat[o + n], F.flat[o + n + 1]) >= 1 || Math.min(F.gap[o], F.gap[o + 1], F.gap[o + n], F.gap[o + n + 1]) < -HANG; } };
