@@ -1,13 +1,13 @@
 // Recorded sounds. They are MP3s in sound/ beside the page, and the game is whole without them: whatever is missing, late or broken is made up
 // by audio.js the way it always was. audio.js asks here first; nobody else needs to know that this file exists.
-// build.mjs writes sound/index.json, which says what there is. What to record, and how loud it should be, is in sound/list.json.
+// build.mjs looks in sound/ and writes what is there into the page as RECORDED. There is normally nothing. How to make some: sound/README.md.
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   rnd = (a, b) => a + Math.random() * (b - a),
   pow = (dB) => Math.pow(10, dB / 20);
 let IX = null, // what there is: { id: { n: [which], kind, db, under, load, as, loop } }
   ac = null,
-  small = false, // a phone
-  base = 'sound/';
+  small = false; // a phone
+const base = 'sound/';
 const TUNES = {}, // every tune in score.js that somebody has recorded: { q, f }
   have = new Map(), // file -> { buf, on, end, pk, g, bytes, used, ... }
   dead = new Set(), // asked for once, and not there
@@ -37,7 +37,7 @@ export function meter(chs, rate, sharp) {
     tail = pk * 0.004;
   while (Math.abs(x[on]) < lo) on++;
   while (end > on && Math.abs(x[end]) < tail) end--;
-  on = Math.max(0, on - Math.round(rate * (sharp ? 0.0015 : 0.006)));
+  on = Math.max(0, on - Math.round(rate * (sharp ? 0.0015 : 0.002)));
   // the loudest fiftieth of a second or so, and the average of whatever is not silence
   const W = Math.round(rate * 0.05);
   let sum = 0,
@@ -62,39 +62,91 @@ export function meter(chs, rate, sharp) {
   };
 }
 // how long a recorded tune is before it is the beginning again: the place near the end that is most like the start. { len, fit }
+// It listens in six bands, because a different bar with the same rhythm is not the beginning
 export function period(chs, rate, on, end) {
   const x = chs[0],
-    H = Math.round(rate / 200),
-    N = Math.floor(((end - on) * rate) / H),
-    e = new Float32Array(N);
-  for (let j = 0, s = Math.floor(on * rate); j < N; j++) {
-    let a = 0;
-    for (let i = 0; i < H; i += 4) a += Math.abs(x[s + j * H + i]);
-    e[j] = a / (H / 4);
-  }
-  // what counts is where things begin
-  const d = new Float32Array(N);
-  for (let j = 2; j < N; j++) d[j] = Math.max(0, e[j] - e[j - 2]);
-  const W = Math.min(800, Math.floor(N / 4)),
-    sum = (a, k) => {
-      let s = 0;
-      for (let i = 0; i < W; i++) s += a[k + i] * a[k + i];
-      return s;
-    },
-    d0 = sum(d, 0),
-    e0 = sum(e, 0);
-  let best = 0,
+    D = Math.max(1, Math.round(rate / 11000)), // every third sample or so is enough to hear a tune
+    H = Math.round(rate / 100 / D),
+    N = Math.floor(((end - on) * rate) / (H * D)),
+    K = [90, 180, 360, 720, 1440, 2880].map((f) => 1 - Math.exp((-2 * Math.PI * f * D) / rate)),
+    Z = K.length,
+    y = new Float32Array(Z),
+    e = K.map(() => new Float32Array(N));
+  for (let j = 0, s = Math.floor(on * rate); j < N; j++)
+    for (let i = 0; i < H; i++) {
+      let v = x[s + (j * H + i) * D],
+        up = v;
+      for (let z = Z - 1; z >= 0; z--) {
+        y[z] += K[z] * (up - y[z]);
+        const band = up - y[z]; // what this one let go of
+        up = y[z];
+        e[z][j] += band < 0 ? -band : band;
+      }
+    }
+  const W = Math.min(500, Math.floor(N / 4)),
+    first = Math.floor(N * 0.5),
+    sum = new Float32Array(N);
+  let fit = 0,
     len = 0;
-  for (let k = Math.floor(N * 0.55); k + W < N; k++) {
-    let s = 0;
-    for (let i = 0; i < W; i += 2) s += d[i] * d[k + i];
-    const c =
-      (2 * s) / Math.sqrt(d0 * sum(d, k) + 1e-12) -
-      0.03 * Math.abs(10 * Math.log10((sum(e, k) + 1e-9) / (e0 + 1e-9))) +
-      0.05 * (k / N);
-    if (c > best) ((best = c), (len = (k * H) / rate));
+  for (const E of e) for (let j = 0; j < N; j++) sum[j] += E[j];
+  const like = (k) => {
+    let a = 0,
+      b = 0,
+      c = 0;
+    for (const E of e) {
+      // each band against its own average, so that the bass does not decide everything
+      let ma = 0,
+        mb = 0;
+      for (let i = 0; i < W; i += 2) ((ma += E[i]), (mb += E[k + i]));
+      ma /= W / 2;
+      mb /= W / 2;
+      const q = 1 / (ma + mb + 1e-6);
+      for (let i = 0; i < W; i += 2) {
+        const u = (E[i] - ma) * q,
+          v = (E[k + i] - mb) * q;
+        a += u * u;
+        b += v * v;
+        c += u * v;
+      }
+    }
+    let la = 0,
+      lb = 0;
+    for (let i = 0; i < W; i += 4) ((la += sum[i]), (lb += sum[k + i]));
+    // a place where it is fading out is not the beginning either
+    return c / Math.sqrt(a * b + 1e-12) - 0.04 * Math.abs(20 * Math.log10((lb + 1e-6) / (la + 1e-6))) + (0.04 * k) / N;
+  };
+  // roughly, and then exactly
+  for (let k = first; k + W < N; k += 2) {
+    const c = like(k);
+    if (c > fit) ((fit = c), (len = k));
   }
-  return { len, fit: best };
+  for (const k of [len - 1, len + 1]) if (k > 0 && k + W < N && like(k) > fit) ((fit = like(k)), (len = k));
+  return { len: (len * H * D) / rate, fit };
+}
+// the same place to the sample, or very nearly
+function near(x, rate, on, len) {
+  const a = Math.floor(on * rate),
+    W = Math.floor(rate * 0.35),
+    c = Math.floor((on + len) * rate),
+    S = Math.floor(rate * 0.012);
+  let best = -1,
+    at = 0;
+  const go = (from, to, st, hop) => {
+    for (let d = from; d <= to; d += st) {
+      let s = 0,
+        n = 0;
+      for (let i = 0; i < W && c + d + i < x.length; i += hop) {
+        const v = x[c + d + i];
+        s += x[a + i] * v;
+        n += v * v;
+      }
+      const q = s / Math.sqrt(n + 1e-9);
+      if (q > best) ((best = q), (at = d));
+    }
+  };
+  go(-S, S, 6, 5);
+  go(at - 6, at + 6, 1, 3);
+  return (c + at - a) / rate;
 }
 // folds the end of a recording into its beginning, in place, so that it can go round for ever: whatever padding the file has is never heard.
 // Returns { from, a, b }: play from `from`, and go back to a whenever you get to b
@@ -103,7 +155,8 @@ export function seam(chs, rate, m, music) {
   const L = m.end - m.on;
   if (music) {
     const p = period(chs, rate, m.on, m.end);
-    if (p.fit > 0.5) ((xf = 0.09), (len = p.len));
+    // a hundredth of a second is as near as that gets. The recording itself says the rest
+    if (p.fit > 0.5) ((xf = 0.09), (len = near(chs[0], rate, m.on, p.len)));
   }
   if (!len) ((xf = Math.min(music ? 1.6 : 2.5, L / 4)), (len = L - xf));
   const X = Math.floor(xf * rate),
@@ -120,16 +173,12 @@ export function seam(chs, rate, m, music) {
 // ---------------------------------------------------------------- fetching. A few at a time, and what matters first
 const file = (id, n) => (n ? `${id}-${n}` : id) + '.mp3',
   entry = (f) => IX[f.replace(/(-\d+)?\.mp3$/, '')];
-export function open(ctx, o = {}) {
+export function open(ctx) {
   ac = ctx;
-  if (IX || open.done || (typeof location !== 'undefined' && location.protocol === 'file:' && !o.base)) return; // a page on a disk may not read its neighbours
-  open.done = 1;
-  base = o.base || base;
-  small = o.small ?? (matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory || 8) <= 4);
-  fetch(base + 'index.json')
-    .then((r) => (r.ok ? r.json() : null))
-    .then((j) => j && know(j))
-    .catch(() => {});
+  const R = typeof RECORDED === 'undefined' ? null : RECORDED; // eslint-disable-line no-undef
+  if (IX || !R || location.protocol === 'file:') return; // a page on a disk may not read its neighbours
+  small = matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory || 8) <= 4;
+  know(R);
 }
 // what there is
 export function know(j) {
@@ -276,7 +325,8 @@ function trim() {
 
 // ---------------------------------------------------------------- one sound
 // how loud a file has to be made to leave the game at the loudness in the list. The rest is what every sound goes through on its way out of audio.js
-const OUT = { fx: -1.1, say: 6.1, mus: 15.7 };
+// (and the limiter at the end adds 2.3 dB to everything it is given)
+const OUT = { fx: -3.4, say: 3.8, mus: 13.4 };
 const last = {};
 // the record, or null, and then it is on its way for next time. which: always the same one, please
 function pickOne(id, which) {
@@ -304,7 +354,7 @@ export function shot(ctx, to, t, id, o = {}) {
   s.playbackRate.value = rate;
   g.gain.value = pow(r.e.db - (r.e.kind === 'music' || r.e.kind === 'voice' ? r.mean : r.top) + OUT[o.bus || 'fx']) * (o.g ?? 1);
   // no file is allowed to be so quiet that turning it up is mostly hiss, or so peaky that it hits the limiter by itself
-  g.gain.value = Math.min(g.gain.value, (1.6 / r.peak) * pow(OUT[o.bus || 'fx'] + 1.1), pow(30));
+  g.gain.value = Math.min(g.gain.value, (1.6 / r.peak) * pow(OUT[o.bus || 'fx'] + 3.4), pow(30));
   s.connect(g);
   g.connect(to);
   // a swing is at its loudest before the blow lands, and not after it

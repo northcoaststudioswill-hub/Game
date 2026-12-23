@@ -1,5 +1,5 @@
-// node sound/make-list.mjs -> sound/list.json: every recorded sound the game would like, with what to ask for.
-// Change it here and run it; never edit list.json by hand. test/samples.mjs checks that the two agree, and that the game can reach every one.
+// node sound/make-list.mjs -> sound/list.json and sound/README.md: every recorded sound the game would like, with what to ask for.
+// Change it here and run it; never edit either of them by hand. test/samples.mjs checks that the two agree, and that the game can reach every one.
 //   id     the file: id.mp3, or id-1.mp3 to id-n.mp3 when there are variations. All of them sit in sound/
 //   kind   music, loop, hit, voice, place
 //   sec    how long to ask for.  loop: it goes round.  n: how many, all from the same prompt
@@ -11,6 +11,7 @@
 //   under  how much of the made-up sound is kept beneath, 0 to 1, so that the instant of contact stays exact
 import fs from 'fs';
 import { THEMES } from '../src/score.js';
+import { BLADES } from '../src/data.js';
 import '../src/roadscore.js';
 import '../src/talescore.js';
 const L = [],
@@ -387,7 +388,7 @@ const CUT = {
   paper: ['A blade of stiff folded paper slices. A fast crisp paper cut, very dry and surprisingly mean.', 3, 'a sword of paper'],
 };
 for (const [k, [p, pr, who]] of Object.entries(CUT))
-  hit(`cut_${k}`, pr === 1 ? 6 : 5, 0.6, `A cut lands. The sword: ${who}`, p, {
+  hit(`cut_${k}`, pr === 1 ? 6 : 5, 0.6, `Your cut lands, with ${BLADES[who] ? BLADES[who].name : who}`, p, {
     pr,
     db: k === 'iron' || k === 'steel_heavy' ? -15 : -17,
     under: 0.55,
@@ -1042,8 +1043,68 @@ air(
 );
 
 export const LIST = L;
+// the twenty that would change the game most, in the order to make them
+export const TOP = 'cut_steel_mid hew_mid parry tune_title tune_reeds_full tune_reeds_quiet tune_shore body_reed break last tune_first_full hurt bite kill swing_mid tune_reed_full eat voice_reed air_surf dash'.split(' '); // prettier-ignore
+const rank = (q) => (TOP.includes(q.id) ? TOP.indexOf(q.id) : 100 * q.pr);
+export const JSON_ = '[\n' + L.map((q) => JSON.stringify(q)).join(',\n') + '\n]\n';
+const names = (q) => (q.n > 1 ? `\`${q.id}-1.mp3\` to \`${q.id}-${q.n}.mp3\`` : `\`${q.id}.mp3\``),
+  item = (q, i) =>
+    `${i === undefined ? '' : `**${i + 1}.** `}${names(q)}  \n${q.use}. ${q.sec} seconds${q.n > 1 ? `, ${q.n} different ones` : ''}${q.loop ? ', looped' : ''}.\n\n> ${q.prompt}\n`,
+  KIND = { music: 'Music', hit: 'Sounds', voice: 'Voices', place: 'Backgrounds' },
+  rest = (pr) =>
+    Object.entries(KIND)
+      .map(([k, t]) => [t, L.filter((q) => q.pr === pr && q.kind === k && !TOP.includes(q.id)).sort((a, b) => rank(a) - rank(b))])
+      .filter(([, M]) => M.length)
+      .map(([t, M]) => `### ${t}\n\n${M.map((q) => item(q)).join('\n')}`)
+      .join('\n');
+export const README = `# Your own recordings
+
+The game makes all of its own music and sound, and it is finished like that. You do not need anything in this folder.
+
+If you ever want real recordings in their place, make MP3 files with any sound generator, or with a microphone, and put them here.
+Each one takes the place of one made-up sound. You can do one, or twenty, or all of them, in any order: whatever is missing stays as it is now.
+
+## How
+
+1. Pick a sound below, and paste its prompt into the generator.
+2. Save it as an MP3 with exactly the name given, in this folder. Where it says 1 to 6, make six different ones from the same prompt, so that they do not repeat. One is enough to begin with.
+3. Run \`node build.mjs\`. It says how many recordings it found, and puts them in \`dist/sound/\`.
+4. Put the whole \`dist\` folder online, \`sound\` and all. A page opened straight from your disk is not allowed to read the files next to it, so there you will hear the made-up sounds.
+
+You do not have to trim silence, match the volume, or make loops join up. The game does that.
+
+## What to listen for
+
+- **Hits** must be loud from the very start. Throw away any that build up to it.
+- **Music** should have no singing, no slow beginning and no fade at the end.
+- **A quiet and a full version** of one tune should sound like the same tune. The speed and key are in both prompts. The game changes from one to the other as the fight heats up.
+- **Voices** should have no real words in them.
+- MP3 at 96 kbps is plenty for music and backgrounds, and 64 for everything else. All of the first two groups together come to about ${Math.round(L.filter((q) => q.pr < 3).reduce((a, q) => a + (q.sec * q.n * q.kbps) / 8, 0) / 1024)} MB.
+
+The gold and red warnings always keep the made-up sound on top, and sword hits keep some of it underneath, so that they are never late.
+
+## The first 20: these make the biggest difference
+
+${TOP.map((t, i) =>
+  item(
+    L.find((q) => q.id === t),
+    i,
+  ),
+).join('\n')}
+## Next
+
+${rest(1)}
+## After that
+
+${rest(2)}
+## If you are enjoying yourself
+
+These would take the total well past what a phone wants to download, so choose.
+
+${rest(3)}`;
 if (process.argv[1] && process.argv[1].endsWith('make-list.mjs')) {
-  fs.writeFileSync(new URL('list.json', import.meta.url), '[\n' + L.map((q) => JSON.stringify(q)).join(',\n') + '\n]\n');
+  fs.writeFileSync(new URL('list.json', import.meta.url), JSON_);
+  fs.writeFileSync(new URL('README.md', import.meta.url), README);
   const KB = (f) => Math.round(L.filter(f).reduce((a, q) => a + q.sec * q.n * (q.kbps / 8), 0));
   console.log(
     L.length,

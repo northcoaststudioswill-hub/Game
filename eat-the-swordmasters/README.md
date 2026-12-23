@@ -37,6 +37,7 @@ Open `dist/index.html` in a browser. Source is in `src/`; `node build.mjs` rebui
 - `src/taletalk.js`, `src/talepeople.js`: its words; and the story of everybody who lives on the shore, in parts, with things to do in them
 - `src/taleplay.js`, `src/talescenes.js`, `src/taleshore.js`, `src/talepen.js`: that on the page: the pictures for each page, what is left on the sand, and the handwriting
 - `src/talescore.js`: the music for the story, the student, Pell, the endings and the floors above; `src/audio.js` has `SWORDS`, what each sword sounds like
+- `src/samples.js`: plays an MP3 in place of a made-up sound, if there is one in `sound/`. There are none, and none are needed. `sound/README.md` says how to add some
 - `src/options.js`, `src/access.js`, `src/save.js`: options, sounds you can see and marks you can hear, mending old saves
 
 Tests:
@@ -60,6 +61,7 @@ Tests:
 - `node test/tale.mjs`: the story in every order there is, whoever has been eaten, and what the sand says at every step; how many hours it comes to
 - `node test/talepage.mjs`: the story in the real page: pages, people, errands, fights, Pell, two weeks away, both ways it can end
 - `node test/talesound.mjs`: swords that differ, hits on time, music that takes minutes to come round, a band that follows the fight
+- `node test/samples.mjs`: the list of possible recordings, and stand-in MP3s made for the test: on the dot, looped, as loud as asked, and nothing lost without them
 - `node test/audio.mjs`: renders every sound offline and flags anything silent or clipping
 - `node test/shore.mjs`: a hundred days of conversation in node, then the shore in a real page with keys, taps, a pad and old saves
 - `node test/frame.mjs`: bots fight everything on three screens and it measures how often an attacker or its mark is out of the picture

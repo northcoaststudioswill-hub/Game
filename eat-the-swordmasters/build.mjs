@@ -3,6 +3,19 @@ import { build } from 'esbuild';
 import fs from 'fs';
 const out = process.argv[2] || 'dist';
 process.chdir(new URL('.', import.meta.url).pathname);
+// Recordings, if there are any in sound/ (see sound/README.md). They are copied to sit beside the page, and the page is told which there are, so
+// that it never asks for one that is not. None at all is how the game ships, and then nothing here does anything
+const sound = process.env.SOUND || 'sound/',
+  there = new Set(fs.existsSync(sound) ? fs.readdirSync(sound).filter((f) => f.endsWith('.mp3')) : []),
+  mp3 = [],
+  ix = {};
+if (there.size)
+  for (const { id, n, kind, db, under, load, as, loop, pair } of JSON.parse(fs.readFileSync('sound/list.json', 'utf8'))) {
+    const N = [...Array(n + 1).keys()].filter((i) => there.has(i ? `${id}-${i}.mp3` : `${id}.mp3`));
+    if (!N.length) continue;
+    ix[id] = { n: N, kind, db, under, load, as, loop: loop || undefined, pair: pair && 1 };
+    mp3.push(...N.map((i) => (i ? `${id}-${i}.mp3` : `${id}.mp3`)));
+  }
 const r = await build({
   entryPoints: ['src/main.js'],
   bundle: true,
@@ -12,6 +25,7 @@ const r = await build({
   legalComments: 'none',
   charset: 'utf8',
   minifyWhitespace: true,
+  define: { RECORDED: mp3.length ? JSON.stringify(ix) : 'null' },
   alias: { three: './node_modules/three/build/three.module.min.js' },
 });
 const f = (n, file, w) =>
@@ -39,25 +53,8 @@ const h = fs
   .replace('<!--APP-->', () => `<script>\n${boot(r.outputFiles[0].text.replace(/<\/script/g, '<\\/script'))}</script>`);
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(out + '/index.html', h);
-// recordings sit beside the page, with a note of what there is (src/samples.js reads it). None at all is fine
-const list = fs.existsSync('sound/list.json') ? JSON.parse(fs.readFileSync('sound/list.json', 'utf8')) : [],
-  there = new Set(fs.existsSync('sound') ? fs.readdirSync('sound').filter((f) => f.endsWith('.mp3')) : []),
-  ix = {};
-for (const { id, n, kind, db, under, load, as, loop, pair } of list) {
-  const N = [...Array(n + 1).keys()].filter((i) => there.has(i ? `${id}-${i}.mp3` : `${id}.mp3`));
-  if (N.length) ix[id] = { n: N, kind, db, under, load, as, loop: loop || undefined, pair: pair && 1 };
-}
-let mp3 = 0;
-if (Object.keys(ix).length) {
+for (const f of mp3) {
   fs.mkdirSync(out + '/sound', { recursive: true });
-  fs.writeFileSync(out + '/sound/index.json', JSON.stringify(ix));
-  for (const id in ix)
-    for (const i of ix[id].n) {
-      const f = i ? `${id}-${i}.mp3` : `${id}.mp3`;
-      fs.copyFileSync(`sound/${f}`, `${out}/sound/${f}`);
-      mp3 += fs.statSync(`sound/${f}`).size;
-    }
+  fs.copyFileSync(sound + f, `${out}/sound/${f}`);
 }
-console.log(
-  (h.length / 1024).toFixed(0) + ' KB' + (mp3 ? `, and ${(mp3 / 1048576).toFixed(1)} MB of sound in ${there.size} files` : ''),
-);
+console.log((h.length / 1024).toFixed(0) + ' KB' + (mp3.length ? `, and ${mp3.length} recordings beside it` : ''));

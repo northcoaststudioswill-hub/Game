@@ -6,6 +6,7 @@ import './talescore.js';
 import { band, RATE } from './voices.js';
 import { BLADES } from './data.js';
 import * as Smp from './samples.js';
+export { Smp as samples };
 const rnd = (a, b) => a + Math.random() * (b - a),
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const vol = { music: 0.6, sfx: 0.8, voice: 0.8 };
@@ -278,6 +279,40 @@ const TALE = {
     nz(t, 0.04, 900, { g: 0.24, q: 1.4 });
     [440, 587].forEach((f, i) => tone(f, t + 0.14 + i * 0.07, 0.7, { g: 0.1, a: 0.02 }));
   },
+}; // prettier-ignore
+// what each of them has to say about it, as it goes. Short, and none of it dignified
+const CRY = {
+  // a squawk
+  skit: (t, p) => (tone(980 * p, t, 0.06, { f2: 1420, g: 0.16, w: 'sawtooth', a: 0.004 }), tone(1300 * p, t + 0.06, 0.09, { f2: 760, g: 0.14, w: 'sawtooth' })),
+  // a honk, all the way down its neck
+  spear: (t, p) => [1, 1.5].forEach((m, i) => tone(370 * m * p, t, 0.34, { f2: 175 * m, g: 0.15 / (i + 1), w: 'sawtooth', a: 0.015 })),
+  // out, like a light
+  jelly: (t, p) => (tone(620 * p, t, 0.36, { f2: 210, g: 0.2, a: 0.02 }), tone(930 * p, t + 0.02, 0.2, { f2: 340, g: 0.07, a: 0.02 })),
+  // a grunt, and the suction letting go
+  shell(t, p) {
+    tone(150 * p, t, 0.13, { f2: 104, g: 0.26, w: 'sawtooth', a: 0.01 });
+    tone(230 * p, t + 0.17, 0.05, { f2: 620, g: 0.24, a: 0.002 });
+  },
+  eel: (t, p) => (nz(t, 0.16, 4200 * p, { f2: 1500, g: 0.3, q: 3, a: 0.01 }), tone(420 * p, t + 0.12, 0.09, { f2: 700, g: 0.12 }), tone(520 * p, t + 0.2, 0.08, { f2: 300, g: 0.1 })),
+  // somebody in there
+  bell: (t, p) => (tone(247 * p, t, 0.24, { f2: 239, g: 0.24, w: 'triangle', a: 0.001 }), tone(131 * p, t + 0.12, 0.24, { f2: 98, g: 0.2, w: 'sawtooth', a: 0.05 })),
+  // one last snap
+  clam: (t, p) => [0, 0.1].forEach((d, i) => (nz(t + d, 0.016, 2400 * p, { g: 0.5, q: 1, a: 0.001 }), tone((520 - i * 160) * p, t + d, 0.04, { f2: 230, g: 0.24, w: 'square', a: 0.001 }))),
+  // spines, settling
+  urchin(t, p) {
+    for (let i = 0; i < 7; i++) tone((1900 - i * 130) * p * rnd(0.95, 1.05), t + i * 0.028, 0.03, { g: 0.12, w: 'triangle', a: 0.001 });
+    tone(1150 * p, t + 0.21, 0.08, { f2: 1650, g: 0.1 });
+  },
+  // tut, tut, and a sigh
+  nurse(t, p) {
+    [0, 0.09].forEach((d) => nz(t + d, 0.02, 1900 * p, { g: 0.42, q: 5, a: 0.001 }));
+    tone(440 * p, t + 0.18, 0.28, { f2: 262, g: 0.14, w: 'triangle', a: 0.05 });
+  },
+  // a long way down, and embarrassed about it
+  huff(t, p) {
+    for (let i = 0; i < 9; i++) tone((300 - i * 17) * p, t + i * 0.052, 0.045, { f2: (262 - i * 17) * p, g: 0.2 - i * 0.012, w: 'sawtooth', a: 0.004 });
+  },
+  angler: (t, p) => (tone(210 * p, t, 0.17, { f2: 84, g: 0.32, a: 0.01 }), tone(1760 * p, t + 0.2, 0.18, { f2: 1700, g: 0.1, w: 'triangle' })),
 }; // prettier-ignore
 // ---- the student. Everything it does is a size smaller than yours, and higher, so that there is never a doubt whose it was
 const KID = {
@@ -946,6 +981,13 @@ const FXS = {
     tone(170 * p, t, 0.25, { f2: 44, g: 0.4 });
     tone(360 * p, t, 0.1, { f2: 130, g: 0.24, w: 'triangle' });
     body(MAT[o.k], t + 0.04, p * 0.7, 0.5);
+    if (CRY[o.k]) {
+      // well under the warnings: somebody else is always about to hit you
+      const b = boost;
+      boost *= 0.5;
+      CRY[o.k](t + 0.05, p);
+      boost = b;
+    }
     // whatever they were made of, landing
     for (let i = 0; i < 3; i++) nz(t + 0.17 + i * rnd(0.05, 0.08), 0.05, rnd(260, 620) * p, { g: 0.2, q: 4 });
   },

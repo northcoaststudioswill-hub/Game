@@ -48,7 +48,7 @@ Replays: a fight is its start and what was pressed.
 - Anything that lasts and changes a fight goes in `KEEP`, `SIDE` or `RUN` in `src/replay.js`. New foes must pass `mendStart` there. Add a case to `test/replay.mjs`.
 - Ground is `sim.A`, never `ARENA`. New ground goes in `LAND` in `src/roadsim.js` or the same shape.
 
-`node test/all.mjs` must pass before you finish: about 680 checks today. The page must stay under 3 MB, and under 1 MB sent.
+`node test/all.mjs` must pass before you finish: about 740 checks today. The page must stay under 3 MB, and under 1 MB sent.
 
 ## The shape of the whole, and `tale.finale()`
 `src/tale.js` holds one table, `CHAPTERS`: what the player is wondering, when it opens, when it is answered, what it changes on the shore and
@@ -90,6 +90,9 @@ Whoever makes the last ending has one hook, `tale.finale()` (on the `tale` that 
 - A new sword has a sound at once, guessed from how hard and how far it hits. To choose it: `SWORDS.yourid = { w, l, m, e, two }` in `src/audio.js`, or `snd: { w, l, m }`
   on the sword in `data.js`. w weight 0 to 1, l length 0 to 1, m one of steel thin iron bone wood glass stone shell water fire string paper rough, e how keen,
   two the seconds between two blades. Bodies are in `MAT`. `node test/talesound.mjs` fails if two swords sound alike or anything is louder than a warning.
+- Everything is made up on the spot, and that is what ships. `src/samples.js` plays a recording instead when the owner has put one in `sound/`; `build.mjs` writes what is there
+  into the page, so with none there is not even a request. A new sound or tune needs a line in `sound/make-list.mjs` (run it) only if somebody might like to record it.
+  Keep calling `play`, `music` and `sting`.
 
 Tell the tale that there is something up there: it looks at `FLOORS.length > 5`, or set `ABOVE.here = () => true` from `src/tale.js`.
 Until then it never points at the door, and ends without it. Tunes for the new floors are in `src/talescore.js`: `up1` `up2` `up3`, `upm1` to `upm5`, `uplast`.
