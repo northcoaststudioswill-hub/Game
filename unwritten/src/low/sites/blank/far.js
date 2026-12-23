@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { clamp01, smoothstep, lerp } from '../../../core/math.js';
 import { lineZ } from '../../plan.js';
 import { PATCH, LEVEL, COLS, colX, COL_H, STAIR, HOUSE, HILL_OUT, ISLE, sdGap } from './plan.js';
-import { figure } from './figure.js';
+import { figure, figureStone } from './figure.js';
 import { Strokes, Wash, washMaterial, strokeMaterial, drawingUniforms, INK, PENCIL, PAPER, SHADE } from './drawing.js';
 
 export function farPage(site, group) {
@@ -26,4 +26,4 @@ export function farPage(site, group) {
 }
 
 /** Once it is finished it is there from everywhere. */
-export function farFigure(site) { const m = new THREE.Mesh(figure(site.world.strata, ISLE.x, LEVEL, ISLE.z, 0, 0.42), site.world.mats.arch); m.name = 'blank-far-figure'; site.far.add(m); return m; }
+export function farFigure(site) { const m = new THREE.Mesh(figure(site.world.strata, ISLE.x, LEVEL, ISLE.z, 0, 0.42), figureStone(site.world, true)); m.name = 'blank-far-figure'; site.far.add(m); return m; }

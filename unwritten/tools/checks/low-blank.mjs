@@ -47,20 +47,22 @@ export default async ({ ev, page, assert }) => {
 
   // ---- the fight, played plainly: close, strike, dodge what is decided, jump the rule, leave the grey squares, shoot it when it mends
   await ev(() => { const g = __game; g.teleportTo(707.2, -133.8, Math.PI); BT.sim(0.6); }); r = await ev(over); assert(!r.b, 'back over: ' + JSON.stringify(r));
+  if (process.env.BLANK_SKILL) await ev((k) => { window.BSKILL = k; }, +process.env.BLANK_SKILL);
   await ev(() => { const g = __game, c = g.controller, F = S.fight, P = S.page; window.BF = { t: 0, hits: 0, low: 100, falls0: P.falls, seen: {}, phases: [], lines: 0 };
     window.fightFor = (sec) => { const X = window.BF, end = X.t + sec; let hp = g.player.health.current;
       while (X.t < end && F.boss && F.boss.mode !== 'finished') {
         const b = F.boss, dx = b.pos.x - c.pos.x, dz = b.pos.z - c.pos.z, d = Math.hypot(dx, dz), o = { press: [] }; X.seen[b.mode] = (X.seen[b.mode] || 0) + 1; if (X.phases[b.phase] === undefined) X.phases[b.phase] = +X.t.toFixed(1);
-        g.cam.yaw = Math.atan2(dx, dz); g.cam.pitch = 0.2; let dt = 1 / 15;
+        g.cam.yaw = Math.atan2(dx, dz); g.cam.pitch = 0.2; let dt = 1 / 15; if (b.mode !== X.was) { X.was = b.mode; X.sleep = Math.random() > (window.BSKILL || 1); }
         const here = P.solid(c.pos.x, c.pos.z), rule = g.drafts.rules.list.find((q) => q.phase === 'slide' && !q.done && Math.abs((c.pos.x - q.ox) * q.dx + (c.pos.z - q.oz) * q.dz - q.d) < 1.9);
         const ahead = (mx, my) => { const y = g.cam.yaw, x = c.pos.x + (Math.sin(y) * my - Math.cos(y) * mx) * 1.6, z = c.pos.z + (Math.cos(y) * my + Math.sin(y) * mx) * 1.6; return P.solid(x, z) > 0.5 && Math.hypot(x - 707.2, z + 157) < 14; };
         const go = (L) => { for (const [mx, my] of L) if (ahead(mx, my)) { o.moveX = mx; o.moveY = my; return; } };
-        if (b.mode === 'still') { if (g.writing.light > 0.4 && b.t > 3) { if (d > 6) o.moveY = 1; else { BT.write(b.pos.x, b.pos.z); X.lines++; X.t += 1.1; BT.sim(0.4); X.t += 0.4; continue; } } }
+        if (X.sleep && b.mode !== 'still' && here > 0.3) { if (Math.random() < 0.5) go([[0, 1], [0.7, 0.7], [-0.7, 0.7]]); else if (d < 2.4 && Math.random() < 0.3) o.press.push('attack'); }
+        else if (b.mode === 'still') { if (g.writing.light > 0.4 && b.t > 3) { if (d > 6) o.moveY = 1; else { BT.write(b.pos.x, b.pos.z); X.lines++; X.t += 1.1; BT.sim(0.4); X.t += 0.4; continue; } } }
         else if (rule) { o.press.push('jump'); go([[0, 1]]); }
         else if ((b.mode === 'windup' && b.told || b.mode === 'strike' && !b.hurtDone) && d < 6) { o.press.push('dodge'); go([[1, 0], [-1, 0], [0, -1]]); }
         else if (b.mode === 'arm' && b.told && !b.hurtDone) { go([[1, 0], [-1, 0]]); o.press.push('dodge'); }
         else if (here < 0.7) { let best = null, bs = 0; for (let a = 0; a < 8; a++) { const mx = Math.sin(a * 0.785), my = Math.cos(a * 0.785), y = g.cam.yaw, x = c.pos.x + (Math.sin(y) * my - Math.cos(y) * mx) * 2, z = c.pos.z + (Math.cos(y) * my + Math.sin(y) * mx) * 2, q = Math.min(P.solid(x, z), 15 - Math.hypot(x - 707.2, z + 157)); if (q > bs) { bs = q; best = [mx, my]; } } if (best) { o.moveX = best[0]; o.moveY = best[1]; } }
-        else if (b.mode === 'again' && b.t > 0.7) { if (!c.armed) o.press.push('arm'); else o.press.push('fire'); }
+        else if (b.mode === 'again' && b.t > 0.7) { if (!c.armed) o.press.push('arm'); else if (X.t - (X.shot || 0) > 0.5) { X.shot = X.t; X.shots = (X.shots || 0) + 1; o.press.push('attack'); } }
         else if (b.mode === 'stalk' && d < 7 && g.writing.light > 0.95 && !b.heldCd) { BT.write(b.pos.x, b.pos.z); X.lines++; X.t += 1.1; continue; }
         else { if (c.armed) o.press.push('arm'); if (d > 2.2) go([[0, 1], [0.7, 0.7], [-0.7, 0.7], [1, 0], [-1, 0]]); else o.press.push('attack'); o.sprint = d > 5; }
         BT.sim(dt, o); X.t += dt; const h = g.player.health.current; if (h < hp - 3) X.hits++; hp = h; X.low = Math.min(X.low, h);

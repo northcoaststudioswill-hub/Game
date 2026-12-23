@@ -9,7 +9,7 @@
 //   the hill       an outline, with its contours guessed at
 
 import { TAU, clamp01, lerp, makeRng, noise2 } from '../../../core/math.js';
-import { LEVEL, WAY, COLS, colX, COL_H, COL_R, STAIR, HOUSE, HILL_OUT, ISLE, VP, RUB, sdGap } from './plan.js';
+import { LEVEL, WAY, COLS, colX, COL_H, COL_R, STAIR, HOUSE, HILL_OUT, ISLE, VP, sdGap } from './plan.js';
 import { INK, PENCIL, FAINT, TERRA, PAPER, SHADE, TEAL, ROSE, OCHRE } from './drawing.js';
 
 const Y = LEVEL + 0.03;
@@ -169,7 +169,7 @@ function hill(K, r) {
   // its outline, from three places he might stand, each drawn a few times over
   for (const [a, n] of [[0.95, 3], [0.2, 2], [1.75, 2]]) for (let q = 0; q < n; q++) { const P = [], c = Math.cos(a), s = Math.sin(a), e = 1 + (q - 1) * 0.03; for (let i = 0; i <= 28; i++) { const u = -1 + 2 * i / 28, hh = (1 - u * u) * h * e * (1 + 0.09 * Math.sin(u * 5 + a * 3)), f = form(u > 0 ? a : a + Math.PI); P.push([x + c * u * rx * f + (1 - u * u) * 1.6, y0 + Math.max(0.04, hh), z + s * u * rz * f]); } K.path(P, q ? FAINT : INK, q ? 0.028 : 0.05, 0.9, q ? 0.03 : 0.01); }
   // a few strokes of shade down one side, and one small tree on the top, which somebody had wanted to get to
-  for (let i = 0; i < 26; i++) { const a = 0.3 + i * 0.045, t = r.range(0.05, 0.55), s = Math.sqrt(1 - t), f = form(a), l = r.range(0.06, 0.14); const p = (tt) => { const ss = Math.sqrt(1 - tt) * f; return [x + Math.cos(a) * rx * ss + tt * 1.6, y0 + tt * h, z + Math.sin(a) * rz * ss]; }; void s; K.line(p(t), p(t + l), PENCIL, 0.03, { al: 0.6 }); }
+  for (let i = 0; i < 26; i++) { const a = 0.3 + i * 0.045, t = r.range(0.05, 0.55), f = form(a), l = r.range(0.06, 0.14); const p = (tt) => { const ss = Math.sqrt(1 - tt) * f; return [x + Math.cos(a) * rx * ss + tt * 1.6, y0 + tt * h, z + Math.sin(a) * rz * ss]; }; K.line(p(t), p(t + l), PENCIL, 0.03, { al: 0.6 }); }
   const tx = x + 1.4, ty = y0 + h, tz = z; K.path([[tx, ty, tz], [tx + 0.1, ty + 0.9, tz], [tx - 0.05, ty + 1.8, tz]], INK, 0.05); for (let i = 0; i < 9; i++) K.ring([tx + r.range(-0.6, 0.6), ty + r.range(1.6, 2.7), tz + r.range(-0.5, 0.5)], [0.7, 0, 0.7], [0, 1, 0], r.range(0.35, 0.7), r.range(0.25, 0.5), PENCIL, 0.03, { a0: r() * 6, a1: r() * 6 + 5, n: 12 });
 }
 
@@ -177,6 +177,6 @@ function hill(K, r) {
 function crossings(K) {
   // the edges of a bridge, dotted, each side of what was rubbed out: nobody drew it
   const go = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L; for (const s of [-0.62, 0.62]) { for (let d = 0; d < L; d += 0.72) { const e = Math.min(L, d + 0.4), near = sdGap(x0 + ux * d, z0 + uz * d) > 0; K.line([x0 + ux * d - uz * s, Y + 0.02, z0 + uz * d + ux * s], [x0 + ux * e - uz * s, Y + 0.02, z0 + uz * e + ux * s], TERRA, near ? 0.05 : 0.036, { over: 0, live: near ? 0 : 0.03, al: 0.95 }); } } };
-  go(703.2, -102.5, 704.1, -110.2); go(ISLE.x, ISLE.z + ISLE.ring + 0.7, ISLE.x, ISLE.z + ISLE.r - 0.8); void RUB;
+  go(703.2, -102.5, 704.1, -110.2); go(ISLE.x, ISLE.z + ISLE.ring + 0.7, ISLE.x, ISLE.z + ISLE.r - 0.8);
   for (const [x, z] of [[703.2, -102.5], [ISLE.x, ISLE.z + ISLE.ring + 0.7]]) K.line([x - 1.3, Y + 0.02, z], [x + 1.3, Y + 0.02, z], TERRA, 0.05, { over: 0.2 });
 }

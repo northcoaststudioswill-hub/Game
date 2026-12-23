@@ -7,10 +7,10 @@
 import * as THREE from 'three';
 import { clamp, clamp01, smoothstep } from '../../../core/math.js';
 import { FLAGS } from '../../plan.js';
-import { LEVEL, ISLE, CELL, cellAt, cellPos, isCell } from './plan.js';
+import { LEVEL, ISLE, cellAt, cellPos } from './plan.js';
 import { Wash, Strokes, PAPER, SHADE, INK, PENCIL, TERRA } from './drawing.js';
 import { Corrected } from '../../../drafts/corrected.js';
-import { figure, FIG_H, PLINTH } from './figure.js';
+import { figure, figureStone, FIG_H, FIG_STEPS, FIG_R } from './figure.js';
 
 const WALLS = 6, WALL_H = 2.05, WARN = 1.5, OUT_FOR = 15, MAX_OUT = 8, WALL_FOR = 9, P0 = 8;     // walls use the wash's parts 8..13
 
@@ -104,10 +104,14 @@ export class Fight {
   // ---------------------------------------------------------------- finished
   felled() { this.clear(); this.on = false; this.done = true; this.revealT = 0; this.site.flag(FLAGS.blank); this._stone(); this.fig.geometry.setDrawRange(0, 0); this.page.close(false); }
   _stone() {
-    if (this.fig) return; const S = this.site, W = S.world, g = figure(W.strata, ISLE.x, LEVEL, ISLE.z, 0, 1); this.fig = S.mesh(g, W.mats.arch, { name: 'blank-figure' }); this.figN = g.index.count; S.farFigure && S.farFigure();
-    W.collision.addCylinder({ x: ISLE.x, z: ISLE.z, r: 1.52, y0: LEVEL - 1, y1: LEVEL + 0.28, climbable: false, tag: 'blank' }); W.collision.addCylinder({ x: ISLE.x, z: ISLE.z, r: 0.62, y0: LEVEL - 1, y1: LEVEL + FIG_H, climbable: false, walkable: false, tag: 'blank' }); void PLINTH;
+    if (this.fig) return; const S = this.site, W = S.world, g = figure(W.strata, ISLE.x, LEVEL, ISLE.z, 0, 1); this.fig = S.mesh(g, figureStone(W), { name: 'blank-figure' }); this.figN = g.index.count; S.farFigure && S.farFigure();
   }
-  _finished(now) { this.done = true; this._stone(); this.page.close(now); this.revealT = -1; }
+  /** To be walked round, and stepped up on. */
+  _solid() {
+    if (this.solidUp) return; this.solidUp = true; const C = this.site.world.collision, at = { x: ISLE.x, z: ISLE.z, y0: LEVEL - 1, climbable: false, tag: 'blank' };
+    for (const [r, h] of FIG_STEPS) C.addCylinder({ ...at, r, y1: LEVEL + h }); C.addCylinder({ ...at, r: FIG_R, y1: LEVEL + FIG_H, walkable: false });
+  }
+  _finished(now) { this.done = true; this._stone(); this._solid(); this.page.close(now); this.revealT = -1; }
 
   update(dt, ctx) {
     const U = this.site.U.uFill.value; this.t += dt;
@@ -130,14 +134,18 @@ export class Fight {
     if ((this._en = (this._en || 0) - dt) <= 0) { this._en = 0.5; const g = this.game; if (this.on && Array.isArray(g.cairns)) for (const w of this.walls) if (!g.cairns.includes(w.proxy)) g.cairns.push(w.proxy); if (!this.on && g.cairns) for (const w of this.walls) { const i = g.cairns.indexOf(w.proxy); if (i >= 0) g.cairns.splice(i, 1); } }
     if (this.revealT >= 0) this._reveal(dt);
   }
-  /** The ink goes up it, and what was ink is stone, from the feet. */
+  /** The ink comes off, from the feet; then it is drawn again on its squares, at the size they were ruled for, in stone. */
   _reveal(dt) {
-    const b = this.boss, D = this.game.drafts, t0 = this.revealT; this.revealT += dt; const t = this.revealT, k = smoothstep(2.2, 5.0, t); this.fig.geometry.setDrawRange(0, Math.floor(this.figN / 3 * k) * 3);
-    if (Math.floor(t * 4) !== Math.floor(t0 * 4) && t > 2.2 && t < 5) this.game.sound.scratch(_v.set(ISLE.x, LEVEL + FIG_H * k, ISLE.z), 2);
-    if (t0 < 6.8 && t >= 6.8) { this.game.sound.settle(_v.set(ISLE.x, LEVEL, ISLE.z), 5); this.game.cam.shake = Math.max(this.game.cam.shake, 0.05); if (this.game.rings) this.game.rings.spawn(_v.set(ISLE.x, LEVEL + 0.05, ISLE.z), _up, 4.5); this.site.toast('Finished', 'It took the line. It is stone from the feet up, with both its arms, and it has found out how it stands. The page has closed behind you, on the near side.', 10); }
-    if (t > 7.4) { this.revealT = -1; if (b) { D.despawn(b); this.boss = null; } }
+    const b = this.boss, g = this.game, D = g.drafts, c = g.controller, t0 = this.revealT; this.revealT += dt; const t = this.revealT, k = smoothstep(3.0, 7.0, t), at = (s) => t0 < s && t >= s; this.fig.geometry.setDrawRange(0, Math.floor(this.figN / 3 * k) * 3);
+    // it wants room: he is leant back out of it before there is anything there
+    const dx = c.pos.x - ISLE.x, dz = c.pos.z - ISLE.z, d = Math.hypot(dx, dz) || 1; if (t > 1 && !this.solidUp) { if (d < 4) D.kb.set((dx || 0.1) / d * 3.4, 0, dz / d * 3.4); else if (t > 2.6) this._solid(); }
+    if (at(1) && g.rings) g.rings.spawn(_v.set(ISLE.x, LEVEL + 0.05, ISLE.z), _up, 4.2);
+    if (Math.floor(t * 4) !== Math.floor(t0 * 4) && t > 3 && t < 7) g.sound.scratch(_v.set(ISLE.x, LEVEL + FIG_H * k, ISLE.z), 2);
+    if (at(4.2) && b) { D.despawn(b); this.boss = null; }
+    if (at(7.2)) { g.sound.settle(_v.set(ISLE.x, LEVEL, ISLE.z), 5); g.cam.shake = Math.max(g.cam.shake, 0.05); if (g.rings) g.rings.spawn(_v.set(ISLE.x, LEVEL + 0.05, ISLE.z), _up, 6.5); this.site.toast('Finished', 'It took the line. Then it was drawn once more, on the squares that were ruled for it, at the size it was meant for, with both its arms. The page has closed behind you, on the near side.', 10); }
+    if (t > 7.4 && this.solidUp) this.revealT = -1;
   }
   /** How far the ink has come off the stone, from the crown down (corrected.js asks). */
-  peel() { return this.revealT >= 0 ? smoothstep(4.6, 7.2, this.revealT) : 0; }
+  peel() { return this.revealT >= 0 ? smoothstep(1.4, 3.8, this.revealT) : 0; }
 }
-const _v = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0); void isCell; void CELL;
+const _v = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);

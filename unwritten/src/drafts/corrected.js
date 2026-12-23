@@ -24,12 +24,12 @@
 
 import { Scrawl } from './scrawl.js';
 import { SCRAWL } from './anatomy.js';
-import { BOIL, clamp, lerp, ease, CONS, TERRA, TELL_LEAD } from './draft.js';
+import { clamp, lerp, ease, CONS, TERRA, TELL_LEAD } from './draft.js';
 import { cue } from './cues.js';
 import { NOTES, KINDS } from './notes.js';
 
 export const CORRECTED = {
-  ...SCRAWL, kind: 'corrected', scale: 2.05, hp: 15, paper: '#efe4cb', accent: '#b4532f', tone: 0.06, annotate: true,
+  ...SCRAWL, kind: 'corrected', scale: 2.05, hp: 40, paper: '#efe4cb', accent: '#b4532f', tone: 0.06, annotate: true,
   tempo: { run: 1, wind: 0.74, lunge: 0.95, measure: false, retreat: 0, held: 0, reach: false, rule: false, dmg: 14, heavy: true, hw: 4.4 },
 };
 NOTES.corrected = 'There are three of it in the one place, and they do not agree. Only one is inked at a time. The others hang about it a beat late, and when I thought I had it, it was one of the others.';
@@ -39,7 +39,7 @@ NOTES['corrected-done'] = 'I put one line through it and it took it. It is stone
 KINDS.splice(6, 0, { id: 'corrected', name: 'The Corrected', sub: 'three tries at one figure', notes: ['corrected', 'corrected-ground', 'corrected-last', 'corrected-done'] });
 
 const LAG = 9;                                        // how many redraws back the others may be
-const QUEUE = [['chain', 'rule', 'chain', 'rub', 'chain', 'lane'], ['rub', 'chain', 'rule', 'again', 'lane', 'chain']];
+const QUEUE = [['chain', 'rub', 'lane', 'chain', 'rule'], ['rule', 'again', 'chain', 'lane', 'rub', 'chain']];
 
 /** One of the tries that is not the inked one: only its lines, posed from what the inked one did a moment ago. */
 class Try extends Scrawl {
@@ -54,11 +54,11 @@ class Try extends Scrawl {
 
 export class Corrected extends Scrawl {
   constructor(drafts, x, z, id, host) {
-    super(drafts, x, z, id, CORRECTED); this.host = host; this.poise = 4; this.bodyR = 0.55; this.boost = 0.12;
+    super(drafts, x, z, id, CORRECTED); this.host = host; this.poise = 6; this.bodyR = 0.55; this.boost = 0.12;
     this.tries = [new Try(drafts, x, z, id + 1), new Try(drafts, x, z, id + 2)]; for (const t of this.tries) drafts.group.add(t.group);
     this.hist = Array.from({ length: LAG }, () => ({})); this.hi = 0; this._z = { crouch: 1 }; this.start();
   }
-  start() { this.phase = 0; this.qi = 0; this.left = 2; this.maxHp = this.plan.hp; this.hp = this.maxHp; this.chain = 0; this.heldCd = 0; this.inks = 0; this.tryOut = 0; this.away = 0; for (const t of this.tries || []) { t.want = 1; t.erase = 1; } }
+  start() { this.phase = 0; this.qi = 0; this.left = 2; this.maxHp = this.plan.hp; this.hp = this.maxHp; this.chain = 0; this.heldCd = 0; this.steady = 0; this.inks = 0; this.tryOut = 0; this.away = 0; for (const t of this.tries || []) { t.want = 1; t.erase = 1; } }
   get heavy() { return true; }
   get threat() { return super.threat || (this.mode === 'arm' && this.told && !this.hurtDone); }
   get committed() { return super.committed || this.mode === 'arm'; }
@@ -73,7 +73,8 @@ export class Corrected extends Scrawl {
       this._drop(); this.holdFor = this.heldCd > 0 ? 0.9 : 3.2; this.heldCd = 9; m = 'held';
     } else if (m === 'inked') { this.giveUp(); return; }
     else if (m === 'stagger') this._drop();
-    super.enter(m);
+    if (this.mode === 'stagger' && m === 'stalk') { this.steady = 4.5; this.mustCd = 0.1; }      // on its feet again, and it will have its turn
+    super.enter(m); if (this.mustCd) { this.cd = this.mustCd; this.mustCd = 0; }
   }
   _drop() { this.chain = 0; this.reachE = 0; if (this.rule) { this.drafts.rules.cancel(this.rule); this.rule = null; } if (this.rule2) { this.drafts.rules.cancel(this.rule2); this.rule2 = null; } if (this.host.drop) this.host.drop(); }
   drawn() { this.enter('stalk'); this.cd = 0.7; }
@@ -95,6 +96,13 @@ export class Corrected extends Scrawl {
       this.broken = true; this.staggerFor = 1.8; this.enter('stagger'); this.vel.set(0, 0, 0); D.onBreak(this, dx, dz); return true;
     }
     if (this.away > 1) power *= 0.25;                 // from off its ground he can hardly mark it
+    // reeling, it takes what comes but is not knocked down over and over; just up from it, only its own stroke turned moves it
+    const open = this.mode === 'stagger', turned = this.committed && this.told && !this.hurtDone && !this.unparry && !ray;
+    if (open || (this.steady > 0 && !turned && this.mode !== 'held')) {
+      this.hp -= (ray ? 1.6 * power / 2.2 : power) * (open ? 1.25 : 0.8); this.flash = 1; const pi = this.nearestPart(point), local = point.clone().applyMatrix4(this._inv.copy(this.parts[pi]).invert());
+      if (ray) { this.wound.part = pi; this.wound.local.copy(local); this.mats.uniforms.uWound.value.copy(point); } else this.tear(pi, local, Math.min(0.2, 0.05 + 0.03 * power));
+      if (open) D.onHit(this, point, ray); else D.onGuard(this, point, ray); if (this.hp <= 0.05) this.giveUp(); return true;
+    }
     return super.strike(point, dx, dz, this.mode === 'held' ? power * 1.5 : power, ray);
   }
 
@@ -126,7 +134,7 @@ export class Corrected extends Scrawl {
   }
 
   think(dt, player, d) {
-    const D = this.drafts, H = this.host; this.heldCd = Math.max(0, this.heldCd - dt); this.player = player;
+    const D = this.drafts, H = this.host; this.heldCd = Math.max(0, this.heldCd - dt); this.steady = Math.max(0, this.steady - dt); this.player = player;
     if (this.mode === 'life' || this.mode === 'measure') super.enter('stalk');
     // off its ground: it mends, and after a while lies down again
     this.away = H.off(player.pos) ? this.away + dt : 0;
@@ -288,4 +296,3 @@ export class Corrected extends Scrawl {
   dispose() { super.dispose(); for (const t of this.tries) { this.drafts.group.remove(t.group); t.dispose(); } }
 }
 const D_wind = (s) => { s.drafts.onWindup(s); cue(s.drafts.app.sound, 'pressed', s.pos, 1.2); };
-void BOIL;

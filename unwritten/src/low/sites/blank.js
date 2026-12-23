@@ -98,7 +98,7 @@ export class Blank extends Site {
       let ok = false; for (let r = 1; r < 9 && !ok; r += 1) for (let a = 0; a < 12 && !ok; a++) { const x = c.pos.x + Math.sin(a * 0.524) * r, z = c.pos.z + Math.cos(a * 0.524) * r; if (P.solid(x, z) > 0.6) { p.set(x, LEVEL, z); ok = true; } }
       if (!ok) { const z = lineZ(c.pos.x) + 2; p.set(c.pos.x, this.y(c.pos.x, z), z); }
     }
-    else if (P.solid(p.x, p.z) < 0.4) { const q = this.fight.spot(p, 0, 2.5) || p; p.x = q.x; p.z = q.z; }
+    else if (P.solid(p.x, p.z) < (this.fight.busy && Math.hypot(p.x - ISLE.x, p.z - ISLE.z) < ISLE.r + 1 ? 1.4 : 0.4)) { const q = this.fight.spot(p, 0, 2.5) || p; p.x = q.x; p.z = q.z; }
     const hurt = this.fight.busy && Math.hypot(p.x - ISLE.x, p.z - ISLE.z) < ISLE.r + 1;
     c.teleport(p.x, p.y + 0.1, p.z, c.yaw); if (g.drafts) g.drafts.kb.set(0, 0, 0); g.post.pulse('erase', 0.9); g.sound.smudge(c.pos); g.input.rumble(0.4, 0.3, 160);
     if (hurt) { const H = g.player.health; if (H.current > 9) g.player.damage(8, 'blank'); if (g.drafts) g.drafts.graceT = 0.6; }

@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { Scrawl, Gesture } from '../../../drafts/scrawl.js';
 import { Hatcher } from '../../../drafts/hatcher.js';
 import { live, leaveLife } from '../../../drafts/life.js';
-import { clamp, ease } from '../../../drafts/draft.js';
+import { clamp } from '../../../drafts/draft.js';
 import { FLAGS } from '../../plan.js';
 import { LEVEL, COLS, colX, COL_H, HOUSE, HILL_OUT, ISLE } from './plan.js';
 import { FIG_H } from './figure.js';
@@ -136,4 +136,3 @@ const OWN = {
     if (A.t > 3 && d < 20) D.note('sat'); return false;
   },
 };
-void ease;
