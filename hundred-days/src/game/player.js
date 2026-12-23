@@ -114,7 +114,7 @@ export class Player {
     const cap = this.cap(ctx.reserve);
     if (this.state === 'seated' && this.seat?.group === 'stool') {
       // in the last weeks the Watch rations the stools: a fixed share of wind per citizen per day
-      let gain = Math.max(0, Math.min(cap - this.energy, hoursDt * 0.45));
+      let gain = Math.max(0, Math.min(cap - this.energy, hoursDt * 1.05));
       if (ctx.ration) gain = Math.min(gain, Math.max(0, ctx.ration - this.drawn));
       this.energy += gain; this.drawn += gain;
       this.rationed = ctx.ration && this.drawn >= ctx.ration - 1e-4;

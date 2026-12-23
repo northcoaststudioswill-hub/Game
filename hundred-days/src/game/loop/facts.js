@@ -36,5 +36,5 @@ export const TURNS = {
   heir: [96, 'The satchel', { tamsin: 'Tamsin has the satchel', both: 'you did the round together', none: 'Tamsin spent it with everybody' }],
 };
 /** How a life ended, in a few words, by the ending's id. Unknown ones use the ending's own title. */
-export const ENDED = { still: 'walked into the Stillness', duel: 'lost a fight that couldn’t be lost', broken: 'ran down, and wasn’t found' };
+export const ENDED = { still: 'walked into the Stillness', grey: 'was held by the grey', duel: 'lost a fight that couldn’t be lost', broken: 'ran down, and wasn’t found' };
 export const SIDES = { watch: ['The List', '#8c96a8'], share: ['The same for everyone', '#c99a4b'], mend: ['Whoever needs it', '#7fa58a'], none: ['The Post', '#b98a7a'] };

@@ -12,6 +12,7 @@ export function waking(L) {
 export const CUT = {
   still: ['Stopped', ['You’re still there. You’re on one foot, with the bag swung out behind you, and if anybody could get to you they’d say you looked as if you had somewhere to be.', 'The hundred days went on without you. Tamsin did the round. On the last night somebody lit a lantern and let it go in your direction, and it got as far as you, and stopped.']],
   duel: ['Run down', ['You’d been told it was that sort of fight. You’d said that you knew.', 'They took the key out of your hand, and couldn’t get it to turn anything.']],
+  grey: ['Held', ['They didn’t hurt you. One of them took you by the sleeve, quite gently, the way you’d stop somebody who was about to step in front of a cart. And you were stopped.', 'There are three of you standing there now. Yours is the one with the scarf. It’s the only colour in the street, and it stayed that colour for a good while.']],
   broken: ['Return to sender', ['Nobody found you till the morning. You had other people’s letters in your bag, and they were delivered, late, by somebody else.']],
 };
 /** A flicker: someone she was close to, in another life. By the cast's keys; said once, the first time they talk. */

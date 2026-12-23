@@ -25,7 +25,7 @@ import { mountPad } from './pad/section.js';
 import { Courier } from './courier.js';
 import { Sound } from './audio.js';
 import { describe, lineFor, activityAt, parseActivity, memoryLine, nextStory, questions } from './schedule.js';
-import { Campaign, BEATS } from './campaign.js';
+import { Campaign, BEATS, nextDayAfter } from './campaign.js';
 import { castName, personOf } from './cast.js';
 import { Events } from './events.js';
 import { Quest, PARTS } from './quest.js';
@@ -52,7 +52,7 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
 const BUILD = 'playtest 5 (B.11)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
-const SECONDS_PER_HOUR = 18; // six in the morning till ten at night in about five minutes, talk not counted (and wait.js)
+const SECONDS_PER_HOUR = 14; // evenings; by daylight 12. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
 const TITLE_HOUR = 20.1;
 const smooth01 = (t) => { const x = Math.max(0, Math.min(1, t || 0)); return x * x * (3 - 2 * x); };
 const SAVE_KEY = 'lhd-district-v1';
@@ -397,7 +397,7 @@ function findInteractable() {
   for (const s of G.world.stations) {
     if (s.kind !== 'seat' || s.occupant) continue;
     if (s.group === 'stool' && P.rationed) continue;
-    if (s.group === 'bed') { offer(score(s.approach, 1.5) + (G.hour > 5 && G.hour < 17.5 ? 0.25 : 0.6), { label: G.hour > 5 && G.hour < 17.5 ? 'Sit on the bed' : 'Go to bed', act: () => G.player.sitOn(s) }); continue; }
+    if (s.group === 'bed') { offer(score(s.approach, 1.5) + (G.hour > 5 && G.hour < 17.5 ? 0.45 : 0.6), { label: G.hour > 5 && G.hour < 17.5 ? 'Sit on the bed' : 'Go to bed', act: () => G.player.sitOn(s) }); continue; }
     offer(score(s.approach, 1.4) + (s.group === 'stool' && P.energy < 0.35 ? 0.45 : 0.15), { label: s.group === 'stool' ? 'Sit and draw wind' : P.leaks(s) && P.energy < 0.33 ? 'Sit where the warm air comes up' : 'Sit down', act: () => G.player.sitOn(s) });
   }
   offer(score(new THREE.Vector3(0, 0, 3.6), 1.8) + 0.2, { label: 'Read the Heartwell gauge', act: readGauge });
@@ -556,6 +556,7 @@ function sleepUntilMorning(collapsed) {
   G.collapsed = collapsed;
   fadeOut(() => {
     if (G.day >= 100 && G.hour > 6) { lastDayRest(); return; }
+    if (collapsed && !G.campaign.muted && nextDayAfter(G.day) > G.day + 1) { carriedHome(); return; }
     if (G.hour > 6) G.day++;
     G.hour = 6.0;
     for (const c of G.citizens) c.recharged = false;
@@ -564,6 +565,14 @@ function sleepUntilMorning(collapsed) {
     save();
     morningCard(collapsed ? 'Someone carried you home. Your spring aches.' : '');
   });
+}
+/** She ran down, and somebody took her home: it is evening, she's in bed, and the days between can go by. Not a day by itself. */
+function carriedHome() {
+  const P = G.player; if (G.hour > 5) G.hour = Math.max(G.hour, 21);
+  G.errands.cancel(); G.stories.cancel(); G.low.cancel(); G.rooms.settle(); G.life.cancel(); if (P.seat) { P.seat.occupant = null; P.seat = null; }
+  for (const c of G.citizens) if (!c.busy && !c.chatWith && c.state !== 'rundown') c.placeForHour(G.hour);
+  G.rooms.wake(); P.env.targets = {}; P.move.reset(); P.body.play('idle', { fade: 0 }); P.state = 'free'; P.energy = Math.max(P.energy, P.cap(reserve()) * 0.45);
+  toast('Someone carried you home. Your spring aches.'); save(); later(500, () => { if (!G.dialog) G.campaign.rest(true); });
 }
 /** The card between two days (over the black of the fade). */
 function morningCard(note = '') {
@@ -593,7 +602,7 @@ function openChat(c) {
   P.body.play('idle', { fade: 0.3 });
   if (!c.trust) c.metNow = true;
   // talk makes an acquaintance; past that it takes things done, or time
-  if (c.talkedDay !== G.day) { if (!c.trust) c.trust = 1; else bond(c, 0.35, 'talk'); c.talkedDay = G.day; }
+  if (c.talkedDay !== G.day) { G.campaign._spend({ who: c }, 0.3); if (!c.trust) c.trust = 1; else bond(c, 0.35, 'talk'); c.talkedDay = G.day; }
   const mem = c.metNow ? null : G.courier.remark(c) || memoryLine(c, G.day, (id) => G.courier.byId(id)?.name.split(' ')[0] || 'them');
   say(c, G.loop.flicker(c) || lineFor('greet', c, personOf(c), G, mem));
   renderChat(c);
@@ -829,7 +838,7 @@ function tick(now) {
   const dt = paused && !title ? 0 : rawDt;
   G.wait.update(I);
   const fast = G.wait.on ? G.wait.rate(rawDt) : I.fastHeld ? 30 : G.speed;
-  const gameDt = paused || G.dialog || G.fight.busy ? 0 : (rawDt * fast) / SECONDS_PER_HOUR;
+  const gameDt = paused || G.dialog || G.fight.busy ? 0 : (rawDt * fast) / (G.hour > 6 && G.hour < 17.5 ? 12 : SECONDS_PER_HOUR);
   if (!paused) {
     G.hour += gameDt;
     if (G.hour >= 24) {

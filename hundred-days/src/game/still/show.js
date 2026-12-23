@@ -59,22 +59,28 @@ export class Show {
       void main() { float r = dot(vQ, vQ); if (r > 1.0) discard; gl_FragColor = vec4(uSunCol * 0.3 + uAmbient * 1.25, vA * 0.5 * (1.0 - r)); ${OUT} }` }))); m.frustumCulled = false; m.renderOrder = 7; m.visible = false; this.group.add(m);
   }
 
-  /** The people in one street, turned to plaster in the middle of something: built when the edge first comes near. */
+  /** One person nobody knows, stopped in the middle of something, as plain vertices. */
+  _figure(arch, clip, t, seed, x, z, yaw) {
+    const dna = randomCitizen(90000 + seed * 131, arch), ch = new Character(dna, { lod: 1 }), an = new Animator(ch, { env: { ground: () => ({ y: 0, n: new THREE.Vector3(0, 1, 0) }), seatY: 0.46, surfaceY: 0, targets: {} } });
+    if (CLIPS[clip].upper) { an.play('idle', { fade: 0 }); an.setOverlay(clip, 0); an.overlay.t = t; an.overlay.w = 1; } else an.play(clip, { fade: 0, from: t });
+    an.update(0.001); ch.group.position.set(x, 0, z); ch.group.rotation.y = yaw; ch.group.updateMatrixWorld(true);
+    const g = simplify([ch.meshes[0].geometry], 0.026, { look: true }), src = new THREE.SkinnedMesh(g, ch.meshes[0].material); src.bind(ch.rig.skeleton, ch.meshes[0].bindMatrix); src.updateMatrixWorld(true); ch.rig.skeleton.update();
+    const n = g.attributes.position.count, P = new Float32Array(n * 3), v = new THREE.Vector3(), at = new Float32Array(n * 3); for (let i = 0; i < n; i++) { v.fromBufferAttribute(g.attributes.position, i); src.applyBoneTransform(i, v); v.toArray(P, i * 3); at.set([x, 0, z], i * 3); }
+    const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(P, 3)); o.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(g.attributes.color.array), 3)); o.setAttribute('aAt', new THREE.BufferAttribute(at, 3)); o.setIndex(g.index); o.computeVertexNormals(); ch.dispose(); return o;
+  }
+  /** The people in one street: built when the edge first comes near. */
   _crowd(street) {
     const W = this.G.world, geos = [], A = street * Math.PI / 2, c = Math.cos(A), s = Math.sin(A);
     for (const [st, along, lat, yaw, arch, clip, t, seed] of FIGURES) {
-      if (st !== street) continue;
-      const dna = randomCitizen(90000 + seed * 131, arch), ch = new Character(dna, { lod: 1 }), an = new Animator(ch, { env: { ground: () => ({ y: 0, n: new THREE.Vector3(0, 1, 0) }), seatY: 0.46, surfaceY: 0, targets: {} } });
-      if (CLIPS[clip].upper) { an.play('idle', { fade: 0 }); an.setOverlay(clip, 0); an.overlay.t = t; an.overlay.w = 1; } else an.play(clip, { fade: 0, from: t });
-      an.update(0.001); const x = c * along - s * lat, z = s * along + c * lat; ch.group.position.set(x, 0, z); ch.group.rotation.y = yaw + Math.atan2(-c, -s); ch.group.updateMatrixWorld(true);
-      const g = simplify([ch.meshes[0].geometry], 0.026, { look: true }), src = new THREE.SkinnedMesh(g, ch.meshes[0].material); src.bind(ch.rig.skeleton, ch.meshes[0].bindMatrix); src.updateMatrixWorld(true); ch.rig.skeleton.update();
-      const n = g.attributes.position.count, P = new Float32Array(n * 3), v = new THREE.Vector3(), at = new Float32Array(n * 3); for (let i = 0; i < n; i++) { v.fromBufferAttribute(g.attributes.position, i); src.applyBoneTransform(i, v); v.toArray(P, i * 3); at.set([x, 0, z], i * 3); }
-      const col = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) col[i] = g.attributes.color.array[i];
-      const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(P, 3)); o.setAttribute('color', new THREE.BufferAttribute(col, 3)); o.setAttribute('aAt', new THREE.BufferAttribute(at, 3)); o.setIndex(g.index); o.computeVertexNormals(); geos.push(o);
-      if (W.inWalkable(x, z, 0)) W.obstacles.push({ x, z, r: 0.28, still: true }); ch.dispose();
+      if (st !== street) continue; const x = c * along - s * lat, z = s * along + c * lat;
+      geos.push(this._figure(arch, clip, t, seed, x, z, yaw + Math.atan2(-c, -s))); if (W.inWalkable(x, z, 0)) W.obstacles.push({ x, z, r: 0.28, still: true });
     }
     if (!geos.length) return null;
     const m = new THREE.Mesh(mergeGeometries(geos), stillMaterial({ vertexColors: true, side: THREE.DoubleSide }, 'aAt', 'attribute vec3 aAt;')); m.geometry.computeBoundingSphere(); m.matrixAutoUpdate = false; m.receiveShadow = true; m.name = 'stopped people'; this.group.add(m); return m;
+  }
+  /** Whoever is standing at the edge (walkers.js): the same plaster, wherever they are. */
+  walker() {
+    const m = new THREE.Mesh(this._figure('outcast', 'guard', 0.5, 57, 0, 0, 0), new THREE.MeshStandardMaterial({ color: '#b3b4ba', roughness: 1, side: THREE.DoubleSide })); m.castShadow = true; m.receiveShadow = true; m.visible = false; m.name = 'walker'; this.group.add(m); return m;
   }
 
   update(dt, camera, ctx) {

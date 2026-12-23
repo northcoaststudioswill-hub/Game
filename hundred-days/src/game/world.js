@@ -720,7 +720,7 @@ export class District {
     for (let k = 0; k < 40; k++) {
       const a = rng.next() * Math.PI * 2, r = 4.6 + rng.next() * 11;
       const p = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
-      if (this.inWalkable(p.x, p.z, 0.6) && this.obstacles.every((o) => Math.hypot(p.x - o.x, p.z - o.z) > o.r + 0.6) && !(this.still?.near(p) < 1.2)) return p;
+      if (this.inWalkable(p.x, p.z, 0.6) && this.obstacles.every((o) => Math.hypot(p.x - o.x, p.z - o.z) > o.r + 0.6) && !(this.still?.near(p) < (this.still.R < 0.05 ? 3.6 : 1.2))) return p; // (what is put down today is to be there this evening)
     }
     return new THREE.Vector3(0, 0, 6);
   }

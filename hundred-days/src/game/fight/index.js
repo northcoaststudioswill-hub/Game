@@ -283,7 +283,8 @@ export class Fight {
     if (!o.mortal) return this._end('lost'); this.choosing = true; const G = this.G; this.board.el.classList.remove('on');
     G.dialog = { panel: true }; G.ui.dialogue.show(G.dialog, { title: 'Your spring has run off', sub: 'It was that kind of fight', text: 'You are lying on the stones with your eyes open. It doesn’t hurt. You can hear the Heartwell, a long way down, and it isn’t slowing for you.', html: true, kind: '', opts: [['Try it again', () => { G.closeDialog(); this.choosing = false; this._again(); }], ['Let it stand', () => { G.closeDialog(); this.choosing = false; this._end('lost', 'stands'); }]] });
   }
-  _again() { const o = this.o, d = this.settle, tries = (o.tries || 0) + 1; this._tidy(true); this.o = null; this.busy = true; this.o = { ...o, again: true, tries }; this.settle = d; this.phase = null; this._begin().catch((e) => { console.error(e); this._over('won'); }); }
+  _again() { const o = this.o, d = this.settle, tries = (o.tries || 0) + 1; this._tidy(true); this.o = null; this.busy = true; this.o = { ...o, again: true, tries, foes: tries < 2 ? o.foes : [].concat(o.foes).map((e) => (typeof e === 'string' ? e : { ...e, level: 1 })) }; // twice down: they have less left in them too
+    this.settle = d; this.phase = null; this._begin().catch((e) => { console.error(e); this._over('won'); }); }
   _end(result, verdict = null) {
     if (this.ended) return; this.ended = result; const G = this.G, I = this.ilse; this.phase = 'ending'; this.asking = null; this.board.ask({}); this.hands.reset(); const drag = result === 'lost';
     this.last = { result, verdict, turns: I.turns, from: this.turns0, time: this.time, tries: this.o.tries || 0, mortal: !!this.o.mortal, stats: this.stats, foes: this.foes.map((f) => f.kind) }; this.count[result === 'lost' ? 'lost' : 'won']++;

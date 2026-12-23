@@ -158,7 +158,7 @@ export const SHARE_BEATS = [
       { warn: 'marrow', text: 'Marrow is still at the lock, on the wrong side of the bridge, and the grey is on the steps. If nobody goes over tonight, they won’t be coming back.', until: 90 },
       ['-', 'You can see it from here. It’s quite quiet. It goes up the lock stairs a step at a time, like somebody who doesn’t want to wake the house. There are people standing in it. ' + MORTAL],
       { choose: [
-        ['Draw the key, and go over.', [{ fight: { foes: [{ kind: 'grey', n: 2, level: 2 }], place: 'footing:0', mortal: true, can: { flee: true } },
+        ['Draw the key, and go over.', [{ fight: { foes: [{ kind: 'grey', n: 2, level: 1 }], place: 'footing:0', mortal: true, can: { flee: true } },
           won: [
             ['marrow', 'I said I’d stop till last. I didn’t mean you to come and check. …Is that Dob’s coat it had on? No. Dob’s with you. Dob’s with you. It’s only what it does.', '…'],
             ['marrow', 'I greased it. In case anybody wants to come back over. You’ll leave it down?', 'It’s down.'],

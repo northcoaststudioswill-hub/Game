@@ -113,7 +113,7 @@ export class Errands {
     this.race = null;
   }
 
-  byId(id) { return this.game.citizens.find((c) => c.dna.id === id); }
+  byId(id) { const f = (c) => c.dna.id === id; return this.game.citizens.find(f) || this.game.low?.people.find(f); }
   first(c) { return c.name.split(' ')[0]; }
   forGiver(c) { return this.list.find((e) => e.from === c.dna.id && e.day === this.game.day); }
 

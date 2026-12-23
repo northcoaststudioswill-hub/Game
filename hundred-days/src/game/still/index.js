@@ -17,23 +17,24 @@ import { MAP, UNIFORMS } from './glsl.js';
 import { PLACES, HOUSE } from './places.js';
 import { Show } from './show.js';
 import { People } from './people.js';
+import { Walkers } from './walkers.js';
 import { shared } from '../city/surfaces.js';
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 Object.assign(shared, UNIFORMS); // the city's own shaders ask whether a flag may move
 /** How high the bare sky stands, as the sine of an angle, for a reserve. */
-const SKY = [[1, 0.2], [0.9, 0.22], [0.7, 0.29], [0.45, 0.4], [0.3, 0.5], [0.12, 0.68], [0.03, 0.86], [0, 0.985]];
+const SKY = [[1, 0.215], [0.9, 0.23], [0.7, 0.29], [0.45, 0.4], [0.3, 0.5], [0.12, 0.68], [0.03, 0.86], [0, 0.985]]; // high enough from the first day for its torn edge to stand over the roofs, seen from the plaza
 const line = (pts, x) => { for (let i = 1; i < pts.length; i++) if (x >= pts[i][0]) { const a = pts[i - 1], b = pts[i]; return b[1] + (a[1] - b[1]) * ((x - b[0]) / (a[0] - b[0])); } return pts[pts.length - 1][1]; };
 
 export class Still {
   constructor(G) {
     this.G = G; const W = G.world, door = (n, as) => { const d = W.buildings.find((b) => b.name === n)?.door; return d && { x: d.outside.x, z: d.outside.z, as }; };
-    this.field = new Field([door('Rookery Row', 11.5), door('The Slack Spring', 11.5), door('The Mender', 12), door('Hall of Records', 12)].filter(Boolean));
+    this.field = new Field([door('Rookery Row', 11), door('The Slack Spring', 11), door('The Mender', 11), door('Hall of Records', 11), { x: W.noticeBoard.pos.x, z: W.noticeBoard.pos.z, as: 11 }].filter(Boolean));
     this.field.data.forEach((v, i) => { MAP.image.data[i] = THREE.DataUtils.toHalfFloat(v); }); MAP.needsUpdate = true;
     this.places = [...PLACES, ...W.buildings.filter((b) => b.type !== 'scenery').map(HOUSE)].map((p) => ({ ...p, pos: new THREE.Vector3(p.at[0], 0, p.at[1]), m: this.field.metres(...p.at) }));
     this.places.sort((a, b) => b.m - a.m); this.by = Object.fromEntries(this.places.map((p) => [p.id, p]));
     this.listeners = {}; this.took = new Set(); this.e = 400; this.true = 400; this.me = 0; this.inT = 0; this.hush = 0; this.quiet = true;
-    this.show = new Show(this); this.people = new People(this);
+    this.show = new Show(this); this.people = new People(this); this.walkers = new Walkers(this);
   }
   edge(R) { return edge(R); }
   metres(p) { return p.x > 500 ? 0 : this.field.metres(p.x, p.z); }
@@ -70,7 +71,7 @@ export class Still {
     for (const p of went.slice(-2)) out.push(p.took);
     const back = Object.keys(said).filter((id) => this.by[id] && !this.took.has(id)); for (const id of back) delete said[id]; if (back.length) out.push(`${this.by[back[0]].name[0].toUpperCase()}${this.by[back[0]].name.slice(1)} is back${back.length > 1 ? ', and more besides' : ''}. People came out of it in the middle of what they were saying.`);
     const n = this.next(); if (n && day >= 6 && day < 100) out.push(`<i>Next, as Ulric reckons it: ${n.name}, ${n.days <= 1 ? 'tomorrow' : `in ${n.days} days`}.</i>`);
-    out.push(...this.people.news());
+    out.push(...this.people.news(), ...this.walkers.news(day));
     return out;
   }
   /** For the notice board. */
@@ -88,7 +89,7 @@ export class Still {
     this._inside(dt, ctx);
     this.hush = G.room ? 0 : clamp01(1 - (this.near(P.pos) + 0.6) / 11);
     this.show.update(dt, camera, ctx);
-    this.people.update(dt, ctx);
+    this.people.update(dt, ctx); this.walkers.update(dt, ctx);
   }
 
   /** She can go in. Something of the plaza goes with her, and it doesn't last. */
@@ -111,6 +112,7 @@ export class Still {
     const G = this.G, P = G.player, deep = -this.near(P.pos), last = G.day >= 100;
     P.state = 'collapsed'; P.body.play('idle', { fade: 0.6 }); G.rumble(0.6, 0.2, 900); this.stuck = true;
     G.later(1500, () => {
+      if (last && deep < 5) { G.toast('Somebody has hold of your coat. It’s most of the plaza, in a line, holding on to each other’s.'); G.later(900, () => { G.hour = Math.min(Math.max(G.hour, 18.7), G.hour + 1); this.back(); }); return; }
       if (deep < 9 && !last) { // somebody could reach her
         G.toast('Somebody has hold of your coat.'); G.later(900, () => { this.stuck = false; this.inT = 0; G.campaign.S.pulled = (G.campaign.S.pulled || 0) + 1; G.sleep(true); }); return;
       }
@@ -129,7 +131,7 @@ export class Still {
 
   /* ------------------------------------------------------------ the rest of the game */
 
-  interactables(offer, score) { this.people.interactables(offer, score); }
+  interactables(offer, score) { this.people.interactables(offer, score); this.walkers.interactables(offer, score); }
   options(c, ui) { return this.people.options(c, ui); }
   journal() { return this.people.journal(); }
   newDay() { this.sync(); }
