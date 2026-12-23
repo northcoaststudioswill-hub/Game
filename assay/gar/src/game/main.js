@@ -1007,11 +1007,11 @@ async function enterRoom(i, resumed = false) {
   run.i = i; if (run.rooms[i].kind !== 'pairing' && G.tut) { G.tut = null; ui.lesson(null); }   // the Pairing's lessons never follow him out of it
   // two doors: he chooses the day
   if (run.rooms[i].doors) {
-    ui.strip(run);
+    ui.strip(run); ui.hud(false);
     await wait(0.45);   // a beat, so the last choice is not carried into this one
     G.rise?.();
     const pick = await choose('THE NEXT DAY', 'Two ways the war can go. He remembers one of them.', run.rooms[i].doors.map(doorCard), (k) => preview(run.rooms[i].doors[k]), 'stage');
-    G.preview = null;
+    G.preview = null; RANKS?.clear();
     run.rooms[i] = pick.room;
   }
   G.rise?.();
@@ -1229,6 +1229,26 @@ async function remembers(opts) {
   ui.grade(g0);
   return m;
 }
+// who is there already, as many as the slip says: a patrol strung out, a file in its rows, or the one who has been taught with the rest behind him; and
+// Kael, and his own if they are with him, on this side of it (OURS). They are the light figures of the ranks: two dozen for a few calls
+function waiting(room, A) {
+  const K = G.kael, P = K.pos.clone(), H = (x, z) => G.world.height(x, z), n = room.roster.length, dx = Math.sin(K.facing), dz = Math.cos(K.facing), l = Math.hypot(A.c[0] - K.pos.x, A.c[1] - K.pos.z), sx = dz, sz = -dx;
+  const at = (b, s) => [P.x + dx * b + sx * s, P.z + dz * b + sz * s], free = (x, z) => !G.world.blockers.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + 0.45), out = [], far = l + 4.2, yaw = Math.atan2(-dx, -dz);
+  // from behind him and to the side, him at the edge of the picture and them across the top of it, clear of the slips
+  const ky = H(P.x, P.z), cam = (k, b, s, h) => { const [x, z] = at(-b, s * k); return [x, Math.max(ky + h, H(x, z) + 1.4), z]; }, clear = (k) => { const p = cam(k, 4.6, 3.8, 2.8); let m = 9; for (const u of [0, 0.25, 0.5]) for (const q of G.world.blockers) m = Math.min(m, Math.hypot(q[0] - p[0] - (A.c[0] - p[0]) * u, q[1] - p[2] - (A.c[1] - p[2]) * u) - q[2]); return m; };
+  const side = clear(1) >= clear(-1) ? 1 : -1; { const [x, z] = at(0.2, -1.35 * side); K.pos.set(x, 0, z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); }   /* clear of the slips */
+  buildRanks(); if (RANKS) {
+    const wide = room.type === 'battle' ? 7 : 4, gap = room.type === 'battle' ? 1.15 : 1.75;
+    for (let i = 0, k = 0; k < n && i < n * 3; i++) {
+      const lead = room.type === 'blade' && !k, r = Math.floor(i / wide), c = i % wide, h = Math.sin(i * 12.9 + room.day * 7.1) * 43758.5, j = h - Math.floor(h), loose = room.type === 'battle' ? 0.2 : 0.95;
+      const [x, z] = lead ? at(far - 2.0, 0) : at(far + r * (gap + 0.1) + (j - 0.5) * loose, (c - (wide - 1) / 2) * gap + (r % 2) * gap * 0.4 + (((j * 7) % 1) - 0.5) * loose); if (!lead && !free(x, z)) continue; k++;
+      out.push({ ...rankOf('t', k), x, z, yaw: yaw + (j - 0.5) * 0.3 }); }
+    for (let i = 0; i < (room.allies || 0); i++) { const [x, z] = at(2.4 + i * 1.8, -side * (1.7 + i * 2.1)); if (free(x, z)) out.push({ ...rankOf('v', i + 2), x, z, yaw: K.facing }); }
+    for (const q of [...CROWD.v, ...CROWD.t]) q.c.root.visible = false; RANKS.set(out, G.t);
+  }
+  const k = side, [lx, lz] = at(far, 1.1 * k), look = [lx, H(lx, lz) - 1.1, lz];
+  G.cam.cut([cam(k, 5.0, 4.1, 2.9), look], [cam(k, 4.3, 3.5, 2.6), look], 10);
+}
 // two doors: each one shown as it would be, the ground and the hour, while it is looked at
 function preview(room) {
   if (!room || G.preview === room) return; G.preview = room;
@@ -1238,10 +1258,8 @@ function preview(room) {
   G.world.storm(room.time === 'rain' || room.time === 'thunder', room.time === 'thunder', room.time === 'dusk' && room.day % 3 !== 1);
   K.state = 'idle'; K.action = null; K.vel.set(0, 0, 0); K.move.set(0, 0); K.kneel = false; K.sit = false; K.boots = false;
   K.pos.set(A.c[0] + A.at[0], 0, A.c[1] + A.at[1]); K.facing = Math.atan2(A.c[0] - K.pos.x, A.c[1] - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport();
-  const R = Math.max(A.rx || A.r, A.rz || A.r) + 6, gy = G.world.height(A.c[0], A.c[1]), y = A.cam;
-  const p = (a, r, h) => [A.c[0] + Math.sin(a) * r, gy + h, A.c[1] + Math.cos(a) * r];
-  const look = (a) => [A.c[0] + Math.sin(a) * 5, gy - 0.6, A.c[1] + Math.cos(a) * 5];   /* short of the middle, so the ground sits above the slips */
-  G.cam.cut([p(y - 0.4, R + 2, 10.5), look(y - 0.4)], [p(y + 0.4, R - 1, 7.4), look(y + 0.4)], 10);
+  G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;   /* or the last place he was still holds him, out of the picture */
+  waiting(room, A);
   if (room.time === 'thunder') setTimeout(() => { if (G.preview === room) G.world.lightning({ near: false }); }, 700);
 }
 // Sparring, not for the record: the sealed room, Dorian, and the forms one at a time, as often as wanted.
@@ -2836,10 +2854,18 @@ async function stackRoom(room) {
   G.mode = 'intro';
   G.cam.cut([[ix + 1.6, 2.6, iz + 22], [ix, 6.6, iz]], [[ix + 1.0, 2.3, iz + 19], [ix, 7.6, iz]], 14);   /* the whole of it, from the far end of the island */
   await wait(0.25); ui.setVeil(false); ui.card(S.card[0], S.card[1], 2.8, ui.cal(room.day)); await wait(3.0);
-  const shots = [null, null,
+  const shots = [null,
+    () => {   /* what runs off it, as it is named: a lamp of theirs, the pump, and up the pipe to where the boots are stood */
+      const t = S.intro[1], I = G.world.island, l = I.lampAt.reduce((a, b) => Math.hypot(b[0] - ix, b[1] - iz) < Math.hypot(a[0] - ix, a[1] - iz) ? b : a), gy = (x, z) => G.world.height(x, z);
+      const by = (q, r, w, h, lh, d) => { const a = Math.atan2(q[0] - ix, q[1] - iz), f = (r, w) => [q[0] + Math.sin(a + w) * r, gy(...q) + h, q[1] + Math.cos(a + w) * r], at = [q[0], gy(...q) + lh, q[1]]; G.cam.cut([f(r, w), at], [f(r * 0.9, w * 0.8), at], d); };
+      const a = Math.max(0.6, onWord(t, 'THE LAMPS') - 0.1), b = Math.max(a + 1.0, onWord(t, 'AND THE PUMP') - 0.05), c = Math.max(b + 1.0, onWord(t, 'AND THE BOOTS') - 0.05);
+      beat(a, () => { by(l, 3.4, 0.5, 1.5, 2.1, 4); beat(b - a, () => { by(I.pumpAt, 3.6, Math.PI - 0.55, 1.6, 0.95, 4);
+        beat(c - b, () => G.cam.cut([[ix + 5.4, gy(ix, iz) + 1.2, iz + 7.2], [ix, 7.5, iz]], [[ix + 5.0, gy(ix, iz) + 1.1, iz + 6.7], [ix, 10.5, iz]], 6)); }); }); },
     () => { const t = S.intro[2], a = onWord(t, 'AN ASSAYER') - 0.1; nearShow('deadboots', 0, a + 0.4); beat(a, () => { G.ins?.hide(); G.cam.cut(closeUp(K, 2.4, 0.8, 0.12), closeUp(K, 2.0, 0.55, 0.05), 5); }); },   /* them, and then him, looking at where they are charged */
     () => { const d = new THREE.Vector3(ix - K.pos.x, 0, iz - K.pos.z).normalize(), at = (b, sd, h) => [K.pos.x - d.x * b - d.z * sd, G.world.height(K.pos.x, K.pos.z) + h, K.pos.z - d.z * b + d.x * sd], look = [ix, 3.4, iz];
-      G.cam.cut([at(5.6, 2.2, 2.4), look], [at(4.4, 1.7, 2.0), look], 9); }];
+      G.cam.cut([at(5.6, 2.2, 2.4), look], [at(4.4, 1.7, 2.0), look], 9); },
+    () => { const d = new THREE.Vector3(K.pos.x - ix, 0, K.pos.z - iz).normalize(), y = G.world.height(K.pos.x, K.pos.z), at = (r, w, h) => [ix + d.x * r + d.z * w, y + h, iz + d.z * r - d.x * w];   /* from up the stair, down on whoever is at the bottom of it */
+      G.cam.cut([at(3.6, 0.9, 8.6), [K.pos.x, y + 0.6, K.pos.z]], [at(3.4, 0.5, 7.6), [K.pos.x, y + 0.7, K.pos.z]], 9); }];
   bookStory(G.ledger, 'stack', S.card[0], S.card[1], S.intro); saveLedger(G.ledger);
   for (let i = 0; i < S.intro.length; i++) { G.ins?.hide(); shots[i]?.(); const T = readT(S.intro[i], 3.0); ui.caption(S.intro[i], T); await wait(T); }
   ui.clearCaption(); G.ins?.hide();
@@ -2946,9 +2972,18 @@ async function stackCharge(s) {
   const W = G.walk, K = G.kael, [cx, cz] = s.at;
   K.pos.set(cx, 0, cz); K.facing = 0; K.place(); K.anim.replant();
   const shots = [
-    () => G.cam.cut([[cx + 1.7, 0.55, cz + 1.9], [cx, 0.5, cz]], [[cx + 1.3, 0.42, cz + 1.5], [cx, 0.4, cz]], 9),   /* inside the chain, down at the boots */
-    () => { G.world.stack.charged(true); ui.flash(); G.cam.shake(0.4); Audio.play('heart'); const p = K.pos.clone(); p.y += 0.1; G.fx.sparks(p, new THREE.Vector3(0, 1, 0), 26); G.fx.steam(p, new THREE.Vector3(0, 1, 0), 6);
-      G.cam.cut([[cx - 1.4, 1.0, cz + 4.6], [cx, 1.0, cz]], [[cx - 1.1, 1.2, cz + 3.6], [cx, 1.1, cz]], 8); },
+    () => G.cam.cut([[cx + 1.7, 0.75, cz + 1.9], [cx, 0.16, cz]], [[cx + 1.2, 0.55, cz + 1.4], [cx, 0.02, cz]], 9),   /* inside the chain, down at the boots */
+    () => {   /* the breath first, close on them; on the word they light, where it can be seen; and then all of him, stood on it */
+      const t = s.lines[1][1], T = Math.max(readT(t), 3.6), a = Math.max(0.9, onWord(t, 'Then they', T) - 0.05), p = K.pos.clone(), up = new THREE.Vector3(0, 1, 0); p.y += 0.1; G.fx.steam(p, up, 5); G.cam.shake(0.08);
+      G.cam.cut([[cx + 0.75, 0.5, cz + 1.45], [cx, -0.06, cz]], [[cx + 0.62, 0.42, cz + 1.2], [cx, -0.05, cz]], a + 0.4);
+      beat(a, () => {
+        G.world.stack.charged(true); ui.flash(); G.cam.shake(0.4); Audio.play('heart'); G.fx.sparks(p, up, 26); G.fx.steam(p, up, 6);
+        const c = [[cx - 0.8, 0.44, cz + 1.4], [cx, -0.04, cz]], e = G.t + 2.6, q = new THREE.Vector3(); G.cam.cut(c, [[cx - 0.95, 0.55, cz + 1.75], [cx, 0.0, cz]], 1.7);
+        const burn = () => {   /* a painted blue, not a glow: light added to a white floor is only white */
+          if (G.walk !== W || G.t > e) return; const k = Math.min(1, (e - G.t) / 0.8);
+          for (const n of ['footR', 'footL']) { K.c.bones[n].getWorldPosition(q); q.y = 0.05; G.fx.emit('dust', q, 5, { dir: [0, 0.12, 0], spread: 1, speed: 1.5, life: 0.3, color: [0.1, 0.42, 1], size: 0.1 * k, alpha: 0.75, gravity: -1.5, drag: 3, jitter: 0.12 }); G.fx.emit('dust', q, 3, { dir: [0, 0.2, 0], spread: 1, speed: 0.7, life: 0.2, color: [0.75, 0.92, 1], size: 0.08 * k, alpha: 0.9, gravity: -1, drag: 3, jitter: 0.1 }); }
+          setTimeout(burn, 40); }; burn();
+        beat(1.5, () => G.cam.cut([[cx - 1.4, 1.0, cz + 4.6], [cx, 0.62, cz]], [[cx - 1.1, 1.2, cz + 3.8], [cx, 0.72, cz]], 8)); }); },
     () => G.cam.cut(closeUp(K, 2.3, -0.7, 0.12), closeUp(K, 1.8, -0.45, 0.04), 6)];
   await talkLines(s.lines, null, shots); if (G.walk !== W) return;
   K.boots = true; K.fuel = 1; G.run.boots = true; W.charged = true; G.world.arena.r = STACK.edge;

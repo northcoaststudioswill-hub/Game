@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 const NEAR = [0.006, 0.0115, 0.019], SHADE = 0.034, MIN = 900;   // metres: how coarse each step is
-export const LOD = { px: 1.05, on: true };   // the size on the screen, in pixels, a cube may have before it is seen
+export const LOD = { px: 1.05, part: 3, tall: 300, on: true };   // the size on the screen, in pixels, a cube may have before it is seen
 
 // each corner -> the corner kept for its cube. turn: corners that face different ways are not gathered together
 function gather(P, N, w, turn) {
@@ -44,6 +44,25 @@ export function light(c) {
     m.onAfterRender = () => { g.setDrawRange(0, L.full); };
     if (L.shade) { m.onBeforeShadow = () => { g.setDrawRange(L.shade[1], L.shade[2]); }; m.onAfterShadow = () => { g.setDrawRange(0, L.full); }; }
   });
-  LOD.ms = (LOD.ms || 0) + performance.now() - t0; return c;
+  trim(c); LOD.ms = (LOD.ms || 0) + performance.now() - t0; return c;
+}
+// Buckles, rivets, rings: a call each, and in a fight not three pixels across. While they are that small they are put on a layer no
+// camera looks at; the body itself says when, as it is drawn, so they are back one frame after the camera comes in.
+const AWAY = 30;
+function trim(c) {
+  const parts = []; let by = null;
+  c.root.traverse(m => {
+    if (!m.isMesh || !m.geometry) return; if (m.isSkinnedMesh) { if (!by && m.name !== 'body' && !/cape|cloak/.test(m.name)) by = m; return; }
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const s = m.geometry.boundingSphere, r = s.radius ; if (r > 0 && r < 0.05 && !m.castShadow) parts.push([m, r, 1]);
+  });
+  // and what sits against the body has its shadow inside the body's own: from across a fight the blot is the same without it
+  const lying = []; c.root.traverse(m => { if (m.isSkinnedMesh && m.castShadow && m !== by && /^(collar|rondel|belt|yoke|cuff|sun|strap)/.test(m.name)) lying.push(m); }); let far = false;
+  if (!by || !(parts.length + lying.length)) return; parts.sort((a, b) => a[1] - b[1]); let gone = 0; const was = by.onBeforeRender;
+  by.onBeforeRender = function (r, s, cam, ...z) {
+    was.call(this, r, s, cam, ...z); if (!cam.isPerspectiveCamera) return;
+    const e = this.matrixWorld.elements, d = Math.max(0.05, _a.set(e[12], e[13] + 1, e[14]).distanceTo(_b(cam)) - 0.45), size = cam.projectionMatrix.elements[5] * r.domElement.height * 0.5 / d;
+    let n = 0; while (n < parts.length && parts[n][1] * 2 * size < (n < gone ? LOD.part * 1.12 : LOD.part)) n++;
+    const f = 1.86 * size < LOD.tall * (far ? 1.1 : 1); if (f !== far) { far = f; for (const m of lying) m.castShadow = !f; }
+    if (n === gone) return; for (let i = 0; i < parts.length; i++) { const l = parts[i][0].layers; if (i < n && i >= gone) { parts[i][2] = l.mask; l.set(AWAY); } else if (i >= n && i < gone) l.mask = parts[i][2]; } gone = n; };
 }
 const _c = new THREE.Vector3(), _b = (cam) => _c.setFromMatrixPosition(cam.matrixWorld);
