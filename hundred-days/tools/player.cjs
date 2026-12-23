@@ -3,6 +3,7 @@
 //   node tools/player.cjs helpful --side watch|share|mend|none    which side to take (src/game/sides/)
 //   node tools/player.cjs average --lamps 6,30,59     only the lamp round, on the evenings of those days
 //   node tools/player.cjs careless --capers bird,race0,shadow --runs 5 [--help off|some|lots]   the pieces on the roofs, that many times
+//   node tools/player.cjs average --layout adventure|left|mixed   with the buttons somewhere else (tools/suite.cjs compares them)
 //   node tools/player.cjs average --routes 3           from one end of town to another, by the street and over the roofs
 // It reads the game's state to decide what to do, and never writes it. Time is simulated: the page's clock,
 // timers and animation frames advance together, so one real second plays many, through the game's own tick.
@@ -792,6 +793,7 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
   await page.waitForFunction('window.__done === true && !window.__api.G.unpolished?.length', null, { timeout: 900000 }); // the title goes on building faces
   const save = arg('--save', null); // start from a save written by an earlier run (--saves dir keeps one per morning)
   if (save) await page.evaluate((s) => { localStorage.setItem('lhd-district-v1', s); window.__api.load(true); window.__api.startDay(false); }, fs.readFileSync(save, 'utf8'));
+  if (arg('--layout', null)) await page.evaluate((l) => window.__layout(l), arg('--layout')); if (arg('--sim', null)) await page.evaluate((o) => Object.assign(window.__sim, o), JSON.parse(arg('--sim'))); // tools/pad.js
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'roofs.js'), 'utf8'));
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'fighter.js'), 'utf8'));
   await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, side: arg('--side', null), live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), spots: +arg('--spots', 0), help: arg('--help', 'some'), only: arg('--only', null), lives: +arg('--lives', 1), trace: process.argv.includes('--trace') });

@@ -57,12 +57,13 @@ export class Wheel {
   why(it) { const G = this.G; return G.fight.busy && !it.fight ? FIGHT : it.why(G); }
 
   open() {
-    const G = this.G, I = G.input; this.on = true; this.t = 0; this.stay = false; this.sel = -1; this.idle = 0; this.mx = this.my = 0; this.carry = Math.hypot(I.move.x, I.move.y) > 0.3; this.look0 = true; I.catch = this._catch; this.count++;
+    const G = this.G, I = G.input; this.on = true; this.eat = 0; this.t = 0; this.stay = false; this.sel = -1; this.idle = 0; this.mx = this.my = 0; this.carry = Math.hypot(I.move.x, I.move.y) > 0.3; this.look0 = true; I.catch = this._catch; this.count++;
     this.list = ITEMS.map((it) => (it.known(G) ? { it, name: it.name(G), why: this.why(it) } : null)); this.parts.forEach((p, i) => p.setAttribute('class', this.list[i] ? (this.list[i].why ? 'no' : '') : 'none'));
     G.wait.stop(); this.el.classList.add('on'); this._show(-1); G.sound.ui?.('open');
   }
   close(pick) {
     const G = this.G, L = pick ? this.list[this.sel] : null; this.on = false; this.el.classList.remove('on'); if (G.input.catch === this._catch) G.input.catch = null;
+    if (L) this.eat = 0.7; // the stick that chose is still over there: that isn't walking off
     if (!L) return; if (L.why) { G.sound.ui?.('back'); return; } G.sound.ui?.('select'); L.it.go(G);
   }
   /** Every press while it is open is the wheel's, except the ones that open something bigger. */
@@ -80,7 +81,7 @@ export class Wheel {
   /** Once a frame, straight after the hands have been read and before anybody else looks at them. dt is real time. */
   update(dt, I) {
     const G = this.G; if (this.on && !this.may) this.close(); if (!this.on && I.hit('wheel')) { if (this.may) this.open(); }
-    this.k += ((this.on ? 1 : 0) - this.k) * Math.min(1, dt * (this.on ? 16 : 11)); if (this.k < 0.01) this.k = 0; this._blade(); if (!this.on) return;
+    this.k += ((this.on ? 1 : 0) - this.k) * Math.min(1, dt * (this.on ? 16 : 11)); if (this.k < 0.01) this.k = 0; this._blade(); if (this.eat > 0) { this.eat = Math.hypot(I.move.x, I.move.y) < 0.3 ? 0 : this.eat - dt; if (this.eat > 0) { I.move.x = I.move.y = 0; I.run = false; } } if (!this.on) return;
     const held = I.held('wheel'); this.t += dt; let x = 0, y = 0; const m = Math.hypot(I.move.x, I.move.y);
     if (this.carry) { if (m < 0.3) this.carry = false; } else { x = I.move.x; y = I.move.y; I.move.x = I.move.y = 0; I.run = false; }
     const s = I.mode === 'pad' ? I.state : null;

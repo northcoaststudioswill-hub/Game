@@ -190,7 +190,7 @@ export class Input {
     if (x && y) { x *= Math.SQRT1_2; y *= Math.SQRT1_2; }
     if (this.touchMove) { x = this.touchMove.x; y = this.touchMove.y; }
     // controller
-    let navX = 0, navY = 0; const s = (this.state = this.pads.read(dt, this.away)); if (s && this.pads.cur === s.gp.index) B.take(s.gp);
+    let navX = 0, navY = 0; const s = (this.state = this.pads.read(dt, this.away)); if (s) B.take(s.gp);
     if (s) {
       const D = B.dev, tap = (i) => s.down[i] && !s.was[i], any = s.down.some((d, i) => d && !s.was[i]);
       const [ax, ay] = shape(s.axes[0], s.axes[1], D.left), [bx, by] = shape(s.axes[2], s.axes[3], D.right), far = Math.hypot(ax, ay) > 0.25 || Math.hypot(bx, by) > 0.25;

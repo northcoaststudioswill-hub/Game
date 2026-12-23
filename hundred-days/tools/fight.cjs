@@ -1,5 +1,5 @@
 // Fights with the pad only, on a clock driven by hand, and says how it went.
-//   node tools/fight.cjs <kind[:n[:level]],...> [--skill good|average|careless|all] [--runs 6] [--place spot] [--knows a,b] [--assist full] [--shots out.jpg --every 1.2 --px 420] [-v]
+//   node tools/fight.cjs <kind[:n[:level]],...> [--skill good|average|careless|all] [--runs 6] [--place spot] [--knows a,b] [--assist full] [--layout adventure] [--sim '{"drift":[0.1,0,0,0]}'] [--shots out.jpg --every 1.2 --px 420] [-v]
 // Reads the game's state the way eyes would (with a delay and mistakes), and only ever writes to window.__pad.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d), has = (k) => process.argv.includes(k);
@@ -13,6 +13,7 @@ const hands = fs.readFileSync(path.join(__dirname, 'fighter.js'), 'utf8');
   await page.addInitScript(`(${clock})()`); await page.addInitScript(fs.readFileSync(path.join(__dirname, 'pad.js'), 'utf8'));
   await page.goto('file://' + path.resolve(__dirname, '..', process.env.PAGE || 'game.html') + `?new&debug&quality=balanced&day=${arg('--day', 30)}&h=${arg('--hour', 11)}`);
   await page.waitForFunction("window.__done === true || /^Error/.test(document.querySelector('#loading p')?.textContent)", null, { timeout: 300000 });
+  if (arg('--layout', null)) await page.evaluate((l) => __layout(l), arg('--layout')); if (arg('--sim', null)) await page.evaluate((o) => Object.assign(__sim, o), JSON.parse(arg('--sim'))); // tools/pad.js
   await page.evaluate(hands); await page.evaluate(({ s, know, assist }) => { const G = __api.G; if (__v.on === false) __v.start(); const draw = G.post.render.bind(G.post); G.post.render = (...a) => { if (window.__see) draw(...a); }; if (!s) __blind(); for (const k of know) G.fight.learn(k, true); if (assist) G.fight.setAssist(assist); document.querySelector('#debug').style.display = 'none'; }, { s: !!shots, know: arg('--knows', '') ? arg('--knows').split(',') : [], assist: arg('--assist', null) });
   const files = [], out = [], T0 = Date.now();
   for (const foe of list) for (const skill of skills) {
