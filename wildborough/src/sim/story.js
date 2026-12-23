@@ -179,6 +179,23 @@ export class Story {
   target(p) {
     const s = this.pick(p); return s && s[2] ? s[2] : null;
   }
+  /** Making friends with a wild creature, a step at a time: what it eats, how to walk up, and where the nearest one actually is. null once you have one. */
+  befriendStep(p, sid, name, where, home, food, get, shop) {
+    const g = this.game, L = g.wildlife.list.filter((c) => c.sid === sid && c.visible && c.loc === 'world' && !c.injured && c.id !== 'calf'), q = g.partnerOf && g.partnerOf(p), d = (c) => dist(p.pos.x, p.pos.z, c.pos.x, c.pos.z), F = g.state.wildlife.friends || {}; if (L.some((c) => g.wildlife.isFriend(c))) return null;
+    const has = (o) => o && food.some(([k]) => o.hasItem(k)), tried = L.filter((c) => F[c.id]).sort((a, b) => F[b.id] - F[a.id])[0], c = tried || L.sort((a, b) => d(a) - d(b))[0], at = c && d(c) < 90 ? [c.pos.x, c.pos.z] : home;
+    if (!has(p) && !has(q)) return ['a', `Clue: ${name}s ${where} like ${food.map((f) => f[1]).join(' or ')}. ${get}`, shop];
+    return ['a', tried ? `Clue: feed the same ${name} again (${F[tried.id]} of 3). Walk up slowly` : `Clue: offer ${has(p) ? '' : `${q.name}'s `}${(food.find(([k]) => (has(p) ? p : q).hasItem(k)) || food[0])[1]} to a ${name} ${where}. Walk up slowly: running scares them`, at];
+  }
+  burrowStep(p, W) {
+    const g = this.game, st = g.state, shop = g.world.buildings.store.door, s = this.befriendStep(p, 'burrowling', 'Burrowling', 'in the east forest', [150, -50], [['berries', 'Glowberries'], ['glowmoss', 'Glowmoss']], 'Fennel sells some', [shop.x, shop.z]); if (s) return s;
+    const mine = g.wildlife.list.find((c) => c.sid === 'burrowling' && g.wildlife.isFriend(c)), seen = Object.keys((st.wildlife.observed || {}).burrowling || {}).length;
+    if (!st.flags.burrowKnow) return seen < 2 ? ['a', `Clue: point your Field Lens at Burrowlings to see what they get up to (${seen} of 2)`, mine ? [mine.pos.x, mine.pos.z] : [150, -50]] : ['a', st.research.active === 'burrow' ? 'Clue: Burrowling Habits is under way at the desk' : 'Clue: look up Burrowling Habits at the Research Desk', W];
+    return mine && mine.following ? ['a', 'Clue: walk your Burrowling to the hollow ground at the east end of the forest', [176, -40]] : ['a', 'Clue: ask your Burrowling to come along', mine ? [mine.pos.x, mine.pos.z] : [150, -50]];
+  }
+  glassStep(p, PLAZA) {
+    const g = this.game, s = this.befriendStep(p, 'glasshorn', 'Glasshorn', 'on the high meadow', [-170, -110], [['glowstone', 'Glowstone'], ['glowmoss', 'Glowmoss']], 'There\'s more at the vein on the north cliffs', [-66, -118]); if (s) return s;
+    const mine = g.wildlife.list.find((c) => c.sid === 'glasshorn' && g.wildlife.isFriend(c)); return mine && mine.following ? ['a', 'Clue: lead your Glasshorn to the plaza fountain', PLAZA] : ['a', 'Clue: ask your Glasshorn to come along', mine ? [mine.pos.x, mine.pos.z] : [-170, -110]];
+  }
   /** "Meet X" that follows them about: lunch at the café, an evening stroll – the marker goes where they actually are. */
   meetStep(id, who, fallback) {
     const g = this.game, n = g.npcs.byId[id];
@@ -207,8 +224,8 @@ export class Story {
       else if (!st.property.built.fabricator) steps.push(['m', 'Build a Fabricator to make the Resonance Tuner', W]);
       else if (!g.players.some((q) => q && q.rec.equipment.includes('tuner'))) steps.push(['m', 'Fabricate the Resonance Tuner', W]);
       if (!st.clues.tablet) steps.push(['a', 'Clue: the carved tablet in the western meadow ruins', [-150, 36]]);
-      if (!st.clues.mural) steps.push(['a', st.discovered.grotto ? 'Clue: explore the Burrowling grotto' : 'Clue: befriend a Burrowling in the east forest – they dig where it\'s hollow', st.discovered.grotto ? [176, -40] : [150, -50]]);
-      if (!st.clues.resonance) steps.push(['a', 'Clue: bring a befriended Glasshorn to the plaza fountain', PLAZA]);
+      if (!st.clues.mural) steps.push(st.discovered.grotto ? ['a', 'Clue: explore the Burrowling grotto', [176, -40]] : this.burrowStep(p, W));
+      if (!st.clues.resonance) steps.push(this.glassStep(p, PLAZA));
       if (f.cluesReady && !f.calibrated) steps.push(['m', st.research.active === 'calibrate' ? 'Calibration in progress at the desk' : 'Research Tuner Calibration at the workshop', W]);
     }
     if (st.story === 4) steps.push(f.gateOpen ? (p.hasItem('heart_lens') ? ['a', 'Bring the Heart Lens home to the workshop', W] : ['a', 'Explore the Hollow Engine beneath the north ruins', [-132, -196]]) : ['a', 'Pulse the Sealed Gate (north ruins) with the calibrated Tuner', [-132, -196]]);

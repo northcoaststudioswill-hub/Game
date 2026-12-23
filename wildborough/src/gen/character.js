@@ -98,7 +98,7 @@ export function createCharacter(cfg = {}, opt = {}) {
 /** Draw this resident from the lighter shapes (true) or the full ones (false). A no-op without { far: true }. */
 export function setFar(ch, on) {
   if (!ch.lods || ch.far === on) return;
-  ch.far = on; for (const m of ch.lods) m.geometry = on ? m.userData.geoLo : m.userData.geoHi;
+  ch.far = on; if (ch.J.toeL) ch.J.toeL.visible = ch.J.toeR.visible = !on; /* (toe caps: a few pixels from here) */ for (const m of ch.lods) m.geometry = on ? m.userData.geoLo : m.userData.geoHi;
 }
 function buildCharacter(cfg = {}) {
   const c = Object.assign({

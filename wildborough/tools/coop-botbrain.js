@@ -55,7 +55,8 @@
         if (loc !== p.loc) { if (loc === 'world') return this.target(p, (it) => it.id === 'exit_' + p.loc); const s = this.target(p, (it) => it.id === 'door_' + loc); if (s) return s; }
         if (Math.hypot(tg[0] - p.pos.x, tg[1] - p.pos.z) > 7) return { x: tg[0], z: tg[1], near: 4, story: 1 };
         // close: use whatever is around
-        const near = this.find((it) => it.loc === p.loc && !/^(door_|exit_|cr_|traveller|forage|mat)/.test(it.id) && posOf(it) && Math.hypot(posOf(it).x - tg[0], posOf(it).z - tg[1]) < 9, p);
+        const kind = /Burrowling/.test(ob) ? 'cr_burrowling' : /Glasshorn/.test(ob) ? 'cr_glasshorn' : null; if (kind && /offer|feed the same|come along/i.test(ob)) { const c = this.target(p, (it) => it.id.startsWith(kind) && posOf(it)); if (c) return c; }
+        const near = this.find((it) => it.loc === p.loc && !/^(door_|exit_|cr_|traveller|forage|mat|bench|tg_)/.test(it.id) && posOf(it) && Math.hypot(posOf(it).x - tg[0], posOf(it).z - tg[1]) < 9, p);
         if (near) return { ...this.route(p, near), story: 1 };
       }
       if (p.loc !== 'world') return this.target(p, (it) => it.id === 'exit_' + p.loc);
@@ -141,6 +142,10 @@
             // detour: walk sideways round whatever's in the way, then head on again
             let tx = G.x, tz = G.z;
             if (this.det) { this.det.t -= dt; if (this.det.t <= 0 || Math.hypot(this.det.x - p.pos.x, this.det.z - p.pos.z) < 1) this.det = null; else { tx = this.det.x; tz = this.det.z; } }
+            else if (p.loc === 'world' && g.npcs.ways && g.npcs.ways.find) { // round corners the way a person would (long trips in stages)
+              const W2 = g.npcs.ways, D = Math.hypot(G.x - p.pos.x, G.z - p.pos.z), k = Math.min(1, 30 / D), gx = p.pos.x + (G.x - p.pos.x) * k, gz = p.pos.z + (G.z - p.pos.z) * k; if (!this.rt || now() - this.rtT > 1.5) { this.rtT = now(); this.rt = W2.find(p.pos.x, p.pos.z, gx, gz) || [[G.x, G.z]]; }
+              while (this.rt.length > 1 && Math.hypot(this.rt[0][0] - p.pos.x, this.rt[0][1] - p.pos.z) < 0.9) this.rt.shift(); tx = this.rt[0][0]; tz = this.rt[0][1];
+            }
             const [a, b] = this.steer(p, tx, tz); mx = a; my = b;
             if (this.wiggle > 0) { this.wiggle -= dt; if (this.wiggle > 0.9) press.jump = true; }
             // stuck?

@@ -210,16 +210,16 @@ export class Wildlife {
         else { state = 'sleep'; if (bed) c.yaw = dampAngle(c.yaw, Math.atan2(bed.cx - c.pos.x, bed.cz - c.pos.z) + Math.PI * 0.5, 2, dt); }
       }
       else {
-        // flee from fast strangers (and from dogs at a run); the rest of the group takes the hint
+        // flee from runners (walking is 4.7 with a keyboard, which has no slower walk: that only makes them look up) and from dogs at a run; the rest of the group takes the hint
         const friend = this.isFriend(c), shy = c.sp.shy > 0 && this.game.herds ? c.sp.shy * this.game.herds.ease(c, np) : c.sp.shy;
         if (!(c.flee > 0) && !friend && shy > 0) {
-          let from = np && near < 4 + shy * 8 && np.speed > 4.2 ? np.pos : null;
+          let from = np && near < 4 + shy * 8 && np.speed > 5.3 ? np.pos : null;
           if (!from && g.pets) for (const p of g.pets.list) if (p.loc === 'world' && p.rec.look.kind === 'dog' && p.speed > 2.6 && Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z) < 3 + shy * 6) { from = p.pos; break; }
           if (from) { this.alarm(c, from); if (np && from === np.pos && g.herds) g.herds.scared(c, np); }
         }
         // a stranger walking up: heads come up and they watch you (sneak – walk slowly – and they settle again)
         c.alertT = (c.alertT || 0) - dt;
-        if (!(c.flee > 0) && !friend && shy > 0.25 && np && near < 5 + shy * 10 && np.speed > 1.3 && np.speed <= 4.2) c.alertT = 1.6;
+        if (!(c.flee > 0) && !friend && shy > 0.25 && np && near < 5 + shy * 10 && np.speed > 1.3 && np.speed <= 5.3) c.alertT = 1.6;
         // stand still nearby and the bolder ones come and see what you are
         c.curCd = (c.curCd || 0) - dt;
         if (!(c.flee > 0) && !c.curious && c.curCd <= 0 && np && np.mode === 'foot' && near < 12 && near > 3 && (np.idleT || 0) > 4 && (shy < 0.5 || this.friendship(c) >= 1) && Math.random() < dt * 0.25) {

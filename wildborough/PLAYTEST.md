@@ -27,19 +27,19 @@ Everything can be changed in *Device › Settings*, including keys, text size, c
 
 ## What to try
 
-Please play for at least **20 minutes** – longer if you're enjoying it. Some things we'd love you to do:
+Please play for at least **20 minutes**, longer if you're enjoying it. Pick whatever sounds good:
 
-1. **The first ten minutes.** There's no tutorial any more: you're dropped in. Did you work out what to do? Where did you get stuck, and what made you curious?
-   Did anything feel like homework?
-2. **Meet the town.** Talk to a few residents more than once, on different days. Do they feel like people? Watch them for a while:
-   do their moods, errands and chats make the town feel lived in? Help someone, then see how they treat you next time.
-3. **Take on a request** (a 🧺 over a resident's head) and finish it. Also look out for smaller ways to help: someone sweeping,
-   someone with their arms full, someone who's lost something, two neighbours chatting. Did you notice them on your own?
-4. **Make Brightwater House your own** – place some furniture with build mode. Then walk into town and go inside the bakery, the inn, the garage and the depot around lunchtime: who's behind the counter, who's at the tables? Sit down somewhere together. In the evening, knock on a friend's house in town (Holloway House, Pell Cottage or Quill Row) and see if you're asked in.
-5. **Chase the mystery** for a while. Did you stumble into it (the letter, Professor Ilse, a clue)? If you chose *Follow the mystery* in the Journal, how far did you get?
-6. **If there are two of you:** split up, hop back to each other from the map tab, try a high five and a hug, look for 👥 requests, find a bench with a heart post to sit on together, open build mode side by side to put up a garden swing or picnic table, fund a town project and help raise it together the next day, find a pair of glowing echo stones and stand on one each, say yes when a resident invites you somewhere, carry someone's sofa across town with one end each, put a bench in a busy spot to see who sits on it, run a market stall side by side, share a hammock, plant a sapling and water it together each day, and go fishing side by side for a double catch and the evening catch-off.
+1. **The first ten minutes.** There's no tutorial: you're dropped in. Did you work out what to do? Where did you get stuck, and what made you curious?
+2. **How it feels to move.** Walk, run, stop dead, turn, climb a hill. Does it feel good under your thumbs? Too floaty, too stiff, too bouncy?
+3. **Meet the town.** Talk to a few residents more than once, on different days. Do they feel like people? Did you notice anyone having a bad day, showing
+   off something they'd made, or telling a story that couldn't be true? Did anyone say something about *you*?
+4. **Help someone.** A 🧺 over a resident's head, somebody stuck on a project, somebody sitting on a bench looking glum. How did they treat you next time?
+5. **Make Brightwater House your own** with build mode. Then go into town around lunchtime and step inside the bakery, the inn or the garage.
+6. **Chase the mystery** for a while. Start with the letter. How far did you get, and did you always know where to go next?
+7. **If there are two of you:** split up and come back together (does the screen do what you'd expect?), carry someone's sofa across town with an end
+   each, try a hug and a high five, find a bench with a heart post, stand on a pair of glowing stones, race each other through town.
 
-* Look for the five hidden places: open the *Map* tab on your Device for a hint to the nearest one. Try each with both of you there.
+The *Map* tab on your device shows what's going on today, and has a hint to the nearest hidden place.
 
 ## Leaving notes (the most useful thing you can do)
 
@@ -59,4 +59,5 @@ Please play for at least **20 minutes** – longer if you're enjoying it. Some t
 
 * The first load can take a few seconds on phones; the world appears after the title.
 * On slow devices the game lowers its own graphics. You can set *Graphics* in Settings if it looks blurry or runs slowly.
-* Beginner tips are off by default. Turn them on from *Device › How to Play* if a tester wants a nudge.
+* If two of you carry furniture and walk into a wall, you'll need to steer round it yourselves.
+* The beach is next in line for work, so it's plainer than the rest.

@@ -37,7 +37,8 @@ ck(chairs.length >= 2 && chairSpots.length === chairs.length, `a deck chair is o
 const s = pubSpots.find((q) => q.it === park); const n = g.npcs.list.find((q) => q.visible && q.loc === 'world' && !g.npcs.rec(q.id).employer) || g.npcs.list[0];
 n.visible = true; n.loc = 'world'; n.pos.set(s.x + 3, g.world.height(s.x + 3, s.z), s.z); n.away = false; n.companion = null; n.eventDest = null; n.talkingTo = null; n.chatWith = null;
 for (const p of P) S.place(p.slot, park.rec.x + 12, park.rec.z + 12, 0);
-T.start(n, s); let sat = false; for (let f = 0; f < 60 * 20 && !sat; f++) { S.step(1); sat = n.poi && n.poi.phase === 'do'; }
+let sat = false; for (let go = 0; go < 4 && !sat; go++) { // (somebody may call them away, or a friend stop them for a chat: that's the town being the town, so ask again)
+  if (n.job) g.workdays.end(n); n.eventDest = n.errand = n.chatWith = n.talkingTo = null; n.visible = true; n.loc = 'world'; n.pos.set(s.x + 3, g.world.height(s.x + 3, s.z), s.z); T.start(n, s); for (let f = 0; f < 60 * 12 && !sat && n.poi; f++) { S.step(1); sat = n.poi && n.poi.phase === 'do'; } }
 ck(sat && n.activity === 'sit' && Math.hypot(n.pos.x - s.seat.x, n.pos.z - s.seat.z) < 0.05, `${n.def.name.split(' ')[0]} walks over and sits at the park table`);
 ck(!g.yard.free(park).includes(s.seat) && g.yard.free(park).length === 3, 'that seat is then taken; three stay free for you');
 const scopes = PROPS.filter((p) => p[0] === 'telescope').length, baths = PROPS.filter((p) => p[0] === 'birdbath').length;
