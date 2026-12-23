@@ -29,8 +29,11 @@ export class Satchel {
     this.pages = { map: new MapPage(game, this), tasks: new TodayPage(game, this), people: new PeoplePage(game, this), bag: new BagPage(game, this), lives: new LivesView(game, this), settings: new SettingsPage(game, this) };
     $('#satchelTabs .tags').innerHTML = TABS.map(([id, i, t]) => `<button type="button" data-skip data-tab="${id}">${ic(i, 21)}<span>${t}</span></button>`).join(''); follow(this.body);
     this.el.addEventListener('click', (e) => { const t = e.target.closest('#satchelTabs [data-tab]'); if (t) this.turn(t.dataset.tab); else if (e.target.closest('[data-close]')) this.G.input.pressed.add('cancel'); else { const w = e.target.closest('#satchelFoot [data-word]')?.dataset.word; if (w) this.G.input.pressed.add(w); } }); // the words along the foot can be pressed as well
+    addEventListener('resize', () => this._resized());
   }
   get isOpen() { return this.page !== null; }
+  /** The screen has been turned round, or the window pulled about: the page is framed again. */
+  _resized() { clearTimeout(this._rs); this._rs = setTimeout(() => { if (!this.isOpen) return; const P = this.pages[this.page]; P.resize?.(); this.ui.stage.show(P.shot()); }, 140); }
 
   /** What she would be opening it for. */
   now() {

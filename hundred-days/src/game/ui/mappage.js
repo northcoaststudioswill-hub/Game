@@ -31,6 +31,7 @@ export class MapPage {
     const at = go || this.me, plaza = Math.hypot(at.x, at.z) < 22 && !go; this.view = { x: plaza ? 0 : at.x, z: plaza ? -1 : at.z, s: go && !plaza ? this.K[0] * 0.72 : this.K[0] }; this.hold(); this.at = { x: at.x, z: at.z }; this.on = go ? this.near(at, 4) : null; this.build(); this.route(); this.say(); this.layout(); this.hands();
   }
   unmount() { this.root = null; this.box = null; }
+  resize() { const was = this.wide; this.wide = innerWidth > innerHeight; if (was !== this.wide) { this.K = this.wide ? [0.62, 0.36, 1.15] : [1, 0.42, 1.75]; this.view.s = this.K[0]; } for (const o of [...this.list, ...this.words]) o.w = 0; this.hold(); this.layout(); }
   shot() { const { x, z, s } = this.view; return { key: 'city', pos: new THREE.Vector3(x, UP * s, z + BACK * s), at: new THREE.Vector3(x, 0, z), fov: FOV, clear: true, all: true, her: false, words: 0.33 }; }
 
   /* ------------------------------------------------------------ where things are */

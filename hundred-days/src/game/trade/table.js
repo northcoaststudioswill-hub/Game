@@ -48,7 +48,7 @@ export class Table {
     this.G = game; this.J = courier; this.mode = 'post'; this.sel = null; this.mend = new Mend(game);
     const el = this.el = document.createElement('div'); el.id = 'desk'; el.hidden = true; document.querySelector('#dialog').after(el); follow(el);
     el.addEventListener('click', (e) => { const a = e.target.closest('[data-act]'); if (a) { this.act(a.dataset.act); return; } const b = e.target.closest('[data-id]'); if (b && !this.carried) this._press(b); this.carried = false; });
-    el.addEventListener('focusin', (e) => { const b = e.target.closest('[data-id]'); if (b && b.dataset.id !== this.sel && this.G.input.mode !== 'touch') { this.sel = b.dataset.id; this._card(); } }); this._hands(el); addEventListener('resize', () => { if (this.open && !this.mend.run) this.draw(); });
+    el.addEventListener('focusin', (e) => { const b = e.target.closest('[data-id]'); if (b && b.dataset.id !== this.sel && this.G.input.mode !== 'touch') { this.sel = b.dataset.id; this._card(); } }); this._hands(el); addEventListener('resize', () => { clearTimeout(this._rs); this._rs = setTimeout(() => { if (this.open && !this.mend.run) { this.draw(); this.G.ui.stage.show(this._shot()); } }, 140); });
   }
   /** Things can be carried across: a finger, or the mouse, lifts one and puts it down in the bag, on the table, or between two others. */
   _hands(el) {

@@ -55,7 +55,7 @@ const middle = () => {
   const until = async (f, max = 9000) => { for (let t = 0; t < max; t += 200) { if (await ev(f)) return true; await run(200); } return false; };
   const shot = async (name, settle = 520) => {
     for (const [w, h] of sizes) {
-      await page.setViewportSize({ width: w, height: h }); await ev(() => new Promise((r) => __v.real.raf(() => __v.real.raf(r)))); if (mode === 'touch') await ev(() => { __api.G.input._mode('touch'); __v.step(16); __v.step(16); }); await ev(() => { window.__see = true; __v.step(16); __v.step(16); window.__see = false; }); await page.waitForTimeout(settle);
+      await page.setViewportSize({ width: w, height: h }); await ev(() => new Promise((r) => __v.real.raf(() => __v.real.raf(r)))); if (mode === 'touch') await ev(() => { __api.G.input._mode('touch'); __v.step(16); __v.step(16); }); await run(200); await ev(() => { window.__see = true; const S = __api.G.ui.stage; if (S?.on) { S.next = S.stack.at(-1).shot; S.here = false; for (let i = 0; i < 24; i++) __v.step(33); } __v.step(16); __v.step(16); window.__see = false; }); await page.waitForTimeout(settle);
       const f = `${out}/${name}-${w}x${h}.png`; await page.screenshot({ path: f }); const m = await ev(measure);
       for (const [k, l] of Object.entries(m)) if (l.length) rep.push(`${name} ${w}x${h} ${k}: ${l.join(' | ')}`);
     }
@@ -98,8 +98,8 @@ const middle = () => {
       await press(B);
     },
     async pause() {
-      await boot('?new&debug&quality=balanced&day=22&h=10'); await ev(middle); await run(500); await ev(() => { __api.G.ui.notices.page = null; }); await press(MENU); await run(300); await shot('pause'); if (await ev(() => !document.querySelector('#menu').hidden)) { await press(DOWN); await press(A); for (const k of ['picture', 'sound', 'controller', 'game']) { await shot(`settings-${k}`); await press(RB); } await press(B); await press(DOWN); await press(A); await shot('controls'); }
-      else if (await ev(() => !!__api.G.ui.satchel?.isOpen)) { await press(LB, 2); await run(300); for (const k of ['picture', 'sound', 'controller', 'game', 'help']) { await shot(`settings-${k}`); if (k === 'picture') { await press(RIGHT); await press(DOWN); await shot('settings-in'); await press(B); } await press(DOWN); } }
+      await boot('?new&debug&quality=balanced&day=22&h=10'); await ev(middle); await run(500); await ev(() => { __api.G.ui.notices.page = null; }); await press(MENU); await run(300); await shot('pause'); await press(LB, 2); await run(300); await shot('settings');
+      for (const k of ['controller', 'help']) { await ev((k) => __api.G.ui.satchel.pages.settings.tab(k), k); await run(200); await shot(`settings-${k}`); if (k === 'controller') for (const t of ['Change the buttons', 'Sticks and triggers', 'Test the controller', 'Change the keys']) { await ev((t) => [...document.querySelectorAll('[data-of=controller] button')].find((b) => b.textContent.includes(t)).click(), t); await run(200); await shot(`pad-${t.split(' ').pop()}`); await press(B); await run(100); } await press(B); }
     },
     async fight() {
       await boot('?new&debug&quality=balanced&day=30&h=11'); await run(400); await ev(() => { const G = __api.G; G.player.body.pos.set(8, 0, 10); G.player.energy = 0.8; G.fight.start({ foes: [{ kind: 'watch', n: 2, level: 2 }] }).then((r) => (window.__res = r)); }); await until(() => __api.G.fight.phase === 'on', 9000); await run(2600); await shot('fight'); await ev(() => { __api.G.fight.foes.forEach((f) => (f.hp = Math.min(f.hp, 1))); }); await stick(0, -0.6, 600); for (let i = 0; i < 26 && !(await ev(() => __api.G.fight.asking)); i++) await press(X, 1, 60); await rest(); await run(700); await shot('fight-ask');
