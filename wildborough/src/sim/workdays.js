@@ -226,7 +226,8 @@ export class Workdays {
     if (n.partKey !== k) { n.partKey = k; n.partJobs = G.jobs(n).filter((s) => this.settle(s)); } return n.partJobs;
   }
   choose(n) {
-    const all = n.loc !== 'world' ? this.game.homelife.jobs(n) : n.entry[2] === 'gather' ? this.events(n) : this.game.works ? [...this.jobs(n, n.entry[1], n.entry[2]), ...this.game.works.jobs(n)] : this.jobs(n, n.entry[1], n.entry[2]), ok = [], wet = n.loc === 'world' && this.game.weather && this.game.weather.now.rain > 0.2; if (wet) return null;
+    const low = n.loc === 'world' && (n.entry[2] !== 'gather' || !this.game.gatherings.busy(n) || (this.game.gatherings.part(n) || {}).role === 'audience') && this.game.moods && this.game.moods.isBlue(n.id) ? this.game.moods.jobs(n) : null; // a bad day: never mind work, find a bench
+    const all = low && low.length ? low : n.loc !== 'world' ? this.game.homelife.jobs(n) : n.entry[2] === 'gather' ? this.events(n) : this.game.works ? [...this.jobs(n, n.entry[1], n.entry[2]), ...this.game.works.jobs(n)] : this.jobs(n, n.entry[1], n.entry[2]), ok = [], wet = n.loc === 'world' && this.game.weather && this.game.weather.now.rain > 0.2; if (wet) return null;
     for (const s of all) {
       if ((s.bad || 0) >= 2 || (s === n.lastJob && all.length > 1)) continue; const at = s.live ? s.live() : s; if (!at) continue;
       if (this.busy(at, n)) continue; for (let k = 0; k < (s.w || 1) * (s.last ? 1 : 3); k++) ok.push([s, at]);

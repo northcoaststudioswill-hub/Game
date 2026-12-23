@@ -1117,3 +1117,16 @@ event is part of the day (`src/sim/gatherings.js`), with parts to play and visit
 * A project moves on every third day by itself (it was every other day), sooner with help.
 * Tests: `t57.mjs`, `workaudit.mjs`.
 
+## Round 57: good days, bad days, and what they make of each other (Dec 2026)
+
+Residents have had moods for a long time, but measured over ten days nobody's ever dropped below 0.51, and the long face and the slump only start
+under 0.34, so nobody had ever seen them. (`src/sim/moods.js`, words in `src/data/moods.js`.)
+
+* **Bad days.** Every two or three days something small spoils someone's day. They trudge, sigh, leave their work and find a bench. Everyone has a
+  worry of their own, and there are five that could be anybody's. Not on fair days or birthdays, and not if they're needed at a stall.
+* **Friends notice.** Around midday a close friend comes over with something nice and they talk it through. If you're not there, it happens anyway.
+* **Or you help.** Ask what's up and find the kind thing to say (two of the three work), or dance near them. Both of you dancing is twice as quick.
+* **Good days.** Someone's over the moon, and tells up to three neighbours about it.
+* **Stories grow.** Each time one's passed on it gets a line bigger, until it reaches whoever it's about. Overhear one and you can ask them for the truth.
+* **They look at each other's work.** Neighbours stop at whatever someone's making, and the owner comes over to be proud of it.
+* Tests: `t58.mjs`.

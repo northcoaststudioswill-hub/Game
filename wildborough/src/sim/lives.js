@@ -337,7 +337,7 @@ export class Lives {
       // mood shows on the face while they stand about, and in a hummed tune or a little dance
       const m = n.mood, still = n.speed < 0.2;
       if (n.exprT === undefined && !n.talkingTo && !n.chatWith) {
-        const late = h >= 22 || h < 6, ex = n.ch.face.expression, want = late && still ? 'sleepy' : m > 0.72 ? 'happy' : m < 0.34 && still ? 'sad' : 'neutral';
+        const late = h >= 22 || h < 6, ex = n.ch.face.expression, want = late && still ? 'sleepy' : m > 0.72 ? 'happy' : m < 0.34 ? 'sad' : 'neutral';
         if ((ex === 'neutral' || ex === 'happy' || ex === 'sad' || ex === 'sleepy') && ex !== want) n.ch.face.expression = want;
       }
       if (!n.talkingTo && !n.chatWith && !(n.say && n.sayT > 0) && n.lifeBT === undefined) {

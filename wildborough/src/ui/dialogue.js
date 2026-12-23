@@ -131,6 +131,7 @@ export class Dialogue {
     const own = g.workdays && g.workdays.option(p, n); if (own) o.push(own);
     const ask = g.asks && g.asks.option(p, n, () => this.npcOptions(p)); if (ask) { const fn0 = ask.fn; ask.fn = () => { if (g.tutorial) g.tutorial.done(p, 'request'); fn0(); }; o.unshift(ask); }
     if (g.squabbles) o.unshift(...g.squabbles.options(p, n, () => this.npcOptions(p)));
+    if (g.moods) o.unshift(...g.moods.options(p, n, () => this.npcOptions(p)));
     const tso = g.townStories && g.townStories.option(p, n); if (tso) o.unshift(tso);
     const c3 = g.chapter3 && (g.chapter3.option(p, n) || g.chapter3.oonaOption(p, n)); if (c3) o.unshift(c3);
     const ts = g.quests.talkStep(n, p);

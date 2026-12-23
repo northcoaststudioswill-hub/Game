@@ -70,8 +70,8 @@ export class Chatter {
   start(a, b) {
     const bad = this.g.bonds && this.g.bonds.rivals(a.id, b.id), T = bad ? [[['😤', '🙄', '💢'], () => pick(['I am not discussing this again.', 'You would say that.', 'Some of us have work to do.', 'Hmph.'])]] : topics(this.g);
     // sometimes they talk about you: what they heard you did lately, or what's put them in a good (or bad) mood
-    const news = !bad && this.g.lives && Math.random() < 0.55 ? this.g.lives.gossip(a) || this.g.lives.gossip(b) || this.g.lives.news(a) : null, topic = news || pick(T);
-    const c = { rivals: !!bad, a, b, t: 0, dur: ((bad ? 4 : 8) + Math.random() * 6) * (this.wet() ? 0.7 : 1), speaker: Math.random() < 0.5 ? a : b, turn: 0, topic, emoji: pick(topic[0]), heard: false, bub: this.sprite(pick(topic[0])) };
+    const news = !bad && this.g.lives && Math.random() < 0.55 ? this.g.lives.gossip(a) || this.g.lives.gossip(b) || this.g.lives.news(a) : null, tale = !bad && this.g.moods && this.g.moods.tale(a, b), topic = tale || news || pick(T);
+    const c = { rivals: !!bad, a, b, t: 0, dur: ((bad ? 4 : 8) + Math.random() * 6) * (this.wet() ? 0.7 : 1), speaker: topic.speaker ? (topic.speaker === a ? b : a) : Math.random() < 0.5 ? a : b, turn: 0, topic, emoji: pick(topic[0]), heard: false, bub: this.sprite(pick(topic[0])) };
     a.chatWith = b; b.chatWith = a; this.g.scene.add(c.bub); this.chats.push(c);
   }
   end(c) {
@@ -110,6 +110,7 @@ export class Chatter {
       if (c.turn <= 0) {
         c.turn = 1.6 + Math.random() * 1.6; c.speaker = c.speaker === a ? b : a; const bad = c.rivals;
         c.bub.material = this.sprite(pick(c.topic[0])).material;
+        c.turns = (c.turns || 0) + 1; if (c.topic.gasp && c.turns === 2 && g.moods) g.moods.say(c.speaker, c.topic.gasp, 2.4); if (c.topic.done) { c.topic.done(); c.topic.done = null; }
         // the talker talks with their hands; the listener nods along, laughs, or looks surprised at the juicy bits
         const o = c.speaker === a ? b : a;
         if (Math.random() < 0.45 && !c.speaker.umb) c.speaker.anim.play(pick(bad ? ['hips', 'shrug', 'gesture'] : ['gesture', 'gesture', 'shrug', 'think', 'hips']), 1.2);
@@ -124,7 +125,7 @@ export class Chatter {
       if (!c.heard && c.t > 1.2 && this.overT <= 0) {
         // both of you standing there hear the same line (one line, so you can talk about it)
         const P = g.players.filter((q) => q && q.loc === s.loc && !q.dialog && !q.menuOpen && !q.photo && dist(q.pos.x, q.pos.z, s.pos.x, s.pos.z) < 6);
-        if (P.length) { c.heard = true; const cap = g.state.settings.captions; this.overT = cap ? 6 : 22; const line = `${firstName(s.def)}: “${c.topic[1]()}”`; for (const p of P) { if (cap) g.caption(p, `💬 ${line}`); else g.toast(p, line); } }
+        if (P.length) { c.heard = true; const cap = g.state.settings.captions; this.overT = cap ? 6 : 22; const line = `${firstName(s.def)}: “${c.topic[1]()}”`; for (const p of P) { if (cap) g.caption(p, `💬 ${line}`); else g.toast(p, line); if (g.moods) g.moods.overheard(p, c.topic); } }
       }
     }
   }

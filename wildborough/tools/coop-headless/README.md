@@ -254,3 +254,7 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 
 - `workaudit.mjs`: every project at every stage and every keepsake: dry, off the road, out of doorways, room to work at it, and none in another's way.
 - `t57.mjs`: stages, lending a hand, friends helping, unveilings, the clock, saving.
+
+## Round 57: moods
+
+- `t58.mjs`: bad days, friends coming over, cheering people up, good news, stories that grow, neighbours admiring each other's work.
