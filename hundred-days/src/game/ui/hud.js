@@ -49,7 +49,6 @@ export class Hud {
     html(E.bag, B.n ? `<div><b>${B.next}</b>${B.sub ? `<small>${B.sub}</small>` : ''}</div><div class="pins">${Array.from({ length: B.cap }, (_, i) => `<i class="${i < B.used ? 'on' : ''}"></i>`).join('')}${B.stride ? `<em>${'◆'.repeat(B.stride)}</em>` : ''}</div>` : '');
     text($('#known'), o.known);
     const show = o.prompt && !G.dialog; E.prompt.hidden = !show; if (show) text($('#promptText'), o.prompt); const m = $('#promptMore'); m.hidden = !(show && o.other); if (!m.hidden) text(m.lastElementChild, o.other);
-    $('#actBtn').hidden = !show; text($('#actBtn'), show ? o.prompt : '');
     // something in the bag with an hour on it, once that hour is near
     const L = o.late; E.late.hidden = !L; if (L) { html(E.late.firstElementChild, `<i class="ic" style="background-image:url(${iconURL('clock')})"></i><span><b>${L.item}</b> ${L.to}</span><em>${L.left}</em>`); E.late.lastElementChild.firstElementChild.style.transform = `scaleX(${L.frac.toFixed(2)})`; flag(E.late, 'warn', L.frac < 0.3); }
     // who won't last, with the days left: it stays as long as something can be done about it

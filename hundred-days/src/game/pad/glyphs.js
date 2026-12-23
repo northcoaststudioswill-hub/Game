@@ -5,6 +5,7 @@
  *
  * Besides the actions: stick, look, nav (d-pad), confirm, back, alt1, alt2, tabL, tabR (menus), and `b:4` for a certain button.
  */
+import { ART } from './touch.js';
 import { MENU, SHORT, BUTTONS, ALIAS } from './actions.js';
 
 const CSS = `.gl { display: inline-flex; height: 1.7em; vertical-align: -.5em; font-style: normal; flex: none; } .gl svg { height: 100%; width: auto; display: block; overflow: visible; } .gl.hold svg { filter: drop-shadow(0 .14em 0 #c1934c); } [data-glyph]:empty { display: none; }`;
@@ -37,7 +38,9 @@ function mouse(k) { const lit = '#c0563f', d = 'M16 2.500a9 9 0 0 1 9 9v9a9 9 0 
 
 const KEYNAMES = { Escape: 'Esc', Space: 'Space', Enter: 'Enter', NumpadEnter: 'Enter', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', AltRight: 'Alt', Tab: 'Tab', CapsLock: 'Caps', Backspace: 'Back', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: '’', Comma: ',', Period: '.', Slash: '/', Backslash: '\\', IntlBackslash: '\\', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', PageUp: 'PgUp', PageDown: 'PgDn', Delete: 'Del', Mouse0: 'left button', Mouse1: 'middle button', Mouse2: 'right button', Mouse3: 'side button', Mouse4: 'side button' };
 const MENU_KEY = { confirm: 'Enter', back: 'Escape', alt1: 'KeyJ', alt2: 'KeyT', tabL: 'BracketLeft', tabR: 'BracketRight', leave: 'Escape', spare: 'Digit1', wind: 'Digit2', still: 'Digit3', cancel: 'Escape' };
-const TOUCH = { act: 'the button', leap: 'Tap', strike: 'Strike', dodge: 'Dodge', guard: 'Guard', run: 'Run', confirm: 'Tap', back: '✕', leave: '✕', stick: 'the left side', look: 'the right side' };
+const TOUCH = { act: 'the hand', leap: 'Jump', strike: 'Strike', dodge: 'Dodge', guard: 'Guard', wheel: 'the ring of dots', next: 'the arrows', run: 'the stick, past its rim', confirm: 'a tap', back: '✕', leave: 'Jump', stick: 'your left thumb', look: 'your right thumb', info: 'the clock', satchel: 'the satchel', map: 'the satchel', tasks: 'the satchel', spare: 'Let be', wind: 'Wind', still: 'Still' };
+/** The round buttons under the thumb, small, for the middle of a sentence. */
+const thumb = (a) => ({ w: 32, svg: `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14.500" fill="#1a120d" stroke="#c1934c" stroke-width="2"/><g transform="translate(16 16) scale(.5)" fill="none" stroke="#f3d68f" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round">${ART[a].replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(/class="f"/g, 'fill="#f3d68f" stroke="none"')}</g></svg>` });
 
 export class Glyphs {
   constructor(input) {
@@ -52,7 +55,7 @@ export class Glyphs {
   art(a, mode = this.I.mode) {
     const swap = this.I.bindings.dev.swap;
     if (mode === 'pad' || a.startsWith('b:')) { if (a === 'stick' || a === 'look') return STICKS[(a === 'look') !== swap ? 1 : 0]; if (a === 'nav') return NAV; if (a === 'scroll') return STICKS[1]; const b = this.button(a); return b >= 0 ? buttonArt(b) : keycap('–'); }
-    if (mode === 'touch' && TOUCH[a]) return keycap(TOUCH[a].replace(/^the /, ''));
+    if (mode === 'touch') { const k = a === 'parry' ? 'guard' : a === 'leave' ? 'leap' : a; if (ART[k] || ART[ALIAS[k]]) return thumb(ART[k] ? k : ALIAS[k]); return keycap((TOUCH[a] || TOUCH[ALIAS[a]] || 'Tap').replace(/^(the|your|a) /, '')); }
     if (a === 'stick') return keycap(['fwd', 'left', 'bwd', 'right'].map((k) => this.keyName(this.I.bindings.keys(k)[0])).join('')); if (a === 'look') return mouse('drag'); if (a === 'scroll') return mouse('wheel'); if (a === 'nav') return keycap('↑ ↓');
     const c = this.code(a); return c?.startsWith('Mouse') ? mouse(+c.slice(5)) : keycap(c ? this.keyName(c) : '–');
   }

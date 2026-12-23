@@ -97,6 +97,21 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass C.1.1: two thumbs (build "playtest 6.1 (C.1, touch)")
+
+The player is on a phone first. Touch had been left behind: after a won fight nothing could be tapped, the blade, the wheel and other
+targets had no button, and with the phone sideways the sorting table's way out was off the screen.
+
+- `pad/touch.js`: a stick wherever the left thumb goes down (past the rim she runs), and round buttons that are the same named
+  actions a controller has, so everything that listens to `held` and `hit` works by finger. The wheel opens with a tap.
+- The verdict after a fight, the bed page, the sorting table, the satchel and the title fit 390x760 and 844x370, with nothing under
+  about 40 px to press in play. Tapping the clock brings the information up.
+- `tools/touch.cjs portrait|landscape|small --part run|city|talk|fight|work|menus|walk` plays with real touch events; `tools/screens.cjs
+  --mode touch --sizes 844x370,390x760` photographs every screen and lists what can't be reached.
+- Not checked: Safari itself, a real phone, frame rate there. The controller section of the settings isn't laid out for a phone.
+
+---
+
 ## Pass C.1: live it again (build "playtest 6 (C.1)")
 
 ![A street the Stillness has](img/c1-stillness.jpg)

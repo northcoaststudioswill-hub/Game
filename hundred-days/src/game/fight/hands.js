@@ -9,7 +9,7 @@ const KEEP = 0.2; // seconds a press waits for its chance
 const TAPS = { strike: 'strike', leap: 'dodge', act: 'parry', guard: 'guard', prev: 'prev', out: 'prev', next: 'next', in: 'next' };
 export class Hands {
   constructor(G) { this.G = G; this.on = false; this.reset(); }
-  reset() { this.q = {}; this.strike = this.guard = false; this.yield = 0; this.flick = 0; this.touch = {}; }
+  reset() { this.q = {}; this.strike = this.guard = false; this.yield = 0; this.flick = 0; }
   _tap(k) { this.q[k] = KEEP; }
   /** Was it pressed just now? Taking it uses it up. */
   take(k) { if (this.q[k] > 0) { this.q[k] = 0; return true; } return false; }
@@ -17,9 +17,9 @@ export class Hands {
   poll(dt, I) {
     for (const k in this.q) this.q[k] = Math.max(0, this.q[k] - dt);
     for (const a of I.taps) if (TAPS[a]) this._tap(TAPS[a]);
-    const s = I.state, rs = s && I.mode === 'pad' ? s.axes[I.bindings.dev.swap ? 0 : 2] : 0; this.guard = I.held('guard') || !!this.touch.guard;
+    const s = I.state, rs = s && I.mode === 'pad' ? s.axes[I.bindings.dev.swap ? 0 : 2] : 0; this.guard = I.held('guard');
     const f = Math.abs(rs) > 0.75 ? Math.sign(rs) : 0; if (f && !this.flick && this.guard) this._tap(f > 0 ? 'next' : 'prev'); this.flick = f;
-    this.strike = I.held('strike') || !!this.touch.strike;
+    this.strike = I.held('strike');
     this.yield = I.held('whistle') ? this.yield + dt : 0;
     const c = this.G.cam.yaw, sx = I.move.x, sy = I.move.y; this.m = Math.min(1, Math.hypot(sx, sy)); const fx = -Math.sin(c), fz = -Math.cos(c); this.yaw = Math.atan2(-fz * sx + fx * sy, fx * sx + fz * sy); this.run = I.run;
   }

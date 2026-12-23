@@ -37,7 +37,7 @@ export class Input {
     this.taps = new Set(); // actions that went down this frame
     this.fastHeld = false;
     this.interactHeld = false; // act, held (in a menu: A / E / Space / Enter), or the touch action button
-    this.touchHold = false;
+    this.fingers = new Map(); // pointer -> the action its button is (pad/touch.js)
     this.mode = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard';
     this.scroll = 0;
     this.nav = { dir: null, t: 0 };
@@ -63,7 +63,7 @@ export class Input {
 
   hit(a) { return this.taps.has(ALIAS[a] || a); }
   held(a) {
-    a = ALIAS[a] || a; if (a === 'act' && this.touchHold) return true; const w = this.where(); if (w === 'menu') return false;
+    a = ALIAS[a] || a; for (const f of this.fingers.values()) if (f === a) return true; const w = this.where(); if (w === 'menu') return false;
     const s = this.state; if (s && s.down[this.bindings.button(a)] && s.gp.index === this.pads.cur) return true;
     for (const c of this.keys) if ((this.bindings.key(c, w === 'fight') || FIXED[w][c]) === a) return true; return false;
   }
@@ -75,7 +75,7 @@ export class Input {
 
   _mode(m) { if (this.mode === m) return; this.mode = m; document.body.classList.toggle('pad', m === 'pad'); this.glyphs.refresh(); }
   /** Nothing is down any more: the window has gone, or somebody else wants the hands. */
-  letGo() { this.keys.clear(); this.touchHold = false; }
+  letGo() { this.keys.clear(); this.fingers.clear(); this.touchMove = null; this.touchRun = false; }
   /** An action went down. */
   _tap(a) { this.taps.add(a); for (const w of WORDS[a] || []) this.pressed.add(w); }
 
@@ -123,10 +123,11 @@ export class Input {
   _touch(ui) {
     const stick = ui.stick, knob = ui.knob;
     let move = null; const looks = new Map(); let pinch = null;
-    const R = 56;
+    const R = 50; let run = false; // full tilt at R; past the rim she runs, until it comes well back in
+    this.canvas.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // no click made up afterwards, no magnifier, no scrolling
     this.canvas.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse') return;
-      this._mode('touch');
+      this._mode('touch'); this.away = false;
       const r = this.canvas.getBoundingClientRect();
       if (!move && e.clientX - r.left < r.width * 0.45) {
         move = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -139,10 +140,10 @@ export class Input {
     this.canvas.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'mouse') return;
       if (move && e.pointerId === move.id) {
-        let dx = e.clientX - move.x, dy = e.clientY - move.y;
-        const l = Math.hypot(dx, dy);
-        if (l > R) { dx *= R / l; dy *= R / l; }
-        this.touchMove = { x: dx / R, y: -dy / R };
+        let dx = e.clientX - move.x, dy = e.clientY - move.y; const l = Math.hypot(dx, dy), far = R * 1.7;
+        run = run ? l > R * 1.05 : l > R * 1.3; this.touchRun = run; stick.classList.toggle('run', run);
+        if (l > far) { const k = 1 - far / l, q = this.canvas.getBoundingClientRect(); move.x += dx * k; move.y += dy * k; dx -= dx * k; dy -= dy * k; stick.style.left = move.x - q.left + 'px'; stick.style.top = move.y - q.top + 'px'; } // the stick comes along, so that turning back is always near
+        const n = Math.max(1, Math.hypot(dx, dy) / R); this.touchMove = { x: dx / R / n, y: -dy / R / n };
         knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
         return;
       }
@@ -158,7 +159,7 @@ export class Input {
       p.x = e.clientX; p.y = e.clientY;
     });
     const end = (e) => {
-      if (move && e.pointerId === move.id) { move = null; this.touchMove = null; stick.classList.remove('on'); }
+      if (move && e.pointerId === move.id) { move = null; run = false; this.touchMove = null; this.touchRun = false; stick.classList.remove('on', 'run'); stick.style.left = stick.style.top = ''; knob.style.transform = ''; }
       looks.delete(e.pointerId); if (looks.size < 2) pinch = null;
     };
     this.canvas.addEventListener('pointerup', end);
@@ -218,14 +219,14 @@ export class Input {
     // what is being held
     if (this.hit('keep')) this.runToggle = !this.runToggle;
     this.fastHeld = !menu && key('hurry');
-    this.interactHeld = menu ? !!this.touchHold || k.has('KeyE') || k.has('Enter') || k.has('Space') || !!(s && this.mode === 'pad' && s.down[MENU.confirm]) : this.held('act');
+    this.interactHeld = menu ? k.has('KeyE') || k.has('Enter') || k.has('Space') || !!(s && this.mode === 'pad' && s.down[MENU.confirm]) : this.held('act');
     if (w === 'city') { if (this.held('out')) this.zoom += 1.6 * dt; if (this.held('in')) this.zoom -= 1.6 * dt; }
     // navigation with repeat: first step at once, then after 0.4 s every 0.13 s
     const dir = navY > 0 ? 'up' : navY < 0 ? 'down' : navX > 0 ? 'right' : navX < 0 ? 'left' : null;
     if (dir !== this.nav.dir) { this.nav.dir = dir; this.nav.t = 0.4; if (dir) this.pressed.add(dir); }
     else if (dir) { this.nav.t -= dt; if (this.nav.t <= 0) { this.nav.t = 0.13; this.pressed.add(dir); } }
     this.move.x = x; this.move.y = y;
-    this.run = this.held('run') || this.runToggle;
+    this.run = this.held('run') || this.runToggle || !!this.touchRun;
     document.body.classList.toggle('pad', this.mode === 'pad');
   }
 

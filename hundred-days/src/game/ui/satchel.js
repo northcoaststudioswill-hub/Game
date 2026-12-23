@@ -63,7 +63,7 @@ export class Satchel {
   }
   /** What the buttons do here, along the bottom. Always how to get out. */
   footing(force) {
-    const I = this.G.input, P = this.pages[this.page], touch = I.mode === 'touch', l = P.foot().filter(([g]) => !touch || !['nav', 'scroll'].includes(g)), key = l.map((x) => x.join()).join('|') + I.mode; if (key === this._foot && !force) return; this._foot = key;
+    const I = this.G.input, P = this.pages[this.page], touch = I.mode === 'touch', l = P.foot().filter(([g, t]) => !touch || (!['nav', 'scroll'].includes(g) && t !== 'Go in')), key = l.map((x) => x.join()).join('|') + I.mode; if (key === this._foot && !force) return; this._foot = key;
     this.foot.innerHTML = `<span class="out" data-close>${I.glyph('back')}<b>${P.back?.() || 'Close the satchel'}</b></span>${l.map(([g, t]) => `<span data-word="${WORD[g] || ''}">${touch ? '' : I.glyph(g)}<b>${t}</b></span>`).join('')}`;
   }
 

@@ -36,7 +36,7 @@ export class UI {
     this.hud.update(dt, playing && !busy, playing); this.marker.update(playing && !busy);
     fitIcons(camera, G.player.pos, innerHeight, { hide: !playing || G.action.rhythm?.busy || G.fight?.busy });
     this.arrows.flush(camera, playing && !G.action.rhythm?.busy && !G.fight?.busy);
-    const cl = document.body.classList; cl.toggle('touch', G.input.mode === 'touch'); cl.toggle('talking', talking); cl.toggle('playing', playing); cl.toggle('busy', busy); cl.toggle('sheeted', G.paused || !!G.ended);
+    G.thumbs?.update(); const cl = document.body.classList; cl.toggle('touch', G.input.mode === 'touch'); cl.toggle('talking', talking); cl.toggle('playing', playing); cl.toggle('busy', busy); cl.toggle('sheeted', G.paused || !!G.ended);
   }
   /** After the scene has been drawn: the picture of whoever is talking, for the journal. */
   after(canvas, camera) {

@@ -9,7 +9,7 @@
 import { shape } from './device.js';
 
 const CSS = `#wheel { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .13s, visibility 0s .13s; background: radial-gradient(circle at center, #120b0799 0, #120b0744 32%, transparent 62%); color: var(--cream); font-family: var(--sans); }
-body.wheeling #fSay, body.wheeling #leapHint { opacity: 0 !important; } #wheel.on { opacity: 1; visibility: visible; transition: opacity .1s; } #wheel .w { position: relative; width: min(31rem, 82vh); aspect-ratio: 1; transform: scale(.92); transition: transform .16s cubic-bezier(.2,.9,.3,1.2); } #wheel.on .w { transform: none; } .calm #wheel .w { transform: none; transition: none; }
+body.wheeling #fSay, body.wheeling #leapHint { opacity: 0 !important; } body.touch #wheel.on { pointer-events: auto; } #wheel.on { opacity: 1; visibility: visible; transition: opacity .1s; } #wheel .w { position: relative; width: min(31rem, 82vh, 88vw); aspect-ratio: 1; transform: scale(.92); transition: transform .16s cubic-bezier(.2,.9,.3,1.2); } #wheel.on .w { transform: none; } .calm #wheel .w { transform: none; transition: none; }
 #wheel svg.r { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 .3rem .8rem #0009); } #wheel .p { fill: #1d140ef2; stroke: #8a6433; stroke-width: 1.2; transition: fill .08s; } #wheel .i { fill: none; stroke: #f3d68f; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; } #wheel .i .f { fill: #f3d68f; stroke: none; }
 #wheel .none .p { fill: #1d140e77; stroke: #8a643355; } #wheel .none .i { display: none; } #wheel .hub { fill: #120b07cc; } #wheel .no .i { opacity: .34; } #wheel .sel .p { fill: #efe2c8; stroke: #f3d68f; stroke-width: 2.4; } #wheel .sel .i { stroke: #2a1d13; } #wheel .sel .i .f { fill: #2a1d13; } #wheel .sel.no .p { fill: #a99a80; } #wheel .sel.no .i { opacity: .6; } #wheel .sel.none .p { fill: #1d140ecc; stroke: #8a6433; stroke-width: 1.2; }
 #wheel .c { position: absolute; inset: 30%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .3rem; } #wheel .c b { font: 600 var(--t-l, 1.65rem)/1.12 var(--serif); color: #fff6df; } #wheel .c span { font: 500 var(--t-s, 1.2rem)/1.2 var(--sans); color: var(--soft); } #wheel .c span:empty { display: none; }
@@ -49,6 +49,8 @@ export class Wheel {
     el.innerHTML = `<div class="w"><svg class="r" viewBox="0 0 200 200"><circle class="hub" cx="100" cy="100" r="45"/>${ITEMS.map((it, i) => { const a = (i - 0.5) * STEP + gap, b = (i + 0.5) * STEP - gap, m = i * STEP; return `<g data-i="${i}"><path class="p" d="M${pt(98, a)}A98 98 0 0 1 ${pt(98, b)}L${pt(47, b - 0.03)}A47 47 0 0 0 ${pt(47, a + 0.03)}z"/><g class="i" transform="translate(${pt(73, m)}) scale(1.02)">${ICON[it.id]}</g></g>`; }).join('')}</svg><div class="c"><b></b><span></span></div><div class="h"></div></div>`;
     document.body.append(el); this.parts = [...el.querySelectorAll('[data-i]')]; this.b = el.querySelector('.c b'); this.s = el.querySelector('.c span'); this.h = el.querySelector('.h');
     addEventListener('pointermove', (e) => { if (!this.on || e.pointerType !== 'mouse') return; this.mx += e.movementX; this.my += e.movementY; const m = Math.hypot(this.mx, this.my); if (m > 90) { this.mx *= 90 / m; this.my *= 90 / m; } });
+    // by finger: a tap on the button leaves it open; a tap on a part of it is the choice, and anywhere else closes it
+    el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false }); el.addEventListener('pointerdown', (e) => { if (!this.on || e.pointerType === 'mouse') return; e.preventDefault(); const p = e.target.closest('[data-i]'), i = p ? +p.dataset.i : -1; if (i < 0 || !this.list[i]) { this.close(); return; } this._show(i); if (!this.list[i].why) this.close(true); else this.G.sound.ui?.('back'); });
     this._catch = (kind, what) => this._press(kind, what); this._catch.sticks = true;
   }
   /** 1, or a fifth while it is open. */
@@ -57,7 +59,7 @@ export class Wheel {
   why(it) { const G = this.G; return G.fight.busy && !it.fight ? FIGHT : it.why(G); }
 
   open() {
-    const G = this.G, I = G.input; this.on = true; this.eat = 0; this.t = 0; this.stay = false; this.sel = -1; this.idle = 0; this.mx = this.my = 0; this.carry = Math.hypot(I.move.x, I.move.y) > 0.3; this.look0 = true; I.catch = this._catch; this.count++;
+    const G = this.G, I = G.input; this.on = true; this.eat = 0; this.t = 0; this.stay = I.mode === 'touch'; this.sel = -1; this.idle = 0; this.mx = this.my = 0; this.carry = Math.hypot(I.move.x, I.move.y) > 0.3; this.look0 = true; I.catch = this._catch; this.count++;
     this.list = ITEMS.map((it) => (it.known(G) ? { it, name: it.name(G), why: this.why(it) } : null)); this.parts.forEach((p, i) => p.setAttribute('class', this.list[i] ? (this.list[i].why ? 'no' : '') : 'none'));
     G.wait.stop(); this.el.classList.add('on'); document.body.classList.add('wheeling'); this._show(-1); G.sound.ui?.('open');
   }
@@ -75,7 +77,7 @@ export class Wheel {
   }
   _show(i) {
     if (this.sel === i && this.t) return; this.sel = i; const L = this.list[i]; this.parts.forEach((p, k) => p.classList.toggle('sel', k === i));
-    this.b.textContent = L ? L.name : i < 0 ? '' : 'Nothing here yet'; this.s.textContent = L ? L.why || '' : i < 0 ? 'Tilt' : ''; if (i >= 0) this.G.sound.ui?.('move');
+    this.b.textContent = L ? L.name : i < 0 ? '' : 'Nothing here yet'; this.s.textContent = L ? L.why || '' : i < 0 ? (this.G.input.mode === 'touch' ? 'Tap one' : 'Tilt') : ''; if (i >= 0) this.G.sound.ui?.('move');
   }
 
   /** Once a frame, straight after the hands have been read and before anybody else looks at them. dt is real time. */
@@ -83,7 +85,7 @@ export class Wheel {
     const G = this.G; if (this.on && !this.may) this.close(); if (!this.on && I.hit('wheel')) { if (this.may) this.open(); }
     this.k += ((this.on ? 1 : 0) - this.k) * Math.min(1, dt * (this.on ? 16 : 11)); if (this.k < 0.01) this.k = 0; this._blade(); if (this.eat > 0) { this.eat = Math.hypot(I.move.x, I.move.y) < 0.3 ? 0 : this.eat - dt; if (this.eat > 0) { I.move.x = I.move.y = 0; I.run = false; } } if (!this.on) return;
     const held = I.held('wheel'); this.t += dt; let x = 0, y = 0; const m = Math.hypot(I.move.x, I.move.y);
-    if (this.carry) { if (m < 0.3) this.carry = false; } else { x = I.move.x; y = I.move.y; I.move.x = I.move.y = 0; I.run = false; }
+    if (I.mode === 'touch') { I.move.x = I.move.y = 0; I.run = false; } else if (this.carry) { if (m < 0.3) this.carry = false; } else { x = I.move.x; y = I.move.y; I.move.x = I.move.y = 0; I.run = false; }
     const s = I.mode === 'pad' ? I.state : null;
     if (s) { // the other stick and the d-pad will do as well
       const D = I.bindings.dev, k = D.swap ? 0 : 2, [ax, ay] = shape(s.axes[k], s.axes[k + 1], D.swap ? D.left : D.right), w = I.bindings.button('wheel'); if (Math.hypot(ax, ay) > 0.4) { if (!this.look0) { x = ax; y = -ay; } } else this.look0 = false;
@@ -93,7 +95,7 @@ export class Wheel {
     const v = Math.hypot(x, y); if (v > (this.sel < 0 ? 0.5 : 0.36)) { this.idle = 0; let i = Math.round(Math.atan2(x, y) / STEP); i = (i + N) % N; if (this.sel >= 0 && i !== this.sel) { let off = Math.atan2(x, y) - this.sel * STEP; off = Math.abs(Math.atan2(Math.sin(off), Math.cos(off))); if (off < STEP * 0.58) i = this.sel; } this._show(i); }
     else if (this.sel >= 0 && !this.stay && (this.idle += dt) > 0.22) this._show(-1); // a thumb lets go of the stick a moment before the button
     if (!held && !this.stay) { if (this.t < 0.25 && this.sel < 0) this.stay = true; else { this.close(this.sel >= 0); return; } }
-    const h = this.stay ? '{confirm} choose {back} close' : '{wheel} let go to choose'; if (this._h !== h) { this._h = h; this.h.innerHTML = I.say(h.replace(/\} (\w[^{]*)/g, '} <span>$1</span>')); }
+    const h = I.mode === 'touch' ? 'Tap outside it to close' : this.stay ? '{confirm} choose {back} close' : '{wheel} let go to choose'; if (this._h !== h) { this._h = h; this.h.innerHTML = I.say(h.replace(/\} (\w[^{]*)/g, '} <span>$1</span>')); }
   }
 
   /** The key-blade in her hand, out of a fight. It goes back by itself the moment there's anything else to do with the hand. */

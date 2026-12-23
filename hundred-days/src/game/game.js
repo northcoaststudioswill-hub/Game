@@ -21,6 +21,7 @@ import { prepareBody, setLevel, upload, pose, move, updateScene, sortFrom, nearF
 import { Pace, guessQuality } from './pace.js';
 import { Input } from './input.js';
 import { Wheel } from './pad/wheel.js';
+import { Thumbs } from './pad/touch.js';
 import { mountPad } from './pad/section.js';
 import { Courier } from './courier.js';
 import { Sound } from './audio.js';
@@ -50,7 +51,7 @@ import { navigate } from './ui/nav.js';
 const $ = (s) => document.querySelector(s);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
-const BUILD = 'playtest 6 (C.1)';
+const BUILD = 'playtest 6.1 (C.1, touch)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
 const SECONDS_PER_HOUR = 14; // evenings; by daylight 12. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
 const TITLE_HOUR = 20.1;
@@ -180,7 +181,7 @@ async function build() {
   G.action = new Action(G);
   G.fight = new Fight(G);
   G.wait = new Wait(G);
-  G.wheel = new Wheel(G); G.cam.hands = G.input.settings;
+  G.wheel = new Wheel(G); G.thumbs = new Thumbs(G); G.cam.hands = G.input.settings;
   await status('Opening the doors…');
   G.rooms = new Rooms(G);
   G.sound = new Sound();
@@ -780,7 +781,7 @@ function closeMenu() {
   if (!G.started) {
     G.started = true; G.cam.cur = null;
     if (!$('#fade').classList.contains('on')) morningCard();
-    if (G.day > 1 || !G.loop.again) toast(G.input.mode === 'touch' ? 'Drag on the left to walk, on the right to look. The round buttons act and run.' : G.input.mode === 'pad' ? '{stick} walks, {look} looks about. {satchel} opens your satchel.' : '{stick} to walk, drag to look about. {satchel} opens your satchel.', { icon: 'goal' });
+    if (G.day > 1 || !G.loop.again) toast(G.input.mode === 'touch' ? 'Your left thumb walks, and runs if you push past the rim. Your right thumb looks about.' : G.input.mode === 'pad' ? '{stick} walks, {look} looks about. {satchel} opens your satchel.' : '{stick} to walk, drag to look about. {satchel} opens your satchel.', { icon: 'goal' });
   }
 }
 function toggleFullscreen() {
@@ -1052,9 +1053,6 @@ $('#restart').onclick = () => { if (G.loop.closed?.out) { const b = $('#restart'
 document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach((x) => x.classList.toggle('on', x === b)); }));
 document.querySelectorAll('[data-quality]').forEach((b) => (b.onclick = () => setQuality(b.dataset.quality, 'player')));
 $('#mute').onclick = () => { G.sound.setMuted(!G.sound.muted); syncPadButtons(); };
-$('#actBtn').onclick = () => { if (G.paused || G.ended || G.dialog || G.fadeTo || G.action.busy) return; const it = findInteractable(); it?.act(); };
-for (const [ev, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['pointerleave', false]]) $('#actBtn').addEventListener(ev, () => { G.input.touchHold = on; });
-$('#runBtn').onclick = () => { G.input.runToggle = !G.input.runToggle; $('#runBtn').classList.toggle('on', G.input.runToggle); };
 addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 addEventListener('pagehide', save);
 

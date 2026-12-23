@@ -22,7 +22,8 @@ const measure = () => {
   const ids = ['#top', '#toast', '#guide', '#actionHud', '#prompt', '#leapHint', '#dialog', '#hSpring', '#hGoal', '#hBag', '#hDoom', '#hActs', '#news', '#hTimer', '#runBadge'], box = [];
   for (const id of ids) { const e = document.querySelector(id); if (!e || seen(e) < 0.25) continue; const b = e.getBoundingClientRect(); if (b.width > 4 && b.height > 4) box.push([id, b]); }
   const over = []; for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) { const [a, p] = box[i], [b, q] = box[j]; const w = Math.min(p.right, q.right) - Math.max(p.left, q.left), h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top); if (w > 3 && h > 3 && !document.querySelector(a).contains(document.querySelector(b)) && !document.querySelector(b).contains(document.querySelector(a))) over.push(`${a} over ${b}`); }
-  return { small: Object.entries(small).map(([k, [f, t]]) => `${k} ${f.toFixed(1)} “${t}”`), over, cut };
+  const off = []; for (const b of document.querySelectorAll('button, [data-a], [data-close]')) { const r = b.getBoundingClientRect(); if (!r.width || seen(b) < 0.3) continue; const x = r.x + r.width / 2, y = r.y + r.height / 2; let roll = false; for (let n = b.parentElement; n; n = n.parentElement) { const o = getComputedStyle(n).overflowY; if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight + 2) roll = true; } if (roll && y > 0 && y < innerHeight * 1.6) continue; const t = document.elementFromPoint(x, y); if (y > innerHeight - 4 || y < 4 || x > innerWidth || x < 0) off.push(`${b.id || b.className || b.dataset.act || ''} “${b.innerText.trim().slice(0, 24)}”`); else if (document.body.classList.contains('touch') && r.height < 40 && !b.closest('#dlgHead')) off.push(`thin ${Math.round(r.height)}: ${b.id || b.className} “${b.innerText.trim().slice(0, 24)}”`); void t; }
+  return { off, small: Object.entries(small).map(([k, [f, t]]) => `${k} ${f.toFixed(1)} “${t}”`), over, cut };
 };
 
 /** A life in full swing, so that every page has something on it. */
@@ -42,7 +43,7 @@ const middle = () => {
   const boot = async (q, init) => {
     await page?.close(); page = await b.newPage({ viewport: { width: sizes[0][0], height: sizes[0][1] }, hasTouch: mode === 'touch' });
     page.on('pageerror', (e) => err.push(e.message + (e.stack || '').split('\n').slice(0, 4).join('\n'))); page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader|willReadFrequently/i.test(m.text())) err.push(m.text()); });
-    await page.addInitScript(`(${clock})()`); if (mode === 'pad') await page.addInitScript(fs.readFileSync(path.join(__dirname, 'pad.js'), 'utf8'));
+    await page.addInitScript(`(${clock})()`); if (mode !== 'keyboard') await page.addInitScript(fs.readFileSync(path.join(__dirname, 'pad.js'), 'utf8'));
     await page.addInitScript((t) => { localStorage.setItem('lhd-ui', JSON.stringify({ text: t })); }, text); if (init) await page.addInitScript(init);
     await page.goto('file://' + page_ + q); await page.waitForFunction("window.__done === true || /^Error/.test(document.querySelector('#loading p')?.textContent)", null, { timeout: 300000 });
     await page.evaluate(() => { __v.start(); const G = __api.G, draw = G.post.render.bind(G.post); G.post.render = (...a) => { if (window.__see) draw(...a); }; });
@@ -53,7 +54,7 @@ const middle = () => {
   const until = async (f, max = 9000) => { for (let t = 0; t < max; t += 200) { if (await ev(f)) return true; await run(200); } return false; };
   const shot = async (name, settle = 520) => {
     for (const [w, h] of sizes) {
-      await page.setViewportSize({ width: w, height: h }); await ev(() => new Promise((r) => __v.real.raf(() => __v.real.raf(r)))); await ev(() => { window.__see = true; __v.step(16); __v.step(16); window.__see = false; }); await page.waitForTimeout(settle);
+      await page.setViewportSize({ width: w, height: h }); await ev(() => new Promise((r) => __v.real.raf(() => __v.real.raf(r)))); if (mode === 'touch') await ev(() => { __api.G.input._mode('touch'); __v.step(16); __v.step(16); }); await ev(() => { window.__see = true; __v.step(16); __v.step(16); window.__see = false; }); await page.waitForTimeout(settle);
       const f = `${out}/${name}-${w}x${h}.png`; await page.screenshot({ path: f }); const m = await ev(measure);
       for (const [k, l] of Object.entries(m)) if (l.length) rep.push(`${name} ${w}x${h} ${k}: ${l.join(' | ')}`);
     }
