@@ -39,3 +39,5 @@ const SIDE = (() => {
   S.frame = (p, l, fov = 40, o = {}) => { if (S.on && S.on.shot) { from.p.copy(camera.position); camera.getWorldDirection(from.l).multiplyScalar(4).add(camera.position); from.fov = camera.fov; S.kIn = o.cut ? 1 : 0; S.on.shot = { p, l, fov }; } else { if (S.on) S.stop(); const q = { keep: true, still: true, cut: o.cut, ease: o.ease || 1.1, shot: { p, l, fov }, cam: () => q.shot, tick() { } }; S.start(q); } if (o.face) player.yaw = Math.atan2(o.face[0] - player.x, o.face[1] - player.z); };
   S.lookBy = (dx, dy) => { S.I.dx += dx * .006 * SET.sens; S.I.dy += (SET.invertY ? -dy : dy) * .006 * SET.sens; };
   return S; })();
+// in the middle of something: tips, small talk and overheard conversations hold off till it's done
+function inAGame() { return !!SIDE.on || !!G.bout || !!ORB.race; }

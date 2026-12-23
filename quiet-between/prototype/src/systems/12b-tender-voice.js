@@ -31,7 +31,7 @@ const BARKS = {
     'The grit gets into everything. I found some in my tea. The tea was in orbit.', 'You can\'t see the sun from here. You just get told it\'s up.', 'Nothing\'s ever grown here. It hasn\'t stopped the place having opinions.'],
 };
 function bark(k, chance = 1) {
-  if (!BARKS[k] || G.phase !== 'play' || G.cut || G.barkQuiet || Math.random() > chance) return false;
+  if (!BARKS[k] || G.phase !== 'play' || inAGame() && !G.bout || G.cut || G.barkQuiet || Math.random() > chance) return false;
   if (G.t - VOICE.last < VOICE.gap || queue.length || (typeof capCur !== 'undefined' && capCur)) return false;
   const pool = BARKS[k], used = VOICE.used[k] || (VOICE.used[k] = []); if (used.length >= pool.length) used.length = 0;
   const left = pool.filter((_, i) => !used.includes(i)), line = left[(Math.random() * left.length) | 0]; used.push(pool.indexOf(line));

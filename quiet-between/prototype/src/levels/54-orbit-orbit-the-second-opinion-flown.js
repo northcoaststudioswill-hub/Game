@@ -10,15 +10,15 @@ function orbTick(dt) {
   for (const d of ORB.debris) { d.m.position.addScaledVector(d.v, dt); if (d.m.position.x > 280) d.m.position.x = -280; d.m.rotation.x += d.spin.x * dt; d.m.rotation.y += d.spin.y * dt; }
   if (ORB.mode === 'fly' || ORB.mode === 'tow') {
     const turn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0) - stick.x * .8; camYaw += turn * dt * 1.1;
-    const thrust = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? .6 : 0) + Math.max(0, stick.y), boost = G.sprintHeld || ORB.boost ? 2 : 1;
-    ORB.vel.addScaledVector(fwd, thrust * 14 * boost * dt); if (keys.Space || ORB.brake || stick.y < -.4) ORB.vel.multiplyScalar(Math.exp(-2.5 * dt)); ORB.vel.multiplyScalar(Math.exp(-.25 * dt));
-    const max = 45 * boost; if (ORB.vel.length() > max) ORB.vel.setLength(max); p.addScaledVector(ORB.vel, dt);
+    const thrust = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? .6 : 0) + Math.max(0, stick.y), boost = (G.sprintHeld || ORB.boost) && !(ORB.race && !ORB.race.tank) ? ORB.race ? 1.62 : 2 : 1;
+    ORB.vel.addScaledVector(fwd, thrust * (ORB.race ? 24 : 14) * boost * dt); if (keys.Space || ORB.brake || stick.y < -.4) ORB.vel.multiplyScalar(Math.exp(-2.5 * dt)); ORB.vel.multiplyScalar(Math.exp(-.25 * dt));
+    const max = (ORB.race ? 57 : 45) * boost; if (ORB.vel.length() > max) ORB.vel.setLength(max); p.addScaledVector(ORB.vel, dt);
     S.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), fwd.clone().negate(), new THREE.Vector3(0, 1, 0))).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -turn * .35)), 1 - Math.exp(-6 * dt));
     for (const g of ORB.eng) { const k = .6 + Math.max(0, thrust) * 1.6 * boost; g.scale.setScalar(k + Math.random() * .3); }
     // the Litter: hit something and the hull knows about it
     for (const d of ORB.debris) { const dd = d.m.position.distanceTo(p); if (dd < d.r + 2.4) { const hit = Math.min(30, 4 + ORB.vel.length() * .5); ORB.hull -= hit; player.hp = Math.max(0, ORB.hull); shake(.5); SFX.clang(); spark(p.x, p.y, p.z, 0xffd090, 18, 6);
       ORB.vel.multiplyScalar(-.3); d.m.position.addScaledVector(d.m.position.clone().sub(p).normalize(), 6); if (!G.litterQuip) { G.litterQuip = true; say(L('SEALER~', 'That was my hull. Captain Sealer felt that in his teeth.')); }
-      if (ORB.hull <= 0 && !ORB.over) { ORB.over = true; say('The hull alarm goes from worried to certain.', L('SEALER~', 'Abort! Bring her home, convict, before she comes home in pieces!')); after(() => { location.hash = 'tug'; }, 4000); } } }
+      if (ORB.race) { ORB.hull = Math.max(ORB.hull, 12); ORB.race.bump(); } if (ORB.hull <= 0 && !ORB.over) { ORB.over = true; say('The hull alarm goes from worried to certain.', L('SEALER~', 'Abort! Bring her home, convict, before she comes home in pieces!')); after(() => { location.hash = 'tug'; }, 4000); } } }
     // camera: behind and above, looking along the nose
     const cam = p.clone().addScaledVector(fwd, -16).add(new THREE.Vector3(0, 4.5, 0)), look = p.clone().addScaledVector(fwd, 30); G.ride = { p: cam.toArray(), l: look.toArray() };
     const spd = Math.round(ORB.vel.length()); $('obj').dataset.wx = `${spd} m/s · hull ${Math.max(0, Math.round(ORB.hull))}%`;

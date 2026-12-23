@@ -48,6 +48,7 @@ if (TG) {
     { text: 'Space salvage: a dead satellite, an EVA, a tow to the Concession buoy.', fn: () => { weekMark('helm'); SAVE.orbitJob = 'salvage'; saveGame(); location.hash = 'orbit'; } },
     { text: 'Dock at Meridian\'s Spine and sell to a broker in person.', fn: () => { weekMark('helm'); SAVE.orbitJob = 'dock'; saveGame(); location.hash = 'orbit'; } },
     { text: 'Fly out to the League depot to trade.', fn: () => { weekMark('helm'); SAVE.orbitJob = 'depot'; saveGame(); location.hash = 'orbit'; } },
+    ...(SAVE.deryaAlly || SAVE.outpost || SAVE.landing ? [{ text: SAVE.raceBest ? 'Race Derya again.' : 'Answer Derya. She\'s been on the band all morning, wanting a race.', fn: () => { weekMark('helm'); SAVE.orbitJob = 'race'; saveGame(); location.hash = 'orbit'; } }] : []),
     { text: 'Not now.', fn: () => {} }]) });
   TUGX.chain = [['cockpit', 11, 17], ['quarters', 2, 10], ['mess', -8, 0], ['bay', -21, -10], ['hold', -21, -10]]; TUGX.doors = [[0, 11], [0, 1], [0, -9], [-5.5, -11]];
   TUGX.spots = { SEALER: [[-2.6, -2.2], [-1.2, 13.4], [-3.7, 4.4], [2.6, -10.9]], NOOR: [[2.8, -2.4], [-9.2, -10.2], [2.6, -16.5]], MIRIAM: [[-2.6, -6.2], [2.6, 6.2], [-4.6, -18.6]], RUSLAN: [[-1.7, -6.5], [-10.8, -13.2], [-2.4, -12.4]] };

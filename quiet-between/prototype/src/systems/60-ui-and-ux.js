@@ -228,7 +228,7 @@ function tipTick(dt) {
   if (tip.t > 0) { tip.t -= dt; if (tip.t <= 0) el.hidden = true; return; }
   if (COARSE && hintEl.classList.contains('on')) return; // one line at a time up there
   tip.gap -= dt;
-  if (SET.tips === false || tip.gap > 0 || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || tut.on || G.firstSteps || HB && HBS.done || (HB && HBS.dropT !== undefined && !HBS.landed)) return;
+  if (SET.tips === false || tip.gap > 0 || inAGame() || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || tut.on || G.firstSteps || HB && HBS.done || (HB && HBS.dropT !== undefined && !HBS.landed)) return;
   for (const [id, cond, text] of TIPS) {
     if (SAVE.tips[id]) continue; let ok = false; try { ok = cond(); } catch (e) { }
     if (!ok) continue;

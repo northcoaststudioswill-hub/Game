@@ -4039,7 +4039,7 @@ const BARKS = {
     'The grit gets into everything. I found some in my tea. The tea was in orbit.', 'You can\'t see the sun from here. You just get told it\'s up.', 'Nothing\'s ever grown here. It hasn\'t stopped the place having opinions.'],
 };
 function bark(k, chance = 1) {
-  if (!BARKS[k] || G.phase !== 'play' || G.cut || G.barkQuiet || Math.random() > chance) return false;
+  if (!BARKS[k] || G.phase !== 'play' || inAGame() && !G.bout || G.cut || G.barkQuiet || Math.random() > chance) return false;
   if (G.t - VOICE.last < VOICE.gap || queue.length || (typeof capCur !== 'undefined' && capCur)) return false;
   const pool = BARKS[k], used = VOICE.used[k] || (VOICE.used[k] = []); if (used.length >= pool.length) used.length = 0;
   const left = pool.filter((_, i) => !used.includes(i)), line = left[(Math.random() * left.length) | 0]; used.push(pool.indexOf(line));
@@ -5005,7 +5005,7 @@ const TALK_ID = {};
 const talkF = (...v) => ({ f: 1, v }), talkC = (...v) => ({ c: 1, v });
 // is she a convict yet, here? (the tug, the coast, and the Spine docks she comes back to on the Lindqvist chain)
 const talkConvict = () => !!(DOCKED || (typeof TG !== 'undefined' && TG) || HB);
-const talkFree = () => G.phase === 'play' && !G.travelling && !G.cut && !G.choosing && !G.panelOpen && !G.barkQuiet && !captionsBusy() && player.state !== 'down';
+const talkFree = () => G.phase === 'play' && !inAGame() && !G.travelling && !G.cut && !G.choosing && !G.panelOpen && !G.barkQuiet && !captionsBusy() && player.state !== 'down';
 // lines that give way: marked soft, dropped unsaid as soon as anything that matters is waiting
 function sayLight(...lines) { say(...lines.map(l => typeof l === 'string' ? { who: '', text: l, soft: 1 } : { ...l, soft: 1 })); TALK.last = G.t; }
 // one from a pool, going right through it before any comes round again, and never the one just said
@@ -6438,6 +6438,7 @@ if (TG) {
     { text: 'Space salvage: a dead satellite, an EVA, a tow to the Concession buoy.', fn: () => { weekMark('helm'); SAVE.orbitJob = 'salvage'; saveGame(); location.hash = 'orbit'; } },
     { text: 'Dock at Meridian\'s Spine and sell to a broker in person.', fn: () => { weekMark('helm'); SAVE.orbitJob = 'dock'; saveGame(); location.hash = 'orbit'; } },
     { text: 'Fly out to the League depot to trade.', fn: () => { weekMark('helm'); SAVE.orbitJob = 'depot'; saveGame(); location.hash = 'orbit'; } },
+    ...(SAVE.deryaAlly || SAVE.outpost || SAVE.landing ? [{ text: SAVE.raceBest ? 'Race Derya again.' : 'Answer Derya. She\'s been on the band all morning, wanting a race.', fn: () => { weekMark('helm'); SAVE.orbitJob = 'race'; saveGame(); location.hash = 'orbit'; } }] : []),
     { text: 'Not now.', fn: () => {} }]) });
   TUGX.chain = [['cockpit', 11, 17], ['quarters', 2, 10], ['mess', -8, 0], ['bay', -21, -10], ['hold', -21, -10]]; TUGX.doors = [[0, 11], [0, 1], [0, -9], [-5.5, -11]];
   TUGX.spots = { SEALER: [[-2.6, -2.2], [-1.2, 13.4], [-3.7, 4.4], [2.6, -10.9]], NOOR: [[2.8, -2.4], [-9.2, -10.2], [2.6, -16.5]], MIRIAM: [[-2.6, -6.2], [2.6, 6.2], [-4.6, -18.6]], RUSLAN: [[-1.7, -6.5], [-10.8, -13.2], [-2.4, -12.4]] };
@@ -8716,6 +8717,8 @@ const SIDE = (() => {
   S.frame = (p, l, fov = 40, o = {}) => { if (S.on && S.on.shot) { from.p.copy(camera.position); camera.getWorldDirection(from.l).multiplyScalar(4).add(camera.position); from.fov = camera.fov; S.kIn = o.cut ? 1 : 0; S.on.shot = { p, l, fov }; } else { if (S.on) S.stop(); const q = { keep: true, still: true, cut: o.cut, ease: o.ease || 1.1, shot: { p, l, fov }, cam: () => q.shot, tick() { } }; S.start(q); } if (o.face) player.yaw = Math.atan2(o.face[0] - player.x, o.face[1] - player.z); };
   S.lookBy = (dx, dy) => { S.I.dx += dx * .006 * SET.sens; S.I.dy += (SET.invertY ? -dy : dy) * .006 * SET.sens; };
   return S; })();
+// in the middle of something: tips, small talk and overheard conversations hold off till it's done
+function inAGame() { return !!SIDE.on || !!G.bout || !!ORB.race; }
 // ---------------------------------------------------------------- world animation
 function updateWorld(dt) {
   for (const k in doors) { const d = doors[k]; d.y = damp(d.y, d.t, 14, dt); d.slab.position.y = DOOR_H / 2 + d.y; }
@@ -10487,15 +10490,15 @@ function orbTick(dt) {
   for (const d of ORB.debris) { d.m.position.addScaledVector(d.v, dt); if (d.m.position.x > 280) d.m.position.x = -280; d.m.rotation.x += d.spin.x * dt; d.m.rotation.y += d.spin.y * dt; }
   if (ORB.mode === 'fly' || ORB.mode === 'tow') {
     const turn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0) - stick.x * .8; camYaw += turn * dt * 1.1;
-    const thrust = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? .6 : 0) + Math.max(0, stick.y), boost = G.sprintHeld || ORB.boost ? 2 : 1;
-    ORB.vel.addScaledVector(fwd, thrust * 14 * boost * dt); if (keys.Space || ORB.brake || stick.y < -.4) ORB.vel.multiplyScalar(Math.exp(-2.5 * dt)); ORB.vel.multiplyScalar(Math.exp(-.25 * dt));
-    const max = 45 * boost; if (ORB.vel.length() > max) ORB.vel.setLength(max); p.addScaledVector(ORB.vel, dt);
+    const thrust = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? .6 : 0) + Math.max(0, stick.y), boost = (G.sprintHeld || ORB.boost) && !(ORB.race && !ORB.race.tank) ? ORB.race ? 1.62 : 2 : 1;
+    ORB.vel.addScaledVector(fwd, thrust * (ORB.race ? 24 : 14) * boost * dt); if (keys.Space || ORB.brake || stick.y < -.4) ORB.vel.multiplyScalar(Math.exp(-2.5 * dt)); ORB.vel.multiplyScalar(Math.exp(-.25 * dt));
+    const max = (ORB.race ? 57 : 45) * boost; if (ORB.vel.length() > max) ORB.vel.setLength(max); p.addScaledVector(ORB.vel, dt);
     S.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), fwd.clone().negate(), new THREE.Vector3(0, 1, 0))).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -turn * .35)), 1 - Math.exp(-6 * dt));
     for (const g of ORB.eng) { const k = .6 + Math.max(0, thrust) * 1.6 * boost; g.scale.setScalar(k + Math.random() * .3); }
     // the Litter: hit something and the hull knows about it
     for (const d of ORB.debris) { const dd = d.m.position.distanceTo(p); if (dd < d.r + 2.4) { const hit = Math.min(30, 4 + ORB.vel.length() * .5); ORB.hull -= hit; player.hp = Math.max(0, ORB.hull); shake(.5); SFX.clang(); spark(p.x, p.y, p.z, 0xffd090, 18, 6);
       ORB.vel.multiplyScalar(-.3); d.m.position.addScaledVector(d.m.position.clone().sub(p).normalize(), 6); if (!G.litterQuip) { G.litterQuip = true; say(L('SEALER~', 'That was my hull. Captain Sealer felt that in his teeth.')); }
-      if (ORB.hull <= 0 && !ORB.over) { ORB.over = true; say('The hull alarm goes from worried to certain.', L('SEALER~', 'Abort! Bring her home, convict, before she comes home in pieces!')); after(() => { location.hash = 'tug'; }, 4000); } } }
+      if (ORB.race) { ORB.hull = Math.max(ORB.hull, 12); ORB.race.bump(); } if (ORB.hull <= 0 && !ORB.over) { ORB.over = true; say('The hull alarm goes from worried to certain.', L('SEALER~', 'Abort! Bring her home, convict, before she comes home in pieces!')); after(() => { location.hash = 'tug'; }, 4000); } } }
     // camera: behind and above, looking along the nose
     const cam = p.clone().addScaledVector(fwd, -16).add(new THREE.Vector3(0, 4.5, 0)), look = p.clone().addScaledVector(fwd, 30); G.ride = { p: cam.toArray(), l: look.toArray() };
     const spd = Math.round(ORB.vel.length()); $('obj').dataset.wx = `${spd} m/s · hull ${Math.max(0, Math.round(ORB.hull))}%`;
@@ -11671,7 +11674,7 @@ function tipTick(dt) {
   if (tip.t > 0) { tip.t -= dt; if (tip.t <= 0) el.hidden = true; return; }
   if (COARSE && hintEl.classList.contains('on')) return; // one line at a time up there
   tip.gap -= dt;
-  if (SET.tips === false || tip.gap > 0 || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || tut.on || G.firstSteps || HB && HBS.done || (HB && HBS.dropT !== undefined && !HBS.landed)) return;
+  if (SET.tips === false || tip.gap > 0 || inAGame() || G.phase !== 'play' || G.cut || G.choosing || G.panelOpen || tut.on || G.firstSteps || HB && HBS.done || (HB && HBS.dropT !== undefined && !HBS.landed)) return;
   for (const [id, cond, text] of TIPS) {
     if (SAVE.tips[id]) continue; let ok = false; try { ok = cond(); } catch (e) { }
     if (!ok) continue;
@@ -12016,6 +12019,7 @@ const QB_CTX = {
   get spawnEnemy() { return spawnEnemy; },
   get damageEnemy() { return damageEnemy; },
   get hurtPlayer() { return hurtPlayer; },
+  get GANNET() { return GANNET; },
   get playerKnockdown() { return playerKnockdown; },
   get HOLD() { return HOLD; },
   get LAST() { return LAST; },

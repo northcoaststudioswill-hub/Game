@@ -10,7 +10,7 @@ const TALK_ID = {};
 const talkF = (...v) => ({ f: 1, v }), talkC = (...v) => ({ c: 1, v });
 // is she a convict yet, here? (the tug, the coast, and the Spine docks she comes back to on the Lindqvist chain)
 const talkConvict = () => !!(DOCKED || (typeof TG !== 'undefined' && TG) || HB);
-const talkFree = () => G.phase === 'play' && !G.travelling && !G.cut && !G.choosing && !G.panelOpen && !G.barkQuiet && !captionsBusy() && player.state !== 'down';
+const talkFree = () => G.phase === 'play' && !inAGame() && !G.travelling && !G.cut && !G.choosing && !G.panelOpen && !G.barkQuiet && !captionsBusy() && player.state !== 'down';
 // lines that give way: marked soft, dropped unsaid as soon as anything that matters is waiting
 function sayLight(...lines) { say(...lines.map(l => typeof l === 'string' ? { who: '', text: l, soft: 1 } : { ...l, soft: 1 })); TALK.last = G.t; }
 // one from a pool, going right through it before any comes round again, and never the one just said
