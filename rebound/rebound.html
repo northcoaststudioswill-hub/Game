@@ -11762,7 +11762,7 @@ class Player {
       if (impact > 6) { this.g.audio.tone(1800, 2400, 0.12, 'triangle', 0.08); this.mox.squash.kick(-3); }
     }
     this.state = 'ground'; this.coyote = 0.12; this.doubleJumped = false;
-    this.kip.squash.kick(-Math.min(7, impact * 0.45));
+    this.kip.squash.kick(-(mode === 'board' ? Math.min(3, impact * 0.3) : Math.min(7, impact * 0.45))); // (on the board his knees take it: squashed much more than that, his legs are too short to reach the deck)
     this.g.audio.land(clamp(impact / 8, 0.3, 2));
     if (impact > 4) this.g.rumble?.(clamp(impact / 30, 0.05, 0.5), clamp((impact - 4) / 22, 0, 0.8), 90 + Math.min(140, impact * 6));
     if (impact > 9) this.g.fx.dust(this.pos, 8);
@@ -12597,7 +12597,7 @@ class Player {
           q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), spE * Math.PI * 4));
         }
         if (sp && Math.random() < 0.7) this.g.fx.sparks(mox.pos, new THREE.Vector3(0, 1, 0), 1);
-        mox.spin.quaternion.slerp(q, this.flip || sp ? 1 : 1 - Math.exp(-30 * dt));
+        mox.spin.quaternion.slerp(q, this.flip || sp ? 1 : 1 - Math.exp(-((this.landT ?? 9) < 0.12 ? 45 : 30) * dt)); // (just landed: as fast as his body tips, or his back foot lifts off it)
         mox.trickRot.set(pitch, 0, roll);
         // the board comes up to meet the hands in flips, grabs and specials; eased, so feet planted on it follow smoothly
         this.boardRaise = damp(this.boardRaise || 0, this.flip || this.grabbing || (sp && sp.kind !== 'orbit') ? 0.1 + k.tuck * 0.15 : 0, 25, dt);
