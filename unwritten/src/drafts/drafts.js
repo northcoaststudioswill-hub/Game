@@ -193,7 +193,7 @@ export class Drafts {
 
   /** Three strokes leave the hand, aimed a little ahead of where he is going, fanned. */
   throwStrokes(s, player) {
-    const hand = s.J.wrR.getWorldPosition(new V()), c = this.app.controller;
+    const drawn = s.J.wrR.getWorldPosition(new V()), hand = s.release ? s.release(new V()) : drawn, off = drawn.clone().sub(hand), c = this.app.controller;
     const aim = new V(player.pos.x, player.pos.y + 1.0, player.pos.z);
     const dist = hand.distanceTo(aim), T = Math.max(0.25, dist / STROKE_SPEED);
     aim.x += c.vel.x * T * 0.6; aim.z += c.vel.z * T * 0.6;
@@ -202,7 +202,7 @@ export class Drafts {
       const spread = (i - 1) * 0.55, tx = aim.x - hand.x, tz = aim.z - hand.z, l = Math.hypot(tx, tz) || 1;
       const px = -tz / l * spread, pz = tx / l * spread;
       const v = new V((tx + px) / T, (aim.y - hand.y) / T + 0.5 * GRAV * T + (i === 1 ? 0 : 0.4), (tz + pz) / T);
-      this.strokes.push({ p: hand.clone(), v, t: -i * 0.06, life: 0, stuck: false, fade: 1, seed: (s.seed * 97 + this.time * 1000 + i * 31) | 0, free: !!s.arena, from: s });
+      this.strokes.push({ p: hand.clone(), v, t: -i * 0.06, life: 0, stuck: false, fade: 1, seed: (s.seed * 97 + this.time * 1000 + i * 31) | 0, free: !!s.arena, from: s, off });      // off: from its flight to the hand it is drawn leaving
     }
     this.app.sound.scratch(hand, 3);
     if (s.dist < 18) this.note('throw');
@@ -242,6 +242,7 @@ export class Drafts {
       const vl = k.v.length() || 1, keep = k.stuck && k.dx !== undefined;
       const dx = keep ? k.dx : k.v.x / vl, dy = keep ? k.dy : k.v.y / vl, dz = keep ? k.dz : k.v.z / vl;
       if (!keep) { k.dx = dx; k.dy = dy; k.dz = dz; }
+      const u = Math.max(0, 1 - k.t / 0.16), e = k.off && !k.stuck ? u * u : 0, X = k.p.x + (e && k.off.x * e), Y = k.p.y + (e && k.off.y * e), Z = k.p.z + (e && k.off.z * e);
       // a patch of hatching come loose: three parallel strokes, tumbling about its line of flight
       const L = 0.75 * k.fade, j = (i) => (hash(k.seed + step * 13 + i) - 0.5) * 0.02;
       let s1x = -dz, s1y = 0, s1z = dx; const sl = Math.hypot(s1x, s1z) || 1; s1x /= sl; s1z /= sl;
@@ -250,8 +251,8 @@ export class Drafts {
       const ox = s1x * cs + s2x * sn, oy = s1y * cs + s2y * sn, oz = s1z * cs + s2z * sn;
       for (let w = 0; w < 3; w++) {
         const o = (w - 1) * 0.05, l = L * (0.8 + 0.3 * hash(k.seed + w));
-        const ax = k.p.x - dx * l + ox * o, ay = k.p.y - dy * l + oy * o, az = k.p.z - dz * l + oz * o;
-        const bx = k.p.x + ox * o * 0.7, by = k.p.y + oy * o * 0.7, bz = k.p.z + oz * o * 0.7;
+        const ax = X - dx * l + ox * o, ay = Y - dy * l + oy * o, az = Z - dz * l + oz * o;
+        const bx = X + ox * o * 0.7, by = Y + oy * o * 0.7, bz = Z + oz * o * 0.7;
         const mx = (ax + bx) / 2 + j(w * 3), my = (ay + by) / 2 + j(w * 3 + 1), mz = (az + bz) / 2 + j(w * 3 + 2);
         seg(ax, ay, az, mx, my, mz); seg(mx, my, mz, bx, by, bz);
         seg(ax + 0.008, ay + 0.008, az, bx + 0.008, by + 0.008, bz);

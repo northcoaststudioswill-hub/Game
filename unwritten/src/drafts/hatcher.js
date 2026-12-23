@@ -91,6 +91,16 @@ export class Hatcher extends Draft {
     return P;
   }
 
+  /** Where a thrown bundle's flight is reckoned from, in the world. Not where the hand is drawn: how hard a throw is to
+   *  stand in front of was set by this (the hand as the sling was first drawn, on twelves: still up behind it about one
+   *  time in three, and otherwise already down by the ground, where many of the strokes are lost), and stays so
+   *  whatever the arm is drawn doing. drafts.js draws the strokes out of the hand and on to this flight. */
+  release(out) {
+    const f = clamp((this.t - (this.drafts.time * 12 % 1) / 12 - 0.55) / 0.05, 0, 1), up = f <= 0;
+    const x = up ? 0.06 : 0.05 - 0.5 * f, y = up ? 1.745 : -0.105 + 0.07 * f, z = up ? 0.15 : 1.0 + 0.1 * f, c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+    return out.set(this.pos.x + x * c + z * s, this.pos.y + y, this.pos.z - x * s + z * c);
+  }
+
   pose(P) {
     this.resetPose();
     const J = this.J, t = P.t || 0, amp = P.amp || 0, ph = P.phase || 0, cr = P.crouch || 0;
