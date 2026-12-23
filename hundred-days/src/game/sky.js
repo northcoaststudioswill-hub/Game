@@ -116,7 +116,7 @@ void main() {
   c = stillSky(c, d); // unpainted, over what the Stillness has
   c *= 1.0 + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) * 0.02; // hides the steps of the smaller float format
   c += sunCol * (pow(sd, 220.0) * 0.6 + pow(sd, 24.0) * 0.08) * (1.0 - veil * 0.7) * smoothstep(-0.08, 0.02, sunDir.y);
-  if (d.y < 0.0) c = low * mix(1.0, 0.72, smoothstep(0.0, 0.5, -d.y));
+  if (d.y < 0.0) c = stillSky(low, d) * mix(1.0, 0.72, smoothstep(0.0, 0.5, -d.y));
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -298,8 +298,8 @@ export class Sky {
     u.sunCol.value.copy(k.light).multiplyScalar(up ? smooth(0, 0.035, Math.min(a, 1 - a)) * (1 - gloom) * 1.6 : 0);
     u.sunDir.value.copy(sunV); u.moonDir.value.copy(moon); u.moonPhase.value = (((extra.day || 1) % 28) / 28 - 0.5) * 4.4;
     // clear, fair and heavy days take turns, steadily within a day
-    const d = extra.day || 1, cover = 0.34 + 0.3 * Math.sin(d * 2.4) * Math.sin(d * 0.9 + 1) + 0.08 * Math.sin(hour * 0.7 + d);
-    u.uSky.value.set(smooth(0.45, 1, this.night) * (1 - gloom), Math.min(1, cover + gloom * 0.9), t + hour * 220, 0);
+    const d = extra.day || 1, cover = (d < 3 ? -0.3 : 0) + 0.34 + 0.3 * Math.sin(d * 2.4) * Math.sin(d * 0.9 + 1) + 0.08 * Math.sin(hour * 0.7 + d); // the first mornings are clear: the edge of the bare sky has to be seen for what it is
+    u.uSky.value.set(smooth(0.45, 1, this.night) * (1 - gloom), Math.max(0, Math.min(1, cover + gloom * 0.9)), t + hour * 220, 0);
 
     // haze
     col.copy(OVERCAST).multiplyScalar(light / 0.55 * LOOK.rain.sky);

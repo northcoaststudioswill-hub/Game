@@ -23,7 +23,7 @@ import { shared } from '../city/surfaces.js';
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 Object.assign(shared, UNIFORMS); // the city's own shaders ask whether a flag may move
 /** How high the bare sky stands, as the sine of an angle, for a reserve. */
-const SKY = [[1, 0.2], [0.9, 0.22], [0.7, 0.29], [0.45, 0.4], [0.3, 0.5], [0.12, 0.68], [0.03, 0.86], [0, 0.985]];
+const SKY = [[1, 0.215], [0.9, 0.23], [0.7, 0.29], [0.45, 0.4], [0.3, 0.5], [0.12, 0.68], [0.03, 0.86], [0, 0.985]]; // high enough from the first day for its torn edge to stand over the roofs, seen from the plaza
 const line = (pts, x) => { for (let i = 1; i < pts.length; i++) if (x >= pts[i][0]) { const a = pts[i - 1], b = pts[i]; return b[1] + (a[1] - b[1]) * ((x - b[0]) / (a[0] - b[0])); } return pts[pts.length - 1][1]; };
 
 export class Still {

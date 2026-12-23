@@ -45,10 +45,10 @@ vec3 stillSky(vec3 c, vec3 d) {
   vec2 a = normalize(d.xz + 1e-4);
   float w = stNoise(a * 47.0 + 3.0), n = (stNoise(a * 3.6 + 7.0) - 0.5) * 0.46 + (stNoise(a * 11.0 + 3.0) - 0.5) * 0.17 + (w - 0.5) * 0.05 + (stNoise(a * 190.0) - 0.5) * 0.02;
   float top = uStill.z * (1.0 + n) * (1.0 - 0.22 * a.y), e = d.y - top, k = 1.0 - smoothstep(-0.004, 0.0035, e);
-  if (k <= 0.0) return mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), 0.5 * (1.0 - smoothstep(0.0, 0.16, e))); // the blue goes thin before it goes
+  if (k <= 0.0) return mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), 0.35 * (1.0 - smoothstep(0.0, 0.1, e))); // the blue goes thin before it goes
   float l = dot(hazeColor(d), vec3(0.2126, 0.7152, 0.0722)) * 0.5 + dot(c, vec3(0.2126, 0.7152, 0.0722)) * 0.16, brush = 0.955 + 0.09 * stNoise(vec2(atan(a.y, a.x) * 7.0, d.y * 120.0)) + 0.05 * stNoise(vec2(atan(a.y, a.x) * 60.0, d.y * 4.0));
   float torn = smoothstep(-0.016 - 0.02 * w, -0.004, e); // the paper's own thickness, where the paint tore
-  return mix(c, vec3(0.945, 0.965, 1.0) * l * brush * (1.04 - 0.16 * smoothstep(0.0, top, d.y)) * (1.0 + 0.42 * torn), k);
+  return mix(c, vec3(0.945, 0.965, 1.0) * l * brush * (1.04 - 0.16 * smoothstep(0.0, top, d.y)) * (1.0 + 0.6 * torn), k);
 }`;
 
 /** In look.js's surface code, before the light falls on it. */
