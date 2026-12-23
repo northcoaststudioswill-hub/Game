@@ -54,7 +54,7 @@ export class PeoplePage {
     this.faces.onwheel = (e) => { this.faces.scrollLeft += e.deltaY + e.deltaX; };
   }
   unmount() { this.root.onclick = null; this.root = null; this.ui.faces.rest(); }
-  face(r) { const e = this.root && r.c && [...this.faces.children].find((q) => q.dataset.id === r.id), f = r.c && this.ui.faces.of(r.c); if (e && f && r.c.trust) { e.textContent = ''; e.style.backgroundImage = `url(${f})`; } }
+  face(r) { const e = this.root && r.c && [...this.faces.children].find((q) => q.dataset.id === r.id), f = r.c && this.ui.faces.of(r.c); if (e && f) { e.textContent = ''; e.style.backgroundImage = `url(${f})`; } }
   mark(smooth = true) { for (const e of this.faces.children) { const on = e.dataset.id === this.sel; e.classList.toggle('on', on); if (on) { const w = this.faces, x = e.offsetLeft - w.clientWidth / 2 + e.offsetWidth / 2; w.scrollTo({ left: x, behavior: smooth ? 'smooth' : 'instant' }); } } }
   pick(id) { if (id === this.sel || !id) return; this.sel = id; this.open = false; $('.one', this.root).classList.remove('open'); this.mark(); this.say(); this.ui.stage.show(this.shot()); this.G.sound.ui?.('move'); this.bag.footing(); }
   step(d) { const i = this.rows.findIndex((r) => r.id === this.sel), n = this.rows.length; if (n > 1) this.pick(this.rows[(i + d + n) % n].id); }
@@ -66,7 +66,7 @@ export class PeoplePage {
   say() {
     const G = this.G, c = this.c, el = $('.who1', this.root), T = G.input.mode === 'touch', pill = (k, g, t, cls = '') => `<button type="button" class="pill ${cls}" data-skip data-do="${k}">${T ? '' : G.input.glyph(g)}${t}</button>`;
     if (!c) { const none = this.rows.length < 2; el.innerHTML = `<h1>${none ? 'Nobody,<br>yet' : `${cap(words(this.unmet))}<br>more`}</h1><p class="aside">${none ? 'A whole plaza of people, and you haven’t said good morning.' : 'You’ve seen them about. You haven’t been introduced.'}</p><p class="now1">Walk up to somebody and talk to them. That’s all it takes, most of the time.</p>`; this._veil(); return; }
-    const k = KEY_OF[c.dna.id], n = Math.min(8, c.trust), known = c.trust || this.dan(c), d = c.stopped ? null : this.dan(c), me = personOf(c), name = known ? c.name.split(' ') : ['Somebody', 'you never met'], want = c.trust >= 3 && me && !c.stopped && G.day >= (me.until || 0) ? `Wants ${low(me.want)}` : '';
+    const k = KEY_OF[c.dna.id], n = Math.min(8, c.trust), known = c.trust || this.dan(c), d = c.stopped ? null : this.dan(c), me = personOf(c), name = known ? c.name.split(' ') : ['Somebody', 'you never met'], want = c.trust >= 3 && me && !c.stopped && G.day >= (me.until || 0) ? `Wants ${low(me.want).replace(/^for (?=.* to )/, '')}` : '';
     el.innerHTML = `<h1>${name[0]} <br>${name.slice(1).join(' ')}</h1><p class="aside">${known ? ASIDE[k] || '' : ''}</p>${known ? `<div class="trust">${'<i></i>'.repeat(8)}<span>${BOND[n]}</span></div>` : ''}<p class="now1">${d ? `<b class="care">${d.until > G.day ? `In danger, until day ${words(d.until)}.` : 'In danger tonight.'}</b> ${plain(d.text.replace(/^<b>.*?<\/b>,?\s*/, '')) || plain(d.text)}` : `${c.state === 'rundown' ? `<b class="care">Run down.</b> Go now, before the cart does.` : this.where(c)}${want ? ` ${want}` : ''}`}</p><div class="do1">${pill('mark', 'confirm', this.marked(c) ? 'Stop guiding' : 'Guide me', '')}${pill('more', 'alt2', 'More', 'line')}</div>`;
     el.querySelectorAll('.trust i').forEach((e, i) => e.classList.toggle('on', i < n)); this._veil();
   }

@@ -55,7 +55,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 - **Crowd and draw calls** (`src/game/crowdlod.js`, `world.js`): static geometry is merged and the scene's matrices are updated by hand (`updateScene`). `l.bulb` is a position marker, not a mesh.
 - **Weather** (`src/game/weather.js`): rain (about 18% of days) and Lantern Night (day 50, 20:30–23:30).
 - **Input** (`src/game/input.js`): the controller model, with dead zones, a frame-rate-independent camera, nav repeat, and rumble. Settings are stored in `lhd-pad`.
-- **Title and satchel** (`src/game/ui/menu.js`, `satchel.js`): the title sheet with settings, Playtest and the press-twice New game button; while a day runs every menu is the satchel's.
+- **Menus** (`src/game/ui/`, see “As built: the menus” in `docs/LOOK.md`): `stage.js` takes and holds the pictures, `shots.js` says from where, one file a page; `menu.js` and `title.js` are the main menu. While a day runs every menu is the satchel's.
 
 ## Known limitations
 

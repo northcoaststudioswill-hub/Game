@@ -39,3 +39,18 @@ The menus are made out of the game. There are no panels lying over it: a page is
 - **menus:** the satchel: map, today, people, bag, lives, settings with the Controller and Help parts, the sorting table, dead letters, mending, bed page.
 - Shared: `game.html` tokens, `ui/kit.js`, `ui/fonts.js`, `ui/prefs.js`: small additions only, committed early. When nothing uses an old token or
   frame any more, delete it.
+
+## As built: the menus
+- **`ui/stage.js`** (`G.ui.stage`) takes the pictures. `open(who)` keeps what is on the screen, `show(shot)` takes the next picture and fades to it,
+  `move(shot)` is the map under a finger, `close(who)` puts the camera, the fades, the rooms and the light back as they were. While it has the
+  screen the tick does nothing else (`offstage` in `game.js`), and nothing is drawn again until a page asks. A shot is `{ pos, at, fov, off, blur, clear,
+  all, room, hide, her, words, prepare, light }`; one without `pos` is the game as it was, out of focus.
+- **`ui/shots.js`** says where the camera stands: `person(c)` (where they are; at home or asleep in a small lodging of its own; run down; caught; gone),
+  `ilse()`, `roof()`, `heart()`. Round the canal a shot is looked at in small before it is used (`faces.js` `clear`).
+- **Pages** (`ui/satchel.js` and one file each: `mappage`, `today`, `people`, `bag`, `lives`, `settings`): `{ html, shot, mount, input, foot, cancel, back, unmount }`.
+  `ui/rows.js` is the lines Today and the bag are made of, and the words for numbers and hours. `ui/skin.js` holds the shared look; `skin(css)` adds to it.
+  From the main menu Lives and the settings open by themselves, without the bar.
+- **The table** (`trade/table.js`), **mending** (`trade/mend.js`, a bench for each shape of screen) and **bed** (`ui/night.js`) are `G.dialog.screen`s on the same stage.
+- White words on snow or the grey: a shot with `words` is measured once and turned down as far as it needs (`_bright`).
+- Differs from the pictures: a quiet `Back` at the top left of every page; `Guide me` and `More` under a person; `Today` is as long as the day is.
+
