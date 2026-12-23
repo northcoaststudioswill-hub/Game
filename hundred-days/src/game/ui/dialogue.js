@@ -14,7 +14,7 @@ export class Dialogue {
   constructor(game, ui) {
     this.game = game; this.ui = ui; this.el = $('#dialog'); this.text = ''; this.n = 0; this.typing = false; this.shotT = 0;
     this.speech = $('#dlgText'); this.opts = $('#dlgOpts');
-    new ResizeObserver(() => this._measure()).observe(this.el); addEventListener('resize', () => { this._measure(); if (!this.el.hidden) this._more(); }); this.speech.addEventListener('scroll', () => this._more(), { passive: true });
+    new ResizeObserver(() => this._measure()).observe(this.el); addEventListener('resize', () => { this._measure(); if (!this.el.hidden) this._more(); }); for (const e of [this.speech, this.opts]) e.addEventListener('scroll', () => this._more(), { passive: true });
     this.el.addEventListener('pointerdown', (e) => { if (this.typing && !e.target.closest('button')) this.finish(); });
     this.opts.addEventListener('pointermove', (e) => { const b = e.target.closest('button'); if (b && e.pointerType === 'mouse') this.select([...this.opts.children].indexOf(b), true); });
   }
@@ -58,8 +58,8 @@ export class Dialogue {
     if (cam.on && this.d?.c) cam.cut(asked ? 'answer' : 'single');
     if (prefs.speech === 'instant') { this.finish(); const c = this.d?.speaker || this.d?.c; if (c) this.game.sound.voice(c.dna.seed, 3 + text.length / 25, 0.055, { force: true }); }
   }
-  /** Is there more of the page than can be seen? */
-  _more() { const s = this.speech; this.el.classList.toggle('more', s.scrollTop + s.clientHeight < s.scrollHeight - 12); }
+  /** Is there more of the page, or of the answers, than can be seen? */
+  _more() { const under = (s) => s.scrollTop + s.clientHeight < s.scrollHeight - 12; this.el.classList.toggle('more', under(this.speech)); this.el.classList.toggle('rest', under(this.opts)); }
   finish() {
     if (!this.typing) return;
     if (this.n < this.line.length) this.game.sound.hush();

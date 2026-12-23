@@ -101,7 +101,8 @@ export class TalkCam {
     }
     const c = this.on; c.t += dt; this.stance(dt, c.c);
     // hold the first frames until she has turned, then settle the plan
-    if (c.wait > 0) { c.wait -= dt; } else if (!c.plan) c.plan = this._plan(c);
+    if (c.plan && c.wide !== !!this.free.wide) { c.plan = null; c.side = 0; } // the telephone has been turned round: framed again
+    if (c.wait > 0) { c.wait -= dt; } else if (!c.plan) { c.plan = this._plan(c); c.wide = !!this.free.wide; }
     if (!c.plan) { camera.position.copy(this.fromP); camera.quaternion.copy(this.fromQ); return c.c.pos; }
     this.room += (this.free.bottom - this.room) * (c.t < 0.2 ? 1 : 1 - Math.exp(-dt * 5));
     const p = c.plan, f = this._face(p.subject.body, this.face);
