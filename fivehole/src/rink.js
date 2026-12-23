@@ -113,7 +113,7 @@ function chAttr(ch){const h=hashS(ch.id),q=n=>((h>>>n)&15),spd=ch.spd||1,pow=ch.
  for(const k of ATTR)a[k]=clamp(Math.round(a[k]),42,86);return a}
 function styleAttr(st){const a={};for(const k of ATTR)a[k]=58;const T=STYLES[st]||STYLES[0];a[T[1]]+=13;a[T[2]]+=6;return a}
 function myAttr(){const ch=myCh(),mp=mpOn(),a=mp?mpAttr():S.ch==='custom'?styleAttr(S.style):chAttr(ch);const st=ITEM[S.stick];
- for(const k of ATTR){a[k]+=(mp?0:S.up[k]*3)+(st&&st.buff[k]||0)+cribBuff(k)+(typeof gearBuff==='function'?gearBuff(k):0)+homeBuff(k)+skateBuff(k);a[k]=clamp(a[k],30,99)}return a}
+ for(const k of ATTR){a[k]+=(mp?0:S.up[k]*3)+(st&&st.buff[k]||0)+cribBuff(k)+(typeof gearBuff==='function'?gearBuff(k):0)+homeBuff(k)+skateBuff(k)+mstBuff(k);a[k]=clamp(a[k],30,99)}return a}
 const ovrOf=a=>Math.round(ATTR.reduce((s,k)=>s+a[k],0)/6);
 const upCost=l=>60+l*55;
 /* your player: a face from the roster, or one you built */
@@ -350,6 +350,7 @@ function hockeyPose(f,Sx){const P={};for(const k of PK)P[k]=0;const t=Sx.t,sd=Sx
    {const sc=ss(f.dur-.55,f.dur-.3,T)*(1-up);if(sc>0)ov(P,sc,{rhx:1.25,rk:1.7,lhx:.15,lk:2.75,lhz:.15,rp:.55,cx:.45,hx:-.2,lsx:1.1,le:.5,lsz:.3})}   /* one knee down, the other skate planted: scramble up */
    if(up>0&&up<1)ov(P,Math.sin(up*3.14),{lhx:1.4,rhx:.4,lk:2.4,rk:1.2,rp:.6,cx:.5});break}
   /* v0.45 pinned on the boards: the one with the puck leaning into the glass, gloves up on it; the pinner low behind him, shoulder in, legs driving */
+  case'bord':bordPose(P,f,Sx,T);break;
   case'pin':{const k=ss(0,.12,T)*(1-ss((f.dur||.95)-.2,f.dur||.95,T)),wb=Math.sin(T*18);
    if(f.pinR)ov(P,k,{rp:.55,cx:.5,hx:-.2,lsx:1.4,lsz:.35,le:1.5,rsx:1.3,rsz:.45,re:1.6,lhx:1+.25*wb,rhx:.45-.25*wb,lk:1.7,rk:1.1,lhz:.2,rhz:.2,tw:.25});
    else ov(P,k,{rp:.35,cx:.25,hx:.25,lsx:2.1,lsz:.6,le:.6,rsx:2.1,rsz:.6,re:.6,lhx:.7,rhx:.7,lk:1.4,rk:1.4,lhz:.35,rhz:.35,rr:.12*wb});break}

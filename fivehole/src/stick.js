@@ -104,7 +104,7 @@ function stickhandle(p,t,dt){const k=Math.min(1,(9+p.attr.hnd*.09)*dt),o=p.sh||0
  /* a dangle: the puck whipped across the middle twice inside 0.6 s */
  if(Math.abs(v)>4.5&&sgn(p.sh)!==sgn(o)&&o!==0){if(GM.t-(p.shX||-9)<.6){if(!(p.dgT>0)){p.mvT=GM.t-.25;if(p.human==='local'&&!(p.mvShowT>0)){p.mvName='DANGLE';p.mvShowT=.55}}p.dgT=.45}p.shX=GM.t}
  p.in.reach=Math.abs(p.sh)>.72?sgn(p.sh):0}
-function localInput(p){const I=p.in,w=stickWorld(),two=twoStick(),has=GM.puck.own===p;I.mx=w[0];I.mz=w[1];I.turbo=IN.cur.dash;I.a=I.a||IN.pr.a;passInput(p,I);
+function localInput(p){if(p.st==='bord'){const w=stickWorld();p.in.mx=w[0];p.in.mz=w[1];p.in.turbo=false;bordHands(p);return}const I=p.in,w=stickWorld(),two=twoStick(),has=GM.puck.own===p;I.mx=w[0];I.mz=w[1];I.turbo=IN.cur.dash;I.a=I.a||IN.pr.a;passInput(p,I);
  const sh=IN.cur.sp;if(sh)OTD.hold+=DT;
  if(two&&has){if(IN.pr.sp&&IN.touch)RSG.dkArm=GM.t+1.1}else if(has)I.sp=I.sp||IN.pr.sp;
  /* no puck: DEKE held is the defensive strafe (face the play, shuffle sideways). On the buttons scheme a quick tap is still the body check */

@@ -10,6 +10,15 @@ the systems from GOT NEXT and ON TWO.
 
 `LORE.md` is the book of everything: every place, person, line, item and trophy, and what each one is a reference to.
 
+## v0.84 — the hard yards
+
+- **Board battles** (`src/boards.js`): a man with the puck against the wall and somebody on him, and they lock up. Tap SHOOT to dig: with it, you roll off him and go; on him, you dig it out. A direction and PASS kicks it along the wall to that side. A mate who gets there helps, and sometimes comes out with it. Leave it too long and it squirts loose. About three a game in computer-against-computer games; there was nothing to fight for along the boards before. Not over the Link.
+- **Mastery** (`src/mastery.js`): each of the eight types has a ladder of ten steps, climbed by playing like one. HC, badge points, two titles, a stick nobody sells, and up to +3 and +1 on that type's two numbers whenever you skate as it.
+- **The week**: three bigger contracts, Monday to Sunday, on the Board. All three pays more.
+- **Three badges**: MUCKER, ROLLS OFF, BLOCKS THE SUN. And CORNER BOOTS, VELVET, TOFU (a goal effect), a career ladder for battles, and a toque, a scarf and a sweater you can only earn.
+
+Probe `v84`.
+
 ## v0.83 — out the back, and a man in front
 
 - **The back yard** (`src/yard.js`): buy the lot behind the crib from Edric and there are seven more things to put in it. THE SHOOTING PAD (five targets, thirty seconds, a game of its own), THE FIRE PIT (sit down and two of the cast are there, a different two every night, with something to say), THE FLAG FENCE (a flag for every rink you hold on the Coast), YARD LIGHTS, THE JUKEBOX (pick what plays at the Pond and in your games: three new records), SNOW YOU (Ruby made it), THE IGLOO (+2 PASSING).

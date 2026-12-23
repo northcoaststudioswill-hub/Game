@@ -72,7 +72,7 @@ function carryOff0(p){const T=p.t,s=p.dk||1;if(MVP[p.st])return MVP[p.st](p);
 /* the spin turns the whole skater round; drawn, not simulated */
 function spinYaw(p){if(p.st!=='spin')return 0;return(p.dk||1)*6.283*ss(.08,.95,mvU(p))}
 /* poke and stick-lift odds against a carrier */
-function pokeMod(p,c,ch){const M=mvIs(c);if(M&&M.poke)return-1;if(c.in&&c.in.protect)ch*=.45;      /* protecting the puck (pad A) */
+function pokeMod(p,c,ch){if(c.st==='bord')return ch*.3;const M=mvIs(c);if(M&&M.poke)return-1;if(c.in&&c.in.protect)ch*=.45;      /* protecting the puck (pad A) */
  if(c.lax>0||c.st==='laxup')return-1;
  if(c.dgT>0)ch*=.6;                                  /* dangling: the puck is never where you poke */
  const f=fwd(c),dx=p.x-c.x,dz=p.z-c.z,l=hyp(dx,dz)||1,fr=(dx*f[0]+dz*f[1])/l,sd=(dx*f[1]-dz*f[0])/l;
