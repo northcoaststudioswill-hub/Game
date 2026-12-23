@@ -229,13 +229,13 @@ export class CadetAI {
     }
     if (w === 'lead') {
       if (this.calling > 0) {
-        this.calling -= dt; me.move.set(0, 0); me.lockFace = foe.pos;
+        this.calling -= dt; me.move.set(0, 0); me.lockFace = foe.pos; if (this.calling < 0.5) me.pose = 'order';
         if (this.calling <= 0) { me.pose = null; this.order = 4.6 + Math.random() * 1.6; R.callTill = R.now + 2.4;
           R.all.filter(b => b !== this && b.me.alive() && b.way !== 'wait' && b.me.composed()).sort((a, b) => a.me.pos.distanceTo(foe.pos) - b.me.pos.distanceTo(foe.pos)).slice(0, 2).forEach(b => { b.cool = 0; b.scare = 0; }); }
         return true;
       }
       this.order -= dt;
-      if (this.order <= 0 && d > 2.4 && R.all.some(b => b !== this && b.me.alive())) { this.calling = 0.85; me.pose = 'accuseBlade'; R.onOrder?.(me); return true; }
+      if (this.order <= 0 && d > 2.4 && R.all.some(b => b !== this && b.me.alive())) { this.calling = 0.85; me.pose = 'orderUp'; R.onOrder?.(me); return true; }
     }
     return false;
   }
@@ -299,7 +299,7 @@ export class CadetAI {
     if (d < 2.6 + reachOut + (early ? 1.35 : 0) && this.cool <= 0 && foe.alive() && foe.state !== 'down' && this.free(foe)) {
       this.take(foe);
       const r = Math.random();
-      me.act(this.way === 'wall' ? (r < 0.75 ? 'over' : 'cut') : early || o.long || d > 2.1 || r < 0.3 ? 'lunge' : r < 0.8 ? 'cut' : 'over', { target: foe, speed: o.atk ?? 0.72 });
+      me.act(o.long && me.anim.moves.pike ? 'pike' : this.way === 'wall' ? (r < 0.75 ? 'over' : 'cut') : early || o.long || d > 2.1 || r < 0.3 ? 'lunge' : r < 0.8 ? 'cut' : 'over', { target: foe, speed: o.atk ?? 0.72 });
     }
   }
 }

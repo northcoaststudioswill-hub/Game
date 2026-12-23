@@ -205,9 +205,9 @@ export const FOES = {
   n: { name: 'Green cadet', hp: 20, poise: 8, speed: 3.9, dmg: 0.45, atk: 0.9, cool: 1.25, way: 'early', reach: -0.35, step: 0.45, scale: 0.97, kit: ['roll'] },     // swings before he is near enough, and falls over his own blow
   s: { name: 'Steady hand', hp: 34, poise: 20, speed: 3.6, dmg: 0.65, atk: 0.86, cool: 3.4, way: 'wait', kit: ['hat'] },                    // steps out of a cut and answers it. He will not start it
   f: { name: 'File leader', hp: 52, poise: 26, speed: 3.6, dmg: 0.7, atk: 0.8, cool: 1.9, way: 'lead', scale: 1.02, kit: ['pennon'] },      // stands off and sends the others in, by twos. Without him they lose heart
-  l: { name: 'Lancer', hp: 30, poise: 14, speed: 3.3, dmg: 0.65, atk: 0.62, cool: 1.9, long: true, reach: 0.7, blade: 1.42 },             // a long blade held out: thrusts from beyond a sword's reach
+  l: { name: 'Lancer', hp: 30, poise: 14, speed: 3.3, dmg: 0.65, atk: 0.62, cool: 1.9, long: true, reach: 0.7, blade: 1.42, way: 'long', kit: ['lance'] },             // a lance in both hands, held out: thrusts from beyond a sword's reach
   p: { name: 'Picket', hp: 44, poise: 38, speed: 2.7, dmg: 0.95, atk: 0.62, cool: 2.3, guards: true, way: 'wall', scale: 1.06, kit: ['shield', 'helm'] },   // behind a shield: light cuts are turned until it is broken, and then he has not got one
-  d: { name: 'Blade', hp: 120, poise: 46, speed: 3.9, dmg: 0.95, atk: 0.9, cool: 0.8, parry: 0.22, scale: 1.06, keen: 4, gilt: true },   // a trained duellist among the cadets
+  d: { name: 'Blade', hp: 120, poise: 46, speed: 3.9, dmg: 0.95, atk: 0.9, cool: 0.8, parry: 0.22, scale: 1.06, keen: 4, gilt: true, way: 'duel', kit: ['cape'] },   // a trained duellist among the cadets
 };
 // House Violet beside him. They hold a man each; they do not win the day for him.
 export const ALLY = { name: 'Violet cadet', hp: 70, poise: 22, speed: 3.6, dmg: 0.35, atk: 0.72, cool: 1.8 };

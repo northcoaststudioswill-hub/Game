@@ -42,7 +42,18 @@ function shapes() {
   // the blanket roll: across the back, tied twice, and the end of it showing how it was rolled
   const roll = mergeGeometries([put(tube(0.078, 0.078, 0.42, 16), [0, 0, 0], [0, 0, Math.PI / 2 - 0.12]), ...[-1, 1].map(s => put(ring(0.05, 0.007, 16), [s * 0.212, -s * 0.026, 0], [0, Math.PI / 2, 0]))]);
   const ties = mergeGeometries([-1, 1].map(s => put(ring(0.08, 0.0075, 18), [s * 0.12, -s * 0.0145, 0], [0, Math.PI / 2, 0])));
-  return made = { field, iron, hat, band, barrel, trim: mergeGeometries([comb, brow]), dark: mergeGeometries([...slit, ...holes]), cloth, staff, tip, roll, ties };
+  // a lance, along +z as a blade is, measured from the hand: ash, bound where it is held and under the head, and a leaf of steel. 1.3 long in front
+  const pole = put(tube(0.0115, 0.0145, 1.72, 10), [0, 0, 0.24], [Math.PI / 2, 0, 0]);
+  const leaf = put(open(new THREE.CylinderGeometry(1e-4, 0.034, 0.19, 4, 1)), [0, 0, 1.225], [Math.PI / 2, 0, 0], [1, 0.36, 1]), root = put(open(new THREE.CylinderGeometry(0.034, 0.012, 0.05, 4, 1)), [0, 0, 1.105], [Math.PI / 2, 0, 0], [1, 0.36, 1]);
+  const head = mergeGeometries([leaf, root, put(tube(0.0165, 0.018, 0.1, 10), [0, 0, 1.05], [Math.PI / 2, 0, 0]), put(open(new THREE.ConeGeometry(0.0155, 0.06, 8)), [0, 0, -0.65], [-Math.PI / 2, 0, 0])]);
+  const bound = mergeGeometries([put(tube(0.0165, 0.0165, 0.2, 10), [0, 0, 0], [Math.PI / 2, 0, 0]), put(tube(0.0165, 0.0165, 0.16, 10), [0, 0, 0.42], [Math.PI / 2, 0, 0]), put(tube(0.0155, 0.0155, 0.07, 10), [0, 0, 0.96], [Math.PI / 2, 0, 0])]);
+  // the half cape of a trained blade, off the left shoulder and down the back of him: gathered at the top, fuller and in folds below
+  const fall = (flip) => { const nx = 18, ny = 8, P = [], I = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const v = j / ny, a = -0.62 + 1.72 * i / nx, fold = 1 + Math.sin(a * 11 + 0.6) * 0.11 * v, y = -0.6 * v - 0.05 * v * Math.sin((i / nx) * Math.PI) - 0.055 * (1 - v) * Math.max(0, a - 0.35);
+      const out = -0.05 * Math.sin(Math.PI * Math.min(1, v * 1.25)) + 0.12 * v * v; P.push(Math.sin(a) * (0.185 + 0.05 * v + out * 0.5) * fold, y - 0.02 * Math.sin(a * 11 + 0.6) * v * v, -Math.cos(a) * (0.15 + out) * fold); }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; I.push(...(flip ? [a, c, b, b, c, d] : [a, b, c, b, d, c])); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return open(g); };
+  const cape = mergeGeometries([fall(false), fall(true)]), clasp = mergeGeometries([-0.62, 0.95].map(a => put(open(new THREE.SphereGeometry(0.02, 10, 6)), [Math.sin(a) * 0.187, -0.012 - 0.055 * Math.max(0, a - 0.35), -Math.cos(a) * 0.16], [0, 0, 0], [1, 1, 0.6])));
+  return made = { cape, clasp, pole, head, bound, field, iron, hat, band, barrel, trim: mergeGeometries([comb, brow]), dark: mergeGeometries([...slit, ...holes]), cloth, staff, tip, roll, ties };
 }
 
 // everything one body might be sent out in, hung on him and put out of sight. Returns { show(list), parts }
@@ -63,8 +74,15 @@ export function kitFor(c) {
   const B = V(J.chest), back = (y, z) => new THREE.Vector3(0, J.head[1] - B.y + y * k, z * k - B.z);
   { const g = add('pennon', 'chest', back(-0.42, -0.165), [[S.staff, hide()], [S.tip, gilt()]]), f = new THREE.Group(), m = new THREE.Mesh(S.cloth, own); m.castShadow = true; f.position.y = 0.86; f.add(m); g.add(f); g.rotation.x = -0.09; g.position.x = -0.05 * k;
     m.onBeforeRender = () => { const t = performance.now() / 1000; f.rotation.y = 0.5 + Math.sin(t * 1.9) * 0.22 + Math.sin(t * 4.3) * 0.06; }; }
+  { const g = add('cape', 'chest', new THREE.Vector3(0, J.head[1] - B.y - 0.17 * k, 0.012 * k - B.z), [[S.clasp, gilt()]]), f = new THREE.Group(), m = new THREE.Mesh(S.cape, own); m.castShadow = m.receiveShadow = true; f.add(m); g.add(f);
+    let x = null, z = 0, t0 = 0, lift = 0; const q = new THREE.Vector3();   /* it streams a little when he moves, and settles after he has stopped */
+    m.onBeforeRender = () => { const t = performance.now() / 1000, dt = t - t0; if (dt < 0.012) return; q.setFromMatrixPosition(g.matrixWorld); const v = x === null || dt > 0.3 ? 0 : Math.min(5, Math.hypot(q.x - x, q.z - z) / dt); x = q.x; z = q.z; t0 = t;
+      lift += (v * 0.055 - lift) * Math.min(1, dt * 5); f.rotation.x = lift + 0.03 + Math.sin(t * 1.7) * 0.02 * (1 + lift * 5); f.rotation.z = Math.sin(t * 1.2) * 0.02; }; }
   add('roll', 'chest', back(-0.3, -0.172), [[S.roll, wool()], [S.ties, hide()]]);
+  // a lance in place of the sword: hung on the sword itself, so it goes wherever a hand, a drop or a camp puts that away
+  const bl = c.sockets.blade, sword = bl ? bl.group.children.filter(o => o.isMesh) : [];
+  if (bl) { const g = parts.lance = new THREE.Group(); g.name = 'kit-lance'; g.scale.setScalar(k); for (const [geo, m] of [[S.pole, mat('ash', 'leather', { color: '#6b4c30' })], [S.head, steel()], [S.bound, hide()]]) { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); } g.visible = false; bl.group.add(g); }
   // a knot of hair will not go under steel: put up out of sight, with the close cap of it left at the temples
   const hair = []; c.root.traverse(o => { if (o.isMesh && (o.material === c.mat.hair || o.material === c.mat.hairS)) hair.push(o); }); const knot = c.def.hair?.style === 'pinned';
-  return { parts, show(list = []) { for (const n in parts) parts[n].visible = list.includes(n); const under = list.includes('helm') || (knot && list.includes('hat')); for (const o of hair) o.visible = !under; } };
+  return { parts, show(list = []) { for (const n in parts) parts[n].visible = list.includes(n); const pike = list.includes('lance'); for (const o of sword) o.visible = !pike; if (pike) parts.lance.scale.z = k / 1.42; const under = list.includes('helm') || (knot && list.includes('hat')); for (const o of hair) o.visible = !under; } };
 }

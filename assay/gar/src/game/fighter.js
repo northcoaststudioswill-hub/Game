@@ -222,7 +222,7 @@ export class Fighter {
   // Deaths are falls. An ordinary blow: to the knees, then over, forward or back. A heavy one: off his feet, onto his back.
   fall(toward, heavy, push = 3, turn = 0) {
     const fromFront = toward.dot(this.forward()) > -0.2;
-    const clip = heavy ? 'thrown' : fromFront && !turn ? 'fallB' : 'fallF';
+    const c0 = heavy ? 'thrown' : fromFront && !turn ? 'fallB' : 'fallF', clip = this.folkFalls && !heavy && Math.random() < 0.6 && this.anim.moves[c0 + '2'] ? c0 + '2' : c0;
     this.spin = turn ? turn * 2.6 : 0;      // radians still to turn, before the knees go
     if (heavy && !fromFront) this.facing = Math.atan2(toward.x, toward.z);   // thrown men land facing what threw them
     this.state = 'down'; this.t = 0; this.action = null; this.orbit = null; this.hook = null; this.pull = null;

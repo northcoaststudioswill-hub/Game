@@ -125,6 +125,15 @@ export class Rig {
     pole.normalize().multiplyScalar(1 - hi); pole.x += k * hi; pole.y -= 0.35 * hi;
   }
 
+  // the left hand on the shaft the right one holds, `at` metres up it, wherever the right has taken it (H.hold: how far it has got there):
+  // from under, the fingers over the far side. Moves T to where the wrist must be, and gives the way the hand is turned
+  onPole(H, T, cq) {
+    const hq = this.b.handR.getWorldQuaternion(new THREE.Quaternion()), d = this.blade.aim.clone().applyQuaternion(hq), P = this.c.sockets.gripR.getWorldPosition(new THREE.Vector3()), s = this.c.root.getWorldScale(_e).x;
+    const f = new THREE.Vector3(-0.94, 0.3, 0.1).applyQuaternion(cq); f.addScaledVector(d, -f.dot(d)).normalize(); const n = new THREE.Vector3().crossVectors(f, d).normalize(); if (n.y < 0) n.negate();
+    const q = orient(this.hand.L.a, this.hand.L.n, f, n); P.addScaledVector(d, (H.at ?? 0.42) * s).sub(this.c.sockets.gripL.position.clone().multiplyScalar(s).applyQuaternion(q));
+    T.lerp(P, Math.min(1, H.hold)); return q;
+  }
+
   apply(P) {
     const b = this.b, root = this.c.root;
     for (const [n, bone] of Object.entries(b)) { bone.quaternion.identity(); bone.position.copy(this.rest[n]); }
@@ -156,14 +165,15 @@ export class Rig {
       const H = P[s]; if (!H) continue;
       const T = v3(H.p), k = s === 'R' ? -1 : 1, pole = v3(H.pole || [k * 0.5, -0.4, -0.6]);
       if (this.arms) this.clearArm(s, T, pole);
-      b.chest.localToWorld(T); pole.applyQuaternion(cq);
+      b.chest.localToWorld(T); pole.applyQuaternion(cq); const HQ = s === 'L' && H.hold > 0.001 && this.blade ? this.onPole(H, T, cq) : null;
       this.twoBone('upper' + s, 'fore' + s, 'hand' + s, T, pole);
       // hand orientation: a blade, or the fingers and palm
       const rest = this.hand[s];
       let q;
       if (H.blade && this.blade && s === 'R') q = orient(this.blade.aim, this.blade.edge, v3(H.aim), v3(H.up));
       else q = orient(rest.a, rest.n, v3(H.aim || rest.a.toArray()), v3(H.up || rest.n.toArray()));
-      this.setWorld(b['hand' + s], cq.clone().multiply(q));
+      q = cq.clone().multiply(q); if (HQ) q.slerp(HQ, Math.min(1, H.hold));
+      this.setWorld(b['hand' + s], q);
       if (this.bare[s]) {
         // a hand turned over takes the forearm round with it: left to the wrist alone, a bare arm or a sleeve wrung itself thin there.
         // Half the turn goes to the forearm, about its own length, so nothing moves but the skin between

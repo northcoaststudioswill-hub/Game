@@ -724,8 +724,12 @@ Most of a file used to be one plain cadet, over and over. The names on the plate
 | `s` | Steady hand | broad steel hat, point down | steps out of a cut and comes back behind it (`'wait'`) | a kick, or let them start |
 | `p` | Picket | round shield, shut helm | walks in behind the shield, then one heavy blow (`'wall'`) | a kick throws the shield off; so do enough cuts, and it does not come back |
 | `f` | File leader | a pennon on the back | stands off, points, and two go in together (`'lead'`); near one, the rest strike sooner and the green ones hold their nerve | first. The rest give ground when they are down |
-| `l`, `d` | Lancer, Blade | as before | as before | as before |
+| `l` | Lancer | a real lance, both hands on it, side on | thrusts from beyond a sword's reach (`pike`; the numbers are the old thrust's) | get inside it |
+| `d` | Blade | gilt shoulders, a half cape in the House's colour, a duellist's stance | as before: parries, and is worth four cadets | as before |
 
 - How each fights is `CadetAI.own` (`ai.js`), how each stands is `WAYS`, what each wears is `char/kit.js` (hung on a body already made, so it needs no bake). `roster()` turns plain cadets into the others by the day: green ones early, steadier ones and leaders later. It throws no new dice, so a run in hand keeps its days.
 - **Four faces.** On a computer House Teal is made from four people (`TEALS`), whose faces move, and not one. The light setting keeps two.
 - Each kind is explained once per account, the first time one comes close (`knowTick`, `ledger.seen.met_*`).
+- **The front hand on a lance** is put there by the rig, not by the pose: `L: { hold: 1, at: metres }` in any pose or key slides the left hand along whatever the right one holds (`rig.js`, `onPole`). `hold` eases like any number, so the hand comes off and goes back on by itself.
+- **Falls.** The rank and file (`folkFalls`) have two ways down each way instead of one: `fallB2`, a knee and a hand to where it hurts, and over on that side; `fallF2`, a step too far and a hand put out for the ground. The named keep theirs.
+- **A file leader's order** is two beats: the blade straight up (`orderUp`), then down onto the man (`order`). Hit them during it and nobody goes.

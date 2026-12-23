@@ -790,6 +790,43 @@ export function moveList(def, J, bare = false) {
       fR: { p: [-0.14, 0.086, 0.2], yaw: -10, knee: [0, 0.5, 2] }, fL: { p: [0.14, 0.1, -0.5], yaw: 8, pitch: 60, knee: [0, -1, 2] } }, 'io'],
     [1.25, REST, 'io'],
   ], { name: 'Rise', pin: false, look: 0.5, fade: 0.01 });
+  // The rank and file do not all go down the one way (OURS). A knee goes first, a hand to where it hurts, and over on the side of it;
+  // or a step too far, a hand put out for the ground, and it is not enough.
+  { const hurt = hand([0.02, -0.3, 0.2], [-0.95, -0.1, 0.1], [0, 0.1, 1], [0.8, -0.3, 0]), oneKnee = { fR: { p: [-0.16, 0.086, 0.2], yaw: -14, knee: [0, 0.5, 2] }, fL: { p: [0.14, 0.1, -0.46], yaw: 8, pitch: 62, knee: [0, -1, 2] } };
+    const side = { ...supine, hipRot: [-82, -12, 12], spine: [4, -8, 8], neck: [4, 0, 0], head: [6, -34, 0], L: hand([0.04, -0.3, 0.16], [-0.9, -0.2, 0.1], [0, 0.1, 1], [0.8, -0.2, 0.2]), gripL: 0.45, gripR: 0.4,
+      R: blade([-0.46, 0.12, 0.03], [-0.9, 0.35, 0.02], [0, 0, 1], [-0.6, -0.3, -0.3]), fR: { p: [-0.17, 0.1, 0.06], yaw: -20, pitch: -8, knee: [-0.5, 3, 0] }, fL: { p: [0.2, 0.11, 0.4], yaw: 30, pitch: -62, knee: [0.5, 3, 0] } };
+    const face = { ...prone, hipRot: [84, 8, 0], spine: [-4, 6, 4], head: [-14, -54, 0], R: blade([-0.42, 0.02, 0.1], [-0.8, 0.55, 0.05], [0, 0, 1], [-0.8, -0.2, -0.2]), L: hand([0.24, 0.34, 0.08], [-0.2, 0.95, 0.1], [0, 0, -1], [0.9, 0, -0.2]), gripR: 0.4,
+      fL: { p: [0.2, 0.15, -0.3], yaw: 26, pitch: 74, knee: [0.8, -2, 0] } };
+    L.fallB2 = new Clip([
+      [0, REST],
+      [0.07, { spine: g('spine', [-10, -22, -10]), hips: g('hips', [0.05, -0.08, -0.1]), head: g('head', [-10, 10, 0]) }, 'snap'],
+      [0.28, { hips: [0.05, kneelY + 0.1, -0.08], hipRot: [4, -18, -8], spine: [22, -10, -8], neck: [6, 0, 0], head: [16, -8, -6], R: blade([-0.32, -0.42, 0.2], [-0.1, -0.86, 0.45], [0, 0.45, 0.86], [-0.7, -0.3, -0.3]), L: hurt, gripL: 0.4, ...oneKnee }, 'in2'],
+      [0.6, { hips: [0.07, kneelY + 0.02, -0.12], spine: [30, -12, -12], head: [24, -10, -8] }, 'io'],
+      [0.94, side, 'in2'],
+      [1.02, { hips: add(side.hips, [0, 0.03, 0]) }, 'out'],
+      [1.16, side, 'io'],
+    ], { name: 'Fall', pin: false, look: false, hold: true, lying: 'back' });
+    L.fallF2 = new Clip([
+      [0, REST],
+      [0.08, { spine: g('spine', [26, 14, 0]), hips: g('hips', [0, -0.1, 0.14]), head: g('head', [10, 0, 0]) }, 'snap'],
+      [0.3, { hips: [0, kneelY + 0.08, 0.14], hipRot: [18, 12, 0], spine: [36, 8, 0], neck: [0, 0, 0], head: [-8, 0, 0], R: blade([-0.34, -0.34, 0.16], [-0.6, -0.6, 0.5], [0, 0.6, 0.8], [-0.7, -0.3, -0.3]), L: hand([0.2, -0.5, 0.36], [0.1, -0.5, 0.86], [0, -0.86, -0.5], [0.8, -0.2, -0.2]), gripL: 0.05, ...oneKnee }, 'in2'],
+      [0.5, { spine: [44, 6, 0], head: [6, 0, 0], hips: [0, kneelY, 0.2] }, 'io'],
+      [0.78, face, 'in2'],
+      [0.86, { hips: add(face.hips, [0, 0.025, 0]) }, 'out'],
+      [0.98, face, 'io'],
+    ], { name: 'Fall', pin: false, look: false, hold: true, lying: 'front' });
+  }
+  // a lance is not a long sword (OURS): both hands, drawn back past the hip and driven, the front hand a ring for it to run through. The
+  // time it takes, and what it does, are the thrust's
+  if (L.lunge && !bare) { const s = L.lunge, tw = s.lungeAt[0] + 0.02, tc = s.hit[0] + 0.035;
+    L.pike = new Clip([
+      [0, REST],
+      [tw, { hips: g('hips', [0, -0.05, -0.12]), spine: [2, -12, 0], R: blade([-0.25, -0.32, -0.12], [0.6, 0.15, 0.78], [0, 0.98, -0.17], [-0.8, -0.1, -0.6]), L: { ...hand([-0.06, -0.21, 0.35], [-0.95, 0.15, 0.2], [0, 0.9, 0.4], [0.8, -0.5, 0]), hold: 1, at: 0.44 }, gripL: 0.8 }, 'out'],
+      [tc, { hips: g('hips', [0, -0.18, 0.36]), spine: [12, 10, 0], head: [-6, -8, 0], R: blade([-0.17, -0.2, 0.36], [0.27, 0.16, 0.95], [0, 0.98, -0.16], [-0.8, -0.4, -0.2]), L: { ...hand([-0.1, -0.17, 0.45], [-0.9, 0.2, 0.35], [0, 0.9, 0.4], [0.8, -0.5, 0]), hold: 1, at: 0.2 }, gripL: 0.8,
+        fR: { p: [-0.16, 0.086, -0.4], yaw: -50, pitch: 14 }, fL: { p: [0.1, 0.086, 0.74], yaw: 4 } }, 'snap'],
+      [tc + 0.14, { hips: g('hips', [0, -0.17, 0.34]) }, 'lin'],
+      [s.len, REST, 'io'],
+    ], { hit: s.hit, cancel: s.cancel, lunge: s.lunge, lungeAt: s.lungeAt, dmg: s.dmg, poise: s.poise, push: s.push, reach: s.reach, arc: s.arc, name: 'Lance' }); }
   // the old names, for anything that still asks for them
   L.down = L.fallB; L.getup = L.getupB;
   if (bare) fistMoves(L, stances, G, style === 'measure', T, U);
@@ -877,6 +914,9 @@ export function moveList(def, J, bare = false) {
     stances.ashamed = { hips: [0, -0.04, -0.02], hipRot: [0, -8, 2], spine: [9, -4, 0], neck: [8, 0, 0], head: [8, 6, 0], ...ft,
       R: hand([0.13, -0.28, 0.17], [0.95, 0.1, -0.1], [0, 0, -1], [-0.8, -0.5, -0.2]), L: hangL, gripR: 0.6, gripL: 0.55 };
     stances.accuseBlade = { ...stances.accuse, R: blade([-0.17, -0.06, 0.46], [0.04, 0.12, 1], [0, 1, -0.12], [-0.7, -0.6, -0.1]), gripR: 1 };
+    // a file leader sending two in: the blade straight up where they can all see it, and then down onto the man (OURS)
+    stances.orderUp = { ...stances.accuse, hips: [0, 0, -0.02], spine: [-8, 8, 0], head: [-4, -8, 0], R: blade([-0.2, 0.34, 0.12], [-0.1, 0.97, -0.2], [0, 0.2, 0.97], [-0.9, 0, 0.2]), L: hand([0.4, -0.02, 0.2], [0.7, 0.3, 0.6], [-0.3, 0.9, 0.1], [0.7, -0.5, -0.2]), gripR: 1, gripL: 0.1 };
+    stances.order = { ...stances.accuse, spine: [14, 4, 0], head: [-10, -4, 0], R: blade([-0.2, 0.04, 0.5], [-0.3, 0.06, 0.95], [0, 1, -0.06], [-0.7, -0.6, -0.1]), L: hand([0.44, -0.1, -0.12], [0.85, 0.1, -0.4], [-0.1, 0.95, 0.2], [0.6, -0.5, -0.4]), gripR: 1, gripL: 0.1 };
     // the last night: a rag worked up a blade laid across him, and back; and a letter written on his knee
     stances.oil = { hips: [0, -0.02, 0], hipRot: [0, 6, 0], spine: [8, 0, 0], neck: [8, 0, 0], head: [12, 6, 0], ...ft,
       R: blade([-0.2, -0.34, 0.24], [0.88, 0.32, 0.34], [-0.3, 0.95, 0], [-0.8, -0.4, -0.3]), L: hand([0.0, -0.25, 0.32], [-0.3, -0.5, 0.8], [0, -1, -0.3], [0.8, -0.5, 0]), gripR: 1, gripL: 0.7 };

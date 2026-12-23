@@ -506,7 +506,7 @@ async function buildPool() {
       c.build = 0.97 + ((i * 5) % 4) * 0.02;
       const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: SPAWN[i % 3], facing: 0, hp: 24, poise: 12, speed: 3.6, team, name });
       f.trail = G.fx.trail(c.sockets.blade, trail);
-      if (team === 'teal') f.kit = kitFor(c);
+      if (team === 'teal') f.kit = kitFor(c); f.folkFalls = true;
       if (team === 'teal' && KIN > 2 && c.expr) { c.expr.cap = Math.max(c.expr.cap, 9); for (const _ of c.expr.warmSome(['stern', 'fear', 'strike', 'hurt', 'strain', 'shut', 'shout'], renderer)) await new Promise(r => setTimeout(r, 0)); }
       f.update(1 / 60); chalked(f); c.root.visible = false; f.hp = 0;
       pool.push(f);
@@ -997,7 +997,7 @@ function dress(f, o) {
   f.c.root.scale.setScalar((o.scale || 1) * (f.c.build || 1));
   const bl = f.c.sockets.blade; if (bl) bl.group.scale.set(1, 1, o.blade || 1);          // a lancer's blade is half as long again
   // a trained blade wears gilt at the shoulder, where a cadet wears his House's colour
-  for (const k in f.c.mat) if (k === 'accent' || k.startsWith('accent+')) { const acc = f.c.mat[k]; if (!f.c.own?.has(acc)) continue; if (!acc.userData.c0) acc.userData.c0 = acc.color.clone(); acc.color.copy(o.gilt ? GILT : acc.userData.c0); }
+  for (const k in f.c.mat) if (k === 'accent' || k.startsWith('accent+')) { const acc = f.c.mat[k]; if (!f.c.own?.has(acc)) continue; if (!acc.userData.c0) acc.userData.c0 = acc.color.clone(); acc.color.copy(o.gilt && k !== 'accent+kit' ? GILT : acc.userData.c0); }
 }
 // where the other House comes onto the field: one of the arena's approaches, on its edge
 function edge(A, ang, back = 0.7) {
@@ -3667,6 +3667,10 @@ const WAYS = {
   wait: { hips: [0, -0.06, -0.06], hipRot: [0, 30, 0], spine: [0, -20, 0], neck: [0, -4, 0], head: [2, -6, 0], R: bladeAt([-0.2, -0.36, 0.34], [0.16, -0.42, 0.89], [0, 0.9, 0.42], [-0.7, -0.6, -0.1]), L: handAt([0.24, -0.3, 0.2], [-0.1, -0.2, 0.97], [0, 1, 0.2], [0.8, -0.5, -0.2]), gripL: 0.15, fR: { p: [-0.07, 0.086, 0.22], yaw: -4 }, fL: { p: [0.13, 0.086, -0.26], yaw: 72 } },
   // the blade carried up at the shoulder, on parade, the other hand on his hip
   lead: { hips: [0, -0.02, 0], hipRot: [0, 16, 0], spine: [-2, -12, 0], neck: [0, -2, 0], head: [-3, -2, 0], R: bladeAt([-0.2, -0.3, 0.24], [-0.05, 0.97, 0.12], [0, -0.12, 0.97], [-0.8, -0.5, -0.2]), L: handAt([0.24, -0.37, -0.02], [-0.45, -0.35, -0.8], [-0.6, 0.6, 0.2], [1, -0.1, -0.35]), gripL: 0.5 },
+  // side on, the lance level at the hip in both hands and the point of it on you
+  long: { hips: [0, -0.07, -0.03], hipRot: [0, -26, 0], spine: [6, 8, 0], neck: [0, 6, 0], head: [-2, 10, 0], R: bladeAt([-0.24, -0.32, 0.02], [0.24, 0.13, 0.96], [0, 0.99, -0.13], [-0.8, -0.1, -0.6]), L: { ...handAt([-0.06, -0.23, 0.42], [-0.95, 0.15, 0.2], [0, 0.9, 0.4], [0.8, -0.5, 0]), hold: 1, at: 0.42 }, gripR: 1, gripL: 0.85, fL: { p: [0.12, 0.086, 0.26], yaw: 6 }, fR: { p: [-0.14, 0.086, -0.22], yaw: -50 } },
+  // taught: side on and tall, the point out at arm's length and the other fist at his belt
+  duel: { hips: [0, -0.05, -0.02], hipRot: [0, 34, 0], spine: [0, 6, 0], neck: [0, -14, 0], head: [-3, -20, 0], R: bladeAt([-0.18, -0.13, 0.42], [-0.6, 0.2, 0.78], [0, 0.97, -0.2], [-0.7, -0.6, 0]), L: handAt([0.13, -0.33, 0.17], [-0.85, 0.1, 0.35], [0, 0.2, 0.97], [0.95, -0.1, -0.3]), gripR: 1, gripL: 0.8, fR: { p: [-0.06, 0.086, 0.24], yaw: -4 }, fL: { p: [0.12, 0.086, -0.24], yaw: 74 } },
   // the shield in front of all of him, and the blade back over his shoulder with his weight behind it
   wall: { hips: [0, -0.09, 0], hipRot: [0, -24, 0], spine: [10, 10, 0], neck: [0, 4, 0], head: [0, 6, 0], R: bladeAt([-0.27, -0.02, 0.1], [-0.12, 0.86, -0.42], [0, 0.42, 0.86], [-0.85, -0.3, -0.35]), L: handAt([0.0, -0.17, 0.36], [-0.97, 0.12, 0.05], [-0.05, 0.1, -1], [0.9, -0.42, 0.1]), gripL: 1, fL: { p: [0.13, 0.086, 0.24], yaw: 8 }, fR: { p: [-0.16, 0.086, -0.2], yaw: -44 } },
 };
