@@ -9,7 +9,7 @@ function trailNew() { const g = new THREE.BufferGeometry(), pos = new Float32Arr
   const o = { m, pts: [], on: false, fade: 0, c: new THREE.Color(), who: null }; TRAILS.push(o); return o; }
 // joint that leads, how wide the streak is at the front (metres), colour
 const TRAIL_OF = { jab: ['lWrist', .07, 0xffe2b0], cross: ['rWrist', .09, 0xffe2b0], hook: ['lWrist', .11, 0xffd890], bodyhook: ['lWrist', .11, 0xffd890], elbow: ['rFore', .11, 0xffd890], lowkick: ['rAnkle', .13, 0xffd890],
-  teep: ['rAnkle', .13, 0xffc070], roundhouse: ['rAnkle', .18, 0xffb060], knee: ['rKnee', .14, 0xffc070], heavy: ['rWrist', .18, 0xffa050], headbutt: ['head', .16, 0xffc070], counter: ['rWrist', .13, 0xffc070] };
+  teep: ['rAnkle', .13, 0xffc070], roundhouse: ['rAnkle', .18, 0xffb060], knee: ['rKnee', .14, 0xffc070], heavy: ['rWrist', .18, 0xffa050], headbutt: ['head', .16, 0xffc070], counter: ['rWrist', .13, 0xffc070], flykick: ['rAnkle', .2, 0xffb060] };
 const _ta = new THREE.Vector3(), _tb = new THREE.Vector3(), _tc = new THREE.Vector3();
 function trailPush(o, tip) { const p = o.pts.length >= TRAIL_N ? o.pts.shift() : new THREE.Vector3(); p.copy(tip); o.pts.push(p); }
 // a streak that always turns its flat side to the lens, thin at the tail, so a straight punch leaves one as well as a hook
@@ -20,7 +20,7 @@ function trailDraw(o) { const n = o.pts.length, P = o.m.geometry.attributes.posi
   P.needsUpdate = C.needsUpdate = true; }
 // hers: read off her body after it's posed, from the start of the out-stroke to a little past contact
 function strikeTrail(p) { const D = TRAIL_OF[p.state], A = ACTIONS[p.state]; let o = p.trail; if (!o) o = p.trail = trailNew();
-  const live = D && A && p.st > A.hit * .15 && p.st < A.hit + .07; if (live) { const k = p.state + (p.strikeN || 0); if (o.key !== k) { o.key = k; o.pts.length = 0; o.c.set(D[2]); o.w = D[1]; } const t = p.h.parts[D[0]]; if (t) { t.getWorldPosition(_ta); trailPush(o, _ta); o.fade = 1; } }
+  const live = D && A && p.st > A.hit * .15 && p.st < A.hit + (ZG.on ? .14 : .07); if (live) { const k = p.state + (p.strikeN || 0); if (o.key !== k || o.fade <= 0) { o.key = k; o.pts.length = 0; o.c.set(D[2]); o.w = D[1]; } const t = p.h.parts[D[0]]; if (t) { t.getWorldPosition(_ta); trailPush(o, _ta); o.fade = 1; } }
   else if (o.fade > 0) { o.fade = Math.max(0, o.fade - .09); if (o.pts.length > 2) o.pts.shift(); } else if (!o.m.visible) return; trailDraw(o); }
 // theirs: the swing of whatever's in his hand, hot, so a miss can be seen going by
 function swingTrail(e) { const live = e.alive && e.state === 'strike' && e.st < .24 && e.h.hand; let o = e.trail; if (!o && !live) return; if (!o) { o = TRAILS.find(t => t !== player.trail && (!t.who || !t.who.alive) && !t.fade) || trailNew(); o.who = e; e.trail = o; o.c.set(0xff5a30); o.w = .16; o.pts.length = 0; }
@@ -32,5 +32,6 @@ function burst(x, y, z, k, col = 0xffe0a0) { const o = BURSTS.find(b => !b.on) |
   o.on = true; o.t = 0; o.k = k; o.r = rnd(0, 6.28); o.m.visible = true; o.m.position.set(x, y, z); o.m.scale.setScalar(.12); o.m.quaternion.copy(camera.quaternion); o.m.material.opacity = 1; o.m.material.color.set(col).multiplyScalar(1.5); }
 function burstTick(rdt) { for (const o of BURSTS) if (o.on) { o.t += rdt; const u = o.t / (.09 + .06 * o.k); if (u >= 1) { o.on = false; o.m.visible = false; continue; } const g = 1 - (1 - u) * (1 - u); o.m.quaternion.copy(camera.quaternion); o.m.rotateZ(o.r); o.m.scale.setScalar((.12 + .42 * g) * (.6 + o.k)); o.m.material.opacity = 1 - u * u; } }
 // where her blow met him: the end of the limb that threw it, pulled onto the front of him
-function contactPoint(e, from) { const D = TRAIL_OF[from], sc = e.T.scale || 1, y = { lowkick: .5, bodyhook: 1.08, teep: 1.05, roundhouse: 1.12, knee: 1.05, heavy: 1.5 }[from] ?? 1.45, dx = player.x - e.x, dz = player.z - e.z, d = Math.hypot(dx, dz) || 1; _ta.set(e.x + dx / d * .2 * sc, (e.y || 0) + y * sc, e.z + dz / d * .2 * sc);
+function contactPoint(e, from) { if (ZG.on) { const S = e.T.scale || 1, D = TRAIL_OF[from]; _ta.set(e.x, (e.y || 0) + S, e.z); _tb.set(player.x, player.fy + 1, player.z).sub(_ta); _ta.addScaledVector(_tb, Math.min(.5, .3 * S / (_tb.length() || 1))); /* no up or down out here: the near side of him */ if (D && player.h.parts[D[0]]) { player.h.parts[D[0]].getWorldPosition(_tb); if (_tb.distanceTo(_ta) < .7) _ta.lerp(_tb, .5); } return _ta; }
+ const D = TRAIL_OF[from], sc = e.T.scale || 1, y = { lowkick: .5, bodyhook: 1.08, teep: 1.05, roundhouse: 1.12, knee: 1.05, heavy: 1.5 }[from] ?? 1.45, dx = player.x - e.x, dz = player.z - e.z, d = Math.hypot(dx, dz) || 1; _ta.set(e.x + dx / d * .2 * sc, (e.y || 0) + y * sc, e.z + dz / d * .2 * sc);
   if (D && player.h.parts[D[0]]) { player.h.parts[D[0]].getWorldPosition(_tb); if (_tb.distanceTo(_ta) < .55) _ta.lerp(_tb, .5); } return _ta; }
