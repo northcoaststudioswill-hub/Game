@@ -6,11 +6,13 @@ import { TAU, lerp, clamp, smoothstep, makeRng, noise2, fbm2, keyed } from '../.
 import { along } from '../road.js';
 import { roadLine, landField } from '../height.js';
 import { MARKS, OUTCROPS } from './plan.js';
-import { face, mass, boulder, chain, ringPts, evenLoop, oval } from './rock.js';
+import { face, mass, boulder, chain, ringPts, evenLoop, oval, drift } from './rock.js';
 import { cellPoly } from './wash.js';
 import { BROW, browEdge, browTop, TOP } from './ground.js';
 
 const pushRing = (B, poly, top, bot, o = {}) => { if (B.C) chain(B.C, ringPts(poly, o.n || 14, top, bot, o.grow || 0), { closed: true, step: 1, th: 1.3, ...o }); };
+/** Sand lying against the foot of a mass on this outline. */
+const sandAt = (B, poly, seed, o = {}) => { if (B.far) return; const g = drift(B.strata, ringPts(poly, o.n || 22, 0, 0, o.grow || 0), B.y, { closed: true, seed, ...o }); if (g) B.stone.push(g); };
 /** Fallen blocks: [x, z, r, seed]; walls for the ones he would walk into. */
 export function* fall(B, list) { let i = 0; for (const [x, z, r, s] of list) { const y = B.y(x, z); B.stone.push(boulder(B.strata, x, y, z, r, s)); if (r > 0.4) B.C.addCylinder({ x, z, r: r * 0.98, y0: y - 1, y1: y + r * 1.22, climbable: r > 0.9 && r < 1.7, tag: 'low-boulder' }); if (++i % 3 === 0) yield; } }
 
@@ -52,7 +54,7 @@ export function* fins(B) {
     // highest a third of the way along, stepping down bed by bed to the south
     const top = (x, z) => { const w = ((z - MARKS.fins.z) * Math.cos(FY) + (x - MARKS.fins.x) * Math.sin(FY) - v) / (len / 2), e = Math.abs(w + 0.25); return y + 0.8 + h * (1 - 0.5 * Math.pow(clamp(e / 1.25, 0, 1), 2.2)) - 0.9 * Math.floor(3 * noise2(w * 2.2, sd * 0.7)) * 0.6; };
     const lx = lean * Math.cos(FY), lz = -lean * Math.sin(FY);
-    B.stone.push(mass(B.strata, { poly: o, ease: 1, y0: y, top, seg: 1.15, lod: B.lod, lean: [lx, lz], amp: 0.22, erosion: 0.3, fracture: 0.26, minBed: B.far ? 3 : 0.8, inset: (q) => 0.62 * q * (th / 2.4) - 0.35 * Math.pow(1 - q, 6), seed: sd, dome: 0.25 }));
+    B.stone.push(mass(B.strata, { poly: o, ease: 1, y0: y, top, seg: 1.15, lod: B.lod, lean: [lx, lz], amp: 0.22, erosion: 0.3, fracture: 0.26, minBed: B.far ? 3 : 0.8, inset: (q) => 0.62 * q * (th / 2.4) - 0.35 * Math.pow(1 - q, 6), seed: sd, dome: 0.25 })); sandAt(B, o, sd, { h: 0.55, w: 1.6, n: 34, grow: 0.12 });
     // (three heights of wall, each moved over with the lean)
     if (B.C) for (const [a, b] of [[0, 2.6], [2.6, 6], [6, h]]) { const m = (a + b) / 2 + 0.8; for (const [q0, q1, k] of [[-1, -0.5, 0.72], [-0.5, 0.5, 1], [0.5, 1, 0.72]]) { const [x, z] = finAt(u + lean * m, v + (q0 + q1) / 2 * len / 2); B.C.addBox({ x, z, hx: th / 2 * k * (1 - 0.12 * m / 6) + 0.12, hz: (q1 - q0) * len / 4 + 0.05, yaw: FY, y0: y + a, y1: y + 0.8 + b, walkable: false, climbable: false, tag: 'low-fin' }); } }
     i++; yield;
@@ -75,8 +77,8 @@ export function* slots(B) {
     const sd = 500 + i, inner = i > 8, [sx, sz] = SEEDS[i], lift = 0.9 * Math.floor(3 * noise2(i, 4)) / 3;
     const top = (x, z) => y0 + K.h + lift + 0.05 * ((x - MARKS.slots.x - sx) * 0.7 + (z - MARKS.slots.z - sz)) + 0.5 * (fbm2(x * 0.3, z * 0.3, 2) - 0.5) - 0.5 * Math.floor(2.99 * noise2(x * 0.13 + i, z * 0.13));
     // (the water that cut them ran round and round: hollowed at a man's height, drawn in again above)
-    B.stone.push(mass(B.strata, { poly: K.poly, ease: 0, y0: y0 - 1.6, top, seg: 1.5, lod: Math.min(B.lod, 3.6), amp: 0.2, erosion: 0.3, fracture: 0.26, minBed: B.far ? 2.6 : 1.0, inset: (v, a) => { const h = v * (K.h + 1.6) - 1.6; return 0.3 * Math.exp(-((h - 1.5 - 0.6 * Math.sin(a * TAU + i)) ** 2) / 0.9) + 0.55 * smoothstep(0.62, 1, v); }, seed: sd, dome: 0.5 }));
-    pushRing(B, K.poly, y0 + K.h, y0 - 2, { n: 13, walkable: false, tag: 'low-slots', sink: 0.02 });
+    B.stone.push(mass(B.strata, { poly: K.poly, ease: 0, y0: y0 - 1.6, top, seg: 0.95, lod: Math.min(B.lod, 3.6), amp: 0.24, erosion: 0.26, fracture: 0.42, minBed: B.far ? 2.6 : 0.45, inset: (v, a) => { const h = v * (K.h + 1.6) - 1.6; return 0.34 * smoothstep(0.72, 0.1, h) * smoothstep(0.42, 0.6, noise2(a * 9, i * 3.1)) + 0.3 * Math.exp(-((h - 1.5 - 0.6 * Math.sin(a * TAU + i)) ** 2) / 0.9) + 0.55 * smoothstep(0.62, 1, v); }, seed: sd, dome: 0.5 }));
+    pushRing(B, K.poly, y0 + K.h, y0 - 2, { n: 13, walkable: false, tag: 'low-slots', sink: 0.02 }); sandAt(B, K.poly, sd, inner ? { h: 0.3, w: 0.9, n: 18 } : { h: 0.62, w: 1.9, n: 26 });
     if (++i % 1 === 0) yield;
   }
   if (B.far) return;
@@ -137,7 +139,7 @@ export function* brow(B) {
 /** One tower: wide at the foot, its beds stepping in as it goes up. prof: [height 0..1, width]. */
 function* tower(B, x, z, R, h, seed, { prof = [[0, 1.3], [0.1, 1.08], [0.45, 0.94], [0.8, 0.86], [1, 0.72]], lean = [0, 0], sx = 1, sz = 1, step = 0 } = {}) {
   const y = B.y(x, z), W = R * 1.3;
-  B.stone.push(mass(B.strata, { poly: oval(x, z, W * sx, W * sz, seed, seed, 0.3, 11), ease: 0, y0: y - 1.5, top: (X, Z) => y + h + step * (Math.floor(noise2(X * 0.2, Z * 0.2) * 4) / 4 - 0.4), seg: B.far ? 1.5 : 1.25, lod: Math.min(3.4, B.lod), lean, amp: 0.5, erosion: 0.7, freq: 0.12, fracture: 0.5, minBed: B.far ? 3 : 0.85, dome: R * 0.1, rings: B.far ? 1 : 3, inset: (v) => W - R * keyed(prof, v), seed }));
+  B.stone.push(mass(B.strata, { poly: oval(x, z, W * sx, W * sz, seed, seed, 0.3, 11), ease: 0, y0: y - 1.5, top: (X, Z) => y + h + step * (Math.floor(noise2(X * 0.2, Z * 0.2) * 4) / 4 - 0.4), seg: B.far ? 1.5 : 1.25, lod: Math.min(3.4, B.lod), lean, amp: 0.5, erosion: 0.7, freq: 0.12, fracture: 0.5, minBed: B.far ? 3 : 0.85, dome: R * 0.1, rings: B.far ? 1 : 3, inset: (v) => W - R * keyed(prof, v), seed })); sandAt(B, oval(x, z, R * prof[0][1] * sx, R * prof[0][1] * sz, seed, seed, 0.3, 11), seed, { h: 0.7, w: 2.4, n: 26, grow: -0.15 });
   if (B.C) for (const [a, b] of [[-2, 3], [3, h * 0.5], [h * 0.5, h]]) B.C.addCylinder({ x: x + lean[0] * (a + b) / 2, z: z + lean[1] * (a + b) / 2, r: R * keyed(prof, clamp((Math.max(0, a) + 0.8) / h, 0, 1)) * Math.max(sx, sz), y0: y + a, y1: y + b, walkable: false, climbable: false, tag: 'low-tower' });
   yield;
 }
@@ -163,7 +165,7 @@ export function* table(B) {
 export function* prow(B) {
   const { x, z } = MARKS.prow, y = B.y(x, z), o = [[-5.6, -1.5], [-5.0, 5.5], [-2, 10.5], [2.2, 9.5], [5, 3], [4.4, -4], [1.6, -11], [-0.6, -13], [-3.4, -8]].map(([a, b]) => [x + a, z + b]);
   const top = (X, Z) => y + 9.4 - 0.36 * Math.max(0, Z - z + 4) + 0.9 * (fbm2(X * 0.12, Z * 0.12, 2) - 0.5);
-  B.stone.push(mass(B.strata, { poly: o, ease: 1, y0: y - 1.6, top, seg: 1.1, lod: B.lod, amp: 0.4, erosion: 0.5, fracture: 0.4, minBed: B.far ? 2.4 : 0.7, inset: (v) => 1.5 * v - 0.6 * Math.pow(1 - v, 5) - 0.8 * smoothstep(0.75, 0.95, v), seed: 831, dome: 0.6 }));
+  B.stone.push(mass(B.strata, { poly: o, ease: 1, y0: y - 1.6, top, seg: 1.1, lod: B.lod, amp: 0.4, erosion: 0.5, fracture: 0.4, minBed: B.far ? 2.4 : 0.7, inset: (v) => 1.5 * v - 0.6 * Math.pow(1 - v, 5) - 0.8 * smoothstep(0.75, 0.95, v), seed: 831, dome: 0.6 })); sandAt(B, o, 831, { h: 0.8, w: 2.6, n: 40, grow: 0.3 });
   pushRing(B, o, y + 8, y - 2, { n: 20, walkable: false, tag: 'low-prow' });
   yield;
   if (!B.far) yield* fall(B, [[x + 7.4, z - 2.6, 1.2, 81], [x + 6.2, z + 6.6, 0.9, 82], [x + 3.4, z - 11.4, 1.0, 83], [x - 4.6, z - 11.2, 0.7, 84]]);
@@ -176,7 +178,7 @@ export function* outcrop(B, i) {
     // two or three beds, one back from the other, broken at the ends
     let k = 0; for (const [d, w, h] of [[0, 1, 0.8 + r.range(0, 0.5)], [0.42, 0.74, 1.6 + r.range(0, 0.9)]]) {
       const cx = x + Math.sin(yaw) * R * d * 0.8, cz = z + Math.cos(yaw) * R * d * 0.8, y = B.y(cx, cz), o = oval(cx, cz, R * w * 0.94, R * 0.44 * w, yaw, 900 + i + k, 0.3, 9), top = y + h;
-      B.stone.push(mass(B.strata, { poly: o, ease: 0, y0: y - 1.1, top: (X, Z) => top + 0.04 * (X - cx), seg: 0.9, amp: 0.16, erosion: 0.24, fracture: 0.3, minBed: 0.3, dome: 0.08, seed: 930 + i + k, freq: 0.4 }));
+      B.stone.push(mass(B.strata, { poly: o, ease: 0, y0: y - 1.1, top: (X, Z) => top + 0.04 * (X - cx), seg: 0.9, amp: 0.16, erosion: 0.24, fracture: 0.3, minBed: 0.3, dome: 0.08, seed: 930 + i + k, freq: 0.4 })); if (!k) sandAt(B, o, 930 + i, { h: 0.4, w: 1.5, n: 18 });
       chain(B.C, ringPts(o, 9, top + 0.03, y - 1.2), { closed: true, step: 1, th: Math.min(1.6, R * 0.36), walkable: true, climbable: true, camera: false, tag: 'low-outcrop' });
       const c = Math.cos(yaw), s = Math.sin(yaw); B.C.addBox({ x: cx, z: cz, hx: R * w * 0.6, hz: R * 0.2 * w, yaw: yaw, y0: y - 1.2, y1: top + 0.04, walkable: true, climbable: true, blocksCamera: false, tag: 'low-outcrop' }); void c; void s; k++; yield;
     }

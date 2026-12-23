@@ -29,9 +29,9 @@ export function members(strata, minT) {
   L = []; for (const k of [-1, 0]) one.forEach((m, i) => L.push({ a: m.a + k * C.span, b: m.b + k * C.span, hard: m.hard, k: i }));
   MEMBERS.set(key, L); return L;
 }
-class Geo {
+export class Geo {
   constructor() { this.p = []; this.s = []; this.i = []; }
-  v(x, y, z, h, cav) { this.p.push(x, y, z); this.s.push(h, cav, 0); return this.p.length / 3 - 1; }
+  v(x, y, z, h, cav, sand = 0) { this.p.push(x, y, z); this.s.push(h, cav, sand); return this.p.length / 3 - 1; }
   done() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute('aSed', new THREE.BufferAttribute(new Float32Array(this.s), 3));
     g.setIndex(new THREE.BufferAttribute(this.p.length / 3 > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), 1)); g.computeVertexNormals(); return g;
@@ -45,7 +45,7 @@ const _o = [0, 0, 0];
 function wall(G, strata, cols, closed, at, flip, { amp = 0.3, erosion = 0.24, freq = 0.16, fracture = 0.3, minBed = 0.7, seed = 1, limit = 9, coarse = minBed > 1.8 } = {}) {
   const n = cols.length, W = new Float32Array(n), endD = new Float32Array(n), foot = endD.foot = new Float32Array(n), s = seed * 7.3; let lo = 1e9, hi = -1e9;
   for (let i = 0; i < n; i++) { const c = cols[i]; W[i] = strata.warp(c.x, (c.bot + c.top) / 2, c.z); lo = Math.min(lo, c.bot + W[i]); hi = Math.max(hi, c.top + W[i]); }
-  const M = members(strata, minBed), nn = closed ? n : n - 1, prev = new Float32Array(n), had = new Uint8Array(n);
+  const M = members(strata, minBed), nn = closed ? n : n - 1, prev = new Float32Array(n), had = new Uint8Array(n), was = new Float32Array(n), wasL = new Float32Array(n);
   const tri = (a, b, c) => { if (flip) G.i.push(a, c, b); else G.i.push(a, b, c); };
   for (const m of M) {
     if (m.b <= lo || m.a >= hi) continue;
@@ -58,29 +58,37 @@ function wall(G, strata, cols, closed, at, flip, { amp = 0.3, erosion = 0.24, fr
       const blk = hard > 0.6 ? ((j * 0.618 + m.k * 0.37) % 1 - 0.55) * fracture * 1.5 : ((j * 0.41 + m.k * 0.23) % 1 - 0.5) * fracture * 0.6;
       D[i] = clamp(base + blk + (noise3(c.x * freq + s, m.a * 0.24, c.z * freq - s) - 0.5) * 2.4 * erosion, -limit, limit);
     }
+    // where a hard bed is split, the joint is a corner: the block before it ends at the joint (DL) and the next begins (D)
+    const DL = D.slice(), lip = hard > 0.6 && rows > 2 ? 0.16 * amp : 0, lipT = hard > 0.6 && rows > 2 ? 0.11 * amp : 0;
+    if (!coarse && hard > 0.6) for (let i = 0; i < n; i++) { const k = i ? i - 1 : closed ? n - 1 : -1; if (k >= 0 && B[i] >= 0 && B[k] >= 0 && B[i] !== B[k] && Math.abs(D[i] - D[k]) > 0.04 && yb[i] < cols[i].top - 1e-3 && yb[k] < cols[k].top - 1e-3) DL[i] = D[k]; }
     // the ledge between this one and the one below
     // (from far off a slope does for it)
-    if (!coarse) { let p0 = -1, p1 = -1, pi = -2; const put = (i) => { if (B[i] < 0 || !had[i]) return false; const h = ya[i] + W[i], over = D[i] > prev[i]; at(i, ya[i], prev[i], _o); const a = G.v(_o[0], _o[1], _o[2], h, over ? 0.32 : 0.6); at(i, ya[i], D[i], _o); const b = G.v(_o[0], _o[1], _o[2], h, over ? 0.55 : 0.9); p0 = a; p1 = b; return true; };
-      for (let q = 0; q <= nn; q++) { const i = q % n; if (!closed && q >= n) break; const a = p0, b = p1; if (!put(i)) { pi = -2; continue; } if (pi === q - 1) { tri(a, b, p0); tri(p0, b, p1); } pi = q; } }
+    if (!coarse) for (let q = 1; q <= nn; q++) {
+      const i = q % n, k = q - 1; if (!closed && q >= n) break; if (B[i] < 0 || B[k] < 0 || !had[i] || !had[k]) continue;
+      const put = (c, w0, d) => { const h = ya[c] + W[c], over = D[c] > prev[c]; at(c, ya[c], w0, _o); const a = G.v(_o[0], _o[1], _o[2], h, over ? 0.32 : 0.6); at(c, ya[c], d - lip, _o); G.v(_o[0], _o[1], _o[2], h, over ? 0.55 : 0.9); return a; };
+      const a = put(k, was[k], D[k]), b = put(i, wasL[i], DL[i]); tri(a, a + 1, b); tri(b, a + 1, b + 1);
+    }
     // its own strip: new vertices wherever the block changes, so the joint is an edge
     let run = null, rb = -2;
-    const strip = (i) => {
+    const strip = (i, D0) => {
       const L = [], h0 = ya[i], h1 = yb[i];
       for (let r = 0; r < rows; r++) {
-        const v = r / (rows - 1), y = lerp(h0, h1, v); let d = D[i];
+        const v = r / (rows - 1), y = lerp(h0, h1, v); let d = D0;
         if (coarse) { if (r === 0 && had[i]) d = prev[i]; } else if (hard <= 0.6) { d -= amp * 0.42 * Math.sin(v * Math.PI); } else if (rows > 2) d -= 0.1 * amp * (v === 0 ? 1.6 : v === 1 ? 1.1 : 0) - (v > 0 && v < 1 ? 0.12 * amp * (noise3(cols[i].x * 0.7, y * 0.9, cols[i].z * 0.7) - 0.3) : 0);
         if (r === 0 && !had[i]) foot[i] = d;
         at(i, y, d, _o); L.push(G.v(_o[0], _o[1], _o[2], y + W[i], hard > 0.6 ? lerp(0.74, 0.86, v) : lerp(0.66, 0.5, v)));
       }
       return L;
     };
+    const quad = (P, Q) => { for (let r = 0; r + 1 < rows; r++) { tri(P[r], P[r + 1], Q[r]); tri(Q[r], P[r + 1], Q[r + 1]); } };
     for (let q = 0; q <= nn; q++) {
       if (!closed && q >= n) break; const i = q % n; if (B[i] < 0) { run = null; continue; }
-      const next = strip(i);
-      if (run) for (let r = 0; r + 1 < rows; r++) { tri(run[r], run[r + 1], next[r]); tri(next[r], run[r + 1], next[r + 1]); }
-      run = !coarse && B[i] !== rb && rb >= 0 ? (q < nn ? strip(i) : next) : next; rb = B[i];
+      if (DL[i] !== D[i] && run) { quad(run, strip(i, DL[i])); quad(strip(i, DL[i]), strip(i, D[i])); run = strip(i, D[i]); rb = B[i]; continue; }
+      const next = strip(i, D[i]);
+      if (run) quad(run, next);
+      run = !coarse && B[i] !== rb && rb >= 0 ? (q < nn ? strip(i, D[i]) : next) : next; rb = B[i];
     }
-    for (let i = 0; i < n; i++) if (B[i] >= 0) { prev[i] = D[i]; endD[i] = D[i]; had[i] = 1; }
+    for (let i = 0; i < n; i++) if (B[i] >= 0) { prev[i] = D[i]; endD[i] = D[i] - lipT; was[i] = D[i] - lipT; wasL[i] = DL[i] - lipT; had[i] = 1; }
   }
   return endD;
 }
@@ -188,3 +196,17 @@ export function ringPts(poly, n, top, bot, grow = 0) {
   const P = evenLoop(poly, n); return P.map((p, i) => { const a = P[(i + n - 1) % n], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l; return { x: p[0] + nx * grow, z: p[1] + nz * grow, nx, nz, top: typeof top === 'function' ? top(p[0], p[1]) : top, bot }; });
 }
 export { mergeSed };
+/** Sand drifted against rock, along the foot of it: points { x, z, nx, nz } (the way it looks), y(x, z) the ground. It
+ *  lies in heaps and not all along, deepest on the sides the wind comes to and leaves (along x). z of aSed: ground/mat.js asGround. */
+export function drift(strata, pts, y, { h = 0.42, w = 1.7, seed = 1, closed = false, in: into = 0.5 } = {}) {
+  const G = new Geo(), n = pts.length; let prev = null, first = null, s = seed * 5.3;
+  const join = (a, b) => { for (let r = 0; r + 1 < a.length; r++) G.i.push(a[r], a[r + 1], b[r], b[r], a[r + 1], b[r + 1]); };
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], q = pts[Math.max(0, i - 1)]; s += Math.hypot(p.x - q.x, p.z - q.z); const k = smoothstep(0.4, 0.72, noise2(s * 0.21, seed * 3.7)) * (0.45 + 0.55 * Math.abs(p.nx)) * (!closed && (i < 1 || i > n - 2) ? 0 : 1);
+    if (k < 0.03) { prev = null; if (!i) first = null; continue; }
+    const L = [], H = h * (0.4 + 0.6 * k), wd = w * (0.35 + 0.65 * k); for (const [d, v] of [[-into, 1.12], [0.05, 1], [wd * 0.34, 0.5], [wd * 0.72, 0.13], [wd, -0.12]]) { const x = p.x + p.nx * d, z = p.z + p.nz * d, Y = y(x, z) + H * k * v - (v < 0 ? 0.03 : 0); L.push(G.v(x, Y, z, Y + strata.warp(x, Y, z), 0.82, 2 + clamp01(v * 1.3 + 0.15))); }
+    if (prev) join(prev, L); if (!i) first = L; prev = L;
+  }
+  if (closed && first && prev) join(prev, first); if (!G.i.length) return null;
+  const g = G.done(), N = g.attributes.normal; let u = 0; for (let i = 0; i < N.count; i++) u += N.getY(i); if (u < 0) { const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; } g.computeVertexNormals(); } return g;
+}

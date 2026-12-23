@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { clamp01, noise2, smoothstep } from '../core/math.js';
 import { Puffs } from '../descent/life/puffs.js';
 import { Growth } from './wild/growth.js';
+import { Scatter } from './ground/scatter.js';
 import { Drays } from './wild/drays.js';
 import { Whisks } from './wild/whisks.js';
 import { Riddles } from './wild/riddles.js';
@@ -29,17 +30,17 @@ import { registerNotes } from './wild/notes.js';
 export class Wild {
   constructor(low) {
     this.low = low; this.game = null; this.gust = 0; this.blow = 0.2; this.dust = 0; this.night = 0; this.still = 0; this.sanded = 0; this.built = false; this._g = null; this._noted = new Set(); this._rests = new Set();
-    this.growth = new Growth(this); this.drays = new Drays(this); this.whisks = new Whisks(this); this.riddles = new Riddles(this); this.screeds = new Screeds(this); this.weather = new Weather(this); this.air = new Air();
+    this.growth = new Growth(this); this.loose = new Scatter(this.low); this.drays = new Drays(this); this.whisks = new Whisks(this); this.riddles = new Riddles(this); this.screeds = new Screeds(this); this.weather = new Weather(this); this.air = new Air();
     this._gt = 9; this._gs = 0; this._gl = 0; this._ga = 0; this._t = 0; this._rt = 0; this._ctx = { d: 0 };
   }
   register(I, game) { this.game = game; this.screeds.link.attach(game); this.weather.hook(game.scene); registerNotes(); }
   *_build() {
     const g = this.group = new THREE.Group(); g.name = 'low-wild'; this.low.group.add(g); this.puffs = new Puffs(g, 130, '#d9c29a'); this.puffs.pts.name = 'low-puffs'; yield;
-    for (const p of [this.drays, this.growth, this.whisks, this.riddles, this.screeds, this.weather]) { yield* p.build(g); yield; }
+    for (const p of [this.drays, this.growth, this.loose, this.whisks, this.riddles, this.screeds, this.weather]) { yield* p.build(g); yield; }
     this.built = true;
   }
   /** Everything here made now, and what is near (x, z) set out. */
-  ready(x, z) { if (!this._g) this._g = this._build(); while (!this.built) this._g.next(); this.growth.ready(x, z); this.group.visible = true; this.still = 0; }
+  ready(x, z) { if (!this._g) this._g = this._build(); while (!this.built && !this._g.next().done); this.growth.ready(x, z); this.loose.ready(x, z); this.group.visible = true; this.still = 0; }
   hide() { if (!this.built) return; this.group.visible = false; this.drays.hide(); this.weather.clear(); this.air.stop(); this.gust = this.dust = 0; this.screeds.reset(); }
   awake() { return this.built && this.screeds.awake(); }
   /** Metres outside the rock between the places (forms.js; its smaller parts are met by their colliders: wild/ground.js). */
@@ -52,7 +53,7 @@ export class Wild {
   update(dt, ctx) {
     if (!this.built) { if (!this.low.land.T.full) return;      // (asking for the ground before it is all there would make it all at once)
       if (!this._g) this._g = this._build(); const t0 = performance.now(); do { this._g.next(); } while (!this.built && performance.now() - t0 < 3); return; }
-    if (!this.group.visible) { this.group.visible = true; this.growth.ready(ctx.pos.x, ctx.pos.z); }
+    if (!this.group.visible) { this.group.visible = true; this.growth.ready(ctx.pos.x, ctx.pos.z); this.loose.ready(ctx.pos.x, ctx.pos.z); }
     const g = this.game, c = ctx.c, p = ctx.pos; this._t += dt; this.night = ctx.night || 0; this.sanded = Math.max(0, this.sanded - dt);
     this.still = c && (c.state === 'ground' || c.state === 'interact') && (c.speed || 0) < 0.15 ? this.still + dt : 0;
     if ((this._rt -= dt) <= 0) { this._rt = 1; for (const r of this.low.rests) if (!this._rests.has(r)) { this._rests.add(r); if (Array.isArray(r.onRest)) r.onRest.push(() => { this.screeds.reset(); this.weather.dying = true; }); } }
@@ -63,10 +64,10 @@ export class Wild {
     this._ga += (w - this._ga) * Math.min(1, dt * (w > this._ga ? 1.7 : 0.7)); this.gust = clamp01(this._ga); this.blow = clamp01(Math.max(lull * (1 - 0.8 * hush), this.gust));
     // (the way's own wind, which every plant's lean, the body's bracing and the gust's sound read, is this one down here)
     const k = smoothstep(395, 440, p.x); if (g && g.way && k > 0) { const v = g.way.gust + (this.gust - g.way.gust) * k; g.way.gust = v; const u = this.low.world.shared.uGust; if (u) u.value = Math.max(v, this.blow * 0.55 * k); }
-    this.growth.update(dt, p); this.drays.update(dt, ctx, this); this.whisks.update(dt, ctx, this); this.riddles.update(dt, ctx, this); this.screeds.update(dt, ctx, this); this.puffs.update(dt);
+    this.growth.update(dt, p); this.loose.update(dt, p, !!c && c.state === 'ground'); this.drays.update(dt, ctx, this); this.whisks.update(dt, ctx, this); this.riddles.update(dt, ctx, this); this.screeds.update(dt, ctx, this); this.puffs.update(dt);
     this.air.update(dt, ctx.sound, this, k, this.weather.front, hush);
     if (this.growth.reedD < 5) { this.note('reed-first', p.x, p.z); if (this.gust > 0.6) this.note('reed-sound', p.x, p.z); }
   }
   /** For the tests and the map. */
-  probe() { return { gust: this.gust, dust: this.dust, still: this.still, drays: this.drays.probe(), whisks: this.whisks.probe(), riddles: this.riddles.probe(), screed: this.screeds.probe(), growth: this.growth.meshes.map((m) => m.count) }; }
+  probe() { return { gust: this.gust, dust: this.dust, still: this.still, drays: this.drays.probe(), whisks: this.whisks.probe(), riddles: this.riddles.probe(), screed: this.screeds.probe(), growth: this.growth.meshes.map((m) => m.count), loose: this.loose.meshes.map((m) => m.count) }; }
 }
