@@ -46,6 +46,7 @@ import { Life } from './life/index.js';
 import { grow, sour } from './trust.js';
 import { UI } from './ui/index.js';
 import { setRow } from './ui/menu.js';
+import { Shots } from './ui/shots.js';
 import { navigate } from './ui/nav.js';
 
 const $ = (s) => document.querySelector(s);
@@ -183,7 +184,7 @@ async function build() {
   G.wait = new Wait(G);
   G.wheel = new Wheel(G); G.thumbs = new Thumbs(G); G.cam.hands = G.input.settings;
   await status('Opening the doors…');
-  G.rooms = new Rooms(G);
+  G.rooms = new Rooms(G); G.ui.shots = new Shots(G); G.ui.shots.build(); // (built now, so that what it needs is compiled with the rest)
   G.sound = new Sound();
   { const ui = G.sound.ui.bind(G.sound), feel = { move: [0, 0.14, 20], select: [0.12, 0.32, 36], back: [0.16, 0.1, 36], page: [0.05, 0.25, 40], open: [0.1, 0.2, 40] }; G.sound.ui = (k) => { ui(k); if (feel[k]) G.input.rumble(...feel[k], 'ui'); }; } // menus are felt as well as heard
   G.guide = new Guide(G);
@@ -324,7 +325,7 @@ function load(force = false) {
 }
 function newGame() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ }
-  G.loop.wipe(); G.ui.journal.forget(); G.fight.forget(); reset(); G.guide.start(); closeMenu();
+  G.loop.wipe(); G.ui.faces.forget(); G.fight.forget(); reset(); G.guide.start(); closeMenu();
 }
 /** Day 1 again, with what she knows (loop/). */
 function nextLife() {
@@ -973,7 +974,7 @@ function tick(now) {
   G.world.quarter.dress(camera); updateScene(scene); sortFrom(camera);
   G.stats.ms = G.stats.ms * 0.9 + (performance.now() - t0) * 0.1;
   const keep = G.ui.stage.grab(); G.post.render(G.sky, { out: keep, talk: T.on?.plan ? smooth01(T.in) : 0, focus: T.on?.plan ? T.face.distanceTo(camera.position) : 3.5, mist: Math.max(G.weather.level, 1 - Math.min(1, Math.abs(hour - 5.8) / 1.6)) });
-  if (keep) G.ui.stage.grabbed(rawDt); G.ui.after(canvas, camera); G.world.fadeLevels = G.post.samples > 3 ? 4 : 2;
+  if (keep) G.ui.stage.grabbed(rawDt); G.world.fadeLevels = G.post.samples > 3 ? 4 : 2;
   if (unshow || G.unpolished.length) if (!G.finishing && G.frame % 3 === 0) polish();
   autoQuality(gap, performance.now() - t0, paused);
   if (++G.frame % 6 === 0) updateHud(it);

@@ -311,10 +311,10 @@ export class Post {
   _defs() { const q = this.q; return { ...(q.shafts ? { SHAFTS: '' } : {}), ...(q.mirror ? { MIRROR: '' } : {}), ...(q.dof ? { FOCUS: '' } : {}) }; }
 
   /** Draw the frame. talk 0..1: how far into a conversation shot; focus: distance of the speakers; out: a picture to keep instead of the screen (ui/stage.js). */
-  render(sky, { talk = 0, focus = 3, mist = 0, out = null } = {}) {
+  render(sky, { talk = 0, focus = 3, mist = 0, out = null, size = null } = {}) {
     const r = this.r, cam = this.camera; this.passes = 0;
     r.info.autoReset = false; r.info.reset();
-    r.getDrawingBufferSize(sizeV); this._size(sizeV.x, sizeV.y);
+    if (size) { sizeV.copy(size); this.w = size.x; this.h = size.y; } else { r.getDrawingBufferSize(sizeV); this._size(sizeV.x, sizeV.y); }
     const T = this._targets(this.w, this.h), u = this.u, q = this.q, S = SHARED, up = sizeV.y / this.h;
     u.uUp.value.set(1 / this.w, 1 / this.h, up > 1.02 ? Math.min(0.75, 0.3 + (up - 1) * 0.6) : 0, 0);
     this.timer.begin();

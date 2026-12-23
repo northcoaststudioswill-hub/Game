@@ -104,6 +104,7 @@ export class Stage {
       this.old = this.now; this.now = pic; this.i = j; this.k = calm() || !this.old ? 1 : 0; this.push = 1; this._present(); s.taken?.(); return;
     }
     if (this.k < 1) { this.k = Math.min(1, this.k + dt / IN); this._present(); } else if (this.again && this.now) this._present(); this.again = false;
+    if (this.k >= 1 && this.chores?.length) this.chores.shift()(); // small pictures, one at a time, when there is nothing else to do
   }
 
   /** The camera of a shot, without taking it: for working out where things will be. */
@@ -112,16 +113,16 @@ export class Stage {
     if (s.off) { const th = Math.tan((f * Math.PI) / 360); c.rotateY(Math.atan(s.off[0] * th * c.aspect)); c.rotateX(-Math.atan(s.off[1] * th)); } // what is looked at, moved to there on the screen: -1 to 1, right and up
     c.updateMatrixWorld(); return c;
   }
-  _take(s, out, quick = false) {
-    const G = this.G, W = G.world, c = this.aim(s), R = G.reserveNow(), P = G.player, hour = G.hour, focus = s.focus || s.at || P.pos, undo = s.prepare?.(), icons = blankIcons(), t0 = performance.now();
-    G.rooms.peek = s.room || (s.real ? undefined : null); G.rooms.swap(G.rooms.current); if (!G.rooms.shown) { W.update(0, { reserve: R, night: G.sky.night, hour, day: G.day, rain: G.weather.level }); if (!s.real) W.updateFades(1, c.position, s.all ? c.position : focus, true); }
-    if (!quick && G.post.scale < 0.9) { this.scaled ??= G.post.scale; G.post.scale = 1; }
-    const px = 2 * Math.tan((c.fov * Math.PI) / 360) / G.post.h; for (const q of G.citizens) { const B = q.body, on = q === s.who || (B.visible && (q.awake || q.caught) && !s.hide?.has(q) && (s.all || !W.quarter.hides(c.position.x, q.pos.x))); B.char.group.visible = on; if (on && q !== s.who) { setLevel(B, q.pos.distanceTo(c.position), px); move(B); } }
+  _take(s, out, quick = false, { cam = this.G.camera, post = this.G.post, size = null } = {}) {
+    const G = this.G, W = G.world, c = this.aim(s, cam), R = G.reserveNow(), P = G.player, hour = G.hour, focus = s.focus || s.at || P.pos, undo = s.prepare?.(c), icons = blankIcons(), t0 = performance.now();
+    G.rooms.peek = s.room || (s.real ? undefined : null); G.rooms.swap(G.rooms.current); if (!G.rooms.shown) { W.update(0, { reserve: R, night: G.sky.night, hour, day: G.day, rain: G.weather.level }); if (!s.real) W.updateFades(1, c.position, s.all ? c.position : s.at || focus, true); }
+    if (!quick && !size && G.post.scale < 0.9) { this.scaled ??= G.post.scale; G.post.scale = 1; }
+    const px = 2 * Math.tan((c.fov * Math.PI) / 360) / (size ? size.y : post.h || 800); for (const q of G.citizens) { const B = q.body, on = q === s.who || (B.visible && (q.awake || q.caught) && !s.hide?.has(q) && (s.all || !W.quarter.hides(c.position.x, q.pos.x))); B.char.group.visible = on; if (on && q !== s.who) { setLevel(B, q.pos.distanceTo(c.position), px); move(B); } }
     P.body.char.group.visible = s.her !== false;
     G.sky.update(hour, G.rooms.shown ? G.rooms.focus(c.position) : focus, Math.max(0, 0.6 - R) * 1.2, G.weather.snowing ? 0 : G.weather.level, { world: W.lit(focus), reserve: R, day: G.day, ...G.weather.look });
     if (s.clear) SHARED.uHazeA.value.w = -1; if (!quick) { G.sky.relight(); const h = W.heart.light; if (h.shadow) h.shadow.needsUpdate = true; }
     G.air.update({ sky: G.sky, camera: c, bodies: s.all ? [] : G.bodies, day: G.day, hour, rain: G.weather.level, snow: G.weather.snow, reserve: R, low: G.quality === 'low', indoors: !!G.rooms.shown, px: G.post.h });
     G.rooms.dress(c, { hour, reserve: R, day: G.day }); s.light?.(); W.quarter.dress(c, !!s.all); updateScene(G.scene); sortFrom(c);
-    G.post.render(G.sky, { talk: s.soft || 0, focus: s.soft ? eye.copy(s.at).distanceTo(c.position) : 3.5, mist: 0, out }); icons(); undo?.(); this.ms = performance.now() - t0; void ORIGIN;
+    post.render(G.sky, { talk: s.soft || 0, focus: s.soft ? eye.copy(s.at).distanceTo(c.position) : 3.5, mist: 0, out, size }); icons(); undo?.(); this.ms = performance.now() - t0; void ORIGIN;
   }
 }

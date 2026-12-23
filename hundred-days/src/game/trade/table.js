@@ -14,6 +14,7 @@ import { KEY_OF } from '../cast.js';
 import { describe, parseActivity } from '../schedule.js';
 import { navigate, setFocus, follow } from '../ui/nav.js';
 import { iconURL } from '../ui/icons.js';
+import { ic } from '../ui/kit.js';
 import { clock as hhmm } from '../wait.js';
 import { clock, the, COOL } from './round.js';
 
@@ -165,7 +166,7 @@ export class Table {
     if (b) { this.sel = b.dataset.id; setFocus(this.el, b); } else { this.sel = null; const g = this.el.querySelector('.go'); g.removeAttribute('data-skip'); setFocus(this.el, g); } this._card();
   }
   _rules(j) {
-    const J = this.J, G = this.G, out = [], add = (ic, t) => out.push(`<div class="rule"><i class="ic" style="background-image:url(${iconURL(ic)})"></i><span>${t}</span></div>`);
+    const J = this.J, G = this.G, out = [], IC = { quest: 'ask', deliver: 'parcel', offer: 'post', shut: 'eye', goal: 'map' }, add = (n, t) => out.push(`<div class="rule">${ic(IC[n] || n, 18)}<span>${t}</span></div>`);
     if (j.anon) add('quest', 'There’s no name on it. Work out who it means, and ask them. You know these people.');
     if (j.glass) add('glass', j.crack >= 2 ? 'It’s in pieces. It could be mended at the bench, or delivered as it is, with an apology.' : `${j.crack >= 1 ? 'It’s chipped already. ' : ''}Walk with it. It doesn’t like running, or being bumped into.`);
     if (j.size >= 4) add('heavy', 'It takes four places, you can’t run with it, and it costs you wind. One good trip, and nothing else that’s in a hurry.');
