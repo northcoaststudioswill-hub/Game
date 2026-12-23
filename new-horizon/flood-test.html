@@ -3293,9 +3293,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, k = cl(o.k || 0, 0, 1), down = sm(k / 0.42) * (1 - sm((k - 0.5) / 0.45)), got = sm((k - 0.42) / 0.3);
     reset(m);
     n.pelvis.rotation.set(0.5 * down, 0, 0); n.pelvis.position.z = m.rest.pelvis.z - 0.1 * down; spineSet(n, 0.55 * down, 0, 0); n.neck.rotation.x = -0.2 * down; n.head.rotation.x = 0.25 * down;
-    var px = (o.px || 0) / sc, py = Math.max(0.12, (o.py == null ? 0.2 : o.py) / sc), pz = cl((o.pz == null ? 0.45 : o.pz) / sc, 0.25, 0.6), hy = (o.hy || 0.56) / sc, hz = (o.hz || 0.36) / sc, hw = 0.17;
-    var x = lerp(px, 0, got), y = lerp(py, hy, got), z = lerp(pz, hz, got);
+    var px = (o.px || 0) / sc, py = Math.max(0.12, (o.py == null ? 0.2 : o.py) / sc), pz = cl((o.pz == null ? 0.45 : o.pz) / sc, 0.25, 0.6), hy = (o.hy || 0.56) / sc, hz = (o.hz || 0.36) / sc, hw = o.hw ? o.hw / sc : 0.17;
+    var x = lerp(px, o.hx ? o.hx / sc : 0, got), y = lerp(py, hy, got), z = lerp(pz, hz, got);
     armIK(m, 'L', -1, x - hw, y, z, m.fig, -0.8, -0.3, -0.6); armIK(m, 'R', 1, x + hw, y, z, m.fig, 0.8, -0.3, -0.6); n.wristL.rotation.z = -0.5; n.wristR.rotation.z = 0.5; m.curlL = m.curlR = 0.2 + 0.4 * got;
+    if (o.one) { n.wristR.rotation.z = 0; m.curlR = 0.2 + 0.8 * got; n.shoulderL.rotation.set(-0.5 * down, 0, -0.3 - 0.3 * down); n.elbowL.rotation.set(-0.5, 0, 0); n.wristL.rotation.set(0, 0, 0); m.curlL = 0.3; } // (agent/lift) one hand takes it; the other arm rides out
     var drop = 0.3 * down, fx = [-0.12, 0.1], fz = [0.1 * down, -0.12 * down], fy = [D.ankle, D.ankle]; pelvisFit(m, s, D, fx, fy, fz, drop, dt);
     legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.25 * down);
   };
@@ -3601,6 +3602,135 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     legIK(m, 'L', -1, -D.hipX - 0.02, D.ankle, fzL, m.fig, 0, -0.12, -0.2, 0.7, 1); legIK(m, 'R', 1, D.hipX + 0.02, D.ankle, fzR, m.fig, 0, 0.12, 0.2, 0.7, 1);
     n.shoulderL.rotation.set(-0.5 * (1 - up), 0, -0.12); n.shoulderR.rotation.set(-0.5 * (1 - up), 0, 0.12); n.elbowL.rotation.x = n.elbowR.rotation.x = -0.5 * (1 - up) - 0.1;
   };
+
+  /* ---------- (agent/lift) hands on things: lifting a piece off someone, the one under it, carrying, the axe ----------
+     heft     both hands under the edge of something heavy, legs driving it up. o: hl, hr ([x, y, z] on the deck: where each
+              hand holds), hy (how high the hands are above his own floor, world units), grip 0..1 (hands on it), strain 0..1,
+              dip 0..1 (a short drop before a heave: the count), yaw (stance turned, radians)
+     pinned   sat on the deck with the legs out under it. o: bz, bh (the piece over the shins: how far ahead, how high its
+              top), push 0..1 (bent forward, hands shoving at it), pain 0..1, out 0..1 (drawing the legs clear), sit 0..1
+     tote     one thing in one hand at his side (a suitcase by its handle). o: vx, vz, side (+1 right), sway
+     setdown  both hands lowering a thing to the deck and letting go. o: k 0..1, hw, pz, py, hy, hz
+     windup   the draw back before a two-handed throw. o: k 0..1, hw, hy, hz
+     chop     a two-handed axe stroke: up over the right shoulder, down into the thing, the jar of the hit. o: k 0..1, hit (k of the strike), low (0..1 striking at something on the deck)
+     barge    a shoulder into a door: back, drive, the jar. o: ph (0..1 one barge), side (+1 right shoulder), k (effort)
+     wheel    hand over hand on a wheel in front of him. o: c ([x, y, z] its hub on the deck), r, ax ([x, z] the wall's normal toward him), a (how far it has turned, radians), k   */
+  POSE.heft = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, g = cl(o.grip == null ? 1 : o.grip, 0, 1), st = cl(o.strain || 0, 0, 1), tt = t + seed(m) * 7;
+    // how low he has to get: his shoulders come down to an arm's length above his hands, and sit over them
+    var arm = D.arm * 0.8, trunk = D.shY - D.hipY, hy = cl((o.hy == null ? 0.2 : o.hy) / sc, 0.04, D.shY - arm + 0.1), hz = cl((o.hz == null ? 0.3 : o.hz) / sc, 0.15, 0.5), gk = 0.3 + 0.7 * g, dip = cl(o.dip || 0, 0, 1);
+    var low = sm(cl((D.shY - arm - hy) / (D.shY * 0.48), 0, 1)) * gk, lean = 0.16 + 0.9 * low, top = 1 - low;
+    var sh = Math.sin(tt * 33) * 0.014 * st, br = Math.sin(tt * (3.2 + 4 * st)) * (0.012 + 0.03 * st);
+    var drop = cl(D.hipY - (hy + arm - trunk * Math.cos(lean)), 0, 0.68 * D.hipY) * gk, back = cl(Math.sin(lean) * trunk - hz + 0.05, 0, 0.3);
+    reset(m);
+    // hips back and down, a long flat back; as it comes up the hips drive through and he leans back against the weight
+    n.pelvis.rotation.set(lean * 0.55 - 0.1 * top * st, 0, sh); n.pelvis.position.z = m.rest.pelvis.z - back - 0.03 * top * st;
+    spineSet(n, lean * 0.45 - 0.1 * top * st + br, 0, sh * 0.6); n.neck.rotation.x = -0.25 * low - 0.12 * st; n.head.rotation.x = 0.3 * low * (1 - st) - 0.22 * st * low;
+    n.clavicleL.rotation.z = 0.12 * st; n.clavicleR.rotation.z = -0.12 * st; // shoulders dragged down by it
+    var fx = [-0.19, 0.19], fz = [0.07, -0.05], fy = [D.ankle, D.ankle];
+    pelvisFit(m, s, D, fx, fy, fz, drop + 0.06 * dip + 0.02 * st * Math.abs(Math.sin(tt * 2.1)), dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0, -0.38, -0.5, 0, 1); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.12 * low, 0.38, 0.5, 0, 1);
+    SD.forEach(function (sd) { var S = sd[0], sg = sd[1]; n['shoulder' + S].rotation.set(-0.35 - 0.3 * low, 0, sg * 0.1); n['elbow' + S].rotation.x = -0.25; });
+    if (g > 0.01 && o.hl && o.hr) layer(m, sm(g), function () { var sp = o.space || m.root.parent;
+      armIK(m, 'L', -1, o.hl[0], o.hl[1], o.hl[2], sp, -0.9, -0.5, -0.5); armIK(m, 'R', 1, o.hr[0], o.hr[1], o.hr[2], sp, 0.9, -0.5, -0.5); n.wristL.rotation.set(0.55, 0, 0.3); n.wristR.rotation.set(0.55, 0, -0.3); });
+    m.curlL = m.curlR = 0.25 + 0.7 * g; m.shout = Math.max(m.shout || 0, st > 0.75 ? 0.5 : 0);
+  };
+  POSE.pinned = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, tt = t + seed(m) * 9, out = cl(o.out || 0, 0, 1), sit = sm(cl(o.sit || 0, 0, 1)), push = sm(cl(o.push || 0, 0, 1)) * (1 - sm(out * 2)), pain = cl(o.pain == null ? 0.5 : o.pain, 0, 1);
+    var bz = (o.bz == null ? 0.6 : o.bz) / sc, bh = (o.bh == null ? 0.3 : o.bh) / sc, k1 = sm(out / 0.65), k2 = sm((out - 0.3) / 0.7);
+    var wr = Math.sin(tt * 2.3) * 0.07 * pain * (1 - sit), tr = Math.sin(tt * 29) * 0.012 * push, lean = lerp(lerp(-0.5 - 0.08 * Math.sin(tt * 1.1) * pain, 0.62, push), 0.32, sm(out));
+    reset(m);
+    n.pelvis.position.y = m.rest.pelvis.y - (D.hipY - 0.1); n.pelvis.rotation.set(-0.22 + lean * 0.3 + tr, wr, wr * 0.6);
+    spineSet(n, lean * 0.8 + 0.12, wr * 1.6, -wr); n.neck.rotation.x = lerp(-0.3 * pain, 0.15, Math.max(push, sit)); n.head.rotation.set(lerp(-0.25 * pain, 0.25, Math.max(push, sit)), wr * 2, 0);
+    // legs out flat, toes up; coming out, one knee draws up, then the other
+    legIK(m, 'L', -1, -0.11, lerp(0.06, D.ankle, k1), lerp(D.leg * 0.97, 0.4, k1), m.fig, lerp(-1.25, 0, k1), -0.1, -0.1, 1, 0.25);
+    legIK(m, 'R', 1, 0.11, lerp(0.06, D.ankle, k2), lerp(D.leg * 0.965, 0.47, k2) + 0.015 * Math.sin(tt * 6) * pain * (1 - k2), m.fig, lerp(-1.25, 0, k2), 0.1, 0.1, 1, 0.25);
+    // propped on the hands behind; one hand, then both, shoving at the thing; hands driving him backward as he comes out
+    var bob = Math.sin(out * Math.PI * 3) * 0.05 * (1 - sit);
+    armIK(m, 'L', -1, -0.3, 0.03 + Math.max(0, bob), -0.4, m.fig, -0.6, 0.2, -1); armIK(m, 'R', 1, 0.3, 0.03 + Math.max(0, -bob), -0.42, m.fig, 0.6, 0.2, -1); n.wristL.rotation.x = n.wristR.rotation.x = -1.2;
+    var pl = push, pr = cl(push * 1.5 - 0.5, 0, 1), kick = 0.02 * Math.max(0, Math.sin(tt * 7)) * push;
+    if (pl > 0.01) layer(m, pl, function () { armIK(m, 'L', -1, -0.17, bh + 0.02, bz - 0.14 + kick, m.fig, -0.9, -0.3, -0.5); n.wristL.rotation.x = -1.0; });
+    if (pr > 0.01) layer(m, pr, function () { armIK(m, 'R', 1, 0.15, bh + 0.02, bz - 0.15 - kick, m.fig, 0.9, -0.3, -0.5); n.wristR.rotation.x = -1.0; });
+    // clear of it: a hand goes to the shin that was under it
+    if (sit > 0.01) layer(m, sit, function () { armIK(m, 'R', 1, 0.13, D.ankle + D.l2 * 0.55, 0.42, m.fig, 0.9, -0.2, -0.4); n.wristR.rotation.x = -0.3; n.head.rotation.x = 0.4; });
+    m.curlL = 0.1; m.curlR = 0.1 + 0.6 * sit; m.shout = Math.max(m.shout || 0, pain > 0.8 && sit < 0.2 ? 0.7 * (0.5 + 0.5 * Math.sin(tt * 1.7)) : 0);
+  };
+  POSE.tote = function (m, s, o, dt, t) {
+    var n = m.N, sp = Math.hypot(o.vx || 0, o.vz || 0), mvk = cl(sp / 1.2, 0, 1), a = TAU * (s.gph || 0), sa = Math.sin(a), ca = Math.cos(a), sd = o.side == null ? 1 : o.side, S = sd > 0 ? 'R' : 'L', O = sd > 0 ? 'L' : 'R';
+    reset(m);
+    // the weight hangs off one shoulder: that shoulder drops, the trunk leans away, the free arm rides out for balance
+    n.pelvis.rotation.set(0.03, 0.05 * ca * mvk, -sd * 0.05 + 0.03 * sa * mvk); spineSet(n, 0.04, 0, -sd * 0.16); n.neck.rotation.z = sd * 0.1; n.head.rotation.z = sd * 0.06;
+    n['clavicle' + S].rotation.z = -sd * 0.14; n['shoulder' + S].rotation.set(0.04 + 0.05 * ca * mvk, 0, sd * 0.07); n['elbow' + S].rotation.x = -0.06; n['wrist' + S].rotation.set(0, 0, 0);
+    n['shoulder' + O].rotation.set(-0.1 + 0.35 * (sd > 0 ? -ca : ca) * mvk, 0, -sd * 0.5); n['elbow' + O].rotation.x = -0.6;
+    if (sd > 0) { m.curlR = 1; m.curlL = 0.3; } else { m.curlL = 1; m.curlR = 0.3; }
+    gait(m, s, { vx: o.vx, vz: o.vz, lift: 0.06, width: 0.1, drop: 0.035, duty: 0.63, strideK: 0.9, sway: 0.03 }, dt);
+  };
+  POSE.setdown = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, k = cl(o.k || 0, 0, 1), down = sm(k / 0.55) * (1 - sm((k - 0.68) / 0.32)), at = sm(k / 0.55), rel = sm((k - 0.6) / 0.25);
+    reset(m);
+    n.pelvis.rotation.set(0.5 * down, 0, 0); n.pelvis.position.z = m.rest.pelvis.z - 0.1 * down; spineSet(n, 0.55 * down, 0, 0); n.neck.rotation.x = -0.2 * down; n.head.rotation.x = 0.25 * down;
+    var hw = (o.hw || 0.19) / sc, x = 0, y = lerp((o.hy || 0.56) / sc, Math.max(0.1, (o.py || 0.2) / sc), at), z = lerp((o.hz || 0.36) / sc, cl((o.pz || 0.55) / sc, 0.25, 0.62), at);
+    SD.forEach(function (sd) { n['shoulder' + sd[0]].rotation.set(-0.15, 0, sd[1] * 0.12); n['elbow' + sd[0]].rotation.x = -0.3; });
+    if (rel < 0.999) layer(m, 1 - rel, function () { armIK(m, 'L', -1, x - hw, y, z, m.fig, -0.8, -0.3, -0.6); armIK(m, 'R', 1, x + hw, y, z, m.fig, 0.8, -0.3, -0.6); n.wristL.rotation.z = -0.5; n.wristR.rotation.z = 0.5; });
+    m.curlL = m.curlR = 0.55 * (1 - rel) + 0.15;
+    var fx = [-0.12, 0.1], fz = [0.1 * down, -0.12 * down], fy = [D.ankle, D.ankle]; pelvisFit(m, s, D, fx, fy, fz, 0.3 * down, dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.25 * down);
+  };
+  POSE.windup = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, k = sm(cl(o.k || 0, 0, 1)), hw = (o.hw || 0.19) / sc, hy = (o.hy || 0.56) / sc, hz = (o.hz || 0.36) / sc;
+    reset(m);
+    // weight back onto the right foot, the thing drawn in and up to the chest, the trunk coiled
+    n.pelvis.rotation.set(-0.12 * k, 0.22 * k, 0); n.pelvis.position.z = m.rest.pelvis.z - 0.09 * k; spineSet(n, -0.2 * k, 0.25 * k, 0); n.head.rotation.set(0.05, -0.3 * k, 0);
+    armIK(m, 'L', -1, -hw + 0.05 * k, hy + 0.3 * k, hz - 0.13 * k, m.fig, -0.9, -0.5, -0.3); armIK(m, 'R', 1, hw + 0.05 * k, hy + 0.3 * k, hz - 0.13 * k, m.fig, 0.9, -0.5, -0.3); n.wristL.rotation.z = -0.5; n.wristR.rotation.z = 0.5; m.curlL = m.curlR = 0.6;
+    var fx = [-0.1, 0.11], fz = [0.1 * k, -0.16 * k], fy = [D.ankle + 0.02 * k, D.ankle]; pelvisFit(m, s, D, fx, fy, fz, 0.07 * k, dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, -0.1 * k); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0, 0.35);
+  };
+  var CHOP_K = [[0, -0.9, -0.9, 0.0, 0.05, 0, 0.1], [0.42, -2.75, -1.75, 0.42, -0.28, 0, 1.1], [0.5, -2.8, -1.7, 0.4, -0.3, 0, 1.15], [0.8, -1.9, -0.9, 0, 0.1, 0.6, 1.0], [1, -1.2, -0.3, -0.3, 0.42, 1, 0.95]]; // u: shoulder, elbow, twist, lean, step, wrist (cocked back over the shoulder)
+  POSE.chop = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), k = cl(o.k || 0, 0, 1), hit = o.hit || 0.69, low = cl(o.low || 0, 0, 1), u = k < hit ? k / hit : 1, v = kf(CHOP_K, u < 0.5 ? u : 0.5 + 0.5 * Math.pow((u - 0.5) / 0.5, 2.2)), aft = k < hit ? 0 : (k - hit) / (1 - hit);
+    var jar = aft > 0 ? Math.exp(-aft * 7) * Math.sin(aft * 34) * 0.06 : 0, rec = sm((aft - 0.35) / 0.65), shx = v[0], elx = v[1], tw = v[2], ln = v[3], stp = v[4], wrx = v[5];
+    if (aft > 0) { shx = lerp(shx, -0.75, rec); elx = lerp(elx, -0.7, rec); tw = lerp(tw, 0, rec); ln = lerp(ln, 0.08, rec); stp = 1 - rec; }
+    reset(m);
+    n.pelvis.rotation.set(ln * 0.45 + 0.25 * low * stp, tw * 0.5, 0); n.pelvis.position.z = m.rest.pelvis.z + 0.07 * stp - 0.05 * (1 - stp) * (u > 0.1 && aft === 0 ? 1 : 0);
+    spineSet(n, ln + 0.4 * low * stp + jar, tw, 0); n.neck.rotation.set(-ln * 0.5, -tw * 0.5, 0); n.head.rotation.set(0.1 + 0.2 * low, -tw * 0.4, 0);
+    n.shoulderR.rotation.set(shx + 0.45 * low * stp + jar, 0, 0.12 - 0.3 * tw); n.elbowR.rotation.x = elx; n.wristR.rotation.set(wrx * (1 - rec) + 0.3 * rec, 0, 0);
+    n.shoulderL.rotation.set(shx + 0.08 + 0.45 * low * stp + jar, 0, -0.5 - 0.25 * tw); n.elbowL.rotation.x = elx - 0.25;
+    // the left hand on the haft below the right
+    if (o.haft && T) { n.handR.updateWorldMatrix(true, false); bv5.set(o.haft[0], o.haft[1], o.haft[2]); n.handR.localToWorld(bv5); m.fig.worldToLocal(bv5); var hx = bv5.x, hy = bv5.y, hz = bv5.z; armIK(m, 'L', -1, hx, hy, hz, m.fig, -0.6, -0.7, -0.4); }
+    m.curlL = m.curlR = 1;
+    var fx = [-0.1 - 0.02 * stp, 0.13], fz = [0.26 * stp, -0.16 * stp - 0.04], fy = [D.ankle + 0.05 * Math.sin(Math.PI * cl((u - 0.5) / 0.4, 0, 1)) * (aft > 0 ? 0 : 1), D.ankle]; pelvisFit(m, s, D, fx, fy, fz, 0.05 + 0.07 * stp + 0.16 * low * stp, dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.3 * stp, 0.35);
+  };
+  POSE.barge = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), ph = frac(o.ph || 0), sd = o.side == null ? 1 : o.side, k = cl(o.k == null ? 1 : o.k, 0, 1);
+    // back onto the rear foot, drive, the jar of the hit, hold against it
+    var back = sm(ph / 0.3) * (1 - sm((ph - 0.3) / 0.14)), inn = sm((ph - 0.32) / 0.12) * (1 - 0.45 * sm((ph - 0.62) / 0.38)), jar = ph > 0.44 ? Math.exp(-(ph - 0.44) * 16) * Math.sin((ph - 0.44) * 60) * 0.05 : 0;
+    reset(m);
+    n.pelvis.rotation.set(0.1 + 0.25 * inn * k - 0.08 * back, -sd * (0.55 + 0.2 * inn) * k, sd * 0.12 * inn * k); n.pelvis.position.z = m.rest.pelvis.z + (0.16 * inn - 0.12 * back) * k;
+    spineSet(n, 0.18 + 0.22 * inn * k + jar, -sd * 0.3 * k, sd * (0.2 * inn + jar) * k); n.neck.rotation.set(0.15, sd * 0.5 * k, 0); n.head.rotation.set(0.15 * inn, sd * 0.35 * k, -sd * 0.15 * inn);
+    var S = sd > 0 ? 'R' : 'L', O = sd > 0 ? 'L' : 'R';
+    n['shoulder' + S].rotation.set(-0.25, 0, sd * 0.05); n['elbow' + S].rotation.x = -1.9; n['clavicle' + S].rotation.z = sd * 0.2 * inn; // the arm folded across, the shoulder leading
+    n['shoulder' + O].rotation.set(-1.15 - 0.2 * inn, 0, sd * 0.35); n['elbow' + O].rotation.x = -1.0 + 0.5 * inn; n['wrist' + O].rotation.x = -0.9; // the other hand flat on the door
+    m.curlL = m.curlR = 0.6; if (sd > 0) m.curlL = 0.1; else m.curlR = 0.1;
+    var fx = [-0.14, 0.14], fz = [(sd > 0 ? -0.2 : 0.2) + 0.1 * inn * sd * -1, (sd > 0 ? 0.22 : -0.22) + 0.06 * inn], fy = [D.ankle, D.ankle]; fz[0] -= 0.06 * back; fz[1] -= 0.06 * back;
+    pelvisFit(m, s, D, fx, fy, fz, 0.1 + 0.06 * inn, dt); legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, sd > 0 ? 0.35 * inn : 0, -0.3); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, sd > 0 ? 0 : 0.35 * inn, 0.3);
+  };
+  POSE.wheel = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), k = cl(o.k == null ? 1 : o.k, 0, 1), a = o.a || 0, r = o.r || 0.2, c = o.c, ax = o.ax || [0, 1], px = -ax[1], pz = ax[0], st = Math.sin(t * 31) * 0.01 * k;
+    // each hand rides the rim through half a turn, lets go, and comes back over the top for the next spoke
+    var c1 = a / Math.PI, c2 = c1 + 0.5, heave = Math.sin(TAU * c1);
+    reset(m);
+    n.pelvis.rotation.set(0.16 + 0.05 * Math.abs(heave), 0.1 * heave * k, st); n.pelvis.position.z = m.rest.pelvis.z - 0.08; spineSet(n, 0.24 + 0.08 * Math.abs(heave) * k, 0.22 * heave * k, 0.12 * heave * k); n.neck.rotation.x = -0.15; n.head.rotation.x = 0.05;
+    var fx = [-0.2, 0.2], fz = [0.1, -0.12], fy = [D.ankle, D.ankle]; pelvisFit(m, s, D, fx, fy, fz, 0.1 + 0.03 * Math.abs(heave), dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0, -0.3); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.2, 0.3);
+    [['L', -1, c1], ['R', 1, c2]].forEach(function (h) { var S = h[0], sg = h[1], f = frac(h[2]), on = f < 0.62, u = on ? f / 0.62 : (f - 0.62) / 0.38, ang = on ? lerp(-1.25, 1.25, u) : lerp(1.25, -1.25 + TAU * 0, sm(u)), lift = on ? 0 : Math.sin(Math.PI * u) * 0.09, rr = r + (on ? 0 : -0.02);
+      // angle 0 is the top of the rim; the wheel turns clockwise as he sees it
+      var sx = Math.sin(ang) * rr * sg * (sg > 0 ? 1 : -1), sy = Math.cos(ang) * rr; if (!on) sy = Math.abs(sy) * 0.6 + 0.4 * rr * Math.sin(Math.PI * u);
+      if (c) armIK(m, S, sg, c[0] + px * sx + ax[0] * (0.03 + lift), c[1] + sy, c[2] + pz * sx + ax[1] * (0.03 + lift), o.space || m.root.parent, sg * 0.8, -0.6, -0.4);
+      else { n['shoulder' + S].rotation.set(-1.3 + sy, 0, sg * 0.3); n['elbow' + S].rotation.x = -0.95; }
+      n['wrist' + S].rotation.x = -0.5; if (S === 'L') m.curlL = on ? 0.95 : 0.3; else m.curlR = on ? 0.95 : 0.3; });
+  };
+
   A.act = function (m, kind, o, dt, t) { if (!m.N || !m.rest || !POSE[kind]) return false; var s = (m._as || (m._as = {})); POSE[kind](m, s[kind] || (s[kind] = {}), o || {}, dt || 1 / 60, t || 0); return true; };
   A.actMix = function (m, kind, o, w, dt, t) { if (!m.N || !m.rest || !POSE[kind]) return; var s = (m._as || (m._as = {})); layer(m, w, function () { POSE[kind](m, s[kind] || (s[kind] = {}), o || {}, dt || 1 / 60, t || 0); }); };
   var BB = null;
@@ -6621,7 +6751,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
 
     focus = nearestPerson(); if (focus) G.metIds[focus.id] = 1; flotsamTick();
     var holding = false;
-    if (keys.e && nearJam()) {
+    if (lfHoldTick(dt)) { holding = true; } else if (keys.e && nearJam()) {
       var strong = G.followers.some(function (f) { return (has(f, 'strong') || f.id === 'noor') && dist(f, E) < 3; }), withNoor = G.followers.some(function (f) { return f.id === 'noor' && dist(f, E) < 3; });
       G.holdT += dt / (strong ? 0.9 : 2.8); holding = true; G.holdKind = 'shove'; G.holdAt = [G.jam.x, G.jam.z]; $('holdLabel').textContent = withNoor ? 'Forcing the door with Noor' : (strong ? 'Forcing the door together' : 'Forcing the door');
       if (G.holdT >= 1) {
@@ -7968,6 +8098,334 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // sound: a dull clank when something lands, a scrape when furniture drags
   function clank(v) { if (!AC || muted || !NOISE) return; try { var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NOISE; f.type = 'bandpass'; f.frequency.value = 380 + Math.random() * 300; f.Q.value = 3; g.gain.setValueAtTime(0.25 * v, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.25); s.connect(f); f.connect(g); g.connect(master); s.start(); s.stop(AC.currentTime + 0.3); } catch (e) {} }
   function scrape() { if (!AC || muted || !NOISE) return; try { var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NOISE; f.type = 'lowpass'; f.frequency.value = 600; g.gain.setValueAtTime(0.0001, AC.currentTime); g.gain.linearRampToValueAtTime(0.12, AC.currentTime + 0.08); g.gain.linearRampToValueAtTime(0.0001, AC.currentTime + 0.42); s.connect(f); f.connect(g); g.connect(master); s.start(); s.stop(AC.currentTime + 0.45); } catch (e) {} }
+
+  // ================= HANDS ON THINGS (agent/lift): lifting a piece off someone, lifting together, carrying, throwing, the axe, the wheel =================
+  // What used to be a prompt, a timer and a pop is now done with his body and the thing's own shape.
+  // 1. SOMEONE PINNED. They sit on the deck with their legs out under a real piece (a deck beam, a fallen locker) that
+  //    lies across their shins, one end on the deck. Hold E: Ezra goes to an end of it, squats, gets both hands under
+  //    the edge (the arm solve puts his wrists on the piece: __lift.state() reports the gap), takes the strain, and
+  //    drives it up with his legs; the piece turns about its far end. The bar is the same bar at the same rate as
+  //    before. Let go early and it drops back on them. With it up, they draw their legs out and scoot clear, he lets
+  //    it fall, and they sit there holding a shin before they get up. A strong follower takes the other end and it
+  //    comes up level, faster (as before: 0.9 s against 2.2 s, but only once he has hold of it).
+  // 2. WRECKAGE ACROSS A PASSAGE needs two, as before: Ezra alone gets his end a hand's breadth up and no further. The
+  //    helper comes to the other end and takes hold, they dip twice on the count, heave it up level, swing it to
+  //    the wall and drop it.
+  // 3. THINGS IN HIS HANDS. A crate, a chair, a life ring are held by their sides in both hands and ride on his
+  //    wrists (never parked at his chest); a suitcase hangs by its handle from one hand. A throw draws back first and
+  //    leaves his hands at the end of the drive. Q squats and sets the thing down.
+  // 4. THE AXE is taken from its box by a hand that goes to it, and swung in both hands: up over the shoulder, a
+  //    step, down. A JAMMED DOOR gets his shoulder, again and again. A WATERTIGHT DOOR's wheel turns under his hands,
+  //    hand over hand. Heavy furniture leans before it moves.
+  // Under water he has to dive to the piece (the hold does it), it is slower, and a dropped piece sinks instead of falling.
+  // Test hook: window.__lift (T: the tunables, state(), pin(id)).
+  var LF = { T: { engage: 1.5, stance: 0.3, walk: 3.4, hMax: 0.86, rise: 1.5, out: 0.8, scoot: 0.5, sit: 1.5, wetSlow: 1.5, wadeSlow: 0.3, grav: 9, wreckH: 0.55, wreckSolo: 0.14, toss: 0.85,
+      wind: 0.14, drive: 0.09, put: 0.6, resist: 0.45, barge: 0.8, wheel: 2.6, take: 0.55 },
+    HOLD: { crate: { hw: 0.245, gy: 0.2, hy: 0.52, hz: 0.33 }, chair: { hw: 0.215, gy: 0.47, hy: 0.66, hz: 0.36, fix: true }, ring: { hw: 0.27, gy: 0, hy: 0.62, hz: 0.33, rx: Math.PI / 2 }, case: { one: true, hw: 0.11, gy: 0.47, hy: 0.8, hz: 0.06, hx: 0.25, yaw: Math.PI / 2 } },
+    pins: [], cur: null, gripK: 0, th: null, pd: null, take: null, dr: null, bg: 0, wa: 0, wet: null, inst: false, geo: {}, v: new THREE.Vector3(), v2: new THREE.Vector3(), q: new THREE.Quaternion(), q0: new THREE.Quaternion(), hits: 0, said: {} };
+  function lfSm(u) { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); }
+  // how far up the piece is for how much of the bar: he sets himself, takes the strain (it barely stirs), then it comes
+  function lfCurve(k) { return k < 0.16 ? 0 : k < 0.34 ? 0.06 * lfSm((k - 0.16) / 0.18) : 0.06 + 0.94 * Math.pow(lfSm((k - 0.34) / 0.66), 0.85); }
+  function lfInv(r) { var a = 0, b = 1; for (var i = 0; i < 14; i++) { var c = (a + b) / 2; if (lfCurve(c) < r) a = c; else b = c; } return a; }
+  function lfFreeAt(dk, x, z) { var pr = { x: x, z: z, r: 0.2, deck: dk }; collide(pr); return Math.hypot(pr.x - x, pr.z - z) < 0.03; }
+  function lfPieceGeo(kind) {
+    if (LF.geo[kind]) return LF.geo[kind];
+    var g = new THREE.Group(), add = function (sx, sy, sz, x, y, z, col) { var b = new THREE.Mesh(BOX, propMat(col)); b.scale.set(sx, sy, sz); b.position.set(x, y, z); g.add(b); return b; };
+    if (kind === 'locker') { add(1.7, 0.36, 0.46, 0, 0.18, 0, 0x5E6E66); add(1.66, 0.02, 0.42, 0, 0.37, 0, 0x4C5A54); [-0.28, 0.28].forEach(function (o) { add(0.02, 0.025, 0.42, o, 0.375, 0, 0x2E3833); }); [-0.56, 0, 0.56].forEach(function (o) { add(0.2, 0.025, 0.04, o, 0.38, 0.1, 0x2E3833); add(0.03, 0.03, 0.05, o + 0.2, 0.385, -0.12, 0xB8B49A); }); add(0.04, 0.3, 0.4, 0.85, 0.18, 0, 0x4C5A54); }
+    else { add(1.8, 0.2, 0.07, 0, 0.12, 0, 0x5A5E64); add(1.8, 0.03, 0.2, 0, 0.015, 0, 0x4A4E54); add(1.8, 0.03, 0.2, 0, 0.225, 0, 0x4A4E54); [-0.6, 0, 0.6].forEach(function (o) { add(0.03, 0.18, 0.18, o, 0.12, 0, 0x44484E); }); add(0.5, 0.025, 0.42, -0.5, 0.25, 0.14, 0x8A7A5A).rotation.x = 0.22; add(0.12, 0.05, 0.12, 0.84, 0.25, 0, 0x7A3A2A); }
+    return LF.geo[kind] = bakeGroup(g);
+  }
+  // a piece: its middle, the way it lies, how high each end is (end 0 is its own +x, or +z for the passage wreckage)
+  function lfPose(P) {
+    var g = P.g, tilt = Math.atan2(P.h[0] - P.h[1], P.L); g.rotation.order = 'YXZ';
+    if (P.along === 'x') g.rotation.set(0, Math.atan2(-P.u[1], P.u[0]), tilt); else g.rotation.set(-tilt, Math.atan2(P.u[0], P.u[1]), 0);
+    g.position.set(P.cx, (P.h[0] + P.h[1]) / 2 + (P.y0 || 0), P.cz); g.updateMatrix();
+  }
+  function lfLocal(P, a, y, c) { return P.along === 'x' ? LF.v.set(a, y, c) : LF.v.set(c, y, a); } // a: along its length, c: across it
+  // where the two wrists go: under the tip of an end (he faces along it), or under its side by an end (he faces across it)
+  function lfGrip(P, s, mode, n, aS) {
+    var a1, a2, c1, c2, rt;
+    if (mode === 'end') { a1 = a2 = s * (P.L / 2 + 0.02); c1 = 0.13; c2 = -0.13; rt = (P.along === 'x' ? s : -s) > 0; }
+    else { if (aS == null) aS = s * (P.L / 2 - 0.3); a1 = aS + s * 0.16; a2 = aS - s * 0.16; c1 = c2 = n * (P.hw + 0.025); rt = (P.along === 'x' ? -n * s : n * s) > 0; }
+    return rt ? { R: [a1, 0.08, c1], L: [a2, 0.08, c2] } : { L: [a1, 0.08, c1], R: [a2, 0.08, c2] }; // the wrist: his fingers are hooked under the edge below it
+  }
+  function lfHandPt(P, loc, out) { lfLocal(P, loc[0], loc[1], loc[2]).applyMatrix4(P.g.matrix); out[0] = LF.v.x; out[1] = LF.v.y; out[2] = LF.v.z; return out; }
+  // where he stands to take that hold, and which way he faces (on the flat)
+  function lfStance(P, s, mode, n, sc, aS) {
+    var ux = P.u[0], uz = P.u[1], px, pz, a, c, ta;
+    if (mode === 'end') { a = s * (P.L / 2 + LF.T.stance * sc); c = 0; ta = 0; } else { a = ta = aS == null ? s * (P.L / 2 - 0.3) : aS; c = n * (P.hw + LF.T.stance * sc); }
+    // across: for a piece lying along x its own +z; for one lying along z its own +x
+    if (P.along === 'x') { px = -uz; pz = ux; } else { px = uz; pz = -ux; }
+    var x = P.cx + ux * a + px * c, z = P.cz + uz * a + pz * c, tx = P.cx + ux * ta, tz = P.cz + uz * ta;
+    return { x: x, z: z, yaw: Math.atan2(tx - x, tz - z) };
+  }
+  function lfLifter(who, P, s, mode, n) { var sc = who.m.fig.scale.y || 1, st = lfStance(P, s, mode, n, sc), aS = null;
+    // beside a piece that runs into the walls he stands as near its end as the wall lets him, and takes hold there
+    if (mode === 'side') { var pr = { x: st.x, z: st.z, r: (who.r || 0.3) + 0.03, deck: who.deck }; collide(pr); aS = (pr.x - P.cx) * P.u[0] + (pr.z - P.cz) * P.u[1]; st = lfStance(P, s, mode, n, sc, aS); }
+    return { who: who, P: P, s: s, mode: mode, n: n, st: st, grip: lfGrip(P, s, mode, n, aS), w: 0, at: false, t: 0, hl: [0, 0, 0], hr: [0, 0, 0], hy: 0.2, strain: 0, dip: 0 }; }
+  // walk him onto his mark and put his hands on it
+  function lfLifterTick(Lf, dt, isE) {
+    var e = Lf.who, st = Lf.st, P0 = Lf.P;
+    // as the piece tips up its end draws in toward the far end: he steps in after it, so his hands stay on it
+    if (Lf.mode === 'end') { lfHandPt(P0, Lf.grip.L, Lf.hl); lfHandPt(P0, Lf.grip.R, Lf.hr); var off = LF.T.stance * (e.m.fig.scale.y || 1) - 0.02; st.x = (Lf.hl[0] + Lf.hr[0]) / 2 + P0.u[0] * Lf.s * off; st.z = (Lf.hl[2] + Lf.hr[2]) / 2 + P0.u[1] * Lf.s * off; if (!isE && e.liftHelp && e.liftHelp.lf) { e.liftHelp.x = st.x; e.liftHelp.z = st.z; } }
+    var dx = st.x - e.x, dz = st.z - e.z, d = Math.hypot(dx, dz), mv = Math.min(d, LF.T.walk * dt); Lf.t += dt;
+    if (isE) { if (d > 1e-4) { e.x += dx / d * mv; e.z += dz / d * mv; } e.vx = e.vz = EZ.vx = EZ.vz = 0; EZ.slide = 0; Lf.at = d - mv < 0.12 || Lf.t > 0.7; NH_PEOPLE.turn(e.m, st.yaw, dt * 1.6); }
+    else { Lf.at = d < 0.16; if (Lf.at) { e.x += dx * Math.min(1, dt * 8); e.z += dz * Math.min(1, dt * 8); e.vx = e.vz = 0; NH_PEOPLE.turn(e.m, st.yaw, dt * 1.6); } }
+    Lf.w = Math.max(0, Math.min(1, Lf.w + (Lf.at ? dt * 4.5 : -dt * 4))); lfHandPt(Lf.P, Lf.grip.L, Lf.hl); lfHandPt(Lf.P, Lf.grip.R, Lf.hr); Lf.hy = (Lf.hl[1] + Lf.hr[1]) / 2 - (e.sy || 0);
+  }
+  function lfHeftReq(Lf) { var e = Lf.who; return { kind: 'heft', hl: Lf.hl, hr: Lf.hr, hy: Lf.hy, hz: Math.hypot((Lf.hl[0] + Lf.hr[0]) / 2 - e.x, (Lf.hl[2] + Lf.hr[2]) / 2 - e.z), grip: Lf.w, strain: Lf.strain, dip: Lf.dip, rateIn: 7, rateOut: 4 }; }
+  // ---- 1. someone pinned
+  function lfPinOf(e) { for (var i = 0; i < LF.pins.length; i++) if (LF.pins[i].e === e) return LF.pins[i]; return null; }
+  function lfPinMake(e) {
+    var sc = e.m.fig.scale.y || 1, kind = Math.random() < 0.4 ? 'locker' : 'beam', L = kind === 'locker' ? 1.7 : 1.8, best = null, bs = -1, y0 = Math.random() * 6.28;
+    for (var i = 0; i < 8; i++) {
+      var yaw = y0 + i * Math.PI / 4, fx = Math.sin(yaw), fz = Math.cos(yaw), sk = (i % 2 ? 0.2 : -0.2), ux = Math.cos(yaw + sk), uz = -Math.sin(yaw + sk), off = (i % 3 - 1) * 0.1, cx = e.x + fx * 0.6 * sc + ux * off, cz = e.z + fz * 0.6 * sc + uz * off, sco = 0;
+      [[cx + ux * L / 2, cz + uz * L / 2, 2], [cx - ux * L / 2, cz - uz * L / 2, 2], [cx + ux * (L / 2 + 0.44), cz + uz * (L / 2 + 0.44), 3], [cx - ux * (L / 2 + 0.44), cz - uz * (L / 2 + 0.44), 3], [e.x - fx * 0.75, e.z - fz * 0.75, 2], [e.x + fx * 0.95, e.z + fz * 0.95, 1], [e.x - fx * 1.2, e.z - fz * 1.2, 1]].forEach(function (q) { if (lfFreeAt(e.deck, q[0], q[1])) sco += q[2]; });
+      if (sco > bs) { bs = sco; best = { yaw: yaw, ux: ux, uz: uz, cx: cx, cz: cz, off: off }; }
+    }
+    var g = new THREE.Group(), mesh = new THREE.Mesh(lfPieceGeo(kind), PROP_VC); mesh.castShadow = true; g.add(mesh); DECKS[e.deck].group.add(g);
+    var legH = 0.115 * sc, fu = 0.5 + best.off / L, low = Math.random() < 0.5 ? 0 : 1; // fu: how far from end 0 the shins are, as a share of its length
+    var P = { g: g, kind: kind, along: 'x', L: L, hw: kind === 'locker' ? 0.23 : 0.1, th: kind === 'locker' ? 0.38 : 0.24, cx: best.cx, cz: best.cz, u: [best.ux, best.uz], h: [0, 0], v: [0, 0], legH: legH, fu: fu, legs: true, low: low, dk: e.deck };
+    P.h[1 - low] = lfRest(P, 1 - low); lfPose(P);
+    // the night leaves its wreckage lying, but not without end: the oldest piece that is done with goes
+    if (LF.pins.length > 5) for (var k = 0; k < LF.pins.length; k++) { var old = LF.pins[k]; if (old.ph === 'done' || old.ph === 'lost') { if (old.P.g.parent) old.P.g.parent.remove(old.P.g); old.e.lfPin = null; LF.pins.splice(k, 1); break; } }
+    var pin = { e: e, P: P, yaw: best.yaw, ph: 'pinned', out: 0, sitT: 0, hurt: 0, push: 0, x0: e.x, z0: e.z, name: kind === 'locker' ? 'locker' : 'beam' }; LF.pins.push(pin); e.lfPin = pin; e.m.fig.rotation.y = best.yaw; return pin;
+  }
+  function lfShare(P, i) { return i === 0 ? P.fu : 1 - P.fu; } // from end i to the shins
+  function lfRest(P, i) { return P.legs && P.low !== i ? P.legH / (1 - lfShare(P, i)) : 0; }
+  // the end nobody has: on the deck, or riding the shins like a seesaw while the other end is held low
+  function lfOther(P, i, hi) { if (!P.legs) return 0; var u = lfShare(P, i); return Math.max(0, hi + (P.legH - hi) / u); }
+  function lfUnder(P) { var f = P.fu; return P.h[0] + (P.h[1] - P.h[0]) * f; } // the piece's underside over the shins
+  function lfThud(P, v, e) { var wet = depthAt(P.dk, P.cx, G.t, P.cz) * VIS > 0.35; if (wet) { if (v > 0.5) splash(P.dk, P.cx, P.cz, 6, 0.4); return; } if (v > 0.7) { clank(Math.min(1, 0.4 + v * 0.25)); G.shake = Math.max(G.shake, Math.min(0.5, v * 0.16)); buzz(18); LF.hits++; } }
+  // an end that has been let go falls to where it rests
+  function lfFall(P, i, dt, e, r) {
+    var wet = depthAt(P.dk, P.cx, G.t, P.cz) * VIS > 0.35; if (P.h[i] <= r + 1e-4 && P.v[i] <= 0) { P.h[i] = r; P.v[i] = 0; return false; }
+    P.v[i] -= LF.T.grav * (wet ? 0.22 : 1) * dt; if (wet) P.v[i] *= Math.exp(-dt * 2.5); P.h[i] += P.v[i] * dt;
+    if (P.h[i] <= r) { var v = -P.v[i]; P.h[i] = r; P.v[i] = v > 1.6 && !wet ? v * 0.18 : 0; lfThud(P, v, e); if (e && P.legs && v > 0.7) { var pin = lfPinOf(e); if (pin) { pin.hurt = 1; if (pin.ph === 'pinned' && !bubbles.some(function (b) { return b.e === e; })) bark(e, ['AH! My leg!', 'Not- AH- don\'t drop it!', 'Again. Please. Again.'][Math.floor(Math.random() * 3)], true); } } }
+    return true;
+  }
+  function lfPinNear(E) {
+    var best = null, bd = 9; for (var i = 0; i < LF.pins.length; i++) { var pin = LF.pins[i], e = pin.e; if (pin.ph !== 'pinned' || e.state !== 'pinned' || e.deck !== E.deck) continue; var d = dist(e, E); if (d < LF.T.engage && d < bd) { bd = d; best = pin; } } return best;
+  }
+  function lfStrong(E, pin) { var r = null; G.followers.forEach(function (f) { if (!r && alive(f) && has(f, 'strong') && !f.child && !f.carried && f.deck === E.deck && dist(f, E) < 3 && f !== pin.e) r = f; }); return r; }
+  function lfHelperSend(h, st) { h.liftHelp = { lf: true, x: st.x, z: st.z }; }
+  function lfHelperFree(Hl) { if (!Hl) return; var h = Hl.who; if (h.liftHelp && h.liftHelp.lf) h.liftHelp = null; h.lfBody = null; }
+  var lfHelperMove0 = liftHelperMove; liftHelperMove = function (e, dt) { var p = e.liftHelp; if (!p || !p.lf) return lfHelperMove0(e, dt); if (Math.hypot(e.x - p.x, e.z - p.z) > 0.14) moveToward(e, p.x, p.z, 2.4, dt); else e.vx = e.vz = 0; return true; };
+  var lfPleaMarks0 = pleaMarks; pleaMarks = function (e, on) { lfPleaMarks0(e, on); if (on && e.plea && e.plea.kind === 'pinned' && e.m.N && NH_ANIM.ACTIONS.indexOf('pinned') >= 0) { if (e.pleaBeam) { e.m.root.remove(e.pleaBeam); e.pleaBeam = null; } if (e.pleaRing) e.pleaRing.visible = false; if (!lfPinOf(e)) lfPinMake(e); } };
+  // free: the count is the old one (saved the moment the bar fills); what follows is them getting out from under it
+  function lfFreeStart(pin) { var e = pin.e; if (pin.ph !== 'pinned') return; pin.ph = 'freeing'; G.lifted[e.id] = 1; endPlea(e, 'saved'); e.talkT = 1; }
+  var lfFreePinned0 = freePinned; freePinned = function (e) { var pin = lfPinOf(e); if (!pin || pin.ph !== 'pinned') { if (!pin) lfFreePinned0(e); return; } pin.chop = true; pin.P.v[pin.P.low === 0 ? 1 : 0] = 1.6; lfFreeStart(pin); };
+  function lfPinTick(pin, dt) {
+    var e = pin.e, P = pin.P, C = LF.cur, mine = C && C.pin === pin, T = LF.T;
+    pin.hurt = Math.max(0, pin.hurt - dt * 0.9);
+    pin.push += (((mine && C.E.w > 0.5) ? 1 : (pin.ph === 'pinned' ? Math.pow(Math.max(0, Math.sin(G.t * 0.8 + (e.m._seed || 0) * 9)), 2) * 0.9 : 0)) - pin.push) * Math.min(1, dt * 4);
+    if (pin.ph === 'pinned' && !alive(e)) { pin.ph = 'lost'; e.lfPin = null; }
+    if (pin.ph === 'freeing') {
+      // out when there is room over the shins (or the axe has split it)
+      if (pin.chop || lfUnder(P) > P.legH + 0.1 || pin.out > 0.02) { var o1 = Math.min(1, pin.out + dt / T.out), sc = e.m.fig.scale.y || 1, d = (lfSm(o1) - lfSm(pin.out)) * T.scoot * sc; pin.out = o1; e.x -= Math.sin(pin.yaw) * d; e.z -= Math.cos(pin.yaw) * d; var pr = { x: e.x, z: e.z, r: 0.2, deck: e.deck }; collide(pr); e.x = pr.x; e.z = pr.z; }
+      e.vx = e.vz = 0; if (pin.out > 0.72) P.legs = false;
+      if (pin.out >= 1) { pin.ph = 'clear'; pin.sitT = T.sit; lfFreePinned0(e); e.fallT = Math.max(e.fallT || 0, T.sit); }
+    } else if (pin.ph === 'clear') { pin.sitT -= dt; e.vx = e.vz = 0; if (pin.sitT <= 0 || e.state === 'lost' || e.carried) { pin.ph = 'done'; pin.upT = 0.8; } }
+    else if (pin.ph === 'done' && e.lfPin) { pin.upT -= dt; if (pin.upT <= 0) e.lfPin = null; }
+    // ends nobody holds
+    var held0 = mine && C.E.w > 0.02 && C.E.s === 1, held1 = mine && C.E.w > 0.02 && C.E.s === -1, hh0 = mine && C.H && C.H.w > 0.5 && C.H.s === 1, hh1 = mine && C.H && C.H.w > 0.5 && C.H.s === -1;
+    var f0 = !held0 && !hh0, f1 = !held1 && !hh1;
+    if (f0 && f1) { var lo = P.low === 1 ? 1 : 0, hi = 1 - lo; lfFall(P, lo, dt, e, 0); lfFall(P, hi, dt, e, P.legs ? lfOther(P, lo, P.h[lo]) : 0); } // both ends free: the low one lies on the deck, the other on the shins
+    else if (f0) { if (P.legs) { P.h[0] = lfOther(P, 1, P.h[1]); P.v[0] = 0; } else lfFall(P, 0, dt, e, 0); }
+    else if (f1) { if (P.legs) { P.h[1] = lfOther(P, 0, P.h[0]); P.v[1] = 0; } else lfFall(P, 1, dt, e, 0); }
+    lfPose(P);
+  }
+  function lfPinBegin(E, pin) {
+    var P = pin.P, sc = E.m.fig.scale.y || 1, c = [1, -1].map(function (s) { var st = lfStance(P, s, 'end', 0, sc); return { s: s, st: st, d: Math.hypot(st.x - E.x, st.z - E.z) + (lfFreeAt(E.deck, st.x, st.z) ? 0 : 3) }; }).sort(function (a, b) { return a.d - b.d; })[0];
+    var C = { kind: 'pin', pin: pin, E: lfLifter(E, P, c.s, 'end', 0), H: null, done: false, t: 0 }, i = c.s === 1 ? 0 : 1;
+    // caught on its way down: the bar starts from where the piece is (an end lying raised on the shins earns nothing)
+    var r0 = P.low === i || !P.legs ? 0 : lfRest(P, i), top = LF.T.hMax * sc; G.holdT = P.h[i] > r0 + 0.02 ? lfInv(P.h[i] / top) : 0;
+    return C;
+  }
+  function lfPinHold(E, C, dt) {
+    var pin = C.pin, P = pin.P, e = pin.e, T = LF.T, i = C.E.s === 1 ? 0 : 1, sc = E.m.fig.scale.y || 1, wetD = depthAt(E.deck, E.x, G.t, E.z);
+    focus = e; C.t += dt;
+    if (C.done) { // it is up: he keeps it there until they are out from under it, then lets it go
+      lfLifterTick(C.E, dt, true); if (C.H) lfLifterTick(C.H, dt, false); C.E.strain = 0.8; G.holdT = 1; G.holdKind = 'lift'; G.holdAt = [E.x + Math.sin(C.E.st.yaw), E.z + Math.cos(C.E.st.yaw)]; $('holdLabel').textContent = 'Holding it up';
+      if (pin.ph !== 'freeing' || pin.out > 0.9 || C.t > 3) { lfLetGo(C); G.holdT = 0; return false; } return true;
+    }
+    if (!keys.e || pin.ph !== 'pinned' || e.state !== 'pinned' || E.deck !== e.deck) { lfLetGo(C); G.holdT = 0; return false; } // let go early: it drops
+    // a strong pair of hands takes the other end
+    var st = lfStrong(E, pin); if (st && !C.H) { C.H = lfLifter(st, P, -C.E.s, 'end', 0); lfHelperSend(st, C.H.st); if (!bubbles.some(function (b) { return b.e === st; })) bark(st, ['I\'ve got this end.', 'With you. Lift!'][Math.floor(Math.random() * 2)], false); } else if (!st && C.H) { lfHelperFree(C.H); C.H = null; }
+    lfLifterTick(C.E, dt, true); if (C.H) { lfLifterTick(C.H, dt, false); C.H.who.lfBody = C.H; }
+    var two = !!(C.H && C.H.w > 0.9), afl = EZ.afloat, reachOK = !afl || (LF.wet && LF.wet.ok), slow = afl ? T.wetSlow : 1 + T.wadeSlow * Math.max(0, Math.min(1, (wetD - 0.4) / 0.8));
+    if (afl) keys.dive = true; LF.dive = afl;
+    if (reachOK) G.holdT += dt / ((two ? 0.9 : 2.2) * slow);
+    var k = Math.min(1, G.holdT), r = lfCurve(k), top = T.hMax * sc * (afl ? 0.62 : 1), /* under water he shoves it up from beneath, not so high */ want = r * top * (C.E.w > 0.6 || k >= 1 ? 1 : 0);
+    if (want > P.h[i]) { P.h[i] = Math.min(want, P.h[i] + T.rise * dt); P.v[i] = 0; }
+    C.E.strain = k < 0.16 ? 0.25 * C.E.w : k < 0.34 ? 0.75 : 1 - 0.25 * lfSm((k - 0.8) / 0.2);
+    if (C.H) { var j = 1 - i; C.H.strain = C.E.strain; if (two) { var wj = Math.max(lfOther(P, i, P.h[i]), r * top * 0.92); if (wj > P.h[j]) P.h[j] = Math.min(wj, P.h[j] + T.rise * dt); else P.h[j] = wj; P.v[j] = 0; } }
+    if (afl && k > 0.2) EZ.exh = Math.max(EZ.exh || 0, 0.3); // the strain comes out of him in bubbles
+    if (k > 0.2 && k < 0.5 && !LF.said.grunt && !afl) { LF.said.grunt = 1; think(['Come on. Come ON.', 'Legs. Use your legs.'][Math.floor(Math.random() * 2)], false); }
+    G.holdKind = 'lift'; G.holdAt = [E.x + Math.sin(C.E.st.yaw), E.z + Math.cos(C.E.st.yaw)]; $('holdLabel').textContent = !reachOK ? 'Dive down to it' : two ? 'Lifting the ' + pin.name + ' with ' + C.H.who.name.split(' ')[0] : k < 0.16 ? 'Getting a grip on the ' + pin.name : 'Lifting the ' + pin.name;
+    if (G.holdT >= 1) { G.holdT = 1; C.done = true; C.t = 0; LF.said.grunt = 0; lfFreeStart(pin); }
+    return true;
+  }
+  function lfLetGo(C) { if (C.kind === 'pin') { var Pp = C.pin.P; Pp.low = Pp.h[0] <= Pp.h[1] ? 0 : 1; } if (C.H) lfHelperFree(C.H); if (LF.dive) { keys.dive = false; LF.dive = false; } LF.gone = C.E; LF.cur = null; if (C.kind === 'wreck') { var wp = C.p; if (wp.lfBox) { if (!wp.cleared) { wp.coll.x0 = wp.lfBox[0]; wp.coll.x1 = wp.lfBox[1]; } wp.lfBox = null; } if (G.lift && G.lift.lf) G.lift = null; } }
+  // ---- 2. wreckage across a passage: two, one at each end
+  function lfWreckBegin(E, p) {
+    var P = p.lf || (p.lf = { g: p.g, kind: 'wreck', along: 'z', L: 2.4, hw: 0.17, cx: p.x, cz: p.z, u: [Math.sin(p.rot || 0), Math.cos(p.rot || 0)], h: [0, 0], v: [0, 0], legs: false, low: -1, dk: p.dk, prop: p });
+    var ax = P.u[0], az = P.u[1], s = (E.x - p.x) * ax + (E.z - p.z) * az >= 0 ? 1 : -1, n = (E.x - p.x) * az - (E.z - p.z) * ax >= 0 ? 1 : -1;
+    var helper = G.followers.concat(G.ents.filter(function (e) { return e.state === 'shadow'; })).filter(function (f) { return alive(f) && f.deck === E.deck && !f.child && !f.carried && dist(f, E) < 4.5 && f.id !== 'ila'; })[0];
+    var C = { kind: 'wreck', p: p, P: P, E: lfLifter(E, P, s, 'side', n), H: null, k: 0, t: 0, done: false };
+    if (p.coll && !p.lfBox) { p.lfBox = [p.coll.x0, p.coll.x1]; p.coll.x0 = p.x - 0.06; p.coll.x1 = p.x + 0.06; } // the two who lift it stand right up against it
+    if (helper) { C.H = lfLifter(helper, P, -s, 'side', n); lfHelperSend(helper, C.H.st); bark(helper, ['I\'ve got this end.', 'Other end. I\'m coming.', 'Lift with your legs!'][Math.floor(Math.random() * 3)], false); } else think('Too heavy. It needs someone on the other end.', true);
+    return C;
+  }
+  function lfWreckHold(E, C, dt) {
+    var p = C.p, P = C.P, T = LF.T, i = C.E.s === 1 ? 0 : 1, j = 1 - i; C.t += dt;
+    if (C.done) { // heaved clear: they swing it to the wall and let it drop
+      C.t2 += dt; var u = Math.min(1, C.t2 / T.toss), g = p.g, e2 = lfSm(u); g.position.lerpVectors(C.p0, C.p1, e2); g.position.y += Math.sin(Math.PI * u) * 0.12; g.quaternion.copy(C.q0).slerp(C.q1, e2); g.updateMatrix();
+      C.E.w = C.E.at = 0; lfLifterHands(C.E, 1 - lfSm((u - 0.35) / 0.25)); if (C.H) lfLifterHands(C.H, 1 - lfSm((u - 0.35) / 0.25)); E.vx = E.vz = EZ.vx = EZ.vz = 0; G.holdT = 1; G.holdKind = 'lift2'; $('holdLabel').textContent = 'Heaving it aside';
+      if (u >= 1) { g.rotation.order = 'XYZ'; g.rotation.set(0, p.rot, 0); g.position.set(p.x, 0, p.z); g.updateMatrix(); G.shake = 0.8; creakBig(); clank(1); buzz(30); LF.hits++; if (C.H) { bark(C.H.who, ['There. THERE. Go.', 'Ha. Look at that.'][Math.floor(Math.random() * 2)], false); } think('Clear. Move.', true); p.lf = null; lfLetGo(C); G.holdT = 0; return false; }
+      return true;
+    }
+    if (!keys.e || p.cleared || E.deck !== p.dk) { lfLetGo(C); G.holdT = 0; return false; }
+    lfLifterTick(C.E, dt, true); if (C.H) { var hh = C.H.who; if (!alive(hh) || hh.deck !== E.deck || hh.carried) { lfHelperFree(C.H); C.H = null; } else { lfLifterTick(C.H, dt, false); hh.lfBody = C.H; } }
+    var other = !!(C.H && C.H.w > 0.9), cap = other ? 1 : 0.28;
+    if (C.E.w > 0.6) C.k = Math.min(cap, C.k + dt / (other ? 2.2 : 3));
+    if (!other && C.k >= 0.28 && !C.sag) { C.sag = 1; G.shake = Math.max(G.shake, 0.3); think(C.H ? 'Wait for the other end.' : ['It won\'t- I can\'t lift it alone.', 'Need someone on the other end of this.'][Math.floor(Math.random() * 2)], true); }
+    if (other && !C.count) { C.count = 1; bark(C.H.who, 'On three. One- two-', false); }
+    var k = C.k, cnt = other && k > 0.28 && k < 0.44, hE = k <= 0.28 ? k / 0.28 * T.wreckSolo : T.wreckSolo + (T.wreckH - T.wreckSolo) * lfSm((k - 0.44) / 0.56), hH = !other ? 0 : k < 0.44 ? T.wreckSolo * lfSm((k - 0.28) / 0.12) : hE;
+    if (!other && C.sag) hE = T.wreckSolo * (0.78 + 0.22 * Math.abs(Math.sin(C.t * 2.2))); // on his own it sags and comes again, no higher
+    var mv = T.rise * dt; P.h[i] += Math.max(-mv, Math.min(mv, hE - P.h[i])); P.h[j] += Math.max(-mv, Math.min(mv, hH - P.h[j])); P.v[0] = P.v[1] = 0; lfPose(P);
+    C.E.dip = cnt ? Math.pow(Math.abs(Math.sin((k - 0.28) / 0.16 * Math.PI * 2)), 1.5) : 0; C.E.strain = k < 0.1 ? 0.3 : !other ? 1 : cnt ? 0.5 : 1 - 0.3 * lfSm((k - 0.85) / 0.15); if (C.H) { C.H.dip = C.E.dip; C.H.strain = other ? C.E.strain : 0.2; }
+    G.lift = { p: p, k: k, helper: C.H ? C.H.who : null, lf: true }; G.holdT = k; G.holdKind = 'lift2'; G.holdAt = [E.x + Math.sin(C.E.st.yaw), E.z + Math.cos(C.E.st.yaw)];
+    $('holdLabel').textContent = other ? (cnt ? 'One, two' : 'Lifting the wreckage with ' + C.H.who.name.split(' ')[0]) : C.H ? 'Waiting for ' + C.H.who.name.split(' ')[0] : 'Lifting the wreckage';
+    if (k >= 1) { // the same clearing as before, but the piece is carried there
+      p.cleared = true; unblock(p.dk, p.tag); recomputeFlows(); var ex = G.extra[p.dk], ci = ex.indexOf(p.coll); if (ci >= 0) ex.splice(ci, 1);
+      C.p0 = p.g.position.clone(); C.q0 = p.g.quaternion.clone();
+      p.rot = Math.PI / 2; p.z = p.z < 10 ? p.z - 0.6 : p.z + 0.6; var c0 = DECKS[p.dk].cors.filter(function (c) { return inR(p.x, 10, c); })[0]; if (c0) p.z = c0[1] + 0.3; p.w = 2.4; p.d = 0.5; p.coll = propBox(p); ex.push(p.coll); p.lfBox = null;
+      C.p1 = new THREE.Vector3(p.x, 0.25, p.z); C.q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, p.rot, 0)); C.done = true; C.t2 = 0;
+      if (C.H) { G.liftedWith = C.H.who.id; G.led[C.H.who.id] = 1; } G.lift = null;
+    }
+    return true;
+  }
+  function lfLifterHands(Lf, w) { Lf.w = Math.max(0, Math.min(1, w)); lfHandPt(Lf.P, Lf.grip.L, Lf.hl); lfHandPt(Lf.P, Lf.grip.R, Lf.hr); Lf.hy = (Lf.hl[1] + Lf.hr[1]) / 2 - (Lf.who.sy || 0); Lf.strain = 0.5 * Lf.w; Lf.dip = 0; if (Lf.who !== G.ezra) Lf.who.lfBody = Lf.w > 0.02 ? Lf : null; }
+  // ---- the hold: called first in the E chain. True while his hands are on a piece
+  function lfHoldTick(dt) {
+    lfInstall(); var E = G.ezra, C = LF.cur, i, own = false;
+    if (TUT) return false;
+    lfActsTick(E, dt);
+    if (!C && keys.e && !G.hold && !G.pick && !E.shoulder && !E.carrying && !E.m.rd && !E.gettingUp && !G.vault && !EZX.perch) {
+      var pin = lfPinNear(E), wk = !pin && nearProp(function (q) { return q.wreck && !q.cleared; });
+      if (pin) C = LF.cur = lfPinBegin(E, pin); else if (wk) C = LF.cur = lfWreckBegin(E, wk);
+    }
+    if (C) own = C.kind === 'pin' ? lfPinHold(E, C, dt) : lfWreckHold(E, C, dt);
+    for (i = 0; i < LF.pins.length; i++) if (LF.pins[i].ph !== 'lost' || LF.pins[i].P.v[0] || LF.pins[i].P.v[1]) lfPinTick(LF.pins[i], dt);
+    // the passage wreckage, let go: it falls
+    if (!LF.cur || LF.cur.kind !== 'wreck') PROPS.forEach(function (p) { var P = p.lf; if (!P || p.cleared) return; var a = lfFall(P, 0, dt, null, 0), b = lfFall(P, 1, dt, null, 0); lfPose(P); if (!a && !b) { p.g.rotation.order = 'XYZ'; p.g.rotation.set(0, p.rot || 0, 0); p.g.position.y = 0; p.lf = null; } });
+    // the man who has just let go straightens up; the helper goes back to following
+    if (LF.gone) { var Gn = LF.gone; Gn.w = Math.max(0, Gn.w - dt * 5); if (Gn.w <= 0) LF.gone = null; }
+    LF.gripK += ((LF.cur ? LF.cur.E.w : 0) - LF.gripK) * Math.min(1, dt * 8);
+    return own;
+  }
+  // ---- 3, 4. things in his hands, the axe, doors
+  function lfHoldOf(p) { return LF.HOLD[p.kind] || LF.HOLD.crate; }
+  var lfPickUp0 = pickUp; pickUp = function (p) { var E = G.ezra, was = G.pick; lfPickUp0(p); if (!was && G.pick && G.pick.p === p) { var yaw = E.m.fig.rotation.y, dx = p.x - E.x, dz = p.z - E.z; E.m.clip = null; LF.pk = { p: p, px: dx * Math.cos(yaw) - dz * Math.sin(yaw), pz: dx * Math.sin(yaw) + dz * Math.cos(yaw), py: (p.y || 0) - (E.sy || 0), rel: Math.atan2(Math.sin((p.rot || 0) - yaw), Math.cos((p.rot || 0) - yaw)) }; } };
+  var lfPickTick0 = pickTick; pickTick = function (dt) { var P = G.pick; if (P && !P.done && P.t > 0.357 && LF.pk && LF.pk.p === P.p) P.t = Math.max(P.t, 0.4201); return lfPickTick0(dt); }; // it leaves the deck as his hands start up, not after
+  var lfThrow0 = throwHeld; throwHeld = function () { var E = G.ezra; if (LF.th || LF.pd) return; if (!E.m.N || EZ.afloat) { lfThrow0(); return; } LF.th = { t: 0, p: G.hold, drv: false }; E.m.fig.rotation.y = CAM.yaw; };
+  var lfPutDown0 = putDown; putDown = function () { var E = G.ezra; if (LF.pd || LF.th) return; if (!G.hold || !E.m.N || EZ.afloat || LF.tapK === 'c') { lfPutDown0(); return; } LF.pd = { t: 0, p: G.hold, x: E.x, z: E.z, rel: false }; };
+  var lfStartDrag0 = startDrag; startDrag = function (p) { lfStartDrag0(p); LF.dr = { t: 0 }; };
+  var lfTap0 = tap; tap = function (k) { var had = G && G.axe, na = G && G.running && k === 'e' ? nearAxe() : null; LF.tapK = k; try { lfTap0(k); } finally { LF.tapK = null; } if (G && !had && G.axe && na) lfTakeAxe(na); };
+  function lfTakeAxe(a) { var E = G.ezra; if (!E.m.N || EZ.afloat) return; E.m.clip = null; LF.take = { t: 0, p: [a.x, 1.2, a.z], a: a }; if (AXE_MESH) AXE_MESH.visible = false; a.g.visible = true; if (a.g.children[2]) a.g.children[2].visible = true; }
+  function lfActsTick(E, dt) {
+    var T = LF.T, th = LF.th, pd = LF.pd, m = E.m, p;
+    if (th) { th.t += dt; E.vx = E.vz = EZ.vx = EZ.vz = 0;
+      if (G.hold !== th.p) LF.th = null;
+      else if (!th.drv && th.t >= T.wind) { th.drv = true; EZ.throwT = 0.5; }
+      else if (th.drv && th.t >= T.wind + T.drive) { p = th.p; p.g.getWorldPosition(LF.v); DECKS[E.deck].group.worldToLocal(LF.v); var keep = EZ.throwT, x = LF.v.x, y = LF.v.y, z = LF.v.z; lfThrow0(); EZ.throwT = keep; var pr = { x: x, z: z, r: 0.2, deck: E.deck }; collide(pr); p.x = pr.x; p.z = pr.z; p.y = y; p.g.position.set(p.x, p.y, p.z); LF.th = null; } }
+    if (pd) { pd.t += dt; E.x = pd.x; E.z = pd.z; E.vx = E.vz = EZ.vx = EZ.vz = 0;
+      if (!pd.rel && (G.hold !== pd.p)) LF.pd = null;
+      else if (!pd.rel && pd.t >= T.put * 0.56) { pd.rel = true; p = pd.p; var H = lfHoldOf(p); lfPutDown0(); m.clip = null; if (LF.heldYaw) { p.rot += LF.heldYaw; p.g.rotation.set(0, p.rot, 0); } clank(0.3); }
+      else if (pd.t >= T.put) LF.pd = null; }
+    if (LF.take) { var tk = LF.take; tk.t += dt; if (tk.t > 0.3 && !tk.got) { tk.got = true; if (AXE_MESH) AXE_MESH.visible = true; if (tk.a.g.children[2]) tk.a.g.children[2].visible = false; if (tk.a.g.children[3]) tk.a.g.children[3].visible = false; clank(0.35); } if (tk.t >= T.take) LF.take = null; }
+    // heavy furniture leans before it moves
+    if (G.drag && LF.dr) { LF.dr.t += dt; if (LF.dr.t < T.resist) { var kk = 0.08 + 0.92 * lfSm(LF.dr.t / T.resist); EZ.vx *= kk; EZ.vz *= kk; } else if (!LF.dr.broke) { LF.dr.broke = true; if (Math.hypot(EZ.vx, EZ.vz) > 0.2) { G.shake = Math.max(G.shake, 0.12); scrape(); } } } else if (!G.drag) LF.dr = null;
+    // a jammed door: the shoulder goes in again and again; a wheel turns under his hands
+    var hk = G.holdKind, jamDoor = hk === 'shove' || (hk === 'cabin' && wxDoorNear() && wxDoorNear().jammed);
+    if (jamDoor) { var b0 = LF.bg; LF.bg += dt / T.barge; if (b0 % 1 < 0.44 && LF.bg % 1 >= 0.44) { G.shake = Math.max(G.shake, 0.22); clank(0.55); buzz(14); LF.hits++; if (hk === 'shove' && G.jamMesh) { G.jamMesh.rotation.z = 0.02; } } else if (G.jamMesh && G.jamMesh.rotation.z) G.jamMesh.rotation.z *= 0.8; } else LF.bg = 0;
+    if (hk === 'wheel') { var sd = nearStuckDoor() || G.doors.filter(function (dr) { return dr.dk === E.deck && Math.abs(E.x - dr.x) < 1.0 && E.z > dr.z0 && E.z < dr.z1; })[0]; LF.wa += dt * T.wheel; if (sd && sd.wheels) sd.wheels.forEach(function (w, wi) { w.rotation.z = (wi ? -1 : 1) * LF.wa; }); LF.wd = sd; } else LF.wd = null;
+  }
+  // what his body does about all that (asked first by ezBody, through ezxReq)
+  var lfEzxReq0 = ezxReq; ezxReq = function (E, m, dt) {
+    // squatting at a piece he would drop out of the bottom of the picture: the camera comes down with him
+    var C = LF.cur, low = C && !EZ.afloat ? C.E.w * Math.max(0, Math.min(1, (0.8 - C.E.hy) / 0.55)) : (LF.pd || (G.pick && !G.pick.done)) ? 0.6 : 0; LF.camK = (LF.camK || 0) + (low - (LF.camK || 0)) * Math.min(1, dt * 4); if (LF.camK > 0.01) EZ.camSwim = Math.max(EZ.camSwim, 0.5 * LF.camK);
+    var r = lfEzxReq0(E, m, dt); return r || lfReq(E, m, dt); };
+  function lfReq(E, m, dt) {
+    var C = LF.cur, afl = EZ.afloat, sc = m.fig.scale.y || 1, yaw = m.fig.rotation.y, lv, H, p;
+    LF.wet = null;
+    if (C || LF.gone) { var Lf = C ? C.E : LF.gone; if (afl) { if (C) LF.wet = Lf; return null; } if (Lf.w > 0.01 || C) return lfHeftReq(Lf); }
+    if (afl || G.vault || E.m.rd || E.gettingUp) return null;
+    if (G.pick && LF.pk && LF.pk.p === G.pick.p) { p = G.pick.p; H = lfHoldOf(p); var K = LF.pk; return { kind: 'pickup', k: G.pick.t / 0.85, px: K.px, pz: K.pz, py: Math.max(0.1, K.py + H.gy), hx: (H.hx || 0) * sc, hy: H.hy * sc, hz: H.hz * sc, hw: H.one ? 0.001 : H.hw * sc, one: !!H.one, rateIn: 12 }; }
+    if (LF.th && !LF.th.drv) { H = lfHoldOf(LF.th.p); return { kind: 'windup', k: LF.th.t / LF.T.wind, hw: H.hw * sc, hy: H.hy * sc, hz: H.hz * sc, rateIn: 20, rateOut: 30 }; }
+    if (LF.pd) { H = lfHoldOf(LF.pd.p); return { kind: 'setdown', k: LF.pd.t / LF.T.put, hw: H.hw * sc, hy: H.hy * sc, hz: H.hz * sc, pz: 0.6, py: Math.max(0.1, H.gy), rateIn: 14, rateOut: 6 }; }
+    if (EZ.throwT > 0) return null;
+    if (E.swingT > 0 && G.axe) { var low = (focus && lfPinOf(focus) && dist(focus, E) < 1.7) || G.vaultNear ? 0.7 : 0; return { kind: 'chop', k: 1 - E.swingT / 0.55, hit: 0.69, low: low, haft: [0, 0, 0.3], rateIn: 30, rateOut: 7 }; }
+    if (E.hang || E.onHold) return null;
+    var hk = G.holdKind;
+    if (hk === 'wheel' && LF.wd && LF.wd.wheels) { var sd = LF.wd, side = E.x < sd.x ? -1 : 1, w = sd.wheels[side < 0 ? 0 : 1]; w.updateWorldMatrix(true, false); LF.v2.setFromMatrixPosition(w.matrixWorld); DECKS[E.deck].group.worldToLocal(LF.v2); return { kind: 'wheel', c: [LF.v2.x, LF.v2.y, LF.v2.z], r: 0.16, ax: [side, 0], a: LF.wa, k: G.holdK || 0, rateIn: 7, rateOut: 5 }; }
+    if (hk === 'shove' || (hk === 'cabin' && LF.bg > 0)) return { kind: 'barge', ph: LF.bg, side: 1, k: 1, rateIn: 8, rateOut: 5 };
+    if (hk || (G.holdK || 0) > 0.05 || G.drag || G.lift) return null;
+    if (G.hold && !G.pick) { H = lfHoldOf(G.hold); lv = ezLocalV(E, m); return H.one ? { kind: 'tote', vx: lv[0], vz: lv[1], side: 1, rateIn: 5 } : { kind: 'carry', mode: 'hold', vx: lv[0], vz: lv[1], hw: H.hw * sc - 0.02, hy: H.hy * sc, hz: H.hz * sc, tired: E.tired }; }
+    return null;
+  }
+  // other people's bodies: the one under it, and the one on the other end
+  var lfEzBody0 = ezBody; ezBody = function (e, m, isE, sp, swimming, d, t, dt) {
+    if (isE || !m.N || !(e.lfPin || e.lfBody)) return lfEzBody0(e, m, isE, sp, swimming, d, t, dt);
+    var req = null, pin = e.lfPin;
+    if (e.lfBody) { req = lfHeftReq(e.lfBody); if (e.lfBody.w <= 0.01 && !(LF.cur && LF.cur.H === e.lfBody)) { e.lfBody = null; req = null; } }
+    else if (pin && pin.ph !== 'done' && pin.ph !== 'lost' && !swimming) { var P = pin.P; m.fig.rotation.y = pin.yaw; req = { kind: 'pinned', bz: 0.6 * (m.fig.scale.y || 1) - (pin.ph === 'pinned' ? 0 : lfSm(pin.out) * LF.T.scoot), bh: lfUnder(P) + P.th, push: pin.push, pain: Math.min(1, 0.45 + pin.hurt * 0.6 + (LF.cur && LF.cur.pin === pin ? 0.3 : 0)), out: pin.out, sit: pin.ph === 'clear' ? Math.min(1, (LF.T.sit - pin.sitT) * 2.5) : 0, rateIn: 5, rateOut: 1.6 }; }
+    var w = NH_ANIM.body(m, req, dt, t); if (w > 0.02 && m.loco) m.loco.ok = false;
+  };
+  // hands laid over a pose that is not his own lift: under water at the piece, and up to the axe in its box
+  var lfEzxOver0 = ezxOver; ezxOver = function (E, m, w, req, sp, swimming, d, t, dt) {
+    w = lfEzxOver0(E, m, w, req, sp, swimming, d, t, dt);
+    if (LF.wet && m.N) { var Lf = LF.wet; NH_ANIM.reach(m, 'L', Lf.hl, 1, 0.5); NH_ANIM.reach(m, 'R', Lf.hr, 1, 0.5); m.curlL = m.curlR = 0.9; Lf.ok = Math.max(NH_ANIM.handGap(m, 'L', Lf.hl), NH_ANIM.handGap(m, 'R', Lf.hr)) < 0.2; w = Math.max(w, 1); }
+    if (LF.take && m.N) { var tk = LF.take, k = lfSm(tk.t / 0.26) * (1 - lfSm((tk.t - 0.34) / 0.2)); NH_ANIM.reach(m, 'R', tk.p, k, -0.2); if (k > 0.5) m.curlR = 0.9; w = Math.max(w, k); }
+    return w;
+  };
+  // after everyone is posed (and stood plumb): the thing he carries rides on his wrists; a man with his hands on a
+  // piece is square to the deck it lies on; the Act button fills as a hold goes on
+  function lfHeldSync(E, m) {
+    var p = G.hold || (G.pick && G.pick.done ? G.pick.p : null); LF.heldGap = null; if (!p || !m.N || p.g.parent !== m.fig) return;
+    var H = lfHoldOf(p), wl = LF.v, wr = LF.v2, n = m.N, sc = m.fig.scale.y || 1; m.fig.updateWorldMatrix(true, false); n.wristL.updateWorldMatrix(true, false); n.wristR.updateWorldMatrix(true, false);
+    wl.setFromMatrixPosition(n.wristL.matrixWorld); m.fig.worldToLocal(wl); wr.setFromMatrixPosition(n.wristR.matrixWorld); m.fig.worldToLocal(wr);
+    var up = G.pick && LF.pk && LF.pk.p === p ? lfSm((G.pick.t - 0.42) / 0.3) : 1, rel = LF.pk && LF.pk.p === p ? LF.pk.rel : 0, tgt = H.yaw || (H.rx || H.fix ? 0 : Math.round(rel / (Math.PI / 2)) * (Math.PI / 2)), yawL = rel + (tgt - rel) * up; LF.heldYaw = tgt;
+    if (H.one) { p.g.position.set(wr.x + 0.03, wr.y - (H.gy + 0.02) / sc, wr.z); p.g.rotation.set(0, yawL, 0); LF.heldGap = 0; }
+    else { p.g.position.set((wl.x + wr.x) / 2, (wl.y + wr.y) / 2 - H.gy / sc * (H.rx ? 0 : 1), (wl.z + wr.z) / 2 + (H.rx ? 0.03 : 0)); p.g.rotation.set((H.rx || 0) * up, yawL, 0); LF.heldGap = Math.abs(Math.hypot(wl.x - wr.x, wl.y - wr.y, wl.z - wr.z) * sc / 2 - H.hw); }
+  }
+  function lfSync(dt) {
+    var E = G.ezra, m = E.m, C = LF.cur, w = LF.gripK;
+    function square(e, k) { var r = e.m.root; if (!(k > 0.01) || !e.m._tq) return; r.quaternion.slerp(LF.q.identity(), k); r.position.x += (e.x - r.position.x) * k; r.position.z += (e.z - r.position.z) * k; }
+    square(E, lfSm(w)); if (C && C.H) square(C.H.who, lfSm(C.H.w));
+    lfHeldSync(E, m);
+    var b = LF.btn || (LF.btn = document.querySelector('#pads .act')), on = !$('hold').hidden && !$('pads').hidden, pc = on ? Math.round(Math.max(G.holdT || 0, G.calmT || 0) * 50) * 2 : -1;
+    if (b && pc !== LF.pc) { LF.pc = pc; b.classList.toggle('lfhold', on); if (on) b.style.setProperty('--lf', pc + '%'); }
+  }
+  function lfInstall() {
+    if (LF.inst) return; LF.inst = true;
+    var sync0 = syncMeshes; syncMeshes = function (dt) { sync0(dt); try { lfSync(dt); } catch (err) { if (!LF.err && window.console) console.warn('lift: ' + err.message); LF.err = 1; } };
+    var st = document.createElement('style'); st.textContent = '#pads .act.lfhold{background-image:conic-gradient(rgba(240,200,90,.6) var(--lf,0%),rgba(240,200,90,.08) 0);border-color:rgba(240,200,90,.95)}'; document.head.appendChild(st);
+  }
+  var lfPlaceProps0 = placeProps; placeProps = function () { LF.pins.forEach(function (pin) { if (pin.P.g.parent) pin.P.g.parent.remove(pin.P.g); pin.e.lfPin = null; }); LF.pins.length = 0; if (LF.dive) { keys.dive = false; LF.dive = false; } LF.cur = LF.gone = LF.th = LF.pd = LF.take = LF.dr = LF.wet = LF.pk = null; LF.gripK = 0; LF.hits = 0; lfPlaceProps0(); };
+  window.__lift = { T: LF.T, S: LF,
+    pin: function (id) { var e = G.byId[id]; if (!e || e.plea) return false; e.pleaded = true; e.plea = { kind: 'pinned', t: 60, cd: 3, heard: true }; e.state = 'pinned'; e.vx = e.vz = 0; pleaMarks(e, true); return !!lfPinOf(e); },
+    state: function () { var E = G.ezra, m = E.m, C = LF.cur, o = { cur: C ? C.kind : null, done: !!(C && C.done), bar: G.holdT, hits: LF.hits, grip: C ? C.E.w : 0, at: !!(C && C.E.at), err: LF.err || 0, heldGap: LF.heldGap, body: NH_ANIM.bodyKind(m), tilt: m._tq ? Math.acos(Math.min(1, Math.abs(m.root.quaternion.w))) * 114.6 : 0 };
+      function gaps(Lf) { return [NH_ANIM.handGap(Lf.who.m, 'L', Lf.hl), NH_ANIM.handGap(Lf.who.m, 'R', Lf.hr)]; }
+      if (C) { o.gap = gaps(C.E); o.h = C.E.P.h.slice(); o.end = C.E.s === 1 ? 0 : 1; o.edge = (C.E.hl[1] + C.E.hr[1]) / 2; if (C.H) o.helper = { id: C.H.who.id, at: C.H.at, grip: C.H.w, gap: gaps(C.H) }; if (C.kind === 'wreck') o.k = C.k; }
+      o.pins = LF.pins.map(function (p) { return { id: p.e.id, ph: p.ph, out: p.out, h: p.P.h.slice(), under: lfUnder(p.P), legH: p.P.legH, legs: p.P.legs, kind: p.P.kind, state: p.e.state, x: p.e.x, z: p.e.z, yaw: p.yaw, cx: p.P.cx, cz: p.P.cz, u: p.P.u.slice(), L: p.P.L }; });
+      if (G.hold && m.N) { var p = G.hold, H = lfHoldOf(p), sc = m.fig.scale.y || 1, wl = new THREE.Vector3(), wr = new THREE.Vector3(), q = p.g.position; m.N.wristL.getWorldPosition(wl); m.fig.worldToLocal(wl); m.N.wristR.getWorldPosition(wr); m.fig.worldToLocal(wr);
+        // how far each wrist is from where it holds the thing (the thing's own frame is his: it is carried square to him)
+        var oR = H.one ? Math.hypot(wr.x + 0.03 - q.x, wr.y - (H.gy + 0.02) / sc - q.y, wr.z - q.z) : Math.hypot(wr.x - (q.x + H.hw / sc), wr.y - (q.y + (H.rx ? 0 : H.gy / sc)), wr.z - (q.z - (H.rx ? 0.03 : 0))), oL = H.one ? 0 : Math.hypot(wl.x - (q.x - H.hw / sc), wl.y - (q.y + (H.rx ? 0 : H.gy / sc)), wl.z - (q.z - (H.rx ? 0.03 : 0)));
+        o.held = { kind: p.kind, one: !!H.one, onHim: p.g.parent === m.fig, off: Math.max(oR, oL) * sc, y: q.y * sc }; }
+      return o; } };
+  // ================= end HANDS ON THINGS =================
 
   // ================= THE NIGHT AS A STORY: acts, intensity, a director that keeps it building =================
   // The sinking plays in five acts. Each act raises the floor of the tension (score, chatter, how often the ship
@@ -11095,7 +11553,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     } else if (p) {
       who = p.name + '<span>' + p.role + (p.story ? ' · ' + p.story.split('. ')[0] + '.' : '') + '</span>';
       if (p.state === 'trapped') ks.push('<span class="k">Behind a jammed door</span>');
-      else if (p.state === 'pinned') ks.push('<span class="k"><b>E</b>Hold to lift the beam</span>');
+      else if (p.state === 'pinned') ks.push('<span class="k"><b>E</b>Hold to lift it</span>');
       else if (p.state === 'panic' || p.state === 'frozen') ks.push('<span class="k"><b>F</b>Hold to calm</span>');
       else if (p.state === 'errand' || (p.state === 'hiding' && p.shelter) || p.state === 'argue') ks.push('<span class="k"><b>F</b>Hold to talk them out of it</span>');
       else if (ppTalkable(p)) ks.push('<span class="k"><b>F</b>Hold to ' + ({ sit: 'get them up', pray: 'talk to them', warden: 'say that stair is blocked' }[p.sc.kind] || 'steady them') + '</span>');
