@@ -15887,6 +15887,189 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       SOL.off = was; o.pieces = SOL.decks[E.deck].list.length; return o; },
     rebuild: function () { SOL.tried = false; SOL.decks = null; solReady(); solLoose(); }, off: function (v) { SOL.off = !!v; } };
   // ================= end SOLID FURNITURE =================
+  // ================= THE ATT (agent/tilt): you can tell which way she is going over =================
+  // The hull's attitude was always drawn true (the camera keeps the world's horizon, the rooms lean in frame), but
+  // nothing in view said so: Ezra and everyone aboard stood square to the deck, so they leaned with the walls, and
+  // nothing hung. This block adds the things a person reads a slope from, all on top of what is there:
+  //   1. PEOPLE STAND UP AGAINST GRAVITY. Anyone on their feet on Ezra's deck is turned about the hips to the world's
+  //      vertical (ATT.T.body*), so the door frames and bulkheads lean and the people do not. People lying, sitting
+  //      low, swimming, carried, thrown or in a cutscene are left square to the deck. A lurch throws Ezra toward the
+  //      low side for a moment before he rights himself.
+  //   2. THE CAMERA SHOWS A LITTLE MORE LEAN THAN THERE IS. The room's roll as seen in frame is pushed further by
+  //      ATT.T.camGain (capped at camMax), eased, less on the open deck, none while swimming, almost none with
+  //      "less motion". A lurch gives it a short shove the same way.
+  //   3. THINGS HANG PLUMB. A brass lantern on a bracket hangs every few metres along the passage walls and the
+  //      deckhouses (one instanced mesh and one merged mesh of brackets on the deck in view, unlit), and the atrium's
+  //      chandelier hangs true from its cord. They swing when she lurches. A few bottles loose on the deck roll from
+  //      the high side to the low one, from a degree and a half (one more instanced mesh).
+  //   4. A LURCH IS FELT: the phone buzzes (the existing buzz(), touch only) with the shove above.
+  //   5. A LEVEL, small, bottom centre: a ball in a brass dish that lies toward the low side whichever way the
+  //      camera faces (up the screen is ahead). It is not there on a level ship.
+  // nh.tiltOff=1 switches the block off. Test hook: window.__tilt (T: the tunables, state()).
+  var ATT = { off: false, err: 0,
+    T: { // ---- tunables (degrees, metres, seconds)
+      bodyK: 1, bodyMax: 16, bodyPivot: 0.5, bodyEase: 6, bodyLow: 0.75, bodyHigh: 1.15, // how upright people stand; the tilt it gives up at; the height it turns about; head heights (per unit of body scale) between which someone counts as on their feet
+      stagger: 7, staggerFade: 1.5, // a lurch throws Ezra this far toward the low side; how fast he rights himself
+      camGain: 0.9, camMax: 5, camEase: 2.5, camDeckA: 0.6, camSwim: 0, camLess: 0.2, // extra roll of the room in frame, as a share of what is seen; its cap; easing; the share kept on the open deck, while swimming, with less motion
+      kick: 1.6, kickFade: 2.2, lurchRate: 0.45, lurchGap: 3, buzz: [40, 50, 90], // the camera's shove on a lurch; what counts as a lurch (deg/s of list) and how soon another can come
+      hangStep: 5, hangMax: 24, hangArm: 0.2, hangDrop: 0.46, hangLim: 0.3, hangW: 4.6, hangDamp: 0.1, hangIdle: 0.012, hangNear: 1.1, // lantern spacing and count a deck; bracket length; how far the lantern hangs; how far (tangent) it can swing toward its wall; pendulum rate and damping; the small swing it always has
+      gaugeMin: 1.2, gaugeFull: 3, gaugeDeg: 20, // the level fades in between these (degrees); the tilt that puts its ball on the rim
+      rollN: 5, rollMin: 1.5, rollK: 0.35, rollDrag: 0.5, rollNear: 2.5, rollFar: 7.5, rollRest: 4 }, // bottles loose on the deck: how many, the slope they start on, how freely they roll, where they turn up round Ezra, how long one lies still before it is gone
+    up: new THREE.Vector3(0, 1, 0), nw: new THREE.Vector3(0, 1, 0), ax: new THREE.Vector3(1, 0, 0), q: new THREE.Quaternion(), q1: new THREE.Quaternion(), v: new THREE.Vector3(), v2: new THREE.Vector3(), m4: new THREE.Matrix4(), one: new THREE.Vector3(1, 1, 1), dn: new THREE.Vector3(0, -1, 0),
+    ang: 0, angPrev: null, list: 0, pitch: 0, stag: 0, lurches: 0, lurchCd: 0, lurchSeen: false, cam: { seen: 0, extra: 0, kick: 0, on: false }, sw: { x: 0, z: 0, vx: 0, vz: 0 }, hang: {}, roll: { mesh: null, items: [], dk: null, moving: 0, live: 0 }, tilted: [], ez: { k: 0, deg: 0 }, gauge: null, gk: -1, cost: { acc: 0, n: 0, ms: 0, max: 0 } }; // (cost.ms: this block's own time a frame, averaged over the last sixty)
+  try { ATT.off = localStorage.getItem('nh.tiltOff') === '1'; } catch (e) {}
+  function attSm(u) { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); }
+  // the attitude now, from the hull as it is drawn: the world's up in the ship's own axes (up), the ship's up in the world (nw)
+  function attAtt(dt) {
+    var S = ATT, T = S.T; S.q1.copy(pivot.quaternion); S.nw.set(0, 1, 0).applyQuaternion(S.q1); S.q1.invert(); S.up.set(0, 1, 0).applyQuaternion(S.q1);
+    S.ang = Math.acos(S.up.y > 1 ? 1 : S.up.y) * 57.29578; S.list = pivot.rotation.x * 57.29578; S.pitch = pivot.rotation.z * 57.29578;
+    var h = Math.hypot(S.up.x, S.up.z); if (h > 1e-6) S.ax.set(S.up.z / h, 0, -S.up.x / h); // the level line across the slope: turning about it by ang stands a thing up
+    // a lurch: the old timed one (G.lurch), or the list going over faster than it creeps
+    var rate = S.angPrev == null || dt <= 0 ? 0 : (S.ang - S.angPrev) / dt, jump = S.angPrev != null && Math.abs(S.ang - S.angPrev) > 1.5; S.angPrev = S.ang; S.lurchCd -= dt; S.jump = jump;
+    var edge = (G.lurch || 0) > 0.9 && !S.lurchSeen; S.lurchSeen = (G.lurch || 0) > 0.5;
+    if ((edge || (rate > T.lurchRate && !jump)) && S.lurchCd <= 0 && S.ang > 0.6 && G.running) { S.lurchCd = T.lurchGap; S.lurches++; S.stag = 1; S.cam.kick = T.kick * MOTION(); S.sw.vx -= S.up.x * 9; S.sw.vz -= S.up.z * 9; if (!edge || S.ang > 2) buzz(T.buzz); }
+    S.stag = Math.max(0, S.stag - dt * T.staggerFade); S.cam.kick *= Math.exp(-dt * T.kickFade);
+  }
+  // ---- 1. people
+  function attBody(e, isE, dt) {
+    var S = ATT, T = S.T, m = e.m, r = m.root, want = 0, D = DECKS[e.deck];
+    var hard = S.off || !r.visible || !D || r.parent !== D.group || !!m.rd || e.gettingUp || e.carried || e.shoulder || e.state === 'lost' || !m.head; // thrown, carried, gone, or not standing on this deck at all: let go of him at once
+    if (hard) { m._tk = 0; if (m._tq) { r.quaternion.identity(); m._tq = 0; } if (isE) { S.ez.k = 0; S.ez.deg = 0; } return; }
+    if (!(isE && (EZ.afloat || G.vault)) && S.ang > 0.05) {
+      var a = m.head.matrixWorld.elements, b = r.matrixWorld.elements, hh = ((a[12] - b[12]) * S.nw.x + (a[13] - b[13]) * S.nw.y + (a[14] - b[14]) * S.nw.z) / (m.fig.scale.y || 1);
+      want = attSm((hh - T.bodyLow) / (T.bodyHigh - T.bodyLow)); }
+    var k = m._tk || 0; k += (want - k) * Math.min(1, dt * T.bodyEase); m._tk = k;
+    if (k < 0.004) { if (m._tq) { r.quaternion.identity(); m._tq = 0; m._tk = 0; } if (isE) { S.ez.k = 0; S.ez.deg = 0; } return; }
+    var deg = Math.min(S.ang * T.bodyK, T.bodyMax) * k - (isE ? S.stag * S.stag * Math.min(T.stagger, S.ang * 1.5) : 0), an = deg / 57.29578;
+    if (!m._tq) { m._tq = 1; if (S.tilted.indexOf(m) < 0) S.tilted.push(m); }
+    r.quaternion.setFromAxisAngle(S.ax, an);
+    var p = T.bodyPivot * (m.fig.scale.y || 1), sn = Math.sin(an); // about the hips, not the heels: the head does not go into the uphill wall
+    if (isE) { var hw = EZX.perch ? 1 : Math.max(EZX.hands.L.w, EZX.hands.R.w); m._tp = (m._tp == null ? 1 : m._tp) + ((1 - hw) - (m._tp == null ? 1 : m._tp)) * Math.min(1, dt * 10); p *= m._tp; } // a hand placed on the ship was placed before this shift: with a hand on something he turns about his feet
+    if (isE || (Math.abs(r.position.x - e.x) < 1e-5 && Math.abs(r.position.z - e.z) < 1e-5)) { r.position.x += p * sn * S.ax.z; r.position.z -= p * sn * S.ax.x; }
+    if (isE) { S.ez.k = k; S.ez.deg = deg; }
+  }
+  function attClear() { var L = ATT.tilted; for (var i = 0; i < L.length; i++) if (L[i]._tq) { L[i].root.quaternion.identity(); L[i]._tq = 0; L[i]._tk = 0; } L.length = 0; ATT.ez.k = 0; ATT.ez.deg = 0; }
+  // ---- 3. things that hang
+  function attGeo(parts) { // boxes and cylinders into one unlit, vertex-coloured geometry
+    var pos = [], col = [], c = new THREE.Color();
+    parts.forEach(function (p) { var g = p[0].toNonIndexed(); g.translate(p[1], p[2], p[3]); var a = g.attributes.position.array; c.set(p[4]); for (var i = 0; i < a.length; i += 3) { pos.push(a[i], a[i + 1], a[i + 2]); col.push(c.r, c.g, c.b); } g.dispose(); p[0].dispose(); });
+    var o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return o;
+  }
+  function attWall(D, x, z) { var L = D.coll; for (var i = 0; i < L.length; i++) { var b = L[i]; if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) return true; } return false; }
+  function attHangBuild(dk) {
+    var S = ATT, T = S.T, D = DECKS[dk], pts = [], H = Math.min(D.wallH || D.H, D.H), py = Math.min(1.74, H - 0.08);
+    // a spot on a wall line: there is wall here and a little to each side (so not a doorway), and clear floor in front of it
+    function tryAt(x, zw, s, alongZ) {
+      if (pts.length >= T.hangMax) return; var q = function (a, b) { return alongZ ? attWall(D, b, a) : attWall(D, a, b); };
+      var w = null; for (var o = -0.12; o <= 0.121; o += 0.06) if (q(x, zw + o) && q(x - 0.7, zw + o) && q(x + 0.7, zw + o)) { w = zw + o; break; } if (w == null) return;
+      var f = w, n = 0; while (q(x, f) && n++ < 20) f += s * 0.03; if (n >= 20) return; // the wall's face on this side
+      for (var c = 0.25; c < 0.8; c += 0.25) if (q(x, f + s * c)) return;
+      var px = alongZ ? f + s * T.hangArm : x, pz = alongZ ? x : f + s * T.hangArm; if (px < 1 || px > 91 || pz < 0.8 || pz > 19.2) return;
+      for (var i = 0; i < pts.length; i++) if (Math.hypot(pts[i].x - px, pts[i].z - pz) < 2.4) return;
+      pts.push({ x: px, y: py, z: pz, nx: alongZ ? s : 0, nz: alongZ ? 0 : s, ph: (px * 1.7 + pz * 2.3) % 6.283 });
+    }
+    var runs = D.cors.map(function (c) { return [c[0], c[1], c[2], c[3], 1]; }); // inside a passage: both walls, lanterns on the passage side
+    if (D.open) D.rooms.forEach(function (r) { runs.push([r[2], r[3], r[4], r[5], -1]); }); // the open deck: round the deckhouses, on the outside
+    runs.forEach(function (c) { var x, z, st = T.hangStep;
+      if (c[2] >= c[3]) for (x = c[0] + 2; x < c[0] + c[2] - 0.9; x += st) { tryAt(x, c[1], c[4], false); tryAt(x + st / 2, c[1] + c[3], -c[4], false); }
+      else for (z = c[1] + 2; z < c[1] + c[3] - 0.9; z += st) { tryAt(z, c[0], c[4], true); tryAt(z + st / 2, c[0] + c[2], -c[4], true); } });
+    var h = { dk: dk, pts: pts, mesh: null, arms: null, off: 0, clamped: 0 }; S.hang[dk] = h; if (!pts.length) return h;
+    if (!S.geo) { var d = T.hangDrop, brass = 0x6E5526, dark = 0x2A2218;
+      S.geo = attGeo([[new THREE.BoxGeometry(0.014, d - 0.22, 0.014), 0, -(d - 0.22) / 2, 0, dark], [new THREE.CylinderGeometry(0.03, 0.068, 0.04, 6), 0, -d + 0.22, 0, brass], [new THREE.CylinderGeometry(0.055, 0.055, 0.17, 6, 1, true), 0, -d + 0.115, 0, 0xFFC565], [new THREE.CylinderGeometry(0.068, 0.068, 0.03, 6), 0, -d + 0.015, 0, brass]]);
+      S.mat = new THREE.MeshBasicMaterial({ vertexColors: true }); S.mat.__nb = 1; }
+    var im = new THREE.InstancedMesh(S.geo, S.mat, pts.length); im.frustumCulled = false; im.__nb = 1; im.name = 'tilt-lanterns'; im.matrixAutoUpdate = false; D.group.add(im); h.mesh = im;
+    var ap = []; pts.forEach(function (p) { var L = T.hangArm + 0.06, bx = p.nx ? L : 0.03, bz = p.nz ? L : 0.03; ap.push([new THREE.BoxGeometry(bx, 0.03, bz), p.x - p.nx * L / 2 + p.nx * 0.02, p.y + 0.012, p.z - p.nz * L / 2 + p.nz * 0.02, 0x2A2218]); });
+    var am = new THREE.Mesh(attGeo(ap), S.mat); am.frustumCulled = false; am.__nb = 1; am.name = 'tilt-brackets'; am.matrixAutoUpdate = false; D.group.add(am); h.arms = am;
+    return h;
+  }
+  function attHang(dt, t) {
+    var S = ATT, T = S.T, W = S.sw, E = G.ezra, uy = S.up.y || 1, tx = -S.up.x / uy, tz = -S.up.z / uy, w = T.hangW, n = dt > 0.034 ? 2 : 1, h1 = dt / n;
+    for (var s = 0; s < n; s++) { W.vx += (w * w * (tx - W.x) - 2 * T.hangDamp * w * W.vx) * h1; W.vz += (w * w * (tz - W.z) - 2 * T.hangDamp * w * W.vz) * h1; W.x += W.vx * h1; W.z += W.vz * h1; }
+    if (S.jump || !(Math.abs(W.x) < 2 && Math.abs(W.z) < 2)) { W.x = tx; W.z = tz; W.vx = W.vz = 0; } // (the clock was moved, not the ship: nothing swings)
+    var h = S.hang[E.deck] || attHangBuild(E.deck), im = h.mesh, i, p, off = 0, cl = 0;
+    if (im) { var idle = T.hangIdle * Math.min(1, S.ang / 2), D = DECKS[E.deck]; im.visible = h.arms.visible = !S.off;
+      if (!S.off) { S.v2.copy(camera.position); ship.worldToLocal(S.v2); var cx = S.v2.x, cy = S.v2.y - D.y, cz = S.v2.z, sc; // (one right in front of the lens is not drawn)
+        for (i = 0; i < h.pts.length; i++) { p = h.pts[i]; var dx = W.x + Math.sin(t * w + p.ph) * idle, dz = W.z + Math.cos(t * w * 0.93 + p.ph) * idle, tw = -(dx * p.nx + dz * p.nz); // toward its own wall
+          if (tw > T.hangLim) { dx += (tw - T.hangLim) * p.nx; dz += (tw - T.hangLim) * p.nz; cl++; }
+          S.v.set(dx, -1, dz).normalize(); S.q.setFromUnitVectors(S.dn, S.v); sc = attSm((Math.hypot(p.x - cx, p.y - 0.25 - cy, p.z - cz) - T.hangNear) / 0.6); S.v2.set(p.x, p.y, p.z); S.m4.compose(S.v2, S.q, S.one.set(sc, sc, sc)); im.setMatrixAt(i, S.m4);
+          if (tw <= T.hangLim) { var c = -(S.v.x * S.up.x + S.v.y * S.up.y + S.v.z * S.up.z); off = Math.max(off, Math.acos(c > 1 ? 1 : c) * 57.29578); } }
+        im.instanceMatrix.needsUpdate = true; h.off = off; h.clamped = cl; } }
+    // the atrium's chandelier, until the night tears it down
+    var ch = ATRIUM.chandelier; if (ch && !WX.chand && ch.visible) { if (S.off) { if (S.chq) { ch.quaternion.identity(); S.chq = 0; } } else { S.v.set(W.x, -1, W.z).normalize(); ch.quaternion.setFromUnitVectors(S.dn, S.v); S.chq = 1; } }
+  }
+  // ---- 3b. things that roll: a few bottles loose on the deck Ezra is on. They start at the high side and roll to the low one
+  function attRoll(dt) {
+    var S = ATT, T = S.T, R = S.roll, E = G.ezra, dk = E.deck, D = DECKS[dk], i, it, sl = Math.hypot(S.up.x, S.up.z), dxn = sl > 1e-5 ? -S.up.x / sl : 0, dzn = sl > 1e-5 ? -S.up.z / sl : 1;
+    if (!R.mesh) { var g = attGeo([[new THREE.CylinderGeometry(0.05, 0.05, 0.2, 8), 0, 0, 0, 0xFFFFFF], [new THREE.CylinderGeometry(0.02, 0.045, 0.1, 6, 1, true), 0, 0.15, 0, 0xFFFFFF], [new THREE.CylinderGeometry(0.051, 0.051, 0.08, 8, 1, true), 0, -0.02, 0, 0xD9CFAE]]); g.rotateZ(Math.PI / 2); g.computeVertexNormals();
+      var mt = new THREE.MeshLambertMaterial({ vertexColors: true }); mt.__nb = 1; R.mesh = new THREE.InstancedMesh(g, mt, T.rollN); R.mesh.frustumCulled = false; R.mesh.__nb = 1; R.mesh.name = 'tilt-bottles'; R.mesh.matrixAutoUpdate = false;
+      var cs = [0x2F5A3A, 0x6B4A22, 0x35513F, 0x7A5A2A, 0x2B4A52], c = new THREE.Color(); for (i = 0; i < T.rollN; i++) { R.mesh.setColorAt(i, c.set(cs[i % cs.length])); R.items.push({ live: false, wait: 0.5 + i * 0.9, x: 0, z: 0, v: 0, spin: 0, sc: 0, rest: 0, life: 4, b: 0, yaw: 0 }); } }
+    if (R.dk !== dk || R.mesh.parent !== D.group) { R.dk = dk; D.group.add(R.mesh); for (i = 0; i < R.items.length; i++) { R.items[i].live = false; R.items[i].sc = 0; R.items[i].wait = 0.4 + i * 0.7; } }
+    var on = !S.off && !TUT && G.running && sl > Math.sin(T.rollMin / 57.29578), acc = 9.8 * sl * T.rollK, mov = 0, live = 0; R.mesh.visible = !S.off;
+    for (i = 0; i < R.items.length; i++) { it = R.items[i];
+      if (!it.live) { it.wait -= dt; if (on && it.wait <= 0) { it.wait = 0.8;
+          for (var tr = 0; tr < 4 && !it.live; tr++) { var a = Math.random() * 6.283, rr = T.rollNear + Math.random() * (T.rollFar - T.rollNear), x = E.x + Math.cos(a) * rr, z = E.z + Math.sin(a) * rr;
+            if (x < 1.5 || x > 90.5 || z < 1.2 || z > 18.8 || D.lab[cellOf(x, z)] === 0 || attWall(D, x, z) || depthAt(dk, x, G.t, z) > 0.05) continue;
+            for (var st = 0; st < 24; st++) { var ux = x - dxn * 0.25, uz = z - dzn * 0.25; if (ux < 1.5 || ux > 90.5 || uz < 1.2 || uz > 18.8 || attWall(D, ux, uz) || D.lab[cellOf(ux, uz)] === 0) break; x = ux; z = uz; } // back up the slope to whatever is there
+            if (Math.hypot(x - E.x, z - E.z) < 1.2) continue;
+            it.live = true; it.x = x; it.z = z; it.v = 0; it.sc = 0; it.rest = 0; it.b = 0; it.life = T.rollRest * (0.6 + Math.random()); it.yaw = (Math.random() - 0.5) * 0.5; it.fade = false; } } }
+      else {
+        it.v += (acc - T.rollDrag * it.v) * dt; var nx = it.x + dxn * it.v * dt, nz = it.z + dzn * it.v * dt, sg = it.v < 0 ? -1 : 1;
+        if (nx < 1 || nx > 91 || nz < 0.8 || nz > 19.2 || attWall(D, nx + dxn * 0.09 * sg, nz + dzn * 0.09 * sg)) { if (it.v > 0.45 && it.b < 2) { it.v *= -0.3; it.b++; } else it.v = 0; }
+        else { it.x = nx; it.z = nz; it.spin += it.v * dt / 0.05; }
+        if (Math.abs(it.v) < 0.03) it.rest += dt; else { it.rest = 0; mov++; }
+        if (it.rest > it.life || !on || Math.hypot(it.x - E.x, it.z - E.z) > 17 || depthAt(dk, it.x, G.t, it.z) > 0.12) it.fade = true;
+        it.sc += (it.fade ? -2.5 : 3) * dt; if (it.sc > 1) it.sc = 1; if (it.sc <= 0) { it.sc = 0; it.live = false; it.wait = 0.6 + Math.random() * 2.5; } live++; }
+      S.q.setFromAxisAngle(S.dn, -(Math.atan2(dxn, dzn) + it.yaw)); S.q1.setFromAxisAngle(S.v.set(1, 0, 0), it.spin); S.q.multiply(S.q1); S.v2.set(it.x, 0.052, it.z); R.mesh.setMatrixAt(i, S.m4.compose(S.v2, S.q, S.one.set(it.sc, it.sc, it.sc))); }
+    R.mesh.instanceMatrix.needsUpdate = true; R.moving = mov; R.live = live;
+  }
+  // ---- 5. the level
+  function attGauge() {
+    var S = ATT, T = S.T, g = S.gauge;
+    if (!g) { g = S.gauge = document.createElement('div'); g.id = 'attG'; g.setAttribute('aria-hidden', 'true');
+      g.style.cssText = 'position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));width:44px;height:44px;margin-left:-22px;pointer-events:none;z-index:6;opacity:0;transition:opacity .6s';
+      g.innerHTML = '<svg viewBox="-22 -22 44 44" width="44" height="44"><circle r="20" fill="#0B0E14" fill-opacity=".45" stroke="#C9A65A" stroke-opacity=".8" stroke-width="1.5"/><circle r="7" fill="none" stroke="#C9A65A" stroke-opacity=".45" stroke-width="1"/><path d="M-20 0h6M14 0h6M0 -20v6M0 14v6" stroke="#C9A65A" stroke-opacity=".45" stroke-width="1"/><circle id="attN" r="4.2" fill="#F3E3B4"/></svg>';
+      document.body.appendChild(g); S.needle = g.querySelector('#attN'); }
+    var show = !S.off && G.running && !G.cine && !G.cap && !G.climb && !G.over && !TUT ? attSm((S.ang - T.gaugeMin) / (T.gaugeFull - T.gaugeMin)) : 0;
+    // a ball in a dish: it lies toward the low side, as seen from behind the camera (up the screen is ahead)
+    var sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw), dx = -S.up.x, dz = -S.up.z, r = Math.min(1, Math.hypot(dx, dz) / Math.sin(T.gaugeDeg / 57.29578)), h = Math.hypot(dx, dz) || 1;
+    var bx = -(dx * cy - dz * sy) / h * r * 15, by = -(dx * sy + dz * cy) / h * r * 15, key = Math.round(bx * 2) * 97 + Math.round(by * 2) + (show > 0.02 ? 100000 * Math.round(show * 10) : 0);
+    S.ball = [bx, by]; if ((S.gf = (S.gf || 0) + 1) % 40 === 1) { var tu = document.body.classList.contains('touchui') ? '-236px' : '-22px'; if (g.style.marginLeft !== tu) g.style.marginLeft = tu; } // on a phone it sits beside the stick, clear of the prompt in the middle
+    if (key !== S.gk) { S.gk = key; g.style.opacity = (show * 0.9).toFixed(2); S.needle.setAttribute('cx', bx.toFixed(1)); S.needle.setAttribute('cy', by.toFixed(1)); }
+  }
+  // ---- 2. the camera (after everything else that turns it)
+  function attCam(dt) {
+    var S = ATT, T = S.T, C = S.cam, E = G.ezra, on = !S.off && !!E && !G.cine && !G.cap && !G.capRoll && !G.climb && !window.__dbgCam; C.on = on;
+    if (!on) { C.extra = 0; C.kick = 0; C.seen = 0; return; }
+    camera.updateMatrixWorld(); var e = camera.matrixWorld.elements, n = S.nw, ax = n.x * e[0] + n.y * e[1] + n.z * e[2], ay = n.x * e[4] + n.y * e[5] + n.z * e[6]; C.seen = Math.atan2(ax, ay);
+    var k = (OPTS.lessMotion ? T.camLess : 1) * (E.deck === 'A' ? T.camDeckA : 1) * (EZ.afloat || CAM.under ? T.camSwim : 1) * (G.running ? 1 : 0), mx = T.camMax / 57.29578, tg = Math.max(-mx, Math.min(mx, C.seen * T.camGain)) * k;
+    if (C.k == null) C.k = k; C.k += (k - C.k) * Math.min(1, dt * T.camEase); tg = Math.max(-mx, Math.min(mx, C.seen * T.camGain)) * C.k; // the share eases (into the water, onto the open deck); the roll itself follows the view at once, or turning the camera would swim
+    C.extra = tg + (C.seen < 0 ? -1 : 1) * C.kick / 57.29578 * (k > 0 ? 1 : 0);
+    if (Math.abs(C.extra) > 1e-5 && C.extra === C.extra) camera.rotateZ(C.extra);
+  }
+  var attSync0 = syncMeshes; syncMeshes = function (dt) {
+    attSync0(dt); if (ATT.err || !G || !G.ezra) return; var c0 = performance.now();
+    try { var E = G.ezra, dk = E.deck, L = G.ents, i; attAtt(dt);
+      if (ATT.off) { if (ATT.tilted.length) attClear(); } else { attBody(E, true, dt); for (i = 0; i < L.length; i++) if (L[i].deck === dk && L[i].m && (L[i].m._tq || L[i].m.root.visible)) attBody(L[i], false, dt); }
+      attHang(dt, G.t); attRoll(dt); ATT.cost.acc += performance.now() - c0;
+    } catch (err) { ATT.err = 1; ATT.off = true; attClear(); if (window.console) console.warn('tilt off: ' + err.message); }
+  };
+  var attLook0 = lookTick; lookTick = function (subm, dt) {
+    attLook0(subm, dt); if (ATT.err || !G || !G.ezra) return; var c0 = performance.now(), C = ATT.cost;
+    try { if ((G.cine || G.cap || G.climb) && ATT.tilted.length) attClear(); attCam(dt); attGauge(); C.acc += performance.now() - c0; if (++C.n >= 60) { C.ms = C.acc / C.n; C.max = Math.max(C.max, C.ms); C.n = 0; C.acc = 0; } } catch (err) { ATT.err = 1; ATT.off = true; if (window.console) console.warn('tilt off: ' + err.message); }
+  };
+  window.__tilt = { T: ATT.T, S: ATT,
+    off: function (v) { ATT.off = !!v; },
+    state: function () {
+      var S = ATT, E = G.ezra, r = E.m.root, h = S.hang[E.deck] || { pts: [] }, o = { on: !S.off && !S.err, pitch: S.pitch, list: S.list, total: S.ang, lurches: S.lurches, stagger: S.stag,
+        cam: { on: S.cam.on, seen: S.cam.seen * 57.29578, extra: S.cam.extra * 57.29578, kick: S.cam.kick, share: S.cam.k },
+        body: { k: S.ez.k, lean: S.ez.deg, offUp: 0, others: 0, othersOff: 0 }, hang: { deck: E.deck, n: h.pts.length, off: h.off || 0, clamped: h.clamped || 0, chandelier: !!S.chq },
+        roll: { live: S.roll.live, moving: S.roll.moving }, cost: S.cost.ms, gauge: S.gauge ? +S.gauge.style.opacity : 0, ball: S.ball || [0, 0] };
+      // measured, not remembered: how far Ezra's own axis and the others' are from the world's up
+      r.updateWorldMatrix(true, false); var e = r.matrixWorld.elements, l = Math.hypot(e[4], e[5], e[6]) || 1; o.body.offUp = Math.acos(Math.max(-1, Math.min(1, e[5] / l))) * 57.29578;
+      G.ents.forEach(function (p) { if (p.deck === E.deck && p.m._tq && p.m._tk > 0.95) { p.m.root.updateWorldMatrix(true, false); var a = p.m.root.matrixWorld.elements, d = Math.acos(Math.max(-1, Math.min(1, a[5] / (Math.hypot(a[4], a[5], a[6]) || 1)))) * 57.29578; o.body.others++; o.body.othersOff = Math.max(o.body.othersOff, d); } });
+      o.nan = !(o.total === o.total && o.cam.seen === o.cam.seen && o.cam.extra === o.cam.extra && o.body.offUp === o.body.offUp && o.hang.off === o.hang.off && S.sw.x === S.sw.x);
+      return o; } };
+  // ================= end THE TILT =================
   function frame(now) {
     if (EZX.man && !EZX.stepping) { requestAnimationFrame(frame); return; } // (agent/ezra) test clock: window.__ezra.step() drives the frames
     if (PROF.on) { PF('idle'); PROF.frames++; }
