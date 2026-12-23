@@ -102,7 +102,7 @@ export class Input {
   }
   // Accessibility: with sprintToggle on, a press of RT latches push/sprint on and the next press turns
   // it off; letting go of the trigger does nothing. Resets (pause, layout change, unplug) force it off.
-  _press(a) { if (a === 'sprint' && this.sprintToggle && this.held.sprint) { this._release(a, true); return; } if (!this.held[a]) { this.held[a] = true; this.pressT[a] = this.time; this.consumed[a] = false; for (const l of this.listeners) l(a); } }
+  _press(a) { if (a === 'sprint' && this.sprintToggle && this.held.sprint) { this._release(a, true); return; } if (!this.held[a]) { if (a === 'sprint') this.sprintGap = this.time - (this.releaseT.sprint ?? -99); /* how long RT had been left alone (js/player.js meantTransfer) */ this.held[a] = true; this.pressT[a] = this.time; this.consumed[a] = false; for (const l of this.listeners) l(a); } }
   _release(a, force = false) { if (a === 'sprint' && this.sprintToggle && !force) return; if (this.held[a]) { this.held[a] = false; this.releaseT[a] = this.time; this.holdLen[a] = this.time - this.pressT[a]; this.relUsed[a] = force; } }
   // Buffered release (the skater ollie fires on letting go): true once per release within the window.
   takeRelease(a, window = 0.12) { if (this.relUsed[a] || this.held[a] || this.time - this.releaseT[a] > window + this.lastDt + 1e-6) return false; this.relUsed[a] = true; return true; }

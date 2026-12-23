@@ -62,11 +62,16 @@ export class CamRig {
     this.yaw -= look.x * this.sens;
     this.pitch = clamp(this.pitch + look.y * this.sens * (this.invertY ? -1 : 1), -0.35, 1.2);
     const v = player.vel, hs = Math.hypot(v.x, v.z);
-    // auto-follow behind momentum when the player isn't steering the camera
-    if (this.idle > 0.7 && hs > 2.5 && player.state !== 'hang') {
+    // in a pipe: side-on, looking along it, with both walls in the picture (whichever way along has the room). The right
+    // stick still wins
+    const pipe = player.mode === 'board' && player.pipe && !player.pipe.off && player.pipe.n > 0 ? player.pipe : null; this.pipeK = damp(this.pipeK || 0, pipe ? 1 : 0, 2.5, dt);
+    if (pipe && this.idle > 0.7) {
+      if (pipe.view === undefined) { const a = Math.atan2(pipe.up.z, -pipe.up.x), T = this.target, room = (y) => this.world.raycast(T, this._d.set(-Math.sin(y), 0.3, -Math.cos(y)).normalize(), 9), near = Math.abs(wrapAngle(a - this.yaw)) < Math.PI / 2 ? a : a + Math.PI, far = near + Math.PI; pipe.view = room(near) > 6.5 || room(near) >= room(far) ? near : far; }
+      this.yaw = dampAngle(this.yaw, pipe.view, 2.2, dt); this.pitch = damp(this.pitch, 0.24, 1.5, dt);
+    } else if (this.idle > 0.7 && hs > 2.5 && player.state !== 'hang') {
       const heading = Math.atan2(v.x, v.z);
       const back = Math.abs(wrapAngle(heading - this.yaw));
-      const rate = (player.mode === 'foot' ? 1.4 : 2.4) * Math.min(1, (this.idle - 0.7) * 2) * (back > 2.6 ? 0.25 : 1);
+      const rate = (player.mode === 'foot' ? 1.4 : 2.4) * Math.min(1, (this.idle - 0.7) * 2) * (back > 2.6 && !player.pipe ? 0.25 : 1);
       this.yaw = dampAngle(this.yaw, heading, rate, dt);
       const wantPitch = player.mode === 'board' ? 0.24 : 0.32;
       this.pitch = damp(this.pitch, wantPitch + (player.state === 'air' ? 0.08 : 0), 1.2, dt);
@@ -83,16 +88,18 @@ export class CamRig {
     // on the board the camera sits closer and lower so the rider and the deck read; speed is sold by the FOV kick
     const board = player.mode === 'board';
     let want = board ? this.dist - 1.7 + Math.min(1.2, hs * 0.05) : this.dist + Math.min(2.5, hs * 0.08) + (player.mode === 'rubber' || player.mode === 'heavy' ? 1.2 : 0);
-    want += this.boss * 3.5;
+    want += this.boss * 3.5 + (this.pipeK || 0) * 2.6;
     if (player.indoor) want = Math.min(want, 5);
     const cp = Math.cos(this.pitch);
     this._d.set(-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp).normalize();
-    const hit = this.world.raycast(this.target, this._d, want + 0.4);
+    // (in a pipe the camera hangs back over the middle, clear of the wall he's on, and still looks at him)
+    const po = this.pipeOff ||= new THREE.Vector3(), onWall = pipe && player.pipe.t === 0 ? 2.1 : 0; po.x = damp(po.x, onWall ? -pipe.up.x * onWall : 0, 6, dt); po.z = damp(po.z, onWall ? -pipe.up.z * onWall : 0, 6, dt);
+    const org = (this._org ||= new THREE.Vector3()).copy(this.target).add(po), hit = this.world.raycast(org, this._d, want + 0.4);
     // never closer than the wall allows; when cramped, rise over Kip's shoulder instead of entering the wall
     const allowed = Math.max(0.55, hit - 0.35);
     this.curDist = allowed < this.curDist ? damp(this.curDist, allowed, 30, dt) : damp(this.curDist, Math.min(want, allowed), 3, dt);
     this.curDist = Math.min(this.curDist, allowed);
-    this._p.copy(this.target).addScaledVector(this._d, this.curDist);
+    this._p.copy(org).addScaledVector(this._d, this.curDist);
     // cramped against a wall: rise a little over the shoulder and look past Kip, not down on him
     const cramp = clamp((2.2 - this.curDist) / 1.6, 0, 1);
     this._look.copy(this.target); this._look.y += this.boss * 2.2;

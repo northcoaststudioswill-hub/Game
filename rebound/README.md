@@ -31,6 +31,17 @@ there are no asset files.
 
 ## Status (Dec 22 2026)
 
+### Half pipes, fixed for real hands
+
+- They only worked with RT held and *nothing else*, which is how the test bot rode them. Holding the stick forward turned Kip back at
+  the wall he'd just left; letting go of A near the lip threw him over the deck; coming in at an angle "landed sideways"; tapping RT to
+  push bounced him out of the pipe.
+- **Now** (`js/player.js` pipeWish, `js/camera.js`): from the first climb the stick is his own (up keeps going, down brakes, left and right
+  carve); letting go of A near the top is a bigger air (about 4.5 m against 3); angles and bowl corners land clean; the sideways drift
+  out of the open end is gone; a line gets going from a standstill; airs top out instead of growing for ever; and RT only leaves the
+  pipe if it's pressed on its own in the air. The camera swings side-on and holds back over the middle so both walls are in view.
+- Bots: `pipes.txt`, `pipes-park.txt`, `pipes-bowls.txt`, on the **default** controls: seven pipes and bowls, five ways of riding each.
+
 ### The Night Shift: the Ironworks after the story
 
 - **It's theirs again** (`js/shift.js`). After the ending Gilt's signs come down, bunting goes up and the old crew is back in hard

@@ -45,6 +45,7 @@ const _rampUp = new THREE.Vector3();
 const _bm = new THREE.Matrix4(), _zAxis = new THREE.Vector3(0, 0, 1);
 const GRABS = { none: 'Indy', left: 'Melon', right: 'Stalefish', fwd: 'Nosegrab', back: 'Tailgrab' };
 // Specials: unlocked while Moxie's HYPE meter is full. X+Y together in the air (touch: SPECIAL).
+const VERT_TOP = 13.2; // m/s: the most a pumped line leaves the lip with (about 3.2 m of air; a pop on top adds up to a metre)
 const PUMP_ACC = 9, PUMP_MAX = 15.5; // vert pumping: m/s² while dropping back in, top speed it can reach
 // lip tricks: stall on a quarter pipe's coping (LT near the lip on a vert air); the stick picks which
 const LIPS = {
@@ -148,6 +149,7 @@ export class Player {
   }
 
   setMode(m, quiet) {
+    this.pipe = null; // (off the board, the stick and the camera go straight back to normal)
     const prev = this.mode;
     if (prev === m) return;
     this.mode = m;
@@ -421,8 +423,23 @@ export class Player {
   }
 
   // ---------------------------------------------------------------- board
+  // RIDING A PIPE. The camera can't swing round behind him at every wall, so between walls "stick up" would point at the
+  // one he has just left. From the moment he climbs a quarter until he has rolled well clear, the stick is his own: up
+  // keeps going (whichever way he's facing), down brakes, left and right carve, the same way they spin him in the air. It
+  // hands back once the stick is let go or the camera is behind him again, so nothing lurches. (js/camera.js watches side-on.)
+  pipeWish(w) { const p = this.pipe; if (!p) return w; const m = this.input.move, hx = Math.sin(this.yaw), hz = Math.cos(this.yaw); return w.set(hx * -m.y - hz * m.x, 0, hz * -m.y + hx * m.x); }
+  pipeTick(dt) {
+    const c = this.groundCol, q = this.state === 'ground' && c?.type === 'ramp' && c.profile === 'quarter' && !c.tags.openBack, p = this.pipe;
+    if (!p) { if (q && this.vel.y > 1.2 && this.normal.y < 0.93) this.pipe = { t: 0, d: 0, n: 0, up: c.upDir(new THREE.Vector3()) }; return; }
+    if (this.mode !== 'board' || this.state === 'grind' || this.state === 'bail' || this.state === 'lip') { this.pipe = null; return; }
+    if (q || this.vertAir) { p.t = p.d = 0; p.off = false; if (q) c.upDir(p.up);
+      // rolled up, ran out, rolling back: he's riding switch now, whatever the stick says
+      if (q && this.vel.y < -0.4) { const hx = Math.sin(this.yaw), hz = Math.cos(this.yaw); if (this.vel.x * hx + this.vel.z * hz < -0.3) this.yaw = wrapAngle(this.yaw + Math.PI); } return; }
+    p.t += dt; p.d += this.speedH * dt; p.off = p.t > 2.2 || p.d > 17 || this.speedH < 1; const m = this.input.move, cy = this.g.camRig.yaw;
+    if (p.off && (Math.hypot(m.x, m.y) < 0.2 || Math.sin(cy) * Math.sin(this.yaw) + Math.cos(cy) * Math.cos(this.yaw) > 0.6)) this.pipe = null;
+  }
   updateBoard(dt) {
-    const inp = this.input, w = this.wish(), wl = Math.min(1, w.length());
+    this.pipeTick(dt); const inp = this.input, w = this.pipeWish(this.wish()), wl = Math.min(1, w.length());
     const hs = this.speedH;
     if (this.state === 'ground' || this.state === 'manual') {
       const n = this.normal;
@@ -488,6 +505,8 @@ export class Player {
         const v = this.vel, sp = v.length();
         if (this.groundCol?.type === 'ramp' && sp > 1 && sp < PUMP_MAX) { const k = 1 + PUMP_ACC * dt / sp; v.x *= k; v.y *= k; v.z *= k; }
       }
+      // and before he's reached the lip at all: working the transition on the way down gets a line going from nothing
+      if (this.pipe && pushing && this.groundCol?.type === 'ramp' && this.vel.y < -0.2) { const v = this.vel, sp = v.length(); if (sp > 0.5 && sp < 11) v.multiplyScalar(1 + 8 * dt / sp); }
       // ramps pull less than the air does (about half, as the series does): a quarter carries Kip up it at cruise
       // speed and the air off the top is bigger, while falls still land hard
       this.applySlope(dt, 0.5);
@@ -528,7 +547,8 @@ export class Player {
       if (this.plantWin > 0) { this.plantWin -= dt; if (inp.take('jump', 0.15)) { this.wallplant(this.plantN); return; } }
       // transfers (RT, the series' transfer trigger): on the way up out of vert, take it over the lip into
       // whatever is on the other side (a spine, a hip, the deck); falling over a ramp, drop into it (acid drop)
-      if ((this.vertAir || this.canTransfer()) && this.vel.y > 0 && inp.take('sprint', 0.2)) this.transfer();
+      if (this.vertAir && inp.feel && this.airT < 0.16 && inp.takeRelease('jump', 0.05)) { this.vel.y += clamp((2.9 + 2.6 * clamp((inp.holdLen.jump || 0) / 0.37, 0, 1)) * 0.42, 0.8, 2.3); this.g.audio.ollie(); } // let go a hair late: it still counts
+      if ((this.vertAir || this.canTransfer()) && this.vel.y > 0 && this.meantTransfer() && inp.take('sprint', 0.2)) this.transfer();
       else if (!this.vertAir && !this.transferring && this.vel.y < 2 && inp.pressed('sprint', 0.2) && this.tryAcid()) inp.consume('sprint');
       if (this.transferring) this.yaw = dampAngle(this.yaw, this.transferYaw + this.spinAcc, 6, dt);
       this.airControl(dt, 5, 0);
@@ -576,8 +596,11 @@ export class Player {
 
   ollie(power) {
     const n = this.normal;
-    const pop = power;
-    if (n.y < 0.95) { this.vel.addScaledVector(n, pop * 0.55); this.vel.y += pop * 0.5; }
+    const pop = power, q = this.groundCol, rising = q?.type === 'ramp' && q.profile === 'quarter' && this.mode === 'board' && this.vel.y > 0.5;
+    // letting go of A on the way up a quarter: high on it that's a bigger vert air, straight up and back in; low down it's
+    // a hop that keeps heading up the wall (it used to kick him off the face, or clean over the deck)
+    if (rising && n.y < 0.8 && !q.tags.openBack) { this.popAir = clamp((pop - 6) * 0.42, 0.8, 2.3); this.leaveGround(true); if (this.vertAir) { this.jumpHeld = true; this.popT = 0; this.stroking = false; this.pushing = 0; this.g.audio.ollie(); this.kip.squash.kick(6); this.mox.squash.kick(3); this.g.rumble?.(0.25, 0.1, 60); return; } }
+    if (rising) this.vel.y += pop * 0.5; else if (n.y < 0.95) { this.vel.addScaledVector(n, pop * 0.55); this.vel.y += pop * 0.5; }
     else this.vel.y = Math.max(this.vel.y, 0) + pop;
     if (this.state === 'manual') this.endManual();
     this.state = 'air'; this.coyote = 0; this.jumpHeld = true; this.airT = 0; this.flipsThisAir = 0; this.spinAcc = 0; this.stroking = false; this.pushing = 0;
@@ -588,7 +611,7 @@ export class Player {
   }
 
   airControl(dt, acc, maxBoost) {
-    const w = this.wish();
+    const w = this.wish(); if (this.vertAir) w.set(0, 0, 0); /* on vert the stick only spins him: it used to push him along the pipe and out of the end */
     // spins: stick left/right rotates the body; trajectory unchanged
     const m = this.input.move;
     if (Math.abs(m.x) > 0.3 && this.mode === 'board') {
@@ -601,7 +624,6 @@ export class Player {
     // drift
     if (w.lengthSq() > 0.04 && !(this.mode === 'board' && Math.abs(m.x) > 0.3)) {
       let wx = w.x, wz = w.z;
-      if (this.vertAir) { const o = wx * this.vertUp.x + wz * this.vertUp.z; if (o > 0) { wx -= this.vertUp.x * o; wz -= this.vertUp.z * o; } }
       const h0 = Math.hypot(this.vel.x, this.vel.z);
       if (this.airT < 0.03 || this.airHs0 == null) this.airHs0 = h0;
       this.vel.x += wx * acc * dt; this.vel.z += wz * acc * dt;
@@ -631,6 +653,12 @@ export class Player {
   canTransfer() {
     const c = this.launchCol;
     return !this.transferring && this.mode === 'board' && this.vel.y > 1 && c && c.type === 'ramp' && c.profile === 'quarter' && this.launchNY < 0.85 && this.airT < 0.6;
+  }
+  // RT is also the push, so tapping along with it mustn't throw him out of the pipe. Over a spine or a hip any press will
+  // do; onto a flat deck it has to be a press on its own, with RT left alone for a moment first
+  meantTransfer() {
+    if (!this.vertAir) return true; const p = this.pos, u = this.vertUp, gi = this.g.world.ground(p.x + u.x * 1.8, p.z + u.z * 1.8, p.y + 0.5, this._mt ||= { normal: new THREE.Vector3() }); if (gi.col?.type === 'ramp') return true;
+    return this.input.sprintGap > 0.5;
   }
   transfer() {
     if (!this.vertAir) this.launchCol.upDir(this.vertUp);
@@ -1036,12 +1064,12 @@ export class Player {
     }
   }
 
-  leaveGround() {
+  leaveGround(popped = false) {
     if (this.state === 'manual') this.endManual();
     this.pslide = null;
     // steep enough to count as vert: true vert, or high on a tall quarter (fast riders leave those a bit early)
     const gq = this.groundCol, tall = gq && gq.type === 'ramp' && gq.profile === 'quarter' && gq.y1 - gq.y0 >= 2.4;
-    const wasSteep = this.normal.y < (tall ? 0.6 : 0.45);
+    const wasSteep = popped || this.normal.y < (tall ? 0.6 : 0.45);
     this.launchNY = this.normal.y;
     this.state = 'air'; this.coyote = 0.12; this.airT = 0; this.peakY = this.pos.y; this.airShifted = false;
     this.flipsThisAir = 0; this.spinAcc = 0; this.doubleJumped = false;
@@ -1054,16 +1082,19 @@ export class Player {
       const along = this.vel.x * up.x + this.vel.z * up.z;
       this.vel.y += Math.max(0, along) * 0.8;
       this.vel.x -= up.x * (along + 0.6); this.vel.z -= up.z * (along + 0.6);
+      { const s = -(this.vel.x * -up.z + this.vel.z * up.x) * 0.4; this.vel.x += -up.z * s; this.vel.z += up.x * s; } // coming in at an angle carries him along the pipe, not straight out of the end of it
       // a tall wall shouldn't leave a cruising skater with a dead hop over the coping: the launch is at
       // least 72% of the speed Kip entered the ramp with (cruise into the Big Half: about 1 m of air;
       // faster entries and pumping still go higher on the physics alone)
       const minUp = (this.rampEntry || 0) * 0.72;
-      if (this.vel.y < minUp) this.vel.y = minUp;
+      // popped before the lip: as if he'd ridden the rest of the wall first, so a pop is always the bigger air
+      const left = popped ? Math.max(0, this.groundCol.y1 - this.pos.y) : 0, top = Math.min(VERT_TOP, Math.max(popped ? Math.sqrt(Math.max(0, this.vel.lengthSq() - 27 * left)) : this.vel.y, minUp));
+      this.vel.y = Math.sqrt(top * top + 54 * left) + (this.popAir || 0); this.popAir = 0; this.pipe ||= { t: 0, d: 0, n: 0, up: up.clone() }; this.pipe.t = this.pipe.d = 0; this.pipe.up.copy(up); this.pipe.n++;
       this.rampEntry = 0; this.vertLaunchSp = this.vel.length();
       this.vertAir = true; this.vertYaw = Math.atan2(-up.x, -up.z); this.vertUp.copy(up);
       this.combo.add('Vert Air', 150);
     }
-    this.normal.set(0, 1, 0);
+    this.popAir = 0; this.normal.set(0, 1, 0);
   }
 
   onGroundFrame(dt) {
@@ -1159,8 +1190,12 @@ export class Player {
       // Landing backwards counts the same way, measured from straight backwards (fakie).
       let grade = 'ok';
       if (hs > 2.5) {
-        const vyaw = Math.atan2(this.vel.x, this.vel.z);
-        const diff = Math.abs(wrapAngle(vyaw - this.yaw));
+        let vyaw = Math.atan2(this.vel.x, this.vel.z);
+        // back in off vert most of the speed is down the wall, which from above looks like none: count it, or drifting
+        // along the pipe reads as landing sideways
+        if (rc?.type === 'ramp' && rc.profile === 'quarter' && this.normal.y < 0.9) { const u = rc.upDir(_rampUp), s = this.vel.x * -u.z + this.vel.z * u.x, d = Math.hypot(this.vel.y, this.vel.x * u.x + this.vel.z * u.z); vyaw = Math.atan2(-u.z * s - u.x * d, u.x * s - u.z * d); }
+        // (round a bowl's corner he comes down on the next wall along: unless he was spun, he lands looking where he's going)
+        const diff = this.vertAir && rc?.type === 'ramp' && Math.abs(this.spinAcc) < 0.8 ? 0 : Math.abs(wrapAngle(vyaw - this.yaw));
         // (a short hop off a lip or a ramp corner while carving isn't a slam: under ~0.4 s up, it's only sloppy)
         const hop = this.airT < 0.4 && this.peakY - this.pos.y < 0.6;
         if (diff > 1.15 && diff < 2.0 && !hop) { this.doBail('Landed sideways'); return; }
