@@ -661,9 +661,10 @@ async function victory() {
   const K = G.kael, V = G.vant;
   ui.hud(false); input.showTouch(false);
   G.time.slow = 1.4;
-  V.pose = null; G.talker = null; cue(K, { look: () => head(V) });
+  V.pose = null; G.talker = null; const eyes = () => head(V).lerp(head(K), 0.45);   /* down at him, but not so far that there is only hair to see */ cue(K, { look: eyes });
   await hush(3); ui.fin(...TEXT.fin);
   await wait(2.2);
+  K.facing = Math.atan2(V.pos.x - K.pos.x, V.pos.z - K.pos.z) + 0.6; K.place(); K.anim.replant(); K.anim.cape?.teleport();   /* whichever way the last blow left him, he is turned to the man he has beaten */
   K.pose = 'low'; G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 3);
   await wait(1.6);
   bookStory(G.ledger, 'ford', TEXT.intro[0][0], TEXT.card[1], TEXT.outro.slice(0, 3).map(x => x[1])); saveLedger(G.ledger);
@@ -675,7 +676,7 @@ async function victory() {
     // (OURS) Vant's eyes, looking up out of the river at the man who put him there; then Kael, checking
     const turn = (x, z) => { K.facing = Math.atan2(x - K.pos.x, z - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); };
     { const t = TEXT.outro[0][1]; faceOnFloor(V, K.pos.x, K.pos.z, 3.4); cue(V, { face: 'shaken', look: () => camera.position });
-      ui.caption(t, readT(t) + 0.2); await hold(readT(t), [onWord(t, 'I CHECK') - 0.1, () => { turn(V.pos.x, V.pos.z); G.cam.cut(closeUp(K, 2.0, 0.5, -0.2), closeUp(K, 1.4, 0.34, -0.12), 2.6); }]); }
+      ui.caption(t, readT(t) + 0.2); await hold(readT(t), [onWord(t, 'I CHECK') - 0.1, () => { turn(V.pos.x, V.pos.z); cue(K, { look: () => head(V).lerp(head(K), 0.72) }); G.cam.cut(closeUp(K, 2.0, 0.5, -0.2), closeUp(K, 1.4, 0.34, -0.12), 2.6); }]); }
     // over his shoulder, up to the trees
     const L = G.lucan.c.root.position, eye = () => G.lucan.c.bones.head.getWorldPosition(new THREE.Vector3());
     turn(L.x, L.z); cue(V, null); cue(K, { look: eye });
@@ -968,6 +969,7 @@ function spawnFoe(ty, k = 0, n = 1) {
   const o = FOES[ty], side = A.from[R.side % A.from.length], ang = side + (k - (n - 1) / 2) * 0.3 + (Math.random() - 0.5) * 0.12;
   const [x, z] = edge(A, ang);
   f.pos.set(x, 0, z); f.facing = Math.atan2(K.pos.x - x, K.pos.z - z);
+  if (R.set === 'valley') f.second = R.spawned >= R.roster.length * 0.5;   /* the first House, and then the other */
   if (G.house) housePool(G.house);
   f.kind = ty; dress(f, o); f.c.root.visible = true;
   fresh(f); freshWear(f); f.place();
@@ -1028,7 +1030,7 @@ async function enterRoom(i, resumed = false) {
   housePool(SET?.sash || null); cloak(!!(run.cloak || SET?.cloakOn || NIGHT?.cloakOn));
   G.world.setInterior(room.kind === 'pairing' ? 'pairing' : SET?.keep || NIGHT?.keep ? 'keep' : false);
   treadClear(...(A.c || [0, 0]));
-  setHour(room.time); G.world.campFire(null);
+  setHour(room.time); G.world.campFire(null); G.world.camp.theirs(room.day < 28); if (room.day >= 26) G.world.camp.stands(room.day); twoHouses(null); sunOn(false);
   G.world.storm(!!SET?.storm || room.time === 'rain' || room.time === 'thunder', !!SET?.storm || room.time === 'thunder', room.time === 'dusk' && room.day % 3 !== 1);   /* a dry dusk, most days: lightning far off in the cloud */ courtShow(false); G.world.keep.night(!!NIGHT?.keep); G.world.island.lamps(true, !!NIGHT?.isle); G.world.island.sleepers(false); G.world.moon(1); G.world.island.standard(true);
   G.kael.boots = !!SET?.boots; G.kael.fuel = 1; G.said.delete('boots'); G.said.delete('bootsHint');
   G.world.arena = A.r ? { x: A.c[0], z: A.c[1], r: A.r, rx: A.rx, rz: A.rz } : null;
@@ -1055,14 +1057,16 @@ async function enterRoom(i, resumed = false) {
     await wait(0.25);
     if (SET) {
       // a set battle: its own card and the lines that open it
-      G.mode = 'intro'; muster({ n: 70, near: 2.2 }); ui.setVeil(false); ui.card(SET.title, SET.sub, 2.6, ui.cal(room.day));
-      G.cam.cut([[K.pos.x + 3, 6.5, K.pos.z + 10], [A.c[0], 0.8, A.c[1]]], [[K.pos.x + 1.5, 4, K.pos.z + 7], [A.c[0], 1, A.c[1]]], 7);
+      G.mode = 'intro'; twoHouses('all'); for (const f of G.foes) f.c.root.visible = false; ui.setVeil(false); ui.card(SET.title, SET.sub, 2.6, ui.cal(room.day));
+      K.facing = Math.atan2(-0.8 - K.pos.x, -9.5 - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); let back = null;
+      { const gy = G.world.height(K.pos.x, K.pos.z), a = [[K.pos.x + 1.9, gy + 2.5, K.pos.z + 3.6], [-0.9, 0.7, -9]], b = [[K.pos.x + 1.2, gy + 2.05, K.pos.z + 2.2], [-0.9, 0.9, -9]]; back = partAllies(a, b); G.cam.cut(a, b, 3.2); }   /* over his shoulder: the river, and who is on the other side of it */
       await wait(2.6);
       bookStory(G.ledger, room.set, SET.title, SET.sub, SET.intro); saveLedger(G.ledger);
       for (const t of SET.intro) { const T = readT(t, 3.0);
-        if (t === SET.intro[1]) { G.cam.cut(closeUp(K, 5.4, 1.9, 0.9), closeUp(K, 2.0, 0.5, 0), T + 0.4); }   /* "not one of them knows what I am": his face, and them behind it (OURS) */
+        if (t === SET.intro[0]) G.cam.cut([[-9.0, 1.15, -3.2], [-4.8, 1.25, -10]], [[7.2, 1.45, -3.0], [2.8, 1.3, -10]], T + 0.3);   /* along the front of the one House, and then the other */
+        if (t === SET.intro[1]) { back?.(); twoHouses(null); K.facing = Math.atan2(A.c[0] - K.pos.x, A.c[1] - 4 - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); muster({ n: 70, near: 2.2 }); const a = closeUp(K, 5.4, 1.9, 0.9), b = closeUp(K, 2.0, 0.5, 0); back = partAllies(); G.cam.cut(a, b, T + 0.4); }   /* "not one of them knows what I am": his face, and them behind it (OURS) */
         ui.caption(t, T); await wait(T); }
-      lampCrowd(false); ui.flash(); G.cam.shake(0.3);
+      lampCrowd(false); back?.(); for (const f of G.foes) f.c.root.visible = true; twoHouses('wait'); ui.flash(); G.cam.shake(0.3);
       startFight(); room.t0 = G.t; return;
     }
     Audio.play(room.time === 'dawn' ? 'dawn' : 'horn', room.type === 'battle' ? 0 : 3); if (room.time === 'thunder') setTimeout(() => G.world.lightning({ near: false }), 900);
@@ -1092,7 +1096,7 @@ function roomTick(dt) {
   if (R.kind !== 'fight') return;
   if (R.set && R.t0 != null) {   // a set battle: his lines by the clock, and one as each new file comes on
     const B = BOSSES[R.set]; think(B.voice.at.map(v => v[1]), 1 - (R.spawned - G.foes.filter(f => f.hp > 0).length) / Math.max(1, R.roster.length), { gap: 3.6 });
-    if (B.voice.wave && !R.waved && R.spawned >= R.roster.length * 0.5) { R.waved = true; say(B.voice.wave, 3.2); G.kael.fury = 100; }   // canon: the second wave fills the reserve
+    if (B.voice.wave && !R.waved && R.spawned >= R.roster.length * 0.5) { R.waved = true; if (R.set === 'valley') { Audio.play('horn', 3); twoHouses('second'); } say(B.voice.wave, 3.2); G.kael.fury = 100; }   // canon: the second wave fills the reserve
   }
   warTick();
   for (const c of [...G.foes, ...G.allies]) if (c.state === 'down' && c.hp > 0 && c.t > 1.1) c.getUp();
@@ -1119,7 +1123,12 @@ async function roomCleared() {
   if (K.alive() && K.state !== 'down') K.act('flick', { force: true });
   ui.hud(false);
   const SET = R.set ? BOSSES[R.set] : null;
-  if (SET) { bookStory(G.ledger, R.set, SET.title, SET.sub, SET.outro); saveLedger(G.ledger); Audio.play('win'); ui.card(SET.win, null, 2.4); await wait(2.6); G.cam.cut(closeUp(K, 2.6, 0.9, 0.2), closeUp(K, 2.0, 0.6, 0.06), 8); for (const t of SET.outro) { if (t === SET.outro[1]) { muster({ n: 70, up: true, near: 1.9 }); G.cam.cut(closeUp(K, 5.0, -1.5, 1.0), closeUp(K, 1.5, -0.4, 0), readT(t, 3.2) + 0.3); }   /* the name he bought: every fist up behind him, and then the face that goes with it (OURS) */ await capW(t, 3.2, 3.2); } ui.clearCaption(); lampCrowd(false); G.cam.release(); }
+  if (SET) { bookStory(G.ledger, R.set, SET.title, SET.sub, SET.outro); saveLedger(G.ledger); Audio.play('win'); twoHouses('go');
+    { const gy = G.world.height(K.pos.x, K.pos.z); K.facing = Math.atan2(-0.8 - K.pos.x, -12 - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); const u = K.forward(), at = (b, s, h) => [K.pos.x - u.x * b + u.z * s, gy + h, K.pos.z - u.z * b - u.x * s], a = [at(3.0, 1.1, 2.1), [-0.9, 0.9, -11]], b = [at(3.9, 1.5, 2.7), [-0.9, 0.9, -11]], put = partAllies(a, b); G.cam.cut(a, b, 3.4); ui.card(SET.win, null, 2.4); await wait(3.0); put(); }   /* they are going */
+    twoHouses(null); lampCrowd(false); K.facing = Math.atan2(A.c[0] - K.pos.x, A.c[1] - 4 - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport();
+    for (const t of SET.outro) { let put = null;
+      if (t === SET.outro[0]) { const h = head(K), u = K.forward(), s = new THREE.Vector3(u.z, 0, -u.x), p = (d, w, y) => [h.x + u.x * d + s.x * w, h.y + y, h.z + u.z * d + s.z * w], a = [p(1.15, 0.75, -0.12), p(0, 0.04, -0.36)], b = [p(1.05, 0.35, -0.2), p(0, 0, -0.33)], T = readT(t, 3.2), at1 = onWord(t, 'WHAT IS', T) - 0.1; put = partAllies(a, b); G.cam.cut(a, b, at1 + 0.3); beat(at1, () => { cue(K, { face: 'mask' }); G.cam.cut(closeUp(K, 1.5, -0.3, 0.02), closeUp(K, 1.15, -0.16, 0), T - at1 + 0.4); }); }   /* the gilt in the sun; and then what it is on */
+      if (t === SET.outro[1]) { cue(K, null); muster({ n: 70, up: true, near: 1.9 }); const a = closeUp(K, 5.0, -1.5, 1.0), b = closeUp(K, 1.5, -0.4, 0); put = partAllies(); G.cam.cut(a, b, readT(t, 3.2) + 0.3); }   /* the name he bought: every fist up behind him, and then the face that goes with it (OURS) */ await capW(t, 3.2, 3.2); put?.(); } ui.clearCaption(); lampCrowd(false); G.cam.release(); }
   else await aftermath(R, A);
   if (R.reward === 'bread') await bread(0.34, 'A third of his health comes back.');
   else {
@@ -2626,6 +2635,37 @@ function muster({ n = 70, teal = 0.43, at = G.kael.pos, yaw = G.kael.facing, nea
   for (const key of ['v', 't']) for (let k = use[key]; k < CROWD[key].length; k++) CROWD[key][k].c.root.visible = false;
   RANKS.set(out, G.t); return out.length;
 }
+// Day forty (OURS: where they stand, their banners): two Houses drawn up on the far bank with the river in front of them, a gap between the two.
+// 'all': both, in full. 'wait': what is seen of them while it is fought. 'second': the other House has come over. 'go': what is left of them walks off
+let HOSTS = null;
+function hostBanner(col) {
+  const g = new THREE.Group(), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 3.7, 6), new THREE.MeshStandardMaterial({ color: '#3c2d20', roughness: 0.9 })); pole.position.y = 1.85; g.add(pole);
+  const geo = new THREE.PlaneGeometry(0.95, 1.5, 6, 6), P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const u = P.getX(i) / 0.95 + 0.5, v = 0.5 - P.getY(i) / 1.5; P.setZ(i, Math.sin(u * 4.2 + v * 2.2) * 0.09 * u); if (v > 0.99) P.setY(i, P.getY(i) + (Math.abs(u - 0.5) < 0.2 ? 0.22 : 0)); } geo.computeVertexNormals();
+  const cl = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.85, side: THREE.DoubleSide })); cl.position.set(0.5, 2.85, 0); g.add(cl);
+  const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.12), new THREE.MeshStandardMaterial({ color: '#d8b04a', roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })); bar.position.set(0.5, 3.52, 0.012); g.add(bar); g.traverse(m => { m.castShadow = true; }); return g;
+}
+function twoHouses(how) {
+  buildRanks(); if (!RANKS) return;
+  if (!how) { if (HOSTS) for (const b of HOSTS) b.visible = false; return; }
+  if (!HOSTS) {
+    const red = new THREE.Color('#a8343a'), blue = new THREE.Color(SECOND), lum = (c) => Math.max(c.r, c.g, c.b);
+    const dye = (sh) => (r, g, b, x, y) => { const arm = Math.abs(x) > 0.165 && Math.abs(x) < 0.34 && y > 1.27 && y < 1.53; if (arm && Math.min(r, g, b) > 0.35) { const k = Math.max(r, g, b) * 0.62 / lum(sh); return [sh.r * k, sh.g * k, sh.b * k]; } if (!(g > r * 1.25 && b > r * 1.15)) return null; const c = red, k = Math.max(g, b) / lum(c) * 0.72; return [c.r * k, c.g * k, c.b * k]; };
+    RANKS.dye('t', 'h', dye(red)); RANKS.dye('t', 'i', dye(blue));
+    HOSTS = [['#a8343a', -7.4], ['#a8343a', -3.6], [SECOND, 2.0], [SECOND, 5.6]].map(([c, x]) => { const b = hostBanner(c); b.position.set(x, G.world.height(x, -10.2), -10.2); b.userData.second = c === SECOND; scene.add(b); return b; });
+  }
+  for (const q of [...CROWD.v, ...CROWD.t]) q.c.root.visible = false;
+  const out = [], n = how === 'all' ? 36 : qName === 'mobile' && how !== 'go' ? 0 : 13;   /* a phone does not draw them while it is fought: the camera looks down, and hardly ever sees that bank */
+  for (const [team, cx] of [['h', -5.4], ['i', 3.9]]) { if (team === 'i' && how === 'second') continue; let made = 0;
+    for (let r = 0; r < 6 && made < n; r++) for (let c = 0; c < 8 && made < n; c++) { const h = Math.sin(r * 12.9 + c * 78.2 + cx) * 43758.5, j = h - Math.floor(h), u = (c - 3.5) * 0.98, x = cx + u + (r % 2) * 0.45 + (j - 0.5) * 0.26, z = -9.0 - r * 1.1 - ((j * 7) % 1) * 0.3; if (!dry(x, z)) continue; made++;
+      const p = { ...rankOf('t', made), x, z, yaw: Math.atan2(-x * 0.4, 9) + (j - 0.5) * 0.24, walk: team + 'w' }; p.k = team + p.k.slice(1); if (how === 'go') p.to = [x + (cx < 0 ? -1.5 : 1.5), z - 12, 1.15 + j * 0.2, j * 1.4 + (5 - r) * 0.3]; out.push(p); } }
+  for (const b of HOSTS) b.visible = how !== 'go' && !(b.userData.second && how === 'second');
+  if (out.length) RANKS.set(out, G.t); else RANKS.clear();
+}
+// his own, out of the way of the lens while it looks at him (with no lens named, all of them); put back by what it returns
+function partAllies(...cuts) {
+  const gone = G.allies.filter(f => f.c.root.visible && (!cuts.length || cuts.some(([p, l]) => { const dx = l[0] - p[0], dz = l[2] - p[2], L = dx * dx + dz * dz || 1, u = Math.max(-0.1, Math.min(0.9, ((f.pos.x - p[0]) * dx + (f.pos.z - p[2]) * dz) / L)); return Math.hypot(f.pos.x - p[0] - dx * u, f.pos.z - p[2] - dz * u) < 1.15; })));
+  for (const f of gone) f.c.root.visible = false; return () => { for (const f of gone) f.c.root.visible = true; };
+}
 // Teal's people, over the ford and up into the camp after their standard
 function crossing(n = 30) {
   buildRanks(); if (!RANKS) return; for (const q of [...CROWD.v, ...CROWD.t]) q.c.root.visible = false;
@@ -2964,7 +3004,7 @@ async function fordRoom() {
   if (!G.ledger.seen.fordIntro) { G.ledger.seen.fordIntro = 1; saveLedger(G.ledger); runIntro(); } else shortIntro();
 }
 // close the memory and write it down; then he is back at the desk
-function endRun(result) {
+function endRun(result, open = false) {   /* open: the last shot stays behind the page */
   G.rise?.();
   const run = G.run; if (!run) return; vq.length = 0; vBusy = 0;
   campDone(); delete G.ledger.cont;   /* closed: nothing left open to take up */
@@ -2973,14 +3013,14 @@ function endRun(result) {
   const secs = Math.round(G.t - run.started), taken = result === 'taken';
   const cleared = Math.max(0, run.i + (taken ? 1 : 0));
   const out = closeRun(run, G.ledger, result, A.name, secs);
-  G.mode = 'cine'; G.paused = false; ui.pause(false); ui.hud(false); input.showTouch(false); ui.setVeil(true); ui.hideCard(); ui.clearCaption();
-  ui.summary({
+  G.mode = 'cine'; G.paused = false; ui.pause(false); ui.hud(false); input.showTouch(false); ui.setVeil(!open); ui.hideCard(); ui.clearCaption();
+  ui.summary({ aside: open,
     n: run.n, title: taken ? 'THE SUN IS PINNED' : result === 'shut' ? 'THE BOOK SHUT' : 'THE MEMORY BROKE',
     sub: taken ? 'The last day · the keep · her sun on his collar' : `${room.dayName || (room.night ? 'Night' : 'Day') + ' ' + dayWord(room.day)} · ${A.name}`, stamp: taken ? 'ENTERED' : 'UNFINISHED',
     rows: [['Days', `${cleared} of ${run.rooms.length}`], ['Felled', run.felled], ['Cost', Math.round(run.cost)],
       ['Carried', run.mem.length ? run.mem.map(id => memory(id).name).join(', ') : 'Nothing'], ['Time', `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`], ['Lines written', out.lines]],
     note: out.recalled.length ? `A memory has come back to him: <b>${out.recalled.map(m => m.name).join(', ')}</b>.` : out.toNext ? `${out.toNext} more line${out.toNext === 1 ? '' : 's'} and another memory comes back.` : '',
-  }, () => enterHub());
+  }, async () => { if (open) { ui.setVeil(true); await wait(0.6); sunOn(false); } enterHub(); });
 }
 
 // ------------------------------------------------------------------------------ the player's moves
@@ -3604,15 +3644,17 @@ function hideBosses() { for (const k in BOSSF) { const f = BOSSF[k]; mend(f); f.
 // the other Houses wear their own colour: the line that comes on day forty is not Teal's
 // Canon (the Keep's card, and what he says of them): the boots are his from day forty.
 const BOOTS_LINE = 'THEY BUILT THESE TO KEEP THEIR FEET OUT OF THE DIRT.', BOOTS_HINT = 'New: the boots. Hold jump to fly and steer. In the air: dodge with a direction bursts, a cut at speed cuts as you pass, dodge alone drops you onto them.';
+// The two Houses of day forty. The words give them both a dark red sash; OURS is what tells them apart: the second lot has blue at the shoulder
+const SECOND = '#2f5fb8';
 function housePool(col) {
-  G.house = col || null;
+  G.house = col || null; if (!col) for (const f of G.pool) f.second = false;
   const seen = new Set();
   for (const f of G.pool) for (const k in f.c.mat) {
     if (!(k === 'cloth' || k === 'accent' || k.startsWith('accent+') || k.startsWith('cloth+'))) continue;
     const m = f.c.mat[k]; if (!m?.color || seen.has(m)) continue; seen.add(m);
     if (!m.userData.c0) m.userData.c0 = m.color.clone(); if (!m.userData.teal) m.userData.teal = m.userData.c0.clone();
     if (!col && m.userData.c0.equals(m.userData.teal)) continue;
-    m.userData.c0 = col ? new THREE.Color(col) : m.userData.teal.clone(); m.color.copy(m.userData.c0);
+    m.userData.c0 = col ? new THREE.Color(f.second && k.startsWith('accent') && f.c.own?.has(m) ? SECOND : col) : m.userData.teal.clone(); m.color.copy(m.userData.c0);
   }
   // the short cape is most of what a House's colour is, seen from above
   for (const f of G.pool) {
@@ -3899,17 +3941,40 @@ async function bossOut() {
     { const T = readT(B.outro[i], 3.2); ui.caption(B.outro[i], T); await wait(T); }
   }
   ui.clearCaption(); G.cue.clear();
-  if (run.i >= run.rooms.length - 1) { ui.setVeil(true); await wait(0.7); return endRun('taken'); }
+  if (run.i >= run.rooms.length - 1) { await lastShot(); return endRun('taken', true); }
   if (run.rooms[run.i + 1]?.set === 'pinning') { K.hp = Math.min(K.maxHp, K.hp + K.maxHp * 0.5); return enterRoom(run.i + 1); }   /* the same hour: no night between */
   await betweenDays();
 }
 // between two set pieces: bread and water, or a memory, then the next day
 async function betweenDays(title = 'BETWEEN THE DAYS', sub = 'One or the other.') {
   const run = G.run, K = G.kael, opts = offer(run, G.ledger);
-  const pick = await choose(title, sub, [{ id: 'bread', name: 'Bread and water', line: null, text: 'Half his health comes back.' }, ...(opts.length ? [{ id: 'mem', name: 'What he carries', line: null, text: 'No rest. A memory comes back instead.' }] : [])]);
+  // he is still where it ended. Bread: him, and the ground of it round him. A memory: his face, with the eyes shut (OURS)
+  let was = -1; const see = (i) => { if (i === was) return; was = i; const put = i ? [closeUp(K, 1.75, -0.5, 0.0), closeUp(K, 1.45, -0.36, 0)] : [closeUp(K, 4.6, 1.7, 0.5), closeUp(K, 3.9, 1.3, 0.35)]; cue(K, i ? { face: 'shut' } : { face: 'plain' }); G.cam.cut(...put, 9); };
+  if (K.state === 'cine') { K.state = 'idle'; K.anim.override = null; } see(0); await wait(0.1); ui.setVeil(false);
+  const pick = await choose(title, sub, [{ id: 'bread', name: 'Bread and water', line: null, text: 'Half his health comes back.' }, ...(opts.length ? [{ id: 'mem', name: 'What he carries', line: null, text: 'No rest. A memory comes back instead.' }] : [])], see, 'stage'); cue(K, null);
   if (pick.id === 'bread') await bread(0.5, 'Half his health comes back.');
   else carry(await remembers(opts));
   await enterRoom(run.i + 1);
+}
+
+// her sun, on his collar, from the moment she has pinned it (OURS: how big it is and which side)
+let SUN = null;
+function sunOn(v) {
+  if (!v) { if (SUN) SUN.visible = false; return; } const c = G.kael.c;
+  if (!SUN) { const m = new THREE.MeshStandardMaterial({ color: '#f0c04a', metalness: 0.85, roughness: 0.28, emissive: '#7a5210', emissiveIntensity: 0.5 }); SUN = new THREE.Group();
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.0125, 16, 10), m); d.scale.z = 0.4; SUN.add(d); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = new THREE.Mesh(new THREE.ConeGeometry(0.0032, i % 2 ? 0.010 : 0.015, 4), m); r.position.set(Math.sin(a) * 0.0185, Math.cos(a) * 0.0185, 0); r.rotation.z = -a; SUN.add(r); }
+    c.bones.neck.add(SUN); SUN.position.set(0.034, 0.012, 0.076); SUN.rotation.set(-0.25, 0.42, 0); }
+  SUN.visible = true;
+}
+// The end of it (OURS, no words): he gets up with it on his collar, and nobody in the yard knows what they are looking at. Then up and away, the
+// whole keep in its cloud, and the clerk's page laid over the side of that
+async function lastShot() {
+  const K = G.kael, her = COURT?.[0], ct = G.world.keep.court, a = new THREE.Vector3(ct.seat[0] - K.pos.x, 0, ct.seat[1] - K.pos.z).normalize();
+  K.anim.override = null; K.state = 'idle'; K.pose = 'low'; if (her) { her.c.root.position.addScaledVector(a, 1.5); her.c.root.position.y = G.world.height(her.c.root.position.x, her.c.root.position.z); her.an.override = posesFor(her.c).stand; her.an.force = true; her.an.replant?.(); }
+  K.facing = Math.atan2(-a.x, -a.z); K.anim.stop(0.01); K.anim.force = true; K.place(); K.anim.replant(); K.anim.cape?.teleport(); K.update(1 / 60); cue(K, { face: 'mask', look: null });   /* he has turned from her to the yard */
+  G.cam.cut(closeUp(K, 1.5, 0.5, -0.1), closeUp(K, 1.2, 0.34, -0.06), 4.4); await wait(2.6); cue(K, { face: 'shut' }); await wait(0.6); cue(K, { face: 'set' }); await wait(1.1);
+  const s = new THREE.Vector3(a.z, 0, -a.x), at = (b, w, h) => [K.pos.x - a.x * b + s.x * w, K.pos.y + h, K.pos.z - a.z * b + s.z * w], look = (w, h) => [K.pos.x + a.x * 1.5 + s.x * w, K.pos.y + h, K.pos.z + a.z * 1.5 + s.z * w];
+  const p = at(3.4, 2.0, 1.9), q = at(15, 5.5, 11.5), l = look(-2.5, 1.1); partCrowd(p, p.map((v, i) => v + (q[i] - v) * 0.25), l, 1.0); G.cam.cut([p, l], [q, look(-8.0, 0.2)], 16); await wait(2.4);
 }
 
 // The Pinning, after: he yields; she comes down the steps herself and pins the sun on Kael's collar, Kael on one knee
@@ -3940,7 +4005,7 @@ async function pinOut(B, F) {
   K.update(1 / 60);
   { const h = head(K), s = new THREE.Vector3(toDais.z, 0, -toDais.x), m = h.clone().addScaledVector(toDais, 0.3).setY(h.y + 0.12);
     G.cam.cut([[m.x + s.x * 2.7 - toDais.x * 0.7, m.y + 0.05, m.z + s.z * 2.7 - toDais.z * 0.7], [m.x, m.y, m.z]], [[m.x + s.x * 2.3 - toDais.x * 0.55, m.y, m.z + s.z * 2.3 - toDais.z * 0.55], [m.x, m.y - 0.02, m.z]], 9); }
-  if (her) { const t = B.outro[1], T = readT(t, 4), a = onWord(t, 'PINNED', T) - 0.2, b = onWord(t, 'SHE LOOKED', T) - 0.1; beat(a, () => nearShow('sunpin', 0, b - a)); beat(b, () => { G.ins?.hide(); const hh = head({ c: her.c }), k = head(K), s = new THREE.Vector3(toDais.z, 0, -toDais.x); G.cam.cut([[k.x - toDais.x * 0.55 + s.x * 0.62, k.y + 0.2, k.z - toDais.z * 0.55 + s.z * 0.62], [hh.x, hh.y - 0.05, hh.z]], [[k.x - toDais.x * 0.4 + s.x * 0.5, k.y + 0.24, k.z - toDais.z * 0.4 + s.z * 0.5], [hh.x, hh.y - 0.03, hh.z]], T - b + 0.4); }); }
+  if (her) { const t = B.outro[1], T = readT(t, 4), a = onWord(t, 'PINNED', T) - 0.2, b = onWord(t, 'SHE LOOKED', T) - 0.1; beat(a, () => nearShow('sunpin', 0, b - a)); beat(b, () => { G.ins?.hide(); sunOn(true); const hh = head({ c: her.c }), k = head(K), s = new THREE.Vector3(toDais.z, 0, -toDais.x); G.cam.cut([[k.x - toDais.x * 0.55 + s.x * 0.62, k.y + 0.2, k.z - toDais.z * 0.55 + s.z * 0.62], [hh.x, hh.y - 0.05, hh.z]], [[k.x - toDais.x * 0.4 + s.x * 0.5, k.y + 0.24, k.z - toDais.z * 0.4 + s.z * 0.5], [hh.x, hh.y - 0.03, hh.z]], T - b + 0.4); }); }
   await line(1, 4); G.ins?.hide();
   { const h = head(K), s = new THREE.Vector3(toDais.z, 0, -toDais.x), hh = her ? head({ c: her.c }) : h;
     G.cam.cut([[h.x - toDais.x * 0.9 - s.x * 0.7, h.y + 0.25, h.z - toDais.z * 0.9 - s.z * 0.7], [hh.x, hh.y - 0.05, hh.z]], [[h.x - toDais.x * 0.8 - s.x * 0.55, h.y + 0.2, h.z - toDais.z * 0.8 - s.z * 0.55], [hh.x, hh.y - 0.02, hh.z]], 9); }

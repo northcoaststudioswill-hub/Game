@@ -676,3 +676,17 @@ Measured at phone quality; nothing here is meant to be seen.
 - *His thoughts in a fight* have a dark edge behind them, and sit below the reserve's prompt (they were printed over "ELEVEN: hold").
 - *The controls page* shows the touch buttons on a phone, and the touch prompts say each button once.
 - *Leaves right in front of the fight camera* fade out fully; they could leave a dark striped screen over the picture.
+
+## Day forty, the end, and the choice between days (OURS unless quoted; no words changed)
+
+- *Day forty.* "Two Houses have come for the valley" was six cadets and the pump house. Both Houses now stand on the far bank under their banners. The
+  words give both a dark red sash; OURS is what tells them apart, red at the shoulder for one and blue for the other (`twoHouses`, `SECOND` in `main.js`;
+  `RANKS.dye` paints one House's figures as another's without copying them). The first half of the fight is the one House; the other comes over, on a horn, where
+  he says "More. Good. I have more too." When it is won, what is left of them walks off. (On a phone the ones waiting over there are not drawn while it is fought: that camera hardly ever sees them.) His own men no longer stand in front of the lens.
+- *The end.* After the keys he gets up with her sun on his collar (it stays there from the pinning), and the clerk's page is laid over the last shot of the
+  keep; it used to be laid over black.
+- *Between the days* (and after the Ford) the choice is asked over him where the day left him: bread shows him on the ground of it, a memory his face with the
+  eyes shut. It used to be asked over a dark screen.
+- *After the Ford* he is turned to Vant, whichever way the last blow left him, and his face can be seen.
+- *From day twenty-six* the board in camp says what it says by then (Violet fourth from night twenty-eight, first at the end), the standards taken stand beside it on the days that are
+  fought as well as walked, and from night twenty-eight Teal's are gone from the far bank.

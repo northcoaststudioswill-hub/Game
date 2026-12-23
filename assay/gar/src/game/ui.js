@@ -101,6 +101,7 @@ export class UI {
       }
       #rec{left:50%;top:50%;transform:translate(-50%,-50%) rotate(-.6deg);width:min(460px,88vw);padding:22px 26px 18px;opacity:0;transition:opacity .5s;pointer-events:none}
       #rec:not(.show){visibility:hidden;transition:opacity .5s,visibility 0s .5s}#rec:not(.show) .btn{pointer-events:none}#rec.show{opacity:1;pointer-events:auto}
+      #rec.aside{left:auto;right:max(3vw,14px);transform:translate(0,-50%) rotate(-.6deg);width:min(400px,50vw)}
       #rec h2{margin:0 0 2px;font-weight:500;letter-spacing:.14em;font-size:22px}
       #rec table{width:100%;border-collapse:collapse;margin:10px 0 12px;font-size:14px}
       #rec td{padding:4px 0;border-bottom:1px dotted rgba(29,24,18,.45)}#rec td+td{text-align:right;font-family:ui-monospace,monospace}
@@ -643,7 +644,7 @@ export class UI {
     this.rec.innerHTML = `<div class="lbl">The Count · entry ${String(o.n).padStart(3, '0')}</div><h2>${o.title}</h2><div class="lbl" style="opacity:.6">${o.sub}</div><span class="stamp">${o.stamp}</span>
       <table>${o.rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
       ${o.note ? `<div style="font-size:13px;line-height:1.45;margin:0 0 10px">${o.note}</div>` : ''}<button class="btn" id="again">Back to the desk</button>`;
-    this.rec.classList.add('show');
+    this.rec.classList.toggle('aside', !!o.aside); this.rec.classList.add('show');
     this.rec.querySelector('#again').onclick = () => { this.rec.classList.remove('show'); onDone(); };
   }
   record(rows, title, stamp, onAgain) {

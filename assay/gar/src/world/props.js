@@ -384,8 +384,9 @@ export function buildProps() {
   const vs = at(houseStandard('violet'), [...CAMP.stand, 2.6]);
   at(cache(), CAMP.cache);
   // the far bank: Teal's line under its standards, and the Watcher where the Assay is being watched
+  const theirs = [];
   for (const [x, z, k] of [[-7, -10.5, 'teal'], [-1.5, -12, 'watch'], [4.5, -11.5, 'teal'], [9.5, -9.5, 'teal']]) {
-    const s = place(k === 'watch' ? standard() : houseStandard(k), x, z); s.rotation.y = Math.PI + (x * 0.03); group.add(s); blockers.push([x, z, 0.3]);
+    const s = place(k === 'watch' ? standard() : houseStandard(k), x, z); s.rotation.y = Math.PI + (x * 0.03); group.add(s); if (k === 'teal') theirs.push(s); blockers.push([x, z, 0.3]);
   }
   // what the days add (the counts are the words': two cairns, then six, then nine; one standard, then two, then Violet, Teal and
   // Amber). Where each stands is OURS. Hidden until the day that has them
@@ -475,6 +476,9 @@ export function buildProps() {
     // the camp as it is on a day: the board as painted that morning, the cairns, the standards taken. 0: as the fights have it
     day(d) { bag.visible = d === 3; if (d) store.userData.less.visible = d < 28; inside[1].userData.slate.visible = d < 28; inside[1].userData.boot.visible = d === 28;
       const n = d >= 49 ? 9 : d >= 26 ? 6 : 2; for (const [c, k] of later) c.visible = n >= k; for (const [s, k] of won) s.visible = d >= k; board.userData.paint(d >= 49 ? { violet: 1 } : d >= 28 ? { violet: 4 } : { violet: 11, teal: 2 }); },
+    // on a day that is fought: only what stands clear of the fight. The board as it was painted that dawn, and the standards taken
+    stands(d) { for (const [s, k] of won) s.visible = d >= k; board.userData.paint(d >= 49 ? { violet: 1 } : d >= 28 ? { violet: 4 } : { violet: 11, teal: 2 }); },
+    theirs(v) { for (const s of theirs) s.visible = v; },   // Teal's standards on the far bank: gone once Teal has crossed over
     taken(h, v) { const w = won[h === 'teal' ? 0 : 1]; w[0].visible = v; return w[0].position; },   // a House's standard, planted in Violet's camp for the shot that says so
     woodTaken(v) { for (const l of wood.userData.top) l.visible = !v; },
     pump(t, f) { turn = t; flow = f; },

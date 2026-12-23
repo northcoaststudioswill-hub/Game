@@ -109,8 +109,9 @@ export function makeRanks(scene, figs, { max = 80, shadows = false, height, sun 
   };
   mat.customProgramCacheKey = () => 'ranks edge';
   let who = [], t0 = 0, last = -1, now = 0, hit = [-9, 0];
-  for (const [k, g] of Object.entries(figs)) { const m = new THREE.InstancedMesh(g, mat, max); m.name = 'ranks ' + k; m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = shadows; m.receiveShadow = true; m.setColorAt(0, _c.set('#ffffff')); scene.add(m); M[k] = m;
-    if (g.attributes.posB) { m.idle = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2); g.setAttribute('idle', m.idle); } }
+  const put = (k, g) => { const m = new THREE.InstancedMesh(g, mat, max); m.name = 'ranks ' + k; m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = shadows; m.receiveShadow = true; m.setColorAt(0, _c.set('#ffffff')); scene.add(m); M[k] = m;
+    if (g.attributes.posB) { m.idle = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2); g.setAttribute('idle', m.idle); } };
+  for (const [k, g] of Object.entries(figs)) put(k, g);
   // laid flat, its near end at the feet. Where the real shadows reach (not on a phone) only the dark under the feet is wanted
   const flat = new THREE.PlaneGeometry(1, 1, 1, 1); flat.rotateX(-Math.PI / 2); flat.translate(0, 0, 0.5); { const p = flat.attributes.position, u = flat.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) + 0.5, p.getZ(i)); }
   const shade = new THREE.InstancedMesh(flat, new THREE.MeshBasicMaterial({ map: shadeMap(), color: '#0b0a10', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), max + 40);
@@ -121,6 +122,10 @@ export function makeRanks(scene, figs, { max = 80, shadows = false, height, sun 
     _e.set(-Math.atan2(y1 - y0, L), Math.atan2(dx, dz), 0, 'YXZ'); shade.setMatrixAt(i, _m.compose(_p.set(x - dx * len * 0.16, y0 - (y1 - y0) * 0.16 + 0.014, z - dz * len * 0.16), _q.setFromEuler(_e), _s.set(0.86, 1, len)));
   };
   const R = {
+    // another House, out of the figures of one that is there: the same bodies in other colours (they share every corner; only the paint is new).
+    // from, to: the letters the keys begin with; paint(r, g, b, x, y): the new colour of a corner, or null to leave it
+    dye(from, to, paint) { for (const [k, g] of Object.entries(figs)) { if (!k.startsWith(from) || M[to + k.slice(from.length)]) continue; const h = new THREE.BufferGeometry(); for (const a in g.attributes) if (a !== 'color' && a !== 'idle') h.setAttribute(a, g.attributes[a]); h.setIndex(g.index); h.userData = { ...g.userData }; h.boundingSphere = g.boundingSphere;
+      const C = g.attributes.color, P = g.attributes.position, c = new Float32Array(C.array); for (let i = 0; i < C.count; i++) { const q = paint(C.getX(i), C.getY(i), C.getZ(i), P.getX(i), P.getY(i)); if (q) c.set(q, i * 3); } h.setAttribute('color', new THREE.BufferAttribute(c, 3)); put(to + k.slice(from.length), h); } },
     figs, shade, get on() { return who.length; }, who: () => who,
     set(people, t = 0) { who = people; t0 = t; last = -1; R.tick(t); },
     clear() { who = []; for (const m of [shade, ...Object.values(M)]) { m.count = 0; m.visible = false; } },
@@ -130,7 +135,7 @@ export function makeRanks(scene, figs, { max = 80, shadows = false, height, sun 
       if (!who.length) return; const f = Math.floor(t * 12); if (f === last) return; const lie = last === -1 || f % 12 === 0 || who.some(p => p.to); last = f;   /* shadows are laid when they are stood there, while they walk, and once a second */ const T = f / 12, n = {}; let ns = 0;
       for (const p of who) {
         let k = p.k, x = p.x, z = p.z, yaw = p.yaw, y = 0, lean = Math.sin(T * 0.9 + p.ph * 6.3) * 0.012, nod = Math.sin(T * 1.7 + p.ph * 9) * 0.007;
-        if (p.to) { const [tx, tz, v, late = 0] = p.to, L = Math.hypot(tx - x, tz - z), d = Math.max(0, T - t0 - late) * v, u = Math.min(1, d / L), dx = (tx - x) / L, dz = (tz - z) / L; x += dx * L * u; z += dz * L * u; if (u > 0 && u < 1) { k = 'tw' + (Math.floor(((d / 1.25) + p.ph) * 4) % 4); yaw = Math.atan2(dx, dz); } }
+        if (p.to) { const [tx, tz, v, late = 0] = p.to, L = Math.hypot(tx - x, tz - z), d = Math.max(0, T - t0 - late) * v, u = Math.min(1, d / L), dx = (tx - x) / L, dz = (tz - z) / L; x += dx * L * u; z += dz * L * u; if (u > 0 && u < 1) { k = (p.walk || 'tw') + (Math.floor(((d / 1.25) + p.ph) * 4) % 4); yaw = Math.atan2(dx, dz); } }
         { const u = T - hit[0] - p.ph * 0.16; if (u > 0 && u < 0.7) { nod -= 0.075 * hit[1] * Math.exp(-u * 5) * (0.6 + p.ph); lean += 0.04 * hit[1] * Math.exp(-u * 5) * (p.ph - 0.5); } }
         if (p.lift) { const q = Math.max(0, Math.sin(T * p.lift + p.ph * 0.9)); y = q * 0.05; lean *= 2; }
         const m = M[k] || M[p.k]; if (!m) continue; const i = n[m.name] = (n[m.name] ?? -1) + 1; if (i >= max) continue;
