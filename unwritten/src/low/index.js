@@ -27,7 +27,7 @@ import { Kiln } from './sites/kiln.js';
 import { Blank } from './sites/blank.js';
 
 const WAKE = 330, STORE = 'unwritten.low', BUDGET = 5;       // x he is past before anything is built; ms a frame
-const BUILD = 130, SHOW = 105, HIDE = 125, MUST = 45;        // metres from a place's own ground: built, shown, hidden, finished at once
+const BUILD = 130, SHOW = 105, HIDE = 125, MUST = 45, GONE = 388;        // metres from a place's own ground: built, shown, hidden, finished at once
 
 export class LowCountry {
   constructor(world, scene, prev = {}) {
@@ -60,6 +60,7 @@ export class LowCountry {
 
   /** Everything near (x, z) made to stand now: called when he is put somewhere (main.js teleportTo). */
   ready(x, z) {
+    this._valley(x > GONE);
     if (x < WAKE) return;
     this._wake(); this.land.ready(x, z); this.roads.ready(x, z);
     for (const s of this.sites) if (this._d(s, x, z) < BUILD) this._finish(s);
@@ -88,12 +89,24 @@ export class LowCountry {
     if (game.drafts) { game.drafts.sinceHurt = 0; if (game.drafts.kb) game.drafts.kb.set(0, 0, 0); }
     return true;
   }
+  /** From the Clay Pits on, nothing of the valley shows but its eastern land, its cliffs and its haze (looked for, piece by
+   *  piece, a pixel at a time); the rest was a million triangles drawn behind them every frame. It is taken off the
+   *  camera's layer, so nobody's own `visible` is touched, and nor are the lights (that would remake every material). */
+  _valley(gone) {
+    if (gone === !!this._gone) return;
+    if (!gone) { for (const [o, m] of this._gone) o.layers.mask = m; this._gone = null; return; }
+    const g = this.game; if (!g) return;
+    const L = this._gone = [], off = (o) => o.traverse((q) => { if (!q.isLight && q.layers.mask) { L.push([q, q.layers.mask]); q.layers.mask = 0; } }), keep = /^(terrain-east|cliffs|sky|distance|low-haze|bed-mist)$/;
+    for (const top of g.scene.children) if (top.name === 'FirstStratum' || top.name === 'kolus-way') for (const o of top.children) if (!keep.test(o.name)) off(o);
+    const D = g.drafts; if (D) { for (const s of [...D.list, D.sitter]) if (s && !s.arena) off(s.group); if (D.margin) { for (const q of D.margin.studies) off(q.group); off(D.margin.ruled); } if (D.crumbs) off(D.crumbs.mesh); }
+  }
   /** Something in the Low Country is after him. */
   busy() { return this.sites.some((s) => s.state === 2 && s.awake()) || this.wild.awake(); }
 
   /** ctx: { pos, c, sound, night, time } */
   update(dt, ctx) {
     const p = ctx.pos;
+    if (p.x > GONE + 4) this._valley(true); else if (p.x < GONE - 4) this._valley(false);
     this.roads.update(dt, ctx);
     if (p.x < WAKE) { if (this.near) { this.near = false; for (const s of this.sites) this._show(s, false); this.wild.hide(); this.forms.hide(); } return; }
     this.near = true; this._wake();
@@ -120,8 +133,8 @@ export class LowCountry {
       this.reached = true; const g = this.game;
       if (g && !g.player.progress.flags[FLAGS.reached]) {
         g.player.setFlag(FLAGS.reached); g.journalNew = true;
-        g.hud.toast('The Low Country', 'The road comes out from behind the pit, and there are no more walls. The land goes on, wide and dry, all the way round. Far off along the road a roof stands over a crossing; behind it a hill, with something built up the side of it.', 11);
-        setTimeout(() => g.hud.actCard && g.hud.actCard('V', 'The Low Country', 'where the roads go on'), 1200);
+        g.hud.actCard && g.hud.actCard('V', 'The Low Country', 'where the roads go on');
+        setTimeout(() => g.hud.toast('The Low Country', 'The road comes out from behind the pit, and there are no more walls. The land goes on, wide and dry, all the way round. Far off along the road a roof stands over a crossing; behind it a hill, with something built up the side of it.', 11), 5200);      // (after the act's card, which it would lie across)
       }
     }
   }

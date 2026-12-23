@@ -216,14 +216,24 @@ function rockAndDoor(site, S, stone, dressed, group) {
   void co;
 }
 
+/** Thinned out, a dot at a time, where it stands right before the camera: big ware in small rooms would fill the view. */
+function thinNear(m) {
+  m.onBeforeCompile = (S) => {
+    S.fragmentShader = S.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      { float nk = smoothstep(1.1, 3.0, length(vViewPosition)); vec2 q = mod(gl_FragCoord.xy, 4.0); q = floor(q);
+        float b = mod(q.x * 2.0 + q.y * 3.0 + floor(q.x * 0.5) * 1.0 + floor(q.y * 0.5) * 2.0, 4.0) * 0.25 + mod(q.x + q.y * 2.0, 4.0) * 0.0625 + 0.03; if (b > nk) discard; }`);
+  };
+}
+
 /** What the firing left: saggars, ware, cordwood, bricks. Each kind one draw. */
 function* furniture(site, group, rng) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), glaze = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34 });
+  thinNear(mat); thinNear(glaze);
   const inst = (geo, m, list, name) => { const I = new THREE.InstancedMesh(geo, m, list.length), T = new THREE.Object3D(), c = new THREE.Color(); list.forEach((q, i) => { T.position.set(wx(q.s, q.p), q.y, wz(q.s, q.p)); T.rotation.set(q.rx || 0, q.ry ?? rng() * TAU, q.rz || 0, 'YXZ'); T.scale.set((q.k || 1) * (q.kx || 1), (q.k || 1) * (q.ky || 1), (q.k || 1) * (q.kz || 1)); T.updateMatrix(); I.setMatrixAt(i, T.matrix); const t = 0.86 + rng() * 0.26; I.setColorAt(i, c.setRGB(t * (q.r || 1), t * (q.g || 1), t * (q.b || 1))); }); I.name = 'low-kiln-' + name; I.castShadow = I.receiveShadow = true; I.computeBoundingSphere(); group.add(I); return I; };
   const C = site.world.collision, cyl = (s, p, r, y0, y1, o = {}) => C.addCylinder({ x: wx(s, p), z: wz(s, p), r, y0, y1, tag: 'low-kiln', blocksCamera: false, ...o });
 
   // saggars: the round clay boxes the ware was fired in, stacked in the yard and through the chambers
-  const sag = [], col = (s, p, n, y, k = 2) => { for (let i = 0; i < n; i++) sag.push({ s: s + (rng() - 0.5) * 0.12, p: p + (rng() - 0.5) * 0.12, y: y + i * 0.36 * k * 0.98, k }); cyl(s, p, 0.29 * k + 0.05, y - 0.5, y + n * 0.36 * k, n > 2 ? { walkable: false, climbable: false, blocksCamera: true } : {}); };
+  const sag = [], col = (s, p, n, y, k = 2) => { for (let i = 0; i < n; i++) sag.push({ s: s + (rng() - 0.5) * 0.12, p: p + (rng() - 0.5) * 0.12, y: y + i * 0.36 * k * 0.98, k }); cyl(s, p, 0.29 * k + 0.05, y - 0.5, y + n * 0.36 * k, n > 2 ? { walkable: false, climbable: false } : {}); };
   for (const [s, p, n] of [[14.6, 13.6, 5], [16.0, 13.9, 6], [15.2, 12.3, 3], [17.4, 13.3, 6], [16.7, 12.2, 2], [18.5, 12.6, 4], [18.9, 10.9, 6], [18.6, 9.4, 3]]) col(s, p, n, YARD);
   for (const [s, p, n] of [[24.6, -4.6, 3], [26.1, -5.8, 5], [27.8, -6.3, 4], [29.5, -5.9, 2], [31.0, -4.6, 4], [25.3, 4.7, 2]]) col(s, p, n, CH[1].f);
   for (const [s, p, n] of [[36.0, -4.6, 4], [38.0, -6.0, 5], [40.2, -6.2, 3], [42.6, -4.6, 2], [35.6, 4.2, 3]]) col(s, p, n, CH[2].f);
@@ -238,7 +248,8 @@ function* furniture(site, group, rng) {
   const lathe = (P, seg, cs) => { const g = new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(r, y)), seg), n = g.attributes.position.count, A = new Float32Array(n * 3), c = new THREE.Color(), t = new THREE.Color(); for (let i = 0; i < n; i++) { const y = g.attributes.position.getY(i); c.set(cs[0]); for (let q = 1; q < cs.length; q += 2) if (y > cs[q]) c.lerp(t.set(cs[q + 1]), clamp01((y - cs[q]) / 0.12)); A.set([c.r, c.g, c.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(A, 3)); g.deleteAttribute('uv'); return g; };
   const jarG = lathe([[0.22, 0], [0.3, 0.05], [0.42, 0.5], [0.44, 0.85], [0.33, 1.2], [0.17, 1.42], [0.15, 1.6], [0.22, 1.7], [0.16, 1.68], [0.1, 1.5]], 14, ['#a5664a', 0.42, '#5b968c', 1.1, '#e2d4b4']);
   const bowlG = lathe([[0.2, 0], [0.22, 0.1], [0.5, 0.3], [0.78, 0.62], [0.74, 0.62], [0.45, 0.34], [0, 0.22]], 16, ['#94573f', 0.2, '#d8c49a', 0.45, '#4f8d86']);
-  const jars = [], bowls = [], J = (s, p, y, k = 1) => { jars.push({ s, p, y, k }); cyl(s, p, 0.42 * k, y, y + 1.6 * k, { walkable: false, climbable: false, blocksCamera: true }); }, B = (s, p, y, k = 1, o = {}) => bowls.push({ s, p, y, k, ...o });
+  const jars = [], bowls = [], J = (s, p, y, k = 1) => { jars.push({ s, p, y, k }); cyl(s, p, 0.42 * k, y, y + 1.6 * k, { walkable: false, climbable: false });   // (nor the camera's: it is thinned before it)
+  }, B = (s, p, y, k = 1, o = {}) => bowls.push({ s, p, y, k, ...o });
   J(23.6, -3.4, CH[1].f, 1.35); J(28.9, -4.4, CH[1].f, 1.2); J(32.3, -2.8, CH[1].f, 1.4); J(24.0, 3.6, CH[1].f, 1.1); B(26.6, -3.2, CH[1].f, 1.2); B(30.6, -2.6, CH[1].f, 1); B(30.6, -2.6, CH[1].f + 0.34, 0.9);
   J(41.2, -4.6, CH[2].f, 1.3); J(43.8, -3.0, CH[2].f, 1.2); B(39.0, -4.2, CH[2].f, 1.3); J(37.4, 5.2, CH[2].f, 1.0);
   J(54.9, 2.4, CH[3].f, 1.3); J(56.0, 1.2, CH[3].f, 1.1); 

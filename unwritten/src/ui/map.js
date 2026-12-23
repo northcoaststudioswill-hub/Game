@@ -22,7 +22,7 @@ export const WHERE = [
   { id: 'pit', far: 'The way back to the pit.', been: 'The road comes out here from behind the clay pit.', done: '' },
   { id: 'house', far: 'A great roof, where the roads meet.', been: 'Five roads run in under one roof. The floor is a picture of the country.', done: 'One place on the benches is still warm.', flag: 'lowClosed' },
   { id: 'rows', far: 'Low ground, with something set out on it in lines.', been: 'As they were set down, every one.', done: 'What there was to do here is done.', flag: FLAGS.rows, floor: 'lowFloorRows' },
-  { id: 'town', far: 'Roofs, and light on water.', been: 'A town, and a lake where its streets are.', done: 'What there was to do here is done.', flag: FLAGS.town, floor: 'lowFloorTown' },
+  { id: 'town', far: 'Roofs, and light on water.', been: 'A town, and a lake where its streets are.', mid: [FLAGS.sluice, 'A town, with its streets standing clear of the water.'], done: 'What there was to do here is done.', flag: FLAGS.town, floor: 'lowFloorTown' },
   { id: 'kiln', far: 'A hill, with something built up the side of it.', been: 'Chamber above chamber, from the foot of the hill to its top.', done: 'What there was to do here is done.', flag: FLAGS.kiln, floor: 'lowFloorKiln' },
   { id: 'blank', far: 'Pale ground, and nothing on it.', been: 'The page they never wrote.', done: 'What there was to do here is done.', flag: FLAGS.blank, floor: 'lowFloorBlank' },
 ];
@@ -174,7 +174,7 @@ export class MapPage {
   _text(p) {
     const w = WHERE.find((q) => q.id === p.id), F = this.map.flags, c = this.g.controller.pos, near = this.here && Math.hypot(c.x - p.x, c.z - p.z) < 40;
     if (p.state < 2) return `<h3>Not yet</h3><p>${esc(w.far)}</p><p class="q">You have only seen it from far off.</p>`;
-    let h = `<h3>${esc(p.name)}</h3><p>${esc(w.been)}</p>`; if (p.state === 3 && w.done) h += `<p>${esc(w.done)}</p>`;
+    let h = `<h3>${esc(p.name)}</h3><p>${esc(w.mid && F[w.mid[0]] ? w.mid[1] : w.been)}</p>`; if (p.state === 3 && w.done) h += `<p>${esc(w.done)}</p>`;
     if (p.state === 3 && w.floor && !F[w.floor]) h += '<p>The floor of the Way-House may show it.</p>';
     h += `<p class="q">${p.awake ? 'The post here is awake.' : p.id === 'pit' ? 'A tall split post stands by the road. It has not been struck.' : 'The post here has not been struck.'}${near ? ' You are here.' : ''}</p>`; return h;
   }
