@@ -9,7 +9,7 @@
 import { shape } from './device.js';
 
 const CSS = `#wheel { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .13s, visibility 0s .13s; background: radial-gradient(circle at center, #120b0799 0, #120b0744 32%, transparent 62%); color: var(--cream); font-family: var(--sans); }
-#wheel.on { opacity: 1; visibility: visible; transition: opacity .1s; } #wheel .w { position: relative; width: min(31rem, 82vh); aspect-ratio: 1; transform: scale(.92); transition: transform .16s cubic-bezier(.2,.9,.3,1.2); } #wheel.on .w { transform: none; } .calm #wheel .w { transform: none; transition: none; }
+body.wheeling #fSay, body.wheeling #leapHint { opacity: 0 !important; } #wheel.on { opacity: 1; visibility: visible; transition: opacity .1s; } #wheel .w { position: relative; width: min(31rem, 82vh); aspect-ratio: 1; transform: scale(.92); transition: transform .16s cubic-bezier(.2,.9,.3,1.2); } #wheel.on .w { transform: none; } .calm #wheel .w { transform: none; transition: none; }
 #wheel svg.r { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 .3rem .8rem #0009); } #wheel .p { fill: #1d140ef2; stroke: #8a6433; stroke-width: 1.2; transition: fill .08s; } #wheel .i { fill: none; stroke: #f3d68f; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; } #wheel .i .f { fill: #f3d68f; stroke: none; }
 #wheel .none .p { fill: #1d140e77; stroke: #8a643355; } #wheel .none .i { display: none; } #wheel .hub { fill: #120b07cc; } #wheel .no .i { opacity: .34; } #wheel .sel .p { fill: #efe2c8; stroke: #f3d68f; stroke-width: 2.4; } #wheel .sel .i { stroke: #2a1d13; } #wheel .sel .i .f { fill: #2a1d13; } #wheel .sel.no .p { fill: #a99a80; } #wheel .sel.no .i { opacity: .6; } #wheel .sel.none .p { fill: #1d140ecc; stroke: #8a6433; stroke-width: 1.2; }
 #wheel .c { position: absolute; inset: 30%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .3rem; } #wheel .c b { font: 600 var(--t-l, 1.65rem)/1.12 var(--serif); color: #fff6df; } #wheel .c span { font: 500 var(--t-s, 1.2rem)/1.2 var(--sans); color: var(--soft); } #wheel .c span:empty { display: none; }
@@ -59,10 +59,10 @@ export class Wheel {
   open() {
     const G = this.G, I = G.input; this.on = true; this.eat = 0; this.t = 0; this.stay = false; this.sel = -1; this.idle = 0; this.mx = this.my = 0; this.carry = Math.hypot(I.move.x, I.move.y) > 0.3; this.look0 = true; I.catch = this._catch; this.count++;
     this.list = ITEMS.map((it) => (it.known(G) ? { it, name: it.name(G), why: this.why(it) } : null)); this.parts.forEach((p, i) => p.setAttribute('class', this.list[i] ? (this.list[i].why ? 'no' : '') : 'none'));
-    G.wait.stop(); this.el.classList.add('on'); this._show(-1); G.sound.ui?.('open');
+    G.wait.stop(); this.el.classList.add('on'); document.body.classList.add('wheeling'); this._show(-1); G.sound.ui?.('open');
   }
   close(pick) {
-    const G = this.G, L = pick ? this.list[this.sel] : null; this.on = false; this.el.classList.remove('on'); if (G.input.catch === this._catch) G.input.catch = null;
+    const G = this.G, L = pick ? this.list[this.sel] : null; this.on = false; this.el.classList.remove('on'); document.body.classList.remove('wheeling'); if (G.input.catch === this._catch) G.input.catch = null;
     if (L) this.eat = 0.7; // the stick that chose is still over there: that isn't walking off
     if (!L) return; if (L.why) { G.sound.ui?.('back'); return; } G.sound.ui?.('select'); L.it.go(G);
   }
