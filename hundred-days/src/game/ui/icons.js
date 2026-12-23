@@ -94,6 +94,9 @@ export function fitIcons(camera, player, viewH, { hide = false, only = null } = 
   }
 }
 
+/** No tokens in the picture for the moment. Returns the undo. */
+export function blankIcons() { const l = [...live].filter((s) => s.visible); for (const s of l) s.visible = false; return () => l.forEach((s) => (s.visible = true)); }
+
 /**
  * The hundred-tooth dial. frac: how much is left; bonus: teeth won back, drawn beyond it in pale gold.
  * number: text in the middle. light: true for parchment backgrounds.

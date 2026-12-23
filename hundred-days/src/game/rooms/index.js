@@ -64,7 +64,7 @@ export class Rooms {
     return (A ? d(a, A.space.inner) + 2 : 0) + d(A ? A.space.outside : a, B ? B.space.outside : b) + (B ? d(b, B.space.inner) + 2 : 0);
   }
   /** The picture is of the plaza while the title is up. */
-  get current() { return this.G.ui?.menu?.title ? null : this.of(this.G.player.pos); }
+  get current() { return this.peek !== undefined ? this.peek : this.G.ui?.menu?.title ? null : this.of(this.G.player.pos); } // peek: a menu's picture is of somewhere else (ui/stage.js)
 
   /* ------------------------------------------------------------ the player's way in and out */
 
@@ -160,10 +160,12 @@ export class Rooms {
     for (const r of this.list) offer(score(r.space.house.stand, 1.6) + 0.22, { label: r.id === 'home' ? 'Go up to your room' : `Go into ${r.name}`, act: () => this.go(r, true) });
   }
 
+  /** Whose walls are standing: a room's, or (null) the city's. */
+  swap(r) { const G = this.G; if (r === this.shown) return; this.shown = r; for (const q of this.list) q.group.visible = q === r; G.world.group.visible = !r; this.view.u.uOn.value = 0; this._shot = -99; if (r) { r.parts.key = null; r.refresh(); } else this._out(); }
   update(dt, ctx) {
     const G = this.G, P = G.player, r = this.current; this.frame++;
-    const was = this.shown; G.room = r ? (G.room?.id === r.id ? G.room : { id: r.id, name: r.name }) : null;
-    if (r !== was) { this.shown = r; for (const q of this.list) q.group.visible = q === r; G.world.group.visible = !r; this.view.u.uOn.value = 0; this._shot = -99; if (r) { r.parts.key = null; r.refresh(); } else this._out(); }
+    G.room = r ? (G.room?.id === r.id ? G.room : { id: r.id, name: r.name }) : null;
+    this.swap(r);
     if (this.trans && P.state === 'door') { const g = this.trans.goal, dx = g.x - P.pos.x, dz = g.z - P.pos.z, d = Math.hypot(dx, dz); if (d > 0.05) { const k = Math.min(d, dt * 1.35); P.body.pos.x += (dx / d) * k; P.body.pos.z += (dz / d) * k; } }
     for (const q of this.list) if (q === r || q.space.door.hold > 0) q.update(dt);
     if (r && this.frame % 20 === 0) r.refresh();

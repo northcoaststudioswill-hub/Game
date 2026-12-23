@@ -1,26 +1,26 @@
 /** The interface: everything drawn over the plaza, in one place. game.js holds `G.ui` and calls it once a frame. */
 import './fonts.js';
-import * as THREE from 'three';
 import './prefs.js';
 import { Notices } from './notices.js';
 import { Arrows } from './arrows.js';
 import { Hud } from './hud.js';
 import { Dialogue } from './dialogue.js';
 import { TalkCam } from './talkcam.js';
-import { Journal } from './journal.js';
+import { Faces } from './faces.js';
 import { Menu } from './menu.js';
 import { Ending } from './ending.js';
 import { Satchel } from './satchel.js';
 import { Marker } from './marker.js';
+import { Stage } from './stage.js';
+import { Night } from './night.js';
 import { fitIcons } from './icons.js';
-const v = new THREE.Vector3();
 
 export class UI {
   constructor(game) {
     this.game = game;
     this.notices = new Notices(game); this.arrows = game.arrows = new Arrows(document.querySelector('#arrows'));
     this.hud = new Hud(game); this.talkcam = new TalkCam(game); this.dialogue = new Dialogue(game, this);
-    this.journal = new Journal(game, this); this.marker = new Marker(game); this.satchel = new Satchel(game, this); this.menu = new Menu(game, this); this.ending = new Ending(game);
+    this.faces = new Faces(game); this.marker = new Marker(game); this.stage = new Stage(game); this.night = new Night(game); this.satchel = new Satchel(game, this); this.menu = new Menu(game, this); this.ending = new Ending(game);
     /** One line saying what the courier is after. null clears it; pos draws a quiet pointer to a place or a person. */
     game.objective = (text, pos, slot, more) => this.hud.objective(text, pos, slot, more);
     game.dayCard = (o) => this.notices.dayCard(o);
@@ -37,15 +37,6 @@ export class UI {
     this.hud.update(dt, playing && !busy, playing); this.marker.update(playing && !busy);
     fitIcons(camera, G.player.pos, innerHeight, { hide: !playing || G.action.rhythm?.busy || G.fight?.busy });
     this.arrows.flush(camera, playing && !G.action.rhythm?.busy && !G.fight?.busy);
-    G.thumbs?.update(); const cl = document.body.classList; cl.toggle('touch', G.input.mode === 'touch'); cl.toggle('talking', talking); cl.toggle('playing', playing); cl.toggle('busy', busy); cl.toggle('sheeted', G.paused || !!G.ended);
-  }
-  /** After the scene has been drawn: the picture of whoever is talking, for the journal. */
-  after(canvas, camera) {
-    const G = this.game, c = this.talkcam.on; if (this.satchel.isOpen || !c || c.shot !== 'single' || !c.plan || c.t < 0.6 || c.taken || !c.c.trust || this.talkcam.in < 1 || c.c._shotDay === G.day) return;
-    const bl = c.c.body.anim.blink; if (bl && bl.t < 0.25) return;
-    c.taken = true; c.c._shotDay = G.day;
-    this.talkcam._face(c.c.body, v); const d = v.distanceTo(camera.position); v.project(camera);
-    const h = c.c.body.char.M.headH, r = (h * 1.05 / (2 * d * Math.tan((camera.fov * Math.PI) / 360))) * innerHeight;
-    this.journal.portrait(c.c, canvas, (v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight, r);
+    G.thumbs?.update(); const cl = document.body.classList; cl.toggle('touch', G.input.mode === 'touch'); cl.toggle('talking', talking); cl.toggle('playing', playing); cl.toggle('busy', busy); cl.toggle('sheeted', G.paused || !!G.ended || this.stage.on);
   }
 }

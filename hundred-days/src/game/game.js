@@ -46,6 +46,7 @@ import { Life } from './life/index.js';
 import { grow, sour } from './trust.js';
 import { UI } from './ui/index.js';
 import { setRow, words } from './ui/menu.js';
+import { Shots } from './ui/shots.js';
 import { navigate } from './ui/nav.js';
 
 const $ = (s) => document.querySelector(s);
@@ -183,7 +184,7 @@ async function build() {
   G.wait = new Wait(G);
   G.wheel = new Wheel(G); G.thumbs = new Thumbs(G); G.cam.hands = G.input.settings;
   await status('Opening the doors…');
-  G.rooms = new Rooms(G);
+  G.rooms = new Rooms(G); G.ui.shots = new Shots(G); G.ui.shots.build(); // (built now, so that what it needs is compiled with the rest)
   G.sound = new Sound();
   { const ui = G.sound.ui.bind(G.sound), feel = { move: [0, 0.14, 20], select: [0.12, 0.32, 36], back: [0.16, 0.1, 36], page: [0.05, 0.25, 40], open: [0.1, 0.2, 40] }; G.sound.ui = (k) => { ui(k); if (feel[k]) G.input.rumble(...feel[k], 'ui'); }; } // menus are felt as well as heard
   G.guide = new Guide(G);
@@ -239,7 +240,7 @@ function warm() {
   G.weather.newDay(1); G.sky.update(TITLE_HOUR, new THREE.Vector3(), 0, 0, { world: G.world, reserve: 1, day: 1 });
   const undo = G.weather.sample(), T = G.post.warm();
   G.air ||= new Ambience(scene, G.world);
-  scene.traverse((o) => { if (o.material?.blending === THREE.AdditiveBlending) o.material.fog = false; }); // haze over added light would show as a grey patch
+  G.ui.stage.warm(); scene.traverse((o) => { if (o.material?.blending === THREE.AdditiveBlending) o.material.fog = false; }); // haze over added light would show as a grey patch
   updateScene(scene); renderer.setRenderTarget(T); renderer.compile(scene, camera);
   // the pair of materials that take turns on whatever is fading
   const M = G.world.fadeMeshes, was = M.map((m) => m.material); for (const m of M) m.material = G.world.mat.plain; renderer.compile(scene, camera); M.forEach((m, i) => (m.material = was[i]));
@@ -324,7 +325,7 @@ function load(force = false) {
 }
 function newGame() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* */ }
-  G.loop.wipe(); G.ui.journal.forget(); G.fight.forget(); reset(); G.guide.start(); closeMenu();
+  G.loop.wipe(); G.ui.faces.forget(); G.fight.forget(); reset(); G.guide.start(); closeMenu();
 }
 /** Day 1 again, with what she knows (loop/). */
 function nextLife() {
@@ -692,12 +693,12 @@ function showDialog(title, sub, text, opts, html = false, kind = '') { G.ui.dial
 G.rumble = (s, w, ms, kind, on) => G.input.rumble(s, w, ms, kind || (G.fight?.busy ? 'fights' : 'city'), on);
 G.lendWind = (c) => lendWind(c);
 function syncPadButtons() {
-  setRow('#actionBtn', 'Action moments', G.action?.enabled === false ? 'off' : 'on');
-  setRow('#climbHelp', 'Climbing help', { off: 'none', some: 'some', lots: 'a lot' }[G.player?.move.help || 'some']);
-  setRow('#fightAssist', 'Fighting', { full: 'full', easier: 'easier', story: 'story' }[G.fight?.assist || 'full']);
-  setRow('#mute', 'Sound', G.sound?.muted ? 'off' : 'on');
-  setRow('#guideBtn', 'First-day list', G.guide?.hidden ? 'hidden' : 'shown');
-  setRow('#fullscreen', 'Fullscreen', document.fullscreenElement ? 'on' : 'off');
+  setRow('#actionBtn', 'Rescues and races', G.action?.enabled === false ? 'Off' : 'On');
+  setRow('#climbHelp', 'Help with climbing', { off: 'None', some: 'Some', lots: 'A lot' }[G.player?.move.help || 'some']);
+  setRow('#fightAssist', 'Fighting', { full: 'Full', easier: 'Easier', story: 'Told' }[G.fight?.assist || 'full']);
+  setRow('#mute', 'Sound', G.sound?.muted ? 'Off' : 'On');
+  setRow('#guideBtn', 'First-day list', G.guide?.hidden ? 'Hidden' : 'Shown');
+  setRow('#fullscreen', 'The whole screen', document.fullscreenElement ? 'On' : 'Off');
 }
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -834,6 +835,7 @@ function tick(now) {
   else if (!$('#ending').hidden) { G.ui.ending.update(rawDt, I); navigate($('#ending'), I, (k) => G.sound.ui(k)); }
   G.ui.notices.update(rawDt, I);
   if (!G.paused && !G.fadeTo && !G.wheel?.on) { const page = I.pressed.has('menu') ? null : I.pressed.has('map') ? 'map' : I.pressed.has('journal') ? 'tasks' : undefined; if (page !== undefined && (page === null || !G.dialog?.screen)) { openSatchel(page); I.pressed.clear(); } }
+  if (G.ui.stage.on) { offstage(rawDt, I, gap); return; }
   const paused = G.paused || G.ended;
   const title = G.ui.menu.title; // behind the title the plaza goes on, at lamp-lighting, and no time passes
   const dt = paused && !title ? 0 : rawDt;
@@ -972,13 +974,21 @@ function tick(now) {
   if (!paused) { for (const bh of [6, 18]) if (G._lastHour !== undefined && G._lastHour < bh && G.hour >= bh) G.sound.bell(bh === 6 ? 2 : 3); G._lastHour = G.hour; }
   G.world.quarter.dress(camera); updateScene(scene); sortFrom(camera);
   G.stats.ms = G.stats.ms * 0.9 + (performance.now() - t0) * 0.1;
-  if (!G.ui.satchel.covers) G.post.render(G.sky, { talk: T.on?.plan ? smooth01(T.in) : 0, focus: T.on?.plan ? T.face.distanceTo(camera.position) : 3.5, mist: Math.max(G.weather.level, 1 - Math.min(1, Math.abs(hour - 5.8) / 1.6)) });
-  G.ui.after(canvas, camera); G.world.fadeLevels = G.post.samples > 3 ? 4 : 2;
+  const keep = G.ui.stage.grab(); G.post.render(G.sky, { out: keep, talk: T.on?.plan ? smooth01(T.in) : 0, focus: T.on?.plan ? T.face.distanceTo(camera.position) : 3.5, mist: Math.max(G.weather.level, 1 - Math.min(1, Math.abs(hour - 5.8) / 1.6)) });
+  if (keep) G.ui.stage.grabbed(rawDt); G.world.fadeLevels = G.post.samples > 3 ? 4 : 2;
   if (unshow || G.unpolished.length) if (!G.finishing && G.frame % 3 === 0) polish();
   autoQuality(gap, performance.now() - t0, paused);
   if (++G.frame % 6 === 0) updateHud(it);
   if (G.frame % 600 === 0) save();
   I.endFrame();
+}
+
+/** A menu has the picture (ui/stage.js): nothing of the game goes on but the sound and the buttons, and nothing is drawn twice. */
+function offstage(dt, I, gap) {
+  const S = G.dialog?.screen; if (S && !G.paused) { S.update(dt); if (G.dialog?.screen === S) S.input(I); }
+  G.ui.stage.frame(dt); G.ui.frame(dt, camera); if (I.pressed.has('fullscreen')) toggleFullscreen();
+  G.sound.update(dt, { game: G, listener: G.player.pos, listenerYaw: G.cam.yaw + Math.PI, heart: G.rooms.heard(G.world.heart.pos), reserve: reserve(), night: G.sky.night, talkers: 0, paused: true, rain: G.weather.snowing ? 0 : G.weather.level, music: null });
+  autoQuality(gap, 0, true); if (++G.frame % 6 === 0) updateHud(null); if (G.frame % 600 === 0) save(); I.endFrame();
 }
 
 /* ------------------------------------------------------------------ quality */
@@ -1025,8 +1035,8 @@ try { Object.assign(picture, JSON.parse(localStorage.getItem('lhd-picture') || '
 function applyPicture(save) {
   if (save) try { localStorage.setItem('lhd-picture', JSON.stringify(picture)); } catch (e) { /* */ }
   G.pace.limit = picture.limit; G.pace.auto = picture.sharp !== 'full' && !params.has('fullres'); G.pace.reset(); G.post.scale = G.pace.scale;
-  setRow('#frameLimit', 'Frame-rate limit', picture.limit ? `${picture.limit} a second` : 'off');
-  setRow('#resMode', 'Resolution', picture.sharp === 'full' ? 'always full' : 'adjusts to keep up');
+  setRow('#frameLimit', 'Pictures a second', picture.limit ? `At most ${picture.limit}` : 'As many as it can');
+  setRow('#resMode', 'Sharpness', picture.sharp === 'full' ? 'Always full' : 'Keeps up');
 }
 
 /* ------------------------------------------------------------------ UI wiring */

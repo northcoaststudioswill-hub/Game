@@ -12,6 +12,7 @@
  * State lives in `S`: plain data, saved with the game. `log` remembers which beat set which flag, so
  * that jumping back to an earlier day can take back what hadn't happened yet.
  */
+import { words } from './ui/rows.js';
 import * as THREE from 'three';
 import { makeRng } from '../core/rng.js';
 import { CAST, KEYS, KEY_OF } from './cast.js';
@@ -518,14 +519,14 @@ export class Campaign {
     const soon = this.upcoming().filter((u) => u.h - h > 0.2), held = day >= 100 || (early && left.some((b) => b.hours && h < b.hours[0]));
     const L = held ? null : G.rooms.letter(true); // once; after that it's on her wall
     const lines = [];
-    if (L) lines.push(`<p><small>${L[0].startsWith('no') || L[0] === 'the crates' ? 'On the doorstep' : `Under the door, from ${L[0]}`}</small><br>${L[1]}</p>`);
+    if (L) lines.push(`<p class="letter"><small>${L[0].startsWith('no') || L[0] === 'the crates' ? 'On the doorstep' : `Under the door, from ${L[0]}`}</small>${L[1]}</p>`);
     const post = G.courier.table().filter((j) => j.due <= day);
     if (post.length && early) lines.push(`<p>On the table still: ${post.map((j) => `${j.item}${j.anon ? '' : ` for ${this.first(G.courier.byId(j.to))}`}`).join(', ')}.</p>`);
-    for (const d of [...this.dangers(), ...(G.still?.people.risks(next) || [])]) lines.push(`<p>${d}</p>`);
-    if (left.length) lines.push(`<p><b>It won’t keep:</b> ${left.map((b) => this.goalOf(b)).join(' ')}</p>`);
+    for (const d of [...this.dangers(), ...(G.still?.people.risks(next) || [])]) lines.push(`<p class="care">${d}</p>`);
+    if (left.length) lines.push(`<p><b>It won’t keep.</b> ${left.map((b) => this.shortOf(b)).join('. ')}.</p>`);
     // what would lapse if the days went by, said plainly before the choice
     const lapse = later.filter((b) => lastDay(b) < next);
-    if (!held && lapse.length && next > day + 1) lines.push(`<p><b>If you let the days go by, you’ll miss:</b> ${lapse.map((b) => val(b.goal, S, this)).join(' ')}</p>`);
+    if (!held && lapse.length && next > day + 1) lines.push(`<p><b>If you let the days go by, you’ll miss this.</b> ${lapse.map((b) => this.shortOf(b)).join('. ')}.</p>`);
     const opts = [];
     const stay = (u) => [`Stay in until ${clock(u.h)}: ${u.what}`, () => { G.closeDialog(); G.fadeOut(() => { G.wait.skip(u.h); if (G.player.state !== 'seated') G.player.state = 'free'; G.save(); }); }];
     if (soon.length && (held || early)) opts.push(...soon.slice(0, 2).map(stay));
@@ -534,13 +535,13 @@ export class Campaign {
       opts.push([next > day + 1 ? `Get up tomorrow all the same: an ordinary day` : early ? 'Sleep the day away' : 'Sleep until morning', () => { G.closeDialog(); G.sleep(false); }]);
     }
     opts.push([early ? 'Go out again' : 'Not yet', () => G.closeDialog()]);
-    G.panel(G.room?.id === 'home' ? 'Your room' : 'Rookery Row', early ? `Day ${day}, ${clock(h)}` : `The evening of day ${day}`, lines.join('') || `<p>The kettle, the chair, the other chair.${early ? ' It’s light out.' : ''}</p>`, opts);
+    G.ui.night.show({ title: early ? 'Lie down?' : 'Good night', aside: early ? `Day ${words(day)}, ${clock(h)}, and it’s light out.` : `The evening of day ${words(day)}. The kettle, the chair, the other chair.`, html: lines.join(''), opts });
   }
   _chooseStance(to) {
     const G = this.G, n = to - G.day - 1, list = STANCES.filter((s) => G.day >= (s.from || 0));
     const go = (s) => { G.closeDialog(); G.fadeOut(() => { this.pass(to, s.id); G.wake(to); }); };
     if (list.length < 2) return go(list[0]);
-    G.panel(n === 1 ? 'The day between' : `The ${n} days between`, `Until day ${to}`, `<p>How will you spend ${n === 1 ? 'it' : 'them'}?</p>${list.filter((s) => !(this.S.stances ||= []).includes(s.id)).map((s) => { this.S.stances.push(s.id); return `<p><b>${s.label}.</b> ${s.text}</p>`; }).join('')}`, [...list.map((s) => [s.label, () => go(s)]), ['Think again', () => { G.closeDialog(); this.rest(); }]]);
+    G.ui.night.show({ title: n === 1 ? 'The day between' : `${words(n)[0].toUpperCase()}${words(n).slice(1)} days`, aside: `Until day ${words(to)}. How will you spend ${n === 1 ? 'it' : 'them'}?`, opts: [...list.map((s) => [s.label, () => go(s), s.text]), ['Think again', () => { G.closeDialog(); this.rest(); }]] });
   }
 
   /** Live the days up to (not including) `to`. */

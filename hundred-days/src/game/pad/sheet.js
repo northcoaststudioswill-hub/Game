@@ -5,13 +5,12 @@
  */
 import { navigate, setFocus, follow } from '../ui/nav.js';
 
-const CSS = `#padSheet { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--parch, #efe2c8); color: var(--ink, #2a1d13); font: 500 var(--t-s, 1.2rem)/1.35 var(--sans); padding: max(3vh, 1.2rem) max(4vw, 1.4rem) max(2.4vh, 1rem); } #padSheet[hidden] { display: none; }
-#padSheet::before { content: ''; position: absolute; inset: .7rem; border: 2px solid #b08a4c; border-radius: .3rem; pointer-events: none; }
-#padSheet > header { display: flex; align-items: baseline; gap: 1.4rem; flex: none; } #padSheet h2 { margin: 0; font: 600 var(--t-xl, 2.2rem)/1.1 var(--serif); } #padSheet > header p { margin: 0; color: var(--umber, #5d4427); }
-#padSheet > main { flex: 1; min-height: 0; overflow: auto; margin: .7rem -.4rem; padding: .3rem .4rem; scrollbar-width: thin; } #padSheet > footer { flex: none; display: flex; align-items: center; gap: 1.6rem; border-top: 1.5px solid #b08a4c; padding-top: .7rem; min-height: 3rem; }
-#padSheet .bk { display: inline-flex; gap: .5rem; align-items: center; font: 600 var(--t-s, 1.2rem)/1.2 var(--sans); flex: none; } #padSheet .st { flex: 1; font: 500 var(--t-m, 1.35rem)/1.3 var(--serif); color: var(--rust, #9c3a24); }
-#padSheet button { font-size: var(--t-s, 1.2rem); } #padSheet .bb { border: 1.5px solid #a9824a; border-radius: .22rem; padding: .4rem 1.1rem .46rem; font-weight: 600; color: var(--ink, #2a1d13); text-align: center; } #padSheet .bb.on { background: #e5c583; border-color: #8a6433; } #padSheet .bb.on::before { content: '✓ '; } #padSheet .bb small { display: block; font: 500 1em/1.25 var(--sans); opacity: .8; }
-#padSheet .padfocus, #padSheet .bb.on.padfocus { background: var(--ink, #2a1d13); color: #fff3d8; border-color: var(--ink, #2a1d13); box-shadow: 0 0 0 2.5px var(--brass, #c1934c), 0 0 0 5px #fff6df; border-radius: .3rem; position: relative; z-index: 1; } #padSheet .padfocus small { color: #ecd6a8; } #padSheet .padfocus b { color: inherit; } #padSheet .set.padfocus b, #padSheet .now.padfocus b { color: var(--brassL, #f3d68f); }`;
+const CSS = `#padSheet { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: linear-gradient(#0c182073, #0c1820a6); color: #fff; font: 450 var(--f4)/1.4 var(--sans); padding: max(5.4rem, calc(env(safe-area-inset-top) + 4.6rem)) max(2.8rem, 5vw) max(1.6rem, env(safe-area-inset-bottom)); animation: fade .24s; } #padSheet[hidden] { display: none; } body:has(#padSheet:not([hidden])) #satchel > :not(#satchelVeil) { visibility: hidden; }
+#padSheet > header { flex: none; } #padSheet h2 { margin: 0; font: 600 3.8rem/1 var(--serif); letter-spacing: -.01em; text-shadow: var(--sh); } #padSheet > header p { margin: 1rem 0 0; font: italic 500 var(--f5)/1.35 var(--serif); max-width: 60rem; text-wrap: pretty; }
+#padSheet > main { flex: 1; min-height: 0; overflow: auto; margin: 1.6rem -1rem 0; padding: .4rem 1rem 2rem; scrollbar-width: none; -webkit-mask-image: linear-gradient(transparent, #000 1rem, #000 calc(100% - 3rem), transparent); mask-image: linear-gradient(transparent, #000 1rem, #000 calc(100% - 3rem), transparent); } #padSheet > main::-webkit-scrollbar { display: none; }
+#padSheet > footer { flex: none; min-height: 4.6rem; display: flex; align-items: center; gap: 1.4rem; } #padSheet .st { flex: 1; font: italic 500 1.75rem/1.3 var(--serif); text-align: center; text-wrap: balance; } #padSheet .st small { font: 450 var(--f2)/1.4 var(--sans); opacity: .75; } #padSheet .gl { height: 2.2rem; }
+#padSheet .bk { position: absolute; left: max(1.6rem, calc(5vw - 1.2rem)); top: max(.6rem, env(safe-area-inset-top)); min-height: 4.4rem; padding: 0 1.4rem 0 .6rem; display: inline-flex; gap: .6rem; align-items: center; font: 500 var(--f2)/1 var(--sans); opacity: .85; text-shadow: var(--sh); }
+#padSheet .bb { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 4rem; padding: 0 1.6rem; border-radius: 2rem; background: #0f1a2233; box-shadow: inset 0 0 0 1px #ffffff70; font: 600 1.3rem/1.2 var(--sans); transition: background .14s, color .14s; } #padSheet .bb.on { box-shadow: inset 0 0 0 1.5px #fff; background: #ffffff24; } #padSheet .bb::before { display: none; } body:not(.touch) #padSheet .bb.padfocus { background: #fff; color: #14202a; box-shadow: none; }`;
 export class Sheet {
   constructor(G) {
     this.G = G; this.page = null; const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
@@ -29,7 +28,7 @@ export class Sheet {
   }
   say(t) { this.st.innerHTML = this.G.input.say(t); }
   /** What the way back says: usually just the word. */
-  way(t = '{back} Back') { if (this._way !== t) { this._way = t; this.bk.innerHTML = this.G.input.say(t); } }
+  way(t = '{back} Back to the controller') { if (this._way !== t) { this._way = t; this.bk.innerHTML = this.G.input.say(t); } }
   hold(sticks) { this._catch.sticks = this._catch.nav = !sticks; }
   back() { if (this.page?.back?.()) return; this.close(); }
   close() { const p = this.page; if (!p) return; this.page = null; this.el.hidden = true; this.hold(false); if (this.G.input.catch === this._catch) this.G.input.catch = null; p.close?.(); this.G.sound.ui?.('back'); const f = this.from; if (f?.isConnected) { const root = f.closest('.sheet, [data-pg]') || document.body; setFocus(root, f); } this.onclose?.(); }

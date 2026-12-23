@@ -1,0 +1,32 @@
+/**
+ * Going to bed: her own room, the bed, and how long for. What has come under the door is read first; then what won't keep, and who
+ * won't; then the ways the night can go, the winding key beside the likeliest.
+ *   show({ title, aside, html, opts, back })   opts: [[label, fn, more], …]; 'Stay in until noon: the winding' is written on two lines
+ */
+import * as THREE from 'three';
+import { ic, KEY } from './kit.js';
+import { skin } from './skin.js';
+const $ = (s, r) => r.querySelector(s);
+skin(`
+#night { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; color: #fff; font: 450 var(--f4)/1.4 var(--sans); padding: 0 0 max(2.4rem, env(safe-area-inset-bottom)); background: linear-gradient(#0b141c80 0, #0b141c40 30%, #0b141cb3 58%, #0b141cf0 100%); animation: fade .24s; } #night[hidden] { display: none; }
+#night .bk { position: absolute; left: calc(1.6rem + env(safe-area-inset-left)); top: max(.6rem, env(safe-area-inset-top)); height: 4.4rem; padding: 0 1.4rem 0 .6rem; display: flex; align-items: center; gap: .3rem; font: 500 var(--f2)/1 var(--sans); opacity: .85; text-shadow: var(--sh); z-index: 1; } #night .bk .gl { height: 2.1rem; margin-right: .4rem; } #night .bk b { font-weight: 500; }
+#night .say { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: var(--pt) 2.8rem 3rem; -webkit-mask-image: linear-gradient(transparent 2rem, #000 6rem, #000 calc(100% - 3.4rem), transparent); mask-image: linear-gradient(transparent 2rem, #000 6rem, #000 calc(100% - 3.4rem), transparent); } #night .say::-webkit-scrollbar { display: none; } #night h1 { margin: 0; font: 600 var(--h1)/1 var(--serif); letter-spacing: -.01em; text-shadow: var(--sh); text-wrap: balance; } #night .aside { margin: 1.1rem 0 0; text-shadow: var(--sh); } #night .say p { margin: 1.8rem 0 0; font-size: 1.45rem; line-height: 1.52; text-shadow: 0 1px 3px #0009; text-wrap: pretty; } #night .say p.letter { font: italic 500 1.85rem/1.42 var(--serif); } #night .letter small { display: block; margin-bottom: .5rem; font: 500 var(--f2)/1.4 var(--sans); opacity: .75; } #night .say p b { font-weight: 650; } #night .say p.care b { color: var(--care); }
+#night .ways { flex: none; padding: .6rem 2.8rem 0; } #night .ways button { display: flex; align-items: center; width: 100%; min-height: 4.8rem; padding: .7rem 0; text-align: left; text-shadow: 0 1px 3px #0009; } #night .ways .k { flex: none; width: 0; overflow: hidden; opacity: 0; transition: width .2s var(--ease), opacity .2s, margin .2s; } #night .ways .sel .k { width: 4rem; margin-right: 1.1rem; opacity: 1; } #night .ways b { display: block; font: 500 1.55rem/1.3 var(--sans); opacity: .86; } #night .ways .sel b { font-weight: 600; opacity: 1; } #night .ways small { display: block; font: 450 var(--f2)/1.4 var(--sans); opacity: .72; }
+@media (min-aspect-ratio: 1.2) { #night { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0 6vw; padding: 0 max(6vw, 4rem) max(3rem, env(safe-area-inset-bottom)); background: linear-gradient(90deg, #0b141cd9, #0b141c99 46%, #0b141c66 70%, #0b141c99); } #night .bk { left: calc(max(6vw, 4rem) - .7rem); top: max(2rem, env(safe-area-inset-top)); } #night .say { padding-left: 0; padding-right: 0; } #night .ways { padding: 0; align-self: center; } }
+`);
+export class Night {
+  constructor(G) { this.G = G; const el = (this.el = document.createElement('div')); el.id = 'night'; el.hidden = true; el.setAttribute('role', 'dialog'); document.querySelector('#dialog').after(el); el.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (e.target.closest('.bk')) this.pick(this.out); else if (b) this.pick(+b.dataset.i); }); el.addEventListener('pointermove', (e) => { const b = e.pointerType === 'mouse' && e.target.closest('[data-i]'); if (b) this.mark(+b.dataset.i, true); }); }
+  shot() { const R = this.G.rooms.home, o = R.space.o, V = (x, y, z) => new THREE.Vector3(o.x + x, y, o.z + z), tall = innerHeight > innerWidth; return { key: 'bed', pos: tall ? V(0.72, 1.5, 0.75) : V(0.9, 1.5, 0.9), at: tall ? V(-1.75, 1.0, -1.5) : V(-1.3, 0.95, -1.5), fov: tall ? 58 : 44, room: R, her: false, blur: 1.2 }; }
+  show({ title, aside = '', html = '', opts }) {
+    const G = this.G; G.dialog = { panel: true, screen: this, opts, sel: 0 }; if (G.player.state === 'free') G.player.state = 'chat'; G.ui.stage.open('night'); G.ui.stage.show(this.shot()); this.el.hidden = false; this.out = opts.length - 1; const two = (l) => { const m = l.match(/^(.{6,}?): (.+)$/); return m ? [m[1], m[2][0].toUpperCase() + m[2].slice(1)] : [l, '']; };
+    this.el.innerHTML = `<button type="button" class="bk"></button><div class="say"><h1>${title}</h1>${aside ? `<p class="aside" style="font:italic 500 var(--f5)/1.35 var(--serif)">${aside}</p>` : ''}${html}</div><div class="ways">${opts.map(([l, , more], i) => { const [a, b] = two(l); return `<button type="button" data-i="${i}"><i class="k">${KEY}</i><span><b>${a}</b>${more || b ? `<small>${more || b}</small>` : ''}</span></button>`; }).join('')}</div>`; this._m = null; this.mark(0, true); G.sound.ui?.('page');
+  }
+  closed() { this.el.hidden = true; this.el.innerHTML = ''; this.G.ui.stage.close('night'); }
+  mark(i, quiet) { const d = this.G.dialog; if (!d || (d.sel === i && $('.sel', this.el))) return; d.sel = i; this.el.querySelectorAll('[data-i]').forEach((b) => { const on = +b.dataset.i === i; b.classList.toggle('sel', on); if (on) { const k = $('.ky', b); k.classList.remove('wind'); void k.offsetWidth; k.classList.add('wind'); } }); if (!quiet) this.G.sound.ui?.('move'); }
+  pick(i) { const o = this.G.dialog?.opts?.[i]; if (!o) return; this.G.sound.ui?.(i === this.out ? 'back' : 'select'); o[1](); }
+  update() { const I = this.G.input, m = I.mode + I.bindings.rev; if (m !== this._m && !this.el.hidden) { this._m = m; const o = this.G.dialog?.opts?.[this.out]; $('.bk', this.el).innerHTML = `${I.mode === 'touch' ? ic('back', 16) : I.glyph('back')}<b>${o?.[0] || 'Back'}</b>`; } }
+  input(I) {
+    const p = I.pressed, n = this.G.dialog.opts.length, s = $('.say', this.el); if (I.scroll) s.scrollTop += I.scroll; if (p.has('cancel')) { p.delete('cancel'); this.pick(this.out); return; } for (let i = 0; i < 9; i++) if (p.has('choice' + (i + 1)) && i < n) { this.pick(i); return; }
+    const d = p.has('up') ? -1 : p.has('down') ? 1 : 0; if (d) this.mark((this.G.dialog.sel + d + n) % n); if (p.has('interact')) { p.delete('interact'); this.pick(this.G.dialog.sel); }
+  }
+}

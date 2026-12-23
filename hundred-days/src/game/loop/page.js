@@ -7,8 +7,6 @@ import { TURNS, SIDES, FACTS } from './facts.js';
 import { CAST } from '../cast.js';
 
 const esc = (s) => String(s).replace(/</g, '&lt;');
-const CSS = `.lives{display:block}.lives svg{width:100%;height:auto;display:block;margin:.2rem 0 .5rem}.lives svg text{font-family:var(--serif);fill:#4a3a2a}.lives .row{cursor:pointer}.lives .cols{display:grid;grid-template-columns:1.15fr 1fr;gap:0 1.6rem}.lives .turns{list-style:none;padding:0;margin:.2rem 0}.lives .turns li{margin:.12rem 0}.lives .turns small{display:inline-block;min-width:3.6rem;opacity:.75}.lives .turns i{opacity:.72}.lives .know{padding-left:1rem;margin:.2rem 0}.lives .know li{margin:.22rem 0}@media(max-width:700px){.lives .cols{grid-template-columns:1fr}}`;
-let styled = false;
 
 export class LivesPage {
   constructor(G) { this.G = G; this.at = null; }
@@ -16,42 +14,37 @@ export class LivesPage {
     const L = this.G.loop, S = this.G.campaign.S, now = { life: L.life, side: S.side || null, ending: null, title: `Day ${this.G.day}`, day: this.G.day, turns: L.turnsNow(), lost: this.G.events.stopped.map((e) => ({ k: Object.keys(CAST).find((k) => CAST[k].id === e.id), day: e.day, still: e.still })), now: true };
     return [...L.lives, now];
   }
-  html() {
-    if (!styled) { styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); }
-    const all = this.list; if (this.at === null || this.at >= all.length) this.at = all.length - 1;
-    return `<div class="lives"><h4>The lives so far<small> · ${all.length === 1 ? 'this is the first' : `this is number ${all.length}`}</small></h4>${this.draw(all)}<div class="cols">${this.words(all[this.at])}</div></div>`;
-  }
+  settle() { const n = this.list.length; if (this.at === null || this.at >= n) this.at = n - 1; return this.list; }
   step(d) { const n = this.list.length; const a = Math.max(0, Math.min(n - 1, (this.at ?? n - 1) + d)); if (a === this.at) return false; this.at = a; return true; }
 
-  /** The last few lives as threads. */
-  draw(all0) {
-    const all = all0.slice(-6), off = all0.length - all.length, W = 900, X0 = 34, X1 = 760, rowH = 50, H = 44 + rowH * all.length, x = (d) => X0 + (X1 - X0) * (Math.min(100, d) - 1) / 99, y = (i) => 26 + rowH * i + 12, out = [];
-    for (const d of [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]) out.push(`<path d="M${x(d)} 14V${H - 10}" stroke="#8a7350" stroke-opacity=".16"/><text x="${x(d)}" y="11" font-size="11" text-anchor="middle" fill-opacity=".7">${d}</text>`);
+  /** The last few lives as threads, W by whatever they need, in pixels; r: one rem. The one that is chosen is white; where she is now is hers. */
+  draw(W, r, most = 6) {
+    const all0 = this.settle(), all = all0.slice(-most), off = all0.length - all.length, X0 = 0.6 * r, X1 = W - 0.8 * r, rowH = 5.6 * r, top = 5.8 * r, H = top + rowH * all.length - 1.6 * r, x = (d) => X0 + (X1 - X0) * (Math.min(100, d) - 1) / 99, y = (i) => top + rowH * i, out = [], n1 = (v) => v.toFixed(1);
+    for (let d = 1; d <= 100; d += d === 1 ? 4 : 5) { const big = d === 1 || d % 20 === 0; out.push(`<path d="M${n1(x(d))} ${n1(1.7 * r)}v${n1(big ? 0.9 * r : 0.5 * r)}" stroke-opacity="${big ? 0.8 : 0.35}" stroke-width="1.2"/>`); if (big) out.push(`<text x="${n1(x(d))}" y="${n1(1.1 * r)}" class="d" text-anchor="${d === 1 ? 'start' : d === 100 ? 'end' : 'middle'}">${d}</text>`); }
     const way = [], val = (l) => new Map(l.turns.filter((t) => t.v).map((t) => [t.id, t]));
     all.forEach((l, i) => {
       // which earlier thread it runs along longest, and where it leaves it
       const mine = val(l); let from = -1, leave = 1; for (let j = 0; j < i; j++) { const o = val(all[j]); let d = Math.min(l.day, all[j].day); for (const [id, t] of mine) if (o.has(id) && o.get(id).v !== t.v) d = Math.min(d, t.day, o.get(id).day); for (const [id, t] of o) if (!mine.has(id) && t.day < l.day) d = Math.min(d, t.day); for (const [id, t] of mine) if (!o.has(id) && t.day < all[j].day) d = Math.min(d, t.day); if (d >= leave) { leave = d; from = j; } }
       while (from >= 0 && way[from].from >= 0 && way[from].leave >= leave) from = way[from].from; way.push({ from, leave }); // (that one was still running along another)
-      const col = SIDES[l.side || 'none'][1], sel = i + off === this.at, w = sel ? 3.4 : 2.2, yy = y(i), end = x(l.day); let p;
-      if (from < 0) p = `M${x(1)} ${yy}H${end}`; else { const a = Math.max(x(1), x(leave) - 26), y0 = y(from); p = `M${a} ${y0}C${a + 20} ${y0} ${a + 8} ${yy} ${a + 34} ${yy}H${Math.max(end, a + 36)}`; }
-      const g = [`<path d="${p}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${l.now ? 'stroke-dasharray="1 0"' : ''}/>`];
-      const pos = l.turns.filter((t) => from < 0 || t.day >= leave || !t.v); let lastX = -99, up = false;
+      const sel = i + off === this.at, yy = y(i), end = x(l.day), o = sel ? 1 : 0.5; let p;
+      if (from < 0) p = `M${n1(x(1))} ${n1(yy)}H${n1(end)}`; else { const k = 2.6 * r, a = Math.max(x(1), x(leave) - k), y0 = y(from); p = `M${n1(a)} ${n1(y0)}C${n1(a + k * 0.8)} ${n1(y0)} ${n1(a + k * 0.3)} ${n1(yy)} ${n1(a + k * 1.3)} ${n1(yy)}H${n1(Math.max(end, a + k * 1.35))}`; }
+      const g = [`<path d="${p}" stroke-width="${sel ? 2.4 : 1.6}"/>`], pos = l.turns.filter((t) => from < 0 || t.day >= leave || !t.v); let lastX = -99, up = false;
       for (const t of pos) {
-        const px = Math.min(x(t.day), end); up = px - lastX < 9 ? !up : false; lastX = px;
-        const n = t.v && TURNS[t.id] && sel ? this.G.loop.unseen(t.id) : 0; for (let q = 0; q < Math.min(2, n); q++) { const s = q ? 1 : -1; g.push(`<path d="M${px} ${yy}c7 0 7 ${s * 13} 17 ${s * 14}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="3 3" stroke-opacity=".75"/>`); }
-        g.push(`<circle cx="${px}" cy="${yy}" r="${sel ? 4.4 : 3.2}" fill="#f3e8cf" stroke="${col}" stroke-width="2"/>`);
+        const px = Math.min(x(t.day), end); up = px - lastX < 0.7 * r ? !up : false; lastX = px; const n = t.v && TURNS[t.id] && sel ? this.G.loop.unseen(t.id) : 0; // a loose end is a way it hasn't gone yet
+        for (let q = 0; q < Math.min(2, n); q++) { const s = q ? 1 : -1; g.push(`<path d="M${n1(px)} ${n1(yy)}c${n1(0.7 * r)} 0 ${n1(0.7 * r)} ${n1(s * 1.1 * r)} ${n1(1.6 * r)} ${n1(s * 1.2 * r)}" stroke-width="1.2" stroke-dasharray="1 4"/>`); }
+        g.push(`<circle cx="${n1(px)}" cy="${n1(yy)}" r="${sel ? 3.6 : 2.6}" fill="#fff" stroke="none"/>`);
       }
-      for (const q of l.lost.slice(0, 9)) { const px = Math.min(x(q.day), end); g.push(`<circle cx="${px}" cy="${yy - 11}" r="3.6" fill="${q.still ? '#a8a9ae' : 'none'}" stroke="#6d5a49" stroke-width="1.4"/>`); }
-      const tail = l.now ? `<circle cx="${end}" cy="${yy}" r="5.4" fill="${col}"/><text x="${end + 11}" y="${yy + 5}" font-size="15" font-style="italic">now</text>` : `<path d="M${end} ${yy - 7}V${yy + 7}" stroke="${col}" stroke-width="3"/><text x="${end + 11}" y="${yy + 5}" font-size="15"${sel ? ' font-weight="700"' : ''}>${esc(l.title)}</text>`;
-      out.push(`<g class="row" data-life="${i + off}"><rect x="0" y="${yy - 23}" width="${W}" height="${rowH - 4}" fill="#8a6a3a" fill-opacity="${sel ? 0.1 : 0}" rx="6"/><text x="8" y="${yy + 5}" font-size="15" font-weight="${sel ? 700 : 500}">${l.life}</text>${g.join('')}${tail}</g>`);
+      for (const q of l.lost.slice(0, 9)) { const px = Math.min(x(q.day), end); g.push(`<circle cx="${n1(px)}" cy="${n1(yy + 0.95 * r)}" r="3.4" fill="${q.still ? '#ffffff90' : 'none'}" stroke-width="1.2"/>`); } // somebody lost: a ring under the thread
+      const tail = l.now ? `<circle cx="${n1(end)}" cy="${n1(yy)}" r="${n1(0.95 * r)}" fill="#ff7d6140" stroke="none"/><circle cx="${n1(end)}" cy="${n1(yy)}" r="${n1(0.5 * r)}" fill="var(--you)" stroke="#fff" stroke-width="2"/>` : `<path d="M${n1(end)} ${n1(yy - 0.55 * r)}v${n1(1.1 * r)}" stroke-width="2"/>`, name = l.now ? `Life ${l.life}, now` : esc(l.title);
+      out.push(`<g class="life" data-life="${i + off}" opacity="${o}"><rect x="0" y="${n1(yy - 3.1 * r)}" width="${W}" height="${n1(rowH)}" fill="#fff" fill-opacity="0" stroke="none"/>${g.join('')}${tail}<text x="${n1(end > W * 0.62 ? W : end + 1.6 * r)}" y="${n1(end > W * 0.62 ? yy - 1.3 * r : yy + 0.5 * r)}" class="t" text-anchor="${end > W * 0.62 ? 'end' : 'start'}">${name}</text></g>`);
     });
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Lives so far">${out.join('')}</svg>`;
+    return `<svg width="${W}" height="${n1(H)}" viewBox="0 0 ${W} ${n1(H)}" fill="none" stroke="#fff" stroke-linecap="round" role="img" aria-label="Lives so far">${out.join('')}</svg>`;
   }
+  /** What became of one of them: { title, sub, turns: [[day, text, more]], lost } */
   words(l) {
     const L = this.G.loop, name = (k) => CAST[k]?.name || 'Somebody', side = SIDES[l.side || 'none'][0];
-    const turns = l.turns.map((t) => { const n = t.v ? L.unseen(t.id) : 0; return `<li><small>Day ${t.day}</small> ${esc(t.what ? `${t.what}: ${t.text}` : /^[a-z]/.test(t.text) ? `You ${t.text}` : t.text)}.${n ? ` <i>${n === 1 ? 'It could have gone another way.' : 'It could have gone other ways.'}</i>` : ''}</li>`; });
-    const know = Object.entries(L.D.know).map(([id, k]) => `<li>${k.line}${L.again && FACTS[id]?.use ? ` <i>${FACTS[id].use}</i>` : ''}</li>`);
-    const lost = l.lost.length ? `<p><b>Lost:</b> ${l.lost.map((q) => `${name(q.k)}${q.still ? ', to the Stillness' : ''} (day ${q.day})`).join(', ')}.</p>` : l.now ? '' : '<p>Nobody was lost.</p>';
-    return `<div><h4>Life ${l.life}<small> · ${side}${l.now ? '' : ` · ${l.day < 100 ? `ended on day ${l.day}` : 'a hundred days'}`}</small></h4>${l.now ? '' : `<p><i>${esc(l.title)}.</i></p>`}${lost}${turns.length ? `<ul class="turns">${turns.join('')}</ul>` : '<p class="hint">Nothing has gone one way or the other yet.</p>'}</div><div><h4>What you know now</h4>${know.length ? `<ul class="know">${know.join('')}</ul>` : '<p class="hint">Nothing you couldn’t have been told.</p>'}</div>`;
+    return { title: l.now ? `Life ${l.life}` : l.title, sub: `${l.now ? `Day ${l.day}` : l.day < 100 ? `Ended on day ${l.day}` : 'A hundred days'}, ${side}`, lost: l.lost.map((q) => `${name(q.k)}${q.still ? ', to the Stillness' : ''}, day ${q.day}`),
+      turns: l.turns.map((t) => { const n = t.v ? L.unseen(t.id) : 0; return [t.day, esc(t.what ? `${t.what}: ${t.text}` : /^[a-z]/.test(t.text) ? `You ${t.text}` : t.text) + '.', n ? (n === 1 ? 'It could have gone another way.' : 'It could have gone other ways.') : '']; }) };
   }
+  know() { const L = this.G.loop; return Object.entries(L.D.know).map(([id, k]) => [k.line, L.again && FACTS[id]?.use ? FACTS[id].use : '']); }
 }
