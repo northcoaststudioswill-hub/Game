@@ -12702,10 +12702,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   // water, a wall or a far figure is in the way, the old behaviour is what plays. nh.touchOff=1 switches it off.
   // Test hook: window.__touch (T: the tunables, state()).
   var TC = { off: false, err: 0, frame: 0, clock: 0, x: null, fx: [], live: [], offs: [], pairs: [], sh: {}, shN: 0, last: null,
-    T: { calmGap: 0.43, calmGapKid: 0.4, upGap: 0.78, maxStep: 0.5, stepRate: 5, formRate: 5, breakRate: 10, okDur: 0.7, shrugDur: 0.6, sinkDur: 0.5, // metres between the two of them; how far someone may be drawn from their own spot; easing (1/s); seconds
-      leadSide: 0.56, leadBack: 0.22, leadStep: 2.6, leadBreak: 1.0, leadForm: 0.9, leadRun: 3.3, supSide: 0.4, kidSide: 0.46, // where a led person walks (beside, a little behind); the reach (in arm lengths) at which the hold breaks and re-forms; he has let go above this speed
-      sendDur: 1.15, sendHold: 0.42, shoveDur: 0.75, shoveStep: 0.26, scoopDur: 0.65, hoistDur: 0.85, setDur: 0.5, seatDur: 0.85, seatOn: 0, /* (the climb into a boat is written but not yet proven on screen: off) */ hugSkip: 0.9, hugGap: 0.3, deep: 0.8, palm: 0.07 }, // seconds; how far a shove throws someone; the least of a hug before moving ends it; no hands on people in water deeper than this; wrist to palm
-    st: { calms: 0, shrugs: 0, ups: 0, sends: 0, shoves: 0, scoops: 0, hoists: 0, seats: 0, hugs: 0, hugSkips: 0, breaks: 0, forms: 0, blocked: 0 }, cost: { acc: 0, n: 0, ms: 0 },
+    T: { calmGap: 0.43, calmGapKid: 0.4, upGap: 0.78, upBack: 0.1, upIn: 0.44, upOk: 1.15, upHold: 0.6, maxStep: 0.5, stepRate: 5, formRate: 5, breakRate: 10, okDur: 0.7, shrugDur: 0.6, sinkDur: 0.5, // metres between the two of them; how far someone may be drawn from their own spot; easing (1/s); seconds
+      leadSide: 0.56, leadBack: 0.22, leadStep: 2.6, leadBreak: 1.0, leadForm: 0.9, leadRun: 3.3, leadKeep: 7, supSide: 0.4, kidSide: 0.43, kidBack: 0.1, // where a led person walks (beside, a little behind); the reach (in arm lengths) at which the hold breaks and re-forms; he has let go above this speed
+      sendDur: 1.15, sendHold: 0.42, shoveDur: 0.75, shoveStep: 0.26, scoopDur: 0.65, hoistDur: 0.85, setDur: 0.5, seatDur: 3.1, liftDur: 2.6, seatOn: 1, hugSkip: 0.9, hugGap: 0.3, deep: 0.8, palm: 0.07, camOn: 1, camIn: 3.2, camOut: 1.9, camCool: 0.5, camLift: 0.14, camDrop: 0.08, camSide: 0.55, camMin: 0.62 }, // seconds; how far a shove throws someone; the least of a hug before moving ends it; no hands on people in water deeper than this; wrist to palm
+    st: { calms: 0, shrugs: 0, ups: 0, sends: 0, shoves: 0, scoops: 0, hoists: 0, seats: 0, hugs: 0, hugSkips: 0, breaks: 0, forms: 0, blocked: 0 }, cost: { acc: 0, n: 0, ms: 0, av: 0, avMs: 0 },
     v: [], gap: {} };
   (function () { for (var i = 0; i < 20; i++) TC.v.push(new THREE.Vector3()); })();
   try { TC.off = localStorage.getItem('nh.touchOff') === '1'; } catch (e) {}
@@ -12715,9 +12715,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function tcS(e) { return e._tc || (e._tc = { ox: 0, oz: 0, ax: 0, ay: 0, az: 0, sv: 0, ph: 0, b: null, fr: -1, want: -1, pw: 0, held: false, side: 0, lp: null, cb: null }); }
   // ---- the frame's bracket: whoever is about to be re-posed is remembered first, and put back before the next frame
   function tcTouch(e) {
-    var s = tcS(e), m = e.m; if (s.fr === TC.frame) return s; s.fr = TC.frame; s.b = NH_ANIM.keep(m, s.b);
+    var s = tcS(e), m = e.m; if (m.loco && !TC.soft) m.loco.ok = false; /* (two people walking hand in hand keep their captured walk: TC.soft) */ if (s.fr === TC.frame) return s; s.fr = TC.frame; s.b = NH_ANIM.keep(m, s.b);
     s.fpx = m.fig.position.x; s.fpy = m.fig.position.y; s.fpz = m.fig.position.z; s.frx = m.fig.rotation.x; s.frz = m.fig.rotation.z; s.vis = m.root.visible; s.ax = s.ay = s.az = 0;
-    TC.live.push(e); e._tcOn = true; if (m.loco) m.loco.ok = false; return s;
+    TC.live.push(e); e._tcOn = true; return s;
   }
   function tcPre() {
     var L = TC.live; for (var i = 0; i < L.length; i++) { var e = L[i], s = e._tc, m = e.m; NH_ANIM.giveBack(m, s.b);
@@ -12734,7 +12734,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var s = tcTouch(e), m = e.m, l = Math.hypot(wx, wz); cap = cap || TC.T.maxStep; if (l > cap) { wx *= cap / l; wz *= cap / l; }
     if (l > 0.03 && !tcFree(e.deck, e.x + wx, e.z + wz)) { wx *= 0.4; wz *= 0.4; if (!tcFree(e.deck, e.x + wx, e.z + wz)) { wx = wz = 0; } TC.st.blocked++; }
     var k = Math.min(1, dt * (rate || TC.T.stepRate)), nx = s.ox + (wx - s.ox) * k, nz = s.oz + (wz - s.oz) * k;
-    s.sv = dt > 0 ? Math.hypot(nx - s.ox, nz - s.oz) / dt : 0; s.ox = nx; s.oz = nz; s.want = TC.frame;
+    s.sv = dt > 0 ? Math.hypot(nx - s.ox, nz - s.oz) / dt : 0; if (TC.soft && m.loco && m.loco.ok && dt > 0) m.loco.speed = Math.hypot((e.vx || 0) + (nx - s.ox) / dt, (e.vz || 0) + (nz - s.oz) / dt); s.ox = nx; s.oz = nz; s.want = TC.frame;
     if (Math.abs(nx) + Math.abs(nz) > 0.002 && TC.offs.indexOf(e) < 0) TC.offs.push(e);
     m.root.position.x += nx - s.ax; m.root.position.z += nz - s.az; s.ax = nx; s.az = nz;
     if (s.sv > 0.15 && Math.hypot(e.vx || 0, e.vz || 0) < 0.3 && m.N) { s.ph += dt * 10; var a = Math.sin(s.ph) * Math.min(0.42, s.sv * 0.55); m.legL.rotation.x += a; m.legR.rotation.x -= a; m.kneeL.rotation.x += Math.max(0, -a) * 1.5; m.kneeR.rotation.x += Math.max(0, a) * 1.5; }
@@ -12767,6 +12767,23 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function tcKid(e) { return !!e.child || (e.m.fig.scale.y || 1) < 0.8; }
   function tcLocal(a, dx, dz, out) { var y = a.m.fig.rotation.y, c = Math.cos(y), s = Math.sin(y); out[0] = dx * c - dz * s; out[1] = dx * s + dz * c; return out; } // a direction on the deck in someone's own frame: [to their 'R', ahead]
   var TC2 = [0, 0];
+  // ---- (agent/touch2) the body that is drawn. A near figure wears an avatar; while it walks on motion capture its rig is
+  // not what is seen, so the hands of two people walking together are solved on the avatar's own bones (NH_AVATAR.hand)
+  function tcAv(e) { var s = tcS(e), m = e.m; if (s.avFr === TC.frame) return s.avOk; s.avFr = TC.frame; var t0 = performance.now(); s.avOk = !!(m.avatar && window.NH_AVATAR && NH_AVATAR.now && NH_AVATAR.now(m)); TC.cost.av += performance.now() - t0; return s.avOk; } // (the body's own posing is only done earlier in the frame, not twice: its time is counted apart)
+  function tcJD(e, name, out) { var m = e.m, s = e._tc; if (s && s.avFr === TC.frame && s.avOk && NH_AVATAR.joint(m, name, out)) return out; return tcJ(m, name, out); } // a joint as drawn
+  function tcAvLen(e, S) { var s = tcS(e), V = TC.v, k = 'al' + S; if (s[k]) return s[k]; var a = NH_AVATAR.joint(e.m, 'shoulder' + S, V[17]), b = NH_AVATAR.joint(e.m, 'elbow' + S, V[18]), c = NH_AVATAR.joint(e.m, 'wrist' + S, V[19]); return s[k] = a && b && c ? a.distanceTo(b) + b.distanceTo(c) : NH_ANIM.armLen(e.m); }
+  function tcPole(m, x, y, z, out) { var q = TC.v[16]; out.set(0, 0, 0); tcAxis(m, 0, q); out.addScaledVector(q, x); tcAxis(m, 1, q); out.addScaledVector(q, y); tcAxis(m, 2, q); return out.addScaledVector(q, z); } // a direction in someone's own frame, in the world
+  function tcElbow(e, S) { var V = TC.v, a = tcJD(e, 'shoulder' + S, V[17]), b = tcJD(e, 'elbow' + S, V[18]), c = tcJD(e, 'wrist' + S, V[19]); a.sub(b); c.sub(b); return a.angleTo(c) * 57.2958; } // degrees at the elbow: 180 is a straight arm
+  function tcHangDeg(e, S, side) { var V = TC.v, a = tcJD(e, 'shoulder' + S, V[17]), c = tcJD(e, 'wrist' + S, V[19]); c.sub(a); if (side) { tcAxis(e.m, 0, V[18]); return Math.asin(Math.min(1, Math.abs(c.dot(V[18])) / (c.length() || 1))) * 57.2958; } tcAxis(e.m, 1, V[18]).negate(); return c.angleTo(V[18]) * 57.2958; } // (side: how far it is held out sideways) // how far an arm is from hanging straight down
+  // an arm nobody is holding hangs at their side and swings a little with the walk (the old hand-hold pose, which held it
+  // out toward where the game has the other person, is what left a child with one arm stuck out)
+  function tcHang(e, S, w, hurt) {
+    var m = e.m, n = m.N, sg = S === 'R' ? 1 : -1, mv = tcCl(Math.hypot(e.vx || 0, e.vz || 0) / 1.2, 0, 1), a = Math.sin((e.phase || 0) + (S === 'R' ? 0 : Math.PI)) * 0.28 * mv; if (!(w > 0.01)) return;
+    NH_ANIM.over(m, w, function () { n['clavicle' + S].rotation.set(0, 0, 0);
+      if (hurt) { n['shoulder' + S].rotation.set(-0.3, 0, -sg * 0.12); n['elbow' + S].rotation.set(-1.45, 0, 0); n['wrist' + S].rotation.set(0, 0, 0); }
+      else { n['shoulder' + S].rotation.set(a, 0, sg * 0.07); n['elbow' + S].rotation.set(-0.16 - 0.25 * Math.max(0, -a), 0, 0); n['wrist' + S].rotation.set(0, 0, 0); } });
+    NH_RIG.curl(n, S, (hurt ? 0.6 : 0.3) * w);
+  }
 
   // ---- CALM: his hands on their shoulders and arms, their breathing coming down to his
   function tcCalmCan(x) { var E = G.ezra, p = x.p, d = dist(p, E), still = p.state !== 'panic'; return tcCan(p) && tcEzOK() && tcDry(p) && !tcWall(E, p) && Math.abs(d - TC.T.calmGap) < TC.T.maxStep * 1.8 + 0.1 && (x.one ? tcHandFree('R') || tcHandFree('L') : true); }
@@ -12814,72 +12831,115 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   function tcUpCan(x) { var E = G.ezra, p = x.p; return tcCan(p) && tcEzOK() && tcDry(p) && !tcWall(E, p) && Math.abs(dist(p, E) - TC.T.upGap) < TC.T.maxStep + 0.1 && tcHandFree('R'); }
   function tcUp(x, dt) {
     var E = G.ezra, p = x.p, mE = E.m, mP = p.m, nE = mE.N, nP = mP.N, T = TC.T, V = TC.v, A = NH_ANIM, w = x.w;
-    var c = x.ok ? 1 : x.c, r = tcSm(c / 0.3), uu = tcCl((c - 0.3) / 0.7, 0, 1), back = Math.sin(Math.PI * uu), dx = p.x - E.x, dz = p.z - E.z, d = Math.hypot(dx, dz) || 1e-3, gap = d - T.upGap * (mP.fig.scale.y || 1);
-    tcStep(E, dx / d * gap * w, dz / d * gap * w, dt); tcTouch(p); tcFace(E, p.x, p.z, dt, 9 * w); tcFace(p, E.x + E._tc.ox, E.z + E._tc.oz, dt, 6 * w);
+    // (agent/touch2) once they are up the game sends them on at once; they are drawn where they stood for a moment longer (his hand still on their arm), then catch up with themselves
+    var hold = 0, hx = 0, hz = 0; if (x.ok && x.hx != null) { hx = x.hx - p.x; hz = x.hz - p.z; if (Math.hypot(hx, hz) > 0.95) x.hx = null; else { hold = 1 - tcSm(((x.fu || 0) - T.upHold) / 0.16); hx *= hold; hz *= hold; A.relax(mP, hold, true); mP.fig.rotation.y = x.hyaw + tcAng(mP.fig.rotation.y - x.hyaw) * (1 - hold); } }
+    var c = x.ok ? 1 : x.c, r = tcSm(c / 0.3), uu = tcCl((c - 0.3) / 0.7, 0, 1), back = Math.sin(Math.PI * uu), dx = p.x + hx - E.x, dz = p.z + hz - E.z, d = Math.hypot(dx, dz) || 1e-3, gap = d - T.upGap * (mP.fig.scale.y || 1);
+    // (agent/touch2) the finish: as they come up he gives ground half a pace and they come up onto their feet toward him, so the arms fold instead of ending at full stretch
+    var fin = tcSm((uu - 0.5) / 0.5), eb = T.upBack * tcSm((uu - 0.4) / 0.45), pf = T.upIn * tcSm((uu - 0.74) / 0.26);
+    tcStep(E, dx / d * (gap - eb) * w, dz / d * (gap - eb) * w, dt); tcStep(p, hx - dx / d * pf * w * (x.ok ? hold : 1), hz - dz / d * pf * w * (x.ok ? hold : 1), dt, 1.3, x.ok && hold < 1 ? 3.2 : 7); tcFace(E, p.x + p._tc.ox, p.z + p._tc.oz, dt, 9 * w); if (!x.ok) tcFace(p, E.x + E._tc.ox, E.z + E._tc.oz, dt, 6 * w);
     // him: bends and reaches down, then rocks back on his heels and pulls
     A.crouch(mE, (0.32 * r * (1 - uu) + 0.14 * back) * w, 0, false); nE.spine2.rotation.x += (0.5 * r * (1 - tcSm(uu * 1.5)) - 0.2 * back) * w; nE.pelvis.position.z -= 0.1 * back * w; nE.head.rotation.x += 0.25 * r * (1 - uu) * w;
     // them: up through a get-up, feet drawn in and planted, looking up at him
-    A.over(mP, x.ok ? w * (1 - tcSm((x.fu || 0) / 0.55)) : w, function () { A.rise(mP, uu); nP.head.rotation.x -= 0.4 * r * (1 - uu); }); x.u = uu;
+    A.over(mP, x.ok ? w * (1 - tcSm((x.fu || 0) / 0.4)) : w, function () { A.rise(mP, uu); nP.head.rotation.x -= 0.4 * r * (1 - uu); }); x.u = uu;
     // forearm to forearm (his right, their right), and at the top his other hand on their arm to steady them
-    var pr = 1 - tcSm((Math.hypot(dx - E._tc.ox, dz - E._tc.oz) - T.upGap - 0.1) / 0.2), gw = r * w * pr * (x.ok ? 1 - tcSm(((x.fu || 0) - 0.3) / 0.45) : 1), Sa = tcJ(mE, 'shoulderR', V[0]), Sb = tcJ(mP, 'shoulderR', V[1]), La = A.armLen(mE) * 0.95, Lb = A.armLen(mP) * 0.95, D = Sa.distanceTo(Sb), fq = La / (La + Lb);
+    var pr = 1 - tcSm((Math.hypot(p.x + p._tc.ox - E.x - E._tc.ox, p.z + p._tc.oz - E.z - E._tc.oz) - T.upGap - 0.1) / 0.2), gw = r * w * pr * (x.ok ? 1 - tcSm(((x.fu || 0) - 0.22) / 0.4) : 1), Sa = tcJ(mE, 'shoulderR', V[0]), Sb = tcJ(mP, 'shoulderR', V[1]), La = A.armLen(mE) * 0.95, Lb = A.armLen(mP) * 0.95, D = Sa.distanceTo(Sb), fq = La / (La + Lb);
     var gp = V[2].copy(Sa).lerp(Sb, fq), sag = Math.sqrt(Math.max(0, Math.pow(0.9 * Math.min(La, Lb), 2) - Math.pow(Math.min(fq, 1 - fq) * D, 2))); gp.y -= sag * 0.55; var un = V[3].copy(Sb).sub(Sa).normalize();
+    // at the top the grip comes down to between their waists and across to his right, elbows bent and down
+    if (fin > 0) { var low = Math.min(Sa.y, Sb.y) - 0.3 * Math.min(La, Lb) / 0.55; gp.y += (Math.min(gp.y, low) - gp.y) * fin; gp.addScaledVector(tcOut(mE, 'R', V[12]), 0.07 * fin); }
     for (var pass = 0; pass < 2; pass++) {
-      V[4].copy(gp).addScaledVector(un, 0.1); A.touch(mE, 'R', V[4], gw, null, [0.5, -0.8, 0.1]); V[5].copy(gp).addScaledVector(un, -0.1); A.touch(mP, 'R', V[5], gw, null, [0.6, -0.7, 0.2]);
+      V[4].copy(gp).addScaledVector(un, 0.1); A.touch(mE, 'R', V[4], gw, null, [0.5 + 0.3 * fin, -0.8, 0.1 - 0.5 * fin]); V[5].copy(gp).addScaledVector(un, -0.1); A.touch(mP, 'R', V[5], gw, null, [0.6 + 0.2 * fin, -0.7, 0.2 - 0.5 * fin]);
+    }
+    // with the elbows bent the two forearms cross instead of lying along each other: each hand is closed on the other's forearm, by the wrist
+    if (fin > 0.05 && gw > 0.05) for (pass = 0; pass < 2; pass++) {
+      tcFore(mP, 'R', 0.74, V[4]); V[13].copy(tcJ(mE, 'elbowR', V[14])).sub(V[4]).normalize(); V[4].addScaledVector(V[13], 0.055); V[4].lerp(tcJ(mE, 'wristR', V[14]), 1 - fin); A.touch(mE, 'R', V[4], gw, null, [0.8, -0.8, -0.4]);
+      tcFore(mE, 'R', 0.74, V[5]); V[13].copy(tcJ(mP, 'elbowR', V[14])).sub(V[5]).normalize(); V[5].addScaledVector(V[13], 0.055); V[5].lerp(tcJ(mP, 'wristR', V[14]), 1 - fin); A.touch(mP, 'R', V[5], gw, null, [0.8, -0.7, -0.3]);
     }
     NH_RIG.curl(nE, 'R', 0.7 * gw); NH_RIG.curl(nP, 'R', 0.7 * gw);
     // how close each palm is to the other's forearm (the test asks)
     if (gw > 0.3) { var seg = function (m, pt) { var a0 = tcJ(m, 'elbowR', V[6]), b0 = tcJ(m, 'wristR', V[7]), ab = V[8].copy(b0).sub(a0), t = tcCl(V[9].copy(pt).sub(a0).dot(ab) / Math.max(1e-6, ab.lengthSq()), 0, 1); return a0.addScaledVector(ab, t).distanceTo(pt); };
       tcJ(mE, 'handR', V[10]); TC.gap.eR = seg(mP, V[10]); tcJ(mP, 'handR', V[11]); TC.gap.pR = seg(mE, V[11]); } else TC.gap.eR = TC.gap.pR = null;
-    var stdy = pr * (x.ok ? 1 - tcSm(((x.fu || 0) - 0.55) / 0.45) : tcSm((uu - 0.62) / 0.3)); if (tcHandFree('L') || x.ok) tcHand(E, 'L', tcArm(mP, 'R', 0.3, V[4]), stdy * w, 'eL', [-0.6, -0.8, 0.1], 0.4);
+    var stdy = (x.ok ? 1 : pr) * (x.ok ? 1 - tcSm(((x.fu || 0) - 0.62) / 0.38) : tcSm((uu - 0.8) / 0.2)), sw0 = w; if (tcHandFree('L') || x.ok) tcHand(E, 'L', tcArm(mP, 'R', 0.22, V[4]), stdy * sw0, 'eL', [-0.7, -0.75, -0.1], 0.4);
+    if (gw > 0.5 && (fin > 0.9 || !x.elb) && (!(TC.frame & 1) || !x.elb)) x.elb = [tcElbow(E, 'R'), tcElbow(p, 'R'), stdy * sw0 > 0.5 ? tcElbow(E, 'L') : null]; if (stdy * sw0 > 0.9 && TC.gap.eL != null) x.std = TC.gap.eL; if (x.ok) { nP.head.rotation.x -= 0.12 * stdy; nE.head.rotation.x += 0.1 * stdy; }
     TC.gap.pL = null; TC.gap.hip = tcJ(mP, 'pelvis', V[5]).y - mP.root.getWorldPosition(V[6]).y;
   }
   // ---- LEAD: a hand held between two people walking together; it stretches, breaks, and is taken again
   function tcPairOK(a, b) { return tcCan(b) && (a === G.ezra ? tcEzOK() : tcCan(a)) && tcDry(b) && !b.carried && !a.carried && !b.carrying && !(b.state === 'panic') && a.m.root.visible && b.m.root.visible; }
-  function tcBeside(a, b, sgn, side, back, dt, cap) { // b drawn beside a (sgn: on a's 'R' or 'L'); returns how far that is from b's own spot
+  function tcBeside(a, b, sgn, side, back, dt, cap, rate) { // b drawn beside a (sgn: on a's 'R' or 'L'); returns how far that is from b's own spot
     var y = a.m.fig.rotation.y, sa = a._tc, ax = a.x + (sa && sa.fr === TC.frame ? sa.ox : 0), az = a.z + (sa && sa.fr === TC.frame ? sa.oz : 0);
     var wx = ax + Math.cos(y) * sgn * side - Math.sin(y) * back - b.x, wz = az - Math.sin(y) * sgn * side - Math.cos(y) * back - b.z, l = Math.hypot(wx, wz);
-    if (dt != null) tcStep(b, wx, wz, dt, cap, 3.5); return l;
+    if (dt != null) tcStep(b, wx, wz, dt, cap, rate || 3.5); return l;
+  }
+  function tcOther(a, b, SA, SB, pw, kid) { // (agent/touch2) the arms that are not in the hold
+    var E = G.ezra, OA = SA === 'R' ? 'L' : 'R', OB = SB === 'R' ? 'L' : 'R', near = Math.hypot(a.x - b.x, a.z - b.z) < 1.3;
+    if (!b.luggage && !b.carrying) tcHang(b, OB, pw, !kid && has(b, 'injured'));
+    if ((a === E ? kid && near && tcHandFree(OA) : b.leader === a.id && b.state === 'tag') && !a.luggage && !a.carrying) tcHang(a, OA, pw, false);
   }
   function tcHandPair(a, b, dt, kid) {
     var T = TC.T, V = TC.v, A = NH_ANIM, s = tcS(b), mA = a.m, mB = b.m, isE = a === G.ezra;
     var lo = tcLocal(a, b.x + s.ox - a.x, b.z + s.oz - a.z, TC2); if (Math.abs(lo[0]) > 0.12 || !s.sgl) s.sgl = lo[0] >= 0 ? 1 : -1; var sgn = s.side || s.sgl;
     if (isE && !s.side && !tcHandFree(sgn > 0 ? 'R' : 'L') && tcHandFree(sgn > 0 ? 'L' : 'R')) sgn = s.sgl = -sgn;
-    var run = Math.hypot(a.vx || 0, a.vz || 0) > T.leadRun, off = tcBeside(a, b, sgn, kid ? T.kidSide : T.leadSide, kid ? 0.3 : T.leadBack, null);
-    var SA = sgn > 0 ? 'R' : 'L', lb = tcLocal(b, a.x - b.x - s.ox, a.z - b.z - s.oz, TC2), SB = lb[0] >= 0 ? 'R' : 'L';
+    var spA = Math.hypot(a.vx || 0, a.vz || 0), run = spA > T.leadRun, off = tcBeside(a, b, sgn, kid ? T.kidSide : T.leadSide, kid ? T.kidBack : T.leadBack, null);
+    var SA = sgn > 0 ? 'R' : 'L', lb = tcLocal(b, a.x - b.x - s.ox, a.z - b.z - s.oz, TC2), SB = s.held && s.SB ? s.SB : lb[0] >= 0 ? 'R' : 'L';
     var want = !run && off < T.leadStep * (s.held ? 1 : 0.85) && (!isE || tcHandFree(SA)) && !tcWall(a, b);
-    s.why = [run, +off.toFixed(2), !isE || tcHandFree(SA), tcWall(a, b), +Math.hypot(a.vx || 0, a.vz || 0).toFixed(2)];
-    if (want) tcBeside(a, b, sgn, kid ? T.kidSide : T.leadSide, kid ? 0.3 : T.leadBack, dt, T.leadStep); else if (s.pw < 0.01) return 0;
+    if (want) tcBeside(a, b, sgn, kid ? T.kidSide : T.leadSide, kid ? T.kidBack : T.leadBack, dt, T.leadStep, s.held ? T.leadKeep : 0); else if (s.pw < 0.01) return 0; /* (once the hand is held they keep station beside him more closely, so a change of pace does not pull it apart) */
     tcTouch(a); tcTouch(b);
     var Sa = tcJ(mA, 'shoulder' + SA, V[0]), Sb = tcJ(mB, 'shoulder' + SB, V[1]), La = A.armLen(mA) * 0.97, Lb = A.armLen(mB) * 0.97, D = Sa.distanceTo(Sb), R = D / (La + Lb);
-    var was = s.held; s.held = want && (s.held ? R < T.leadBreak : R < T.leadForm); if (s.held && !was) { s.side = sgn; TC.st.forms++; } if (!s.held && was) { TC.st.breaks++; } if (!s.held && s.pw < 0.02) s.side = 0;
+    var was = s.held; s.held = want && (s.held ? R < T.leadBreak : R < T.leadForm); if (s.held && !was) { s.side = sgn; s.SB = SB; TC.st.forms++; } if (!s.held && was) { TC.st.breaks++; } if (!s.held && s.pw < 0.02) { s.side = 0; s.SB = null; }
     s.pw += ((s.held ? 1 : 0) - s.pw) * Math.min(1, dt * (s.held ? T.formRate : T.breakRate)); var pw = s.pw; if (pw < 0.01) { s.pw = 0; return 0; }
-    var fq = La / (La + Lb), gp = V[2].copy(Sa).lerp(Sb, fq), sag = Math.sqrt(Math.max(0, Math.pow(0.93 * Math.min(La, Lb), 2) - Math.pow(Math.min(fq, 1 - fq) * D, 2))); gp.y -= sag * 0.92;
-    var un = V[3].copy(Sb).sub(Sa); un.y = 0; if (un.lengthSq() < 1e-6) un.set(1, 0, 0); un.normalize();
-    V[4].copy(gp).addScaledVector(un, -0.04); V[5].copy(gp).addScaledVector(un, 0.04);
-    A.touch(mA, SA, V[4], pw, null, [sgn * 0.3, -0.3, -1]); A.touch(mB, SB, V[5], pw, null, [(SB === 'R' ? 1 : -1) * 0.3, -0.3, -1]);
+    // walking, they face the way he is going (the game may have them standing a step behind, turned to him)
+    if (s.held && spA > 0.3) mB.fig.rotation.y += tcAng(mA.fig.rotation.y - mB.fig.rotation.y) * Math.min(1, dt * 5);
+    var both = !!(mA.avatar && mA.avatar.on && mB.avatar && mB.avatar.on && window.NH_AVATAR && NH_AVATAR.hand && !TC.avErr); // (two bodies both drawn as avatars have their hands solved once, on the avatars: tcPairsDrawn)
+    if (!both) tcGrip(a, b, SA, SB, sgn, pw, kid, false); if (!both || NH_AVATAR.locoW(mA) < 0.98 || NH_AVATAR.locoW(mB) < 0.98) tcOther(a, b, SA, SB, pw, kid);
     NH_RIG.curl(mA.N, SA, 0.7 * pw); NH_RIG.curl(mB.N, SB, 0.75 * pw);
     var ten = tcCl((R - 0.8) / 0.2, 0, 1) * pw; mB.N.spine2.rotation.x += 0.12 * ten; mA.N.spine3.rotation.y += sgn * 0.14 * ten; mA.N.spine3.rotation.z -= sgn * 0.05 * ten;
-    if (kid) { mB.N.head.rotation.x -= 0.18 * pw * (1 - ten); mB.N.head.rotation.y += (SB === 'R' ? -1 : 1) * 0.3 * pw * (Math.hypot(a.vx || 0, a.vz || 0) < 0.3 ? 1 : 0.2); }
-    s.gap = tcJ(mA, 'wrist' + SA, V[6]).distanceTo(tcJ(mB, 'wrist' + SB, V[7])); s.reach = R; s.kind = 'hand'; return pw;
+    if (kid) { mB.N.head.rotation.x -= 0.18 * pw * (1 - ten); mB.N.head.rotation.y += (SB === 'R' ? -1 : 1) * 0.3 * pw * (spA < 0.3 ? 1 : 0.2); }
+    if (!both) s.gap = tcJ(mA, 'wrist' + SA, V[6]).distanceTo(tcJ(mB, 'wrist' + SB, V[7])); s.reach = R; s.kind = 'hand'; s.SA = SA; s.sg = sgn; s.kd = kid; return pw;
+  }
+  // the two hands of a hold, solved to each other. On the rig (av false); then again on the bodies as drawn, over whatever
+  // walk they have (av true): the legs and the trunk keep the captured gait and only the two arms are corrected
+  function tcGrip(a, b, SA, SB, sgn, pw, kid, av) {
+    var V = TC.v, A = NH_ANIM, mA = a.m, mB = b.m, sb = SB === 'R' ? 1 : -1;
+    var Sa = av ? NH_AVATAR.joint(mA, 'shoulder' + SA, V[0]) : tcJ(mA, 'shoulder' + SA, V[0]), Sb = av ? NH_AVATAR.joint(mB, 'shoulder' + SB, V[1]) : tcJ(mB, 'shoulder' + SB, V[1]); if (!Sa || !Sb) return false;
+    var La = (av ? tcAvLen(a, SA) : A.armLen(mA)) * 0.97, Lb = (av ? tcAvLen(b, SB) : A.armLen(mB)) * 0.97, D = Sa.distanceTo(Sb);
+    var fq = La / (La + Lb), gp = V[2].copy(Sa).lerp(Sb, fq), sag = Math.sqrt(Math.max(0, Math.pow(0.93 * Math.min(La, Lb), 2) - Math.pow(Math.min(fq, 1 - fq) * D, 2))); gp.y -= sag * 0.92;
+    if (kid) { var up = tcAxis(mA, 1, V[8]), lowA = V[9].copy(Sa).addScaledVector(up, -La * 0.96).lerp(Sb, 0.3); if (lowA.distanceTo(Sb) < Lb * 0.97) gp.copy(lowA); } // a child: his arm stays down and the child reaches up to it
+    var un = V[3].copy(Sb).sub(Sa); un.y = 0; if (un.lengthSq() < 1e-6) un.set(1, 0, 0); un.normalize();
+    V[4].copy(gp).addScaledVector(un, -0.04); V[5].copy(gp).addScaledVector(un, 0.04);
+    if (av) { NH_AVATAR.hand(mA, SA, V[4], pw, tcPole(mA, sgn * 0.3, -0.3, -1, V[10])); NH_AVATAR.hand(mB, SB, V[5], pw, kid ? tcPole(mB, sb * 0.25, -1, -0.35, V[11]) : tcPole(mB, sb * 0.3, -0.3, -1, V[11])); }
+    else { A.touch(mA, SA, V[4], pw, null, [sgn * 0.3, -0.3, -1]); A.touch(mB, SB, V[5], pw, null, kid ? [sb * 0.25, -1, -0.35] : [sb * 0.3, -0.3, -1]); }
+    return true;
   }
   // an old or hurt person walked out: his arm round their back, theirs over his shoulders
   function tcSupport(a, b, dt) {
     var T = TC.T, V = TC.v, A = NH_ANIM, s = tcS(b), mA = a.m, mB = b.m, isE = a === G.ezra;
     var lo = tcLocal(a, b.x + s.ox - a.x, b.z + s.oz - a.z, TC2); if (Math.abs(lo[0]) > 0.12 || !s.sgl) s.sgl = lo[0] >= 0 ? 1 : -1; var sgn = s.side || s.sgl, SA = sgn > 0 ? 'R' : 'L', SF = sgn > 0 ? 'L' : 'R', SB = SF;
     var run = Math.hypot(a.vx || 0, a.vz || 0) > T.leadRun, off = tcBeside(a, b, sgn, T.supSide, 0.03, null), want = !run && off < T.leadStep * (s.held ? 1 : 0.85) && (!isE || tcHandFree(SA)) && !tcWall(a, b);
-    if (want) tcBeside(a, b, sgn, T.supSide, 0.03, dt, T.leadStep); else if (s.pw < 0.01) return 0;
+    if (want) tcBeside(a, b, sgn, T.supSide, 0.03, dt, T.leadStep, s.held ? T.leadKeep : 0); else if (s.pw < 0.01) return 0;
     tcTouch(a); tcTouch(b); var near = Math.hypot(a.x + (a._tc ? a._tc.ox : 0) - b.x - s.ox, a.z + (a._tc ? a._tc.oz : 0) - b.z - s.oz) < T.supSide + 0.2;
     var was = s.held; s.held = want && near; if (s.held && !was) { s.side = sgn; TC.st.forms++; } if (!s.held && was) TC.st.breaks++; if (!s.held && s.pw < 0.02) s.side = 0;
     s.pw += ((s.held ? 1 : 0) - s.pw) * Math.min(1, dt * (s.held ? T.formRate * 0.7 : T.breakRate)); var pw = s.pw; if (pw < 0.01) { s.pw = 0; return 0; }
     if (s.held) b.m.fig.rotation.y += tcAng(a.m.fig.rotation.y - b.m.fig.rotation.y) * Math.min(1, dt * 5);
     // they lean on each other
     mA.N.spine2.rotation.z -= sgn * 0.07 * pw; mB.N.spine2.rotation.z += sgn * 0.13 * pw; mB.N.spine2.rotation.x += 0.1 * pw; mB.N.head.rotation.x += 0.12 * pw;
-    // his arm round their back to the far side of the waist
+    tcProp(a, b, SA, SB, sgn, pw, false); tcOther(a, b, SA, SB, pw, false);
+    s.gap = TC.gap.eR != null && isE ? TC.gap.eR : 0; s.kind = 'support'; s.reach = 0; s.SA = SA; s.SB = SB; s.sg = sgn; s.kd = false; return pw;
+  }
+  function tcProp(a, b, SA, SB, sgn, pw, av) { // his arm round their back to the far side of the waist; their arm over his shoulders
+    var V = TC.v, mA = a.m, mB = b.m, isE = a === G.ezra, SF = SB, J = NH_AVATAR.joint;
     var bs = tcOut(mB, SB === 'R' ? 'L' : 'R', V[0]), bf = tcAxis(mB, 2, V[1]), bu = tcAxis(mB, 1, V[2]);
-    tcJ(mB, 'pelvis', V[3]).addScaledVector(bs, 0.14).addScaledVector(bu, 0.16).addScaledVector(bf, -0.07); tcHand(a, SA, V[3], pw, isE ? 'eR' : null, [sgn * 0.5, -0.2, -1], 0.4, 0.05);
-    // their arm over his shoulders
-    var af = tcAxis(mA, 2, V[1]), au = tcAxis(mA, 1, V[2]); tcJ(mA, 'shoulder' + SF, V[4]).addScaledVector(au, 0.07).addScaledVector(af, 0.0); tcHand(b, SB, V[4], pw, isE ? 'pR' : null, [0, 0.5, -1], 0.3, 0.05);
-    s.gap = TC.gap.eR != null && isE ? TC.gap.eR : 0; s.kind = 'support'; s.reach = 0; return pw;
+    (av ? J(mB, 'pelvis', V[3]) : tcJ(mB, 'pelvis', V[3])).addScaledVector(bs, 0.14).addScaledVector(bu, 0.16).addScaledVector(bf, -0.07);
+    var af = tcAxis(mA, 2, V[1]), au = tcAxis(mA, 1, V[2]); (av ? J(mA, 'shoulder' + SF, V[4]) : tcJ(mA, 'shoulder' + SF, V[4])).lerp(av ? J(mA, 'neck', V[12]) : tcJ(mA, 'neck', V[12]), 0.4).addScaledVector(au, 0.055).addScaledVector(af, -0.03); /* (their hand on the far side of his neck, the elbow bent over his near shoulder) */
+    if (av) { var g1 = NH_AVATAR.hand(mA, SA, V[3].addScaledVector(bf, -0.05), pw, tcPole(mA, sgn * 0.5, -0.2, -1, V[10])), g2 = NH_AVATAR.hand(mB, SB, V[4].addScaledVector(au, 0.03), pw, tcPole(mB, 0, 0.5, -1, V[11])); return Math.max(g1, g2); }
+    tcHand(a, SA, V[3], pw, isE ? 'eR' : null, [sgn * 0.5, -0.2, -1], 0.4, 0.05); tcHand(b, SB, V[4], pw, isE ? 'pR' : null, [0, 0.5, -1], 0.3, 0.05); return 0;
+  }
+  // (agent/touch2) the same holds again on the bodies that are drawn
+  function tcPairsDrawn() {
+    var L = TC.pairs, V = TC.v, i; if (!window.NH_AVATAR || !NH_AVATAR.hand || TC.avErr) return;
+    for (i = 0; i < L.length; i++) { var P = L[i], a = P[0], b = P[1], s = b._tc; s.av = false; if (!(P[3] > 0.01)) continue; var ava = tcAv(a), avb = tcAv(b);
+      if (ava && avb) { if (P[2] === 'support') { s.gap = tcProp(a, b, s.SA, s.SB, s.sg, s.pw, true); s.av = true; }
+        else if (tcGrip(a, b, s.SA, s.SB, s.sg, s.pw, s.kd, true)) { s.gap = NH_AVATAR.joint(a.m, 'wrist' + s.SA, V[6]).distanceTo(NH_AVATAR.joint(b.m, 'wrist' + s.SB, V[7])); s.av = true; } }
+      else if (ava !== avb) { /* one of them is drawn as its avatar and one as its rig: the avatar's hand goes to where the rig's hand is */ var h = ava ? a : b, o = ava ? b : a, hs = ava ? s.SA : s.SB, os = ava ? s.SB : s.SA; if (P[2] !== 'support') NH_AVATAR.hand(h.m, hs, tcJ(o.m, 'wrist' + os, V[6]), s.pw, null); }
+      if (!(TC.frame & 3) || s.free == null) { s.free = tcHangDeg(b, s.SB === 'R' ? 'L' : 'R'); s.freeSide = tcHangDeg(b, s.SB === 'R' ? 'L' : 'R', true); } s.mocap = [+NH_AVATAR.locoW(a.m).toFixed(2), +NH_AVATAR.locoW(b.m).toFixed(2)]; }
   }
   function tcPairs(dt) {
     var E = G.ezra, L = TC.pairs, i, e, busy = !!TC.x || TC.fx.some(function (f) { return f.arms; }) || G.hugT > 0; L.length = 0;
@@ -12892,7 +12952,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     // other people: a child beside whoever is leading it; someone hurt and the one helping them
     var n = 0; for (i = 0; i < G.ents.length && n < 4; i++) { e = G.ents[i]; if (e.deck !== E.deck || e.state !== 'tag' || !e.leader || dist(e, E) > 9) continue; var Ld = G.byId[e.leader]; if (!Ld || Ld === E || !alive(Ld) || dist(Ld, e) > 1.5 || !tcPairOK(Ld, e) || !tcDry(Ld) || Ld.state === 'panic' || TC.x && (TC.x.p === Ld || TC.x.p === e)) continue;
       if (tcKid(e)) { L.push([Ld, e, 'kid']); n++; } else if ((has(e, 'injured') || has(e, 'elderly')) && dist(Ld, e) < 1.1 && !tcKid(Ld)) { L.push([Ld, e, 'support']); n++; } }
-    for (i = 0; i < L.length; i++) { var P = L[i]; P[3] = P[2] === 'support' ? tcSupport(P[0], P[1], dt) : tcHandPair(P[0], P[1], dt, P[2] === 'kid'); tcS(P[1]).pf = TC.frame; }
+    TC.soft = true; for (i = 0; i < L.length; i++) { var P = L[i]; P[3] = P[2] === 'support' ? tcSupport(P[0], P[1], dt) : tcHandPair(P[0], P[1], dt, P[2] === 'kid'); tcS(P[1]).pf = TC.frame; } TC.soft = false;
   }
   // ---- SEND (Q): a hand on their back, the whole other arm showing the way; they look where it points, then go
   function tcSend(f, u, dt) {
@@ -12923,7 +12983,11 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (nE && !E.m.rd && !E.gettingUp && !EZ.afloat) { tcTouch(E); var lo = tcLocal(E, f.nx, f.nz, TC2), S = f.S || (f.S = lo[0] >= 0 ? 'R' : 'L'), sg = S === 'R' ? 1 : -1, e1 = tcSm(t / 0.07) * (1 - tcSm((t - 0.14) / 0.4));
       A.over(mE, e1, function () { nE['shoulder' + S].rotation.set(-1.0, 0, -sg * 0.5); nE['elbow' + S].rotation.x = -1.8; nE['wrist' + S].rotation.set(0, 0, 0); }); NH_RIG.curl(nE, S, 0.9 * e1);
       nE.spine3.rotation.y -= sg * 0.32 * e1; nE.spine2.rotation.x += 0.16 * e1; nE.head.rotation.x += 0.15 * e1; nE.head.rotation.y += sg * 0.2 * e1; }
-    if (!tcCan(p) || p.carried) return; var mP = p.m, nP = mP.N, K = f.K, lp = tcLocal(p, f.nx, f.nz, TC2), lx = lp[0], lz = lp[1], e2 = tcSm(t / 0.09) * (1 - tcSm((t - 0.22) / (f.dur - 0.22))), stp = tcSm(t / 0.3) * (1 - tcSm((t - f.dur * 0.6) / (f.dur * 0.4)));
+    if (!tcCan(p) || p.carried) return; var mP = p.m, nP = mP.N, K = f.K;
+    if (nE && f.S && !E.m.rd && !EZ.afloat) { // (agent/touch2) his forearm goes onto the shoulder nearest him, while it is in reach
+      var hs = f.S, sP = tcJ(mP, 'shoulderL', V[0]).distanceTo(tcJ(mE, 'shoulder' + hs, V[2])) < tcJ(mP, 'shoulderR', V[1]).distanceTo(V[2]) ? 'L' : 'R', hit = tcSm(t / 0.06) * (1 - tcSm((t - 0.12) / 0.16));
+      tcArm(mP, sP, 0.12, V[3], 0.03); var hd = V[3].distanceTo(V[2]), hk = hit * (1 - tcSm((hd - A.armLen(mE) * 0.95) / 0.1)); if (hk > 0.01) { tcHand(E, hs, V[3], hk, hs === 'R' ? 'eR' : 'eL', [(hs === 'R' ? 1 : -1) * 0.9, -0.3, -0.3], 0.9, 0.05); f.hitK = Math.max(f.hitK || 0, hk); if (hk > 0.6) f.hitGap = Math.min(f.hitGap == null ? 9 : f.hitGap, TC.gap[hs === 'R' ? 'eR' : 'eL']); } }
+    var lp = tcLocal(p, f.nx, f.nz, TC2), lx = lp[0], lz = lp[1], e2 = tcSm(t / 0.09) * (1 - tcSm((t - 0.22) / (f.dur - 0.22))), stp = tcSm(t / 0.3) * (1 - tcSm((t - f.dur * 0.6) / (f.dur * 0.4)));
     tcStep(p, f.nx * TC.T.shoveStep * K * stp, f.nz * TC.T.shoveStep * K * stp, dt, 0.4, 12); f.moved = Math.max(f.moved || 0, Math.hypot(p._tc.ox, p._tc.oz));
     // the shoulders go with the blow, the head lags, the arms come out for balance
     nP.spine2.rotation.x += lz * 0.3 * K * e2; nP.spine2.rotation.z -= lx * 0.3 * K * e2; nP.spine4.rotation.y += (lx >= 0 ? -1 : 1) * 0.3 * K * e2; nP.head.rotation.x -= lz * 0.25 * K * e2; nP.head.rotation.z += lx * 0.2 * K * e2;
@@ -12955,34 +13019,160 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     A.crouch(mE, 0.55 * dip, 0, false); mE.N.spine2.rotation.x += 0.4 * dip; var hw = 1 - tcSm((u - 0.6) / 0.4), lo = tcLocal(E, c.x - E.x, c.z - E.z, TC2), sgn = lo[0] >= 0 ? 1 : -1;
     tcHand(E, 'R', tcArm(mC, sgn > 0 ? 'R' : 'L', 0.25, V[0]), hw, 'eR', [0.7, -0.7, 0], 0.4); tcHand(E, 'L', tcArm(mC, sgn > 0 ? 'L' : 'R', 0.25, V[1]), hw, 'eL', [-0.7, -0.7, 0], 0.4);
   }
-  function tcHoist(x, dt) {
-    var E = G.ezra, p = x.p, T = TC.T, mE = E.m, mP = p.m, V = TC.v, A = NH_ANIM, s = tcS(p), su = tcSm(x.t / T.hoistDur); tcTouch(E); tcTouch(p);
-    if (su < 1 && x.p0) { var r = mP.root.position, dip = Math.sin(Math.PI * Math.min(1, x.t / T.hoistDur * 1.25)), lift = tcSm((x.t / T.hoistDur - 0.3) / 0.7);
-      tcPlace(p, x.p0.x + (r.x - x.p0.x) * su, x.p0.y + (r.y - x.p0.y) * lift, x.p0.z + (r.z - x.p0.z) * su); mP.fig.position.y *= lift; mP.fig.rotation.y = x.yaw0 + tcAng(mP.fig.rotation.y - x.yaw0) * su; A.relax(mP, 1 - lift);
-      mP.N.spine2.rotation.x += 0.5 * Math.sin(Math.PI * lift) * (1 - lift); A.crouch(mE, 0.7 * dip, 0, false); mE.N.spine2.rotation.x += 0.35 * dip;
-      tcHand(E, 'L', tcJ(mP, 'spine2', V[0]), (1 - lift) * tcSm(x.t / 0.15), 'eL', [-0.7, -0.6, 0], 0.3); }
-    else { V[4].set(0, -1, 0); var al = A.armLen(mP) * 0.96, sw = Math.sin(E.phase || 0) * 0.05; tcJ(mP, 'shoulderL', V[5]).addScaledVector(V[4], al).addScaledVector(tcAxis(mE, 2, V[6]), -0.06 + sw); A.touch(mP, 'L', V[5], 1, null, [0, 0, -1]); tcJ(mP, 'shoulderR', V[5]).addScaledVector(V[4], al).addScaledVector(tcAxis(mE, 2, V[6]), -0.06 - sw); A.touch(mP, 'R', V[5], 1, null, [0, 0, -1]); s.cb = A.keep(mP, s.cb); }
-    // his arm round their legs
-    tcJ(mP, 'kneeL', V[1]).lerp(tcJ(mP, 'kneeR', V[2]), 0.5).addScaledVector(tcAxis(mE, 2, V[3]), 0.07); tcHand(E, 'R', V[1], x.w * su, 'eR', [0.8, -0.5, -0.3], 0.6, 0.04);
+  // (agent/touch2) someone over his shoulder is a body, not a plank: folded at the hips over his right shoulder, facing
+  // back, the trunk down his back and the legs down his front; head and arms hang and swing with his steps. Someone hurt
+  // but awake holds on to the back of his coat and keeps their head up. k 0..1 mixes it over whatever pose they had.
+  function tcDrape(E, p, k, limp) {
+    var mE = E.m, mP = p.m, n = mP.N, V = TC.v, A = NH_ANIM, ph = E.phase || 0, mv = tcCl(Math.hypot(E.vx || 0, E.vz || 0) / 1.2, 0, 1), bob = Math.sin(ph * 2) * mv, sw = Math.sin(ph) * mv, lag = Math.sin(ph - 0.9) * mv, br = Math.sin(TC.clock * 2.1) * 0.02, gr = DECKS[E.deck].group;
+    A.over(mP, k, function () { A.relax(mP, 1);
+      n.pelvis.rotation.set(1.08 + 0.03 * bob, 0.05 * sw, 0.05 * sw); n.spine1.rotation.set(0.3 + 0.03 * bob + br, 0, 0.03 * lag); n.spine2.rotation.set(0.38 + 0.05 * bob, 0, 0.05 * lag); n.spine3.rotation.set(0.32 + 0.06 * bob, 0, 0.04 * lag); n.spine4.rotation.set(0.2 + 0.05 * bob, 0, 0);
+      if (limp) { n.neck.rotation.set(0.3 + 0.08 * bob, 0, 0.12 * lag); n.head.rotation.set(0.28 + 0.08 * bob, 0.1 * lag, 0.14 * lag); } else { n.neck.rotation.set(-0.3, 0.2, 0); n.head.rotation.set(-0.3 + 0.04 * bob, 0.25, 0); }
+      n.hipL.rotation.set(-0.95 + 0.05 * bob, 0, -0.04); n.hipR.rotation.set(-1.1 + 0.04 * bob, 0, 0.04); n.kneeL.rotation.x = 0.3 + (limp ? 0.12 * Math.max(0, lag) : 0); n.kneeR.rotation.x = 0.5 + (limp ? 0.12 * Math.max(0, -lag) : 0); n.ankleL.rotation.x = n.ankleR.rotation.x = 0.45; });
+    mP.fig.position.set(0, 0, 0); mP.fig.rotation.x = mP.fig.rotation.z = 0;
+    if (mP.cloths) for (var ci = 0; ci < mP.cloths.length; ci++) { var cl = mP.cloths[ci]; if (cl.kind !== 'hair' && cl.p) { cl.p.rotation.x += (-1.02 - 0.04 * bob - cl.p.rotation.x) * k; cl.p.rotation.z *= 1 - k; } } // a skirt or the tails of a coat hang with the legs (they are hung from the hips, which are tipped right over)
+    // their hips onto the top of his shoulder
+    var au = tcAxis(mE, 1, V[0]), af = tcAxis(mE, 2, V[1]), as = tcOut(mE, 'L', V[2]), sh = tcJ(mE, 'shoulderR', V[3]).addScaledVector(au, 0.13).addScaledVector(as, 0.045).addScaledVector(af, 0.03), pel = tcJ(mP, 'pelvis', V[4]);
+    gr.worldToLocal(sh); gr.worldToLocal(pel); var r = mP.root.position; return V[5].set(r.x + sh.x - pel.x, r.y + sh.y - pel.y, r.z + sh.z - pel.z);
   }
+  function tcDrapeArms(E, p, w, limp) {
+    var mE = E.m, mP = p.m, V = TC.v, A = NH_ANIM, ph = E.phase || 0, mv = tcCl(Math.hypot(E.vx || 0, E.vz || 0) / 1.2, 0, 1), lag = Math.sin(ph - 1.1) * mv, af = tcAxis(mE, 2, V[6]), as = tcOut(mE, 'R', V[7]), au = tcAxis(mE, 1, V[8]), al = A.armLen(mP) * 0.97;
+    if (limp) { // the arms hang plumb from the shoulders and swing a beat behind his steps, one a little behind the other
+      tcJ(mP, 'shoulderL', V[9]).addScaledVector(au, -al).addScaledVector(af, -0.05 + 0.1 * lag).addScaledVector(as, 0.04 * Math.sin(ph * 0.5) * mv); A.touch(mP, 'L', V[9], w, [0.2, 0, 0], [0, 0, -1]);
+      tcJ(mP, 'shoulderR', V[9]).addScaledVector(au, -al).addScaledVector(af, -0.05 + 0.1 * Math.sin(ph - 1.5) * mv).addScaledVector(as, -0.03 * Math.sin(ph * 0.5) * mv); A.touch(mP, 'R', V[9], w, [0.2, 0, 0], [0, 0, -1]); NH_RIG.curl(mP.N, 'L', 0.25 * w); NH_RIG.curl(mP.N, 'R', 0.3 * w); TC.gap.pL = TC.gap.pR = null; }
+    else { // holding on: both hands in the back of his coat
+      tcJ(mE, 'spine2', V[9]).addScaledVector(af, -0.125).addScaledVector(as, -0.09); tcHand(p, 'R', V[9], w, 'pR', [0.9, 0, -0.4], 0.85, 0.04);
+      tcJ(mE, 'spine1', V[9]).addScaledVector(af, -0.125).addScaledVector(as, 0.1).addScaledVector(au, -0.02); tcHand(p, 'L', V[9], w, 'pL', [-0.9, 0, -0.4], 0.85, 0.04); }
+  }
+  function tcHoist(x, dt) {
+    var E = G.ezra, p = x.p, T = TC.T, mE = E.m, mP = p.m, V = TC.v, A = NH_ANIM, s = tcS(p), su = tcSm(x.t / T.hoistDur), cy = mE.fig.rotation.y; tcTouch(E); tcTouch(p);
+    if (su < 1 && x.p0) { var dip = Math.sin(Math.PI * Math.min(1, x.t / T.hoistDur * 1.25)), lift = tcSm((x.t / T.hoistDur - 0.25) / 0.75);
+      // he dips and puts his shoulder to their middle; they fold over it as he straightens
+      var r0 = mP.root.position; r0.set(p.x, mE.root.position.y - E._tc.ay, p.z); mP.fig.rotation.set(0, x.yaw0 + tcAng(cy + Math.PI - x.yaw0) * tcSm(x.t / T.hoistDur * 1.6), 0); s.ax = s.ay = s.az = 0;
+      A.crouch(mE, 0.7 * dip, 0, false); mE.N.spine2.rotation.x += 0.35 * dip; mE.root.updateWorldMatrix(true, false);
+      A.relax(mP, 1); var q = tcDrape(E, p, lift, x.limp); tcPlace(p, x.p0.x + (q.x - x.p0.x) * su, x.p0.y + (q.y - x.p0.y) * lift, x.p0.z + (q.z - x.p0.z) * su);
+      tcHand(E, 'L', tcJ(mP, 'spine2', V[0]), (1 - lift) * tcSm(x.t / 0.15), 'eL', [-0.7, -0.6, 0], 0.3); tcDrapeArms(E, p, lift * lift, x.limp); }
+    else { mP.root.position.set(p.x, mE.root.position.y - (E._tc.ay || 0), p.z); s.ax = s.ay = s.az = 0; mP.fig.rotation.set(0, cy + Math.PI, 0); var q2 = tcDrape(E, p, 1, x.limp); tcPlace(p, q2.x, q2.y, q2.z); tcDrapeArms(E, p, 1, x.limp); s.cb = A.keep(mP, s.cb); }
+    // his arm round the backs of their legs
+    tcJ(mP, 'kneeL', V[1]).lerp(tcJ(mP, 'kneeR', V[2]), 0.5).addScaledVector(tcAxis(mE, 2, V[3]), 0.08).addScaledVector(tcAxis(mE, 1, V[3]), 0.06); tcHand(E, 'R', V[1], x.w * su, 'eR', [0.8, -0.5, -0.3], 0.6, 0.04);
+    if (!(TC.frame & 3) || x.bend == null) { x.bend = tcBend(p); x.hang = [Math.round(tcHangDeg(p, 'L')), Math.round(tcHangDeg(p, 'R'))]; } // (what the checks read: looked at every fourth frame)
+  }
+  function tcBend(p) { var V = TC.v, m = p.m, a = tcJ(m, 'neck', V[10]), b = tcJ(m, 'pelvis', V[11]), c = tcJ(m, 'kneeL', V[12]).lerp(tcJ(m, 'kneeR', V[13]), 0.5); a.sub(b); c.sub(b); return a.angleTo(c) * 57.2958; } // degrees between the trunk and the thighs: 180 is a plank
   function tcUnhoist(f, u, dt) { // let down off his shoulder onto their feet
     var E = G.ezra, p = f.p; if (!tcCan(p) || !tcEzOK() || p.carried) { f.t = f.dur; return; } var mE = E.m, mP = p.m, V = TC.v, A = NH_ANIM, s = tcS(p), su = tcSm(u), r = mP.root.position, dip = Math.sin(Math.PI * Math.min(1, u * 1.2));
     tcTouch(E); tcTouch(p); tcPlace(p, f.p0.x + (r.x - f.p0.x) * su, f.p0.y + (r.y - f.p0.y) * su, f.p0.z + (r.z - f.p0.z) * su); mP.fig.position.y = f.fy * (1 - su); mP.fig.rotation.y = f.yaw0 + tcAng(mP.fig.rotation.y - f.yaw0) * su;
     if (s.cb) { var keep = TC.kb = A.keep(mP, TC.kb); A.giveBack(mP, s.cb); A.over(mP, su, function () { A.giveBack(mP, keep); }); }
     A.crouch(mE, 0.6 * dip, 0, false); mE.N.spine2.rotation.x += 0.3 * dip; tcHand(E, 'R', tcArm(mP, 'L', 0.3, V[0]), tcSm(u / 0.3) * (1 - tcSm((u - 0.7) / 0.3)), 'eR', [0.7, -0.7, 0], 0.4);
   }
-  // ---- A SEAT: over the gunwale with his hand on their arm; a child is lifted across
-  function tcSeat(f, u, dt) {
-    var E = G.ezra, p = f.p, b = f.b, m = p.m; if (!m.N || p.deck !== E.deck || m.rd) { f.t = f.dur; return; } var V = TC.v, A = NH_ANIM, n = m.N, kid = tcKid(p), port = b.side === 'P', railZ = port ? 0.75 : 19.25, inZ = port ? -0.25 : 20.25, bx = tcCl(f.x0, b.x - 1.4, b.x + 1.4);
-    var a = tcSm(f.t / f.walk), o = tcSm((f.t - f.walk + 0.06) / 0.72), x = f.x0 + (bx - f.x0) * a, z = f.z0 + (railZ - f.z0) * a + (inZ - railZ) * o, y = Math.sin(Math.PI * o) * (kid ? 0.6 : 0.42) + 0.72 * o; // (the rail is a metre high and the boat's floor stands above the deck: they go up and over, and are set down inside)
-    tcTouch(p); m.root.visible = f.t < f.dur - 0.04; tcPlace(p, x, y, z); m.fig.rotation.y += tcAng((port ? Math.PI : 0) - m.fig.rotation.y) * Math.min(1, dt * 8);
-    var ph = f.t * 9, wk = (1 - o) * Math.min(1, a * (1 - a) * 6), ot = (f.t - f.walk + 0.06) / 0.72, lift = Math.sin(Math.PI * tcCl(ot / 0.6, 0, 1)), lift2 = Math.sin(Math.PI * tcCl((ot - 0.35) / 0.6, 0, 1));
-    if (kid) { A.relax(m, 0.6 * o); n.hipL.rotation.x -= 0.5 * o; n.hipR.rotation.x -= 0.7 * o; n.kneeL.rotation.x += 0.8 * o; n.kneeR.rotation.x += 0.9 * o; }
-    else { n.hipL.rotation.x += Math.sin(ph) * 0.4 * wk - 1.25 * lift; n.kneeL.rotation.x += 1.5 * lift; n.hipR.rotation.x += -Math.sin(ph) * 0.4 * wk - 1.1 * lift2; n.kneeR.rotation.x += 1.4 * lift2; n.spine2.rotation.x += 0.3 * Math.max(lift, lift2); }
-    if (!tcEzOK()) return; tcTouch(E); tcFace(E, x, z, dt, 8); var hw = tcSm(f.t / 0.18) * (1 - tcSm((f.t - f.dur + 0.3) / 0.22)), mE = E.m, lo = tcLocal(E, x - E.x, z - E.z, TC2);
-    if (Math.hypot(x - E.x, z - E.z) > 1.25) return;
-    if (kid) { A.crouch(mE, 0.35 * (1 - o) * a, 0, false); tcHand(E, 'L', tcArm(m, 'R', 0.2, V[0], 0.03), hw, 'eL', [-0.7, -0.6, 0.2], 0.5); tcHand(E, 'R', tcArm(m, 'L', 0.2, V[1], 0.03), hw, 'eR', [0.7, -0.6, 0.2], 0.5); }
-    else { var S = lo[0] >= 0 ? 'R' : 'L'; if (!tcHandFree(S)) S = S === 'R' ? 'L' : 'R'; var lp = tcLocal(p, E.x - x, E.z - z, TC2), PS = lp[0] >= 0 ? 'R' : 'L'; tcHand(E, S, tcArm(m, PS, 0.55, V[0]), hw, S === 'R' ? 'eR' : 'eL', [S === 'R' ? 0.6 : -0.6, -0.8, 0.1], 0.5); A.over(m, hw * 0.7, function () { n['shoulder' + PS].rotation.set(-0.5, 0, (PS === 'R' ? 1 : -1) * 0.5); n['elbow' + PS].rotation.x = -0.9; }); }
+  // ---- (agent/touch2) THE PEOPLE IN THE BOATS. A boat with seats taken has people sitting in it: light figures (a few
+  // tapered tubes and a ball each, in the boat's own vertex-coloured material), ONE mesh a boat, a child of the boat so
+  // it rides down the side with it. How many: the eight places less the seats the game still has, plus whoever is seen
+  // to board. Nothing here is read by the boat logic. One of them can stand, lean out over the gunwale and reach.
+  var TB = { V: 330, far: 60, farLow: 17, byI: [], X: [-1.21, -0.41, 0.41, 1.21], cloth: [0x2B3A55, 0x5A3A2A, 0x6B6B62, 0x7A2E2E, 0x2F4A3A, 0x8A7A5A, 0x1F2430, 0x9A9488], skin: [0xE0B090, 0xC68E64, 0x8D5A3B, 0xF0C8A8], hair: [0x1A1410, 0x5A3D22, 0x8A8A86, 0xB89A60, 0x2A1C14],
+    c: new THREE.Color(), a: new THREE.Vector3(), b: new THREE.Vector3(), u: new THREE.Vector3(), v: new THREE.Vector3(), w: new THREE.Vector3(), q: [], tris: 0, builds: 0, err: null };
+  (function () { for (var i = 0; i < 12; i++) TB.q.push(new THREE.Vector3()); })();
+  function tbSt(b, i) { if (b._tb && b._tb.mesh0 === b.mesh) return b._tb; var old = TB.byI[i]; if (old && old.mesh && old.mesh.parent) old.mesh.parent.remove(old.mesh); var n = tcCl(8 - b.seats, 0, 8); if (b.failed || G.t >= b.time) n = 0; return b._tb = TB.byI[i] = { i: i, n: n, seen: b.seats, occ: [], mesh: null, mesh0: b.mesh, pend: 0, next: [], reach: null, was: false, drawn: -1, P: null, N: null, C: null, nv: 0 }; }
+  function tbSeat(j, out) { return out.set(TB.X[j % 4], 0.505, j < 4 ? -0.21 : 0.21); } // where the hips of the one in place j are, in the boat's own frame
+  function tbTube(st, a, b, r0, r1, col) { // a tapered five-sided tube from a to b
+    var P = st.P, N = st.N, C = st.C, o = st.nv * 3, u = TB.u, v = TB.v, w = TB.w, c = TB.c.setHex(col), i, k; w.copy(b).sub(a); if (w.lengthSq() < 1e-8) w.set(0, 1, 0); w.normalize(); u.set(w.y, -w.x, 0); if (u.lengthSq() < 1e-4) u.set(0, w.z, -w.y); u.normalize(); v.crossVectors(w, u);
+    function put(pt, r, an) { var cs = Math.cos(an), sn = Math.sin(an), nx = u.x * cs + v.x * sn, ny = u.y * cs + v.y * sn, nz = u.z * cs + v.z * sn; P[o] = pt.x + nx * r; P[o + 1] = pt.y + ny * r; P[o + 2] = pt.z + nz * r; N[o] = nx; N[o + 1] = ny; N[o + 2] = nz; C[o] = c.r; C[o + 1] = c.g; C[o + 2] = c.b; o += 3; }
+    for (i = 0; i < 5; i++) { var a0 = i * 1.2566, a1 = (i + 1) * 1.2566; put(a, r0, a0); put(a, r0, a1); put(b, r1, a1); put(a, r0, a0); put(b, r1, a1); put(b, r1, a0); }
+    st.nv = o / 3;
+  }
+  function tbBall(st, ct, r, col, sy) { // five gores, three bands
+    var P = st.P, N = st.N, C = st.C, o = st.nv * 3, c = TB.c.setHex(col), i, j;
+    function put(la, lo) { var cl = Math.cos(la), nx = cl * Math.cos(lo), ny = Math.sin(la), nz = cl * Math.sin(lo); P[o] = ct.x + nx * r; P[o + 1] = ct.y + ny * r * (sy || 1); P[o + 2] = ct.z + nz * r; N[o] = nx; N[o + 1] = ny; N[o + 2] = nz; C[o] = c.r; C[o + 1] = c.g; C[o + 2] = c.b; o += 3; }
+    for (i = 0; i < 5; i++) { var l0 = i * 1.2566, l1 = (i + 1) * 1.2566; put(1.5708, l0); put(0.5, l1); put(0.5, l0); put(0.5, l0); put(0.5, l1); put(-0.5, l1); put(0.5, l0); put(-0.5, l1); put(-0.5, l0); put(-0.5, l0); put(-0.5, l1); put(-1.5708, l0); }
+    st.nv = o / 3;
+  }
+  function tbFigure(st, oc, rc) { // one seated figure; rc (when it is the one reaching): { k 0..1 up on their feet and leaning, t: what the hands go to }
+    var q = TB.q, sc = oc.sc, H = tbSeat(oc.seat, q[0]), fx = H.x < 0 ? 1 : -1, k = rc ? rc.k : 0, Cn = q[1], Hd = q[2], S = q[3], El = q[4], Hn = q[5], Kn = q[6], T2 = q[7], sx, i;
+    H.y += 0.36 * k * sc; if (rc) { H.x += tcCl(rc.t.x - H.x, -0.3, 0.3) * k; }
+    Cn.set(H.x + fx * 0.02, H.y + 0.34 * sc, H.z); if (rc) { T2.copy(rc.t).sub(Cn); T2.y = Math.min(0, T2.y) * 0.3; var tl = T2.length() || 1; Cn.addScaledVector(T2, Math.min(0.3, tl) / tl * k); }
+    tbTube(st, H, Cn, 0.125 * sc, 0.15 * sc, oc.cloth); Hd.set(Cn.x + (Cn.x - H.x) * 0.25, Cn.y + 0.15 * sc, Cn.z + (Cn.z - H.z) * 0.25); tbBall(st, Hd, 0.092 * sc, oc.skin, 1.1); T2.set(Hd.x - fx * 0.022 * (1 - k), Hd.y + 0.028 * sc, Hd.z + (rc ? (Cn.z - H.z) * -0.12 : 0)); tbBall(st, T2, 0.098 * sc, oc.hair, 0.95);
+    for (i = 0; i < 2; i++) { sx = i ? 1 : -1; S.set(Cn.x, Cn.y - 0.045 * sc, Cn.z + sx * 0.155 * sc * (fx > 0 ? -1 : 1)); if (rc && k > 0.05) { S.set(Cn.x + sx * 0.155 * sc, Cn.y - 0.045 * sc, Cn.z); }
+      Hn.set(S.x + fx * 0.2 * sc, H.y + 0.1 * sc, S.z * 0.6 + H.z * 0.4); if (rc) { T2.copy(rc.t); T2.x += sx * 0.07; T2.sub(S); var l2 = T2.length() || 1; T2.multiplyScalar(Math.min(0.47 * sc, l2) / l2).add(S); Hn.lerp(T2, k); }
+      El.copy(S).lerp(Hn, 0.5); El.y -= 0.12 * sc * (1 - 0.6 * k); tbTube(st, S, El, 0.05 * sc, 0.042 * sc, oc.cloth); tbTube(st, El, Hn, 0.042 * sc, 0.034 * sc, k > 0.5 ? oc.skin : oc.cloth);
+      if (!TB.low) { Kn.set(H.x + fx * 0.3 * sc * (1 - k), H.y - 0.02 - 0.34 * k * sc, H.z + sx * 0.085 * sc); T2.set(H.x, H.y - 0.02, H.z + sx * 0.085 * sc); tbTube(st, T2, Kn, 0.075 * sc, 0.06 * sc, oc.legs); } } // (on the Low tier the laps, down inside the boat, are left out)
+  }
+  function tbBuild(st, b) {
+    var n = st.occ.length, i; TB.low = !(NH_GFX.tier > 0); if (!st.mesh) { st.P = new Float32Array(8 * TB.V * 3); st.N = new Float32Array(8 * TB.V * 3); st.C = new Float32Array(8 * TB.V * 3); var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(st.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(st.N, 3)); g.setAttribute('color', new THREE.BufferAttribute(st.C, 3));
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.6); st.mesh = new THREE.Mesh(g, PROP_VC); st.mesh.name = 'tbPeople'; bakeSet(st.mesh, '__nb', 1); tbFollow(st, b); }
+    st.nv = 0; for (i = 0; i < n; i++) tbFigure(st, st.occ[i], st.reach && st.reach.i === i ? st.reach : null);
+    var ge = st.mesh.geometry; ge.attributes.position.needsUpdate = ge.attributes.normal.needsUpdate = ge.attributes.color.needsUpdate = true; ge.setDrawRange(0, st.nv); st.mesh.visible = n > 0 && b.mesh.visible; st.drawn = n; TB.builds++;
+  }
+  // (the boat's own group stays one mesh, as the boat deck's check has it: the people are a mesh beside it that is put where the boat is, every frame)
+  function tbFollow(st, b) { var m = st.mesh, g = b.mesh; if (!m) return; if (m.parent !== g.parent) { if (g.parent) g.parent.add(m); else if (m.parent) m.parent.remove(m); } m.position.copy(g.position); m.quaternion.copy(g.quaternion); m.scale.copy(g.scale); }
+  function tbTick() {
+    var E = G.ezra, i; if (TB.err || E.deck !== 'A' && !G.cine) return;
+    for (i = 0; i < BOATS.length; i++) { var b = BOATS[i]; if (!b.mesh) continue; var st = tbSt(b, i);
+      if (b.seats !== st.seen) { var d = st.seen - b.seats; if (d > 0 && d <= 3 && !b.failed && !b.wentEarly && !(b.foul && b.foul.left > 0) && G.t < b.time + 0.5) st.n = Math.min(8, st.n + d); st.seen = b.seats; }
+      if (b.failed && st.n) st.n = 0; // (a boat that hangs wrecked or fouled in its falls is empty)
+      st.pend = 0; for (var j = 0; j < TC.fx.length; j++) if (TC.fx[j].sb === st) st.pend++; // (someone still climbing in is not in the boat yet)
+      var want = Math.max(0, st.n - st.pend), ch = false;
+      while (st.occ.length < want) { var k = st.occ.length, h = (i * 31 + k * 17 + 7) % 97, nx = st.next.shift() || null; st.occ.push({ seat: 7 - k, sc: nx ? nx.sc : 0.9 + (h % 5) * 0.035, cloth: nx && nx.cloth != null ? nx.cloth : TB.cloth[h % 8], legs: TB.cloth[(h + 3) % 8], skin: nx && nx.skin != null ? nx.skin : TB.skin[h % 4], hair: nx && nx.hair != null ? nx.hair : TB.hair[h % 5] }); ch = true; }
+      while (st.occ.length > want) { st.occ.pop(); ch = true; }
+      var near = !!G.cine || Math.hypot(b.x - E.x, b.z - E.z) < (NH_GFX.tier > 0 ? TB.far : TB.farLow) + (st.near ? 2 : 0); st.near = near; // (on the Low tier only the boats near him have their people drawn)
+      if (!near) { if (st.mesh) st.mesh.visible = false; st.drawn = -1; st.reach = null; continue; }
+      if (ch || st.reach || st.was || st.drawn !== st.occ.length) { if (st.occ.length || st.mesh) tbBuild(st, b); st.was = !!st.reach; st.reach = null; }
+      if (st.mesh) { tbFollow(st, b); st.mesh.visible = st.occ.length > 0 && b.mesh.visible; } }
+  }
+  function tbReach(b, wp, k) { // the one nearest (on the inboard side if there is one) gets up and reaches for a point in the world
+    var st = b._tb; if (!st || !st.occ.length || !(k > 0.01)) return null; var t = TB.a.copy(wp), best = -1, bd = 99, i, q = TB.b; b.mesh.worldToLocal(t); var inb = b.side === 'P' ? 1 : -1;
+    for (i = 0; i < st.occ.length; i++) { tbSeat(st.occ[i].seat, q); var d = Math.abs(q.x - t.x) + (q.z * inb > 0 ? 0 : 0.9) + (st.ri === i ? -0.5 : 0); if (d < bd) { bd = d; best = i; } }
+    st.ri = best; st.reach = { i: best, k: tcCl(k, 0, 1), t: (st.rt || (st.rt = new THREE.Vector3())).copy(t) }; return st.reach;
+  }
+  // ---- A SEAT (agent/touch2: rewritten). The rail is shoulder high and the boat hangs a long step outboard of it with its
+  // gunwale higher still, so nobody steps across: an adult climbs (up the rail with his hand under their arm, over the
+  // top on their knees, a long stride to the gunwale where someone in the boat has stood up to take their hand, down and
+  // onto a thwart); a child he picks up, sits on his forearms, holds out over the rail, and someone in the boat takes it.
+  // Nothing of them is ever inside the rail (f.hit counts joints that were). Then they are one of the figures in the boat.
+  var TC_CL = [[0, -0.55, 0], [0.25, -0.45, 0.52], [0.45, -0.3, 1.13], [0.58, 0.08, 1.17], [0.76, 0.8, 1.36], [0.91, 1.22, 0.86], [1, 1.27, 0.86]]; // an adult's way over: [when, how far outboard of the rail, how high their feet are]
+  function tcWay(K, u, out) { var i = 1; while (i < K.length - 1 && u > K[i][0]) i++; var a = K[i - 1], b = K[i], k = tcSm((u - a[0]) / (b[0] - a[0])); out[0] = a[1] + (b[1] - a[1]) * k; out[1] = a[2] + (b[2] - a[2]) * k; out[2] = i; out[3] = k; return out; }
+  var TC4 = [0, 0, 0, 0], TC_RJ = ['ankleL', 'ankleR', 'kneeL', 'kneeR', 'pelvis', 'wristL', 'wristR', 'elbowL', 'elbowR', 'spine4', 'head'];
+  function tcSeat(f, u0, dt) {
+    var E = G.ezra, p = f.p, b = f.b, m = p.m; if (!m.N || p.deck !== E.deck || m.rd || !b.mesh || !b.mesh.visible || Math.abs(b.mesh.position.y - b.baseY) > 0.08) { f.t = f.dur; return; }
+    var V = TC.v, A = NH_ANIM, n = m.N, T = TC.T, kid = f.kid, sz = b.side === 'P' ? -1 : 1, zr = 10 + sz * 9, by = b.mesh.position.y, gr = DECKS.A.group, sc = m.fig.scale.y || 1, i;
+    var a = tcSm(f.t / f.walk), u = tcCl((f.t - f.walk) / (f.dur - f.walk), 0, 1), ezOK = tcEzOK() && !E.carrying, x, z, y, ph = f.t * 9, wk = Math.min(1, a * (1 - a) * 6) * (u > 0 ? 0 : 1);
+    tcTouch(p); m.root.visible = f.t < f.dur - 0.04; A.relax(m, 1); m.fig.position.set(0, 0, 0); m.fig.rotation.x = m.fig.rotation.z = 0; m.fig.rotation.y += tcAng((sz < 0 ? Math.PI : 0) - m.fig.rotation.y) * Math.min(1, dt * 8);
+    if (!kid || !f.lift) {
+      var w4 = tcWay(TC_CL, u, TC4), s = w4[0], seg = w4[2], sk = w4[3]; V[0].set(f.sx - b.x, 0.13, 0); b.mesh.localToWorld(V[0]); gr.worldToLocal(V[0]); y = w4[1] + (seg >= 4 ? (V[0].y - 0.86) * (seg === 4 ? sk : 1) : 0); /* (the boat swings in its falls: its floor is where it is now) */ x = f.x0 + (f.bx - f.x0) * a + (f.sx - f.bx) * tcSm((u - 0.76) / 0.24); z = f.z0 + (zr + sz * -0.55 - f.z0) * a + sz * (s + 0.55);
+      tcPlace(p, x, y, z);
+      // the legs: a walk to the rail; a foot up and the other after it; on the knees over the top; the long stride; down, and sitting
+      var up1 = seg === 1 ? Math.sin(Math.PI * sk) : 0, up2 = seg === 2 ? Math.sin(Math.PI * sk) : 0, top = seg === 3 ? 1 : seg === 2 ? tcSm(sk * 1.4 - 0.4) : seg === 4 ? 1 - tcSm(sk * 2) : 0, str = seg === 4 ? Math.sin(Math.PI * sk) : 0, dn = seg === 5 ? Math.sin(Math.PI * sk) : 0, sit = seg === 6 ? tcSm(sk * 1.3) : seg === 5 ? tcSm(sk * 2 - 1) * 0.3 : 0;
+      n.hipL.rotation.x = Math.sin(ph) * 0.4 * wk - 1.35 * up1 - 1.75 * top - 1.3 * str - 0.5 * dn - 1.45 * sit; n.kneeL.rotation.x = 1.6 * up1 + 2.1 * top + 0.5 * str + 0.7 * dn + 1.45 * sit;
+      n.hipR.rotation.x = -Math.sin(ph) * 0.4 * wk - 1.3 * up2 - 1.75 * top + 0.35 * str - 0.9 * dn - 1.45 * sit; n.kneeR.rotation.x = 1.6 * up2 + 2.1 * top + 0.9 * str + 1.2 * dn + 1.45 * sit;
+      n.pelvis.position.y = m.rest.pelvis.y - (0.34 * top + 0.31 * sit); n.pelvis.rotation.x = 0.3 * top + 0.2 * str; n.spine2.rotation.x = 0.2 * Math.max(up1, up2) + 0.5 * top + 0.25 * str - 0.1 * sit; n.head.rotation.x = -0.35 * top; n.ankleL.rotation.x = n.ankleR.rotation.x = -0.35 * top;
+      // the arms: hands to the top of the rail going up; one out to the hand from the boat going over
+      var gr1 = tcSm((u - 0.04) / 0.14) * (1 - tcSm((u - 0.54) / 0.1)), rch = tcSm((u - 0.54) / 0.12) * (1 - tcSm((u - 0.82) / 0.1));
+      for (i = 0; i < 2; i++) { var S = i ? 'R' : 'L', sg = i ? 1 : -1; V[0].set(x + sg * 0.16 * (sz > 0 ? -1 : 1), Math.max(1.1, y + 0.62 * sc), zr + sz * Math.max(-0.02, s + 0.22)); gr.localToWorld(V[0]); A.touch(m, S, V[0], gr1, [-0.5, 0, 0], [sg * 0.6, -0.7, -0.3]); NH_RIG.curl(n, S, 0.7 * gr1); }
+      var rc = tbReach(b, tcJ(m, 'shoulderR', V[1]).addScaledVector(V[2].set(0, 0.05, sz * 0.4).transformDirection(gr.matrixWorld), 1), rch);
+      if (rc) { V[3].copy(rc.t); V[3].y += 0.0; b.mesh.localToWorld(V[3]); tcJ(m, 'shoulderR', V[4]); if (V[4].distanceTo(V[3]) < A.armLen(m) * 1.6) { A.touch(m, 'R', V[3], rch, null, [0.5, -0.8, 0]); NH_RIG.curl(n, 'R', 0.6 * rch); } }
+      if (u > 0.9) m.fig.rotation.y += tcAng((f.sx < b.x ? Math.PI / 2 : -Math.PI / 2) - m.fig.rotation.y) * Math.min(1, dt * 9);
+      // his hand under their arm while they are in reach of it
+      if (ezOK) { tcTouch(E); var hw = tcSm((f.t - f.walk * 0.5) / 0.22) * (1 - tcSm((u - 0.42) / 0.1)), lo = tcLocal(E, x - E.x, z - E.z, TC2), ex = x - (E.x < x ? 0.36 : -0.36) - E.x, ez = zr - sz * 0.5 - E.z, el = Math.hypot(ex, ez);
+        if (el < 1.3) tcStep(E, ex * a, ez * a, dt, 0.8, 8); tcFace(E, x, z, dt, 8); var ES = lo[0] >= 0 ? 'R' : 'L'; if (!tcHandFree(ES)) ES = ES === 'R' ? 'L' : 'R'; var lp = tcLocal(p, E.x + E._tc.ox - x, E.z + E._tc.oz - z, TC2), PS = lp[0] >= 0 ? 'R' : 'L';
+        tcArm(m, PS, 0.5, V[5], 0.02); V[5].y -= 0.03; V[5].lerp(tcJ(m, 'pelvis', V[9]).addScaledVector(tcAxis(m, 2, V[10]), -0.1).addScaledVector(tcAxis(m, 1, V[10]), 0.08 - 0.22 * tcSm((y - 0.35) / 0.5)), tcSm((y - 0.08) / 0.3)); /* (under their arm as they start, then on the small of their back as they go up) */ var far = tcJ(E.m, 'shoulder' + ES, V[6]).distanceTo(V[5]), rk = 1 - tcSm((far - A.armLen(E.m) * 1.0) / 0.12);
+        if (tcHandFree(ES)) tcHand(E, ES, V[5], hw * rk, ES === 'R' ? 'eR' : 'eL', [ES === 'R' ? 0.6 : -0.6, -0.8, 0.1], 0.5); E.m.N.head.rotation.x -= 0.3 * tcSm(u / 0.3) * (1 - tcSm((u - 0.85) / 0.15)); f.hand = Math.max(f.hand || 0, hw * rk); }
+    } else {
+      // a child: walked to him at the rail, picked up to sit on his forearms, held out over the rail, taken from the boat
+      var lift = tcSm((u - 0.12) / 0.24), fwd = tcSm((u - 0.35) / 0.1), out = tcSm((u - 0.45) / 0.2), take = tcSm((u - 0.58) / 0.08), go = tcSm((u - 0.7) / 0.3), rel = 1 - tcSm((u - 0.65) / 0.06), can = ezOK;
+      var s0 = -0.3, sO = 0.1, pyl = 1.36, tx = f.sx, sS = 1.4 - 0.21, ps = s0 + (sO - s0) * out + (sS - sO) * go, py = 0.45 * sc + (pyl - 0.45 * sc) * lift; V[0].set(tx - b.x, 0.52, 0); b.mesh.localToWorld(V[0]); gr.worldToLocal(V[0]); py += (V[0].y - pyl) * go; x = f.x0 + (f.bx - f.x0) * a + (tx - f.bx) * go; z = f.z0 + (zr + sz * s0 - f.z0) * a + sz * (ps - s0);
+      n.hipL.rotation.x = Math.sin(ph) * 0.4 * wk - 1.45 * fwd; n.hipR.rotation.x = -Math.sin(ph) * 0.4 * wk - 1.5 * fwd; n.kneeL.rotation.x = 1.6 * lift - 1.1 * out + 0.9 * go; n.kneeR.rotation.x = 1.7 * lift - 1.1 * out + 0.9 * go; n.spine2.rotation.x = 0.12 * lift; n.head.rotation.x = -0.2 * lift * (1 - go);
+      n.shoulderL.rotation.set(-1.2 * out - 0.3 * lift, 0, -0.35 * lift); n.shoulderR.rotation.set(-1.2 * out - 0.3 * lift, 0, 0.35 * lift); n.elbowL.rotation.x = n.elbowR.rotation.x = -0.5 * lift + 0.3 * out;
+      // by the hips: stand them at the spot, then put the hips where they are carried
+      tcPlace(p, x, 0, z); m.root.updateWorldMatrix(true, false); var pel = tcJ(m, 'pelvis', V[0]); gr.worldToLocal(pel); tcPlace(p, x, py - pel.y, z + (z - pel.z));
+      if (can) { tcTouch(E); var mE = E.m, ex2 = f.bx - E.x, ez2 = zr - sz * (0.6 - 0.32 * tcSm((u - 0.36) / 0.2)) - E.z; tcStep(E, ex2 * a, ez2 * a, dt, 1.1, 7); /* (he steps up to the rail as he holds the child out) */ mE.fig.rotation.y += tcAng((sz < 0 ? Math.PI : 0) - mE.fig.rotation.y) * Math.min(1, dt * 9 * a);
+        var dipk = Math.sin(Math.PI * tcCl(u / 0.34, 0, 1)); A.crouch(mE, 0.55 * dipk, 0, false); mE.N.spine2.rotation.x += 0.3 * dipk + 0.3 * out * rel; mE.N.spine3.rotation.x += 0.12 * out * rel; mE.N.head.rotation.x -= 0.2 * out;
+        var hw2 = tcSm((u - 0.02) / 0.12) * rel, cs = tcOut(m, 'R', V[1]), cu = tcAxis(m, 1, V[2]), cf = tcAxis(m, 2, V[3]);
+        for (var pass = 0; pass < 1; pass++) { // under the arms to pick it up; under it, by the hips, to hold it out
+          tcJ(m, 'spine3', V[4]).addScaledVector(cs, -0.1 * sc).lerp(tcJ(m, 'pelvis', V[9]).addScaledVector(cs, -0.09 * sc).addScaledVector(cu, -0.09 * sc).addScaledVector(cf, 0.03), fwd); tcHand(E, 'L', V[4], hw2, 'eL', [-0.7, -0.6, 0.2], 0.4, 0.04);
+          tcJ(m, 'spine3', V[5]).addScaledVector(cs, 0.1 * sc).lerp(tcJ(m, 'pelvis', V[9]).addScaledVector(cs, 0.09 * sc).addScaledVector(cu, -0.09 * sc).addScaledVector(cf, 0.03), fwd); tcHand(E, 'R', V[5], hw2, 'eR', [0.7, -0.6, 0.2], 0.4, 0.04); }
+        f.hand = Math.max(f.hand || 0, hw2); if (hw2 > 0.9 && TC.gap.eR != null) { var hg = Math.max(TC.gap.eL, TC.gap.eR); if (hg > (f.held || 0)) { f.held = hg; f.heldU = u; } } }
+      var rc2 = tbReach(b, tcJ(m, 'wristL', V[6]).lerp(tcJ(m, 'wristR', V[8]), 0.5), take * (1 - tcSm((u - 0.93) / 0.07))); if (rc2) f.took = Math.max(f.took || 0, rc2.k);
+    }
+    // nothing of them inside the rail
+    if (TC.frame & 1) for (i = 0; i < TC_RJ.length; i++) { var jp = tcJ(m, TC_RJ[i], V[7]); gr.worldToLocal(jp); if (Math.abs(jp.z - zr) < 0.1 && jp.y < 1.07 && jp.y > -0.2) { f.hit = (f.hit || 0) + 1; TC.st.railHits = (TC.st.railHits || 0) + 1; } }
+    f.u = u;
   }
   // ---- THE FAMILY: Noor in his arms, Ila at his side; found alone, he kneels to Ila
   function tcHugWant() {
@@ -13034,7 +13224,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   // ---- what is going on between Ezra and someone this frame
   var TC_K = { calm: { can: tcCalmCan, pose: tcCalm }, up: { can: tcUpCan, pose: tcUp }, hip: { can: function (x) { return tcCan(x.p) && !EZ.afloat && !!G.ezra.m.N; }, pose: tcHip }, hoist: { can: function (x) { return !!x.p.m.N && !EZ.afloat && !!G.ezra.m.N && x.p.deck === G.ezra.deck; }, pose: tcHoist }, hug: { can: tcHugCan, pose: tcHug } };
-  var TC_FX = { fade: function (f, u, dt) { var x = f.x; x.fu = u; x.t += dt; if (x.kind === 'up' && !x.ok) { x.c = f.c0 * (1 - tcSm(u * 1.2)); x.w = f.w0 * (1 - tcSm((u - 0.7) / 0.3)); } else x.w = f.w0 * (1 - tcSm(x.ok ? (u - 0.35) / 0.65 : u)); if (TC_K[x.kind].can(x) && x.w > 0.004) TC_K[x.kind].pose(x, dt); else f.t = f.dur; },
+  var TC_FX = { fade: function (f, u, dt) { var x = f.x; x.fu = u; x.t += dt; if (x.kind === 'up' && !x.ok) { x.c = f.c0 * (1 - tcSm(u * 1.2)); x.w = f.w0 * (1 - tcSm((u - 0.7) / 0.3)); } else if (x.kind === 'up') x.w = f.w0 * (1 - tcSm((u - 0.72) / 0.28)); else x.w = f.w0 * (1 - tcSm(x.ok ? (u - 0.35) / 0.65 : u)); if (TC_K[x.kind].can(x) && x.w > 0.004) TC_K[x.kind].pose(x, dt); else f.t = f.dur; },
     shrug: tcShrug, send: tcSend, shove: tcShove, setdown: tcSetDown, unhoist: tcUnhoist, seat: tcSeat };
   function tcWant() {
     var E = G.ezra, p = focus;
@@ -13045,9 +13235,9 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     return null;
   }
   function tcEnd(x) {
-    var p = x.p, T = TC.T, s = tcS(p), f = null;
+    var p = x.p, T = TC.T, s = tcS(p), f = null; TC.elb = null; TC.std = null;
     if (x.kind === 'calm' || x.kind === 'up') { x.ok = alive(p) && (p.state !== x.st0 || (!!G.calmed[p.id] && !x.cal0)) && G.calmT === 0 && x.c0 > 0.6;
-      if (x.ok) { if (x.kind === 'calm') TC.st.calms++; else TC.st.ups++; f = { kind: 'fade', x: x, dur: T.okDur, w0: x.w, c0: 1, arms: true }; }
+      if (x.ok) { if (x.kind === 'calm') TC.st.calms++; else { TC.st.ups++; x.hx = p.x; x.hz = p.z; x.hyaw = p.m.fig.rotation.y; } f = { kind: 'fade', x: x, dur: x.kind === 'up' ? T.upOk : T.okDur, w0: x.w, c0: 1, arms: true }; }
       else if (x.kind === 'up') f = { kind: 'fade', x: x, dur: T.sinkDur, w0: x.w, c0: x.c0, arms: true };
       else if (x.w > 0.5 && x.c0 > 0.2 && !x.one) { TC.st.shrugs++; f = { kind: 'shrug', p: p, dur: T.shrugDur, sg: Math.random() < 0.5 ? 1 : -1, arms: true }; }
       else f = { kind: 'fade', x: x, dur: 0.3, w0: x.w, c0: x.c0, arms: true }; }
@@ -13058,12 +13248,13 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
   }
   function tcBegin(want) {
     var p = want.p, s = tcS(p), x = { kind: want.kind, p: p, one: !!want.one, ila: want.ila || null, w: 0, c: 0, c0: 0, t: 0, st0: p.state, cal0: !!G.calmed[p.id], ok: false, u: 0 };
-    if (want.kind === 'hip' || want.kind === 'hoist') { x.p0 = s.lp && s.lpf >= TC.frame - 2 ? s.lp.clone() : null; x.yaw0 = s.lyaw || 0; x.w = 1; if (want.kind === 'hip') TC.st.scoops++; else TC.st.hoists++; }
+    if (want.kind === 'hip' || want.kind === 'hoist') { x.p0 = s.lp && s.lpf >= TC.frame - 2 ? s.lp.clone() : null; x.yaw0 = s.lyaw || 0; x.w = 1; if (want.kind === 'hip') TC.st.scoops++; else { TC.st.hoists++; x.limp = !!G.lifted[p.id] || TC.clock - (s.downAt || -99) < 4; } }
     if (want.kind === 'hug') TC.st.hugs++;
-    for (var i = TC.fx.length - 1; i >= 0; i--) if (TC.fx[i].arms) TC.fx.splice(i, 1); // one thing at a time for his arms
+    tcDrop(); // one thing at a time for his arms
     return x;
   }
   function tcFxAdd(f) { f.t = 0; TC.fx.push(f); return f; }
+  function tcDrop() { for (var i = TC.fx.length - 1; i >= 0; i--) if (TC.fx[i].arms) TC.fx.splice(i, 1); }
   function tcPost(dt) {
     var E = G.ezra, T = TC.T, i; TC.frame++; TC.clock += dt; TC.gap.eL = TC.gap.eR = TC.gap.pL = TC.gap.pR = null;
     if (!G.running || G.over || !E.m.N) { TC.x = null; TC.fx.length = 0; return; }
@@ -13073,37 +13264,101 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     if (x && (!want || want.kind !== x.kind || want.p !== x.p)) { tcEnd(x); x = TC.x = null; }
     if (!x && want && want.p && want.p.m && want.p.m.N) x = TC.x = tcBegin(want);
     if (x) { var K2 = TC_K[x.kind], ok = K2.can(x); x.t += dt; x.c = G.calmT; if (x.c > 0) x.c0 = x.c; x.w += ((ok ? 1 : 0) - x.w) * Math.min(1, dt * (ok ? T.formRate : T.breakRate)); if (ok && x.w > 0.004) K2.pose(x, dt); x.can = ok; }
-    for (i = TC.fx.length - 1; i >= 0; i--) { var f = TC.fx[i]; f.t += dt; if (f.t >= f.dur) { TC.last = f; TC.fx.splice(i, 1); continue; } TC_FX[f.kind](f, f.t / f.dur, dt); }
+    for (i = TC.fx.length - 1; i >= 0; i--) { var f = TC.fx[i]; f.t += dt; if (f.t >= f.dur) { TC.last = f; TC.fx.splice(i, 1); continue; } TC_FX[f.kind](f, f.t / f.dur, dt); if (f.x && f.x.elb) { TC.elb = f.x.elb.map(function (v) { return v == null ? null : Math.round(v); }); TC.std = f.x.std; } }
     tcPairs(dt);
     // a carried child that is not his: arms round whoever has it
     for (i = 0; i < G.ents.length; i++) { var c = G.ents[i]; if (c.carried && c.carried !== E && !c.shoulder && c.child && c.deck === E.deck && dist(c, E) < 9 && tcCan(c) && tcCan(c.carried) && tcDry(c.carried) && !cwSwimming(c.carried, tcDepth(c.carried))) tcHipArms(c.carried, c, 1, false); }
     // anyone drawn off their spot and no longer wanted there walks back onto it
-    for (i = TC.offs.length - 1; i >= 0; i--) { var e = TC.offs[i], s = e._tc; if (s.want !== TC.frame) { if (e.m.root.visible && e.deck === E.deck && !e.m.rd && !e.carried && e.state !== 'escaped') tcStep(e, 0, 0, dt, null, 4); else s.ox = s.oz = 0; } if (Math.abs(s.ox) + Math.abs(s.oz) < 0.003 && s.want !== TC.frame) { s.ox = s.oz = 0; TC.offs.splice(i, 1); } }
+    for (i = TC.offs.length - 1; i >= 0; i--) { var e = TC.offs[i], s = e._tc, idle = s.want !== TC.frame; if (idle && Math.abs(s.ox) + Math.abs(s.oz) < 0.003) { s.ox = s.oz = 0; TC.offs.splice(i, 1); continue; } /* (agent/touch2: someone back on their spot is let go of; they used to be held here, off their captured walk, for the rest of the night) */ if (idle) { if (e.m.root.visible && e.deck === E.deck && !e.m.rd && !e.carried && e.state !== 'escaped') { TC.soft = s.pf >= TC.frame - 90; tcStep(e, 0, 0, dt, null, 4); TC.soft = false; } else s.ox = s.oz = 0; } if (Math.abs(s.ox) + Math.abs(s.oz) < 0.003 && s.want !== TC.frame) { s.ox = s.oz = 0; TC.offs.splice(i, 1); } }
     // where the people he might pick up or embrace were drawn this frame (a pick-up starts from there)
     var keepers = G.followers.concat([G.byId.noor, G.byId.ila]); for (i = 0; i < keepers.length; i++) { var k = keepers[i]; if (!k || !k.m || k.deck !== E.deck) continue; var sk = tcS(k); (sk.lp || (sk.lp = new THREE.Vector3())).copy(k.m.root.position); sk.lpf = TC.frame; sk.lyaw = k.m.fig.rotation.y; sk.lfy = k.m.fig.position.y; }
-    if (focus && focus.m && focus.deck === E.deck && keepers.indexOf(focus) < 0) { var sf = tcS(focus); (sf.lp || (sf.lp = new THREE.Vector3())).copy(focus.m.root.position); sf.lpf = TC.frame; sf.lyaw = focus.m.fig.rotation.y; sf.lfy = focus.m.fig.position.y; }
+    if (focus && focus.m && focus.deck === E.deck && keepers.indexOf(focus) < 0) { var sf = tcS(focus); (sf.lp || (sf.lp = new THREE.Vector3())).copy(focus.m.root.position); sf.lpf = TC.frame; sf.lyaw = focus.m.fig.rotation.y; sf.lfy = focus.m.fig.position.y; if (focus.fallT > 0 || focus.m.rd || focus.gettingUp) sf.downAt = TC.clock; }
+    try { tcPairsDrawn(); } catch (er2) { TC.avErr = er2.message; if (window.console) console.warn('touch: drawn hands off: ' + er2.message); }
+  }
+  // ---- (agent/touch2) WHO HE CAN ACT ON IS WHO IS DRAWN BESIDE HIM. Someone in a hold is drawn up to a few steps from
+  // where the game has them (a follower walks beside him while the game trails them behind). The prompt, the ring and
+  // the keys go by where people are drawn; and when he acts on someone drawn off their spot, the game's place for them
+  // is moved onto the drawn one first (if that spot is clear and no wall is between), so every distance rule agrees.
+  function tcDrawnDist(e) { var E = G.ezra, s = e._tc, q = E._tc, d = dist(e, E); if (d > 6 || !s || !(s.ox || s.oz) && !(q && (q.ox || q.oz))) return d; return Math.hypot(e.x + s.ox - E.x - (q ? q.ox : 0), e.z + s.oz - E.z - (q ? q.oz : 0)); }
+  var tcNear0 = nearestPerson; nearestPerson = function () {
+    if (TC.off || TC.err || !TC.offs.length) return tcNear0();
+    var best = null, bd = 1.6; G.ents.forEach(function (e) { if (!alive(e)) return; var d = tcDrawnDist(e); if (d < bd) { bd = d; best = e; } }); return best;
+  };
+  function tcCommit(p) { // the game's place for someone becomes the place they are drawn
+    if (!p || !p._tc || TC.off || TC.err) return false; var s = p._tc, E = G.ezra; if (!(s.pf >= TC.frame - 3) || !s.held || Math.hypot(s.ox, s.oz) < 0.12 || p.carried || p.deck !== E.deck || p.sw || E.sw || TC.x && TC.x.p === p) return false;
+    var nx = p.x + s.ox, nz = p.z + s.oz; if (!tcFree(p.deck, nx, nz) || tcWall({ deck: p.deck, x: nx, z: nz }, p) || tcWall({ deck: p.deck, x: nx, z: nz }, E)) return false;
+    p.x = nx; p.z = nz; s.ox = s.oz = 0; if (p.trail) p.trail.length = 0; TC.st.commits = (TC.st.commits || 0) + 1; return true;
+  }
+  // ---- (agent/touch2) THE CAMERA DURING A MEETING. In a corridor the boom is short and he stands between the lens and
+  // the person he has his hands on. While a meeting lasts the camera is eased round to the open side (as far as the
+  // walls leave the boom room) and raised a little, so both heads are in the picture; it eases back after. It only ever
+  // adds a small turn to the player's own look, through the same CAM.yaw the camera's wall test reads, so it cannot go
+  // through a wall; and the moment the player looks for himself the turn is his and this lets go.
+  TC.cam = { dy: 0, dp: 0, want: 0, wantP: 0, lastY: null, lastP: null, cool: 0, nt: 0, p: null, boom: 0, sc: 0 };
+  function tcCamBoom(dk, x, z, yaw, maxD, sK) {
+    var sp = Math.sin(CAM.pitch - TC.cam.dp); if (sp > 0.02) maxD = Math.min(maxD, Math.max(0.3, (DECKS[dk].H - 0.18 - 1.36) / sp)); // (the deckhead stops the boom as well)
+    var L = TC.cam.near || DECKS[dk].coll, bx = -Math.sin(yaw), bz = -Math.cos(yaw), ox = Math.cos(yaw) * 0.5 * sK, oz = -Math.sin(yaw) * 0.5 * sK;
+    for (var d = 0.2; d < maxD; d += 0.08) { var px = x + bx * d + ox, pz = z + bz * d + oz; for (var i = 0; i < L.length; i++) { var b = L[i]; if (px > b.x0 - 0.13 && px < b.x1 + 0.13 && pz > b.z0 - 0.13 && pz < b.z1 + 0.13) return ezCamClip(Math.max(0.25, d - 0.08), bx, bz, ox, oz); } }
+    return ezCamClip(maxD, bx, bz, ox, oz);
+  }
+  function tcFree0(dk, x, z) { var L = TC.cam.near || DECKS[dk].coll; for (var i = 0; i < L.length; i++) { var b = L[i]; if (x > b.x0 - 0.1 && x < b.x1 + 0.1 && z > b.z0 - 0.1 && z < b.z1 + 0.1) return false; } return true; }
+  function tcCamWho() { var x = TC.x, i; if (x && x.w > 0.25 && (x.kind === 'calm' || x.kind === 'up' || x.kind === 'hug')) return x.p; for (i = 0; i < TC.fx.length; i++) { var f = TC.fx[i]; if (f.kind === 'shrug') return f.p; if (f.kind === 'fade' && f.x && f.x.kind !== 'hip' && f.x.kind !== 'hoist') return f.x.p; } return null; }
+  function tcCamTick(dt) {
+    var C = TC.cam, E = G.ezra, T = TC.T, p = tcCamWho(), i;
+    if (C.lastY != null && (Math.abs(tcAng(CAM.yaw - C.lastY)) > 1e-5 || Math.abs(CAM.pitch - C.lastP) > 1e-5)) { C.dy = 0; C.dp = 0; C.want = 0; C.wantP = 0; C.cool = T.camCool; C.yield = (C.yield || 0) + 1; } // the player's look wins
+    C.cool = Math.max(0, C.cool - dt);
+    var busy = !T.camOn || G.reunion || G.setCam || G.cine || G.climb || G.cap || window.__dbgCam || EZ.afloat || G.changing || E.sw, wy = 0, wp = 0;
+    if (p && !busy && C.cool <= 0 && p.deck === E.deck) {
+      C.nt -= dt; var fresh = C.p !== p, bs = 0; if (fresh || C.nt <= 0 && TC.x && TC.x.p === p) { C.nt = 0.3; C.p = p; if (fresh) C.want = 0;
+        var y0 = CAM.yaw - C.dy, sp = p._tc, px = p.x + (sp ? sp.ox : 0) - E.x, pz = p.z + (sp ? sp.oz : 0) - E.z, pd = Math.hypot(px, pz) || 1, best = -9, bi = 0, bb = 0, cur = -9;
+        var NL = C.near || (C.near = []), AL = DECKS[E.deck].coll; NL.length = 0; for (i = 0; i < AL.length; i++) { var nb2 = AL[i]; if (nb2.x1 > E.x - 3.4 && nb2.x0 < E.x + 3.4 && nb2.z1 > E.z - 3.4 && nb2.z0 < E.z + 3.4) NL.push(nb2); } // (only the walls near him are tried)
+        var shutL = false, shutR = false, spc = Math.sin(CAM.pitch - C.dp), thr = Math.min(T.camMin, spc > 0.02 ? 0.8 * (DECKS[E.deck].H - 1.54) / spc : 9); // (the way round to a view must be clear too: the camera is not swung through a place where its boom is cut short)
+        for (var ii = 0; ii < 9; ii++) { i = ii === 0 ? 0 : (ii & 1 ? 1 : -1) * ((ii + 1) >> 1); if (i > 0 ? shutR : i < 0 ? shutL : false) continue; var dl = i * 0.32, yw = y0 + dl, sK = CAM.side * (tcFree0(E.deck, E.x + Math.cos(yw) * CAM.side * 0.62, E.z - Math.sin(yw) * CAM.side * 0.62) ? 1 : 0.25), boom = tcCamBoom(E.deck, E.x, E.z, yw, 2.4, sK), bx = -Math.sin(yw), bz = -Math.cos(yw); /* (sK: with a wall at his shoulder the camera tucks in behind him, as its own rule has it) */ if (i && boom < thr) { if (i > 0) shutR = true; else shutL = true; continue; } var front = (bx * px + bz * pz) / pd;
+          var cx = E.x + bx * boom + Math.cos(yw) * 0.5 * sK, cz = E.z + bz * boom - Math.sin(yw) * 0.5 * sK, ax = E.x + (E._tc ? E._tc.ox : 0) - cx, az = E.z + (E._tc ? E._tc.oz : 0) - cz, qx = E.x + px - cx, qz = E.z + pz - cz, side = Math.min(1, Math.abs(ax * qz - az * qx) / ((Math.hypot(ax, az) * Math.hypot(qx, qz)) || 1) / 0.24), sc = /* (side: how far apart the two of them are as the lens would see them, from where it would really be, over his shoulder) */ Math.sqrt(Math.min(boom, 2) / 2) * (0.25 + 0.75 * side) - 0.2 * front * side * Math.min(1, boom / 1.5) + 0.1 * (px * Math.cos(yw) - pz * Math.sin(yw)) / pd * CAM.sideK - 0.07 * Math.abs(dl);
+          if (tcWall({ deck: E.deck, x: cx, z: cz }, { x: E.x + px, z: E.z + pz })) sc -= 0.5;
+          if (window.__tcCamDbg) window.__tcCamDbg.push([+dl.toFixed(2), +boom.toFixed(2), +side.toFixed(2), +front.toFixed(2), +sc.toFixed(2), +y0.toFixed(2)]); if (Math.abs(dl - C.want) < 0.01) { cur = sc; C.side = side; } if (sc > best) { best = sc; bi = dl; bb = boom; bs = side; } }
+        if (fresh) { C.poor = C.side < T.camSide; C.sc = cur; } // (a view that already has the two of them side by side is left alone)
+        if (C.poor && (fresh ? best > cur + 0.06 : cur < 0.6 * C.sc && best > cur + 0.15)) { C.want = bi; C.boom = bb; C.sc = best; C.side = bs; } var pb = CAM.pitch - C.dp, roof = (DECKS[E.deck].H - 1.54) / Math.max(0.02, Math.sin(Math.max(0.02, pb)));
+        C.wantP = E.deck === 'A' || roof > 2.2 ? (C.side < 0.5 ? Math.max(0, Math.min(T.camLift, 0.34 - pb)) : 0) : -Math.max(0, Math.min(T.camDrop, pb - 0.1)); } // under the open sky a little higher; under a deckhead a little lower, which lets the boom out
+      wy = C.want; wp = C.wantP;
+    } else if (!p) C.p = null;
+    var k = Math.min(1, dt * (p ? T.camIn : T.camOut)), ndy = C.dy + (wy - C.dy) * k, ndp = C.dp + (wp - C.dp) * k; if (!wy && Math.abs(ndy) < 0.002) ndy = 0; if (!wp && Math.abs(ndp) < 0.002) ndp = 0;
+    if (ndy !== C.dy) { CAM.yaw += ndy - C.dy; C.dy = ndy; } if (ndp !== C.dp) { var p0 = CAM.pitch; CAM.pitch = Math.max(-0.2, Math.min(0.6, CAM.pitch + ndp - C.dp)); C.dp += CAM.pitch - p0; }
+    C.lastY = CAM.yaw; C.lastP = CAM.pitch;
   }
   var tcSync0 = syncMeshes; syncMeshes = function (dt) {
     if (TC.err || TC.off || !G || !G.ezra || !NH_ANIM.touch) { if (TC.live.length) { try { tcPre(); } catch (er) {} } tcSync0(dt); return; }
-    try { tcPre(); } catch (er) { TC.err = 1; if (window.console) console.warn('touch off: ' + er.message); }
+    try { tcPre(); if (G.running && !G.over) { tcCamTick(dt); if (keys.f && focus && G.calmT === 0) tcCommit(focus); } } catch (er) { TC.err = 1; if (window.console) console.warn('touch off: ' + er.message); }
     tcSync0(dt); var c0 = performance.now();
     try { tcPost(dt); } catch (err) { TC.err = 1; TC.x = null; TC.fx.length = 0; if (window.console) console.warn('touch off: ' + err.message + ' ' + (err.stack || '').split('\n')[1]); }
-    var C = TC.cost; C.acc += performance.now() - c0; if (++C.n >= 60) { C.ms = C.acc / C.n; C.n = 0; C.acc = 0; }
+    try { tbTick(); } catch (er3) { TB.err = er3.message; if (window.console) console.warn('touch: boat people off: ' + er3.message); }
+    var C = TC.cost; C.acc += performance.now() - c0; if (++C.n >= 60) { C.ms = (C.acc - C.av) / C.n; C.avMs = C.av / C.n; C.n = 0; C.acc = 0; C.av = 0; }
   };
+  var tbCine0 = cineTick; cineTick = function (dt) { tbCine0(dt); if (!TC.off && !TC.err && !TB.err) { try { tbTick(); } catch (er) { TB.err = er.message; } } }; // (the people in a boat go down the side with it in the cutscene too)
   var tcTap0 = tap; tap = function (k) { // Q that sends someone on
-    var p = focus, st = p && p.state, pt = p && p.pointed, E = G && G.ezra; tcTap0(k);
-    if (k === 'q' && p && !TC.off && !TC.err && G.running && p.state === 'go' && (st !== 'go' || !pt) && p.pointed && p.deck === E.deck && dist(p, E) < 1.9 && tcCan(p) && tcEzOK() && tcDry(p)) { TC.st.sends++; for (var i = TC.fx.length - 1; i >= 0; i--) if (TC.fx[i].arms) TC.fx.splice(i, 1); tcFxAdd({ kind: 'send', p: p, dur: TC.T.sendDur, x0: p.x, z0: p.z, yaw0: p.m.fig.rotation.y, dir: null, hold: true, arms: true }); }
+    var p = focus, st = p && p.state, pt = p && p.pointed, E = G && G.ezra; if (p && G && G.running && (k === 'e' || k === 'q' || k === 'c' || k === 'f')) { try { tcCommit(p); } catch (er) {} } tcTap0(k);
+    if (k === 'q' && p && !TC.off && !TC.err && G.running && p.state === 'go' && (st !== 'go' || !pt) && p.pointed && p.deck === E.deck && dist(p, E) < 1.9 && tcCan(p) && tcEzOK() && tcDry(p)) { TC.st.sends++; tcDrop(); tcFxAdd({ kind: 'send', p: p, dur: TC.T.sendDur, x0: p.x, z0: p.z, yaw0: p.m.fig.rotation.y, dir: null, hold: true, arms: true }); }
   };
-  var tcSeat0 = giveSeat; giveSeat = function (p) { var st = p && p.state, x0 = p && p.x, z0 = p && p.z, b = G.lastChaos, r = tcSeat0(p); if (r && p && b && st !== 'escaped' && p.state === 'escaped' && TC.T.seatOn && !TC.off && !TC.err && p.m.N) { TC.st.seats++; for (var i = TC.fx.length - 1; i >= 0; i--) if (TC.fx[i].arms) TC.fx.splice(i, 1); var rz = b.side === 'P' ? 0.75 : 19.25, wk = tcCl(Math.hypot(tcCl(x0, b.x - 1.4, b.x + 1.4) - x0, rz - z0) / 2.4, 0.25, 2.6); tcFxAdd({ kind: 'seat', p: p, b: b, walk: wk, dur: wk + TC.T.seatDur, x0: x0, z0: z0, arms: true }); } return r; };
+  var tcSeat0 = giveSeat; giveSeat = function (p) { var st = p && p.state, x0 = p && p.x, z0 = p && p.z, b = G.lastChaos, r = tcSeat0(p);
+    if (r && p && b && st !== 'escaped' && p.state === 'escaped' && TC.T.seatOn && !TC.off && !TC.err && !TB.err && p.m.N && b.mesh && b.mesh.visible && Math.abs(b.mesh.position.y - b.baseY) < 0.08 && Math.abs(b.mesh.rotation.z) < 0.3 && !b.mesh.rotation.x && tcCan({ m: p.m, deck: p.deck, state: 'idle' }) && tcDry(G.ezra) && !p.sw && tcDepth(p) < 0.3) {
+      try { var E = G.ezra, sb = tbSt(b, BOATS.indexOf(b)), kid = tcKid(p), sz = b.side === 'P' ? -1 : 1, zr = 10 + sz * 9, d = p._tc, dx0 = x0 + (d ? d.ox : 0), dz0 = z0 + (d ? d.oz : 0), bx = tcCl(kid ? E.x : dx0, b.x - 1.5, b.x + 1.5), k = Math.max(0, sb.n - 1), seat = 7 - k, sx = b.x + TB.X[seat % 4];
+        if (kid && sb.occ.length) { var nb = 9, j; for (j = 0; j < sb.occ.length; j++) { var ox = b.x + TB.X[sb.occ[j].seat % 4] + (TB.X[sb.occ[j].seat % 4] < 0 ? 0.28 : -0.28) - E.x; if (Math.abs(ox) < Math.abs(nb)) nb = ox; } bx = tcCl(E.x + tcCl(nb, -0.7, 0.7), b.x - 1.5, b.x + 1.5); } // (a child is handed across where someone in the boat can reach it)
+        var lift = kid && Math.abs(E.z - (zr - sz * 0.56)) < 0.95 && Math.abs(E.x - bx) < 0.75 && tcHandFree('L') && tcHandFree('R') && sb.occ.length > 0, wk = tcCl(Math.hypot(bx - dx0, zr - sz * 0.55 - dz0) / 2.2, 0.3, 2.6);
+        TC.st.seats++; tcDrop(); sb.next.push({ sc: (p.m.fig.scale.y || 1) * 0.95, cloth: typeof p.cloth === 'number' ? p.cloth : null, skin: typeof p.skin === 'number' ? p.skin : null, hair: typeof p.hair === 'number' ? p.hair : null });
+        tcFxAdd({ kind: 'seat', p: p, b: b, sb: sb, kid: kid, lift: lift, walk: wk, dur: wk + (kid ? TC.T.liftDur : TC.T.seatDur), x0: dx0, z0: dz0, bx: bx, sx: kid ? tcCl(bx, b.x - 1.3, b.x + 1.3) : sx, arms: true }); if (d) d.ox = d.oz = 0; } catch (er) { TB.err = er.message; } }
+    return r; };
   window.__touch = { T: TC.T, S: TC,
     spots: function (dk, r) { var o = []; for (var x = 8; x < 84; x += 0.5) for (var z = 2; z < 18; z += 0.5) { var ok = true; for (var k = 0; k < 8 && ok; k++) ok = tcFree(dk, x + Math.cos(k * 0.785) * r, z + Math.sin(k * 0.785) * r); if (ok && tcFree(dk, x, z)) o.push([x, z, DECKS[dk].lab[cellOf(x, z)]]); } return o; },
-    off: function (v) { TC.off = !!v; },
+    off: function (v) { TC.off = !!v; }, TB: TB,
+    boats: function () { return BOATS.map(function (b, i) { var st = b._tb; return { name: b.name, seats: b.seats, n: st ? st.n : null, drawn: st && st.mesh && st.mesh.visible ? st.occ.length : 0, tris: st && st.mesh && st.mesh.visible ? st.nv / 3 : 0, pend: st ? st.pend : 0, child: !!(st && st.mesh && b.mesh && st.mesh.parent === b.mesh.parent && st.mesh.position.distanceTo(b.mesh.position) < 1e-4), failed: !!b.failed }; }); },
+    body: function (id) { var e = id === 'ezra' ? G.ezra : G.byId[id], o = {}, V = TC.v, gr = DECKS[e.deck].group; ['pelvis', 'spine4', 'neck', 'head', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'wristL', 'wristR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR'].forEach(function (k) { var v = tcJD(e, k, V[0]); gr.worldToLocal(v); o[k] = [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)]; }); o.av = !!(e._tc && e._tc.avFr === TC.frame && e._tc.avOk); o.vis = e.m.root.visible; return o; },
     state: function () {
       var E = G.ezra, x = TC.x, V = TC.v, r3 = function (v) { return v == null ? null : +v.toFixed(3); }, o = { on: !TC.off && !TC.err, err: TC.err, kind: x ? x.kind : null, with: x ? x.p.id : null, w: x ? r3(x.w) : 0, c: x ? r3(x.c) : 0, can: x ? !!x.can : false, u: x ? r3(x.u) : 0, one: x ? x.one : false,
-        fx: TC.fx.map(function (f) { return { kind: f.kind, with: f.p ? f.p.id : f.x ? f.x.p.id : null, u: r3(f.t / f.dur), ok: f.x ? !!f.x.ok : undefined, back: r3(f.back), saw: r3(f.sawK), moved: r3(f.moved) }; }), last: TC.last ? { kind: TC.last.kind, back: r3(TC.last.back), saw: r3(TC.last.sawK), moved: r3(TC.last.moved), ok: TC.last.x ? !!TC.last.x.ok : undefined } : null,
-        gap: { eL: r3(TC.gap.eL), eR: r3(TC.gap.eR), pL: r3(TC.gap.pL), pR: r3(TC.gap.pR), hip: r3(TC.gap.hip), iL: r3(TC.gap.iL), iR: r3(TC.gap.iR) }, st: TC.st, cost: r3(TC.cost.ms), live: TC.live.map(function (e) { return e.id || 'ezra'; }),
+        fx: TC.fx.map(function (f) { return { kind: f.kind, with: f.p ? f.p.id : f.x ? f.x.p.id : null, u: r3(f.t / f.dur), ok: f.x ? !!f.x.ok : undefined, back: r3(f.back), saw: r3(f.sawK), moved: r3(f.moved), hit: f.hit, hand: r3(f.hand), took: r3(f.took), lift: f.lift, cu: r3(f.u), hitK: r3(f.hitK), hitGap: r3(f.hitGap) }; }), last: TC.last ? { kind: TC.last.kind, back: r3(TC.last.back), saw: r3(TC.last.sawK), moved: r3(TC.last.moved), ok: TC.last.x ? !!TC.last.x.ok : undefined, hit: TC.last.hit || 0, hand: r3(TC.last.hand), took: r3(TC.last.took), held: r3(TC.last.held), heldU: r3(TC.last.heldU), lift: TC.last.lift } : null,
+        gap: { eL: r3(TC.gap.eL), eR: r3(TC.gap.eR), pL: r3(TC.gap.pL), pR: r3(TC.gap.pR), hip: r3(TC.gap.hip), iL: r3(TC.gap.iL), iR: r3(TC.gap.iR) }, st: TC.st, cost: r3(TC.cost.ms), costPose: r3(TC.cost.avMs), live: TC.live.map(function (e) { return e.id || 'ezra'; }),
+        cam: { dy: r3(TC.cam.dy), dp: r3(TC.cam.dp), want: r3(TC.cam.want), cool: r3(TC.cam.cool), boom: r3(TC.cam.boom), yields: TC.cam.yield || 0 }, elb: x && x.elb ? x.elb.map(function (v) { return v == null ? null : Math.round(v); }) : TC.elb || null, std: r3(x ? x.std : TC.std), bend: x && x.bend != null ? Math.round(x.bend) : null, hang: x ? x.hang || null : null, limp: x ? !!x.limp : false, focus: focus ? focus.id : null, avErr: TC.avErr || null,
         ez: { ox: r3(E._tc ? E._tc.ox : 0), oz: r3(E._tc ? E._tc.oz : 0), yaw: r3(E.m.fig.rotation.y) },
-        pairs: TC.pairs.map(function (P) { var s = P[1]._tc; return { a: P[0].id || 'ezra', b: P[1].id, kind: P[2], w: r3(s.pw), held: s.held, gap: r3(s.gap), reach: r3(s.reach), off: r3(Math.hypot(s.ox, s.oz)), why: s.why }; }) };
+        pairs: TC.pairs.map(function (P) { var s = P[1]._tc; return { a: P[0].id || 'ezra', b: P[1].id, kind: P[2], w: r3(s.pw), held: s.held, gap: r3(s.gap), reach: r3(s.reach), off: r3(Math.hypot(s.ox, s.oz)), av: !!s.av, free: s.free == null ? null : Math.round(s.free), freeSide: s.freeSide == null ? null : Math.round(s.freeSide), mocap: s.mocap || null }; }) };
       if (x) { var p = x.p, dx = p.x + (p._tc ? p._tc.ox : 0) - E.x - (E._tc ? E._tc.ox : 0), dz = p.z + (p._tc ? p._tc.oz : 0) - E.z - (E._tc ? E._tc.oz : 0), d = Math.hypot(dx, dz) || 1, ye = E.m.fig.rotation.y, yp = p.m.fig.rotation.y;
         o.dist = r3(d); o.faceE = r3((Math.sin(ye) * dx + Math.cos(ye) * dz) / d); o.faceP = r3(-(Math.sin(yp) * dx + Math.cos(yp) * dz) / d); o.pOff = r3(p._tc ? Math.hypot(p._tc.ox, p._tc.oz) : 0);
         o.hipY = r3(tcJ(p.m, 'pelvis', V[0]).y - p.m.root.getWorldPosition(V[1]).y); o.free = tcFree(E.deck, E.x + (E._tc ? E._tc.ox : 0), E.z + (E._tc ? E._tc.oz : 0)) && tcFree(p.deck, p.x + (p._tc ? p._tc.ox : 0), p.z + (p._tc ? p._tc.oz : 0)); }

@@ -208,7 +208,7 @@
   // The page may bracket its render with frame(true) / frame(false). While a frame is open each body is posed at most once
   // (the mirror and shadow passes used to pose everyone again), and bodies at a lower level of detail only every 2nd or 3rd frame.
   function frame(on) { FID = on ? (FID < 0 ? -FID : FID) + 1 : -Math.abs(FID); }
-  function due(st) { if (FID <= 0) return true; if (st.fid === FID) return false; st.fid = FID; return !(st.every > 1 && st.posed && (FID + st.k) % st.every); }
+  function due(st) { if (FID <= 0) return true; if (st.skipFid === FID) { st.fid = FID; return false; } if (st.fid === FID) return false; st.fid = FID; return !(st.every > 1 && st.posed && (FID + st.k) % st.every); }
   // level of detail from the page: lod 0 = everything (face, fingers, eyes), 1 = body only; every = pose it each Nth frame
   function lod(m, level, every, eyes) { var st = m.avatar; if (!st) return; st.lod = level; st.every = every || 1; st.eyes = !!eyes; }
   // cross-fade with the far figure: k = 1 all here, 0 gone
@@ -386,7 +386,36 @@
     var m = st.m, keep = []; if (m.N) Object.keys(m.N).forEach(function (k) { keep.push(m.N[k]); });
     m.fig.traverse(function (o) { if (!o.userData.nhHidden || o.children.length || keep.indexOf(o) >= 0) return; o.matrixAutoUpdate = !on; if (!on) o.matrixWorldNeedsUpdate = true; });
   }
+  // ---- (agent/touch2) hands on people, on the body that is drawn. While motion capture owns a walk the rig's arms are
+  // not what is seen, so a hand that must stay on someone is solved here, on the avatar's own bones, after its pose:
+  //   now(m)                      pose this body now (the page calls it once its rig is final); the coming render will not pose it again
+  //   joint(m, name, out)         where the avatar's bone for a rig joint is in the world (after now())
+  //   hand(m, S, wp, w, pole)     the wrist of arm S ('L' | 'R', the rig's sides) to a world point, elbow toward pole (world direction), mixed by w
+  var hA = new T.Vector3(), hB = new T.Vector3(), hC = new T.Vector3(), hN = new T.Vector3(), hP = new T.Vector3(), hE = new T.Vector3(), hQ = new T.Quaternion(), hQ2 = new T.Quaternion(), hQ3 = new T.Quaternion();
+  function boneOf(st, name) { var c = st.jb || (st.jb = {}); if (c[name] !== undefined) return c[name]; var d = st.m.N[name], b = null; for (var i = 0; i < st.pairs.length; i++) if (st.pairs[i].d === d) { b = st.pairs[i].b; break; } return c[name] = b; }
+  function now(m) {
+    var st = m.avatar; if (!st || !st.on || !m.N || m.root.visible === false) return false;
+    m.fig.updateWorldMatrix(true, true); drive(st); st.skipFid = Math.abs(FID) + 1; st.nowAt = performance.now();
+    st.av.bones.Pelvis.parent.updateWorldMatrix(true, true); return true;
+  }
+  function joint(m, name, out) { var st = m.avatar, b = st && boneOf(st, name); if (!b) return null; return out.setFromMatrixPosition(b.matrixWorld); }
+  function turnTo(bone, from, to, w) { // swing a bone (in the world) so the direction 'from' becomes 'to'
+    if (from.lengthSq() < 1e-10 || to.lengthSq() < 1e-10) return; hQ.setFromUnitVectors(from.normalize(), to.normalize()); wq(bone, hQ2); hQ.multiply(hQ2); wq(bone.parent, hQ3).invert(); hQ3.multiply(hQ);
+    if (w >= 1) bone.quaternion.copy(hQ3); else bone.quaternion.slerp(hQ3, w); bone.updateWorldMatrix(false, true);
+  }
+  function hand(m, S, wp, w, pole) {
+    var st = m.avatar; if (!st || !(w > 0.003)) return 9; var ua = boneOf(st, 'shoulder' + S), fa = boneOf(st, 'elbow' + S), hd = boneOf(st, 'wrist' + S); if (!ua || !fa || !hd) return 9;
+    hA.setFromMatrixPosition(ua.matrixWorld); hB.setFromMatrixPosition(fa.matrixWorld); hC.setFromMatrixPosition(hd.matrixWorld);
+    var l1 = hA.distanceTo(hB), l2 = hB.distanceTo(hC), d = hA.distanceTo(wp); if (l1 < 1e-4 || l2 < 1e-4 || d < 1e-4) return 9;
+    var dc = Math.max(Math.abs(l1 - l2) + 0.01, Math.min((l1 + l2) * 0.998, d)), ca = (l1 * l1 + dc * dc - l2 * l2) / (2 * l1 * dc); ca = ca < -1 ? -1 : ca > 1 ? 1 : ca;
+    hN.copy(wp).sub(hA).multiplyScalar(1 / d); if (pole) hP.copy(pole); else hP.copy(hB).sub(hA); hP.addScaledVector(hN, -hP.dot(hN)); if (hP.lengthSq() < 1e-8) { hP.copy(hB).sub(hA); hP.addScaledVector(hN, -hP.dot(hN)); } if (hP.lengthSq() < 1e-8) hP.set(0, -1, 0); hP.normalize();
+    hE.copy(hN).multiplyScalar(l1 * ca).addScaledVector(hP, l1 * Math.sqrt(Math.max(0, 1 - ca * ca))); // shoulder to elbow
+    w = w > 1 ? 1 : w; turnTo(ua, hB.sub(hA), hE, w);
+    hB.setFromMatrixPosition(fa.matrixWorld); hC.setFromMatrixPosition(hd.matrixWorld); hE.copy(wp).sub(hB); turnTo(fa, hC.sub(hB), hE, w);
+    return hC.setFromMatrixPosition(hd.matrixWorld).distanceTo(wp);
+  }
+  function locoW(m) { var st = m.avatar; return st && st.on ? st.w || 0 : 0; }
   // cost counters: call NH_AVATAR.perf.roll() once a frame; ms/n are the last frame's time in drive() and how many bodies it posed
   var PERF = { acc: 0, cnt: 0, ms: 0, n: 0, roll: function () { PERF.ms = PERF.acc; PERF.n = PERF.cnt; PERF.acc = 0; PERF.cnt = 0; } };
-  root.NH_AVATAR = { perf: PERF, attach: attach, build: build, setOn: setOn, wear: wear, wetLine: wetLine, cut: cut, env: ENV, frame: frame, lod: lod, fade: fade, swatchBase: swatchBase, quality: root.NH_AVATAR && root.NH_AVATAR.quality };
+  root.NH_AVATAR = { perf: PERF, attach: attach, build: build, setOn: setOn, wear: wear, wetLine: wetLine, cut: cut, env: ENV, frame: frame, lod: lod, fade: fade, now: now, joint: joint, hand: hand, locoW: locoW, swatchBase: swatchBase, quality: root.NH_AVATAR && root.NH_AVATAR.quality };
 })(typeof window !== 'undefined' ? window : this);
