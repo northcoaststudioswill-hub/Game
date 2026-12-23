@@ -31,7 +31,7 @@ const SPOTS_ = LM ? [
     { at: [[0, -438]], r: 5, k: 'spoke', v: [[P('LIFT ATTENDANT', 'Up or down, Commander?'), TD('What\'s down?'), P('LIFT ATTENDANT', 'You\'re standing on it.')]] }]
   : MED ? [{ at: [[-15, -146], [-18, -150]], r: 9, k: 'med', on: () => MEDS.step === 'walk', v: [[P('SPECTATOR', 'Is that the real one?'), P('SPECTATOR', 'The real one\'s taller.')], [P('SPECTATOR', 'Look, she\'s smiling.'), P('SPECTATOR', 'That\'s not smiling. That\'s teeth.')]] }]
   : MISSION === 'depot' ? [
-    { at: [[0, -9]], r: 4.5, k: 'dp', v: [[P('RIGGER', 'That\'s her.'), P('RIGGER', 'She looks tired.'), P('RIGGER', 'Good.'), P('RIGGER', '...Yeah.')], [P('RIGGER', 'My gran said Meridian smells of toast in the mornings. Is that true?'), TD('Down by the Rows. Yes. Every morning.')]] },
+    { at: [[0, -9]], r: 4.5, k: 'dp', v: [[P('RIGGER', 'That\'s her.'), P('RIGGER', 'She looks tired.'), P('RIGGER', 'Good.'), P('RIGGER', '...Yeah.')], [P('RIGGER', 'My gran said Meridian smells of toast in the mornings. Is that true?'), TD('Down by the bakeries. Yes. Every morning.')]] },
     { at: [[4.5, -4]], r: 3.5, k: 'dph', on: () => DPS.talked, v: [[P('DOCKHAND', 'Your tug\'s got a rattle.'), TD('That\'s the captain.')]] }, { at: [[0, -14.6]], r: 3, k: 'dpq', v: [[P('QUARTERMASTER', 'You pick it up, you pay for it. You lean on it, you pay for it.')]] },
     { at: [[0, -2]], r: 5, k: 'dpl', v: [[P('LEAGUE~', 'Convict tug. Your two hours started when you docked. Karaca\'s fair. Nobody ever called him soft.')]] }]
   : HU ? [

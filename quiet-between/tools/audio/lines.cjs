@@ -574,7 +574,7 @@ const M = {
     ['Somebody\'s still breathing hard. Oh. It\'s me.', '[breathless] [dry]'], ['Somebody should have talked first. It should probably have been me.', '[quietly] [tired]'] ],
   places: [ // people she meets (systems/57b), and a first look at each contract site
     ['Commander pays.', '[dry] [warmly]'], ['That\'s a cable burn.', '[deadpan]'], ['What voice?', '[curious]'], ['I\'m told I don\'t stick.', '[dry]'],
-    ['I check mine as I walk off. Twice.', '[quietly]'], ['What\'s down?', '[curious] [dry]'], ['Down by the Rows. Yes. Every morning.', '[quietly] [warmly]'], ['That\'s the captain.', '[deadpan]'],
+    ['I check mine as I walk off. Twice.', '[quietly]'], ['What\'s down?', '[curious] [dry]'], ['Down by the bakeries. Yes. Every morning.', '[quietly] [warmly]'], ['That\'s the captain.', '[deadpan]'],
     ['Where?', '[curious]'], ['Nor am I.', '[dry] [warmly]'], ['Keep talking, then.', '[quietly] [warmly]'], ['Somebody parked badly, a long time ago, from a great height.', '[dry]'],
     ['Condensers. They were going to make it rain on this planet on purpose.', '[dry]'], ['Bunks made. Cups hung up. They thought they were coming back on Monday.', '[quietly]'], ['Front doors. That\'s what gets me. People had front doors here.', '[quietly]'], ['The sea\'s been through this house, and it tidied nothing.', '[quietly] [dry]'],
     ['Low tide. That\'s a polite way of saying the sea wants this back.', '[quietly] [dry]'], ['All those landers, nose to the sky. Nobody ever told them it was off.', '[quietly]'], ['A Listening dish. All those years of hearing nothing, and it came down here to do it in person.', '[quietly] [dry]'], ['Down again. Harbor puts its whole weight on your shoulders, like an uncle at a wedding.', '[dry]'],
