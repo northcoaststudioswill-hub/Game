@@ -23,7 +23,7 @@ export class RowPage {
   line(r, cls = '') { return `<div class="ln ${cls} ${r.dim ? 'like' : ''}" data-row="${r.id}"><button type="button" data-skip data-id="${r.id}">${r.icon ? `<i class="li">${ic(r.icon, 18)}</i>` : ''}<span class="tx"><span class="nm"><i class="k">${KEY}</i><b>${r.name}</b>${r.tag ? `<em class="${r.care ? 'care' : ''}">${r.tag}</em>` : ''}</span>${r.sub ? `<span class="dim">${r.sub}</span>` : ''}</span></button><div class="more"></div></div>`; }
   get row() { return this.rows.find((r) => r.id === this.sel); }
   el(id) { return $$('.ln', this.root).find((e) => e.dataset.row === id); }
-  listen(root) { root.onclick = (e) => { const a = e.target.closest('[data-do]'), b = e.target.closest('[data-id]'); if (a) this.act(a.dataset.do); else if (b) this.pick(b.dataset.id === this.sel && this.G.input.mode !== 'pad' ? null : b.dataset.id); }; }
+  listen(root) { root.onclick = (e) => { const a = e.target.closest('[data-do]'), b = e.target.closest('[data-id]'); if (a) this.act(a.dataset.do); else if (b) this.pick(b.dataset.id === this.sel && this.G.input.mode === 'touch' ? null : b.dataset.id); }; }
   /** Choose a line (null: none). */
   pick(id, { quiet = false, scroll = true } = {}) {
     const was = this.sel; this.sel = id; for (const e of $$('.ln', this.root)) { const on = e.dataset.row === id; if (e.classList.contains('open') === on && !(on && !quiet && was !== id)) { if (on) this.more(e); continue; } e.classList.toggle('open', on); $('.more', e).innerHTML = ''; if (on) { this.more(e); if (was !== id) { const k = $('.ky', e); k.classList.remove('wind'); void k.offsetWidth; k.classList.add('wind'); } } }
