@@ -11034,20 +11034,31 @@ class Player {
   }
 
   // ---------------------------------------------------------------- board
-  // RIDING A PIPE. The camera can't swing round behind him at every wall, so between walls "stick up" would point at the
-  // one he has just left. From the moment he climbs a quarter until he has rolled well clear, the stick is his own: up
-  // keeps going (whichever way he's facing), down brakes, left and right carve, the same way they spin him in the air. It
-  // hands back once the stick is let go or the camera is behind him again, so nothing lurches. (js/camera.js watches side-on.)
-  pipeWish(w) { const p = this.pipe; if (!p) return w; const m = this.input.move, hx = Math.sin(this.yaw), hz = Math.cos(this.yaw); return w.set(hx * -m.y - hz * m.x, 0, hz * -m.y + hx * m.x); }
+  // RIDING A PIPE. Going up a wall and coming back turns him round, but a thumb held on the stick hasn't moved: it would now
+  // point at the wall he's just left. So if the stick was sending him up the wall and it's simply still held, it keeps
+  // meaning "keep going", and leaning it either way carves. Let go, or aim it somewhere new (over 50 degrees), and it means
+  // what it looks like on screen again. With the camera side-on, up and down are go and brake. (js/camera.js watches side-on.)
+  pipeWish(w) {
+    const p = this.pipe; if (!p || p.n === 0 && !p.lat) return w; const m = this.input.move, l = Math.hypot(m.x, m.y), hx = Math.sin(this.yaw), hz = Math.cos(this.yaw), f = this.g.camRig.yaw;
+    if (p.lat && (l < 0.25 || (m.x * p.lat[0] + m.y * p.lat[1]) / l < 0.64)) p.lat = null; if (l < 0.25) return w;
+    const k = Math.sin(f) * hx + Math.cos(f) * hz, tall = Math.abs(m.y) > Math.abs(m.x) && !p.off, a = p.lat || (tall && (Math.abs(k) < 0.45 || (m.y < 0 && p.ahead)) ? [0, -1] : null); if (!a) return w; if (!p.lat && m.y < 0) p.lat = [m.x / l, m.y / l]; /* and it goes on meaning that until he lets go */
+    const go = m.x * a[0] + m.y * a[1], turn = a[0] * m.y - a[1] * m.x; return w.set(hx * go - hz * turn, 0, hz * go + hx * turn);
+  }
+  // is there another wall across from this one? (then it's a pipe or a bowl, not a lone ramp in the street)
+  wallAhead(up) {
+    const P = this.pos, o = new THREE.Vector3(); for (const c of this.g.world.colliders) { if (c.type !== 'ramp' || c.profile !== 'quarter' || Math.abs(c.x - P.x) > 34 || Math.abs(c.z - P.z) > 34 || Math.abs(c.y1 - P.y) > 6) continue; const dx = c.x - P.x, dz = c.z - P.z, a = -(dx * up.x + dz * up.z); if (a < 3 || a > 32 || Math.abs(dx * -up.z + dz * up.x) > Math.max(c.hx, c.hz) + 1) continue; c.upDir(o); if (o.x * up.x + o.z * up.z < -0.7) return true; } return false;
+  }
+  // the wall has just turned him round (hx, hz: the way he was heading): was the stick with him?
+  pipeTurn(hx, hz) { const p = this.pipe, m = this.input.move, l = Math.hypot(m.x, m.y); if (!p || p.lat || l < 0.25) return; const w = this.wish(), side = p.n > 0 && Math.abs(m.y) > Math.abs(m.x) && m.y < 0; if ((w.x * hx + w.z * hz) / l > 0.2 || side) p.lat = [m.x / l, m.y / l]; }
   pipeTick(dt) {
     const c = this.groundCol, q = this.state === 'ground' && c?.type === 'ramp' && c.profile === 'quarter' && !c.tags.openBack, p = this.pipe;
     if (!p) { if (q && this.vel.y > 1.2 && this.normal.y < 0.93) this.pipe = { t: 0, d: 0, n: 0, up: c.upDir(new THREE.Vector3()) }; return; }
     if (this.mode !== 'board' || this.state === 'grind' || this.state === 'bail' || this.state === 'lip') { this.pipe = null; return; }
     if (q || this.vertAir) { p.t = p.d = 0; p.off = false; if (q) c.upDir(p.up);
       // rolled up, ran out, rolling back: he's riding switch now, whatever the stick says
-      if (q && this.vel.y < -0.4) { const hx = Math.sin(this.yaw), hz = Math.cos(this.yaw); if (this.vel.x * hx + this.vel.z * hz < -0.3) this.yaw = wrapAngle(this.yaw + Math.PI); } return; }
-    p.t += dt; p.d += this.speedH * dt; p.off = p.t > 2.2 || p.d > 17 || this.speedH < 1; const m = this.input.move, cy = this.g.camRig.yaw;
-    if (p.off && (Math.hypot(m.x, m.y) < 0.2 || Math.sin(cy) * Math.sin(this.yaw) + Math.cos(cy) * Math.cos(this.yaw) > 0.6)) this.pipe = null;
+      if (q && this.vel.y < -0.4) { const hx = Math.sin(this.yaw), hz = Math.cos(this.yaw); if (this.vel.x * hx + this.vel.z * hz < -0.3) { this.pipeTurn(hx, hz); this.yaw = wrapAngle(this.yaw + Math.PI); } } return; }
+    p.t += dt; p.d += this.speedH * dt; p.off = p.t > (p.ahead ? 3.4 : 1.8) || p.d > (p.ahead ? 34 : 14) || this.speedH < 1; const cy = this.g.camRig.yaw;
+    if (p.off && (!p.lat || Math.sin(cy) * Math.sin(this.yaw) + Math.cos(cy) * Math.cos(this.yaw) > 0.97)) this.pipe = null;
   }
   updateBoard(dt) {
     this.pipeTick(dt); const inp = this.input, w = this.pipeWish(this.wish()), wl = Math.min(1, w.length());
@@ -11700,7 +11711,7 @@ class Player {
       const minUp = (this.rampEntry || 0) * 0.72;
       // popped before the lip: as if he'd ridden the rest of the wall first, so a pop is always the bigger air
       const left = popped ? Math.max(0, this.groundCol.y1 - this.pos.y) : 0, top = Math.min(VERT_TOP, Math.max(popped ? Math.sqrt(Math.max(0, this.vel.lengthSq() - 27 * left)) : this.vel.y, minUp));
-      this.vel.y = Math.sqrt(top * top + 54 * left) + (this.popAir || 0); this.popAir = 0; this.pipe ||= { t: 0, d: 0, n: 0, up: up.clone() }; this.pipe.t = this.pipe.d = 0; this.pipe.up.copy(up); this.pipe.n++;
+      this.vel.y = Math.sqrt(top * top + 54 * left) + (this.popAir || 0); this.popAir = 0; this.pipe ||= { t: 0, d: 0, n: 0, up: up.clone() }; this.pipe.t = this.pipe.d = 0; this.pipe.up.copy(up); this.pipeTurn(up.x, up.z); this.pipe.n++; this.pipe.ahead = this.wallAhead(up);
       this.rampEntry = 0; this.vertLaunchSp = this.vel.length();
       this.vertAir = true; this.vertYaw = Math.atan2(-up.x, -up.z); this.vertUp.copy(up);
       this.combo.add('Vert Air', 150);
