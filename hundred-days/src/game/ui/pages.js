@@ -65,8 +65,8 @@ export class TasksPage extends ListPage {
     if (best) return person(best); const b = G.world.buildings.find((x) => x.name && s.includes(x.name)); return b ? this.at(b.door.outside) : null;
   }
   make() {
-    const G = this.G, D = G.pageData(), hud = this.ui.hud, goal = hud.goals.now || hud.goals.main || null, has = (m) => { try { return new Set(m.journal()); } catch (e) { return new Set(); } }, story = has(G.stories), err = has(G.errands), act = has(G.action), proj = has(G.projects);
-    const kind = (t) => (/in danger/.test(t.slice(0, 60)) ? 'key' : /is in the Stillness/.test(t.slice(0, 60)) ? 'still' : t.startsWith('Deliver') ? 'deliver' : story.has(t) ? 'star' : err.has(t) ? 'bubble' : act.has(t) ? (/run down/.test(t) ? 'key' : /crank|shift/i.test(t) ? 'goal' : 'lamp') : proj.has(t) ? 'bubble' : 'goal');
+    const G = this.G, D = G.pageData(), hud = this.ui.hud, goal = hud.goals.now || hud.goals.main || null, has = (m) => { try { return new Set(m.journal()); } catch (e) { return new Set(); } }, story = has(G.stories), err = has(G.errands), act = has(G.action), proj = has(G.projects), risk = new Set((G.still.people.atRisk?.() || []).map((r) => r.text.replace(/<\/?b>/g, '')));
+    const kind = (t) => (/in danger/.test(t.slice(0, 60)) || risk.has(t) ? 'key' : /is in the Stillness/.test(t.slice(0, 60)) ? 'still' : t.startsWith('Deliver') ? 'deliver' : story.has(t) ? 'star' : err.has(t) ? 'bubble' : act.has(t) ? (/run down/.test(t) ? 'key' : /crank|shift/i.test(t) ? 'goal' : 'lamp') : proj.has(t) ? 'bubble' : 'goal');
     const row = (t, i, o = {}) => {
       const m = t.match(/^<b>(.*?)<\/b>\s*(.*)$/s), s = plain(t), cut = m ? null : s.match(/^(.{12,}?[.!?:])(\s|$)(.*)$/s), name = m ? m[1].replace(/[.:]$/, '') : cut ? cut[1].replace(/[.:]$/, '') : s, rest = m ? plain(m[2]) : cut ? cut[3] : '', mark = o.pos ?? this.locate(t), k = o.icon || kind(t);
       return { id: `${o.g || 't'}${i}`, icon: k, name, sub: rest, cls: k === 'key' ? 'danger' : '', mark, card: () => this.sheet(o.title || (m ? name : null), m ? m[2] : t, mark, k) };
@@ -93,13 +93,13 @@ export class TasksPage extends ListPage {
 
 export class PeoplePage extends ListPage {
   make() {
-    const G = this.G, D = (this.D = G.pageData()), S = G.campaign.S, l = G.citizens.filter((c) => c.trust || c.stopped || S.danger?.[KEY_OF[c.dna.id]]).sort((a, b) => b.trust - a.trust || a.name.localeCompare(b.name)), dan = (c) => S.danger?.[KEY_OF[c.dna.id]], still = (c) => G.still.people.S.caught?.some((e) => e.k === KEY_OF[c.dna.id]);
+    const G = this.G, D = (this.D = G.pageData()), all = this.ui.dangers(), l = G.citizens.filter((c) => c.trust || c.stopped || all.some((d) => d.c === c)).sort((a, b) => b.trust - a.trust || a.name.localeCompare(b.name)), dan = (c) => all.find((d) => d.c === c), still = (c) => G.still.people.S.caught?.some((e) => e.k === KEY_OF[c.dna.id]);
     const row = (c) => ({ id: c.dna.id, face: this.ui.journal._face(c), name: c.trust || dan(c) ? c.name : 'Someone you never met', sub: c.stopped ? (still(c) ? 'in the Stillness' : 'stopped') : `${pips(Math.min(8, c.trust))}${D.roles[c.scheduleName]}`, tag: dan(c) && !c.stopped ? 'in danger' : '', bad: true, cls: c.stopped ? 'gone' : dan(c) ? 'danger' : '', mark: { ...this.at(G.campaign.whereabouts(c)), who: c }, card: () => this.person(c) });
     const bad = l.filter((c) => dan(c) && !c.stopped), up = l.filter((c) => !c.stopped && !bad.includes(c)), gone = l.filter((c) => c.stopped);
     return [{ title: 'In danger', rows: bad.map(row) }, { title: 'People you know', small: `${l.filter((c) => c.trust).length} of ${G.citizens.length}`, rows: up.map(row), none: bad.length ? '' : 'You haven’t met anyone yet. Walk up to someone in the plaza and say good morning.' }, { title: 'Stopped', rows: gone.map(row) }];
   }
   person(c) {
-    const G = this.G, k = KEY_OF[c.dna.id], st = G.events.stopped.find((e) => e.id === c.dna.id), n = Math.min(8, c.trust), told = toldStories(c), me = personOf(c), d = c.stopped ? null : G.campaign.S.danger?.[k], side = c.trust >= 2 && G.day >= 14 ? sideOf(k) : null;
+    const G = this.G, k = KEY_OF[c.dna.id], st = G.events.stopped.find((e) => e.id === c.dna.id), n = Math.min(8, c.trust), told = toldStories(c), me = personOf(c), d = c.stopped ? null : this.ui.dangers().find((q) => q.c === c), side = c.trust >= 2 && G.day >= 14 ? sideOf(k) : null;
     const chains = CHAINS.filter((ch) => { try { return ch.owner(G) === c; } catch (e) { return false; } }).map((ch) => [ch, G.stories.st(ch)]).filter(([, s]) => s.active || s.done);
     const memo = { wound: 'You wound them when they had run down.', got: (m) => `You brought them ${m.item}.`, sent: (m) => `You carried ${m.item} for them.`, sat: 'You sat with them for a while.', story: null };
     const mem = [...new Set((c.memory || []).map((m) => { const t = memo[m.kind]; return t ? `<li><small>Day ${m.day}</small> ${typeof t === 'function' ? t(m) : t}</li>` : ''; }).filter(Boolean))].slice(-4).reverse();

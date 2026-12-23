@@ -26,7 +26,7 @@ export class Hud {
   constructor(game) {
     this.game = game; this.t = { spring: 8, goal: 0, bag: 0, doom: 6, more: 0 }; this.still = 0; this.goals = {}; this.at = new THREE.Vector3();
     this.goal = iconSprite('goal', 0.72); this.goal.visible = false; game.scene.add(this.goal);
-    this.el = { goal: $('#hGoal'), line: $('#hGoal .line'), ptr: $('#hGoal .ptr'), far: $('#hGoal small'), doom: $('#hDoom'), day: $('#day'), clock: $('#clock'), next: $('#hNext'), dial: $('#hDoom canvas'), spring: $('#hSpring'), coil: $('#hSpring canvas'), n: $('#hSpring b'), bag: $('#hBag'), late: $('#hLate'), acts: $('#hActs'), more: $('#hMore'), prompt: $('#prompt') };
+    this.el = { goal: $('#hGoal'), line: $('#hGoal .line'), ptr: $('#hGoal .ptr'), far: $('#hGoal small'), doom: $('#hDoom'), day: $('#day'), clock: $('#clock'), next: $('#hNext'), dial: $('#hDoom canvas'), spring: $('#hSpring'), coil: $('#hSpring canvas'), n: $('#hSpring b'), bag: $('#hBag'), late: $('#hLate'), danger: $('#hDanger'), acts: $('#hActs'), more: $('#hMore'), prompt: $('#prompt') };
     this.shown = 0; this.turns = null; this.owed = 0;
   }
   /** The Stillness is there after the interface is: it tells the clock when it takes a place, or lets one go. */
@@ -52,6 +52,8 @@ export class Hud {
     $('#actBtn').hidden = !show; text($('#actBtn'), show ? o.prompt : '');
     // something in the bag with an hour on it, once that hour is near
     const L = o.late; E.late.hidden = !L; if (L) { html(E.late.firstElementChild, `<i class="ic" style="background-image:url(${iconURL('clock')})"></i><span><b>${L.item}</b> ${L.to}</span><em>${L.left}</em>`); E.late.lastElementChild.firstElementChild.style.transform = `scaleX(${L.frac.toFixed(2)})`; flag(E.late, 'warn', L.frac < 0.3); }
+    // who won't last, with the days left: it stays as long as something can be done about it
+    if (this._dn === undefined || this._dn-- <= 0) { this._dn = 9; const D = G.ui.dangers().filter((d) => d.until - G.day <= 9).slice(0, 2); html(E.danger, D.map((d) => { const n = d.until - G.day; return `<div class="${n < 1 ? 'now' : ''}"><i class="ic" style="background-image:url(${iconURL(d.still ? 'still' : 'key')})"></i><b>${d.c.name.split(' ')[0]}</b>${n < 1 ? 'tonight' : n < 2 ? 'by tomorrow' : `${n} days`}</div>`; }).join('')); }
     $('#runBadge').hidden = !(I.runToggle && I.mode === 'pad' && this.runT > 0) || !!G.dialog; if (I.runToggle !== this._run) { this._run = I.runToggle; this.runT = 4; }
     $('#soundHint').hidden = !(I.mode === 'pad' && G.sound.waiting);
     this._more(I);

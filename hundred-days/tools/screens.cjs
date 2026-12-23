@@ -61,7 +61,7 @@ const middle = () => {
   };
   const A = 0, B = 1, X = 2, LB = 4, RB = 5, VIEW = 8, MENU = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15;
   const steps = {
-    async info() { await boot('?new&debug&quality=balanced&day=22&h=10'); await ev(middle); await run(2500); await stick(0, -1, 1500); await press(UP); await run(500); await shot('info'); await rest(); await ev(() => { __api.G.ui.hud.owed = 1; }); await stick(0, -1, 500); await shot('toll', 300); await rest(); },
+    async info() { await boot('?new&debug&quality=balanced&day=22&h=10'); await ev(middle); await run(2500); await stick(0, -1, 1500); await press(UP); await run(500); await shot('info'); await rest(); await ev(() => { const G = __api.G; G.ui.hud.owed = 1; G.campaign.warn('dmitri', 'They’ve been put off the stools, and they won’t ask anybody.', G.day); }); await run(1200); await shot('toll', 300); await ev(() => { __api.G.ui.hud.owed = 1; __v.step(33); }); await shot('ring', 350); await rest(); },
     async title() {
       await boot('?new&debug&quality=balanced'); await run(300); await shot('title'); await press(DOWN); await press(A); await shot('title-settings'); await press(B);
     },

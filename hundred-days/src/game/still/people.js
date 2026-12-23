@@ -125,7 +125,7 @@ export class People {
     if ((this._t = (this._t || 0) - dt) > 0 || dt <= 0) return; this._t = 1.5; this._lamp();
     // the warnings, a few days ahead, and early enough in the day to do something about it
     const G = this.G; if (G.day < 6 || ctx.hour < 6.5 || ctx.hour > 15.5 || G.dialog || G.fadeTo) return;
-    for (const r of this.atRisk()) { if (this.S.warned[r.k]) continue; this.S.warned[r.k] = G.day; G.toast(r.text); break; }
+    for (const r of this.atRisk()) { if (this.S.warned[r.k]) continue; this.S.warned[r.k] = G.day; G.toast(r.text, { danger: r.k }); break; }
   }
 
   /* ------------------------------------------------------------ saves */

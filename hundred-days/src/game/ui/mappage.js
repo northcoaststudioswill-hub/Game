@@ -38,7 +38,7 @@ export class MapPage {
   door(p) { if (!(p.x > 400)) return p; const r = this.G.rooms.of(p), h = r?.space.house; return h?.door?.outside || h?.pos || this.G.home.door.outside; }
   whereIs(c) { return this.door(this.G.campaign.whereabouts(c)); }
   items() {
-    const G = this.G, C = G.campaign, J = G.courier, S = C.S, L = this.list = [], add = (o) => { const p = this.door(o.pos); o.x = p.x; o.z = p.z; L.push(o); return o; }, danger = S.danger || {};
+    const G = this.G, C = G.campaign, J = G.courier, L = this.list = [], add = (o) => { const p = this.door(o.pos); o.x = p.x; o.z = p.z; L.push(o); return o; }, danger = Object.fromEntries(this.bag.ui.dangers().map((d) => [d.k, d]));
     for (const b of G.world.buildings) if (b.name) { const d = b.door.outside, l = Math.hypot(d.x, d.z) || 1; add({ kind: 'place', id: b.name, pos: d, name: b === G.home ? 'Rookery Row' : b.name, lx: d.x * (1 + 6 / l), lz: d.z * (1 + 6 / l), still: G.still.taken(`house:${b.name}`), house: b, note: b === G.home ? NOTES[b.name] : NOTES[b.name] }); }
     if (this.low) for (const b of Object.values(G.world.quarter.homes || {})) if (b.door) { const d = b.door.outside; add({ kind: 'place', id: b.name, pos: d, name: b.name, lx: d.x, lz: d.z - 5, house: b, still: G.still.at(d) > 0.5 }); }
     add({ kind: 'spot', id: 'heart', pos: { x: 0, z: 0 }, name: 'the Heartwell', note: `${Math.round(G.reserveNow() * 100)} days of wind left` }); add({ kind: 'spot', id: 'board', pos: G.world.noticeBoard.pos, name: 'the notice board' });

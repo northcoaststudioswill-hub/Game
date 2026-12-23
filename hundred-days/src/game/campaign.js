@@ -243,7 +243,7 @@ export class Campaign {
   /** How a side thinks of her, -5..5. */
   stand(id, n = 0) { const T = this.S.standing; if (n) T[id] = Math.max(-5, Math.min(5, T[id] + n)); return T[id]; }
   /** Someone could be lost, and the player is told so in plain words, with days to do something about it. */
-  warn(key, text, until) { if (this.c(key)?.stopped) return; this.S.danger[key] = { text, until, day: this.G.day }; this.G.toast(`<b>${this.first(key)} is in danger.</b> ${text}`); }
+  warn(key, text, until) { if (this.c(key)?.stopped) return; this.S.danger[key] = { text, until, day: this.G.day }; this.G.toast(`<b>${this.first(key)} is in danger.</b> ${text}`, { danger: key }); }
   safe(key) { delete this.S.danger[key]; }
   /** Someone is lost for this life. `why` is what people say of it. */
   lose(key, why = '') { if (!this.stop(key, this.G.day)) return false; const S = this.S; S.losses.push({ key, why, day: this.G.day, warned: S.danger[key]?.day ?? null }); delete S.danger[key]; return true; }

@@ -39,7 +39,7 @@ export class Satchel {
   /** What she would be opening it for. */
   now() {
     const G = this.G, N = this.ui.notices; if (G.fight?.busy) return 'bag';
-    if (N.page && performance.now() < N.pageTill) { const d = G.campaign.S.danger, k = N.page === 'people' && Object.keys(d || {}).sort((a, b) => d[b].day - d[a].day)[0], c = k && G.campaign.c(k); if (c) this.pages.people.sel = c.dna.id; const p = N.page; N.page = null; return p; } return 'tasks'; // the map has a button of its own
+    if (N.page && performance.now() < N.pageTill) { const k = N.page === 'people' && (N.who || this.ui.dangers()[0]?.k), c = k && G.campaign.c(k); if (c) this.pages.people.sel = c.dna.id; const p = N.page; N.page = null; return p; } return 'tasks'; // the map has a button of its own
   }
   open(page = null, { note = '' } = {}) {
     const G = this.G; if (this.isOpen) { if (page) this.turn(page); return; }

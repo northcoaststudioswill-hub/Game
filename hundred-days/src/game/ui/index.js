@@ -24,6 +24,11 @@ export class UI {
     game.objective = (text, pos, slot) => this.hud.objective(text, pos, slot);
     game.dayCard = (o) => this.notices.dayCard(o);
   }
+  /** Everyone she has been warned about: [{ k, c, until, text }], the soonest first. until: the last day anything can be done. */
+  dangers() {
+    const G = this.game, C = G.campaign, out = Object.entries(C?.S.danger || {}).map(([k, d]) => ({ k, c: C.c(k), until: d.until, text: d.text })).filter((d) => d.c && !d.c.stopped);
+    for (const r of G.still?.people.atRisk() || []) if (!out.some((d) => d.k === r.k)) out.push({ k: r.k, c: r.c, until: G.day + r.n - 1, text: r.text, still: true }); return out.sort((a, b) => a.until - b.until);
+  }
   /** Once a frame, before the scene is drawn and after the camera has been placed. */
   frame(dt, camera) {
     const G = this.game, talking = !!G.dialog, busy = !!G.action.busy, playing = !!G.started && !G.paused && !G.ended && !talking && !G.fadeTo && !this.notices.holding && !document.querySelector('#fade').classList.contains('on');
