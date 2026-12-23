@@ -3377,6 +3377,53 @@ body { margin: 0; background: var(--night); color: var(--ink); font-family: var(
     m.curlL = m.curlR = 0.15 + 0.75 * g;
   };
 
+  /* ---------- (agent/touch) hands on other people ----------
+     NH_ANIM.touch(m, S, wp, w, wrist, pole)  one hand to a point in the WORLD (a point on someone else's skeleton),
+                                              over the pose he already has. w 0..1; wrist [x, y, z]; pole [x, y, z] in
+                                              the figure's own frame (where the elbow goes)
+     NH_ANIM.jointW(m, name, out)             where a joint is in the world        NH_ANIM.touchGap(m, S, wp)  metres
+     NH_ANIM.armLen(m)                        shoulder to wrist, in the world
+     NH_ANIM.keep(m, buf) / giveBack(m, buf)  remember the whole pose / put it back (a layer that leaves no trace)
+     NH_ANIM.over(m, w, fn)                   pose inside fn, mixed over what was there by w
+     NH_ANIM.relax(m, k, legs)                every joint (or only the legs) toward the rest pose by k
+     NH_ANIM.kneel(m, k)                      down on the right knee, left foot flat in front
+     NH_ANIM.rise(m, u)                       from sitting on the deck (0) to standing (1): feet drawn in and planted,
+                                              weight over them, the hips come up without a break                       */
+  var WSP = T ? { matrixWorld: new T.Matrix4() } : null, tw1 = T ? new T.Vector3() : null, tqI = T ? new T.Quaternion() : null;
+  A.jointW = function (m, name, out) { var j = m.N[name]; j.updateWorldMatrix(true, false); return out.setFromMatrixPosition(j.matrixWorld); };
+  A.touch = function (m, S, wp, w, wrist, pole) {
+    if (!m.N || !m.rest || !T || !(w > 0.001)) return; var n = m.N, sg = S === 'L' ? -1 : 1;
+    layer(m, sm(w), function () { armIK(m, S, sg, wp.x, wp.y, wp.z, WSP, pole ? pole[0] : sg * 0.7, pole ? pole[1] : -0.6, pole ? pole[2] : -0.5); if (wrist) n['wrist' + S].rotation.set(wrist[0], wrist[1], wrist[2]); else n['wrist' + S].rotation.set(0, 0, 0); });
+  };
+  A.touchGap = function (m, S, wp) { if (!m.N || !T) return 9; return A.jointW(m, 'wrist' + S, tw1).distanceTo(wp); };
+  A.armLen = function (m) { if (!m.rest) return 0.5; var D = dims(m); m.fig.getWorldScale(tw1); return D.arm * tw1.y; };
+  A.keep = function (m, b) { b = b || buf(); cap(m, b); return b; };
+  A.giveBack = function (m, b) { var n = m.N; for (var i = 0; i < BODY.length; i++) n[BODY[i]].quaternion.copy(b.q[i]); n.pelvis.position.copy(b.p); };
+  A.over = function (m, w, fn) { if (!m.N || !m.rest || !T) return; layer(m, w, fn); };
+  A.relax = function (m, k, legs) {
+    if (!m.N || !m.rest || !(k > 0.001)) return; var n = m.N; k = cl(k, 0, 1);
+    for (var i = 0; i < BODY.length; i++) { if (legs && !/^(hip|knee|ankle|foot)/.test(BODY[i])) continue; n[BODY[i]].quaternion.slerp(tqI, k); }
+    if (!legs) n.pelvis.position.lerp(m.rest.pelvis, k);
+  };
+  A.kneel = function (m, k, lean) {
+    if (!m.N || !m.rest || !T || !(k > 0.001)) return; var n = m.N, D = dims(m);
+    layer(m, sm(k), function () {
+      n.pelvis.rotation.set(0.06, 0, 0); n.pelvis.position.set(m.rest.pelvis.x, m.rest.pelvis.y - (D.hipY - (D.l1 + 0.075)), m.rest.pelvis.z + 0.02);
+      spineSet(n, lean == null ? 0.16 : lean, 0, 0);
+      legIK(m, 'L', -1, -D.hipX - 0.035, D.ankle, 0.36, m.fig, 0, -0.1, -0.15, 0.35, 1); // this foot flat on the deck, out in front
+      legIK(m, 'R', 1, D.hipX + 0.01, D.ankle * 0.55 + 0.03, -D.l2 * 0.96, m.fig, 1.25, 0.05, 0.05, -0.75, 1); // this knee on the deck, the shin laid back along it
+    });
+  };
+  A.rise = function (m, u) {
+    if (!m.N || !m.rest || !T) return; var n = m.N, D = dims(m); u = cl(u, 0, 1);
+    var draw = sm(u / 0.32), up = 0.1 * draw + 0.9 * sm((u - 0.22) / 0.78), over = Math.sin(Math.PI * sm(cl((u - 0.05) / 0.95, 0, 1))), last = sm((u - 0.78) / 0.22);
+    var hipH = lerp(0.115, D.hipY - 0.012, up), fzL = lerp(lerp(0.62, 0.27, draw), 0.03, last), fzR = lerp(lerp(0.44, 0.2, draw), -0.02, last);
+    reset(m);
+    n.pelvis.position.y = m.rest.pelvis.y - (D.hipY - hipH); n.pelvis.position.z = m.rest.pelvis.z + 0.17 * over * (1 - last); n.pelvis.rotation.set(-0.12 * (1 - draw) + 0.38 * over, 0, 0);
+    spineSet(n, 0.42 * (1 - up) + 0.5 * over, 0, 0); n.neck.rotation.x = -0.25 * over - 0.1 * (1 - up); n.head.rotation.x = 0.3 * (1 - draw) - 0.25 * over;
+    legIK(m, 'L', -1, -D.hipX - 0.02, D.ankle, fzL, m.fig, 0, -0.12, -0.2, 0.7, 1); legIK(m, 'R', 1, D.hipX + 0.02, D.ankle, fzR, m.fig, 0, 0.12, 0.2, 0.7, 1);
+    n.shoulderL.rotation.set(-0.5 * (1 - up), 0, -0.12); n.shoulderR.rotation.set(-0.5 * (1 - up), 0, 0.12); n.elbowL.rotation.x = n.elbowR.rotation.x = -0.5 * (1 - up) - 0.1;
+  };
   A.act = function (m, kind, o, dt, t) { if (!m.N || !m.rest || !POSE[kind]) return false; var s = (m._as || (m._as = {})); POSE[kind](m, s[kind] || (s[kind] = {}), o || {}, dt || 1 / 60, t || 0); return true; };
   A.actMix = function (m, kind, o, w, dt, t) { if (!m.N || !m.rest || !POSE[kind]) return; var s = (m._as || (m._as = {})); layer(m, w, function () { POSE[kind](m, s[kind] || (s[kind] = {}), o || {}, dt || 1 / 60, t || 0); }); };
   var BB = null;
