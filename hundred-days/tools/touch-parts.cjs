@@ -57,3 +57,12 @@ exports.work = async ({ ev, wait, tap, box, snap, ok, frames, how }) => {
   await frames(20); await snap('w-rhythm'); const busy = await ev(() => !!window.__game.action.rhythm.run); ok('the crank', busy, await ev(() => window.__it)); if (!busy) return;
   await ev(() => { window.__hits = 0; const I = window.__game.input, a = I.pressed.add.bind(I.pressed); I.pressed.add = (k) => { if (k === 'interact') window.__hits++; return a(k); }; }); await tap('#rhythm', 60); ok('a tap anywhere turns it', (await ev(() => window.__hits)) > 0);
 };
+/** Into the controller's page and out again, over and over: does a tap ever go astray? */
+exports.ctl = async ({ ev, wait, tap, box, snap, ok }) => {
+  for (let i = 0; i < 12 && !(await ev(() => window.__game.ui.satchel.isOpen)); i++) { const q = await tap('#menuBtn'); if (i > 1) console.log('  menu', JSON.stringify(q)); await wait(1200); } await tap('#satchelTabs [data-tab="settings"]'); await wait(1500); let hit = 0, out = 0; const n = 8, at = () => ev(() => [window.__game.ui.satchel.isOpen, document.querySelector('[data-pg="settings"] > h1')?.textContent]);
+  for (let i = 0; i < n; i++) {
+    await ev(() => document.querySelector('[data-pg="settings"] [data-go="controller"]').scrollIntoView({ block: 'center' })); await wait(300); const q = await tap('[data-pg="settings"] [data-go="controller"]'); await wait(400); const a = await at(); if (a[1] === 'The controller') hit++; else console.log('  missed', i, JSON.stringify([q, a]));
+    if (a[1] === 'The controller') { await tap('#satchelBack'); await wait(400); const b = await at(); if (b[0] && b[1] === 'Settings') out++; else console.log('  back', JSON.stringify(b)); } if (!(await at())[0]) break;
+  }
+  ok('in', hit === n, [hit, n]); ok('and out', out === hit, [out, hit]); await tap('#satchelBack'); await wait(600); ok('and back to the street', !(await at())[0]);
+};

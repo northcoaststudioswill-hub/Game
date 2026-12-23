@@ -97,6 +97,23 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass C.2: Open Air (build "playtest 7 (C.2)")
+
+![Main menu, walking, talking, fighting](look/open-1.jpg)
+![Map, today, people, bag, settings](look/open-2.jpg)
+
+The player called the interface ugly and its words too big. Three looks were drawn over real screenshots; they chose this one, saw every menu drawn
+in it, and said yes. `LOOK.md` is the rulebook, the two pictures the specification.
+
+- The menus are scenes from the game: the roof at dusk, the city from above, the person, Ilse and her bag (`ui/stage.js`).
+- Both typefaces are inside the build. Before this they were only named, so a phone showed its own.
+- Goals have a `short` for the screen; the full line is on Today.
+- Checked: every page by finger upright and on its side (`tools/touch.cjs`), pad and keys (`satchel.cjs`), quarter, loop, suite; a 6.1 save; 22 days
+  by the pad player. `touch.cjs --part ctl` opens and leaves the controller's page over and over.
+- Not checked: Safari, a real phone's frame rate. The first opening of People or Bag in the Low Water may pause for a moment.
+
+---
+
 ## Pass C.1.1: two thumbs (build "playtest 6.1 (C.1, touch)")
 
 The player is on a phone first. Touch had been left behind: after a won fight nothing could be tapped, the blade, the wheel and other
