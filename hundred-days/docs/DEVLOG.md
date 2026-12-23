@@ -97,6 +97,19 @@ Headless driver: `tools/g.sh "<query>" name '<steps>' [w h]`; set `MOBILE=1` for
 4. ~~Ambient audio~~ (B.2).
 5. Back to the characters: the tailoring pass, a back section for bob hair, 16-column skirts.
 
+## Pass C.1, fighting (branch wt/fight)
+
+- **What it is**: `src/game/fight/`. The key-blade, a three-strike string, a wound strike that goes all the way round, a leap, guard, a timed parry,
+  steps and rolls; Watch, Low Water, Menders and hired hands; seven named duels; five grey figures with a trick each; one big one in three stages;
+  a first lesson from Brann; Full, Easier and Story. The contract and how to call it are at the end of `OVERHAUL.md`.
+- **Measured** with `tools/fight.cjs` (pad only, no picture; good, average and careless hands). Two against one at level 2: average hands
+  win 41 of 48 and careless ones 38 of 48, in 16 to 26 s, with a tenth to a quarter of her spring gone. Vesna and Marrow take about 26 s, the
+  lamplighter about 55 s (average 8 of 10, careless 5 of 10). Careless hands still win more than the 60 in 100 that was asked for.
+- **Cost**: one draw in ordinary play (the blade on her back). In a fight: about 27 draws for each person, one for each grey figure.
+- **Known**: ropes and the hoist by the south stalls can cross the picture; two halberds in a narrow street are a lot; a person's hands may find the
+  parry window (0.2 s, 0.34 on Easier) tighter or looser than the simulated ones do.
+- **Not checked**: real hands, a real controller, ears, a real graphics card.
+
 ## Pass B.11: a second district, the post, a living plaza, rooftops (build "playtest 5 (B.11)")
 
 ![Over the roofs, and along a rope line](img/b11-roofs.jpg)

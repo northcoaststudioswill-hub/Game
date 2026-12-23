@@ -3,6 +3,7 @@
  * time. One thing at a time, done rather than explained; what won't come after a few tries is let go with a kind word.
  */
 import { Foe } from './foe.js';
+import { Grip } from './arms.js';
 import { KINDS } from './roster.js';
 
 /** say: the line. need(L): what has been seen so far is enough. want: what Brann does meanwhile. praise. */
@@ -33,7 +34,7 @@ export class Lesson {
   reset() { this.held = this.walked = this.blocked = this.parried = this.stepped = this.tries = 0; this.seen = {}; this.b0 = this.F.stats?.blocks || 0; this.w0 = this.F.stats?.whiffs || 0; }
   saw(name) { if (!this.on) return; this.seen[name] = (this.seen[name] || 0) + 1; if (name === 'parry') this.parried++; }
   update(dt) {
-    if (!this.on) return; const F = this.F, I = F.ilse, f = F.foes[0]; if (!f) return; if (!this.tutorOn) { this.tutorOn = true; Object.setPrototypeOf(f, Tutor.prototype); f.name = 'Brann'; f.max = f.hp = 20; f.K = { ...KINDS.brann, stop: 0, phases: null }; }
+    if (!this.on) return; const F = this.F, I = F.ilse, f = F.foes[0]; if (!f) return; if (!this.tutorOn) { this.tutorOn = true; Object.setPrototypeOf(f, Tutor.prototype); f.name = 'Brann'; for (const g of f.grips) g.drop(); f.grips = [f.main = new Grip(f.body, 'broom')]; f.max = f.hp = 20; f.K = { ...KINDS.brann, stop: 0, phases: null }; }
     this.t += dt; I.turns = Math.max(I.turns, 5); const H = F.hands; if (H.guard) this.held += dt; if (this.lastPos && H.guard) this.walked += Math.hypot(I.pos.x - this.lastPos.x, I.pos.z - this.lastPos.z); (this.lastPos ||= I.pos.clone()).copy(I.pos);
     this.blocked = F.stats.blocks - this.b0; if (F.stats.whiffs > this.w0) { this.w0 = F.stats.whiffs; if (I.stepped < 1.6) this.stepped++; this.tries++; } if (f.landed && f.landed !== 'missed' && this.lastA !== f.a) { this.lastA = f.a; if (f.landed === 'hit' || f.landed === 'block') this.tries++; }
     const S = this.step; if (S && !this.praised) { const ok = S.need(this), shrug = S.tries && this.tries >= S.tries; if (this.t > 0.6 && (ok || shrug)) { this.praised = true; this.wait = 2.1; F.sfx('fFull', { gain: 0.3 }); F.board.say(ok ? S.praise : S.shrug, 2.1); } else F.board.say(S.say, 0.5); return; }

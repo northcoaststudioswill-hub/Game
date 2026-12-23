@@ -37,7 +37,7 @@ import { peek } from './peek.js';
 
 const KEY = 'lhd-fight', wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** harm: what a hit costs her · hp: how many turns they have · tell: how long they show it · rest: between attacks · window: for a parry. */
-const ASSIST = { full: { harm: 1, hp: 1, tell: 1, rest: 1, guard: 1, window: 0.2 }, easier: { harm: 0.5, hp: 0.85, tell: 1.35, rest: 1.3, guard: 0.6, window: 0.34 }, story: { harm: 0, hp: 0.6, tell: 1.1, rest: 1, guard: 0.3, window: 0.3 } };
+const ASSIST = { full: { harm: 1, hp: 1, tell: 1, rest: 1, guard: 1, window: 0.2 }, easier: { harm: 0.5, hp: 0.85, tell: 1.35, rest: 1.3, guard: 0.6, window: 0.34 }, story: { harm: 0, hp: 0.3, tell: 1.1, rest: 1, guard: 0.3, window: 0.3 } };
 const PALE = new THREE.Color('#e4d0bc');
 
 export class Fight {
@@ -53,7 +53,7 @@ export class Fight {
   get foeKinds() { return [...Object.keys(MIXES), ...Object.keys(KINDS), ...Object.keys(GREY), 'lamplighter']; }
   get kind() { return ASSIST[this.assist]; }
   /** What a hit is worth: more from people who know what they're doing. */
-  get harm() { return this.kind.harm * ([1, 0.9, 1.15, 1.3][this.level] || 1); }
+  get harm() { return this.kind.harm * ([1, 0.9, 1.15, 1.3][this.level] || 1) * (this.foes[0]?.K.duel ? 0.85 : 1); }
   get window() { return this.kind.window + (this.knows('hush') && this.foes[0]?.grey ? 0.03 : 0); }
   setAssist(a) { this.assist = ASSIST[a] ? a : 'full'; this._keep(); }
   _keep() { try { localStorage.setItem(KEY, JSON.stringify({ techniques: this.techniques, armed: this._armed, assist: this.assist, taught: this.taught })); } catch (e) { /* */ } }
@@ -104,7 +104,7 @@ export class Fight {
     const mid = V((P.pos.x + arena.x) / 2, 0, (P.pos.z + arena.z) / 2); this.clear.start(big ? arena : mid, list.map((l) => l.cit).filter(Boolean), big ? 1.25 : 1);
     this.foes = []; for (const [i, l] of list.entries()) { if (!l.cit && i) await this._frame(); if (this.cancelled) return this._cancelled(); this.foes.push(this._make(l, i, list.length, yaw)); }
     // several at once have less in them each
-    const share = [1, 1, 0.78, 0.64, 0.56, 0.5][this.foes.length] || 0.5; for (const f of this.foes) if (!['file', 'lamplighter'].includes(f.kind)) f.max = f.hp = Math.round(f.max * share * 2) / 2;
+    const share = [1, 1, 0.78, 0.64, 0.56, 0.5][this.foes.length] || 0.5; for (const f of this.foes) if (!['file', 'lamplighter'].includes(f.kind)) f.max = f.hp = Math.round(f.max * (share === 1 && !f.K.duel && !f.grey ? 1.25 : share) * 2) / 2;
     this.grey = this.foes.every((f) => f.grey); G.bodies = [...G.bodies.filter((b) => !b.K), ...this.foes.filter((f) => !f.cit)];
     this.hands.reset(); this.hands.on = true; if (this.assist !== 'story') this.hands.auto = false; this.tune = o.music === null ? null : o.music || (this.grey ? 'fightGrey' : 'fight'); if (!this.live0) { this.live0 = true; }
     this.cam.begin(); this.board.show(true); this.board.ask({}); this._light(); I.draw(); G.rumble(0.3, 0.3, 160); this.phase = 'on'; this._target(true); this._firstWords(o);
@@ -134,7 +134,7 @@ export class Fight {
   /** Somebody of that side nobody has met: whole clothes for the Watch, oilskin and rope for the water, aprons for the Menders. */
   _dress(K, i) {
     const seed = { halberd: 24031, shield: 24107, hook: 25013, pole: 25171, tongs: 26003, wrench: 26111, cudgel: 27017 }[KINDS && Object.keys(KINDS).find((k) => KINDS[k] === K)] + i * 173, d = randomCitizen(seed, K.role); d.persona.age = Math.min(0.55, d.persona.age); d.condition = { energy: 0.9, legDamage: 0, armDamage: 0, wear: 0.4 }; d.outfit = d.outfit.filter((g) => !['cane', 'bag', 'cape'].includes(g.type));
-    const re = (o) => { for (const g of d.outfit) if (o[g.type]) Object.assign(g, o[g.type]); }; if (K.low) re({ jacket: { color: '#4a4d3a', trim: '#b98a2e' }, trousers: { color: '#3b3f40' }, shirt: { color: '#8a7a58' }, hat: { color: '#2f3532', trim: '#c79a3c' } }); if (K.mender) { re({ shirt: { color: '#c9bfa4' }, trousers: { color: '#5a5248' }, hat: { color: '#6d8a76', trim: '#c9bfa4' }, apron: { color: '#6d8a76', trim: '#c9bfa4' } }); if (!d.outfit.some((g) => g.type === 'apron')) d.outfit.push({ type: 'apron', color: '#6d8a76', trim: '#c9bfa4', length: 'knee', bib: 'yes' }); } if (K.hired) re({ jacket: { color: '#3a3335', trim: '#6a5a4a' }, shirt: { color: '#6a5f58' }, trousers: { color: '#2f2c2e' } });
+    const re = (o) => { for (const g of d.outfit) if (o[g.type]) Object.assign(g, o[g.type]); }; if (K.low) re({ jacket: { color: '#4a4d3a', trim: '#b98a2e' }, trousers: { color: '#3b3f40' }, shirt: { color: '#8a7a58' }, hat: { color: '#2f3532', trim: '#c79a3c' } }); if (K.mender) { re({ shirt: { color: '#c9bfa4' }, trousers: { color: '#5a5248' }, hat: { color: '#6d8a76', trim: '#c9bfa4' }, apron: { color: '#6d8a76', trim: '#c9bfa4' } }); if (!d.outfit.some((g) => g.type === 'apron')) d.outfit.push({ type: 'apron', color: '#6d8a76', trim: '#c9bfa4', length: 'knee', bib: 'yes' }); } if (i % 2) { const c = { shirt: ['#7d5a4a', '#5f6f6a', '#b9a27a'], jacket: ['#5a4238', '#39484f', '#5d5a40'], trousers: ['#4a3d33', '#33393d', '#55503e'] }; if (!K.mender && K.side !== 'watch') for (const g of d.outfit) if (c[g.type]) g.color = c[g.type][i % 3]; if (K.side !== 'watch') d.outfit = d.outfit.filter((g) => g.type !== 'hat'); d.body.height = Math.min(1.95, d.body.height + 0.07); } else if (K.hired) re({ jacket: { color: '#3a3335', trim: '#6a5a4a' }, shirt: { color: '#6a5f58' }, trousers: { color: '#2f2c2e' } });
     return d;
   }
   /** The most open ground near a point: a fight needs somewhere to happen. */
@@ -148,7 +148,7 @@ export class Fight {
 
   reach(f) { return Math.max(0, Math.hypot(f.pos.x - this.ilse.pos.x, f.pos.z - this.ilse.pos.z) - (f.radius - 0.36)); }
   /** May this one attack now? One at a time; two, when there are many and they are good. */
-  turn(f) { if (this.phase !== 'on' || this.holders.includes(f)) return this.phase === 'on'; const n = this.foes.filter((x) => x.live).length, max = this.level > 2 && n > 2 ? 2 : 1; if (this.holders.length >= max || this.time < this.freeAt) return false; if (['down', 'rise', 'draw', 'stiffen'].includes(this.ilse.s)) return false; if (n > 1 && !this.looking(f) && Math.random() < 0.9) return false; this.holders.push(f); return true; }
+  turn(f, now) { if (now) { if (this.phase !== 'on' || this.holders.length || ['down', 'rise', 'stiffen'].includes(this.ilse.s)) return false; this.holders.push(f); return true; } if (this.phase !== 'on' || this.holders.includes(f)) return this.phase === 'on'; const n = this.foes.filter((x) => x.live).length, max = this.level > 2 && n > 2 ? 2 : 1; if (this.holders.length >= max || this.time < this.freeAt) return false; if (['down', 'rise', 'draw', 'stiffen'].includes(this.ilse.s)) return false; if (n > 1 && !this.looking(f)) { f.unseen = (f.unseen || 0) + this.dt; if (f.unseen < 2.6) return false; } f.unseen = 0; this.holders.push(f); return true; }
   free() { return !this.holders.length && this.phase === 'on'; }
   done(f) { const i = this.holders.indexOf(f); if (i >= 0) { this.holders.splice(i, 1); this.freeAt = this.time + (this.foes.filter((x) => x.live).length > 1 ? 0.45 : 0.1) * this.kind.rest; } }
   spread(f) { let s = 0; const y = Math.atan2(f.pos.x - this.ilse.pos.x, f.pos.z - this.ilse.pos.z); for (const o of this.foes) if (o !== f && o.live) { const d = wrap(y - Math.atan2(o.pos.x - this.ilse.pos.x, o.pos.z - this.ilse.pos.z)); if (Math.abs(d) < 0.95) s -= (d < 0 ? -1 : 1) * (0.95 - Math.abs(d)); } return clamp(s, -0.9, 0.9); }
@@ -236,7 +236,7 @@ export class Fight {
     // time: it stops for a moment when something lands, and drags after a parry
     this.stop = Math.max(0, this.stop - real); this.slowT = Math.max(0, this.slowT - real); const k = this.stop > 0 ? 0.02 : this.slowT > 0 ? 0.32 : 1, dt = Math.min(0.05, real) * k; this.dt = dt; this.time += dt; this.rate = k;
     if (this.phase === 'on') { this._target(); if (H.wants('strike') || H.m > 0.1) this.idleT = 0; }
-    I.B.anim.speed = I.s === 'stiffen' ? 0.001 : k; I.update(dt, H); for (const f of this.foes) { f.body.anim.speed = k; f.update(dt); }
+    I.B.anim.speed = I.s === 'stiffen' ? 0.001 : k; I.update(dt, this.phase === 'on' ? H : REST); for (const f of this.foes) { f.body.anim.speed = k; f.update(dt); }
     this.clear.update(real); if (this.phase === 'on') this.lesson.update(dt); if (this.falling) { for (const q of this.falling) { if (q.done) continue; q.v += 12 * dt; q.m.position.y -= q.v * dt; q.m.rotation.x += (0 - q.m.rotation.x) * Math.min(1, dt * 6); q.m.rotation.z += dt * 2 * (q.v > 0 ? 1 : 0); if (q.m.position.y < q.y) { q.m.position.y = q.y; q.done = true; q.m.rotation.x = 0; this.sfx('fClang', { gain: 0.25, rate: 0.7 }); } q.m.updateMatrixWorld(true); } }
     if (this.lost) { this.lostT += dt; const u = Math.min(1, this.lostT / 0.55), m = this.lostMesh; m.position.lerpVectors(this.lostFrom, this.lost, u); m.position.y += Math.sin(u * Math.PI) * 1.4 * (1 - u * 0.3) + 0.03; m.rotation.set(u < 1 ? this.lostT * 22 : 0, 0.6, 0); m.updateMatrixWorld(true); if (u >= 1 && !this.lostRang) { this.lostRang = true; this.sfx('fClang', { gain: 0.5, rate: 1.1 }); } if (u < 1) this.lostRang = false; if (u >= 1 && G.frame % 26 === 0) this.fx.glint(_v.copy(this.lost).setY(this.lost.y + 0.1)); this.fx.ring(2, this.lost, 0.55, 0.5, { col: '#f3d68f', w: 0.05 }); } else this.fx.rings[2].visible = false;
     for (const f of this.foes) if (!f.cit && f.s !== 'gone') { if (f.pose) f.pose(real * k); else { if (!f.grey) setLevel(f.body, f.pos.distanceTo(G.camera.position), 2 * Math.tan(G.camera.fov * Math.PI / 360) / G.post.h); pose(f.body, real); } }
@@ -253,7 +253,7 @@ export class Fight {
     for (const f of this.foes) if (f.live && f.K.phases && f.phase < f.K.phases.length && f.hp <= f.max * f.K.phases[f.phase]) { this.bark(f, f.K.sayPhase[f.phase], 1); f.phase++; if (!f.staged) { f.shoved(I.pos, 5, 0.4); f.cool = 0.7; } }
     // giving in, or getting out of it
     if (o.can.yield && H.yield > 0.15) { this.board.say(`Hold {yield} to put the blade up and give in.`, 0.4); if (H.yield > 1.1) return this._end('yielded'); }
-    if (o.can.flee && !this.lesson.on) { const d = Math.hypot(I.pos.x - this.c.x, I.pos.z - this.c.z); if (d > this.R + 3) { this.goneT += real; this.board.say('Keep going and you’re away.', 0.4); if (this.goneT > 1.1 || d > this.R + 6.5) return this._end('fled'); } else this.goneT = 0; }
+    if (o.can.flee && !this.lesson.on) { const d = Math.hypot(I.pos.x - this.c.x, I.pos.z - this.c.z); const by = this.foes.some((f) => f.live) ? this.foes.reduce((m, f) => (f.live ? Math.min(m, this.reach(f)) : m), 99) : 0; if (this.time > 3 && (d > this.R + 3 || by > 8.5)) { this.goneT += real; this.board.say('Keep going and you’re away.', 0.4); if (this.goneT > 1.1 || d > this.R + 6.5) return this._end('fled'); } else this.goneT = 0; }
     if (!this.lesson.on && !this.foes.some((f) => f.live) && !this.foes.some((f) => f.back)) { this.phase = 'after'; this.afterT = 0; this.hands.reset(); }
   }
   /** Everybody is down. If they are people, there is a question. */
@@ -280,7 +280,7 @@ export class Fight {
   }
   _lost(real) {
     this.lostA += real; if (this.lostA < 2.1 || this.choosing) return; const o = this.o; if (this.lesson.on) return this._end('lost');
-    if (!o.mortal) return this._end('lost'); this.choosing = true; const G = this.G; this.board.show(false);
+    if (!o.mortal) return this._end('lost'); this.choosing = true; const G = this.G; this.board.el.classList.remove('on');
     G.dialog = { panel: true }; G.ui.dialogue.show(G.dialog, { title: 'Your spring has run off', sub: 'It was that kind of fight', text: 'You are lying on the stones with your eyes open. It doesn’t hurt. You can hear the Heartwell, a long way down, and it isn’t slowing for you.', html: true, kind: '', opts: [['Try it again', () => { G.closeDialog(); this.choosing = false; this._again(); }], ['Let it stand', () => { G.closeDialog(); this.choosing = false; this._end('lost', 'stands'); }]] });
   }
   _again() { const o = this.o, d = this.settle, tries = (o.tries || 0) + 1; this._tidy(true); this.o = null; this.busy = true; this.o = { ...o, again: true, tries }; this.settle = d; this.phase = null; this._begin().catch((e) => { console.error(e); this._over('won'); }); }
@@ -289,7 +289,7 @@ export class Fight {
     this.last = { result, verdict, turns: I.turns, from: this.turns0, time: this.time, tries: this.o.tries || 0, mortal: !!this.o.mortal, stats: this.stats, foes: this.foes.map((f) => f.kind) }; this.count[result === 'lost' ? 'lost' : 'won']++;
     const gone = (this.turns0 - I.turns) / 8; if (!this.lesson.on && this.assist !== 'story') G.player.energy = clamp(this.e0 - gone * 0.42 * this.cap * (drag ? 1 : 1), 0.06, 1); this.tune = null;
     const over = () => this._over(result);
-    if (drag) { this._dark().then(() => { const p = I.pos; if (!this.lesson.on) { const q = V(p.x + 0.5, 0, p.z + 0.5); G.world.resolve(q, 0.3); G.player.body.pos.copy(q); } over(); setTimeout(() => this._light(), 350); }); return; }
+    if (drag) { this.tune = 'fightLost'; this._dark().then(() => { const p = I.pos; if (!this.lesson.on) { const q = V(p.x + 0.5, 0, p.z + 0.5); G.world.resolve(q, 0.3); G.player.body.pos.copy(q); } over(); setTimeout(() => this._light(), 350); }); return; }
     if (result === 'yielded') { this.bark(this.foes.find((f) => f.live) || this.foes[0], 'There. Nobody hurt.', 1); } if (result === 'won' || result === 'spared') { const s = G.sound.scape; this.tune = 'fightWon'; void s; }
     if (I.s !== 'none' && I.s !== 'sheathe') { if (I.unarmed) this.pickUp2(); I.enter('sheathe'); I._play('fgDraw', 0.18, 0.42); } G.later(result === 'fled' ? 250 : 900, over);
   }
@@ -324,4 +324,6 @@ export class Fight {
   view(dt, focus, I) { return this.busy && this.phase ? this.cam.view(dt, focus, I) : null; }
   after(camera, dt) { if (!this.fx || (!this.busy && this.fx.empty)) return; this.cam.shake(camera, dt); this.fx.update(dt * (this.stop > 0 ? 0.15 : this.rate ?? 1), camera); if (this.busy) { camera.updateMatrixWorld(); this.board.update(dt, camera); } }
 }
+/** Hands that aren't asking for anything. */
+const REST = { m: 0, yaw: 0, run: false, strike: false, guard: false, take: () => false, wants: () => false };
 const _v = V(), _w = V(), _q = new THREE.Quaternion(), GREYC = new THREE.Color('#9b9d9b');
