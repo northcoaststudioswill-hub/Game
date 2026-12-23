@@ -1721,6 +1721,84 @@ const CHECKS = [
     await p.keyboard.up('w');
     if (p.errs.length) fails.push(p.errs[0]);
     return fails.length ? fails.slice(0, 6).join(' | ') : true;
+  }],
+  ['hands on people: a calm puts his hands on their arms face to face, a help-up keeps forearm to forearm while the hips rise, a led hand holds, breaks when he runs and is taken again, a shove moves both, a carried child stays on his hip, the embrace can be left by moving, holds and outcomes as before', async (b) => {
+    // Stepped with window.__ezra.step (whole frames of a fixed length), measured on the skeletons: nothing here is read off the screen.
+    const p = await page(b, 'flood-test.html', { viewport: { width: 640, height: 400 }, storage: { 'nh.testBombs': '0' } }); await FLOOD.start(p); await p.evaluate(() => window.__flood.pin(true));
+    if (!(await p.evaluate(() => !!(window.__touch && window.__touch.state().on)))) return 'the block is not running';
+    const step = (n) => p.evaluate((n) => window.__ezra.step(1 / 30, n || 1, true), n), T = () => p.evaluate(() => window.__touch.state());
+    // Ezra alone in the cabin-deck passage (or where asked), one chosen person beside him, nothing of the night's own at work
+    const stage = (o) => p.evaluate((o) => { const G = window.__G(), D = window.__DECKS, E = G.ezra, dk = o.dk || 'C', x = o.x || 37.5, z = o.z || 10.5; window.__ezra.off();
+      if (E.deck !== dk) { E.m.root.parent.remove(E.m.root); E.deck = dk; D[dk].group.add(E.m.root); window.__api.showDeck(dk); }
+      E.x = x; E.z = z; E.sy = 0; E.sw = null; E.m.rd = null; E.gettingUp = false; E.act = null; E.vx = E.vz = 0; G.trail.length = 0; G.pleaT = 999; G.vault = null; G.lurchT = 99; G.slipCd = 99; window.__api.RUN().surges = []; G.breath = 1; G.warm = 1; G.torchOn = false; G.calmT = 0;
+      E.carrying = null; E.shoulder = null; G.towing = null; G.followers.length = 0; G.hugT = 0; G.reunion = null; document.body.classList.remove('cine'); E.m.fig.rotation.y = Math.PI / 2; window.__api.CAM.yaw = Math.PI / 2; window.__api.CAM.pitch = 0.15;
+      G.ents.forEach((e) => { if (e.carried) e.carried = null; if (e.state === 'follow' || e.state === 'tag' || e.state === 'towed') e.state = 'idle'; if (e.deck === dk && Math.abs(e.x - x) < 16 && !e.family) { e.x = x < 50 ? 87 : 5; e.trail.length = 0; } });
+      ['noor', 'ila'].forEach((id) => { const e = G.byId[id]; e.m.root.parent.remove(e.m.root); e.deck = 'E'; D.E.group.add(e.m.root); e.x = 80; e.z = 10; e.state = 'idle'; e.carried = null; });
+      const e = o.who === 'ila' || o.who === 'noor' ? G.byId[o.who] : G.ents.find((q) => q.id !== 'isolde' && (o.not || []).indexOf(q.id) < 0 && !q.family && !q.child && !q.leader && !q.warden && !q.plea && (q.state === 'idle' || q.state === 'go') && !G.ents.some((c) => c.leader === q.id) && q.traits.indexOf('elderly') < 0 && q.traits.indexOf('injured') < 0 && q.m.N);
+      if (!e) return null; e.m.root.parent.remove(e.m.root); e.deck = dk; D[dk].group.add(e.m.root); e.x = x + (o.dx == null ? 1 : o.dx); e.z = z; e.trail.length = 0; e.sc = null; e.state = o.state || 'idle'; e.vx = e.vz = 0; e.fallT = 0; e.m.rd = null; e.gettingUp = false; e.frozeT = 99; e.m.fig.rotation.y = -Math.PI / 2; e.luggage = false; delete G.calmed[e.id];
+      if (o.scene) window.__people.scene(e, o.scene); if (o.follow) { e.state = 'follow'; G.followers.push(e); } return e.id; }, o);
+    // a hold of F on someone: every frame's measurements until the game says it is done (or the frames run out)
+    const hold = async (id, max) => { const rows = []; await p.keyboard.down('f'); for (let i = 0; i < max; i++) { await step(1); const r = await p.evaluate((id) => { const G = window.__G(), e = G.byId[id], t = window.__touch.state(); return { c: G.calmT, st: e.state, sc: !!e.sc, calmed: !!G.calmed[id], k: t.kind, w: t.w, g: t.gap, fe: t.faceE, fp: t.faceP, hip: t.hipY, free: t.free, nan: t.nan, err: t.err, d: t.dist }; }, id); rows.push(r); if (r.c === 0 && i > 3) break; } await p.keyboard.up('f'); return rows; };
+    const worst = (rs, ks) => Math.max(...rs.map((r) => Math.max(...ks.map((k) => (r.g[k] == null ? 9 : r.g[k]))))), used = [];
+    // ---- calm: frames to the end with the block on and off are the same; hands on, face to face
+    let id = await stage({ state: 'frozen' }); if (!id) return 'no one free to stage'; used.push(id); await step(8);
+    let rows = await hold(id, 70); const nOn = rows.length, late = rows.filter((r) => r.c > 0.55);
+    if (rows[nOn - 1].st === 'frozen' || !rows[nOn - 1].calmed) return 'the calm did not end as it used to: ' + JSON.stringify(rows[nOn - 1]);
+    if (!late.length || late.some((r) => r.k !== 'calm')) return 'no calm between them while F was held';
+    if (worst(late, ['eL', 'eR']) > 0.05) return 'his hands are not on their arms during the calm (worst ' + worst(late, ['eL', 'eR']).toFixed(3) + ' m)';
+    if (worst(late, ['pL', 'pR']) > 0.07) return 'their hands are not on his forearms (worst ' + worst(late, ['pL', 'pR']).toFixed(3) + ' m)';
+    if (late.some((r) => r.fe < 0.9 || r.fp < 0.9)) return 'they are not facing each other during the calm ' + JSON.stringify(late.find((r) => r.fe < 0.9 || r.fp < 0.9));
+    if (rows.some((r) => r.free === false || r.nan || r.err)) return 'someone was drawn inside a wall, or the rig broke, during the calm';
+    await step(30); let t = await T(); if (t.st.calms !== 1) return 'the calm that worked was not seen as one ' + JSON.stringify(t.st);
+    await p.evaluate(() => window.__touch.off(true)); const id0 = await stage({ state: 'frozen', not: used }); used.push(id0); await step(8); const rows0 = await hold(id0, 70); await p.evaluate(() => window.__touch.off(false));
+    const held = (rs) => rs.filter((r) => r.c > 0).length; /* (frames the bar was filling; 39 thirtieths is exactly the hold, so rounding in the frame clock can make it one more) */ if (Math.abs(held(rows0) - held(rows)) > 1 || rows0[rows0.length - 1].st === 'frozen') return 'the calm takes ' + held(rows) + ' frames with hands and ' + held(rows0) + ' without';
+    // let go early: they are not calmed, and they shrug him off
+    id = await stage({ state: 'frozen', not: used }); used.push(id); await step(8); await p.keyboard.down('f'); await step(22); await p.keyboard.up('f'); await step(6); t = await T();
+    const early = await p.evaluate((id) => { const G = window.__G(); return { st: G.byId[id].state, calmed: !!G.calmed[id] }; }, id);
+    if (early.st !== 'frozen' || early.calmed) return 'letting go early calmed them ' + JSON.stringify(early); if (t.st.shrugs !== 1 || !t.fx.some((f) => f.kind === 'shrug')) return 'letting go early: no shrug ' + JSON.stringify(t.fx);
+    await step(40);
+    // ---- help-up: forearm to forearm while the hips come up without a dip, in as many frames as before
+    id = await stage({ scene: 'sit', dx: 0.8, not: used }); used.push(id); await step(30); rows = await hold(id, 70); const nUp = rows.length, pull = rows.filter((r) => r.c > 0.4);
+    if (rows[nUp - 1].sc || !rows[nUp - 1].calmed) return 'holding F did not get them up ' + JSON.stringify(rows[nUp - 1]);
+    if (!pull.length || pull.some((r) => r.k !== 'up')) return 'no help-up between them while F was held';
+    if (worst(pull, ['eR', 'pR']) > 0.1) return 'the grip opens during the pull (worst ' + worst(pull, ['eR', 'pR']).toFixed(3) + ' m)';
+    for (let i = 1; i < rows.length - 1; i++) if (rows[i].hip < rows[i - 1].hip - 0.006) return 'their hips dip on the way up at frame ' + i + ' (' + rows[i - 1].hip + ' to ' + rows[i].hip + ')';
+    if (!(rows[nUp - 2].hip - rows[0].hip > 0.4)) return 'their hips did not rise (' + rows[0].hip + ' to ' + rows[nUp - 2].hip + ')';
+    if (rows.some((r) => r.free === false || r.nan || r.err)) return 'someone was drawn inside a wall, or the rig broke, during the help-up';
+    await p.evaluate(() => window.__touch.off(true)); const idu = await stage({ scene: 'sit', dx: 0.8, not: used }); used.push(idu); await step(30); const rowsU = await hold(idu, 70); await p.evaluate(() => window.__touch.off(false));
+    if (Math.abs(held(rowsU) - held(rows)) > 1) return 'the help-up takes ' + held(rows) + ' frames with hands and ' + held(rowsU) + ' without';
+    await step(30);
+    // ---- leading: the hand holds while they walk, lets go when he runs on, and is taken again when he waits
+    id = await stage({ dx: -1, follow: true, not: used }); used.push(id); await step(25); let pr = (await T()).pairs.find((q) => q.b === id);
+    if (!pr || !pr.held || pr.gap > 0.12) return 'a follower beside him does not have his hand ' + JSON.stringify(pr);
+    await p.keyboard.down('w'); let lost = 0, seen = 0; for (let i = 0; i < 12; i++) { await step(4); pr = (await T()).pairs.find((q) => q.b === id); if (i > 2) { seen++; if (!pr || !pr.held || pr.gap > 0.12) lost++; } }
+    if (lost > 1) return 'the hand is lost while walking together (' + lost + ' of ' + seen + ' looks) ' + JSON.stringify(pr);
+    await p.keyboard.down('Shift'); await step(30); t = await T(); pr = t.pairs.find((q) => q.b === id); await p.keyboard.up('Shift'); await p.keyboard.up('w');
+    if (pr && pr.held) return 'the hand is still held when he has run on ahead ' + JSON.stringify(pr); if (!t.st.breaks) return 'the hold never broke';
+    await step(70); pr = (await T()).pairs.find((q) => q.b === id); if (!pr || !pr.held || pr.gap > 0.12) return 'the hand is not taken again when he waits ' + JSON.stringify(pr);
+    const ledAt = await p.evaluate((id) => { const G = window.__G(), e = G.byId[id]; return { st: e.state, n: G.followers.length }; }, id); if (ledAt.st !== 'follow' || pr.off > 2.7) return 'the led person is not where they should be ' + JSON.stringify([ledAt, pr]);
+    // ---- a shove: he goes in with the shoulder, they are thrown a step; the game still counts it as it did
+    id = await stage({ dx: 3.2, not: used }); used.push(id); await p.evaluate(() => { window.__rnd = Math.random; Math.random = () => 0.99; }); await p.keyboard.down('w'); await p.keyboard.down('Shift'); let sh = null;
+    for (let i = 0; i < 40 && !sh; i++) { await step(2); const q = await T(); if (q.st.shoves) { await step(8); const q2 = await T(); sh = { f: q2.fx.find((f) => f.kind === 'shove') || q2.last, live: q2.live }; } }
+    await p.keyboard.up('w'); await p.keyboard.up('Shift'); await p.evaluate(() => { Math.random = window.__rnd; });
+    if (!sh) return 'running into someone was not a shove'; if (!(await p.evaluate((id) => !!window.__G().shoved[id], id))) return 'the game did not count the shove';
+    if (!(sh.f && sh.f.moved > 0.08)) return 'the one shoved was not thrown a step ' + JSON.stringify(sh); if (sh.live.indexOf('ezra') < 0) return 'his own body took no part in the shove ' + JSON.stringify(sh.live);
+    await step(40);
+    // ---- a child carried through deep water stays on his hip, its arms round his neck
+    id = await stage({ who: 'ila', dk: 'D', x: 55, z: 9.5, dx: 0.6, follow: true });
+    const deep = await p.evaluate(() => { const G = window.__G(); let lo = 100, hi = 475, d = 0; for (let i = 0; i < 14; i++) { const tt = (lo + hi) / 2; G.t = tt; window.__flood.snap(); d = window.__api.depthAt('D', 55, G.t, 9.5); if (d < 0.75) lo = tt; else hi = tt; } return d; });
+    await step(40); t = await T(); if (t.kind !== 'hip' || t.with !== 'ila') return 'Ila in ' + deep.toFixed(2) + ' m of water is not on his hip ' + JSON.stringify({ k: t.kind, w: t.with });
+    if (!(t.gap.hip < 0.45)) return 'the carried child is not at his hip (' + t.gap.hip + ' m)'; if (!(t.gap.pL < 0.08 && t.gap.pR < 0.08)) return 'her arms are not round his neck ' + JSON.stringify(t.gap); if (!(t.gap.eL < 0.08 && t.gap.eR < 0.08)) return 'his arms are not under her ' + JSON.stringify(t.gap);
+    await p.keyboard.down('w'); await step(20); await p.keyboard.up('w'); t = await T(); if (t.kind === 'hip' && !(t.gap.hip < 0.45 && t.gap.pL < 0.1)) return 'she comes off his hip when he walks ' + JSON.stringify(t.gap);
+    // ---- the family: an embrace with arms that arrive, and moving ends it once it has had its moment
+    id = await stage({ who: 'noor', dx: 0.8 }); await p.evaluate(() => { const G = window.__G(); G.foundFamily = false; G.byId.noor.state = 'idle'; G.t = 200; window.__flood.snap(); }); await step(3); await p.evaluate(() => { const G = window.__G(), n = G.byId.noor; n.x = G.ezra.x + 0.8; n.z = G.ezra.z; n.state = 'idle'; }); await step(1); await p.keyboard.press('e'); await step(24); t = await T();
+    const fam = await p.evaluate(() => { const G = window.__G(); return { hug: G.hugT, st: G.byId.noor.state, found: G.foundFamily }; });
+    if (!fam.found || fam.st !== 'follow') return 'E on Noor did not join the family ' + JSON.stringify(fam); if (t.kind !== 'hug') return 'no embrace on finding Noor ' + JSON.stringify({ k: t.kind, hug: fam.hug });
+    if (!(t.gap.eL < 0.13 && t.gap.eR < 0.13 && t.gap.pL < 0.13 && t.gap.pR < 0.13)) return 'their arms are not round each other ' + JSON.stringify(t.gap);
+    if (!(fam.hug > 1.5)) return 'the embrace is already over ' + fam.hug; await step(8); await p.keyboard.down('w'); await step(6); await p.keyboard.up('w');
+    const left = await p.evaluate(() => { const G = window.__G(); return { hug: G.hugT, skips: window.__touch.state().st.hugSkips }; }); if (left.hug > 0 || left.skips !== 1) return 'moving did not end the embrace ' + JSON.stringify(left);
+    t = await T(); if (t.err || t.nan) return 'the block stopped itself, or a rig went bad';
+    return p.errs.length ? p.errs[0] : true;
   }]
   ,
   ['the boat deck: dressed like a liner in a few draw calls of its own, baked, nothing in a doorway, stair mouth, boat station or the rail walk, every tier, empty davits after a boat, loose things still slide', async (b) => {
