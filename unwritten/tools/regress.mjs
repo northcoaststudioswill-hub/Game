@@ -223,6 +223,7 @@ check('melee', async ({ ev }) => {
     let [t, d] = near();
     { const ux = (c.pos.x - t.x) / d, uz = (c.pos.z - t.z) / d; g.teleportTo(t.x + ux * 2.6, t.z + uz * 2.6); }
     [t, d] = near();
+    D.graceT = 2.5;   // (for these two swings no stroke of theirs reaches him: one that did would break his off, and this asks where his go)
     const hp0 = D.list.map((s) => s.hp).join();
     c.yaw = Math.atan2(t.x - c.pos.x, t.z - c.pos.z) + Math.PI;
     g.simulate(0.05, { press: ['attack'] }); g.simulate(0.7, {});
@@ -239,16 +240,19 @@ check('melee', async ({ ev }) => {
     const felled = !t.alive;
     g.simulate(0.3, { focus: true });
     const L = c.lockTarget, cam = L ? Math.abs(Math.atan2(Math.sin(g.cam.yaw - Math.atan2(L.x - c.pos.x, L.z - c.pos.z)), Math.cos(g.cam.yaw - Math.atan2(L.x - c.pos.x, L.z - c.pos.z)))) : 9;
+    // a flick only goes to one standing on that side: put another there (where the others wandered to is chance)
+    const o = L && g.targeting.candidates().find((s) => s !== L && D.list.includes(s)), oy = L ? Math.atan2(L.x - c.pos.x, L.z - c.pos.z) + 0.6 : 0;
+    if (o) o.pos.set(c.pos.x + Math.sin(oy) * 4, o.pos.y, c.pos.z + Math.cos(oy) * 4);
     g.simulate(0.05, { focus: true, lookX: 0.4 }); const moved = c.lockTarget && c.lockTarget !== L;
     g.simulate(0.1, {});
-    return { away, soft, burst, rumble, felled, slow, locked: !!L, cam, moved: !!moved, released: !c.lockTarget, d, mode: t.mode, kind: t.kind };
+    return { away, soft, burst, rumble, felled, slow, locked: !!L, cam, moved: !!moved, other: !!o, released: !c.lockTarget, d, mode: t.mode, kind: t.kind };
   });
   assert(r.away, 'a swing facing away struck a Draft');
   assert(r.soft > 0, 'a swing near a Draft (2.6 m, 35 deg off) did not land: ' + JSON.stringify(r));
   assert(r.burst && r.rumble, 'a landed blow threw no burst or no rumble: ' + JSON.stringify(r));
   assert(r.felled && r.slow, 'the finishing blow did not slow the world: ' + JSON.stringify(r));
   assert(r.locked && r.cam < 0.35, 'Focus did not lock on and frame the target: ' + JSON.stringify(r));
-  assert(r.moved, 'a flick did not move Focus'); assert(r.released, 'letting go of Focus did not clear it');
+  assert(r.moved, 'a flick did not move Focus: ' + JSON.stringify(r)); assert(r.released, 'letting go of Focus did not clear it');
 });
 
 check('moves', async ({ ev }) => {
@@ -377,7 +381,9 @@ check('pose', async ({ ev }) => {
     out.item = g.interactions.items.some((i) => i.id && i.id.startsWith('portrait-'));
     // again, and this time he breaks the pose with a blow at one of them, close in front
     run(7, { interactHeld: true }); out.again = D.sitting;
-    const t = D.list.find((s) => s.alive && s.mode === 'life' && s.act && s.act.k === 'sit' && s.kind === 'scrawl');
+    const sat = () => D.list.find((s) => s.alive && s.mode === 'life' && s.act && s.act.k === 'sit' && s.kind === 'scrawl');
+    for (let w = 0; w < 24 && !sat(); w++) run(0.5, { interactHeld: true });   // (they come and go: wait for a tall one to settle to it)
+    const t = sat(); out.target = !!t;
     if (t) { t.pos.set(c.pos.x + Math.sin(c.yaw) * 1.5, t.pos.y, c.pos.z + Math.cos(c.yaw) * 1.5); t.vel.set(0, 0, 0); t.act = { k: 'stand', dur: 5, t: 0 }; }
     const hp = () => D.list.reduce((a, s) => a + Math.max(0, s.hp), 0), h = hp();
     run(0.02, { press: ['attack'] }); out.ambush = c.ambush; out.mul = c.strikeMul;

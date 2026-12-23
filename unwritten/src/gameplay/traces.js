@@ -97,14 +97,50 @@ function scratchTexture(w = 512, h = 256) {
 }
 
 // ---------------------------------------------------------------- pieces
+/** The beds down the sides and back of a split stone: [from, to] up it, and the colour of each. One picture for them all. */
+const BEDS = (() => {
+  const cols = ['#c9ad80', '#b98d58', '#d8c29a', '#a4603c', '#cbb083', '#8f6a45', '#d3ba90', '#b7884f', '#c5a67a', '#5f8f86', '#cdb286', '#a8683f', '#d6bf98'];
+  const out = []; let y = 0, k = 0;
+  while (y < 1) { const h = cols[k % cols.length] === '#5f8f86' ? 0.022 : 0.035 + 0.075 * Math.abs(Math.sin(k * 5.3 + 1.1)); out.push({ y0: y, y1: Math.min(1, y + h), c: cols[k % cols.length], out: Math.sin(k * 7.7 + 0.6) }); y += h; k++; }
+  return out;
+})();
+const bedAt = (v) => BEDS.find((b) => v < b.y1) || BEDS[BEDS.length - 1];
+let bedTex = null;
+function bedTexture() {
+  if (bedTex) return bedTex;
+  const c = document.createElement('canvas'); c.width = 128; c.height = 512; const g = c.getContext('2d');
+  for (const b of BEDS) {
+    const y = (1 - b.y1) * 512, h = (b.y1 - b.y0) * 512; g.fillStyle = b.c; g.fillRect(0, y, 128, h + 1);
+    for (let k = 0; k < h; k += 3) { g.fillStyle = `rgba(60,36,18,${(0.03 + 0.07 * Math.abs(Math.sin(k * 3.1 + y))).toFixed(3)})`; g.fillRect(0, y + k, 128, 1); }
+    g.fillStyle = 'rgba(45,26,14,0.4)'; g.fillRect(0, y + h - 2, 128, 2);                          // the shadow under each bed's edge
+  }
+  for (let k = 0; k < 260; k++) { const a = Math.abs(Math.sin(k * 12.9898) * 43758.5453) % 1, b = Math.abs(Math.sin(k * 78.233) * 12543.123) % 1; g.fillStyle = k % 3 ? 'rgba(50,30,16,0.13)' : 'rgba(255,240,210,0.16)'; g.fillRect(a * 128, b * 512, 2 + 7 * b, 1 + a); }
+  bedTex = new THREE.CanvasTexture(c); bedTex.colorSpace = THREE.SRGBColorSpace; bedTex.anisotropy = 4;
+  return bedTex;
+}
+
+/** A stone split out of the beds and stood up: rough back and sides whose beds stand out or are worn in, chipped
+ *  corners; with `dressed`, its front (+z) is cut flat to be written on. W, H, D: across, up, through. */
+function slab(W, H, D, seed, dressed = true) {
+  const geo = new THREE.BoxGeometry(W, H, D, 6, Math.round(H * 26), 2), P = geo.attributes.position;
+  const n = (a, b) => Math.sin(a * 5.1 + seed * 2.3) * Math.cos(b * 4.3 - seed) * 0.6 + Math.sin(a * 11.7 - b * 9.1 + seed * 4.1) * 0.4;
+  for (let k = 0; k < P.count; k++) {
+    const x0 = P.getX(k), y0 = P.getY(k), z0 = P.getZ(k), v = y0 / H + 0.5, ex = (2 * x0) / W, ez = (2 * z0) / D, b = bedAt(v), front = dressed && ez > 0.99;
+    const jut = 0.014 * b.out + 0.012 * n(v * 6 + ex, ez * 2);                                      // this bed, out or worn in
+    let x = x0 * (1 - 0.1 * v) + (Math.abs(ex) > 0.99 ? Math.sign(ex) * jut * (front ? 0.45 : 1) : 0);
+    let z = z0 + (front ? 0 : (ez < -0.99 ? -1 : ez > 0.99 ? 1 : 0) * (jut * 1.3 + 0.02 * n(ex * 1.7, v * 5)));
+    const top = Math.max(0, v - 0.86) / 0.14, side = Math.max(0, Math.abs(ex) - 0.45) / 0.55, chip = seed % 2 ? ex > 0 : ex < 0;
+    const y = y0 + H / 2 - top * (0.03 + 0.03 * n(ex * 2.2, ez) + (chip ? 0.13 : 0.05) * side * side + (front ? 0 : 0.02 * (1 - ez)));
+    if (Math.abs(ex) > 0.99 && Math.abs(ez) > 0.99 && !front) { x *= 0.965; z *= 0.93; }            // its corners are gone
+    P.setXYZ(k, x, y, z);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function tablet(def, i) {
-  const W = 0.86, H = 1.32, D = 0.2;
-  const geo = new THREE.BoxGeometry(W, H, D, 1, 1, 1);
-  // a slight taper and a weathered top
-  const P = geo.attributes.position;
-  for (let k = 0; k < P.count; k++) { const y = P.getY(k); if (y > 0) { P.setX(k, P.getX(k) * 0.9); P.setY(k, y - (P.getX(k) > 0 ? 0.06 : 0)); } }
-  geo.computeVertexNormals(); geo.translate(0, H / 2, 0);
-  const side = new THREE.MeshStandardMaterial({ color: '#bea47c', roughness: 0.95 });
+  const H = 1.32, geo = slab(0.86, H, 0.2, 3 + i);
+  const side = new THREE.MeshStandardMaterial({ map: bedTexture(), roughness: 0.95 });
   const face = new THREE.MeshStandardMaterial({ map: scriptTexture(11 + i * 7, def.id === 'roll' ? 9 : 7), roughness: 0.9 });
   const m = new THREE.Mesh(geo, [side, side, side, side, face, side]);
   m.castShadow = true; m.receiveShadow = true;
@@ -154,7 +190,7 @@ export class Traces {
       // the marker post: a short squared stone with its row cut into it
       const px = R.x0 - 0.9, pz = R.z, py = ground(px, pz);
       if (Math.abs(py - W.terrain(px, pz)) < 0.15) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.62, 0.2).translate(0, 0.31, 0), new THREE.MeshStandardMaterial({ color: '#c7ae86', roughness: 0.95 }));
+        const post = new THREE.Mesh(slab(0.2, 0.62, 0.2, 5 + this.rowPosts.length, false), new THREE.MeshStandardMaterial({ map: bedTexture(), roughness: 0.95 }));
         post.position.set(px, py - 0.04, pz); post.rotation.set(0.05, 0.3, -0.06); post.castShadow = true;
         this.group.add(post); this.rowPosts.push(post);
         W.addCylinder({ x: px, z: pz, r: 0.16, y1: py + 0.55, walkable: false, climbable: false, tag: 'trace' });
@@ -230,5 +266,5 @@ export class Traces {
       s.glow.visible = unread && d < 9.5;
     }
   }
-  dispose() { this.scene.remove(this.group); this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); }); }
+  dispose() { this.scene.remove(this.group); this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); }); bedTex = null; }
 }

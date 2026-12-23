@@ -76,6 +76,7 @@ export function buildDistance(env) {
     if (inLow(x, z)) continue;
     if (Math.abs(x - M.x) < 150 && z > M.z - 100) continue;                   // keep the monument's sightline clear
     const R = 45 + r() * 110, H = 50 + r() * 120 + dist * 0.05;
+    if (x + R * 3.3 > MESH.x0 && x - R * 3.3 < MESH.x1 && z + R * 3.3 > MESH.z0) { r(); r(); continue; }   // (its foot stood in the Descent's arena)
     far.push(butte(strata, {
       x, z, y0: lowY(x, z) - 20, height: H + 20, radius: R, sx: 1 + r() * 1.2, yaw: r() * TAU, seed: 400 + k,
       rowH: 4.5 / detail, segLen: 14 / detail, amp: 4.5, erosion: 2.0, erosionFreq: 0.03, fracture: 3, lobes: 0.24, lobeFreq: 1.5, lobeV: 0.004,

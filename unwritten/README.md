@@ -429,6 +429,8 @@ src/
     draftMaterial.js      the pencil-on-paper shader (rigid-part skinning, hatching, finish edge, tears, ink, erase)
     draft.js              what every Draft shares: life cycle, damage, graphite construction, pentimenti, scuffs, notes
     scrawl.js hatcher.js  the two kinds: how they think, move and pose (hunting)
+    motion.js clips.js    how they move: keyed wind-ups, strikes and recoveries, planted feet, the push of a blow, felling
+    heft.js               the weight of the three level bosses (Striker, Setter, mill): rock, recoil, settle; drawn only
     life.js               what they do when not hunting: tracing, mirroring, reaching, grooming, taking kept lines, watching the Ouren,
                           stamping on crumbs, re-ruling the eaten ground
     crumbs.js             eraser crumbs: shed by corrections, eat scuffs, ruled lines and kept lines, split, dry out

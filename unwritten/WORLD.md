@@ -278,8 +278,11 @@ where his give it out). The design rules:
   the side plane, and a jaw that was never decided (drawn twice).
 - **Pentimenti.** The faint lines of where its limbs were a moment ago stay behind it. It never rubs
   out its mistakes properly.
-- **Drawn, not animated.** Pose and position are both redrawn twelve times a second, and every
-  redraw re-rolls the tremble, the paper's edge and the graphite.
+- **Drawn, not animated.** Pose and position are both redrawn twelve times a second (twenty-four when it
+  is near him), and every redraw re-rolls the tremble, the paper's edge and the graphite.
+- **It has weight.** Its feet stay where they are set down and step to catch the body. A blow pushes it the way
+  the blow went; a heavy one puts it on a knee; a parry throws it open; and when it is undone it flies the way it was
+  struck before it comes apart. Paper, but paper with somebody's stance in it.
 - **It leaves marks.** A ruled ring where it sleeps (with a few scribbles), and short scuffs of
   graphite where its feet (or knuckles) come down, fading.
 - **Damage is drawing.** A blow tears the paper, a ragged hole you can see through, smudged at the
@@ -551,6 +554,16 @@ loads; he rests by laying his hand in the clay at the water's edge, and the clay
 to drying clay, and the pug-mill on the floor: the Makers' kneader, read by its crank and the rings on the wet floor).
 The Ouren of Ahn-Meru came here for clay too; the last column of their tally has only three loads, and one basket
 was filled and never carried down. Nothing says why.
+
+**What the things left in the three levels tell** (`detail.js` in each; the notes' second passes). *The Descent*: a line
+of river pebbles on the mid landing's wall, twenty-three, as many as the beads over Kolu's fire, the dust thinner on each
+than on the one before; a stone at the mouth of the Round where someone counted the Striker's blows. *Ahn-Meru*: down both
+walls of the cleft a line worn by hands at hip height, less deep on the side for coming back; a caved dome's shell laid out
+on the floor in eleven numbered pieces, with room for a twelfth, being mended with red clay carried from the pits; a yoke
+set down over two baskets of it, gone hard. *The Clay Pits*: three people dug the faces, by their marks (a thumb, two
+strokes, three dots), fewer of them the lower the face, one at the last; a loaded sledge on the second bench, its rope tied
+as you tie it when you are coming straight back; and under the water, where the mill stood, the one peg the whole pit was
+set out from. Whose pebbles, whose hands, who was mending, and why they stopped are not said.
 
 ### The Low Country (the open land: where the roads go on)
 

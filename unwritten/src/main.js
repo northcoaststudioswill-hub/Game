@@ -69,6 +69,8 @@ installSaves();
 const q = new URLSearchParams(location.search);
 const UP = new THREE.Vector3(0, 1, 0);
 
+const VALLEY_SMALL = new Set(['traces', 'cairn', 'sherds', 'memory-fragment', 'liri-stones', 'strike-stele', 'hiv-stones', 'sherdlings', 'descent-life', 'descent-rest']);
+
 class Game {
   constructor(hud) {
     const canvas = document.getElementById('view');
@@ -1225,7 +1227,16 @@ class Game {
     this.sun.position.copy(this._sp).addScaledVector(d, 110);
   }
 
-  render() { this.post.render(this.scene, this.camera); }
+  render() {
+    // out in the Low Country the valley's small things are half a kilometre off, and were still some two hundred draws a frame
+    const c = this.controller, hid = this._hid || (this._hid = []);
+    if (this.low && c && this.low.inLow(c.pos.x, c.pos.z)) {
+      for (const o of this.scene.children) if (o.visible && VALLEY_SMALL.has(o.name)) { o.visible = false; hid.push(o); }
+      const D = this.descent; if (D) for (const o of D.group.children) if (o.visible && VALLEY_SMALL.has(o.name)) { o.visible = false; hid.push(o); }
+    }
+    this.post.render(this.scene, this.camera);
+    for (const o of hid) o.visible = true; hid.length = 0;
+  }
 
   /** Debug: force a single animation layer / parameters and a fixed orbit camera (used by tools/poses.mjs). */
   debugPose(o) {
