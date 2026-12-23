@@ -31,7 +31,7 @@ export class Arrows {
           if (!behind) a = Math.atan2(y - H / 2, x - W / 2);
           const cx = (L + R) / 2, cy = (T + B) / 2, k = Math.min((R - L) / 2 / Math.max(1e-3, Math.abs(Math.cos(a))), (B - T) / 2 / Math.max(1e-3, Math.abs(Math.sin(a))));
           x = cx + Math.cos(a) * k; y = cy + Math.sin(a) * k;
-          if (wide) { const left = x < W * 0.4, right = x > W * 0.64; if (left && y < r * 13) y = r * 13; if (right && y < r * 14) y = r * 14; const low = r * (right && window.__game.ui?.hud.t.more > 0 ? 24 : right && touch ? 25 : 14); if ((left || right) && y > H - low) y = H - low; }
+          if (wide) { const left = x < W * 0.4, right = x > W * 0.64; if (left && y < r * 13) y = r * 13; if (right && y < r * (touch ? 17 : 13)) y = r * (touch ? 17 : 13); const low = r * (right && window.__game.ui?.hud.t.more > 0 ? 24 : right && touch ? 25 : 14); if ((left || right) && y > H - low) y = H - low; }
           for (let n = 0; n < 6 && used.some((u) => Math.hypot(u[0] - x, u[1] - y) < r * 3.2); n++) { if (Math.abs(Math.cos(a)) * (B - T) > Math.abs(Math.sin(a)) * (R - L)) y += r * 3.4 * (y > cy ? -1 : 1); else x += r * 4 * (x > cx ? -1 : 1); }
           used.push([x, y]);
         }

@@ -8,11 +8,11 @@
 import * as THREE from 'three';
 import { calm } from './prefs.js';
 const ANGLE = (248 * Math.PI) / 180, S = Math.sin(ANGLE), K = Math.cos(ANGLE);
-/** back: metres behind her; side: to her right; up: over her feet; at: [towards the Heartwell from the middle, across, down]; turn: her own. */
+/** back: metres behind her; side: to her right; up: over her feet; at: [towards the Heartwell from the middle, across, down]; turn: her own; sky: how high the grey may stand, so that its torn edge is always in the picture. */
 const SHOTS = {
-  tall: { back: 3.6, side: 0.55, up: 1.75, at: [9, 0.6, 3.2], fov: 58, turn: 0.35 },
-  phone: { back: 3.1, side: -0.95, up: 1.5, at: [9, -2.6, 1.7], fov: 40, turn: 0.2 },
-  wide: { back: 3.4, side: -0.95, up: 1.62, at: [9, -2.4, 2.2], fov: 44, turn: 0.2 },
+  tall: { back: 3.6, side: 0.55, up: 1.75, at: [9, 0.6, 3.2], fov: 58, turn: 0.35, sky: 0.29 },
+  phone: { back: 3.1, side: -0.95, up: 1.5, at: [9, -2.6, 1.7], fov: 40, turn: 0.2, sky: 0.2 },
+  wide: { back: 3.4, side: -0.95, up: 1.62, at: [9, -2.4, 2.2], fov: 44, turn: 0.2, sky: 0.24 },
 };
 
 export class TitleScene {

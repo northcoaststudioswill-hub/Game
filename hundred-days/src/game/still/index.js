@@ -85,7 +85,7 @@ export class Still {
     // the drawn edge follows: a push outwards is seen as a wave, in about six seconds
     const d = this.true - this.e; this.e += Math.abs(d) < 0.02 ? d : Math.sign(d) * Math.min(Math.abs(d), dt * Math.max(0.35, Math.abs(d) * (d > 0 ? 0.5 : 0.8)));
     if (d > 1.5 && !this.pushing && dt > 0) { this.pushing = true; if (!G.room) G.toast('Far off, the grey lets go of something. Colour goes back up the streets like a blind being raised.'); G.sound.at?.('awning', P.pos.x, P.pos.z, {}); } else if (Math.abs(d) < 0.3) this.pushing = false;
-    const s = U.uStill.value; const tw = title ? G.ui.menu.scene.wind : 0; s.x = title ? Math.min(this.e, edge(tw)) : this.e; s.z = line(SKY, this.shown = title ? tw : this.R); s.w = 1; // (behind the main menu it is as the last life left it)
+    const s = U.uStill.value; const tw = title ? G.ui.menu.scene.wind : 0; s.x = title ? Math.min(this.e, edge(tw)) : this.e; s.z = title ? Math.min(G.ui.menu.scene.shot.sky, line(SKY, tw)) : line(SKY, this.R); this.shown = title ? tw : this.R; s.w = 1; // (behind the main menu it is as the last life left it)
     this._inside(dt, ctx);
     this.hush = G.room ? 0 : clamp01(1 - (this.near(P.pos) + 0.6) / 11);
     this.show.update(dt, camera, ctx);

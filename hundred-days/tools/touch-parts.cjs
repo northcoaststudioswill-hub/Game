@@ -31,7 +31,7 @@ exports.talk = async ({ ev, wait, tap, box, snap, ok, frames, at }) => {
 exports.run = async ({ ev, down, move, up, tap, snap, ok, frames, at, W, H }) => {
   const y = H * 0.7, x = W * 0.22; await down(1, x, y); await move(1, x, y - 40); await frames(6); ok('walks', (await at()).moving === 1, (await at()).moving); await move(1, x, y - 78); await frames(8); ok('past the rim she runs', (await at()).moving === 2, (await at()).moving); const a = await at(); await down(2, W * 0.75, H * 0.35); await move(2, W * 0.6, H * 0.35); await frames(3); ok('and looks about', Math.abs((await at()).yaw - a.yaw) > 0.2); await up(2);
   const j = await tap('#thumbs > [data-k="b"]'); await frames(2); ok('and jumps, without stopping', !!j?.free && (await ev(() => window.__game.player.move.stats.leaps)) > 0); await snap('r'); await move(1, x, y - 30); await frames(8); ok('eases back to a walk', !(await ev(() => window.__game.input.run))); await up(1); await frames(6); ok('stops', (await at()).moving === 0);
-  const c = await tap('#hDoom canvas'); await frames(3); ok('the clock tells her everything', !!c?.free && (await ev(() => document.querySelector('#hDoom').classList.contains('open'))), c);
+  const c = await tap('#hDoom .dial'); await frames(3); ok('the clock tells her everything', !!c?.free && (await ev(() => document.querySelector('#hDoom').classList.contains('open'))), c);
 };
 // The sorting table, and winding in time.
 exports.work = async ({ ev, wait, tap, box, snap, ok, frames, how }) => {
