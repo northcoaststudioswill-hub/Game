@@ -8,6 +8,7 @@ import { HAT, PTS } from './rooms.js';
 import { PAL } from './world.js';
 import { rest, spin } from './upperlands.js';
 import { echoRig } from './rigs.js';
+import { make as sound } from './uppersound.js';
 const { sin, cos, PI, max, min, floor, abs } = Math;
 const ease = (u) => ((u = clamp(u, 0, 1)), u * u * (3 - 2 * u));
 const shadow = (r, on) => {
@@ -156,7 +157,7 @@ SCENES.chairs = (S, i, d) => {
       q.a = PI / 2;
       q.st = 'free';
       if (u > 0.02 && u < 0.98 && t % 0.3 < 0.017) S.play('step');
-      if (S.once(0.75)) (S.play('ward'), S.you().kick(-3));
+      if (S.once(0.75)) (sound(S, 'chair'), S.you().kick(-3));
       S.look(-0.4 + 0.05 * t, 2.0, 8.6 + (pt ? 6 : 0), 0.5, pt ? 1.0 : 2.0, -2);
       S.fit(0.6, 3.1, -1.5);
     } else {
@@ -291,7 +292,7 @@ const TOP = {
     return (t) => {
       q.z = 60;
       g.position.set(14.9 + 0.35 * sin(t * 2.1), 22.2 + 0.25 * abs(sin(t * 4.2)), -47.5);
-      if (t % 1.5 < 0.017 && t > 0.5) S.play('knock');
+      if (t % 1.5 < 0.017 && t > 0.5) sound(S, 'hammer');
       const pt = S.portrait(),
         u = ease(t / 9);
       S.look(0, 3 + u * 1.5, 10 + u * 3 + (pt ? 30 : 0), pt ? 4 : 0, (pt ? 8 : 9) + u, -40);
@@ -538,7 +539,7 @@ const walk = (S, B, d) => {
     q.z = 60;
     const c = t % 1.7;
     if (c < 0.017 && t > 0.3) {
-      S.play('knock');
+      sound(S, 'hammer');
       if (o) S.cast[0].r.kick && S.cast[0].r.kick(1.2);
       for (let n = 0; n < 9; n++) S.fx.p((Math.random() - 0.5) * 5, 5.5, -1.4 + (Math.random() - 0.5) * 3, 0, -0.4, 0, 0xffdc96, 0.08, 2.2, 2.2); // prettier-ignore
     }
@@ -585,7 +586,7 @@ const shoreBeat = (S, B, d) => {
     } else {
       q.z = 60;
       o.a = 0.2 + 0.4 * sin(t * 0.7);
-      if (t % 1.7 < 0.017 && t > 0.3) S.play('knock');
+      if (t % 1.7 < 0.017 && t > 0.3) sound(S, 'hammer');
     }
     look(S, 0.4, 3.4, 0, 1.8, 7.8, 1.6, -2, t);
   };

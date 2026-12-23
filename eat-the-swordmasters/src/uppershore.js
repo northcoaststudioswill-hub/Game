@@ -12,6 +12,7 @@ import { PART } from './growth.js';
 import { GHOST, PLACES } from './wants.js';
 import { LIKES, HERE, DRESS } from './keepsakes.js';
 import { stand } from './roadshore.js';
+import { make as sound } from './uppersound.js';
 import { limb, vcol, between, box, cyl } from './upperrigs.js';
 const { sin, cos, PI, max, min, random, abs, floor } = Math;
 const ease = (u) => ((u = clamp(u, 0, 1)), u * u * (3 - 2 * u));
@@ -193,7 +194,7 @@ const inks = {},
 Object.assign(FIN, {
   // every pot he has ever put on a shelf
   clay(e, p, q) {
-    this.A.play('fin', { k: 'abbot' });
+    sound(this.A, 'finclay');
     const G = [0, 1, 2].map(potGeo);
     this.drops(
       22,
@@ -206,7 +207,7 @@ Object.assign(FIN, {
       },
       (d) => {
         if (d.n > 1) return;
-        this.A.play('lid', { n: floor(random() * 8) });
+        sound(this.A, 'upcrack');
         this.fx.burst(d.o.position.x, 0.2, d.o.position.z, 5, 0, TAU, 4, POTS[floor(random() * 5)], { up: 4, s: 0.1, T: 0.6 });
       },
     );
@@ -214,7 +215,7 @@ Object.assign(FIN, {
   },
   // she strikes. All of them
   clock(e, p, q) {
-    this.A.play('fin', { k: 'lamp' });
+    sound(this.A, 'finclock');
     const n = 12;
     this.prop(
       2.9,
@@ -234,7 +235,7 @@ Object.assign(FIN, {
     for (let i = 0; i < n; i++) {
       this.later(
         () => {
-          this.A.play('gong');
+          sound(this.A, 'strike');
           this.fx.ring(q.x, q.z, 0.4, 2 + i * 0.35, 0.4, 0xffc93d, 0.24);
         },
         90 + i * 120,
@@ -243,7 +244,7 @@ Object.assign(FIN, {
   },
   // all of it, at once, and it is not even spring
   grower(e, p, q) {
-    this.A.play('fin', { k: 'reed' });
+    sound(this.A, 'fingrower');
     const n = 26,
       st = new THREE.CylinderGeometry(0.05, 0.07, 1, 6).translate(0, 0.5, 0),
       pt = merge([0, 1, 2, 3, 4, 5, 6].map((i) => ball(0.2, 8, 6).scale(0.6, 1.25, 0.3).translate(0, 0.26, 0).rotateZ((i / 7) * TAU))), // prettier-ignore
@@ -278,7 +279,7 @@ Object.assign(FIN, {
   },
   // it all comes out, and goes up, and then it comes down on everybody
   onion(e, p, q) {
-    this.A.play('fin', { k: 'moth' });
+    sound(this.A, 'finonion');
     const tr = lathe([[0, 0], [0.13, 0.08], [0.15, 0.16], [0.09, 0.3], [0, 0.48]], 12), // prettier-ignore
       ct = lathe([[0.16, 1.0], [0.42, 0.8], [0.72, 0.3], [0.62, 0]], 12); // prettier-ignore
     this.drops(
@@ -296,12 +297,12 @@ Object.assign(FIN, {
           r = 0.9 * Math.sqrt(i);
         return { p: V(q.x + sin(a) * r, 8 + (i % 5) * 0.8, q.z + cos(a) * r * 0.7), v: V(0, -3, 0), w: V(0, 0, 0), g: 15, r: 0, hops: 0, at: 0.7 + 0.035 * i }; // prettier-ignore
       },
-      (d) => d.n < 2 && (this.fx.ring(d.o.position.x, d.o.position.z, 0.1, 0.8, 0.4, 0x7fd8ff, 0.1), random() < 0.3 && this.A.play('pop')), // prettier-ignore
+      (d) => d.n < 2 && (this.fx.ring(d.o.position.x, d.o.position.z, 0.1, 0.8, 0.4, 0x7fd8ff, 0.1), random() < 0.3 && sound(this.A, 'drop')), // prettier-ignore
     );
   },
   // one more, and one more, and one more, and then there is not one
   joiner(e, p, q) {
-    this.A.play('fin', { k: 'puppet' });
+    sound(this.A, 'finjoiner');
     const n = 11,
       g0 = box(2.3, 0.2, 0.9);
     this.prop(

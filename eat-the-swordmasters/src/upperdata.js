@@ -386,28 +386,28 @@ export const UPPER = {
       {
         range: 5.6,
         steps: [
-          { pre: 0.48, shape: arc(4.6, 2.6), dmg: 11, lunge: 0.8, rec: 0.08 },
-          { pre: 0.32, shape: arc(4.6, 2.6), flip: 1, dmg: 11, lunge: 0.8, rec: 0.85 },
+          { pre: 0.48, shape: arc(4.6, 2.6), dmg: 10, lunge: 0.8, rec: 0.08 },
+          { pre: 0.32, shape: arc(4.6, 2.6), flip: 1, dmg: 10, lunge: 0.8, rec: 0.85 },
         ],
       },
-      { only: 1, range: 11, steps: [{ pre: 0.6, shape: line(9.6, 2.2), charge: 1, roll: 1, red: 1, dmg: 15, rec: 1.0 }] },
+      { only: 1, range: 11, steps: [{ pre: 0.6, shape: line(9.6, 2.2), charge: 1, roll: 1, red: 1, dmg: 13, rec: 1.0 }] },
       // it all comes out at once
-      { range: 30, w: 0.9, steps: [{ pre: 0.55, ring: { v: 5.2, max: 9 }, dmg: 10, rec: 0.5 }, { pre: 0.2, zones: { n: 2, r: 1.5 }, red: 1, dmg: 10, rec: 0.9 }] }, // prettier-ignore
-      { range: 8, steps: [{ pre: 0.42, shape: line(7.4, 1.05), dmg: 11, lunge: 1.4, rec: 0.75 }] },
+      { range: 30, w: 0.9, steps: [{ pre: 0.55, ring: { v: 5.2, max: 9 }, dmg: 9, rec: 0.5 }, { pre: 0.2, zones: { n: 2, r: 1.5 }, red: 1, dmg: 9, rec: 0.9 }] }, // prettier-ignore
+      { range: 8, steps: [{ pre: 0.42, shape: line(7.4, 1.05), dmg: 10, lunge: 1.4, rec: 0.75 }] },
       {
         // a coat, thrown off. It comes back. It is his
         p: 2,
         range: 13,
         w: 1.2,
-        steps: [{ pre: 0.46, proj: { n: 3, spread: 0.95, speed: 8.6, back: 0.85, r: 0.5 }, dmg: 9, rec: 0.7 }],
+        steps: [{ pre: 0.46, proj: { n: 3, spread: 0.95, speed: 8.6, back: 0.85, r: 0.5 }, dmg: 8, rec: 0.7 }],
       },
       {
         p: 2,
         range: 9,
         w: 1.2,
         steps: [
-          { pre: 0.42, shape: disc(2.3), leap: 1, red: 1, dmg: 13, rec: 0.08 },
-          { pre: 0.24, shape: arc(4.0, 2.6), dmg: 11, lunge: 1.2, rec: 0.75 },
+          { pre: 0.42, shape: disc(2.3), leap: 1, red: 1, dmg: 11, rec: 0.08 },
+          { pre: 0.24, shape: arc(4.0, 2.6), dmg: 10, lunge: 1.2, rec: 0.75 },
         ],
       },
       {
@@ -416,10 +416,10 @@ export const UPPER = {
         range: 8,
         w: 2.2,
         steps: [
-          { pre: 0.24, shape: arc(3.2, 2.3), dmg: 9, lunge: 2.6, rec: 0.02 },
-          { pre: 0.12, shape: arc(3.2, 2.3), flip: 1, dmg: 9, lunge: 1.4, rec: 0.02 },
-          { pre: 0.12, shape: line(6.4, 1.0), dmg: 10, lunge: 1.8, rec: 0.02 },
-          { pre: 0.34, shape: disc(2.6), leap: 1, red: 1, dmg: 13, rec: 0.95 },
+          { pre: 0.24, shape: arc(3.2, 2.3), dmg: 8, lunge: 2.6, rec: 0.02 },
+          { pre: 0.12, shape: arc(3.2, 2.3), flip: 1, dmg: 8, lunge: 1.4, rec: 0.02 },
+          { pre: 0.12, shape: line(6.4, 1.0), dmg: 9, lunge: 1.8, rec: 0.02 },
+          { pre: 0.34, shape: disc(2.6), leap: 1, red: 1, dmg: 11, rec: 0.95 },
         ],
       },
     ],

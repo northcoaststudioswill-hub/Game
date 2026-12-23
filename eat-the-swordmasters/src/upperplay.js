@@ -20,6 +20,7 @@ import { THEMES, STINGS } from './score.js';
 import { follow } from './upperlands.js';
 import { made } from './uppershore.js';
 import { heed } from './upperwants.js';
+import { SOUND, make as sound } from './uppersound.js';
 import './upperrigs.js';
 import './upperfolk.js';
 import './upperscenes.js';
@@ -898,34 +899,33 @@ export class Upper {
         }
         break;
       case 'upturn':
-        A.play('ward');
+        sound(A, 'upturn');
         float('the other way', p.x, p.z, 'dim');
         break;
       case 'upnail':
-        A.play('knock');
-        this.c.later(() => sim.state === 'fight' && A.play('knock'), 190);
+        sound(A, 'upnail');
         fx.burst(v.x, 0.1, 0, 10, 0, TAU, 4, 0xffdc96, { up: 5, s: 0.1, T: 0.6 });
         fx.mark({ t: 'line', x: v.from, z: -v.z, a0: 0, len: v.z * 2, w: 2 }, true, v.T, 'z');
         break;
       case 'upgone':
-        A.play('boom');
+        sound(A, 'upgone');
         for (let i = 0; i < 12; i++) fx.p(v.x + (random() - 0.5) * 2, 0, (random() - 0.5) * 9, 0, 3, 0, 0xffdc96, 0.11, 0.7, 12);
         break;
       case 'upsprout':
-        A.play('lid', { n: 5 });
+        sound(A, 'upsprout');
         fx.burst(v.x, 0.1, v.z, 9, 0, TAU, 3, 0x6a2f3a, { up: 5, s: 0.1, T: 0.5 });
         break;
       case 'upchop':
-        A.play('hit', { k: 'reed' });
+        sound(A, 'upchop');
         fx.burst(v.x, 1, v.z, 8, v.a, 2, 6, 0x8fdc4a, { up: 4, s: 0.1 });
         fx.star(v.x, 1.1, v.z, 0.7, 0xffffff, 0.4, 0.6, cam);
         break;
       case 'upfell':
-        A.play('swing', { n: 2, w: 'penance' });
+        sound(A, 'upfell');
         if (!this.told) ((this.told = 1), float('timber', v.x, v.z, 'good'));
         break;
       case 'upthud':
-        A.play('slam');
+        sound(A, 'upthud');
         sh(0.4);
         this.c.world.impact(v.x, v.z, 0.6);
         fx.burst(v.x, 0.2, v.z, 24, 0, TAU, 6, 0x8fdc4a, { up: 6, s: 0.13, T: 0.7 });
@@ -934,19 +934,20 @@ export class Upper {
         A.play('swing', { n: 0, k: 'clay' });
         break;
       case 'uppot':
-        A.play('glint', { x: v.x });
+        sound(A, 'uppot');
         fx.star(v.x, 1.0, v.z, 0.9, 0xffc400, 0, 0, cam);
         break;
       case 'upcrack':
-        A.play('lid', { n: v.cut ? 2 : 7 });
+        sound(A, v.cut ? 'upsmash' : 'upcrack');
         fx.burst(v.x, 0.5, v.z, v.hot ? 20 : 12, 0, TAU, 6, 0xf39a6a, { up: 5, s: 0.12, T: 0.6 });
         if (v.cut) float('smash', v.x, v.z, 'good');
         break;
       case 'updaub':
+        sound(A, 'updaub');
         fx.burst(v.x, 0.2, v.z, 18, 0, TAU, 5, 0xe8774c, { up: 5, s: 0.15, spl: 1 });
         break;
       case 'upsoak':
-        A.play('boom');
+        sound(A, 'upsoak');
         sh(0.5);
         for (let i = 0; i < 70; i++) {
           const a = random() * TAU,
@@ -955,31 +956,31 @@ export class Upper {
         }
         break;
       case 'updry':
+        sound(A, 'updry');
         float('dry', v.x, v.z, 'good');
-        A.play('charge');
         break;
       case 'uptear':
-        A.play('ward');
+        sound(A, 'uptear');
         float('he cannot help it', e.x, e.z, 'dim');
         break;
       case 'uptick':
-        A.play('knock');
+        sound(A, 'uptick');
         fx.ring(e.x, e.z, 0.3, 3.2, 0.35, 0xff3f5f, 0.2);
         break;
       case 'updoor':
-        A.play('ward');
+        sound(A, 'updoor');
         break;
       case 'upspin':
-        A.play('dash');
+        sound(A, 'upspin');
         fx.ring(v.x, v.z, v.r, 1, 0.9, 0xe8774c, 0.4);
         break;
       case 'upspun':
-        A.play('slam');
+        sound(A, 'upspun');
         sh(0.45);
         fx.ring(v.x, v.z, 0.6, v.r * 1.3, 0.35, 0xffffff, 0.6);
         break;
       case 'uphold':
-        A.play('gong');
+        sound(A, 'uphold');
         A.breath && A.breath(v.T * 0.8);
         this.c.world.hush(0xfff4dc, 0.7, 0xffc93d);
         fx.ring(v.x, v.z, 0.4, 14, 0.7, 0xffc93d, 0.5);
@@ -990,40 +991,47 @@ export class Upper {
         break;
       case 'upgo':
         this.c.world.hush(0, 0);
-        A.play('gong');
+        sound(A, 'upgo');
         if (v.n) float(`${v.n} at once`, v.x, v.z, 'good');
         break;
       case 'upagain':
         fx.slash(e.x, 1.1, e.z, v.a, 2.2, 2.4, random() < 0.5 ? 1 : -1, 0xffc93d, { T: 0.2 });
         break;
       case 'upstrike':
-        A.play('gong');
+        sound(A, 'upstrike');
         fx.ring(v.x, v.z, 0.4, 4.8, 0.3, 0xffc93d, 0.3);
         break;
       case 'updress':
-        A.play('charge');
+        sound(A, 'updress');
         fx.ring(v.x, v.z, 2, 0.6, 0.35, 0xf4a63c, 0.5);
         break;
       case 'upcoat':
-        A.play('burst');
+        sound(A, 'upcoat');
         float(v.n ? `${v.n} left` : 'that was the last one', v.x, v.z, 'good');
         fx.burst(v.x, 0.9, v.z, 26, 0, TAU, 8, 0xf4a63c, { up: 5, s: 0.15, T: 0.7 });
         sh(0.35);
         break;
       case 'uponce':
+        sound(A, 'uponce');
         float('one more', p.x, p.z, 'good');
-        A.play('knock');
         break;
       case 'upcup':
-        A.play('shot');
+        sound(A, 'upcup');
         break;
       case 'mine':
         if (v.what === 'uphammer') {
-          A.play('slam');
+          sound(A, 'uphammer');
           sh(0.5);
           fx.ring(v.x, v.z, 0.4, v.shape.r * 1.1, 0.35, 0xffd84a, 0.6);
           fx.burst(v.x, 0.2, v.z, 22, 0, TAU, 6, 0xffdc96, { up: 6, s: 0.13 });
         }
+        break;
+      case 'strike':
+        // whatever it is made of, on top of the ordinary swing
+        if (e && UPFOLK[e.k]) sound(A, e.k);
+        break;
+      case 'kill':
+        if (e && e.d.splits) sound(A, 'split');
         break;
       case 'cue':
         if (v.c === 'helper' && v.who === 'chair') {
@@ -1042,6 +1050,10 @@ export class Upper {
         if (e.d.face && Math.abs(((v.a + PI - e.uA + 3 * PI) % TAU) - PI) > 1.9 && !e.uBack) ((e.uBack = 1), float('from behind', e.x, e.z, 'good')); // prettier-ignore
         break;
     }
+  }
+  // for the tests
+  get sounds() {
+    return { SOUND, make: sound };
   }
   bob(x, z, T0) {
     const m = part(BOBG, BOBM, {});

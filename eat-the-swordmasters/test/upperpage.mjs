@@ -1,5 +1,6 @@
 // Above the chair in the real page: how it opens, the whole way up from the one who ate first to the last page, left and picked up again
 // on every floor and in the middle of the end, the short way afterwards, and whether it all fits on a phone held either way.
+import fs from 'fs';
 import { launch, open, ok, done, freeze } from './lib.mjs';
 const b = await launch(),
   who = { reed: { ate: 0, spared: 1 }, abbot: { ate: 1, spared: 0 }, thread: { ate: 0, spared: 1 }, lamp: { ate: 1, spared: 0 } },
@@ -231,6 +232,34 @@ const resume = async (p) => {
   // an old build would have nothing to say about any of this
   const old = await p.evaluate(() => { const s = __ets.store.get(); return [typeof s.led.upper, s.led.m.reed.spared]; }); // prettier-ignore
   ok('what was there before is still there', old[0] === 'object' && old[1] >= 1, old);
+}
+// ---------------------------------------------------------------- nothing up there is silent
+{
+  const used = ['upperplay', 'uppershore', 'upperscenes'].flatMap((f) => [...fs.readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8').matchAll(/sound\([^,]+, (?:v\.cut \? )?'(\w+)'(?: : '(\w+)')?/g)].flatMap((m) => [m[1], m[2]].filter(Boolean))), // prettier-ignore
+    p = await open(b, { save: SAVE });
+  const r = await p.evaluate(
+    async (folk) => {
+      const G = __ets,
+        A = G.audio,
+        { SOUND, make } = G.upper.sounds,
+        o = {};
+      for (const id of Object.keys(SOUND)) o[id] = await A.measure(3, (play) => make({ play }, id), { quiet: 1 });
+      for (const id of folk) {
+        o['tech ' + id] = await A.measure(2, (play) => play('tech', { id }), { quiet: 1 });
+        o['hit ' + id] = await A.measure(1, (play) => play('hit', { k: id }), { quiet: 1 });
+      }
+      // and every single thing a line asks for is something that can be played
+      for (const k of new Set(Object.values(SOUND).flatMap((L) => L.map((q) => q[0])))) o['part ' + k] = await A.measure(2, (play) => play(k), { quiet: 1 }); // prettier-ignore
+      return o;
+    },
+    ['clay', 'clock', 'grower', 'onion', 'joiner'],
+  );
+  const ids = Object.keys(r),
+    dumb = ids.filter((k) => !(r[k].top > -40)),
+    loud = ids.filter((k) => r[k].peak > 1),
+    gone = used.filter((k) => !r[k]);
+  ok(`${ids.length} sounds from above the chair, and none is silent or clips`, ids.length > 60 && used.length > 25 && !dumb.length && !loud.length && !gone.length, { dumb, loud: loud.map((k) => k + ' ' + r[k].peak), gone }); // prettier-ignore
+  if (process.argv.includes('-v')) console.log(ids.map((k) => `${k} ${r[k].top}dB ${r[k].peak} ${r[k].sec}s`).join('\n'));
 }
 // ---------------------------------------------------------------- does it fit
 for (const [w, h] of [
