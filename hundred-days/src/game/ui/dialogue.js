@@ -21,7 +21,7 @@ export class Dialogue {
   /** Where the words begin: what is above them (or to the right of them) is the face's. */
   _measure() {
     if (this.el.hidden) return; const top = $('#dlgHead').getBoundingClientRect().top, wide = innerWidth > innerHeight, f = this.ui.talkcam.free, k = Math.round(top); if (this._top !== k) { this._top = k; this.el.style.setProperty('--top', `${k}px`); }
-    f.wide = wide; f.top = wide ? 0.02 : 0.05; f.bottom = wide ? 0.86 : Math.max(0.3, Math.min(0.72, top / innerHeight));
+    f.wide = wide; f.top = wide ? 0.02 : 0.05; f.bottom = wide ? 0.86 : Math.max(0.19, Math.min(0.72, top / innerHeight));
   }
 
   /** How well they know the courier: only when it has just grown. (Otherwise it is on their own page.) */

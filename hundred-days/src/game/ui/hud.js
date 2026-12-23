@@ -82,7 +82,7 @@ export class Hud {
     const F = G.fight, S = fight ? F.ilse : null, max = S ? S.max : TURNS, n = S ? S.turns : Math.round(P.energy * TURNS * 4) / 4, cap = S ? max : (this.o?.cap ?? 1) * TURNS; if (this.shown === 0 && n) this.shown = n; const d = n - this.shown; this.shown += Math.abs(d) < 0.03 ? d : d * Math.min(1, dt * 7);
     this._spring(this.shown / max, cap / max);
     if (n !== this.turns) { if (this.turns !== null && fight && n < this.turns) { E.spring.classList.remove('hurt'); void E.spring.offsetWidth; E.spring.classList.add('hurt'); } this.turns = n; text(E.n, count(n)); flag(E.spring, 'low', n <= 2); }
-    flag(this.shade, 'deep', this.game.ui.notices.now || this.timed || !E.late.hidden || E.danger.firstChild || this.t.doom > 0);
+    flag(this.shade, 'deep', !fight && (this.game.ui.notices.now || this.timed || !E.late.hidden || E.danger.firstChild || this.t.doom > 0));
     // the pointer beside the line, and a mark over the place itself
     const at = g?.pos ? this._where(g.pos) : null; flag(E.ptr, 'dot', !at);
     if (at) {

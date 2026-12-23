@@ -25,7 +25,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 const CSS = `
-#rhythm{position:fixed;inset:0;pointer-events:none;color:#fff;text-align:center;text-shadow:var(--sh)}
+#rhythm{position:fixed;inset:0;z-index:2;pointer-events:none;color:#fff;text-align:center;text-shadow:var(--sh)}
 #rhythm::before{content:'';position:absolute;inset:0;background:linear-gradient(#0b141c8c,#0b141c00 24%,#0b141c00 44%,#0b141c99 70%,#0b141cd9)}
 #rhythm .rw{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:max(1.2rem,env(safe-area-inset-bottom));pointer-events:auto;cursor:pointer;touch-action:none}
 #rhythm .rt{position:absolute;left:2.8rem;right:3rem;top:var(--mt);text-align:left}

@@ -66,7 +66,7 @@ export class TalkCam {
     const over = c.shot !== 'single', fov = over ? (tall ? 44 : 32) : tall ? 38 : 27, free = this.free.bottom - this.free.top;
     // how much of the free height the face takes decides the distance
     let dist = (head * 1.15) / (2 * Math.tan((fov * Math.PI) / 360) * free * (over ? 0.29 : wide ? 0.41 : 0.52));
-    dist = lying ? 1.45 : over ? Math.max(gap + 0.55, Math.min(dist, gap + 1.15)) : Math.max(0.95, Math.min(dist, 1.9));
+    dist = lying ? 1.45 : over ? Math.max(gap + 0.55, Math.min(dist, gap + 1.15)) : Math.max(0.95, Math.min(dist, free < 0.25 ? 2.6 : 1.9));
     const angles = over ? [0.3, 0.38, 0.24, 0.5, 0.7] : [0.42, 0.55, 0.3, 0.75, 0.18];
     const sides = c.side ? [c.side] : [1, -1]; let best = null;
     const off = wrap(faceYaw - toO), swung = Math.abs(off) > 0.5 && c.shot === 'single' ? [off * 0.8, off, off * 0.55] : []; // half turned away: come round to where the face is
