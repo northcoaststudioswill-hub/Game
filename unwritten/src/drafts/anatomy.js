@@ -43,12 +43,25 @@ const fingers = (s, len, curl) => {
   return out;
 };
 
+/** How a two-legged figure stands and steps (motion.js): the legs' lengths, where each foot rests, how far the body goes
+ *  past a foot before it is picked up (near + per * speed, at most reach), and how it takes a blow. */
+const walker = (py, l1, l2, x, more = {}) => ({
+  pelvis: [0, py, 0], near: 0.17, per: 0.15, reach: 0.44, swing: 0.32, lift: 0.17, give: 1, arms: 1, stamp: true,
+  limbs: [
+    { g: 0, up: 'hipL', lo: 'knL', end: 'ankL', l1, l2, x, z: 0.03, ankle: 0.05, c: 3, out: 0.14 },
+    { g: 1, up: 'hipR', lo: 'knR', end: 'ankR', l1, l2, x: -x, z: -0.03, ankle: 0.05, c: 6, out: -0.14 },
+  ], ...more,
+});
+/** A stroke gone over until it is nearly solid: what is left of a part its maker never drew, heavy enough to read from
+ *  across the ground (the line of action through the waist, a shin, a foot). */
+const stroke = (a, b, r0, r1) => L(a, b, r0, r1, 0.3, 1, { acc: 2 });
+
 export const SCRAWL = {
   kind: 'scrawl', scale: 0.92, height: 2.62, hp: 3,
   paper: '#efe5cf', accent: '#c0613e', tone: 0,
   joints: [
     { n: 'pelvis', p: null, pos: [0, 1.22, 0], circle: 0.19, prims: [{ k: 'box', c: [0, -0.01, 0], s: [0.31, 0.2, 0.19], fin: 0.42 }] },
-    { n: 'spine', p: 'pelvis', pos: [0, 0.11, 0], prims: [] },
+    { n: 'spine', p: 'pelvis', pos: [0, 0.11, 0], prims: [stroke([0, -0.06, -0.01], [0, 0.4, 0.01], 0.013, 0.017)] },
     { n: 'chest', p: 'spine', pos: [0, 0.4, 0], prims: [
       E([0, 0.17, 0], [0.165, 0.25, 0.125], [0.35, 1], { finAxis: 1, finRange: [-0.07, 0.05] }),
       E([-0.05, 0.19, 0.098], [0.05, 0.062, 0.03], 1, { acc: 1 }),
@@ -65,13 +78,13 @@ export const SCRAWL = {
     { n: 'wrR', p: 'elR', pos: [0, -0.57, 0], prims: [E([0, -0.065, 0.004], [0.047, 0.068, 0.019], 1), ...fingers(-1, 0.27, 0.35)] },
     // the abandoned arm
     { n: 'shL', p: 'chest', pos: [0.235, 0.32, 0], circle: 0.075, prims: [L([0, 0, 0], [0, -0.6, 0], 0.054, 0.04, 0.2, [0.85, 0.05])] },
-    { n: 'elL', p: 'shL', pos: [0, -0.6, 0], circle: 0.055, prims: [L([0, 0, 0], [0, -0.56, 0], 0.04, 0.027, 0.15, 0)] },
+    { n: 'elL', p: 'shL', pos: [0, -0.6, 0], circle: 0.055, prims: [L([0, 0, 0], [0, -0.56, 0], 0.04, 0.027, 0.15, 0), stroke([0, 0, 0], [0, -0.56, 0], 0.01, 0.007)] },
     { n: 'wrL', p: 'elL', pos: [0, -0.56, 0], prims: [E([0, -0.08, 0], [0.05, 0.085, 0.02], 0)] },
     // legs: blocked in, unresolved below the knee
     ...['L', 'R'].flatMap((side) => { const s = side === 'L' ? 1 : -1; return [
       { n: 'hip' + side, p: 'pelvis', pos: [s * 0.1, -0.07, 0], circle: 0.085, prims: [L([0, 0, 0], [0, -0.6, 0], 0.074, 0.048, 0.22, [0.95, 0.55])] },
-      { n: 'kn' + side, p: 'hip' + side, pos: [0, -0.6, 0], circle: 0.06, prims: [L([0, 0, 0], [0, -0.58, 0], 0.05, 0.03, 0.18, [0.55, 0])] },
-      { n: 'ank' + side, p: 'kn' + side, pos: [0, -0.58, 0], prims: [L([0, -0.025, -0.03], [0, -0.05, 0.17], 0.036, 0.018, 0, 0)] },
+      { n: 'kn' + side, p: 'hip' + side, pos: [0, -0.6, 0], circle: 0.06, prims: [L([0, 0, 0], [0, -0.58, 0], 0.05, 0.03, 0.18, [0.9, 0.12]), stroke([0, -0.16, 0], [0, -0.575, 0], 0.008, 0.013)] },
+      { n: 'ank' + side, p: 'kn' + side, pos: [0, -0.58, 0], prims: [L([0, -0.025, -0.03], [0, -0.05, 0.17], 0.036, 0.018, 0, 0), stroke([0, -0.02, -0.04], [0, -0.035, 0.17], 0.014, 0.009)] },
     ]; }),
   ],
   action: [['head', [0, 0.3, 0.02]], ['neck', [0, 0.08, 0.02]], ['chest', [0, 0.2, 0.03]], ['spine', [0, 0, 0]], ['pelvis', [0, -0.05, 0]], ['kn' + 'R', [0, -0.1, 0]]],
@@ -80,6 +93,7 @@ export const SCRAWL = {
   feet: ['ankL', 'ankR'], stride: 0.9,
   hand: 'wrR', eye: ['head', [0.038, 0.118, 0.12]],
   annotate: true,
+  rig: walker(1.22, 0.6, 0.58, 0.13),
 };
 
 // ---------------------------------------------------------------- the Hatcher
@@ -92,7 +106,7 @@ export const HATCHER = {
   paper: '#e2d6bd', accent: '#a86a3a', tone: 0.3,
   joints: [
     { n: 'pelvis', p: null, pos: [0, 0.64, 0], circle: 0.15, prims: [{ k: 'box', c: [0, 0, 0], s: [0.24, 0.17, 0.17], fin: 0.3 }] },
-    { n: 'spine', p: 'pelvis', pos: [0, 0.09, 0], prims: [] },
+    { n: 'spine', p: 'pelvis', pos: [0, 0.09, 0], prims: [stroke([0, -0.05, -0.02], [0, 0.3, -0.02], 0.016, 0.02)] },
     { n: 'chest', p: 'spine', pos: [0, 0.3, 0], prims: [
       E([0, 0.2, 0], [0.27, 0.31, 0.21], 1),
       E([0, 0.36, -0.12], [0.2, 0.2, 0.12], 1),                                // the hump of the back
@@ -114,8 +128,8 @@ export const HATCHER = {
         L([s * 0.035, -0.08, 0.06], [s * 0.04, -0.1, 0.12], 0.018, 0.012, 0, 0.8),
       ] },
       { n: 'hip' + side, p: 'pelvis', pos: [s * 0.11, -0.06, 0], circle: 0.07, prims: [L([0, 0, 0], [0, -0.32, 0], 0.07, 0.05, 0.2, [0.45, 0])] },
-      { n: 'kn' + side, p: 'hip' + side, pos: [0, -0.32, 0], prims: [L([0, 0, 0], [0, -0.28, 0], 0.048, 0.03, 0.1, 0)] },
-      { n: 'ank' + side, p: 'kn' + side, pos: [0, -0.28, 0], prims: [L([0, -0.02, -0.02], [0, -0.04, 0.12], 0.03, 0.016, 0, 0)] },
+      { n: 'kn' + side, p: 'hip' + side, pos: [0, -0.32, 0], prims: [L([0, 0, 0], [0, -0.28, 0], 0.048, 0.03, 0.1, 0), stroke([0, 0, 0], [0, -0.28, 0], 0.011, 0.012)] },
+      { n: 'ank' + side, p: 'kn' + side, pos: [0, -0.28, 0], prims: [L([0, -0.02, -0.02], [0, -0.04, 0.12], 0.03, 0.016, 0, 0), stroke([0, -0.02, -0.03], [0, -0.03, 0.12], 0.013, 0.009)] },
     ]; }),
   ],
   action: [['head', [0, 0.16, 0.04]], ['neck', [0, 0.04, 0.03]], ['chest', [0, 0.42, -0.1]], ['chest', [0, 0.05, -0.05]], ['pelvis', [0, 0, -0.04]]],
@@ -129,6 +143,14 @@ export const HATCHER = {
     return { at: [u * 0.36, 0.46 - Math.abs(u) * 0.14, -0.22 + Math.abs(u) * 0.06], dir: [u * 1.1, 0.8, -0.5], len: 0.62 - Math.abs(u) * 0.16 };
   }),
   annotate: false,
+  // it stands on four: both knuckles, then both stubs
+  rig: { pelvis: [0, 0.64, 0], near: 0.2, per: 0.16, reach: 0.5, swing: 0.26, lift: 0.14, give: 0.8, arms: 0.5,
+    limbs: [
+      { g: 0, pair: true, arm: 2, up: 'shL', lo: 'elL', end: 'wrL', l1: 0.6, l2: 0.6, x: 0.42, z: 0.62, ankle: 0.12, c: -1, rest: -0.1 },
+      { g: 0, pair: true, arm: 1, up: 'shR', lo: 'elR', end: 'wrR', l1: 0.6, l2: 0.6, x: -0.42, z: 0.7, ankle: 0.12, c: -1, rest: -0.1 },
+      { g: 1, pair: true, up: 'hipL', lo: 'knL', end: 'ankL', l1: 0.32, l2: 0.28, x: 0.16, z: -0.08, ankle: 0.045, c: 3, out: 0.2 },
+      { g: 1, pair: true, up: 'hipR', lo: 'knR', end: 'ankR', l1: 0.32, l2: 0.28, x: -0.16, z: -0.12, ankle: 0.045, c: 6, out: -0.2 },
+    ] },
 };
 
 // ---------------------------------------------------------------- the Gesture
@@ -142,7 +164,7 @@ export const GESTURE = {
   tempo: { run: 1.9, wind: 1.45, lunge: 1.35, measure: false, retreat: 0.9 },
   joints: [
     { n: 'pelvis', p: null, pos: [0, 1.04, 0], circle: 0.16, prims: [{ k: 'box', c: [0, 0, 0], s: [0.24, 0.15, 0.15], fin: 0.45 }] },
-    { n: 'spine', p: 'pelvis', pos: [0, 0.1, 0], prims: [] },
+    { n: 'spine', p: 'pelvis', pos: [0, 0.1, 0], prims: [stroke([0, -0.06, -0.01], [0, 0.34, 0.02], 0.011, 0.014)] },
     { n: 'chest', p: 'spine', pos: [0, 0.32, 0], prims: [
       E([0, 0.14, 0], [0.13, 0.2, 0.1], [0.45, 0.85], { finAxis: 1, finRange: [-0.06, 0.08] }),
       E([-0.04, 0.16, 0.08], [0.04, 0.05, 0.025], 1, { acc: 1 }),
@@ -159,12 +181,12 @@ export const GESTURE = {
     { n: 'wrR', p: 'elR', pos: [0, -0.48, 0], prims: [E([0, -0.055, 0.004], [0.04, 0.058, 0.016], 1), ...fingers(-1, 0.22, 0.5)] },
     // the other arm: a single flung stroke
     { n: 'shL', p: 'chest', pos: [0.19, 0.26, 0], circle: 0.06, prims: [L([0, 0, 0], [0, -0.5, 0], 0.04, 0.03, 0.15, [0.6, 0.3])] },
-    { n: 'elL', p: 'shL', pos: [0, -0.5, 0], circle: 0.045, prims: [L([0, 0, 0], [0, -0.46, 0], 0.03, 0.02, 0.1, [0.3, 0])] },
+    { n: 'elL', p: 'shL', pos: [0, -0.5, 0], circle: 0.045, prims: [L([0, 0, 0], [0, -0.46, 0], 0.03, 0.02, 0.1, [0.3, 0]), stroke([0, 0, 0], [0, -0.5, 0], 0.009, 0.005)] },
     { n: 'wrL', p: 'elL', pos: [0, -0.46, 0], prims: [E([0, -0.06, 0], [0.038, 0.065, 0.016], 0)] },
     ...['L', 'R'].flatMap((side) => { const s = side === 'L' ? 1 : -1; return [
       { n: 'hip' + side, p: 'pelvis', pos: [s * 0.085, -0.06, 0], circle: 0.07, prims: [L([0, 0, 0], [0, -0.5, 0], 0.056, 0.038, 0.2, [0.7, 0.45])] },
-      { n: 'kn' + side, p: 'hip' + side, pos: [0, -0.5, 0], circle: 0.05, prims: [L([0, 0, 0], [0, -0.48, 0], 0.038, 0.024, 0.15, [0.45, 0.15])] },
-      { n: 'ank' + side, p: 'kn' + side, pos: [0, -0.48, 0], prims: [L([0, -0.02, -0.025], [0, -0.04, 0.14], 0.028, 0.014, 0, 0)] },
+      { n: 'kn' + side, p: 'hip' + side, pos: [0, -0.5, 0], circle: 0.05, prims: [L([0, 0, 0], [0, -0.48, 0], 0.038, 0.024, 0.15, [0.8, 0.1]), stroke([0, -0.14, 0], [0, -0.48, 0], 0.007, 0.011)] },
+      { n: 'ank' + side, p: 'kn' + side, pos: [0, -0.48, 0], prims: [L([0, -0.02, -0.025], [0, -0.04, 0.14], 0.028, 0.014, 0, 0), stroke([0, -0.02, -0.03], [0, -0.03, 0.15], 0.012, 0.007)] },
     ]; }),
   ],
   // the line of action is the drawing: long, curved, from crown to the trailing foot
@@ -174,6 +196,7 @@ export const GESTURE = {
   feet: ['ankL', 'ankR'], stride: 1.05,
   hand: 'wrR', eye: ['head', [0.03, 0.1, 0.1]],
   annotate: false,
+  rig: walker(1.04, 0.5, 0.48, 0.1, { reach: 0.52, swing: 0.24, lift: 0.2, give: 1.15 }),
 };
 
 // ---------------------------------------------------------------- the Sitter

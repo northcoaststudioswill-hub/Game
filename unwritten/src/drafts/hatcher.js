@@ -18,6 +18,7 @@
 import { Draft, clamp, lerp, ease, hash, INK, CONS } from './draft.js';
 import { HATCHER } from './anatomy.js';
 import { live, leaveLife } from './life.js';
+import { THROW, ROCKED, BOWLED, ROLLED } from './clips.js';
 
 const ORDER = [2, 3, 1, 4, 0, 5];       // the bundles it pulls first, from the middle of the back out
 
@@ -25,6 +26,7 @@ export class Hatcher extends Draft {
   constructor(drafts, x, z, id) {
     super(drafts, HATCHER, x, z, id);
     this.quills = 6; this.regrow = 0; this.holding = false;
+    this.kit = { light: ROCKED, broken: BOWLED, down: [0.3, 0.6], felled: ROLLED };
   }
   get ranged() { return true; }
   mend() { super.mend(); this.quills = 6; this.holding = false; }
@@ -71,7 +73,7 @@ export class Hatcher extends Draft {
         // reach back over the shoulder, pull a bundle off, sling it sidearm
         this.turn(dt, 8); this.vel.multiplyScalar(0.7);
         if (!this.holding && !this.hurtDone && this.t > 0.28) { this.holding = true; this.quills = Math.max(0, this.quills - 3); D.onPluck(this); D.onTell(this); }   // decided: it flickers, with the same tick
-        P.throw = this.t < 0.55 ? ease(clamp(this.t / 0.55, 0, 1)) : -clamp((this.t - 0.55) / 0.12, 0, 1);
+        P.clip = THROW; P.ct = this.t;
         if (!this.hurtDone && this.t >= 0.6) { this.hurtDone = true; this.holding = false; D.throwStrokes(this, player); }
         if (this.t > 1.0) { this.enter('stalk'); this.cd = 1.6 + Math.random() * 1.2; }
         break;
@@ -92,8 +94,10 @@ export class Hatcher extends Draft {
   pose(P) {
     this.resetPose();
     const J = this.J, t = P.t || 0, amp = P.amp || 0, ph = P.phase || 0, cr = P.crouch || 0;
-    const sw = Math.sin(ph) * amp, bob = Math.abs(Math.cos(ph)) * amp;
+    const sw = this.motion.sw * 0, bob = Math.abs(Math.cos(ph)) * amp;
     const TH = P.throw || 0, RD = P.redraw || 0, ST = P.stagger || 0, GR = P.groom || 0, RL = P.rule || 0;
+    // which hands it has other work for than standing on (motion.js puts the rest to the ground)
+    P.HR = TH > 0 ? Math.min(1, TH * 1.5) : TH < 0 ? 1 : 0; P.HL = Math.max(RD, GR, RL); if (ST > 0.3) P.HR = P.HL = 1;
     // pitched forward over its arms, head thrust out and up
     J.pelvis.position.y = 0.64 - 0.28 * cr + 0.04 * bob;
     J.spine.rotation.x = 1.12 + 0.3 * cr + 0.08 * sw;

@@ -183,7 +183,10 @@ export class Drafts {
     return pp.z > m && Math.hypot(pp.x - pos.x, pp.z - Math.min(pos.z, m)) > 2.0 && pp.z - m > 1.7;
   }
   /** At most two of them go for him at once; the rest circle. */
-  attackSlot(s) { let n = 0; for (const o of this.list) if (o !== s && o.committed) n++; return n < 2; }
+  attackSlot(s) { return !this.full(s) && this.time - (this.slotT ?? -9) > 0.4; }      // and never two in step
+  full(s) { let n = 0; for (const o of this.list) if (o !== s && o.committed) n++; return n >= 2; }
+  /** Another of them is near him and after him too (so this one may wait its turn). */
+  company(s) { for (const o of this.list) if (o !== s && !o.ranged && o.alive && o.mode !== 'life' && o.dist < 5.5) return true; return false; }
   throwSlot(s) { let n = 0; for (const o of this.list) if (o !== s && o.mode === 'throw') n++; return n < 2; }
   /** Whether a stroke thrown now could still reach him before the written ground rubs it out. */
   inRange(pp, s) { return (s && s.arena) ? true : pp.z < lineZ(pp.x) + REACH - 1.5; }
@@ -353,7 +356,7 @@ export class Drafts {
       this.app.hud.toast('Unfinished', '<i>Lines in the bare ground draw themselves up into something with an eye. It has not been written. It is hungry to be.</i><br><small>Strike it, or fire the ray (two shots). It will not cross the last line.</small>', 9);
     }
   }
-  onWindup(s) { if (!s.ranged) this.app.sound.scratch(s.pos, 2); }
+  onWindup(s) { if (!s.ranged) { this.slotT = this.time; this.app.sound.scratch(s.pos, 2); } }
   onReach(s) { cue(this.app.sound, 'reach', s.pos, s.heavy ? 1.3 : 1); this.note('longarm'); }
   onLunge(s) { this.app.sound.whoosh(s.pos, s.bodyR ? 1.3 : 0.8); }
 
@@ -520,7 +523,7 @@ export class Drafts {
   parry(s) {
     const A = this.app, c = A.controller;
     const dx = s.pos.x - c.pos.x, dz = s.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
-    s.staggerFor = s.poise ? 1.7 : 1.25; s.broken = true; s.enter('stagger'); s.tellT = null; s.vel.set(dx / d * 5, 0, dz / d * 5); s.ink = Math.max(s.ink, 0.5); s.flash = 1;
+    s.staggerFor = s.poise ? 1.7 : 1.25; s.broken = true; s.reel = 'turned'; s.enter('stagger'); s.tellT = null; s.fellOn = false; s.hitYaw = Math.atan2(-dx, -dz); s._step = -1; if (s.motion) s.motion.kick(dx, dz, 0.5, -0.2, 0.9); s.vel.set(dx / d * 5, 0, dz / d * 5); s.ink = Math.max(s.ink, 0.5); s.flash = 1;
     A.sound.clack(s.pos, 1); A.sound.ink(s.pos, false);
     A.hitStop = Math.max(A.hitStop || 0, 0.11); A.cam.shake = Math.max(A.cam.shake, 0.04); A.input.rumble(0.5, 0.9, 140);
     if (A.burst) A.burst.spawn(this._p.set(s.pos.x, s.pos.y + 1.1, s.pos.z), dx / d, dz / d, 1.2, true);

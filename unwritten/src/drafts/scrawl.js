@@ -29,11 +29,13 @@
 import { Draft, clamp, lerp, ease, hash, CONS, TERRA, INK, GHOST, TELL_LEAD } from './draft.js';
 import { live, leaveLife } from './life.js';
 import { SCRAWL, GESTURE } from './anatomy.js';
+import { CLIPS, SWIPE, LASH, REACH, TURNED, BROKEN, FELLED, FELLED_ON } from './clips.js';
 
 /** How a figure study moves and fights: the Scrawl is deliberate; the Gesture (a quick sketch) darts.
  *  wind/lunge: how fast it winds up and strikes; held: how often a swipe is held back (0..1); reach, rule:
  *  whether it has the long arm and the ruled line; dmg: what its swipe does; heavy: slower, deeper cues. */
 const TEMPO = { run: 1, wind: 1, lunge: 1, measure: true, retreat: 0, held: 0.25, reach: true, rule: true, dmg: 12, ruleCd: 9, reachCd: 6, hw: 3.2 };
+const KIT = { swipe: SWIPE, turned: TURNED, broken: BROKEN, down: [0.44, 0.72], felled: FELLED, felledOn: FELLED_ON };
 const tempo = (T) => ({ ...TEMPO, held: 0, reach: false, rule: false, ...T });
 
 export class Scrawl extends Draft {
@@ -41,6 +43,7 @@ export class Scrawl extends Draft {
     super(drafts, plan, x, z, id);
     this.T = plan.tempo ? tempo(plan.tempo) : TEMPO;
     this.ruleCd = 3 + Math.random() * 3; this.reachCd = 2 + Math.random() * 3; this.rule = null; this.reachE = 0;
+    this.kit = plan.kind === 'gesture' ? { ...KIT, swipe: LASH } : KIT; this.gd = 0; this.way = id % 2 ? 1 : -1; this.toldT = 0;
     this.measureCd = 0; this.corrCd = 3 + Math.random() * 4; this.corr = null; this.offs = [];
   }
 
@@ -59,6 +62,14 @@ export class Scrawl extends Draft {
     this.enter(pattern === 'rule' || pattern === 'reach' ? pattern : 'windup');
     this.drafts.onWindup(this);
     if (pattern === 'held') this.drafts.note('held');
+  }
+
+  /** The stroke's own clip: `t` seconds into its wind-up, its swing or its gathering, on whatever clock this figure keeps. */
+  stroke(P, part, t, dur) {
+    const id = this.kit.swipe, C = CLIPS[id]; P.clip = id;
+    if (part === 0) P.ct = this.told ? C.told + (C.wind - C.told) * clamp((t - this.toldT) / dur, 0, 1) : C.told * clamp(t / dur, 0, 1);
+    else if (part === 1) { P.ct = C.wind + (C.hit - C.wind) * clamp(t / dur, 0, 1); P.smear = t / dur < 0.62 ? 1 : 0; }
+    else P.ct = C.hit + (C.end - C.hit) * clamp(t / dur, 0, 1);
   }
 
   think(dt, player, d) {
@@ -84,12 +95,19 @@ export class Scrawl extends Draft {
         const T = this.T, sp = (d > 3 ? 1.8 : 1.15) * T.run, reach = T.measure ? 2.8 : 2.6;
         if (td > 1.5) { this.vel.set(tx / td * sp, 0, tz / td * sp); moving = 1; } else this.vel.multiplyScalar(0.8);
         P.lean = 0.1 * T.run;
+        // on its guard as he comes near: lower, the worked hand up between them
+        this.gd += ((d < 6.5 ? 1 : 0) - this.gd) * Math.min(1, dt * 4); P.guard = this.gd;
+        // waiting its turn: round him, just out of reach, not on top of whoever is at him
+        if (this.cd > 0.3 && d < 5.5 && D.company(this)) {
+          const ux = (player.pos.x - this.pos.x) / (d || 1), uz = (player.pos.z - this.pos.z) / (d || 1), out = clamp((d - 3.4) * 1.4, -1.3, 1.1), rd = 0.95 * this.way;
+          this.vel.x += (ux * out - uz * rd - this.vel.x) * Math.min(1, dt * 6); this.vel.z += (uz * out + ux * rd - this.vel.z) * Math.min(1, dt * 6); moving = 1;
+        }
         const free = !D.leashBlocked(this.pos, player.pos, this), dy = Math.abs(player.pos.y - this.pos.y);
         if (T.measure && d > 5 && d < 14 && this.measureCd <= 0) { this.enter('measure'); D.onMeasure(this); this.measureCd = 7 + Math.random() * 5; }
         else if (T.rule && this.ruleCd <= 0 && this.cd <= 0 && d > 2.6 && d < 8 && dy < 1.2 && free && D.attackSlot(this)) { this.begin('rule'); this.ruleCd = T.ruleCd * (0.8 + Math.random() * 0.5); }
         else if (T.reach && this.reachCd <= 0 && this.cd <= 0 && d > 3.6 && d < 7.5 && dy < 1.5 && free && D.attackSlot(this)) { this.begin('reach'); this.reachCd = T.reachCd * (0.8 + Math.random() * 0.5); }
         else if (d < reach && this.cd <= 0 && free && D.attackSlot(this)) this.begin(Math.random() < T.held ? 'held' : 'swipe');
-        else if (d < reach && this.cd <= 0) this.cd = 1.2;
+        else if (d < reach && this.cd <= 0) { this.cd = D.full(this) ? 1.2 : 0.45; if (Math.random() < 0.4) this.way = -this.way; }
         break;
       }
       case 'measure': {
@@ -105,19 +123,21 @@ export class Scrawl extends Draft {
         if (this.W == null) this.W = held ? base + 0.45 + Math.random() * 0.45 : base;
         // held: it waits for him to move first; if he dodges while it waits, it waits for him to come out of it
         if (held && !this.told && player.state === 'dodge') this.W = Math.max(this.W, this.t + lead + 0.28);
-        P.windup = ease(clamp(this.t / (base * 0.8), 0, 1)); this.vel.set(0, 0, 0);
-        if (held && !this.told && this.t > base * 0.8) P.tremble = 1;
+        this.vel.set(0, 0, 0);
         this.turn(dt, held && !this.told ? 6 : 8);
-        if (!this.told && this.t >= this.W - lead) { this.told = true; D.onTell(this); }
+        if (!this.told && this.t >= this.W - lead) { this.told = true; this.toldT = this.t; D.onTell(this); }
+        this.stroke(P, 0, this.t, this.told ? lead : base - lead);
+        if (held && !this.told && this.t > base * 0.8) P.tremble = 1;
         // a held stroke follows him out of a dodge thrown too early: the lunge reaches as far as he went
         if (this.t >= this.W) { this.lungeMul = held ? clamp((d - 1.5) / 1.0, 1, 3) : 1; this.enter('strike'); this.strikeDir = this.yaw; D.onLunge(this); }
         break;
       }
       case 'strike': {
         const k = clamp(this.t / (0.34 / this.T.lunge), 0, 1);
-        P.windup = 1 - k; P.strike = Math.min(1, k * 2.2);
+        this.stroke(P, 1, this.t, 0.34 / this.T.lunge);
         const sp = 6.5 * this.T.lunge * (this.lungeMul || 1) * (1 - k * 0.7);
         this.vel.set(Math.sin(this.strikeDir) * sp, 0, Math.cos(this.strikeDir) * sp);
+        P.going = 0.04 + 0.34 / this.T.lunge * ((1 - k) - 0.35 * (1 - k * k)) / (1 - k * 0.7);       // how long it has left to travel, at this speed: where to put its feet
         if (!this.hurtDone && this.t > 0.08 / this.T.lunge && this.t < 0.28 / this.T.lunge && d < 2.0 * Math.max(1, this.scale / 0.92) && Math.abs(player.pos.y - this.pos.y) < 1.6) {
           this.hurtDone = true; D.hurtPlayer(this, this.T.dmg * (this.pattern === 'held' ? 1.2 : 1), this.T.heavy ? 8 : 6);
         }
@@ -143,12 +163,13 @@ export class Scrawl extends Draft {
         const T = this.T, W = 0.78 / T.wind, lead = TELL_LEAD - 0.12;
         this.vel.set(0, 0, 0);
         if (!this.told) { this.turn(dt, 7); this.reachLen = Math.min(d + 0.9, 8.5); }
-        P.coil = ease(clamp(this.t / (W * 0.7), 0, 1));
-        if (!this.told && this.t >= W - lead) { this.told = true; this.reachYaw = this.yaw; D.onTell(this); }
+        P.clip = REACH;
+        if (!this.told && this.t >= W - lead) { this.told = true; this.toldT = this.t; this.reachYaw = this.yaw; D.onTell(this); }
+        P.ct = this.t >= W ? 0.78 + this.t - W : this.told ? 0.6 + 0.18 * clamp((this.t - this.toldT) / lead, 0, 1) : 0.6 * clamp(this.t / (W - lead), 0, 1);
         if (this.t >= W) {
           const u = this.t - W, out = clamp(u / 0.16, 0, 1), back = clamp((u - 0.3) / 0.28, 0, 1);
           const prev = this.reachE; this.reachE = this.reachLen * ease(out) * (1 - ease(back));
-          P.coil = 0; P.reach = this.reachE;
+          P.reach = this.reachE; P.aimK = ease(clamp(u / 0.05, 0, 1)) * (1 - ease(clamp((back - 0.5) * 2, 0, 1))); P.ax = Math.sin(this.reachYaw); P.ay = -0.04; P.az = Math.cos(this.reachYaw);
           if (out < 1 && prev === 0) D.onReach(this);
           // the hand along the line: does it pass through him?
           if (!this.hurtDone && out <= 1 && back === 0) {
@@ -163,7 +184,8 @@ export class Scrawl extends Draft {
       case 'recover': {
         // after a stroke it is open: the longer the stroke, the longer it takes to gather itself
         const RF = this.recoverFor || 0.75;
-        P.strike = this.pattern === 'swipe' || this.pattern === 'held' ? 1 - ease(clamp(this.t / 0.5, 0, 1)) : 0;
+        if (this.pattern === 'swipe' || this.pattern === 'held') this.stroke(P, 2, this.t, RF);
+        else if (this.pattern === 'reach') { P.clip = REACH; P.ct = 1.36 + 0.9 * clamp(this.t / RF, 0, 1); }
         P.lean = 0.3 * Math.max(0, 1 - this.t); if (this.pattern === 'rule') P.rule = 1 - ease(clamp(this.t / RF, 0, 1));
         const R = this.T.retreat;
         if (R && this.t < R) {                     // a gesture darts back out of reach after it strikes
@@ -216,19 +238,19 @@ export class Scrawl extends Draft {
 
   pose(P) {
     this.resetPose();
-    const J = this.J, t = P.t || 0, amp = P.amp || 0, ph = P.phase || 0, sw = Math.sin(ph) * amp, cr = P.crouch || 0;
+    const J = this.J, M = this.motion, t = P.t || 0, amp = P.amp || 0, sw = M.sw, cr = P.crouch || 0;
     const W = P.windup || 0, K = P.strike || 0, ST = P.stagger || 0, MS = P.measure || 0;
     // a long lope: hips rolling, the head carried forward and low, the arms hanging and swinging late
-    J.pelvis.position.y = 1.22 - 0.46 * cr + 0.05 * Math.abs(Math.cos(ph)) * amp;
+    J.pelvis.position.y = 1.22 - 0.46 * cr + 0.05 * (1 - Math.min(1, Math.abs(sw))) * amp;
     J.pelvis.rotation.y = -sw * 0.16; J.pelvis.rotation.z = sw * 0.05;
     J.spine.rotation.x = 0.16 + 0.6 * cr + (P.lean || 0);
     J.chest.rotation.x = 0.14 + 0.25 * cr; J.chest.rotation.y = sw * 0.28; J.chest.rotation.z = 0.05 * Math.sin(t * 0.8 + this.seed);
     J.neck.rotation.x = 0.42 + 0.3 * cr;
     J.head.rotation.x = -0.42 + (P.headX || 0); J.head.rotation.z = 0.18 * Math.sin(t * 0.55 + this.seed) + (P.tilt || 0); J.head.rotation.y = P.look || 0;
     for (const [side, s] of [['L', 1], ['R', -1]]) {
-      const late = Math.sin(ph - 0.7) * amp;
+      const late = M.late;
       J['hip' + side].rotation.x = -sw * 0.75 * s - 0.6 * cr; J['hip' + side].rotation.z = s * 0.04;
-      J['kn' + side].rotation.x = 0.18 + amp * 1.1 * Math.max(0, Math.cos(ph) * s) + 1.6 * cr;
+      J['kn' + side].rotation.x = 0.18 + 1.6 * cr;
       J['ank' + side].rotation.x = -(J['hip' + side].rotation.x + J['kn' + side].rotation.x) * 0.6 + 0.1 * amp;
       J['sh' + side].rotation.x = late * 0.55 * s + 0.12 + 0.3 * cr; J['sh' + side].rotation.z = s * (0.1 + 0.05 * Math.sin(t * 1.3 + s));
       J['el' + side].rotation.x = -0.28 - 0.25 * amp - 0.7 * cr; J['wr' + side].rotation.x = -0.18 + 0.12 * Math.sin(t * 2.3 + s);
@@ -236,6 +258,12 @@ export class Scrawl extends Draft {
     // the abandoned arm hangs a little dead; the worked hand never quite stops moving
     J.shL.rotation.z += 0.06; J.elL.rotation.x *= 0.5;
     J.wrR.rotation.z = -0.15 + 0.12 * Math.sin(t * 1.7); J.wrR.rotation.y = 0.2 * Math.sin(t * 1.1);
+    const GU = P.guard || 0;
+    if (GU > 0) {          // after him, and near: low on its legs, the worked hand up between them and never still, the dead arm trailed
+      J.pelvis.position.y -= 0.12 * GU; J.spine.rotation.x += 0.16 * GU; J.chest.rotation.y -= 0.22 * GU; J.neck.rotation.x += 0.1 * GU; J.head.rotation.x -= 0.22 * GU;
+      J.shR.rotation.x = lerp(J.shR.rotation.x, -0.75 + 0.1 * Math.sin(t * 1.9 + this.seed), GU); J.shR.rotation.z = lerp(J.shR.rotation.z, -0.32, GU); J.elR.rotation.x = lerp(J.elR.rotation.x, -1.45 + 0.14 * Math.sin(t * 2.6), GU);
+      J.wrR.rotation.x = lerp(J.wrR.rotation.x, 0.35 + 0.25 * Math.sin(t * 3.1), GU); J.shL.rotation.x += 0.25 * GU; J.shL.rotation.z += 0.16 * GU;
+    }
     if (MS > 0) {          // measuring him: the arm straight out, thumb up, sighting along it
       J.spine.rotation.x = lerp(J.spine.rotation.x, 0.0, MS); J.chest.rotation.y = lerp(J.chest.rotation.y, 0.4, MS);
       J.shR.rotation.x = lerp(J.shR.rotation.x, -1.5 - (P.aim || 0), MS); J.shR.rotation.z = lerp(J.shR.rotation.z, 0.22 + (P.sweep || 0), MS);
@@ -321,12 +349,12 @@ export class Scrawl extends Draft {
       const yw = m === 'strike' ? this.strikeDir : this.yaw;
       F.set(Math.sin(yw), 0, Math.cos(yw)); R.set(F.z, 0, -F.x);
       const held = this.pattern === 'held' && !told, w = held ? 0.06 : 0.012, k = told ? 1 : clamp(this.t / 0.3, 0, 1);
-      const N = 10, col = told ? TERRA : GHOST;
+      const lash = this.kit && this.kit.swipe === LASH ? -1 : 1, N = 10, col = told ? TERRA : GHOST;
       let px = 0, py = 0, pz = 0;
       for (let i = 0; i <= N; i++) {
         const a = i / N, u = -1 + 2 * a;          // from high on the worked side, down and across
         if (a > k) break;
-        const reach = (0.85 + 0.45 * (1 - u * u)) * s, side = -0.95 * u * s, h = 0.75 * u * s;
+        const reach = (0.85 + 0.45 * (1 - u * u)) * s, side = 0.95 * u * s, h = 0.75 * u * s * lash;
         const x = this.pos.x + F.x * reach + R.x * side, y = y0 - h, z = this.pos.z + F.z * reach + R.z * side;
         if (i) (told ? bold : seg)(px, py, pz, x, y, z, w, col);
         px = x; py = y; pz = z;
@@ -355,9 +383,25 @@ export class Scrawl extends Draft {
     }
   }
 
+  /** A fast stroke smears: the hand's way through the air, drawn behind it as a sheaf of strokes that thins toward the tail. */
+  smear(seg) {
+    const M = this.motion, t = M.trail, n = M.trailN; if (n < 2 || M.smear <= 0) return;
+    for (let i = 0; i < n - 1; i++) {
+      const a = i * 6, b = a + 6, c = Math.max(0, a - 6), e = Math.min((n - 1) * 6, b + 6), w = 5 - i; if (w <= 0 || Math.hypot(t[a] - t[b], t[a + 1] - t[b + 1], t[a + 2] - t[b + 2]) < 0.06) continue;
+      for (let q = 0; q < w; q++) {              // from the fingertips in toward the wrist
+        const k = q / 5; let px = 0, py = 0, pz = 0;
+        for (let s = 0; s <= 3; s++) {
+          const u = s / 3, u2 = u * u, u3 = u2 * u, h0 = -0.5 * u3 + u2 - 0.5 * u, h1 = 1.5 * u3 - 2.5 * u2 + 1, h2 = -1.5 * u3 + 2 * u2 + 0.5 * u, h3 = 0.5 * u3 - 0.5 * u2;
+          const at = (o) => (t[c + o] + (t[c + 3 + o] - t[c + o]) * k) * h0 + (t[a + o] + (t[a + 3 + o] - t[a + o]) * k) * h1 + (t[b + o] + (t[b + 3 + o] - t[b + o]) * k) * h2 + (t[e + o] + (t[e + 3 + o] - t[e + o]) * k) * h3;
+          const x = at(0), y = at(1), z = at(2); if (s) seg(px, py, pz, x, y, z, 0.014, q ? CONS : INK); px = x; py = y; pz = z;
+        }
+      }
+    }
+  }
+
   /** Measuring: a sight line from its eye past its thumb to what it measures (and the height of it, bracketed); tracing: the line it has drawn. */
   extraLines(seg, bold, ring, circle, T) {
-    this.tellLines(seg, bold, T);
+    this.tellLines(seg, bold, T); this.smear(seg);
     const tr = this.trail;
     for (let i = 1; i < tr.length; i++) { const a = tr[i - 1], b = tr[i]; seg(a[0], a[1], a[2], b[0], b[1], b[2], 0.004, TERRA); }
     // the face it keeps drawing itself: an eye, the other eye, a mouth (until a correction takes the head)

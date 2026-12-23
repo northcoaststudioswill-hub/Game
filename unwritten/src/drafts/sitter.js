@@ -20,6 +20,7 @@
 import { Scrawl } from './scrawl.js';
 import { clamp, lerp, ease } from './draft.js';
 import { SITTER } from './anatomy.js';
+import { STAMP, BROKEN } from './clips.js';
 import { STAND } from './study.js';
 
 export { STAND };
@@ -81,14 +82,15 @@ export class Sitter extends Scrawl {
       }
       case 'windup': {
         const W = 0.95;
-        P.windup = ease(clamp(this.t / (W * 0.8), 0, 1)); this.turn(dt, 5); this.vel.set(0, 0, 0);
-        if (!this.told && this.t >= W - 0.22) { this.told = true; D.onTell(this); }
+        this.turn(dt, 5); this.vel.set(0, 0, 0);
+        if (!this.told && this.t >= W - 0.22) { this.told = true; this.toldT = this.t; D.onTell(this); }
+        this.stroke(P, 0, this.t, this.told ? 0.22 : W - 0.22);
         if (this.t >= W) { this.enter('strike'); this.strikeDir = this.yaw; D.onLunge(this); }
         break;
       }
       case 'strike': {           // a long swipe across the front: the whole arc is dangerous
         const k = clamp(this.t / 0.42, 0, 1);
-        P.windup = 1 - k; P.strike = Math.min(1, k * 2.2);
+        this.stroke(P, 1, this.t, 0.42);
         const sp = 3.8 * (1 - k * 0.7);
         this.vel.set(Math.sin(this.strikeDir) * sp, 0, Math.cos(this.strikeDir) * sp);
         if (!this.hurtDone && this.t > 0.1 && this.t < 0.34 && d < 3.9 && Math.abs(player.pos.y - this.pos.y) < 2.2) {
@@ -99,20 +101,20 @@ export class Sitter extends Scrawl {
         break;
       }
       case 'recover': {
-        P.strike = 1 - ease(clamp(this.t / 0.7, 0, 1)); this.vel.multiplyScalar(0.8);
+        this.stroke(P, 2, this.t, 0.9); this.vel.multiplyScalar(0.8);
         if (this.t > 0.9) { this.enter('stalk'); this.cd = 0.8 + Math.random() * 0.8; }
         break;
       }
       case 'stamp': {            // the knee comes up (slowly: the warning), then the foot comes down
         const up = 0.95; this.vel.multiplyScalar(0.7); this.turn(dt, 2);
-        P.stamp = this.t < up ? ease(clamp(this.t / up, 0, 1)) : 1 - ease(clamp((this.t - up) / 0.12, 0, 1));
+        P.clip = STAMP; P.ct = this.t;
         if (!this.hurtDone && this.t >= up + 0.08) { this.hurtDone = true; D.onStamp(this, d); }
         if (this.t > up + 0.45) this.enter('open');
         break;
       }
       case 'open': {             // thrown off balance by its own stamp: down on one knee, open
         this.vel.set(0, 0, 0);
-        P.crouch = 0.55 + 0.04 * Math.sin(this.t * 9); P.stagger = 0.2;
+        P.clip = BROKEN; P.ct = this.t < 1.6 ? 0.66 + 0.06 * Math.sin(this.t * 4.2) : 0.72 + 0.28 * clamp((this.t - 1.6) / 0.5, 0, 1);      // down on one knee, heaving
         if (this.t > 2.1) { this.enter('stalk'); this.cd = 0.4; }
         break;
       }
