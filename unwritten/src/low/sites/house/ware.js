@@ -64,7 +64,7 @@ export function coverGeo() {
   return w.geometry();
 }
 /** One of the floor's small jars, one unit tall. */
-export function smallJarGeo() { const w = new Ware(); w.add(lathe([[0, 0], [0.24, 0], [0.4, 0.2], [0.42, 0.5], [0.26, 0.8], [0.22, 0.88], [0.27, 1], [0.17, 1], [0.13, 0.8], [0, 0.7]], 9), [0, 0, 0], 0, 1, (p, n, c) => { c.copy(p.y > 0.42 ? CLAY.teal : CLAY.sand); if (p.x * n.x + p.z * n.z < 0) c.copy(CLAY.dark); if (Math.abs(p.y - 0.5) < 0.04) c.copy(CLAY.bone); }, 0.2); return w.geometry(); }
+export function smallJarGeo() { const w = new Ware(); w.add(lathe([[0, 0], [0.24, 0], [0.4, 0.2], [0.42, 0.5], [0.26, 0.8], [0.22, 0.88], [0.27, 1], [0.17, 1], [0.13, 0.8]], 8), [0, 0, 0], 0, 1, (p, n, c) => { c.copy(p.y > 0.42 ? CLAY.teal : CLAY.sand); if (p.x * n.x + p.z * n.z < 0) c.copy(CLAY.dark); if (Math.abs(p.y - 0.5) < 0.04) c.copy(CLAY.bone); }, 0.2); return w.geometry(); }
 /** A jar in its cords, hung from the peg it swings on (the peg at 0). */
 export function hungGeo() {
   const w = new Ware(), H = 0.52, y = -1.02;

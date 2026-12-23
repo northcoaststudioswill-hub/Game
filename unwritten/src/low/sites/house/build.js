@@ -38,7 +38,7 @@ export function* buildHouse(site) {
   for (const g of timbers(strata)) wood.push(g); yield;
 
   // ---- the floor
-  { const g = floorTiles(strata, y, (x, z) => site.land.T.at(x, z)); yield; const t = [g, inlays(strata, y)]; yield; const m = site.mesh(mergeSed(t), mats.floor, { cast: false, name: 'house-floor' }); out.floor = m; } yield;
+  { const g = yield* floorTiles(strata, y, (x, z) => site.land.T.at(x, z)); yield; const t = [g, inlays(strata, y)]; yield; const m = site.mesh(mergeSed(t), mats.floor, { cast: false, name: 'house-floor' }); out.floor = m; } yield;
   { const m = out.jars = new THREE.InstancedMesh(smallJarGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 }), JARS.length), M = new THREE.Matrix4(); m.name = 'house-floor-jars'; m.receiveShadow = true;
     JARS.forEach(([x, z], i) => { M.makeRotationY(i * 1.7); M.scale(_v.set(0.15, 0.13 + 0.012 * Math.sin(i * 2.3), 0.15)); M.setPosition(x, y(x, z) - 0.004, z); m.setMatrixAt(i, M); }); m.computeBoundingSphere(); site.near.add(m); }
   HOUSES.forEach(([x, z, hx, hz, h, yaw], i) => {

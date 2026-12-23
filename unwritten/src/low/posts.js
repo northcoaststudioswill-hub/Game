@@ -35,7 +35,10 @@ export class Posts {
   get woken() { return this.list.filter((p) => p.awake || (this.game && this.game.sandbox)); }
 
   register(I, game) {
-    this.game = game; this.chooser.close(); const F = game.player.progress.flags;
+    this.game = game;
+    // the world was made again while he was on his way (the detail setting): he is put back in his body where he is
+    if (document.body.classList.contains('low-going')) { document.body.classList.remove('low-going'); if (game.phase && game.character) game.phase.reset(game.character, game.controller); game.input.enabled = !(game.menu && game.menu.isOpen); }
+    const F = game.player.progress.flags;
     for (const p of this.list) {
       p.awake = !!F['lowPost_' + p.id]; p.lv = p.awake ? 1 : 0;
       p.item = I.add({ id: 'low-post-' + p.id, position: new THREE.Vector3(p.x, -500, p.z), radius: 2.0, prompt: 'Strike the post', onInteract: () => this._reach(p) });

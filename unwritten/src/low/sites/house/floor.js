@@ -13,19 +13,22 @@ import { ROADS, TABLE, lineZ } from '../../plan.js';
 import { C, FY, K, floorR, relief, mapX, mapZ, unX, unZ, onPage, COUNTRY, RINGS, BOWL, KNOLL, HEARTH } from './plan.js';
 import { bedOf } from './roof.js';
 
-/** Paving with one height function: g.y(x, z). */
-export function floorTiles(strata, y, heightAt) {
-  const F = strata.columns[ROW.FLOOR], pale = bedOf(strata, ROW.FLOOR, 'bone'), cream = bedOf(strata, ROW.FLOOR, 'cream');
+/** The paving, on the height y(x, z); its beds from the country's, heightAt(X, Z). A generator: a few rings at a time. */
+export function* floorTiles(strata, y, heightAt) {
+  const pale = bedOf(strata, ROW.FLOOR, 'bone'), cream = bedOf(strata, ROW.FLOOR, 'cream');
   const pos = [], sed = [], idx = [], r = makeRng(8400);
   const country = (x, z) => {
     if (x < COUNTRY.x0 || x > COUNTRY.x1 || z < COUNTRY.z0 || z > COUNTRY.z1) return null;
-    return heightAt(clamp(unX(x), TABLE.x0 + 1, TABLE.x1 - 1), clamp(unZ(z), TABLE.z0 + 1, TABLE.z1 - 1));
+    // (eased over a few metres: at this size a mason would not have cut every dune)
+    let h = 0; for (const [a, b] of [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]]) h += heightAt(clamp(unX(x) + a, TABLE.x0 + 1, TABLE.x1 - 1), clamp(unZ(z) + b, TABLE.z0 + 1, TABLE.z1 - 1)) / 5;
+    return h;
   };
   // what they are bedded in, seen only down the joints
   { const NU = 72, NV = 16, o = bedOf(strata, ROW.FLOOR, 'sand', 1); for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const a = i / NU * TAU, q = lerp(HEARTH.kerb - 0.2, floorR(a) - 0.12, j / NV), x = C.x + Math.cos(a) * q, z = C.z + Math.sin(a) * q; pos.push(x, y(x, z) - 0.06, z); sed.push(o, 0.12, 0); if (i && j) { const b = j * (NU + 1) + i; idx.push(b - NU - 2, b - NU - 1, b, b - NU - 2, b, b - 1); } } }
   // rings of tiles from the hearth's kerb out to the drip of the brim
   const RI = [HEARTH.kerb - 0.06]; while (RI[RI.length - 1] < 12.6) RI.push(RI[RI.length - 1] + (RI.length % 3 === 0 ? 0.5 : 0.64));
   for (let k = 0; k + 1 < RI.length; k++) {
+    if (k % 4 === 3) yield;
     const a = RI[k], b = RI[k + 1], n = Math.max(8, Math.round(TAU * (a + b) / 2 / 0.86)), off = (k * 0.37) % 1;
     for (let i = 0; i < n; i++) {
       const a0 = (i + off) / n * TAU, a1 = (i + 1 + off) / n * TAU, am = (a0 + a1) / 2, R = Math.min(floorR(a0), floorR(a1), floorR(am));
@@ -36,14 +39,13 @@ export function floorTiles(strata, y, heightAt) {
         const E = p === 0 || p === 3 || q === 0 || q === 3, u = [0, 0.05, 0.95, 1][p], v = [0, 0.06, 0.94, 1][q];
         const rr = lerp(a + g, rb - g, v), an = lerp(a0 + g / rr, a1 - g / rr, u), x = C.x + Math.cos(an) * rr, z = C.z + Math.sin(an) * rr, h = country(x, z);
         pos.push(x, y(x, z) + dy + (u - 0.5) * tilt - (E ? 0.034 : 0), z);
-        const co = page ? pale + 0.015 * Math.sin(i * 7 + k) : edge || h === null ? cream + (k % 4 === 0 ? 0.9 : 0) + 0.03 * Math.sin(i * 3.1) : (h + 90) * 0.33 + 0.28;
+        const co = page ? pale + 0.015 * Math.sin(i * 7 + k) : edge || h === null ? cream + (k % 4 === 0 ? 0.9 : 0) + 0.03 * Math.sin(i * 3.1) : (h + 90) * 0.2 - 0.1;
         sed.push(co, E ? 0.32 : 0.8 + 0.06 * Math.sin(i * 2.7 + k), 0);
       }
       for (let q = 0; q < 3; q++) for (let p = 0; p < 3; p++) { const o = base + q * 4 + p; idx.push(o, o + 1, o + 5, o, o + 5, o + 4); }
     }
   }
-  return sedGeo(pos, sed, idx);
-  void F;
+  yield; return sedGeo(pos, sed, idx);
 }
 function sedGeo(pos, sed, idx) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aSed', new THREE.Float32BufferAttribute(sed, 3));
@@ -86,6 +88,13 @@ export function inlays(strata, y) {
   return sedGeo(pos, sed, idx);
 }
 export const ringLine = (R, n = 56) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU - Math.PI / 2; return [R.x + Math.cos(a) * R.r, R.z + Math.sin(a) * R.r, i / n]; });
+
+/** The floor again, plainly, a hair over the paving: what the hearth's light falls on after dark. */
+export function floorSheet(y) {
+  const NU = 60, NV = 16, pos = [], idx = []; for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const a = i / NU * TAU, q = lerp(HEARTH.kerb, floorR(a) - 0.4, j / NV), x = C.x + Math.cos(a) * q, z = C.z + Math.sin(a) * q; pos.push(x, y(x, z) + 0.012, z); if (i && j) { const b = j * (NU + 1) + i; idx.push(b - NU - 2, b - NU - 1, b, b - NU - 2, b, b - 1); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); if (g.attributes.normal.getY(200) < 0) { for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; } g.setIndex(idx); g.computeVertexNormals(); }
+  return g;
+}
 
 // ------------------------------------------------------------------ the small things that stand on it
 /** Where the small jars stand: [x, z, k 0..1 (the order they are lit in)]. */

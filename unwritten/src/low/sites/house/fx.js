@@ -11,7 +11,7 @@ import { glowSprite } from '../../../gameplay/lightLines.js';
 import { roadLine } from '../../height.js';
 import { lineZ } from '../../plan.js';
 import { C, FY, WAYS, RINGS, BOWL, SEATS, HEARTH, relief, mapX, mapZ } from './plan.js';
-import { floorLine, strip, ringLine, JARS, CHAMBERS } from './floor.js';
+import { floorSheet, floorLine, strip, ringLine, JARS, CHAMBERS } from './floor.js';
 
 export const CH = { long: 0, kiln: 1, rows: 2, town: 3, blank: 4, ring: { rows: 5, town: 6, kiln: 7, blank: 8 }, jars: 9, mouths: 10, line: 11, seat: 12 };
 const NC = CH.seat + SEATS.length, y = (x, z) => FY + relief(x, z);
@@ -47,7 +47,7 @@ export class HouseFx {
             a = core * vK.x * (on * 0.75 + 1.4 * exp(-pow((t - vP) / 0.02, 2.0)) * step(0.001, vP) * step(vP, 0.999)); }
           else if (vK.y < 2.5) { float r = length(vS), on = smoothstep(vP, vP - 0.05, t); col = mix(teal, warm, step(0.5, vK.x - 1.0)); float L = min(vK.x, 1.0);
             a = L * on * (exp(-r * r * 14.0) * 0.9 + 0.35 * exp(-r * r * 3.5)) * (0.8 + 0.2 * sin(uT * 1.3 + t * 37.0)) * (1.0 - smoothstep(0.8, 1.0, r)); a += L * 1.2 * exp(-pow((t - vP) / 0.05, 2.0)) * exp(-r * r * 6.0) * step(0.001, vP) * step(vP, 0.999); }
-          else { float r = length(vS); a = vK.x * (exp(-r * r * 4.5) * 0.8) * (1.0 - smoothstep(0.75, 1.0, r)) * (0.9 + 0.1 * sin(uT * 0.9 + t * 2.1)); col = vec3(1.0, 0.8, 0.5); }
+          else { float r = length(vS); a = vK.x * (exp(-r * r * 4.0) * 1.5) * (1.0 - smoothstep(0.75, 1.0, r)) * (0.9 + 0.1 * sin(uT * 0.9 + t * 2.1)); col = vec3(1.0, 0.8, 0.5); }
           a *= 0.72 + 0.4 * uNight; if (a < 0.004) discard; gl_FragColor = vec4(col * a, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -93,7 +93,7 @@ export class HouseFx {
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` });
-    this.lit = ['ceiling', 'pillars', 'floor', 'stone'].map((k) => { const m = new THREE.Mesh(this.h[k].geometry, mat); m.name = 'house-lit'; m.visible = false; m.renderOrder = 3; this.site.near.add(m); return m; });
+    this.lit = ['ceiling', 'pillars', 'floor', 'stone'].map((k) => { const m = new THREE.Mesh(k === 'floor' ? floorSheet(y) : this.h[k].geometry, mat); m.name = 'house-lit'; m.visible = false; m.renderOrder = 3; this.site.near.add(m); return m; });
   }
 
   // ---------------------------------------------------------------- the lights that get up and go

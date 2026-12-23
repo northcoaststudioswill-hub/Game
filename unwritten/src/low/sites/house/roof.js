@@ -13,9 +13,11 @@ export function bedOf(strata, row, color, n = 0) { const c = strata.columns[row]
 
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
+/** The slabs' clays, brim to eye: fired red, so the roof stands out from pale land and pale air a long way off. */
+const CLAYS = ['terracotta', 'terracotta', 'rose', 'terracotta', 'ochre', 'terracotta', 'terracotta', 'turquoise', 'terracotta', 'rose', 'terracotta', 'ochre', 'terracotta', 'terracotta', 'rose'];
 /** The slabs. NC courses, NU round; far: a plain one for the distance. */
 export function roofTop(strata, NU = 132, NC = 15, far = false) {
-  const per = far ? 2 : 4, rows = NC * per + (far ? 1 : 0), cols = NU, coords = new Float32Array((rows + 1) * cols), up = (a, t) => FY + ceilY(a, lerp(EYE, brimR(a), t)) + thick(t);
+  const lay = CLAYS.map((c, i) => bedOf(strata, ROW.ARCH, c, i)), per = far ? 2 : 4, rows = NC * per + (far ? 1 : 0), cols = NU, coords = new Float32Array((rows + 1) * cols), up = (a, t) => FY + ceilY(a, lerp(EYE, brimR(a), t)) + thick(t);
   const g = gridSurface(NU, rows, (u, v, p) => {
     const j = Math.round(v * rows), i = Math.round(u * NU) % NU, a = u * TAU, R = brimR(a);
     const k = Math.min(NC - 1, Math.floor(j / per)), q = j - k * per, slab = Math.floor((i + (k & 1) * 1.5) / 3) % Math.floor(NU / 3), h = far ? 0.5 : hash(slab, k);
@@ -30,7 +32,7 @@ export function roofTop(strata, NU = 132, NC = 15, far = false) {
     }
     const r = lerp(EYE + 0.35, R, t);
     p.set(C.x + Math.cos(a) * r, y, C.z + Math.sin(a) * r);
-    coords[j * cols + i] = k === 0 && q === 0 && !far ? 0.05 : k * 0.43 + 0.8 + (h - 0.5) * 0.16 + (q ? 0.03 * q : 0);
+coords[j * cols + i] = lay[Math.min(CLAYS.length - 1, Math.round(k * (CLAYS.length - 1) / (NC - 1)))] + (far ? 0 : (h - 0.5) * 0.024);
   }, { wrapU: true, flip: false, skip: far ? null : (u, v) => { const q = Math.floor(v * rows) % per; return q === 1; } });
   fix(g, 1);
   return stratify(g, strata, { row: ROW.ARCH, amp: 0, erosion: far ? 0 : 0.03, erosionFreq: 1.7, fullH: true, seed: 8101, coord: (p, i) => coords[i], pin: (p, n) => 0.4 + 0.6 * (1 - Math.abs(n.y)) });

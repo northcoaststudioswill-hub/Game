@@ -13,6 +13,8 @@
 
 import * as THREE from 'three';
 import { clamp01, lerp, easeInOutSine, smoothstep } from '../../core/math.js';
+import { ROW } from '../../world/strata.js';
+import { sedimentMaterial } from '../../world/sedimentMaterial.js';
 import { Site } from './site.js';
 import { Rest } from '../rest.js';
 import { FLAGS } from '../plan.js';
@@ -41,7 +43,9 @@ export class House extends Site {
     super(low, spec); this.fl = Object.fromEntries(FLOOR.map((f) => [f.id, 0])); this.run = null; this.cl = null; this.coverK = 0; this.h = null; this.fx = null; this.wait = 0; this._pulse = 0;
   }
   buildFar(g) {
-    this.mesh(farHouse(this.world.strata), this.world.mats.arch, { cast: false, parent: g, name: 'low-house-far' });
+    // darker the further off he is: the air between lightens it, and this keeps its shape against the pale cliffs (shine())
+    this.farMat = sedimentMaterial(this.world.shared, { row: ROW.ARCH, dust: 0.05, glow: 0.32, lam: 90, wobble: 0.22, grain: 0.7 });
+    this.mesh(farHouse(this.world.strata), this.farMat, { cast: false, parent: g, name: 'low-house-far' });
     this.star = beacon(this.low.group);
     try { this._litFar = !!JSON.parse(localStorage.getItem('unwritten.low.rest.house') || '{}').lit; } catch (e) { this._litFar = false; }
   }
@@ -138,6 +142,7 @@ export class House extends Site {
    *  glaze of the ring round its eye. The first thing he sees from the road's head. */
   shine(ctx) {
     const s = this.star; if (!s) return; this._st = (this._st || 0) + 1 / 60; const d = Math.hypot(ctx.pos.x - C.x, ctx.pos.z - C.z), n = ctx.night, day = (1 - n) * smoothstep(45, 110, d) * (0.62 + 0.38 * Math.sin(this._st * 1.1) * Math.sin(this._st * 0.37 + 1));
+    if (this.far.visible) { const a = smoothstep(100, 165, d); this.farMat.userData.sed.uTint.value.setRGB(lerp(1, 0.4, a), lerp(1, 0.27, a), lerp(1, 0.24, a)); }
     const k = Math.max(day, (this._litFar ? 1 : 0.12) * n); s.visible = k > 0.02; if (!s.visible) return;
     s.scale.setScalar(lerp(0.8 + d * 0.022, 2.2 + d * 0.035, n)); s.material.uniforms.uA.value = lerp(day, k * (0.5 + 0.35 * smoothstep(20, 120, d)), n);
   }

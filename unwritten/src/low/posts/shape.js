@@ -21,7 +21,7 @@ export function postGeometry(strata) {
     out.push(stratify(g, strata, { row: ROW.ARCH, amp: 0.016, erosion: 0.022, fullH: true, seed: 9103, coord: (p) => { const k = Math.exp(-(((p.y - HAND) / 0.17) ** 2)) * smoothstep(0.02, 0.2, p.z); return k > 0.45 ? bedOf(strata, ROW.ARCH, 'cream', 1) : coord(p); } })); }
   // the prongs: they leave the stem together, part, and stand straight; cut on a slant at the top, one longer
   for (const s of [-1, 1]) {
-    const top = s < 0 ? TALL : TALL - 0.34, nu = 14, nv = 34;
+    const top = s < 0 ? TALL : TALL - 0.34, nu = 14, nv = 22;
     const g = gridSurface(nu, nv, (u, v, o) => {
       const f = Math.min(1, v / 0.94), cap = v > 0.94 ? 1 - (v - 0.94) / 0.06 : 1, a = u * TAU, y0 = lerp(2.3, top, f), part = smoothstep(2.3, 2.95, y0), w = lerp(0.135, 0.12, f) * cap, d = lerp(0.25, 0.2, f) * cap, x = s * lerp(0.17, 0.262, part);
       const px = sg(Math.cos(a), 0.55) * w; return o.set(x + px, y0 + (f >= 0.999 ? px * s * -0.9 * 1 : 0), sg(Math.sin(a), 0.55) * d);
