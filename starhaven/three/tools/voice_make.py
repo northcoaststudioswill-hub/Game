@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Records the game's lines with ElevenLabs. The key is added by the environment to requests for api.elevenlabs.io; it is not here.
-Usage: voice_make.py OUT_DIR [who,who|all] [most]    Never records a line twice: delete its file to have another take.
+Usage: voice_make.py OUT_DIR [who,who|all] [most]    Never records a line the game has already; with --again, and its file gone from OUT_DIR, it does.
 Stops at once if the credits run out. Casting and how each is directed: VOICES.md."""
 import sys, json, re, time, pathlib, threading, urllib.request, urllib.error, concurrent.futures as cf
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import voice_lines
@@ -34,8 +34,9 @@ def script(q):
     return f'[{d}] {t}'
 def voice(who): return V[CAST[who][0]] if who in CAST else V[SPARE[sum(map(ord, who)) % len(SPARE)]]
 def main():
-    out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); want = None if len(sys.argv) < 3 or sys.argv[2] == 'all' else sys.argv[2].split(','); most = int(sys.argv[3]) if len(sys.argv) > 3 else 10**9
-    todo = [q for q in voice_lines.lines() if (not want or q['who'] in want) and not (out / (q['k'] + '.mp3')).exists()][:most]; stop = threading.Event(); spent = [0, 0]; bad = []
+    out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); want = None if len(sys.argv) < 3 or sys.argv[2] == 'all' else sys.argv[2].split(','); most = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else 10**9
+    again = '--again' in sys.argv; have = {} if again else voice_lines.packed()   # --again: also lines the game has already
+    todo = [q for q in voice_lines.lines() if (not want or q['who'] in want) and voice_lines.h53(q['who'] + '|' + q['text']) not in have and not (out / (q['k'] + '.mp3')).exists()][:most]; stop = threading.Event(); spent = [0, 0]; bad = []
     def one(q):
         if stop.is_set(): return
         body = json.dumps({'text': script(q), 'model_id': 'eleven_v4', 'voice_settings': {'stability': 0.5, 'similarity_boost': 0.8}}).encode()

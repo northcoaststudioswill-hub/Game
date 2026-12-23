@@ -5,16 +5,10 @@ Usage: voice_pack.py RAW_DIR"""
 import sys, re, json, math, pathlib, subprocess, concurrent.futures as cf
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import voice_lines
 HERE = pathlib.Path(__file__).resolve().parent.parent; RAW = pathlib.Path(sys.argv[1]); TMP = RAW.parent / 'small'; TMP.mkdir(exist_ok=True)
-def h53(s):   # the same sum as S.voice.key in voice.js
-    M = 0xffffffff; a, b = 0xdeadbeef, 0x41c6ce57; u = s.encode('utf-16-le')
-    for i in range(0, len(u), 2): c = u[i] | u[i + 1] << 8; a = (a ^ c) * 2654435761 & M; b = (b ^ c) * 1597334677 & M
-    a = ((a ^ a >> 16) * 2246822507 & M) ^ ((b ^ b >> 13) * 3266489909 & M); b = ((b ^ b >> 16) * 2246822507 & M) ^ ((a ^ a >> 13) * 3266489909 & M)
-    n = (2097151 & b) * 4294967296 + a; d = '0123456789abcdefghijklmnopqrstuvwxyz'; o = ''
-    while n: n, r = divmod(n, 36); o = d[r] + o
-    return o or '0'
+h53, OLD = voice_lines.h53, voice_lines.packed()   # what the packs hold already
 def small(q):
     src, dst = RAW / (q['k'] + '.mp3'), TMP / (q['k'] + '.mp3')
-    if not src.exists(): return None
+    if not src.exists(): o = OLD.get(h53(q['who'] + '|' + q['text'])); return (q, o[0], o[1]) if o else None   # not recorded anew: as it is in the game now
     if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
         trim = 'silenceremove=start_periods=1:start_threshold=-46dB:start_silence=0.04,areverse,silenceremove=start_periods=1:start_threshold=-46dB:start_silence=0.12,areverse'
         p = subprocess.run(['ffmpeg', '-v', 'info', '-i', src, '-af', trim + ',volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr

@@ -25,4 +25,18 @@ def lines():
             if (who, text) in seen: continue
             seen.add((who, text)); out.append({'k': key(who, text), 'who': who, 'text': text, 'ex': ex, 'file': f.stem, 'line': s.count('\n', 0, at) + 1})
     return out
+def h53(s):   # the same sum as S.voice.key in voice.js
+    M = 0xffffffff; a, b = 0xdeadbeef, 0x41c6ce57; u = s.encode('utf-16-le')
+    for i in range(0, len(u), 2): c = u[i] | u[i + 1] << 8; a = (a ^ c) * 2654435761 & M; b = (b ^ c) * 1597334677 & M
+    a = ((a ^ a >> 16) * 2246822507 & M) ^ ((b ^ b >> 13) * 3266489909 & M); b = ((b ^ b >> 16) * 2246822507 & M) ^ ((a ^ a >> 13) * 3266489909 & M)
+    n = (2097151 & b) * 4294967296 + a; d = '0123456789abcdefghijklmnopqrstuvwxyz'; o = ''
+    while n: n, r = divmod(n, 36); o = d[r] + o
+    return o or '0'
+def packed():   # the lines already in the game's packs: {key: (the sound, how long)}
+    f = HERE / 'src/voice_index.js'
+    if not f.exists(): return {}
+    x = json.loads(f.read_text().split('window.SH.VOICE = ')[1].rstrip().rstrip(';')); P = {}
+    for n in range(x['packs']):
+        q = HERE / f'voice/{n:02d}.mp3'; P[n] = q.read_bytes() if q.exists() else b''
+    return {k: (P[n][a:a + b], d) for k, (n, a, b, d) in x['at'].items() if len(P[n]) >= a + b}
 if __name__ == '__main__': print(json.dumps(lines(), indent=0, ensure_ascii=False))

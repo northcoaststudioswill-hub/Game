@@ -68,7 +68,7 @@ the code, the repo or the game. Only finished audio files ship. The narrator is 
 
 ## Making them
 
-1. `python3 tools/voice_make.py RAW_DIR all` records every line that has no file yet (it costs credits; the whole cast was about 29,000). To have another take of a line, delete its file from RAW_DIR first. `python3 tools/voice_lines.py` lists every line and its file name.
+1. `python3 tools/voice_make.py RAW_DIR all` records every line that has no file yet (it costs credits; the whole cast was about 29,000). Lines already in the game are skipped, so RAW_DIR can start empty. For another take of somebody's lines: `voice_make.py RAW_DIR who --again` (into a new, empty RAW_DIR). `python3 tools/voice_lines.py` lists every line and its file name.
 2. `python3 tools/voice_pack.py RAW_DIR` trims and levels them and makes `voice/*.mp3` and `src/voice_index.js`.
 3. `python3 build.py`. When publishing the game, publish the `voice/` files beside `index.html`.
 
