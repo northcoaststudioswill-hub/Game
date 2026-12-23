@@ -11,7 +11,8 @@
 // fills as he comes down Ahn-Meru's road, or at once if anything asks for the ground first.
 //
 // A patch: { id, x0, z0, x1, z1 (snapped outward to the table's samples), k (its samples per table sample: 2, 3 or 4),
-//   height(x, z, base) -> y, mask(x, z) -> 0..1 worn (optional), wet(x, z) -> 0..1 (optional) }. Its edge is held to
+//   height(x, z, base) -> y, mask(x, z) -> 0..1 worn (optional), wet(x, z) -> 0..1 (optional),
+//   kind(x, z, o) sets o.pan and o.lag, 0..1: dried clay, stones (optional: ground/kind.js says it otherwise) }. Its edge is held to
 //   the table's, so the two meet with no crack. Patches must not overlap, and must be added before the table fills
 //   (a place's static `patches`: index.js).
 
@@ -20,6 +21,9 @@ import { lerp, clamp, clamp01, smoothstep } from '../core/math.js';
 import { TABLE, MARGIN, WAY_IN } from './plan.js';
 import { lowField, roadAt, edgeIn } from './height.js';
 import { WAY_ON_PATH } from '../pits/level/field.js';
+import { lowMats, detail } from './ground/mat.js';
+import { makeTiles } from './ground/tex.js';
+import { groundKind } from './ground/kind.js';
 
 const CH = 40, NC = (TABLE.nx - 1) / CH, FAR = 5;      // chunk: 40 cells (48 m); the far sheet takes every 5th sample
 const NEAR = 92, DROP = 116;                           // chunks within NEAR of him are built and shown, past DROP hidden
@@ -40,6 +44,7 @@ export class Land {
   constructor(world, group) {
     this.world = world; this.group = new THREE.Group(); this.group.name = 'low-land'; group.add(this.group);
     this.T = new Grid(X0, Z0, ST, NX, NZ); this._row = 0;
+    this.mats = lowMats(world); this._tiles = makeTiles();
     this.patches = []; this.chunks = new Map(); this.queue = []; this._shown = new Set(); this._farKey = '';
     this._buildFar();
   }
@@ -115,6 +120,11 @@ export class Land {
   _vert(x, y, z, rise, wear, wet) {
     const e = _e; e[0] = y + this.world.strata.warp(x, y, z); e[1] = clamp01(0.82 - rise * 0.13 - wet * 0.3); e[2] = wear; return e;
   }
+  /** What lies on the ground at (x, z) (ground/kind.js), into o: as the mesh there has it. */
+  kindAt(x, z, o) {
+    const y = this.groundAt(x, z), K = 5.4, g = (a, b) => this.groundAt(x + a, z + b), P = this.patchAt(x, z); o.pan = o.lag = 0;
+    groundKind(x, z, (g(K, 0) + g(-K, 0) + g(0, K) + g(0, -K) + g(K, K) + g(-K, -K)) / 6 - y, 0, o); if (P && P.kind) P.kind(x, z, o); return o;
+  }
   /** How worn the ground is at (x, z): the roads. */
   _wear(x, z) { const q = roadAt(x, z); return q.d < 1.6 ? 0.5 * (1 - smoothstep(-0.8, 1.6, q.d)) : 0; }
 
@@ -131,7 +141,7 @@ export class Land {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aSed', new THREE.BufferAttribute(sed, 3));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array((n - 1) * (n - 1) * 6 + 0), 1)); g.index.setUsage(THREE.DynamicDrawUsage);
     this._farIndex(g, () => false); g.computeVertexNormals(); g.computeBoundingSphere();
-    const m = this.farMesh = new THREE.Mesh(g, this.world.mats.terrain); m.name = 'low-far'; m.receiveShadow = true; this.group.add(m);
+    const m = this.farMesh = new THREE.Mesh(g, this.mats.ground); m.name = 'low-far'; m.receiveShadow = true; this.group.add(m);
   }
   _farIndex(g, hidden) {
     const n = this.F.n, a = g.index.array, per = CH / FAR; let q = 0;
@@ -145,17 +155,19 @@ export class Land {
   }
 
   /** A sheet of ground from a grid, cells [i0, i1) x [j0, j1), less those `skip` says; a skirt round its open edges. */
-  _sheet(G, i0, i1, j0, j1, { skip = null, mask = null, wet = null, skirt = 1.6 } = {}) {
-    const w = i1 - i0 + 1, d = j1 - j0 + 1, cnt = w * d, K = Math.max(1, Math.round(5.4 / G.st)), edge = [];
-    const pos = [], nor = [], sed = [], idx = [], H = G.h, at = (i, j) => H[clamp(j, 0, G.nz - 1) * G.nx + clamp(i, 0, G.nx - 1)];
+  _sheet(G, i0, i1, j0, j1, { skip = null, mask = null, wet = null, kind = null, skirt = 1.6 } = {}) {
+    const w = i1 - i0 + 1, d = j1 - j0 + 1, cnt = w * d, K = Math.max(1, Math.round(5.4 / G.st)), edge = [], whole = G === this.T;
+    const pos = [], nor = [], sed = [], grd = [], idx = [], H = G.h, at = (i, j) => H[clamp(j, 0, G.nz - 1) * G.nx + clamp(i, 0, G.nx - 1)];
     // (just off a patch's edge its neighbour's slope is the table's: read it there, so the light does not break)
     const slope = (x, z, i, j) => (i > 0 && j > 0 && i < G.nx - 1 && j < G.nz - 1 ? [(at(i + 1, j) - at(i - 1, j)) / (2 * G.st), (at(i, j + 1) - at(i, j - 1)) / (2 * G.st)]
       : [(this.T.at(x + ST, z) - this.T.at(x - ST, z)) / (2 * ST), (this.T.at(x, z + ST) - this.T.at(x, z - ST)) / (2 * ST)]);
     for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) {
       const gi = i0 + i, gj = j0 + j, x = G.x0 + gi * G.st, z = G.z0 + gj * G.st, y = at(gi, gj), [sx, sz] = slope(x, z, gi, gj), l = 1 / Math.hypot(sx, 1, sz);
-      const rise = (at(gi + K, gj) + at(gi - K, gj) + at(gi, gj + K) + at(gi, gj - K) + at(gi + K, gj + K) + at(gi - K, gj - K)) / 6 - y;
+      const far = (i, j) => (whole || (i >= 0 && j >= 0 && i < G.nx && j < G.nz) ? at(i, j) : this.T.at(G.x0 + i * G.st, G.z0 + j * G.st));   // (off a patch: the table's)
+      const rise = (far(gi + K, gj) + far(gi - K, gj) + far(gi, gj + K) + far(gi, gj - K) + far(gi + K, gj + K) + far(gi - K, gj - K)) / 6 - y;
       const e = this._vert(x, y, z, rise, Math.max(this._wear(x, z), mask ? mask(x, z) : 0), wet ? wet(x, z) : 0);
       pos.push(x, y, z); nor.push(-sx * l, l, -sz * l); sed.push(e[0], e[1], e[2]);
+      _k.pan = _k.lag = 0; groundKind(x, z, rise, e[2], _k); if (kind) kind(x, z, _k); grd.push(255 * clamp01(_k.pan), 255 * clamp01(_k.lag), 0, 0);
     }
     const open = (i, j) => i < 0 || j < 0 || i >= w - 1 || j >= d - 1 || (skip && skip(i0 + i, j0 + j));
     for (let j = 0; j < d - 1; j++) for (let i = 0; i < w - 1; i++) {
@@ -164,9 +176,9 @@ export class Land {
       if ((i0 + i + j0 + j) & 1) idx.push(a, c, b, b, c, e); else idx.push(a, c, e, a, e, b);
       if (open(i - 1, j)) edge.push(a, c); if (open(i + 1, j)) edge.push(e, b); if (open(i, j - 1)) edge.push(b, a); if (open(i, j + 1)) edge.push(c, e);
     }
-    const low = new Map(), down = (v) => { let o = low.get(v); if (o === undefined) { o = pos.length / 3; pos.push(pos[v * 3], pos[v * 3 + 1] - skirt, pos[v * 3 + 2]); nor.push(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2]); sed.push(sed[v * 3], sed[v * 3 + 1], sed[v * 3 + 2]); low.set(v, o); } return o; };
+    const low = new Map(), down = (v) => { let o = low.get(v); if (o === undefined) { o = pos.length / 3; pos.push(pos[v * 3], pos[v * 3 + 1] - skirt, pos[v * 3 + 2]); nor.push(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2]); sed.push(sed[v * 3], sed[v * 3 + 1], sed[v * 3 + 2]); grd.push(0, 0, 0, 0); low.set(v, o); } return o; };
     for (let q = 0; q < edge.length; q += 2) { const a = edge[q], b = edge[q + 1], la = down(a), lb = down(b); idx.push(a, la, b, b, la, lb, a, b, la, b, lb, la); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aSed', new THREE.Float32BufferAttribute(sed, 3));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aSed', new THREE.Float32BufferAttribute(sed, 3)); g.setAttribute('aGrd', new THREE.BufferAttribute(new Uint8Array(grd), 4, true));
     g.setIndex(new THREE.BufferAttribute(pos.length / 3 > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); void cnt;
     return g;
   }
@@ -176,11 +188,11 @@ export class Land {
     const i0 = ci * CH, j0 = cj * CH, own = this.patches.filter((P) => P.i0 < i0 + CH && P.i1 > i0 && P.j0 < j0 + CH && P.j1 > j0);
     const skip = own.length ? (i, j) => own.some((P) => i >= P.i0 && i < P.i1 && j >= P.j0 && j < P.j1) : null;
     const g = this._sheet(this.T, i0, i0 + CH, j0, j0 + CH, { skip });
-    C.mesh = new THREE.Mesh(g, this.world.mats.terrain); C.mesh.name = 'low-chunk'; C.mesh.receiveShadow = true; C.mesh.visible = false;
+    C.mesh = new THREE.Mesh(g, this.mats.ground); C.mesh.name = 'low-chunk'; C.mesh.receiveShadow = true; C.mesh.visible = false;
     // a patch is drawn chunk by chunk with the table's: the part of it that lies in this chunk
     for (const P of own) {
       const a0 = (Math.max(P.i0, i0) - P.i0) * P.k, a1 = (Math.min(P.i1, i0 + CH) - P.i0) * P.k, b0 = (Math.max(P.j0, j0) - P.j0) * P.k, b1 = (Math.min(P.j1, j0 + CH) - P.j0) * P.k;
-      const m = new THREE.Mesh(this._sheet(P.G, a0, a1, b0, b1, { mask: P.mask, wet: P.wet, skirt: 0.6, skip: P.skip ? (i, j) => P.skip(P.G.x0 + (i + 0.5) * P.G.st, P.G.z0 + (j + 0.5) * P.G.st) : null }), P.mat || this.world.mats.terrain); m.name = 'low-patch-' + P.id; m.receiveShadow = true; C.mesh.add(m);
+      const m = new THREE.Mesh(this._sheet(P.G, a0, a1, b0, b1, { mask: P.mask, wet: P.wet, kind: P.kind, skirt: 0.6, skip: P.skip ? (i, j) => P.skip(P.G.x0 + (i + 0.5) * P.G.st, P.G.z0 + (j + 0.5) * P.G.st) : null }), P.mat ? detail(P.mat) : this.mats.ground); m.name = 'low-patch-' + P.id; m.receiveShadow = true; C.mesh.add(m);
     }
     this.group.add(C.mesh); return C;
   }
@@ -203,11 +215,13 @@ export class Land {
     if (!this.T.full) { do { if (this._fill(3)) break; } while (performance.now() - t0 < ms); return false; }
     this._want(x, z);
     while (this.queue.length) { const [, ci, cj] = this.queue.shift(); this._chunk(ci, cj); if (performance.now() - t0 >= ms) { this._want(x, z); return !this.queue.length; } }
+    // (the near detail's tiles last, a few rows a frame: until they are there the ground is only plainer)
+    if (this._tiles && ms < 1e8) { do { if (this._tiles.next().done) { this._tiles = null; break; } } while (performance.now() - t0 < Math.min(ms, 2)); }
     this._want(x, z); return true;
   }
   ready(x, z) { this.ensure(); while (!this.step(1e9, x, z)); }
   /** Frees the chunks far from him (phones: only what is near is kept). */
   prune(x, z, r = 220) { for (const [k, C] of this.chunks) if (!this._shown.has(k) && Land.dist(C.ci, C.cj, x, z) > r) { C.mesh.traverse((o) => o.geometry && o.geometry.dispose()); this.group.remove(C.mesh); this.chunks.delete(k); } }
 }
-const _e = [0, 0, 0], _near = { x: 0, z: 0, w: 0 };
-void WAY_IN; void lerp;
+const _e = [0, 0, 0], _k = { pan: 0, lag: 0 }, _near = { x: 0, z: 0, w: 0 };
+void WAY_IN;

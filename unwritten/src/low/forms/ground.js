@@ -113,10 +113,19 @@ function panField(x, z, base) {
 
 /** What land.js is given (Forms.patches). */
 export function patches() {
-  return PATCHES.map((p) => ({ ...p, k: 2, height: p.id === 'brow' ? browField : p.id === 'pan' ? panField : washField, wet: p.id === 'brow' ? null : washWet, mask: p.id === 'brow' ? null : washWorn }));
+  return PATCHES.map((p) => ({ ...p, k: 2, height: p.id === 'brow' ? browField : p.id === 'pan' ? panField : washField, wet: p.id === 'brow' ? null : washWet, mask: p.id === 'brow' ? null : washWorn, kind: p.id === 'brow' ? null : washKind }));
 }
 /** The bed is darker in its middle, where the last water lay; under the falls most of all. */
 function washWet(x, z) { const L = washLine(), q = washAt(x, z), a = L[q.i], o = q.d - a.hw * 0.62; if (o > 1.4 || a.dep < 1) return 0; return 0.42 * (1 - smoothstep(-1.2, 1.4, o + noise2(x * 0.5, z * 0.5) * 1.4)) + (q.i < 8 ? 0.4 * smoothstep(8, 1, q.d + (q.back ? 0 : q.i)) : 0); }
 /** And pale along its edges: sand the water dropped. */
 function washWorn(x, z) { const L = washLine(), q = washAt(x, z), a = L[q.i], o = q.d - a.hw; if (a.dep < 0.6) return 0; return 0.34 * smoothstep(-2.2, -0.6, o) * (1 - smoothstep(-0.2, 1.6, o)); }
+/** What lies in it: gravel where the water ran quick (the outsides of its bends, below the falls), clay in plates where the
+ *  last of it stood; and the pan at its end. */
+export function washKind(x, z, o) {
+  const P = WASH.pan, dp = Math.hypot(x - P.x, (z - P.z) / 0.82); if (dp < P.r * 1.16) { o.pan = Math.max(o.pan, smoothstep(P.r * 1.16, P.r * 0.9, dp)); o.lag *= 0.3; return; }
+  const L = washLine(), q = washAt(x, z), a = L[q.i], u = q.d - a.hw; if (a.dep < 0.8 || u > 5) return;
+  const inn = smoothstep(1.2, -0.4, u), side = q.p > 0 ? 1 : 0, n = noise2(x * 0.24 + 9, z * 0.24), pool = noise2(q.i * 0.13, 5.5);
+  const pan = inn * smoothstep(0.56, 0.66, pool * 0.7 + n * 0.3) * smoothstep(0.2, -1.2, u + 1);
+  o.pan = Math.max(o.pan * (1 - inn), pan); o.lag = Math.max(o.lag * (1 - inn), inn * (1 - pan) * (0.3 + 0.5 * a.cut[side] * smoothstep(-2.6, -0.4, u) + 0.45 * smoothstep(0.52, 0.7, n)), 0.75 * smoothstep(5, 0.5, u) * smoothstep(-0.6, 0.4, u) * a.cut[side]);
+}
 export { lowField };

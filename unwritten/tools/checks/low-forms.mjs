@@ -3,6 +3,9 @@
 import { washLine } from '../../src/low/forms/ground.js';
 import { MARKS, CAIRNS, FENCE, LONE, OUTCROPS, FINDS, clearOf } from '../../src/low/forms/plan.js';
 
+import { WALLS, HOLES, GUTTER, HEAPS, LINES } from '../../src/low/ground/plan.js';
+import { levelOut, ROUTE } from '../../src/low/wild/plan.js';
+
 export const name = 'low-forms';
 
 export default async ({ ev, page, assert }) => {
@@ -10,6 +13,12 @@ export default async ({ ev, page, assert }) => {
   for (const k in MARKS) if (k !== 'arch') assert(clearOf(MARKS[k].x, MARKS[k].z) >= MARKS[k].r - 0.6, `${k} is too near a road or a place`);
   for (const o of OUTCROPS) assert(clearOf(o[0], o[1]) >= o[2] - 0.4, `the low rock at ${o[0]}, ${o[1]} is too near a road or a place`);
   for (const k in LONE) assert(clearOf(LONE[k].x, LONE[k].z) >= 0, `${k} is too near a road or a place`);
+
+  // what the land was used for: off the roads, the places, the levels and the drays' round, all along
+  const along = (P, f) => { for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])); for (let k = 0; k <= n; k++) f(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n); } };
+  const round = []; along([...ROUTE, ROUTE[0]], (x, z) => round.push([x, z])); const drays = (x, z) => Math.min(...round.map((q) => Math.hypot(q[0] - x, q[1] - z)));
+  const off = (what, room) => (x, z) => { assert(clearOf(x, z) >= room, `${what} at ${x.toFixed(0)}, ${z.toFixed(0)} is too near a road or a place (${clearOf(x, z).toFixed(1)})`); assert(levelOut(x, z) >= room, `${what} at ${x.toFixed(0)}, ${z.toFixed(0)} is on a screed's level`); assert(drays(x, z) >= 2.4 + room, `${what} at ${x.toFixed(0)}, ${z.toFixed(0)} is in the drays' way (${drays(x, z).toFixed(1)})`); };
+  WALLS.forEach((w, i) => along(w.pts, off('wall ' + i, 0.4))); HOLES.forEach((h, i) => along([h.a, h.b], off('post-holes ' + i, 0.2))); along(GUTTER, off('the gutter', 0.4)); for (const [x, z, r] of HEAPS) off('a heap', r - 0.6)(x, z); for (const [a, b, c, d] of LINES) along([[a, b], [c, d]], off('a line', 0.4));
 
   const line = washLine().map((p) => [p.x, p.z, p.dep, p.tx, p.tz]);
   const lib = () => {   // (everything open, as in the sandbox, but kept: this browser's storage is the check's own)

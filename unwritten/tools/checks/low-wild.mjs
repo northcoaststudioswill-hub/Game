@@ -9,18 +9,26 @@ export default async ({ ev, page, assert }) => {
 
   // ---- what stands, what it costs
   const A = await ev(() => {
-    const g = __game, w = g.low.wild, out = { tris: 0, draws: 0, at: '', bad: [], ms: 0, low: 1e9 };
+    const g = __game, w = g.low.wild, out = { tris: 0, draws: 0, at: '', bad: [], ms: 0, low: 1e9, lay: [] };
     for (const [x, z] of [[575, 20], [729, 0], [690, 85]]) {
-      g.teleportTo(x, z, 1.5); g.simulate(0.5, {}); g.render(); let T = 0, D = 0;
-      w.group.traverseVisible((m) => { if (!(m.isMesh || m.isPoints) || !m.visible) return; const q = m.geometry, n = m.isInstancedMesh ? m.count : 1; if (!n) return; D++; if (m.isPoints) return; T += (q.index ? q.index.count : q.attributes.position.count) / 3 * n; if (m.castShadow) D++; });
-      if (T > out.tris) { out.tris = Math.round(T); out.at = x + ',' + z; } out.draws = Math.max(out.draws, D); out.low = Math.min(out.low, w.growth.meshes[0].count);
+      g.teleportTo(x, z, 1.5); g.simulate(0.5, {}); g.render(); let T = 0, D = 0; const W = [];
+      w.group.traverseVisible((m) => { if (!(m.isMesh || m.isPoints) || !m.visible) return; const q = m.geometry, n = m.isInstancedMesh ? m.count : 1; if (!n) return; D++; W.push(m.name || m.type); if (m.isPoints) return; T += (q.index ? q.index.count : q.attributes.position.count) / 3 * n; if (m.castShadow) D++; });
+      if (T > out.tris) { out.tris = Math.round(T); out.at = x + ',' + z; } if (D > out.draws) { out.draws = D; out.what = W.join(' '); } out.low = Math.min(out.low, w.growth.meshes[0].count);
       const c = { pos: g.controller.pos, c: g.controller, sound: g.sound, night: 0, time: 0 }, t0 = performance.now(); for (let i = 0; i < 200; i++) w.update(1 / 60, c); out.ms = Math.max(out.ms, (performance.now() - t0) / 200);
       for (const m of w.growth.meshes) for (let i = 0; i < m.count; i++) { const e = m.instanceMatrix.array, X = e[i * 16 + 12], Z = e[i * 16 + 14]; if (g.low.sites.some((s) => Math.hypot(X - s.spec.x, Z - s.spec.z) < s.spec.r - 5.1)) out.bad.push('in a place'); if (w.screeds.list.some((o) => Math.hypot(X - o.hx, Z - o.hz) < 13)) out.bad.push('on a level'); }
     }
     for (const [x, z] of [[655, 71], [700, 125], [820, 30], [600, 70], [857, 140], [522, -28]]) { g.teleportTo(x, z, 0.7); g.simulate(0.2, {}); g.render(); }      // (and the picture stands up from everywhere)
+    // arriving, by itself: each update in which the growth or the loose stones are being laid, timed, until none has been for half a second (measured on a busy machine: middle 1.4 ms, 280 to 330 in all, 190 or so of them)
+    for (const [x, z] of [[575, 20], [857, 140], [690, 85]]) {
+      const f = w.update, S = [], busy = () => w.growth.queue.length + w.growth._again.length + w.loose.queue.length + w.loose._again.length > 0; let idle = 0; w.update = function (...a) { const b = busy(), t = performance.now(); f.apply(w, a); const d = performance.now() - t; if (b || busy()) { S.push(d); idle = 0; } else idle++; };
+      const r0 = performance.now(); g.teleportTo(x, z, 1.5); const jump = performance.now() - r0; for (const q of [w.growth, w.loose]) { q.cells.clear(); q.ix = 1e9; }      // (a jump lays it all at once, in the dark: thrown away here, so that it is laid as it is for someone walking in)
+      let i = 0; for (; i < 600 && idle < 30; i++) g.simulate(1 / 60, {}); delete w.update; S.sort((a, b) => a - b);
+      out.lay.push({ n: S.length, mid: +(S[S.length >> 1] || 0).toFixed(2), top: +(S[S.length - 1] || 0).toFixed(1), all: Math.round(S.reduce((a, b) => a + b, 0)), laid: idle >= 30, jump: Math.round(jump) });
+    }
     const S = w.screeds.list; out.far = Math.min(...S.map((o) => Math.min(...g.low.sites.map((s) => Math.hypot(o.hx - s.spec.x, o.hz - s.spec.z) - s.spec.r - 13)))); return out;
   });
-  assert(A.tris < 70000 && A.draws <= 16, `over its budget: ${JSON.stringify(A)}`); assert(A.ms < 1.5, `too slow: ${A.ms} ms`);
+  if (process.env.SAY) console.log(JSON.stringify(A));
+  assert(A.tris < 70000 && A.draws <= 16, `over its budget: ${JSON.stringify(A)}`); assert(A.lay.every((q) => q.laid && q.n > 60), `the growth was never all laid: ${JSON.stringify(A.lay)}`); assert(A.lay.every((q) => q.mid < 3.5 && q.all < 700), `arriving is too slow: ${JSON.stringify(A.lay)}`); assert(A.ms < 1.5, `too slow, settled: ${A.ms} ms`);
   assert(!A.bad.length, `growth ${A.bad[0]}`); assert(A.low > 80, `bare: ${A.low} tussocks`); assert(A.far >= 20, `a screed's level is ${A.far} m from a place`);
 
   // ---- a dray: it stops for him; he steps up on it and is carried
@@ -73,6 +81,27 @@ export default async ({ ev, page, assert }) => {
     r.peak = peak / d0; r.back = g.scene.fog.density / d0; r.flat = w.screeds.list.every((o) => o.d > 80 || o.st === 'flat'); r.sit = w.drays.list.every((o) => o.v === 0); w.weather.lead += 300; g.simulate(9, {}, 1 / 30); r.out = w.dust; r.hush = w.weather.hush; w.weather.start(30); g.simulate(8, {}, 1 / 30); r.in2 = w.dust; const b = w.awake; w.weather.dying = true; g.simulate(6, {}, 1 / 30); r.cut = w.dust; void b; return r;
   });
   assert(U.in > 0.9 && U.gust > 0.5 && U.h >= 0, `the dust: ${JSON.stringify(U)}`); assert(U.peak > 4 && U.back < 1.5, `the fog: ${JSON.stringify(U)}`); assert(U.flat && U.sit, `they did not lie down for it: ${JSON.stringify(U)}`); assert(U.out < 0.05 && U.hush > 0.5 && U.in2 > 0.8 && U.cut < 0.1, `it did not go over: ${JSON.stringify(U)}`);
+
+  // ---- the loose stuff: thick by the rock and thin in the open, none of it on a road; the clay breaks under him and is let lie
+  const L = await ev(() => {
+    const g = __game, w = g.low.wild, r = { max: [0, 0, 0, 0, 0], tris: 0, draws: 0, bad: 0 }; for (const [x, z] of [[738, 36], [790, 86], [640, -30], [700, 30], [566, 20], [842, 178]]) { g.teleportTo(x, z, 0.7); g.simulate(1.2, {}, 1 / 30); let T = 0, D = 0; w.floor.traverseVisible((m) => { const q = m.geometry, n = m.isInstancedMesh ? m.count : 1; if (!q || !n) return; D += m.castShadow ? 2 : 1; if (!m.isPoints) T += (q.index ? q.index.count : q.attributes.position.count) / 3 * n; }); r.tris = Math.max(r.tris, Math.round(T)); r.draws = Math.max(r.draws, D); w.loose.meshes.forEach((m, k) => { r.max[k] = Math.max(r.max[k], m.count); for (let i = 0; i < m.count; i++) { const e = m.instanceMatrix.array; if (!Number.isFinite(e[i * 16 + 13])) r.bad++; } }); }
+    // the nearest clay plates to a pan: walked over
+    let at = null; for (let x = 520; x < 860 && !at; x += 9) for (let z = -90; z < 200 && !at; z += 9) { const o = {}; g.low.land.kindAt(x, z, o); if (o.pan > 0.6) { g.teleportTo(x, z, 0); g.simulate(0.8, {}, 1 / 30); const m = w.loose.meshes[3]; if (m.count > 12) { const e = m.instanceMatrix.array; at = [e[12], e[14]]; } } }
+    r.at = at; if (at) { g.teleportTo(at[0] - 2.4, at[1], Math.PI / 2); g.simulate(0.3, {}); const b0 = w.loose.broke; g.simulate(1.6, { moveY: 1, moveX: 0 }); r.broke = w.loose.broke - b0; const b1 = w.loose.broke; g.simulate(0.5, {}); g.simulate(1, {}); r.again = w.loose.broke - b1; } return r;
+  });
+  if (process.env.SAY) console.log(JSON.stringify(L)); assert(L.tris < 110000 && L.draws <= 12, `the loose stuff is over its own budget: ${JSON.stringify(L)}`); assert(!L.bad && L.max.every((n, k) => n > [60, 20, 10, 10, 10][k]), `the loose stones: ${JSON.stringify(L)}`); assert(L.at && L.broke > 0 && L.again <= 4, `the clay did not break under him, or goes on breaking: ${JSON.stringify(L)}`);
+
+  // ---- a line: makes way, keeps straight, goes back; draws tight for someone sighting along it. The whirl. The two finds
+  const P = await ev(() => {
+    const g = __game, w = g.low.wild, c = g.controller, Q = w.small.lines.list[0], r = {}, at = (s, o) => [Q.ax + Q.ux * s + Q.nx * o, Q.az + Q.uz * s + Q.nz * o], put = (s, o) => { const [x, z] = at(s, o); g.teleportTo(x, z, Math.atan2(Q.ux, Q.uz)); g.simulate(0.05, {}); }, line = () => { const o = Q.pegs.map((q) => q.off); return Math.max(...o) - Math.min(...o); };
+    g.sandboxDo('sb-time', 0.42); w.weather.lead = 400; put(8, 4); g.simulate(0.5, {}); r.start = Q.goal; put(8, 0.6); g.simulate(0.45, {}); r.bent = line(); g.simulate(2.4, {}); r.aside = Q.goal; r.straight = line(); r.clear = Math.abs(0.6 - Q.goal);
+    put(8, 14); g.simulate(9, {}); r.back = Q.goal; r.home = line() + Math.abs(Q.pegs[0].off); put(-1.6, 0); g.simulate(4.5, {}); r.taut = Q.taut; r.sung = Q.sung; r.noted = ['line-first', 'line-aside', 'line-true'].every((k) => g.lives.seen.has(k));
+    const W = w.small.whirl; g.teleportTo(700, -20, 0); g.simulate(0.1, {}); w.sanded = 0; W.start(c.pos.x + 5, c.pos.z); g.simulate(1.2, {}); r.whirl = W.on; W.x = c.pos.x + 0.7; W.z = c.pos.z; g.simulate(2.2, {}); r.gone = !W.on; r.sanded = w.sanded > 0;
+    const t0 = performance.now(), x = { pos: c.pos, c, sound: g.sound, night: 0, time: 0 }; put(8, 4); for (let i = 0; i < 1000; i++) w.small.update(1 / 60, x, w); r.ms = (performance.now() - t0) / 1000; const t1 = performance.now(); for (let i = 0; i < 1000; i++) w.loose.update(1 / 60, c.pos, true); r.lms = (performance.now() - t1) / 1000; return r;
+  });
+  if (process.env.SAY) console.log(JSON.stringify(P)); assert(P.start === 0 && P.bent > 0.3 && P.aside !== 0 && P.straight < 0.01 && P.clear > 1, `the line did not make way: ${JSON.stringify(P)}`); assert(P.back === 0 && P.home < 0.01, `the line did not go back: ${JSON.stringify(P)}`); assert(P.taut > 0.9 && P.sung && P.noted, `the line did not draw tight: ${JSON.stringify(P)}`); assert(P.whirl && P.gone && P.sanded, `the whirl: ${JSON.stringify(P)}`); assert(P.ms < 0.3 && P.lms < 0.3, `too slow: ${JSON.stringify(P)}`);
+  const C = await ev(() => { const g = __game, c = g.controller, r = {}; for (const id of ['low-cup', 'low-trough']) { const p = id === 'low-cup' ? g.low.wild.small.cup.position : { x: 846.1, z: -74.2 }; g.teleportTo(p.x + (id === 'low-cup' ? 3.6 : 0), p.z + (id === 'low-cup' ? 0.6 : 3), 0); g.simulate(0.3, {}); for (let i = 0; i < 90; i++) { g.cam.yaw = Math.atan2(p.x - c.pos.x, p.z - c.pos.z); g.simulate(1 / 30, { moveY: Math.hypot(p.x - c.pos.x, p.z - c.pos.z) > 1 ? 1 : 0 }); } g.simulate(1 / 60, { press: ['interact'] }); g.simulate(1, {}); r[id] = [+Math.hypot(p.x - c.pos.x, p.z - c.pos.z).toFixed(2), /It rings|The trough/.test(document.body.textContent)]; } r.ring = g.low.wild.small.ring; return r; });
+  if (process.env.SAY) console.log(JSON.stringify(C)); assert(C['low-cup'][1] && C['low-trough'][1], `the two finds: ${JSON.stringify(C)}`);
 
   // ---- night, away, a reload (the sandbox saves nothing: only that it all stands up again)
   const N = await ev(() => { const g = __game, w = g.low.wild; g.sandboxDo('sb-time', 0.92); g.teleportTo(676, 56, 1); g.simulate(14, {}, 1 / 30); const r = { night: w.night, lean: w.whisks.beats[4].list.filter((o) => o.st === 'lean' || o.st === 'home').length, stack: w.riddles.list.filter((o) => o.st === 'stack').length }; g.teleportTo(0, 20, 0); g.simulate(0.3, {}); r.hidden = !w.group.visible && !w.air.n; return r; });

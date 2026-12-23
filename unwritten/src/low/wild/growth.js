@@ -18,7 +18,7 @@ import { WASH } from '../forms/plan.js';
 import { siteOut, levelOut } from './plan.js';
 import { grassGeo, headGeo, reedGeo, bushGeo, tintGrowth } from './shapes.js';
 import { growingMat, shadowNearest } from './mats.js';
-import { stands } from './ground.js';
+import { stands, standing } from './ground.js';
 
 const CELL = 12;
 //            seen to  most in view  tried in a cell  room it needs
@@ -30,7 +30,7 @@ const KINDS = [
 ];
 
 export class Growth {
-  constructor(wild) { this.wild = wild; this.low = wild.low; this.cells = new Map(); this.key = null; this.ix = 1e9; this.iz = 1e9; this.queue = []; this.meshes = []; this.near = 0; this.reedNear = 0; this._t = 0; this._recheck = 0; }
+  constructor(wild) { this.wild = wild; this.low = wild.low; this.cells = new Map(); this.key = null; this.ix = 1e9; this.iz = 1e9; this.queue = []; this.meshes = []; this.near = 0; this.reedNear = 0; this._t = 0; this._again = []; this._stale = false; }
   *build(group) {
     const { strata, shared } = this.low.world, grass = grassGeo(), heads = headGeo(), reeds = reedGeo(); tintGrowth(strata, grass, heads, reeds);
     const straw = new THREE.Color('#f7e3bb'), geos = [grass, heads, reeds]; yield; geos.push(bushGeo(strata)); yield;
@@ -49,22 +49,23 @@ export class Growth {
     o.road = q.d; o.y = y; o.damp = Math.max(smoothstep(0.55, 1.3, rise), shore); o.hollow = hollow;
     return clamp01(Math.max(hollow * smoothstep(0.3, 0.52, patch), road * smoothstep(0.42, 0.6, noise2(x * 0.23 + 7, z * 0.23)) * 0.8, shore * 0.9, smoothstep(0.6, 0.72, patch) * 0.5));
   }
+  _sig(ci, cj) { return standing(this.low.world.collision, (ci + 0.5) * CELL, (cj + 0.5) * CELL, CELL * 0.71 + 1); }
   _plant(ci, cj) {
     const r = makeRng(ci * 7919 + cj * 104729 + 5), C = this.low.world.collision, L = this._o || (this._o = {}), out = KINDS.map(() => []), T = this.low.land;
-    const cell = { ci, cj, out, shapes: C.shapes.length, n: 0, x: (ci + 0.5) * CELL, z: (cj + 0.5) * CELL };
+    const cell = { ci, cj, out, sig: this._sig(ci, cj), n: 0, x: (ci + 0.5) * CELL, z: (cj + 0.5) * CELL };
     KINDS.forEach((K, k) => {
       for (let t = 0; t < K.tries; t++) {
-        const x = (ci + r()) * CELL, z = (cj + r()) * CELL, pick = r(), a = r() * TAU, sz = r();
+        const x = (ci + r()) * CELL, z = (cj + r()) * CELL, pick = r(), a = r() * TAU, sz = r(); if (k === 3 && pick > 0.47) continue;       // (never as thick as that)
         if (edgeIn(x, z) < MARGIN - 9 || (z < lineZ(x) + 1.5 && x > 540 && x < 885)) continue;
-        const so = siteOut(x, z); if (so < -5 || this.wild.rock(x, z) < 0.2) continue;
+        const so = siteOut(x, z); if (so < -5) continue;
         const lv = levelOut(x, z); if (lv < 0.2) continue;
         let g = this.lush(x, z, L); if (L.road < 0.12) continue;
         const pan = Math.hypot(x - WASH.pan.x, z - WASH.pan.z) - WASH.pan.r; if (pan < -1.5) g *= 0.12; if (pan < 0) L.damp = 0;                 // (dried clay: only its edge and its cracks)
         if (so < 0) g *= 0.35 * (1 + so / 5);
-        const track = this.wild.trackD(x, z); if (track < 1.75) continue;
         if (lv < 2.6) g = Math.max(g, 0.75);
         const want = k === 0 ? 0.002 + g * g * 0.95 : k === 1 ? g * g * 0.7 + (lv < 2.6 ? 0.2 : 0) : k === 2 ? (L.damp > 0.45 ? L.damp * smoothstep(0.55, 0.66, noise2(x * 0.1 + 40, z * 0.1)) : 0) : 0.05 + 0.42 * g * (1 - L.damp * 0.7);
         if (pick > want || (k >= 2 && (L.road < 1.2 || lv < 1))) continue;
+        if (this.wild.rock(x, z) < 0.2 || this.wild.trackD(x, z) < 1.75) continue;       // (the dear questions last: most are turned away before them)
         if (Math.abs(T.groundAt(x + 0.5, z) - T.groundAt(x - 0.5, z)) + Math.abs(T.groundAt(x, z + 0.5) - T.groundAt(x, z - 0.5)) > (k === 3 ? 0.5 : 0.75)) continue;
         if (stands(C, x, z, K.r)) continue;
         let s = k === 0 ? 0.5 + 0.62 * g + 0.22 * sz : k === 3 ? 0.8 + sz * 0.75 : 0.8 + sz * 0.4, h = k === 0 ? s * (0.55 + 0.6 * g) : s;
@@ -103,10 +104,11 @@ export class Growth {
     const a = Math.floor(p.x / CELL), b = Math.floor(p.z / CELL); let dirty = false;
     if (a !== this.ix || b !== this.iz) { this._look(p.x, p.z); dirty = true; }
     if (this.queue.length) { const [, i, j] = this.queue.shift(); this.cells.set(i + ',' + j, this._plant(i, j)); if (!this.queue.length || this.queue.length % 12 === 0) dirty = true; }
-    else {   // something has been built since: look a near cell over again
+    else {   // something has been built since: look over the cells where it stands, and no others
       const n = this.low.world.collision.shapes.length;
-      if (n !== this._shapes) { this._shapes = n; this._again = [...this.cells.values()].filter((c) => c.shapes !== n).sort((u, v) => Math.hypot(u.x - p.x, u.z - p.z) - Math.hypot(v.x - p.x, v.z - p.z)); }
-      if (this._again && this._again.length) { const c = this._again.shift(); if (this.cells.get(c.ci + ',' + c.cj) === c) { this.cells.set(c.ci + ',' + c.cj, this._plant(c.ci, c.cj)); if (!this._again.length || this._again.length % 24 === 0) dirty = true; } }
+      if (n !== this._shapes) { this._shapes = n; this._again.length = 0; for (const c of this.cells.values()) this._again.push(c); }
+      for (let t = 0; t < 6 && this._again.length; t++) { const c = this._again.pop(), k = c.ci + ',' + c.cj; if (this.cells.get(k) !== c || this._sig(c.ci, c.cj) === c.sig) continue; this.cells.set(k, this._plant(c.ci, c.cj)); this._stale = true; break; }
+      if (this._stale && !this._again.length) { this._stale = false; dirty = true; }
     }
     if (dirty) this._fill(p.x, p.z);
     if ((this._t -= dt) <= 0) {   // how much stands round him, for the wind's sound in it

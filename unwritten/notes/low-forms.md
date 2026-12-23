@@ -71,9 +71,9 @@ pebbles of the sowing game lie as his last turn left them (`unwritten.low.sown`)
 
 ### Costs
 
-Measured by the check from fifteen spots, eight ways each, inside the view: at most 46,000 triangles of rock and finds,
-89,000 with the finer ground counted in; at most 19 draws (the finer ground is drawn by `land.js`, beside these). The
-far mesh is 6,443 triangles. `update()` with nothing to build is 0.005 ms.
+Measured by the check from fifteen spots, eight ways each, inside the view: at most 59,000 triangles of rock, finds and
+traces, 113,000 with the finer ground counted in; at most 20 draws (the finer ground is drawn by `land.js`, beside these). The
+far mesh is 6,845 triangles. `update()` with nothing to build is 0.005 ms.
 
 Building: no frame past 3 ms but for a step that runs over. On a drive down three of the roads the median frame was 0,
 the 99th in a hundred 5 ms, the worst 12 ms. All of the country's rock is 223,000 triangles and about 1,500 walls, if he
@@ -81,3 +81,40 @@ goes everywhere.
 
 One hitch is not ours to mend: `land.js` fills every patch in one go at the end of its table, and these patches add
 about 100 ms (in node) to that one frame. `Land._fill` could do a patch's rows a few at a time as it does the table's.
+
+## The ground, near to, and what the land was used for (`src/low/ground/`)
+
+### What was added to canon
+
+- **Field walls** of picked stones, tumbled, with a gate's gap in them; two **lines of post-holes** with their packing
+  stones, one stump left in each; a **stone gutter** that took water to the fields in the north-east, with the road laid
+  over its head and a trough at its end; four **waste heaps** of what came out of the kiln wrong. So: they grew things
+  here, moved water, and fired more than they kept. For whom, and when it stopped, is not said.
+- In the trough five cuts mark where the water stood, one under another. The lowest was cut twice. In one heap one cup is
+  whole, set down right way up. These are the two things to find; each says one thing, once, and gives nothing.
+
+### How it is built
+
+- **`mat.js detail()`** patches the sediment material for ground, rock and road: grain, ripples, stone lag, cracked pan
+  and bedding from three small tiles made at the start (`tex.js`, about 900 ms of work, 2 ms a frame; flat until then).
+  It fades out between 13 and 27 m. `src/world/sedimentMaterial.js` is untouched, so nothing above changes.
+- **`kind.js`** says what the ground is at a place: `pan` in the hollows, `lag` on the rises. It is baked into the
+  land's vertices (`aGrd`) and asked again by the scatter, so the drawn cracks and the lifted plates agree.
+- **Blown sand** is `aSed.z >= 2` on any mesh here: 2 the ground's own colour, 3 sand, 4 (roads and traces) gone. A drift needs no seam that way.
+- **`scatter.js`**: gravel, blocks with their wind-tails, broken bed edges, clay plates, sherds: five instanced draws,
+  12 m cells from a seed. Thick at the foot of rock, along bed edges, in the washes, round the heaps; thin elsewhere.
+- **Roads**: one mesh a segment (there were two): flags worn, sunk, split, with the drays' two ruts, sand over them.
+- **`traces.js`** builds the walls, holes, gutter and heaps as units of `Forms`; `plan.js` has where they lie. The check
+  keeps them clear of roads, places, levels and the drays.
+- The last line past which land is bleached lies at the Blank's edge down here, not at the valley's `z = -41.6`: the
+  north of the country has its colours.
+
+### Costs
+
+The whole frame, all passes, at thirteen places down here: 9,000 to 127,000 triangles more than before at the worst
+heading (16,000 less by the Blank), the most 1.94M, by the kiln. In the same state of loading the draws are 3 or 4 more
+(the road's saving pays for most of it); the most seen anywhere is 433 of 440, at the slots. The traces are 2 to 3
+thousand triangles each. The tiles are three textures of 256.
+
+A road's or a trace's sand past `aSed.z` 3 thins to nothing at 4 by discarding. Only the road's material does this: the
+land's own must not, or a phone loses its early depth test over the whole ground.
