@@ -26,7 +26,7 @@ export class UI {
   }
   /** Once a frame, before the scene is drawn and after the camera has been placed. */
   frame(dt, camera) {
-    const G = this.game, talking = !!G.dialog, busy = !!G.action.busy, playing = G.started && !G.paused && !G.ended && !talking && !G.fadeTo && !this.notices.holding && !document.querySelector('#fade').classList.contains('on');
+    const G = this.game, talking = !!G.dialog, busy = !!G.action.busy, playing = !!G.started && !G.paused && !G.ended && !talking && !G.fadeTo && !this.notices.holding && !document.querySelector('#fade').classList.contains('on');
     this.dialogue.update(G.paused ? 0 : dt);
     this.hud.update(dt, playing && !busy, playing); this.marker.update(playing && !busy);
     fitIcons(camera, G.player.pos, innerHeight, { hide: !playing || G.action.rhythm?.busy || G.fight?.busy });
