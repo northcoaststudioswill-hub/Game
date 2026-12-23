@@ -112,8 +112,10 @@ Design: `OVERHAUL.md`, `SIDES.md`, `UI.md`. The player's own answers are at the 
   `world.js`; 121 of 128 fading props are used).
 - **Screen and satchel** (`ui/`), **controller suite** (`pad/`): `tools/satchel.cjs`, `tools/screens.cjs`, `tools/suite.cjs`.
 - **Polish**: Ilse's hair and coat, plaster, rain light, the Low Water at night, far roofs.
-- **Length** of a life, pad player on the release build: average 100 and 108 min, careless 54. The wish was 60 to 90. Most of
+- **Length** of a life, pad player on the release build: average 100, 108 and 111 min, careless 54. The wish was 60 to 90. Most of
   what is left is reading and optional work.
+- **Cost** on High against playtest 5: plaza 134 → 144 draws, 748K → 838K triangles, 15.6 → 18.1 reads per pixel; other views
+  2 to 9% more triangles; a conversation reads 13.5 → 21.3.
 - **Checked**: all six bot modes and nine endings; quarter 48 of 48; loop, satchel and suite; a playtest 5 save.
 - **Not checked**: a real GPU, a real controller, ears, a person.
 
