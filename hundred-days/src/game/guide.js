@@ -1,9 +1,9 @@
 /**
- * The first day: the things the story doesn't ask for by itself (winding, the gauge, a bench, bed), in a
- * corner panel, ticked off as they happen. The story's own goals come from campaign.js.
+ * The first day: the things the story doesn't ask for by itself (winding, the gauge, a bench, bed), on a
+ * list of their own on the Tasks page, ticked off as they happen. The story's own goals come from campaign.js.
  *
  * It only starts with a new game, never stops the player doing anything else, takes the goals in any
- * order, and can be hidden (H, the ×, or the menu). Progress is saved with the game; a save from
+ * order, and can be hidden (H, or from the list itself). Progress is saved with the game; a save from
  * before the guide existed simply doesn't have one.
  */
 
@@ -27,8 +27,6 @@ export class Guide {
   constructor(game) {
     this.game = game;
     this.on = false; this.hidden = false; this.done = [];
-    this.el = document.querySelector('#guide');
-    this.el.querySelector('button').onclick = () => this.setHidden(true);
   }
   get finished() { return GOALS.every((g) => this.done.includes(g.id)); }
   /** Something the guide can still show: the menu offers to hide or bring it back. */
@@ -40,7 +38,7 @@ export class Guide {
 
   /** Goals that are an act rather than a state: reading the gauge, resting. */
   note(id) { if (this.on && !this.done.includes(id)) { this.done.push(id); this._ticked(); } }
-  _ticked() { this.game.sound?.click(); if (this.finished) this._end = performance.now() + 9000; }
+  _ticked() { this.game.sound?.click(); this.game.toast(this.finished ? 'That’s the work. The rest is up to you.' : `${GOALS.find((g) => g.id === this.done[this.done.length - 1]).short}: done.`, { icon: 'tick', page: 'tasks' }); if (this.finished) this._end = performance.now() + 9000; }
 
   update() {
     if (this.on) {
@@ -52,17 +50,14 @@ export class Guide {
 
   draw() {
     const G = this.game, show = this.on && !this.hidden && !G.dialog && !G.ended && (G.day > 1 || !!G.campaign?.S.done.round);
-    this.el.hidden = !show;
     if (!this.on || this.hidden) G.objective(null, null, 'guide');
     if (!show) return;
-    const I = G.input, k = { act: I.label('act'), hide: I.mode === 'keyboard' ? `${I.label('guide')} hides this` : I.mode === 'pad' ? `Hide this from the menu (${I.label('satchel')})` : '' };
+    const k = { act: G.input.label('act') };
     const next = GOALS.find((g) => !this.done.includes(g.id));
-    const rows = GOALS.map((g) => `<li class="${this.done.includes(g.id) ? 'done' : g === next ? 'now' : ''}">${g.short}</li>`);
-    if (!next) rows.push('<li class="now">That’s the work. The rest is up to you.</li>');
     if (next) { if (!this._look || this._id !== next.id || performance.now() - this._look > 900) { this._look = performance.now(); this._id = next.id; this._at = WHERE[next.id]?.(G) || null; } G.objective(next.text(k, G), this._at, 'guide'); } else G.objective(null, null, 'guide');
-    const html = `<ul>${rows.join('')}</ul>${next && k.hide ? `<small>${k.hide}</small>` : ''}`;
-    if (html !== this._html) { this._html = html; this.el.querySelector('div').innerHTML = html; }
   }
+  /** For the Tasks page: each thing, whether it's done, and where. */
+  rows() { const G = this.game, k = { act: G.input.label('act') }; return GOALS.map((g) => ({ name: g.short, done: this.done.includes(g.id), text: g.text(k, G), pos: WHERE[g.id]?.(G) && (Array.isArray(WHERE[g.id](G)) ? { x: WHERE[g.id](G)[0], z: WHERE[g.id](G)[1] } : WHERE[g.id](G)) })); }
 
   save() { return { on: this.on, hidden: this.hidden, done: this.done }; }
   load(s) { this.on = !!s?.on; this.hidden = !!s?.hidden; this.done = s?.done || []; }

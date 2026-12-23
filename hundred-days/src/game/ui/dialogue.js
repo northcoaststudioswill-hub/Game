@@ -1,8 +1,8 @@
 /**
  * The conversation panel: who is speaking and how well they know you on the left, the answers on
  * the right. Speech appears at reading pace with the speaker's chimes; a press shows the rest of it,
- * the next one answers. The same element also carries the reading panel (gauge, notices) and the
- * journal, which is a book of its own (journal.js).
+ * the next one answers. The same element also carries the reading panel (gauge,
+ * notices, the morning).
  */
 import { prefs } from './prefs.js';
 import { toward } from '../trust.js';
@@ -36,7 +36,7 @@ export class Dialogue {
     if (html) { this.typing = false; this.text = null; this.speech.innerHTML = text; this.speech.scrollTop = 0; }
     else if (fresh || text !== this.text) this.speak(text);
     this.opts.innerHTML = '';
-    opts.forEach(([label], i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<kbd>${i + 1}</kbd><span>${label}</span>`; b.onclick = () => this.pick(i); this.opts.append(b); });
+    opts.forEach(([label], i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<kbd>${i + 1}</kbd>${this.game.input.glyphs.html('b:0')}<span>${label}</span>`; b.onclick = () => this.pick(i); this.opts.append(b); });
     this.opts.classList.toggle('many', opts.length > 5);
     d.opts = opts; d.sel = 0; this.mark(); this._measure();
     if (fresh) this.game.sound.ui?.(html ? 'page' : 'open');
@@ -76,7 +76,6 @@ export class Dialogue {
     if (I.scroll) (this.scroller?.() || this.speech).scrollTop += I.scroll;
     if (I.pressed.has('cancel')) { I.pressed.delete('cancel'); this.game.sound.ui?.('back'); close(); return; }
     for (let i = 0; i < 9; i++) if (I.pressed.has('choice' + (i + 1)) && d.opts?.[i]) { this.pick(i); I.pressed.delete('interact'); return; }
-    if (d.journal && this.ui.journal.input(I)) return;
     const n = d.opts.length, step = I.pressed.has('up') || I.pressed.has('left') ? -1 : I.pressed.has('down') || I.pressed.has('right') ? 1 : 0;
     if (step && n > 1) this.select((d.sel + step + n) % n);
     else if (step && !d.c) this.speech.scrollTop += step * 60;

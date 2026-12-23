@@ -62,10 +62,16 @@ const GLYPH = {
   eye(g) { g.fillStyle = '#fff6df'; g.beginPath(); g.moveTo(-25, 0); g.quadraticCurveTo(0, -25, 25, 0); g.quadraticCurveTo(0, 25, -25, 0); g.closePath(); g.fill(); g.strokeStyle = '#fff6df'; g.stroke(); g.fillStyle = '#7c2a18'; disc(g, 0, 0, 9.5); g.fillStyle = '#1a0c06'; disc(g, 0, 0, 4.5); },
   shut(g) { g.beginPath(); g.moveTo(-23, -3); g.quadraticCurveTo(0, 17, 23, -3); g.stroke(); for (const [x, y, a, b] of [[-15, 5, -20, 14], [-5, 9, -7, 19], [5, 9, 7, 19], [15, 5, 20, 14]]) line(g, [x, y, a, b]); },
   sign(g) { g.save(); g.rotate(0.7); g.fillStyle = '#efe6d0'; g.beginPath(); g.moveTo(0, 20); g.quadraticCurveTo(-13, -4, 0, -27); g.quadraticCurveTo(13, -4, 0, 20); g.fill(); g.stroke(); line(g, [0, -16, 0, 26]); g.restore(); g.lineWidth = 3; g.beginPath(); g.moveTo(-22, 22); g.bezierCurveTo(-10, 12, -4, 28, 14, 20); g.stroke(); },
+  // her own mark: a bit of red thread, tied in a bow (the scarf's colour, because it is hers)
+  mark(g) { g.strokeStyle = '#e2603f'; g.lineWidth = 6; g.beginPath(); g.ellipse(-10, -7, 11, 7, 0.45, 0, 7); g.stroke(); g.beginPath(); g.ellipse(10, -7, 11, 7, -0.45, 0, 7); g.stroke(); g.beginPath(); g.moveTo(0, -4); g.quadraticCurveTo(-9, 8, -7, 23); g.moveTo(0, -4); g.quadraticCurveTo(8, 7, 11, 20); g.stroke(); g.fillStyle = '#e2603f'; disc(g, 0, -4, 5); },
+  tick(g) { g.lineWidth = 7; line(g, [-15, 1, -4, 13, 17, -14]); },
+  book(g) { g.fillStyle = '#c99a55'; g.fillRect(-20, -18, 19, 34); g.fillRect(1, -18, 19, 34); g.strokeRect(-20, -18, 19, 34); g.strokeRect(1, -18, 19, 34); g.lineWidth = 2.500; for (const y of [-9, -1, 7]) { line(g, [-15, y, -6, y]); line(g, [6, y, 15, y]); } },
+  blade(g) { g.save(); g.rotate(0.75); g.lineWidth = 5; line(g, [0, -26, 0, 8]); line(g, [0, -24, 8, -24]); line(g, [0, -15, 7, -15]); g.lineWidth = 4; g.beginPath(); g.ellipse(-7, 16, 7, 6, 0, 0, 7); g.stroke(); g.beginPath(); g.ellipse(7, 16, 7, 6, 0, 0, 7); g.stroke(); g.restore(); },
+  still(g) { g.strokeStyle = '#4b4f54'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 21, 0, 7); g.stroke(); for (const y of [-8, 0, 8]) line(g, [-13, y, 13, y]); },
   // where the current objective is
   goal(g) { g.fillStyle = BRASS; g.beginPath(); g.moveTo(0, -23); g.lineTo(15, 0); g.lineTo(0, 23); g.lineTo(-15, 0); g.closePath(); g.fill(); g.stroke(); g.fillStyle = BRASS_L; g.beginPath(); g.moveTo(0, -13); g.lineTo(8, 0); g.lineTo(0, 13); g.lineTo(-8, 0); g.closePath(); g.fill(); },
 };
-const FACE = { eye: [RUST, '#7c2a18'], key: [RUST, '#7c2a18'], lamp: ['#46301f', '#24170f'] };
+const FACE = { still: ['#d2d5d8', '#a3a8ad'], eye: [RUST, '#7c2a18'], key: [RUST, '#7c2a18'], lamp: ['#46301f', '#24170f'] };
 
 function disc(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
 function line(g, p) { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); }
@@ -94,6 +100,8 @@ function token(kind, point) {
   (GLYPH[kind] || GLYPH.goal)(g);
   drawn.set(id, c); return c;
 }
+
+export const iconCanvas = (kind) => token(kind, false);
 
 const tex = new Map(), urls = new Map();
 export function iconTexture(kind) {

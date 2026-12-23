@@ -193,7 +193,8 @@ export class Table {
   /** The plaza from above, with the round on it. */
   _map(cv, sel) {
     const G = this.G, W = G.world, w = cv.clientWidth || 340, h = cv.clientHeight || 210; if (!w || !h) return; const dpr = Math.min(2.5, devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr); g.translate(w / 2, h / 2); const k = Math.min(w / 66, h / 56);
-    const over = (p) => p.x < -40, X = (p) => Math.max(-31, p.x) * k, Z = (p) => (over(p) ? p.z * 0.4 : p.z) * k; // the Low Water is off the edge of it g.strokeStyle = '#c9b07c'; g.fillStyle = '#f3e8cd'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 19 * k, 0, 7); g.fill(); g.stroke();
+    const over = (p) => p.x < -40, X = (p) => Math.max(-31, p.x) * k, Z = (p) => (over(p) ? p.z * 0.4 : p.z) * k; // the Low Water is off the edge of it
+    g.strokeStyle = '#c9b07c'; g.fillStyle = '#f3e8cd'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 19 * k, 0, 7); g.fill(); g.stroke();
     for (const [x, z, a, b] of [[17, -3, 12, 6], [-29, -3, 12, 6], [-3, 17, 6, 8], [-3, -25, 6, 8]]) { g.fillRect(x * k, z * k, a * k, b * k); }
     g.font = `600 ${Math.max(10, k * 2.6)}px "Alegreya Sans", "Avenir Next", "Segoe UI", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const bag = this.J.carrying(), home = sel.anon ? null : this.J.byId(sel.to)?.home, at = new Set([G.home, ...bag.filter((j) => !j.anon).map((j) => this.J.byId(j.to)?.home)]);
     for (const b of W.buildings) { if (!b.name) continue; g.save(); g.translate(X(b.pos), Z(b.pos)); g.rotate(-b.yaw); g.fillStyle = b === G.home ? '#d8a08c' : at.has(b) ? '#d9b46a' : '#dccba2'; g.strokeStyle = '#a98a56'; g.fillRect((-b.width / 2 + 0.3) * k, -5 * k, (b.width - 0.6) * k, 5 * k); g.strokeRect((-b.width / 2 + 0.3) * k, -5 * k, (b.width - 0.6) * k, 5 * k); g.restore(); if (at.has(b) || b === home) { const l = Math.hypot(b.pos.x, b.pos.z), q = 1 + 6.6 / l; g.textAlign = b.pos.x > 6 ? 'left' : b.pos.x < -6 ? 'right' : 'center'; g.fillStyle = b === G.home ? '#8c3b2a' : '#4a3522'; g.fillText(b === G.home ? 'home' : b.name, b.pos.x * q * k, b.pos.z * q * k); g.textAlign = 'center'; } }
@@ -215,6 +216,8 @@ export class Table {
     const D = this.J.dead, box = $('.C', this.el), d = DEAD.find((x) => x.id === this.sel); if (!box) return; if (!d) { box.innerHTML = '<p class="none">You don’t open other people’s letters. You look at the outside, and you ask.</p>'; return; }
     box.innerHTML = `<canvas class="pic"></canvas>${this.clues(d)}${d.last ? '<p><b>It’s for you.</b></p>' : `<p class="hand">Take it with you, show it to people, and when you think you know whose it is, tell them so.</p>`}`; drawPost($('.pic', box), d.look);
   }
+  /** What a thing in the bag looks like, for the satchel. */
+  pictureOf(cv, j) { const J = this.J, f = j.from && J.byId(j.from); drawPost(cv, lookOf(j, f, J.byId(j.to), (x) => KEY_OF[x?.dna.id] || 'none')); }
   picture(cv, id) { drawPost(cv, DEAD.find((d) => d.id === id).look); }
   /** What there is to go on. Also used by the journal. */
   clues(d) { const D = this.J.dead, notes = D.notes(d), t = D.thought(d); return `<ul class="clues">${[...d.seen, ...notes].map((x) => `<li>${x}</li>`).join('')}${t ? `<li class="think">${t}</li>` : ''}</ul>`; }
