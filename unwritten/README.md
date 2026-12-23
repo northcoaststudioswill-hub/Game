@@ -324,6 +324,8 @@ in the browser, the laboratory) and the journal, all navigable by touch, mouse, 
 gamepad. While playing, only integrity (top left), the pause and journal buttons, a place's
 name as you enter it and one context prompt are on screen. On a phone in landscape a conversation
 puts the line at the bottom left and the answers where the action buttons were.
+The longer text about a place or a foe stands above him on a big screen, and down the left side on a phone
+held sideways, by touch or with a pad, clear of him and what he is fighting.
 
 ## Develop
 
