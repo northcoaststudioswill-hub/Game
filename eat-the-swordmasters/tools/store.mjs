@@ -465,6 +465,8 @@ if (what === 'trailer') {
   ); // prettier-ignore
   fs.writeFileSync(`${OUT}/trailer.pcm`, Buffer.from(wav, 'base64'));
   await ff(['-framerate', String(FPS), '-i', `${dir}/%05d.jpg`, '-f', 's16le', '-ar', '44100', '-ac', '2', '-i', `${OUT}/trailer.pcm`, '-af', `loudnorm=I=-16:TP=-2,alimiter=limit=0.8:level=false,afade=t=out:st=${SEC - 1.6}:d=1.6`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '22', '-maxrate', '9M', '-bufsize', '18M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', `${OUT}/trailer.mp4`]); // prettier-ignore
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(`${OUT}/trailer.pcm`, { force: true });
   console.log('trailer', (fs.statSync(`${OUT}/trailer.mp4`).size / 1e6).toFixed(1) + ' MB');
 }
 await b.close();
