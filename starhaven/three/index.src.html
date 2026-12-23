@@ -364,6 +364,14 @@ body.large-text { --r: clamp(22px, calc(12.5px + min(1.02vw, 1.82vh)), 50px); }
 #title-pad, #title-keys { font-size: calc(var(--r) * .78); } #chapters button small { font-size: calc(var(--r) * .72); }
 #toast k, #prompt k, #hint k, .c-tab k, #d-next k { font-size: .84em; min-width: 1.7em; height: 1.7em; }
 @media (orientation: portrait) { #goal { max-width: none; font-size: 12.5px; } #d-face { width: 64px; height: 64px; } #toast { font-size: 15px; } #prompt { font-size: 14px; } }
+/* ---- the storyteller: no box. Words low on a wide picture, in the hand of a storybook, coming up one after another */
+#dialog.narr, body.hi-contrast #dialog.narr { background: none !important; box-shadow: none; width: min(calc(var(--r) * 41), 90vw); justify-content: center; padding: 0 0 calc(var(--r) * 1.5); bottom: max(10px, 1.6vh, env(safe-area-inset-bottom)); }
+#dialog.narr::before { color: var(--gold); top: calc(var(--r) * -1.15); font-size: calc(var(--r) * .62); opacity: .8; text-shadow: 0 0 10px rgba(255,210,122,.7); } #dialog.narr::after { display: none; }
+#dialog.narr #d-text, body.hi-contrast #dialog.narr #d-text { font: italic calc(var(--r) * 1.2)/1.42 var(--body); color: #fff6e0; letter-spacing: .01em; min-height: 0; text-wrap: balance; text-shadow: 0 1px 2px rgba(5,4,12,.95), 0 0 14px rgba(5,4,12,.85), 0 0 34px rgba(5,4,12,.7); }
+#dialog.narr #d-next { left: 0; right: 0; bottom: 0; text-align: center; color: var(--gold); opacity: .55; } #dialog.narr #d-next k { background: rgba(255,255,255,.16); color: var(--cream); }
+#d-text .w { display: inline-block; opacity: 0; animation: word .5s ease-out forwards; } #d-text.now .w { animation-delay: 0s !important; } @keyframes word { from { opacity: 0; filter: blur(4px); translate: 0 .22em; } to { opacity: 1; filter: none; translate: 0 0; } } body.calm #d-text .w { animation: none; opacity: 1; }
+body:has(#dialog.narr.show) #bars::after { height: 26vh; background: linear-gradient(transparent, rgba(5,4,12,.72) 45%, #05040c 88%); }
+body:has(#dialog.narr.show) #menu-btn { opacity: .28; } body.cine #menu-btn { transition: opacity .4s; }
 </style>
 </head>
 <body class="titling">

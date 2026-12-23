@@ -108,6 +108,20 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
       if (id && S.faces && S.faces.has(id)) { const p = S.faces.draw(id, null, bg); g.drawImage(p, 0, 0, 84, 84); return; }   // (the drawn ones, if the studio cannot)
       bg(g, 84); g.fillStyle = '#1a1630'; g.beginPath(); g.ellipse(42, 90, 36, 28, 0, 0, 6.3); g.fill(); g.beginPath(); g.moveTo(42, 12); g.bezierCurveTo(70, 18, 66, 56, 62, 74); g.lineTo(22, 74); g.bezierCurveTo(18, 56, 14, 18, 42, 12); g.fill(); g.fillStyle = '#08060f'; g.beginPath(); g.ellipse(42, 46, 14, 20, 0, 0, 6.3); g.fill(); }   // no one she has ever seen: a hood, and the dark in it
   }
+  // the storyteller. No box: one thought at a time, low on the picture, its words coming up one after another, and for each
+  // thought a picture of its own (see broll.js). While the game is hers to play, it is only a caption, and asks for nothing
+  async function tell(text) {
+    const d = $('dialog'), el = $('d-text'), own = !!(S.story && S.story.busy), beats = own ? S.broll.beats(text) : [text]; (U.log = U.log || []).push({ who: '', text }); if (U.log.length > 60) U.log.shift();
+    for (let i = 0; i < beats.length; i++) {
+      if (own) S.broll.show(beats[i], i); document.body.classList.add('talking'); d.classList.add('narr', 'show'); $('choices').innerHTML = ''; $('d-next').style.display = '';
+      const per = { slow: 85, normal: 48, fast: 22, instant: 0 }[S.settings.textSpeed]; el.textContent = ''; let k = 0; const bits = beats[i].split(/(\s+)/), gap = per == null ? 48 : S.settings.calm ? 0 : per;
+      for (const w of bits) { if (!w.trim()) { el.appendChild(document.createTextNode(w)); continue; } const s = document.createElement('span'); s.className = 'w'; s.textContent = w; s.style.animationDelay = (gap * k++) + 'ms'; el.appendChild(s); } if (!gap) el.classList.add('now'); else el.classList.remove('now');
+      await new Promise(res => {
+        let tm = 0; typing = { done: () => { clearTimeout(tm); el.classList.add('now'); typing = null; pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30);
+          else if (S.settings.autoAdvance || remark()) { const go = () => { if (S.paused) return setTimeout(go, 300); if (pending === res && (S.settings.autoAdvance || remark())) U.tap(); }; setTimeout(go, 1500 + beats[i].length * 42); } } };
+        tm = setTimeout(() => typing && typing.done(), S.test && S.test.auto ? 40 : gap * k + (gap ? 260 : 20)); });
+    }
+  }
   // a line of dialogue: typed out, then a tap to go on
   // a face to go with each line: given by the story, or read from the words
   U.guessExpr = function (text) {
@@ -123,7 +137,7 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
   U.contRefresh = () => { const n = $('d-next'); if (n) n.innerHTML = U.contHTML(); const pg = $('page') && $('page').querySelector('small'); if (pg) pg.innerHTML = U.contHTML('to turn the page'); };
   U.say = function (who, text, expr) {
     U.contRefresh();
-    const d = $('dialog'), narr = who === 'narr'; document.body.classList.add('talking');
+    const d = $('dialog'), narr = who === 'narr'; if (narr) return tell(text); document.body.classList.add('talking');
     d.classList.toggle('narr', narr); d.classList.add('show'); $('choices').innerHTML = ''; $('d-next').style.display = '';
     if (!narr) { portrait(who, expr || U.guessExpr(text)); $('d-name').textContent = (U.NAMES[who] || who).toUpperCase(); }
     const el = $('d-text'); el.textContent = '';

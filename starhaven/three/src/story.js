@@ -12,12 +12,13 @@
   // remark, or a line or two while she is still in the middle of something, is left to the camera that follows her.
   // (keep: the scene's own picture stays up while they talk, because the picture is what they are talking about)
   async function lines(list, keep) {
+    S.broll.end(); S.broll.hold = !!keep;
     const Dr = S.director, talk = St.convoWith, spoken = list.filter(q => q[0] !== 'narr'), shoot = !keep && St.busy && S.cam.mode !== 'flight' && (talk ? true : S.cam.mode === 'cine' ? spoken.length > 0 : spoken.length > 1 && spoken.some(q => q[0] !== 'wren'));
     if (shoot && !Dr.on()) { Dr.begin(talk ? 'talk' : 'scene', talk); if (talk) { const p = A().player; if (Math.hypot(talk.pos.x - p.pos.x, talk.pos.z - p.pos.z) > 0.3) p.yaw = Math.atan2(talk.pos.x - p.pos.x, talk.pos.z - p.pos.z); } }   // she faces whom she is talking to
-    for (const [who, text, ex] of list) { if (shoot) Dr.line(who, text, ex || U().guessExpr(text)); await U().say(who, text, ex); }
-    if (shoot) Dr.rest();
+    for (const [who, text, ex] of list) { if (who !== 'narr') { S.broll.end(); if (shoot) Dr.line(who, text, ex || U().guessExpr(text)); } await U().say(who, text, ex); }   // (the storyteller has pictures of his own)
+    if (shoot) { S.broll.end(); Dr.rest(); } S.broll.hold = false;
   }
-  async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { S.director.end(0.7); St.convoWith = null; S.input.hush(0.45); p.control = true; St.busy = false; S.ui.syncTalk(); for (const q of [p, ...A().npcs]) { q.fig.anim.storyExpr = null; q.fig.anim.lookAt = null; } S.ui.lastSpeaker = null; } }   // faces relax when the scene ends
+  async function run(fn) { if (St.busy) return; St.busy = true; S.ui.syncTalk(); const p = A().player; p.control = false; p.vx = p.vz = 0; S.ui.prompt(null); try { await fn(); } finally { S.broll.end(true); S.director.end(0.7); if (S.cam.mode === 'follow') S.ui.cine(false); St.convoWith = null; S.input.hush(0.45); p.control = true; St.busy = false; S.ui.syncTalk(); for (const q of [p, ...A().npcs]) { q.fig.anim.storyExpr = null; q.fig.anim.lookAt = null; } S.ui.lastSpeaker = null; } }   // faces relax when the scene ends
 
   // ---- the cast, where they stand at dusk
   St.setup = function () {
@@ -72,7 +73,7 @@
   St.nearest = function () {
     if (St.busy) return null; const p = A().player; let best = null, bd = 99;
     for (const n of A().npcs) { if (n.hidden || !n.talk || (n.lvl != null && n.lvl !== S.lib.lvl)) continue; const d = Math.hypot(n.pos.x - p.pos.x, n.pos.z - p.pos.z); if (d < n.talkR && d < bd) { bd = d; best = { label: (n.nameIdx != null && St.carry && St.carry.has(n.nameIdx) ? 'GIVE back the name' : 'TALK to ' + (S.ui.NAMES[n.id] || S.ui.NAMES[n.look] || n.name || 'them')), fn: () => { if (S.cam.mode === 'follow') St.convoWith = n; return n.talk(n); } }; } }
-    for (const t of St.things) { if (t.done || t.hidden || (t.lvl != null && t.lvl !== S.lib.lvl)) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z) + (t.weak ? 0.6 : 0), R = Math.max(t.r, 2.0); if (d < R + (t.weak ? 0.6 : 0) && d < bd)   /* never fiddly: anything to use reaches at least two metres */ { bd = d; best = { label: t.label, fn: () => t.fn(t) }; } }
+    for (const t of St.things) { if (t.done || t.hidden || (t.lvl != null && t.lvl !== S.lib.lvl)) continue; const d = Math.hypot(t.x - p.pos.x, t.z - p.pos.z) + (t.weak ? 0.6 : 0), R = Math.max(t.r, 2.0); if (d < R + (t.weak ? 0.6 : 0) && d < bd)   /* never fiddly: anything to use reaches at least two metres */ { bd = d; best = { label: t.label, fn: () => { S.broll.about(t); return t.fn(t); } }; } }
     return best;
   };
   St.interact = function () { const n = St.nearest(); if (n) run(n.fn); };
