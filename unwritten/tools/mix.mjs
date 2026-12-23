@@ -30,11 +30,15 @@ const scenes = [
   { id: 'margin-calm', at: [-3, -41], phase: 0.45, setup: 'g.drafts.calmUntil = 1e9; g.drafts.alarm = 0; for (const s of g.drafts.list) if (s.alive) s.enter("unsketch");', keep: 'g.drafts.alarm = 0;' },
   { id: 'hunt', at: [-3, -41], phase: 0.45, setup: 'g.drafts.alarm = 1; for (const s of g.drafts.list) if (s.mode === "sketch") s.enter("draw");', keep: 'g.drafts.alarm = 1; g.player.health.current = g.player.health.max;' },
   { id: 'talk', at: null, phase: 0.1, setup: 'const O = g.village.people.find((p) => p.id === "oru"); g.teleportTo(O.pos.x + 1.6, O.pos.z); g.simulate(0.5, {}); g.encounters.start(g.encounters.chat(O));' },
+  { id: 'low-country', at: [560, 24], phase: 0.45, setup: '' },
+  { id: 'rows', at: [592, 96], phase: 0.45, setup: '' },
+  { id: 'rows-hushed', at: [592, 96], phase: 0.45, setup: '', keep: 'g.low.site("rows").quiet = 0;' },
 ];
 
 const PRE = 8, SECS = 14;            // seconds to settle (the score's fades are slow), seconds measured
 const rows = [];
 for (const S of scenes) {
+  if (process.argv.length > 2 && !process.argv.slice(2).includes(S.id)) continue;
   const page = await browser.newPage({ viewport: { width: 320, height: 200 } });
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + resolve('index.html') + '?play');
