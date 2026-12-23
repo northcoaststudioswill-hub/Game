@@ -11,7 +11,7 @@ export class SettingsPage {
   constructor(game, satchel) { this.G = game; this.bag = satchel; this.node = $('[data-pg="settings"]'); this.node.addEventListener('click', (e) => { const b = e.target.closest('.secs [data-tab]'); if (b) { this.tab(b.dataset.tab); this.enter(); } }); this.node.querySelector('[data-of="help"]')._shown = () => this.help(); this.tab('picture', true); }
   html() { return ''; }
   mount(root) { root.append(this.node); this.node.classList.remove('intitle'); this.tab(this.at, true); this.out(); }
-  unmount() { $('#mPanel .mbody').append(this.node); this.node.classList.add('intitle'); }
+  unmount() { $('#mPanel .mbody').append(this.node); this.node.classList.add('intitle'); this.tab('picture', true); }
   get sec() { return $(`[data-of="${this.at}"]`, this.node); }
   get inside() { return !!this.node.querySelector('[data-of] .padfocus'); }
   tab(id, quiet) { if (this.at === id && !quiet) return; this.at = id; $$('.secs [data-tab]', this.node).forEach((b) => b.classList.toggle('on', b.dataset.tab === id)); $$('[data-of]', this.node).forEach((d) => (d.hidden = d.dataset.of !== id)); $('.rows', this.node).scrollTop = 0; this.sec._shown?.(); }

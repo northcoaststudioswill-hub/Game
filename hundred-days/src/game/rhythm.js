@@ -30,7 +30,7 @@ const CSS = `
 #rhythm.tap{pointer-events:auto;touch-action:none}
 #rhythm .rt{display:inline-block;border:1px solid transparent;border-image:var(--inkF) 22 fill/1rem/0 stretch;padding:.5rem 1.5rem .6rem;margin-bottom:8px}
 #rhythm .rt b{display:block;font:600 1.3rem/1.2 var(--serif)}
-#rhythm .rt span{display:block;font:500 .96rem/1.35 var(--sans);color:#ead9b8}
+#rhythm .rt span{display:block;font:500 var(--t-s)/1.35 var(--sans);color:#ead9b8}
 #rhythm .rd{position:relative;width:${SIZE}px;height:${SIZE}px;margin:0 auto}
 #rhythm canvas{width:100%;height:100%;display:block}
 #rhythm .rk{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;height:44px}#rhythm .rk .gl{height:44px}
@@ -38,7 +38,7 @@ const CSS = `
 #rhythm .rf{position:absolute;left:0;right:0;top:58px;font:700 17px/1.4 var(--sans)}
 #rhythm .rf span{background:#17110de6;border-radius:8px;padding:2px 9px}
 #rhythm .rf span:empty{display:none}
-#rhythm .rl{display:inline-flex;gap:7px;align-items:center;margin-top:6px;padding:3px 12px;border-radius:999px;background:#1a120dee;border:1px solid var(--brass2);color:#ead9b8;font:500 .88rem var(--sans);cursor:pointer;pointer-events:auto}
+#rhythm .rl{display:inline-flex;gap:7px;align-items:center;margin-top:6px;padding:3px 12px;border-radius:999px;background:#1a120dee;border:1px solid var(--brass2);color:#ead9b8;font:500 var(--t-s) var(--sans);cursor:pointer;pointer-events:auto}
 @media (min-width:1000px){#rhythm .rw{left:calc(50% + 270px);bottom:7vh}} /* beside the courier, so the crank stays in view */
 @media (max-height:560px){#rhythm .rt{position:absolute;right:calc(50% + ${SIZE / 2 - 8}px);bottom:80px;width:230px}#rhythm .rl{position:absolute;right:calc(50% + ${SIZE / 2 - 8}px);bottom:36px;white-space:nowrap}}
 `;
