@@ -81,7 +81,8 @@ export default async ({ ev, page, assert }) => {
         // the six planes, taken from the matrix
         const e = m.elements, pl = []; for (let k = 0; k < 3; k++) for (const s of [1, -1]) { const q = [e[3] + s * e[k], e[7] + s * e[4 + k], e[11] + s * e[8 + k], e[15] + s * e[12 + k]], l = Math.hypot(q[0], q[1], q[2]); pl.push(q.map((v) => v / l)); }
         let t = 0, d = 0; const c = new V(); F.group.updateMatrixWorld(true);
-        F.group.traverseVisible((o) => { if (!o.geometry) return; const G = o.geometry; if (!G.boundingSphere) G.computeBoundingSphere(); const B = o.isInstancedMesh && o.boundingSphere ? o.boundingSphere : G.boundingSphere; c.copy(B.center).applyMatrix4(o.matrixWorld); const r = B.radius; if (o.frustumCulled && pl.some((q) => q[0] * c.x + q[1] * c.y + q[2] * c.z + q[3] < -r)) return; const n = G.index ? Math.min(G.index.count, G.drawRange.count) : G.attributes.position.count; t += n / 3 * (o.isInstancedMesh ? o.count : 1); d++; });
+        const see = (o) => { if (!o.geometry) return; const G = o.geometry; if (!G.boundingSphere) G.computeBoundingSphere(); const B = o.isInstancedMesh && o.boundingSphere ? o.boundingSphere : G.boundingSphere; c.copy(B.center).applyMatrix4(o.matrixWorld); const r = B.radius; if (o.frustumCulled && pl.some((q) => q[0] * c.x + q[1] * c.y + q[2] * c.z + q[3] < -r)) return; const n = G.index ? Math.min(G.index.count, G.drawRange.count) : G.attributes.position.count; t += n / 3 * (o.isInstancedMesh ? o.count : 1); d++; };
+        F.group.traverseVisible(see); const rock = t, dr = d; for (const [, C] of g.low.land.chunks) if (C.mesh.visible) for (const q of C.mesh.children) see(q); out.rock = Math.max(out.rock || 0, Math.round(rock)); d = dr;   // (the finer ground is the forms' doing too: its triangles count)
         if (t > out.tris) { out.tris = Math.round(t); out.at = [x, z, a]; } if (d > out.draws) { out.draws = d; out.dat = [x, z, a]; }
       }
     }

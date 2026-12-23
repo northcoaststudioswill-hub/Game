@@ -7,7 +7,7 @@ import { landField } from '../height.js';
 import { rimRuns, rimWander } from './plan.js';
 import { face, chain, boulder } from './rock.js';
 
-const LEN = 64, SEG = 1.15;
+const LEN = 64, SEG = 1.35;
 let _P = null;
 const runs = () => _P || (_P = rimRuns(SEG).map((R) => { for (const p of R) { const w = rimWander(p.x, p.z, p.t, noise2); p.x += p.nx * w; p.z += p.nz * w; } const n = R.length; return R.map((p, i) => { const a = R[Math.max(0, i - 1)], b = R[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; return { ...p, nx: (b.z - a.z) / l, nz: -(b.x - a.x) / l }; }); }));
 /** How high it stands at t: steps down and up in whole beds, and to nothing at each run's ends. */

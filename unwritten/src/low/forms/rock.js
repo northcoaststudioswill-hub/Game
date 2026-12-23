@@ -40,10 +40,10 @@ class Geo {
 const _o = [0, 0, 0];
 /**
  * The wall itself. cols: [{ x, z, bot, top }]; at(i, y, d, out): where column i is at height y, standing out by d.
- * Returns each column's own standing-out at its top. `flip` turns it to face the other way.
+ * Returns each column's own standing-out at its top (and .foot: at its foot). `flip` turns it to face the other way.
  */
 function wall(G, strata, cols, closed, at, flip, { amp = 0.3, erosion = 0.24, freq = 0.16, fracture = 0.3, minBed = 0.7, seed = 1, limit = 9, coarse = minBed > 1.8 } = {}) {
-  const n = cols.length, W = new Float32Array(n), endD = new Float32Array(n), s = seed * 7.3; let lo = 1e9, hi = -1e9;
+  const n = cols.length, W = new Float32Array(n), endD = new Float32Array(n), foot = endD.foot = new Float32Array(n), s = seed * 7.3; let lo = 1e9, hi = -1e9;
   for (let i = 0; i < n; i++) { const c = cols[i]; W[i] = strata.warp(c.x, (c.bot + c.top) / 2, c.z); lo = Math.min(lo, c.bot + W[i]); hi = Math.max(hi, c.top + W[i]); }
   const M = members(strata, minBed), nn = closed ? n : n - 1, prev = new Float32Array(n), had = new Uint8Array(n);
   const tri = (a, b, c) => { if (flip) G.i.push(a, c, b); else G.i.push(a, b, c); };
@@ -69,6 +69,7 @@ function wall(G, strata, cols, closed, at, flip, { amp = 0.3, erosion = 0.24, fr
       for (let r = 0; r < rows; r++) {
         const v = r / (rows - 1), y = lerp(h0, h1, v); let d = D[i];
         if (coarse) { if (r === 0 && had[i]) d = prev[i]; } else if (hard <= 0.6) { d -= amp * 0.42 * Math.sin(v * Math.PI); } else if (rows > 2) d -= 0.1 * amp * (v === 0 ? 1.6 : v === 1 ? 1.1 : 0) - (v > 0 && v < 1 ? 0.12 * amp * (noise3(cols[i].x * 0.7, y * 0.9, cols[i].z * 0.7) - 0.3) : 0);
+        if (r === 0 && !had[i]) foot[i] = d;
         at(i, y, d, _o); L.push(G.v(_o[0], _o[1], _o[2], y + W[i], hard > 0.6 ? lerp(0.74, 0.86, v) : lerp(0.66, 0.5, v)));
       }
       return L;
@@ -144,7 +145,7 @@ export function mass(strata, o) {
   for (let i = 0; i < n; i++) { const a = ring[i], b = ring[(i + 1) % n]; for (let r = 0; r < rings; r++) G.i.push(a[r], a[r + 1], b[r], b[r], a[r + 1], b[r + 1]); G.i.push(a[rings], mid, b[rings]); }
   if (o.under) {
     // and underneath: dark, a little belly to it
-    const L = []; for (let i = 0; i < n; i++) { at(i, o.y0, D[i] * 0 - 0.02, _o); L.push(G.v(_o[0], o.y0, _o[2], wp(_o[0], o.y0, _o[2]), 0.42), G.v(lerp(_o[0], cx, 0.5), o.y0 - (o.belly ?? 0.2) * 0.8, lerp(_o[2], cz, 0.5), o.y0 + 0.4 + strata.warp(cx, o.y0, cz), 0.3)); }
+    const L = []; for (let i = 0; i < n; i++) { at(i, o.y0, D.foot[i], _o); L.push(G.v(_o[0], o.y0, _o[2], wp(_o[0], o.y0, _o[2]), 0.42), G.v(lerp(_o[0], cx, 0.5), o.y0 - (o.belly ?? 0.2) * 0.8, lerp(_o[2], cz, 0.5), o.y0 + 0.4 + strata.warp(cx, o.y0, cz), 0.3)); }
     const m = G.v(cx, o.y0 - (o.belly ?? 0.2), cz, o.y0 + 0.4 + strata.warp(cx, o.y0, cz), 0.26);
     for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; G.i.push(L[a], L[b], L[a + 1], L[a + 1], L[b], L[b + 1], L[a + 1], L[b + 1], m); }
   }

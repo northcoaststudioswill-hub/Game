@@ -11,7 +11,7 @@ import { prism, rect, revolve, wallStrip } from '../../world/sedgen.js';
 import { glowSprite } from '../../gameplay/lightLines.js';
 import { REGION } from '../../character/anatomy.js';
 import { FINDS, MARKS, LONE, FENCE, CAIRNS } from './plan.js';
-import { BROW, browEdge, washLine } from './ground.js';
+import { BROW, LIP, browEdge, washLine } from './ground.js';
 import { boulder, mass, oval } from './rock.js';
 import { FALLS } from './wash.js';
 import { finAt, hoodAt, SEAT, seatY } from './marks.js';
@@ -125,14 +125,14 @@ const DO = {
       B.arch.push(prism(S, { row: ROW.ARCH, outline: rect(x, z + 0.95, 0.6, 0.36), y0: y - 0.7, top: (X) => y + 0.12 - 0.05 * Math.exp(-(((X - x) / 0.3) ** 2)), rowH: 0.1, maxSeg: 0.14, amp: 0.006, erosion: 0.012, seed: 1255, capRings: 5, coord: (p) => p.y * 1.3 + 0.4 }));
       f.at.set(x, y + eye, z + 0.1); f.radius = 1.8; f.T = 99;
       // what it shows: a line of light standing over each thing he has not found
-      f.lights = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 0 } },
-        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; vec4 c = modelMatrix * instanceMatrix * vec4(0., position.y, 0., 1.); vec4 m = viewMatrix * c; float w = length(instanceMatrix[0].xyz); m.x += position.x * w * max(1., -m.z * 0.012); gl_Position = projectionMatrix * m; }',
-        fragmentShader: 'varying vec2 vUv; uniform float uA; void main(){ float d = abs(vUv.x - 0.5) * 2.; float a = (exp(-d * d * 60.) + 0.35 * exp(-d * d * 7.)) * smoothstep(1., 0.35, vUv.y) * uA; gl_FragColor = vec4(vec3(0.62, 0.95, 0.86) * a, a); }' }), FINDS.length);
+      f.lights = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: { uA: { value: 0 } },
+        vertexShader: 'varying vec2 vUv; varying float vN; void main(){ vUv = uv; vec4 c = modelMatrix * instanceMatrix * vec4(0., position.y, 0., 1.); vec4 m = viewMatrix * c; float w = length(instanceMatrix[0].xyz); m.x += position.x * w * max(1., -m.z * 0.012); vN = smoothstep(8., 40., -m.z); gl_Position = projectionMatrix * m; }',
+        fragmentShader: 'varying vec2 vUv; varying float vN; uniform float uA; void main(){ float d = abs(vUv.x - 0.5) * 2.; float c = exp(-d * d * 40.), a = clamp(c + 0.45 * exp(-d * d * 6.) * (1. - d), 0., 1.) * smoothstep(1., 0.3, vUv.y) * uA * vN; gl_FragColor = vec4(mix(vec3(0.05, 0.42, 0.40), vec3(0.75, 1., 0.92), c * c), a); }' }), FINDS.length);
       f.lights.frustumCulled = false; f.lights.visible = false; f.lights.renderOrder = 5; f.forms.group.add(f.lights);
       yield;
     },
     act(f, g) {
-      f.T = 0; let n = 0; const F = f.forms.finds; for (const q of F.list) { if (q.found || q === f) continue; const [x, z] = q.where; _m.compose(_v.set(x, f.forms.low.land.groundAt(x, z) - 0.5, z), _q.identity(), _s.set(1.2, 26, 1)); f.lights.setMatrixAt(n++, _m); }
+      f.T = 0; let n = 0; const F = f.forms.finds; for (const q of F.list) { if (q.found || q === f) continue; const [x, z] = q.where; _m.compose(_v.set(x, f.forms.low.land.groundAt(x, z) - 0.5, z), _q.identity(), _s.set(2.4, 42, 1)); f.lights.setMatrixAt(n++, _m); }
       f.lights.count = n; f.lights.instanceMatrix.needsUpdate = true; if (g.sound && g.sound.ready) { g.sound.settle(f.at, 4); }
     },
     late(f, dt) { if (f.T > 22 || !f.lights) return; f.T += dt; const a = smoothstep(0, 1.6, f.T) * (1 - smoothstep(16, 21, f.T)); f.lights.material.uniforms.uA.value = a; f.lights.visible = a > 0.004 && f.lights.count > 0; },
@@ -144,10 +144,12 @@ const DO = {
       const [x, z] = finAt(12.55, 0.6), y = B.y(x, z), S = B.strata, g = f.wheel = new THREE.Group(); g.position.set(x, y, z); B.group.add(g);
       const drum = (r, y0, y1, seed, co) => revolve(S, { x: 0, z: 0, nu: 28, nv: 7, row: ROW.ARCH, amp: 0.008, erosion: 0.014, seed, profile: (v, o) => { const P = [[0, y0], [r * 0.94, y0], [r, y0 + 0.02], [r, y1 - 0.02], [r * 0.95, y1], [r * 0.4, y1], [r * 0.2, y1], [0, y1]], q = P[Math.round(v * 7)]; o[0] = q[0]; o[1] = q[1]; return o; }, coord: co });
       add(B, mergeSed([drum(0.56, 0.1, 0.24, 1260, (p) => Math.hypot(p.x, p.z) * 1.6 + Math.atan2(p.z, p.x) * 0.02 + 3), drum(0.06, 0.24, 0.64, 1261, (p) => p.y), drum(0.27, 0.64, 0.7, 1262, (p) => Math.hypot(p.x, p.z) * 2.4 + 0.3)]), B.mats.arch, true, g);
+      yield;
       // the jar: raw clay, a groove climbing it that stops short, no rim: its wall ends where his hands left it
       const Hh = 0.42, n = 40, m = 26, jarG = gridSurface(n, m * 2, (u, v, o) => { const a = u * TAU, side = v < 0.5 ? 0 : 1, t = side ? 2 - v * 2 : v * 2, h = t * (Hh - 0.02 - 0.02 * noise2(Math.cos(a) * 2 + 4, Math.sin(a) * 2)), turn = t * 9 - u, groove = t < 0.72 ? 0.008 * Math.cos(TAU * turn) : 0.004 * Math.cos(TAU * t * 3 + a), r = 0.1 + 0.09 * Math.sin(Math.min(1, t * 1.05) * 2.5) + groove - side * 0.014; return o.set(Math.cos(a) * r, 0.7 + h, Math.sin(a) * r); }, { wrapU: true, flip: true });
       jarG.computeVertexNormals(); f.jar = add(B, paint(jarG, (v, q) => { const t = (v.y - 0.7) / Hh, a = Math.atan2(v.z, v.x); q.set(CLAY).lerp(_c.set(PALE), 0.35 + 0.3 * Math.sin(a * 2 + t * 5)).multiplyScalar(t < 0.72 ? 0.84 + 0.16 * Math.cos(TAU * (t * 9 - a / TAU)) : 0.95); }), mats().clay, true, g);
-      // his seat, the bowl of slip dried to a skin, a rib laid on the edge
+      yield;
+      // the seat, the bowl of slip dried to a skin, a rib laid on the edge
       const [sx, sz] = finAt(11.55, 1.2), [bx, bz] = finAt(12.7, 1.75), sy = B.y(sx, sz), by = B.y(bx, bz);
       B.stone.push(mass(S, { poly: oval(sx, sz, 0.36, 0.3, 0.4, 5, 0.2, 8), y0: sy - 0.3, top: (X, Z) => sy + 0.42 - 0.05 * Math.exp(-((X - sx) ** 2 + (Z - sz) ** 2) * 14), seg: 0.24, amp: 0.02, erosion: 0.02, fracture: 0.02, minBed: 0.2, dome: -0.02, rings: 3, seed: 1265 }));
       const bowl = new THREE.LatheGeometry([[0, 0.02], [0.12, 0.02], [0.2, 0.12], [0.215, 0.13], [0.2, 0.13], [0.17, 0.085], [0, 0.08]].map((q) => new THREE.Vector2(q[0], q[1])), 18); bowl.computeVertexNormals();
@@ -246,11 +248,11 @@ const DO = {
     // under the lip of the falls one drop still comes, and the cup it has worn
     *build(B, f) {
       const F = FALLS(), [x, z] = F.cup, y = B.y(x, z), S = B.strata, R = 0.5;
-      B.stone.push(mass(S, { poly: oval(x, z, R, R * 0.86, 0.3, 9, 0.22, 9), ease: 1, y0: y - 0.4, top: y + 0.5, seg: 0.34, amp: 0.04, erosion: 0.05, fracture: 0.05, minBed: 0.2, dome: 0, rings: 2, seed: 1340, inset: (v) => 0.1 * v }));
-      const g = new THREE.LatheGeometry([[0.12, 0], [0.155, 0.05], [0.2, 0.075], [0.3, 0.055], [0.4, 0]].map((q) => new THREE.Vector2(q[0], q[1])), 20); g.computeVertexNormals(); add(B, paint(g, (v, q) => q.set(PALE).multiplyScalar(0.8 + 2.4 * v.y)).translate(x, y + 0.49, z), mats().glaze, false);
+      B.stone.push(mass(S, { poly: oval(x, z, R, R * 0.92, 0.3, 9, 0.16, 10), ease: 1, y0: y - 0.4, top: y + 0.5, seg: 0.34, amp: 0.04, erosion: 0.05, fracture: 0.05, minBed: 0.2, dome: 0, rings: 2, seed: 1340, inset: (v) => 0.02 * v }));
+      const g = new THREE.LatheGeometry([[0.11, -0.02], [0.145, 0.045], [0.18, 0.06], [0.25, 0.045], [0.315, 0.0], [0.33, -0.06]].map((q) => new THREE.Vector2(q[0], q[1])), 20); g.computeVertexNormals(); add(B, paint(g, (v, q) => q.set(PALE).multiplyScalar(0.8 + 2.4 * v.y)).translate(x, y + 0.49, z), mats().glaze, false);
       const w = add(B, new THREE.CircleGeometry(0.15, 16).rotateX(-Math.PI / 2), mats().water, false); w.position.set(x, y + 0.525, z);
       f.ring = add(B, new THREE.RingGeometry(0.75, 1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f0fffa', transparent: true, opacity: 0, depthWrite: false }), false); f.ring.position.set(x, y + 0.53, z);
-      f.drop = add(B, new THREE.SphereGeometry(0.03, 8, 6), mats().drop, false); f.y0 = F.floor + 2.86; f.y1 = y + 0.53; f.drop.position.set(x, f.y0, z);
+      f.drop = add(B, new THREE.SphereGeometry(0.03, 8, 6), mats().drop, false); f.y0 = F.floor + LIP.roof - 0.07; f.y1 = y + 0.53; f.drop.position.set(x, f.y0, z);
       B.C.addCylinder({ x, z, r: R * 0.95, y0: y - 1, y1: y + 0.55, walkable: false, climbable: false, blocksCamera: false, tag: 'low-find' });
       f.t = 3; f.rt = 9; f.wait = null; f.at.set(x, y + 0.8, z); f.radius = 1.7; yield;
     },

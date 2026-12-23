@@ -46,21 +46,24 @@ export function* walls(B, i0, i1) {
 export const FALLS = (() => { let c = null; return () => {
   if (c) return c; const a = washLine()[0], bx = -a.tx, bz = -a.tz;                       // b: back, up the way the water came
   const at = (al, la) => [a.x + bx * al - a.tz * la, a.z + bz * al + a.tx * la];
-  return (c = { ...a, bx, bz, at, top: land(...at(8, 0)), cup: at(LIP.a0 - 1.5, 0.3) });
+  return (c = { ...a, bx, bz, at, top: land(...at(8, 0)), cup: at(LIP.a0 + 0.15, 0.3) });
 }; })();
 export function* falls(B) {
   const F = FALLS(), L = washLine(), { hw } = F, R = hw + 0.3, pts = [];
   const push = (x, z, nx, nz, over) => pts.push({ x, z, nx, nz, top: (over ?? land(x, z)) + 0.03, bot: F.floor - 0.5 });
   // round from one side of the bed to the other, in at the hollow and out again
   const aw = Math.asin((LIP.w) / R), arc = (a0, a1, n) => { for (let i = 0; i <= n; i++) { const t = lerp(a0, a1, i / n), [x, z] = F.at(Math.cos(t) * R, Math.sin(t) * R), [cx, cz] = F.at(0, 0); push(x, z, (cx - x) / R, (cz - z) / R); } };
-  arc(-Math.PI / 2 - 0.1, -aw, 11);
+  // (its ends run on down the bed a little, past where the bed's own walls begin)
+  const on = (al, la) => { const [x, z] = F.at(al, la); push(x, z, F.tz * Math.sign(la), -F.tx * Math.sign(la)); };
+  on(-2.8, -R + 0.42); on(-1.4, -R + 0.12);
+  arc(-Math.PI / 2, -aw, 11);
   for (let i = 1; i <= 5; i++) { const al = lerp(Math.cos(aw) * R, LIP.a1, i / 5), [x, z] = F.at(al, -LIP.w); push(x, z, -F.tz, F.tx, F.floor + LIP.roof + 0.5); }
   for (let i = 1; i < 7; i++) { const la = lerp(-LIP.w, LIP.w, i / 7), [x, z] = F.at(LIP.a1 + 0.5 * Math.sin(i / 7 * Math.PI), la); push(x, z, F.tx, F.tz, F.floor + LIP.roof + 0.5); }
   for (let i = 5; i >= 1; i--) { const al = lerp(Math.cos(aw) * R, LIP.a1, i / 5), [x, z] = F.at(al, LIP.w); push(x, z, F.tz, -F.tx, F.floor + LIP.roof + 0.5); }
-  arc(aw, Math.PI / 2 + 0.1, 11);
+  arc(aw, Math.PI / 2, 11); on(-1.4, R - 0.12); on(-2.8, R - 0.42);
   const inHollow = (p) => p.top < F.floor + LIP.roof + 1;
   B.stone.push(face(B.strata, pts, { amp: 0.26, erosion: 0.3, fracture: 0.3, minBed: 0.42, batter: 0.2, seed: 77, back: [0.5, 1.3, 3.1], capY: (x, z, b, p) => (inHollow(p) ? p.top : land(x, z) + (b > 2 ? -0.06 : 0.04)) }));
-  if (B.C) for (const c of [pts.slice(0, 13), pts.slice(11, 17), pts.slice(16, 23), pts.slice(22, 29), pts.slice(27)]) chain(B.C, c, { th: inHollow(c[2]) ? 1.7 : TOP, pad: 0.2, step: 2, walkable: !inHollow(c[2]), climbable: !inHollow(c[2]), tag: 'low-falls' });
+  if (B.C) for (const c of [pts.slice(0, 15), pts.slice(13, 19), pts.slice(18, 25), pts.slice(24, 31), pts.slice(29)]) chain(B.C, c, { th: inHollow(c[2]) ? 1.7 : TOP, pad: 0.2, step: 2, walkable: !inHollow(c[2]), climbable: !inHollow(c[2]), tag: 'low-falls' });
   yield;
   // the lip: a thick bed the water ran over, worn into a groove where it left it
   const at = F.at, o = [[LIP.a1 + 2.6, -LIP.w - 2.5], [R * 0.93, -LIP.w - 2.2], [LIP.a0 - 0.6, -LIP.w + 0.5], [LIP.a0 - 1.0, 0], [LIP.a0 - 0.5, LIP.w - 0.4], [R * 0.93, LIP.w + 2.2], [LIP.a1 + 2.6, LIP.w + 2.5]].map(([a, l]) => at(a, l));

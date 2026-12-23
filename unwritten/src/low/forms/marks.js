@@ -75,7 +75,7 @@ export function* slots(B) {
     const sd = 500 + i, inner = i > 8, [sx, sz] = SEEDS[i], lift = 0.9 * Math.floor(3 * noise2(i, 4)) / 3;
     const top = (x, z) => y0 + K.h + lift + 0.05 * ((x - MARKS.slots.x - sx) * 0.7 + (z - MARKS.slots.z - sz)) + 0.5 * (fbm2(x * 0.3, z * 0.3, 2) - 0.5) - 0.5 * Math.floor(2.99 * noise2(x * 0.13 + i, z * 0.13));
     // (the water that cut them ran round and round: hollowed at a man's height, drawn in again above)
-    B.stone.push(mass(B.strata, { poly: K.poly, ease: 0, y0: y0 - 1.6, top, seg: 1.15, lod: B.lod, amp: 0.2, erosion: 0.3, fracture: 0.26, minBed: B.far ? 2.6 : 0.75, inset: (v, a) => { const h = v * (K.h + 1.6) - 1.6; return 0.3 * Math.exp(-((h - 1.5 - 0.6 * Math.sin(a * TAU + i)) ** 2) / 0.9) + 0.55 * smoothstep(0.62, 1, v); }, seed: sd, dome: 0.5 }));
+    B.stone.push(mass(B.strata, { poly: K.poly, ease: 0, y0: y0 - 1.6, top, seg: 1.5, lod: Math.min(B.lod, 3.6), amp: 0.2, erosion: 0.3, fracture: 0.26, minBed: B.far ? 2.6 : 1.0, inset: (v, a) => { const h = v * (K.h + 1.6) - 1.6; return 0.3 * Math.exp(-((h - 1.5 - 0.6 * Math.sin(a * TAU + i)) ** 2) / 0.9) + 0.55 * smoothstep(0.62, 1, v); }, seed: sd, dome: 0.5 }));
     pushRing(B, K.poly, y0 + K.h, y0 - 2, { n: 13, walkable: false, tag: 'low-slots', sink: 0.02 });
     if (++i % 1 === 0) yield;
   }
@@ -146,7 +146,7 @@ export function* needle(B) {
   yield* tower(B, x, z, 5.4, 27, 801, { prof: [[0, 1.3], [0.08, 1.12], [0.3, 0.86], [0.62, 0.62], [0.82, 0.66], [0.9, 0.5], [1, 0.3]], lean: [-0.04, 0.02] });
   yield* tower(B, x + 6.6, z - 5.4, 3.2, 12.5, 802, { prof: [[0, 1.3], [0.2, 1.05], [0.7, 0.8], [1, 0.45]] });
   if (B.far) return;
-  yield* fall(B, [[x - 8.2, z + 3.6, 1.3, 51], [x - 6.4, z - 6.4, 0.9, 52], [x + 7.8, z + 4.2, 1.5, 53], [x + 3.4, z + 8.2, 0.8, 54], [x + 11, z - 1.2, 0.7, 55]]);
+  yield* fall(B, [[x - 10.6, z - 2.4, 1.3, 51], [x - 6.4, z - 6.4, 0.9, 52], [x + 7.8, z + 4.2, 1.5, 53], [x + 3.4, z + 8.2, 0.8, 54], [x + 11, z - 1.2, 0.7, 55]]);
 }
 export function* pipes(B) {
   const { x, z } = MARKS.pipes;
