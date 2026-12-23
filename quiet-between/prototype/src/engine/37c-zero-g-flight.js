@@ -129,7 +129,9 @@ const ZG = { on: false, v: new THREE.Vector3(), q: new THREE.Quaternion(), w: ne
   ZG.start = () => { if (ZG.on) return; build(); ZG.on = true; const p = player; ZG.v.set(p.vx || 0, Math.max(.9, p.fvy || 0), p.vz || 0); ZG.w.set(0, 0, 0); ZG.q.setFromAxisAngle(Y1, p.yaw); ZG.vis.copy(ZG.q); setLook(camYaw, 0); yawOut(); ZG.fuel = 1; p.vault = null; p.hold = null; p.state = 'idle'; p.st = 0;
     S.lx = p.x; S.ly = p.fy || 0; S.lz = p.z; S.lvx = p.vx = ZG.v.x; S.lvz = p.vz = ZG.v.z; S.lvy = p.fvy = ZG.v.y; S.camIn = 0; S.camP.copy(camera.position); S.camQ.copy(camera.quaternion); ZG.pos(S.piv); S.t0 = G.t; p.h.tilt.rotation.set(0, 0, 0); p.h.tilt.position.set(0, 0, 0); p.h.hips.rotation.order = 'XYZ'; floorBits(p.h, false);
     if (!ZG.solids.length && XS.cutters) for (const c of XS.cutters) { c.updateMatrixWorld(true); for (const [x, y, z, r] of [[0, 0, 2.6, 1.7], [0, 0, 0, 1.9], [0, 0, -2.8, 1.9], [2.4, .1, -2.4, 1.1], [-2.4, .1, -2.4, 1.1]]) { const w = c.localToWorld(V(x, y, z)); ZG.solid({ sphere: [w.x, w.y, w.z, r] }); } } // the cutters, until the level says otherwise
-    teach.on = true; };
+    teach.on = true; padLabels(PAD_ON); };
+  ZG.help = ['Keys, up here: WASD fly where you look · drag mouse to turn · R and V straight up and down · Z and C roll · X stop · Shift burst · J strike, hold for heavy · K shove, hold to grab and swing · Space tumble, or kick off a wall · E use · Esc pause',
+    'Controller, up here: left stick flies where you look · right stick turns · d-pad rolls, and goes up and down · LT stop · LB burst · X strike, hold for heavy · Y shove, hold to grab and swing · B tumble, or kick off a wall · A use · RB skips a line · Start pause'];
   ZG.stop = () => { if (!ZG.on) return; ZG.on = false; const h = player.h; h.root.rotation.set(0, player.yaw, 0); floorBits(h, true); jetM.visible = false; if (S.fov) { camera.fov = S.fov0; camera.updateProjectionMatrix(); S.fov = 0; } player.fy = 0; };
 
   // ================================================================ the controls
@@ -144,7 +146,8 @@ const ZG = { on: false, v: new THREE.Vector3(), q: new THREE.Quaternion(), w: ne
     const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; } I.x = ix; I.y = iy; I.m = Math.min(1, l);
     I.up = g ? clamp((K.KeyR ? 1 : 0) - (K.KeyV ? 1 : 0) + P.up, -1, 1) : 0; if (TOUCH.btns[2] && TOUCH.btns[2].id === null) ZG.touchRoll = 0;
     I.roll = g ? clamp((K.KeyC ? 1 : 0) - (K.KeyZ ? 1 : 0) + P.roll + ZG.touchRoll, -1, 1) : 0;
-    const dHeld = down(2, 'Space') || P.dodge; S.dT = g && dHeld ? S.dT + dt : 0; I.brake = g && (K.KeyX || P.brake || S.dT > .3 && !ZG.touchRoll); I.shove = g && (down(1, 'KeyK', 'KeyQ') || P.shove); I.sprint = g && G.sprintHeld; return I; }
+    const dHeld = down(2, 'Space') || P.dodge; S.dP = S.dT; S.dT = g && dHeld ? S.dT + dt : 0; // a tap of DODGE tumbles or kicks off; held, it stops her. With nobody close it waits to see which you meant
+    if (pressed.has('dodge') && dHeld && !foe(9)) { pressed.delete('dodge'); S.pend = true; } if (S.pend && (!dHeld || !g)) { S.pend = false; if (g && S.dP < .24 && !ZG.touchRoll) pressed.add('dodge'); } I.brake = g && (K.KeyX || P.brake || S.dT > .3 && !ZG.touchRoll); I.shove = g && (down(1, 'KeyK', 'KeyQ') || P.shove); I.sprint = g && G.sprintHeld; return I; }
 
   // ---- first time up here: one thing at a time, each at the moment it's any use
   const teach = { on: false, i: 0, t: 0, L: [
