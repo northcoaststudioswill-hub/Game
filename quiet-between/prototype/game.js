@@ -525,7 +525,9 @@ const REC = window.QB_REC = (() => {
   let idx = null, cur = null, vbus = null, helm = null; const raw = new Map(), buf = new Map(), keep = [], beds = {};
   const key = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   const ready = single ? Promise.resolve(null) : fetch(base + 'index.json').then(r => r.ok ? r.json() : null).then(j => (idx = j)).catch(() => null);
-  const get = f => { if (!raw.has(f)) raw.set(f, fetch(base + f).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)); return raw.get(f); };
+  const load = f => { if (!raw.has(f)) raw.set(f, fetch(base + f).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)); return raw.get(f); };
+  // the web build packs neighbouring recordings into one file (web/vite.config.js): index.at says which, from which byte, how many
+  const get = f => { const at = idx && idx.at && idx.at[f]; return at ? load(at[0]).then(a => a && a.slice(at[1], at[1] + at[2])) : load(f); };
   // voices are let go again after a dozen newer ones; sounds stay
   const open = (f, stay) => { if (buf.has(f)) return buf.get(f); const p = get(f).then(a => a && AC ? new Promise(ok => AC.decodeAudioData(a.slice(0), b => { p.b = b; ok(b); }, () => ok(null))) : (buf.delete(f), null)); buf.set(f, p); if (!stay) { keep.push(f); if (keep.length > 12) buf.delete(keep.shift()); } return p; };
   const vol = () => typeof SET !== 'undefined' && SET.voice !== undefined ? SET.voice : 1;
