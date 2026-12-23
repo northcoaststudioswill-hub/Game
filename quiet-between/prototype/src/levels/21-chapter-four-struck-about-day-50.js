@@ -22,7 +22,7 @@ function stBell() {
   STS.bellT = G.t; const bellM = new THREE.Mesh(new THREE.CylinderGeometry(.03, .06, .09, 10), new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: .3, metalness: .9 })); bellM.position.set(-.17, .02, .14); player.h.parts.spine.add(bellM);
   say('His harness bell. Riggers wear them so the crew can hear where they are on the hull.',
     L('TENDER', 'You struck me.'), L('RUTH', 'I struck you so they\'d leave the rest of us alone. One day you\'ll understand it, and you\'ll hate that you do.'),
-    L('RUTH', 'Wear it where they\'re sending you. Let somebody hear where you are.'),
+    L('RUTH', 'Wear it where they\'re sending you. Let somebody hear where you are.'), ...(SAVE.row ? ['She stands there for one whole breath before she goes. In, and out. Listening.'] : []),
     { fn: () => stFade(() => { STS.phase = 'car'; player.x = 0; player.z = -25.2; player.yaw = Math.PI; G.input = true; camYaw = 0; }) });
 }
 function stFade(fn) { const f = $('flash'); f.style.background = '#000'; f.style.transition = 'opacity .6s'; f.style.opacity = 1; after(() => { fn(); f.style.opacity = 0; after(() => { f.style.background = '#ff2a1a'; f.style.transition = ''; }, 700); }, 700); }

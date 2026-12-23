@@ -49,6 +49,7 @@ function tgCrate() {
   say('A supply crate, my name stencilled on it. Filters, rations, and under the rations, a folder that shouldn\'t exist.',
     'A Structure survey of Section Eight, four years old. Signed: Anand Rao. Rating: critical. Never filed.',
     'Anand. Three years of my life. He knew, and he was talked into silence, and he put it in a crate and sent it to the one person who can\'t do anything about it.',
+    ...({ asked: ['I asked him if it was safe. He cleaned his glasses.'], joked: ['A very stable cup of tea, he said. I laughed.'], kind: ['He asked me not to be nice to him. I thought he meant the job.'] }[SAVE.anand] || []), // Records (vaults.js)
     'Clipped to the back, an older page. WY 291. A Section Eight survey, the rigger\'s countersignature line empty. A note: Rigger Tender declined to sign.',
     'Twenty-two days later his certified safety line failed.',
     'My father didn\'t fall. He said no.',

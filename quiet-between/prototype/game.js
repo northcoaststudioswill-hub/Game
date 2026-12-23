@@ -5605,7 +5605,7 @@ function stBell() {
   STS.bellT = G.t; const bellM = new THREE.Mesh(new THREE.CylinderGeometry(.03, .06, .09, 10), new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: .3, metalness: .9 })); bellM.position.set(-.17, .02, .14); player.h.parts.spine.add(bellM);
   say('His harness bell. Riggers wear them so the crew can hear where they are on the hull.',
     L('TENDER', 'You struck me.'), L('RUTH', 'I struck you so they\'d leave the rest of us alone. One day you\'ll understand it, and you\'ll hate that you do.'),
-    L('RUTH', 'Wear it where they\'re sending you. Let somebody hear where you are.'),
+    L('RUTH', 'Wear it where they\'re sending you. Let somebody hear where you are.'), ...(SAVE.row ? ['She stands there for one whole breath before she goes. In, and out. Listening.'] : []),
     { fn: () => stFade(() => { STS.phase = 'car'; player.x = 0; player.z = -25.2; player.yaw = Math.PI; G.input = true; camYaw = 0; }) });
 }
 function stFade(fn) { const f = $('flash'); f.style.background = '#000'; f.style.transition = 'opacity .6s'; f.style.opacity = 1; after(() => { fn(); f.style.opacity = 0; after(() => { f.style.background = '#ff2a1a'; f.style.transition = ''; }, 700); }, 700); }
@@ -6619,6 +6619,7 @@ function tgCrate() {
   say('A supply crate, my name stencilled on it. Filters, rations, and under the rations, a folder that shouldn\'t exist.',
     'A Structure survey of Section Eight, four years old. Signed: Anand Rao. Rating: critical. Never filed.',
     'Anand. Three years of my life. He knew, and he was talked into silence, and he put it in a crate and sent it to the one person who can\'t do anything about it.',
+    ...({ asked: ['I asked him if it was safe. He cleaned his glasses.'], joked: ['A very stable cup of tea, he said. I laughed.'], kind: ['He asked me not to be nice to him. I thought he meant the job.'] }[SAVE.anand] || []), // Records (vaults.js)
     'Clipped to the back, an older page. WY 291. A Section Eight survey, the rigger\'s countersignature line empty. A note: Rigger Tender declined to sign.',
     'Twenty-two days later his certified safety line failed.',
     'My father didn\'t fall. He said no.',
@@ -8687,8 +8688,8 @@ const SIDE = (() => {
     const live = G.phase === 'play' && !G.choosing && !G.panelOpen && !(o.keep && !G.input); I.held = live && !!(G.atkHeld || G.useHeld); I.hit = live && (pressed.has('atk') || pressed.has('use') || I.held && !heldWas); I.let = heldWas && !I.held; heldWas = I.held; I.alt = live && pressed.has('shove'); I.fast = live && !!G.sprintHeld; if (!live) I.x = I.y = 0;
     const out = live && pressed.has('dodge') && !o.keep; pressed.clear(); if (o.labels) for (const id in o.labels) lab(id, typeof o.labels[id] === 'function' ? o.labels[id]() : o.labels[id]); const h = typeof o.help === 'function' ? o.help() : o.help || ''; if (!COARSE && helpEl.textContent !== h) helpEl.textContent = h;
     if (S.t > .25) o.tick(dt, I); I.dx = I.dy = 0; if (S.on !== o) return; if (out && S.t > .3) { S.stop(); return; }
-    p.root.visible = !S.first || S.kIn < .55; if (o.her) o.her(dt); else p.h.pose(poseFor({ state: 'idle', t: G.t, phase: 0, speed: 0, h: p.h }), 8, dt);
-    if (o.cam) { const c = o.cam(dt); S.kIn = Math.min(1, S.kIn + dt / (o.ease || .7)); const e = smooth(0, 1, S.kIn); a_.copy(from.p).lerp(b_.fromArray(c.p), e); const q = b_.fromArray(c.l); camera.up.set(...(c.up || [0, 1, 0])); from.w = from.w || new THREE.Vector3(); from.w.copy(from.l).lerp(q, e); G.ride = { p: a_.toArray(), l: from.w.toArray() }; const f = lerp(from.fov, c.fov || 55, e); if (Math.abs(camera.fov - f) > .01) { camera.fov = f; camera.updateProjectionMatrix(); } } };
+    p.root.visible = !S.first || S.kIn < .55; p.root.position.set(p.x, 0, p.z); p.root.rotation.y = p.yaw; if (o.her) o.her(dt); else p.h.pose(poseFor({ state: 'idle', t: G.t, phase: 0, speed: 0, h: p.h }), 8, dt);
+    if (o.cam) { const c = o.cam(dt); S.kIn = Math.min(1, S.kIn + dt / (o.ease || .7)); const e = smooth(0, 1, S.kIn); a_.copy(from.p).lerp(b_.fromArray(c.p), e); const q = b_.fromArray(c.l); camera.up.set(...(c.up || [0, 1, 0])); from.w = from.w || new THREE.Vector3(); from.w.copy(from.l).lerp(q, e); G.ride = { p: a_.toArray(), l: from.w.toArray() }; camInTheWay(); /* or she stays hidden, if the lens was up against her when this began */ const f = lerp(from.fov, c.fov || 55, e); if (Math.abs(camera.fov - f) > .01) { camera.fov = f; camera.updateProjectionMatrix(); } } };
   // a conversation that deserves a camera: hold on this until SIDE.stop(). Call again to cut or ease to another angle. face: [x, z] she turns to
   S.frame = (p, l, fov = 40, o = {}) => { if (S.on && S.on.shot) { from.p.copy(camera.position); camera.getWorldDirection(from.l).multiplyScalar(4).add(camera.position); from.fov = camera.fov; S.kIn = o.cut ? 1 : 0; S.on.shot = { p, l, fov }; } else { if (S.on) S.stop(); const q = { keep: true, still: true, cut: o.cut, ease: o.ease || 1.1, shot: { p, l, fov }, cam: () => q.shot, tick() { } }; S.start(q); } if (o.face) player.yaw = Math.atan2(o.face[0] - player.x, o.face[1] - player.z); };
   S.lookBy = (dx, dy) => { S.I.dx += dx * .006 * SET.sens; S.I.dy += (SET.invertY ? -dy : dy) * .006 * SET.sens; };
@@ -10173,7 +10174,7 @@ function vaultsTick(dt) {
   if (!XS.seen.structure && player.z < -4) { XS.seen.structure = 1; say('Structure. Engineering offices in the old Constancy section. Lindqvist territory.', 'Every frame in the drum is drawn on a sheet in here. Somebody has been drawing circles on Section Eight.'); }
   if (!XS.seen.records && player.z < -31) { XS.seen.records = 1; say('Records. Every section of the drum, in drawers. Section Eight\'s drawer sticks.', 'My father was a hull rigger. He knew which drawers stick.'); }
   if (!XS.seen.vaults && player.z < -60) { XS.seen.vaults = 1; say('The Vaults. Two hundred and fourteen years of sleep in these pods, every one empty now.', 'Tenders turned them, fed them, cleaned them, eight generations. My mother keeps the Roll on the walls.', 'Quill\'s name is the newest. The cut is still bright.'); }
-  xsObjective([['structure', 'Structure'], ['records', 'Records'], ['vaults', 'The Vaults']], 'Walk the Vaults · the Roll is on every wall');
+  xsObjective([['structure', 'Structure'], ['records', 'Records'], ['vaults', 'The Vaults']], SAVE.row ? 'Walk the Vaults · the Roll is on every wall' : 'The Roll is on every wall · Ruth is at the beds');
 }
 
 // spine: lifted to game/levels/spine.js (loaded on demand)
@@ -11995,6 +11996,7 @@ const QB_CTX = {
   get HOLD() { return HOLD; },
   get LAST() { return LAST; },
   get finish() { return finish; },
+  get TURN() { return TURN; },
   get E() { return E; },
   get enc() { return enc; },
   get endMission() { return endMission; },
