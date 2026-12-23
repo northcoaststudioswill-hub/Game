@@ -1,14 +1,14 @@
 // ================================================================ THE CUTTER THIEVES: Outworkers who were born up here
 // Five trades, told apart by shape first and colour second, because on a phone that's all there is:
 //   spKick   vermilion   spring boots as long as his shins and two fins: goes from wall to wall and through whoever's between
-//   spGun    ochre       a ring round the waist holds up a rivet gun as long as he is: stays off, stays behind things
+//   spGun    plum        a ring round the waist holds up a rivet gun as long as he is: stays off, stays behind things
 //   spLine   sea green   a reel on the arm, a brim, a hook: throws a line and winds her in
 //   spHeavy  yellow      a cargo frame with somebody in it: plated in front, slow to come round
 //   spDrogue red, white  Marit Drogue, tow foreman, and the frame she built out of two others
 //   SPC.spawn(type, x, y, z, wake)   one of them, dressed, y being where the middle of them is. The flying is ZG.mind's (37c)
 Object.assign(ENEMY_TYPES, {
   spKick: { hp: 34, speed: 3.9, reach: 1.7, windup: .45, dmg: 10, poise: 0, suit: 0xd2482a, trim: 0x2a2220, visor: 0xffe08a, scale: 1 },
-  spGun: { hp: 32, speed: 2.6, reach: 1.5, windup: .5, dmg: 9, poise: 0, suit: 0xc8962c, trim: 0x33291a, visor: 0xff7030, weapon: 'gun', scale: 1, ranged: true },
+  spGun: { hp: 32, speed: 2.6, reach: 1.5, windup: .5, dmg: 9, poise: 0, suit: 0x6e4c8c, trim: 0x261c33, visor: 0xff7030, weapon: 'gun', scale: 1, ranged: true },
   spLine: { hp: 40, speed: 3, reach: 1.7, windup: .5, dmg: 10, poise: 0, suit: 0x2c8a7c, trim: 0x16302e, visor: 0xa8ffe0, scale: 1.04 },
   spHeavy: { hp: 125, speed: 2.2, reach: 2.4, windup: .9, dmg: 20, poise: 1, suit: 0x4c4a46, trim: 0x26241f, visor: 0xffb030, scale: 1.3 },
   spDrogue: { hp: 300, speed: 2.4, reach: 2.8, windup: .85, dmg: 20, poise: 1, suit: 0xb8b4a8, trim: 0x5a1612, visor: 0xff5a30, scale: 1.55 },
@@ -20,7 +20,7 @@ const SPC = (() => {
   // everything on one joint is one mesh: [geometry, colour] pairs, painted into the corners
   const fuse = L_ => { const n = L_.map(([g, c, k = 1]) => { const q = g.index ? g.toNonIndexed() : g, a = new Float32Array(q.attributes.position.count * 3), v = new THREE.Color(c).multiplyScalar(k); for (let i = 0; i < a.length; i += 3) a.set([v.r, v.g, v.b], i); q.userData.c = a; return q; }), c = new Float32Array(n.reduce((s, q) => s + q.userData.c.length, 0)); let o = 0; for (const q of n) { c.set(q.userData.c, o); o += q.userData.c.length; } const g = mergeGeos(n); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
   const hang = (e, joint, key, m, f) => { const j = e.h.parts[joint]; if (!j) return; const o = new THREE.Mesh(geo[key] || (geo[key] = fuse(f())), mats()[m]); o.castShadow = m === 'p'; j.add(o); return o; };
-  const RED = 0xb02a1a, CREAM = 0xe8dcc0, IRON = 0x2c2e32, STEEL = 0x8a9096, YEL = 0xe0a018, OCH = 0xd09a28, GRN = 0x1f6a60, ROPE = 0xd8b878, BLK = 0x17181a;
+  const RED = 0xb02a1a, CREAM = 0xe8dcc0, IRON = 0x2c2e32, STEEL = 0x8a9096, YEL = 0xe0a018, PLM = 0xc6b2dc, GRN = 0x1f6a60, ROPE = 0xd8b878, BLK = 0x17181a;
   const pods = (L_, G_, x, y, z, r, l, col) => { for (const s of [-1, 1]) { L_.push([cy(r, r * 1.15, l, 14, s * x, y, z), col], [cy(r * 1.2, r * 1.2, l * .16, 14, s * x, y + l * .3, z), IRON], [cy(r * .85, r * 1.05, l * .22, 14, s * x, y - l * .58, z), IRON]); G_.push([cy(r * .7, r * .7, .02, 12, s * x, y - l * .7, z), 0xffa040, 2.6]); } };
   const KIT = {
     spKick(e) {
@@ -28,11 +28,11 @@ const SPC = (() => {
       hang(e, 'chest', 'kc', 'p', () => { const f = new THREE.Shape([[0, 0], [.52, .3], [.46, .06], [.1, -.22]].map(p => new THREE.Vector2(...p))), L_ = [[bx(.26, .34, .12, 0, .12, -.19), IRON], [bx(.08, .36, .13, 0, .12, -.19), CREAM]]; for (const s of [-1, 1]) { const g = new THREE.ExtrudeGeometry(f, { depth: .022, bevelEnabled: false }); if (s < 0) { g.scale(-1, 1, 1); const q = g.toNonIndexed(), P = q.attributes.position; for (let i = 0; i < P.count; i += 3) { const a = [P.getX(i), P.getY(i), P.getZ(i)]; P.setXYZ(i, P.getX(i + 1), P.getY(i + 1), P.getZ(i + 1)); P.setXYZ(i + 1, ...a); } q.computeVertexNormals(); L_.push([at(q, -.1, .2, -.25, -.2, .5), RED]); } else L_.push([at(g, .1, .2, -.25, -.2, -.5), RED]); } return L_; }); hang(e, 'chest', 'kg', 'g', () => [[bx(.05, .2, .02, -.09, .12, -.255), 0xffd070, 2], [bx(.05, .2, .02, .09, .12, -.255), 0xffd070, 2]]);
       hang(e, 'head', 'kh', 'p', () => [[at(new THREE.TorusGeometry(.2, .045, 5, 14, PI * .8).scale(1, 1, .7), 0, .16, -.02, 0, -PI / 2, .5), CREAM]]); },
     spGun(e) {
-      hang(e, 'spine', 'gs', 'p', () => [[to(.42, .04, 8, 28, 0, .06, .04, PI / 2 - .12), IRON], [to(.42, .045, 6, 10, 0, .06, .04, PI / 2 - .12), IRON], ...[0, 1, 2, 3, 4, 5].map(i => [bx(.1, .1, .1, Math.cos(i * PI / 3) * .42, .06, .04 + Math.sin(i * PI / 3) * .42), YEL]), [rod([.18, .08, 0], [.42, .06, .04], .02), STEEL], [rod([-.18, .08, 0], [-.42, .06, .04], .02), STEEL]]);
-      hang(e, 'chest', 'gc', 'p', () => [[cy(.19, .19, .56, 16, 0, .16, -.28, 0, 0, PI / 2), OCH], [cy(.2, .2, .07, 16, .2, .16, -.28, 0, 0, PI / 2), IRON], [cy(.2, .2, .07, 16, -.2, .16, -.28, 0, 0, PI / 2), IRON], [cy(.12, .12, .6, 12, 0, .16, -.28, 0, 0, PI / 2), STEEL], [rod([-.2, .3, -.2], [-.3, .5, -.05], .03), STEEL], [bx(.36, .2, .05, 0, .16, .15, -.1), IRON]]);
-      hang(e, 'lArm', 'ga', 'p', () => [[bx(.05, .34, .34, .11, -.06, .02, 0, 0, -.16), OCH], [bx(.055, .06, .36, .115, .06, .02, 0, 0, -.16), BLK], [bx(.055, .06, .36, .1, -.16, .02, 0, 0, -.16), BLK]]);
-      const w = e.h.hand; if (w) { const o = new THREE.Mesh(geo.gw || (geo.gw = fuse([[cy(.035, .035, 1.1, 10, 0, .03, .72, PI / 2), STEEL], [cy(.06, .06, .5, 10, 0, .03, .5, PI / 2), IRON], [cy(.07, .055, .16, 10, 0, .03, 1.24, PI / 2), IRON], [bx(.09, .16, .34, 0, -.02, .2), OCH], [bx(.04, .2, .05, 0, -.12, .5), IRON]])), mats().p); o.castShadow = true; w.add(o); }
-      hang(e, 'head', 'gh', 'p', () => [[bx(.34, .05, .2, 0, .2, .13, .2), OCH], [bx(.05, .2, .1, -.19, .12, .02), IRON]]); hang(e, 'head', 'gg', 'g', () => [[sp(.035, 8, -.19, .22, .08), 0xff5020, 2.6]]); },
+      hang(e, 'spine', 'gs', 'p', () => [[to(.5, .05, 8, 28, 0, .06, .04, PI / 2 - .12), CREAM], [to(.5, .056, 6, 10, 0, .06, .04, PI / 2 - .12), IRON], ...[0, 1, 2, 3, 4, 5].map(i => [bx(.13, .13, .13, Math.cos(i * PI / 3) * .5, .06, .04 + Math.sin(i * PI / 3) * .5), YEL]), [rod([.18, .08, 0], [.5, .06, .04], .02), STEEL], [rod([-.18, .08, 0], [-.5, .06, .04], .02), STEEL]]);
+      hang(e, 'chest', 'gc', 'p', () => [[cy(.19, .19, .56, 16, 0, .16, -.28, 0, 0, PI / 2), PLM], [cy(.2, .2, .07, 16, .2, .16, -.28, 0, 0, PI / 2), IRON], [cy(.2, .2, .07, 16, -.2, .16, -.28, 0, 0, PI / 2), IRON], [cy(.12, .12, .6, 12, 0, .16, -.28, 0, 0, PI / 2), STEEL], [rod([-.2, .3, -.2], [-.3, .5, -.05], .03), STEEL], [bx(.36, .2, .05, 0, .16, .15, -.1), IRON]]);
+      hang(e, 'lArm', 'ga', 'p', () => [[bx(.05, .34, .34, .11, -.06, .02, 0, 0, -.16), PLM], [bx(.055, .06, .36, .115, .06, .02, 0, 0, -.16), BLK], [bx(.055, .06, .36, .1, -.16, .02, 0, 0, -.16), BLK]]);
+      const w = e.h.hand; if (w) { const o = new THREE.Mesh(geo.gw || (geo.gw = fuse([[cy(.035, .035, 1.1, 10, 0, .03, .72, PI / 2), STEEL], [cy(.06, .06, .5, 10, 0, .03, .5, PI / 2), IRON], [cy(.07, .055, .16, 10, 0, .03, 1.24, PI / 2), IRON], [bx(.09, .16, .34, 0, -.02, .2), PLM], [bx(.04, .2, .05, 0, -.12, .5), IRON]])), mats().p); o.castShadow = true; w.add(o); }
+      hang(e, 'head', 'gh', 'p', () => [[bx(.34, .05, .2, 0, .2, .13, .2), PLM], [bx(.05, .2, .1, -.19, .12, .02), IRON]]); hang(e, 'head', 'gg', 'g', () => [[sp(.035, 8, -.19, .22, .08), 0xff5020, 2.6]]); },
     spLine(e) {
       hang(e, 'lFore', 'lr', 'p', () => [[cy(.21, .21, .14, 20, .14, -.12, 0, 0, 0, PI / 2), ROPE], [cy(.27, .27, .03, 22, .06, -.12, 0, 0, 0, PI / 2), GRN], [cy(.27, .27, .03, 22, .22, -.12, 0, 0, 0, PI / 2), GRN], [cy(.06, .06, .24, 10, .15, -.12, 0, 0, 0, PI / 2), STEEL], ...[0, 1, 2, 3].map(i => [bx(.034, .5, .04, .225, -.12, 0, i * PI / 4), CREAM]), [rod([.06, -.12, 0], [.03, -.36, .06], .025), STEEL]]);
       hang(e, 'chest', 'lc', 'p', () => [[to(.23, .045, 7, 22, 0, .13, 0, 0, .1, .75).scale(1, 1, .86), ROPE], [to(.25, .035, 7, 22, .02, .12, 0, 0, .1, .85).scale(1, 1, .86), ROPE], [bx(.3, .3, .14, 0, .13, -.2), GRN], [cy(.07, .07, .34, 10, -.1, .13, -.3), CREAM], [cy(.07, .07, .34, 10, .1, .13, -.3), CREAM]]);
