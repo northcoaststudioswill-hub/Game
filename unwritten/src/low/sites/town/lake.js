@@ -82,6 +82,12 @@ export class Lake {
     const m = this.mesh = new THREE.Mesh(g, mat); m.name = 'low-town-lake'; m.renderOrder = 5; group.add(m); this._sphere = g.boundingSphere;
     this._sheets(group, ground);
   }
+  /** Water still standing in a tank or two: small sheets, `q` their corners and height. */
+  pools(group, list) {
+    if (!list.length) return; const pos = [], idx = []; for (const [a, b, c, d, y] of list) { const o = pos.length / 3; for (const p of [a, b, c, d]) pos.push(p[0], y, p[1]); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#4d7f76', roughness: 0.08, metalness: 0.0, transparent: true, opacity: 0.72, side: THREE.DoubleSide })); m.name = 'low-town-pools'; m.renderOrder = 4; group.add(m);
+  }
   /** Where the water comes off things as it goes down past them: eaves, and the edges of the terraces. */
   _sheets(group, ground) {
     const pos = [], a1 = [], idx = [], add = (p, q, top, bot, k, n) => {
@@ -104,10 +110,10 @@ export class Lake {
         #include <fog_pars_fragment>
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-        void main() { float fall = sqrt(max(vS.z, 0.0) + 0.05); float s = vn(vec2(vS.x * 3.4, fall * 3.2 - uTime * 4.2)) * 0.6 + vn(vec2(vS.x * 9.0, fall * 5.0 - uTime * 6.0)) * 0.4;
+        void main() { float fall = sqrt(max(vS.z, 0.0) + 0.05); float s = vn(vec2(vS.x * 2.6, fall * 1.1 - uTime * 2.0)) * 0.55 + vn(vec2(vS.x * 8.5, fall * 1.7 - uTime * 3.1)) * 0.45, thread = vn(vec2(vS.x * 21.0, fall * 1.3 - uTime * 3.4));
           // (a sheet at first; as it thins it breaks into strings, and then drips)
-          float cut = 1.0 - clamp(vA, 0.0, 1.0); float a = smoothstep(cut * 0.78, cut * 0.78 + 0.22, s) * clamp(vA * 1.6, 0.0, 1.0) * 0.72; if (a < 0.02) discard;
-          gl_FragColor = vec4(mix(vec3(0.36, 0.47, 0.43), uHor, 0.35 + 0.4 * s) * (0.14 + 0.86 * uDay), a);
+          float k = clamp(vA, 0.0, 1.0), cut = 1.0 - k; float a = smoothstep(cut * 0.70, cut * 0.70 + 0.42, s) * (0.35 + 0.65 * thread) * min(k * 1.5, 1.0) * 0.5; if (a < 0.015) discard;
+          gl_FragColor = vec4(mix(vec3(0.22, 0.33, 0.30), uHor * 0.86, 0.12 + 0.55 * thread * s) * (0.14 + 0.86 * uDay), a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           #include <fog_fragment>

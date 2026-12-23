@@ -56,7 +56,7 @@ export class Blocks {
  * The face of a terrace's wall from (ax, az) to (bx, bz), looking toward (nx, nz): coursed, a coping at its head standing a
  * little proud, its top `back` deep. Only what shows.
  */
-export function wallFace(strata, { ax, az, bx, bz, nx, nz, y0, y1, back = 1.3, cope = 0.09, seg = 1.15, rowH = 0.36, seed = 1, amp = 0.045, worn = 0.1 }) {
+export function wallFace(strata, { ax, az, bx, bz, nx, nz, y0, y1, back = 1.3, cope = 0.09, seg = 1.3, rowH = 0.46, seed = 1, amp = 0.045, worn = 0.1 }) {
   const L = Math.hypot(bx - ax, bz - az), nu = Math.max(1, Math.ceil(L / seg)), ch = 0.24, nv = Math.max(2, Math.ceil((y1 - ch - y0) / rowH)), rows = nv + 3;
   const g = gridSurface(nu, rows, (u, v, p) => {
     const j = Math.round(v * rows), t = u * L; let y, o;

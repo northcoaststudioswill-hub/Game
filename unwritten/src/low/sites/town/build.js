@@ -13,7 +13,7 @@ import { Blocks, wallFace, wallRun } from './mason.js';
 
 /** Which batch a bearing's stone goes in: west, north, east, and the works' side. */
 export const quarter = (a) => (a < -128 ? 0 : a < -80 ? 1 : a <= 20 ? 2 : 3);
-const LEVEL_IN = [0.7, 0.6];
+const LEVEL_IN = [0.7, 0.9];
 
 /** env: { strata, col, ground(x, z) }. bins: { arch: [[], [], [], []], floor: [], stone: [], dark: Blocks }. Yields between pieces. */
 export function* fabric(env, bins) {
@@ -26,9 +26,9 @@ export function* fabric(env, bins) {
     const [ax, az] = at(a0, r0 - LEVEL_IN[0]), [bx, bz] = at(a1, r1 - LEVEL_IN[0]), [ox, oz] = at(a0, r0 + LEVEL_IN[1]), [px, pz] = at(a1, r1 + LEVEL_IN[1]);
     const L = Math.hypot(bx - ax, bz - az); let nx = -(bz - az) / L, nz = (bx - ax) / L; if (nx * (C.x - ax) + nz * (C.z - az) < 0) { nx = -nx; nz = -nz; }
     const top = EDGE_TOP[k] + 0.03, bot = EDGE_BOT[k];
-    bins.arch[quarter(am)].push(wallFace(strata, { ax, az, bx, bz, nx, nz, y0: bot - 0.35, y1: top, back: 1.35, seed: 20 + k * 11 + i }));
+    bins.arch[quarter(am)].push(wallFace(strata, { ax, az, bx, bz, nx, nz, y0: bot - 0.35, y1: top, back: 1.65, seed: 20 + k * 11 + i }));
     const mx = (ax + bx + ox + px) / 4, mz = (az + bz + oz + pz) / 4;
-    box({ x: mx, z: mz, hx: L / 2 + 0.2, hz: 0.65, yaw: Math.atan2(nx, nz), y0: bot - 1, y1: top, climbable: top - bot < 2.3 });
+    box({ x: mx, z: mz, hx: L / 2 + 0.2, hz: 0.8, yaw: Math.atan2(nx, nz), y0: bot - 1, y1: top, climbable: top - bot < 2.3 });
     if (i % 3 === 2) yield;
   }
   // the ends of the terraces: a wall across each, down to the bare rock, and rock heaped at its foot
@@ -40,7 +40,7 @@ export function* fabric(env, bins) {
       bins.arch[q].push(wallFace(strata, { ax, az, bx, bz, nx, nz, y0: low - 0.6, y1: top, back: 0.62, seed: 70 + k + sg })); bins.arch[q].push(...wallRun(strata, { ax: ax - nx * 0.42, az: az - nz * 0.42, bx: bx - nx * 0.42, bz: bz - nz * 0.42, th: 0.5, y0: EDGE_BOT[k] - 0.3, top: () => top - 0.02, seg: 1.4, rowH: 0.5, seed: 77 + k }));
       box({ x: (ax + bx) / 2 - nx * 0.3, z: (az + bz) / 2 - nz * 0.3, hx: L / 2, hz: 0.4, yaw: y, y0: low - 1, y1: top, walkable: false });
     }
-    for (let i = 0; i < (k === 3 ? 1 : 2); i++) {
+    for (let i = 0; i < (k === 3 ? 0 : 2); i++) {
       const [x1, z1] = at(a + sg * (3.2 + 2.6 * i + k), lerp(rOut, rIn, 0.25 + 0.5 * i)), R = 1.5 + 0.8 * noise2(k * 3.1 + i, sg * 5), g = env.ground(x1, z1), H = 1.0 + 1.5 * noise2(i * 5.3, k + sg * 2);
       bins.stone.push(butte(strata, { x: x1, z: z1, y0: g - 1.4, height: H + 1.4, radius: R, rowH: 0.3, segs: 15, amp: 0.3, erosion: 0.14, fracture: 0.12, seed: 300 + k * 7 + i + (sg > 0 ? 50 : 0), lobes: 0.55, lobeFreq: 1.9, sz: 1.5, yaw: i * 1.3 + k, profile: [[0, 1.3], [0.55, 1.0], [0.8, 0.82], [1, 0.7]], capRows: 2, capRise: 0.02 }));
       col.addCylinder({ x: x1, z: z1, r: R * 0.92, y0: g - 2, y1: g + H, walkable: H < 1.4, climbable: H < 2, tag: 'low-town' });
@@ -52,8 +52,8 @@ export function* fabric(env, bins) {
     for (let i = 0; i < n; i++) {
       const b0 = a0 + span * i / n, b1 = a0 + span * (i + 1) / n, am = (b0 + b1) / 2, [ax, az] = at(b0, COURT_R - 0.7), [bx, bz] = at(b1, COURT_R - 0.7), L = Math.hypot(bx - ax, bz - az), y = yawAt(am);
       const q = am > 154 ? am - 360 : am;
-      bins.arch[quarter(q)].push(wallFace(strata, { ax, az, bx, bz, nx: Math.sin(y), nz: Math.cos(y), y0: COURT - 0.35, y1: T4 + 0.03, back: 1.35, seed: 90 + i, seg: 1.4 }));
-      const [mx, mz] = at(am, COURT_R - 0.05); box({ x: mx, z: mz, hx: L / 2 + 0.25, hz: 0.65, yaw: y, y0: COURT - 1, y1: T4 + 0.03, climbable: true });
+      bins.arch[quarter(q)].push(wallFace(strata, { ax, az, bx, bz, nx: Math.sin(y), nz: Math.cos(y), y0: COURT - 0.35, y1: T4 + 0.03, back: 1.75, seed: 90 + i, seg: 1.4 }));
+      const [mx, mz] = at(am, COURT_R + 0.15); box({ x: mx, z: mz, hx: L / 2 + 0.3, hz: 0.85, yaw: y, y0: COURT - 1, y1: T4 + 0.03, climbable: true });
     }
     // the channel's two sides
     for (const sg of [-1, 1]) {
@@ -90,7 +90,7 @@ export function* fabric(env, bins) {
   const rng = makeRng(6120), F = bins.floor;
   const lay = (a, r, w, l, y, h) => {
     if (rng() < 0.1) return; const [x, z] = at(a, r), sink = rng() < 0.12 ? rng.range(0.02, 0.05) : 0;
-    F.box(x, z, w / 2 - 0.025, l / 2 - 0.025, yawAt(a) + rng.range(-0.02, 0.02), y - 0.05, y + 0.035 - sink + rng.range(0, 0.012), { h, hs: 2, ch: 0.022, k: rng.range(0.66, 0.8), tiltX: rng.range(-0.008, 0.008), tiltZ: rng.range(-0.01, 0.01) });
+    F.box(x, z, w / 2 - 0.025, l / 2 - 0.025, yawAt(a) + rng.range(-0.02, 0.02), y - 0.05, y + 0.035 - sink + rng.range(0, 0.012), { h, hs: 2, ch: y > T1 - 0.1 ? 0.022 : 0, k: rng.range(0.66, 0.8), tiltX: rng.range(-0.008, 0.008), tiltZ: rng.range(-0.01, 0.01) });
   };
   for (let k = 0; k < 4; k++) {
     const y = EDGE_BOT[k], plots = PLOTS.filter((p) => p.k === k), nr = [7, 7, 6, 4][k], W = 1.16;
@@ -171,7 +171,7 @@ function frame(B, L, yaw, lx, lz, hw, y0, y1, h, sill) {
 // ------------------------------------------------------------------ the tower
 function* tower(env, bins, box) {
   const { strata, col } = env, T = TOWER, B = bins.small[2], y0 = T4 - 0.6, H = T.top - y0;
-  bins.arch[2].push(revolve(strata, { x: T.x, z: T.z, nu: 22, nv: 40, amp: 0.05, erosion: 0.03, seed: 501, minBed: 0.1, coord: (p) => p.y + 90, profile: (v, o) => { const y = y0 + v * H; o[0] = T.r + 0.16 * (1 - v) + (v > 0.975 ? 0.14 : 0); o[1] = y; return o; } }));
+  bins.arch[2].push(revolve(strata, { x: T.x, z: T.z, nu: 20, nv: 30, amp: 0.05, erosion: 0.03, seed: 501, minBed: 0.1, coord: (p) => p.y + 90, profile: (v, o) => { const y = y0 + v * H; o[0] = T.r + 0.16 * (1 - v) + (v > 0.975 ? 0.14 : 0); o[1] = y; return o; } }));
   bins.floorBig.push(disc(strata, { x: T.x, z: T.z, y: T.top + 0.01, r: T.r + 0.12, rings: 3, nu: 22, offset: 1.1 }));
   col.addCylinder({ x: T.x, z: T.z, r: T.r + 0.02, y0: y0 - 1, y1: T.top, climbable: false, tag: 'low-town' });
   yield;
@@ -259,6 +259,8 @@ function* gutter(env, bins, box) {
   // slabs over it, and what carries it over the slip
   const rng = makeRng(77);
   for (const [s0, s1] of COVERS) { const m = Math.round((s1 - s0) / 0.95); for (let i = 0; i < m; i++) { const q = gutterAt(lerp(s0, s1, (i + 0.5) / m)); B[2].box(q.x, q.z, 0.62, (s1 - s0) / m / 2 - 0.02, Math.atan2(q.ux, q.uz) + rng.range(-0.02, 0.02), Y.top - 0.01, Y.top + 0.1 + rng.range(-0.01, 0.01), { h: 91 + rng(), ch: 0.03, bottom: true }); } }
+  // (a step up to each run of them, at both ends, both sides)
+  for (const [i, [s0, s1]] of COVERS.entries()) for (const sg of [-1, 1]) for (const e of i < 2 ? [0.5] : i === 2 ? [0.1] : [0.9]) { const q = gutterAt(lerp(s0, s1, e)), x = q.x - q.uz * 0.86 * sg, z = q.z + q.ux * 0.86 * sg, yaw = Math.atan2(q.ux, q.uz), h = i < 2 ? 0.9 : 0.5; B[2].box(x, z, 0.25, h, yaw, -74.4, -73.78, { h: 92.3 + sg, ch: 0.04, m: 0.2 }); box({ x, z, hx: 0.25, hz: h, yaw, y0: -75, y1: -73.78, blocksCamera: false }); }
   for (let s = 0; s < GUTTER_L - 5; s += 3.2) { const q = gutterAt(s + 1.6), cover = COVERS.some(([a, b]) => s + 1.6 > a - 0.8 && s + 1.6 < b + 0.8); box({ x: q.x, z: q.z, hx: cover ? 0.62 : 0.36, hz: 1.68, yaw: Math.atan2(q.ux, q.uz), y0: -75, y1: cover ? Y.top + 0.1 : Y.top, blocksCamera: false }); }
   { const b = (COVERS[2][1] + COVERS[3][0]) / 2; for (const ds of [-4.4, -1.5, 1.5, 4.4]) { const q = gutterAt(b + ds), g = env.ground(q.x, q.z); if (g > -74.4) continue; B[2].box(q.x, q.z, 0.42, 0.34, Math.atan2(q.ux, q.uz), g - 0.6, -74.3, { h: 88, ch: 0.05 }); B[2].box(q.x, q.z, 0.62, 0.46, Math.atan2(q.ux, q.uz), -74.42, -74.12, { h: 95, ch: 0.05, bottom: true }); box({ x: q.x, z: q.z, hx: 0.42, hz: 0.34, yaw: Math.atan2(q.ux, q.uz), y0: g - 1, y1: -74.1, walkable: false }); }
     const mid = gutterAt(b); B[2].box(mid.x, mid.z, 0.44, 5.4, Math.atan2(mid.ux, mid.uz), -74.4, -74.1, { h: 90, bottom: true, ch: 0.02 }); }

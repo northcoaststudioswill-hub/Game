@@ -42,7 +42,7 @@ const BODY = `
     if (dep > 0.0) {
       vec2 cp = vWPos.xz * 0.115;
       float c1 = texture2D(uNoise, cp + vec2(uTown.w * 0.0065, uTown.w * 0.004)).r, c2 = texture2D(uNoise, cp * 1.13 + vec2(-uTown.w * 0.005, uTown.w * 0.007) + 0.37).g;
-      float net = smoothstep(0.075, 0.0, abs(c1 - c2)) * (0.4 + 0.6 * up);
+      float net = smoothstep(0.075, 0.0, abs(c1 - c2)) * (0.4 + 0.6 * up) * (0.30 + 0.70 * smoothstep(0.3, 1.6, dep));
       sedCol *= exp(-dep * vec3(0.30, 0.115, 0.13)) * (1.0 + net * 1.25 * exp(-dep * 0.30) * uTownB.x);
       sedCol += vec3(0.010, 0.040, 0.034) * (1.0 - exp(-dep * 0.4)) * (0.15 + 0.85 * uTownB.x);
       townWet = 0.0;

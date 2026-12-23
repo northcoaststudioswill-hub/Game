@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { mergeSed } from '../../world/strata.js';
 import { FLAGS, LAKE, RESTS } from '../plan.js';
 import { Site } from './site.js';
-import { C, height, mask, own } from './town/shape.js';
+import { C, height, mask, own, polar, inTown } from './town/shape.js';
 import { UNI, townMats } from './town/mats.js';
 import { groundGeometry } from './town/ground.js';
 import { fabric } from './town/build.js';
@@ -24,6 +24,7 @@ import { Blocks } from './town/mason.js';
 import { Lake } from './town/lake.js';
 import { Works } from './town/works.js';
 import { Spring } from './town/spring.js';
+import { things, Floats, registerThings } from './town/things.js';
 import * as V from './town/voices.js';
 
 const BOX = { x0: 691.0, z0: 116.0, x1: 796.6, z1: 218.0 };
@@ -42,27 +43,32 @@ export class Town extends Site {
     const bins = { arch: [[], [], [], []], small: [new Blocks(), new Blocks(), new Blocks(), new Blocks()], floor: new Blocks(), floorBig: [], stone: [], dark: new Blocks() };
     const env = { strata: S, col, ground: (x, z) => this.y(x, z) };
     yield* fabric(env, bins);
+    this._looks = (yield* things(env, bins, (o) => this.box(o))).looks; yield;
     this.spring = new Spring(this); this.spring.build(group, bins.small[1], col); yield;
     this.lake.build(group, env.ground, W.water && W.water.uniforms ? W.water.uniforms.uSunDir.value : null); yield;
     this.works.build(group, M, S, bins.small[2], bins, env.ground); yield;
+    this.floats = new Floats(this, group, M.arch, env.ground); this.lake.pools(group, bins.pools || []); yield;
     for (let q = 0; q < 4; q++) { this.mesh(mergeSed([...bins.arch[q], bins.small[q].build()]), M.arch, { name: 'low-town-arch-' + q }); yield; }
     this.mesh(mergeSed([bins.floor.build(), ...bins.floorBig]), M.floor, { cast: false, name: 'low-town-floor' }); yield;
     this.mesh(mergeSed(bins.stone), M.stone, { name: 'low-town-rock' });
     this.mesh(bins.dark.build(), new THREE.MeshBasicMaterial({ color: '#17120f' }), { cast: false, name: 'low-town-dark' }).receiveShadow = false; yield;
     // the deep turns him back: after the world's own bounds
     const was = col.bounds; col.bounds = (pos, r) => { if (was) was(pos, r); this.lake.bound(col, pos); };
+    // every step in the ground here is hidden in a wall with its own collider: the slope of the ground under a wall's
+    // head must not stop him walking over it (the bare bank keeps the rule)
+    const slope = col.limitSlope; col.limitSlope = (pos, ox, oz) => { const dx = pos.x - C.x, dz = pos.z - C.z, q = dx * dx + dz * dz; if (q < 2300 && (q < 300 || inTown(polar(pos.x, pos.z).a) > 0.5)) return false; return slope.call(col, pos, ox, oz); };
   }
   register(I, game) {
     this.game = game; const opened = this.has(FLAGS.sluice);
     if (opened) this.lake.open(true);
     this.works.onOpen = () => { this.lake.open(false); this.flag(FLAGS.sluice); if (this.farLake) this.farLake.position.y = LAKE.low; };
-    this.works.register(I, game, opened); this.spring.register(I, game);
+    this.works.register(I, game, opened); this.spring.register(I, game); registerThings(this, I, game, this._looks, () => this.keeper && this.keeper.answer());
     this.lake.onLow = () => { if (Math.hypot(game.controller.pos.x - C.x, game.controller.pos.z - C.z) < 90) this.toast('The town', 'The lake has gone down the hill. Four streets, one under another, and a round court at the bottom with a little water left standing in it.', 9); };
     if (game.contact && game.contact.isWet) { const was = game.contact.isWet; game.contact.isWet = (x, z) => was(x, z) || ((x - C.x) ** 2 + (z - C.z) ** 2 < 2400 && this.lake.wading > 0.02); }
   }
   update(dt, ctx) {
     const p = ctx.pos, S = ctx.sound, L = this.lake, g = this.game, d = Math.hypot(p.x - C.x, p.z - C.z);
-    L.update(dt, ctx, g, null); this.works.update(dt, ctx); this.spring.update(dt, ctx);
+    L.update(dt, ctx, g, null); this.works.update(dt, ctx); this.spring.update(dt, ctx); this.floats.update(ctx.time || 0, L.level);
     // put into deep water by a jump of place: out to the spring
     if (L.level > LAKE.low + 1 && d < 50 && g && L.drowned(this.world.collision, p)) { const R = RESTS.town; g.teleportTo(R.x, R.z, 0.35); return; }
     if (L.turned === 0) { L.turned = 1; if (!this._deep && L.state === 'full') { this._deep = true; this.toast('The lake', 'It is up to his waist here, and the street goes on down. This is as far as he can wade.', 6); } }

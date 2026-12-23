@@ -104,7 +104,7 @@ export const PLOTS = [];
     let p = gap; for (const [kind, w, id] of items) { const a = from + (p + w / 2) / L * (to - from); PLOTS.push({ k, kind, w, d: DEPTH[k], a, r: edgeR(back[k], a) - 0.7, y: EDGE_BOT[k], id: id || '', i: PLOTS.length }); p += w + gap; }
   };
   lay(0, -195, -183, [['house', 6]]);
-  lay(0, -177, -121, [['house', 5.6], ['open', 6.4, 'nets'], ['house', 5.2], ['yard', 4.4, 'garden'], ['house', 6], ['house', 5]]);
+  lay(0, -177, -121, [['house', 5.6], ['open', 6.4, 'jars'], ['house', 5.2], ['yard', 4.4, 'garden'], ['house', 6], ['house', 5]]);
   lay(0, -114.6, -48, [['yard', 5, 'bench'], ['house', 5.6], ['open', 6.6, 'loom'], ['house', 5.2], ['house', 6], ['open', 6, 'store'], ['house', 5.4]]);
   lay(0, -42, -15, [['house', 5.4], ['yard', 4, 'garden'], ['house', 5.8]]);
   lay(1, -195, -169, [['house', 5.4], ['open', 6, 'store']]);
@@ -135,7 +135,7 @@ export function height(x, z, base) {
   if (r > 57) return base;
   if (r < COURT_R) return COURT - 0.05;
   // the gate's channel, cut through the lowest terrace under the works
-  { const dx = x - C.x, dz = z - C.z, c = Math.cos(WORKS.a * D), s = Math.sin(WORKS.a * D), out = dx * c + dz * s, lat = -dx * s + dz * c; if (Math.abs(lat) < WORKS.mouthW + 0.25 && out > 0 && out < WORKS.r + 1.5) return COURT - 0.05; }
+  { const dx = x - C.x, dz = z - C.z, c = Math.cos(WORKS.a * D), s = Math.sin(WORKS.a * D), out = dx * c + dz * s, lat = -dx * s + dz * c; if (Math.abs(lat) < WORKS.mouthW + 0.25 && out > 0 && out < WORKS.r + 2.6) return COURT - 0.05; }
   const k = inTown(a); let h = k > 0.5 ? terraces(a, r) : bare(a, r);
   if (k > 0 && k < 1) h = lerp(bare(a, r), terraces(clamp(a, A0, A1), r), k);
   // where the bank has slipped away under the gutter
