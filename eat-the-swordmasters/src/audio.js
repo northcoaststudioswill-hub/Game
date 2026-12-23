@@ -660,7 +660,7 @@ const CUES = { glint: 1, red: 1, inside: 1, count: 1 },
   BOOST = {
     swing: 2.6,
     glint: 5.2,
-    red: 5.3,
+    red: 6.6,
     dash: 3.4,
     slip: 2.0,
     shot: 3.6,
