@@ -591,6 +591,17 @@ Darra stands on the line. Being heard makes him a little firmer (more health), a
 note for it, and a name: *Who Went Where the Roads Go*. The way home is **the first post of the road**, inside the Low Gate
 (`src/low/posts/home.js`): silent as long as anyone has known it, until he carries something, when it takes up the others' note.
 
+**What the things left there tell** (the notes' second passes). *The Rows*: four hands threw the jars, each with its own band,
+stamp and way with a rim; the field was swept in arcs, and cracked jars were mended with pale clay where they stood, one of them
+still half done. Every stamp was set to catch the last light, but only seen from where the road comes in. *The Way-House*: the
+water was put where the midday light would come to it; its floor holds the Drowned Town's own plan, small; a sandal, a staff and a game
+were left part way. People tied things to the sounding posts, whatever the place down that road had to spare. *The Blank*:
+the page is sheets pasted up, pinned, and weighted along the rim; they knelt on boards to draw, and checked a height by
+standing a person at it. *The Town*: the clay weights of casting nets still throw themselves, though no net is left; one house
+was walled in two, a hearth to each side, and later opened again. *The Kiln*: what failed was tipped down the hill; every chamber
+has been mended in whatever brick there was; a load of wood is tied on its sled half way up. Whose hands, who fell out, and who goes by
+along the Way-House floor as a light, afterwards, is not said.
+
 Shown here and never explained: why these jars were left whole, what stopped the work on the Blank, why the town was left or
 whether its lake was meant, who loaded the drays last, and what is behind the shut door at the top of the kiln's hill.
 
