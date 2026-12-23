@@ -34,6 +34,7 @@
   "engine/16b-holds.js",
   "systems/17-encounters-story.js",
   "systems/17b-more-talk.js",
+  "systems/17c-fight-talk.js",
   "systems/18-allies.js",
   "levels/19-chapter-three-midwatch-day-41-lowmarke.js",
   "levels/20-the-drop-first-salvage-harbor.js",
