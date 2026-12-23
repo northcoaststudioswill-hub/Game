@@ -176,7 +176,7 @@ const ZG = { on: false, v: new THREE.Vector3(), q: new THREE.Quaternion(), w: ne
   ZG.acts = ZA;
   function begin_(name, t) { const p = player; p.state = name; p.st = 0; p.dur = ZA[name].dur; p.hitDone = false; p.landed = false; p.hold = null; p.lunge = 0; S.tgt = t || null; S.miss = false; SFX.swing(); const T = S.aim || (S.aim = V()); if (t) cen(t, T).sub(C).normalize(); else T.copy(S.wish.lengthSq() > .1 ? S.wish : LF).normalize(); }
   // give somebody a blow along dir. The thruster frames are plated in front: from there most of it goes into the plate
-  ZG.hit = (e, dmg, dir, push, from, spin = 2) => { const z = e.zg || {}, sc = e.T.scale || 1; let k = 1; if (z.plate) { _a.set(0, 0, 1).applyQuaternion(z.q); _b.set(0, 1, 0).applyQuaternion(z.q); const f = dir.dot(_a), u = dir.dot(_b); k = f < -.35 && e.state !== 'stagger' && !(z.openT > G.t) ? .45 : f > .25 || u < -.55 ? 1.6 : 1; if (k < 1) { SFX.clang(); spark(e.x, e.y + 1.1 * sc, e.z, 0xffe0a0, 8, 4); if (!ZG.seen.plate) { ZG.seen.plate = 1; hint('Plated in front · get behind it or above it, or wait for it to swing', 5); } } }
+  ZG.hit = (e, dmg, dir, push, from, spin = 2) => { const z = e.zg || {}, sc = e.T.scale || 1; let k = 1; if (z.plate) { _a.set(0, 0, 1).applyQuaternion(z.q); _b.set(0, 1, 0).applyQuaternion(z.q); const f = dir.dot(_a), u = dir.dot(_b); k = f < -.35 && e.state !== 'stagger' && !(z.openT > G.t) && !(e.open > G.t) ? .45 : f > .25 || u < -.55 ? 1.6 : 1; if (k < 1) { SFX.clang(); spark(e.x, e.y + 1.1 * sc, e.z, 0xffe0a0, 8, 4); if (!ZG.seen.plate) { ZG.seen.plate = 1; hint('Plated in front · get behind it or above it, or wait for it to swing', 5); } } }
     const was = e.alive; damageEnemy(e, Math.round(dmg * k), dir.x * push, dir.z * push, dir.y * push, from); if (z.w) { _a.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).cross(dir).normalize(); z.w.addScaledVector(_a, spin * (e.T.poise ? .3 : 1)); }
     if (z.line) lineOff(); if (was && !e.alive) { tumble(e.h, _a.multiplyScalar(spin * .6 + 1.5)); if (e.T.poise && z.role === 'boss') say_('zg-boss-down'); } return k; };
   // a body that's beaten keeps turning
@@ -283,7 +283,7 @@ const ZG = { on: false, v: new THREE.Vector3(), q: new THREE.Quaternion(), w: ne
       else if (pressed.has('use') && ut && !busy) doUse(ut);
       else if (pressed.has('shove') && !busy) { const t = ZG.target(3.1); if (t && (!t.T.poise || t.state === 'stagger')) grab(t); else begin_('shove', t); }
       else if (pressed.has('atk')) { if (!busy && (S.boost || ZG.v.length() > 8.5)) { const t = ZG.target(9); begin_('flykick', t); S.fk = false; }
-        else if (!busy) { const t = ZG.target(); if (t && t.state === 'stagger' && t.hp <= 16) begin_('takedown', t); else { p.combo = G.t - p.comboT < .5 ? (p.combo + 1) % 3 : 0; begin_(['jab', 'cross', 'knee'][p.combo], t); } } else if (['jab', 'cross'].includes(p.state)) p.buffer = true; }
+        else if (!busy) { const t = ZG.target(); if (t && (t.open > G.t || t.state === 'stagger' && t.hp <= 16)) begin_('takedown', t); else { p.combo = G.t - p.comboT < .5 ? (p.combo + 1) % 3 : 0; begin_(['jab', 'cross', 'knee'][p.combo], t); } } else if (['jab', 'cross'].includes(p.state)) p.buffer = true; }
       // boosting straight into somebody is a kick whether you asked or not
       if (!busy && p.state === 'idle' && ZG.v.length() > 9) { const t = foe(2.6, e => { cen(e, _p).sub(C); return _p.dot(ZG.v) > .8 * _p.length() * ZG.v.length(); }); if (t) { begin_('flykick', t); } } }
     pressed.clear();
@@ -436,7 +436,7 @@ const ZG = { on: false, v: new THREE.Vector3(), q: new THREE.Quaternion(), w: ne
     else if (z.role === 'rush' && e.cd > .5) { z.perchT = (z.perchT || 0) - .3; const N = ZG.near(eT, 7); if (N && N.n) { eT.addScaledVector(N.n, -(N.d - .75)); z.wall = N.n; } else z.wall = null; } // he waits on a wall, feet to it
     fix(eT, .55 * vy(e), _n); z.goal.copy(eT); }
 
-  ZG.enemy = (e, dt) => { if (!e.zg) ZG.mind(e); const z = e.zg, T = e.T, p = player, sc = T.scale || 1, R = z.R; e.st += dt; e.cd -= dt * (p.state === 'down' ? 0 : 1); e.wake -= dt; e.stuckT = 0; cen(e, eC); eV.set(e.vx, e.vy || 0, e.vz); const v0 = _c.copy(eV).clone();
+  ZG.enemy = (e, dt) => { if (!e.zg) ZG.mind(e); const z = e.zg, T = e.T, p = player, sc = T.scale || 1, R = z.R; e.st += dt; e.cd -= dt * (p.state === 'down' ? 0 : 1); e.wake -= dt; e.stuckT = 0; if (typeof balanceTick === 'function') balanceTick(e, dt); cen(e, eC); eV.set(e.vx, e.vy || 0, e.vz); const v0 = _c.copy(eV).clone();
     if (!e.alive) { e.state = 'down'; if (z.line) lineOff(); if (e.aimLine) e.aimLine.visible = false; if (z.beam) z.beam.visible = false; if (e.bar) e.bar.g.visible = false; return; }
     const pv = ZG.v; ZG.pos(C); eF.subVectors(C, eC); const d = eF.length() || 1; eF.multiplyScalar(1 / d); z.losT -= dt; if (z.losT <= 0) { z.losT = .28; z.los = ZG.clear(eC, C, .15, .6) >= 1; } z.unseen = z.seen === false ? z.unseen + dt : 0;
     let want = eW.set(0, 0, 0), acc = 0, max = R.max * (z.half ? 1.25 : 1), tq = null, wn = R.turn, st = e.state, tele = 0; const [mt, gt] = tokens(), up = _p.copy(LU).clone(); // they take their up from hers, near enough: everybody's idea of it is a habit
