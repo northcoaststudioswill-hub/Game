@@ -2412,7 +2412,7 @@ function onEvent(v) {
       });
       break;
     case 'parry':
-      A.play('parry', { n: p.streak });
+      A.play('parry', { n: p.streak, w: p.blade });
       if (p.streak > 2 && p.streak % 5 === 3) A.sting(p.streak > 3 ? 'chain2' : 'chain');
       fx.burst(v.x, 1.1, v.z, 18, v.a, 2.8, 12, 0xffe45c, { s: 0.09, T: 0.35, g: 6 });
       fx.burst(v.x, 1.1, v.z, 8, v.a, 6, 7, 0xffffff, { s: 0.08, T: 0.2, g: 0 });

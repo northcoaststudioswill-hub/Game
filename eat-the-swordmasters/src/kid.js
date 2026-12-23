@@ -453,6 +453,28 @@ const WRONG = {
     { pre: 0.14, shape: arc(3.0, 2.2), dmg: 10 * b, lunge: 1.2, flip: 1, rec: 0.26 },
     { pre: 0.2, shape: arc(3.8, 2.6), dmg: 14 * b, lunge: 1, rec: 0.9, wrong: 1 },
   ],
+  // the five found on a longer climb (widedata.js)
+  oar: (b) => [
+    { pre: 0.42, shape: arc(3.7, 3.4), dmg: 11 * b, lunge: 1.2, rec: 0.34 },
+    { pre: 0.2, shape: arc(3.7, 3.6), dmg: 14 * b, lunge: 1.2, flip: 1, rec: 0.95, wrong: 1 },
+  ],
+  clapper: (b) => [
+    { pre: 0.46, shape: disc(3.1), dmg: 9 * b, rec: 0.2 },
+    { pre: 0.2, shape: disc(3.3), dmg: 9 * b, rec: 0.3 },
+    { pre: 0.26, shape: line(5.6, 1.5), dmg: 14 * b, rec: 1.0, wrong: 1 },
+  ],
+  reply: (b) => [
+    { pre: 0.32, shape: line(4.6, 0.8), dmg: 9 * b, lunge: 1.2, rec: 0.3 },
+    { pre: 0.14, shape: line(6.8, 0.8), dmg: 13 * b, lunge: 1.8, rec: 0.8, wrong: 1 },
+  ],
+  question: (b) => [
+    { pre: 0.36, shape: arc(4.0, 1.3), dmg: 9 * b, lunge: 0.8, rec: 0.3 },
+    { pre: 0.18, shape: arc(2.9, 4.6), dmg: 14 * b, lunge: 1.4, flip: 1, rec: 0.9, wrong: 1 },
+  ],
+  after: (b) => [
+    { pre: 0.34, shape: arc(3.2, 2.5), dmg: 10 * b, lunge: 1.6, rec: 0.62 },
+    { pre: 0.12, shape: arc(3.4, 2.7), dmg: 14 * b, rec: 0.9, wrong: 1 },
+  ],
 };
 // and what it made of the rest of you
 const HOW = {

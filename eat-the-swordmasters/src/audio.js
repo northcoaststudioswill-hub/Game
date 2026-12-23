@@ -611,6 +611,7 @@ const FXS = {
     );
     nz(t, 0.05, 6000, { g: 0.5, q: 0.5 });
     tone(120, t, 0.16, { f2: 50, g: 0.5 });
+    if (WS.met[o.w]) WS.met[o.w](t, p); // widesound.js
   },
   ward(t, p) {
     tone(420 * p, t, 0.14, { g: 0.16, w: 'square' });
@@ -731,6 +732,8 @@ const WS = wideSound(tone, nz, rnd);
 Object.assign(FXS, MORE, WS);
 Object.assign(BOOST, {
   whit: 1.5,
+  wcry: 1.7,
+  wbonk: 1.6,
   wclose: 2.4,
   wreply: 1.6,
   wbump: 1.5,

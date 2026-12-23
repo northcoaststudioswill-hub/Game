@@ -301,6 +301,17 @@ export class Wide {
     this.ground.event(v);
     if (this.st && this.st.ev) this.st.ev(v);
     switch (v.k) {
+      // they are about to do the thing they do. Long before the glint, and under it
+      case 'wind': {
+        const k = e && e.k,
+          s = e && e.atk && e.atk.s;
+        if (!s) break;
+        if (e.d.flags || (e.atk.str && e.atk.str.flags))
+          e.atk.str.flags.forEach((_, i) => !e.atk.i && A.play('wcry', { k, n: i, at: i * 0.13 }));
+        else if (s.tumble || s.slop || s.seam || s.swoop || ['nettle', 'pea', 'pod'].includes(k))
+          A.play('wcry', { k: s.seam ? 'stitch' : k });
+        break;
+      }
       case 'splash':
         if (this.sk === 'soup' || !mine(sim.A)) break;
         A.play('wsplash');
@@ -375,14 +386,13 @@ export class Wide {
         fx.burst(v.x, 1, v.z, 7, 0, TAU, 5, 0xfff4dc, { s: 0.08, T: 0.25 });
         break;
       case 'wbonk':
-        A.play('wbump');
-        A.play('block');
+        A.play('wbonk');
         sh(0.3);
         fx.star(v.x, 1.2, v.z, 1.3, 0xffe45c, 0.2, 0, c.cam);
         float('ow', e.x, e.z, 'good');
         break;
       case 'wwoke':
-        A.play('guest');
+        A.play('wcry', { k: 'doze' });
         fx.star(e.x, 2, e.z, 1, 0xff5f7a, 0, 0, c.cam);
         float(v.why === 'dash' ? 'you woke it up' : 'it is awake', e.x, e.z, 'dim');
         break;
@@ -391,40 +401,39 @@ export class Wide {
         float('it slept through all of it', e.x, e.z, 'good');
         break;
       case 'wpot':
-        A.play(v.left > 0 ? 'block' : 'wbreak');
+        v.left > 0 ? A.play('wcry', { k: 'crock' }) : A.play('wbreak');
         fx.burst(e.x, 0.9, e.z, v.left > 0 ? 8 : 26, 0, TAU, 8, 0xf4ead8, { up: 6, s: v.left > 0 ? 0.09 : 0.18 });
         if (v.left <= 0) float('it is only small', e.x, e.z, 'good');
         break;
       case 'wpotted':
-        A.play('block');
+        A.play('wcry', { k: 'crock' });
         float('found another', e.x, e.z, 'dim');
         break;
       case 'wpane':
-        A.play('ward');
+        A.play('wcry', { k: 'pane' });
         fx.star(e.x + Math.sin(e.a) * 0.7, 1.4, e.z + Math.cos(e.a) * 0.7, 0.9, 0xffffff, 0, 0, c.cam);
         float('straight back', e.x, e.z, 'dim');
         break;
       case 'wpinch':
-        A.play('empty');
+        A.play('wcry', { k: 'snuff' });
         for (let i = 0; i < 9; i++) fx.p(p.x, 1.1, p.z, (e.x - p.x) * 2.6, 2, (e.z - p.z) * 2.6, 0x7de3ff, 0.13, 0.4, 4);
         float('it has your charge', e.x, e.z, 'dim');
         break;
       case 'wsplit':
-        A.play('burst');
+        A.play('wcry', { k: 'pod' });
         fx.burst(v.x, 0.8, v.z, 20, 0, TAU, 7, 0x3fae5a, { up: 5, s: 0.13 });
         break;
       case 'wtumble':
-        A.play('dash');
+        A.play('wcry', { k: 'cask' });
         sh(0.25);
         fx.ring(e.x, e.z, 0.3, 2, 0.3, 0xffe0a0, 0.4);
         break;
       case 'wbeat':
-        A.play('tread', { k: 'bell' });
-        A.play('block');
+        A.play('wcry', { k: 'drum' });
         fx.ring(e.x, e.z, 0.6, 2.4 + v.n, 0.35, 0x7de3ff, 0.16);
         break;
       case 'wlid':
-        A.play('wbreak');
+        A.play('wcry', { k: 'plank' });
         float('the lid is off', e.x, e.z, 'good');
         fx.burst(e.x, 1.4, e.z, 12, 0, TAU, 7, INKCOL.plank, { up: 5, s: 0.12 });
         break;
@@ -439,6 +448,7 @@ export class Wide {
         if (v.c === 'helper' && (v.who === 'ferry' || v.who === 'big')) {
           sh(0.6);
           if (v.who === 'ferry') {
+            A.play('wcry', { k: 'ferry' });
             c.banner('The ferrywoman looks in', '“Do not mind me,” she says, and puts the pole through them');
             fx.pierce(e.x - 5, 1.4, e.z + 1, Math.PI / 2 + 0.15, 9, 0x37e0c0, 0.6, 0.5);
             A.play('whit', { w: 'oar', h: 1 });

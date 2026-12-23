@@ -114,8 +114,63 @@ const R = await p.evaluate(
       o.fx['swing ' + w] = await A.measure(1, (pl) => pl('swing', { w }));
     for (const w of ['oar', 'clapper', 'reply', 'question', 'after'])
       o.fx['whit ' + w] = await A.measure(1, (pl) => pl('whit', { w }));
-    for (const k of ['wreply', 'wbump', 'wturn', 'wcall', 'wclose', 'wsplash', 'wbell', 'wbreak'])
+    for (const k of ['wreply', 'wbump', 'wturn', 'wcall', 'wclose', 'wsplash', 'wbell', 'wbreak', 'wbonk'])
       o.fx[k] = await A.measure(2, (pl) => pl(k));
+    // every sword against every other: how long, how high, how rough. A row for each thing it does
+    const shape = async (k, q) => {
+      const [x] = await A.render(1.6, (pl) => pl(k, q));
+      let e = 0,
+        z = 0,
+        far = 0;
+      const W = 441,
+        L = [];
+      for (let i = 0; i + W < x.length; i += W) {
+        let s = 0,
+          c = 0;
+        for (let j = 1; j < W; j++) {
+          s += x[i + j] * x[i + j];
+          if (x[i + j] > 0 !== x[i + j - 1] > 0) c++;
+        }
+        L.push([s, c]);
+        e += s;
+        z += s * c;
+      }
+      let s = 0;
+      for (const [a] of L) if ((s += a) < e * 0.95) far++;
+      return [far * 10, Math.round((z / e) * 50)]; // ms, roughly Hz
+    };
+    o.sw = {};
+    for (const w of ['oar', 'clapper', 'reply', 'question', 'after']) {
+      o.sw[w] = [
+        await shape('swing', { w }),
+        await shape('swing', { w, n: 2 }),
+        await shape('whit', { w }),
+        await shape('whit', { w, h: 1 }),
+        await shape('parry', { w }),
+      ];
+      o.fx['parry ' + w] = await A.measure(1, (pl) => pl('parry', { w }));
+      o.fx['heavy whit ' + w] = await A.measure(1, (pl) => pl('whit', { w, h: 1 }));
+    }
+    for (const k of [
+      'doze',
+      'cask',
+      'pod',
+      'pea',
+      'crock',
+      'ladle',
+      'drum',
+      'stitch',
+      'kite',
+      'snuff',
+      'pane',
+      'nettle',
+      'plank',
+      'bunting',
+      'ferry',
+    ]) {
+      o.fx['cry ' + k] = await A.measure(1, (pl) => pl('wcry', { k }));
+      if (k !== 'ferry') o.fx['hit ' + k] = await A.measure(1, (pl) => pl('hit', { k }));
+    }
     for (const k of ['skit', 'jelly', 'shell', 'bell', 'puppet', 'thread', 'lamp', 'first', 'moth', 'huff', 'nobody'])
       o.fx['hit ' + k] = await A.measure(1, (pl) => pl('hit', { k }));
     for (const k of ['reed', 'toad', 'abbot', 'cook', 'thread', 'puppet', 'lamp', 'moth', 'first', 'pell', 'nobody'])
@@ -255,6 +310,23 @@ ok(
     .map((x) => x[0])
     .join(),
 );
+{
+  // told apart by ear alone: nearly half as long again, or a third of an octave apart
+  const same = [],
+    K = Object.keys(R.sw);
+  ['swing', 'last swing', 'hit', 'heavy hit'].forEach((n, i) =>
+    K.forEach((a, x) =>
+      K.slice(x + 1).forEach((c) => {
+        const [A, B] = [R.sw[a][i], R.sw[c][i]],
+          far = (j, q) => Math.max(A[j], B[j]) / Math.max(1, Math.min(A[j], B[j])) > q;
+        if (!far(0, 1.4) && !far(1, 1.26)) same.push([n, a, c, A, B]);
+      }),
+    ),
+  );
+  ok('five new swords, each with its own swing and hit', !same.length, same.length ? same : JSON.stringify(R.sw));
+  const cry = Object.entries(R.fx).filter(([k]) => k.startsWith('cry '));
+  ok('fifteen of them with something to say, all under the warnings', cry.length === 15 && cry.every(([, x]) => x.top < Math.min(R.fx.glint.top, R.fx.red.top)), cry.map(([k, x]) => k.slice(4) + ' ' + x.top).join(', ')); // prettier-ignore
+}
 ok('nothing clips', all.every(([, x]) => x.peak < 0.98) && R.loud.peak < 1, `brawl at full volume peaks at ${R.loud.peak}`);
 const f = R.fx,
   common = ['swing', 'hit', 'heavy', 'dash', 'kill', 'shot', 'boom', 'step', 'heal', 'charge'];

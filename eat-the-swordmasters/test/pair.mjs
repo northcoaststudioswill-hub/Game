@@ -18,6 +18,12 @@ function hand(R, S, o) {
       seen = q.c;
       if (R() < o.guard) plan = S.gt + q.c.pre - 0.07 + (R() - 0.5) * o.slop;
     }
+    // a cut that has gone by and not landed yet is drawn in the air, and anybody can see that too
+    for (const w of S.other.wlate)
+      if (!w.seen && w.T - w.t < 0.3 && Math.hypot(p.x - w.x, p.z - w.z) < w.c.r + 0.5) {
+        w.seen = 1;
+        if (R() < o.guard) plan = S.gt + w.T - w.t - 0.07 + (R() - 0.5) * o.slop;
+      }
     if (plan && S.gt >= plan) {
       plan = 0;
       if (R() < 0.8) return { ...i, guardP: 1, guard: 1 };

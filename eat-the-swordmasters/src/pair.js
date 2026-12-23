@@ -6,6 +6,7 @@ import { arm } from './forge.js';
 import { Exact as Math } from './exact.js';
 export const HARM = 1.55, // how much harder a cut lands on somebody your own size
   WIND = 0.15, // a longer breath before each cut, so that there is something to parry
+  LATE = 0.6,
   STANCE = 100,
   FLOORED = 1.7,
   BITE = 34;
@@ -89,6 +90,7 @@ class Side extends Sim {
     const o = this.other;
     if (!o || o.p.st === 'dead' || this.p.st === 'dead') return;
     if (o.down > 0) dmg *= 1.2;
+    if (this.wnow) ((dmg *= LATE), (post *= LATE)); // Afterwards: nobody can see the arm it comes from
     const hp = o.p.hp,
       r = o.strike(dmg * HARM, false, o.e, this.p.x, this.p.z),
       heavy = how === 'heavy';
