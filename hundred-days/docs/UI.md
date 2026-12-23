@@ -66,7 +66,7 @@ Every beat with a `goal` has a `short` beside it. `G.toast(text, { now, urgent, 
 longer, and then the name and the days left stay (`G.ui.dangers()`) until it is settled; `page` is where the satchel opens for the next 14 seconds.
 
 **Talking and reading** (`ui/dialogue.js`, `ui/talkcam.js`): upright, the words lie over the dark at the foot of the picture and the camera frames the face in what is left
-over them (`talkcam.free`); lying down, they stand on the left and the face on the right. Trust is drawn only when it has just grown. Something to read is a page over
+over them (`talkcam.free`); lying down, they stand on the left and the face on the right. The face and the name always keep their room: when there are many answers, big letters or a very small telephone, the answers scroll. Trust is drawn only when it has just grown. Something to read is a page over
 the place itself, held still and out of focus (`ui/stage.js`). News that isn't a warning waits if it would lie over a face.
 
 **The satchel** (`ui/satchel.js`): `G.ui.satchel.open(page?, { note })`, `close()`, `turn(page)`, `isOpen`, `page`. The menu button opens Tasks, or whatever
