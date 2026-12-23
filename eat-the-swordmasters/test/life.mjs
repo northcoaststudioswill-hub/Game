@@ -184,9 +184,12 @@ for (const [n, s] of Object.entries(cases)) {
     document.getElementById('b-res').click();
     return [__ets.panel, I.inp.guard];
   });
-  await p.waitForTimeout(300);
+  // by the game's own clock: on a busy machine the parry that was under way has hardly moved on in the same time on the wall.
+  // A key that really was stuck would hold it up for as long as anybody cared to wait
+  const on = (t) => p.waitForFunction((t) => __ets.sim.t > t, t, { timeout: 20000 }).catch(() => 0);
+  await on(c + 0.9);
   const x = await p.evaluate(() => __ets.sim.p.x);
-  await p.waitForTimeout(500);
+  await on(c + 1.4);
   const e = await p.evaluate((x) => [__ets.sim.t, Math.abs(__ets.sim.p.x - x), __ets.sim.p.st], x);
   ok('hidden tab pauses, and stays paused', a[0] === 'pause' && c === a[1], a[0]);
   ok('coming back resumes with no key stuck down', d[0] === null && e[0] > c && e[1] < 0.6 && e[2] !== 'guard', e);
