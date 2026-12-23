@@ -552,6 +552,27 @@ to drying clay, and the pug-mill on the floor: the Makers' kneader, read by its 
 The Ouren of Ahn-Meru came here for clay too; the last column of their tally has only three loads, and one basket
 was filled and never carried down. Nothing says why.
 
+### The Low Country (the open land: where the roads go on)
+
+Built to `src/low/plan.js`. Every level before it is a way down; this is where they come out: four hundred metres of
+open country, walked in any order. The way in is Ahn-Meru's road on round the Clay Pits, under a bar with no peg to hold
+it up; the peg is the one at the cut stair's foot. The Makers' roads cross under one roof and run to four large places.
+No Ouren live here. Drafts keep to the Blank.
+
+- **The Way-House** (`notes/low-house.md`): the roof over the crossing. Its floor is a picture of the country, so anyone
+  could stand by the hearth and see where they were going, and it changes as he comes back from each place.
+- **The sounding posts** (the same notes): tall split posts, one to a road. The Makers struck one and the next took the
+  note up. He goes along the note, as the wave, between those he has woken.
+- **The Sleeping Rows** (`notes/low-rows.md`): 484 whole jars in thirteen rows, as they were set down. They hum, and
+  stop if he runs or strikes. He sets right what keeps three rows silent. None of them wakes; the text says so, and no more.
+- **The Blank** (`notes/low-blank.md`): the page past the last line the Makers wrote, with what they had begun on it.
+  Drafts live there. In its far middle a figure was tried three times in one place; finished, it stays.
+- **The land between** (`notes/low-forms.md`): the arch, the dry wash, the slots, the balanced rocks, the brow over the
+  Rows, and ten small things off the roads.
+
+Shown here and never explained: why these jars were left whole, what stopped the work on the Blank, and what is behind
+the shut door at the top of the kiln's hill.
+
 ### If he comes apart
 
 He is rebuilt where he last stood on written ground (the chamber's inheritance), and the Drafts
@@ -622,7 +643,9 @@ What he has seen of them goes into the journal, under *Unfinished*, in his own w
 
 ## Threads for later strata
 
-- The rows still asleep down-valley, and what waking them would mean.
+- The rows still asleep down-valley, and what waking them would mean. They can be walked among now (the Sleeping Rows,
+  `src/low/sites/rows.js`); what waking them would mean is still open.
+- The shut door at the top of the kiln's hill, facing north, its seam lit.
 - Ahn-Meru: what is left of it, and whether Brann will go back. The way there is built: the stair at
   the end of Kolu's Way (`layout.js` SITE.waydown, `firstStratum.js`), with Ahn-Meru in view from its head
   (`distant.js`, SITE.ahnMeru). The Second Stratum starts at its foot. Ahn-Meru itself is now walked (`src/meru/`);
