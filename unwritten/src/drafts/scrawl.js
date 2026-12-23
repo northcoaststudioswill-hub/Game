@@ -29,7 +29,7 @@
 import { Draft, clamp, lerp, ease, hash, CONS, TERRA, INK, GHOST, TELL_LEAD } from './draft.js';
 import { live, leaveLife } from './life.js';
 import { SCRAWL, GESTURE } from './anatomy.js';
-import { CLIPS, SWIPE, LASH, REACH, TURNED, BROKEN, FELLED, FELLED_ON } from './clips.js';
+import { CLIPS, SWIPE, LASH, REACH, TURNED, BROKEN, FELLED, FELLED_ON, RULED } from './clips.js';
 
 /** How a figure study moves and fights: the Scrawl is deliberate; the Gesture (a quick sketch) darts.
  *  wind/lunge: how fast it winds up and strikes; held: how often a swipe is held back (0..1); reach, rule:
@@ -71,6 +71,21 @@ export class Scrawl extends Draft {
     else if (part === 1) { P.ct = C.wind + (C.hit - C.wind) * clamp(t / dur, 0, 1); P.smear = t / dur < 0.62 ? 1 : 0; }
     else P.ct = C.hit + (C.end - C.hit) * clamp(t / dur, 0, 1);
   }
+
+  /** The ruled line's own clip, on this figure's clock: `t` seconds into it, `lay` when it presses, `press` when it lets go. */
+  ruling(P, t, lay, press) {
+    const C = CLIPS[RULED]; P.clip = RULED;
+    P.ct = t < lay ? C.press * t / lay : t < press ? C.press + (C.let - C.press) * (t - lay) / (press - lay) : Math.min(C.up, C.let + t - press);
+  }
+  /** What of the line is there yet: from where its hand came down, out to that end; then after the hand; then flicked out to the other. */
+  penned(r, ct) {
+    const C = CLIPS[RULED], E = r.hw + 0.25, u = this.motion ? this.motion.pen : 0; if (ct < C.lay) { r.a = r.b = E; r.pen0 = null; return; }
+    if (r.pen0 == null) { r.pen0 = u; r.pen = u; } if (ct <= C.off) r.pen = Math.min(r.pen, u);
+    r.b = lerp(r.pen0, E, ease(clamp((ct - C.lay) / 0.1, 0, 1))); r.a = lerp(r.pen, -E, clamp((ct - C.off) / 0.09, 0, 1));
+  }
+
+  /** The line goes with the hand as it has just been drawn. */
+  redraw(P, step, camera) { super.redraw(P, step, camera); if (this.rule && this.rule.phase === 'laid' && P.clip === RULED) { this.penned(this.rule, P.ct); this.drafts.rules.draw(this.drafts.rules._step); } }
 
   think(dt, player, d) {
     const D = this.drafts, P = this.blank(), near = this.near;
@@ -149,8 +164,8 @@ export class Scrawl extends Draft {
         const T = this.T, lay = 0.62 / T.wind, press = lay + 0.42 / T.wind;
         this.vel.multiplyScalar(0.6);
         if (!this.told) this.turn(dt, 4);
-        P.rule = ease(clamp(this.t / 0.4, 0, 1)); P.push = this.t > press ? ease(clamp((this.t - press) / 0.35, 0, 1)) : 0;
-        if (!this.rule && this.t > 0.22) this.rule = D.rules.lay(this, this.yaw, { hw: T.hw, speed: T.heavy ? 6.2 : 7, max: T.heavy ? 11 : 9.5, dmg: T.heavy ? 18 : 14 });
+        this.ruling(P, this.t, lay, press); P.rule = ease(clamp(this.t / 0.4, 0, 1)); P.push = this.t > press ? ease(clamp((this.t - press) / 0.35, 0, 1)) : 0;
+        if (!this.rule && this.t > 0.22) this.rule = D.rules.lay(this, this.yaw, { hw: T.hw, speed: T.heavy ? 6.2 : 7, max: T.heavy ? 11 : 9.5, dmg: T.heavy ? 18 : 14 }), this.penned(this.rule, 0);
         const r = this.rule;
         if (r && r.phase === 'laid') { const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw); r.dx = dx; r.dz = dz; r.px = -dz; r.pz = dx; r.ox = this.pos.x + dx * 0.9; r.oz = this.pos.z + dz * 0.9; r.oy = this.pos.y; }
         if (!this.told && this.t >= lay) { this.told = true; if (r) D.rules.press(r); D.onTell(this); }
@@ -237,6 +252,7 @@ export class Scrawl extends Draft {
   }
 
   pose(P) {
+    if (this.pattern === 'rule' && this.mode === 'recover') { const C = CLIPS[RULED]; P.clip = RULED; P.ct = C.up + (C.end - C.up) * clamp(this.t / (this.recoverFor || 1), 0, 1); }   // up off the ground
     this.resetPose();
     const J = this.J, M = this.motion, t = P.t || 0, amp = P.amp || 0, sw = M.sw, cr = P.crouch || 0;
     const W = P.windup || 0, K = P.strike || 0, ST = P.stagger || 0, MS = P.measure || 0;

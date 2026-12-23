@@ -47,7 +47,7 @@ import { Heft } from '../../drafts/heft.js';
 
 const SAVE = 'unwritten.meru.setter';
 const V = THREE.Vector3;
-const L1 = 1.15, L2 = 1.05, PEEL = 0.62, SH_X = 0.5, HUB = 0.82;
+const L1 = 1.15, L2 = 1.05, PEEL = 0.62, SH_X = 0.5, HUB = 0.82, LEG = 0.445, HIP = 0.12, FOOT = 0.5;   // (LEG: each half of a leg; HIP, FOOT: how far out it starts and stands)
 const OPEN = { reel: K.reel.open, free: K.free.open, admire: K.admire.open, mend: K.mend.open, scoopRec: 1.2 };
 
 const store = {
@@ -88,7 +88,7 @@ export class Setter {
     this.shape = world.collision ? world.collision.addCylinder({ x: this.F.x, z: this.F.z, r: 0.38, y0: this.F.y - 0.2, y1: this.F.y + 2.0, walkable: false, blocksCamera: false, tag: 'meru-setter' }) : null;
     const saved = store.get();
     if (saved && saved.settled) this._restoreSettled(saved);
-    this._pose();
+    this._pose(); this._legs(0);
   }
 
   // ------------------------------------------------------------------ body
@@ -99,16 +99,16 @@ export class Setter {
     this.mat = mat;
     const clay = '#a8684a', pale = '#d7b48c', glaze = '#7fa79b', dark = '#2a1b13';
     const mesh = (g, parent, name) => { const m = new THREE.Mesh(g, mat); m.castShadow = true; m.name = name; parent.add(m); return m; };
-    // three feet: legs from the hub down to a stilt's points
-    this.legs = [];
+    // three feet: legs from the hub down to a stilt's points, each in two pieces on a glazed joint like the arms' (_legs)
+    this.legs = []; this.give = 0; this.sag = 0; this.catchT = 0; this.catch_ = -1; root.rotation.order = 'YXZ';
+    this._lv = [new V(), new V(), new V(), new V(0, -1, 0)]; this._lm = new THREE.Matrix4(); this.gx = this.gz = 0;
     for (let i = 0; i < 3; i++) {
-      const a = i / 3 * TAU, fx = Math.sin(a) * 0.5, fz = Math.cos(a) * 0.5, len = Math.hypot(fx, HUB, fz);
-      const g = new THREE.CylinderGeometry(0.05, 0.085, len, 7); g.translate(0, -len / 2, 0);
-      const q = new THREE.Quaternion().setFromUnitVectors(new V(0, -1, 0), new V(fx, -HUB, fz).normalize()); g.applyQuaternion(q);
-      const toe = new THREE.ConeGeometry(0.07, 0.12, 6); toe.rotateX(Math.PI); toe.translate(fx, -HUB + 0.06, fz);
-      const leg = new THREE.Group(); leg.position.y = HUB; root.add(leg);
-      mesh(mergeGeos([paint(g, clay, 0.12, 40 + i), paint(toe, pale, 0.1, 50 + i)]), leg, 'meru-setter-leg');
-      this.legs.push(leg);
+      const g = new THREE.CylinderGeometry(0.052, 0.066, LEG, 7), lo = new THREE.CylinderGeometry(0.064, 0.085, LEG - 0.1, 7), toe = new THREE.ConeGeometry(0.07, 0.12, 6);
+      g.translate(0, -LEG / 2, 0); lo.translate(0, -(LEG - 0.1) / 2, 0); toe.rotateX(Math.PI); toe.translate(0, -LEG + 0.06, 0);
+      const up = new THREE.Group(), low = new THREE.Group(); root.add(up); root.add(low);
+      mesh(paint(g, clay, 0.12, 40 + i), up, 'meru-setter-leg');
+      mesh(mergeGeos([paint(new THREE.SphereGeometry(0.084, 8, 6), glaze, 0.06, 60 + i), paint(lo, clay, 0.12, 45 + i), paint(toe, pale, 0.1, 50 + i)]), low, 'meru-setter-shin');
+      this.legs.push({ up, low, sx: Math.sin(i / 3 * TAU), cz: Math.cos(i / 3 * TAU), p: new V(1e6, 0, 0), from: new V(), k: -1, air: 0, h: 0, ex: 0, ez: 0 });
     }
     // the torso: hub, post, yoke, the spyhole bung for a head (one mesh); it leans
     const torso = this.torso = new THREE.Group(); torso.position.y = HUB; root.add(torso);
@@ -224,7 +224,7 @@ export class Setter {
     const dA = Math.hypot(P.x - A.x, P.z - A.z), onFloor = Math.abs(P.y - ARENA.y) < 2.6 && dA < ARENA.rOut + 0.6 && dA > ARENA.rIn - 1.2;
     const dusk = this.nightPrev < 0.5 && ctx.night >= 0.5, dawn = this.nightPrev >= 0.4 && ctx.night < 0.4; this.nightPrev = ctx.night;
     if (this.settled) { if (this.flash > 0) this._pose(); return; }
-    if (this.state === 'settle') { this.t += dt; this._settle(dt, ctx); this._pose(); return; }
+    if (this.state === 'settle') { this.t += dt; this._settle(dt, ctx); if (!this.settled) { this._pose(); this._weigh(dt); } return; }
     if (!this.awake && onFloor && (c ? c.state !== 'air' || P.y < ARENA.y + 0.6 : true)) this.wake();
     if (this.awake && !this.grip && (dA > ARENA.rOut + K.leaveR || Math.abs(P.y - ARENA.y) > 4.5)) { this.awake = false; this._abandon(); this.enter('work'); }
     if (!this.awake && !onFloor && this.hp < K.hp) { this.hp = Math.min(K.hp, this.hp + dt * K.mendPerS); this._cracks(); }
@@ -750,6 +750,61 @@ export class Setter {
       a[w].sh.rotation.y -= H.tw * still; a[1 - w].sh.rotation.y -= H.tw * 0.35;
       for (let i = 0; i < 2; i++) { const q = i === w && still ? 0.25 : 1; a[i].sh.rotation.x += H.v[0] * 0.09 * q; a[i].el.rotation.x -= Math.abs(H.v[0]) * 0.07 * q; a[i].sh.rotation.y += H.v[2] * 0.05 * q; }
     }
+    this._legs(dt);
+  }
+
+  /** Its legs take that weight (drawn only). A foot stays where it was set down and the legs are solved up to the hub from
+   *  there: the hub is pushed over by a blow and sinks under it, the joints give, and a foot is thrown out to catch it if
+   *  it has gone too far; that foot is drawn in under it again once it has settled. */
+  _legs(dt) {
+    const H = this.heft, s = this.state, r = this.root, F = this.F, T = this.torso, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), [h, f, k, down] = this._lv;
+    // what it lets its legs do: nothing while its peels are on the floor or hold something
+    const free = s === 'hunt' || s === 'reel' || s === 'free' || s === 'sweepWind' || s === 'sweep' || s === 'recover' || s === 'stamp' || s === 'admire' || (s === 'settle' && this.last.phase === 'stand') ? 1 : 0;
+    this.give += (free - this.give) * (1 - Math.exp(-dt * 9)); const give = this.give;
+    const sag = s === 'reel' ? (this.t < 0.4 ? 0.17 : this.t < 1.1 ? 0.09 : 0.03) : s === 'sweepWind' ? 0.07 : s === 'sweep' ? 0.1 : s === 'free' ? 0.05 : s === 'stamp' && !this.stamped ? 0.06 : 0;
+    this.sag += (sag - this.sag) * (1 - Math.exp(-dt * (s === 'reel' && this.t < 0.4 ? 16 : 7)));
+    const ox = -H.roll, oz = H.pitch, o = Math.hypot(ox, oz), rear = s === 'stamp' ? this.legLift[0] * 0.34 : 0;
+    const daze = s === 'reel' ? 0.075 * Math.exp(-this.t * 1.1) * Math.min(1, this.t * 4) : 0, da = this.t * 6;     // turned, it goes round on its legs before it finds its balance
+    const hx = give * (ox * 0.6 + H.tw * 0.07) + daze * Math.sin(da), hz = give * (oz * 0.6 - rear) + daze * Math.cos(da);
+    T.rotation.z -= daze * 1.1 * Math.sin(da); T.rotation.x += daze * 1.1 * Math.cos(da);
+    let hy = -give * (this.sag + o * 0.3 + H.squash * 0.7);
+    // too far over: the foot on that side goes out to catch it
+    this.catchT -= dt;
+    if (free && o > 0.17 && this.catchT < 0.25 && dt > 0) {
+      let b = -1, bd = -9; for (let i = 0; i < 3; i++) { const L = this.legs[i], q = L.sx * ox + L.cz * oz; if (q > bd) { bd = q; b = i; } }
+      if (b !== this.catch_ || this.catchT <= 0) { if (this.catch_ >= 0 && this.catch_ !== b) this.legs[this.catch_].ex = this.legs[this.catch_].ez = 0; this.catch_ = b; const L = this.legs[b]; L.ex = ox / o * 0.13 + L.sx * 0.13; L.ez = oz / o * 0.13 + L.cz * 0.13; }
+      this.catchT = 0.6;
+    }
+    if (this.catch_ >= 0 && this.catchT <= 0) { const L = this.legs[this.catch_]; L.ex = L.ez = 0; this.catch_ = -1; }
+    // where each foot is, on the ground
+    let vx = 0, vz = 0; if (dt > 0) { vx = clamp((F.x - this.gx) / dt, -3, 3); vz = clamp((F.z - this.gz) / dt, -3, 3); } this.gx = F.x; this.gz = F.z;
+    const sp = Math.hypot(vx, vz), walk = sp > 0.2 || s === 'stamp'; let busy = false; for (const L of this.legs) if (L.k >= 0 && L.k < 0.7) busy = true;
+    for (let i = 0; i < 3; i++) {
+      const L = this.legs[i], x = L.sx * FOOT + L.ex, z = L.cz * FOOT + L.ez, wx = F.x + x * cy + z * sy + vx * 0.07, wz = F.z - x * sy + z * cy + vz * 0.07, e = Math.hypot(wx - L.p.x, wz - L.p.z), lift = walk ? this.legLift[i] : 0;
+      if (e > 0.75 || dt === 0) { L.p.set(wx, this.ground.at(wx, wz), wz); L.k = -1; L.h = 0; continue; }
+      if (lift > 0.02) { const q = 1 - Math.exp(-dt * 20); L.p.x += (wx - L.p.x) * q; L.p.z += (wz - L.p.z) * q; L.h += (lift - L.h) * (1 - Math.exp(-dt * 40)); L.air = 1; L.k = -1; continue; }
+      if (L.air) { L.air = 0; L.h = 0; L.p.y = this.ground.at(L.p.x, L.p.z); }
+      if (L.k < 0 && !busy && e > 0.13) { L.k = 0; L.from.copy(L.p); busy = true; }
+      if (L.k >= 0) {
+        L.k += dt / 0.17; const u = Math.min(1, L.k), q = u * u * (3 - 2 * u); L.p.x = L.from.x + (wx - L.from.x) * q; L.p.z = L.from.z + (wz - L.from.z) * q; L.h = Math.sin(u * Math.PI) * 0.1;
+        if (u >= 1) { L.k = -1; L.h = 0; L.p.y = this.ground.at(L.p.x, L.p.z); if (L.ex || L.ez) { H.add(3, 0.02, 0.5); const S = this._sound(); if (S) setterStep(S, F, 0.6); if (this.puffs) this.puffs.spawn(L.p.x, L.p.y + 0.03, L.p.z, 3, 0.4, 0, 0, 0.8); } }
+      } else L.h = 0;
+    }
+    // the hub, no higher than all three reach; and the legs between
+    r.updateMatrix(); const M = this._lm.copy(r.matrix).invert();
+    for (const L of this.legs) {
+      f.copy(L.p); f.y += L.h; f.applyMatrix4(M); const x = f.x - hx - L.sx * HIP, z = f.z - hz - L.cz * HIP, q = LEG * 2 * 0.995, up = f.y + Math.sqrt(Math.max(0.04, q * q - x * x - z * z)) - (HUB - 0.06);
+      if (up < hy) hy = Math.max(up, -0.34);
+    }
+    T.position.set(hx, HUB + hy, hz);
+    for (const L of this.legs) {
+      h.set(hx + L.sx * HIP, HUB - 0.06 + hy, hz + L.cz * HIP); f.copy(L.p); f.y += L.h; f.applyMatrix4(M).sub(h);
+      const D = clamp(f.length(), 0.2, LEG * 2 * 0.998); f.normalize();
+      // the joint, bent outward
+      const c = D / 2, b = Math.sqrt(LEG * LEG - c * c), d = L.sx * f.x + L.cz * f.z; k.set(L.sx - f.x * d, -f.y * d, L.cz - f.z * d).normalize().multiplyScalar(b).addScaledVector(f, c);
+      L.up.position.copy(h); L.low.position.copy(h).add(k); f.multiplyScalar(D).sub(k).normalize(); k.normalize();
+      L.up.quaternion.setFromUnitVectors(down, k); L.low.quaternion.setFromUnitVectors(down, f);
+    }
   }
 
   // ------------------------------------------------------------------ pose
@@ -757,7 +812,6 @@ export class Setter {
     const r = this.root, F = this.F;
     r.position.set(F.x, F.y + this.bob, F.z); r.rotation.set(0, this.yaw, 0);
     this.torso.rotation.set(this.lean, 0, 0);
-    for (let i = 0; i < 3; i++) this.legs[i].position.y = HUB + this.legLift[i];
     this.arms.forEach((M, i) => { const G = this.armG[i]; G.sh.rotation.set(-M.pt, M.sw, 0); G.el.rotation.x = -M.el; G.wr.rotation.x = -M.wr; });
     const g = Math.max(this.glow, this.flash * 0.8);
     this.glowMat.opacity = Math.min(1, g * 1.2);

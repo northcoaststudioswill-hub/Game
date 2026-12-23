@@ -12,12 +12,13 @@
 //   4. THE FEET. A foot that is down stays where it is on the ground. It is picked up when the body has gone too far
 //      from it, one foot at a time, and set down ahead of where the body is going; the legs are solved from there.
 //      Pushed back, it catches itself; standing, nothing slides. (The Hatcher walks on its knuckles: the same, with
-//      both arms, then both legs.)
+//      both arms, then both legs.) A hand it leans on, or rules a line with, is held to the ground the same way.
 //
 // It runs once per redraw, not per frame, and allocates nothing once built.
 
 import * as THREE from 'three';
 import { CLIPS, COMPILED, EXTRA } from './clips.js';
+import { RULE_AT } from './rules.js';
 
 const V = THREE.Vector3;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -36,6 +37,8 @@ export class Motion {
     this.sp = new Float32Array(NS); this.sv = new Float32Array(NS);
     this.clip = 0; this.mode = ''; this.last = -1; this.fresh = true; this.cut = false; this.dt = 1 / 12;
     this.limbs = rig.limbs.map((L) => ({ ...L, up_n: L.up.slice(-1), up: draft.J[L.up], lo: draft.J[L.lo], end: draft.J[L.end], par: draft.J[L.up].parent, p: new V(), yaw: 0, from: new V(), to: new V(), fromYaw: 0, k: -1, dur: 0.2, ik: 1, air: 0, lift: 0, w: new V(), heel: 0, pitch: 0 }));
+    // its hands, when it leans on them or draws along the ground with them (the ruled line)
+    this.grips = rig.stamp ? ['R', 'L'].map((s, i) => ({ up: draft.J['sh' + s], lo: draft.J['el' + s], end: draft.J['wr' + s], par: draft.J['sh' + s].parent, l1: 0.6, l2: i ? 0.56 : 0.57, arm: 1, rest: 0, pitch: 0, heel: 0, out: 0, at: 12 + i * 3, k: 18 + i, w: i ? 30 : 21 })) : [];
     this.sw = 0; this.late = 0; this._m = new THREE.Matrix4(); this._v = new V(); this._q = new V();
     // the smear of a fast stroke: where the hand and the forearm have just been
     this.trail = new Float32Array(8 * 6); this.trailN = 0; this.smear = 0;
@@ -107,6 +110,7 @@ export class Motion {
     this.lead_ = id && d.mode === 'strike' && CLIPS[id].step || ''; this.going = P.going > 0 ? P.going : 9;
     if (d.mode !== 'shatter') this._feet(T, X, dt);
     if (P.aimK > 0) this._aim(P);
+    for (const G of this.grips) if (T[X + G.k] > 0.02) this._grip(G, T, X);
     this._smear(P, dt);
   }
 
@@ -207,6 +211,15 @@ export class Motion {
     const flat = -sum + (L.arm ? L.rest : L.pitch + Math.asin(clamp(L.heel / (0.17 * this.d.scale), 0, 0.95)));
     E.x += (flat - E.x) * k; E.y += (clamp(-turn, -0.7, 0.7) + (L.out || 0) - E.y) * k; E.z += (-c - E.z) * k;
   }
+
+  /** A hand held to the ground, against the line it rules: (across, up, ahead) of the line, in its own frame; a bigger figure, whose line lies nearer its feet, still pushes as far. */
+  _grip(G, T, X) {
+    const d = this.d, sc = d.scale, a = G.at + X, x = T[a] * sc, b = Math.max(RULE_AT, 0.62 * sc), z = b + T[a + 2] * sc + Math.max(0, 0.98 * sc - b) * clamp(T[a + 2], 0, 1), c = Math.cos(d.yaw), n = Math.sin(d.yaw);
+    d.root.updateMatrixWorld(true); G.rest = T[G.w];
+    this._solve(G, d.pos.x + x * c + z * n, d.pos.y + T[a + 1] * sc, d.pos.z - x * n + z * c, clamp(T[X + G.k], 0, 1), 0);
+  }
+  /** How far across to its right the worked hand is, in metres (what the line is ruled by: scrawl.js). */
+  get pen() { return -this.t[this.names.length * 3 + 12] * this.d.scale; }
 
   /** The worked arm held along a line: at (P.ax, P.ay, P.az) from its shoulder, in the world (the long arm). */
   _aim(P) {
