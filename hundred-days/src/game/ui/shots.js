@@ -62,7 +62,13 @@ export class Shots {
   build() { this.lodging.build(); }
 
   /** From here, how clear is the view of a face? As the camera in a conversation reckons it. */
-  _clear(from, yaw, pitch, dist, skip) { return this.G.ui.talkcam._score(from, yaw, pitch, dist, skip); }
+  _clear(from, yaw, pitch, dist, skip) {
+    const r = this.G.ui.talkcam._score(from, yaw, pitch, dist, skip), W = this.G.world, Q = W.quarter; if (!this._odd(from)) return r;
+    // on the bridge and the quays both sides of the water have things to stand behind, and each side only knows its own
+    const dx = Math.sin(yaw), dz = Math.cos(yaw); r.room = Math.min(r.room, Q.rayLimit(from, dx, Math.sin(pitch), dz, dist, 0.22)); for (const l of [W.obstacles, Q.obstacles]) for (const o of l) { const x = o.x - from.x, z = o.z - from.z, t = x * dx + z * dz, off = Math.abs(x * dz - z * dx) - (o.r || 0); if (t > 0.1 && t < dist + 0.4 && off < 0.3) r.pen += o.bench ? 0.3 : 1.2; } return r;
+  }
+  /** Round the canal there is a good deal of ironwork that nobody has to walk round, so nothing knows about it. There a shot is looked at before it is used. */
+  _odd(p) { return p.x < -34 && p.x > -400; }
   /** Whoever stands between the lens and the one being looked at. */
   _between(a, b, who) { const out = new Set(), x0 = a.x, z0 = a.z, len = Math.hypot(b.x - x0, b.z - z0) || 1, ux = (b.x - x0) / len, uz = (b.z - z0) / len; for (const o of this.G.citizens) { if (o === who) continue; const x = o.pos.x - x0, z = o.pos.z - z0, t = x * ux + z * uz; if (t > -0.6 && t < len + 0.05 && Math.abs(x * uz - z * ux) < 0.5) out.add(o); } return out; }
   /** Somebody framed: the face at `at` on the screen (-1 to 1), and so large. */
@@ -87,18 +93,22 @@ export class Shots {
       return { ...S, ...shot, room: G.rooms.home, focus: G.home.door.outside, prepare: () => { set(); return () => { undo(); this.lodging.put(); }; }, light: () => this.lodging.light({ asleep, gone }) };
     }
     const room = G.rooms.of(B.pos), low = how === 'down' || how === 'cot'; let F = faceOf(B); const was = B.isNear; if (!was) { const u = hold(B); still(B, 1); F = faceOf(B); u(); }
-    const face = how === 'down' ? B.yaw + 0.5 : B.yaw, pitch = low ? 0.62 : 0.03, fov = 36, want = (B.near.char.M.headH || 0.24) / (2 * Math.tan((fov * Math.PI) / 360) * size), dist = Math.min(low ? 1.9 : 2.6, want); let best = null;
-    for (const [i, a] of [0.22, -0.22, 0.5, -0.5, 0, 0.8, -0.8, 1.15, -1.15, 1.6, -1.6].entries()) { const yaw = face + a, r = this._clear(F, yaw, pitch, dist, [c]); const pen = r.pen + i * 0.05 + Math.abs(a) * 0.35 + (r.room < 0.9 ? 3 : 0); if (!best || pen < best.pen) best = { pen, room: r.room, yaw }; }
-    const shot = this._frame(B, F, best.yaw, pitch, { size: low ? size * 0.9 : size, fov, at: off, most: Math.max(0.8, best.room), room: best.room }); let undo;
-    return { ...S, ...shot, room, focus: B.pos.clone(), hide: this._between(shot.pos, F, c), prepare: () => { undo = hold(B); if (!low) { const A = B.anim; A.look = { target: shot.pos.clone().lerp(F, 0.1), weight: how === 'caught' ? 0 : 0.9, yaw: 0, pitch: 0 }; } still(B, how === 'caught' ? 1 : 12); setLevel(B, 1, 0.0008); return () => { undo(); if (c.caught) G.still.people.stand(c); }; } };
+    const face = how === 'down' ? B.yaw + 0.5 : B.yaw, pitch = low ? 0.62 : 0.03, fov = 36, want = (B.near.char.M.headH || 0.24) / (2 * Math.tan((fov * Math.PI) / 360) * size), dist = Math.min(low ? 1.9 : 2.6, want), l = [];
+    for (const [i, a] of [0.22, -0.22, 0.5, -0.5, 0, 0.8, -0.8, 1.15, -1.15, 1.6, -1.6].entries()) { const yaw = face + a, r = this._clear(F, yaw, pitch, dist, [c]); const pen = r.pen + i * 0.05 + Math.abs(a) * 0.35 + (r.room < 0.9 ? 3 : 0); l.push({ pen, room: r.room, yaw }); }
+    const make = (best) => { const shot = this._frame(B, F, best.yaw, pitch, { size: low ? size * 0.9 : size, fov, at: off, most: Math.max(0.8, best.room), room: best.room }); let undo;
+    return { ...S, ...shot, room, focus: B.pos.clone(), hide: this._between(shot.pos, F, c), prepare: () => { undo = hold(B); if (!low) { const A = B.anim; A.look = { target: shot.pos.clone().lerp(F, 0.1), weight: how === 'caught' ? 0 : 0.9, yaw: 0, pitch: 0 }; } still(B, how === 'caught' ? 1 : 12); setLevel(B, 1, 0.0008); return () => { undo(); if (c.caught) G.still.people.stand(c); }; } }; };
+    l.sort((a, b) => a.pen - b.pen); if (!room && (this._odd(B.pos) || l[0].pen > 0.9)) for (const q of l.slice(0, 3)) { const s = make(q); if (G.ui.faces.clear(s, { ...s, who: null, hide: new Set([...s.hide, c]) })) return s; } return make(l[0]);
   }
 
   /** Ilse, as she stands: from in front, far enough to one side to see the key on her back. In a tight place, or half way up a wall, in her own room. */
   ilse() {
     const G = this.G, P0 = G.player, B = P0.body, wide = !tall(), free = ['free', 'chat', 'seated'].includes(P0.state) && !P0.move.high && !P0.move.owns, room = G.rooms.of(B.pos), lens = (F, yaw, d, fov) => ({ pos: V(F.x + Math.sin(yaw) * d, F.y - 0.1, F.z + Math.cos(yaw) * d), at: V(F.x, F.y - 0.2, F.z), fov, off: wide ? [-0.3, 0.1] : [-0.36, 0.13] }); let undo;
     const set = (away) => { undo = hold(B); B.env.targets = {}; const A = B.anim; if (away) { const o = this.lodging.o; B.pos.set(o.x, 0, o.z); B.yaw = 0; } if (P0.state !== 'seated' || away) { A.overlay = null; A.play('idle', { fade: 0, from: 1.1 }); } still(B, 12); return faceOf(B); };
-    let best = null; if (free) { const F = set(false); undo(); for (const [i, a] of [0.42, -0.42, 0.2, -0.2, 0.7, -0.7, 1.0, -1.0, 1.5, -1.5, 2.2, -2.2, 3.1].entries()) { const yaw = B.yaw + Math.min(0.42, Math.abs(a)) * Math.sign(a), turn = a - (yaw - B.yaw), r = this._clear(F, yaw + turn, 0, 2.4, [P0]); const pen = r.pen + i * 0.12; if (!best || pen < best.pen) best = { pen, F, yaw: yaw + turn, turn, room: r.room }; } }
-    if (best && best.room > 1.5) { const d = Math.min(2.4, best.room), s = lens(best.F, best.yaw, d, Math.min(62, (2 * Math.atan(Math.tan((32 * Math.PI) / 360) * (2.4 / d)) * 180) / Math.PI)); return { key: 'ilse', ...s, room, focus: B.pos.clone(), hide: this._between(s.pos, best.F, null), soft: 0.7, prepare: () => { set(false); if (best.turn) { B.yaw += best.turn; still(B, 8); } return undo; } }; }
+    if (free) {
+      const F = set(false), l = []; undo(); for (const [i, a] of [0.42, -0.42, 0.2, -0.2, 0.7, -0.7, 1.0, -1.0, 1.5, -1.5, 2.2, -2.2, 3.1].entries()) { const yaw = B.yaw + Math.min(0.42, Math.abs(a)) * Math.sign(a), turn = a - (yaw - B.yaw), r = this._clear(F, yaw + turn, 0, 2.4, [P0]); l.push({ pen: r.pen + i * 0.12, yaw: yaw + turn, turn, room: r.room }); } l.sort((a, b) => a.pen - b.pen);
+      const make = (b) => { const d = Math.min(2.4, b.room), s = lens(F, b.yaw, d, Math.min(62, (2 * Math.atan(Math.tan((32 * Math.PI) / 360) * (2.4 / d)) * 180) / Math.PI)); return { key: 'ilse', ...s, room, focus: B.pos.clone(), hide: this._between(s.pos, F, null), soft: 0.7, prepare: () => { set(false); if (b.turn) { B.yaw += b.turn; still(B, 8); } return undo; } }; };
+      const roomy = l.filter((b) => b.room > 1.5); if (roomy.length && (room || !this._odd(B.pos) && roomy[0].pen < 0.9)) return make(roomy[0]); for (const b of roomy.slice(0, 4)) { const s = make(b); if (G.ui.faces.clear(s, { ...s, her: false })) return s; }
+    }
     const F = set(true); undo(); return { key: 'ilse', ...lens(F, 0.42, 2.4, 32), room: G.rooms.home, focus: G.home.door.outside, soft: 0.7, prepare: () => { set(true); return () => { undo(); this.lodging.put(); }; }, light: () => this.lodging.light({}) };
   }
 

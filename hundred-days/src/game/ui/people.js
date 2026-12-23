@@ -19,7 +19,7 @@ export const ASIDE = {
   marrow: 'Keeps the lock. Don’t thank them.', jory: 'Has you in a book, with dates.', nettle: 'It’s eel. It’s always eel.', osric: 'The foundry. Hears more than you’d think.', mina: 'Looks after the hours. All nineteen of them.', dob: 'If you’ve lost it, they’ve got it.',
 };
 skin(`
-.p-people .who1 { position: absolute; left: 0; right: 0; bottom: calc(var(--bar) + 9.2rem); padding: 0 3.6rem 0 2.8rem; } .p-people .who1 h1 { font-size: 4.8rem; line-height: .92; } .p-people .who1 .aside { margin-top: .9rem; text-shadow: var(--sh); }
+.p-people .one { position: absolute; inset: 0; touch-action: none; } .p-people .all { touch-action: pan-y; } .p-people .who1 { position: absolute; left: 0; right: 0; bottom: calc(var(--bar) + 9.2rem); padding: 0 3.6rem 0 2.8rem; } .p-people .who1 h1 { font-size: 4.8rem; line-height: .92; } .p-people .who1 .aside { margin-top: .9rem; text-shadow: var(--sh); }
 .trust { display: flex; gap: .5rem; align-items: center; margin-top: 1.5rem; font: 550 var(--f2)/1.3 var(--sans); } .trust i { flex: none; width: 3px; height: 1.3rem; border-radius: 2px; background: #fff; opacity: .3; } .trust i.on { opacity: 1; } .trust i:nth-of-type(8) { margin-right: .7rem; }
 .p-people .now1 { margin-top: 1.4rem; font-size: 1.4rem; line-height: 1.5; opacity: .94; text-wrap: pretty; } .p-people .now1 b { font-weight: 600; } .p-people .care { color: var(--care); } .p-people .do1 { display: flex; gap: .8rem; margin-top: 1.5rem; } .p-people .do1 .pill { min-height: 3.6rem; font-size: 1.25rem; } .p-people .faces { transition: opacity .2s; }
 .faces { position: absolute; left: 0; right: 0; bottom: calc(var(--bar) + 1.2rem); display: flex; gap: 1.1rem; overflow-x: auto; scrollbar-width: none; padding: .8rem 2rem; scroll-padding: 0 7rem; overscroll-behavior: contain; } .faces::-webkit-scrollbar { display: none; }
@@ -40,7 +40,10 @@ export class PeoplePage {
   }
   get row() { return this.rows.find((r) => r.id === this.sel); }
   get c() { return this.row?.c || null; }
-  shot() { return this.c ? this.ui.shots.person(this.c) : { blur: 7 }; }
+  shot() {
+    if (!this.c) return { blur: 7 }; if (innerWidth > innerHeight) return this.ui.shots.person(this.c);
+    const t = $('.who1', this.root).getBoundingClientRect().top / innerHeight, y = Math.max(0.17, Math.min(0.4, t * 0.73)); return this.ui.shots.person(this.c, { at: [-0.05, 1 - 2 * y], size: Math.min(0.19, t * 0.4) }); // the face in what the words leave free
+  }
   mount(root) {
     this.root = root; this.list(); this.faces = $('.faces', root); this.open = false;
     this.faces.innerHTML = this.rows.map((r) => (r.c ? `<button type="button" data-skip class="fc ${this.dan(r.c) && !r.c.stopped ? 'care' : ''} ${r.c.stopped ? 'gone' : ''}" data-id="${r.id}" aria-label="${r.c.trust || this.dan(r.c) ? r.c.name : 'Someone you never met'}">${this.ui.faces.of(r.c) ? '' : first(r.c)[0]}</button>` : `<button type="button" data-skip class="fc un" data-id="unmet" aria-label="People you haven’t met">+${this.unmet}</button>`)).join('');
@@ -62,11 +65,13 @@ export class PeoplePage {
   }
   say() {
     const G = this.G, c = this.c, el = $('.who1', this.root), T = G.input.mode === 'touch', pill = (k, g, t, cls = '') => `<button type="button" class="pill ${cls}" data-skip data-do="${k}">${T ? '' : G.input.glyph(g)}${t}</button>`;
-    if (!c) { const none = this.rows.length < 2; el.innerHTML = `<h1>${none ? 'Nobody,<br>yet' : `${cap(words(this.unmet))}<br>more`}</h1><p class="aside">${none ? 'A whole plaza of people, and you haven’t said good morning.' : 'You’ve seen them about. You haven’t been introduced.'}</p><p class="now1">Walk up to somebody and talk to them. That’s all it takes, most of the time.</p>`; return; }
+    if (!c) { const none = this.rows.length < 2; el.innerHTML = `<h1>${none ? 'Nobody,<br>yet' : `${cap(words(this.unmet))}<br>more`}</h1><p class="aside">${none ? 'A whole plaza of people, and you haven’t said good morning.' : 'You’ve seen them about. You haven’t been introduced.'}</p><p class="now1">Walk up to somebody and talk to them. That’s all it takes, most of the time.</p>`; this._veil(); return; }
     const k = KEY_OF[c.dna.id], n = Math.min(8, c.trust), known = c.trust || this.dan(c), d = c.stopped ? null : this.dan(c), me = personOf(c), name = known ? c.name.split(' ') : ['Somebody', 'you never met'], want = c.trust >= 3 && me && !c.stopped && G.day >= (me.until || 0) ? `Wants ${low(me.want)}` : '';
     el.innerHTML = `<h1>${name[0]} <br>${name.slice(1).join(' ')}</h1><p class="aside">${known ? ASIDE[k] || '' : ''}</p>${known ? `<div class="trust">${'<i></i>'.repeat(8)}<span>${BOND[n]}</span></div>` : ''}<p class="now1">${d ? `<b class="care">${d.until > G.day ? `In danger, until day ${words(d.until)}.` : 'In danger tonight.'}</b> ${plain(d.text.replace(/^<b>.*?<\/b>,?\s*/, '')) || plain(d.text)}` : `${c.state === 'rundown' ? `<b class="care">Run down.</b> Go now, before the cart does.` : this.where(c)}${want ? ` ${want}` : ''}`}</p><div class="do1">${pill('mark', 'confirm', this.marked(c) ? 'Stop guiding' : 'Guide me', '')}${pill('more', 'alt2', 'More', 'line')}</div>`;
-    el.querySelectorAll('.trust i').forEach((e, i) => e.classList.toggle('on', i < n));
+    el.querySelectorAll('.trust i').forEach((e, i) => e.classList.toggle('on', i < n)); this._veil();
   }
+  /** The dark comes up as far as the words do. */
+  _veil() { this.bag.veil.style.setProperty('--tt', `${Math.max(24, Math.min(53, ($('.who1', this.root).getBoundingClientRect().top / innerHeight) * 100)).toFixed(0)}%`); }
   /** Everything else there is to know, over the picture. */
   all() {
     const G = this.G, c = this.c, me = personOf(c), told = toldStories(c), D = G.pageData(), chains = CHAINS.filter((ch) => { try { return ch.owner(G) === c; } catch (e) { return false; } }).map((ch) => [ch, G.stories.st(ch)]).filter(([, s]) => s.active || s.done), d = !c.stopped && this.dan(c);

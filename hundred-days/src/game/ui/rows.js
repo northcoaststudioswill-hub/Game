@@ -7,6 +7,8 @@
 import { ic, KEY } from './kit.js';
 const $ = (s, r) => r.querySelector(s), $$ = (s, r) => [...r.querySelectorAll(s)];
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : ''), first = (c) => c.name.split(' ')[0], plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, plain = (t) => String(t).replace(/<small>.*?<\/small>/g, '').replace(/<[^>]*>/g, '').trim();
+/** Some houses want a 'the' in the middle of a sentence. */
+export const placed = (n) => (/^(Watch House|Hall of Records|Lantern House)$/.test(n) ? `the ${n}` : n);
 const ONES = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 /** 'twenty-two', up to a hundred. */
 export const words = (n) => (n < 0 || n > 100 || n % 1 ? String(n) : n === 100 ? 'a hundred' : n < 20 ? ONES[n] : TENS[(n / 10) | 0] + (n % 10 ? `-${ONES[n % 10]}` : ''));
@@ -23,7 +25,7 @@ export class RowPage {
   line(r, cls = '') { return `<div class="ln ${cls} ${r.dim ? 'like' : ''}" data-row="${r.id}"><button type="button" data-skip data-id="${r.id}">${r.icon ? `<i class="li">${ic(r.icon, 18)}</i>` : ''}<span class="tx"><span class="nm"><i class="k">${KEY}</i><b>${r.name}</b>${r.tag ? `<em class="${r.care ? 'care' : ''}">${r.tag}</em>` : ''}</span>${r.sub ? `<span class="dim">${r.sub}</span>` : ''}</span></button><div class="more"></div></div>`; }
   get row() { return this.rows.find((r) => r.id === this.sel); }
   el(id) { return $$('.ln', this.root).find((e) => e.dataset.row === id); }
-  listen(root) { root.onclick = (e) => { const a = e.target.closest('[data-do]'), b = e.target.closest('[data-id]'); if (a) this.act(a.dataset.do); else if (b) this.pick(b.dataset.id === this.sel && this.G.input.mode !== 'pad' ? null : b.dataset.id); }; }
+  listen(root) { root.onclick = (e) => { const a = e.target.closest('[data-do]'), b = e.target.closest('[data-id]'); if (a) this.act(a.dataset.do); else if (b) this.pick(b.dataset.id === this.sel && this.G.input.mode === 'touch' ? null : b.dataset.id); }; }
   /** Choose a line (null: none). */
   pick(id, { quiet = false, scroll = true } = {}) {
     const was = this.sel; this.sel = id; for (const e of $$('.ln', this.root)) { const on = e.dataset.row === id; if (e.classList.contains('open') === on && !(on && !quiet && was !== id)) { if (on) this.more(e); continue; } e.classList.toggle('open', on); $('.more', e).innerHTML = ''; if (on) { this.more(e); if (was !== id) { const k = $('.ky', e); k.classList.remove('wind'); void k.offsetWidth; k.classList.add('wind'); } } }
