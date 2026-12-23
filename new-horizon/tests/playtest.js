@@ -1721,6 +1721,77 @@ const CHECKS = [
     await p.keyboard.up('w');
     if (p.errs.length) fails.push(p.errs[0]);
     return fails.length ? fails.slice(0, 6).join(' | ') : true;
+  }],
+  ['hands on things: a piece lifted off someone pinned, lifted together, dropped early, and a thing carried in his hands', async (b) => {
+    const p = await page(b, 'flood-test.html', { viewport: { width: 844, height: 390 }, storage: { 'nh.testWater': '' } }); await FLOOD.start(p);
+    const fails = [], J = (o) => JSON.stringify(o), L = () => p.evaluate(() => window.__lift.state());
+    if (!(await p.evaluate(() => !!(window.__lift && window.__ezra && window.__ezra.step)))) return 'no window.__lift';
+    // run n fixed frames; each frame note what the lift is doing
+    const run = (n, o) => p.evaluate(([n, o]) => { const G = window.__G(), out = []; o = o || {};
+      for (let i = 0; i < n; i++) { G.lurchT = 99; G.pleaT = Math.max(G.pleaT, 50); if (o.keep) { const h = G.byId[o.keep]; if (h.state !== 'follow') h.state = 'follow'; if (G.followers.indexOf(h) < 0) G.followers.push(h); }
+        window.__ezra.step(1 / 30, 1); const s = window.__lift.state(), pin = o.pin ? s.pins.find((q) => q.id === o.pin) : null;
+        out.push({ cur: s.cur, done: s.done, bar: s.bar, grip: s.grip, gap: s.gap ? Math.max(s.gap[0], s.gap[1]) : null, h: s.h || (pin ? pin.h : null), end: s.end, ph: pin ? pin.ph : null, st: pin ? pin.state : null, k: s.k, hg: s.helper ? s.helper.grip : null, hgap: s.helper ? Math.max(s.helper.gap[0], s.helper.gap[1]) : null, hits: s.hits, off: s.held ? s.held.off : null, body: s.body });
+        if (o.until && o.until.split(',').some((u) => (u === 'clear' && pin && (pin.ph === 'clear' || pin.ph === 'done')) || (u === 'up' && s.h && s.h[s.end] > 0.34) || (u === 'cleared' && window.__api.PROPS().some((q) => q.kind === 'beam' && q.cleared) && !s.cur))) break; }
+      return out; }, [n, o]);
+    const put = (x, z, dk, strong) => p.evaluate(([x, z, dk, strong]) => { const G = window.__G(), D = window.__DECKS; const t = G.ents.find((e) => !e.family && !e.child && e.state === 'idle' && e.id !== 'rafael' && !e.leader && !e.plea && !e.pleaded && e.m.N && (strong ? e.traits.includes('strong') : !e.traits.includes('strong'))) || (strong && G.ents.find((e) => !e.family && !e.child && e.state === 'idle' && !e.plea && e.m.N)); if (!t) return null;
+      if (strong && !t.traits.includes('strong')) t.traits.push('strong'); t.m.root.parent.remove(t.m.root); t.deck = dk; D[dk].group.add(t.m.root); t.x = x; t.z = z; if (t.trail) t.trail.length = 0; return t.id; }, [x, z, dk, strong]);
+    const clearAway = (keep) => p.evaluate((keep) => { const G = window.__G(), E = G.ezra; G.followers.length = 0; G.ents.forEach((e) => { if (keep.indexOf(e.id) < 0 && e.deck === E.deck && Math.abs(e.x - E.x) < 12) e.x = 60; }); window.__api.PROPS().forEach((q) => { if (!q.heavy && q.dk === E.deck && Math.hypot(q.x - E.x, q.z - E.z) < 4) { q.x += 30; q.g.position.x = q.x; } }); }, keep);
+    // 1. alone: an open stretch of the aft well deck, someone pinned, Ezra a step away
+    await FLOOD.tp(p, 8, 10, 'B'); const v1 = await put(11, 10, 'B', false); if (!v1) return 'nobody to pin'; await clearAway([v1]);
+    if (!(await p.evaluate((id) => window.__lift.pin(id), v1))) return 'the pinned piece was not made';
+    await run(20, { pin: v1 }); let s = await L(), pin = s.pins.find((q) => q.id === v1);
+    if (pin.ph !== 'pinned' || pin.state !== 'pinned' || !(pin.under > pin.legH - 0.02 && pin.under < pin.legH + 0.03)) fails.push('pinned: the piece does not lie on their shins ' + J(pin));
+    await FLOOD.tp(p, pin.x - Math.sin(pin.yaw) * 0.2, pin.z - Math.cos(pin.yaw) * 0.2 + 0.85, 'B'); await run(4, { pin: v1 });
+    await p.keyboard.down('e'); let fr = await run(160, { pin: v1, until: 'clear' }); await p.keyboard.up('e');
+    const held = fr.filter((f) => f.cur === 'pin' && f.grip > 0.97 && !f.done), rise = held.map((f) => f.h[f.end]);
+    if (held.length < 30) fails.push('alone: his hands were on it for only ' + held.length + ' frames');
+    const worst = Math.max.apply(null, held.map((f) => f.gap)); if (!(worst < 0.09)) fails.push('alone: a hand ' + worst.toFixed(3) + ' from the edge of the piece');
+    let jump = 0, back = 0; for (let i = 1; i < rise.length; i++) { jump = Math.max(jump, rise[i] - rise[i - 1]); back = Math.min(back, rise[i] - rise[i - 1]); }
+    if (!(jump < 0.07) || back < -0.002 || !(rise[rise.length - 1] - rise[0] > 0.5)) fails.push('alone: the piece did not rise smoothly (biggest step ' + jump.toFixed(3) + ', back ' + back.toFixed(3) + ', from ' + (rise[0] || 0).toFixed(2) + ' to ' + (rise[rise.length - 1] || 0).toFixed(2) + ')');
+    if (!held.some((f) => f.body === 'heft')) fails.push('alone: no lifting pose');
+    const phs = fr.map((f) => f.ph).filter((x, i, a) => i === 0 || a[i - 1] !== x).join('>'); if (!/^pinned>freeing>clear/.test(phs)) fails.push('alone: they went ' + phs);
+    if (!(await p.evaluate((id) => !!window.__G().lifted[id], v1))) fails.push('alone: not counted as lifted');
+    fr = await run(110, { pin: v1 }); s = await L(); pin = s.pins.find((q) => q.id === v1);
+    if (pin.legs || pin.state === 'pinned' || Math.max(pin.h[0], pin.h[1]) > 0.02 || s.cur) fails.push('alone: not left clear with the piece down ' + J({ legs: pin.legs, st: pin.state, h: pin.h, cur: s.cur }));
+    // 2. let go early: it drops back on them, and they are still under it
+    const v2 = await put(14.5, 12.5, 'B', false); if (!v2) fails.push('nobody to pin a second time'); else {
+      await p.evaluate((id) => window.__lift.pin(id), v2); await run(10, { pin: v2 }); s = await L(); pin = s.pins.find((q) => q.id === v2); const hits0 = s.hits;
+      await FLOOD.tp(p, pin.x - Math.sin(pin.yaw) * 0.2, pin.z - Math.cos(pin.yaw) * 0.2 + 0.85, 'B'); await run(4, { pin: v2 });
+      await p.keyboard.down('e'); fr = await run(120, { pin: v2, until: 'up' }); await p.keyboard.up('e'); const top = fr[fr.length - 1], e2 = top.end;
+      if (!(top.h && top.h[e2] > 0.34)) fails.push('early: never got it up (' + J(top.h) + ')'); else {
+        fr = await run(45, { pin: v2 }); const last = fr[fr.length - 1];
+        if (!(last.h[e2] < 0.3) || last.ph !== 'pinned' || !(last.hits > hits0) || last.bar > 0.05) fails.push('early: let go and it did not drop back ' + J({ h: last.h, ph: last.ph, hits: last.hits - hits0, bar: last.bar }));
+        let fall = 0; for (let i = 1; i < fr.length; i++) fall = Math.max(fall, fr[i - 1].h[e2] - fr[i].h[e2]); if (!(fall > 0.02 && fall < 0.2)) fails.push('early: it did not fall, it ' + (fall <= 0.02 ? 'sank' : 'jumped') + ' (' + fall.toFixed(3) + ' a frame)');
+        if (await p.evaluate((id) => !!window.__G().lifted[id], v2)) fails.push('early: counted as lifted'); } }
+    // 3. the passage wreckage: alone it will not come; with someone on the other end it does, and their hands are on it
+    const wk = await p.evaluate(() => { const q = window.__api.PROPS().find((q) => q.kind === 'beam'); return q ? [q.x, q.z, q.dk] : null; });
+    if (!wk) fails.push('no wreckage tonight'); else {
+      const sd = wk[0] > 46 ? -1 : 1; await FLOOD.tp(p, wk[0] + sd * 0.62, wk[1] + 0.5, wk[2]); await clearAway([]); await run(4);
+      await p.keyboard.down('e'); fr = await run(150); let top = fr[fr.length - 1];
+      if (top.cur !== 'wreck' || !(top.k <= 0.281) || !(Math.max.apply(null, fr.map((f) => f.h ? Math.max(f.h[0], f.h[1]) : 0)) < 0.2) || await p.evaluate(() => window.__api.PROPS().find((q) => q.kind === 'beam').cleared)) fails.push('together: one man moved the wreckage ' + J({ cur: top.cur, k: top.k, h: top.h }));
+      await p.keyboard.up('e'); await run(30);
+      const h = await put(wk[0] + sd * 2.2, wk[1] - 0.2, wk[2], false) || await put(wk[0] + sd * 2.2, wk[1] - 0.2, wk[2], true);
+      if (!h) fails.push('together: nobody to help'); else {
+        await p.evaluate((id) => { const G = window.__G(), e = G.byId[id]; e.state = 'follow'; G.followers.push(e); }, h);
+        await p.keyboard.down('e'); fr = await run(420, { keep: h, until: 'cleared' }); await p.keyboard.up('e');
+        if (!(await p.evaluate(() => window.__api.PROPS().find((q) => q.kind === 'beam').cleared))) fails.push('together: two could not lift it ' + J(fr[fr.length - 1]));
+        const up = fr.filter((f) => f.cur === 'wreck' && !f.done && f.k > 0.3);
+        if (!up.length || up.some((f) => !(f.hg > 0.9))) fails.push('together: it moved without the helper\'s hands on it');
+        const hw = Math.max.apply(null, up.map((f) => f.hgap)), ew = Math.max.apply(null, up.map((f) => f.gap)); if (!(hw < 0.09 && ew < 0.09)) fails.push('together: hands off the piece (his ' + ew.toFixed(3) + ', the helper\'s ' + hw.toFixed(3) + ')');
+        if (up.length && !(Math.min(up[up.length - 1].h[0], up[up.length - 1].h[1]) > 0.4)) fails.push('together: it did not come up level ' + J(up[up.length - 1].h)); } }
+    // 4. a thing in his hands stays in them: picked up, walked with, thrown
+    const lt = await p.evaluate(() => { const E = window.__G().ezra, q = window.__api.PROPS().find((q) => ['crate', 'chair'].includes(q.kind) && !q.held) ; if (!q) return null; return [q.x, q.z, q.dk, q.kind]; });
+    if (!lt) fails.push('nothing light to carry'); else {
+      await FLOOD.tp(p, lt[0] - 0.6, lt[1], lt[2]); await p.evaluate(() => { const G = window.__G(), E = G.ezra; G.followers.length = 0; G.ents.forEach((e) => { if (e.deck === E.deck && Math.hypot(e.x - E.x, e.z - E.z) < 5) e.x += e.x < 46 ? 30 : -30; }); window.__api.CAM.yaw = Math.PI / 2; }); await run(4);
+      await p.keyboard.press('e'); fr = await run(40); if (!(await p.evaluate(() => !!window.__G().hold))) fails.push('carry: could not pick up the ' + lt[3]); else {
+        await p.keyboard.down('w'); fr = await run(40); await p.keyboard.up('w'); fr = fr.concat(await run(10));
+        const off = Math.max.apply(null, fr.map((f) => f.off == null ? 9 : f.off)); if (!(off < 0.06)) fails.push('carry: the ' + lt[3] + ' is ' + off.toFixed(3) + ' from his hands');
+        s = await L(); if (!s.held || !s.held.onHim || !(s.held.y > 0.15)) fails.push('carry: not in his hands ' + J(s.held));
+        await p.keyboard.press('e'); fr = await run(8); if (!fr.slice(0, 4).every((f) => f.off != null && f.off < 0.08)) fails.push('carry: it left his hands before the throw');
+        await run(60); if (await p.evaluate(() => !!window.__G().hold || window.__api.PROPS().some((q) => q.fly))) fails.push('carry: the throw did not land'); } }
+    s = await L(); if (s.err) fails.push('the lift block switched itself off');
+    if (p.errs.length) fails.push(p.errs[0]);
+    return fails.length ? fails.slice(0, 6).join(' | ') : true;
   }]
 ];
 

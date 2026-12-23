@@ -451,9 +451,10 @@
     var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, k = cl(o.k || 0, 0, 1), down = sm(k / 0.42) * (1 - sm((k - 0.5) / 0.45)), got = sm((k - 0.42) / 0.3);
     reset(m);
     n.pelvis.rotation.set(0.5 * down, 0, 0); n.pelvis.position.z = m.rest.pelvis.z - 0.1 * down; spineSet(n, 0.55 * down, 0, 0); n.neck.rotation.x = -0.2 * down; n.head.rotation.x = 0.25 * down;
-    var px = (o.px || 0) / sc, py = Math.max(0.12, (o.py == null ? 0.2 : o.py) / sc), pz = cl((o.pz == null ? 0.45 : o.pz) / sc, 0.25, 0.6), hy = (o.hy || 0.56) / sc, hz = (o.hz || 0.36) / sc, hw = 0.17;
-    var x = lerp(px, 0, got), y = lerp(py, hy, got), z = lerp(pz, hz, got);
+    var px = (o.px || 0) / sc, py = Math.max(0.12, (o.py == null ? 0.2 : o.py) / sc), pz = cl((o.pz == null ? 0.45 : o.pz) / sc, 0.25, 0.6), hy = (o.hy || 0.56) / sc, hz = (o.hz || 0.36) / sc, hw = o.hw ? o.hw / sc : 0.17;
+    var x = lerp(px, o.hx ? o.hx / sc : 0, got), y = lerp(py, hy, got), z = lerp(pz, hz, got);
     armIK(m, 'L', -1, x - hw, y, z, m.fig, -0.8, -0.3, -0.6); armIK(m, 'R', 1, x + hw, y, z, m.fig, 0.8, -0.3, -0.6); n.wristL.rotation.z = -0.5; n.wristR.rotation.z = 0.5; m.curlL = m.curlR = 0.2 + 0.4 * got;
+    if (o.one) { n.wristR.rotation.z = 0; m.curlR = 0.2 + 0.8 * got; n.shoulderL.rotation.set(-0.5 * down, 0, -0.3 - 0.3 * down); n.elbowL.rotation.set(-0.5, 0, 0); n.wristL.rotation.set(0, 0, 0); m.curlL = 0.3; } // (agent/lift) one hand takes it; the other arm rides out
     var drop = 0.3 * down, fx = [-0.12, 0.1], fz = [0.1 * down, -0.12 * down], fy = [D.ankle, D.ankle]; pelvisFit(m, s, D, fx, fy, fz, drop, dt);
     legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.25 * down);
   };
@@ -710,6 +711,134 @@
     if (g > 0.01 && o.hl && o.hr) layer(m, g, function () { var sp = o.space || m.root.parent;
       armIK(m, 'L', -1, o.hl[0], o.hl[1], o.hl[2], sp, -0.7, -0.3, -0.6); armIK(m, 'R', 1, o.hr[0], o.hr[1], o.hr[2], sp, 0.7, -0.3, -0.6); });
     m.curlL = m.curlR = 0.15 + 0.75 * g;
+  };
+
+  /* ---------- (agent/lift) hands on things: lifting a piece off someone, the one under it, carrying, the axe ----------
+     heft     both hands under the edge of something heavy, legs driving it up. o: hl, hr ([x, y, z] on the deck: where each
+              hand holds), hy (how high the hands are above his own floor, world units), grip 0..1 (hands on it), strain 0..1,
+              dip 0..1 (a short drop before a heave: the count), yaw (stance turned, radians)
+     pinned   sat on the deck with the legs out under it. o: bz, bh (the piece over the shins: how far ahead, how high its
+              top), push 0..1 (bent forward, hands shoving at it), pain 0..1, out 0..1 (drawing the legs clear), sit 0..1
+     tote     one thing in one hand at his side (a suitcase by its handle). o: vx, vz, side (+1 right), sway
+     setdown  both hands lowering a thing to the deck and letting go. o: k 0..1, hw, pz, py, hy, hz
+     windup   the draw back before a two-handed throw. o: k 0..1, hw, hy, hz
+     chop     a two-handed axe stroke: up over the right shoulder, down into the thing, the jar of the hit. o: k 0..1, hit (k of the strike), low (0..1 striking at something on the deck)
+     barge    a shoulder into a door: back, drive, the jar. o: ph (0..1 one barge), side (+1 right shoulder), k (effort)
+     wheel    hand over hand on a wheel in front of him. o: c ([x, y, z] its hub on the deck), r, ax ([x, z] the wall's normal toward him), a (how far it has turned, radians), k   */
+  POSE.heft = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, g = cl(o.grip == null ? 1 : o.grip, 0, 1), st = cl(o.strain || 0, 0, 1), tt = t + seed(m) * 7;
+    // how low he has to get: his shoulders come down to an arm's length above his hands, and sit over them
+    var arm = D.arm * 0.8, trunk = D.shY - D.hipY, hy = cl((o.hy == null ? 0.2 : o.hy) / sc, 0.04, D.shY - arm + 0.1), hz = cl((o.hz == null ? 0.3 : o.hz) / sc, 0.15, 0.5), gk = 0.3 + 0.7 * g, dip = cl(o.dip || 0, 0, 1);
+    var low = sm(cl((D.shY - arm - hy) / (D.shY * 0.48), 0, 1)) * gk, lean = 0.16 + 0.9 * low, top = 1 - low;
+    var sh = Math.sin(tt * 33) * 0.014 * st, br = Math.sin(tt * (3.2 + 4 * st)) * (0.012 + 0.03 * st);
+    var drop = cl(D.hipY - (hy + arm - trunk * Math.cos(lean)), 0, 0.64 * D.hipY) * gk, back = cl(Math.sin(lean) * trunk - hz + 0.05, 0, 0.3);
+    reset(m);
+    // hips back and down, a long flat back; as it comes up the hips drive through and he leans back against the weight
+    n.pelvis.rotation.set(lean * 0.55 - 0.1 * top * st, 0, sh); n.pelvis.position.z = m.rest.pelvis.z - back - 0.03 * top * st;
+    spineSet(n, lean * 0.45 - 0.1 * top * st + br, 0, sh * 0.6); n.neck.rotation.x = -0.25 * low - 0.12 * st; n.head.rotation.x = 0.3 * low * (1 - st) - 0.22 * st * low;
+    n.clavicleL.rotation.z = 0.12 * st; n.clavicleR.rotation.z = -0.12 * st; // shoulders dragged down by it
+    var fx = [-0.19, 0.19], fz = [0.07, -0.05], fy = [D.ankle, D.ankle];
+    pelvisFit(m, s, D, fx, fy, fz, drop + 0.06 * dip + 0.02 * st * Math.abs(Math.sin(tt * 2.1)), dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0, -0.38, -0.5, 0, 1); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.12 * low, 0.38, 0.5, 0, 1);
+    SD.forEach(function (sd) { var S = sd[0], sg = sd[1]; n['shoulder' + S].rotation.set(-0.35 - 0.3 * low, 0, sg * 0.1); n['elbow' + S].rotation.x = -0.25; });
+    if (g > 0.01 && o.hl && o.hr) layer(m, sm(g), function () { var sp = o.space || m.root.parent;
+      armIK(m, 'L', -1, o.hl[0], o.hl[1], o.hl[2], sp, -0.9, -0.5, -0.5); armIK(m, 'R', 1, o.hr[0], o.hr[1], o.hr[2], sp, 0.9, -0.5, -0.5); n.wristL.rotation.set(0.55, 0, 0.3); n.wristR.rotation.set(0.55, 0, -0.3); });
+    m.curlL = m.curlR = 0.25 + 0.7 * g; m.shout = Math.max(m.shout || 0, st > 0.75 ? 0.5 : 0);
+  };
+  POSE.pinned = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, tt = t + seed(m) * 9, out = cl(o.out || 0, 0, 1), sit = sm(cl(o.sit || 0, 0, 1)), push = sm(cl(o.push || 0, 0, 1)) * (1 - sm(out * 2)), pain = cl(o.pain == null ? 0.5 : o.pain, 0, 1);
+    var bz = (o.bz == null ? 0.6 : o.bz) / sc, bh = (o.bh == null ? 0.3 : o.bh) / sc, k1 = sm(out / 0.65), k2 = sm((out - 0.3) / 0.7);
+    var wr = Math.sin(tt * 2.3) * 0.07 * pain * (1 - sit), tr = Math.sin(tt * 29) * 0.012 * push, lean = lerp(lerp(-0.5 - 0.08 * Math.sin(tt * 1.1) * pain, 0.62, push), 0.32, sm(out));
+    reset(m);
+    n.pelvis.position.y = m.rest.pelvis.y - (D.hipY - 0.1); n.pelvis.rotation.set(-0.22 + lean * 0.3 + tr, wr, wr * 0.6);
+    spineSet(n, lean * 0.8 + 0.12, wr * 1.6, -wr); n.neck.rotation.x = lerp(-0.3 * pain, 0.15, Math.max(push, sit)); n.head.rotation.set(lerp(-0.25 * pain, 0.25, Math.max(push, sit)), wr * 2, 0);
+    // legs out flat, toes up; coming out, one knee draws up, then the other
+    legIK(m, 'L', -1, -0.11, lerp(0.06, D.ankle, k1), lerp(D.leg * 0.97, 0.4, k1), m.fig, lerp(-1.25, 0, k1), -0.1, -0.1, 1, 0.25);
+    legIK(m, 'R', 1, 0.11, lerp(0.06, D.ankle, k2), lerp(D.leg * 0.965, 0.47, k2) + 0.015 * Math.sin(tt * 6) * pain * (1 - k2), m.fig, lerp(-1.25, 0, k2), 0.1, 0.1, 1, 0.25);
+    // propped on the hands behind; one hand, then both, shoving at the thing; hands driving him backward as he comes out
+    var bob = Math.sin(out * Math.PI * 3) * 0.05 * (1 - sit);
+    armIK(m, 'L', -1, -0.3, 0.03 + Math.max(0, bob), -0.4, m.fig, -0.6, 0.2, -1); armIK(m, 'R', 1, 0.3, 0.03 + Math.max(0, -bob), -0.42, m.fig, 0.6, 0.2, -1); n.wristL.rotation.x = n.wristR.rotation.x = -1.2;
+    var pl = push, pr = cl(push * 1.5 - 0.5, 0, 1), kick = 0.02 * Math.max(0, Math.sin(tt * 7)) * push;
+    if (pl > 0.01) layer(m, pl, function () { armIK(m, 'L', -1, -0.17, bh + 0.02, bz - 0.14 + kick, m.fig, -0.9, -0.3, -0.5); n.wristL.rotation.x = -1.0; });
+    if (pr > 0.01) layer(m, pr, function () { armIK(m, 'R', 1, 0.15, bh + 0.02, bz - 0.15 - kick, m.fig, 0.9, -0.3, -0.5); n.wristR.rotation.x = -1.0; });
+    // clear of it: a hand goes to the shin that was under it
+    if (sit > 0.01) layer(m, sit, function () { armIK(m, 'R', 1, 0.13, D.ankle + D.l2 * 0.55, 0.42, m.fig, 0.9, -0.2, -0.4); n.wristR.rotation.x = -0.3; n.head.rotation.x = 0.4; });
+    m.curlL = 0.1; m.curlR = 0.1 + 0.6 * sit; m.shout = Math.max(m.shout || 0, pain > 0.8 && sit < 0.2 ? 0.7 * (0.5 + 0.5 * Math.sin(tt * 1.7)) : 0);
+  };
+  POSE.tote = function (m, s, o, dt, t) {
+    var n = m.N, sp = Math.hypot(o.vx || 0, o.vz || 0), mvk = cl(sp / 1.2, 0, 1), a = TAU * (s.gph || 0), sa = Math.sin(a), ca = Math.cos(a), sd = o.side == null ? 1 : o.side, S = sd > 0 ? 'R' : 'L', O = sd > 0 ? 'L' : 'R';
+    reset(m);
+    // the weight hangs off one shoulder: that shoulder drops, the trunk leans away, the free arm rides out for balance
+    n.pelvis.rotation.set(0.03, 0.05 * ca * mvk, -sd * 0.05 + 0.03 * sa * mvk); spineSet(n, 0.04, 0, -sd * 0.16); n.neck.rotation.z = sd * 0.1; n.head.rotation.z = sd * 0.06;
+    n['clavicle' + S].rotation.z = -sd * 0.14; n['shoulder' + S].rotation.set(0.04 + 0.05 * ca * mvk, 0, sd * 0.07); n['elbow' + S].rotation.x = -0.06; n['wrist' + S].rotation.set(0, 0, 0);
+    n['shoulder' + O].rotation.set(-0.1 + 0.35 * (sd > 0 ? -ca : ca) * mvk, 0, -sd * 0.5); n['elbow' + O].rotation.x = -0.6;
+    if (sd > 0) { m.curlR = 1; m.curlL = 0.3; } else { m.curlL = 1; m.curlR = 0.3; }
+    gait(m, s, { vx: o.vx, vz: o.vz, lift: 0.06, width: 0.1, drop: 0.035, duty: 0.63, strideK: 0.9, sway: 0.03 }, dt);
+  };
+  POSE.setdown = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, k = cl(o.k || 0, 0, 1), down = sm(k / 0.55) * (1 - sm((k - 0.68) / 0.32)), at = sm(k / 0.55), rel = sm((k - 0.6) / 0.25);
+    reset(m);
+    n.pelvis.rotation.set(0.5 * down, 0, 0); n.pelvis.position.z = m.rest.pelvis.z - 0.1 * down; spineSet(n, 0.55 * down, 0, 0); n.neck.rotation.x = -0.2 * down; n.head.rotation.x = 0.25 * down;
+    var hw = (o.hw || 0.19) / sc, x = 0, y = lerp((o.hy || 0.56) / sc, Math.max(0.1, (o.py || 0.2) / sc), at), z = lerp((o.hz || 0.36) / sc, cl((o.pz || 0.55) / sc, 0.25, 0.62), at);
+    SD.forEach(function (sd) { n['shoulder' + sd[0]].rotation.set(-0.15, 0, sd[1] * 0.12); n['elbow' + sd[0]].rotation.x = -0.3; });
+    if (rel < 0.999) layer(m, 1 - rel, function () { armIK(m, 'L', -1, x - hw, y, z, m.fig, -0.8, -0.3, -0.6); armIK(m, 'R', 1, x + hw, y, z, m.fig, 0.8, -0.3, -0.6); n.wristL.rotation.z = -0.5; n.wristR.rotation.z = 0.5; });
+    m.curlL = m.curlR = 0.55 * (1 - rel) + 0.15;
+    var fx = [-0.12, 0.1], fz = [0.1 * down, -0.12 * down], fy = [D.ankle, D.ankle]; pelvisFit(m, s, D, fx, fy, fz, 0.3 * down, dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.25 * down);
+  };
+  POSE.windup = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), sc = m.fig.scale.y || 1, k = sm(cl(o.k || 0, 0, 1)), hw = (o.hw || 0.19) / sc, hy = (o.hy || 0.56) / sc, hz = (o.hz || 0.36) / sc;
+    reset(m);
+    // weight back onto the right foot, the thing drawn in and up to the chest, the trunk coiled
+    n.pelvis.rotation.set(-0.12 * k, 0.22 * k, 0); n.pelvis.position.z = m.rest.pelvis.z - 0.09 * k; spineSet(n, -0.2 * k, 0.25 * k, 0); n.head.rotation.set(0.05, -0.3 * k, 0);
+    armIK(m, 'L', -1, -hw + 0.05 * k, hy + 0.3 * k, hz - 0.13 * k, m.fig, -0.9, -0.5, -0.3); armIK(m, 'R', 1, hw + 0.05 * k, hy + 0.3 * k, hz - 0.13 * k, m.fig, 0.9, -0.5, -0.3); n.wristL.rotation.z = -0.5; n.wristR.rotation.z = 0.5; m.curlL = m.curlR = 0.6;
+    var fx = [-0.1, 0.11], fz = [0.1 * k, -0.16 * k], fy = [D.ankle + 0.02 * k, D.ankle]; pelvisFit(m, s, D, fx, fy, fz, 0.07 * k, dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, -0.1 * k); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0, 0.35);
+  };
+  var CHOP_K = [[0, -0.9, -0.9, 0.0, 0.05, 0, 0.1], [0.42, -2.75, -1.75, 0.42, -0.28, 0, 1.1], [0.5, -2.8, -1.7, 0.4, -0.3, 0, 1.15], [0.8, -1.9, -0.9, 0, 0.1, 0.6, 1.0], [1, -1.2, -0.3, -0.3, 0.42, 1, 0.95]]; // u: shoulder, elbow, twist, lean, step, wrist (cocked back over the shoulder)
+  POSE.chop = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), k = cl(o.k || 0, 0, 1), hit = o.hit || 0.69, low = cl(o.low || 0, 0, 1), u = k < hit ? k / hit : 1, v = kf(CHOP_K, u < 0.5 ? u : 0.5 + 0.5 * Math.pow((u - 0.5) / 0.5, 2.2)), aft = k < hit ? 0 : (k - hit) / (1 - hit);
+    var jar = aft > 0 ? Math.exp(-aft * 7) * Math.sin(aft * 34) * 0.06 : 0, rec = sm((aft - 0.35) / 0.65), shx = v[0], elx = v[1], tw = v[2], ln = v[3], stp = v[4], wrx = v[5];
+    if (aft > 0) { shx = lerp(shx, -0.75, rec); elx = lerp(elx, -0.7, rec); tw = lerp(tw, 0, rec); ln = lerp(ln, 0.08, rec); stp = 1 - rec; }
+    reset(m);
+    n.pelvis.rotation.set(ln * 0.45 + 0.25 * low * stp, tw * 0.5, 0); n.pelvis.position.z = m.rest.pelvis.z + 0.07 * stp - 0.05 * (1 - stp) * (u > 0.1 && aft === 0 ? 1 : 0);
+    spineSet(n, ln + 0.4 * low * stp + jar, tw, 0); n.neck.rotation.set(-ln * 0.5, -tw * 0.5, 0); n.head.rotation.set(0.1 + 0.2 * low, -tw * 0.4, 0);
+    n.shoulderR.rotation.set(shx + 0.45 * low * stp + jar, 0, 0.12 - 0.3 * tw); n.elbowR.rotation.x = elx; n.wristR.rotation.set(wrx * (1 - rec) + 0.3 * rec, 0, 0);
+    n.shoulderL.rotation.set(shx + 0.08 + 0.45 * low * stp + jar, 0, -0.5 - 0.25 * tw); n.elbowL.rotation.x = elx - 0.25;
+    // the left hand on the haft below the right
+    if (o.haft && T) { n.handR.updateWorldMatrix(true, false); bv5.set(o.haft[0], o.haft[1], o.haft[2]); n.handR.localToWorld(bv5); m.fig.worldToLocal(bv5); var hx = bv5.x, hy = bv5.y, hz = bv5.z; armIK(m, 'L', -1, hx, hy, hz, m.fig, -0.6, -0.7, -0.4); }
+    m.curlL = m.curlR = 1;
+    var fx = [-0.1 - 0.02 * stp, 0.13], fz = [0.26 * stp, -0.16 * stp - 0.04], fy = [D.ankle + 0.05 * Math.sin(Math.PI * cl((u - 0.5) / 0.4, 0, 1)) * (aft > 0 ? 0 : 1), D.ankle]; pelvisFit(m, s, D, fx, fy, fz, 0.05 + 0.07 * stp + 0.16 * low * stp, dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.3 * stp, 0.35);
+  };
+  POSE.barge = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), ph = frac(o.ph || 0), sd = o.side == null ? 1 : o.side, k = cl(o.k == null ? 1 : o.k, 0, 1);
+    // back onto the rear foot, drive, the jar of the hit, hold against it
+    var back = sm(ph / 0.3) * (1 - sm((ph - 0.3) / 0.14)), inn = sm((ph - 0.32) / 0.12) * (1 - 0.45 * sm((ph - 0.62) / 0.38)), jar = ph > 0.44 ? Math.exp(-(ph - 0.44) * 16) * Math.sin((ph - 0.44) * 60) * 0.05 : 0;
+    reset(m);
+    n.pelvis.rotation.set(0.1 + 0.25 * inn * k - 0.08 * back, -sd * (0.55 + 0.2 * inn) * k, sd * 0.12 * inn * k); n.pelvis.position.z = m.rest.pelvis.z + (0.16 * inn - 0.12 * back) * k;
+    spineSet(n, 0.18 + 0.22 * inn * k + jar, -sd * 0.3 * k, sd * (0.2 * inn + jar) * k); n.neck.rotation.set(0.15, sd * 0.5 * k, 0); n.head.rotation.set(0.15 * inn, sd * 0.35 * k, -sd * 0.15 * inn);
+    var S = sd > 0 ? 'R' : 'L', O = sd > 0 ? 'L' : 'R';
+    n['shoulder' + S].rotation.set(-0.25, 0, sd * 0.05); n['elbow' + S].rotation.x = -1.9; n['clavicle' + S].rotation.z = sd * 0.2 * inn; // the arm folded across, the shoulder leading
+    n['shoulder' + O].rotation.set(-1.15 - 0.2 * inn, 0, sd * 0.35); n['elbow' + O].rotation.x = -1.0 + 0.5 * inn; n['wrist' + O].rotation.x = -0.9; // the other hand flat on the door
+    m.curlL = m.curlR = 0.6; if (sd > 0) m.curlL = 0.1; else m.curlR = 0.1;
+    var fx = [-0.14, 0.14], fz = [(sd > 0 ? -0.2 : 0.2) + 0.1 * inn * sd * -1, (sd > 0 ? 0.22 : -0.22) + 0.06 * inn], fy = [D.ankle, D.ankle]; fz[0] -= 0.06 * back; fz[1] -= 0.06 * back;
+    pelvisFit(m, s, D, fx, fy, fz, 0.1 + 0.06 * inn, dt); legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, sd > 0 ? 0.35 * inn : 0, -0.3); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, sd > 0 ? 0 : 0.35 * inn, 0.3);
+  };
+  POSE.wheel = function (m, s, o, dt, t) {
+    var n = m.N, D = dims(m), k = cl(o.k == null ? 1 : o.k, 0, 1), a = o.a || 0, r = o.r || 0.2, c = o.c, ax = o.ax || [0, 1], px = -ax[1], pz = ax[0], st = Math.sin(t * 31) * 0.01 * k;
+    // each hand rides the rim through half a turn, lets go, and comes back over the top for the next spoke
+    var c1 = a / Math.PI, c2 = c1 + 0.5, heave = Math.sin(TAU * c1);
+    reset(m);
+    n.pelvis.rotation.set(0.16 + 0.05 * Math.abs(heave), 0.1 * heave * k, st); n.pelvis.position.z = m.rest.pelvis.z - 0.08; spineSet(n, 0.24 + 0.08 * Math.abs(heave) * k, 0.22 * heave * k, 0.12 * heave * k); n.neck.rotation.x = -0.15; n.head.rotation.x = 0.05;
+    var fx = [-0.2, 0.2], fz = [0.1, -0.12], fy = [D.ankle, D.ankle]; pelvisFit(m, s, D, fx, fy, fz, 0.1 + 0.03 * Math.abs(heave), dt);
+    legIK(m, 'L', -1, fx[0], fy[0], fz[0], m.fig, 0, -0.3); legIK(m, 'R', 1, fx[1], fy[1], fz[1], m.fig, 0.2, 0.3);
+    [['L', -1, c1], ['R', 1, c2]].forEach(function (h) { var S = h[0], sg = h[1], f = frac(h[2]), on = f < 0.62, u = on ? f / 0.62 : (f - 0.62) / 0.38, ang = on ? lerp(-1.25, 1.25, u) : lerp(1.25, -1.25 + TAU * 0, sm(u)), lift = on ? 0 : Math.sin(Math.PI * u) * 0.09, rr = r + (on ? 0 : -0.02);
+      // angle 0 is the top of the rim; the wheel turns clockwise as he sees it
+      var sx = Math.sin(ang) * rr * sg * (sg > 0 ? 1 : -1), sy = Math.cos(ang) * rr; if (!on) sy = Math.abs(sy) * 0.6 + 0.4 * rr * Math.sin(Math.PI * u);
+      if (c) armIK(m, S, sg, c[0] + px * sx + ax[0] * (0.03 + lift), c[1] + sy, c[2] + pz * sx + ax[1] * (0.03 + lift), o.space || m.root.parent, sg * 0.8, -0.6, -0.4);
+      else { n['shoulder' + S].rotation.set(-1.3 + sy, 0, sg * 0.3); n['elbow' + S].rotation.x = -0.95; }
+      n['wrist' + S].rotation.x = -0.5; if (S === 'L') m.curlL = on ? 0.95 : 0.3; else m.curlR = on ? 0.95 : 0.3; });
   };
 
   A.act = function (m, kind, o, dt, t) { if (!m.N || !m.rest || !POSE[kind]) return false; var s = (m._as || (m._as = {})); POSE[kind](m, s[kind] || (s[kind] = {}), o || {}, dt || 1 / 60, t || 0); return true; };
