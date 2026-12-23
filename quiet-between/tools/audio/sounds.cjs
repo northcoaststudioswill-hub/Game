@@ -125,5 +125,17 @@ module.exports = {
   'dp-step': ['Single boot footstep on a gritty steel plate laid over rock', .6, 4, .42],
   'dp-drill': ['Rock drill working far away in a tunnel, muffled, starts and stops', 5, 2, .25],
   'dp-rock': ['Rock settling in a tunnel, one deep creak of steel supports and a trickle of grit', 3, 3, .3],
-  'dp-scale': ['Brass weighing scales settling and a handful of metal tokens put down on a wooden counter', 1.8, 1, .8]
+  'dp-scale': ['Brass weighing scales settling and a handful of metal tokens put down on a wooden counter', 1.8, 1, .8],
+  // ---- contracts: everything on a site you can ride, pull, cut or fall off
+  'ct-bunker': ['Inside a small half buried concrete bunker, wind moaning at an open doorway, sand ticking on metal, one buzzing lamp, continuous', 14, 1, .5, true],
+  'ct-lower': ['Deep underground machine room abandoned for centuries, very low electrical hum, slow drips echoing, continuous', 14, 1, .5, true],
+  'ct-lift': ['Old open cage lift jerks into motion and rattles down a shaft, metal clanking, then stops hard', 3, 1, .9],
+  'ct-breaker': ['Heavy industrial breaker switch thrown with a loud clunk, a motor far below groans awake', 3, 1, 1],
+  'ct-grapple': ['Grapple gun fires, steel line whips out, hook bites metal, winch reels in fast', 1.4, 1, .9],
+  'ct-zip': ['Carabiner pulley riding down a long steel cable, rising metallic whizz, then boots land on grit', 3.4, 1, .9],
+  'ct-crane': ['Old gantry crane trolley motor running along a steel jib, chain swinging and clinking, stops with a clunk', 4.4, 1, .9],
+  'ct-walk': ['Slow footsteps on a rusted metal walkway that creaks and groans badly under weight', 2, 1, .9],
+  'ct-fall': ['Rusted metal walkway tears loose and falls into a deep trench, crash far below', 3, 1, 1],
+  'ct-hatch': ['Small rusted steel hatch prised open with a bar, sand pouring off it', 1.8, 1, .9],
+  'ct-pod': ['Spacecraft pod slams into desert ground, huge impact, debris raining down, hissing metal', 4, 1, 1]
 };

@@ -30,7 +30,7 @@
 
 **And the tug** (22 Dec, same voice): 72 lines (group `tug`) and 7 sounds (`tg-`). In all: 460 lines, 122 sounds, 665 files, 33.6 MB.
 
-**And Meridian between missions, the Spine, orbit, and everything she stops to look at** (22 Dec, same voice): 105 lines (groups `city`, `spine`, `orbit`, `looks`). The Record's pages stay text to read, by design. And 7 sounds for the Spine (`sp-`), 5 for the port gallery (`hg-`), 5 for Structure and the Vaults (`va-`), 8 for orbit (`or-`), 6 for the League depot (`dp-`). Then 54 lines an earlier search had missed (group `drops`): the depot's opening, the contracts, the tug's window, and going down. In all: 619 lines, 153 sounds, 886 files, 47.7 MB.
+**And Meridian between missions, the Spine, orbit, and everything she stops to look at** (22 Dec, same voice): 105 lines (groups `city`, `spine`, `orbit`, `looks`). The Record's pages stay text to read, by design. And 7 sounds for the Spine (`sp-`), 5 for the port gallery (`hg-`), 5 for Structure and the Vaults (`va-`), 8 for orbit (`or-`), 6 for the League depot (`dp-`), 11 for contract sites (`ct-`). Then 54 lines an earlier search had missed (group `drops`): the depot's opening, the contracts, the tug's window, and going down. In all: 619 lines, 153 sounds, 886 files, 47.7 MB.
 
 ## Do this
 1. `node tools/audio/make.cjs voices Tender` to find her voice. If nothing obvious comes back, run it with no search and **ask the owner which one**. Don't guess, and don't use another voice in her place.

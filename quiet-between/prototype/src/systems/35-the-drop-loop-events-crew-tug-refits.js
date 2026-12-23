@@ -65,7 +65,7 @@ if (RN) {
       if (ev === 'machine') { objective('Something under the site is awake'); say('The ground under my boots heaves, and something that has been asleep since before the Deferral climbs out of it.'); }
     },
     clear() { G.musicForce = null; say(countLine(this.c0, G.count)); objective(RNS.core.taken || HBS.extract ? 'Back to the pad' : RNS.core.x < 150 ? 'The core · it\'s on the ground out here' : 'The bunker · the site\'s data core'); } });
-  if (C.event === 'skiff') { EVS.ship = new THREE.Group(); EVS.ship.visible = false; scene.add(EVS.ship); box(4, 1.8, 5.5, mat(null, 0x55604c, .7, .5), 0, 1.4, 0, EVS.ship); box(3.4, .3, 4.6, M.stripRed, 0, 2.4, 0, EVS.ship); }
+  if (C.event === 'skiff') { EVS.ship = new THREE.Group(); EVS.ship.visible = false; scene.add(EVS.ship); }
   const baseUpdate = MH.update;
   MH.update = dt => {
     baseUpdate(dt);

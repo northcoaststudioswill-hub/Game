@@ -30,7 +30,7 @@ if (HB && HBS.stormMat) { HBS.wallBolts = []; for (let i = 0; i < 6; i++) { cons
   s.position.set(Math.sin(a) * 620, rnd(80, 300), -40 + Math.cos(a) * 620); s.scale.set(rnd(60, 140), rnd(120, 240), 1); scene.add(s); HBS.wallBolts.push({ s, t: rnd(0, 8) }); } }
 if (RN) { // the ground: rocks past the edges, wreckage scattered through the site
   const rg = lumpGeo(1, .35, 4), ri = new THREE.InstancedMesh(rg, mat(null, 0x6a6052, .95, .05), COARSE ? 40 : 80), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
-  for (let i = 0; i < ri.count; i++) { let x, z; do { x = rnd(-60, 60); z = rnd(-110, 10); } while (Math.abs(x) < 20 && z > -46 && z < 6); const s = rnd(.6, 3.4); ri.setMatrixAt(i, m4.compose(v.set(x, s * .25, z), q.setFromEuler(e.set(rnd(0, 3), rnd(0, 6), 0)), sc.set(s, s * rnd(.5, 1), s))); }
+  for (let i = 0; i < ri.count; i++) { let x, z; do { x = rnd(-60, 60); z = rnd(-110, 10); } while (Math.abs(x) < 20 && z > -46 && z < 6 || Math.abs(x) < 15 && z < -40 && z > -68); /* the second half is the bunker: rocks used to come up through its floor */ const s = rnd(.6, 3.4); ri.setMatrixAt(i, m4.compose(v.set(x, s * .25, z), q.setFromEuler(e.set(rnd(0, 3), rnd(0, 6), 0)), sc.set(s, s * rnd(.5, 1), s))); }
   scene.add(ri); const di = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .06, 1), mat(TEX.hull, 0x8a8478, .8, .5), COARSE ? 30 : 60);
   for (let i = 0; i < di.count; i++) { const x = rnd(-17, 17), z = rnd(-43, -9), s = rnd(.25, 1.1); di.setMatrixAt(i, m4.compose(v.set(x, .03, z), q.setFromEuler(e.set(rnd(-.15, .15), rnd(0, 6), rnd(-.15, .15))), sc.set(s, 1, s * rnd(.4, 1.6)))); } scene.add(di); }
 if (TG) { // the tug, lived in

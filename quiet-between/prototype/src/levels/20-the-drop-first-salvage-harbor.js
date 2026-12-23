@@ -147,7 +147,6 @@ function atmoTick(dt) {
   U.top.value.copy(ATMO.ground.top).multiplyScalar(1 - .35 * storm).lerp(ATMO.orbit.top, hi); U.hor.value.copy(ATMO.ground.hor).lerp(ATMO.orbit.hor, hi);
   U.sunK.value = (S.noRain ? 1.4 : .8) * (1 - .8 * storm) + hi;
   scene.fog.color.copy(ATMO.fog0).lerp(ATMO.orbit.hor, hi); scene.background.copy(scene.fog.color);
-  if (RN && RNS.c && RNS.c.night) { scene.fog.color.multiplyScalar(.09); scene.background.copy(scene.fog.color); } // night drops: lamps only
   for (const s of ATMO.sil) s.m.material.color.copy(_silA.set(0x2b281f)).lerp(U.hor.value, s.k + (1 - s.k) * hi);
   // mist follows the camera but stays pinned to the world
   const inside = player.z < (S.insideZ ?? -1e9), wind = G.t;

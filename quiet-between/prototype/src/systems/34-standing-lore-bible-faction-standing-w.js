@@ -36,7 +36,7 @@ function podTick(dt) {
     say(L('NOOR~', 'Something\'s coming down. A voyage supply pod, three hundred years in a decaying orbit, and it picked today.'), 'A streak across the yellow sky, getting brighter.'); }
   const P = RNS.pod; if (!P) return; P.t += dt;
   if (!P.hit) { const k = Math.min(1, P.t / 5); P.s.position.set(P.x + (1 - k) * 160, 2 + (1 - k) * 220, P.z - (1 - k) * 120); P.s.scale.setScalar(4 + k * 6);
-    if (k >= 1) { P.hit = true; scene.remove(P.s); shake(1); SFX.big(); SFX.rumble(2); hitFlash(P.x, 2, P.z, 3); debris(P.x, 1, P.z, 14); for (let i = 0; i < 4; i++) puff(P.x, .5, P.z, 0x8a7a5a, 6, 2, 2.4, 1.6);
+    if (k >= 1) { P.hit = true; scene.remove(P.s); shake(1); REC.on ? REC.sfx('ct-pod', 1) : (SFX.big(), SFX.rumble(2)); hitFlash(P.x, 2, P.z, 3); debris(P.x, 1, P.z, 14); for (let i = 0; i < 4; i++) puff(P.x, .5, P.z, 0x8a7a5a, 6, 2, 2.4, 1.6);
       const cr = new THREE.Mesh(new THREE.CircleGeometry(2.4, 24), new THREE.MeshBasicMaterial({ color: 0x1a1610, transparent: true, opacity: .8, depthWrite: false })); cr.rotation.x = -Math.PI / 2; cr.position.set(P.x, .02, P.z); scene.add(cr);
       P.item = item('pod', 'Voyage supply pod, sealed', Math.round(260 * (RNS.pay || 1) * mk('pod')), P.x, P.z, 'pod'); P.v0 = P.item.hours; P.mesh = box(1.4, 1, 2.2, mat(TEX.hull, 0xb8b0a0, .6, .6), P.x, .5, P.z, scene); P.mesh.rotation.set(.3, rnd(0, 3), .2);
       hint('A supply pod · the acid starts on it straight away · get to it', 5); } return; }
@@ -47,6 +47,8 @@ const RNS = { beats: {} };
 const C_daily = () => RNS.c && (RNS.c.daily || RNS.c.label);
 if (RN) {
   const C = RNS.c = OW ? { n: 0, r: mulberry(70719), site: 'camp', opp: 'outwork', weather: 'rain', tier: 2, event: null, short: 'The Outworks', label: 'The Outworks', name: 'The Outworks · Karaca\'s camp · Outwork League · acid rain · grade 2' } : DY ? makeDaily() : SAVE.pick ? boardContract(SAVE.pick) : makeContract(SAVE.runs || 0), r = C.r, rr = (a, b) => a + r() * (b - a);
+  // LK: where things ended up, for 22i, which gives every one of them something to look at. The layout itself is all decided here
+  const LK = RNS.look = { n0: scene.children.length, props: [], lockers: [], tents: [], keep: m => { m.userData.keep = 1; return m; } };
   if (C.opp === 'rival' && typeof rivalSetup === 'function') rivalSetup(C); // which tug, and what they remember
   HBS.drainMul = C.weather === 'storm' ? 1.35 : 1; if (SAVE.calm || SAVE.fed) { HBS.drainMul *= (SAVE.calm ? .95 : 1) * (SAVE.fed ? .9 : 1); SAVE.calm = SAVE.fed = 0; saveGame(); }
   if (C.weather === 'storm') { scene.fog.near = 10; scene.fog.far = 70; }
@@ -61,17 +63,17 @@ if (RN) {
   for (let i = 0; i < 60 && placed < 11; i++) {
     const x = rr(-16, 16), z = rr(-41, -12), w = rr(1.4, 3.2), d = rr(1, 2.4), h = r() < .45 ? rr(.8, 1.3) : rr(1.6, 3);
     if (!free(x, z, 1.4)) continue; placed++;
-    const m = box(w, h, d, pm, x, h / 2, z, scene); if (C.site === 'wreck') m.rotation.z = rr(-.2, .2);
-    if (C.site === 'outpost') box(w + .4, .15, d + .4, M.hazard, x, h + .08, z, scene, .6);
+    LK.props.push([x, z, w, d, h]); if (C.site === 'wreck') rr(-.2, .2);
     blockers.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y1: h });
   }
+  LK.far0 = scene.children.length;
   if (C.site === 'station') { const t = new THREE.Mesh(new THREE.CylinderGeometry(14, 18, 110, 24), mat(null, 0x3d3b35, .8, .5)); t.position.set(rr(-60, 60), 53, -120); scene.add(t); }
   if (C.site === 'wreck') { const hull = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 22, 20, 1, true), pm); hull.rotation.set(Math.PI / 2, 0, .4); hull.position.set(rr(-30, 30), 2, -75); scene.add(hull); }
   if (C.site === 'camp') {
     const canvas = new THREE.MeshStandardMaterial({ color: 0x8a7650, roughness: .95, side: THREE.DoubleSide }), canvas2 = new THREE.MeshStandardMaterial({ color: 0x5a6a5a, roughness: .95, side: THREE.DoubleSide });
     const mark = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#2a2a24'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9a21b'; g.lineWidth = 14; g.beginPath(); g.arc(w / 2, h / 2, 80, 0, 7); g.stroke(); g.beginPath(); g.moveTo(w / 2, 30); g.lineTo(w / 2, h - 30); g.moveTo(30, h / 2); g.lineTo(w - 30, h / 2); g.stroke(); }, false); // the League's mark: a ring, quartered
     for (let i = 0, k = 0; i < 60 && k < 5; i++) { const x = rr(-15, 15), z = rr(-40, -16); if (!free(x, z, 2.2)) continue; k++; // tents: half-cylinders of patched canvas on poles
-      const t = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 3.4, 14, 1, true, 0, Math.PI), k % 2 ? canvas : canvas2); t.rotation.set(0, rr(0, 3), Math.PI / 2); t.rotation.order = 'YXZ'; t.rotation.x = Math.PI / 2; t.position.set(x, 0, z); scene.add(t);
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 3.4, 14, 1, true, 0, Math.PI), k % 2 ? canvas : canvas2); t.rotation.set(0, rr(0, 3), Math.PI / 2); t.rotation.order = 'YXZ'; t.rotation.x = Math.PI / 2; t.position.set(x, 0, z); scene.add(t); LK.tents.push([x, z, k]);
       blockers.push({ x0: x - 1.7, x1: x + 1.7, z0: z - 1.7, z1: z + 1.7 }); }
     for (const [x, z] of [[-22, -22], [23, -30]]) { const hab = new THREE.Mesh(new THREE.SphereGeometry(5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), pm); hab.position.set(x, 0, z); scene.add(hab); box(1.6, 2.2, .3, M.dark, x + (x < 0 ? 4.8 : -4.8), 1.1, z, scene); }
     { const rig = new THREE.Group(); rig.position.set(-9, 0, -58); scene.add(rig); // the salvage rig: a truss tower with a crane arm and a hook
@@ -99,11 +101,12 @@ if (RN) {
     const dish = new THREE.Mesh(new THREE.SphereGeometry(28, 32, 10, 0, Math.PI * 2, 0, Math.PI * .28), new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: .35, metalness: .8, side: THREE.DoubleSide, envMap: ENV.rt.texture })); g.add(dish);
     const boom = box(1.2, 30, 1.2, M.beam, 0, 18, 0, g); boom.rotation.x = .05; const head = box(4, 4, 4, pm, 0, 33, 0, g);
     for (let i = 0; i < 6; i++) { const c = box(.18, .18, rr(14, 30), M.dark, rr(-12, 12), .1, rr(-60, -20), scene); c.rotation.y = rr(-.6, .6); } }
+  LK.far1 = scene.children.length;
   // ---- secrets: one hidden Landing-era cache per site; walk close (or bring the scanner) and it glints
   { let sx = 0, sz = 0; for (let i = 0; i < 40; i++) { sx = rr(-15, 15); sz = rr(-40, -16); if (free(sx, sz, 1.2) && !inPool(sx, sz)) break; }
-    const hatch = box(1.2, .12, 1.2, mat(TEX.hull, 0x6a6458, .7, .5), sx, .06, sz, scene), glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(2, 1.8, 1.2), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    const hatch = LK.hatch = LK.keep(box(1.2, .12, 1.2, mat(TEX.hull, 0x6a6458, .7, .5), sx, .06, sz, scene)), glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(2, 1.8, 1.2), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
     glint.position.set(sx, .5, sz); glint.scale.setScalar(.9); scene.add(glint); RNS.secret = { x: sx, z: sz, glint, open: false };
-    USES.push({ id: 'secret', x: sx, z: sz, r: 1.5, label: () => `${KEY.use}: prise up the hatch`, can: () => !RNS.secret.open && (SAVE.scanner || Math.hypot(player.x - sx, player.z - sz) < 4 || hasCrew('NOOR') && crewLvl('NOOR') >= 2), use: () => { RNS.secret.open = true; hatch.rotation.x = -1.2; hatch.position.y = .5; SFX.clang();
+    USES.push({ id: 'secret', x: sx, z: sz, r: 1.5, label: () => `${KEY.use}: prise up the hatch`, can: () => !RNS.secret.open && (SAVE.scanner || Math.hypot(player.x - sx, player.z - sz) < 4 || hasCrew('NOOR') && crewLvl('NOOR') >= 2), use: () => { RNS.secret.open = true; hatch.rotation.x = -1.2; hatch.position.y = .5; REC.on ? REC.sfx('ct-hatch', .9) : SFX.clang();
       learn('landing'); learn('deferral');
       const li = LOGS.findIndex((l, i) => !(SAVE.logs || []).includes(i)); const k = li < 0 ? (C.n % LOGS.length) : li; SAVE.logs = [...new Set([...(SAVE.logs || []), k])]; saveGame();
       const val = Math.round(60 * pay); HBS.hours += val; HBS.got.push({ name: 'Landing-era cache' });
@@ -115,32 +118,32 @@ if (RN) {
     const tr = new THREE.Mesh(new THREE.PlaneGeometry(1.6, tz1 - tz0), new THREE.MeshBasicMaterial({ color: 0x050403 })); tr.rotation.x = -Math.PI / 2; tr.position.set(tx, .02, (tz0 + tz1) / 2); scene.add(tr);
     for (const sx of [-.85, .85]) box(.25, .3, tz1 - tz0, M.dark, tx + sx, .15, (tz0 + tz1) / 2, scene);
     blockers.push({ x0: tx - .9, x1: tx + .9, z0: tz0, z1: tz1 }); RNS.trench = { tx, z0: tz0, z1: tz1 };
-    const gz = rr(-36, -18); item('cache0', 'Voyage tool chest', Math.round(120 * pay * mk('locker')), 16.2, gz, 'cable'); item('cache1', 'Spool of voyage cable', Math.round(55 * pay * mk('cable')), 16.4, gz - 2.4, 'cable');
+    const gz = LK.gz = rr(-36, -18); item('cache0', 'Voyage tool chest', Math.round(120 * pay * mk('locker')), 16.2, gz, 'cable'); item('cache1', 'Spool of voyage cable', Math.round(55 * pay * mk('cable')), 16.4, gz - 2.4, 'cable');
     const post = box(.2, 1.8, .2, M.hazard, 15, .9, gz - 1, scene, .5); post.userData.grapple = 1;
     for (const [fx, tx2, id, lbl] of [[11.6, 15, 'grapple-over', 'grapple across the trench'], [14.7, 11.4, 'grapple-back', 'grapple back across']]) USES.push({ id, x: fx, z: gz - 1, r: 1.6, label: () => `${KEY.use}: ${lbl}`, can: () => !TRAV.on, use: () => {
       if (!SAVE.grapple) { hint('A trench with a cache beyond it · needs the grapple (tug bench)', 4); if (!RNS.beats.trench) { RNS.beats.trench = 1; say('The ground just stops. Somebody\'s cache on the far side, and three metres of nothing in between.'); } return; }
-      tone(900, .15, 'square', .04, -600); trav([[player.x, 0, player.z], [(fx + tx2) / 2, 1.8, gz - 1], [tx2, 0, gz - 1]], .9); } }); }
+      REC.on ? REC.sfx('ct-grapple', .9) : tone(900, .15, 'square', .04, -600); trav([[player.x, 0, player.z], [(fx + tx2) / 2, 1.8, gz - 1], [tx2, 0, gz - 1]], .9); } }); }
   { const bx = -15.5, bz = -13, ex = -3.6, ez = -41.5; // the tower and the line
     for (const [lx, lz] of [[-.6, -.6], [.6, -.6], [-.6, .6], [.6, .6]]) box(.18, 7, .18, M.beam, bx + lx, 3.5, bz + lz, scene); box(1.8, .15, 1.8, M.beam, bx, 7, bz, scene); blockers.push({ x0: bx - .8, x1: bx + .8, z0: bz - .8, z1: bz + .8 });
     const L = Math.hypot(ex - bx, ez - bz, 7 - 2.4), cab = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, L, 4), M.dark); cab.position.set((bx + ex) / 2, (7.4 + 2.6) / 2, (bz + ez) / 2); cab.lookAt(ex, 2.6, ez); cab.rotateX(Math.PI / 2); scene.add(cab);
     box(.3, 2.6, .3, M.beam, ex, 1.3, ez, scene);
-    USES.push({ id: 'zip', x: bx + 1.2, z: bz, r: 1.6, label: () => `${KEY.use}: climb the tower and ride the line to the bunker`, can: () => !TRAV.on, use: () => { SFX.clang(); trav([[player.x, 0, player.z], [bx, 0, bz], [bx, 7.2, bz], [ex, 1.4, ez], [ex + .8, 0, ez + .8]], 3.2, [.12, .3, .9, 1]);
+    USES.push({ id: 'zip', x: bx + 1.2, z: bz, r: 1.6, label: () => `${KEY.use}: climb the tower and ride the line to the bunker`, can: () => !TRAV.on, use: () => { REC.on ? REC.sfx('ct-zip', .9) : SFX.clang(); trav([[player.x, 0, player.z], [bx, 0, bz], [bx, 7.2, bz], [ex, 1.4, ez], [ex + .8, 0, ez + .8]], 3.2, [.12, .3, .9, 1]);
       if (!RNS.beats.zip) { RNS.beats.zip = 1; say('Old survey line, still taut. I clip on and let Harbor do the rest.'); } } }); }
   // ---- more ways across: a wreck hull to climb, a walkway that won't last, a crane hook, a welded shutter
   { const wz = -29, wx0 = -17.6, wx1 = -7.2; const hullW = box(wx1 - wx0, 2.6, .5, pm, (wx0 + wx1) / 2, 1.3, wz, scene); RNS.hullWall = 1; hullW.rotation.z = .03; blockers.push({ x0: wx0, x1: wx1, z0: wz - .35, z1: wz + .35 });
     for (let i = 0; i < 4; i++) box(.15, .15, .7, M.beam, wx0 + 1.5 + i * 2.6, 2.1 - i * .2, wz + .3, scene); // handholds
     for (const [fz, tz, id] of [[wz + 1.5, wz - 1.6, 'climb-over'], [wz - 1.5, wz + 1.6, 'climb-back']]) USES.push({ id, x: -12, z: fz, r: 1.5, label: () => `${KEY.use}: climb over the hull plate`, can: () => !TRAV.on, use: () => { SFX.clang(); trav([[player.x, 0, player.z], [-12, 0, fz], [-12, 2.8, wz], [-12, 0, tz]], 1.3, [0, .2, .65, 1]); } }); }
-  { const T_ = RNS.trench, wz = -16.5, walk = box(2.4, .12, .9, mat(null, 0x6a4a30, .9, .3), T_.tx, .2, wz, scene); RNS.walkway = { m: walk, uses: 0 };
+  { const T_ = RNS.trench, wz = -16.5, walk = LK.keep(box(2.4, .12, .9, mat(null, 0x6a4a30, .9, .3), T_.tx, .2, wz, scene)); RNS.walkway = { m: walk, uses: 0 };
     for (const [fx, tx2, id] of [[11.6, 15, 'walk-over'], [14.7, 11.4, 'walk-back']]) USES.push({ id, x: fx, z: wz, r: 1.4, label: () => `${KEY.use}: cross the rusted walkway`, can: () => !TRAV.on && RNS.walkway.uses < 2, use: () => {
-      RNS.walkway.uses++; SFX.clang(); trav([[player.x, 0, player.z], [fx, 0, wz], [(fx + tx2) / 2, .15, wz], [tx2, 0, wz]], 1.8);
-      if (RNS.walkway.uses === 1) say('It creaks. It holds. It will not do that twice.'); else after(() => { RNS.walkway.fall = 1; SFX.big(); say('Behind me the walkway lets go and drops into the dark. That was the last one.'); }, 1900); } }); }
+      RNS.walkway.uses++; REC.on ? REC.sfx('ct-walk', .9) : SFX.clang(); trav([[player.x, 0, player.z], [fx, 0, wz], [(fx + tx2) / 2, .15, wz], [tx2, 0, wz]], 1.8);
+      if (RNS.walkway.uses === 1) say('It creaks. It holds. It will not do that twice.'); else after(() => { RNS.walkway.fall = 1; REC.on ? REC.sfx('ct-fall', 1) : SFX.big(); say('Behind me the walkway lets go and drops into the dark. That was the last one.'); }, 1900); } }); }
   { const cx = 7.5, cz = -9.6; box(.5, 9, .5, M.hazard, cx, 4.5, cz, scene, .5); const arm = box(.3, .3, 30, M.beam, cx, 9, cz - 15, scene); blockers.push({ x0: cx - .4, x1: cx + .4, z0: cz - .4, z1: cz + .4 });
-    const hook = box(.4, .6, .4, M.dark, cx, 6.5, cz - 1, scene); box(.03, 2.4, .03, M.dark, cx, 7.8, cz - 1, scene); RNS.hook = hook;
-    USES.push({ id: 'crane', x: cx - 1, z: cz - 1, r: 1.5, label: () => `${KEY.use}: ride the crane hook down the site`, can: () => !TRAV.on, use: () => { SFX.rumble(1); trav([[player.x, 0, player.z], [cx, 0, cz - 1], [cx, 5.4, cz - 1], [cx, 5.4, cz - 27], [cx - .8, 0, cz - 28.6]], 4.4, [0, .1, .3, .9, 1]);
+    const hook = LK.keep(box(.4, .6, .4, M.dark, cx, 6.5, cz - 1, scene)); box(.03, 2.4, .03, M.dark, cx, 7.8, cz - 1, scene); RNS.hook = hook;
+    USES.push({ id: 'crane', x: cx - 1, z: cz - 1, r: 1.5, label: () => `${KEY.use}: ride the crane hook down the site`, can: () => !TRAV.on, use: () => { REC.on ? REC.sfx('ct-crane', .9) : SFX.rumble(1); trav([[player.x, 0, player.z], [cx, 0, cz - 1], [cx, 5.4, cz - 1], [cx, 5.4, cz - 27], [cx - .8, 0, cz - 28.6]], 4.4, [0, .1, .3, .9, 1]);
       if (!RNS.beats.crane) { RNS.beats.crane = 1; say('The crane still runs. Of course it does. Machines down here outlive everybody.'); } } }); }
   { const px = -12.5, pz = -37; box(.15, 1.9, 7, M.beam, px, .95, pz - 3.5, scene); blockers.push({ x0: px - .15, x1: px + .15, z0: -44, z1: pz });
     box(2.8, 1.9, .15, M.beam, -16.6, .95, pz, scene); box(1.1, 1.9, .15, M.beam, -13.05, .95, pz, scene); blockers.push({ x0: -18, x1: -15.2, z0: pz - .15, z1: pz + .15 }, { x0: -13.6, x1: -12.5, z0: pz - .15, z1: pz + .15 });
-    const sh = box(1.6, 1.9, .12, mat(null, 0x4a4e52, .5, .8), -14.4, .95, pz, scene), weld = box(1.62, .1, .14, M.stripRed, -14.4, 1, pz, scene), shB = { x0: -15.2, x1: -13.6, z0: pz - .15, z1: pz + .15 }; blockers.push(shB);
+    const sh = LK.keep(box(1.6, 1.9, .12, mat(null, 0x4a4e52, .5, .8), -14.4, .95, pz, scene)), weld = LK.keep(box(1.62, .1, .14, M.stripRed, -14.4, 1, pz, scene)), shB = { x0: -15.2, x1: -13.6, z0: pz - .15, z1: pz + .15 }; blockers.push(shB);
     RNS.pocket = { x0: -18, x1: -12.5, z0: -44, z1: pz }; RNS.shutter = { open: false, p: 0, sh, weld, shB };
     item('pocket0', 'Voyage locker, welded inside a yard', Math.round(140 * pay * mk('locker')), -15.4, -41, 'cable');
     USES.push({ id: 'shutter', x: -14.4, z: pz + 1, r: 1.5, label: () => SAVE.cutter ? `Hold ${KEY.use}: cut the welded shutter` : 'A welded shutter · needs the plasma cutter', can: () => !RNS.shutter.open, use: () => { if (!SAVE.cutter) hint('Welded shut · the plasma cutter (tug bench) opens it', 3); } }); }
@@ -154,8 +157,7 @@ if (RN) {
     hint('A painted line at the west edge: the Landing\'s exclusion starts there', 5); }
   RNS.podAt = r() < .45 ? rr(55, 110) : null;
   // the bunker at the back: the objective lives inside
-  const sign = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#20262c'; g.fillRect(0, 0, w, h); g.fillStyle = '#d9a21b'; g.font = 'bold 28px monospace'; g.fillText(C.daily ? 'DAILY' : `SITE ${String(C.n + 1).padStart(3, '0')}`, 30, 42); }, false);
-  const sg = new THREE.Mesh(new THREE.PlaneGeometry(3, .75), new THREE.MeshBasicMaterial({ map: sign })); sg.position.set(0, 3.5, -43.7); scene.add(sg);
+  LK.sign = C.daily ? 'DAILY' : `SITE ${String(C.n + 1).padStart(3, '0')}`;
   // acid
   for (let i = 0, k = 0; i < 40 && k < 2 + Math.floor(C.tier / 2); i++) { const x = rr(-14, 14), z = rr(-38, -14), rad = rr(1.2, 2.2); if (Math.abs(x) < 2 && z > -20) continue; if (!free(x, z, rad)) continue; acidPool(x, z, rad); k++; }
   // wreckage laid across some of the acid: walk the plank and the acid can't reach you
@@ -170,7 +172,7 @@ if (RN) {
   // sealed lockers: a cutter opens them
   for (let i = 0, k = 0; i < 40 && k < 1 + (C.tier >= 3 ? 1 : 0); i++) {
     const x = rr(-15, 15), z = rr(-40, -14); if (!free(x, z, 1) || inPool(x, z)) continue; const kk = k++;
-    box(1.1, 1.3, .8, mat(null, 0x3a3f45, .5, .8), x, .65, z, scene); const seal = box(1.12, .12, .82, M.stripRed, x, .9, z, scene);
+    box(1.1, 1.3, .8, mat(null, 0x3a3f45, .5, .8), x, .65, z, scene); const seal = LK.keep(box(1.12, .12, .82, M.stripRed, x, .9, z, scene)); LK.lockers.push([x, z]);
     blockers.push({ x0: x - .55, x1: x + .55, z0: z - .4, z1: z + .4 }); const val = Math.round(110 * pay * mk('locker')); let open = false, beam = null;
     if (SAVE.scanner) { beam = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 14, 6), new THREE.MeshBasicMaterial({ color: 0xff6a4a, transparent: true, opacity: .35, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); beam.position.set(x, 7, z); scene.add(beam); }
     USES.push({ id: 'lock' + kk, x, z, r: 1.6, can: () => !open, use: () => {
@@ -203,13 +205,14 @@ if (RN) {
   RNS.spawn = i => { const [x, z] = edge(); const e = spawnScaled(i % 2 ? T.g : T.a, x, z); e.wake = .5 + i * .3; if (G.enc) { G.enc.done = false; } };
   // ---- the bunker goes down: a breaker to throw, a lift, and a dark lower level where the core is kept
   { const lift = box(2.2, .15, 2.2, M.hazard, 0, .08, -58.4, scene, .6); for (const [x, z] of [[-1.1, -59.5], [1.1, -59.5]]) box(.12, 3.6, .12, M.beam, x, 1.8, z, scene); box(2.4, .2, .2, M.beam, 0, 3.6, -59.5, scene);
-    const brk = box(.5, .7, .2, M.dark, 4.6, 1.3, -50, scene), led = box(.12, .12, .05, M.stripRed, 4.48, 1.55, -50, scene); RNS.lift = { powered: false, p: 0 };
+    const brk = box(.5, .7, .2, M.dark, 4.6, 1.3, -50, scene), led = LK.keep(box(.12, .12, .05, M.stripRed, 4.48, 1.55, -49.86, scene)); RNS.lift = { powered: false, p: 0 };
     USES.push({ id: 'breaker', x: 4.1, z: -50, r: 1.4, label: () => `Hold ${KEY.use}: throw the breaker for the lift`, can: () => !RNS.lift.powered, use: () => {} });
     USES.push({ id: 'lift-down', x: 0, z: -58.2, r: 1.5, label: () => RNS.lift.powered ? `${KEY.use}: take the lift down` : 'The lift: no power', can: () => !TRAV.on, use: () => {
       if (!RNS.lift.powered) { hint('No power · the breaker is on the right-hand wall', 3); return; } liftTo(208, -46.5, 'Down. The cage rattles like it has opinions. Then the dark.'); } });
     USES.push({ id: 'lift-up', x: 208, z: -45.5, r: 1.5, label: () => `${KEY.use}: take the lift up`, can: () => !TRAV.on, use: () => liftTo(0, -56.8, 'Up, toward the light, such as it is.') });
     box(2.2, .15, 2.2, M.hazard, 208, .08, -45.2, scene, .6);
     RNS.ledM = led; }
+  LK.far = scene.children.slice(LK.far0, LK.far1); LK.mine = scene.children.slice(LK.n0);
   E({ id: 'lower', trigger: () => player.x > 150 && !RNS.core.taken, cp: { x: 208, z: -47 },
     spawn() { for (let i = 0; i < 2 + Math.floor(C.tier / 2); i++) { const e = spawnScaled(i % 2 ? T.g : T.a, 203 + i * 3, -58 - (i % 2) * 3); e.wake = .4 + i * .3; } },
     start() { G.musicForce = 'fight'; objective('The lower level · the core'); say('Something down here heard the lift.'); },
@@ -261,8 +264,7 @@ if (RN) MH.intro = () => {
 if (RN) MH.update = dt => {
   const p = player, S = HBS;
   hbFilter(dt); stormTick(dt); travTick(dt); holdTick(dt); lineTick(dt); podTick(dt);
-  if (RNS.c.night) { hemi.intensity = .28; keyLight.intensity = .12; scene.fog.color.setRGB(.02, .025, .03); scene.background && scene.background.setRGB(.01, .012, .016);
-    if (!RNS.lamp) { if (ATMO.sky) ATMO.sky.visible = false; if (HBS.stormMat) HBS.stormMat.opacity = (HBS.stormMat.opacity || 1) * .3; RNS.lamp = new THREE.PointLight(0xffe0b0, 26, 16, 1.4); scene.add(RNS.lamp); for (const q of POOLS) { q.m.material.color.setRGB(.3, 1.6, .4); q.m.material.opacity = .75; } }
+  if (RNS.c.night) { if (!RNS.lamp) { RNS.lamp = new THREE.PointLight(0xffdcae, 22, 17, 1.4); scene.add(RNS.lamp); } // her own lamp; the dark itself is 22i's
     RNS.lamp.position.set(p.x + Math.sin(p.yaw) * 1.2, 2.2, p.z + Math.cos(p.yaw) * 1.2); }
   rivalTick(dt);
   if (RNS.boss && RNS.boss.alive && RNS.bossDef && !RNS.bossHalf && RNS.boss.hp < RNS.boss.T.hp * .5) { RNS.bossHalf = true; const BB = RNS.bossDef; say(BB.who ? L(BB.who, BB.half) : BB.half); for (let i = 0; i < 2; i++) RNS.spawn && RNS.spawn(i); }

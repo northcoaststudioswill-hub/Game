@@ -774,3 +774,11 @@ It was a black room with holes in it. Now it's a promenade in the belly of the d
 - People walk round the counter now. They used to walk through it.
 - **Sound:** 6 (`dp-`). **Voice:** 54 lines (group `drops`) that had been missed: the depot's opening, what she says on contracts, the tug's window, and the four lines when she goes down, which now play. Lines with a number in them ("The pod's mine. 40 hours...") stay as text.
 - **Checked:** phone suite 29/29, played to its end, about 101 draws and 278 thousand triangles a frame (worst 167 and 481).
+
+### Contracts, the daily and the Outworks: the look and sound (22 Dec)
+- **Where:** `prototype/src/levels/22i-the-contract-sites.js`. The generator (systems/34) still decides the layout, in the same random order, so existing saves and daily contracts get the sites they always got; it now records where things ended up in `RNS.look`, and 22i dresses them.
+- **Nine places, each with one landmark you can name it by:** a broken voyage hull, condenser towers, a survey mast and its huts, a colony ruin under a broken dome, drowned glass domes, a seabed rig, a graveyard of landers, a fallen Listening dish, Karaca's camp. Each has its own air, ground colour, and cover made of things from that place.
+- **Weather and night:** clear, rain and storm each change the sky, the light, the distance you can see and the sound. Night drops have a real night sky, lamps on the way in, and the lamp she carries.
+- **Things you use:** the trench and its walkway, the tower and the line, the crane, the hull plate, the welded yard and the sealed lockers.
+- **The bunker, inside:** a watch desk, a map of the site you're standing on (drawn from the layout, acid in red), the breaker, a cage lift, and the lower level: racks of the site's memory and the core's cradle.
+- **Sound:** 11 (`ct-`): lift, breaker, grapple, line, crane, walkway (and its fall), hatch, pod, and the air in both rooms. **Voice:** nothing new needed; the contract lines came with the depot. Lines with a number in them stay text.
