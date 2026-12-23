@@ -3,7 +3,7 @@
 const CROWD = { space: .95, push: 7, pushMax: 3.2, start: 14, stop: 20 }; window.CROWD = CROWD;
 function attackers() { return enemies.filter(e => e.alive && (e.state === 'windup' || e.state === 'strike' || e.state === 'aim')).length; }
 function updateEnemy(e, dt) {
-  e.st += dt; e.cd -= dt; e.wake -= dt;
+  e.st += dt; e.cd -= dt; e.wake -= dt; balanceTick(e, dt);
   const TG_ = e.alive ? enemyTarget(e) : { x: player.x, z: player.z, ally: null }, dx = TG_.x - e.x, dz = TG_.z - e.z, d = Math.hypot(dx, dz), toP = Math.atan2(dx, dz), T = e.T;
   let sp = 0, mvA = toP;
   // physics: knockback arcs, gravity, walls
@@ -34,7 +34,7 @@ function updateEnemy(e, dt) {
   else if (e.state === 'windup') { e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 6); if (e.st > T.windup) { e.state = 'strike'; e.st = 0; e.vx += Math.sin(e.yaw) * 4; e.vz += Math.cos(e.yaw) * 4; SFX.swing(); } }
   else if (e.state === 'strike') {
     if (!e.struck && e.st > .08) { e.struck = true; if (d < T.reach + .3 && yGap(e) < 1.7 && Math.abs(angDiff(e.yaw, toP)) < 1) { if (TG_.ally) allyHurt(TG_.ally, T.dmg); else hurtPlayer(T.dmg, dx / (d || 1), dz / (d || 1)); } }
-    if (e.st > .35) { e.state = 'idle'; e.cd = rnd(1, 1.9) + (T.poise ? .6 : 0); e.struck = false; }
+    if (e.st > .35 && swingAgain(e, d)) { } else if (e.st > .35) { e.state = 'idle'; e.cd = rnd(1, 1.9) + (T.poise ? .6 : 0); e.struck = false; }
   }
   else if (e.state === 'aim') {
     e.yaw += angDiff(e.yaw, toP) * Math.min(1, dt * 5);
@@ -65,11 +65,13 @@ function updateEnemy(e, dt) {
       else { const s = Math.sin(G.t * .7 + e.x) > 0 ? 1 : -1; e.vx += Math.cos(toP) * s * dt * 3; e.vz -= Math.sin(toP) * s * dt * 3; }
     } else {
       const fm = familyMove(e, d, toP);
+      const so = !fm && !G.zeroG && !TG_.ally && !hisTurn(e) ? standOff(e, d, toP) : null;
       if (fm) { sp = fm.sp; mvA = fm.a; }
+      else if (so) { sp = so.sp; mvA = so.a; } /* not his turn: he keeps his distance and shifts round her (16d) */
       else if (d > T.reach * .85) { sp = T.speed;
         // spread out and come at her from the sides instead of in a queue
         if (d > 2.6 && e.flank) { const a = toP + Math.PI + e.flank, fx = player.x + Math.sin(a) * 1.9, fz = player.z + Math.cos(a) * 1.9; mvA = Math.atan2(fx - e.x, fz - e.z); } }
-      else if (e.cd <= 0 && attackers() < 2) { e.state = 'windup'; e.st = 0; e.struck = false; }
+      else if (e.cd <= 0 && attackers() < 2) { e.state = 'windup'; e.st = 0; e.struck = false; swingPick(e); }
       else if (d < 1.2) sp = -1.2;
     }
   }
@@ -123,7 +125,7 @@ function updateEnemy(e, dt) {
   const ps = e.state === 'stagger' ? 'hit' : e.state === 'idle' && e.charging ? 'rush' : e.state === 'idle' && chg ? 'rushup' : e.state;
   const pk = ps === 'windup' ? e.st / T.windup : ps === 'strike' ? e.st / .35 : ps === 'aim' ? e.st / .8 : ps === 'rushup' ? chg.t / .85 : 0;
   if (ps === 'strike') { e.rec = 0; e.recShot = false; } else if (ps === 'aim') { e.rec = 0; e.recShot = true; } else if (ps === 'idle' || ps === 'rush') e.rec = (e.rec ?? 9) + dt; else e.rec = 9; // since the last swing or shot
-  e.h.pose(poseFor({ state: ps, t: G.t, phase: e.phase, speed: e.speed, guard: d < 4, k: pk, since: e.rec, shot: e.recShot, h: e.h }), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt);
+  e.h.pose(poseFor({ state: ps, t: G.t, phase: e.phase, speed: e.speed, guard: d < 4, k: pk, since: e.rec, shot: e.recShot, h: e.h }), e.state === 'strike' ? 28 : 12, dt); hitReact(e, dt); swingTrail(e);
 }
 function updateAlly(a, dt) {
   if (a.down) { a.h.tilt.rotation.x = damp(a.h.tilt.rotation.x, -1.5, 7, dt); a.h.tilt.position.y = damp(a.h.tilt.position.y, .2, 7, dt); a.h.pose(poseFor({ state: 'down', t: G.t }), 8, dt); a.h.root.position.set(a.x, 0, a.z); return; }

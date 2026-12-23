@@ -177,7 +177,7 @@ function tutTick() {
   if (!tut.on || G.phase !== 'play') return;
   const p = player; if (tut.sx === null) { tut.sx = p.x; tut.sz = p.z; }
   if (Math.hypot(p.x - tut.sx, p.z - tut.sz) > 3) tut.done.move = 1;
-  if (p.sprinting) tut.done.sprint = 1; if (['jab', 'cross', 'knee', 'heavy', 'charging'].includes(p.state)) tut.done.strike = 1;
+  if (p.sprinting) tut.done.sprint = 1; if (['jab', 'cross', 'hook', 'bodyhook', 'elbow', 'lowkick', 'headbutt', 'teep', 'roundhouse', 'knee', 'heavy', 'charging'].includes(p.state)) tut.done.strike = 1;
   if (p.state === 'shove' || p.state === 'throw') tut.done.shove = 1; if (p.state === 'dodge') tut.done.dodge = 1; if (p.state === 'use' || G.choosing || !$('panel').hidden) tut.done.use = 1;
   const el = $('tut'); el.hidden = false;
   setHTML(el, '<b>ON THE TUG</b>' + TUT_L().map(([k, l]) => `<div class="${tut.done[k] ? 'ok' : 'todo'}">${l}</div>`).join(''));
@@ -223,7 +223,7 @@ TIPS.push(
 function tipTick(dt) {
   weekTick();
   if (G.phase === 'play' && !G.paused) G.playT = (G.playT || 0) + dt;
-  const st = player.state; if (st !== tip.last) { if (['jab', 'cross', 'knee'].includes(st)) G.strikes = (G.strikes || 0) + 1; if (st === 'charging' || st === 'heavy') G.strikes = -99; if (st === 'shove' || st === 'throw' || st === 'grapple') G.shoved = true; tip.last = st; }
+  const st = player.state; if (st !== tip.last) { if (['jab', 'cross', 'hook', 'bodyhook', 'elbow', 'lowkick', 'headbutt', 'teep', 'roundhouse', 'knee'].includes(st)) G.strikes = (G.strikes || 0) + 1; if (st === 'charging' || st === 'heavy') G.strikes = -99; if (st === 'shove' || st === 'throw' || st === 'grapple') G.shoved = true; tip.last = st; }
   const el = $('tip');
   if (tip.t > 0) { tip.t -= dt; if (tip.t <= 0) el.hidden = true; return; }
   if (COARSE && hintEl.classList.contains('on')) return; // one line at a time up there

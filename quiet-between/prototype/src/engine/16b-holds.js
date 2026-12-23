@@ -64,15 +64,20 @@ const VIC = {
   flung: { lArm: [-1.55, 0, .7], rArm: [-1.35, 0, -.8], lFore: -.5, rFore: -.35, spine: [.35, 0, 0], head: [.45, 0, 0], lLeg: [-1.05, 0, .2], rLeg: [-.6, 0, -.16], lKnee: .55, rKnee: .7, crouch: 0 },
   tuck: { lArm: [-1.0, 0, .3], rArm: [-1.0, 0, -.3], lFore: -1.7, rFore: -1.7, spine: [1.25, 0, 0], head: [.8, 0, 0], lLeg: [-2.0, 0, .1], rLeg: [-1.85, 0, -.1], lKnee: 2.2, rKnee: 2.1, crouch: .35 },
   low: { lArm: [-.5, 0, .3], rArm: [-.75, 0, -.25], lFore: -.5, rFore: -.5, spine: [.7, 0, 0], head: [-.1, 0, 0], lLeg: [-1.2, 0, .12], rLeg: [-.4, 0, -.12], lKnee: 1.35, rKnee: 1.45, crouch: .3 },
+  buckle: { lArm: [-.7, 0, .5], rArm: [-.35, 0, -.8], lFore: -.7, rFore: -.8, spine: [.34, .1, .3], head: [.12, 0, -.2], lLeg: [-.2, 0, .3], rLeg: [-.35, 0, -.05], lKnee: 1.05, rKnee: .5, crouch: .17 }, // the leg goes from under him
+  spun: { lArm: [-.2, 0, .6], rArm: [.35, 0, -.7], lFore: -.9, rFore: -.5, spine: [.1, .85, .16], head: [.05, .7, .2], lLeg: [-.3, 0, .12], rLeg: [.3, 0, -.14], lKnee: .35, rKnee: .6, crouch: .1 }, // turned half round by it
   bowed: { lArm: [-1.25, 0, .3], rArm: [-1.25, 0, -.3], lFore: -.8, rFore: -.8, spine: [.5, 0, 0], head: [.2, 0, 0], lLeg: [-.1, 0, .12], rLeg: [.1, 0, -.12], lKnee: .3, rKnee: .3, crouch: .08 },
 };
 for (const k in VIC) VIC[k] = vicMake(VIC[k]);
+VIC.spunL = vicMake({ lArm: [.35, 0, .7], rArm: [-.2, 0, -.6], lFore: -.5, rFore: -.9, spine: [.1, -.85, -.16], head: [.05, -.7, -.2], lLeg: [.3, 0, .14], rLeg: [-.3, 0, -.12], lKnee: .6, rKnee: .35, crouch: .1 });
 // what he's doing now: sets v.th and v.lift, returns the pose (or null when it's over)
 function vicPose(e, v, dt) { const V = VIC, m = vicMix, u = v.u, t = v.t, spd = Math.hypot(e.vx, e.vz), left = .4 - e.st; // left: seconds of stagger still to go
   v.rate = 30; let th = 0, lift = 0, p;
   if (v.ph === 'held') {
     if (v.k === 'throw') { th = -.4 * hsm(.55, 1, u); lift = .16 * hsm(.55, 1, u); p = m(V.driven, V.hauled, hsm(.1, .5, u)); }
     else if (v.k === 'wallslam') { th = -.16 * hbell(.2, .5, .9, 1, u); p = V.driven; }
+    else if (v.k === 'kneeface' || v.k === 'dropelbow') { v.rate = 26; p = m(V.reel, V.fold, hsm(.2, .85, u)); }
+    else if (v.k === 'reap') { v.rate = 24; th = -.3 * hsm(.7, 1, u); p = m(V.caught, V.reel, hsm(.3, .9, u)); }
     else if (v.k === 'takedown') { v.rate = 22; th = -.12 * hsm(.8, 1, u); p = m(V.reel, V.bowed, hsm(.45, .95, u)); }
     else p = v.k === 'disarm' ? V.caught : V.swing;
     v.thR = 30; }
@@ -91,7 +96,7 @@ function vicPose(e, v, dt) { const V = VIC, m = vicMix, u = v.u, t = v.t, spd = 
     else p = m(m(V.pitch, V.low, hsm(0, .2, t - v.over)), V.stand, 1 - hsm(.03, .32, left));
     v.rate = 22; v.thR = 16; }
   else { if (left < .02 || e.state !== 'stagger') return null; // everything else that rocks him: back if it came from the front, forward if it came from behind, folded if it went in low
-    const A = v.part === 'mid' ? V.fold : v.fwd > .3 ? V.pitch : V.reel, w = v.w * hsm(0, .05, t) * (1 - .5 * hsm(.18, .6, t)); p = m(V.stand, A, w * hsm(.0, .3, left)); v.rate = t < .1 ? 34 : 15; v.thR = 18; lift = 0;
+    const A = v.part === 'mid' ? V.fold : v.part === 'leg' ? V.buckle : v.part === 'turn' ? (v.side > 0 ? V.spun : V.spunL) : v.fwd > .3 ? V.pitch : V.reel, w = v.w * hsm(0, .05, t) * (1 - .5 * hsm(.18, .6, t)); p = m(V.stand, A, w * hsm(.0, .3, left)); v.rate = t < .1 ? 34 : 15; v.thR = 18; lift = 0;
     if (v.k === 'counter') { const c = 1 - hsm(.12, .4, t); p.head[0] -= .3 * c; p.spine[0] -= .12 * c; } }
   if (v.ph === 'after' && !['throw', 'helped'].includes(v.k) && spd > .8 && e.y < .1) { // his feet go with him: short quick steps the way he's being sent
     v.step += dt * (6 + spd * 2.2); const a = Math.min(.55, .12 + spd * .08), s = Math.sin(v.step), c = Math.cos(v.step), g = (v.fwd > 0 ? 1 : -1); p.lLeg[0] += a * s * g; p.rLeg[0] -= a * s * g; p.lKnee[0] += Math.max(0, c) * a; p.rKnee[0] += Math.max(0, -c) * a; }
@@ -113,7 +118,7 @@ function vicTick(e, dt) { const P = player, H = P.hold, mine = H && H.t === e &&
   if (mine && H.k === 'reversal' && P.hitDone && !H.sent) { H.sent = true; const c = chargeOf(e); if (c) c.t = Math.min(c.t, chargeEnd(e) - REV.carry); v = e.vic = Object.assign(vicNew(e, 'helped', 'after'), { cx: H.cx, cz: H.cz }); }
   if (v && v.k === 'helped' && !e.charging && !v.over && (e.state === 'idle' || e.state === 'windup' && e.st < .06) && v.t > .06) { e.state = 'stagger'; e.st = .4 - REV.stumble; } // nothing in the way: he runs himself out and has to find his feet
   if (e.state === 'stagger' && e.react && (!v || v.ph === 'after' && v.r !== e.react && !(v.k === 'throw' && v.land === undefined && e.react.part !== 'wall'))) { // a fresh blow
-    const s = Math.hypot(e.vx, e.vz) || 1, wall = e.react.part === 'wall', th = v ? v.th : 0; v = e.vic = Object.assign(vicNew(e, wall ? 'wallslam' : 'reel', 'after'), v ? { cur: v.cur, th } : {}, { w: .45 + .55 * e.react.w, part: e.react.part, fwd: (e.vx * Math.sin(e.yaw) + e.vz * Math.cos(e.yaw)) / s, r: e.react }); if (v.th < -Math.PI) v.th += Math.PI * 2; }
+    const s = Math.hypot(e.vx, e.vz) || 1, wall = e.react.part === 'wall', th = v ? v.th : 0; v = e.vic = Object.assign(vicNew(e, wall ? 'wallslam' : 'reel', 'after'), v ? { cur: v.cur, th } : {}, { w: .45 + .55 * e.react.w, part: e.react.part, side: e.react.side, fwd: (e.vx * Math.sin(e.yaw) + e.vz * Math.cos(e.yaw)) / s, r: e.react }); if (v.th < -Math.PI) v.th += Math.PI * 2; }
   if (!v) return;
   if (e.state === 'float') { vicEnd(e); return; }
   v.t += dt; v.u = v.ph === 'held' ? clamp(P.st / ACTIONS[P.state].hit, 0, 1) : 1;

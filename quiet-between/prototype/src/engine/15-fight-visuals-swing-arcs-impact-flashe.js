@@ -8,7 +8,7 @@ function surfaceFx(x, z, k = 1) {
 }
 const ARC_GEO = [0, 1].map(h => new THREE.RingGeometry(h ? .55 : .7, h ? 1.65 : 1.3, 18, 1, -1.1, 2.2));
 function swingArc(name) {
-  if (!['jab', 'cross', 'knee', 'heavy', 'shove', 'takedown', 'throw'].includes(name)) return;
+  if (!['jab', 'cross', 'hook', 'bodyhook', 'elbow', 'lowkick', 'headbutt', 'teep', 'roundhouse', 'knee', 'heavy', 'shove', 'takedown', 'throw'].includes(name)) return;
   const heavy = name === 'heavy' || name === 'takedown', a = FFX.arcs.find(x => !x.on) || (() => { const m = new THREE.Mesh(ARC_GEO[0], new THREE.MeshBasicMaterial({ color: 0xffe8c0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false }));
     scene.add(m); const o = { m, on: false }; FFX.arcs.push(o); return o; })();
   a.on = true; a.t = 0; a.dur = heavy ? .26 : .18; a.m.geometry = ARC_GEO[heavy ? 1 : 0]; a.m.material.color.set(heavy ? 0xffa050 : name === 'shove' ? 0xc8dcff : 0xffe8c0);
@@ -17,9 +17,9 @@ function swingArc(name) {
 }
 function hitFlash(x, y, z, k) {
   const f = FFX.flashes.find(x => !x.on) || (() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: new THREE.Color(3, 2.4, 1.6), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false })); s.renderOrder = 15; scene.add(s); const o = { s, on: false }; FFX.flashes.push(o); return o; })();
-  f.on = true; f.t = 0; f.k = clamp(k, .4, 1.6); f.s.position.set(x, y, z); f.s.visible = true;
+  f.on = true; f.t = 0; f.k = clamp(k, .15, 1.6); f.s.position.set(x, y, z); f.s.scale.setScalar(.4 * f.k); /* or the first frame shows last time's size */ f.s.visible = true;
 }
-function fightFxTick(rdt) {
+function fightFxTick(rdt) { burstTick(rdt);
   for (const a of FFX.arcs) if (a.on) { a.t += rdt; const u = a.t / a.dur; a.m.rotation.z += a.spin * rdt; a.m.material.opacity = (u < .3 ? u / .3 * .8 : Math.max(0, (1 - u) / .7 * .8)) * clamp((camera.position.distanceTo(a.m.position) - 1.5) / 1.2, 0, 1); /* with the camera pushed in close the arc would sweep through the lens and white the frame out */ a.m.scale.setScalar(.9 + u * .25); if (u >= 1) { a.on = false; a.m.material.opacity = 0; } }
   for (const f of FFX.flashes) if (f.on) { f.t += rdt; const u = f.t / .12; f.s.scale.setScalar((.4 + u * 1.1) * f.k); f.s.material.opacity = Math.max(0, 1 - u); if (u >= 1) { f.on = false; f.s.visible = false; } }
 }
@@ -38,7 +38,7 @@ function hitFeel(e, dmg, kx, kz, from) {
   // where it landed: a short additive kick on the body, decaying over a fraction of a second
   if (e.T.noFlinch && w < .8) return; // a machine doesn't rock back from a jab
   const hd = Math.atan2(kx, kz) - (e.yaw || 0);
-  e.react = { t: 0, dur: .22 + w * .2, w, part: from === 'wall' ? 'wall' : from === 'knee' ? 'mid' : from === 'heavy' || from === 'takedown' || from === 'throw' ? 'turn' : 'head', side: Math.sin(hd) };
+  e.react = { t: 0, dur: .22 + w * .2, w, part: from === 'wall' ? 'wall' : ['knee', 'bodyhook', 'teep'].includes(from) ? 'mid' : from === 'lowkick' ? 'leg' : ['heavy', 'takedown', 'throw', 'hook', 'elbow', 'roundhouse'].includes(from) ? 'turn' : 'head', side: from === 'hook' ? -1 : from === 'elbow' || from === 'roundhouse' || from === 'heavy' ? 1 : Math.sin(hd) };
 }
 // applied after the enemy's pose each frame
 function hitReact(e, dt) {
@@ -75,21 +75,23 @@ function spawnEnemy(type, x, z, yaw = 0) {
 }
 function damageEnemy(e, dmg, kx, kz, kup = 0, from = 'hit') {
   if (!e.alive) return;
-  if (from !== 'acid' && dmg < 900) hitFlash(e.x, 1.25 * (e.T.scale || 1) + e.y, e.z, dmg / 22);
+  const hers = from in HIT_W && from !== 'body' && from !== 'slam'; if (hers) { const c = contactPoint(e, from), w = HIT_W[from]; burst(c.x, c.y, c.z, w); hitFlash(c.x, c.y, c.z, .1 + w * .3); } else if (from !== 'acid' && dmg < 900) hitFlash(e.x, 1.25 * (e.T.scale || 1) + e.y, e.z, dmg / 40);
   dmg = shieldCheck(e, dmg, from); e.h.faceHurt = G.t + .5;
-  e.hp -= dmg; SFX.hit(clamp(dmg / 40, .1, 1)); spark(e.x, 1.2 + e.y, e.z, 0xffc070, 8); e.h.reg.flash = 1; puff(e.x, 1.2 + e.y, e.z, 0xffd8a0, 1, .5 + dmg / 60, .12, 0, true);
+  e.hp -= dmg; SFX.hit(clamp(dmg / 40, .1, 1)); spark(e.x, 1.2 + e.y, e.z, 0xffc070, hers ? 3 + Math.round(HIT_W[from] * 6) : 6); e.h.reg.flash = .16 + (hers ? HIT_W[from] : .4) * .14;
   if (from === 'acid') puff(e.x, .1, e.z, 0xc8e050, 2, .5, .6, .4);
   const resist = e.T.poise ? .35 : 1; e.vx += kx * resist; e.vz += kz * resist; e.vy += kup * resist;
-  hitFeel(e, dmg, kx, kz, from); familyHit(e, dmg, from);
+  hitFeel(e, dmg, kx, kz, from); familyHit(e, dmg, from); balance(e, from);
   if (e.hp <= 0) { knockOut(e); return; }
   if (e.T.noFlinch && !['heavy', 'takedown', 'throw', 'counter', 'slam', 'body', 'grapple'].includes(from)) return; // machines: only real force staggers them
-  if (e.state !== 'float' && (!e.T.poise || dmg >= 18)) { e.state = 'stagger'; e.st = 0; }
+  if (e.state !== 'float' && !(e.open > G.t) && (!e.T.poise || dmg >= 18)) { e.state = 'stagger'; e.st = 0; }
 }
 const HPBG = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .6, depthTest: false, fog: false }), HPFG = new THREE.MeshBasicMaterial({ color: 0xff8a50, depthTest: false, fog: false });
+const HPBAL = new THREE.MeshBasicMaterial({ color: 0xf4f0e0, depthTest: false, fog: false }); /* a big one's balance, under his health: fill it and he can be finished (16d) */
 const HPGEO = new THREE.PlaneGeometry(.8, .09);
 function hpBar(e) {
   if (!e.bar) { const g = new THREE.Group(), bg = new THREE.Mesh(HPGEO, HPBG), fg = new THREE.Mesh(HPGEO, HPFG); bg.renderOrder = fg.renderOrder = 10; fg.position.z = .001; g.add(bg, fg); scene.add(g); e.bar = { g, fg }; }
   const show = e.alive && e.hp < e.T.hp; e.bar.g.visible = show; if (!show) return;
+  if (e.T.poise && !e.T.noFlinch) { if (!e.bar.bl) { e.bar.bl = new THREE.Mesh(HPGEO, HPBAL); e.bar.bl.renderOrder = 10; e.bar.bl.position.set(0, -.08, .001); e.bar.bl.scale.y = .45; e.bar.g.add(e.bar.bl); } const b = e.open > G.t ? 1 : clamp((e.bal || 0) / BAL.need, 0, 1); e.bar.bl.visible = b > .01; e.bar.bl.scale.x = Math.max(.01, b); e.bar.bl.position.x = -(1 - b) * .4; }
   const k = clamp(e.hp / e.T.hp, 0, 1); e.bar.fg.scale.x = k; e.bar.fg.position.x = -(1 - k) * .4;
   e.bar.g.position.set(e.x, e.y + 2.15 * (e.T.scale || 1), e.z); e.bar.g.quaternion.copy(camera.quaternion);
 }

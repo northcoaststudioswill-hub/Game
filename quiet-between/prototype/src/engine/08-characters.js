@@ -333,7 +333,7 @@ const FCONTACT = { jab: .34, cross: .36, knee: .4, shove: .3, grapple: .32, thro
 // since resolving the blow clears it)
 const _fSp = { st: null, sp: null };
 function fSpecial(s) { if ('special' in s) return s.special || null; let P = null; try { P = player; } catch (err) { return null; }
-  if (!P || P.state !== s.state || !['counter', 'throw'].includes(s.state)) { _fSp.st = _fSp.sp = null; return null; }
+  if (!P || P.state !== s.state || !['counter', 'throw', 'takedown'].includes(s.state)) { _fSp.st = _fSp.sp = null; return null; }
   if (P.special) { _fSp.st = P.state; _fSp.sp = P.special; } return _fSp.st === s.state ? _fSp.sp : null; }
 // ---- taking it: Tender's own hit and get-up, a fighter's. Hit: the shell (gloves to her temples, chin behind the lead
 // shoulder), the head going with it, the weight rocking back onto the rear foot; then the guard again. Get-up: off the

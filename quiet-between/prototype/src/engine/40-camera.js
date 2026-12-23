@@ -42,24 +42,16 @@ function camStep(dt) {
   /* on a phone, in the open, someone within arm's reach: ease in toward hold distance so a fistfight isn't tiny on a small screen */
   const close = COARSE && open && !cut && enemies.some(e => e.alive && Math.hypot(e.x - player.x, e.z - player.z) < 3.5);
   CAMF.near = damp(CAMF.near, close ? 1 : 0, close ? 1.4 : .9, dt);
-  const base = (open ? 4.4 - .55 * CAMF.near : room.corr ? 3.4 : 3.8) * (portrait ? 1.08 : 1);
-  const dist = lerp(base, 2.7, CAMF.cut), ty = lerp(1.45, 1.55, CAMF.cut) + (SP ? player.fy || 0 : 0), side = (portrait ? .16 : .38) * (1 - CAMF.cut * .5);
-  const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = -fz, rz = fx;
-  const cp = Math.cos(camPitch), spch = Math.sin(camPitch);
-  const ax = player.x + rx * side, az = player.z + rz * side;
-  const want = _cw.set(ax - fx * dist * cp, ty + dist * spch, az - fz * dist * cp);
-  // collide: walk from the pivot to want, stop before walls/ceiling. Pull in fast, ease back out slowly.
-  let lastOk = 0; const steps = 16;
-  for (let i = 1; i <= steps; i++) { const t = i / steps, x = lerp(ax, want.x, t), z = lerp(az, want.z, t), y = lerp(ty, want.y, t); if (!camOk(x, z, y)) break; lastOk = t; }
-  CAMF.k = lastOk < CAMF.k ? damp(CAMF.k, lastOk, 22, dt) : damp(CAMF.k, lastOk, 3.2, dt);
-  want.set(lerp(ax, want.x, CAMF.k), lerp(ty, want.y, CAMF.k), lerp(az, want.z, CAMF.k));
-  if (MF || LM) want.y = Math.max(.45, want.y);
-  camPos.lerp(want, 1 - Math.exp(-12 * dt));
-  camLook.set(ax, ty + .05 - CAMF.cut * .1 + (MF && camPitch < 0 ? -camPitch * 6 : 0), az);
-  camera.position.copy(camPos); camera.lookAt(camLook);
+  const F = CROOM.w * (1 - CAMF.cut), foe = CROOM.foe, base = lerp(open ? 4.4 - .55 * CAMF.near : room.corr ? 3.4 : 3.8, CAMR.fightDist, F) * (portrait ? 1.08 : 1);
+  const dist = lerp(base, 2.7, CAMF.cut), ty = lerp(1.45, 1.55, CAMF.cut) + (SP ? player.fy || 0 : 0), vy = viewYaw(); let side = (portrait ? .16 : .38) * (1 - CAMF.cut * .5) * (1 - F);
+  const rx = Math.cos(vy), rz = -Math.sin(vy); while (side > .05 && !camFree(player.x + rx * side, ty, player.z + rz * side, .14)) side -= .08; // over her shoulder, unless her shoulder is against a wall
+  /* in a fight it looks at the space between the two of them */
+  let ax = player.x + rx * side, az = player.z + rz * side; if (foe && F > .01) { const dx = foe.x - player.x, dz = foe.z - player.z, d = Math.hypot(dx, dz) || 1, q = Math.min(CAMR.mid * d, 1.1) * F; if (camFree(ax + dx / d * q, ty, az + dz / d * q, .14)) { ax += dx / d * q; az += dz / d * q; } }
+  const near = camArm(ax, ty - .12 * F, az, dist, dt); if ((MF || LM) && camera.position.y < .45) camera.position.y = .45;
+  camLook.set(CROOM.px, CROOM.py + .05 - CAMF.cut * .1 + (MF && camPitch < 0 ? -camPitch * 6 : 0) + near * .06, CROOM.pz); if (camera.position.distanceTo(camLook) < .9) camLook.addScaledVector(_cw.set(-Math.sin(vy), -.12, -Math.cos(vy)), 1.4); // too close to look at her: look past her
+  camera.lookAt(camLook);
   // a blow lands: the camera kicks a few centimetres along it and a heavy one narrows the lens for a beat
-  camera.position.add(PUNCH.v); PUNCH.v.multiplyScalar(Math.exp(-dt * 16));
-  if (PUNCH.zoom > .01 || PUNCH.fov) { PUNCH.fov = PUNCH.fov || camera.fov; camera.fov = PUNCH.fov - PUNCH.zoom; camera.updateProjectionMatrix(); PUNCH.zoom *= Math.exp(-dt * 7); if (PUNCH.zoom <= .01) { camera.fov = PUNCH.fov; PUNCH.fov = 0; camera.updateProjectionMatrix(); } }
+  camera.position.add(PUNCH.v); PUNCH.v.multiplyScalar(Math.exp(-dt * 16)); camLens(near, dt); camInTheWay();
   applyShake(dt);
 }
 const CAMF = { cut: 0, k: 1, back: 0, wasCut: false, near: 0 }, _cw = new THREE.Vector3();
