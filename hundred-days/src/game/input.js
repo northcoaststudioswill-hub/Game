@@ -194,7 +194,7 @@ export class Input {
     if (s) {
       const D = B.dev, tap = (i) => s.down[i] && !s.was[i], any = s.down.some((d, i) => d && !s.was[i]);
       const [ax, ay] = shape(s.axes[0], s.axes[1], D.left), [bx, by] = shape(s.axes[2], s.axes[3], D.right), far = Math.hypot(ax, ay) > 0.25 || Math.hypot(bx, by) > 0.25;
-      if (any || far) this._mode('pad');
+      if (any || (far && this.pads.cur === s.gp.index)) this._mode('pad');
       if (this.mode === 'pad') {
         const swap = D.swap && !menu, [lx, ly, rx, ry] = swap ? [bx, by, ax, ay] : [ax, ay, bx, by];
         if (!this.catch || this.catch.sticks) {
