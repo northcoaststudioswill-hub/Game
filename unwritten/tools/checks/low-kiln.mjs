@@ -12,7 +12,7 @@ function helpers() {
     put(s, p, y, yaw = 1.8) { g.controller.teleport(wx(s, p), y, wz(s, p), yaw); g.simulate(0.1, {}); },
     face(s, p) { g.cam.yaw = Math.atan2(wx(s, p) - g.controller.pos.x, wz(s, p) - g.controller.pos.z); },
     /** Wait for the breath at zone id to have just gone by. */
-    clear(id) { const h = H.site.heat; for (let i = 0; i < 700 && !(h.until(id) > 4.2 && h.until(id) < 6.0); i++) g.simulate(D, {}); },
+    clear(id) { const h = H.site.heat; for (let i = 0; i < 700 && !(h.until(id) > 5.2 && h.until(id) < 6.05); i++) g.simulate(D, {}); },
     go(s, p, { climb = false, jumpAt = null, wait = null, max = 9, tol = 0.35, sprint = false } = {}) {
       const c = g.controller; if (wait) H.clear(wait); let still = 0, jumped = false;
       for (let t = 0; t < max; t += D) {
@@ -51,10 +51,10 @@ function helpers() {
 const CLIMB = [
   ['up the throat into the first chamber', [[8, 0], [15.5, 0], [18.2, 0, { wait: 'throat1' }], [20.4, 0, { climb: true }], [22.6, 0, { climb: true }], [25, 1]]],
   ['out over the south terraces to the second chamber\u2019s back', [[27, 3], [28, 11], [30.3, 11.2], [32.4, 11.2, { climb: true }], [34.9, 11.2, { climb: true }], [34.9, 13], [37.3, 13], [37.3, 11, { climb: true }], [37.3, 7.6, { climb: true }], [37.3, 5.5, { climb: true }], [38.6, 1]]],
-  ['over the crack and in at the breach', [[43.6, 0, { wait: 'crack2', jumpAt: [39.9, 0.7] }], [44.6, 0], [46, 0], [46.7, 0]]],
-  ['across the coals on the stacked saggars', [[50.4, 0.3, { wait: 'pit3', jumpAt: [47.2, 0] }], [53.8, 0.3, { jumpAt: [51, 0.3] }]]],
+  ['over the crack and in at the breach', [[43.6, 0, { wait: 'crack2', jumpAt: [39.9, 0.7] }], [44.6, 0], [46, 0], [46.9, 0]]],
+  ['across the coals on the stacked saggars', [[50.1, 0.3, { wait: 'pit3', jumpAt: [47.2, 0] }], [53.8, 0.3, { jumpAt: [50.7, 0.3] }]]],
   ['out north and up to the fourth terrace', [[54.3, -5], [54.2, -10], [53.3, -11.6], [55.6, -11.6, { climb: true }], [56.9, -11.6, { climb: true }], [61, -10.5, { jumpAt: [57.3, -11.4], climb: true }]]],
-  ['between the bag walls and up into the top chamber', [[59.6, -8.3], [60.6, -5.6], [62.7, 0, { wait: 'floor4' }], [63.2, 2.6], [65.2, 2.6, { climb: true, wait: 'throat5' }], [67, 2.6, { climb: true }], [69.4, 2.6, { climb: true }]]],
+  ['between the bag walls and up into the top chamber', [[59.6, -8.3], [60.6, -5.6, { wait: 'floor4' }], [62.7, 0], [63.2, 2.6], [65.2, 2.6, { climb: true, wait: 'throat5' }], [67, 2.6, { climb: true }], [69.4, 2.6, { climb: true }]]],
 ];
 
 export default async ({ ev, page, assert }) => {
@@ -68,8 +68,8 @@ export default async ({ ev, page, assert }) => {
   // ---- the climb, by the breaths
   await ev(() => { const k = window.__k; k.g.simulate(6.5, {}); k.walk([[-1, -1]]); });
   for (const [what, list] of CLIMB) { r = await ev((l) => window.__k.walk(l), list); assert(r === 'ok', `${what}: ${r}`); }
-  r = await ev(() => { const k = window.__k; return { hits: k.site.heat.stats.hits, hp: k.g.player.health.current, awake: k.site.stoker.awake }; });
-  assert(r.hits === 0, `timed by the breath he was burned ${r.hits} times on the way up`);
+  r = await ev(() => { const k = window.__k; return { hits: k.site.heat.stats.hits, by: JSON.stringify(k.site.heat.stats.by), hp: k.g.player.health.current, awake: k.site.stoker.awake }; });
+  assert(r.hits === 0, `timed by the breath he was burned ${r.hits} times on the way up: ${r.by}`);
 
   // ---- the breath does burn, and the bag walls do keep it off
   r = await ev(() => {
@@ -88,8 +88,8 @@ export default async ({ ev, page, assert }) => {
 
   // ---- its fork met as it falls
   r = await ev(() => {
-    const k = window.__k, g = k.g, S = k.site.stoker; g.player.heal(100); k.put(71.5, 2.6, -47.5); g.simulate(1.6, {}); S.last = ''; S.enter('slamWind');
-    for (let i = 0; i < 200 && S.state === 'slamWind'; i++) { k.face(78, 0); const Q = S.told && S.t > 1.16; g.simulate(1 / 60, { moveX: 0, moveY: 0.1, press: Q ? ['attack'] : [] }); } g.simulate(0.3, {}); return { state: S.state, turned: S.stats.turned };
+    const k = window.__k, g = k.g, S = k.site.stoker; g.player.heal(100); k.put(71.5, 2.6, -47.5); g.simulate(1.6, {}); S.last = ''; S.yaw = Math.atan2(g.controller.pos.x - k.wx(78, 0), g.controller.pos.z - k.wz(78, 0)); S.w = 0; S.enter('slamWind'); let hit = 0;
+    for (let i = 0; i < 200 && S.state === 'slamWind'; i++) { k.face(78, 0); const Q = !hit && S.told && S.t > 1.12; if (Q) hit = 1; g.simulate(1 / 60, { moveX: 0, moveY: 0, press: Q ? ['attack'] : [] }); } g.simulate(0.3, {}); return { state: S.state, turned: S.stats.turned };
   });
   assert(r.turned === 1 && r.state === 'turned', 'the fork met as it fell: ' + JSON.stringify(r));
 
@@ -100,12 +100,12 @@ export default async ({ ev, page, assert }) => {
   // ---- the slab goes up; the brow, the door, the flue, the view, and down
   r = await ev(() => { const k = window.__k, g = k.g; g.simulate(9, {}); g.player.heal(100); const w = k.walk([[80.7, 9.6, { max: 14 }], [80.7, 13], [79.6, 14.1], [91.5, 14.1], [92.6, 8], [92.2, -6], [101, -8], [105, -6.5]]); g.simulate(0.5, {}); return { w, door: !!g.player.progress.flags.lowDoor, heat: k.site.heat.U.uHeat.value, up: k.site.up }; });
   assert(r.w === 'ok', 'to the door: ' + r.w); assert(r.door, 'the door was not seen');
-  r = await ev(() => { const k = window.__k, g = k.g; const a = k.walk([[92.4, -7], [92, 6.8], [91.7, 0], [86, 0], [84, 5], [77, 7.4], [71, 1.5]]); const y = g.controller.pos.y; const b = k.walk([[62, 4], [57, 1], [48, 3], [42, 5], [36, 7], [32, 11], [26, 12], [18, 16.6], [8, 9], [2, 0]]); return { a, y, b, end: g.controller.pos.y }; });
+  r = await ev(() => { const k = window.__k, g = k.g; const a = k.walk([[100, -8], [92, -6.8], [91.7, 0], [86, 0], [84, 5], [77, 7.4], [71, 1.5]]); const y = g.controller.pos.y; const b = k.walk([[73, 13.6], [66, 11.4], [54.5, 11.4], [43, 13], [34.6, 13], [30, 11.4], [19.6, 6.6], [12, 9.5], [2, 0]]); return { a, y, b, end: g.controller.pos.y }; });
   assert(r.a === 'ok' && r.y > -41, 'to the lookout: ' + JSON.stringify(r)); assert(r.b === 'ok' && r.end < -70, 'down: ' + JSON.stringify(r));
 
   // ---- gone and come back
   await ev(() => { const g = window.__game; g.simulate(12, {}); g.journey.save(); });
   await page.reload(); await page.waitForFunction('window.__game && window.__game.ready !== false', null, { timeout: 90000 });
-  r = await ev(() => { const g = window.__game; g.menu._activate({ dataset: { act: 'continue' } }); g.paused = false; const F = g.player.progress.flags; g.teleportTo(803, 14, 1.8); g.simulate(0.5, {}); const s = g.low.site('kiln'); return { kiln: !!F.lowKiln, door: !!F.lowDoor, still: s.stoker.state, heat: s.heat.U.uHeat.value, up: s.up, open: s.col.damper.y1 < -100, lit: s.watch.rest.lit, awake: s.awake() }; });
+  r = await ev(() => { const g = window.__game; g.menu._activate({ dataset: { act: 'continue' } }); g.paused = false; const F = g.player.progress.flags; g.teleportTo(803, 14, 1.8); g.simulate(0.5, {}); const s = g.low.site('kiln'); return { kiln: !!F.lowKiln, door: !!F.lowDoor, still: s.stoker.state, heat: s.heat.U.uHeat.value, up: s.up, open: !s.col.damper.solid, lit: s.watch.rest.lit, awake: s.awake() }; });
   assert(r.kiln && r.door && r.still === 'still' && r.heat === 0 && r.up === 1 && r.open && r.lit && !r.awake, 'after a reload: ' + JSON.stringify(r));
 };

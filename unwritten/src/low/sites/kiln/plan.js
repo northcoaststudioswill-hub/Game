@@ -133,7 +133,7 @@ export const STOKES = [null, [[-2.2, -3.5], [1.6, -3.9]], [[-3.0, 3.4], [-2.6, -
 export const CRACK = { d0: 0.7, d1: 2.6 };
 /** 3's fire-pit, across the whole floor, and the stacks of saggars standing in it. */
 export const PIT = { s0: 47.4, s1: 53.0, y: -58.3 };
-export const STACKS = [{ s: 49.3, p: -2.9, r: 0.72, y1: -57.1 }, { s: 50.4, p: 0.3, r: 0.78, y1: -56.9 }, { s: 51.3, p: 3.4, r: 0.72, y1: -57.1 }];
+export const STACKS = [{ s: 49.3, p: -2.9, r: 0.76, y1: -57.35 }, { s: 50.1, p: 0.3, r: 0.88, y1: -57.2 }, { s: 51.2, p: 3.4, r: 0.76, y1: -57.35 }];
 /** 4's bag walls: what kept the fire's breath off the ware. He can stand behind them (up the hill of them). */
 export const BAGS = [{ s: 59.6, p0: -4.9, p1: -1.4 }, { s: 61.9, p0: -0.9, p1: 2.9 }, { s: 59.4, p0: 1.4, p1: 4.8 }];
 export const BAG = { t: 0.55, h: 1.75, lee: 2.7 };

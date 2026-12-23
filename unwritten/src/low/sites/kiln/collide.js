@@ -30,7 +30,7 @@ export function collide(C) {
     if (k === 3) { C.add(new OvalWall(K, K.f - 1, -55.5, doors(3, (d) => d.id !== 'breach3'), { tag })); C.add(new OvalWall(K, -55.5, hi, doors(3), { tag })); }
     else C.add(new OvalWall(K, K.f - 1, hi, doors(k), { tag }));
     // its back
-    const B = (o) => { const b = C.add(new Back(K, { tag, ...o })); out.backs.push(b); return b; };
+    const B = (o) => { const b = C.add(new Back(K, { tag, y0: K.f + K.H * (k === 5 ? 0.38 : k ? 0.5 : 0.62), ...o })); out.backs.push(b); return b; };
     if (k === 0) B({ cut: [{ s: 1, at: 2.7 }], shut: false });
     else if (k === 1) B({ side: { p: 1, at: -1.2 }, shut: false });          // (the south side is down)
     else if (k === 2) { B({ cut: [{ s: 1, at: CRACK.d0 }] }); B({ cut: [{ s: -1, at: CRACK.d1 }] }); }
@@ -65,7 +65,7 @@ export function collide(C) {
   // the flight, the flue and the steps onto it, the stack
   { const F = FLIGHT; C.addBox({ x: wx((F.s0 + F.s1) / 2, (F.p0 + F.p1) / 2), z: wz((F.s0 + F.s1) / 2, (F.p0 + F.p1) / 2), hx: (F.p1 - F.p0) / 2, hz: (F.s1 - F.s0) / 2, yaw: RAMP, y0: F.y0 - 2, y1: F.y0, yEnd: F.y1, steps: F.n, climbable: false, tag }); }
   lbox(C, FLUE.s0, FLUE.s1, FLUE.p0, FLUE.p1, FLUE.y1 - 0.6, FLUE.y1, { climbable: false }); lbox(C, 88, FLUE.s1, FLUE.p0, FLUE.p1, BROW - 6, FLUE.y1 - 0.2, { climbable: false });
-  { const F = FLUEUP; C.addBox({ x: wx((F.s0 + F.s1) / 2, (F.p0 + F.p1) / 2), z: wz((F.s0 + F.s1) / 2, (F.p0 + F.p1) / 2), hx: (F.s1 - F.s0) / 2, hz: Math.abs(F.p1 - F.p0) / 2, yaw: YAW + Math.PI, y0: BROW - 2, y1: F.y0, yEnd: F.y1, steps: F.n, climbable: false, tag }); }
+  for (const sd of [1, -1]) { const F = FLUEUP; C.addBox({ x: wx((F.s0 + F.s1) / 2, sd * (F.p0 + F.p1) / 2), z: wz((F.s0 + F.s1) / 2, sd * (F.p0 + F.p1) / 2), hx: (F.s1 - F.s0) / 2, hz: Math.abs(F.p1 - F.p0) / 2, yaw: YAW + (sd > 0 ? Math.PI : 0), y0: BROW - 2, y1: F.y0, yEnd: F.y1, steps: F.n, climbable: false, tag }); }
   C.addCylinder({ x: wx(STACK.s, 0), z: wz(STACK.s, 0), r: STACK.r + 0.25, y0: STACK.y0, y1: STACK.y0 + STACK.H, walkable: false, climbable: false, tag });
   // the damper in 5's south door: up once the Stoker is still
   { const D = DOORS.find((d) => d.id === 'damper5'), K = CH[5], s = K.s + Math.cos(D.th) * K.a, p = Math.sin(D.th) * K.b + 0.75; out.damper = lbox(C, s - 1.5, s + 1.5, p - 0.22, p + 0.22, D.y0 - 1, D.y1 + 0.5, { walkable: false, climbable: false }); }

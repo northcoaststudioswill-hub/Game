@@ -50,7 +50,8 @@ export class OvalFloor extends Local {
   }
 }
 
-/** A chamber's back: he walks over it. It keeps him off its low end (the west, toward the chamber below) unless he
+/** A chamber's back: he walks over it. (Its y0 is as low as his head cannot reach from the floor: anything that gets
+ *  under its low edge from outside is put out again, not let in.) It keeps him off its low end (the west, toward the chamber below) unless he
  *  comes from above: `mind(y, s, p)` every frame. cut as OvalFloor; side: { p: 1 | -1, at }; hole: 0..1 of the oval, open. */
 export class Back extends Local {
   constructor(C, o = {}) {

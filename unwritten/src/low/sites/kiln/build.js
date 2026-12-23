@@ -122,7 +122,7 @@ export function* build(site, group) {
   }
   yield;
   { const F = FLIGHT, n = F.n; for (let i = 0; i < n; i++) arches.push(block(S, lerp(F.s0, F.s1, i / n), lerp(F.s0, F.s1, (i + 1) / n) + 0.1, F.p0, F.p1, F.y0 - 0.6, lerp(F.y0, F.y1, (i + 1) / n), { rowH: 0.9, maxSeg: 1.4, coord: (q) => q.y * 0.8 })); }
-  { const F = FLUEUP, n = F.n; for (let i = 0; i < n; i++) arches.push(block(S, F.s0, F.s1, lerp(F.p0, F.p1, (i + 1) / n) - 0.1, lerp(F.p0, F.p1, i / n), BROW - 0.6, lerp(F.y0, F.y1, (i + 1) / n), { rowH: 0.9, maxSeg: 1.4, coord: (q) => q.y * 0.8 })); }
+  for (const sd of [1, -1]) { const F = FLUEUP, n = F.n, q = (i) => sd * lerp(F.p0, F.p1, i / n); for (let i = 0; i < n; i++) arches.push(block(S, F.s0, F.s1, Math.min(q(i), q(i + 1)) - 0.05, Math.max(q(i), q(i + 1)) + 0.05, BROW - 0.6, lerp(F.y0, F.y1, (i + 1) / n), { rowH: 0.9, maxSeg: 1.4, coord: (q) => q.y * 0.8 })); }
   // the flue: a covered way of brick from 5's back to the stack, a rib over it every so often
   fired.push(block(S, 87.9, FLUE.s1 + 1, FLUE.p0 + 0.1, FLUE.p1 - 0.1, BROW - 6, FLUE.y1 - 0.5, { row: ROW.WOOD, coord: (q) => brickH(q.y * 0.2) }));
   arches.push(block(S, FLUE.s0 - 0.4, FLUE.s1 + 1, FLUE.p0 - 0.1, FLUE.p1 + 0.1, FLUE.y1 - 0.62, FLUE.y1, { c0: 0.6 }));
@@ -219,7 +219,7 @@ function* furniture(site, group, rng) {
   const C = site.world.collision, cyl = (s, p, r, y0, y1, o = {}) => C.addCylinder({ x: wx(s, p), z: wz(s, p), r, y0, y1, tag: 'low-kiln', blocksCamera: false, ...o });
 
   // saggars: the round clay boxes the ware was fired in, stacked in the yard and through the chambers
-  const sag = [], col = (s, p, n, y, k = 2) => { for (let i = 0; i < n; i++) sag.push({ s: s + (rng() - 0.5) * 0.12, p: p + (rng() - 0.5) * 0.12, y: y + i * 0.36 * k * 0.98, k }); cyl(s, p, 0.29 * k + 0.05, y - 0.5, y + n * 0.36 * k); };
+  const sag = [], col = (s, p, n, y, k = 2) => { for (let i = 0; i < n; i++) sag.push({ s: s + (rng() - 0.5) * 0.12, p: p + (rng() - 0.5) * 0.12, y: y + i * 0.36 * k * 0.98, k }); cyl(s, p, 0.29 * k + 0.05, y - 0.5, y + n * 0.36 * k, n > 2 ? { walkable: false, climbable: false } : {}); };
   for (const [s, p, n] of [[14.6, 13.6, 5], [16.0, 13.9, 6], [15.2, 12.3, 3], [17.4, 13.3, 6], [16.7, 12.2, 2], [18.5, 12.6, 4], [18.9, 10.9, 6], [18.6, 9.4, 3]]) col(s, p, n, YARD);
   for (const [s, p, n] of [[24.6, -4.6, 3], [26.1, -5.8, 5], [27.8, -6.3, 4], [29.5, -5.9, 2], [31.0, -4.6, 4], [25.3, 4.7, 2]]) col(s, p, n, CH[1].f);
   for (const [s, p, n] of [[36.0, -4.6, 4], [38.0, -6.0, 5], [40.2, -6.2, 3], [42.6, -4.6, 2], [35.6, 4.2, 3]]) col(s, p, n, CH[2].f);

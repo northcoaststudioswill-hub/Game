@@ -81,7 +81,7 @@ export class Heat {
   constructor(site) {
     this.site = site; const T = site.world.shared.uTime;
     this.U = { uT: T, uHeat: { value: 1 }, uDraw: { value: 1 }, uNight: { value: 0 }, uPx: { value: 700 }, uGone: { value: 1e4 }, uHearth: { value: 0 } };
-    this.out = false; this.last = 0; this.cd = 0; this.pitT = 0; this._told = false; this.stats = { hits: 0, pit: 0 }; this.damped = 0; this.hearth = 0;
+    this.out = false; this.last = 0; this.cd = 0; this.pitT = 0; this._told = false; this.stats = { hits: 0, pit: 0, by: {} }; this.damped = 0; this.hearth = 0;
   }
   get t() { return this.U.uT.value; }
 
@@ -163,7 +163,7 @@ export class Heat {
       if (s < z.s0 || s > z.s1 || q < z.p0 || q > z.p1 || p.y < z.y0 - 0.4 || p.y > z.y1) continue;
       if (z.id === 'crack2' && p.y < CH[2].f + 1.0) continue;                // (in under it, on 2's floor, it goes over his head)
       if (z.lee && inLee(s, q)) continue;
-      this.cd = 1.7; const r = link.hurt(this._v(s - 1, q, p.y), BREATH.dmg, BREATH.push, null); if (r === 'hit') { this.stats.hits++; this.site.told('breath'); }
+      this.cd = 1.7; const r = link.hurt(this._v(s - 1, q, p.y), BREATH.dmg, BREATH.push, null); if (r === 'hit') { this.stats.hits++; this.stats.by[z.id] = (this.stats.by[z.id] || 0) + 1; this.site.told('breath'); }
     }
     // 3's coals underfoot
     if (s > PIT.s0 && s < PIT.s1 && Math.abs(q) < 7.7 && p.y < PIT.y + 0.32 && p.y > PIT.y - 0.8) {

@@ -11,7 +11,7 @@ export class KilnLink extends FoeLink {
 
   parried(at, toldAt = -Infinity) {
     const c = this.controller; if (!c) return false;
-    if (c.state !== 'attack' || !this.blowFresh || this.blowAt < toldAt - 0.05 || c.stateT > K.parryS) return false;
+    if (c.state !== 'attack' || !this.blowFresh || this.blowAt < toldAt - 0.05 || c.stateTime > K.parryS) return false;
     const dx = at.x - c.pos.x, dz = at.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
     return d < 0.6 || (Math.sin(c.yaw) * dx + Math.cos(c.yaw) * dz) / d > 0.2;
   }

@@ -52,7 +52,7 @@ export class Kiln extends Site {
     this.heat.quench(); this.flag(FLAGS.kiln); const S = this.game && this.game.sound; if (S) lastBreath(S, this._v.set(wx(STACK.s, 0), BROW + 8, wz(STACK.s, 0)));
     this.openT = 4.6; this.toast('The fire let go', '<i>It goes round once more, rakes the coals level, and lays its fork down beside them. Below you, chamber by chamber, the kiln is going dark.</i>', 9);
   }
-  _slab() { this.slab.position.y = this.slabY + 3.35 * this.up; const D = this.col.damper, open = this.up > 0.6; if (D.solid === open || this._open !== open) { this._open = open; D.y1 = open ? -200 : CH[5].f + 3.8; D.y0 = open ? -201 : CH[5].f - 1; this.world.collision.invalidate(); } }
+  _slab() { this.slab.position.y = this.slabY + 3.35 * this.up; const D = this.col.damper, open = this.up > 0.6; if (D.solid === open) { D.solid = !open; D.y0 = open ? -201 : CH[5].f - 1; D.y1 = D.yMax = open ? -200 : CH[5].f + 3.8; this.world.collision.invalidate(); } }
 
   update(dt, ctx) {
     for (const b of this.col.backs) b.mind(ctx.pos);
