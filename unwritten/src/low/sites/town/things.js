@@ -6,13 +6,14 @@ import * as THREE from 'three';
 import { makeRng, clamp01, TAU } from '../../../core/math.js';
 import { PLOTS, TOWER, yawAt, at } from './shape.js';
 import { inPlot, quarter } from './build.js';
-import { Blocks } from './mason.js';
+import { Blocks, wallRun } from './mason.js';
 import * as V from './voices.js';
 
 const JAR = (r, h, lid) => [[r * 0.52, 0], [r * 0.88, h * 0.22], [r, h * 0.46], [r * 0.9, h * 0.66], [r * 0.5, h * 0.88], [r * 0.6, h], ...(lid ? [[r * 0.58, h * 1.05], [r * 0.18, h * 1.08], [r * 0.15, h * 1.17], [0, h * 1.17]] : [[r * 0.42, h * 0.97], [0, h * 0.8]])];
 const BOWL = (r, h) => [[r * 0.4, 0], [r * 0.8, h * 0.45], [r, h], [r * 0.9, h], [r * 0.6, h * 0.45], [0, h * 0.3]];
 const HEAP = (r, h) => [[r * 1.2, 0], [r * 0.95, h * 0.25], [r * 0.8, h * 0.6], [r * 0.45, h * 0.92], [0, h]];
 
+const MODEL = { a: 112, r: 50.2 };
 /** env, bins as build.js. Returns { looks: [{ id, p, title, text, r }] }. */
 export function* things(env, bins, box) {
   const looks = [], rng = makeRng(8181);
@@ -60,6 +61,16 @@ export function* things(env, bins, box) {
       bx(0.2, lz + 0.95, 0.34, 0.2, 0.28, 0.38, { bottom: true, m: 0.4, ch: 0.04 }); for (const s of [-1, 1]) bx(0.2 + s * 0.22, lz + 0.95, 0.07, 0.16, -0.05, 0.29); solid(0.2, lz + 0.95, 0.34, 0.2, 0.38);
       shelf(hw - 1.1, 0.55, 1.0); for (let i = 0; i < 3; i++) tu(hw - 1.4 + i * 0.3, 0.2, 1.07, [[0.09, 0], [0.1, 0.05], [0.09, 0.14], [0.05, 0.16], [0, 0.16]], 9); continue;
     }
+    if (id === 'halved') {
+      // a wall down the middle of it, of other stone than the house's; and the middle of the wall taken out again
+      const f = P.d - 0.42, run = (z0, z1, up0, up1, sd) => { const p = L(0, z0), q = L(0, z1), c = L(0, (z0 + z1) / 2); bins.arch[quarter(P.a)].push(...wallRun(env.strata, { ax: p[0], az: p[1], bx: q[0], bz: q[1], th: 0.27, y0: y - 0.3, top: (t) => y + up0 + (up1 - up0) * t + 0.12 * Math.sin(t * 9 + sd), seg: 0.6, rowH: 0.36, seed: 700 + sd, h: 96.2 })); box({ x: c[0], z: c[1], hx: 0.14, hz: (z1 - z0) / 2, yaw, y0: y - 1, y1: y + 1.4, walkable: false, blocksCamera: false }); };
+      run(0, 1.05, 2.0, 1.7, 1); run(2.5, f, 1.55, 1.45, 2); for (const [z, h0] of [[1.09, 1.5], [2.46, 1.3]]) bx(0, z, 0.15, 0.09, -0.05, h0, { h: 97.5, m: 0.6, ch: 0.075 }); bx(0, 1.78, 0.24, 0.6, -0.05, 0.055, { h: 95, m: 0.8, ch: 0.04 });
+      // a hearth on each side of it: one used to the last; the other stopped with a slab, and a jar stood on the slab
+      const s = P.door > 0 ? 1 : -1; hearth(-s * 1.75, 1.75); tu(-s * 1.75, 1.75, 0.17, JAR(0.19, 0.32), 12, { h: 45, k: 0.4 }); hearth(s * 1.95, 1.0); bx(s * 1.95, 1.0, 0.46, 0.42, 0.18, 0.27, { h: 92.4, ch: 0.04, bottom: true }); tu(s * 1.95, 0.98, 0.27, JAR(0.24, 0.62, true), 12, { h: 3, hs: 3 }); solid(s * 1.95, 1.0, 0.5, 0.46, 0.8, { walkable: false });
+      for (const [a, b, q] of [[-0.95, 1.25, 0.2], [-0.95, 2.2, 0.21], [-1.75, 2.62, 0.2], [-2.45, 1.95, 0.17]]) bx(s * a, b, q, q * 1.05, -0.05, 0.14, { h: 91 + b, m: 0.5, ch: 0.05, turn: a * 0.7 + b });
+      shelf(-s * 1.55, 0.8, 1.05); for (let i = 0; i < 4; i++) tu(-s * 1.55 - 0.5 + i * 0.33, 0.2, 1.12, i % 2 ? BOWL(0.12, 0.08) : JAR(0.1, 0.2), 9); shelf(s * 0.98, 0.4, 1.05); tu(s * 0.86, 0.2, 1.12, BOWL(0.12, 0.08), 9); tu(s * 1.14, 0.2, 1.12, BOWL(0.12, 0.08), 9);
+      look('halved', 0, 1.78, 0.9, 'The wall', 'Somebody built a wall down the middle of this house, from the back to the front, and there is a hearth on each side of it. Later the middle of the wall was taken out again. The edges of the gap are worn round.', 1.5); continue;
+    }
     if (id === 'store') {
       for (const [lx, lz, R] of [[-hw + 0.85, 0.6, 0.42], [-hw + 1.75, 0.55, 0.38], [-hw + 0.8, 1.6, 0.36], [hw - 0.85, 0.6, 0.44]]) { tu(lx, lz, -0.02, JAR(R, R * 2.7, r() < 0.6), 14, { hs: 3 }); const [x, z] = L(lx, lz); env.col.addCylinder({ x, z, r: R, y0: y - 1, y1: y + R * 2.6, walkable: false, climbable: false, blocksCamera: false, tag: 'low-town' }); }
       // one gone over, and broken where it fell
@@ -106,11 +117,16 @@ export function* things(env, bins, box) {
       bx(ox, oz + 1.35, 0.42, 0.3, -0.05, 0.05, { h: 98.5, m: 0.8, ch: 0.04 }); tu(ox, oz + 1.32, 0.045, [[0.24, 0.008], [0.2, 0.004], [0, 0.002]], 12, { h: 99, k: 0.4, m: 0.9, sx: 1.2 });
       bx(1.4, 0.75, 0.75, 0.4, 0.5, 0.62, { h: 94, m: 0.4, ch: 0.04, bottom: true }); for (const s of [-1, 1]) bx(1.4 + s * 0.52, 0.75, 0.1, 0.3, -0.05, 0.51); solid(1.4, 0.75, 0.75, 0.4, 0.62, { walkable: false }); tu(1.15, 0.72, 0.62, [[0.2, 0], [0.24, 0.03], [0.24, 0.07], [0.2, 0.08], [0.05, 0.05], [0, 0.05]], 14, { h: 95 }); for (let i = 0; i < 3; i++) tu(1.62 + i * 0.16, 0.62 + (i % 2) * 0.2, 0.62, BOWL(0.09, 0.06), 10);
       bx(1.5, 2.4, 0.26, 0.4, -0.05, 0.24, { h: 97, m: 0.5, ch: 0.05, tiltZ: -0.12 }); tu(1.5, 2.36, 0.26, [[0.05, 0], [0.07, 0.03], [0.05, 0.07], [0, 0.075]], 9, { sx: 3 }); solid(1.5, 2.4, 0.26, 0.4, 0.28);
-      look('oven', ox, oz + 1.0, 0.9, 'The oven', 'The mouth of the oven is black inside. The stone in front of it has a dip worn in it, the width of two feet side by side.', 1.6); continue;
+      { const [sx, sz] = L(ox, oz + 1.33); looks.feet = { x: sx, z: sz, y }; } look('oven', ox, oz + 1.0, 0.9, 'The oven', 'The mouth of the oven is black inside. The stone in front of it has a dip worn in it, the width of two feet side by side.', 1.6); continue;
     }
     void clamp01; void rng;
   }
   yield;
+  // the little town: on the far rim, past the works, where no road goes
+  { const [x, z] = at(MODEL.a, MODEL.r), Y = env.ground(x, z), yaw = yawAt(MODEL.a), c = Math.cos(yaw), s = Math.sin(yaw), B = bins.small[3], b = (lx, lz, hx, hz, y0, y1, o = {}) => B.box(x + lx * c + lz * s, z - lx * s + lz * c, hx, hz, yaw, Y + y0, Y + y1, { h: 92.6 + y0 * 3, ch: 0.02, m: 0.25, ...o });
+    for (let i = 0; i < 5; i++) { const R = 0.95 - i * 0.16, w = 0.082, top = 0.62 - i * 0.105; for (const q of [-1, 1]) { b(q * (R - w), 0, w, R, -0.4, top); b(0, q * (R - w), R - 2 * w, w, -0.4, top); } } b(0, 0, 0.16, 0.16, -0.4, 0.08, { h: 98 });
+    for (const [i, u] of [-0.62, -0.38, -0.05, 0.22, 0.55, -0.45, 0.1, 0.4].entries()) { const k = i < 5 ? 0 : 1; b(u * (1 - k * 0.2), 0.79 - k * 0.16 - 0.16, 0.05, 0.04, 0.4 - k * 0.1, 0.6 - k * 0.105, { h: 91 + i }); }
+    B.turned(x + 0.3 * c + 0.3 * s, z - 0.3 * s + 0.3 * c, Y + 0.2, [[0.045, 0], [0.04, 0.42], [0.055, 0.44], [0, 0.5]], 7, { h: 1.2 }); box({ x, z, hx: 0.97, hz: 0.97, yaw, y0: Y - 1, y1: Y + 0.6, blocksCamera: false }); looks.push({ id: 'model', p: new THREE.Vector3(x, Y + 0.8, z), r: 2.1, title: 'The little town', text: 'A town he could step over, cut out of one stone: four steps, and a round floor at the bottom. Its tower is a peg, and turns in its hole. Everything on it is worn with handling.' }); }
   // the tower's head: a clay bell on a beam, a stool
   { const B = bins.small[2], T = TOWER; env.col.addCylinder({ x: T.x, z: T.z, r: 0.34, y0: T.top + 1.25, y1: T.top + 2.3, walkable: false, climbable: false, blocksCamera: false, tag: 'low-town' }); B.box(T.x, T.z, 1.9, 0.09, 0.4, T.top + 2.2, T.top + 2.38, { h: 93, bottom: true }); B.turned(T.x, T.z, T.top + 1.32, [[0.36, 0], [0.335, 0.06], [0.28, 0.32], [0.23, 0.56], [0.12, 0.68], [0.05, 0.7], [0.045, 0.9], [0, 0.9]], 16, { h: 1.0, hs: 2 }); B.turned(T.x, T.z, T.top + 1.32, [[0.3, 0.0], [0.25, 0.3], [0.1, 0.6], [0, 0.62]], 12, { h: 46, k: 0.3 }); B.turned(T.x, T.z, T.top + 1.2, [[0, 0], [0.06, 0.02], [0.06, 0.1], [0.015, 0.14], [0.012, 0.6]], 8, { h: 95 }); { const x = T.x - 1.35, z = T.z + 0.7; B.box(x, z, 0.24, 0.2, 0.5, T.top, T.top + 0.4, { h: 95, m: 0.5, ch: 0.05 }); B.turned(x + 0.5, z + 0.35, T.top, BOWL(0.1, 0.075), 10, { h: 2 }); } }
   return { looks };

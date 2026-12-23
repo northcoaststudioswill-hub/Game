@@ -71,7 +71,7 @@ export function* fabric(env, bins) {
     for (let i = 0; i < S.n - 1; i++) {
       const y = S.top - rise * (i + 1), [x, z] = at(S.a, S.r, 0, (i + 0.5) * S.run);
       // (each tread worn down a little in the middle: laid as three stones, the middle one lower)
-      for (const [m, w, dy] of [[-1, 0.3, 0], [0, 0.4, -0.035], [1, 0.3, 0]]) { const lx = m * S.w * 0.7, [sx, sz] = at(S.a, S.r, lx, (i + 0.5) * S.run); B.box(sx, sz, S.w * w - 0.01, S.run / 2 + 0.005, yaw, i > 2 ? y - rise * 2.2 : S.bot - 0.2, y + dy, { h: 90 + y, ch: m ? 0 : 0.035, k: m ? 0.74 : 0.8, m: m ? 0 : 0.2 }); }
+      for (const [m, w, dy] of [[-1, 0.3, 0], [0, 0.4, -0.035], [1, 0.3, 0]]) { const lx = m * S.w * 0.7, [sx, sz] = at(S.a, S.r, lx, (i + 0.5) * S.run), low = S.k ? noise2(i * 0.9 + S.a, m * 2.3 + S.k) : 0, slump = low > 0.62 ? (low - 0.62) * 0.42 : 0, tip = slump ? (noise2(i * 3.1, S.a) - 0.5) * 0.34 : 0; B.box(sx, sz, S.w * w - 0.01 - slump * 0.2, S.run / 2 + 0.005 - slump * 0.15, yaw + tip * 0.35, i > 2 ? y - rise * 2.2 : S.bot - 0.2, y + dy - slump, { tiltX: m * -slump * 0.35, tiltZ: tip, h: 90 + y, ch: m ? 0 : 0.035, k: m ? 0.74 : 0.8, m: m ? 0 : 0.2 }); }
       void x; void z;
     }
     const [mx, mz] = at(S.a, S.r, 0, S.len / 2); box({ x: mx, z: mz, hx: S.w, hz: S.len / 2, yaw, y0: S.bot - 1, y1: S.top, yEnd: S.bot, steps: S.n });
@@ -119,6 +119,8 @@ export function* fabric(env, bins) {
 }
 
 // ------------------------------------------------------------------ a house
+/** Houses whose roofs have lost their top courses, and how much of them (plots, by number). */
+const FALLEN = { 3: 0.42, 11: 0.55, 20: 0.5, 24: 0.36, 32: 0.6 };
 /** The plan's own frame: lx along the terrace, lz out from the back wall toward the street. */
 const inPlot = (P, lx, lz) => at(P.a, P.r, lx, lz);
 export { inPlot };
@@ -127,24 +129,26 @@ function house(env, bins, P, box) {
   P.seed = 900 + P.i * 17;
   if (P.kind === 'house') {
     const H = r.range(2.45, 2.85) - (P.k === 2 ? 0.15 : 0), [x, z] = L(0, P.d / 2 - 0.1), h = 90 + P.i * 1.37;
-    A.push(prism(strata, { row: ROW.ARCH, outline: rect(x, z, hw, P.d / 2 + 0.1, yaw), y0: y - 0.35, y1: y + H, rowH: 0.7, maxSeg: 1.8, chamfer: 0.08, amp: 0.04, erosion: 0.05, seed: P.seed, coord: (p) => p.y + h, cap: false, scale: (v) => 1.02 - 0.05 * v }));
+    A.push(prism(strata, { row: ROW.ARCH, outline: rect(x, z, hw, P.d / 2 + 0.1, yaw), y0: y - 0.35, y1: y + H, rowH: 0.7, maxSeg: 1.3, chamfer: 0.12, amp: 0.055, erosion: 0.11, fracture: 0.10, seed: P.seed, coord: (p) => p.y + h, cap: false, scale: (v) => 1.02 - 0.05 * v }));
     // the roof: laid as they laid land, course on course, each set in from the one under it
-    const n = r.int(5, 7), RH = r.range(1.05, 1.5), stepK = (v) => { const u = Math.floor(v * n + 1e-3) / n; return 1.0 - 0.74 * u * u * 0.4 - 0.74 * u * 0.6; };
-    A.push(prism(strata, { row: ROW.ARCH, outline: rect(x, z, hw + 0.28, P.d / 2 + 0.36, yaw), y0: y + H - 0.05, y1: y + H + RH, rowH: RH / (n * 2) + 1e-4, maxSeg: 2.2, chamfer: 0.12, amp: 0.012, erosion: 0.05, seed: P.seed + 1, minBed: 0.5, scale: stepK, coord: (p) => (p.y - y - H) * 0.8 + h + r.range(0, 0.0) + 2.2 * (P.i % 3), capRings: 1 }));
-    if (r() < 0.7) { const lx = r.range(-0.25, 0.25) * P.w, [cx, cz] = L(lx, P.d * 0.42); B.turned(cx, cz, y + H + RH * 0.45, [[0.24, 0], [0.22, 0.5], [0.17, 0.85], [0.21, 0.98], [0.15, 1.0], [0.13, 0.6]], 9, { h: h + 1, hs: 0.8 }); }
+    const n = r.int(5, 7), full = r.range(1.05, 1.5), gone = FALLEN[P.i] || 0, RH = full * (1 - gone), stepK = (v) => { const u = Math.floor(v * (1 - gone) * n + 1e-3) / n; return 1.0 - 0.74 * u * u * 0.4 - 0.74 * u * 0.6; };
+    A.push(prism(strata, { row: ROW.ARCH, outline: rect(x, z, hw + 0.28, P.d / 2 + 0.36, yaw), y0: y + H - 0.05, y1: y + H + RH, rowH: full / (n * 2) + 1e-4, maxSeg: 1.7, chamfer: 0.16, amp: 0.03, erosion: 0.09, fracture: 0.06, seed: P.seed + 1, minBed: 0.5, scale: stepK, coord: (p) => (p.y - y - H) * 0.8 + h + r.range(0, 0.0) + 2.2 * (P.i % 3), capRings: 1 }));
+    P.eave = y + H - 0.03;
+    // (the top courses gone from a few, and what is left of them: one slid to the edge, the rest in the street)
+    if (gone) { const g = makeRng(P.i * 7 + 5), top = y + H + RH; for (let i = 0; i < 7; i++) { const on = i < 3, [sx, sz] = L((g() - 0.5) * P.w * (on ? 0.5 : 1.1), on ? P.d * (0.35 + 0.4 * g()) : P.d + 0.9 + g() * 0.8); B.box(sx, sz, 0.3 + g() * 0.35, 0.2 + g() * 0.14, yaw + (g() - 0.5) * (on ? 0.7 : 3), (on ? top - 0.06 : y - 0.05), (on ? top + 0.13 : y + 0.15 + g() * 0.1), { h: h + 3 + g() * 2, ch: 0.05, tiltX: (g() - 0.5) * (on ? 0.16 : 0.5), tiltZ: on ? 0.1 : (g() - 0.5) * 0.4 }); } }
+    if (r() < 0.7 && !gone) { const lx = r.range(-0.25, 0.25) * P.w, [cx, cz] = L(lx, P.d * 0.42); B.turned(cx, cz, y + H + RH * 0.45, [[0.24, 0], [0.22, 0.5], [0.17, 0.85], [0.21, 0.98], [0.15, 1.0], [0.13, 0.6]], 9, { h: h + 1, hs: 0.8 }); }
     // the door and a window or two: dark, their frames standing proud
     const dl = r.range(-0.24, 0.24) * P.w, front = P.d + 0.06, dy = y + 1.92, side = dl > 0 ? -1 : 1;
     dark(bins.dark, L, yaw, dl, front, 0.52, y, dy); frame(B, L, yaw, dl, front, 0.52, y, dy, h, true);
     const wl = dl + side * hw * r.range(0.72, 0.9); if (Math.abs(wl) < hw - 0.5) { dark(bins.dark, L, yaw, wl, front, 0.26, y + 1.0, y + 1.62); frame(B, L, yaw, wl, front, 0.26, y + 1.0, y + 1.62, h + 0.7, false); }
-    box({ x, z, hx: hw + 0.02, hz: P.d / 2 + 0.12, yaw, y0: y - 1, y1: y + H + RH * 0.55, walkable: false, blocksCamera: false });   // (a street is narrow: seen from inside, a house's walls are not drawn, so the eye may go back into it)
-    { const [bx, bz] = L(0, (P.d - 1.2) / 2); box({ x: bx, z: bz, hx: hw, hz: (P.d - 1.2) / 2, yaw, y0: y - 1, y1: y + H + RH * 0.5, walkable: false }); }   // (but not far)
+    box({ x, z, hx: hw + 0.02, hz: P.d / 2 + 0.12, yaw, y0: y - 1, y1: y + H + RH * 0.55, walkable: false, blocksCamera: false });   // (a street is narrow: seen from inside, a house's walls are not drawn, so the eye may go back into it as far as the terrace's wall; what is then between the eye and him is thinned, mats.js CUT)
     P.door = dl; P.front = front; return;
   }
   if (P.kind === 'open') {
     // roofless: the side walls run out from the terrace's wall, the front has a doorway and a window, worn down unevenly
     const h = 90 + P.i * 1.37, dl = P.id === 'home' ? -1.1 : (r() < 0.5 ? -1 : 1) * r.range(0.6, 1.0), half = 0.72, s1 = r() * 9, ruin = (v) => y + 1.55 + 0.75 * fbm2(v * 1.7 + s1, P.i * 3.3, 2) + 0.35 * smoothstep(0.75, 1, Math.abs(v));
     const run = (l0, z0, l1, z1, top, sd) => { const p = L(l0, z0), e = L(l1, z1); A.push(...wallRun(strata, { ax: p[0], az: p[1], bx: e[0], bz: e[1], y0: y - 0.3, top, seg: 1.0, rowH: 0.62, seed: P.seed + sd, h })); };
-    const wall = (l0, z0, l1, z1, y1) => { const p = L(l0, z0), e = L(l1, z1), len = Math.hypot(e[0] - p[0], e[1] - p[1]); box({ x: (p[0] + e[0]) / 2, z: (p[1] + e[1]) / 2, hx: 0.21, hz: len / 2 + 0.05, yaw: Math.atan2(e[0] - p[0], e[1] - p[1]), y0: y - 1, y1, walkable: false }); };
+    const wall = (l0, z0, l1, z1, y1) => { const p = L(l0, z0), e = L(l1, z1), len = Math.hypot(e[0] - p[0], e[1] - p[1]); box({ x: (p[0] + e[0]) / 2, z: (p[1] + e[1]) / 2, hx: 0.21, hz: len / 2 + 0.05, yaw: Math.atan2(e[0] - p[0], e[1] - p[1]), y0: y - 1, y1, walkable: false, blocksCamera: false }); };
     const f = P.d - 0.21, sw = hw - 0.21, back = (t) => y + lerp(2.45, ruin(1) - y, smoothstep(0, 0.5, t)) - 0.25 * fbm2(t * 6, s1, 2);
     for (const sg of [-1, 1]) { run(sg * sw, -0.2, sg * sw, P.d, (t) => back(t), sg + 2); wall(sg * sw, -0.2, sg * sw, P.d, y + 1.9); }
     // (a window in the longer front wall: the wall dips to its sill)

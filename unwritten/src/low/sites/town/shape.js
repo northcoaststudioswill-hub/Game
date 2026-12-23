@@ -108,7 +108,7 @@ export const PLOTS = [];
   lay(0, -114.6, -48, [['yard', 5, 'bench'], ['house', 5.6], ['open', 6.6, 'loom'], ['house', 5.2], ['house', 6], ['open', 6, 'store'], ['house', 5.4]]);
   lay(0, -42, -15, [['house', 5.4], ['yard', 4, 'garden'], ['house', 5.8]]);
   lay(1, -195, -169, [['house', 5.4], ['open', 6, 'store']]);
-  lay(1, -161, -104, [['open', 7, 'potter'], ['house', 5.2], ['house', 5.6], ['open', 6, 'loom'], ['house', 5.2]]);
+  lay(1, -161, -104, [['open', 7, 'potter'], ['house', 5.2], ['house', 5.6], ['open', 6, 'halved'], ['house', 5.2]]);
   lay(1, -96, -24.5, [['house', 5.4], ['open', 6.8, 'home'], ['house', 5], ['house', 5.6], ['yard', 4.2, 'garden'], ['house', 5.4]]);
   lay(2, -170, -132.5, [['house', 4.6], ['open', 5.4, 'bath'], ['house', 4]]);
   lay(2, -123.5, -90, [['open', 5.6, 'bake'], ['house', 4.6]]);
