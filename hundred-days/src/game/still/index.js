@@ -17,6 +17,7 @@ import { MAP, UNIFORMS } from './glsl.js';
 import { PLACES, HOUSE } from './places.js';
 import { Show } from './show.js';
 import { People } from './people.js';
+import { Walkers } from './walkers.js';
 import { shared } from '../city/surfaces.js';
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -33,7 +34,7 @@ export class Still {
     this.places = [...PLACES, ...W.buildings.filter((b) => b.type !== 'scenery').map(HOUSE)].map((p) => ({ ...p, pos: new THREE.Vector3(p.at[0], 0, p.at[1]), m: this.field.metres(...p.at) }));
     this.places.sort((a, b) => b.m - a.m); this.by = Object.fromEntries(this.places.map((p) => [p.id, p]));
     this.listeners = {}; this.took = new Set(); this.e = 400; this.true = 400; this.me = 0; this.inT = 0; this.hush = 0; this.quiet = true;
-    this.show = new Show(this); this.people = new People(this);
+    this.show = new Show(this); this.people = new People(this); this.walkers = new Walkers(this);
   }
   edge(R) { return edge(R); }
   metres(p) { return p.x > 500 ? 0 : this.field.metres(p.x, p.z); }
@@ -70,7 +71,7 @@ export class Still {
     for (const p of went.slice(-2)) out.push(p.took);
     const back = Object.keys(said).filter((id) => this.by[id] && !this.took.has(id)); for (const id of back) delete said[id]; if (back.length) out.push(`${this.by[back[0]].name[0].toUpperCase()}${this.by[back[0]].name.slice(1)} is back${back.length > 1 ? ', and more besides' : ''}. People came out of it in the middle of what they were saying.`);
     const n = this.next(); if (n && day >= 6 && day < 100) out.push(`<i>Next, as Ulric reckons it: ${n.name}, ${n.days <= 1 ? 'tomorrow' : `in ${n.days} days`}.</i>`);
-    out.push(...this.people.news());
+    out.push(...this.people.news(), ...this.walkers.news(day));
     return out;
   }
   /** For the notice board. */
@@ -88,7 +89,7 @@ export class Still {
     this._inside(dt, ctx);
     this.hush = G.room ? 0 : clamp01(1 - (this.near(P.pos) + 0.6) / 11);
     this.show.update(dt, camera, ctx);
-    this.people.update(dt, ctx);
+    this.people.update(dt, ctx); this.walkers.update(dt, ctx);
   }
 
   /** She can go in. Something of the plaza goes with her, and it doesn't last. */
@@ -130,7 +131,7 @@ export class Still {
 
   /* ------------------------------------------------------------ the rest of the game */
 
-  interactables(offer, score) { this.people.interactables(offer, score); }
+  interactables(offer, score) { this.people.interactables(offer, score); this.walkers.interactables(offer, score); }
   options(c, ui) { return this.people.options(c, ui); }
   journal() { return this.people.journal(); }
   newDay() { this.sync(); }
