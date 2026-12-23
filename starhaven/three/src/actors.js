@@ -445,7 +445,7 @@
     const sp = p.special, arc = p.arc; let lo = 0, hi = 0, reach, swing = 0;
     if (W.ring) { if (p.k < W.on || p.k > W.off) return; reach = S.T.attackReach + W.ring; }
     else { if (!arc) return; const el = p.t - arc.t0; if (el > arc.dur + 0.05) return;
-      if (arc.v) { if (el < arc.dur * 0.3) return; lo = -arc.v; hi = arc.v; }   // an upright cut (the rise, the overhead finisher) takes what is in front of her as the blade comes down (or up) past it
+      if (arc.v) { if (el < arc.dur * (p.combo === 2 && !sp ? 0.68 : 0.3)) return; lo = -arc.v; hi = arc.v; }   // an upright cut (the rise, the overhead finisher) takes what is in front of her as the blade comes down (or up) past it
       else { const head = arc.a0 + (arc.a1 - arc.a0) * Math.min(1, 0.05 + S.smooth(Math.min(1, el / arc.dur)) * 1.0); lo = Math.min(arc.a0, head); hi = Math.max(arc.a0, head); swing = Math.sign(arc.a1 - arc.a0); }
       reach = Math.max(S.T.attackReach + (sp === 'rise' ? 0.5 : 0), arc.r1 + 0.15); }
     for (const w of A.wolves) {
