@@ -214,7 +214,7 @@ export class Motion {
 
   /** A hand held to the ground, against the line it rules: (across, up, ahead) of the line, in its own frame; a bigger figure, whose line lies nearer its feet, still pushes as far. */
   _grip(G, T, X) {
-    const d = this.d, sc = d.scale, a = G.at + X, x = T[a] * sc, b = Math.max(RULE_AT, 0.62 * sc), z = b + T[a + 2] * sc + Math.max(0, 0.98 * sc - b) * clamp(T[a + 2], 0, 1), c = Math.cos(d.yaw), n = Math.sin(d.yaw);
+    const d = this.d, sc = d.scale, a = G.at + X, x = T[a] * sc, b = d.ruleAt || RULE_AT, z = b + T[a + 2] * sc + (d.ruleAt ? 0 : Math.max(0, 0.98 * sc - b) * clamp(T[a + 2], 0, 1)), c = Math.cos(d.yaw), n = Math.sin(d.yaw);
     d.root.updateMatrixWorld(true); G.rest = T[G.w];
     this._solve(G, d.pos.x + x * c + z * n, d.pos.y + T[a + 1] * sc, d.pos.z - x * n + z * c, clamp(T[X + G.k], 0, 1), 0);
   }

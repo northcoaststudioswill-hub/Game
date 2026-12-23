@@ -93,7 +93,7 @@ export class Setter {
 
   // ------------------------------------------------------------------ body
   _build(group) {
-    this.heft = new Heft(1.25);
+    this.heft = new Heft(1.25); this.jp = new Float32Array(5); this.jv = new Float32Array(5); this.shufT = 0; this.shufX = this.shufZ = 0; this.jolts = 0; this.reelStep = 0;   // (_jar)
     const root = this.root = new THREE.Group(); root.name = 'meru-setter';
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, emissive: '#ffd9a0', emissiveIntensity: 0 });
     this.mat = mat;
@@ -148,6 +148,10 @@ export class Setter {
       this.armG.push({ sh, el, wr });
     }
     group.add(root);
+    // the chips a blow knocks off it: one small draw, there only while they fly
+    const cg2 = paint(new THREE.TetrahedronGeometry(0.06), pale, 0.2, 91), N = 14; this.chipN = 0;
+    this.chips = new THREE.InstancedMesh(cg2, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), N); this.chips.name = 'meru-setter-chips'; this.chips.visible = false; this.chips.frustumCulled = false; group.add(this.chips);
+    this.chip = Array.from({ length: N }, () => ({ p: new V(), v: new V(), t: 9, a: 0 }));
   }
 
   // ------------------------------------------------------------------ what the game asks of it
@@ -175,7 +179,7 @@ export class Setter {
     let k = this.open;
     if (k > 1 && c && c.state === 'attack' && c.attackIndex === PLUNGE) k *= K.plungeK;
     this.hp -= (ray ? 1.6 * power / 2.2 : power) * k;
-    this.flash = 1; this.stats.hits++; this.heft.blow(this.yaw, dx, dz, power, clamp(((p.x - this.F.x) * Math.cos(this.yaw) - (p.z - this.F.z) * Math.sin(this.yaw)) * 3, -1, 1));
+    this.flash = 1; this.stats.hits++; this.heft.blow(this.yaw, dx, dz, power, clamp(((p.x - this.F.x) * Math.cos(this.yaw) - (p.z - this.F.z) * Math.sin(this.yaw)) * 3, -1, 1)); this._jar(p, dx, dz, ray ? 0.8 : Math.min(1.7, 0.6 + 0.4 * power));
     if (this.puffs) this.puffs.spawn(p.x, p.y, p.z, 4 + Math.min(6, power * 2) | 0, 0.9, dx * 0.6, dz * 0.6, 0.9);
     const S = this.link.game && this.link.game.sound; if (S) setterClack(S, p, 0.8);
     this._cracks();
@@ -727,6 +731,31 @@ export class Setter {
     this._cracks();
   }
 
+  /** A blow felt where it landed (drawn only), light ones too: the side struck gives and comes back, its arm is jarred,
+   *  the hub drops on its legs, a foot shifts to take it, and chips fly. `k`: 1 for a light blow. */
+  _jar(p, dx, dz, k) {
+    const c = Math.cos(this.yaw), s = Math.sin(this.yaw), x = (p.x - this.F.x) * c - (p.z - this.F.z) * s, l = Math.hypot(dx, dz) || 1;
+    const sd = Math.abs(x) > 0.1 ? Math.sign(x) : (this.jolts++ & 1) ? -1 : 1, v = this.jv;
+    v[0] += sd * 2.7 * k; v[1] += sd * 3 * k; v[2] += 1.5 * k; v[sd > 0 ? 3 : 4] += 4.2 * k; v[sd > 0 ? 4 : 3] += 1.4 * k;
+    this.shufX = -sd * 0.6 + (dx * c - dz * s) / l * 0.5; this.shufZ = (dx * s + dz * c) / l * 0.8; this.shufT = 0.06;
+    const n = 3 + Math.round(k * 2); this.chips.visible = true;
+    for (let i = 0; i < n; i++) { const q = this.chip[this.chipN = (this.chipN + 1) % this.chip.length], a = Math.random() * TAU; q.p.copy(p); q.v.set(-dx / l * 0.7 + Math.cos(a) * 1.5, 1.4 + Math.random() * 1.6, -dz / l * 0.7 + Math.sin(a) * 1.5); q.t = 0; q.a = a; }
+  }
+  _flyChips(dt) {
+    if (!this.chips.visible) return; let any = false; const M = this._lm;
+    for (let i = 0; i < this.chip.length; i++) {
+      const q = this.chip[i]; if (q.t < 0.8) { any = true; q.t += dt; q.v.y -= 9 * dt; q.p.addScaledVector(q.v, dt); if (q.p.y < this.F.y + 0.03) { q.p.y = this.F.y + 0.03; q.v.set(0, 0, 0); } else q.a += dt * 14; }
+      const z = q.t < 0.8 ? Math.min(1, (0.8 - q.t) * 5) : 0; M.makeRotationY(q.a).scale(this._q.setScalar(z)).setPosition(q.p); this.chips.setMatrixAt(i, M);
+    }
+    this.chips.instanceMatrix.needsUpdate = true; this.chips.visible = any;
+  }
+  /** One foot put out toward (x, z), its own left and ahead, to take what weight has gone that way. */
+  _footOut(x, z, a, out, hold) {
+    const l = Math.hypot(x, z) || 1; let b = -1, bd = -9; for (let i = 0; i < 3; i++) { const L = this.legs[i], q = L.sx * x + L.cz * z; if (q > bd) { bd = q; b = i; } }
+    if (b !== this.catch_ || this.catchT <= 0) { if (this.catch_ >= 0 && this.catch_ !== b) this.legs[this.catch_].ex = this.legs[this.catch_].ez = 0; this.catch_ = b; const L = this.legs[b]; L.ex = x / l * a + L.sx * out; L.ez = z / l * a + L.cz * out; }
+    this.catchT = hold;
+  }
+
   /** Its weight, on top of the pose (drawn only): the post winds up against its feet before a sweep and leads the peel
    *  round, a blow rocks it, and the arms swing after. The sweeping peel's bearing is left where the stroke has it. */
   _weigh(dt) {
@@ -736,19 +765,24 @@ export class Setter {
       else if (s === 'recover' && H.was === 'sweep') { H.add(1, 0, sg * 0.6); H.add(0, 0, 0.5); }
       else if (s === 'scoopRec') H.add(0, 0, 0.8);
       else if (s === 'free') H.add(0, -0.05, -1);
+      else if (s === 'hunt' && H.was === 'reel') { H.add(0, 0, 1.3); H.add(3, 0, 0.7); }        // it has its feet again: down on them, and at him
+      this.reelStep = 0;
     }
     if (s === 'stamp' && this.stamped && !H.stamped) { H.add(0, 0.03, 1.1); H.add(3, 0.05, 0.9); }
     H.stamped = s === 'stamp' && this.stamped;
     H.step(dt);
+    const J = this.jp, jv = this.jv, nj = dt > 0.012 ? 2 : 1, hj = Math.min(dt, 0.05) / nj; for (let q = 0; q < nj; q++) for (let i = 0; i < 5; i++) { const w = i === 2 ? 17 : 13, z = i === 2 ? 0.36 : 0.23; jv[i] += (-w * w * J[i] - 2 * z * w * jv[i]) * hj; J[i] = clamp(J[i] + jv[i] * hj, -0.45, 0.45); }
+    this._flyChips(dt);
     let to = 0, rate = 5;
     if (s === 'sweepWind') { to = sg * 0.62; rate = 7; } else if (s === 'sweep') { to = -sg * 0.7; rate = 15; } else if (s === 'recover') rate = 4;
     H.tw += (to - H.tw) * (1 - Math.exp(-dt * rate));
     T.rotation.y = H.tw + H.twist; T.rotation.x += H.pitch; T.rotation.z = H.roll - H.tw * 0.1;
+    const jk = 0.35 + 0.65 * this.give; T.rotation.z += J[0] * jk; T.rotation.y += J[1] * jk;
     this.root.rotation.x += H.pitch * 0.3; this.root.rotation.z += H.roll * 0.3;
     if (s !== 'carry' && s !== 'setDown') {                       // (holding him, the peels stay under him)
       const a = this.armG, w = this.sweepArm || 0, still = s === 'sweepWind' || s === 'sweep' ? 1 : 0;
       a[w].sh.rotation.y -= H.tw * still; a[1 - w].sh.rotation.y -= H.tw * 0.35;
-      for (let i = 0; i < 2; i++) { const q = i === w && still ? 0.25 : 1; a[i].sh.rotation.x += H.v[0] * 0.09 * q; a[i].el.rotation.x -= Math.abs(H.v[0]) * 0.07 * q; a[i].sh.rotation.y += H.v[2] * 0.05 * q; }
+      for (let i = 0; i < 2; i++) { const q = i === w && still ? 0.25 : 1; a[i].sh.rotation.x += H.v[0] * 0.09 * q; a[i].el.rotation.x -= Math.abs(H.v[0]) * 0.07 * q; a[i].sh.rotation.y += H.v[2] * 0.05 * q; const j = J[3 + i] * q, sd = i ? -1 : 1; a[i].sh.rotation.y += sd * j * 0.7; a[i].sh.rotation.x -= j * 0.45; a[i].el.rotation.x -= Math.abs(j) * 0.5; a[i].wr.rotation.x += j * 0.8; a[i].wr.rotation.z = sd * j * 0.9; }
     }
     this._legs(dt);
   }
@@ -761,19 +795,21 @@ export class Setter {
     // what it lets its legs do: nothing while its peels are on the floor or hold something
     const free = s === 'hunt' || s === 'reel' || s === 'free' || s === 'sweepWind' || s === 'sweep' || s === 'recover' || s === 'stamp' || s === 'admire' || (s === 'settle' && this.last.phase === 'stand') ? 1 : 0;
     this.give += (free - this.give) * (1 - Math.exp(-dt * 9)); const give = this.give;
-    const sag = s === 'reel' ? (this.t < 0.4 ? 0.17 : this.t < 1.1 ? 0.09 : 0.03) : s === 'sweepWind' ? 0.07 : s === 'sweep' ? 0.1 : s === 'free' ? 0.05 : s === 'stamp' && !this.stamped ? 0.06 : 0;
+    const sag = s === 'reel' ? (this.t < 0.4 ? 0.17 : this.t < (this.reelDur || 1.6) - 0.3 ? 0.1 : 0.02) : s === 'sweepWind' ? 0.07 : s === 'sweep' ? 0.1 : s === 'free' ? 0.05 : s === 'stamp' && !this.stamped ? 0.06 : 0;
     this.sag += (sag - this.sag) * (1 - Math.exp(-dt * (s === 'reel' && this.t < 0.4 ? 16 : 7)));
     const ox = -H.roll, oz = H.pitch, o = Math.hypot(ox, oz), rear = s === 'stamp' ? this.legLift[0] * 0.34 : 0;
-    const daze = s === 'reel' ? 0.075 * Math.exp(-this.t * 1.1) * Math.min(1, this.t * 4) : 0, da = this.t * 6;     // turned, it goes round on its legs before it finds its balance
-    const hx = give * (ox * 0.6 + H.tw * 0.07) + daze * Math.sin(da), hz = give * (oz * 0.6 - rear) + daze * Math.cos(da);
-    T.rotation.z -= daze * 1.1 * Math.sin(da); T.rotation.x += daze * 1.1 * Math.cos(da);
-    let hy = -give * (this.sag + o * 0.3 + H.squash * 0.7);
+    // turned, it goes round on its legs, putting a foot out each time it goes too far, until it finds its balance: all the while it is open
+    const RD = this.reelDur || 1.6, ru = this.t / RD, dz1 = s === 'reel' ? Math.min(1, this.t * 4) * clamp((RD - this.t) / 0.28, 0, 1) * (1 - 0.35 * ru) : 0, daze = 0.09 * dz1, da = this.t * 5.2 + (this.sweepArm ? 0 : 3.1);
+    const hx = give * (ox * 0.6 + H.tw * 0.07 - this.jp[0] * 0.3) + daze * Math.sin(da), hz = give * (oz * 0.6 - rear) + daze * 0.7 * Math.cos(da);
+    T.rotation.z -= dz1 * 0.15 * Math.sin(da); T.rotation.x += dz1 * 0.08 * Math.cos(da);
+    if (dz1 > 0) { const a = this.armG, w = dz1 * 0.42 * Math.sin(da - 0.7); a[0].sh.rotation.x += w; a[1].sh.rotation.x -= w; }        // its arms go up and down to hold it
+    if (s === 'reel' && dt > 0 && this.t > 0.42 + this.reelStep * 0.38 && this.t < RD - 0.12) { this.reelStep++; this._footOut(Math.sin(da), Math.cos(da) * 0.7, 0.1, 0.1, 0.34); }
+    if (this.shufT > 0 && (this.shufT -= dt) <= 0 && free && s !== 'reel') this._footOut(this.shufX, this.shufZ, 0.11, 0.08, 0.4);
+    let hy = -give * (this.sag + o * 0.3 + H.squash * 0.7 + clamp(this.jp[2], -0.02, 0.2));
     // too far over: the foot on that side goes out to catch it
     this.catchT -= dt;
     if (free && o > 0.17 && this.catchT < 0.25 && dt > 0) {
-      let b = -1, bd = -9; for (let i = 0; i < 3; i++) { const L = this.legs[i], q = L.sx * ox + L.cz * oz; if (q > bd) { bd = q; b = i; } }
-      if (b !== this.catch_ || this.catchT <= 0) { if (this.catch_ >= 0 && this.catch_ !== b) this.legs[this.catch_].ex = this.legs[this.catch_].ez = 0; this.catch_ = b; const L = this.legs[b]; L.ex = ox / o * 0.13 + L.sx * 0.13; L.ez = oz / o * 0.13 + L.cz * 0.13; }
-      this.catchT = 0.6;
+      this._footOut(ox, oz, 0.13, 0.13, 0.6);
     }
     if (this.catch_ >= 0 && this.catchT <= 0) { const L = this.legs[this.catch_]; L.ex = L.ez = 0; this.catch_ = -1; }
     // where each foot is, on the ground
@@ -812,7 +848,7 @@ export class Setter {
     const r = this.root, F = this.F;
     r.position.set(F.x, F.y + this.bob, F.z); r.rotation.set(0, this.yaw, 0);
     this.torso.rotation.set(this.lean, 0, 0);
-    this.arms.forEach((M, i) => { const G = this.armG[i]; G.sh.rotation.set(-M.pt, M.sw, 0); G.el.rotation.x = -M.el; G.wr.rotation.x = -M.wr; });
+    this.arms.forEach((M, i) => { const G = this.armG[i]; G.sh.rotation.set(-M.pt, M.sw, 0); G.el.rotation.x = -M.el; G.wr.rotation.x = -M.wr; G.wr.rotation.z = 0; });
     const g = Math.max(this.glow, this.flash * 0.8);
     this.glowMat.opacity = Math.min(1, g * 1.2);
     if (this.pressed) this.glowMat.color.setRGB(1, 0.32, 0.12); else this.glowMat.color.setRGB(1, 0.82, 0.54);

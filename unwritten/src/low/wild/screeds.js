@@ -91,9 +91,18 @@ export class Screeds {
     const o = this.cur; if (!this.alive || this.wild.dust > 0.5) return false; const q = this._on(o, p.x, p.z); if (q.d > (ray ? 0.6 : 0.62) || p.y < o.y - 0.4 || p.y > this.top + 0.5) return false;
     if (o.st === 'home') this._to(o, 'notice');
     let k = o.st === 'open' ? o.openK : o.st === 'swing' || o.st === 'run' || o.st === 'drop' ? 0.35 : 0.55; if (ray) k *= 0.8;
-    o.hp -= power * k; o.flash = 1; o.sh = 1; const S = this.sound; if (o.st !== 'open') { o.x += dx * 0.06; o.z += dz * 0.06; }
+    o.hp -= power * k; o.flash = 1; o.sh = 1; this._jolt(o, dx, dz, q.t / SCREED.half, ray ? 0.7 : Math.min(1.7, 0.6 + 0.4 * power)); const S = this.sound; if (o.st !== 'open') { o.x += dx * 0.06; o.z += dz * 0.06; }
     this._v.set(q.x, o.y + 0.4, q.z); this.wild.puffs.spawn(q.x, o.y + 0.4, q.z, 5, 0.9, dx * 0.6, dz * 0.6, 0.7); const f = 1 - o.hp / K.hp; if (S && Math.floor(f * 3) > (o.cr || 0)) { o.cr = Math.floor(f * 3); screedCrack(S, this._v); }
     if (o.hp <= 0) { this._break(o, S); this.link.felled(); } return true;
+  }
+  /** (Drawn only, as all of J is.) What a blow does to a board: it rocks over on its edge the way it was struck, slews round if that was toward an end, and the end that was struck jumps. */
+  _jolt(o, dx, dz, t, k) {
+    const J = o.J || (o.J = { t: 0, vt: 0, l: 0, vl: 0, y: 0, vy: 0 }), l = Math.hypot(dx, dz) || 1, f = (dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) / l, up = 1 - Math.min(1, o.rear * 1.5);
+    J.vt += (f < 0 ? -1 : 1) * (5 + 4 * Math.abs(f)) * k * (0.35 + 0.65 * up); J.vy -= t * f * 4 * k * up; J.vl += (t < 0 ? -1 : 1) * (2.1 + 1.6 * Math.abs(t)) * k * (0.4 + 0.6 * up);
+  }
+  _springs(o, dt) {
+    const J = o.J; if (!J) return; const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
+    for (let i = 0; i < n; i++) { J.vt -= (170 * J.t + 9 * J.vt) * h; J.t += J.vt * h; J.vl -= (230 * J.l + 11 * J.vl) * h; J.l += J.vl * h; J.vy -= (120 * J.y + 10 * J.vy) * h; J.y += J.vy * h; }
   }
   _break(o, S) {
     this._to(o, 'down'); this.wins++; o.bx = o.x; o.bz = o.z; o.rear0 = o.rear; o.by = o.yaw; o.tilt0 = o.tilt; if (S) screedCrack(S, this._v, true); this.wild.note('screed-down', o.x, o.z, 14);
@@ -115,7 +124,7 @@ export class Screeds {
     this.link.update(dt, near && near.d < 30 ? c : null); if (near && near.d < 30 && c && this.link.blowAt < 0) this.link.blowAt = -9;
     for (const o of this.list) {
       if (o.d > 80) { if (o.st !== 'down' && o.st !== 'work') { this._to(o, 'work'); o.x = o.hx; o.z = o.hz; } continue; }
-      this._one(o, dt, p, c, w); this._draw(o, n); n += 2;
+      this._one(o, dt, p, c, w); this._springs(o, dt); this._draw(o, n); n += 2;
     }
     this.im.count = n; this.im.visible = n > 0; if (n) this.im.instanceMatrix.needsUpdate = true;
     for (const o of this.list) { const on = o === near && o.d < 62; if (on && !this.levels[o.i]) this.levels[o.i] = this._level(o); if (this.levels[o.i]) this.levels[o.i].visible = on; }
@@ -215,20 +224,36 @@ export class Screeds {
     if (a === 'plant') { o.pickEnd = t > 0 ? -1 : 1; const f = (p.x - o.x) * s + (p.z - o.z) * c; o.sgn = -o.pickEnd * (f >= 0 ? 1 : -1) * -1; o.sgn = f >= 0 ? o.pickEnd : -o.pickEnd; }
     if (a === 'rear') o.pickEnd = t > 0 ? -1 : 1;
   }
+  /** What is only drawn of it, over what it is doing: into _x (tilt, lift, up). It chatters as it leans; draws back before it drops; and works to get itself out, a heave at a time. */
+  _extra(o) {
+    let tilt = 0, lift = 0, up = 0; const J = o.J;
+    if (o.st === 'lean') { const u = clamp01(o.t / K.run.wind); tilt = -0.2 * u; lift = 0.055 * u * Math.sin(o.t * 46); up = 0.05 * u; }
+    else if (o.st === 'stand') { const a = o.t - K.fall.stand * (o.hp < K.hp * 0.45 ? 0.82 : 1); tilt = 0.05 * Math.sin(o.t * 9) * Math.exp(-2.5 * o.t); if (a > 0) up = -0.17 * Math.sin(clamp01(a / K.fall.fix) * Math.PI * 0.5); }
+    else if (o.st === 'drop') up = -0.17 * (1 - smoothstep(0, 0.4, o.t / K.fall.drop));
+    else if (o.st === 'open' && o.openS > 1) {   // (three heaves, each a little further)
+      const q = (o.t / o.openS - 0.26) / 0.17, n = Math.floor(q); if (q > 0 && n < 3) { const v = q - n, b = Math.sin(Math.PI * Math.min(1, v * 1.25)) * (0.6 + 0.2 * n); if (o.over2 || o.flatOpen) { tilt = (o.over2 ? 1 : -1) * 0.34 * b; lift = 0.05 * b * (n & 1 ? 1 : -1); } else { tilt = -0.2 * b; lift = 0.09 * b * (n & 1 ? 1 : -1); } if (n !== o.hv) { o.hv = n; if (o.d < 40) this.wild.puffs.spawn(o.x, o.y + 0.05, o.z, 5, 0.8, 0, 0, 0.6); } } else o.hv = -1;
+    }
+    if (J) { tilt += J.t; lift += J.l; } _x.tilt = tilt; _x.lift = lift; _x.up = up; _x.yaw = J ? J.y : 0;
+  }
   _draw(o, i) {
+    this._extra(o); const X = _x, high = o.st === 'rear' || o.st === 'stand' || o.st === 'drop';
     const s = o.sh > 0.02 ? (Math.random() - 0.5) * 0.05 * o.sh : 0, T = this.low.land, sy = Math.sin(o.yaw), c = Math.cos(o.yaw), L = SCREED.half, e = o.end;
     // lying along the ground: from the ground under its two ends
-    const ya = T.groundAt(o.x + c * L, o.z - sy * L), yb = T.groundAt(o.x - c * L, o.z + sy * L), mid = Math.max((ya + yb) / 2, T.groundAt(o.x, o.z)), roll = Math.atan2(ya - yb, 2 * L);
-    const lie = smoothstep(0.6, 1.3, Math.abs(o.tilt));                                  // (laid over, its bow or its grips are under it)
-    this._e.set(o.tilt, o.yaw, 0); this._q.setFromEuler(this._e); this._m.compose(this._v.set(o.x + s, mid - o.sink * (1 - lie) + lie * (o.tilt > 0 ? 0.24 : 0.17), o.z), this._q, this._s);
+    const ya = T.groundAt(o.x + c * L, o.z - sy * L), yb = T.groundAt(o.x - c * L, o.z + sy * L), flat = Math.max((ya + yb) / 2, T.groundAt(o.x, o.z)); let mid = flat, roll = Math.atan2(ya - yb, 2 * L), gone = 0;
+    if (high) {   // (it goes up about the end that is planted, and that end stays where it is, on its own ground)
+      gone = (o.px - o.x) * c - (o.pz - o.z) * sy; const yp = T.groundAt(o.px, o.pz), D = (gone - 2 * L * e); roll = Math.atan2(e * (yp - T.groundAt(o.x + c * D, o.z - sy * D)), 2 * L); mid = lerp(yp - gone * Math.sin(roll * (1 - o.rear)), flat, o.st === 'rear' ? 1 - Math.min(1, o.rear * 8) : 0);
+    }
+    const lf = (o.lift * (o.st === 'swing' ? 1 - 0.5 * Math.min(1, o.t * 8) : 1)) + X.lift; mid += L * Math.abs(Math.sin(lf)) * 0.75;   // (an end goes up; the other does not go down)
+    const tl = o.tilt + X.tilt, lie = smoothstep(0.6, 1.3, Math.abs(tl));                                  // (laid over, its bow or its grips are under it)
+    this._e.set(tl, o.yaw + X.yaw, 0); this._q.setFromEuler(this._e); this._m.compose(this._v.set(o.x + s, mid + (high ? 0 : X.up) - o.sink * (1 - lie) + lie * (o.tilt > 0 ? 0.24 : 0.17), o.z), this._q, this._s);
     // its own roll: an end lifted, or right up on the one that is planted
-    const up = o.rear * Math.PI / 2 * (o.rear > 0.001 ? 1 : 0); this._e.set(0, 0, roll * (1 - o.rear) + o.lift + 0); this._m2.makeRotationFromEuler(this._e); this._m.multiply(this._m2);
-    if (up) { const gone = o.st === 'stand' || o.st === 'drop' ? 0 : L * e; this._m2.makeTranslation(gone, 0, 0); this._m.multiply(this._m2); this._e.set(0, 0, -e * up); this._m2.makeRotationFromEuler(this._e); this._m.multiply(this._m2); this._m2.makeTranslation(-L * e, 0, 0); this._m.multiply(this._m2); }
+    const up = o.rear > 0.001 ? (o.rear - (high ? X.up : 0)) * Math.PI / 2 : 0; this._e.set(0, 0, roll * (1 - o.rear) + lf); this._m2.makeRotationFromEuler(this._e); this._m.multiply(this._m2);
+    if (up) { this._m2.makeTranslation(gone, 0, 0); this._m.multiply(this._m2); this._e.set(0, 0, -e * up); this._m2.makeRotationFromEuler(this._e); this._m.multiply(this._m2); this._m2.makeTranslation(-L * e, 0, 0); this._m.multiply(this._m2); }
     // its two halves, the joint between them opening as it is worn
     for (let h = 0; h < 2; h++) { this._e.set(0, h ? Math.PI : 0, 0); this._m2.makeRotationFromEuler(this._e); if (h) { _f.makeScale(1, 1, -1); this._m2.multiply(_f); } const g = o.gap + 0.0; _g.makeRotationZ((h ? -1 : 1) * (o.kink || 0) * 0.5); _t.makeTranslation((h ? -1 : 1) * g * 0.5, 0, 0); _r.multiplyMatrices(this._m, _t).multiply(_g).multiply(this._m2); this.im.setMatrixAt(i + h, _r); }
   }
   probe() { const o = this.cur; return o ? { st: o.st, t: o.t, x: o.x, z: o.z, y: o.y, yaw: o.yaw, hp: o.hp, d: o.d, hx: o.hx, hz: o.hz, end: o.end, px: o.px, pz: o.pz, miss: o.miss, i: o.i } : null; }
 }
-const _n = { x: 0, z: 0, d: 0, t: 0 }, _f = new THREE.Matrix4(), _g = new THREE.Matrix4(), _t = new THREE.Matrix4(), _r = new THREE.Matrix4();
+const _x = { tilt: 0, lift: 0, up: 0, yaw: 0 }, _n = { x: 0, z: 0, d: 0, t: 0 }, _f = new THREE.Matrix4(), _g = new THREE.Matrix4(), _t = new THREE.Matrix4(), _r = new THREE.Matrix4();
 /** Something solid, higher than its edge, at (x, z)? */
 function _solid(C, x, z, y) { C._check(); const n = C._gather(x, z, 0.3), S = C.shapes, I = C._cand; for (let k = 0; k < n; k++) { const s = S[I[k]]; if (s.solid && s.yMax > y + 0.5 && s.y0 < y + 1 && s.sd(x, z) < 0.3) return true; } return false; }

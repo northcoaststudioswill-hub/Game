@@ -15,7 +15,9 @@ import { cue } from './cues.js';
 const MAX = 4, SEGS = 120, PTS = 9;
 const hash = (n) => { n = Math.imul(n ^ (n >>> 15), 2246822519); n = Math.imul(n ^ (n >>> 13), 3266489917); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 const BOIL = 12, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-/** How far ahead of a Draft's middle the line is laid (m): its hands go there (motion.js). */
+/** How far ahead of a Draft's middle the line is laid (m): its hands go there (motion.js). A bigger figure's hands come
+ *  down further out (`at`): its line is drawn from there, and gives that lead back over its first metre and a half, so that
+ *  what it reaches, and when, is the same for all of them. */
 export const RULE_AT = 0.9;
 
 export class Rules {
@@ -38,7 +40,7 @@ export class Rules {
     const E = (o.hw || 3.2) + 0.25;
     const r = {
       from: s, ox: s.pos.x + dx * RULE_AT, oz: s.pos.z + dz * RULE_AT, oy: s.pos.y, dx, dz, px: -dz, pz: dx,
-      hw: o.hw || 3.2, speed: o.speed || 7, max: o.max || 10, dmg: o.dmg || 14, d: 0, prevD: 0,
+      hw: o.hw || 3.2, speed: o.speed || 7, max: o.max || 10, dmg: o.dmg || 14, d: 0, prevD: 0, gap: (o.at || RULE_AT) - RULE_AT,
       phase: 'laid', t: 0, fade: 1, seed: (s.seed * 53 + this.D.time * 100) | 0, done: false, ys: null,
       a: -E, b: E, ink: 9,                             // how much of it is drawn yet (a hand ruling it: scrawl.js), and how far the black has run out along it
     };
@@ -87,7 +89,7 @@ export class Rules {
     for (const r of this.list) {
       const heavy = r.phase !== 'laid', k = r.fade;
       const ink = heavy ? 0.018 : 0.11, cr = ink + (1 - k) * 0.25, cg = ink * 0.85 + (1 - k) * 0.23, cb = ink * 0.8 + (1 - k) * 0.21;
-      const cx = r.ox + r.dx * r.d, cz = r.oz + r.dz * r.d;
+      const dd = r.d + r.gap * Math.max(0, 1 - r.d / 1.5), cx = r.ox + r.dx * dd, cz = r.oz + r.dz * dd;
       // the ground under it, sampled along its length on each redraw (twelve a second), never per frame per point
       if (!r.ys || r._yStep !== step) {
         r._yStep = step; r.ys = r.ys || new Float32Array(PTS);
