@@ -2,6 +2,7 @@
 // rock between the places may read it.
 //
 //   ROUTE    the drays' round: a closed line past every place, outside every SITES circle. Two herds go round it.
+//            It goes through the arch on the long road and over the dry bed where the roads cross it (forms/plan.js).
 //            It wants about 2.5 m clear either side; where something stands on it they edge round (drays.js).
 //   HAUNTS   the screeds' levels: ground they have scraped flat and keep so. Nobody else goes there.
 //   BEATS    the stretches of road the whisks sweep.      FLOCKS   where the riddles sift.
@@ -12,14 +13,15 @@ import { SITES } from './../plan.js';
 export const WIND = { x: 0.97, z: 0.243 };
 
 export const ROUTE = [
-  [629, -32], [646, -58], [675, -74], [709, -74], [754, -79], [770, -78], [787, -67], [790, -52], [781, -35], [771, -1], [767, 12], [770, 35],
-  [797, 69], [805, 81], [809, 104], [794, 112], [767, 95], [733, 92], [706, 95], [686, 72], [667, 72], [655, 67], [628, 51], [617, 42],
-  [603, 13], [588, 6], [562, 16], [540, 21], [528, 10], [524, 0], [527, -10], [540, -27], [564, -30], [593, -37],
+  [635, -22], [645, -39], [656, -65], [683, -72], [704, -62], [737, -57], [768, -73], [788, -66], [791, -48], [783, -29], [775, 0], [773, 23],
+  [783, 36], [797, 52], [802, 72], [810, 101], [797, 111], [774, 96], [727, 92], [694, 84], [681, 70], [676, 66], [668, 55], [654, 50],
+  [644, 38], [621, 31], [607, 14], [590, 6], [578, 8], [561, 16], [547, 21], [533, 23], [519, 15], [517, 1], [525, -9], [543, -17],
+  [561, -19], [589, -19], [610, -20],
 ];
 /** Where the herds stand a while, as they did when there was someone to unload them: the points of ROUTE nearest the places. */
-export const STOPS = [[676, -66], [766, 12], [790, 111], [688, 76], [628, 50], [606, 13]];
+export const STOPS = [[683, -72], [783, -29], [810, 101], [676, 66], [621, 31], [590, 6]];
 
-export const HAUNTS = [{ x: 735, z: -30 }, { x: 745, z: 50 }, { x: 515, z: -85 }, { x: 870, z: 135 }];
+export const HAUNTS = [{ x: 742, z: -10 }, { x: 522, z: -45 }, { x: 707, z: 65 }, { x: 857, z: 160 }];
 export const LEVEL_R = 13;
 
 /** road: plan.js ROADS id; near [x, z]: the beat's middle is the road's nearest point to it. */

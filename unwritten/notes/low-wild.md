@@ -41,7 +41,7 @@ steer round anything solid that has been put on the line, up to 8 m either way.
 
 ## The screed
 
-Four of them, on four levels away from the roads (`plan.js HAUNTS`), at least 20 m outside every place. Only the one he
+Four of them, on four levels away from the roads (`plan.js HAUNTS`), at least 25 m outside every place. Only the one he
 is on is ever up. Off its level it gives up, knocks once, goes back to its lines and mends.
 
 | attack | tell | answer | hurts |
@@ -76,4 +76,19 @@ If something in one of the places is awake it blows itself out in 4 s.
 
 ## Costs
 
-COSTS
+Measured at six places with the real rock standing (road, hollow, drays, screed, wash, kiln), everything of `low-wild`:
+
+| | triangles | into the shadow map | draws, shadows counted | update |
+|---|---|---|---|---|
+| most, clear air | 60k | 12k | 16 | 0.1 to 0.3 ms, once 0.65 |
+| most, in the dust | 65k | 11k | 18 | the same |
+
+Growth is about 31k of it (780 tussocks, 200 seed-heads, 46 reeds, 22 bushes at most), a herd with its rollers 10k. Only
+the drays within 48 m and the nearest nine bushes throw shadows. The dust adds four draws of its own (the wall, its
+depth, the dome, the grains) for as long as it is there.
+
+## What to keep in mind
+
+- `plan.js` has the drays' round and the screeds' levels as plain numbers. Rock on the round is steered round if there
+  is room within 8 m; rock on a level is not looked for.
+- A full lap was run with him beside the lead dray and the arch, the fins and the dry bed standing: it touched nothing.

@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { TAU, makeRng, fbm2, noise2, smoothstep, clamp01 } from '../../core/math.js';
 import { roadAt, edgeIn } from '../height.js';
 import { LAKE, MARGIN, lineZ } from '../plan.js';
+import { WASH } from '../forms/plan.js';
 import { siteOut, levelOut } from './plan.js';
 import { grassGeo, headGeo, reedGeo, bushGeo, tintGrowth } from './shapes.js';
 import { growingMat, shadowNearest } from './mats.js';
@@ -58,6 +59,7 @@ export class Growth {
         const so = siteOut(x, z); if (so < -5 || this.wild.rock(x, z) < 0.2) continue;
         const lv = levelOut(x, z); if (lv < 0.2) continue;
         let g = this.lush(x, z, L); if (L.road < 0.12) continue;
+        const pan = Math.hypot(x - WASH.pan.x, z - WASH.pan.z) - WASH.pan.r; if (pan < -1.5) g *= 0.12; if (pan < 0) L.damp = 0;                 // (dried clay: only its edge and its cracks)
         if (so < 0) g *= 0.35 * (1 + so / 5);
         const track = this.wild.trackD(x, z); if (track < 1.75) continue;
         if (lv < 2.6) g = Math.max(g, 0.75);

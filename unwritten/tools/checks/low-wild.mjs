@@ -10,7 +10,7 @@ export default async ({ ev, page, assert }) => {
   // ---- what stands, what it costs
   const A = await ev(() => {
     const g = __game, w = g.low.wild, out = { tris: 0, draws: 0, at: '', bad: [], ms: 0, low: 1e9 };
-    for (const [x, z] of [[575, 20], [722, -8], [690, 85]]) {
+    for (const [x, z] of [[575, 20], [729, 0], [690, 85]]) {
       g.teleportTo(x, z, 1.5); g.simulate(0.5, {}); g.render(); let T = 0, D = 0;
       w.group.traverseVisible((m) => { if (!(m.isMesh || m.isPoints) || !m.visible) return; const q = m.geometry, n = m.isInstancedMesh ? m.count : 1; if (!n) return; D++; if (m.isPoints) return; T += (q.index ? q.index.count : q.attributes.position.count) / 3 * n; if (m.castShadow) D++; });
       if (T > out.tris) { out.tris = Math.round(T); out.at = x + ',' + z; } out.draws = Math.max(out.draws, D); out.low = Math.min(out.low, w.growth.meshes[0].count);
@@ -43,6 +43,7 @@ export default async ({ ev, page, assert }) => {
       while (T < most && S.cur && S.cur.st !== 'down' && !(how === 'none' && h() < h0 - 5)) {
         const o = S.cur, st = o.st; if (st !== was) { was = st; done = false; seen[st] = (seen[st] || 0) + 1; } const dx = o.x - c.pos.x, dz = o.z - c.pos.z, q = S._on(o, c.pos.x, c.pos.z), to = Math.atan2(q.x - c.pos.x, q.z - c.pos.z), d = q.d;
         if (how === 'none') { step(1 / 60, 0); continue; }
+        if (how === 'mash') { g.cam.yaw = to; step(1 / 60, 1, d < 1.1 && Math.round(T * 60) % 8 === 0 ? ['attack'] : null); if (h() < h0 - 60) break; continue; }
         if (st === 'run' && !done && -(dx * o.fx + dz * o.fz) < 2.6) { done = true; step(1 / 60, 0, ['jump']); }
         else if (st === 'swing' && !done) { done = true; g.cam.yaw = Math.atan2(dx, dz); step(1 / 60, 1, ['attack']); }
         else if ((st === 'stand' && o.t > 0.6) || st === 'drop') { g.cam.yaw = o.yaw; step(1 / 60, 1); }
@@ -57,6 +58,7 @@ export default async ({ ev, page, assert }) => {
   assert(F1.lost >= 10 && F1.lost < 40, `standing there cost him ${F1.lost}`); assert(F1.busy, 'low.busy() does not know of the screed'); assert((F1.after === 'work' || F1.after === 'home') && F1.quiet && F1.kept < 14, `it did not give up off its ground: ${JSON.stringify(F1)}`);
   const F2 = await ev(() => { const g = __game, S = g.low.wild.screeds; S.reset(); __on(); return __fight('read', 60); });
   assert(F2.st === 'down', `could not be won: ${JSON.stringify(F2)}`); assert(F2.lost < 40, `reading it still cost ${F2.lost}`);
+  const F4 = await ev(() => { const g = __game; g.low.wild.screeds.reset(); __on(); const r = __fight('mash', 30); g.low.wild.screeds.reset(); __on(); __fight('read', 60); return r; }); assert(F4.lost >= 25, `striking without looking cost him only ${F4.lost}`);
   const F3 = await ev(() => {
     const g = __game, w = g.low.wild, o = w.screeds.cur, r = { lies: null }; g.simulate(2, {}, 1 / 30); r.lies = o.st; const R = { id: 'check', onRest: [] }; g.low.rests.push(R); w._rt = 0; g.simulate(0.1, {}); r.heard = R.onRest.length; for (const f of R.onRest) f({ reason: 'rest' }); r.rested = o.st; r.hp = o.hp; g.low.rests.splice(g.low.rests.indexOf(R), 1);
     // he comes apart on its ground, and can come back
