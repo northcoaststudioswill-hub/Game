@@ -731,7 +731,7 @@
     var arm = D.arm * 0.8, trunk = D.shY - D.hipY, hy = cl((o.hy == null ? 0.2 : o.hy) / sc, 0.04, D.shY - arm + 0.1), hz = cl((o.hz == null ? 0.3 : o.hz) / sc, 0.15, 0.5), gk = 0.3 + 0.7 * g, dip = cl(o.dip || 0, 0, 1);
     var low = sm(cl((D.shY - arm - hy) / (D.shY * 0.48), 0, 1)) * gk, lean = 0.16 + 0.9 * low, top = 1 - low;
     var sh = Math.sin(tt * 33) * 0.014 * st, br = Math.sin(tt * (3.2 + 4 * st)) * (0.012 + 0.03 * st);
-    var drop = cl(D.hipY - (hy + arm - trunk * Math.cos(lean)), 0, 0.64 * D.hipY) * gk, back = cl(Math.sin(lean) * trunk - hz + 0.05, 0, 0.3);
+    var drop = cl(D.hipY - (hy + arm - trunk * Math.cos(lean)), 0, 0.68 * D.hipY) * gk, back = cl(Math.sin(lean) * trunk - hz + 0.05, 0, 0.3);
     reset(m);
     // hips back and down, a long flat back; as it comes up the hips drive through and he leans back against the weight
     n.pelvis.rotation.set(lean * 0.55 - 0.1 * top * st, 0, sh); n.pelvis.position.z = m.rest.pelvis.z - back - 0.03 * top * st;

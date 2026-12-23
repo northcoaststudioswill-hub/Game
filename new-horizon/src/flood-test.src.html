@@ -3977,7 +3977,7 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     var a1, a2, c1, c2, rt;
     if (mode === 'end') { a1 = a2 = s * (P.L / 2 + 0.02); c1 = 0.13; c2 = -0.13; rt = (P.along === 'x' ? s : -s) > 0; }
     else { if (aS == null) aS = s * (P.L / 2 - 0.3); a1 = aS + s * 0.16; a2 = aS - s * 0.16; c1 = c2 = n * (P.hw + 0.025); rt = (P.along === 'x' ? -n * s : n * s) > 0; }
-    return rt ? { R: [a1, 0.035, c1], L: [a2, 0.035, c2] } : { L: [a1, 0.035, c1], R: [a2, 0.035, c2] };
+    return rt ? { R: [a1, 0.08, c1], L: [a2, 0.08, c2] } : { L: [a1, 0.08, c1], R: [a2, 0.08, c2] }; // the wrist: his fingers are hooked under the edge below it
   }
   function lfHandPt(P, loc, out) { lfLocal(P, loc[0], loc[1], loc[2]).applyMatrix4(P.g.matrix); out[0] = LF.v.x; out[1] = LF.v.y; out[2] = LF.v.z; return out; }
   // where he stands to take that hold, and which way he faces (on the flat)
@@ -3995,7 +3995,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     return { who: who, P: P, s: s, mode: mode, n: n, st: st, grip: lfGrip(P, s, mode, n, aS), w: 0, at: false, t: 0, hl: [0, 0, 0], hr: [0, 0, 0], hy: 0.2, strain: 0, dip: 0 }; }
   // walk him onto his mark and put his hands on it
   function lfLifterTick(Lf, dt, isE) {
-    var e = Lf.who, st = Lf.st, dx = st.x - e.x, dz = st.z - e.z, d = Math.hypot(dx, dz), mv = Math.min(d, LF.T.walk * dt); Lf.t += dt;
+    var e = Lf.who, st = Lf.st, P0 = Lf.P;
+    // as the piece tips up its end draws in toward the far end: he steps in after it, so his hands stay on it
+    if (Lf.mode === 'end') { lfHandPt(P0, Lf.grip.L, Lf.hl); lfHandPt(P0, Lf.grip.R, Lf.hr); var off = LF.T.stance * (e.m.fig.scale.y || 1) - 0.02; st.x = (Lf.hl[0] + Lf.hr[0]) / 2 + P0.u[0] * Lf.s * off; st.z = (Lf.hl[2] + Lf.hr[2]) / 2 + P0.u[1] * Lf.s * off; if (!isE && e.liftHelp && e.liftHelp.lf) { e.liftHelp.x = st.x; e.liftHelp.z = st.z; } }
+    var dx = st.x - e.x, dz = st.z - e.z, d = Math.hypot(dx, dz), mv = Math.min(d, LF.T.walk * dt); Lf.t += dt;
     if (isE) { if (d > 1e-4) { e.x += dx / d * mv; e.z += dz / d * mv; } e.vx = e.vz = EZ.vx = EZ.vz = 0; EZ.slide = 0; Lf.at = d - mv < 0.12 || Lf.t > 0.7; NH_PEOPLE.turn(e.m, st.yaw, dt * 1.6); }
     else { Lf.at = d < 0.16; if (Lf.at) { e.x += dx * Math.min(1, dt * 8); e.z += dz * Math.min(1, dt * 8); e.vx = e.vz = 0; NH_PEOPLE.turn(e.m, st.yaw, dt * 1.6); } }
     Lf.w = Math.max(0, Math.min(1, Lf.w + (Lf.at ? dt * 4.5 : -dt * 4))); lfHandPt(Lf.P, Lf.grip.L, Lf.hl); lfHandPt(Lf.P, Lf.grip.R, Lf.hr); Lf.hy = (Lf.hl[1] + Lf.hr[1]) / 2 - (e.sy || 0);
