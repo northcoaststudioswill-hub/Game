@@ -58,7 +58,7 @@ export class Pads {
       for (const k of [0, 1]) { const x = gp.axes[M.a[k * 2]] || 0, y = gp.axes[M.a[k * 2 + 1]] || 0; if (!s.calm[k] && (Math.hypot(x, y) < 0.4 || this.t - s.since > 1.5)) s.calm[k] = true; s.axes[k * 2] = s.calm[k] ? x : 0; s.axes[k * 2 + 1] = s.calm[k] ? y : 0; }
       // a press takes over; so does a stick, if it has just come out of its middle (one that hangs in a corner hasn't)
       const press = s.down.some((d, i) => d && !s.was[i]); let push = false;
-      for (const k of [0, 1]) { const m = Math.hypot(s.axes[k * 2], s.axes[k * 2 + 1]); if (m < 0.35) s.near[k] = true; else if (m > 0.6 && s.near[k]) { s.near[k] = false; push = true; } }
+      for (const k of [0, 1]) { const m = Math.hypot(s.axes[k * 2], s.axes[k * 2 + 1]); if (!s.calm[k]) continue; if (m < 0.35) s.near[k] = true; else if (m > 0.6 && s.near[k]) { s.near[k] = false; push = true; } }
       if (!away && (press || push)) act = gp.index;
     }
     this.first = false; if (act !== null) this.cur = act; const s = this.st.get(this.cur ?? now[0]?.index); return away || !s ? null : s;

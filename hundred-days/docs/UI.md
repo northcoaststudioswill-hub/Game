@@ -65,3 +65,15 @@ piece of the page that the title and the satchel share. `G.ui.marker`: `at`, `se
 
 **Checking it.** `node tools/screens.cjs outdir --sizes 1280x720,1920x1080 --text largest --set walk,talk,pages` takes every screen and measures it (text too
 small, plates over each other, words off the side). `node tools/satchel.cjs --part pad|keys|title|touch` walks every page and counts the presses.
+## The controller suite, as built (src/game/pad/)
+**Asking.** `G.input.hit(action)`, `held(action)`, `glyph(action)`, `say('{act} Talk')`, `label(action)`, `paint(ctx, action, x, y, h)`. Never a button number, never a
+button's name in a text. Actions and layouts are in `actions.js`; sixteen actions on sixteen buttons, so a change is always a swap and nothing can be lost.
+`where()` is `'city' | 'fight' | 'menu'`: in a menu the real A, B, X, Y, LB, RB, d-pad and stick always mean the same. Any `[data-glyph]` on the page redraws itself.
+- `bindings.set(action, button)` swaps, keeps and explains; `use(layout)`, `reset()`, `setKey(action, code)`, `on(fn)`. Kept for each controller by itself in `lhd-pad`.
+- `catch = (kind, what) => true` takes every press for a page that is listening (`.sticks`, `.nav`: those still work). View and Menu for three seconds: standard layout.
+- `G.rumble(strong, weak, ms, kind, action)`: kind is `steps | fights | city | ui`; with an action, its own trigger shakes where the browser can.
+- `G.wheel` (wheel.js): six places that never move. Add nothing to it lightly. `rate` slows the whole tick; a tap leaves it open.
+- `mountPad(node, G)` (section.js) is the settings section; its pages open on `sheet.js`.
+
+**Checking.** `node tools/suite.cjs [checks|trouble|fight|climb|day]`. `tools/pad.js` lets every tool write as if the layout were the standard one, and can drift, wear
+out, unplug, look away and be wired wrongly; `fight.cjs` and `player.cjs` take `--layout` and `--sim`.
