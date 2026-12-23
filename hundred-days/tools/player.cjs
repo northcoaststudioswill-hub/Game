@@ -307,13 +307,25 @@ const inPage = function (cfg) {
   const tired = (k) => (gaveUp.get(k) || 0) >= 3;
   const fail = (k, why) => { gaveUp.set(k, (gaveUp.get(k) || 0) + 1); if (D) D.retries++; note('retry', `${k}: ${why}`); };
 
+  /** A fight in a scene, plainly: go in, step aside from what's coming, strike the opening, and let them go. (tools/fighter.js is the one that measures.) */
+  function* fightOn(b) {
+    const F = G.fight, I = F.ilse, t0 = now(); let seen = null, n = 0; const walk = (y, m) => { const r = y - (G.cam.yaw + Math.PI); stick(-Math.sin(r) * m, -Math.cos(r) * m); };
+    while (F.busy && now() - t0 < 240) {
+      const T = F.target; if (F.asking) { stick(0, 0); yield* wait(0.7); yield* press(0, 0.08); yield* wait(0.4); continue; }
+      if (!T) { stick(0, 0); if (G.dialog) yield* scene(); yield; continue; }
+      const to = Math.atan2(T.pos.x - I.pos.x, T.pos.z - I.pos.z), d = F.reach(T), by = F.foes.find((f) => f.live && f.s === 'attack' && f.t < f.tHit);
+      if (by && seen !== by.a && by.t > by.tHit - 0.3) { seen = by.a; walk(to + (rnd() < 0.5 ? 1.5 : -1.5), 1); yield* press(1, 0.07); yield* wait(0.25); continue; } if (!by) seen = null;
+      if (d > 1.6) { walk(to, 1); yield; continue; } stick(0, 0); if (T.opened || !by) { yield* press(2, 0.07); yield* wait(0.22); if (++n % 3 === 0) yield* wait(0.5); } else yield;
+    }
+    stick(0, 0); note('side', `${b.id}: fight ${F.last?.verdict || ''} in ${(now() - t0).toFixed(0)} s${F.busy ? ', still going' : ''}`);
+  }
   /** A scene has sent her off to do something (sides/play.js): do it, and read what came of it. */
   function* errandOf(b) {
     const t0 = now(); while (C.away && now() - t0 < 300) {
       if (G.dialog) { yield* scene(); continue; }
       if (A.rhythm.run) { note('side', `${b.id}: winding`); yield* rhythm(); continue; }
       if (G.high?.run && !G.high.run.perch) { const r = yield* caper(); note('side', `${b.id}: climb ${JSON.stringify(r)}`); continue; }
-      if (G.fight?.busy && typeof fightOn === 'function') { yield* fightOn(b); continue; } // (whoever teaches this player to fight)
+      if (G.fight?.busy) { yield* fightOn(b); continue; }
       yield;
     }
     if (C.away) note('fail', `${b.id}: still away after 300 s`); if (G.dialog) yield* scene();

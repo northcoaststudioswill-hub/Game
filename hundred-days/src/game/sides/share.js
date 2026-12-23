@@ -74,7 +74,7 @@ export const SHARE_BEATS = [
       ['-', 'It’s a neat green door. There are two large people beside it, who move so as to be exactly in the way. “Trade only,” one says.'],
       { choose: [
         ['Hold the key low. “I’ve a delivery for Odile.”', [['-', 'They think about it. You can see it going round. “What sort?” “The sort you sign for.” And it turns out that nobody has ever got into trouble for letting the post through.']], { storeBy: 'post' }, { stand: { share: 1 } }],
-        ['Draw it. “Open the door.”', [{ fight: { foes: [{ kind: 'hired', n: 2 }], place: 'board:2', can: { spare: true, yield: true, flee: true } },
+        ['Draw it. “Open the door.”', [{ fight: { foes: [{ kind: 'cudgel', n: 2 }], place: 'board:2', can: { spare: true, yield: true, flee: true } },
           won: [['-', 'They sit down on either side of the door, where they’d been standing. One of them passes you the latch key. “Ember pays by the hour,” he says. “We’ll be wanting the whole hour, for this.”'], { set: { storeBy: 'key' } }],
           lost: [['-', 'They’re quite careful with you. They put you down on a sack. When you’ve got your wind back, the green door’s open, and Odile Ember is standing in it with her arms folded.'], { set: { storeBy: 'sack' } }],
           talk: [['-', 'They look at it. They look at each other. “It’s only by the hour,” one says, and holds the door for you.'], { set: { storeBy: 'key' } }] }]],
@@ -177,7 +177,7 @@ export const SHARE_BEATS = [
       [null, 'It’s that. There. If you tilt it. That’s one hundredth and something of a turn. It’s the same for everybody. You couldn’t slide a knife between them. And there isn’t a soul in the city who could stand up on it.', '…'],
       (S) => (S.store === 'shut' ? ['-', 'And that’s the hour that the green door opens, behind the market, and Odile’s two large friends come across the plaza with a handcart. They’ve been told to fetch the last of it to somewhere safe. They mean it kindly. They’ve brought four others.'] : S.store === 'joined' ? ['-', 'Odile Ember has brought her column. “Too proud: nineteen,” she says. “I’ve been round. They’ll all come, if you don’t call it anything.”', '…'] : null),
       (S) => (S.store === 'shut' ? { choose: [
-        ['Draw the key.', [{ fight: { foes: [{ kind: 'hired', n: 3 }], place: 'stools', can: { spare: true, yield: true, flee: true } },
+        ['Draw the key.', [{ fight: { foes: [{ kind: 'cudgel', n: 3 }], place: 'stools', can: { spare: true, yield: true, flee: true } },
           won: [['-', 'They leave the cart. It’s a good cart. Somebody small gets up on it to see better.']], lost: [['-', 'They take half. They count it out. They’re scrupulous about it.'], { set: { halved: 'yes' } }], talk: [['-', 'They stop at the edge of the crowd, because there’s no way through it that isn’t somebody. They leave the cart.']] }]],
         ['Get on the cart, and ask them to sit down.', [['-', '“We’re working,” says one. “I know,” you say. “Sit down anyway.” And he looks round, and he’s the only one on the plaza still standing.']], {}, { stand: { share: 1 } }],
       ] } : null),

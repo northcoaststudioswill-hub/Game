@@ -104,7 +104,7 @@ export const COURT_BEATS = [
         ], { found: 'yes' }, {}],
         ['Draw the key. Nobody calls you that.', [
           ['-', 'It’s in your hand before you’ve decided. People step back, politely, and leave a space the size of the thing you’ve just done. Two of them don’t step back.', '…'],
-          { fight: { foes: [{ kind: { watch: 'watch', share: 'low', mend: 'hired' }[a], n: 2 }], place: 'board', can: { spare: true, yield: true, flee: true } },
+          { fight: { foes: [{ kind: { watch: 'watch', share: 'low', mend: 'mend' }[a], n: 2 }], place: 'board', can: { spare: true, yield: true, flee: true } },
             won: [['-', 'They sit down on the stones, one after the other. They’re all right. They look up at you as if you’d been somebody else all along, and they’d only just got the news.', '…']],
             lost: [['-', 'They take the key off you, and hold it a while, and give it back. That’s worse. “Go home, courier,” somebody says.', '…']],
             talk: [['-', 'Nobody lifts a hand. They only look at the key, and then at you, until it’s too heavy to hold up.', '…']] },

@@ -39,7 +39,7 @@ export const NONE_BEATS = [
       ['-', 'There’s an old man against the wall, with his coat undone, being talked to very reasonably. “It’s only what’s over,” someone’s saying. “You’ll not miss it till Thursday.”'],
       { choose: [
         ['Hold the key low. “Is that yours?”', [['-', 'It’s a question. They think about it. It’s dark, and you’ve walked straight up to them, and your scarf’s the only bright thing in the street. “It’s his,” says one, finally, as though you’d caught him out in a sum. They do his coat up for him.']], { corner: 'clear' }, { all: 0.5 }],
-        ['Draw it. Say nothing.', [{ fight: { foes: [{ kind: 'hired', n: 2 }], place: 'north', can: { spare: true, yield: true, flee: true } },
+        ['Draw it. Say nothing.', [{ fight: { foes: [{ kind: 'cudgel', n: 2 }], place: 'north', can: { spare: true, yield: true, flee: true } },
           won: [['-', 'They’re sitting in the road with their hands where you can see them. The old man does his coat up. “I was going to let them have it,” he says. “I’d no idea there was anybody else about.”'], { set: { corner: 'clear' }, all: 0.5 }],
           lost: [['-', 'They go through your bag while you’re getting your breath. They don’t take the letters. They take the wind. “It’s only what’s over,” one of them says.'], { set: { corner: 'robbed' }, energy: -0.3 }],
           talk: [['-', 'They look at the key, and then up the street, and find that they’re late for something. The old man does his coat up.'], { set: { corner: 'clear' }, all: 0.5 }] }]],

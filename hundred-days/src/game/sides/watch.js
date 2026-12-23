@@ -87,7 +87,7 @@ export const WATCH_BEATS = [
             ['Raise it. “Hand over the stamp.”', [
               ['perrin', 'Take it! Take it, it’s yours. …Do you know, I had two large friends coming up to help me carry. I’d have been so embarrassed if they’d got here first.', '…'],
               ['-', 'They’re a bit late. They’re waiting for you at the bottom of the ladder.'],
-              { fight: { foes: [{ kind: 'hired', n: 2 }], place: 'copperleaf:2', can: { spare: true, yield: true, flee: true } },
+              { fight: { foes: [{ kind: 'cudgel', n: 2 }], place: 'copperleaf:2', can: { spare: true, yield: true, flee: true } },
                 won: [['-', 'They weren’t paid for this. One of them says so, sitting down. You’ve got the stamp. It’s a potato. It’s a beautifully cut potato.']],
                 lost: [['-', 'When you’ve got your breath back they’ve gone, and so has the stamp. They’ve put your scarf straight. It’s that sort of district.'], { set: { stamp: 'left' } }],
                 talk: [['-', 'They look at the key, and at each other, and remember they’re wanted at home. You’ve got the stamp. It’s a potato. It’s a beautifully cut potato.']] },
