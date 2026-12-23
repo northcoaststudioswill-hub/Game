@@ -199,7 +199,7 @@ export class Citizen {
 
   _chooseTarget(act) {
     const t = this._pickTarget(act), S = this.game.still, p = t && (t.station?.pos || t.slot?.pos || t.point); // nobody walks into the Stillness
-    return p && S && S.near(p) < 1.2 ? null : t;
+    return p && S && act.kind !== 'ritual' && !(act.kind === 'spot' && this.game.day >= 100) && S.near(p) < 1.2 ? null : t; // (but they stand together on the last night)
   }
   _pickTarget(act) {
     const W = this.world, indoors = this.game.rooms?.target(this, act);

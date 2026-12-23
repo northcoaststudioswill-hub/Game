@@ -113,7 +113,7 @@ export class People {
     // the warnings, a few days ahead
     const G = this.G; if (G.day < 6 || ctx.hour < 7 || G.dialog) return;
     for (const c of G.citizens) { const k = this.key(c); if (!STUBBORN.has(k) || c.stopped || this.S.warned[k] || this.S.told[k] || !this._soon(c)) continue; this.S.warned[k] = G.day; G.toast(`<b>${c.name} isn’t going to leave ${this._homeOf(c).name}.</b> The Stillness will be there in ${this._soon(c)} days. Somebody they trust could ask.`); break; }
-    { const b = this.c('bastien'), n = this.still.days(this.still.by.north); if (b && !b.stopped && !this.S.warned.bastien && !this.S.told.bastien && !this.S.lamp && n < 14 && !G.stories.state.edge?.done) { this.S.warned.bastien = G.day; G.toast('<b>Bastien Rook has been going up to the last lamp, to look at it.</b> It’ll be there soon. Somebody might say something.'); } }
+    { const b = this.c('bastien'), n = this.still.days(this.still.by.north); if (b && !b.stopped && !this.S.warned.bastien && !this.S.told.bastien && !this.S.lamp && n > 0 && n < 14 && !G.stories.state.edge?.done) { this.S.warned.bastien = G.day; G.toast('<b>Bastien Rook has been going up to the last lamp, to look at it.</b> It’ll be there soon. Somebody might say something.'); } }
   }
 
   /* ------------------------------------------------------------ saves */

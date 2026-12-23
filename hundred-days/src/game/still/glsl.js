@@ -18,7 +18,7 @@ export const UNIFORMS = { uStill: { value: { x: 400, y: 1 / 300, z: 0, w: 0 } },
 /** For vertex shaders: true where nothing sways. */
 export const STILL_VERT = /* glsl */`
 uniform sampler2D uStillMap; uniform vec4 uStill, uStillMe;
-bool stopped(vec2 p) { return uStill.w > 0.5 && textureLod(uStillMap, p * uStill.y + 0.5, 0.0).r > uStill.x && distance(p, uStillMe.xy) > uStillMe.z; }`;
+bool stopped(vec2 p) { return uStill.w > 0.5 && p.x < 400.0 && textureLod(uStillMap, p * uStill.y + 0.5, 0.0).r > uStill.x && distance(p, uStillMe.xy) > uStillMe.z; }`;
 
 export const STILL = /* glsl */`
 uniform sampler2D uStillMap; uniform vec4 uStill, uStillMe;
@@ -26,7 +26,7 @@ float stHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx +
 float stNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(stHash(i), stHash(i + vec2(1, 0)), f.x), mix(stHash(i + vec2(0, 1)), stHash(i + vec2(1, 1)), f.x), f.y); }
 // x: how still, 0..1.  y: the dust along the edge
 vec2 lhdStill(vec3 p) {
-  if (uStill.w < 0.5) return vec2(0.0);
+  if (uStill.w < 0.5 || p.x > 400.0) return vec2(0.0); // (the rooms stand a long way off to the east)
   float f = textureLod(uStillMap, p.xz * uStill.y + 0.5, 0.0).r - uStill.x; // metres past the edge
   if (f < -9.0) return vec2(0.0);
   vec2 q = p.xz + vec2(p.y * 0.71, p.y * 0.53);

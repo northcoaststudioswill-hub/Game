@@ -9,7 +9,7 @@
  */
 const N = 256, SPAN = 300; // texels, metres
 /** Reserve to metres. From docs/OVERHAUL.md: the horizon, the far city, the street ends, the far quays, the streets, the plaza. */
-const CURVE = [[1, 106], [0.9, 95], [0.7, 71], [0.55, 55], [0.45, 46], [0.3, 39], [0.2, 29], [0.12, 21], [0.08, 18.6], [0.05, 17.4], [0.03, 16.4], [0.012, 14.4], [0.0075, 13], [0.003, 10], [0.001, 7.8], [0.0002, 6.3], [0, 3]];
+const CURVE = [[1, 106], [0.9, 95], [0.7, 71], [0.55, 55], [0.45, 46], [0.3, 39], [0.2, 29], [0.12, 21], [0.08, 18.6], [0.05, 17.4], [0.03, 16.4], [0.012, 14.4], [0.0022, 12.8], [0.0012, 9.6], [0.0003, 6.4], [0, 3]];
 /** Over the canal: metres west of the Heartwell, and what they count as. */
 const WEST = [[0, 0], [18, 17.6], [57, 19.4], [70, 23], [80, 28], [92, 35], [106, 41], [150, 108], [400, 600]];
 /** Kept a while longer: x, z, reach, as good as. */

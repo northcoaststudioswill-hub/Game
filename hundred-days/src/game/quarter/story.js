@@ -157,7 +157,7 @@ export const LOW_BEATS = [
     ],
   },
   {
-    id: 'moving', day: 90, eve: true, until: 98, when: (S) => down(S) && !S.missed?.crossing, who: 'marrow', spot: 'footing:0', hours: [6, 20.5], label: 'What are you all carrying?',
+    id: 'moving', day: 90, eve: true, until: 94, when: (S) => down(S) && !S.missed?.crossing, who: 'marrow', spot: 'footing:0', hours: [6, 20.5], label: 'What are you all carrying?',
     goal: 'There are people on the west bridge with chairs on their heads. Marrow Tench is at the far end, directing.',
     scene: [
       (S) => ['marrow', { asking: 'Chairs. Your lot asked. Stood up on the plaza, at noon, some tall fellow with a ledger, and said, “We’re rather short of people.” So. We’re not short of people. We’re bringing them.', book: 'Chairs. If it’s the last ten days we’re not spending it looking at you through a window. We’re in the book now. We may as well be in the room.', apart: 'Chairs. Nobody asked us. I know. We’ve decided not to mind. Somebody’s got to go first, and it’s usually whoever’s got furthest to come.' }[S.low || 'apart'], 'The whole quarter?'],
