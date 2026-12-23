@@ -364,7 +364,21 @@ const one = async (skill, n) => {
   }).catch(() => {}); // prettier-ignore
   await p.evaluate(live, { skill, hours: HOURS, easy: !!process.env.EASY });
   let r = { T: 0 };
-  while (r.T < HOURS * 3600 && Date.now() - t0 < WALL * 1000) r = await p.evaluate(() => __more(4000));
+  while (r.T < HOURS * 3600 && Date.now() - t0 < WALL * 1000)
+    r = await p.evaluate(() => {
+      try {
+        return __more(4000);
+      } catch (e) {
+        // the game broke. Written down, and they start again from where the page would: the title
+        const L = window.__life;
+        L.broke = [...(L.broke || []), `${Math.round(L.T / 60)} min: ${String(e.stack || e).split('\n').slice(0, 3).join(' ')}`]; // prettier-ignore
+        L.T += 30;
+        try {
+          __ets.toTitle();
+        } catch (_) {}
+        return L.broke.length > 12 ? { T: 1e9 } : { T: L.T };
+      }
+    });
   const L = await p.evaluate(() => window.__life),
     miss = await p.evaluate(never),
     save = await p.evaluate(() => __ets.store.get());
@@ -396,6 +410,7 @@ for (const { skill, n, L, miss } of lives) {
     gaps = T.slice(1).map((t, i) => [t - T[i], T[i]]).sort((a, b) => b[0] - a[0]);
   console.log('nothing new for  ' + gaps.slice(0, 6).map(([g, at]) => `${Math.round(g / 60)} min from ${hm(at)}`).join(', '));
   console.log('fell most at  ' + (Object.entries(L.falls).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => `${k} ${v}${L.left[k] ? ` (went home ${L.left[k]})` : ''}`).join(', ') || 'nowhere'));
+  if (L.broke) console.log(`BROKE ${L.broke.length} times  ` + [...new Set(L.broke)].slice(0, 5).join('\n   '));
   if (L.stuck.length) console.log('STUCK  ' + L.stuck.slice(0, 8).map((s) => `${hm(s.T)} ${s.k}${s.ring ? ' ring ' + s.ring : ''}`).join(' ; '));
   console.log('never met  ' + Object.entries(miss).filter(([, [, m]]) => m.length).map(([k, [of, m]]) => `${k} ${m.length} of ${of}${m.length < 9 ? ' (' + m.join(' ') + ')' : ''}`).join('; '));
 } // prettier-ignore

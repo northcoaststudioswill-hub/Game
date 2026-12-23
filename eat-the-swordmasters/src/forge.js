@@ -58,12 +58,13 @@ export const FUSIONS = [
   { id: 'big', of: ['stomach', 'hunger'], style: 'heavy', col: 0x7a3bd0, name: 'Too Big', desc: 'You grow with every meal, and your last cut shakes the floor.' }, // prettier-ignore
 ];
 export const FUSE = Object.fromEntries(FUSIONS.map((f) => [f.id, f]));
-const ALL = [...MUTATIONS, ...DEEP];
-export const mutation = (id) => ALL.find((m) => m.id === id);
+// looked up every time: growth.js adds some of its own after this file has been read, and so may anybody
+const ALL = () => [...MUTATIONS, ...DEEP];
+export const mutation = (id) => MUTATIONS.find((m) => m.id === id) || DEEP.find((m) => m.id === id);
 export const kin = (id) => FUSIONS.filter((f) => f.of.includes(id));
 // Something that has already grown into something else is spoken for, so what you fuse first is a choice.
 export const spent = (p, id) => FUSIONS.some((f) => (p.fus || {})[f.id] && f.of.includes(id));
-const leaning = (p, style) => ALL.filter((m) => p.mut[m.id] && m.style === style).length;
+const leaning = (p, style) => ALL().filter((m) => p.mut[m.id] && m.style === style).length;
 // The one thing this would grow into if you took it now, or null. When there are two, the way you already lean
 // decides, and after that whichever you have seen less of (p.old).
 export function completes(p, id) {

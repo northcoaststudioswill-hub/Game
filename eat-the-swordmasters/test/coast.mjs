@@ -135,6 +135,22 @@ if (part('end')) {
     for(let i=0;i<20&&G.panel!=='road';i++){(document.querySelector('#card-b').click(),adv(20))}adv(60);
     return {said,panel:G.panel,c:G.coast.R.node(J).c,kept:J.kept.join(),has:!!G.sim.p.mut.barbs,hp:G.sim.p.hp===G.sim.p.max,dead:document.querySelector('#dead').classList.contains('on')}})()`);
   ok('going down is being carried back two places, whole, less one thing', r.panel === 'road' && r.c === 2 && r.kept === 'barbs' && !r.has && r.hp && !r.dead && /Barbed Suckers/.test(r.said), r); // prettier-ignore
+  // and with something that only grows in people who have wanted it
+  const late = await p.evaluate(() => {
+    const G = __ets,
+      J = G.run.road;
+    G.sim.p.mut.crowd = 1;
+    J.grown = ['crowd'];
+    J.fell = 0;
+    J.kept = [];
+    G.coast.carried();
+    adv(200);
+    const said = document.querySelector('#card-p').textContent;
+    for (let i = 0; i < 20 && G.panel !== 'road'; i++) (document.querySelector('#card-b').click(), adv(20));
+    adv(60);
+    return { said: said.length, kept: J.kept.join(), panel: G.panel };
+  });
+  ok('the ones that only grow in people who wanted them can be lost too', late.kept === 'crowd' && late.panel === 'road', late);
   // the end, both ways
   for (const went of [true, false]) {
     const e = await p.evaluate(`(()=>{const G=__ets;if(!G.run||!G.run.road){${go.replace('const G=__ets;', '')}}
