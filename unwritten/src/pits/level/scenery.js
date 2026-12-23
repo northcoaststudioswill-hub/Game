@@ -27,11 +27,20 @@ const hash = (n) => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; ret
 const coordOf = (strata, x, y, z) => y + strata.warp(x, y, z);
 /** Each level was dug down to a clean pale bed and left there: the layer coordinates its floor lies between (field.js
  *  LEVEL_Y, out to in; a bed of the master column each). The faces between show the rest. */
-const CLEAN = [[32.8, 33.95], [27.85, 28.5], [22.4, 24.1], [20.7, 22.3], [16.7, 17.15]];
+const CLEAN = [[32.8, 33.95], [27.85, 28.5], [22.6, 23.6], [21.5, 22.4], [16.7, 17.15]];
 export const floorCoord = (strata, x, y, z) => {
   const h = coordOf(strata, x, y, z), lv = levelAt(x, z), W = CLEAN[lv]; if (!W) return h;
-  const Y = lv === 0 ? REST.y : LEVEL_Y[lv], off = Math.abs(y - Y), k = lv === 0 ? smoothstep(HEAD.r + 5, HEAD.r + 1, Math.hypot(x - REST.x, z - REST.z)) : smoothstep(1.3, 0.5, off);
-  return h + k * calm(Y + strata.warp(x, Y, z), W[0], W[1]);
+  if (lv === 0) {
+    // the pit-head, as the benches; and the rim round the pit, all of it what was tipped there out of the pit: one
+    // mixed pale ground, the heaps no more bedded than a heap is
+    const kH = smoothstep(HEAD.r + 5, HEAD.r + 1, Math.hypot(x - REST.x, z - REST.z)) * smoothstep(1.0, 0.3, Math.abs(y - REST.y));
+    const kR = smoothstep(365, 371, x) * smoothstep(54, 45, Math.hypot(x - P.x, z - P.z));
+    return lerp(lerp(h, 33.35 - 96 + 0.5 * Math.tanh((y - RIM.y) / 2.4) + 0.2 * (noise2(x * 0.35, z * 0.35) - 0.5), kR), h + calm(REST.y + strata.warp(x, REST.y, z), W[0], W[1]), kH);
+  }
+  // (the head of a ramp down from the level above lies in that one's bed for its first metre and a half)
+  const Y = LEVEL_Y[lv], up = lv === 1 ? REST.y : LEVEL_Y[lv - 1], U = CLEAN[lv - 1];
+  return h + smoothstep(3.0, 0.4, Math.abs(y - Y)) * calm(Y + strata.warp(x, Y, z), W[0], W[1])
+    + smoothstep(1.9, 1.2, Math.abs(y - up)) * calm(h, U[0], U[1]);
 };
 
 // ------------------------------------------------------------------ the ground

@@ -12,8 +12,16 @@ export const hash = (n) => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.54
  *  pale beds [lo, hi]. A floor lies along the beds, so wherever its height wavers across a dark thin one that bed
  *  comes up as a ragged blot. The whole column slides, floor and bank together, so the beds stay level. */
 export function calm(h, lo, hi) {
-  const m = (lo + hi) / 2, w = (hi - lo) / 2;
+  // (the master column repeats every 96 m: the repeat nearest h, or the slide would run through all of it)
+  const m0 = (lo + hi) / 2, m = m0 + 96 * Math.round((h - m0) / 96), w = (hi - lo) / 2;
   return m + w * 0.8 * Math.tanh((h - m) / (w * 1.6)) - h;
+}
+
+/** The height of the walked ways round about (x, z), blended slowly: what the beds between them are hung from. */
+export function slackY(segs, x, z) {
+  let sw = 0, sy = 0;
+  for (const { a, b } of segs) { const ex = b.x - a.x, ez = b.z - a.z, t = clamp01(((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez)), k = Math.exp(-Math.hypot(x - a.x - ex * t, z - a.z - ez * t) * 0.35); sw += k; sy += k * (a.y + (b.y - a.y) * t); }
+  return sy / Math.max(1e-9, sw);
 }
 
 // ------------------------------------------------------------------ sand
@@ -131,7 +139,7 @@ export function shell(strata, o) {
       const per = (coord(1) - coord(0)), top = o.jointTo ? Math.min(c.t, o.jointTo) : c.t; let y = c.b + 0.01;
       while (y < top - 0.05) {
         const B = C.bedAt(coord(y)), e = Math.min(top, y + (1 - B.t) * B.bed.t / per), bi = B.index, h = coord((y + e) / 2);
-        if (((c.j + bi) & 1) === 0 && e - y > 0.09) {
+        if (((c.j + bi) & 1) === 0 && e - y > 0.15) {
           const p = on(y + 0.01), q = on(e - 0.01), b = pos.length / 3;
           pos.push(p[0] - tx, p[1], p[2] - tz, p[0] + tx, p[1], p[2] + tz, q[0] - tx, q[1], q[2] - tz, q[0] + tx, q[1], q[2] + tz);
           for (let k = 0; k < 4; k++) sed.push(h, 0, 0);
@@ -225,9 +233,11 @@ export function plateHeap(strata, at, { x, z, r, n, size = 1, R = 7, c = 1, seed
   for (let i = 0; i < n; i++) {
     const a = rng() * TAU, d = r * Math.sqrt(rng()) * (i === 0 ? 0.2 : 1), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
     if ((ok && !ok(px, pz)) || at(px, pz) - g0 > 0.8) continue;             // (nor up the bank beside it)
-    const s = size * lerp(1.15, 0.5, i / Math.max(1, n - 1)) * rng.range(0.8, 1.15), w = s * rng.range(0.55, 0.8), l = s * rng.range(0.75, 1.1), t = clamp(0.11 * R / 4, 0.07, 0.17) * rng.range(0.85, 1.1);
+    const s = size * lerp(1.15, 0.5, i / Math.max(1, n - 1)) * rng.range(0.8, 1.15), q = s * 0.6;
+    if (Math.max(Math.abs(at(px + q, pz) - at(px - q, pz)), Math.abs(at(px, pz + q) - at(px, pz - q))) > 0.7 * s) continue;   // (nor on a slope it would have slid off)
+    const w = s * rng.range(0.55, 0.8), l = s * rng.range(0.75, 1.1), t = clamp(0.11 * R / 4, 0.07, 0.17) * rng.range(0.85, 1.1);
     // tipped: some flat, some leaning up on what lies under them, one in five cupped, its inside to the sky
-    const tip = rng() < 0.3 ? rng.range(0.4, 0.85) : rng.range(0.05, 0.28), cup = rng() < 0.2;
+    const tip = i === 0 ? 0.05 : rng() < 0.3 ? rng.range(0.4, 0.85) : rng.range(0.05, 0.28), cup = rng() < 0.2;
     _e.set(tip * Math.cos(a) + (cup ? Math.PI : 0), rng() * TAU, tip * Math.sin(a), 'YXZ'); _q.setFromEuler(_e);
     out.push(plate(strata, { x: px, y: at(px, pz) + (i ? t * 0.1 : -t * 0.2) + Math.sin(tip) * l * 0.42 + lift * 0.6 * i * (1 - d / (r + 0.01)), z: pz, w, l, t, R: R * 0.8, quat: _q, c: c + rng() * 3, seed: seed * 1.7 + i, ns: s > 0.7 ? 12 : 9 }));
   }

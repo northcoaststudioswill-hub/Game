@@ -9,14 +9,17 @@ import { butte, prism, rect } from '../../world/sedgen.js';
 import { lowY } from '../../world/distant.js';
 import { REST, LOOP, ARENA } from '../plan.js';
 import { groundTable, groundAt, floorAt, SEGS, NODES } from './ground.js';
-import { calm, mound, shell, archCols, brokenCols, domeR, plateHeap, fallenBlock, hash } from '../detail/kit.js';
+import { calm, slackY, mound, shell, archCols, brokenCols, domeR, plateHeap, fallenBlock, hash } from '../detail/kit.js';
 import { AHN } from './extent.js';
 
-/** The ground's layer coordinate: the walked floors lie along the pale beds (h 44.5 to 47 in the master column), the
- *  beds of the banks beside them sliding with them; well off them the column is the valley's own again. */
+/** The ground's layer coordinate: the walked floors lie in one pale bed (h 44.3 to 45.3 in the master column), the
+ *  beds of the banks beside them sliding with them, the whole table through; at its edges, and where Ahn-Meru's
+ *  ground takes over, the column is the valley's own again. */
 export const floorCoord = (strata, x, y, z, f = floorAt(x, z)) => {
-  const h = y + strata.warp(x, y, z), k = smoothstep(9, 4, f.d);
-  return k > 0 ? h + k * calm(f.y + strata.warp(x, f.y, z), 44.75, 46.9) : h;
+  const h = y + strata.warp(x, y, z), T = groundTable(), e = Math.min(x - T.x0, z - T.z0, T.x0 + (T.nx - 1) * T.st - x, T.z0 + (T.nz - 1) * T.st - z);
+  const k = smoothstep(0, 9, e) * smoothstep(AHN.cut, AHN.cut + 6, Math.hypot(x - AHN.x, z - AHN.z)); if (k <= 0) return h;
+  const w = smoothstep(2.5, 7, f.d), Y = w > 0 ? lerp(f.y, slackY(SEGS, x, z), w) : f.y;
+  return h + k * calm(Y + strata.warp(x, Y, z), 44.45, 45.15);
 };
 
 /** The level's ground: the table's grid as triangles (the same diagonals groundAt reads), a skirt down round its

@@ -10,8 +10,8 @@ import { ROW, stratify, gridSurface, mergeSed } from '../../world/strata.js';
 import { butte, sweep, prism, rect } from '../../world/sedgen.js';
 import { A, SPIRE, ARENA, WAY_IN } from '../plan.js';
 import { TABLE, DTABLE } from './extent.js';
-import { groundTable, groundAt, floorAt, DOMES, LOG, logR, logAxisY, crestY, topW, TOP_A, ROAD_EAST, HEAP } from './ground.js';
-import { calm, mound, shell, archCols, brokenCols, domeR, plate, plateHeap, hash } from '../../descent/detail/kit.js';
+import { groundTable, groundAt, floorAt, DOMES, LOG, logR, logAxisY, crestY, topW, TOP_A, ROAD_EAST, HEAP, SEGS } from './ground.js';
+import { calm, slackY, mound, shell, archCols, brokenCols, domeR, plate, plateHeap, hash } from '../../descent/detail/kit.js';
 import { STEPS, cleftPoint, cleftFloorY, cleftS } from './cleft.js';
 
 /** The spire's foot at the floor: what the collider stands at. */
@@ -28,12 +28,14 @@ function descentDraws(i, j) {
   return !(inC(i, j) && inC(i + 1, j) && inC(i, j + 1) && inC(i + 1, j + 1));
 }
 
-/** The ground's layer coordinate: the walked floors lie along the pale beds (h 38.5 to 39.9 in the master column), the
- *  beds of the banks beside them sliding with them; well off them the column is the valley's own again. (Where the
- *  Descent's mesh meets this one, both slide out to nothing.) */
+/** The ground's layer coordinate: the walked floors lie in one pale bed (h 38.4 to 39.1 in the master column), the
+ *  beds of the banks beside them sliding with them, the whole table through; at its edges, and where the Descent's
+ *  mesh meets this one, the column is the valley's own again. */
 export const floorCoord = (strata, x, y, z, f = floorAt(x, z)) => {
-  const h = y + strata.warp(x, y, z), k = smoothstep(9, 4, f.d);
-  return k > 0 ? h + k * calm(f.y + strata.warp(x, f.y, z), 38.75, 39.75) : h;
+  const h = y + strata.warp(x, y, z), T = groundTable(), e = Math.min(x - T.x0, z - T.z0, T.x0 + (T.nx - 1) * T.st - x, T.z0 + (T.nz - 1) * T.st - z);
+  const k = smoothstep(0, 9, e) * (x < 275 ? smoothstep(45, 39, Math.hypot(x - A.x, z - A.z)) : 1); if (k <= 0) return h;
+  const w = smoothstep(2.5, 7, f.d), Y = w > 0 ? lerp(f.y, slackY(SEGS, x, z), w) : f.y;
+  return h + k * calm(Y + strata.warp(x, Y, z), 38.42, 39.05);
 };
 
 /** The ground mesh: the table's grid as triangles (the same diagonals groundAt reads), every `step`-th sample

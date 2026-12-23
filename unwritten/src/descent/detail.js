@@ -98,7 +98,9 @@ export class DescentDetail {
   }
 
   update(dt, ctx) {
-    const p = ctx.pos; if (!this.level.group.visible || p.y > -20) return;
+    // (all of it small: not drawn from the top of the stair or beyond, nor from the levels further on)
+    const p = ctx.pos, on = this.level.group.visible && p.y < -18 && p.x < 285; if (this.group.visible !== on) this.group.visible = on;
+    if (!on) return;
     const S = ctx.sound, G = this.world.shared && this.world.shared.uGust ? this.world.shared.uGust.value : 0;
     const F = this.fall, ev = ctx.c && ctx.c.events;
     let near = null, nd = 81;

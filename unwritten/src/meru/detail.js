@@ -24,7 +24,7 @@ import { ROW } from '../world/strata.js';
 import { Marks, Bits, hash } from '../descent/detail/kit.js';
 
 const HAND = new THREE.Color('#4d3c30'), SCORE = new THREE.Color('#33291f'), DENT = new THREE.Color('#54432f');
-const WOOD = '#6b5440', BASKET = '#9a7f55', CLAY = '#a5583f', ROPE = '#a8946f';
+const WOOD = '#6b5440', BASKET = '#9a7f55', CLAY = '#94604a', ROPE = '#a8946f';
 const PENTA = [0, 2, 4, 7, 9];
 
 export class MeruDetail {
@@ -76,7 +76,7 @@ export class MeruDetail {
       B.add(new THREE.LatheGeometry(p, 14), BASKET, x, g - 0.02, z, { ry: k, rz: k ? 0.03 : -0.05, vary: 0.2 });
       for (let i = 0; i < 7; i++) { const a = i * 2.4 + k, r = i ? 0.1 : 0; B.add(new THREE.IcosahedronGeometry(1, 0), CLAY, x + Math.cos(a) * r, g + 0.2 + (i ? 0 : 0.05), z + Math.sin(a) * r, { ry: a, rx: a * 2, sx: 0.085, sy: 0.06, sz: 0.075, vary: 0.16, seed: i }); }
       // the cords, let go slack over the rim
-      B.cord([[x - uz * 0.2, g + 0.27, z + ux * 0.2], [x - uz * 0.3, g + 0.2, z + ux * 0.3], [x - uz * 0.36, g + 0.02, z + ux * 0.36], [x - uz * 0.42 + ux * 0.12, g + 0.015, z + ux * 0.42 + uz * 0.12]], 0.01, ROPE);
+      B.cord([[x - uz * 0.2, g + 0.27, z + ux * 0.2], [x - uz * 0.3, g + 0.2, z + ux * 0.3], [x - uz * 0.33, g + 0.1, z + ux * 0.33], [x - uz * 0.35, g + 0.012, z + ux * 0.35], [x - uz * 0.44 + ux * 0.05, g + 0.012, z + ux * 0.44 + uz * 0.05], [x - uz * 0.46 + ux * 0.17, g + 0.012, z + ux * 0.46 + uz * 0.17]], 0.01, ROPE);
     });
     // the yoke itself, laid across both, its middle worn to a shoulder
     const g0 = y(...ends[0]) + 0.275, g1 = y(...ends[1]) + 0.275, P = (t) => [x0 + ux * t, g0 + (g1 - g0) * (t + 0.62) / 1.24 + 0.03 + 0.05 * Math.cos(t * 1.6), z0 + uz * t];
