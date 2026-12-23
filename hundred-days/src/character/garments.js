@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { TorsoForm, legForm, armForm, sstep, lerp, clamp, bell, curve } from './form.js';
-import { Cloth, Surface, FAR, finish, shade, band, patch, button, seatOn, wrinkle } from './tailor.js';
+import { Cloth, Surface, FAR, finish, shade, lined, band, patch, button, seatOn, wrinkle } from './tailor.js';
 import { dn, rbox, sphere, cyl, torus, xf } from './geom.js';
 import { METAL_COLORS } from './materials.js';
 import { SCARF } from './rig.js';
@@ -166,9 +166,9 @@ export class Outfit {
         const [w, z] = this.arm(d), t = d / (U + M.foreArm);
         let e = ease + (s.puff || 0) * bell(d, U * 0.42, U * 0.3) + (s.wide || 0) * sstep(U * 0.6, U + M.foreArm, d) + (s.bell || 0) * sstep(U * 0.9, U + M.foreArm, d) ** 1.5;
         if (s.gather) e -= (ease + (s.puff || 0)) * 0.45 * sstep(end - 0.045 * H, end, d);
-        // cloth breaks into creases at the elbow, and gathers have their own
-        const crease = 0.0024 * H * Math.sin((d - U) / (0.0105 * H) + Math.sin(a) * 1.2) * bell(d, U, 0.032 * H) * (0.4 + 0.6 * Math.max(0, Math.cos(a)));
-        const soft = 0.0011 * H * wrinkle(d * 1.6, a * 0.05, t, this.seed + (sx > 0 ? 0 : 4)) * sstep(0.1, 0.4, t) + 0.0016 * H * Math.sin(d / (0.021 * H) + a * 1.6 + this.seed) * bell(d, U * 0.72, U * 0.22);
+        // cloth breaks into a few sharp folds in the crook of the elbow and lies smooth above it; gathers have their own
+        const f = (d - U) / (0.0088 * H) + Math.sin(a) * 1.5, crook = Math.max(0, Math.cos(a)), crease = 0.0032 * H * (0.55 - Math.pow(Math.abs(Math.sin(f)), 0.6)) * bell(d, U, 0.021 * H) * crook + 0.0022 * H * bell(d, U + 0.004 * H, 0.016 * H) * Math.max(0, -Math.cos(a));
+        const soft = 0.0005 * H * wrinkle(d * 1.6, a * 0.05, t, this.seed + (sx > 0 ? 0 : 4)) * sstep(0.1, 0.4, t) + 0.0011 * H * Math.sin(d / (0.012 * H) + a * 2.4 + this.seed) * bell(d, U + 0.1 * M.foreArm, 0.05 * H);
         const gat = (s.gather || s.puff ? 0.0015 * H * Math.sin(a * 11) * (s.gather ? sstep(end - 0.09 * H, end - 0.01 * H, d) : 0) : 0);
         const heavy = (s.bell || 0) ? 0.006 * H * Math.sin(a * 5 + 1) * sstep(U, U + M.foreArm, d) : 0;
         return [w + e + crease + soft + gat + heavy, z + e + crease + soft + gat + heavy];
@@ -332,7 +332,7 @@ export class Outfit {
   }
 }
 
-export { HOLE, holeNorm, wrapPi, V, TAU, PI, curve, TorsoForm, sstep, lerp, clamp, bell, shade, finish, band, patch, button, seatOn, wrinkle, Surface, FAR, dn, rbox, sphere, cyl, torus, xf, SCARF, METAL_COLORS };
+export { HOLE, holeNorm, wrapPi, V, TAU, PI, curve, TorsoForm, sstep, lerp, clamp, bell, shade, lined, finish, band, patch, button, seatOn, wrinkle, Surface, FAR, dn, rbox, sphere, cyl, torus, xf, SCARF, METAL_COLORS };
 
 /** A strap lying on a form through a few (th, h) points: apron straps, satchel straps, baldrics. */
 Outfit.prototype.strap = function (F, keys, half, fin, lift, { fold = 0, edge = null, stitch = false } = {}) {

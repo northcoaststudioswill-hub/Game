@@ -125,6 +125,11 @@ export class SkirtSim {
         }
       }
     }
+    // cloth has some body: below a hip or a thigh it goes on outwards a little way instead of dropping straight from it
+    for (const st of this.cols) {
+      dir.subVectors(st.p1, st.p0).normalize(); seg.subVectors(st.p2, st.p1); const Lb = seg.length(); seg.divideScalar(Lb || 1);
+      const a = dir.dot(st.radialOut), b = seg.dot(st.radialOut); if (a > b && a < 0.6) st.p2.copy(st.p1).addScaledVector(seg.addScaledVector(st.radialOut, (a - b) * 0.6).normalize(), Lb);
+    }
     this.ready = true;
     // write bone rotations
     for (let i = 0; i < N; i++) {
@@ -166,7 +171,7 @@ export class SkirtSim {
   }
 }
 
-const qb = new THREE.Quaternion(), fwd = new THREE.Vector3(), vel = new THREE.Vector3(), cp = new THREE.Vector3();
+const qb = new THREE.Quaternion(), fwd = new THREE.Vector3(), vel = new THREE.Vector3(), cp = new THREE.Vector3(), side = new THREE.Vector3(), bend = new THREE.Vector3();
 /**
  * Loose things: scarf tails (three-segment chains that trail in the wind of walking and lie on the
  * chest or back) and a bag swinging at the hip.
@@ -177,16 +182,18 @@ export class Hangings {
     const B = char.rig.bones;
     this.chains = char.scarf ? [0, 1].map((n) => ({ n, face: n ? -1 : 1, bones: ['a', 'b', 'c'].map((k) => B[`sc${n}${k}`]), L: char.scarf.L[n], p: [0, 1, 2, 3].map(() => new THREE.Vector3()), o: [0, 1, 2, 3].map(() => new THREE.Vector3()) })) : [];
     this.bag = char.hasBag ? { bone: B.bag, p: new THREE.Vector3(), o: new THREE.Vector3() } : null;
+    this.hair = /^(bob|long|curls|ponytail|braid)$/.test(char.dna.hair.style) && B.hair ? { bone: B.hair, p: new THREE.Vector3(), o: new THREE.Vector3(), r: new THREE.Vector3() } : null;
     this.ready = false;
   }
   reset() { this.ready = false; }
   update(dt, real = dt) {
-    if (!this.chains.length && !this.bag) return;
+    if (this.hair) this._hair(this.hair, dt, real);
+    if (!this.chains.length && !this.bag) { this.ready = true; return; }
     const ch = this.char, B = ch.rig.bones, H = ch.M.H, g = 9.8 * dt * dt, damp = Math.pow(0.2, dt);
     this.t += dt;
     const torso = (this.proxiesOf === ch.proxies ? this.torso : ((this.proxiesOf = ch.proxies), (this.torso = ch.proxies.filter((p) => p.group === 'torso' || /^thigh/.test(p.name)))));
     if (this.chains.length) {
-      B.chest.getWorldQuaternion(qh); fwd.set(0, 0, 1).applyQuaternion(qh);
+      B.chest.getWorldQuaternion(qh); fwd.set(0, 0, 1).applyQuaternion(qh); side.set(1, 0, 0).applyQuaternion(qh);
     }
     for (const c of this.chains) {
       const root = c.bones[0].getWorldPosition(c.p[0]);
@@ -205,7 +212,12 @@ export class Hangings {
         seg.set(1, 0, 0).applyQuaternion(qh); p.addScaledVector(seg, flut); p.y += Math.min(1, sp / 3) * 3 * dt * dt * Math.sin(this.t * 17 + i * 2.1);
       }
       for (let it = 0; it < 4; it++) for (let i = 1; i < 4; i++) {
-        seg.subVectors(c.p[i], c.p[i - 1]).setLength(c.L); c.p[i].copy(c.p[i - 1]).add(seg);
+        seg.subVectors(c.p[i], c.p[i - 1]).normalize();
+        // wool has a body of its own: it swings and streams, but never folds up on itself, stands on end or wraps round the neck
+        const across = seg.dot(side), most = 0.2 + 0.09 * i; if (Math.abs(across) > most) seg.addScaledVector(side, (most - Math.abs(across)) * Math.sign(across));
+        const into = seg.dot(fwd) * c.face; if (into < -0.1) seg.addScaledVector(fwd, (-0.1 - into) * c.face);
+        if (seg.y > -0.3) seg.y = -0.3; if (i > 1) { bend.subVectors(c.p[i - 1], c.p[i - 2]).normalize(); if (seg.dot(bend) < 0.86) seg.lerp(bend, 0.45); }
+        seg.setLength(c.L); c.p[i].copy(c.p[i - 1]).add(seg);
         cp.copy(c.p[i]).addScaledVector(fwd, c.face * off);
         for (const L of torso) {
           closestOnSeg(L.wa, L.wb, cp, c1); const rr = L.r + Math.min(L.cloth, 0.02) + 0.006 * H, d = cp.distanceTo(c1);
@@ -233,6 +245,16 @@ export class Hangings {
       b.bone.quaternion.setFromUnitVectors(down, seg); b.bone.updateMatrixWorld(true);
     }
     this.ready = true;
+  }
+  /** Hair below the ears: a short stiff pendulum that lags behind the head and comes back with a little overshoot. */
+  _hair(h, dt, real) {
+    const R = 0.11 * this.char.M.H, root = h.bone.getWorldPosition(cp); h.bone.parent.getWorldQuaternion(qa); bend.copy(down).applyQuaternion(qa).lerp(down, 0.3).normalize();
+    if (!this.ready || root.distanceToSquared(h.r) > 0.4) { h.p.copy(root).addScaledVector(bend, R); h.o.copy(h.p); h.r.copy(root); }
+    moved.subVectors(root, h.r).multiplyScalar(1 - 0.4 * Math.min(1, dt / Math.max(dt, real))); h.p.add(moved); h.o.add(moved); h.r.copy(root);
+    vel.subVectors(h.p, h.o); h.o.copy(h.p); h.p.addScaledVector(vel, Math.pow(0.02, dt));
+    seg.copy(root).addScaledVector(bend, R); h.p.lerp(seg, 1 - Math.exp(-dt * dt * 260)); // (a spring: about two and a half swings a second)
+    seg.subVectors(h.p, root).normalize(); const d = seg.dot(bend), lim = 0.975; if (d < lim) { away.copy(seg).addScaledVector(bend, -d).normalize(); seg.copy(bend).multiplyScalar(lim).addScaledVector(away, Math.sqrt(1 - lim * lim)); }
+    h.p.copy(root).addScaledVector(seg, R); h.bone.quaternion.setFromUnitVectors(down, seg.applyQuaternion(qinv.copy(qa).invert())); h.bone.updateMatrixWorld(true);
   }
 }
 

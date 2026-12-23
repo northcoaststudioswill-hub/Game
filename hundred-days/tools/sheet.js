@@ -1,8 +1,9 @@
-// Wardrobe sheet: many people in one picture. window.sheet({ who, clip, t, yaw, cam:[y, dist, ty], gap, lod })
+// Wardrobe sheet: many people in one picture (who: 0-17, 'ilse', 'youth:123', 'low:marrow'). window.sheet({ who, clip, t, yaw, cam:[y, dist, ty], gap, lod })
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Character } from '../src/character/character.js';
 import { Animator } from '../src/animation/animator.js';
+import { lowRoster } from '../src/game/quarter/people.js';
 import { PRESETS, randomCitizen, cloneDNA } from '../src/character/dna.js';
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; document.body.style.margin = 0; document.body.appendChild(r.domElement);
@@ -14,7 +15,7 @@ const PLAN = [['worker', 'brann'], ['worker'], ['worker'], ['merchant'], ['merch
 const cache = new Map();
 window.person = (k, lod, copy = 0) => {
   const id = k + (lod ? 'L' : '') + copy; if (cache.has(id)) return cache.get(id);
-  const dna = typeof k === 'number' ? (PLAN[k][1] ? cloneDNA(PRESETS[PLAN[k][1]]) : randomCitizen(4000 + k * 7919, PLAN[k][0])) : k.includes(':') ? randomCitizen(+k.split(':')[1], k.split(':')[0]) : cloneDNA(PRESETS[k]);
+  const dna = typeof k === 'number' ? (PLAN[k][1] ? cloneDNA(PRESETS[PLAN[k][1]]) : randomCitizen(4000 + k * 7919, PLAN[k][0])) : k.startsWith('low:') ? lowRoster().find((p) => p.key === k.slice(4)).dna : k.includes(':') ? randomCitizen(+k.split(':')[1], k.split(':')[0]) : cloneDNA(PRESETS[k]);
   const c = new Character(dna, { lod }); c.anim = new Animator(c); s.add(c.group); cache.set(id, c); return c;
 };
 /** t may be a list: the same person at several moments (who has one entry). */

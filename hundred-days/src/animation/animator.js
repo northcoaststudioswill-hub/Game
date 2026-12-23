@@ -312,9 +312,9 @@ export class Animator {
     for (const rec of [A, P, O]) if (rec) for (const sd of ['L', 'R']) handJoints(sd, rec.hands[sd], rec.joints);
     // every body joint is written every frame (unkeyed joints return to neutral), so nothing
     // from a previous clip or the whole-body rotation can accumulate
-    if (!this._bodyJoints) this._bodyJoints = ch.rig.list.map((b) => b.name).filter((n) => n !== 'root' && !/^(sk\d|sc\d|bag|cane|jaw|eye_|lid|brow_)/.test(n)), this._upper = new Set(this._bodyJoints.filter(UPPER));
+    if (!this._bodyJoints) this._bodyJoints = ch.rig.list.map((b) => b.name).filter((n) => n !== 'root' && !/^(sk\d|sc\d|bag|cane|hair|jaw|eye_|lid|brow_)/.test(n)), this._upper = new Set(this._bodyJoints.filter(UPPER));
     // (every joint a clip can name is one of these)
-    const addit = this._additive(A, P, fw);
+    const addit = this._additive(A, P, fw); this._weight(dt, addit, seat0(A), !!A.gait);
     for (const j of this._bodyJoints) {
       const b = B[j];
       if (!b) continue;
@@ -474,6 +474,24 @@ export class Animator {
     return out;
   }
 
+  /**
+   * Weight: what the body does with a change of speed or direction, whoever is steering it. It leans into a turn and
+   * into a start, rocks back over the heels at a stop, and comes to rest with one small overshoot. Head and eyes stay level.
+   */
+  _weight(dt, out, off, gait) {
+    const g = this.char.group, w = (this._w ||= { x: g.position.x, z: g.position.z, yaw: g.rotation.y, v: 0, a: 0, t: 0, lean: 0, dl: 0, bank: 0, db: 0 });
+    if (dt <= 0) return;
+    const y = g.rotation.y, dx = g.position.x - w.x, dz = g.position.z - w.z, v = (dx * Math.sin(y) + dz * Math.cos(y)) / dt, dy = Math.atan2(Math.sin(y - w.yaw), Math.cos(y - w.yaw)) / dt;
+    w.x = g.position.x; w.z = g.position.z; w.yaw = y;
+    if (Math.abs(v) > 9 || off || this.env.loose) { w.v = 0; w.a = w.t = 0; } else { const k = 1 - Math.exp(-dt * 12), nv = w.v + (v - w.v) * k; w.a = (nv - w.v) / dt; w.v = nv; w.t += (Math.max(-6, Math.min(6, dy)) - w.t) * k; }
+    const H = Math.min(dt, 0.05), lt = Math.max(-9, Math.min(9, w.a * 1.5)), bt = Math.max(-8, Math.min(8, w.t * (0.5 + w.v) * 1.1)), n = Math.ceil(H / 0.017), h = H / n;
+    for (let i = 0; i < n; i++) { w.dl += ((lt - w.lean) * 90 - w.dl * 11) * h; w.lean += w.dl * h; w.db += ((bt - w.bank) * 90 - w.db * 13) * h; w.bank += w.db * h; }
+    if (Math.abs(w.lean) + Math.abs(w.bank) < 0.05) return;
+    const add = (j, x, z, yaw = 0) => { const o = (out[j] ||= [0, 0, 0]); o[0] += x; o[1] += yaw; o[2] += z; };
+    add('spine1', w.lean * 0.6, -w.bank * 0.5); add('spine2', w.lean * 0.35, -w.bank * 0.35, w.bank * 0.4); add('chest', w.lean * 0.15, -w.bank * 0.2, w.bank * 0.3); add('neck', -w.lean * 0.45, w.bank * 0.35, w.bank * 0.5); add('head', -w.lean * 0.45, w.bank * 0.45, w.bank * 0.7);
+    if (!gait) { add('upperArm_L', -w.lean * 0.9, Math.abs(w.lean) * 0.35); add('upperArm_R', -w.lean * 0.9, -Math.abs(w.lean) * 0.35); }
+  }
+
   _clampLimits() {
     const B = this.char.rig.bones, L = this.char.rig.limits;
     const e = _e;
@@ -555,10 +573,23 @@ export class Animator {
   /** Hands and feet on real edges: env.reach = { hand_L: { p, w }, foot_R: ... }, in the world (feet: where the sole goes). */
   _reach(R) {
     const ch = this.char, B = ch.rig.bones;
+    if (this.base.name === 'zip' && R.hand_L && R.hand_R) { // hanging by the hands: if the arms are too short for where she is, it is she who goes up
+      for (let k = 0; k < 2; k++) {
+        this._arms(R); _off.set(0, 0, 0); for (const sd of ['L', 'R']) _off.add(R['hand_' + sd].p).sub(_tgt.copy(ch.sockets['hand_' + sd].pos).applyMatrix4(B['hand_' + sd].matrixWorld));
+        _off.multiplyScalar(0.5); if (_off.lengthSq() > 0.12) break; B.hips.parent.getWorldQuaternion(_q0); B.hips.position.add(_off.applyQuaternion(_q0.invert())); B.root.updateMatrixWorld(true);
+      }
+    }
+    this._arms(R);
     for (const sd of ['L', 'R']) {
-      const h = R['hand_' + sd], f = R['foot_' + sd];
-      if (h?.w > 0.01) { const hand = B['hand_' + sd], sw = ch.sockets['hand_' + sd].pos.clone().applyMatrix4(hand.matrixWorld).sub(hand.getWorldPosition(new THREE.Vector3())); twoBoneIK(B['upperArm_' + sd], B['foreArm_' + sd], hand, h.p.clone().sub(sw), -1, h.w); }
+      const f = R['foot_' + sd];
       if (f?.w > 0.01) { const foot = B['foot_' + sd]; twoBoneIK(B['thigh_' + sd], B['shin_' + sd], foot, f.p.clone().setY(f.p.y + ch.M.ankleH), 1, f.w); if (f.n) { const q = new THREE.Quaternion(); ch.group.getWorldQuaternion(q); plantFoot(foot, q, f.n, f.w); } }
+    }
+  }
+
+  _arms(R) {
+    const ch = this.char, B = ch.rig.bones;
+    for (const sd of ['L', 'R']) { const h = R['hand_' + sd];
+      if (h?.w > 0.01) { const hand = B['hand_' + sd], sw = ch.sockets['hand_' + sd].pos.clone().applyMatrix4(hand.matrixWorld).sub(hand.getWorldPosition(new THREE.Vector3())); twoBoneIK(B['upperArm_' + sd], B['foreArm_' + sd], hand, h.p.clone().sub(sw), -1, h.w); }
     }
   }
 
@@ -676,5 +707,6 @@ export class Animator {
   }
 }
 
+const seat0 = (A) => A.seat > 0.2 || A.lie > 0.2;
 function lerp(a, b, t) { return a + (b - a) * t; }
 function lerp3(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }

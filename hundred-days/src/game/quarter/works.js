@@ -47,7 +47,7 @@ const SHORT = {
 export class Works {
   constructor(G, Q) {
     this.G = G; this.Q = Q; this.S = fresh(); this.group = new THREE.Group(); G.scene.add(this.group); this.sprites = new Map(); this.busyT = 0;
-    this.gate = { upper: 0, lower: 0 }; this.want = { upper: 0, lower: 0 }; this.paddle = { upper: 0, lower: 0 }; this.level = 0.5; Q.gates = this.gate; Q.level = this.level;
+    this.gate = { upper: 0, lower: 0 }; this.want = { upper: 0, lower: 0 }; this.paddle = { upper: 0, lower: 0 }; this.level = 0.5; this._pointed = null; Q.gates = this.gate; Q.level = this.level;
     this.soup = new SoupRound(this); G.action.modules.soup = this.soup;
   }
   flag(o) { const C = this.G.campaign; C._set({ id: 'low' }, o); }
@@ -64,9 +64,11 @@ export class Works {
     }
     this._boat();
   }
-  _boat() { const b = this.Q.parts.boats.cargo, S = this.S; this.at = S.side; this.to = null; this.s = 0; this.level = S.side ? 0 : 1; this.gate.upper = this.gate.lower = this.want.upper = this.want.lower = this.paddle.upper = this.paddle.lower = 0; [b.u, b.z] = BERTH[this.at === 1 ? 2 : 0]; b.level = undefined; }
+  _boat() { const b = this.Q.parts.boats.cargo, S = this.S; this.at = S.side; this.to = null; this.inChamber = false; this.s = 0; this.level = S.side ? 0 : 1; this.gate.upper = this.gate.lower = this.want.upper = this.want.lower = this.paddle.upper = this.paddle.lower = 0; [b.u, b.z] = BERTH[this.at === 1 ? 2 : 0]; b.level = undefined; }
   sync() { this._boat(); }
-  cancel() { this.soup.cancel(); if (this.ride) { this.G.player.lift = undefined; this.ride = null; } this.job = null; this.Q.cage = undefined; this.Q.shove = 0; }
+  /** The line and the pointer for what she has in hand; null gives the story its own back. */
+  _point(line, pos) { const k = line ? `${line}|${pos.x.toFixed(1)},${pos.z.toFixed(1)}` : null; if (k === this._pointed) return; this._pointed = k; this.G.objective(line, line ? pos : null, 'now'); }
+  cancel() { this.lockOn = false; this._point(null); this.soup.cancel(); if (this.ride) { this.G.player.lift = undefined; this.ride = null; } this.job = null; this.Q.cage = undefined; this.Q.shove = 0; }
   load(s) { this.S = { ...fresh(), ...(s ? JSON.parse(JSON.stringify(s)) : {}) }; this._boat(); }
 
   /** A few seconds with her hands on something. */
@@ -84,7 +86,7 @@ export class Works {
       }
     }
     this._lock(dt); this._cage(dt); this._marks();
-    const L = this.soup.run; if (!L) this._lockHud();
+    const L = this.soup.run; if (!L) { this._lockHud(); const n = this._lockNext(); this._point(n && n[0], n && n[1]); }
   }
 
   /* ------------------------------------------------------------ the lock */
@@ -110,7 +112,7 @@ export class Works {
     const y = Q.levels; if (y) b.level = b.u < 57.4 ? y.canal : b.u < 69.3 ? y.lock : y.basin;
   }
   _through() {
-    const S = this.S, G = this.G, down = S.side === 0; this.inChamber = false; S.side = down ? 1 : 0; S.lockDay = G.day; S.trips++; this.at = S.side;
+    const S = this.S, G = this.G, down = S.side === 0; this.inChamber = this.lockOn = false; S.side = down ? 1 : 0; S.lockDay = G.day; S.trips++; this.at = S.side;
     G.bond(this.who('marrow'), 2, 'lock'); G.bond(this.who('dob'), 1.5, 'lock'); if (S.trips === 1) this.flag({ cargo: 'yes' }); G.rumble(0.5, 0.4, 400); G.save();
     G.toast(S.trips === 1 ? 'She’s down. Coke for the furnace, and eleven crates of somebody else’s idea of what’s useful. Marrow Tench raises one finger off a beam, about an inch. It’s applause.' : down ? 'She’s down, and dry, and nobody shouted. Coke and flour for the quay.' : 'She’s up, with eels for the plaza. They’ll be told it’s something else.');
   }
@@ -123,11 +125,29 @@ export class Works {
       else if (this.gate[other] > 0) why = `The ${other} gates are open. If you had both open at once, the canal would go home to the basin, and take the lock with it.`;
     } else if (!gate && (this.gate.upper > 0 || this.gate.lower > 0)) why = `You can hear it running straight ${this.gate.lower > 0 ? (upper ? 'through and out at the bottom' : 'out of the bottom gates') : 'back into the canal'}. The gates want to be shut before you move the water.`;
     else if (!gate && this.level === (upper ? 1 : 0)) why = upper ? 'It’s full. It’s level with the canal.' : 'It’s empty. It’s level with the basin.';
-    G.player.body.pos.set(-STANDS[key], 0, STAND_Z);
+    this.lockOn = true; G.player.body.pos.set(-STANDS[key], 0, STAND_Z);
     this._work(STANDS[key], STAND_Z, 0, why ? 0.7 : 1.7, 'work', () => {
       if (why) return say(why);
       if (gate) { this.want[k] = open ? 0 : 1; this._hear('creak', STANDS[key], 11, { gain: 0.8, ref: 7, rate: 0.55 }); } else { this.paddle[k] = 1; this.paddle[other] = 0; }
     });
+  }
+  /**
+   * What to do at the lock next, and which stand does it: [line, place], or null when there's nothing to say. She is
+   * reminded from the moment she takes it on, anywhere on this side, and always while she is standing beside it.
+   */
+  _lockNext() {
+    const S = this.S, P = this.G.player.pos; if (!S.lock || this.lockDone || P.x > -46 || P.x < -500) return null;
+    const near = P.x < -55 && P.x > -72 && P.z > 3.5 && P.z < 19.5; if (!near && !this.lockOn) return null;
+    const down = S.side === 0, [a, b] = down ? ['upper', 'lower'] : ['lower', 'upper'], full = (k) => (k === 'upper' ? 1 : 0), at = (id) => new THREE.Vector3(-STANDS[id], 0, STAND_Z + 0.1), go = (line, id) => [line, at(id)];
+    const water = (k) => (this.paddle[k] ? go(k === 'upper' ? 'The lock is filling. The gates are next' : 'The lock is emptying. The gates are next', k + 'gate') : go(k === 'upper' ? 'Let the canal in, at the blue plate: fill the lock' : 'Let the water out, at the blue plate: empty the lock', k + 'paddle'));
+    const level = (k) => Math.abs(this.level - full(k)) <= 0.03, shut = (k) => (this.want[k] ? go(`Shut the ${k} gates`, k + 'gate') : go(`The ${k} gates are closing`, k + 'gate'));
+    if (!this.inChamber) { // bring her in by gate a
+      if (this.to) return go(`Here she comes. Wait by the ${a} gates`, a + 'gate');
+      if (this.want[b] || this.gate[b] > 0) return shut(b); if (this.want[a]) return go(`The ${a} gates are opening`, a + 'gate'); if (this.gate[a] > 0) return shut(a);
+      return level(a) ? go(`Open the ${a} gates for the barge`, a + 'gate') : water(a);
+    }
+    if (this.to) return go('Out she goes', b + 'gate'); if (this.want[a] || this.gate[a] > 0) return this.want[a] ? go(`She’s in. Shut the ${a} gates behind her`, a + 'gate') : shut(a);
+    if (this.want[b]) return go(`The ${b} gates are opening`, b + 'gate'); return level(b) ? go(`Open the ${b} gates, and let her out`, b + 'gate') : water(b);
   }
   _lockHud() {
     const G = this.G, P = G.player, near = this.S.lock && !this.lockDone && P.pos.x < -55 && P.pos.x > -72 && P.pos.z > 3.5 && P.pos.z < 19.5 && !G.dialog; if (!near) { if (this.hud) { this.hud = false; G.action.hud('low', null); } return; }
@@ -196,14 +216,14 @@ export class Works {
     const P = G.player, cap = P.cap(G.reserveNow()); if (C.S.tally && (c.low || C.S.low === 'asking') && P.energy < Math.min(0.45, cap - 0.1) && S.askDay !== G.day) out.push(['I’m short', () => { S.askDay = G.day; P.energy = Math.min(cap, P.energy + 0.25); G.rumble(0.2, 0.4, 500); G.sound.click(); G.dialog.giving = { t: 0 }; P.body.play('exchange', { fade: 0.25 }); say(SHORT[k] || 'Oh! …Yes. Of course. Hold still. …I’d been wondering how one did that. You just say it.'); G.toast('A quarter turn, passed along. Nobody writes it down.'); }]);
     if (!C.S.done.crossing && !C.S.missed.crossing) return out;
     if (k === 'marrow') {
-      if (!S.lock) out.push(['Could I work the lock?', () => { S.lock = 1; say('Could you? I don’t know. Three things. Nothing opens with water leaning on it, so make it level first. Shut the one behind before you touch the one in front. And don’t run. There’s a barge wants to come down; she’ll move when she sees her way. The blue plates are water, the red are gates.'); ui.toast('The four gear stands on the lockside: red plates for the gates, blue for the water.'); }]);
+      if (!S.lock) out.push(['Could I work the lock?', () => { S.lock = 1; this.lockOn = true; say('Could you? I don’t know. Three things. Nothing opens with water leaning on it, so make it level first. Shut the one behind before you touch the one in front. And don’t run. There’s a barge wants to come down; she’ll move when she sees her way. The blue plates are water, the red are gates.'); ui.toast('The four gear stands on the lockside: red plates for the gates, blue for the water.'); }]);
       else if (!this.lockDone && S.trips < 2) out.push(['Remind me how the lock goes', () => say(S.side === 0 ? 'Fill her up. Open the top. In comes the boat. Shut the top. Let the water out. Open the bottom. It’s only stairs, for boats.' : 'Going up it’s the same, backwards. Empty her. Open the bottom. In she comes. Shut the bottom. Fill her. Open the top. And breathe.')]);
     }
     if (k === 'dob' && S.lift >= 1 && S.lift < 2 && !S.rope) out.push(['Have you any rope that’s still a rope?', () => { S.rope = true; say('Rope? I’ve got a mile of it. None of it’s joined on. …Here. That’s bell rope, off my dad’s last cargo. It’s never been pulled. It’ll be pleased.'); ui.toast('A coil of bell rope, for the lift on the Fish Quay.'); }]);
     if (k === 'nettle' && G.action.enabled && S.soupDay !== G.day && G.hour >= 8 && G.hour < 19.5 && !this.soup.run) out.push([S.soups ? 'Is there a round to do?' : 'That’s a lot of soup', () => { ui.say(c, S.soups ? 'There’s always a round. Four bowls, hot. If it’s cold when it gets there it’s only wet.' : 'It’s for them that can’t get down the steps. Four doors. By the time I’ve been round, it’s cold, and they say “Lovely, Nettle”, and I could weep. You’ve got legs. Have you got ten minutes?'); G.dialogChoice([['Give me the tray', () => { ui.close(); this.soup.begin(); }], ['Not just now', () => say('It’ll be here. It’s always here.')]]); }]);
     if (k === 'osric') {
       if (S.engine === 0) out.push(['Is that wheel really finished?', () => { ui.say(c, 'WHAT? …Yes. Finished. I said so. Forty years back. There was a noise. …I’ve never been down to look. You could look. If you were passing. At low water.'); G.dialogChoice([['I’ll go and look', () => { S.engine = 1; say(`It’ll be jammed. EVERYTHING ends up in that wheel. You’ll want the tide out. About ${clockAt(this.nextLow())}, by the feel of my knees.`); ui.toast('Clear the tide wheel, from the south quay, at low water.'); }], ['Another time', () => say('No, no. Quite right. It’s finished.')]]); }]);
-      if (S.engine === 2) out.push(['It moved. Something’s missing', () => { if (!S.trips) { say('It MOVED? …That’ll be the pin. The big pin, on the crown gear. I’ve got the mould. I’ve got the mould RIGHT THERE. What I’ve not got is coke. There’s a barge of it sat above that lock, been sat there since — ask Tench. Get me that barge.'); ui.toast('Bring the coke barge down through the lock, and Osric can cast the pin.'); } else { S.engine = 3; say('It moved? With your HANDS? …Give me a minute. No, I’ve got coke. Stand back. Further. …There. Four pounds, and it’s got your thumbprint in it, I’m sorry, I slipped. Go on. By the engine-house door. I’ll beat the time with my feet.'); ui.toast('The pin is cast. Start the engine, by the engine house on the south quay.'); } }]);
+      if (S.engine === 2) out.push(['It moved. Something’s missing', () => { if (!S.trips) { this.lockOn = !!S.lock; say('It MOVED? …That’ll be the pin. The big pin, on the crown gear. I’ve got the mould. I’ve got the mould RIGHT THERE. What I’ve not got is coke. There’s a barge of it sat above that lock, been sat there since — ask Tench. Get me that barge.'); ui.toast('Bring the coke barge down through the lock, and Osric can cast the pin.'); } else { S.engine = 3; say('It moved? With your HANDS? …Give me a minute. No, I’ve got coke. Stand back. Further. …There. Four pounds, and it’s got your thumbprint in it, I’m sorry, I slipped. Go on. By the engine-house door. I’ll beat the time with my feet.'); ui.toast('The pin is cast. Start the engine, by the engine house on the south quay.'); } }]);
       if (S.engine === 4) out.push(['It’s turning. Who’s it for?', () => say('That’s not a metal question. There’s a valve. I’m going to go and look at a wall.')]);
     }
     return out;
@@ -248,7 +268,8 @@ class SoupRound {
   }
   update(dt) {
     const R = this.run, G = this.G; if (!R) return; if (G.dialog) return;
-    R.left -= dt; const n = R.drops.filter((d) => !d.done), near = n.slice().sort((a, b) => G.player.pos.distanceTo(a.at) - G.player.pos.distanceTo(b.at))[0];
+    // the next door in the order that takes least walking, unless she's at another one already
+    R.left -= dt; const n = R.drops.filter((d) => !d.done), near = n.find((d) => G.player.pos.distanceTo(d.at) < 5) || n[0]; this.W._point(`Take the soup to ${near.d[0]}${R.left > 0 ? ', while it’s hot' : ''}`, near.at);
     for (const d of n) G.arrows.put('soup' + d.d[0], 'goal', d.at.clone().setY(d.at.y + 2), d.d[0]);
     G.action.hud('soup', { title: `${n.length} bowl${n.length === 1 ? '' : 's'} left`, text: `${R.left > R.limit * 0.35 ? 'hot' : R.left > 0 ? 'cooling' : 'cold'} · next, ${near.d[0]}`, frac: Math.max(0, R.left / R.limit), tone: R.left < R.limit * 0.3 ? 'warn' : null });
     if (R.left < -40 || G.player.pos.x > -46) { this._end(); G.toast('You take the tray back. Nettle looks at it, and warms it up again, and doesn’t say anything, which is worse.'); }
@@ -260,7 +281,7 @@ class SoupRound {
     const n = R.hot, S = this.W.S; this._end(); S.soups++; S.best = Math.max(S.best, n); G.player.energy = Math.min(G.player.cap(G.reserveNow()), G.player.energy + 0.12); G.bond(this.W.who('nettle'), 1 + n * 0.5, 'soup'); if (n === 4) this.W.flag({ soup: 'yes' });
     G.toast(n === 4 ? 'Four, and all of them hot. At the last door somebody burns their tongue, and is delighted.' : n ? `${n} hot, and ${4 - n} lukewarm. “Lovely,” they all say. Two of them mean it.` : 'Cold, all four. “Lovely,” they say. You know now what Nettle means.');
   }
-  _end() { this.run = null; this.G.action.hud('soup', null); }
+  _end() { this.run = null; this.G.action.hud('soup', null); this.W._point(null); }
   cancel() { if (this.run) this._end(); }
   carried() { const R = this.run; return R ? `<li><b>${R.drops.filter((d) => !d.done).length} bowls of soup</b><small>hot, for now</small></li>` : ''; }
 }

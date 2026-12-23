@@ -281,7 +281,7 @@ export class Sky {
     if (dir.y < 0.07) { dir.y = 0.07; dir.normalize(); }
     this.sunDir.copy(dir);
     this.night = hour > 12 ? smooth(18.3, 20.5, hour) : 1 - smooth(4.9, 6.9, hour);
-    this.lampOn = clamp01((this.night - 0.15) * 3);
+    this.lampOn = Math.max(clamp01((this.night - 0.15) * 3), Math.max(0, gloom - 0.3) * 0.85); // and in the gloom of a wet day
     const strength = this._strength = 0.25 * Math.min(1, R * 100) + 0.75 * R;
     this._skyGain = k.sky * (1 - fail * 0.25) * (1 - gloom * 0.12);
 
@@ -314,8 +314,8 @@ export class Sky {
     // light
     this.sun.position.copy(dir); this.sun.color.copy(k.light).lerp(WHITE, gloom * 0.4);
     this.sun.intensity = k.lightI * (1 - fail * 0.22) * (1 - gloom * (1 - LOOK.rain.sun));
-    this.hemi.color.copy(k.fill); this.hemi.groundColor.copy(k.ground);
-    this.hemi.intensity = k.fillI * (1 - fail * 0.12) * (1 + gloom * 0.6 + this._snow * 0.5);
+    this.hemi.color.copy(k.fill); this.hemi.groundColor.copy(k.ground).lerp(col.copy(k.fill).lerp(WHITE, 0.25), this._snow * 0.75); // snow lights things from below
+    this.hemi.intensity = k.fillI * (1 + fail * (0.45 * this.night - 0.12)) * (1 + gloom * 0.9 + this._snow * 0.7);
     this.scene.environmentIntensity = 1;
 
     // grade
