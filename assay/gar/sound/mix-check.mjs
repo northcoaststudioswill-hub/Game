@@ -1,5 +1,5 @@
 // The mix, measured: what each part comes to at the speaker, in dB (RMS while it sounds). Run from assay/gar with a static server on it:
-//   node sound/mix-check.mjs http://127.0.0.1:8790 [voices|world|scene]
+//   node sound/mix-check.mjs http://127.0.0.1:8790 [voices|world|scene|air]
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright');
 const [base, part = 'voices'] = process.argv.slice(2);
 const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage();
@@ -23,6 +23,10 @@ const out = await p.evaluate(async (part) => {
     for (const c in R) R[c] = +(R[c].reduce((a, x) => a + x, 0) / R[c].length).toFixed(1);
   } else if (part === 'scene') {
     for (const n of ['step', 'grate', 'scrape', 'doors', 'shut', 'fans', 'hammer', 'quench', 'hang', 'relay', 'heart', 'thud', 'heavy', 'hurt', 'wheel', 'swingBig']) { await W(700); A.play(n, 1); let m = 0, t = performance.now(); const L = n === 'fans' ? 3500 : n === 'doors' ? 1600 : 700; while (performance.now() - t < L) { m = Math.max(m, pow()); await W(12); } R[n] = { loudest: db(m) }; }
+  } else if (part === 'air') {   /* the air by itself, no music: how far it sits under a man talking (Kael's voice is about -14) */
+    const iv = setInterval(() => A.tick(), 60); A.spot = () => {}; A.mus.disconnect();
+    for (const [a, dark] of [['river', false], ['wind', false], ['fire', true]]) { A.ambient(a, dark); await W(3500); const free = await over(2500); A.duck(5); await W(700); R[a] = { free, under: await over(2500) }; A.duck(0); await W(600); }
+    clearInterval(iv);
   } else {
     const iv = setInterval(() => A.tick(), 60); A.spot = () => {};
     for (const [m, a, dark] of [['battle', 'river', false], ['spire', 'hum', false], ['memory', 'furnace', false], ['night', 'fire', true]]) {

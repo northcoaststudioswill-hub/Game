@@ -618,3 +618,19 @@ Measured at phone quality; nothing here is meant to be seen.
   and the ground asked for only under points low enough to touch it.
 - **What is hidden is passed over (`src/render/lean.js`)** when the scene works out where everything is. The forest's places are worked out
   once: whoever moves its group calls `settle(group)` after.
+
+## The Pairing, gone over (OURS unless quoted; no words changed)
+
+- **The ones who watch (`src/char/gallery.js`, `ASSAYER` in `assay2.js`).** *Canon, from the old game's drawing:* a tall white hood with a
+  gilt band, a white robe, a stole, some with a sun staff, some with an open book. *Ours:* what each of the fifteen does up there. The two
+  who come down for him are the same people, walking, with their hands on the poles.
+- **Carried out.** Past Kael, then his face, then in at the other door, and on "nobody says" the door shuts on it. The litter is set
+  further along its way between the second and third shots: `CH.carry` can be called again at any cut.
+- **His House behind Kael.** Four different people in several stances, where it was one man many times (`VIOLET_MORE`, `easy`).
+- **Lines in a fight (`think`, `pace` in `main.js`).** They used to wait on how many blows had landed, so a quick fight never got to them.
+  Now each comes a breath after the last, sooner the faster the other man is going down, with one of his between. Dorian and Vant give
+  way more slowly while there is something still to be said.
+- **Arms go round a body, not into it (`clearArm` in `src/anim/rig.js`).** Any pose, for anybody: the elbow is let out until the arm is
+  clear of the trunk, and if that will not do it the hand comes up and away too.
+- **The river** is some 13 dB lower under a voice. `node sound/mix-check.mjs <url> air` measures the air with no music.
+- People added here are baked: after changing one, `node tools/bake.mjs`.

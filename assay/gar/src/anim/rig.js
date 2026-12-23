@@ -26,6 +26,7 @@ export function orient(a0, b0, a1, b1, out = new THREE.Quaternion()) {
 }
 
 const FAN = { I: 0.2, M: 0.05, R: -0.09, P: -0.27 }, LOOSE = { I: [0.02, 0.05, 0.03], M: [0.1, 0.1, 0.06], R: [0.13, 0.14, 0.08], P: [0.06, 0.12, 0.06] };
+const _ca = new THREE.Vector3(), _cd = new THREE.Vector3(), _cp = new THREE.Vector3(), _ce = new THREE.Vector3();
 export class Rig {
   constructor(char) {
     this.c = char; this.b = char.bones; this.J = char.J;
@@ -57,6 +58,8 @@ export class Rig {
     this.along = { R: v3(J.handR).sub(v3(J.foreR)).normalize(), L: v3(J.handL).sub(v3(J.foreL)).normalize() };
     for (const [a, b] of [['upperR', 'foreR'], ['foreR', 'handR'], ['upperL', 'foreL'], ['foreL', 'handL'], ['thighR', 'shinR'], ['shinR', 'footR'], ['thighL', 'shinL'], ['shinL', 'footL']])
       this.lens[a] = v3(J[b]).distanceTo(v3(J[a]));
+    // how wide and how deep his trunk is with an arm's own thickness added, in what he wears (measured over the cast): see clearArm
+    { const u = (J.neck[1] / 1.6) ** 0.5; this.trunk = (G.plate === false ? G.robe || G.mantle ? [0.215, 0.195] : [0.2, 0.155] : [0.215, 0.19]).map(v => v * Math.min(1.05, u)); this.arms = true; }
     this.ground = null; // optional (x, z) => y in world space, for feet
   }
 
@@ -95,6 +98,33 @@ export class Rig {
     return E;
   }
 
+  // An arm goes round the body, not into it. How deep the arm would be in the trunk, from halfway down the upper arm to the wrist
+  // (1: at the middle of him; 0: clear), for an elbow at E. Everything here is in the chest's frame
+  deep(A, E, T) {
+    const [a, b] = this.trunk; let m = 0;
+    for (const [P, Q, u] of [[A, E, 0.6], [A, E, 0.8], [E, T, 0], [E, T, 0.25], [E, T, 0.5], [E, T, 0.75], [E, T, 0.95]]) {
+      const x = P.x + (Q.x - P.x) * u, y = P.y + (Q.y - P.y) * u, z = P.z + (Q.z - P.z) * u; if (y > 0.14 || y < -0.62) continue;
+      m = Math.max(m, (1 - Math.hypot(x / a, z / b)) * Math.min(1, (0.14 - y) / 0.08));
+    }
+    return m;
+  }
+  // so the elbow is let out to the side until the arm is clear, no further than it must; and if that is not enough (a long reach down
+  // across his own front) the hand comes up and away from him as well. T and pole are changed in place
+  clearArm(s, T, pole) {
+    const b = this.b, k = s === 'R' ? -1 : 1, l1 = this.lens['upper' + s], l2 = this.lens['fore' + s], cl = b['clav' + s], A = _ca.copy(b['upper' + s].position).applyQuaternion(cl.quaternion).add(cl.position);
+    const elbow = (w) => {
+      const dir = _cd.subVectors(T, A); let d = dir.length(); dir.divideScalar(d); d = Math.min((l1 + l2) * 0.999, Math.max(Math.abs(l1 - l2) * 1.05 + 1e-4, d));
+      const p = _cp.copy(pole).normalize().multiplyScalar(1 - w); p.x += k * w; p.y -= 0.35 * w; p.addScaledVector(dir, -p.dot(dir)); if (p.lengthSq() < 1e-6) return _ce.copy(A).addScaledVector(dir, l1); p.normalize();
+      const c = Math.min(1, Math.max(-1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))); return _ce.copy(A).addScaledVector(dir, c * l1).addScaledVector(p, Math.sqrt(1 - c * c) * l1); };
+    const bad = (w) => this.deep(A, elbow(w), T), EPS = 0.03; if (bad(0) <= EPS) return;
+    if (bad(1) > EPS) {   /* (or further behind him, if that is where it is); by halves, so that it moves smoothly from one frame to the next */
+      const x = T.x, y = T.y, z = T.z, put = (u) => { if (z < 0) T.z = z - 0.11 * u; else { T.z = z + 0.11 * u; T.y = y + 0.13 * u; } T.x = x + k * 0.036 * u; return bad(1); };
+      let a = 0, c = 1; if (put(1) <= EPS) { for (let i = 0; i < 6; i++) { const m = (a + c) / 2; if (put(m) > EPS) a = m; else c = m; } put(c); }
+    }
+    let lo = 0, hi = 1; if (bad(1) <= EPS) for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (bad(m) > EPS) lo = m; else hi = m; }
+    pole.normalize().multiplyScalar(1 - hi); pole.x += k * hi; pole.y -= 0.35 * hi;
+  }
+
   apply(P) {
     const b = this.b, root = this.c.root;
     for (const [n, bone] of Object.entries(b)) { bone.quaternion.identity(); bone.position.copy(this.rest[n]); }
@@ -124,9 +154,9 @@ export class Rig {
     const cq = b.chest.getWorldQuaternion(new THREE.Quaternion());
     for (const s of ['R', 'L']) {
       const H = P[s]; if (!H) continue;
-      const T = b.chest.localToWorld(v3(H.p));
-      const k = s === 'R' ? -1 : 1;
-      const pole = v3(H.pole || [k * 0.5, -0.4, -0.6]).applyQuaternion(cq);
+      const T = v3(H.p), k = s === 'R' ? -1 : 1, pole = v3(H.pole || [k * 0.5, -0.4, -0.6]);
+      if (this.arms) this.clearArm(s, T, pole);
+      b.chest.localToWorld(T); pole.applyQuaternion(cq);
       this.twoBone('upper' + s, 'fore' + s, 'hand' + s, T, pole);
       // hand orientation: a blade, or the fingers and palm
       const rest = this.hand[s];

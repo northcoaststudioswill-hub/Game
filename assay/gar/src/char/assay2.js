@@ -97,6 +97,14 @@ export const MERROW = { ...VANT, worn: 0.65, name: 'Merrow', canon: 'Merrow, lat
   palette: { ...VANT.palette, plate: '#b9b4a6', scarf: '#1f5f5b', gilt: '#a89468' },
   move: { ...VANT.move, formal: 0.7, confidence: 0.75, nerves: 0.15, bounce: 0.7, cadence: 1.05 } };
 
+// The rank and file of the Assayers: the ones in the gallery at the Pairing, and the two who carry the litter. Canon (the old game's
+// drawing of them): a tall white hood with a gilt band and a stone, a face under it with gold eyes, a white robe widening to a gilt
+// hem, a stole in each man's colour with his tallies on it, a cape over the shoulders, boots that burn blue. The face is OURS.
+export const ASSAYER = { ...VOSS, name: 'An Assayer', canon: 'An Assayer of the Assay, watching. Hood, robe, stole and gold eyes are canon; the face is provisional.', height: 1.88, worn: 0.12,
+  build: { ...VOSS.build, shoulders: 0.2, chest: 0.98, waist: 0.94, neckW: 0.94, head: 1.03 }, face: { ...VOSS.face, jaw: 0.96, lidOpen: 0.5, browAngle: 0.7, smile: -0.1 },
+  hair: { ...VOSS.hair, hood: { stone: '#2aa6a0', crown: false } }, palette: { ...VOSS.palette, coat: '#ded8ca', mantle: '#f0ebdf', trouser: '#cfc8b8', cloth: '#f0ebdf', stole: '#8a857c' },
+  gear: { plate: false, belt: true, trousers: { m: 'coat' }, sleeves: { bell: 0.07, m: 'coat', trim: true, band: false, from: -0.1 }, robe: { len: 0.98, open: 0.02, pleats: 15, flare: 1.8, buttons: 0, arm: 0.06 }, mantle: { point: 0.05, drop: 0.23 }, stole: { len: 0.02 } },
+  move: { ...VOSS.move, cadence: 0.8, bounce: 0.1, stance: 0.9 } };
 export const ASSAY2 = { ansa: ANSA, oria: ORIA, corin: CORIN, voss: VOSS, blade: BLADE };
 export const FOLK_OWN = { petra: PETRA, oswin: OSWIN, thorne: THORNE, merrow: MERROW };
 

@@ -19,6 +19,11 @@ function outward(o) {
     R.copy(A).add(B).add(C).divideScalar(3).sub(at[j]); if (ax[j]) R.addScaledVector(ax[j], -Math.max(0, Math.min(1, R.dot(ax[j]) / ax[j].lengthSq()))); return N.dot(R) > -0.25 * L * R.length();
   };
 }
+// the same for a hood, which is a shell about the line up the middle of it
+function outside(g) {
+  g.computeBoundingBox(); const P = g.attributes.position, m = g.boundingBox.getCenter(V()), top = g.boundingBox.max.y - 0.13, A = V(), B = V(), C = V();
+  return (a, b, c) => { A.fromBufferAttribute(P, a); B.fromBufferAttribute(P, b); C.fromBufferAttribute(P, c); const n = V().crossVectors(_v.subVectors(B, A), _p.subVectors(C, A)), y = (A.y + B.y + C.y) / 3; return n.dot(_v.set((A.x + B.x + C.x) / 3 - m.x, y > top ? y - top : 0, (A.z + B.z + C.z) / 3 - m.z)) > 0; };
+}
 // The corners of a body gathered into small cubes, and one corner made for each at the middle of what it gathered: its place, the way
 // it faces, its colour. Only corners that go with the same bone are gathered together (or one knee grows into the other), and
 // where a plate has an edge the corner is made on the edge, so the plate keeps its outline and its gilt band (`edge`, in widths of the band).
@@ -29,16 +34,17 @@ const EYE = [   /* what a face is at ten steps: [colour, how far in front, corne
   ['#1b1210', 0.0048, [[-0.0155, 0.0008], [-0.005, 0.0054], [0.006, 0.006], [0.017, 0.0032], [0.0072, 0.0088], [-0.005, 0.0082]]],
   ['#3a271d', 0.0045, [[-0.015, 0.0148], [0.004, 0.0186], [0.0185, 0.0166], [0.004, 0.0216], [-0.0145, 0.0184]]]];
 const LIPS = ['#a05a4c', 0.0035, [[-0.0135, 0.0004], [0, -0.0022], [0.0135, 0.0004], [0, 0.0016]]];
-export function sift(c, { skip = null, cell = 0.034 } = {}) {
-  const parts = [];
+export function sift(c, { skip = null, cell = 0.034, iris = null, hood = false } = {}) {   /* iris: a colour the eyes are lit in, whatever the light (an Assayer's) */
+  const parts = [], EY = iris ? [['#8a6a34', ...EYE[0].slice(1)], [iris, ...EYE[1].slice(1)], ...EYE.slice(2)] : EYE;
   c.root.traverse(o => {
     if (!o.isMesh || !o.visible) return; for (let q = o; q && q !== c.root; q = q.parent) if (q === skip || !q.visible) return;
+    if (hood && /^(hair|scalp|trouser|body)/.test(o.name)) return;   /* nothing of what is under a robe and a hood is ever seen */
     const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, E = g.attributes.tw, J = o.isSkinnedMesh && g.attributes.skinIndex, W = J && g.attributes.skinWeight, I = g.index, n = g.userData.lod ? g.userData.lod.full : I ? I.count : P.count, mats = [].concat(o.material);
-    const face = o.name === 'head', hand = /^hand/.test(o.name), body = o.name === 'body', w = (face ? 0.42 : hand ? 0.72 : o.name === 'hair' ? 1.05 : body ? 0.9 : !J ? 0.6 : 1) * cell, groups = Array.isArray(o.material) && g.groups.length ? g.groups : [{ start: 0, count: n, materialIndex: 0 }];
+    const face = o.name === 'head', hand = /^hand/.test(o.name), body = o.name === 'body', w = (face ? 0.42 : hand ? 0.72 : o.name === 'hair' ? 1.05 : hood && /^(hood|stole)/.test(o.name) ? 0.55 : body ? 0.9 : !J ? 0.6 : 1) * cell, groups = Array.isArray(o.material) && g.groups.length ? g.groups : [{ start: 0, count: n, materialIndex: 0 }];
     const bone = (i) => { let b = J.getX(i), v = W.getX(i); if (W.getY(i) > v) { v = W.getY(i); b = J.getY(i); } if (W.getZ(i) > v) { v = W.getZ(i); b = J.getZ(i); } if (W.getW(i) > v) b = J.getW(i); return b; };
     for (const G of groups) {
       const mat = mats[G.materialIndex] || mats[0], kind = mat.userData.kind, tone = _c.copy(mat.color); if (TINT[kind]) tone.lerp(...TINT[kind]); else if (/^tabard/.test(o.name)) tone.lerp(CHALK, 0.2);
-      const t = tone.clone(), out = J && !face && !hand && !body ? outward(o) : null, cells = new Map(), list = [], tri = [], at = (i) => {
+      const t = tone.clone(), out = o.name === 'hood' ? outside(g) : J && !face && !hand && !body ? outward(o) : null, cells = new Map(), list = [], tri = [], at = (i) => {
         const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = (((Math.round(x / w) + 512) * 1024 + Math.round(y / w) + 512) * 1024 + Math.round(z / w) + 512) * 256 + (J ? bone(i) : 0);
         let r = cells.get(k); if (!r) { r = { i, id: list.length, n: 0, p: [0, 0, 0], v: [0, 0, 0], c: [0, 0, 0], e: 0, m: 0, q: [0, 0, 0] }; cells.set(k, r); list.push(r); }
         const e = E && E.getZ(i) > 0.5 ? Math.max(0, Math.min(8, E.getX(i))) : 8; r.n++; r.e += e;
@@ -51,8 +57,8 @@ export function sift(c, { skip = null, cell = 0.034 } = {}) {
       const O = c.mat.face?.userData.jaw?.uJawO.value, f = c.def.face || {}; if (!O) return;
       const put = (dx, dy, s, [col, z, pts]) => { const x = O.x + dx * O.w, y = O.y + dy * O.w; let best = -1, e = 1e9;
         for (let i = 0; i < P.count; i++) { if (P.getZ(i) < O.z) continue; const q = (P.getX(i) - x) ** 2 + (P.getY(i) - y) ** 2; if (q < e) { e = q; best = i; } }
-        if (best < 0) return; const v = pts.map(([a, b]) => [a * s, b, z + 0.002]); if (s < 0) v.reverse(); const tri = []; for (let i = 2; i < v.length; i++) tri.push(0, i - 1, i); parts.push({ o, mark: best, off: v, tri, col: _c.set(col).toArray() }); };
-      for (const s of [-1, 1]) for (const k of EYE) put(s * FACE.eyeX * (f.eyeSpacing ?? 1), FACE.eyeY, s, k); put(0, FACE.mouthY, 1, LIPS);
+        if (best < 0) return; const v = pts.map(([a, b]) => [a * s, b, z + 0.002]); if (s < 0) v.reverse(); const tri = []; for (let i = 2; i < v.length; i++) tri.push(0, i - 1, i); parts.push({ o, mark: best, off: v, tri, col: _c.set(col).multiplyScalar(col === iris ? 2.4 : 1).toArray() }); };
+      for (const s of [-1, 1]) for (const k of EY) put(s * FACE.eyeX * (f.eyeSpacing ?? 1), FACE.eyeY, s, k); put(0, FACE.mouthY, 1, LIPS);
     }
   });
   return parts;

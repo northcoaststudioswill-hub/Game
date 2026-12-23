@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NOISE } from '../render/materials.js';
+import { makeRanks } from '../char/ranks.js';
 import { marble, timber, bakeStill } from './surfaces.js';
 
 export const CHAMBER = { x: 0, z: 90, r: 5.6 };   // well outside the valley; the valley is hidden while he is here
@@ -38,31 +39,14 @@ function floorTexture() {
 let softT = null;
 const soft = () => { if (softT) return softT; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.25, 'rgba(255,255,255,.42)'); q.addColorStop(0.6, 'rgba(255,255,255,.1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return softT = new THREE.CanvasTexture(c); };
 
-// Fifteen Assayers, made once and drawn fifteen times: a robe in folds with the hands put away in its sleeves, a tall round hood with a
-// gilt band and a dark opening, gold eyes in it, a stole in each man's own colour, and under the hem no feet, but fire.
-function assayers(n) {
-  const V = THREE.Vector3;
-  const body = lathe([[0.3, 0], [0.37, 0.02], [0.335, 0.25], [0.28, 0.62], [0.25, 0.95], [0.255, 1.18], [0.235, 1.34]], 40); { const p = body.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getX(i), p.getZ(i)), k = 1 + (Math.sin(a * 11) * 0.6 + Math.sin(a * 17 + 1) * 0.4) * 0.075 * Math.max(0, 1 - y / 1.2); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k * 0.92); } body.computeVertexNormals(); }
-  const cape = lathe([[0.335, 1.1], [0.325, 1.16], [0.29, 1.32], [0.2, 1.45], [0.12, 1.51]], 24); cape.scale(1, 1, 0.86);
-  const limb = (a, b, r0, r1) => { const A = new V(...a), B = new V(...b), g = new THREE.CylinderGeometry(r1, r0, A.distanceTo(B), 10, 1); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), B.clone().sub(A).normalize())); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); return g; };
-  const arms = [-1, 1].flatMap(s => [limb([s * 0.27, 1.3, 0.0], [s * 0.31, 1.0, 0.1], 0.085, 0.105), limb([s * 0.3, 1.02, 0.08], [s * -0.03, 0.98, 0.27], 0.1, 0.12)]);
-  const gap = 0.62, hoodLow = lathe([[0.17, 1.44], [0.168, 1.56], [0.162, 1.7], [0.15, 1.82]], 22, gap, Math.PI * 2 - gap * 2), hoodTop = lathe([[0.15, 1.82], [0.15, 1.89], [0.136, 1.965], [0.104, 2.025], [0.055, 2.06], [0.001, 2.07]], 20);
-  const robe = join([body, cape, ...arms, hoodLow, hoodTop]);
-  const tor = (r, t, y, sz = 1) => { const g = new THREE.TorusGeometry(r, t, 5, 26); g.rotateX(Math.PI / 2); g.scale(1, 1, sz); return g.translate(0, y, 0); };
-  const gilt = join([tor(0.362, 0.014, 0.025, 0.92), tor(0.152, 0.013, 1.82), tor(0.332, 0.01, 1.105, 0.86), new THREE.CylinderGeometry(0.042, 0.042, 0.012, 16).rotateX(Math.PI / 2).translate(0, 1.2, 0.29)]);
-  const face = new THREE.SphereGeometry(0.13, 14, 10); face.scale(1, 1.5, 0.92); face.translate(0, 1.62, 0.008);
-  const eyes = join([-0.036, 0.036].map(x => new THREE.SphereGeometry(0.0105, 6, 5).scale(1.3, 0.7, 0.6).translate(x, 1.655, 0.125)));
-  const strip = (s) => { const g = new THREE.BoxGeometry(0.07, 0.86, 0.012, 1, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = (p.getY(i) + 0.43) / 0.86; p.setXYZ(i, p.getX(i) + s * (0.085 + 0.02 * (1 - t)), 0.18 + t * 0.78, p.getZ(i) + 0.345 - t * 0.085); } g.computeVertexNormals(); return g; };
-  const stole = join([strip(-1), strip(1), new THREE.OctahedronGeometry(0.026).translate(0, 1.83, 0.16)]);
-  const mats = [std('#a9a395', { roughness: 0.92, side: THREE.DoubleSide }), std('#c2933c', { metalness: 0.75, roughness: 0.35 }), new THREE.MeshBasicMaterial({ color: '#07060a' }), new THREE.MeshBasicMaterial({ color: '#f0c65c' }), std('#ffffff', { roughness: 0.85 })];
-  const parts = [robe, gilt, face, eyes, stole].map((g, i) => { const m = new THREE.InstancedMesh(g, mats[i], n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; return m; });
-  // what they stand on: blue fire, one draw for all of them
+// what an Assayer stands on (canon): blue fire at the hem, one draw for all of them
+function fires(n) {
   const fg = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); fg.index = q.index; fg.attributes.position = q.attributes.position; fg.attributes.uv = q.attributes.uv; const at = new Float32Array(n * 4); fg.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4)); fg.instanceCount = n;
   const fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 } },
     vertexShader: 'attribute vec4 at; varying vec2 vU; varying float vP; void main(){ vU = uv * 2.0 - 1.0; vP = at.w; vec4 m = modelViewMatrix * vec4(at.xyz, 1.0); m.xy += position.xy * vec2(0.95, 0.5); gl_Position = projectionMatrix * m; }',
     fragmentShader: `varying vec2 vU; varying float vP; uniform float uT; ${NOISE} void main(){ float f = 0.75 + 0.25 * sin(uT * 11.0 + vP) + 0.12 * sin(uT * 23.0 + vP * 2.0), t = gn(vec3(vU.x * 4.0 + vP, vU.y * 2.0 - uT * 2.2, vP)); float g = exp(-dot(vU, vU) * (3.4 + t * 1.8)); float core = exp(-dot(vU * vec2(1.5, 3.4), vU * vec2(1.5, 3.4)) * 3.0); gl_FragColor = vec4((vec3(0.16, 0.36, 1.0) * g * 0.75 + vec3(0.65, 0.82, 1.0) * core * 0.8) * f, 1.0); }` });
   const flames = new THREE.Mesh(fg, fm); flames.frustumCulled = false;
-  return { parts, flames, at, fm };
+  return { flames, at, fm };
 }
 
 export function buildChamber() {
@@ -104,18 +88,21 @@ export function buildChamber() {
   put(wedge(E - 0.08, BY - 0.14, BY + 0.14), M.rail);
   for (const t of [0, 1]) { const a = Math.PI + a0 + t * ARC, L = R - E + 0.08; put(box(0.06, 0.29, L, 0, BY, E - 0.08 + L / 2).rotateY(a), M.rail); }   /* its two ends, closed */ put(wedge(E - 0.1, BY + 0.1, BY + 0.145), M.gilt); put(wedge(E - 0.09, BY - 0.13, BY - 0.1), M.gilt);
   const arcAt = (t, r) => { const a = Math.PI + a0 + t * ARC; return [Math.sin(a) * r, Math.cos(a) * r, a]; };
-  { const b = [], pr = [[0.045, 0], [0.045, 0.04], [0.026, 0.07], [0.05, 0.2], [0.05, 0.27], [0.022, 0.42], [0.022, 0.5], [0.042, 0.56], [0.042, 0.62]]; for (let i = 0; i < 46; i++) { const [x, z] = arcAt((i + 0.5) / 46, E); b.push(lathe(pr, 7).translate(x, BY + 0.14, z)); } put(join(b), M.railF); }
-  { const cap = new THREE.TorusGeometry(E, 0.055, 6, 48, ARC); cap.rotateX(Math.PI / 2); cap.rotateY(Math.PI / 2 + a0 + ARC - Math.PI + Math.PI); cap.translate(0, BY + 0.8, 0); put(cap, M.gilt); }
+  { const b = [], pr = [[0.045, 0], [0.045, 0.04], [0.026, 0.07], [0.05, 0.2], [0.05, 0.27], [0.022, 0.54], [0.022, 0.64], [0.042, 0.7], [0.042, 0.76]]; for (let i = 0; i < 46; i++) { const [x, z] = arcAt((i + 0.5) / 46, E); b.push(lathe(pr, 7).translate(x, BY + 0.14, z)); } put(join(b), M.railF); }
+  { const cap = new THREE.TorusGeometry(E, 0.055, 6, 48, ARC); cap.rotateX(Math.PI / 2); cap.rotateY(Math.PI / 2 + a0 + ARC - Math.PI + Math.PI); cap.translate(0, BY + 0.94, 0); put(cap, M.gilt); }
   for (const t of [0.0, 0.2, 0.37, 0.63, 0.8, 1.0]) { const [x, z] = arcAt(t, E + 0.02); put(lathe([[0.2, 0], [0.2, 0.1], [0.14, 0.16], [0.125, BY - 0.42], [0.14, BY - 0.38], [0.21, BY - 0.24], [0.21, BY - 0.14]], 14).translate(x, 0, z), M.stoneF); }   /* clear of the other door */
   // canon: three of them keep the score. A slope on the rail, the open book, a lamp
   const lampsAt = [], deskG = [];
-  for (const t of [0.24, 0.5, 0.76]) { const [x, z, a] = arcAt(t, E + 0.12), d = new THREE.Group(); d.position.set(x, BY + 0.86, z); d.rotation.y = a + Math.PI; still.add(d);
+  for (const t of [0.24, 0.5, 0.76]) { const [x, z, a] = arcAt(t, E + 0.12), d = new THREE.Group(); d.position.set(x, BY + 1.0, z); d.rotation.y = a + Math.PI; still.add(d);
     put(new THREE.BoxGeometry(0.62, 0.03, 0.36).rotateX(-0.42), M.wood, d); for (const s of [-1, 1]) put(new THREE.BoxGeometry(0.24, 0.018, 0.27).rotateZ(s * -0.06).rotateX(-0.42).translate(s * 0.122, 0.028, 0), M.page, d);
-    put(new THREE.CylinderGeometry(0.03, 0.05, 0.03, 10).translate(0.38, 0.02, 0), M.gilt, d); put(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 8).translate(0.38, 0.09, 0), M.tallow, d); put(new THREE.SphereGeometry(0.026, 8, 6).scale(1, 1.7, 1).translate(0.38, 0.19, 0), M.glow, d); lampsAt.push([x + Math.cos(a) * -0.38, BY + 1.06, z + Math.sin(a) * 0.38]); }
-  // fifteen of them
-  const N = 15, STOLES = ['#54427e', '#7c3428', '#30497e', '#266a66', '#94803f', '#44703a', '#7a3f62', '#5c5c62'], who = [], A = assayers(N), col = new THREE.Color();
-  for (let i = 0; i < N; i++) { const [x, z] = arcAt((i + 0.5) / N, R - 0.7 - (i % 2) * 0.32); who.push({ x, z, base: Math.atan2(-x, -z), ry: Math.atan2(-x, -z), ph: i * 1.7, lag: 0.6 + (i * 1.7 % 1) * 1.4, s: 0.97 + ((i * 7) % 5) * 0.022, tip: ((i * 5) % 7 - 3) * 0.012 }); A.parts[4].setColorAt(i, col.set(STOLES[(i * 3) % STOLES.length])); }
-  group.add(...A.parts, A.flames);
+    put(new THREE.CylinderGeometry(0.03, 0.05, 0.03, 10).translate(0.38, 0.02, 0), M.gilt, d); put(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 8).translate(0.38, 0.09, 0), M.tallow, d); put(new THREE.SphereGeometry(0.026, 8, 6).scale(1, 1.7, 1).translate(0.38, 0.19, 0), M.glow, d); lampsAt.push([x + Math.cos(a) * -0.38, BY + 1.2, z + Math.sin(a) * 0.38]); }
+  // fifteen of them (char/gallery.js makes the figures; people() is given them when the man has been sculpted). At each desk one writes
+  // and somebody looks over at his page; at the rail they lean on it; the rest stand behind in the dark. OURS: who stands how
+  const N = 15, who = [], A = fires(N); let crowd = null, seen = -1;
+  const HOW = ['sleeves', 'rail', 'aside', 'write', 'staff', 'rail', 'chin', 'write', 'aside', 'book', 'rail', 'write', 'staff', 'chin', 'tall'], TURN = { 2: 0.75, 8: -0.75 };
+  for (let i = 0; i < N; i++) { const k = HOW[i], fore = k === 'rail' ? 0.4 : k === 'write' ? 0.47 : k === 'aside' ? 0.62 : 1.02 + (i % 3) * 0.1, [x, z] = arcAt((i + 0.5 + (k === 'aside' ? (TURN[i] > 0 ? 0.28 : -0.28) : 0)) / N, E + fore), yaw = Math.atan2(-x, -z);
+    who.push({ k, x, z, base: yaw + (TURN[i] || 0), yaw: yaw + (TURN[i] || 0), ph: (i * 0.37) % 1, lag: 0.6 + (i * 1.7 % 1) * 1.4, free: k === 'write' || k === 'rail' ? 0.16 : k === 'aside' ? 0.1 : 0.5, s: 0.97 + ((i * 7) % 5) * 0.018, w: 1, shade: fore < 0.7 ? 0.84 : 0.5 + (i % 3) * 0.08 }); A.at.set([x, BY + 0.19, z, i * 1.7], i * 4); }
+  group.add(A.flames);
 
   // the light: a ring of lamps hung over the floor, and what it throws
   const lamp = new THREE.Group(); lamp.position.y = H - 1.4; group.add(lamp);
@@ -125,7 +112,7 @@ export function buildChamber() {
   const spot = new THREE.SpotLight('#ffe7c2', 44, 15, 0.8, 0.85, 1.5); spot.position.set(0, H - 1.3, 0); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0004; spot.shadow.camera.near = 0.5; spot.shadow.camera.far = 12;
   spot.target.position.set(0, 0, 0); group.add(spot, spot.target);
   const south = new THREE.PointLight('#ffb070', 4.5, 8, 1.7); south.position.set(0, 2.9, R - 1.3); const scoreL = new THREE.PointLight('#ffc07a', 3.2, 7, 1.7); scoreL.position.set(0, BY + 1.75, -(E - 0.55)); const small = [south, scoreL]; group.add(...small);
-  const blue = new THREE.PointLight('#6f9cff', 6, 7, 1.7); blue.position.set(0, BY + 0.35, -(R - 1.0)); group.add(blue);
+  const blue = new THREE.PointLight('#6f9cff', 3.4, 7, 1.7); blue.position.set(0, BY + 0.35, -(R - 1.0)); group.add(blue);
   // the shaft of it (canon), and the dust in it
   const shaftM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 } },
     vertexShader: 'varying vec3 vN, vE, vP; void main(){ vP = position; vec4 m = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vE = -m.xyz; gl_Position = projectionMatrix * m; }',
@@ -147,35 +134,35 @@ export function buildChamber() {
   bakeStill(still); bakeStill(high); bakeStill(hung);
   // "They carried him out by the other door." Two of them come down for it, a litter slung between them (OURS: the litter; the words say
   // only that he was carried). Built with the room, shown for the one line.
-  const bier = new THREE.Group(), two = assayers(2); two.fm.uniforms.uT = A.fm.uniforms.uT; bier.visible = false; group.add(bier); bier.add(...two.parts, two.flames);
-  for (let i = 0; i < 2; i++) two.parts[4].setColorAt(i, col.set('#5c5c62'));
+  const bier = new THREE.Group(), two = fires(2); two.fm.uniforms.uT = A.fm.uniforms.uT; bier.visible = false; group.add(bier); bier.add(two.flames);
   const slung = new THREE.Group(); bier.add(slung);
-  { for (const x of [-0.3, 0.3]) put(new THREE.CylinderGeometry(0.022, 0.022, 2.7, 8).rotateX(Math.PI / 2).translate(x, 0, 0), M.wood, slung);
-    const cl = new THREE.PlaneGeometry(0.62, 1.95, 8, 12).rotateX(-Math.PI / 2), q = cl.attributes.position; for (let i = 0; i < q.count; i++) { const u = q.getX(i) / 0.31; q.setY(i, -0.085 * (1 - u * u) - 0.01 * Math.sin(q.getZ(i) * 5)); } cl.computeVertexNormals(); put(cl, std('#b9ad95', { roughness: 1, side: THREE.DoubleSide }), slung);
-    for (const z of [-0.98, 0.98]) put(new THREE.BoxGeometry(0.66, 0.03, 0.04).translate(0, 0, z), M.wood, slung); bakeStill(slung); }
-  const way = new THREE.CatmullRomCurve3([[3.3, -1.9], [1.9, -2.75], [0.55, -3.9], [0, -5.4], [0, -7.2], [0, -9.4]].map(([x, z]) => new THREE.Vector3(x, 0, z))), wayL = way.getLength(), bp = new THREE.Vector3(), bt = new THREE.Vector3(); let bear = null;
-  const carryTick = (t) => { const b = bear, k = Math.max(0, t - b.t0), d = Math.min(wayL - 0.01, 0.3 + k * b.v), at = (q, o) => way.getPointAt(Math.max(0, Math.min(1, q / wayL)), o);
-    at(d + 0.6, bt); at(d - 0.6, bp); const ry = Math.atan2(bt.x - bp.x, bt.z - bp.z); at(d, bp); const y = 1.02 + Math.sin(k * 1.9) * 0.012;
-    slung.position.set(bp.x, y, bp.z); slung.rotation.y = ry;
-    for (const [i, o] of [[0, 1.36], [1, -1.52]]) { const x = bp.x + Math.sin(ry) * o, z = bp.z + Math.cos(ry) * o, h = 0.16 + Math.sin(k * 1.9 + i) * 0.015; m4.compose(ps.set(x, h, z), qu.setFromEuler(eu.set(0.05, ry, 0)), sc.setScalar(1)); for (const p of two.parts) { p.setMatrixAt(i, m4); p.instanceMatrix.needsUpdate = true; } two.at.set([x, h - 0.03, z, i * 2], i * 4); }
+  { for (const x of [-0.335, 0.335]) put(new THREE.CylinderGeometry(0.022, 0.022, 2.86, 8).rotateX(Math.PI / 2).translate(x, 0, 0), M.wood, slung);
+    const cl = new THREE.PlaneGeometry(0.67, 1.95, 8, 12).rotateX(-Math.PI / 2), q = cl.attributes.position; for (let i = 0; i < q.count; i++) { const u = q.getX(i) / 0.335; q.setY(i, -0.085 * (1 - u * u) - 0.01 * Math.sin(q.getZ(i) * 5)); } cl.computeVertexNormals(); put(cl, std('#b9ad95', { roughness: 1, side: THREE.DoubleSide }), slung);
+    for (const z of [-0.98, 0.98]) put(new THREE.BoxGeometry(0.7, 0.03, 0.04).translate(0, 0, z), M.wood, slung); bakeStill(slung); }
+  // from where he fell, past Kael, and out north
+  const way = new THREE.CatmullRomCurve3([[1.9, 3.4], [1.45, 1.7], [0.75, -0.3], [0.2, -2.3], [0, -4.2], [0, -7.2], [0, -10.6]].map(([x, z]) => new THREE.Vector3(x, 0, z))), wayL = way.getLength(), bp = new THREE.Vector3(), bt = new THREE.Vector3(); let bear = null;
+  const place = (d, o = {}) => { const at = (q, v) => way.getPointAt(Math.max(0, Math.min(1, q / wayL)), v); at(d + 0.6, bt); at(d - 0.6, bp); o.ry = Math.atan2(bt.x - bp.x, bt.z - bp.z); at(d, bp); o.x = bp.x; o.z = bp.z; return o; };
+  const P0 = {}, HAND = 0.87;
+  const carryTick = (t, dt) => { const b = bear, k = Math.max(0, t - b.t0), d = Math.min(wayL - 0.01, b.from + k * b.v), { x: X, z: Z, ry } = place(d, P0), gone = d > 12.7, step = k * b.v / 0.62 * Math.PI, y = HAND + Math.sin(step * 2) * 0.008;   /* it dips at each of their steps, and rolls a little from one side to the other */
+    slung.position.set(X, y, Z); slung.rotation.set(0, ry, Math.sin(step) * 0.012, 'YXZ'); slung.visible = !gone;
+    for (const [i, o] of [[0, 1.17], [1, -1.17]]) { const x = X + Math.sin(ry) * o, z = Z + Math.cos(ry) * o, q = b.men?.[i], out = z < -(R + 0.9); two.at.set([x, out ? -9 : 0.07, z, i * 2], i * 4);
+      if (q) { const c = q.c.root; c.visible = !out; c.position.set(CHAMBER.x + x, 0, CHAMBER.z + z); c.rotation.y = ry; const go = d < wayL - 0.02 ? b.v : 0; (q.an.walk ||= new THREE.Vector3()).set(Math.sin(ry) * go, 0, Math.cos(ry) * go); q.an.speed = go; if (dt) q.an.update(dt); } }
     two.flames.geometry.attributes.at.needsUpdate = true;
-    if (b.body) { b.body.position.set(CHAMBER.x + bp.x - Math.sin(ry) * b.off, y + b.lift, CHAMBER.z + bp.z - Math.cos(ry) * b.off); b.body.rotation.y = ry; b.body.visible = d < 8.1; }
+    if (b.body) { b.body.position.set(CHAMBER.x + X - Math.sin(ry) * b.off, y + b.lift, CHAMBER.z + Z - Math.cos(ry) * b.off); b.body.rotation.set(0, ry, Math.sin(step) * 0.012, 'YXZ'); b.body.visible = !gone; }
     leaf.rotation.y = 1.75 * (t < b.shut ? 1 : Math.max(0, 1 - ((t - b.shut) / 0.75) ** 2)); };
   group.visible = false;
-  const m4 = new THREE.Matrix4(), qu = new THREE.Quaternion(), eu = new THREE.Euler(), ps = new THREE.Vector3(), sc = new THREE.Vector3();
   return {
     group, spot, floorY: 0,
-    // carried out: { t0, v: metres a second, shut: when the door goes to, body, lift, off }; nothing puts it all away again
-    carry(o) { bear = o || null; bier.visible = !!o; under.visible = !o; if (!o) leaf.rotation.y = 0; else carryTick(o.t0); },
+    people(figs) { if (!crowd) { crowd = makeRanks(group, figs, { max: 6, height: () => BY + 0.13, sun: () => ({ x: 0, y: 1, z: 0, I: 1 }) }); crowd.set(who, 0); } }, get peopled() { return !!crowd; },
+    // carried out: { t0, from: how far along already, v: metres a second, shut: when the door goes to, body, lift, off, men: the two of them }; nothing puts it all away again
+    carry(o) { if (bear?.men) for (const q of bear.men) q.c.root.visible = false; bear = o || null; bier.visible = !!o; under.visible = !o; if (!o) leaf.rotation.y = 0; else { carryTick(o.t0, 0); for (const q of o.men || []) { q.an.force = true; q.an.replant?.(); q.an.update(1 / 60); q.an.update(1 / 60); } } },
+    along: (d) => { const o = place(d); return { x: CHAMBER.x + o.x, z: CHAMBER.z + o.z, ry: o.ry }; }, wayL, hand: HAND,
     update(t, focus, dt = 0.016, eye = null) {
       const over = !!eye && eye.y > H - 2.4; high.visible = lamp.visible = halos[0].visible = shaft.visible = !over;   /* the fight is watched from up beside the lamp: it would hang across the lens */
       // the hoods follow the fight below, each a little late and not all the way: men watching, not statues (OURS)
       const fx = focus ? focus.x - CHAMBER.x : 0, fz = focus ? focus.z - CHAMBER.z : 0;
-      for (let i = 0; i < N; i++) { const w = who[i]; let d = Math.atan2(fx - w.x, fz - w.z) - w.base; d = Math.max(-0.55, Math.min(0.55, Math.atan2(Math.sin(d), Math.cos(d))));
-        w.ry += (w.base + d + Math.sin(t * 0.23 + w.ph) * 0.06 - w.ry) * Math.min(1, dt * w.lag); const y = BY + 0.22 + Math.sin(t * 0.9 + w.ph) * 0.03;
-        m4.compose(ps.set(w.x, y, w.z), qu.setFromEuler(eu.set(0.03, w.ry, w.tip)), sc.setScalar(w.s)); for (const p of A.parts) p.setMatrixAt(i, m4); A.at.set([w.x, y - 0.03, w.z, w.ph], i * 4); }
-      if (bear) carryTick(t);
-      for (const p of A.parts) p.instanceMatrix.needsUpdate = true; A.flames.geometry.attributes.at.needsUpdate = true;
+      for (const w of who) { let d = Math.atan2(fx - w.x, fz - w.z) - w.base; d = Math.atan2(Math.sin(d), Math.cos(d)); d = Math.max(-w.free, Math.min(w.free, d)); w.yaw += (w.base + d + Math.sin(t * 0.23 + w.ph * 25) * 0.05 - w.yaw) * Math.min(1, dt * w.lag); }
+      crowd?.tick(t); if (bear) carryTick(t, dt);
       A.fm.uniforms.uT.value = shaftM.uniforms.uT.value = dustM.uniforms.uT.value = t;
       south.intensity = 4.5 * (1 + Math.sin(t * 7) * 0.05); scoreL.intensity = 3.2 * (1 + Math.sin(t * 6.1 + 2) * 0.05 + Math.sin(t * 17) * 0.03);
       for (let i = 0; i < halos.length; i++) halos[i].material.opacity = (i ? 0.5 : 0.55) * (1 + Math.sin(t * 8 + i * 2.1) * 0.08);

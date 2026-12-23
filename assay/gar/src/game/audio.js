@@ -13,7 +13,7 @@ const MOTIF = [[0, 62], [4, 65], [8, 69], [12, 67], [16, 65], [20, 64], [24, 62]
 const motifAt = (s, off = 0) => { for (const [k, n] of MOTIF) if (k === s) return n + off; return null; };
 
 // the mix, set by measuring (sound/mix-check.mjs): each group's level, what is left of it under a voice, the voices' own level
-const LEVEL = { mus: 0.85, sfx: 1, ambG: 0.6 }, UNDER = { mus: 0.42, sfx: 0.62, ambG: 0.6 }, VOX = 0.75;
+const LEVEL = { mus: 0.85, sfx: 1, ambG: 0.6 }, UNDER = { mus: 0.42, sfx: 0.62, ambG: 0.3 }, VOX = 0.75;
 // a track that came out louder than the fight's, turned down to sit under it
 const TRIM = { spire: 0.66, hum: 0.66, memory: 0.78 };
 const ROOM = { hum: 0.2, furnace: 0.3, room: 0.16, square: 0.24, forge: 0.18, river: 0.03, wind: 0.03, fire: 0.03 };
