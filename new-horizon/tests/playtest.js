@@ -1722,6 +1722,57 @@ const CHECKS = [
     if (p.errs.length) fails.push(p.errs[0]);
     return fails.length ? fails.slice(0, 6).join(' | ') : true;
   }]
+  ,
+  ['the boat deck: dressed like a liner in a few draw calls of its own, baked, nothing in a doorway, stair mouth, boat station or the rail walk, every tier, empty davits after a boat, loose things still slide', async (b) => {
+    const p = await page(b, 'flood-test.html', { viewport: { width: 844, height: 390 }, storage: { 'nh.testLast': '1' } }); await FLOOD.start(p); await wait(p, 800);
+    const J = JSON.stringify, ev = (f, a) => p.evaluate(f, a), TS = () => ev(() => window.__topdeck.stats());
+    const until = async (f, ms) => { const t0 = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t0 > ms) return null; await wait(p, 400); } };
+    if (!(await ev(() => !!(window.__topdeck && window.__solid && window.__lastact)))) return 'no window.__topdeck';
+    const coll0 = await ev(() => window.__DECKS.A.coll.length);
+    await FLOOD.tp(p, 45, 10, 'A'); await ev(() => { const G = window.__G(); G.t = 190; }); await wait(p, 2500);
+    // the dressing is there, rides in the deck's baked batches, and the rest is a handful of meshes
+    const s = await TS(); if (s.off || s.err) return 'the block is off ' + J([s.off, s.err]);
+    if (!(s.base >= 250 && s.fine >= 150 && s.pools >= 40 && s.lamps >= 15 && s.teak)) return 'the deck is hardly dressed ' + J({ base: s.base, fine: s.fine, pools: s.pools, lamps: s.lamps, teak: s.teak });
+    if (s.baked < s.base * 0.97) return 'pieces left out of the bake: ' + s.baked + ' of ' + s.base;
+    if (s.ownCalls > 6) return 'the dressing makes ' + s.ownCalls + ' draw calls of its own on Low (want 6 or fewer) ' + J(s.own);
+    if (s.tris + s.ownTris > 9000) return 'over the triangle budget on Low: ' + (s.tris + s.ownTris);
+    if (s.fineOn) return 'fine detail is drawn on the Low tier';
+    if (!(s.boats.length === 6 && s.boats.every((q) => q.one && q.here && q.fallsGone === 0))) return 'each boat should be one mesh hanging in its falls ' + J(s.boats);
+    // measured, not only counted: the same frame with and without this block's own meshes
+    const dc = await ev(() => { const R = window.__R, T = window.__topdeck.TD, auto = R.info.autoReset; R.info.autoReset = true; const one = () => { R.setRenderTarget(null); R.render(window.__scene, window.__cam); return R.info.render.calls; };
+      const a = one(), own = Object.keys(T.own).map((k) => T.own[k]), was = own.map((m) => m.visible); own.forEach((m) => { m.visible = false; }); const c = one(); own.forEach((m, i) => { m.visible = was[i]; }); R.info.autoReset = auto; return [a, c]; });
+    if (dc[0] - dc[1] > 6 || dc[0] - dc[1] < 1) return 'its own meshes cost ' + (dc[0] - dc[1]) + ' draw calls in the fixed view (want 1 to 6) ' + J(dc);
+    // nothing in the way, no colliders, and what SOLID FURNITURE made of it keeps clear too
+    const bad = await ev(() => [window.__topdeck.intrusions(), window.__topdeck.intrusions(true), window.__solid.SOL.dropped.filter((d) => d[0] === 'A')]);
+    if (bad[0].length) return bad[0].length + ' pieces stand where people pass, first: ' + J(bad[0][0]);
+    if (bad[1].length) return bad[1].length + ' solid pieces stand where people pass, first: ' + J(bad[1][0]);
+    if (bad[2].length) return 'solid furniture had to drop a piece on the boat deck ' + J(bad[2][0]);
+    if ((await ev(() => window.__DECKS.A.coll.length)) !== coll0 || (await ev(() => window.__fab.stats().collAdded)) !== 0) return 'the dressing added colliders';
+    // the roof of the forward house is gone while he is under it, and back when he steps out
+    await FLOOD.tp(p, 69, 7, 'A'); if (!(await until(async () => { const q = await TS(); return q.roofIn && !q.own.tdRoof; }, 6000))) return 'the roof stays over his head ' + J((await TS()).own);
+    await FLOOD.tp(p, 62, 3, 'A'); if (!(await until(async () => { const q = await TS(); return !q.roofIn && q.own.tdRoof; }, 6000))) return 'the roof did not come back';
+    // power out: the lamplight turns dull red, and back
+    await ev(() => { window.__DECKS.A.powerOut = true; }); const red = await until(async () => { const c = await ev(() => window.__topdeck.lampColor()); return c && c[0] > c[1] * 3 ? c : null; }, 6000); if (!red) return 'the lamplight does not change when the power is out ' + J(await ev(() => window.__topdeck.lampColor()));
+    await ev(() => { window.__DECKS.A.powerOut = false; }); if (!(await until(async () => { const c = await ev(() => window.__topdeck.lampColor()); return c && Math.abs(c[0] - c[1]) < 0.01; }, 6000))) return 'the lamplight stayed red';
+    // every tier draws it; the fine pieces only above Low
+    for (const t of ['2', '3', '0']) { await ev((t) => window.NH_GFX.set(t), t); await wait(p, 1500); const q = await TS();
+      if (q.err) return 'tier ' + t + ': ' + q.err; if (q.fineOn !== (t !== '0')) return 'tier ' + t + ': fine detail ' + (q.fineOn ? 'on' : 'off');
+      if (!(q.own.tdLight && q.own.tdFalls && q.own.tdGlass && q.own.tdRoof && q.baked >= q.base * 0.97 && q.boats.every((o) => o.one))) return 'tier ' + t + ': something is missing ' + J(q.own);
+      if (q.ownCalls > 7) return 'tier ' + t + ': ' + q.ownCalls + ' draw calls of its own'; }
+    // a boat that has gone leaves its davits empty, the falls hanging
+    const bt = await ev(() => { const B = window.__api.boats(); return { t: B[0].time, name: B[0].name }; });
+    await FLOOD.tp(p, 64, 16.5, 'A'); await ev((t) => { const G = window.__G(); G.t = t + 10; G.breath = 1; G.warm = 1; }, bt.t);
+    const gone = await until(async () => { const q = (await TS()).boats[0]; return !q.here && q.fallsGone === 2 && q.fallLen.every((l) => l > 1.9 && l < 2.7) ? q : null; }, 20000);
+    if (!gone) return 'the first boat left no empty davits ' + J((await TS()).boats[0]);
+    if (!(await TS()).boats.slice(1).some((q) => q.here && q.fallsGone === 0)) return 'the boats still aboard lost their falls';
+    // the last act: the deck's loose things (this block's crates and chairs among them) still let go and slide
+    const k = await ev(() => window.__lastact.kinds()); if (!((k['A:chest'] || 0) >= 6 && (k['A:deckchair'] || 0) >= 8)) return 'the loose things of the boat deck are not marked ' + J(k);
+    await FLOOD.tp(p, 36, 15, 'A'); await ev(() => { const G = window.__G(); G.t = 432; G.breath = 1; G.warm = 1; }); await wait(p, 800); await ev(() => window.__lastact.burst(7));
+    const sl = await until(async () => { await ev(() => { const G = window.__G(); G.breath = 1; G.warm = 1; }); const q = await ev(() => window.__lastact.state()); return q.stats.released >= 2 && (q.bodies.some((o) => o.dk === 'A' && Math.hypot(o.dx, o.dz) > 0.3) || q.stats.afloat >= 1) ? q : null; }, 40000);
+    if (!sl) return 'loose things on the boat deck did not let go ' + J(await ev(() => { const q = window.__lastact.state(); return [q.stats, q.tan, q.bodies.slice(0, 4)]; }));
+    const e2 = await TS(); if (e2.err) return 'the block stopped: ' + e2.err;
+    const errs = p.errs.filter((e) => !/favicon|net::ERR/.test(e)); return errs.length ? 'errors: ' + errs[0].slice(0, 300) : true;
+  }]
 ];
 
 (async () => {

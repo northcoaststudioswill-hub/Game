@@ -952,10 +952,10 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
     wallMat.onBeforeCompile = function (sh) { sh.uniforms.uDamp = { value: dampTex };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLoc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = (instanceMatrix * vec4(position, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uDamp; varying vec3 vLoc;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat dh = texture2D(uDamp, vec2(clamp(vLoc.x / 92.0, 0.0, 1.0), 0.5)).r * 2.5; float edge = dh + 0.06 * sin(vLoc.x * 7.0 + vLoc.z * 5.0) + 0.04 * sin(vLoc.x * 17.0); float wet = smoothstep(edge + 0.05, edge - 0.05, vLoc.y) * step(0.01, dh); float mark = smoothstep(0.04, 0.0, abs(vLoc.y - edge)) * step(0.01, dh);\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.6, 0.58), wet * 0.85); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.27, 0.18), mark * 0.6);' + (false && (k === 'E' || k === 'D') /* SHIP SURFACES: the shared grime texture does this now */ ? '\nfloat gr = 0.5 + 0.5 * sin(vLoc.x * 3.7 + sin(vLoc.y * 2.3) * 2.0) * sin(vLoc.z * 4.1 + vLoc.x * 0.7); float streak = smoothstep(0.82, 1.0, sin(vLoc.x * 23.0 + sin(vLoc.x * 3.0) * 4.0)) * smoothstep(1.9, 0.3, vLoc.y); diffuseColor.rgb *= 0.86 + 0.14 * gr; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.2, 0.1), streak * 0.35);' : '')); };
-    var wallBase = wallMat.onBeforeCompile, paperKind = k === 'B' ? 1 : k === 'C' ? 2 : k === 'D' ? 3 : 0;
+    var wallBase = wallMat.onBeforeCompile, paperKind = k === 'B' ? 1 : k === 'C' ? 2 : k === 'D' ? 3 : k === 'A' ? 4 /* THE BOAT DECK: painted plate, PAPER[4] */ : 0;
     wallMat.onBeforeCompile = function (sh) { wallBase(sh); if (!paperKind) return; sh.uniforms.uPaper = { value: PAPER[paperKind] };
       sh.fragmentShader = sh.fragmentShader.replace('uniform sampler2D uDamp;', 'uniform sampler2D uDamp; uniform sampler2D uPaper;').replace('float dh =',
-        (paperKind === 3 ? 'diffuseColor.rgb *= texture2D(uPaper, vec2(vLoc.x + vLoc.z, vLoc.y) * vec2(0.62, 0.62)).rgb * 1.08;\n' : 'if (vLoc.y > 0.9) diffuseColor.rgb *= texture2D(uPaper, vec2(vLoc.x + vLoc.z, vLoc.y) * vec2(1.25, 1.25)).rgb * 1.12;\n') + 'float dh ='); };
+        (paperKind >= 3 ? 'diffuseColor.rgb *= texture2D(uPaper, vec2(vLoc.x + vLoc.z, vLoc.y) * vec2(0.62, 0.62)).rgb * 1.08;\n' : 'if (vLoc.y > 0.9) diffuseColor.rgb *= texture2D(uPaper, vec2(vLoc.x + vLoc.z, vLoc.y) * vec2(1.25, 1.25)).rgb * 1.12;\n') + 'float dh ='); };
     wallMat.customProgramCacheKey = function () { return 'wall' + paperKind; };
     SURF.m(wallMat, { kind: k === 'E' ? 'steel' : 'paint' }); var inst = new THREE.InstancedMesh(BOX, wallMat, D.walls.length); if (false) inst = new THREE.InstancedMesh(BOX, mat(D.wallC || (k === 'D' ? 0xB8AE98 : 0xD9CCB0)), D.walls.length);
     var trim = new THREE.InstancedMesh(BOX, mat(0xC79A3E), D.walls.length);
@@ -9427,6 +9427,244 @@ h1 { font-family: var(--display); margin: 0; text-wrap: balance; font-weight: 60
       stats: function () { var o = { seed: P.seed, texKB: Math.round(512 * 512 * 4 * 4 / 3 / 1024), rooms: RS.rooms, night: RS.night.slice(), decals: {}, mesh: {}, collAdded: F.collAdded, cells: Object.keys(SH.cells).length, skipped: F.skipped.filter(function (s) { return / room /.test(s); }) }; ORDER.forEach(function (k) { o.decals[k] = RS.quads[k]; o.mesh[k] = !!RS.mesh[k] && RS.mesh[k].parent === DECKS[k].group; }); return o; } };
   }
   // ================= end THE ROOMS =================
+  // ================= THE BOAT DECK (agent/topdeck): the top of a liner at night =================
+  // Deck A was planks, blank walls and box boats. This block dresses it, and adds nothing that collides, lights or ticks
+  // for more than the few things that must move. What it makes, and what each costs to draw:
+  //   baked   plain opaque pieces added to the deck group like SHIP FABRIC's (marked __fab, so they ride in batches the
+  //           deck already draws: no draw calls of their own). Deckhouse handrails, rain gutters, door frames with sills and
+  //           a lamp over each outside door, extra rail wires, waterways, benches, a hatch, skylights, cowls, capstans, boat
+  //           chocks and rolled covers, the greenhouse's roof bars, funnel rings and casing tops, the stair portal, wing
+  //           dodgers. A few crates and deck chairs are marked loose for THE LAST ACT (window.__laSrc).
+  //           Built with FAB.Kit and then taken out of FAB's own lists (TD.items, TD.boxes): they are this block's pieces.
+  //   fine    small things (scuppers, brackets, cleats, rope coils, slats) in ONE mesh, off on the Low tier (FINE).
+  //   own     things that move, hide or glow, each ONE draw call: the lamplight (every lamp body, pool of light on the deck
+  //           and window spill in one additive mesh: no lights; it turns to dull red when the deck's power is out), the
+  //           boat falls and manropes (one InstancedMesh; they hang plumb, so they show the list), the greenhouse glass,
+  //           the roof of the forward house and the hood over the after stair (hidden while Ezra is under them). The
+  //           puddles of a storm night are the tail of the lamplight mesh.
+  //   boats   makeBoats() is wrapped: each boat's nine boxes are replaced by ONE mesh of a clinker lifeboat (thwarts, oars,
+  //           rudder, grab lines). The group, its place and everything the boat logic reads are untouched.
+  //   deck    the deck's planks get their own texture (narrow caulked teak) on the floor materials they already had; on a
+  //           storm night the open deck's material is darkened and glossed (wet). The deckhouse walls read PAPER[4], faintly
+  //           riveted painted plate (two one-expression edits where the wall material is made).
+  // Nothing is added to colliders. SOLID FURNITURE surveys what is built here like any other dressing (a bench, the hatch
+  // and a skylight stop Ezra; rails, frames and loose things do not). nh.topdeckOff=1 switches the block off.
+  // Test hook: window.__topdeck.
+  var TD = { off: false, items: [], boxes: [], doors: [], own: {}, funnel: [], fineN: 0, tris: 0, fineTris: 0, pools: 0, lamps: 0, falls: [], wet: -1, pk: -1, roofIn: false, hoodIn: false, err: null, boatGeo: null, t: 0 };
+  // the deckhouses' painted plate (the wall material of deck A reads PAPER[4] when it is first drawn): faint laps, small rivets, a little rust from them
+  PAPER[4] = canvasTex(128, function (x, s) { var i; x.fillStyle = '#E4DED0'; x.fillRect(0, 0, s, s); x.fillStyle = 'rgba(70,60,48,.3)'; x.fillRect(0, 0, 2, s); x.fillRect(0, 118, s, 2); x.fillStyle = 'rgba(255,255,250,.5)'; x.fillRect(2, 0, 1, s); x.fillRect(0, 120, s, 1);
+    for (i = 4; i < s; i += 8) { x.fillStyle = 'rgba(60,50,40,.34)'; x.beginPath(); x.arc(i, 114, 1.1, 0, 6.3); x.arc(i, 124, 1.1, 0, 6.3); x.fill(); x.beginPath(); x.arc(6, i, 1.1, 0, 6.3); x.arc(124, i, 1.1, 0, 6.3); x.fill(); if ((i * 7) % 5 === 0) { var gr = x.createLinearGradient(0, 0, 0, 30); gr.addColorStop(0, 'rgba(128,84,44,.16)'); gr.addColorStop(1, 'rgba(128,84,44,0)'); x.fillStyle = gr; x.fillRect(i - 1, 0, 2, 30); } }
+    x.fillStyle = 'rgba(90,80,60,.05)'; for (i = 0; i < 6; i++) x.fillRect(16 + i * 19, 0, 1, s); });
+  try { TD.off = localStorage.getItem('nh.topdeckOff') === '1' || localStorage.getItem('nh.fabOff') === '1'; } catch (e) {}
+  // ---- a small triangle writer for the merged pieces (position, flat normal, colour)
+  function tdGB() {
+    var P = [], N = [], C = [], c = new THREE.Color(1, 1, 1), g = {}, a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3();
+    g.col = function (hex, k) { c.setHex(hex); if (k) c.multiplyScalar(k); return g; };
+    g.tri = function (p, q, r) { a.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]); b.set(r[0] - p[0], r[1] - p[1], r[2] - p[2]); n.crossVectors(a, b).normalize(); [p, q, r].forEach(function (v) { P.push(v[0], v[1], v[2]); N.push(n.x, n.y, n.z); C.push(c.r, c.g, c.b); }); return g; };
+    g.quad = function (p, q, r, s) { g.tri(p, q, r); return g.tri(p, r, s); }; // counter-clockwise seen from the front
+    g.box = function (x0, y0, z0, x1, y1, z1) { var v = function (i) { return [i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0]; };
+      g.quad(v(4), v(5), v(7), v(6)); g.quad(v(1), v(0), v(2), v(3)); g.quad(v(5), v(1), v(3), v(7)); g.quad(v(0), v(4), v(6), v(2)); g.quad(v(6), v(7), v(3), v(2)); return g.quad(v(0), v(1), v(5), v(4)); };
+    g.cyl = function (x, y0, z, r0, r1, h, seg, rz, cap) { rz = rz || r0; var k1 = r1 / r0; for (var i = 0; i < seg; i++) { var t0 = i / seg * 6.2832, t1 = (i + 1) / seg * 6.2832, c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
+        g.quad([x + c1 * r0, y0, z + s1 * rz], [x + c0 * r0, y0, z + s0 * rz], [x + c0 * r0 * k1, y0 + h, z + s0 * rz * k1], [x + c1 * r0 * k1, y0 + h, z + s1 * rz * k1]);
+        if (cap) g.tri([x, y0 + h, z], [x + c1 * r0 * k1, y0 + h, z + s1 * rz * k1], [x + c0 * r0 * k1, y0 + h, z + s0 * rz * k1]); } return g; };
+    g.n = function () { return P.length / 9; };
+    g.geo = function () { var o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); o.computeBoundingSphere(); o.computeBoundingBox(); return o; };
+    return g;
+  }
+  function tdOwn(name, m, noTris) { m.name = name; bakeSet(m, '__nb', 1); DECKS.A.group.add(m); TD.own[name] = m; if (!noTris) m.userData.tdTris = m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3; return m; }
+  // ---- a wooden lifeboat, double-ended and clinker built: one geometry for all six
+  function tdBoatGeo() {
+    if (TD.boatGeo) return TD.boatGeo;
+    var g = tdGB(), NS = 8, Lh = 1.95, B = 0.58, WHITE = 0xF2EDE2, TEAK = 0x7A5232, i, j, s;
+    function hb(t) { return B * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.2)), 0.7); } function sheer(t) { return 0.62 + 0.14 * t * t; } function keel(t) { return 0.02 + 0.2 * Math.pow(Math.abs(t), 3); }
+    function pt(t, sv, sgn, k, dy) { var a = sv * Math.PI / 2; return [t * Lh, keel(t) + (sheer(t) - keel(t)) * (1 - Math.cos(a)) + (dy || 0), sgn * (hb(t) * Math.pow(Math.sin(a), 0.85) * (k || 1))]; }
+    function lap(p, sgn, d) { return [p[0], p[1] - d * 0.6, p[2] + sgn * d]; }
+    for (i = 0; i < NS; i++) { var t0 = -1 + 2 * i / NS, t1 = -1 + 2 * (i + 1) / NS;
+      for (s = -1; s <= 1; s += 2) {
+        for (j = 0; j < 4; j++) { g.col(WHITE, j % 2 ? 0.9 : 1); var d = j ? 0.016 : 0, a = lap(pt(t0, j / 4, s), s, d), b = lap(pt(t1, j / 4, s), s, d), c = pt(t1, (j + 1) / 4, s), e = pt(t0, (j + 1) / 4, s); if (s > 0) g.quad(a, b, c, e); else g.quad(a, e, c, b); } // the strakes, each lapped over the one below
+        g.col(0xB4AC98); for (j = 0; j < 2; j++) { var a2 = pt(t0, j / 2, s, 0.9, 0.035), b2 = pt(t1, j / 2, s, 0.9, 0.035), c2 = pt(t1, (j + 1) / 2, s, 0.9, 0), e2 = pt(t0, (j + 1) / 2, s, 0.9, 0); if (s > 0) g.quad(a2, e2, c2, b2); else g.quad(a2, b2, c2, e2); } // inside
+        g.col(TEAK); var o0 = pt(t0, 1, s, 1.03, 0.012), o1 = pt(t1, 1, s, 1.03, 0.012), i0 = pt(t0, 1, s, 0.88, 0.012), i1 = pt(t1, 1, s, 0.88, 0.012); if (s > 0) g.quad(o0, o1, i1, i0); else g.quad(o0, i0, i1, o1); // gunwale
+        var r0 = [o0[0], o0[1] - 0.06, o0[2]], r1 = [o1[0], o1[1] - 0.06, o1[2]]; if (s > 0) g.quad(r0, r1, o1, o0); else g.quad(r0, o0, o1, r1); // rubbing strake
+      } }
+    g.col(0x4A2C1C).box(-1.7, -0.03, -0.03, 1.7, 0.035, 0.03); [-1, 1].forEach(function (e) { g.box(e > 0 ? 1.9 : -1.99, 0.18, -0.03, e > 0 ? 1.99 : -1.9, 0.86, 0.03); g.col(0x3C3A36).box(e * 1.84 - 0.04, 0.6, -0.03, e * 1.84 + 0.04, 0.9, 0.03); g.col(0x4A2C1C); });
+    g.col(TEAK); [-0.62, -0.21, 0.21, 0.62].forEach(function (t) { var w = hb(t) * 0.9; g.box(t * Lh - 0.09, 0.4, -w, t * Lh + 0.09, 0.435, w); });
+    g.col(0x8A6A48); [-1, 1].forEach(function (e) { var w = hb(0.72) * 0.88, p = [e * 0.72 * Lh, 0.46, -w], q = [e * 0.72 * Lh, 0.46, w], r = [e * 0.97 * Lh, 0.5, 0]; if (e > 0) g.tri(p, q, r); else g.tri(q, p, r); });
+    g.col(0x9A8462).box(-1.3, 0.1, -0.24, 1.3, 0.13, 0.24);
+    g.col(0xC9B48A); [-0.17, 0.17].forEach(function (z) { g.box(-1.25, 0.437, z - 0.02, 1.15, 0.472, z + 0.02); g.box(1.15, 0.445, z - 0.045, 1.5, 0.465, z + 0.045); });
+    g.col(0xD8CCB0).box(-1.62, 0.44, -0.3, -1.36, 0.6, 0.3); // the cover, rolled forward
+    g.col(0x5A3A22).box(1.99, 0.02, -0.015, 2.2, 0.72, 0.015).box(1.5, 0.82, -0.015, 2.06, 0.85, 0.015); // rudder and tiller
+    g.col(0xB8A478); for (s = -1; s <= 1; s += 2) for (i = 0; i < 4; i++) { var ta = -0.8 + i * 0.4, tm = ta + 0.2, tb = ta + 0.4; [[ta, tm, 0.07, 0.24], [tm, tb, 0.24, 0.07]].forEach(function (q) { var pa = [q[0] * Lh, sheer(q[0]) - q[2], s * (hb(q[0]) + 0.03)], pb = [q[1] * Lh, sheer(q[1]) - q[3], s * (hb(q[1]) + 0.03)], ua = [pa[0], pa[1] + 0.022, pa[2]], ub = [pb[0], pb[1] + 0.022, pb[2]]; if (s > 0) g.quad(pa, pb, ub, ua); else g.quad(pa, ua, ub, pb); }); } // grab lines
+    return TD.boatGeo = g.geo();
+  }
+  function tdBoats() {
+    if (TD.off || TD.err) return; var geo = tdBoatGeo();
+    BOATS.forEach(function (b) { var g = b.mesh; if (!g || g.userData.td) return; g.children.slice().forEach(function (c) { g.remove(c); });
+      var m = new THREE.Mesh(geo, PROP_VC); m.castShadow = true; m.receiveShadow = true; m.rotation.y = b.side === 'P' ? 0 : Math.PI; g.add(m); bakeSet(g, '__nb', 1); bakeSet(m, '__nb', 1); Object.defineProperty(g.userData, 'td', { value: 1, enumerable: false }); });
+    TD.falls.forEach(function (f) { f.len = -1; });
+  }
+  var tdMakeBoats0 = makeBoats; makeBoats = function () { tdMakeBoats0(); try { tdBoats(); } catch (err) { TD.err = err.message; } };
+  function tdBuild() {
+    var F = FAB, A = DECKS.A.group, D = DECKS.A, WH = D.wallH, n0 = F.items.A.length, b0 = F.boxes.length, f0 = F.fineN.A, s0 = F.skipped.length, K = F.Kit('A'), Kf = F.Kit('A', true), WF = F.WF, mount = F.mount, glow = F.glow;
+    var WHT = 0xE8E0CC, TEAK = 0x7A5232, DKW = 0x4A2C1C, DKI = 0x3C3A36, BRASS = 0xC79A3E, CAPC = 0x6E5A4A, CORK = 0xD8CCB0, WIRE = 0x3E3C38, PANE = 0x142838, WAY = 0x4A4640, TARP = 0x4C5244;
+    var LQ = [], rnd = SURF.rnd; // lamplight: [kind, ...]
+    function pool(x, z, r, k, col) { LQ.push(['p', x, z, r, k, col || 0xFFB870]); TD.pools++; } function lamp(x, y, z, sx, sy, sz, col) { LQ.push(['b', x, y, z, sx, sy, sz, col || 0xFFD9A0]); TD.lamps++; }
+    function gridLine(v) { return Math.abs(v * 2 - Math.round(v * 2)) < 0.002; }
+    // ---- the open deck's planking: narrow teak boards, caulked seams, butt joints with their plugs (2 m to the tile)
+    var teak = canvasTex(256, function (x, s) { var r, i;
+      for (r = 0; r < 16; r++) { var k = 0.84 + rnd() * 0.3; x.fillStyle = 'rgb(' + Math.round(132 * k) + ',' + Math.round(114 * k) + ',' + Math.round(92 * k + (rnd() - 0.5) * 8) + ')'; x.fillRect(0, r * 16, s, 16);
+        for (i = 0; i < 5; i++) { x.fillStyle = 'rgba(' + (rnd() < 0.5 ? '40,30,20' : '230,215,190') + ',' + (0.04 + rnd() * 0.06).toFixed(3) + ')'; x.fillRect(rnd() * s, r * 16 + 2 + rnd() * 12, 30 + rnd() * 120, 1); }
+        x.fillStyle = 'rgba(14,11,8,.9)'; x.fillRect(0, r * 16, s, 2); x.fillStyle = 'rgba(255,240,215,.1)'; x.fillRect(0, r * 16 + 2, s, 1);
+        var cut = Math.floor(((r * 5) % 16) / 16 * s + rnd() * 20); x.fillStyle = 'rgba(14,11,8,.85)'; x.fillRect(cut, r * 16, 2, 16); x.fillStyle = 'rgba(40,28,18,.5)'; [-5, 6].forEach(function (o) { x.beginPath(); x.arc(cut + o, r * 16 + 6, 1.5, 0, 6.3); x.arc(cut + o, r * 16 + 12, 1.5, 0, 6.3); x.fill(); }); }
+      for (i = 0; i < 10; i++) { var g2 = x.createRadialGradient(0, 0, 0, 0, 0, 1); g2.addColorStop(0, 'rgba(30,22,14,' + (0.1 + rnd() * 0.12).toFixed(2) + ')'); g2.addColorStop(1, 'rgba(30,22,14,0)'); x.save(); x.translate(20 + rnd() * (s - 40), 20 + rnd() * (s - 40)); x.scale(10 + rnd() * 34, 6 + rnd() * 16); x.fillStyle = g2; x.fillRect(-1, -1, 2, 2); x.restore(); } });
+    var fm = SURF.floor(plankTex(0x9A7A52), 3); if (fm && fm.map) { fm.map = teak; if (fm.userData.surf && fm.userData.surf.F) fm.userData.surf.F.value = 1 / 2; TD.floor = fm; TD.teak = teak; }
+    var fr = SURF.floor(plankTex(0x8A6A48), 3); if (fr && fr.map && fr !== fm) { fr.map = teak; if (fr.userData.surf && fr.userData.surf.F) fr.userData.surf.F.value = 1 / 2; fr.color.setHex(0xEAD8BE); } // inside the houses: the same boards, a little warmer
+    // ---- deckhouse walls: on every face that looks onto the open deck a teak handrail on brass brackets and a rain gutter under the cap
+    D.walls.forEach(function (b) { var ax = b[2] - b[0] > b[3] - b[1], L = ax ? b[2] - b[0] : b[3] - b[1], c = ax ? (b[1] + b[3]) / 2 : (b[0] + b[2]) / 2, a = ax ? b[0] : b[1]; if (L < 1.5 || !gridLine(c)) return;
+      [-1, 1].forEach(function (s) { var W = mount(K, ax, c, s, a + L / 2, 0.1, 'td'); if (!W || W.room) return; var Wf = W.on(Kf);
+        W.box(a + 0.12, a + L - 0.12, 0.15, 0.195, 0.9, 0.04, TEAK); W.box(a - 0.02, a + L + 0.02, 0.08, 0.2, WH - 0.03, 0.07, WHT);
+        for (var u = a + 0.3; u < a + L - 0.1; u += Math.max(1.2, (L - 0.6) / Math.max(1, Math.round((L - 0.6) / 3.6)))) Wf.box(u - 0.02, u + 0.02, 0.08, 0.17, 0.875, 0.03, BRASS); }); });
+    // ---- doorways: a teak frame proud of the wall, a brass sill, and over each door that opens onto the deck a lamp under a hood
+    D.doorRuns.forEach(function (dr) { var r = dr.r, cells = Object.keys(dr.open).map(Number).sort(function (p, q) { return p - q; }), line = (r.line + 1) * CS, gs = [];
+      cells.forEach(function (c) { var g = gs[gs.length - 1]; if (g && c === g[1] + 1) g[1] = c; else gs.push([c, c]); });
+      gs.forEach(function (g) { var u0 = g[0] * CS + 0.08, u1 = (g[1] + 1) * CS - 0.08, W = WF(K, r.h, line, 1); TD.doors.push([r.h, line, u0, u1]);
+        W.box(u0 - 0.085, u0 + 0.005, -0.125, 0.125, 0, WH + 0.06, TEAK); W.box(u1 - 0.005, u1 + 0.085, -0.125, 0.125, 0, WH + 0.06, TEAK); W.box(u0 - 0.085, u1 + 0.085, -0.125, 0.125, 1.76, WH + 0.06 - 1.76, TEAK); W.on(Kf).box(u0, u1, -0.1, 0.1, 0, 0.03, BRASS);
+        [[r.a, -1], [r.b, 1]].forEach(function (sd) { if (sd[0] > 0) return; var s = sd[1], um = (u0 + u1) / 2, Ws = WF(K, r.h, line, s), p = r.h ? [um, line + s * 0.9] : [line + s * 0.9, um];
+          Ws.on(Kf).box(um - 0.14, um + 0.14, 0.12, 0.3, WH + 0.06, 0.03, DKI);
+          var lp = r.h ? [um, WH - 0.02, line + s * 0.22] : [line + s * 0.22, WH - 0.02, um]; lamp(lp[0], lp[1], lp[2], r.h ? 0.16 : 0.1, 0.1, r.h ? 0.1 : 0.16); pool(p[0], p[1], 1.5, 0.5); }); }); });
+    // ---- rails: two more wires, a waterway inside the rail with scuppers
+    D.glass.forEach(function (b) { var ax = b[2] - b[0] > b[3] - b[1], L = ax ? b[2] - b[0] : b[3] - b[1], c = ax ? (b[1] + b[3]) / 2 : (b[0] + b[2]) / 2, a = ax ? b[0] : b[1], s = c < 10 ? 1 : -1, W = WF(K, ax, c, s), Wf = W.on(Kf);
+      [0.26, 0.77].forEach(function (y) { W.box(a, a + L, -0.011, 0.011, y, 0.022, WHT); });
+      if (ax) K.quad(a + L / 2, 0.026, c + s * 0.24, L, 0.34, 0, WAY, -Math.PI / 2); else K.quad(c + s * 0.24, 0.026, a + L / 2, 0.34, L, 0, WAY, -Math.PI / 2);
+      for (var u = a + 2.2; u < a + L - 1; u += 6.5) Wf.box(u - 0.18, u + 0.18, 0.04, 0.1, 0.03, 0.08, 0x15171A); });
+    // ---- the boat stations: keel chocks at the rail foot, the boat's cover rolled and lashed, a cleat and the coiled fall by each davit
+    var COIL = F.cylGeo(0.5, 0.5, 7);
+    [28, 46, 64].forEach(function (bx) { [[1, 1.26], [-1, 18.74]].forEach(function (sd) { var s = sd[0], zi = sd[1];
+      [-1.15, 1.15].forEach(function (o) { K.box(bx + o - 0.07, zi + s * 0.0, bx + o + 0.07, zi + s * 0.3, 0, 0.12, TEAK); Kf.box(bx + o - 0.07, zi + s * 0.0, bx + o + 0.07, zi + s * 0.07, 0.12, 0.1, TEAK); Kf.box(bx + o - 0.07, zi + s * 0.23, bx + o + 0.07, zi + s * 0.3, 0.12, 0.1, TEAK); });
+      K.cyl(bx, 0.2, zi + s * 0.15, 0.085, 0.085, 2.1, CORK, 5, 'x', true); [-0.7, 0, 0.7].forEach(function (o) { Kf.box(bx + o - 0.025, zi + s * 0.06, bx + o + 0.025, zi + s * 0.24, 0.12, 0.175, WIRE); });
+      [-2.02, 2.02].forEach(function (o) { var x = bx + o + (o < 0 ? -0.32 : 0.32); Kf.box(x - 0.14, zi + s * 0.02, x + 0.14, zi + s * 0.08, 0.1, 0.035, DKI); Kf.box(x - 0.025, zi + s * 0.02, x + 0.025, zi + s * 0.08, 0, 0.1, DKI);
+        Kf.geo(COIL, 0xB8A478, x, 0.06, zi + s * 0.26, 0, 0, 0, [0.4, 0.1, 0.4], 0.25); }); }); });
+    // ---- benches against the houses, the funnel casings and the after bulwarks
+    function bench(ax, line, s, u, L) { var W = mount(K, ax, line, s, u, L / 2, 'td bench'); if (!W) return; var Wf = W.on(Kf), u0 = u - L / 2, u1 = u + L / 2;
+      W.box(u0, u1, 0.14, 0.52, 0.4, 0.035, TEAK); W.box(u0, u1, 0.1, 0.14, 0.52, 0.34, TEAK); [u0 + 0.12, u1 - 0.12].forEach(function (p) { (L > 2.4 ? W : Wf).box(p - 0.03, p + 0.03, 0.1, 0.5, 0, 0.4, DKI); });
+      [u0, u1].forEach(function (p) { Wf.box(p - 0.03, p + 0.03, 0.1, 0.52, 0.6, 0.035, DKI); Wf.box(p - 0.03, p + 0.03, 0.47, 0.52, 0.43, 0.17, DKI); }); Wf.box(u0, u1, 0.1, 0.145, 0.68, 0.02, DKW); }
+    [[true, 17, -1, 11.6, 2.2], [true, 17, -1, 14.3, 2.2], [true, 3, 1, 16.4, 2.2], [true, 4, -1, 22.3, 2.2], [true, 16, 1, 22.3, 2.2], [true, 7, -1, 36.5, 2.6], [true, 13, 1, 36.5, 2.6], [true, 7, -1, 61.5, 2.6], [true, 13, 1, 61.5, 2.6], [true, 4, -1, 71.4, 2.2], [true, 16, 1, 71.4, 2.2]].forEach(function (p) { bench(p[0], p[1], p[2], p[3], p[4]); });
+    // ---- the after deck: a cargo hatch under its tarpaulin, battened and wedged; a capstan; the ensign staff with the stern light
+    (function () { var x0 = 10.6, x1 = 14.8, z0 = 4.5, z1 = 7.1; K.box(x0, z0, x1, z1, 0, 0.42, DKI); K.box(x0 - 0.05, z0 - 0.05, x1 + 0.05, z1 + 0.05, 0.42, 0.1, TARP); K.box(x0 + 0.5, z0 + 0.4, x1 - 0.5, z1 - 0.4, 0.52, 0.04, TARP); for (var hb2 = x0 + 0.7; hb2 < x1 - 0.3; hb2 += 0.7) Kf.box(hb2 - 0.04, z0 - 0.02, hb2 + 0.04, z1 + 0.02, 0.56, 0.03, TEAK);
+      [z0 - 0.07, z1 + 0.03].forEach(function (z) { K.box(x0 - 0.05, z, x1 + 0.05, z + 0.04, 0.3, 0.06, TEAK); }); [x0 - 0.07, x1 + 0.03].forEach(function (x) { K.box(x, z0 - 0.05, x + 0.04, z1 + 0.05, 0.3, 0.06, TEAK); });
+      for (var u = x0 + 0.4; u < x1; u += 0.85) { Kf.box(u - 0.05, z0 - 0.11, u + 0.05, z0 - 0.07, 0.26, 0.12, TEAK); Kf.box(u - 0.05, z1 + 0.07, u + 0.05, z1 + 0.11, 0.26, 0.12, TEAK); } [x0 + 1.4, x0 + 2.8].forEach(function (x) { Kf.box(x - 0.02, z0 - 0.04, x + 0.02, z1 + 0.04, 0.52, 0.045, WIRE); }); })();
+    function capstan(x, z) { K.cyl(x, 0, z, 0.36, 0.4, 0.1, DKI, 8); K.cyl(x, 0.1, z, 0.2, 0.28, 0.34, DKI, 8, null, true); K.cyl(x, 0.44, z, 0.27, 0.2, 0.3, DKI, 8, null, true); Kf.cyl(x, 0.74, z, 0.3, 0.3, 0.07, BRASS, 8); for (var i = 0; i < 4; i++) Kf.box(x + Math.cos(i * 1.571) * 0.25 - 0.02, z + Math.sin(i * 1.571) * 0.25 - 0.02, x + Math.cos(i * 1.571) * 0.25 + 0.02, z + Math.sin(i * 1.571) * 0.25 + 0.02, 0.12, 0.6, DKI); }
+    capstan(6.3, 7.4); capstan(86.1, 6.2); capstan(86.1, 13.8);
+    K.cyl(4.3, 0, 10, 0.035, 0.05, 4.6, WHT, 6); K.box(4.26, 9.9, 4.44, 10.1, 1.5, 0.16, DKI); lamp(4.36, 1.7, 10, 0.12, 0.12, 0.14, 0xFFF2D0); lamp(20, 10.2, 10.16, 0.14, 0.14, 0.14, 0xFFF2D0);
+    // ---- ventilator cowls on the open deck, turned to the wind
+    var MOUTH = F.cylGeo(0.34, 0.24, 8, true), RED_IN = new THREE.CircleGeometry(0.23, 8), ELBOW = F.cylGeo(0.5, 0.5, 8);
+    function cowl(x, z, h, k, ry) { var dx = Math.cos(ry), dz = -Math.sin(ry); K.cyl(x, 0, z, 0.2 * k, 0.24 * k, h, WHT, 8, null, true); K.cyl(x, 0, z, 0.3 * k, 0.3 * k, 0.12, DKI, 8); K.geo(ELBOW, WHT, x + dx * 0.13 * k, h + 0.13 * k, z + dz * 0.13 * k, 0, ry, -Math.PI / 4, [0.45 * k, 0.5 * k, 0.45 * k], 0.3 * k);
+      K.geo(MOUTH, WHT, x + dx * 0.4 * k, h + 0.3 * k, z + dz * 0.4 * k, 0, ry, -Math.PI / 2, [k, 0.36 * k, k], 0.36 * k); K.geo(RED_IN, 0x9A2A22, x + dx * 0.36 * k, h + 0.3 * k, z + dz * 0.36 * k, 0, ry + Math.PI / 2, 0, [k, k, k], 0.24 * k); }
+    [[16.9, 4.3, 2.3, 1.5, 0], [16.9, 15.7, 2.0, 1.5, 0], [32.75, 4.75, 2.5, 1.6, 0.3], [32.75, 15.25, 2.2, 1.6, -0.3], [58.5, 5.2, 2.3, 1.5, 0.2], [85.3, 3.3, 2.1, 1.4, 0.4], [85.3, 16.7, 2.1, 1.4, -0.4]].forEach(function (c) { cowl(c[0], c[1], c[2], c[3], c[4]); });
+    // ---- the engine room skylight by the second funnel (lit from below), and the plating over both funnel casings
+    (function () { var x0 = 60.2, x1 = 63.2, z0 = 4.35, z1 = 5.65, zm = 5.0, y0 = 0.5, y1 = 0.86, gl = glow(0xB88A48); K.box(x0, z0, x1, z1, 0, y0, WHT); K.box(x0 - 0.04, z0 - 0.04, x1 + 0.04, z1 + 0.04, y0 - 0.04, 0.04, TEAK); K.beam([x0 - 0.05, y1, zm], [x1 + 0.05, y1, zm], 0.06, TEAK);
+      [z0, z1].forEach(function (z) { K.beam([(x0 + x1) / 2, y0 + 0.01, z], [(x0 + x1) / 2, y1 - 0.01, zm], x1 - x0, gl, 0.012);
+        for (var x = x0; x <= x1 + 0.01; x += 0.5) K.beam([x, y0, z], [x, y1, zm], 0.035, TEAK); });
+      [x0, x1].forEach(function (x) { K.beam([x, y0, z0], [x, y0, z1], 0.04, TEAK); }); pool((x0 + x1) / 2, zm, 2.6, 0.32); })();
+    (D.solids || []).forEach(function (sd) { K.box(sd[0] - 0.12, sd[1] - 0.12, sd[0] + sd[2] + 0.12, sd[1] + sd[3] + 0.12, WH + 0.05, 0.05, DKI); });
+    // ---- the bridge wings: a canvas dodger laced to the rail either side, a pelorus on its stand, a signal lamp
+    [[1, 1], [19, -1]].forEach(function (sd) { var W = WF(K, true, sd[0], sd[1]); W.box(77.4, 81.6, -0.03, 0.03, 0.28, 0.76, CORK); W.cyl(79.5, 0.3, 0, 0.07, 0.1, 1.05, BRASS, 8); W.cyl(77.9, 0.4, 0, 0.03, 0.03, 1.3, DKI, 5); W.cyl(77.9, 0.4, 1.3, 0.1, 0.1, 0.2, DKI, 8); lamp(77.9, 1.4, sd[0] + sd[1] * 0.4, 0.1, 0.12, 0.1, 0xFFF2D0); });
+    // ---- the greenhouse: a ridged glass roof on white bars (the glass is one mesh of its own)
+    (function () { var x0 = 20, x1 = 32, z0 = 4, z1 = 16, zm = 10, ye = WH + 0.06, yr = WH + 1.25, g = tdGB(), x;
+      for (x = x0; x <= x1 + 0.01; x += 1.5) { K.beam([x, ye, z0], [x, yr, zm], 0.05, WHT); K.beam([x, ye, z1], [x, yr, zm], 0.05, WHT); } K.beam([x0, yr, zm], [x1, yr, zm], 0.07, WHT); [0.5].forEach(function (k) { [z0, z1].forEach(function (z) { K.beam([x0, ye + (yr - ye) * k, z + (zm - z) * k], [x1, ye + (yr - ye) * k, z + (zm - z) * k], 0.035, WHT); }); });
+      g.quad([x0, ye, z1], [x1, ye, z1], [x1, yr, zm], [x0, yr, zm]).quad([x1, ye, z0], [x0, ye, z0], [x0, yr, zm], [x1, yr, zm]).tri([x0, ye, z0], [x0, ye, z1], [x0, yr, zm]).tri([x1, ye, z1], [x1, ye, z0], [x1, yr, zm]);
+      var m = new THREE.Mesh(g.geo(), new THREE.MeshPhongMaterial({ color: 0xBFE0D0, emissive: 0x16240E, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, specular: 0xE8FFE8, shininess: 110 })); m.material.forceSinglePass = true; m.renderOrder = 1; tdOwn('tdGlass', m); })();
+    // ---- the forward house (charter office and sensor room): a roof with a skylight, ventilators, a rail and the aerial mast. One mesh, hidden while Ezra is under it
+    (function () { var g = tdGB(), x0 = 64.72, x1 = 73.28, z0 = 3.72, z1 = 16.28, y = WH + 0.07, i;
+      g.col(WHT).box(x0, y, z0, x1, y + 0.1, z1); g.col(0xB9B2A0).box(x0 + 0.2, y + 0.1, z0 + 0.2, x1 - 0.2, y + 0.12, z1 - 0.2);
+      g.col(WHT).box(67.4, y + 0.12, 6.1, 70.6, y + 0.3, 7.9); g.col(PANE).quad([67.4, y + 0.3, 7.9], [70.6, y + 0.3, 7.9], [70.6, y + 0.52, 7.0], [67.4, y + 0.52, 7.0]).quad([70.6, y + 0.3, 6.1], [67.4, y + 0.3, 6.1], [67.4, y + 0.52, 7.0], [70.6, y + 0.52, 7.0]); g.col(TEAK).box(67.36, y + 0.5, 6.97, 70.64, y + 0.55, 7.03);
+      [[66.2, 5.2], [71.8, 5.2], [66.6, 11.2]].forEach(function (v) { g.col(WHT).cyl(v[0], y + 0.12, v[1], 0.13, 0.13, 0.45, 8); g.cyl(v[0], y + 0.57, v[1], 0.3, 0.06, 0.14, 8, 0, true); });
+      g.col(DKI).box(71.45, y + 0.12, 12.75, 71.55, y + 2.6, 12.85); g.box(71.47, y + 2.2, 11.9, 71.53, y + 2.25, 13.7); g.box(70.9, y + 1.7, 12.77, 72.1, y + 1.74, 12.83);
+      g.col(WHT); for (i = 0; i <= 3; i++) { var px = x0 + 0.12 + (x1 - x0 - 0.24) * i / 3; [z0 + 0.12, z1 - 0.12].forEach(function (z) { g.box(px - 0.02, y + 0.1, z - 0.02, px + 0.02, y + 0.62, z + 0.02); }); } for (i = 1; i < 4; i++) { var pz = z0 + 0.12 + (z1 - z0 - 0.24) * i / 4; [x0 + 0.12, x1 - 0.12].forEach(function (x) { g.box(x - 0.02, y + 0.1, pz - 0.02, x + 0.02, y + 0.62, pz + 0.02); }); }
+      [0.62].forEach(function (h) { g.box(x0 + 0.1, y + h, z0 + 0.105, x1 - 0.1, y + h + 0.025, z0 + 0.135); g.box(x0 + 0.1, y + h, z1 - 0.135, x1 - 0.1, y + h + 0.025, z1 - 0.105); g.box(x0 + 0.105, y + h, z0 + 0.1, x0 + 0.135, y + h + 0.025, z1 - 0.1); g.box(x1 - 0.135, y + h, z0 + 0.1, x1 - 0.105, y + h + 0.025, z1 - 0.1); });
+      tdOwn('tdRoof', new THREE.Mesh(g.geo(), PROP_VC)); TD.roofBox = [64.9, 3.9, 73.1, 16.1]; })();
+    // ---- the after stair: a teak portal with a lamp at its mouth (always there), and a canvas hood over the well (one mesh, hidden while Ezra is under it)
+    (function () { var w = STAIRWELLS.filter(function (s) { return s.id === 'S-A'; })[0]; if (!w) return; var x0 = w.x0 - 0.06, x1 = w.x1 + 0.12, z0 = w.z0 - 0.12, z1 = w.z1 + 0.12, zm = (z0 + z1) / 2, hw = (z1 - z0) / 2, y = WH + 0.05, g = tdGB(), NS = 6, i, xm = w.dir > 0 ? x0 : x1, xo = w.dir > 0 ? -1 : 1;
+      [z0 + 0.04, z1 - 0.04].forEach(function (z) { K.box(xm - 0.05, z - 0.05, xm + 0.05, z + 0.05, 0, WH + 0.12, TEAK); }); K.box(xm - 0.05, z0, xm + 0.05, z1, WH + 0.05, 0.1, TEAK); K.box(xm + xo * 0.05 - 0.04, zm - 0.03, xm + xo * 0.24 + 0.04, zm + 0.03, WH + 0.12, 0.03, DKI); lamp(xm + xo * 0.22, WH + 0.04, zm, 0.12, 0.14, 0.12); pool(xm + xo * 1.0, zm, 1.7, 0.5);
+      function pz(k) { var a = k / NS * Math.PI; return [zm - Math.cos(a) * hw, y + Math.sin(a) * 0.5]; }
+      for (i = 0; i < NS; i++) { var p = pz(i), q = pz(i + 1); g.col(CORK, i % 2 ? 0.94 : 1).quad([x0, p[1], p[0]], [x0, q[1], q[0]], [x1, q[1], q[0]], [x1, p[1], p[0]]); g.col(0x8A8070).quad([x0, p[1] - 0.03, p[0]], [x1, p[1] - 0.03, p[0]], [x1, q[1] - 0.03, q[0]], [x0, q[1] - 0.03, q[0]]);
+        g.col(WHT).tri([x1, y, zm], [x1, q[1], q[0]], [x1, p[1], p[0]]).tri([x0, y, zm], [x0, p[1], p[0]], [x0, q[1], q[0]]); if (i === 2) { g.col(TEAK); } }
+      g.col(TEAK).box(x0, y - 0.04, z0 - 0.03, x1, y + 0.03, z0 + 0.03).box(x0, y - 0.04, z1 - 0.03, x1, y + 0.03, z1 + 0.03);
+      tdOwn('tdHood', new THREE.Mesh(g.geo(), PROP_VC)); TD.hoodBox = [w.x0 - 0.5, w.z0 - 0.3, w.x1 + 0.3, w.z1 + 0.3]; })();
+    // ---- funnels: three plate rings and a foot that the deck lamps reach, in unlit paint so they read at night (baked; taken away when the funnel itself goes)
+    var RING = F.cylGeo(0.5, 0.5, 16, true); TD.funnel = [];
+    (D.solids || []).forEach(function (sd, fi) { var cx = sd[0] + sd[2] / 2, cz = sd[1] + sd[3] / 2, w = sd[2] + 0.04, d = sd[3] + 0.04, L = [], src = null; A.children.forEach(function (c) { if (!src && c.userData && c.userData.funnel === fi + 1) src = c; });
+      L.push(K.geo(RING, glow(0x1B2230), cx, 2.7, cz, 0, 0, 0, [w, 1.4, d], 3, 0.7)); [3.4, 4.6, 5.8].forEach(function (y, i) { L.push(K.geo(RING, glow([0x3C4658, 0x323B4C, 0x293140][i]), cx, y, cz, 0, 0, 0, [w + 0.1, 0.16, d + 0.1], 3, 0.08)); }); TD.funnel.push({ src: src, rings: L, on: true }); });
+    // ---- a few more loose things for the slope to take (THE LAST ACT): crates by the casings, deck chairs set out aft
+    function crate(x, z, ry) { var g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; A.add(g); box(g, -0.36, -0.24, 0.36, 0.24, 0, 0.4, 0x6A4A2A); box(g, -0.38, -0.26, 0.38, 0.26, 0.4, 0.03, 0x7A5232); box(g, -0.37, -0.25, -0.31, 0.25, 0.02, 0.36, 0x4A2C1C); box(g, 0.31, -0.25, 0.37, 0.25, 0.02, 0.36, 0x4A2C1C); (window.__laSrc = window.__laSrc || []).push(['chest', g]); TD.loose = (TD.loose || 0) + 1; }
+    crate(39.5, 14.2, 0.2); crate(33.2, 8.2, 1.4); crate(58.5, 14.6, 0.1); crate(64.5, 8.6, 1.57); crate(17.2, 12.2, 0.4); crate(74, 8.2, 1.5);
+    function dchair(x, z, ry) { var g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; A.add(g); box(g, -0.28, -0.7, 0.28, 0.3, 0.25, 0.04, 0x8A6A48); var back = box(g, -0.28, 0, 0.28, 0.04, 0, 0.7, 0x8A6A48); back.position.set(0, 0.55, 0.45); back.rotation.x = -0.6; box(g, -0.27, -0.69, 0.27, 0.29, 0.29, 0.03, 0xD8C8A8); (window.__laSrc = window.__laSrc || []).push(['deckchair', g]); TD.loose = (TD.loose || 0) + 1; }
+    dchair(8.2, 5.2, 0.5); dchair(9.4, 5.4, 0.3); dchair(12.5, 14.9, 2.8); dchair(86.4, 9.2, -1.4);
+    // ---- lamplight: the deck lanterns' pools, light spilling from every lit window, the lamp bodies. One additive mesh, no lights
+    for (var lx = 20; lx < 88; lx += 6) [1.35, 18.65].forEach(function (lz) { if (lx > 38 && lx < 60) return; pool(lx, lz + (lz < 10 ? 1.0 : -1.0), 2.7, 0.62); });
+    F.items.A.forEach(function (m, i) { if (i >= n0 || !m.material || !m.material.isMeshBasicMaterial || m.scale.y < 0.4 || m.scale.y > 0.5 || m.position.y < 1.2 || m.position.y > 1.4) return; var ry = m.rotation.y, nx = Math.sin(ry), nz = Math.cos(ry); LQ.push(['w', m.position.x + nx * 0.75, m.position.z + nz * 0.75, Math.abs(nz) > 0.5 ? 0.75 : 0.85, Math.abs(nz) > 0.5 ? 0.85 : 0.75, m.material.color.getHex()]); TD.pools++; });
+    (function () { var P = [], U = [], C = [], c = new THREE.Color(), X0 = 4.1, X1 = 87.9, Z0 = 1.05, Z1 = 18.95;
+      function quad(x0, z0, x1, z1, k) { var cx0 = Math.max(x0, X0), cx1 = Math.min(x1, X1), cz0 = Math.max(z0, Z0), cz1 = Math.min(z1, Z1); if (cx1 <= cx0 || cz1 <= cz0) return; var u0 = (cx0 - x0) / (x1 - x0), u1 = (cx1 - x0) / (x1 - x0), v0 = (cz0 - z0) / (z1 - z0), v1 = (cz1 - z0) / (z1 - z0);
+        [[cx0, cz0, u0, v0], [cx0, cz1, u0, v1], [cx1, cz1, u1, v1], [cx0, cz0, u0, v0], [cx1, cz1, u1, v1], [cx1, cz0, u1, v0]].forEach(function (v) { P.push(v[0], 0.045, v[1]); U.push(v[2], v[3]); C.push(c.r * k, c.g * k, c.b * k); }); }
+      LQ.forEach(function (q) { if (q[0] === 'p') { c.setHex(q[5]); quad(q[1] - q[3], q[2] - q[3], q[1] + q[3], q[2] + q[3], q[4]); } else if (q[0] === 'w') { c.setHex(q[5]); quad(q[1] - q[3], q[2] - q[4], q[1] + q[3], q[2] + q[4], 0.5); }
+        else { c.setHex(q[7]); var hx = q[4] / 2, hy = q[5] / 2, hz = q[6] / 2, v = function (i) { return [q[1] + (i & 1 ? hx : -hx), q[2] + (i & 2 ? hy : -hy), q[3] + (i & 4 ? hz : -hz)]; };
+          [[4, 5, 7, 6], [1, 0, 2, 3], [5, 1, 3, 7], [0, 4, 6, 2], [6, 7, 3, 2], [0, 1, 5, 4]].forEach(function (f) { [f[0], f[1], f[2], f[0], f[2], f[3]].forEach(function (i) { var p = v(i); P.push(p[0], p[1], p[2]); U.push(0.5, 0.5); C.push(c.r, c.g, c.b); }); }); } });
+      // puddles, storm nights only: flat glints where the planking holds water, brightest under the lamps. They are the tail of the same mesh (its draw range grows on a wet night)
+      TD.dryN = P.length / 3;
+      for (var i = 0; i < 46; i++) { var x = 6 + rnd() * 80, z = rnd() < 0.5 ? 1.5 + rnd() * 1.6 : 16.9 + rnd() * 1.6, near = false, r = 0.5 + rnd() * 0.7; if (x < 18) z = 4 + rnd() * 12; for (var lx2 = 20; lx2 < 88; lx2 += 6) if (!(lx2 > 38 && lx2 < 60) && Math.abs(lx2 - x) < 2.2) near = true;
+        var k = near ? 0.34 : 0.12; [[-1, -1], [-1, 1], [1, 1], [-1, -1], [1, 1], [1, -1]].forEach(function (v) { P.push(x + v[0] * r, 0.04, z + v[1] * r * 0.6); U.push(v[0] * 0.5 + 0.5, v[1] * 0.5 + 0.5); C.push(k * (near ? 1 : 0.55), k * (near ? 0.85 : 0.75), k * (near ? 0.7 : 1.1)); }); }
+      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setDrawRange(0, TD.dryN);
+      var m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: GLOWTEX, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.renderOrder = 2; m.frustumCulled = false; tdOwn('tdLight', m); m.userData.tdTris = TD.dryN / 3; })();
+    // ---- the falls: from each davit head to its boat, and hanging plumb when the boat has gone; manropes from the span wires
+    (function () { var fm2 = new THREE.MeshLambertMaterial({ color: 0xFFFFFF }), n = 0, c = new THREE.Color();
+      [[64, 'S'], [64, 'P'], [46, 'S'], [46, 'P'], [28, 'S'], [28, 'P']].forEach(function (b, bi) { var mz = b[1] === 'P' ? -0.4 : 20.4; [-1, 1].forEach(function (e) { TD.falls.push({ bi: bi, e: e, hx: b[0] + e * 2.02, hz: mz, kind: 'fall', len: -1, i: n, ph: n * 1.3 }); n += 2; }); [-0.7, 0.7].forEach(function (o) { TD.falls.push({ bi: bi, e: 0, hx: b[0] + o, hz: mz, kind: 'man', len: 1.55, i: n, ph: n * 0.7 }); n += 1; }); });
+      var im = new THREE.InstancedMesh(BOX, fm2, n); im.frustumCulled = false; im.castShadow = false; TD.falls.forEach(function (f) { im.setColorAt(f.i, c.setHex(0xB8A478)); if (f.kind === 'fall') im.setColorAt(f.i + 1, c.setHex(0x3C3A36)); }); im.instanceColor.needsUpdate = true; tdOwn('tdFalls', im, true); im.userData.tdTris = n * 12; })();
+    // ---- hand this block's pieces back out of SHIP FABRIC's lists, and merge the fine ones
+    TD.items = F.items.A.splice(n0); TD.boxes = F.boxes.splice(b0); F.fineN.A = f0; F.skipped.length = s0;
+    var nt = function (g) { return (g.index ? g.index.count : g.attributes.position.count) / 3; }; TD.items.forEach(function (m) { TD.tris += nt(m.geometry); });
+    if (Kf.list.length) { var fmesh = new THREE.Mesh(bakeGeo(Kf.list.map(function (o) { return { m: o, rel: o.matrix }; }), false, false), F.fine.A ? F.fine.A.material : SURF.m(new THREE.MeshLambertMaterial({ vertexColors: true }), { kind: 'auto' })); fmesh.receiveShadow = true; fmesh.visible = NH_GFX.tier > 0; tdOwn('tdFine', fmesh); FINE.push(fmesh); TD.fineN = Kf.list.length; TD.fineTris = nt(fmesh.geometry); }
+  }
+  if (!TD.off) try { tdBuild(); } catch (err) { TD.err = err.message; if (window.console) console.warn('boat deck off: ' + err.message); }
+  // ---- each frame on the boat deck: the falls, the roofs, the lamplight's colour, the wet deck
+  var tdM4 = new THREE.Matrix4(), tdQ = new THREE.Quaternion(), tdV = new THREE.Vector3(), tdV2 = new THREE.Vector3(), tdS = new THREE.Vector3(), tdUp = new THREE.Vector3(0, 1, 0);
+  function tdRope(im, i, ax, ay, az, bx, by, bz, th) { var dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 0.001; tdV.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); tdV2.set(dx / L, dy / L, dz / L); tdQ.setFromUnitVectors(tdUp, tdV2); tdS.set(th, L, th); tdM4.compose(tdV, tdQ, tdS); im.setMatrixAt(i, tdM4); }
+  function tdTick(dt) {
+    if (TD.off || TD.err || !G || !G.ezra || !DECKS.A.group.visible) return; var E = G.ezra, O = TD.own, onA = E.deck === 'A', t = (TD.t += dt), i;
+    // roofs: gone while he is under them
+    if (O.tdRoof) { var rb = TD.roofBox, inR = onA && E.x > rb[0] && E.x < rb[2] && E.z > rb[1] && E.z < rb[3]; TD.roofIn = inR; if (O.tdRoof.visible === inR) O.tdRoof.visible = !inR; }
+    if (O.tdHood) { var hb = TD.hoodBox, inH = (onA && E.x > hb[0] && E.x < hb[2] && E.z > hb[1] && E.z < hb[3]) || !!G.climb || !!(G.cine && G.cine.kind === 'stair'); TD.hoodIn = inH; if (O.tdHood.visible === inH) O.tdHood.visible = !inH; }
+    for (i = 0; i < TD.funnel.length; i++) { var fu = TD.funnel[i], fon = !fu.src || (fu.src.visible && !!fu.src.parent); if (fon !== fu.on) { fu.on = fon; fu.rings.forEach(function (r) { r.visible = fon; }); } }
+    // lamplight: warm while the deck has power, a dull red when it has not
+    var pk = DECKS.A.powerOut ? 1 : 0, gain = window.NH_POST && NH_POST.enabled ? 3.2 : 1; if ((pk !== TD.pk || gain !== TD.gain) && O.tdLight) { TD.pk = pk; TD.gain = gain; O.tdLight.material.color.setRGB(pk ? 0.5 : 1, pk ? 0.1 : 1, pk ? 0.07 : 1).multiplyScalar(gain); } // (the post stack tone-maps: the same light needs more there)
+    // wet planking on a storm night
+    var wet = RUN.weather === 'storm' ? 1 : 0; if (wet !== TD.wet || (TD.floor && (TD.wetT = (TD.wetT || 0) - dt) < 0)) { TD.wet = wet; TD.wetT = 2; if (O.tdLight) O.tdLight.geometry.setDrawRange(0, wet ? Infinity : TD.dryN); var kc = wet ? 0.74 : 1;
+      if (TD.floor) { TD.floor.color.setScalar(kc); if (TD.floor.userData.surf) TD.floor.userData.surf.K.value.z = wet ? 0.5 : 0.14; for (var sg in BAKE.matC) { var bm = BAKE.matC[sg]; if (bm.map && bm.map.source === TD.teak.source) bm.color.setScalar(kc); } } }
+    // falls and manropes: gravity as the deck feels it (the list and the trim), a little swing
+    var im = O.tdFalls; if (!im) return; var gx = -Math.sin(pivot.rotation.z), gz = Math.sin(pivot.rotation.x), lur = (G.lurch || 0) * 0.25;
+    for (i = 0; i < TD.falls.length; i++) { var f = TD.falls[i], b = BOATS[f.bi], sw = Math.sin(t * 1.7 + f.ph) * 0.035 + lur, sw2 = Math.cos(t * 1.3 + f.ph) * 0.025, hy = 3.34;
+      if (f.kind === 'man') { tdRope(im, f.i, f.hx, hy, f.hz, f.hx + (gx + sw2) * f.len, hy - f.len, f.hz + (gz + sw) * f.len, 0.03); continue; }
+      var here = b && b.mesh && b.mesh.visible && b.mesh.parent && !(b.failed && !b.hung && G.t >= b.time), want = 2.3; f.gone = !here; // (a boat that falls from its davits has parted its falls)
+      if (here) { var m = b.mesh; tdV.set(f.e * 1.84, 0.88, 0).applyEuler(m.rotation).add(m.position); var tx = tdV.x, ty = tdV.y, tz = tdV.z; f.len = Math.hypot(tx - f.hx, ty - 3.3, tz - f.hz); tdRope(im, f.i, f.hx, 3.3, f.hz, tx, ty, tz, 0.035); tdS.set(0.09, 0.16, 0.07); tdV.set(tx, ty + 0.1, tz); tdQ.identity(); tdM4.compose(tdV, tdQ, tdS); im.setMatrixAt(f.i + 1, tdM4); }
+      else { if (f.len < 0) f.len = want; f.len += (want - f.len) * Math.min(1, dt * 1.2); var ex = f.hx + (gx + sw2) * f.len, ey = 3.3 - f.len, ez = f.hz + (gz + sw) * f.len; tdRope(im, f.i, f.hx, 3.3, f.hz, ex, ey, ez, 0.035); tdRope(im, f.i + 1, ex, ey, ez, ex + (gx + sw2) * 0.2, ey - 0.2, ez + (gz + sw) * 0.2, 0.1); } }
+    im.instanceMatrix.needsUpdate = true;
+  }
+  var tdLook0 = lookTick; lookTick = function (subm, dt) { tdLook0(subm, dt); try { tdTick(dt); } catch (err) { if (!TD.err) { TD.err = err.message; if (window.console) console.warn('boat deck off: ' + err.message); } } };
+  // ---- test hook
+  window.__topdeck = { TD: TD,
+    stats: function () { var o = { off: TD.off, err: TD.err, base: TD.items.length, baked: 0, tris: TD.tris, fine: TD.fineN, fineTris: TD.fineTris, fineOn: !!(TD.own.tdFine && TD.own.tdFine.visible), pools: TD.pools, lamps: TD.lamps, loose: TD.loose || 0, own: {}, ownCalls: 0, ownTris: 0, boats: [], roofIn: TD.roofIn, hoodIn: TD.hoodIn, power: TD.pk, wet: TD.wet, teak: !!(TD.floor && TD.floor.map === TD.teak) };
+      TD.items.forEach(function (m) { if (m.__bku && m.__bku.live) o.baked++; });
+      for (var k in TD.own) { var m = TD.own[k], on = !!(m.visible && m.parent === DECKS.A.group); o.own[k] = on; if (on) { o.ownCalls++; o.ownTris += m.userData.tdTris || 0; } }
+      BOATS.forEach(function (b, i) { var m = b.mesh, fl = TD.falls.filter(function (f) { return f.bi === i && f.kind === 'fall'; }); o.boats.push({ name: b.name, x: b.x, side: b.side, meshes: m ? m.children.length : 0, one: !!(m && m.children.length === 1 && m.children[0].geometry === TD.boatGeo), here: !!(m && m.visible), fallsGone: fl.filter(function (f) { return f.gone; }).length, fallLen: fl.map(function (f) { return +f.len.toFixed(2); }) }); });
+      return o; },
+    // pieces of this block (and, with solid = true, the solid pieces SOLID FURNITURE made anywhere on the deck) that stand where people must pass:
+    // in the clear width of a doorway, at a stair mouth, at a boat station, or in the walk along the rail
+    zones: function () { var Z = []; TD.doors.forEach(function (d) { Z.push(d[0] ? ['doorway', d[2] + 0.01, d[3] - 0.01, d[1] - 0.3, d[1] + 0.3] : ['doorway', d[1] - 0.3, d[1] + 0.3, d[2] + 0.01, d[3] - 0.01]); });
+      STAIRWELLS.forEach(function (w) { if (w.decks.indexOf('A') < 0) return; Z.push(['stair mouth', w.dir > 0 ? w.x0 - 1.2 : w.x1 - 0.3, w.dir > 0 ? w.x0 + 0.3 : w.x1 + 1.2, w.z0 + 0.05, w.z1 - 0.05]); });
+      [28, 46, 64].forEach(function (bx) { Z.push(['boat station', bx - 1.8, bx + 1.8, 1.55, 2.6], ['boat station', bx - 1.8, bx + 1.8, 17.4, 18.45]); });
+      Z.push(['rail walk', 18.4, 87.6, 1.55, 2.5], ['rail walk', 18.4, 87.6, 17.5, 18.45]); return Z; },
+    intrusions: function (solid) { var Z = window.__topdeck.zones(), out = [], L = solid ? window.__solid.list('A').map(function (q) { return q.r ? ['A', q.x - q.r, q.x + q.r, 0.3, q.top, q.z - q.r, q.z + q.r] : ['A', q.x0, q.x1, 0.3, q.top, q.z0, q.z1]; }) : TD.boxes;
+      L.forEach(function (b) { if (b[4] < (solid ? 0.1 : 0.3) || b[3] > 1.6) return; Z.forEach(function (z) { if (z[0] === 'doorway' && b[4] < 0.1) return; if (b[1] < z[2] && b[2] > z[1] && b[5] < z[4] && b[6] > z[3]) out.push([z[0]].concat(b.slice(1).map(function (v) { return +v.toFixed(2); }))); }); }); return out; },
+    lampColor: function () { var m = TD.own.tdLight; return m ? [m.material.color.r, m.material.color.g, m.material.color.b] : null; } };
+  // ================= end THE BOAT DECK =================
   // ================= FRAME COST: what is not seen is not worked out; quality follows the frame rate =================
   // 1. World matrices. three.js walks every object in the scene every frame, drawn or not: five decks of fittings and
   //    sixty people of ~260 parts each. A hidden deck, a hidden person and a switched-off realistic body are skipped;
