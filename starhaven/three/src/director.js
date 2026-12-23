@@ -14,7 +14,7 @@
 // where they will be looking while they speak: at whom they are speaking to, as far as a head turns on its shoulders (see lookAt in rig.js)
   const faceOf = n => { const y = n.fig.group.rotation.y, t = n._to, d = t ? S.angDiff(y, Math.atan2(t.pos.x - n.pos.x, t.pos.z - n.pos.z)) : 0, a = y + (Math.abs(d) > 2.4 ? 0 : S.clamp(d, -1.1, 1.1) * 0.85); return [Math.sin(a), Math.cos(a)]; };
   // people turn to whom they are talking to; at a cut, so it is never seen happening. (Not someone kneeling, or lying hurt, or who is keeping their back turned: away)
-  function turn(n, to, by) { if (!n || !to || n.away || n.moving || n.walkTo || (n.speed || 0) > 0.5 || /kneel|down|look|twirl/.test(n.pose || '')) return; const d = S.angDiff(n.yaw, Math.atan2(to.pos.x - n.pos.x, to.pos.z - n.pos.z)); if (Math.abs(d) < by) return; n.yaw += d - Math.sign(d) * 0.28; n.fig.group.rotation.y = n.yaw; n.fig.group.updateMatrixWorld(true); }
+  function turn(n, to, by) { if (!n || !to || n.away || n.moving || n.walkTo || (n.speed || 0) > 0.5 || /kneel|down|look|twirl/.test(n.pose || '')) return; const d = S.angDiff(n.yaw, Math.atan2(to.pos.x - n.pos.x, to.pos.z - n.pos.z)); if (Math.abs(d) < by) return; const was = n.fig.group.matrixWorld.clone(); n.yaw += d - Math.sign(d) * 0.28; n.fig.group.rotation.y = n.yaw; S.rig.carried(n.fig, was); }
   const STRONG = { sad: 1, tears: 1, fierce: 1, surprise: 1, hurt: 1, worry: 0.5, joy: 0.5 };
   // can the camera be there, and see that head from there? 0: no; up to 1: perfectly
   function sees(pos, a, h, skip) {

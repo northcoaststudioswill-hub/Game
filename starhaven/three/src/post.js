@@ -71,17 +71,30 @@
   };
   // ---- a live portrait: a small render of someone's own head and shoulders, three-quarter on, read back into a 2D
   // canvas (the dialogue's round frame), so it shows their face as it really is right now: expression, blink, mouth
-  let rtP = null, pCam = null, pBuf = null, pImg = null;
-  G.bust = function (fig, canvas) {   // (G.portrait already means 'held upright')
-    const R = G.renderer, N = canvas.width;
-    if (!rtP || rtP.width !== N) { if (rtP) rtP.dispose(); rtP = new THREE.WebGLRenderTarget(N, N, { samples: 4 }); rtP.texture.colorSpace = THREE.SRGBColorSpace; pBuf = new Uint8Array(N * N * 4); pImg = new ImageData(N, N); pCam = new THREE.PerspectiveCamera(24, 1, 0.05, 200); }
+  // Only they and the lights are drawn, not the whole place again; and the picture is asked for and collected a frame or two
+  // later, when the graphics card has it ready. (Waiting for it made the game miss a beat nine times a second, in every talk.)
+  let rtP = null, pCam = null, pBuf = null, pImg = null, pbo = null, wait = null, bustT = 0;
+  const room4 = N => { if (rtP && rtP.width === N) return; if (rtP) rtP.dispose(); rtP = new THREE.WebGLRenderTarget(N, N, { samples: 4 }); rtP.texture.colorSpace = THREE.SRGBColorSpace; pBuf = new Uint8Array(N * N * 4); pImg = new ImageData(N, N); pCam = new THREE.PerspectiveCamera(24, 1, 0.05, 200); };
+  function framePic(canvas) {   // onto the page, over the dark
+    const N = canvas.width; for (let y = 0; y < N; y++) pImg.data.set(pBuf.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4);   // the GPU's rows are upside down
+    const c = framePic.c = framePic.c || document.createElement('canvas'); c.width = c.height = N; c.getContext('2d').putImageData(pImg, 0, 0);
+    const g = canvas.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); const gr = g.createRadialGradient(N * 0.5, N * 0.4, 4, N * 0.5, N * 0.5, N * 0.7); gr.addColorStop(0, '#4a4080'); gr.addColorStop(1, '#141028'); g.fillStyle = gr; g.fillRect(0, 0, N, N); g.drawImage(c, 0, 0);
+  }
+  G.bust = function (fig, canvas, later) {   // (G.portrait already means 'held upright'). later: do not wait for it
+    const R = G.renderer, N = canvas.width; room4(N); if (later && wait) return;
     const J = fig.J, hr = J.headR || fig.H * 0.08, head = new THREE.Vector3(0, hr * 0.85, 0).applyMatrix4(J.head.matrixWorld), yaw = fig.group.rotation.y + 0.42;
     pCam.position.set(head.x + Math.sin(yaw) * hr * 10, head.y - hr * 0.05, head.z + Math.cos(yaw) * hr * 10); pCam.lookAt(head.x, head.y - hr * 0.75, head.z);
-    const was = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; const fog = G.scene.fog, fn = fog.near, ff = fog.far; fog.near = 60; fog.far = 400;
-    R.setRenderTarget(rtP); R.render(G.scene, pCam); R.readRenderTargetPixels(rtP, 0, 0, N, N, pBuf); R.setRenderTarget(null);
-    R.shadowMap.autoUpdate = was; fog.near = fn; fog.far = ff;
-    for (let y = 0; y < N; y++) pImg.data.set(pBuf.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4);   // the GPU's rows are upside down
-    canvas.getContext('2d').putImageData(pImg, 0, 0);
+    const was = R.shadowMap.autoUpdate, cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha(), fog = G.scene.fog, fn = fog.near, ff = fog.far, off = []; for (const o of G.scene.children) if (o.visible && !o.isLight && o !== fig.group) { let l = false; if (!o.isMesh && !o.isInstancedMesh && !o.isSprite) o.traverse(q => { if (q.isLight) l = true; }); if (!l) { o.visible = false; off.push(o); } }
+    R.shadowMap.autoUpdate = false; fog.near = 60; fog.far = 400; R.setClearColor('#000000', 0); R.setRenderTarget(rtP); R.clear();
+    try { R.render(G.scene, pCam);
+      if (!later) { R.readRenderTargetPixels(rtP, 0, 0, N, N, pBuf); if (wait) { R.getContext().deleteSync(wait.s); wait = null; } framePic(canvas); }
+      else { const gl = R.getContext(), fb = R.properties.get(rtP).__webglFramebuffer; R.state.bindFramebuffer(gl.FRAMEBUFFER, fb); if (!pbo) pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, N * N * 4, gl.STREAM_READ); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); wait = { s: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), canvas, fig }; gl.flush(); }
+    } finally { R.setRenderTarget(null); R.setClearColor(cc, ca); R.shadowMap.autoUpdate = was; fog.near = fn; fog.far = ff; for (const o of off) o.visible = true; }
+  };
+  // once a frame, after the picture is drawn: collect a portrait that is ready, and every tenth of a second ask for the next
+  G.bustTick = function (dt, fig, canvas) {
+    if (wait) { const gl = G.renderer.getContext(), r = gl.clientWaitSync(wait.s, 0, 0); if (r === gl.TIMEOUT_EXPIRED) return; gl.deleteSync(wait.s); const w = wait; wait = null; if (r !== gl.WAIT_FAILED && w.fig === fig && w.canvas === canvas && w.canvas.width === rtP.width) { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, pBuf); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); framePic(canvas); } }
+    if (!fig) return; bustT -= dt; if (bustT <= 0) { bustT = 0.1; G.bust(fig, canvas, true); }
   };
   // a portrait taken in a little studio of its own, for someone who is not here to be seen (or whom this machine cannot
   // afford to draw twice): their own head, in the mood of the line, against the dark. look: what they look like (see rig.js)
@@ -91,7 +104,7 @@
     const C = G.camera, was = C.position.clone(), fp = G.fadeP.value.clone(); let f = sitters.get(key), n = 2;
     if (!f) { if (sitters.size > 14) { const [k0, f0] = sitters.entries().next().value; room.remove(f0.group); sitters.delete(k0); } f = S.rig.build('', Object.assign({}, look, { idle: null, carry: null })); room.add(f.group); f.group.rotation.y = -0.42; sitters.set(key, f); n = 24; }
     for (const q of sitters.values()) q.group.visible = q === f; C.position.set(0, 1.5, 2); C.updateMatrixWorld(); f.anim.speed = 0; for (let i = 0; i < n + 10; i++) { f.anim.storyExpr = 'calm'; f.st.blinkT = 2; f.st.look = [0, 0]; f.st.lookT = 9; f.update(1 / 30); } for (let i = 0; i < 30; i++) f.J.headRig.update(S.rig.EXPR[expr] || {}, 0, 0, 0, 0, 1 / 30);   /* the mood is in the face; the hands stay down */ C.position.copy(was); C.updateMatrixWorld(); G.fadeP.value.set(0, 0, 0);
-    room.updateMatrixWorld(true); const R = G.renderer, N = canvas.width; if (!rtP || rtP.width !== N) { if (rtP) rtP.dispose(); rtP = new THREE.WebGLRenderTarget(N, N, { samples: 4 }); rtP.texture.colorSpace = THREE.SRGBColorSpace; pBuf = new Uint8Array(N * N * 4); pImg = new ImageData(N, N); pCam = new THREE.PerspectiveCamera(24, 1, 0.05, 200); }
+    room.updateMatrixWorld(true); const R = G.renderer, N = canvas.width; room4(N);
     const hr = f.J.headR, h = new THREE.Vector3(0, hr * 0.85, 0).applyMatrix4(f.J.head.matrixWorld); pCam.position.set(h.x, h.y - hr * 0.05, h.z + hr * 10); pCam.lookAt(h.x, h.y - hr * 0.6, h.z);
     const auto = R.shadowMap.autoUpdate, cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha(); R.shadowMap.autoUpdate = false; R.setClearColor('#000000', 0); R.setRenderTarget(rtP); R.clear(); R.render(room, pCam); R.readRenderTargetPixels(rtP, 0, 0, N, N, pBuf); R.setRenderTarget(null); R.setClearColor(cc, ca); R.shadowMap.autoUpdate = auto; G.fadeP.value.copy(fp);
     const c = document.createElement('canvas'); c.width = c.height = N; for (let y = 0; y < N; y++) pImg.data.set(pBuf.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4); c.getContext('2d').putImageData(pImg, 0, 0);

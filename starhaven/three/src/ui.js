@@ -93,7 +93,7 @@
 
   // the portrait is live when the speaker is here to be seen: a small render of their own face, refreshed while they talk
   let liveFig = null;
-  setInterval(() => { if (!liveFig || !$('dialog').classList.contains('show') || !S.gfx.bust) return; try { S.gfx.bust(liveFig, $('d-face')); } catch (e) { liveFig = null; } }, 110);
+U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').classList.contains('show'); try { S.gfx.bustTick(dt, on ? liveFig : null, $('d-face')); } catch (e) { console.warn('portrait:', e); liveFig = null; } };   // called once a frame, when the picture has been drawn
   const CAST = { mind: 'caelum', herald: 'guard', baker: 'folk5', keeper: 'folk1' };   // who plays those who speak from out of sight
   function portrait(who, expr) {
     const c = $('d-face'); if (c.width !== 168) { c.width = c.height = 168; }

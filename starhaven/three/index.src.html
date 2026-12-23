@@ -281,7 +281,6 @@ body.talking #touch { display: none !important; }
 .m-body ul { margin: 0; padding-left: 18px; } .m-body li { font: 15px/1.4 var(--body); color: var(--cream); margin: 3px 0; }
 .m-none { font: italic 14px var(--body); color: #b8b0d0; margin: 4px 0; }
 .m-log p { margin: 6px 0; font: 15px/1.4 var(--body); color: var(--cream); } .m-log b { color: var(--gold); font: 800 11px var(--display); letter-spacing: .1em; margin-right: 6px; }
-body.large-text #d-text { font-size: 21px; } body.large-text .choice { font-size: 18px; } body.large-text #goal { font-size: 14px; } body.large-text #page p { font-size: 20px; } body.large-text .m-body li, body.large-text .m-log p { font-size: 18px; }
 body.hi-contrast #dialog { background: #000 !important; box-shadow: inset 0 0 0 3px #fff, 0 0 0 3px #000 !important; } body.hi-contrast #d-text { color: #fff; text-shadow: none; }
 body.hi-contrast #dialog.narr { background: #fff8e8 !important; } body.hi-contrast #dialog.narr #d-text { color: #000; }
 /* ---- the thinking HUD: icon buttons, a goal that rests, the way-marker, first-time hints */
@@ -347,6 +346,24 @@ k.pa, k.pb, k.px, k.py { border-radius: 50%; width: 20px; padding: 0; color: #ff
 #menu.show .card { animation: card-in .18s ease-out; } @keyframes card-in { from { opacity: 0; scale: .96; translate: 0 8px; } to { opacity: 1; scale: 1; translate: 0 0; } }
 .navf { animation: focus-pop .16s ease-out; } @keyframes focus-pop { from { scale: 1.05; } to { scale: 1; } }
 .m-big.warn { background: rgba(216,67,79,.25) !important; border-color: #d8434f !important; color: #ffe0e0 !important; }
+/* ---- everything there is to read, sized from one number: --r, the size of a spoken line. It grows with the window, so words
+   are as large to the eye on a big or a very fine screen as on a small one, and never small on any. "Larger text" makes it larger still */
+:root { --r: clamp(18px, calc(10px + min(.84vw, 1.5vh)), 42px); }
+body.large-text { --r: clamp(22px, calc(12.5px + min(1.02vw, 1.82vh)), 50px); }
+#dialog { width: min(calc(var(--r) * 38), 94vw); } #d-face { width: calc(var(--r) * 4.6); height: calc(var(--r) * 4.6); }
+#d-text { font-size: var(--r); line-height: 1.4; } #d-name { font-size: calc(var(--r) * .64); } #d-next { font-size: calc(var(--r) * .6); } #dialog.show { padding-bottom: calc(var(--r) * .95); }
+.choice { font-size: calc(var(--r) * .93); padding: .45em .8em; }
+#page .sheet { width: min(calc(var(--r) * 33), 92vw); max-height: 94vh; overflow: auto; } #page p { font-size: calc(var(--r) * 1.02); line-height: 1.5; } #page h3 { font-size: calc(var(--r) * 1.05); } #page small, #page small k { font-size: calc(var(--r) * .6); } #page small { opacity: .8; }
+#thought span { font-size: var(--r); } #toast { font-size: calc(var(--r) * .86); padding: .4em 1em; } #mcue { font-size: calc(var(--r) * .84); }
+#goal { font-size: calc(var(--r) * .72); max-width: min(calc(var(--r) * 30), 60vw); } #prompt { font-size: calc(var(--r) * .78); } #area p { font-size: calc(var(--r) * .96); } #marker b { font-size: max(11px, calc(var(--r) * .54)); }
+#hint b { font-size: calc(var(--r) * .7); } #hint small { font-size: calc(var(--r) * .78); } #lockinfo b { font-size: calc(var(--r) * .62); }
+#menu .card { width: min(calc(var(--r) * 30), 94vw); } #menu h3 { font-size: calc(var(--r) * .98); } #menu button { font-size: calc(var(--r) * .74); } #menu small, .m-fb p, .m-fb textarea, #fb-done { font-size: calc(var(--r) * .78); }
+.m-tabs button { font-size: calc(var(--r) * .6) !important; } .m-where b { font-size: calc(var(--r) * .8); } .m-where span { font-size: calc(var(--r) * .62); } .m-where p { font-size: calc(var(--r) * .9); } .m-row small, .m-gfx small { font-size: calc(var(--r) * .74); opacity: .82; } #menu .m-gfx { font-size: calc(var(--r) * .74); } .m-seg button { font-size: calc(var(--r) * .6) !important; }
+.m-body h4 { font-size: calc(var(--r) * .66); } .m-body li, .m-log p { font-size: calc(var(--r) * .9); line-height: 1.45; } .m-log b { font-size: calc(var(--r) * .64); } .m-none, .m-map .m-here { font-size: calc(var(--r) * .84); } .m-sketch figcaption { font-size: calc(var(--r) * .54); } .m-sketch figure p { font-size: calc(var(--r) * .82); } .m-sketch figure.big p { font-size: var(--r); }
+#howto .h-card { width: min(calc(var(--r) * 34), 100%); } #howto h3 { font-size: calc(var(--r) * .86); } .c-tab { font-size: calc(var(--r) * .84); } .h-five td { font-size: calc(var(--r) * .9); } .c-tip, #howto .h-go { font-size: calc(var(--r) * .78); } .c-devs button { font-size: calc(var(--r) * .62); } .h-go { font-size: calc(var(--r) * .9); }
+#title-pad, #title-keys { font-size: calc(var(--r) * .78); } #chapters button small { font-size: calc(var(--r) * .72); }
+#toast k, #prompt k, #hint k, .c-tab k, #d-next k { font-size: .84em; min-width: 1.7em; height: 1.7em; }
+@media (orientation: portrait) { #goal { max-width: none; font-size: 12.5px; } #d-face { width: 64px; height: 64px; } #toast { font-size: 15px; } #prompt { font-size: 14px; } }
 </style>
 </head>
 <body class="titling">
