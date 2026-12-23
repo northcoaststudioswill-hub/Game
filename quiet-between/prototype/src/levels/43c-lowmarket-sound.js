@@ -2,7 +2,7 @@
 // Everything follows what's happening in MWS, so the level itself doesn't have to know. Names start mw-; steps are the Floor's.
 if (MW || LM) {
   recordedSfx({ hit: [p => (p > .6 ? 'punch-big' : 'punch'), p => .55 + p * .5], swing: ['swing', 1], whiff: [b => (b ? 'swing-big' : 'swing'), 1], ui: ['ui', 1], ...(MW ? { clang: ['mw-beam', 1], bell: ['mw-bell', 1, true], door: ['mw-slam', 1, true], thunder: ['mw-breach', 1, true] } : { clang: ['clang', .8] }) });
-  { const U = ['punch', 'punch-big', 'swing', 'swing-big', 'clang', 'ui', 'roll', 'vault', 'body-fall', 'fl-step', ...(LM ? ['fl-street', 'mw-fans', 'fl-tram'] : [])], go = () => { if (AC && AU.sfx) REC.loadSfx(n => (MW && n.startsWith('mw-')) || U.includes(n)); else setTimeout(go, 400); }; go(); }
+  { const U = ['punch', 'punch-big', 'swing', 'swing-big', 'clang', 'ui', 'roll', 'vault', 'body-fall', 'fl-step', ...(LM ? ['fl-street', 'mw-fans', 'fl-tram'] : [])], go = () => { if (AC && AU.sfx) REC.loadSfx(n => (MW && n.startsWith('mw-')) || (LM && n.startsWith('lm-')) || U.includes(n)); else setTimeout(go, 400); }; go(); }
   let stepN = 0, stepSt = '', ph = '', held = 0, groaned = 0, tram = 9; const near = (z, r) => clamp(1 - Math.abs(player.z - z) / r, 0, 1);
   setTimeout(() => TICKS.push(dt => { if (!AC || !REC.on) return; const p = player, on = G.phase === 'play' && !G.paused ? 1 : 0, st = p.state, hush = REC.talking ? .5 : 1, S = MWS;
     const n = Math.floor(p.phase / Math.PI); if (n !== stepN) { stepN = n; if (on && p.speed > .8 && ['idle', 'run', 'pant'].includes(st)) REC.sfx('fl-step', clamp(.35 + p.speed * .12, .4, 1.1) * (S.phase === 'silent' ? .8 : 1)); }

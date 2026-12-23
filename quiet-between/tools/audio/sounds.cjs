@@ -151,5 +151,21 @@ module.exports = {
   'sp-sled': ['Improvised rocket sled roaring up from behind and braking alongside, rough engine, rattling frame', 4, 1, .9],
   'sp-liftby': ['Large elevator car rushing past close by in an open shaft, deep whoosh, rattle of its cage, fading away', 2.5, 1, .8],
   'sp-vent': ['Big airlock venting all its air to vacuum, long powerful hiss getting thinner and quieter until there is silence', 5, 1, .9],
-  'sp-breath': ['Calm slow breathing inside a sealed space helmet, close, soft suit fan hum underneath, nothing else, continuous', 12, 1, .5, true]
+  'sp-breath': ['Calm slow breathing inside a sealed space helmet, close, soft suit fan hum underneath, nothing else, continuous', 12, 1, .5, true],
+  'hg-scope': ['Heavy old brass telescope turning on its mount, smooth greased bearing, short', 1.2, 2, .5],
+  'hg-clock': ['Clockwork mechanism of a big brass instrument ticking round slowly, close, soft', 3, 1, .4],
+  'hg-click': ['Brass lens clicking into focus, one small precise mechanical click', 0.6, 2, .6],
+  'hg-write': ['Pencil scribbling quickly in a small notebook, close, dry paper', 1.4, 3, .6],
+  'lm-sock': ['Balled up woollen sock thrown through the air, very soft short cloth whoosh', 0.6, 2, .6],
+  'lm-basket': ['Soft balled cloth landing in a wicker basket, light creaky wicker thump', 0.7, 3, .8],
+  'lm-rim': ['Soft balled cloth clipping the rim of a wicker basket, small dry tap and rattle', 0.6, 2, .7],
+  'lm-thud': ['Soft balled sock landing on a wooden floor, tiny dull thud', 0.5, 2, .6],
+  'va-drawer': ['Wide shallow wooden plan drawer that sticks, then gives all at once and slides open, papers shifting', 1.8, 1, .8],
+  'va-breath': ['One slow deep breath in and out of a sleeping person, very quiet, close, gentle', 5, 2, .4],
+  'va-lit': ['Small oil lamp flame catching softly with a warm low bloom of sound, gentle', 1.5, 2, .5],
+  'va-cloth': ['Heavy linen blanket and mattress turned over by hand, soft cloth rustle', 1.2, 3, .7],
+  'dp-bell': ['Dented metal pan hit once with a spoon as a boxing bell, bright ringing clank', 1.6, 1, .8],
+  'dp-crowd': ['Small crowd of eight miners cheering and whooping briefly around a fist fight in a rock cavern, no words', 2.5, 3, .7],
+  'dp-match': ['Wooden match struck, flares, lights an oil lamp wick, close and quiet', 2, 1, .8],
+  'or-horn': ['Old space tug\'s horn heard through the hull, one deep cheerful brassy blast', 1.6, 1, .7]
 };
