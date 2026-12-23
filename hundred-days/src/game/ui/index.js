@@ -12,6 +12,7 @@ import { Menu } from './menu.js';
 import { Ending } from './ending.js';
 import { Satchel } from './satchel.js';
 import { Marker } from './marker.js';
+import { Stage } from './stage.js';
 import { fitIcons } from './icons.js';
 const v = new THREE.Vector3();
 
@@ -20,7 +21,7 @@ export class UI {
     this.game = game;
     this.notices = new Notices(game); this.arrows = game.arrows = new Arrows(document.querySelector('#arrows'));
     this.hud = new Hud(game); this.talkcam = new TalkCam(game); this.dialogue = new Dialogue(game, this);
-    this.journal = new Journal(game, this); this.marker = new Marker(game); this.satchel = new Satchel(game, this); this.menu = new Menu(game, this); this.ending = new Ending(game);
+    this.journal = new Journal(game, this); this.marker = new Marker(game); this.stage = new Stage(game); this.satchel = new Satchel(game, this); this.menu = new Menu(game, this); this.ending = new Ending(game);
     /** One line saying what the courier is after. null clears it; pos draws a quiet pointer to a place or a person. */
     game.objective = (text, pos, slot, more) => this.hud.objective(text, pos, slot, more);
     game.dayCard = (o) => this.notices.dayCard(o);

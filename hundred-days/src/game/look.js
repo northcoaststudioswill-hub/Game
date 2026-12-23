@@ -106,6 +106,7 @@ vec3 skyBehind(vec3 d) {
   return mix(c, uHazeB.rgb * 0.95, uHazeD.w * side * side * exp(-y * 6.0) * 0.8);
 }
 float hazeAmount(vec3 ray) { // ray: camera to surface, world space
+  if (uHazeA.w < 0.0) return 0.0; // the map: the air is clear all the way down (ui/stage.js)
   float l = length(ray), t = ray.y * uHazeB.w;
   float low = exp(-max(cameraPosition.y, 0.0) * uHazeB.w) * (abs(t) > 1e-3 ? (1.0 - exp(-t)) / t : 1.0);
   float far = l / 125.0; far *= far; // the last streets dissolve into the sky

@@ -1,171 +1,174 @@
 /**
- * The map, unfolded in the satchel. The stick moves a brass ring over it, which settles on whatever is near; A ties her
- * thread there. The margin says what the ring is on, what today wants, and what the Stillness wants next.
+ * The map is the city: seen from above, with the air cleared, the grey where it really is, and a dotted line where it will be in
+ * ten days if nobody winds anything. Names, people and jobs are worked out from where they truly are, through the same camera
+ * that took the picture, so they are always on top of the thing they mean.
  *
- * map.js draws the paper and the grey. Everything here is written over them in screen size: names, tokens, the ring.
+ * A finger drags and pinches it, and a tap on a place or a person says what it is; `Guide me` ties her thread there (marker.js).
+ * With the pad the stick moves a ring that settles on whatever is near, and the d-pad goes from one thing to the next.
  */
-import { drawBase, Grey, X0, X1, Z0, Z1, PX, SERIF, LANDMARKS } from './map.js';
-import { iconCanvas, iconURL } from './icons.js';
+import * as THREE from 'three';
+import { ic } from './kit.js';
 import { calm } from './prefs.js';
 import { describe, parseActivity } from '../schedule.js';
 import { SIDE_NAME, sideOf } from '../sides/nodes.js';
-const $ = (s, r) => r.querySelector(s), first = (c) => c.name.split(' ')[0], cap = (t) => t[0].toUpperCase() + t.slice(1), plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const SANS = '"Alegreya Sans","Avenir Next","Segoe UI",system-ui,sans-serif';
-/** What a place is for, in her own hand. */
-const NOTES = {
-  'Rookery Row': 'home, top of the stairs', 'Gearwright Hall': 'Brann’s bench', 'Tallow House': '', 'The Slack Spring': 'soup, and a cellar', 'Weller House': '', 'The Mender': 'knock twice', 'Clockmaker Court': '', 'Hall of Records': 'queue inside', 'Lantern House': '', 'Watch House': 'wipe your feet', Copperleaf: 'mind the step', 'Sundial House': '',
-};
-const SPOTS = [['the public crank', [4.05, 0.9]], ['the stools', [-4.2, 3.6]]];
+const $ = (s, r) => r.querySelector(s), first = (c) => c.name.split(' ')[0], cap = (t) => t[0].toUpperCase() + t.slice(1), plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, plain = (t) => t.replace(/<[^>]*>/g, '');
+/** As much of the whole line as goes under the short one: its first sentence, if that says something more, and says it quickly. */
+const plainly = (l, t) => { const s = (l.match(/^.*?[.!?](?=\s|$)/) || [l])[0]; return s.length > 58 || s.toLowerCase().replace(/\.$/, '') === t.toLowerCase() ? '' : s; };
+const NOTES = { 'Rookery Row': 'home', 'Gearwright Hall': 'Brann’s bench', 'The Slack Spring': 'soup, and a cellar', 'The Mender': 'knock twice', 'Hall of Records': 'queue inside', 'Watch House': 'wipe your feet', Copperleaf: 'mind the step' };
+const SPOTS = [['the public crank', [4.05, 0.9]], ['the stools', [-4.2, 3.6]]], LANDMARKS = { observatory: [-37, -66], wheel: [-31, 74], regulator: [21, -72], stacks: [78, 30] };
+/** Words over the city that aren't anybody's door: name, x, z. */
+const NAMES = [['the north street', 0, -27], ['the south street', 0, 28], ['Eastgate', 40, 0], ['the canal', -50, -16]], LOW = [['the Low Water', -80, -13], ['the Fish Quay', -79, -4], ['the basin', -78, 8], ['the lock', -63.5, 16.6], ['Thole’s foundry', -97, 9]];
+const UP = 104, BACK = 35, FOV = 50, BOX = { x0: -108, x1: 44, z0: -46, z1: 46 }, v = new THREE.Vector3(), w = new THREE.Vector3();
 
 export class MapPage {
-  constructor(game, satchel) { this.G = game; this.bag = satchel; this.at = null; this.zoom = 0; this.k = 0; this.c = { x: 0, z: 0 }; this.faces = new Map(); }
-  html() { return '<div class="sheetmap"><canvas id="mapView"></canvas></div><aside class="margin"><div id="mapOn"></div><div id="mapDay"></div></aside>'; }
+  constructor(game, satchel) { this.G = game; this.bag = satchel; this.at = null; this.view = { x: 0, z: 0, s: 1 }; this.eye = new THREE.PerspectiveCamera(FOV, 1, 0.05, 500); }
+  get ui() { return this.bag.ui; }
+  html() { return '<div class="city"><svg><path class="edge"/><path class="way"/></svg><div class="pins"></div></div><h1>The city</h1><p class="grey dim"></p><button type="button" class="fit glass" data-skip aria-label="The whole city, or closer">' + ic('fit', 18) + '</button><div id="mapSheet" class="glass"></div>'; }
 
   mount(root) {
-    const G = this.G; this.root = root; this.cv = $('#mapView', root); this.g = this.cv.getContext('2d'); const low = !!G.low?.open || !!G.low?.joined || G.player.pos.x < -56 && G.player.pos.x > -200;
-    if (!this.base || this.low !== low) { this.base = drawBase(G.world, low); this.low = low; } this.grey ||= new Grey(G.still.field);
-    const me = this.me = this.door(G.player.pos), go = this.goto; this.goto = null; this.t = calm() ? 9 : 0; this.items(); this.zoom = 0; this.today = -1;
-    this.at = go ? { x: go.x, z: go.z } : { x: me.x, z: me.z }; this.on = null; this.fit(); this.k = this.K[0]; this.snapTo(this.at, 3); this.centre(true);
-    this.cv.onpointermove = (e) => { const p = this.point(e); if (this.drag) { this.drag.m += Math.abs(e.movementX) + Math.abs(e.movementY); this.c.x -= e.movementX / this.k * this.dpr; this.c.z -= e.movementY / this.k * this.dpr; this.hold(); this.dirty = true; } else { this.at = p; this.on = this.near(p, 26 * this.u / this.k); this.say(); this.dirty = true; } };
-    this.cv.onpointerdown = (e) => { this.drag = { m: 0 }; this.cv.setPointerCapture(e.pointerId); }; this.cv.onpointerup = (e) => { const d = this.drag; this.drag = null; if (d && d.m < 6) { this.at = this.point(e); this.on = this.near(this.at, 30 * this.u / this.k); this.say(); this.tie(); } }; this.cv.onwheel = (e) => { e.preventDefault(); this.zoomTo(e.deltaY > 0 ? 1 : 0); };
-    this.ro = new ResizeObserver(() => { this.fit(); this.k = this.K[this.zoom]; this.centre(true); this.draw(); }); this.ro.observe(this.cv.parentElement); this.day(); this.say(); this.dirty = true;
+    const G = this.G; this.root = root; this.box = $('.city', root); this.pins = $('.pins', root); this.sheet = $('#mapSheet', root); const go = this.goto; this.goto = null;
+    this.low = !!G.low?.open || !!G.low?.joined || (G.player.pos.x < -56 && G.player.pos.x > -200); this.me = this.door(G.player.pos).clone?.() || { ...this.door(G.player.pos) }; this.items(); this.edge = this._contour(G.still.edge(Math.max(0, G.still.R - 0.1))); this.today = -1; this.cam = null; this.drags = new Map(); this.moved = true;
+    this.wide = innerWidth > innerHeight; this.K = this.wide ? [0.62, 0.36, 1.15] : [1, 0.42, 1.75]; // as it opens, the closest, the furthest: times the height it was drawn from
+    const at = go || this.me, plaza = Math.hypot(at.x, at.z) < 22 && !go; this.view = { x: plaza ? 0 : at.x, z: plaza ? -1 : at.z, s: go && !plaza ? this.K[0] * 0.72 : this.K[0] }; this.hold(); this.at = { x: at.x, z: at.z }; this.on = go ? this.near(at, 4) : null; this.build(); this.route(); this.layout(); this.say(); this.hands();
   }
-  unmount() { this.ro?.disconnect(); this.root = null; }
+  unmount() { this.root = null; this.box = null; }
+  shot() { const { x, z, s } = this.view; return { key: 'city', pos: new THREE.Vector3(x, UP * s, z + BACK * s), at: new THREE.Vector3(x, 0, z), fov: FOV, clear: true, all: true, her: false }; }
 
   /* ------------------------------------------------------------ where things are */
 
-  /** Indoors is somewhere else entirely; on paper it is behind its door. */
+  /** Indoors is somewhere else entirely; on the map it is behind its door. */
   door(p) { if (!(p.x > 400)) return p; const r = this.G.rooms.of(p), h = r?.space.house; return h?.door?.outside || h?.pos || this.G.home.door.outside; }
   whereIs(c) { return this.door(this.G.campaign.whereabouts(c)); }
   items() {
-    const G = this.G, C = G.campaign, J = G.courier, L = this.list = [], add = (o) => { const p = this.door(o.pos); o.x = p.x; o.z = p.z; L.push(o); return o; }, danger = Object.fromEntries(this.bag.ui.dangers().map((d) => [d.k, d]));
-    for (const b of G.world.buildings) if (b.name) { const d = b.door.outside, l = Math.hypot(d.x, d.z) || 1; add({ kind: 'place', id: b.name, pos: d, name: b === G.home ? 'Rookery Row' : b.name, lx: d.x * (1 + 6 / l), lz: d.z * (1 + 6 / l), still: G.still.taken(`house:${b.name}`), house: b, note: b === G.home ? NOTES[b.name] : NOTES[b.name] }); }
-    if (this.low) for (const b of Object.values(G.world.quarter.homes || {})) if (b.door) { const d = b.door.outside; add({ kind: 'place', id: b.name, pos: d, name: b.name, lx: d.x, lz: d.z - 5, house: b, still: G.still.at(d) > 0.5 }); }
+    const G = this.G, C = G.campaign, J = G.courier, L = (this.list = []), add = (o) => { const p = this.door(o.pos); o.x = p.x; o.z = p.z; o.y ??= p.y || 0; L.push(o); return o; }, danger = Object.fromEntries(this.ui.dangers().map((d) => [d.k, d]));
+    // a house is written over its roof, not at its door
+    const roof = (b) => { const d = (b.depth || 6) * 0.5; return { nx: b.pos.x - Math.sin(b.yaw) * d, nz: b.pos.z - Math.cos(b.yaw) * d, ny: 6 }; };
+    for (const b of G.world.buildings) if (b.name) add({ kind: 'place', id: b.name, pos: b.door.outside, name: b === G.home ? 'Rookery Row' : b.name, ...roof(b), still: G.still.taken(`house:${b.name}`), house: b, note: NOTES[b.name], sub: b === G.home ? 'home' : '' });
+    if (this.low) for (const b of Object.values(G.world.quarter.homes || {})) if (b.door) { const d = b.door.outside; add({ kind: 'place', id: b.name, pos: d, name: b.name, nx: d.x, nz: d.z - 4, ny: 5, house: b, still: G.still.at(d) > 0.5 }); }
     add({ kind: 'spot', id: 'heart', pos: { x: 0, z: 0 }, name: 'the Heartwell', note: `${Math.round(G.reserveNow() * 100)} days of wind left` }); add({ kind: 'spot', id: 'board', pos: G.world.noticeBoard.pos, name: 'the notice board' });
     for (const [n, [x, z]] of SPOTS) add({ kind: 'spot', id: n, pos: { x, z }, name: n }); if (G.quest.stage >= 3) add({ kind: 'spot', id: 'winder', pos: G.world.winder.stand, name: 'the hand-winder', note: 'Brann’s, and ours' });
-    if (G.still) for (const k in LANDMARKS) { const [x, z] = LANDMARKS[k], p = G.still.by[k]; add({ kind: 'far', id: k, pos: { x, z }, name: p?.name || k, still: G.still.taken(k) }); }
-    const plates = G.high?.S?.plates || []; for (const i of plates) { const q = G.high.plates[i]; add({ kind: 'roof', id: `roof${i}`, pos: q.pos, name: `The roof of ${q.name}`.replace('of The Watch', 'of the Watch').replace('roof of The leads', 'leads').replace('The roof of Canal row', 'The roofs on Canal row'), note: 'You’ve been up here. The plate’s wound.', icon: 'cog' }); }
-    if (J.table().length) add({ kind: 'job', id: 'table', pos: G.home.door.outside, name: 'Your sorting table', note: `${plural(J.table().length, 'thing')} still to go out`, icon: 'offer' });
-    const goal = this.bag.ui.hud.goals.now || this.bag.ui.hud.goals.main || this.bag.ui.hud.goals.guide, gp = goal && this.bag.ui.hud._where(goal.pos), who = goal && goal.pos && !Array.isArray(goal.pos) && goal.pos.dna ? goal.pos : null;
+    for (const k in LANDMARKS) { const [x, z] = LANDMARKS[k], p = G.still.by[k]; add({ kind: 'far', id: k, pos: { x, z }, name: p?.name || k, still: G.still.taken(k) }); }
+    for (const i of G.high?.S?.plates || []) { const q = G.high.plates[i]; add({ kind: 'roof', id: `roof${i}`, pos: q.pos, y: q.pos.y, name: `The roof of ${q.name}`.replace('of The Watch', 'of the Watch').replace('roof of The leads', 'leads').replace('The roof of Canal row', 'The roofs on Canal row'), note: 'You’ve been up here. The plate’s wound.' }); }
+    if (J.table().length) add({ kind: 'job', id: 'table', pos: G.home.door.outside, name: 'Your sorting table', note: `${plural(J.table().length, 'thing')} still to go out`, icon: 'post' });
+    const goal = (this.goal = this.ui.hud.current), gp = goal && this.ui.hud._where(goal.pos), who = goal && goal.pos && !Array.isArray(goal.pos) && goal.pos.dna ? goal.pos : null;
     for (const c of G.citizens) {
       const jobs = J.carrying().filter((j) => j.to === c.dna.id && !j.anon), k = C.key(c), d = danger[k]; if (!c.trust && !jobs.length && who !== c && !d) continue; const caught = G.still.people.S.caught?.find((e) => e.k === k);
-      const p = caught ? { x: caught.x, z: caught.z } : this.whereIs(c), known = c.trust || jobs.length || d || caught || who === c || G.loop?.knowsName?.(c); L.push({ kind: 'person', id: c.dna.id, who: c, x: p.x, z: p.z, name: known ? c.name : 'Somebody you haven’t met', short: known ? first(c) : '', jobs, danger: d, caught, stopped: c.stopped, inside: !c.awake || c.state === 'inside' || c.pos.x > 400, offer: !!J.offerFrom(c), goal: who === c });
+      const p = caught ? { x: caught.x, z: caught.z } : this.whereIs(c), known = c.trust || jobs.length || d || caught || who === c || G.loop?.knowsName?.(c); L.push({ kind: 'person', id: c.dna.id, who: c, x: p.x, z: p.z, y: p.y || 0, name: known ? c.name : 'Somebody you haven’t met', short: known ? first(c) : '', jobs, danger: d, caught, stopped: c.stopped, inside: !c.awake || c.state === 'inside' || c.pos.x > 400, offer: !!J.offerFrom(c), goal: who === c });
     }
-    for (const j of J.carrying()) if (!j.anon) { const c = J.byId(j.to); if (J.through(j) || c.stopped) { const p = this.door(J.whereTo(j)), line = `${cap(j.item)}, ${c.stopped ? 'to be left for' : 'for'} ${c.name}`, same = L.find((o) => o.kind === 'job' && o.post && Math.hypot(o.x - p.x, o.z - p.z) < 0.5); if (same) { same.post.push(line); same.name = `${same.post.length} things for the door`; same.note = `${same.post.join('. ')}.`; } else L.push({ kind: 'job', id: j.id, x: p.x, z: p.z, name: cap(j.item), note: `${c.stopped ? 'To be left for' : 'Through the door, for'} ${c.name}.`, icon: 'offer', post: [line] }); } }
-    if (gp && !who) { const p = this.door(gp); L.push({ kind: 'goal', id: 'goal', x: p.x, z: p.z, name: goal.line, icon: 'goal', goal: true }); }
-    const n = G.still.next(); if (n) L.push({ kind: 'next', id: 'next', x: n.pos.x, z: n.pos.z, name: cap(n.name), note: `The Stillness takes it ${n.days <= 1 ? 'tomorrow' : `in ${n.days} days`}, unless somebody winds.`, icon: 'still', days: n.days });
-    // nobody stands on anybody else, on paper
-    const T = L.filter((o) => ['person', 'job', 'goal', 'next', 'roof'].includes(o.kind)); for (const o of T) { o.px = o.x; o.pz = o.z; } const gap = 3.1;
-    for (let n = 0; n < 40; n++) { let moved = false; for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], b = T[j]; let dx = b.px - a.px, dz = b.pz - a.pz, d = Math.hypot(dx, dz); if (d >= gap) continue; if (d < 0.01) { dx = Math.cos(i * 2.4 + j); dz = Math.sin(i * 2.4 + j); d = 1; } const m = (gap - Math.min(d, gap)) / 2 + 0.02; a.px -= dx / d * m; a.pz -= dz / d * m; b.px += dx / d * m; b.pz += dz / d * m; moved = true; } if (!moved) break; }
-    for (const o of L) { o.px ??= o.x; o.pz ??= o.z; }
+    for (const j of J.carrying()) if (!j.anon) { const c = J.byId(j.to); if (J.through(j) || c.stopped) { const p = this.door(J.whereTo(j)), line = `${cap(j.item)}, ${c.stopped ? 'to be left for' : 'for'} ${c.name}`, same = L.find((o) => o.kind === 'job' && o.post && Math.hypot(o.x - p.x, o.z - p.z) < 0.5); if (same) { same.post.push(line); same.name = `${same.post.length} things for the door`; same.note = `${same.post.join('. ')}.`; } else L.push({ kind: 'job', id: j.id, x: p.x, z: p.z, y: 0, name: cap(j.item), note: `${c.stopped ? 'To be left for' : 'Through the door, for'} ${c.name}.`, icon: 'post', post: [line] }); } }
+    if (gp && !who) { const p = this.door(gp); L.push({ kind: 'goal', id: 'goal', x: p.x, z: p.z, y: p.y || 0, name: goal.short, goal: true }); }
+    const n = G.still.next(); this.next = n; if (n) L.push({ kind: 'next', id: 'next', x: n.pos.x, z: n.pos.z, y: 0, name: cap(n.name), note: `The Stillness takes it ${n.days <= 1 ? 'tomorrow' : `in ${n.days} days`}, unless somebody winds.`, days: n.days });
     this.goals = [L.find((o) => o.goal), ...L.filter((o) => (o.jobs?.length || (o.kind === 'job' && o.id !== 'table')) && !o.goal), ...L.filter((o) => o.id === 'table'), ...L.filter((o) => (o.danger || o.caught) && !o.goal && !o.jobs?.length)].filter(Boolean);
   }
+  /** Where the edge will have come to: the outline of one height of the field, as lines on the ground. */
+  _contour(e) {
+    const S = this.G.still, st = 2.5, X0 = -130, Z0 = -110, nx = 100, nz = 88, h = new Float32Array((nx + 1) * (nz + 1)), at = (i, j) => h[j * (nx + 1) + i]; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) h[j * (nx + 1) + i] = S.field.metres(X0 + i * st, Z0 + j * st) - e;
+    const seg = new Map(), key = (i, j, d) => (j * 1000 + i) * 2 + d, pt = (k) => { const d = k & 1, q = k >> 1, i = q % 1000, j = (q / 1000) | 0, a = at(i, j), b = d ? at(i, j + 1) : at(i + 1, j), t = a / (a - b || 1e-6); return [X0 + (i + (d ? 0 : t)) * st, Z0 + (j + (d ? t : 0)) * st]; }, link = (a, b) => { for (const [p, q] of [[a, b], [b, a]]) (seg.get(p) || seg.set(p, []).get(p)).push(q); };
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const c = [at(i, j) > 0, at(i + 1, j) > 0, at(i + 1, j + 1) > 0, at(i, j + 1) > 0], E = []; if (c[0] !== c[1]) E.push(key(i, j, 0)); if (c[1] !== c[2]) E.push(key(i + 1, j, 1)); if (c[2] !== c[3]) E.push(key(i, j + 1, 0)); if (c[3] !== c[0]) E.push(key(i, j, 1)); for (let q = 0; q + 1 < E.length; q += 2) link(E[q], E[q + 1]); }
+    const out = [], done = new Set(); for (const s of [...seg.keys()].sort((a, b) => seg.get(a).length - seg.get(b).length)) { if (done.has(s)) continue; const l = []; for (let k = s; k !== undefined && !done.has(k); k = seg.get(k).find((q) => !done.has(q))) { done.add(k); l.push(pt(k)); } if (seg.get(s).length > 1) l.push(l[0]); if (l.length > 6) out.push(l); }
+    return out;
+  }
+
+  /* ------------------------------------------------------------ writing it over the picture */
+
+  build() {
+    const pin = (o) => {
+      const e = document.createElement('div'); e.className = `pin ${o.kind} ${o.inside ? 'inside' : ''} ${o.danger || o.who?.state === 'rundown' ? 'care' : ''} ${o.stopped || o.caught ? 'gone' : ''}`;
+      e.innerHTML = o.kind === 'place' ? `<div class="nm">${this._break(o.name)}${o.sub ? `<small>${o.sub}</small>` : ''}</div>` : o.kind === 'far' || o.kind === 'word' ? `<div class="nm">${o.name}</div>` : o.kind === 'goal' ? '<i></i>' : o.kind === 'person' ? `<div class="who">${o.short ? o.short[0] : '?'}</div>` : o.kind === 'job' ? `<div class="who">${ic(o.icon, 14)}</div>` : '<div class="who"></div>'; this.pins.append(e); o.el = e; return o;
+    };
+    this.pins.innerHTML = ''; this.words = [...NAMES, ...(this.low ? LOW : [])].map(([name, x, z]) => pin({ kind: 'word', name, x, z, nx: x, nz: z, ny: 0 })); for (const o of this.words) o.el.classList.add('far'); for (const o of this.list) pin(o);
+    this.ring = document.createElement('div'); this.ring.className = 'pin ring off'; this.ring.innerHTML = '<i></i>'; const me = (this.meEl = document.createElement('div')); me.className = 'pin me'; me.innerHTML = '<i></i>'; this.pins.append(me, this.ring);
+  }
+  _break(n) { const l = n.split(' '); return n.length > 13 && l.length > 1 ? `${l.slice(0, -1).join(' ')}<br>${l.at(-1)}` : n; }
+  _px(x, y, z, o = {}) { v.set(x, y, z).project(this.eye); o.x = (v.x * 0.5 + 0.5) * this.W; o.y = (0.5 - v.y * 0.5) * this.H; return o; }
+  /** Everything to where it is through this camera. Names step aside for each other, and tokens for tokens. */
+  layout() {
+    const G = this.G, E = this.eye, rem = (this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize)); this.W = innerWidth; this.H = innerHeight; E.aspect = this.W / this.H; this.ui.stage.aim(this.shot(), E); E.updateMatrixWorld(); const near = this.view.s < this.K[0] * 0.8, put = (e, x, y) => { e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; }, show = (o, on) => { if (o.shown !== on) { o.shown = on; o.el.style.visibility = on ? '' : 'hidden'; } };
+    // people and jobs: apart, but never far from where they are
+    const T = this.list.filter((o) => ['person', 'job', 'goal'].includes(o.kind)), me = this._px(this.me.x, 0.5, this.me.z); for (const o of T) { this._px(o.x, o.y + 0.8, o.z, (o.p = {})); o.r = (o.inside && !o.jobs?.length ? 0.95 : 1.25) * rem; o.px = o.p.x; o.py = o.p.y; }
+    const fixed = { px: me.x, py: me.y, r: 1.3 * rem }; for (let n = 0; n < 30; n++) { let moved = false; for (let i = 0; i < T.length; i++) for (let j = -1; j < i; j++) { const a = T[i], b = j < 0 ? fixed : T[j]; let dx = a.px - b.px, dy = a.py - b.py, d = Math.hypot(dx, dy); const gap = a.r + b.r; if (d >= gap) continue; if (d < 0.1) { dx = Math.cos(i * 2.4); dy = Math.sin(i * 2.4); d = 1; } const m = (gap - Math.min(d, gap)) * (j < 0 ? 1 : 0.5) + 0.1; a.px += dx / d * m; a.py += dy / d * m; if (j >= 0) { b.px -= dx / d * m; b.py -= dy / d * m; } moved = true; } if (!moved) break; }
+    const used = [[me.x - fixed.r, me.y - fixed.r, me.x + fixed.r, me.y + fixed.r]]; for (const o of T) { put(o.el, o.px, o.py); show(o, true); const r = o.r * 0.9; used.push([o.px - r, o.py - r, o.px + r, o.py + r]); } put(this.meEl, me.x, me.y);
+    // then the names, the ones that matter first
+    const free = (b) => !used.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]), rank = (o) => (o === this.on ? 0 : o.sub ? 1 : o.kind === 'place' ? 2 : o.kind === 'far' ? 3 : 4);
+    for (const o of [...this.list, ...this.words].filter((q) => ['place', 'far', 'word'].includes(q.kind)).sort((a, b) => rank(a) - rank(b))) {
+      const p = this._px(o.nx ?? o.x, o.ny ?? 8, o.nz ?? o.z); if (p.x < -90 || p.x > this.W + 90 || p.y < 0 || p.y > this.H + 20) { show(o, false); o.px = p.x; o.py = p.y; continue; } if (!o.w) { const r = o.el.firstChild.getBoundingClientRect(); o.w = r.width / 2 + 3; o.h = r.height / 2 + 1; } let ok = false; const x = Math.max(o.w + 4, Math.min(this.W - o.w - 4, p.x)), off = Math.abs(x - p.x) > o.w; for (const dy of [0, 1.6, -1.6, 3, -3]) { const y = p.y + dy * rem, b = [x - o.w, y - o.h, x + o.w, y + o.h]; if (off || y < 9.5 * rem && o.kind !== 'place' || !free(b)) continue; used.push(b); put(o.el, x, y); o.px = x; o.py = y; ok = true; break; } if (!ok) { o.px = p.x; o.py = p.y; } show(o, ok);
+    }
+    for (const o of this.list) if (o.kind === 'spot' || o.kind === 'roof' || o.kind === 'next') { this._px(o.x, o.y + 0.5, o.z, (o.p = {})); o.px = o.p.x; o.py = o.p.y; put(o.el, o.px, o.py); show(o, o === this.on || (near && o.kind !== 'next')); }
+    if (this.on && !this.ring.classList.contains('off') && this.on.kind !== 'place') put(this.ring, this.on.px, this.on.py); else { const p = this._px(this.at.x, 0, this.at.z); put(this.ring, p.x, p.y); }
+    // the line of ten days from now, and the way to where she is going
+    const d = (l, y) => { let s = '', pen = false; for (const [x, z] of l) { w.set(x, y, z).project(E); const X = (w.x * 0.5 + 0.5) * this.W, Y = (0.5 - w.y * 0.5) * this.H, on = X > -60 && X < this.W + 60 && Y > -60 && Y < this.H + 60; if (on) s += `${pen ? 'L' : 'M'}${X.toFixed(1)} ${Y.toFixed(1)}`; pen = on; } return s; };
+    const line = G.still.R > 0.02 ? this.edge.map((l) => d(l, 2)).join('') : ''; $('.edge', this.box).setAttribute('d', line); $('.way', this.box).setAttribute('d', this.way ? d(this.way, 0.2) : '');
+    const seen = line.length > 40, g = $('.grey', this.root), t = seen ? 'The Stillness<br>here in 10 days' : `The Stillness<br>${this.next ? `takes ${this.next.name} ${this.next.days <= 1 ? 'tomorrow' : `in ${this.next.days} days`}` : 'has the rest of it'}`; if (this._g !== t) { this._g = t; g.innerHTML = t; }
+  }
+  /** The way there, along the streets. */
+  route() { const G = this.G, M = this.ui.marker.at ? this.door(this.ui.marker.where) : null, o = this.list.find((q) => q.goal), to = M || (o && { x: o.x, z: o.z }); this.way = null; if (!to) return; const a = new THREE.Vector3(this.me.x, 0, this.me.z), b = new THREE.Vector3(to.x, 0, to.z); let l; try { l = G.world.path(a, b); } catch (e) { l = null; } this.way = [[a.x, a.z], ...(l || [b]).filter((p) => p.x < 400).map((p) => [p.x, p.z])]; }
 
   /* ------------------------------------------------------------ looking about */
 
-  fit() {
-    const b = this.cv.parentElement, d = (this.dpr = Math.min(2.5, devicePixelRatio || 1)), w = Math.round(b.clientWidth * d), h = Math.round(b.clientHeight * d); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; }
-    this.u = parseFloat(getComputedStyle(document.documentElement).fontSize) / 20 * d; const all = Math.min(w / (X1 - X0), h / (Z1 - Z0)) * 0.985; this.K = [Math.max(all * 1.25, (h / 72) * Math.max(1, Math.min(1.6, (this.u * 24 / h) / 0.0277))), all]; // pixels to the metre: the quarter she is in, and everything
+  hold() { const V = this.view, B = BOX, K = this.K; V.s = Math.max(K[1], Math.min(K[2], V.s)); const lx = this.low ? B.x0 : -58; V.x = Math.max(lx, Math.min(B.x1, V.x)); V.z = Math.max(B.z0, Math.min(B.z1, V.z)); }
+  /** The spot of ground under a point on the screen. */
+  ground(x, y) { v.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2, 0.5).unproject(this.eye).sub(this.eye.position); const t = -this.eye.position.y / v.y; return { x: this.eye.position.x + v.x * t, z: this.eye.position.z + v.z * t }; }
+  hit(x, y, r = 22) { let b = null, d = r; for (const o of this.list) { if (o.shown === false && o.kind !== 'place') continue; const q = ['place', 'far'].includes(o.kind) ? Math.max(Math.abs(o.px - x) - (o.w || 20), Math.abs(o.py - y) - (o.h || 8), 0) + 6 : Math.hypot(o.px - x, o.py - y); if (q < d) { d = q; b = o; } } return b; }
+  near(p, r) { let b = null, d = r; for (const o of this.list) { const q = Math.hypot(o.x - p.x, o.z - p.z) + (o.kind === 'place' || o.kind === 'spot' ? 0.6 : 0); if (q < d) { d = q; b = o; } } return b; }
+  go() { this.hold(); this.moved = true; }
+  hands() {
+    const b = this.box, D = this.drags; b.onpointerdown = (e) => { b.setPointerCapture(e.pointerId); D.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }); this.far = D.size > 1 ? 99 : 0; this.ring.classList.add('off'); this.vel = null; b.classList.add('drag'); };
+    b.onpointermove = (e) => {
+      const f = D.get(e.pointerId); if (!f) { if (e.pointerType === 'mouse') { const o = this.hit(e.clientX, e.clientY); b.style.cursor = o ? 'pointer' : ''; } return; } const l = [...D.values()];
+      if (D.size === 1) { const a = this.ground(f.x, f.y), c = this.ground(e.clientX, e.clientY); this.far += Math.hypot(e.clientX - f.x, e.clientY - f.y); if (this.far > 6) { this.view.x += a.x - c.x; this.view.z += a.z - c.z; this.vel = [a.x - c.x, a.z - c.z, performance.now()]; this.go(); this.ui.stage.aim(this.shot(), this.eye); } }
+      else { const o = l.find((q) => q !== f), was = Math.hypot(f.x - o.x, f.y - o.y), is = Math.hypot(e.clientX - o.x, e.clientY - o.y), mx = (e.clientX + o.x) / 2, my = (e.clientY + o.y) / 2; this.zoomBy(was / Math.max(20, is), mx, my, (f.x + o.x) / 2, (f.y + o.y) / 2); }
+      f.x = e.clientX; f.y = e.clientY;
+    };
+    const up = (e) => { const f = D.get(e.pointerId); D.delete(e.pointerId); if (!D.size) b.classList.remove('drag'); if (f && this.far < 7 && e.type === 'pointerup') { const o = this.hit(e.clientX, e.clientY, e.pointerType === 'mouse' ? 18 : 30), g = this.ground(e.clientX, e.clientY); this.at = o ? { x: o.x, z: o.z } : g; this.pick(o, !o); } else if (this.vel && performance.now() - this.vel[2] > 60) this.vel = null; }; b.onpointerup = up; b.onpointercancel = up;
+    b.onwheel = (e) => { e.preventDefault(); this.zoomBy(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.004), e.clientX, e.clientY); };
+    this.root.onclick = (e) => { if (e.target.closest('.fit')) this.zoomTo(); const a = e.target.closest('#mapSheet [data-do]'); if (a) this.tie(); };
   }
-  hold() { const w = this.cv.width / this.k / 2, h = this.cv.height / this.k / 2, q = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v))); this.c.x = q(this.c.x, X0 + w, X1 - w); this.c.z = q(this.c.z, Z0 + h, Z1 - h); }
-  centre(now) {
-    const w = this.cv.width / this.k / 2, h = this.cv.height / this.k / 2; if (now) { const p = this.at, plaza = Math.hypot(p.x, p.z) < 22; this.c.x = plaza && !this.zoom ? p.x * 0.25 : p.x; this.c.z = plaza && !this.zoom ? p.z * 0.25 : p.z; this.hold(); return; }
-    const ix = w * 0.62, iz = h * 0.56, x = Math.max(this.at.x - ix, Math.min(this.at.x + ix, this.c.x)), z = Math.max(this.at.z - iz, Math.min(this.at.z + iz, this.c.z)); this.c.x += (x - this.c.x) * 0.25; this.c.z += (z - this.c.z) * 0.25; this.hold();
-  }
-  zoomTo(z) { if (this.zoom === z) return; this.zoom = z; this.G.sound.ui?.('page'); this.dirty = true; if (z === 0) { this.c.x = this.at.x; this.c.z = this.at.z; } }
-  point(e) { const r = this.cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) * this.dpr - this.cv.width / 2) / this.k + this.c.x, z: ((e.clientY - r.top) * this.dpr - this.cv.height / 2) / this.k + this.c.z }; }
-  near(p, r) { let b = null, d = r; for (const o of this.list) { const big = o.kind === 'far' ? 6 : o.kind === 'place' ? 0.8 : 0; const q = Math.min(Math.hypot(o.px - p.x, o.pz - p.z), o.lx !== undefined ? Math.hypot(o.lx - p.x, o.lz - p.z) - 1.5 : 1e9) - big + (o.kind === 'place' || o.kind === 'spot' ? 0.6 : 0); if (q < d) { d = q; b = o; } } return b; }
-  snapTo(p, r = 1e9) { const o = this.near(p, r); if (o) { this.on = o; this.at = { x: o.px, z: o.pz }; } this.say?.(); return o; }
-  jump(dx, dz) { let b = null, s = 1e9; for (const o of this.list) { const x = o.px - this.at.x, z = o.pz - this.at.z, a = x * dx + z * dz, c = Math.abs(x * dz - z * dx); if (a < 0.6 || c > a * 1.6 + 1) continue; const q = a + c * 1.8; if (q < s) { s = q; b = o; } } if (b) { this.on = b; this.at = { x: b.px, z: b.pz }; this.G.sound.ui?.('move'); this.say(); this.dirty = true; } }
-  /** Her thread: tied to what the ring is on, or taken off it. */
+  zoomBy(k, x = innerWidth / 2, y = innerHeight / 2, x0 = x, y0 = y) { const a = this.ground(x0, y0); this.view.s *= k; this.hold(); this.ui.stage.aim(this.shot(), this.eye); const c = this.ground(x, y); this.view.x += a.x - c.x; this.view.z += a.z - c.z; this.go(); this.ui.stage.aim(this.shot(), this.eye); }
+  /** Closer to what is chosen, or all of it. */
+  zoomTo() { const V = this.view, K = this.K, all = V.s < K[2] * 0.9; this.G.sound.ui?.('page'); this.glide = all ? { x: this.low ? -28 : 0, z: 0, s: K[2] } : { x: this.at.x, z: this.at.z, s: K[0] * 0.72 }; if (calm()) { Object.assign(V, this.glide); this.glide = null; this.go(); } }
+  get zoom() { return this.view.s > this.K[2] * 0.9 ? 1 : 0; }
+
+  pick(o, bare) { this.on = o; this.bare = bare; for (const q of this.list) q.el.classList.toggle('on', q === o); this.ring.classList.toggle('off', !!o && this.G.input.mode !== 'pad'); if (o) this.G.sound.ui?.('move'); this.say(); this.layout(); this.bag.footing(); }
+  jump(dx, dy) { const f = this.on ? { px: this.on.px, py: this.on.py } : this._px(this.at.x, 0, this.at.z, {}), X = f.px ?? f.x, Y = f.py ?? f.y; let b = null, s = 1e9; for (const o of this.list) { const x = o.px - X, y = o.py - Y, a = x * dx + y * dy, c = Math.abs(x * dy - y * dx); if (o === this.on || o.kind === 'next' || a < 5 || c > a * 1.6 + 8) continue; const q = a + c * 1.8 + (o.shown ? 0 : 60); if (q < s) { s = q; b = o; } } if (b) { this.at = { x: b.x, z: b.z }; this.pick(b); this.follow(); } }
+  /** The picture comes along when the ring nears the side of it. */
+  follow() { const p = this._px(this.at.x, 0, this.at.z), mx = this.W * 0.2, t = this.H * 0.2, b = this.H * 0.36, dx = p.x < mx ? p.x - mx : p.x > this.W - mx ? p.x - this.W + mx : 0, dy = p.y < t ? p.y - t : p.y > this.H - b ? p.y - this.H + b : 0; if (!dx && !dy) return; const a = this.ground(this.W / 2, this.H / 2), c = this.ground(this.W / 2 + dx, this.H / 2 + dy); this.view.x += c.x - a.x; this.view.z += c.z - a.z; this.go(); this.ui.stage.aim(this.shot(), this.eye); }
+
+  /** Her thread: tied to what is chosen, or taken off it. */
   tie() {
-    const M = this.bag.ui.marker, o = this.on; if (M.at && this.marked(o)) { M.clear(); this.G.sound.ui?.('back'); } else if (o) M.set(o.who ? this.whereIs(o.who) : { x: o.x, z: o.z }, o.kind === 'goal' ? 'Your mark' : o.name, o.who || null); else M.set({ x: this.at.x, z: this.at.z }, 'Your mark');
-    this.G.rumble(0.1, 0.25, 60, 'ui'); this.say(); this.day(); this.dirty = true;
+    const M = this.ui.marker, o = this.on || (this.bare ? null : this.list.find((q) => q.goal)); if (M.at && this.marked(o)) { M.clear(); this.G.sound.ui?.('back'); } else if (o) M.set(o.who ? this.whereIs(o.who) : { x: o.x, z: o.z }, o.kind === 'goal' ? 'Your mark' : o.name, o.who || null); else M.set({ x: this.at.x, z: this.at.z }, 'Your mark');
+    this.G.rumble(0.1, 0.25, 60, 'ui'); this.route(); this.say(); this.layout(); this.bag.footing(true);
   }
-  marked(o) { const M = this.bag.ui.marker, A = M.at; if (!A) return false; if (o?.who) return A.who === o.who; const p = M.where; return Math.hypot(p.x - (o ? o.x : this.at.x), p.z - (o ? o.z : this.at.z)) < (o ? 0.5 : 2.5); }
+  marked(o) { const M = this.ui.marker, A = M.at; if (!A) return false; if (o?.who) return A.who === o.who; const p = M.where; return Math.hypot(p.x - (o ? o.x : this.at.x), p.z - (o ? o.z : this.at.z)) < (o ? 0.5 : 2.5); }
 
   input(I, dt = 1 / 60) {
-    const M = $('#mapDay', this.root); if (I.scroll) M.scrollTop += I.scroll; const p = I.pressed, d = I.state?.down, padCross = d && (d[12] || d[13] || d[14] || d[15]); let mx = 0, mz = 0; if (!padCross) { mx = I.move.x; mz = -I.move.y; }
-    if (Math.hypot(mx, mz) > 0.12) { const v = Math.hypot(mx, mz), s = (this.zoom ? 62 : 24) * Math.min(0.05, dt); this.at = { x: Math.max(X0 + 2, Math.min(X1 - 2, this.at.x + mx * v * s)), z: Math.max(Z0 + 2, Math.min(Z1 - 2, this.at.z + mz * v * s)) }; const was = this.on; this.on = this.near(this.at, 30 * this.u / this.k); if (this.on !== was) { if (this.on) this.G.sound.ui?.('move'); this.say(); } this.moving = 0; this.dirty = true; }
-    else { if ((this.moving = (this.moving || 0) + dt) < 0.4 && this.on) { this.at.x += (this.on.px - this.at.x) * 0.3; this.at.z += (this.on.pz - this.at.z) * 0.3; this.dirty = true; } if (padCross) for (const [k, x, z] of [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]]) if (p.has(k)) this.jump(x, z); }
-    for (const k of ['left', 'right', 'up', 'down']) p.delete(k);
-    if (p.has('interact')) this.tie(); if (p.has('alt2')) this.zoomTo(1 - this.zoom);
-    if (p.has('alt1') && this.goals.length) { this.today = (this.today + 1) % this.goals.length; const o = this.goals[this.today]; this.on = o; this.at = { x: o.px, z: o.pz }; this.G.sound.ui?.('move'); this.say(); this.dirty = true; }
+    const p = I.pressed, d = I.state?.down, cross = d && (d[12] || d[13] || d[14] || d[15]), keys = I.mode === 'keyboard', mx = cross ? 0 : I.move.x, my = cross ? 0 : -I.move.y, m = Math.hypot(mx, my);
+    if (m > 0.12 && !(keys && ['left', 'right', 'up', 'down'].some((k) => p.has(k)))) {
+      this.ring.classList.remove('off'); const q = this._px(this.at.x, 0, this.at.z, {}), s = this.H * 0.62 * Math.min(0.05, dt) * m, g = this.ground(q.x + mx * s, q.y + my * s); this.at = { x: Math.max(BOX.x0, Math.min(BOX.x1 + 8, g.x)), z: Math.max(BOX.z0 - 14, Math.min(BOX.z1 + 14, g.z)) }; const n = this._px(this.at.x, 0, this.at.z, {}), was = this.on, o = this.hit(n.x, n.y, 2.6 * this.rem); this.rest = 0; if (o !== was) this.pick(o, !o); this.follow(); this.layout();
+    } else { if (this.on && !this.ring.classList.contains('off') && (this.rest = (this.rest || 0) + dt) < 0.4) { this.at = { x: this.on.x, z: this.on.z }; } for (const [k, x, y] of [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]]) if (p.has(k)) { if (cross || keys) { this.ring.classList.remove('off'); this.jump(x, y); } } }
+    for (const k of ['left', 'right', 'up', 'down']) p.delete(k); if (I.scroll) this.zoomBy(Math.exp(Math.max(-40, Math.min(40, I.scroll)) * 0.006));
+    if (p.has('interact')) { this.tie(); p.delete('interact'); } if (p.has('alt2')) this.zoomTo();
+    if (p.has('alt1') && this.goals.length) { this.today = (this.today + 1) % this.goals.length; const o = this.goals[this.today]; this.at = { x: o.x, z: o.z }; this.pick(o); this.follow(); }
     return true;
   }
-  foot() { const t = this.marked(this.on); return [['confirm', t ? 'Take the thread off' : 'Tie a thread here'], ...(this.goals?.length ? [['alt1', 'Today’s places']] : []), ['alt2', this.zoom ? 'Closer' : 'The whole city'], ...(this.more ? [['scroll', 'Read on']] : [])]; }
-
-  /* ------------------------------------------------------------ the margin */
-
-  /** What the ring is on. */
-  say() {
-    const el = this.root && $('#mapOn', this.root); if (!el) return; const o = this.on, G = this.G; let h;
-    if (!o && Math.hypot(this.at.x - this.me.x, this.at.z - this.me.z) < 2) { const b = this.list.filter((q) => q.kind === 'place' || q.kind === 'spot').map((q) => [Math.hypot(q.x - this.me.x, q.z - this.me.z), q]).sort((a, c) => a[0] - c[0])[0]; h = `<h3>You’re here</h3><p>${G.room ? `Indoors, at ${b[1].name}.` : `Not far from ${b[1].name}.`} The ring moves; what it’s on is written here.</p>`; }
-    else if (!o) h = '<h3>Nothing marked here</h3><p>A thread can be tied anywhere. It shows the way until you get there.</p>';
-    else if (o.who) {
-      const c = o.who, k = G.campaign.key(c), side = c.trust >= 2 && G.day >= 14 ? sideOf(k) : null, f = this.bag.ui.journal._face(c);
-      h = `<header>${f}<div><h3>${o.name}</h3><p>${o.caught ? 'Caught in the Stillness' : o.stopped ? 'Stopped' : o.inside ? `Indoors, ${c.home && c.pos.x < 400 ? c.home.name : 'out of the weather'}` : c.state === 'rundown' ? 'Run down. Go now.' : cap(describe(c.act || parseActivity('wander')))}${side ? ` · with ${SIDE_NAME[side]}` : ''}</p></div></header>${o.danger ? `<p class="bad"><b>In danger${o.danger.until > G.day ? `, before day ${o.danger.until + 1}` : ', tonight'}.</b> ${o.danger.text}</p>` : ''}${o.jobs.length ? `<p>You have ${o.jobs.map((j) => `<b>${j.item}</b>${G.courier.state(j) ? ` (${G.courier.state(j)})` : ''}`).join(', ')} for them.</p>` : ''}${o.offer ? '<p>They’ve something for you to carry.</p>' : ''}`;
-    } else if (o.kind === 'place') { const live = G.citizens.filter((c) => c.home === o.house && c.trust && !c.stopped).map(first); h = `<h3>${o.name}</h3><p>${o.still ? 'Gone grey. ' : ''}${live.length ? `${live.join(', ').replace(/, ([^,]*)$/, ' and $1')} live${live.length === 1 ? 's' : ''} here.` : o.note ? cap(o.note) + '.' : 'You don’t know anybody here yet.'}</p>`; }
-    else h = `<h3>${o.kind === 'goal' ? 'Today' : cap(o.name)}</h3><p>${o.kind === 'goal' ? o.name : o.kind === 'far' ? (o.still ? 'It has stopped. You can see it from the roofs.' : 'Too far to walk. You can hear it from here, some mornings.') : o.note || ''}</p>`;
-    el.innerHTML = h;
-  }
-  /** Today, and the other thing. */
-  day() {
-    const el = $('#mapDay', this.root), G = this.G, S = G.still, n = S.next(), hud = this.bag.ui.hud, goal = (hud.goals.now || hud.goals.main || hud.goals.guide)?.line, bag = G.courier.carrying(), R = G.reserveNow(), M = this.bag.ui.marker.at, W = G.world;
-    const next = G.day >= 90 ? null : Math.ceil((G.day + (G.day % 10 === 0 && G.hour >= 12.5 ? 1 : 0)) / 10) * 10, gone = [...S.took].map((id) => S.by[id]?.name).filter(Boolean), row = (ic, t) => `<li><i class="ic" style="background-image:url(${iconURL(ic)})"></i><span>${t}</span></li>`;
-    const danger = this.list.filter((o) => o.danger || o.caught);
-    el.innerHTML = `<h4>Today</h4><ul>${goal ? row('goal', goal) : row('goal', 'The day is yours.')}${bag.length ? row('deliver', `${plural(bag.length, 'thing')} in the bag`) : ''}${danger.slice(0, 2).map((o) => row(o.caught ? 'still' : 'key', `${o.name}, ${o.caught ? 'in the grey' : 'in danger'}`)).join('')}${M ? row('mark', M.label === 'Your mark' ? 'Your thread is tied' : `Your thread: ${M.label}`) : ''}</ul>
-<h4 class="cold">The Stillness</h4><ul>${n ? row('still', `Wants <b>${n.name}</b>, ${n.days <= 1 ? 'by tomorrow' : `in ${n.days} days`}`) : row('still', 'It has everything but this.')}</ul><p class="small">${gone.length ? `It has ${plural(gone.length, 'place')}. Last, ${gone[gone.length - 1]}. ` : 'It hasn’t come in yet. '}The broken line is ten days from now, if nobody winds.${next ? ` ${next === G.day ? 'The winding is today, at noon.' : `The next winding is on day ${next}, at noon.`}` : ''}${W.lampsOut ? ` ${W.lampsOut} of ${W.lamps.length} lamps are out.` : ''} Your spring winds to ${Math.round(G.player.cap(R) * 100)}% now.</p>`; this.more = el.scrollHeight > el.clientHeight + 8;
-  }
-
-  /* ------------------------------------------------------------ drawing */
-
+  foot() { const o = this.on, any = o || this.bare || this.goals?.some((q) => q.goal), t = this.marked(o || (this.bare ? null : this.list.find((q) => q.goal))); return [...(any ? [['confirm', t ? 'Stop guiding me' : 'Guide me']] : []), ...(this.goals?.length ? [['alt1', 'Today’s places']] : []), ['alt2', this.zoom ? 'Closer' : 'The whole city']]; }
+  /** Something has been drawn: the camera glides, or runs on after a finger; then the picture is taken again. */
   update(dt) {
-    if (!this.root) return; const was = [this.k, this.c.x, this.c.z]; this.t += dt; const k = this.K[this.zoom]; if (Math.abs(this.k - k) > 0.002) this.k += (k - this.k) * (calm() ? 1 : Math.min(1, dt * 9)); if (!this.drag) this.centre();
-    if (this.t < 1.7 || Math.abs(was[0] - this.k) + Math.abs(was[1] - this.c.x) + Math.abs(was[2] - this.c.z) > 0.004) this.dirty = true;
-    if (this.dirty) { this.dirty = false; this.draw(); }
+    if (!this.root) return; const V = this.view, g = this.glide; if (g) { const k = Math.min(1, dt * 9); for (const q of ['x', 'z', 's']) V[q] += (g[q] - V[q]) * k; if (Math.abs(V.s - g.s) < 0.006 && Math.hypot(V.x - g.x, V.z - g.z) < 0.15) { Object.assign(V, g); this.glide = null; } this.go(); }
+    if (this.vel && !this.drags.size) { V.x += this.vel[0]; V.z += this.vel[1]; this.vel[0] *= 0.9; this.vel[1] *= 0.9; if (Math.hypot(this.vel[0], this.vel[1]) < 0.03) this.vel = null; this.go(); }
+    if (this.stage !== this.ui.stage.on) { this.stage = this.ui.stage.on; return; }
+    if (this.moved && this.ui.stage.on) { this.moved = false; if (this.first) { this.layout(); this.ui.stage.move(this.shot()); } this.first = true; }
   }
-  face(c) { const f = this.bag.ui.journal.faces[c.dna.id]; if (!f || !c.trust) return null; let im = this.faces.get(f); if (!im) { im = new Image(); im.onload = () => { this.dirty = true; }; im.src = f; this.faces.set(f, im); } return im.complete && im.naturalWidth ? im : null; }
-  draw() {
-    const g = this.g, w = this.cv.width, h = this.cv.height, k = this.k, u = this.u, G = this.G, S = G.still, X = (x) => (x - this.c.x) * k + w / 2, Z = (z) => (z - this.c.z) * k + h / 2, near = k > this.K[1] * 1.12 || this.zoom === 0, s = k / PX;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.fillStyle = '#2f1c10'; g.fillRect(0, 0, w, h); g.save(); g.shadowColor = '#000c'; g.shadowBlur = 24 * u; g.shadowOffsetY = 8 * u; g.fillStyle = '#ecdfc1'; g.fillRect(X(X0), Z(Z0), this.base.width * s, this.base.height * s); g.restore(); g.drawImage(this.base, X(X0), Z(Z0), this.base.width * s, this.base.height * s);
-    // it comes in over the paper as the map is opened, from where it was to where it is
-    const e = S.true, q = Math.min(1, this.t / 1.5), ease = 1 - (1 - q) ** 3, from = Math.min(118, e + 16), now = Math.round((from + (e - from) * ease) * 5) / 5, soon = q < 1 ? null : S.edge(Math.max(0, S.R - 0.1)), grey = this.grey.draw(q < 1 ? now : e, soon);
-    g.globalAlpha = 0.88; g.drawImage(grey, X(X0), Z(Z0), this.base.width * s, this.base.height * s); g.globalAlpha = 1;
-    g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round'; const fs = 24 * u, used = [];
-    const write = (t, x, y, { font = `600 ${fs}px ${SERIF}`, fill = '#35241a', back = '#f3e8cdd8', key = true, force = false } = {}) => { g.font = font; const m = parseFloat(font.match(/(\d+(\.\d+)?)px/)[1]), tw = g.measureText(t).width; if (x > 0 && x < w) x = Math.max(tw / 2 + 10 * u, Math.min(w - tw / 2 - 10 * u, x)); const b = [x - tw / 2 - 5 * u, y - m * 0.62, x + tw / 2 + 5 * u, y + m * 0.62]; if (b[2] < 0 || b[0] > w || b[3] < 0 || b[1] > h) return false; if (key && !force && used.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) return false; used.push(b); g.strokeStyle = back; g.lineWidth = 6 * u; g.strokeText(t, x, y); g.fillStyle = fill; g.fillText(t, x, y); return true; };
-    // room for the tokens first, so that no name is written under one
-    const R = 23 * u, tok = this.list.filter((o) => ['person', 'job', 'goal', 'next', 'roof'].includes(o.kind)); for (const o of tok) if (near || o.goal || o.kind === 'next' || o.danger) { const r = (o === this.on ? 1.16 : o.goal ? 1.08 : o.kind === 'roof' ? 0.62 : o.inside && !o.jobs?.length ? 0.72 : 0.92) * R; o.r = r; used.push([X(o.px) - r, Z(o.pz) - r, X(o.px) + r, Z(o.pz) + r]); }
-    const mx = X(this.me.x), mz = Z(this.me.z); used.push([mx - R, mz - R, mx + R, mz + R]);
-    // names of places
-    const box = (ls, x, y, m, f) => { g.font = f; const tw = Math.max(...ls.map((l) => g.measureText(l).width)); return [x - tw / 2 - 4 * u, y - (ls.length * m) / 2, x + tw / 2 + 4 * u, y + (ls.length * m) / 2]; }, free = (b) => !used.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
-    if (near) for (const o of this.list) if (o.kind === 'place') {
-      const w2 = o.name.split(' '), t = o.name.length < 12 || w2.length < 2 || w2[0] === 'The' ? [o.name] : w2.length > 2 ? [w2.slice(0, -1).join(' '), w2[w2.length - 1]] : w2, m = fs * 0.98, f = `600 ${m}px ${SERIF}`, l = Math.hypot(o.lx, o.lz) || 1, ux = o.lx / l, uz = o.lz / l, col = o.still ? '#2c2f33' : o.house === G.home ? '#8c2f1c' : '#35241a', bk = o.still ? '#b9bcbfd8' : '#f3e8cde0'; let at = null;
-      for (const d of [0, 1.3, 2.6, -1]) { const x = X(o.lx + ux * d), y = Z(o.lz + uz * d); if (free(box(t, x, y, m, f))) { at = [x, y]; break; } } if (!at) at = [X(o.lx + ux * 1.3), Z(o.lz + uz * 1.3)];
-      t.forEach((q, i) => write(q, at[0], at[1] + (i - (t.length - 1) / 2) * m, { font: f, fill: col, back: bk, force: true })); if (o.note && !(this.on && this.zoom)) write(o.note, at[0], at[1] + fs * (0.5 + t.length * 0.5), { font: `italic 500 ${fs * 0.92}px ${SERIF}`, fill: '#7a3a28' });
-    }
-    if (near) { const it = `italic 500 ${fs}px ${SERIF}`; for (const [t, x, z] of [['the north street', 0, -25], ['the south street', 0, 25.500], ['barricade. shut', 0, -45.500], ['Eastgate', 44, -6.500], ['the Exchange', 0, 46]]) write(t, X(x), Z(z), { font: it, fill: S.at({ x, z }) > 0.5 ? '#303338' : '#6b4a2a' }); if (this.low) for (const [t, x, z] of [['the Low Water', -80, -12.800], ['the Fish Quay', -79, -3.800], ['the basin', -78, 8], ['the lock', -63.500, 16.600], ['Thole’s foundry', -97, 9]]) write(t, X(x), Z(z), { font: it, fill: '#6b4a2a' }); }
-    if (!this.low) ['over the canal:', 'not on my round, yet'].forEach((t, i) => write(t, X(-83), Z(3) + i * fs * 1.1, { font: `italic 500 ${fs}px ${SERIF}`, fill: '#6b4a2a', force: i > 0 }));
-    { g.save(); g.translate(X(-51.4), Z(near ? -20 : -42)); g.rotate(-Math.PI / 2); g.font = `italic 500 ${fs * 1.1}px ${SERIF}`; g.fillStyle = '#e9efe6'; g.strokeStyle = '#41605f'; g.lineWidth = 4 * u; g.strokeText('the canal', 0, 0); g.fillText('the canal', 0, 0); g.restore(); }
-    for (const o of this.list) if (o.kind === 'far') write(o.name, X(o.x), Z(o.z) + 62 * 1.35 * s + fs * 0.3, { font: `italic 500 ${fs}px ${SERIF}`, fill: o.still ? '#33363a' : '#4a3422', back: o.still ? '#aeb1b4d0' : '#f3e8cdd8' });
-    if (soon !== null && S.R > 0.02) { this._s = this._sk === soon ? this._s : ((this._sk = soon), this.grey.spot(soon, 26, 40)); if (this._s) write('in ten days', X(this._s[0]), Z(this._s[1]), { font: `italic 600 ${fs}px ${SERIF}`, fill: '#8c2f1c' }); }
-    // tokens
-    const M = this.bag.ui.marker, disc = (x, y, r, fill, line, lw) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = fill; g.fill(); if (line) { g.strokeStyle = line; g.lineWidth = lw; g.stroke(); } };
-    for (const o of tok.sort((a, b) => (a === this.on) - (b === this.on) || !!a.goal - !!b.goal || a.pz - b.pz)) {
-      if (!o.r || !(near || o.goal || o.kind === 'next' || o.danger)) continue; const x = X(o.px), y = Z(o.pz), r = o.r; if (x < -r || y < -r || x > w + r || y > h + r) continue;
-      g.globalAlpha = 0.3; disc(x + 2 * u, y + 4 * u, r, '#2a1408'); g.globalAlpha = 1;
-      if (o.kind === 'person') {
-        const im = this.face(o.who), grey = o.stopped || o.caught, rim = o.danger || o.who.state === 'rundown' ? '#b03a20' : grey ? '#6d7277' : o.goal || o.jobs.length ? '#e0a63f' : '#8a6433'; disc(x, y, r, rim); disc(x, y, r - 3.2 * u, grey ? '#c5c8ca' : '#efe0bd'); if (im) { g.save(); g.beginPath(); g.arc(x, y, r - 3.2 * u, 0, 7); g.clip(); if (grey) g.filter = 'grayscale(1)'; g.drawImage(im, x - r, y - r * 1.1, r * 2, r * 2.42); g.restore(); } else { g.fillStyle = grey ? '#55595e' : '#5d4427'; g.font = `600 ${r * 1.15}px ${SERIF}`; g.fillText(o.short ? o.short[0] : '?', x, y + r * 0.06); }
-        if (o.inside && !grey) { g.strokeStyle = '#5d4427'; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(x - r * 0.75, y + r * 1.02); g.lineTo(x + r * 0.75, y + r * 1.02); g.stroke(); }
-        if (o.jobs.length || o.offer || o.goal) { const q = r * 0.62; g.drawImage(iconCanvas(o.goal ? 'goal' : o.jobs.length ? 'deliver' : 'offer'), x + r * 0.35, y - r * 1.25, q * 2, q * 2); }
-      } else { g.drawImage(iconCanvas(o.icon), x - r * 1.15, y - r * 1.15, r * 2.3, r * 2.3); if (o.post?.length > 1) { disc(x + r * 0.85, y - r * 0.8, r * 0.58, '#2a1d13', '#e0a63f', 2 * u); g.fillStyle = '#fff3d8'; g.font = `700 ${r * 0.9}px ${SANS}`; g.fillText(o.post.length, x + r * 0.85, y - r * 0.77); } }
-    }
-    for (const o of tok) if (o.kind === 'person' && o.short && near && o !== this.on) { const f = `600 ${fs * 0.92}px ${SANS}`, x = X(o.px), y = Z(o.pz), q = o.r + fs * 0.52; g.font = f; const tw = g.measureText(o.short).width / 2 + o.r + 7 * u; for (const [a, b] of [[0, q], [tw, 0], [-tw, 0], [0, -q], [tw * 0.8, q * 0.8], [-tw * 0.8, q * 0.8]]) if (write(o.short, x + a, y + b, { font: f, fill: o.danger ? '#8c2f1c' : '#35241a' })) break; }
-    // her: the one coral thing on the paper, looking the way she looks
-    { const yaw = G.player.pos.x > 400 ? null : G.player.body.yaw, r = 18 * u, p = calm() ? 0 : (Math.sin(this.t * 3) + 1) / 2; g.globalAlpha = 0.28; disc(mx, mz, r * (1.7 + p * 0.25), '#e2603f'); g.globalAlpha = 1; g.save(); g.translate(mx, mz); if (yaw !== null) { g.rotate(Math.atan2(Math.cos(yaw), Math.sin(yaw)) + Math.PI / 2); g.beginPath(); g.moveTo(0, -r * 1.35); g.lineTo(r, r); g.lineTo(0, r * 0.45); g.lineTo(-r, r); g.closePath(); } else { g.beginPath(); g.arc(0, 0, r * 0.85, 0, 7); } g.fillStyle = '#e2603f'; g.fill(); g.strokeStyle = '#fff4e2'; g.lineWidth = 3 * u; g.stroke(); g.restore(); write('you', mx, mz + R * 1.7, { font: `italic 600 ${fs}px ${SERIF}`, fill: '#a83d20', key: false }); }
-    if (M.at) { const p = this.door(M.where), x = X(p.x), y = Z(p.z), r = 21 * u; g.strokeStyle = '#e2603f'; g.lineWidth = 3 * u; g.setLineDash([7 * u, 6 * u]); g.beginPath(); g.moveTo(mx, mz); const cx = (mx + x) / 2, cy = (mz + y) / 2 + Math.hypot(mx - x, mz - y) * 0.16; g.quadraticCurveTo(cx, cy, x, y); g.stroke(); g.setLineDash([]); g.drawImage(iconCanvas('mark'), x - r, y - r * 2.7, r * 2, r * 2); g.beginPath(); g.moveTo(x, y - r * 0.8); g.lineTo(x, y); g.stroke(); disc(x, y, 5 * u, '#e2603f', '#fff4e2', 2 * u); }
-    // the ring
-    { const x = X(this.at.x), y = Z(this.at.z), r = (this.on ? (this.on.r || R) + 9 * u : 17 * u), p = calm() ? 0 : Math.sin(this.t * 4) * 1.5 * u; g.strokeStyle = '#2a1408'; g.lineWidth = 6.500 * u; g.beginPath(); g.arc(x, y, r + p, 0, 7); g.stroke(); g.strokeStyle = '#ffd98a'; g.lineWidth = 3.200 * u; g.stroke(); if (!this.on) disc(x, y, 3.500 * u, '#2a1408'); else { const n = this.on, t = n.kind === 'goal' ? '' : n.short || n.name; if (t && n.kind !== 'place') { g.font = `650 ${fs * 1.08}px ${SANS}`; const tw = g.measureText(t).width, hh = fs * 1.55, yy = y - r - hh * 0.85 < 0 ? y + r + hh * 0.75 : y - r - hh * 0.75, xx = Math.max(tw / 2 + 18 * u, Math.min(w - tw / 2 - 18 * u, x)); g.fillStyle = '#1a120df0'; g.beginPath(); g.roundRect(xx - tw / 2 - 13 * u, yy - hh / 2, tw + 26 * u, hh, 7 * u); g.fill(); g.strokeStyle = '#c1934c'; g.lineWidth = 1.600 * u; g.stroke(); g.fillStyle = '#fbf1dc'; g.fillText(t, xx, yy + 1 * u); } } }
-    if (!calm()) this.dirty = this.t % 0.1 < 0.05 || this.t < 1.7; // the ring breathes, at a quarter of the frames
+
+  /* ------------------------------------------------------------ what it is */
+
+  _far(p) { const G = this.G, d = G.gap ? G.gap(G.player.pos, new THREE.Vector3(p.x, 0, p.z)) : Math.hypot(p.x - this.me.x, p.z - this.me.z); return d > 3 ? `${Math.round(d)} m. ` : ''; }
+  say() {
+    const el = this.sheet, G = this.G, o = this.on || (this.bare ? null : this.list.find((q) => q.goal)); if (!el) return; let t, s = '', can = true, care = '';
+    if (!o) { const free = this.bare; t = free ? 'Just there' : 'The day is yours'; s = free ? `${this._far(this.at)}Nothing in particular. You can still be shown the way.` : 'Touch a place, or somebody.'; can = free; if (G.input.mode !== 'touch' && !free) s = 'Choose a place, or somebody.'; }
+    else if (o.who && !(o.goal && !this.on)) { const c = o.who, k = G.campaign.key(c), side = c.trust >= 2 && G.day >= 14 ? sideOf(k) : null; t = o.name; care = o.danger ? `${o.danger.until > G.day ? `In danger, until day ${o.danger.until}. ` : 'In danger tonight. '}` : ''; s = `${o.caught ? 'Caught in the Stillness.' : o.stopped ? 'Stopped.' : c.state === 'rundown' ? 'Run down. Go now.' : o.inside ? `Indoors${c.home && c.pos.x < 400 ? `, at ${c.home.name}` : ''}.` : `${this._far(o)}${cap(describe(c.act || parseActivity('wander')))}.`}${o.jobs.length ? ` You have ${o.jobs.map((j) => j.item).join(', ')} for them.` : o.offer ? ' They’ve something for you to carry.' : side && !care ? ` With ${SIDE_NAME[side]}.` : ''}`; }
+    else if (o.goal) { t = this.goal.short; const l = plain(this.goal.line); s = `${this._far(o)}${this.goal.when ? `${cap(this.goal.when)}. ` : ''}${plainly(l, t)}`; }
+    else if (o.kind === 'place') { const live = G.citizens.filter((c) => c.home === o.house && c.trust && !c.stopped).map(first); t = o.name; s = `${o.still ? 'Gone grey. ' : this._far(o)}${live.length ? `${live.join(', ').replace(/, ([^,]*)$/, ' and $1')} live${live.length === 1 ? 's' : ''} here.` : o.note ? `${cap(o.note)}.` : 'You don’t know anybody here yet.'}`; }
+    else { t = cap(o.name); s = o.kind === 'far' ? (o.still ? 'It has stopped. You can see it from the roofs.' : 'Too far to walk. You can hear it, some mornings.') : `${this._far(o)}${o.note || ''}`; can = o.kind !== 'far'; }
+    const on = this.marked(o); el.innerHTML = `<div><h3>${t}</h3><p class="dim">${care ? `<b class="care">${care}</b>` : ''}${s || '&nbsp;'}</p></div>${can ? `<button type="button" class="pill ${on ? 'line' : ''}" data-do="tie" data-skip>${on ? 'Stop' : 'Guide me'}</button>` : ''}`;
   }
 }

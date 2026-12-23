@@ -1,0 +1,1 @@
+export class LivesView { constructor(G, bag) { this.G = G; this.bag = bag; } html() { return '<h1 style="position:absolute;left:2.8rem;top:6.2rem">lives</h1>'; } shot() { return { blur: 8 }; } mount() {} input() { return true; } foot() { return []; } unmount() {} }

@@ -310,8 +310,8 @@ export class Post {
   }
   _defs() { const q = this.q; return { ...(q.shafts ? { SHAFTS: '' } : {}), ...(q.mirror ? { MIRROR: '' } : {}), ...(q.dof ? { FOCUS: '' } : {}) }; }
 
-  /** Draw the frame. talk 0..1: how far into a conversation shot; focus: distance of the speakers. */
-  render(sky, { talk = 0, focus = 3, mist = 0 } = {}) {
+  /** Draw the frame. talk 0..1: how far into a conversation shot; focus: distance of the speakers; out: a picture to keep instead of the screen (ui/stage.js). */
+  render(sky, { talk = 0, focus = 3, mist = 0, out = null } = {}) {
     const r = this.r, cam = this.camera; this.passes = 0;
     r.info.autoReset = false; r.info.reset();
     r.getDrawingBufferSize(sizeV); this._size(sizeV.x, sizeV.y);
@@ -320,7 +320,7 @@ export class Post {
     this.timer.begin();
     if (!q.on) {
       r.setRenderTarget(T.scene); r.render(this.scene, cam); this.sceneCalls = r.info.render.calls; u.tScene.value = T.scene.texture;
-      const auto = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; this._pass(this._mat('copy', COPY), null, null); r.shadowMap.autoUpdate = auto; this.timer.end(); return;
+      const auto = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; this._pass(this._mat('copy', COPY), out, null); r.shadowMap.autoUpdate = auto; this.timer.end(); return;
     }
     r.setRenderTarget(T.scene); r.render(this.scene, cam);
     this.sceneCalls = r.info.render.calls;
@@ -382,7 +382,7 @@ export class Post {
     u.uMix.value.set(sky.exposure, B.strength + B.mist * mist, LOOK.vignette, soft ? talk : 0);
     u.uFx.value.set(LOOK.ao.strength, shafts > 0.01 ? 1 : 0, wet ? 1 : 0, 0);
     u.uSize.value.set(sizeV.x, sizeV.y, 1 / sizeV.x, 1 / sizeV.y);
-    this._pass(this._mat('final', FINAL, this._defs()), null);
+    this._pass(this._mat('final', FINAL, this._defs()), out);
     r.shadowMap.autoUpdate = shadows; this.timer.end();
   }
 }

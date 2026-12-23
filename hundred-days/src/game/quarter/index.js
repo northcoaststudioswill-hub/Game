@@ -177,10 +177,10 @@ export class Quarter {
 
   /** Seen from here, is somebody there out of sight behind the canal's houses? */
   hides(cx, x) { return x > -900 && ((cx < -58 && x > -43 && x < 400) || (cx > -40 && cx < 400 && x < -61)); }
-  _show(camera) {
+  _show(camera, all) {
     if (this._seen === undefined) { this._seen = false; this.far.visible = true; this.group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); return; } // the first frame, behind the loading screen, sends all of it to the graphics card, so crossing the bridge doesn't
     if (!this._seen) { this._seen = true; this.group.traverse((o) => { if (o.isMesh) o.frustumCulled = true; }); this._inner = undefined; }
-    const x = camera.position.x, W = this.world, deep = x < -64 && x > -500, inner = x < -26 && x > -500;
+    const x = camera.position.x, W = this.world, deep = !all && x < -64 && x > -500, inner = all || x < -26 && x > -500;
     if (inner !== this._inner) { this._inner = inner; this.far.visible = inner; }
     const cast = x < -8 && x > -500; if (cast !== this._cast) { this._cast = cast; for (const o of this.group.children) if (o.name === 'shadow') o.visible = cast; }
     if (deep !== this._deep) { // the plaza is behind the street's houses from here: only its roofs would show, and they are kept
@@ -220,7 +220,7 @@ export class Quarter {
   }
   _gate(m, open) { m.out.multiplyMatrices(m.base, R4.makeRotationY(m.s * (0.35 + open * 1.18))); }
   /** After the camera has been placed. */
-  dress(camera) { this._show(camera); }
+  dress(camera, all = false) { this._show(camera, all); } // all: both sides of the canal at once, for the map
   ground(x, z) { return { y: this.plan.floor(x, z), n: UP }; }
 }
 const V3 = new THREE.Vector3(), E3 = new THREE.Euler(0, 0, 0, 'YXZ');

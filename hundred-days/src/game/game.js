@@ -239,7 +239,7 @@ function warm() {
   G.weather.newDay(1); G.sky.update(TITLE_HOUR, new THREE.Vector3(), 0, 0, { world: G.world, reserve: 1, day: 1 });
   const undo = G.weather.sample(), T = G.post.warm();
   G.air ||= new Ambience(scene, G.world);
-  scene.traverse((o) => { if (o.material?.blending === THREE.AdditiveBlending) o.material.fog = false; }); // haze over added light would show as a grey patch
+  G.ui.stage.warm(); scene.traverse((o) => { if (o.material?.blending === THREE.AdditiveBlending) o.material.fog = false; }); // haze over added light would show as a grey patch
   updateScene(scene); renderer.setRenderTarget(T); renderer.compile(scene, camera);
   // the pair of materials that take turns on whatever is fading
   const M = G.world.fadeMeshes, was = M.map((m) => m.material); for (const m of M) m.material = G.world.mat.plain; renderer.compile(scene, camera); M.forEach((m, i) => (m.material = was[i]));
@@ -834,6 +834,7 @@ function tick(now) {
   else if (!$('#ending').hidden) { G.ui.ending.update(rawDt, I); navigate($('#ending'), I, (k) => G.sound.ui(k)); }
   G.ui.notices.update(rawDt, I);
   if (!G.paused && !G.fadeTo && !G.wheel?.on) { const page = I.pressed.has('menu') ? null : I.pressed.has('map') ? 'map' : I.pressed.has('journal') ? 'tasks' : undefined; if (page !== undefined && (page === null || !G.dialog?.screen)) { openSatchel(page); I.pressed.clear(); } }
+  if (G.ui.stage.on) { offstage(rawDt, I, gap); return; }
   const paused = G.paused || G.ended;
   const title = G.ui.menu.title; // behind the title the plaza goes on, at lamp-lighting, and no time passes
   const dt = paused && !title ? 0 : rawDt;
@@ -971,13 +972,21 @@ function tick(now) {
   if (!paused) { for (const bh of [6, 18]) if (G._lastHour !== undefined && G._lastHour < bh && G.hour >= bh) G.sound.bell(bh === 6 ? 2 : 3); G._lastHour = G.hour; }
   G.world.quarter.dress(camera); updateScene(scene); sortFrom(camera);
   G.stats.ms = G.stats.ms * 0.9 + (performance.now() - t0) * 0.1;
-  if (!G.ui.satchel.covers) G.post.render(G.sky, { talk: T.on?.plan ? smooth01(T.in) : 0, focus: T.on?.plan ? T.face.distanceTo(camera.position) : 3.5, mist: Math.max(G.weather.level, 1 - Math.min(1, Math.abs(hour - 5.8) / 1.6)) });
-  G.ui.after(canvas, camera); G.world.fadeLevels = G.post.samples > 3 ? 4 : 2;
+  const keep = G.ui.stage.grab(); G.post.render(G.sky, { out: keep, talk: T.on?.plan ? smooth01(T.in) : 0, focus: T.on?.plan ? T.face.distanceTo(camera.position) : 3.5, mist: Math.max(G.weather.level, 1 - Math.min(1, Math.abs(hour - 5.8) / 1.6)) });
+  if (keep) G.ui.stage.grabbed(rawDt); G.ui.after(canvas, camera); G.world.fadeLevels = G.post.samples > 3 ? 4 : 2;
   if (unshow || G.unpolished.length) if (!G.finishing && G.frame % 3 === 0) polish();
   autoQuality(gap, performance.now() - t0, paused);
   if (++G.frame % 6 === 0) updateHud(it);
   if (G.frame % 600 === 0) save();
   I.endFrame();
+}
+
+/** A menu has the picture (ui/stage.js): nothing of the game goes on but the sound and the buttons, and nothing is drawn twice. */
+function offstage(dt, I, gap) {
+  const S = G.dialog?.screen; if (S && !G.paused) { S.update(dt); if (G.dialog?.screen === S) S.input(I); }
+  G.ui.stage.frame(dt); G.ui.frame(dt, camera); if (I.pressed.has('fullscreen')) toggleFullscreen();
+  G.sound.update(dt, { game: G, listener: G.player.pos, listenerYaw: G.cam.yaw + Math.PI, heart: G.rooms.heard(G.world.heart.pos), reserve: reserve(), night: G.sky.night, talkers: 0, paused: true, rain: G.weather.snowing ? 0 : G.weather.level, music: null });
+  autoQuality(gap, 0, true); if (++G.frame % 6 === 0) updateHud(null); if (G.frame % 600 === 0) save(); I.endFrame();
 }
 
 /* ------------------------------------------------------------------ quality */
