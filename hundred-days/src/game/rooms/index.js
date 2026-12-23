@@ -38,7 +38,7 @@ export class Rooms {
     for (const r of this.list) { this[r.id] = r; G.scene.add(r.group); }
     G.world.rooms = this.list.map((r) => r.space);
     this.doings = new Doings(this);
-    this.veil = document.createElement('div'); this.veil.style.cssText = 'position:fixed;inset:0;background:#0b0705;opacity:0;pointer-events:none;z-index:6;transition:opacity .24s'; document.body.append(this.veil);
+    this.veil = document.createElement('div'); this.veil.style.cssText = 'position:fixed;inset:0;background:#0b141c;opacity:0;pointer-events:none;z-index:6;transition:opacity .24s'; document.body.append(this.veil);
     this._env(G);
     G.room = null; G.lead = (p) => this.lead(p); G.gap = (a, b) => this.gap(a, b);
   }

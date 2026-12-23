@@ -50,16 +50,24 @@ table's title; the spring was a percentage in the plaza and turns in a fight, in
 of the journal); "Esc to leave" on a pad until its first press; the bed page and the journal had the same "Close" for different things; prompts sat in
 the middle, under the edge arrows; the clock stood still under the journal but rescues went on; the sorting table's little map had black streets.
 
-**System.** 1 rem = 20 px at 1080p and follows the height of the screen (`ui/prefs.js`; text size small, normal, large, largest). Type only from
-`--t-s` 24 px, `--t-m` 27, `--t-l` 33, `--t-xl` 44, `--t-xxl` 66. Ink over the plaza, parchment in the hand, brass for what is lit or chosen. The
-chosen thing on parchment always turns to ink with a brass rim. Motion: 160 to 450 ms, one curve (`--ease`), all of it off with reduced motion.
-Sounds: `sound.ui('move' | 'select' | 'back' | 'page' | 'open' | 'note')` and the satchel's own buckle; pad/ makes each of them felt as well.
+**System.** `docs/LOOK.md` has the look: 1rem is ten of the pixels the screens were drawn in, and type, colours and icons are only the ones named there
+(`--f1` to `--h1`, `--you`, `--care`, `ui/kit.js`). `--mx`, `--mr`, `--mt`, `--mb` in game.html are how far in from the glass everything stands. Motion: 160 to
+260 ms, one curve (`--ease`), all of it off with reduced motion. Sounds: `sound.ui('move' | 'select' | 'back' | 'page' | 'open' | 'note')`; pad/ makes each felt as well.
 
-**On screen** (`ui/hud.js`): `#hGoal` and what is against the clock (`#actionHud`, `#hLate`) top left, `#hDoom` top right, `#hSpring` and `#hBag`
-bottom left, `#hActs` (with `#prompt`, `#leapHint`) bottom right, news (`#toast`, `ui/notices.js`) over the spring, or top left in a conversation.
-`G.toast(text, { now, urgent, icon, page, danger })`: `danger` (true, or a cast key) is a warning: at once,
-louder and longer, and then the name and the days left stay under the day's goal (`#hDanger`, from `G.ui.dangers()`) until it is settled; `page` is where the satchel opens for the next 14 seconds. The last ones are kept on
-the Tasks page. `G.objective(line, pos, slot)` as before.
+**The main menu** (`ui/menu.js`, its scene `ui/title.js`): the real plaza at 18.8 h and the real Ilse, put up on a ridge while the menu is there and set down again
+where she was. `SHOTS` has the camera for a phone upright, a phone on its side, and anything bigger. How far in the grey stands is `scene.wind`: the day under way,
+or what the last life left (`loop.close` keeps `wind`), but never so far that the plaza itself is gone.
+
+**On screen** (`ui/hud.js`): `#hGoal`, anything against the clock (`#actionHud`, `#hLate`), who won't last (`#hDanger`) and the news (`#toast`, `ui/notices.js`) one under
+another top left; `#hDoom` top right, a dial of the day's hours; `#hSpring`, and `#hBag` over it, bottom left; `#hActs` (with `#prompt`, `#leapHint`) bottom right, or the
+buttons under the thumb. White words are kept readable by `#hShade`, which deepens (`.deep`) while there is more to read; never by a box.
+`G.objective(line, pos, slot, { short, when })`: `line` is the sentence for the Today page, `short` the five or six words on the screen, `when` 'from six' or 'before five'.
+Every beat with a `goal` has a `short` beside it. `G.toast(text, { now, urgent, icon, page, danger })`: `danger` (true, or a cast key) is a warning: at once, louder and
+longer, and then the name and the days left stay (`G.ui.dangers()`) until it is settled; `page` is where the satchel opens for the next 14 seconds.
+
+**Talking and reading** (`ui/dialogue.js`, `ui/talkcam.js`): upright, the words lie over the dark at the foot of the picture and the camera frames the face in what is left
+over them (`talkcam.free`); lying down, they stand on the left and the face on the right. Trust is drawn only when it has just grown. Something to read is a page over
+the place itself, held still and out of focus (`ui/stage.js`). News that isn't a warning waits if it would lie over a face.
 
 **The satchel** (`ui/satchel.js`): `G.ui.satchel.open(page?, { note })`, `close()`, `turn(page)`, `isOpen`, `page`. The menu button opens Tasks, or whatever
 news was just about; the map button the map. A page is `{ html, mount, input, foot, unmount }`; `foot()` is what the buttons do, always after the
