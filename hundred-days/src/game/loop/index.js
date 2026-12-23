@@ -91,8 +91,8 @@ export class Loop {
     if (G.fight) G.fight.armed = true;
     this.uses.begin(S);
   }
-  /** The second day is the queue, the table and the crank. She may still get up for it; the calendar no longer stops there. */
-  _days() { passBy.clear(); if (this.again && this.D.seen.table) passBy.add(2); }
+  /** The second day is the queue, the table and the crank; the tenth is a winding that isn't joined on to anything, and two talks that will keep till the fourteenth. She may still get up for them; the calendar no longer stops there. */
+  _days() { passBy.clear(); if (!this.again) return; if (this.D.seen.table) passBy.add(2); if (this.D.seen.winding10) passBy.add(10); }
   card() { return waking(this); }
 
   /* ------------------------------------------------------------ the page being closed */
