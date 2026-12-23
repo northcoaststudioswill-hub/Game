@@ -8,7 +8,7 @@ const CSS = `
 #satchelVeil, #satchelVeil i { position: absolute; inset: 0; pointer-events: none; } #satchelVeil i { opacity: 0; transition: opacity .26s; }
 #satchelVeil i { background: linear-gradient(#0c1820a8, #0c1820c4); } #satchelVeil[data-page=tasks] [data-v=tasks], #satchelVeil[data-page=map] [data-v=map], #satchelVeil[data-page=people] [data-v=people], #satchelVeil[data-page=bag] [data-v=bag], #satchelVeil[data-page=lives] [data-v=lives], #satchelVeil[data-page=settings] [data-v=settings] { opacity: 1; }
 #satchelVeil [data-v=map] { background: linear-gradient(#0b141c8c 0, #0b141c0d 20%, #0b141c14 55%, #0b141cb0 100%); }
-#satchelVeil [data-v=people] { background: linear-gradient(#0b141c4d 0, #0b141c00 24%, #0b141c00 44%, #0b141cd0 72%, #0b141cee 100%); }
+#satchelVeil [data-v=people] { background: linear-gradient(#0b141c4d 0, #0b141c00 20%, #0b141c00 calc(var(--tt, 53%) - 9%), #0b141c80 calc(var(--tt, 53%) + 6%), #0b141cd0 calc(var(--tt, 53%) + 19%), #0b141cee 100%); }
 #satchelVeil [data-v=bag] { background: linear-gradient(90deg, #0b141c10 0, #0b141c8c 52%, #0b141ccc 100%), linear-gradient(#0b141c70 0, #0b141c00 22%, #0b141c00 74%, #0b141cc0 100%); }
 #satchelVeil [data-v=lives] { background: linear-gradient(#0c1820a0, #0c1820c8 40%, #0c1820d4); } #satchelVeil [data-v=settings] { background: linear-gradient(#0c1820b0, #0c1820d0); }
 #satchelPage { position: absolute; inset: 0; } #satchelPage h1 { margin: 0; font: 600 var(--h1)/1 var(--serif); letter-spacing: -.01em; text-shadow: var(--sh); }
@@ -37,7 +37,7 @@ const CSS = `
 .pin.goal i { width: 1.2rem; height: 1.2rem; border-radius: 50%; background: #fff; border: 2.5px solid var(--you); box-shadow: 0 0 8px #0008; } .pin.me i { width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--you); border: 2.5px solid #fff; box-shadow: 0 0 0 .7rem #ff7d6140; }
 .pin.on .who { background: #fff; color: #14202a; border-color: #fff; transform: translate(-50%, -50%) scale(1.18); } .pin.on .nm { font-size: 1.6rem; } .pin.ring i { width: 3.4rem; height: 3.4rem; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 6px #0008, inset 0 0 6px #0006; } body.touch .pin.ring, .pin.ring.off { display: none; }
 #mapSheet { position: absolute; left: 1.4rem; right: 1.4rem; bottom: calc(var(--bar) + 1.4rem); border-radius: 2.4rem; padding: 1.5rem 1.8rem 1.6rem; display: flex; align-items: center; gap: 1.4rem; max-width: 46rem; margin: 0 auto; z-index: 2; } #mapSheet > div:first-child { flex: 1; min-width: 0; } #mapSheet h3 { margin: 0; font: 600 var(--h3)/1.1 var(--serif); text-wrap: balance; } #mapSheet p { margin-top: .3rem; text-wrap: pretty; } #mapSheet .care { color: var(--care); opacity: 1; }
-.p-map .fit { position: absolute; right: 1.4rem; bottom: calc(var(--bar) + 11.2rem); width: 4.4rem; height: 4.4rem; border-radius: 50%; display: grid; place-items: center; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); z-index: 2; } .fit .ic1 { width: 1.8rem; height: 1.8rem; }
+.p-map .fit { position: absolute; right: 1.4rem; bottom: calc(var(--bar) + 2.4rem + var(--sheet, 7.6rem)); width: 4.4rem; height: 4.4rem; border-radius: 50%; display: grid; place-items: center; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); z-index: 2; } .fit .ic1 { width: 1.8rem; height: 1.8rem; }
 
 /* ------------------------------------------------ wide: the same things beside each other instead of under */
 @media (orientation: portrait) { body:not(.touch) #satchelFoot { display: none; } }

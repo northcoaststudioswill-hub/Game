@@ -45,7 +45,7 @@ export class Satchel {
   hhmm(h) { return `${Math.floor(h)}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`; }
   note(t) { const n = $('#satchelNote'); n.hidden = !t; n.textContent = t; }
   close(quiet) {
-    if (!this.isOpen) return; this.pages[this.page].unmount?.(); this.page = null; this.el.hidden = true; this.body.innerHTML = ''; this.G.paused = false; this.ui.stage.close('satchel'); document.activeElement?.blur?.();
+    if (!this.isOpen) return; this.pages[this.page].unmount?.(); this.page = null; this.el.hidden = true; this.body.innerHTML = ''; this.G.paused = false; this.ui.faces.rest(); this.ui.stage.close('satchel'); document.activeElement?.blur?.();
     if (!quiet) { this.G.sound.fx?.('satchel', { gain: 0.4, rate: 0.86, pri: 2 }); this.G.rumble(0.12, 0.1, 80, 'ui'); } this.G.input.pressed.clear();
   }
   turn(id, quiet) {

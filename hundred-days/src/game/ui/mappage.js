@@ -13,8 +13,6 @@ import { calm } from './prefs.js';
 import { describe, parseActivity } from '../schedule.js';
 import { SIDE_NAME, sideOf } from '../sides/nodes.js';
 const $ = (s, r) => r.querySelector(s), first = (c) => c.name.split(' ')[0], cap = (t) => t[0].toUpperCase() + t.slice(1), plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, plain = (t) => t.replace(/<[^>]*>/g, '');
-/** As much of the whole line as goes under the short one: its first sentence, if that says something more, and says it quickly. */
-const plainly = (l, t) => { const s = (l.match(/^.*?[.!?](?=\s|$)/) || [l])[0]; return s.length > 58 || s.toLowerCase().replace(/\.$/, '') === t.toLowerCase() ? '' : s; };
 const NOTES = { 'Rookery Row': 'home', 'Gearwright Hall': 'Brann’s bench', 'The Slack Spring': 'soup, and a cellar', 'The Mender': 'knock twice', 'Hall of Records': 'queue inside', 'Watch House': 'wipe your feet', Copperleaf: 'mind the step' };
 const SPOTS = [['the public crank', [4.05, 0.9]], ['the stools', [-4.2, 3.6]]], LANDMARKS = { observatory: [-37, -66], wheel: [-31, 74], regulator: [21, -72], stacks: [78, 30] };
 /** Words over the city that aren't anybody's door: name, x, z. */
@@ -30,10 +28,10 @@ export class MapPage {
     const G = this.G; this.root = root; this.box = $('.city', root); this.pins = $('.pins', root); this.sheet = $('#mapSheet', root); const go = this.goto; this.goto = null;
     this.low = !!G.low?.open || !!G.low?.joined || (G.player.pos.x < -56 && G.player.pos.x > -200); this.me = this.door(G.player.pos).clone?.() || { ...this.door(G.player.pos) }; this.items(); this.edge = this._contour(G.still.edge(Math.max(0, G.still.R - 0.1))); this.today = -1; this.cam = null; this.drags = new Map(); this.moved = true;
     this.wide = innerWidth > innerHeight; this.K = this.wide ? [0.62, 0.36, 1.15] : [1, 0.42, 1.75]; // as it opens, the closest, the furthest: times the height it was drawn from
-    const at = go || this.me, plaza = Math.hypot(at.x, at.z) < 22 && !go; this.view = { x: plaza ? 0 : at.x, z: plaza ? -1 : at.z, s: go && !plaza ? this.K[0] * 0.72 : this.K[0] }; this.hold(); this.at = { x: at.x, z: at.z }; this.on = go ? this.near(at, 4) : null; this.build(); this.route(); this.layout(); this.say(); this.hands();
+    const at = go || this.me, plaza = Math.hypot(at.x, at.z) < 22 && !go; this.view = { x: plaza ? 0 : at.x, z: plaza ? -1 : at.z, s: go && !plaza ? this.K[0] * 0.72 : this.K[0] }; this.hold(); this.at = { x: at.x, z: at.z }; this.on = go ? this.near(at, 4) : null; this.build(); this.route(); this.say(); this.layout(); this.hands();
   }
   unmount() { this.root = null; this.box = null; }
-  shot() { const { x, z, s } = this.view; return { key: 'city', pos: new THREE.Vector3(x, UP * s, z + BACK * s), at: new THREE.Vector3(x, 0, z), fov: FOV, clear: true, all: true, her: false, words: 0.24 }; }
+  shot() { const { x, z, s } = this.view; return { key: 'city', pos: new THREE.Vector3(x, UP * s, z + BACK * s), at: new THREE.Vector3(x, 0, z), fov: FOV, clear: true, all: true, her: false, words: 0.33 }; }
 
   /* ------------------------------------------------------------ where things are */
 
@@ -98,9 +96,9 @@ export class MapPage {
     for (const o of this.list) if (o.kind === 'spot' || o.kind === 'roof' || o.kind === 'next') { this._px(o.x, o.y + 0.5, o.z, (o.p = {})); o.px = o.p.x; o.py = o.p.y; put(o.el, o.px, o.py); show(o, o === this.on || (near && o.kind !== 'next')); }
     if (this.on && !this.ring.classList.contains('off') && this.on.kind !== 'place') put(this.ring, this.on.px, this.on.py); else { const p = this._px(this.at.x, 0, this.at.z); put(this.ring, p.x, p.y); }
     // the line of ten days from now, and the way to where she is going
-    const d = (l, y) => { let s = '', pen = false; for (const [x, z] of l) { w.set(x, y, z).project(E); const X = (w.x * 0.5 + 0.5) * this.W, Y = (0.5 - w.y * 0.5) * this.H, on = X > -60 && X < this.W + 60 && Y > -60 && Y < this.H + 60; if (on) s += `${pen ? 'L' : 'M'}${X.toFixed(1)} ${Y.toFixed(1)}`; pen = on; } return s; };
-    const line = G.still.R > 0.02 ? this.edge.map((l) => d(l, 2)).join('') : ''; $('.edge', this.box).setAttribute('d', line); $('.way', this.box).setAttribute('d', this.way ? d(this.way, 0.2) : '');
-    const seen = line.length > 40, g = $('.grey', this.root), t = seen ? 'The Stillness<br>here in 10 days' : `The Stillness<br>${this.next ? `takes ${placed(this.next.name)} ${this.next.days <= 1 ? 'tomorrow' : `in ${this.next.days} days`}` : 'has the rest of it'}`; if (this._g !== t) { this._g = t; g.innerHTML = t; }
+    let within = 0; const d = (l, y) => { let s = '', pen = false; for (const [x, z] of l) { w.set(x, y, z).project(E); const X = (w.x * 0.5 + 0.5) * this.W, Y = (0.5 - w.y * 0.5) * this.H, on = X > -60 && X < this.W + 60 && Y > -60 && Y < this.H + 60; if (X > 0 && X < this.W && Y > this.H * 0.02 && Y < this.H) within++; if (on) s += `${pen ? 'L' : 'M'}${X.toFixed(1)} ${Y.toFixed(1)}`; pen = on; } return s; };
+    const line = G.still.R > 0.02 ? this.edge.map((l) => d(l, 2)).join('') : ''; this._in = within; $('.edge', this.box).setAttribute('d', line); $('.way', this.box).setAttribute('d', this.way ? d(this.way, 0.2) : '');
+    const seen = this._in > 3, g = $('.grey', this.root), t = seen ? 'The Stillness<br>here in 10 days' : `The Stillness<br>${this.next ? `takes ${placed(this.next.name)} ${this.next.days <= 1 ? 'tomorrow' : `in ${this.next.days} days`}` : 'has the rest of it'}`; if (this._g !== t) { this._g = t; g.innerHTML = t; }
   }
   /** The way there, along the streets. */
   route() { const G = this.G, M = this.ui.marker.at ? this.door(this.ui.marker.where) : null, o = this.list.find((q) => q.goal), to = M || (o && { x: o.x, z: o.z }); this.way = null; if (!to) return; const a = new THREE.Vector3(this.me.x, 0, this.me.z), b = new THREE.Vector3(to.x, 0, to.z); let l; try { l = G.world.path(a, b); } catch (e) { l = null; } this.way = [[a.x, a.z], ...(l || [b]).filter((p) => p.x < 400).map((p) => [p.x, p.z])]; }
@@ -168,9 +166,9 @@ export class MapPage {
     const el = this.sheet, G = this.G, o = this.on || (this.bare ? null : this.list.find((q) => q.goal)); if (!el) return; let t, s = '', can = true, care = '';
     if (!o) { const free = this.bare; t = free ? 'Just there' : 'The day is yours'; s = free ? `${this._far(this.at)}Nothing in particular. You can still be shown the way.` : 'Touch a place, or somebody.'; can = free; if (G.input.mode !== 'touch' && !free) s = 'Choose a place, or somebody.'; }
     else if (o.who && !(o.goal && !this.on)) { const c = o.who, k = G.campaign.key(c), side = c.trust >= 2 && G.day >= 14 ? sideOf(k) : null; t = o.name; care = o.danger ? `${o.danger.until > G.day ? `In danger, until day ${o.danger.until}. ` : 'In danger tonight. '}` : ''; s = `${o.caught ? 'Caught in the Stillness.' : o.stopped ? 'Stopped.' : c.state === 'rundown' ? 'Run down. Go now.' : o.inside ? `Indoors${c.home && c.pos.x < 400 ? `, at ${c.home.name}` : ''}.` : `${this._far(o)}${cap(describe(c.act || parseActivity('wander')))}.`}${o.jobs.length ? ` You have ${o.jobs.map((j) => j.item).join(', ')} for them.` : o.offer ? ' They’ve something for you to carry.' : side && !care ? ` With ${SIDE_NAME[side]}.` : ''}`; }
-    else if (o.goal) { t = this.goal.short; const l = plain(this.goal.line); s = `${this._far(o)}${this.goal.when ? `${cap(this.goal.when)}. ` : ''}${plainly(l, t)}`; }
+    else if (o.goal) { t = this.goal.short; const l = plain(this.goal.line); s = `${this._far(o)}${this.goal.when ? `${cap(this.goal.when)}. ` : ''}${((s) => (s.length > 78 || s.toLowerCase().replace(/\.$/, '') === t.toLowerCase() ? '' : s))(this.bag.pages.tasks.rest(l, t))}`; }
     else if (o.kind === 'place') { const live = G.citizens.filter((c) => c.home === o.house && c.trust && !c.stopped).map(first); t = o.name; s = `${o.still ? 'Gone grey. ' : this._far(o)}${live.length ? `${live.join(', ').replace(/, ([^,]*)$/, ' and $1')} live${live.length === 1 ? 's' : ''} here.` : o.note ? `${cap(o.note)}.` : 'You don’t know anybody here yet.'}`; }
     else { t = cap(o.name); s = o.kind === 'far' ? (o.still ? 'It has stopped. You can see it from the roofs.' : 'Too far to walk. You can hear it, some mornings.') : `${this._far(o)}${o.note || ''}`; can = o.kind !== 'far'; }
-    const on = this.marked(o); el.innerHTML = `<div><h3>${t}</h3><p class="dim">${care ? `<b class="care">${care}</b>` : ''}${s || '&nbsp;'}</p></div>${can ? `<button type="button" class="pill ${on ? 'line' : ''}" data-do="tie" data-skip>${on ? 'Stop' : 'Guide me'}</button>` : ''}`;
+    const on = this.marked(o); el.innerHTML = `<div><h3>${t}</h3><p class="dim">${care ? `<b class="care">${care}</b>` : ''}${s || '&nbsp;'}</p></div>${can ? `<button type="button" class="pill ${on ? 'line' : ''}" data-do="tie" data-skip>${on ? 'Stop' : 'Guide me'}</button>` : ''}`; this.root.style.setProperty('--sheet', `${el.offsetHeight}px`);
   }
 }

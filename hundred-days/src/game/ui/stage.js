@@ -127,9 +127,9 @@ export class Stage {
     const px = 2 * Math.tan((c.fov * Math.PI) / 360) / (size ? size.y : post.h || 800); for (const q of G.citizens) { const B = q.body, on = q === s.who || (B.visible && (q.awake || q.caught) && !s.hide?.has(q) && (s.all || !W.quarter.hides(c.position.x, q.pos.x))); B.char.group.visible = on; if (on && q !== s.who) { setLevel(B, q.pos.distanceTo(c.position), px); move(B); } }
     P.body.char.group.visible = s.her !== false;
     G.sky.update(hour, G.rooms.shown ? G.rooms.focus(c.position) : focus, Math.max(0, 0.6 - R) * 1.2, G.weather.snowing ? 0 : G.weather.level, { world: W.lit(focus), reserve: R, day: G.day, ...G.weather.look });
-    if (s.clear) SHARED.uHazeA.value.w = -1; if (s.all) { const n = G.sky.sun.shadow, h = W.heart.light.shadow; if (n.map) n.autoUpdate = n.needsUpdate = false; if (h?.map) h.needsUpdate = false; } /* from up there nothing is near enough to have a shadow of its own */ else if (!quick) { G.sky.relight(); const h = W.heart.light; if (h.shadow) h.shadow.needsUpdate = true; }
+    if (s.clear) SHARED.uHazeA.value.w = -1; if (s.all || quick) { const n = G.sky.sun.shadow, h = W.heart.light.shadow; if (n.map) n.autoUpdate = n.needsUpdate = false; if (h?.map) h.needsUpdate = false; } /* from up there nothing is near enough to have a shadow of its own; and a small picture can do with the ones there are */ else { G.sky.relight(); const h = W.heart.light; if (h.shadow) h.shadow.needsUpdate = true; }
     G.air.update({ sky: G.sky, camera: c, bodies: s.all ? [] : G.bodies, day: G.day, hour, rain: G.weather.level, snow: G.weather.snow, reserve: R, low: G.quality === 'low', indoors: !!G.rooms.shown, px: G.post.h });
     G.rooms.dress(c, { hour, reserve: R, day: G.day }); s.light?.(); W.quarter.dress(c, !!s.all); updateScene(G.scene); sortFrom(c);
-    post.render(G.sky, { talk: s.soft || 0, focus: s.soft ? eye.copy(s.at).distanceTo(c.position) : 3.5, mist: 0, out, size }); icons(); undo?.(); this.ms = performance.now() - t0; void ORIGIN;
+    post.render(G.sky, { talk: s.soft || 0, focus: s.soft ? eye.copy(s.at).distanceTo(c.position) : 3.5, mist: 0, out, size }); icons(); undo?.(); if (size && !this.on) G.rooms.peek = undefined; this.ms = performance.now() - t0; void ORIGIN;
   }
 }
