@@ -204,12 +204,14 @@ function figSalvage() {
 // ---- the Cordon uniform (Cordon turnaround): a fitted navy tunic piped in gold, slim trousers, the same boots
 // plain: the same cut with the rank taken off it, for people who are not in anything: a jacket with a placket, a belt and two
 // pocket flaps, trousers in their second colour
-function figCordon(plain) {
+// male: the same again, cut flatter through the chest and wider at the shoulder
+function figCordon(plain, male) {
   const K = figKit(), put0 = K.put, C = FM.cloth, A = FM.acc, n = 2.5, LG = plain ? FM.dark : C, VEST = plain === 'v', // 'v': shirt-sleeves rolled to the elbow under a waistcoat in the second colour
     put = (j, mi, g) => plain && mi === A ? g : put0(j, mi, g);
   const PEL = [[-.095, .045, .055], [-.06, .128, .094], [0, .152, .104, 0, -.003], [.08, .14, .096], [.15, .124, .088]];
   const SK = [[.03, .163, .107, 0, -.002], [.085, .15, .1, 0, -.002], [.15, .127, .089], [.21, .12, .084]]; // the tunic's skirt, flaring over the hips
   const CH = [[-.055, .119, .083], [0, .121, .085], [.08, .132, .094, 0, .005], [.16, .137, .101, 0, .009], [.212, .137, .095, 0, .004], [.246, .131, .086, 0, -.001], [.274, .102, .073, 0, -.005], [.296, .07, .065, 0, -.007]];
+  if (male) [[.127, .086], [.131, .088], [.142, .093], [.148, .096], [.147, .093], [.137, .086], [.104, .073], [.07, .065]].forEach(([x, z], i) => { CH[i][1] = x; CH[i][2] = z; CH[i][3] = 0; CH[i][4] = [0, 0, .001, .001, 0, -.002, -.005, -.007][i]; });
   put('spine', LG, fLoft(VEST ? PEL.map(k => k[0] < .1 && k[0] > -.09 ? [k[0], k[1] * 1.13, k[2] * 1.04, k[3] || 0, k[4] || 0] : k) : PEL, { seg: 16, sub: 2, n })); /* no skirt over them: the hips come out to meet the thighs */ if (!VEST) { put('spine', C, fLoft(SK, { seg: 18, sub: 2, n })); put('spine', C, fLoft([[.03, .163, .107, 0, -.002], [.026, .155, .1, 0, -.002], [.07, .14, .094, 0, -.002]], { seg: 18, n, inv: true })); }
   put('spine', A, fBand(SK, .03, .04, .0025, { seg: 18, n, steps: 1 })); // gold at the hem
   put('chest', VEST ? FM.dark : C, fLoft([...CH, ...fDome(CH[CH.length - 1], .012)], { seg: 18, sub: 2, n }));
@@ -298,6 +300,8 @@ function figHelmet(style) {
       put('helm', S, fPlace(fLoft([[0, .068, .072], [.03, .064, .068], [.037, .05, .054], [.0375, .0005, .0005]], { seg: 16, n: 3.4 }), s * .128, .122, -.03, 0, 0, s * -H));
       for (let i = 0; i < 4; i++) put('helm', D, fBox(.004, .008, .066, s * .1655, .097 + i * .017, -.03)); }
   }
+  // the glass knows where the face behind it is, so someone with a name can be seen through it (09e)
+  for (const [g, mi] of K.J.helm) if (mi === FM.glass) { const P = g.attributes.position, U = g.attributes.uv; if (P.count > 40 || style !== 'work') for (let i = 0; i < P.count; i++) U.setXY(i, clamp(.5 + P.getX(i) / .232, .04, .96), clamp(.592 + (P.getY(i) - .143) / .22, .04, .96)); }
   // the neck seal: three ribs of black rubber (neck space, under the helmet)
   for (const [y, r] of [[-.004, .1], [.021, .105], [.046, .099]]) put('seal', D, fPlace(new THREE.TorusGeometry(r, .0155, 8, 22), 0, y, -.014, H, 0, 0, 1, 1.12, 1));
   put('seal', FM.metal, fLoft([[.056, .104, .128, 0, -.016], [.066, .11, .138, 0, -.018]], { seg: 20, n }));
@@ -306,5 +310,5 @@ function figHelmet(style) {
 const FIG_GEO = {};
 // 'salvage' | 'cordon' | 'civ' | 'helm' (convict) | 'helmC' (Cordon) | 'helmW' (work crews); a trailing '~' asks for the lighter cut
 function figGeo(kind) { if (FIG_GEO[kind]) return FIG_GEO[kind]; const lite = kind.endsWith('~'), k = lite ? kind.slice(0, -1) : kind; FQ = lite ? .6 : 1;
-  let g; try { g = k === 'cordon' ? figCordon() : k === 'civ' ? figCordon('j') : k === 'civV' ? figCordon('v') : k === 'salvage' ? figSalvage() : figHelmet(k === 'helmC' ? 'cordon' : k === 'helmW' ? 'work' : 'convict'); } finally { FQ = 1; }
+  let g; try { const M = /M$/.test(k), kk = M ? k.slice(0, -1) : k; g = kk === 'cordon' ? figCordon(undefined, M) : kk === 'civ' ? figCordon('j', M) : kk === 'civV' ? figCordon('v', M) : k === 'salvage' ? figSalvage() : figHelmet(k === 'helmC' ? 'cordon' : k === 'helmW' ? 'work' : 'convict'); } finally { FQ = 1; }
   return FIG_GEO[kind] = g; }

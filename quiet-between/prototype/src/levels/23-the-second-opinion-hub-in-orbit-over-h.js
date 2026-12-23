@@ -63,9 +63,8 @@ if (TG) {
   }
   // the crew
   for (const [name, c] of Object.entries(CREW)) {
-    // aboard, the helmets come off: each in the same anime style as Tender, with their own face and hair
-    const LOOK = CREW_LOOKS[name] || {};
-    c.h = humanoid({ suit: c.suit, trim: c.trim, visor: c.visor, scale: c.scale, kind: 'convict', name, anime: !!LOOK.look, hair: LOOK.hair, hairStyle: LOOK.hs, look: LOOK.look });
+    // aboard, the helmets come off and so does the issue: their own faces and their own clothes (09i)
+    c.h = humanoid({ suit: c.suit, trim: c.trim, visor: c.visor, scale: c.scale, kind: 'convict', name, anime: true });
     if (c.h.setHelmet) c.h.setHelmet(false); c.x = c.at[0]; c.z = c.at[1]; c.yaw = 0; c.ph = rnd(0, 6); c.i = 0;
     if ((SAVE.injured || {})[name]) { c.injured = true; c.x = 3.9; c.z = [3.6, 6.2, 8.8, 6.2][Object.keys(CREW).indexOf(name)]; c.yaw = -Math.PI / 2; }
     c.blk = { x0: c.x - .35, x1: c.x + .35, z0: c.z - .35, z1: c.z + .35 }; blockers.push(c.blk);
