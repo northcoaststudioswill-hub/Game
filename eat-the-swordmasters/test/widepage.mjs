@@ -65,6 +65,24 @@ for (const [w, h] of [
     }
     return out;
   }); // prettier-ignore
+  const long = await p.evaluate(() => {
+    const out = [],
+      G = __ets;
+    for (const [f, g] of [[0, 'w_pools'], [1, 'w_scullery'], [1, 'w_well'], [1, 'w_bells'], [2, 'w_race'], [2, 'w_spools'], [3, 'w_vents'], [3, 'w_shoal']]) {
+      LONG(f, 1);
+      G.run.hunt = { f: 9 };
+      G.run.wide.riv = [];
+      G.run.wide.at = { key: f * 10 + 1, g };
+      G.run.door = 'hunt';
+      G.redo();
+      adv(75);
+      const r = document.querySelector('#ban-b').getBoundingClientRect(),
+        q = document.querySelector('#ban-b').textContent;
+      if (G.sim.A.id !== g || !q || r.left < 0 || r.right > innerWidth) out.push([g, G.sim.A.id, r.left, r.right]);
+    }
+    return out;
+  }); // prettier-ignore
+  ok(at + 'what a place does is said inside the picture', !long.length, long);
   const plain = ['mirror', 'pairs', 'seats']; // a fight with something added: nothing to count
   ok(at + 'ten set pieces, each saying what it wants', Object.entries(a).every(([k, v]) => v[2] && (plain.includes(k) || (v[0] === k && v[1]))), a); // prettier-ignore
   const d = await p.evaluate(() => {
