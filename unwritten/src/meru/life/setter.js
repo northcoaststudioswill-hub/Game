@@ -43,6 +43,7 @@ import { setterStep, setterDraw, setterTell, setterSwish, setterClack, setterSet
 import { angleDiff, clamp, clamp01, makeRng, TAU } from '../../core/math.js';
 import { PLUNGE } from '../../animation/motions.js';
 import { paint, mergeGeos } from './shapes.js';
+import { Heft } from '../../drafts/heft.js';
 
 const SAVE = 'unwritten.meru.setter';
 const V = THREE.Vector3;
@@ -92,6 +93,7 @@ export class Setter {
 
   // ------------------------------------------------------------------ body
   _build(group) {
+    this.heft = new Heft(1.25);
     const root = this.root = new THREE.Group(); root.name = 'meru-setter';
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, emissive: '#ffd9a0', emissiveIntensity: 0 });
     this.mat = mat;
@@ -173,7 +175,7 @@ export class Setter {
     let k = this.open;
     if (k > 1 && c && c.state === 'attack' && c.attackIndex === PLUNGE) k *= K.plungeK;
     this.hp -= (ray ? 1.6 * power / 2.2 : power) * k;
-    this.flash = 1; this.stats.hits++;
+    this.flash = 1; this.stats.hits++; this.heft.blow(this.yaw, dx, dz, power, clamp(((p.x - this.F.x) * Math.cos(this.yaw) - (p.z - this.F.z) * Math.sin(this.yaw)) * 3, -1, 1));
     if (this.puffs) this.puffs.spawn(p.x, p.y, p.z, 4 + Math.min(6, power * 2) | 0, 0.9, dx * 0.6, dz * 0.6, 0.9);
     const S = this.link.game && this.link.game.sound; if (S) setterClack(S, p, 0.8);
     this._cracks();
@@ -251,7 +253,7 @@ export class Setter {
       case 'mend': this._mend(dt); break;
       case 'carryPiece': this._carryPiece(dt); break;
     }
-    this._pose();
+    this._pose(); this._weigh(dt);
   }
 
   // ------------------------------------------------------------------ moving
@@ -487,7 +489,7 @@ export class Setter {
   /** Reeling, standing with its peels empty, looking at him in its row, or just getting its arms back. */
   _recover(dt, dur, kind) {
     if (kind === 'reel') {
-      const k = Math.exp(-dt * 5); this.F.x += this.reelV.x * dt; this.F.z += this.reelV.z * dt; this.reelV.x *= k; this.reelV.z *= k; this._keep(this.F); this.F.y = this.ground.at(this.F.x, this.F.z);
+      const k = Math.exp(-dt * 5); this.F.x += this.reelV.x * dt; this.F.z += this.reelV.z * dt; this._stepFeet(Math.hypot(this.reelV.x, this.reelV.z) * dt * 1.6); this.reelV.x *= k; this.reelV.z *= k; this._keep(this.F); this.F.y = this.ground.at(this.F.x, this.F.z);
       this.lean += (-0.18 - this.lean) * Math.min(1, dt * 8);
       const a = this.sweepArm || 0; this._arm(a, (a === 0 ? 1 : -1) * 1.9, 0.9, 2.1, 7, dt); this._arm(1 - a, 0, 0.9, 0.9, 4, dt);
     } else if (kind === 'free') { this.lean += (-0.05 - this.lean) * Math.min(1, dt * 5); this._arm(0, 0.12, 1.45, 1.2, 5, dt); this._arm(1, -0.12, 1.45, 1.2, 5, dt); }
@@ -725,11 +727,36 @@ export class Setter {
     this._cracks();
   }
 
+  /** Its weight, on top of the pose (drawn only): the post winds up against its feet before a sweep and leads the peel
+   *  round, a blow rocks it, and the arms swing after. The sweeping peel's bearing is left where the stroke has it. */
+  _weigh(dt) {
+    const H = this.heft, s = this.state, T = this.torso, sg = this.sweepArm === 0 ? 1 : -1;
+    if (H.changed(s)) {
+      if (s === 'reel') { H.add(0, -0.08, -1.5); H.add(1, 0, sg * 0.8); H.add(2, 0, sg * 1.6); }
+      else if (s === 'recover' && H.was === 'sweep') { H.add(1, 0, sg * 0.6); H.add(0, 0, 0.5); }
+      else if (s === 'scoopRec') H.add(0, 0, 0.8);
+      else if (s === 'free') H.add(0, -0.05, -1);
+    }
+    if (s === 'stamp' && this.stamped && !H.stamped) { H.add(0, 0.03, 1.1); H.add(3, 0.05, 0.9); }
+    H.stamped = s === 'stamp' && this.stamped;
+    H.step(dt);
+    let to = 0, rate = 5;
+    if (s === 'sweepWind') { to = sg * 0.62; rate = 7; } else if (s === 'sweep') { to = -sg * 0.7; rate = 15; } else if (s === 'recover') rate = 4;
+    H.tw += (to - H.tw) * (1 - Math.exp(-dt * rate));
+    T.rotation.y = H.tw + H.twist; T.rotation.x += H.pitch; T.rotation.z = H.roll - H.tw * 0.1;
+    this.root.rotation.x += H.pitch * 0.3; this.root.rotation.z += H.roll * 0.3;
+    if (s !== 'carry' && s !== 'setDown') {                       // (holding him, the peels stay under him)
+      const a = this.armG, w = this.sweepArm || 0, still = s === 'sweepWind' || s === 'sweep' ? 1 : 0;
+      a[w].sh.rotation.y -= H.tw * still; a[1 - w].sh.rotation.y -= H.tw * 0.35;
+      for (let i = 0; i < 2; i++) { const q = i === w && still ? 0.25 : 1; a[i].sh.rotation.x += H.v[0] * 0.09 * q; a[i].el.rotation.x -= Math.abs(H.v[0]) * 0.07 * q; a[i].sh.rotation.y += H.v[2] * 0.05 * q; }
+    }
+  }
+
   // ------------------------------------------------------------------ pose
   _pose() {
     const r = this.root, F = this.F;
     r.position.set(F.x, F.y + this.bob, F.z); r.rotation.set(0, this.yaw, 0);
-    this.torso.rotation.x = this.lean;
+    this.torso.rotation.set(this.lean, 0, 0);
     for (let i = 0; i < 3; i++) this.legs[i].position.y = HUB + this.legLift[i];
     this.arms.forEach((M, i) => { const G = this.armG[i]; G.sh.rotation.set(-M.pt, M.sw, 0); G.el.rotation.x = -M.el; G.wr.rotation.x = -M.wr; });
     const g = Math.max(this.glow, this.flash * 0.8);

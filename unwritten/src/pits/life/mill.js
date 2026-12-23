@@ -55,6 +55,7 @@ import { millGeo, crankGeo, paint, mergeGeos } from './shapes.js';
 import { millKnock, millChurn, millStop, millExtrude, millSuck, millWhirr, millSlap, millCough, slipSplat, millGulp, millSwallow, millRush, millRunDown } from './voices.js';
 import { angleDiff, clamp, clamp01, makeRng, TAU } from '../../core/math.js';
 import { PLUNGE } from '../../animation/motions.js';
+import { Heft } from '../../drafts/heft.js';
 
 const SAVE = 'unwritten.pits.mill';
 const V = THREE.Vector3;
@@ -95,6 +96,7 @@ export class Mill {
 
   // ------------------------------------------------------------------ body
   _build(group) {
+    this.heft = new Heft(0.9);
     const root = this.root = new THREE.Group(); root.name = 'pits-mill';
     const mat = this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#ffe2bc', emissiveIntensity: 0 });
     const body = this.body = new THREE.Group(); root.add(body);
@@ -145,7 +147,7 @@ export class Mill {
     if (this.water) k *= K.water.slick; else if (this.wet < K.dry.brittle) k *= K.dry.brittleK;
     if (this.open > 1 && c && c.state === 'attack' && c.attackIndex === PLUNGE) k *= K.plungeK;
     this.hp -= (ray ? 1.6 * power / 2.2 : power) * k;
-    this.flash = 1; this.stats.hits++; if (onDie) this.stats.dieHits++;
+    this.flash = 1; this.stats.hits++; this.heft.blow(this.yaw, dx, dz, power * (onDie ? 1.2 : 0.8), clamp(((p.x - this.F.x) * Math.cos(this.yaw) - (p.z - this.F.z) * Math.sin(this.yaw)) * 1.4, -1, 1)); if (onDie) this.stats.dieHits++;
     if (this.puffs) this.puffs.spawn(p.x, p.y, p.z, 4 + Math.min(6, power * 2) | 0, 0.8, dx * 0.6, dz * 0.6, 0.9);
     const S = this._sound(); if (S) millKnock(S, p, onDie ? 1.2 : 0.8);
     this._cracks();
@@ -236,7 +238,7 @@ export class Mill {
     if (this.state !== 'hold' && this.state !== 'knead') this._turnCrank(dt);
     // what it rolls over it takes in: slip on the floor
     if (this.work.patches.length) this.work.eatPatches(this.F.x, this.F.z, K.R * 0.8);
-    this._pose();
+    this._pose(); this._weigh(dt);
   }
 
   /** The crank turns at crankV; the blades inside knock once a turn. */
@@ -757,11 +759,34 @@ export class Mill {
     else this.lastCol = this.work.addLying(this.F.x + Math.sin(this.yaw) * (K.R + 0.1), this.F.z + Math.cos(this.yaw) * (K.R + 0.1), this.yaw, 3.6, true);
   }
 
+  /** Its weight, on top of the pose (drawn only): wet clay in a barrel. It rocks on its rim when it is struck, kicks
+   *  back as a column leaves it, drops on to the slap as the slap lands, and choking it heaves, each heave smaller. */
+  _weigh(dt) {
+    const H = this.heft, s = this.state, B = this.body;
+    if (H.changed(s)) {
+      if (s === 'column') { H.add(0, -0.03, -1.3); H.add(3, 0.03, 0.7); }
+      else if (s === 'recover' && H.was === 'slapWind') { H.add(0, 0, 0.5); H.add(3, 0.08, 1.4); }
+      else if (s === 'recover' && H.was === 'lobWind') { H.add(0, 0, 1.0); H.add(3, -0.05, -1.2); }
+      else if (s === 'choke') { H.add(0, -0.08, -1.6); H.add(2, 0, 1.4); H.add(3, 0.05, 1); }
+      else if (s === 'spent') { H.add(0, 0.05, 1.9); H.add(3, 0.05, 0.9); }
+      else if (s === 'freed') { H.add(0, 0, -1.4); H.add(1, 0, 0.9); }
+    }
+    H.step(dt);
+    let p = H.pitch, z = H.roll, q = H.squash;
+    if (s === 'slapWind') { const v = clamp01((this.t - (K.slap.wind * this.k - 0.1)) / 0.1); p += (0.06 - this.tilt) * v * v; }      // it comes down in the last tenth of the wind-up, so that it is down when the ring starts
+    else if (s === 'colWind') { const v = clamp01(this.t / (K.column.wind * this.k)); q += 0.05 * v * v; p -= 0.09 * v * v; }      // it gathers behind the die
+    else if (s === 'choke') { const a = this.t * 7.2, h = Math.max(0, Math.sin(a)); q += 0.1 * h * h * this.shudder; p += 0.09 * Math.sin(a - 0.8) * this.shudder; z += 0.06 * Math.sin(a * 0.5) * this.shudder; }
+    else if (s === 'rush') p += 0.1;
+    B.rotation.x += p; B.rotation.z = z; B.rotation.y = H.twist * 0.5;
+    B.scale.set(B.scale.x + q * 0.5, B.scale.y - q, B.scale.z + q * 0.5);
+    B.position.y = (Math.abs(Math.sin(B.rotation.x)) + Math.abs(z)) * K.R * 0.45;                                                   // up on its rim, not into the floor
+  }
+
   // ------------------------------------------------------------------ pose
   _pose() {
-    const r = this.root, F = this.F, sh = this.shudder ? (Math.random() - 0.5) * 0.04 * this.shudder : 0;
+    const r = this.root, F = this.F, sh = this.shudder ? Math.sin(this.t * 47) * 0.014 * this.shudder : 0;
     r.position.set(F.x + sh, F.y + this.bob, F.z); r.rotation.set(0, this.yaw, 0);
-    this.body.rotation.x = this.tilt; this.body.scale.set(1 + this.squat * 0.12, 1 - this.squat, 1 + this.squat * 0.12);
+    this.body.rotation.set(this.tilt, 0, 0); this.body.position.y = 0; this.body.scale.set(1 + this.squat * 0.12, 1 - this.squat, 1 + this.squat * 0.12);
     this.crank.rotation.y = this.crankA;
     this.glintMat.opacity = Math.min(1, this.glint); this.glintMesh.visible = this.glint > 0.01;
     this.mat.emissiveIntensity = this.flash * 0.25;

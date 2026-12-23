@@ -35,6 +35,7 @@ import { angleDiff, clamp, clamp01, makeRng, TAU } from '../../core/math.js';
 import { PLUNGE } from '../../animation/motions.js';
 import { ROW, mergeSed } from '../../world/strata.js';
 import { prism, rect } from '../../world/sedgen.js';
+import { Heft } from '../../drafts/heft.js';
 
 const SAVE = 'unwritten.descent.striker';
 const V = THREE.Vector3;
@@ -61,6 +62,7 @@ export class Striker {
     this.sweepDir = 1; this.hitThisStroke = false; this.nightPrev = 0; this.ring = null; this.downK = 1;
     this.onWon = null; this.onNote = null; this.onToast = null; this.woke = false;
     this.rng = makeRng(4417);
+    this.heft = new Heft();
     this._buildBody(group);
     this._buildRing(world, group);
     // its foot and the lower haft stand in his way (moved with it; out of the way while it lies down)
@@ -135,7 +137,7 @@ export class Striker {
     let k = this.open;
     if (this.state === 'over' && c && c.state === 'attack' && c.attackIndex === PLUNGE) k *= K.plungeK;
     this.hp -= (ray ? 1.6 * power / 2.2 : power) * k;
-    this.flash = 1;
+    this.flash = 1; this.heft.blow(this.yaw, dx, dz, power);
     this._chips(p, dx, dz, power);
     const S = this.link.game && this.link.game.sound;
     if (S) strikerNote(S, p, this._nearHead(p) ? 104 + this.rng() * 10 : 70, 0);
@@ -227,7 +229,7 @@ export class Striker {
       case 'stamp': this._stamp(dt, P, c); break;
       case 'rise': this._rise(dt); break;
     }
-    this._pose();
+    this._pose(); this._weigh(dt);
   }
 
   _faceTo(x, z, rate, dt) { const a = Math.atan2(x - this.F.x, z - this.F.z); this.yaw += clamp(angleDiff(this.yaw, a), -rate * dt, rate * dt); }
@@ -467,6 +469,28 @@ export class Striker {
     }
   }
   _settledTick(dt) { this.sway += dt; if (this.flash > 0) this._pose(); }
+
+  /** Its weight, on top of the pose: it rocks on its foot when it is struck or lands, and its head bounces when it comes down (drawn only). */
+  _weigh(dt) {
+    const H = this.heft, r = this.root, s = this.state, was = H.state, hop = this.hopT >= 0;
+    if (H.changed(s)) {
+      if ((s === 'down' || s === 'listen') && was === 'fall') { H.add(0, 0, -1.9); H.add(1, 0, 0.5 * (this.yaw % 1 > 0.5 ? 1 : -1)); }   // the head jumps off the floor and drops back
+      else if (s === 'over') { H.add(0, -0.04, -1.1); H.add(2, 0.05, 1.6); H.landed = false; }
+      else if (s === 'hunt' && (was === 'lever' || was === 'rise')) { H.add(0, 0, -1.0); H.add(1, 0, 0.35); }                       // hauled upright, and past it
+      else if (s === 'lever' && was === 'spin') H.add(1, 0, this.sweepDir * 0.8);
+    }
+    if (H.hop && !hop) H.add(0, 0, 0.6);
+    H.hop = hop;
+    if (s === 'over' && !H.landed && this.t > 0.26) { H.landed = true; H.add(0, 0, -1.7); H.add(2, 0, -0.9); }                       // its side meets the floor
+    if (s === 'stamp' && this.stamped && !H.stamped) { H.add(0, 0, 0.7); H.add(1, 0, 0.6); }
+    H.stamped = s === 'stamp' && this.stamped;
+    H.step(dt);
+    let p = H.pitch, z = H.roll;
+    if (s === 'wind') p += 0.13 * Math.sin(Math.PI * clamp01(this.t / 0.24));                                                       // it dips at him before it goes back
+    if (this.u.y < 0.35) { p = -Math.abs(p); z *= 0.3; }                                                                            // on the floor it can only come up off it
+    else if (this.u.y > 0.9) r.position.y += 0.15 * Math.min(0.3, Math.abs(p) + Math.abs(z));                                       // up on the edge of its shoe
+    r.rotation.x += p; r.rotation.z += z; r.rotation.y += H.twist * 0.6;
+  }
 
   // ------------------------------------------------------------------ pose
   _pose() {
