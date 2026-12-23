@@ -77,6 +77,7 @@ export class Writing {
     this._f = new THREE.Vector3();
   }
 
+  get max() { return this.app.keeps ? this.app.keeps.lines : MAX_LINES; }
   get learned() { const P = this.app.player; return !!(this.app.sandbox || (P && P.progress.flags.line)); }
 
   /** Write pressed: raise or lower the writing hand. */
@@ -124,10 +125,10 @@ export class Writing {
     if (!p.ok) { this.app.hud.toast(p.short ? 'Not enough light' : 'No room', p.short ? 'Rest by a hearth, or near one of them, and it comes back.' : 'There is no room to write there.', 3); return false; }
     const A = this.app;
     this.light = Math.max(0, this.light - p.len * COST);
-    if (this.lines.length >= MAX_LINES) this._unwrite(this.lines[0]);
+    if (this.lines.length >= this.max) this._unwrite(this.lines[0]);
     const s = new Stroke(this.mat, false); this.parent.add(s.mesh);
     const blank = p.o.z < BLANK_Z;
-    const L = { s, o: p.o.clone(), d: p.d.clone(), len: p.len, shown: 0, t: 0, keep: blank ? KEEP_BLANK : KEEP_WRITTEN, shape: null, blank, hit: new Set() };
+    const L = { s, o: p.o.clone(), d: p.d.clone(), len: p.len, shown: 0, t: 0, keep: (blank ? KEEP_BLANK : KEEP_WRITTEN) * (A.keeps ? A.keeps.keepFor : 1), shape: null, blank, hit: new Set() };
     this.lines.push(L); this.laid++;
     if (A.village && A.village.sawLine) A.village.sawLine(this._mid.copy(p.o).addScaledVector(p.d, p.len / 2), blank);
     A.sound.scratch(p.o, 3); A.sound.whoosh(p.o, 0.5, true);
@@ -142,7 +143,7 @@ export class Writing {
     const A = this.app, c = A.controller, f = new THREE.Vector3(Math.sin(c.yaw), 0, Math.cos(c.yaw));
     const o = new THREE.Vector3(c.pos.x + f.x * 0.5 - f.z * 0.5, c.pos.y + 1.25, c.pos.z + f.z * 0.5 + f.x * 0.5);
     const d = new THREE.Vector3(f.z, 0.18, -f.x).normalize();
-    if (this.lines.length >= MAX_LINES) this._unwrite(this.lines[0]);
+    if (this.lines.length >= this.max) this._unwrite(this.lines[0]);
     const s = new Stroke(this.mat, false); this.parent.add(s.mesh);
     this.lines.push({ s, o, d, len: 1.0, shown: 0, t: 0, keep: 4 + FADE, shape: null, blank: false, air: true, hit: new Set() });
     A.sound.scratch(o, 1.5);
@@ -197,7 +198,7 @@ export class Writing {
 
   update(dt) {
     const A = this.app, c = A.controller;
-    this.light = Math.min(1, this.light + dt * (this._rest(c.pos) ? 0.22 : 0.035));
+    this.light = Math.min(1, this.light + dt * (this._rest(c.pos) ? 0.22 : 0.035) * (A.keeps ? A.keeps.lightBack : 1));
     if (this.aiming && (A.phase && A.phase.active || c.state === 'wave' || !this.learned)) this.cancel();
     // the guide
     if (this.aiming) {

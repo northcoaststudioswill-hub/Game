@@ -123,6 +123,7 @@ export class FoeLink {
     if (A.rings) A.rings.spawn(this._p.set(at.x, at.y, at.z), this._up, 1.3);
     if (A.post) A.post.pulse('memory', 0.4);
     if (this.parries === 1 && A.hud) A.hud.toast('Turned', '<i>You met it as it came down, and the head went past you into the floor.</i><br><small>Strike just as it falls, facing it, and it goes over: then it is open.</small>', 7);
+    if (A && A.keeps) A.keeps.ring();
   }
 
   /** Out of the game's lists (a rebuild of the Descent). */

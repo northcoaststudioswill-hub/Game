@@ -10,6 +10,7 @@
 // understands it (lore.understanding, saved): at first mostly resonance, clearer once Oru has sung
 // to them, and clearer still with time spent among them.
 
+import { CARRIED } from './carried.js';
 import * as THREE from 'three';
 import { Dialogue } from '../ui/dialogue.js';
 import { Voices, MOOD_OF } from './voice.js';
@@ -567,10 +568,13 @@ export class Encounters {
     if (this.canShowSherds(p)) opts.push({ label: 'Hold out the sherds you carry', note: 'pieces of a fired jar, from the valley', act: 'sherds' });
     const F = this.g.player.progress.flags;
     if (p.id === 'oru' && F.wrote && !F.showedLine) opts.push({ label: 'Draw a short line of light in the air between you', note: 'show Oru what you can do past the Mouth', act: 'line' });
+    const K = this.g.keeps && this.g.keeps.carried(p.id);
+    if (K) opts.unshift({ ...CARRIED[K.id].ask, act: 'carried' });
     const J = this.g.journey;
     if (p.id === 'oru' && J && J.readyToTell) opts.unshift({ label: 'Tell Oru what is past the last line', note: 'the end of this journey', act: 'tell' });
     const pick = yield ask(opts);
     if (opts[pick] && opts[pick].act === 'tell') { yield* this.tellOru(p); p.direct = null; return; }
+    if (opts[pick] && opts[pick].act === 'carried') { yield* this.carried(p, K); p.direct = keepTask; return; }
     if (opts[pick] && opts[pick].act === 'line') { yield* this.showLine(p); p.direct = keepTask; return; }
     if (opts[pick] && opts[pick].act === 'spire') { yield* this.spireName(p); p.direct = keepTask; return; }
     if (opts[pick] && opts[pick].act === 'sherds') { yield* this.showSherds(p); p.direct = keepTask; return; }
@@ -582,6 +586,23 @@ export class Encounters {
     this.lore.understanding = clamp(this.lore.understanding + 0.02, 0, 1);
     yield wait(1.2);
     p.direct = keepTask;
+  }
+
+  /** He lets one of them hear what one of the Low Country's places left in him (gameplay/keeps.js). */
+  *carried(p, K) {
+    const S = CARRIED[K.id], g = this.g;
+    this.perform(S.pose, 3.5); if (g.character) { g.character.surge(K.region, 1.8, 1); g.character.flash = Math.max(g.character.flash, 0.3); }
+    if (K.id === 'note' && g.sound.sherd) g.sound.sherd(new V(p.pos.x, p.pos.y + 0.5, p.pos.z), true);
+    if (K.id === 'line' && g.writing) g.writing.flourish();
+    p.direct = { ...(p.direct || {}), at: null, emotion: 'concentration', gesture: null };
+    yield wait(1.4);
+    for (const [text, mood, tone] of S.first) yield* this.line(p, text, mood, tone);
+    const pick = yield ask(S.asks.map((a) => a[0]));
+    const A = S.asks[pick]; this.perform(A ? A[1] : 'open', 3); p.direct.emotion = 'affection';
+    yield* this.line(p, ...(A ? A[2] : S.silent));
+    for (const [text, mood, tone] of S.last) yield* this.line(p, text, mood, tone);
+    this.remember(p, 'stranger-carried-' + K.id, 0.06, 0.08); this.lore.understanding = clamp(this.lore.understanding + 0.03, 0, 1);
+    g.keeps.heard(K); yield wait(0.8);
   }
 
   /** He draws a line of light in the air for Oru, who has seen him do it (or heard about it) and has a thought about what it is. */

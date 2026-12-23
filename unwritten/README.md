@@ -44,6 +44,9 @@ From the title screen:
   - **The Low Country** (the open land): that same peg fits the bar across the road round the pit's north side. Past
     it there are no walls: a wide country with a way-house at its crossing of roads and four big places round it, in
     any order you like, with sounding posts to travel by and a map in the journal.
+    Finish one of the four and something of it stays with you: it shows on his body, and changes a move you already
+    have. Each means something to one of the Ouren, so take it home: strike a post, and choose the Low Gate.
+- **If the fights are too much:** Settings, *Blows he takes*: Full, Softer or Light. Nothing else changes.
 - **Sandbox** skips the story: everyone already knows you, nothing is saved. Pause, then *Sandbox*,
   to set the time of their day (and speed it up), jump to any place, start any of their five
   stories beside whoever leads it, take the Mason's Arm, mend, or play the ending.

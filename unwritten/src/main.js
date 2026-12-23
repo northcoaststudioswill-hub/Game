@@ -58,6 +58,7 @@ import { DAY } from './hollowfolk/village.js';
 import { PLACES } from './world/places.js';
 import { fallY } from './world/layout.js';
 import { installSaves } from './core/saves.js';
+import { Keeps } from './gameplay/keeps.js';
 import { Writing } from './gameplay/writing.js';
 import { Score } from './core/score.js';
 import { Targeting } from './gameplay/targeting.js';
@@ -317,6 +318,7 @@ class Game {
     if (this.drafts) { this.scene.remove(this.drafts.group); this.drafts.dispose(); this.drafts = null; }
     if (this.writing) this.writing.clear();
     this.writing = this.writing || new Writing(this, this.scene);
+    this.keeps = this.keeps || new Keeps(this);       // what each of the Low Country's places leaves in him
     if (this.sherdlings) { this.scene.remove(this.sherdlings.group); this.sherdlings.dispose(); this.sherdlings = null; }
     if (w.fauna) w.fauna.onNote = null;
     if (!w.site) return;
@@ -539,6 +541,7 @@ class Game {
     if (this.animator) this.animator.speedScale = c.anim.speed;
     if (this.input) { const s = this.input.settings; s.mouseSensitivity = s.stickSensitivity = s.touchSensitivity = c.camera.sensitivity; s.invertY = c.camera.invertY; this.input.rumbleOn = c.combat.rumble !== false; }
     if (this.targeting) this.targeting.assist = c.combat.assist !== false;
+    if (this.player) this.player.harm = { full: 1, softer: 0.6, light: 0.3 }[c.combat.harm] ?? 1;
     if (this.cam) this.cam.baseFov = c.camera.fov;
     if (c.light.cycle) this.dayLight(0, true);
     if (this.sound) this.sound.setVolume(c.audio.volume);
@@ -634,6 +637,7 @@ class Game {
       hud.toast(A.title, `<i>${B.lead[0].toUpperCase() + B.lead.slice(1)} is about to begin. Stay near, and watch.</i>`, 5);
     } else if (k === 'sb-mason') { this.player.activate('masons-arm'); if (this.fragment) { this.fragment.target = 0; } }
     else if (k === 'sb-mend') this.player.heal(this.player.health.max);
+    else if (k === 'sb-keeps') { this.keeps.give(v === 'all'); if (v === 'all') hud.toast('What stays with him', '<small>Turn a stroke or dodge just as it lands: it rings out. The heavy and the plunge break more ground. The third blow of a chain throws heat ahead. Four written lines at once.</small>', 9); }
     else if (k === 'sb-new') this._sandboxNew(v);
     else if (k === 'sb-ending' && V) {
       // everyone out to the Mouth, and him with them
@@ -849,7 +853,7 @@ class Game {
     this.character.group.position.copy(c.pos);
     this.character.group.rotation.y = c.yaw;
     this.character.group.updateMatrixWorld(true);
-    this.combat(dt);
+    this.combat(dt); if (this.keeps) this.keeps.update(dt);
     // attention: what is worth a look nearby (the head and eyes turn toward it when he is calm)
     {
       let best = null, bestS = 0;
@@ -1022,6 +1026,7 @@ class Game {
    */
   /** The ground breaks around a heavy blow or a plunge: everything near (in front, for the heavy) is struck once. */
   shockwave(struck, power, R, cone, fx, fz) {
+    if (this.keeps) { R *= this.keeps.groundR; power *= this.keeps.groundK; }
     const c = this.controller, p = this._swp || (this._swp = new THREE.Vector3());
     const at = this._swa || (this._swa = new THREE.Vector3()); at.set(c.pos.x + fx * 0.9, c.pos.y + 0.05, c.pos.z + fz * 0.9);
     if (cone > 3) at.set(c.pos.x, c.pos.y + 0.05, c.pos.z);

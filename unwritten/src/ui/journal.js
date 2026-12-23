@@ -3,6 +3,7 @@
 // words; what the Makers left (echoes, sherds); your own recovered memories and the places you have walked. It is written only from what has actually happened: nothing appears
 // before it has been heard, learned or seen.
 
+import { KEEPS } from '../gameplay/keeps.js';
 import { style, esc, noteGlyph } from './theme.js';
 import { NAMES, CUSTOMS, WORDS, SPECIES, MEMORY_TEXT, HISTORIES, QUIET, DEEDS, regard, knownWords } from '../hollowfolk/lore.js';
 import { ECHOES } from '../gameplay/echoes.js';
@@ -127,7 +128,7 @@ export class Journal {
     if (tab === 'days') return this.g.village && this.g.village.stories ? this.g.village.stories.count : 0;
     if (tab === 'way') return this.g.journey ? this.g.journey.done.size * 100 + this.g.journey.tried.size : 0;
     if (tab === 'map') return this.map.sig();
-    if (tab === 'memories') { const P = this.g.player.progress; return P.memories.length + (P.flags.sawMonument ? 1 : 0) + this.visited.size * 10 + LOW.filter(([f]) => P.flags[f]).length; }
+    if (tab === 'memories') { const P = this.g.player.progress; return P.memories.length + (P.flags.sawMonument ? 1 : 0) + this.visited.size * 10 + LOW.filter(([f]) => P.flags[f]).length + KEEPS.filter((K) => P.flags[K.has]).length; }
     return 0;
   }
   isNew(tab) { return this.sig(tab) > (this._seen[tab] || 0); }
@@ -320,6 +321,12 @@ export class Journal {
     const places = PLACES.filter((p) => this.visited.has(p.id));
     const L = this.lore, u = L && L.names.stranger ? L.understanding : 0;
     let h = '';
+    const kept = KEEPS.filter((K) => P.flags[K.has]);
+    if (kept.length || P.flags.lowHouse) {
+      h += `<div class="jn-sec uw-label">What stays with you \u00b7 ${kept.length} of ${KEEPS.length}</div>`;
+      h += kept.length ? `<div class="jn-cards">${kept.map((K) => `<div class="jn-card"><h4>${esc(K.title)}</h4><p>${esc(K.text)}</p><p>${esc(K.how)}</p><p class="jn-more">From ${esc(K.place)}. ${P.flags[K.heard] ? 'Someone at home has heard it.' : 'Someone at home would want to hear of it.'}</p></div>`).join('')}</div>`
+        : '<p class="jn-empty">Nothing yet. The roads of the Low Country go to four places, and none of them lets you leave as you came.</p>';
+    }
     h += `<div class="jn-sec uw-label">Recovered</div>`;
     h += items.length ? `<div class="jn-cards">${items.map((m) => `<div class="jn-card"><h4>${esc(m.title)}</h4><p>${esc(m.text)}</p></div>`).join('')}</div>` : `<p class="jn-empty">Nothing yet. Memories wait where people once were: look for the light on the dais across the stream.</p>`;
     h += `<div class="jn-sec uw-label">Places · ${places.length} of ${PLACES.length}</div>`;

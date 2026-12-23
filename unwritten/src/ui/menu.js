@@ -328,6 +328,8 @@ export class Menu {
       <div class="sb-row">${stories}</div>
       <h4 class="uw-label">New: fighting, writing and the Drafts</h4><p>Writing is open everywhere in the sandbox. Raise the writing hand, look where the line should go, and strike. A fight wakes the Drafts by the Mouth to try Focus and the new moves.</p>
       <div class="sb-row">${b('sb-new:ladder', 'The high sherd', 'write a ladder up to it')}${b('sb-new:fight', 'A fight', 'wake the Drafts: try the new moves')}${b('sb-new:gesture', 'A Gesture', 'the quick one; try the parry')}${b('sb-new:sitter', 'The Sitter', 'the large one on the model\'s stand')}${b('sb-new:pose', 'Hold a pose', 'sit for the Drafts; they draw you')}${b('sb-new:bind', 'Bind a Draft', 'write a line through one')}${b('sb-new:finish', 'After the song', 'finish a Draft: write through a held one')}${b('sb-new:oru', 'Show Oru', 'write near Oru, then talk')}${b('sb-new:light', 'Full light', 'enough to write again')}</div>
+      <h4 class="uw-label">What stays with him</h4><p>What the four places of the Low Country leave in him: a ring from a turned stroke, a wider heavy, heat off the third blow, and a fourth written line.</p>
+      <div class="sb-row">${b('sb-keeps:all', 'All four')}${b('sb-keeps:none', 'None')}</div>
       <h4 class="uw-label">The arm and the body</h4>
       <div class="sb-row">${b('sb-mason', 'The Mason\u2019s Arm', 'for 45 seconds')}${b('sb-mend', 'Mend', 'whole again')}</div>
       <h4 class="uw-label">The ending</h4><p>They all walk out to the Mouth with you, and Oru sings over the last line.</p>
@@ -356,6 +358,7 @@ export class Menu {
       ${range('fov', 'Field of view', '', 40, 70, 1, c.camera.fov, 'deg')}
       <div class="sec uw-label">Combat</div>
       ${seg('assist', 'Strike aim', 'a strike turns to the nearest Draft ahead', [[true, 'Assisted'], [false, 'Free']], c.combat.assist)}
+      ${seg('harm', 'Blows he takes', 'how hard they land on him; nothing else changes', [['full', 'Full'], ['softer', 'Softer'], ['light', 'Light']], c.combat.harm)}
       ${seg('rumble', 'Controller rumble', '', [[true, 'On'], [false, 'Off']], c.combat.rumble)}
       <div class="sec uw-label">Picture</div>
       ${seg('quality', 'Detail', 'rebuilds the world', [['mobile', 'Light'], ['balanced', 'Balanced'], ['high', 'Full']], c.render.quality)}
@@ -416,6 +419,7 @@ export class Menu {
     if (k === 'invert') c.camera.invertY = v;
     else if (k === 'assist') c.combat.assist = v;
     else if (k === 'rumble') c.combat.rumble = v;
+    else if (k === 'harm') c.combat.harm = v;
     else if (k === 'adaptive') c.render.adaptive = v;
     else if (k === 'post') c.render.post = v;
     else if (k === 'hints') { g.hintsWanted = v; try { localStorage.setItem('unwritten.hints', v ? '1' : '0'); } catch (e) { /* */ } }

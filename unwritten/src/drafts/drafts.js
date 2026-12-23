@@ -527,7 +527,7 @@ export class Drafts {
     A.slowMo = Math.max(A.slowMo || 0, 0.3);
     if (A.rings) A.rings.spawn(this._p.set(s.pos.x, s.pos.y + 0.05, s.pos.z), this._up || (this._up = new V(0, 1, 0)), 1.1);
     if (A.post) A.post.pulse('memory', 0.4);
-    this.parries = (this.parries || 0) + 1; this.note('parry');
+    this.parries = (this.parries || 0) + 1; this.note('parry'); if (A.keeps) A.keeps.ring();
     if (this.parries === 1) A.hud.toast('Read', '<i>You saw the stroke before it was drawn, and turned it.</i><br><small>Strike back just as one strikes, facing it, and it reels open.</small>', 6);
   }
 

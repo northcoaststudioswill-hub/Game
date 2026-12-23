@@ -578,6 +578,19 @@ No Ouren live here. Drafts keep to the Blank.
 - **The land between** (`notes/low-forms.md`): the arch, the dry wash, the slots, the balanced rocks, the brow over the
   Rows, and ten small things off the roads.
 
+**What stays with him** (`src/gameplay/keeps.js`). When he has done what there was to do at one of the four, something of it
+is left in him, and shows. The Rows: a note, as rings about the heart; a stroke turned, or dodged as it lands, rings out of
+him and strikes what is near. The Town: the weight of the gate, as its glaze, his legs dipped to the calf like a pot's foot;
+his heavy and his plunge break the ground much further out. The Kiln: a breath of its heat, in the right hand; the third blow
+of a chain throws it on ahead of him. The Blank: a line more, in ink round the left arm; four written lines at once, that
+last twice as long.
+
+**Taken home** (`src/hollowfolk/carried.js`). Each means something to one of the Ouren. Oru hears a whole jar's note in him,
+and learns that rows still stand; Hann feels the gate come down in his step; Brann knows the heat of a slow, even firing;
+Darra stands on the line. Being heard makes him a little firmer (more health), and when all four have been, the spire has a
+note for it, and a name: *Who Went Where the Roads Go*. The way home is **the first post of the road**, inside the Low Gate
+(`src/low/posts/home.js`): silent as long as anyone has known it, until he carries something, when it takes up the others' note.
+
 Shown here and never explained: why these jars were left whole, what stopped the work on the Blank, why the town was left or
 whether its lake was meant, who loaded the drays last, and what is behind the shut door at the top of the kiln's hill.
 
@@ -647,7 +660,9 @@ What he has seen of them goes into the journal, under *Unfinished*, in his own w
 - What caused the quieting.
 - Whether the walkers are what he is.
 - Whether any Maker is still alive in the bright layers.
-- That there are still rows of unwoken jars further down the valley (Oru wonders it aloud; no one confirms it).
+- That there are still rows of unwoken jars further down the valley (Oru wonders it aloud; no one confirms it, until he
+  comes back from the Low Country with one of their notes in him and lets Oru hear it. What waking them would mean, Oru will not
+  guess: "I would want to be asked first. I was not asked.").
 
 ## Threads for later strata
 

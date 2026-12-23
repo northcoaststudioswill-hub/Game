@@ -11,6 +11,7 @@
 //   IV · The Way Down   after the ending (or before, if he wanders): out through the Low Gate, Kolu's
 //                    song-stones on the road, to the head of the Makers' stair above Ahn-Meru (way.js)
 
+import { KEEPS } from './keeps.js';
 import { lineZ } from '../drafts/drafts.js';
 
 const STORE = 'unwritten.journey', TIPS_KEY = 'unwritten.tips';
@@ -64,6 +65,7 @@ export const ACTS = [
       { id: 'lowroof', text: 'Follow the road to the roof over the crossing', hint: 'You can see it from where the road comes out: something takes the sun on top of it.', test: (g) => flag(g, 'lowHouse') },
       { id: 'lowends', text: 'See what the roads go to', hint: 'The floor under the roof is a picture of the country. A tall post stands by each road; strike it as you come to it.', test: (g) => LOW_ENDS.every((f) => flag(g, f)), count: (g) => `${LOW_ENDS.filter((f) => flag(g, f)).length} / ${LOW_ENDS.length}` },
       { id: 'lowsit', text: 'Go back to the roof, and sit down', hint: 'Stand on the floor a while first, and let it show you. Then rest by the hearth.', test: (g) => flag(g, 'lowClosed') },
+      { id: 'lowhome', text: 'Take it home', hint: 'You carry something from each place. Strike a post that is awake, and go home by it. Oru, Hann, Brann and Darra would each know one of them.', test: (g) => KEEPS.every((K) => flag(g, K.heard)), count: (g) => `${KEEPS.filter((K) => flag(g, K.heard)).length} / ${KEEPS.length}` },
     ],
   },
 ];
@@ -107,6 +109,7 @@ const TIPS = [
   { id: 'line', when: (g) => { const c = g.controller.pos; return c.z < lineZ(c.x) + 7 && Math.abs(c.x) < 40; }, text: { keyboard: 'Past the last line the Drafts wake. Strike them (click), or raise the ray arm (G) and strike to fire.', gamepad: 'Past the last line the Drafts wake. Strike them (X), or raise the ray arm (▶) and strike to fire.', touch: 'Past the last line the Drafts wake. Strike them, or tap Ray and then Fire.' } },
   { id: 'ladder', when: (g) => !!(g.writing && g.writing.learned && g.sherds && !g.sherds.found.has('high')) && Math.hypot(g.controller.pos.x + 12.5, g.controller.pos.z + 45.5) < 7 && g.controller.pos.y < 6.5, text: 'Something glints up there, too high to climb. Raise the writing hand and look up: the line climbs with your eye.' },
   { id: 'hurt', when: (g) => g.player.health.current < g.player.health.max * 0.6, text: 'You are coming apart. Step back onto written ground: the Ouren will mend you if you stand near them.' },
+  { id: 'softer', when: (g) => !!(g.journey && g.journey.near3 && g.config.combat.harm === 'full' && !g.cine), delay: 4, text: 'If a fight is more than you want: Pause, Settings, Blows he takes. Softer, or Light. Nothing else changes, and you can put it back.' },
   { id: 'wave', when: (g) => named(g) && g.journey && g.journey.playT > 300 && !flag(g, 'wave'), text: { keyboard: 'R: become a wave of light. Fast, and quiet. R again to return.', gamepad: '◀: become a wave of light. Fast, and quiet.', touch: 'Wave: become a wave of light. Fast, and quiet.' } },
   { id: 'story', when: (g) => { const S = g.village && g.village.stories; return !!(S && !S.finale && S.cur && S.cur.some((o) => { const p = g.village.person(o.B.lead); return o.st.day < S.day && p && p.ready && !p.inside && dist(g, p) < 14 && p.task && p.task.act.story; })); }, text: 'They are in the middle of something of their own. Stay a while, and watch.' },
 ];
@@ -119,7 +122,8 @@ export class Journey {
     this.done = new Set((s && s.done) || []); this.tried = new Set((s && s.tried) || []);
     this.playT = (s && s.playT) || 0;
     this.times = (s && s.times) || {}; this.falls = (s && s.falls) || 0;      // for the playtest notes
-    game.player.on('collapse', () => { this.falls++; this.save(); });
+    // three times undone in about the same place, without long between: he is offered the gentler setting (TIPS softer)
+    this._undone = []; game.player.on('collapse', () => { this.falls++; this.save(); const c = game.controller.pos, U = this._undone = [...this._undone.filter((u) => this.playT - u.t < 1500 && Math.hypot(u.x - c.x, u.z - c.z) < 45), { x: c.x, z: c.z, t: this.playT }]; this.near3 = this.near3 || U.length >= 3; });
     try { this.tips = new Set(JSON.parse(localStorage.getItem(TIPS_KEY) || '[]')); } catch (e) { this.tips = new Set(); }
     this.cur = null; this.curAct = -1; this.stepT = 0; this.pollT = 0; this.tipT = 8; this._tipWait = {};
     this.off = false;                 // the sandbox has no story to follow

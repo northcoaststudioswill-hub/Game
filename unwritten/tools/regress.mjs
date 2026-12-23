@@ -110,6 +110,7 @@ check('ouren-line', async ({ ev }) => {
   // he writes near Oru on written ground: Oru turns to it and says so; then he shows Oru the line in conversation
   const r = await ev(() => {
     const g = __game, V = g.village; g.enterSandbox(); g.sandboxDo('sb-time', 0.1); g.simulate(8, {});
+    for (let i = 0; i < 60 && !V.ready; i++) g.simulate(1, {});       // (they are built a few real milliseconds a frame: slower on a busy machine)
     const O = V.people.find((p) => p.id === 'oru'), c = g.controller;
     g.teleportTo(O.pos.x + 4, O.pos.z + 2); g.simulate(0.5, {});
     g.cam.yaw = Math.atan2(-1, 0); g.cam.pitch = 0.22; g.writing.light = 1;

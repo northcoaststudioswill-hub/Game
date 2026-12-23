@@ -6,7 +6,7 @@
 export class PlayerState {
   constructor() {
     this.attributes = { cohesion: 5, resonance: 5, recall: 5 };      // body, energy, memory
-    this.health = { current: 100, max: 100 };
+    this.health = { current: 100, max: 100 }; this.harm = 1;         // harm: how much of a blow reaches him (Settings, Combat)
     this.anatomy = { rightArm: 'base', leftArm: 'base', core: 'base' }; // equipment = how the body is built
     this.abilities = new Map();                                        // id -> { id, name, duration, remaining, active, onStart, onEnd }
     this.progress = { memories: [], flags: {}, strataVisited: ['first-stratum'] };
@@ -19,7 +19,7 @@ export class PlayerState {
   emit(type, data) { for (const fn of this.listeners.get(type) || []) fn(data); }
 
   // ---- health
-  damage(n, source = null) { this.health.current = Math.max(0, this.health.current - n); this.emit('health', { delta: -n, source }); if (this.health.current === 0) this.emit('collapse', { source }); }
+  damage(n, source = null) { n *= this.harm; this.health.current = Math.max(0, this.health.current - n); this.emit('health', { delta: -n, source }); if (this.health.current === 0) this.emit('collapse', { source }); }
   heal(n) { this.health.current = Math.min(this.health.max, this.health.current + n); this.emit('health', { delta: n }); }
 
   // ---- memory abilities (timed or permanent)

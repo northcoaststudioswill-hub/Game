@@ -54,6 +54,7 @@ export class KilnLink extends FoeLink {
     if (A.sound && A.sound.clack) A.sound.clack(at, 1);
     A.hitStop = Math.max(A.hitStop || 0, 0.12); A.cam.shake = Math.max(A.cam.shake, 0.05); if (A.input) A.input.rumble(0.6, 0.9, 160);
     A.slowMo = Math.max(A.slowMo || 0, 0.35); if (A.rings) A.rings.spawn(this._p.set(at.x, at.y, at.z), this._up, 1.3); if (A.post) A.post.pulse('memory', 0.4);
+    if (A && A.keeps) A.keeps.ring();
   }
   clear() { this.kb.set(0, 0, 0); }
 }

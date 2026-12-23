@@ -12,7 +12,7 @@ export function defaultConfig(mobile = false) {
     anim: { speed: 1, timeScale: 1 },
     audio: { volume: 0.8, music: 0.6 },
     camera: { sensitivity: 1, invertY: false, fov: 52 },
-    combat: { assist: true, rumble: true },
+    combat: { assist: true, rumble: true, harm: 'full' },
     debug: { construction: 0, skeleton: false, reinforced: false },
   };
 }

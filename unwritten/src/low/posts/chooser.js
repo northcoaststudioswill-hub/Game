@@ -46,7 +46,7 @@ export class Chooser {
     const w = wide ? Math.min(H - 96, W * 0.42, 380) : Math.max(160, Math.min(s.clientWidth, (H - rows - (tall ? 190 : 170)))); this.mw = Math.floor(w); this.mh = Math.floor(w * 0.966); this._sz = W + H;
   }
   _focus(i) {
-    this.i = i; this.btn.forEach((b, k) => b.classList.toggle('focus', k === i)); const c = this.g.controller, p = this.list[i], R = p ? route(this.from.id, p.id).P : null;
+    this.i = i; this.btn.forEach((b, k) => b.classList.toggle('focus', k === i)); const c = this.g.controller, p = this.list[i], R = p && !p.home && !this.from.home ? route(this.from.id, p.id).P : null;
     if (this.btn[i].scrollIntoView) this.btn[i].scrollIntoView({ block: 'nearest' }); this.posts.low.map.draw(this.el.querySelector('canvas'), this.mw, this.mh, { me: { x: c.pos.x, z: c.pos.z, yaw: c.yaw }, route: R, pick: p && p.id });
     if (p) { p.kick = Math.max(p.kick, 0.35); }
   }

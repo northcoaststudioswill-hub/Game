@@ -40,6 +40,7 @@ export function createContourUniforms() {
     uColShade: { value: new THREE.Color('#c79a63') },   // ivory in shadow: warm, never grey
     uShellAlpha: { value: 1 },
     uConstruct: { value: 0 },                // debug: 1 = opaque guide surfaces
+    uKeeps: { value: new THREE.Vector4() },  // what stays with him (gameplay/keeps.js): the note, the weight, the breath, the line
     uFlash: { value: 0 },                    // whole-body flash (memory absorb)
     uTrail: { value: new THREE.Vector3() },
     uTrailTip: { value: new THREE.Vector3() },  // where the crest's tips have got to (a softer spring chasing uTrail)  // crest follow-through, character-local
@@ -152,6 +153,30 @@ const PHASE_FN = /* glsl */`
 `;
 
 // ---------------------------------------------------------------------------------- ribbons (contours + energy)
+// What stays with him (gameplay/keeps.js), found in the body's own rest pose so a mark keeps to where it is drawn: rings
+// about the heart, front and back (x); the lower legs dipped, as a pot's foot is, in the gate's glaze (y); heat in the
+// right hand (z); and round the left arm four lines gone over again in ink (w).
+const KEEP_MARK = /* glsl */`
+  uniform vec4 uKeeps;
+  varying vec4 vKeep;
+  vec4 keepMark(vec3 p, float flow, float region) {
+    float d = length(p.xy - vec2(0.0, 1.33)), torso = 1.0 - step(0.5, region), leg = step(3.5, region), right = 1.0 - step(0.5, abs(region - 3.0)), left = 1.0 - step(0.5, abs(region - 2.0));
+    float rings = exp(-pow(d / 0.016, 2.0)) + exp(-pow((d - 0.044) / 0.008, 2.0)) + exp(-pow((d - 0.078) / 0.007, 2.0)) + 0.6 * exp(-pow((d - 0.112) / 0.006, 2.0));
+    float a = atan(p.z, p.x - sign(p.x) * 0.075), edge = 0.36 + 0.022 * sin(a * 2.0 + p.x * 9.0) + 0.012 * sin(a * 5.0 + 1.0);
+    float dip = smoothstep(edge + 0.006, edge - 0.006, p.y) * (0.72 + 0.28 * exp(-pow((p.y - edge) / 0.022, 2.0)));
+    float ink = 0.0; for (int i = 0; i < 4; i++) ink += exp(-pow((flow - 0.40 - float(i) * 0.055) / 0.0075, 2.0));
+    return clamp(uKeeps * vec4(rings * torso, dip * leg, smoothstep(0.62, 0.70, flow) * right, ink * left), 0.0, 1.0);
+  }
+`;
+const KEEP_TINT = /* glsl */`
+  vec3 keepTint(vec3 col, vec4 k, float near, float light, float t) {
+    float lum = dot(col, vec3(0.3, 0.55, 0.15));
+    col = mix(col, vec3(0.16, 0.62, 0.56) * (0.55 + 0.75 * lum), near * k.x * (0.72 + 0.28 * sin(t * 1.9)));
+    col = mix(col, vec3(0.10, 0.42, 0.40) * (0.35 + 0.85 * lum), near * k.y * 0.86);
+    col = mix(col, mix(vec3(1.05, 0.34, 0.07), vec3(1.5, 0.78, 0.28), lum), near * k.z * (0.62 + 0.2 * sin(t * 4.3)));
+    return mix(col, vec3(0.13, 0.09, 0.07), near * k.w * 0.9);
+  }
+`;
 const RIBBON_VERT = /* glsl */`
   ${SKIN_FN}
   ${ENERGY_FN}
@@ -187,6 +212,7 @@ const RIBBON_VERT = /* glsl */`
   varying vec3 vSurf;
   varying float vRim;
   varying float vFuse;
+  ${KEEP_MARK}
   uniform vec3 uSunDir;
   #include <fog_pars_vertex>
 
@@ -270,6 +296,7 @@ const RIBBON_VERT = /* glsl */`
     vRim = rim * hasN;
     vBright = aParams.z + 0.25 * rim * rim * hasN + wave * 1.5 + ph * 2.4 + surge(aFlow.x, aFlow.z) * 2.0 + reorg * 0.8;
     vCharge = charge(aFlow.x, aFlow.z, position);
+    vKeep = keepMark(position, aFlow.x, aFlow.z);
     vBright *= regionGain(aFlow.z);
     vFlow = aFlow;
     vPhase = aParams.w;
@@ -288,6 +315,8 @@ const RIBBON_FRAG = /* glsl */`
   uniform float uLuminosity;
   uniform float uEnergyVis;
   uniform float uFlash;
+  varying vec4 vKeep;
+  ${KEEP_TINT}
   uniform vec3 uColIvory;
   uniform vec3 uColGold;
   uniform vec3 uColAmber;
@@ -363,6 +392,7 @@ const RIBBON_FRAG = /* glsl */`
         alpha = vAlpha * aa * (1.0 - smoothstep(0.6, 1.0, vTip));
       }
     }
+    if (uPass < 1.5) col = keepTint(col, vKeep, uPass < 0.5 ? 0.45 : 1.0, vLight, uTime);
     // the ray charge: the lines it runs through turn hot amber and bright, the plates take its tint
     float ck = clamp(vCharge, 0.0, 1.6);
     vec3 hot = mix(vec3(1.45, 0.80, 0.28), vec3(1.6, 1.4, 1.05), clamp(vCharge - 1.0, 0.0, 1.0));
@@ -396,6 +426,7 @@ const SHELL_VERT = /* glsl */`
   varying float vHeight;
   varying float vWave;
   varying float vCharge;
+  ${KEEP_MARK}
   #include <fog_pars_vertex>
   void main() {
     float m = morphAmount(aMorph, uMorph);
@@ -416,6 +447,7 @@ const SHELL_VERT = /* glsl */`
     vHeight = position.y;
     vWave = wave + surge(aShell.z, aShell.w);
     vCharge = charge(aShell.z, aShell.w, position);
+    vKeep = keepMark(position, aShell.z, aShell.w);
     vec4 mvPosition = mv;
     #include <fog_vertex>
   }
@@ -428,6 +460,8 @@ const SHELL_FRAG = /* glsl */`
   uniform float uConstruct;
   uniform float uInner;      // 1 = far inside wall (back faces, opaque)
   uniform float uFlash;
+  varying vec4 vKeep;
+  ${KEEP_TINT}
   uniform float uRegionGain[6];
   uniform vec3 uSunDir;
   uniform vec3 uSunColor;
@@ -515,6 +549,7 @@ const SHELL_FRAG = /* glsl */`
       alpha = mix(alpha, 0.96, vMorph * 0.62);
       col += uColGold * pow(fres, 3.0) * 0.10 * gain;
       col += uColGold * (vWave * 0.9 + uFlash * 0.6);
+      col = keepTint(col, vKeep, 0.9, wrap, uTime);
       // the ray charge: the grooves between the plates run hot; the plates warm toward amber
       float ck = clamp(vCharge, 0.0, 1.0);
       col = mix(col, vec3(1.4, 0.74, 0.24), ck * mix(0.95, 0.42, cover));

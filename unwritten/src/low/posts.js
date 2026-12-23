@@ -20,6 +20,7 @@ import { postGeometry, slotLight, HAND, TALL } from './posts/shape.js';
 import { reach } from './posts/path.js';
 import { Chooser } from './posts/chooser.js';
 import { Travel } from './posts/travel.js';
+import { Home } from './posts/home.js';
 
 // D dorian, low to high along the roads; and how many swells stand in each one's slot
 const NOTE = { pit: [146.83, 1], rows: [174.61, 2], house: [220, 3], town: [261.63, 4], kiln: [329.63, 5], blank: [587.33, 7] };
@@ -29,13 +30,13 @@ export class Posts {
   constructor(low) {
     this.low = low; this.map = low.map = new LowMap(low); this.game = null; this.group = null; this.queue = []; this.t = 0;
     this.list = POSTS.map((p) => ({ ...p, y: 0, freq: NOTE[p.id][0], nodes: NOTE[p.id][1], awake: false, lv: 0, kick: 0, item: null }));
-    this.chooser = new Chooser(this); this.travel = new Travel(this);
+    this.chooser = new Chooser(this); this.travel = new Travel(this); this.home = new Home(this);
   }
   post(id) { return this.list.find((p) => p.id === id); }
   get woken() { return this.list.filter((p) => p.awake || (this.game && this.game.sandbox)); }
 
   register(I, game) {
-    this.game = game;
+    this.game = game; this.home.register(I, game);
     // the world was made again while he was on his way (the detail setting): he is put back in his body where he is
     if (document.body.classList.contains('low-going')) { document.body.classList.remove('low-going'); if (game.phase && game.character) game.phase.reset(game.character, game.controller); game.input.enabled = !(game.menu && game.menu.isOpen); }
     const F = game.player.progress.flags;
@@ -63,10 +64,10 @@ export class Posts {
 
   // ---------------------------------------------------------------- striking one
   _reach(p) {
-    const g = this.game; if (this.travel.on || this.chooser.open || g.phase.active) return; const c = g.controller;
-    if (p.awake && this.woken.length > 1 && this.low.busy()) { g.hud.toast('Not now', 'Something near is still awake.', 3); return; }
+    const g = this.game; if (this.travel.on || this.home.going || this.chooser.open || g.phase.active) return; const c = g.controller;
+    if (p.awake && this.woken.length + this.home.open > 1 && this.low.busy()) { g.hud.toast('Not now', 'Something near is still awake.', 3); return; }
     const was = p.awake || g.sandbox;                          // (the first blow only wakes it)
-    c.startInteract(p.item.position, 0.62, () => { this.strike(p, 0.8); this._ask = was && this.woken.length > 1 ? p : null; });
+    c.startInteract(p.item.position, 0.62, () => { this.strike(p, 0.8); this._ask = was && this.woken.length + this.home.open > 1 ? p : null; });
   }
   /** It is struck: k 0..1 how hard. */
   strike(p, k = 0.8) {
@@ -84,9 +85,9 @@ export class Posts {
     else g.hud.toast(p.name, 'It sounds, and those that are awake answer.', 5);
   }
   _choose(p) {
-    const list = this.woken.filter((q) => q !== p).sort((a, b) => a.x - b.x), g = this.game; if (!list.length || g.controller.state !== 'ground' || (g.menu && g.menu.isOpen)) return;
+    const list = this.woken.filter((q) => q !== p).sort((a, b) => a.x - b.x), g = this.game; if (this.home.open) list.unshift(this.home.p); if (!list.length || g.controller.state !== 'ground' || (g.menu && g.menu.isOpen)) return;
     if (this.low.busy()) { g.hud.toast('Not now', 'Something near is still awake.', 3); return; }
-    this.chooser.show(p, list, (q) => { if (this.low.busy()) { g.hud.toast('Not now', 'Something near is still awake.', 3); return; } p.kick = 1; this.sound(p, 1.2); this.queue.length = 0; this.travel.start(p, q); });
+    this.chooser.show(p, list, (q) => { if (this.low.busy()) { g.hud.toast('Not now', 'Something near is still awake.', 3); return; } p.kick = 1; this.sound(p, 1.2); this.queue.length = 0; if (q.home) this.home.go(p, q); else this.travel.start(p, q); });
   }
   arrived() { this.queue.length = 0; }
 

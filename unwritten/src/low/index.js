@@ -107,7 +107,7 @@ export class LowCountry {
   update(dt, ctx) {
     const p = ctx.pos;
     if (p.x > GONE + 4) this._valley(true); else if (p.x < GONE - 4) this._valley(false);
-    this.roads.update(dt, ctx);
+    this.roads.update(dt, ctx); this.posts.home.update(dt, ctx);
     if (p.x < WAKE) { if (this.near) { this.near = false; for (const s of this.sites) this._show(s, false); this.wild.hide(); this.forms.hide(); } return; }
     this.near = true; this._wake();
     // build: the ground first, then the nearest place wanting it, a few ms a frame

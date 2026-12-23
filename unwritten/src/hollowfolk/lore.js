@@ -112,6 +112,10 @@ export const WORDS = [
 /** How their memories of the stranger read in the journal. */
 export const MEMORY_TEXT = {
   'first-sight': 'Saw you first, the day you came.',
+  'stranger-carried-note': 'Heard a whole jar\u2019s note in you, and asked how many.',
+  'stranger-carried-weight': 'Felt the ground take your step, and laughed.',
+  'stranger-carried-breath': 'Held a hand over yours, and knew the heat.',
+  'stranger-carried-line': 'Walked on a line you wrote, and would not come down.',
   'ran-to-tell': 'Ran all the way down to the Hollow to tell Oru you had come.',
   'hid-from-stranger': 'Hid indoors when your arm lit.',
   'stranger-struck': 'Saw you strike something.',
@@ -220,5 +224,6 @@ export const DEEDS = [
   { id: 'quiet', for: 'for listening to every one of the quiet', deed: 'Who Listens to the Quiet', test: (c) => (c.lore.quiet || 0) >= QUIET.length },
   { id: 'writing', for: 'for reading what the Makers cut into the stones', deed: 'Who Reads the Makers\' Hand', test: (c) => c.read >= 6 },
   { id: 'kolu', for: 'for finding the stones Kolu set on the road down, and singing them back', deed: 'Who Went Down Kolu\'s Road', test: (c) => !!c.flags.koluStones },
+  { id: 'low', for: 'for going to the end of all four roads, and bringing something back from each', deed: 'Who Went Where the Roads Go', test: (c) => !!(c.flags.heardNote && c.flags.heardWeight && c.flags.heardBreath && c.flags.heardLine) },
   { id: 'struck', for: 'for being trusted by a struck stone that does not crack', test: (c) => c.trust('brann') >= 0.6 },
 ];

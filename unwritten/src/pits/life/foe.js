@@ -68,6 +68,7 @@ export class MillLink extends FoeLink {
     if (A.rings) A.rings.spawn(this._p.set(at.x, at.y, at.z), this._up, 1.3);
     if (A.post) A.post.pulse('memory', 0.4);
     if (this.parries === 1 && A.hud) A.hud.toast('Cut', '<i>You met the column at its head as it came, and cut it clean through, and the stub of it stuck fast in the die.</i><br><small>When the crank stops dead and the die glints, strike as the clay comes: then it chokes, and it is open.</small>', 8);
+    if (A && A.keeps) A.keeps.ring();
   }
 
   /** Slip on his feet: slowed a while (a dodge shakes it off). */

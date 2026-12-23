@@ -77,6 +77,7 @@ export class SetterLink extends FoeLink {
     if (A.rings) A.rings.spawn(this._p.set(at.x, at.y, at.z), this._up, 1.3);
     if (A.post) A.post.pulse('memory', 0.4);
     if (this.parries === 1 && A.hud) A.hud.toast('Turned', '<i>You met the peel as it came round, and it rang off your arm and went back the way it came.</i><br><small>Strike just as it swings, facing it, and it staggers: then it is open.</small>', 7);
+    if (A && A.keeps) A.keeps.ring();
   }
 
   /** He came apart, or rested: nothing of the last push left on him. */
