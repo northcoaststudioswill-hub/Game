@@ -536,7 +536,7 @@ Past the Low Gate the ground has near detail as well (`src/low/ground/mat.js`: g
 beds standing out of a rock face), and in the Descent, Ahn-Meru and the Clay Pits `src/world/underfoot.js` lays
 loose things on it: gravel and blocks at the banks' feet, curled clay, broken ware by the domes, dry grass.
 
-What is built has near detail too (`src/world/close.js`, within 13 m of the camera). `CLOSE` is part of every sediment
+What is built has near detail too (`src/world/close.js`, within 10 m of the camera). `CLOSE` is part of every sediment
 material except the ones that have the ground's own (`close: 0` turns it off, a smaller number weakens it). Props take
 `fired(material)`, which is held to the prop, so it moves with it; `fireAll(group)` gives it to every bare
 MeshStandardMaterial below a group, and `material.userData.plain = true` keeps one out. Call it before the first draw.

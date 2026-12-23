@@ -9,29 +9,36 @@
 //            smoke and wear in broad patches, chips
 import { tiles } from '../low/ground/tex.js';
 
-const on = { value: 0 }, FAR = '13.0';
+const on = { value: 0 }, FAR = '10.0';
+// (the same tiles, read plainly: a wall is mostly met square on, and the ground's finer filtering costs four times the reads here)
+let _own = null; const own = () => { if (_own) return _own; const T = tiles(); _own = {}; for (const k of ['grit', 'pan', 'rock']) { const t = _own[k] = T[k].clone(); t.anisotropy = 1; t.version = 0; } return _own; };
+let _up = false;
 /** Tiles full: it comes up over half a second (main.js, each frame). */
-export function closeUp(dt, full) { if (full && on.value < 1) on.value = Math.min(1, on.value + dt * 2); }
+export function closeUp(dt, full) { if (!full || on.value >= 1) return; if (!_up) { _up = true; const T = own(); for (const k in T) T[k].needsUpdate = true; } on.value = Math.min(1, on.value + dt * 2); }
 
-export const closeUniforms = (k) => { const T = tiles(); return { uCloseOn: on, uClose: { value: k }, uGritC: { value: T.grit }, uPanC: { value: T.pan }, uRockC: { value: T.rock } }; };
+export const closeUniforms = (k) => { const T = own(); return { uCloseOn: on, uClose: { value: k }, uGritC: { value: T.grit }, uPanC: { value: T.pan }, uRockC: { value: T.rock } }; };
 export const CLOSE_HEAD = 'uniform float uCloseOn; uniform float uClose; uniform sampler2D uGritC; uniform sampler2D uPanC; uniform sampler2D uRockC; vec3 closeN = vec3(0.0); float closeK = 1.0;\n#define PICK(P) (fl ? (P).xz : vec2(ax ? (P).z : (P).x, (P).y))\n';
 /** One face's worth of it. q: metres over the face, v up it; al: the way u runs, up: the way v does. */
 const FACE = () => `
-      float fine = 1.0 - smoothstep(3.0, 7.5, cd);
-      float g1 = textureGrad(uPanC, q * 1.9, qx * 1.9, qy * 1.9).a - 0.5, g2 = textureGrad(uPanC, q.yx * 0.47, qx.yx * 0.47, qy.yx * 0.47).a - 0.5;
+      // (two reads out to the end of it; the finest grain and the pits, two more, only where they can be seen)
+      float fine = 1.0 - smoothstep(3.0, 6.5, cd);
       vec2 ts = fl ? vec2(0.52, 0.6) : vec2(0.31, 1.1); float tk = fl ? 0.4 : 1.0; vec4 ro = textureGrad(uRockC, q * ts, qx * ts, qy * ts);
-      vec2 ps = vec2(0.83); vec4 pi = textureGrad(uGritC, q * ps + 0.31, qx * ps, qy * ps); float patchy = smoothstep(0.42, 0.62, ro.a + g2 * 0.4);
-      float pit = smoothstep(0.66, 0.8, pi.a) * step(0.55, pi.b) * (0.35 + 0.65 * patchy), hair = ro.b * smoothstep(0.5, 0.68, patchy) * tk;
-      vec2 cs = (vec2(g1, g2) * 0.2 * fine + (ro.rg - 0.502) * (0.22 + 0.3 * patchy) * tk - (pi.rg - 0.502) * 1.1 * pit) * cn;`;
+      float g2 = textureGrad(uPanC, q.yx * 0.47, qx.yx * 0.47, qy.yx * 0.47).a - 0.5, g1 = 0.0, pit = 0.0, patchy = smoothstep(0.42, 0.62, ro.a + g2 * 0.4), hair = ro.b * smoothstep(0.5, 0.68, patchy) * tk;
+      vec2 cs = vec2(0.0, g2) * 0.2 * fine + (ro.rg - 0.502) * (0.22 + 0.3 * patchy) * tk;
+      if (fine > 0.0) {
+        vec2 ps = vec2(0.83); vec4 pi = textureGrad(uGritC, q * ps + 0.31, qx * ps, qy * ps); g1 = (textureGrad(uPanC, q * 1.9, qx * 1.9, qy * 1.9).a - 0.5) * fine;
+        pit = smoothstep(0.66, 0.8, pi.a) * step(0.55, pi.b) * (0.35 + 0.65 * patchy) * fine; cs += vec2(g1 * 0.2, 0.0) - (pi.rg - 0.502) * 1.1 * pit;
+      }
+      cs *= cn;`;
 
 export const CLOSE = `
-  { float cd = length(vViewPosition), cn = uClose * uCloseOn * (1.0 - smoothstep(6.0, ${FAR}, cd)); vec3 cX = dFdx(vWPos), cY = dFdy(vWPos);
+  { float cd = length(vViewPosition), cn = uClose * uCloseOn * (1.0 - smoothstep(5.0, ${FAR}, cd)); vec3 cX = dFdx(vWPos), cY = dFdy(vWPos);
     if (cn > 0.0) {
       vec3 cf = normalize(cross(cX, cY)), ca = abs(cf); bool fl = ca.y > 0.62, ax = ca.x > ca.z;
       vec2 q = PICK(vWPos), qx = PICK(cX), qy = PICK(cY); vec3 al = !fl && ax ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), up = fl ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
       ${FACE()}
       closeN = al * cs.x + up * cs.y;
-      closeK = (1.0 + cn * (0.30 * g1 * (0.35 + 0.65 * fine) + 0.17 * g2 + 0.16 * (ro.a - 0.5))) * (1.0 - 0.34 * pit * cn) * (1.0 - 0.36 * hair * cn);
+      closeK = (1.0 + cn * (0.30 * g1 + 0.17 * g2 + 0.16 * (ro.a - 0.5))) * (1.0 - 0.34 * pit * cn) * (1.0 - 0.36 * hair * cn);
       sedCol *= closeK;
     } }`;
 
@@ -47,15 +54,15 @@ export function fired(mat, k = 1) {
         vCl += fract(instanceMatrix[3].xzx * vec3(0.37, 0.71, 0.53)) * 7.0;
       #endif`);
     sh.fragmentShader = 'varying vec3 vCl; varying vec3 vCn;\n' + CLOSE_HEAD + '\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-  { float cd = length(vViewPosition), cn = uClose * uCloseOn * (1.0 - smoothstep(6.0, ${FAR}, cd)); vec3 ps3 = dFdx(vCl), pt3 = dFdy(vCl), vS = dFdx(-vViewPosition), vT = dFdy(-vViewPosition);
+  { float cd = length(vViewPosition), cn = uClose * uCloseOn * (1.0 - smoothstep(5.0, ${FAR}, cd)); vec3 ps3 = dFdx(vCl), pt3 = dFdy(vCl), vS = dFdx(-vViewPosition), vT = dFdy(-vViewPosition);
     if (cn > 0.0) {
       vec3 ca = abs(vCn); bool fl = ca.y > max(ca.x, ca.z), ax = ca.x > ca.z;
       vec2 q = PICK(vCl) * 1.6, qx = PICK(ps3) * 1.6, qy = PICK(pt3) * 1.6; vec3 al = !fl && ax ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), up = fl ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
       ${FACE()}
       // (its own slopes, turned to the eye's by how the surface runs on the screen)
       vec3 sl = al * cs.x + up * cs.y; closeN = vS * dot(sl, ps3) / max(dot(ps3, ps3), 1e-8) + vT * dot(sl, pt3) / max(dot(pt3, pt3), 1e-8);
-      float smoke = smoothstep(0.52, 0.74, textureGrad(uRockC, q * 0.13 + 0.2, qx * 0.13, qy * 0.13).a);
-      diffuseColor.rgb *= (1.0 + cn * (0.34 * g1 * (0.35 + 0.65 * fine) + 0.2 * g2 + 0.2 * (ro.a - 0.5))) * (1.0 - 0.3 * hair * cn) * mix(vec3(1.0), vec3(0.74, 0.70, 0.68), smoke * 0.55 * cn);
+      float smoke = smoothstep(0.46, 0.62, ro.a + g2 * 0.6);
+      diffuseColor.rgb *= (1.0 + cn * (0.34 * g1 + 0.2 * g2 + 0.2 * (ro.a - 0.5))) * (1.0 - 0.3 * hair * cn) * mix(vec3(1.0), vec3(0.74, 0.70, 0.68), smoke * 0.55 * cn);
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.62 + vec3(0.05, 0.035, 0.02), pit * 0.7 * cn);
     } }`).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  { float cl = length(closeN); if (cl > 0.0) normal = normalize(normal - closeN * min(1.0, 0.6 / cl)); }');
   };
