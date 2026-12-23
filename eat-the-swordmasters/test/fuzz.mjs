@@ -144,7 +144,8 @@ await Promise.all(
               G.run &&
               !G.run.road &&
               !G.run.ring &&
-              (G.run.floor > 4 || G.run.eaten.length + G.run.spared.length > G.run.floor + 1)
+              (G.run.floor > 4 ||
+                G.run.eaten.length + G.run.spared.length > G.run.floor + 1 + (G.run.upper ? G.run.upper.f + 1 : 0))
             )
               bad = `beat ${G.run.eaten.length + G.run.spared.length} masters by floor ${G.run.floor + 1}`;
             try {

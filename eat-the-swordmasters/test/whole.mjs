@@ -102,6 +102,7 @@ function live(cfg) {
     roomK = '',
     roomT = 0,
     ringT = 0,
+    ringF = null,
     met = 0,
     homeK = 0,
     visited = [];
@@ -287,6 +288,7 @@ function live(cfg) {
       window.__st = G.sim.t;
       quiet = k === key ? quiet + n / 60 : 0;
       key = k;
+      if (G.ring.on !== ringF) ((ringF = G.ring.on), (ringT = L.T)); // another fight
       // something that does not end: written down, and walked away from
       if (quiet > 40 || (G.ring.on && L.T - ringT > 240 && G.mode === 'fight')) {
         if (!G.ring.on || !['drill', 'watch'].includes(G.ring.on.k))

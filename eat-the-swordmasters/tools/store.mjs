@@ -236,10 +236,19 @@ const SCENES = {
     go(90);
   },
   '11-the-abbey': () => fight(1, 3, ['reed'], ['reed', 'abbot', 'thread', 'moth', 'first'], ['barbs', 'husk', 'eye']),
+  '13-the-long-oar': () => (__ets.setBlade('oar'), fight(1, 2, ['reed'], ['reed', 'abbot', 'thread', 'moth', 'first'], ['long', 'eye'], 'oar')),
+  '14-further-up': () => fight(4, 0, ['reed', 'abbot'], ['reed', 'abbot', 'puppet', 'moth', 'first'], ['eye', 'long', 'reverb'], 'reply', 1),
   '12-the-top': () => fight(4, 0, ['reed', 'abbot', 'puppet', 'moth'], ['reed', 'abbot', 'puppet', 'moth', 'first'], ['eye', 'long', 'reverb', 'hearts', 'twodash']),
 }; // prettier-ignore
-const FIGHT = (f, r, eat, seats, grow) => {
+const FIGHT = (f, r, eat, seats, grow, blade, up) => {
   __ets.goto(f, r, eat, seats);
+  if (up != null) {
+    go(20);
+    __ets.run.upper = { v: 1, f: up, seats: ['clay', 'grower', 'joiner'], fates: {}, met: ['top', 'tock', 'daub', 'pod', 'pip', 'snip', 'nod'], from: 'stair' }; // prettier-ignore
+    __ets.run.room = 2;
+    __ets.upper.arrived();
+  }
+  if (blade) ((__ets.sim.p.blade = blade), __ets.setBlade(blade));
   go(200);
   if (__ets.panel === 'minfo') __ets.endIntro();
   __ets.forge.grow(grow);
@@ -277,6 +286,7 @@ if (what === 'shots' || what === 'phone') {
       await p.evaluate(() => {
         go(2);
         __ets.ship.look();
+        __ets.story.mute = 1;
         __ets.ship.queue = [];
         __ets.ship.up = 0;
         $('#mk').remove();
@@ -313,7 +323,9 @@ A swordmaster drowned in you. It was nobody's fault. Now you know one cut, and t
 - Beat a master and choose: eat them and take their art, or spare them. The ones you spare move in on the shore. They talk about you.
 - Grow things. Some of them go together and become something else.
 - Every hunt is short, and can be left in the middle and picked up again.
-- Several endings, a coast, a ring with thirty odd challenges in it, and somebody small who wants to know how you do that.
+- Eleven swords, and none of them is only a better one. A bell on a rope, an oar, one that answers when it is spoken to.
+- A story in ten chapters, a coast, a ring with thirty odd challenges in it, and somebody small who wants to know how you do that.
+- Eight endings. It takes about three to six hours to get to the last of the stair, and there is a good deal left to do after that.
 - Drawn like a print and played like a duel. No blood.
 
 **Plays with** keyboard and mouse, a pad, or two thumbs. Keys and buttons can all be changed. Sounds can be drawn, marks can be sounded, the parry can be widened, and motion can be turned down.
@@ -380,6 +392,7 @@ if (what === 'trailer') {
       const G = __ets,
         A = G.audio;
       void FIGHTSRC;
+      G.story.mute = 1;
       document.body.append(Object.assign(document.createElement('div'), { id: 'say-t' }));
       const say = (s) => ($('#say-t').innerHTML = s ? `<b>${s}</b>` : ''),
         hold = () => (G.sim.p.hp = Math.max(G.sim.p.max * 0.55, G.sim.p.hp)),
@@ -414,8 +427,9 @@ if (what === 'trailer') {
         [31.4, () => say('')],
         [32.6, () => G.panel === 'choice' && $('#ch-eat').click()],
         [37.6, () => (reseed(5), room(1, 3, ['reed'], ['reed', 'abbot', 'thread', 'moth', 'first'], ['barbs', 'eye']), bots('good'), (each = hold))],
-        [42, () => (reseed(8), room(2, 3, ['reed', 'abbot'], ['toad', 'abbot', 'puppet', 'moth', 'first'], ['twodash', 'long', 'wake']), bots('good'))],
+        [42, () => (reseed(8), room(2, 3, ['reed', 'abbot'], ['toad', 'abbot', 'puppet', 'moth', 'first'], ['twodash', 'long', 'wake']), (G.sim.p.blade = 'oar'), G.setBlade('oar'), bots('good'))],
         [46.4, () => (reseed(3), room(3, 3, ['reed', 'cook', 'thread'], ['reed', 'cook', 'thread', 'moth', 'first'], ['knives', 'hearts', 'streak', 'eye']), bots('good'))],
+        [48.7, () => (reseed(4), room(4, 0, ['reed', 'abbot'], ['reed', 'abbot', 'puppet', 'moth', 'first'], ['eye', 'long']), (G.run.upper = { v: 1, f: 1, seats: ['clay', 'grower', 'joiner'], fates: {}, met: ['pod', 'pip', 'snip', 'nod'], from: 'stair' }), (G.run.room = 2), G.upper.arrived(), (G.sim.p.blade = 'reply'), G.setBlade('reply'), bots('good'))],
         [51, () => ((each = () => {}), bots(0), G.sim.clearField(), G.home({ from: 'new' }))],
         [52.2, () => say('Or let them live')],
         [55.4, () => say('')],
