@@ -52,7 +52,7 @@ export function build(ctx) {
   // the crowd in the square, each with a lantern
   const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.15, .4) });
   const civCols = [[0x6b4a32, 0x2a2018], [0x3a4a5a, 0x1a2026], [0x5a5a3a, 0x24241a], [0x6a3a3a, 0x2a1a1a], [0x4a4a4a, 0x202020], [0x3a5a4a, 0x1a261e]];
-  const civ = (x, z, o = {}) => { const cc = civCols[(Math.random() * civCols.length) | 0]; const h = humanoid({ suit: cc[0], trim: cc[1], visor: 0x2a1c10, kind: 'civ', scale: o.scale || rnd(.88, 1) });
+  const civ = (x, z, o = {}) => { const cc = civCols[(Math.random() * civCols.length) | 0]; const h = humanoid({ suit: cc[0], trim: cc[1], visor: 0x2a1c10, kind: 'civ', crowd: o.crowd, scale: o.scale || rnd(.88, 1) });
     h.root.position.set(x, 0, z); return { h, x, z, yaw: o.yaw || 0, state: o.state || 'crowd', phase: rnd(0, 6), speed: 0 }; };
   for (const [x, z] of [[-4, -4], [-2.4, -3.3], [3, -3.8], [4.4, -5.2], [-5.2, -8.5], [5.6, -9], [-3, -11.5], [3.4, -12]]) {
     const c = civ(x, z, { state: 'crowd' }); c.yaw = Math.atan2(0 - x, -7 - z); handLantern(c.h, lampMat); MWS.civs.push(c);
@@ -65,11 +65,11 @@ export function build(ctx) {
     ['Nadia', 'My brother\'s at the plant. He\'s at the plant, Commander.'], ['Piet', 'Ninety-one years and I\'ve never once been pulled anywhere. Go on, then.'],
     ['Amara', 'Don\'t let go of me. Don\'t you dare let go of me.'], ['Dima', 'I had the lantern. I dropped the lantern. Sorry. Sorry.'],
     ['Marek', 'I\'m fine, I\'m fine, take her first—fine, both of us.'], ['Yusra', 'The crate. It moved. Thank you. Thank you.']];
-  spots.forEach(([x, z], i) => { const c = civ(x, z, { state: 'wait', scale: i === 3 ? .72 : undefined }); c.yaw = rnd(-1, 1); c.rescue = true; c.name = WHO[i][0]; c.grab = WHO[i][1]; MWS.civs.push(c); c.h.root.visible = false; });
+  spots.forEach(([x, z], i) => { const c = civ(x, z, { state: 'wait', scale: i === 3 ? .72 : undefined, crowd: [4, 5, 10, 3, 2, 11, 6, 9, 17, 12][i] }); c.yaw = rnd(-1, 1); c.rescue = true; c.name = WHO[i][0]; c.grab = WHO[i][1]; MWS.civs.push(c); c.h.root.visible = false; });
   MWS.saved = [];
   MWS.pinned = MWS.civs[MWS.civs.length - 1]; MWS.pinCrate = null;
   // Sami Coldwright: nights at the Number Four air plant, a terrible joke on the hour
-  MWS.sami = humanoid({ suit: 0xd07a2a, trim: 0x3a2412, visor: 0x9fd2ff, stripe: 0xe8e0c8 }); MWS.sami.root.position.set(2, 0, -6.2);
+  MWS.sami = humanoid({ name: 'SAMI', kind: 'civ', suit: 0xd07a2a, trim: 0x3a2412, visor: 0x9fd2ff, stripe: 0xe8e0c8 }); MWS.sami.root.position.set(2, 0, -6.2);
   MWS.samiS = { x: 2, z: -6.2, yaw: Math.PI * .8, state: 'idle', phase: 0, speed: 0, goal: null };
   // floating lanterns released when she lights the first one
   { const N = COARSE ? 60 : 130, im = MWS.sky = new THREE.InstancedMesh(LMK.lantern(.11, .24), new THREE.MeshBasicMaterial({ color: 0xffffff }), N); im.frustumCulled = false; im.visible = false; level.add(im);

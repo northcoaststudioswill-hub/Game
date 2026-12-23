@@ -10,10 +10,10 @@ export function build(ctx) {
   player.x = 0; player.z = -2; player.yaw = Math.PI; G.checkpoint = { x: 0, z: -2 };
   for (const [x, z] of [[-6, -9], [-6, -14], [6, -6], [6.5, -17], [-3, -20]]) blockers.push({ x0: x - .8, x1: x + .8, z0: z - .7, z1: z + .7 }); // the tub, the ore, the cargo, the hot plates, the stores: look() draws them
   blockers.push({ x0: -2, x1: 2, z0: -15.5, z1: -14.5 }); // the quartermaster's counter
-  const q = humanoid({ suit: 0x7a4a24, trim: 0x2e261c, visor: 0xffb030, kind: 'work', name: 'QUARTERMASTER' }); q.root.position.set(0, 0, -16.2); LOOKERS.push({ h: q, x: 0, z: -16.2, yaw: 0 });
-  const dh = humanoid({ suit: 0x6a5228, trim: 0x2a2418, visor: 0xff7030, kind: 'work', name: 'DOCKHAND' }); dh.root.position.set(5.2, 0, -3.6); dh.root.rotation.y = -Math.PI / 2; LOOKERS.push({ h: dh, x: 5.2, z: -3.6, yaw: -Math.PI / 2 }); blockers.push({ x0: 4.8, x1: 5.6, z0: -4, z1: -3.2 });
+  const q = humanoid({ suit: 0x7a4a24, trim: 0x2e261c, visor: 0xffb030, kind: 'work', anime: true, name: 'QUARTERMASTER' }); q.root.position.set(0, 0, -16.2); LOOKERS.push({ h: q, x: 0, z: -16.2, yaw: 0 });
+  const dh = humanoid({ suit: 0x6a5228, trim: 0x2a2418, visor: 0xff7030, kind: 'work', anime: true, name: 'DOCKHAND' }); dh.root.position.set(5.2, 0, -3.6); dh.root.rotation.y = -Math.PI / 2; LOOKERS.push({ h: dh, x: 5.2, z: -3.6, yaw: -Math.PI / 2 }); blockers.push({ x0: 4.8, x1: 5.6, z0: -4, z1: -3.2 });
   const cc = [[0x7a4a24, 0x2e261c], [0x6a5228, 0x2a2418], [0x5a6a4a, 0x22281c]];
-  for (let i = 0; i < (COARSE ? 3 : 6); i++) { const c = cc[i % 3], s = i % 2 ? 1 : -1, x = s * wr(.8, 3); walker({ suit: c[0], trim: c[1], visor: 0xffb030, kind: 'work' }, [[x, -4 - i * 1.3], [s * 3.5, -12], [s * 3.7, -17.8, wr(1, 3)], [s * 3.2, -9]], {}); } // round the counter, not through it
+  for (let i = 0; i < (COARSE ? 3 : 6); i++) { const c = cc[i % 3], s = i % 2 ? 1 : -1, x = s * wr(.8, 3); walker({ suit: c[0], trim: c[1], visor: 0xffb030, kind: i % 3 === 2 ? 'work' : 'civ', cls: 'shift' }, [[x, -4 - i * 1.3], [s * 3.5, -12], [s * 3.7, -17.8, wr(1, 3)], [s * 3.2, -9]], {}); } // round the counter, not through it
   USES.push({ id: 'quartermaster', x: 0, z: -13.6, r: 1.8, label: () => `${KEY.use}: trade with the quartermaster`, use: depotPanel });
   USES.push({ id: 'dockhand', x: 5.2, z: -3.6, r: 1.8, label: () => `${KEY.use}: the dockhand`, can: () => !DPS.talked, use: () => { DPS.talked = true;
     if (stand('outworks') >= 2) say(L('DOCKHAND', 'Commander. ...Sorry. Convict.'), L('DOCKHAND', 'They say you sell to us now. Fair prices. My brother says that doesn\'t square it. I say it\'s a start.'));
