@@ -61,6 +61,8 @@ const near = (P, lo, hi, asp, R, want) => {
   return hi;
 };
 // a body, as the few points that have to be in the picture
+// above the chair people are taller
+const TALLER = { clock: 3.8, joiner: 4.3, grower: 3.1, onion: 3.2, nod: 2.7 };
 const bodyPts = (x, z, r, h) => [
   [x - r, 0.6, z],
   [x + r, 0.6, z],
@@ -119,7 +121,7 @@ export class Frame {
         on = A && (e.st === 'pre' || e.st === 'glint' || e.st === 'act'),
         x = on && A.s.echo ? e.ex : e.x,
         z = on && A.s.echo ? e.ez : e.z,
-        h = e.k === 'house' ? 5.6 : e.k === 'horse' ? 3.4 : e.k === 'rest' ? 3.6 : e.master ? 2.8 : 1.9,
+        h = e.k === 'house' ? 5.6 : e.k === 'horse' ? 3.4 : e.k === 'rest' ? 3.6 : TALLER[e.k] || (e.master ? 2.8 : 1.9),
         P = bodyPts(x, z, e.r + 0.35, Math.min(5.6, h));
       let w = 30 + Math.hypot(x - p.x, z - p.z);
       if (on) {

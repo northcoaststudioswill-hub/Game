@@ -8,6 +8,11 @@ export const NEWS = [
     v: '1.0',
     name: 'The whole of it',
     what: [
+      'A story, from the first bite to the last door, and always a word in the sand about what to do next.',
+      'The stair is longer. There is more on every floor of it, and people on it who remember you.',
+      'Five more swords. None of them are lying about: each is found by doing something.',
+      'It does not stop where it used to stop.',
+      'New music everywhere, and every sword has a sound of its own.',
       'Three places to keep a game, each with a picture of who is in it.',
       'A save can be copied out as text, and brought in on another machine.',
       'A copy from before is kept, in case something happens to the real one.',

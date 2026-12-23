@@ -5,6 +5,7 @@ import * as P from '../src/talepeople.js';
 import { PAGES, SAND, HELP } from '../src/taletalk.js';
 import { STEPS, blank as pace, next as unfold, has as out } from '../src/unfold.js';
 import { MASTERS, SEATS, ENEMIES } from '../src/data.js';
+import { UPPER } from '../src/upperdata.js'; // the five from above the chair come home when the story is over, and only ask for things
 import '../src/roaddata.js';
 import { WAYS, blank as kid0, settle, READY, OUTCOMES } from '../src/kid.js';
 import { mendLedger } from '../src/save.js';
@@ -290,7 +291,7 @@ const run = (o, max = 90) => {
 // ---------------------------------------------------------------- people
 {
   const p = Object.entries(P.ARCS);
-  ok('everybody who can live here has a story, in three to six parts', FOLK.every((k) => P.ARCS[k]) && P.ARCS.pell.length >= 5 && p.every(([, L]) => L.length > 1 && L.length < 7), FOLK.filter((k) => !P.ARCS[k])); // prettier-ignore
+  ok('everybody who can live here has a story, in three to six parts', FOLK.every((k) => P.ARCS[k] || UPPER[k]) && P.ARCS.pell.length >= 5 && p.every(([, L]) => L.length > 1 && L.length < 7), FOLK.filter((k) => !P.ARCS[k] && !UPPER[k])); // prettier-ignore
   ok(
     'with something to do in it, and something left at the end',
     p.every(([, L]) => L.some((q) => q.do) && L.some((q) => q.end)),

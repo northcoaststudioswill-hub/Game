@@ -8,7 +8,8 @@ const PG = ['student', 'chair', 'water', 'raft', 'step', 'kid', 'night', 'door',
 // somebody plays: how far they get each hunt, and what opens when
 function live(p, hunts, floors, won) {
   const log = [];
-  let ended = false;
+  let ended = false,
+    wins = 0;
   for (let h = 0; h < hunts; h++) {
     const F = floors(h);
     for (let floor = 0; floor < F; floor++)
@@ -24,8 +25,9 @@ function live(p, hunts, floors, won) {
         if (r < 2) say('door');
       }
     if (won(h)) ended = true;
+    if (won(h)) wins++;
     p.homes++;
-    const id = next(p, 'home', { ended, tale: waiting(p, ended) });
+    const id = next(p, 'home', { ended, led: { deeds: { won: wins } }, tale: waiting(p, ended) });
     if (id) log.push({ h, home: 1, id, b: beat(p) });
   }
   return log;

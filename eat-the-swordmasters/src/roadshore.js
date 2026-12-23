@@ -106,7 +106,7 @@ P0.gone = function (k, [x, z]) {
 
 // what they gave you for doing what they asked
 Object.assign(LIKES, { flag: [-0.62, 0.86, 0.4], postbox: [0.5, 0.86, 0.5], bath: [0.1, 0.55, 1.1] });
-const stand = (sh, id) => {
+export const stand = (sh, id) => {
   // the nearest clear bit of sand to where it would like to be
   const { rx, rz } = sh.L,
     [fx, fz, r] = LIKES[id];

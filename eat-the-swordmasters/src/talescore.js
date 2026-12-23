@@ -324,6 +324,15 @@ Object.assign(MAP, {
   ending_between: 'half',
   ending_supper: 'soup',
   ending_tide: 'back',
+  // above the chair: three places, and the five who live there
+  wheel: 'up1',
+  glass: 'up2',
+  boards: 'up3',
+  clay: 'upm1',
+  joiner: 'upm2',
+  onion: 'upm3',
+  grower: 'upm4',
+  clock: 'upm5',
 });
 Object.assign(AIR, {
   coast: 'gulls',

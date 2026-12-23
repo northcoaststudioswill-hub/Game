@@ -7,6 +7,7 @@
 //   v      how it feels, when nobody is asking      ask, after   what they say before and since
 //   open   what it leads to: 'way:', 'mut:', 'stranger:', 'shore:' or 'wear:' and an id
 import { isCoast } from './roaddata.js';
+import { UPWANTS, UPWEAR, UPPLACES } from './upperwants.js';
 import { ROADWANTS, ROADGHOST, ROADWEAR, ROADPLACES } from './roadwants.js';
 import { MASTERS, BLADES, ENEMIES } from './data.js';
 const kindName = (k) => (ENEMIES[k] || ENEMIES.skit).name;
@@ -762,3 +763,7 @@ WANTS.push(...ROADWANTS);
 Object.assign(GHOST, ROADGHOST);
 Object.assign(WEAR, ROADWEAR);
 Object.assign(PLACES, ROADPLACES);
+// and from above the chair
+WANTS.push(...UPWANTS);
+Object.assign(WEAR, UPWEAR);
+Object.assign(PLACES, UPPLACES);

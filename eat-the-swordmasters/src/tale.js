@@ -16,7 +16,7 @@ const has = Object.hasOwn,
   n0 = (v) => (Number.isFinite(v) ? Math.max(0, v) : 0);
 
 // is there anything above the chair yet? Whoever builds it may simply say so
-export const ABOVE = { here: () => FLOORS.length > 5 };
+export const ABOVE = { here: () => true }; // there is: upper*.js. (A test can say otherwise)
 
 // ---------------------------------------------------------------- the order of everything
 //   q       what the player is wondering while it is open
@@ -33,14 +33,14 @@ export const CHAPTERS = [
   { id: 'raft', side: 1, name: 'Along', q: 'What has been following you?', opens: (c) => c.ended && c.road.seen, shuts: (c) => c.road.done, shore: 'scarf', stair: 'scarf' },
   { id: 'step', side: 1, name: 'Under', q: 'Who is knocking?', opens: (c) => c.ended && c.step.seen, shuts: (c) => c.step.done, shore: 'hats', stair: 'hats' },
   { id: 'kid', side: 1, name: 'After You', q: 'Who comes after you?', opens: (c) => c.kid.st === 'here' || c.kid.past > 0, shuts: (c) => c.kid.past > 0, shore: 'stickup', stair: 'stick' },
-  { id: 'night', name: 'Everybody at Once', q: 'Which door?', opens: (c, T) => sides(T) === 3 || (sides(T) === 2 && c.homes - lastShut(T) >= PATIENCE), shore: 'lights', stair: 'lights', tune: 'shore3' },
-  { id: 'door', name: 'Behind the Chair', q: 'What was she so frightened of?', opens: (c) => c.above && c.pell.done, shore: 'climb', stair: 'lights' },
+  { id: 'night', name: 'Everybody at Once', q: 'Which door?', opens: (c, T) => sides(T) >= 2 || (sides(T) === 1 && c.homes - lastShut(T) >= PATIENCE), shore: 'lights', stair: 'lights', tune: 'shore3' },
+  { id: 'door', name: 'Behind the Chair', q: 'What was she so frightened of?', opens: (c, T) => c.above && (c.pell.done || c.homes - T.open.night >= 2), shore: 'climb', stair: 'lights' },
   { id: 'after', name: 'Only a Door', q: '', opens: (c, T) => (c.above ? T.open.door != null && !!T.top : c.pell.done), shore: 'two', stair: 'lights', tune: 'shore3' },
 ]; // prettier-ignore
 export const CH = Object.fromEntries(CHAPTERS.map((s) => [s.id, s]));
 export const SPINE = CHAPTERS.filter((s) => !s.side),
   SIDES = CHAPTERS.filter((s) => s.side).map((s) => s.id),
-  PATIENCE = 3; // with two of the three answered, how many times you come home before the story stops waiting for the third
+  PATIENCE = 3; // with one of the three answered, how many times you come home before the story stops waiting for the third
 export const sides = (T) => SIDES.filter((k) => T.shut[k] != null).length;
 const lastShut = (T) => Math.max(0, ...SIDES.map((k) => T.shut[k] ?? 0));
 // which of the ones down the middle you are in

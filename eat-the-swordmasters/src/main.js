@@ -48,6 +48,7 @@ import { Ringside } from './ringside.js'; // the ring on the shore, trials, repl
 import { Kid } from './kidplay.js'; // the student
 import { Story } from './taleplay.js'; // the shape of the whole, and what is worth doing now
 import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
+import { Upper, CAM } from './upperplay.js'; // above the chair
 const $ = (id) => document.getElementById(id),
   shell = window.__ship,
   store = shell.saves.store;
@@ -428,6 +429,7 @@ function wipeRigs() {
   coast.wipe();
   wide.wipe();
   story.clear();
+  upper.wipe();
   fx.off = null;
   depths.undress();
   kid.wipe();
@@ -454,7 +456,9 @@ function wipeRigs() {
 const F = () =>
   run.road
     ? { ...FLOORS[run.floor], id: tune(world.id) }
-    : { ...FLOORS[run.floor], master: (run.seats || FLOORS.map((f) => f.master))[run.floor] };
+    : run.upper
+      ? { ...FLOORS[4], ...upper.F() }
+      : { ...FLOORS[run.floor], master: (run.seats || FLOORS.map((f) => f.master))[run.floor] };
 // the room we are in decides what it looks like; the last one is the master's own
 const place = () => world.set(F().id, run.room, run.room >= rooms(run) ? F().master : null, wide.under(sim));
 let rushNext = false,
@@ -574,7 +578,7 @@ const shore = new Shore({
     saveOpt();
     diffUI();
   },
-  extra: (S) => (depths.build(S), ring.build(S), coast.build(S), kid.build(S), story.build(S)),
+  extra: (S) => (depths.build(S), ring.build(S), coast.build(S), kid.build(S), upper.build(S), story.build(S)),
   kidHere: () => kid.instead,
   kidName: (old) => (old ? kid.K.last(kid.k).name : kid.name),
   up(k, asked) {
@@ -583,7 +587,7 @@ const shore = new Shore({
     wipe(() => {
       leaveShore();
       covered = true;
-      ({ new: begin, cont, rush: beginRush, road: beginRoad })[k]();
+      ({ new: begin, cont, rush: beginRush, road: beginRoad, short: beginShort })[k]();
       covered = false;
     });
   },
@@ -792,6 +796,49 @@ function beginRoad() {
   shore.takeGift(sim.p);
   wipeOr(() => coast.setOut());
 }
+// what upperplay.js needs that depths.js did not: the way on from the chair, and everything above it
+const upper = new Upper(depths.c, {
+  known: () => story.t.open.door != null || unfold.pace.open.upper != null,
+  told: (id) => story.finale().done(id),
+  still,
+  shore: () => shore,
+  depths: () => depths,
+  kid: () => kid,
+  look: () => grow.look(),
+  up: (k) => shore.up(k, 1),
+  panel: () => panel,
+  home: () => home({ from: 'end', end: endId }),
+  short: () => wipe(() => ((covered = true), beginShort(), (covered = false))),
+  ending: (ate) => ending(ate),
+  climb: (a, b) => climb(a, b),
+  grow: () => growCards(),
+  doors: () => doors(),
+  tick: () => unfold.tick('rooms'),
+  decide: (k, eat) => decide(k, eat),
+  ripen: (...a) => ripen(...a),
+  disarm: (z) => coast.x.disarm(z),
+  fused: (f) => GU.reveals(Fg.fuse(sim.p), f),
+  endMeet: () => endMeet(),
+  lit: (s) => coast.x.lit(s),
+  unhurt: () => (run.unhurt = D.get(run.deeds, 'hurt')),
+  pan: () => (arr = calm || run.fell ? 0 : ARR),
+  finDone: () => pay.done(),
+  say: (el, who, text) => tale.tell([{ el, who, text, wait: 0.25 }], nod),
+});
+// by the back stairs, for somebody who has been to the top
+function beginShort() {
+  A.start();
+  huntOver(store.get().run, 'left');
+  run = newRun();
+  grow.ready(run);
+  upper.beganShort(run);
+  store.set({ run: null });
+  load();
+  upper.loadedShort();
+  shore.began();
+  shore.takeGift(sim.p);
+  wipeOr(() => upper.setOutShort());
+}
 // the student (kid.js, kidplay.js). It is told: began, arm, event, tick, draw, wipe, back, tell, landed, arrived, chose, kneel, beaten
 const kid = new Kid({
   scene,
@@ -983,11 +1030,12 @@ function leaveShore() {
 let endId = null;
 function floorIntro() {
   if (run.road) return coast.arrived();
+  if (run.upper || run.chair) return upper.arrived();
   cine = null;
   place();
   wipeRigs();
   if (run.room === 0 && run.floor < 4) {
-    banner(F().name, `Floor ${run.floor + 1} of 5`);
+    banner(F().name, `Floor ${run.floor + 1} of ${upper.open() ? 8 : 5}`);
     A.music(F().id, 0);
     A.sting('floor');
     run.door = 'hunt';
@@ -999,6 +1047,7 @@ function floorIntro() {
 function startRoom() {
   if (run.below) return depths.level();
   if (run.road) return coast.level();
+  if (run.upper) return upper.level();
   cine = null;
   if (!run.fell) (unfold.tick('rooms'), run.rush || unfold.at('room'));
   run.shy = unfold.shy('pell', 'early');
@@ -1206,7 +1255,7 @@ function doors() {
   sitDown();
   run.first = unfold.at('door');
   run.shy = unfold.shy('elite', 'whet', 'shell', 'pool', 'stranger', 'special');
-  const o = offers(Math.random, run);
+  const o = run.upper ? upper.offers() : offers(Math.random, run);
   if (o.length < 2) {
     // only one way on is not a question
     run.door = o[0];
@@ -1585,6 +1634,7 @@ function onClear() {
 }
 function nextWay() {
   if (run.road) return coast.next();
+  if (run.upper) return upper.next();
   if (run.rush) {
     if (run.picks > 0) return reward();
     run.fell = 0;
@@ -1637,7 +1687,7 @@ function growCards() {
     p.meter = Math.min(sim.meterCap, p.meter + 1);
     run.sealed = 0;
   }
-  const deep = run.door === 'elite' || (run.rush && run.picks === 1 && run.floor > 0);
+  const deep = run.door === 'elite' || (run.rush && run.picks === 1 && run.floor > 0) || upper.deep();
   if (run.rush) run.picks--;
   else if (run.door === 'whet' || run.door === 'shell') {
     claim(sim, run.door);
@@ -1846,6 +1896,7 @@ function onKneel() {
   const e = sim.enemies.find((q) => q.master),
     k = e.k,
     M = MASTERS[k];
+  if (run.upper && k === 'joiner') return upper.kneel(e);
   mode = 'wait';
   slow = 0.25;
   slowT = 0.9;
@@ -1925,22 +1976,24 @@ function maw(f) {
     later(() => (m.className = ''), 420);
   }, 230);
 }
+// written down, for good
+function decide(k, eat) {
+  const moved = shore.note(k, eat),
+    found = learn(k, eat),
+    d = run.deeds;
+  run.last = eat ? 'ate' : 'spared';
+  D.add(d, 'master_' + k);
+  D.add(d, (eat ? 'ate_' : 'spared_') + k);
+  D.add(d, 'blade_' + sim.p.blade);
+  if (D.get(d, 'hurt') === run.unhurt) D.add(d, 'clean_' + k);
+  D.add(d, 'floor', run.floor + 1 + (run.upper ? run.upper.f + 1 : 0));
+  grow.chose(k, eat);
+  kid.chose(k, eat);
+  return { moved, found };
+}
 function choose(eat) {
   if (mode !== 'choice') return;
-  const moved = shore.note(cine.e.k, eat),
-    found = learn(cine.e.k, eat);
-  run.last = eat ? 'ate' : 'spared';
-  {
-    const k = cine.e.k,
-      d = run.deeds;
-    D.add(d, 'master_' + k);
-    D.add(d, (eat ? 'ate_' : 'spared_') + k);
-    D.add(d, 'blade_' + sim.p.blade);
-    if (D.get(d, 'hurt') === run.unhurt) D.add(d, 'clean_' + k);
-    D.add(d, 'floor', run.floor + 1);
-    grow.chose(k, eat);
-    kid.chose(k, eat);
-  }
+  const { moved, found } = decide(cine.e.k, eat);
   const fnd = [
     moved && (eat ? 'There will be an empty place on the shore.' : 'They go down to the shore, to see what it is like.'),
   ].filter(Boolean);
@@ -1952,7 +2005,7 @@ function choose(eat) {
   show(null);
   let shown = 0;
   const after = () => {
-    if (k === 'first') return ending(eat);
+    if (k === 'first') return upper.chair(eat) || ending(eat);
     if (found && !shown) {
       // their sword, before you go on up
       shown = 1;
@@ -1964,6 +2017,7 @@ function choose(eat) {
     if (depths.mends()) p.hp = p.max;
     p.saved = 0;
     if (run.road) return coast.after(k, eat);
+    if (run.upper) return upper.after(k, eat);
     run.floor++;
     run.room = 0;
     run.fell = 0;
@@ -2188,7 +2242,7 @@ function title() {
       $('b-cont-d'),
       s.run.road
         ? `Along the coast, ${roadName(s.run)}`
-        : `${FLOORS[s.run.floor].name}, ${s.run.deaths} ${s.run.deaths === 1 ? 'death' : 'deaths'}`,
+        : `${s.run.upper ? upper.name(s.run) : FLOORS[s.run.floor].name}, ${s.run.deaths} ${s.run.deaths === 1 ? 'death' : 'deaths'}`,
     );
   diffUI();
   ship.title(s);
@@ -2458,6 +2512,7 @@ function onEvent(v) {
   wide.event(v, sim, !rung && !tut);
   kid.event(v);
   if (!tut) ship.event(v);
+  upper.event(v);
   switch (v.k) {
     case 'swing': {
       const c = v.c,
@@ -2663,7 +2718,7 @@ function onEvent(v) {
       A.music(e.k, 3);
       fx.ring(e.x, e.z, 0.5, 6, 0.7, INKCOL[e.k], 0.7);
       sh(0.5);
-      banner(depths.phaseName(e), '');
+      banner(upper.phaseName(e) || depths.phaseName(e), '');
       break;
     case 'tech':
       A.play('tech', { id: v.id });
@@ -2865,10 +2920,18 @@ function tickHud() {
     b.classList.toggle('full', v >= 1);
   });
   {
-    const pk = run ? [run.floor, run.room, run.rush, rooms(run)].join() : '';
+    const pk = run ? [run.floor, run.room, run.rush, rooms(run), run.upper && run.upper.f].join() : '';
     if (pk !== progK) {
       progK = pk;
-      $('prog').replaceChildren(...(run && !run.rush && !run.below && !run.road && run.floor < 4 && !tut ? wide.dots(run) : []));
+      $('prog').replaceChildren(
+        ...(!run || run.rush || run.below || run.road || tut
+          ? []
+          : run.upper
+            ? [0, 1, 2, 3].map((i) => el('i', (i < run.room ? 'done' : i === run.room ? 'now' : '') + (i === 3 ? ' m' : '')))
+            : run.floor < 4
+              ? wide.dots(run)
+              : []),
+      );
     }
   }
   const M = sim.enemies.find((e) => e.master);
@@ -3007,6 +3070,7 @@ function camera(dt) {
           pen: 1.4,
           house: 2.15,
           rest: 1.75,
+          ...CAM.bg,
         }[e.k] || 1,
       hh =
         {
@@ -3024,9 +3088,10 @@ function camera(dt) {
           pen: 1.9,
           house: 3.3,
           rest: 2.5,
+          ...CAM.hh,
         }[e.k] || 1.8;
     if (cine.k === 'kneel') {
-      const far = cine.far || { horse: 1.18, pen: 1.12, house: 1.5 }[e.k] || 1;
+      const far = cine.far || { ...CAM.far, horse: 1.18, pen: 1.12, house: 1.5 }[e.k] || 1;
       tp = V(e.x - 1.3 + s, 2.0, e.z + 9.2 * (pt ? 2.25 : 1) * far);
       tl = V(e.x - 1.3, (pt ? -1.4 : 0.35) * far + (cine.up || 0), e.z);
       k = 4;
@@ -3420,6 +3485,7 @@ function draw(dt) {
   coast.draw(dt, clock);
   wide.draw(dt, clock, sim, mode === 'fight' && !!run);
   kid.draw(dt, clock);
+  upper.draw(dt, clock);
   field(dt);
   WF.draw(dt, sim);
   FF.draw(dt, sim, clock, !!run && ['fight', 'wait', 'dead'].includes(mode));
@@ -3617,6 +3683,7 @@ function step(dt, rest = false) {
     if (i.back || i.pause) ship.back();
     if ((panel === 'larder' || panel === 'blades') && i.back) menu();
     if (panel === 'tides' && i.back) depths.back();
+    if (panel === 'upage' && i.back) upper.shut();
     if (panel === 'pack' && (i.back || i.pause)) coast.back();
     if (panel === 'road' && (i.pause || i.back)) pause();
   }
@@ -3734,7 +3801,7 @@ function larder() {
     'Endings',
     Object.keys(ENDINGS)
       .map((k) => (s.ends && s.ends[k] ? [ENDINGS[k].title, 'found', 1] : ['An ending', 'not found', 0]))
-      .concat(depths.larder(), s.ends && s.ends.tide ? [['There and Back', 'found', 1]] : []),
+      .concat(depths.larder(), upper.larder(), s.ends && s.ends.tide ? [['There and Back', 'found', 1]] : []),
   );
   sec('Best times', [
     ['A full hunt', L.best ? clockS(L.best) : 'none yet', !!L.best],
@@ -3916,6 +3983,7 @@ window.__ets = {
   R,
   fx,
   frm,
+  masters: { ...ENEMIES, ...MASTERS },
   pay,
   tale,
   babble: B,
@@ -3973,6 +4041,7 @@ window.__ets = {
   unfoldTick: () => unfold.tick('homes'),
   ship,
   unfold,
+  upper,
   home,
   larder,
   pickBlade,

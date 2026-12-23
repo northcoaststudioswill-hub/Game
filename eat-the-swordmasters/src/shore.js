@@ -1,5 +1,6 @@
 // The shore: one small island where the people you spared live. Everything it needs is in this file and shoretalk.js;
 // main.js only tells it when to appear, gives it input, and is told when you walk up the stair.
+import { nameOf as upName } from './upper.js';
 import { WIDE as FIVE, LENGTH, standing } from './wideblades.js';
 import * as THREE from 'three';
 import { C, V, G, ink, part, Strands, lathe, ball, bladeGeo, merge, clamp, damp, lerp, TAU } from './gfx.js';
@@ -1731,7 +1732,11 @@ gl_FragColor=vec4(q,1.);}`,
         : [
             opt(
               'Carry on',
-              run.road ? 'You were part of the way along the coast.' : `${F.name}, floor ${run.floor + 1} of 5.`,
+              run.road
+                ? 'You were part of the way along the coast.'
+                : run.upper
+                  ? `${upName(run)}, above the chair.`
+                  : `${F.name}, floor ${run.floor + 1} of ${this.story && this.story.t.open.door != null ? 8 : 5}.`,
               go('cont'),
               this.from !== 'new',
             ),

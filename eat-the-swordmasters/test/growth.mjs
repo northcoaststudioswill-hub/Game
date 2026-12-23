@@ -2,6 +2,7 @@
 // node test/growth.mjs            all of it, under a minute        node test/growth.mjs ways 60    only the balance table, in full
 import { ROADWANTS } from '../src/roadwants.js';
 import { part } from './lib.mjs';
+import { UPWANTS } from '../src/upperwants.js';
 import { play, person, born, visit, rng, Grow, D, T } from './live.mjs';
 import * as W from '../src/wants.js';
 import * as L from '../src/longtalk.js';
@@ -215,7 +216,7 @@ if (part('done')) {
   };
   const slow = [];
   let worst = '';
-  const out = new Set(ROADWANTS.map((q) => q.id)); // those are done along the coast: test/road.mjs
+  const out = new Set([...ROADWANTS, ...UPWANTS].map((q) => q.id)); // those are done along the coast and above the chair: test/road.mjs, test/upper.mjs
   for (const q of W.WANTS) {
     if (out.has(q.id)) continue;
     const h = HOW[q.id] || {};

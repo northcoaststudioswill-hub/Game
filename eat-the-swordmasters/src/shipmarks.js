@@ -20,6 +20,7 @@ export const ROWS = [
   { id: 'stair', name: 'On the way up' },
   { id: 'other', name: 'Not on purpose' },
 ];
+const UPENDS = ['end_more', 'end_landing', 'end_bottom'];
 export const MARKS = [
   // ---- with the sword
   { id: 'doorman', row: 0, pic: 'shell', name: 'Doorman', how: 'Turn away five hundred blows.', of: 500, n: (c) => c.all('parry') },
@@ -57,6 +58,10 @@ export const MARKS = [
   // ---- on the way up
   { id: 'chair', row: 3, pic: 'elite', name: 'It is only a chair', how: 'Get to the top of the stair.', n: (c) => keys(c.ends).length },
   { id: 'ends', row: 3, pic: 'splinter', name: 'It depends who you ask', how: 'Reach the top three different ways.', of: 3, n: (c) => ['eater', 'school', 'between'].filter((k) => c.ends[k]).length },
+  { id: 'upper', row: 3, pic: 'under', name: 'Was that always there?', how: 'Move the chair.', hush: 1, n: (c) => c.all('upper') },
+  { id: 'uptop', row: 3, pic: 'elite', name: 'Eight flights', how: 'Go as far up as there is any up.', hush: 1, n: (c) => sum(c, UPENDS) },
+  { id: 'upends', row: 3, pic: 'splinter', name: 'It needed finishing', how: 'Finish the stair in all three ways.', of: 3, hush: 1, n: (c) => UPENDS.filter((k) => c.all(k)).length },
+  { id: 'rivals', row: 2, pic: 'stranger', name: 'A small following', how: 'Beat each of the three who keep coming back.', of: 3, n: (c) => ['nettle', 'plank', 'bunting'].filter((k) => (((c.led.wide || {}).riv || {})[k] || {}).n).length },
   { id: 'fewfalls', row: 3, pic: 'slip', name: 'You must have a very good reason', how: 'Get to the top without falling once.', n: (c) => c.all('feat_unfallen') },
   { id: 'trench', row: 3, pic: 'hunger', name: 'It is quieter down there', how: 'Beat five masters in the trench.', of: 5, n: (c) => c.all('trench') },
   { id: 'ways', row: 3, pic: 'splinter', name: 'There is more than one way to leave a house', how: 'Get to the top three different ways of setting out.', of: 3, n: (c) => sum(c, keys(WAYS).map((k) => 'wonway_' + k)) },

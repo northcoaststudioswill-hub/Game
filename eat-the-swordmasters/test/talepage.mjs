@@ -392,7 +392,7 @@ for (const [w, h] of [
     const r = await p.evaluate((above) => {
       const G = __ets,
         seen = [];
-      if (above) G.story.above(true);
+      G.story.above(!!above);
       const hunt = () => {
         G.goto(0, 0);
         adv(30, null, false);

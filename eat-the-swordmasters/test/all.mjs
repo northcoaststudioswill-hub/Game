@@ -27,6 +27,7 @@ const T = [
   ['options', ['test/options.mjs'], { set: 5, 'keys,pad': 8, 'right,left': 6 }],
   ['fuzz', ['test/fuzz.mjs', String(14 * SLOW), String(seed)], 18],
   ['fuzz2', ['test/fuzz.mjs', String(14 * SLOW), String(seed + 1), 'coast'], 18],
+  ['fuzz3', ['test/fuzz.mjs', String(14 * SLOW), String(seed + 2), 'upper'], 18],
   ['deep', ['test/deep.mjs'], { tides: 18, under: 6 }],
   ['depths', ['test/depths.mjs'], { before: 5, down: 14, rooms: 12 }],
   ['names', ['node_modules/eslint/bin/eslint.js', 'src'], 3],
@@ -54,6 +55,8 @@ const T = [
   ['talepage', ['test/talepage.mjs'], 60],
   ['talesound', ['test/talesound.mjs'], 25],
   ['samples', ['test/samples.mjs'], 20],
+  ['upper', ['test/upper.mjs', '9'], 60],
+  ['uppage', ['test/upperpage.mjs'], 60],
   ['ship', ['test/ship.mjs'], { 'saves,front': 14, 'trouble,sizes': 18, pads: 6 }],
   ['release', ['test/release.mjs'], 14],
 ]; // prettier-ignore

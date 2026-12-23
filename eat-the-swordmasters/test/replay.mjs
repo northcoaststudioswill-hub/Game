@@ -10,6 +10,7 @@ import { bond, room, seat, HAZ } from '../src/run.js';
 import { enter, enterMaster, newTide } from '../src/tides.js';
 import { enterBelow, LEVELS, dress } from '../src/below.js';
 import { Hunt } from '../src/growth.js';
+import * as U from '../src/upper.js';
 import { Tape, Reel, open, advance, pack, unpack, check, sum, mendStart, SORRY, better, FORMAT } from '../src/replay.js';
 const N = +process.argv[2] || 900;
 let s = (+process.argv[3] || 5) * 7919 + 13;
@@ -88,7 +89,7 @@ function stair(i) {
   const T = new Tape(() => run);
   sim.tape = T;
   const hunt = new Hunt(run, sim);
-  const kind = i % 4;
+  const kind = i % 5;
   run.floor = (R() * (kind ? 4 : 5)) | 0;
   run.seats.slice(0, run.floor).forEach((k) => (R() < 0.5 ? run.eaten : run.spared).push(k));
   if (R() < 0.4) run.help = ['hand', 'chick'];
@@ -106,6 +107,14 @@ function stair(i) {
     sim.hunter = run.hunt;
     if (run.tide || !['hunt', 'elite'].includes(run.door)) enter(sim, run, R);
     else sim.startWaves(room(R, run), run.floor, HAZ[run.floor]);
+  } else if (kind === 4) {
+    // above the chair: another ground, other people, and whoever you let go on the way
+    Object.assign(run, { floor: 4, eaten: ['reed', 'first'], spared: ['abbot', 'lamp'] });
+    U.begin(R, run, { m: {}, upper: { met: Object.fromEntries(U.NEWCOMERS.map((k) => [k, 1])) } });
+    run.upper.f = ((i / 5) | 0) % 3;
+    if (run.upper.f) run.upper.fates[run.upper.seats[run.upper.f - 1]] = R() < 0.5 ? 'ate' : 'spared';
+    if (R() < 0.5) U.enterRoom(sim, run, R);
+    else U.enterMaster(sim, run);
   } else {
     run.below = 1;
     run.level = [0, 1, 3][i % 3];

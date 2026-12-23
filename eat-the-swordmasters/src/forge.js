@@ -1290,8 +1290,9 @@ export function cast(S, id, tg, o = {}) {
       }
       break;
     default:
-      W.cast2(S, id, tg, k, g);
+      W.cast2(S, id, tg, k, g, (q, K) => cast(S, q, tg, { k: K, ghost: g }));
   }
+  if (!g && id !== 'joiner') p.uLast = id; // what One More would do again
 }
 // a free second press, while the stand-in is up
 export function trapdoor(S) {

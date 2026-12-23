@@ -42,6 +42,7 @@ export const STEPS = [
   { id: 'special', at: 'door', when: (c) => c.ended && c.homes >= 1 }, // rooms that are not only a fight
   { id: 'tides', at: 'home', when: (c) => c.ended && c.has('special') },
   { id: 'rush', at: 'home', when: (c) => c.ended && c.has('tides') }, // five courses
+  // the way on past the chair: for somebody who has been to it twice, and has had a look at everything else
   { id: 'clues', at: 'home', when: (c) => c.ended && c.has('tides') && c.homes >= 6 }, // something about the bottom step
 ];
 export const ROUND = 2; // which round of work this is. Old saves have everything from before it

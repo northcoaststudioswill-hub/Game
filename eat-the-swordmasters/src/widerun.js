@@ -17,6 +17,7 @@ export const ROOMS = 3; // fights per floor before the master, on the stair as i
 // give run.above a number for it
 export function rooms(run, f = (run && run.floor) || 0) {
   const w = run && run.wide;
+  if (run && run.upper) return 3; // above the chair (upper.js) every floor is three rooms, and then somebody
   if (f > 4) return typeof (run && run.above) === 'number' ? run.above : ROOMS;
   if (f === 4) return w && w.top ? 1 : 0;
   return (w && w.n) || ROOMS;

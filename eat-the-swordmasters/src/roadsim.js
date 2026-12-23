@@ -36,6 +36,7 @@ const box = (A, x, z) => {
 export function off(A, x, z, wade = false) {
   let d = A.kind === 'bar' ? box(A, x, z) : (hyp(x / (A.x * A.k), z / (A.z * A.k)) - 1) * Math.min(A.x, A.z) * A.k;
   if (A.hole) d = Math.max(d, (1 - hyp(x / A.hole[0], z / A.hole[1])) * A.hole[1]);
+  if (A.lo != null) d = Math.max(d, A.lo - x, x - A.hi); // a floor that is not all there (uppersim.js)
   if (!wade) for (const h of A.holes) if (h.on) d = Math.max(d, h.r - hyp(x - h.x, z - h.z));
   return d;
 }
@@ -59,6 +60,7 @@ export function keep(A, o, wade, slide = 9) {
       o.z /= q;
     }
   }
+  if (A.lo != null) o.x += clamp(clamp(o.x, A.lo + 0.25, A.hi - 0.25) - o.x, -slide, slide);
   const out = (hx, hz, rx, rz) => {
     const dx = o.x - hx,
       dz = o.z - hz,
