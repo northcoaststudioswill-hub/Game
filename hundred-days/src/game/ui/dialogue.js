@@ -41,8 +41,8 @@ export class Dialogue {
     else if (fresh || text !== this.text) this.speak(text);
     this.opts.innerHTML = '';
     opts.forEach(([label], i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = keyed(label); b.onclick = () => this.pick(i); this.opts.append(b); });
-    el.classList.toggle('many', opts.length > 4); document.body.classList.toggle('reading', !!html && !kind);
-    d.opts = opts; d.sel = 0; this.mark(); this._measure(); if (html) this._more();
+    el.classList.toggle('many', opts.length > 4); const read = !!html && !kind; document.body.classList.toggle('reading', read); if (read) { this.ui.stage.open('read'); this.ui.stage.show({ blur: 8 }); } else this.ui.stage.close('read'); // the place itself, held still and out of focus (stage.js)
+    d.opts = opts; d.sel = 0; this.mark(); this._measure(); this._more();
     if (fresh) this.game.sound.ui?.(html ? 'page' : 'open');
   }
 
@@ -59,11 +59,11 @@ export class Dialogue {
     if (prefs.speech === 'instant') { this.finish(); const c = this.d?.speaker || this.d?.c; if (c) this.game.sound.voice(c.dna.seed, 3 + text.length / 25, 0.055, { force: true }); }
   }
   /** Is there more of the page than can be seen? */
-  _more() { const s = this.speech; this.el.classList.toggle('more', this.el.classList.contains('reading') && s.scrollTop + s.clientHeight < s.scrollHeight - 12); }
+  _more() { const s = this.speech; this.el.classList.toggle('more', s.scrollTop + s.clientHeight < s.scrollHeight - 12); }
   finish() {
     if (!this.typing) return;
     if (this.n < this.line.length) this.game.sound.hush();
-    this.typing = false; this.el.classList.remove('typing'); this.speech.firstChild.textContent = this.line; if (this.speech.lastChild !== this.speech.firstChild) this.speech.lastChild.remove();
+    this.typing = false; this.el.classList.remove('typing'); this._more(); this.speech.firstChild.textContent = this.line; if (this.speech.lastChild !== this.speech.firstChild) this.speech.lastChild.remove();
     const d = this.game.dialog; if (d?.c) d.talkT = Math.min(d.talkT ?? 0, 0.7);
   }
 

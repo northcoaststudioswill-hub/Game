@@ -63,7 +63,7 @@ export class Notices {
       return;
     }
     // a page is open, or a fight on: whatever there is to say waits until it is over
-    const G = this.game, wait = G.paused || (G.dialog && (!G.dialog.c || innerHeight < 480)) || G.fight?.busy; // (on a phone there is no room beside a face)
+    const G = this.game, wait = G.paused || (G.dialog && (!G.dialog.c || innerHeight < 480)) || G.fight?.busy || G.action?.rhythm?.busy; // (on a phone there is no room beside a face)
     if (wait) { if (this.el.classList.contains('on')) this.el.classList.remove('on'); return; } if (this.now && !this.el.classList.contains('on')) this.el.classList.add('on');
     if (this.now) {
       this.left -= dt * (this.queue.length && !this.grave?.has(this.now) ? 1.5 : 1);

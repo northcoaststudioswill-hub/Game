@@ -26,18 +26,19 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 const CSS = `
 #rhythm{position:fixed;inset:0;pointer-events:none;color:#fff;text-align:center;text-shadow:var(--sh)}
-#rhythm::before{content:'';position:absolute;inset:0;background:linear-gradient(#0b141c00 30%,#0b141c99 62%,#0b141cd9)}
-#rhythm .rw{position:absolute;left:50%;bottom:max(1.2rem,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(44rem,94vw);pointer-events:auto;cursor:pointer;touch-action:none}
+#rhythm::before{content:'';position:absolute;inset:0;background:linear-gradient(#0b141c8c,#0b141c00 24%,#0b141c00 44%,#0b141c99 70%,#0b141cd9)}
+#rhythm .rw{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:max(1.2rem,env(safe-area-inset-bottom));pointer-events:auto;cursor:pointer;touch-action:none}
+#rhythm .rt{position:absolute;left:2.8rem;right:3rem;top:var(--mt);text-align:left}
 #rhythm.tap{pointer-events:auto;touch-action:none}
 #rhythm .rt b{display:block;font:600 var(--h2)/1.05 var(--serif)}
 #rhythm .rt span{display:block;margin-top:.6rem;font:450 var(--f4)/1.4 var(--sans);opacity:.9;text-wrap:balance}
-#rhythm .rd{position:relative;width:28rem;height:28rem;margin:1.4rem auto 0}
+#rhythm .rd{position:relative;width:28rem;height:28rem;margin:0;flex:none}
 #rhythm canvas{width:100%;height:100%;display:block}
 #rhythm .rk{position:absolute;left:50%;bottom:17%;transform:translateX(-50%)}#rhythm .rk .gl{height:2.6rem}#rhythm.tap .rk{display:none}
-#rhythm .rf{position:absolute;left:0;right:0;top:21%;font:500 var(--h3)/1 var(--serif);font-style:italic}
+#rhythm .rf{position:absolute;left:0;right:0;top:13%;font:500 var(--h3)/1 var(--serif);font-style:italic}
 #rhythm .rl{display:inline-flex;gap:.7rem;align-items:center;justify-content:center;min-height:4.4rem;padding:0 1.6rem;font:450 var(--f3)/1 var(--sans);opacity:.85;cursor:pointer;pointer-events:auto}#rhythm .rl .gl{height:2rem}#rhythm.tap .rl .gl{display:none}
-@media (orientation:landscape){#rhythm::before{background:linear-gradient(270deg,#0b141cd9,#0b141c99 34%,#0b141c00 64%)}#rhythm .rw{left:auto;right:6vw;transform:none;bottom:50%;translate:0 50%;width:min(40rem,42vw)}}
-@media (max-height:480px){#rhythm .rw{display:grid;grid-template:"t d" 1fr "l d" auto/minmax(0,1fr) auto;column-gap:2rem;width:min(56rem,64vw);right:3vw;align-items:center}#rhythm .rt{grid-area:t;align-self:end;text-align:right}#rhythm .rt b{font-size:2.4rem}#rhythm .rd{grid-area:d;margin:0}#rhythm .rl{grid-area:l;justify-self:end;padding:0}}
+@media (orientation:landscape){#rhythm::before{background:linear-gradient(270deg,#0b141cd9,#0b141c99 34%,#0b141c00 64%)}#rhythm .rw{inset:0 6vw 0 auto;width:min(40rem,42vw);justify-content:center;padding:0}#rhythm .rt{position:static;text-align:center;margin-bottom:2rem}}
+@media (max-height:480px){#rhythm .rw{display:grid;grid-template:"t d" auto "l d" auto/minmax(0,1fr) auto;align-content:center;column-gap:2rem;width:min(56rem,64vw);right:3vw}#rhythm .rt{grid-area:t;align-self:end;text-align:right;margin:0}#rhythm .rt b{font-size:2.4rem}#rhythm .rd{grid-area:d;margin:0}#rhythm .rl{grid-area:l;justify-self:end;padding:0}}
 `;
 
 export class Rhythm {
