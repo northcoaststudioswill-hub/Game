@@ -733,3 +733,19 @@ Most of a file used to be one plain cadet, over and over. The names on the plate
 - **The front hand on a lance** is put there by the rig, not by the pose: `L: { hold: 1, at: metres }` in any pose or key slides the left hand along whatever the right one holds (`rig.js`, `onPole`). `hold` eases like any number, so the hand comes off and goes back on by itself.
 - **Falls.** The rank and file (`folkFalls`) have two ways down each way instead of one: `fallB2`, a knee and a hand to where it hurts, and over on that side; `fallF2`, a step too far and a hand put out for the ground. The named keep theirs.
 - **A file leader's order** is two beats: the blade straight up (`orderUp`), then down onto the man (`order`). Hit them during it and nobody goes.
+
+### House Violet: the ones beside him (OURS; no dialogue changed)
+
+Violet has no patron, so what they carry they made. `ALLIES` and `allyOf(k, n, day)` in `run.js`; the gear is in `char/kit.js`.
+
+| `ALLIES` | How to tell | What they do | From day 26 |
+|---|---|---|---|
+| `pole` | a tent pole with a camp knife tied on, a bound forearm | keeps them off at the length of it (`pike`) | a real lance, Teal's |
+| `quick` | a blanket for a cloak, the blade trailed low behind | goes for whoever has just been staggered (`finish`) | the same |
+| `lid` | a shield of crate boards, one of them painted | keeps near Kael and takes on whoever is nearest him (`by`, `draws`); the shield can be knocked off | one of Teal's shields with violet daubed over it |
+
+- A computer has all three; the light setting has two (`pole` and `lid`). `lid` is the big sandy one from the crowd (`VIOLET_LINE(2)`), so there is no new body to send.
+- Their faces move in a fight, as Teal's do. When it is over each stands down in their own way (`leanPole`, `spent`, `lowered`) and lays the weapon down to sit for bread.
+- The kit is for fights only: `clearFoes` takes it off, and the crowd is cut from them bare (`kit.bare`).
+- `onPole` never asks for more arm than there is: past that the hand comes back along the shaft.
+- `aftermath` moves his own out of the lens and keeps the pump house and the slip off the fallen; `bread` turns him to face a clear way.

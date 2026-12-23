@@ -244,7 +244,7 @@ export class CadetAI {
     for (const c of this.pick()) {
       if (!c.alive() || c.state === 'cine') continue;
       let n = 0; for (const a of this.ring.all) if (a !== this && a.foe === c && a.me.alive()) n++;
-      const sc = me.pos.distanceTo(c.pos) + Math.min(4, n) * (c.player ? 0.9 : 2.2) - (c.player ? (this.o.keen ?? 1.5) : 0) - (c === this.foe ? 1 : 0) + (c.state === 'down' ? 3 : 0);
+      const sc = me.pos.distanceTo(c.pos) + Math.min(4, n) * (c.player ? 0.9 : 2.2) - (c.player ? (this.o.keen ?? 1.5) : 0) - (c === this.foe ? 1 : 0) + (c.state === 'down' ? 3 : 0) - (c.draws || 0) + (this.o.by ? this.o.by.pos.distanceTo(c.pos) * 0.9 : 0) - (this.o.finish && (c.state === 'stagger' || c.state === 'hit') ? 2.4 : 0);
       if (sc < bs) { bs = sc; best = c; }
     }
     return best;

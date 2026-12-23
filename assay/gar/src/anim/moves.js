@@ -821,10 +821,10 @@ export function moveList(def, J, bare = false) {
   if (L.lunge && !bare) { const s = L.lunge, tw = s.lungeAt[0] + 0.02, tc = s.hit[0] + 0.035;
     L.pike = new Clip([
       [0, REST],
-      [tw, { hips: g('hips', [0, -0.05, -0.12]), spine: [2, -12, 0], R: blade([-0.25, -0.32, -0.12], [0.6, 0.15, 0.78], [0, 0.98, -0.17], [-0.8, -0.1, -0.6]), L: { ...hand([-0.06, -0.21, 0.35], [-0.95, 0.15, 0.2], [0, 0.9, 0.4], [0.8, -0.5, 0]), hold: 1, at: 0.44 }, gripL: 0.8 }, 'out'],
-      [tc, { hips: g('hips', [0, -0.18, 0.36]), spine: [12, 10, 0], head: [-6, -8, 0], R: blade([-0.17, -0.2, 0.36], [0.27, 0.16, 0.95], [0, 0.98, -0.16], [-0.8, -0.4, -0.2]), L: { ...hand([-0.1, -0.17, 0.45], [-0.9, 0.2, 0.35], [0, 0.9, 0.4], [0.8, -0.5, 0]), hold: 1, at: 0.2 }, gripL: 0.8,
+      [tw, { hips: g('hips', [0, -0.05, -0.12]), spine: [2, -20, 0], neck: [0, 14, 0], head: [-2, 26, 0], R: blade([-0.29, -0.27, -0.01], [0.7, 0.12, 0.7], [0, 0.98, -0.17], [-0.8, -0.1, -0.6]), L: { ...hand([-0.06, -0.21, 0.35], [-0.95, 0.15, 0.2], [0, 0.9, 0.4], [0.8, -0.5, 0]), hold: 1, at: 0.44 }, gripL: 0.8 }, 'out'],
+      [tc, { hips: g('hips', [0, -0.18, 0.44]), spine: [12, -4, 0], neck: [0, 10, 0], head: [-6, 14, 0], R: blade([-0.15, -0.2, 0.22], [0.5, 0.16, 0.85], [0, 0.98, -0.16], [-0.8, -0.4, -0.2]), L: { ...hand([-0.1, -0.17, 0.45], [-0.9, 0.2, 0.35], [0, 0.9, 0.4], [0.8, -0.5, 0]), hold: 1, at: 0.2 }, gripL: 0.8,
         fR: { p: [-0.16, 0.086, -0.4], yaw: -50, pitch: 14 }, fL: { p: [0.1, 0.086, 0.74], yaw: 4 } }, 'snap'],
-      [tc + 0.14, { hips: g('hips', [0, -0.17, 0.34]) }, 'lin'],
+      [tc + 0.14, { hips: g('hips', [0, -0.17, 0.42]) }, 'lin'],
       [s.len, REST, 'io'],
     ], { hit: s.hit, cancel: s.cancel, lunge: s.lunge, lungeAt: s.lungeAt, dmg: s.dmg, poise: s.poise, push: s.push, reach: s.reach, arc: s.arc, name: 'Lance' }); }
   // the old names, for anything that still asks for them
@@ -917,6 +917,10 @@ export function moveList(def, J, bare = false) {
     // a file leader sending two in: the blade straight up where they can all see it, and then down onto the man (OURS)
     stances.orderUp = { ...stances.accuse, hips: [0, 0, -0.02], spine: [-8, 8, 0], head: [-4, -8, 0], R: blade([-0.2, 0.34, 0.12], [-0.1, 0.97, -0.2], [0, 0.2, 0.97], [-0.9, 0, 0.2]), L: hand([0.4, -0.02, 0.2], [0.7, 0.3, 0.6], [-0.3, 0.9, 0.1], [0.7, -0.5, -0.2]), gripR: 1, gripL: 0.1 };
     stances.order = { ...stances.accuse, spine: [14, 4, 0], head: [-10, -4, 0], R: blade([-0.2, 0.04, 0.5], [-0.3, 0.06, 0.95], [0, 1, -0.06], [-0.7, -0.6, -0.1]), L: hand([0.44, -0.1, -0.12], [0.85, 0.1, -0.4], [-0.1, 0.95, 0.2], [0.6, -0.5, -0.4]), gripR: 1, gripL: 0.1 };
+    // when it is over and they are still on their feet (House Violet, OURS): hung on the pole; bent over the blade with the point in the ground; the shield let hang
+    stances.leanPole = { hips: [-0.03, -0.03, 0], hipRot: [0, 6, 3], spine: [8, -6, -4], neck: [6, 0, 0], head: [10, 4, -6], ...ft, R: blade([-0.1, -0.48, 0.27], [0.05, 0.99, 0.0], [0, 0.04, -1], [-0.8, -0.3, -0.2]), L: { ...hand([-0.1, -0.14, 0.33], [-0.9, 0.2, 0.3], [0, 0.4, -0.9], [0.8, -0.6, 0]), hold: 1, at: 0.36 }, gripR: 1, gripL: 0.85 };
+    stances.spent = { hips: [0, -0.1, -0.08], hipRot: [10, 0, 0], spine: [34, 0, 0], neck: [8, 0, 0], head: [12, 0, 0], fL: ft0('L', [0.05, 0, 0.04], 16), fR: ft0('R', [-0.05, 0, 0.0], -16), R: blade([-0.03, -0.27, 0.28], [0.02, -0.88, 0.46], [0, 0.46, 0.88], [-0.85, -0.3, 0]), L: { ...hand([0.05, -0.3, 0.3], [-0.9, 0, 0.3], [0, 0.9, 0.3], [0.85, -0.3, 0]), hold: 1, at: -0.075 }, gripR: 1, gripL: 0.85 };
+    stances.lowered = { hips: [0.02, -0.03, 0], hipRot: [0, -8, -2], spine: [7, 6, 2], neck: [6, 0, 0], head: [8, 4, 4], ...ft, R: blade([-0.27, -0.5, 0.08], [-0.1, -0.86, 0.5], [0, 0.5, 0.86], [-0.7, -0.2, -0.6]), L: hand([0.3, -0.5, 0.04], [0.05, -0.99, 0.1], [-1, 0, 0], [0.7, -0.2, -0.6]), gripR: 1, gripL: 0.6 };
     // the last night: a rag worked up a blade laid across him, and back; and a letter written on his knee
     stances.oil = { hips: [0, -0.02, 0], hipRot: [0, 6, 0], spine: [8, 0, 0], neck: [8, 0, 0], head: [12, 6, 0], ...ft,
       R: blade([-0.2, -0.34, 0.24], [0.88, 0.32, 0.34], [-0.3, 0.95, 0], [-0.8, -0.4, -0.3]), L: hand([0.0, -0.25, 0.32], [-0.3, -0.5, 0.8], [0, -1, -0.3], [0.8, -0.5, 0]), gripR: 1, gripL: 0.7 };

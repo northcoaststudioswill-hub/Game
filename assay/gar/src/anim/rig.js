@@ -131,6 +131,9 @@ export class Rig {
     const hq = this.b.handR.getWorldQuaternion(new THREE.Quaternion()), d = this.blade.aim.clone().applyQuaternion(hq), P = this.c.sockets.gripR.getWorldPosition(new THREE.Vector3()), s = this.c.root.getWorldScale(_e).x;
     const f = new THREE.Vector3(-0.94, 0.3, 0.1).applyQuaternion(cq); f.addScaledVector(d, -f.dot(d)).normalize(); const n = new THREE.Vector3().crossVectors(f, d).normalize(); if (n.y < 0) n.negate();
     const q = orient(this.hand.L.a, this.hand.L.n, f, n); P.addScaledVector(d, (H.at ?? 0.42) * s).sub(this.c.sockets.gripL.position.clone().multiplyScalar(s).applyQuaternion(q));
+    // no further up it than his arm is long: past that the hand comes back along the shaft to where he can hold it
+    const v = P.clone().sub(this.b.upperL.getWorldPosition(new THREE.Vector3())), R = (this.lens.upperL + this.lens.foreL) * s * 0.985, k = v.dot(d), c = v.lengthSq() - R * R;
+    if (c > 0) { const D = k * k - c; P.addScaledVector(d, D > 0 ? (k > 0 ? -k + Math.sqrt(D) : -k - Math.sqrt(D)) : -k); }
     T.lerp(P, Math.min(1, H.hold)); return q;
   }
 

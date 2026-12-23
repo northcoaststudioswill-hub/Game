@@ -44,7 +44,7 @@ function shapes() {
   const ties = mergeGeometries([-1, 1].map(s => put(ring(0.08, 0.0075, 18), [s * 0.12, -s * 0.0145, 0], [0, Math.PI / 2, 0])));
   // a lance, along +z as a blade is, measured from the hand: ash, bound where it is held and under the head, and a leaf of steel. 1.3 long in front
   const pole = put(tube(0.0115, 0.0145, 1.72, 10), [0, 0, 0.24], [Math.PI / 2, 0, 0]);
-  const leaf = put(open(new THREE.CylinderGeometry(1e-4, 0.034, 0.19, 4, 1)), [0, 0, 1.225], [Math.PI / 2, 0, 0], [1, 0.36, 1]), root = put(open(new THREE.CylinderGeometry(0.034, 0.012, 0.05, 4, 1)), [0, 0, 1.105], [Math.PI / 2, 0, 0], [1, 0.36, 1]);
+  const leaf = put(open(new THREE.CylinderGeometry(1e-4, 0.034, 0.19, 4, 1)), [0, 0, 1.225], [Math.PI / 2, 0, 0], [1, 1, 0.36]), root = put(open(new THREE.CylinderGeometry(0.034, 0.012, 0.05, 4, 1)), [0, 0, 1.105], [Math.PI / 2, 0, 0], [1, 1, 0.36]);
   const head = mergeGeometries([leaf, root, put(tube(0.0165, 0.018, 0.1, 10), [0, 0, 1.05], [Math.PI / 2, 0, 0]), put(open(new THREE.ConeGeometry(0.0155, 0.06, 8)), [0, 0, -0.65], [-Math.PI / 2, 0, 0])]);
   const bound = mergeGeometries([put(tube(0.0165, 0.0165, 0.2, 10), [0, 0, 0], [Math.PI / 2, 0, 0]), put(tube(0.0165, 0.0165, 0.16, 10), [0, 0, 0.42], [Math.PI / 2, 0, 0]), put(tube(0.0155, 0.0155, 0.07, 10), [0, 0, 0.96], [Math.PI / 2, 0, 0])]);
   // the half cape of a trained blade, off the left shoulder and down the back of him: gathered at the top, fuller and in folds below
@@ -53,36 +53,57 @@ function shapes() {
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; I.push(...(flip ? [a, c, b, b, c, d] : [a, b, c, b, d, c])); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return open(g); };
   const cape = mergeGeometries([fall(false), fall(true)]), clasp = mergeGeometries([-0.62, 0.95].map(a => put(open(new THREE.SphereGeometry(0.02, 10, 6)), [Math.sin(a) * 0.187, -0.012 - 0.055 * Math.max(0, a - 0.35), -Math.cos(a) * 0.16], [0, 0, 0], [1, 1, 0.6])));
-  return made = { cape, clasp, pole, head, bound, field, iron, hat, band, barrel, trim: mergeGeometries([comb, brow]), dark: mergeGeometries([...slit, ...holes]), cloth, staff, tip, roll, ties };
+  // House Violet has no patron and has been sent nothing: what it carries it made. A shield of five boards off a crate, two battens and
+  // the nails; one of the boards somebody has taken the trouble to paint
+  const board = (i) => { const x = i * 0.108, h = Math.sqrt(0.29 ** 2 - Math.max(0, Math.abs(x) - 0.03) ** 2) - 0.014 * ((i * 7 + 20) % 3); return put(open(new THREE.BoxGeometry(0.102, h * 2, 0.018)), [x, 0.008 * ((i * 5 + 15) % 3 - 1), 0.012], [0, 0, 0.012 * ((i * 3 + 9) % 3 - 1)]); };
+  const boardsA = mergeGeometries([board(-2), board(1)]), boardsB = mergeGeometries([board(-1), board(2)]), boardP = board(0);
+  const battens = mergeGeometries([0.125, -0.12].map((y, i) => put(open(new THREE.BoxGeometry(0.5, 0.042, 0.014)), [0, y, 0.028], [0, 0, i ? 0.03 : -0.02])));
+  const nails = mergeGeometries([-2, -1, 0, 1, 2].flatMap(i => [0.125, -0.12].map(y => put(open(new THREE.SphereGeometry(0.0075, 6, 4)), [i * 0.1, y, 0.036]))));
+  // one of Teal's, after the raids, with Violet daubed over it: a hand's work, and it ran
+  const daub = (() => { const n = 40, P = [0, 0, dome(0) + 0.019], I = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, run = Math.max(0, -Math.cos(a)) ** 6 * 0.03 * (1 + Math.sin(i * 2.3)), r = Math.min(0.272, 0.222 + 0.012 * Math.sin(a * 3 + 1) + 0.009 * Math.sin(a * 7) + run); for (const u of [0.5, 1]) P.push(Math.sin(a) * r * u, Math.cos(a) * r * u, dome(r * u) + 0.0185); }
+    for (let i = 0; i < n; i++) { const a = 1 + i * 2, b = 1 + ((i + 1) % n) * 2; I.push(0, b, a, a, b, b + 1, a, b + 1, a + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return open(g); })();
+  // a tent pole with a camp knife let into the end of it and tied there
+  const knife = mergeGeometries([put(open(new THREE.CylinderGeometry(1e-4, 0.021, 0.12, 4, 1)), [0.004, 0, 1.3], [Math.PI / 2, 0, 0], [1, 1, 0.3]), put(open(new THREE.CylinderGeometry(0.021, 0.021, 0.16, 4, 1)), [0.004, 0, 1.16], [Math.PI / 2, 0, 0], [1, 1, 0.3])]);
+  const cord = mergeGeometries([...[0.98, 1.0, 1.02, 1.055, 1.075, 1.095].map((z, i) => put(ring(0.0155, 0.0052, 12), [0, 0, z], [0.12 * (i % 2 ? 1 : -1), 0, 0])), ...[-0.05, -0.03, -0.01, 0.01, 0.03, 0.05].map(z => put(ring(0.0145, 0.004, 12), [0, 0, z]))]);
+  // linen, wound round a forearm and tucked in
+  const wound = mergeGeometries([0, 1, 2, 3, 4].map(i => put(tube(0.054 - i * 0.0022, 0.0555 - i * 0.0022, 0.034, 14), [0, i * 0.027, 0], [0.09 * (i % 2 ? 1 : -1), 0, 0.07])));
+  return made = { boardsA, boardsB, boardP, battens, nails, daub, knife, cord, wound, cape, clasp, pole, head, bound, field, iron, hat, band, barrel, trim: mergeGeometries([comb, brow]), dark: mergeGeometries([...slit, ...holes]), cloth, staff, tip, roll, ties };
 }
 
 // everything one body might be sent out in, hung on him and put out of sight. Returns { show(list), parts }
-export function kitFor(c) {
+export function kitFor(c, team = 'teal') {
   const S = shapes(), J = c.J, w = c.wear, parts = {}, M = {}, k = (c.def.height ?? 1.78) / 1.78;
   const mat = (key, kind, o) => M[key] || (M[key] = makeMaterial(kind, o, w));
   const steel = () => mat('steel', 'steel', { color: '#a9adb0', rough: 0.4 }), gilt = () => mat('gilt', 'gilt', {}), dark = () => mat('dark', 'dark', {}), hide = () => mat('hide', 'leather', { color: '#4a3324' }), wool = () => mat('wool', 'cloth', { color: '#8d7350' });
   // his House's colour, in a paint of his own (named as his shoulders' is, so that what turns one House into the other turns this too)
-  const own = c.mat['accent+kit'] = mat('own', 'cloth', { color: '#' + (c.mat.accent?.color.getHexString() ?? '2f8f86') }); c.own?.add(own);
+  const V8 = team === 'violet', own = mat('own', 'cloth', { color: V8 ? '#5a3a9e' : '#' + (c.mat.accent?.color.getHexString() ?? '2f8f86') }); if (!V8) { c.mat['accent+kit'] = own; c.own?.add(own); }
   const add = (name, bone, at, list) => { const g = new THREE.Group(); g.name = 'kit-' + name; g.position.copy(at); g.scale.setScalar(k); for (const [geo, m] of list) { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); } g.visible = false; c.bones[bone].add(g); parts[name] = g; return g; };
   { // the shield lies along the outside of the left forearm: as the arm comes up across him, it faces what is in front
     const a = V(J.handL).sub(V(J.foreL)), l = a.length(); a.normalize(); const n = new THREE.Vector3(1, 0, 0.15).addScaledVector(a, -new THREE.Vector3(1, 0, 0.15).dot(a)).normalize();
-    const g = add('shield', 'foreL', a.clone().multiplyScalar(l * 0.62).addScaledVector(n, 0.062 * k), [[S.field, own], [S.iron, steel()]]);
-    g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(a, new THREE.Vector3().crossVectors(n, a), n)); }
-  const crown = new THREE.Vector3(0, 0, 0.012 * k);
+    const arm = (name, list) => add(name, 'foreL', a.clone().multiplyScalar(l * 0.62).addScaledVector(n, 0.062 * k), list).quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(a, new THREE.Vector3().crossVectors(n, a), n));
+    if (V8) {
+      arm('lid', [[S.boardsA, mat('woodA', 'leather', { color: '#8a6a45' })], [S.boardsB, mat('woodB', 'leather', { color: '#75583a' })], [S.boardP, own], [S.battens, hide()], [S.nails, dark()]]);
+      arm('taken', [[S.field, mat('theirs', 'cloth', { color: '#2f8f86' })], [S.iron, steel()], [S.daub, own]]);
+      add('bind', 'foreL', a.clone().multiplyScalar(l * 0.34), [[S.wound, mat('linen', 'cloth', { color: '#cfc3a8' })]]).quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a);
+    } else arm('shield', [[S.field, own], [S.iron, steel()]]); }
+  const crown = new THREE.Vector3(0, 0, 0.012 * k); if (!V8) {
   add('hat', 'head', crown, [[S.hat, steel()], [S.band, hide()]]);
-  add('helm', 'head', crown, [[S.barrel, steel()], [S.trim, gilt()], [S.dark, dark()]]).scale.multiplyScalar(0.95);
+  add('helm', 'head', crown, [[S.barrel, steel()], [S.trim, gilt()], [S.dark, dark()]]).scale.multiplyScalar(0.95); }
   const B = V(J.chest), back = (y, z) => new THREE.Vector3(0, J.head[1] - B.y + y * k, z * k - B.z);
-  { const g = add('pennon', 'chest', back(-0.42, -0.165), [[S.staff, hide()], [S.tip, gilt()]]), f = new THREE.Group(), m = new THREE.Mesh(S.cloth, own); m.castShadow = true; f.position.y = 0.86; f.add(m); g.add(f); g.rotation.x = -0.09; g.position.x = -0.05 * k;
+  if (!V8) { const g = add('pennon', 'chest', back(-0.42, -0.165), [[S.staff, hide()], [S.tip, gilt()]]), f = new THREE.Group(), m = new THREE.Mesh(S.cloth, own); m.castShadow = true; f.position.y = 0.86; f.add(m); g.add(f); g.rotation.x = -0.09; g.position.x = -0.05 * k;
     m.onBeforeRender = () => { const t = performance.now() / 1000; f.rotation.y = 0.5 + Math.sin(t * 1.9) * 0.22 + Math.sin(t * 4.3) * 0.06; }; }
-  { const g = add('cape', 'chest', new THREE.Vector3(0, J.head[1] - B.y - 0.17 * k, 0.012 * k - B.z), [[S.clasp, gilt()]]), f = new THREE.Group(), m = new THREE.Mesh(S.cape, own); m.castShadow = m.receiveShadow = true; f.add(m); g.add(f);
+  { const g = add(V8 ? 'wrap' : 'cape', 'chest', new THREE.Vector3(0, J.head[1] - B.y - 0.17 * k, 0.012 * k - B.z), [[S.clasp, V8 ? steel() : gilt()]]), f = new THREE.Group(), m = new THREE.Mesh(S.cape, V8 ? wool() : own); if (V8) f.scale.set(1.04, 0.84, 1.04); m.castShadow = m.receiveShadow = true; f.add(m); g.add(f);
     let x = null, z = 0, t0 = 0, lift = 0; const q = new THREE.Vector3();   /* it streams a little when he moves, and settles after he has stopped */
     m.onBeforeRender = () => { const t = performance.now() / 1000, dt = t - t0; if (dt < 0.012) return; q.setFromMatrixPosition(g.matrixWorld); const v = x === null || dt > 0.3 ? 0 : Math.min(5, Math.hypot(q.x - x, q.z - z) / dt); x = q.x; z = q.z; t0 = t;
-      lift += (v * 0.055 - lift) * Math.min(1, dt * 5); f.rotation.x = lift + 0.03 + Math.sin(t * 1.7) * 0.02 * (1 + lift * 5); f.rotation.z = Math.sin(t * 1.2) * 0.02; }; }
-  add('roll', 'chest', back(-0.3, -0.172), [[S.roll, wool()], [S.ties, hide()]]);
+      lift += (v * 0.055 - lift) * Math.min(1, dt * 5); f.rotation.x = lift + 0.03 - Math.max(-0.2, Math.min(0.32, Math.asin(Math.max(-1, Math.min(1, -g.matrixWorld.elements[9] / k))) * 0.6)) + Math.sin(t * 1.7) * 0.02 * (1 + lift * 5); f.rotation.z = Math.sin(t * 1.2) * 0.02; }; }
+  if (!V8) add('roll', 'chest', back(-0.3, -0.172), [[S.roll, wool()], [S.ties, hide()]]);
   // a lance in place of the sword: hung on the sword itself, so it goes wherever a hand, a drop or a camp puts that away
   const bl = c.sockets.blade, sword = bl ? bl.group.children.filter(o => o.isMesh) : [];
-  if (bl) { const g = parts.lance = new THREE.Group(); g.name = 'kit-lance'; g.scale.setScalar(k); for (const [geo, m] of [[S.pole, mat('ash', 'leather', { color: '#6b4c30' })], [S.head, steel()], [S.bound, hide()]]) { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); } g.visible = false; bl.group.add(g); }
+  const shaft = (name, list) => { const g = parts[name] = new THREE.Group(); g.name = 'kit-' + name; g.scale.setScalar(k); for (const [geo, m] of list) { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); } g.visible = false; bl.group.add(g); };
+  if (bl) { shaft('lance', [[S.pole, mat('ash', 'leather', { color: '#6b4c30' })], [S.head, steel()], [S.bound, hide()]]); if (V8) shaft('tentpole', [[S.pole, mat('pine', 'leather', { color: '#a5865a' })], [S.knife, steel()], [S.cord, wool()]]); }
   // a knot of hair will not go under steel: put up out of sight, with the close cap of it left at the temples
   const hair = []; c.root.traverse(o => { if (o.isMesh && (o.material === c.mat.hair || o.material === c.mat.hairS)) hair.push(o); }); const knot = c.def.hair?.style === 'pinned';
-  return { parts, show(list = []) { for (const n in parts) parts[n].visible = list.includes(n); const pike = list.includes('lance'); for (const o of sword) o.visible = !pike; if (pike) parts.lance.scale.z = k / 1.42; const under = list.includes('helm') || (knot && list.includes('hat')); for (const o of hair) o.visible = !under; } };
+  let on = []; const shown = (list = []) => { on = list; for (const n in parts) parts[n].visible = list.includes(n); const pike = list.includes('lance') ? 'lance' : list.includes('tentpole') ? 'tentpole' : null; for (const o of sword) o.visible = !pike; if (pike) parts[pike].scale.z = k / 1.42; const under = list.includes('helm') || (knot && list.includes('hat')); for (const o of hair) o.visible = !under; };
+  // what is on his arm, if it is still there; and `bare`: as he was made, for as long as fn takes (a copy cut from him brings nothing with it)
+  return { parts, show: shown, shield: () => ['shield', 'lid', 'taken'].map(n => parts[n]).find(p => p?.visible) || null, bare(fn) { const was = on.filter(n => parts[n]?.visible); shown(); try { return fn(); } finally { shown(was); } } };
 }
