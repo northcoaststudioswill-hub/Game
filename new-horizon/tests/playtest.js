@@ -1850,6 +1850,114 @@ const CHECKS = [
     if (!sl) return 'loose things on the boat deck did not let go ' + J(await ev(() => { const q = window.__lastact.state(); return [q.stats, q.tan, q.bodies.slice(0, 4)]; }));
     const e2 = await TS(); if (e2.err) return 'the block stopped: ' + e2.err;
     const errs = p.errs.filter((e) => !/favicon|net::ERR/.test(e)); return errs.length ? 'errors: ' + errs[0].slice(0, 300) : true;
+  }],
+  ['hands on people II: a help-up ends with bent elbows and a steadying hand, a carried adult is folded over his shoulder with arms that hang or hold on, a child\'s free arm hangs, a led walk keeps its captured gait under the held hands, the prompt is for whoever is drawn beside him, the camera shows both heads in a corridor and gives way to the player, people climb over the rail into a boat that has people sitting in it', async (b) => {
+    // Stepped with window.__ezra.step, measured on the bodies as drawn (window.__touch.body: the avatar's bones where there is one)
+    const p = await page(b, 'flood-test.html', { viewport: { width: 844, height: 390 }, storage: { 'nh.testBombs': '0' } }); await FLOOD.start(p); await p.evaluate(() => window.__flood.pin(true));
+    if (!(await p.evaluate(() => !!(window.__touch && window.__touch.state().on && window.__touch.boats && window.__touch.body)))) return 'the block is not running';
+    const step = (n) => p.evaluate((n) => window.__ezra.step(1 / 30, n || 1, true), n), T = () => p.evaluate(() => window.__touch.state()), J = JSON.stringify, body = (id) => p.evaluate((id) => window.__touch.body(id), id);
+    const stage = (o) => p.evaluate((o) => { const G = window.__G(), D = window.__DECKS, E = G.ezra, dk = o.dk || 'C', x = o.x || 82, z = o.z || 10.5; window.__ezra.off();
+      if (E.deck !== dk) { E.m.root.parent.remove(E.m.root); E.deck = dk; D[dk].group.add(E.m.root); window.__api.showDeck(dk); }
+      E.x = x; E.z = z; E.sy = 0; E.sw = null; E.m.rd = null; E.gettingUp = false; E.act = null; E.vx = E.vz = 0; G.trail.length = 0; G.pleaT = 999; G.vault = null; G.lurchT = 99; G.slipCd = 99; window.__api.RUN().surges = []; G.breath = 1; G.warm = 1; G.torchOn = false; G.calmT = 0; E.tired = 0;
+      E.carrying = null; E.shoulder = null; G.towing = null; G.followers.length = 0; G.hugT = 0; G.reunion = null; document.body.classList.remove('cine'); E.m.fig.rotation.y = o.face == null ? Math.PI / 2 : o.face; window.__api.CAM.yaw = o.yaw == null ? Math.PI / 2 : o.yaw; window.__api.CAM.pitch = 0.15;
+      G.ents.forEach((e) => { if (e.carried) e.carried = null; e.shoulder = false; if (e.state === 'follow' || e.state === 'tag' || e.state === 'towed') e.state = 'idle'; if (e.deck === dk && Math.abs(e.x - x) < 16 && !e.family && e.state !== 'escaped') { e.x = x < 50 ? 87 : 5; e.z = 10; e.trail.length = 0; } });
+      ['noor', 'ila'].forEach((id) => { const e = G.byId[id]; e.m.root.parent.remove(e.m.root); e.deck = 'E'; D.E.group.add(e.m.root); e.x = 80; e.z = 10; e.state = 'idle'; e.carried = null; });
+      const e = o.id ? G.byId[o.id] : G.ents.find((q) => q.id !== 'isolde' && (o.not || []).indexOf(q.id) < 0 && !q.family && !q.child && !q.leader && !q.warden && !q.plea && (q.state === 'idle' || q.state === 'go') && !G.ents.some((c) => c.leader === q.id) && q.traits.indexOf('elderly') < 0 && q.traits.indexOf('injured') < 0 && q.m.N && (!o.av || q.m.avatar || q._avBase || q.avatar));
+      if (!e) return null; e.m.root.parent.remove(e.m.root); e.deck = dk; D[dk].group.add(e.m.root); e.x = x + (o.dx == null ? 1 : o.dx); e.z = z + (o.dz || 0); e.trail.length = 0; e.sc = null; e.leader = null; e.state = o.state || 'idle'; e.vx = e.vz = 0; e.fallT = 0; e.m.rd = null; e.gettingUp = false; e.frozeT = 99; e.m.fig.rotation.y = -Math.PI / 2; e.luggage = false; delete G.calmed[e.id];
+      if (o.old && e.traits.indexOf('elderly') < 0) e.traits.push('elderly'); if (o.lifted) G.lifted[e.id] = 1; else delete G.lifted[e.id];
+      if (o.scene) window.__people.scene(e, o.scene); if (o.follow) { e.state = 'follow'; G.followers.push(e); } return e.id; }, o);
+    const ang = (a, b, c) => { const u = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], v = [c[0] - b[0], c[1] - b[1], c[2] - b[2]], d = u[0] * v[0] + u[1] * v[1] + u[2] * v[2], l = Math.hypot(...u) * Math.hypot(...v) || 1; return Math.acos(Math.max(-1, Math.min(1, d / l))) * 57.2958; }, used = [];
+    // ---- help-up: the finish. Once they are up his arms are folded, not at full stretch, and his other hand is on their arm
+    let id = await stage({ scene: 'sit', dx: 0.8 }); if (!id) return 'no one free to stage'; used.push(id); await step(30); await p.keyboard.down('f'); let up = false;
+    for (let i = 0; i < 70 && !up; i++) { await step(1); up = i > 5 && (await p.evaluate(() => window.__G().calmT)) === 0; } await p.keyboard.up('f'); if (!up) return 'the help-up never finished';
+    const fin = []; for (let i = 0; i < 26; i++) { await step(1); const t = await T(); fin.push({ elb: t.elb, eL: t.gap.eL, fx: t.fx.map((f) => f.kind + (f.ok ? '+' : '')).join() }); }
+    if (!fin.some((r) => /fade\+/.test(r.fx))) return 'no finish played after the help-up ' + J(fin[0]);
+    const bent = fin.filter((r) => r.elb && r.elb[0] < 162 && r.elb[1] < 162), steady = Math.min(...fin.map((r) => (r.eL == null ? 9 : r.eL)));
+    if (bent.length < 4) return 'the help-up ends with the arms at full stretch (elbows ' + J(fin.filter((r) => r.elb).map((r) => r.elb.slice(0, 2)).slice(-3)) + ', 180 is straight)';
+    if (!(steady < 0.05)) return 'no steadying hand on their arm at the end of the help-up (nearest ' + steady + ' m)';
+    await step(40);
+    // ---- a carried adult: folded at the hips over his shoulder, head and knees below the hips; awake, the hands hold his coat
+    id = await stage({ dx: 0.9, old: true, not: used }); used.push(id); await step(8); await p.keyboard.press('c'); await step(45); let t = await T(), bd = await body(id);
+    if (t.kind !== 'hoist' || t.with !== id) return 'C did not put them over his shoulder ' + J({ k: t.kind, w: t.with });
+    if (!(t.bend < 135)) return 'the carried body is a plank (' + t.bend + ' degrees between trunk and thighs, 180 is straight)';
+    if (!(bd.head[1] < bd.pelvis[1] - 0.08 && bd.kneeL[1] < bd.pelvis[1] - 0.08 && bd.kneeR[1] < bd.pelvis[1] - 0.08)) return 'the carried body does not hang down either side of his shoulder ' + J([bd.head, bd.pelvis, bd.kneeL]);
+    if (t.limp || !(t.gap.pL < 0.1 && t.gap.pR < 0.1)) return 'someone awake on his shoulder is not holding on ' + J(t.gap);
+    if (!(t.gap.eR < 0.1)) return 'his arm is not round their legs ' + J(t.gap);
+    await p.keyboard.down('a'); const bends = []; for (let i = 0; i < 12; i++) { await step(3); const q = await T(); bends.push(q.bend); if (q.kind !== 'hoist' || q.nan || q.err) return 'the carry broke while he walked ' + J(q.kind); } await p.keyboard.up('a');
+    if (!(Math.max(...bends) - Math.min(...bends) > 0.5) || Math.max(...bends) > 140) return 'the carried body does not move with his steps ' + J(bends);
+    await p.keyboard.press('c'); await step(40);
+    // out cold (pulled from under a beam): arms and head hang, and the arms are not in line with the trunk
+    id = await stage({ dx: 0.9, old: true, lifted: true, not: used }); used.push(id); await step(8); await p.keyboard.press('c'); await step(45); t = await T(); bd = await body(id);
+    if (t.kind !== 'hoist' || !t.limp) return 'someone out cold is not carried limp ' + J({ k: t.kind, limp: t.limp });
+    if (!(t.hang && t.hang[0] < 25 && t.hang[1] < 25)) return 'their arms do not hang ' + J(t.hang);
+    const armTrunk = ['L', 'R'].map((S) => { const u = [bd['wrist' + S][0] - bd['shoulder' + S][0], bd['wrist' + S][1] - bd['shoulder' + S][1], bd['wrist' + S][2] - bd['shoulder' + S][2]]; return ang([bd.pelvis[0] + u[0], bd.pelvis[1] + u[1], bd.pelvis[2] + u[2]], bd.pelvis, bd.neck); });
+    if (!(armTrunk[0] > 25 && armTrunk[0] < 155 && armTrunk[1] > 25 && armTrunk[1] < 155)) return 'the hanging arms are in line with the trunk ' + J(armTrunk);
+    await p.keyboard.press('c'); await step(40);
+    // ---- a child led by the hand: the other arm hangs (Ila, and a child who is not his)
+    const kid = await p.evaluate(() => { const k = window.__G().ents.find((e) => e.child && !e.family && e.m.N); return k ? k.id : null; });
+    for (const who of ['ila', kid]) { if (!who) continue; await stage({ id: who, dx: 0.2, dz: 0.8, follow: true, x: 80.6 }); await step(30); let pr = (await T()).pairs.find((q) => q.b === who);
+      if (!pr || !pr.held || !(pr.gap < 0.14)) return who + ' beside him does not have his hand ' + J(pr); if (!(pr.free != null && pr.free < 30)) return who + ' standing with his hand: the other arm sticks out (' + pr.free + ' degrees from hanging)';
+      await p.keyboard.down('w'); let worstFree = 0, n = 0, heldN = 0; for (let i = 0; i < 12; i++) { await step(3); pr = (await T()).pairs.find((q) => q.b === who); if (i > 2 && pr) { n++; if (pr.held && pr.gap < 0.14) heldN++; worstFree = Math.max(worstFree, pr.freeSide == null ? 99 : pr.freeSide); } } await p.keyboard.up('w');
+      if (heldN < n - 1) return who + ' lost his hand walking (' + heldN + ' of ' + n + ')'; if (!(worstFree < 40)) return who + ' walking with his hand: the other arm is held out sideways (' + worstFree + ' degrees)'; await step(20); } // (walking it swings with the stride, fore and aft; what it must not do is stand out to the side)
+    // ---- a led adult: both keep the captured walk (the legs move through its stride) while the hands stay together
+    id = await stage({ id: 'noor', dx: 0.2, dz: 0.8, follow: true, x: 81.6, z: 9.6 }); await step(25); // (Noor: on a test night only the family wear the bodies that walk on motion capture)
+    for (let i = 0; i < 12 && !(await p.evaluate((id) => { const m = window.__G().byId[id].m; return !!(m.avatar && m.avatar.on); }, id)); i++) await step(10);
+    await p.keyboard.down('w'); const kn = { e: [], p: [] }; let okN = 0, lk = 0, pr = null;
+    for (let i = 0; i < 25; i++) { await step(2); pr = (await T()).pairs.find((q) => q.b === id); if (pr && pr.mocap && pr.mocap[0] > 0.95 && pr.mocap[1] > 0.95) break; } // (the walk comes in over a quarter of a second of real time)
+    await p.evaluate(() => { const G = window.__G(), E = G.ezra; if (E.x > 84.5) { const dx = E.x - 81.2; E.x -= dx; G.followers.forEach((f) => { f.x -= dx; f.trail.length = 0; }); G.trail.length = 0; } });
+    for (let i = 0; i < 20; i++) { await step(2); pr = (await T()).pairs.find((q) => q.b === id); const be = await body('ezra'), bp = await body(id); if (i > 4) { lk++; kn.e.push(ang(be.hipL, be.kneeL, be.ankleL)); kn.p.push(ang(bp.hipL, bp.kneeL, bp.ankleL)); if (pr && pr.held && pr.av && pr.gap < 0.12 && pr.mocap && pr.mocap[0] > 0.9 && pr.mocap[1] > 0.9 && be.av && bp.av) okN++; } }
+    await p.keyboard.up('w');
+    if (okN < lk - 2) return 'walking hand in hand they do not keep the captured walk with the hands together (' + okN + ' of ' + lk + ' looks) ' + J([pr, await p.evaluate((id) => { const G = window.__G(), m = G.byId[id].m; const E = G.ezra; return [window.NH_ANIM.bodyKind(E.m), E.m.loco.ok, { vault: !!G.vault, sh: !!E.shoulder, car: !!E.carrying, tow: !!G.towing, hang: !!E.hang, onHold: !!E.onHold, holdK: G.holdK, swing: E.swingT, hold: !!G.hold, drag: !!G.drag, lift: !!G.lift, pick: !!G.pick, d: window.__api.depthAt(E.deck, E.x, G.t, E.z), sw: !!E.sw, rd: !!E.m.rd, up: !!E.gettingUp, act: E.act, carried: !!E.carried }, (() => { const t = window.__touch.state(), S = window.__touch.S; return [t.kind, t.fx, t.ez, S.offs.map((e) => e.id || 'ezra'), S.soft, G.hugT, G.calmT, window.__ezra.state().kind, window.__ezra.state().handL]; })()]; }, id)]);
+    const rng = (a) => Math.max(...a) - Math.min(...a); if (!(rng(kn.e) > 20 && rng(kn.p) > 20)) return 'their knees do not work through a stride while led (ranges ' + rng(kn.e).toFixed(0) + ' and ' + rng(kn.p).toFixed(0) + ' degrees)';
+    id = await stage({ dx: 0.2, dz: 0.8, follow: true, x: 80.6, not: used }); used.push(id); await step(25); await p.keyboard.down('w'); await step(40); await p.keyboard.up('w');
+    // ---- the prompt is for the one drawn beside him, though the game has them trailing and someone else stands nearer its place for them
+    await step(20); const set = await p.evaluate((id) => { const G = window.__G(), D = window.__DECKS, E = G.ezra, f = G.byId[id], gd = Math.hypot(f.x - E.x, f.z - E.z), s = f._tc, dd = Math.hypot(f.x + s.ox - E.x, f.z + s.oz - E.z);
+      const o = G.ents.find((q) => q !== f && !q.family && !q.child && !q.leader && (q.state === 'idle' || q.state === 'go') && q.m.N && q.deck !== 'A'); if (!o) return null; o.m.root.parent.remove(o.m.root); o.deck = E.deck; D[o.deck].group.add(o.m.root);
+      const side = (f.x + s.ox - E.x) * Math.cos(E.m.fig.rotation.y) - (f.z + s.oz - E.z) * Math.sin(E.m.fig.rotation.y) > 0 ? -1 : 1, r = Math.max(dd + 0.12, Math.min(gd - 0.1, 1.2)), y = E.m.fig.rotation.y; o.x = E.x + Math.cos(y) * side * r; o.z = E.z - Math.sin(y) * side * r; o.state = 'idle'; o.frozeT = 99; o.vx = o.vz = 0; o.trail.length = 0; window.__o = o.id;
+      return { o: o.id, gd: gd, dd: dd, r: r }; }, id);
+    if (!set) return 'no second person to stage'; await step(2); t = await T(); pr = t.pairs.find((q) => q.b === id);
+    if (!(set.gd > set.r && set.dd < set.r)) return 'the staging is wrong for the prompt test ' + J(set); if (!pr || !pr.held) return 'the follower is no longer beside him ' + J(pr);
+    if (t.focus !== id) return 'the prompt is for ' + t.focus + ', not for ' + id + ' who is drawn at his side ' + J(set);
+    await p.evaluate(() => window.__touch.off(true)); await step(2); const f0 = (await T()).focus; await p.evaluate(() => window.__touch.off(false)); await step(2); if (f0 !== set.o) return 'the staging is wrong: without this block the prompt would also be for the follower ' + J([f0, set]);
+    await p.keyboard.press('e'); await step(2); const sent = await p.evaluate(([id, o]) => { const G = window.__G(); return { f: G.byId[id].state, o: G.byId[o].state, n: G.followers.length, commits: window.__touch.state().st.commits || 0 }; }, [id, set.o]);
+    if (sent.f !== 'go' || sent.n !== 0 || !sent.commits) return 'E did not act on the one drawn beside him ' + J(sent);
+    await step(20);
+    // ---- the camera in a corridor: a calm with the other person straight ahead of him, the lens behind him. Both heads in the picture, apart, nothing between
+    const look = (id) => p.evaluate((id) => { const G = window.__G(), cam = window.__cam, E = G.ezra, D = window.__DECKS[E.deck], B = window.__touch.body, be = B('ezra'), bp = B(id), V = (a) => new THREE.Vector3(a[0], a[1], a[2]); cam.updateMatrixWorld(true);
+      const cl = D.group.worldToLocal(cam.position.clone()), pr = (a) => { const w = D.group.localToWorld(V(a)).project(cam); return [w.x, w.y, w.z]; }, a = pr(be.head), b2 = pr(bp.head);
+      const wall = (h) => { for (let k = 1; k < 16; k++) { const x = cl.x + (h[0] - cl.x) * k / 16, z = cl.z + (h[2] - cl.z) * k / 16; if (D.coll.some((c) => x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1)) return true; } return false; };
+      const hid = (h, o) => ['head', 'neck', 'spine4', 'pelvis'].some((k) => { const q = V(o[k]), d = V(h).sub(cl), L = d.length(); d.normalize(); const tt = q.clone().sub(cl).dot(d); return tt > 0.05 && tt < L - 0.1 && q.clone().sub(cl).addScaledVector(d, -tt).length() < (k === 'head' || k === 'neck' ? 0.09 : 0.15); }); // (the middle of one head behind the other's head or body)
+      const inWall = D.coll.some((c) => cl.x > c.x0 && cl.x < c.x1 && cl.z > c.z0 && cl.z < c.z1);
+      return { a: a.map((v) => +v.toFixed(2)), b: b2.map((v) => +v.toFixed(2)), sep: +Math.hypot(a[0] - b2[0], (a[1] - b2[1]) * 390 / 844).toFixed(3), wall: wall(be.head) || wall(bp.head), hid: hid(bp.head, be) || hid(be.head, bp), inWall: inWall, cam: window.__touch.state().cam, yaw: window.__api.CAM.yaw }; }, id);
+    const good = (v) => Math.abs(v.a[0]) < 0.95 && Math.abs(v.a[1]) < 0.95 && v.a[2] < 1 && Math.abs(v.b[0]) < 0.95 && Math.abs(v.b[1]) < 0.95 && v.b[2] < 1 && v.sep > 0.04 && !v.wall && !v.hid && !v.inWall;
+    id = await stage({ state: 'frozen', x: 21.8, z: 10, dx: 1.0, not: used }); used.push(id); await step(8); await p.evaluate(() => window.__touch.T.camOn = 0); await p.keyboard.down('f'); await step(30); const v0 = await look(id); await p.keyboard.up('f'); await p.evaluate(() => window.__touch.T.camOn = 1); await step(60);
+    // (v0: the same calm with this block's camera off. Face to face their heads are a hand's breadth apart, so from behind him in a passage they can never be far apart in the picture: what is asked is that the middle of neither is behind the other)
+    id = await stage({ state: 'frozen', x: 21.8, z: 10, dx: 1.0, not: used }); used.push(id); await step(8); await p.keyboard.down('f'); await step(30); const v1 = await look(id); await p.keyboard.up('f');
+    if (!good(v1)) return 'during a calm in a corridor the camera does not show both heads ' + J(v1); if (!(v1.sep > v0.sep + 0.015)) return 'the camera did no better than it does without this block ' + J([v0.sep, v1.sep]); if (!(Math.abs(v1.cam.dy) > 0.1)) return 'the camera did not come round ' + J(v1.cam);
+    await step(90); const back = await T(); if (Math.abs(back.cam.dy) > 0.05) return 'the camera did not ease back after the calm ' + J(back.cam);
+    // the player's own look wins: a turn of the camera during the meeting is kept, and the block lets go
+    id = await stage({ state: 'frozen', x: 21.8, z: 10, dx: 1.0, not: used }); used.push(id); await step(8); await p.keyboard.down('f'); await step(22); const y1 = await p.evaluate(() => { const C = window.__api.CAM; C.yaw += 0.5; return C.yaw; }); await step(8);
+    const v2 = await p.evaluate(() => ({ yaw: window.__api.CAM.yaw, cam: window.__touch.state().cam })); await p.keyboard.up('f');
+    if (Math.abs(v2.yaw - y1) > 0.002 || v2.cam.dy !== 0 || !(v2.cam.cool > 0)) return 'the camera fought the player\'s look ' + J([y1, v2]);
+    await step(40);
+    // ---- the boats: the one loading has as many sitting in it as it has places taken; someone given a seat climbs over the rail
+    // (nothing of them inside it), with his hand to help, and is then one more of the people in the boat
+    const B = await p.evaluate(() => { const G = window.__G(), lb = window.__api.lastBoat(), q = window.__api.boats().find((x) => x.name === lb.name); G.t = q.time - 24; return { x: q.x, z: q.z, t: q.time, name: q.name }; }), port = B.z < 10;
+    const seatOne = async (o, back) => { const who = await stage(Object.assign({ dk: 'A', face: port ? Math.PI : 0, yaw: Math.PI / 2 + (port ? 0.5 : -0.5) }, o)); if (!who) return 'no one free to seat'; await p.evaluate((t) => { const G = window.__G(); G.t = t; G.breath = 1; G.warm = 1; }, B.t - back); await step(8);
+      const b0 = (await p.evaluate(() => window.__touch.boats())).find((q) => q.name === B.name); if (!(b0.drawn >= 1 && b0.drawn === 8 - b0.seats && b0.child)) return 'the boat does not have its people sitting in it ' + J(b0); if (b0.seats < 2) return 'skip';
+      await p.keyboard.press('e'); await step(1); let q = await T(), f = q.fx.find((x) => x.kind === 'seat'); if (!f) return 'E gave no seat, or nobody climbed ' + J([q.fx, q.focus, who]);
+      let top = 0, mid = null; for (let i = 0; i < 110; i++) { await step(2); q = await T(); f = q.fx.find((x) => x.kind === 'seat'); if (!f) break; if (q.err || q.nan) return 'the rig broke during the climb'; const bb = await body(who); top = Math.max(top, Math.min(bb.ankleL[1], bb.ankleR[1])); if (f.cu > 0.5 && !mid) mid = (await p.evaluate(() => window.__touch.boats())).find((x) => x.name === B.name); }
+      if (f) return 'the climb never ended'; const last = q.last, b1 = (await p.evaluate(() => window.__touch.boats())).find((x) => x.name === B.name);
+      if (!last || last.kind !== 'seat') return 'the climb was cut short ' + J(last); if (last.hit) return 'they went through the rail (' + last.hit + ' joint-frames inside it)';
+      if (!(top > 1.05)) return 'they never went up over the rail (feet no higher than ' + top.toFixed(2) + ')'; if (!mid || mid.drawn !== b0.drawn) return 'they were sitting in the boat before they had climbed into it ' + J(mid);
+      if (b1.seats !== b0.seats - 1 || b1.drawn !== b0.drawn + 1) return 'the boat does not have one more sitting in it ' + J([b0, b1]); return { last: last, who: who }; };
+    let r = await seatOne({ x: B.x - 1.3, z: B.z + (port ? 0.7 : -0.7), dx: 0.9, dz: port ? -0.3 : 0.3, not: used }, 22);
+    if (typeof r === 'string' && r !== 'skip') return r; if (r !== 'skip' && !(r.last.hand > 0.5)) return 'his hand was never on them as they went up ' + J(r.last);
+    if (kid) { r = await seatOne({ id: kid, x: B.x - 0.4, z: B.z + (port ? 0.3 : -0.3), dx: 0.7, dz: port ? -0.25 : 0.25 }, 14); if (typeof r === 'string' && r !== 'skip') return 'a child: ' + r;
+      if (r !== 'skip' && !(r.last.lift && r.last.took > 0.8 && r.last.hand > 0.8 && r.last.held < 0.12)) return 'a child was not lifted across and taken from the boat ' + J(r.last); }
+    const all = await p.evaluate(() => window.__touch.boats()); if (all.some((q) => q.drawn && !q.child)) return 'people in a boat are not riding with it ' + J(all); if (all.reduce((a, q) => a + q.tris, 0) > 8 * 6 * 110) return 'the people in the boats cost too many triangles';
+    t = await T(); if (t.err || t.nan || t.avErr || (await p.evaluate(() => window.__touch.TB.err))) return 'the block stopped itself, or a rig went bad ' + J([t.err, t.avErr]);
+    const errs = p.errs.filter((e) => !/favicon|net::ERR/.test(e)); return errs.length ? 'errors: ' + errs[0].slice(0, 300) : true;
   }]
 ];
 
