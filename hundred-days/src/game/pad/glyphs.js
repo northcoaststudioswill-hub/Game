@@ -10,6 +10,7 @@ import { MENU, SHORT, BUTTONS, ALIAS } from './actions.js';
 const CSS = `.gl { display: inline-flex; height: 1.7em; vertical-align: -.5em; font-style: normal; flex: none; } .gl svg { height: 100%; width: auto; display: block; overflow: visible; } .gl.hold svg { filter: drop-shadow(0 .14em 0 #c1934c); } [data-glyph]:empty { display: none; }`;
 /* Letters as strokes, 9 by 12, so that they look the same on every machine. */
 const L = { A: 'M0 12L4.7 0L9.4 12M1.7 7.9H7.7', B: 'M.6 0V12H5a3.2 3.2 0 0 0 0-6.4H.6M.6 0H4.4a2.8 2.8 0 0 1 0 5.6', X: 'M.4 0L9 12M9 0L.4 12', Y: 'M.3 0L4.7 5.8V12M9.1 0L4.7 5.8', L: 'M.8 0V12H7', R: 'M.8 12V0H4.6a3.3 3.3 0 0 1 0 6.6H.8M4.6 6.6L8 12', T: 'M0 0H8.6M4.3 0V12' };
+export const WORDS_OF = (t, x, y, k, col, w) => word(t, x, y, k, col, w);
 const word = (t, x, y, k, col, w = 2.4) => [...t].map((c, i) => `<path d="${L[c]}" transform="translate(${x + i * 11 * k} ${y}) scale(${k})" fill="none" stroke="${col}" stroke-width="${w / k}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
 const FACE = { A: ['#2c7a2a', '#1c5420'], B: ['#b52d22', '#7d1c16'], X: ['#2459ad', '#173c78'], Y: ['#8a6400', '#5e4300'] };
 const RIM = '#0c0806', DARK = '#2b231d', PALE = '#fff6df', BRASS = '#f3d68f';
@@ -52,7 +53,7 @@ export class Glyphs {
     const swap = this.I.bindings.dev.swap;
     if (mode === 'pad' || a.startsWith('b:')) { if (a === 'stick' || a === 'look') return STICKS[(a === 'look') !== swap ? 1 : 0]; if (a === 'nav') return NAV; if (a === 'scroll') return STICKS[1]; const b = this.button(a); return b >= 0 ? buttonArt(b) : keycap('–'); }
     if (mode === 'touch' && TOUCH[a]) return keycap(TOUCH[a].replace(/^the /, ''));
-    if (a === 'stick') return keycap(['fwd', 'left', 'back', 'right'].map((k) => this.keyName(this.I.bindings.keys(k)[0])).join('')); if (a === 'look') return mouse('drag'); if (a === 'scroll') return mouse('wheel'); if (a === 'nav') return keycap('↑ ↓');
+    if (a === 'stick') return keycap(['fwd', 'left', 'bwd', 'right'].map((k) => this.keyName(this.I.bindings.keys(k)[0])).join('')); if (a === 'look') return mouse('drag'); if (a === 'scroll') return mouse('wheel'); if (a === 'nav') return keycap('↑ ↓');
     const c = this.code(a); return c?.startsWith('Mouse') ? mouse(+c.slice(5)) : keycap(c ? this.keyName(c) : '–');
   }
   /** Short words for it, for the middle of a sentence. */
@@ -60,7 +61,7 @@ export class Glyphs {
     const swap = this.I.bindings.dev.swap;
     if (mode === 'pad') { if (a === 'stick' || a === 'look') return `${(a === 'look') !== swap ? 'right' : 'left'} stick`; if (a === 'nav') return 'd-pad'; if (a === 'scroll') return 'right stick'; return SHORT[this.button(a)] || '–'; }
     if (mode === 'touch') return TOUCH[a] || TOUCH[ALIAS[a]] || 'the button';
-    if (a === 'stick') return ['fwd', 'left', 'back', 'right'].map((k) => this.keyName(this.I.bindings.keys(k)[0])).join(''); if (a === 'look') return 'the mouse'; if (a === 'nav') return 'the arrows'; const c = this.code(a); return c ? this.keyName(c) : '–';
+    if (a === 'stick') return ['fwd', 'left', 'bwd', 'right'].map((k) => this.keyName(this.I.bindings.keys(k)[0])).join(''); if (a === 'look') return 'the mouse'; if (a === 'nav') return 'the arrows'; const c = this.code(a); return c ? this.keyName(c) : '–';
   }
   html(a, o = {}) { const g = this.art(a); return `<i class="gl${o.hold ? ' hold' : ''}" data-glyph="${a}" role="img" aria-label="${esc(this._aria(a))}">${g.svg}</i>`; }
   _aria(a, mode = this.I.mode) { if (mode === 'pad' && a !== 'stick' && a !== 'look' && a !== 'nav' && a !== 'scroll') return BUTTONS[this.button(a)] || ''; return this.label(a, mode); }

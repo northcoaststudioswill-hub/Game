@@ -10,11 +10,11 @@
 export const ACTIONS = [
   { id: 'act', name: 'Act', does: 'Talk, take, sit, use', fight: 'Turn a blow aside' },
   { id: 'leap', name: 'Leap', does: 'Jump, climb, vault, slide', fight: 'Step clear' },
-  { id: 'strike', name: 'Strike', does: 'Strike; hold to wind up', fight: 'Strike; hold to wind up' },
+  { id: 'strike', name: 'Strike', does: 'Draw the blade, or put it away', fight: 'Strike; hold to wind up' },
   { id: 'wheel', name: 'Quick pick', does: 'Hold, tilt, let go', fight: 'Hold, tilt, let go' },
   { id: 'out', name: 'Camera out', does: 'Move the camera out', fight: 'The one to the left' },
   { id: 'in', name: 'Camera in', does: 'Move the camera in', fight: 'The one to the right' },
-  { id: 'guard', name: 'Guard', does: 'Look straight ahead', fight: 'Guard, and keep hold of one of them' },
+  { id: 'guard', name: 'Guard', does: 'Look where she’s looking', fight: 'Guard, and keep hold of one of them' },
   { id: 'run', name: 'Run', does: 'Run, while held', fight: 'Run, while held' },
   { id: 'map', name: 'Map', does: 'Open the map' },
   { id: 'satchel', name: 'Satchel', does: 'Open the satchel, and pause' },
@@ -53,7 +53,7 @@ export const LAYOUTS = {
 
 /** Keys. `where`: which part of the game listens (a key may do one thing out and about and another in a fight). */
 export const KEYS = [
-  { id: 'fwd', name: 'Forward', keys: ['KeyW'], where: 'both' }, { id: 'back', name: 'Back', keys: ['KeyS'], where: 'both' }, { id: 'left', name: 'Left', keys: ['KeyA'], where: 'both' }, { id: 'right', name: 'Right', keys: ['KeyD'], where: 'both' },
+  { id: 'fwd', name: 'Forward', keys: ['KeyW'], where: 'both' }, { id: 'bwd', name: 'Back', keys: ['KeyS'], where: 'both' }, { id: 'left', name: 'Left', keys: ['KeyA'], where: 'both' }, { id: 'right', name: 'Right', keys: ['KeyD'], where: 'both' },
   { id: 'act', keys: ['KeyE'], where: 'both' }, { id: 'leap', keys: ['KeyC'], where: 'both' }, { id: 'run', keys: ['ShiftLeft', 'ShiftRight'], where: 'both' }, { id: 'keep', keys: ['KeyX'], where: 'both' },
   { id: 'strike', keys: ['Mouse0', 'KeyF'], where: 'fight' }, { id: 'guard', keys: ['Mouse2', 'KeyQ'], where: 'fight' }, { id: 'next', keys: ['KeyR'], where: 'both' }, { id: 'whistle', keys: ['KeyG'], where: 'both' },
   { id: 'wheel', keys: ['KeyQ', 'Backquote'], where: 'city' }, { id: 'info', keys: ['KeyI'], where: 'city' }, { id: 'behind', keys: ['KeyV'], where: 'both' }, { id: 'in', keys: ['Equal'], where: 'city' }, { id: 'out', keys: ['Minus'], where: 'city' },
@@ -62,7 +62,7 @@ export const KEYS = [
 ].map((k) => ({ ...ACTION[k.id], ...k }));
 export const KEYED = Object.fromEntries(KEYS.map((k) => [k.id, k]));
 /** Always there as well, and never given away: a menu can be walked with these alone. */
-export const FIXED = { city: { Enter: 'act', NumpadEnter: 'act', Space: 'act' }, fight: { Space: 'leap', Enter: 'act', NumpadEnter: 'act' } };
+export const FIXED = { city: { Enter: 'act', NumpadEnter: 'act', Space: 'act' }, fight: { Space: 'leap', Enter: 'act', NumpadEnter: 'act', Backquote: 'wheel' } };
 export const MENU_KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'interact', NumpadEnter: 'interact', Space: 'interact', KeyE: 'interact', Escape: 'cancel', KeyQ: 'cancel', KeyJ: 'alt1', KeyT: 'alt2', BracketLeft: 'tabL', BracketRight: 'tabR', PageUp: 'tabL', PageDown: 'tabR' };
 /** Keys that can't be given to anything: the way out has to stay the way out. */
 export const KEPT = ['Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', 'NumpadEnter', 'Space', 'MetaLeft', 'MetaRight', 'ContextMenu', 'F5', 'F11', 'F12'];

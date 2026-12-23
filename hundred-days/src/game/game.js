@@ -20,6 +20,8 @@ import { Player, FollowCam } from './player.js';
 import { prepareBody, setLevel, upload, pose, move, updateScene, sortFrom, nearFirst } from './crowdlod.js';
 import { Pace, guessQuality } from './pace.js';
 import { Input } from './input.js';
+import { Wheel } from './pad/wheel.js';
+import { mountPad } from './pad/section.js';
 import { Courier } from './courier.js';
 import { Sound } from './audio.js';
 import { describe, lineFor, activityAt, parseActivity, memoryLine, nextStory, questions } from './schedule.js';
@@ -148,7 +150,7 @@ async function build() {
   G.post = new Post(renderer, scene, camera); G.sky.camera = camera; G.pace = new Pace();
   G.ui = new UI(G);
   G.input = new Input(canvas, { stick: $('#stick'), knob: $('#stick i') });
-  G.input.glyphs.refresh();
+  mountPad($('[data-of="controller"]'), G); G.input.glyphs.refresh();
   // whose hands these are: anything with a page open wants the menu's buttons, a fight its own
   G.input.where = () => (!G.started || G.paused || G.ended || G.dialog || G.ui.notices.holding || !$('#menu').hidden ? 'menu' : G.fight?.busy && G.fight.hands.on ? 'fight' : 'city');
   G.input.onPad = (ev, name, used, how) => {
@@ -178,9 +180,11 @@ async function build() {
   G.action = new Action(G);
   G.fight = new Fight(G);
   G.wait = new Wait(G);
+  G.wheel = new Wheel(G); G.cam.hands = G.input.settings;
   await status('Opening the doors…');
   G.rooms = new Rooms(G);
   G.sound = new Sound();
+  { const ui = G.sound.ui.bind(G.sound), feel = { move: [0, 0.14, 20], select: [0.12, 0.32, 36], back: [0.16, 0.1, 36], page: [0.05, 0.25, 40], open: [0.1, 0.2, 40] }; G.sound.ui = (k) => { ui(k); if (feel[k]) G.input.rumble(...feel[k], 'ui'); }; } // menus are felt as well as heard
   G.guide = new Guide(G);
   if (innerHeight > innerWidth) { G.cam.dist = 6.4; G.cam.pitch = 0.36; } // portrait phones: see more of the plaza
   const homes = G.world.buildings.filter((b) => b.type === 'home' && b !== G.home);
@@ -675,15 +679,12 @@ function showDialog(title, sub, text, opts, html = false, kind = '') { G.ui.dial
 
 /* ---------------- controller ---------------- */
 
-G.rumble = (s, w, ms) => G.input.rumble(s, w, ms);
+G.rumble = (s, w, ms, kind, on) => G.input.rumble(s, w, ms, kind || (G.fight?.busy ? 'fights' : 'city'), on);
+G.lendWind = (c) => lendWind(c);
 function syncPadButtons() {
-  const S = G.input.settings;
-  setRow('#invertY', 'Invert camera', S.invertY ? 'on' : 'off');
-  setRow('#lookSpeed', 'Camera speed', S.sensitivity < 0.8 ? 'slow' : S.sensitivity > 1.2 ? 'fast' : 'normal');
   setRow('#actionBtn', 'Action moments', G.action?.enabled === false ? 'off' : 'on');
   setRow('#climbHelp', 'Climbing help', { off: 'none', some: 'some', lots: 'a lot' }[G.player?.move.help || 'some']);
   setRow('#fightAssist', 'Fighting', { full: 'full', easier: 'easier', story: 'story' }[G.fight?.assist || 'full']);
-  setRow('#rumbleBtn', 'Rumble', S.rumble ? 'on' : 'off');
   setRow('#mute', 'Sound', G.sound?.muted ? 'off' : 'on');
   setRow('#guideBtn', 'First-day guide', G.guide?.hidden ? 'hidden' : 'shown');
   setRow('#fullscreen', 'Fullscreen (F)', document.fullscreenElement ? 'on' : 'off');
@@ -802,11 +803,12 @@ const frustum = new THREE.Frustum(), viewProj = new THREE.Matrix4(), sph = new T
 function tick(now) {
   requestAnimationFrame(tick);
   if (picture.limit) { const step = 1000 / picture.limit; if (now < due - 2) return; due = Math.max(due + step, now); } // skipped refreshes: nothing is read or drawn
-  const gap = now - last, rawDt = Math.min(0.1, gap / 1000); last = now;
+  const gap = now - last; let rawDt = Math.min(0.1, gap / 1000); last = now;
   G.stats.fps = G.stats.fps * 0.95 + (1 / Math.max(1e-3, rawDt)) * 0.05;
   const t0 = performance.now();
   const I = G.input;
   I.poll(rawDt);
+  G.wheel.update(rawDt, I); rawDt *= G.wheel.rate; // a fifth of the pace while it is open
   if (I.mode === 'pad' && I.pressed.size && G.sound.ctx?.state !== 'running') G.sound.start();
   // menu / time controls
   if (I.pressed.has('menu') && !G.ui.notices.holding) { $('#menu').hidden ? openMenu() : closeMenu(); }
@@ -819,7 +821,7 @@ function tick(now) {
   const title = G.ui.menu.title; // behind the title the plaza goes on, at lamp-lighting, and no time passes
   const dt = paused && !title ? 0 : rawDt;
   G.wait.update(I);
-  const fast = G.wait.on ? G.wait.rate(rawDt) : I.fastHeld || I.held('wheel') ? 30 : G.speed;
+  const fast = G.wait.on ? G.wait.rate(rawDt) : I.fastHeld ? 30 : G.speed;
   const gameDt = paused || G.dialog || G.fight.busy ? 0 : (rawDt * fast) / SECONDS_PER_HOUR;
   if (!paused) {
     G.hour += gameDt;
@@ -878,7 +880,7 @@ function tick(now) {
   if (P.state === 'seated' && !G.dialog && !paused) { G._off = Math.hypot(I.move.x, I.move.y) > 0.5 ? (G._off || 0) + dt : 0; if (G._off > 0.15) { G.wait.stop(); P.standUp(); G._off = 0; } }
   if (I.pressed.has('cancel') && P.state === 'seated') P.standUp();
   else if (I.pressed.has('cancel') && !G.dialog && P.state === 'free' && I.mode === 'keyboard' && !paused) openMenu();
-  if (I.hit('behind') && !paused) G.cam.behind();
+  if (!paused && !G.dialog && !G.fight.busy) { if (I.hit('behind') || I.hit('guard')) G.cam.behind(); if (I.hit('strike') && G.fight.armed) { const w = G.wheel.why(G.wheel.items.blade); if (!w && P.state === 'free' && !G.action.busy) G.wheel.blade(!G.wheel.drawn); } }
   if (I.pressed.has('fullscreen')) toggleFullscreen();
   if (I.pressed.has('guide') && !paused && G.guide.available) G.guide.setHidden(!G.guide.hidden);
 
@@ -1011,9 +1013,6 @@ function applyPicture(save) {
 
 /* ------------------------------------------------------------------ UI wiring */
 
-$('#invertY').onclick = () => { G.input.settings.invertY = !G.input.settings.invertY; G.input.saveSettings(); syncPadButtons(); };
-$('#lookSpeed').onclick = () => { const S = G.input.settings; S.sensitivity = S.sensitivity < 0.8 ? 1 : S.sensitivity > 1.2 ? 0.6 : 1.5; G.input.saveSettings(); syncPadButtons(); };
-$('#rumbleBtn').onclick = () => { const S = G.input.settings; S.rumble = !S.rumble; G.input.saveSettings(); syncPadButtons(); if (S.rumble) G.input.rumble(0.4, 0.4, 200); };
 $('#actionBtn').onclick = () => { G.action.setEnabled(!G.action.enabled); syncPadButtons(); };
 $('#climbHelp').onclick = () => { const M = G.player.move; M.setHelp({ off: 'some', some: 'lots', lots: 'off' }[M.help] || 'some'); syncPadButtons(); };
 $('#fightAssist').onclick = () => { G.fight.setAssist({ full: 'easier', easier: 'story', story: 'full' }[G.fight.assist] || 'full'); syncPadButtons(); };

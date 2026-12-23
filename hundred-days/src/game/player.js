@@ -205,9 +205,9 @@ export class FollowCam {
   _auto(dt, auto) {
     if (this.back > 0 && auto) { this.back = Math.abs(wrap(auto.yaw + Math.PI - this.yaw)) < 0.03 || this.idle < 0.02 ? 0 : this.back - dt; this.yaw += wrap(auto.yaw + Math.PI - this.yaw) * ease(9, dt); this.pitch += (0.23 - this.pitch) * ease(6, dt); return; }
     // gently swing behind the player while they walk, once the camera has been left alone for a moment
-    if (!auto || !auto.moving || this.idle < 0.9) return;
+    const h = this.hands?.assist, wait = h === 'lots' ? 0.4 : 0.9; if (!auto || !auto.moving || this.idle < wait || (h === 'off' && !auto.swing)) return; // how much help is the player's to say (pad/)
     const d = wrap(auto.yaw + Math.PI - this.yaw);
-    if (Math.abs(d) < 2.4 || auto.swing) this.yaw += d * ease((auto.swing || 0.6 * auto.moving) * Math.min(1, this.idle - 0.9), dt);
+    if (Math.abs(d) < 2.4 || auto.swing) this.yaw += d * ease((auto.swing || (h === 'lots' ? 1.3 : 0.6) * auto.moving) * Math.min(1, this.idle - wait), dt);
   }
   _place(dt, focus, yaw, pitch, dist, lift, side, snap) {
     const W = this.world, c = this.cur, p = this.pivot;

@@ -162,7 +162,7 @@ export class Fight {
   }
   nearest(p, max, yaw, wide) { let b = null, bs = 1e9; for (const f of this.foes) { if (!f.live) continue; const d = this.reach(f), a = Math.abs(wrap(Math.atan2(f.pos.x - p.x, f.pos.z - p.z) - yaw)); if (d > max || (a > wide && d > 0.9)) continue; const s = d + a * 1.1 - (f === this.target ? 0.5 : 0); if (s < bs) { bs = s; b = f; } } return b; }
   /** Does she keep her face to them without being told? */
-  soft(H) { const T = this.target; if (!T?.live) return false; if (H.guard) return true; return !(T.kind === 'patient' && !T.opened) && this.reach(T) < 7.5; }
+  soft(H) { const T = this.target; if (!T?.live) return false; if (H.guard) return true; const help = this.G.input.settings.lock; if (help === 'off') return false; return !(T.kind === 'patient' && !T.opened) && this.reach(T) < (help === 'lots' ? 12 : 7.5); }
   /** Is she looking their way? Hers, not the camera's: something can stand between the two of them. */
   faced(f) { const v = this.G.cam.yaw + Math.PI, a = Math.atan2(f.pos.x - this.ilse.pos.x, f.pos.z - this.ilse.pos.z); return Math.abs(wrap(a - v)) < 1.12; }
   looking(f) { const c = this.G.camera; _v.copy(f.pos).y += 1; _v.sub(c.position).applyQuaternion(_q.copy(c.quaternion).invert()); if (_v.z > -0.2) return false; const h = Math.tan((c.fov * Math.PI) / 360) * -_v.z; return Math.abs(_v.x) < h * c.aspect * 0.96; }
@@ -201,9 +201,9 @@ export class Fight {
       if (I.turns <= 0) return this._down(f);
       if (a.grab && r === 'hit') { I.enter('held'); I._play('fgHurt', 0.05); I.by = f; const y = Math.atan2(f.pos.x - I.pos.x, f.pos.z - I.pos.z), v = 4; I.push = { x: Math.sin(y) * v, z: Math.cos(y) * v, t: 0, T: 0.4 }; f.set('held'); f.play('foeYank', 0.05); f._held = function () { this.at(this.t); if (this.t > 0.55) { const got = I.s === 'held'; this.set('stance'); if (got && this.live) this.attack({ ...this.K.moves.rake2, quick: 1.1 }, 1.1); else this.over(); } }; if (!this.taught.grab) { this.taught.grab = 1; this._keep(); this.say('Got by the coat. {dodge} to twist out of it.', 2.4, true); } }
     }
-    if (r === 'block') { this._spark(_v.addScaledVector(_w, -0.4), 12); this.sfx('fClang', { gain: 0.7 }); this.hold(0.06); G.rumble(0.35, 0.5, 110); this.fx.kick(0.25); if (a.slam) this.fx.puff(I.pos, 4); }
+    if (r === 'block') { this._spark(_v.addScaledVector(_w, -0.4), 12); this.sfx('fClang', { gain: 0.7 }); this.hold(0.06); G.rumble(0.35, 0.5, 110, 'fights', 'guard'); this.fx.kick(0.25); if (a.slam) this.fx.puff(I.pos, 4); }
     if (r === 'parry') {
-      I.grip.mesh.updateWorldMatrix(true, false); I.grip.point(0.6, _v); this.fx.glint(_v); this._spark(_v, 22); this.sfx('fParry', { gain: 0.95 }); this.hold(0.1); this.slowT = 0.34; G.rumble(0.6, 1, 170); this.fx.kick(0.4); this.stats.parries++; f.open(f.K.duel ? 1.5 : 1.9); if (!this.taught.parry) { this.taught.parry = 1; this._keep(); this.say('Turned aside. They’re open: {strike}', 2.4, true); } this.lesson.saw('parry');
+      I.grip.mesh.updateWorldMatrix(true, false); I.grip.point(0.6, _v); this.fx.glint(_v); this._spark(_v, 22); this.sfx('fParry', { gain: 0.95 }); this.hold(0.1); this.slowT = 0.34; G.rumble(0.6, 1, 170, 'fights', 'guard'); this.fx.kick(0.4); this.stats.parries++; f.open(f.K.duel ? 1.5 : 1.9); if (!this.taught.parry) { this.taught.parry = 1; this._keep(); this.say('Turned aside. They’re open: {strike}', 2.4, true); } this.lesson.saw('parry');
     }
     if (a.takes && (r === 'hit' || r === 'block')) { if (this.knows('catch')) { if (!this.taught.catch) { this.taught.catch = 1; this._keep(); this.say('Thumb under. It stays in your hand.', 2, true); } } else this._disarm(f); }
   }

@@ -236,7 +236,7 @@ export class Mover {
     // the clip follows the arc, not the clock
     const u = this.vy > 0 ? 0.47 * (1 - this.vy / Math.max(0.5, this.v0)) : Math.min(1, 0.47 + 0.53 * (-this.vy / Math.max(3.6, this.v0)));
     if (this.vy < -7.4 && this.clip !== 'falling') { this.clip = 'falling'; B.play('falling', { fade: 0.25 }); } else if (this.clip !== 'falling') A.base.t = clamp(u, 0, 1) * A.base.clip.dur;
-    if (this.vy < -9) P.game.rumble?.(0, 0.1, 60);
+    if (this.vy < -9) P.game.rumble?.(0, 0.1, 60, 'steps');
   }
   _out(p) { for (let r = 0.15; r < 1.6; r += 0.15) for (let a = 0; a < 12; a++) { const x = p.x + Math.sin(a * 0.5236) * r, z = p.z + Math.cos(a * 0.5236) * r; if (!this.F.wall(x, z, p.y)) return { x, z }; } return p; }
   _stick(input) { const x = input.move.x, y = input.move.y, m = Math.min(1, Math.hypot(x, y)), cy = this.P.game.cam?.yaw || 0, fx = -Math.sin(cy), fz = -Math.cos(cy); return { m, yaw: Math.atan2(-fz * x + fx * y, fx * x + fz * y), y, x }; }
@@ -245,12 +245,12 @@ export class Mover {
     const P = this.P, B = P.body, F = this.F, p = this.pos, fall = this.peak - h, v = Math.hypot(this.v.x, this.v.z), G = P.game;
     const g0 = F.base(p.x, p.z), cloth = h > g0 + 1.9 && h < g0 + 3.6 && !F.inside(p.x, p.z) && !this.R.spans.some((s) => onSpan(s, p.x, p.z, 0.35));
     this.aloft = h > g0 + 0.1 || !this.W.inWalkable(p.x, p.z, 0.1); if (!this.aloft) this._makeRoom();
-    if (cloth && fall > 0.7 && !this.bounced) { this.bounced = true; this.vy = Math.min(3, 1.4 + fall * 0.35); this.v0 = this.vy; this.peak = this.from = h; this.sfx('flump'); G.rumble?.(0.2, 0.4, 120); this.clip = 'hop'; B.play('hop', { fade: 0.1, speed: 0 }); return; }
+    if (cloth && fall > 0.7 && !this.bounced) { this.bounced = true; this.vy = Math.min(3, 1.4 + fall * 0.35); this.v0 = this.vy; this.peak = this.from = h; this.sfx('flump'); G.rumble?.(0.2, 0.4, 120, 'steps'); this.clip = 'hop'; B.play('hop', { fade: 0.1, speed: 0 }); return; }
     const E = P.env; E.loose = 0; E.surfaceY = h; this.mode = null; P.state = 'free'; B.anim.shift = 0; this.sfx('land', fall, cloth);
     if (fall > 1.9) G.courier?.round?.jolt?.(Math.min(1.1, 0.2 * (fall - 1.2))); // and whatever is made of glass in the bag feels it
     if (fall > 3.4) { // it hurts, and that is all it does
-      const hurt = Math.min(0.12, 0.022 * (fall - 2.4)) * (this.help === 'lots' ? 0.5 : 1); P.energy = Math.max(Math.min(P.energy, 0.08), P.energy - hurt); this.stats.falls++; G.rumble?.(Math.min(1, 0.4 + fall * 0.07), 0.4, 320); G.high?.fell(fall);
-    } else G.rumble?.(Math.min(0.5, 0.1 + fall * 0.1), 0.15, 90);
+      const hurt = Math.min(0.12, 0.022 * (fall - 2.4)) * (this.help === 'lots' ? 0.5 : 1); P.energy = Math.max(Math.min(P.energy, 0.08), P.energy - hurt); this.stats.falls++; G.rumble?.(Math.min(1, 0.4 + fall * 0.07), 0.4, 320, 'steps'); G.high?.fell(fall);
+    } else G.rumble?.(Math.min(0.5, 0.1 + fall * 0.1), 0.15, 90, 'steps');
     const yaw = this.yaw, dir = { x: Math.sin(yaw), z: Math.cos(yaw) };
     if (fall > 1.9 && v > 1.5) { // over a shoulder, if there is room for it
       let far = 0; for (let d = 0.2; d <= 2.1; d += 0.2) { const g = F.floor(p.x + dir.x * d, p.z + dir.z * d, h); if (Math.abs(g - h) > 0.35 || F.wall(p.x + dir.x * d, p.z + dir.z * d, h) || (!this.aloft && !this.W.los(p, { x: p.x + dir.x * d, z: p.z + dir.z * d }, 0.2))) break; far = d; }
@@ -320,7 +320,7 @@ export class Mover {
   _ledge(x, z, yaw, top, y) {
     const s = Math.sin(yaw), c = Math.cos(yaw); let d = 0.02; for (; d < 0.4; d += 0.03) if (this.F.wall(x + s * d, z + c * d, y) || this.F.lip(x + s * d, z + c * d, y)) break;
     if (!this._stand(x + s * (d + 0.45), z + c * (d + 0.45), top)) return false;
-    const h = this.F.floor(x + s * (d + 0.45), z + c * (d + 0.45), top + 0.3), p = this.pos; p.x = x; p.z = z; p.y = y; this.yaw = yaw; this.P.game.rumble?.(0.35, 0.2, 120);
+    const h = this.F.floor(x + s * (d + 0.45), z + c * (d + 0.45), top + 0.3), p = this.pos; p.x = x; p.z = z; p.y = y; this.yaw = yaw; this.P.game.rumble?.(0.35, 0.2, 120, 'steps');
     return this._up(x, z, y, yaw, d, h, top, 1.4, top - y > 1.0);
   }
   /** Nothing under her that she could stand on: a hand finds the nearest edge, late, and it costs her a moment. */
@@ -335,7 +335,7 @@ export class Mover {
     const p = this.pos, F = this.F; let best = null, bs = 1e9;
     for (let r = 0.2; r < most - 0.4; r += 0.2) { for (let a = 0; a < 24; a++) { const yaw = a * 0.2618, x = p.x + Math.sin(yaw) * r, z = p.z + Math.cos(yaw) * r; if (!F.inside(x, z)) continue; const t = F.top(x, z); if (t > p.y + most || t < F.base(x, z) + 1 || !this._stand(x + Math.sin(yaw) * 0.45, z + Math.cos(yaw) * 0.45, t)) continue; const s = r + Math.max(0, t - p.y) * 0.25 + Math.max(0, p.y - t) * 0.5 + (1 - Math.cos(wrap(yaw - this.yaw))) * 0.4; if (s < bs) { bs = s; best = { yaw, r, t }; } } if (best && r > best.r + 0.8) break; }
     if (!best) return false;
-    const s = Math.sin(best.yaw), c = Math.cos(best.yaw), x0 = p.x, y0 = p.y, z0 = p.z, x1 = x0 + s * (best.r - 0.3), z1 = z0 + c * (best.r - 0.3), y1 = best.t - 1.98; this.stats.slips++; this.P.energy = Math.max(0.03, this.P.energy - 0.012); this.P.game.rumble?.(0.6, 0.4, 200); this.sfx('grab'); this.P.game.high?.seen('slip');
+    const s = Math.sin(best.yaw), c = Math.cos(best.yaw), x0 = p.x, y0 = p.y, z0 = p.z, x1 = x0 + s * (best.r - 0.3), z1 = z0 + c * (best.r - 0.3), y1 = best.t - 1.98; this.stats.slips++; this.P.energy = Math.max(0.03, this.P.energy - 0.012); this.P.game.rumble?.(0.6, 0.4, 200, 'steps'); this.sfx('grab'); this.P.game.high?.seen('slip');
     const H = this.hands; H.L.set(x1 + s * 0.33 + c * 0.22, best.t + 0.015, z1 + c * 0.33 - s * 0.22); H.R.set(x1 + s * 0.33 - c * 0.22, best.t + 0.015, z1 + c * 0.33 + s * 0.22);
     this._do({ clip: 'hang', T: 0.95, yaw: best.yaw, fade: 0.18, chain: true, at: (u, o) => { const k = smooth(0, 0.34, u); o.x = x0 + (x1 - x0) * k; o.z = z0 + (z1 - z0) * k; o.y = y0 + (y1 - y0) * k - 0.07 * Math.sin(smooth(0.3, 0.6, u) * Math.PI); }, hold: (u, R) => { const w = smooth(0.1, 0.32, u); R.hand_L = { p: H.L, w }; R.hand_R = { p: H.R, w }; }, then: () => { this._up(x1, z1, y1, best.yaw, 0.3, F.floor(x1 + s * 0.75, z1 + c * 0.75, best.t + 0.3), best.t, 1, true); } });
     return true;
@@ -427,7 +427,7 @@ export class Mover {
   _rope(dt) {
     const P = this.P, B = P.body, r = this.r, p = this.pos, q = _a, left = (1 - this.t) * r.len, top = r.len > 20 ? 21 : 9; this.speed = Math.min(left < 9 ? 4.2 + left * 1.9 : top, this.speed + dt * 14); this.t += (this.speed * dt) / r.len; onRope(r, this.t, q);
     p.set(q.x, q.y - 2.02, q.z); B.yaw += wrap(r.yaw - B.yaw) * Math.min(1, dt * 10); const s = Math.sin(r.yaw), c = Math.cos(r.yaw), H = this.hands; H.L.set(q.x + c * 0.07, q.y, q.z - s * 0.07); H.R.set(q.x - c * 0.07, q.y, q.z + s * 0.07); P.env.reach = { hand_L: { p: H.L, w: 1 }, hand_R: { p: H.R, w: 1 } };
-    this.sfx('whirr', this.speed / top); if (P.game.frame % 6 === 0) P.game.rumble?.(0.05, 0.12 + 0.2 * (this.speed / top), 90);
+    this.sfx('whirr', this.speed / top); if (P.game.frame % 6 === 0) P.game.rumble?.(0.05, 0.12 + 0.2 * (this.speed / top), 90, 'steps');
     if ((1 - this.t) * r.len < 1.1) { const g = this.F.floor(p.x + s * 0.4, p.z + c * 0.4, p.y + 0.6); this._launch({ yaw: r.yaw, v: 2.6, vy: Math.max(0.6, (g - p.y) * 3 + 1.6) }); this.free = false; }
   }
 
@@ -449,7 +449,7 @@ export class Mover {
     p.x = nx; p.z = nz; p.y = h; if (this.speed < 0.8 || n.y > 0.93) this.speed -= dt * 9;
     if (this.speed <= 0.25 || (this.buffer > 0 && this.slid > 0.2)) { const jump = this.buffer > 0; this.buffer = 0; if (jump) { const q = this.plan(this.yaw, Math.max(3, this.speed), true); if (q) { this._launch(q); return; } } this._stop(); }
   }
-  _stop(edge) { const P = this.P; this.mode = null; P.state = 'free'; P.env.loose = 0; P.body.anim.shift = 0; this.holdT = -0.6; P.body.play('idle', { fade: 0.25 }); if (edge) { this.teeter = 0.6; P.game.rumble?.(0.3, 0.3, 120); } }
+  _stop(edge) { const P = this.P; this.mode = null; P.state = 'free'; P.env.loose = 0; P.body.anim.shift = 0; this.holdT = -0.6; P.body.play('idle', { fade: 0.25 }); if (edge) { this.teeter = 0.6; P.game.rumble?.(0.3, 0.3, 120, 'steps'); } }
 
   /** What the camera should know (FollowCam.update). */
   view(moving) {

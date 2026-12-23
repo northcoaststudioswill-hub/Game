@@ -15,7 +15,7 @@ export const whole = (b) => Array.isArray(b) && b.length === IDS.length && IDS.e
 export const profile = (o = {}) => {
   const layout = LAYOUTS[o.layout] ? o.layout : whole(o.binds) ? 'own' : 'standard', L = LAYOUTS[layout];
   const s = (k) => ({ inner: num(o[k]?.inner, 0, 0.6, STICK[k].inner), outer: num(o[k]?.outer, 0.62, 1, STICK[k].outer), curve: num(o[k]?.curve, 0.6, 3, STICK[k].curve) });
-  return { layout, binds: [...(L ? L.binds : o.binds)], swap: L ? L.swap : !!o.swap, left: s('left'), right: s('right'), trigger: num(o.trigger, 0.05, 0.9, TRIGGER), wiring: o.wiring && Array.isArray(o.wiring.b) && Array.isArray(o.wiring.a) ? o.wiring : null };
+  return { layout, binds: [...(L ? L.binds : o.binds)], swap: L ? L.swap : !!o.swap, left: s('left'), right: s('right'), own: whole(o.own?.binds) ? { binds: [...o.own.binds], swap: !!o.own.swap } : layout === 'own' ? { binds: [...o.binds], swap: !!o.swap } : null, trigger: num(o.trigger, 0.05, 0.9, TRIGGER), wiring: o.wiring && Array.isArray(o.wiring.b) && Array.isArray(o.wiring.a) ? o.wiring : null };
 };
 export function load() {
   let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { /* */ }
