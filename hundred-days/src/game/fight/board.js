@@ -21,12 +21,12 @@ export class Board {
     el.innerHTML = '<div id="fRed"></div><div id="fWhite"></div><div id="fFoe" hidden><em></em><b></b><div><u></u><i></i></div></div><div id="fOpen">Open!</div><div id="fSay" role="status"></div><div id="fAsk" hidden></div>';
     document.body.append(el); const q = (s) => el.querySelector(s); this.q = { foe: q('#fFoe'), name: q('#fFoe b'), bar: q('#fFoe i'), was: q('#fFoe u'), bark: q('#fFoe em'), open: q('#fOpen'), say: q('#fSay'), ask: q('#fAsk'), red: q('#fRed'), white: q('#fWhite') };
     this.q.ask.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false }); this.q.ask.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-a]'); if (b) { e.preventDefault(); F.G.input._tap(b.dataset.a); } }); // by finger or mouse
-    this.sayT = 0; this.barkT = 0; this.seen = {};
+    this.sayT = 0; this.under = 0; this.barkT = 0; this.seen = {};
   }
   /** {strike} in a line becomes the button that does it, on whatever is in their hands. */
   keys(t) { return this.F.G.input.say(t); }
   show(on) { this.el.classList.toggle('on', on); document.body.classList.toggle('fighting', on); if (!on) { this.q.ask.hidden = true; this._open = false; this.q.open.classList.remove('on'); this.sayT = 0; this.q.say.classList.remove('on'); } }
-  say(t, hold = 2.6) { const h = this.keys(t); if (this._say !== h) { this._say = h; this.q.say.innerHTML = h; } this.q.say.classList.add('on'); this.sayT = hold; }
+  say(t, hold = 2.6) { const h = this.keys(t); if (this._say !== h) { this._say = h; this.q.say.innerHTML = h; this.under = document.body.classList.contains('touch') ? this.q.say.getBoundingClientRect().bottom + 52 : 0; } this.q.say.classList.add('on'); this.sayT = hold; }
   bark(f, t) { this.barkOf = f; this.q.bark.textContent = `“${t}”`; this.q.bark.classList.add('on'); this.barkT = 1.6 + t.length * 0.045; }
   flash(k) { const e = this.q[k]; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
   ask({ title, sub, list }) { const a = this.q.ask; if (!title) { a.hidden = true; return; } a.innerHTML = `<h3>${title}</h3><p>${sub}</p><div>${list.map(([k, n, d]) => `<span data-a="${{ spare: 'act', wind: 'strike', still: 'wheel' }[k] || k}">${this.keys(`{${k}}`)}<b>${n}</b><small>${d}</small></span>`).join('')}</div>`; a.hidden = false; this.sayT = 0; }
@@ -34,7 +34,7 @@ export class Board {
   update(dt, camera) {
     const F = this.F, q = this.q; this.sayT -= dt; if (this.sayT <= 0) q.say.classList.remove('on'); this.barkT -= dt; if (this.barkT <= 0) q.bark.classList.remove('on');
     const T = F.target, f = T && T.live && !F.asking ? T : null; { const o = !!f?.opened; if (o !== this._open) { this._open = o; q.open.classList.toggle('on', o); } } q.foe.hidden = !f && !(this.barkT > 0 && this.barkOf);
-    const at = (p, el, dy) => { v.copy(p).project(camera); const on = v.z < 1 && Math.abs(v.x) < 1.3; el.style.transform = `translate(${((v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${(Math.max(this.sayT > 0 && innerHeight < 480 ? 0.33 : 0.09, -v.y * 0.5 + 0.5) * innerHeight + dy).toFixed(1)}px)`; el.style.visibility = on ? '' : 'hidden'; };
+    const at = (p, el, dy) => { v.copy(p).project(camera); const on = v.z < 1 && Math.abs(v.x) < 1.3; el.style.transform = `translate(${((v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${(Math.max(this.sayT > 0 ? this.under / innerHeight : 0, 0.09, -v.y * 0.5 + 0.5) * innerHeight + dy).toFixed(1)}px)`; el.style.visibility = on ? '' : 'hidden'; };
     if (f) { if (this._f !== f) { this._f = f; q.name.textContent = f.name; q.foe.classList.toggle('big', f.kind === 'lamplighter'); } const w = `${(100 * f.hp / f.max).toFixed(1)}%`; if (this._w !== w) { this._w = w; q.bar.style.width = q.was.style.width = w; } }
     const who = f || (this.barkT > 0 ? this.barkOf : null); if (who) { if (who.kind === 'lamplighter') q.foe.style.transform = `translate(${innerWidth / 2}px, ${innerHeight * 0.12}px)`, q.foe.style.visibility = ''; else { p1.copy(who.pos).y += who.body.H + 0.34; at(p1, q.foe, -44); } q.bar.parentElement.style.visibility = f ? '' : 'hidden'; }
   }
