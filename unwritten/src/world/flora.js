@@ -6,6 +6,7 @@ import { TAU, lerp, clamp01, smoothstep, makeRng, fbm2, noise2 } from '../core/m
 import { ROW, stratify, mergeSed } from './strata.js';
 import { sedimentMaterial } from './sedimentMaterial.js';
 import { butte, sweep } from './sedgen.js';
+import { pieces, flocks } from './lod.js';
 import { SITE, WATER_Y, WAY_END, pathDist, streamDist, wayDist } from './layout.js';
 
 const TREES = [
@@ -113,8 +114,8 @@ export function buildFlora(env) {
   const wood = [], leaf = [];
   for (const [x, z, s, seed] of TREES) tree(env, wood, leaf, x, z, s, seed);
   const canopyMat = sedimentMaterial(shared, { row: ROW.LEAF, dust: 0.1, lam: 80, wobble: 0.35, sway: 0.03 });
-  const mw = new THREE.Mesh(mergeSed(wood), mats.wood); mw.castShadow = mw.receiveShadow = true; mw.name = 'trunks'; group.add(mw);
-  const ml = new THREE.Mesh(mergeSed(leaf), canopyMat); ml.castShadow = ml.receiveShadow = true; ml.name = 'canopy'; group.add(ml);
+  const mw = new THREE.Mesh(mergeSed(wood), mats.wood); mw.castShadow = mw.receiveShadow = true; mw.name = 'trunks'; group.add(...pieces(mw, { size: 40 }));
+  const ml = new THREE.Mesh(mergeSed(leaf), canopyMat); ml.castShadow = ml.receiveShadow = true; ml.name = 'canopy'; group.add(...pieces(ml, { size: 40, pad: 0.4 }));
 
   // ground plants
   const plantMat = sedimentMaterial(shared, { row: ROW.LEAF, dust: 0, lam: 0, wobble: 0.2, sway: 0.05, side: THREE.DoubleSide, grain: 0.5 });
@@ -175,8 +176,8 @@ export function buildFlora(env) {
     if (!list.length) continue;
     const m = new THREE.InstancedMesh(clumpGeometry(kind, kind === 'reed' ? 3 : 8), plantMat, list.length);
     list.forEach(([x, y, z, s, a], i) => { dummy.position.set(x, y, z); dummy.rotation.set(0, a, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); });
-    m.instanceMatrix.needsUpdate = true; m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; m.name = 'plants-' + kind;
-    group.add(m); meshes.push(m); sets.push({ m, kind, list: list.map(([x, y, z]) => [x, y, z]) });
+    m.instanceMatrix.needsUpdate = true; m.castShadow = false; m.receiveShadow = true; m.name = 'plants-' + kind;
+    for (const F of flocks(m, list.map(([x, y, z]) => [x, y, z]))) { group.add(F.m); meshes.push(F.m); sets.push({ m: F.m, kind, list: F.list }); }
   }
   // pebbles and fallen stone: gathered at the foot of the walls and around the ruins, sparse in the open
   {
@@ -234,8 +235,7 @@ export function buildFlora(env) {
       dummy.scale.set(sc * (0.8 + 0.4 * t), sc, sc * (1.2 - 0.4 * t)); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix);
     });
     m.instanceMatrix.needsUpdate = true; m.castShadow = false; m.receiveShadow = true; m.name = 'pebbles';
-    m.computeBoundingSphere();
-    group.add(m); meshes.push(m); sets.push({ m, kind: 'pebble', list: stones.map(([x, y, z]) => [x, y, z]) });
+    for (const F of flocks(m, stones.map(([x, y, z]) => [x, y, z]), 40, 0)) { group.add(F.m); meshes.push(F.m); sets.push({ m: F.m, kind: 'pebble', list: F.list }); }
   }
   return {
     meshes, count: kinds.reed.length + kinds.rosette.length,

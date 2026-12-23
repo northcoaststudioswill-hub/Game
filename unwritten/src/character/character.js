@@ -2,6 +2,7 @@
 // Rendering only — animation lives in src/animation and drives `bones`.
 
 import * as THREE from 'three';
+import { levels } from '../world/lod.js';
 import { buildSkeletonDef, createBones, DEFAULT_PROPORTIONS } from './skeletonDef.js';
 import { buildAnatomy, REGION } from './anatomy.js';
 import { buildContourGeometry } from './contourBuilder.js';
@@ -72,7 +73,7 @@ export class ContourCharacter {
     mk('energy', geo.energy, M.energy, 21);
     mk('sections', geo.sections, M.sections, 22);
     const depth = mk('shellDepth', geo.shell, M.shellDepth, 23);
-    depth.castShadow = true;
+    depth.castShadow = true; levels(depth, { sizes: [0.02] });   // (his shadow from a coarser body)
     mk('shell', geo.shell, M.shell, 24, true);
     this.meshes.inner.userData.sharedGeo = true;
     mk('front', geo.contour, M.front, 25, true);

@@ -33,9 +33,9 @@ function descentDraws(i, j) {
  *  mesh meets this one, the column is the valley's own again. */
 export const floorCoord = (strata, x, y, z, f = floorAt(x, z)) => {
   const h = y + strata.warp(x, y, z), T = groundTable(), e = Math.min(x - T.x0, z - T.z0, T.x0 + (T.nx - 1) * T.st - x, T.z0 + (T.nz - 1) * T.st - z);
-  const k = smoothstep(0, 9, e) * (x < 275 ? smoothstep(45, 39, Math.hypot(x - A.x, z - A.z)) : 1); if (k <= 0) return h;
+  const k = smoothstep(0, 9, e) * (x < 275 ? smoothstep(45, 39, Math.hypot(x - A.x, z - A.z)) : 1), kE = x > 345 ? Math.max(k, smoothstep(12, 18, z) * smoothstep(-62.5, -64.5, y)) : k; if (kE <= 0) return h;   // (kE: the road east goes on in its bed over the edge, as the Clay Pits' does from there)
   const w = smoothstep(2.5, 7, f.d), Y = w > 0 ? lerp(f.y, slackY(SEGS, x, z), w) : f.y;
-  return h + k * calm(Y + strata.warp(x, Y, z), 38.42, 39.05);
+  return h + kE * calm(Y + strata.warp(x, Y, z), 38.42 + 0.24 * smoothstep(348, 356, x), 39.05);
 };
 
 /** The ground mesh: the table's grid as triangles (the same diagonals groundAt reads), every `step`-th sample

@@ -16,7 +16,7 @@
 // Three small things to look at: 'pits-sledge', 'pits-seep', 'pits-marks'; and 'pits-peg' once the water is clear.
 
 import * as THREE from 'three';
-import { lerp, clamp01, smoothstep, makeRng } from '../core/math.js';
+import { lerp, clamp01, smoothstep, makeRng, noise2 } from '../core/math.js';
 import { P, FLOOR, POOL, STAIR } from './plan.js';
 import { FACE_R, LEVEL_Y, RAMPS, rampB, rampR, rampS, rampY, LIP, BANK, CUT, faceR, angd } from './level/field.js';
 import { benchMid, levelAt, inPool, groundAt } from './level/ground.js';
@@ -26,6 +26,7 @@ import { Marks, Bits, SandFall, bowlGeo, hash } from '../descent/detail/kit.js';
 const C = { damp: new THREE.Color('#4c3f34'), score: new THREE.Color('#3f342c'), wet: new THREE.Color('#33302a'), polish: new THREE.Color('#8d7a62'), pale: new THREE.Color('#e2d5bb') };
 const WOOD = '#6d5743', WOODD = '#4d3d31', ROPE = '#a8946f', CLAY = '#b79c7c';
 const at = (b, r) => [P.x + Math.cos(b) * r, P.z + Math.sin(b) * r];
+const LOAD = [360.6, 34.0];
 const SEEP = { b: -1.27, k: 2 }, SLEDGE = { b: -1.12, k: 1 }, MARK = { b: 1.86, k: 0 };
 
 /** The runners' way: { b, r, y, ramp } every half metre from the first ramp's head to the last ramp's foot. */
@@ -45,6 +46,7 @@ export class PitsDetail {
     this.world = world; this.level = level; this.life = life; this._game = null; this._items = []; this._drip = 1; this._clear = 0; this._won = false; this._v = new THREE.Vector3();
     const near = level.near, M = this.marks = new Marks(), B = new Bits(), rng = makeRng(6262);
     this._skid(M, B, rng);
+    this._wayIn(M, B, rng);
     this._lengths(M);
     this._seeps(M, B, near);
     this._sledge(B, world);
@@ -80,6 +82,32 @@ export class PitsDetail {
       for (let k = 0; k < 3; k++) B.add(new THREE.TorusGeometry(0.128, k === 1 && i === 2 ? 0.02 : 0.012, 5, 10), k === 1 && i === 2 ? ROPE : '#33291f', x + Math.cos(b) * 0.03, y0 + 0.5 + k * 0.07, z + Math.sin(b) * 0.03, { rx: Math.PI / 2 });
       return { x, y: y0 + 0.57, z };
     });
+  }
+
+  /** The way in, from the spire's road to the head of the flight: where the clay went out. The runners' two grooves come up
+   *  off the flight and on west until the sand has them; what fell off the loads lies trodden in along them, a different
+   *  bed's clay each time; past the flight's head, on the uphill side, a load that never left. */
+  _wayIn(M, B, rng) {
+    const way = [[352.6, 34.3], [355, 34.9], [357.5, 35.5], [360, 36.1], [362.4, 36.6], [364.4, 36.9]], pts = [];
+    for (let i = 0; i + 1 < way.length; i++) for (let k = 0; k < 6; k++) { const t = k / 6, x = lerp(way[i][0], way[i + 1][0], t), z = lerp(way[i][1], way[i + 1][1], t) + 0.12 * Math.sin(x * 0.9); pts.push([x, z]); }
+    const G = (x, z) => groundAt(x, z) + (x > 360 ? 0.05 : 0.01), own = pts.filter(([x]) => x > 358.4);
+    for (const o of [-0.42, 0.42]) M.strip(own.map(([x, z]) => [x, G(x, z + o) + 0.008, z + o]), 0.24, C.score, 0.5, { taper: (t) => 0.5 + 0.5 * t });
+    M.strip(own.map(([x, z]) => [x, G(x, z), z]), 0.6, C.polish, 0.3);
+    const CLAYS = ['#84513d', '#7d8480', '#9c8052', '#cdbfa6', '#6b5a4b'];
+    for (let i = 0; i < 26; i++) {
+      const t = rng(), [x0, z0] = own[Math.floor(t * (own.length - 1))], x = x0 + rng.range(-0.3, 0.3), z = z0 + rng.range(-1.5, 1.5), c = new THREE.Color(rng.pick(CLAYS)), s = rng.range(0.1, 0.34);
+      M.spot(x, G(x, z), z, s * rng.range(1.2, 2.2), s, c, rng.range(0.45, 0.8), { soft: 0.4, seg: 11, seed: i + 2, at: G });
+      for (let k = rng.int(1, 5); k > 0; k--) { const a = rng() * 6.28, d = s * rng.range(0.3, 1.6), r = rng.range(0.015, 0.05), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; B.add(new THREE.IcosahedronGeometry(r, 0), c, X, G(X, Z) + r * 0.3, Z, { ry: a, sy: 0.7, vary: 0.16, seed: i }); }
+    }
+    // the load that never left: cut lumps, slumped by the weather, a runner's end out of the sand beside them
+    const [lx, lz] = LOAD;
+    for (const [u, v, h, ry, c, w] of [[-0.36, 0, 0.22, 0.1, 0, 0.3], [0.1, 0.14, 0.2, -0.2, 1, 0.31], [0.52, -0.06, 0.18, 0.5, 3, 0.27], [-0.12, 0.04, 0.48, 0.3, 2, 0.26], [0.95, 0.42, 0.1, 1.1, 0, 0.21]]) {
+      const g = new THREE.SphereGeometry(w, 9, 6), Q = g.attributes.position;
+      for (let i = 0; i < Q.count; i++) { const f = (a) => Math.sign(a) * Math.pow(Math.abs(a) / w, 0.5) * w; Q.setXYZ(i, f(Q.getX(i)) * 0.85, f(Q.getY(i)) * 0.55, f(Q.getZ(i)) * 0.8); const e = 0.86 + 0.24 * noise2(Q.getX(i) * 7 + u * 9, Q.getZ(i) * 7 + Q.getY(i) * 6); Q.setXYZ(i, Q.getX(i) * e, Q.getY(i) * e, Q.getZ(i) * e); }
+      g.computeVertexNormals(); B.add(g, CLAYS[c], lx + u, groundAt(lx + u, lz + v) + h - 0.05, lz + v, { ry, vary: 0.2, seed: u * 7 + 3 });
+    }
+    const ry = groundAt(lx + 1.2, lz - 0.5); B.rod([lx + 0.7, ry - 0.1, lz - 0.6], [lx + 1.5, ry + 0.3, lz - 0.45], 0.06, 0.045, WOODD, 7);
+    M.spot(lx, groundAt(lx, lz), lz, 1.2, 0.7, new THREE.Color('#7a4a36'), 0.5, { soft: 0.7, seg: 13, seed: 9, at: groundAt });
   }
 
   /** Where he would stand under face k at bearing b: a ramp's floor or the bench's. */

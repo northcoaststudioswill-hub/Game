@@ -27,21 +27,28 @@ const hash = (n) => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; ret
 const coordOf = (strata, x, y, z) => y + strata.warp(x, y, z);
 /** Each level was dug down to a clean pale bed and left there: the layer coordinates its floor lies between (field.js
  *  LEVEL_Y, out to in; a bed of the master column each). The faces between show the rest. */
-const CLEAN = [[32.8, 33.95], [27.85, 28.5], [22.6, 23.6], [21.5, 22.4], [16.7, 17.15]];
+const CLEAN = [[38.42, 39.05], [27.85, 28.5], [22.6, 23.6], [21.5, 22.4], [16.7, 17.15]];
 export const floorCoord = (strata, x, y, z) => {
-  const h = coordOf(strata, x, y, z), lv = levelAt(x, z), W = CLEAN[lv]; if (!W) return h;
+  const h = coordOf(strata, x, y, z); let lv = levelAt(x, z);
+  // (the ground runs on level for a step behind the foot of each face before it climbs: that is still the floor below, and
+  // coloured as the one above it showed at the foot of every face as a row of small bright teeth)
+  if (lv < 4 && y < LEVEL_Y[lv + 1] + 1.6) lv++;
+  const W = CLEAN[lv]; if (!W) return h;
   if (lv === 0) return rimCoord(strata, x, y, z);
   const Y = LEVEL_Y[lv];
   return h + smoothstep(3.0, 0.4, Math.abs(y - Y)) * calm(Y + strata.warp(x, Y, z), W[0], W[1]);
 };
 /** The same for the ground above the pit: the pit-head, and the rim. */
 function rimCoord(strata, x, y, z) {
-  const h = coordOf(strata, x, y, z), W = CLEAN[0];
+  const h = coordOf(strata, x, y, z);
   // the pit-head, as the benches; and the rim round the pit, all of it what was tipped there out of the pit: one
   // mixed pale ground, the heaps no more bedded than a heap is
   const kH = smoothstep(HEAD.r + 5, HEAD.r + 1, Math.hypot(x - REST.x, z - REST.z)) * smoothstep(1.0, 0.3, Math.abs(y - REST.y));
+  // (the same pale bed as Ahn-Meru's road is laid in: from one pale bed to another the way crossed all that lies between
+  // the two, and came out over the pit on one flat yellow)
   const kR = smoothstep(361.4, 365.4, x) * smoothstep(52.5, 48, Math.hypot(x - P.x, z - P.z));
-  return lerp(lerp(h, 33.35 - 96 + 0.5 * Math.tanh((y - RIM.y) / 2.4) + 0.2 * (noise2(x * 0.35, z * 0.35) - 0.5), kR), h + calm(REST.y + strata.warp(x, REST.y, z), W[0], W[1]), kH);
+  const kW = smoothstep(355, 357, x) * smoothstep(12, 18, z) * smoothstep(-62.5, -64.5, y);           // (up to it, the road's own pale bed)
+  return lerp(lerp(lerp(h, 38.72 - 96, kW), 38.72 - 96 + 0.2 * Math.tanh((y - RIM.y) / 2.4) + 0.16 * (noise2(x * 0.35, z * 0.35) - 0.5), kR), 38.72 - 96 + 0.2 * Math.tanh(y - REST.y) + 0.2 * (noise2(x * 0.3 + 9, z * 0.3) - 0.5), kH);
 }
 
 // ------------------------------------------------------------------ the ground
@@ -280,7 +287,7 @@ export function clods(strata) {
   for (let i = 0; i < 420; i++) {
     const x = rng.range(CREST.x0 + 0.8, CREST.x1 - 0.3), z = rng.range(CREST.z0 + 0.8, CREST.z1 - 0.5), c = crestAt(x, z);
     if (rng() > c * 0.3 || boundsAt(x, z) < 0.25) continue;
-    const s = rng() < 0.15 ? rng.range(0.1, 0.17) : rng.range(0.03, 0.09); clod(x, groundAt(x, z) + 0.06 + s * 0.3, z, s, 33.35 - 96 + rng.range(-0.4, 0.4), 0);
+    const s = rng() < 0.15 ? rng.range(0.1, 0.17) : rng.range(0.03, 0.09); clod(x, groundAt(x, z) + 0.06 + s * 0.3, z, s, 38.72 - 96 + rng.range(-0.25, 0.25), 0);
   }
   for (let k = 1; k <= 3; k++) {
     const n = Math.round(TAU * FACE_R[k] * 2.6);

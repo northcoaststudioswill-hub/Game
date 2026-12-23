@@ -37,6 +37,7 @@ import { HollowAnimator, EMOTIONS, GESTURE_NAMES } from './hollowfolk/animator.j
 import { ListeningHollow, HOLLOW, CAMP, MEND } from './hollowfolk/hollow.js';
 import { Village } from './hollowfolk/village.js';
 import { light as dayAt, blank as dayBlank } from './world/daylight.js';
+import { Small } from './world/small.js';
 import { CampLife } from './hollowfolk/campLife.js';
 import { Encounters } from './hollowfolk/encounter.js';
 import { Hud } from './ui/hud.js';
@@ -1227,13 +1228,22 @@ class Game {
     this.sun.position.copy(this._sp).addScaledVector(d, 110);
   }
 
+  /** The loose things of the valley and the faces of the Ouren, for world/small.js. */
+  _smallThings() {
+    const out = this.scene.children.filter((o) => VALLEY_SMALL.has(o.name) || o.name === 'camp-life');
+    if (this.descent) out.push(...this.descent.group.children.filter((o) => VALLEY_SMALL.has(o.name)));
+    const H = this.scene.getObjectByName('ListeningHollow'); if (H) out.push(H);
+    this.scene.traverse((o) => { if (o.name === 'neck' && o.isBone) out.push(o); });
+    return out;
+  }
+
   render() {
     // out in the Low Country the valley's small things are half a kilometre off, and were still some two hundred draws a frame
     const c = this.controller, hid = this._hid || (this._hid = []);
     if (this.low && c && this.low.inLow(c.pos.x, c.pos.z)) {
       for (const o of this.scene.children) if (o.visible && VALLEY_SMALL.has(o.name)) { o.visible = false; hid.push(o); }
       const D = this.descent; if (D) for (const o of D.group.children) if (o.visible && VALLEY_SMALL.has(o.name)) { o.visible = false; hid.push(o); }
-    }
+    } else if (this.scene) { const now = performance.now() / 1000; (this._small || (this._small = new Small(() => this._smallThings()))).update(Math.min(1, now - (this._smallAt || 0)), this.camera.position); this._smallAt = now; }
     this.post.render(this.scene, this.camera);
     for (const o of hid) o.visible = true; hid.length = 0;
   }

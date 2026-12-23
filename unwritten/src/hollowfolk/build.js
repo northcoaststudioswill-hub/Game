@@ -6,6 +6,7 @@
 // facial expressions and breathing as morph targets, and assembles a skeleton of THREE.Bones.
 
 import * as THREE from 'three';
+import { levels } from '../world/lod.js';
 import { meshFieldG, fieldAOG, morphToG, slice, runSync } from './mesher.js';
 import { withDefaults, skeleton, bodyParts, unionField, boundPartsG, copyBounds, unionK, headParts, handParts, EXPRESSIONS } from './anatomy.js';
 import { fbm3, noise3 } from './sdf.js';
@@ -129,8 +130,12 @@ function* buildG(rawDef, detail = 1) {
     return { pivot, gaze, upper, lower, r: e.r };
   });
 
-  const ms = performance.now() - t0;
   const tris = (bodyGeo.index.count + headGeo.index.count + hands.reduce((a, m) => a + m.geometry.index.count, 0)) / 3;
+  // coarser copies for the shadow and for when they are far off
+  yield; levels(bodyMesh, { sizes: [0.02, 0.045], far: [13, 30] });
+  yield; levels(headMesh, { sizes: [0.012, 0.032], far: [9, 24] });
+  for (const h of hands) { yield; levels(h, { sizes: [0.009, 0.025], far: [7, 18] }); }
+  const ms = performance.now() - t0;
   return { group, bones, skeleton: skel, body: bodyMesh, head: headMesh, hands, eyes, def: d, sk, buildMs: ms, tris, palette: pal };
 }
 

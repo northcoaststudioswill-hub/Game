@@ -2,6 +2,7 @@
 // horizon of mesas, and one monumental structure to walk toward someday.
 
 import * as THREE from 'three';
+import { pieces } from './lod.js';
 import { TAU, lerp, smoothstep, fbm2, makeRng } from '../core/math.js';
 import { ROW, stratify, gridSurface, mergeSed } from './strata.js';
 import { butte, sweep, superSection } from './sedgen.js';
@@ -100,7 +101,7 @@ export function buildDistance(env) {
     }));
   }
   const farMesh = new THREE.Mesh(mergeSed(far), mats.far || mats.stone); farMesh.name = 'distance'; farMesh.receiveShadow = false; farMesh.castShadow = false;
-  group.add(farMesh);
+  group.add(...pieces(farMesh, { size: 1200 }));
 
   // the monument: a banded needle threaded through a broken ring
   const mon = [], base = lowY(M.x, M.z) - 10, HT = 270;

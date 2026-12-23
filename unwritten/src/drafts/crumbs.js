@@ -44,7 +44,6 @@ export class Crumbs {
     this.mesh = new THREE.InstancedMesh(curlGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }), MAX);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.name = 'crumbs';
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(0, 0, 0, 'YXZ'); this._s = new V(); this._p = new V();
-    this._zero = new THREE.Matrix4().makeScale(0, 0, 0);
     this.feetT = 0; this.nibbleT = 0;
     // a few about already
     for (let i = 0; i < 9; i++) { const x = -12 + Math.random() * 26, z = -45 - Math.random() * 11; this.spawn(x, null, z, 1, 0.8 + Math.random() * 0.6, true); }
@@ -221,8 +220,7 @@ export class Crumbs {
       this._m.compose(this._p.set(c.p.x, c.p.y + 0.034 * s, c.p.z), this._q, this._s);
       M.setMatrixAt(i++, this._m);
     }
-    for (let k = i; k < MAX; k++) M.setMatrixAt(k, this._zero);
-    M.instanceMatrix.needsUpdate = true;
+    M.count = i; M.instanceMatrix.needsUpdate = true;
   }
 
   dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose(); }

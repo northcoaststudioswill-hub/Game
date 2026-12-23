@@ -8,6 +8,7 @@ import { Strata, ROW, stratify, gridSurface, mergeSed } from './strata.js';
 import { createSedimentShared, sedimentMaterial } from './sedimentMaterial.js';
 import { butte, sweep, superSection, prism, rect, circle, wallStrip, line, arc, revolve, disc, denseLoop } from './sedgen.js';
 import { buildTerrainGeometry, terrainGrid } from './terrain.js';
+import { pieces } from './lod.js';
 import { CollisionWorld } from '../physics/colliders.js';
 import { SITE, WATER_Y, WAY, WAY_END, terrainHeight, pathMask, pathDist, streamDist, wayDist, stairY, clampToBounds } from './layout.js';
 import { buildFlora } from './flora.js';
@@ -51,7 +52,7 @@ export function buildFirstStratum(opts = {}) {
   const terrainGeo = buildTerrainGeometry(strata, T, pathMask, grid);
   const terrain = new THREE.Mesh(terrainGeo, mats.terrain);
   terrain.receiveShadow = true; terrain.castShadow = false; terrain.name = 'terrain';
-  group.add(terrain);
+  group.add(...pieces(terrain, { size: 48 }));
   // the land east of the valley, down Kolu's Way to the lip: a second patch that shares the first one's eastern
   // edge sample for sample, so the two meet without a seam
   {
@@ -559,7 +560,9 @@ export function buildFirstStratum(opts = {}) {
   // ------------------------------------------------------------------ batches
   const addBatch = (name, list, mat, cast = true) => {
     if (!list.length) return null;
-    const m = new THREE.Mesh(mergeSed(list), mat); m.name = name; m.castShadow = cast; m.receiveShadow = true; group.add(m); return m;
+    const m = new THREE.Mesh(mergeSed(list), mat); m.name = name; m.castShadow = cast; m.receiveShadow = true;
+    // (a square of it at a time: what is behind him, or out of the sun's box, is not drawn; shadows from a coarser copy)
+    group.add(...pieces(m, { size: 40, sizes: cast ? [0.14, 0.28] : [], far: [84, 168], shadow: 1 }));
   };
   addBatch('stone', bins.stone, mats.stone);
   addBatch('cliffs', bins.cliffs, mats.stone, false);

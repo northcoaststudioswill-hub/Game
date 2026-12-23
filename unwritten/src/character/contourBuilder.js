@@ -178,6 +178,9 @@ function isoLines(fn, u0, u1, nu, nth, level) {
   return lines;
 }
 
+/** Points round a ring: all of them on the head and the fingers; elsewhere fewer, where the chord still misses the round by a tenth of a millimetre. */
+const lean = (R) => (R.shellSegs || R.isFinger || R.segs < 40 ? R.segs : Math.round(R.segs * 0.75));
+
 export function buildContourGeometry(def, anatomy, opts = {}) {
   const density = opts.density ?? 1;
   const contour = new RibbonBatch(), energy = new RibbonBatch();
@@ -194,8 +197,9 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
       const primary = kRing % R.primaryEvery === 0;
       const sp = Math.max(0.0015, R.spacing(u)) / density;
       const pts = [];
-      for (let j = 0; j < R.segs; j++) {
-        const s = -Math.PI + (j / R.segs) * Math.PI * 2;
+      const segs = lean(R);
+      for (let j = 0; j < segs; j++) {
+        const s = -Math.PI + (j / segs) * Math.PI * 2;
         const th = warpTheta(s, R.thetaWarp);
         const uu = u + R.tilt(u, th);
         const pt = samplePoint(R, uu, th, 0, u);
@@ -597,8 +601,8 @@ export function buildContourGeometry(def, anatomy, opts = {}) {
   // ---------------------------------------------------------------- translucent shell
   const sh = { pos: [], nor: [], att: [], si: [], sw: [], apos: [], anor: [], mor: [], index: [], count: 0 };
   for (const R of anatomy.regions) {
-    const nu = Math.max(3, Math.ceil((R.shellU1 - R.shellU0) / R.shellDu));
-    const nth = R.shellSegs ?? (R.isFinger ? R.segs : Math.max(12, Math.round(R.segs * 0.8)));
+    const nu = Math.max(3, Math.ceil((R.shellU1 - R.shellU0) / (R.shellDu * (R.shellSegs || R.isFinger ? 1 : 1.4))));
+    const nth = R.shellSegs ?? (R.isFinger ? R.segs : Math.max(12, Math.round(R.segs * 0.62)));
     const base = sh.count;
     for (let i = 0; i <= nu; i++) {
       const u = lerp(R.shellU0, R.shellU1, i / nu);

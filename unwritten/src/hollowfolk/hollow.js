@@ -11,6 +11,7 @@
 // Building is sliced (see mesher.js): call update(budgetMs) each frame until `ready`.
 
 import * as THREE from 'three';
+import { levels } from '../world/lod.js';
 import { meshFieldG, fieldAOG, slice } from './mesher.js';
 import { ellipsoid, ellipsoidR, cone, tunnel, smin, smax, rot, fbm3, noise3, roundBox, torus } from './sdf.js';
 import { ceramicMaterial } from './material.js';
@@ -114,7 +115,7 @@ function* sculpt(f, min, max, cell, paint, aoScale = 0.08) {
   g.computeBoundingSphere();
   const mesh = new THREE.Mesh(g, ceramicMaterial());
   mesh.castShadow = true; mesh.receiveShadow = true;
-  return mesh;
+  return levels(mesh, { rel: [0.04, 0.09] });
 }
 
 // ------------------------------------------------------------------ the pieces (local space, y up from the ground)
