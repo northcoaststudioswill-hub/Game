@@ -147,7 +147,7 @@ export class Campaign {
   /** Everything that can be done now, today's first. */
   current() { return BEATS.filter((b) => this.open(b)); }
   /** Nothing the day insisted on is still to do. */
-  get dayDone() { return !this.current().some((b) => b.main && !b.idle?.(this.S, this) && (b.day === this.G.day || lastDay(b) === this.G.day)); }
+  get dayDone() { return !this.current().some((b) => b.main && !this._idle(b) && (b.day === this.G.day || lastDay(b) === this.G.day)); }
   /** What a goal says: the thing to do and where, with the hour it opens, or the hour it closes once that is near. */
   goalOf(b) {
     let t = val(b.goal, this.S, this); const h = this.G.hour, going = t && this.soonStill(b);
@@ -156,6 +156,8 @@ export class Campaign {
     if (h < b.hours[0] - 0.05) return `${t} From ${clock(b.hours[0])}.`;
     return lastDay(b) === this.G.day && b.hours[1] < 22.5 && b.hours[1] - h < 3 && h < b.hours[1] ? `${t} Before ${clock(b.hours[1])}.` : t;
   }
+  /** Nothing to be done about it just now. (Hands for the winder, long before anybody else would think of it: when it suits her. loop/uses.js) */
+  _idle(b) { const S = this.S, G = this.G; return !!b.idle?.(S, this) || (!!S.early?.[b.id] && G.day < b.day && (b.id === 'crew' || (b.id === 'turn' && !(G.quest.stage === 3 && S.pledged.length >= 6 && G.events.isRitualDay(G.day) && G.hour < 12.6)))); }
   /** Where a beat is played, if that is out of doors; null for the plaza's middle and for rooms. */
   _where(b) { const id = b.place || b.spot; if (!id || typeof id !== 'string' || !this.G.still) return null; const p = this.spot(id)?.pos; return p && p.x < 500 && this.G.day < 100 ? p : null; }
   /** Days until the Stillness has the place, if that is soon. */
@@ -164,7 +166,7 @@ export class Campaign {
   upcoming() {
     const G = this.G, h = G.hour, day = G.day, out = [];
     const add = (t, what) => { if (t > h && !out.some((o) => Math.abs(o.h - t) < 0.3)) out.push({ h: t, what }); };
-    for (const b of this.current()) if ((b.main || b.eve) && b.hours && h < b.hours[0] && !b.idle?.(this.S, this)) add(b.hours[0], b.soon || (b.who ? `${this.first(this.whoKey(b))} will be about` : 'what today is for'));
+    for (const b of this.current()) if ((b.main || b.eve) && b.hours && h < b.hours[0] && !this._idle(b)) add(b.hours[0], b.soon || (b.who ? `${this.first(this.whoKey(b))} will be about` : 'what today is for'));
     if (G.events.isRitualDay(day)) add(11.9, 'the winding');
     if (day === LANTERN_DAY) add(20.4, 'the lanterns');
     if (day >= 100) add(19.2, 'the last evening');
@@ -427,9 +429,9 @@ export class Campaign {
     return false;
   }
   _flush(R) { for (const q of R.queue.splice(0)) { const n = typeof q === 'function' ? null : q; if (isAct(n) && !leaves(n)) this._act(R.b, n); } }
-  /** A scene takes up some of the day, however fast it is read: three quarters of an hour, never past anything today is waiting for. */
+  /** A scene takes up some of the day, however fast it is read: an hour, or near enough, never past anything today is waiting for. */
   _spend(b) {
-    const G = this.G, h = G.hour; if (h < 6 || h > 21 || G.day >= 100 || !b.who || G.high?.run) return; let to = h + 0.75;
+    const G = this.G, h = G.hour; if (h < 6 || h > 21 || G.day >= 100 || !b.who || G.high?.run) return; let to = h + 1;
     for (const u of this.upcoming()) to = Math.min(to, Math.max(h, u.h - 0.1));
     for (const o of this.current()) if (o !== b && o.main && o.hours && h < o.hours[1] && lastDay(o) === G.day) to = Math.min(to, Math.max(h, o.hours[1] - 1.5));
     G.hour = to;
@@ -502,7 +504,7 @@ export class Campaign {
   rest() {
     if (this.knock()) return;
     const G = this.G, S = this.S, day = G.day, h = G.hour, next = nextDayAfter(day), early = h > 5 && h < 17.5;
-    const main = this.current().filter((b) => b.main && !b.idle?.(S, this)), left = main.filter((b) => lastDay(b) === day), later = main.filter((b) => lastDay(b) > day);
+    const main = this.current().filter((b) => b.main && !this._idle(b)), left = main.filter((b) => lastDay(b) === day), later = main.filter((b) => lastDay(b) > day);
     const now = main.filter((b) => (b.day === day || lastDay(b) === day) && (day <= 4 || lastDay(b) < next) && (!b.hours || (h >= b.hours[0] - 0.05 && h < b.hours[1])));
     if (early && h < 15 && now.length && G.player.energy > 0.2) { G.toast(`Not yet. ${this.goalOf(now[0])}`); return; }
     const soon = this.upcoming().filter((u) => u.h - h > 0.2), held = day >= 100 || (early && left.some((b) => b.hours && h < b.hours[0]));
@@ -622,7 +624,7 @@ export class Campaign {
   /** What to do next, and where. */
   goal() {
     const G = this.G, S = this.S, h = G.hour, late = h >= 17.5 || h < 5;
-    const all = this.current().filter((b) => b.goal && !b.idle?.(S, this) && !(late && b.day !== G.day && G.day < 100));
+    const all = this.current().filter((b) => b.goal && !this._idle(b) && !(late && b.day !== G.day && G.day < 100));
     const now = (b) => !b.hours || (h >= b.hours[0] - 0.05 && h < b.hours[1]);
     const today = (b) => (b.day === G.day ? 0 : 1);
     const list = [...all.filter((b) => b.main && now(b)), ...all.filter((b) => b.eve && now(b))].sort((a, b) => today(a) - today(b));

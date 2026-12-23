@@ -314,6 +314,7 @@ const inPage = function (cfg) {
       if (A.rhythm.run) { note('side', `${b.id}: winding`); yield* rhythm(); continue; }
       if (G.high?.run && !G.high.run.perch) { const r = yield* caper(); note('side', `${b.id}: climb ${JSON.stringify(r)}`); continue; }
       if (G.fight?.busy && typeof fightOn === 'function') { yield* fightOn(b); continue; } // (whoever teaches this player to fight)
+      if (G.fight?.busy) { yield* wait(0.6); if (G.fight.asking) yield* press(0); continue; } // the story setting fights by itself, and asks what's to be done with them
       yield;
     }
     if (C.away) note('fail', `${b.id}: still away after 300 s`); if (G.dialog) yield* scene();
@@ -793,6 +794,7 @@ const e = roofs().nodes.find((q) => q.tag === 'end:' + ends), r = yield* over(e,
   if (save) await page.evaluate((s) => { localStorage.setItem('lhd-district-v1', s); window.__api.load(true); window.__api.startDay(false); }, fs.readFileSync(save, 'utf8'));
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'roofs.js'), 'utf8'));
   await page.evaluate(inPage, { mode, seed: +arg('--seed', 1), fps: +arg('--fps', 30), to: +arg('--to', 0), one: false, side: arg('--side', null), live: +arg('--live', 0), lamps: arg('--lamps', null)?.split(',').map(Number) || null, capers: arg('--capers', null)?.split(',') || null, runs: +arg('--runs', arg('--routes', 1)), routes: process.argv.includes('--routes'), spots: +arg('--spots', 0), help: arg('--help', 'some'), only: arg('--only', null), lives: +arg('--lives', 1), trace: process.argv.includes('--trace') });
+  if (!process.argv.includes('--fight')) await page.evaluate(() => window.__api.G.fight?.setAssist?.('story')); // fights in a short scene, as the setting allows; tools/fight.cjs plays them out
   // --life 2: as if a first life had just been lived, everything in it seen and its small facts learned
   const life = +arg('--life', 1); if (life > 1) await page.evaluate((n) => { const { G } = window.__api, L = G.loop; for (const id of ['needle', 'king', 'corra', 'bridge', 'short', 'cellar', 'clutch', 'boy', 'names', 'still']) L.learn(id, undefined, true); L.D.life = n; for (const b of G.campaign.beats) if (!b.out) L.D.seen[b.id] = 1; for (const c of G.citizens) { const k = G.campaign.key(c); L.D.met[k] = 1; L.D.close[k] = 4; } G.nextLife(); }, life);
   const from = +arg('--from', 0); if (from) await page.evaluate((d) => { window.__api.jumpTo(d); }, from);

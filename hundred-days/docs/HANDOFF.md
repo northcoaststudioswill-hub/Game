@@ -43,7 +43,7 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 - **City life** (`src/game/life/`, `tools/life.cjs`): activities, overheard talk, small events, animals.
 - **Climbing** (`src/game/move/`, `tools/climb.cjs`): the mover, roof routes, set pieces and the Climbing help setting.
 
-- **Clock and reserve:** 18 s per game hour (`game.js`, `wait.js`); a finished scene also takes 45 minutes of the day (`campaign.js` `_spend`). `reserve() = clamp(1 - ((day-1) + h/24 - G.quest.bonus)/100, 0, 1)`. Read it with `G.reserveNow()`.
+- **Clock and reserve:** 18 s per game hour (`game.js`, `wait.js`); a finished scene also takes an hour of the day (`campaign.js` `_spend`). `reserve() = clamp(1 - ((day-1) + h/24 - G.quest.bonus)/100, 0, 1)`. Read it with `G.reserveNow()`.
 - **Events** (`src/game/events.js`): rundowns, the 16:00 Mender revive, the 20:00 Watch carts (which can stop people for good), the rain and vigil overrides, and Lantern Night.
 - **Errands** (`src/game/errands.js`): messages, fetches, lost items, company, races (these call `G.rumble`), quarrels, and map markers.
 - **Projects** (`src/game/projects.js`): the Mender's clock oil, lamp oil (relights lamps), and the music box.
