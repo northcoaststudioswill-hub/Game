@@ -1144,3 +1144,18 @@ Words for both are in `src/data/notice.js`.
   improve, talk a neighbour they hardly know into it, and become friends. Some hobbies are seasonal. You can join in once a day each.
 * **Fixed:** residents couldn't find a way onto the pier on foot (since at least round 54); somebody low no longer skips an afternoon off with a friend.
 * Tests: `t59.mjs`.
+
+## Round 59: walking and running, rebuilt (Dec 2026)
+
+The gait in `src/anim/animator.js` (`locomotion`) was written again from the feet up. It's shared, so June, Otis and every resident move this way.
+
+* **What was wrong**, measured on June: ankles rolled backwards (down on the toe, off the heel), shoes went 2 cm into the ground, knees snapped at over
+  3,000 degrees a second, a run's steps were 1.9 m on 0.8 m legs, and she rose over the planted foot in a run when she should have sunk.
+* **Feet** land on the heel, roll flat and leave off the toe, turning about whichever end is on the ground, so they can't slide or sink. The shoe
+  now bends at the ball of the foot (a toe joint, `toeL`/`toeR`).
+* **Body.** Up and over a straight leg when walking; down onto it and off again when running, with a moment in the air. The pelvis turns with the
+  leading leg, the shoulders turn against it, the arms swing from the shoulder, and the head rides level. She leans into setting off and sits back to stop.
+* **Size matters.** Short legs take quicker steps, not longer ones: Kit patters, Agnes takes small ones. Mood still shows.
+* **Footsteps** sound when a foot really lands.
+* Tools: `tools/checks/gait.mjs [character]` measures a gait; `?mode=anim` has `WB_INSPECTOR.strip({ who, speed, yaw })`, a stride laid out frame by frame.
+* Tests: `t60.mjs`, all sixteen people at four speeds.

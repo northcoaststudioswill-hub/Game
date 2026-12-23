@@ -53,7 +53,9 @@ export function startInspector(canvas, ui) {
   build(); refresh(); cam('front');
   const wp = (o) => o.getWorldPosition(new THREE.Vector3());
   let last = performance.now();
+  let frozen = false; const film = [];
   function loop(now) {
+    if (frozen) return;
     const dt = Math.min(0.05, (now - last) / 1000) * timeScale; last = now; t += dt;
     const sp = { idle: 0, walk: 1.6, run: 4.7, sprint: 7.2 }[state];
     const ctx = { speed: (sp ?? 0) * speedMul, grounded: true, vy: 0, turn: 0, state: 'loco' };
@@ -73,5 +75,16 @@ export function startInspector(canvas, ui) {
     v.render(); requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
-  window.WB_INSPECTOR = { get anim() { return anim; }, get ch() { return ch; }, warn, setState: (s) => { state = s; refresh(); } };
+  // Film strip: one whole stride laid out side by side, left to right, so a gait can be judged frame by frame. Takes over from the live view.
+  // o: { who, speed, n, yaw (0 = side on), gap, mood, turn, carry }
+  function strip(o) {
+    frozen = true; if (ch) v.scene.remove(ch.root); for (const r of film.splice(0)) v.scene.remove(r); marker.visible = false; const n = o.n || 8, gap = o.gap || 0.95, def = typeof o.who === 'object' ? o.who : defs[o.who || 0]; let last = null;
+    for (let i = 0; i < n; i++) {
+      const c = createCharacter(def), an = new Animator(c), ctx = { speed: o.speed, grounded: true, state: 'loco', turn: o.turn || 0, mood: o.mood, carry: o.carry, lookAt: [0, 0] }; if (o.carry) an.play('carry', Infinity); an.blinkT = 9;
+      for (let k = 0; k < 90; k++) an.update(1 / 60, ctx); if (o.speed > 0.05) { let g = 0; const want = (i / n + (o.phase || 0)) % 1; while (g++ < 4000) { const was = an.phase; an.update(1 / 240, ctx); if ((was <= want && an.phase > want) || (was > an.phase && want === 0)) break; } }
+      const yaw = o.yaw === undefined ? Math.PI / 2 : o.yaw; c.root.rotation.y = yaw; c.root.position.set((i - (n - 1) / 2) * gap, 0, 0); v.scene.add(c.root); film.push(c.root); last = c;
+    }
+    v.orbit.target.set(0, 0.88, 0); v.orbit.yaw = 0; v.orbit.pitch = o.pitch ?? 0.03; v.cam.fov = 6; v.orbit.dist = o.dist || n * gap * 2.95; v.render(); return last && last.dims;
+  }
+  window.WB_INSPECTOR = { strip, get anim() { return anim; }, get ch() { return ch; }, warn, setState: (s) => { state = s; refresh(); } };
 }

@@ -61,14 +61,13 @@ export class Soundscape {
     const g = this.g, a = g.audio; if (!a.ctx || !a.enabled) return;
     if (!this.on) this.init();
     const t = a.ctx.currentTime, st = g.state, night = g.light.state.night, wx = g.weather ? g.weather.now : { rain: 0, cloud: 0 };
-    // footsteps: a stride every ~0.7 m walking, ~1 m running
+    // footsteps: one each time a foot really lands (anim/animator.js: phase 0 the left, a half the right)
     for (const p of g.players) {
       if (!p) continue;
       const s = this.steps.get(p) || { d: 0 }; this.steps.set(p, s);
       const sp = Math.hypot(p.vel.x, p.vel.z);
-      if (p.mode !== 'foot' || !p.grounded || sp < 0.6 || p.menuOpen) { s.d = Math.min(s.d, 0.3); continue; }
-      const run = sp > 5.2; s.d += sp * dt;
-      if (s.d > (run ? 1.05 : 0.72)) { s.d = 0; this.step(p, this.surface(p), run); }
+      if (p.mode !== 'foot' || !p.grounded || sp < 0.6 || p.menuOpen || !p.anim) { s.d = -1; continue; }
+      const half = Math.floor(p.anim.phase * 2); if (half !== s.d) { if (s.d >= 0) this.step(p, this.surface(p), sp > 3); s.d = half; }
     }
     const e = this.ear();
     if (!e) { for (const l of [this.sea, this.foam, this.fount, this.leaves]) l.g.gain.setTargetAtTime(0, t, 0.4); return; }

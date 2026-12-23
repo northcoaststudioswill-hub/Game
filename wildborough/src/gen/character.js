@@ -325,8 +325,11 @@ function buildCharacter(cfg = {}) {
     const bootM = M('ceramic', O.boot), soleM = M('porcelain', O.boot === 'white' || O.boot === 'cream' ? 'clay' : 'cream');
     part(an, lathe([[limbR * 1.16, -ankleH * 0.85], [limbR * 1.12, -ankleH * 0.2], [limbR * 1.0, ankleH * 0.35], [limbR * 0.9, ankleH * 0.4]], 16, 'bootshaft' + limbR.toFixed(3) + ankleH), bootM);
     part(an, roundedBox(limbR * 2.25, ankleH * 0.9, limbR * 3.2, limbR * 0.7), bootM, { p: [0, -ankleH * 0.55, limbR * 0.55] });
-    part(an, sphere(limbR * 1.2, 14, 10), bootM, { p: [0, -ankleH * 0.6, limbR * 2.0], s: [0.98, 0.62, 1.05] }); // rounded toe cap
-    part(an, roundedBox(limbR * 2.4, 0.03, limbR * 4.5, 0.012), soleM, { p: [0, -ankleH + 0.015, limbR * 0.9] });
+    // the shoe bends at the ball of the foot: the rounded toe cap and the front of the sole hang on their own joint
+    const te = J['toe' + side] = group(an, { p: [0, -ankleH, limbR * 2.0], name: 'toe' + side });
+    part(te, sphere(limbR * 1.2, 14, 10), bootM, { p: [0, ankleH * 0.4, 0], s: [0.98, 0.62, 1.05], cast: false });
+    part(an, roundedBox(limbR * 2.4, 0.03, limbR * 3.5, 0.012), soleM, { p: [0, 0.015 - ankleH, limbR * 0.4] });
+    part(te, roundedBox(limbR * 2.36, 0.028, limbR * 1.32, 0.012), soleM, { p: [0, 0.015, limbR * 0.49], cast: false });
     part(an, roundedBox(limbR * 0.6, 0.012, limbR * 0.9, 0.005), M('ceramic', 'cream'), { p: [0, -ankleH * 0.14, limbR * 1.2], r: [-0.5, 0, 0], cast: false }); // laces
   }
 

@@ -262,3 +262,7 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 ## Round 58: noticing you, and habits
 
 - `t59.mjs`: reputations, new clothes, joining in with what you're doing, being talked about, every hobby done by two people, the way onto the pier.
+
+## Round 59: walking and running
+
+- `t60.mjs`: no sliding feet, sunken shoes, crossed knees or snapping joints, for everyone at four speeds, and setting off and stopping.
