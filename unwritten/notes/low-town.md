@@ -41,6 +41,31 @@ The stairs are never shut. Up on the street he is left alone and it mends a litt
 whole. Beaten, it walks into the works' mouth, sets its feet in the two holes there and lets its own slab down. It
 stays. Sets `FLAGS.town`. The fight can be started only once the lake is down.
 
+### The detail pass
+
+New canon, all of it things and what they do:
+
+- **The weights.** Clay rings from casting nets, sixteen to a net. There is no net, and they still throw themselves: out in
+  a circle, down together, drawn in. One set works the upper street and comes to where he wades; one is out over the middle.
+  When the lake goes one lies in the wash-place and one on the court's floor. After the keeper is at rest it throws
+  again, each night, over what water is left. They are tools. They do nothing to him.
+- **The halved house** (second terrace): a wall built down the middle, a hearth each side; later the middle of the wall
+  taken out, and the gap's edges worn round. It does not say who fell out, or that anybody did.
+- **The little town** (the far rim, past the works): a model of the place cut from one stone, worn with handling.
+- **The stone before the oven**: stand still in its hollow. "Your feet fit it."
+- Five roofs have lost their top courses. Cords hang between houses. Silt lies in the dead corners.
+
+Before the lake goes, weed stands in it and moves. As the level passes, it comes down: off the copings it hangs, on the
+ground it lies combed toward the works, then dries to straw. After the keeper is at rest cup-reeds come up out of the silt over
+four minutes (up already when he comes back), and from evening the bell sounds in the strongest gusts.
+
+- `silt.js` banks and fallen stones, merged into the ground. `weed.js` one mesh, all of it moved on the graphics card from the
+  lake's level. `net.js` the weights, one instanced mesh.
+- **The eye.** House walls no longer stop the camera; terrace walls do. What stands between the eye and him is thinned a dot
+  at a time (`mats.js` CUT), only on the quarter of the town he is in (`town.js` `_way`). The keeper is thinned right before the eye.
+- **The keeper's strokes** show in the water first, where they will land, at the true size (`lake.js` `mark`, `keeper.js`
+  `_marks`). Its lean, its slab and the weed and rope ends on it go past and settle. No number in `keeperConfig.js` changed.
+
 ### How it is built
 
 - `shape.js` where everything stands, and the ground's height: pure, no THREE; the land patch reads it.
@@ -56,9 +81,10 @@ stays. Sets `FLAGS.town`. The fight can be started only once the lake is down.
 
 Measured in headless Chromium on this machine, after the merge with the Rows, the rock, the Blank and the Way-House.
 
-- Near: 110,308 triangles over 28 meshes, some hidden at any time; 21 draw calls and 109k triangles from the rim.
-- Far: 3 meshes, 1,986 triangles. One point light, at the spring. 417 colliders.
-- `update()` 0.004 ms, 0.018 ms in the fight. `build()` about 155 ms in 113 pieces, the longest 5 to 10 ms.
+- Near: about 143,000 triangles over 30 meshes, 24 shown at once (before the detail pass 110,308 and 28).
+- Far: 3 meshes, 1,986 triangles. One point light, at the spring. 401 colliders.
+- `update()` 0.01 to 0.03 ms. `build()` about 320 ms in 133 pieces on a busy machine; the longest, the big merges, 10 to 20 ms
+  (they were 12 to 33 before, measured the same way).
 - The land fills every patch in one go the first time (`land.js`); this patch is about 30,000 samples of that.
 
 `tools/checks/low-town.mjs` walks it all and fights the fight.

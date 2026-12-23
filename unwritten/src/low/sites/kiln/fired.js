@@ -42,9 +42,9 @@ const GROUND = `
   // (vSed.x is how thick it lies here, 0..1: it thins out raggedly)
   if (vSed.x < 0.12 + 0.62 * (nB.g * 0.45 + nA.r * 0.55) + 0.10 * sedHash(floor(vWPos.xz * 26.0))) discard;
   if (vSed.z < 3.5) {
-    float ch = clamp(vSed.z - 2.0, 0.0, 1.0), g = texture2D(uNoise, vWPos.xz * 1.9).b, t = texture2D(uNoise, vWPos.xz * 0.21 + 0.4).r;
+    float ch = clamp(vSed.z - 2.0, 0.0, 1.0), g = mix(texture2D(uNoise, vWPos.xz * 1.3).b, texture2D(uNoise, vWPos.zx * 4.7).g, 0.6), t = texture2D(uNoise, vWPos.xz * 0.21 + 0.4).r;
     sedCol = mix(vec3(0.455, 0.43, 0.395), vec3(0.20, 0.175, 0.165), smoothstep(0.30, 0.75, ch * 0.9 + (t - 0.5) * 1.1)) * (0.80 + 0.40 * nB.g);
-    sedCol = mix(sedCol, vec3(0.52, 0.27, 0.18), step(0.68, g) * 0.75); sedCol = mix(sedCol, vec3(0.17, 0.135, 0.11), step(g, 0.30) * 0.7);
+    sedCol = mix(sedCol, vec3(0.52, 0.27, 0.18), smoothstep(0.62, 0.70, g) * 0.55); sedCol = mix(sedCol, vec3(0.17, 0.135, 0.11), smoothstep(0.38, 0.30, g) * 0.6);
   } else {
     float dr = clamp(vSed.z - 4.0, 0.0, 1.0); sedCol = mix(vec3(0.40, 0.37, 0.30), vec3(0.60, 0.54, 0.435), dr) * (0.82 + 0.20 * nB.g + 0.16 * nA.b) * (0.95 + 0.05 * sin(vWPos.y * 60.0 + nA.r * 9.0));
   }

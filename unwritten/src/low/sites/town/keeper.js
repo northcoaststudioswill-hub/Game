@@ -271,7 +271,7 @@ export class Keeper {
   _swingWind(dt) {
     const Q = this.sw, W = K.swing.wind * this.k; this._slab(0.12, dt, 2); this.rollTo = -Q.s * (this.told ? 0.38 : 0.3 * clamp01(this.t / (W * 0.6)) ** 2);
     // (it draws back a little the other way before it goes)
-    this.yaw = Q.a0 - Q.dir * 0.36 * smoothstep(0, W * 0.85, this.t); this._pivot(Q);
+    this.yaw = Q.a0 - Q.dir * 0.28 * smoothstep(0, W * 0.8, this.t); this._pivot(Q);
     if (!this.told && this.t > W - K.swing.tell) { this.told = true; this.toldAt = this.link.clock; this.flash = 0.6; S.letgo(this._snd(), this.F, 0.6); }
     if (this.t >= W) { const o = this.toldAt; this.enter('swing'); this.told = true; this.toldAt = o; Q.a1 = this.yaw; S.surge(this._snd(), this.F, 0.45); }
   }

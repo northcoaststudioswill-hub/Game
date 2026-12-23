@@ -24,6 +24,9 @@ export default async ({ ev, page, assert }) => {
   assert(!r.road && r.near && r.state === 2, 'the road in: ' + JSON.stringify(r));
   assert(r.wade && r.depth > 0.5 && r.depth < 1.15 && !r.out && r.dry > -74.5, 'the lake turns him back at the waist, and lets him out: ' + JSON.stringify(r));
   assert(r.jump[1] > -76, 'put down in the deep, he is taken out to the spring: ' + r.jump);
+  // the weights: at work in the upper street, and coming to where he wades; and the little town on the far rim
+  r = await ev(() => { const g = window.g, s = window.S, o = {}; g.teleportTo(...pol(-112, 39.4), 0); const n = s.net.casts; for (let i = 0; i < 60; i++) g.simulate(0.5, {}, 1 / 30); o.casts = s.net.casts - n; const Q = s.net.nets[0]; o.near = Math.hypot(Q.x - g.controller.pos.x, Q.z - g.controller.pos.z); o.hp = g.player.health.current; const m = pol(112, 48.8), c = pol(112, 50.2); g.teleportTo(...m, Math.atan2(c[0] - m[0], c[1] - m[1])); g.simulate(0.3, {}); o.model = use(0.4); return o; });
+  assert(r.casts > 3 && r.near < 6 && r.hp > 99 && r.model === 'Look', 'the weights, and the little town: ' + JSON.stringify(r));
   // the rest
   r = await ev(() => { const g = window.g, s = window.S; const a = s.spring.cupAt; g.teleportTo(719, 112, Math.atan2(a.x - 719, a.z - 112)); walk([[(719 + a.x) / 2, (112 + a.z) / 2]]); const said = use(2.2); g.simulate(1, {}); return { said, lit: s.spring.rest.lit, last: g.low.lastRest, at: P() }; });
   assert(r.said === 'Fill a cup' && r.lit && r.last === 'town', 'the spring: ' + JSON.stringify(r));
@@ -52,11 +55,14 @@ export default async ({ ev, page, assert }) => {
     go('the tower', pol(-60, 26.2), [st(-2), ...Array.from({ length: 27 }, (_, i) => st(i * 2)), st(53), st(55).map((v, i) => v * 0.45 + (i ? T.z : T.x) * 0.55)]); const top = P(); const bell = use(1.4); delete s.keeper.wake; return { bad, top, bell };
   });
   assert(!r.bad.length, 'walked: ' + r.bad.join(' | ')); assert(r.top[1] > -69.2 && r.bell === 'Strike the bell', 'the head of the tower: ' + JSON.stringify(r));
+  // the eye has room behind him in the streets, and by the doors
+  r = await ev(() => { const g = window.g, out = []; window.S.keeper.wake = () => {}; for (const [a, ra, b, rb] of [[-118, 39.6, -80, 39], [-150, 39, -118, 39], [-128, 31, -100, 31], [-68, 31, -100, 30.6], [-126, 32, -126, 36], [-160, 23, -120, 22.8], [-46, 23.5, -32, 23], [-117.5, 32, -117.5, 38], [-85, 22.8, -85, 14]]) { const p = pol(a, ra), q = pol(b, rb), y = Math.atan2(q[0] - p[0], q[1] - p[1]); g.teleportTo(p[0], p[1], y); g.cam.yaw = y; g.simulate(1.2, {}); out.push(+g.cam.current.toFixed(2)); } delete window.S.keeper.wake; return out; });
+  assert(r.every((d) => d > 2.4), 'the eye is pushed up against his back: ' + r.join(' '));
   // the keeper: each stroke, and its answer
   r = await ev(() => {
     const g = window.g, s = window.S, K = s.keeper, c = g.controller, o = {}, step = (x, z, yaw, from, kind) => { K.settled = false; K.reset(); s.lake.flood = 0; g.teleportTo(x, z, yaw); g.player.heal(200); K.F.set(from[0], K.F.y, from[1]); K.yaw = from[2]; K.wake(); K.enter('hunt'); K.cd = 0; K.force = kind; K.stats = Object.fromEntries(Object.keys(K.stats).map((k) => [k, 0])); }, run = (n, f) => { for (let i = 0; i < n * 30; i++) { if (f(i / 30) === false) break; } }, hp = () => g.player.health.current;
     const D = 1 / 30, still = () => g.simulate(D, {}, D);
-    step(744, 176, Math.PI, [744, 173.6, 0], 'drop'); run(1.6, still); o.dropHit = 100 - hp(); o.stuck = K.state;
+    step(744, 176, Math.PI, [744, 173.6, 0], 'drop'); let shown = 0; run(1.6, () => { still(); if (K.state === 'dropWind' && K.t < 0.7) shown = Math.max(shown, s.lake.U.uMark.value.w); }); o.shown = [shown, s.lake.U.uMark.value.w]; o.dropHit = 100 - hp(); o.stuck = K.state;
     step(744, 176, Math.PI, [744, 173.6, 0], 'drop'); g.cam.yaw = Math.PI; run(1.6, () => { g.simulate(D, { moveY: K.lift > 1.75 || K.F.z > c.pos.z ? 1 : 0, sprint: true }, D); }); o.under = [hp(), c.pos.z < K.F.z];
     step(744, 175.2, Math.PI, [744, 173.2, 0], 'swing'); run(2, still); o.swingHit = 100 - hp();
     step(744, 175.2, Math.PI, [744, 173.2, 0], 'swing'); let hit = false; run(2, () => { const go = !hit && K.state === 'swing' && K.t > 0.1; if (go) { hit = true; g.simulate(D, { press: ['attack'] }, D); } else still(); return K.state !== 'reel'; }); o.turned = [K.state, hp()];
@@ -65,6 +71,7 @@ export default async ({ ev, page, assert }) => {
     return o;
   });
   assert(r.dropHit > 15 && r.under[0] > 99 && r.under[1], 'the drop, and under it to its back: ' + JSON.stringify(r));
+  assert(r.shown[0] > 0.6 && r.shown[1] === 0, 'where it will land shows in the water first: ' + JSON.stringify(r));
   assert(r.swingHit > 10 && r.turned[0] === 'reel' && r.turned[1] > 99, 'the swing, and the post met: ' + JSON.stringify(r));
   assert(r.surgeHit > 8 && r.surgeJumped > 99, 'the surge, and jumping it: ' + JSON.stringify(r));
   // the gate shut on him, the stop knocked out; and the fight fought to its end by a plain player
