@@ -72,7 +72,8 @@ New canon, all of it things left lying:
 ## Costs
 
 Near: about 145,000 triangles, 29 objects of which about 25 are drawn at once (before the detail pass 113,392, 27 and 23). Far: 2,754 triangles, 2 meshes, and the smoke.
-Update: 0.005 ms, 0.02 ms in the fight. Building: pieces of 1 to 5 ms, a few of 12 to 19 (the big merges), on a busy machine.
+Update: 0.005 ms, 0.02 ms in the fight. Building: about 300 ms in 66 pieces on a busy machine, the big merges 12 to 23. Before the detail pass, measured the same way: 128 ms
+in 55, the longest 10.
 
 ## The test
 

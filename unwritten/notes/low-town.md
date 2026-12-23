@@ -81,10 +81,10 @@ four minutes (up already when he comes back), and from evening the bell sounds i
 
 Measured in headless Chromium on this machine, after the merge with the Rows, the rock, the Blank and the Way-House.
 
-- Near: about 143,000 triangles over 30 meshes, 24 shown at once (before the detail pass 110,308 and 28).
+- Near: about 142,000 triangles over 30 meshes, 24 shown at once (before the detail pass 110,308 and 28).
 - Far: 3 meshes, 1,986 triangles. One point light, at the spring. 401 colliders.
-- `update()` 0.01 to 0.03 ms. `build()` about 320 ms in 133 pieces on a busy machine; the longest, the big merges, 10 to 20 ms
-  (they were 12 to 33 before, measured the same way).
+- `update()` 0.01 to 0.03 ms. `build()` about 315 ms in 133 pieces on a busy machine; the longest, the big merges, 10 to 22 ms.
+  Before the detail pass, measured the same way: 208 ms in 114 pieces, one of 22 and the rest under 9.
 - The land fills every patch in one go the first time (`land.js`); this patch is about 30,000 samples of that.
 
 `tools/checks/low-town.mjs` walks it all and fights the fight.
