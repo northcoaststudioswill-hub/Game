@@ -18,11 +18,11 @@ export class Hud {
     this.goal = iconSprite('goal', 0.72); this.goal.visible = false; game.scene.add(this.goal);
   }
 
-  /** text: one line, null clears. pos: a point, [x, z], or anyone with a position. slot 'guide' gives way to the story's own. */
+  /** text: one line, null clears. pos: a point, [x, z], or anyone with a position. slot 'guide' gives way to the story's own ('main'), and that to whatever she has in hand ('now'). */
   objective(line, pos = null, slot = 'main') {
     if (line) this.goals[slot] = { line, pos }; else delete this.goals[slot];
   }
-  get current() { return this.goals.main || this.goals.guide || null; }
+  get current() { return this.goals.now || this.goals.main || this.goals.guide || null; }
   _where(p) { if (typeof p === 'function') p = p(); if (!p) return null; if (Array.isArray(p)) return this.at.set(p[0], 0, p[1]); return this.at.copy(this.game.lead ? this.game.lead(p.pos || p) : p.pos || p); }
 
   /** o: { day, clock, reserve, bonus, energy, cap, satchel (html), known, prompt, touch, running } */

@@ -18,7 +18,7 @@ export const L = { PAINT: 0, PLASTER: 1, ASHLAR: 2, RUBBLE: 3, BRICK: 4, PLANK: 
 const LAYERS = 16, S = 512;
 // metres covered by one repeat (0: the uv is already 0..1 over the picture)
 const TILE = [1.5, 3, 2.4, 2.2, 1.6, 1.6, 1.6, 2, 1.8, 0.6, 1, 0, 0, 0, 0, 0];
-const BUMP = [0.2, 0.7, 1.6, 2.2, 1.3, 1.1, 0.6, 1.8, 2.2, 0.5, 1.1, 0, 0, 0, 0, 0]; // cm of relief
+const BUMP = [0.2, 0.5, 1.4, 1.9, 1.3, 1.1, 0.6, 1.8, 2.2, 0.5, 1.1, 0, 0, 0, 0, 0]; // cm of relief
 const WEATHER = [0, 1, 0.8, 0.8, 0.8, 0.3, 0.1, 0.35, 0.35, 0, 0, 0, 0, 0, 0, 0];
 export const SIGNS = ['The Slack Spring', 'Gearwright Hall', 'The Mender', 'Hall of Records', 'Watch House', 'Lantern House', 'Closed by Order', 'Eastgate'];
 
@@ -66,19 +66,21 @@ const PAINT = {
     return [0.14, 0.3];
   },
   [L.PLASTER](g, h, r) {
-    // trowel sweeps, patched repairs, a few hairline cracks
-    for (let i = 0; i < 130; i++) {
-      const x = r.next() * S, y = r.next() * S, R = 18 + r.next() * 46, a = r.next() * 6;
-      wrap(S, x, y, 70, (X, Y) => { g.strokeStyle = grey(r.next() < 0.5 ? 150 : 225, 0.09); g.lineWidth = 6 + r.next() * 14; g.beginPath(); g.arc(X, Y, R, a, a + 1.3); g.stroke(); h.strokeStyle = grey(r.next() < 0.5 ? 70 : 200, 0.12); h.lineWidth = g.lineWidth; h.beginPath(); h.arc(X, Y, R, a, a + 1.3); h.stroke(); });
+    // limewash laid on with a wide brush, crossing strokes, warm over cool; a few hairline cracks
+    g.lineCap = h.lineCap = 'round';
+    for (let i = 0; i < 340; i++) {
+      const x = r.next() * S, y = r.next() * S, l = r.range(26, 74), a = (r.next() < 0.6 ? 0.5 : -1.0) + r.range(-0.35, 0.35), w = r.range(5, 15), t = r.next(), light = r.next() < 0.55, bend = r.range(-9, 9), dx = Math.cos(a) * l / 2, dy = Math.sin(a) * l / 2;
+      const col = light ? (t < 0.5 ? '236,226,204' : '222,224,220') : t < 0.5 ? '160,148,140' : '172,152,126';
+      wrap(S, x, y, 60, (X, Y) => { for (let q = 0; q < 3; q++) { const o = (q - 1) * w * 0.34; for (const [c, st] of [[g, `rgba(${col},${0.075 + 0.05 * (q === 1)})`], [h, grey(light ? 205 : 80, 0.13)]]) { c.strokeStyle = st; c.lineWidth = w * (q === 1 ? 0.5 : 0.34); c.beginPath(); c.moveTo(X - dx - dy / l * o * 2, Y - dy + dx / l * o * 2); c.quadraticCurveTo(X + bend - dy / l * o * 2, Y - bend + dx / l * o * 2, X + dx - dy / l * o * 2, Y + dy + dx / l * o * 2); c.stroke(); } } });
     }
     for (let i = 0; i < 6; i++) {
       let x = r.range(40, S - 40), y = r.range(40, S - 40); g.strokeStyle = 'rgba(70,56,48,0.4)'; h.strokeStyle = grey(0, 0.7); g.lineWidth = h.lineWidth = 1.2; g.beginPath(); h.beginPath(); g.moveTo(x, y); h.moveTo(x, y);
       for (let k = 0; k < 7; k++) { x += r.range(-11, 11); y += r.range(4, 12); g.lineTo(x, y); h.lineTo(x, y); } g.stroke(); h.stroke();
     }
-    return [0.24, 0.35];
+    return [0.07, 0.3];
   },
   [L.ASHLAR](g, h, r) {
-    g.fillStyle = grey(112); g.fillRect(0, 0, S, S); h.fillStyle = grey(30); h.fillRect(0, 0, S, S);
+    g.fillStyle = 'rgb(136,129,120)'; g.fillRect(0, 0, S, S); h.fillStyle = grey(70); h.fillRect(0, 0, S, S);
     const rows = 7, H = S / rows;
     for (let j = 0; j < rows; j++) {
       let x = (j % 2) * 55 + r.range(-12, 12); const x0 = x;
@@ -96,22 +98,22 @@ const PAINT = {
     return [0.2, 0.25];
   },
   [L.RUBBLE](g, h, r) {
-    g.fillStyle = grey(105); g.fillRect(0, 0, S, S); h.fillStyle = grey(20); h.fillRect(0, 0, S, S);
+    g.fillStyle = 'rgb(134,125,113)'; g.fillRect(0, 0, S, S); h.fillStyle = grey(60); h.fillRect(0, 0, S, S);
     const rows = 9, H = S / rows;
     for (let j = 0; j < rows; j++) {
       let x = r.range(-40, 0); const x0 = x;
       while (x < x0 + S - 5) {
         let w = r.range(40, 92); if (x + w > x0 + S - 34) w = x0 + S - x;
-        const v = N + r.range(-36, 18), t = r.range(-8, 8), dy = r.range(-3, 3), hh = H - r.range(3, 7);
+        const v = N + r.range(-26, 14), t = r.range(-9, 11), dy = r.range(-3, 3), hh = H - r.range(3, 7);
         for (const o of [0, S]) {
           const X = x + o + 2, Y = j * H + 2 + dy;
           g.fillStyle = `rgb(${v + 6 + t},${v},${v - 7 - t})`; rr(g, X, Y, w - 4, hh, 11); g.fillStyle = grey(245, 0.14); rr(g, X + 4, Y + 2, w - 14, hh * 0.35, 8);
-          for (let q = 0; q < 4; q++) { h.fillStyle = grey(70 + q * 45 + t); rr(h, X + q * 2.6, Y + q * 2.6, w - 4 - q * 5.2, hh - q * 5.2, 10 - q); }
+          for (let q = 0; q < 12; q++) { const u = q / 11; h.fillStyle = grey(70 + 135 * Math.sqrt(u * (2 - u)) + t); rr(h, X + q, Y + q, w - 4 - q * 2, hh - q * 2, 11 - q * 0.5); } // a smooth shoulder: a few big steps show as rings under a lamp
         }
         x += w;
       }
     }
-    return [0.3, 0.4];
+    return [0.2, 0.3];
   },
   [L.BRICK](g, h, r) {
     g.fillStyle = 'rgb(204,190,172)'; g.fillRect(0, 0, S, S); h.fillStyle = grey(50); h.fillRect(0, 0, S, S);
@@ -124,7 +126,7 @@ const PAINT = {
         h.fillStyle = grey(190 + t); rr(h, X + 2, Y + 2, W - 4, H - 4, 3);
       });
     }
-    return [0.26, 0.4];
+    return [0.13, 0.35];
   },
   [L.PLANK](g, h, r) { // vertical boards
     const n = 8, W = S / n;
@@ -166,7 +168,7 @@ const PAINT = {
   },
   [L.CLOTH](g, h) {
     for (let i = 0; i < S; i += 8) { g.fillStyle = grey(140, 0.16); g.fillRect(i, 0, 3, S); g.fillRect(0, i, S, 3); h.fillStyle = grey(210, 0.35); h.fillRect(i, 0, 4, S); h.fillStyle = grey(30, 0.35); h.fillRect(0, i, S, 4); }
-    return [0.18, 0.1];
+    return [0.08, 0.1];
   },
   [L.ENGRAVED](g, h, r) {
     // chased metal: a scrolling band between beaded borders, on a stippled field
@@ -474,11 +476,17 @@ float cityGrime;`)
   float wx = WEATHER[cl]; cityGrime = 0.0;
   if (wx > 0.0) {
     vec2 q = abs(vCityN.x) > abs(vCityN.z) ? vCityPos.zy : vCityPos.xy;
-    float broad = texture(uSurf, vec3(q * 0.043, 1.0)).a, fine = texture(uSurf, vec3(q * vec2(0.9, 0.07), 1.0)).a;
-    float low = 1.0 - smoothstep(0.0, 1.5 + broad * 1.5, vCityPos.y);
-    cityGrime = wx * clamp(low * 0.85 + smoothstep(0.54, 0.74, fine) * 0.3 + (broad - 0.46) * (0.5 + 1.1 * uAge), 0.0, 1.0);
-    vec3 dirt = mix(vec3(0.36, 0.31, 0.27), vec3(0.30, 0.33, 0.22), low * smoothstep(0.45, 0.6, broad));
-    col = mix(col, col * dirt * 1.3, cityGrime * (0.66 + 0.28 * uAge));
+    float broad = texture(uSurf, vec3(q * vec2(0.047, 0.029), 1.0)).a, fine = texture(uSurf, vec3(q * vec2(0.9, 0.07), 1.0)).a;
+    float low = 1.0 - smoothstep(0.0, 1.5 + broad * 1.5, vCityPos.y), run = smoothstep(0.52, 0.72, fine);
+    cityGrime = wx * clamp(low * 0.8 + run * (0.2 + 0.16 * uAge) + (broad - 0.47) * (0.15 + 0.8 * uAge), 0.0, 1.0);
+    vec3 dirt = mix(vec3(0.42, 0.37, 0.33), vec3(0.33, 0.36, 0.24), low * smoothstep(0.45, 0.6, broad));
+    col *= mix(vec3(1.05, 1.0, 0.93), vec3(0.93, 0.985, 1.06), smoothstep(0.4, 0.6, broad)); // no wall is one colour
+    vec2 qx = dFdx(q) / 1.6, qy = dFdy(q) / 1.6;
+    if (cl == 1 && vCityPos.x < 400.0) { // where the plaster has let go, the bricks behind it: more of them every week
+      float gap = broad * 0.6 + texture(uSurf, vec3(q * 0.21 + 0.37, 1.0)).a * 0.4 + low * 0.045, at = 0.6 - 0.03 * uAge, off = smoothstep(at, at + 0.008, gap);
+      if (off > 0.0) { vec4 br = textureGrad(uSurf, vec3(q / 1.6, 4.0), qx, qy); col = mix(col * 0.72, mix(vec3(0.33, 0.135, 0.085), vCol, 0.25) * br.rgb * 2.0, smoothstep(at + 0.005, at + 0.016, gap)); surf.a = mix(surf.a, br.a * 0.8, off); }
+    }
+    col = mix(col, col * dirt * 1.3, cityGrime * (0.6 + 0.3 * uAge));
   }
   // metal loses its shine with the years: a brown bloom, thickest where nobody touches it
   float tarnish = vRM.y > 0.5 ? uAge * smoothstep(0.35, 0.65, texture(uSurf, vec3(vCityPos.xy * 0.31 + vCityPos.z * 0.23, 1.0)).a + uAge * 0.12) : 0.0;
@@ -527,7 +535,7 @@ ${move ? `attribute vec4 aMat; uniform mat4 uMove[${MAX_MOVERS}];` : ''}`)
  * shared surface code (look.js), which hooks into lights_physical_fragment: keep that include in every material here.
  */
 export function groundMaterial(pave, plan, planSize) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1 });
+  const m = new THREE.MeshStandardMaterial({ roughness: 1 }); m.defines = { ...m.defines, LHD_TROD: 'trod' };
   const C = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared, { uPave: { value: pave }, uPlan: { value: plan } });
@@ -582,6 +590,7 @@ Pave paving(vec2 p) {
   float moss = clamp((plan.g + P.low * 0.1) * 1.5 * (0.35 + joint) - 0.2, 0.0, 0.85);
   col = mix(col, vec3(0.105, 0.125, 0.045) * (0.5 + px4.r), moss);
   col *= (1.0 - 0.16 * plan.b) * plan.a;
+  float trod = smoothstep(0.5, 0.64, plan.r + (px4.r - 0.5) * 0.16); // where feet keep the snow down
   diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(0.93 - plan.r * 0.1 - plan.b * 0.1 + joint * 0.05, 0.3, 1.0);')
       .replace('#include <normal_fragment_maps>', `

@@ -20,7 +20,7 @@ function wearMap(plan) {
 }
 
 export function quayMaterial(plan) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1 });
+  const m = new THREE.MeshStandardMaterial({ roughness: 1 }); m.defines = { ...m.defines, LHD_TROD: 'trod' };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared, { uPave: { value: pavingTexture() }, uPlan: { value: wearMap(plan) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPave; attribute vec3 aTint; varying vec3 vCityPos; varying vec4 vPave; varying vec3 vTint;')
@@ -37,7 +37,8 @@ varying vec3 vCityPos; varying vec4 vPave; varying vec3 vTint; uniform sampler2D
   vec3 col = vTint * stone * 2.2 * (0.55 + 0.8 * plan.r);
   float moss = clamp(plan.g * 1.5 * (0.35 + joint) - 0.2, 0.0, 0.9);
   col = mix(col, vec3(0.075, 0.105, 0.045) * (0.5 + px4.r), moss);
-  col *= (1.0 - 0.34 * plan.b) * plan.a; diffuseColor.rgb = col;`)
+  col *= (1.0 - 0.34 * plan.b) * plan.a; diffuseColor.rgb = col;
+  float trod = 0.7 * smoothstep(0.47, 0.66, plan.r + (px4.r - 0.5) * 0.2);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(0.95 - plan.r * 0.1 - plan.b * 0.34 + joint * 0.05, 0.28, 1.0);')
       .replace('#include <normal_fragment_maps>', `
   { vec2 sl = (px4.ba - 0.502) * 1.5; vec3 up = normalize(turn ? vec3(sl.y, 1.0, sl.x) : vec3(sl.x, 1.0, sl.y)); normal = normalize((viewMatrix * vec4(up, 0.0)).xyz); }`);
@@ -64,7 +65,7 @@ export function floors(plan) {
 /** Slow dark water: it takes the sky's colour at a slant, and is weed and bottle glass straight down. */
 export const flow = { uFlow: { value: 0 }, uFire: { value: 0 } }; // how fast it runs; the foundry's light on it
 export function waterMaterial() {
-  const m = new THREE.MeshStandardMaterial({ color: '#28403a', roughness: 0.1, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ color: '#28403a', roughness: 0.1, metalness: 0 }); m.defines = { ...m.defines, LHD_TROD: 'ice' };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, shared, flow);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -72,8 +73,12 @@ export function waterMaterial() {
 varying vec3 vW; uniform float uTime, uFlow, uFire;
 float wv(vec2 p) { float t = uTime; vec2 d = vec2(t * (0.10 + uFlow), t * 0.06); return sin(p.x * 2.1 + d.x * 7.0 + sin(p.y * 1.3 + t * 0.4) * 1.4) * 0.5 + sin(p.y * 3.3 - d.y * 9.0 + sin(p.x * 1.9) * 1.1) * 0.35 + sin((p.x + p.y) * 6.1 + t * 1.7) * 0.15; }`)
       .replace('#include <map_fragment>', `
-  float scum = smoothstep(0.52, 0.9, sin(vW.x * 0.83 + sin(vW.z * 1.1) * 1.7 + uTime * 0.03) * 0.5 + sin(vW.z * 1.37 + vW.x * 0.6) * 0.3 + 0.3);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.105, 0.05), scum * 0.6);`)
+  // broken scum lines drawn out along the current, and weed gathering where they meet; ice from the edges in the last weeks
+  vec2 wp = vW.xz + vec2(sin(vW.z * 0.9 + uTime * 0.05), sin(vW.x * 0.7 - uTime * 0.04)) * 0.6;
+  float band = lhdNoise(wp * vec2(0.55, 1.5) + uTime * 0.02), fleck = lhdNoise(wp * vec2(2.3, 5.5) - uTime * 0.03);
+  float scum = smoothstep(0.56, 0.8, band) * smoothstep(0.32, 0.62, fleck);
+  float ice = 1.0 - smoothstep(0.52, 0.6, band * 0.75 + fleck * 0.25);
+  diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.022, 0.07, 0.07), lhdNoise(wp * 0.35 + 5.0)), vec3(0.085, 0.105, 0.05), scum * 0.6);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.07 + scum * 0.3;')
       .replace('#include <normal_fragment_maps>', `
   { float e = 0.05, far = length(vViewPosition), k = 0.055 / (1.0 + far * 0.05); vec2 p = vW.xz; float a = wv(p); normal = normalize((viewMatrix * vec4(normalize(vec3((a - wv(p + vec2(e, 0.0))) * k / e, 1.0, (a - wv(p + vec2(0.0, e))) * k / e)), 0.0)).xyz); }`)
