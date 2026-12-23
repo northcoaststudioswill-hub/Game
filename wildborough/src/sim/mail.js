@@ -81,7 +81,7 @@ export class Mail {
   giftLabel(gf) { if (gf[0] === 'furn') { return `${FURNITURE[gf[1]] ? FURNITURE[gf[1]].name : 'a keepsake'} (to storage)`; } return gf[0] === 'money' ? fmtMoney(gf[1]) : `${gf[1]}× ${ITEMS[gf[0]] ? ITEMS[gf[0]].name : gf[0]}`; }
   open(p, sel = 0) {
     const g = this.game, st = this.st;
-    if (!st.box.length) { g.toast(p, 'The mailbox is empty. Residents who like you write now and then.'); return; }
+    if (!st.box.length) { g.toast(p, g.state.flags.readLetter ? 'The mailbox is empty. Residents who like you write now and then.' : '📭 Nothing in the box, but something\'s glowing on the desk indoors. Go on in.'); return; }
     const o = st.box.slice(0, 10).map((m) => ({ label: `${m.read ? '✉️' : '📩'} ${m.from}${m.gift && !m.claimed ? ' · 🎁' : ''} <s>day ${m.day}</s>`, fn: () => this.read(p, m) }));
     o.push({ label: 'Close', fn: () => g.dialogue.close(p) });
     p.dialog = { kind: 'shop', title: 'Brightwater mailbox', sub: `${this.unread()} unread`, text: 'Letters from around the valley.', sel, options: o };

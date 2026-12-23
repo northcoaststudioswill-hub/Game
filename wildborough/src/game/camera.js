@@ -26,15 +26,22 @@ export class CameraRig {
     // collision: shorten the boom when something solid is in the way; never below terrain
     if (world && opts.room) { if (opts.ceiling !== undefined) want.y = Math.min(want.y, opts.ceiling - 0.4); } // rooms cut away the walls in front instead
     else if (world) {
-      let t = world.col.raycast(this.target.x, this.target.y, this.target.z, want.x, want.y, want.z, loc, 0.45);
+      // under a porch or an awning: look out from under it, not up into it
+      let ty = this.target.y; if (loc === 'world') { const roof = world.col.coverAt(this.target.x, this.target.z, this.target.y, loc); if (roof < ty + 2.2) { ty = Math.min(ty, roof - 0.52); want.y = Math.min(want.y, roof - 0.52); } }
+      let t = world.col.raycast(this.target.x, ty, this.target.z, want.x, want.y, want.z, loc, 0.45);
       // boxed in (wall right behind): try swinging the boom higher over the obstacle before pulling it in
       if (t < 0.6 && loc === 'world') {
         const hp = Math.min(1.15, this.pitch + 0.65), cq = Math.cos(hp);
         const alt = (this._alt || (this._alt = new THREE.Vector3())).set(this.target.x + Math.sin(this.yaw) * cq * this.dist, this.target.y + Math.sin(hp) * this.dist + 0.4, this.target.z + Math.cos(this.yaw) * cq * this.dist);
-        const ta = world.col.raycast(this.target.x, this.target.y, this.target.z, alt.x, alt.y, alt.z, loc, 0.45);
+        const ta = world.col.raycast(this.target.x, ty, this.target.z, alt.x, alt.y, alt.z, loc, 0.45);
         if (ta > t + 0.15) { this.liftK = damp(this.liftK || 0, 1, 5, dt); } else this.liftK = damp(this.liftK || 0, 0, 3, dt);
-        if (this.liftK > 0.01) { want.lerp(alt, this.liftK); t = world.col.raycast(this.target.x, this.target.y, this.target.z, want.x, want.y, want.z, loc, 0.45); }
+        if (this.liftK > 0.01) { want.lerp(alt, this.liftK); t = world.col.raycast(this.target.x, ty, this.target.z, want.x, want.y, want.z, loc, 0.45); }
       } else this.liftK = damp(this.liftK || 0, 0, 3, dt);
+      // still jammed up against the back of your head, and you're only standing there: walk round to whichever side has room
+      if (t < 0.3 && loc === 'world' && opts.still && this.idleT > 0.6) {
+        this.roomT = (this.roomT || 0) - dt; if (this.roomT <= 0) { this.roomT = 0.4; this.roomTo = null; for (const a of [0.5, -0.5, 0.9, -0.9, 1.4, -1.4, 1.9, -1.9, 2.5, -2.5]) { const y = this.yaw + a; if (world.col.raycast(this.target.x, ty, this.target.z, this.target.x + Math.sin(y) * cp * this.dist, want.y, this.target.z + Math.cos(y) * cp * this.dist, loc, 0.45) > 0.6) { this.roomTo = y; break; } } }
+        if (this.roomTo != null) this.yaw = dampAngle(this.yaw, this.roomTo, 2.5, dt);
+      } else { this.roomTo = null; this.roomT = 0; }
       if (t < 1) want.lerpVectors(this.target, want, Math.max(0.15, t));
       // squeezed right in (a tree or wall at your back): rise up over the head rather than ending up inside it
       if (t < 0.4 && loc === 'world') want.y = Math.max(want.y, this.target.y + 1.3 + (0.4 - Math.max(0.15, t)) * 4);
@@ -71,9 +78,16 @@ export class ViewManager {
     const d = Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) + Math.abs(a.pos.y - b.pos.y) * 2;
     return this.split > 0.5 ? d > this.mergeDist : d > this.splitDist;
   }
+  /** One view can't show you both with a building in between (it used to end up looking at the wall), nor if it's lost sight of one of you: split until you're back together. */
+  lose(dt, players, world) {
+    this.apartT = Math.max(0, (this.apartT || 0) - dt); const [a, b] = players; if (!a || !b || a.loc !== 'world' || b.loc !== 'world' || !world || !world.buildings) { this.wallT = this.outT = 0; return; }
+    let wall = false; const n = 8; for (const id in world.buildings) { const c = world.buildings[id].collider; if (!c || wall || Math.min(a.pos.y, b.pos.y) > c.y1 - 0.5) continue; const mx = (a.pos.x + b.pos.x) / 2 - c.x, mz = (a.pos.z + b.pos.z) / 2 - c.z; if (mx * mx + mz * mz > 900) continue; for (let i = 1; i < n && !wall; i++) { const x = a.pos.x + (b.pos.x - a.pos.x) * i / n - c.x, z = a.pos.z + (b.pos.z - a.pos.z) * i / n - c.z; if (Math.abs(x * c.cos - z * c.sin) < c.hx && Math.abs(x * c.sin + z * c.cos) < c.hz) wall = true; } }
+    let out = false; if (!wall && this.split === 0 && this.wasShared) for (const p of players) { const q = (this._see || (this._see = new THREE.Vector3())).copy(p.pos); q.y += 0.9; q.project(this.shared.cam); if (q.z > 1 || Math.abs(q.x) > 1 || Math.abs(q.y) > 1) out = true; }
+    this.wallT = wall ? (this.wallT || 0) + dt : 0; this.outT = out ? (this.outT || 0) + dt : 0; if (this.wallT > 0.25) this.apartT = 0.9; else if (this.outT > 0.7) this.apartT = 3;
+  }
   update(dt, players, world, W, H) {
     const two = players.length === 2;
-    const target = two && this.wantsSplit(players) ? 1 : 0;
+    this.lose(dt, players, world); const target = two && (this.wantsSplit(players) || this.apartT > 0) ? 1 : 0;
     this.split = clamp(this.split + (target ? dt : -dt) / 0.55, 0, 1);
     const s = smooth(this.split);
     this.views.length = 0;

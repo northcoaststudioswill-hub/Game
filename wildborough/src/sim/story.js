@@ -198,9 +198,10 @@ export class Story {
     const st = this.st, f = st.flags, g = this.game;
     const W = [140, 30], hd = g.world.buildings.home && g.world.buildings.home.door, HOME = hd ? [hd.x, hd.z] : [124, 44], PLAZA = [6, 10];
     const steps = [];
-    if (st.story === 0) { if (!f.readLetter) steps.push(['m', 'Aunt Marguerite left something for you at Brightwater House', HOME]); steps.push(['a', 'Townsfolk mutter about a hum under the valley. Professor Ilse at the Archive might know more', [-40, 14]]); }
+    if (st.story === 0) { if (!f.readLetter) steps.push(['m', 'Aunt Marguerite left you a letter. It\'s on the desk inside Brightwater House', HOME]); steps.push(['a', 'Townsfolk mutter about a hum under the valley. Professor Ilse at the Archive might know more', [-40, 14]]); }
     if (st.story === 3) {
-      if (!st.property.built.researchDesk) steps.push(['m', 'Marguerite\'s workshop has room for a Research Desk (Build tab in your device)', W]);
+      if ((st.property.construction || {}).researchDesk) steps.push(['m', 'The Research Desk is going up in the workshop. It\'ll be about an hour: have a look round, or say hello to somebody', null]);
+      else if (!st.property.built.researchDesk) steps.push(['m', 'Marguerite\'s workshop has room for a Research Desk (Build tab in your device)', W]);
       if (!st.discovered.glowstone) steps.push(['a', 'Find the glowstone vein on the north cliffs (mountain road)', [-66, -118]]);
       else if (!st.research.done.glowstone && !f.bp_tuner) steps.push(['m', st.research.active === 'glowstone' ? 'Glowstone Analysis in progress – assist at the desk to speed it up' : 'Research Glowstone Analysis at the workshop desk', W]);
       else if (!st.property.built.fabricator) steps.push(['m', 'Build a Fabricator to make the Resonance Tuner', W]);

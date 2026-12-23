@@ -53,7 +53,7 @@ export class Economy {
     const st = this.st; st.property.construction = st.property.construction || {};
     st.property.construction[id] = { done: st.day * 24 + st.hour + (b.where === 'workshop' ? 1 : 2) * (this.game.skills && this.game.skills.any('foreman') ? 0.5 : 1), by: p.slot };
     this.scaffold(id, true);
-    this.game.toast(null, `🏗 Construction started: ${b.name} (about ${b.where === 'workshop' ? 1 : 2} hours)`);
+    this.game.toast(null, `🏗 Construction started: ${b.name} (about ${b.where === 'workshop' ? 'an hour' : 'two hours'})`);
     this.game.log(`${p.name} commissioned the ${b.name}.`, p); p.rec.xp.steward += 4;
     return true;
   }

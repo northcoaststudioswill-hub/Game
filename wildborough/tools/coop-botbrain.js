@@ -46,10 +46,11 @@
       }
       // story objective: building something is done from the device's Build tab (bots choose to follow the mystery)
       p.rec.followStory = true;
-      const ob = String(g.objectiveFor(p) || '').replace(/<[^>]+>/g, ''), bm = ob.match(/^Build an? ([A-Z][\w ]+?) (in|to)\b/);
+      const ob = String(g.objectiveFor(p) || '').replace(/<[^>]+>/g, ''), bm = ob.match(/^Build an? ([A-Z][\w ]+?) (in|to)\b/) || ob.match(/room for an? ([A-Z]\w+(?: [A-Z]\w+)*)/);
       if (bm && (this.devTried || 0) < 4 && g.device.tabs(p).some((t) => t[0] === 'build')) return { menu: 'build', device: 'build', row: new RegExp('^' + bm[1]) };
       const tg = g.story.target(p);
       if (tg) {
+        if (!g.state.flags.readLetter) { const s = this.target(p, (it) => it.id === 'letter'); if (s) return s; }
         const loc = tg[3] || 'world';
         if (loc !== p.loc) { if (loc === 'world') return this.target(p, (it) => it.id === 'exit_' + p.loc); const s = this.target(p, (it) => it.id === 'door_' + loc); if (s) return s; }
         if (Math.hypot(tg[0] - p.pos.x, tg[1] - p.pos.z) > 7) return { x: tg[0], z: tg[1], near: 4, story: 1 };
