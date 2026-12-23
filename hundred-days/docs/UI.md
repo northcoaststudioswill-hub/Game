@@ -1,5 +1,7 @@
 # Interface and controller overhaul (binding; part of playtest 6)
 
+**The look in this file is replaced by `docs/LOOK.md` (Open Air).** What it says about behaviour still holds.
+
 Chosen by the player: a **clean adventure look** on screen, **one courier's satchel** for every menu, and an **Xbox controller suite** with
 rebinding, a quick-pick wheel, and a tuning and test screen. ART.md still binds the look. Original design; copy no game's actual layout or art.
 

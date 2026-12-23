@@ -1,4 +1,5 @@
 /** The interface: everything drawn over the plaza, in one place. game.js holds `G.ui` and calls it once a frame. */
+import './fonts.js';
 import * as THREE from 'three';
 import './prefs.js';
 import { Notices } from './notices.js';

@@ -1,0 +1,32 @@
+/**
+ * The pieces every screen is made of (docs/LOOK.md). Nothing else draws an icon, a dial or the winding key.
+ *   ic(name, px)            an icon: one weight of line, round ends
+ *   dial(px, frac, ticks)   a watch dial of ticks, lit as far as `frac`; setDial(svg, frac) moves it
+ *   KEY                     the little winding key that lies beside what is chosen
+ */
+export const ICONS = {
+'hand':'<path d="M9 21v-4.500l-3.600-4.300q-1.200-2 .7-2.500l2.900 2.200V4.600a1.500 1.500 0 0 1 3 0V10V8.700a1.450 1.450 0 0 1 2.900 0V10.500v-.9a1.400 1.400 0 0 1 2.800 0V16l-1.200 5z"/>',
+'jump':'<path d="M12 18V6M6.500 11L12 5.500 17.500 11M6 21h12"/>',
+'blade':'<path d="M5 19L17.500 6.500M4.500 16l3.500 3.500M17.500 6.500L20 4M15 4.500l4.500 4.500"/>',
+'more':'<circle cx="6" cy="12" r="1.300" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.300" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.300" fill="currentColor" stroke="none"/>',
+'guard':'<path d="M12 3.500l7 2.500v5.500c0 4.500-3 7.300-7 9-4-1.700-7-4.500-7-9V6z"/>',
+'dodge':'<path d="M19 15.500A7.500 7.500 0 1 0 12 19.500M19 15.500l.6-4.600M19 15.500l-4.600-.6"/>',
+'bag':'<path d="M4 9h16v10.500H4zM4 9l1.600-4h12.800L20 9M10 9v3.500h4V9"/>',
+'arrow':'<path d="M12 4l6 15-6-3.600L6 19z" fill="currentColor" stroke="none"/>',
+'map':'<path d="M3.500 6l5.500-2 6 2 5.500-2v14l-5.500 2-6-2-5.500 2zM9 4v14M15 6v14"/>',
+'list':'<path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/>',
+'ppl':'<circle cx="12" cy="8" r="3.600"/><path d="M5 20c.6-4 3.400-6 7-6s6.400 2 7 6"/>',
+'lives':'<path d="M4 6h16M8 6c0 6 4 6 4 6h8M12 12c0 6 4 6 4 6h4"/>',
+'gear':'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>',
+'key':'<circle cx="8.500" cy="7" r="3"/><circle cx="15.500" cy="7" r="3"/><path d="M12 8v13M12 16h3M12 20h3"/>',
+'post':'<path d="M3.500 6h17v12h-17zM3.500 6.500L12 13l8.500-6.500"/>',
+'clock':'<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
+};
+export const ic = (n, s = 22, c = '') => `<svg class="ic1 ${c}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+export function dial(px, frac = 1, ticks = 48) {
+  const r = px / 2 - 3, h = px / 2; let o = '';
+  for (let i = 0; i < ticks; i++) { const a = (i / ticks) * Math.PI * 2 - Math.PI / 2, big = i % 6 === 0, q = r - (big ? 5 : 3.2), c = Math.cos(a), s = Math.sin(a); o += `<line x1="${(h + c * q).toFixed(1)}" y1="${(h + s * q).toFixed(1)}" x2="${(h + c * r).toFixed(1)}" y2="${(h + s * r).toFixed(1)}" stroke-opacity="${i / ticks < frac ? 1 : 0.28}" stroke-width="${big ? 1.5 : 1.1}"/>`; }
+  return `<svg class="dial" width="${px}" height="${px}" viewBox="0 0 ${px} ${px}" stroke="currentColor" stroke-linecap="round" aria-hidden="true">${o}</svg>`;
+}
+export function setDial(svg, frac) { const l = svg.children, n = l.length, k = Math.ceil(frac * n - 1e-6); if (svg._k === k) return; svg._k = k; for (let i = 0; i < n; i++) l[i].setAttribute('stroke-opacity', i < k ? 1 : 0.28); }
+export const KEY = '<svg class="ky" width="40" height="16" viewBox="0 0 40 16" fill="none" stroke="var(--you)" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="4.5" r="3.3"/><circle cx="5" cy="11.5" r="3.3"/><path d="M8.500 8H37M31 8v4M35.500 8v3"/></svg>';

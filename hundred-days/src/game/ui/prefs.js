@@ -7,10 +7,11 @@ const sys = matchMedia('(prefers-reduced-motion: reduce)');
 export const calm = () => prefs.motion === 'reduced' || (prefs.motion === 'auto' && sys.matches);
 const SCALE = { small: 0.84, normal: 1, large: 1.15, largest: 1.32 };
 
-/** One rem for the whole interface: 20 px at 1080p, and it grows with the screen, so a 4K television reads like any other.
- * The smallest words are 1.2 rem, which is 24 px at 1080p: to be read from a sofa. */
+/** One rem is ten of the pixels the screens were drawn in (docs/LOOK.md): 10 px on a phone, a little more on a tablet or a
+ * laptop, and 17 on a 1080p television in front of a sofa, which is what a controller means. */
 export function applyPrefs() {
-  const w = innerWidth, h = innerHeight, base = w < h ? Math.max(12, Math.min(w / 31, 26)) : Math.max(h < 560 ? 12.5 : 13, Math.min(h / 54, w / 90, 60));
+  const w = innerWidth, h = innerHeight, s = Math.min(w, h), sofa = document.body?.classList.contains('pad');
+  const base = s < 560 ? Math.max(9.2, Math.min(s / 39, 11)) : Math.max(11, Math.min(s / (sofa ? 63.5 : 77), w / 90, 60));
   const el = document.documentElement;
   el.style.fontSize = `${(base * (SCALE[prefs.text] || 1)).toFixed(2)}px`;
   el.classList.toggle('calm', calm());
