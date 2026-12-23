@@ -114,6 +114,7 @@ export class Foe {
     // three in a row is all anybody stands still for
     if (this.took >= (this.K.stands || 4)) { this.took = 0; this.shoved(from, 4.6, 0.36); this.set('getoff'); this.play(`fg_${this.stance}_B`, 0.08); this.cool = Math.min(this.cool, 0.35); return 'hit'; }
     const long = this.s === 'open' ? Math.max(0, this.openT - this.t) : 0; if (long > 0.45 && !m.heavy) { this.shoved(from, m.push * 2, 0.2); return 'hit'; }
+    if (!this.opened) this.sure_ = true; // poked while they were ready: the next thing they do is hit back
     this.set('hit'); this.hitT = m.heavy ? 0.62 : 0.34; this.play('foeHitL', 0.03); this.shoved(from, m.push * 3.4 * (this.K.weight || 1), 0.3); return 'hit';
   }
   _hit() { this.at(Math.min(0.42, this.t * (0.42 / this.hitT))); if (this.t > this.hitT) { this.block_ = 0.75; this._answer(); } }

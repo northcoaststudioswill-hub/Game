@@ -104,7 +104,7 @@ export class Fight {
     const mid = V((P.pos.x + arena.x) / 2, 0, (P.pos.z + arena.z) / 2); this.clear.start(big ? arena : mid, list.map((l) => l.cit).filter(Boolean), big ? 1.25 : 1);
     this.foes = []; for (const [i, l] of list.entries()) { if (!l.cit && i) await this._frame(); if (this.cancelled) return this._cancelled(); this.foes.push(this._make(l, i, list.length, yaw)); }
     // several at once have less in them each
-    const share = [1, 1, 0.78, 0.64, 0.56, 0.5][this.foes.length] || 0.5; for (const f of this.foes) if (!['file', 'lamplighter'].includes(f.kind)) f.max = f.hp = Math.round(f.max * share * 2) / 2;
+    const share = [1, 1, 0.78, 0.64, 0.56, 0.5][this.foes.length] || 0.5; for (const f of this.foes) if (!['file', 'lamplighter'].includes(f.kind)) f.max = f.hp = Math.round(f.max * (share === 1 && !f.K.duel && !f.grey ? 1.25 : share) * 2) / 2;
     this.grey = this.foes.every((f) => f.grey); G.bodies = [...G.bodies.filter((b) => !b.K), ...this.foes.filter((f) => !f.cit)];
     this.hands.reset(); this.hands.on = true; if (this.assist !== 'story') this.hands.auto = false; this.tune = o.music === null ? null : o.music || (this.grey ? 'fightGrey' : 'fight'); if (!this.live0) { this.live0 = true; }
     this.cam.begin(); this.board.show(true); this.board.ask({}); this._light(); I.draw(); G.rumble(0.3, 0.3, 160); this.phase = 'on'; this._target(true); this._firstWords(o);
@@ -289,7 +289,7 @@ export class Fight {
     this.last = { result, verdict, turns: I.turns, from: this.turns0, time: this.time, tries: this.o.tries || 0, mortal: !!this.o.mortal, stats: this.stats, foes: this.foes.map((f) => f.kind) }; this.count[result === 'lost' ? 'lost' : 'won']++;
     const gone = (this.turns0 - I.turns) / 8; if (!this.lesson.on && this.assist !== 'story') G.player.energy = clamp(this.e0 - gone * 0.42 * this.cap * (drag ? 1 : 1), 0.06, 1); this.tune = null;
     const over = () => this._over(result);
-    if (drag) { this._dark().then(() => { const p = I.pos; if (!this.lesson.on) { const q = V(p.x + 0.5, 0, p.z + 0.5); G.world.resolve(q, 0.3); G.player.body.pos.copy(q); } over(); setTimeout(() => this._light(), 350); }); return; }
+    if (drag) { this.tune = 'fightLost'; this._dark().then(() => { const p = I.pos; if (!this.lesson.on) { const q = V(p.x + 0.5, 0, p.z + 0.5); G.world.resolve(q, 0.3); G.player.body.pos.copy(q); } over(); setTimeout(() => this._light(), 350); }); return; }
     if (result === 'yielded') { this.bark(this.foes.find((f) => f.live) || this.foes[0], 'There. Nobody hurt.', 1); } if (result === 'won' || result === 'spared') { const s = G.sound.scape; this.tune = 'fightWon'; void s; }
     if (I.s !== 'none' && I.s !== 'sheathe') { if (I.unarmed) this.pickUp2(); I.enter('sheathe'); I._play('fgDraw', 0.18, 0.42); } G.later(result === 'fled' ? 250 : 900, over);
   }
