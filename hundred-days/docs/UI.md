@@ -55,7 +55,8 @@ Sounds: `sound.ui('move' | 'select' | 'back' | 'page' | 'open' | 'note')` and th
 
 **On screen** (`ui/hud.js`): `#hGoal` and what is against the clock (`#actionHud`, `#hLate`) top left, `#hDoom` top right, `#hSpring` and `#hBag`
 bottom left, `#hActs` (with `#prompt`, `#leapHint`) bottom right, news (`#toast`, `ui/notices.js`) over the spring, or top left in a conversation.
-`G.toast(text, { now, urgent, icon, page })`: warnings go to the front; `page` is where the satchel opens for the next 14 seconds. The last ones are kept on
+`G.toast(text, { now, urgent, icon, page, danger })`: `danger` (true, or a cast key) is a warning: at once,
+louder and longer, and then the name and the days left stay under the day's goal (`#hDanger`, from `G.ui.dangers()`) until it is settled; `page` is where the satchel opens for the next 14 seconds. The last ones are kept on
 the Tasks page. `G.objective(line, pos, slot)` as before.
 
 **The satchel** (`ui/satchel.js`): `G.ui.satchel.open(page?, { note })`, `close()`, `turn(page)`, `isOpen`, `page`. The menu button opens Tasks, or whatever

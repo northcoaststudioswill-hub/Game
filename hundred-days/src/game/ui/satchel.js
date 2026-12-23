@@ -23,6 +23,7 @@ const TAGS = [
   ['lives', 'Lives', 'M4 6h16M4 6c4 0 4 6 8 6h8M4 6c5 0 5 12 10 12h6'],
   ['settings', 'Settings', 'M12 15.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM12 2.500v3.500M12 18v3.500M2.500 12H6M18 12h3.500M5.300 5.300l2.500 2.500M16.200 16.200l2.500 2.500M5.300 18.700l2.500-2.500M16.200 7.800l2.500-2.500'],
 ];
+const WORD = { confirm: 'interact', alt1: 'alt1', alt2: 'alt2' };
 export const ORDER = TAGS.map(([id]) => id);
 
 export class Satchel {
@@ -30,7 +31,7 @@ export class Satchel {
     this.G = game; this.ui = ui; this.el = $('#satchel'); this.body = $('#satchelPage'); this.foot = $('#satchelFoot'); this.page = null; this.t = 0;
     this.pages = { map: new MapPage(game, this), tasks: new TasksPage(game, this), people: new PeoplePage(game, this), bag: new BagPage(game, this), lives: new LivesView(game, this), settings: new SettingsPage(game, this) };
     $('#satchelTabs .tags').innerHTML = TAGS.map(([id, t, d]) => `<button type="button" data-skip data-tab="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${t}</span></button>`).join('');
-    this.el.addEventListener('click', (e) => { const t = e.target.closest('#satchelTabs [data-tab]'); if (t) this.turn(t.dataset.tab); if (e.target.closest('[data-close]')) this.close(); });
+    this.el.addEventListener('click', (e) => { const t = e.target.closest('#satchelTabs [data-tab]'); if (t) this.turn(t.dataset.tab); if (e.target.closest('[data-close]')) this.G.input.pressed.add('cancel'); const w = e.target.closest('[data-word]')?.dataset.word; if (w) this.G.input.pressed.add(w); }); // the words along the foot can be pressed as well
   }
   get isOpen() { return this.page !== null; }
   /** It covers the whole screen, so nothing under it needs drawing. */
@@ -62,8 +63,8 @@ export class Satchel {
   }
   /** What the buttons do here, along the bottom. Always how to get out. */
   footing(force) {
-    const I = this.G.input, P = this.pages[this.page], l = P.foot(), key = l.map((x) => x.join()).join('|') + I.mode; if (key === this._foot && !force) return; this._foot = key;
-    this.foot.innerHTML = `<span class="out" data-close>${I.glyph('back')}<b>${P.back?.() || 'Close the satchel'}</b></span>${l.map(([g, t]) => `<span>${g.split(' ').map((x) => I.glyph(x)).join('')}<b>${t}</b></span>`).join('')}`;
+    const I = this.G.input, P = this.pages[this.page], touch = I.mode === 'touch', l = P.foot().filter(([g]) => !touch || !['nav', 'scroll'].includes(g)), key = l.map((x) => x.join()).join('|') + I.mode; if (key === this._foot && !force) return; this._foot = key;
+    this.foot.innerHTML = `<span class="out" data-close>${I.glyph('back')}<b>${P.back?.() || 'Close the satchel'}</b></span>${l.map(([g, t]) => `<span data-word="${WORD[g] || ''}">${touch ? '' : I.glyph(g)}<b>${t}</b></span>`).join('')}`;
   }
 
   update(dt, I) {
