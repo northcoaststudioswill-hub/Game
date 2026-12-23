@@ -1,11 +1,15 @@
 // ---------------------------------------------------------------- update: player
 const _v = new THREE.Vector3();
 function moveCircle(o, dx, dz, r) {
+  const was = SOLID.off; if (SOLID.map && !was && SOLID.low(o.x, o.z)) SOLID.off = true; // put down inside something by a scene, or standing on salvage just dropped: let her walk out of it
+  try { return slideCircle(o, dx, dz, r); } finally { SOLID.off = was; } }
+function slideCircle(o, dx, dz, r) {
   let hitWall = false;
   if (inWalk(o.x + dx, o.z + dz, r)) { o.x += dx; o.z += dz; return false; }
   if (inWalk(o.x + dx, o.z, r)) { o.x += dx; hitWall = Math.abs(dz) > 0; }
   else if (inWalk(o.x, o.z + dz, r)) { o.z += dz; hitWall = Math.abs(dx) > 0; }
-  else hitWall = true;
+  else { hitWall = true; // round the side of a drum or a dune: along it, whichever way is less of a turn
+    if (SOLID.map && dx && dz || SOLID.map && Math.hypot(dx, dz) > .001) for (const a of [.6, -.6, 1.1, -1.1]) { const c = Math.cos(a) * Math.cos(a), s = Math.sin(a) * Math.cos(a), x = o.x + dx * c - dz * s, z = o.z + dx * s + dz * c; if (inWalk(x, z, r)) { o.x = x; o.z = z; break; } } }
   return hitWall;
 }
 function useTarget() { // the nearest thing in reach, not the first one listed

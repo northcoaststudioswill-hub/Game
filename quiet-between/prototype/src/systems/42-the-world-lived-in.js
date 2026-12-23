@@ -29,6 +29,12 @@ const _hl = (h, x, z, yaw, k = 1) => { const a = angDiff(yaw, Math.atan2(player.
 const behindCam = (x, z) => { const e = camera.matrixWorld.elements, dx = x - camera.position.x, dz = z - camera.position.z; return dx * e[8] + dz * e[10] > 3; }; // well behind the lens
 // a scene with its own camera: nobody strolls between the lens and what it's looking at. Steps them aside, or skips them if they're right up against the glass
 const _sh = [0, 0]; function inShot(x, z) { const r = G.ride; if (!SIDE.on || !r || !r.p || !r.l) return 0; const ax = r.l[0] - r.p[0], az = r.l[2] - r.p[2], q = ax * ax + az * az || 1, u = clamp(((x - r.p[0]) * ax + (z - r.p[2]) * az) / q, -.1, 1), dx = x - r.p[0] - ax * u, dz = z - r.p[2] - az * u, d = Math.hypot(dx, dz); if (d > 1.5) return 0; const n = Math.sqrt(q), s = Math.sign(dx * -az + dz * ax) || 1; _sh[0] = -az / n * s; _sh[1] = ax / n * s; return Math.hypot(x - r.p[0], z - r.p[2]) < .95 ? 2 : 1; }
+// nobody walks through anybody, or through a stall: they keep an arm's length, and go round what's solid (05b). One who can't get to
+// where he was going within a second or so thinks better of it and heads for the next place
+const _wv = [0, 0]; function walkerWay(w, vx, vz, dt, fleeing) { const sp = Math.hypot(vx, vz); if (!fleeing) for (const L of [WALKERS, LOOKERS]) for (const o of L) { if (o === w || o.gone) continue; const ox = w.x - o.x, oz = w.z - o.z; if (ox > .8 || ox < -.8 || oz > .8 || oz < -.8) continue; const d = Math.hypot(ox, oz); if (d > .8) continue;
+    const k = 1.8 * (1 - d / .8), nx = d > .02 ? ox / d : Math.cos(w.ph), nz = d > .02 ? oz / d : Math.sin(w.ph); vx += nx * k - (sp > .2 ? nz * k * .5 : 0); vz += nz * k + (sp > .2 ? nx * k * .5 : 0); } // and a little to one side, so two meeting head on go round each other
+  _wv[0] = vx; _wv[1] = vz; if (!SOLID.map || SOLID.at(w.x, w.z, 1) || Math.hypot(vx, vz) < .05) return _wv; const see = Math.max(dt, .12), free = a => { const c = Math.cos(a), s = Math.sin(a), x = vx * c - vz * s, z = vx * s + vz * c; if (SOLID.at(w.x + x * see, w.z + z * see, 1) || SOLID.at(w.x + x * dt, w.z + z * dt, 1)) return false; _wv[0] = x; _wv[1] = z; return true; };
+  if (free(0)) { w.side = 0; if (w.stk > 0) w.stk -= dt * .5; return _wv; } w.stk = (w.stk || 0) + dt; if (w.stk > 1.4 && !fleeing) { w.stk = 0; w.i = (w.i + 1) % w.path.length; } const q = w.side || (Math.sin(w.ph * 3) > 0 ? 1 : -1); for (const a of [.5, 1, 1.5, 2.1]) { if (free(a * q)) { w.side = q; return _wv; } if (free(-a * q)) { w.side = -q; return _wv; } } _wv[0] = _wv[1] = 0; return _wv; }
 function walkersTick(dt) {
   for (const w of WALKERS) {
     if (w.gone) continue;
@@ -43,6 +49,7 @@ function walkersTick(dt) {
     if (player.sprinting && pd < 2.6 && w.flinch <= 0 && !fleeing) w.flinch = .55;
     if (w.h.cls !== 'berthed' && w.h.cls !== 'escort' && !fleeing) for (const o of WALKERS) if (o.h.cls === 'berthed' && !o.gone) { const ox = w.x - o.x, oz = w.z - o.z, od = Math.hypot(ox, oz); if (od < 2.4 && od > .01) { vx += ox / od * 1.6 * (1 - od / 2.4); vz += oz / od * 1.6 * (1 - od / 2.4); } } // everyone makes room for the Berthed
     { const k = fleeing ? 0 : inShot(w.x, w.z); if (k) { vx = _sh[0] * 1.9; vz = _sh[1] * 1.9; } if (k === 2) { w.h.root.visible = false; w.shot = 1; } else if (w.shot) { w.shot = 0; w.h.root.visible = true; } }
+    walkerWay(w, vx, vz, dt, fleeing); vx = _wv[0]; vz = _wv[1];
     w.speed = damp(w.speed, Math.hypot(vx, vz), 6, dt); w.x += vx * dt; w.z += vz * dt;
     if (Math.hypot(vx, vz) > .2) w.yaw = w.yaw + angDiff(w.yaw, Math.atan2(vx, vz)) * Math.min(1, dt * 6);
     w.ph += dt * strideRate(w.speed * 1.3); w.h.root.position.set(w.x, 0, w.z); w.h.root.rotation.y = w.yaw;

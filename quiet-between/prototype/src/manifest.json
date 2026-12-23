@@ -9,6 +9,8 @@
   "engine/04-audio-everything-synthesized-nothing-t.js",
   "engine/04b-recorded-audio.js",
   "engine/05-procedural-textures.js",
+  "engine/05b-solid-ground.js",
+  "engine/05c-solid-maps.js",
   "levels/06-level-the-patient-ox.js",
   "levels/07-backdrop-space-harbor-meridian.js",
   "levels/07b-harbor-from-orbit.js",

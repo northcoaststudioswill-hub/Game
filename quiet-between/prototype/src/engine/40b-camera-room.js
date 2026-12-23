@@ -13,7 +13,7 @@ const CROOM = { oy: 0, op: 0, len: 3, px: 0, py: 0, pz: 0, on: false, w: 0, side
 // can the lens be here? Like inWalk, but it may hang over anything lower than itself
 function camFree(x, y, z, r) {
   let inside = false; for (const a of WALK) if (x > a.x0 + r && x < a.x1 - r && z > a.z0 + r && z < a.z1 - r) { inside = true; break; }
-  if (inside) { if (y > ceilingAt(x, z) - .2) return false; for (const b of blockers) if (b.on !== false && !(b.y1 && y > b.y1 + .12) && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) return false;
+  if (inside) { if (y > ceilingAt(x, z) - .2 || (SOLID.map && !SOLID.lens(x, y, z))) return false; for (const b of blockers) if (b.on !== false && !(b.y1 && y > b.y1 + .12) && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) return false;
     for (const c of crates) if (y < c.y + c.s + .1 && Math.abs(x - c.x) < c.s / 2 + r * .6 && Math.abs(z - c.z) < c.s / 2 + r * .6) return false; return true; }
   return camOk(x, z, y); }
 // how far out along an arm the lens can go before it meets something

@@ -125,6 +125,7 @@ function inWalk(x, z, r) {
   for (const a of WALK) if (x > a.x0 + r && x < a.x1 - r && z > a.z0 + r && z < a.z1 - r) { ok = true; break; }
   if (!ok) return false;
   for (const b of blockers) if (b.on !== false && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) return false;
+  if (SOLID.map && !SOLID.off && !ZG.on && (r < .2 ? SOLID.tall(x, z) : SOLID.low(x, z))) return false; // everything else that can be seen (05b): a shot goes over a bench, she doesn't
   return true;
 }
 function ceilingAt(x, z) { let h = 2.6; for (const a of WALK) if (x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1) h = Math.max(h, a.h); return h; }

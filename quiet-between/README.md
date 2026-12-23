@@ -828,3 +828,13 @@ A pass on the five thinnest places in the game. Each was a room with things to l
 - `handTo(h, P, side, [x, y, z])` in `systems/40c` puts anybody's hand on a point in the world. Passers-by now keep out of the way of a scene's camera (`inShot` in `systems/42`).
 - **Fixed:** with two men in front of her, pushing the stick at one could still hit the other. The fight camera turns to keep both in view, so the stick is rarely dead on, and the nearer man won. Now direction counts for more than distance (`strikeTarget` in `engine/16`).
 - **Test:** `tests/pastimes.cjs 8765 cut cups flame`. New: `tests/names.cjs` checks every file in `game/` asks for everything it uses (a missing name only showed up when that level loaded).
+
+### Nothing walks through anything (23 Dec)
+Every level gone over for things that pass through each other. Before: about 700 patches of floor where Tender could stand inside a wall, a bench or a tree. What's left is ankle to knee high (rubble, lamps, flower beds).
+- **Solid ground** (`engine/05b-solid-ground.js`): a 10 cm map of what's solid, drawn from the scenery you can see. It has three layers: what stops a body, what stops a shot and the camera, and what hangs overhead (2.1 to 3.5 m), which stops the camera alone. A place the scenery would cut off is joined up again. Chapters read a finished map (`05c-solid-maps.js`, written by a tool); contracts draw their own as they start. `userData.soft = true` on a mesh keeps it out; `?nosolid` in the address turns it all off.
+- **After moving scenery:** `node ../tools/solid-map.cjs 8765 [chapter]`, then build. A new chapter's name goes in the list at the top of that tool.
+- **People:** passers-by keep an arm's length from each other and go round stalls and hedges (`walkerWay` in `systems/42`). Anybody who can't get somewhere heads for the next place.
+- **The Spine:** ribs, engine pods, cradle arms, nets, racks, roof beams, the booth, the foundry's struts and its swinging mast can all be bumped into and kicked off (`hard`, `hardRun`, `hardFrame` in `game/levels/spine.js`). The loose cargo was meant to be solid and wasn't: it is now, and it drifts off when she knocks it.
+- **Camera:** no longer ends up inside shelf tops, banners or awnings.
+- **Harbor's guide cords** hang slack between their posts, so she steps over them.
+- **Test:** `tests/clip-scan.cjs 8765 [chapters]` lists what's left. It covers everything on foot except the opening and the short jobs; the Spine has to be flown.
