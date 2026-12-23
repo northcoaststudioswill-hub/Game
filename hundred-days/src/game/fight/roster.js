@@ -36,7 +36,7 @@ export const KINDS = {
   tongs: { side: 'mend', name: 'Mender', role: 'worker', mender: true, stance: 'tongs', arms: ['tongs'], hp: 14, speed: 1.6, dist: 2.2, guard: 0.6, cool: 0.9, attacks: pick('catch', 'catch', 'wswing'), moves: MOVES, cries: ['Give it here before you hurt someone.', 'Hold still.', 'I’ll have to mend that, you know.'] },
   wrench: { side: 'mend', name: 'Mender’s hand', role: 'worker', mender: true, stance: 'club', arms: ['wrench'], hp: 14, speed: 1.55, dist: 2.2, guard: 0.5, cool: 0.95, attacks: pick('wswing', ['over', { dmg: 0.75 }], 'back'), moves: MOVES, cries: ['Sorry.', 'I’m not enjoying this.', 'Put it down, love.'] },
   /* ---- paid ---- */
-  cudgel: { side: 'none', name: 'Hired hand', role: 'worker', hired: true, stance: 'club', arms: ['cudgel'], hp: 13, speed: 1.75, dist: 2.2, guard: 0.5, cool: 0.85, attacks: [chain('swing', 'back'), M.over, M.back], moves: MOVES, cries: ['Nothing personal.', 'I’m paid by the hour.', 'Go home, miss.'] },
+  cudgel: { side: 'none', name: 'Hired hand', role: 'worker', hired: true, stance: 'club', arms: ['cudgel'], hp: 13, speed: 1.75, dist: 2.2, guard: 0.5, cool: 0.85, attacks: [chain('swing', 'again'), M.over, M.back], moves: { ...MOVES, again: { ...M.back, name: 'again', dmg: 0.75 } }, cries: ['Nothing personal.', 'I’m paid by the hour.', 'Go home, miss.'] },
 
   /* ---- people with names ---- */
   /* By the numbers: one, two, and never a third until you've stopped looking for it. Ends your string for you if it's always the same one. */
