@@ -22,7 +22,7 @@
     if (pageDone) { const f = pageDone; pageDone = null; $('page').classList.remove('show'); S.audio.sfx('ui'); f(); return; }
     if (choosing) return;
     if (typing) { typing.done(); return; }
-    if (pending) { const f = pending; pending = null; $('dialog').classList.remove('show'); S.audio.sfx('ui'); f(); }
+    if (pending) { const f = pending; pending = null; $('dialog').classList.remove('show'); S.voice.stop(); S.audio.sfx('ui'); f(); }
     U.syncTalk();
   };
   // ---- the title and the chapter list by pad or keys: a gold ring round the one you are on
@@ -137,23 +137,23 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
   U.contRefresh = () => { const n = $('d-next'); if (n) n.innerHTML = U.contHTML(); const pg = $('page') && $('page').querySelector('small'); if (pg) pg.innerHTML = U.contHTML('to turn the page'); };
   U.say = function (who, text, expr) {
     U.contRefresh();
-    const d = $('dialog'), narr = who === 'narr'; if (narr) return tell(text); document.body.classList.add('talking');
+    const d = $('dialog'), narr = who === 'narr'; if (narr) return tell(text); const vo = S.voice.say(who, text), rate = vo ? text.length / vo.dur : 0; document.body.classList.add('talking');
     d.classList.toggle('narr', narr); d.classList.add('show'); $('choices').innerHTML = ''; $('d-next').style.display = '';
     if (!narr) { portrait(who, expr || U.guessExpr(text)); $('d-name').textContent = (U.NAMES[who] || who).toUpperCase(); }
     const el = $('d-text'); el.textContent = '';
     const speaker = S.actors.npcs.find(n => n.id === who) || (who === 'wren' ? S.actors.player : null);
     (U.log = U.log || []).push({ who: narr ? '' : (U.NAMES[who] || who), text }); if (U.log.length > 60) U.log.shift();   // the dialogue log, for the menu
-    if (speaker) { if (speaker === S.actors.player) speaker.speaking = true; else speaker.talking = true; speaker.fig.anim.storyExpr = expr || U.guessExpr(text); speaker.fig.anim.say = { text, t: 0 };   /* the line itself, for the mouth to shape */
+    if (speaker) { if (speaker === S.actors.player) speaker.speaking = true; else speaker.talking = true; speaker.fig.anim.storyExpr = expr || U.guessExpr(text); speaker.fig.anim.say = vo ? { text, t: -vo.wait * rate, rate } : { text, t: 0 };   /* the line itself, for the mouth to shape */
       // everyone near turns to the speaker; the speaker looks at Wren (or, if it's Wren, at whoever spoke last)
       const all = [S.actors.player, ...S.actors.npcs.filter(n => !n.hidden)];
       for (const q of all) if (q !== speaker && q.pos.distanceTo(speaker.pos) < 9) q.fig.anim.lookAt = speaker.pos;
       speaker.fig.anim.lookAt = speaker._to ? speaker._to.pos : speaker === S.actors.player ? (U.lastSpeaker && U.lastSpeaker !== speaker && !U.lastSpeaker.hidden ? U.lastSpeaker.pos : null) : speaker.saysTo || S.actors.player.pos; U.lastSpeaker = speaker; }
     return new Promise(res => {
       const per = { slow: 1, normal: 2, fast: 5, instant: 9999 }[S.settings.textSpeed] || 2;   // text speed
-      let i = 0; const step = () => { if (!typing) return; i += per; el.textContent = text.slice(0, i); if (i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) typing.done(); };
+      let i = 0; const step = () => { if (!typing) return; i += per; el.textContent = text.slice(0, i); if (!vo && i % 6 === 0) S.audio.sfx('talk'); if (i >= text.length) typing.done(); };
       const iv = setInterval(step, 22);
-      typing = { done: () => { clearInterval(iv); el.textContent = text; typing = null; if (speaker) { if (speaker === S.actors.player) speaker.speaking = false; else speaker.talking = false; } pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30);
-        else if (S.settings.autoAdvance || remark()) { const mine = res, go = () => { if (S.paused) return setTimeout(go, 300); if (pending === mine && (S.settings.autoAdvance || remark())) U.tap(); }; setTimeout(go, 1400 + text.length * 38); } } };   // auto-advance, if chosen; and a passing remark always
+      typing = { done: () => { clearInterval(iv); el.textContent = text; typing = null; const hush = () => { if (speaker) { if (speaker === S.actors.player) speaker.speaking = false; else speaker.talking = false; } }; if (vo && S.voice.left() > 0) S.voice.whenDone(hush); else hush(); pending = res; if (S.test && S.test.auto) setTimeout(U.tap, S.test.hold || 30);
+        else if (S.settings.autoAdvance || remark()) { const mine = res, go = () => { if (S.paused) return setTimeout(go, 300); if (pending === mine && S.voice.left() > 0) return setTimeout(go, S.voice.left() * 1000 + 350); if (pending === mine && (S.settings.autoAdvance || remark())) U.tap(); }; setTimeout(go, vo ? S.voice.left() * 1000 + 450 : 1400 + text.length * 38); } } };   // auto-advance, if chosen; and a passing remark always
       if (S.test && S.test.auto) setTimeout(() => typing && typing.done(), 40);
     });
   };
@@ -163,7 +163,7 @@ U.face = dt => { if (!S.gfx.bustTick) return; const on = liveFig && $('dialog').
     const d = $('dialog'); d.classList.remove('narr'); d.classList.add('show'); portrait('wren'); $('d-name').textContent = 'WREN'; $('d-text').textContent = ''; $('d-next').style.display = 'none';
     const box = $('choices'); box.innerHTML = '';
     return new Promise(res => {
-      const btns = opts.map((o, i) => { const b = document.createElement('button'); b.className = 'choice' + (i ? '' : ' sel'); b.textContent = o; b.onclick = e => { if (e) e.stopPropagation(); choosing = null; box.innerHTML = ''; d.classList.remove('show'); S.audio.sfx('ui'); res(i); }; box.appendChild(b); return b; });
+      const btns = opts.map((o, i) => { const b = document.createElement('button'); b.className = 'choice' + (i ? '' : ' sel'); b.textContent = o; b.onclick = e => { if (e) e.stopPropagation(); choosing = null; box.innerHTML = ''; d.classList.remove('show'); S.audio.sfx('ui'); { const q = /^["\u201c](.+)["\u201d]$/.exec(o); if (q) S.voice.say('wren', q[1], true); } res(i); };   /* what she says, in her own voice; whoever answers waits for her */ box.appendChild(b); return b; });
       choosing = { btns, sel: 0, at: performance.now() };
       if (S.test && S.test.auto) setTimeout(() => btns[S.test.choice || 0].click(), 30);
     });

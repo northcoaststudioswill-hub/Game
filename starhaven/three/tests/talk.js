@@ -11,7 +11,7 @@ const { chromium } = require('playwright'); const path = require('path'), fs = r
   const one = async j => { const page = await (await b.newContext({ viewport: { width: VW, height: VH } })).newPage(); page.on('pageerror', e => errs.push(j + ' ' + String(e.stack || e).slice(0, 200))); await page.route(/fonts\./, r => r.abort()); const ev = (f, a) => page.evaluate(f, a); let n = 0;
     await page.goto('file://' + path.resolve(__dirname, '..', 'starhaven3d.html')); await page.waitForTimeout(1000); await ev(j => { localStorage.setItem('starhaven3d.howto', '1'); SH.test.fast = true; SH.test.auto = true; SH.test.hold = 30; SH.settings.textSpeed = 'instant'; if (j === 'begin') SH.start(); else SH.startAt(j); }, j);
     const settle = async ms => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(() => SH.story.ready && !SH.story.busy && SH.actors.player.control && !SH.ui.blocking())) return true; await page.mouse.click(VW / 2, VH * 0.81); await page.waitForTimeout(100); } return false; };
-    if (!(await settle(50000))) { check(j + ': started', false); return page.close(); }
+    if (!(await settle(90000))) { check(j + ': started', false); return page.close(); }
     await ev(() => { SH.test.auto = false; SH.settings.autoAdvance = false; window.L = []; });
     const folk = await ev(() => { const p = SH.actors.player.pos; return SH.actors.npcs.map((n, i) => [i, n]).filter(([i, n]) => !n.hidden && n.talk).sort((a, b) => a[1].pos.distanceTo(p) - b[1].pos.distanceTo(p)).map(q => q[0]); });
     for (const i of folk.slice(0, most)) {

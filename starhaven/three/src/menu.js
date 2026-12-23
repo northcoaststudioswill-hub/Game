@@ -70,7 +70,7 @@
         + row('aimAssist', 'Aim assist', onoff(s.aimAssist), 'With a controller or touch: the bow eases onto a target')
  + row('bloom', 'Bloom (glow on bright things)', onoff(s.bloom)) + row('dof', 'Soft focus in scenes', onoff(s.dof))
         + row('rumble', 'Controller rumble', onoff(s.rumble), 'A buzz when she is hit, parries, or lands a heavy cut') + row('textSpeed', 'Text speed', { slow: 'Slow', normal: 'Normal', fast: 'Fast', instant: 'Instant' }[s.textSpeed]) + row('autoAdvance', 'Auto-advance dialogue', onoff(s.autoAdvance))
-        + row('music', 'Music volume', Math.round(s.music * 100) + '%') + row('sfx', 'Sound effects volume', Math.round(s.sfx * 100) + '%')
+        + row('music', 'Music volume', Math.round(s.music * 100) + '%') + row('sfx', 'Sound effects volume', Math.round(s.sfx * 100) + '%') + row('voice', 'Voice volume', Math.round(s.voice * 100) + '%')
         + row('sens', 'Camera sensitivity', Math.round(s.sens * 100) + '%') + row('invert', 'Invert look up/down', onoff(s.invert)) + row('mouseLock', 'Mouse look', s.mouseLock ? 'Capture' : 'Drag', 'Capture: click the game and the mouse turns the camera (Esc frees it). Drag: hold a button and drag') + row('hints', 'Control hints', onoff(s.hints)) + row('fps', 'Show frame rate', onoff(s.fps))
         + row('devOn', 'Developer options', onoff(S.dev && S.dev.on), 'Adds a DEV tab: warps, god mode, fly, game speed, time of day, enemies, wireframe. Also the ` key, or View on a controller');
     }
@@ -158,7 +158,7 @@
   M.apply = function () {   // make every setting true now
     const s = S.settings, b = document.body.classList;
     if (S.gfx.renderer) S.gfx.setQuality();
-    S.audio.setVolumes && S.audio.setVolumes();
+    S.audio.setVolumes && S.audio.setVolumes(); S.voice.volume();
     b.toggle('large-text', s.largeText); b.toggle('hi-contrast', s.contrast); b.toggle('calm', s.calm);
     $('fps').hidden = !s.fps;
   };
@@ -166,9 +166,9 @@
     const s = S.settings, step = (v, lo, hi) => S.clamp(Math.round((v + dir * 0.2) * 10) / 10, lo, hi);
     if (key === 'difficulty') s.difficulty = cyc(s.difficulty || 'normal', ['easy', 'normal', 'hard'], dir);
     else if (key === 'textSpeed') s.textSpeed = cyc(s.textSpeed, ['slow', 'normal', 'fast', 'instant'], dir);
-    else if (dir && (key === 'music' || key === 'sfx')) s[key] = step(s[key], 0, 1);
+    else if (dir && (key === 'music' || key === 'sfx' || key === 'voice')) s[key] = step(s[key], 0, 1);
     else if (dir && key === 'sens') s.sens = step(s.sens, 0.4, 1.6);
-    else if (key === 'music' || key === 'sfx') s[key] = s[key] >= 0.99 ? 0 : Math.min(1, Math.round((s[key] + 0.2) * 10) / 10);   // 0, 20%, 40% ... 100%, then round again
+    else if (key === 'music' || key === 'sfx' || key === 'voice') s[key] = s[key] >= 0.99 ? 0 : Math.min(1, Math.round((s[key] + 0.2) * 10) / 10);   // 0, 20%, 40% ... 100%, then round again
     else if (key === 'sens') s.sens = s.sens >= 1.6 ? 0.4 : Math.round((s.sens + 0.2) * 10) / 10;
     else if (key === 'devOn') { S.dev.on = !S.dev.on; S.dev.save(); }
     else s[key] = !s[key];

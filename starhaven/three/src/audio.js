@@ -20,6 +20,8 @@
     const o = ac.createOscillator(), o2 = ac.createOscillator(); o.type = 'sine'; o2.type = 'sine'; o.frequency.value = 392; o2.frequency.value = 588.5;
     hum = ac.createGain(); hum.gain.value = 0; o.connect(hum); o2.connect(hum); hum.connect(sfxBus); o.start(); o2.start();
   };
+  A.graph = () => ac ? { ac, out: master } : null;   // for the voices (voice.js), which have a way out of their own
+  A.duck = function (on) { if (ac && musGain) musGain.gain.setTargetAtTime(S.settings.music * (on ? 0.45 : 1), ac.currentTime, on ? 0.12 : 0.5); };   // the music steps back while somebody speaks
   A.ambience = function (windAmt, humAmt, t) {
     if (!ac) return; const now = ac.currentTime;
     wind.gain.setTargetAtTime(windAmt * 0.16, now, 0.5); hum.gain.setTargetAtTime(humAmt * 0.05, now, 0.3);

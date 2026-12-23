@@ -1293,7 +1293,7 @@
       // lip sync from the line itself, at a speaking pace: each letter a mouth shape (open on the vowels, rounded on o
       // and u, wide on e and i, closed on m, b and p, a pause at a comma or a stop); a nod on '!', a tilt on '?'
       let tgO = 0, tgV = 0;
-      if (a.say) { const sy = a.say; sy.t += dt * 15; const i = Math.floor(sy.t), ch = (sy.text[i] || '').toLowerCase();
+      if (a.say) { const sy = a.say; sy.t += dt * (sy.rate || 15); const i = Math.floor(sy.t), ch = (sy.text[i] || '').toLowerCase();
         if (i >= sy.text.length) a.say = null;
         else { if (/[aá]/.test(ch)) { tgO = 1; tgV = 0.2; } else if (/[eéiíy]/.test(ch)) { tgO = 0.55; tgV = 1; } else if (/[oóuúw]/.test(ch)) { tgO = 0.75; tgV = -1; } else if (/[mbp]/.test(ch)) tgO = 0; else if (/[fv]/.test(ch)) { tgO = 0.15; tgV = 0.4; } else if (/[a-z]/.test(ch)) tgO = 0.35; else if (/[,.;:]/.test(ch)) { tgO = 0; sy.t += dt * 6; }
           if (ch === '!' && st.lastCh !== i) { st.nod = 1; st.lastCh = i; } if (ch === '?' && st.lastCh !== i) { st.tilt = 1; st.lastCh = i; } } }

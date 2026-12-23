@@ -55,6 +55,8 @@ ORDER = [
     'broll.js',      # what is on the screen while the storyteller speaks: a picture for each thought
     'director.js',   # a shot for every spoken line: over the shoulder, close, both of them; and staged shots kept
     'camera.js',     # third person, always: behind her, eased, climbs instead of crowding, lock-on
+    'voice_index.js', # where each recorded line is (made by tools/voice_pack.py)
+    'voice.js',      # the voices: packs fetched as the story comes to them
     'ui.js',         # dialogue with portraits, choices, goals, prompts, title, the page between scenes
     'menu.js',       # the tabbed pause menu: where you are, journal, log, settings, accessibility
     'hud.js',        # context buttons with icons, the resting goal, the way-marker, first-time hints
