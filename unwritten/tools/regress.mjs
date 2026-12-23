@@ -424,7 +424,7 @@ check('low', async ({ ev }) => {
     for (const id of ['long', 'kiln', 'hill', 'town', 'rows', 'shore', 'blank', 'page']) {
       const P = L.roadLine(id); if (id !== 'long' && id !== 'kiln') { g.teleportTo(P[0].x, P[0].z); g.simulate(0.1, {}); }
       let miss = 0; for (let i = 3; i < P.length + 2; i += 3) { const q = P[Math.min(i, P.length - 1)]; miss = Math.max(miss, go(q.x, q.z, 6, 2.4)); }
-      out.roads[id] = miss;
+      out.roads[id] = miss; g.render();                                       // (and draw it: a place seen from afar has broken this)
     }
     out.reached = !!g.player.progress.flags.lowReached;
     // the edge holds: straight at the ridge from inside
@@ -470,15 +470,17 @@ for (const C of checks) {
   let err = null;
   try {
     await page.goto(URL);
-    await page.waitForFunction('window.__game && window.__game.ready !== false', null, { timeout: 90000 });
+    // (a game that throws as it starts fails here at once, with why, not after the wait)
+    await Promise.race([page.waitForFunction('window.__game && window.__game.ready !== false', null, { timeout: 90000 }),
+      new Promise((_, no) => page.on('pageerror', (e) => page.evaluate('!window.__game').then((x) => x && no(new Error('did not start: ' + e.message)), () => {})))]);
     await C.fn({ page, ev: (f, a) => page.evaluate(f, a) });
     if (errors.length) throw new Error('page error: ' + errors[0]);
   } catch (e) { err = e; }
   const s = ((Date.now() - t0) / 1000).toFixed(0);
   if (err) { failed++; console.log(`FAIL ${C.name} (${s}s): ${err.message.split('\n')[0]}`); }
   else console.log(`ok   ${C.name} (${s}s)`);
-  await ctx.close();
+  await ctx.close().catch(() => {});
 }
-await browser.close();
+await browser.close().catch(() => {});
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

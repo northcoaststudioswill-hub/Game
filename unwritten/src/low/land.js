@@ -58,12 +58,17 @@ export class Land {
     const T = this.T; if (T.full) return true;
     for (; rows > 0 && this._row < NZ; rows--, this._row++) { const j = this._row, z = Z0 + j * ST; for (let i = 0; i < NX; i++) T.h[j * NX + i] = lowField(X0 + i * ST, z); }
     if (this._row < NZ) return false;
+    // (a patch's row costs as its length does: counted against the table's)
     for (const P of this.patches) {
-      const G = P.G;
-      for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) {
-        const x = G.x0 + i * G.st, z = G.z0 + j * G.st, edge = Math.min(i, G.nx - 1 - i, j, G.nz - 1 - j);
-        const coarse = T.at(x, z);
-        G.h[j * G.nx + i] = edge === 0 ? coarse : lerp(coarse, P.height ? P.height(x, z, lowField(x, z)) : lowField(x, z), smoothstep(0, P.k * 2, edge));
+      const G = P.G, cost = G.nx / NX * 1.5; if (P._row === undefined) P._row = 0;
+      for (; P._row < G.nz; P._row++) {
+        if (rows <= 0) return false; rows -= cost;
+        const j = P._row, z = G.z0 + j * G.st;
+        for (let i = 0; i < G.nx; i++) {
+          const x = G.x0 + i * G.st, edge = Math.min(i, G.nx - 1 - i, j, G.nz - 1 - j), coarse = T.at(x, z);
+          if (edge === 0) { G.h[j * G.nx + i] = coarse; continue; }
+          const y = lowField(x, z); G.h[j * G.nx + i] = lerp(coarse, P.height ? P.height(x, z, y) : y, smoothstep(0, P.k * 2, edge));
+        }
       }
     }
     T.full = true; return true;

@@ -85,7 +85,10 @@ export function groundGeometry(strata, step = 1, iMax = Infinity) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('aSed', new THREE.Float32BufferAttribute(sed, 3));
   g.setIndex(new THREE.BufferAttribute(pos.length / 3 > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
-  g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox();
+  g.computeVertexNormals();
+  // (the skirt is wound both ways, so its foot's normals come to nothing and it lit white in a line: they are the edge's)
+  { const N = g.attributes.normal; for (const [v, o] of low) N.setXYZ(o, N.getX(v), N.getY(v), N.getZ(v)); }
+  g.computeBoundingSphere(); g.computeBoundingBox();
   return g;
 }
 
