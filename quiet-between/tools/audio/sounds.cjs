@@ -137,5 +137,19 @@ module.exports = {
   'ct-walk': ['Slow footsteps on a rusted metal walkway that creaks and groans badly under weight', 2, 1, .9],
   'ct-fall': ['Rusted metal walkway tears loose and falls into a deep trench, crash far below', 3, 1, 1],
   'ct-hatch': ['Small rusted steel hatch prised open with a bar, sand pouring off it', 1.8, 1, .9],
-  'ct-pod': ['Spacecraft pod slams into desert ground, huge impact, debris raining down, hissing metal', 4, 1, 1]
+  'ct-pod': ['Spacecraft pod slams into desert ground, huge impact, debris raining down, hissing metal', 4, 1, 1],
+  // the Spine aft of the foundry: the truss, the line car, the lock, outside
+  'sp-shutter': ['Huge industrial steel roller shutter grinding open in a big metal hall, chains and motor, ending in a heavy clunk', 3.5, 1, .8],
+  'sp-clamp': ['Massive docking clamps letting go of a spacecraft, loud metallic clunk, a twang of tension released, deep ring dying away', 2, 1, .9],
+  'sp-cutter-start': ['Small spacecraft engines igniting, a cough, then a rising roar settling to a steady blue-flame thrum', 3, 1, .9],
+  'sp-cutter': ['Small spacecraft engine burning steadily close by, deep smooth roar with a slight flutter, continuous', 8, 1, .7, true],
+  'sp-cradle': ['Heavy steel gantry arm swinging past close, low whoosh and a long creak of loaded metal', 1.8, 2, .7],
+  'sp-sizzle': ['Molten metal touching a space suit, sharp hiss and sizzle, short', 1, 1, .8],
+  'sp-yard': ['Enormous open steel framework high inside a giant cylinder, soft wind of ventilation, distant welding crackle and hammering, cables creaking, no voices, calm, continuous', 16, 1, .5, true],
+  'sp-car': ['Heavy industrial rail car jolting into motion, couplings snatching tight one after another, electric motors winding up', 4, 1, .9],
+  'sp-ride': ['Riding an open freight car at great speed along a steel beam, wheels humming, rushing air, girders whipping past in a fast steady rhythm, continuous', 12, 1, .6, true],
+  'sp-sled': ['Improvised rocket sled roaring up from behind and braking alongside, rough engine, rattling frame', 4, 1, .9],
+  'sp-liftby': ['Large elevator car rushing past close by in an open shaft, deep whoosh, rattle of its cage, fading away', 2.5, 1, .8],
+  'sp-vent': ['Big airlock venting all its air to vacuum, long powerful hiss getting thinner and quieter until there is silence', 5, 1, .9],
+  'sp-breath': ['Calm slow breathing inside a sealed space helmet, close, soft suit fan hum underneath, nothing else, continuous', 12, 1, .5, true]
 };
