@@ -40,7 +40,7 @@ const GLASS = 3.68;
 
 /** A chamber's shell. hole(ds, dp, y, th): the brick there is gone (ds, dp from its middle). yBot: its outside goes
  *  down to there. Brick courses: the fired-clay column, `cy` metres of it to a metre, from `c0`. */
-export function shell(strata, C, { hole = () => false, yBot = C.f - 0.6, seg = 60, rows = 22, cy = 0.13, c0 = 0, amp = 0.05, glaze = true, seed = 1, inner = true, soot = 0.5 } = {}) {
+export function shell(strata, C, { hole = () => false, yBot = C.f - 0.6, seg = 60, rows = 22, cy = 0.13, c0 = 0, amp = 0.05, glaze = true, seed = 1, inner = true, soot = 0.5, fire = null } = {}) {
   const K = new Skin(), col = strata.columns[ROW.WOOD], sec = section((C.a + C.b) / 2, C.H, rows), t = C.t, L = [[1, (yBot - C.f) / C.H], ...sec], n = L.length;
   const O = [], I = [];
   for (let j = 0; j < n; j++) {
@@ -48,7 +48,7 @@ export function shell(strata, C, { hole = () => false, yBot = C.f - 0.6, seg = 6
     for (let i = 0; i < seg; i++) {
       const th = i / seg * TAU, c = Math.cos(th), s = Math.sin(th), g = x > 0.4 && glaze ? clamp01((x - 0.86 + 0.42 * (noise2(i * 0.55 + seed * 3, 4.2) - 0.35)) * 9) : 0, h = lerp(brickH(c0 + y * cy + (noise2(i * 0.35 + seed, j * 0.3) - 0.5) * 0.12), GLASS, g);
       const nz = fbm3(c * 3 + seed, y * 0.5, s * 3, 2) - 0.5, d = (col.relief(h) * amp + nz * 0.22) * (k > 0.02 ? 1 : 0), brick = noise3(i * 1.7, j * 2.3, seed) - 0.5;
-      O[j].push(K.l(C.s + (C.a * k + d * k) * c, (C.b * k + d * k) * s, y + d * (1 - k) * 0.7, h, clamp01(0.7 + d * 1.6 + brick * 0.34), 0));
+      O[j].push(K.l(C.s + (C.a * k + d * k) * c, (C.b * k + d * k) * s, y + d * (1 - k) * 0.7, h, clamp01(0.7 + d * 1.6 + brick * 0.34), fire ? fire(C.a * k * c, C.b * k * s, y) : 0));
       if (inner) I[j].push(K.l(C.s + (C.a - t + d * 0.5) * k * c, (C.b - t + d * 0.5) * k * s, yi, brickH(c0 + 0.4 + y * cy * 1.3), clamp01(0.62 + brick * 0.3 - soot * x * 0.75), 0));
     }
   }
@@ -68,6 +68,15 @@ export function shell(strata, C, { hole = () => false, yBot = C.f - 0.6, seg = 6
   return K.done();
 }
 
+/** A piece of chamber C's shell laid up again in other brick, standing a little proud of it: from bearing th, dth round and
+ *  from x0 to x1 of its height, its edges toothed. h: its place in the column. */
+export function patch(C, th, dth, x0, x1, h, seed = 1, hole = null) {
+  const K = new Skin(), n = Math.max(3, Math.round(dth * C.a / 0.62)), m = Math.max(3, Math.round((x1 - x0) * C.H / 0.5)), at = (i, j, o) => { const x = lerp(x0, x1, j / m), k = profK(x), a = th + dth * i / n, y = C.f + x * C.H; return [C.s + (C.a * k + o) * Math.cos(a), (C.b * k + o) * Math.sin(a), y + o * (1 - k)]; };
+  const on = (i, j) => i >= 0 && j >= 0 && i < n && j < m && !((i === 0 || i === n - 1 || j === 0 || j === m - 1) && noise2(i * 2.7 + seed, j * 3.1) > 0.52) && !(hole && hole(at(i + 0.5, j + 0.5, 0)[0] - C.s, at(i + 0.5, j + 0.5, 0)[1], at(i + 0.5, j + 0.5, 0)[2]));
+  const V = (i, j, o, cav) => { const q = at(i, j, o + (o > 0 ? 0.05 * noise2(i * 1.3 + seed, j * 1.7) : 0)); return K.l(q[0], q[1], q[2], h + 0.05 * noise2(i, j + seed), cav, 0); }, out = 0.17;
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { if (!on(i, j)) continue; K.q(V(i, j, out, 0.8), V(i, j + 1, out, 0.8), V(i + 1, j + 1, out, 0.8), V(i + 1, j, out, 0.8)); for (const [a, b, c, d, e, f] of [[-1, 0, i, j, i, j + 1], [1, 0, i + 1, j + 1, i + 1, j], [0, -1, i + 1, j, i, j], [0, 1, i, j + 1, i + 1, j + 1]]) if (!on(i + a, j + b)) K.q(V(c, d, out, 0.7), V(c, d, -0.2, 0.4), V(e, f, -0.2, 0.4), V(e, f, out, 0.7)); }
+  return K.done();
+}
 /** A rib over a chamber's back at `ds` up the hill of its middle, in dressed stone, broken where hole() says. */
 export function rib(strata, C, ds, { hole = () => false, w = 0.5, out = 0.2, sink = 0.35, n = 34, y0 = C.f, seed = 1 } = {}) {
   const K = new Skin(), P = [], u0 = Math.sqrt(Math.max(0, 1 - (ds / C.a) ** 2)), col = strata.columns[ROW.ARCH];
@@ -124,7 +133,7 @@ export function arch(strata, { x, z, y, nx, nz, w, h, band = 0.5, depth = 0.6, o
 }
 
 /** A standing face along a line of [s, p] points, from y0 to y1, looking to the side (os, op). Courses of `row`. */
-export function face(strata, pts, y0, y1, os, op, { row = ROW.STONE, seg = 0.8, rowH = 0.36, amp = 0.07, cy = 1, c0 = 0, seed = 1, batter = 0, world = false } = {}) {
+export function face(strata, pts, y0, y1, os, op, { row = ROW.STONE, seg = 0.8, rowH = 0.36, amp = 0.07, cy = 1, c0 = 0, seed = 1, batter = 0, world = false, m = 0 } = {}) {
   const K = new Skin(), col = strata.columns[row], L = [];
   for (let k = 0; k + 1 < pts.length; k++) { const [a, b] = [pts[k], pts[k + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / seg)); for (let i = k ? 1 : 0; i <= n; i++) L.push([lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)]); }
   const nv = Math.max(1, Math.round((y1 - y0) / rowH)), V = [];
@@ -132,7 +141,7 @@ export function face(strata, pts, y0, y1, os, op, { row = ROW.STONE, seg = 0.8, 
     const r = [];
     for (let j = 0; j <= nv; j++) {
       const y = lerp(y0, y1, j / nv), X = wx(s, p), Z = wz(s, p), h = world ? y + strata.warp(X, y, Z) : c0 + y * cy, nb = noise3(X * 0.9 + seed, y * 1.3, Z * 0.9) - 0.5;
-      const d = j === nv ? 0 : col.relief(h, world ? 0.1 : 0) * amp + nb * amp * 1.6, o = d + batter * (1 - j / nv); r.push(K.l(s + os * o, p + op * o, y, h, clamp01(0.7 + d * 2.2 + nb * 0.25), 0));
+      const d = j === nv ? 0 : col.relief(h, world ? 0.1 : 0) * amp + nb * amp * 1.6, o = d + batter * (1 - j / nv); r.push(K.l(s + os * o, p + op * o, y, h, clamp01(0.7 + d * 2.2 + nb * 0.25), m));
     }
     V.push(r);
   }

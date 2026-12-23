@@ -35,6 +35,26 @@
 - **The brow**: the flue (steps either side) leads onto 5's back, the lookout: the line of domes and the whole country west.
 - **Down**: over the chambers' backs or terrace by terrace, each a drop he cannot climb again.
 
+## The detail pass
+
+New canon, all of it things left lying:
+
+- What failed in the fire, and the ash, was tipped down the hill at five places. Three bowls that sank into one were carried down
+  from the lowest tip and set upright.
+- Wood went up the north side on sleepers laid into the hill. One load is still tied on its sled, part way.
+- In the yard: clay as it was dug; a ring it was trodden soft in, with the prints dried in it, all going the one way; boxes made of it,
+  drying on boards, never fired.
+- Every chamber has been mended, in whatever brick there was.
+- **After.** When a gust comes over the hill the cold kiln sounds, chamber by chamber from the bottom, at the fire's old pace and in its old
+  order, and breathes ash from its stoke-holes. By night the ash-glass on the brick holds a little light.
+
+- `fired.js`: soot, ash-glass, courses of brick and stone, ash and clay on the ground, all in the shading; a vertex's `aSed.z` says which.
+  `stain(k)` puts soot where the stoke-holes, doors and the crack would. `spoil.js`: the tips, the way, the wood, the clay.
+  `cold.js`: the wind. The tips are in the ground's height (`plan.js` `TIPS`), each where the wall over it is tallest, so none is a way up.
+- **The Stoker.** At the camera's true height the raised fork is out of sight over his head. So the floor says it: the pole's shadow
+  draws in along the line, coals light the place they are coming down on, and the hearth draws dust in and lights as far as it will
+  throw (`stoker.js` `_marks`). The pole bends, and its fork comes after it and goes past. No number in `stokerConfig.js` changed.
+
 ## How it is built
 
 - `plan.js` has every number, in the kiln's own frame: s up the hill, p across it (south +). The ground, the colliders, the
@@ -51,10 +71,11 @@
 
 ## Costs
 
-Near: about 113,000 triangles, 27 objects of which about 22 are drawn at once. Far: 2,754 triangles, 2 meshes, and the smoke.
-Update: 0.005 ms, 0.02 ms in the fight. Building: pieces of 1 to 5 ms, two or three of 7 to 12 (the big merges).
+Near: about 145,000 triangles, 29 objects of which about 25 are drawn at once (before the detail pass 113,392, 27 and 23). Far: 2,754 triangles, 2 meshes, and the smoke.
+Update: 0.005 ms, 0.02 ms in the fight. Building: about 300 ms in 66 pieces on a busy machine, the big merges 12 to 23. Before the detail pass, measured the same way: 128 ms
+in 55, the longest 10.
 
 ## The test
 
 From the road to the top and down on the controller, with the breaths timed; that the breath burns and a bag wall keeps it
-off; coming apart in the top chamber; the fork met; the fight won by blows and dampers; the door; the lookout; the way down; a reload.
+off; coming apart in the top chamber; the fork met; the fight won by blows and dampers; the door; the lookout; the way down; the three finds; the wind in it; a reload.

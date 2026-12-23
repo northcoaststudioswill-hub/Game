@@ -23,6 +23,8 @@ export const rush = V(1.6, (S, o, k) => { S._noise(o, { dur: 1.9, type: 'lowpass
 /** Water sheeting off roofs and edges near him. */
 export const pour = V(0.8, (S, o, k) => { S._noise(o, { dur: 1.4, type: 'bandpass', freq: 2100 + Math.random() * 600, q: 0.5, gain: 0.07 * k, attack: 0.4, sweep: 0.85 }); });
 export const drip = V(0.25, (S, o) => { const f = 900 + Math.random() * 900; S._tone(o, { freq: f, dur: 0.07, gain: 0.035, attack: 0.002, glide: 1.7 }); if (Math.random() < 0.4) S._tone(o, { t: 0.13, freq: f * 1.2, dur: 0.05, gain: 0.015, attack: 0.002, glide: 1.6 }); });
+/** The weights of a net coming down on water, near enough together. */
+export const cast = V(0.55, (S, o, k) => { for (let i = 0; i < 7; i++) { const t = Math.random() * 0.13; S._noise(o, { t, dur: 0.07, type: 'bandpass', freq: 1300 + Math.random() * 1400, q: 1.1, gain: 0.07, attack: 0.002 }); S._tone(o, { t: t + 0.03, freq: 520 + Math.random() * 520, dur: 0.07, gain: 0.02 * k, attack: 0.003, glide: 1.6 }); } S._noise(o, { t: 0.05, dur: 0.6, type: 'highpass', freq: 2600, q: 0.6, gain: 0.02, attack: 0.05 }); });
 /** A cup dipped and set down on stone. */
 export const cup = V(0.7, (S, o) => { S._tone(o, { freq: 520, dur: 0.25, gain: 0.05, attack: 0.02, glide: 1.7 }); S._noise(o, { dur: 0.4, type: 'bandpass', freq: 1200, q: 1.1, gain: 0.05, attack: 0.05 }); S._tone(o, { t: 0.75, freq: 1174, dur: 1.6, gain: 0.05, attack: 0.002 }); S._tone(o, { t: 0.75, freq: 1174 * 2.41, dur: 0.6, gain: 0.014, attack: 0.001 }); S._noise(o, { t: 0.75, dur: 0.01, type: 'bandpass', freq: 3000, q: 2, gain: 0.08, attack: 0.0005 }); });
 

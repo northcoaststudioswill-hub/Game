@@ -92,10 +92,10 @@ export default async ({ ev, page, assert }) => {
 
   // ---- its fork met as it falls
   r = await ev(() => {
-    const k = window.__k, g = k.g, S = k.site.stoker; g.player.heal(100); k.put(71.5, 2.6, -47.5); g.simulate(1.6, {}); S.last = ''; S.yaw = Math.atan2(g.controller.pos.x - k.wx(78, 0), g.controller.pos.z - k.wz(78, 0)); S.w = 0; S.enter('slamWind'); let hit = 0;
-    for (let i = 0; i < 200 && S.state === 'slamWind'; i++) { k.face(78, 0); const Q = !hit && S.told && S.t > 1.12; if (Q) hit = 1; g.simulate(1 / 60, { moveX: 0, moveY: 0, press: Q ? ['attack'] : [] }); } g.simulate(0.3, {}); return { state: S.state, turned: S.stats.turned };
+    const k = window.__k, g = k.g, S = k.site.stoker; g.player.heal(100); k.put(71.5, 2.6, -47.5); g.simulate(1.6, {}); S.last = ''; S.yaw = Math.atan2(g.controller.pos.x - k.wx(78, 0), g.controller.pos.z - k.wz(78, 0)); S.w = 0; S.enter('slamWind'); let hit = 0, marks = 0;
+    for (let i = 0; i < 200 && S.state === 'slamWind'; i++) { k.face(78, 0); const Q = !hit && S.told && S.t > 1.12; if (Q) hit = 1; if (S.t > 0.3) marks = Math.max(marks, S.markM.count); g.simulate(1 / 60, { moveX: 0, moveY: 0, press: Q ? ['attack'] : [] }); } g.simulate(0.3, {}); return { state: S.state, turned: S.stats.turned, marks };
   });
-  assert(r.turned === 1 && r.state === 'turned', 'the fork met as it fell: ' + JSON.stringify(r));
+  assert(r.marks === 1, 'where the fork will fall does not show on the floor'); assert(r.turned === 1 && r.state === 'turned', 'the fork met as it fell: ' + JSON.stringify(r));
 
   // ---- the fight, to its end
   r = await ev(() => { const k = window.__k, g = k.g, S = k.site.stoker; S.reset(); g.player.heal(100); k.put(71.5, 2.6, -47.5); let low = 100; const t = k.fight(170, () => { low = Math.min(low, g.player.health.current); return low <= 0; }); return { t, low, beaten: S.beaten, hp: S.hp, stats: S.stats, flag: !!g.player.progress.flags.lowKiln }; });
@@ -106,6 +106,11 @@ export default async ({ ev, page, assert }) => {
   assert(r.w === 'ok', 'to the door: ' + r.w); assert(r.door, 'the door was not seen');
   r = await ev(() => { const k = window.__k, g = k.g; const a = k.walk([[100, -8], [92, -6.8], [91.7, 0], [86, 0], [84, 5], [77, 7.4], [71, 1.5]]); const y = g.controller.pos.y; const b = k.walk([[73, 13.6], [66, 11.4], [54.5, 11.4], [43, 13], [34.6, 13], [30, 11.4], [19.6, 6.6], [12, 9.5], [2, 0]]); return { a, y, b, end: g.controller.pos.y }; });
   assert(r.a === 'ok' && r.y > -41, 'to the lookout: ' + JSON.stringify(r)); assert(r.b === 'ok' && r.end < -70, 'down: ' + JSON.stringify(r));
+
+  // ---- what was left about it: the load on the carriers' way, the treading ring, three bowls; and the wind in it, now it is cold
+  r = await ev(() => { const k = window.__k, g = k.g, o = { said: [] }; for (const l of k.site.looks) { const dx = l.p.x - k.wx(20, 0), dz = l.p.z - k.wz(20, 0), a = Math.atan2(dx, dz); g.teleportTo(l.p.x + Math.sin(a) * 1.7, l.p.z + Math.cos(a) * 1.7, a + Math.PI); g.simulate(0.4, {}); const T = g.interactions.current || g.interactions.active; o.said.push(T ? T.id : null); }
+    const C = k.site.cold, own = C.site; g.simulate(25, {}, 1 / 30); C.site = { __proto__: own, low: { wild: { gust: 0.9 } } }; const n = C.times; for (let i = 0; i < 200; i++) C.update(1 / 30, { pos: g.controller.pos, night: 0.5, sound: null }); o.wind = C.times - n; o.done = C.run; C.site = own; return o; });
+  assert(r.said.length === 3 && r.said.every((q) => q && q.startsWith('low-kiln-')), 'the finds: ' + JSON.stringify(r)); assert(r.wind === 1 && r.done === -1, 'the wind in it: ' + JSON.stringify(r));
 
   // ---- gone and come back
   await ev(() => { const g = window.__game; g.simulate(12, {}); g.journey.save(); });

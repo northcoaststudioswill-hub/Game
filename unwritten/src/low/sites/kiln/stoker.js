@@ -27,7 +27,10 @@ import * as V from './voices.js';
 
 const C5 = CH[5], CX = wx(C5.s, 0), CZ = wz(C5.s, 0), FY = C5.f, AIR = { air: 1, climb: 1, hang: 1, plunge: 1 };
 const DAMP = [-0.4, 0.4].map((th) => { const q = onEll(C5, th, 1.0); return { th, s: q.s, p: q.p, x: wx(q.s, q.p), z: wz(q.s, q.p), yaw: Math.atan2(wx(q.s, q.p) - CX, wz(q.s, q.p) - CZ) }; });
-const COALS = 12;
+const COALS = 12, MARKS = 6;
+/** Thinned out where it stands right before the eye. */
+const THIN = `#include <clipping_planes_fragment>
+  { float nk = smoothstep(0.9, 2.4, length(vViewPosition)); vec2 q = floor(mod(gl_FragCoord.xy, 4.0)); float b = (mod(q.x * 2.0 + q.y * 3.0 + floor(q.x * 0.5) + floor(q.y * 0.5) * 2.0, 4.0) * 4.0 + mod(q.x + q.y * 2.0, 4.0) + 0.5) / 16.0; if (b > nk + 0.02) discard; }`;
 
 /** What stands of it: brick into `br`, dressed stone into `dr` (build.js merges them with the rest), and their colliders. */
 export function hearthParts(world, br, dr) {
@@ -96,7 +99,10 @@ export class Stoker {
     for (const z of [-2.7, -2.5, -0.5, -0.36, 0.36, 0.5, 2.4, 4.6, 6.0, 6.14]) P.push(cy(0.27 - Math.max(0, z) * 0.014, 0.27 - Math.max(0, z) * 0.014, 0.1, z, '#5b3f2e', 0.1, 9));                       // rope whippings
     P.push(bx(0.34, 0.3, 0.9, 0, 0, 6.6, '#e0cda4')); P.push(bx(1.5, 0.2, 0.24, 0, 0, 7.0, '#4f978d'));
     for (const x of [-0.66, 0, 0.66]) { const g = new THREE.CylinderGeometry(0.045, 0.1, 1.6, 6, 4); g.rotateX(Math.PI / 2); g.translate(x, 0, 7.8); const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const e = clamp01((q.getZ(i) - 7) / 1.6); q.setY(i, q.getY(i) + 0.22 * Math.sin(e * Math.PI) * -1 + e * 0.1); } g.computeVertexNormals(); P.push(paint(g, '#e6d5ae', 0.08, 8)); }
-    this.arm = new THREE.Group(); this.arm.rotation.order = 'YXZ'; const pole = new THREE.Mesh(mergeGeos(P), mat); pole.castShadow = pole.receiveShadow = true; pole.name = 'low-stoker-pole'; this.arm.add(pole);
+    this.arm = new THREE.Group(); this.arm.rotation.order = 'YXZ'; // (the pole gives: it is a long tree. uBend: how far its far end is behind the middle of it, up and across)
+    this.bend = { value: new THREE.Vector2() }; const matP = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, emissive: '#ffb27a', emissiveIntensity: 0 }); this.matP = matP;
+    matP.onBeforeCompile = (sh) => { sh.uniforms.uBend = this.bend; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uBend;').replace('#include <begin_vertex>', 'vec3 transformed = position; { float bq = position.z / 8.0; bq *= bq; transformed.xy += uBend.yx * bq; }'); sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', THIN); }; mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', THIN); };
+    const pole = new THREE.Mesh(mergeGeos(P), matP); pole.castShadow = pole.receiveShadow = true; pole.name = 'low-stoker-pole'; this.arm.add(pole);
     // the forked head it turns in, with a cap over
     const Y = [bx(0.2, 1.15, 0.5, -0.4, -0.05, 0, '#8c4a35'), bx(0.2, 1.15, 0.5, 0.4, -0.05, 0, '#8c4a35'), bx(1.06, 0.26, 0.6, 0, -0.55, 0, '#7a3f2d')]; const pin = new THREE.CylinderGeometry(0.09, 0.09, 1.2, 8); pin.rotateZ(Math.PI / 2); Y.push(paint(pin, '#4b8d84', 0.05, 2));
     this.yoke = new THREE.Mesh(mergeGeos(Y), mat); this.yoke.name = 'low-stoker-yoke'; this.yoke.castShadow = true;
@@ -120,8 +126,20 @@ export class Stoker {
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` })); this.ringM.visible = false; this.ringM.position.set(CX, FY + 0.02, CZ); this.ringM.renderOrder = 6; this.ringM.name = 'low-stoker-heat';
+    // what falls on the floor before the thing itself does: the pole's shadow drawing in under it, the light of coals coming down
+    { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); g.setAttribute('aM', new THREE.InstancedBufferAttribute(new Float32Array(MARKS * 3), 3));
+      this.markM = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ uniforms: { uT: this.site.world.shared.uTime }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+        vertexShader: 'attribute vec3 aM; varying vec3 vM; varying vec2 vQ; void main() { vM = aM; vQ = position.xz * 2.0; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
+        fragmentShader: `uniform float uT; varying vec3 vM; varying vec2 vQ; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+          void main() { vec4 c; float k = vM.y, go = vM.z;
+            if (vM.x < 0.5) { float e = 1.0 - abs(vQ.x), n = min(1.0 - abs(vQ.y), 0.08) / 0.08, w = mix(1.0, 0.34, k); float g = vn(vec2(vQ.x * 5.0, vQ.y * 22.0 + uT * 1.5)); e += (g - 0.5) * 0.10; float sh = smoothstep(w, w * 0.45, abs(vQ.x)) * n, rim = smoothstep(0.0, 0.06, e) * smoothstep(0.30, 0.04, e) * n * (0.15 + 1.1 * g); c = vec4(mix(vec3(0.045, 0.02, 0.012), vec3(1.0, 0.62, 0.26), clamp(rim * go * 1.4, 0.0, 1.0)), sh * (0.24 + 0.52 * k) + rim * (0.16 * k + 0.50 * go)); }
+            else { float an = atan(vQ.y, vQ.x), g = vn(vec2(an * 7.0, uT * 2.0)) * 0.6 + vn(vec2(an * 19.0, -uT * 3.0)) * 0.4, r = length(vQ) + (g - 0.5) * 0.06, rim = smoothstep(1.0, 0.95, r) * smoothstep(0.80, 0.93, r), in1 = smoothstep(1.0, 0.0, r); float f = 0.85 + 0.15 * sin(uT * 23.0 + vQ.x * 5.0); c = vec4(mix(vec3(0.95, 0.28, 0.06), vec3(1.0, 0.72, 0.34), rim), (rim * (0.15 + 0.40 * go) * (0.2 + 1.2 * g) + in1 * in1 * 0.55 * k + smoothstep(0.03, 0.0, abs(r - mix(1.0, 0.12, k))) * 0.5 * step(r, 1.0) * go) * f); }
+            if (c.a < 0.01) discard; gl_FragColor = c;
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }` }), MARKS); this.markM.count = 0; this.markM.frustumCulled = false; this.markM.renderOrder = 5; this.markM.name = 'low-stoker-marks'; group.add(this.markM); }
     this.arm.position.set(CX, FY + K.pivot, CZ); this.yoke.position.set(CX, FY + K.pivot, CZ);
-    group.add(this.arm, this.yoke, this.bob, this.rope, this.bed, this.ringM); this.puffs = new Puffs(group, 90, '#e6c49a'); this._pose(0);
+    group.add(this.arm, this.yoke, this.bob, this.rope, this.bed, this.ringM); this.puffs = new Puffs(group, 140, '#e6c49a'); this._pose(0);
   }
   attach(game) { this.link.attach(game); this._dampers(game); }
   _dampers(game) { if (!Array.isArray(game.cairns)) return; for (const D of this.damp) if (!game.cairns.includes(D.target)) game.cairns.push(D.target); }
@@ -190,14 +208,14 @@ export class Stoker {
   }
   // ---- the slam
   _slamWind(dt, him) {
-    const Q = K.slam, W = Q.wind * this.k; this._to(K.up, dt, 4.2); if (!this.told) this._face(him, dt, 1.0); else this.w *= Math.exp(-dt * 10);
+    const Q = K.slam, W = Q.wind * this.k; this._to(this.told ? K.up + 0.07 + 0.012 * Math.sin(this.t * 60) : K.up, dt, this.told ? 14 : 4.2); if (!this.told) this._face(him, dt, 1.0); else this.w *= Math.exp(-dt * 10);
     // grit comes off the pole along the line it will fall on
     if (this.puffs && this.t > 0.35 && (this._pt = (this._pt || 0) - dt) < 0) { this._pt = 0.045; const e = 3 + this.rng() * 5.4; this.puffs.spawn(CX + Math.sin(this.yaw) * e, FY + 0.12, CZ + Math.cos(this.yaw) * e, 1, 0.35, 0, 0, 0.6); }
     if (!this.told && this.t > W - Q.tell) this._tell(); if (this.t >= W) this.enter('slamFall');
   }
   _slamFall(dt, him, r, P, c, inside) {
     const Q = K.slam, u = clamp01(this.t / Q.fall); this.lift = lerp(this.lift0, K.down, u * u); if (u < 1) return;
-    const S = this._S(), T = this.tip; this._pose(0); if (S) V.forkFall(S, T); this._bobV -= 3; if (this.puffs) { this.puffs.spawn(T.x, FY + 0.1, T.z, 18, 1.8, 0, 0, 1.2); }
+    const S = this._S(), T = this.tip; this._pose(0); if (S) V.forkFall(S, T); this._bobV -= 3; if (this.puffs) { this.puffs.spawn(T.x, FY + 0.1, T.z, 14, 1.8, 0, 0, 1.2); for (let e = 3; e < 7.6; e += 0.9) for (const q of [-1, 1]) this.puffs.spawn(CX + Math.sin(this.yaw) * e, FY + 0.08, CZ + Math.cos(this.yaw) * e, 2, 0.6, Math.cos(this.yaw) * q * 1.6, -Math.sin(this.yaw) * q * 1.6, 0.8); }
     const G = this.site.game; if (G) { G.cam.shake = Math.max(G.cam.shake, 0.09 * clamp01(1.4 - this._dist(P, T) / 12)); G.rings && G.rings.spawn(this._q.set(T.x, FY + 0.05, T.z), UP, 1.8); }
     this.enter('slamStuck');
     if (this.worn) for (const e of [4.6, 6.2, 7.8]) this._drop(CX + Math.sin(this.yaw) * e, CZ + Math.cos(this.yaw) * e, 0.62, 2.6);
@@ -208,19 +226,19 @@ export class Stoker {
       if (R === 'parried') { this.stats.turned++; this.enter('turned'); this.site.told('turned'); } else if (R === 'hit') this.stats.took++;
     }
   }
-  _slamStuck(dt) { this.w = 0; this.lift = K.down + Math.sin(this.t * 34) * 0.012 * clamp01((this.t - 0.9) * 2); if (this.t > K.slam.stuck * (this.worn ? 0.85 : 1)) { this.enter('rec'); this.recS = 0.5; const S = this._S(); if (S) V.poleCreak(S, this.tip, 0.9); } }
+  _slamStuck(dt) { this.w = 0; this.lift = K.down + 0.055 * Math.exp(-this.t * 8) * Math.abs(Math.sin(this.t * 20)) + Math.sin(this.t * 34) * 0.012 * clamp01((this.t - 0.9) * 2); if (this.t > K.slam.stuck * (this.worn ? 0.85 : 1)) { this.enter('rec'); this.recS = 0.5; const S = this._S(); if (S) V.poleCreak(S, this.tip, 0.9); } }
   _turned(dt) { this.w *= Math.exp(-dt * 6); this.yaw += this.w * dt; this._to(K.up + 0.04, dt, 12); if (this.t > K.turned.dur) { this.enter('rec'); this.recS = 0.4; } }
   _rec(dt, him) { this._to(K.rest, dt, 4); this._face(him, dt, 0.4); if (this.t > (this.recS || 0.5)) { this.enter('hunt'); this.cd = K.gap * this.k; } }
   // ---- the sweep
   _sweepWind(dt) {
-    const Q = K.sweep, W = Q.wind * this.k, u = clamp01(this.t / W); this._to(K.down + 0.012, dt, 5); this.yaw = this.yaw0 - this.dir * Q.back * easeInOutCubic(u);
+    const Q = K.sweep, W = Q.wind * this.k, u = clamp01(this.t / W); this._to(K.down + 0.012, dt, 5); this.yaw = this.yaw0 - this.dir * Q.back * easeInOutCubic(u); if (this.puffs && u > 0.3 && (this._pt = (this._pt || 0) - dt) < 0) { this._pt = 0.05; const e = 3 + this.rng() * 5; this.puffs.spawn(CX + Math.sin(this.yaw) * e, FY + 0.05, CZ + Math.cos(this.yaw) * e, 1, 0.4, 0, 0, 0.7); }
     if (!this.told && this.t > W - 0.36) { this._tell(); const S = this._S(); if (S) V.forkScrape(S, this.tip, 0.5); } if (this.t >= W) { this.pass = 1; this._go(Q.turn); }
   }
   _go(turn) { this.enter('sweepGo'); this.sw = turn; const S = this._S(); if (S) V.forkScrape(S, this.tip, K.sweep.dur); this.prevYaw = this.yaw; }
   _sweepGo(dt, him, r, P, c, inside) {
     const Q = K.sweep, D = Q.dur * (this.sw / Q.turn), u = clamp01(this.t / D), e = u < 0.18 ? u * u / 0.36 * 0.6 : 0; this.lift = K.down + 0.012;
     const f = u * u * (3 - 2 * u); void e; this.prevYaw = this.yaw; this.yaw = this.yaw0 + this.dir * this.sw * f; this.w = this.dir * this.sw / D * 6 * u * (1 - u);
-    if (this.puffs && (this._pt = (this._pt || 0) - dt) < 0) { this._pt = 0.05; const T = this.tip; this.puffs.spawn(T.x, FY + 0.05, T.z, 2, 0.8, 0, 0, 0.7); }
+    if (this.puffs && (this._pt = (this._pt || 0) - dt) < 0) { this._pt = 0.035; const T = this.tip, e = 3 + this.rng() * 4.6, q = this.dir * 1.5; this.puffs.spawn(T.x, FY + 0.05, T.z, 2, 0.8, Math.cos(this.yaw) * q, -Math.sin(this.yaw) * q, 0.7); this.puffs.spawn(CX + Math.sin(this.yaw) * e, FY + 0.05, CZ + Math.cos(this.yaw) * e, 1, 0.7, Math.cos(this.yaw) * q, -Math.sin(this.yaw) * q, 0.6); }
     if (!this.swung && inside && r > Q.r0 && r < K.L + 0.7 && c) {
       const a = angleDiff(this.prevYaw, him) * this.dir, b = angleDiff(this.yaw, him) * this.dir, g = 0.28 / r; if (a > -g && b < g && a < 1.6 && b > -1.6) {
         const py = FY + this._poleY(r), feet = P.y; if (feet < py - 0.32 && feet + 1.6 > py - 0.1) { this.swung = true; const n = this.dir; const at = this._p.set(P.x - Math.cos(this.yaw) * n, P.y, P.z + Math.sin(this.yaw) * n); if (this.link.hurt(at, Q.dmg, Q.push, null, -9, 'stoker') === 'hit') this.stats.took++; }
@@ -263,6 +281,7 @@ export class Stoker {
   _stokeWind(dt, him) {
     const Q = K.stoke, W = Q.wind * this.k, u = this.t / W; this._face(him, dt, 0.25); this._to(0.16 + 0.1 * Math.sin(u * TAU * 3) * (1 - u), dt, 9); this.heat = Math.max(this.heat, u * 0.8);
     if (!this.swung && u > 0.25) { this.swung = true; const S = this._S(); if (S) V.hearthFed(S, this.arm.position); this.site.told('stoke'); }
+    if (this.puffs && u > 0.2 && (this._pt = (this._pt || 0) - dt) < 0) { this._pt = 0.05; const a = this.rng() * TAU, e = 3.4 + this.rng() * 3.4, v = 2.2 + 2.4 * u; this.puffs.spawn(CX + Math.sin(a) * e, FY + 0.12 + this.rng() * 0.5, CZ + Math.cos(a) * e, 1, 0.12, -Math.sin(a) * v, -Math.cos(a) * v, 0.9); }
     if (!this.told && this.t > W - Q.tell) this._tell();
     if (this.t >= W) { this.ring = { r: Q.r0, prev: Q.r0, max: this.worn ? Q.r1Low : Q.r1, hit: false }; this.hotT = Q.hotS; this.heat = 1.3; const S = this._S(); if (S) V.hearthFlare(S, this.arm.position); const G = this.site.game; if (G) G.cam.shake = Math.max(G.cam.shake, 0.08); this.enter('rec'); this.recS = Q.rec; }
   }
@@ -279,6 +298,23 @@ export class Stoker {
   // ---- the last of it: once round, slowly, raking the coals level, and the fork laid down
   _last(dt) { const u = clamp01(this.t / 5.5), f = u * u * (3 - 2 * u); this._to(u < 0.12 ? 0.12 : K.down + 0.01, dt, 2.2); this.yaw = this.y1 + this.y2 * f; if (this.puffs && u > 0.15 && u < 0.95 && (this._pt = (this._pt || 0) - dt) < 0) { this._pt = 0.09; this.puffs.spawn(this.tip.x, FY + 0.05, this.tip.z, 2, 0.5, 0, 0, 0.9); } if (!this.swung && u > 0.14) { this.swung = true; const S = this._S(); if (S) V.forkScrape(S, this.tip, 4.6); } if (u >= 1) { this.state = 'still'; const S = this._S(); if (S) V.poleCreak(S, this.arm.position, 0.7); } }
 
+  /** The pole's give: its far end comes after the near, and goes past. */
+  _give(dt) {
+    const B = this.bv || (this.bv = { y: 0, x: 0, vy: 0, vx: 0, l: this.lift, a: this.yaw }); if (dt <= 0) { B.l = this.lift; B.a = this.yaw; return; }
+    const wl = clamp((this.lift - B.l) / dt, -6, 6), wa = clamp(angleDiff(B.a, this.yaw) / dt, -5, 5); B.l = this.lift; B.a = this.yaw; const h = Math.min(dt, 1 / 30);
+    B.vy += ((-wl * 0.13 - B.y) * 190 - B.vy * 7) * h; B.y = clamp(B.y + B.vy * h, -0.55, 0.6); B.vx += ((-wa * 0.17 - B.x) * 120 - B.vx * 7) * h; B.x = clamp(B.x + B.vx * h, -0.6, 0.6);
+    // (lying on the floor, it cannot give downward)
+    if (this.lift < K.down + 0.05 && B.y < 0) { B.y = 0; if (B.vy < 0) B.vy *= -0.35; }
+    this.bend.value.set(B.y, B.x); this.load.position.set(B.x * 0.92, 0.08 + B.y * 0.92, 7.7); this.matP.emissiveIntensity = 0.28 * (this.flashTip || 0);
+  }
+  /** On the floor, before it lands: where the pole will lie; where coals are coming down; how far the hearth will reach. */
+  _marks() {
+    const M = this.markM, O = this._o, A = M.geometry.attributes.aM; let n = 0; const s = this.state, put = (kind, x, z, yaw, w, l, k, go) => { if (n >= MARKS) return; O.position.set(x, FY + 0.045 + n * 0.004, z); O.rotation.set(0, yaw, 0); O.scale.set(w, 1, l); O.updateMatrix(); M.setMatrixAt(n, O.matrix); A.setXYZ(n, kind, k, go); n++; };
+    if (s === 'slamWind' || s === 'slamFall') { const Q = K.slam, u = s === 'slamFall' ? 1 : clamp01(this.t / (Q.wind * this.k)), m = (Q.r0 + K.L + 0.75) / 2; put(0, CX + Math.sin(this.yaw) * m, CZ + Math.cos(this.yaw) * m, this.yaw, Q.halfTip * 2 + 0.3, K.L + 0.75 - Q.r0, u, this.told || s === 'slamFall' ? 1 : 0); }
+    if (s === 'stokeWind') { const Q = K.stoke, u = clamp01(this.t / (Q.wind * this.k)), R = this.worn ? Q.r1Low : Q.r1; put(1, CX, CZ, 0, R * 2, R * 2, u * 0.55, u * 0.7 + (this.told ? 0.3 : 0)); }
+    for (const q of this.coals) if (q.on && q.fly > 0) put(1, q.x, q.z, 0, K.toss.r * 2, K.toss.r * 2, clamp01(q.t / q.fly), 1);
+    if (n || M.count) { M.count = n; M.instanceMatrix.needsUpdate = true; A.needsUpdate = true; }
+  }
   _dist(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
   _pose(dt) {
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), cl = Math.cos(this.lift), sl = Math.sin(this.lift), py = FY + K.pivot;
@@ -287,7 +323,7 @@ export class Stoker {
     // the weight on its rope: hangs, swings out as the pole turns, sits down on the floor when the rope is slack
     this._bobV += (-this._bob * 46 - this._bobV * 5) * dt; this._bob += this._bobV * dt; const lag = clamp(this.w * 0.22, -0.7, 0.7);
     this.weight.set(ex + cy * -lag * -1 + 0, Math.max(FY + 0.64, ey - K.rope - 0.62 + Math.abs(lag) * 0.2 + this._bob * 0.12), ez - sy * lag * 1);
-    if (!this.arm) return; this.arm.rotation.set(-this.lift, this.yaw, 0); this.yoke.rotation.y = this.yaw;
+    if (!this.arm) return; this._give(dt); this._marks(); this.arm.rotation.set(-this.lift, this.yaw, 0); this.yoke.rotation.y = this.yaw;
     this.bob.position.copy(this.weight); this.bob.rotation.set(this._bob * 0.3, this.yaw, lag * 0.5); const W = this.weight, d = Math.hypot(ex - W.x, ey - W.y - 0.72, ez - W.z); this.rope.position.set(ex, ey, ez); this._q.set(W.x - ex, W.y + 0.72 - ey, W.z - ez).normalize(); this.rope.quaternion.setFromUnitVectors(DOWN, this._q); this.rope.scale.set(1, Math.max(0.05, d), 1);
     this.matW.emissiveIntensity = this.flash * 0.9 + (this.alive && this.grounded && (this.state === 'choke' || this.state === 'turned') ? 0.18 + 0.1 * Math.sin(this.t * 7) : 0);
     this.loadS = (this.loadS || 0) + (Math.max(this.loadK || 0, this.worn && this.alive ? 0.6 : 0) - (this.loadS || 0)) * Math.min(1, dt * 10); this.load.scale.setScalar(Math.max(0.001, this.loadS)); this.load.visible = this.loadS > 0.02;
