@@ -690,3 +690,12 @@ Measured at phone quality; nothing here is meant to be seen.
 - *After the Ford* he is turned to Vant, whichever way the last blow left him, and his face can be seen.
 - *From day twenty-six* the board in camp says what it says by then (Violet fourth from night twenty-eight, first at the end), the standards taken stand beside it on the days that are
   fought as well as walked, and from night twenty-eight Teal's are gone from the far bank.
+
+## What the words point at, and the plain war days (OURS; no words changed)
+
+- *The Standard.* "...have come across the river for Teal's standard" now shows it, on its pole beside Violet's (it stands in the camp from day twenty-six).
+  When the Sisters put their blades down, the blades are what you see; Kael's shoulder is out of the way.
+- *The Assayer.* "I took his white cloak off him and wore it back to camp": it is on Voss's back, and then it is on Kael's.
+- *The Keep.* The circlet (five points and the blue stone) rings close to, on clean stone, before the shot of who is standing round it.
+- *War days.* Each kind opens on who has come: a patrol through the grass, a file marching out, or the trained blade standing while the others walk; then over
+  Kael's shoulder. Camera heights are taken off the ground: on the banks the old shot cut off his head. It adds under a second to the opening, and can be skipped as before.

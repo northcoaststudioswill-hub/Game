@@ -1071,13 +1071,20 @@ async function enterRoom(i, resumed = false) {
     }
     Audio.play(room.time === 'dawn' ? 'dawn' : 'horn', room.type === 'battle' ? 0 : 3); if (room.time === 'thunder') setTimeout(() => G.world.lightning({ near: false }), 900);
     ui.setVeil(false); ui.card(day, `${A.name} · ${room.name}`, 2.3, note(`House Teal, ${dayWord(roomTotal(room))}${HOUR_WORD[room.time] ? ', ' + HOUR_WORD[room.time] : ''}.${room.allies ? ' House Violet stands with him.' : ''}`) + ui.cal(room.day), i === 0 ? 'strip' : '');
-    {   /* a breath at ground level before the day starts: over his shoulder, toward the file coming on */
+    {   /* a breath before the day starts: who has come, by what kind of day it is; and then over his shoulder, toward them (OURS). Heights are off the ground under each of them: the banks slope */
       let fx = 0, fz = 0; for (const f of G.foes) { fx += f.pos.x; fz += f.pos.z; } const n = G.foes.length || 1; fx /= n; fz /= n;
-      let dx = fx - K.pos.x, dz = fz - K.pos.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-      const at = (b, s, h) => [K.pos.x - dx * b - dz * s, h, K.pos.z - dz * b + dx * s], look = [K.pos.x + dx * l * 0.6, 1.25, K.pos.z + dz * l * 0.6];
-      G.cam.cut([at(5.4, 2.0, 2.3), look], [at(4.4, 1.6, 2.05), look], 2.6);
+      let dx = fx - K.pos.x, dz = fz - K.pos.z; const l = Math.hypot(dx, dz) || 1, H = (x, z) => G.world.height(x, z); dx /= l; dz /= l;
+      const from = (ox, oz, b, s, h, low = 0.45) => { const x = ox - dx * b - dz * s, z = oz - dz * b + dx * s; return [x, Math.max(H(ox, oz) + h, H(x, z) + low), z]; };
+      const open = (p, q) => { let m = 9; for (const u of [0, 0.35, 0.7]) for (const t of G.world.blockers) if (!t[3]) m = Math.min(m, Math.hypot(t[0] - p[0] - (q[0] - p[0]) * u, t[1] - p[2] - (q[2] - p[2]) * u) - t[2]); return m; };
+      const best = (mk, q) => (open(mk(1), q) >= open(mk(-1), q) - 0.3 ? 1 : -1), lead = room.type === 'blade' && G.foes.find(f => f.kind === 'd');
+      if (lead) { const w = best(k => closeUp(lead, 2.9, k * 0.9, 0)[0], lead.pos.toArray()); G.cam.cut(closeUp(lead, 2.9, w * 0.9, -0.05), closeUp(lead, 2.2, w * 0.55, 0), 1.6); cue(lead, { look: () => K.headPos(), face: 'cool' }); }
+      else { const q = [fx, H(fx, fz) + (room.type === 'battle' ? 1.2 : 1.05), fz], mk = room.type === 'battle' ? (k) => from(fx, fz, 2.4, k * 7.4, 2.3, 1.2) : (k) => from(fx, fz, 5.6, k * 1.3, 0.6), w = best(mk, q), a = mk(w); G.cam.cut([a, q], [a.map((v, i) => v + (q[i] - v) * (i === 1 ? 0 : 0.14)), q], 1.6); }
+      for (const f of G.foes) if (f !== lead) f.move.set(-dx * 0.45, -dz * 0.45);   /* they are already on their way; the one who has been taught stands */
+      const c = G.cam.shot, ky = H(K.pos.x, K.pos.z), mx = K.pos.x + dx * l * 0.6, mz = K.pos.z + dz * l * 0.6, look = [mx, (ky + H(mx, mz)) / 2 + 1.25, mz];
+      beat(1.35, () => { if (G.cam.shot === c && G.room === room) { const v = (k) => from(K.pos.x, K.pos.z, 5.4, k * 2.0, 2.3, 1.3), w = best(v, look); G.cam.cut([v(w), look], [from(K.pos.x, K.pos.z, 4.4, w * 1.6, 2.05, 1.2), look], 2.0); } });
     }
-    await wait(2.1);
+    await wait(2.9);
+    for (const f of G.foes) { f.move.set(0, 0); G.cue.delete(f); }
     startFight();
   } else if (room.kind === 'camp') campNight(day, A);
   else if (room.kind === 'pairing') pairingRoom(day, A, i === 0);
@@ -3756,6 +3763,9 @@ async function bossStage(room, B, A, fs, dir, perp) {
     const L = BOSSF.lucan, T = readT(B.intro[0], 3.2), her = COURT[0].c, hp = her.bones.head.getWorldPosition(new THREE.Vector3()); G.cam.cut(closeUp(L, 2.3, 0.8, 0.1), closeUp(L, 1.7, 0.5, 0.02), T * 0.55 + 0.3);
     beat(T * 0.55, () => { COURT[0].face = 'cool'; G.cam.cut([[hp.x + 0.7, hp.y + 0.05, hp.z + 2.5], hp.toArray()], [[hp.x + 0.4, hp.y, hp.z + 1.7], hp.toArray()], T * 0.45 + 0.4); });
     await say1(0, 3.2);
+  } else if (set === 'standard') {   /* what they have come for, where it stands: among Violet's tents, on a pole it does not belong to (OURS) */
+    const T = readT(B.intro[0], 3.2), a = onWord(B.intro[0], 'FOR TEAL', T) - 0.25, s = G.world.camp.taken('teal', true), y = s.y;
+    beat(a, () => G.cam.cut([[s.x - 1.5, y + 0.9, s.z + 2.7], [s.x - 0.25, y + 2.2, s.z]], [[s.x - 1.2, y + 1.15, s.z + 2.3], [s.x - 0.3, y + 2.35, s.z]], T - a + 0.6)); await say1(0, 3.2);
   } else if (!(set === 'lamp' && run.lamp)) await say1(0, 3.2);   /* said at the fire already, if he came by the night */
   // the second line: on them
   if (set === 'standard' && fs[1]) {   /* one person with four arms: both in one frame, and the same courtesy at the same instant */
@@ -3857,18 +3867,18 @@ function endStage(R, B, F) {
 }
 // the shot (and the business) each closing line is said over (OURS). False: the plain one
 function endShot(R, B, F, i, T) {
-  const K = G.kael, S = R.set;
+  const K = G.kael, S = R.set, sheathed = (v) => { K.c.root.visible = !v; const g = K.c.sockets.blade?.group; if (g) g.visible = !v; };
   const low = (f, d, sd, h, d1, sd1, h1, t = T + 0.4) => G.cam.cut(closeUp(f, d, sd, h), closeUp(f, d1, sd1, h1), t);
   if (S === 'standard') {
     if (i === 0) { const [a, b] = G.foes, m = head(a).lerp(head(b), 0.5), fw = a.forward(), sd = new THREE.Vector3(fw.z, 0, -fw.x), at = (d, x, h) => m.clone().addScaledVector(fw, d).addScaledVector(sd, x).add(new THREE.Vector3(0, h, 0)).toArray(), look = m.clone().addScaledVector(fw, 0.4).setY(m.y - 0.74).toArray();   /* down onto the ground in front of them, above where the words sit: it is the blades they are about */
-      G.cam.cut([at(4.0, 1.0, 0.86), look], [at(3.4, 0.6, 0.72), look], T + 0.4);
+      sheathed(true); G.cam.cut([at(3.15, 0.9, 0.72), look], [at(2.75, 0.65, 0.62), look], T + 0.4);   /* what he sees, without his own shoulder and point in front of it */
       const lay = (f, sg) => { const q = f.pos.clone().addScaledVector(fw, 0.56).addScaledVector(sd, sg * 0.15); layBlade(f, q.x, q.z, f.facing + sg * 0.5 + Math.PI / 2, 0.24);   /* on top of the grass, not lost in it */ f.anim.override = { ...f.poses.kneel, spine: [16, 0, 0], neck: [0, 0, 0], head: [2, 0, 0] }; f.anim.force = true; };
       beat(T * 0.2, () => { lay(b, 1); cue(b, { look: () => a.headPos(), face: 'grief' }); }); beat(T * 0.45, () => cue(a, { look: () => b.headPos(), face: 'worry' })); beat(T * 0.6, () => { lay(a, -1); cue(a, { face: 'grief' }); }); }
     else if (i === 1) {   /* their standard, planted among ours, with the river behind it; and then who is coming over the river */
       const s = G.world.camp.taken('teal', true), at = onWord(B.outro[1], 'THIRTY', T), y = s.y; for (const f of G.foes) f.c.root.visible = false; K.c.root.visible = false; crossing(30);
       G.cam.cut([[s.x + 1.3, y + 1.5, s.z + 4.6], [s.x - 1.5, y + 1.9, s.z - 2.6]], [[s.x + 0.9, y + 1.6, s.z + 4.1], [s.x - 1.5, y + 1.75, s.z - 2.6]], at + 0.3);
       beat(at, () => G.cam.cut([[5.2, 2.5, 11.6], [-0.4, 0.5, -1.5]], [[4.3, 2.1, 10.6], [-0.2, 0.6, -1.5]], T - at + 0.4)); }
-    else { K.c.root.visible = true; muster({ n: 70 });   /* and they are behind him: his face first, then how many */
+    else { sheathed(false); muster({ n: 70 });   /* and they are behind him: his face first, then how many */
       G.cam.cut(closeUp(K, 1.7, -0.5, 0.02), closeUp(K, 4.6, -1.3, 0.95), T + 0.4); }
     return true;
   }
@@ -3877,7 +3887,10 @@ function endShot(R, B, F, i, T) {
       const a = onWord(B.outro[0], 'THE WHOLE', T), b = onWord(B.outro[0], 'NOBODY', T), h = head(F), fw = F.forward(), sd = new THREE.Vector3(fw.z, 0, -fw.x), p = (d, s, y) => [h.x - fw.x * d + sd.x * s, h.y + y, h.z - fw.z * d + sd.z * s], k = K.headPos(); muster({ n: 60, near: 1.6, face: F.pos });
       beat(a, () => { G.world.lightning({ near: false, r: 30 }); G.cam.cut([p(2.6, 1.3, 1.0), [k.x, k.y - 0.2, k.z]], [p(2.1, 1.1, 0.9), [k.x, k.y - 0.2, k.z]], b - a + 0.3);   /* over his head: everybody who is looking */
         beat(b - a, () => { cue(F, { look: () => K.headPos(), face: 'fury' }); low(F, 1.9, 0.5, 0.1, 1.5, 0.4, 0.06, T - b + 0.4); }); }); }
-    else if (i === 1) { G.run.cloak = true; cloak(true); if (F.anim.cape && !F.bare) { F.anim.cape.mesh.removeFromParent(); F.bare = true; } low(K, 2.8, 0.9, 0.2, 2.1, 0.6, 0.08); }
+    else if (i === 1) { G.run.cloak = true; cloak(true); if (F.anim.cape && !F.bare) { F.anim.cape.mesh.removeFromParent(); F.bare = true; } 
+      const cape = F.anim.cape?.mesh; if (cape) scene.add(cape); const on = onWord(B.outro[1], 'AND WORE', T) - 0.1; cloak(false); F.bare = false;   /* over his back: the white of it on him, and who is standing over him; and then on the one it was taken for */
+      low(F, -2.5, 1.15, 0.75, -2.0, 0.95, 0.6, on + 0.3);
+      beat(on, () => { cape?.removeFromParent(); F.bare = !!cape; cloak(true); lampCrowd(false); K.anim.cape?.teleport(); low(K, -1.5, 2.4, 0.3, -0.7, 2.3, 0.12, T - on + 0.4); }); }
     else {   /* from behind him, the white of it, going away; and then from the front, who is going with him */
       cue(K, null); F.c.root.visible = false; F.c.sockets.blade?.group && (F.c.sockets.blade.group.visible = false); K.facing = Math.PI / 2 - 0.25; K.place(); K.anim.replant(); K.anim.cape?.teleport(); const a = onWord(B.outro[2], 'AND STARTED', T); lampCrowd(false);
       low(K, -2.6, 0.7, 0.35, -3.6, 1.0, 0.8, a + 0.4); beat(a, () => { muster({ n: 60, near: 1.9 }); G.world.lightning({ near: false, r: 30 }); low(K, 2.2, 0.6, 0.05, 4.4, 1.2, 0.8, T - a + 0.4); }); }
@@ -3892,10 +3905,12 @@ function endShot(R, B, F, i, T) {
       const to = [ct.seat[0], ct.y + 1.35, ct.seat[1] + 0.6]; cue(F, { look: new THREE.Vector3(...to) });
       G.cam.cut([[h.x + 0.75, h.y + 0.55, h.z + 1.7], to], [[h.x + 0.5, h.y + 0.5, h.z + 0.3], to], T + 0.4); }
     else if (i === 2) {   /* the circlet, where it stopped */
-      if (!RING) { RING = new THREE.Group(); const m = F.c.mat.gilt, r = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.005, 6, 28), m); r.rotation.x = Math.PI / 2; RING.add(r); for (let k = 0; k < 5; k++) { const a = (k - 2) * 0.28, c = new THREE.Mesh(new THREE.ConeGeometry(0.007, k === 2 ? 0.055 : 0.035, 4), m); c.position.set(Math.sin(a) * 0.1, k === 2 ? 0.027 : 0.017, Math.cos(a) * 0.1); RING.add(c); } scene.add(RING); }
-      const p = F.pos.clone().add(new THREE.Vector3(-0.65, 0, -0.6)); p.y = G.world.height(p.x, p.z) + 0.008; RING.position.copy(p); RING.visible = true; crownOn(F, false); cue(F, { look: p.clone(), face: 'grief' }); Audio.play('parry', 0.35);
+      if (!RING) { RING = new THREE.Group(); const m = F.c.mat.gilt, r = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.0075, 6, 28), m); r.rotation.x = Math.PI / 2; RING.add(r); for (let k = 0; k < 5; k++) { const a = (k - 2) * 0.28, c = new THREE.Mesh(new THREE.ConeGeometry(0.01, k === 2 ? 0.06 : 0.04, 4), m); c.position.set(Math.sin(a) * 0.1, k === 2 ? 0.027 : 0.017, Math.cos(a) * 0.1); RING.add(c); } const st = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), new THREE.MeshBasicMaterial({ color: '#3f6fd0' })); st.position.set(0, 0.012, 0.108); RING.add(st); scene.add(RING); }
+      const p = F.pos.clone().add(new THREE.Vector3(-0.96, 0, -0.41)); p.y = G.world.height(p.x, p.z) + 0.008; RING.position.copy(p); RING.visible = true; crownOn(F, false); cue(F, { look: p.clone(), face: 'grief' }); Audio.play('parry', 0.35);
       const t0 = G.t, spin = () => { const u = Math.min(1, (G.t - t0) / 1.6), k = (1 - u) ** 2; RING.rotation.set(Math.sin(G.t * 17) * 0.35 * k, 2.6 * k + 2.8, Math.cos(G.t * 17) * 0.35 * k); if (u < 1 && RING.visible) setTimeout(spin, 30); }; spin();
-      G.cam.cut([[p.x - 2.35, p.y + 0.62, p.z - 2.17], [p.x + 0.66, p.y + 0.48, p.z + 0.61]], [[p.x - 1.9, p.y + 0.52, p.z - 1.76], [p.x + 0.66, p.y + 0.38, p.z + 0.61]], T + 0.4);   /* low, from beyond it: the circlet clear of the words, his face over it, and Kael on his feet behind */ }
+      const nb = onWord(B.outro[2], 'NOBODY', T) - 0.1;   /* close, while it rings; and then who is standing round it */
+      G.cam.cut([[p.x - 0.62, p.y + 0.3, p.z - 0.57], [p.x, p.y - 0.05, p.z]], [[p.x - 0.56, p.y + 0.25, p.z - 0.51], [p.x, p.y - 0.04, p.z]], nb + 0.3);
+      beat(nb, () => G.cam.cut([[p.x - 2.35, p.y + 0.62, p.z - 2.17], [p.x + 0.66, p.y + 0.3, p.z + 0.61]], [[p.x - 2.1, p.y + 0.56, p.z - 1.94], [p.x + 0.66, p.y + 0.26, p.z + 0.61]], T - nb + 0.4));   /* low, from beyond it: the circlet clear of the words, his face over it, and Kael on his feet behind */ }
     else if (i === 3) { const up = K.headPos().addScaledVector(K.forward(), 4).add(new THREE.Vector3(0, 3.2, 0)); cue(K, { look: up }); low(K, 1.9, 0.8, -0.45, 1.6, 0.6, -0.4); }   /* he looks up at it */
     else { cue(K, { look: null }); low(K, 1.7, -0.4, 0, 1.2, -0.2, 0, T); }
     return true;

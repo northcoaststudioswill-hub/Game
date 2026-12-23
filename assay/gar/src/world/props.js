@@ -391,7 +391,7 @@ export function buildProps() {
   // what the days add (the counts are the words': two cairns, then six, then nine; one standard, then two, then Violet, Teal and
   // Amber). Where each stands is OURS. Hidden until the day that has them
   const later = [[-4.3, 4.2, 6], [-2.55, 3.0, 6], [-3.95, 2.9, 6], [-1.25, 3.4, 6], [-5.3, 3.5, 9], [-4.9, 2.5, 9], [-2.1, 2.3, 9]].map(([x, z, n], i) => { const c = place(cairn('violet', false), x, z); c.scale.setScalar(0.74 + (i * 7 % 4) * 0.07); c.rotation.y = i * 1.9; c.visible = false; group.add(c); return [c, n]; });
-  const won = [['teal', 8.5, 10.7, 28], ['amber', 9.3, 10.1, 34]].map(([h, x, z, d]) => { const s = place(houseStandard(h), x, z); s.rotation.y = 2.5; s.visible = false; group.add(s); return [s, d]; });
+  const won = [['teal', 8.5, 10.7, 26], ['amber', 9.3, 10.1, 34]].map(([h, x, z, d]) => { const s = place(houseStandard(h), x, z); s.rotation.y = 2.5; s.visible = false; group.add(s); return [s, d]; });
   // Teal's island (canon: the old game's island map). The only pump house in the valley, a gas line off the vent stack
   // for their lamps, three tents, their standard at the east end, their dead behind the pump house, a patron's crate
   // not yet unhooked, and their board on the south bank facing the ford, so that we can read it. Laid out in isle.js.
