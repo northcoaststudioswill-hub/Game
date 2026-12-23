@@ -57,10 +57,12 @@ export class Wash {
       for (let i = 0; i <= seg; i++) { const q = i / seg * Math.PI * 2, c = Math.cos(q), s = Math.sin(q), x = N.x * c + B.x * s, y = N.y * c + B.y * s, z = N.z * c + B.z * s; this.vert(p[0] + x * p[3], p[1] + y * p[3], p[2] + z * p[3], x, y, z, col, p[4], part); } });
     for (let j = 0; j + 1 < P.length; j++) for (let i = 0; i < seg; i++) { const o = base + j * (seg + 1) + i, u = o + seg + 1; this.i.push(o, o + 1, u, o + 1, u + 1, u); }
   }
-  geometry() {
+  geometry() { const it = this.made(); let d; do d = it.next(); while (!d.done); return d.value; }
+  /** The same, an attribute at a time. */
+  *made() {
     const g = new THREE.BufferGeometry(), A = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
-    A('position', this.p, 3); A('normal', this.n, 3); A('aCol', this.c, 3); A('aFin', this.f, 2);
-    g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+    A('position', this.p, 3); yield; A('normal', this.n, 3); yield; A('aCol', this.c, 3); yield; A('aFin', this.f, 2); yield;
+    g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1)); yield; g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }
 }
 
@@ -101,10 +103,12 @@ export class Strokes {
       for (let k = 0; k < 3; k++) { const t = this._r() * 0.9 * l, h = 0.09 * s, X = bx + ux * t, Z = bz + uz * t; this.path(flat ? [[X, by, Z], [X + uz * h, by, Z - ux * h]] : [[X, by, Z], [X, by + h, Z]], col, 0.02 * s, 0.8); }
     }
   }
-  geometry() {
+  geometry() { const it = this.made(); let d; do d = it.next(); while (!d.done); return d.value; }
+  /** The same, an attribute at a time. */
+  *made() {
     const g = new THREE.BufferGeometry(), A = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
-    A('position', this.p, 3); A('aDir', this.d, 3); A('aLine', this.l, 4); A('aInk', this.c, 4); A('aPart', this.q, 2);
-    g.setIndex(this.n > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+    A('position', this.p, 3); yield; A('aDir', this.d, 3); yield; A('aLine', this.l, 4); yield; A('aInk', this.c, 4); yield; A('aPart', this.q, 2); yield;
+    g.setIndex(this.n > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1)); yield; g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }
 }
 

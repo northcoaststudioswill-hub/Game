@@ -96,5 +96,7 @@ the road's head D, the Rows F, the Way-House A, the town C, the kiln E, the Blan
   tied to it what the place down the road had to spare. It goes with the wind and shakes when the post is struck. Made as he
   first comes near one, and only the nearest is drawn.
 
+Cost: 19k near triangles, and two draws while the shaft shows; a post 3 to 4k in one draw.
+
 Canon added: they put the water where the midday light would come; people tied things to the posts. Never said: who
 is going by along the floor.

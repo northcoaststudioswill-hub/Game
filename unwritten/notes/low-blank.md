@@ -62,7 +62,7 @@ posed from what the inked one did a few redraws ago.
 
 ### Costs
 
-Near: 32k triangles in 11 meshes, the figure 4k more once finished; Drafts not counted. Far: 1.5k in 2 meshes.
+Near: 66k triangles in 12 meshes (32k in 11 before the second pass), the figure 4k more once finished; Drafts not counted. Far: 1.5k in 2 meshes.
 Update about 0.02 ms, the Corrected about 0.1 ms with its tries (software renderer, headless).
 
 ### The second pass

@@ -80,4 +80,6 @@ Night: the nearest come up and go down to his breath, if he keeps still (`breath
 Canon added: four makers' hands, unnamed; the stamps were set to be seen from the one place; they were swept and mended
 where they stood. Never said: by whom last.
 
+The second pass costs 28k near triangles and two draws (`rows-swept`, `rows-left`), and more in the jars nearest him.
+
 Checked by `tools/checks/low-rows.mjs`.

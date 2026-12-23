@@ -41,8 +41,8 @@ export class Blank extends Site {
     const by = yield* stoneside(this, C);
     const W = new Wash(), K = new Strokes(5);
     yield* drawings(W, K, C, this);
-    this.wash = this.mesh(W.geometry(), this.washMat = washMaterial(U), { name: 'blank-wash' }); yield;
-    this.ink = this.mesh(K.geometry(), this.inkMat = strokeMaterial(U), { cast: false, name: 'blank-ink' }); this.ink.renderOrder = 2; yield;
+    this.wash = this.mesh(yield* W.made(), this.washMat = washMaterial(U), { name: 'blank-wash' }); yield;
+    this.ink = this.mesh(yield* K.made(), this.inkMat = strokeMaterial(U), { cast: false, name: 'blank-ink' }); this.ink.renderOrder = 2; yield;
     const G = new Strokes(9); boardLines(G, by); this.glowMat = strokeMaterial({ ...U, uNight: { value: 0 } }); this.glowLines = this.mesh(G.geometry(), this.glowMat, { cast: false, name: 'blank-board' }); this.glowLines.renderOrder = 2;
     this.fight.build(this.washMat, this.inkMat);
     this.glowMat.uniforms.uGlow = { value: 0 }; this.glowMat.fragmentShader = this.glowMat.fragmentShader.replace('uniform float uNight;', 'uniform float uNight, uGlow;').replace('vC * (1.0 - 0.75 * min(1.0, uNight * 1.8)), a)', 'mix(vec3(0.16, 0.12, 0.09), vC * 1.5, uGlow), a * mix(0.75, 1.0, uGlow))');

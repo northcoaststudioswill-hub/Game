@@ -45,7 +45,7 @@ export function* stoneside(site, C) {
     x += l; if (n % 12 === 11) yield;
   }
   arch.push(mergeSed(kerb)); yield; yield* leftOnIt(site, arch, wood, C); yield;
-  site.mesh(mergeSed(arch), mats.arch, { name: 'blank-stone' }); site.mesh(mergeSed(wood), mats.wood, { name: 'blank-wood' });
+  site.mesh(mergeSed(arch), mats.arch, { name: 'blank-stone' }); yield; site.mesh(mergeSed(wood), mats.wood, { name: 'blank-wood' });
   return y;
 }
 /** What is lying on the page and is not drawn: the stones that hold its edge down, and what they worked with and put down. */

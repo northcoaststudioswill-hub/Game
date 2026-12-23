@@ -116,10 +116,10 @@ export function* buildHouse(site) {
     { const [x, z] = at(0.45, 0.02); put('squat', x, z, FY + 0.2, CLAY.rose, CLAY.teal, 1.35, { band: 0.45 }); } { const [x, z] = at(0.84, -0.12); put('bowl', x, z, FY + 0.2, CLAY.cream, CLAY.teal, 1.1); put('bowl', x + 0.02, z + 0.01, FY + 0.235, CLAY.bone, CLAY.deep, 1); } }
   yield;
   yield* leftThere(ware); yield; out.mark = site.mesh(hisMark(out.last), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }), { name: 'house-his-mark', cast: false }); out.mark.visible = false; yield;
-  out.stone = site.mesh(mergeSed(stone), mats.arch, { name: 'house-stone' }); yield;
+  { const g = mergeSed(stone); yield; out.stone = site.mesh(g, mats.arch, { name: 'house-stone' }); } yield;
   site.mesh(mergeSed(wood), mats.wood, { name: 'house-timber', cast: false });
   yield;
-  site.mesh(ware.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }), { name: 'house-ware' });
+  site.mesh(yield* ware.made(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }), { name: 'house-ware' });
   void sweep; void superSection; void brimR; void ceilY; void clamp01; void PILLAR_R;
   return out;
 }

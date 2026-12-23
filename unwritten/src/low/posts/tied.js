@@ -22,9 +22,9 @@ export function* tiedMesh(p, ground) {
   {
     const c = Math.cos(p.yaw), s = Math.sin(p.yaw), at = (u, y, v) => [p.x + u * c + v * s, p.y + y, p.z - u * s + v * c], mark = (y0) => { while (sway.length < w.pos.length / 3) { const i = sway.length, y = w.pos[i * 3 + 1] - p.y; sway.push(y0 ? clamp01((y0 - y) / 0.6) : 0); } };
     // the packing stones: two rough rings of them, lying in; on the road's side fewer, and worn flat
-    for (let i = 0; i < 15; i++) {
-      if (i === 5 || i === 10) yield;
-      const a = (i + r.range(-0.3, 0.3)) / 15 * TAU, near = Math.max(0, Math.sin(a)), q = (i % 2 ? 0.74 : 0.6) + r.range(-0.03, 0.05), R = r.range(0.09, 0.16) * (1 - 0.25 * near), u = Math.cos(a) * q * 1.04, v = Math.sin(a) * q, o = at(u, 0, v), g = new THREE.IcosahedronGeometry(R, 1), P = g.attributes.position;
+    for (let i = 0; i < 22; i++) {
+      if (i === 7 || i === 14) yield;
+      const a = (i + r.range(-0.3, 0.3)) / 22 * TAU, near = Math.max(0, Math.sin(a)), q = (i % 3 === 1 ? 1.2 : 1.03) + r.range(-0.03, 0.06), R = r.range(0.11, 0.2) * (1 - 0.25 * near), sq = (t) => Math.sign(t) * Math.pow(Math.abs(t), 0.55), u = sq(Math.cos(a)) * q * 0.94, v = sq(Math.sin(a)) * q * 0.82, o = at(u, 0, v), g = new THREE.IcosahedronGeometry(R, 1), P = g.attributes.position;
       if (near > 0.9 && i % 2) continue; for (let k = 0; k < P.count; k++) { const h = 1 + 0.2 * Math.sin(P.getX(k) * 41 + i) * Math.sin(P.getZ(k) * 37 + i * 2); P.setXYZ(k, P.getX(k) * h, Math.min(P.getY(k) * h, R * (0.62 - 0.3 * near)), P.getZ(k) * h); } g.computeVertexNormals();
       w.add(g, [o[0], ground(o[0], o[2]) + R * 0.06, o[2]], [r.range(-0.2, 0.2), r() * TAU, r.range(-0.2, 0.2)], [1.25, 0.8, 0.95], near > 0.7 ? CLAY.cream : [CLAY.sand, CLAY.ochre, CLAY.rose, CLAY.sand][i % 4], 0.35);
     }
