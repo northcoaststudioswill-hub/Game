@@ -38,5 +38,5 @@ export class Watch {
       first: ['The watcher\u2019s seat', '<i>Somebody sat here through every firing, and looked at five small cones, and knew from how far they had bent how hot it was. There is still a coal in the pot. It takes.</i><br><small>If you come apart in this country, you will be drawn again where you last rested.</small>'],
       rested: ['Rested', 'The coals are warm. The brick at your back is warmer.'], woke: ['By the coals', 'You come apart, and the lines draw you again where you last rested: at the watcher\u2019s seat, in the kiln yard.'] });
   }
-  update(dt, ctx) { this.rest.update(dt, ctx); const k = this.rest.glow, f = 0.86 + 0.14 * Math.sin(ctx.time * 3.1) * Math.sin(ctx.time * 7.7); this.matC.color.copy(this.cold).lerp(this.hot, k * f); this.glow.material.uniforms.uA.value = k * f * (0.22 + 0.4 * ctx.night); this.glow.visible = k > 0.01; }
+  update(dt, ctx) { this.rest.update(dt, ctx); const k = this.rest.glow, f = 0.86 + 0.14 * Math.sin(ctx.time * 3.1) * Math.sin(ctx.time * 7.7); this.matC.color.copy(this.cold).lerp(this.hot, k * f); this.glow.material.uniforms.uA.value = k * f * (0.42 + 0.3 * ctx.night); this.glow.visible = k > 0.01; }
 }

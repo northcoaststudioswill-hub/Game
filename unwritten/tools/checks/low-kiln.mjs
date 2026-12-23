@@ -61,8 +61,12 @@ export default async ({ ev, page, assert }) => {
   await ev(() => { const g = window.__game; g.menu._activate({ dataset: { act: 'begin' } }); g.paused = false; if (g.config && g.config.light) g.config.light.cycle = false; g.teleportTo(772, 20, 1.8); g.simulate(0.3, {}); });
   await ev(helpers);
 
+  // ---- it is drawn from across the country (the far parts) and from the yard (the near ones)
+  let r = await ev(() => { const g = window.__game, s = g.low.site('kiln'), o = {}; g.teleportTo(640, 22, 1.6); g.simulate(0.3, {}); g.render(); o.far = s.far.visible && !s.near.visible && s.far.children.length > 0; g.teleportTo(772, 20, 1.8); g.simulate(0.3, {}); g.render(); o.near = s.near.visible && !s.far.visible; return o; });
+  assert(r.far && r.near, 'near and far parts: ' + JSON.stringify(r));
+
   // ---- in from the road, and the watcher's seat
-  let r = await ev(() => { const k = window.__k; const w = k.walk([[-14, 2], [-4, 0.5], [4, -2.9]]); const s = k.site.watch.rest; k.face(5, -4); k.g.simulate(0.3, {}); k.g.simulate(0.1, { press: ['interact'] }); k.g.simulate(2, {}); return { w, lit: s.lit, last: k.g.low.lastRest, built: k.site.state }; });
+  r = await ev(() => { const k = window.__k; const w = k.walk([[-14, 2], [-4, 0.5], [4, -2.9]]); const s = k.site.watch.rest; k.face(5, -4); k.g.simulate(0.3, {}); k.g.simulate(0.1, { press: ['interact'] }); k.g.simulate(2, {}); return { w, lit: s.lit, last: k.g.low.lastRest, built: k.site.state }; });
   assert(r.w === 'ok', 'the yard: ' + r.w); assert(r.lit && r.last === 'kiln', 'the rest did not take: ' + JSON.stringify(r));
 
   // ---- the climb, by the breaths

@@ -92,10 +92,10 @@ export class Stoker {
     // the pole and its fork, along +z from the pivot, in the arm's own frame
     const cy = (r0, r1, len, z, c, jit = 0.16, n = 9) => { const g = new THREE.CylinderGeometry(r1, r0, len, n, 3); g.rotateX(Math.PI / 2); g.translate(0, 0, z); return paint(g, c, jit, (len * 100) | 0); };
     const bx = (w, h, d, x, y, z, c, j = 0.1) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return paint(g, c, j, 3); };
-    const P = [cy(0.23, 0.13, 6.7, 3.35, '#7d5f45'), cy(0.2, 0.25, 3.1, -1.55, '#6f523b')];
-    for (const z of [-2.7, -2.5, -0.5, -0.36, 0.36, 0.5, 2.4, 4.6, 6.0, 6.14]) P.push(cy(0.27 - Math.max(0, z) * 0.014, 0.27 - Math.max(0, z) * 0.014, 0.1, z, '#cbb28a', 0.1, 9));                       // rope whippings
-    P.push(bx(0.34, 0.3, 0.9, 0, 0, 6.6, '#8c4a35')); P.push(bx(1.5, 0.2, 0.24, 0, 0, 7.0, '#8c4a35'));
-    for (const x of [-0.66, 0, 0.66]) { const g = new THREE.CylinderGeometry(0.045, 0.1, 1.6, 6, 4); g.rotateX(Math.PI / 2); g.translate(x, 0, 7.8); const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const e = clamp01((q.getZ(i) - 7) / 1.6); q.setY(i, q.getY(i) + 0.22 * Math.sin(e * Math.PI) * -1 + e * 0.1); } g.computeVertexNormals(); P.push(paint(g, '#5d3528', 0.1, 8)); }
+    const P = [cy(0.23, 0.13, 6.7, 3.35, '#c09a68'), cy(0.2, 0.25, 3.1, -1.55, '#a9835a')];
+    for (const z of [-2.7, -2.5, -0.5, -0.36, 0.36, 0.5, 2.4, 4.6, 6.0, 6.14]) P.push(cy(0.27 - Math.max(0, z) * 0.014, 0.27 - Math.max(0, z) * 0.014, 0.1, z, '#5b3f2e', 0.1, 9));                       // rope whippings
+    P.push(bx(0.34, 0.3, 0.9, 0, 0, 6.6, '#e0cda4')); P.push(bx(1.5, 0.2, 0.24, 0, 0, 7.0, '#4f978d'));
+    for (const x of [-0.66, 0, 0.66]) { const g = new THREE.CylinderGeometry(0.045, 0.1, 1.6, 6, 4); g.rotateX(Math.PI / 2); g.translate(x, 0, 7.8); const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const e = clamp01((q.getZ(i) - 7) / 1.6); q.setY(i, q.getY(i) + 0.22 * Math.sin(e * Math.PI) * -1 + e * 0.1); } g.computeVertexNormals(); P.push(paint(g, '#e6d5ae', 0.08, 8)); }
     this.arm = new THREE.Group(); this.arm.rotation.order = 'YXZ'; const pole = new THREE.Mesh(mergeGeos(P), mat); pole.castShadow = pole.receiveShadow = true; pole.name = 'low-stoker-pole'; this.arm.add(pole);
     // the forked head it turns in, with a cap over
     const Y = [bx(0.2, 1.15, 0.5, -0.4, -0.05, 0, '#8c4a35'), bx(0.2, 1.15, 0.5, 0.4, -0.05, 0, '#8c4a35'), bx(1.06, 0.26, 0.6, 0, -0.55, 0, '#7a3f2d')]; const pin = new THREE.CylinderGeometry(0.09, 0.09, 1.2, 8); pin.rotateZ(Math.PI / 2); Y.push(paint(pin, '#4b8d84', 0.05, 2));
@@ -121,7 +121,7 @@ export class Stoker {
           #include <colorspace_fragment>
         }` })); this.ringM.visible = false; this.ringM.position.set(CX, FY + 0.02, CZ); this.ringM.renderOrder = 6; this.ringM.name = 'low-stoker-heat';
     this.arm.position.set(CX, FY + K.pivot, CZ); this.yoke.position.set(CX, FY + K.pivot, CZ);
-    group.add(this.arm, this.yoke, this.bob, this.rope, this.bed, this.ringM); this.puffs = new Puffs(group, 90, '#d8a878'); this._pose(0);
+    group.add(this.arm, this.yoke, this.bob, this.rope, this.bed, this.ringM); this.puffs = new Puffs(group, 90, '#e6c49a'); this._pose(0);
   }
   attach(game) { this.link.attach(game); this._dampers(game); }
   _dampers(game) { if (!Array.isArray(game.cairns)) return; for (const D of this.damp) if (!game.cairns.includes(D.target)) game.cairns.push(D.target); }
@@ -191,6 +191,8 @@ export class Stoker {
   // ---- the slam
   _slamWind(dt, him) {
     const Q = K.slam, W = Q.wind * this.k; this._to(K.up, dt, 4.2); if (!this.told) this._face(him, dt, 1.0); else this.w *= Math.exp(-dt * 10);
+    // grit comes off the pole along the line it will fall on
+    if (this.puffs && this.t > 0.35 && (this._pt = (this._pt || 0) - dt) < 0) { this._pt = 0.045; const e = 3 + this.rng() * 5.4; this.puffs.spawn(CX + Math.sin(this.yaw) * e, FY + 0.12, CZ + Math.cos(this.yaw) * e, 1, 0.35, 0, 0, 0.6); }
     if (!this.told && this.t > W - Q.tell) this._tell(); if (this.t >= W) this.enter('slamFall');
   }
   _slamFall(dt, him, r, P, c, inside) {
@@ -288,7 +290,7 @@ export class Stoker {
     if (!this.arm) return; this.arm.rotation.set(-this.lift, this.yaw, 0); this.yoke.rotation.y = this.yaw;
     this.bob.position.copy(this.weight); this.bob.rotation.set(this._bob * 0.3, this.yaw, lag * 0.5); const W = this.weight, d = Math.hypot(ex - W.x, ey - W.y - 0.72, ez - W.z); this.rope.position.set(ex, ey, ez); this._q.set(W.x - ex, W.y + 0.72 - ey, W.z - ez).normalize(); this.rope.quaternion.setFromUnitVectors(DOWN, this._q); this.rope.scale.set(1, Math.max(0.05, d), 1);
     this.matW.emissiveIntensity = this.flash * 0.9 + (this.alive && this.grounded && (this.state === 'choke' || this.state === 'turned') ? 0.18 + 0.1 * Math.sin(this.t * 7) : 0);
-    this.loadS = (this.loadS || 0) + ((this.loadK || 0) - (this.loadS || 0)) * Math.min(1, dt * 10); this.load.scale.setScalar(Math.max(0.001, this.loadS)); this.load.visible = this.loadS > 0.02;
+    this.loadS = (this.loadS || 0) + (Math.max(this.loadK || 0, this.worn && this.alive ? 0.6 : 0) - (this.loadS || 0)) * Math.min(1, dt * 10); this.load.scale.setScalar(Math.max(0.001, this.loadS)); this.load.visible = this.loadS > 0.02;
     const y0 = this.damp[0].y + this.damp[1].y * 3; if (y0 !== this._sy) { this._sy = y0; const O = this._o; for (const D of this.damp) { O.position.set(D.x, FY + 1.25 - D.y * 1.25, D.z); O.rotation.set(0, 0.216, 0); O.scale.setScalar(1); O.updateMatrix(); this.slabs.setMatrixAt(D.i, O.matrix); } this.slabs.instanceMatrix.needsUpdate = true; }
     const R = this.ring, m = this.ringM; m.visible = !!R; if (R) { m.scale.set(R.r, 1.25, R.r); m.material.uniforms.uA.value = clamp01((R.max - R.r) / 1.2) * 0.9; }
   }
