@@ -26,7 +26,7 @@ import { setEastBounds } from '../world/layout.js';
 import { clampLevel } from '../descent/level/ground.js';
 import { A, SPIRE, REST, ARENA, DOOR } from './plan.js';
 import { groundTable, groundAt, walkAt, topAt, inMeru, floorAt, groundHere, unionBounds, DOMES, SEGS, DOOR_O as O } from './level/ground.js';
-import { groundGeometry, spireGeometry, wholeDomes, cavedWall, fallenGeometry, fallenColliders, sherdHeaps, endPieces, cleftStones, roadEast, SPIRE_FOOT } from './level/scenery.js';
+import { groundGeometry, spireGeometry, wholeDomes, cavedWall, fallenGeometry, fallenColliders, sherdHeaps, laidOut, endPieces, cleftStones, roadEast, SPIRE_FOOT } from './level/scenery.js';
 import { BrannsDoor, DOOR_FLAG, DW } from './level/door.js';
 
 export { groundAt, walkAt, topAt, inMeru, floorAt };
@@ -77,7 +77,6 @@ export class MeruLevel {
 
     // what it looks like
     const mk = (parent, name, geo, mat, cast = false) => { const m = new THREE.Mesh(geo, mat); m.name = name; m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; };
-    mk(this.near, 'meru-ground', groundGeometry(strata, 1), mats.terrain);
     // (far, it stops where the Clay Pits' table starts, x 358, and their ground takes it on: pits/level.js)
     mk(this.far, 'meru-ground-far', groundGeometry(strata, 4, 174), mats.terrain);
 
@@ -88,6 +87,7 @@ export class MeruLevel {
     const walls = (k) => [
       cavedWall(strata, D4, { rIn: REST.r + 0.35, t: 0.9, seed: 4300, k,
         gaps: [...wayGaps(D4, rc4, 0.9).filter(([a]) => angDiff(a, doorA) > 0.5), [doorA, Math.asin((DOOR.width / 2 + 0.42) / rc4)]],
+        true_: (a) => angDiff(a, doorA) < 0.45,
         hi: (a) => Math.max(2.3 + 2.0 * fbm2(a * 1.7 + 3, 0.5, 3), (DW.top - 0.1) * (1 - smoothstep(0.25, 0.7, angDiff(a, doorA)))) }),
       cavedWall(strata, D1, { rIn: D1.r - 0.4, t: 0.8, seed: 4320, k, gaps: wayGaps(D1, D1.r, 0.8), hi: (a) => 0.9 + 2.2 * fbm2(a * 2.1 + 7, 1.5, 3) }),
       cavedWall(strata, D7, { rIn: D7.r - 0.4, t: 0.8, seed: 4340, k, gaps: [], hi: (a) => 1.0 + 2.6 * fbm2(a * 1.9 + 1, 2.5, 3) }),
@@ -96,7 +96,8 @@ export class MeruLevel {
     for (const w of wNear) for (const [x, z, hx, hz, yaw, y0, y1] of w.boxes) C.addBox({ x, z, hx, hz, yaw, y0, y1, walkable: false, tag: 'meru' });
 
     // the big shapes, near and far
-    const domesNear = wholeDomes(strata, 1), domesFar = wholeDomes(strata, 2.6);
+    const domesNear = wholeDomes(strata, 1), domesFar = wholeDomes(strata, 2.6), sherds = sherdHeaps(strata);
+    mk(this.near, 'meru-ground', mergeSed([groundGeometry(strata, 1), ...domesNear.sand, ...sherds.sand]), mats.terrain);
     mk(this.near, 'meru-big', mergeSed([spireGeometry(strata, 1), ...domesNear.geos, ...fallenGeometry(strata, 1), ...wNear.flatMap((w) => w.geos)]), mats.arch, true);
     mk(this.far, 'meru-big-far', mergeSed([spireGeometry(strata, 3), ...domesFar.geos, ...fallenGeometry(strata, 2.5), ...wFar.flatMap((w) => w.geos)]), mats.arch, false);
     C.addCylinder({ x: SPIRE.x, z: SPIRE.z, r: SPIRE_FOOT, y0: SPIRE.y0 - 4, y1: SPIRE.y0 + SPIRE.h, walkable: false, tag: 'meru' });
@@ -104,8 +105,8 @@ export class MeruLevel {
     for (const [x, z, hx, hz, yaw, y0, y1] of fallenColliders()) C.addBox({ x, z, hx, hz, yaw, y0, y1, walkable: false, tag: 'meru-fallen' });
 
     // the small things, near only
-    const steps = cleftStones(strata), road = roadEast(strata);
-    mk(this.detail, 'meru-sherds', mergeSed([...sherdHeaps(strata), ...road.stone]), mats.arch, true);
+    const steps = cleftStones(strata), road = roadEast(strata), laid = laidOut(strata); this.laid = laid.at;
+    mk(this.detail, 'meru-sherds', mergeSed([...sherds.geos, ...laid.geos, ...road.stone]), mats.arch, true);
     mk(this.detail, 'meru-stones', mergeSed(steps.stone), mats.stone, true);
     mk(this.detail, 'meru-flags', mergeSed([...steps.floor, ...road.floor]), mats.floor || mats.arch);
     for (const [x, z, hx, hz, yaw, y0, y1] of steps.boxes) C.addBox({ x, z, hx, hz, yaw, y0, y1, walkable: true, climbable: false, tag: 'meru' });

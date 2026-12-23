@@ -1,0 +1,216 @@
+// The Clay Pits' finer things: what the work left, and what the pit does when he comes through it.
+//
+//  - The skidway: how the clay came up. Two grooves worn by runners along the middle of every bench and ramp, with
+//    sleepers laid across the ramps and where the runners turned; a snubbing post at each ramp's head, its neck cut
+//    by rope. On bench 2 a sledge still loaded, its rope still made off.
+//  - The lengths: every face was dug in lengths a line's width apart (a scored line down it), each with a mark
+//    pressed in at the shoulder by whoever dug it: a thumb, or two strokes, or three dots. Round the rim's face the
+//    three turn and turn about. Down each face there are fewer of them. On the last face there is one.
+//  - The seeps: water out of one bed on bench 3, drop by drop down the face into a bowl set under it, full.
+//  - The mill's track on the floor: a spiral, worn, out from the middle to the wall and in again.
+//  - He lands hard on a bench: crumbs come down off the face above him.
+//  - After the mill has run down (life.onArenaWon) the water clears. In the middle of the floor, under it, is a
+//    peg driven flush, a cross cut in its head: every face in the pit is the same distance from it all round.
+//    A hand on it, and every bob on every face swings, and knocks, and hangs true again.
+//
+// Three small things to look at: 'pits-sledge', 'pits-seep', 'pits-marks'; and 'pits-peg' once the water is clear.
+
+import * as THREE from 'three';
+import { lerp, clamp01, smoothstep, makeRng } from '../core/math.js';
+import { P, FLOOR, POOL, STAIR } from './plan.js';
+import { FACE_R, LEVEL_Y, RAMPS, rampB, rampR, rampS, rampY, LIP, BANK, CUT, faceR, angd } from './level/field.js';
+import { benchMid, levelAt, inPool, groundAt } from './level/ground.js';
+import { onFace, FACE_GRID } from './level/scenery.js';
+import { Marks, Bits, SandFall, bowlGeo, hash } from '../descent/detail/kit.js';
+
+const C = { damp: new THREE.Color('#4c3f34'), score: new THREE.Color('#3f342c'), wet: new THREE.Color('#33302a'), polish: new THREE.Color('#8d7a62'), pale: new THREE.Color('#e2d5bb') };
+const WOOD = '#6d5743', WOODD = '#4d3d31', ROPE = '#a8946f', CLAY = '#b79c7c';
+const at = (b, r) => [P.x + Math.cos(b) * r, P.z + Math.sin(b) * r];
+const SEEP = { b: -1.27, k: 2 }, SLEDGE = { b: -1.12, k: 1 }, MARK = { b: 1.86, k: 0 };
+
+/** The runners' way: { b, r, y, ramp } every half metre from the first ramp's head to the last ramp's foot. */
+function skidway() {
+  const out = [], mid = (R, b) => { const q = rampR(R, b); return (q.rIn + LIP.w + q.rOut) / 2; };
+  RAMPS.forEach((R, i) => {
+    for (let s = -R.land; s < R.L + 0.4; s += 0.5) { const b = rampB(R, s); out.push({ b, r: mid(R, b), y: rampY(R, s) + 0.014, ramp: i, s }); }
+    const N = RAMPS[i + 1]; if (!N) return;
+    const b0 = rampB(R, R.L + 0.4), b1 = rampB(N, -N.land), m = benchMid(i + 1), r0 = mid(R, b0), r1 = mid(N, b1), d = angd(b1, b0), dd = Math.sign(d) === R.dir ? d : d + R.dir * Math.PI * 2, n = Math.ceil(Math.abs(dd) * m / 0.5);
+    for (let j = 1; j < n; j++) { const t = j / n, b = b0 + dd * t; out.push({ b, r: lerp(lerp(r0, m, smoothstep(0, 0.18, t)), r1, smoothstep(0.86, 1, t)), y: LEVEL_Y[i + 1], ramp: -1, bench: i + 1, s: t * n * 0.5, e: (1 - t) * n * 0.5 }); }
+  });
+  return out;
+}
+
+export class PitsDetail {
+  constructor(world, level, life) {
+    this.world = world; this.level = level; this.life = life; this._game = null; this._items = []; this._drip = 1; this._clear = 0; this._won = false; this._v = new THREE.Vector3();
+    const near = level.near, M = this.marks = new Marks(), B = new Bits(), rng = makeRng(6262);
+    this._skid(M, B, rng);
+    this._lengths(M);
+    this._seeps(M, B, near);
+    this._sledge(B, world);
+    this._mill(M);
+    this.group = new THREE.Group(); this.group.name = 'pits-work'; near.add(this.group);
+    this.group.add(M.mesh('pits-marks'), B.mesh('pits-bits'));
+    this._peg();
+    FACE_GRID.length = 0;   // (done with)
+    life.onArenaWon.push(({ restored }) => this._onWon(restored));
+  }
+
+  _skid(M, B, rng) {
+    const W = skidway(), y = (p, x, z) => (p.ramp >= 0 ? p.y : groundAt(x, z));
+    for (const off of [-0.42, 0.42]) {
+      const pts = W.map((p) => { const [x, z] = at(p.b, p.r + off + (hash(p.s + p.ramp) - 0.5) * 0.05); return [x, y(p, x, z), z]; });
+      M.strip(pts, 0.2, C.damp, 0.5);
+    }
+    M.strip(W.map((p) => { const [x, z] = at(p.b, p.r); return [x, y(p, x, z), z]; }), 0.62, C.polish, 0.22);
+    // the sleepers: across the ramps, and where the runners came round onto a bench
+    let last = -9;
+    W.forEach((p, i) => {
+      const on = p.ramp >= 0 ? p.s > 0.2 : (p.s < 5 || p.e < 5); if (!on || i - last < 2) return; last = i;
+      if (rng() < (p.ramp >= 0 ? 0.12 : 0.35)) return;                              // (gone)
+      const l = 0.66 + rng() * 0.12, sk = (rng() - 0.5) * 0.14, a = at(p.b + sk * 0.5 / p.r, p.r - l), b = at(p.b - sk * 0.5 / p.r, p.r + l), r = 0.06 + rng() * 0.02;
+      B.rod([a[0], y(p, ...a) - r * 0.45, a[1]], [b[0], y(p, ...b) - r * 0.45, b[1]], r, r * 0.9, rng() < 0.3 ? WOODD : WOOD, 7);
+    });
+    // a post at each ramp's head, in the bank's end: its neck cut in rings by the rope, a turn or two of it still on
+    this.posts = RAMPS.map((R, i) => {
+      const b = rampB(R, -R.land - 1.45), r = faceR(R.face, b) + (BANK.a + BANK.b) / 2, [x, z] = at(b, r), y0 = R.yh, lean = 0.05;
+      if (R.face === 0) return null;                                                // (the pit-head's own gear stood in for this one)
+      B.rod([x, y0 - 0.2, z], [x + Math.cos(b) * lean, y0 + 0.95, z + Math.sin(b) * lean], 0.13, 0.115, WOODD, 9);
+      B.rod([x + Math.cos(b) * lean, y0 + 0.95, z + Math.sin(b) * lean], [x + Math.cos(b) * lean, y0 + 1.03, z + Math.sin(b) * lean], 0.15, 0.13, WOOD, 9);
+      for (let k = 0; k < 3; k++) B.add(new THREE.TorusGeometry(0.128, k === 1 && i === 2 ? 0.02 : 0.012, 5, 10), k === 1 && i === 2 ? ROPE : '#33291f', x + Math.cos(b) * 0.03, y0 + 0.5 + k * 0.07, z + Math.sin(b) * 0.03, { rx: Math.PI / 2 });
+      return { x, y: y0 + 0.57, z };
+    });
+  }
+
+  /** Where he would stand under face k at bearing b: a ramp's floor or the bench's. */
+  _foot(k, b) { for (const R of RAMPS) if (R.face === k) { const s = rampS(R, b); if (s > -R.land && s < R.L) return rampY(R, s); } return LEVEL_Y[k + 1]; }
+
+  _lengths(M) {
+    const WHO = [[1, 2, 3], [1, 2, 3, 1, 3], [1, 3], [1]], LEN = 4.7;
+    for (let k = 0; k < 4; k++) {
+      const n = Math.round(Math.PI * 2 * FACE_R[k] / LEN);
+      for (let i = 0; i < n; i++) {
+        const b = STAIR.b + (i + 0.5) / n * Math.PI * 2, y0 = this._foot(k, b); if (LEVEL_Y[k] - y0 < 2.3) continue;
+        const nx = -Math.cos(b), nz = -Math.sin(b), N = [nx, 0, nz], line = [];
+        for (const h of [0.25, 0.8, 1.35, 1.9, 2.3]) { const p = onFace(k, b + (hash(i * 3 + h) - 0.5) * 0.02 / FACE_R[k], y0 + h); if (p) line.push(p); }
+        if (line.length === 5) M.strip(line, 0.045, C.score, 0.6, { n: N });
+        const who = WHO[k][i % WHO[k].length], y = y0 + 1.38, put = (u, v) => onFace(k, b + (0.3 + u) / FACE_R[k], y + v);
+        if (who === 1) { const p = put(0, 0); if (p) M.spot(...p, 0.05, 0.075, C.score, 0.8, { n: N, soft: 0.45, seg: 9 }); }
+        else if (who === 2) for (const u of [-0.045, 0.045]) { const p = put(u - 0.02, 0.08), q = put(u + 0.02, -0.08); if (p && q) M.strip([p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], q], 0.045, C.score, 0.85, { n: N, ends: false }); }
+        else for (const [u, v] of [[-0.07, 0], [0.01, 0.015], [0.09, -0.005]]) { const p = put(u, v); if (p) M.spot(...p, 0.032, 0.036, C.score, 0.85, { n: N, soft: 0.4, seg: 7 }); }
+      }
+    }
+  }
+
+  _seeps(M, B, near) {
+    const lines = [], F = [];
+    for (const [k, b, h, w] of [[SEEP.k, SEEP.b, 1.55, 0.34], [2, 0.75, 2.1, 0.5], [2, 2.05, 1.8, 0.42], [3, -2.2, 2.0, 0.5], [3, 1.9, 2.3, 0.6]]) {
+      const N = [-Math.cos(b), 0, -Math.sin(b)], y0 = LEVEL_Y[k + 1], pts = [];
+      for (let i = 0; i <= 6; i++) { const p = onFace(k, b + (hash(i + k * 7 + b) - 0.5) * 0.06 / FACE_R[k], y0 + h * (1 - i / 6) + 0.02); if (p) pts.push(p); }
+      if (pts.length < 7) continue;
+      M.strip(pts, w, C.wet, 0.62, { n: N, taper: (t) => 0.35 + 0.65 * t });
+      M.strip(pts, w * 0.35, C.wet, 0.6, { n: N, taper: (t) => 0.5 + 0.5 * t });
+      const r = FACE_R[k] - CUT.foot - 0.2, [sx, sz] = at(b, r - 0.15); M.spot(sx, groundAt(sx, sz), sz, 0.55, 0.42, C.wet, 0.5, { soft: 0.6, seed: 3 + k, at: groundAt });
+      F.push([b, k, h]);
+    }
+    // the first of them drips clear of the face, into a bowl
+    const b = SEEP.b, lip = onFace(SEEP.k, b, LEVEL_Y[3] + 1.5), [bx, bz] = at(b, FACE_R[SEEP.k] - CUT.foot - 0.34), gy = groundAt(bx, bz);
+    B.add(bowlGeo(0.19, 0.12, 14), CLAY, bx, gy - 0.01, bz, { vary: 0.12 });
+    B.add(new THREE.CircleGeometry(0.176, 14).rotateX(-Math.PI / 2), '#56605a', bx, gy + 0.098, bz, { vary: 0 });
+    // (a spout of thumbed clay to carry it clear)
+    if (lip) B.rod([lip[0], lip[1], lip[2]], [bx, lip[1] - 0.07, bz], 0.035, 0.022, CLAY, 6);
+    this.bowl = new THREE.Vector3(bx, gy, bz); this.spout = lip ? lip[1] - 0.09 : gy + 1.4;
+    lines.push([bx, this.spout, bz, bx + 0.01, this.spout, bz, this.spout - gy - 0.1]);
+    for (const [bb, k, h] of F.slice(1)) { const p = onFace(k, bb, LEVEL_Y[k + 1] + h * 0.5), nx = -Math.cos(bb), nz = -Math.sin(bb); if (p) lines.push([p[0] + nx * 0.08, p[1], p[2] + nz * 0.08, p[0] + nx * 0.09, p[1], p[2] + nz * 0.09, h * 0.5]); }
+    this.drips = new SandFall(near, lines, 24, 0xb9c4bd, 'pits-drips'); this.drips.base = 0.5; this.drips.pts.material.size = 0.035;
+  }
+
+  _sledge(B, world) {
+    const { b, k } = SLEDGE, r = faceR(k, b) - CUT.foot - 0.62, [x, z] = at(b, r), y = LEVEL_Y[k + 1], tx = -Math.sin(b), tz = Math.cos(b), ox = Math.cos(b), oz = Math.sin(b);
+    const p = (u, v, h) => [x + tx * u + ox * v, y + h, z + tz * u + oz * v];       // u along the bench, v out toward the face
+    for (const v of [-0.4, 0.4]) { B.rod(p(-0.95, v, 0.07), p(0.8, v, 0.07), 0.065, 0.065, WOODD, 7); B.rod(p(0.8, v, 0.07), p(1.12, v, 0.26), 0.065, 0.045, WOODD, 7); }
+    for (const u of [-0.75, -0.25, 0.25, 0.72]) B.rod(p(u, -0.5, 0.16), p(u, 0.5, 0.16), 0.045, 0.045, WOOD, 6);
+    B.rod(p(1.08, -0.46, 0.25), p(1.08, 0.46, 0.25), 0.04, 0.04, WOOD, 6);
+    const yaw = Math.atan2(tx, tz);
+    for (const [u, v, h, ry, c] of [[-0.55, -0.2, 0.33, 0.03, CLAY], [-0.5, 0.24, 0.33, -0.05, '#a98a6b'], [0.08, -0.21, 0.33, 0.02, '#c0a786'], [0.12, 0.23, 0.33, 0.06, CLAY], [-0.22, 0.02, 0.59, 0.25, '#b0926f']]) {
+      const g = new THREE.BoxGeometry(0.36, 0.25, 0.5, 2, 2, 2), Q = g.attributes.position;
+      for (let i = 0; i < Q.count; i++) { const X = Q.getX(i), Y = Q.getY(i), Z = Q.getZ(i), e = (Math.abs(X) > 0.17 ? 1 : 0) + (Math.abs(Y) > 0.12 ? 1 : 0) + (Math.abs(Z) > 0.24 ? 1 : 0), s = e === 3 ? 0.86 : e === 2 ? 0.95 : 1; Q.setXYZ(i, X * s, Y * s, Z * s); }
+      g.computeVertexNormals(); const q = p(u, v, h); B.add(g, c, q[0], q[1], q[2], { ry: yaw + ry, vary: 0.14, seed: u * 9 });
+    }
+    // its rope: over the load, off the front, along the ground, and made off round a peg in the face's foot
+    B.cord([p(-0.75, 0.05, 0.18), p(-0.6, 0.03, 0.5), p(-0.22, 0.0, 0.74), p(0.2, 0.0, 0.5), p(0.72, 0.0, 0.2)], 0.014, ROPE);
+    B.cord([p(1.08, 0.1, 0.26), p(1.4, 0.16, 0.03), p(1.9, 0.3, 0.02), p(2.35, 0.34, 0.03), p(2.6, 0.42, 0.22)], 0.016, ROPE);
+    B.rod(p(2.6, 0.38, -0.1), p(2.62, 0.5, 0.42), 0.045, 0.04, WOOD, 7);
+    B.add(new THREE.TorusGeometry(0.056, 0.016, 5, 9), ROPE, ...p(2.61, 0.43, 0.22), { rx: Math.PI / 2 });
+    world.collision.addBox({ x, z, hx: 0.5, hz: 1.05, yaw, y0: y - 0.5, y1: y + 0.62, walkable: false, climbable: false, tag: 'pits' });
+    this.sledge = new THREE.Vector3(x, y + 0.5, z);
+  }
+
+  _mill(M) {
+    // out from the middle and round, its foot's track, worn over and over: dark where the clay still holds the wet
+    let run = []; const flush = () => { if (run.length > 3) { M.strip(run, 0.42, C.damp, 0.3); M.strip(run, 0.13, C.score, 0.3); } run = []; };
+    for (let a = 2; a < 21.5; a += 0.42 / Math.max(3, 2.2 + a * 0.4)) {
+      const r = 1.6 + a * 0.43, [x, z] = at(a, r); if (r > 10.9) break;
+      if (inPool(x, z) || hash(Math.floor(a * 1.3)) < 0.12) { flush(); continue; }
+      run.push([x, groundAt(x, z), z]);
+    }
+    flush();
+  }
+
+  _peg() {
+    const M = new Marks(), y = FLOOR.y + 0.012;
+    M.spot(P.x, y, P.z, 0.17, 0.17, C.pale, 1, { soft: 0.08, seg: 16 });
+    for (const [ax, az] of [[1, 0], [0, 1]]) M.strip([[P.x - ax * 0.15, y + 0.006, P.z - az * 0.15], [P.x, y + 0.006, P.z], [P.x + ax * 0.15, y + 0.006, P.z + az * 0.15]], 0.026, C.score, 1, { ends: false });
+    for (const r of [0.45, 1.15]) { const pts = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2; pts.push([P.x + Math.cos(a) * r, y, P.z + Math.sin(a) * r]); } M.strip(pts, 0.035, C.score, 0.75, { ends: false }); }
+    this.peg = M.mesh('pits-peg'); this.peg.visible = false; this.level.near.add(this.peg);
+    this._deep = null;
+  }
+
+  _onWon(restored) { if (this._won) return; this._won = true; this._clear = restored ? 1 : 0; this._setClear(); if (this._pegItem) this._pegItem.enabled = true; }
+  _setClear() {
+    const U = this.level.pool.uniforms; U.uClear.value = smoothstep(0, 1, this._clear); this.peg.visible = this._clear > 0.05;
+  }
+
+  register(interactions, game) {
+    this._game = game;
+    const say = (id, pos, radius, prompt, title, text, after) => {
+      const it = interactions.add({ id, position: pos, radius, prompt, enabled: true, onInteract: () => { const v = pos.clone(); game.controller.startInteract(v, 1.1, () => { if (after) after(); if (game.hud) game.hud.toast(title, text, 7); }); } });
+      this._items.push(it); return it;
+    };
+    say('pits-sledge', this.sledge, 1.5, 'Look at the sledge', 'A loaded sledge', 'Five blocks of clay, cut square, dried hard where they lie. The rope is made off round a peg with one turn and a loose end. That is how you tie it when you are coming straight back.');
+    say('pits-seep', this.bowl.clone().setY(this.bowl.y + 0.5), 1.4, 'Look at the bowl', 'A bowl under the seep', 'Water comes out along one bed of the clay, a drop at a time. Someone set a spout in the face and a bowl under it. The bowl is full to the lip. Each drop that goes in puts a drop out.');
+    { const [x, z] = at(MARK.b, FACE_R[0] - CUT.foot - 0.7); this.mark = new THREE.Vector3(x, LEVEL_Y[1] + 1.2, z);
+      say('pits-marks', this.mark, 1.6, 'Look at the marks', 'Marks in the face', 'The face was dug in lengths, and whoever dug each one pressed a mark beside the line: a thumb, two strokes, three dots. Along here the three take turns.'); }
+    this._pegItem = interactions.add({ id: 'pits-peg', position: new THREE.Vector3(P.x, FLOOR.y + 0.3, P.z), radius: 1.3, prompt: 'Put a hand on the peg', enabled: this._won,
+      onInteract: () => game.controller.startInteract(new THREE.Vector3(P.x, FLOOR.y + 0.1, P.z), 1.3, () => this._touchPeg()) });
+  }
+
+  _touchPeg() {
+    const g = this._game, S = g && g.sound, b = this.life.bobs; if (b && b.knockAll) b.knockAll(P.x, P.z);
+    this._v.set(P.x, FLOOR.y, P.z);
+    if (S && S.ready) { const o = S._out(this._v, 0.7); if (o) { S._noise(o, { dur: 0.05, type: 'lowpass', freq: 500, q: 0.8, gain: 0.35, brown: true }); S._tone(o, { freq: 98, dur: 1.6, gain: 0.14, attack: 0.02 }); } }
+    if (g && g.hud) g.hud.toast('The first peg', 'A peg of fired clay, driven flush, a cross cut in its head, two rings scored round it. Every face in the pit is the same distance from it, all the way round.', 7);
+  }
+
+  update(dt, ctx) {
+    if (this._won && this._clear < 1) { this._clear = Math.min(1, this._clear + dt / 9); this._setClear(); }
+    if (!this.level.near.visible) return;
+    this.drips.update(dt);
+    this.level.pool.uniforms.uLit.value = 1 - 0.82 * (ctx.night || 0);
+    const p = ctx.pos, S = ctx.sound;
+    // the seep, heard close by
+    const dx = p.x - this.bowl.x, dz = p.z - this.bowl.z, d2 = dx * dx + dz * dz;
+    if (d2 < 100 && Math.abs(p.y - this.bowl.y) < 3 && (this._drip -= dt) < 0) {
+      this._drip = 1.1 + Math.random() * 1.7;
+      if (S && S.ready) { const o = S._out(this.bowl, 0.4); if (o) { S._tone(o, { freq: 1150 + Math.random() * 260, dur: 0.07, gain: 0.09, attack: 0.001, glide: 1.5 }); S._tone(o, { t: 0.05, freq: 760, dur: 0.09, gain: 0.05, glide: 1.3 }); } }
+    }
+    // landing hard under a face: crumbs off it
+    const ev = ctx.c && ctx.c.events;
+    if (ev) for (const e of ev) if (e.type === 'land' && e.impact > 5) {
+      const r = Math.hypot(p.x - P.x, p.z - P.z), lv = levelAt(p.x, p.z); if (lv < 1 || lv > 4) continue;
+      const b = Math.atan2(p.z - P.z, p.x - P.x), R = faceR(lv - 1, b) - CUT.foot; if (R - r > 3.5) continue;
+      for (let i = 0; i < 4; i++) { const bb = b + (i - 1.5) * 0.7 / R; this.life.puffs.spawn(P.x + Math.cos(bb) * (R - 0.1), LEVEL_Y[lv] + 1.3 + i % 2 * 1.1, P.z + Math.sin(bb) * (R - 0.1), 4, 0.25, -Math.cos(bb) * 0.3, -Math.sin(bb) * 0.3, 1.0); }
+      if (S && S.ready) { this._v.set(P.x + Math.cos(b) * R, p.y + 1.5, P.z + Math.sin(b) * R); const o = S._out(this._v, 0.4); if (o) for (let i = 0; i < 5; i++) S._noise(o, { t: 0.05 + i * 0.07, dur: 0.02, type: 'bandpass', freq: 1500 + i * 300, q: 1.2, gain: 0.06, attack: 0.001 }); }
+    }
+  }
+}

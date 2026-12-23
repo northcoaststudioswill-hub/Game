@@ -9,7 +9,18 @@ import { butte, prism, rect } from '../../world/sedgen.js';
 import { lowY } from '../../world/distant.js';
 import { REST, LOOP, ARENA } from '../plan.js';
 import { groundTable, groundAt, floorAt, SEGS, NODES } from './ground.js';
+import { calm, slackY, mound, shell, archCols, brokenCols, domeR, plateHeap, fallenBlock, hash } from '../detail/kit.js';
 import { AHN } from './extent.js';
+
+/** The ground's layer coordinate: the walked floors lie in one pale bed (h 44.3 to 45.3 in the master column), the
+ *  beds of the banks beside them sliding with them, the whole table through; at its edges, and where Ahn-Meru's
+ *  ground takes over, the column is the valley's own again. */
+export const floorCoord = (strata, x, y, z, f = floorAt(x, z)) => {
+  const h = y + strata.warp(x, y, z), T = groundTable(), e = Math.min(x - T.x0, z - T.z0, T.x0 + (T.nx - 1) * T.st - x, T.z0 + (T.nz - 1) * T.st - z);
+  const k = smoothstep(0, 9, e) * smoothstep(AHN.cut, AHN.cut + 6, Math.hypot(x - AHN.x, z - AHN.z)); if (k <= 0) return h;
+  const w = smoothstep(2.5, 7, f.d), Y = w > 0 ? lerp(f.y, slackY(SEGS, x, z), w) : f.y;
+  return h + k * calm(Y + strata.warp(x, Y, z), 44.45, 45.15);
+};
 
 /** The level's ground: the table's grid as triangles (the same diagonals groundAt reads), a skirt down round its
  *  outer edge so no crack shows against the far mesh, and nothing within AHN.cut of Ahn-Meru. */
@@ -28,10 +39,11 @@ export function groundGeometry(strata) {
       s += H[jj * nx + ii]; c++;
     }
     const rise = s / c - y, f = floorAt(x, z);
-    sed[k * 3] = y + strata.warp(x, y, z);
+    sed[k * 3] = floorCoord(strata, x, y, z, f);
     sed[k * 3 + 1] = clamp01(0.80 - rise * 0.16);
     // worn: the middle of each walked way, and the line from the stair's foot through the rest and out east
-    sed[k * 3 + 2] = f.flat ? 0 : clamp01(f.c * 1.3 - 0.15) * smoothstep(0.4, -0.6, f.d) * (f.kind === 'narrow' ? 0.7 : 1);
+    // (and sand lying in patches where the floors are wide)
+    sed[k * 3 + 2] = f.flat ? 0.6 * smoothstep(0.5, 0.72, fbm2(x * 0.28 + 9, z * 0.28, 3)) : clamp01(f.c * 1.3 - 0.15) * smoothstep(0.4, -0.6, f.d) * (f.kind === 'narrow' ? 0.7 : 1);
   }
   const idx = [], ahnR2 = AHN.cut * AHN.cut;
   const cut = (i, j) => { const x = x0 + i * st - AHN.x, z = z0 + j * st - AHN.z; return x * x + z * z < ahnR2; };
@@ -99,9 +111,10 @@ export function escarpmentGeometry(strata, detail = 1) {
 }
 
 /** The rise with its row of low domes: an outlying row of chambers, most of them fallen in (not Ahn-Meru itself,
- *  which stands far off past the ridge). Returns { geos, colliders: [[x, z, r, top]] }. */
+ *  which stands far off past the ridge). Returns { geos, colliders: [[x, z, r, top]],
+ *  sand (mounds for the ground's mesh), doors: [{ k, x, z, r, a, caved }] }. */
 export function domeRow(strata) {
-  const geos = [], col = [], rng = makeRng(1717);
+  const geos = [], col = [], doors = [], rng = makeRng(1717);
   const W = NODES.wash, R = NODES.ruin, U = NODES.turn;
   // along the north side of the rise, from just past the wash to the bend
   const spots = [];
@@ -112,33 +125,52 @@ export function domeRow(strata) {
       spots.push([a.x + dx * t + nx * side * (w + 0.6), a.z + dz * t + nz * side * (w + 0.6)]);
     }
   }
+  const sand = [], gy = (x, z) => groundAt(x, z), sc = (x, y, z) => floorCoord(strata, x, y, z);
   spots.forEach(([x, z], k) => {
-    const r = rng.range(1.9, 2.6), caved = k !== 1 && k !== 3, y0 = groundAt(x, z) - 0.6, coord = (p) => p.y * 0.12 + k * 0.4 + 6;
+    const r = rng.range(1.9, 2.6), caved = k !== 1 && k !== 3, y0 = groundAt(x, z) - 0.6, c0 = k * 0.43 + 6, coord = (y) => y * 0.52 + c0, t = 0.24;
+    // (each stands on its own footing, down to the lowest ground round it)
+    let low = 1e9; for (let j = 0; j < 12; j++) low = Math.min(low, groundAt(x + Math.cos(j / 12 * TAU) * r, z + Math.sin(j / 12 * TAU) * r));
+    const base = Math.min(y0, low - 0.25), up = y0 - base;                                 // up: from the shell's foot to y0
+    // its low door looks back at the way he comes along (toward the ruin's line, south)
+    const N0 = k < 2 ? [W, R] : [R, U], ex = N0[1].x - N0[0].x, ez = N0[1].z - N0[0].z, q = clamp01(((x - N0[0].x) * ex + (z - N0[0].z) * ez) / (ex * ex + ez * ez));
+    const doorA = Math.atan2(N0[0].x + ex * q - x, N0[0].z + ez * q - z) + (k % 2 ? 0.35 : -0.3), foot = { h: up + 0.6 + 0.16, d: 0.07 };
     if (!caved) {
-      geos.push(butte(strata, { row: ROW.ARCH, x, z, y0, height: r * 0.95 + 0.6, radius: r, seed: 1720 + k, rowH: 0.16, segs: 30, amp: 0.05, erosion: 0.06, erosionFreq: 0.9, fracture: 0.12, lobes: 0.03,
-        profile: [[0, 1.02], [0.3, 0.98], [0.6, 0.82], [0.85, 0.5], [1, 0.12]], capRise: 0.08, coord, minBed: 0.03, fullH: true }));
+      const H = r * 0.98 + 0.6 + up, half = 0.46 / r, dome = domeR(r * 1.02, H), dg = groundAt(x + Math.sin(doorA) * r, z + Math.cos(doorA) * r) - base;
+      const top = H * 0.985;
+      geos.push(shell(strata, { x, z, y0: base, R: r, cols: archCols(34, [{ a: doorA, half, spring: dg + 0.5, top: dg + 1.05 }], top), wrap: true, closed: false, out: dome, inn: (y) => Math.max(0.05, domeR(r * 1.02 - t, H - t)(y)),
+        rows: 13, ease: (v) => 1 - Math.pow(1 - v, 1.5), coord, amp: 0.035, erosion: 0.05, seed: 1720 + k, block: 0.5, foot, joints: 0.012, jointTo: H * 0.8 }));
+      // the ring at the top, left open for the smoke
+      geos.push(shell(strata, { x, z, y0: base + H * 0.9, R: 0.4, cols: archCols(12, [], H * 0.1 + 0.16), wrap: true, out: () => 0.46, inn: () => 0.27, rows: 3, coord: (y) => coord(y + H * 0.9), amp: 0.02, erosion: 0.02, seed: 1730 + k, block: 0.3 }));
       col.push([x, z, r * 0.92, y0 + r * 0.95 + 0.6]);
     } else {
-      // fallen in: a low ragged ring of the wall, and the shell lying in heaps inside and round it
-      const h = rng.range(0.7, 1.3);
-      geos.push(butte(strata, { row: ROW.ARCH, x, z, y0, height: h + 0.6, radius: r, seed: 1720 + k, rowH: 0.14, segs: 30, amp: 0.05, erosion: 0.12, erosionFreq: 1.3, fracture: 0.5, lobes: 0.05,
-        profile: [[0, 1.02], [0.7, 0.98], [1, 0.9]], capRise: -0.15, coord, minBed: 0.03, fullH: true }));
+      // fallen in: the wall standing ragged, block by block, and the shell in plates inside and round it
+      const h = rng.range(0.7, 1.3), hi = (a) => up + 0.6 + h * (0.55 + 1.1 * fbm2(Math.cos(a) * 1.3 + k * 5, Math.sin(a) * 1.3 + 2, 2)), H = r * 0.98 + 0.6 + up, dome = domeR(r * 1.02, H), H2 = H - t;
+      const half = 0.46 / r, a0 = doorA + half, a1 = doorA - half + TAU;
+      geos.push(shell(strata, { x, z, y0: base, R: r, cols: brokenCols(a0, a1, r, hi, { len: 0.46, course: 0.2, seed: k * 3 + 1 }), out: dome, inn: (y) => domeR(r * 1.02 - t, H2)(y), rows: 7, coord, amp: 0.035, erosion: 0.06, seed: 1720 + k, block: 0.46, foot, joints: 0.012 }));
+      const spots2 = [];
       for (let j = 0; j < 3; j++) {
-        const a = rng() * TAU, d = j === 0 ? 0 : r + rng.range(0.4, 1.4), hx = x + Math.cos(a) * d, hz = z + Math.sin(a) * d;
-        geos.push(butte(strata, { row: ROW.ARCH, x: hx, z: hz, y0: groundAt(hx, hz) - 0.3, height: rng.range(0.4, 0.9), radius: rng.range(0.6, 1.1), sx: 1.4, yaw: a, seed: 1740 + k * 4 + j,
-          rowH: 0.12, segs: 12, amp: 0.08, erosion: 0.1, fracture: 0.5, lobes: 0.25, profile: [[0, 1.15], [0.5, 0.85], [1, 0.3]], coord, minBed: 0.03, fullH: true }));
+        const a = rng() * TAU, d = j === 0 ? 0 : r + rng.range(0.4, 1.4); rng.range(0.4, 0.9); rng.range(0.6, 1.1);
+        const hx = x + Math.cos(a) * d, hz = z + Math.sin(a) * d;
+        geos.push(...plateHeap(strata, gy, { x: hx, z: hz, r: j ? 0.6 : r * 0.55, n: j ? 3 : 6, size: j ? 0.55 : 0.75, R: r * 1.2, c: c0 + 0.6, seed: 1740 + k * 4 + j, lift: j ? 0.05 : 0.09, ok: (px, pz) => j === 0 || floorAt(px, pz).d > 0.35 }));
       }
+      sand.push(mound(gy, sc, { x, z, rx: r * 0.82, rz: r * 0.8, h: 0.34, yaw: k, seed: k + 3 }));
       col.push([x, z, r * 0.95, y0 + h + 0.6]);
     }
+    // sand banked against it on the wind's side, thin in its lee
+    for (const [da, l, w, h] of [[-0.5, 1.25, 0.55, 0.3], [0.4, 0.95, 0.5, 0.22], [2.4, 0.8, 0.4, 0.13], [3.5, 0.9, 0.4, 0.16]]) {
+      const a = -Math.PI / 2 + da + k * 0.2, off = Math.abs(Math.atan2(Math.sin(a - doorA), Math.cos(a - doorA))); if (off < 0.55) continue;
+      sand.push(mound(gy, sc, { x: x + Math.sin(a) * (r + 0.02), z: z + Math.cos(a) * (r + 0.02), rx: l, rz: w, h, yaw: a, seed: k * 5 + l * 3 }));
+    }
+    doors.push({ k, x, z, r, a: doorA, caved });
   });
-  return { geos, colliders: col };
+  return { geos, colliders: col, sand, doors };
 }
 
 const BOULDER = [[0, 0.9], [0.18, 1.0], [0.55, 0.92], [0.85, 0.62], [1, 0.2]];
 /** Fallen blocks along the ways: off the bank tops, lying at the toes; and the escarpment's own big fallen pieces
  *  out on the low country by the stair. Returns { geos, boxes: [[x, z, hx, hz, yaw, top]] } (only those he can reach). */
 export function fallenBlocks(strata) {
-  const geos = [], boxes = [], rng = makeRng(2121);
+  const geos = [], boxes = [], sand = [], rng = makeRng(2121);
   let placed = 0, tries = 0;
   while (placed < 26 && tries++ < 400) {
     const s = SEGS[rng.int(0, SEGS.length - 1)];
@@ -148,8 +180,10 @@ export function fallenBlocks(strata) {
     const f = floorAt(x, z);
     if (f.flat || f.d < -0.9 || Math.hypot(x - REST.x, z - REST.z) < REST.r + 2 || Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.r + 1) continue;
     const hx = rng.range(0.35, 0.8), hz = hx * rng.range(1.1, 1.9), hgt = rng.range(0.35, 0.9), yaw = rng() * TAU, y = groundAt(x, z);
-    geos.push(prism(strata, { row: ROW.STONE, outline: rect(x, z, hx, hz, yaw), y0: y - 0.4, y1: y + hgt, rowH: 0.1, amp: 0.05, erosion: 0.08, erosionFreq: 1.6, fracture: 0.12, seed: 2130 + placed,
-      scale: (v) => 1 - 0.12 * smoothstep(0.6, 1, v), coord: (p) => p.y * 1.3 + placed * 0.7 }));
+    // (one pale bed or two through each, set down into the lowest ground under it, sand gone in against its foot)
+    let low = y; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) low = Math.min(low, groundAt(x + Math.cos(yaw) * hx * u + Math.sin(yaw) * hz * v, z - Math.sin(yaw) * hx * u + Math.cos(yaw) * hz * v));
+    geos.push(fallenBlock(strata, { x, z, hx: hx * 1.04, hz: hz * 1.04, yaw, y0: low - 0.18, y1: y + hgt, c: 46.4 - hash(placed) * 1.3, k: 0.7, seed: 2130 + placed }));
+    { const sc = (X, Y, Z) => floorCoord(strata, X, Y, Z); sand.push(mound(groundAt, sc, { x: x - Math.sin(yaw) * hz * 0.5, z: z - Math.cos(yaw) * hz * 0.5, rx: hx * 1.45, rz: hz * 1.25, h: 0.13 + hgt * 0.12, yaw, seed: placed, ns: 12, mask: 0.7 })); }
     if (f.d < 1.2) boxes.push([x, z, hx, hz, yaw, y + hgt]);
     placed++;
   }
@@ -157,7 +191,30 @@ export function fallenBlocks(strata) {
   for (const [x, z, r, h, s] of [[176, -9, 3.2, 2.6, 1], [168, 17, 4.1, 3.0, 2], [186, 21, 2.4, 1.8, 3], [181, -15, 2.0, 1.6, 4], [158, -6, 2.6, 2.2, 5]]) {
     geos.push(butte(strata, { x, z, y0: lowY(x, z) - 1.2, height: h + 1.2, radius: r, sx: 1.3, yaw: s * 1.3, seed: 2160 + s, profile: BOULDER, rowH: 0.3, segLen: 0.6, amp: 0.25, erosion: 0.2, fracture: 0.3, lobes: 0.25, capRise: 0.1 }));
   }
-  return { geos, boxes };
+  return { geos, boxes, sand };
+}
+
+/** Where sand runs down the banks of the narrows: [x0, y0, z0, x1, y1, z1, fall, gx, gz] each, a short stretch of
+ *  the bank's edge and how far down and out it runs (kit.js SandFall). */
+export function sandRuns() {
+  const out = [];
+  for (const [id, t, side, up] of [['turn-gate', 0.42, 1, 3.4], ['turn-gate', 0.78, -1, 3.8], ['gate-arena', 0.2, 1, 3.6], ['gate-arena', 0.42, -1, 3.0], ['ruin-turn', 0.8, -1, 2.8]]) {
+    const s = SEGS.find((q) => q.id === id); if (!s) continue;
+    const ex = s.b.x - s.a.x, ez = s.b.z - s.a.z, L = Math.hypot(ex, ez), nx = -ez / L * side, nz = ex / L * side, w = lerp(s.a.w, s.b.w, t), fy = lerp(s.a.y, s.b.y, t);
+    const top = (u) => { const cx = s.a.x + ex * t + ex / L * u, cz = s.a.z + ez * t + ez / L * u; let o = w; while (o < w + 6 && groundAt(cx + nx * o, cz + nz * o) - fy < up) o += 0.1; return o > w + 5.9 ? null : [cx + nx * o, groundAt(cx + nx * o, cz + nz * o) + 0.05, cz + nz * o, o - w]; };
+    const a = top(-0.45), b = top(0.45); if (!a || !b) continue;
+    const go = Math.min(a[3], b[3]) * 0.92, h = Math.min(a[1], b[1]) - fy - 0.1;
+    out.push([a[0], a[1], a[2], b[0], b[1], b[2], h, -nx * go, -nz * go]);
+  }
+  return out;
+}
+
+/** The counted stone: a dressed slab stood on end at the mouth of the round, clear of the way. { geo, x, y, z, yaw
+ *  (which way its struck face looks) }. */
+export function countedStone(strata) {
+  const s = SEGS.find((q) => q.id === 'gate-arena'), t = 0.3, ex = s.b.x - s.a.x, ez = s.b.z - s.a.z, L = Math.hypot(ex, ez), nx = -ez / L, nz = ex / L, o = lerp(s.a.w, s.b.w, t) - 0.1;
+  const x = s.a.x + ex * t + nx * o, z = s.a.z + ez * t + nz * o, y = groundAt(x, z), yaw = Math.atan2(-nx * 0.8 - ex / L * 0.6, -nz * 0.8 - ez / L * 0.6);
+  return { x, y, z, yaw, geo: prism(strata, { outline: rect(x, z, 0.36, 0.13, yaw), y0: y - 0.5, y1: y + 1.5, rowH: 0.16, amp: 0.012, erosion: 0.015, seed: 2620, scale: (v) => 1 - 0.1 * smoothstep(0.2, 1, v), coord: (p) => p.y * 0.55 + 3.35 }) };
 }
 
 /** The old road's last flags: the Makers' way across the low country left from the stair's foot east, and the

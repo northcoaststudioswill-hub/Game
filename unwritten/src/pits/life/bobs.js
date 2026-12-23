@@ -249,6 +249,11 @@ export class Bobs {
 
   _note(id, x, z, r) { if (this.onNote) this.onNote(id, x, z, r); }
 
+  /** Every bob on every face swung at once, away from (x, z), to knock and come back to true (detail.js: the peg). */
+  knockAll(x, z) {
+    for (const o of this.list) { const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz) || 1; if (o.state === 'rest') { o.state = 'hang'; o.t = 0; o.wait = 8; } o.vx += dx / d * 0.95; o.vz += dz / d * 0.95; o.knock = 1; }
+  }
+
   /** For the tests: each bob's point, and the ground under it. */
   probe() { return this.list.map((o) => ({ state: o.state, x: o.x, y: o.y - BOB, z: o.z, ground: this.ground.at(o.x, o.z), wet: o.peg.wet, drop: o.drop, top: o.peg.ly })); }
 }

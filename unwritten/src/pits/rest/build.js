@@ -16,6 +16,7 @@
 // Plain world axes here (layout.js): +x east (toward the pit), -z north. Angles about a point are Math.atan2(dz, dx).
 
 import * as THREE from 'three';
+import { softDrifts } from '../../descent/detail/kit.js';
 import { makeRng, fbm2, noise3, smoothstep, clamp01, TAU } from '../../core/math.js';
 import { ROW, stratify, mergeSed } from '../../world/strata.js';
 import { prism, rect } from '../../world/sedgen.js';
@@ -638,15 +639,12 @@ export function buildRest(world, group) {
     // in the slaking pan, and a little in the hearth ring
     sandH(T.x + (T.pan.x0 + T.pan.x1) / 2 - 0.1, T.z - 0.15, 0.3, 0.25, 0.06 + 0.2, 0.4);
     sandH(HEARTH.x - 0.05, HEARTH.z, 0.22, 0.22, 0.04);
-    const hemi = new THREE.SphereGeometry(1, 10, 4, 0, TAU, 0, Math.PI / 2);
-    const hp = new THREE.InstancedMesh(hemi, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }), heaps.length);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
-    heaps.forEach(([x, z, rx, rz, h, yaw, k], i) => {
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    out.drifts = softDrifts(heaps.map(([x, z, rx, rz, h, yaw, k]) => {
       // (the one in the slaking pan sits on its plates)
-      const inPan = x > T.x + T.div && x < T.x + T.hx && Math.abs(z - T.z) < T.hz, y0 = inPan ? FY + 0.2 : FY - 0.012;
-      e.set(0, yaw, 0); q.setFromEuler(e); m.compose(v.set(x, y0, z), q, sc.set(rx, inPan ? 0.06 : h, rz)); hp.setMatrixAt(i, m); hp.setColorAt(i, c.copy(sandCol).multiplyScalar(k * (0.95 + rng() * 0.06)));
-    });
-    hp.receiveShadow = true; hp.castShadow = false; hp.name = 'pits-rest-drifts'; group.add(hp); out.drifts = hp;
+      const inPan = x > T.x + T.div && x < T.x + T.hx && Math.abs(z - T.z) < T.hz;
+      return [x, z, inPan ? rx * 0.7 : rx, inPan ? rz * 0.7 : rz, inPan ? 0.05 : h, yaw, k * (0.77 + rng() * 0.06), inPan ? FY + 0.2 : FY];
+    }), sandCol, FY, 'pits-rest-drifts'); group.add(out.drifts);
 
     // chips and pebbles about the pad (fewer where feet went: the middle, and the ways across it)
     const chip = stratify(new THREE.DodecahedronGeometry(0.05, 0).scale(1.2, 0.55, 0.9), S, { row: ROW.STONE, amp: 0.005, erosion: 0.01, seed: 6710, coord: (p) => p.y * 5 + 2 });

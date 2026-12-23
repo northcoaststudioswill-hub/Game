@@ -66,6 +66,15 @@ export function patchGeo(color = '#cdb79b', seed = 3) {
   return paint(g, color, 0.1, seed);
 }
 
+/** A patch of wetted clay: an uneven disc, radius 1, flat, whose edge thins to nothing (its colours carry alpha). */
+export function softPatchGeo(seed = 3) {
+  const N = 18, R = [0, 0.45, 0.72, 1], A = [0.9, 0.9, 0.6, 0], pos = [0, 0, 0], c = [1, 1, 1, A[0]], idx = [], r = makeRng(seed), e = Array.from({ length: N }, () => 0.8 + r() * 0.35);
+  for (let j = 1; j < R.length; j++) for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, k = R[j] * e[i]; pos.push(Math.cos(a) * k, 0, Math.sin(a) * k); c.push(1, 1, 1, A[j]); }
+  for (let i = 0; i < N; i++) { const q = (i + 1) % N; idx.push(0, 1 + q, 1 + i); for (let j = 0; j < R.length - 2; j++) { const b = 1 + j * N; idx.push(b + i, b + q, b + N + i, b + q, b + N + q, b + N + i); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
 /** A ring on the ground or the water, radius 1, flat. */
 export function ringGeo() { const g = new THREE.RingGeometry(0.93, 1, 40); g.rotateX(-Math.PI / 2); return paint(g, '#e4d8c4', 0, 1); }
 

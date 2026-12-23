@@ -7,6 +7,7 @@
 // south (+z), a = ±π north, a = -π/2 west (the stair), a = +π/2 east (the road on).
 
 import * as THREE from 'three';
+import { softDrifts } from '../detail/kit.js';
 import { makeRng, fbm2, smoothstep, clamp01, TAU } from '../../core/math.js';
 import { ROW, stratify, mergeSed } from '../../world/strata.js';
 import { prism, wallStrip, rect, arc } from '../../world/sedgen.js';
@@ -336,14 +337,8 @@ export function buildRest(world, group) {
     // kiln ash, spilt out of the ring on the lee side and carried off in a pale tail
     const ashH = (x, z, rx, rz, h) => heaps.push([x, z, rx, rz, h, 0, 1]);
     ashH(H.x + 0.95, H.z + 0.08, 0.32, 0.38, 0.05); ashH(H.x + 1.45, H.z + 0.15, 0.4, 0.26, 0.025); ashH(H.x + 2.0, H.z + 0.22, 0.45, 0.18, 0.012);
-    const hemi = new THREE.SphereGeometry(1, 10, 4, 0, TAU, 0, Math.PI / 2);
-    const hp = new THREE.InstancedMesh(hemi, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }), heaps.length);
-    const ashC = new THREE.Color('#9a948d'), c = new THREE.Color();
-    heaps.forEach(([x, z, rx, rz, h, yaw, isAsh], i) => {
-      e.set(0, yaw, 0); q.setFromEuler(e); m.compose(v.set(x, FY - 0.012, z), q, sc.set(rx, h, rz)); hp.setMatrixAt(i, m);
-      hp.setColorAt(i, isAsh ? ashC : c.copy(sandCol).multiplyScalar(0.93 + rng() * 0.08));
-    });
-    hp.receiveShadow = true; hp.castShadow = false; hp.name = 'rest-drifts'; group.add(hp);
+    const ashC = new THREE.Color('#9a948d');
+    group.add(softDrifts(heaps.map(([x, z, rx, rz, h, yaw, isAsh]) => [x, z, rx, rz, h, yaw, isAsh ? ashC : 0.86 + rng() * 0.08]), sandCol, FY, 'rest-drifts'));
 
     // chips and pebbles about the floor, fewer where feet went
     const chip = stratify(new THREE.DodecahedronGeometry(0.05, 0).scale(1.2, 0.55, 0.9), S, { row: ROW.STONE, amp: 0.005, erosion: 0.01, seed: 4510, coord: (p) => p.y * 5 + 2 });
