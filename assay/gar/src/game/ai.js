@@ -242,16 +242,23 @@ export class CadetAI {
   choose() {
     const me = this.me; let best = null, bs = 1e9;
     for (const c of this.pick()) {
-      if (!c.alive() || c.state === 'cine') continue;
+      if (!c.alive() || c.state === 'cine' || c.coming) continue;   /* let them come to him */
       let n = 0; for (const a of this.ring.all) if (a !== this && a.foe === c && a.me.alive()) n++;
       const sc = me.pos.distanceTo(c.pos) + Math.min(4, n) * (c.player ? 0.9 : 2.2) - (c.player ? (this.o.keen ?? 1.5) : 0) - (c === this.foe ? 1 : 0) + (c.state === 'down' ? 3 : 0) - (c.draws || 0) + (this.o.by ? this.o.by.pos.distanceTo(c.pos) * 0.9 : 0) - (this.o.finish && (c.state === 'stagger' || c.state === 'hit') ? 2.4 : 0);
       if (sc < bs) { bs = sc; best = c; }
     }
     return best;
   }
+  // a file coming on while the fight is going: at a run, together, from out of the picture, and he is nobody's to fight until he is on the ground
+  arrive(dt) {
+    const me = this.me, q = me.coming, dx = q.x - me.pos.x, dz = q.z - me.pos.z, l = Math.hypot(dx, dz) || 1; q.t += dt; me.guarding = false; me.lockFace = null; me.c.wear.uTele.value = 0;
+    if (l < 0.5 || q.t > 6 || (q.near() < 2 && me.world.walkable(me.pos.x, me.pos.z))) { me.coming = null; me.speedMax = q.speed; this.rethink = 0; this.cool = Math.max(this.cool, 0.5); return; }
+    if (me.busy()) me.move.set(0, 0); else me.move.set(dx / l, dz / l);
+  }
   update(dt) {
     const me = this.me, ring = this.ring, o = this.o;
     if (!me.alive()) { this.drop(); me.c.wear.uTele.value = 0; if (this.calling > 0) { this.calling = 0; me.pose = null; } return; }
+    if (me.coming) return this.arrive(dt);
     if (this.pick) { this.rethink -= dt; if (this.rethink <= 0 || !this.foe || !this.foe.alive()) { this.rethink = 0.45 + Math.random() * 0.4; const f = this.choose(); if (f !== this.foe) { if (!(me.state === 'action')) this.drop(); this.foe = f; } } }
     const foe = this.foe;
     this.cool -= dt;

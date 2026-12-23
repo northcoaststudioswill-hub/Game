@@ -722,7 +722,7 @@ async function victory() {
 function freshWear(f) { const w = f.c.wear; w.uWet.value = 0; w.uWetLine.value = 0; w.uMud.value = 0; w.uBlood.value = 1; w.uBloodPts.value.forEach(p => p.set(0, -10, 0, 0)); w.uScratch.value = 0.08; w.uDamage.value = 0; w.uDirt.value = 0.12; w.uTele.value = 0; }
 function fresh(f) {
   f.hp = f.maxHp; f.poise = f.maxPoise; f.state = 'idle'; f.t = 0; f.action = null; f.pull = null; f.orbit = null; f.hook = null; f.lying = null; f.struck = 0; f.steadyT = 0; f.invuln = 0; f.riposte = 0; f.guarding = false;
-  f.lift = 0; f.spin = 0; f.flash = 0; f.jolt = 0; f.atEase = false; f.sit = false; f.pose = null;
+  f.coming = null; f.lift = 0; f.spin = 0; f.flash = 0; f.jolt = 0; f.atEase = false; f.sit = false; f.pose = null;
   f.queued = null; f.move.set(0, 0); f.vel.set(0, 0, 0); f.anim.stop(0.01); f.anim.replant(); f.stats = { hits: 0, taken: 0, parries: 0, maxCombo: 0 }; f.combo = 0; if (f.trail) f.trail.on = false;
 }
 function hideVant() { const V = G.vant; V.c.root.visible = false; V.state = 'cine'; V.trail.on = false; V.c.wear.uTele.value = 0; }
@@ -1028,6 +1028,22 @@ function edge(A, ang, back = 0.7) {
   const rx = (A.rx || A.r) - back, rz = (A.rz || A.r) - back;
   return [A.c[0] + Math.sin(ang) * rx, A.c[1] + Math.cos(ang) * rz];
 }
+// how a file comes on once the fight has begun (OURS): along the open way nearest its own approach, from far enough out that nobody sees it start. Never out of Violet's own camp, nor through the two hosts where they stand
+function wayIn(A, ang) {
+  const H = G.world.height, wet = G.world.waterDepth, solid = [...G.world.blockers.map(b => [b[0], b[1], b[2] + 0.6]), ...G.world.bushes.map(b => [b[0], b[1], b[2] * 0.7 + 0.3])]; let best = null, least = 1e9;
+  for (const o of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]) {
+    const [ex, ez] = edge(A, ang + o), l = Math.hypot(ex - A.c[0], ez - A.c[1]);
+    for (const w of [0, 0.4, -0.4, 0.8, -0.8]) {
+      const b = Math.atan2(ex - A.c[0], ez - A.c[1]) + w, ux = Math.sin(b), uz = Math.cos(b); let h = H(ex, ez);
+      for (let d = 0.4; d <= 12; d += 0.4) {
+        const x = ex + ux * d, z = ez + uz * d, y = H(x, z); if (Math.abs(y - h) > 0.34 || wet(x, z) > 0.4 || (G.room.set ? z < -8.2 : Math.hypot(x - CAMP.fire[0], z - CAMP.fire[1]) < 7) || solid.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2])) break; h = y;
+        if (d < 3) continue; _way.set(x, y + 1, z).project(camera); const seen = _way.z < 1 && Math.abs(_way.x) < 1.15 && _way.y > -1.2 && _way.y < 1.12, c = d * 0.35 + Math.abs(o) * 3 + Math.abs(w) * 0.8 + (seen ? 14 - d * 0.7 : 0);
+        if (c < least) { least = c; best = { o, d, ux, uz, seen }; }
+      } } }
+  return best;
+}
+const _way = new THREE.Vector3();
+const dryRun = (x, z, tx, tz) => { const n = Math.ceil(Math.hypot(tx - x, tz - z) / 0.35); for (let i = 0; i <= n; i++) { const px = x + (tx - x) * i / n, pz = z + (tz - z) * i / n; if (G.world.waterDepth(px, pz) > 0.44 || G.world.blockers.some(b => Math.hypot(b[0] - px, b[1] - pz) < b[2] + 0.4)) return false; } return true; };
 // one who put his blade down is given it back, and is on his feet again
 function rise(f) { f.gaveUp = false; f.kit?.show(); mend(f); f.anim.override = null; f.state = 'idle'; G.cue.delete(f); }
 function spawnFoe(ty, k = 0, n = 1) {
@@ -1036,13 +1052,17 @@ function spawnFoe(ty, k = 0, n = 1) {
   const free = G.pool.filter(f => f.hp <= 0 && !(f.c.root.visible && f.state === 'down' && f.t < 1.6)).sort((a, b) => (b.c.root.visible ? b.t : 99) - (a.c.root.visible ? a.t : 99));
   const f = free[0]; if (!f) return false;
   if (f.c.root.visible) G.fx.dust(f.pos.clone().setY(f.pos.y + 0.2), 6);
-  const o = FOES[ty], side = A.from[R.side % A.from.length], ang = side + (k - (n - 1) / 2) * 0.3 + (Math.random() - 0.5) * 0.12;
-  const [x, z] = edge(A, ang);
+  const o = FOES[ty], side = A.from[R.side % A.from.length], run = G.mode === 'fight' && R.kind === 'fight' && !G.world.inside;
+  if (!k) R.way = run ? wayIn(A, side) : null;
+  const W = R.way, ang = side + (W ? W.o : 0) + (k - (n - 1) / 2) * 0.3 + (Math.random() - 0.5) * 0.12, to = edge(A, ang); let [x, z] = to;
+  if (W) { const d = W.d + (k % 2) * 0.9 + Math.random() * 0.4, s = (k - (n - 1) / 2) * 0.85, [cx, cz] = edge(A, side + W.o); x = cx + W.ux * d + W.uz * s; z = cz + W.uz * d - W.ux * s;
+    if (!dryRun(x, z, ...to)) { to[0] = cx; to[1] = cz; x = cx + W.ux * (W.d - k * 0.8); z = cz + W.uz * (W.d - k * 0.8); } }   /* a hole or a trunk in his own way: down the middle, after the others */
   f.pos.set(x, 0, z); f.facing = Math.atan2(K.pos.x - x, K.pos.z - z);
   if (R.set === 'valley') f.second = R.spawned >= R.roster.length * 0.5;   /* the first House, and then the other */
   if (G.house) housePool(G.house);
   f.kind = ty; dress(f, o); f.c.root.visible = true; if (f.gaveUp) rise(f);
-  fresh(f); freshWear(f); f.place();
+  fresh(f); freshWear(f); f.place(); f.anim.replant(); f.anim.cape?.teleport();
+  if (W) { f.coming = { x: to[0], z: to[1], t: 0, speed: f.speedMax, near: () => f.pos.distanceTo(K.pos) }; f.speedMax = Math.max(4.7, f.speedMax); }
   f.ai?.drop();
   f.ai = new CadetAI(f, () => [K, ...G.allies], G.ring, R.spawned, o);
   if (!G.foes.includes(f)) G.foes.push(f);
@@ -1175,7 +1195,7 @@ function dayTick(dt) {
   let D = G.ring.day; if (!D || D.room !== R) D = G.ring.day = { room: R, type: R.type, broke: false, lead: null, shy: 0, end: 0 };
   D.shy = Math.max(0, D.shy - dt);
   if (D.type === 'battle' && !D.broke) {
-    let x = 0, z = 0, n = 0; for (const f of G.foes) if (f.hp > 0) { x += f.pos.x; z += f.pos.z; n++; }
+    let x = 0, z = 0, n = 0; for (const f of G.foes) if (f.hp > 0 && !f.coming) { x += f.pos.x; z += f.pos.z; n++; }
     if (n) { x /= n; z /= n; const l = Math.hypot(K.pos.x - x, K.pos.z - z) || 1; D.c = { x, z }; D.ax = { x: (K.pos.x - x) / l, z: (K.pos.z - z) / l }; }
     if (R.spawned - standing() >= R.roster.length * 0.5) { D.broke = true; D.shy = 1.7; G.ring.max = 1; Audio.play('horn', 3); G.cam.shake(0.18); K.fury = Math.min(100, K.fury + 20); ui.foe('House Teal', 'The line is broken', 'Still standing'); for (const a of G.allies) if (a.ai) a.ai.cool = 0; }
   } else if (D.type === 'blade') {
@@ -1265,6 +1285,8 @@ async function aftermath(R, A) {
     // nor a pump house between the lens and the ones on the ground
     const ex = p[0] - A.c[0], ez = p[2] - A.c[1], L = Math.hypot(ex, ez); for (const t of G.world.blockers) if (!t[3] && t[2] > 0.4) { const x = t[0] - A.c[0], z = t[1] - A.c[1], u = (x * ex + z * ez) / L; if (u > 0.5 && u < L) m = Math.min(m, Math.abs(x * ez - z * ex) / L - t[2] - 0.35 - ((x * ez - z * ex) > 0 ? 1.2 : 0));
       const cx = t[0] - p[0], cz = t[1] - p[2], d = Math.hypot(cx, cz); if (d < L * 0.8) m = Math.min(m, (Math.acos(Math.max(-1, Math.min(1, -(cx * ex + cz * ez) / (d * L || 1)))) - 0.5) * d - t[2]); }   /* and nothing of that size in the front of the picture at all */
+    // nor one of them behind a wall
+    for (const f of [K, ...G.allies, ...G.foes]) if (f.c.root.visible) for (const t of G.world.blockers) if (!t[3] && t[2] > 0.6 && Math.hypot(t[0] - f.pos.x, t[1] - f.pos.z) < t[2] + 3 && offLine(t[0], t[1], [p[0], p[2]], [f.pos.x, f.pos.z]) < t[2] + 0.1) { m -= f === K ? 1 : 0.5; break; }
     // nor a bush in the near half of it
     for (const t of G.world.bushes) { const cx = t[0] - p[0], cz = t[1] - p[2], d = Math.hypot(cx, cz); if (d < L * 0.8) m = Math.min(m, (Math.acos(Math.max(-1, Math.min(1, -(cx * ex + cz * ez) / (d * L || 1)))) - 0.45) * d - t[2] * 0.7); }
     return m; };
