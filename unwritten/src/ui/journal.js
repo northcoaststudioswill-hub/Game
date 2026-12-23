@@ -11,6 +11,7 @@ import { INSCRIPTIONS } from '../gameplay/traces.js';
 import { PLACES, placeSub } from '../world/places.js';
 import { KINDS, NOTES } from '../drafts/notes.js';
 import { LIVES, LIFE_NOTES } from '../world/lives.js';
+import { MapPage } from './map.js';
 
 const CSS = `
 .jn { display: grid; grid-template-columns: 220px 1fr; gap: 26px; min-height: 100%; }
@@ -75,13 +76,25 @@ const RECOVERED = {
   mason: { title: 'The Mason\'s Arm', text: 'Someone built these walls by hand. For a while, your arm remembered how.' },
   pose: { title: 'How Gault stood', text: 'Ochre drew from life, so whoever came next would know how a person stands. You remember how: weight on one leg, a hand on the hip, looking out. Hold it past the last line and the Drafts come to draw you.' },
 };
+/** The Low Country, as he came to it (low/plan.js FLAGS): [flag, title, text]. */
+const LOW = [
+  ['lowBar', 'The bar on the road', 'A beam of fired clay across the road round the pit, with no peg to hold it up. The peg was in the stair, where someone had put it to use. Up, it stays up.'],
+  ['lowHouse', 'The roof at the crossing', 'Five roads run in under it. Whoever built it laid the floor as a picture of the country, so that anyone could stand by the hearth and see where they were going.'],
+  ['lowPost', 'The sounding posts', 'Tall split posts, one to a road. Struck, each has its own note, and the others that are awake take it up. The note goes along the road quicker than anyone could walk, and so can you.'],
+  ['lowRows', 'The Sleeping Rows', 'You were among them, and did what there was to do, and left them in their lines.'],
+  ['lowTown', 'The Drowned Town', 'You have walked in its streets with the water gone down.'],
+  ['lowKiln', 'The Climbing Kiln', 'You went up it from the lowest chamber to the top of the hill.'],
+  ['lowBlank', 'The Blank', 'Pale ground, level to the edge of sight. You have been out on it, and come back.'],
+  ['lowDoor', 'A shut door', 'At the top of the kiln\u2019s hill, above the last chamber, there is a door. It is shut.'],
+  ['lowClosed', 'Under the roof', 'You sat down by the hearth, and for a while every place on the benches was taken. Then they went, by all five roads.'],
+];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const ago = (t) => { const m = (Date.now() - t) / 60000; return m < 2 ? 'just now' : m < 60 ? `${Math.round(m)} minutes ago` : m < 60 * 36 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`; };
 
 export class Journal {
   constructor(game) {
     style(CSS);
-    this.g = game; this.person = null;
+    this.g = game; this.person = null; this.map = new MapPage(game);
     try { this._seen = JSON.parse(localStorage.getItem(SEEN) || '{}'); } catch (e) { this._seen = {}; }
     try { this.visited = new Set(JSON.parse(localStorage.getItem(VISITED) || '[]')); } catch (e) { this.visited = new Set(); }
   }
@@ -112,7 +125,8 @@ export class Journal {
     if (tab === 'lives') return this.g.lives ? this.g.lives.seen.size : 0;
     if (tab === 'days') return this.g.village && this.g.village.stories ? this.g.village.stories.count : 0;
     if (tab === 'way') return this.g.journey ? this.g.journey.done.size * 100 + this.g.journey.tried.size : 0;
-    if (tab === 'memories') { const P = this.g.player.progress; return P.memories.length + (P.flags.sawMonument ? 1 : 0) + this.visited.size * 10; }
+    if (tab === 'map') return this.map.sig();
+    if (tab === 'memories') { const P = this.g.player.progress; return P.memories.length + (P.flags.sawMonument ? 1 : 0) + this.visited.size * 10 + LOW.filter(([f]) => P.flags[f]).length; }
     return 0;
   }
   isNew(tab) { return this.sig(tab) > (this._seen[tab] || 0); }
@@ -131,6 +145,7 @@ export class Journal {
     if (this.g.lives && this.g.lives.seen.size) t.push(['lives', 'Small lives']);
     if (this.g.drafts && this.g.drafts.seen.size) t.push(['drafts', 'Unfinished']);
     t.push(['memories', 'Memories']);
+    if (this.map.on) t[this.map.here ? 'unshift' : 'push'](['map', 'Map']);   // out there it is the first thing in the book
     return t;
   }
 
@@ -144,9 +159,11 @@ export class Journal {
     if (tab === 'lives') return this._lives();
     if (tab === 'days') return this._days();
     if (tab === 'way') return this.g.journey.page(this.g.input.lastDevice);
+    if (tab === 'map') return this.map.html();
     return this._memories();
   }
-  bind() { /* everything is plain markup; the menu wires [data-nav] */ }
+  /** Everything but the map is plain markup; the menu wires [data-nav]. */
+  bind(body) { if (body && body.querySelector('.lm')) this.map.bind(body); }
 
   // ------------------------------------------------------------------ tabs
   _names() {
@@ -298,6 +315,7 @@ export class Journal {
     if (P.flags.answeredWater) items.push({ title: 'The water, answered', text: 'Six stones in the east pool, each with its own note. The water sings a phrase; you hop it back, stone by stone.' });
     if (P.flags.brannKiln) items.push({ title: 'Kolu\u2019s stone in Brann\u2019s dome', text: 'One more of Kolu\u2019s song-stones stands in Ahn-Meru, by Brann\u2019s kiln: the same make as the three on the road. Touched, it sings only the first of Kolu\u2019s two notes, the one that goes out.' });
     if (P.flags.pitsHand) items.push({ title: 'Your hand in the clay', text: 'At the head of the Makers\u2019 clay pit, in the soft clay at the edge of their settling tank, the prints of small open hands: three fingers and a thumb, four and a thumb, many of them, some under the water. Yours is there now too, larger, among them.' });
+    for (const [f, title, text] of LOW) if (P.flags[f]) items.push({ title, text });
     const places = PLACES.filter((p) => this.visited.has(p.id));
     const L = this.lore, u = L && L.names.stranger ? L.understanding : 0;
     let h = '';

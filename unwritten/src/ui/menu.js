@@ -6,6 +6,7 @@
 import { SLOTS, currentSlot, summary, useSlot, clearSlot, exportSlot, importSlot } from '../core/saves.js';
 import { style, icon, esc } from './theme.js';
 import { Journal } from './journal.js';
+import { ACTS } from '../gameplay/journey.js';
 import { ARCS } from '../hollowfolk/stories.js';
 import { PLACES } from '../world/places.js';
 
@@ -244,7 +245,7 @@ export class Menu {
   _threadHtml() {
     const J = this.g.journey; if (!J || J.off) return '';
     const W = J.where(); if (!W.step) return `<div class="thread"><b>The First Stratum</b><span>Written. The rest is yours to walk.</span></div>`;
-    const A = ['I \u00b7 Waking', 'II \u00b7 Belonging', 'III \u00b7 The Last Line'][W.i];
+    const A = `${ACTS[W.i].n} \u00b7 ${ACTS[W.i].title}`;
     return `<div class="thread"><b>${A}</b><span>${esc(W.step.text)}</span><i>${esc(W.step.hint)}</i></div>`;
   }
 

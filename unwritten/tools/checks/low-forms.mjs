@@ -89,7 +89,8 @@ export default async ({ ev, page, assert }) => {
     g.teleportTo(748, 60); g.simulate(1, {}); const ctx = { pos: g.controller.pos, time: 5, sound: g.sound }; const n = 2000, t0 = performance.now(); for (let i = 0; i < n; i++) F.update(1 / 60, ctx); out.ms = +((performance.now() - t0) / n).toFixed(3); return out;
   });
   if (process.env.SAY) console.log(JSON.stringify(b));
-  assert(b.far <= 8000, 'the far shapes: ' + JSON.stringify(b)); assert(b.tris <= 90000, 'too much rock in sight: ' + JSON.stringify(b)); assert(b.draws <= 20, 'too many draws: ' + JSON.stringify(b)); assert(b.ms < 0.4, 'update: ' + JSON.stringify(b));
+  assert(b.far <= 8000, 'the far shapes: ' + JSON.stringify(b)); assert(b.rock <= 60000, 'too much rock in sight: ' + JSON.stringify(b)); assert(b.tris <= 115000, 'too much rock and ground in sight: ' + JSON.stringify(b));   // (the ground here is every place\'s, not only the forms\')
+  assert(b.draws <= 20, 'too many draws: ' + JSON.stringify(b)); assert(b.ms < 0.4, 'update: ' + JSON.stringify(b));
 
   // and it is all as he left it
   const keep = await ev(() => { const s = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/low\.finds/.test(k)) s[k] = localStorage.getItem(k); } return s; });

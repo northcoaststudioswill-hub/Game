@@ -212,6 +212,6 @@ export function farJars(group) {
       .replace('#include <color_fragment>', `float y = vQ.y, w = y < 0.62 ? mix(0.2, 0.49, sin(y / 0.62 * 1.5708)) : y < 0.9 ? mix(0.49, 0.18, pow((y - 0.62) / 0.28, 1.7)) : 0.22;
         if (abs(vQ.x) > w) discard; diffuseColor.rgb = mix(vec3(0.42, 0.21, 0.13), vK, smoothstep(0.2, 0.25, y)); if (abs(y - 0.742) < 0.03) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.7, 0.5), 0.6);`);
   };
-  const me = new THREE.Mesh(g, m); me.name = 'rows-far'; me.boundingSphere = null; me.frustumCulled = false; group.add(me); return me;
+  const me = new THREE.Mesh(g, m); me.name = 'rows-far'; me.frustumCulled = false; group.add(me); return me;
 }
 export { NROWS };

@@ -72,7 +72,7 @@ function own(x, z) {
   return smoothstep(-10, 0.4, e) * smoothstep(-12, -2, w) * smoothstep(56, 46.5, d) * smoothstep(7, 12, q.R);
 }
 export const PATCH = {
-  id: 'rows', x0: 532, z0: 60, x1: 640, z1: 157, k: 1,
+  id: 'rows', x0: 532, z0: 60, x1: 633.4, z1: 157, k: 1,
   height(x, z, base) {
     const k = own(x, z); if (k <= 0) return base;
     const q = toField(x, z, _q), wave = (noise2(x * 0.21, z * 0.21) - 0.5) * 0.16;
