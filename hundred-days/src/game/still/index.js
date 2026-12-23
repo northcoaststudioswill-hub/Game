@@ -29,7 +29,7 @@ const line = (pts, x) => { for (let i = 1; i < pts.length; i++) if (x >= pts[i][
 export class Still {
   constructor(G) {
     this.G = G; const W = G.world, door = (n, as) => { const d = W.buildings.find((b) => b.name === n)?.door; return d && { x: d.outside.x, z: d.outside.z, as }; };
-    this.field = new Field([door('Rookery Row', 11.5), door('The Slack Spring', 11.5), door('The Mender', 12), door('Hall of Records', 12)].filter(Boolean));
+    this.field = new Field([door('Rookery Row', 11), door('The Slack Spring', 11), door('The Mender', 11), door('Hall of Records', 11), { x: W.noticeBoard.pos.x, z: W.noticeBoard.pos.z, as: 11 }].filter(Boolean));
     this.field.data.forEach((v, i) => { MAP.image.data[i] = THREE.DataUtils.toHalfFloat(v); }); MAP.needsUpdate = true;
     this.places = [...PLACES, ...W.buildings.filter((b) => b.type !== 'scenery').map(HOUSE)].map((p) => ({ ...p, pos: new THREE.Vector3(p.at[0], 0, p.at[1]), m: this.field.metres(...p.at) }));
     this.places.sort((a, b) => b.m - a.m); this.by = Object.fromEntries(this.places.map((p) => [p.id, p]));

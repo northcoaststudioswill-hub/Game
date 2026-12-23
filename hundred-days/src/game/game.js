@@ -50,7 +50,7 @@ const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const params = new URLSearchParams(location.search);
 const BUILD = 'playtest 5 (B.11)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
-const SECONDS_PER_HOUR = 18; // six in the morning till ten at night in about five minutes, talk not counted (and wait.js)
+const SECONDS_PER_HOUR = 15; // six in the morning till ten at night in four minutes, talk not counted (and wait.js)
 const TITLE_HOUR = 20.1;
 const smooth01 = (t) => { const x = Math.max(0, Math.min(1, t || 0)); return x * x * (3 - 2 * x); };
 const SAVE_KEY = 'lhd-district-v1';
@@ -582,7 +582,7 @@ function openChat(c) {
   P.body.play('idle', { fade: 0.3 });
   if (!c.trust) c.metNow = true;
   // talk makes an acquaintance; past that it takes things done, or time
-  if (c.talkedDay !== G.day) { if (!c.trust) c.trust = 1; else bond(c, 0.35, 'talk'); c.talkedDay = G.day; }
+  if (c.talkedDay !== G.day) { G.campaign._spend({ who: c }, 0.2); if (!c.trust) c.trust = 1; else bond(c, 0.35, 'talk'); c.talkedDay = G.day; }
   const mem = c.metNow ? null : G.courier.remark(c) || memoryLine(c, G.day, (id) => G.courier.byId(id)?.name.split(' ')[0] || 'them');
   say(c, G.loop.flicker(c) || lineFor('greet', c, personOf(c), G, mem));
   renderChat(c);

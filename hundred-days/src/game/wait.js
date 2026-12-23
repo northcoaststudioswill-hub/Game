@@ -5,7 +5,7 @@
  * At home it is done behind a closed door (campaign.js `rest`): `skip` moves the clock in one go.
  */
 export const clock = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60 + 0.01)).padStart(2, '0')}`;
-const SECONDS = 18; // a game hour, at the ordinary pace
+const SECONDS = 15; // a game hour, at the ordinary pace
 
 export class Wait {
   constructor(game) { this.game = game; this.to = null; this.v = 0; this.why = ''; }
