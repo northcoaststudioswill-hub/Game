@@ -407,7 +407,7 @@ export class Campaign {
   _peek(R) { const q = R.queue[0]; if (typeof q !== 'function') return q; const n = this._expand(q); if (isList(n)) { R.queue.splice(0, 1, ...n); return this._peek(R); } R.queue[0] = n; return n; }
   _show(R, n, opts) {
     const G = this.G, note = !n || n[0] === '-', c = note ? null : this.c(n[0]), other = c && c !== R.c;
-    G.sceneShow({ voice: c, title: other ? c.name : R.b.title || (R.c ? R.c.name : ''), sub: other ? '' : R.c ? null : '', text: n ? n[1] : '', note, opts });
+    G.sceneShow({ voice: c, title: c ? c.name : R.b.title || (R.c ? R.c.name : ''), sub: other ? '' : R.c ? null : '', text: n ? n[1] : '', note, opts });
   }
   /** set / do nodes. True if the scene can't simply go on (the screen has been taken over). */
   _act(b, n) {

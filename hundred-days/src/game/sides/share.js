@@ -68,7 +68,7 @@ export const SHARE_BEATS = [
   /* ---------------------------------------------------------- job: a fight. The rival */
   {
     id: 's_store', day: 50, main: true, until: 59, when: (S, C) => share(S) && alive(C, 'odile'), who: 'ulric', spot: 'records:2', hours: [6.5, 19], label: 'You’ve found something in the sum',
-    goal: 'Ulric’s jars come out even, and his people don’t. They’re at the Hall of Records.',
+    goal: 'Ulric’s jars come out even, and the people who had them don’t. They’re at the Hall of Records.',
     scene: [
       ['ulric', 'Eleven people drew a full share this morning and had run down by two. It isn’t leaks. I asked one what they’d done with it. They said that they’d sold it. I said, to whom? They said, “Somebody very fair.” There’s a store, behind the market stalls. I’ve been as far as the corner, twice.', 'Go round there'],
       ['-', 'It’s a neat green door. There are two large people beside it, who move so as to be exactly in the way. “Trade only,” one says.'],

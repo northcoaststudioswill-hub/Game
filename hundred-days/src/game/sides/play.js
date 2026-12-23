@@ -6,7 +6,7 @@
  *   { stand: { watch: 1 } }        how a side thinks of her
  *   { fight: { foes, place, mortal, can }, won, lost, spared…, talk }      the key (G.fight); `talk` where there is no fighting
  *   { wind: { title, beats, bpm, hint, seed, pass }, good, poor }          the winding rhythm (rhythm.js)
- *   { climb: { at, name, task, label, limit }, won, lost }                 up on the roofs, by a time (move/high.js)
+ *   { climb: { at, name, task, label, limit, who }, won, lost }            up on the roofs, by a time (move/high.js), and who is up there
  *   { do: 'arm' | 'bridgeUp' | 'castOut' | 'markCorra' | … }
  *
  * The last three leave the page: the scene is put by, and goes on where it was with whatever came of it.
@@ -174,12 +174,15 @@ export const play = {
     const G = this.G, H = G.high, k = n.climb;
     if (!H || !G.action.enabled) { back(n.won); return; }
     H.cancel(); H._ready(); const at = H.at(k.at).clone(), limit = k.limit * ({ off: 1, some: 1.15, lots: 1.6 }[G.player.move.help] || 1); let left = limit, over = false;
-    const done = (nodes) => { if (over) return; over = true; H.end(); kept.after = () => H._down(); back(nodes); };
+    const c = k.who && this.c(k.who); let drop = null;
+    if (c && !c.stopped && !c.busy) { const p = at.clone(), out = at.clone().setY(0).normalize(); p.x += out.x * 0.9; p.z += out.z * 0.9; const y = H.F.floor(p.x, p.z, at.y + 1.5); if (Math.abs(y - at.y) < 1.2) p.y = y; else p.copy(at); drop = H._lift(c, p, Math.atan2(-out.x, -out.z)); }
+    const down = () => { drop?.(); drop = null; };
+    const done = (nodes) => { if (over) return; over = true; H.end(); kept.after = () => { H._down(); G.later(950, down); }; back(nodes); };
     H.run = {
       name: k.name, mark: at, task: k.task,
       update: (dt) => { left -= dt; H.hud({ title: k.name, text: `${Math.round(at.distanceTo(G.player.pos))} m · ${Math.max(0, Math.ceil(left))} s`, frac: left / limit, tone: left < 20 ? 'warn' : null }); if (left <= 0) done(n.lost); },
       prompt: (p) => (p.distanceTo(at) < 2.3 ? { label: k.label, act: () => done(n.won) } : null),
-      stop: () => { if (!over) { over = true; this.away = null; } }, // the day changed, or something else took over: the scene can be begun again
+      stop: () => { if (!over) { over = true; this.away = null; down(); } }, // the day changed, or something else took over: the scene can be begun again
     };
     G.toast(k.task);
   },

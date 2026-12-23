@@ -27,8 +27,8 @@ export class UI {
     const G = this.game, talking = !!G.dialog, busy = !!G.action.busy, playing = G.started && !G.paused && !G.ended && !talking && !G.fadeTo && !this.notices.holding && !document.querySelector('#fade').classList.contains('on');
     this.dialogue.update(G.paused ? 0 : dt);
     this.hud.update(dt, playing && !busy);
-    fitIcons(camera, G.player.pos, innerHeight, { hide: !playing || G.action.rhythm?.busy });
-    this.arrows.flush(camera, playing && !G.action.rhythm?.busy);
+    fitIcons(camera, G.player.pos, innerHeight, { hide: !playing || G.action.rhythm?.busy || G.fight?.busy });
+    this.arrows.flush(camera, playing && !G.action.rhythm?.busy && !G.fight?.busy);
     const cl = document.body.classList; cl.toggle('talking', talking); cl.toggle('playing', playing); cl.toggle('busy', busy); cl.toggle('sheeted', G.paused || !!G.ended);
   }
   /** After the scene has been drawn: the picture of whoever is talking, for the journal. */
