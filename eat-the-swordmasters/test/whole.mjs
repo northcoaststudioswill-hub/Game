@@ -125,6 +125,9 @@ function live(cfg) {
     for (const id in (l.pace || {}).open || {}) note('new idea', id);
     for (const k in s.ends || {}) if (!L.ends[k]) ((L.ends[k] = Math.round(L.T)), note('ending', k));
     for (const k of l.blades || []) k !== 'drowned' && note('sword', k);
+    for (const k in (l.tale || {}).open || {}) note('chapter', k);
+    for (const k in (l.upper || {}).ends || {}) if (!L.ends[k]) ((L.ends[k] = Math.round(L.T)), note('ending', k));
+    if (r && r.upper) note('above the chair', r.upper.f + 1);
     for (const k in l.m || {}) note('master beaten', k);
     for (const k in (l.ship || {}).marks || {}) note('mark', k);
     for (const k in (l.grow || {}).open || {}) note('opened', k);
@@ -287,7 +290,11 @@ function live(cfg) {
       // something that does not end: written down, and walked away from
       if (quiet > 40 || (G.ring.on && L.T - ringT > 240 && G.mode === 'fight')) {
         if (!G.ring.on || !['drill', 'watch'].includes(G.ring.on.k))
-          L.stuck.push({ T: Math.round(L.T), k: k.slice(0, 80), ring: G.ring.on ? G.ring.on.k : 0 });
+          L.stuck.push({
+            T: Math.round(L.T),
+            k: k.slice(0, 80),
+            ring: G.ring.on ? G.ring.on.k + ' ' + G.sim.enemies.map((e) => e.k + ':' + e.st + ':' + Math.round(e.hp)).join() : 0,
+          });
         quiet = 0;
         ringT = L.T;
         if (G.ring.on) G.ring.leave();
@@ -355,7 +362,7 @@ const b = await launch(),
   errs = [],
   t0 = Date.now();
 const one = async (skill, n) => {
-  const p = await open(b, { save: from, keep: true, viewport: { width: 1000, height: 600 } });
+  const p = await open(b, { save: from, keep: true, story: true, viewport: { width: 1000, height: 600 } });
   p.on('pageerror', (e) => errs.push(skill + ' ' + (e.stack || e).slice(0, 300)));
   await p.addScriptTag({ content: js.outputFiles[0].text });
   await p.evaluate(() => {
