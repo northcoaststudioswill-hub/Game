@@ -1065,7 +1065,7 @@
       const hipY = 0.13 * s2 * sw * (G.sway || 1), hipZ = 0.045 * c2 * sw * (1 - run * 0.5) * (G.sway || 1);
       // walking, the hips ride up over the standing leg; running, they are lowest over it and highest in the air between steps
       // (each a little early, since the body follows its mark a little late)
-      bob = H * sw * (G.bob || 1) * ((1 - run) * (-0.009 * Math.cos(2 * ph + 0.9) - 0.006) + run * (-0.021 * Math.cos(2 * (ph - 1.0) + 1.0) - 0.004));
+      bob = H * sw * (G.bob || 1) * ((1 - run) * (-0.009 * Math.cos(2 * ph + 0.9) - 0.006) + run * (-0.038 * Math.cos(2 * (ph - 1.0) + 1.0) - 0.004));
       set('hips', 0, hipY, hipZ); set('spine', 0.03 + run * 0.06, -hipY * (1.5 + run * 0.5), -hipZ * 0.8); set('chest', run * 0.02, -hipY * (0.3 + run * 0.5), 0);
       set('neck', -(0.03 + run * 0.09), hipY * (0.6 + run * 0.6), hipZ * 0.4); set('head', 0, hipY * 0.2, 0);
       // arms swing against the legs, a beat behind them, elbows bending more as she runs
