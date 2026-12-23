@@ -662,3 +662,5 @@ Measured at phone quality; nothing here is meant to be seen.
   at its point, and the skirt behind goes exactly with it, so nothing stabs through at a raised knee. Trousers are two legs, not one with a seam,
   with no body left under them. The figures in the back rows are the white of the plate in front, not tan. A full reserve lights the plate less.
 - **The ram went seventy degrees to his right.** The blow landed where it should; the arm did not point there. It does now.
+- **Publishing after a full bake:** one version of the page may hold 256 MiB in all, and the bodies are about 200 of it. Send new bodies in batches and take the
+  old ones out in the same call, late-game people first, `index.html` last. A body that is missing meanwhile is built on the player's machine.
