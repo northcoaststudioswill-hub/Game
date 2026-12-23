@@ -9,6 +9,7 @@ import { setFaceRes } from '../char/face.js';
 import { setFaceCap, setMouth } from '../char/expression.js';
 import { lighten, join, cloneCharacter } from '../char/crowd.js';
 import { sift, figure, makeRanks, also, drift } from '../char/ranks.js';
+import { makeFallen } from '../char/fallen.js';
 import { KAEL, VANT, CAPTAIN, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN, CLERK } from '../char/defs.js';
 import { RING_CAST, BEFORE } from '../char/before.js';
 import { Baked, keyOf } from '../char/baked.js';
@@ -761,6 +762,7 @@ function flingShield(f) {
 }
 const FLAT = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _lz = new THREE.Vector3(), _ly = new THREE.Vector3();
 function flungTick(dt) {
+  fallenTick();
   for (const L of [G.foes, G.allies || []]) for (const f of L) if (f.hp <= 0 && f.kit && !f.gaveUp && f.state === 'down' && f.t > 0.1 && f.c.root.visible) letGo(f);
   for (const q of G.flung || []) { if (!q.o.visible || q.s === 0) continue; q.t += dt; q.v.y -= 12 * dt; q.o.position.addScaledVector(q.v, dt); q.o.quaternion.premultiply(_qd.setFromAxisAngle(q.w, q.s * dt)); if (q.long) { _lz.set(0, 0, 1).applyQuaternion(q.o.quaternion); _ly.copy(_lz).setY(0).normalize(); q.o.quaternion.premultiply(_qd.setFromUnitVectors(_lz, _lz.clone().lerp(_ly, Math.min(1, dt * 7)).normalize())); }   /* a pole comes down along its length */
     const y = G.world.height(q.o.position.x, q.o.position.z) + 0.03;
@@ -786,7 +788,7 @@ function clearFoes() {
   for (const f of [...G.pool, ...G.vpool]) if (f.kit) plain(f); if (G.flung) for (const s of G.flung) s.o.visible = false;
   G.foes = []; G.ais = []; G.allies = []; lampCrowd(false); if (G.ring) G.ring.day = null;
   for (const R of [G.ring, G.vring]) { R.token = null; R.all = []; R.tokens.clear(); R.max = 1; }
-  if (G.kael) G.kael._att = null;
+  if (G.kael) G.kael._att = null; FALLEN?.clear();
 }
 function resetFight(full) {
   const K = G.kael, V = G.vant;
@@ -1028,6 +1030,13 @@ function edge(A, ang, back = 0.7) {
   const rx = (A.rx || A.r) - back, rz = (A.rz || A.r) - back;
   return [A.c[0] + Math.sin(ang) * rx, A.c[1] + Math.cos(ang) * rz];
 }
+// the fallen stay where they fell (char/fallen.js). Not on a phone, which has not the memory to spare for it
+let FALLEN = null; const dropped = (f) => (G.flung || []).filter(q => q.f === f && q.o.visible).map(q => q.o);
+function fallenTick() {   /* one copy at a time, once he has come to rest, before anybody wants the body */
+  if (!FALLEN || G.mode !== 'fight' || !G.room || !(G.room.spawned < G.room.roster?.length) || G.t < (FALLEN.next || 0)) return;
+  const f = G.foes.filter(q => q.hp <= 0 && q.c.root.visible && q.state === 'down' && q.t > 1.9 && !FALLEN.has(q) && !(G.flung || []).some(s => s.f === q && s.o.visible && s.s !== 0)).sort((a, b) => b.t - a.t)[0]; if (!f) return;
+  FALLEN.copy(f, dropped(f)); FALLEN.next = G.t + 0.12;
+}
 // how a file comes on once the fight has begun (OURS): along the open way nearest its own approach, from far enough out that nobody sees it start. Never out of Violet's own camp, nor through the two hosts where they stand
 function wayIn(A, ang) {
   const H = G.world.height, wet = G.world.waterDepth, solid = [...G.world.blockers.map(b => [b[0], b[1], b[2] + 0.6]), ...G.world.bushes.map(b => [b[0], b[1], b[2] * 0.7 + 0.3])]; let best = null, least = 1e9;
@@ -1051,7 +1060,8 @@ function spawnFoe(ty, k = 0, n = 1) {
   // the body that has lain longest
   const free = G.pool.filter(f => f.hp <= 0 && !(f.c.root.visible && f.state === 'down' && f.t < 1.6)).sort((a, b) => (b.c.root.visible ? b.t : 99) - (a.c.root.visible ? a.t : 99));
   const f = free[0]; if (!f) return false;
-  if (f.c.root.visible) G.fx.dust(f.pos.clone().setY(f.pos.y + 0.2), 6);
+  if (f.c.root.visible && !(FALLEN && f.hp <= 0 && FALLEN.leave(f, dropped(f), K.pos))) G.fx.dust(f.pos.clone().setY(f.pos.y + 0.2), 6);
+  if (FALLEN) { FALLEN.forget(f); for (const q of G.flung || []) if (q.f === f) q.o.visible = false; }
   const o = FOES[ty], side = A.from[R.side % A.from.length], run = G.mode === 'fight' && R.kind === 'fight' && !G.world.inside;
   if (!k) R.way = run ? wayIn(A, side) : null;
   const W = R.way, ang = side + (W ? W.o : 0) + (k - (n - 1) / 2) * 0.3 + (Math.random() - 0.5) * 0.12, to = edge(A, ang); let [x, z] = to;
@@ -1065,6 +1075,7 @@ function spawnFoe(ty, k = 0, n = 1) {
   if (W) { f.coming = { x: to[0], z: to[1], t: 0, speed: f.speedMax, near: () => f.pos.distanceTo(K.pos) }; f.speedMax = Math.max(4.7, f.speedMax); }
   f.ai?.drop();
   f.ai = new CadetAI(f, () => [K, ...G.allies], G.ring, R.spawned, o);
+  if (G.ring.day?.broke && G.ring.day.room === R) shaken(f);   /* he has seen what he is running into */
   if (!G.foes.includes(f)) G.foes.push(f);
   G.ais = [...G.foes.map(a => a.ai), ...G.allies.map(a => a.ai)]; G.ring.all = G.foes.map(a => a.ai);
   R.spawned++;
@@ -1143,6 +1154,7 @@ async function enterRoom(i, resumed = false) {
     if (G.mods.dawnFury) K.fury = Math.max(K.fury, G.mods.dawnFury);
     if (room.allies) spawnAllies(Math.min(room.allies, G.vpool.length));
     const first = Math.min(room.type === 'battle' ? room.field - 1 : room.group + 1, room.field, G.pool.length, room.roster.length);
+    if (qName !== 'mobile' && qName !== 'test' && room.roster.length > first) { if (!FALLEN) { FALLEN = makeFallen(scene); warmAll(); } for (const f of G.pool) if (!f.sifted) { f.sifted = true; const was = f.c.root.visible; f.c.root.visible = true; { const t = performance.now(); FALLEN.ready(f.c); FALLEN.took = (FALLEN.took || 0) + performance.now() - t; } f.c.root.visible = was; await yieldFrame(); } }
     for (let k = 0; k < first; k++) spawnFoe(room.roster[room.spawned], k, first);
     room.side = 1;
     if (SET) { ui.foe(...SET.foe); ui.place(...SET.place); room.t0 = null; room.vi = 0; room.waved = false; for (const k of ['bfury', 'bhalf', 'bhurt']) G.said.delete(k); }
@@ -1190,6 +1202,12 @@ async function enterRoom(i, resumed = false) {
 // Each kind of day fought in its own way, as he says of them in it (OURS). A patrol darts in and out, and the last of it puts his blade down: 'the last one always
 // looks behind him'. A line keeps its line and strikes by twos until half of it is down, and then it goes: 'they will run for the same reason'. A trained
 // blade is left to it by the ones standing near him, and when he is down they have to find out what they are without him
+// what is left standing of it is not what it was: back on the heels, the blade held in close, and it shows in the face (OURS)
+function shaken(f) {
+  const g = f.anim.guard, S = f.anim.moves.stances, a = (v, d) => [0, 1, 2].map(i => (v?.[i] || 0) + d[i]), long = f.ai?.o.long || f.kit?.shield();
+  S.wary = { ...g, hips: a(g.hips, [0, -0.045, -0.08]), spine: a(g.spine, [-9, 0, 0]), neck: a(g.neck, [6, 0, 0]), head: a(g.head, [3, 0, 0]), clavR: a(g.clavR, [0, 0, -9]), clavL: a(g.clavL, [0, 0, 9]), ...(long || !g.R?.p ? {} : { R: { ...g.R, p: [g.R.p[0] * 0.75, g.R.p[1] + 0.05, g.R.p[2] - 0.09] } }) };
+  if (f.faces) f.faces = f.ai?.way === 'lead' || f.ai?.way === 'wall' ? ['worry', 'strain'] : ['fear', 'aghast']; if (f.ai) f.ai.mood = 'wary'; f.pose = 'wary';
+}
 function dayTick(dt) {
   const R = G.room, K = G.kael; if (R.set || !R.type) { G.ring.day = null; return; }
   let D = G.ring.day; if (!D || D.room !== R) D = G.ring.day = { room: R, type: R.type, broke: false, lead: null, shy: 0, end: 0 };
@@ -1197,8 +1215,9 @@ function dayTick(dt) {
   if (D.type === 'battle' && !D.broke) {
     let x = 0, z = 0, n = 0; for (const f of G.foes) if (f.hp > 0 && !f.coming) { x += f.pos.x; z += f.pos.z; n++; }
     if (n) { x /= n; z /= n; const l = Math.hypot(K.pos.x - x, K.pos.z - z) || 1; D.c = { x, z }; D.ax = { x: (K.pos.x - x) / l, z: (K.pos.z - z) / l }; }
-    if (R.spawned - standing() >= R.roster.length * 0.5) { D.broke = true; D.shy = 1.7; G.ring.max = 1; Audio.play('horn', 3); G.cam.shake(0.18); K.fury = Math.min(100, K.fury + 20); ui.foe('House Teal', 'The line is broken', 'Still standing'); for (const a of G.allies) if (a.ai) a.ai.cool = 0; }
-  } else if (D.type === 'blade') {
+    if (R.spawned - standing() >= R.roster.length * 0.5) { D.broke = true; D.shy = 1.7; G.ring.max = 1; Audio.play('horn', 3); G.cam.shake(0.18); K.fury = Math.min(100, K.fury + 20); ui.foe('House Teal', 'The line is broken', 'Still standing'); for (const a of G.allies) if (a.ai) a.ai.cool = 0.9; D.bt = 0;   /* his own see it too, and then they go in after them */ G.time.slow = Math.max(G.time.slow, 0.45); G.foes.filter(f => f.hp > 0 && f.ai && !f.coming).forEach((f, i) => { shaken(f); f.ai.breaks(K, i); }); }
+  } else if (D.bt < 2.4) { D.bt += dt; G.cam.zoom = 1.14 + 0.16 * Math.sin(Math.PI * Math.min(1, D.bt / 2.4)) ** 2; }   /* and the lens gives them room to do it in */
+  else if (D.type === 'blade') {
     if (!D.lead) D.lead = G.foes.find(f => f.kind === 'd' && f.hp > 0) || null; else if (D.lead.hp <= 0 && !D.end) { D.end = 1; D.shy = 1.9; }
   } else if (D.type === 'skirmish' && R.spawned >= R.roster.length && R.roster.length > 3) {
     const f = G.foes.find(q => q.hp > 0); if (standing() !== 1 || !'cns'.includes(f.kind) || f.state === 'down') { D.end = 0; return; }
@@ -1314,7 +1333,7 @@ function mealThings(K) {
 function dryPlace(K) {
   const A = G.world.arena, ok = (x, z) => { const h = G.world.height(x, z); let s = 0; for (const [a, b] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) s = Math.max(s, Math.abs(G.world.height(x + a, z + b) - h)); if (s > 0.16) return false;
     if (!dry(x, z, 0.85)) return false; if (A && Math.hypot((x - A.x) / ((A.rx || A.r) - 0.6), (z - A.z) / ((A.rz || A.r) - 0.6)) > 1) return false;
-    for (const f of [...G.foes, ...G.allies]) if (f.c.root.visible && Math.hypot(f.pos.x - x, f.pos.z - z) < 1.7) return false; return true; };
+    for (const f of [...G.foes, ...G.allies]) if (f.c.root.visible && Math.hypot(f.pos.x - x, f.pos.z - z) < 1.7) return false; for (const q of FALLEN?.list || []) if (Math.hypot(q.x - x, q.z - z) < 1.7) return false; return true; };
   for (let r = 0; r < 8; r += 0.7) for (let i = 0; i < (r ? 12 : 1); i++) { const x = K.pos.x + Math.sin(i / 12 * 6.283) * r, z = K.pos.z + Math.cos(i / 12 * 6.283) * r; if (ok(x, z)) return [x, z]; }
   return [K.pos.x, K.pos.z];
 }
@@ -3593,7 +3612,7 @@ const treadOne = (f, dt) => {
   if (f.state === 'down' || f.hp <= 0) { const s = Math.sin(f.facing), c = Math.cos(f.facing); for (const k of [-0.6, 0.1, 0.7]) tread(p.x + s * k, p.z + c * k, 0.6, 1, dt * 0.3); return; }
   const v = Math.hypot(f.vel.x, f.vel.z); tread(p.x, p.z, v > 0.4 ? 0.66 : 0.52, v > 0.4 ? 1 : 0.8, dt * (v > 0.4 ? 1.5 : 0.05));
 };
-function treadAll(dt) { treadOne(G.kael, dt); if (G.enc === 'ford' || G.vant?.c.root.visible) treadOne(G.vant, dt); for (const f of G.foes) treadOne(f, dt); for (const f of G.allies || []) treadOne(f, dt); if (G.walk) for (const o of G.walk.folk) treadOne(o.f, dt); }
+function treadAll(dt) { treadOne(G.kael, dt); if (G.enc === 'ford' || G.vant?.c.root.visible) treadOne(G.vant, dt); for (const f of G.foes) treadOne(f, dt); for (const f of G.allies || []) treadOne(f, dt); { const L = FALLEN?.list || [], q = L.length && L[Math.floor(G.t * 30) % L.length]; if (q) for (const k of [-0.6, 0.1, 0.7]) tread(q.x + Math.sin(q.yaw) * k, q.z + Math.cos(q.yaw) * k, 0.6, 1, dt * 0.3 * L.length); } if (G.walk) for (const o of G.walk.folk) treadOne(o.f, dt); }
 
 // ------------------------------------------------------------------------------ ELEVEN
 // A full reserve, the cut held: eleven blows, one for each second the furnace doors stood open. Each is
@@ -4265,7 +4284,7 @@ G.renderer = renderer; G.scene = scene;
 // the graphics card can drop the page (memory, a tab in the background): say so instead of freezing on a black screen
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); let d = document.getElementById('gllost'); if (!d) { d = document.body.appendChild(document.createElement('div')); d.id = 'gllost'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;padding:12px 16px;background:#5a1a12;color:#f2ead6;font:14px/1.5 monospace;z-index:999;text-align:center'; } d.textContent = 'The graphics were lost (the device ran short of memory). Waiting for them to come back; if they do not, reload the page. Progress is saved.'; });
 renderer.domElement.addEventListener('webglcontextrestored', () => document.getElementById('gllost')?.remove());
-G.dev = { kind: (f, k) => { f.kind = k; dress(f, FOES[k]); }, ally: (f, k, day) => dress(f, allyOf(k, 3, day)), wood: woodScene, bread, remembers, offer: () => offer(G.run, G.ledger), LOD, closeUp, muster, ranks: () => RANKS, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
+G.dev = { fallen: () => FALLEN, kind: (f, k) => { f.kind = k; dress(f, FOES[k]); }, ally: (f, k, day) => dress(f, allyOf(k, 3, day)), wood: woodScene, bread, remembers, offer: () => offer(G.run, G.ledger), LOD, closeUp, muster, ranks: () => RANKS, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
 G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); putDown(f, null); } } };
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
 G.bot = !!Q.get('bot');

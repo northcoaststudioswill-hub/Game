@@ -201,7 +201,7 @@ export class CadetAI {
     this.me = me; this.ring = ring; this.i = i; this.o = o;
     this.pick = typeof foe === 'function' ? foe : null; this.foe = this.pick ? null : foe; this.rethink = Math.random() * 0.3;
     this.cool = (o.cool ?? 1) * (0.5 + Math.random() * 0.6) + (i % 4) * 0.5; this.circle = i % 2 ? 1 : -1; this.tele = 0; this.read = null; this.held = null;
-    this.way = o.way || null; this.scare = 0; this.hop = 0; this.due = 0; this.order = 1.6 + Math.random(); this.calling = 0; this.jig = 0;
+    this.way = o.way || null; this.scare = 0; this.hop = 0; this.due = 0; this.order = 1.6 + Math.random(); this.calling = 0; this.jig = 0; this.mood = null; this.rout = null;
   }
   drop() { const h = this.held; if (!h) return; if (h.player) this.ring.tokens?.delete(this); else if (h._att === this) h._att = null; this.held = null; if (this.ring.token === this) this.ring.token = null; }
   free(foe) {
@@ -230,7 +230,7 @@ export class CadetAI {
     if (w === 'lead') {
       if (this.calling > 0) {
         this.calling -= dt; me.move.set(0, 0); me.lockFace = foe.pos; if (this.calling < 0.5) me.pose = 'order';
-        if (this.calling <= 0) { me.pose = null; this.order = 4.6 + Math.random() * 1.6; R.callTill = R.now + 2.4;
+        if (this.calling <= 0) { me.pose = this.mood; this.order = 4.6 + Math.random() * 1.6; R.callTill = R.now + 2.4;
           R.all.filter(b => b !== this && b.me.alive() && b.way !== 'wait' && b.me.composed()).sort((a, b) => a.me.pos.distanceTo(foe.pos) - b.me.pos.distanceTo(foe.pos)).slice(0, 2).forEach(b => { b.cool = 0; b.scare = 0; }); }
         return true;
       }
@@ -248,6 +248,22 @@ export class CadetAI {
       if (sc < bs) { bs = sc; best = c; }
     }
     return best;
+  }
+  // The line goes (OURS). Most turn their backs and run until they find nobody has run after them; a steady one gives ground with his face to it;
+  // a shield shuts; and whoever leads them is shouting at the rest to stand
+  breaks(by, i = 0) {
+    const w = this.way, how = w === 'lead' ? 'call' : w === 'wall' ? 'shut' : w === 'wait' || w === 'duel' || w === 'long' ? 'back' : 'run'; this.drop(); this.calling = 0; this.next = null;
+    this.rout = { by, how, wait: 0.05 + (i % 4) * 0.11, t: how === 'run' ? 1.95 + (i % 3) * 0.25 : 1.8, sp: this.me.speedMax, turn: i % 2 ? 1 : -1 }; this.cool = Math.max(this.cool, 1.9 + (i % 3) * 0.3);
+  }
+  going(dt) {
+    const me = this.me, r = this.rout, x = me.pos.x - r.by.pos.x, z = me.pos.z - r.by.pos.z, l = Math.hypot(x, z) || 1; me.guarding = false; me.lockFace = r.by.pos; me.move.set(0, 0);
+    if (r.wait > 0) { r.wait -= dt; return; } r.t -= dt; if (r.t <= 0) { this.rout = null; me.pose = this.mood; me.speedMax = r.sp; return; }
+    let dx = x / l, dz = z / l; const clear = (a, b) => me.world.walkable(me.pos.x + a * 1.1, me.pos.z + b * 1.1); for (let k = 1; k <= 4 && !clear(dx, dz); k++) { const a = r.turn * k * 0.42, c = Math.cos(a), s = Math.sin(a); dx = (x * c - z * s) / l; dz = (x * s + z * c) / l; }
+    const ok = clear(dx, dz);
+    if (r.how === 'run') { if (r.t > 0.5 && ok) { me.speedMax = r.sp * 1.3; me.pose = null; me.lockFace = null; me.move.set(dx, dz); } else me.pose = this.mood; }   /* and then round again */
+    else if (r.how === 'back') { if (ok) me.move.set(dx, dz).multiplyScalar(0.55); }
+    else if (r.how === 'shut') { me.guarding = true; if (ok) me.move.set(dx, dz).multiplyScalar(0.3); }
+    else me.pose = r.t > 0.9 ? 'orderUp' : r.t > 0.25 ? 'order' : this.mood;
   }
   // a file coming on while the fight is going: at a run, together, from out of the picture, and he is nobody's to fight until he is on the ground
   arrive(dt) {
@@ -275,10 +291,11 @@ export class CadetAI {
     me.lockFace = d < 6 ? foe.pos : null;
     this.scare -= dt;
     if (me.busy()) {
-      me.move.set(0, 0); if (this.calling > 0) { this.calling = 0; this.order = 2.5; me.pose = null; }   /* struck in the middle of it: nobody heard */
+      me.move.set(0, 0); if (this.calling > 0) { this.calling = 0; this.order = 2.5; me.pose = this.mood; }   /* struck in the middle of it: nobody heard */
       if (this.way === 'early' && h && a && me.state === 'action' && a.t > h[1] + 0.09 && !a.landed && !a.over) { a.over = true; this.drop(); me.stagger(toFoe, 0, 'turned'); this.cool = 1.6; }
       return;
     }
+    if (this.rout) return this.going(dt);
     if (this.way && this.own(dt, foe, d, toFoe, side)) return;
     // a picket holds his guard while nobody has got through it; a trained blade reads a cut now and then
     me.guarding = !!o.guards && d < 3.4 && !me.shieldOff && (this.way === 'wall' || me.struck === 0);

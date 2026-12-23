@@ -34,31 +34,35 @@ const EYE = [   /* what a face is at ten steps: [colour, how far in front, corne
   ['#1b1210', 0.0048, [[-0.0155, 0.0008], [-0.005, 0.0054], [0.006, 0.006], [0.017, 0.0032], [0.0072, 0.0088], [-0.005, 0.0082]]],
   ['#3a271d', 0.0045, [[-0.015, 0.0148], [0.004, 0.0186], [0.0185, 0.0166], [0.004, 0.0216], [-0.0145, 0.0184]]]];
 const LIPS = ['#a05a4c', 0.0035, [[-0.0135, 0.0004], [0, -0.0022], [0.0135, 0.0004], [0, 0.0016]]];
-export function sift(c, { skip = null, cell = 0.034, iris = null, hood = false } = {}) {   /* iris: a colour the eyes are lit in, whatever the light (an Assayer's) */
+export function toneOf(o, mat) { const tone = _c.copy(mat.color), kind = mat.userData.kind; if (TINT[kind]) tone.lerp(...TINT[kind]); else if (/^tabard/.test(o.name)) tone.lerp(CHALK, 0.2); return tone; }
+export function sift(c, { skip = null, cell = 0.034, iris = null, hood = false, only = null } = {}) {   /* iris: a colour the eyes are lit in, whatever the light (an Assayer's) */
   const parts = [], EY = iris ? [['#8a6a34', ...EYE[0].slice(1)], [iris, ...EYE[1].slice(1)], ...EYE.slice(2)] : EYE;
   c.root.traverse(o => {
-    if (!o.isMesh || !o.visible) return; for (let q = o; q && q !== c.root; q = q.parent) if (q === skip || !q.visible) return;
+    if (!o.isMesh || !o.visible || (only && o !== only)) return; for (let q = o; q && q !== c.root; q = q.parent) if (q === skip || !q.visible) return;
     if (hood && /^(hair|scalp|trouser|body)/.test(o.name)) return;   /* nothing of what is under a robe and a hood is ever seen */
     const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, E = g.attributes.tw, J = o.isSkinnedMesh && g.attributes.skinIndex, W = J && g.attributes.skinWeight, I = g.index, n = g.userData.lod ? g.userData.lod.full : I ? I.count : P.count, mats = [].concat(o.material);
     const face = o.name === 'head', hand = /^hand/.test(o.name), body = o.name === 'body', w = (face ? 0.42 : hand ? 0.72 : o.name === 'hair' ? 1.05 : hood && /^(hood|stole)/.test(o.name) ? 0.55 : body ? 0.9 : !J ? 0.6 : 1) * cell, groups = Array.isArray(o.material) && g.groups.length ? g.groups : [{ start: 0, count: n, materialIndex: 0 }];
     const bone = (i) => { let b = J.getX(i), v = W.getX(i); if (W.getY(i) > v) { v = W.getY(i); b = J.getY(i); } if (W.getZ(i) > v) { v = W.getZ(i); b = J.getZ(i); } if (W.getW(i) > v) b = J.getW(i); return b; };
     for (const G of groups) {
-      const mat = mats[G.materialIndex] || mats[0], kind = mat.userData.kind, tone = _c.copy(mat.color); if (TINT[kind]) tone.lerp(...TINT[kind]); else if (/^tabard/.test(o.name)) tone.lerp(CHALK, 0.2);
-      const t = tone.clone(), out = o.name === 'hood' ? outside(g) : J && !face && !hand && !body ? outward(o) : null, cells = new Map(), list = [], tri = [], at = (i) => {
+      const mat = mats[G.materialIndex] || mats[0], kind = mat.userData.kind, t = toneOf(o, mat).clone();
+      const out = o.name === 'hood' ? outside(g) : J && !face && !hand && !body ? outward(o) : null, cells = new Map(), list = [], tri = [], at = (i) => {
         const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = (((Math.round(x / w) + 512) * 1024 + Math.round(y / w) + 512) * 1024 + Math.round(z / w) + 512) * 256 + (J ? bone(i) : 0);
         let r = cells.get(k); if (!r) { r = { i, id: list.length, n: 0, p: [0, 0, 0], v: [0, 0, 0], c: [0, 0, 0], e: 0, m: 0, q: [0, 0, 0] }; cells.set(k, r); list.push(r); }
         const e = E && E.getZ(i) > 0.5 ? Math.max(0, Math.min(8, E.getX(i))) : 8; r.n++; r.e += e;
         r.p[0] += x; r.p[1] += y; r.p[2] += z; r.v[0] += N.getX(i); r.v[1] += N.getY(i); r.v[2] += N.getZ(i); r.c[0] += C ? C.getX(i) : 1; r.c[1] += C ? C.getY(i) : 1; r.c[2] += C ? C.getZ(i) : 1;
         if (e < 0.35) { r.m++; r.q[0] += x; r.q[1] += y; r.q[2] += z; } return r.id; };
       for (let i = G.start; i < Math.min(n, G.start + G.count); i += 3) { const q = [0, 1, 2].map(k => I ? I.getX(i + k) : i + k); if (out && !out(...q)) continue; const [a, b, d] = q.map(at); if (a !== b && b !== d && a !== d) tri.push(a, b, d); }
-      if (tri.length) parts.push({ o, tri, push: kind === 'plate' ? 0.003 : body ? -0.007 : 0, at: list.map(r => { const q = r.m ? r.q : r.p, m = r.m || r.n, l = Math.hypot(...r.v) || 1; return { i: r.i, p: q.map(v => v / m), v: r.v.map(v => v / l), c: [r.c[0] / r.n * t.r, r.c[1] / r.n * t.g, r.c[2] / r.n * t.b], e: r.m ? 0 : r.e / r.n }; }) });
+      // gathering can turn a small face over, and one that looks the wrong way is lit as its own back: black among the rest
+      for (let i = 0; i < tri.length; i += 3) { const [A, B, D] = [list[tri[i]], list[tri[i + 1]], list[tri[i + 2]]], m = (q, k) => q.p[k] / q.n, ux = m(B, 0) - m(A, 0), uy = m(B, 1) - m(A, 1), uz = m(B, 2) - m(A, 2), vx = m(D, 0) - m(A, 0), vy = m(D, 1) - m(A, 1), vz = m(D, 2) - m(A, 2);
+        if ((uy * vz - uz * vy) * (A.v[0] + B.v[0] + D.v[0]) + (uz * vx - ux * vz) * (A.v[1] + B.v[1] + D.v[1]) + (ux * vy - uy * vx) * (A.v[2] + B.v[2] + D.v[2]) < 0) { const q = tri[i + 1]; tri[i + 1] = tri[i + 2]; tri[i + 2] = q; } }
+      if (tri.length) parts.push({ o, tri, mi: G.materialIndex || 0, t: [t.r, t.g, t.b], push: kind === 'plate' ? 0.003 : body ? -0.007 : 0, at: list.map(r => { const q = r.m ? r.q : r.p, m = r.m || r.n, l = Math.hypot(...r.v) || 1; return { i: r.i, p: q.map(v => v / m), v: r.v.map(v => v / l), c: [r.c[0] / r.n * t.r, r.c[1] / r.n * t.g, r.c[2] / r.n * t.b], e: r.m ? 0 : r.e / r.n }; }) });
     }
     if (face) {
       const O = c.mat.face?.userData.jaw?.uJawO.value, f = c.def.face || {}; if (!O) return;
-      const put = (dx, dy, s, [col, z, pts]) => { const x = O.x + dx * O.w, y = O.y + dy * O.w; let best = -1, e = 1e9;
+      const put = (dx, dy, s, [col, z, pts], eye) => { const x = O.x + dx * O.w, y = O.y + dy * O.w; let best = -1, e = 1e9;
         for (let i = 0; i < P.count; i++) { if (P.getZ(i) < O.z) continue; const q = (P.getX(i) - x) ** 2 + (P.getY(i) - y) ** 2; if (q < e) { e = q; best = i; } }
-        if (best < 0) return; const v = pts.map(([a, b]) => [a * s, b, z + 0.002]); if (s < 0) v.reverse(); const tri = []; for (let i = 2; i < v.length; i++) tri.push(0, i - 1, i); parts.push({ o, mark: best, off: v, tri, col: _c.set(col).multiplyScalar(col === iris ? 2.4 : 1).toArray() }); };
-      for (const s of [-1, 1]) for (const k of EY) put(s * FACE.eyeX * (f.eyeSpacing ?? 1), FACE.eyeY, s, k); put(0, FACE.mouthY, 1, LIPS);
+        if (best < 0) return; const v = pts.map(([a, b]) => [a * s, b, z + 0.002]); if (s < 0) v.reverse(); const tri = []; for (let i = 2; i < v.length; i++) tri.push(0, i - 1, i); parts.push({ o, eye, mark: best, off: v, tri, col: _c.set(col).multiplyScalar(col === iris ? 2.4 : 1).toArray() }); };
+      for (const s of [-1, 1]) EY.forEach((k, e) => put(s * FACE.eyeX * (f.eyeSpacing ?? 1), FACE.eyeY, s, k, e)); put(0, FACE.mouthY, 1, LIPS);
     }
   });
   return parts;
@@ -71,7 +75,7 @@ export function figure(c, parts) {
     if (p.mark !== undefined) { p.o.getVertexPosition(p.mark, a).applyMatrix4(M); b.set(0, 0, 1).applyQuaternion(hq); for (const [x, y, z] of p.off) { _p.set(x, y, z).applyQuaternion(hq).add(a); pos.push(_p.x, _p.y, _p.z); nor.push(b.x, b.y, b.z); col.push(...p.col); edge.push(8); } }
     else for (const q of p.at) {
       a.fromArray(q.p); b.fromArray(q.v).multiplyScalar(0.01).add(a); if (p.o.isSkinnedMesh) { p.o.applyBoneTransform(q.i, a); p.o.applyBoneTransform(q.i, b); } a.applyMatrix4(M); b.applyMatrix4(M).sub(a).normalize();
-      pos.push(a.x + b.x * p.push, a.y + b.y * p.push, a.z + b.z * p.push); nor.push(b.x, b.y, b.z); col.push(...q.c); edge.push(q.e);
+      pos.push(a.x + b.x * p.push, a.y + b.y * p.push, a.z + b.z * p.push); nor.push(b.x, b.y, b.z); col.push(...(p.paint ? p.paint(q) : q.c)); edge.push(p.plain ? 8 : q.e);
     }
     for (const i of p.tri) idx.push(base + i);
   }
@@ -99,15 +103,20 @@ function shadeMap() {
   }
   g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = false; return t;
 }
-// Everybody at once. people: [{ k: which figure, x, z, yaw, s: height, shade, ph, lift, to: [x, z, metres a second, seconds late] }]
-export function makeRanks(scene, figs, { max = 80, shadows = false, height, sun = null, room = null, also = null } = {}) {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.8, side: THREE.DoubleSide }), M = {};
+// what a gathered figure is painted with
+export function edgeMat(gilt = '0.56, 0.33, 0.08') {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.8, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {   /* the gilt band along the edge of a plate, and the line cut beside it */
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float edge; attribute vec3 posB; attribute vec3 posC; attribute vec2 idle; varying float vEdge;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEdge = edge; if (idle.x + idle.y > 0.001) transformed += (posB - position) * idle.x + (posC - position) * idle.y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vEdge;').replace('#include <color_fragment>', `#include <color_fragment>
-      { float aa = max(fwidth(vEdge), 0.05), b = 1.0 - smoothstep(1.0 - aa * 0.5, 1.0 + aa * 0.5, vEdge); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.3 * (1.0 - smoothstep(1.2, 1.5 + aa, vEdge))), vec3(0.56, 0.33, 0.08), b); }`);
+      { float aa = max(fwidth(vEdge), 0.05), b = 1.0 - smoothstep(1.0 - aa * 0.5, 1.0 + aa * 0.5, vEdge); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.3 * (1.0 - smoothstep(1.2, 1.5 + aa, vEdge))), vec3(${gilt}), b); }`);
   };
-  mat.customProgramCacheKey = () => 'ranks edge';
+  mat.customProgramCacheKey = () => 'ranks edge ' + gilt;
+  return mat;
+}
+// Everybody at once. people: [{ k: which figure, x, z, yaw, s: height, shade, ph, lift, to: [x, z, metres a second, seconds late] }]
+export function makeRanks(scene, figs, { max = 80, shadows = false, height, sun = null, room = null, also = null } = {}) {
+  const mat = edgeMat(), M = {};
   let who = [], t0 = 0, last = -1, now = 0, hit = [-9, 0];
   const put = (k, g) => { const m = new THREE.InstancedMesh(g, mat, max); m.name = 'ranks ' + k; m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = shadows; m.receiveShadow = true; m.setColorAt(0, _c.set('#ffffff')); scene.add(m); M[k] = m;
     if (g.attributes.posB) { m.idle = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2); g.setAttribute('idle', m.idle); } };
