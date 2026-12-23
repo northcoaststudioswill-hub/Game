@@ -43,6 +43,7 @@ import { Life } from './life/index.js';
 import { grow, sour } from './trust.js';
 import { UI } from './ui/index.js';
 import { setRow } from './ui/menu.js';
+import * as MAPMOD from './ui/map.js';
 import { navigate } from './ui/nav.js';
 
 const $ = (s) => document.querySelector(s);
@@ -89,6 +90,7 @@ const G = {
   run: 0, // goes up with every new game or jump, so timers from before it don't fire into it
 };
 window.__game = G;
+window.__map = MAPMOD;
 resize();
 G.toast = (t, o) => toast(t, o);
 /** A timeout that is dropped if the player starts over or jumps in the meantime. */
