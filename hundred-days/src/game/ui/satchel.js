@@ -39,7 +39,7 @@ export class Satchel {
   }
   open(page = null, { note = '' } = {}) {
     const G = this.G; if (this.isOpen) { if (page) this.turn(page); return; }
-    page ||= this.now(); G.paused = true; this.el.hidden = false; this.note(note); document.body.classList.add('sheeted'); this.ui.stage.open('satchel');
+    page ||= this.now(); this.alone = !G.started; this.el.classList.toggle('alone', this.alone); G.paused = true; this.el.hidden = false; this.note(note); document.body.classList.add('sheeted'); this.ui.stage.open('satchel');
     G.sound.start?.(); G.sound.fx?.('satchel', { gain: 0.5, pri: 2 }); G.rumble(0.25, 0.15, 120, 'ui'); this.turn(page, true);
   }
   hhmm(h) { return `${Math.floor(h)}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`; }
@@ -57,14 +57,14 @@ export class Satchel {
   }
   /** What the buttons do here, along the bottom, for hands that have buttons; for a finger, only the way out. */
   footing(force) {
-    const I = this.G.input, P = this.pages[this.page], touch = I.mode === 'touch', back = P.back?.() || 'Back to the street', l = touch ? [] : P.foot(), key = l.map((x) => x.join()).join('|') + back + I.mode + I.bindings.rev; if (key === this._foot && !force) return; this._foot = key;
+    const I = this.G.input, P = this.pages[this.page], touch = I.mode === 'touch', back = P.back?.() || (this.alone ? 'Back to the menu' : 'Back to the street'), l = touch ? [] : P.foot(), key = l.map((x) => x.join()).join('|') + back + I.mode + I.bindings.rev; if (key === this._foot && !force) return; this._foot = key;
     $('#satchelBack').innerHTML = `${ic('back', 16)}<b>${back}</b>`; this.foot.innerHTML = touch ? '' : `<span class="out" data-close>${I.glyph('back')}<b>${back}</b></span>${l.map(([g, t]) => `<span data-word="${WORD[g] || ''}">${I.glyph(g)}<b>${t}</b></span>`).join('')}`;
   }
 
   update(dt, I) {
     const P = this.pages[this.page], p = I.pressed, S = (k) => this.G.sound.ui?.(k);
     if (P.raw?.(I)) { this.footing(); return; } // a page that is listening for a button gets it first
-    const d = p.has('tabR') ? 1 : p.has('tabL') ? -1 : 0; if (d) { this.turn(ORDER[(ORDER.indexOf(this.page) + d + ORDER.length) % ORDER.length]); p.clear(); return; }
+    const d = this.alone ? 0 : p.has('tabR') ? 1 : p.has('tabL') ? -1 : 0; if (this.alone) for (const k of ['menu', 'map', 'journal']) if (p.has(k)) { p.delete(k); if (k === 'menu') p.add('cancel'); } /* from the main menu there is only the one page */ if (d) { this.turn(ORDER[(ORDER.indexOf(this.page) + d + ORDER.length) % ORDER.length]); p.clear(); return; }
     // the button that opened it closes it; the other ones go to their page
     if (p.has('menu')) { this.close(); return; } if (p.has('map')) { if (this.page === 'map') this.close(); else this.turn('map'); return; } if (p.has('journal')) { if (this.page === 'tasks') this.close(); else this.turn('tasks'); return; }
     if (!P.input(I, dt)) navigate(this.body, I, S);

@@ -19,7 +19,7 @@ export class LivesPage {
 
   /** The last few lives as threads, W by whatever they need, in pixels; r: one rem. The one that is chosen is white; where she is now is hers. */
   draw(W, r, most = 6) {
-    const all0 = this.settle(), all = all0.slice(-most), off = all0.length - all.length, X0 = 0.6 * r, X1 = W - 0.8 * r, rowH = 5.6 * r, top = 4.4 * r, H = top + rowH * all.length - 1.6 * r, x = (d) => X0 + (X1 - X0) * (Math.min(100, d) - 1) / 99, y = (i) => top + rowH * i, out = [], n1 = (v) => v.toFixed(1);
+    const all0 = this.settle(), all = all0.slice(-most), off = all0.length - all.length, X0 = 0.6 * r, X1 = W - 0.8 * r, rowH = 5.6 * r, top = 5.8 * r, H = top + rowH * all.length - 1.6 * r, x = (d) => X0 + (X1 - X0) * (Math.min(100, d) - 1) / 99, y = (i) => top + rowH * i, out = [], n1 = (v) => v.toFixed(1);
     for (let d = 1; d <= 100; d += d === 1 ? 4 : 5) { const big = d === 1 || d % 20 === 0; out.push(`<path d="M${n1(x(d))} ${n1(1.7 * r)}v${n1(big ? 0.9 * r : 0.5 * r)}" stroke-opacity="${big ? 0.8 : 0.35}" stroke-width="1.2"/>`); if (big) out.push(`<text x="${n1(x(d))}" y="${n1(1.1 * r)}" class="d" text-anchor="${d === 1 ? 'start' : d === 100 ? 'end' : 'middle'}">${d}</text>`); }
     const way = [], val = (l) => new Map(l.turns.filter((t) => t.v).map((t) => [t.id, t]));
     all.forEach((l, i) => {

@@ -114,7 +114,7 @@ export class Stage {
     c.updateMatrixWorld(); return c;
   }
   _take(s, out, quick = false, { cam = this.G.camera, post = this.G.post, size = null } = {}) {
-    const G = this.G, W = G.world, c = this.aim(s, cam), R = G.reserveNow(), P = G.player, hour = G.hour, focus = s.focus || s.at || P.pos, undo = s.prepare?.(c), icons = blankIcons(), t0 = performance.now();
+    const G = this.G, W = G.world, c = this.aim(s, cam), R = G.reserveNow(), P = G.player, hour = G.ui.menu.title ? 20.1 : G.hour /* over the main menu it is always lamp-lighting */, focus = s.focus || s.at || P.pos, undo = s.prepare?.(c), icons = blankIcons(), t0 = performance.now();
     G.rooms.peek = s.room || (s.real ? undefined : null); G.rooms.swap(G.rooms.current); if (!G.rooms.shown) { W.update(0, { reserve: R, night: G.sky.night, hour, day: G.day, rain: G.weather.level }); if (!s.real) W.updateFades(1, c.position, s.all ? c.position : s.at || focus, true); }
     if (!quick && !size && G.post.scale < 0.9) { this.scaled ??= G.post.scale; G.post.scale = 1; }
     const px = 2 * Math.tan((c.fov * Math.PI) / 360) / (size ? size.y : post.h || 800); for (const q of G.citizens) { const B = q.body, on = q === s.who || (B.visible && (q.awake || q.caught) && !s.hide?.has(q) && (s.all || !W.quarter.hides(c.position.x, q.pos.x))); B.char.group.visible = on; if (on && q !== s.who) { setLevel(B, q.pos.distanceTo(c.position), px); move(B); } }

@@ -693,12 +693,12 @@ function showDialog(title, sub, text, opts, html = false, kind = '') { G.ui.dial
 G.rumble = (s, w, ms, kind, on) => G.input.rumble(s, w, ms, kind || (G.fight?.busy ? 'fights' : 'city'), on);
 G.lendWind = (c) => lendWind(c);
 function syncPadButtons() {
-  setRow('#actionBtn', 'Action moments', G.action?.enabled === false ? 'off' : 'on');
-  setRow('#climbHelp', 'Climbing help', { off: 'none', some: 'some', lots: 'a lot' }[G.player?.move.help || 'some']);
-  setRow('#fightAssist', 'Fighting', { full: 'full', easier: 'easier', story: 'story' }[G.fight?.assist || 'full']);
-  setRow('#mute', 'Sound', G.sound?.muted ? 'off' : 'on');
-  setRow('#guideBtn', 'First-day list', G.guide?.hidden ? 'hidden' : 'shown');
-  setRow('#fullscreen', 'Fullscreen', document.fullscreenElement ? 'on' : 'off');
+  setRow('#actionBtn', 'Rescues and races', G.action?.enabled === false ? 'Off' : 'On');
+  setRow('#climbHelp', 'Help with climbing', { off: 'None', some: 'Some', lots: 'A lot' }[G.player?.move.help || 'some']);
+  setRow('#fightAssist', 'Fighting', { full: 'Full', easier: 'Easier', story: 'Told' }[G.fight?.assist || 'full']);
+  setRow('#mute', 'Sound', G.sound?.muted ? 'Off' : 'On');
+  setRow('#guideBtn', 'First-day list', G.guide?.hidden ? 'Hidden' : 'Shown');
+  setRow('#fullscreen', 'The whole screen', document.fullscreenElement ? 'On' : 'Off');
 }
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -1035,8 +1035,8 @@ try { Object.assign(picture, JSON.parse(localStorage.getItem('lhd-picture') || '
 function applyPicture(save) {
   if (save) try { localStorage.setItem('lhd-picture', JSON.stringify(picture)); } catch (e) { /* */ }
   G.pace.limit = picture.limit; G.pace.auto = picture.sharp !== 'full' && !params.has('fullres'); G.pace.reset(); G.post.scale = G.pace.scale;
-  setRow('#frameLimit', 'Frame-rate limit', picture.limit ? `${picture.limit} a second` : 'off');
-  setRow('#resMode', 'Resolution', picture.sharp === 'full' ? 'always full' : 'adjusts to keep up');
+  setRow('#frameLimit', 'Pictures a second', picture.limit ? `At most ${picture.limit}` : 'As many as it can');
+  setRow('#resMode', 'Sharpness', picture.sharp === 'full' ? 'Always full' : 'Keeps up');
 }
 
 /* ------------------------------------------------------------------ UI wiring */
