@@ -7,7 +7,7 @@
 //   on the steep   the thin beds of the rock itself standing in and out, its joints, pits and flakes
 //
 // Sand lying on or against things is ground too, whatever mesh it is part of: aSed.z of 2 and more says so (2 the ground's
-// own colour, 3 blown sand), and it is shaded as the land is, so it runs into it with no edge (asGround()).
+// own colour, 3 blown sand, on the roads and the traces up to 4: thinning away to nothing), and it is shaded as the land is, so it runs into it with no edge (asGround()).
 //
 // aGrd (land.js, four bytes a vertex: pan, lag, and two to spare) is nothing where a mesh has none. Two things the
 // valley's shader does by its own map are put right for this country: its last line is the Blank's, and no mica.
@@ -95,6 +95,8 @@ export function detail(mat, { rowed = false, rows = null } = {}) {
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(normal - mat3(viewMatrix) * lowN);');
     sh.fragmentShader = asGround(sh.fragmentShader);
     if (rowed) {
+      // past 3, up to 4, sand thins out into the ground a grain at a time (only here: the land itself must not discard)
+      sh.fragmentShader = sh.fragmentShader.replace('sedG = step(1.5', 'if (vSed.z > 3.0 && texture2D(uNoise, vWPos.xz * 0.31).r * 0.62 + texture2D(uNoise, vWPos.xz * 2.3).g * 0.38 > 4.05 - vSed.z) discard;\n sedG = step(1.5');
       sh.uniforms.uRows = { value: rows };
       sh.fragmentShader = sh.fragmentShader.replace('vec4 lay = texture2D(uAtlas, vec2((sedH - uRow.x) / uRow.y, uRow.z));', `float rid = floor((vSed.x + 64.0) / 512.0); vec3 rw = uRows[int(clamp(rid, 0.0, 4.0))]; sedH -= rid * 512.0;
         vec4 lay = texture2D(uAtlas, vec2((sedH - rw.x) / rw.y, rw.z));`);

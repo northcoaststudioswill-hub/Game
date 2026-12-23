@@ -18,6 +18,14 @@ board made level for beds nobody is laying, a road swept for nobody.
   of ground level. He stands up out of it. It is not angry with him.
 - **Cup-reeds.** The plant that grows only here: a bent stalk with one dry cup at the end, mouth to the wind.
 
+- **Lines** (`ground/pegs.js`): eight fired pegs and a cord, set out for a wall that was not begun. Two of them. A line
+  keeps itself straight, and out of the way: he comes at it and the pegs hop aside one after another and knock themselves
+  in; when he has gone they go back. He stands still at its end, looking along it, and it draws tight and gives one low
+  note. In the dust and at night they are down to their caps.
+- **The whirl** (`ground/whirl.js`) is wind, not a tool. It comes to him or he goes to it; it winds round him once and
+  leaves its sand on him, and the whisks want him for it as they do after a riddle.
+- **Dried clay** breaks under his feet and stays broken while the cell is kept.
+
 ## How they are tied together
 
 | what happens | who answers |
@@ -67,7 +75,8 @@ If something in one of the places is awake it blows itself out in 4 s.
   plant rises out of the ground at its own distance, gusts cross in waves). Both read any row of the atlas in one mesh,
   so a dray is one draw of wood, clay and straw.
 - Growth is planted in 12 m cells from a seed, a cell a frame, and refilled when he crosses into another. A cell is
-  planted again if colliders have been added since, so nothing stands in a rock.
+  planted again only if what stands in it or by it has changed (`ground.js standing`), so nothing stands in a rock. It
+  used to be every cell each time any collider came or went, which on a walk was a cell nearly every frame.
 - The dust thickens the scene's fog only while the scene is drawn (`scene.onBeforeRender`), and puts it back; the post
   pass's haze is turned down for that frame.
 - Down here `way.gust` and `shared.uGust` are eased over to `wild.gust`, so his bracing and every plant follow one wind.
@@ -86,6 +95,14 @@ Measured at six places with the real rock standing (road, hollow, drays, screed,
 Growth is about 31k of it (780 tussocks, 200 seed-heads, 46 reeds, 22 bushes at most), a herd with its rollers 10k. Only
 the drays within 48 m and the nearest nine bushes throw shadows. The dust adds four draws of its own (the wall, its
 depth, the dome, the grains) for as long as it is there.
+
+The loose stones, the lines and the whirl are in a group of their own, `low-floor`, with their own budget (12 draws,
+110k triangles; the most seen 48k and 9). On a run through five places `update()` was, in ms: growth 0.21 (it was
+1.60), loose stones 0.08, lines, whirl and cup 0.10; the whole Low Country 1.2 (it was 2.7).
+
+The check times arriving and staying apart. Everything within sight laid afresh, as for someone walking in, is about 200 updates of
+1.2 ms in the middle, 5 to 8 at the worst, 225 to 330 in all, growth and loose stones together; settled it is 0.6 ms
+with the machine busy, and must be under 1.5.
 
 ## What to keep in mind
 

@@ -77,7 +77,7 @@ export function* slots(B) {
     const sd = 500 + i, inner = i > 8, [sx, sz] = SEEDS[i], lift = 0.9 * Math.floor(3 * noise2(i, 4)) / 3;
     const top = (x, z) => y0 + K.h + lift + 0.05 * ((x - MARKS.slots.x - sx) * 0.7 + (z - MARKS.slots.z - sz)) + 0.5 * (fbm2(x * 0.3, z * 0.3, 2) - 0.5) - 0.5 * Math.floor(2.99 * noise2(x * 0.13 + i, z * 0.13));
     // (the water that cut them ran round and round: hollowed at a man's height, drawn in again above)
-    B.stone.push(mass(B.strata, { poly: K.poly, ease: 0, y0: y0 - 1.6, top, seg: 0.95, lod: Math.min(B.lod, 3.6), amp: 0.24, erosion: 0.26, fracture: 0.42, minBed: B.far ? 2.6 : 0.45, inset: (v, a) => { const h = v * (K.h + 1.6) - 1.6; return 0.34 * smoothstep(0.72, 0.1, h) * smoothstep(0.42, 0.6, noise2(a * 9, i * 3.1)) + 0.3 * Math.exp(-((h - 1.5 - 0.6 * Math.sin(a * TAU + i)) ** 2) / 0.9) + 0.55 * smoothstep(0.62, 1, v); }, seed: sd, dome: 0.5 }));
+    B.stone.push(mass(B.strata, { poly: K.poly, ease: 0, y0: y0 - 1.6, top, seg: 1.4, lod: Math.min(B.lod, 3.6), amp: 0.24, erosion: 0.26, fracture: 0.42, minBed: B.far ? 2.6 : 0.6, inset: (v, a) => { const h = v * (K.h + 1.6) - 1.6; return 0.34 * smoothstep(0.72, 0.1, h) * smoothstep(0.42, 0.6, noise2(a * 9, i * 3.1)) + 0.3 * Math.exp(-((h - 1.5 - 0.6 * Math.sin(a * TAU + i)) ** 2) / 0.9) + 0.55 * smoothstep(0.62, 1, v); }, seed: sd, dome: 0.5 }));
     pushRing(B, K.poly, y0 + K.h, y0 - 2, { n: 13, walkable: false, tag: 'low-slots', sink: 0.02 }); sandAt(B, K.poly, sd, inner ? { h: 0.3, w: 0.9, n: 18 } : { h: 0.62, w: 1.9, n: 26 });
     if (++i % 1 === 0) yield;
   }

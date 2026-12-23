@@ -11,7 +11,8 @@ export const LOW_LIVES = [
   { id: 'whisks', name: 'Whisks', sub: 'on the roads of the Low Country', notes: ['whisk-first', 'whisk-feet', 'whisk-grass', 'whisk-dray', 'whisk-gust', 'whisk-down', 'whisk-sand', 'whisk-lee', 'whisk-after', 'whisk-night'] },
   { id: 'riddles', name: 'Riddles', sub: 'over the dunes', notes: ['riddle-first', 'riddle-seed', 'riddle-gust', 'riddle-him', 'riddle-edge', 'riddle-night'] },
   { id: 'screeds', name: 'Screeds', sub: 'on their levels, off the roads', notes: ['screed-first', 'screed-jump', 'screed-turned', 'screed-close', 'screed-rear', 'screed-miss', 'screed-rock', 'screed-leave', 'screed-down', 'screed-dust'] },
-  { id: 'lowland', name: 'The open land', sub: 'what grows there, and the dust', notes: ['reed-first', 'reed-sound', 'dust-coming', 'dust-in', 'dust-after'] },
+  { id: 'lines', name: 'Lines', sub: 'pegged out on the open ground', notes: ['line-first', 'line-aside', 'line-true'] },
+  { id: 'lowland', name: 'The open land', sub: 'what grows there, and the dust', notes: ['reed-first', 'reed-sound', 'pan-crust', 'whirl-first', 'whirl-him', 'dust-coming', 'dust-in', 'dust-after'] },
 ];
 
 export const LOW_NOTES = {
@@ -50,6 +51,12 @@ export const LOW_NOTES = {
   'screed-dust': 'When the dust came the screed lay down flat on its level and let it go over.',
   'reed-first': 'A reed I have not seen above. The stalk is bare and bends over at the top, and at the end of it is one dry cup, as thin as a jar\'s wall, with its mouth to the wind. They stand where the ground is lowest.',
   'reed-sound': 'The wind got up and the whole stand of cups gave out one note, very low, the same one from all of them. The Makers may have had the idea of a jar from somewhere.',
+  'line-first': 'Eight fired pegs in the ground with a cord drawn from one to the next, dead straight. It is what they put out before they built a wall. There is no wall.',
+  'line-aside': 'I walked at it, and the nearest peg pulled itself out and hopped aside and knocked itself in again, and then the next one did, and the next, until the line was straight again and out of my way.',
+  'line-true': 'I stood at the end of it and looked along it. The cord drew tight and gave out one low note, and all the pegs were behind the first peg.',
+  'pan-crust': 'Where the water stood last the clay has dried in plates, and the plates have curled up off the ground. They break when I tread on them. I can see which way I came.',
+  'whirl-first': 'The wind got hold of some straw and stood it up, taller than me, and walked it over the ground.',
+  'whirl-him': 'The whirl came to me, or I went to it. It went round me once, quickly, and let go of everything it had. I have sand in every line.',
   'dust-coming': 'A brown wall along the whole of the west, from the ground up. It did not look as if it was moving. Then the furthest mesa was not there.',
   'dust-in': 'In the dust I could see the road for a few strides either way, and nothing else. My footprints were gone before I had taken the next one.',
   'dust-after': 'Behind the dust there is no wind, and the air is so clear that the far mesas look near enough to walk to.',
