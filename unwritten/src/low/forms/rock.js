@@ -172,13 +172,13 @@ export function boulder(strata, x, y, z, r, seed, { sy = 0.72, sink = 0.24, yaw 
   f(R[3].slice().reverse(), 0.9); return G.done();
 }
 /** Walls he meets along a line of points { x, z, nx, nz, top, bot }: a box to each stretch, `th` thick behind the line. */
-export function chain(C, pts, { th = 1.6, step = 2, walkable = false, climbable = false, closed = false, tag = 'low-rock', camera = true, y0 = null, lift = 0, sink = 0.05 } = {}) {
+export function chain(C, pts, { th = 1.6, step = 2, walkable = false, climbable = false, closed = false, tag = 'low-rock', camera = true, y0 = null, lift = 0, sink = 0.05, pad = 0.12 } = {}) {
   const n = pts.length, out = [];
   for (let i = 0; i < (closed ? n : n - 1); i += step) {
     const a = pts[i], b = pts[closed ? (i + step >= n ? 0 : i + step) : Math.min(n - 1, i + step)], l = Math.hypot(b.x - a.x, b.z - a.z); if (l < 0.05) continue;
     let nx = (b.z - a.z) / l, nz = -(b.x - a.x) / l; const k = nx * (a.nx + b.nx) + nz * (a.nz + b.nz) < 0 ? -1 : 1; nx *= k; nz *= k;
     const x = (a.x + b.x) / 2 - nx * (th / 2 - sink), z = (a.z + b.z) / 2 - nz * (th / 2 - sink);
-    out.push(C.addBox({ x, z, hx: l / 2 + 0.12, hz: th / 2, yaw: Math.atan2(nx, nz), y0: y0 ?? Math.min(a.bot, b.bot) - 1, y1: Math.min(a.top, b.top) + lift, walkable, climbable, blocksCamera: camera, tag }));
+    out.push(C.addBox({ x, z, hx: l / 2 + pad, hz: th / 2, yaw: Math.atan2(nx, nz), y0: y0 ?? Math.min(a.bot, b.bot) - 1, y1: Math.min(a.top, b.top) + lift, walkable, climbable, blocksCamera: camera, tag }));
   }
   return out;
 }

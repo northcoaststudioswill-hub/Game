@@ -11,6 +11,10 @@ import { WASH, PATCHES, MARKS, roadOut } from './plan.js';
 
 /** The step behind a face: starts this far behind it, done a sample later. */
 export const BACK = 0.95;
+/** s metres past the step, the ground is still a little down, level, and then comes up to the land gently: he walks over
+ *  it on the wall's own top (3 m deep: TOP), and is never on ground so steep beside him that he cannot go on inland. */
+const shelf = (base, s) => base - 0.65 * (1 - clamp01((s - 1.0) / 0.85));
+export const TOP = 3.0;
 const STEP = 1.4, BANK = 6.6;
 let _line = null;
 /** The bed's middle line, sampled: { x, z, tx, tz (downstream), s, hw, dep, land, floor, cut: [left, right] (0 a slope .. 1 a wall) }. */
@@ -74,12 +78,13 @@ export function washField(x, z, base) {
     // behind the pool's middle: walls all round, and the hollow under the lip
     const dx = x - a.x, dz = z - a.z, al = -(dx * a.tx + dz * a.tz), la = dx * -a.tz + dz * a.tx, o = q.d - hw - 0.25;
     const inLip = al > 0 && al < LIP.a1 + BACK * 0.4 && Math.abs(la) < LIP.w + BACK * 0.4;
-    h = o < BACK || inLip ? bed(Math.min(0.6, o / hw + 1 - 1)) : base;
+    const past = Math.min(o - BACK, al > 0 ? Math.max(al - LIP.a1 - BACK * 0.4, Math.abs(la) - LIP.w - BACK * 0.4) : 1e9), low = bed(Math.min(0.6, o / hw));
+    h = o < BACK || inLip ? low : Math.max(low, shelf(base, past));
   } else {
     const cut = lerp(a.cut[side], b.cut[side], q.f), w = wallOut(cut), o = Math.abs(q.p) - hw;
     if (o < 0) h = Math.min(base, bed(o / hw));
     else if (o < w + BACK) { const t = clamp01(o / w), f = footY(floor, base, cut); h = lerp(bed(0), Math.min(base, f), t * 0.6 + 0.4 * t * t * (3 - 2 * t)); }
-    else h = base;
+    else h = Math.max(Math.min(base, footY(floor, base, cut)), shelf(base, o - w - BACK));
   }
   // (on the roads and beside them the land is as it was)
   const m = Math.min(smoothstep(0.02, 0.6, dep), dep > 3 ? 1 : smoothstep(3.6, 5.6, roadOut(x, z)));
@@ -97,7 +102,7 @@ const browK = (x, z) => (1 - smoothstep(BROW.half - 4, BROW.half + BROW.fade - 3
 export const browTop = (x, z, base) => { const k = browK(x, z); return lerp(base, Math.max(base, BROW.y + 0.5 * (fbm2(x * 0.16, z * 0.16, 2) - 0.5)), k); };
 export function browField(x, z, base) {
   const e = browEdge(x), o = z - e, foot = base - 0.5 * smoothstep(-9, -1, o) * (1 - smoothstep(14, 24, Math.abs(x - BROW.x)));
-  return o < BACK ? foot : browTop(x, z, base);
+  return o < BACK ? foot : Math.max(foot, shelf(browTop(x, z, base), o - BACK));
 }
 
 /** The pan: level, a hand lower than what is round it, where the last of the water stood. */

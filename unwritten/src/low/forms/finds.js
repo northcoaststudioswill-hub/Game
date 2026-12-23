@@ -16,7 +16,7 @@ import { boulder, mass, oval } from './rock.js';
 import { FALLS } from './wash.js';
 import { finAt, hoodAt, SEAT, seatY } from './marks.js';
 
-const STORE = 'unwritten.low.finds', MEND = 30, V3 = THREE.Vector3;
+const STORE = 'unwritten.low.finds', SOWN = 'unwritten.low.sown', MEND = 30, V3 = THREE.Vector3;
 const GLAZE = '#5f9c95', SLIP = '#d8c49a', CLAY = '#b98a62', DARK = '#3b2c22', PALE = '#dccbab';
 
 // ------------------------------------------------------------------ plain made things: colour in the vertices
@@ -122,7 +122,7 @@ const DO = {
       B.arch.push(...G);
       B.C.addBox({ x, z, hx: 0.68, hz: 0.22, y0: y - 1, y1: y + H, walkable: false, climbable: false, blocksCamera: false, tag: 'low-find' });
       // the step before it, worn hollow by who stood there
-      B.arch.push(prism(S, { row: ROW.ARCH, outline: rect(x, z + 0.95, 0.6, 0.36), y0: y - 0.2, top: (X) => y + 0.12 - 0.05 * Math.exp(-(((X - x) / 0.3) ** 2)), rowH: 0.1, maxSeg: 0.14, amp: 0.006, erosion: 0.012, seed: 1255, capRings: 5, coord: (p) => p.y * 1.3 + 0.4 }));
+      B.arch.push(prism(S, { row: ROW.ARCH, outline: rect(x, z + 0.95, 0.6, 0.36), y0: y - 0.7, top: (X) => y + 0.12 - 0.05 * Math.exp(-(((X - x) / 0.3) ** 2)), rowH: 0.1, maxSeg: 0.14, amp: 0.006, erosion: 0.012, seed: 1255, capRings: 5, coord: (p) => p.y * 1.3 + 0.4 }));
       f.at.set(x, y + eye, z + 0.1); f.radius = 1.8; f.T = 99;
       // what it shows: a line of light standing over each thing he has not found
       f.lights = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 0 } },
@@ -197,6 +197,7 @@ const DO = {
       const r = makeRng(1310), q = new THREE.Color(); for (let i = 0; i < 36; i++) f.peb.setColorAt(i, q.set(r.pick(['#d9cbb0', '#8d6a52', '#6f9a92', '#b9835f', '#4c3d33'])));
       f.at.set(x, y + 0.3, z); f.radius = 1.9; DO.turn.lay(f); yield;
     },
+    set(f) { try { const q = JSON.parse(localStorage.getItem(SOWN) || 'null'); if (q && q[0].length === 12 && q[0].reduce((a, b) => a + b, 0) <= 36) { f.n = q[0]; f.next = q[1]; DO.turn.lay(f); } } catch (e) { /* as it was laid */ } },
     where(f, cup, k) { const c = f.cups[cup], a = k * 2.4 + cup, d = k ? 0.022 + 0.012 * Math.sqrt(k) : 0.012; return _v.set(c[0] + Math.cos(a) * d, c[1] + 0.018 + (k > 3 ? 0.03 : 0), c[2] + Math.sin(a) * d); },
     lay(f) { let i = 0; f.n.forEach((n, cup) => { for (let k = 0; k < n; k++) { _m.compose(DO.turn.where(f, cup, k), _q.setFromEuler(_e.set(0, i * 1.3, 0)), _s.set(1, 1, 1)); f.peb.setMatrixAt(i++, _m); } }); f.last = i; if (!f.sow) { f.peb.count = i; } f.peb.instanceMatrix.needsUpdate = true; },
     // he takes up what is in one cup and lays it one by one round the others, as it is played
@@ -205,11 +206,12 @@ const DO = {
       const W = f.sow; if (!W) return; W.t += dt; const st = 0.34, a = W.t / st, to = (W.cup + 1) % 12, c0 = f.cups[W.cup], c1 = f.cups[to];
       // (what is still in his hand goes along over the cups)
       const k = easeInOutSine(clamp01(a)); for (let i = 0; i < W.left; i++) { _m.compose(_v.set(lerp(c0[0], c1[0], k) + 0.02 * Math.cos(i * 2.4), c0[1] + 0.07 + 0.05 * Math.sin(k * Math.PI) + 0.012 * i, lerp(c0[2], c1[2], k) + 0.02 * Math.sin(i * 2.4)), _q.identity(), _s.set(1, 1, 1)); f.peb.setMatrixAt(f.last + i, _m); } f.peb.count = f.last + W.left; f.peb.instanceMatrix.needsUpdate = true;
-      if (a >= 1) { W.t = 0; W.cup = to; f.n[to]++; W.left--; tick(f.g, f.at, 900 + 60 * (to % 5)); if (!W.left) { f.next = (to + 1) % 12; f.sow = null; } DO.turn.lay(f); }
+      if (a >= 1) { W.t = 0; W.cup = to; f.n[to]++; W.left--; tick(f.g, f.at, 900 + 60 * (to % 5)); if (!W.left) { f.next = (to + 1) % 12; f.sow = null; try { localStorage.setItem(SOWN, JSON.stringify([f.n, f.next])); } catch (e) { /* storage unavailable */ } } DO.turn.lay(f); }
     },
   },
 
   split: {
+    see: 200,
     // a great block with a line drawn across it, and wedges set along the line; all but the last driven home
     *build(B, f) {
       const P = LONE.split, y = B.y(P.x, P.z), S = B.strata; f.half = [];
@@ -283,6 +285,7 @@ const DO = {
   },
 
   trials: {
+    see: 90,
     // a dressed face let into the foot of the needle, and the trial glazes set in it
     *build(B, f) {
       const M = MARKS.needle, a = 2.62, S = B.strata, ux = Math.cos(a), uz = Math.sin(a), yaw = Math.atan2(ux, uz), d = 7.35, x = M.x + ux * d, z = M.z + uz * d, y = B.y(x + ux * 0.6, z + uz * 0.6), W = 1.75, H = 1.95, c = Math.cos(yaw), s = Math.sin(yaw);
@@ -313,7 +316,10 @@ export class Finds {
   _read() { this.found.clear(); try { for (const id of JSON.parse(localStorage.getItem(STORE) || '[]')) this.found.add(id); } catch (e) { /* none saved */ } for (const f of this.list) f.found = this.found.has(f.id); }
   /** The finds that belong to a unit. */
   of(mark) { const L = this.list.filter((f) => f.mark === mark); return L.length ? L : null; }
-  *_build(id, B) { const f = this.get(id); yield* DO[id].build(B, f); f.glow = glowSprite('#fff6df', '#e0b25a'); f.glow.scale.setScalar(0.9); f.glow.position.copy(f.at); f.glow.position.y += 0.12; f.glow.material.uniforms.uA.value = 0; B.group.add(f.glow); f.where = [f.at.x, f.at.z]; f.state = 2; }
+  *_build(id, B) {
+    // (what is drawn on its own, and not with the rock, goes in a group of its own: put away past where it can be made out)
+    const f = this.get(id), G = B.group; f.group = B.group = new THREE.Group(); f.group.name = 'low-find-' + id; G.add(f.group); yield* DO[id].build(B, f); f.glow = glowSprite('#fff6df', '#e0b25a'); f.glow.scale.setScalar(0.9); f.glow.position.copy(f.at); f.glow.position.y += 0.12; f.glow.material.uniforms.uA.value = 0; B.group.add(f.glow); B.group = G; f.where = [f.at.x, f.at.z]; f.state = 2;
+  }
   register(I, game) { this.I = I; this.game = game; this._read(); for (const f of this.list) { f.item = null; if (f.state === 2) this.stand(f); } }
   /** Built: his to reach for now, and put as he left it. */
   stand(f) {
@@ -338,7 +344,7 @@ export class Finds {
     const p = ctx.pos; if (this._w.length) for (const w of this._w.slice()) if ((w[0] -= dt) <= 0) { this._w.splice(this._w.indexOf(w), 1); this._tell(w[1]); }
     for (const f of this.list) {
       const D = DO[f.id]; if (D.late && f.state === 2) D.late(f, dt); if (f.state !== 2) continue;
-      const d = Math.hypot(p.x - f.at.x, p.z - f.at.z); if (d > 46) continue;
+      const d = Math.hypot(p.x - f.at.x, p.z - f.at.z); f.group.visible = d < (D.see || 58); if (d > 46) continue;
       if (D.tick) D.tick(f, dt, ctx);
       // a glint that catches the eye from a way off, and goes as he comes to it
       const a = f.found ? 0 : clamp01((40 - d) / 16) * clamp01((d - 2) / 5) * (0.4 + 0.6 * Math.pow(Math.max(0, Math.sin(ctx.time * 1.6 + f.at.x)), 5)) * 0.7; f.glow.visible = a > 0.01; f.glow.material.uniforms.uA.value = a;

@@ -56,7 +56,7 @@ export class Forms {
     const mid = (P) => { let x = 0, z = 0; for (const p of P) { x += p[0]; z += p[1]; } x /= P.length; z /= P.length; return { x, z, r: Math.max(...P.map((p) => Math.hypot(p[0] - x, p[1] - z))) + 1 }; };
     add('fence', mid(FENCE), (B) => F.fence(B)); add('cairns', mid(CAIRNS), (B) => F.cairns(B));
     // the low rock, by squares of the country, so near ones are drawn together
-    const cells = new Map(); OUTCROPS.forEach((o, i) => { const k = Math.floor(o[0] / 80) + ',' + Math.floor(o[1] / 80); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); });
+    const cells = new Map(); OUTCROPS.forEach((o, i) => { const k = Math.floor(o[0] / 110) + ',' + Math.floor(o[1] / 110); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); });
     for (const [k, L] of cells) add('low-' + k, mid(L.map((i) => OUTCROPS[i])), function* (B) { for (const i of L) yield* M.outcrop(B, i); });
     lengths().forEach((S, i) => add('rim-' + i, S, (B) => rim(B, S), { far: true, skin: 'terrain', cast: false }));
   }

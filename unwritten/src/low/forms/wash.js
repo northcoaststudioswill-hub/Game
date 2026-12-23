@@ -4,7 +4,7 @@
 
 import { lerp, clamp, clamp01, smoothstep, makeRng, noise2, fbm2, TAU } from '../../core/math.js';
 import { face, mass, boulder, chain } from './rock.js';
-import { washLine, wallOut, footY, LIP } from './ground.js';
+import { washLine, wallOut, footY, LIP, TOP } from './ground.js';
 import { landField } from '../height.js';
 import { WASH } from './plan.js';
 import { ROW } from '../../world/strata.js';
@@ -20,8 +20,8 @@ export function* walls(B, i0, i1) {
     const sg = side ? 1 : -1; let run = [];
     const flush = function* () {
       if (run.length > 2) {
-        B.stone.push(face(B.strata, run, { amp: 0.26, erosion: 0.34, fracture: 0.3, minBed: 0.42, batter: 0.3, seed: 31 + i0 + side, back: [0.55, 1.2, 2.3], capY: (x, z, b) => land(x, z) + (b > 2 ? -0.06 : 0.05 * (1 - b / 2)) }));
-        chain(B.C, run, { th: 2.0, step: 2, walkable: true, climbable: true, lift: 0.02, tag: 'low-wash', camera: false });
+        B.stone.push(face(B.strata, run, { amp: 0.26, erosion: 0.34, fracture: 0.3, minBed: 0.42, batter: 0.3, seed: 31 + i0 + side, back: [0.55, 1.3, 3.1], capY: (x, z, b) => land(x, z) + (b > 2 ? -0.06 : 0.05 * (1 - b / 2)) }));
+        chain(B.C, run, { th: TOP, pad: 0.3, step: 2, walkable: true, climbable: true, lift: 0.02, tag: 'low-wash', camera: false });
         yield;
         // (what has come off it lies at its foot, inside the bed but never across it)
         for (let k = 3; k < run.length - 3; k += 4 + (k * 7 % 5)) { const p = run[k], r = 0.28 + 0.5 * noise2(k * 1.9, side + i0); if (p.top - p.bot < 1.8) continue; const x = p.x + p.nx * (0.5 + r), z = p.z + p.nz * (0.5 + r); B.stone.push(boulder(B.strata, x, B.y(x, z), z, r, 40 + k + side * 9)); if (r > 0.42) B.C.addCylinder({ x, z, r: r * 0.95, y0: p.bot - 1, y1: B.y(x, z) + r * 1.15, climbable: false, tag: 'low-wash' }); }
@@ -59,14 +59,14 @@ export function* falls(B) {
   for (let i = 5; i >= 1; i--) { const al = lerp(Math.cos(aw) * R, LIP.a1, i / 5), [x, z] = F.at(al, LIP.w); push(x, z, F.tz, -F.tx, F.floor + LIP.roof + 0.5); }
   arc(aw, Math.PI / 2 + 0.1, 11);
   const inHollow = (p) => p.top < F.floor + LIP.roof + 1;
-  B.stone.push(face(B.strata, pts, { amp: 0.26, erosion: 0.3, fracture: 0.3, minBed: 0.42, batter: 0.2, seed: 77, back: [0.5, 1.2, 2.3], capY: (x, z, b, p) => (inHollow(p) ? p.top : land(x, z) + (b > 2 ? -0.06 : 0.04)) }));
-  if (B.C) for (const c of [pts.slice(0, 13), pts.slice(11, 17), pts.slice(16, 23), pts.slice(22, 29), pts.slice(27)]) chain(B.C, c, { th: 1.7, step: 2, walkable: !inHollow(c[2]), climbable: false, tag: 'low-falls' });
+  B.stone.push(face(B.strata, pts, { amp: 0.26, erosion: 0.3, fracture: 0.3, minBed: 0.42, batter: 0.2, seed: 77, back: [0.5, 1.3, 3.1], capY: (x, z, b, p) => (inHollow(p) ? p.top : land(x, z) + (b > 2 ? -0.06 : 0.04)) }));
+  if (B.C) for (const c of [pts.slice(0, 13), pts.slice(11, 17), pts.slice(16, 23), pts.slice(22, 29), pts.slice(27)]) chain(B.C, c, { th: inHollow(c[2]) ? 1.7 : TOP, pad: 0.2, step: 2, walkable: !inHollow(c[2]), climbable: !inHollow(c[2]), tag: 'low-falls' });
   yield;
   // the lip: a thick bed the water ran over, worn into a groove where it left it
-  const at = F.at, o = [[LIP.a1 + 1.6, -LIP.w - 1.5], [R * 0.93, -LIP.w - 1.6], [LIP.a0 - 0.6, -LIP.w + 0.5], [LIP.a0 - 1.0, 0], [LIP.a0 - 0.5, LIP.w - 0.4], [R * 0.93, LIP.w + 1.6], [LIP.a1 + 1.6, LIP.w + 1.5]].map(([a, l]) => at(a, l));
+  const at = F.at, o = [[LIP.a1 + 2.6, -LIP.w - 2.5], [R * 0.93, -LIP.w - 2.2], [LIP.a0 - 0.6, -LIP.w + 0.5], [LIP.a0 - 1.0, 0], [LIP.a0 - 0.5, LIP.w - 0.4], [R * 0.93, LIP.w + 2.2], [LIP.a1 + 2.6, LIP.w + 2.5]].map(([a, l]) => at(a, l));
   const groove = (x, z) => { const la = (x - F.x) * -F.tz + (z - F.z) * F.tx, al = (x - F.x) * F.bx + (z - F.z) * F.bz; return land(x, z) + 0.06 - 0.4 * Math.exp(-(la * la) / 0.8) * smoothstep(LIP.a1 + 0.6, LIP.a0 + 0.8, al); };
   B.stone.push(mass(B.strata, { poly: o, ease: 0, y0: F.floor + LIP.roof, top: groove, seg: 0.7, under: true, belly: 0.1, dome: 0, rings: 5, amp: 0.24, erosion: 0.24, fracture: 0.3, minBed: 0.4, inset: (v) => 0.7 * (1 - smoothstep(0, 0.45, v)), seed: 78 }));
-  if (B.C) { const [x, z] = at((LIP.a0 + LIP.a1) / 2 + 0.2, 0); B.C.addBox({ x, z, hx: LIP.w + 1.2, hz: (LIP.a1 - LIP.a0) / 2 + 0.7, yaw: Math.atan2(F.bx, F.bz), y0: F.floor + LIP.roof, y1: land(x, z) + 0.02, walkable: true, climbable: false, tag: 'low-falls' }); }
+  if (B.C) { const [x, z] = at((LIP.a0 + LIP.a1) / 2 + 1.05, 0); B.C.addBox({ x, z, hx: LIP.w + 2.4, hz: (LIP.a1 - LIP.a0) / 2 + 1.55, yaw: Math.atan2(F.bx, F.bz), y0: F.floor + LIP.roof, y1: land(x, z) + 0.02, walkable: true, climbable: false, tag: 'low-falls' }); }
   yield;
   // two blocks against the wall on the sunny side: up, and up, and out
   const top = land(...at(1.5, R + 0.8)), H = top - F.floor;

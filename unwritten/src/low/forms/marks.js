@@ -8,7 +8,7 @@ import { roadLine, landField } from '../height.js';
 import { MARKS, OUTCROPS } from './plan.js';
 import { face, mass, boulder, chain, ringPts, evenLoop, oval } from './rock.js';
 import { cellPoly } from './wash.js';
-import { BROW, browEdge, browTop, BACK } from './ground.js';
+import { BROW, browEdge, browTop, TOP } from './ground.js';
 
 const pushRing = (B, poly, top, bot, o = {}) => { if (B.C) chain(B.C, ringPts(poly, o.n || 14, top, bot, o.grow || 0), { closed: true, step: 1, th: 1.3, ...o }); };
 /** Fallen blocks: [x, z, r, seed]; walls for the ones he would walk into. */
@@ -125,12 +125,12 @@ export function* brow(B) {
   }
   // (its ends turned back into the slope)
   for (const [p, i] of [[pts[0], 0], [pts[pts.length - 1], 1]]) { const q = { ...p, x: p.x + (i ? 1 : -1), z: p.z + 2.4, bot: p.top - 0.9 }; if (i) pts.push(q); else pts.unshift(q); }
-  B.stone.push(face(B.strata, pts, { amp: 0.4, erosion: 0.6, fracture: 0.44, minBed: B.far ? 2.4 : 0.6, batter: 0.9, seed: 71, back: B.far ? [1.2, 9] : [0.6, 1.3, 2.4], capY: (x, z, b) => browTop(x, z, landField(x, z)) + (b > 2 ? -0.05 : 0.03) }));
-  if (B.C) chain(B.C, pts, { th: 2.1, step: 2, walkable: true, climbable: true, lift: 0, tag: 'low-brow' });
+  B.stone.push(face(B.strata, pts, { amp: 0.4, erosion: 0.6, fracture: 0.44, minBed: B.far ? 2.4 : 0.6, batter: 0.9, seed: 71, back: B.far ? [1.2, 9] : [0.6, 1.4, 3.1], capY: (x, z, b) => browTop(x, z, landField(x, z)) + (b > 2 ? -0.05 : 0.03) }));
+  if (B.C) chain(B.C, pts, { th: TOP, pad: 0.25, step: 2, walkable: true, climbable: true, lift: 0, tag: 'low-brow' });
   yield;
   if (B.far) return;
   const r = makeRng(717), L = []; for (let i = 0; i < 11; i++) { const x = BROW.x + r.range(-19, 19); L.push([x, browEdge(x) - r.range(1.2, 6.5) , r.range(0.45, 1.35), 41 + i]); }
-  yield* fall(B, L); void BACK;
+  yield* fall(B, L);
 }
 
 // ------------------------------------------------------------------ the towers

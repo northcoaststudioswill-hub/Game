@@ -7,15 +7,15 @@ import { landField } from '../height.js';
 import { rimRuns, rimWander } from './plan.js';
 import { face, chain, boulder } from './rock.js';
 
-const LEN = 46, SEG = 1.15;
+const LEN = 64, SEG = 1.15;
 let _P = null;
 const runs = () => _P || (_P = rimRuns(SEG).map((R) => { for (const p of R) { const w = rimWander(p.x, p.z, p.t, noise2); p.x += p.nx * w; p.z += p.nz * w; } const n = R.length; return R.map((p, i) => { const a = R[Math.max(0, i - 1)], b = R[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; return { ...p, nx: (b.z - a.z) / l, nz: -(b.x - a.x) / l }; }); }));
 /** How high it stands at t: steps down and up in whole beds, and to nothing at each run's ends. */
 const high = (p) => (6 + 7.5 * smoothstep(0.3, 0.75, noise2(p.t * 0.021 + 11, 3.3)) + 1.8 * Math.floor(3 * noise2(p.t * 0.07, 8.8)) / 3) * lerp(0.3, 1, smoothstep(3, 30, p.end));
 /** The lengths: { x, z, r, run, i0, i1 }. */
 export function lengths() {
-  const out = [], n = Math.round(LEN / SEG);
-  runs().forEach((R, run) => { for (let i = 0; i < R.length - 2; i += n) { const i1 = Math.min(R.length - 1, i + n), a = R[i], b = R[i1], m = R[(i + i1) >> 1]; out.push({ x: m.x, z: m.z, r: Math.max(Math.hypot(a.x - m.x, a.z - m.z), Math.hypot(b.x - m.x, b.z - m.z)), run, i0: i, i1 }); } });
+  const out = [];
+  runs().forEach((R, run) => { const n = Math.ceil(R.length / Math.max(1, Math.round(R.length * SEG / LEN))); for (let i = 0; i < R.length - 2; i += n) { const i1 = Math.min(R.length - 1, i + n), a = R[i], b = R[i1], m = R[(i + i1) >> 1]; out.push({ x: m.x, z: m.z, r: Math.max(Math.hypot(a.x - m.x, a.z - m.z), Math.hypot(b.x - m.x, b.z - m.z)), run, i0: i, i1 }); } });
   return out;
 }
 export function* rim(B, S) {
