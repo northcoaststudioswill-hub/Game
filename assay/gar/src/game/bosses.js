@@ -80,7 +80,7 @@ export const BOSSES = {
     win: 'THE VALLEY HOLDS',
     outro: ['THE GILDING ON ME SHINES. WHAT IS UNDER IT DOES NOT.', 'THEY CHANT A NAME I BOUGHT. NOT THE ONE I WAS BORN WITH.'],
     // twice the canon waves' weight: cadets and lancers, a picket or two, a blade late
-    roster: 'cclcclcccllcpcclcclcdcclcpclcc', field: 8, group: 3, allies: 5, pressure: 2, sash: '#a8343a', cloakOn: true,
+    roster: 'cclnclfscllnpcclsclndfclspclnc', field: 8, group: 3, allies: 5, pressure: 2, sash: '#a8343a', cloakOn: true,
   },
   keep: {
     day: 50, dayName: 'The last day', arena: 'keep', time: 'noon', title: 'THE KEEP', sub: 'Lucan Aurel. The last day of the Assay.', cardDay: 'THE LAST DAY', keep: true, boots: true,

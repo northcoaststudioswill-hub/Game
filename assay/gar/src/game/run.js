@@ -201,8 +201,12 @@ ARENAS.keep = { name: 'The keep', note: 'The last day. Her son holds it.', c: [0
 // the rank and file go down to a few cuts. The ones to respect are few.
 export const FOES = {
   c: { name: 'Cadet', hp: 24, poise: 10, speed: 3.7, dmg: 0.5, atk: 0.72, cool: 1.5 },
+  // and three more out of the same ranks (OURS), told apart by how they stand and what they have on (char/kit.js; how they fight: ai.js, CadetAI)
+  n: { name: 'Green cadet', hp: 20, poise: 8, speed: 3.9, dmg: 0.45, atk: 0.9, cool: 1.25, way: 'early', reach: -0.35, step: 0.45, scale: 0.97, kit: ['roll'] },     // swings before he is near enough, and falls over his own blow
+  s: { name: 'Steady hand', hp: 34, poise: 20, speed: 3.6, dmg: 0.65, atk: 0.86, cool: 3.4, way: 'wait', kit: ['hat'] },                    // steps out of a cut and answers it. He will not start it
+  f: { name: 'File leader', hp: 52, poise: 26, speed: 3.6, dmg: 0.7, atk: 0.8, cool: 1.9, way: 'lead', scale: 1.02, kit: ['pennon'] },      // stands off and sends the others in, by twos. Without him they lose heart
   l: { name: 'Lancer', hp: 30, poise: 14, speed: 3.3, dmg: 0.65, atk: 0.62, cool: 1.9, long: true, reach: 0.7, blade: 1.42 },             // a long blade held out: thrusts from beyond a sword's reach
-  p: { name: 'Picket', hp: 46, poise: 30, speed: 3.3, dmg: 0.7, atk: 0.72, cool: 1.3, guards: true, scale: 1.02 },                         // holds a guard: light cuts are turned until it is broken
+  p: { name: 'Picket', hp: 44, poise: 38, speed: 2.7, dmg: 0.95, atk: 0.62, cool: 2.3, guards: true, way: 'wall', scale: 1.06, kit: ['shield', 'helm'] },   // behind a shield: light cuts are turned until it is broken, and then he has not got one
   d: { name: 'Blade', hp: 120, poise: 46, speed: 3.9, dmg: 0.95, atk: 0.9, cool: 0.8, parry: 0.22, scale: 1.06, keen: 4, gilt: true },   // a trained duellist among the cadets
 };
 // House Violet beside him. They hold a man each; they do not win the day for him.
@@ -234,6 +238,12 @@ function roster(type, depth, r) {
   else { total = n(5 + depth * 3); lancers = depth > 0.5 ? 2 : 1; pickets = 0; blade = true; }
   const out = shuffle([...Array(lancers).fill('l'), ...Array(pickets).fill('p'), ...Array(Math.max(1, total - lancers - pickets - (blade ? 1 : 0))).fill('c')], r);
   if (out[0] !== 'c') { const k = out.indexOf('c'); [out[0], out[k]] = [out[k], out[0]]; }          // the first man in is a plain cadet
+  // who the plain cadets are: the first days are full of boys who have never done it; later there are some who have, and somebody to tell them what to do.
+  // (No new throw of the dice: a run in hand opens on the same days as before)
+  const plain = out.map((t, i) => t === 'c' ? i : -1).filter(i => i > 0), m = plain.length, turn = (k, at) => { const i = plain[Math.min(m - 1, Math.floor(at * m))]; if (i !== undefined && out[i] === 'c') out[i] = k; };
+  if (depth >= 0.25 && type !== 'blade') turn('f', type === 'battle' ? 0.12 : 0.3); if (type === 'battle' && depth > 0.7) turn('f', 0.7);
+  for (let k = 0, g = Math.round(m * (0.42 - depth * 0.2)); k < g; k++) turn('n', (k + 0.45) / g);
+  for (let k = 0, g = Math.min(5, Math.round(m * depth * 0.42)); k < g; k++) turn('s', (k + 0.8) / g);
   if (blade) out.splice(type === 'blade' ? Math.min(2, out.length) : out.length - 3, 0, 'd');       // a blade leads his own file; in the line he comes late
   return out;
 }

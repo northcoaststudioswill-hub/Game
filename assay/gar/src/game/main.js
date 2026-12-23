@@ -51,6 +51,7 @@ import { tread, treadClear, treadTick } from '../world/trample.js';
 import { NIGHTS } from './nights.js';
 import { KEEP } from '../world/keep.js';
 import { ASSAYER, ASSAY2, FOLK_OWN, AUDITOR, WARDEN_POST, KESTREL_STACK } from '../char/assay2.js';
+import { kitFor } from '../char/kit.js';
 import { MEMORIES, memory, newMods, loadLedger, saveLedger, clearLedger, checkpoint, dropCheckpoint, resumeRun, accounts, currentAccount, useAccount, makeAccount, renameAccount, deleteAccount, ARENAS, FOES, ALLY, newRun, roomTotal, offer, closeRun, recallBefore, howLocked, CALENDAR, dayWord, HOUR_WORD } from './run.js';
 
 const Q = new URLSearchParams(location.search);
@@ -340,7 +341,13 @@ const yieldFrame = () => new Promise(r => setTimeout(r, 16));
 // Some steps (a head) cannot be cut finer than a few hundred milliseconds, so while he is being walked about the
 // room nothing is built at all; it goes on when he stands, when the ledger is open, and behind the welcome note.
 const SLICE = () => (G.waiting ? 250 : G.view !== 'hub' || G.mode === 'welcome' ? 40 : G.mode === 'hub' && !G.bookOpen && G.t - (G.movedT ?? -9) < 1.5 ? -1 : 8);
-const CADET_DEF = (i) => ({ ...TEAL_CADET, expressive: true, hair: { ...TEAL_CADET.hair, seed: 31 + i * 7 }, gear: { ...TEAL_CADET.gear, sword: { len: 0.84, width: 0.022, guard: 0.15, guardMat: 'steel', gripMat: 'cloth' } } });
+// Four of House Teal to make the rest from, not the same face forty times (OURS; the first is who they all were)
+const TEALS = [{},
+  { height: 1.74, skin: '#c08d68', hair: { style: 'pinned', color: '#2a211c' }, face: { jaw: 0.95, chin: 0.94, cheek: 1.1, narrow: 0.96, faceLen: 0.98, eyeSize: 1.1, eyeTilt: 6, eyeSharp: 0.6, lidOpen: 0.78, nose: 0.9, mouth: 0.98, brow: 0, browAngle: 0.6, browArch: 1.1, browThick: 0.95, smile: 0, lash: 1.15, iris: '#7a5a34', browCol: '#241a14' } },
+  { height: 1.84, skin: '#e0b797', hair: { style: 'swept', color: '#8a5f34' }, face: { jaw: 1.1, chin: 1.08, cheek: 0.96, narrow: 0.98, faceLen: 1.06, eyeSize: 0.96, eyeTilt: -3, eyeSharp: 0.45, lidOpen: 0.66, nose: 1.12, mouth: 1.06, brow: 0.002, browAngle: -1.2, browArch: 0.7, browThick: 1.45, smile: -0.1, iris: '#5b7488', browCol: '#5c3f24' } },
+  { height: 1.79, skin: '#8a5a3e', hair: { style: 'crop', color: '#17120f' }, face: { jaw: 1.02, chin: 1.04, cheek: 1.08, narrow: 1.03, faceLen: 1.0, eyeSize: 1.02, eyeTilt: 2, eyeSharp: 0.35, lidOpen: 0.74, nose: 1.02, mouth: 1.16, brow: 0.001, browAngle: 0.2, browArch: 0.9, browThick: 1.25, smile: 0.05, iris: '#3f2c1e', browCol: '#15100d' } }];
+const CADET_DEF = (i) => { const T = TEALS[i] || {}; return { ...TEAL_CADET, ...T, face: { ...TEAL_CADET.face, ...T.face }, expressive: true, hair: { ...TEAL_CADET.hair, ...T.hair, seed: 31 + i * 7 }, gear: { ...TEAL_CADET.gear, sword: { len: 0.84, width: 0.022, guard: 0.15, guardMat: 'steel', gripMat: 'cloth' } } }; };
+const KIN = P.line[0] >= 8 ? 4 : 2;
 // where boot time goes, for ?prof=1 and window.GAME.bootT
 const bootT = [], bt0 = performance.now(); let btl = bt0;
 const mark = (n) => { const t = performance.now(); bootT.push([n, Math.round(t - btl)]); btl = t; };
@@ -348,7 +355,7 @@ const mark = (n) => { const t = performance.now(); bootT.push([n, Math.round(t -
 // Someone left out of here is still built, only slowly; Baked.miss names them
 const bodies = () => { const q = P.char, L = [[CLERK, { quality: q * 0.56 }], [KAEL, { quality: q }], [CAPTAIN, { quality: q }], [LUCAN, { quality: 0.36 * q }], [DORIAN, { quality: q * 0.85 }]];
   if (P.watchers) L.push([TEAL_CADET, { quality: 0.3 * q }], [VIOLET_CADET, { quality: 0.3 * q }]);
-  for (const i of [0, 1]) L.push([CADET_DEF(i), { quality: P.crowd * q, coarse: 1.45 }], [VIOLET_LINE(i), { quality: P.crowd * q, coarse: 1.45 }]);
+  for (let i = 0; i < KIN; i++) L.push([CADET_DEF(i), { quality: P.crowd * q, coarse: 1.45 }]); for (const i of [0, 1]) L.push([VIOLET_LINE(i), { quality: P.crowd * q, coarse: 1.45 }]);
   L.push([WARDEN_POST, { quality: q * 0.7 }], [KESTREL_STACK, { quality: q * 0.75 }], [AUDITOR, { quality: q * 0.7 }], [LUCAN_KEEP, { quality: q * 0.8 }]);
   for (const d of VIOLET_MORE) L.push([d, { quality: P.crowd * q, coarse: 1.45 }]);
   L.push([ASSAYER, { quality: q * 0.6, coarse: 1.3 }]);
@@ -482,12 +489,12 @@ async function buildPool() {
     G.world.chamber.people(galleryFigures(c, men[0].an, posesFor(c), { cell: qName === 'mobile' ? 0.046 : 0.028 })); men.forEach((q, i) => { q.an.guard = bearing(posesFor(q.c), i); }); G.bearers = men;
     await pause();
   }
-  const side = async (n, defOf, team, name, pool, trail) => {
+  const side = async (n, defOf, team, name, pool, trail, kin = 2) => {
     const base = [];
     for (let i = 0; i < n; i++) {
       await pause();
       let c;
-      if (i < 2) { c = lighten(await buildCharacterAsync(defOf(i), { quality: P.crowd * P.char, coarse: 1.45 }, SLICE)); if (team === 'violet' && c.cape) { c.cloak = c.cape; c.cape = null; } base.push(c); }
+      if (i < kin) { c = lighten(await buildCharacterAsync(defOf(i), { quality: P.crowd * P.char, coarse: 1.45 }, SLICE)); if (team === 'violet' && c.cape) { c.cloak = c.cape; c.cape = null; } base.push(c); }
       else {
         c = cloneCharacter(base[i % base.length]);
         // not the same man twice: his own hair, a shade of skin, a little height
@@ -499,11 +506,13 @@ async function buildPool() {
       c.build = 0.97 + ((i * 5) % 4) * 0.02;
       const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: SPAWN[i % 3], facing: 0, hp: 24, poise: 12, speed: 3.6, team, name });
       f.trail = G.fx.trail(c.sockets.blade, trail);
+      if (team === 'teal') f.kit = kitFor(c);
+      if (team === 'teal' && KIN > 2 && c.expr) { c.expr.cap = Math.max(c.expr.cap, 9); for (const _ of c.expr.warmSome(['stern', 'fear', 'strike', 'hurt', 'strain', 'shut', 'shout'], renderer)) await new Promise(r => setTimeout(r, 0)); }
       f.update(1 / 60); chalked(f); c.root.visible = false; f.hp = 0;
       pool.push(f);
     }
   };
-  await side(nt, CADET_DEF, 'teal', 'Teal cadet', G.pool, [0.8, 0.95, 1]);
+  await side(nt, CADET_DEF, 'teal', 'Teal cadet', G.pool, [0.8, 0.95, 1], KIN);
   await side(nv, VIOLET_LINE, 'violet', 'Violet cadet', G.vpool, [1, 0.9, 0.8]);
   if (!G.vmore) { const L = []; for (const d of VIOLET_MORE) { await pause(); const c = lighten(await buildCharacterAsync(d, { quality: P.crowd * P.char, coarse: 1.45 }, SLICE)); c.root.visible = false; if (c.cape) c.cape = null; L.push(c); } G.vmore = L; }
   warmAll();
@@ -718,10 +727,39 @@ function fresh(f) {
   f.queued = null; f.move.set(0, 0); f.vel.set(0, 0, 0); f.anim.stop(0.01); f.anim.replant(); f.stats = { hits: 0, taken: 0, parries: 0, maxCombo: 0 }; f.combo = 0; if (f.trail) f.trail.on = false;
 }
 function hideVant() { const V = G.vant; V.c.root.visible = false; V.state = 'cine'; V.trail.on = false; V.c.wear.uTele.value = 0; }
+// a cadet again, and nothing on him but what he was made in
+function plain(f) { f.kit.show(); f.shieldOff = true; f.pose = null; if (f.guard0) { f.anim.guard = f.guard0; f.anim.moves.stances.guardHigh = f.high0; f.anim.def = f.def; f.anim.force = true; } }
+// the shield struck off a man's arm: it goes over his shoulder, comes down on its rim, and lies there
+function flingShield(f) {
+  const s = f.kit?.parts.shield; if (!s?.visible) return; s.updateWorldMatrix(true, true); s.visible = false; f.shieldOff = true; f.guarding = false;
+  const L = G.flung || (G.flung = []); let q = L.find(x => x.f === f); if (!q) { q = { f, o: s.clone() }; scene.add(q.o); L.push(q); }
+  s.matrixWorld.decompose(q.o.position, q.o.quaternion, q.o.scale); q.o.visible = true; const away = f.pos.clone().sub(G.kael.pos).setY(0).normalize();
+  q.v = new THREE.Vector3(away.x * 2.6 - away.z * 1.6, 3.4, away.z * 2.6 + away.x * 1.6); q.w = new THREE.Vector3(away.z, 0.3, -away.x).normalize(); q.s = 11; q.t = 0;
+  G.fx.sparks(q.o.position.clone(), [0, 1, 0], 18); G.fx.dust(q.o.position.clone(), 8, [0.62, 0.5, 0.36]);
+}
+const FLAT = new THREE.Quaternion(), _qd = new THREE.Quaternion();
+function flungTick(dt) {
+  for (const q of G.flung || []) { if (!q.o.visible || q.s === 0) continue; q.t += dt; q.v.y -= 12 * dt; q.o.position.addScaledVector(q.v, dt); q.o.quaternion.premultiply(_qd.setFromAxisAngle(q.w, q.s * dt)); const y = G.world.height(q.o.position.x, q.o.position.z) + 0.03;
+    if (q.o.position.y < y + 0.2 && q.v.y < 0) { if (q.v.y < -2.2) { q.v.set(q.v.x * 0.4, -q.v.y * 0.34, q.v.z * 0.4); q.s *= 0.5; G.fx.dust(q.o.position.clone(), 5); Audio.play('laid', 0.6); } else { FLAT.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, q.t * 5)); q.o.quaternion.copy(FLAT); q.o.position.y = y; q.s = 0; } } }
+}
+// The one they looked to is down (OURS): the rest of them give ground, and what was holding them up goes out of them
+function leaderDown(D, by) {
+  const K = G.kael, L = G.foes.filter(f => f !== D && f.hp > 0); if (!L.length) return;
+  for (const f of L) if (f.ai && f.pos.distanceTo(D.pos) < 12) { f.ai.scare = 1.8 + Math.random() * 0.8; f.ai.cool = Math.max(f.ai.cool, 1.6); f.poise = Math.min(f.poise, f.maxPoise * 0.5); }
+  if (by === K) K.fury = Math.min(100, K.fury + 12); G.ring.callTill = 0; ENV.pop('THEIR LEADER IS DOWN', head(D), 'gold');
+}
+// What to do about each of them, said once in a run's fighting and once only (OURS): a line at the foot of the screen, when he is near enough to be looked at
+const KNOW = { n: 'A green cadet swings too soon. Let it miss, and cut in on the stumble.', s: 'A steady hand waits for a cut, and answers it. Kick, or let them go first.', p: 'The shield turns a light cut. Kick it, or keep at it until it breaks.', f: 'The one with the pennon sends the others in. Take that one first.' };
+function knowTick() {
+  const S = G.ledger.seen; if (G.t < (G.knowAt || 0) || vTalk() || G.tut || G.mode !== 'fight') return;
+  const f = G.foes.find(q => q.hp > 0 && KNOW[q.kind] && !S['met_' + q.kind] && q.pos.distanceTo(G.kael.pos) < 6.5); if (!f) return;
+  S['met_' + f.kind] = 1; G.knowAt = G.t + 9; saveLedger(G.ledger); ENV.pop(f.kindName.toUpperCase(), head(f), 'gold'); const r = G.room; ui.sub(null, KNOW[f.kind], { hint: true }); setTimeout(() => { if (G.room === r && G.mode === 'fight') ui.sub(null); }, 4600);
+}
 function clearFoes() {
   for (const f of [...G.pool, ...G.vpool]) { f.c.root.visible = false; f.trail.on = false; f.hp = 0; f.ai?.drop(); f._att = null; }
   hideBosses(); if (GUARDS && !G.walk) for (const f of GUARDS) { f.c.root.visible = false; f.trail.on = false; }
   for (const f of G.pool) if (f.gaveUp) rise(f);
+  for (const f of G.pool) if (f.kit) plain(f); if (G.flung) for (const s of G.flung) s.o.visible = false;
   G.foes = []; G.ais = []; G.allies = []; lampCrowd(false); if (G.ring) G.ring.day = null;
   for (const R of [G.ring, G.vring]) { R.token = null; R.all = []; R.tokens.clear(); R.max = 1; }
   if (G.kael) G.kael._att = null;
@@ -950,7 +988,12 @@ function carry(m) {
 // what kind of man a pooled body is today: his health, his reach, how he is told apart
 const GILT = new THREE.Color('#d9b45a');
 function dress(f, o) {
-  f.maxHp = o.hp; f.maxPoise = o.poise; f.speedMax = o.speed; f.dmgScale = o.dmg ?? 1; f.kindName = o.name; f.reach = o.reach || 0;
+  if (f.kit) {   /* House Teal's own; a man with a name keeps the stance he has */
+    f.kit.show(o.kit); f.faces = KIN > 2 && f.c.expr ? (o.way === 'early' ? ['fear', 'fear'] : ['stern', 'strain']) : null; f.shieldOff = !(o.kit || []).includes('shield'); f.pose = null;
+  { const W = o.way ? WAYS[o.way] : null, A = f.anim, S = A.moves.stances; f.guard0 = f.guard0 || A.guard; f.high0 = f.high0 || S.guardHigh; A.guard = W ? { ...f.guard0, ...W } : f.guard0; S.guardHigh = o.way === 'wall' ? { ...f.guard0, ...WAYS.wallUp } : f.high0; A.force = true;
+    A.def = o.way === 'early' ? (f.def0 || (f.def0 = { ...f.def, move: { ...f.def.move, nerves: 0.5, tremble: 0.75 } })) : f.def; }
+  }
+  f.maxHp = o.hp; f.maxPoise = o.poise; f.speedMax = o.speed; f.dmgScale = o.dmg ?? 1; f.kindName = o.name; f.reach = o.reach || 0; f.stepK = o.step ?? 1;
   f.c.root.scale.setScalar((o.scale || 1) * (f.c.build || 1));
   const bl = f.c.sockets.blade; if (bl) bl.group.scale.set(1, 1, o.blade || 1);          // a lancer's blade is half as long again
   // a trained blade wears gilt at the shoulder, where a cadet wears his House's colour
@@ -962,7 +1005,7 @@ function edge(A, ang, back = 0.7) {
   return [A.c[0] + Math.sin(ang) * rx, A.c[1] + Math.cos(ang) * rz];
 }
 // one who put his blade down is given it back, and is on his feet again
-function rise(f) { f.gaveUp = false; mend(f); f.anim.override = null; f.state = 'idle'; G.cue.delete(f); }
+function rise(f) { f.gaveUp = false; f.kit?.show(); mend(f); f.anim.override = null; f.state = 'idle'; G.cue.delete(f); }
 function spawnFoe(ty, k = 0, n = 1) {
   const K = G.kael, R = G.room, A = ARENAS[R.arena];
   // the body that has lain longest
@@ -1000,7 +1043,7 @@ const kindWords = (room) => { const c = {}; for (const t of room.roster) c[t] = 
 // what a door shows before it is opened: the day, the ground, who is there and what the day brings back
 function doorCard(room) {
   const A = ARENAS[room.arena], c = kindWords(room), n = room.roster.length;
-  const who = [c.l ? `${dayWord(c.l)} lancer${c.l > 1 ? 's' : ''}` : '', c.p ? `${dayWord(c.p)} picket${c.p > 1 ? 's' : ''}` : '', c.d ? 'a trained blade' : ''].filter(Boolean).join(', ');
+  const who = [c.f ? `${dayWord(c.f)} file leader${c.f > 1 ? 's' : ''}` : '', c.l ? `${dayWord(c.l)} lancer${c.l > 1 ? 's' : ''}` : '', c.p ? `${dayWord(c.p)} picket${c.p > 1 ? 's' : ''}` : '', c.d ? 'a trained blade' : ''].filter(Boolean).join(', ');
   return { room, tag: `Day ${dayWord(room.day)} · ${A.name}${HOUR_WORD[room.time] ? ' · ' + HOUR_WORD[room.time] : ''}`, name: room.name,
     line: null,
     text: `House Teal, ${dayWord(n)}${who ? ` (${who})` : ''}.${room.allies ? ' House Violet stands with him.' : ' He goes alone.'}<br><b>${room.reward === 'bread' ? 'Bread and water: a third of his health back.' : 'A memory comes back.'}</b>` };
@@ -1111,7 +1154,7 @@ function dayTick(dt) {
   } else if (D.type === 'blade') {
     if (!D.lead) D.lead = G.foes.find(f => f.kind === 'd' && f.hp > 0) || null; else if (D.lead.hp <= 0 && !D.end) { D.end = 1; D.shy = 1.9; }
   } else if (D.type === 'skirmish' && R.spawned >= R.roster.length && R.roster.length > 3) {
-    const f = G.foes.find(q => q.hp > 0); if (standing() !== 1 || f.kind !== 'c' || f.state === 'down') { D.end = 0; return; }
+    const f = G.foes.find(q => q.hp > 0); if (standing() !== 1 || !'cns'.includes(f.kind) || f.state === 'down') { D.end = 0; return; }
     D.shy = 0.2; D.end += dt; const at = f.pos, dx = at.x - K.pos.x, dz = at.z - K.pos.z;
     cue(f, D.end < 0.95 ? { face: 'aghast', look: () => new THREE.Vector3(at.x + dx * 3, at.y + 1.4, at.z + dz * 3) } : { face: 'aghast', look: () => K.headPos() });   /* behind him; and there is nobody there */
     if (D.end > 1.5 && (f.state === 'idle' || f.state === 'move') && (K.state !== 'action' || Math.hypot(dx, dz) > 2.6)) {
@@ -3303,7 +3346,8 @@ function bowling(dt) {
   }
 }
 function strike(A, D) {
-  const r = resolve(A, D, ENV); if (!r) return;
+  const now = A.action, wall = D.guarding && D.kit?.parts.shield.visible, r = resolve(A, D, ENV); if (!r) return; if (now && r.res !== 'evade') now.landed = true;
+  if (wall && (r.res === 'break' || (r.clip.guardBreak && r.res !== 'evade' && r.res !== 'parry'))) { flingShield(D); if (r.res === 'hit' || r.res === 'stagger') { D.stagger(A.pos.clone().sub(D.pos).setY(0).normalize(), 1.6, 'broken'); r.res = 'break'; } }   /* a boot in the middle of it, or one cut too many */
   feedback(r, ENV); hitSound(r, D === G.kael || A === G.kael || D === G.vant || D === G.dorian ? 1 : 0.7);
   if (G.tut) lessonNote(r);
   const K = G.kael, V = G.vant, m = G.mods, duel = G.enc === 'duel', { res, dmg } = r;
@@ -3422,7 +3466,7 @@ function putDown(D, by = G.kael) {
   if (D.breaks && !D.broken) return;   // he cannot be beaten down
   if (D.boss && G.room?.kind === 'boss') { G.felled++; if (G.run) G.run.felled++; G.time.slow = Math.max(G.time.slow, G.foes.some(f => f.hp > 0) ? 0.5 : 1.2); return; }
   G.felled++; if (G.run) G.run.felled++;
-  D.ai?.drop();
+  D.ai?.drop(); if (D.kind === 'f') leaderDown(D, by);
   if (by !== K) return;
   remark('kill', 3, 0.5);
   if (m.feed) K.hp = Math.min(K.maxHp, K.hp + m.feed);
@@ -3615,6 +3659,18 @@ async function ownBodies(list) { const own = {}; for (const o of list) if (OWN_B
 // when Voss has come down. Laid over the school's guard, so whatever a pose does not name stays the school's.
 const nv3 = (v) => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
 const bladeAt = (p, aim, up, pole = [-0.7, -0.4, -0.4]) => ({ p, aim: nv3(aim), up: nv3(up), blade: true, pole }), handAt = (p, aim, up, pole = [0.75, -0.3, -0.5]) => ({ p, aim: nv3(aim), up: nv3(up), pole });
+// How each kind stands between blows (OURS)
+const WAYS = {
+  // both hands on it, the shoulders up round his ears, and he cannot keep the point still
+  early: { hips: [0, -0.07, -0.06], hipRot: [0, 20, 0], spine: [10, -12, 0], neck: [2, -4, 0], head: [-4, -4, 0], clavR: [0, 0, -15], clavL: [0, 0, 15], R: bladeAt([-0.08, -0.16, 0.34], [0.12, 0.66, 0.74], [0, 0.74, -0.66], [-0.75, -0.6, 0]), L: handAt([-0.02, -0.22, 0.31], [-0.95, 0.1, 0.1], [0, 0.6, 0.8], [0.75, -0.5, 0]), gripR: 1, gripL: 0.85 },
+  // upright, his weight on the back foot, the point down in front of him: come on, then
+  wait: { hips: [0, -0.06, -0.06], hipRot: [0, 30, 0], spine: [0, -20, 0], neck: [0, -4, 0], head: [2, -6, 0], R: bladeAt([-0.2, -0.36, 0.34], [0.16, -0.42, 0.89], [0, 0.9, 0.42], [-0.7, -0.6, -0.1]), L: handAt([0.24, -0.3, 0.2], [-0.1, -0.2, 0.97], [0, 1, 0.2], [0.8, -0.5, -0.2]), gripL: 0.15, fR: { p: [-0.07, 0.086, 0.22], yaw: -4 }, fL: { p: [0.13, 0.086, -0.26], yaw: 72 } },
+  // the blade carried up at the shoulder, on parade, the other hand on his hip
+  lead: { hips: [0, -0.02, 0], hipRot: [0, 16, 0], spine: [-2, -12, 0], neck: [0, -2, 0], head: [-3, -2, 0], R: bladeAt([-0.2, -0.3, 0.24], [-0.05, 0.97, 0.12], [0, -0.12, 0.97], [-0.8, -0.5, -0.2]), L: handAt([0.24, -0.37, -0.02], [-0.45, -0.35, -0.8], [-0.6, 0.6, 0.2], [1, -0.1, -0.35]), gripL: 0.5 },
+  // the shield in front of all of him, and the blade back over his shoulder with his weight behind it
+  wall: { hips: [0, -0.09, 0], hipRot: [0, -24, 0], spine: [10, 10, 0], neck: [0, 4, 0], head: [0, 6, 0], R: bladeAt([-0.27, -0.02, 0.1], [-0.12, 0.86, -0.42], [0, 0.42, 0.86], [-0.85, -0.3, -0.35]), L: handAt([0.0, -0.17, 0.36], [-0.97, 0.12, 0.05], [-0.05, 0.1, -1], [0.9, -0.42, 0.1]), gripL: 1, fL: { p: [0.13, 0.086, 0.24], yaw: 8 }, fR: { p: [-0.16, 0.086, -0.2], yaw: -44 } },
+};
+WAYS.wallUp = { ...WAYS.wall, hips: [0, -0.12, 0.02], spine: [14, 8, 0], L: handAt([0.0, -0.06, 0.38], [-0.97, 0.12, 0.05], [-0.05, 0.1, -1], [0.9, -0.42, 0.1]) };
 const STANCE = {
   // one guard cut in two and shared between them: Ansa's right side leads and her point is low, Oria's left leads and hers is high
   ansa: { guard: { hipRot: [0, 32, 0], spine: [4, -24, 0], R: bladeAt([-0.14, -0.32, 0.38], [0.14, 0.22, 0.96], [0, 0.97, -0.22], [-0.7, -0.6, 0]) } },
@@ -4117,7 +4173,7 @@ G.renderer = renderer; G.scene = scene;
 // the graphics card can drop the page (memory, a tab in the background): say so instead of freezing on a black screen
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); let d = document.getElementById('gllost'); if (!d) { d = document.body.appendChild(document.createElement('div')); d.id = 'gllost'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;padding:12px 16px;background:#5a1a12;color:#f2ead6;font:14px/1.5 monospace;z-index:999;text-align:center'; } d.textContent = 'The graphics were lost (the device ran short of memory). Waiting for them to come back; if they do not, reload the page. Progress is saved.'; });
 renderer.domElement.addEventListener('webglcontextrestored', () => document.getElementById('gllost')?.remove());
-G.dev = { wood: woodScene, bread, remembers, offer: () => offer(G.run, G.ledger), LOD, closeUp, muster, ranks: () => RANKS, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
+G.dev = { kind: (f, k) => { f.kind = k; dress(f, FOES[k]); }, wood: woodScene, bread, remembers, offer: () => offer(G.run, G.ledger), LOD, closeUp, muster, ranks: () => RANKS, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
 G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); putDown(f, null); } } };
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
 G.bot = !!Q.get('bot');
@@ -4278,7 +4334,7 @@ function loop(now) {
     if (G.enc === 'walk') walkTick(dt * ts, pressed);   // walking, and in the fist fight with Thorne: it is what notices he stays down
     for (const a of walking ? ['jump', 'dodge'] : ['guard', 'strike', 'kick', 'jump', 'dodge', 'hook', 'eleven', 'launch', 'boot']) if (pressed.has(a)) doAction(a);
     bowling(dt * ts);
-    for (const ai of G.ais) ai.update(dt * ts);
+    G.ring.now = G.vring.now = G.t; for (const ai of G.ais) ai.update(dt * ts); flungTick(dt * ts); if (G.enc === 'room') knowTick();
     if (G.lastMode !== input.mode) { G.lastMode = input.mode; ui.hint(input.mode); input.showTouch(input.mode === 'touch' || (input.touch && input.mode !== 'pad' && touchy)); }
   } else if (G.room?.fly) K.hover = true;   /* off the crown of the stack: the boots carry him, and nobody is holding a button */
   else { K.hover = false; if (G.mode !== 'intro' && !K.going) K.move.set(0, 0); }

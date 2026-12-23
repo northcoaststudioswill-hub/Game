@@ -365,7 +365,7 @@ export class Fighter {
     }
     // an action carries its body: a lunge over the strike, an orbit round a parried man, a haul on the line
     if (this.state === 'action' && this.action) {
-      const a = this.action, c = a.clip, L = c.lunge || 0;
+      const a = this.action, c = a.clip, L = (c.lunge || 0) * (this.stepK ?? 1);
       if (this.aimAt && c.hit && a.t < c.hit[0] && this.aimAt.alive()) { this.faceTo(this.aimAt.pos, 22, sdt); this.actDir = this.forward(); }
       if (this.orbit) {
         const o = this.orbit, u = Math.max(0, Math.min(1, (a.t - o.t0) / (o.t1 - o.t0))), e = u * u * (3 - 2 * u);

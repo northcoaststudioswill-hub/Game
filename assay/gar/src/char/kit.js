@@ -1,0 +1,70 @@
+// What marks one of the rank and file out from the rest (OURS): the shield and the shut helm of a picket, a file leader's pennon, the broad
+// steel hat of one who has done this before, the blanket roll of one who has not been told he can put it down. Hung on the bones of a body
+// already made, in its own paint and with its own wear, and shown by what kind of man he is that day (main.js: dress).
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makeMaterial } from '../render/materials.js';
+
+const V = (a) => new THREE.Vector3(...a);
+// the painted materials read how shut-in a point is: these are out in the open
+const open = (g) => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1)); return g; };
+const lathe = (pts, n = 28) => open(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), n));
+const put = (g, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) => { g.applyMatrix4(new THREE.Matrix4().compose(V(p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), V(s))); return g; };
+const ring = (r, t, n = 32) => open(new THREE.TorusGeometry(r, t, 6, n));
+const tube = (r0, r1, l, n = 10) => open(new THREE.CylinderGeometry(r0, r1, l, n));
+
+let made = null;
+function shapes() {
+  if (made) return made;
+  // the shield: a round of boards, a little domed, looked at along +z. Painted field, steel rim and boss, a strap of steel either way
+  const R = 0.3, dome = (r) => 0.05 * (1 - (r / R) ** 2);
+  const face = [], back = []; for (let i = 0; i <= 8; i++) { const r = R * i / 8; face.push([Math.max(r, 1e-4), dome(r) + 0.012]); back.unshift([Math.max(r, 1e-4), dome(r) - 0.006]); }
+  const flat = (g) => put(g, [0, 0, 0], [Math.PI / 2, 0, 0]);
+  const field = flat(lathe([...back, ...face].reverse(), 36));
+  const bars = [0, 1].map(k => { const P = []; for (let i = 0; i <= 10; i++) { const x = (i / 10 - 0.5) * 2 * R * 0.94; P.push(new THREE.Vector3(k ? 0 : x, k ? x : 0, dome(Math.abs(x)) + 0.014)); } return open(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 12, 0.009, 5)); });
+  const rivets = [...Array(12)].map((_, i) => { const a = i / 12 * Math.PI * 2, r = R * 0.9; return put(open(new THREE.SphereGeometry(0.009, 6, 4)), [Math.sin(a) * r, Math.cos(a) * r, dome(r) + 0.014]); });
+  const iron = mergeGeometries([put(ring(R, 0.014, 40), [0, 0, 0.004]), flat(lathe([[0.085, 0.052], [0.08, 0.066], [0.062, 0.088], [0.03, 0.104], [1e-4, 0.108]], 20)), ...bars, ...rivets]);
+  // heads are measured from the bone at the top of the neck. A broad hat: a skull-cap of steel and a brim turned down all round
+  const hat = lathe([[1e-4, 0.262], [0.03, 0.258], [0.07, 0.24], [0.1, 0.208], [0.114, 0.168], [0.117, 0.15], [0.15, 0.137], [0.196, 0.116], [0.199, 0.111], [0.15, 0.129], [0.112, 0.142]].reverse(), 32);
+  const band = put(ring(0.117, 0.005, 32), [0, 0.152, 0], [Math.PI / 2, 0, 0]);
+  // the shut helm: a barrel with a brow, a slit to see by, and holes to breathe by
+  const barrel = lathe([[0.1, -0.052], [0.112, -0.03], [0.12, 0.03], [0.123, 0.09], [0.121, 0.15], [0.112, 0.205], [0.085, 0.245], [0.045, 0.266], [1e-4, 0.272]], 28);
+  const comb = put(open(new THREE.TorusGeometry(0.118, 0.008, 6, 24, Math.PI)), [0, 0.15, 0], [0, Math.PI / 2, 0], [1.02, 1.04, 1]);
+  const brow = put(ring(0.124, 0.008, 28), [0, 0.128, 0.002], [Math.PI / 2 - 0.05, 0, 0]);
+  const slit = [-1, 1].map(s => put(open(new THREE.BoxGeometry(0.062, 0.011, 0.02)), [s * 0.042, 0.106, 0.112], [0, s * 0.36, 0]));
+  const holes = [-1, 1].flatMap(s => [0, 1, 2].map(i => put(open(new THREE.SphereGeometry(0.0052, 6, 4)), [s * (0.034 + (i % 2) * 0.016), 0.05 - i * 0.021, 0.111 - (i % 2) * 0.008])));
+  // the pennon, on a staff between the shoulders: two tails, cut by the wind. Both sides of it, so nothing new is asked of the shader
+  const sheet = (flip) => { const nx = 12, ny = 4, P = [], I = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / ny - 0.5, tail = 1 - Math.max(0, u - 0.62) / 0.38 * (1 - Math.abs(v) * 2) * 0.6; const x = u * 0.52 * (u > 0.62 ? 0.62 / u + (1 - 0.62 / u) * tail : 1); P.push(Math.sin(u * 7) * 0.026 * u, v * 0.24 * (1 - u * 0.25) - u * u * 0.05, -x); }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; I.push(...(flip ? [a, c, b, b, c, d] : [a, b, c, b, d, c])); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return open(g); };
+  const cloth = mergeGeometries([sheet(false), sheet(true)]);
+  const staff = put(tube(0.0085, 0.0105, 1.02, 8), [0, 0.51, 0]), tip = mergeGeometries([put(open(new THREE.ConeGeometry(0.02, 0.085, 8)), [0, 1.06, 0]), put(open(new THREE.SphereGeometry(0.016, 8, 6)), [0, 1.01, 0]), put(tube(0.016, 0.016, 0.03, 10), [0, 0.06, 0]), put(tube(0.016, 0.016, 0.03, 10), [0, 0.2, 0])]);
+  // the blanket roll: across the back, tied twice, and the end of it showing how it was rolled
+  const roll = mergeGeometries([put(tube(0.078, 0.078, 0.42, 16), [0, 0, 0], [0, 0, Math.PI / 2 - 0.12]), ...[-1, 1].map(s => put(ring(0.05, 0.007, 16), [s * 0.212, -s * 0.026, 0], [0, Math.PI / 2, 0]))]);
+  const ties = mergeGeometries([-1, 1].map(s => put(ring(0.08, 0.0075, 18), [s * 0.12, -s * 0.0145, 0], [0, Math.PI / 2, 0])));
+  return made = { field, iron, hat, band, barrel, trim: mergeGeometries([comb, brow]), dark: mergeGeometries([...slit, ...holes]), cloth, staff, tip, roll, ties };
+}
+
+// everything one body might be sent out in, hung on him and put out of sight. Returns { show(list), parts }
+export function kitFor(c) {
+  const S = shapes(), J = c.J, w = c.wear, parts = {}, M = {}, k = (c.def.height ?? 1.78) / 1.78;
+  const mat = (key, kind, o) => M[key] || (M[key] = makeMaterial(kind, o, w));
+  const steel = () => mat('steel', 'steel', { color: '#a9adb0', rough: 0.4 }), gilt = () => mat('gilt', 'gilt', {}), dark = () => mat('dark', 'dark', {}), hide = () => mat('hide', 'leather', { color: '#4a3324' }), wool = () => mat('wool', 'cloth', { color: '#8d7350' });
+  // his House's colour, in a paint of his own (named as his shoulders' is, so that what turns one House into the other turns this too)
+  const own = c.mat['accent+kit'] = mat('own', 'cloth', { color: '#' + (c.mat.accent?.color.getHexString() ?? '2f8f86') }); c.own?.add(own);
+  const add = (name, bone, at, list) => { const g = new THREE.Group(); g.name = 'kit-' + name; g.position.copy(at); g.scale.setScalar(k); for (const [geo, m] of list) { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); } g.visible = false; c.bones[bone].add(g); parts[name] = g; return g; };
+  { // the shield lies along the outside of the left forearm: as the arm comes up across him, it faces what is in front
+    const a = V(J.handL).sub(V(J.foreL)), l = a.length(); a.normalize(); const n = new THREE.Vector3(1, 0, 0.15).addScaledVector(a, -new THREE.Vector3(1, 0, 0.15).dot(a)).normalize();
+    const g = add('shield', 'foreL', a.clone().multiplyScalar(l * 0.62).addScaledVector(n, 0.062 * k), [[S.field, own], [S.iron, steel()]]);
+    g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(a, new THREE.Vector3().crossVectors(n, a), n)); }
+  const crown = new THREE.Vector3(0, 0, 0.012 * k);
+  add('hat', 'head', crown, [[S.hat, steel()], [S.band, hide()]]);
+  add('helm', 'head', crown, [[S.barrel, steel()], [S.trim, gilt()], [S.dark, dark()]]).scale.multiplyScalar(0.95);
+  const B = V(J.chest), back = (y, z) => new THREE.Vector3(0, J.head[1] - B.y + y * k, z * k - B.z);
+  { const g = add('pennon', 'chest', back(-0.42, -0.165), [[S.staff, hide()], [S.tip, gilt()]]), f = new THREE.Group(), m = new THREE.Mesh(S.cloth, own); m.castShadow = true; f.position.y = 0.86; f.add(m); g.add(f); g.rotation.x = -0.09; g.position.x = -0.05 * k;
+    m.onBeforeRender = () => { const t = performance.now() / 1000; f.rotation.y = 0.5 + Math.sin(t * 1.9) * 0.22 + Math.sin(t * 4.3) * 0.06; }; }
+  add('roll', 'chest', back(-0.3, -0.172), [[S.roll, wool()], [S.ties, hide()]]);
+  // a knot of hair will not go under steel: put up out of sight, with the close cap of it left at the temples
+  const hair = []; c.root.traverse(o => { if (o.isMesh && (o.material === c.mat.hair || o.material === c.mat.hairS)) hair.push(o); }); const knot = c.def.hair?.style === 'pinned';
+  return { parts, show(list = []) { for (const n in parts) parts[n].visible = list.includes(n); const under = list.includes('helm') || (knot && list.includes('hat')); for (const o of hair) o.visible = !under; } };
+}

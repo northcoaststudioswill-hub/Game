@@ -201,16 +201,44 @@ export class CadetAI {
     this.me = me; this.ring = ring; this.i = i; this.o = o;
     this.pick = typeof foe === 'function' ? foe : null; this.foe = this.pick ? null : foe; this.rethink = Math.random() * 0.3;
     this.cool = (o.cool ?? 1) * (0.5 + Math.random() * 0.6) + (i % 4) * 0.5; this.circle = i % 2 ? 1 : -1; this.tele = 0; this.read = null; this.held = null;
+    this.way = o.way || null; this.scare = 0; this.hop = 0; this.due = 0; this.order = 1.6 + Math.random(); this.calling = 0; this.jig = 0;
   }
   drop() { const h = this.held; if (!h) return; if (h.player) this.ring.tokens?.delete(this); else if (h._att === this) h._att = null; this.held = null; if (this.ring.token === this) this.ring.token = null; }
   free(foe) {
-    if (foe.player) { const R = this.ring; if (!R.tokens) R.tokens = new Set(); for (const a of R.tokens) if (!a.me.alive() || a.held !== foe) R.tokens.delete(a); return R.tokens.size < (R.max || 1); }
+    if (foe.player) { const R = this.ring; if (!R.tokens) R.tokens = new Set(); for (const a of R.tokens) if (!a.me.alive() || a.held !== foe) R.tokens.delete(a); return R.tokens.size < (R.max || 1) + (R.now < R.callTill ? 1 : 0); }
     const a = foe._att; return !a || a === this || !a.me.alive() || a.held !== foe;
   }
   // what kind of day it is, and what that makes of him (ring.day, set by main.js: dayTick). skirmish: in, one blow, and out again. battle: he keeps his place
   // in the line and they strike by twos, until it breaks. blade: while the one who was taught is up, the rest stand off and let him
   take(foe) { if (foe.player && this.ring.day?.type === 'battle' && !this.ring.day.broke) for (const b of this.ring.all) if (b !== this && b.foe === foe && b.me.alive() && b.cool < 1.1 && b.me.pos.distanceTo(foe.pos) < 3.3) { b.cool = Math.min(b.cool, 0.07); break; }
     if (foe.player) { (this.ring.tokens || (this.ring.tokens = new Set())).add(this); this.ring.token = this; } else foe._att = this; this.held = foe; }
+  // somebody near enough to be looked to
+  led() { if (this.way === 'lead') return null; for (const b of this.ring.all) if (b.way === 'lead' && b.me.alive() && b.me.pos.distanceTo(this.me.pos) < 9) return b; return null; }
+  // the four ways a cadet can be other than plain (OURS). True when it has decided his move for him.
+  //  early: he goes off before he is near enough. Nothing in front of the blade, and he falls after it (main.js, strike, says whether it landed)
+  //  wait:  he steps out of a cut and comes back in behind it. A boot is not a cut
+  //  lead:  he keeps behind the others, points, and two of them go in together
+  //  wall:  behind his shield while he has one
+  own(dt, foe, d, toFoe, side) {
+    const me = this.me, R = this.ring, w = this.way, fa = foe.action, fh = fa && foe.state === 'action' ? fa.clip.hit : null;
+    this.hop -= dt; this.due -= dt;
+    if (w === 'wait' && foe.alive() && this.scare <= 0) {
+      const cut = fh && (fa.clip.kind || 'blade') === 'blade';
+      if (cut && fa !== this.read && fa.t < fh[0] + 0.02 && d < 2.9) { this.read = fa; if (this.hop <= 0 && Math.random() < 0.75) { this.hop = 2.4; this.due = 1.0; me.act('dodge', { dir: toFoe.clone().negate().addScaledVector(side, this.circle * 0.5).normalize() }); me.move.set(0, 0); return true; } }
+      if (this.due > 0 && d < 3.3 && !(cut && fa.t < fh[1]) && foe.state !== 'down' && this.free(foe)) { this.due = 0; this.take(foe); me.act('answer', { target: foe, speed: this.o.atk }); this.cool = 2.6; return true; }
+    }
+    if (w === 'lead') {
+      if (this.calling > 0) {
+        this.calling -= dt; me.move.set(0, 0); me.lockFace = foe.pos;
+        if (this.calling <= 0) { me.pose = null; this.order = 4.6 + Math.random() * 1.6; R.callTill = R.now + 2.4;
+          R.all.filter(b => b !== this && b.me.alive() && b.way !== 'wait' && b.me.composed()).sort((a, b) => a.me.pos.distanceTo(foe.pos) - b.me.pos.distanceTo(foe.pos)).slice(0, 2).forEach(b => { b.cool = 0; b.scare = 0; }); }
+        return true;
+      }
+      this.order -= dt;
+      if (this.order <= 0 && d > 2.4 && R.all.some(b => b !== this && b.me.alive())) { this.calling = 0.85; me.pose = 'accuseBlade'; R.onOrder?.(me); return true; }
+    }
+    return false;
+  }
   choose() {
     const me = this.me; let best = null, bs = 1e9;
     for (const c of this.pick()) {
@@ -223,7 +251,7 @@ export class CadetAI {
   }
   update(dt) {
     const me = this.me, ring = this.ring, o = this.o;
-    if (!me.alive()) { this.drop(); me.c.wear.uTele.value = 0; return; }
+    if (!me.alive()) { this.drop(); me.c.wear.uTele.value = 0; if (this.calling > 0) { this.calling = 0; me.pose = null; } return; }
     if (this.pick) { this.rethink -= dt; if (this.rethink <= 0 || !this.foe || !this.foe.alive()) { this.rethink = 0.45 + Math.random() * 0.4; const f = this.choose(); if (f !== this.foe) { if (!(me.state === 'action')) this.drop(); this.foe = f; } } }
     const foe = this.foe;
     this.cool -= dt;
@@ -231,38 +259,47 @@ export class CadetAI {
     const wind = a && h && me.state === 'action' && a.t < h[0] ? 1 : 0;
     this.tele += (wind - this.tele) * Math.min(1, dt * 18);
     me.c.wear.uTele.value = this.tele * 0.9;
-    if (this.held && !(me.state === 'action' && h)) { this.drop(); this.cool = Math.max(this.cool, (o.cool ?? 1) * (0.7 + Math.random() * 0.7)); }
+    if (this.held && !(me.state === 'action' && h)) { this.drop(); this.cool = Math.max(this.cool, (o.cool ?? 1) * (0.7 + Math.random() * 0.7) * (this.led() ? 0.75 : 1)); }
     me.guarding = false;
     if (!foe) { me.lockFace = null; me.move.set(0, 0); return; }
     const d = me.pos.distanceTo(foe.pos);
     const toFoe = foe.pos.clone().sub(me.pos).setY(0).normalize();
     const side = new THREE.Vector3(toFoe.z, 0, -toFoe.x);
     me.lockFace = d < 6 ? foe.pos : null;
-    if (me.busy()) { me.move.set(0, 0); return; }
+    this.scare -= dt;
+    if (me.busy()) {
+      me.move.set(0, 0); if (this.calling > 0) { this.calling = 0; this.order = 2.5; me.pose = null; }   /* struck in the middle of it: nobody heard */
+      if (this.way === 'early' && h && a && me.state === 'action' && a.t > h[1] + 0.09 && !a.landed && !a.over) { a.over = true; this.drop(); me.stagger(toFoe, 0, 'turned'); this.cool = 1.6; }
+      return;
+    }
+    if (this.way && this.own(dt, foe, d, toFoe, side)) return;
     // a picket holds his guard while nobody has got through it; a trained blade reads a cut now and then
-    me.guarding = !!o.guards && d < 3.2 && me.struck === 0;
+    me.guarding = !!o.guards && d < 3.4 && !me.shieldOff && (this.way === 'wall' || me.struck === 0);
     const fa = foe.action, fh = fa?.clip.hit;
     if (o.parry && fa && fa !== this.read && foe.state === 'action' && fh && fa.t < fh[0] + 0.02 && d < 3 && (fa.clip.kind || 'blade') === 'blade') {
       this.read = fa;
       if (Math.random() < o.parry) { me.act('parry'); me.move.set(0, 0); return; }
     }
     const reachOut = o.long ? 0.75 : 0;
-    const D = foe.player ? ring.day : null, loose = D?.type === 'skirmish', off = D?.type === 'blade' && D.lead?.alive() && D.lead !== me, shy = !!D && D.shy > 0 && me !== D.lead;
-    const want = 1.9 + reachOut + (this.i % 3) * 0.35 + (this.cool > 0.6 && foe.player ? 0.5 : 0) + (loose && this.cool > 0.4 ? 0.9 : 0) + (off ? 2.1 : 0) + (shy ? 2.4 : 0);
+    const D = foe.player ? ring.day : null, loose = D?.type === 'skirmish', off = D?.type === 'blade' && D.lead?.alive() && D.lead !== me, shy = (!!D && D.shy > 0 && me !== D.lead) || this.scare > 0;
+    const early = this.way === 'early' && !this.led(), lead = this.way === 'lead' && ring.all.some(b => b !== this && b.me.alive());   /* one who has been told when does not go early */
+    const want = 1.9 + reachOut + (this.i % 3) * 0.35 + (this.cool > 0.6 && foe.player ? 0.5 : 0) + (loose && this.cool > 0.4 ? 0.9 : 0) + (off ? 2.1 : 0) + (shy ? 2.4 : 0) + (early ? 1.3 : 0) + (lead ? 2.2 : 0) + (this.way === 'wait' ? 0.45 : 0);
+    if (early && (this.jig -= dt) < 0) { this.jig = 0.35 + Math.random() * 0.6; if (Math.random() < 0.6) this.circle *= -1; }   /* he cannot keep his feet still */
     const mv = new THREE.Vector3();
     if (d > want + 0.25) mv.add(toFoe);
     else if (d < want - 0.4) mv.addScaledVector(toFoe, -0.8);
-    else mv.addScaledVector(side, this.circle * (loose ? 0.95 : off ? 0.35 : 0.6));
+    else mv.addScaledVector(side, this.circle * (loose || early ? 0.95 : off || this.way === 'wall' ? 0.35 : 0.6));
     if (D?.type === 'battle' && !D.broke && D.ax && d > 3.2) { const p = (me.pos.x - D.c.x) * D.ax.x + (me.pos.z - D.c.z) * D.ax.z; mv.multiplyScalar(p > 0.35 ? 0.3 : p < -0.6 ? 1 : 0.66); }   /* nobody gets out in front of it */
     // keep off each other
     for (const b of ring.all) { if (b === this || !b.me.alive()) continue; const by = me.pos.clone().sub(b.me.pos).setY(0), od = by.length(); if (od < 1.5 && od > 0.01) mv.addScaledVector(by, 0.9 / od); }
     const l = mv.length(); if (l > 1) mv.multiplyScalar(1 / l);
     me.move.set(mv.x, mv.z).multiplyScalar(d > 4 ? 1 : loose || shy ? 0.88 : 0.62);
     if (shy || (off && d > 2.3)) return;
-    if (d < 2.6 + reachOut && this.cool <= 0 && foe.alive() && foe.state !== 'down' && this.free(foe)) {
+    if (lead && d > 2.3) return;
+    if (d < 2.6 + reachOut + (early ? 1.35 : 0) && this.cool <= 0 && foe.alive() && foe.state !== 'down' && this.free(foe)) {
       this.take(foe);
       const r = Math.random();
-      me.act(o.long || d > 2.1 || r < 0.3 ? 'lunge' : r < 0.8 ? 'cut' : 'over', { target: foe, speed: o.atk ?? 0.72 });
+      me.act(this.way === 'wall' ? (r < 0.75 ? 'over' : 'cut') : early || o.long || d > 2.1 || r < 0.3 ? 'lunge' : r < 0.8 ? 'cut' : 'over', { target: foe, speed: o.atk ?? 0.72 });
     }
   }
 }

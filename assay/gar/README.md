@@ -220,7 +220,7 @@ On night twenty-eight:
   - *The line*: Teal in strength, sixteen to twenty-seven, up to seven on the field, coming from more than one side. House Violet stands with him: two or three cadets who each hold a man but do not win the day.
   - *A blade of Teal*: one trained blade with a file of cadets about him.
 - **Doors.** Three of the six days are a choice between two: each slip shows the day, the ground, who is there, whether Violet is with him, and what the day brings back (a memory, or bread and water for a third of his health).
-- **The rank and file are weak, and there are many of them.** A cadet goes down to the three cuts of the chain or one Wide Cut. A lancer thrusts from beyond a sword's reach with a long blade and a long wind-up. A picket holds a guard that has to be broken. A trained blade parries, and wears gilt at the shoulder. Only Vant is a set piece.
+- **The rank and file are weak, and there are many of them** (and no longer all alike: see "The ordinary fights" at the end). A cadet goes down to the three cuts of the chain or one Wide Cut. A lancer thrusts from beyond a sword's reach with a long blade and a long wind-up. A picket holds a guard that has to be broken. A trained blade parries, and wears gilt at the shoulder. Only Vant is a set piece.
 - **Places:** the wood line, the upstream bank, the white ribbon, the river meadow between the camp and the water, and (ours) the shallows on the gravel bar, Teal's bank across the ford in front of their standards, and the bend downstream on the far side (a new clearing, `GLADES` in `world/terrain.js`). `?seed=` fixes the whole run.
 - **Hours and weather** (ours): each war day is drawn at an hour, and early days lean to the morning, later ones to the end of the day and the weather: dawn, morning, noon, under cloud, a river mist (the fog closes in), late-afternoon gold, dusk, rain (the storm's rain without its lightning), and later in the run a thunderstorm (`thunder`). The door cards and the day's card say which. `?arena=` and `?hour=` force them for development.
 - **Lightning** (ours, `src/world/ford.js`): a forked channel drawn as a ribbon turned to the camera, with a glow in the cloud it came from and two to four strokes down the same channel. The whole valley, the sky and the screen are lit with each stroke, and the thunder comes after it, sooner and louder the nearer the strike (procedural, `src/game/audio.js`). About one strike in six comes down just off the field, with sparks, steam and a shake. It falls in the thunderstorm hour and on day thirty-one; most dry dusks have heat lightning far off in the cloud and no thunder.
@@ -712,3 +712,20 @@ Measured at phone quality; nothing here is meant to be seen.
 - **Three kinds of day** (`dayTick` in `main.js`, `CadetAI`), each fought as he says of it. *A skirmish*: they dart in, strike and get out again; if the last one left is a plain cadet he looks behind him, and puts his blade down ("the last one always looks behind him"). He is not counted as felled. *The line*: they keep their rank and strike by twos, until half are down; then it breaks, they fall back, and Kael's reserve gets 20 ("they will run for the same reason"). *A trained blade*: the rest stand off while he fights, and falter when he falls ("the rest of them are standing near him"). The set battle in the Valley is as it was.
 - **The desk first.** The valley was built before the desk could be shown, and nothing at the desk needs it. It is built behind it now in parts, with a picture between (`buildFord(..., breathe)`), and not while he is walking about. With the processor slowed four times the desk came up in 13.0 s, from 16.8 s; the cast was ready at 25.0 s, from 24.2 s.
 - **The cover.** `thumb.jpg` is what a shared link shows: the game's own picture, taken at the ford, with the title set on it.
+
+## The ordinary fights: who is in the file (OURS; no dialogue changed)
+
+Most of a file used to be one plain cadet, over and over. The names on the plate, the gear and the short hints are ours.
+
+| `FOES` | On the plate | How to tell | What they do | The answer |
+|---|---|---|---|---|
+| `c` | Cadet | nothing on them | as before | anything |
+| `n` | Green cadet | blanket roll still on, both hands on the hilt, shaking | goes off too early and stumbles after it (`way: 'early'`) | let it miss |
+| `s` | Steady hand | broad steel hat, point down | steps out of a cut and comes back behind it (`'wait'`) | a kick, or let them start |
+| `p` | Picket | round shield, shut helm | walks in behind the shield, then one heavy blow (`'wall'`) | a kick throws the shield off; so do enough cuts, and it does not come back |
+| `f` | File leader | a pennon on the back | stands off, points, and two go in together (`'lead'`); near one, the rest strike sooner and the green ones hold their nerve | first. The rest give ground when they are down |
+| `l`, `d` | Lancer, Blade | as before | as before | as before |
+
+- How each fights is `CadetAI.own` (`ai.js`), how each stands is `WAYS`, what each wears is `char/kit.js` (hung on a body already made, so it needs no bake). `roster()` turns plain cadets into the others by the day: green ones early, steadier ones and leaders later. It throws no new dice, so a run in hand keeps its days.
+- **Four faces.** On a computer House Teal is made from four people (`TEALS`), whose faces move, and not one. The light setting keeps two.
+- Each kind is explained once per account, the first time one comes close (`knowTick`, `ledger.seen.met_*`).
