@@ -313,8 +313,7 @@ const inPage = function (cfg) {
       if (G.dialog) { yield* scene(); continue; }
       if (A.rhythm.run) { note('side', `${b.id}: winding`); yield* rhythm(); continue; }
       if (G.high?.run && !G.high.run.perch) { const r = yield* caper(); note('side', `${b.id}: climb ${JSON.stringify(r)}`); continue; }
-      if (G.fight?.busy && typeof fightOn === 'function') { yield* fightOn(b); continue; } // (whoever teaches this player to fight)
-      if (G.fight?.busy) { yield* wait(0.6); if (G.fight.asking) yield* press(0); continue; } // the story setting fights by itself, and asks what's to be done with them
+      // (a fight is played outside this script: see __fightFrame, in the loop that runs it)
       yield;
     }
     if (C.away) note('fail', `${b.id}: still away after 300 s`); if (G.dialog) yield* scene();

@@ -169,7 +169,7 @@ export class High {
   /* ---------------- Tamsin, over the tops ---------------- */
 
   options(c, ui) {
-    const G = this.G, S = this.S, C = G.campaign; if (!G.action.enabled || c.dna.id !== CAST.tamsin.id || this.run && !this.run.perch || G.day < 5 || !(C.S.done.tamsin || C.S.missed.tamsin) || S.raceDay === G.day || G.hour < 6.4 || G.hour > 18.5 || G.errands.race) return [];
+    const G = this.G, S = this.S, C = G.campaign; if (!G.action.enabled || c.dna.id !== CAST.tamsin.id || this.run && !this.run.perch || G.day < 5 || !(C.S.done.tamsin || C.S.missed.tamsin) || S.raceDay === G.day || G.hour < 6.4 || G.hour > 18.5 || C.upcoming().some((u) => u.h - G.hour < 1.2) || C.atWinding() || G.errands.race) return [];
     const n = Math.min(2, S.wins); return [[S.races ? 'Over the tops again?' : 'You were on the roof just now', () => { ui.say(c, LINES.race.ask[n]); G.dialogChoice([['You’re on', () => { G.closeDialog(); this.race(c, n); }], ['Not today', () => { ui.say(c, LINES.race.no); ui.refresh(); }]]); }]];
   }
   race(c, n) {

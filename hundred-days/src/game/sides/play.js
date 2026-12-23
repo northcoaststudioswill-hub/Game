@@ -3,6 +3,7 @@
  *
  *   { warn: key, text, until }     someone can be lost, said plainly       { lose: key, why }   someone is
  *   { safe: key }                                                          { learn: id, line }  known for ever (G.loop)
+ *   { teach: id }                  a technique (G.fight.learn)
  *   { stand: { watch: 1 } }        how a side thinks of her
  *   { fight: { foes, place, mortal, can }, won, lost, spared…, talk }      the key (G.fight); `talk` where there is no fighting
  *   { wind: { title, beats, bpm, hint, seed, pass }, good, poor }          the winding rhythm (rhythm.js)
@@ -14,6 +15,7 @@
 import { MEMBERS, POLICY_OF, SIDES, SIDE_NAME, sideOf } from './nodes.js';
 import { GREET, UNCANNY } from './lines.js';
 
+const val = (v, ...a) => (typeof v === 'function' ? v(...a) : v);
 const TAKES = ['fight', 'wind', 'climb'];
 export const leaves = (n) => !!n && typeof n === 'object' && !Array.isArray(n) && TAKES.some((k) => n[k]);
 /** Several nodes, not one line. A line may begin with null: whoever the scene belongs to. */
@@ -29,6 +31,7 @@ export const play = {
     if (n.safe) this.safe(n.safe);
     if (n.lose) this.lose(n.lose, n.why);
     if (n.learn) { G.loop?.learn?.(n.learn, n.line); S.learned = { ...S.learned, [n.learn]: G.day }; }
+    if (n.teach) G.fight?.learn?.(n.teach); // a way of fighting, from somebody who has it
     if (n.do) this.sideDo(n.do);
     if (leaves(n)) { this._leave(b, n); return true; }
     return false;
@@ -115,23 +118,32 @@ export const play = {
 
   /* ------------------------------------------------------------ things too good to miss by accident */
 
-  /** Somebody who was waiting outside knocks, when she goes to bed without having seen them (a beat's `knock`). */
+  /** At her own door, or her bed: whoever was waiting outside comes to her (`knock`), and so does whoever was sent for her (`fetch`). */
   knock() {
-    const G = this.G, b = this.current().find((q) => q.knock && q.day === G.day); if (!b || G.hour < 15) return false;
-    if (G.player.state === 'seated') G.player.standUp?.();
-    G.closeDialog(); G.sound.fx?.('knock', { gain: 0.5 }); G.toast('There’s somebody at the door.');
-    G.later(900, () => { if (!G.dialog && this.open(b)) this.play(b, null); }); return true;
+    const G = this.G, S = this.S, today = this.current().filter((q) => q.day === G.day), b = today.find((q) => q.knock);
+    if (b && G.hour >= 15) {
+      if (G.player.state === 'seated') G.player.standUp?.();
+      G.closeDialog(); G.sound.fx?.('knock', { gain: 0.5 }); G.toast('There’s somebody at the door.');
+      G.later(900, () => { if (!G.dialog && this.open(b)) this.play(b, null); }); return true;
+    }
+    const f = today.find((q) => q.fetch && (S.fetched?.[q.id] || 0) < 3 && G.hour >= q.hours[0] - 0.6 && G.hour < q.hours[1] - 0.1); if (!f) return false;
+    G.sound.fx?.('knock', { gain: 0.5 }); this._fetched(f); return true;
   },
-  /** Somebody comes for her, wherever she is, in the last of the time (a beat's `fetch`: { who, at, hour, to, line, yes, no }). Once. */
+  /** Somebody comes for her, wherever she is, in the last of the time (a beat's `fetch`: { who, at, again, hour, to, line, yes, no }). */
   fetch(ctx) {
-    const G = this.G, P = G.player, S = this.S; if (G.dialog || G.fadeTo || G.ended || this.away || this.muted || P.state !== 'free' && P.state !== 'seated' || G.action?.busy || G.fight?.busy || P.move.high) return;
-    const b = this.current().find((q) => q.fetch && q.day === G.day && ctx.hour >= q.fetch.at && !S.fetched?.[q.id]); if (!b) return;
-    const F = b.fetch, to = this.spot(F.to), c = this.c(F.who); if (P.pos.distanceTo(to.pos) < 11) return;
-    (S.fetched ||= {})[b.id] = G.day; G.sound.bell?.(1);
-    G.panel(c && !c.stopped ? c.name : 'A child you half know', 'out of breath', `<p>“${F.line}”</p>`, [[F.yes, () => { G.closeDialog(); G.fadeOut(() => {
-      G.wait?.stop(); if (P.seat) { P.seat.occupant = null; P.seat = null; } P.move.reset(); P.body.pos.copy(to.pos); P.body.yaw = Math.atan2(-to.pos.x, -to.pos.z); P.body.play('idle', { fade: 0 }); P.state = 'free'; G.cam.yaw = P.body.yaw + Math.PI; G.cam.cur = null;
-      G.hour = Math.max(G.hour, F.hour); for (const q of G.citizens) if (!q.busy && !q.chatWith && q.state !== 'rundown') q.placeForHour(G.hour); G.save();
-    }); }], [F.no, () => G.closeDialog()]]);
+    const G = this.G, P = G.player, S = this.S; if (G.dialog || G.fadeTo || G.ended || this.away || this.muted || P.state !== 'free' && P.state !== 'seated' || G.action?.busy || G.fight?.busy || P.move.high || G.errands.race) return;
+    const b = this.current().find((q) => { const n = S.fetched?.[q.id] || 0; return q.fetch && q.day === G.day && ctx.hour < q.hours[1] - 0.1 && (n < 1 ? ctx.hour >= q.fetch.at : n < 2 && ctx.hour >= (q.fetch.again ?? 99)); }); if (!b) return;
+    if (P.pos.distanceTo(this.spot(b.fetch.to || val(b.spot, S, this)).pos) < (b.id.startsWith('winding') ? 11 : 6)) return;
+    this._fetched(b);
+  },
+  _fetched(b) {
+    const G = this.G, P = G.player, S = this.S, F = b.fetch, to = this.spot(F.to || val(b.spot, S, this)), c = this.c(F.who);
+    (S.fetched ||= {})[b.id] = (S.fetched[b.id] || 0) + 1; G.sound.bell?.(1);
+    G.panel(c && !c.stopped ? c.name : 'A child you half know', 'out of breath', `<p>“${F.line}”</p>`, [[F.yes || 'I’m coming', () => { G.closeDialog(); G.fadeOut(() => {
+      G.wait?.stop(); if (P.seat) { P.seat.occupant = null; P.seat = null; } P.move.reset(); P.env.targets = {}; const at = to.pos.clone(); at.x += Math.sin(to.yaw) * 1.7; at.z += Math.cos(to.yaw) * 1.7; G.world.resolve(at, 0.3);
+      P.body.pos.copy(b.who ? at : to.pos); P.body.yaw = b.who ? to.yaw + Math.PI : Math.atan2(-to.pos.x, -to.pos.z); P.body.play('idle', { fade: 0 }); P.state = 'free'; G.cam.yaw = P.body.yaw + Math.PI; G.cam.cur = null;
+      G.hour = Math.max(G.hour, F.hour || 0, (b.hours?.[0] || 0) + 0.05); for (const q of G.citizens) if (!q.busy && !q.chatWith && q.state !== 'rundown') q.placeForHour(G.hour); G.save();
+    }); }], [F.no || 'Not now', () => G.closeDialog()]]);
   },
 
   /* ------------------------------------------------------------ leaving the page, and coming back to it */

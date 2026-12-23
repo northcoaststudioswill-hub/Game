@@ -64,7 +64,7 @@ export const MEND_BEATS = [
   },
   /* ---------------------------------------------------------- the turning point. The rival */
   {
-    id: 'm_ring', day: 60, main: true, only: true, when: mend, who: 'fen', spot: 'gauge', cast: { brann: 'gauge:1', casimir: 'gauge:3', vesna: 'gauge:4' }, hours: [13, 22], soon: 'they mean to take the ring off', label: 'Are you going to do it?', title: 'The third ring',
+    id: 'm_ring', day: 60, main: true, only: true, fetch: { who: 'quill', at: 17.5, line: 'They’re all at the gauge, and Casimir’s got a SWORD. It’s a small one. It was in a stick. Fen’s shouting. Come and be there.' }, when: mend, who: 'fen', spot: 'gauge', cast: { brann: 'gauge:1', casimir: 'gauge:3', vesna: 'gauge:4' }, hours: [13, 22], soon: 'they mean to take the ring off', label: 'Are you going to do it?', title: 'The third ring',
     goal: 'Fen and Brann mean to have the third ring off. Casimir means that they shan’t. The gauge, on the south side of the Heartwell, this afternoon.',
     scene: [
       ['fen', 'It’s not a decoration, it’s a splint. Somebody put a splint on it forty years ago, and never came back to look. I want to look.', '…'],
@@ -113,7 +113,7 @@ export const MEND_BEATS = [
       ['fen', 'What’s today? Then no. I sat down on Tuesday. Pass me that. There’s a man over there with an arm.', 'There’s a man over there asleep, with an arm.'],
       ['fen', 'If I stop, somebody stops. You know that. You carry the letters.'],
       (S, C) => ({ choose: [
-        ['Quill’s got the key. Quill’s good.', [['fen', 'Quill’s eleven.', 'Quill said “after you”, on the wall. In chalk. Go and look.'], ['-', 'Fen goes and looks. It’s in very neat capitals. Under it there’s a list of who came in today and what was done for them, and all of it’s right. Fen reads down to the bottom, and slides down the wall, and is asleep before they get to the floor.'], { safe: 'fen' }], { fenRests: 'yes' }, { trust: { quill: 3, fen: 2 }, stand: { mend: 1 } }],
+        ['Quill’s got the key. Quill’s good.', [['fen', 'Quill’s eleven.', 'Quill said “after you”, on the wall. In chalk. Go and look.'], ['-', 'Fen goes and looks. It’s in very neat capitals. Under it there’s a list of who came in today and what was done for them, and all of it’s right. Fen reads down to the bottom, and slides down the wall, and is asleep before they get to the floor. They’ve still got hold of your wrist. It’s a very particular grip, thumb under. You don’t get it off you till morning, and by then you’ve learned it.'], { teach: 'catch' }, { safe: 'fen' }], { fenRests: 'yes' }, { trust: { quill: 3, fen: 2 }, stand: { mend: 1 } }],
         ['Take the key out of their hand.', C.trust('fen') >= 3 ? [['-', 'It’s stuck to the palm. You have to do it a finger at a time. Fen watches you, and says nothing at all, and the last finger lets go by itself.', '…'], ['fen', 'I couldn’t put it down. I did try. I thought I’d have to be buried with it.'], { safe: 'fen' }] : [['fen', 'Give that back. Give it BACK. I don’t know you well enough for that. …Sorry. No. I’m not sorry. I’ve a man with an arm.']], { fenRests: C.trust('fen') >= 3 ? 'yes' : 'no' }, { trust: { fen: 1 } }],
         ['There are nine people outside.', [['fen', 'Nine. Right. …Thank you for not fussing. Everybody fusses.']], { fenRests: 'no' }, { stand: { mend: 1 } }],
       ] }),
