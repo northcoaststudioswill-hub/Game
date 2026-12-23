@@ -54,8 +54,8 @@
     ['below', /creek|log bridge|across the ice/i, () => { const x = 57, z = W().roadZ(57); return P().pos.x > 34 ? spot(x, 0.2, z, 7, 1.4) : null; }], ['below', /pine|knot|\bline\b|rope/i, () => { const k = W().fallTree && W().fallTree.knotPos; return k && P().pos.distanceTo(k) < 45 ? spot(k.x, k.y, k.z, 4.2, 1.6) : null; }],
     ['below', /\bden\b|buckle|leather/i, () => { const d = W().den; return d && Math.hypot(P().pos.x - d.x, P().pos.z - d.z) < 30 ? spot(d.x, 0.9, d.z, 6, 1.4) : null; }], ['below', /\bstar\b|heart|hum/i, () => { const s = S.actors.star; return s && s.g && s.g.visible && s.g.position.distanceTo(P().pos) < 45 ? spot(s.g.position.x, s.g.position.y, s.g.position.z, 4, 1.4) : null; }],
     // the Dawnhold
-    ['dawn', /fountain|dove/i, () => S.dawn.fountain && spot(0, 1.6, S.dawn.DZ, 7.5, 1.7)], ['dawn', /harp/i, () => S.dawn.harp && spot(S.dawn.harp.x, 1.2, S.dawn.harp.z, 3.4, 1.3)], ['dawn', /long water|fish|reflect/i, () => { const p = P(); return low(); }],
-    ['dawn', /blossom|\bgold\b|garden|white and|light as morning|sun\b/i, () => { const D = S.dawn.DZ; return view([-9, 4.6, D - 15], [3, 1.6, D + 3], [-7, 4.1, D - 14], [3.6, 1.8, D + 3], 46); }], ['dawn', /\bstair\b|no way down|below\b/i, () => { const p = P(), D = S.dawn.DZ; return view([5.5, 3.4, D - 29], [-2, -1.2, D - 44], [4.4, 3.1, D - 30], [-2, -2, D - 45], 46); }],
+    ['dawn', /fountain|dove/i, () => S.dawn.fountain && spot(0, 1.6, S.dawn.DZ, 7.5, 1.7)], ['dawn', /harp/i, () => { const n = S.actors.npcs.find(q => q.id === 'harpist'); return here(n) ? faceOf(n, 2.1) : null; }], ['dawn', /long water|fish|reflect/i, () => { const p = P(); return low(); }],
+    ['dawn', /blossom|\bgold\b|garden|white and|light as morning|sun\b/i, () => { const D = S.dawn.DZ; return view([-1.6, 3.5, D - 25], [0, 2.3, D], [-0.9, 3.0, D - 21.5], [0, 2.5, D], 48); }], ['dawn', /\bstair\b|no way down|below\b/i, () => { const p = P(), D = S.dawn.DZ; return view([5.5, 3.4, D - 29], [-2, -1.2, D - 44], [4.4, 3.1, D - 30], [-2, -2, D - 45], 46); }],
     // the Library
     ['lib', /glass|thicket|ladder/i, () => { const L = S.lib, p = P(), g = L.GLASS.filter(q => !q.melted && q.lvl === L.lvl)[0]; return g ? spot(L.LX + Math.sin(g.ang) * g.r, p.pos.y + 1.1, Math.cos(g.ang) * g.r, 3.6, 1.5) : null; }], ['lib', /\bdark\b|above|floors?\b|gallery|galleries|dome|storeys?/i, () => { const L = S.lib, y = P().pos.y; return L.lvl ? null : view([L.LX - 3.4, y + 1.1, -3.6], [L.LX + 4, y + 8.5, 5], [L.LX - 3, y + 1.2, -3.2], [L.LX + 4, y + 10.5, 5], 56); }], ['lib', /table|candles?/i, () => spot(S.lib.LX, P().pos.y + 1, 0, 4.6, 1.7)],
     // Starhaven
@@ -97,4 +97,5 @@
   };
   B.about = t => { thing = t && t.x != null ? t : null; };   // what she has just stopped to look at
   B.mine = () => mine;
+  B.marks = () => MARKS.map((m, i) => [i, m[0], m[1].source.slice(0, 22)]); B.mark = i => { const s = MARKS[i][2](); if (s) S.cam.move(s.p0, s.l0, s.p1, s.l1, s.dur, s.fov); return !!s; };   // for looking at them, one by one
 })(window.SH);
