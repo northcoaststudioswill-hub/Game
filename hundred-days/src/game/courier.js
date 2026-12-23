@@ -79,8 +79,10 @@ export class Courier {
 
   /** Where something for a citizen who has stopped is left: their door, or the board for those without one. */
   restingPlace(c) { return c.home ? { pos: c.home.door.stand, mark: c.home.door.outside, where: `at ${c.name.split(' ')[0]}’s door`, sub: `stopped · leave it at ${c.home.name}` } : { pos: this.game.world.noticeBoard.pos, mark: this.game.world.noticeBoard.pos, where: `by the notice board, for ${c.name.split(' ')[0]}`, sub: 'stopped · leave it by the notice board' }; }
-  byId(id) { return this.game.citizens.find((c) => c.dna.id === id); }
-  who(key) { return this.byId(CAST[key]?.id); }
+  /** Whoever a thing is for or from: also somebody over the canal, once the bridge is up again. */
+  byId(id) { const f = (c) => c.dna.id === id; return this.game.citizens.find(f) || this.game.low?.people.find(f); }
+  /** Somebody on this side of whatever is shut. */
+  who(key) { return this.game.citizens.find((c) => c.dna.id === CAST[key]?.id); }
   words(key) { return POST[key]; }
   first(id) { return this.byId(id)?.name.split(' ')[0] || 'Somebody'; }
   carrying() { return this.jobs.filter((j) => j.state === 'carrying').sort((a, b) => (a.ord ?? 99) - (b.ord ?? 99)); }
