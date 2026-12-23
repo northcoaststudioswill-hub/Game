@@ -5,12 +5,10 @@
  *   iconSprite(kind)       a world marker. Its owner moves it and sets `visible`; fitIcons() gives
  *                          every marker its size on screen, so none floats huge near the lens.
  *   iconURL(kind)          the same ring for the interface (edge arrows)
- *   drawDial(canvas, o)    the hundred-tooth dial
  */
 import * as THREE from 'three';
 import { ICONS } from './kit.js';
 
-const INK = '#2a1d13', BRASS = '#c1934c', BRASS_D = '#6d4a1f', BRASS_L = '#f3d68f';
 const S = 128, C = 56; // the ring is centred a little above the middle, to leave room for its point
 /** The drawings, in kit.js's box of 24; what only a marker needs is here. */
 const LINES = {
@@ -96,33 +94,6 @@ export function fitIcons(camera, player, viewH, { hide = false, only = null } = 
 
 /** No tokens in the picture for the moment. Returns the undo. */
 export function blankIcons() { const l = [...live].filter((s) => s.visible); for (const s of l) s.visible = false; return () => l.forEach((s) => (s.visible = true)); }
-
-/**
- * The hundred-tooth dial. frac: how much is left; bonus: teeth won back, drawn beyond it in pale gold.
- * number: text in the middle. light: true for parchment backgrounds.
- */
-export function drawDial(cv, { px, frac, number = '', light = false, sweep = 1, thin = false }) {
-  const dpr = Math.min(3, window.devicePixelRatio || 1), n = Math.round(px * dpr);
-  if (cv.width !== n) cv.width = cv.height = n;
-  const g = cv.getContext('2d'), R = n / 2, TAU = Math.PI * 2;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, n, n); g.translate(R, R); g.lineCap = 'butt';
-  const big = px > 90, teeth = big ? 100 : 50, left = frac * teeth * sweep;
-  if (!thin) { g.fillStyle = light ? '#f7eedb' : '#17100cee'; g.beginPath(); g.arc(0, 0, R * 0.985, 0, TAU); g.fill(); }
-  const rim = g.createLinearGradient(-R, -R, R, R); rim.addColorStop(0, BRASS_L); rim.addColorStop(0.5, BRASS); rim.addColorStop(1, BRASS_D);
-  g.strokeStyle = rim; g.lineWidth = Math.max(1.2 * dpr, R * (big ? 0.018 : 0.05)); g.beginPath(); g.arc(0, 0, R * 0.96, 0, TAU); g.stroke();
-  for (let i = 0; i < teeth; i++) {
-    const a = -Math.PI / 2 + ((i + 0.5) / teeth) * TAU, on = i < left, ten = big && i % 10 === 0;
-    g.strokeStyle = on ? (frac < 0.2 ? '#ff7d4d' : light ? '#b06f1c' : '#ffbd57') : light ? '#c9b489' : '#6a5438';
-    g.lineWidth = (TAU * R * 0.8 / teeth) * (on ? 0.56 : 0.3);
-    const r1 = R * (on ? 0.88 : 0.83), r0 = R * (ten ? 0.66 : on ? 0.71 : 0.75);
-    g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); g.stroke();
-  }
-  if (big) { g.strokeStyle = light ? '#b08a4c' : '#8a6a3a'; g.lineWidth = dpr; g.beginPath(); g.arc(0, 0, R * 0.62, 0, TAU); g.stroke(); }
-  const a = -Math.PI / 2 + (left / teeth) * TAU;
-  g.strokeStyle = light ? '#8c3b2a' : '#fff0cf'; g.lineWidth = Math.max(1.5 * dpr, R * 0.035); g.lineCap = 'round';
-  g.beginPath(); g.moveTo(Math.cos(a) * R * (number ? 0.6 : 0.1), Math.sin(a) * R * (number ? 0.6 : 0.1)); g.lineTo(Math.cos(a) * R * 0.9, Math.sin(a) * R * 0.9); g.stroke();
-  if (number !== '') { g.fillStyle = light ? INK : '#fbf1dc'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 ${R * (big ? 0.52 : String(number).length > 2 ? 0.58 : 0.74)}px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif`; g.fillText(number, 0, R * 0.05); }
-}
 
 /** Is another marker already standing here? (the objective doesn't need a second one) */
 export function iconNear(p, r = 1.4, not = null) { for (const s of live) if (s !== not && s.parent && s.visible && s.userData.dim > 0 && Math.hypot(s.position.x - p.x, s.position.z - p.z) < r) return true; return false; }
