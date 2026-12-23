@@ -173,7 +173,8 @@ if (process.argv[1].endsWith('road.mjs')) {
       ['good', 'abyss'],
     ];
   if (process.argv[3] === 'table') {
-    for (const [sk, df] of LEVELS)
+    for (const [sk, df] of [['first', 'tide'], ['poor', 'tide'], ['poor', 'swim'], ...LEVELS])
+      // prettier-ignore
       show(many(sk, df, N, { tide: +(process.env.TIDE || 0), first: process.env.FIRST }), `${sk} @ ${df}`);
     console.log(JSON.stringify(CNT));
   } else {

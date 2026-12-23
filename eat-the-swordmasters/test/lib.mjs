@@ -8,6 +8,9 @@ export const launch = () =>
   });
 let bad = 0,
   openPage = null;
+// a long file is made of parts, and test/all.mjs runs them side by side: PART=front,sizes node test/ship.mjs. With no names it is all of them
+const PARTS = process.env.PART ? process.env.PART.split(',') : null;
+export const part = (n) => !PARTS || PARTS.includes(n);
 // a page left open keeps drawing in software and starves the rest, so opening one closes the last unless told to keep it
 export const ok = (n, v, more = '') => {
   if (!v) bad++;
@@ -22,7 +25,7 @@ export const done = async (b) => {
 };
 // still: stop the page's own frames; then adv(n) steps n sixtieths of a second and draws only the last
 // story: let it turn its pages when you come home. Everything that is not about the story would rather it did not
-export async function open(b, { still = true, save, init, keep = false, story = false, ...o } = {}) {
+export async function open(b, { still = true, save, init, keep = false, raw = false, story = false, every, ...o } = {}) {
   if (openPage && !keep)
     await openPage
       .context()
@@ -34,31 +37,41 @@ export async function open(b, { still = true, save, init, keep = false, story = 
   p.on('pageerror', (e) => errs.push((e.stack || String(e)).slice(0, 400)));
   p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300)));
   if (init) await p.addInitScript(init);
-  await p.goto(URL_);
-  // set from the page and then reloaded: a script that runs before the page can find its storage empty and leave it so
+  // the save is put there from an empty page next door, so the game is only started once. (A script that runs before the page can find its
+  // storage empty and leave it so.)
   if (save != null) {
+    await p.goto(/^http/.test(URL_) ? new URL('/nothing', URL_).href : new URL('./blank.html', import.meta.url).href);
     await p.evaluate(
       (s) => localStorage.setItem('eat-the-swordmasters.v1', s),
       typeof save === 'string' ? save : JSON.stringify(save),
     );
-    await p.reload();
   }
+  await p.goto(URL_);
+  if (raw) return p; // it is not going to start
   await p.waitForFunction(() => window.__ets);
   if (!story) await p.evaluate(() => (window.__ets.story.mute = 1));
-  if (still) await freeze(p);
+  if (still) await freeze(p, every);
   return p;
 }
-export async function freeze(p) {
-  await p.evaluate(() => {
+// every: in a fight, one frame in so many moves the bodies about as well as the rules. 1 where the bodies are what is being tested
+// adv(n, f, draw): draw true always makes a picture of the last frame, false never does, and left out it is once in a while
+export async function freeze(p, every = 5) {
+  await p.evaluate((every) => {
     window.requestAnimationFrame = () => 0;
-    window.adv = (n, f, draw = true) => {
+    window.__etsDry = every;
+    let drew = 0;
+    window.adv = (n, f, draw) => {
       const G = __ets,
         r = G.R.render;
+      if (draw === undefined) draw = n < 3 || performance.now() - drew > 300;
+      if (draw) drew = performance.now();
       G.R.render = () => {};
       try {
         for (let i = 0; i < n; i++) {
-          if (i === n - 1 && draw) G.R.render = r;
+          const last = i === n - 1 && draw;
+          if (last) G.R.render = r;
           f && f(i);
+          window.__etsDry = last ? 1 : every; // and the one that is looked at is always drawn
           G.step(1 / 60);
         }
       } finally {
@@ -67,6 +80,15 @@ export async function freeze(p) {
     };
     window.key = (c, up) =>
       document.body.dispatchEvent(new KeyboardEvent(up ? 'keyup' : 'keydown', { code: c, bubbles: true, cancelable: true }));
-  });
-  await p.waitForTimeout(80);
+  }, every);
+  await p.waitForTimeout(30);
+}
+
+// asks from out here until it is so. Anything that waits inside the page stops waiting when the game starts again from nothing
+export async function until(p, f, ms = 15000, arg) {
+  for (const t = Date.now(); Date.now() - t < ms;) {
+    if (await p.evaluate(f, arg).catch(() => 0)) return true;
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  return false;
 }

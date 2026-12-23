@@ -36,7 +36,7 @@ const lanes = [
 ];
 await Promise.all(
   lanes.map(async ([o, n]) => {
-    const p = await open(b, { save, keep: true, ...o });
+    const p = await open(b, { every: 1, save, keep: true, ...o });
     await p.evaluate(
       ([seed, touch]) => {
         let s = seed;

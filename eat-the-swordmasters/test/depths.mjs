@@ -1,6 +1,6 @@
 // The page past the first ending: nothing shows before it, the knock can be answered with a key, a thumb and a pad's button, a bot goes
 // all the way down and has supper, the shore remembers, tides are chosen, every special room and returning stranger opens and closes.
-import { launch, open, ok, done, freeze } from './lib.mjs';
+import { launch, open, ok, done, freeze, part } from './lib.mjs';
 import { build } from 'esbuild';
 const js = (
   await build({
@@ -44,7 +44,7 @@ const HELP = () => {
   };
 };
 // ---- before the first ending there is nothing to see
-{
+if (part('before')) {
   const p = await open(b, { save: { tutDone: 1, led: { m: M } } });
   await p.evaluate(HELP);
   const r = await p.evaluate(() => {
@@ -78,7 +78,7 @@ const HELP = () => {
   );
 }
 // ---- down, and back up
-{
+if (part('down')) {
   const p = await open(b, {
     save: {
       tutDone: 1,
@@ -233,7 +233,7 @@ const HELP = () => {
   ok('closed and opened again, it is the same hunt', r.tide === 1 && r.bare && r.after && r.below === 1, r);
 }
 // ---- the rooms and the people, in the page
-{
+if (part('rooms')) {
   const p = await open(b, {
     save: { tutDone: 1, ends: { eater: 1 }, led: { m: M, tide: { best: 11, done: 10 } } },
     viewport: { width: 390, height: 844 },

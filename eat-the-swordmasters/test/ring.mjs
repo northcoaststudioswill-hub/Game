@@ -1,6 +1,6 @@
 // The ring in the real page: when it turns up, every way into a fight, watching, sending, printing, and two at once.
 // Also the promise that matters: a fight played on the page at any frame rate, stopped and started, is the same fight in node.
-import { launch, open, ok, done } from './lib.mjs';
+import { launch, open, ok, done, part } from './lib.mjs';
 import { unpack, check, pack, open as begin, advance, Tape, mendStart } from '../src/replay.js';
 import { bot, SKILL } from './bot.mjs';
 const b = await launch(),
@@ -46,6 +46,7 @@ const HANDS = () => {
     return k;
   };
   window.shown = (id) => () => __ets.panel === id;
+  window.btn = (id, t) => [...document.querySelectorAll(`#${id} button`)].find((q) => q.textContent.includes(t)).click();
 };
 const ready = async (o) => {
   const p = await open(b, o);
@@ -53,7 +54,7 @@ const ready = async (o) => {
   return p;
 };
 // ---- before anybody has been beaten there is nothing to see, and then one thing at a time
-{
+if (part('first')) {
   let p = await ready({ save: { tutDone: 1, led: { blades: ['drowned'], blade: 'drowned', m: {} } } });
   const none = await p.evaluate(() => {
     __ets.home({ from: 'left' });
@@ -99,50 +100,56 @@ const ready = async (o) => {
   ok('then they turn up one at a time, the ring first', seq[0] === 'ring' && steps.every((n, i) => !i || n - steps[i - 1] <= 1) && steps.at(-1) === 6, steps.join()); // prettier-ignore
 }
 // ---- a duel, a trial and a course, from the buttons
-const p = await ready({ save: { tutDone: 1, ends: { school: 1 }, led: led({ ring: { v: 1, n: 9, has } }) } });
-const duel = await p.evaluate(() => {
-  const G = __ets,
-    btn = (id, t) => [...document.querySelectorAll(`#${id} button`)].find((q) => q.textContent.includes(t)).click();
-  window.btn = btn;
-  G.home({ from: 'left' });
-  go(120, 1 / 60);
-  G.ring.ui.open();
-  btn('rg', 'Old Verdict');
-  btn('rg', 'Gently');
-  btn('rg', 'Step in');
-  go(60, 1 / 60);
-  const foes = G.sim.enemies.map((e) => e.k).join();
-  window.__etsBot = B();
-  go(12000, 1 / 60, shown('ro'));
-  window.__etsBot = null;
-  return { foes, won: G.sim.won, text: document.querySelector('#ro .l').textContent, run: G.store.get().run || null, parry: G.store.get().led.deeds.parry || 0 }; // prettier-ignore
-});
-ok('two masters picked and fought', duel.foes === 'reed,toad' && duel.won !== null, duel);
-ok('they have something to say about it', /“.+”/.test(duel.text) && !duel.run && !duel.parry);
-const table = await p.evaluate(() => {
-  const G = __ets;
-  G.ring.sitDown('needle');
-  go(60, 1 / 60);
-  let n = 0;
-  window.__etsBot = B();
-  while (n++ < 4) {
-    document.querySelectorAll('.crs')[n % 3].click();
-    go(30, 1 / 60);
-    go(12000, 1 / 60, () => G.panel === 'ro' || G.panel === 'rt');
-    if (G.panel === 'ro') break;
-    go(20, 1 / 60);
-  }
-  window.__etsBot = null;
-  const at = G.ring.meal;
-  return { n, panel: G.panel, at: at && at.n, best: G.ring.g.table.best || 0 };
-});
-ok(
-  'the long table is laid, eaten at and remembered',
-  (table.panel === 'rt' && table.at === table.n - 1) || table.best >= 0,
-  table,
-);
+// somebody who has all of it. Everything from here on happens to them, in one page, whichever parts are run
+let p;
+const rich = async () =>
+  (p = p || (await ready({ save: { tutDone: 1, ends: { school: 1 }, led: led({ ring: { v: 1, n: 9, has } }) } })));
+if (part('buttons')) {
+  await rich();
+  const duel = await p.evaluate(() => {
+    const G = __ets,
+      btn = (id, t) => [...document.querySelectorAll(`#${id} button`)].find((q) => q.textContent.includes(t)).click();
+    G.home({ from: 'left' });
+    go(120, 1 / 60);
+    G.ring.ui.open();
+    btn('rg', 'Old Verdict');
+    btn('rg', 'Gently');
+    btn('rg', 'Step in');
+    go(60, 1 / 60);
+    const foes = G.sim.enemies.map((e) => e.k).join();
+    window.__etsBot = B();
+    go(12000, 1 / 60, shown('ro'));
+    window.__etsBot = null;
+    return { foes, won: G.sim.won, text: document.querySelector('#ro .l').textContent, run: G.store.get().run || null, parry: G.store.get().led.deeds.parry || 0 }; // prettier-ignore
+  });
+  ok('two masters picked and fought', duel.foes === 'reed,toad' && duel.won !== null, duel);
+  ok('they have something to say about it', /“.+”/.test(duel.text) && !duel.run && !duel.parry);
+  const table = await p.evaluate(() => {
+    const G = __ets;
+    G.ring.sitDown('needle');
+    go(60, 1 / 60);
+    let n = 0;
+    window.__etsBot = B();
+    while (n++ < 4) {
+      document.querySelectorAll('.crs')[n % 3].click();
+      go(30, 1 / 60);
+      go(12000, 1 / 60, () => G.panel === 'ro' || G.panel === 'rt');
+      if (G.panel === 'ro') break;
+      go(20, 1 / 60);
+    }
+    window.__etsBot = null;
+    const at = G.ring.meal;
+    return { n, panel: G.panel, at: at && at.n, best: G.ring.g.table.best || 0 };
+  });
+  ok(
+    'the long table is laid, eaten at and remembered',
+    (table.panel === 'rt' && table.at === table.n - 1) || table.best >= 0,
+    table,
+  );
+}
 // ---- every trial can be walked into and ends with something to read, however it ends
-{
+if (part('trials')) {
+  await rich();
   const r = await p.evaluate(() => {
     const G = __ets,
       bad = [];
@@ -162,7 +169,8 @@ ok(
   ok('trials of every kind come to an end on the page', !r.length, r);
 }
 // ---- the same fight at every speed, stopped, stalled and written down
-{
+if (part('same')) {
+  await rich();
   const codes = await p.evaluate(async () => {
     const G = __ets,
       out = [],
@@ -194,7 +202,8 @@ ok(
   ok('fights played on the page are the same fights in node', !bad.length && codes.length === 5, bad.length ? bad : codes.map((d) => d.n).join(' ')); // prettier-ignore
 }
 // ---- and on the stair, where people stop to talk
-{
+if (part('same')) {
+  await rich();
   const L = await p.evaluate(async () => {
     const G = __ets,
       out = [];
@@ -231,7 +240,8 @@ ok(
   );
 }
 // ---- the book: copy, paste, refuse, watch, take back
-{
+if (part('book')) {
+  await rich();
   const st = mendStart({ k: 'r', foes: ['cook'], f: 0.5, seed: 31, diff: 'swim', p: { mut: { eye: 1 } }, tw: {} }),
     o = begin(st),
     T = new Tape();
@@ -301,7 +311,8 @@ ok(
   ok('or try it from the same start, beside a ghost', r.ghost === 'cook' && /They took/.test(r.tried), r.tried);
 }
 // ---- pictures: from a replay, and in the middle of a hunt without disturbing it
-{
+if (part('pictures')) {
+  await rich();
   const r = await p.evaluate(async () => {
     const G = __ets,
       out = {};
@@ -357,8 +368,9 @@ ok(
   ok('a picture is a picture', r.shades > 25 && r.inks > 3 && r.inks < r.shades && r.size[0] === 1600 && r.size[1] === 900 && r.hung === 1, [r.shades, r.inks, r.size]); // prettier-ignore
   ok('taking one in the middle of a fight changes nothing about it', r.stepped && r.kept && check(r.d).ok, [r.stepped, r.kept, check(r.d)]); // prettier-ignore
 }
-// ---- the last blow again, from the choice, and back to the choice
-{
+// ---- the last blow again, from the choice, and back to the choice. Goes on from the middle of the hunt that 'pictures' leaves behind
+if (part('again')) {
+  await rich();
   const r = await p.evaluate(() => {
     const G = __ets,
       P = G.panel;
@@ -382,7 +394,8 @@ ok(
   }
 }
 // ---- practice
-{
+if (part('buttons')) {
+  await rich();
   const r = await p.evaluate(() => {
     const G = __ets;
     G.home({ from: 'left' });
@@ -417,7 +430,8 @@ ok(
   ok('and says how early you were', /\d+ ms too early/.test(r.early) && r.str === 1 && r.clean, r.early);
 }
 // ---- two people on one keyboard, to the end and again
-{
+if (part('two')) {
+  await rich();
   const r = await p.evaluate(() => {
     const G = __ets;
     G.ring.ui.open('two');
@@ -466,7 +480,8 @@ ok(
   ok('and out again', r.pause === 'pause' && r.home[0] === 'shore' && r.home[1]);
 }
 // ---- a storage full of rubbish, and no storage at all
-{
+if (part('two')) {
+  await rich();
   const q = await ready({ save: { tutDone: 1, led: led({ ring: { n: 'x', has: 3, got: [1], table: { at: { cards: 9 } }, mut: 'no', pref: null } }) } }); // prettier-ignore
   const r = await q.evaluate(() => {
     const G = __ets;
@@ -493,55 +508,56 @@ ok(
   ok('a spoilt record is tidied, not tripped over', r.join() === 'bk,0,0', r);
 }
 // ---- a phone: everything big enough to press and nothing off the edge
-for (const [w, h] of [
-  [390, 844],
-  [740, 360],
-]) {
-  const q = await ready({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, save: { tutDone: 1, ends: { school: 1 }, led: led({ ring: { v: 1, n: 9, has, got: { five: [1, 0, 0], red: [1, 0, 0], slow: [1, 0, 0] } } }) } }); // prettier-ignore
-  const r = await q.evaluate(async () => {
-    const G = __ets,
-      out = [],
-      look = (id) => {
-        for (const e of document.querySelectorAll(`#${id} button,#${id} input,#${id} textarea`)) {
-          if (!e.offsetParent && id !== 'tape' && id !== 'dril') continue;
-          const r = e.getBoundingClientRect();
-          if (r.height < 43.5 && e.type !== 'range') out.push([id, e.textContent.slice(0, 20), Math.round(r.height)]);
-          if (r.left < -1 || r.right > innerWidth + 1) out.push([id, 'off the side', e.textContent.slice(0, 20)]);
-        }
-        for (const e of document.querySelectorAll(`#${id} *`)) if (e.children.length === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 13) out.push([id, 'small', e.textContent.slice(0, 20)]); // prettier-ignore
-      };
-    document.body.dataset.dev = 'touch';
-    G.home({ from: 'left' });
-    go(90, 1 / 60);
-    for (const t of ['duel', 'drill', 'trials', 'table']) (G.ring.ui.open(t), look('rg'));
-    G.ring.sitDown('needle');
-    go(60, 1 / 60, shown('rt'));
-    look('rt');
-    G.ring.trial('five');
-    go(60, 1 / 60, () => G.mode === 'fight');
-    window.__etsBot = B({ sit: 1 });
-    go(6000, 1 / 60, shown('ro'));
-    window.__etsBot = null;
-    if (G.panel !== 'ro' || !G.ring.g.got.five[1]) out.push(['five answers did not end', G.panel, G.ring.g.got.five]);
-    look('ro');
-    const d = G.ring.last;
-    G.ring.watch(d, { name: 'x' });
-    go(60, 1 / 60, () => G.mode === 'fight');
-    go(5, 1 / 60);
-    look('tape');
-    G.ring.album.open();
-    adv(1);
-    look('ph');
-    G.ring.album.close();
-    G.ring.leave();
-    go(90, 1 / 60);
-    G.ring.ui.openBook();
-    look('bk');
-    G.ring.drillWith('reed');
-    go(60, 1 / 60, () => G.mode === 'fight');
-    look('dril');
-    return out;
-  });
-  ok(`at ${w} by ${h} everything can be pressed and read`, !r.length, r.slice(0, 6));
-}
+if (part('phone'))
+  for (const [w, h] of [
+    [390, 844],
+    [740, 360],
+  ]) {
+    const q = await ready({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, save: { tutDone: 1, ends: { school: 1 }, led: led({ ring: { v: 1, n: 9, has, got: { five: [1, 0, 0], red: [1, 0, 0], slow: [1, 0, 0] } } }) } }); // prettier-ignore
+    const r = await q.evaluate(async () => {
+      const G = __ets,
+        out = [],
+        look = (id) => {
+          for (const e of document.querySelectorAll(`#${id} button,#${id} input,#${id} textarea`)) {
+            if (!e.offsetParent && id !== 'tape' && id !== 'dril') continue;
+            const r = e.getBoundingClientRect();
+            if (r.height < 43.5 && e.type !== 'range') out.push([id, e.textContent.slice(0, 20), Math.round(r.height)]);
+            if (r.left < -1 || r.right > innerWidth + 1) out.push([id, 'off the side', e.textContent.slice(0, 20)]);
+          }
+          for (const e of document.querySelectorAll(`#${id} *`)) if (e.children.length === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 13) out.push([id, 'small', e.textContent.slice(0, 20)]); // prettier-ignore
+        };
+      document.body.dataset.dev = 'touch';
+      G.home({ from: 'left' });
+      go(90, 1 / 60);
+      for (const t of ['duel', 'drill', 'trials', 'table']) (G.ring.ui.open(t), look('rg'));
+      G.ring.sitDown('needle');
+      go(60, 1 / 60, shown('rt'));
+      look('rt');
+      G.ring.trial('five');
+      go(60, 1 / 60, () => G.mode === 'fight');
+      window.__etsBot = B({ sit: 1 });
+      go(6000, 1 / 60, shown('ro'));
+      window.__etsBot = null;
+      if (G.panel !== 'ro' || !G.ring.g.got.five[1]) out.push(['five answers did not end', G.panel, G.ring.g.got.five]);
+      look('ro');
+      const d = G.ring.last;
+      G.ring.watch(d, { name: 'x' });
+      go(60, 1 / 60, () => G.mode === 'fight');
+      go(5, 1 / 60);
+      look('tape');
+      G.ring.album.open();
+      adv(1);
+      look('ph');
+      G.ring.album.close();
+      G.ring.leave();
+      go(90, 1 / 60);
+      G.ring.ui.openBook();
+      look('bk');
+      G.ring.drillWith('reed');
+      go(60, 1 / 60, () => G.mode === 'fight');
+      look('dril');
+      return out;
+    });
+    ok(`at ${w} by ${h} everything can be pressed and read`, !r.length, r.slice(0, 6));
+  }
 await done(b);

@@ -4,7 +4,7 @@ import * as Grow from '../src/growth.js';
 import * as D from '../src/deeds.js';
 import * as T from '../src/shoretalk.js';
 import { FLOORS, MUTATIONS, DEEP, SEATS, MASTERS, BLADES } from '../src/data.js';
-import { ROOMS, room, bond, terms, hunt, beaten, offers, claim, HAZ, seat, stranger, resolve } from '../src/run.js';
+import { ease, ROOMS, room, bond, terms, hunt, beaten, offers, claim, HAZ, seat, stranger, resolve } from '../src/run.js';
 import { bot, SKILL } from './bot.mjs';
 import { mendLedger } from '../src/save.js';
 export const rng = (seed) => {
@@ -48,7 +48,7 @@ export function play(P, o = {}) {
   const fight = (start) => {
     for (let fell = 0; ; fell++) {
       start();
-      sim.mercy = 1 - Math.min(0.45, 0.12 * fell);
+      ease(sim, fell);
       const b = bot(sim, SKILL[o.skill || 'ok'], R);
       let n = 0;
       while (sim.state === 'fight' && n++ < 60 * 300) {

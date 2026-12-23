@@ -22,7 +22,7 @@ const js = await build({
 const b = await launch();
 for (const [w, h] of VPS) {
   const touch = w < 1000,
-    p = await open(b, { viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+    p = await open(b, { every: 1, viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
   await p.addScriptTag({ content: js.outputFiles[0].text });
   const r = await p.evaluate(
     ([SEC, touch, CHECK]) => {

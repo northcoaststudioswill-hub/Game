@@ -69,8 +69,8 @@ export const FOES = {
   nobody: {
     name: 'Nobody',
     epithet: 'Has not eaten',
-    hp: 900,
-    post: 330,
+    hp: 800,
+    post: 300,
     speed: 3.0,
     r: 0.95,
     keep: 3.8,
@@ -82,36 +82,36 @@ export const FOES = {
         // three arms, one at a time, like somebody laying a table
         range: 7,
         steps: [
-          { pre: 0.42, shape: arc(4.0, 2.4), dmg: 14, lunge: 1.6, rec: 0.06 },
-          { pre: 0.26, shape: arc(4.0, 2.4), flip: 1, dmg: 14, lunge: 1.4, rec: 0.06 },
-          { pre: 0.36, shape: line(7.6, 1.1), dmg: 17, lunge: 1.4, rec: 0.8 },
+          { pre: 0.42, shape: arc(4.0, 2.4), dmg: 12, lunge: 1.6, rec: 0.06 },
+          { pre: 0.26, shape: arc(4.0, 2.4), flip: 1, dmg: 12, lunge: 1.4, rec: 0.06 },
+          { pre: 0.36, shape: line(7.6, 1.1), dmg: 14.5, lunge: 1.4, rec: 0.8 },
         ],
       },
       // the hats go out, and come home
       {
         range: 14,
         w: 0.9,
-        steps: [{ pre: 0.5, proj: { n: 3, spread: 0.8, speed: 8.6, back: 0.85, r: 0.5 }, dmg: 11, rec: 0.9 }],
+        steps: [{ pre: 0.5, proj: { n: 3, spread: 0.8, speed: 8.6, back: 0.85, r: 0.5 }, dmg: 9, rec: 0.9 }],
       },
       {
         // the knock. You have heard it before
         range: 14,
         w: 1.3,
         steps: [
-          { pre: 0.45, shape: disc(2.3), under: 1, dmg: 14, rec: 0.14 },
-          { pre: 0.1, shape: disc(2.3), under: 1, dmg: 14, rec: 0.14 },
-          { pre: 0.1, shape: disc(2.3), under: 1, dmg: 14, rec: 1.0 },
+          { pre: 0.45, shape: disc(2.3), under: 1, dmg: 12, rec: 0.14 },
+          { pre: 0.1, shape: disc(2.3), under: 1, dmg: 12, rec: 0.14 },
+          { pre: 0.1, shape: disc(2.3), under: 1, dmg: 12, rec: 1.0 },
         ],
       },
-      { range: 6, w: 0.8, steps: [{ pre: 0.55, shape: disc(3.4), red: 1, dmg: 19, rec: 0.8 }] },
+      { range: 6, w: 0.8, steps: [{ pre: 0.55, shape: disc(3.4), red: 1, dmg: 16, rec: 0.8 }] },
       {
         // it holds out the bowl, and the room goes towards it
         p: 2,
         range: 14,
         w: 1.1,
         steps: [
-          { pre: 1.1, suck: 2.6, shape: disc(4.0), red: 1, dmg: 22, rec: 0.1 },
-          { pre: 0.3, ring: { v: 5.4, max: 10 }, dmg: 15, rec: 1.0 },
+          { pre: 1.1, suck: 2.6, shape: disc(4.0), red: 1, dmg: 18.5, rec: 0.1 },
+          { pre: 0.3, ring: { v: 5.4, max: 10 }, dmg: 12.5, rec: 1.0 },
         ],
       },
       {
@@ -119,8 +119,8 @@ export const FOES = {
         p: 2,
         range: 14,
         steps: [
-          { pre: 0.55, shape: line(9.4, 0.8), fan: { n: 5, gap: 0.42 }, dmg: 15, rec: 0.3 },
-          { pre: 0.3, shape: line(9.4, 0.8), fan: { n: 4, gap: 0.42 }, dmg: 15, rec: 0.9 },
+          { pre: 0.55, shape: line(9.4, 0.8), fan: { n: 5, gap: 0.42 }, dmg: 12.5, rec: 0.3 },
+          { pre: 0.3, shape: line(9.4, 0.8), fan: { n: 4, gap: 0.42 }, dmg: 12.5, rec: 0.9 },
         ],
       },
       {
@@ -129,20 +129,20 @@ export const FOES = {
         range: 14,
         w: 1.3,
         steps: [
-          { pre: 0.4, shape: disc(2.3), under: 1, dmg: 14, rec: 0.12 },
-          { pre: 0.08, shape: disc(2.3), under: 1, dmg: 14, rec: 0.12 },
-          { pre: 0.08, shape: disc(2.3), under: 1, dmg: 14, rec: 0.12 },
-          { pre: 0.45, shape: disc(3.1), under: 1, red: 1, dmg: 22, rec: 1.1 },
+          { pre: 0.4, shape: disc(2.3), under: 1, dmg: 12, rec: 0.12 },
+          { pre: 0.08, shape: disc(2.3), under: 1, dmg: 12, rec: 0.12 },
+          { pre: 0.08, shape: disc(2.3), under: 1, dmg: 12, rec: 0.12 },
+          { pre: 0.45, shape: disc(3.1), under: 1, red: 1, dmg: 18.5, rec: 1.1 },
         ],
       },
       {
         p: 3,
         range: 9,
         steps: [
-          { pre: 0.36, shape: arc(4.0, 2.4), dmg: 12, lunge: 1.8, rec: 0.04 },
-          { pre: 0.14, shape: arc(4.0, 2.4), flip: 1, dmg: 12, lunge: 1.4, rec: 0.04 },
-          { pre: 0.14, shape: arc(4.0, 2.4), dmg: 12, lunge: 1.4, rec: 0.04 },
-          { pre: 0.42, shape: disc(3.4), red: 1, dmg: 19, rec: 1.0 },
+          { pre: 0.36, shape: arc(4.0, 2.4), dmg: 10, lunge: 1.8, rec: 0.04 },
+          { pre: 0.14, shape: arc(4.0, 2.4), flip: 1, dmg: 10, lunge: 1.4, rec: 0.04 },
+          { pre: 0.14, shape: arc(4.0, 2.4), dmg: 10, lunge: 1.4, rec: 0.04 },
+          { pre: 0.42, shape: disc(3.4), red: 1, dmg: 16, rec: 1.0 },
         ],
       },
     ],

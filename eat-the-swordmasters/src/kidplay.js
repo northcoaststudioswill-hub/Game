@@ -990,6 +990,14 @@ export class Kid {
     this.save();
   }
   // coming home. r: the hunt, if there was one
+  // Is the first of them owed a visit? Something else was always new on the shore, and it used to be ten hunts before there was a day for it
+  due(r) {
+    const k = this.k;
+    return (
+      k.st === 'away' && !k.n && !k.wait && !!r && !!r.deeds && !r.below && (r.deeds.kill || 0) > 0 &&
+      K.huntsOf(this.c.led(), r) >= ((this.c.shore().S.student || r.student) === 'eaten' ? 6 : 4)
+    ); // prettier-ignore
+  }
   back(r, o) {
     this.forget();
     this.going = this.up = this.asked = this.redo = 0;
@@ -1432,7 +1440,7 @@ export class Kid {
     const c = this.c,
       sim = c.sim(),
       q = K.sum(this.k);
-    sim.kidIs = { ...q, proper: 1 }; // the rules make its moves out of this, so the fight can be written down
+    sim.kidIs = { ...q, proper: 1, like: K.likeYou(this.k, this.c.led().deeds) }; // the rules make its moves out of this, so the fight can be written down
     setLook(this.look());
     sim.p.z = 4.4;
     const e = sim.startMaster('kid', 0);

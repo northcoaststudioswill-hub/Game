@@ -23,6 +23,8 @@ export const DEF = {
   btn: 1, // touch button size
   swipe: 1,
   buzz: 1,
+  stick: 0, // 1: move with the right stick
+  pads: -1, // whose pictures of buttons; -1 looks at the pad
   keys: null,
 };
 // anything odd in a saved file falls back to the default for that one setting
@@ -42,6 +44,8 @@ export function clean(o) {
   num('btn', 0.8, 1.4);
   if (!['tide', 'swim', 'abyss'].includes(r.diff)) r.diff = DEF.diff;
   if (r.hand !== 'left') r.hand = 'right';
+  num('pads', -1, 3);
+  r.stick = r.stick ? 1 : 0;
   return r;
 }
 export const still = (o) => (o.still == null ? calm() : !!o.still);
@@ -141,9 +145,33 @@ const ROWS = [
   {
     k: 'buzz',
     t: 'Vibration',
+    d: 'On a phone, or in a pad that can.',
     s: [
       [0, 'Off'],
       [1, 'On'],
+    ],
+  },
+];
+// these two go under the keys, with the rest of what a pad does
+const PADROWS = [
+  {
+    k: 'pads',
+    t: 'Button pictures',
+    s: [
+      [-1, 'Match the pad'],
+      [0, '\ue000\ue001\ue002\ue003'],
+      [1, '\ue020\ue021\ue022\ue023'],
+      [2, '\ue040\ue041\ue042\ue043'],
+      [3, '\ue060'],
+    ],
+    say: ['Match the pad', 'A, B, X, Y', 'Shapes', 'B, A, Y, X', 'By where they are'],
+  },
+  {
+    k: 'stick',
+    t: 'Move with',
+    s: [
+      [0, 'Left stick'],
+      [1, 'Right stick'],
     ],
   },
 ];
@@ -164,11 +192,11 @@ const ACT = [
 #opts h3{font:400 21px Dela,Impact;margin:14px 0 2px;padding-top:10px;border-top:3px solid var(--ink)}#opts .top+h3{border:0;margin-top:0;padding-top:0}
 .o{display:grid;grid-template-columns:minmax(120px,.8fr) minmax(0,1.6fr);gap:4px 14px;align-items:center;min-height:48px}.o>b{font-weight:700;font-size:16px}.o p{grid-column:1/3;font-size:15px;margin-top:-4px;padding-bottom:6px}.o .rg{display:grid;grid-template-columns:1fr 52px;gap:12px;align-items:center}.o output{font-weight:700;font-size:15px;text-align:right}.o input{height:44px}
 .o .seg{background:none;gap:4px;width:100%}.o .seg button{flex:1 1 auto;text-align:center;background:color-mix(in srgb,var(--ink) 11%,var(--cream));min-width:64px}.o .seg button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
-#keyt{display:grid;grid-template-columns:minmax(84px,.8fr) minmax(0,1.2fr) minmax(0,1fr);gap:6px 8px;align-items:center}#keyt b{font-size:16px}#keyt i{font-style:normal;font-weight:700;font-size:14px}#keyt button{background:color-mix(in srgb,var(--ink) 11%,var(--cream));min-height:44px;padding:6px 10px;font-size:15px;font-weight:600;overflow-wrap:anywhere}#keyt button.ask{background:var(--gold)}#keyt button:hover{background:var(--gold)}#keyr{margin-top:10px;justify-self:start}
+#keyt{display:grid;grid-template-columns:minmax(84px,.8fr) minmax(0,1.2fr) minmax(0,1fr);gap:6px 8px;align-items:center}#keyt b{font-size:16px}#keyt i{font-style:normal;font-weight:700;font-size:14px}#keyt button{background:color-mix(in srgb,var(--ink) 11%,var(--cream));min-height:44px;padding:6px 10px;font-size:15px;font-weight:600;overflow-wrap:anywhere}#keyt button.ask{background:var(--gold)}#keyt button:hover{background:var(--gold)}#keyr{margin-top:10px;justify-self:start}#keyt [data-bind^=pad],#keyt span,#o-pads button{font-size:17px;line-height:1}#o-pads button:first-child{font-size:15px}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:480px){.o{grid-template-columns:minmax(0,1fr);gap:2px;padding:6px 0}.o p{grid-column:1;margin:0}#opts .sheet{padding:0 18px 20px}}
+@media(max-width:480px){.o{grid-template-columns:minmax(0,1fr);gap:2px;padding:6px 0}.o p{grid-column:1;margin:0}#opts .sheet{--pad:18px;padding:0 18px 20px}}
 /* text size */
-.panel>.in,.panel>.sheet,#vit,#boss,#tip,#ban,#caps,#skip{zoom:var(--ts,1)}.sheet{max-height:calc(88vh/var(--ts,1))}body[data-big] .panel{overflow:auto;touch-action:pan-y}body[data-big] .panel.on:not(#title):not(#cards):not(#minfo){display:grid;align-items:safe center;justify-items:center}body[data-big] #title{align-items:safe center}
+.panel>.in,.panel>.sheet,#vit,#boss,#tip,#ban,#caps,#skip,#mk>*,#talk-b,#sh-name,#sh-gift,#sh-chip>*,#prog{zoom:var(--ts,1)}.sheet{max-height:calc(88vh/var(--ts,1))}body[data-big] .panel{overflow:auto;touch-action:pan-y}body[data-big] .panel.on:not(#title):not(#cards):not(#minfo){display:grid;align-items:safe center;justify-items:center}body[data-big] #title{align-items:safe center}
 #hp{max-width:calc(46vw/var(--ts,1))}.pick>*,.opt,.big{min-width:0;overflow-wrap:anywhere}body[data-big] h2{font-size:clamp(24px,4.4vw,40px)!important}#opts .top{gap:10px}
 @media(max-width:760px){.pick{grid-template-columns:52px minmax(0,1fr)}}@media(max-width:760px),(max-height:480px){body[data-big] :is(#title,#cards,#minfo)>.in{zoom:calc(1 + (var(--ts) - 1)*.5)}body[data-big] .big .d{font-size:24px;overflow-wrap:normal}}
 @media(max-width:760px),(max-height:480px){#diff-d{margin-top:-10px}}
@@ -195,13 +223,18 @@ const el = (t, p = {}, ...k) => {
   e.append(...k);
   return e;
 };
+// everything was drawn for a window about 1280 by 720. In a bigger one it grows, though not as fast as the window does
+export function fit() {
+  const k = Math.min(innerWidth / 1280, innerHeight / 720);
+  document.documentElement.style.setProperty('--ts', (O ? O.text : 1) * (k > 1.08 ? Math.min(2.2, 1 + (k - 1) * 0.72) : 1));
+}
 export function apply() {
   const b = document.body,
     r = document.documentElement.style,
     s = still(O);
   s ? (b.dataset.still = '1') : delete b.dataset.still;
   O.text > 1 ? (b.dataset.big = '1') : delete b.dataset.big;
-  r.setProperty('--ts', O.text);
+  fit();
   r.setProperty('--bs', O.btn);
   b.dataset.hand = O.hand;
   A.vol.music = O.music;
@@ -211,6 +244,8 @@ export function apply() {
   G.uSafe.value = O.marks ? 1 : 0;
   I.feel.swipe = !!O.swipe;
   I.feel.buzz = !!O.buzz;
+  I.feel.stick = O.stick;
+  I.pretend(O.pads);
   I.LABEL.touch.move = O.hand === 'left' ? 'Drag on the right' : 'Drag on the left';
 }
 function set(k, v) {
@@ -221,6 +256,7 @@ function set(k, v) {
 }
 let draws = [];
 const draw = () => draws.forEach((f) => f());
+export const redraw = () => O && draw(); // another pad was picked up
 export function mount(opt, saver) {
   O = opt;
   save = saver;
@@ -229,42 +265,46 @@ export function mount(opt, saver) {
   const sh = document.querySelector('#opts .sheet'),
     back = document.getElementById('b-oback');
   sh.replaceChildren(el('div', { className: 'top' }, el('h2', { textContent: 'Options', id: 'op-t' }), back));
-  for (const R of ROWS) {
-    if (Array.isArray(R)) {
-      sh.append(el('h3', { textContent: R[0] }));
-      continue;
-    }
-    const id = 'op-' + R.k,
-      row = el('div', { className: 'o' }, el('b', { textContent: R.t, id }));
-    if (R.r) {
-      const i = el('input', { type: 'range', min: R.r[0], max: R.r[1], step: R.r[2], id: 'o-' + R.k }),
-        o = el('output');
-      i.setAttribute('aria-labelledby', id);
-      i.oninput = () => set(R.k, +i.value);
-      draws.push(() => {
-        i.value = O[R.k];
-        o.textContent = R.f(O[R.k]);
-        i.setAttribute('aria-valuetext', o.textContent);
-      });
-      row.append(el('div', { className: 'rg' }, i, o));
-    } else {
-      const g = el('div', { className: 'seg', id: 'o-' + R.k });
-      g.setAttribute('role', 'group');
-      g.setAttribute('aria-labelledby', id);
-      for (const [v, t] of R.s) {
-        const b = el('button', { textContent: t });
-        b.onclick = () => {
-          A.play('ui');
-          set(R.k, v);
-        };
-        draws.push(() => b.setAttribute('aria-pressed', String((R.g ? R.g(O) : O[R.k]) === v)));
-        g.append(b);
+  const rows = (L) => {
+    for (const R of L) {
+      if (Array.isArray(R)) {
+        sh.append(el('h3', { textContent: R[0] }));
+        continue;
       }
-      row.append(g);
+      const id = 'op-' + R.k,
+        row = el('div', { className: 'o' }, el('b', { textContent: R.t, id }));
+      if (R.r) {
+        const i = el('input', { type: 'range', min: R.r[0], max: R.r[1], step: R.r[2], id: 'o-' + R.k }),
+          o = el('output');
+        i.setAttribute('aria-labelledby', id);
+        i.oninput = () => set(R.k, +i.value);
+        draws.push(() => {
+          i.value = O[R.k];
+          o.textContent = R.f(O[R.k]);
+          i.setAttribute('aria-valuetext', o.textContent);
+        });
+        row.append(el('div', { className: 'rg' }, i, o));
+      } else {
+        const g = el('div', { className: 'seg', id: 'o-' + R.k });
+        g.setAttribute('role', 'group');
+        g.setAttribute('aria-labelledby', id);
+        for (const [n, [v, t]] of R.s.entries()) {
+          const b = el('button', { textContent: t });
+          if (R.say) b.setAttribute('aria-label', R.say[n]);
+          b.onclick = () => {
+            A.play('ui');
+            set(R.k, v);
+          };
+          draws.push(() => b.setAttribute('aria-pressed', String((R.g ? R.g(O) : O[R.k]) === v)));
+          g.append(b);
+        }
+        row.append(g);
+      }
+      if (R.d) row.append(el('p', { textContent: R.d }));
+      sh.append(row);
     }
-    if (R.d) row.append(el('p', { textContent: R.d }));
-    sh.append(row);
-  }
+  };
+  rows(ROWS);
   // keys
   const kt = el(
     'div',
@@ -277,7 +317,12 @@ export function mount(opt, saver) {
     kt.append(el('b', { textContent: t }));
     for (const d of ['kb', 'pad']) {
       if (!I.binds[d][a]) {
-        kt.append(el('span', { textContent: 'Left stick' }));
+        const m = el('span');
+        draws.push(() => {
+          m.textContent = I.LABEL.pad.move;
+          m.setAttribute('aria-label', I.words(m.textContent));
+        });
+        kt.append(m);
         continue;
       }
       const b = el('button');
@@ -286,8 +331,12 @@ export function mount(opt, saver) {
       draws.push(() => {
         const on = asking === b;
         b.classList.toggle('ask', on);
-        b.textContent = on ? (d === 'kb' ? 'Press a key' : 'Press a button') : I.binds[d][a].map(I.nameOf).join(', ');
-        b.setAttribute('aria-label', `${t}, ${d === 'kb' ? 'keys' : 'pad'}: ${b.textContent}`);
+        b.textContent = on
+          ? d === 'kb'
+            ? 'Press a key'
+            : 'Press a button'
+          : I.binds[d][a].map(d === 'pad' ? I.picOf : I.nameOf).join(d === 'pad' ? ' ' : ', ');
+        b.setAttribute('aria-label', `${t}, ${d === 'kb' ? 'keys' : 'pad'}: ${I.words(b.textContent)}`);
       });
       kt.append(b);
     }
@@ -301,7 +350,8 @@ export function mount(opt, saver) {
     save();
     draw();
   };
-  sh.append(el('h3', { textContent: 'Keys' }), kt, put);
+  sh.append(el('h3', { textContent: 'Keys and pads' }), kt, put);
+  rows(PADROWS);
   mq.addEventListener?.('change', () => {
     apply();
     draw();
@@ -380,5 +430,5 @@ export function cancelAsk() {
 }
 export const say = (s) => {
   const e = document.getElementById('say');
-  if (e) e.textContent = s;
+  if (e) e.textContent = I.words(s);
 };

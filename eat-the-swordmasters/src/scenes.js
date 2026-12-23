@@ -779,7 +779,8 @@ export const SCENES = {
       }
       const a = S.calm ? 0 : 0.25 * sin(t * 0.16),
         pt = S.portrait();
-      S.look((pt ? 0 : -1.7) + sin(a) * 6, 1.45, pt ? 9.4 : 6.6, pt ? 0 : -1.55, pt ? 1.7 : 1.75, 0);
+      // on a phone held upright the menu has the bottom half, so you stand above it
+      S.look((pt ? 0 : -1.7) + sin(a) * 6, 1.45, pt ? 10 : 6.6, pt ? 0 : -1.55, pt ? 0.6 : 1.75, 0);
     };
   },
 };

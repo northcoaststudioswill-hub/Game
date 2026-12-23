@@ -9,6 +9,8 @@ const LIMBS = 16, // eight legs, six round the mouth, two for swords
   ITEMS = 10;
 let lean = false, // is the machine struggling?
   star = null; // whoever is cut finely while it is
+const lip = new WeakMap();
+// 1: only whoever is biggest in the picture is cut finely. 2: nobody is, unless they fill it (the title, somebody's face)
 export const thrift = (on) => (lean = on);
 // how finely it is all cut: once for a fight, and once for when you fill the picture. Which corner belongs to which triangle never
 // changes, so every body shares it. HU, HV: the head, round and up. SEG, RAD: a limb, along and round. WU, WV: the web. SS, SR: a string
@@ -274,7 +276,7 @@ export class Goo {
       px = (innerHeight * this.S) / (2 * Math.tan((c.fov * PI) / 360) * far),
       // where the machine is struggling, only the biggest one in the picture gets it
       spare = !lean || !star || star === this || px > star.px * 1.2 || star.D !== NEAR,
-      D = spare && px > (this.D === NEAR ? 88 : 104) ? NEAR : FAR;
+      D = spare && px > (this.D === NEAR ? 88 : 104) * (lean > 1 ? 2.2 : 1) ? NEAR : FAR;
     this.px = px;
     if (D === NEAR) star = this;
     else if (star === this) star = null;
@@ -478,18 +480,28 @@ export class Goo {
         d.v = 0.05 + random() * 0.1;
       }
     }
+    // where the bottom edge is, and which way round, worked out once for each shape there is
+    let E = lip.get(R);
+    if (!E) {
+      lip.set(R, (E = new Float32Array(nHead * 3)));
+      for (let i = 0; i < nHead * 3; i += 3)
+        if (R[i + 1] < -0.2) {
+          E[i] = smooth(-0.2, -0.45, R[i + 1]) * smooth(-0.62, -0.5, R[i + 1]);
+          E[i + 1] = Math.atan2(R[i], R[i + 2]);
+        }
+    }
     for (let i = 0; i < nHead * 3; i += 3) {
       W3[0] = R[i];
       W3[1] = R[i + 1];
       W3[2] = R[i + 2];
       this.bend();
-      if (R[i + 1] < -0.2) {
-        const an = Math.atan2(R[i], R[i + 2]),
-          k = smooth(-0.2, -0.45, R[i + 1]) * smooth(-0.62, -0.5, R[i + 1]);
+      const k = E[i];
+      if (k) {
+        const an = E[i + 1];
         for (let n = 0; n < 5; n++) {
           const d = this.drip[n];
-          let q = an - d.a;
-          q = abs(Math.atan2(sin(q), cos(q)));
+          let q = abs(an - d.a) % TAU;
+          if (q > PI) q = TAU - q;
           if (q < 0.5) W3[1] -= d.l * k * exp(-q * q * 30);
         }
       }

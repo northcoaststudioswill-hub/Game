@@ -2,19 +2,13 @@
 import { Pair } from './pair.js';
 import { BLADES } from './data.js';
 import { el } from './ringui.js';
+import { padsOf as pads, binds, LABEL } from './input.js';
 const FIRST = 3;
 // who has which keys. Everybody gets four fingers of their own
 const HANDS = {
   left: { name: 'W A S D, and F G H', up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', atk: 'KeyF', guard: 'KeyG', dash: 'KeyH', say: ['F cuts', 'G parries', 'H dashes'] },
   right: { name: 'The arrows, and K L ;', up: 'ArrowUp', left: 'ArrowLeft', down: 'ArrowDown', right: 'ArrowRight', atk: 'KeyK', guard: 'KeyL', dash: 'Semicolon', say: ['K cuts', 'L parries', '; dashes'] },
 }; // prettier-ignore
-const pads = () => {
-  try {
-    return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter((g) => g && g.connected && g.buttons.length > 9);
-  } catch (e) {
-    return [];
-  }
-};
 export class Duo {
   constructor(R) {
     this.R = R;
@@ -65,7 +59,7 @@ export class Duo {
           this.with[i] = k;
         })),
         ui.sec('With', ui.chips(F.map((k) => [k, BLADES[k].name.replace(/^The /, '')]), (k) => this.blade[i] === k, (k) => (this.blade[i] = k))),
-        el('p', 'note', HANDS[this.with[i]] ? HANDS[this.with[i]].say.join(', ') + '.' : 'X cuts, RB parries, A dashes.'),
+        el('p', 'note', HANDS[this.with[i]] ? HANDS[this.with[i]].say.join(', ') + '.' : `${LABEL.pad.atk} cuts, ${LABEL.pad.guard} parries, ${LABEL.pad.dash} dashes.`),
       );
       duo.append(d);
     });
@@ -130,10 +124,9 @@ export class Duo {
           m = l < 0.2 ? 0 : Math.min(1, (l - 0.2) / 0.7) / l;
         o.mx = (g.axes[0] || 0) * m + (b[15] ? 1 : 0) - (b[14] ? 1 : 0);
         o.mz = (g.axes[1] || 0) * m + (b[13] ? 1 : 0) - (b[12] ? 1 : 0);
-        if (e(2, 7)) h.atk = 1;
-        if (e(5, 1, 4)) h.guard = 1;
-        if (e(0)) h.dash = 1;
-        o.guard = b[5] || b[1] || b[4];
+        // whatever has been moved in the options is moved here too
+        for (const a of ['atk', 'guard', 'dash']) if (e(...binds.pad[a])) h[a] = 1;
+        o.guard = binds.pad.guard.some((j) => b[j]);
         this.prev[w] = b;
       }
     }

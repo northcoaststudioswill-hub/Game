@@ -1,5 +1,5 @@
 // Coming home, wanting things, setting out and dressing up, in the real page with real input. usage: node test/home.mjs
-import { launch, open, ok, done } from './lib.mjs';
+import { launch, open, ok, done, part } from './lib.mjs';
 const b = await launch(),
   led = (o = {}) => ({
     blade: 'drowned',
@@ -55,7 +55,7 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
       return eaten;
     }, n);
 // ---------------------------------------------------------------- losing on the second floor, by hand
-{
+if (part('lose')) {
   const p = await open(b, { save: save(), viewport: { width: 1280, height: 720 } });
   await p.evaluate(() => (__ets.goto(1, 0, [], ['toad', 'cook', 'thread', 'lamp', 'first']), adv(80)));
   await feast(p, 3);
@@ -171,7 +171,7 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
   );
 }
 // ---------------------------------------------------------------- wanting something and getting it, in a fight
-{
+if (part('want')) {
   const p = await open(b, {
     save: save({
       want: [
@@ -219,7 +219,7 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
   );
 }
 // ---------------------------------------------------------------- the shrimp, the window, and coming back to a half done hunt
-{
+if (part('want')) {
   const p = await open(b, { save: save({ open: { 'way:shrimp': 1, 'way:window': 1 }, way: 'shrimp' }) });
   await p.evaluate(() => (__ets.home({ from: 'new' }), adv(60), __ets.shore.leave('up'), adv(200)));
   const hp = await p.evaluate(() => {
@@ -257,7 +257,7 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
   ok('in by the window: the second floor, with two things grown', w.f === 1 && w.n === 2, w);
 }
 // ---------------------------------------------------------------- the end of a whole hunt, and somebody asking for the ladle
-{
+if (part('end')) {
   const p = await open(b, {
     save: save({
       want: [
@@ -310,78 +310,87 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
   ok('and it is hers now', await p.evaluate(() => !__ets.grow.plank().some((f) => f.id === 'ladle')));
 }
 // ---------------------------------------------------------------- it fits, and thumbs can reach it, on everything
-for (const [w, h] of [
-  [1280, 720],
-  [390, 844],
-  [740, 360],
-]) {
-  const p = await open(b, {
-    save: save({ n: 1 }),
-    viewport: { width: w, height: h },
-    ...(w < 1000 ? { hasTouch: true, isMobile: true, deviceScaleFactor: 1 } : {}),
-  });
-  const over = [];
-  const fits = (id) =>
-    p.evaluate((id) => {
-      const bad = [],
-        P = document.getElementById(id),
-        sc = [...P.querySelectorAll('*')].find(
-          (e) => e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY),
-        );
-      for (const e of P.querySelectorAll('.pl,.wn,button,h2,p,b,small,span,em')) {
-        const r = e.getBoundingClientRect();
-        if (!r.width) continue;
-        if (r.left < -1 || r.right > innerWidth + 1 || (!sc && (r.top < -1 || r.bottom > innerHeight + 1)))
-          bad.push(`${id}: ${e.className || e.tagName} is off the screen: ${e.textContent.slice(0, 30)}`);
-        if (e.textContent && parseFloat(getComputedStyle(e).fontSize) < 13)
-          bad.push(`${id}: small text ${e.textContent.slice(0, 20)}`);
-        if (e.tagName === 'BUTTON' && (r.height < 43.5 || r.width < 43.5))
-          bad.push(`${id}: small button ${e.textContent} ${r.width | 0}x${r.height | 0}`);
-      }
-      const go = P.querySelector('#cm-go');
-      if (go) {
-        const g = go.getBoundingClientRect();
-        for (const e of P.querySelectorAll('.pl')) {
-          const r = e.getBoundingClientRect();
-          if (r.right > g.left && r.left < g.right && r.bottom > g.top + 1 && r.top < g.bottom)
-            bad.push('Go on is covered by ' + e.className);
-        }
-      }
-      return bad;
-    }, id);
-  // the longest arrival there is: two people, two good things, a record, a find, two wants met and more
-  await p.evaluate(() => {
-    __ets.goto(3, 0, ['cook', 'puppet'], ['toad', 'cook', 'puppet', 'moth', 'first']);
-    adv(10);
-    Object.assign(__ets.run.deeds, { kill: 30, eat: 21, parry: 60, streak: 12, feat_mercy: 1, feat_patient: 1, feat_supper: 0 });
-    __ets.run.spared = ['toad'];
-    __ets.home({ from: 'left' });
-    adv(120);
-    document.getElementById('came').classList.add('all');
-  });
-  await p.waitForTimeout(1000);
-  over.push(...(await fits('came')));
-  await p.evaluate(() => (__ets.grow.shut(), __ets.grow.showWants(), adv(5)));
-  over.push(...(await fits('wants')));
-  await p.evaluate(() => (__ets.grow.shut(), __ets.grow.showWear(), adv(5)));
-  over.push(...(await fits('wear')));
-  ok(`${w}x${h}: arrivals, wants and the pool all fit`, !over.length, [...new Set(over)].slice(0, 6));
-  if (w === 390) {
-    await p.evaluate(() => (__ets.grow.shut(), adv(30)));
-    const at = await p.evaluate(() => {
-      const t = __ets.shore.things.find((q) => q.id === 'way_loud');
-      return __ets.shore.proj(t.x, 0.3, t.z);
+if (part('fits'))
+  for (const [w, h] of [
+    [1280, 720],
+    [390, 844],
+    [740, 360],
+  ]) {
+    const p = await open(b, {
+      save: save({ n: 1 }),
+      viewport: { width: w, height: h },
+      ...(w < 1000 ? { hasTouch: true, isMobile: true, deviceScaleFactor: 1 } : {}),
     });
-    // a tap is a third of a second by the clock on the wall, which a busy machine can miss
-    for (let i = 0; i < 4 && (await kv(p)).led.grow.way !== 'loud'; i++) {
-      await p.touchscreen.tap(at[0], at[1]);
-      await adv(p, 260);
+    const over = [];
+    const fits = (id) =>
+      p.evaluate((id) => {
+        const bad = [],
+          P = document.getElementById(id),
+          sc = [...P.querySelectorAll('*')].find(
+            (e) => e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY),
+          );
+        for (const e of P.querySelectorAll('.pl,.wn,button,h2,p,b,small,span,em')) {
+          const r = e.getBoundingClientRect();
+          if (!r.width) continue;
+          if (r.left < -1 || r.right > innerWidth + 1 || (!sc && (r.top < -1 || r.bottom > innerHeight + 1)))
+            bad.push(`${id}: ${e.className || e.tagName} is off the screen: ${e.textContent.slice(0, 30)}`);
+          if (e.textContent && parseFloat(getComputedStyle(e).fontSize) < 13)
+            bad.push(`${id}: small text ${e.textContent.slice(0, 20)}`);
+          if (e.tagName === 'BUTTON' && (r.height < 43.5 || r.width < 43.5))
+            bad.push(`${id}: small button ${e.textContent} ${r.width | 0}x${r.height | 0}`);
+        }
+        const go = P.querySelector('#cm-go');
+        if (go) {
+          const g = go.getBoundingClientRect();
+          for (const e of P.querySelectorAll('.pl')) {
+            const r = e.getBoundingClientRect();
+            if (r.right > g.left && r.left < g.right && r.bottom > g.top + 1 && r.top < g.bottom)
+              bad.push('Go on is covered by ' + e.className);
+          }
+        }
+        return bad;
+      }, id);
+    // the longest arrival there is: two people, two good things, a record, a find, two wants met and more
+    await p.evaluate(() => {
+      __ets.goto(3, 0, ['cook', 'puppet'], ['toad', 'cook', 'puppet', 'moth', 'first']);
+      adv(10);
+      Object.assign(__ets.run.deeds, {
+        kill: 30,
+        eat: 21,
+        parry: 60,
+        streak: 12,
+        feat_mercy: 1,
+        feat_patient: 1,
+        feat_supper: 0,
+      });
+      __ets.run.spared = ['toad'];
+      __ets.home({ from: 'left' });
+      adv(120);
+      document.getElementById('came').classList.add('all');
+    });
+    await p.waitForTimeout(1000);
+    over.push(...(await fits('came')));
+    await p.evaluate(() => (__ets.grow.shut(), __ets.grow.showWants(), adv(5)));
+    over.push(...(await fits('wants')));
+    await p.evaluate(() => (__ets.grow.shut(), __ets.grow.showWear(), adv(5)));
+    over.push(...(await fits('wear')));
+    ok(`${w}x${h}: arrivals, wants and the pool all fit`, !over.length, [...new Set(over)].slice(0, 6));
+    if (w === 390) {
+      await p.evaluate(() => (__ets.grow.shut(), adv(30)));
+      const at = await p.evaluate(() => {
+        const t = __ets.shore.things.find((q) => q.id === 'way_loud');
+        return __ets.shore.proj(t.x, 0.3, t.z);
+      });
+      // a tap is a third of a second by the clock on the wall, which a busy machine can miss
+      for (let i = 0; i < 4 && (await kv(p)).led.grow.way !== 'loud'; i++) {
+        await p.touchscreen.tap(at[0], at[1]);
+        await adv(p, 260);
+      }
+      ok('tap a way out to walk over and take it', (await kv(p)).led.grow.way === 'loud', (await kv(p)).led.grow.way);
     }
-    ok('tap a way out to walk over and take it', (await kv(p)).led.grow.way === 'loud', (await kv(p)).led.grow.way);
   }
-}
 // ---------------------------------------------------------------- somebody who has played for weeks, before any of this
-{
+if (part('end')) {
   const p = await open(b, {
     save: {
       ...save(null),

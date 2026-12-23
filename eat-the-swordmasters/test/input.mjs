@@ -1,5 +1,5 @@
 // Real input events in real time, then pause, save and continue. Then how many presses survive, and how soon, at every screen rate.
-import { launch, open as page, ok, done } from './lib.mjs';
+import { launch, open as page, ok, done, part } from './lib.mjs';
 const b = await launch(),
   open = async (o) => {
     const p = await page(b, { still: false, viewport: { width: 480, height: 270 }, ...o });
@@ -23,7 +23,7 @@ const probe = (p) =>
         e.d = { ...e.d, strings: [] };
       }),
     );
-{
+if (part('keys')) {
   const p = await open({});
   await p.keyboard.press('ArrowDown');
   await p.waitForTimeout(200);
@@ -67,7 +67,7 @@ const probe = (p) =>
   await p.waitForTimeout(2500);
   ok('continue resumes', await p.evaluate(() => __ets.mode === 'fight' && !!__ets.run));
 }
-{
+if (part('touch')) {
   const p = await open({ hasTouch: true, isMobile: true, viewport: { width: 640, height: 320 } });
   await p.evaluate(() => __ets.goto(0, 0));
   await p.waitForTimeout(300);
@@ -84,7 +84,7 @@ const probe = (p) =>
   await p.waitForTimeout(400);
   ok('touch pause', await p.evaluate(() => __ets.panel === 'pause'));
 }
-{
+if (part('pad')) {
   const p = await open({});
   await p.evaluate(() => {
     window.gp = {
@@ -111,7 +111,7 @@ const probe = (p) =>
   const s = await S(p);
   ok('gamepad buttons ' + JSON.stringify(s), s.swing && s.guard && s.dash && s.tech);
 }
-{
+if (part('cost')) {
   const p = await open({});
   const r = await p.evaluate(async () => {
     __ets.goto(3, 1);
@@ -131,7 +131,7 @@ const probe = (p) =>
   ok('script cost under 4 ms', r < 4);
 }
 
-{
+if (part('rates')) {
   const p = await page(b, {});
   const r = await p.evaluate(() => {
     const G = __ets,

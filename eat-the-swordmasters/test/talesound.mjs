@@ -97,7 +97,19 @@ const R = await p.evaluate(async () => {
   }; // prettier-ignore
   const o = { hit: {}, heavy: {}, swing: {}, big: {}, body: {} },
     S = ['drowned', 'needle', 'penance', 'pair', 'wick', 'stub', 'oar', 'clapper', 'reply', 'question', 'after'],
-    PRE = { drowned: 0.06, needle: 0.07, penance: 0.17, pair: 0.04, wick: 0.07, stub: 0.05, oar: 0.12, clapper: 0.15, reply: 0.05, question: 0.09, after: 0.08 }; // Afterwards lands later than it swings
+    PRE = {
+      drowned: 0.06,
+      needle: 0.07,
+      penance: 0.17,
+      pair: 0.04,
+      wick: 0.07,
+      stub: 0.05,
+      oar: 0.12,
+      clapper: 0.15,
+      reply: 0.05,
+      question: 0.09,
+      after: 0.08,
+    }; // Afterwards lands later than it swings
   for (const w of S) {
     o.hit[w] = await look('hit', { k: 'skit', w });
     o.heavy[w] = await look('heavy', { k: 'skit', w });

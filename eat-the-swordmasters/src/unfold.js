@@ -37,6 +37,7 @@ export const STEPS = [
   { id: 'werrands', at: 'door', since: 3, when: (c) => c.homes >= 5 && c.has('stranger') }, // stops where nobody fights
   { id: 'wfolk2', at: 'room', since: 3, when: (c) => c.homes >= 6 && c.has('wfolk') && c.floor >= 1 },
   { id: 'wswords', at: 'home', since: 3, when: (c) => c.homes >= 5 && c.has('sword') }, // empty places on the log, and how each is filled
+  { id: 'marks', at: 'home', since: 3, when: (c) => c.homes >= 5 }, // somebody has been counting (ship.js)
   // after an ending
   { id: 'special', at: 'door', when: (c) => c.ended && c.homes >= 1 }, // rooms that are not only a fight
   { id: 'tides', at: 'home', when: (c) => c.ended && c.has('special') },

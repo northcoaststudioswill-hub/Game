@@ -1,5 +1,6 @@
 // The shore. First the words, in node; then the place, in a real page with real keys, a stick and taps.
 import { createRequire } from 'module';
+import { part } from './lib.mjs';
 import * as T from '../src/shoretalk.js';
 import { MASTERS } from '../src/data.js';
 import { Sim } from '../src/sim.js';
@@ -9,7 +10,7 @@ const ok = (n, v, x = '') => {
   console.log(v ? 'pass' : 'FAIL', n, x);
 };
 // ---------------------------------------------------------------- words
-{
+if (part('words')) {
   const L = [],
     eat = (l, w) => {
       if (typeof l === 'string') L.push([w, l]);
@@ -166,14 +167,14 @@ const v1 = {
     m: { reed: { ate: 1, spared: 2 }, abbot: { ate: 2, spared: 0 }, cook: { ate: 0, spared: 1 }, lamp: { ate: 1, spared: 1 } },
   },
 };
-{
+if (part('new')) {
   const p = await open(null);
   await p.click('#b-new');
   await p.t(60);
   const s = await p.st();
   ok('a new player gets the opening, not the shore', s.panel === 'cards' && !s.on && s.run);
 }
-{
+if (part('day')) {
   const p = await open(v1);
   ok('title says who is there', /3 live/.test(await p.textContent('#b-new-d')), await p.textContent('#b-new-d'));
   await p.click('#b-new');
@@ -325,7 +326,7 @@ const v1 = {
     ok('and they are gone', (await p.kv()).shore.home.reed === 0);
   } else ok('reached the choice', false, JSON.stringify(await p.st()));
 }
-{
+if (part('gift')) {
   // a gift goes up the stair with you, once
   const p = await open({ ...v1, shore: { ...T.blank(), day: 2, gift: 'lunch', home: { reed: 1, puppet: 1 } } });
   await p.click('#b-new');
@@ -336,7 +337,7 @@ const v1 = {
   ok('gift is worn', (await p.g(() => __ets.sim.p.max)) === 112);
   ok('and spent', (await p.kv()).shore.gift === null);
 }
-{
+if (part('phone')) {
   // no hands but a thumb
   const p = await open(
     { ...v1, shore: { ...T.blank(), home: { reed: 1, puppet: 1, abbot: 1 }, stir: 1 } },
@@ -366,7 +367,7 @@ const v1 = {
   await p.t(300);
   ok('tap the stair to go up', (await p.st()).mode === 'fight', JSON.stringify(await p.st()));
 }
-{
+if (part('pad')) {
   const p = await open(v1);
   await p.g(() => {
     window.gp = {

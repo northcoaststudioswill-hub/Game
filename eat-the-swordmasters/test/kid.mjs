@@ -152,7 +152,8 @@ export function life(P, seed, o = {}) {
         }
       });
       duel = r.end === 'duel';
-      if (r.end === true) break;
+      // there is still something over its head on the days it had news, so they stay
+      if (r.end === true && !T.pending(k, c)) break;
     }
     const L = K.lessonFor(k, c, R);
     if (L && R() < 0.75) {
@@ -241,7 +242,9 @@ export function rooms(sk, q, N, ev = {}) {
       }
   return { t: t / N, hurt: hurt / N };
 }
-export function duel(sk, st, N, blade = 'drowned') {
+// like: how good it is, which is how good you are (kid.js likeYou). Without it, what somebody of this skill would have raised
+export const LIKE = { first: 0.1, poor: 0, new: 0.56, ok: 1, good: 1 };
+export function duel(sk, st, N, blade = 'drowned', like = LIKE[sk]) {
   let won = 0,
     t = 0,
     late = 0;
@@ -259,11 +262,13 @@ export function duel(sk, st, N, blade = 'drowned') {
     hunts: 3,
     trust: 5,
     n: 1,
+    proper: 1,
+    like,
   };
   for (let i = 0; i < N; i++) {
-    Object.assign(MASTERS.kid, K.duelDef(q));
-    const sim = new Sim({ seed: i * 101 + 7 }),
+    const sim = new Sim({ seed: i * 101 + 7, diff: sk === 'first' ? 'tide' : 'swim' }),
       b = bot(sim, SKILL[sk], rng(i * 7919 + 13));
+    sim.kidIs = q;
     sim.startMaster('kid', 0);
     let j = 0;
     while (sim.state === 'fight' && j++ < 60 * 240) {
@@ -316,7 +321,7 @@ if (what === 'help') {
   process.exit();
 }
 if (what === 'duel') {
-  for (const sk of ['new', 'ok', 'good'])
+  for (const sk of ['first', 'poor', 'new', 'ok', 'good'])
     console.log(sk, K.WAYS.map((st) => (duel(sk, st, N).won * 100).toFixed(0).padStart(3) + '% ' + st).join('  ')); // prettier-ignore
   process.exit();
 }
@@ -365,7 +370,14 @@ if (what === 'duel') {
     W.map(([p, P]) => `${p} ${P.want} ${by[p].hit}/${by[p].n}`).join(', '),
   );
   ok('nobody comes in the first two hunts', first >= 3, `earliest ${first}`);
-  ok('a life is fifteen to twenty-five hunts', lo >= 14 && hi <= 26, `${lo} to ${hi}`);
+  ok('a life is eight to sixteen hunts', lo >= 8 && hi <= 16, `${lo} to ${hi}`);
+  {
+    const k = K.mend({ v: 1, st: 'here', at: 11 }),
+      again = K.mend(JSON.parse(JSON.stringify(k)));
+    ok('one from before is as far along as it was, and only once', k.age === 1 && again.at === k.at && K.mend({ v: 1, st: 'here', at: 22 }).at >= K.READY, k.at); // prettier-ignore
+    const you = [260, 900, 120].map((hurt) => K.likeYou({ you: K.cost({ hurt, kill: 56 }, 'swim') }));
+    ok('it is about as good as you are', you[2] >= you[0] && you[0] > 0.9 && you[1] > 0.4 && you[1] < 0.8 && K.likeYou(K.blank(), { hurt: 0, kill: 0 }) === 1, you.map((v) => v.toFixed(2)).join()); // prettier-ignore
+  }
   ok('every age', seen.size === 4);
   ok('every mood', K.MOODS.every((m) => moods[m]), K.MOODS.filter((m) => !moods[m])); // prettier-ignore
   ok('everything it can pick up by accident', K.HABITS.filter((h) => !['bare', 'limp', 'fast', 'wait'].includes(h)).every((h) => habits[h]), K.HABITS.filter((h) => !habits[h])); // prettier-ignore
@@ -565,9 +577,9 @@ if (what === 'duel') {
   ok('and it is back for the next', s2.kid.st === 'idle' && s2.kid.falls === 0);
 }
 {
-  const R = Object.fromEntries(['new', 'ok', 'good'].map((sk) => [sk, K.WAYS.map((st) => duel(sk, st, 10))])),
+  const R = Object.fromEntries(['poor', 'new', 'ok', 'good'].map((sk) => [sk, K.WAYS.map((st) => duel(sk, st, 10))])),
     w = (sk) => R[sk].reduce((a, r) => a + r.won, 0) / 6;
-  ok('the last duel can go either way', w('new') > 0.08 && w('new') < 0.75 && w('ok') > 0.55 && w('good') > w('new'), `new ${w('new').toFixed(2)}, ok ${w('ok').toFixed(2)}, good ${w('good').toFixed(2)}`); // prettier-ignore
+  ok('the last duel can go either way', w('poor') > 0.3 && w('new') > 0.35 && w('new') < 0.85 && w('ok') > 0.7 && w('good') > w('new'), `poor ${w('poor').toFixed(2)}, new ${w('new').toFixed(2)}, ok ${w('ok').toFixed(2)}, good ${w('good').toFixed(2)}`); // prettier-ignore
   ok('and is fought properly', Object.values(R).flat().every((r) => !r.late && r.t > 9)); // prettier-ignore
   const D = Object.keys(BLADES).map((b) =>
     JSON.stringify(K.duelDef({ ...K.sum(K.blank()), blade: b, ate: [] }).strings[0].steps),

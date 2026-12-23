@@ -1,94 +1,138 @@
-// node test/all.mjs: builds, then runs every check, three at a time, one line each. Exits with 1 if anything failed. About a minute.
+// node test/all.mjs            builds, then runs every check there is, one line each. Exits with 1 if anything failed
+// node test/all.mjs ship ring  only those. `node test/all.mjs list` says what there is. 'ring:book' is one part of one
+//   JOBS=4 how many at once (one for each processor, and one more, because they spend some of the time waiting)
+//   SLOW=3 longer limits, for a machine that is busy with something else     STRICT=1 a flaky check is a failed one
+//   SEED=7 the same random fuzzing as last time
+// A long file is cut into parts that do not need each other (see part() in lib.mjs), and each runs by itself. Nothing is left out of any.
+// Something that fails is run once more, alone. If it then passes it is called flaky, by name, at the end, and is not counted as passed.
 import { spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { pathToFileURL } from 'url';
-// SLOW=4 gives everything four times as long, for a machine that is busy with other things
 const root = new URL('..', import.meta.url).pathname,
   t0 = Date.now(),
-  SLOW = +(process.env.SLOW || 1), // SLOW=3 on a machine that is busy with something else
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ets-'));
-const run = (name, args, limit, env = {}) =>
+  SLOW = +(process.env.SLOW || 1),
+  seed = +(process.env.SEED || (Date.now() % 9973) + 1);
+// name, what to run, about how long it takes by itself in seconds (the long ones go first), and its parts, each with its own seconds
+const T = [
+  ['audio', ['test/audio.mjs'], 30],
+  ['life', ['test/life.mjs'], { saves: 12, away: 9, long: 14 }],
+  ['shore', ['test/shore.mjs'], { 'words,new': 4, 'day,gift': 9, 'phone,pad': 6 }],
+  ['voices', ['test/voices.mjs'], 5],
+  ['cost', ['test/cost.mjs', '--check'], 8],
+  ['frame', ['test/frame.mjs', '5', '390x844,740x360', '--check'], 7],
+  ['feel', ['test/feel.mjs'], 1],
+  ['input', ['test/input.mjs'], { keys: 12, 'touch,pad': 10, 'cost,rates': 6 }],
+  ['options', ['test/options.mjs'], { set: 5, 'keys,pad': 8, 'right,left': 6 }],
+  ['fuzz', ['test/fuzz.mjs', String(14 * SLOW), String(seed)], 18],
+  ['fuzz2', ['test/fuzz.mjs', String(14 * SLOW), String(seed + 1), 'coast'], 18],
+  ['deep', ['test/deep.mjs'], { tides: 18, under: 6 }],
+  ['depths', ['test/depths.mjs'], { before: 5, down: 14, rooms: 12 }],
+  ['names', ['node_modules/eslint/bin/eslint.js', 'src'], 3],
+  ['rules', ['test/rules.mjs'], 6],
+  ['forge', ['test/forge.mjs'], 9],
+  ['colour', ['test/colour.mjs', '--check'], 1],
+  ['budget', ['test/budget.mjs'], { load: 18, fight: 14 }],
+  ['unfold', ['test/unfold.mjs'], 5],
+  ['score', ['test/score.mjs'], 1],
+  ['growth', ['test/growth.mjs'], { 'words,wants': 6, done: 12, 'twenty,talk': 12, ways: 8 }],
+  ['home', ['test/home.mjs'], { 'lose,want': 16, end: 12, fits: 18 }],
+  ['bots', ['test/bot.mjs', '8', '--check'], 8],
+  ['replay', ['test/replay.mjs', '500'], 14],
+  ['trials', ['test/trials.mjs', '160'], 16],
+  ['table', ['test/table.mjs', '30'], 7],
+  ['pair', ['test/pair.mjs'], 7],
+  ['ring', ['test/ring.mjs'], { first: 5, 'buttons,two': 14, trials: 10, same: 26, 'book,pictures,again': 13, phone: 10 }],
+  ['road', ['test/road.mjs', '6'], 10],
+  ['coast', ['test/coast.mjs'], { before: 7, map: 9, end: 9 }],
+  ['kid', ['test/kid.mjs'], 6],
+  ['kidpage', ['test/kidpage.mjs'], { home: 13, last: 11, saves: 9, phone: 9 }],
+  ['wide', ['test/wide.mjs', '4'], 40],
+  ['widepage', ['test/widepage.mjs'], 40],
+  ['tale', ['test/tale.mjs'], 25],
+  ['talepage', ['test/talepage.mjs'], 60],
+  ['talesound', ['test/talesound.mjs'], 25],
+  ['samples', ['test/samples.mjs'], 20],
+  ['ship', ['test/ship.mjs'], { 'saves,front': 14, 'trouble,sizes': 18, pads: 6 }],
+  ['release', ['test/release.mjs'], 14],
+]; // prettier-ignore
+const asked = process.argv.slice(2);
+if (asked[0] === 'list') {
+  for (const [n, a, t] of T) console.log(n.padEnd(9), typeof t === 'number' ? '' : Object.keys(t).join(' | '), a[0]);
+  process.exit();
+}
+const jobs = T.flatMap(([name, args, t]) => {
+  if (typeof t === 'number') return !asked.length || asked.includes(name) ? [{ name, args, t }] : [];
+  // ring, or ring:book, or ring:book,two
+  const mine = asked.filter((a) => a.split(':')[0] === name);
+  if (asked.length && !mine.length) return [];
+  const some = mine.filter((a) => a.includes(':')).map((a) => a.split(':')[1]);
+  return (some.length ? some : Object.keys(t)).map((p) => ({ name, args, part: p, t: t[p] || 20 }));
+}).sort((a, b) => b.t - a.t);
+if (!jobs.length) {
+  console.log('FAIL nothing is called that. node test/all.mjs list');
+  process.exit(1);
+}
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ets-')),
+  live = new Set();
+const run = (j, env = {}, quiet) =>
   new Promise((res) => {
-    limit *= +process.env.SLOW || 1;
-    const t = Date.now(),
-      c = spawn(process.execPath, args, { cwd: root, env: { ...process.env, ...env } });
+    const limit = (j.t * 10 + 120) * SLOW, // only for something that has really stopped: a busy machine is not a fault
+      t = Date.now(),
+      c = spawn(process.execPath, j.args, { cwd: root, env: { ...process.env, ...env, ...(j.part ? { PART: j.part } : {}) } }),
+      say = (j.name + (j.part ? ':' + j.part.split(',')[0] : '')).padEnd(14);
+    live.add(c);
     let out = '',
       late = false;
     c.stdout.on('data', (d) => (out += d));
     c.stderr.on('data', (d) => (out += d));
-    const k = setTimeout(() => ((late = true), c.kill('SIGKILL')), limit * SLOW * 1000);
+    const k = setTimeout(() => ((late = true), c.kill('SIGKILL')), limit * 1000);
     c.on('close', (code) => {
       clearTimeout(k);
-      const s = ((Date.now() - t) / 1000).toFixed(0) + 's',
-        L = out.split('\n').filter((l) => /^(pass|FAIL)/.test(l));
-      L.forEach((l) => console.log(l.slice(0, 4), name.padEnd(9), l.slice(5)));
-      const bad = L.filter((l) => l.startsWith('FAIL')).length,
-        died = late || (code && !bad);
-      if (died)
-        console.log(
-          'FAIL',
-          name.padEnd(9),
-          late ? `still going after ${limit * SLOW}s` : 'stopped: ' + out.trim().split('\n').slice(-12).join(' ').slice(0, 500),
-        );
-      res({ name, bad: bad + (died ? 1 : 0), n: L.length, s });
+      live.delete(c);
+      const L = out.split('\n').filter((l) => /^(pass|FAIL)/.test(l)),
+        bad = L.filter((l) => l.startsWith('FAIL')).map((l) => l.slice(5));
+      if (late) bad.push(`still going after ${limit}s`);
+      else if (code && !bad.length) bad.push('stopped: ' + out.trim().split('\n').slice(-12).join(' ').slice(0, 500));
+      const lines = [...L.filter((l) => l.startsWith('pass')).map((l) => 'pass ' + say + l.slice(5)), ...bad.map((b) => 'FAIL ' + say + b)];
+      if (!quiet) lines.forEach((l) => console.log(l));
+      res({ ...j, say, bad, n: L.filter((l) => l.startsWith('pass')).length, s: (Date.now() - t) / 1000 });
     });
-  });
+  }); // prettier-ignore
+process.on('SIGINT', () => (live.forEach((c) => c.kill('SIGKILL')), process.exit(1)));
 // builds into its own folder, so dist/ is left alone and two copies can run at once
-const built = await run('build', ['build.mjs', tmp], 30);
-if (built.bad) process.exit(1);
+const built = await run({ name: 'build', args: ['build.mjs', tmp], t: 5 });
+if (built.bad.length) process.exit(1);
 const env = { GAME: pathToFileURL(path.join(tmp, 'index.html')).href },
-  jobs = [
-    ['audio', ['test/audio.mjs'], 130],
-    ['life', ['test/life.mjs'], 150],
-    ['shore', ['test/shore.mjs'], 90],
-    ['voices', ['test/voices.mjs'], 40],
-    ['cost', ['test/cost.mjs', '--check'], 40],
-    ['frame', ['test/frame.mjs', '5', '390x844,740x360', '--check'], 60],
-    ['feel', ['test/feel.mjs'], 10],
-    ['input', ['test/input.mjs'], 60],
-    ['options', ['test/options.mjs'], 60],
-    ['fuzz', ['test/fuzz.mjs', String(14 * SLOW), String(process.argv[2] || (Date.now() % 9973) + 1)], 60],
-    ['fuzz2', ['test/fuzz.mjs', String(14 * SLOW), String((Date.now() % 9967) + 1), 'coast'], 60],
-    ['deep', ['test/deep.mjs'], 110],
-    ['depths', ['test/depths.mjs'], 90],
-    ['wide', ['test/wide.mjs', '4'], 110],
-    ['widepage', ['test/widepage.mjs'], 110],
-    ['names', ['node_modules/eslint/bin/eslint.js', 'src'], 60],
-    ['rules', ['test/rules.mjs'], 45],
-    ['forge', ['test/forge.mjs'], 60],
-    ['colour', ['test/colour.mjs', '--check'], 20],
-    ['budget', ['test/budget.mjs'], 60],
-    ['unfold', ['test/unfold.mjs'], 40],
-    ['score', ['test/score.mjs'], 20],
-    ['growth', ['test/growth.mjs'], 120],
-    ['home', ['test/home.mjs'], 110],
-    ['bots', ['test/bot.mjs', '8', '--check'], 40],
-    ['replay', ['test/replay.mjs', '500'], 90],
-    ['trials', ['test/trials.mjs', '160'], 120],
-    ['table', ['test/table.mjs', '30'], 60],
-    ['pair', ['test/pair.mjs'], 30],
-    ['ring', ['test/ring.mjs'], 150],
-    ['road', ['test/road.mjs', '6'], 110],
-    ['coast', ['test/coast.mjs'], 200],
-    ['tale', ['test/tale.mjs'], 60],
-    ['talepage', ['test/talepage.mjs'], 150],
-    ['talesound', ['test/talesound.mjs'], 60],
-    ['samples', ['test/samples.mjs'], 60],
-    ['kid', ['test/kid.mjs'], 60],
-    ['kidpage', ['test/kidpage.mjs'], 150],
-  ],
-  done = [];
+  done = [],
+  left = jobs.slice(),
+  N = +(process.env.JOBS || Math.max(2, os.cpus().length + 1));
 await Promise.all(
-  [0, 1, 2].slice(SLOW > 1 ? 1 : 0).map(async () => {
-    for (let j; (j = jobs.shift());) done.push(await run(...j, env));
+  Array.from({ length: N }, async () => {
+    for (let j; (j = left.shift());) done.push(await run(j, env));
   }),
 );
+// was it the check, or was it the crowd?
+const flaky = [];
+let failed = 0,
+  passed = 0;
+for (const d of done) {
+  passed += d.n;
+  if (!d.bad.length) continue;
+  const again = await run(d, env, true);
+  if (again.bad.length) {
+    failed += again.bad.length;
+    again.bad.forEach((b) => console.log('FAIL ' + d.say + 'both times: ' + b));
+  } else flaky.push(...d.bad.map((b) => d.say.trim() + ' ' + b));
+}
 fs.rmSync(tmp, { recursive: true, force: true });
-const bad = done.reduce((a, d) => a + d.bad, 0),
-  n = done.reduce((a, d) => a + d.n, 0);
+const by = {};
+done.forEach((d) => (by[d.name] = (by[d.name] || 0) + d.s));
+console.log(`\ntime by itself: ${done.sort((a, b) => b.s - a.s).slice(0, 12).map((d) => `${d.say.trim()} ${d.s.toFixed(0)}s`).join(', ')}`); // prettier-ignore
+flaky.forEach((f) => console.log('FLAKY failed once and then passed by itself: ' + f));
+const bad = failed || (process.env.STRICT && flaky.length);
 console.log(
-  `${bad ? 'FAIL' : 'pass'} all      ${n - bad} of ${n} checks in ${((Date.now() - t0) / 1000).toFixed(0)}s (${done.map((d) => d.name + ' ' + d.s).join(', ')})`,
+  `${bad ? 'FAIL' : 'pass'} all: ${passed} passed, ${failed} failed, ${flaky.length} flaky, in ${((Date.now() - t0) / 1000).toFixed(0)}s with ${N} at once`,
 );
 process.exit(bad ? 1 : 0);

@@ -133,6 +133,11 @@ export function claim(sim, door, shut) {
     p.meter = Math.min(sim.meterCap, p.meter + 1);
   }
 }
+// each time you fall in a room, it hits a little less hard the next time, and there is a little longer to parry it. Nobody says so
+export function ease(sim, fell = 0, parry = 1) {
+  sim.mercy = 1 - Math.min(0.5, 0.125 * fell);
+  sim.assist = parry * (1 + Math.min(0.5, 0.1 * fell));
+}
 export const HAZ = [null, 'shells', 'threads', 'lamps'];
 
 // one master per seat; prefer someone the player has not met yet

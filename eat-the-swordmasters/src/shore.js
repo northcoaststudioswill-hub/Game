@@ -1774,7 +1774,7 @@ gl_FragColor=vec4(q,1.);}`,
         b.replaceChildren();
         if (v) {
           const key = document.createElement('kbd');
-          key.textContent = { kb: this.input.LABEL.kb.tech, pad: 'A', touch: 'Tap' }[this.input.device];
+          key.textContent = { kb: this.input.LABEL.kb.tech, pad: this.input.LABEL.pad.ok, touch: 'Tap' }[this.input.device];
           b.append(key, v, ' ');
         }
         const s = document.createElement('strong');

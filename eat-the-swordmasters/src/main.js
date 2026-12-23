@@ -5,7 +5,7 @@ import { rooms, enterRoom, DOORS, TRAITS, offers, claim, seat, resolve } from '.
 import { Wide, WGL } from './wide.js'; // the longer climb: wide*.js
 import { isRival } from './widerivals.js';
 import { WBLADES } from './widedata.js';
-import { bond, terms, heard, hunt, guestLines, beaten } from './run.js';
+import { ease, bond, terms, heard, hunt, guestLines, beaten } from './run.js';
 import { G, FX, ink, part, V, C, clamp, lerp, damp, TAU } from './gfx.js';
 import { Squid, RIGS, echoRig, INKCOL, Fist } from './rigs.js';
 import { World, PAL } from './world.js';
@@ -43,32 +43,23 @@ import * as FF from './forgefx.js';
 import * as WF from './widefx.js'; // what each sword leaves in the air
 import * as GU from './growui.js';
 import { wear, dressed } from './growths.js';
+import * as Keep from './keepsakes.js';
 import { Ringside } from './ringside.js'; // the ring on the shore, trials, replays, pictures
 import { Kid } from './kidplay.js'; // the student
 import { Story } from './taleplay.js'; // the shape of the whole, and what is worth doing now
+import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
 const $ = (id) => document.getElementById(id),
-  KEY = 'eat-the-swordmasters.v1',
-  store = {
-    get() {
-      try {
-        const s = JSON.parse(localStorage.getItem(KEY));
-        return s && typeof s === 'object' && !Array.isArray(s) ? s : {};
-      } catch (e) {
-        return {};
-      }
-    },
-    set(p) {
-      try {
-        localStorage.setItem(KEY, JSON.stringify({ ...store.get(), ...p }));
-      } catch (e) {}
-    },
-  };
+  shell = window.__ship,
+  store = shell.saves.store;
 const sv = store.get(),
   opt = O.clean(sv.opt),
   still = () => O.still(opt);
 const pace = new Pace(1.5, devicePixelRatio || 1);
 const canvas = $('c'),
   R = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
+// this life of the game is over (shipshell.js). sound: only stop the noise
+let gone = false;
+shell.bye.push((sound) => (A.bye(), sound || ((gone = true), R.dispose(), R.forceContextLoss())));
 R.outputColorSpace = THREE.LinearSRGBColorSpace;
 R.toneMapping = THREE.NoToneMapping;
 // asking whether a shader compiled makes the page wait until it has. The tests ask; players do not have to
@@ -172,8 +163,23 @@ function resize() {
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
   G.uDot.value = Math.max(3, 4.2 * R.getPixelRatio());
+  O.fit();
 }
 addEventListener('resize', resize);
+// the machine can take the picture away: it is busy, or has been asleep. It usually gives it back, and three.js puts everything in it again
+let glass = 0;
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  if (gone) return;
+  if (mode === 'fight' && !paused && run) pause();
+  clearTimeout(glass);
+  glass = setTimeout(() => shell.page('glass'), 7000);
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  clearTimeout(glass);
+  resize();
+  drawn = 0; // a paused picture is only drawn once, and this one is blank
+});
 
 // ---------------------------------------------------------------- panels
 function show(id, first) {
@@ -192,8 +198,10 @@ function show(id, first) {
 }
 function navUI() {
   const P = panel && $(panel);
-  if (!P) return;
-  const F = [...P.querySelectorAll('button,input')].filter((b) => b.offsetParent && !b.disabled);
+  if (!P || !(I.inp.nav || I.inp.ok)) return; // looking for every button on the page is not cheap
+  const F = [...P.querySelectorAll('button,input,textarea,summary')].filter(
+    (b) => b.offsetParent && !b.disabled && b.tabIndex >= 0,
+  );
   if (!F.length) return;
   const a = document.activeElement,
     i = F.indexOf(a),
@@ -232,10 +240,14 @@ function navUI() {
           b.focus();
           A.play('ui');
         }
+        // nothing to choose that way, but there may be more to read
+        const sc = a.closest('.sheet');
+        if (sc && (n === 'u' || n === 'd') && (!b || Math.abs(b.getBoundingClientRect().y - r.y) > innerHeight * 0.7))
+          sc.scrollBy({ top: (n === 'u' ? -0.4 : 0.4) * innerHeight, behavior: still() ? 'auto' : 'smooth' });
       }
     }
   }
-  if (I.inp.ok && panel !== 'cards' && a && a.tagName === 'BUTTON' && F.includes(a) && !fresh()) a.click();
+  if (I.inp.ok && panel !== 'cards' && a && ['BUTTON', 'SUMMARY'].includes(a.tagName) && F.includes(a) && !fresh()) a.click();
 }
 // someone still mashing when a choice appears has not chosen anything
 const fresh = () =>
@@ -889,6 +901,24 @@ const story = new Story({
 }); // prettier-ignore
 shore.story = story;
 tale.finale = () => story.finale(); // for whoever makes the last ending. See DESIGN.md
+// the front of the game (ship.js). It is told: title, over, event, home, tick, back
+const ship = new Ship({
+  store,
+  led,
+  show,
+  A,
+  still,
+  glyph,
+  snap: portrait,
+  setLed: (p) => setLed(p),
+  wipe: (f) => wipe(f),
+  panel: () => panel,
+  run: () => run,
+  say: (s) => O.say(s),
+  has: (k) => unfold.has(k),
+  // not over anybody's shoulder: a fight, or something being said
+  busy: () => (mode === 'fight' && sim.enemies.some((e) => sim.alive(e))) || ['wipe', 'intro', 'climb'].includes(mode) || !!tut,
+});
 let covered = false; // the screen is already hidden, so a scene change need not hide it again
 const wipeOr = (f) => (covered ? f() : wipe(f)),
   menu = () => show(mode === 'shore' ? null : 'title');
@@ -908,7 +938,7 @@ function home(o = {}) {
     sim.p.blade = led().blade;
     you.dispose();
     you = new Squid(scene);
-    news = ['new', 'ring', 'lesson'].includes(o.from) ? null : (unfold.tick('homes'), unfold.at('home'));
+    news = ['new', 'ring', 'lesson'].includes(o.from) ? null : (unfold.tick('homes'), kid.due(r) ? null : unfold.at('home')); // the first student has waited long enough to have the shore to itself
     // you come home wearing whoever you ate, or whatever you have chosen
     const back = grow.back(r, o),
       plain = o.from === 'new' || o.from === 'ring';
@@ -937,6 +967,7 @@ function home(o = {}) {
       if (back) grow.arrived(back);
       kid.arrived();
       story.arrived(o);
+      ship.home(news === 'marks');
       A.music(story.tune(), 0);
     };
     if (!(plain || o.from === 'lesson' ? o.from === 'new' && story.missed(land) : story.page(news, land))) land();
@@ -2076,19 +2107,28 @@ function onDead() {
     if (mode !== 'dead') return;
     // it says what dying is once, and after that it only asks. Whoever is stuck is offered a hand
     const easy = run.fell >= 3 && run.diff !== 'tide';
-    $('dead-p').hidden = !easy && D.get(led().deeds, 'died') + D.get(run.deeds, 'died') > 1;
+    const died = D.get(led().deeds, 'died') + D.get(run.deeds, 'died'),
+      hint = !easy && died > 1 && died < 16 && run.fell > 1 ? why() : '';
+    $('dead-p').hidden = !easy && !hint && died > 1;
     tx(
       $('dead-p'),
       easy
         ? 'It could be gentler. Nobody up there would know.'
-        : 'It always does. You wake at the edge of the same room, with everything you had.',
+        : hint || 'It always does. You wake at the edge of the same room, with everything you had.',
     );
     $('b-easy').hidden = !easy;
     coast.dead();
     show('dead');
   }, 1200);
 }
-const soften = () => (sim.mercy = 1 - Math.min(0.45, 0.12 * (run.fell || 0)));
+const soften = () => ease(sim, run.fell, opt.parry);
+// what it was that kept getting you, for somebody who is still learning which is which
+function why() {
+  const s = sim.stats,
+    k = ['gold', 'red', 'early'].sort((a, b) => s[b] - s[a])[0],
+    L = I.LABEL[I.device];
+  return !s[k] ? '' : { gold: `Mostly gold ones. ${L.guard}, as it lands and not as it glints.`, red: `Mostly red ones. Red cannot be turned away. ${L.dash}, and be somewhere else.`, early: 'Your sword was up too soon. Wait for it to land.' }[k]; // prettier-ignore
+}
 function retry() {
   if (ring.on) return ring.again();
   if ((run.rush || run.below) && !run.p) snap();
@@ -2148,9 +2188,55 @@ function title() {
         : `${FLOORS[s.run.floor].name}, ${s.run.deaths} ${s.run.deaths === 1 ? 'death' : 'deaths'}`,
     );
   diffUI();
+  ship.title(s);
   show('title', s.run ? '#b-cont' : '#b-new');
   A.music('title', 0);
   $('hud').classList.remove('on');
+}
+
+// somebody else's save, as they were when they last came home, standing where you are standing. Drawn into a small canvas (ship.js)
+let snapT = null;
+function portrait(save, cv) {
+  const L = mendLedger(save.led),
+    r = mendRun(save.run),
+    w = cv.width,
+    h = cv.height,
+    q = new Squid(scene),
+    pc = new THREE.PerspectiveCamera(30, w / h, 0.5, 120),
+    was = [you.g.visible, you.w.visible];
+  try {
+    const eaten = r ? r.eaten : (L.lastHunt || {}).eaten || [];
+    eaten.forEach((k) => MASTERS[k] && k !== 'first' && q.mutate(k));
+    if (r && r.p) (dress(q, Object.keys(r.p.mut)), Object.keys(r.p.fus || {}).forEach((k) => wear(q, k)));
+    if (L.grow) for (const k of Grow.wearing(L.grow, L, eaten)) Keep.wear(q, k, (L.grow.turn || {})[k] || 0);
+    q.setBlade(r && r.p ? r.p.blade : L.blade);
+    you.vis(false);
+    q.vis(true);
+    for (let i = 0; i < 24; i++) q.update({ x: 0, z: 0, y: 0, a: 0.25, st: 'free', t: 0, low: 0 }, 1 / 30);
+    pc.position.set(0.4, 1.75, 7.1);
+    pc.lookAt(0.25, 1.45, 0);
+    pc.updateMatrixWorld();
+    snapT = snapT || new THREE.WebGLRenderTarget(w * 2, h * 2, { stencilBuffer: true, samples: 4 });
+    R.setRenderTarget(snapT);
+    R.clear();
+    R.render(scene, pc);
+    const b = new Uint8Array(w * h * 16),
+      o = new ImageData(w, h);
+    R.readRenderTargetPixels(snapT, 0, 0, w * 2, h * 2, b);
+    // two dots each way to one, and the right way up
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++)
+        for (let c = 0; c < 4; c++) {
+          const i = ((h - 1 - y) * 2 * w * 2 + x * 2) * 4 + c;
+          o.data[(y * w + x) * 4 + c] = c === 3 ? 255 : (b[i] + b[i + 4] + b[i + w * 8] + b[i + w * 8 + 4]) >> 2;
+        }
+    cv.getContext('2d').putImageData(o, 0, 0);
+  } finally {
+    R.setRenderTarget(null);
+    q.dispose();
+    you.vis(true);
+    [you.g.visible, you.w.visible] = was;
+  }
 }
 
 // ---------------------------------------------------------------- tutorial
@@ -2341,6 +2427,7 @@ function huntOver(r, how) {
   r.over = how;
   if (how !== 'left') D.add(r.deeds, how);
   grow.over(r, how);
+  ship.over(r, how);
   setLed({
     deeds: D.fold(led().deeds, r.deeds),
     lastHunt: { how, deeds: r.deeds, eaten: r.eaten, spared: r.spared, time: r.time, diff: r.diff },
@@ -2367,6 +2454,7 @@ function onEvent(v) {
   coast.event(v);
   wide.event(v, sim, !rung && !tut);
   kid.event(v);
+  if (!tut) ship.event(v);
   switch (v.k) {
     case 'swing': {
       const c = v.c,
@@ -3414,7 +3502,7 @@ function sims(dt) {
     if (slowT <= 0) slow = 1;
   }
   acc += Math.min(dt, 0.1) * slow * (ring.rate ?? opt.speed);
-  if (!ring.on) sim.assist = opt.parry;
+  if (!ring.on) sim.assist = opt.parry * (run && !tut ? 1 + Math.min(0.5, 0.1 * (run.fell || 0)) : 1);
   let n = 0;
   while (acc >= DT && n++ < 6) {
     acc -= DT;
@@ -3458,19 +3546,33 @@ const worth = () => {
 };
 const woke = () => (quietT = drawn = 0);
 for (const k of ['pointerdown', 'pointermove', 'keydown', 'resize']) addEventListener(k, woke, { passive: true });
+let busyT = 3, // milliseconds of work in a frame, lately
+  busyN = 0,
+  heavy = 0;
+const lean = () => Math.max(heavy, pace.px < pace.top * 0.9 ? 1 : 0);
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - last) / 1000;
   if (raw < 0.0101) return;
   last = now;
   quietT += raw;
-  const dt = Math.min(0.05, Math.max(0.001, raw));
+  const dt = Math.min(0.05, Math.max(0.001, raw)),
+    now0 = performance.now();
   step(dt, !worth());
   if (document.visibilityState === 'visible' && pace.frame(raw)) {
     resize();
     A.lite(pace.px < pace.top * 0.9);
-    thrift(pace.px < pace.top * 0.9);
+    thrift(lean());
   }
+  // a slow machine is not always slow at the picture. When it is the working out that takes too long, work out less
+  busyT = busyT * 0.98 + (performance.now() - now0) * 0.02;
+  if (++busyN > 150) {
+    const was = heavy;
+    heavy = busyT > 13 ? 2 : busyT > 8.5 ? Math.max(1, heavy) : busyT < 4 ? 0 : heavy;
+    if (heavy !== was) (thrift(lean()), A.lite(!!heavy), (busyN = 60));
+  }
+  ship.tick(raw, document.visibilityState === 'visible' && mode !== 'title' && !paused && quietT < 120);
+  shell.beat(); // it got to the end of a frame
 }
 // rest: leave the picture as it is
 function step(dt, rest = false) {
@@ -3509,6 +3611,7 @@ function step(dt, rest = false) {
     if ((panel === 'wants' || panel === 'wear') && (i.back || i.pause)) grow.shut();
     if (panel === 'minfo' && cine && cine.t > 0.5 && i.any) endIntro();
     if (panel === 'opts' && i.back) optBack();
+    if (i.back || i.pause) ship.back();
     if ((panel === 'larder' || panel === 'blades') && i.back) menu();
     if (panel === 'tides' && i.back) depths.back();
     if (panel === 'pack' && (i.back || i.pause)) coast.back();
@@ -3523,6 +3626,8 @@ function step(dt, rest = false) {
     i.swap = 0;
   }
   sims(dt);
+  // the tests step through hours of this with nobody looking. The picture never moves a fight, so they draw one frame in so many
+  if (window.__etsDry > 1 && ['fight', 'wait', 'dead'].includes(mode) && !panel && ++hudT % window.__etsDry) return I.clear();
   if (!paused || ring.redraw()) {
     world.update(clock);
     draw(paused ? 0.001 : dt);
@@ -3647,6 +3752,7 @@ const saveOpt = () => store.set({ opt });
 // ---------------------------------------------------------------- wiring
 I.init(canvas, () => !panel && (!!run || mode === 'shore'));
 const dev = (d) => {
+  O.redraw();
   document.body.dataset.dev = d;
   lastH = '';
 };
@@ -3664,6 +3770,10 @@ on('b-new', () => (sv2().tutDone ? home({ from: 'new' }) : begin()));
 on('b-rush', () => pickBlade(true));
 on('b-lard', larder);
 on('b-lback', menu);
+on('b-saves', () => ship.saves());
+on('b-marks', () => ship.marks());
+on('b-about', () => ship.about());
+on('sm-ma', () => ship.marks());
 on('b-bback', menu);
 on('b-cont', () => story.before(cont));
 on('b-opt', opts);
@@ -3687,6 +3797,7 @@ on('b-end', () => home({ from: 'end', end: endId }));
 function shoreMenu() {
   $('sm-wa').hidden = !unfold.has('wants');
   $('sm-we').hidden = !unfold.has('wear');
+  $('sm-ma').hidden = !unfold.has('marks');
   $('sm-bl').hidden = led().blades.length < 2;
   show('shmenu');
 }
@@ -3747,6 +3858,7 @@ addEventListener('keydown', () => A.start());
 addEventListener('visibilitychange', () => {
   A.away(document.hidden);
   if (document.hidden && mode === 'fight' && !paused && run) pause();
+  if (document.hidden) ship.flush();
 });
 self0();
 function self0() {
@@ -3856,6 +3968,8 @@ window.__ets = {
   story,
   // for tests: another day
   unfoldTick: () => unfold.tick('homes'),
+  ship,
+  unfold,
   home,
   larder,
   pickBlade,

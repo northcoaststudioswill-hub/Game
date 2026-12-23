@@ -92,6 +92,11 @@ export function start() {
     E = null;
   }
 }
+// this life of the page is over (shipshell.js): give the machine its sound back
+export function bye() {
+  if (E) E.ac.close().catch(() => {});
+  E = null;
+}
 export function setVol() {
   if (!E) return;
   const t = E.ac.currentTime;
