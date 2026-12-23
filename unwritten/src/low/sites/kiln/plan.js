@@ -56,6 +56,10 @@ export const terrY = (s) => { if (s < TERR[0].s0) return YARD; for (const T of T
 const LIN = [[8, YARD - 0.4], [21, -70.6], [27, -70.6], [39.5, -67.2], [51, -63.2], [63, -58.8], [79, -53], [92, -48], [120, -47]];
 const lin = (s) => { let i = 0; while (i < LIN.length - 2 && s > LIN[i + 1][0]) i++; const a = LIN[i], b = LIN[i + 1]; return lerp(a[1], b[1], clamp01((s - a[0]) / (b[0] - a[0]))); };
 
+/** Where ash and broken ware were tipped down the hill, each just past the foot of a terrace, where its wall is highest (they are no
+ *  way up): s along it, d which side, w half as wide, l how far down, h how high against the wall, n how many pieces. */
+export const TIPS = [{ s: 38.0, d: -1, w: 2.7, l: 8.5, h: 1.15, n: 90 }, { s: 49.4, d: -1, w: 2.4, l: 7, h: 1.3, n: 60 }, { s: 60.6, d: 1, w: 2.7, l: 8, h: 1.5, n: 80 }, { s: 77.0, d: -1, w: 3.8, l: 10, h: 1.9, n: 110 }, { s: 76.0, d: 1, w: 3.2, l: 8, h: 1.7, n: 60 }];
+export const tipH = (s, p) => { let h = 0; for (const T of TIPS) { const v = (p * T.d - terrW(T.s)) / T.l; if (v < -0.4 || v > 1) continue; const u = (s - T.s) / (T.w * (0.85 + 0.75 * Math.max(0, v))); if (Math.abs(u) > 1.6) continue; h = Math.max(h, T.h * Math.pow(1 - Math.max(0, v), 1.4) * Math.exp(-u * u * 1.7)); } return h; };
 /** The step in 4's north terrace that has fallen away. */
 export const NOTCH = { s0: 57.6, s1: 59.7, p0: -13.6, p1: -6.0, y: -55.4 };
 
@@ -76,7 +80,7 @@ export function groundH(x, z, base) {
   } else {
     const W = terrW(s), d = q - W;
     const e = s > 101 ? Math.hypot(Math.max(0, s - 101) / 13, p / 17) * 15 - 15 : d, laid = s < LAID;
-    const out = Math.min(base, Math.max(YARD - 0.5, lin(s) - 0.5 * Math.max(0, e - 1)) + n * 1.6);
+    const out = Math.min(base, Math.max(YARD - 0.5, lin(s) - 0.5 * Math.max(0, e - 1)) + n * 1.6) + tipH(s, p);
     if (s < 114 && d < 0) {
       // (the terraces are laid floors, and the chambers' floors are their own: the ground keeps well under both, and
       // falls away before their outer edge, so there is nothing to scramble up by)

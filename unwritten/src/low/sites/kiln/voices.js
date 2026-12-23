@@ -91,3 +91,8 @@ export function restSound(S, pos, first) {
   for (const [f, g, t] of [[98, 0.09, 0], [146.8, 0.06, 0.12], [220, first ? 0.04 : 0.02, 0.3]]) S._tone(o, { t, freq: f, dur: first ? 4 : 2.2, gain: g, attack: 0.25 });
   for (let i = 0; i < 4; i++) S._tone(o, { t: 0.3 + i * 0.37, freq: 1500 + Math.random() * 1400, dur: 0.25, gain: 0.012, attack: 0.001 });
 }
+/** The wind gone up through a cold chamber: a pot's mouth blown across. i: which (0 the lowest); 6 is the stack. */
+export function flueNote(S, pos, i, k = 1) {
+  if (!ok(S)) return; const o = S._out(pos, 0.9 * k); if (!o) return; const f = [65.4, 87.3, 98, 116.5, 130.8, 174.6, 49][i] || 98;
+  S._noise(o, { dur: 1.5, type: 'bandpass', freq: f * 2, q: 9, gain: 0.34, attack: 0.35, brown: true }); S._tone(o, { freq: f, dur: 1.7, gain: 0.06, attack: 0.4, glide: 0.985 }); S._tone(o, { freq: f * 3.01, dur: 1.0, gain: 0.008, attack: 0.4 });
+}

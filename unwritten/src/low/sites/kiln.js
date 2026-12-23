@@ -1,6 +1,7 @@
 // The Climbing Kiln (notes/low-kiln.md): six chambers one above another up the side of the only hill, a stack over
 // them, and on the brow behind it a door. What is where: kiln/plan.js. In kiln/: collide.js + shapes.js what stops him,
 // build.js + geo.js what he sees, far.js the same from across the country, heat.js the breath of the fire going up it,
+// fired.js soot, ash-glass and courses on its skin, spoil.js what came out of it and what was brought, cold.js after,
 // stoker.js (stokerConfig.js, foe.js) the Stoker, rest.js the watcher's seat, voices.js what it sounds like.
 
 import { Site } from './site.js';
@@ -12,6 +13,7 @@ import { buildFar } from './kiln/far.js';
 import { Heat } from './kiln/heat.js';
 import { Stoker } from './kiln/stoker.js';
 import { Watch } from './kiln/rest.js';
+import { Cold } from './kiln/cold.js';
 import { slabLift, lastBreath, glazePing } from './kiln/voices.js';
 import * as THREE from 'three';
 
@@ -35,10 +37,11 @@ export class Kiln extends Site {
   }
   *build(group) {
     this.col = collide(this.world.collision); yield; yield* build(this, group);
-    this.heat.near(group); yield; this.stoker = new Stoker(this); this.stoker.build(group); yield; this.watch = new Watch(this, group);
+    this.heat.near(group); yield; this.stoker = new Stoker(this); this.stoker.build(group); yield; this.watch = new Watch(this, group); this.cold = new Cold(this);
   }
   register(I, game) {
-    super.register(I, game); this.stoker.attach(game); const R = this.watch.rest; R.register(I, game); R.canRest = () => !this.awake(); R.onRest.push(() => this.reset('rest'));
+    super.register(I, game); for (const l of this.looks) I.add({ id: 'low-kiln-' + l.id, position: l.p, radius: l.r, prompt: 'Look', onInteract: () => this.toast(l.title, l.text, 7) });
+    this.stoker.attach(game); const R = this.watch.rest; R.register(I, game); R.canRest = () => !this.awake(); R.onRest.push(() => this.reset('rest'));
     if (this.has(FLAGS.kiln)) { this.heat.quench(true); this.stoker.still(); this.up = this.wantUp = 1; this._slab(); }
   }
   /** Something here is said to him once. */
@@ -56,7 +59,7 @@ export class Kiln extends Site {
 
   update(dt, ctx) {
     for (const b of this.col.backs) b.mind(ctx.pos);
-    const K = this.stoker; K.update(dt, ctx); this.heat.hearth = K.heat; this.heat.update(dt, ctx, K.link); this.watch.update(dt, ctx);
+    const K = this.stoker; K.update(dt, ctx); this.heat.hearth = K.heat; this.heat.update(dt, ctx, K.link); this.watch.update(dt, ctx); this.cold.update(dt, ctx);
     if (this.openT > 0 && (this.openT -= dt) <= 0) { this.wantUp = 1; if (ctx.sound) slabLift(ctx.sound, this.slab.position, 2.6); }
     if (this.up !== this.wantUp) { this.up = Math.min(this.wantUp, this.up + dt / 2.6); this._slab(); }
     const p = ctx.pos, dx = p.x - DOOR.x, dz = p.z - DOOR.z;
