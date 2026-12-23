@@ -81,7 +81,7 @@ export function makeMaterial(kind, opts = {}, wear) {
   const KD = { plate: 1, gilt: 2, bronze: 3, steel: 4, skin: 5, lip: 5, cloth: 6, leather: 7, glove: 7, boot: 7, hair: 8, eye: 9, dark: 7 }[kind] || 0;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, W, GLOBAL);
-    sh.defines = sh.defines || {};
+    sh.defines = { ...sh.defines };   // a copy: written onto the material itself they changed what three knows it by, and everybody's shaders were made twice
     sh.defines.GK = KD;
     if (k.ao !== false) sh.defines.GAO = 1;
     if (k.strand) sh.defines.GSTRAND = 1;
@@ -548,7 +548,7 @@ export function makeMaterial(kind, opts = {}, wear) {
         }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'gar' + KD + (k.vcol ? 'v' : '') + (k.trim ? 't' : '') + (k.strand ? 's' : '') + (k.cape ? 'c' : '') + (k.ao === false ? 'n' : '') + (k.face ? 'f' : '') + (m.userData.jaw ? 'j' : '') + (k.close !== undefined ? 'C' + (k.quilt ? 'q' : '') : '');
+  m.customProgramCacheKey = () => 'gar' + KD + (k.vcol ? 'v' : '') + (k.trim ? 't' : '') + (k.strand ? 's' : '') + (k.cape ? 'c' : '') + (k.ao === false ? 'n' : '') + (k.face && m.userData.face ? 'f' : '') + (m.userData.jaw ? 'j' : '') + (k.close !== undefined ? 'C' + (k.quilt ? 'q' : '') : '');
   return m;
 }
 

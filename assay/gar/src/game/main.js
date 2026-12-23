@@ -9,7 +9,10 @@ import { setFaceRes } from '../char/face.js';
 import { setFaceCap, setMouth } from '../char/expression.js';
 import { lighten, join, cloneCharacter } from '../char/crowd.js';
 import { sift, figure, makeRanks } from '../char/ranks.js';
-import { KAEL, VANT, CAPTAIN, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN } from '../char/defs.js';
+import { KAEL, VANT, CAPTAIN, LUCAN, TEAL_CADET, VIOLET_CADET, DORIAN, CLERK } from '../char/defs.js';
+import { RING_CAST, BEFORE } from '../char/before.js';
+import { Baked, keyOf } from '../char/baked.js';
+import { squares, facing, oct, N1, unpack, runs } from '../char/pack.js';
 import { buildFord } from '../world/ford.js';
 import { bakeStill } from '../world/surfaces.js';
 import { Fighter } from './fighter.js';
@@ -30,7 +33,7 @@ import { Cape } from '../anim/cloth.js';
 import { buildHub } from './hub.js';
 import { makeInserts, loaf } from '../world/inserts.js';
 import { CARRIED } from './glimpse.js';
-import { makeRecall, posesFor, BEFORE_MEMORIES } from './recall.js';
+import { makeRecall, posesFor, BEFORE_MEMORIES, EXTRAS } from './recall.js';
 import { BOSSES, PART2 } from './bosses.js';
 import { STACKDAY } from './stackday.js';
 import { LOD } from '../char/lod.js';
@@ -289,23 +292,21 @@ const CADET_DEF = (i) => ({ ...TEAL_CADET, expressive: true, hair: { ...TEAL_CAD
 // where boot time goes, for ?prof=1 and window.GAME.bootT
 const bootT = [], bt0 = performance.now(); let btl = bt0;
 const mark = (n) => { const t = performance.now(); bootT.push([n, Math.round(t - btl)]); btl = t; };
+// everybody the game builds, at the detail this setting builds them: what tools/bake.mjs sculpts ahead of time (see char/baked.js).
+// Someone left out of here is still built, only slowly; Baked.miss names them
+const bodies = () => { const q = P.char, L = [[CLERK, { quality: q * 0.56 }], [KAEL, { quality: q }], [CAPTAIN, { quality: q }], [LUCAN, { quality: 0.36 * q }], [DORIAN, { quality: q * 0.85 }]];
+  if (P.watchers) L.push([TEAL_CADET, { quality: 0.3 * q }], [VIOLET_CADET, { quality: 0.3 * q }]);
+  for (const i of [0, 1]) L.push([CADET_DEF(i), { quality: P.crowd * q, coarse: 1.45 }], [VIOLET_LINE(i), { quality: P.crowd * q, coarse: 1.45 }]);
+  L.push([WARDEN_POST, { quality: q * 0.7 }], [KESTREL_STACK, { quality: q * 0.75 }], [AUDITOR, { quality: q * 0.7 }], [LUCAN_KEEP, { quality: q * 0.8 }]);
+  for (const k in FOLK_OWN) L.push([FOLK_OWN[k], { quality: q * 0.75 }]); for (const k in ASSAY2) L.push([ASSAY2[k], { quality: q * 0.8 }]);
+  for (const k in RING_CAST) L.push([RING_CAST[k], { quality: q * 0.56 }]); for (const k in BEFORE) L.push([BEFORE[k], { quality: 0.6 * q * (EXTRAS.has(k) ? 0.75 : 1) }]);
+  return L; };
 async function boot() {
-  G.bootT = bootT;
-  ui.progress(0.05, 'the valley');
-  await yieldFrame();
-  const world = buildFord(renderer, scene, { world: P.world, shadow: P.shadow, shadowSize: 12 });
-  G.world = world; mark('world');
-  const fx = new FX(scene, { max: qName === 'high' ? 900 : 500 }); fx.ground = (x, z) => Math.max(world.height(x, z), -0.32);
-  G.fx = fx;
-  // a strike: the light on the screen, the thunder after it (sooner the nearer), and a close one felt in the ground
-  world.onBolt = ({ near, dist, at }) => {
-    if (G.view !== 'valley') return;
-    ui.bolt(near ? 0.55 : Math.max(0.12, 0.34 - dist * 0.003));
-    const d = near ? 0.04 : Math.min(2.6, 0.35 + dist * 0.028), r = G.room;
-    setTimeout(() => { if (G.view === 'valley' && G.room === r) { Audio.play('thunder', near ? 1 : Math.max(0, 1 - dist / 95)); if (!near && dist < 50) G.cam.shake(0.08); } }, d * 1000);
-    if (near) { tread(at.x, at.z, 1.3, 1, 1); G.cam.shake(0.32); const p = at.clone().setY(at.y + 0.1); fx.sparks(p, [0, 1, 0], 40); fx.dust(p, 16, [0.35, 0.33, 0.32]); fx.steam(p, [0, 1, 0], 14); }
-  };
-  ui.progress(0.5, 'the desk'); await yieldFrame();
+  if (Q.get('bake')) { window.BAKE = { bodies: bodies(), buildCharacter, Baked, keyOf, kit: { squares, facing, oct, N1, unpack, runs } }; return; }
+  G.bootT = bootT; G.bodies = Baked;
+  ui.progress(0.1, 'the desk'); await Baked.want(CLERK, { quality: P.char * 0.56 }); mark('fetch');
+  for (const d of [KAEL, CAPTAIN]) Baked.want(d, { quality: P.char });   // on their way while the room is built
+  ui.progress(0.35, 'the desk'); await yieldFrame();
   G.hub = buildHub(renderer, { quality: P.char, shadow: Math.min(1024, P.shadow), shadows: !P.noShadow }); G.hub.resize(); mark('hub');
   // a cinematographer's key: in a cut, a soft warm light from over the camera's shoulder, so faces read
   G.key = new THREE.DirectionalLight('#ffe6c4', 0); scene.add(G.key, G.key.target);
@@ -322,9 +323,9 @@ async function boot() {
     }
     p.y = Math.max(p.y, G.world.ground(p.x, p.z) + 0.24, RIVER.level + 0.16);   /* nor under the hill he is fighting on, nor in the river */
   };
-  ui.progress(1, 'ready'); await yieldFrame();
-  // warm the shaders before the first frame is seen
-  mark('misc'); warmAll(G.hub.scene, G.hub.camera); mark('compile');
+  ui.progress(0.6, 'the valley'); await yieldFrame();
+  // the room's shaders are set going, and the valley is built while the machine works through them: neither waits on the other
+  mark('misc'); warmAll(G.hub.scene, G.hub.camera); mark('compile'); await yieldFrame(); buildValley(); ui.progress(0.85, 'the lamps'); await yieldFrame(); btl = performance.now(); await linked(); mark('linked'); ui.progress(1, 'ready');
   ui.loaded(); if (Q.get('prof')) console.log('boot', JSON.stringify(bootT), Math.round(performance.now() - bt0));
   Object.assign(G, { victory, secondWind, lost, resetFight, practice, startRun, enterHub, enterRoom, carry, openBook, endRun, startEleven, impact });
   window.GAME.ready = true;
@@ -338,10 +339,25 @@ async function boot() {
   else if (m === 'run') { await G.castReady; await startRun(); }
   else { enterHub(); if (Q.get('welcome') === '1' || (!navigator.webdriver && Q.get('welcome') !== '0')) openWelcome(false); }
 }
+// the valley: nothing at the desk needs it, so it is built while the desk's shaders are made
+function buildValley() {
+  const world = buildFord(renderer, scene, { world: P.world, shadow: P.shadow, shadowSize: 12 });
+  G.world = world; mark('world');
+  const fx = new FX(scene, { max: qName === 'high' ? 900 : 500 }); fx.ground = (x, z) => Math.max(world.height(x, z), -0.32);
+  G.fx = fx;
+  // a strike: the light on the screen, the thunder after it (sooner the nearer), and a close one felt in the ground
+  world.onBolt = ({ near, dist, at }) => {
+    if (G.view !== 'valley') return;
+    ui.bolt(near ? 0.55 : Math.max(0.12, 0.34 - dist * 0.003));
+    const d = near ? 0.04 : Math.min(2.6, 0.35 + dist * 0.028), r = G.room;
+    setTimeout(() => { if (G.view === 'valley' && G.room === r) { Audio.play('thunder', near ? 1 : Math.max(0, 1 - dist / 95)); if (!near && dist < 50) G.cam.shake(0.08); } }, d * 1000);
+    if (near) { tread(at.x, at.z, 1.3, 1, 1); G.cam.shake(0.32); const p = at.clone().setY(at.y + 0.1); fx.sparks(p, [0, 1, 0], 40); fx.dust(p, 16, [0.35, 0.33, 0.32]); fx.steam(p, [0, 1, 0], 14); }
+  };
+}
 // The cast: Kael, Vant and the watchers in the tree line. Built after the desk is showing, a figure at a
 // time, since nothing at the desk needs them; leaving the desk waits for them (see toValley).
 async function buildCast() {
-  await yieldFrame();
+  await yieldFrame(); btl = performance.now();
   const kc = join(await buildCharacterAsync(KAEL, { quality: P.char }, SLICE)); mark('kael');
   await yieldFrame();
   const vc = join(await buildCharacterAsync(CAPTAIN, { quality: P.char }, SLICE)); mark('vant');
@@ -436,10 +452,17 @@ function closeUp(f, dist = 1.9, side = 0.6, h = 0.05) {
 }
 // three compiles only what is visible: everything built hidden (the pools, the bosses, the named folk) would compile
 // its shaders the first time it is drawn, a stall in the middle of a fight. Shown for the compile, then put back.
-// Lights are left alone: a light switched on changes every program's light count.
+// But no light that is out may come on with them (a lamp inside a hidden thing): one more light is a different program for everything
+// lit, and what was warmed would be thrown away and made again in the first frame.
 function warmAll(sc = scene, cam = camera) {
-  const flip = []; sc.traverse(o => { if (!o.visible && !o.isLight) { flip.push(o); o.visible = true; } });
-  try { renderer.compile(sc, cam); } catch (e) { console.warn('compile', e); } finally { for (const o of flip) o.visible = false; }
+  const flip = [], dark = []; (function out(o, hid) { if (o.isLight && hid && o.visible) dark.push(o); for (const k of o.children) out(k, hid || !k.visible); })(sc, false);
+  sc.traverse(o => { if (!o.visible && !o.isLight) { flip.push(o); o.visible = true; } }); for (const o of dark) o.visible = false;
+  try { renderer.compile(sc, cam); } catch (e) { console.warn('compile', e); } finally { for (const o of flip) o.visible = false; for (const o of dark) o.visible = true; }
+}
+// until they are all made (where the browser can say so; where it cannot, the first frame waits)
+async function linked() {
+  if (!renderer.extensions.has('KHR_parallel_shader_compile')) return;
+  for (const t = performance.now(); performance.now() - t < 20000; await yieldFrame()) if (renderer.info.programs.every(p => p.isReady())) return;
 }
 const wait = (s) => new Promise(r => { const end = G.t + s; const chk = () => ((G.t >= end && !G.dev?.hold) || G.skipShot ? (G.skipShot = false, r()) : setTimeout(chk, 30)); chk(); });
 // how long a line stays up: long enough to be read, and any button moves it on

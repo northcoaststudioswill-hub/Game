@@ -5,6 +5,7 @@
 // every one can be designed. Styles are recipes of rows, flow and length, not hand-placed spikes.
 import * as THREE from 'three';
 import { ellipsoid, cone, smin, smax, mesh as surfaceNets, bakeAO } from '../core/sdf.js';
+import { Baked } from './baked.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ss = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
@@ -16,6 +17,7 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 
 export const CAP = { c: [0, 0.118, -0.021], r: [0.0815, 0.0965, 0.1055] };
 const R0 = 0.095;      // the shell's mean radius, to turn a height above it into a radius factor
 
+const plain = (m, ao) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.nrm, 3)); if (ao) g.setAttribute('ao', new THREE.BufferAttribute(ao, 1)); g.setIndex(new THREE.BufferAttribute(m.idx, 1)); return g; };
 export function buildHair(def, J, hs, mat, opts = {}) {
   const h = def.hair, s = hs.s, O = J.head, q = opts.quality ?? 1, nar = def.face.narrow ?? 1;
   const group = new THREE.Group();
@@ -88,8 +90,8 @@ export function buildHair(def, J, hs, mat, opts = {}) {
   let capVerts = 0;
   {
     const cb = [P(V(capC.x - capR.x * 1.25, capC.y - capR.y * 1.25, capC.z - capR.z * 1.3)), P(V(capC.x + capR.x * 1.25, capC.y + capR.y * 1.25, capC.z + capR.z * 1.2))];
-    const m = surfaceNets(capD, [cb[0][0], cb[0][1], cb[0][2], cb[1][0], cb[1][1], cb[1][2]], 0.0034 * s / Math.sqrt(q));
-    const cao = bakeAO(capD, m.pos, m.nrm, 0.006 * s), n = m.pos.length / 3, under = base.clone().multiplyScalar(0.9);
+    const cg = Baked.geo('scalp', () => { const m = surfaceNets(capD, [cb[0][0], cb[0][1], cb[0][2], cb[1][0], cb[1][1], cb[1][2]], 0.0034 * s / Math.sqrt(q)); return plain(m, bakeAO(capD, m.pos, m.nrm, 0.006 * s)); });
+    const m = { pos: cg.attributes.position.array, nrm: cg.attributes.normal.array, idx: cg.index.array }, cao = cg.attributes.ao.array, n = m.pos.length / 3, under = base.clone().multiplyScalar(0.9);
     const flow = V((h.part ?? -1) * 0.3, -0.25, -1).normalize(), nv = V(), tv = V();
     for (let v = 0; v < n; v++) {
       pos.push(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]); nrm.push(m.nrm[v * 3], m.nrm[v * 3 + 1], m.nrm[v * 3 + 2]);
@@ -286,8 +288,7 @@ export function buildHair(def, J, hs, mat, opts = {}) {
     const cut = (x, y, z) => Math.max(-face2.d(x, y, z), (O[1] - 0.068 * s) - y), T = 0.0155 * s;   // the thickness lies inward, where it is not seen
     const lo = P(V(-0.14, -0.09, -0.17)), hi = P(V(0.14, 0.38, 0.14)), box = [lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]];
     const add = (fn, m, step, name) => {
-      const r = surfaceNets(fn, box, step), bg2 = new THREE.BufferGeometry(), n = r.pos.length / 3;
-      bg2.setAttribute('position', new THREE.BufferAttribute(r.pos, 3)); bg2.setAttribute('normal', new THREE.BufferAttribute(r.nrm, 3)); bg2.setIndex(new THREE.BufferAttribute(r.idx, 1));
+      const bg2 = Baked.geo(name, () => plain(surfaceNets(fn, box, step))), n = bg2.attributes.position.count;
       bg2.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); bg2.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
       const o = new THREE.Mesh(bg2, m); o.name = name; group.add(o);
     };
@@ -326,9 +327,9 @@ export function buildHair(def, J, hs, mat, opts = {}) {
       return smin(r, t, 0.0022 * s);
     };
     const lo = P(V(-0.1, -0.06, -0.06)), hi = P(V(0.1, 0.12, 0.14));
-    const m = surfaceNets(beardD, [lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]], 0.0024 * s / Math.sqrt(q));
-    if (m.pos.length) {
-      const bg = new THREE.BufferGeometry();
+    const bg = Baked.geo('beard', () => {
+    const bg = new THREE.BufferGeometry(), m = surfaceNets(beardD, [lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]], 0.0024 * s / Math.sqrt(q));
+    if (!m.pos.length) return plain(m); {
       bg.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(m.nrm, 3)); bg.setIndex(Array.from(m.idx));
       const bao = bakeAO(beardD, m.pos, m.nrm, 0.005 * s); bg.setAttribute('ao', new THREE.Float32BufferAttribute(bao, 1));
       // painted like the hair: fine streaks running down the face, a shade darker than the head
@@ -344,6 +345,9 @@ export function buildHair(def, J, hs, mat, opts = {}) {
       }
       bg.setAttribute('normal', new THREE.Float32BufferAttribute(m.nrm, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); bg.setAttribute('strand', new THREE.Float32BufferAttribute(sd, 3));
       bg.setAttribute('along', new THREE.Float32BufferAttribute(al, 1)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(bu, 2));
+    }
+    return bg; });
+    if (bg.index.count) {
       const bm = new THREE.Mesh(bg, mat.beard || mat.hairM || mat.hair); bm.name = 'beard'; group.add(bm);
     }
   }

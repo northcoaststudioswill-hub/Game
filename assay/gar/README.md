@@ -70,7 +70,13 @@ node build.mjs          # minified
 node build.mjs --dev    # readable
 ```
 
-**Start-up.** Every body is a signed distance field turned into a mesh at load, which used to hold the page for a minute or more before the desk appeared. Three things make it quick now. The field is sampled coarsely first, and only the blocks near the surface are sampled finely (the mesh is the same, vertex for vertex). The desk is built and shown first; Kael and Vant are built in the background in small steps between frames, and Dorian and the crowd after them. Anything that needs them waits for them, so the game stays responsive while they finish. `?prof=1` logs the time of each stage to the console.
+**Start-up.** Every body is a signed distance field turned into a mesh, and that sum is the same every time, so it is not done on the player's machine any more. `node tools/bake.mjs` sculpts every body the game uses, once for each quality setting, holds each against the original, and writes it to `bodies/` as plain JSON (`src/char/pack.js` is the format, `src/char/baked.js` fetches and hands them out). A figure being built is given its meshes from its file; with no file, it is sculpted on the spot, slowly, and looks the same.
+
+- **After changing how anybody is made** (a definition, `gear`, `hair`, `anatomy`, `face`, `builder`, `sdf`) run `node tools/bake.mjs` and then `node build.mjs`. The build says so in capitals if `bodies/` is out of date, and the game then runs without it. The work can be shared out: `0/3`, `1/3` and `2/3` side by side, then once more with no argument (about four minutes on four cores). A changed definition alone does not trip the build's warning: `GAME.bodies.miss` in the console names anybody who had to be sculpted.
+- **A new person** goes in the list at `bodies()` in `main.js`, at the quality they are built with.
+- **Publishing:** the changed files in `bodies/` go with the page, before it. They are JSON and not something smaller because the page's host has to be able to read every file it serves.
+- **Shaders are made once.** Two things had them made twice: lamps hidden in a hidden room were switched on while the shaders were warmed (`warmAll` keeps them out now), and the character material wrote its settings onto itself while compiling. If a scene stalls on its first frame, compare `renderer.info.programs` before and after it.
+- **The order:** the desk is built, its shaders are set going, and the valley is built while the machine works through them. Kael and Vant come once the desk is up, then Dorian and the crowd. `?prof=1` logs the time of each stage.
 
 ## Fighting
 

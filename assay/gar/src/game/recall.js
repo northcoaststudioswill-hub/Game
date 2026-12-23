@@ -15,6 +15,7 @@ import { Audio } from './audio.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCharacterAsync } from '../char/builder.js';
+import { Baked } from '../char/baked.js';
 import { join, cloneCharacter } from '../char/crowd.js';
 import { Animator } from '../anim/animator.js';
 import { walking, WALKING } from '../anim/gait.js';
@@ -249,6 +250,7 @@ const MANNER = {
   other: { beat: 2, nod: 0.05, turn: 0.04, tilt: 0.04, bob: 0.03, ease: 5 },
 };
 
+export const EXTRAS = new Set(['crewA', 'crewB', 'crewC', 'crewD', 'warden']);
 export function makeRecall(renderer, ui, opts = {}) {
   const scene = leanScene(new THREE.Scene()); scene.background = new THREE.Color('#070504');
   const pm = new THREE.PMREMGenerator(renderer), envRT = pm.fromScene(new RoomEnvironment(), 0.04); scene.environment = envRT.texture; scene.environmentIntensity = 0.04; pm.dispose();
@@ -278,7 +280,7 @@ export function makeRecall(renderer, ui, opts = {}) {
 
   // ------------------------------------------------------------------ the people
   // the rank and file of a crowd (the crews, the Wardens) are seldom close: built coarser (0.6 against 0.8), so a full square costs less to draw and to load
-  const EXTRAS = new Set(['crewA', 'crewB', 'crewC', 'crewD', 'warden']);
+  const body = (n) => ({ quality: (opts.quality ?? 0.8) * (EXTRAS.has(n) ? 0.75 : 1) });
   async function actor(id, keyName) {
     let a = actors[id];
     if (a && a.key === keyName) return a;
@@ -287,7 +289,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     if (shelf[id + '|' + keyName]) return (actors[id] = shelf[id + '|' + keyName]);
     let c;
     const tpl = templates.get(keyName);
-    if (!tpl) { c = join(await buildCharacterAsync(BEFORE[keyName], { quality: (opts.quality ?? 0.8) * (EXTRAS.has(keyName) ? 0.75 : 1) }, 30)); templates.set(keyName, { c, used: false, rest: Object.entries(c.bones).map(([n, b]) => [n, b.position.clone(), b.quaternion.clone()]) }); }
+    if (!tpl) { c = join(await buildCharacterAsync(BEFORE[keyName], body(keyName), 30)); templates.set(keyName, { c, used: false, rest: Object.entries(c.bones).map(([n, b]) => [n, b.position.clone(), b.quaternion.clone()]) }); }
     if (tpl && tpl.used) {
       c = cloneCharacter(tpl.c);
       // a copy taken of someone already standing is copied mid-pose, and his rig then measures him from it: he ends up head down under
@@ -462,7 +464,7 @@ const _v = new THREE.Vector3();
   const SUN_TURN = 0.8;   // the arm turns over less than the hand does: the inside of the wrist as it lies when his palm is up
   function wristSun(id, s = 'R') { const c = actors[id].c, S = sunMark(), w = V(c.J['hand' + s]), e = V(c.J['fore' + s]), al = w.clone().sub(e), n = palmOf(c, s).applyAxisAngle(al.clone().normalize(), SUN_TURN); lay(onSkin(c, 'fore' + s, w.clone().addScaledVector(al.clone().normalize(), -0.052), n, al, 0.066, 0.066, S.mat, 12)); S.draw(0); return S; }
   async function cast(list) {
-    clearLaid();
+    clearLaid(); for (const [, n] of list) if (!templates.has(n)) Baked.want(BEFORE[n], body(n));   // everybody's file sent for at once, not each as his turn comes
     for (const k in actors) { actors[k].c.root.visible = false; if (actors[k].halberd) actors[k].halberd.visible = false; if (actors[k].lantern) actors[k].lantern.visible = actors[k].pool.visible = false; if (actors[k].paper) actors[k].paper.visible = false; if (actors[k].cover) actors[k].cover.visible = false; }
     for (const [id, keyName, x, z, face, pose] of list) {
       const a = await actor(id, keyName); check();

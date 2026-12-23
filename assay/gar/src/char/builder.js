@@ -9,6 +9,7 @@ import { Face } from './expression.js';
 import { makeMaterial, wearState, irisTextures } from '../render/materials.js';
 import { buildGear } from './gear.js';
 import { buildHair } from './hair.js';
+import { Baked } from './baked.js';
 
 const D2R = Math.PI / 180;
 
@@ -115,11 +116,14 @@ const boxAround = (pts, pad) => {
 // ------------------------------------------------------------------------------------------
 // buildCharacter runs to the end at once. buildCharacterAsync gives the page a frame whenever it has
 // worked for `slice` ms, between pieces, so a figure can be built while something else is on screen.
-export function buildCharacter(def, opts = {}) { const it = buildSteps(def, opts); let r; while (!(r = it.next()).done); return r.value; }
+// (Its meshes are fetched ready made where they have been baked: see baked.js.)
+const bite = (it, c) => { const was = Baked.turn(c); try { return it.next(); } finally { Baked.turn(was); } };
+const built = (def, opts, c, v) => { if (c.rec) Baked.rec(def, opts, c.rec); return v; };
+export function buildCharacter(def, opts = {}) { const it = buildSteps(def, opts), c = Baked.open(def, opts); let r; while (!(r = bite(it, c)).done); return built(def, opts, c, r.value); }
 export async function buildCharacterAsync(def, opts = {}, slice = 40) {
-  const it = buildSteps(def, opts); let t = performance.now();
+  await Baked.want(def, opts); const it = buildSteps(def, opts), c = Baked.open(def, opts); let t = performance.now();
   for (;;) {
-    const r = it.next(); if (r.done) return r.value;
+    const r = bite(it, c); if (r.done) return built(def, opts, c, r.value);
     let ms = typeof slice === 'function' ? slice() : slice;
     while (ms < 0) { await new Promise(res => setTimeout(res, 120)); ms = slice(); t = performance.now(); }   // held: the player is moving, and a build step would be a hitch
     if (performance.now() - t > ms) {
@@ -182,7 +186,7 @@ function* buildSteps(def, opts = {}) {
   const body = bodySculpt(def, J);
   const bb = boxAround(Object.values(J), 0.14 * u);
   bb[1] = -0.02; bb[4] = J.head[1] + 0.05 * u;
-  const bodyF = field((x, y, z) => body.d(x, y, z), bb, 0.008 * u);
+  const bodyF = Baked.playing ? { d: (x, y, z) => body.d(x, y, z) } : field((x, y, z) => body.d(x, y, z), bb, 0.008 * u);   // (asked a handful of things when the meshes are ready made: the sculpt itself can answer)
   yield;
   // armour first: the body under it is hidden
   const gear = buildGear(def, J, body, bodyF, { u, mat, q });
@@ -190,9 +194,9 @@ function* buildSteps(def, opts = {}) {
   // an arm with no plate on it is the thinnest thing there is to find: a step wider than its radius missed most of it, and left a stick
   const slim = def.gear?.plate === false && !opts.coarse, bodyH = slim ? Math.min(0.0115 * u / q, 0.0145 * u) : 0.0115 * u / q;
   yield;
-  const bg = geomFrom((x, y, z) => body.d(x, y, z), bb, bodyH, { aoField: (x, y, z) => Math.min(body.d(x, y, z), gear.solid(x, y, z)) });
-  yield;
   const regions = ['cloth', 'skin', 'boot'];
+  const bg = Baked.geo('body', () => {
+  const bg = geomFrom((x, y, z) => body.d(x, y, z), bb, bodyH, { aoField: (x, y, z) => Math.min(body.d(x, y, z), gear.solid(x, y, z)) });
   // sleeves rolled: from the turned band down it is his own arm (it was cloth to the wrist, and a bare hand turned palm up
   // showed a knob of itself through it). The join is under the band
   const bareArm = def.gear?.cuffs && def.gloved === false && (def.gear.sleeves?.to ?? 0.2) < 0.4 ? (x, y, z) => {
@@ -231,15 +235,13 @@ function* buildSteps(def, opts = {}) {
   const bw = weightsFor(body, bg.attributes.position.array, sk.index, 0.014 * u);
   bg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(bw.si, 4));
   bg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(bw.sw, 4));
+  return bg; });
   addSkinned(bg, [mat.under, mat.skin, mat.boot], 'body');
   yield;
 
   // ---- head
-  const hp = headParts(def, J, mat, wear, q, opts.coarse || 1);
-  const hs = hp.hs, hg = hp.geo, O = J.head, s = hs.s;
-  const hw = weightsFor(hs.S, hg.attributes.position.array, sk.index, 0.01 * s);
-  hg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(hw.si, 4));
-  hg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(hw.sw, 4));
+  const hp = headParts(def, J, mat, wear, q, opts.coarse || 1, sk.index);
+  const hs = hp.hs, hg = hp.geo, O = J.head;
   addSkinned(hg, mat.face, 'head').onBeforeRender = hp.gaze;
   yield;
   const headBone = sk.bones.head;
@@ -248,6 +250,7 @@ function* buildSteps(def, opts = {}) {
 
   // ---- hands
   for (const side of ['R', 'L']) {
+    const g = Baked.geo('hand' + side, () => {
     const S = handSculpt(def, J, side), wr = J['hand' + side], tip = J['fMtip' + side];
     const box = boxAround([wr, tip, J['fTtip' + side], J['fItip' + side], J['fPtip' + side], J['fore' + side]], 0.04 * u);
     // only the hand, not the whole forearm
@@ -272,15 +275,16 @@ function* buildSteps(def, opts = {}) {
       }
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     }
+    return g; });
     addSkinned(g, def.gloved === false ? mat.palm || mat.skin : mat.glove, 'hand' + side);
     yield;
   }
 
   // ---- armour meshes
   for (const piece of gear.pieces) {
+    const g = Baked.geo(piece.name, () => {
     const g = geomFrom(piece.fn, piece.box, piece.h, { aoField: piece.ao || piece.fn, aoScale: piece.aoScale ?? 0.012 });
-    if (!g.index.count) continue;
-    let material = mat[piece.mat];
+    if (!g.index.count) return g;
     if (piece.tattr) {
       const pos = g.attributes.position.array, n = pos.length / 3, tw = new Float32Array(n * 4), uv = new Float32Array(n * 2), em = piece.emblem;
       for (let v = 0; v < n; v++) {
@@ -290,12 +294,14 @@ function* buildSteps(def, opts = {}) {
       }
       g.setAttribute('tw', new THREE.BufferAttribute(tw, 4));
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      const key = piece.mat + '+' + piece.trimMat;
-      material = mat[key] || (mat[key] = makeMaterial(mat[piece.mat].userData.kind, { ...mat[piece.mat].userData.opts, trim: mat[piece.trimMat].color }, wear));
     }
     const w = weightsFor(body, g.attributes.position.array, sk.index, 0.02 * u, piece.bones, piece.fixed);
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(w.si, 4));
     g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w.sw, 4));
+    return g; });
+    if (!g.index.count) continue;
+    let material = mat[piece.mat];
+    if (piece.tattr) { const key = piece.mat + '+' + piece.trimMat; material = mat[key] || (mat[key] = makeMaterial(mat[piece.mat].userData.kind, { ...mat[piece.mat].userData.opts, trim: mat[piece.trimMat].color }, wear)); }
     addSkinned(g, material, piece.name);
     yield;
   }
@@ -324,11 +330,12 @@ function* buildSteps(def, opts = {}) {
 
 // The head on its own: sculpted face and hair mass, eyes, lids, brows and the mouth line.
 // Shared by the full build and the suite's face bench. Extras are positioned in head-joint space.
-export function headParts(def, J, mat, wear, q = 1, coarse = 1) {
+export function headParts(def, J, mat, wear, q = 1, coarse = 1, skin = null) {
   const hs = headSculpt(def, J);
   const O = J.head, s = hs.s;
   const hb = [O[0] - 0.12 * s, O[1] - 0.1 * s, O[2] - 0.14 * s, O[0] + 0.12 * s, O[1] + 0.225 * s, O[2] + 0.13 * s];
   const headH = 0.002 * s / Math.sqrt(q) * coarse;   // coarse: the rank and file, seen from the fight camera, not in close-up
+  const hg = Baked.geo('head', () => {
   const hg = geomFrom((x, y, z) => hs.S.d(x, y, z), hb, headH, { aoScale: 0.008 });
   // lips are a smooth vertex tint on the skin; the face's drawn features are laid over it by
   // projection straight onto the front of the head (uv = position across the face)
@@ -348,6 +355,12 @@ export function headParts(def, J, mat, wear, q = 1, coarse = 1) {
     hg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     hg.setAttribute('fw', new THREE.BufferAttribute(fw, 1));
   }
+  if (skin) {
+    const hw = weightsFor(hs.S, hg.attributes.position.array, skin, 0.01 * s);
+    hg.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(hw.si, 4));
+    hg.setAttribute('skinWeight', new THREE.Float32BufferAttribute(hw.sw, 4));
+  }
+  return hg; });
   if (def.smudge) wear.uSmudge.value.set(O[0] + def.smudge[0] * s, O[1] + def.smudge[1] * s, O[2] + def.smudge[2] * s, def.smudge[3] * s);
   // the drawn face: line work, the eye openings, and the gold-leaf iris behind them
   const extras = [], eyes = [];

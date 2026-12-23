@@ -670,6 +670,7 @@ export function buildHub(renderer, opts = {}) {
   // the landing has three lamps of its own; three of the ring's go out while he is on it (they do not reach). The number of lights
   // stays the same, so stepping over the line does not rebuild every material in the hub
   const lit = () => { land.visible = svcOn; for (let i = 0; i < 3; i++) tealLights[i].visible = !svcOn; };
+  lit();   // now, before anything is warmed: the shaders are made for the lamps that are lit
   let G_RING = false;   // true while a night on the ring is playing: then he is directed too
   // ---- the shot: on one face, on two people, or on a thing. az is the bearing the camera stands at from it (degrees, 0 the open side)
   let shot = null, shotT = 0, cut = false; const aimAt = new THREE.Vector3();
