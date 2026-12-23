@@ -27,7 +27,7 @@ const T = [
   ['options', ['test/options.mjs'], { set: 5, 'keys,pad': 8, 'right,left': 6 }],
   ['fuzz', ['test/fuzz.mjs', String(14 * SLOW), String(seed)], 18],
   ['fuzz2', ['test/fuzz.mjs', String(14 * SLOW), String(seed + 1), 'coast'], 18],
-  ['deep', ['test/deep.mjs'], 18],
+  ['deep', ['test/deep.mjs'], { tides: 18, under: 6 }],
   ['depths', ['test/depths.mjs'], { before: 5, down: 14, rooms: 12 }],
   ['names', ['node_modules/eslint/bin/eslint.js', 'src'], 3],
   ['rules', ['test/rules.mjs'], 6],

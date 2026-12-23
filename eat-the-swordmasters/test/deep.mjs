@@ -1,4 +1,5 @@
 // Past the first ending, played by bots: every tide in order, the stair with no sword, and everything under the bottom step. No page.
+import { part } from './lib.mjs';
 import * as D from '../src/data.js';
 import { offers } from '../src/run.js';
 import { SPECIAL, FEAST, goalFor } from '../src/goals.js';
@@ -9,7 +10,7 @@ import { run as hunt, below, CNT } from './bot.mjs';
 let bad = 0;
 const ok = (n, v, m = '') => (v || bad++, console.log(v ? 'pass' : 'FAIL', n, m));
 const rng = (s) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
-{
+if (part('tides')) {
   // every tide in order. Better play still does better, all the way up
   const by = {};
   for (const sk of ['new', 'ok', 'good'])
@@ -35,7 +36,7 @@ const rng = (s) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
     (bare.reduce((a, r) => a + r.tries, 0) / 6).toFixed(1) + ' deaths',
   );
 }
-{
+if (part('under')) {
   // under the step
   const all = D.SEATS.slice(0, 4).flat(),
     R = {};
