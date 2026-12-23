@@ -38,5 +38,5 @@ export function reading({ ask, who, looks = 2, then }) {
 
 /** A round: one thing to several people, each at a place, each with a scene of their own. Makes a beat for each. */
 export function round(base, stops) {
-  return stops.map(([key, spot, label, scene, more], i) => ({ ...base, id: `${base.id}${i + 1}`, who: key, spot, label, scene, goal: typeof base.goal === 'function' ? base.goal(key) : base.goal, ...more }));
+  return stops.map(([key, spot, label, scene, more], i) => ({ ...base, id: `${base.id}${i + 1}`, who: key, spot, label, scene, goal: typeof base.goal === 'function' ? base.goal(key) : base.goal, short: typeof base.short === 'function' ? base.short(key) : base.short, ...more }));
 }

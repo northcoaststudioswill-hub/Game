@@ -21,7 +21,7 @@ const EXTRA = [
   /* ---------------------------------------------------------- people who have had enough of her */
   {
     id: 'threat', day: 70, main: true, until: 89, when: (S) => !!worst(S) && !S.out, place: 'home', hours: [6.2, 20], label: 'See who’s on your step', title: 'Rookery Row',
-    goal: (S) => `There are two people on your doorstep, and they aren’t in a queue. They’re from ${SIDE_NAME[worst(S)]}.`,
+    short: 'See who’s on your doorstep', goal: (S) => `There are two people on your doorstep, and they aren’t in a queue. They’re from ${SIDE_NAME[worst(S)]}.`,
     scene: [
       (S) => ['-', { watch: '“We’re not here officially,” says the taller one. It’s a day’s work to get that sentence out of the Watch. “It’s only that you owe the city. You’ve had wind from us, and you sold us. We’d like it back.”', share: '“We don’t want trouble,” says one. “We just want what’s ours. You had a share, same as us, and then you went and told them. We’ll have the share back. That’s all. That’s equal.”', mend: '“There’s nobody hurt,” says one, wiping his hands. “Not here. There’s eleven hurt back there. You could have stopped it, and you went for a walk. We’ve come for a turn. For them. We’re not asking.”' }[worst(S)]],
       (S) => { const w = worst(S); return { choose: [
@@ -38,7 +38,7 @@ const EXTRA = [
   /* ---------------------------------------------------------- lives, and other people noticing */
   {
     id: 'l_column', day: 40, eve: true, until: 59, when: (S, C) => C.life > 1 && (S.uncanny || 0) >= 1 && !S.out && alive(C, 'ulric'), who: 'ulric', spot: 'records:4', hours: [7, 21], label: 'You’ve got a column for me',
-    goal: 'Ulric Voss has begun a new column, and it’s got your name at the top. The Hall of Records.',
+    short: 'See Ulric’s new column', goal: 'Ulric Voss has begun a new column, and it’s got your name at the top. The Hall of Records.',
     scene: [
       ['ulric', '“Things the Post knew before they had happened.” I began it as a joke. I don’t make jokes; I thought I’d see. It’s on its second page.', 'Read it to me'],
       ['ulric', 'You step over a cobble the day before it comes loose. You ask people how it went, and it goes. You say goodbye to some of them as though… I’d rather not finish that line. I can account for it one way only, and it isn’t arithmetic.'],
@@ -50,7 +50,7 @@ const EXTRA = [
   },
   {
     id: 'l_kesh', day: 14, eve: true, until: 39, when: (S, C) => C.life > 1 && !S.out && alive(C, 'kesh'), who: 'kesh', spot: 'benches:5', hours: [7, 21], label: 'Can I tell you something mad?',
-    goal: 'There’s one person on the plaza who’d listen to all of it, and not interrupt. By the benches.',
+    short: 'Find someone who’d listen', goal: 'There’s one person on the plaza who’d listen to all of it, and not interrupt. By the benches.',
     scene: [
       ['kesh', 'I’m ninety-one. I’d be glad of it.'],
       (S, C) => ['-', C.life > 2 ? 'You’ve told this before, on this bench. You’ve got better at it. You leave out more.' : 'You tell it badly. You start with the last night, and have to go back.', '…'],

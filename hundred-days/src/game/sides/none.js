@@ -9,7 +9,7 @@ import { FACE, MORTAL, SIDE_NAME, alive, down, round } from './nodes.js';
 const none = (S) => !S.side && !!S.vote && !S.out && !S.double;
 
 export const NONE_BEATS = [
-  ...round({ id: 'n_post', day: 40, main: true, until: 59, when: none, hours: [6.5, 20.5], goal: (k) => ({ fen: 'Vesna won’t be seen at the Mender’s, so there’s a note. It’s for Fen, on the west side.', ulric: 'Fen won’t set foot in the Hall of Records, so there’s a note. It’s for Ulric.', vesna: 'Ulric has crossed the plaza to avoid the Watch House, twice. There’s a note, for Vesna.' }[k]) }, [
+  ...round({ id: 'n_post', day: 40, main: true, until: 59, when: none, hours: [6.5, 20.5], short: (k) => ({ fen: 'Take Vesna’s note to Fen', ulric: 'Take Fen’s note to Ulric', vesna: 'Take Ulric’s note to Vesna' }[k]), goal: (k) => ({ fen: 'Vesna won’t be seen at the Mender’s, so there’s a note. It’s for Fen, on the west side.', ulric: 'Fen won’t set foot in the Hall of Records, so there’s a note. It’s for Ulric.', vesna: 'Ulric has crossed the plaza to avoid the Watch House, twice. There’s a note, for Vesna.' }[k]) }, [
     ['fen', 'mender:1', 'From the Watch', [
       { do: 'give' },
       ['fen', '“Are you eating? V.” …Is this a trick? Is it an order? What does it say on the back?', 'There isn’t anything on the back.'],
@@ -33,7 +33,7 @@ export const NONE_BEATS = [
   ]),
   {
     id: 'n_corner', day: 50, eve: true, until: 59, when: none, who: (S, C) => C.firstOf('rosamund', 'corra', 'vesna'), spot: 'post', hours: [6.5, 19.5], label: 'You’re walking people home',
-    goal: 'Somebody on the north street is being stopped after dark, and relieved of their share. They’d like it to be somebody who isn’t on a side who goes. By the Watch House.',
+    short: 'Stop the thief, after dark', goal: 'Somebody on the north street is being stopped after dark, and relieved of their share. They’d like it to be somebody who isn’t on a side who goes. By the Watch House.',
     scene: [
       [null, 'There’s a corner where the lamp’s out. Two of them. They say it’s for the common good. They don’t say which common, so it’s nobody’s business: the Watch says ask Ulric, and Ulric says ask Fen, and Fen says hold this. I thought, who’s nobody’s? And I thought of you. I mean it nicely.', 'Walk up there'],
       ['-', 'There’s an old man against the wall, with his coat undone, being talked to very reasonably. “It’s only what’s over,” someone’s saying. “You’ll not miss it till Thursday.”'],
@@ -49,7 +49,7 @@ export const NONE_BEATS = [
   },
   {
     id: 'n_table', day: 60, main: true, only: true, fetch: { who: 'tamsin', at: 19, line: 'There are three people at The Slack Spring who each think that they’re having supper with you. They’ve all seen each other. Nobody’s ordered.' }, when: none, who: (S, C) => C.firstOf('odile', 'dmitri', 'perrin'), spot: 'slack:0', hours: [15, 23], soon: 'three people have booked the same table', label: 'All three of them?', title: 'The Slack Spring',
-    goal: 'Vesna, Ulric and Fen have each sent word that they’d like you for supper at The Slack Spring. Separately. At the same time.',
+    short: 'Supper with all three of them', goal: 'Vesna, Ulric and Fen have each sent word that they’d like you for supper at The Slack Spring. Separately. At the same time.',
     scene: [
       [null, 'I’ve got the Watch by the door, the ledger under the clock, and the Mender in the kitchen, seeing to the cook. They’ve all said “a table for two”. I’ve put out one table. I thought I’d see what you did.', 'Sit down at it'],
       (S, C) => ({ choose: [
@@ -69,7 +69,7 @@ export const NONE_BEATS = [
   /* ---------------------------------------------------------- whoever isn't being looked after, in any life */
   {
     id: 'lookin', day: 60, main: true, until: 69, when: (S, C) => !!S.mark && !!S.danger[S.mark] && alive(C, S.mark) && !(S.side === 'watch' && S.mark === 'corra') && !(S.side === 'share' && S.mark === 'ulric') && !(S.side === 'mend' && S.mark === 'fen'), who: (S) => S.mark, spot: 'benches:4', hours: [6.5, 21], label: 'I was passing',
-    goal: (S, C) => `${C.first(S.mark)} has been seen sitting down a good deal, and won’t see the seventieth like that. Look in on them, by the benches.`,
+    short: (S, C) => `Look in on ${C.first(S.mark)}`, goal: (S, C) => `${C.first(S.mark)} has been seen sitting down a good deal, and won’t see the seventieth like that. Look in on them, by the benches.`,
     scene: [
       (S) => [S.mark, { dmitri: 'Don’t get up. I shan’t. I’ve told my legs a joke and I’m waiting for them to get it.', perrin: 'Friend. Sit. I’ve nothing to sell you. I’ve been trying to think of a price for that.', lunet: 'I’ve threaded this needle. It took me the whole morning. Would you look at it? I’m so proud of it. I can’t lift it.', bastien: 'I’m not tired. I’m resting on purpose. It’s training.', corra: 'You’ve got a passing sort of face on. You weren’t passing.' }[S.mark] || 'I’m perfectly all right. I’ve only sat down. …I sat down yesterday.', '…'],
       ['-', 'You listen. It’s the tick you’d know anywhere by now: quick, and light, with nothing behind it. There’s a week in it, perhaps. Not more, the way things are being shared out.'],
@@ -83,7 +83,7 @@ export const NONE_BEATS = [
   /* ---------------------------------------------------------- the last ten days */
   {
     id: 'n_step', day: 80, main: true, until: 89, when: none, who: 'tamsin', spot: 'home', hours: [6.5, 16.5], label: 'What’s all this on my step?',
-    goal: 'There are eleven people on your doorstep, and Tamsin is giving them numbers.',
+    short: 'See who’s on your doorstep', goal: 'There are eleven people on your doorstep, and Tamsin is giving them numbers.',
     scene: [
       ['tamsin', 'They’re not on a list. They’re not getting a share, they fell out with somebody. They’re not ill enough. So they’ve come to the Post. I said we’d keep them till called for. That’s right, isn’t it? That’s what it says on the shelf.', '“To be kept till called for.”'],
       ['tamsin', 'I know it’s only for parcels.'],
@@ -97,7 +97,7 @@ export const NONE_BEATS = [
   },
   {
     id: 'n_door', day: 90, main: true, only: true, after: ['winding90'], when: none, who: 'tamsin', spot: 'home', hours: [13, 22], label: 'Why are you whispering?', title: 'Rookery Row',
-    goal: 'The grey has got into the streets. Tamsin’s standing with their back against your front door.',
+    short: 'Go to Tamsin, at your door', goal: 'The grey has got into the streets. Tamsin’s standing with their back against your front door.',
     scene: [
       ['tamsin', 'It’s at the end of the street. It’s got a bag on. It’s going to every house. It gets to the door, and it stops, and then that’s that one done. It’s doing it in ORDER. It’s doing my round.', '…'],
       (S) => ['-', `${{ open: 'There are eleven people behind that door, and a kettle.', placed: 'There’s somebody behind every one of those doors that you put there yourself.', shut: 'There are lights in some of those houses.' }[S.step] || 'There are lights in some of those houses.'} You can see it now. It’s got no face to speak of. It’s got a very good walk. ` + MORTAL],
@@ -113,7 +113,7 @@ export const NONE_BEATS = [
   },
   {
     id: 'n_last', day: 96, main: true, only: true, when: none, who: 'tamsin', spot: 'crates', hours: [6, 21], label: 'What do we do with the last four days?',
-    goal: 'Tamsin has turned out the bag, and sorted what’s left of the days into two piles. By the crates, on the north side.',
+    short: 'Help Tamsin sort the days', goal: 'Tamsin has turned out the bag, and sorted what’s left of the days into two piles. By the crates, on the north side.',
     scene: [
       ['tamsin', 'I’ve worked it out. We could do the whole round, every door, right up to midnight. Everybody would have had one more knock. Or we could stop. We could open the old Post Office, and light the stove, and be somewhere people could come. We can’t do both. I’ve tried it on paper. I tried it with two bags.'],
       { choose: [
@@ -125,7 +125,7 @@ export const NONE_BEATS = [
   },
   {
     id: 'n_end', day: 100, main: true, only: true, when: none, place: 'board', hours: [8, 18.8], label: 'Take down your notice', title: 'The notice board',
-    goal: 'Your notice is still up on the board, by The Slack Spring. There’s something written on it.',
+    short: 'Read what’s on your notice', goal: 'Your notice is still up on the board, by The Slack Spring. There’s something written on it.',
     scene: [
       (S, C) => ['-', `<b>EVERYTHING WILL ARRIVE.</b> And underneath, in pencil, in different hands: ${['“It did.”', alive(C, 'vesna') ? '“Confirmed. V. Hask, Sgt.”' : null, alive(C, 'ulric') ? '“Substantially. U.V.”' : null, alive(C, 'fen') ? '“left knee much better”' : null, S.table === 'laid' ? '“We should have soup again.”' : null].filter(Boolean).join(' ')}`],
       { choose: [

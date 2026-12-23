@@ -37,6 +37,8 @@ export const nextDayAfter = (day) => CAMPAIGN_DAYS.find((d) => d > day && !passB
 const lastDay = (b) => (b.only ? b.day : b.until ?? nextDayAfter(b.day) - 1 + (b.day === 100 ? 1 : 0));
 const fresh = () => ({ side: null, standing: { watch: 0, share: 0, mend: 0 }, promised: {}, danger: {}, losses: [], done: {}, missed: {}, log: [], at: {}, heard: {}, pledged: [], last: {}, given: [], dawned: 0, upto: 0, news: 0 });
 const val = (v, ...a) => (typeof v === 'function' ? v(...a) : v);
+/** 'a letter with no comma in it' is 'the letter', once she has it in the bag. */
+const brief = (t) => { if (/^something/.test(t)) return t.split(' in ')[0]; const h = t.replace(/^(an?|the|some|two|three) /i, '').split(/,| (?:that|with|which|in|for|from|marked|sealed|folded|torn|much|on|to|by|about|addressed|wrapped in|tied up) /)[0].replace(/^(?:pair|bundle|jar|flask|box|bag|tin|pot) of (?:\S+ )?(?=\S+$)/, ''); return `the ${h.split(' ').length > 3 ? h.split(' ').slice(-1)[0] : h}`; };
 
 export class Campaign {
   constructor(game) {
@@ -87,8 +89,9 @@ export class Campaign {
     return true;
   }
   missingParts() { const Q = this.G.quest, W = { steel: 'the spring steel (Odile Ember)', gaskets: 'the gaskets (Ione Gearing)', drawings: 'the drawings (Hollis Quarry)', key: 'the winding key (Corra Brindle)' }; return Object.keys(W).filter((k) => !Q.given.includes(k)).map((k) => W[k]).join(', '); }
-  turnGoal() {
+  turnGoal(short = false) {
     const Q = this.G.quest, G = this.G, next = G.day >= 100 ? 100 : Math.ceil((G.day + (G.day % 10 === 0 && G.hour > 12.4 ? 1 : 0)) / 10) * 10;
+    if (short) return Q.stage < 2 ? 'Find parts for the hand-winder' : Q.stage === 2 ? 'Wait for Brann’s hand-winder' : next === G.day ? (next === 100 ? 'Turn the hand-winder tonight' : 'Turn the hand-winder at noon') : `Turn the hand-winder on day ${next}`;
     if (Q.stage < 2) return `The hand-winder still needs ${this.missingParts()}.`;
     if (Q.stage === 2) return `Brann is building the hand-winder. It’ll be ready on day ${Math.max(Q.readyDay, G.day + 1)}.`;
     if (next === 100) return G.day === 100 ? 'Everyone will be at the Heartwell tonight. Turn the hand-winder.' : 'The hand-winder is ready. The last night will be the last chance to turn it.';
@@ -157,6 +160,10 @@ export class Campaign {
     if (h < b.hours[0] - 0.05) return `${t} From ${clock(b.hours[0])}.`;
     return lastDay(b) === this.G.day && b.hours[1] < 22.5 && b.hours[1] - h < 3 && h < b.hours[1] ? `${t} Before ${clock(b.hours[1])}.` : t;
   }
+  /** The same in five or six words, for the screen (docs/LOOK.md): a beat's `short`. The full line is on the Today page. */
+  shortOf(b) { return val(b.short, this.S, this) || this.goalOf(b); }
+  /** 'from six' or 'before five', when that is what matters about it. */
+  hoursOf(b) { const h = this.G.hour; if (!b.hours || b.timed) return ''; return h < b.hours[0] - 0.05 ? `from ${clock(b.hours[0])}` : lastDay(b) === this.G.day && b.hours[1] < 22.5 && b.hours[1] - h < 3 && h < b.hours[1] ? `before ${clock(b.hours[1])}` : ''; }
   /** Nothing to be done about it just now. (Hands for the winder, long before anybody else would think of it: when it suits her. loop/uses.js) */
   _idle(b) { const S = this.S, G = this.G; return !!b.idle?.(S, this) || (!!S.early?.[b.id] && G.day < b.day && (b.id === 'crew' || (b.id === 'turn' && !(G.quest.stage === 3 && S.pledged.length >= 6 && G.events.isRitualDay(G.day) && G.hour < 12.6)))); }
   /** Where a beat is played, if that is out of doors; null for the plaza's middle and for rooms. */
@@ -643,23 +650,23 @@ export class Campaign {
       // what the day was for is done: bed is the way on, and everything else is said to be extra
       if (this.dayDone && G.day > 1 && G.day < 100 && !late && !wait) {
         const n = G.courier.carrying().length, t = G.courier.table().filter((j) => j.due <= G.day).length, extra = n ? `There ${n === 1 ? 'is one thing' : `are ${n} things`} in the bag, if you’d like the walk.` : t ? 'There’s post on the table, if you’d like the walk.' : 'Anything else is up to you.';
-        return { text: `That’s what today was for. Go home to bed when you like. ${extra}`, pos: G.rooms.home.bed.approach };
+        return { text: `That’s what today was for. Go home to bed when you like. ${extra}`, short: 'Go home to bed', pos: G.rooms.home.bed.approach };
       }
       const to = bag && G.courier.byId(bag.to), gone = bag && !bag.anon && G.still?.at(G.courier.whereTo(bag)) > 0.5; // that door is in the Stillness
       if (bag && !gone && !(late && to.state === 'inside' && !to.home)) {
         const slot = G.courier.through(bag) && !to.stopped;
-        return { text: slot ? (to.home ? `Post ${bag.item} for ${to.name} through the door at ${to.home.name}.` : `Put ${bag.item} for ${to.name} in ${to.low ? 'the bucket on the red boat, over the canal' : 'the tin by the crates'}.`) : `Take ${bag.item} to ${to.name}${to.stopped ? ', who has stopped' : to.state === 'inside' && to.home ? `, at ${to.home.name}` : ''}.`, pos: slot ? G.courier.whereTo(bag) : this.whereabouts(to), who: slot ? null : to };
+        return { text: slot ? (to.home ? `Post ${bag.item} for ${to.name} through the door at ${to.home.name}.` : `Put ${bag.item} for ${to.name} in ${to.low ? 'the bucket on the red boat, over the canal' : 'the tin by the crates'}.`) : `Take ${bag.item} to ${to.name}${to.stopped ? ', who has stopped' : to.state === 'inside' && to.home ? `, at ${to.home.name}` : ''}.`, short: `${slot ? 'Post' : 'Take'} ${brief(bag.item)} ${slot && to.home ? `for ${this.first(to)}` : `to ${this.first(to)}`}`, pos: slot ? G.courier.whereTo(bag) : this.whereabouts(to), who: slot ? null : to };
       }
-      if (!late && G.courier.table().some((j) => j.due <= G.day && G.courier.fits(j))) return { text: 'There’s still post on your table, up at Rookery Row.', pos: G.rooms.home.deskAt };
-      if (late) return { text: 'Go home to Rookery Row, and rest.', pos: G.rooms.home.bed.approach };
+      if (!late && G.courier.table().some((j) => j.due <= G.day && G.courier.fits(j))) return { text: 'There’s still post on your table, up at Rookery Row.', short: 'Fetch the post from your table', pos: G.rooms.home.deskAt };
+      if (late) return { text: 'Go home to Rookery Row, and rest.', short: 'Go home, and rest', pos: G.rooms.home.bed.approach };
       // the long form once a day; after that she knows
       if (this._freeDay === G.day && this._freeSaid !== this.goalText) return { text: 'The day is yours.', pos: null };
       this._freeDay = G.day;
-      return { text: this._freeSaid = this._offers() ? 'The day is yours. People with a token over their heads could use you; or go home when you’ve had enough.' : 'The day is yours. Sit on a bench to let the time pass, or go home when you’ve had enough.', pos: null };
+      return { text: this._freeSaid = this._offers() ? 'The day is yours. People with a token over their heads could use you; or go home when you’ve had enough.' : 'The day is yours. Sit on a bench to let the time pass, or go home when you’ve had enough.', short: 'The day is yours', pos: null };
     }
     const w = this.whoKey(b), c = w && this.c(w), extra = !b.main;
     const pos = b.pos ? b.pos(S, this) : c ? this.whereabouts(c) : b.place ? this.spot(b.place).pos : null;
-    return { text: extra ? `If you like: ${this.goalOf(b)}` : this.goalOf(b), pos: pos || null, who: c, beat: b.id };
+    return { text: extra ? `If you like: ${this.goalOf(b)}` : this.goalOf(b), short: this.shortOf(b), when: this.hoursOf(b), pos: pos || null, who: c, beat: b.id };
   }
   /** The parcel to point at. */
   _nextParcel() {
@@ -677,7 +684,7 @@ export class Campaign {
     const g = this.goal(), key = g.text;
     if (key !== this.goalText || (g.pos && (!this._gp || this._gp.distanceTo(g.pos) > 0.5)) || (!g.pos && this._gp)) {
       this.goalText = key; this._gp = g.pos ? g.pos.clone() : null;
-      G.objective(g.text, g.who && g.who.awake ? g.who : this._gp);
+      G.objective(g.text, g.who && g.who.awake ? g.who : this._gp, 'main', { short: g.short, when: g.when });
     }
   }
   journal() {

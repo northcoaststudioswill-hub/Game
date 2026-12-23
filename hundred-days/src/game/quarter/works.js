@@ -67,7 +67,7 @@ export class Works {
   _boat() { const b = this.Q.parts.boats.cargo, S = this.S; this.at = S.side; this.to = null; this.inChamber = false; this.s = 0; this.level = S.side ? 0 : 1; this.gate.upper = this.gate.lower = this.want.upper = this.want.lower = this.paddle.upper = this.paddle.lower = 0; [b.u, b.z] = BERTH[this.at === 1 ? 2 : 0]; b.level = undefined; }
   sync() { this._boat(); }
   /** The line and the pointer for what she has in hand; null gives the story its own back. */
-  _point(line, pos) { const k = line ? `${line}|${pos.x.toFixed(1)},${pos.z.toFixed(1)}` : null; if (k === this._pointed) return; this._pointed = k; this.G.objective(line, line ? pos : null, 'now'); }
+  _point(line, pos, short) { const k = line ? `${line}|${pos.x.toFixed(1)},${pos.z.toFixed(1)}` : null; if (k === this._pointed) return; this._pointed = k; this.G.objective(line, line ? pos : null, 'now', { short: short || line }); }
   cancel() { this.lockOn = false; this._point(null); this.soup.cancel(); if (this.ride) { this.G.player.lift = undefined; this.ride = null; } this.job = null; this.Q.cage = undefined; this.Q.shove = 0; }
   load(s) { this.S = { ...fresh(), ...(s ? JSON.parse(JSON.stringify(s)) : {}) }; this._boat(); }
 
@@ -86,7 +86,7 @@ export class Works {
       }
     }
     this._lock(dt); this._cage(dt); this._marks();
-    const L = this.soup.run; if (!L) { this._lockHud(); const n = this._lockNext(); this._point(n && n[0], n && n[1]); }
+    const L = this.soup.run; if (!L) { this._lockHud(); const n = this._lockNext(); this._point(n && n[0], n && n[1], n && n[2]); }
   }
 
   /* ------------------------------------------------------------ the lock */
@@ -138,16 +138,16 @@ export class Works {
   _lockNext() {
     const S = this.S, P = this.G.player.pos; if (!S.lock || this.lockDone || P.x > -46 || P.x < -500) return null;
     const near = P.x < -55 && P.x > -72 && P.z > 3.5 && P.z < 19.5; if (!near && !this.lockOn) return null;
-    const down = S.side === 0, [a, b] = down ? ['upper', 'lower'] : ['lower', 'upper'], full = (k) => (k === 'upper' ? 1 : 0), at = (id) => new THREE.Vector3(-STANDS[id], 0, STAND_Z + 0.1), go = (line, id) => [line, at(id)];
-    const water = (k) => (this.paddle[k] ? go(k === 'upper' ? 'The lock is filling. The gates are next' : 'The lock is emptying. The gates are next', k + 'gate') : go(k === 'upper' ? 'Let the canal in, at the blue plate: fill the lock' : 'Let the water out, at the blue plate: empty the lock', k + 'paddle'));
+    const down = S.side === 0, [a, b] = down ? ['upper', 'lower'] : ['lower', 'upper'], full = (k) => (k === 'upper' ? 1 : 0), at = (id) => new THREE.Vector3(-STANDS[id], 0, STAND_Z + 0.1), go = (line, id, short) => [line, at(id), short];
+    const water = (k) => (this.paddle[k] ? go(k === 'upper' ? 'The lock is filling. The gates are next' : 'The lock is emptying. The gates are next', k + 'gate', k === 'upper' ? 'The lock is filling' : 'The lock is emptying') : go(k === 'upper' ? 'Let the canal in, at the blue plate: fill the lock' : 'Let the water out, at the blue plate: empty the lock', k + 'paddle', k === 'upper' ? 'Fill the lock' : 'Empty the lock'));
     const level = (k) => Math.abs(this.level - full(k)) <= 0.03, shut = (k) => (this.want[k] ? go(`Shut the ${k} gates`, k + 'gate') : go(`The ${k} gates are closing`, k + 'gate'));
     if (!this.inChamber) { // bring her in by gate a
-      if (this.to) return go(`Here she comes. Wait by the ${a} gates`, a + 'gate');
+      if (this.to) return go(`Here she comes. Wait by the ${a} gates`, a + 'gate', `Wait by the ${a} gates`);
       if (this.want[b] || this.gate[b] > 0) return shut(b); if (this.want[a]) return go(`The ${a} gates are opening`, a + 'gate'); if (this.gate[a] > 0) return shut(a);
       return level(a) ? go(`Open the ${a} gates for the barge`, a + 'gate') : water(a);
     }
-    if (this.to) return go('Out she goes', b + 'gate'); if (this.want[a] || this.gate[a] > 0) return this.want[a] ? go(`She’s in. Shut the ${a} gates behind her`, a + 'gate') : shut(a);
-    if (this.want[b]) return go(`The ${b} gates are opening`, b + 'gate'); return level(b) ? go(`Open the ${b} gates, and let her out`, b + 'gate') : water(b);
+    if (this.to) return go('Out she goes', b + 'gate'); if (this.want[a] || this.gate[a] > 0) return this.want[a] ? go(`She’s in. Shut the ${a} gates behind her`, a + 'gate', `Shut the ${a} gates`) : shut(a);
+    if (this.want[b]) return go(`The ${b} gates are opening`, b + 'gate'); return level(b) ? go(`Open the ${b} gates, and let her out`, b + 'gate', `Open the ${b} gates`) : water(b);
   }
   _lockHud() {
     const G = this.G, P = G.player, near = this.S.lock && !this.lockDone && P.pos.x < -55 && P.pos.x > -72 && P.pos.z > 3.5 && P.pos.z < 19.5 && !G.dialog; if (!near) { if (this.hud) { this.hud = false; G.action.hud('low', null); } return; }
@@ -269,7 +269,7 @@ class SoupRound {
   update(dt) {
     const R = this.run, G = this.G; if (!R) return; if (G.dialog) return;
     // the next door in the order that takes least walking, unless she's at another one already
-    R.left -= dt; const n = R.drops.filter((d) => !d.done), near = n.find((d) => G.player.pos.distanceTo(d.at) < 5) || n[0]; this.W._point(`Take the soup to ${near.d[0]}${R.left > 0 ? ', while it’s hot' : ''}`, near.at);
+    R.left -= dt; const n = R.drops.filter((d) => !d.done), near = n.find((d) => G.player.pos.distanceTo(d.at) < 5) || n[0]; this.W._point(`Take the soup to ${near.d[0]}${R.left > 0 ? ', while it’s hot' : ''}`, near.at, `Take the soup to ${near.d[0]}`);
     for (const d of n) G.arrows.put('soup' + d.d[0], 'goal', d.at.clone().setY(d.at.y + 2), d.d[0]);
     G.action.hud('soup', { title: `${n.length} bowl${n.length === 1 ? '' : 's'} left`, text: `${R.left > R.limit * 0.35 ? 'hot' : R.left > 0 ? 'cooling' : 'cold'} · next, ${near.d[0]}`, frac: Math.max(0, R.left / R.limit), tone: R.left < R.limit * 0.3 ? 'warn' : null });
     if (R.left < -40 || G.player.pos.x > -46) { this._end(); G.toast('You take the tray back. Nettle looks at it, and warms it up again, and doesn’t say anything, which is worse.'); }

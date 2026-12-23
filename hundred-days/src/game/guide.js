@@ -54,7 +54,7 @@ export class Guide {
     if (!show) return;
     const k = { act: G.input.label('act') };
     const next = GOALS.find((g) => !this.done.includes(g.id));
-    if (next) { if (!this._look || this._id !== next.id || performance.now() - this._look > 900) { this._look = performance.now(); this._id = next.id; this._at = WHERE[next.id]?.(G) || null; } G.objective(next.text(k, G), this._at, 'guide'); } else G.objective(null, null, 'guide');
+    if (next) { if (!this._look || this._id !== next.id || performance.now() - this._look > 900) { this._look = performance.now(); this._id = next.id; this._at = WHERE[next.id]?.(G) || null; } G.objective(next.text(k, G), this._at, 'guide', { short: next.short }); } else G.objective(null, null, 'guide');
   }
   /** For the Tasks page: each thing, whether it's done, and where. */
   rows() { const G = this.game, k = { act: G.input.label('act') }; return GOALS.map((g) => ({ name: g.short, done: this.done.includes(g.id), text: g.text(k, G), pos: WHERE[g.id]?.(G) && (Array.isArray(WHERE[g.id](G)) ? { x: WHERE[g.id](G)[0], z: WHERE[g.id](G)[1] } : WHERE[g.id](G)) })); }

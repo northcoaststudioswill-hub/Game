@@ -13,7 +13,7 @@ export const MEND_BEATS = [
   /* ---------------------------------------------------------- job: reading people */
   {
     id: 'm_triage', day: 40, main: true, until: 49, when: mend, who: 'quill', spot: 'mender:1', hours: [6, 20.5], label: 'Where’s Fen?',
-    goal: 'Quill is holding the queue at the Mender’s by themselves, with a piece of chalk.',
+    short: 'Help Quill with the queue', goal: 'Quill is holding the queue at the Mender’s by themselves, with a piece of chalk.',
     scene: [
       ['quill', 'Fen’s got both hands in somebody. There’s one turn left till the four o’clock. There’s three people. I’m meant to say who’s worst, and I’m eleven. I don’t mind being eleven. I just don’t want to be eleven about this.', 'Budge up'],
       reading({ ask: 'A mason, who’s shouting. A seamstress with a limp. A porter who’s told everybody to go in front of him.', who: [
@@ -33,7 +33,7 @@ export const MEND_BEATS = [
     miss: { triage: 'wrong' },
   },
   /* ---------------------------------------------------------- job: carry */
-  ...round({ id: 'm_oil', day: 40, main: true, until: 59, when: mend, hours: [6.5, 20.5], goal: (k) => ({ ione: 'Fen has given you two bottles of warm oil, wrapped in a sock. One’s for Ione Gearing’s hands. They’re at Gearwright Hall.', kesh: 'The other bottle’s for Kesh Dunmore, who’ll say they don’t want it. By the benches.' }[k]) }, [
+  ...round({ id: 'm_oil', day: 40, main: true, until: 59, when: mend, hours: [6.5, 20.5], short: (k) => ({ ione: 'Take the warm oil to Ione', kesh: 'Take the other bottle to Kesh' }[k]), goal: (k) => ({ ione: 'Fen has given you two bottles of warm oil, wrapped in a sock. One’s for Ione Gearing’s hands. They’re at Gearwright Hall.', kesh: 'The other bottle’s for Kesh Dunmore, who’ll say they don’t want it. By the benches.' }[k]) }, [
     ['ione', 'workshop:1', 'From Fen. For the hands', [
       { do: 'give' },
       ['ione', 'I never told Fen about my hands.', 'You held the hammer in both of them.'],
@@ -53,7 +53,7 @@ export const MEND_BEATS = [
   /* ---------------------------------------------------------- job: climbing */
   {
     id: 'm_vent', day: 50, main: true, until: 59, when: (S, C) => mend(S), who: (S, C) => C.firstOf('brann', 'ione'), spot: 'mender:2', hours: [6.5, 19], label: 'What are you listening to?',
-    goal: 'Something’s wheezing in the wall at the Mender’s, and somebody has their ear to it.',
+    short: 'Listen at the Mender’s wall', goal: 'Something’s wheezing in the wall at the Mender’s, and somebody has their ear to it.',
     scene: [
       [null, 'That’s the vent for the whole back room. It comes out on the roof. It’s whistling, so it’s blocked, so they’re all breathing what they breathed out yesterday. Somebody wants to go up and put an arm down it.', 'I’ve got an arm'],
       { climb: { at: [5, 0, -4.5], name: 'The vent', task: 'Climb to the vent on the Mender’s roof, and clear it.', label: 'Put your arm down the vent', limit: 110 },
@@ -65,7 +65,7 @@ export const MEND_BEATS = [
   /* ---------------------------------------------------------- the turning point. The rival */
   {
     id: 'm_ring', day: 60, main: true, only: true, fetch: { who: 'quill', at: 17.5, line: 'They’re all at the gauge, and Casimir’s got a SWORD. It’s a small one. It was in a stick. Fen’s shouting. Come and be there.' }, when: mend, who: 'fen', spot: 'gauge', cast: { brann: 'gauge:1', casimir: 'gauge:3', vesna: 'gauge:4' }, hours: [13, 22], soon: 'they mean to take the ring off', label: 'Are you going to do it?', title: 'The third ring',
-    goal: 'Fen and Brann mean to have the third ring off. Casimir means that they shan’t. The gauge, on the south side of the Heartwell, this afternoon.',
+    short: 'Go to the gauge this afternoon', goal: 'Fen and Brann mean to have the third ring off. Casimir means that they shan’t. The gauge, on the south side of the Heartwell, this afternoon.',
     scene: [
       ['fen', 'It’s not a decoration, it’s a splint. Somebody put a splint on it forty years ago, and never came back to look. I want to look.', '…'],
       ['casimir', 'And if you take the splint off, and it falls? There are four hundred people standing round it. You’ll forgive me. I’ve seen four hundred people all want to be somewhere else.', '…'],
@@ -108,7 +108,7 @@ export const MEND_BEATS = [
   },
   {
     id: 'm_fen', day: 60, main: true, until: 69, after: ['m_ring'], when: (S, C) => mend(S) && !!S.danger.fen && alive(C, 'fen'), who: 'fen', spot: 'ward:0', hours: [6, 23], label: 'When did you last sleep?',
-    goal: 'Fen hasn’t slept for days, and won’t see the seventieth like that. Make them sit down. Inside the Mender’s, on the west side.',
+    short: 'Make Fen sit down', goal: 'Fen hasn’t slept for days, and won’t see the seventieth like that. Make them sit down. Inside the Mender’s, on the west side.',
     scene: [
       ['fen', 'What’s today? Then no. I sat down on Tuesday. Pass me that. There’s a man over there with an arm.', 'There’s a man over there asleep, with an arm.'],
       ['fen', 'If I stop, somebody stops. You know that. You carry the letters.'],
@@ -122,7 +122,7 @@ export const MEND_BEATS = [
   /* ---------------------------------------------------------- what only the Menders know */
   {
     id: 'm_behind', day: 70, main: true, until: 79, when: (S, C) => opened(S) && (alive(C, 'brann') || alive(C, 'ione')), who: (S, C) => C.firstOf('brann', 'ione'), spot: 'north', hours: [13, 21.5], soon: 'the ring comes off', label: 'Is somebody going behind it?', title: 'Behind the ring',
-    goal: 'The bolts are out. Somebody has to go in behind the third ring while everyone else holds it up. The north side of the Heartwell, after the winding.',
+    short: 'Go in behind the third ring', goal: 'The bolts are out. Somebody has to go in behind the third ring while everyone else holds it up. The north side of the Heartwell, after the winding.',
     scene: [
       (S, C) => (alive(C, 'brann') ? ['brann', 'I was thin, last time. I’ll have to go in sideways and think of nothing. If it slips while I’m in there, it’ll be quick, they tell me. It’s two ton.', 'Then don’t let it slip.'] : ['ione', 'I’m going in. I can hold my hands still if I’m lying on them. If it slips it’ll be quick. It’s two ton.', 'Then don’t let it slip.']),
       (S, C) => ({ warn: C.firstOf('brann', 'ione'), text: 'If the ring slips while they’re behind it, that’s the end of them. Keep the beat, or call them out.', until: 79 }),
@@ -148,7 +148,7 @@ export const MEND_BEATS = [
   /* ---------------------------------------------------------- the last ten days */
   {
     id: 'm_ward', day: 90, main: true, only: true, after: ['winding90'], when: mend, who: (S, C) => C.firstOf('fen', 'quill'), spot: 'mender', cast: { quill: 'mender:1' }, hours: [13, 22], label: 'Why are you carrying them all out?', title: 'The Mender’s',
-    goal: 'They’re carrying the cots out of the Mender’s, into the square. The grey has got into the west side. Go and lend a hand.',
+    short: 'Help carry the cots out', goal: 'They’re carrying the cots out of the Mender’s, into the square. The grey has got into the west side. Go and lend a hand.',
     scene: [
       [null, 'It came in under the back door. There were two in the end cots, and I turned round for a cloth. They’re not hurt. They’re just stopped, with their mouths open, as if they’d been going to say something. I’ve got eleven more in there, and it’s slow, and I’m slower.'],
       ['-', 'You can see down the passage from here. It’s tidy. It’s the tidiest you’ve ever seen it. And there’s somebody standing at the end, with their back to you, doing up an apron. Nobody’s doing up an apron. ' + MORTAL],
@@ -164,7 +164,7 @@ export const MEND_BEATS = [
   },
   {
     id: 'm_stop', day: 96, main: true, only: true, when: mend, who: (S, C) => C.firstOf('fen', 'brann', 'quill'), spot: 'gauge', cast: { brann: 'gauge:1', quill: 'gauge:3' }, hours: [6, 21], label: 'You want to stop it',
-    goal: 'They’re standing at the gauge, not talking, with a bag of tools. There’s a thing that has to be decided. The south side of the Heartwell.',
+    short: 'Decide it, at the gauge', goal: 'They’re standing at the gauge, not talking, with a bag of tools. There’s a thing that has to be decided. The south side of the Heartwell.',
     scene: [
       (S) => [null, S.catch === 'seen' ? 'You can’t mend a thing that’s running. I tell people that. I say, lie down, you’ll have to lie down for it. So. It lies down. An hour. We’d have the catch out, and a new one in. And for an hour there’s no wind, for anybody, anywhere. I’ve got nobody who can tell me what happens to them in that hour.' : 'There’s something worn in there, and we never got a proper look at it. We could stop the whole thing, and look. An hour. I’ve got nobody who can tell me what happens to four hundred people in that hour.', '…'],
       (S, C) => [C.firstOf('quill', 'brann', 'fen'), 'I’d hold somebody’s hand. If it was me. I don’t know if that’s medical.'],
@@ -177,7 +177,7 @@ export const MEND_BEATS = [
   },
   {
     id: 'm_end', day: 100, main: true, only: true, when: mend, who: (S, C) => C.firstOf('fen', 'quill'), spot: 'mender', hours: [8, 18.8], label: 'Is there nobody in?',
-    goal: 'The Mender’s door is open, on the last morning, and there’s nobody waiting outside it.',
+    short: 'Look in at the Mender’s', goal: 'The Mender’s door is open, on the last morning, and there’s nobody waiting outside it.',
     scene: [
       [null, 'There’s no one in. I’ve been round all the beds. I’ve made them. I don’t know what one does.', 'Sit down'],
       { choose: [

@@ -15,7 +15,7 @@ const ANSWER = (side, yes, wait, no) => (S) => ({ choose: [
 export const COURT_BEATS = [
   {
     id: 'postkey', day: 6, main: true, until: 13, who: 'kesh', spot: 'gauge', hours: [6, 19], label: (S, C) => (C.life > 1 ? 'You’re looking at my key' : 'You wanted to give me something'),
-    goal: (S, C) => (C.life > 1 ? 'Kesh Dunmore keeps looking at what’s on your back. They’re at the gauge, on the south side of the Heartwell.' : 'Kesh Dunmore has something of Anselm’s for you. They’re at the gauge, on the south side of the Heartwell.'),
+    short: 'See what Kesh has for you', goal: (S, C) => (C.life > 1 ? 'Kesh Dunmore keeps looking at what’s on your back. They’re at the gauge, on the south side of the Heartwell.' : 'Kesh Dunmore has something of Anselm’s for you. They’re at the gauge, on the south side of the Heartwell.'),
     scene: [(S, C) => (C.life > 1 ? [
       ['kesh', 'That’s Anselm’s post-key. That’s his notch. It’s in my cupboard, that key, behind the good plates. I was going to give it to you this morning.', 'Look in the cupboard'],
       ['kesh', 'I have looked in the cupboard. There’s a long clean mark on the shelf, and no key. …I’ve been burgled by somebody I was about to give a present to.'],
@@ -37,7 +37,7 @@ export const COURT_BEATS = [
   /* ---------------------------------------------------------- the twenty-second: three rooms */
   {
     id: 'hearCasimir', day: 22, main: true, until: 29, who: 'casimir', spot: 'records:0', cast: { vesna: 'records:1' }, hours: [6, 20], label: 'You wanted a word?',
-    goal: 'Casimir and the Watch would like a word, before the council sits. The Hall of Records.',
+    short: 'Hear Casimir, before the council', goal: 'Casimir and the Watch would like a word, before the council sits. The Hall of Records.',
     scene: [
       ['casimir', 'When I was nine there was a rumour that the stools were closing. Everybody came. Nobody pushed; people never believe that. Nineteen of them didn’t get up.', 'And a list stops that.'],
       ['casimir', 'With a list you know, when you wake, whether to come. The Mender first. The Watch. After that, as far as it goes. It’s cruel, and it’s quiet, and nobody is trodden on.', 'And past where it goes?'],
@@ -48,7 +48,7 @@ export const COURT_BEATS = [
   },
   {
     id: 'hearUlric', day: 22, main: true, until: 29, who: 'ulric', spot: 'benches', cast: { corra: 'benches:1', dmitri: 'benches:2' }, hours: [6.5, 20], label: 'You wanted a word?',
-    goal: 'Ulric Voss would like a word before the council sits, by the benches. They’ve brought two chairs and a number.',
+    short: 'Hear Ulric, before the council', goal: 'Ulric Voss would like a word before the council sits, by the benches. They’ve brought two chairs and a number.',
     scene: [
       ['ulric', 'I’ve done the sum on all three. I can’t tell you which is best. I can tell you how each of them fails.', 'Go on.'],
       ['ulric', 'The List fails whoever’s below the line, at once, and nobody else till the end. Need fails Fen. The same for everyone fails everyone, a little sooner each day.', 'That’s not much of a pitch.'],
@@ -58,7 +58,7 @@ export const COURT_BEATS = [
   },
   {
     id: 'hearFen', day: 22, main: true, until: 29, who: 'fen', spot: 'mender', hours: [6, 20], label: 'You wanted a word?',
-    goal: 'Fen Dunmore would like a word before the council sits. They’ve underlined “quick”. The Mender’s, on the west side.',
+    short: 'Hear Fen, before the council', goal: 'Fen Dunmore would like a word before the council sits. They’ve underlined “quick”. The Mender’s, on the west side.',
     scene: [
       ['fen', 'Shares! Lists! I’ve got somebody in there whose spring holds two hours, and somebody out here with a spring like a bridge, and they’d like me to give them both the same.', 'What would you do?'],
       ['fen', 'Give me the tap. I’ll put the wind where it’s running out. That’s all mending is. Nobody stops. Not one.', 'And when there are two of them, and one turn?'],
@@ -70,7 +70,7 @@ export const COURT_BEATS = [
   /* ---------------------------------------------------------- the promise made twice */
   {
     id: 'double1', day: 40, main: true, until: 49, when: (S) => !!S.double && !S.found && !S.out, who: (S) => FACE[S.double], spot: (S) => ({ watch: 'watch:2', share: 'benches:3', mend: 'mender:2' }[S.double]), hours: [6, 21], label: 'Nobody saw me come',
-    goal: (S, C) => `You let ${SIDE_NAME[S.double]} think you were still theirs. ${C.first(FACE[S.double])} would like to see you about it, quietly.`,
+    short: (S, C) => `Explain yourself to ${C.first(FACE[S.double])}`, goal: (S, C) => `You let ${SIDE_NAME[S.double]} think you were still theirs. ${C.first(FACE[S.double])} would like to see you about it, quietly.`,
     scene: [
       (S) => ({
         watch: ['vesna', 'I don’t like this. I’m not built for it, I keep wanting to salute you. …He wants to know what they’re saying, over there. Only what they’re saying.', '…'],
@@ -89,7 +89,7 @@ export const COURT_BEATS = [
   },
   {
     id: 'double2', day: 50, main: true, only: true, when: (S) => !!S.double && !S.found && !S.out, who: (S) => FACE[S.side || S.double], spot: 'board', hours: [6, 19.5], label: 'You’re looking at me',
-    goal: (S, C) => `Someone has written your name on the notice board, twice, side by side, and drawn an equals sign. ${C.first(FACE[S.side || S.double])} is standing in front of it.`,
+    short: (S, C) => `Face ${C.first(FACE[S.side || S.double])} at the board`, goal: (S, C) => `Someone has written your name on the notice board, twice, side by side, and drawn an equals sign. ${C.first(FACE[S.side || S.double])} is standing in front of it.`,
     scene: [
       (S) => [FACE[S.side || S.double], { watch: 'I’ve been told by three people. I didn’t believe the first two. I sent the second one home for spreading it.', share: 'There are two entries for you. I have never in my life had two entries for one person. I’ve been trying all morning to make it a clerical error.', mend: 'I’ve got my hands full, all day. I trust people because I haven’t the time not to. And you’ve been… have you? Look at me. You have.' }[S.side || S.double]],
       (S) => { const a = S.side || S.double, b = S.double, both = [...new Set([a, b])]; return { choose: [

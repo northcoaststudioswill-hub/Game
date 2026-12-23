@@ -22,7 +22,7 @@ export class UI {
     this.hud = new Hud(game); this.talkcam = new TalkCam(game); this.dialogue = new Dialogue(game, this);
     this.journal = new Journal(game, this); this.marker = new Marker(game); this.satchel = new Satchel(game, this); this.menu = new Menu(game, this); this.ending = new Ending(game);
     /** One line saying what the courier is after. null clears it; pos draws a quiet pointer to a place or a person. */
-    game.objective = (text, pos, slot) => this.hud.objective(text, pos, slot);
+    game.objective = (text, pos, slot, more) => this.hud.objective(text, pos, slot, more);
     game.dayCard = (o) => this.notices.dayCard(o);
   }
   /** Everyone she has been warned about: [{ k, c, until, text }], the soonest first. until: the last day anything can be done. */

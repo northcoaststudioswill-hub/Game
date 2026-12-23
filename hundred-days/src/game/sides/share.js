@@ -12,7 +12,7 @@ const share = on('share');
 export const SHARE_BEATS = [
   {
     id: 's_bell', day: 40, main: true, until: 49, when: share, who: 'ulric', spot: 'heart', cast: { corra: 'heart:1', dmitri: 'heart:2' }, hours: [6.5, 20.5], label: 'What’s the bell for?',
-    goal: 'Ulric is standing at the Heartwell with a handbell, not ringing it.',
+    short: 'Ask Ulric about the bell', goal: 'Ulric is standing at the Heartwell with a handbell, not ringing it.',
     scene: [
       (S) => ['ulric', down(S) ? 'They have a law, over the canal. “If you are short, say so.” I thought that we might try it here. At noon. With a bell. I’ve been standing here since noon yesterday.' : 'I had an idea. It’s not in any of the volumes. One rings a bell, and then anybody who’s short says that they’re short. That’s all of it. I’ve been standing here since noon yesterday.', 'And nobody’s said it?'],
       ['ulric', 'I haven’t rung it. I can’t ask them to say a thing that I can’t say. I’ve tried it at home. I get as far as “I”.'],
@@ -35,7 +35,7 @@ export const SHARE_BEATS = [
   /* ---------------------------------------------------------- job: reading people */
   {
     id: 's_look', day: 40, eve: true, until: 49, after: ['s_bell'], when: share, who: 'corra', spot: 'crates', hours: [6.5, 21], label: 'Who’s not saying?',
-    goal: 'Somebody at the crates is short, and won’t say so. Corra says it takes one to know one. By the north street.',
+    short: 'Find who’s short, with Corra', goal: 'Somebody at the crates is short, and won’t say so. Corra says it takes one to know one. By the north street.',
     scene: [
       ['corra', 'There’s three of them come and sat here since the bell. They all say they’re fine. Two of them are. I’ve half a turn in this jar and I’m not giving it to somebody who’ll be polite about it. You look. They’ve got used to me looking.'],
       reading({ ask: 'A lamplighter, whistling. A woman doing up a child’s buttons. A big man off the coal carts, telling a story.', who: [
@@ -57,7 +57,7 @@ export const SHARE_BEATS = [
   /* ---------------------------------------------------------- job: winding */
   {
     id: 's_turn', day: 50, eve: true, until: 59, when: share, who: (S, C) => C.firstOf('dmitri', 'ulric', 'corra'), spot: 'stools:2', hours: [6.5, 19.5], label: 'Is it always one person turning?',
-    goal: 'The same share for everyone, and one tired keeper on the crank to make it. They’d like a hand at the stools.',
+    short: 'Give the keeper a hand', goal: 'The same share for everyone, and one tired keeper on the crank to make it. They’d like a hand at the stools.',
     scene: [
       [null, 'It struck me that we all get the same out, and one poor soul puts it all in. That’s not equal. That’s just having a poor soul. So we’re taking turns. It’s your turn. It’s everyone’s. Get hold.', 'Take hold'],
       { wind: { title: 'Everyone’s turn', hint: 'There are six of you on it. Turn when a ring meets the brass.', bpm: 74, beats: 14, seed: 505 },
@@ -68,7 +68,7 @@ export const SHARE_BEATS = [
   /* ---------------------------------------------------------- job: a fight. The rival */
   {
     id: 's_store', day: 50, main: true, until: 59, when: (S, C) => share(S) && alive(C, 'odile'), who: 'ulric', spot: 'records:2', hours: [6.5, 19], label: 'You’ve found something in the sum',
-    goal: 'Ulric’s jars come out even, and the people who had them don’t. They’re at the Hall of Records.',
+    short: 'Look at Ulric’s jars', goal: 'Ulric’s jars come out even, and the people who had them don’t. They’re at the Hall of Records.',
     scene: [
       ['ulric', 'Eleven people drew a full share this morning and had run down by two. It isn’t leaks. I asked one what they’d done with it. They said that they’d sold it. I said, to whom? They said, “Somebody very fair.” There’s a store, behind the market stalls. I’ve been as far as the corner, twice.', 'Go round there'],
       ['-', 'It’s a neat green door. There are two large people beside it, who move so as to be exactly in the way. “Trade only,” one says.'],
@@ -93,7 +93,7 @@ export const SHARE_BEATS = [
   /* ---------------------------------------------------------- the turning point */
   {
     id: 's_crumb', day: 60, main: true, only: true, fetch: { who: 'tamsin', at: 16.5, line: 'They’re going to vote, up at the Records. On the crumb. Ulric keeps saying they can’t start, because there’s a chair empty. It’s your chair. They’ll start in a minute anyway.' }, when: share, who: 'ulric', spot: 'records:2', cast: { vesna: 'records:1' }, hours: [6, 21], label: 'What does the crumb come to?', title: 'The Hall of Records',
-    goal: 'The share is about to be cut again, and Ulric would like somebody else to be in the room. The Hall of Records.',
+    short: 'Be there when it’s cut', goal: 'The share is about to be cut again, and Ulric would like somebody else to be in the room. The Hall of Records.',
     scene: [
       ['ulric', 'I’ve divided it as finely as I can. There’s a size of share that a person can’t stand up on. I’d hoped we shouldn’t meet it until the nineties. We’ll meet it in ten days.', 'What can be done?'],
       (S) => ['ulric', down(S) ? 'There’s a motion. Four people have signed it. It says that the Low Water managed on the leak for forty-one years, and could again. One would only have to shut a pipe and call it even. Everyone on this side would stand till the end. I’ve checked. I hate it, and it’s correct.' : 'There’s a motion. Four people have signed it. It says that a share’s wasted on anybody who can’t get up on it. There are eleven of them. I’ve checked it. I hate it, and it’s correct.', '…'],
@@ -122,7 +122,7 @@ export const SHARE_BEATS = [
   },
   {
     id: 's_ulric', day: 60, main: true, until: 69, after: ['s_crumb'], when: (S, C) => share(S) && !!S.danger.ulric && alive(C, 'ulric'), who: 'ulric', spot: 'benches:1', hours: [6, 22], label: 'You’re short, Ulric',
-    goal: 'Ulric is giving their share away, and won’t see the seventieth. Make them say so. They’re on a bench by the Heartwell, which isn’t like them.',
+    short: 'Make Ulric say so', goal: 'Ulric is giving their share away, and won’t see the seventieth. Make them say so. They’re on a bench by the Heartwell, which isn’t like them.',
     scene: [
       ['ulric', 'I beg your pardon. I’m perfectly all right. I’m taking the air. Hollis recommended it.', 'There were three jars on your desk.'],
       ['ulric', 'I’m the one who does the dividing. It leaves a remainder. It’s always done that. I simply thought that the remainder had better be me. It’s very tidy. You’d be surprised how tidy it is.'],
@@ -136,7 +136,7 @@ export const SHARE_BEATS = [
   /* ---------------------------------------------------------- what only the Low Water knows */
   {
     id: 's_pass', day: 70, main: true, until: 74, when: (S, C) => share(S) && down(S) && S.crumb !== 'cut' && alive(C, 'nettle'), who: 'nettle', spot: 'quay:0', cast: { marrow: 'quay:1' }, hours: [6, 21], label: 'What do you do when there’s none?',
-    goal: 'Nettle Achterby says there’s a size of share under the smallest, and that they’ve lived on it. The Fish Quay, over the canal.',
+    short: 'Ask Nettle about small shares', goal: 'Nettle Achterby says there’s a size of share under the smallest, and that they’ve lived on it. The Fish Quay, over the canal.',
     scene: [
       ['nettle', 'None? We’ve had none. The winter the pipe froze. Sit down. No, properly. Give me your hand.', 'What did you do?'],
       ['nettle', 'What could we do? Sixty-four of us and nothing coming. Somebody had about a turn left. So we all sat down on this quay, in the dark, all in a line, and held on. And whoever had it gave it to the next one. And they had it for a breath, and gave it to the next one. Round and round.', 'One turn? For sixty-four people?'],
@@ -152,7 +152,7 @@ export const SHARE_BEATS = [
   /* ---------------------------------------------------------- the last ten days */
   {
     id: 's_marrow', day: 90, main: true, only: true, after: ['winding90'], when: (S, C) => share(S) && down(S) && alive(C, 'marrow'), who: (S, C) => (alive(C, 'jory') ? 'jory' : 'ulric'), spot: 'canal:1', hours: [13, 22], label: 'Where’s Marrow?', title: 'The west bridge',
-    goal: 'The grey has got across the quays. Everyone’s over the bridge but one. There’s somebody small at the end of the west street, looking at the other side.',
+    short: 'Fetch the small one back', goal: 'The grey has got across the quays. Everyone’s over the bridge but one. There’s somebody small at the end of the west street, looking at the other side.',
     scene: [
       [null, 'They said “somebody’s got to see to the lamps”. And I said, “There’s no one to see them, Gran.” And they said, “There’s you. You’ll look.” And I am looking. And there’s one lamp left.', '…'],
       { warn: 'marrow', text: 'Marrow is still at the lock, on the wrong side of the bridge, and the grey is on the steps. If nobody goes over tonight, they won’t be coming back.', until: 90 },
@@ -173,7 +173,7 @@ export const SHARE_BEATS = [
   },
   {
     id: 's_last', day: 96, main: true, only: true, when: share, who: (S, C) => C.firstOf('ulric', 'corra', 'vesna'), spot: 'stools', cast: { corra: 'stools:1' }, hours: [6, 21], label: 'How big is it?',
-    goal: 'The share for the last four days has been weighed. Somebody’s holding it up to the light. The stools.',
+    short: 'Look at the last share', goal: 'The share for the last four days has been weighed. Somebody’s holding it up to the light. The stools.',
     scene: [
       [null, 'It’s that. There. If you tilt it. That’s one hundredth and something of a turn. It’s the same for everybody. You couldn’t slide a knife between them. And there isn’t a soul in the city who could stand up on it.', '…'],
       (S) => (S.store === 'shut' ? ['-', 'And that’s the hour that the green door opens, behind the market, and Odile’s two large friends come across the plaza with a handcart. They’ve been told to fetch the last of it to somewhere safe. They mean it kindly. They’ve brought four others.'] : S.store === 'joined' ? ['-', 'Odile Ember has brought her column. “Too proud: nineteen,” she says. “I’ve been round. They’ll all come, if you don’t call it anything.”', '…'] : null),
@@ -197,7 +197,7 @@ export const SHARE_BEATS = [
   },
   {
     id: 's_end', day: 100, main: true, only: true, when: share, who: (S, C) => C.firstOf('ulric', 'corra', 'dmitri'), spot: 'benches', hours: [8, 18.8], label: 'Are you short?',
-    goal: 'Somebody has rung the bell, on the last morning, out of habit. By the benches.',
+    short: 'See who rang the bell', goal: 'Somebody has rung the bell, on the last morning, out of habit. By the benches.',
     scene: [
       [null, 'I rang it, and then I couldn’t think who for. I’m not short. I’m not anything. I just wanted to hear somebody ask.'],
       { choose: [

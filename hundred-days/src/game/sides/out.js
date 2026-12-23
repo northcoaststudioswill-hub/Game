@@ -13,7 +13,7 @@ const NEW = 'That’s new. In all your lives you’ve never heard anybody say th
 export const OUT_BEATS = [
   {
     id: 'o_words', day: 40, main: true, until: 59, when: out, who: (S, C) => C.firstOf('casimir', 'vesna'), spot: 'records:0', cast: { vesna: 'records:1' }, hours: [7, 21], label: 'Have you opened the drawer?',
-    goal: 'You told them there were words in a drawer. Somebody has had it out. The Hall of Records.',
+    short: 'See who opened the drawer', goal: 'You told them there were words in a drawer. Somebody has had it out. The Hall of Records.',
     scene: [
       [null, 'It was there. It was exactly where you said, under two pages about polish. I’d been so hoping that you were mad.', 'Can you say it?'],
       [null, 'In here, yes. In a room. I’ve tried it in the bath. It’s that it has to be loud. It’s that they’ll all be there, all of them, that close, when it lets go.', '…'],
@@ -26,7 +26,7 @@ export const OUT_BEATS = [
   },
   {
     id: 'o_sit', day: 50, main: true, until: 59, when: out, who: (S, C) => (alive(C, 'nettle') ? 'nettle' : C.firstOf('ulric', 'corra', 'dmitri')), spot: 'heart:1', cast: { ulric: 'heart', corra: 'heart:3', dmitri: 'heart:4' }, hours: [6.5, 19.5], label: 'Everybody hold hands',
-    goal: 'You need a whole city to sit down and hold hands. So far there are nine of them, and they’re embarrassed. At the Heartwell.',
+    short: 'Get them to hold hands', goal: 'You need a whole city to sit down and hold hands. So far there are nine of them, and they’re embarrassed. At the Heartwell.',
     scene: [
       (S, C) => [null, down(S) ? 'They’ve all sat down as if the ground was wet. Look at them. That one’s holding a sleeve. Oh, my loves. It’s HANDS.' : 'We have sat down. I should like it noted that we’ve sat down. What happens now? It’s only that there’s a draught.'],
       ['-', 'You give the first of them a turn, a whole one, and tell them what it’s for. Don’t run on it. Have it for a breath. Then it’s somebody else’s. It’ll come round.', 'Start it off'],
@@ -37,7 +37,7 @@ export const OUT_BEATS = [
   },
   {
     id: 'o_tooth', day: 60, main: true, until: 79, when: out, who: (S, C) => C.firstOf('ione', 'brann', 'osric'), spot: 'workshop:1', cast: { brann: 'workshop:2' }, hours: [6.5, 21], label: 'I need a thing like a tooth',
-    goal: 'You know the shape of the catch. You’ve had your arm in there. Somebody has to make a new one. Gearwright Hall.',
+    short: 'Have a new catch made', goal: 'You know the shape of the catch. You’ve had your arm in there. Somebody has to make a new one. Gearwright Hall.',
     scene: [
       ['-', 'You draw it on the bench, in chalk, with your eyes shut, because that’s how you know it. It’s about as long as a thumb. You draw where it’s worn, and then you draw where it isn’t.', '…'],
       (S, C) => (alive(C, 'ione') ? ['ione', 'I’ve one good casting left in me. I’ve been keeping it for a bell.', 'It’s not a bell.'] : [null, 'I can file that. I filed the ends of the last thing so you’d never know that it had been there. I’d like to do one that people know about.', 'They’ll know.']),
@@ -51,7 +51,7 @@ export const OUT_BEATS = [
   },
   {
     id: 'o_quarrel', day: 70, main: true, until: 79, when: out, who: (S, C) => C.firstOf('fen', 'quill'), spot: 'gauge', cast: { vesna: 'gauge:1', ulric: 'gauge:3', casimir: 'gauge:4' }, hours: [13, 22], soon: 'they’ve all been asked to the gauge', label: 'I could hear you from the west street',
-    goal: 'They’ve fallen out. All of them, at once, at the gauge, on the south side of the Heartwell.',
+    short: 'Settle it, at the gauge', goal: 'They’ve fallen out. All of them, at once, at the gauge, on the south side of the Heartwell.',
     scene: [
       [null, 'I’m not having my patients sat on cold stone for an hour so that he can say a poem!', '…'],
       (S, C) => [C.firstOf('vesna', 'casimir'), 'If somebody gets up and runs, in the dark, when it’s all gone quiet, then it’s the stools again. I want ropes. I want one person in charge.', '…'],
@@ -70,7 +70,7 @@ export const OUT_BEATS = [
   },
   {
     id: 'o_grey', day: 90, main: true, only: true, after: ['winding90'], when: out, who: (S, C) => C.firstOf('vesna', 'rosamund', 'casimir'), spot: 'post', cast: { rosamund: 'post:1' }, hours: [13, 22], label: 'It’s early', title: 'The north street',
-    goal: 'It’s coming in from every street at once. It’s never done that. The Watch House.',
+    short: 'Go to the Watch House', goal: 'It’s coming in from every street at once. It’s never done that. The Watch House.',
     scene: [
       [null, 'It’s not creeping. It’s walking. It’s as though it had heard. Can it do that? You’d know. You’ve got that look on, like somebody who’s read the end.', 'I haven’t read this one.'],
       ['-', 'There’s something in front of it as tall as the lamps, and made of them, putting them out one at a time. There’s a square hole in its back.<br><br>And it’s true. This is as far as you’ve ever known anything about. There’s nothing in your head for tomorrow at all. ' + MORTAL],
@@ -86,7 +86,7 @@ export const OUT_BEATS = [
   },
   {
     id: 'o_lamp', day: 96, main: true, only: true, when: out, who: (S, C) => C.firstOf('quill', 'fen', 'brann'), spot: 'gauge', hours: [6, 21], label: 'Who goes in behind it?',
-    goal: 'The bolts are loose, and the catch is wrapped in a sock. There’s one question left. The south side of the Heartwell.',
+    short: 'Answer the last question', goal: 'The bolts are loose, and the catch is wrapped in a sock. There’s one question left. The south side of the Heartwell.',
     scene: [
       [null, 'There’s somebody to say the words, and somebody to start the hands off, and everyone else is the hands. And one person goes in behind, with the new one. It’s got to be somebody who won’t think about it. Who’d be the last person you’d ever want to lose?', 'That’s the wrong question.'],
       (S, C) => ({ choose: [
@@ -98,7 +98,7 @@ export const OUT_BEATS = [
   },
   {
     id: 'o_finale', day: 100, main: true, only: true, when: out, place: 'gauge:2', hours: [19.2, 23.8], timed: true, soon: 'the last evening', label: 'Give the word', title: 'The hundredth night',
-    goal: (S, C) => (C.G.hour < 19 ? 'The hundredth day. It’s yours. Be at the Heartwell by nightfall. Everyone else will be.' : 'They’re all here, and they’re all sitting down. The gauge, on the south side of the Heartwell.'),
+    short: (S, C) => (C.G.hour < 19 ? 'Be at the Heartwell by nightfall' : 'Go to the gauge'), goal: (S, C) => (C.G.hour < 19 ? 'The hundredth day. It’s yours. Be at the Heartwell by nightfall. Everyone else will be.' : 'They’re all here, and they’re all sitting down. The gauge, on the south side of the Heartwell.'),
     scene: [
       ['-', 'You’ve never seen it from the front, with everyone’s faces up. They’re sitting on the stones in rows that aren’t straight, right back to the shops and up the steps, holding hands. Somebody’s brought a cat. Nobody’s in front of anybody. It’s so quiet that you can hear the gaps.', '…'],
       (S) => (S.lampman === 'wound' ? ['-', 'At the back, over all the hats, there’s somebody five yards tall with a light in each hand. It’s keeping very still. A child has been put on its foot, to see.', '…'] : null),

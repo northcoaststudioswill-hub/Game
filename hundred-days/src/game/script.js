@@ -62,7 +62,7 @@ export const BEATS = [
   /* ------------------------------------------------------------ I. The Last Parcel */
   {
     id: 'parcel', day: 1, main: true, until: 3, missToast: 'The needle on the Heartwell has dropped to a hundred. You heard about it from three people before you’d got your boots on. There’s still a parcel on your shelf.', who: 'kesh', spot: 'gauge', hours: [6, 20], label: 'Parcel for Kesh Dunmore?',
-    goal: 'Take the last parcel to Kesh Dunmore, at the Heartwell in the middle of the plaza.',
+    short: 'Take the parcel to Kesh', goal: 'Take the last parcel to Kesh Dunmore, at the Heartwell in the middle of the plaza.',
     scene: [
       { do: 'give' },
       ['kesh', 'For me? Nobody sends me anything. Put it — no, I’ll have it from your hand. Forty-one years late. How much was owing on it?', 'A ha’penny.'],
@@ -74,7 +74,7 @@ export const BEATS = [
   },
   {
     id: 'keep', day: 1, main: true, until: 3, when: (S) => !S.missed?.parcel, after: ['parcel'], who: 'kesh', spot: 'gauge', hours: [6, 20], label: 'What happens now?',
-    goal: 'Ask Kesh Dunmore what happens now.',
+    short: 'Ask Kesh what happens now', goal: 'Ask Kesh Dunmore what happens now.',
     scene: [
       ['kesh', 'Fourteen seconds to the turn. It’s been slow for years. I told myself it was me.', 'Can it be stopped?'],
       ['kesh', 'I should think it’ll do that by itself. …Look at them. A whole plaza, and not one of them saying a word to another. What have you got in that bag?', 'Nothing. The Post’s closed.'],
@@ -84,13 +84,13 @@ export const BEATS = [
   },
   {
     id: 'round', day: 1, main: true, until: 3, after: ['keep'],
-    goal: (S, C) => (C.G.courier.carrying().length ? 'Hand over your first parcel. Follow the brass arrow.' : 'Find someone with an envelope over their head, and take what they’re sending.'),
+    short: (S, C) => (C.G.courier.carrying().length ? 'Hand over your first parcel' : 'Find someone with something to send'), goal: (S, C) => (C.G.courier.carrying().length ? 'Hand over your first parcel. Follow the brass arrow.' : 'Find someone with an envelope over their head, and take what they’re sending.'),
     pos: (S, C) => C.parcelPos(), test: (S, C) => C.G.courier.delivered > 0,
     done: 'One parcel. It’s a start.',
   },
   {
     id: 'count', day: 1, main: true, teach: true, until: 3, after: ['round'], who: 'quill', spot: 'gauge', hours: [6, 19.5], label: 'What are you counting?',
-    goal: 'Quill Dunmore is at the gauge, on the south side of the Heartwell, with a pencil.',
+    short: 'See what Quill is counting', goal: 'Quill Dunmore is at the gauge, on the south side of the Heartwell, with a pencil.',
     scene: [
       ['quill', 'I’m checking it. It says a hundred. I’ve looked four times and it keeps on saying it.', 'Did you think it would change its mind?'],
       ['quill', 'It did this morning. …Everybody’s being very calm at me. Are you being calm at me?'],
@@ -105,7 +105,7 @@ export const BEATS = [
   },
   {
     id: 'steps', day: 1, main: true, knock: true, after: ['count'], who: 'rosamund', spot: 'home', hours: [17.5, 23], label: 'Are you looking for someone?', soon: 'the night watch comes round',
-    goal: 'It’s getting dark. Somebody’s going along Rookery Row, trying all the door handles. Go home, and see who.',
+    short: 'Go home. Someone’s trying the doors', goal: 'It’s getting dark. Somebody’s going along Rookery Row, trying all the door handles. Go home, and see who.',
     scene: [
       ['rosamund', 'Only the handles. It’s what I do. Nine years, and tonight’s the first night they’ve all been unlocked.', 'All of them?'],
       ['rosamund', 'All the way from the tavern. And the curtains open. I think they’d like somebody to look in. …Yours was locked.'],
@@ -116,10 +116,10 @@ export const BEATS = [
       ['-', 'They go off along the east street. You can hear the handles, one after another, all the way down.', 'Listen'],
     ],
   },
-  { id: 'table', day: 2, main: true, teach: true, only: true, over: 12, goal: 'There’s a flour sack on your step, with POST chalked on it. See what’s in it, at the sorting table by your door.', pos: (S, C) => C.G.rooms.home.deskAt, test: (S, C) => !!C.G.courier.told.table },
+  { id: 'table', day: 2, main: true, teach: true, only: true, over: 12, short: 'Look in the sack at home', goal: 'There’s a flour sack on your step, with POST chalked on it. See what’s in it, at the sorting table by your door.', pos: (S, C) => C.G.rooms.home.deskAt, test: (S, C) => !!C.G.courier.told.table },
   {
     id: 'queue', day: 2, main: true, who: 'vesna', spot: 'stools', hours: [6, 18], label: 'Trouble, Sergeant?',
-    goal: 'Vesna Hask of the Watch can’t settle the queue, at the stools round the Heartwell. Lend a hand.',
+    short: 'Help Vesna with the queue', goal: 'Vesna Hask of the Watch can’t settle the queue, at the stools round the Heartwell. Lend a hand.',
     scene: [
       ['vesna', 'Post. Good. You’re neutral. Those two got here at the same moment. I know they did, I was watching. They’ve each said “after you” four times and it’s getting ugly.', 'What do they want?'],
       ['vesna', 'The last stool. One’s got a stick, one’s got a shift to start. Go on. You settle it, they’ll both be cross with me otherwise.'],
@@ -133,10 +133,10 @@ export const BEATS = [
       ['vesna', 'It’s all in the timing. You’ll get the hang of it or you’ll get a blister.'],
     ],
   },
-  { id: 'crank', day: 2, main: true, teach: true, after: ['queue'], place: 'crank', goal: 'Take a shift at the public crank, on the east side of the Heartwell.', test: (S, C) => !C.G.action.enabled || C.G.action.rhythm.shifts > 0, done: 'Forty people go home ticking. Nobody thanks you. One of them nods.' },
+  { id: 'crank', day: 2, main: true, teach: true, after: ['queue'], place: 'crank', short: 'Take a turn at the crank', goal: 'Take a shift at the public crank, on the east side of the Heartwell.', test: (S, C) => !C.G.action.enabled || C.G.action.rhythm.shifts > 0, done: 'Forty people go home ticking. Nobody thanks you. One of them nods.' },
   {
     id: 'king', day: 2, eve: true, until: 5, after: ['crank'], who: 'dmitri', spot: 'benches', hours: [6.5, 17.5], label: 'Have you lost something?',
-    goal: 'Dmitri Lattimer is looking under a bench, by the Heartwell.',
+    short: 'See what Dmitri has lost', goal: 'Dmitri Lattimer is looking under a bench, by the Heartwell.',
     scene: [
       ['dmitri', 'My king. Two black draughts, one on top of the other. I’ve got Kesh beaten in four moves, and the king’s gone for a walk.', 'Where did you last see it?'],
       ['dmitri', 'Kesh was looking at it. Then Kesh was looking at the sky. …I’m not saying anything. I’m only ninety. Would you ask? People can’t lie to a uniform.', 'I haven’t got a uniform.'],
@@ -145,7 +145,7 @@ export const BEATS = [
   },
   {
     id: 'king2', day: 2, eve: true, until: 5, after: ['king'], when: (S) => !S.missed?.king, who: 'kesh', spot: 'gauge', hours: [6.5, 19], label: 'Would you turn out your pockets?',
-    goal: 'Ask Kesh Dunmore about the missing king. They’re at the gauge.',
+    short: 'Ask Kesh about the missing king', goal: 'Ask Kesh Dunmore about the missing king. They’re at the gauge.',
     scene: [
       ['kesh', 'I beg your pardon?', 'Dmitri’s short of a king.'],
       ['kesh', 'How careless of Dmitri.', 'Wait'],
@@ -160,7 +160,7 @@ export const BEATS = [
   },
   {
     id: 'spring', day: 2, eve: true, who: 'dmitri', spot: 'slack:0', cast: { perrin: 'slack:1', odile: 'slack:2', brann: 'slack:3' }, hours: [17.5, 22], label: 'Evening, Dmitri', soon: 'The Slack Spring fills up',
-    goal: 'They’re talking about the hundred days in The Slack Spring this evening, at the table by the fire.',
+    short: 'Join them at The Slack Spring', goal: 'They’re talking about the hundred days in The Slack Spring this evening, at the table by the fire.',
     scene: [
       (S) => (S.king ? ['dmitri', { bench: 'And the king’s back! Under the bench, says the Post, with a perfectly straight face. I looked under the bench. I looked there twice. I’ve never been so fond of anyone.', pocket: 'The king’s back! It was in the left pocket! It’s always the left pocket. I haven’t been this happy since the needle dropped.', slow: 'No king yet. The Post is “looking into it”. I’ve put a cup over the board, so nobody breathes on it.' }[S.king], '…'] : null),
       ['dmitri', 'Here’s the Post! Settle something. I’m running a book on the last day. Perrin’s got a shilling on the ninety-ninth.', 'Why the ninety-ninth?'],
@@ -175,10 +175,10 @@ export const BEATS = [
       ] }),
     ],
   },
-  { id: 'whistle', day: 6, main: true, teach: true, only: true, over: 11, goal: 'There’s a note on this morning’s sack about your whistle. It’s on its hook, by the door of your room.', pos: (S, C) => C.G.rooms.home.hookAt, test: (S, C) => C.G.courier.gains.has('whistle') },
+  { id: 'whistle', day: 6, main: true, teach: true, only: true, over: 11, short: 'Take your whistle off its hook', goal: 'There’s a note on this morning’s sack about your whistle. It’s on its hook, by the door of your room.', pos: (S, C) => C.G.rooms.home.hookAt, test: (S, C) => C.G.courier.gains.has('whistle') },
   {
     id: 'tamsin', day: 6, main: true, who: 'tamsin', spot: 'home', hours: [6, 18], label: 'Are you following me?',
-    goal: 'Have a word with whoever’s been following you. They’re outside your door.',
+    short: 'Talk to whoever’s following you', goal: 'Have a word with whoever’s been following you. They’re outside your door.',
     scene: [
       ['tamsin', 'I wasn’t following you. I was going the same way at the same speed.', 'For two days?'],
       ['tamsin', 'I want a job. I know there isn’t one. I know how many days there are; people keep doing the sum at me. I could take the north side. You hate the north side. You always leave it till last.'],
@@ -191,7 +191,7 @@ export const BEATS = [
   },
   {
     id: 'seat', day: 10, main: true, until: 21, after: ['winding10'], who: 'casimir', spot: 'records:0', hours: [6.5, 20], label: 'You wanted a word, my lord?',
-    goal: 'The Lord Assessor would like a word, outside the Hall of Records.',
+    short: 'Talk to the Lord Assessor', goal: 'The Lord Assessor would like a word, outside the Hall of Records.',
     scene: [
       ['casimir', 'Courier. I closed the Post on Monday. On Tuesday I received eleven letters complaining about it. You delivered them.', 'They had stamps on.'],
       ['casimir', 'There’s a difficulty. The Council of Winding sits on the thirtieth, and the Post has a chair. It has had one for two centuries. It’s been empty since your postmaster stopped, and nobody noticed, which tells you something about councils.', 'What does it decide?'],
@@ -206,7 +206,7 @@ export const BEATS = [
 
   {
     id: 'dare', day: 10, eve: true, until: 13, after: ['seat'], who: 'bastien', spot: 'board', hours: [6.5, 18], label: 'You’ve been waiting to ask me something',
-    goal: 'Bastien Rook is at the notice board, by The Slack Spring, tying and untying their boots.',
+    short: 'See what’s keeping Bastien', goal: 'Bastien Rook is at the notice board, by The Slack Spring, tying and untying their boots.',
     scene: [
       ['bastien', 'Is it true a courier can outrun the evening bell? Tamsin says it’s just a saying. I said it’s only a saying if nobody’s checked.', 'Who wants to know?'],
       ['bastien', 'Me. I’m the fastest person on the plaza. I’ve never raced anyone. It’s been pointed out to me that those two things are connected.'],
@@ -221,7 +221,7 @@ export const BEATS = [
   /* ------------------------------------------------------------ II. Small Repairs */
   {
     id: 'oil', day: 6, main: true, until: 21, who: 'fen', spot: 'mender', hours: [6, 20], label: 'Quill says you need oil',
-    goal: 'Fen Dunmore needs oil. Ask at the Mender’s, on the west side.', skip: (S, C) => C.G.projects.mender.stage > 0,
+    short: 'Ask Fen about the oil', goal: 'Fen Dunmore needs oil. Ask at the Mender’s, on the west side.', skip: (S, C) => C.G.projects.mender.stage > 0,
     scene: [
       ['fen', 'Don’t tread on that. That’s someone’s ankle. Oil, yes. Did Quill say please? They always put please.', 'Who’s it for?'],
       ['fen', 'People are running down. Two, yesterday. They’re not ill, they’re just at the end of a short winding. With oil I’d have them on their feet in ten minutes. Without it I’d be winding them dry, and you don’t want to hear that.', 'Where do I get it?'],
@@ -229,21 +229,21 @@ export const BEATS = [
       { do: 'startMender' },
     ],
   },
-  { id: 'oil2', day: 6, main: true, until: 21, after: ['oil'], goal: (S, C) => (C.G.projects.mender.carry && C.G.projects.mender.carry + C.G.projects.mender.delivered >= 3 ? 'Take the clock oil to Fen, at the Mender’s.' : `Ask the three merchants for clock oil: Odile, Perrin and Lunet, at the stalls on the south side (${C.G.projects.mender.carry + C.G.projects.mender.delivered} of 3).`), pos: (S, C) => C.oilPos(), test: (S, C) => C.G.projects.menderOpen, done: 'The Mender’s lamp stays lit all night. It can be seen from your window.', gain: { mend: 1 } },
-  { id: 'crate', day: 6, eve: true, until: 21, goal: 'The Hall of Records has sent you a crate. It’s by the sorting table, in your room. See what’s in it.', pos: (S, C) => C.G.rooms.home.deskAt, test: (S, C) => !!C.G.courier.dead.S.opened },
+  { id: 'oil2', day: 6, main: true, until: 21, after: ['oil'], short: (S, C) => { const M = C.G.projects.mender, n = M.carry + M.delivered; return M.carry && n >= 3 ? 'Take the oil to Fen' : `Collect clock oil, ${n} of 3`; }, goal: (S, C) => (C.G.projects.mender.carry && C.G.projects.mender.carry + C.G.projects.mender.delivered >= 3 ? 'Take the clock oil to Fen, at the Mender’s.' : `Ask the three merchants for clock oil: Odile, Perrin and Lunet, at the stalls on the south side (${C.G.projects.mender.carry + C.G.projects.mender.delivered} of 3).`), pos: (S, C) => C.oilPos(), test: (S, C) => C.G.projects.menderOpen, done: 'The Mender’s lamp stays lit all night. It can be seen from your window.', gain: { mend: 1 } },
+  { id: 'crate', day: 6, eve: true, until: 21, short: 'Look in the crate at home', goal: 'The Hall of Records has sent you a crate. It’s by the sorting table, in your room. See what’s in it.', pos: (S, C) => C.G.rooms.home.deskAt, test: (S, C) => !!C.G.courier.dead.S.opened },
   {
     id: 'lamps', day: 6, eve: true, who: 'rosamund', spot: 'post', hours: [18.6, 20.4], label: 'You’re short of a lamp or two',
-    goal: 'Rosamund, of the night watch, is short of a runner. The Watch House, on the north side.', soon: 'the night watch lights the lamps', skip: (S, C) => C.G.action.lamprun.stats.nights > 0,
+    short: 'Run the lamps for Rosamund', goal: 'Rosamund, of the night watch, is short of a runner. The Watch House, on the north side.', soon: 'the night watch lights the lamps', skip: (S, C) => C.G.action.lamprun.stats.nights > 0,
     scene: [
       ['rosamund', 'Thirty-two lamps, and three of them guttering, and one of me. They’ll take a flame if you catch them before they’re cold. I can’t run. I’ve got the boots for standing.', 'I’ve got the other sort.'],
       ['rosamund', 'I thought you might. It burns down as you go, mind. Each one you light gives you a bit back. People are like that too, I’ve found, but slower.'],
     ],
   },
-  { id: 'lamps2', day: 6, eve: true, after: ['lamps'], place: 'post', hours: [18.6, 20.4], goal: 'Take a flame from Rosamund and run it round the lamps, before half past eight.', timed: true, test: (S, C) => !C.G.action.enabled || C.G.action.lamprun.stats.nights > 0 },
-  { id: 'winding10', day: 10, main: true, only: true, place: 'heart', hours: [11.7, 12.6], fetch: { who: 'quill', at: 11.2, again: 12.12, hour: 11.9, to: 'heart:2', line: 'There you are! It’s the winding. It’s the first one since the needle, and everyone’s going, and you’re not there. I’ve been to your door. I’ve been to your door twice.', yes: 'Go with Quill, to the Heartwell', no: 'You go on. I’ll follow' }, timed: true, soon: 'the winding', goal: (S, C) => (C.G.hour < 11.65 ? 'The winding is at noon, at the Heartwell. The morning is yours.' : 'Stand with the others at the Heartwell for the winding.'), test: (S, C) => C.atWinding(), over: 12.6, done: 'The keepers heave. From a bench, quietly, Kesh calls the time. The whole crew pretends not to be following.' },
+  { id: 'lamps2', day: 6, eve: true, after: ['lamps'], place: 'post', hours: [18.6, 20.4], short: 'Run the lamps before half past eight', goal: 'Take a flame from Rosamund and run it round the lamps, before half past eight.', timed: true, test: (S, C) => !C.G.action.enabled || C.G.action.lamprun.stats.nights > 0 },
+  { id: 'winding10', day: 10, main: true, only: true, place: 'heart', hours: [11.7, 12.6], fetch: { who: 'quill', at: 11.2, again: 12.12, hour: 11.9, to: 'heart:2', line: 'There you are! It’s the winding. It’s the first one since the needle, and everyone’s going, and you’re not there. I’ve been to your door. I’ve been to your door twice.', yes: 'Go with Quill, to the Heartwell', no: 'You go on. I’ll follow' }, timed: true, soon: 'the winding', short: (S, C) => (C.G.hour < 11.65 ? 'Be at the winding by noon' : 'Stand with them for the winding'), goal: (S, C) => (C.G.hour < 11.65 ? 'The winding is at noon, at the Heartwell. The morning is yours.' : 'Stand with the others at the Heartwell for the winding.'), test: (S, C) => C.atWinding(), over: 12.6, done: 'The keepers heave. From a bench, quietly, Kesh calls the time. The whole crew pretends not to be following.' },
   {
     id: 'brann', day: 10, main: true, until: 39, after: ['winding10'], who: 'brann', spot: 'north', hours: [12.5, 21], label: 'You didn’t go in with the others',
-    goal: (S, C) => (C.G.day === 10 ? 'Brann stayed behind when the others left, on the north side of the Heartwell. See what he’s looking at.' : 'Ask Brann what he was looking at. He’s on the north side of the Heartwell, in the afternoons.'), skip: (S, C) => C.G.quest.stage > 0,
+    short: 'Ask Brann what he’s looking at', goal: (S, C) => (C.G.day === 10 ? 'Brann stayed behind when the others left, on the north side of the Heartwell. See what he’s looking at.' : 'Ask Brann what he was looking at. He’s on the north side of the Heartwell, in the afternoons.'), skip: (S, C) => C.G.quest.stage > 0,
     scene: [
       ['brann', 'Don’t lean on that. …You watched it, did you? The winding. What did you see?'],
       { choose: [
@@ -256,10 +256,10 @@ export const BEATS = [
       { do: 'startWinder' },
     ],
   },
-  { id: 'fall', day: 14, main: true, only: true, stage: { corra: 'crates' }, goal: (S, C) => (S.fell === 14 ? 'Corra has run down. Hold their key and wind them, before the Watch’s cart comes.' : 'Nobody has seen Corra Brindle this morning. Look by the crates, where the north street begins.'), pos: (S, C) => C.c('corra').pos, test: (S, C) => C.corraSettled(), skip: (S) => !!S.corra, miss: { corra: 'cart' } },
+  { id: 'fall', day: 14, main: true, only: true, stage: { corra: 'crates' }, short: (S, C) => (S.fell === 14 ? 'Wind Corra before the cart comes' : 'Look for Corra by the crates'), goal: (S, C) => (S.fell === 14 ? 'Corra has run down. Hold their key and wind them, before the Watch’s cart comes.' : 'Nobody has seen Corra Brindle this morning. Look by the crates, where the north street begins.'), pos: (S, C) => C.c('corra').pos, test: (S, C) => C.corraSettled(), skip: (S) => !!S.corra, miss: { corra: 'cart' } },
   {
     id: 'corra', day: 14, main: true, after: ['fall'], when: (S) => S.corra === 'you', who: 'corra', spot: 'crates', hours: [6, 22], label: 'Are you all right?',
-    goal: 'See how Corra is. They’re back on the crates, by the north street.',
+    short: 'See how Corra is', goal: 'See how Corra is. They’re back on the crates, by the north street.',
     scene: [
       ['corra', 'Don’t. Don’t say anything nice.', 'You’d run down.'],
       ['corra', 'I do it every day. Round about noon. I just usually do it sitting, so it looks like a nap. It was early today. That’s the frost.', 'Every day?'],
@@ -272,7 +272,7 @@ export const BEATS = [
   },
   {
     id: 'cart', day: 14, main: true, after: ['fall'], when: (S) => S.corra === 'cart', who: 'vesna', spot: 'watch', hours: [6, 22], label: 'Is Corra here?',
-    goal: 'The Watch’s cart has taken Corra. Ask at the Watch House, on the north side.',
+    short: 'Ask the Watch about Corra', goal: 'The Watch’s cart has taken Corra. Ask at the Watch House, on the north side.',
     scene: [
       ['vesna', 'Inside, by the stove. Warmest room in the city. Everyone assumes it’s a cell.', 'Will they be all right?'],
       ['vesna', 'This time. I’ve one cart, and two people to pull it, and there were fourteen yesterday. By the seventieth… I won’t give you the number. Ulric has it. They looked quite ill, telling me.'],
@@ -281,7 +281,7 @@ export const BEATS = [
   },
   {
     id: 'envelope', day: 14, eve: true, until: 29, who: 'lunet', spot: 'home', hours: [6, 18], label: 'Were you waiting for me?',
-    goal: 'See what Lunet Sallow wants. They’re outside your door.',
+    short: 'See what Lunet wants', goal: 'See what Lunet Sallow wants. They’re outside your door.',
     scene: [
       ['lunet', 'It’s a letter. It’s for Rosamund. On nights. We share a wall. I could shout it, that isn’t the point. Don’t shake it.', 'It weighs nothing at all.'],
       ['lunet', 'Well, it’s sealed. It’s all in there. Just give it to them, would you? They’re up by half past three. I’ll be… hemming. Somewhere.'],
@@ -290,7 +290,7 @@ export const BEATS = [
   },
   {
     id: 'envelope2', day: 14, eve: true, until: 29, after: ['envelope'], when: (S) => S.envelope === 'held', who: 'rosamund', spot: 'slack:6', hours: [15.5, 20.5], label: 'A letter. From next door', soon: 'Rosamund gets up',
-    goal: 'Take Lunet’s letter to Rosamund. They work nights: find them at the bar in The Slack Spring, once they’re up.',
+    short: 'Take Lunet’s letter to Rosamund', goal: 'Take Lunet’s letter to Rosamund. They work nights: find them at the bar in The Slack Spring, once they’re up.',
     scene: [
       { do: 'give' },
       ['rosamund', 'From Lunet? My Lunet?', 'Your Lunet.'],
@@ -308,7 +308,7 @@ export const BEATS = [
   /* ------------------------------------------------------------ III. Fair Shares */
   {
     id: 'shadow', day: 14, eve: true, until: 21, who: 'ulric', spot: 'records:2', hours: [17.5, 21.4], label: 'Where do eighteen parts go?', when: (S, C) => C.G.action.enabled && !C.c('ulric').stopped && !C.c('penwick').stopped,
-    goal: 'Ulric Voss has noticed some casks, and would rather not be the one who noticed. The Hall of Records.',
+    short: 'Ask Ulric about the casks', goal: 'Ulric Voss has noticed some casks, and would rather not be the one who noticed. The Hall of Records.',
     scene: [
       ['ulric', 'I couldn’t say. What I can say is that Auberon Penwick buys oil by the cask, for one pair of knees, and fetches it home after dark by the longest way there is.', 'You want him followed.'],
       ['ulric', 'I want nothing of the kind. I’m an assessor. I observed, aloud, near a courier, that people who are afraid of being followed never look up.'],
@@ -316,14 +316,14 @@ export const BEATS = [
     ],
   },
   {
-    id: 'grating', day: 22, main: true, until: 29, place: 'copperleaf', hours: [6, 21], label: 'Listen at the cellar grating', goal: 'Ulric’s map: something is drawing wind under Copperleaf, on the north side. Go and listen.', miss: { line: 'lost' }, title: 'Copperleaf',
+    id: 'grating', day: 22, main: true, until: 29, place: 'copperleaf', hours: [6, 21], label: 'Listen at the cellar grating', short: 'Listen under Copperleaf', goal: 'Ulric’s map: something is drawing wind under Copperleaf, on the north side. Go and listen.', miss: { line: 'lost' }, title: 'Copperleaf',
     scene: [
       ['-', 'There’s a pipe going in by the cellar. It’s new brass, and somebody has painted it to look like old iron. You put your ear to it. Ticking: slow, and even, and looked after.<br><br>Behind you, someone says “Oh.”', 'Turn round'],
     ],
   },
   {
     id: 'elspeth', day: 22, main: true, until: 29, after: ['grating'], when: (S) => !S.missed?.grating, who: 'penwick', spot: 'copperleaf:1', hours: [6, 22], label: 'What’s in the cellar?',
-    goal: 'Ask Auberon Penwick, behind you at Copperleaf, what’s in the cellar.',
+    short: 'Ask Auberon about the cellar', goal: 'Ask Auberon Penwick, behind you at Copperleaf, what’s in the cellar.',
     scene: [
       ['penwick', 'It’s you. I’d been hoping that when it came it would be someone I disliked.', 'What’s in the cellar?'],
       (S) => (S.shadow === 'seen' ? ['penwick', 'You saw the casks, that night. I bought a padlock. I’ve been sitting here with the key in my hand, wondering whom I thought I was locking in.', 'Tell me'] : S.shadow === 'unseen' ? ['penwick', 'You don’t look surprised. …The chimney. Oh, my dear. How much did you hear?', '“I think it’s going to pick up”'] : null),
@@ -339,7 +339,7 @@ export const BEATS = [
   },
   {
     id: 'council', day: 30, main: true, only: true, who: 'casimir', spot: 'records:0', cast: { vesna: 'records:1', ulric: 'records:2', fen: 'records:3' }, hours: [12.6, 20], label: 'Take the Post’s chair', soon: 'the council', timed: true,
-    goal: (S, C) => (C.G.hour < 12.5 ? 'Winding at noon. The council sits after it, on the steps of the Hall of Records.' : 'Take the Post’s chair at the council, on the steps of the Hall of Records, before they give up on you.'),
+    short: (S, C) => (C.G.hour < 12.5 ? 'Winding at noon, then the council' : 'Take your chair at the council'), goal: (S, C) => (C.G.hour < 12.5 ? 'Winding at noon. The council sits after it, on the steps of the Hall of Records.' : 'Take the Post’s chair at the council, on the steps of the Hall of Records, before they give up on you.'),
     scene: [
       ['casimir', 'We are five, and that’s a quorum, and somebody has given the Post the chair with the wobble. I apologise.', 'I’ve sat on worse.'],
       ['casimir', 'Three motions. I move the List: the people the city can’t run without, first; and the rest, as far as the wind goes.'],
@@ -354,7 +354,7 @@ export const BEATS = [
   },
   {
     id: 'costList', day: 40, until: 49, main: true, when: (S) => three(S) === 'list', who: 'quill', spot: 'board', hours: [6, 20], label: 'What are you looking for?',
-    goal: 'Quill Dunmore has been standing at the notice board since it got light. Find out why.',
+    short: 'See what Quill is reading', goal: 'Quill Dunmore has been standing at the notice board since it got light. Find out why.',
     scene: [
       ['quill', 'I found where I’m not. It goes up to seventeen and then there’s a line. I thought I’d be under the line. But there isn’t an under. It just stops.', 'I’m sorry, Quill.'],
       ['quill', 'You’re nine. It says “Post”. What do you have to do, to be nine?'],
@@ -368,7 +368,7 @@ export const BEATS = [
   },
   {
     id: 'costShares', day: 40, until: 49, main: true, when: (S) => three(S) === 'shares', who: 'dmitri', spot: 'benches', hours: [6, 20], label: 'You’ve been sitting there a while',
-    goal: 'Dmitri Lattimer is by the benches, and has been since yesterday. See if they’re all right.',
+    short: 'See if Dmitri’s all right', goal: 'Dmitri Lattimer is by the benches, and has been since yesterday. See if they’re all right.',
     scene: [
       ['dmitri', 'Don’t get up. I can’t. I’ve had my share, same as the sergeant’s. It turns out the sergeant isn’t ninety.', 'How long have you been here?'],
       ['dmitri', 'I get as far as this, and then I have a sit-down till tomorrow. It’s not so bad. You meet people. You meet their knees.'],
@@ -382,7 +382,7 @@ export const BEATS = [
   },
   {
     id: 'costNeed', day: 40, until: 49, main: true, when: (S) => three(S) === 'need', who: 'perrin', spot: 'mender:1', hours: [6, 20], label: 'Wasn’t it the other leg yesterday?',
-    goal: 'Something’s going on in the queue at the Mender’s, on the west side. Perrin’s in the middle of it.',
+    short: 'See what’s wrong at the Mender’s', goal: 'Something’s going on in the queue at the Mender’s, on the west side. Perrin’s in the middle of it.',
     scene: [
       ['perrin', 'Friend! Don’t look at the leg. …Is it? So it is. There’s somebody ahead of me who’s limping with both.', 'Fen’s been up for two nights.'],
       ['perrin', 'I know. I know that. I’m frightened, friend. There. No charge.'],
@@ -396,7 +396,7 @@ export const BEATS = [
   },
   {
     id: 'notice', day: 40, eve: true, until: 49, who: 'vesna', spot: 'watch', hours: [17.4, 21.4], label: 'That’s a lot of oil for one wheel', when: (S, C) => C.G.action.enabled && !C.c('vesna').stopped && !C.c('corra').stopped, soon: 'Vesna has an order to serve',
-    goal: 'Vesna is outside the Watch House, oiling a cart that isn’t going anywhere yet. See why.',
+    short: 'Ask Vesna about the cart', goal: 'Vesna is outside the Watch House, oiling a cart that isn’t going anywhere yet. See why.',
     scene: [
       ['vesna', 'I’ve a paper to serve on Corra Brindle. No sleeping on public roofs. Behind Gearwright Hall, up on the leads, by a flue. It’s signed and everything.', 'It’s warm there.'],
       ['vesna', 'It’s the only place that is. …I’m going round by the street, with the cart, and a ladder. The cart’s got a bad wheel. I’d say it’ll be a minute and a half. I’m telling you that for no reason.', 'Go over the tops'],
@@ -405,7 +405,7 @@ export const BEATS = [
   },
   {
     id: 'lineTold', day: 40, until: 49, eve: true, when: (S) => S.line === 'told', who: 'penwick', spot: 'benches', hours: [6, 20], label: 'I heard they closed the pipe',
-    goal: 'Auberon Penwick is out by the benches, and nobody will sit near them. You could.',
+    short: 'Sit with Auberon', goal: 'Auberon Penwick is out by the benches, and nobody will sit near them. You could.',
     scene: [
       ['penwick', 'They were very decent. Sergeant Hask took their cap off. Fen held her hand, and I held the other one, and then it was just… two hands.', 'I’m sorry.'],
       ['penwick', 'I’d like to write a letter. The trouble is, all my letters were to the same address.'],
@@ -417,7 +417,7 @@ export const BEATS = [
   },
   {
     id: 'lineGiven', day: 40, until: 49, eve: true, when: (S) => S.line === 'given', who: 'penwick', spot: 'mender:1', hours: [6, 20], label: 'Those are heavy casks',
-    goal: 'Auberon Penwick is outside the Mender’s, on the west side, with a wheelbarrow. Go and see.',
+    short: 'See why Auberon has a wheelbarrow', goal: 'Auberon Penwick is outside the Mender’s, on the west side, with a wheelbarrow. Go and see.',
     scene: [
       ['penwick', 'It’s done. I did it myself, at six, with the window open. There are forty people in these. I counted it in people. I’d never thought to count it in people.', 'How are you?'],
       ['penwick', 'I’ve been awake since six. I don’t know what one does with a morning.'],
@@ -429,7 +429,7 @@ export const BEATS = [
   },
   {
     id: 'lineKept', day: 40, until: 49, eve: true, when: (S) => S.line === 'kept' && !S.missed?.grating, who: 'ulric', spot: 'records:2', hours: [6, 20], label: 'You sent for me?',
-    goal: 'Ulric Voss would like to see you at the Hall of Records. Bring nothing.',
+    short: 'See Ulric. Bring nothing', goal: 'Ulric Voss would like to see you at the Hall of Records. Bring nothing.',
     scene: [
       ['ulric', 'I’ve found my eighteen parts. I’ve also found that you were at that house on the twenty-sixth, for twenty minutes. I’m not the Watch. I should simply like to know whether the Post knew.'],
       { choose: [
@@ -439,12 +439,12 @@ export const BEATS = [
       ] },
     ],
   },
-  { id: 'winding40', day: 40, main: true, only: true, place: 'heart', fetch: { who: 'quill', at: 11.4, again: 12.15, hour: 11.9, to: 'heart:2', line: 'It’s nearly noon. You’re not going to miss it, are you? Everybody looks round for who’s not there, and then nobody says.', yes: 'Go with Quill, to the Heartwell', no: 'You go. Save me a place' }, goal: 'Stand with the others at the Heartwell for the winding, at noon.', hours: [11.7, 12.6], timed: true, soon: 'the winding', test: (S, C) => C.atWinding(), over: 12.6, done: 'The keepers heave, and the needle stays exactly where it is, and everyone agrees that it moved.' },
+  { id: 'winding40', day: 40, main: true, only: true, place: 'heart', fetch: { who: 'quill', at: 11.4, again: 12.15, hour: 11.9, to: 'heart:2', line: 'It’s nearly noon. You’re not going to miss it, are you? Everybody looks round for who’s not there, and then nobody says.', yes: 'Go with Quill, to the Heartwell', no: 'You go. Save me a place' }, short: 'Be at the winding by noon', goal: 'Stand with the others at the Heartwell for the winding, at noon.', hours: [11.7, 12.6], timed: true, soon: 'the winding', test: (S, C) => C.atWinding(), over: 12.6, done: 'The keepers heave, and the needle stays exactly where it is, and everyone agrees that it moved.' },
 
   /* ------------------------------------------------------------ IV. Halfway */
   {
     id: 'beacons', day: 60, eve: true, until: 69, who: 'rosamund', spot: 'post', hours: [18.6, 21.2], label: 'You keep looking up', when: (S, C) => C.G.action.enabled && !C.c('rosamund').stopped, soon: 'the night watch, and the dark street',
-    goal: 'Three lamps are out on the north street, and Rosamund has roped it off. She’s at the Watch House, looking at the roofs.',
+    short: 'Help Rosamund with three lamps', goal: 'Three lamps are out on the north street, and Rosamund has roped it off. She’s at the Watch House, looking at the roofs.',
     scene: [
       ['rosamund', 'North street’s shut. I’ve put a rope across it. It’s too dark to walk down, and you can’t see to mend a lamp when there’s no lamp to see by.', 'And the roofs?'],
       ['rosamund', 'There were four up there once. Before the streets had any. Lantern House, the Mender, Tallow, Sundial. Still on their hooks. I can see them. I can’t get to them. I’ve got the boots for standing.', 'Give me the flame'],
@@ -453,7 +453,7 @@ export const BEATS = [
   },
   {
     id: 'drawing', day: 40, main: true, until: 49, who: 'hollis', spot: 'records:1', hours: [6, 18], label: 'I came at once',
-    goal: 'Hollis Quarry has found something. The Hall of Records, AT ONCE.',
+    short: 'See what Hollis has found', goal: 'Hollis Quarry has found something. The Hall of Records, AT ONCE.',
     scene: [
       ['hollis', 'It’s the old drawings! Look. No, the other way up. Here’s the crank, here’s the shaft. And here, where the one joins on to the other: nothing! It’s been scraped out. So I crawled underneath and looked at the real one. Courier, it stops a hand’s breadth short. It isn’t joined on to anything.', 'Then every winding…'],
       ['hollis', 'Every tenth day, for as long as anybody can remember, they’ve been turning a handle in the air. I wanted to tell somebody. And then I wanted very much not to. …Nobody’s been behind that ring but Brann.'],
@@ -461,7 +461,7 @@ export const BEATS = [
   },
   {
     id: 'evasion', day: 40, main: true, until: 49, after: ['drawing'], who: 'brann', spot: 'workshop', hours: [6, 21], label: 'The winding shaft isn’t joined on',
-    goal: 'Ask Brann about the winding shaft. He’s at Gearwright Hall, on the south-east side.',
+    short: 'Ask Brann about the shaft', goal: 'Ask Brann about the winding shaft. He’s at Gearwright Hall, on the south-east side.',
     scene: [
       ['-', 'He puts the file down very carefully, as if it might go off.', 'Wait'],
       ['brann', 'Who’s been under there?', 'Did you know, Brann?'],
@@ -472,7 +472,7 @@ export const BEATS = [
   },
   {
     id: 'letter', day: 50, main: true, only: true, who: 'kesh', spot: 'benches', hours: [6, 20], label: 'It’s the fiftieth',
-    goal: 'Kesh is ready to open the parcel, by the benches.',
+    short: 'Open the parcel with Kesh', goal: 'Kesh is ready to open the parcel, by the benches.',
     scene: [
       ['kesh', 'You read it. There’s nothing wrong with my eyes. It’s the rest of me.', 'Open the letter'],
       ['-', '“Kesh. By the time you have this they’ll have retired you, with a cake. I wanted you to know before that, and I haven’t the nerve to say it across a bench, so I’m sending it by post.<br><br>After the trouble at the stools the Assessor wants no more crowds round the Heartwell. The third ring’s to do the work. Only it doesn’t. All it does is keep the needle still. They had us take the clutch out of the winding shaft, and leave the handles on so nobody would ask.', 'Read on'],
@@ -487,7 +487,7 @@ export const BEATS = [
   },
   {
     id: 'confession', day: 50, main: true, only: true, after: ['letter'], when: (S) => !S.missed?.letter, who: 'brann', spot: 'workshop', hours: [6, 22], label: 'This is yours, I think',
-    goal: 'Take the clutch to Brann, at Gearwright Hall, on the south-east side.',
+    short: 'Take the clutch to Brann', goal: 'Take the clutch to Brann, at Gearwright Hall, on the south-east side.',
     scene: [
       { do: 'give' },
       ['brann', '“Don’t put it on the boy.” …I was fourteen. He said fetch it out, and I fetched it out, and I filed the ends so you’d never know there’d been anything there. I was proud of that. I showed my mum.', 'You didn’t know.'],
@@ -504,7 +504,7 @@ export const BEATS = [
   {
     id: 'lanterns', day: 50, main: true, only: true, who: 'brann', spot: 'north', cast: { kesh: 'north:1', quill: 'north:2', casimir: 'north:3' }, hours: [20, 23.6], timed: true, soon: 'the lanterns',
     label: (S) => ({ brann: 'Go on, Brann. I’m here', ilse: 'Stand up on the step, and tell them', hush: 'Stand with Brann' }[S.plan || 'hush']),
-    goal: (S, C) => (C.G.hour < 20 ? 'Lantern Night. The plaza gathers at the Heartwell after half past eight.' : 'Brann is on the north side of the Heartwell, holding a lantern he hasn’t lit.'),
+    short: (S, C) => (C.G.hour < 20 ? 'Lantern Night, after half past eight' : 'Go and stand with Brann'), goal: (S, C) => (C.G.hour < 20 ? 'Lantern Night. The plaza gathers at the Heartwell after half past eight.' : 'Brann is on the north side of the Heartwell, holding a lantern he hasn’t lit.'),
     scene: [(S) => (S.plan === 'brann' ? [
       ['brann', 'I’m… hello. It’s Brann. From the workshop.', '…'],
       ['brann', 'There’s a part of this that’s been missing for forty-one years, and I’m the one who took it out.', '…'],
@@ -536,7 +536,7 @@ export const BEATS = [
   /* ------------------------------------------------------------ V. The Long Quiet */
   {
     id: 'clutch', day: 60, main: true, until: 99, who: 'brann', spot: 'north', hours: [6, 21], label: 'Is it in?', skip: (S, C) => C.G.quest.stage >= 4,
-    goal: 'See how Brann is getting on, on the north side of the Heartwell.',
+    short: 'See how Brann is getting on', goal: 'See how Brann is getting on, on the north side of the Heartwell.',
     scene: [
       ['brann', 'It’s in. Four bolts. I put it in, and took it out, and put it in again. So I’d have done it once for him and once for me.', 'Then it works.'],
       (S, C) => ['brann', C.G.quest.stage >= 2 ? 'The clutch works. The winder’s built, and it turns. What it wants is people. Eight handles, two to a handle.' : `The clutch works. But I’ve no winder to put on it till I’ve got ${C.missingParts()}.`, 'How many people?'],
@@ -544,11 +544,11 @@ export const BEATS = [
       { do: 'startWinder' },
     ],
   },
-  { id: 'crew', day: 60, main: true, until: 99, after: ['clutch'], goal: (S, C) => `Ask people who trust you to take hold of the hand-winder: ${S.pledged.length} ${S.pledged.length === 1 ? 'has' : 'have'} said yes. It needs six.`, test: (S, C) => S.pledged.length >= 6 || C.G.quest.stage >= 4, skip: (S, C) => C.G.quest.stage >= 4, done: 'Six pairs of hands, and all of them asked. Brann has written the names on the handles in chalk. There’s room for a good many more.' },
-  { id: 'turn', day: 60, main: true, until: 100, place: 'winder', goal: (S, C) => C.turnGoal(), idle: (S, C) => (C.G.day === 100 ? C.G.quest.stage < 2 || C.G.hour < 17 : C.G.quest.stage >= 2 && !(C.G.events.isRitualDay(C.G.day) && C.G.hour < 12.6)), test: (S, C) => C.G.quest.stage >= 4, skip: (S, C) => C.G.quest.stage >= 4 },
+  { id: 'crew', day: 60, main: true, until: 99, after: ['clutch'], short: (S, C) => `Ask for hands, ${S.pledged.length} of 6`, goal: (S, C) => `Ask people who trust you to take hold of the hand-winder: ${S.pledged.length} ${S.pledged.length === 1 ? 'has' : 'have'} said yes. It needs six.`, test: (S, C) => S.pledged.length >= 6 || C.G.quest.stage >= 4, skip: (S, C) => C.G.quest.stage >= 4, done: 'Six pairs of hands, and all of them asked. Brann has written the names on the handles in chalk. There’s room for a good many more.' },
+  { id: 'turn', day: 60, main: true, until: 100, place: 'winder', short: (S, C) => C.turnGoal(true), goal: (S, C) => C.turnGoal(), idle: (S, C) => (C.G.day === 100 ? C.G.quest.stage < 2 || C.G.hour < 17 : C.G.quest.stage >= 2 && !(C.G.events.isRitualDay(C.G.day) && C.G.hour < 12.6)), test: (S, C) => C.G.quest.stage >= 4, skip: (S, C) => C.G.quest.stage >= 4 },
   {
     id: 'pencil', day: 70, main: true, who: 'kesh', spot: 'benches', hours: [6, 20], label: 'Something to carry?', when: (S, C) => !C.c('kesh').stopped && !C.c('fen').stopped,
-    goal: 'Kesh has a letter that needs carrying. They’re by the benches.',
+    short: 'See what Kesh wants carried', goal: 'Kesh has a letter that needs carrying. They’re by the benches.',
     scene: [
       ['kesh', 'This is for Fen. I want it carried. I don’t want it discussed.', 'What does it say?'],
       ['kesh', 'It says don’t wind me any more. Politely.', '…'],
@@ -559,7 +559,7 @@ export const BEATS = [
   },
   {
     id: 'forFen', day: 70, main: true, until: 79, after: ['pencil'], when: (S) => S.kesh === 'unsent', who: 'fen', spot: 'ward:3', hours: [6, 21], label: 'I’ve something from Kesh',
-    goal: 'Take Kesh’s letter to Fen, inside the Mender’s, on the west side.',
+    short: 'Take Kesh’s letter to Fen', goal: 'Take Kesh’s letter to Fen, inside the Mender’s, on the west side.',
     scene: [
       ['fen', 'From Kesh? Is it the stairs? Is it the hip? Give me one minute, I’ll get my —'],
       (S, C) => ({ choose: [
@@ -571,7 +571,7 @@ export const BEATS = [
   },
   {
     id: 'box', day: 70, main: true, when: (S) => !!S.lost, who: 'vesna', spot: 'watch', hours: [6, 21], label: 'You sent for me',
-    goal: 'Vesna Hask is waiting for you outside the Watch House, on the north side.',
+    short: 'See Vesna at the Watch House', goal: 'Vesna Hask is waiting for you outside the Watch House, on the north side.',
     scene: [
       (S, C) => ['vesna', `${C.name(S.lost)}. In the night. There wasn’t anything to be done. I keep saying that to people. It’s true and I don’t like how easy it’s got.`, '…'],
       (S, C) => ['vesna', { corra: 'In a doorway, on the north street. They’d folded their coat. It was my name on the order. I did it with my left hand, and it still looks like mine.', ulric: 'At the desk. There were nine full jars, with their own name on. They’d put a note, “remainder”. I’ve been trying to be angry with them all morning.', fen: 'Standing up. Between one bed and the next. They’d got somebody else’s key in their hand. It had been days, Quill says. Quill had told everybody.' }[S.lost] || { list: 'Not on the List. I’d been giving them the end of mine. I was on nights this week.', kept: 'Ulric came by. They said there’d been wind enough. Eighteen parts in the hundred. They said it to the wall.', mender: 'The Mender’s was shut. Fen’s never had the oil to open it at night.', shares: 'They’d had their share. Everybody’d had their share.' }[three(S) === 'list' ? 'list' : ['kept', 'lost'].includes(S.line) ? 'kept' : S.menderShut ? 'mender' : 'shares'], '…'],
@@ -579,10 +579,10 @@ export const BEATS = [
       ['vesna', 'Yes. Well. That’s why I sent for you.'],
     ],
   },
-  { id: 'effects', day: 70, main: true, until: 79, after: ['box'], when: (S) => !!S.lost && !S.missed?.box, goal: (S, C) => `Take what ${C.first(S.lost)} left to ${C.effectsLeft().map((k) => C.first(k)).join(' and ')}.`, pos: (S, C) => C.c(C.effectsLeft()[0])?.pos, test: (S, C) => !C.effectsLeft().length },
+  { id: 'effects', day: 70, main: true, until: 79, after: ['box'], when: (S) => !!S.lost && !S.missed?.box, short: (S, C) => `Take ${C.first(S.lost)}’s things to ${C.first(C.effectsLeft()[0])}`, goal: (S, C) => `Take what ${C.first(S.lost)} left to ${C.effectsLeft().map((k) => C.first(k)).join(' and ')}.`, pos: (S, C) => C.c(C.effectsLeft()[0])?.pos, test: (S, C) => !C.effectsLeft().length },
   {
     id: 'mender', day: 70, main: true, when: (S) => !S.lost && S.fenRests === undefined && !S.out, who: 'quill', spot: 'ward:1', cast: { fen: 'ward:0' }, hours: [6, 20], label: 'What’s happened?',
-    goal: 'Quill needs you inside the Mender’s, on the west side. Now.',
+    short: 'Go to Quill. Now', goal: 'Quill needs you inside the Mender’s, on the west side. Now.',
     scene: [
       ['quill', 'It’s Fen. They sat down and they didn’t get up. I’ve got the key. I’ve never done it on someone I’m related to.', 'Quarter turns.'],
       ['quill', 'And hum if I’m nervous. I know. They taught me. …Will you hold their other hand? It’s supposed to help. I don’t know if it’s supposed to help them or me.', '…'],
@@ -596,7 +596,7 @@ export const BEATS = [
   },
   {
     id: 'night', day: 80, crowd: 'stools', main: true, only: true, fetch: { who: 'bastien', at: 19.6, hour: 19.7, to: 'stools:5', line: 'Vesna says NOW. Vesna doesn’t say now. There’s hundreds of them, and nobody’s talking. Come on. Come ON.', yes: 'Run', no: 'Tell Vesna I can’t' }, who: 'vesna', spot: 'stools', cast: { perrin: 'stools:2', bastien: 'stools:3', ione: 'stools:4', quill: 'stools:1' }, hours: [17.5, 23], label: 'I’m here', timed: true, soon: 'dusk, at the stools',
-    goal: (S, C) => (C.G.hour < 17.5 ? 'Vesna wants you at the stools by dusk. Winding at noon.' : 'There’s a crowd at the stools. Stand with Vesna.'),
+    short: (S, C) => (C.G.hour < 17.5 ? 'Be at the stools by dusk' : 'Stand with Vesna'), goal: (S, C) => (C.G.hour < 17.5 ? 'Vesna wants you at the stools by dusk. Winding at noon.' : 'There’s a crowd at the stools. Stand with Vesna.'),
     scene: [
       ['vesna', 'Get behind me, courier. …No. All right. Beside me.', '…'],
       (S, C) => ['-', `There are more people than you’ve ever seen on the plaza after dark, and they’ve stopped talking. The needle is at ${Math.round(C.G.reserveNow() * 100)}${C.turned ? ', and it was higher yesterday' : ''}. Somebody at the back is breathing as if they’ve been running.`, '…'],
@@ -614,11 +614,11 @@ export const BEATS = [
   },
 
   /* ------------------------------------------------------------ VI. Last Post */
-  { id: 'collect', day: 90, main: true, until: 98, goal: (S, C) => `The last collection: ask people if they’ve anything to send (${Object.keys(S.last).length} so far; three is a round).`, test: (S) => Object.keys(S.last).length >= 3, done: 'Three letters. It’s a round. There’s room in the bag for as many as you like.' },
-  { id: 'deliver', day: 90, main: true, until: 100, after: ['collect'], when: (S) => !S.missed?.collect, goal: (S, C) => { const n = C.lastHeld(); return `Deliver the last post: ${n.length} still in the bag. ${n.length ? `Next, ${C.first(C.lastTo(n[0]))}.` : ''}`; }, pos: (S, C) => { const n = C.lastHeld()[0]; return n && C.whereabouts(C.lastTo(n)); }, test: (S, C) => Object.keys(S.last).length > 0 && !C.lastHeld().length, done: 'The bag’s empty. You’d forgotten how light it is.' },
+  { id: 'collect', day: 90, main: true, until: 98, short: (S, C) => { const n = Object.keys(S.last).length; return n < 3 ? `Collect the last post, ${n} of 3` : 'Collect the last post'; }, goal: (S, C) => `The last collection: ask people if they’ve anything to send (${Object.keys(S.last).length} so far; three is a round).`, test: (S) => Object.keys(S.last).length >= 3, done: 'Three letters. It’s a round. There’s room in the bag for as many as you like.' },
+  { id: 'deliver', day: 90, main: true, until: 100, after: ['collect'], when: (S) => !S.missed?.collect, short: (S, C) => { const n = C.lastHeld(); return n.length ? `Take ${C.first(C.lastTo(n[0]))} the last post` : 'Deliver the last post'; }, goal: (S, C) => { const n = C.lastHeld(); return `Deliver the last post: ${n.length} still in the bag. ${n.length ? `Next, ${C.first(C.lastTo(n[0]))}.` : ''}`; }, pos: (S, C) => { const n = C.lastHeld()[0]; return n && C.whereabouts(C.lastTo(n)); }, test: (S, C) => Object.keys(S.last).length > 0 && !C.lastHeld().length, done: 'The bag’s empty. You’d forgotten how light it is.' },
   {
     id: 'clock', day: 90, eve: true, until: 95, who: 'ione', spot: 'board', hours: [17.4, 21.4], label: 'What are you listening for?', when: (S, C) => C.G.action.enabled && !C.c('ione').stopped, soon: 'a gale, by the look of it',
-    goal: 'It’s blowing hard. Ione Gearing is out in it by the notice board, with one ear to the wind.',
+    short: 'Fetch Ione in from the wind', goal: 'It’s blowing hard. Ione Gearing is out in it by the notice board, with one ear to the wind.',
     scene: [
       ['ione', 'Nothing. That’s what. It should have gone eight. The big hand on Clockmaker Court’s iced up at twenty to, and it’s got twelve days of hours behind it, pushing.', 'Can it be freed?'],
       ['ione', 'You’d lean on it. That’s all. Out over the front, in that. I’d go. I’d have gone last year, whistling. …Look. Look at them. I can’t even do up my coat.', 'I’ve got gloves'],
@@ -626,10 +626,10 @@ export const BEATS = [
       { do: 'high', id: 'clock' },
     ],
   },
-  { id: 'winding90', day: 90, main: true, only: true, place: 'heart', fetch: { who: 'quill', at: 11.4, again: 12.15, hour: 11.9, to: 'heart:2', line: 'It’s the ninetieth. It’s the last one there is. I’ve got your place, I’m standing in it, only I’ve had to come and find you. So now there’s nobody in either.', yes: 'Go with Quill, to the Heartwell', no: 'You go. Save me a place' }, hours: [11.7, 12.6], timed: true, soon: 'the winding', goal: 'Stand with the others at the Heartwell for the ninetieth winding, at noon.', test: (S, C) => C.atWinding(), over: 12.6, done: (S, C) => (S.kesh === 'talk' && !C.c('kesh').stopped ? 'Kesh stands up to call it. Forty turns. The last word of it hangs there for a moment, finished.' : C.c('kesh').stopped ? 'Quill calls it. Forty turns, in a clear small voice, and not one of them late.' : 'Forty turns. Nobody wants to be the first to let go.') },
+  { id: 'winding90', day: 90, main: true, only: true, place: 'heart', fetch: { who: 'quill', at: 11.4, again: 12.15, hour: 11.9, to: 'heart:2', line: 'It’s the ninetieth. It’s the last one there is. I’ve got your place, I’m standing in it, only I’ve had to come and find you. So now there’s nobody in either.', yes: 'Go with Quill, to the Heartwell', no: 'You go. Save me a place' }, hours: [11.7, 12.6], timed: true, soon: 'the winding', short: 'Be at the last winding by noon', goal: 'Stand with the others at the Heartwell for the ninetieth winding, at noon.', test: (S, C) => C.atWinding(), over: 12.6, done: (S, C) => (S.kesh === 'talk' && !C.c('kesh').stopped ? 'Kesh stands up to call it. Forty turns. The last word of it hangs there for a moment, finished.' : C.c('kesh').stopped ? 'Quill calls it. Forty turns, in a clear small voice, and not one of them late.' : 'Forty turns. Nobody wants to be the first to let go.') },
   {
     id: 'reckoning', day: 96, main: true, who: 'casimir', spot: 'board', hours: [6, 21], label: 'You’re without a coat, my lord',
-    goal: 'Casimir Vantreuil is at the notice board, by The Slack Spring, in his shirtsleeves. Ask him why.',
+    short: 'Ask Casimir why he’s in shirtsleeves', goal: 'Casimir Vantreuil is at the notice board, by The Slack Spring, in his shirtsleeves. Ask him why.',
     scene: [
       (S) => ['casimir', { list: 'I’ve taken it down. The List. With four days to go, I know. It worked, you see. That’s what I can’t get past. Nobody was trodden on. I used to lie awake being grateful for how quiet it was. …It was very quiet, courier.', shares: 'I owe you an apology with a number in it. The number is nought. I’ve counted, every morning for sixty-six days, how many people were crushed. I’d no other plan, you know. If you’d been wrong I had nothing.', need: 'I went and sat in the Mender’s queue. I wanted to hear how they chose. Do you know what Fen does? They ask you your name, and then they ask how you slept. That’s all. That was the whole of the thing I thought couldn’t be done.' }[three(S)]],
       { choose: [
@@ -641,7 +641,7 @@ export const BEATS = [
   },
   {
     id: 'satchel', day: 100, main: true, who: 'tamsin', spot: 'home', hours: [6, 18.5], label: 'You’re early', when: (S, C) => !C.c('tamsin').stopped,
-    goal: 'See what Tamsin wants. They’re outside your door.',
+    short: 'See what Tamsin wants', goal: 'See what Tamsin wants. They’re outside your door.',
     scene: [
       (S) => ['tamsin', S.tamsin === 'hired' ? 'I’ve done the north side. I’ve done the south side. I did it in the night, so you could have the morning.' : 'I know you said no. I’m not asking. I just thought, today’s today, and somebody ought to sweep your step.', 'What do you want to do with it?'],
       ['tamsin', 'With today? The round. What else would I do?'],
@@ -654,7 +654,7 @@ export const BEATS = [
   },
   {
     id: 'lastorders', day: 96, eve: true, who: (S, C) => C.firstOf('dmitri', 'odile', 'perrin', 'rosamund', 'vesna'), spot: 'slack:0', cast: { perrin: 'slack:1', odile: 'slack:2', brann: 'slack:3', ione: 'slack:4', penwick: 'slack:5' }, hours: [16.5, 23], label: 'Is it always this loud?', soon: 'everyone’s at The Slack Spring',
-    goal: 'Everybody’s at The Slack Spring tonight. Go and find somebody to stand with on the hundredth.',
+    short: 'Go to The Slack Spring', goal: 'Everybody’s at The Slack Spring tonight. Go and find somebody to stand with on the hundredth.',
     scene: [
       (S, C) => [C.firstOf('dmitri', 'odile', 'perrin', 'rosamund', 'vesna'), 'We’re settling up the book. Turns out everyone put their money on “longer”. Every last one of them. It’s a terrible market, there’s nobody to take it off.', '…'],
       (S, C) => { const b = C.G.rooms.S.bet; return b && [C.firstOf('dmitri', 'odile', 'perrin', 'rosamund', 'vesna'), b.on === 'longer' ? `First one on it was the Post, mind. Day ${b.day}. ${b.day < 60 ? 'There wasn’t even a column.' : 'Well. First one to write it neatly.'}` : `There was a ha’penny on the hundredth, from the Post. Day ${b.day}. Somebody’s rubbed it out and moved it over. Nobody’s owning up.`, '…']; },
@@ -664,10 +664,10 @@ export const BEATS = [
   },
   {
     id: 'vigil', day: 100, main: true, only: true, when: (S) => !S.out, who: (S, C) => C.vigilWith(), spot: 'gauge', hours: [19.2, 23.98], label: 'May I stand here?', timed: true, soon: 'the last evening',
-    goal: (S, C) => (C.G.hour < 19 ? 'The hundredth day. It’s yours. Be at the Heartwell by nightfall.' : `Stand with ${C.first(C.vigilWith())} at the Heartwell.`), pos: (S, C) => (C.G.hour < 19 ? null : C.c(C.vigilWith()).pos),
+    short: (S, C) => (C.G.hour < 19 ? 'Be at the Heartwell by nightfall' : `Stand with ${C.first(C.vigilWith())}`), goal: (S, C) => (C.G.hour < 19 ? 'The hundredth day. It’s yours. Be at the Heartwell by nightfall.' : `Stand with ${C.first(C.vigilWith())} at the Heartwell.`), pos: (S, C) => (C.G.hour < 19 ? null : C.c(C.vigilWith()).pos),
     scene: [(S, C) => [C.vigilWith(), VIGIL[C.vigilWith()], '…'], ['-', 'You stand there. The rings go round.']],
   },
-  { id: 'midnight', day: 100, main: true, only: true, after: ['vigil'], place: 'gauge:2', hours: [19.2, 23.8], timed: true, label: 'Stay until midnight', goal: (S, C) => (C.G.quest.stage === 3 ? 'The winder is ready, and everyone is here. Turn it, or stay with them until midnight.' : 'Stay with them until midnight.'), title: 'The hundredth night', scene: [['-', 'Nobody goes home. Somebody has brought blankets, and somebody else is telling the one about the bishop. The gaps between the ticks are long enough to hold a conversation in, and people do.', 'Stay'], { do: 'midnight' }] },
+  { id: 'midnight', day: 100, main: true, only: true, after: ['vigil'], place: 'gauge:2', hours: [19.2, 23.8], timed: true, label: 'Stay until midnight', short: (S, C) => (C.G.quest.stage === 3 ? 'Turn the winder, or stay' : 'Stay until midnight'), goal: (S, C) => (C.G.quest.stage === 3 ? 'The winder is ready, and everyone is here. Turn it, or stay with them until midnight.' : 'Stay with them until midnight.'), title: 'The hundredth night', scene: [['-', 'Nobody goes home. Somebody has brought blankets, and somebody else is telling the one about the bishop. The gaps between the ticks are long enough to hold a conversation in, and people do.', 'Stay'], { do: 'midnight' }] },
 ];
 
 BEATS.push(...SIDE_BEATS, ...LOW_BEATS); // the bridge over the canal, and who is on the other side of it (quarter/story.js)
