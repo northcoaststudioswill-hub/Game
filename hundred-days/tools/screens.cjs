@@ -21,7 +21,7 @@ const measure = () => {
   }
   const ids = ['#top', '#toast', '#guide', '#actionHud', '#prompt', '#leapHint', '#dialog', '#hSpring', '#hGoal', '#hBag', '#hDoom', '#hActs', '#news', '#hTimer', '#runBadge'], box = [];
   for (const id of ids) { const e = document.querySelector(id); if (!e || seen(e) < 0.25) continue; const b = e.getBoundingClientRect(); if (b.width > 4 && b.height > 4) box.push([id, b]); }
-  const over = []; for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) { const [a, p] = box[i], [b, q] = box[j]; const w = Math.min(p.right, q.right) - Math.max(p.left, q.left), h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top); if (w > 3 && h > 3 && !document.querySelector(a).contains(document.querySelector(b))) over.push(`${a} over ${b}`); }
+  const over = []; for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) { const [a, p] = box[i], [b, q] = box[j]; const w = Math.min(p.right, q.right) - Math.max(p.left, q.left), h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top); if (w > 3 && h > 3 && !document.querySelector(a).contains(document.querySelector(b)) && !document.querySelector(b).contains(document.querySelector(a))) over.push(`${a} over ${b}`); }
   return { small: Object.entries(small).map(([k, [f, t]]) => `${k} ${f.toFixed(1)} “${t}”`), over, cut };
 };
 
@@ -96,11 +96,11 @@ const middle = () => {
       await press(B);
     },
     async pause() {
-      await boot('?new&debug&quality=balanced&day=22&h=10'); await ev(middle); await run(500); await press(MENU); await run(300); await shot('pause'); if (await ev(() => !document.querySelector('#menu').hidden)) { await press(DOWN); await press(A); for (const k of ['picture', 'sound', 'controller', 'game']) { await shot(`settings-${k}`); await press(RB); } await press(B); await press(DOWN); await press(A); await shot('controls'); }
-      else if (await ev(() => !!__api.G.ui.satchel?.isOpen)) { await press(LB); await run(300); for (const k of ['picture', 'sound', 'controller', 'game', 'help']) { await shot(`settings-${k}`); if (k === 'picture') { await press(RIGHT); await press(DOWN); await shot('settings-in'); await press(LEFT); } await press(DOWN); } }
+      await boot('?new&debug&quality=balanced&day=22&h=10'); await ev(middle); await run(500); await ev(() => { __api.G.ui.notices.page = null; }); await press(MENU); await run(300); await shot('pause'); if (await ev(() => !document.querySelector('#menu').hidden)) { await press(DOWN); await press(A); for (const k of ['picture', 'sound', 'controller', 'game']) { await shot(`settings-${k}`); await press(RB); } await press(B); await press(DOWN); await press(A); await shot('controls'); }
+      else if (await ev(() => !!__api.G.ui.satchel?.isOpen)) { await press(LB, 2); await run(300); for (const k of ['picture', 'sound', 'controller', 'game', 'help']) { await shot(`settings-${k}`); if (k === 'picture') { await press(RIGHT); await press(DOWN); await shot('settings-in'); await press(B); } await press(DOWN); } }
     },
     async fight() {
-      await boot('?new&debug&quality=balanced&day=30&h=11'); await run(400); await ev(() => { const G = __api.G; G.player.body.pos.set(8, 0, 10); G.player.energy = 0.8; G.fight.start({ foes: [{ kind: 'watch', n: 2, level: 2 }] }).then((r) => (window.__res = r)); }); await run(2600); await shot('fight'); await ev(() => { __api.G.fight.foes.forEach((f) => (f.hp = Math.min(f.hp, 1))); }); await stick(0, -0.6, 600); for (let i = 0; i < 26 && !(await ev(() => __api.G.fight.asking)); i++) await press(X, 1, 60); await rest(); await run(700); await shot('fight-ask');
+      await boot('?new&debug&quality=balanced&day=30&h=11'); await run(400); await ev(() => { const G = __api.G; G.player.body.pos.set(8, 0, 10); G.player.energy = 0.8; G.fight.start({ foes: [{ kind: 'watch', n: 2, level: 2 }] }).then((r) => (window.__res = r)); }); await until(() => __api.G.fight.phase === 'on', 9000); await run(2600); await shot('fight'); await ev(() => { __api.G.fight.foes.forEach((f) => (f.hp = Math.min(f.hp, 1))); }); await stick(0, -0.6, 600); for (let i = 0; i < 26 && !(await ev(() => __api.G.fight.asking)); i++) await press(X, 1, 60); await rest(); await run(700); await shot('fight-ask');
     },
     async end() {
       await boot('?new&debug&quality=balanced&day=100&h=20'); await ev(middle); await run(300); await ev(() => __api.endGame()); await run(900); await shot('ending'); await run(9000); await shot('ending-read'); await press(A); await until(() => __api.G.day === 1 && __api.G.started && !__api.G.ended, 9000); await until(() => __api.G.dialog, 9000); await run(400); await shot('wake2'); await press(A); await run(2500); await shot('wake2-room');

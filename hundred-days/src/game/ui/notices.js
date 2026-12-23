@@ -11,7 +11,7 @@ import { calm } from './prefs.js';
 const $ = (s) => document.querySelector(s);
 const read = (t) => Math.min(9, 2.2 + t.length * 0.052);
 /** What a line is about: [picture, the page that says more]. */
-const KINDS = [[/is in danger|has run down|runs down|run down…/i, 'key', 'people'], [/won’t forget this/i, 'book', 'lives'], [/Stillness|the grey|gone grey|goes grey/i, 'still', 'map'], [/trust you|counts you as|would do anything/i, 'star', 'people'], [/Delivered|satchel|in the bag|parcel|letter/i, 'deliver', 'bag'], [/thread/i, 'mark', 'map']];
+const KINDS = [[/won’t forget this/i, 'book', 'lives'], [/is in danger/i, 'key', 'people'], [/has run down|runs down/i, 'key'], [/Stillness|the grey|gone grey|goes grey/i, 'still', 'map'], [/trust you|counts you as|would do anything/i, 'star'], [/Delivered|satchel|in the bag|parcel|letter/i, 'deliver'], [/thread/i, 'mark']];
 
 export class Notices {
   constructor(game) {
@@ -23,7 +23,7 @@ export class Notices {
     const k = KINDS.find(([re]) => re.test(text)); (this.about ||= new Map()).set(text, [icon || k?.[1] || 'bubble', page || k?.[2] || null]); if (this.about.size > 40) this.about.delete(this.about.keys().next().value);
     if (text.length >= 24) { this.log.push({ text: this._html(text), day: this.game.day, hour: this.game.hour, icon: icon || k?.[1] || 'bubble' }); if (this.log.length > 20) this.log.shift(); }
     if (now) { this.queue = this.queue.filter((q) => q.length >= 12); this._show(text); return; }
-    if (urgent) this.queue.unshift(text); else this.queue.push(text);
+    if (urgent) { if (this.now && this.left > this.full * 0.4 && !/in danger/.test(this.now)) this.queue.unshift(this.now); if (this.now && /in danger/.test(this.now)) this.queue.unshift(text); else { this._show(text); return; } } else this.queue.push(text);
     if (this.queue.length > 5) this.queue.splice(0, this.queue.length - 5);
     if (!this.now && this.gap <= 0) this._show(this.queue.shift());
   }

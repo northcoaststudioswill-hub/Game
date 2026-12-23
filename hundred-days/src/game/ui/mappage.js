@@ -28,7 +28,7 @@ export class MapPage {
     this.at = go ? { x: go.x, z: go.z } : { x: me.x, z: me.z }; this.on = null; this.fit(); this.k = this.K[0]; this.snapTo(this.at, 3); this.centre(true);
     this.cv.onpointermove = (e) => { const p = this.point(e); if (this.drag) { this.drag.m += Math.abs(e.movementX) + Math.abs(e.movementY); this.c.x -= e.movementX / this.k * this.dpr; this.c.z -= e.movementY / this.k * this.dpr; this.hold(); this.dirty = true; } else { this.at = p; this.on = this.near(p, 26 * this.u / this.k); this.say(); this.dirty = true; } };
     this.cv.onpointerdown = (e) => { this.drag = { m: 0 }; this.cv.setPointerCapture(e.pointerId); }; this.cv.onpointerup = (e) => { const d = this.drag; this.drag = null; if (d && d.m < 6) { this.at = this.point(e); this.on = this.near(this.at, 30 * this.u / this.k); this.say(); this.tie(); } }; this.cv.onwheel = (e) => { e.preventDefault(); this.zoomTo(e.deltaY > 0 ? 1 : 0); };
-    this.ro = new ResizeObserver(() => { this.fit(); this.k = this.K[this.zoom]; this.centre(true); this.dirty = true; }); this.ro.observe(this.cv.parentElement); this.day(); this.say(); this.dirty = true;
+    this.ro = new ResizeObserver(() => { this.fit(); this.k = this.K[this.zoom]; this.centre(true); this.draw(); }); this.ro.observe(this.cv.parentElement); this.day(); this.say(); this.dirty = true;
   }
   unmount() { this.ro?.disconnect(); this.root = null; }
 
@@ -100,7 +100,8 @@ export class MapPage {
   /** What the ring is on. */
   say() {
     const el = this.root && $('#mapOn', this.root); if (!el) return; const o = this.on, G = this.G; let h;
-    if (!o) h = '<h3>Nothing marked here</h3><p>A thread can be tied anywhere. It shows the way until you get there.</p>';
+    if (!o && Math.hypot(this.at.x - this.me.x, this.at.z - this.me.z) < 2) { const b = this.list.filter((q) => q.kind === 'place' || q.kind === 'spot').map((q) => [Math.hypot(q.x - this.me.x, q.z - this.me.z), q]).sort((a, c) => a[0] - c[0])[0]; h = `<h3>You’re here</h3><p>${G.room ? `Indoors, at ${b[1].name}.` : `Not far from ${b[1].name}.`} The ring moves; what it’s on is written here.</p>`; }
+    else if (!o) h = '<h3>Nothing marked here</h3><p>A thread can be tied anywhere. It shows the way until you get there.</p>';
     else if (o.who) {
       const c = o.who, k = G.campaign.key(c), side = c.trust >= 2 && G.day >= 14 ? sideOf(k) : null, f = this.bag.ui.journal._face(c);
       h = `<header>${f}<div><h3>${o.name}</h3><p>${o.caught ? 'Caught in the Stillness' : o.stopped ? 'Stopped' : o.inside ? `Indoors, ${c.home && c.pos.x < 400 ? c.home.name : 'out of the weather'}` : c.state === 'rundown' ? 'Run down. Go now.' : cap(describe(c.act || parseActivity('wander')))}${side ? ` · with ${SIDE_NAME[side]}` : ''}</p></div></header>${o.danger ? `<p class="bad"><b>In danger${o.danger.until > G.day ? `, before day ${o.danger.until + 1}` : ', tonight'}.</b> ${o.danger.text}</p>` : ''}${o.jobs.length ? `<p>You have ${o.jobs.map((j) => `<b>${j.item}</b>${G.courier.state(j) ? ` (${G.courier.state(j)})` : ''}`).join(', ')} for them.</p>` : ''}${o.offer ? '<p>They’ve something for you to carry.</p>' : ''}`;
