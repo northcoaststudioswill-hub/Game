@@ -8,7 +8,7 @@ import { ALONE, FALLEN, HAIL, STEADY, TALK } from './lines.js';
 
 const v = new THREE.Vector3(), HEAR = 9.5, READ = (t) => 1.25 + t.length * 0.052;
 const inHours = ([a, b], h) => (a <= b ? h >= a && h < b : h >= a || h < b);
-const CSS = `.overheard{position:fixed;left:0;top:0;z-index:3;pointer-events:none;max-width:19rem;padding:.2rem .6rem;font:500 1.6rem/1.2 var(--serif);color:#fff;text-align:center;text-shadow:0 1px 2px #000b,0 0 .8rem #0009,0 0 1.6rem #0008;opacity:0;transition:opacity .22s;will-change:transform;text-wrap:balance}.overheard.on{opacity:1}.overheard.low{font-style:italic}body.talking .overheard,body.sheeted .overheard,body.busy .overheard,body:not(.playing) .overheard{opacity:0}`;
+const CSS = `.overheard{position:fixed;left:0;top:0;z-index:3;pointer-events:none;max-width:20rem;padding:.7rem 1.4rem;background:radial-gradient(closest-side,#0b141c8c,#0b141c57 48%,#0b141c00);font:500 1.6rem/1.2 var(--serif);color:#fff;text-align:center;text-shadow:0 1px 2px #000b,0 0 .8rem #0009,0 0 1.6rem #0008;opacity:0;transition:opacity .22s;will-change:transform;text-wrap:balance}.overheard.on{opacity:1}.overheard.low{font-style:italic}body.talking .overheard,body.sheeted .overheard,body.busy .overheard,body:not(.playing) .overheard{opacity:0}`;
 
 if (typeof location !== 'undefined' && /debug/.test(location.search)) window.T_ALK = TALK;
 export class Chatter {

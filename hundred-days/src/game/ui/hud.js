@@ -28,7 +28,7 @@ export class Hud {
     this.game = game; this.t = { spring: 8, goal: 0, bag: 0, doom: 6, more: 0 }; this.still = 0; this.goals = {}; this.at = new THREE.Vector3();
     this.goal = iconSprite('goal', 0.8); this.goal.visible = false; game.scene.add(this.goal);
     this.el = { goal: $('#hGoal'), line: $('#hGoal .line span'), when: $('#hGoal .care'), ptr: $('#hGoal .ptr'), far: $('#hGoal small'), far2: $('#hGoal .far'), doom: $('#hDoom'), day: $('#day'), clock: $('#clock'), next: $('#hNext'), spring: $('#hSpring'), n: $('#hSpring b'), bag: $('#hBag'), late: $('#hLate'), danger: $('#hDanger'), acts: $('#hActs'), more: $('#hMore'), prompt: $('#prompt') };
-    this.el.ptr.innerHTML = ic('arrow', 14); $('#menuBtn').innerHTML = ic('bag', 21); this.shown = 0; this.turns = null; this.owed = 0;
+    this.shade = $('#hShade'); this.el.ptr.innerHTML = ic('arrow', 14); $('#menuBtn').innerHTML = ic('bag', 21); this.shown = 0; this.turns = null; this.owed = 0;
     $('#hDoom .d').innerHTML = dial(50, 0, 40); $('#hSpring .d').innerHTML = dial(58, 1); this.dial = $('#hDoom svg'); this.coil = $('#hSpring svg');
   }
   /** The Stillness is there after the interface is: it tells the clock when it takes a place, or lets one go. */
@@ -82,6 +82,7 @@ export class Hud {
     const F = G.fight, S = fight ? F.ilse : null, max = S ? S.max : TURNS, n = S ? S.turns : Math.round(P.energy * TURNS * 4) / 4, cap = S ? max : (this.o?.cap ?? 1) * TURNS; if (this.shown === 0 && n) this.shown = n; const d = n - this.shown; this.shown += Math.abs(d) < 0.03 ? d : d * Math.min(1, dt * 7);
     this._spring(this.shown / max, cap / max);
     if (n !== this.turns) { if (this.turns !== null && fight && n < this.turns) { E.spring.classList.remove('hurt'); void E.spring.offsetWidth; E.spring.classList.add('hurt'); } this.turns = n; text(E.n, count(n)); flag(E.spring, 'low', n <= 2); }
+    flag(this.shade, 'deep', this.game.ui.notices.now || this.timed || !E.late.hidden || E.danger.firstChild || this.t.doom > 0);
     // the pointer beside the line, and a mark over the place itself
     const at = g?.pos ? this._where(g.pos) : null; flag(E.ptr, 'dot', !at);
     if (at) {

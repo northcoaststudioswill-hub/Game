@@ -14,7 +14,7 @@ export class Arrows {
 
   flush(camera, show) {
     const W = innerWidth, H = innerHeight, r = parseFloat(document.documentElement.style.fontSize) || 10, touch = document.body.classList.contains('touch');
-    const L = r * 3.4, R = W - L, T = r * (W < H ? 15 : 4), B = H - r * (W < H ? 27 : 4), used = [];
+    const L = r * 3.4, R = W - L, T = r * (W < H ? 15 : 4), B = H - r * (W < H ? 32 : 4), used = [];
     const wide = W >= H; // the corners belong to the goal, the clock, the spring and the buttons
     for (const [id, w] of this.want) {
       let on = show && w.seen; w.seen = false;

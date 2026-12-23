@@ -20,6 +20,7 @@ export class Notices {
   constructor(game) {
     this.game = game; this.el = $('#toast'); this.queue = []; this.now = null; this.left = 0; this.gap = 0; this.log = []; this.page = null; this.pageTill = 0;
     this.card = $('#dayCard'); this.ring = this.card.querySelector('.d'); this.ring.innerHTML = dial(96, 0, 50);
+    addEventListener('pointerdown', () => { if (this.cardO?.t > 0.5) { this.cardO.t = 1e3; } }); // a tap anywhere will do for the card
   }
   toast(text, { now = text?.length < 12, urgent = false, icon = null, page = null, danger = /is in danger/.test(text || '') } = {}) {
     if (danger) { urgent = true; icon = 'key'; page = 'people'; (this.grave ||= new Set()).add(text); if (typeof danger === 'string') this.who = danger; }
@@ -63,7 +64,7 @@ export class Notices {
       return;
     }
     // a page is open, or a fight on: whatever there is to say waits until it is over
-    const G = this.game, wait = G.paused || (G.dialog && (!G.dialog.c || innerHeight < 480)) || G.fight?.busy || G.action?.rhythm?.busy; // (on a phone there is no room beside a face)
+    const G = this.game, wait = G.paused || (G.dialog && (!G.dialog.c || innerHeight < 480 || (G.ui.talkcam.free.bottom < 0.45 && !this.grave?.has(this.now || this.queue[0])))) || G.fight?.busy || G.action?.rhythm?.busy; // (never over a face)
     if (wait) { if (this.el.classList.contains('on')) this.el.classList.remove('on'); return; } if (this.now && !this.el.classList.contains('on')) this.el.classList.add('on');
     if (this.now) {
       this.left -= dt * (this.queue.length && !this.grave?.has(this.now) ? 1.5 : 1);

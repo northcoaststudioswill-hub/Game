@@ -47,7 +47,7 @@ const middle = () => {
     await page.addInitScript(`(${clock})()`); if (mode !== 'keyboard') await page.addInitScript(fs.readFileSync(path.join(__dirname, 'pad.js'), 'utf8'));
     await page.addInitScript((t) => { localStorage.setItem('lhd-ui', JSON.stringify({ text: t })); }, text); if (init) await page.addInitScript(init);
     await page.goto('file://' + page_ + q); await page.waitForFunction("window.__done === true || /^Error/.test(document.querySelector('#loading p')?.textContent)", null, { timeout: 300000 });
-    await page.evaluate(() => { __v.start(); const G = __api.G, draw = G.post.render.bind(G.post); G.post.render = (...a) => { if (window.__see) draw(...a); }; });
+    await page.evaluate(() => { __v.start(); const G = __api.G, draw = G.post.render.bind(G.post); G.post.render = (...a) => { if (window.__see || G.ui.stage.state !== 'off') draw(...a); }; });
   };
   const ev = (f, a) => page.evaluate(f, a), run = (ms) => ev((ms) => { for (let t = 0; t < ms; t += 33.34) __v.step(33.34); }, ms);
   const press = async (i, n = 1, ms = 90) => { for (let k = 0; k < n; k++) { presses++; await ev((i) => { __pad.buttons[i] = { pressed: true, value: 1 }; }, i); await run(ms); await ev((i) => { __pad.buttons[i] = { pressed: false, value: 0 }; }, i); await run(100); } };
