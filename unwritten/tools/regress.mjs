@@ -437,15 +437,16 @@ check('low', async ({ ev }) => {
     // the edge holds: straight at the ridge from inside
     g.teleportTo(900, 60); for (let i = 0; i < 180; i++) { g.cam.yaw = Math.PI / 2; g.simulate(1 / 30, { moveY: 1, sprint: true }); } out.edge = +c.pos.x.toFixed(1);
     // the valley is not drawn from here, and all of it is drawn again at home
-    const off = () => { let n = 0; g.scene.traverse((o) => { if (!o.layers.mask) n++; }); return n; };
-    out.gone = off(); g.teleportTo(-12.5, 9.5); g.simulate(0.2, {}); g.render(); out.back = off();
+    // (but for what is too small to see from where he is: world/small.js, which must have looked again at once)
+    const off = () => { let n = 0; g.scene.traverse((o) => { if (!o.layers.mask && !(o.userData.tiny && o.getWorldPosition(new g.camera.position.constructor()).distanceTo(g.camera.position) > 3)) n++; }); return n; };
+    out.gone = off(); g.teleportTo(-12.5, 9.5); g.simulate(0.2, {}); g.render(); out.back = off(); out.looked = g._small.at.distanceTo(g.camera.position) < 1;
     return out;
   });
   const j = JSON.stringify(r);
   assert(r.held < 3, 'the bar did not hold: ' + j);
   assert(r.in < 3 && !r.fell && r.reached, 'the road round the pit: ' + j);
   for (const id in r.roads) assert(r.roads[id] < 3.5, `stuck on the ${id} road: ` + j);
-  assert(r.gone > 20 && r.back === 0, 'the valley hidden from here, and back at home: ' + j);
+  assert(r.gone > 20 && r.back === 0 && r.looked, 'the valley hidden from here, and back at home: ' + j);
   assert(r.edge < 927 && r.edge > 905, 'the country\'s edge did not hold him: ' + j);
 });
 

@@ -1243,7 +1243,7 @@ class Game {
     if (this.low && c && this.low.inLow(c.pos.x, c.pos.z)) {
       for (const o of this.scene.children) if (o.visible && VALLEY_SMALL.has(o.name)) { o.visible = false; hid.push(o); }
       const D = this.descent; if (D) for (const o of D.group.children) if (o.visible && VALLEY_SMALL.has(o.name)) { o.visible = false; hid.push(o); }
-    } else if (this.scene) { const now = performance.now() / 1000; (this._small || (this._small = new Small(() => this._smallThings()))).update(Math.min(1, now - (this._smallAt || 0)), this.camera.position); this._smallAt = now; }
+    } else if (this.scene && !(this.low && this.low._gone)) { const now = performance.now() / 1000; (this._small || (this._small = new Small(() => this._smallThings()))).update(Math.min(1, now - (this._smallAt || 0)), this.camera.position); this._smallAt = now; }
     this.post.render(this.scene, this.camera);
     for (const o of hid) o.visible = true; hid.length = 0;
   }

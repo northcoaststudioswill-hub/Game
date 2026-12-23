@@ -9,7 +9,7 @@ const CAST = 95, SEEN = 850, p = new THREE.Vector3();                   // metre
 
 export class Small {
   /** find(): the groups to look through, asked again now and then, as some are built late. */
-  constructor(find) { this.find = find; this.list = []; this.t = 0; this.again = 0; }
+  constructor(find) { this.find = find; this.list = []; this.t = 0; this.again = 0; this.at = new THREE.Vector3(1e9, 0, 0); }
   _gather() {
     this.list.length = 0;
     for (const g of this.find()) g.traverse((o) => {
@@ -20,12 +20,14 @@ export class Small {
     });
   }
   update(dt, eye) {
-    if ((this.t -= dt) > 0) return; this.t = 0.5;
-    if (--this.again < 0) { this.again = 10; this._gather(); }
+    // (and at once where he has been put down somewhere else)
+    const far = this.at.distanceTo(eye) > 6;
+    if ((this.t -= dt) > 0 && !far) return; this.t = 0.5; this.at.copy(eye);
+    if (--this.again < 0 || far) { this.again = 10; this._gather(); }
     for (const o of this.list) {
       const S = o.geometry.boundingSphere, r = S.radius * o.matrixWorld.getMaxScaleOnAxis(), d = p.copy(S.center).applyMatrix4(o.matrixWorld).distanceTo(eye);
       if (o.userData.casts) o.castShadow = d < r * CAST;
-      if (r < 0.01 || d < r * SEEN) o.layers.enable(0); else o.layers.disable(0);
+      const tiny = o.userData.tiny = r >= 0.01 && d >= r * SEEN; if (tiny) o.layers.disable(0); else o.layers.enable(0);
     }
   }
 }
