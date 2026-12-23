@@ -165,23 +165,23 @@ if (what === 'cover') {
 const SCENES = {
   '01-title': () => go(70),
   '02-parry': () => {
-    __ets.goto(0, 2);
-    bots('good');
-    const s = __ets.sim,
-      L = s.enemies.map((e) => e.k + e.st);
-    s.waves = [];
-    ['skit', 'spear', 'skit', 'clam'].forEach((k, i) => (L.length > i || 1) && Object.assign(s.spawn(k, -4 + i * 2.8, -2 + (i % 2) * 2.5), {}));
-    s.enemies.forEach((e) => (e.hp = e.max = 400));
-    let n = 0;
-    const say = s.emit;
-    s.emit = function (k, d) {
-      if (k === 'parry' && s.gt > 3) n = 1;
-      return say.call(this, k, d);
-    };
-    go(4000, () => {
-      s.p.hp = Math.max(82, s.p.hp);
-      return n;
-    });
+    // chance decides who comes, so it may take more than one go
+    for (let t = 0, n = 0; t < 8 && !n; t++) {
+      reseed(7 + t);
+      __ets.goto(0, 2);
+      go(30);
+      const s = __ets.sim,
+        say = s.emit;
+      s.waves = [];
+      ['skit', 'spear', 'skit', 'clam'].forEach((k, i) => s.spawn(k, -4 + i * 2.8, -2 + (i % 2) * 2.5));
+      s.enemies.forEach((e) => (e.hp = e.max = 400));
+      s.emit = function (k, d) {
+        if (k === 'parry' && s.gt > 1.5 && s.enemies.filter((e) => s.alive(e)).length > 2) n = 1;
+        return say.call(this, k, d);
+      };
+      bots('good');
+      go(1200, () => ((s.p.hp = Math.max(82, s.p.hp)), n || __ets.mode !== 'fight'));
+    }
     bots(0);
     go(4);
   },
