@@ -10,6 +10,15 @@ if (TG) {
     g.strokeStyle = '#8a2a20'; g.lineWidth = 3; g.beginPath(); g.moveTo(60, 164); g.lineTo(196, 164); g.stroke(); }, false);
   { const n = new THREE.Mesh(new THREE.PlaneGeometry(.32, .4), new THREE.MeshBasicMaterial({ map: notice })); n.position.set(2.99, 1.62, 8.55); n.rotation.y = -Math.PI / 2; level.add(n); }
   if (SAVE.miriamBadge) box(.08, .1, .02, new THREE.MeshStandardMaterial({ color: 0xb8c0c8, roughness: .3, metalness: .8 }), 2.99, 1.35, 8.3, level);
+  // the canister from Station Six's fan (game/levels/terra.js, SAVE.air), with the label Miriam told her to put on it
+  if (SAVE.air === 'jar') { const g = new THREE.Group(), lab = canvasTex(128, 96, (c, w, h) => { c.fillStyle = '#efe6cc'; c.fillRect(0, 0, w, h); c.fillStyle = '#26303a'; c.textAlign = 'center'; c.font = 'italic bold 19px serif'; ['Harbor. Air.', 'Station Six', 'WY 318'].forEach((l, i) => c.fillText(l, w / 2, 28 + i * 25)); }, false);
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, .2, 18), new THREE.MeshStandardMaterial({ color: 0x7f8f88, roughness: .45, metalness: .6 })), cap = new THREE.Mesh(new THREE.CylinderGeometry(.03, .045, .06, 14), new THREE.MeshStandardMaterial({ color: 0xc9a24f, roughness: .35, metalness: .8 })), l = new THREE.Mesh(new THREE.CylinderGeometry(.0565, .0565, .11, 18, 1, true, -1.1, 2.2), new THREE.MeshBasicMaterial({ map: lab, color: 0xb8b0a0 }));
+    can.position.y = .1; cap.position.y = .23; l.position.y = .1; l.rotation.y = -Math.PI / 2; const wood = new THREE.MeshStandardMaterial({ color: 0x6a4426, roughness: .85 }), shelf = new THREE.Mesh(new THREE.BoxGeometry(.2, .025, .26), wood), lip = new THREE.Mesh(new THREE.BoxGeometry(.015, .05, .26), wood); shelf.position.set(.02, -.0125, 0); lip.position.set(-.08, .012, 0); g.add(can, cap, l, shelf, lip); g.position.set(2.9, 1.3, 8.86); level.add(g); }
+  const airOpt = () => ({ text: 'The canister.', fn: () => { if (!SAVE.landing) { say('Harbor. Air. Station Six. I had it stuck on crooked for about an hour, and then Miriam wrote me a proper one.', 'Four minutes of a whole planet, and I\'ve got about nine breaths of it.'); return; }
+    if (SAVE.airOpen) { say('It\'s still got her label on. It\'s only a canister now. I\'m keeping it.'); return; }
+    say('Harbor. Air. Station Six. It\'s her handwriting. She dotted everything.', { fn: () => choose('About nine breaths of Harbor.', [
+      { text: 'Open it. Just for a second.', fn: () => { SAVE.airOpen = 1; saveGame(); REC.sfx('tf-breath', .9); say({ who: '', text: '', dur: 2.2, keep: 1 }, 'A coin. Then nothing at all.', L('TENDER', 'That\'s what they were making, Miriam.')); } },
+      { text: 'Leave it shut.', fn: () => say('Not yet. It\'s been waiting longer than I have.') } ]) }); } });
   const noticeLine = () => SAVE.landing ? ['Struck for cause. I know what the cause was now. It wasn\'t a dish fragment, and it wasn\'t me.', 'I keep it so that one day I can read it out loud, slowly, to the people who wrote it.']
     : SAVE.crateRead ? ['Struck for cause. Anand\'s survey says what the cause was. Section Eight was failing before I ever boarded the Ox.', 'They needed a name for it. Mine was on a poster.']
     : ['Struck from the Roll. For cause. By the hand of the Keeper.', 'My mother\'s hand. She wrote it neatly. She does everything neatly.'];
@@ -21,6 +30,7 @@ if (TG) {
       { text: 'Ring the bell.', fn: () => { SFX.bell(523); say('My father\'s harness bell. A rigger clips it to the line so the crew can hear where you are in the dark.', 'My mother gave it to me in the cell. It\'s the only thing she\'s given me since the Cordon.'); } },
       { text: 'Read the notice.', fn: () => say(...noticeLine()) } ];
     if (SAVE.miriamBadge) opts.push({ text: 'Miriam\'s badge.', fn: () => say('Structure Records, Meridian. Revoked nine years ago. I polish it with my sleeve.', 'She\'d tell me that\'s bad for the enamel. She\'d be right.') });
+    if (SAVE.air === 'jar') opts.push(airOpt());
     const kept = [...(SAVE.log ? ['Tilda Quill\'s drawing, folded in four. A ship going up, and somebody at the window, waving. I still haven\'t worked out if it\'s me.'] : []), ...(SAVE.sock ? ['One sock. Orange. Darned in three places, by three different people.', 'He said I needed it more than he did. I didn\'t know what he meant either.'] : [])]; // hull.js, lowmarket.js
     if (kept.length) opts.push({ text: 'What I kept.', fn: () => say(...kept) });
     opts.push({ text: 'Lie down for a while.', fn: () => { G.input = false; $('fade').classList.add('on');

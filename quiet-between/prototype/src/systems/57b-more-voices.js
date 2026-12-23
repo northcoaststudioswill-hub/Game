@@ -8,6 +8,7 @@ AIRWAVES.MF.push(['PUBLIC ADDRESS~', 'Lost: one kite, red. Last seen going up. I
 AIRWAVES.HB.push(['TUG BAND~', 'Fair Weather to anybody. We\'ve got a spare stove and no spoons. Will trade.'], ['TUG BAND~', 'To whoever\'s been singing on this channel: the second verse goes up, not down. Carry on.'],
   ['TUG BAND~', 'Kittiwake here. Our youngest did a first drop today. Sick twice, and wants to know when\'s the next one.'], ['TUG BAND~', 'Two lamps on the shelf last night, moving slow. If that was you, say so. If it wasn\'t anybody, don\'t.'],
   ['TUG BAND~', 'Band\'s open. If you\'ve got nobody to say good night to, say it here.']);
+if (SAVE.mast === 'lit') AIRWAVES.HB.push(['TUG BAND~', 'There\'s a blue light on the coast shelf that isn\'t on any chart. Somebody\'s been leaving filters under it, for whoever needs one. Not us. We\'re only mentioning it.']); // game/levels/outpost.js
 AIRWAVES.TG.push(['MERIDIAN NEWS~', 'The statue in the Floor Gardens is closed for cleaning. It is expected to be clean for some time.'], ['MERIDIAN NEWS~', 'Lamp oil stays on the ration. Residents are reminded that candles are also on the ration.'],
   ['MERIDIAN NEWS~', 'In sport, Spoke Seven lost to Spoke Two, who have asked us to say that it was close. It was not close.'], ['MERIDIAN NEWS~', 'The Lowmarket inquiry has been thanked by the Council for its brevity.']);
 

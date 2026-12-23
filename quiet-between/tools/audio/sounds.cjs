@@ -181,6 +181,16 @@ module.exports = {
   'es-bolt': ['Very close lightning strike, instant sharp violent crack and a short tearing boom', 2.2, 2, .95],
   'es-gap': ['Small aircraft bursting through thin cloud, soft airy whoosh, sudden lightness', 1.8, 2, .7],
   'es-strap': ['Heavy cargo ratchet strap snapping under load, sharp twang and a crate shifting on metal', 1.2, 2, .9],
+  'tf-lever': ['Heavy brass lever on a machine stand pulled over, oiled ratchet clicks, solid stop', 1.1, 1, .9],
+  'tf-lock': ['Two big machine hums sliding into perfect unison, then one deep satisfying mechanical clunk', 1.8, 2, .95],
+  'tf-air': ['Gigantic floor fan in a concrete hall drawing its first breath, slow deep whoosh rising into a wide steady warm wind', 8, 1, .95],
+  'tf-breath': ['Helmet seal releasing with a soft hiss, then one long quiet human breath in through the nose and out', 3.5, 1, .8],
+  'tf-down': ['Huge ventilation machinery losing power, hum and wind slowly sagging lower and lower to silence, one relay click at the end', 6, 1, .9],
+  'op-hand': ['Leather work glove grabbing a cold steel ladder rung, short firm slap and a faint ring of metal', .7, 3, .85],
+  'op-clip': ['Steel carabiner snapping shut on a ladder rung, one crisp click', .6, 2, .95],
+  'op-gust': ['Strong gust of wind rising and hitting a tall steel lattice mast, guy wires whistling and humming, then fading', 4.2, 2, .9],
+  'op-fall': ['Climber slips off a metal ladder, boots scrape, safety line snaps taut with a hard jerk and creak', 1.5, 1, .95],
+  'op-lamp': ['Big old warning beacon lamp being unscrewed and dying, electrical buzz fades out, glass and metal turn', 2, 1, .85],
   'es-grab': ['Gloved hand slamming onto a sliding wooden crate and hauling it back, thud, buckle clicks shut', 1.2, 1, .9],
   'or-horn': ['Old space tug\'s horn heard through the hull, one deep cheerful brassy blast', 1.6, 1, .7]
 };
