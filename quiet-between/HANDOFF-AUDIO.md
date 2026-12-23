@@ -32,6 +32,8 @@
 
 **And Meridian between missions, the Spine, orbit, and everything she stops to look at** (22 Dec, same voice): 105 lines (groups `city`, `spine`, `orbit`, `looks`). The Record's pages stay text to read, by design. And 7 sounds for the Spine (`sp-`), 5 for the port gallery (`hg-`), 5 for Structure and the Vaults (`va-`), 8 for orbit (`or-`), 6 for the League depot (`dp-`), 11 for contract sites (`ct-`). Then 54 lines an earlier search had missed (group `drops`): the depot's opening, the contracts, the tug's window, and going down. In all: 619 lines, 153 sounds, 886 files, 47.7 MB.
 
+**And the inquiry, the tideline and the climb, four minutes of air, and the mast** (23 Dec, same voice): in groups `struck`, `escape`, `terra`, `outpost` and `mess2`, with sounds `iq-`, `es-`, `tf-` and `op-`. In all: 1,038 lines, 218 sounds, 1,400 files, 68.2 MB. Not listened to yet. Worth an ear: "I always wait to find out.", "It's just air.", "That's what they were making, Miriam." The two hums at Station Six are made in code, not recorded, because they have to change as you steer.
+
 ## Do this
 1. `node tools/audio/make.cjs voices Tender` to find her voice. If nothing obvious comes back, run it with no search and **ask the owner which one**. Don't guess, and don't use another voice in her place.
    - The key goes in as a network secret for `api.elevenlabs.io`, header `xi-api-key`, no prefix (or `ELEVENLABS_API_KEY` in the environment). Never paste it in chat or commit it.
