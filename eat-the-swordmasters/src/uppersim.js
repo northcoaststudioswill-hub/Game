@@ -437,8 +437,6 @@ export function may(S, e, s) {
 export function guarded(S, e, a, how) {
   const d = e.d;
   if (how === 'ink') return null;
-  // there is nobody there yet
-  if (d.drawn && ['idle', 'pre', 'roar'].includes(e.st)) return [0, 0];
   if (d.face || d.glass) {
     const f = Math.abs(wrap(a + Math.PI - (d.face ? e.uA : e.a)));
     if (d.face) return f < 1.0 ? [0.4, 0.5] : f > 1.9 ? [2, 1.8] : null;
@@ -651,6 +649,11 @@ export function coat(S, a) {
 // it has stopped being any time at all
 export const held = (S) => !!(S.up && S.up.hold);
 export function saved(S, e, dmg, post, a, how) {
+  // a sword through paper: nothing stops, not even for a moment, and it gets on with being drawn
+  if (e.d.drawn && how !== 'ink' && ['idle', 'pre', 'roar'].includes(e.st)) {
+    S.emit('hit', { e, dmg: 0, a, how, x: e.x, z: e.z });
+    return true;
+  }
   const H = S.up && S.up.hold;
   if (!H || H.off) return false;
   H.L.push([e, dmg, post, a, how]);

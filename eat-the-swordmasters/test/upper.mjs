@@ -105,6 +105,25 @@ const step = (s, n, i = {}) => { for (let k = 0; k < n; k++) ((s.ev.length = 0),
   step(sim, 240, { mx: 1 });
   ok('nobody can stand where there is not any', off(sim.A, sim.p.x, sim.p.z) <= 0.01);
 }
+{
+  // a drawing cannot be hurt until it is there, and cutting at it as fast as anything can be cut must never keep it from being there
+  const { sim, run, r } = at(2);
+  U.enterRoom(sim, run, r);
+  sim.enemies.length = 0;
+  const e = sim.spawn('draft', 0, -2);
+  e.spawnT = 0;
+  let n = 0,
+    early = 0;
+  for (; n < 60 * 12 && sim.alive(e); n++) {
+    const hp = e.hp,
+      solid = !['idle', 'pre', 'roar'].includes(e.st);
+    Object.assign(sim.p, { hp: 1e4, max: 1e4 });
+    if (n % 8 === 0) sim.hurt(e, 4000, 0, 0, 'tech');
+    if (e.hp < hp && !solid) early = 1;
+    step(sim, 1);
+  }
+  ok('a drawing always gets round to being somebody, and then it can be cut', !sim.alive(e) && !early, n + ' steps');
+}
 // ---- his own art does the last one again
 {
   const { sim, run, r } = at(0);
