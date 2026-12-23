@@ -35,6 +35,8 @@ Read this first, then `docs/DEVLOG.md` (the B.3–B.11 passes and the playtest-p
 - **City life** (`src/game/life/`, `tools/life.cjs`): activities, overheard talk, small events, animals.
 - **Climbing** (`src/game/move/`, `tools/climb.cjs`): the mover, roof routes, set pieces and the Climbing help setting.
 
+- **Fighting** (`src/game/fight/`, clips in `src/animation/clips-fight.js`, checks in `tools/fight.cjs` and `tools/strip.cjs`): the contract and how to
+  call it are at the end of `docs/OVERHAUL.md`. Who fights how is all in `roster.js` and `grey.js`; Ilse's timings are the table at the top of `ilse.js`.
 - **Clock and reserve:** 25 s per game hour. `reserve() = clamp(1 - ((day-1) + h/24 - G.quest.bonus)/100, 0, 1)`. Read it with `G.reserveNow()`.
 - **Events** (`src/game/events.js`): rundowns, the 16:00 Mender revive, the 20:00 Watch carts (which can stop people for good), the rain and vigil overrides, and Lantern Night.
 - **Errands** (`src/game/errands.js`): messages, fetches, lost items, company, races (these call `G.rumble`), quarrels, and map markers.

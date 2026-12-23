@@ -280,7 +280,7 @@ export class Fight {
   }
   _lost(real) {
     this.lostA += real; if (this.lostA < 2.1 || this.choosing) return; const o = this.o; if (this.lesson.on) return this._end('lost');
-    if (!o.mortal) return this._end('lost'); this.choosing = true; const G = this.G; this.board.show(false);
+    if (!o.mortal) return this._end('lost'); this.choosing = true; const G = this.G; this.board.el.classList.remove('on');
     G.dialog = { panel: true }; G.ui.dialogue.show(G.dialog, { title: 'Your spring has run off', sub: 'It was that kind of fight', text: 'You are lying on the stones with your eyes open. It doesn’t hurt. You can hear the Heartwell, a long way down, and it isn’t slowing for you.', html: true, kind: '', opts: [['Try it again', () => { G.closeDialog(); this.choosing = false; this._again(); }], ['Let it stand', () => { G.closeDialog(); this.choosing = false; this._end('lost', 'stands'); }]] });
   }
   _again() { const o = this.o, d = this.settle, tries = (o.tries || 0) + 1; this._tidy(true); this.o = null; this.busy = true; this.o = { ...o, again: true, tries }; this.settle = d; this.phase = null; this._begin().catch((e) => { console.error(e); this._over('won'); }); }

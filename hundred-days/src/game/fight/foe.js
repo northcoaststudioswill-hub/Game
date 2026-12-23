@@ -104,7 +104,7 @@ export class Foe {
   fend() { this.block_ = 0.3; this.set('fend'); this.play(`fg_${this.stance}`, 0.05); this.shoved(this.F.ilse.pos, 1.8, 0.2); this.cool = Math.min(this.cool, 0.5); if (this.blocks >= 2) { this.blocks = 0; this.cool = 0; this.sure_ = true; } }
   _fend() { this.at(0.4 * this.t); if (this.t > 0.26) this._answer(); }
   /** Leaned on too long, they stop defending and hit back. */
-  _answer() { this.set('stance'); if (this.sure_ && this.F.reach(this) < 2.4) { this.sure_ = false; if (this.F.turn(this, true)) { const a = this.choose(this.F.reach(this)); this.attack(a); } } }
+  _answer() { this.set('stance'); if (this.sure_ && this.K.attacks.length && !this.grey && this.F.reach(this) < 2.4) { this.sure_ = false; if (this.F.turn(this, true)) { const a = this.choose(this.F.reach(this)); this.attack(a); } } }
   wound(dmg, m, from) {
     const F = this.F; this.hp = Math.max(0, this.hp - dmg); this.took++; this.tookT = 1.3; this.blocks = 0; F.stats.hits++;
     if (this.hp <= 0) { this.fall(from); return 'hit'; }
