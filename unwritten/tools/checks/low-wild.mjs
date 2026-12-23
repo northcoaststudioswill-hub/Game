@@ -17,6 +17,7 @@ export default async ({ ev, page, assert }) => {
       const c = { pos: g.controller.pos, c: g.controller, sound: g.sound, night: 0, time: 0 }, t0 = performance.now(); for (let i = 0; i < 200; i++) w.update(1 / 60, c); out.ms = Math.max(out.ms, (performance.now() - t0) / 200);
       for (const m of w.growth.meshes) for (let i = 0; i < m.count; i++) { const e = m.instanceMatrix.array, X = e[i * 16 + 12], Z = e[i * 16 + 14]; if (g.low.sites.some((s) => Math.hypot(X - s.spec.x, Z - s.spec.z) < s.spec.r - 5.1)) out.bad.push('in a place'); if (w.screeds.list.some((o) => Math.hypot(X - o.hx, Z - o.hz) < 13)) out.bad.push('on a level'); }
     }
+    for (const [x, z] of [[655, 71], [700, 125], [820, 30], [600, 70], [857, 140], [522, -28]]) { g.teleportTo(x, z, 0.7); g.simulate(0.2, {}); g.render(); }      // (and the picture stands up from everywhere)
     const S = w.screeds.list; out.far = Math.min(...S.map((o) => Math.min(...g.low.sites.map((s) => Math.hypot(o.hx - s.spec.x, o.hz - s.spec.z) - s.spec.r - 13)))); return out;
   });
   assert(A.tris < 70000 && A.draws <= 16, `over its budget: ${JSON.stringify(A)}`); assert(A.ms < 1.5, `too slow: ${A.ms} ms`);
