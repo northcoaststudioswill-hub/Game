@@ -20,6 +20,7 @@ export class Notices {
   constructor(game) {
     this.game = game; this.el = $('#toast'); this.queue = []; this.now = null; this.left = 0; this.gap = 0; this.log = []; this.page = null; this.pageTill = 0;
     this.card = $('#dayCard'); this.ring = this.card.querySelector('.d'); this.ring.innerHTML = dial(96, 0, 50);
+    addEventListener('pointerdown', () => { if (this.cardO?.t > 0.5) { this.cardO.t = 1e3; } }); // a tap anywhere will do for the card
   }
   toast(text, { now = text?.length < 12, urgent = false, icon = null, page = null, danger = /is in danger/.test(text || '') } = {}) {
     if (danger) { urgent = true; icon = 'key'; page = 'people'; (this.grave ||= new Set()).add(text); if (typeof danger === 'string') this.who = danger; }

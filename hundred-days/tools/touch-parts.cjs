@@ -1,7 +1,7 @@
 // The things tools/touch.cjs tries, by part.
 exports.walk = async ({ ev, wait, tap, box, down, move, up, snap, ok, frames, at, W, H }) => {
   await snap('0-title'); ok('Begin', !!(await tap('#resume'))?.free); await wait(3000); await snap('1-first');
-  let q0 = null; for (let i = 0; i < 60 && (await ev(() => !!window.__game.dialog || !document.body.classList.contains('playing'))); i++) { const q = (await tap('#dlgOpts button')) || (await tap('#dayCard button')); if (q && !q.free) q0 = q; if (!q || q.blocked) await wait(500); }
+  let q0 = null; for (let i = 0; i < 150 && (await ev(() => !!window.__game.dialog || !document.body.classList.contains('playing'))); i++) { const q = (await tap('#dlgOpts button')) ; if (!q && (await ev(() => window.__game.ui.notices.holding))) { await down(9, W / 2, H / 2); await wait(60); await up(9); } if (q && !q.free) q0 = q; if (!q || q.blocked) await wait(500); }
   await wait(800); await snap('2-play'); const a = await at(); ok('playing', !a.dlg && !a.paused, [a, q0]);
   await down(1, W * 0.2, H * 0.72); await move(1, W * 0.2, H * 0.72 - 50); await frames(40); const m = await at(); ok('the stick walks', Math.hypot(m.x - a.x, m.z - a.z) > 0.3, [m.moving, Math.hypot(m.x - a.x, m.z - a.z)]);
   await down(2, W * 0.8, H * 0.4); await move(2, W * 0.55, H * 0.4); await frames(4); const l = await at(); ok('look about while walking', Math.abs(l.yaw - m.yaw) > 0.3 && l.moving > 0, l.yaw - m.yaw); await up(2);
@@ -31,7 +31,7 @@ exports.talk = async ({ ev, wait, tap, box, snap, ok, frames, at }) => {
 exports.run = async ({ ev, down, move, up, tap, snap, ok, frames, at, W, H }) => {
   const y = H * 0.7, x = W * 0.22; await down(1, x, y); await move(1, x, y - 40); await frames(6); ok('walks', (await at()).moving === 1, (await at()).moving); await move(1, x, y - 78); await frames(8); ok('past the rim she runs', (await at()).moving === 2, (await at()).moving); const a = await at(); await down(2, W * 0.75, H * 0.35); await move(2, W * 0.6, H * 0.35); await frames(3); ok('and looks about', Math.abs((await at()).yaw - a.yaw) > 0.2); await up(2);
   const j = await tap('#thumbs > [data-k="b"]'); await frames(2); ok('and jumps, without stopping', !!j?.free && (await ev(() => window.__game.player.move.stats.leaps)) > 0); await snap('r'); await move(1, x, y - 30); await frames(8); ok('eases back to a walk', !(await ev(() => window.__game.input.run))); await up(1); await frames(6); ok('stops', (await at()).moving === 0);
-  const c = await tap('#hDoom .dial'); await frames(3); ok('the clock tells her everything', !!c?.free && (await ev(() => document.querySelector('#hDoom').classList.contains('open'))), c);
+  const c = await tap('#hDoom'); await frames(3); ok('the clock tells her everything', !!c?.free && (await ev(() => document.querySelector('#hDoom').classList.contains('open'))), c);
 };
 // The sorting table, and winding in time.
 exports.work = async ({ ev, wait, tap, box, snap, ok, frames, how }) => {
