@@ -56,7 +56,7 @@ ok('the lunge lands her at striking distance, not past it',!r7.miss&&r7.moved<2.
 if(on(8)){
 const mash=S=>p.evaluate(S=>new Promise(res=>{const P=QB.player,E=QB.enemies[0],t0=QB.G.t;let hp=E.hp,lp=-1,hits=[];if(S){P.string=['idle',...S];P.link=0;P.comboT=QB.G.t;}const f=()=>{const t=QB.G.t-t0;if(t-lp>.12&&hits.length<4){QB.press('atk');lp=t;}if(E.hp<hp){hits.push(P.state);hp=E.hp;}if(hits.length>=4||t>2.6)return res({hits,t});requestAnimationFrame(f)};f()}),S);
 await setup([[0,-19.4]]);const r8=await mash();ok('mash strike: jab, cross, hook and knee all land',r8.hits.join()==='jab,cross,hook,knee',r8.hits.join(' ')+' in '+r8.t.toFixed(2)+' s');
-const all=await p.evaluate(()=>STRINGS);for(const S of all.slice(1)){await setup([[0,-19.4]]);const r=await mash(S);ok('all four land: '+S.join(', '),r.hits.join()===S.join(),r.hits.join(' ')+' in '+r.t.toFixed(2)+' s');}
+const all=await p.evaluate(()=>STRINGS);for(const S of all.slice(1)){await setup([[0,-19.4]]);await gt(.7);/* the last round's mashing runs out first */await setup([[0,-19.4]]);const r=await mash(S);ok('all four land: '+S.join(', '),r.hits.join()===S.join(),r.hits.join(' ')+' in '+r.t.toFixed(2)+' s');}
 }
 // 9. a landed jab can be followed sooner than a missed one
 if(on(9)){
