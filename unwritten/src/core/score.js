@@ -11,7 +11,7 @@
 // Modes by place (all on D, so moving between places changes colour, not key):
 //   the Hollow, the valley: D dorian · the Clay Shelf and the chamber: D major pentatonic (warm, close)
 //   the Makers' walls: D aeolian (the past) · past the Mouth: open fifths and seconds, high and sparse
-//   (nothing there is written yet) · night: the same mode, lower, slower, sparser.
+//   (nothing there is written yet) · the Low Country: open fifths, wide apart; the Rows: hardly anything · night: the same mode, lower, slower, sparser.
 // At the finale the bed opens up and the jars play Oru's four-note figure (the song over the last line).
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -23,8 +23,14 @@ const MODES = {
   penta: { scale: [0, 2, 4, 7, 9], prog: [0, 7, 9, 4, 0, 5], gap: [1.8, 4.8], reg: 12 },
   aeolian: { scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 8, 3, 10, 5, 7], gap: [2.6, 6.5], reg: 12 },
   blank: { scale: [0, 2, 7, 9, 14], prog: [0, 7, 2, 7], gap: [3.5, 9], reg: 24 },
+  // the Low Country: wide open, no thirds (`open`), long rests; among the Rows next to nothing, or he would not hear them hum
+  wide: { scale: [0, 2, 5, 7, 9], prog: [0, 5, 7, 2, 0, 10], gap: [3.2, 8.5], reg: 12, open: true, bed: 0.75 },
+  hush: { scale: [0, 7], prog: [0, 7], gap: [18, 34], reg: 12, open: true, bed: 0.12, jar: 0.4 },
+  deep: { scale: [0, 2, 3, 7, 8], prog: [0, 8, 3, 7], gap: [3.4, 8], reg: 0 },
 };
-const PLACE_MODE = { chamber: 'penta', passage: 'penta', terrace: 'penta', shelf: 'penta', ruins: 'aeolian', chimneys: 'aeolian', arch: 'blank', study: 'blank', row: 'blank', overlook: 'blank' };
+const PLACE_MODE = {
+  low: 'wide', lowhouse: 'penta', lowrows: 'hush', lowtown: 'deep', lowkiln: 'aeolian', lowblank: 'blank',
+   chamber: 'penta', passage: 'penta', terrace: 'penta', shelf: 'penta', ruins: 'aeolian', chimneys: 'aeolian', arch: 'blank', study: 'blank', row: 'blank', overlook: 'blank' };
 const SONG = [0, 3, 7, 5];                                // Oru's figure, in scale steps from D (dorian)
 const JAR = [[1, 1], [2.76, 0.42], [5.4, 0.18], [8.93, 0.07]];   // partials of a struck jar
 
@@ -75,7 +81,7 @@ export class Score {
     const ctx = S.ctx, now = ctx.currentTime;
     this.finale = !!st.finale;
     const mode = this.finale ? 'dorian' : (st.place && PLACE_MODE[st.place]) || 'dorian';
-    if (mode !== this.mode) { this.mode = mode; this.chordT = 0; }
+    if (mode !== this.mode) { this.mode = mode; this.chordT = 0; if (S.ctx.currentTime + MODES[mode].gap[1] < this.nextJar) this.nextJar = S.ctx.currentTime + MODES[mode].gap[1]; }   // (out of a long rest: not still waiting it out)
     this.night += (clamp(st.night || 0, 0, 1) - this.night) * Math.min(1, dt * 0.3);
     this.hunt += (clamp(st.hunt || 0, 0, 1) - this.hunt) * Math.min(1, dt * (st.hunt > this.hunt ? 1.5 : 0.4));
     const M = MODES[this.mode];
@@ -84,7 +90,7 @@ export class Score {
     this.bus.gain.setTargetAtTime(this.level * 0.28 * lvl, now, 0.8);   // measured: tools/mix.mjs
     // the bed: brighter by day, swelling slowly, opened up at the finale
     const swell = 0.55 + 0.45 * Math.sin(now * 0.11) * Math.sin(now * 0.037 + 1);
-    const bed = (this.mode === 'blank' ? 0.55 : 0.85) * (1 - 0.3 * this.hunt) * (this.finale ? 1.5 : 1) * swell;
+    const bed = (this.mode === 'blank' ? 0.55 : 0.85 * (M.bed ?? 1)) * (1 - 0.3 * this.hunt) * (this.finale ? 1.5 : 1) * swell;
     this.bedG.gain.setTargetAtTime(bed * 0.5, now, 1.5);
     this.bedF.frequency.setTargetAtTime((this.finale ? 1400 : 760) - 300 * this.night + (this.mode === 'blank' ? 500 : 0), now, 2);
     // the next chord
@@ -93,7 +99,7 @@ export class Score {
       this.chordT = (this.finale ? 8 : 10 + Math.random() * 8) * (1 + 0.4 * this.night);
       this.chordI = (this.chordI + 1) % M.prog.length;
       const root = M.prog[this.chordI], down = this.night > 0.5 ? -12 : 0;
-      const tones = this.mode === 'blank' ? [root, root + 7, root + 14] : [root, root + 7, root + (M.scale.includes(3) ? 15 : 16)];
+      const tones = this.mode === 'blank' || M.open ? [root, root + 7, root + 14] : [root, root + 7, root + (M.scale.includes(3) ? 15 : 16)];
       this.voices.forEach((v, i) => {
         const f = hz(tones[i] - 12 + down);
         v.a.frequency.setTargetAtTime(f, now, 2.5); v.b.frequency.setTargetAtTime(f * 1.003, now, 2.5);
@@ -107,7 +113,7 @@ export class Score {
         this.walk = clamp(this.walk + [-2, -1, -1, 1, 1, 2, 0][Math.floor(Math.random() * 7)], 0, M.scale.length * 2 - 1);
         semi = M.scale[this.walk % M.scale.length] + 12 * Math.floor(this.walk / M.scale.length) + M.reg - (this.night > 0.5 ? 12 : 0);
       }
-      this._jar(hz(semi), this.finale ? 0.2 : 0.11 * (1 - 0.5 * this.hunt), now + 0.02);
+      this._jar(hz(semi), this.finale ? 0.2 : 0.11 * (M.jar ?? 1) * (1 - 0.5 * this.hunt), now + 0.02);
       const [g0, g1] = M.gap, slow = 1 + 0.6 * this.night;
       this.nextJar = now + (this.finale ? 1.4 : (g0 + Math.random() * (g1 - g0)) * slow);
       if (!this.finale && Math.random() < 0.18) this.nextJar += 4 + Math.random() * 5;   // a rest
