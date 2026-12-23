@@ -2,7 +2,7 @@
  * Today: the day as a tape from a watch, unrolled down the page. Whatever has an hour lies at its hour; whatever hasn't comes under
  * the tape: who is in danger, what can be done any time, what is only if she likes. Behind it the plaza, as it was, out of focus.
  */
-import { RowPage, cap, first, plain, plural, words, oclock, hourIn } from './rows.js';
+import { RowPage, cap, first, plain, placed, words, oclock, hourIn } from './rows.js';
 import { dial } from './kit.js';
 import { skin } from './skin.js';
 import { CHAINS } from '../stories.js';
@@ -34,7 +34,7 @@ export class TodayPage extends RowPage {
   aside() {
     const G = this.G, n = G.still?.next(), day = cap(words(G.day)), D = this.ui.dangers()[0]; if (G.day === 1) return 'Day one. A hundred days of wind, and most of a morning.'; if (G.day >= 100) return 'The hundredth day. There isn’t a page after this one.';
     const place = n && G.still.by[n.id], kind = n?.id === 'wheel' ? 'wheel' : place?.house ? 'house' : /street/.test(n?.name || '') ? 'street' : '';
-    return `Day ${words(G.day)}. ${n && n.days <= 12 ? `${cap(n.name)} ${/(roofs|stacks|quays|streets|stalls|ends|benches)$/.test(n.name) ? 'have' : 'has'} ${n.days <= 1 ? 'until tomorrow' : `${words(n.days)} days left`}${LEFT[kind] || ''}.` : D ? `${first(D.c)} has ${D.until <= G.day ? 'until tonight' : `${words(D.until - G.day + 1)} days`}, and you have a good pair of boots.` : `${cap(words(100 - G.day))} to go, and the kettle’s on.`}`; void day;
+    return `Day ${words(G.day)}. ${n && n.days <= 12 ? `${cap(placed(n.name))} ${/(roofs|stacks|quays|streets|stalls|ends|benches)$/.test(n.name) ? 'have' : 'has'} ${n.days <= 1 ? 'until tomorrow' : `${words(n.days)} days left`}${LEFT[kind] || ''}.` : D ? `${first(D.c)} has ${D.until <= G.day ? 'until tonight' : `${words(D.until - G.day + 1)} days`}, and you have a good pair of boots.` : `${cap(words(100 - G.day))} to go, and the kettle’s on.`}`; void day;
   }
   /** Who or where a line is about, from its words: the person or place she knows of that is named in it. */
   locate(t) {

@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { ic } from './kit.js';
+import { placed } from './rows.js';
 import { calm } from './prefs.js';
 import { describe, parseActivity } from '../schedule.js';
 import { SIDE_NAME, sideOf } from '../sides/nodes.js';
@@ -32,7 +33,7 @@ export class MapPage {
     const at = go || this.me, plaza = Math.hypot(at.x, at.z) < 22 && !go; this.view = { x: plaza ? 0 : at.x, z: plaza ? -1 : at.z, s: go && !plaza ? this.K[0] * 0.72 : this.K[0] }; this.hold(); this.at = { x: at.x, z: at.z }; this.on = go ? this.near(at, 4) : null; this.build(); this.route(); this.layout(); this.say(); this.hands();
   }
   unmount() { this.root = null; this.box = null; }
-  shot() { const { x, z, s } = this.view; return { key: 'city', pos: new THREE.Vector3(x, UP * s, z + BACK * s), at: new THREE.Vector3(x, 0, z), fov: FOV, clear: true, all: true, her: false }; }
+  shot() { const { x, z, s } = this.view; return { key: 'city', pos: new THREE.Vector3(x, UP * s, z + BACK * s), at: new THREE.Vector3(x, 0, z), fov: FOV, clear: true, all: true, her: false, words: 0.24 }; }
 
   /* ------------------------------------------------------------ where things are */
 
@@ -89,7 +90,7 @@ export class MapPage {
     const fixed = { px: me.x, py: me.y, r: 1.3 * rem }; for (let n = 0; n < 30; n++) { let moved = false; for (let i = 0; i < T.length; i++) for (let j = -1; j < i; j++) { const a = T[i], b = j < 0 ? fixed : T[j]; let dx = a.px - b.px, dy = a.py - b.py, d = Math.hypot(dx, dy); const gap = a.r + b.r; if (d >= gap) continue; if (d < 0.1) { dx = Math.cos(i * 2.4); dy = Math.sin(i * 2.4); d = 1; } const m = (gap - Math.min(d, gap)) * (j < 0 ? 1 : 0.5) + 0.1; a.px += dx / d * m; a.py += dy / d * m; if (j >= 0) { b.px -= dx / d * m; b.py -= dy / d * m; } moved = true; } if (!moved) break; }
     const used = [[me.x - fixed.r, me.y - fixed.r, me.x + fixed.r, me.y + fixed.r]]; for (const o of T) { put(o.el, o.px, o.py); show(o, true); const r = o.r * 0.9; used.push([o.px - r, o.py - r, o.px + r, o.py + r]); } put(this.meEl, me.x, me.y);
     // then the names, the ones that matter first; none of them under the words of the page itself
-    for (const s of ['h1', '.grey', '#mapSheet', '.fit']) { const b = $(s, this.root).getBoundingClientRect(); used.push([b.left, b.top, b.right, b.bottom]); } { const b = document.querySelector('#satchelTabs').getBoundingClientRect(); used.push([b.left, b.top, b.right, this.H]); used.push([0, 0, 15 * rem, 5 * rem]); }
+    for (const s of ['h1', '.grey', '#mapSheet', '.fit']) { const b = $(s, this.root).getBoundingClientRect(); used.push([b.left - 4, b.top - 12, b.right + 4, b.bottom + 4]); } { const b = document.querySelector('#satchelTabs').getBoundingClientRect(); used.push([b.left, b.top - 10, b.right, this.H]); used.push([0, 0, 15 * rem, 5 * rem]); }
     const free = (b) => !used.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]), rank = (o) => (o === this.on ? 0 : o.sub ? 1 : o.kind === 'place' ? 2 : o.kind === 'far' ? 3 : 4);
     for (const o of [...this.list, ...this.words].filter((q) => ['place', 'far', 'word'].includes(q.kind)).sort((a, b) => rank(a) - rank(b))) {
       const p = this._px(o.nx ?? o.x, o.ny ?? 8, o.nz ?? o.z); if (p.x < -90 || p.x > this.W + 90 || p.y < 0 || p.y > this.H + 20) { show(o, false); o.px = p.x; o.py = p.y; continue; } if (!o.w) { const r = o.el.firstChild.getBoundingClientRect(); o.w = r.width / 2 + 3; o.h = r.height / 2 + 1; } let ok = false; const x = Math.max(o.w + 4, Math.min(this.W - o.w - 4, p.x)), off = Math.abs(x - p.x) > o.w; for (const dy of [0, 1.6, -1.6, 3, -3]) { const y = p.y + dy * rem, b = [x - o.w, y - o.h, x + o.w, y + o.h]; if (off || y < 9.5 * rem && o.kind !== 'place' || !free(b)) continue; used.push(b); put(o.el, x, y); o.px = x; o.py = y; ok = true; break; } if (!ok) { o.px = p.x; o.py = p.y; } show(o, ok);
@@ -99,7 +100,7 @@ export class MapPage {
     // the line of ten days from now, and the way to where she is going
     const d = (l, y) => { let s = '', pen = false; for (const [x, z] of l) { w.set(x, y, z).project(E); const X = (w.x * 0.5 + 0.5) * this.W, Y = (0.5 - w.y * 0.5) * this.H, on = X > -60 && X < this.W + 60 && Y > -60 && Y < this.H + 60; if (on) s += `${pen ? 'L' : 'M'}${X.toFixed(1)} ${Y.toFixed(1)}`; pen = on; } return s; };
     const line = G.still.R > 0.02 ? this.edge.map((l) => d(l, 2)).join('') : ''; $('.edge', this.box).setAttribute('d', line); $('.way', this.box).setAttribute('d', this.way ? d(this.way, 0.2) : '');
-    const seen = line.length > 40, g = $('.grey', this.root), t = seen ? 'The Stillness<br>here in 10 days' : `The Stillness<br>${this.next ? `takes ${this.next.name} ${this.next.days <= 1 ? 'tomorrow' : `in ${this.next.days} days`}` : 'has the rest of it'}`; if (this._g !== t) { this._g = t; g.innerHTML = t; }
+    const seen = line.length > 40, g = $('.grey', this.root), t = seen ? 'The Stillness<br>here in 10 days' : `The Stillness<br>${this.next ? `takes ${placed(this.next.name)} ${this.next.days <= 1 ? 'tomorrow' : `in ${this.next.days} days`}` : 'has the rest of it'}`; if (this._g !== t) { this._g = t; g.innerHTML = t; }
   }
   /** The way there, along the streets. */
   route() { const G = this.G, M = this.ui.marker.at ? this.door(this.ui.marker.where) : null, o = this.list.find((q) => q.goal), to = M || (o && { x: o.x, z: o.z }); this.way = null; if (!to) return; const a = new THREE.Vector3(this.me.x, 0, this.me.z), b = new THREE.Vector3(to.x, 0, to.z); let l; try { l = G.world.path(a, b); } catch (e) { l = null; } this.way = [[a.x, a.z], ...(l || [b]).filter((p) => p.x < 400).map((p) => [p.x, p.z])]; }

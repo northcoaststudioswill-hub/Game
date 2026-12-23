@@ -7,6 +7,8 @@
 import { ic, KEY } from './kit.js';
 const $ = (s, r) => r.querySelector(s), $$ = (s, r) => [...r.querySelectorAll(s)];
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : ''), first = (c) => c.name.split(' ')[0], plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, plain = (t) => String(t).replace(/<small>.*?<\/small>/g, '').replace(/<[^>]*>/g, '').trim();
+/** Some houses want a 'the' in the middle of a sentence. */
+export const placed = (n) => (/^(Watch House|Hall of Records|Lantern House)$/.test(n) ? `the ${n}` : n);
 const ONES = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 /** 'twenty-two', up to a hundred. */
 export const words = (n) => (n < 0 || n > 100 || n % 1 ? String(n) : n === 100 ? 'a hundred' : n < 20 ? ONES[n] : TENS[(n / 10) | 0] + (n % 10 ? `-${ONES[n % 10]}` : ''));

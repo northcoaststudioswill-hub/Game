@@ -22,9 +22,9 @@ import { blankIcons } from './icons.js';
 import { calm } from './prefs.js';
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-const FADE = `uniform sampler2D tA, tB; uniform vec4 uK; varying vec2 vUv; // k, how much larger each of them is just now
+const FADE = `uniform sampler2D tA, tB; uniform vec4 uK; uniform vec2 uDim; varying vec2 vUv; // k, how much larger each of them is just now; and how far each is turned down
   vec2 near(vec2 u, float z) { return (u - 0.5) / z + 0.5; }
-  void main() { vec3 a = uK.x < 1.0 ? texture2D(tA, near(vUv, uK.y)).rgb : vec3(0.0), b = texture2D(tB, near(vUv, uK.z)).rgb; gl_FragColor = vec4(mix(a, b, uK.x), 1.0); }`;
+  void main() { vec3 a = uK.x < 1.0 ? texture2D(tA, near(vUv, uK.y)).rgb : vec3(0.0), b = texture2D(tB, near(vUv, uK.z)).rgb; gl_FragColor = vec4(mix(a * uDim.x, b * uDim.y, uK.x), 1.0); }`;
 const BLUR = `uniform sampler2D tA; uniform vec4 uK; varying vec2 vUv; // one step, and the width of it in steps
   void main() { vec3 c = vec3(0.0); float w = 0.0; for (int i = -10; i <= 10; i++) { float x = float(i) / uK.z, g = exp(-0.5 * x * x); c += texture2D(tA, vUv + uK.xy * float(i)).rgb * g; w += g; } gl_FragColor = vec4(c / w, 1.0); }`;
 const size = new THREE.Vector2(), eye = new THREE.Vector3(), ORIGIN = new THREE.Vector3();
@@ -34,7 +34,7 @@ export class Stage {
   constructor(game) {
     this.G = game; this.stack = []; this.state = 'off'; this.k = 1; this.next = null; this.i = 0; this.wait = 0;
     const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-    this.u = { tA: { value: null }, tB: { value: null }, uK: { value: new THREE.Vector4(1, 1, 1, 0) } }; const mat = (f) => new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: f, depthTest: false, depthWrite: false, toneMapped: false });
+    this.u = { tA: { value: null }, tB: { value: null }, uK: { value: new THREE.Vector4(1, 1, 1, 0) }, uDim: { value: new THREE.Vector2(1, 1) } }; this.dim = [1, 1]; const mat = (f) => new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: f, depthTest: false, depthWrite: false, toneMapped: false });
     this.mats = { fade: mat(FADE), blur: mat(BLUR) }; this.quad = new THREE.Mesh(tri, this.mats.fade); this.quad.frustumCulled = false; this.view = new THREE.Scene(); this.view.add(this.quad); this.cam = new THREE.Camera();
     addEventListener('resize', () => { if (this.on) { this.stale = true; } }); document.addEventListener('visibilitychange', () => { if (!document.hidden) this.again = true; });
   }
@@ -74,7 +74,7 @@ export class Stage {
     this._free(); const make = (w, h) => this._target(w, h);
     this.F = [make(size.x, size.y), make(size.x, size.y)]; const w = Math.max(1, size.x >> 2), h = Math.max(1, size.y >> 2); this.S = [make(w, h), make(w, h), make(w, h)];
   }
-  _free() { for (const t of [...(this.F || []), ...(this.S || [])]) t.dispose(); this.F = this.S = null; this.u.tA.value = this.u.tB.value = null; this.now = null; }
+  _free() { for (const t of [...(this.F || []), ...(this.S || []), this.eye]) t?.dispose(); this.F = this.S = this.eye = null; this.u.tA.value = this.u.tB.value = null; this.now = null; }
   /** Compiled behind the loading screen. */
   warm() { const r = this.G.renderer, t = this._target(4, 4), was = r.getRenderTarget(); for (const [m, to] of [['fade', null], ['blur', t]]) { this.quad.material = this.mats[m]; r.setRenderTarget(to); r.compile(this.view, this.cam); } r.setRenderTarget(was); t.dispose(); }
   _draw(mat, to) { const r = this.G.renderer, a = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; this.quad.material = this.mats[mat]; r.setRenderTarget(to); r.render(this.view, this.cam); r.shadowMap.autoUpdate = a; }
@@ -83,7 +83,12 @@ export class Stage {
     const [w, h] = [this.S[2].width, this.S[2].height], s = Math.max(0.6, (px * parseFloat(getComputedStyle(document.documentElement).fontSize) / 10) * (h / innerHeight)), n = Math.max(1, s * 2.6 / 10), u = this.u;
     u.tA.value = from.texture; u.uK.value.set(n / w, 0, s / n, 0); this._draw('blur', this.S[2]); u.tA.value = this.S[2].texture; u.uK.value.set(0, n / h, s / n, 0); this._draw('blur', this.S[i]); return this.S[i];
   }
-  _present() { const e = 1 - (1 - this.k) ** 3, u = this.u, z = calm() ? 0 : 0.045; u.tA.value = (this.old || this.now).texture; u.tB.value = this.now.texture; u.uK.value.set(e, 1 + z * e * this.push, 1 + z * (1 - e) * (this.push > 0 ? 1 : 0.6), 0); this._draw('fade', null); }
+  /** White words are going all over this one: how far does it have to be turned down for them? By snow and by the grey, a good deal. */
+  _bright(pic, most) {
+    const N = 24, r = this.G.renderer, t = (this.eye ||= this._target(N, N)), u = this.u, px = (this.px ||= new Uint8Array(N * N * 4)); u.tA.value = u.tB.value = pic.texture; u.uK.value.set(1, 1, 1, 0); u.uDim.value.set(1, 1); this._draw('fade', t); r.readRenderTargetPixels(t, 0, 0, N, N, px);
+    const l = []; for (let i = 0; i < px.length; i += 4) l.push(0.2126 * (px[i] / 255) ** 2.2 + 0.7152 * (px[i + 1] / 255) ** 2.2 + 0.0722 * (px[i + 2] / 255) ** 2.2); l.sort((a, b) => a - b); const hi = l[(l.length * 0.8) | 0]; return hi > most ? (most / hi) ** (1 / 2.2) : 1;
+  }
+  _present() { const e = 1 - (1 - this.k) ** 3, u = this.u, z = calm() ? 0 : 0.045; u.tA.value = (this.old || this.now).texture; u.tB.value = this.now.texture; u.uK.value.set(e, 1 + z * e * this.push, 1 + z * (1 - e) * (this.push > 0 ? 1 : 0.6), 0); u.uDim.value.set(this.dim[0], this.dim[1]); this._draw('fade', null); }
 
   /* ------------------------------------------------------------ in the game's own tick */
 
@@ -92,8 +97,8 @@ export class Stage {
   /** And when it has. */
   grabbed(dt) {
     this.icons?.(); this.icons = null;
-    if (this.state === 'grab') { this.i = 0; this.now = this.F[0]; this.old = null; this.k = 1; this.push = 1; this._present(); this.state = 'on'; this.here = true; return; }
-    this.k = Math.min(1, this.k + dt / OUT); const t = this.F[1 - this.i]; this.push = -1; this.old = this.now; const last = this.now; this.now = t; this._present(); this.now = last; if (this.k >= 1) { this.state = 'off'; this._free(); }
+    if (this.state === 'grab') { this.i = 0; this.dim = [1, 1]; this.now = this.F[0]; this.old = null; this.k = 1; this.push = 1; this._present(); this.state = 'on'; this.here = true; return; }
+    this.k = Math.min(1, this.k + dt / OUT); const t = this.F[1 - this.i]; this.push = -1; this.old = this.now; const last = this.now, dim = this.dim; this.now = t; this.dim = [dim[1], 1]; this._present(); this.now = last; this.dim = dim; if (this.k >= 1) { this.state = 'off'; this._free(); }
   }
   /** Once a frame, instead of the game. */
   frame(dt) {
@@ -103,7 +108,7 @@ export class Stage {
       let s = this.next; this.next = null; const j = 1 - this.i; let pic;
       if (!s.pos && this.here && this.now === this.F[this.i]) pic = this._soften(this.F[this.i], j, s.blur || 8); // the game as it was, which is at hand already
       else { if (!s.pos) { const c = this.was; s = { ...s, pos: c.p, q: c.q, fov: c.fov, real: true }; } this._take(s, this.F[j]); this.here = !!s.real; pic = s.blur ? this._soften(this.F[j], j, s.blur) : this.F[j]; }
-      this.old = this.now; this.now = pic; this.i = j; this.k = calm() || !this.old ? 1 : 0; this.push = 1; this._present(); s.taken?.(); return;
+      this.old = this.now; this.now = pic; this.i = j; this.dim = [this.dim[1], s.words ? this._bright(pic, s.words) : 1]; this.k = calm() || !this.old ? 1 : 0; this.push = 1; this._present(); s.taken?.(); return;
     }
     if (this.k < 1) { this.k = Math.min(1, this.k + dt / IN); this._present(); } else if (this.again && this.now) this._present(); this.again = false;
     if (this.k >= 1 && this.chores?.length) this.chores.shift()(); // small pictures, one at a time, when there is nothing else to do
