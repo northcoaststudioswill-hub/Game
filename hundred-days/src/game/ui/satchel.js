@@ -11,7 +11,7 @@
 import { MapPage } from './mappage.js';
 import { TasksPage, PeoplePage, BagPage, LivesView } from './pages.js';
 import { SettingsPage } from './settings.js';
-import { navigate, follow } from './nav.js';
+import { navigate } from './nav.js';
 import { calm } from './prefs.js';
 const $ = (s) => document.querySelector(s);
 /** Luggage tags, each with a small drawing of what is under it. */
@@ -31,7 +31,6 @@ export class Satchel {
     this.pages = { map: new MapPage(game, this), tasks: new TasksPage(game, this), people: new PeoplePage(game, this), bag: new BagPage(game, this), lives: new LivesView(game, this), settings: new SettingsPage(game, this) };
     $('#satchelTabs .tags').innerHTML = TAGS.map(([id, t, d]) => `<button type="button" data-skip data-tab="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${t}</span></button>`).join('');
     this.el.addEventListener('click', (e) => { const t = e.target.closest('#satchelTabs [data-tab]'); if (t) this.turn(t.dataset.tab); if (e.target.closest('[data-close]')) this.close(); });
-    follow(this.body);
   }
   get isOpen() { return this.page !== null; }
   /** It covers the whole screen, so nothing under it needs drawing. */
@@ -59,7 +58,7 @@ export class Satchel {
     this.page = id; this.el.dataset.page = id; const P = this.pages[id], b = this.body; b.className = `p-${id}`; b.innerHTML = P.html(); b.scrollTop = 0; P.mount(b);
     this.el.querySelectorAll('#satchelTabs [data-tab]').forEach((e) => e.classList.toggle('on', e.dataset.tab === id));
     if (!calm() && b.animate) b.animate(quiet ? [{ opacity: 0, transform: 'translateY(1.2rem)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 0, transform: `translateX(${to > from ? 2 : -2}rem)` }, { opacity: 1, transform: 'none' }], { duration: quiet ? 240 : 170, easing: 'cubic-bezier(.2,.8,.3,1)' });
-    if (!quiet) { this.G.sound.ui?.('page'); this.G.rumble(0, 0.18, 40, 'ui'); } this.footing(true);
+    if (!quiet) { this.G.sound.ui?.('page'); } this.footing(true);
   }
   /** What the buttons do here, along the bottom. Always how to get out. */
   footing(force) {

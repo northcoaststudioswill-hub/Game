@@ -93,8 +93,8 @@ export class TasksPage extends ListPage {
 
 export class PeoplePage extends ListPage {
   make() {
-    const G = this.G, D = (this.D = G.pageData()), S = G.campaign.S, l = G.citizens.filter((c) => c.trust || c.stopped).sort((a, b) => b.trust - a.trust || a.name.localeCompare(b.name)), dan = (c) => S.danger?.[KEY_OF[c.dna.id]], still = (c) => G.still.people.S.caught?.some((e) => e.k === KEY_OF[c.dna.id]);
-    const row = (c) => ({ id: c.dna.id, face: this.ui.journal._face(c), name: c.trust ? c.name : 'Someone you never met', sub: c.stopped ? (still(c) ? 'in the Stillness' : 'stopped') : `${pips(Math.min(8, c.trust))}${D.roles[c.scheduleName]}`, tag: dan(c) && !c.stopped ? 'in danger' : '', bad: true, cls: c.stopped ? 'gone' : dan(c) ? 'danger' : '', mark: { ...this.at(G.campaign.whereabouts(c)), who: c }, card: () => this.person(c) });
+    const G = this.G, D = (this.D = G.pageData()), S = G.campaign.S, l = G.citizens.filter((c) => c.trust || c.stopped || S.danger?.[KEY_OF[c.dna.id]]).sort((a, b) => b.trust - a.trust || a.name.localeCompare(b.name)), dan = (c) => S.danger?.[KEY_OF[c.dna.id]], still = (c) => G.still.people.S.caught?.some((e) => e.k === KEY_OF[c.dna.id]);
+    const row = (c) => ({ id: c.dna.id, face: this.ui.journal._face(c), name: c.trust || dan(c) ? c.name : 'Someone you never met', sub: c.stopped ? (still(c) ? 'in the Stillness' : 'stopped') : `${pips(Math.min(8, c.trust))}${D.roles[c.scheduleName]}`, tag: dan(c) && !c.stopped ? 'in danger' : '', bad: true, cls: c.stopped ? 'gone' : dan(c) ? 'danger' : '', mark: { ...this.at(G.campaign.whereabouts(c)), who: c }, card: () => this.person(c) });
     const bad = l.filter((c) => dan(c) && !c.stopped), up = l.filter((c) => !c.stopped && !bad.includes(c)), gone = l.filter((c) => c.stopped);
     return [{ title: 'In danger', rows: bad.map(row) }, { title: 'People you know', small: `${l.filter((c) => c.trust).length} of ${G.citizens.length}`, rows: up.map(row), none: bad.length ? '' : 'You haven’t met anyone yet. Walk up to someone in the plaza and say good morning.' }, { title: 'Stopped', rows: gone.map(row) }];
   }
@@ -103,7 +103,7 @@ export class PeoplePage extends ListPage {
     const chains = CHAINS.filter((ch) => { try { return ch.owner(G) === c; } catch (e) { return false; } }).map((ch) => [ch, G.stories.st(ch)]).filter(([, s]) => s.active || s.done);
     const memo = { wound: 'You wound them when they had run down.', got: (m) => `You brought them ${m.item}.`, sent: (m) => `You carried ${m.item} for them.`, sat: 'You sat with them for a while.', story: null };
     const mem = [...new Set((c.memory || []).map((m) => { const t = memo[m.kind]; return t ? `<li><small>Day ${m.day}</small> ${typeof t === 'function' ? t(m) : t}</li>` : ''; }).filter(Boolean))].slice(-4).reverse();
-    return `<header class="big">${this.ui.journal._face(c)}<div><h3>${c.trust ? c.name : 'Someone you never met'}</h3><p>${this.D.roles[c.scheduleName]} · ${c.home ? c.home.name : 'no fixed door'}</p><div class="bond">${pips(n)}${BOND[n]}</div>${side ? `<p>Stands with ${SIDE_NAME[side]}</p>` : ''}</div></header>
+    return `<header class="big">${this.ui.journal._face(c)}<div><h3>${c.trust || d ? c.name : 'Someone you never met'}</h3><p>${this.D.roles[c.scheduleName]} · ${c.home ? c.home.name : 'no fixed door'}</p><div class="bond">${pips(n)}${BOND[n]}</div>${side ? `<p>Stands with ${SIDE_NAME[side]}</p>` : ''}</div></header>
 ${d ? `<p class="bad"><b>In danger${d.until > G.day ? `, before day ${d.until + 1}` : ', tonight'}.</b> ${d.text}</p>` : ''}
 <p>${st ? `Stopped on day ${st.day}.` : `<b>Now:</b> ${c.awake ? describe(c.act || parseActivity('wander')) : 'indoors'}.<br><b>Today:</b> ${low(G.courier.desk.day(c))}`}</p>
 ${c.trust >= 3 && me && G.day >= (me.until || 0) ? `<p><b>Wants</b> ${low(me.want)}${c.trust >= 5 ? `<br><b>Fears</b> ${low(me.fear)}` : ''}</p>` : ''}

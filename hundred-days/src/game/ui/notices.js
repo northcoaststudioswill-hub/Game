@@ -1,27 +1,37 @@
 /**
- * Short messages and the card that opens a day.
+ * News, and the card that opens a day.
  *
- * Toasts queue: each stays long enough to read, a waiting one hurries the present one along, and
- * calls that can't wait ("Go!", someone has just run down) go straight to the front.
+ * Everything there is to be told goes through one queue and comes up in one place (#toast: at the left, over her spring), one
+ * thing at a time. Each stays long enough to read, a waiting one hurries the present one along, and calls that can't wait
+ * ("Go!", someone in danger) go to the front. Nothing is lost by looking away: the last ones are on the Tasks page, and the
+ * satchel opens on whatever the latest was about.
  */
-import { drawDial } from './icons.js';
+import { drawDial, iconURL } from './icons.js';
 import { calm } from './prefs.js';
 const $ = (s) => document.querySelector(s);
-const read = (t) => Math.min(8, 1.9 + t.length * 0.05);
+const read = (t) => Math.min(9, 2.2 + t.length * 0.052);
+/** What a line is about: [picture, the page that says more]. */
+const KINDS = [[/is in danger|has run down|runs down|run down…/i, 'key', 'people'], [/won’t forget this/i, 'book', 'lives'], [/Stillness|the grey|gone grey|goes grey/i, 'still', 'map'], [/trust you|counts you as|would do anything/i, 'star', 'people'], [/Delivered|satchel|in the bag|parcel|letter/i, 'deliver', 'bag'], [/thread/i, 'mark', 'map']];
 
 export class Notices {
   constructor(game) {
-    this.game = game; this.el = $('#toast'); this.queue = []; this.now = null; this.left = 0; this.gap = 0;
+    this.game = game; this.el = $('#toast'); this.queue = []; this.now = null; this.left = 0; this.gap = 0; this.log = []; this.page = null; this.pageTill = 0;
     this.card = $('#dayCard'); this.cardT = 0;
   }
-  toast(text, { now = text.length < 12 } = {}) {
-    if (!text || text === this.now || this.queue.includes(text)) { if (text === this.now) this.left = Math.max(this.left, read(text)); return; }
+  toast(text, { now = text?.length < 12, urgent = /is in danger/.test(text || ''), icon = null, page = null } = {}) {
+    if (!text || text === this.now || this.queue.includes(text)) { if (text && text === this.now) this.left = Math.max(this.left, read(text)); return; }
+    const k = KINDS.find(([re]) => re.test(text)); (this.about ||= new Map()).set(text, [icon || k?.[1] || 'bubble', page || k?.[2] || null]); if (this.about.size > 40) this.about.delete(this.about.keys().next().value);
+    if (text.length >= 24) { this.log.push({ text: this._html(text), day: this.game.day, hour: this.game.hour, icon: icon || k?.[1] || 'bubble' }); if (this.log.length > 20) this.log.shift(); }
     if (now) { this.queue = this.queue.filter((q) => q.length >= 12); this._show(text); return; }
-    this.queue.push(text);
+    if (urgent) this.queue.unshift(text); else this.queue.push(text);
     if (this.queue.length > 5) this.queue.splice(0, this.queue.length - 5);
     if (!this.now && this.gap <= 0) this._show(this.queue.shift());
   }
-  _show(t) { this.now = t; this.left = this.full = read(t); this.el.innerHTML = String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/&lt;(\/?[bi])>/g, '<$1>'); if (/\{\w+\}/.test(t)) this.el.innerHTML = this.game.input.say(this.el.innerHTML); this.el.classList.add('on'); this.gap = 0; }
+  _html(t) { const h = String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/&lt;(\/?[bi])>/g, '<$1>'); return /\{\w+\}/.test(h) ? this.game.input.say(h) : h; }
+  _show(t) {
+    const [icon, page] = this.about?.get(t) || ['bubble', null]; this.now = t; this.left = this.full = read(t); this.gap = 0;
+    this.el.innerHTML = `<i class="ic" style="background-image:url(${iconURL(icon)})"></i><div>${this._html(t)}</div>`; this.el.dataset.kind = icon; this.el.classList.add('on'); if (page) { this.page = page; this.pageTill = performance.now() + 14000; }
+  }
   clear() { this.queue.length = 0; this.now = null; this.gap = 0; this.el.classList.remove('on'); }
 
   /** The day card, over black. Resolves the fade when it is done or a button is pressed. */
@@ -48,10 +58,10 @@ export class Notices {
       if (o.t > o.hold || (o.t > 0.5 && I && ['interact', 'cancel', 'menu'].some((k) => I.pressed.has(k)))) { I?.pressed.clear(); this._endCard(); }
       return;
     }
-    // a page is open: whatever there is to say waits until it is closed
-    const page = (this.game.dialog && !this.game.dialog.c) || this.game.fight?.busy; if (page) { this.el.classList.remove('on'); return; } if (this.now && !this.el.classList.contains('on')) this.el.classList.add('on');
+    // a page is open, or a fight on: whatever there is to say waits until it is over
+    const G = this.game, wait = G.paused || (G.dialog && !G.dialog.c) || G.fight?.busy; if (wait) { if (this.el.classList.contains('on')) this.el.classList.remove('on'); return; } if (this.now && !this.el.classList.contains('on')) this.el.classList.add('on');
     if (this.now) {
-      this.left -= dt * (this.queue.length ? 1.6 : 1);
+      this.left -= dt * (this.queue.length ? 1.5 : 1);
       if (this.left <= 0) { this.now = null; this.el.classList.remove('on'); this.gap = 0.35; }
     } else if (this.queue.length && (this.gap -= dt) <= 0) this._show(this.queue.shift());
     else if (this.gap > 0) this.gap -= dt;

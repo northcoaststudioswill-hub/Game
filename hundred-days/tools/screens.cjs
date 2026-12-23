@@ -53,7 +53,7 @@ const middle = () => {
   const until = async (f, max = 9000) => { for (let t = 0; t < max; t += 200) { if (await ev(f)) return true; await run(200); } return false; };
   const shot = async (name, settle = 520) => {
     for (const [w, h] of sizes) {
-      await page.setViewportSize({ width: w, height: h }); await ev(() => { window.__see = true; __v.step(16); __v.step(16); window.__see = false; }); await page.waitForTimeout(settle);
+      await page.setViewportSize({ width: w, height: h }); await ev(() => new Promise((r) => __v.real.raf(() => __v.real.raf(r)))); await ev(() => { window.__see = true; __v.step(16); __v.step(16); window.__see = false; }); await page.waitForTimeout(settle);
       const f = `${out}/${name}-${w}x${h}.png`; await page.screenshot({ path: f }); const m = await ev(measure);
       for (const [k, l] of Object.entries(m)) if (l.length) rep.push(`${name} ${w}x${h} ${k}: ${l.join(' | ')}`);
     }
@@ -61,6 +61,7 @@ const middle = () => {
   };
   const A = 0, B = 1, X = 2, LB = 4, RB = 5, VIEW = 8, MENU = 9, UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15;
   const steps = {
+    async info() { await boot('?new&debug&quality=balanced&day=22&h=10'); await ev(middle); await run(2500); await stick(0, -1, 1500); await press(UP); await run(500); await shot('info'); await rest(); await ev(() => { __api.G.ui.hud.owed = 1; }); await stick(0, -1, 500); await shot('toll', 300); await rest(); },
     async title() {
       await boot('?new&debug&quality=balanced'); await run(300); await shot('title'); await press(DOWN); await press(A); await shot('title-settings'); await press(B);
     },
@@ -89,13 +90,14 @@ const middle = () => {
     async pages() {
       await boot('?new&debug&quality=balanced&day=44&h=10'); await ev(middle); await run(1200);
       await ev(() => { const L = __api.G.loop; L.lives.push({ life: 1, side: 'watch', ending: 'list-line', title: 'The Line Held', day: 100, lost: [{ k: 'corra', day: 14 }], turns: [{ id: 'corra', day: 14, v: 'lost', text: 'left Corra where she was' }, { id: 'policy', day: 30, v: 'list', text: 'voted for the List' }] }); L.life = 2; L.learn?.('corra', 'Corra falls on the fourteenth, by the oil stall.'); }); await run(400);
-      await press(X); if (!(await ev(() => !!__api.G.dialog))) await press(MENU); await run(400);
+      const isOpen = () => ev(() => !!__api.G.dialog || !!__api.G.ui.satchel?.isOpen); await press(VIEW); if (!(await isOpen())) await press(X); await run(1900);
       const n = await ev(() => document.querySelectorAll('.journal [data-tab], #satchelTabs [data-tab]').length); const id = () => ev(() => document.querySelector('.journal [data-tab].on, #satchelTabs [data-tab].on')?.dataset.tab);
       for (let i = 0; i < n; i++) { await shot(`page-${await id()}`); if (process.argv.includes('--deep')) { await press(DOWN, 2); await run(200); await shot(`page-${await id()}-2`); } await press(RB); await run(350); }
       await press(B);
     },
     async pause() {
       await boot('?new&debug&quality=balanced&day=22&h=10'); await ev(middle); await run(500); await press(MENU); await run(300); await shot('pause'); if (await ev(() => !document.querySelector('#menu').hidden)) { await press(DOWN); await press(A); for (const k of ['picture', 'sound', 'controller', 'game']) { await shot(`settings-${k}`); await press(RB); } await press(B); await press(DOWN); await press(A); await shot('controls'); }
+      else if (await ev(() => !!__api.G.ui.satchel?.isOpen)) { await press(LB); await run(300); for (const k of ['picture', 'sound', 'controller', 'game', 'help']) { await shot(`settings-${k}`); if (k === 'picture') { await press(RIGHT); await press(DOWN); await shot('settings-in'); await press(LEFT); } await press(DOWN); } }
     },
     async fight() {
       await boot('?new&debug&quality=balanced&day=30&h=11'); await run(400); await ev(() => { const G = __api.G; G.player.body.pos.set(8, 0, 10); G.player.energy = 0.8; G.fight.start({ foes: [{ kind: 'watch', n: 2, level: 2 }] }).then((r) => (window.__res = r)); }); await run(2600); await shot('fight'); await ev(() => { __api.G.fight.foes.forEach((f) => (f.hp = Math.min(f.hp, 1))); }); await stick(0, -0.6, 600); for (let i = 0; i < 26 && !(await ev(() => __api.G.fight.asking)); i++) await press(X, 1, 60); await rest(); await run(700); await shot('fight-ask');
