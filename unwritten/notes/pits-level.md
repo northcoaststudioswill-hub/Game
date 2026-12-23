@@ -128,6 +128,9 @@ bounds 0.18 µs inside, 3 µs sliding along an edge. Building it: about 0.6 s.
   (`crestLip`), lumpy off the walked way and a centimetre or two thick on it. Drawn only; the heights are untouched.
 - **Clods** along the spoil banks and crumbled at the faces' feet (`clods`).
 - **The pool** holds the faces round it: each ring the reflected line of sight meets, its beds in bands (`buildPool`).
+- **The way in's bed.** From x 348 the road, the crest, the rim and the pit-head all lie in the one pale bed (38.4 to 39.05 in
+  the master column), Ahn-Meru's side and this one's: between two different pale beds the way crossed a flat yellow one.
+  The runners' grooves and clay spilt off the loads lie along it, and a load that never left (`detail.js` `_wayIn`).
 - **The skidway:** two grooves down the middle of every bench and ramp, sleepers across the ramps, a snubbing post at each
   ramp's head. On bench 2 a loaded sledge, its rope made off for a short stop (`pits-sledge`, with a collider against
   the face, clear of the way).

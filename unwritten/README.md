@@ -406,6 +406,8 @@ src/
     firstStratum.js       the level: geometry batches + collision shapes
     places.js             named places (shown as you enter them, kept in the journal) and the Hollowfolk names for them
     flora.js water.js sky.js distant.js terrain.js
+    lod.js                drawing less: big meshes cut into map squares, coarser copies for shadows and far off
+    small.js              small loose things: no shadow past a distance set by their size, then not drawn
     moods.js              each place's grade, haze and 'how written' it is (blended by where he stands)
     fauna.js              glaze moths (swarms that scatter from him and drift back) and drifting dust
     sherdlings.js         the little rows: colonies, hiding, curiosity, listening, shell swaps, Brann's shooing, the line
@@ -480,8 +482,8 @@ src/
 
 Measured in the laboratory panel (FPS, frame time, draw calls, triangles, resolution).
 
-- Desktop preset: ~1.0 M triangles in the area, ~55 draw calls, 4096 shadow map.
-- Mobile preset (auto-selected on touch devices): ~0.5 M triangles, 2048 shadow map.
+- Desktop preset: ~2.1 M triangles a frame at the Hollow with its people there, shadows included, ~390 draw calls, 4096 shadow map.
+- Mobile preset (auto-selected on touch devices): ~1.4 M triangles there, ~375 draw calls, 2048 shadow map.
 - Everything static is merged into a handful of batches per material; ground plants are instanced;
   all banding comes from one small atlas texture and procedural shading — there are no image assets.
 - Adaptive resolution lowers the pixel ratio only after sustained slow frames and raises it again
