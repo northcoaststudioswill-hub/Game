@@ -22,7 +22,7 @@ S.place(1, P[0].pos.x - 4.2 * (P[0].pos.x - P[1].pos.x) / d0, P[0].pos.z - 4.2 *
 const warned = toasts.some((t) => /slipping/i.test(t)); S.place(1, P[0].pos.x - 2 * (P[0].pos.x - P[1].pos.x) / gap(), P[0].pos.z - 2 * (P[0].pos.z - P[1].pos.z) / gap(), P[1].yaw); S.step(60);
 ck(warned && g.moving.held.length === 2, 'a sudden stretch warns you it\'s slipping, and closing up saves it');
 // staying apart drops it
-{ const mx = (P[0].pos.x + P[1].pos.x) / 2, mz = (P[0].pos.z + P[1].pos.z) / 2, ux = (P[0].pos.x - mx) / (gap() / 2), uz = (P[0].pos.z - mz) / (gap() / 2); S.walk({ 0: { x: mx + ux * 12, z: mz + uz * 12 }, 1: { x: mx - ux * 12, z: mz - uz * 12 } }, { maxS: 6, stop: 0.5 }); S.step(30); }
+{ const mx = (P[0].pos.x + P[1].pos.x) / 2, mz = (P[0].pos.z + P[1].pos.z) / 2, ux = (P[0].pos.x - mx) / (gap() / 2), uz = (P[0].pos.z - mz) / (gap() / 2); for (let i = 0; i < 300 && g.moving.held.length; i++) { S.steer(0, mx + ux * 12, mz + uz * 12, { stop: 0.5 }); S.steer(1, mx - ux * 12, mz - uz * 12, { stop: 0.5 }); S.step(1); } S.stick(0, 0, 0); S.stick(1, 0, 0); S.step(30); }
 ck(g.moving.held.length === 0 && toasts.some((t) => /slipped|Thump/.test(t)), 'pulling apart on purpose still sets it down');
 // carry it all the way together
 lift(); ck(g.moving.held.length === 2, 'you pick it up again');

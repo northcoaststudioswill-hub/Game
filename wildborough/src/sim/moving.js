@@ -82,17 +82,20 @@ export class Moving {
     const T = this.trails || (this.trails = new Map()), mine = T.get(p) || T.set(p, []).get(p), e = mine[mine.length - 1];
     if (!e || Math.hypot(e[0] - p.pos.x, e[1] - p.pos.z) > 0.35) { mine.push([p.pos.x, p.pos.z]); if (mine.length > 24) mine.shift(); }
     const o = this.held.find((q) => q !== p); const dx = o.pos.x - p.pos.x, dz = o.pos.z - p.pos.z, d = Math.hypot(dx, dz);
-    if (d < 2.4) return null; const sp = Math.hypot(tx, tz); if (sp > 0.5 && (tx * dx + tz * dz) / (sp * d) < -0.3) return null;
-    const pull = Math.min(2.6, (d - 2.4) * 2.2);
+    if (d < 2.4) return null; const sp = Math.hypot(tx, tz), J = this.J, away = -(tx * dx + tz * dz) / d, pull = Math.min(2.6, (d - 2.4) * 2.2); this.off = this.off || new Map(); this.off.set(p, sp > 0.5 ? away / sp : 0);
+    // at arm's length you can't outrun it: whoever's nearer the door leads, the other is drawn along after them. (Both hauling dead away from each other: nobody goes anywhere, and in the end it drops.)
+    const apart = (this.off.get(p) || 0) > 0.9 && (this.off.get(o) || 0) > 0.9, leads = Math.hypot(p.pos.x - J.tx, p.pos.z - J.tz) < Math.hypot(o.pos.x - J.tx, o.pos.z - J.tz); let drawn = sp < 0.3;
+    if (sp > 0.5 && away / sp > 0.3) { if (d < STRETCH - 0.7) return null; const k = Math.min(1, (d - STRETCH + 0.7) / 0.5) * away; if (apart) return [dx / d * k * 0.9, dz / d * k * 0.9]; if (leads) return [dx / d * k * 0.75, dz / d * k * 0.75]; drawn = true; }
+    else if (!leads && d > STRETCH - 0.6) drawn = true;
     // just holding on: head for your partner, or if a wall is in the way, for their latest footprint you can walk straight to, so
     // you go round the corner they went round (you used to be dragged at the wall and stop dead)
     const f = T.get(o);
-    if (sp < 0.3 && f && f.length > 1 && !this.canWalk(p, o.pos.x, o.pos.z)) {
+    if (drawn && f && f.length > 1 && !this.canWalk(p, o.pos.x, o.pos.z)) {
       let at = 0, m = 1e9; f.forEach((q, k) => { const a = Math.hypot(q[0] - p.pos.x, q[1] - p.pos.z); if (a < m) { m = a; at = k; } }); // how far along their steps you are: never go back
       let q = f[Math.min(f.length - 1, m < 0.5 ? at + 1 : at)]; for (let k = f.length - 1; k > at; k -= 2) if (this.canWalk(p, f[k][0], f[k][1])) { q = f[k]; break; }
-      const x = q[0] - p.pos.x, z = q[1] - p.pos.z, L = Math.hypot(x, z); if (L > 0.15) return [x / L * pull, z / L * pull];
+      const x = q[0] - p.pos.x, z = q[1] - p.pos.z, L = Math.hypot(x, z); if (L > 0.15) return [x / L * pull - tx, z / L * pull - tz];
     }
-    return [dx / d * pull, dz / d * pull];
+    return drawn ? [dx / d * pull - tx, dz / d * pull - tz] : [dx / d * pull, dz / d * pull];
   }
   /** Can you walk straight from where you stand to (x, z)? */
   canWalk(p, x, z) {
@@ -152,8 +155,10 @@ export class Moving {
     if (d > STRETCH + (this.npcHold ? 2.5 : 0)) {
       this.slipT = (this.slipT || 0) + dt;
       if (!this.slipWarned && !this.npcHold) { this.slipWarned = true; g.toast(null, '🛋️ It\'s slipping! Close up!'); for (const q of this.held) g.input && g.input.rumble && g.input.rumble(q.source, 0.2, 80); }
-      if (this.slipT > 1.1) { this.slipT = 0; this.slipWarned = false; this.setDown(null, true); return; }
+      if (this.slipT > (this.npcHold ? 1.1 : 3)) { this.slipT = 0; this.slipWarned = false; this.setDown(null, true); return; }
     } else { this.slipT = 0; if (d < STRETCH - 0.8) this.slipWarned = false; }
+    // both of you hauling dead away from each other, and keeping it up: that's how you put it down in a temper
+    const O = this.off, both = this.held.length === 2 && O && d > STRETCH - 1 && this.held.every((q) => (O.get(q) || 0) > 0.9); this.apartT = both ? (this.apartT || 0) + dt : 0; if (this.apartT > 2.5) { this.apartT = 0; this.setDown(null, true); return; }
     J.x = (A.pos.x + Bq.pos.x) / 2; J.z = (A.pos.z + Bq.pos.z) / 2; if (d > 0.3) J.yaw = Math.atan2(ex, ez) + Math.PI / 2;
     this.place();
     if (Math.hypot(J.x - J.tx, J.z - J.tz) < 3) this.deliver();
