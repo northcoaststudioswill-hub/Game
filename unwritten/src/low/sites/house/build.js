@@ -34,7 +34,7 @@ export function* buildHouse(site) {
   // ---- the roof
   arch.push(roofTop(strata)); yield; { const g = ceiling(strata); yield; const m = site.mesh(g, mats.arch, { name: 'house-ceiling' }); out.ceiling = m; } yield;
   arch.push(eyeRing(strata)); { const m = site.mesh(mergeSed(arch), mats.arch, { name: 'house-roof' }); out.roof = m; } yield;
-  arch.length = 0; for (const P of PILLARS) { arch.push(pillar(strata, P)); W.addCylinder({ x: P.x, z: P.z, r: 0.74, y0: FY - 1, y1: FY + P.h, walkable: false, tag: 'low-house' }); if (P.i % 2) yield; }
+  arch.length = 0; for (const P of PILLARS) { arch.push(pillar(strata, P)); W.addCylinder({ x: P.x, z: P.z, r: 0.74, y0: FY - 1, y1: FY + P.h, walkable: false, blocksCamera: false, tag: 'low-house' }); if (P.i % 2) yield; }
   out.pillars = site.mesh(mergeSed(arch), mats.arch, { name: 'house-pillars' }); yield;
   for (const [a, b, y0] of [[EYEC, 3.6, 7.6], [3.6, 5.6, 6.1], [5.6, 7.8, 5.0], [7.8, 9.7, 4.5]]) W.addRing({ x: C.x, z: C.z, rIn: a, rOut: b, y0: FY + y0, y1: FY + y0 + 3, solid: false, tag: 'low-house-roof' });
   for (const g of timbers(strata)) wood.push(g); yield;

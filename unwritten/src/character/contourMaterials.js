@@ -692,6 +692,15 @@ export function createContourMaterials(uniforms) {
     vertexShader: RIBBON_VERT, fragmentShader: RIBBON_FRAG,
     transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide, fog: true,
   });
+  // His lines through whatever stands between him and the camera, faint. Only where something is nearer than him by more
+  // than half a metre, so his own far side never shows through his near one. (character.js seen())
+  const ghost = () => {
+    const m = ribbon(1), end = (src) => src.lastIndexOf('}'), V = RIBBON_VERT, F = RIBBON_FRAG;
+    m.uniforms.uGhost = { value: 0 }; m.depthFunc = THREE.GreaterDepth;
+    m.vertexShader = V.slice(0, end(V)) + '  { vec4 q = projectionMatrix * vec4(mv.xyz * max(0.05, 1.0 - 0.55 / max(length(mv.xyz), 0.01)), 1.0); gl_Position.z = q.z / q.w * gl_Position.w; }\n' + V.slice(end(V));
+    m.fragmentShader = 'uniform float uGhost;\n' + F.slice(0, end(F)) + '  gl_FragColor.a *= uGhost;\n' + F.slice(end(F));
+    return m;
+  };
   const shellBase = {
     vertexShader: SHELL_VERT, fragmentShader: SHELL_FRAG, fog: true, side: THREE.FrontSide,
   };
@@ -705,6 +714,7 @@ export function createContourMaterials(uniforms) {
     front: ribbon(1),
     energy: ribbon(2),
     crest: ribbon(3),
+    ghost: ghost(),
     sections: new THREE.ShaderMaterial({
       uniforms: shared(), vertexShader: SECTION_VERT, fragmentShader: SECTION_FRAG,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,

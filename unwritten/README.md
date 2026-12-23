@@ -397,7 +397,8 @@ src/
   physics/
     colliders.js          height function + boxes / ramps / stairs / cylinders / ring walls
     controller.js         kinematic character controller (state machine)
-  camera/  input/         orbit camera with collision; keyboard-mouse, gamepad, touch
+  camera/  input/         orbit camera with collision (climbs over a wall close behind him, steps past his shoulder with
+                          his back to one, passes pillars and jars); keyboard-mouse, gamepad, touch
   world/
     strata.js             stratigraphic columns, atlas, stratify(): layers -> geometry + shading
     sedimentMaterial.js   the sediment shader (inside three's lighting / shadow / fog)
@@ -527,6 +528,12 @@ The terrain shader (`src/world/sedimentMaterial.js`) draws the ground as WORLD.m
 
 By Brann's bench lies one of Hiv's pierced stones that the frost split, the crack round its middle
 and a daub of Hann's clay pressed in, waiting to be mended (Brann says so, at work).
+
+Past the Low Gate the ground has near detail as well (`src/low/ground/mat.js`: grain, stones, cracked clay, the
+beds standing out of a rock face), and in the Descent, Ahn-Meru and the Clay Pits `src/world/underfoot.js` lays
+loose things on it: gravel and blocks at the banks' feet, curled clay, broken ware by the domes, dry grass.
+
+Whatever stands between him and the camera, his lines show through it faintly (`character.js seen()`).
 
 Settings > Picture > **Atmosphere**: Full, Light (no shafts, 2× multisampling) or Off (straight to
 the screen, as before).

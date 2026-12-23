@@ -37,8 +37,14 @@ function* slopes(H, d, k) {
 export const TILES = {};
 export function tiles() { if (!TILES.grit) { TILES.grit = tile(4); TILES.pan = tile(4); TILES.rock = tile(4); } return TILES; }
 
+let _work = null;
+/** The one filling of them there is, whoever asks first (the first levels are walked before the land is laid). */
+export const tileWork = () => _work || (_work = makeTiles());
+let _full = false;
+export function fillTiles(ms) { if (_full) return; const t0 = performance.now(), W = tileWork(); do { if (W.next().done) { _full = true; return; } } while (performance.now() - t0 < ms); }
+
 /** Fills the three: a generator, a millisecond or two at a step. */
-export function* makeTiles() {
+function* makeTiles() {
   tiles(); const r = makeRng(9041), H = new Float32Array(N * N);
   { // stones: flat-topped, each with its own corners, the big ones first and few
     const d = TILES.grit.image.data, T = new Float32Array(N * N).fill(0.5);

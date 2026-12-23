@@ -93,6 +93,16 @@ const SHEEN = `#include <emissivemap_fragment>
     #endif
   }`;
 
+/** The dark inside the doorways and windows: it thins away before the eye as the walls round it do. */
+export function darkMat(uni) {
+  const m = new THREE.MeshBasicMaterial({ color: '#17120f' });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uTownP = uni.uTownP; sh.vertexShader = 'varying vec3 vWPos;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'varying vec3 vWPos; uniform vec4 uTownP;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', CUT);
+  };
+  m.customProgramCacheKey = () => 'low-town-dark'; return m;
+}
+
 function wetten(mat, uni, { cut = false, plates = false } = {}) {
   const was = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {

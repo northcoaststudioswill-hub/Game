@@ -39,7 +39,7 @@ function* arcade(W, K, C, r) {
     if (f > 0) {
       const g = (y) => f + 0.35 - (i < 2 ? 0.05 : 0.62) * (y - y0) / spring;
       W.box(x, z, p + 0.16, p + 0.16, 0, y0 - 0.2, y0 + 0.26, SHADE, (_, y) => g(y)); W.box(x, z, p, p, 0, y0 + 0.26, y0 + spring - 0.3, PAPER, (_, y) => g(y), { cut: 3 }); W.box(x, z, p + 0.14, p + 0.14, 0, y0 + spring - 0.3, y0 + spring, TERRA2, (_, y) => g(y) - 0.1);
-      C.addBox({ x, z, hx: p + 0.1, hz: p + 0.1, yaw: 0, y0: y0 - 1, y1: y0 + spring, climbable: false, walkable: false, tag: 'blank' });
+      C.addBox({ x, z, hx: p + 0.1, hz: p + 0.1, yaw: 0, y0: y0 - 1, y1: y0 + spring, climbable: false, walkable: false, blocksCamera: false, tag: 'blank' });
     }
     const live = i > 2 ? 0.02 : 0, q = [[-p, -p], [p, -p], [p, p], [-p, p]];
     if (i < 5) for (const [a, b] of [[0.0, 0.16], [spring - 0.3, 0.14], [spring, 0.14]]) box4(q, (u, v) => K.line([x + u[0] + Math.sign(u[0]) * b, y0 + a + 0.03, z + u[1] + Math.sign(u[1]) * b], [x + v[0] + Math.sign(v[0]) * b, y0 + a + 0.03, z + v[1] + Math.sign(v[1]) * b], i < 3 ? PENCIL : FAINT, 0.024, { over: 0.25, live }));

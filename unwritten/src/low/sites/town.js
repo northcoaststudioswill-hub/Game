@@ -17,7 +17,7 @@ import { mergeSed } from '../../world/strata.js';
 import { FLAGS, LAKE, RESTS } from '../plan.js';
 import { Site } from './site.js';
 import { C, TOWER, height, mask, own, polar, inTown } from './town/shape.js';
-import { UNI, townMats } from './town/mats.js';
+import { UNI, townMats, darkMat } from './town/mats.js';
 import { groundGeometry } from './town/ground.js';
 import { fabric } from './town/build.js';
 import { buildFar } from './town/far.js';
@@ -68,7 +68,7 @@ export class Town extends Site {
     for (let q = 0; q < 4; q++) { this.quarters[q] = this.mesh(mergeSed([...bins.arch[q], bins.small[q].build()]), M.arch, { name: 'low-town-arch-' + q }); yield; }
     this.mesh(mergeSed([bins.floor.build(), ...bins.floorBig]), M.floor, { cast: false, name: 'low-town-floor' }); yield;
     this.mesh(mergeSed(bins.stone), M.stone, { name: 'low-town-rock' });
-    this.mesh(bins.dark.build(), new THREE.MeshBasicMaterial({ color: '#17120f' }), { cast: false, name: 'low-town-dark' }).receiveShadow = false; yield;
+    this.mesh(bins.dark.build(), darkMat(this.uni), { cast: false, name: 'low-town-dark' }).receiveShadow = false; yield;
     // the deep turns him back: after the world's own bounds
     const was = col.bounds; col.bounds = (pos, r) => { if (was) was(pos, r); this.lake.bound(col, pos); };
     // every step in the ground here is hidden in a wall with its own collider: the slope of the ground under a wall's

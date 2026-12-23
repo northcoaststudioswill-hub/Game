@@ -26,7 +26,8 @@ import { setEastBounds } from '../world/layout.js';
 import { clampLevel } from '../descent/level/ground.js';
 import { A, SPIRE, REST, ARENA, DOOR } from './plan.js';
 import { groundTable, groundAt, walkAt, topAt, inMeru, floorAt, groundHere, unionBounds, DOMES, SEGS, DOOR_O as O } from './level/ground.js';
-import { groundGeometry, spireGeometry, wholeDomes, cavedWall, fallenGeometry, fallenColliders, sherdHeaps, laidOut, endPieces, cleftStones, roadEast, SPIRE_FOOT } from './level/scenery.js';
+import { groundGeometry, spireGeometry, wholeDomes, cavedWall, fallenGeometry, fallenColliders, sherdHeaps, laidOut, endPieces, cleftStones, roadEast, SPIRE_FOOT, floorCoord } from './level/scenery.js';
+import { Underfoot, grounded, nearMats } from '../world/underfoot.js';
 import { BrannsDoor, DOOR_FLAG, DW } from './level/door.js';
 
 export { groundAt, walkAt, topAt, inMeru, floorAt };
@@ -66,7 +67,7 @@ export class MeruLevel {
     this.detail = new THREE.Group(); this.detail.name = 'meru-detail'; this.near.add(this.detail);
     this.near.visible = false;
     this._game = null; this._items = null; this._dust = null; this._reached = false;
-    const C = world.collision, strata = world.strata, mats = world.mats;
+    const C = world.collision, strata = world.strata, mats = world.mats, near = nearMats(world), fd = (x, z) => floorAt(x, z).d;
 
     // the ground here is ours: the level's table, and the fallen top's walked surface where it is higher
     groundTable();
@@ -97,7 +98,7 @@ export class MeruLevel {
 
     // the big shapes, near and far
     const domesNear = wholeDomes(strata, 1), domesFar = wholeDomes(strata, 2.6), sherds = sherdHeaps(strata);
-    mk(this.near, 'meru-ground', mergeSed([groundGeometry(strata, 1), ...domesNear.sand, ...sherds.sand]), mats.terrain);
+    mk(this.near, 'meru-ground', grounded(mergeSed([groundGeometry(strata, 1), ...domesNear.sand, ...sherds.sand]), fd, 0.8), near.ground);
     mk(this.near, 'meru-big', mergeSed([spireGeometry(strata, 1), ...domesNear.geos, ...fallenGeometry(strata, 1), ...wNear.flatMap((w) => w.geos)]), mats.arch, true);
     mk(this.far, 'meru-big-far', mergeSed([spireGeometry(strata, 3), ...domesFar.geos, ...fallenGeometry(strata, 2.5), ...wFar.flatMap((w) => w.geos)]), mats.arch, false);
     C.addCylinder({ x: SPIRE.x, z: SPIRE.z, r: SPIRE_FOOT, y0: SPIRE.y0 - 4, y1: SPIRE.y0 + SPIRE.h, walkable: false, tag: 'meru' });
@@ -107,7 +108,9 @@ export class MeruLevel {
     // the small things, near only
     const steps = cleftStones(strata), road = roadEast(strata), laid = laidOut(strata); this.laid = laid.at;
     mk(this.detail, 'meru-sherds', mergeSed([...sherds.geos, ...laid.geos, ...road.stone]), mats.arch, true);
-    mk(this.detail, 'meru-stones', mergeSed(steps.stone), mats.stone, true);
+    mk(this.detail, 'meru-stones', mergeSed(steps.stone), near.stone, true);
+    this.under = new Underfoot(world, this.near, { id: 'meru', box: [250, -12, 357, 92], y: walkAt, d: fd, coord: (x, y, z) => floorCoord(strata, x, y, z), pan: 0.8, grow: 0.8, seed: 12,
+      ware: DOMES.map((D) => [D.x, D.z, D.r]), bare: (x, z) => !groundHere(x, z) || Math.hypot(x - SPIRE.x, z - SPIRE.z) < SPIRE_FOOT + 0.3 });
     mk(this.detail, 'meru-flags', mergeSed([...steps.floor, ...road.floor]), mats.floor || mats.arch);
     for (const [x, z, hx, hz, yaw, y0, y1] of steps.boxes) C.addBox({ x, z, hx, hz, yaw, y0, y1, walkable: true, climbable: false, tag: 'meru' });
     for (const [x, z] of endPieces()) C.addCylinder({ x, z, r: 0.7, y0: ARENA.y - 0.5, y1: ARENA.y + 0.22, walkable: true, climbable: false, tag: 'meru' });
@@ -206,6 +209,7 @@ export class MeruLevel {
     const det = this.detail.visible ? dA < 76 : dA < 70;
     if (this.detail.visible !== det) this.detail.visible = det;
     if (!near) { if (this.door.t >= 0) this.door.setOpen(); return; }   // (brought down while he is far off: it is simply down)
+    this.under.update(dt, p);
     // the first time he comes out of the cleft into the hollow
     const g = this._game;
     if (!this._reached && dA < 41.5 && inMeru(p.x, p.z)) {

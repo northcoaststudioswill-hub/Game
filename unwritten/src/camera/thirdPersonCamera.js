@@ -63,8 +63,10 @@ export class ThirdPersonCamera {
     const h = 1.42 - 0.42 * ctrl.crouchAmt;
     // aiming: slide over his right shoulder and come a little closer, so the arm and the line of fire show
     this.shoulder = damp(this.shoulder, ctrl.aim > 0.5 ? 1 : 0, 5, dt);
-    const sh = this.shoulder * 0.85 + (this.lockW || 0) * 0.6 * (1 - this.shoulder);   // Focus: over his right shoulder, so the one held shows past him
+    const sh = this.shoulder * 0.85 + (this.lockW || 0) * 0.6 * (1 - this.shoulder) + (this.side || 0);   // Focus: over his right shoulder, so the one held shows past him
     const tx = ctrl.pos.x - Math.cos(this.yaw) * sh + fdx, ty = ctrl.pos.y + h - 0.06 * this.shoulder - 0.3 * (this.frameW || 0), tz = ctrl.pos.z + Math.sin(this.yaw) * sh + fdz;
+    // (set down somewhere else all at once: the view goes with him, not after him through whatever lies between)
+    const P = this._at || (this._at = new THREE.Vector3(1e9, 0, 0)); if (P.distanceTo(ctrl.pos) > 1 + 20 * dt) this._init = false; P.copy(ctrl.pos);
     if (!this._init) { this.target.set(tx, ty, tz); this._init = true; }
     this.target.x = damp(this.target.x, tx, 16, dt); this.target.z = damp(this.target.z, tz, 16, dt);
     // on the ground the look-at point is carried at the body's own vertical speed (smooth on a stair) and only
@@ -77,14 +79,41 @@ export class ThirdPersonCamera {
     // going up, a little the other way
     const want = onGround && ctrl.speed > 0.8 ? 0.2 * smoothstep(0.4, 2.4, -gvy) - 0.06 * smoothstep(0.4, 2.0, gvy) : 0;
     this.tilt = damp(this.tilt || 0, want * (this.idleLook > 0.8 ? 1 : 0.35), 1.6, dt);
-    const pitch = clamp(this.pitch + this.tilt, -1.05, 1.38);
+    const dist = this.distance * (1 - 0.28 * this.shoulder) * (1 - 0.25 * (this.frameW || 0)), W = this.world, T = this.target, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+    const cast = (q) => (W ? W.cameraCast(T.x, T.y, T.z, T.x - sy * Math.cos(q) * dist, T.y + Math.sin(q) * dist, T.z - cy * Math.cos(q) * dist, 0.24) : 1);
+    // A wall close behind him (an alley, a bank): rather than be driven up against his back the view climbs, if there is more
+    // room higher up, and looks down over his head. Looked into only while there is a wall, four times a second.
+    const base = clamp(this.pitch + this.tilt, -1.05, 1.38);
+    if ((this._liftT = (this._liftT || 0) - dt) <= 0) {
+      this._liftT = 0.25; this.liftTo = 0; this.sideTo = 0;
+      if (W && base > -0.25 && this.shoulder < 0.3) {
+        // (looked for from where he is, not from past his shoulder)
+        const cast = (q) => W.cameraCast(ctrl.pos.x, T.y, ctrl.pos.z, ctrl.pos.x - sy * Math.cos(q) * dist, T.y + Math.sin(q) * dist, ctrl.pos.z - cy * Math.cos(q) * dist, 0.24);
+        const need = Math.min(2.7, dist * 0.8); let best = dist * cast(base);
+        if (best < need) for (const l of [0.3, 0.55, 0.8]) { if (base + l > 1.3) break; const f = dist * cast(base + l); if (f > best + 0.35) { best = f; this.liftTo = l; if (f >= need) break; } }
+        else if (this.lockW < 0.5) {
+          // (room enough, but something low the camera goes through is in the way, a jar, a flight of steps: over the top of it)
+          const clear = (q) => W.firstBetween(ctrl.pos.x, T.y, ctrl.pos.z, ctrl.pos.x - sy * Math.cos(q) * dist, T.y + Math.sin(q) * dist, ctrl.pos.z - cy * Math.cos(q) * dist, 0.05) >= 1;
+          if (!clear(base)) for (const l of [0.22, 0.42]) if (base + l < 1.3 && dist * cast(base + l) >= need && clear(base + l)) { this.liftTo = l; break; }
+        }
+        // (nor any room higher up: his back is to a wall. Then past his shoulder, on the side with more room)
+        if (best < 1.15) { const X = ctrl.pos.x, Y = T.y, Z = ctrl.pos.z, room = (s) => { const f = W.cameraCast(X, Y, Z, X - cy * s, Y, Z + sy * s, 0.2); return f * Math.abs(s); }, r = room(0.8), q = room(-0.8); this.sideTo = r >= q - 0.1 ? Math.max(0, r - 0.05) : -Math.max(0, q - 0.05); }
+      }
+    }
+    { const m = 0.25 + 0.6 * this.current; this.side = damp(this.side || 0, clamp(this.sideTo, -m, m), 5, dt); }   // (never so far that he leaves the picture)
+    this.lift = damp(this.lift || 0, this.liftTo, this.liftTo > (this.lift || 0) ? 5 : 2.2, dt);
+    const pitch = clamp(base + this.lift, -1.05, 1.38);
 
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const fx = Math.sin(this.yaw) * cp, fz = Math.cos(this.yaw) * cp;
-    const dist = this.distance * (1 - 0.28 * this.shoulder) * (1 - 0.25 * (this.frameW || 0));
-    const bx = this.target.x - fx * dist, by = this.target.y + sp * dist, bz = this.target.z - fz * dist;
-    const free = this.world ? this.world.cameraCast(this.target.x, this.target.y, this.target.z, bx, by, bz, 0.24) : 1;
-    const allowed = Math.max(0.45, dist * free - 0.05);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch), fx = sy * cp, fz = cy * cp;
+    let allowed = Math.max(0.45, dist * cast(pitch) - 0.05);
+    // Things the camera may pass through (posts, jars, lintels): his lines show through what is in the way (character.js), and
+    // where it stands nearer the camera than him, big in the picture, the camera comes in past it once it has stayed there a moment.
+    { const l = Math.min(dist, allowed), f = W && l > 0.9 ? W.firstBetween(T.x, T.y, T.z, T.x - fx * l, T.y + sp * l, T.z - fz * l, 0.05) * l : l, hid = f < l - 0.02;
+      this.hidden = damp(this.hidden || 0, hid ? 1 : 0, 9, dt);
+      this._softT = hid && f > 2.2 ? Math.min(0.4, (this._softT || 0) + dt) : Math.max(0, (this._softT || 0) - dt * 0.5);
+      const soft = this._softT > 0.25 && hid && f > 2.2 ? f - 0.3 : allowed;
+      this.soft = Math.min(allowed, soft < (this.soft ?? allowed) ? damp(this.soft ?? allowed, soft, 6, dt) : damp(this.soft ?? allowed, soft, 2.5, dt)); }
+    allowed = Math.min(allowed, Math.max(this.soft, 1.9));
     this.current = allowed < this.current ? damp(this.current, allowed, 40, dt) : damp(this.current, allowed, 4.5, dt);
     if (this.current > allowed + 0.3) this.current = allowed + 0.3;
 

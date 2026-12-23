@@ -880,7 +880,7 @@ class Game {
       this.village.update(dt, c);
       if (this.encounters) { this.encounters.update(dt); this.encounters.refresh(); }
     }
-    this.cam.update(dt, input, c);
+    this.cam.update(dt, input, c); this.character.seen(!this.cine);
     if (this.cine) this._cinema(dt);
     this.world.update(dt, this.time, this.camera, { x: c.pos.x, y: c.pos.y, z: c.pos.z, speed: c.speed });
     this.character.update(dt, this.time, this.camera, this.renderer);

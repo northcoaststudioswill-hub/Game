@@ -11,6 +11,13 @@ import { damp, clamp01 } from '../core/math.js';
 
 export { REGION };
 
+/** Every nth of a set of ribbons, sharing its vertices. */
+function thinned(geo, n) {
+  const I = geo.index.array, out = []; let line = 0, last = [-1, -1, -1];
+  for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i + 1], I[i + 2]]; if (i && !t.some((v) => last.includes(v))) line++; if (line % n === 0) out.push(t[0], t[1], t[2]); last = t; }
+  const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(out); g.boundingSphere = geo.boundingSphere; return g;
+}
+
 export class ContourCharacter {
   constructor(options = {}) {
     this.group = new THREE.Group();
@@ -78,6 +85,7 @@ export class ContourCharacter {
     this.meshes.inner.userData.sharedGeo = true;
     mk('front', geo.contour, M.front, 25, true);
     mk('crest', geo.crest, M.crest, 25.5);
+    mk('ghost', thinned(geo.contour, 2), M.ghost, 25.8);
 
     // eyes ride on the head bone
     const headR = this.anatomy.regions.find((r) => r.name === 'head');
@@ -102,6 +110,9 @@ export class ContourCharacter {
     this.applyConstructionView();
     if (helperWasOn) this.showSkeleton(true);
   }
+
+  /** His lines through whatever stands between him and the camera (not in a scene, nor in the lab's other views). */
+  seen(on) { const g = this.meshes.ghost; if (!g) return; this.materials.ghost.uniforms.uGhost.value = 0.85; g.visible = on && this.constructionView === 0; }
 
   // ---- lab hooks
   setDensity(d) { this.options.density = d; this.build(); }

@@ -39,6 +39,7 @@ class Shape {
   set br(v) { this._br = v; if (this._cw) this._cw._moved(this); }
 }
 
+const FADES = /^(low-)?(town|kiln)/;                         // (the Drowned Town's and the kiln's materials: low/sites/town/mats.js, kiln/build.js)
 export class BoxShape extends Shape {
   /** o: x,z,hx,hz,yaw,y0,y1 [,yEnd: top height at local +z for ramps] [,steps: n for stairs] */
   constructor(o) {
@@ -304,7 +305,7 @@ export class CollisionWorld {
   }
 
   /** True if a sphere at p intersects anything (camera probe). */
-  blocked(x, y, z, r) {
+  blocked(x, y, z, r, all = false) {
     if (y < this.terrain(x, z) + r) return true;
     this._check();
     const S = this.shapes, inv = this._inv, nx = this._nx, off = this._off, ids = this._ids;
@@ -313,19 +314,31 @@ export class CollisionWorld {
     const ja = Math.max(0, Math.floor((z - r - this._gz) * inv)), jb = Math.min(this._nz - 1, Math.floor((z + r - this._gz) * inv));
     for (let j = ja; j <= jb; j++) for (let k = ia; k <= ib; k++) {
       const c = j * nx + k;
-      for (let q = off[c], e = off[c + 1]; q < e; q++) if (this._blocks(S[ids[q]], x, y, z, r)) return true;
+      for (let q = off[c], e = off[c + 1]; q < e; q++) if (this._blocks(S[ids[q]], x, y, z, r, all)) return true;
     }
-    for (const s of this._always) if (this._blocks(s, x, y, z, r)) return true;
+    for (const s of this._always) if (this._blocks(s, x, y, z, r, all)) return true;
     return false;
   }
-  _blocks(s, x, y, z, r) {
-    if (!s.blocksCamera) return false;
+  _blocks(s, x, y, z, r, all) {
+    // (a flight's treads stand up to a whole step over the line its ground is: the camera keeps over them)
+    if (all && !s.blocksCamera && FADES.test(s.tag)) return false;
+    if (!s.blocksCamera && !all && !(s.steps && s.yEnd !== null)) return false;
     const dx = x - s.x, dz = z - s.z, rr = s.br + r;
     if (dx * dx + dz * dz > rr * rr) return false;
     if (y < s.y0 - r) return false;
     if (s.sd(x, z) >= r) return false;
+    if (!s.blocksCamera && !all) return y < s.top(x, z) + Math.abs(s.y1 - s.yEnd) / s.steps + 0.12 && y > s.top(x, z) - 1;
     if (y > s.top(x, z) + r) return false;
     return true;
+  }
+
+  /** The first thing at all on the way from a to b (those the camera goes through as well, but for the places whose walls
+   *  thin away before it of themselves), as a fraction of it; 1: nothing.
+   *  Looked for from `skip` metres on. */
+  firstBetween(ax, ay, az, bx, by, bz, r, skip = 0.5) {
+    const len = Math.hypot(bx - ax, by - ay, bz - az), n = Math.ceil((len - skip) / 0.16);
+    for (let i = 0; i <= n; i++) { const t = Math.min(1, (skip + i * 0.16) / len); if (this.blocked(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, r, true)) return t; }
+    return 1;
   }
 
   /** Sweeps a sphere from a to b; returns the furthest free fraction of the segment. */

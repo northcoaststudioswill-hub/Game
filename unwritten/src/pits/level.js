@@ -26,9 +26,10 @@ import { smoothstep, makeRng } from '../core/math.js';
 import { ROW, mergeSed } from '../world/strata.js';
 import { setEastBounds, getEastBounds } from '../world/layout.js';
 import { P, REST, FLOOR, POOL } from './plan.js';
-import { groundTable, groundAt, walkAt, groundHere, boundsGrid, inPits, floorAt, levelAt, inPool, unionBounds, WALK_IN, WALK_LOOP, WALK_STAIR } from './level/ground.js';
-import { J, FLIGHT, ST, SU, stairXZ, treadTop } from './level/field.js';
-import { groundPieces, faceGeometry, rampGeometry, ribGeometry, treadGeometry, flightGeometry, trackway, cutBlocks, clods, roadOn, printGeometry, buildPool } from './level/scenery.js';
+import { groundTable, groundAt, walkAt, groundHere, boundsGrid, boundsAt, inPits, floorAt, levelAt, inPool, unionBounds, WALK_IN, WALK_LOOP, WALK_STAIR } from './level/ground.js';
+import { J, FLIGHT, ST, SU, stairXZ, stairA, stairP, treadTop } from './level/field.js';
+import { groundPieces, faceGeometry, rampGeometry, ribGeometry, treadGeometry, flightGeometry, trackway, cutBlocks, clods, roadOn, printGeometry, buildPool, floorCoord } from './level/scenery.js';
+import { Underfoot, grounded, nearMats } from '../world/underfoot.js';
 import { StairBoard, DOOR_FLAG } from './level/door.js';
 
 export { groundAt, walkAt, inPits, floorAt, levelAt, inPool, WALK_IN, WALK_LOOP, WALK_STAIR };
@@ -44,7 +45,7 @@ export class PitsLevel {
     this.detail = new THREE.Group(); this.detail.name = 'pits-detail'; this.near.add(this.detail);
     this.near.visible = false;
     this._game = null; this._items = null; this._reached = false; this._mud = null;
-    const C = world.collision, strata = world.strata, mats = world.mats;
+    const C = world.collision, strata = world.strata, mats = world.mats, near = nearMats(world), fd = (x, z) => boundsAt(x, z);
 
     // the ground here is ours: the level's table (Ahn-Meru's own heights where the two overlap), and the ramps and the
     // stair's line where they stand over it
@@ -60,11 +61,11 @@ export class PitsLevel {
     const G = groundPieces(strata);
     const flight = flightGeometry(strata, FLIGHT, { row: ROW.FLOOR, seed: 5600 });
     const rib = ribGeometry(strata), ribFar = ribGeometry(strata, true);
-    mk(this.near, 'pits-ground', G.near, mats.terrain);
+    mk(this.near, 'pits-ground', grounded(G.near, fd, 1), near.ground);
     // (the worked faces, the ramps' cut edges, the rib and its treads: these throw shadows on the benches)
-    mk(this.near, 'pits-faces', mergeSed([...faceGeometry(strata), ...rampGeometry(strata), ...rib.geos, ...treadGeometry(strata)]), mats.terrain, true);
+    mk(this.near, 'pits-faces', mergeSed([...faceGeometry(strata), ...rampGeometry(strata), ...rib.geos, ...treadGeometry(strata)]), near.ground, true);
     // (the strip where Ahn-Meru's table overlaps this one is drawn only while Ahn-Meru's own near ground is not)
-    this.nearStrip = mk(this.near, 'pits-ground-strip', G.nearStrip, mats.terrain);
+    this.nearStrip = mk(this.near, 'pits-ground-strip', grounded(G.nearStrip, fd, 1), near.ground);
     mk(this.far, 'pits-ground-far', mergeSed([G.far, ...faceGeometry(strata, true), ...rampGeometry(strata, true), ...ribFar.geos]), mats.terrain);
     this.farStrip = mk(this.far, 'pits-ground-far-strip', G.farStrip, mats.terrain);
     for (const [x, z, hx, hz, yaw, y0, y1] of rib.boxes) C.addBox({ x, z, hx, hz, yaw, y0, y1, walkable: false, climbable: false, tag: 'pits' });
@@ -79,7 +80,8 @@ export class PitsLevel {
     const tw = trackway(strata), cb = cutBlocks(strata), ro = roadOn(strata);
     mk(this.detail, 'pits-arch', mergeSed([...tw.geos, ...ro.stone]), mats.arch, true);
     mk(this.detail, 'pits-flags', mergeSed([...flight.geos, ...ro.floor]), mats.floor || mats.arch);
-    mk(this.detail, 'pits-blocks', mergeSed([...cb.geos, ...clods(strata)]), mats.terrain, true);
+    mk(this.detail, 'pits-blocks', mergeSed([...cb.geos, ...clods(strata)]), near.ground, true);
+    this.under = new Underfoot(world, this.near, { id: 'pits', box: [359, -14, 462, 94], y: walkAt, d: fd, coord: (x, y, z) => floorCoord(strata, x, y, z), pan: 1, grow: 0.45, seed: 13, ware: [[REST.x, REST.z, 2]], bare: (x, z) => !groundHere(x, z) || inPool(x, z) || Math.abs(stairP(x, z)) < 2 && stairA(x, z) > 0 });
     for (const [x, z, hx, hz, yaw, y0, y1, walkable] of [...tw.boxes, ...cb.boxes]) C.addBox({ x, z, hx, hz, yaw, y0, y1, walkable, climbable: false, tag: 'pits' });
     // the prints, gone glassy
     { const m = new THREE.Mesh(printGeometry(ro.prints), new THREE.MeshStandardMaterial({ color: 0x2e3a36, roughness: 0.14, metalness: 0.0 })); m.name = 'pits-prints'; m.receiveShadow = true; this.detail.add(m); }
@@ -209,6 +211,7 @@ export class PitsLevel {
         }
       }
     }
+    if (near) this.under.update(dt, p);
     const ev = this.door.update(dt);
     if (ev === 'peg') this._sound('grind');
     if (ev === 'down') { this._mudBurst(); this._sound('down'); }

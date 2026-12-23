@@ -22,7 +22,7 @@ import { TABLE, MARGIN, WAY_IN } from './plan.js';
 import { lowField, roadAt, edgeIn } from './height.js';
 import { WAY_ON_PATH } from '../pits/level/field.js';
 import { lowMats, detail } from './ground/mat.js';
-import { makeTiles } from './ground/tex.js';
+import { tileWork } from './ground/tex.js';
 import { groundKind } from './ground/kind.js';
 
 const CH = 40, NC = (TABLE.nx - 1) / CH, FAR = 5;      // chunk: 40 cells (48 m); the far sheet takes every 5th sample
@@ -44,7 +44,7 @@ export class Land {
   constructor(world, group) {
     this.world = world; this.group = new THREE.Group(); this.group.name = 'low-land'; group.add(this.group);
     this.T = new Grid(X0, Z0, ST, NX, NZ); this._row = 0;
-    this.mats = lowMats(world); this._tiles = makeTiles();
+    this.mats = lowMats(world); this._tiles = tileWork();
     this.patches = []; this.chunks = new Map(); this.queue = []; this._shown = new Set(); this._farKey = '';
     this._buildFar();
   }

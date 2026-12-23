@@ -66,7 +66,7 @@ function* colonnade(W, K, C, r) {
       W.turned(x, z, [[y0 + 0.36, COL_R * 1.3, g(0.4)], [y0 + 0.44, COL_R * 1.36, g(0.4)], [y0 + 0.52, COL_R * 1.2, g(0.5)]], TERRA2, { seg: 14, part });
       W.turned(x, z, [[y0 + h - 0.62, COL_R * 0.88, g(h - 0.6)], [y0 + h - 0.5, COL_R * 1.02, g(h - 0.5)], [y0 + h - 0.4, COL_R * 1.32, g(h - 0.4)]], TEAL2, { seg: 14, part });
       W.box(x, z, 0.6, 0.6, 0, y0 + h - 0.4, y0 + h, PAPER, (_, y) => g(y - y0), o);
-      C.addCylinder({ x, z, r: 0.6, y0: y0 - 1, y1: y0 + 0.36, climbable: false, tag: 'blank' }); C.addCylinder({ x, z, r: COL_R + 0.08, y0: y0 - 1, y1: y0 + (f > 0.8 ? h : 3), climbable: false, walkable: false, tag: 'blank' });
+      C.addCylinder({ x, z, r: 0.6, y0: y0 - 1, y1: y0 + 0.36, climbable: false, tag: 'blank' }); C.addCylinder({ x, z, r: COL_R + 0.08, y0: y0 - 1, y1: y0 + (f > 0.8 ? h : 3), climbable: false, walkable: false, blocksCamera: false, tag: 'blank' });
     }
     yield;
   }
