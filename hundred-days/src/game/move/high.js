@@ -32,7 +32,7 @@ export class High {
     this.at = at; this.plates = PLATES.map((p) => ({ ...p, pos: p.belfry ? this.R.belfry.clone().add(V(0.95, 0, 0.95)) : at(p.at) }));
     this.hatches = S.map((s, i) => i).filter((i) => S[i].back).map((i) => Object.assign(at([i, 0.9, -2.3]), { yaw: Math.atan2(S[i].s, S[i].c) })); this._hatchMesh();
     this._plateMesh();
-    this.el = document.createElement('div'); this.el.id = 'leapHint'; this.el.className = 'hud plate'; this.el.hidden = true; this.el.innerHTML = '<i data-glyph="leap"></i><span></span>'; document.querySelector('#prompt').after(this.el);
+    this.el = document.createElement('div'); this.el.id = 'leapHint'; this.el.className = 'hud'; this.el.hidden = true; this.el.innerHTML = '<i data-glyph="leap"></i><span></span>'; document.querySelector('#prompt').after(this.el);
     this.el.addEventListener('pointerdown', (e) => { e.preventDefault(); game.input.pressed.add('leap'); });
     this.mark = iconSprite('goal', 0.95); this.mark.visible = false; game.scene.add(this.mark);
   }

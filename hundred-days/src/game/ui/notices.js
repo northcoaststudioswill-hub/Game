@@ -1,15 +1,17 @@
 /**
  * News, and the card that opens a day.
  *
- * Everything there is to be told goes through one queue and comes up in one place (#toast: at the left, over her spring), one
+ * Everything there is to be told goes through one queue and comes up in one place (#toast: at the left, under the goal), one
  * thing at a time. Each stays long enough to read, a waiting one hurries the present one along, and calls that can't wait
- * ("Go!", someone in danger) go to the front. Nothing is lost by looking away: the last ones are on the Tasks page, and the
+ * ("Go!", someone in danger) go to the front. Nothing is lost by looking away: the last ones are on the Today page, and the
  * satchel opens on whatever the latest was about. `danger` (true, or whose: a cast key) is a warning: at once, longer, louder, and
  * then the name stays under the day's goal until it is settled (#hDanger, hud.js).
  */
-import { drawDial, iconURL } from './icons.js';
+import { ICONS, dial, ic, setDial } from './kit.js';
 import { calm } from './prefs.js';
 const $ = (s) => document.querySelector(s);
+/** Kinds, as the icons of kit.js. */
+const ICON = { deliver: 'post2', mark: 'thread', goal: 'arrow' };
 const read = (t) => Math.min(9, 2.2 + t.length * 0.052);
 /** What a line is about: [picture, the page that says more]. */
 const KINDS = [[/won’t forget this/i, 'book', 'lives'], [/is in danger/i, 'key', 'people'], [/has run down|runs down/i, 'key'], [/Stillness|the grey|gone grey|goes grey/i, 'still', 'map'], [/trust you|counts you as|would do anything/i, 'star'], [/Delivered|satchel|in the bag|parcel|letter/i, 'deliver'], [/thread/i, 'mark']];
@@ -17,7 +19,7 @@ const KINDS = [[/won’t forget this/i, 'book', 'lives'], [/is in danger/i, 'key
 export class Notices {
   constructor(game) {
     this.game = game; this.el = $('#toast'); this.queue = []; this.now = null; this.left = 0; this.gap = 0; this.log = []; this.page = null; this.pageTill = 0;
-    this.card = $('#dayCard'); this.cardT = 0;
+    this.card = $('#dayCard'); this.ring = this.card.querySelector('.d'); this.ring.innerHTML = dial(96, 0, 50);
   }
   toast(text, { now = text?.length < 12, urgent = false, icon = null, page = null, danger = /is in danger/.test(text || '') } = {}) {
     if (danger) { urgent = true; icon = 'key'; page = 'people'; (this.grave ||= new Set()).add(text); if (typeof danger === 'string') this.who = danger; }
@@ -32,14 +34,14 @@ export class Notices {
   _html(t) { const h = String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/&lt;(\/?[bi])>/g, '<$1>'); return /\{\w+\}/.test(h) ? this.game.input.say(h) : h; }
   _show(t) {
     const [icon, page] = this.about?.get(t) || ['bubble', null]; const grave = !!this.grave?.has(t); this.now = t; this.left = this.full = grave ? Math.max(9, read(t) * 1.3) : read(t); this.gap = 0; this.el.classList.toggle('grave', grave); if (grave) { this.game.sound?.fx?.('mend', { gain: 0.34, rate: 0.5, pri: 3 }); this.game.rumble?.(0.5, 0.3, 320); }
-    this.el.innerHTML = `<i class="ic" style="background-image:url(${iconURL(icon)})"></i><div>${this._html(t)}</div>`; this.el.dataset.kind = icon; this.el.classList.add('on'); if (page) { this.page = page; this.pageTill = performance.now() + 14000; }
+    this.el.innerHTML = `${ic(ICONS[ICON[icon] || icon] ? ICON[icon] || icon : 'bubble', 16)}<div>${this._html(t)}</div>`; this.el.dataset.kind = icon; this.el.classList.add('on'); if (page) { this.page = page; this.pageTill = performance.now() + 14000; }
   }
   clear() { this.queue.length = 0; this.now = null; this.gap = 0; this.el.classList.remove('on'); }
 
   /** The day card, over black. Resolves the fade when it is done or a button is pressed. */
   dayCard({ title, sub = '', note = '', frac = 1, number = '', hold = 3.2 }) {
     this.clear(); const c = this.card; c.hidden = false; c.classList.remove('off');
-    c.querySelector('h2').textContent = title; c.querySelector('p').textContent = sub; c.querySelector('small').textContent = note;
+    c.querySelector('h2').textContent = title; c.querySelector('p').textContent = sub; c.querySelector('small').textContent = note; c.querySelector('b').textContent = number;
     this.cardO = { frac, number, t: 0, hold: hold + note.length * 0.03 };
     const f = $('#fade'); if (!f.classList.contains('on')) { f.style.transition = 'none'; f.classList.add('on'); f.offsetWidth; f.style.transition = ''; } // straight to black
     this._dial();
@@ -47,7 +49,7 @@ export class Notices {
   }
   _dial() {
     const o = this.cardO, k = calm() ? 1 : Math.min(1, o.t / 1.1), e = 1 - (1 - k) ** 3;
-    drawDial(this.card.querySelector('canvas'), { px: this.card.querySelector('canvas').clientWidth || 180, frac: o.frac, number: o.number, sweep: 0.4 + 0.6 * e, thin: true });
+    setDial(this.ring.firstChild, o.frac * (0.4 + 0.6 * e));
   }
   get holding() { return !!this.cardO; }
   /** Called when a fade would lift: the card keeps it down until it has been read. */
@@ -61,7 +63,7 @@ export class Notices {
       return;
     }
     // a page is open, or a fight on: whatever there is to say waits until it is over
-    const G = this.game, wait = G.paused || (G.dialog && (!G.dialog.c || innerHeight < 560)) || G.fight?.busy; // (on a phone there is no room beside a face)
+    const G = this.game, wait = G.paused || (G.dialog && (!G.dialog.c || innerHeight < 480)) || G.fight?.busy; // (on a phone there is no room beside a face)
     if (wait) { if (this.el.classList.contains('on')) this.el.classList.remove('on'); return; } if (this.now && !this.el.classList.contains('on')) this.el.classList.add('on');
     if (this.now) {
       this.left -= dt * (this.queue.length && !this.grave?.has(this.now) ? 1.5 : 1);

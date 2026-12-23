@@ -61,11 +61,11 @@ export class TalkCam {
     const S = this._face(subject.body, this.a), O = this._face(other.body, this.b);
     const toO = Math.atan2(O.x - S.x, O.z - S.z), gap = Math.hypot(O.x - S.x, O.z - S.z), dy = O.y - S.y;
     // someone at a stall or on a bench only turns as far as their neck does
-    const B = subject.body, faceYaw = subject === P || c.c.state === 'chat' ? toO : B.yaw + Math.max(-1.2, Math.min(1.2, wrap(toO - B.yaw))), head = subject.body.char.M.headH, tall = innerHeight > innerWidth;
+    const B = subject.body, wide = !!this.free.wide, faceYaw = subject === P || c.c.state === 'chat' ? toO : B.yaw + Math.max(-1.2, Math.min(1.2, wrap(toO - B.yaw))), head = subject.body.char.M.headH, tall = innerHeight > innerWidth;
     const lying = !talkTo && c.c.state === 'bed'; // somebody in a cot is looked down at
     const over = c.shot !== 'single', fov = over ? (tall ? 44 : 32) : tall ? 38 : 27, free = this.free.bottom - this.free.top;
     // how much of the free height the face takes decides the distance
-    let dist = (head * 1.15) / (2 * Math.tan((fov * Math.PI) / 360) * free * (over ? 0.29 : 0.5));
+    let dist = (head * 1.15) / (2 * Math.tan((fov * Math.PI) / 360) * free * (over ? 0.29 : wide ? 0.36 : 0.52));
     dist = lying ? 1.45 : over ? Math.max(gap + 0.55, Math.min(dist, gap + 1.15)) : Math.max(0.95, Math.min(dist, 1.9));
     const angles = over ? [0.3, 0.38, 0.24, 0.5, 0.7] : [0.42, 0.55, 0.3, 0.75, 0.18];
     const sides = c.side ? [c.side] : [1, -1]; let best = null;
@@ -74,13 +74,13 @@ export class TalkCam {
       // on the answer the same side of the line is the other hand
       const yaw = toO + (i < angles.length ? a * s * (talkTo ? -1 : 1) : a);
       const pitch = lying ? 0.72 : Math.max(-0.35, Math.min(0.45, Math.atan2(dy * (over ? 0.8 : 0.35), gap) + (over ? 0.1 : 0.02)));
-      const r = this._score(S, yaw, pitch, dist, [subject, other]); r.pen += Math.min(i, 5) * 0.06 + Math.max(0, Math.abs(wrap(yaw - faceYaw)) - 0.6) * 1.6 + (s === 1 ? 0 : 0.02);
+      const r = this._score(S, yaw, pitch, dist, [subject, other]); r.pen += (wide && s * (talkTo ? -1 : 1) > 0 ? 0.3 : 0) + Math.min(i, 5) * 0.06 + Math.max(0, Math.abs(wrap(yaw - faceYaw)) - 0.6) * 1.6 + (s === 1 ? 0 : 0.02);
       if (!best || r.pen < best.pen) best = { ...r, yaw, pitch, s, a, dist };
     }
     c.side ||= best.s;
     if (best.pen > 1.4 && sides.length === 1 && !c.flipped) { c.flipped = true; c.side = 0; return this._plan(c); }
     const d = Math.max(0.55, best.room), turn = (best.s * (talkTo ? -1 : 1));
-    return { subject, other, off: [Math.sin(best.yaw) * Math.cos(best.pitch) * d, Math.sin(best.pitch) * d, Math.cos(best.yaw) * Math.cos(best.pitch) * d], fov: Math.min(58, fov * Math.max(1, best.dist / d) ** 0.8), nx: (over ? -0.2 : -0.13) * turn * (tall ? 0.45 : 1), drift: turn };
+    return { subject, other, off: [Math.sin(best.yaw) * Math.cos(best.pitch) * d, Math.sin(best.pitch) * d, Math.cos(best.yaw) * Math.cos(best.pitch) * d], fov: Math.min(58, fov * Math.max(1, best.dist / d) ** 0.8), nx: wide ? (over ? 0.34 : 0.4) : (over ? -0.2 : -0.13) * turn * 0.3, drift: turn };
   }
 
   /** After the follow camera has been placed. Returns the point being looked at, or null. */
