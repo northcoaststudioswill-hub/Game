@@ -1600,6 +1600,51 @@ const CHECKS = [
       if (!(d0 > 0.3)) fails.push('a loose piece that has not moved is not solid (he stayed ' + r2(d0) + ' m from its middle)'); if (!(d1 < 0.05 && open)) fails.push('a piece that has slid away still blocks (moved ' + r2(d1) + ' m off its place, open ' + open + ')'); if (!(d2 > 0.3)) fails.push('a piece put back for a new night does not block again (' + r2(d2) + ')'); }
     if (p.errs.length) fails.push(p.errs[0]);
     return fails.length ? fails.slice(0, 6).join(' | ') : true;
+  }],
+  ['the tilt: level ship is left alone; on a listed deck the camera shows the room leaning by what the tunables say, Ezra and the others stand to the world\'s up, lanterns hang down, bottles roll, the level shows the low side, a lurch is felt, the switch puts it all back', async (b) => {
+    const p = await page(b, 'flood-test.html', { viewport: { width: 844, height: 390 } }); await FLOOD.start(p); await wait(p, 600);
+    const J = JSON.stringify, ev = (f, a) => p.evaluate(f, a), r1 = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)));
+    if (!(await ev(() => !!(window.__tilt && window.__tilt.state && window.__tilt.T)))) return 'window.__tilt is missing';
+    // everything measured in one frame: the hook's own state beside what the scene graph says
+    const read = () => ev(() => { const G = window.__G(), E = G.ezra, T = window.__tilt.T, st = window.__tilt.state(), D = window.__DECKS[E.deck], g = D.group, cam = window.__cam; g.updateWorldMatrix(true, false); cam.updateMatrixWorld();
+      const m = g.matrixWorld.elements, n = [m[4], m[5], m[6]], c = cam.matrixWorld.elements, deg = 180 / Math.PI;
+      const roll = Math.atan2(n[0] * c[0] + n[1] * c[1] + n[2] * c[2], n[0] * c[4] + n[1] * c[5] + n[2] * c[6]) * deg, shipOff = Math.acos(Math.min(1, n[1])) * deg;
+      const im = g.getObjectByName('tilt-lanterns'); let lanOff = -1, lanN = 0, lanVis = false;
+      if (im) { lanVis = im.visible; lanN = im.count; lanOff = 0; const M = new THREE.Matrix4(), v = new THREE.Vector3(); for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, M); if (Math.hypot(M.elements[0], M.elements[1], M.elements[2]) < 0.5) continue; /* the one in front of the lens is not drawn */ M.premultiply(g.matrixWorld); v.set(0, -1, 0).transformDirection(M); lanOff = Math.max(lanOff, Math.acos(Math.min(1, -v.y)) * deg); } }
+      const want = Math.max(-T.camMax, Math.min(T.camMax, st.cam.seen * T.camGain)) * st.cam.share + (st.cam.seen < 0 ? -1 : 1) * st.cam.kick;
+      const gEl = document.getElementById('attG'); G.breath = 1; G.warm = 1; G.hp = 1;
+      return { st, roll, shipOff, lanOff, lanN, lanVis, want, gauge: gEl ? +gEl.style.opacity : -1, fin: [roll, shipOff, lanOff, want].every((x) => x === x && isFinite(x)) }; });
+    const setT = async (t) => { await ev((t) => { const G = window.__G(); G.t = t; G.breath = 1; G.warm = 1; window.__api.RUN().breach2 = null; window.__flood.snap(); G.lurchT = 60; }, t); };
+    // a level ship: nothing is turned, nothing is shown
+    await setT(0.2); await FLOOD.tp(p, 27, 10, 'C'); await ev(() => { window.__api.CAM.yaw = 1.57; window.__api.CAM.pitch = 0.05; }); await wait(p, 1500); await setT(0.2); await wait(p, 300);
+    await p.waitForFunction(() => { const s = window.__tilt.state(); window.__G().t = 0.2; return s.roll.live === 0 && s.body.k < 0.01; }, null, { timeout: 15000 }).catch(() => 0); // (whatever the first seconds of the night set going has been let go)
+    const lv = await read();
+    if (!(lv.st.on && !lv.st.nan && lv.fin && lv.st.total < 0.3 && Math.abs(lv.st.cam.extra) < 0.3 && lv.st.body.offUp < 0.3 && lv.gauge === 0 && lv.st.roll.live === 0 && lv.lanOff < 0.6)) return 'the tilt block does something on a level ship ' + J(r1(lv));
+    // eight degrees of list, looking along the cabin passage
+    await setT(250); await wait(p, 2500); await setT(250); await wait(p, 500);
+    const a = await read(), T0 = await ev(() => Object.assign({}, window.__tilt.T));
+    if (a.st.nan || !a.fin) return 'something is not a number ' + J(r1(a));
+    if (!(a.st.total > 7 && a.st.total < 9.6 && Math.abs(a.shipOff - a.st.total) < 0.3)) return 'the attitude the hook reports is not the hull\'s ' + J(r1(a));
+    if (!(a.st.cam.on && a.st.cam.share > 0.95 && Math.abs(a.st.cam.seen) > a.st.total * 0.6 && Math.abs(a.st.cam.extra - a.want) < 0.2 && Math.abs(a.roll - (a.st.cam.seen + a.st.cam.extra)) < 0.2 && Math.abs(a.st.cam.extra) > Math.min(T0.camMax, a.st.total * 0.6 * T0.camGain) - 0.3 && a.st.cam.extra * a.st.cam.seen > 0 && Math.abs(a.st.cam.extra) <= T0.camMax + 0.01 + Math.abs(a.st.cam.kick)))
+      return 'the camera does not show the room leaning by what the tunables say ' + J(r1(a));
+    if (!(a.st.body.k > 0.95 && a.st.body.offUp < 2 && a.st.body.othersOff < 2)) return 'Ezra (or someone standing near him) is not upright in the world on a listed deck ' + J(r1(a));
+    if (!(a.lanN >= 6 && a.lanVis && a.st.hang.n === a.lanN && a.st.hang.clamped === 0 && a.lanOff < 5 && a.st.hang.off < 5)) return 'the lanterns do not hang down ' + J(r1(a));
+    if (!(a.gauge > 0.5 && Math.hypot(a.st.ball[0], a.st.ball[1]) > 3 && a.st.ball[0] * a.st.cam.seen > 0)) return 'the level does not show the low side ' + J(r1(a)); // looking along the ship, the ball lies to the side the room's up leans to
+    const rolled = await p.waitForFunction(() => { const G = window.__G(); G.breath = 1; G.warm = 1; return window.__tilt.state().roll.moving > 0; }, null, { timeout: 15000 }).then(() => true).catch(() => false);
+    if (!rolled) return 'no bottle rolls on an eight degree deck ' + J(r1((await read()).st.roll));
+    // the tunables are what is used: no gain, no extra roll; no body share, he is square to the deck again
+    await ev(() => { window.__tilt.T.camGain = 0; window.__tilt.T.bodyK = 0; }); await wait(p, 900); const z = await read();
+    await ev((T0) => { window.__tilt.T.camGain = T0.camGain; window.__tilt.T.bodyK = T0.bodyK; }, T0);
+    if (!(Math.abs(z.st.cam.extra) < 0.2 + Math.abs(z.st.cam.kick) && Math.abs(z.st.body.offUp - z.shipOff) < 1)) return 'the tunables are not what the block uses ' + J(r1(z));
+    // a lurch: counted, and for a moment it shoves the camera and throws him
+    await wait(p, 600); const l0 = (await read()).st.lurches; await ev(() => { window.__tilt.S.lurchCd = 0; window.__G().lurchT = 0.02; });
+    const lur = await p.waitForFunction((l0) => { const s = window.__tilt.state(); return s.lurches > l0 && (s.stagger > 0 || s.cam.kick > 0); }, l0, { timeout: 8000 }).then(() => true).catch(() => false);
+    if (!lur) return 'a lurch is not felt ' + J(r1((await read()).st));
+    // switched off, everything is as it was
+    await ev(() => { window.__tilt.off(true); }); await wait(p, 600); const off = await read(); await ev(() => { window.__tilt.off(false); });
+    if (!(Math.abs(off.st.cam.extra) < 0.01 && Math.abs(off.st.body.offUp - off.shipOff) < 0.3 && !off.lanVis && off.gauge === 0 && off.st.body.others === 0)) return 'switching it off does not put things back ' + J(r1(off));
+    await p.waitForFunction(() => window.__tilt.state().body.offUp < 3, null, { timeout: 12000 }).catch(() => 0); const back = await read(); if (!(back.st.body.offUp < 3 && back.lanVis)) return 'it did not come back on ' + J(r1(back));
+    return p.errs.length ? p.errs[0] : true;
   }]
 ];
 
