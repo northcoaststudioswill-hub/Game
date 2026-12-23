@@ -30,7 +30,7 @@ export const OUT_BEATS = [
     scene: [
       (S, C) => [null, down(S) ? 'They’ve all sat down as if the ground was wet. Look at them. That one’s holding a sleeve. Oh, my loves. It’s HANDS.' : 'We have sat down. I should like it noted that we’ve sat down. What happens now? It’s only that there’s a draught.'],
       ['-', 'You give the first of them a turn, a whole one, and tell them what it’s for. Don’t run on it. Have it for a breath. Then it’s somebody else’s. It’ll come round.', 'Start it off'],
-      { wind: { title: 'Pass it on', hint: 'Let it go when the ring meets the brass. Don’t hang on to it.', bpm: 58, beats: 14, seed: 511 },
+      { wind: { title: 'Pass it on', hint: 'Let it go when the ring closes on the still one. Don’t hang on to it.', bpm: 58, beats: 14, seed: 511 },
         good: [['-', 'It goes round nine people. Then somebody who’s been standing there with a bucket puts the bucket down. Then it’s going round thirty. You can see it go: a sort of straightening, one after another, like wind over grass.', '…'], ['dmitri', 'I had it! Did you see? I had it, and I gave it to that fellow! …Here it comes again!'], { set: { sat: 'good' }, stand: { share: 1 }, all: 1 }],
         poor: [['-', 'It gets as far as six. Then somebody closes their hand. They don’t mean to. They’ve just been cold for such a long time.', '…'], [null, 'It’s all right. It’s what everyone does, the first time. You’ve got to have it come back to you once. After that you’d never dream of it.'], { set: { sat: 'poor' }, stand: { share: 1 } }] },
     ],
@@ -121,7 +121,7 @@ export const OUT_BEATS = [
       ] },
       (S, C) => ['-', `Behind the ring there’s a click. It’s very small. It’s exactly the sound that you felt in your teeth, on the first morning, the other way round.<br><br>“That’s in,” says ${S.lamp === 'ilse' || !alive(C, S.lamp) ? 'Quill, down the scarf' : C.first(S.lamp)}. “That’s in, and it’s holding. WIND it.”`, 'Everybody up'],
       (S, C) => ['-', `They don’t let go of each other’s hands. That’s what makes it difficult. There are eight handles, and there are four hundred people on them, more or less, in a sort of tail. And it’s dark. And ${alive(C, 'kesh') ? 'Kesh Dunmore gets up on the step' : 'Quill gets up on the step, where Kesh used to'}, and says, “One.”`, 'Two'],
-      { wind: { title: 'The Heartwell', hint: 'All of them, together. Turn when a ring meets the brass.', bpm: 72, beats: 20, seed: 101 },
+      { wind: { title: 'The Heartwell', hint: 'All of them, together. Turn when a ring closes on the still one.', bpm: 72, beats: 20, seed: 101 },
         good: [['-', 'It catches. You hear it. Everybody hears it. And it sings, not a tune, more like when you hum and don’t know that you’re doing it; and the light comes up from underneath, on all the faces, and it doesn’t stop coming up.', '…']],
         poor: [['-', 'It’s ragged. It’s dreadful. There’s somebody’s elbow in your ear, and the count’s in three different places. And it catches. It catches anyway. It was never a matter of being good at it. The light comes up from underneath, on all the faces.', '…']] },
       ['-', 'Somewhere up on Clockmaker Court it starts to strike. You count. You can’t help it. You’ve never once heard it get past eleven.', 'Twelve'],

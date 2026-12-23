@@ -175,7 +175,7 @@ export class Works {
       const o = this.who('osric'); if (o?.awake && o.pos.distanceTo(G.player.pos) < 30) o.body.overlay('laugh', 0.4), G.later(4000, () => o.body.overlay(null, 0.6));
     };
     if (!G.action.enabled) { this._work(83, 18.6, Math.PI, 3, 'work', done, (k) => { this.Q.shove = k * 0.4; }); return; }
-    G.player.body.yaw = Math.PI; G.action.rhythm.play({ title: 'The tide engine', hint: 'Osric’s stamping the time on the flags. Haul when a ring meets the brass.', bpm: 58, beats: 12, seed: 411, onHit: () => { this.Q.shove = 0.35; this._hear('mend', 81, 19, { gain: 0.6, rate: 0.6 }); G.later(700, () => { if (this.S.engine < 4) this.Q.shove = 0.05; }); } }, (score, r) => { if (score < 0.3) { this.Q.shove = 0; G.toast('It rocks, and settles back. “AGAIN,” says Osric. “You’re pulling when you ought to be waiting.”'); return; } done(); });
+    G.player.body.yaw = Math.PI; G.action.rhythm.play({ title: 'The tide engine', hint: 'Osric’s stamping the time on the flags. Haul when a ring closes on the still one.', bpm: 58, beats: 12, seed: 411, onHit: () => { this.Q.shove = 0.35; this._hear('mend', 81, 19, { gain: 0.6, rate: 0.6 }); G.later(700, () => { if (this.S.engine < 4) this.Q.shove = 0.05; }); } }, (score, r) => { if (score < 0.3) { this.Q.shove = 0; G.toast('It rocks, and settles back. “AGAIN,” says Osric. “You’re pulling when you ought to be waiting.”'); return; } done(); });
   }
   _valve() {
     const G = this.G, give = (to) => () => {

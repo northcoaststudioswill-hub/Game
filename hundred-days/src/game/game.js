@@ -45,7 +45,7 @@ import { Guide } from './guide.js';
 import { Life } from './life/index.js';
 import { grow, sour } from './trust.js';
 import { UI } from './ui/index.js';
-import { setRow } from './ui/menu.js';
+import { setRow, words } from './ui/menu.js';
 import { Shots } from './ui/shots.js';
 import { navigate } from './ui/nav.js';
 
@@ -55,7 +55,7 @@ const params = new URLSearchParams(location.search);
 const BUILD = 'playtest 6.1 (C.1, touch)';
 const isMobile = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
 const SECONDS_PER_HOUR = 14; // evenings; by daylight 12. Six in the morning till ten at night in under four minutes, talk not counted (and wait.js)
-const TITLE_HOUR = 20.1;
+const TITLE_HOUR = 18.8;
 const smooth01 = (t) => { const x = Math.max(0, Math.min(1, t || 0)); return x * x * (3 - 2 * x); };
 const SAVE_KEY = 'lhd-district-v1';
 const ROLE_LABEL = { worker: 'Worker', merchant: 'Merchant', scholar: 'Scholar', soldier: 'Watch', nightwatch: 'Night watch', elder: 'Elder', youth: 'Youth', aristocrat: 'Gentry', outcast: 'Drifter' };
@@ -394,7 +394,7 @@ function findInteractable() {
   for (const c of G.citizens) {
     if (!c.awake || ['door-in', 'enter', 'exit', 'door-out', 'getup'].includes(c.state)) continue;
     if (c.state === 'rundown') { if (!G.action.rescue.holds(c)) offer(score(c.pos, 2.3) + 0.5, { label: `Lend ${c.trust ? c.name.split(' ')[0] : 'them'} a turn of your spring`, act: () => lendWind(c) }); continue; }
-    offer(score(c.pos, 2.3) + (wanted === c ? 0.55 : G.courier.parcelsFor(c).length ? 0.35 : 0.15), { label: `Talk to ${c.trust || G.loop.knowsName(c) ? c.name : 'the ' + ROLE_LABEL[c.scheduleName].toLowerCase()}`, act: () => openChat(c), who: c });
+    offer(score(c.pos, 2.3) + (wanted === c ? 0.55 : G.courier.parcelsFor(c).length ? 0.35 : 0.15), { label: `Talk to ${c.trust || G.loop.knowsName(c) ? c.name.split(' ')[0] : 'the ' + ROLE_LABEL[c.scheduleName].toLowerCase()}`, act: () => openChat(c), who: c });
   }
   for (const s of G.world.stations) {
     if (s.kind !== 'seat' || s.occupant) continue;
@@ -489,7 +489,7 @@ function turnWinder() {
   if (G.action.enabled) {
     save();
     const playing = G.action.rhythm.play({
-      title: 'The hand-winder', hint: friends.length ? 'Everyone pulls together. Turn when a ring meets the brass.' : 'Turn when a ring meets the brass.',
+      title: 'The hand-winder', hint: friends.length ? 'Everyone pulls together. Turn when a ring closes on the still one.' : 'Turn when a ring meets the brass.',
       bpm: 70, beats: 16, seed: 100, onHit: () => { W.spin = Math.max(W.spin, 0.35); },
     }, (score) => {
       const extra = G.quest.steady(score), total = G.quest.bonus;
@@ -673,7 +673,7 @@ function ask(topic) {
 function closeDialog() {
   const d = G.dialog;
   G.campaign?.closed();
-  $('#dialog').hidden = true;
+  $('#dialog').hidden = true; document.body.classList.remove('reading');
   if (!d) return;
   G.dialog = null; d.screen?.closed();
   if (d.c) { d.c.endChat(); }
@@ -768,7 +768,7 @@ function openMenu(note = '') {
   G.paused = true; syncPadButtons();
   $('#guideBtn').hidden = !G.guide.available;
   const saved = G.loadedPos || G.day > 1 || G.progress; if (G.loop.again) $('#newGame').dataset.lives = G.loop.life;
-  G.ui.menu.show({ canErase: saved || G.loop.again, resume: saved ? `Continue (${G.loop.again ? `life ${G.loop.life}, ` : ''}day ${G.day})` : G.loop.again ? 'Wake up' : 'Begin' });
+  G.ui.menu.show({ canErase: saved || G.loop.again, lives: G.loop.again ? G.loop.life : 0, resume: saved ? `Go on from day ${G.day}` : G.loop.again ? 'Wake up' : 'Begin' });
 }
 /** Leave the day where it is and go back to the title. */
 function toTitle() {
@@ -830,7 +830,7 @@ function tick(now) {
   if (I.mode === 'pad' && I.pressed.size && G.sound.ctx?.state !== 'running') G.sound.start();
   // menu / time controls
   // controller navigation of the menu and ending sheets
-  if (G.ui.satchel.isOpen) G.ui.satchel.update(rawDt, I);
+  if (G.ui.satchel.isOpen) { G.ui.satchel.update(rawDt, I); G.ui.menu.check(); }
   else if (!$('#menu').hidden) G.ui.menu.input(I);
   else if (!$('#ending').hidden) { G.ui.ending.update(rawDt, I); navigate($('#ending'), I, (k) => G.sound.ui(k)); }
   G.ui.notices.update(rawDt, I);
@@ -852,6 +852,7 @@ function tick(now) {
   const R = reserve();
   const ctx = { ration: R_ration(), hour: G.hour, day: G.day, absHour: (G.day - 1) * 24 + G.hour, reserve: R, gameDt, fast, dt, frame: G.frame, player: G.player, bodies: G.bodies };
   if (!paused && !G.fight.busy) { G.events.update(ctx); G.errands.update(dt, ctx, camera); G.projects.update(dt, ctx); G.stories.update(dt, ctx); G.action.update(dt, ctx, camera); G.campaign.update(dt, ctx); G.low.update(dt, ctx); }
+  if (title) G.ui.menu.scene.stage(); // she is up on the roof while it is there
   G.rooms.update(paused ? 0 : dt, ctx);
   G.life.update(paused && !title ? 0 : dt, ctx);
   G.weather.update(paused ? 0 : rawDt, ctx, camera);
@@ -1051,15 +1052,15 @@ addEventListener('fullscreenchange', syncPadButtons);
 $('#resume').onclick = closeMenu;
 $('#newGame').onclick = () => {
   const b = $('#newGame');
-  if (b.dataset.armed) { delete b.dataset.armed; b.textContent = 'New game'; newGame(); return; }
-  b.dataset.armed = '1'; b.textContent = G.loop.again ? `Press again to forget all ${G.loop.life} lives` : 'Press again to erase progress';
-  setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = 'New game'; } }, 4000);
+  if (b.dataset.armed) { delete b.dataset.armed; words(b, 'Start over'); newGame(); return; }
+  b.dataset.armed = '1'; words(b, G.loop.again ? `Again, and all ${G.loop.life} lives are forgotten` : `Again, and day ${G.day} is forgotten`);
+  setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; words(b, 'Start over'); } }, 4000);
 };
 $('#fullscreen').onclick = toggleFullscreen;
 $('#frameLimit').onclick = () => { picture.limit = { 0: 60, 60: 30, 30: 0 }[picture.limit] ?? 0; applyPicture(true); };
 $('#resMode').onclick = () => { picture.sharp = picture.sharp === 'full' ? 'auto' : 'full'; applyPicture(true); };
 document.querySelectorAll('[data-jump]').forEach((b) => (b.onclick = () => jumpTo(+b.dataset.jump)));
-$('#restart').onclick = () => { if (G.loop.closed?.out) { const b = $('#restart'); if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Press again to forget all of it'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Begin again'; }, 4000); return; } delete b.dataset.armed; newGame(); } else nextLife(); };
+$('#restart').onclick = () => { if (G.loop.closed?.out) { const b = $('#restart'); if (!b.dataset.armed) { b.dataset.armed = '1'; words(b, 'Again, to forget all of it'); setTimeout(() => { delete b.dataset.armed; words(b, 'Begin again'); }, 4000); return; } delete b.dataset.armed; newGame(); } else nextLife(); };
 document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => { G.speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach((x) => x.classList.toggle('on', x === b)); }));
 document.querySelectorAll('[data-quality]').forEach((b) => (b.onclick = () => setQuality(b.dataset.quality, 'player')));
 $('#mute').onclick = () => { G.sound.setMuted(!G.sound.muted); syncPadButtons(); };
@@ -1084,7 +1085,7 @@ build().then(() => {
   syncPadButtons();
   $('#loading').hidden = true; // its fonts and mark are the title's, so nothing jumps
  
-  $('#buildInfo').textContent = `Build ${BUILD} · ${navigator.getGamepads?.()?.some((g) => g) ? 'controller detected' : 'connect an Xbox controller any time'}`;
+  $('#buildInfo').textContent = `Build ${BUILD} · ${navigator.getGamepads?.()?.some((g) => g) ? 'controller detected' : 'connect a controller any time'}`;
   if (!params.has('day') && !params.has('h') && !params.has('nomenu')) openMenu(); else G.started = true;
   window.__done = true;
   requestAnimationFrame((t) => { last = t; tick(t); });

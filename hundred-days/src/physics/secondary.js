@@ -185,6 +185,7 @@ export class Hangings {
     this.hair = /^(bob|long|curls|ponytail|braid)$/.test(char.dna.hair.style) && B.hair ? { bone: B.hair, p: new THREE.Vector3(), o: new THREE.Vector3(), r: new THREE.Vector3() } : null;
     this.ready = false;
   }
+  /** breeze: a wind in m/s², or nothing: what the air does to the tails when she is standing in it (ui/title.js). */
   reset() { this.ready = false; }
   update(dt, real = dt) {
     if (this.hair) this._hair(this.hair, dt, real);
@@ -209,12 +210,13 @@ export class Hangings {
         const sp = vel.length() / dt, wind = Math.min(0.5, 0.62 * sp * dt);
         const flut = Math.min(1, sp / 3) * 5 * dt * dt * Math.sin(this.t * 13 + i * 1.7 + c.n * 2);
         p.addScaledVector(vel, damp * (1 - wind)); p.y -= g * (1 - 0.35 * Math.min(1, sp / 4));
+        if (this.breeze) p.addScaledVector(this.breeze, dt * dt * (0.75 + 0.45 * Math.sin(this.t * 5.3 + i * 0.9 + c.n)));
         seg.set(1, 0, 0).applyQuaternion(qh); p.addScaledVector(seg, flut); p.y += Math.min(1, sp / 3) * 3 * dt * dt * Math.sin(this.t * 17 + i * 2.1);
       }
       for (let it = 0; it < 4; it++) for (let i = 1; i < 4; i++) {
         seg.subVectors(c.p[i], c.p[i - 1]).normalize();
         // wool has a body of its own: it swings and streams, but never folds up on itself, stands on end or wraps round the neck
-        const across = seg.dot(side), most = 0.2 + 0.09 * i; if (Math.abs(across) > most) seg.addScaledVector(side, (most - Math.abs(across)) * Math.sign(across));
+        const across = seg.dot(side), most = 0.2 + 0.09 * i + (this.breeze ? 0.14 * i : 0); if (Math.abs(across) > most) seg.addScaledVector(side, (most - Math.abs(across)) * Math.sign(across));
         const into = seg.dot(fwd) * c.face; if (into < -0.1) seg.addScaledVector(fwd, (-0.1 - into) * c.face);
         if (seg.y > -0.3) seg.y = -0.3; if (i > 1) { bend.subVectors(c.p[i - 1], c.p[i - 2]).normalize(); if (seg.dot(bend) < 0.86) seg.lerp(bend, 0.45); }
         seg.setLength(c.L); c.p[i].copy(c.p[i - 1]).add(seg);

@@ -25,22 +25,19 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 const CSS = `
-#rhythm{position:fixed;inset:0;pointer-events:none;color:#f6ead2;text-align:center;font-family:var(--sans)}
-#rhythm .rw{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,94vw);pointer-events:auto;cursor:pointer;touch-action:none}
+#rhythm{position:fixed;inset:0;pointer-events:none;color:#fff;text-align:center;text-shadow:var(--sh)}
+#rhythm::before{content:'';position:absolute;inset:0;background:linear-gradient(#0b141c00 30%,#0b141c99 62%,#0b141cd9)}
+#rhythm .rw{position:absolute;left:50%;bottom:max(1.2rem,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(44rem,94vw);pointer-events:auto;cursor:pointer;touch-action:none}
 #rhythm.tap{pointer-events:auto;touch-action:none}
-#rhythm .rt{display:inline-block;border:1px solid transparent;border-image:var(--inkF) 22 fill/1rem/0 stretch;padding:.5rem 1.5rem .6rem;margin-bottom:8px}
-#rhythm .rt b{display:block;font:600 1.3rem/1.2 var(--serif)}
-#rhythm .rt span{display:block;font:500 var(--t-s)/1.35 var(--sans);color:#ead9b8}
-#rhythm .rd{position:relative;width:${SIZE}px;height:${SIZE}px;margin:0 auto}
+#rhythm .rt b{display:block;font:600 var(--h2)/1.05 var(--serif)}
+#rhythm .rt span{display:block;margin-top:.6rem;font:450 var(--f4)/1.4 var(--sans);opacity:.9;text-wrap:balance}
+#rhythm .rd{position:relative;width:28rem;height:28rem;margin:1.4rem auto 0}
 #rhythm canvas{width:100%;height:100%;display:block}
-#rhythm .rk{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;height:44px}#rhythm .rk .gl{height:44px}
-#rhythm .rk.hit{transform:translate(-50%,-50%) scale(1.18)}
-#rhythm .rf{position:absolute;left:0;right:0;top:58px;font:700 17px/1.4 var(--sans)}
-#rhythm .rf span{background:#17110de6;border-radius:8px;padding:2px 9px}
-#rhythm .rf span:empty{display:none}
-#rhythm .rl{display:inline-flex;gap:7px;align-items:center;margin-top:6px;padding:3px 12px;border-radius:999px;background:#1a120dee;border:1px solid var(--brass2);color:#ead9b8;font:500 var(--t-s) var(--sans);cursor:pointer;pointer-events:auto}
-@media (min-width:1000px){#rhythm .rw{left:calc(50% + 270px);bottom:7vh}} /* beside the courier, so the crank stays in view */
-@media (max-height:560px){#rhythm .rt{position:absolute;right:calc(50% + ${SIZE / 2 - 8}px);bottom:80px;width:230px}#rhythm .rl{position:absolute;right:calc(50% + ${SIZE / 2 - 8}px);bottom:36px;white-space:nowrap}}
+#rhythm .rk{position:absolute;left:50%;bottom:17%;transform:translateX(-50%)}#rhythm .rk .gl{height:2.6rem}#rhythm.tap .rk{display:none}
+#rhythm .rf{position:absolute;left:0;right:0;top:21%;font:500 var(--h3)/1 var(--serif);font-style:italic}
+#rhythm .rl{display:inline-flex;gap:.7rem;align-items:center;justify-content:center;min-height:4.4rem;padding:0 1.6rem;font:450 var(--f3)/1 var(--sans);opacity:.85;cursor:pointer;pointer-events:auto}#rhythm .rl .gl{height:2rem}#rhythm.tap .rl .gl{display:none}
+@media (orientation:landscape){#rhythm::before{background:linear-gradient(270deg,#0b141cd9,#0b141c99 34%,#0b141c00 64%)}#rhythm .rw{left:auto;right:6vw;transform:none;bottom:50%;translate:0 50%;width:min(40rem,42vw)}}
+@media (max-height:480px){#rhythm .rw{display:grid;grid-template:"t d" 1fr "l d" auto/minmax(0,1fr) auto;column-gap:2rem;width:min(56rem,64vw);right:3vw;align-items:center}#rhythm .rt{grid-area:t;align-self:end;text-align:right}#rhythm .rt b{font-size:2.4rem}#rhythm .rd{grid-area:d;margin:0}#rhythm .rl{grid-area:l;justify-self:end;padding:0}}
 `;
 
 export class Rhythm {
@@ -58,7 +55,7 @@ export class Rhythm {
   /**
    * title, hint   text above the dial
    * bpm, beats    base tempo and number of beats
-   * falter        0..1 chance that a beat arrives late (drawn in rust, with a gap you can see)
+   * falter        0..1 chance that a beat arrives late (drawn in yellow, with a gap you can see)
    * doubles       0..1 chance of a quick pair
    * seed          same seed, same pattern
    * pose          { pos, yaw } where the courier stands while turning
@@ -76,7 +73,7 @@ export class Rhythm {
     P.body.play('work', { fade: 0.3 });
     this.el.hidden = false;
     this.$title.textContent = o.title || 'Winding';
-    this.$sub.textContent = o.hint || 'Press when a ring meets the brass.';
+    this.$sub.textContent = o.hint || 'Press as each ring closes on the still one.';
     this._draw(); this.game.sound.turning.prepare();
     return true;
   }
@@ -178,7 +175,7 @@ export class Rhythm {
   _build() {
     const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
     const el = document.createElement('div'); el.id = 'rhythm'; el.hidden = true;
-    el.innerHTML = `<div class="rw"><div class="rt" role="status"><b></b><span></span></div><div class="rd"><canvas width="${SIZE * 2}" height="${SIZE * 2}"></canvas><div class="rf"><span></span></div><div class="rk"><i data-glyph="act"></i></div></div><button class="rl" type="button" tabindex="-1"><i data-glyph="leave"></i> stop turning</button></div>`;
+    el.innerHTML = `<div class="rw"><div class="rt" role="status"><b></b><span></span></div><div class="rd"><canvas width="${SIZE * 2}" height="${SIZE * 2}"></canvas><div class="rf"><span></span></div><div class="rk"><i data-glyph="act"></i></div></div><button class="rl" type="button" tabindex="-1"><i data-glyph="leave"></i>Stop turning</button></div>`;
     document.querySelector('#view').after(el); // under the menu, the toasts and the corner buttons
     this.el = el; this.$title = el.querySelector('.rt b'); this.$sub = el.querySelector('.rt span');
     this.$key = el.querySelector('.rk'); this.$say = el.querySelector('.rf span'); this.g = el.querySelector('canvas').getContext('2d');
@@ -198,36 +195,28 @@ export class Rhythm {
     this.$key.classList.toggle('hit', r.flash > 0.5);
     const say = r.hold > 0 ? 'Ready…' : r.sayT > 0 ? r.say : r.t < r.beats[0].at - APPROACH ? 'Ready…' : '';
     if (this.$say.textContent !== say) this.$say.textContent = say;
-    this.$say.style.color = r.hold <= 0 && r.sayT > 0 ? { perfect: '#ffd978', good: '#f6ead2', miss: '#ff9d84' }[r.sayKind] : '#f6ead2';
+    this.$say.style.opacity = r.hold <= 0 && r.sayT > 0 ? { perfect: 1, good: 0.85, miss: 0.6 }[r.sayKind] : 0.85;
 
     g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, SIZE, SIZE); g.translate(C, C);
     const ring = (rad, w, col, a = 1) => { g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(0, 0, rad, 0, TAU); g.stroke(); };
-    g.fillStyle = '#17110ddd'; g.beginPath(); g.arc(0, 0, C - 1, 0, TAU); g.fill();
-    ring(C - 2, 2, '#8a6a3a');
-    // progress: one bead per beat round the rim (big: perfect, small: good, hollow red: missed)
-    const N = r.beats.length;
+    // round the rim a tick for every beat: lit when it was caught, faint when it wasn't, and the ones to come in between
+    const N = r.beats.length; g.lineCap = 'round';
     r.beats.forEach((b, i) => {
-      const a = -Math.PI / 2 + (i / N) * TAU, x = Math.cos(a) * (C - 11), y = Math.sin(a) * (C - 11);
-      g.globalAlpha = 1; g.beginPath(); g.arc(x, y, b.res === 'perfect' ? 5 : b.res === 'good' ? 3.8 : b.res ? 3.4 : 2.2, 0, TAU);
-      if (b.res === 'miss') { g.strokeStyle = '#e0674c'; g.lineWidth = 1.6; g.stroke(); }
-      else { g.fillStyle = b.res === 'perfect' ? '#ffd978' : b.res === 'good' ? '#c49a5a' : '#7d6d58'; g.fill(); }
+      const a = -Math.PI / 2 + (i / N) * TAU, c = Math.cos(a), s = Math.sin(a), L = b.res === 'perfect' ? 13 : b.res === 'good' ? 9 : 6;
+      g.globalAlpha = b.res === 'miss' ? 0.22 : b.res ? 1 : 0.5; g.strokeStyle = '#fff'; g.lineWidth = b.res === 'perfect' ? 2.6 : 1.8; g.beginPath(); g.moveTo(c * (C - 5 - L), s * (C - 5 - L)); g.lineTo(c * (C - 5), s * (C - 5)); g.stroke();
     });
-    // the gear in the middle, a notch further with every hit
-    g.save(); g.rotate(r.turn); g.globalAlpha = 1; g.fillStyle = '#6b4f2a';
-    for (let k = 0; k < 12; k++) { g.rotate(TAU / 12); g.fillRect(-4.5, -47, 9, 11); }
-    g.beginPath(); g.arc(0, 0, 40, 0, TAU); g.fill(); g.strokeStyle = '#a9824a'; g.lineWidth = 2; g.stroke();
-    g.fillStyle = '#ffb64a'; g.beginPath(); g.arc(0, -33, 3, 0, TAU); g.fill();
-    g.restore();
-    // the brass ring: the wide band is "good", the bright line "perfect"
+    // the key in the middle, a notch further with every hit
+    g.save(); g.rotate(r.turn); g.globalAlpha = 1; g.strokeStyle = '#ff7d61'; g.lineWidth = 3 + r.flash * 1.2; for (const k of [-1, 1]) { g.beginPath(); g.ellipse(k * 11, 0, 10, 8, 0, 0, TAU); g.stroke(); } g.beginPath(); g.arc(0, 0, 2.2, 0, TAU); g.stroke(); g.restore();
+    // the ring to meet: a wide faint band is near enough, the line itself is dead on
     const v = (FAR_R - HIT_R) / APPROACH;
-    ring(HIT_R, GOOD * v * 2, '#c49a5a', 0.28);
-    ring(HIT_R, 4 + r.flash * 6, r.flash > 0 && r.flashKind === 'perfect' ? '#ffe39a' : '#e3b877');
-    // the beats closing in; late ones are rust-red and shiver
+    ring(HIT_R, GOOD * v * 2, '#fff', 0.13);
+    ring(HIT_R, 2 + r.flash * 5, '#fff', r.flash > 0 && r.flashKind !== 'miss' ? 1 : 0.92);
+    // the beats closing in; late ones are yellow and shiver
     if (!r.result) for (let i = r.beats.length - 1; i >= 0; i--) {
       const b = r.beats[i], d = b.at - r.t;
       if (b.res || d > APPROACH) continue;
-      const fade = clamp((APPROACH - d) / 0.25, 0, 1) * (d < 0 ? 0.55 : 1), rad = HIT_R + d * v + (b.late && d > 0.25 ? Math.sin(r.t * 38) * 1.2 : 0);
-      ring(rad, 5, '#120c08', fade * 0.8); ring(rad, 3.2, b.late ? '#ff8a5c' : '#fff3d6', fade);
+      const fade = clamp((APPROACH - d) / 0.25, 0, 1) * (d < 0 ? 0.5 : 0.95), rad = HIT_R + d * v + (b.late && d > 0.25 ? Math.sin(r.t * 38) * 1.2 : 0);
+      ring(rad, b.late ? 3 : 2.4, b.late ? '#ffd27d' : '#fff', fade);
     }
     g.globalAlpha = 1;
   }
@@ -255,7 +244,7 @@ export class Rhythm {
     return {
       bpm: 76 + Math.min(day, 80) * 0.3, beats: Math.min(20, 13 + Math.floor(day / 8)),
       doubles: day < 6 ? 0 : Math.min(0.25, 0.06 + day * 0.003), falter: clamp((0.88 - R) * 0.5, 0, 0.3), seed: day * 7793 + 3,
-      hint: R > 0.88 ? 'Press when a ring meets the brass.' : R > 0.55 ? 'The Heartwell hesitates now and then. Red rings come late.' : R > 0.25 ? 'The beat falters. Wait for the red rings.' : 'The Heartwell is skipping beats. Trust the rings.',
+      hint: R > 0.88 ? 'Press as each ring closes on the still one.' : R > 0.55 ? 'The Heartwell hesitates now and then. Yellow rings come late.' : R > 0.25 ? 'The beat falters. Wait for the yellow rings.' : 'The Heartwell is skipping beats. Trust the rings.',
     };
   }
 

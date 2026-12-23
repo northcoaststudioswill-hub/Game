@@ -20,11 +20,18 @@ export const ICONS = {
 'gear':'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>',
 'key':'<circle cx="8.500" cy="7" r="3"/><circle cx="15.500" cy="7" r="3"/><path d="M12 8v13M12 16h3M12 20h3"/>',
 'post':'<path d="M3.500 6h17v12h-17zM3.500 6.500L12 13l8.500-6.500"/>',
+'next':'<path d="M4.500 9h13.500l-3.500-3.500M19.500 15H6l3.500 3.500"/>',
+'post2':'<path d="M4 8.500h16V20H4zM12 8.500V20M4 13.500h16M12 8.500c-4 0-6-1.200-5.500-3.200s4-1 5.500 3.200c1.500-4.200 5-5.200 5.500-3.200s-1.500 3.200-5.500 3.200z"/>',
+'bubble':'<path d="M4 6.500h16v10h-8.500L7.500 20v-3.500H4z"/>',
+'star':'<path d="M12 4l2.300 5.200 5.700.6-4.300 3.800 1.200 5.600L12 16.300l-4.900 2.900 1.200-5.600L4 9.800l5.700-.6z"/>',
+'lamp':'<path d="M8.500 8.500h7l1 8.500h-9zM9.500 8.500L12 5l2.500 3.500M7 20h10M12 3v2M12 11.500v2.500"/>',
+'still':'<circle cx="12" cy="12" r="8.500"/><path d="M7.500 9.500h9M7 12.500h10M8 15.500h8"/>',
+'thread':'<path d="M12 11c-3-5-8-4.500-7.500-1.500S9 12.500 12 11c3-5 8-4.500 7.500-1.500S15 12.500 12 11zM12 11c-1 3-3 5-4 9M12 11c1 3 3 4.500 4.500 8"/>',
+'tick':'<path d="M5 12.500l4.500 4.500L19 7"/>',
+'book':'<path d="M12 6.500C9.500 5 6.500 5 4 5.500V18c2.500-.5 5.500-.5 8 1 2.500-1.500 5.500-1.500 8-1V5.500c-2.500-.5-5.500-.5-8 1zM12 6.500V19"/>',
 'clock':'<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
 'back':'<path d="M14.500 5.500L8 12l6.500 6.500"/>',
-'next':'<path d="M9.500 5.500L16 12l-6.500 6.500"/>',
 'close':'<path d="M6 6l12 12M18 6L6 18"/>',
-'tick':'<path d="M5 12.500l4.500 4.500L19 7.500"/>',
 'parcel':'<path d="M4 8l8-4 8 4v8.500l-8 4-8-4zM4 8l8 4 8-4M12 12v8.500M8 6l8 4"/>',
 'glass':'<path d="M9 3.500h6M9.500 3.500c0 4-2.500 5-2.500 9.500 0 3 1.500 4.500 2.500 7.500h5c1-3 2.500-4.500 2.500-7.500 0-4.500-2.500-5.500-2.500-9.500"/>',
 'hot':'<path d="M4.500 12h15a7.500 6.500 0 0 1-15 0zM9 8.500c-1.200-1.500 1.200-2.500 0-4M14 8.500c-1.200-1.500 1.200-2.500 0-4"/>',
@@ -33,8 +40,6 @@ export const ICONS = {
 'cog':'<circle cx="12" cy="12" r="5.500"/><circle cx="12" cy="12" r="1.600"/><path d="M12 3.500v3M12 17.500v3M3.500 12h3M17.500 12h3M6 6l2.100 2.100M15.900 15.900L18 18M18 6l-2.100 2.100M8.100 15.900L6 18"/>',
 'sign':'<path d="M4 19.500h16M6 15.500L16 5.500l2.500 2.500-10 10-3.500 1z"/>',
 'ask':'<path d="M8.500 9a3.500 3.500 0 1 1 5.200 3c-1.200.7-1.700 1.400-1.700 2.700M12 18.300v.1"/>',
-'star':'<path d="M12 4l2.300 5.200 5.700.6-4.300 3.800 1.300 5.600-5-3-5 3 1.300-5.600L4 9.800l5.700-.6z"/>',
-'book':'<path d="M12 6.500c-2-1.500-4.500-2-8-2v13c3.500 0 6 .5 8 2 2-1.500 4.500-2 8-2v-13c-3.500 0-6 .5-8 2zM12 6.500v13"/>',
 'home':'<path d="M4 11.500L12 5l8 6.500M6 10v9.500h12V10M10.500 19.500V14h3v5.500"/>',
 'pad':'<path d="M8 7.500h8c3 0 4.500 3 5 8 .2 2.600-2.300 3-3.500 1.200L16 14.500H8l-1.500 2.200C5.300 18.500 2.800 18.100 3 15.500c.5-5 2-8 5-8zM8 10v2.500M6.700 11.300h2.600M15.500 11.300h.1"/>',
 'news':'<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6zM10 19.500c1 1 3 1 4 0"/>',
@@ -47,4 +52,6 @@ export function dial(px, frac = 1, ticks = 48) {
   return `<svg class="dial" width="${px}" height="${px}" viewBox="0 0 ${px} ${px}" stroke="currentColor" stroke-linecap="round" aria-hidden="true">${o}</svg>`;
 }
 export function setDial(svg, frac) { const l = svg.children, n = l.length, k = Math.ceil(frac * n - 1e-6); if (svg._k === k) return; svg._k = k; for (let i = 0; i < n; i++) l[i].setAttribute('stroke-opacity', i < k ? 1 : 0.28); }
+/** The same key, waiting in front of a line that can be chosen; it comes out when the line has .sel or .padfocus (game.html .kyb). */
+export const keyed = (html) => `<i class="kyb">${KEY}</i><span>${html}</span>`;
 export const KEY = '<svg class="ky" width="40" height="16" viewBox="0 0 40 16" fill="none" stroke="var(--you)" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="4.5" r="3.3"/><circle cx="5" cy="11.5" r="3.3"/><path d="M8.500 8H37M31 8v4M35.500 8v3"/></svg>';

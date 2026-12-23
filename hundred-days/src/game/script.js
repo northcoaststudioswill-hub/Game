@@ -84,7 +84,7 @@ export const BEATS = [
   },
   {
     id: 'round', day: 1, main: true, until: 3, after: ['keep'],
-    short: (S, C) => (C.G.courier.carrying().length ? 'Hand over your first parcel' : 'Find someone with something to send'), goal: (S, C) => (C.G.courier.carrying().length ? 'Hand over your first parcel. Follow the brass arrow.' : 'Find someone with an envelope over their head, and take what they’re sending.'),
+    short: (S, C) => (C.G.courier.carrying().length ? 'Hand over your first parcel' : 'Find someone with something to send'), goal: (S, C) => (C.G.courier.carrying().length ? 'Hand over your first parcel. Follow the arrow.' : 'Find someone with an envelope over their head, and take what they’re sending.'),
     pos: (S, C) => C.parcelPos(), test: (S, C) => C.G.courier.delivered > 0,
     done: 'One parcel. It’s a start.',
   },

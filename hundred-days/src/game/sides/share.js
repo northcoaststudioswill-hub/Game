@@ -60,7 +60,7 @@ export const SHARE_BEATS = [
     short: 'Give the keeper a hand', goal: 'The same share for everyone, and one tired keeper on the crank to make it. They’d like a hand at the stools.',
     scene: [
       [null, 'It struck me that we all get the same out, and one poor soul puts it all in. That’s not equal. That’s just having a poor soul. So we’re taking turns. It’s your turn. It’s everyone’s. Get hold.', 'Take hold'],
-      { wind: { title: 'Everyone’s turn', hint: 'There are six of you on it. Turn when a ring meets the brass.', bpm: 74, beats: 14, seed: 505 },
+      { wind: { title: 'Everyone’s turn', hint: 'There are six of you on it. Turn when a ring closes on the still one.', bpm: 74, beats: 14, seed: 505 },
         good: [['-', 'You get it going, and you don’t let it stop, and people step in and out of it as if it were a skipping rope. By the end you couldn’t say whose turn it was. The jars are all full to the same line.', '…'], ['corra', 'There’s one left over. There’s never been one left over.'], { set: { turnN: 'good' }, stand: { share: 1 }, all: 0.5 }],
         poor: [['-', 'It’s not a skipping rope. Everybody’s very sorry, and there are elbows. But the jars get filled, and they’re all as empty as each other.'], { set: { turnN: 'poor' }, trust: { dmitri: 1 } }] },
     ],

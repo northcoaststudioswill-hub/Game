@@ -72,7 +72,7 @@ export class Loop {
     if (this.closed) return this.closed; const G = this.G, S = G.campaign.S, C = G.campaign; this._sweep(true);
     for (const c of G.citizens) { const k = KEY_OF[c.dna.id]; if (!k) continue; if (c.trust) this.D.met[k] = 1; this.D.close[k] = Math.max(this.D.close[k] || 0, c.trust || 0); }
     const lost = G.events.stopped.map((x) => ({ k: KEY_OF[x.id], day: x.day, still: !!x.still })).filter((x) => x.k);
-    this.closed = { life: this.life, side: S.side || null, ending: e.id, title: e.title, how, day: kind === 'midnight' ? 100 : G.day, lost, turns: this.turnsNow(), min: Math.round(this.D.min), out: !!e.out || e.id === 'out', bonus: G.quest.bonus };
+    this.closed = { life: this.life, side: S.side || null, ending: e.id, title: e.title, how, day: kind === 'midnight' ? 100 : G.day, lost, turns: this.turnsNow(), min: Math.round(this.D.min), out: !!e.out || e.id === 'out', bonus: G.quest.bonus, wind: Math.round(G.reserveNow() * 1000) / 1000 };
     this.D.lives.push(this.closed); this.D.turns = []; this.D.min = 0; this.D.out = this.closed.out; this.D.life++; this.save(); void C;
     return this.closed;
   }

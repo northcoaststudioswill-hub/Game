@@ -1,11 +1,11 @@
 /**
- * The conversation panel: who is speaking and how well they know you on the left, the answers on
- * the right. Speech appears at reading pace with the speaker's chimes; a press shows the rest of it,
- * the next one answers. The same element also carries the reading panel (gauge,
- * notices, the morning).
+ * Talking (docs/LOOK.md): whoever it is fills the screen, and their name, what they say and what she can answer lie over the dark
+ * at the foot of it, or down the left on a screen that is wider than it is tall, never over the face. Speech appears at reading
+ * pace with the speaker's chimes; a press anywhere shows the rest of it, the next one answers. The same element also carries
+ * whatever there is to read (the gauge, notices, the morning): a page over the place itself, out of focus.
  */
+import { keyed } from './kit.js';
 import { prefs } from './prefs.js';
-import { toward } from '../trust.js';
 const $ = (s) => document.querySelector(s);
 const CPS = 44; // characters a second, with a breath at commas and stops
 const PIPS = 8;
@@ -18,12 +18,16 @@ export class Dialogue {
     this.el.addEventListener('pointerdown', (e) => { if (this.typing && !e.target.closest('button')) this.finish(); });
     this.opts.addEventListener('pointermove', (e) => { const b = e.target.closest('button'); if (b && e.pointerType === 'mouse') this.select([...this.opts.children].indexOf(b), true); });
   }
-  _measure() { if (this.el.hidden) return; const r = this.el.getBoundingClientRect(); this.ui.talkcam.free.bottom = Math.max(0.35, Math.min(0.92, r.top / innerHeight)); }
+  /** Where the words begin: what is above them (or to the right of them) is the face's. */
+  _measure() {
+    if (this.el.hidden) return; const top = $('#dlgHead').getBoundingClientRect().top, wide = innerWidth > innerHeight, f = this.ui.talkcam.free, k = Math.round(top); if (this._top !== k) { this._top = k; this.el.style.setProperty('--top', `${k}px`); }
+    f.wide = wide; f.top = wide ? 0.02 : 0.05; f.bottom = wide ? 0.98 : Math.max(0.3, Math.min(0.72, top / innerHeight));
+  }
 
-  /** How well they know the courier. The next one along fills as things are done for them. */
+  /** How well they know the courier: only when it has just grown. (Otherwise it is on their own page.) */
   pips(c) {
-    const el = $('#dlgTrust'), t = c ? Math.min(PIPS, c.trust) : -1, part = c ? Math.round(toward(c) * 100) : 0;
-    el.innerHTML = t < 0 ? '' : Array.from({ length: PIPS }, (_, i) => `<i class="${i < t ? 'on' : ''}"${i === t && part ? ` style="background:linear-gradient(90deg, var(--brassL) ${part}%, transparent ${part}%)"` : ''}></i>`).join('');
+    const el = $('#dlgTrust'), t = c ? Math.min(PIPS, c.trust) : -1, d = this.d, was = d && c && d.trust0?.c === c ? d.trust0.t : t; if (d && c && d.trust0?.c !== c) d.trust0 = { c, t };
+    el.classList.toggle('grew', t > was); el.innerHTML = t < 0 ? '' : Array.from({ length: PIPS }, (_, i) => `<i class="${i < t ? 'on' : ''}${i >= was && i < t ? ' new' : ''}"></i>`).join('');
     el.title = t < 0 ? '' : `Trust: ${t} of ${PIPS}`;
   }
 
@@ -36,15 +40,15 @@ export class Dialogue {
     if (html) { this.typing = false; this.text = null; this.speech.innerHTML = text; this.speech.scrollTop = 0; }
     else if (fresh || text !== this.text) this.speak(text);
     this.opts.innerHTML = '';
-    opts.forEach(([label], i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<kbd>${i + 1}</kbd>${this.game.input.glyphs.html('b:0')}<span>${label}</span>`; b.onclick = () => this.pick(i); this.opts.append(b); });
-    this.opts.classList.toggle('many', opts.length > 5);
+    opts.forEach(([label], i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = keyed(label); b.onclick = () => this.pick(i); this.opts.append(b); });
+    el.classList.toggle('many', opts.length > 4); document.body.classList.toggle('reading', !!html && !kind);
     d.opts = opts; d.sel = 0; this.mark(); this._measure(); if (html) this._more();
     if (fresh) this.game.sound.ui?.(html ? 'page' : 'open');
   }
 
   /** Someone says something. The whole line is in the page at once; only its ink comes in time. */
   speak(text) {
-    this.text = text; const line = `“${text}”`; this.line = line; this.n = 0; this.acc = 0;
+    this.text = text; const line = text; this.line = line; this.n = 0; this.acc = 0;
     this.speech.innerHTML = '<span></span><span class="ghost"></span>';
     this.speech.lastChild.textContent = line; this.speech.scrollTop = 0;
     this.typing = true; this.el.classList.add('typing');
