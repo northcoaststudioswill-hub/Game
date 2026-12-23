@@ -6,13 +6,13 @@
 
 import * as THREE from 'three';
 import { clamp, clamp01, smoothstep } from '../../../core/math.js';
-import { FLAGS } from '../../plan.js';
+import { FLAGS, RESTS } from '../../plan.js';
 import { LEVEL, ISLE, cellAt, cellPos } from './plan.js';
 import { Wash, Strokes, PAPER, SHADE, INK, PENCIL, TERRA } from './drawing.js';
 import { Corrected } from '../../../drafts/corrected.js';
 import { figure, figureStone, FIG_H, FIG_STEPS, FIG_R } from './figure.js';
 
-const WALLS = 6, WALL_H = 2.05, WARN = 1.5, OUT_FOR = 15, MAX_OUT = 8, WALL_FOR = 9, P0 = 8;     // walls use the wash's parts 8..13
+const WALLS = 6, WALL_H = 2.05, WARN = 1.5, OUT_FOR = 15, MAX_OUT = 8, WALL_FOR = 9, P0 = 8, KEY = 'unwritten.low.blank';     // walls use the wash's parts 8..13
 
 export class Fight {
   constructor(site) {
@@ -29,6 +29,12 @@ export class Fight {
     this.arena = { x: ISLE.x, z: ISLE.z, r: 12.4 };
     this.boss = D.spawn({ make: (d, x, z, id) => new Corrected(d, x, z, id, this), x: ISLE.x, z: ISLE.z, y: LEVEL, arena: this.arena, wake: -0.8, respawn: false });
   }
+  // ---------------------------------------------------------------- how far he has got with it
+  // what it gave up it does not get back because he came apart: kept till he rests anywhere but here, or it is finished
+  _mark() { let n = 0; for (const id in RESTS) if (id !== 'blank') try { n += JSON.parse(localStorage.getItem('unwritten.low.rest.' + id) || '{}').n || 0; } catch (e) { /* none saved */ } return n; }
+  /** How many of its tries it has given up already: 0, 1 or 2. */
+  kept() { let k = this._kept; if (k === undefined) { k = null; try { k = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* none saved */ } this._kept = k; } return k && k.m === this._mark() ? k.p : 0; }
+  _keep(p) { this._kept = p ? { p, m: this._mark() } : null; try { if (p) localStorage.setItem(KEY, JSON.stringify(this._kept)); else localStorage.removeItem(KEY); } catch (e) { /* storage unavailable */ } }
   get busy() { const b = this.boss; return !!b && b.alive && b.mode !== 'still' && b.away < 6; }
 
   // ---------------------------------------------------------------- what the Draft asks of its ground
@@ -37,10 +43,22 @@ export class Fight {
   middle() { return ISLE; }
   /** Somewhere whole between near and far metres from him. */
   spot(p, near, far) { let best = null, bs = -1; for (const c of this.page.cells) { if (!c.on || this.page.out(c.i, c.j) || c.warnTo) continue; const q = cellPos(c.i, c.j); if (Math.hypot(q.x - ISLE.x, q.z - ISLE.z) > 11.5) continue; const d = Math.hypot(q.x - p.x, q.z - p.z), s = -Math.abs(clamp(d, near, far) - d) + Math.random(); if (!best || s > bs) { bs = s; best = q; } } return best; }
+  /** Where the page sets him down again in the middle of it: whole ground, well in from the edge and well off from the Draft. */
+  haven(p) {
+    const b = this.boss; let best = null, bs = -1e9;
+    for (const c of this.page.cells) { if (!c.on || this.page.out(c.i, c.j) || c.warnTo) continue; const q = cellPos(c.i, c.j), r = Math.hypot(q.x - ISLE.x, q.z - ISLE.z), n = this.page.solid(q.x, q.z); const s = -Math.hypot(q.x - p.x, q.z - p.z) - 2.5 * Math.max(0, r - 9.5) - 3 * Math.max(0, 5.5 - Math.hypot(q.x - b.pos.x, q.z - b.pos.z)) - (n < 2 ? 3 : 0); if (s > bs) { bs = s; best = q; } }
+    return best;
+  }
+  /** A blow does not put him over an edge: it leaves him on it. Only what he does himself, or the ground going, does that. */
+  _railed(p) {
+    const k = this.game.drafts.kb, l = Math.hypot(k.x, k.z); if (l < 0.3 || this.page.solid(p.x, p.z) < 0.05) return; const T = 1 / 7;
+    for (let t = 1; t > 0.05; t -= 0.2) if (this.page.solid(p.x + k.x * T * t, p.z + k.z * T * t) > 0.45) { if (t < 1) k.multiplyScalar(t); return; } k.multiplyScalar(0.02);
+  }
   /** A place at the island's edge square to `yaw` from him: where a second line is ruled from. */
   side(p, yaw) { for (const s of Math.random() < 0.5 ? [1, -1] : [-1, 1]) for (const l of [6.5, 5, 3.8]) { const x = p.x + Math.cos(yaw) * s * l, z = p.z - Math.sin(yaw) * s * l; if (Math.hypot(x - ISLE.x, z - ISLE.z) < ISLE.r - 0.5) return { x, z }; } return { x: ISLE.x, z: ISLE.z }; }
   woke() {
-    this.on = true; const S = this.site; S.keepers && S.keepers.lie(true);
+    this.on = true; const S = this.site, k = this.boss.phase; S.keepers && S.keepers.lie(true); if (k === 1) this._cross = 4.2;
+    if (k && k < 2) S.toast('Two of them', '<i>It gets up again, with one try fewer than it had. The one it gave up has not come back.</i>', 6);
     if (!S.has('lowBlankMet')) { S.flag('lowBlankMet'); S.toast('Tried again', '<i>It gets up as one figure, and then as another in the same place, and then a third. Only one of them is ever inked.</i><br><small>When it strikes, look for the next one. A line of yours through it holds it still. If it goes off to draw itself again, the ray stops it.</small>', 9); }
   }
   /** The heel of its hand: some squares under and about him go. */
@@ -88,6 +106,7 @@ export class Fight {
   drop() { for (const w of this.walls) if (w.state === 1) w.state = 3, w.t = 0; }
 
   gave(phase) {
+    this._keep(phase);
     const S = this.site, D = this.game.drafts, b = this.boss; for (const w of this.walls) if (w.state) { this._down(w); w.state = 3; w.t = 0; }
     for (const o of [...this.out]) this._back(o); D.rules.clear();
     const q = this.spot(b.pos, 3, 4) || ISLE; D.kept.push({ x: q.x, y: LEVEL, z: q.z, t: 0, seed: 91 + phase, got: -1 });
@@ -97,12 +116,12 @@ export class Fight {
   /** It lay down again: the page is put back. */
   clear() { for (const o of [...this.out]) this._back(o); this.page.whole(); this._letGo(); this._cross = 0; if (this.wallMesh) this.wallMesh.visible = this.wallInk.visible = false; if (this.game && this.game.drafts) this.game.drafts.rules.clear(); this.on = false; this.site.keepers && this.site.keepers.lie(false); }
   reset() {
-    const b = this.boss; if (!b || this.done || b.mode === 'finished' || b.phase === 2) return;
+    const b = this.boss; if (!b || this.done || b.mode === 'finished' || (b.phase === 2 && this.kept() === 2)) return;
     this.clear(); if (b.mode !== 'sketch') { b._drop(); for (const t of b.tries) t.go = null; b.start(); b.pos.x = b.home.x; b.pos.z = b.home.z; b.mend(); b.ink = 0; b.erase = 1; b.mode = 'sketch'; b.t = 0; this.arena && (this.boss.arena.alarm = 0); }
   }
 
   // ---------------------------------------------------------------- finished
-  felled() { this.clear(); this.on = false; this.done = true; this.revealT = 0; this.site.flag(FLAGS.blank); this._stone(); this.fig.geometry.setDrawRange(0, 0); this.page.close(false); }
+  felled() { this._keep(0); this.clear(); this.on = false; this.done = true; this.revealT = 0; this.site.flag(FLAGS.blank); this._stone(); this.fig.geometry.setDrawRange(0, 0); this.page.close(false); }
   _stone() {
     if (this.fig) return; const S = this.site, W = S.world, g = figure(W.strata, ISLE.x, LEVEL, ISLE.z, 0, 1); this.fig = S.mesh(g, figureStone(W), { name: 'blank-figure' }); this.figN = g.index.count; S.farFigure && S.farFigure();
   }
@@ -115,6 +134,7 @@ export class Fight {
 
   update(dt, ctx) {
     const U = this.site.U.uFill.value; this.t += dt;
+    if (this.on && this.boss) this._railed(ctx.pos);
     if (this._cross > 0 && (this._cross -= dt) <= 0) { const b = cellAt(this.boss.pos.x, this.boss.pos.z); for (const [i, j] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) { if (i === b.i && j === b.j) continue; const q = this.page.cell(i, j); if (this.page.out(i, j)) continue; this.page.warn(i, j, 1); this.out.push({ q, t: -0.6, gone: false, keep: true }); } this.game.sound.scratch(this.boss.pos, 5); }
     for (const o of [...this.out]) {
       o.t += dt; if (!o.gone && o.t > WARN) { o.gone = true; this.page.rub(o.q.i, o.q.j, true); this.page.warn(o.q.i, o.q.j, 0); this.game.sound.smudge(_v.set(cellPos(o.q.i, o.q.j).x, LEVEL, cellPos(o.q.i, o.q.j).z)); }

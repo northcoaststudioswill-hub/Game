@@ -55,10 +55,10 @@ export class HouseFx {
   }
   // ---------------------------------------------------------------- the town's water
   _water() {
-    const g = new THREE.CircleGeometry(BOWL.r + 0.06, 40); g.rotateX(-Math.PI / 2);
-    const m = this.pool = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#4d7f7c', roughness: 0.08, metalness: 0.15, transparent: true, opacity: 0.66, depthWrite: false })); m.name = 'house-water'; m.position.set(BOWL.x, FY - 0.05, BOWL.z); m.renderOrder = 4; m.receiveShadow = true; this.site.near.add(m);
+    const g = new THREE.CircleGeometry(BOWL.r - 0.004, 54); g.rotateX(-Math.PI / 2);
+    const m = this.pool = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#3f8580', roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.44, depthWrite: false })); m.name = 'house-water'; m.position.set(BOWL.x, FY - 0.05, BOWL.z); m.renderOrder = 4; m.receiveShadow = true; this.site.near.add(m);
   }
-  setWater(k) { this.water = k; this.pool.position.y = FY - lerp(0.262, 0.045, k); }
+  setWater(k) { this.water = k; this.pool.position.y = FY + lerp(-0.262, 0.024, k); }
   // ---------------------------------------------------------------- the hearth
   _hearth() {
     const e = new THREE.CircleGeometry(0.93, 28); e.rotateX(-Math.PI / 2);

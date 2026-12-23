@@ -6,6 +6,7 @@
 
 import { TAU, lerp, clamp01, smoothstep } from '../../../core/math.js';
 import { SITES, ROADS, LAKE, HILL, lineZ } from '../../plan.js';
+import * as town from '../town/shape.js';
 
 const S = SITES.house;
 export const C = { x: S.x, z: S.z };
@@ -49,10 +50,19 @@ export const KNOLL = { ax: mapX(HILL.foot.x), az: mapZ(HILL.foot.z), bx: mapX(HI
 /** The floor's own rise and fall: level, but for the town's bowl and the kiln's hill. */
 export function relief(x, z) {
   let y = 0;
-  { const d = Math.hypot(x - BOWL.x, z - BOWL.z); if (d < BOWL.r + 0.35) y -= BOWL.depth * (1 - smoothstep(BOWL.r - 0.85, BOWL.r + 0.12, d)); }
+  { const d = Math.hypot(x - BOWL.x, z - BOWL.z); if (d < BOWL.r + 0.09) for (const [a, b] of SPREAD) y += townY(town.height(unX(x) + a, unZ(z) + b, SITES.town.y)) / 5; }
   { const k = knollAt(x, z); if (k.d < 0.62) y += k.y * (1 - smoothstep(0, 0.62, k.d)); }
   return y;
 }
+const SPREAD = [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]];                                       // (metres of the country: steps, eased)
+/** What the paving is laid to: the same, but it stops short at the small town's rim, a little under it. */
+export function under(x, z) { const d = Math.hypot(x - BOWL.x, z - BOWL.z); return d < BOWL.r + 0.17 ? -0.08 * (1 - smoothstep(BOWL.r - 0.07, BOWL.r + 0.07, d)) : relief(x, z); }
+/** The Drowned Town's heights (metres, the country's) as the floor has them: a little over half of one to thirty. */
+export function townY(h) {
+  if (h >= LEVELS[0][0]) return LEVELS[0][1] + (h - LEVELS[0][0]) * K * 0.72;                                  // (what stands over the rim)
+  for (let i = 1; i < LEVELS.length; i++) if (h >= LEVELS[i][0] || i === LEVELS.length - 1) return lerp(LEVELS[i][1], LEVELS[i - 1][1], clamp01((h - LEVELS[i][0]) / (LEVELS[i - 1][0] - LEVELS[i][0]))); return 0;
+}
+const LEVELS = [[SITES.town.y, 0.042], [-76.8, -0.006], [-79.6, -0.078], [-82.4, -0.15], [-84.6, -0.208], [-86.6, -0.25]];
 const _k = { t: 0, d: 0, y: 0 };
 export function knollAt(x, z) {
   const ex = KNOLL.bx - KNOLL.ax, ez = KNOLL.bz - KNOLL.az, L2 = ex * ex + ez * ez, t = clamp01(((x - KNOLL.ax) * ex + (z - KNOLL.az) * ez) / L2);

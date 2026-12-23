@@ -5,6 +5,8 @@
 //   rows/stone.js    sills, walk, posts, the plan, the cut stone           rows/song.js    the note, what stops it, the end of it
 //   rows/keepers.js  the dividers and the whisks                           rows/voices.js  all of its sound
 //   rows/dust.js     what goes up off their shoulders                      rows/notes.js   the journal's notes on the keepers
+//   rows/ground.js   the swept sand, and his feet in it                    rows/left.js    what was put down there and left
+//   rows/hours.js    first light, last light, and the middle of the night
 //
 // Kept in localStorage 'unwritten.low.rows'; when every row hums, FLAGS.rows.
 //   site.hush  0 humming .. 1 silent    site.done   the field has answered    site.song / keepers / jars / rest
@@ -21,6 +23,9 @@ import { Voices, jarRing } from './rows/voices.js';
 import { Song } from './rows/song.js';
 import { Keepers } from './rows/keepers.js';
 import { Dust } from './rows/dust.js';
+import { Ground } from './rows/ground.js';
+import { leftThere } from './rows/left.js';
+import { Hours } from './rows/hours.js';
 import { registerNotes } from './rows/notes.js';
 
 const STORE = 'unwritten.low.rows', LOUD = new Set(['attack', 'plunge', 'dodge', 'fire']);
@@ -43,11 +48,12 @@ export class Rows extends Site {
   buildFar(g) { farJars(g); }
 
   *build(g) {
-    const C = this.world.collision, shared = { uNight: { value: 0 }, uNoise: this.world.shared.uNoise };
+    const C = this.world.collision, shared = { uNight: { value: 0 }, uNoise: this.world.shared.uNoise, uMe: { value: new THREE.Vector3() } }; this.uMe = shared.uMe;
     this.uNight = shared.uNight; this.stone = yield* buildStone(this); yield;
     this.jars = new Jars(g, shared); yield; yield* this.jars.build(); yield;
     for (const p of PLACES) { if (p.fault && p.fault.kind === 'gap') continue; const J = this.jars, i = p.id; C.addCylinder({ x: p.x, z: p.z, r: 0.44, y0: J.y[i] - 0.2, y1: J.y[i] + J.h[i], walkable: true, climbable: false, blocksCamera: false, tag: 'rows' }); if (i % 100 === 99) yield; }
     this.halos = new Halos(g); yield; this.dust = new Dust(g, this.jars); yield;
+    this.ground = new Ground(); yield* this.ground.build(this, g); yield; this.left = yield* leftThere(this, this.jars, C); g.add(this.left); yield; this.hours = new Hours(this);
     this.voices = new Voices(); this.song = new Song(this); this.keepers = new Keepers(this); yield;
     // the worn ring where no jar stands: it takes the light when the note is waiting beside it, and keeps some after
     const gp = this.gapAt = jarAt(GAP.row, GAP.k);
@@ -132,7 +138,7 @@ export class Rows extends Site {
     const n = song.n; for (let i = 0; i < 2; i++) { const f = TURNS[i]; this.turnItems[i].enabled = !this.saved[f.id] && !!n && n.f === f && n.st === 'stop' && !song.turning; }
     const free = !(fin && !fin.short); for (let i = 0; i < NROWS; i++) this.first[i].enabled = free;
     // ---- light: every jar's, from its row's and its own
-    this._light(dt, ctx, t);
+    this.hours.update(dt, ctx, near); this._light(dt, ctx, t); this.ground.update(dt, ctx, this);
     if (this._flip) { this._flip = Math.min(1, this._flip + dt / 0.75); const e = this._flip * this._flip * (3 - 2 * this._flip); J.turnOver(N + 6, Math.PI * (1 - e)); if (this._flip >= 1) { this._flip = 0; this.saved.thumb = 1; this.save(); this.thumbItem.enabled = false; song.env[N + 6] = 1; this._ping = 0.001; this.toast('A small row', 'Nine of them, a hand high, pressed out with a thumb and set in the same curve behind the last row. One had been put back upside down.', 9); } }
     if (this._ping) { const a = Math.floor(this._ping / 0.13), b = Math.floor((this._ping += dt) / 0.13); if (b > a && b <= NT) { const i = N + b - 1; song.env[i] = 1; if (this.S && this.S.ready) { const o = this.S._out(this._p.set(J.x[i], J.y[i], J.z[i]), 0.5); if (o) this.S._tone(o, { freq: 1174.7 * Math.pow(2, [0, 3, 5, 7, 10, 12, 15, 17, 19][b - 1] / 12), dur: 0.7, gain: 0.05, attack: 0.004 }); } } if (b > NT) this._ping = 0; }
     // ---- the rest
@@ -150,7 +156,8 @@ export class Rows extends Site {
       const r = ROWS[i], k = this.rowK[i], b0 = base * k; let mx = 0;
       for (let q = 0, id = r.first; q < r.n; q++, id++) {
         // the hum seen: a slow light that goes along the row in the mouths
-        const e = env[id], b = b0 * (0.55 + 0.45 * Math.sin(t * 0.9 - i * 0.7 - q * 0.16)), g = e > b ? e : b, o = id * 4, w = e > b ? wm[id] : this.done ? 0.45 : 0.08; D[o] = g; D[o + 2] = w; if (g > mx) mx = g;
+        const e = env[id], b = b0 * (0.55 + 0.45 * Math.sin(t * 0.9 - i * 0.7 - q * 0.16)) + this.hours.add(i, q, id, p), g = e > b ? e : b, o = id * 4, w = e > b ? wm[id] : this.done ? 0.45 : 0.08; D[o] = g; D[o + 2] = w; if (g > mx) mx = g;
+        if (this.hours.mist > 0.02 && !J.off[id]) this.hours.breath(H, i, q, id, p, t);
         if (g > 0.03 && !J.off[id]) { const f = J.h[id] - 0.02; H.add(J.x[id], J.y[id] + f, J.z[id], 0.66 + 1.3 * e, g * (0.5 + 1.1 * night + 0.3 * e), w); }
       }
       RM[i] = mx; const l = this.posts[i], a = Math.max(k * 0.16, mx * 0.4) * (0.4 + 0.6 * night); if (a > 0.02) H.add(l.x, l.y, l.z, 0.42, a, this.done ? 0.45 : 0.1);

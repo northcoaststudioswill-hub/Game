@@ -62,4 +62,24 @@ About 96k triangles by the rest, 111k in the thick of it (of them 60k the far ja
 16k to 39k triangles more. The far view: 968 triangles, one draw. `update` 0.04 to 0.08 ms, 0.12 ms with sound running. Built in
 33 pieces, the longest 5 to 7 ms (software GL machine). No lights.
 
+### The second pass
+
+**Every jar a made thing.** Four hands threw them, and each had its own band, stamp and way with a rim. In the
+glaze shader and from the jar's own number: a lean, an oval mouth, throwing rings, glaze run into beads above the foot,
+the marks of the fingers that held it to dip it, a bare scar where it touched its neighbour in the kiln, and on some a crack filled
+with pale clay, thumbed smooth. One (the 5th row, the 10th jar) was in the middle of being mended: its cords are still
+round it and the stool and the bowl are there (`left.js`).
+
+**The ground** (`ground.js`) is swept in arcs, a broom's reach at a time, over the way along each row, trodden down
+the middle, and it takes his footprints.
+
+**Hours** (`hours.js`). First light: breath stands over the mouths, and each row as the light gets to it gives its note once
+(`dawn`). Last light: every stamp in the field catches the sun at once, but only from the place where the road comes in (`dusk`).
+Night: the nearest come up and go down to his breath, if he keeps still (`breath`). After the end: a jar he brushes by answers.
+
+Canon added: four makers' hands, unnamed; the stamps were set to be seen from the one place; they were swept and mended
+where they stood. Never said: by whom last.
+
+The second pass costs 28k near triangles and two draws (`rows-swept`, `rows-left`), and more in the jars nearest him.
+
 Checked by `tools/checks/low-rows.mjs`.

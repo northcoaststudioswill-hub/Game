@@ -25,9 +25,11 @@ export class Ware {
     if (g.index) for (const i of g.index.array) this.idx.push(i + b); else for (let i = 0; i < P.count; i++) this.idx.push(i + b);
     g.dispose(); return this;
   }
-  geometry() {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    g.setIndex(new THREE.BufferAttribute(this.pos.length / 3 > 65535 ? new Uint32Array(this.idx) : new Uint16Array(this.idx), 1)); g.computeBoundingSphere(); return g;
+  geometry() { const it = this.made(); let d; do d = it.next(); while (!d.done); return d.value; }
+  /** The same, an attribute at a time. */
+  *made() {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); yield; g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); yield; g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); yield;
+    g.setIndex(new THREE.BufferAttribute(this.pos.length / 3 > 65535 ? new Uint32Array(this.idx) : new Uint16Array(this.idx), 1)); yield; g.computeBoundingSphere(); return g;
   }
 }
 export const lathe = (prof, n = 14) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), n);

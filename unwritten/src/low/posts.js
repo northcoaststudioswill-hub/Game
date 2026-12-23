@@ -1,6 +1,7 @@
 // The sounding posts (plan.js POSTS): the Makers struck one, and the next one down the road took the note up.
 //
 //   posts/shape.js    what one looks like, and the light that stands in it once it is awake
+//   posts/tied.js     the stones each was packed in with, and what has been tied to it
 //   posts/path.js     the way from one to another along the roads
 //   posts/chooser.js  which one he goes to            posts/travel.js   his going there
 //
@@ -17,6 +18,7 @@ import { POSTS, ROADS } from './plan.js';
 import { roadLine } from './height.js';
 import { LowMap } from '../ui/map.js';
 import { postGeometry, slotLight, HAND, TALL } from './posts/shape.js';
+import { tiedMesh } from './posts/tied.js';
 import { reach } from './posts/path.js';
 import { Chooser } from './posts/chooser.js';
 import { Travel } from './posts/travel.js';
@@ -110,6 +112,11 @@ export class Posts {
     this.chooser.update(dt, ctx); this.travel.update(dt, ctx);
     let on = false; const K = this.light.k.array; this.list.forEach((p, i) => { p.lv = damp(p.lv, p.awake ? 1 : 0, 1.6, dt); p.kick = Math.max(0, p.kick - dt * (0.16 + 0.5 * p.kick)); K[i * 2] = p.lv * 0.8; K[i * 2 + 1] = p.kick; if (K[i * 2] > 0.01 || p.kick > 0.01) on = true; });
     this.light.k.needsUpdate = on; this.light.m.visible = on; this.light.u.uT.value += dt; this.light.u.uNight.value = ctx.night;
+    // what is tied to them: only by the one he is near; it goes with the wind, and shakes as the post sounds
+    { let n = null, bd = 60; for (const p of this.list) { const d = Math.hypot(p.x - ctx.pos.x, p.z - ctx.pos.z); if (d < bd) { bd = d; n = p; } }
+      if (n && !n.tied && !this._tie) this._tie = { p: n, it: tiedMesh(n, (x, z) => L.land.groundAt(x, z)) };
+      if (this._tie) { const e = this._tie.it.next(); if (e.done) { this._tie.p.tied = e.value; this.group.add(e.value.m); this._tie = null; } }
+      for (const p of this.list) if (p.tied) p.tied.m.visible = p === n; if (n && n.tied) { const U = n.tied.u; U.uT.value += dt; U.uHit.value = n.kick; U.uGust.value = L.wild ? L.wild.gust || 0 : 0; } }
     if (L.inLow(ctx.pos.x, ctx.pos.z)) { this.map.look(dt, ctx.pos); if (!this._mapped && this.t > 2) { this._mapped = true; this.map._land(); } } const H = L.site('house'); if (H.shine) H.shine(ctx);
   }
 }

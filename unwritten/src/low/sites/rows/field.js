@@ -91,13 +91,17 @@ export const PATCH = {
   },
 };
 
+/** The one jar stood out of its row's time: cracked, and mended, with what it was mended with still beside it. */
+export const MENDED = { row: 4, k: 9 };
 /** Each jar's own make: height, girth, where its shoulder sits and how full it is, its glaze. Small differences, never
  *  two alike, in a row that was thrown and fired as one. */
 export function make() {
-  const r = makeRng(1808), out = [];
+  const r = makeRng(1808), q = makeRng(907), out = []; let hand = 0, run = 0;
   for (const p of PLACES) {
     const h = 1.5 + 0.018 * p.row + r.range(-0.075, 0.075);
-    out.push({ h, g: r.range(0.94, 1.05), sh: r.range(-1, 1), be: r.range(-1, 1), hue: r.range(-1, 1), seed: r() * 40, yaw: r.range(-0.035, 0.035), tilt: r.range(-0.012, 0.012), dust: r.range(0.6, 1), sunk: r.range(0, 0.05) });
+    // whose hands: four of them, each at it for a run of jars along a row; and what happened to it in the kiln, and since
+    if (p.k === 0 || run-- <= 0) { hand = Math.floor(q() * 4); run = 4 + Math.floor(q() * 9); } const mend = (p.row === MENDED.row && p.k === MENDED.k) || (q() < 0.055 && !p.fault), kiss = q() < 0.3;
+    out.push({ hand, mend, kiss, h, g: r.range(0.94, 1.05), sh: r.range(-1, 1), be: r.range(-1, 1), hue: r.range(-1, 1), seed: r() * 40, yaw: r.range(-0.035, 0.035), tilt: r.range(-0.012, 0.012), dust: r.range(0.6, 1), sunk: r.range(0, 0.05) });
   }
   return out;
 }

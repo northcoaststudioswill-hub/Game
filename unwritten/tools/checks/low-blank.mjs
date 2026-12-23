@@ -45,6 +45,12 @@ export default async ({ ev, page, assert }) => {
   assert(!['sketch'].includes(r.m) && r.busy && r.down, 'it did not get up: ' + JSON.stringify(r));
   assert(Math.hypot(r.at[0] - 699, r.at[2] + 82) < 5 && r.hp > 90 && r.boss === 'sketch' && !r.after, 'coming apart in the fight: ' + JSON.stringify(r));
 
+  // what it has given up stays given up when he comes apart, and is forgotten when he rests elsewhere; and wherever on
+  // the island he is put back, it is whole ground, in from the edge and off from the Draft
+  r = await ev(() => { const F = S.fight, b = F.boss, o = {}; F._keep(1); F._kept = undefined; b.start(); o.one = b.phase; F._keep(2); b.start(); o.two = b.phase; const k = 'unwritten.low.rest.house', was = localStorage.getItem(k); localStorage.setItem(k, JSON.stringify({ lit: 1, n: 1 })); o.rest = F.kept(); if (was) localStorage.setItem(k, was); else localStorage.removeItem(k); F._keep(0); b.start(); o.none = b.phase;
+    o.bad = []; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, h = F.haven({ x: 707.2 + Math.cos(a) * 13.6, z: -157 + Math.sin(a) * 13.6 }); if (!h || S.page.solid(h.x, h.z) < 0.9 || Math.hypot(h.x - 707.2, h.z + 157) > 11.6 || Math.hypot(h.x - b.pos.x, h.z - b.pos.z) < 4) o.bad.push([i, h && +h.x.toFixed(1), h && +h.z.toFixed(1)]); } return o; });
+  assert(r.one === 1 && r.two === 2 && r.rest === 0 && r.none === 0 && !r.bad.length, 'how far he has got, or where he is put back: ' + JSON.stringify(r));
+
   // ---- the fight, played plainly: close, strike, dodge what is decided, jump the rule, leave the grey squares, shoot it when it mends
   await ev(() => { const g = __game; g.teleportTo(707.2, -133.8, Math.PI); BT.sim(0.6); }); r = await ev(over); assert(!r.b, 'back over: ' + JSON.stringify(r));
   if (process.env.BLANK_SKILL) await ev((k) => { window.BSKILL = k; }, +process.env.BLANK_SKILL);
@@ -82,4 +88,7 @@ export default async ({ ev, page, assert }) => {
   await ev(() => { const g = __game; window.requestAnimationFrame = () => 0; const b = document.querySelector('[data-act="continue"]'); g.menu._activate({ dataset: { act: b ? 'continue' : 'begin' } }); g.paused = false; }); await ev(lib);
   r = await ev(() => { const g = __game; g.teleportTo(712, -112, Math.PI); BT.sim(1); const a = BT.walk([[707.2, -134], [707.2, -146], [709.5, -153]]); return { a, at: BT.at(), flag: !!g.player.progress.flags.lowBlank, fig: !!S.fight.fig, boss: !!S.fight.boss, lit: S.rest.lit }; });
   assert(!r.a && r.flag && r.fig && !r.boss && r.lit, 'not as he left it after a reload: ' + JSON.stringify(r));
+  // the studies draw themselves on as he comes, and the two feet on the page
+  r = await ev(() => { const g = __game, q = S.studies, o = {}, U = S.U.uFill.value; g.teleportTo(712, -112, Math.PI); BT.sim(1); const P = q.stance; g.teleportTo(P.x, P.z, 0); BT.sim(8); o.him = q.him; o.flag = S.has('lowBlankStood'); o.f = Math.max(...q.f); return o; }).catch((e) => ({ e: String(e) }));
+  assert(r.flag && r.him > 0.9 && r.f > 0.9, 'the studies: ' + JSON.stringify(r));
 };
