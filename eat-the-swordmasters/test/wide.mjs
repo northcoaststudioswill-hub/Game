@@ -556,8 +556,12 @@ const newRun = (R, open = whole, seen) => {
     'eat1.IUh8SUdJ06v6WGlFnyhPRDaGIyId-tFV7tgQKpFmtXRQpDgGpXMoEPeUnluikpqZlNA7s7EjafE8VRZ-yNcrdYpyDZaywAtTyvmeiCKWIThVh1KK18fn66Vdw9iAB8XgZHshB7e3YvD5mBGzm9hvrBMTeLiujcTKNsVowsrJ8wlG1WA72l0Kf1u3QuPVEtmuonzbzB0GwaqA03bnsnv1lIJNa_2Z0FrxN7JlWwNABgow_vw9VrvJc3LrxC3amOVtiYBOk4KZY_ONwcl-xcH4yoCms3R6lDONPLNqqrFS9FMHimNvB9c_tDVFAS_96gyKf7m6XJAruVjyf5ZzvKWTLUU_LJYuF7HaO5gjH0iHXNUvzwqaOTworc9dPI-ShLiLKuYV3lWfDmrT0wL3ZQzQ4e_yolTaSYvzKSPYYgcry7gfEZKxjjpyEoE5sD6iBdNO6iJJda9dK4zBLoFCVgAhlynRkxmPEVgJHGMhnMy4KIw47CHJPFKX47B7kAb94sSHKprBWlGcy3vsC5m9qrwzkz0h6U9_CL7ovVyf9QrVGJ1cm0GVWfiXFp_hH_OceI5x0Og--IvbRC1FTIIYM1QmkkYCnWLX1u4sn1sNh2GJAkgwoYrLLUz6A6168UfiVJjqge3wFOvZMJYuf_J_LA',
   ];
   ok(
-    'codes from before still play exactly',
-    before.every((c) => !unpack(c).sorry && check(unpack(c)).ok),
+    'codes from before still play exactly, but for the Correspondent, who has been made kinder since, and then it says so',
+    before.every((c) => {
+      const u = unpack(c),
+        q = !u.sorry && check(u);
+      return q && (q.ok || (u.s.foes.includes('pen') && !q.broke));
+    }),
   );
   void isPiece;
   void isErrand;

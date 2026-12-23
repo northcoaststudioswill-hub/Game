@@ -164,7 +164,7 @@ function hands(sim, S, R) {
     }
     const nn = sim.nurseOf(T);
     if (nn && R() > S.miss * 0.5 && sim.alive(nn)) T = nn;
-    const key = (e) => e.id + ':' + e.atk.i + ':' + (e.atk.key || (e.atk.key = R()));
+    const key = (e) => e.id + ':' + e.atk.i + ':' + (e.atk.botKey || (e.atk.botKey = R()));
     for (const e of sim.enemies)
       if (e.st === 'glint' && e.atk) {
         const k = key(e);
@@ -181,9 +181,9 @@ function hands(sim, S, R) {
         }
       }
     for (const e of sim.enemies)
-      if (e.atk && e.atk.s.feint && e.st === 'pre' && e.t > 0.25 && !e.atk.fooled) {
+      if (e.atk && e.atk.s.feint && e.st === 'pre' && e.t > 0.25 && !e.atk.botFooled) {
         // beginners fall for the big wind-up
-        e.atk.fooled = 1;
+        e.atk.botFooled = 1;
         if (R() < S.miss) return { ...i, guardP: 1 };
       }
     if (!plan)

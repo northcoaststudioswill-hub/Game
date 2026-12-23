@@ -938,7 +938,10 @@ function home(o = {}) {
     sim.p.blade = led().blade;
     you.dispose();
     you = new Squid(scene);
-    news = ['new', 'ring', 'lesson'].includes(o.from) ? null : (unfold.tick('homes'), kid.due(r) ? null : unfold.at('home')); // the first student has waited long enough to have the shore to itself
+    news = ['new', 'ring', 'lesson'].includes(o.from)
+      ? null
+      : (unfold.tick('homes'),
+        kid.due(r) && !['night', 'door', 'after', 'after2'].includes(story.due()) ? null : unfold.at('home')); // but not from the end of the story; // the first student has waited long enough to have the shore to itself
     // you come home wearing whoever you ate, or whatever you have chosen
     const back = grow.back(r, o),
       plain = o.from === 'new' || o.from === 'ring';

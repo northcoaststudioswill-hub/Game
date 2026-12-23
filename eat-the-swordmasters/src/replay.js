@@ -104,7 +104,8 @@ export class Tape {
       this.w = watched(sim);
     }
     const now = watched(sim);
-    for (const k in now) if (now[k] !== this.w[k]) (e.push('o', k, now[k]), (this.w = now));
+    for (const k in now) if (now[k] !== this.w[k]) e.push('o', k, now[k]);
+    this.w = now; // after all of them: two things can change at once
     // the stick, with a little stickiness so a trembling thumb is not a novel
     const st = (v, o) => (Math.abs(v * 16 - o) > 0.8 || !v || Math.abs(v) === 1 ? Math.round(Math.max(-1, Math.min(1, v || 0)) * 16) : o),
       mx = st(inp.mx, w.mx),

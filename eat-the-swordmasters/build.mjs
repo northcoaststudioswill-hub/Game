@@ -8,7 +8,7 @@ const out = process.argv[2] || 'dist';
 process.chdir(new URL('.', import.meta.url).pathname);
 // Recordings, if there are any in sound/ (see sound/README.md). They are copied to sit beside the page, and the page is told which there are, so
 // that it never asks for one that is not. None at all is how the game ships, and then nothing here does anything
-const recorded = sounds(process.env.SOUND || 'sound'),
+const recorded = sounds(process.env.SOUND || process.env.SOUND_DIR || 'sound'),
   there = new Set(recorded.map(([n]) => n.slice(6))),
   ix = {};
 if (there.size)
