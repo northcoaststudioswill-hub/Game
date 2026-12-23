@@ -71,6 +71,17 @@ function shapes() {
 }
 
 // everything one body might be sent out in, hung on him and put out of sight. Returns { show(list), parts }
+// the same locks with the ones over the brim left out (kept: a file in hats is a few heads over and over)
+const CUT = new WeakMap();
+function brimmed(g, hair, hat) {
+  if (CUT.has(g)) return CUT.get(g);
+  const root = (o) => { while (o.parent) o = o.parent; return o; }; root(hair).updateMatrixWorld(true);
+  const m = hat.matrixWorld.clone().invert().multiply(hair.matrixWorld), P = g.attributes.position, v = new THREE.Vector3(), over = new Uint8Array(P.count), I = [];
+  for (let i = 0; i < P.count; i++) over[i] = v.fromBufferAttribute(P, i).applyMatrix4(m).y > 0.134 ? 1 : 0;
+  const n = g.index ? g.index.count : P.count, at = (i) => g.index ? g.index.getX(i) : i;
+  for (let i = 0; i < n; i += 3) { const a = at(i), b = at(i + 1), c = at(i + 2); if (!(over[a] || over[b] || over[c])) I.push(a, b, c); }
+  const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(I); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; CUT.set(g, q); return q;
+}
 export function kitFor(c, team = 'teal') {
   const S = shapes(), J = c.J, w = c.wear, parts = {}, M = {}, k = (c.def.height ?? 1.78) / 1.78;
   const mat = (key, kind, o) => M[key] || (M[key] = makeMaterial(kind, o, w));
@@ -86,9 +97,9 @@ export function kitFor(c, team = 'teal') {
       arm('taken', [[S.field, mat('theirs', 'cloth', { color: '#2f8f86' })], [S.iron, steel()], [S.daub, own]]);
       add('bind', 'foreL', a.clone().multiplyScalar(l * 0.34), [[S.wound, mat('linen', 'cloth', { color: '#cfc3a8' })]]).quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a);
     } else arm('shield', [[S.field, own], [S.iron, steel()]]); }
-  const crown = new THREE.Vector3(0, 0, 0.012 * k); if (!V8) {
-  add('hat', 'head', crown, [[S.hat, steel()], [S.band, hide()]]);
-  add('helm', 'head', crown, [[S.barrel, steel()], [S.trim, gilt()], [S.dark, dark()]]).scale.multiplyScalar(0.95); }
+  const crown = new THREE.Vector3(0, 0, -0.005 * k); if (!V8) {
+  add('hat', 'head', crown, [[S.hat, steel()], [S.band, hide()]]).scale.z *= 1.12;   /* (a head is longer than it is wide) */
+  add('helm', 'head', crown, [[S.barrel, steel()], [S.trim, gilt()], [S.dark, dark()]]).scale.multiply(new THREE.Vector3(0.95, 0.95, 1.045)); }
   const B = V(J.chest), back = (y, z) => new THREE.Vector3(0, J.head[1] - B.y + y * k, z * k - B.z);
   if (!V8) { const g = add('pennon', 'chest', back(-0.42, -0.165), [[S.staff, hide()], [S.tip, gilt()]]), f = new THREE.Group(), m = new THREE.Mesh(S.cloth, own); m.castShadow = true; f.position.y = 0.86; f.add(m); g.add(f); g.rotation.x = -0.09; g.position.x = -0.05 * k;
     m.onBeforeRender = () => { const t = performance.now() / 1000; f.rotation.y = 0.5 + Math.sin(t * 1.9) * 0.22 + Math.sin(t * 4.3) * 0.06; }; }
@@ -101,9 +112,9 @@ export function kitFor(c, team = 'teal') {
   const bl = c.sockets.blade, sword = bl ? bl.group.children.filter(o => o.isMesh) : [];
   const shaft = (name, list) => { const g = parts[name] = new THREE.Group(); g.name = 'kit-' + name; g.scale.setScalar(k); for (const [geo, m] of list) { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); } g.visible = false; bl.group.add(g); };
   if (bl) { shaft('lance', [[S.pole, mat('ash', 'leather', { color: '#6b4c30' })], [S.head, steel()], [S.bound, hide()]]); if (V8) shaft('tentpole', [[S.pole, mat('pine', 'leather', { color: '#a5865a' })], [S.knife, steel()], [S.cord, wool()]]); }
-  // a knot of hair will not go under steel: put up out of sight, with the close cap of it left at the temples
-  const hair = []; c.root.traverse(o => { if (o.isMesh && (o.material === c.mat.hair || o.material === c.mat.hairS)) hair.push(o); }); const knot = c.def.hair?.style === 'pinned';
-  let on = []; const shown = (list = []) => { on = list; for (const n in parts) parts[n].visible = list.includes(n); const pike = list.includes('lance') ? 'lance' : list.includes('tentpole') ? 'tentpole' : null; for (const o of sword) o.visible = !pike; if (pike) parts[pike].scale.z = k / 1.42; const under = list.includes('helm') || (knot && list.includes('hat')); for (const o of hair) o.visible = !under; };
+  // under a shut helm there is no hair to see. Under a hat there is what comes out below the brim, and none of what would be inside it
+  const hair = []; c.root.traverse(o => { if (o.isMesh && o.name !== 'beard' && ['hair', 'hairS', 'hairM'].some(n => c.mat[n] && o.material === c.mat[n])) hair.push([o, o.geometry, () => brimmed(o.geometry0 || (o.geometry0 = o.geometry), o, parts.hat)]); });
+  let on = []; const shown = (list = []) => { on = list; for (const n in parts) parts[n].visible = list.includes(n); const pike = list.includes('lance') ? 'lance' : list.includes('tentpole') ? 'tentpole' : null; for (const o of sword) o.visible = !pike; if (pike) parts[pike].scale.z = k / 1.42; const shut = list.includes('helm'), hat = list.includes('hat'); for (const [o, whole, less] of hair) { o.visible = !shut; o.geometry = hat ? less() : whole; } };
   // what is on his arm, if it is still there; and `bare`: as he was made, for as long as fn takes (a copy cut from him brings nothing with it)
   return { parts, show: shown, shield: () => ['shield', 'lid', 'taken'].map(n => parts[n]).find(p => p?.visible) || null, bare(fn) { const was = on.filter(n => parts[n]?.visible); shown(); try { return fn(); } finally { shown(was); } } };
 }

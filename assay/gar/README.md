@@ -746,6 +746,9 @@ Violet has no patron, so what they carry they made. `ALLIES` and `allyOf(k, n, d
 
 - A computer has all three; the light setting has two (`pole` and `lid`). `lid` is the big sandy one from the crowd (`VIOLET_LINE(2)`), so there is no new body to send.
 - Their faces move in a fight, as Teal's do. When it is over each stands down in their own way (`leanPole`, `spent`, `lowered`) and lays the weapon down to sit for bread.
+- **Going down.** Whoever falls lets go of a pole or a shield (`letGo`), and it comes to rest along the slope of the ground (`layLong`, `layFlat`). `flungTick` runs outside the fight too, so what is in the air when the last of them goes down still lands.
+- **Helm and hat** are fitted to the head as measured, back to front. Under the helm the hair is hidden; under the hat only the locks above the brim are left out (`brimmed`).
+- **A copy's own hair** is `dye(c, colour)`: the locks are drawn with `hairM`, whose colour multiplies the one they were made in.
 - The kit is for fights only: `clearFoes` takes it off, and the crowd is cut from them bare (`kit.bare`).
 - `onPole` never asks for more arm than there is: past that the hand comes back along the shaft.
 - `aftermath` moves his own out of the lens and keeps the pump house and the slip off the fallen; `bread` turns him to face a clear way.

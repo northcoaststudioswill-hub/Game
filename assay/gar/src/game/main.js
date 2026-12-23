@@ -499,8 +499,7 @@ async function buildPool() {
         c = cloneCharacter(base[i % base.length]);
         // not the same man twice: his own hair, a shade of skin, a little height
         const hc = new THREE.Color(HAIR[(i * 3 + (team === 'teal' ? 0 : 4)) % HAIR.length]);
-        for (const k of ['hair', 'hairS']) c.mat[k]?.color.copy(hc);
-        c.mat.hairCap?.color.copy(hc).multiplyScalar(0.9);
+        dye(c, hc);
         for (const k of ['skin', 'face']) c.mat[k]?.color.multiplyScalar(0.9 + ((i * 7) % 5) * 0.04);
       }
       c.build = 0.97 + ((i * 5) % 4) * 0.02;
@@ -727,20 +726,45 @@ function fresh(f) {
   f.queued = null; f.move.set(0, 0); f.vel.set(0, 0, 0); f.anim.stop(0.01); f.anim.replant(); f.stats = { hits: 0, taken: 0, parries: 0, maxCombo: 0 }; f.combo = 0; if (f.trail) f.trail.on = false;
 }
 function hideVant() { const V = G.vant; V.c.root.visible = false; V.state = 'cine'; V.trail.on = false; V.c.wear.uTele.value = 0; }
+// a copy's own hair. The locks carry the colour they were made in, so what is laid over them is the difference between that and this
+function dye(c, hc) {
+  const b = new THREE.Color(c.def.hair?.color || '#ffffff'), k = (x, y) => Math.min(8, x / Math.max(0.012, y)), M = c.mat;
+  for (const n of ['hair', 'hairS']) M[n]?.color.copy(hc); M.hairM?.color.setRGB(k(hc.r, b.r), k(hc.g, b.g), k(hc.b, b.b)); M.hairCap?.color.copy(hc).multiplyScalar(0.9);
+}
 // a cadet again, and nothing on him but what he was made in
 function plain(f) { f.kit.show(); f.shieldOff = true; f.pose = null; if (f.guard0) { f.anim.guard = f.guard0; f.anim.moves.stances.guardHigh = f.high0; f.anim.def = f.def; f.anim.force = true; } }
+// come to rest on the ground as the ground is: a shield face up on the slope of it, a pole along it
+function layFlat(q, turn) { const H = G.world.height, p = q.o.position, e = 0.3; _lz.set(H(p.x - e, p.z) - H(p.x + e, p.z), 2 * e, H(p.x, p.z - e) - H(p.x, p.z + e)).normalize(); FLAT.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, turn)); q.o.quaternion.copy(FLAT).premultiply(_qd.setFromUnitVectors(_ly.set(0, 1, 0), _lz)); p.y = H(p.x, p.z) + 0.045; q.s = 0; }
+function layLong(q, yaw) {
+  const H = G.world.height, p = q.o.position, s = Math.sin(yaw), c = Math.cos(yaw), k = q.o.scale.z, a = -0.8 * k, b = 1.2 * k, ha = H(p.x + s * a, p.z + c * a), hb = H(p.x + s * b, p.z + c * b), up = (hb - ha) / (b - a);
+  let lift = 0; for (const u of [a, a / 2, 0, b / 2, b]) lift = Math.max(lift, H(p.x + s * u, p.z + c * u) - (ha + up * (u - a)));
+  q.o.quaternion.setFromEuler(new THREE.Euler(-Math.atan(up), yaw, 0, 'YXZ')); p.y = ha - up * a + lift + 0.022; q.s = 0;
+}
+// a thing somebody had, in the world on its own from where it was
+function loose(f, s) {
+  s.updateWorldMatrix(true, true); const L = G.flung || (G.flung = []); let q = L.find(x => x.part === s); if (!q) { q = { f, part: s, o: s.clone() }; scene.add(q.o); L.push(q); }
+  s.visible = false; s.matrixWorld.decompose(q.o.position, q.o.quaternion, q.o.scale); q.o.visible = true; q.long = 0; q.soft = false; q.t = 0; return q;
+}
+// and nobody goes down with a pole or a shield through him: whatever is on his arm or in both his hands, he lets go of (OURS)
+function letGo(f) {
+  const P = f.kit.parts, s = f.kit.shield(), p = P.lance?.visible ? P.lance : P.tentpole?.visible ? P.tentpole : null, u = f.forward();
+  if (s) { f.shieldOff = true; const q = loose(f, s); q.v = new THREE.Vector3(u.z * 1.5 + u.x * 0.3, 0.9, -u.x * 1.5 + u.z * 0.3); q.w = new THREE.Vector3(u.x, 0, u.z); q.s = -3.5; q.soft = true; }
+  if (p) { const q = loose(f, p); q.v = new THREE.Vector3(-u.z * 1.2 + u.x * 0.5, 0.7, u.x * 1.2 + u.z * 0.5); q.w = new THREE.Vector3(0, 1, 0); q.s = 0.8; q.soft = true; q.long = 1; }
+}
+// put down beside him, flat
+function putBy(f, s, d, w) { const u = f.forward(), q = loose(f, s), x = f.pos.x + u.x * d + u.z * w, z = f.pos.z + u.z * d - u.x * w; q.o.position.set(x, 0, z); layFlat(q, f.facing + 0.5); }
 // the shield struck off a man's arm: it goes over his shoulder, comes down on its rim, and lies there
 function flingShield(f) {
-  const s = f.kit?.shield(); if (!s) return; s.updateWorldMatrix(true, true); s.visible = false; f.shieldOff = true; f.guarding = false;
-  const L = G.flung || (G.flung = []); let q = L.find(x => x.part === s); if (!q) { q = { f, part: s, o: s.clone() }; scene.add(q.o); L.push(q); }
-  s.matrixWorld.decompose(q.o.position, q.o.quaternion, q.o.scale); q.o.visible = true; const away = f.pos.clone().sub(G.kael.pos).setY(0).normalize();
+  const s = f.kit?.shield(); if (!s) return; f.shieldOff = true; f.guarding = false; const q = loose(f, s), away = f.pos.clone().sub(G.kael.pos).setY(0).normalize();
   q.v = new THREE.Vector3(away.x * 2.6 - away.z * 1.6, 3.4, away.z * 2.6 + away.x * 1.6); q.w = new THREE.Vector3(away.z, 0.3, -away.x).normalize(); q.s = 11; q.t = 0;
   G.fx.sparks(q.o.position.clone(), [0, 1, 0], 18); G.fx.dust(q.o.position.clone(), 8, [0.62, 0.5, 0.36]);
 }
-const FLAT = new THREE.Quaternion(), _qd = new THREE.Quaternion();
+const FLAT = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _lz = new THREE.Vector3(), _ly = new THREE.Vector3();
 function flungTick(dt) {
-  for (const q of G.flung || []) { if (!q.o.visible || q.s === 0) continue; q.t += dt; q.v.y -= 12 * dt; q.o.position.addScaledVector(q.v, dt); q.o.quaternion.premultiply(_qd.setFromAxisAngle(q.w, q.s * dt)); const y = G.world.height(q.o.position.x, q.o.position.z) + 0.03;
-    if (q.o.position.y < y + 0.2 && q.v.y < 0) { if (q.v.y < -2.2) { q.v.set(q.v.x * 0.4, -q.v.y * 0.34, q.v.z * 0.4); q.s *= 0.5; G.fx.dust(q.o.position.clone(), 5); Audio.play('laid', 0.6); } else { FLAT.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, q.t * 5)); q.o.quaternion.copy(FLAT); q.o.position.y = y; q.s = 0; } } }
+  for (const L of [G.foes, G.allies || []]) for (const f of L) if (f.hp <= 0 && f.kit && !f.gaveUp && f.state === 'down' && f.t > 0.1 && f.c.root.visible) letGo(f);
+  for (const q of G.flung || []) { if (!q.o.visible || q.s === 0) continue; q.t += dt; q.v.y -= 12 * dt; q.o.position.addScaledVector(q.v, dt); q.o.quaternion.premultiply(_qd.setFromAxisAngle(q.w, q.s * dt)); if (q.long) { _lz.set(0, 0, 1).applyQuaternion(q.o.quaternion); _ly.copy(_lz).setY(0).normalize(); q.o.quaternion.premultiply(_qd.setFromUnitVectors(_lz, _lz.clone().lerp(_ly, Math.min(1, dt * 7)).normalize())); }   /* a pole comes down along its length */
+    const y = G.world.height(q.o.position.x, q.o.position.z) + 0.03;
+    if (q.o.position.y < y + 0.2 && q.v.y < 0) { if (q.v.y < -2.2) { q.v.set(q.v.x * 0.4, -q.v.y * 0.34, q.v.z * 0.4); q.s *= 0.5; G.fx.dust(q.o.position.clone(), q.soft ? 2 : 5); Audio.play('laid', q.soft ? 0.3 : 0.6); } else if (q.long) { _lz.set(0, 0, 1).applyQuaternion(q.o.quaternion).setY(0).normalize(); layLong(q, Math.atan2(_lz.x, _lz.z)); } else { layFlat(q, q.t * 5); } } }
 }
 // The one they looked to is down (OURS): the rest of them give ground, and what was holding them up goes out of them
 function leaderDown(D, by) {
@@ -1278,8 +1302,9 @@ async function bread(frac, sub) {
   const fw = K.forward(), sd = new THREE.Vector3(fw.z, 0, -fw.x), gy = G.world.height(K.pos.x, K.pos.z), at = (d, sx, h) => K.pos.clone().addScaledVector(fw, d).addScaledVector(sd, sx).setY(gy + h).toArray();
   tread(K.pos.x + fw.x * 0.3, K.pos.z + fw.z * 0.3, 1.1, 1, 0.2); { const p = at(0.35, -0.62, 0); layBlade(K, p[0], p[2], K.facing + 0.5); }
   const S = K.c.sockets; S.gripR.add(M.a); S.gripL.add(M.b); M.a.visible = M.b.visible = true; M.fl.visible = false; S.gripR.add(M.fl); M.a.position.set(0, 0, 0); M.b.position.set(0, 0, 0);
+  for (const [d, w] of [[1.95, 0.95], [2.2, 1.15], [1.3, 0.6]]) { const p = at(d, w, 0); tread(p[0], p[2], 0.8, 1, 0.2); }   /* no grass up in front of the lens */
   // whoever stood with him sits down too
-  const sat = []; for (const f of G.allies) if (f.alive() && f.c.root.visible && f.state !== 'down') { f.move.set(0, 0); f.guarding = false; f.sit = true; f.pose = null; f.anim.force = true; { const u = f.facing, x = f.pos.x + Math.sin(u) * 0.3 - Math.cos(u) * 0.55, z = f.pos.z + Math.cos(u) * 0.3 + Math.sin(u) * 0.55; layBlade(f, x, z, u + 0.4); } sat.push(f); }
+  const sat = []; for (const f of G.allies) if (f.alive() && f.c.root.visible && f.state !== 'down') { f.move.set(0, 0); f.guarding = false; f.sit = true; f.pose = null; f.anim.force = true; { const u = f.facing, x = f.pos.x + Math.sin(u) * 0.3 - Math.cos(u) * 0.55, z = f.pos.z + Math.cos(u) * 0.3 + Math.sin(u) * 0.55; layBlade(f, x, z, u + 0.4); } { const s = f.kit?.shield(); if (s) putBy(f, s, 0.35, 0.62); } sat.push(f); }
   const hp0 = Math.round(K.hp), hp1 = Math.min(K.maxHp, K.hp + K.maxHp * frac), face = (o) => cue(K, o);
   try {
     // the roll in both hands, and pulled apart
@@ -1892,7 +1917,7 @@ function campBodies() {
     for (const f of G.vextra) if (f.base === k && want[k].length < need[k]) want[k].push(f);
     while (want[k].length < need[k]) {
       const src = v[k === 'v0' ? 0 : 1].c, c = cloneCharacter(src), n = G.vextra.length + v.length;
-      const hc = new THREE.Color(HAIR[(n * 3 + 4) % HAIR.length]); for (const h of ['hair', 'hairS']) c.mat[h]?.color.copy(hc); c.mat.hairCap?.color.copy(hc).multiplyScalar(0.9);
+      const hc = new THREE.Color(HAIR[(n * 3 + 4) % HAIR.length]); dye(c, hc);
       c.build = 0.97 + ((n * 5) % 4) * 0.02;
       const f = new Fighter(c, { scene, world: G.world, fx: G.fx, pos: [0, 0, 60], facing: 0, hp: 24, poise: 12, speed: 3.6, team: 'violet', name: 'Violet cadet' });
       f.trail = G.fx.trail(c.sockets.blade, [1, 0.9, 0.8]); f.base = k; f.update(1 / 60); chalked(f); c.root.visible = false;
@@ -2686,7 +2711,7 @@ function buildCrowd() {
     const base = [...(key === 'v' ? G.vmore || [] : []), ...pool.slice(0, 2).map(f => f.c)].filter(Boolean); if (!base.length) return;
     for (let i = 0; i < n; i++) {
       const c = cloneCharacter(base[i % base.length]), hc = i < base.length && key === 'v' ? null : new THREE.Color(HAIR[(i * 5 + off) % HAIR.length]);
-      if (hc) { for (const k of ['hair', 'hairS']) c.mat[k]?.color.copy(hc); c.mat.hairCap?.color.copy(hc).multiplyScalar(0.9); }
+      if (hc) dye(c, hc);
       for (const k of ['skin', 'face']) c.mat[k]?.color.multiplyScalar(0.88 + ((i * 7) % 6) * 0.04);
       if (c.sockets.blade) c.sockets.blade.group.visible = false;
       if (qName === 'mobile') c.root.traverse(o => { o.castShadow = false; });   /* phones: the ones at the back of the ring cast no shadow */
@@ -3688,8 +3713,8 @@ const WAYS = {
   long: { hips: [0, -0.07, -0.03], hipRot: [0, -28, 0], spine: [6, -12, 0], neck: [0, 12, 0], head: [-2, 22, 0], R: bladeAt([-0.22, -0.26, 0.12], [0.6, 0.1, 0.79], [0, 0.99, -0.13], [-0.8, -0.1, -0.6]), L: { ...handAt([-0.06, -0.23, 0.42], [-0.95, 0.15, 0.2], [0, 0.9, 0.4], [0.8, -0.5, 0]), hold: 1, at: 0.42 }, gripR: 1, gripL: 0.85, fL: { p: [0.12, 0.086, 0.26], yaw: 6 }, fR: { p: [-0.14, 0.086, -0.22], yaw: -50 } },
   // taught: side on and tall, the point out at arm's length and the other fist at his belt
   duel: { hips: [0, -0.05, -0.02], hipRot: [0, 34, 0], spine: [0, 6, 0], neck: [0, -14, 0], head: [-3, -20, 0], R: bladeAt([-0.18, -0.13, 0.42], [-0.6, 0.2, 0.78], [0, 0.97, -0.2], [-0.7, -0.6, 0]), L: handAt([0.13, -0.33, 0.17], [-0.85, 0.1, 0.35], [0, 0.2, 0.97], [0.95, -0.1, -0.3]), gripR: 1, gripL: 0.8, fR: { p: [-0.06, 0.086, 0.24], yaw: -4 }, fL: { p: [0.12, 0.086, -0.24], yaw: 74 } },
-  // low and quick, the blade trailed behind where it cannot be watched, a hand either end of the grip
-  quick: { hips: [0, -0.1, 0.02], hipRot: [0, -14, 0], spine: [16, 14, 0], neck: [-2, -2, 0], head: [-10, -4, 0], R: bladeAt([-0.04, -0.25, 0.2], [-0.5, -0.22, -0.84], [0, 0.9, -0.3], [-0.85, -0.1, -0.5]), L: { ...handAt([-0.1, -0.32, 0.24], [-0.95, 0.1, 0.1], [0, 0.6, 0.8]), hold: 1, at: -0.075 }, gripR: 1, gripL: 0.85, fL: { p: [0.13, 0.086, 0.24], yaw: 10 }, fR: { p: [-0.14, 0.086, -0.2], yaw: -44 } },
+  // low and quick, the blade trailed behind where it cannot be watched, the free hand out in front
+  quick: { hips: [0, -0.1, 0.02], hipRot: [0, -14, 0], spine: [16, 14, 0], neck: [-2, -2, 0], head: [-10, -4, 0], R: bladeAt([-0.04, -0.25, 0.2], [-0.5, -0.22, -0.84], [0, 0.9, -0.3], [-0.85, -0.1, -0.5]), L: handAt([0.2, -0.2, 0.34], [-0.15, 0.35, 0.92], [0.35, -0.85, 0.3]), gripR: 1, gripL: 0.2, fL: { p: [0.13, 0.086, 0.24], yaw: 10 }, fR: { p: [-0.14, 0.086, -0.2], yaw: -44 } },
   // the shield in front of all of him, and the blade back over his shoulder with his weight behind it
   wall: { hips: [0, -0.09, 0], hipRot: [0, -24, 0], spine: [10, 10, 0], neck: [0, 4, 0], head: [0, 6, 0], R: bladeAt([-0.27, -0.02, 0.1], [-0.12, 0.86, -0.42], [0, 0.42, 0.86], [-0.85, -0.3, -0.35]), L: handAt([0.0, -0.17, 0.36], [-0.97, 0.12, 0.05], [-0.05, 0.1, -1], [0.9, -0.42, 0.1]), gripL: 1, fL: { p: [0.13, 0.086, 0.24], yaw: 8 }, fR: { p: [-0.16, 0.086, -0.2], yaw: -44 } },
 };
@@ -4357,11 +4382,12 @@ function loop(now) {
     if (G.enc === 'walk') walkTick(dt * ts, pressed);   // walking, and in the fist fight with Thorne: it is what notices he stays down
     for (const a of walking ? ['jump', 'dodge'] : ['guard', 'strike', 'kick', 'jump', 'dodge', 'hook', 'eleven', 'launch', 'boot']) if (pressed.has(a)) doAction(a);
     bowling(dt * ts);
-    G.ring.now = G.vring.now = G.t; for (const ai of G.ais) ai.update(dt * ts); flungTick(dt * ts); if (G.enc === 'room') knowTick();
+    G.ring.now = G.vring.now = G.t; for (const ai of G.ais) ai.update(dt * ts); if (G.enc === 'room') knowTick();
     if (G.lastMode !== input.mode) { G.lastMode = input.mode; ui.hint(input.mode); input.showTouch(input.mode === 'touch' || (input.touch && input.mode !== 'pad' && touchy)); }
   } else if (G.room?.fly) K.hover = true;   /* off the crown of the stack: the boots carry him, and nobody is holding a button */
   else { K.hover = false; if (G.mode !== 'intro' && !K.going) K.move.set(0, 0); }
   if (G.mode === 'intro' && K.move.lengthSq() > 0) { K.facing = Math.PI; }
+  if (G.enc !== 'walk') flungTick(dt * ts);   /* (not only in the fight: what is in the air when the last of them goes down still comes down) */
   // with nothing in front of him he stands as a man stands: in the camp, on the nights he walks, in the opening (OURS)
   K.atEase = !!G.ease || (G.enc === 'walk' && !G.walk?.foe);
   // eyes: Kael on the nearest man, every man on Kael
