@@ -25,7 +25,7 @@ function mwBreach() {
   MWS.pinCrate = crate(MWS.pinned.x + .1, MWS.pinned.z - .2, 1.1);
   $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'LOWMARKET AIR';
   objective('Get them behind Bulkhead Eight'); flushStale(0); // the hour's lines stop where the hour does
-  say('The floor of the yard opens like a mouth.',
+  say('The floor of the yard opens like a mouth.', ...(SAVE.cups ? ['It goes along the cups. First to last.'] : []), // lowmarket.js
     L('IDRIS~', 'Tender! Section Eight\'s gone, the whole yard\'s open to space—'),
     L('TENDER', 'I can see it. Everyone toward me. Behind the Eight!'),
     'The air goes past me toward the stars like it has somewhere better to be.');
@@ -44,6 +44,7 @@ function mwSealDone() {
     'Sixty-one on the far side. I make myself see every face I can remember. I can remember too many.',
     L('IDRIS~', '...'),
     'Idris doesn\'t say anything. He doesn\'t say anything for a long time.',
+    ...(SAVE.light ? [{ sami: 'There\'s a lantern on the far side. Somebody\'s holding it up, quite high, so it can be seen.', nadia: (MWS.saved || []).includes('Nadia') ? 'Nadia\'s standing in the square with a lantern in each hand. They\'re both lit. Nobody\'s told her she can put one down.' : 'There are two lanterns on the ground by the Eight, side by side. They\'re both still lit.', dad: 'I\'ve still got the taper in my hand. It\'s burned down to the brass and I haven\'t noticed.' }[SAVE.light]] : []), // the last of the flame (midwatch.js)
     ...(SAVE.lantern ? ['The first lantern\'s still lit. It\'s got a ' + SAVE.lantern + ' on it.'] : []), // the one he let her choose (lowmarket.js)
     'Three hundred and forty, by morning.',
     'Through the port in the bulkhead I can see the edge of the hole. The plates are bent down. Out. Toward space.',

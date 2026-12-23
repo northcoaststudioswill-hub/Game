@@ -21,7 +21,7 @@ function askLoyalty(name) {
   const L_ = LOYAL_Q[name]; if (!L_ || SAVE.asked[name]) return false;
   choose(L_.q, L_.opts.map(([text, d, who, reply]) => ({ text, fn: () => {
     SAVE.asked[name] = 1; SAVE.loyal[L_.key] = (SAVE.loyal[L_.key] || 0) + d; saveGame();
-    say(L(who, reply)); hint(`${name[0] + name.slice(1).toLowerCase()} · trust ${'●'.repeat(Math.max(0, loyal(L_.key)))}${'○'.repeat(Math.max(0, 2 - loyal(L_.key)))}`, 4);
+    say(L(who, reply), ...(name === 'NOOR' && d === 2 && SAVE.cups ? [L('TENDER', '...She had your good shoes on.'), L('NOOR', 'I knew it. I knew it. I looked for those for a month.'), 'She laughs, and then it stops being laughing. I stay where I am until it\'s finished.'] : [])); hint(`${name[0] + name.slice(1).toLowerCase()} · trust ${'●'.repeat(Math.max(0, loyal(L_.key)))}${'○'.repeat(Math.max(0, 2 - loyal(L_.key)))}`, 4);
   } })));
   return true;
 }
@@ -51,6 +51,7 @@ function tgCrate() {
     'Anand. Three years of my life. He knew, and he was talked into silence, and he put it in a crate and sent it to the one person who can\'t do anything about it.',
     ...({ asked: ['I asked him if it was safe. He cleaned his glasses.'], joked: ['A very stable cup of tea, he said. I laughed.'], kind: ['He asked me not to be nice to him. I thought he meant the job.'] }[SAVE.anand] || []), // Records (vaults.js)
     ...({ said: ['That piece of dish had been on a shelf. I said so, and he had an answer, and I let him have it.'], asked: ['All of Structure\'s engineers, he told the inquiry. Not this one.'], quiet: ['I had that piece of dish in my hands. I handed it back.'] }[SAVE.frag] || []), // the inquiry (struck.js)
+    ...(SAVE.cups === 'structure' ? ['And the back of a receipt book. Seven circles and a line, and my name, printed. Somebody\'s stamped it RECEIVED.'] : []), // Lowmarket by day (lowmarket.js)
     'Clipped to the back, an older page. WY 291. A Section Eight survey, the rigger\'s countersignature line empty. A note: Rigger Tender declined to sign.',
     'Twenty-two days later his certified safety line failed.',
     'My father didn\'t fall. He said no.',

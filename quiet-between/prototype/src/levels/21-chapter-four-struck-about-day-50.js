@@ -11,6 +11,7 @@ function stStrike() {
     'Speaker Gauge calls for the Drop. Tobias Lindqvist says nothing at all. Sentence: the Drop, for life.']),
     'They let me watch them strike me from the Roll. That\'s a courtesy.',
     L('RUTH', 'Tender. Commander, the Cordon. Stood her watch at the blockade and the bearing.'),
+    ...({ mine: ['It\'s the same graver. I know the dent in the handle.', 'Two plates up, there\'s an L that leans. She left that one alone.'], straight: ['It\'s the same graver. I know the dent in the handle.'], mother: ['It\'s the same graver. I know the dent in the handle. Two plates up, somebody\'s full stop.'] }[SAVE.cut] || []), // the last letter (berth.js)
     { fn: () => { STS.cutT = G.t; SFX.clang(); shake(.2); } },
     L('RUTH', 'Struck.'),
     'Being struck from the Roll is nothing, legally. Socially, it is death. My mother is very good at her job.',

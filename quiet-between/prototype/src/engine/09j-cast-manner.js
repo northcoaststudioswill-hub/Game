@@ -102,6 +102,7 @@ const CM_ROW = {
   RUTH: { hold: ['clasp', 'back'], say: 'small', fid: ['chest', 'sleeve', 'look'], tilt: 0, f: .02, gait: { step: [.28, .15], sway: .5, stoop: -.03, toe: .06 } },
   QUILL: { hold: ['stiff'], say: 'quick', fid: ['ear', 'hem', 'look', 'over', 'shift'], tilt: 0, f: 0 },
   LEDGER: { hold: ['belt', 'back'], say: 'nod', fid: ['beard', 'look', 'roll', 'sigh'], tilt: 0, f: .03 },
+  HALA: { hold: ['hips', 'hip1'], say: 'grand', fid: ['braid', 'drum', 'look', 'nose'], tilt: .1, f: .02, rest: 'smile' },
   TOBIAS: { hold: ['lapel', 'back'], say: 'open', fid: ['beard', 'chest', 'look'], tilt: .1, f: .03, gait: { step: [.29, .15], sway: .8, stoop: .05, toe: .14, swing: .5 } },
   MARGUERITE: { hold: ['breast'], say: 'flick', fid: ['coif', 'sleeve', 'look', 'throat'], tilt: -.08, f: .02, gait: { step: [.24, .12], sway: .4, stoop: .02, swing: .25, bounce: .3 } },
   OKAFOR: { hold: ['steeple', 'back'], say: 'point', fid: ['specs', 'sleeve', 'wrist'], tilt: 0, f: .025 },

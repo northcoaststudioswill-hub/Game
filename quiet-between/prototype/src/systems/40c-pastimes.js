@@ -40,5 +40,10 @@ const SIDE = (() => {
   S.frame = (p, l, fov = 40, o = {}) => { if (S.on && S.on.shot) { from.p.copy(camera.position); camera.getWorldDirection(from.l).multiplyScalar(4).add(camera.position); from.fov = camera.fov; S.kIn = o.cut ? 1 : 0; S.on.shot = { p, l, fov }; } else { if (S.on) S.stop(); const q = { keep: true, still: true, cut: o.cut, ease: o.ease || 1.1, shot: { p, l, fov }, cam: () => q.shot, tick() { } }; S.start(q); } if (o.face) player.yaw = Math.atan2(o.face[0] - player.x, o.face[1] - player.z); };
   S.lookBy = (dx, dy) => { S.I.dx += dx * .006 * SET.sens; S.I.dy += (SET.invertY ? -dy : dy) * .006 * SET.sens; };
   return S; })();
+// a hand put where a thing is: the arm's own arithmetic (cmArm, 09j), corrected each frame by how far out it was. s: 1 her left, -1 her right; w: in the world; el: where the elbow points
+const _hV = new THREE.Vector3(), _hA3 = [0, 0, 0], _hF3 = [0, 0, 0];
+function handTo(h, P, s, w, el = [1, -.9, -.1], grip = [.8, .1, .8]) { const k = s > 0 ? 'lArm' : 'rArm', fo = s > 0 ? 'lFore' : 'rFore', R = h.reach || (h.reach = {}), r = R[s] || (R[s] = [s * .08, .02, .3]), y = h.root.rotation.y, sc = 1 / (h.scale || h.root.scale.x || 1);
+  _hV.set(0, -(FIG.fore + .06), 0); h.parts[fo].localToWorld(_hV); const dx = w[0] - _hV.x, dy = w[1] - _hV.y, dz = w[2] - _hV.z, c = Math.cos(y), n = Math.sin(y); r[0] = clamp(r[0] + (dx * c - dz * n) * sc * .3, -.4, .4); r[1] = clamp(r[1] + dy * sc * .3, -.3, .7); r[2] = clamp(r[2] + (dx * n + dz * c) * sc * .3, .06, .6);
+  cmArm(s, FIG.shX * (h.wide || 1), r, el, _hA3, _hF3); P[k] = _hA3.slice(); P[fo] = _hF3.slice(); P[s > 0 ? 'lGrip' : 'rGrip'] = grip; }
 // in the middle of something: tips, small talk and overheard conversations hold off till it's done
 function inAGame() { return !!SIDE.on || !!G.bout || !!ORB.race; }

@@ -77,7 +77,53 @@ MH.update = dt => {
 MH.world = dt => { harborBall.rotation.y += dt * .002; };
   }
   for (const g of Object.values(BHS.npcs)) LOOKERS.push(g); // they turn to look at her as she passes
-  rooms(ctx); sound(ctx);
+  rooms(ctx); sound(ctx); cut(ctx);
+}
+
+// ================================================================ THE LAST LETTER: the Keeper cuts all of a name but one, and whoever stood nearest cuts that
+// Tap for the hammer, lean the graver along the chalk. It only goes forward. The way it went is kept (SAVE.cutP, in letter heights) and is how the
+// plate looks from then on: here, in the Vaults, and on the day they strike hers (quillPlate, prototype/src/levels/06e)
+function cut(ctx) {
+  const { BHS, COARSE, G, KEY, L, QL, handTo, REC, SAVE, SFX, SIDE, XS, choose, clamp, hint, level, player, poseFor, puff, quillL, saveGame, say, shake } = ctx, PI = Math.PI;
+  const R = t => L('RUTH', t), T = t => L('TENDER', t), M = t => L('QUILL\'S MOTHER', t), ACROSS = .5, STEP = .056, PX = 1.3 / 512, S = XS.cut = { on: false, P: [[0, 0]], leg: 0, a: 0, n: 0, off: [], k: 0 };
+  const face = -13.804, tall = () => innerWidth < innerHeight; let X0 = 0, Y0 = 0; // the letter's top left, on the wall
+  // ---- the letter itself, sharper than the plate can be: chalk where it should go, and the cut
+  const cv = document.createElement('canvas'); cv.width = cv.height = 640; const g = cv.getContext('2d'), tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; const K = 640 / 100, OX = 24, OY = 16;
+  const draw = () => { g.clearRect(0, 0, 640, 640); g.save(); g.scale(K, K); g.strokeStyle = 'rgba(250,248,240,.95)'; g.lineWidth = 1; g.setLineDash([3.4, 1.6]); const w = QL.w / 2, h = QL.h; g.strokeRect(OX - w, OY, .01, .01); g.beginPath(); g.moveTo(OX - w, OY); g.lineTo(OX + w, OY); g.lineTo(OX + w, OY + h - w); g.lineTo(OX + ACROSS * h, OY + h - w); g.lineTo(OX + ACROSS * h, OY + h + w); g.lineTo(OX - w, OY + h + w); g.closePath(); g.stroke(); g.setLineDash([]);
+    if (S.P.length > 1) { g.strokeStyle = 'rgba(255,252,240,.9)'; g.save(); g.translate(.9, 1.1); quillL(g, S.P, OX, 1, OY); g.restore(); g.strokeStyle = '#221a10'; quillL(g, S.P, OX, 1, OY); g.strokeStyle = 'rgba(120,104,80,.55)'; g.lineWidth = 1; for (let i = 1; i < S.P.length; i++) { const [a, b] = S.P[i], [c, d] = S.P[i - 1], l = Math.hypot(a - c, b - d) || 1, nx = (b - d) / l * w * .82, ny = -(a - c) / l * w * .82; g.beginPath(); g.moveTo(OX + a * h - nx, OY + b * h - ny); g.lineTo(OX + a * h + nx, OY + b * h + ny); g.stroke(); } } // each blow leaves its own edge
+    g.restore(); tx.needsUpdate = true; };
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(100 * PX, 100 * PX), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, color: 0xd8d2c4, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); card.visible = false; card.renderOrder = 2; level.add(card);
+  const thru = new THREE.Mesh(card.geometry, new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, depthTest: false, opacity: .3 })); thru.renderOrder = 9; thru.visible = false; card.add(thru); // and faintly through her sleeve, or she'd be cutting blind
+  // ---- the graver, the hammer, the dust
+  const std = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }), wood = std(0x7a4522, .6, 0), steel = std(0xb8bcc0, .25, .8), brass = std(0xb88a3c, .35, .7), add = (q, m, geo, y, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.y = y; o.rotation.x = rx; o.castShadow = true; q.add(o); return o; };
+  const grav = new THREE.Group(), ham = new THREE.Group(); add(grav, steel, new THREE.CylinderGeometry(.0065, .0065, .1, 4), .062); add(grav, steel, new THREE.CylinderGeometry(.0065, .0012, .014, 4), .006); add(grav, brass, new THREE.CylinderGeometry(.0105, .0085, .014, 12), .117); add(grav, wood, new THREE.CylinderGeometry(.0135, .0115, .06, 12), .152); add(grav, wood, new THREE.SphereGeometry(.0165, 12, 8), .184);
+  add(ham, wood, new THREE.CylinderGeometry(.008, .0095, .2, 10), 0); add(ham, steel, new THREE.CylinderGeometry(.017, .019, .064, 14), .1, PI / 2); grav.visible = ham.visible = false; grav.scale.setScalar(1.32); level.add(grav, ham);
+  const v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const tip = () => { const [a, b] = S.P[S.P.length - 1]; return [X0 + a * QL.h * PX, Y0 - b * QL.h * PX]; };
+  function her(dt) { const P = poseFor({ state: 'idle', t: G.t, phase: 0, speed: 0, h: player.h }), [x, y] = tip(); S.k = Math.max(0, S.k - dt * 5.5); player.root.position.set(player.x, .2, player.z); player.yaw = PI - .12; player.root.rotation.y = player.yaw;
+    // the graver leans back the way it came, and to whichever side she's leaning it
+    const d = S.leg ? [-.5, .72] : [.3, .85], w = v.set(d[0] - S.a * (S.leg ? .1 : 1.1), d[1] + S.a * (S.leg ? 1 : 0), .78).normalize(), wx = w.x, wy = w.y, wz = w.z; grav.position.set(x, y, face + .001 - .002 * S.k); grav.quaternion.setFromUnitVectors(up, w); const e = [x + wx * .25, y + wy * .25, face + wz * .25], lift = .02 + .085 * (1 - S.k) * (1 - S.k) * (S.n ? 1 : .6);
+    ham.position.set(e[0] + wx * lift + .035, e[1] + wy * lift - .092, e[2] + wz * lift + .02); ham.quaternion.setFromAxisAngle(v.set(1, 0, 0), .35 + lift * 3); ham.rotateY(.3);
+    handTo(player.h, P, 1, [x + wx * .2, y + wy * .2, face + wz * .2]); handTo(player.h, P, -1, [ham.position.x + .02, ham.position.y - .06, ham.position.z + .035]); P.head[0] = .16; P.head[1] = .12; P.spine[0] = .12; player.h.pose(P, 14, dt); }
+  const cam = () => { const t = tall(); return t ? { p: [X0 - .3, Y0 + .16, face + .86], l: [X0 + .04, Y0 - .06, face], fov: 52 } : { p: [X0 - .42, Y0 + .1, face + .72], l: [X0 + .09, Y0 - .05, face + .02], fov: 42 }; };
+  const SAYS = [[3, () => say(M('He had lovely handwriting.'))], [9, () => say(L('LEDGER', 'Elbow in, ma\'am.'))], [15, () => say(R('It\'s only steel. It isn\'t in a hurry.'))], [24, () => say('It rings, every time. There\'s nobody in here who doesn\'t know what that sound is.')]];
+  function hit() { if (S.fin) return; const quick = G.t - (S.last ?? -9) < .26; S.last = G.t; S.k = 1; S.n++; const [x, y] = S.P[S.P.length - 1], a = S.a + (quick ? (Math.random() - .5) * .9 : 0); if (quick && !S.hush) { S.hush = 1; say(R('Slowly. It isn\'t a door.')); }
+    const n = S.leg ? [x + Math.cos(a) * STEP, y - Math.sin(a) * STEP] : [x + Math.sin(a) * STEP, y + Math.cos(a) * STEP]; if (S.leg) n[1] = clamp(n[1], .84, 1.16); else n[0] = clamp(n[0], -.17, .17); S.P.push(n.map(q => Math.round(q * 1e3) / 1e3)); S.off.push(S.leg ? Math.abs(n[1] - 1) : Math.abs(n[0]));
+    REC.sfx('bh-graver', .75, .94 + Math.random() * .1) || SFX.count && SFX.count(); if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) { } const [tx_, ty] = tip(); puff(tx_, ty - .01, face + .02, [.75, .72, .66], 2, .05, .5, .03); shake(.02); draw(); const s = SAYS.find(s => s[0] === S.n); if (s) s[1]();
+    if (!S.leg && n[1] >= 1) { S.leg = 1; S.a = 0; S.pull = 0; if (!SIDE.told) hint('Now across', 3); } else if (S.leg && n[0] >= ACROSS) { S.fin = G.t; } }
+  function tick(dt, I) { S.t = (S.t || 0) + dt; if (S.fin) { if (G.t - S.fin > 1.2 && !S.over) { S.over = 1; over(); } return; }
+    S.pull = Math.sin(S.t * .83 + 1) * .5 + Math.sin(S.t * 1.9) * .28; const push = S.leg ? I.y : I.x, drag = S.leg ? -I.dy : I.dx; S.a = clamp(S.a + (S.pull * .62 + push * 1.9) * dt + drag * 1.1, -.75, .75); if (I.hit) hit(); }
+  function over() { const err = S.off.reduce((a, b) => a + b, 0) / Math.max(1, S.off.length); S.err = err; const good = err < .028; G.input = false; SAVE.cutP = S.P; thru.visible = grav.visible = ham.visible = false; const t = tall();
+    player.root.position.y = 0; SIDE.frame([X0 - (t ? .75 : .85), 1.7, face + (t ? 2.5 : 1.65)], [X0 + (t ? 0 : .2), t ? 1.55 : 1.62, face + .35], t ? 58 : 42, { cut: true }); say(good ? 'I blow the dust off. It\'s an L. It looks like the one next to it, and I couldn\'t tell you how.' : err < .07 ? 'I blow the dust off. It\'s an L. It\'s got a bit of a lean to it.' : 'I blow the dust off. It\'s an L. It\'s an L that\'s had a long night.',
+      R('Hm.'), 'She\'s got the wide graver in her other hand. She could take it down and cut it again in a minute, and nobody would ever know I\'d been here.', { fn: () => choose('The last letter\'s yours. Ruth is waiting.', [
+        { text: '"Leave it. That\'s the one I did."', fn: () => fin('mine', [R('Good.'), 'She\'s put the graver away before I\'ve finished saying it.']) },
+        { text: '"Put it right. He\'d want it straight."', fn: () => fin('straight', [{ fn: () => { REC.sfx('bh-graver', .7); BHS.redraw(false); card.visible = false; } }, 'Four strokes. It takes her ten seconds. Now it\'s perfect, and I was never here.', M('He\'d have checked it with a ruler.'), M('...Thank you.')]) },
+        { text: 'Hold the hammer out to his mother.', fn: () => fin('mother', ['She looks at it for a while. Then she takes it, and she puts one small square mark after his name.', { fn: () => { REC.sfx('bh-graver', .8); BHS.redraw(false); card.visible = false; } }, M('He always put a full stop. After his own name. Even on his lunch.')]) } ]) }); }
+  function fin(k, lines) { SAVE.cut = k; saveGame(); if (k === 'mine') { BHS.redraw(false); card.visible = false; } say(...lines, { fn: () => { SIDE.stop(); S.on = false; if (S.then) S.then(); } }); }
+  BHS.cut = then => { S.then = then; const c = document.createElement('canvas').getContext('2d'); X0 = 60 + (QL.at(c) - 256) * PX; Y0 = 1.75 + (96 - 31) * PX; card.position.set(X0 + (50 - OX) * PX, Y0 - (50 - OY) * PX, face + .002); delete SAVE.cut; draw(); player.x = X0 + .3; player.z = face + .5; player.yaw = PI; const t = tall();
+    SIDE.frame([X0 - (t ? 1 : 1.25), 1.66, face + (t ? 2.7 : 2)], [X0 + (t ? .12 : .3), 1.5, face + .5], t ? 60 : 42, { cut: true }); const r = BHS.roll[0]; r.x = X0 + .82; r.z = face + .62; r.yaw = -PI * .72; r.h.root.position.set(r.x, 0, r.z);
+    say('She doesn\'t step back. She holds something out to me.', R('There\'s a letter left. There\'s always a letter left.'), 'A graver, and a small hammer. On the voyage it was cut by whoever took over their row. Now it\'s whoever stood nearest them.', T('I\'ve never done this.'), R('Nobody has. You only ever do it for somebody the once.'), { fn: () => { SIDE.stop(); S.on = true; G.input = true; card.visible = thru.visible = grav.visible = ham.visible = true; player.x = X0 + .4; player.z = face + .36;
+      SIDE.start({ keep: true, ease: 1, labels: { bA: 'TAP' }, help: () => `${KEY.atk}: tap the hammer\n${S.leg ? 'Up and down' : 'Left and right'}: lean the graver`, cam, her, tick, stop() { S.on = false; grav.visible = ham.visible = false; G.input = false; } }); hint(COARSE ? 'TAP the hammer · stick leans the graver · keep to the chalk' : `Tap ${KEY.atk} · left and right leans the graver · keep to the chalk`, 7); } }); };
 }
 
 // ================================================================ THE LOOK: the Vaults in the morning, the Berth Hall at night
@@ -150,7 +196,7 @@ function rooms(ctx) {
     { const n = 48, P = [], Q = [], I = []; for (let i = 0; i <= n; i++) { const a = i / n * PI * 2, x = Math.cos(a) * 4.8, y = WY + Math.sin(a) * 4.8, s = Math.min(15, y / shineD.y); P.push(x, y, -23.6, x - shineD.x * s, y - shineD.y * s, -23.6 - shineD.z * s); Q.push(.5, .72, 1, .03, .045, .06); if (i < n) { const k = i * 2; I.push(k, k + 1, k + 3, k, k + 3, k + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Q, 3)); g.setIndex(I); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .022, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.renderOrder = 6; level.add(m); } }
 
   // ================================ the Vaults: the Roll (prototype/src/levels/06e: Chapter Four stands in it too)
-  BHS.newPlate = rollRoom(K, rr).newPlate;
+  { const r = rollRoom(K, rr, { blank: true }); BHS.newPlate = r.newPlate; BHS.redraw = r.redraw; }
   K.shine();
   // one lamp that moves the people too: over the new plate in the morning, then up in the hall
   const lamp = GFXQ === 'low' ? null : new THREE.PointLight(0xffd8a0, 0, 10, 1.4); if (lamp) scene.add(lamp);

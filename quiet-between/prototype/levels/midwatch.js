@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { $, SAVE, COARSE, LMK, MER, handLantern,  G, KEY, L, M, MD, MH, MWS, NUM, SFX, TEX, USES, angDiff, bigCount, blockers, box, canvasTex, cap1, clamp, crates, damp, facingVec, flushStale, hemi, hint, humanoid, hurtPlayer, keyLight, lerp, level, mat, moveCircle, mwLightLantern, mwPinned, mwSealDone, objective, player, poseFor, rnd, say, scene, shake, spark, strideRate, tone } = ctx;
+  const { $, SAVE, COARSE, LMK, MER, handLantern, handTo,  G, KEY, L, M, MD, MH, MWS, NUM, SFX, TEX, USES, angDiff, bigCount, blockers, box, canvasTex, cap1, clamp, crates, damp, facingVec, flushStale, hemi, hint, humanoid, hurtPlayer, keyLight, lerp, level, mat, moveCircle, mwLightLantern, mwPinned, mwSealDone, objective, player, poseFor, rnd, say, scene, shake, spark, strideRate, tone } = ctx;
   // from prototype/src/levels/19-chapter-three-midwatch-day-41-lowmarke.js
   {
   scene.background.set(0x05070c); scene.fog.color.set(0x080b12); scene.fog.near = 60; scene.fog.far = 1500;
@@ -86,7 +86,7 @@ export function build(ctx) {
     const beam = new THREE.Group(); box(.3, .07, 2.3, M.beam, 0, .16, 0, beam); box(.3, .07, 2.3, M.beam, 0, -.16, 0, beam); box(.07, .3, 2.3, M.dark, 0, 0, 0, beam); beam.position.set(x, 12, z); scene.add(beam); beam.rotation.set(rnd(-.12, .12), rnd(0, 3), rnd(-.3, .3)); // a length of somebody's roof frame
     MWS.hazards.push({ x, z, t: 0, ring, beam, hit: false });
   };
-  USES.push({ id: 'lantern', x: 0, z: -7, r: 2.2, can: () => MWS.phase === 'festival' && MWS.samiDone, use: mwLightLantern });
+  USES.push({ id: 'lantern', x: 0, z: -7, r: 2.2, can: () => MWS.phase === 'festival' && MWS.samiDone && !MWS.flame.on, use: () => MWS.flame.start() });
   USES.push({ id: 'seal', x: 4.6, z: -12.6, r: 2.1, can: () => MWS.phase === 'seal', use: () => { } });
   MWS.civs.filter(c => c.rescue).forEach((c, i) => USES.push({ id: 'civ' + i, get x() { return c.x; }, get z() { return c.z; }, r: 1.8,
     can: () => MWS.phase === 'rescue' || MWS.phase === 'seal' ? c.state === 'wait' && !mwPinned(c) && MWS.civs.filter(o => o.state === 'follow').length < 3 : false,
@@ -161,7 +161,7 @@ MH.update = dt => {
       const holding = near && G.useHeld && G.input;
       if (holding !== !!S.sealCut) { S.sealCut = holding; G.cut = holding; } // close on her face while her hand is on it
       if (!holding && S.sealP > .08) { S.letGo = (S.letGo || 0) + dt; if (S.letGo > 1.8 && !S.beats.letGo) { S.beats.letGo = 1; say(L('IDRIS~', 'Tender. The air.'), L('IDRIS~', '...Bring it down.')); } } else S.letGo = 0;
-      if (holding && S.sealP > .55 && !S.beats.hala) { S.beats.hala = 1; say(L('SAMI~', 'Hala\'s here. From the tea stall. She says tell her cousin she\'s sorry about the shoes. I don\'t know what that means.')); }
+      if (holding && S.sealP > .55 && !S.beats.hala) { S.beats.hala = 1; say(L('SAMI~', 'Hala\'s here. From the tea stall. She says tell her cousin she\'s sorry about the shoes. I don\'t know what that means.'), ...(SAVE.cups ? ['I do.'] : [])); }
       if (holding) {
         S.sealP = Math.min(1, S.sealP + dt / 9); p.state = 'use'; p.st = 0; p.dur = .3; hint(`Sealing Bulkhead Eight… ${Math.round(S.sealP * 100)}%`, .4);
         if (S.sealP > .05 && !S.beats.s1) { S.beats.s1 = 1; flushStale(0); say(L('SAMI~', 'Tender? We\'re at the plant door. There\'s a lot of us. The floor\'s gone between—', { keep: true })); }
@@ -181,7 +181,7 @@ MH.update = dt => {
     c.phase += dt * strideRate(c.speed || 0);
     const st = c.state === 'wait' ? 'cower' : c.state === 'crowd' ? 'lantern' : c.state === 'follow' && !c.speed ? 'idle' : 'idle';
     c.h.root.position.set(c.x, 0, c.z); c.h.root.rotation.y = c.yaw;
-    c.h.pose(poseFor({ state: st, t: G.t + c.x, phase: c.phase, speed: c.speed || 0, h: c.h }), 8, dt);
+    { const P = poseFor({ state: st, t: G.t + c.x, phase: c.phase, speed: c.speed || 0, h: c.h }); if (c.hold) handTo(c.h, P, -1, c.hold); c.h.pose(P, 8, dt); } // a lantern held out to be lit
   }
   // Sami walks back to his fans
   const sm = S.samiS;
@@ -211,4 +211,60 @@ MH.world = dt => {
   S.alarm.intensity = S.phase === 'rescue' || S.phase === 'seal' ? 40 * (.55 + .45 * Math.sin(G.t * 5)) : 20 * S.dim;
 };
   }
+  flame(ctx);
+}
+
+// ================================================================ THE FIRST LIGHT: a taper, a hand round it, and a draught there shouldn't be
+// The first lantern comes down on its cord to be lit; then three people come up with theirs, because that's how it's done: everybody gets it from somebody.
+// Keep the hand on the side the wind's coming from. It's nearly always coming from the same side, going the same way: toward the yard. What's left of
+// the taper goes to somebody (SAVE.light). Kasimir, Dima and Nadia are three of the ten she'll be going back for in about a minute
+function flame(ctx) {
+  const { COARSE, G, L, MWS, PUFF_TEX, REC, SAVE, SFX, SIDE, TICKS, XS, choose, clamp, damp, handLantern, handTo, hint, level, mwLightLantern, objective, player, poseFor, queue, rnd, saveGame, say, scene } = ctx, PI = Math.PI;
+  const S = t => L('SAMI', t), T = t => L('TENDER', t), F = MWS.flame = { on: false, st: 0, k: 1, prog: 0, side: 1, w: 0, lean: 0, t: 0 }; XS.flame = F;
+  const FX = .86, FY = 1.36, FZ = -6.62, PX = .5, PZ = -6.22, tall = () => innerWidth < innerHeight; // the flame, where she stands, the wick
+  // ---- the taper and its flame, and the light it throws
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb8923f, roughness: .35, metalness: .7 }), wax = new THREE.MeshStandardMaterial({ color: 0xe8dcb8, roughness: .7 }), taper = new THREE.Group(); { const a = new THREE.Mesh(new THREE.CylinderGeometry(.007, .009, .16, 8), wax), b = new THREE.Mesh(new THREE.CylinderGeometry(.0115, .0095, .1, 10), brass); a.position.y = -.085; b.position.y = -.21; taper.add(a, b); } taper.visible = false; level.add(taper);
+  const tongue = c => { const g = new THREE.SphereGeometry(.5, 12, 10), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i) + .5, q = 1 - Math.max(0, y - .3) * 1.32; P.setX(i, P.getX(i) * q); P.setZ(i, P.getZ(i) * q); P.setY(i, y * (y > .5 ? 1.25 : 1)); } return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), transparent: true, opacity: .92, depthWrite: false, fog: false })); };
+  const out = tongue([1.5, .55, .1]), inn = tongue([2.1, 1.5, .7]), fire = new THREE.Group(); fire.add(out, inn); fire.visible = false; level.add(fire); const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, color: 0xff9030, transparent: true, opacity: .26, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })), pl = new THREE.PointLight(0xffa050, 0, 5, 1.5); halo.visible = false; scene.add(halo, pl);
+  // bits of paper on the wind: which way, and how hard, before it gets there
+  const bits = Array.from({ length: COARSE ? 14 : 22 }, (_, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(.028, .02), new THREE.MeshBasicMaterial({ color: [0xe8604a, 0xf0c050, 0xf4ecd8, 0x6aa8a8][i % 4], side: THREE.DoubleSide, transparent: true })); m.visible = false; level.add(m); return { m, z: rnd(-1, 1), y: rnd(-.3, .5), x: rnd(-.5, .15), s: rnd(.8, 1.3), r: rnd(0, 6) }; });
+  // ---- who comes up
+  const who = n => MWS.civs.find(c => c.name === n), dim = new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: .8 }), litM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.15, .4) });
+  const ST = [
+    { cap: 'The first lantern', need: 6.5, open: [S('It only has to catch. I trimmed the wick myself. Twice.')], blow: [S('That\'s only the fans. Put your hand round it.'), T('The fans blow this way, Sami.'), S('...Huh. So they do.')], lit: ['It takes.'] },
+    { n: 'Kasimir', cap: 'Kasimir', need: 4, open: ['They come up one at a time with theirs. Everybody gets it from somebody. That\'s the whole idea.', L('KASIMIR', 'I\'ve sold these for thirty years. I\'ve never once been near enough to see it done.')], lit: [L('KASIMIR', 'Oh. That\'s nice, isn\'t it.')] },
+    { n: 'Dima', cap: 'Dima', need: 4.5, open: [L('DIMA', 'Can you hold the bottom? I drop things.')], lit: [T('Both hands.'), L('DIMA', 'Both hands. Yes.')] },
+    { n: 'Nadia', cap: 'Nadia', need: 5, open: [L('NADIA', 'I\'ve got two. The other one\'s my brother\'s. He\'s on at the plant till six.')], lit: ['It\'s hard work now. I\'ve got my back to it and it still finds the flame.'] } ];
+  const come = i => { const c = who(ST[i].n); if (!c) return; c.home = c.home || [c.x, c.z, c.yaw]; c.x = .84; c.z = -7.72; c.yaw = -.12; c.hold = [FX - .03, 1.62, -7.16]; c.state = 'crowd'; c.h.root.visible = true; c.lamp = c.lamp || handLantern(c.h, dim); c.lamp.material = dim; F.who = c; }, go = () => { const c = F.who; if (!c) return; c.hold = null; c.x = [-2.1, -1.2, 2.3][F.st - 1]; c.z = [-5.4, -4.4, -4.9][F.st - 1]; c.yaw = Math.atan2(.4 - c.x, -7 - c.z); F.who = null; };
+  const home = () => { for (const n of ['Kasimir', 'Dima', 'Nadia']) { const c = who(n); if (!c || !c.home) continue; [c.x, c.z, c.yaw] = c.home; c.state = 'wait'; c.h.root.visible = false; if (c.lamp) { c.lamp.removeFromParent(); c.lamp = null; } } };
+  const cam = () => { const t = tall(); return t ? { p: [FX + 2.5, 1.62, FZ - .28], l: [FX - .5, F.st ? 1.36 : 1.5, FZ - .34], fov: 58 } : { p: [FX + 1.62, 1.56, FZ - .05], l: [FX - .5, F.st ? 1.38 : 1.5, FZ - .2], fov: 45 }; };
+  // the wind: goes slack, then a push you can see coming. Each lantern it's steadier, and more one way
+  function wind(dt) { F.gt = (F.gt ?? 2.2) - dt; if (F.gt <= 0) { if (F.next) { F.push = F.next; F.next = 0; F.gt = 1.5 + F.st * .45; if (!F.blown) { F.blown = 1; F.bt = G.t; } } else { F.push = F.st * .16; const back = F.blown && F.last > 0 && Math.random() < [.7, .55, .4, .22][F.st]; F.next = back ? -.75 : .8 + F.st * .12; F.last = F.next; F.gt = .75; } }
+    F.w = damp(F.w, (F.push || 0) * (1 + .15 * Math.sin(G.t * 7)), 5, dt); F.vis = damp(F.vis || 0, F.next || F.push || 0, 6, dt); REC.loop('mw-gale', Math.abs(F.w) * .1, 1.5, .2); }
+  function her(dt) { const p = player, P = poseFor({ state: 'idle', t: G.t, phase: 0, speed: 0, h: p.h }); p.x = PX; p.z = PZ; p.yaw = Math.atan2(FX - PX, FZ - PZ) + .18; p.root.position.set(p.x, 0, p.z); p.root.rotation.y = p.yaw; const up = F.up || 0, z = FZ - up * (F.st ? .27 : .16), Y = FY + (F.st ? 0 : up * .2);
+    handTo(p.h, P, -1, [FX - .035, Y - .2, z + .02], [1, -.6, 0]); handTo(p.h, P, 1, [FX - .06 + .02 * Math.abs(F.side), Y + .05 - .06 * (1 - Math.abs(F.side)), z + F.side * .15], [.9, -.9, .1], [.3, .05, .3]); P.lWrist = [0, 0, F.side * .5]; P.head[0] = .2; P.head[1] = -.1; P.spine[0] = .08; p.h.pose(P, 13, dt); }
+  function tick(dt, I) { const s = ST[F.st]; F.t += dt; wind(dt); if (F.wait) { if (!queue.length && !ctx.capCur || F.t > 9) { F.wait = 0; F.t = 0; if (F.st < 3) { go(); F.st++; begin(); } else { SIDE.stop(); last(); } } draw(dt); return; }
+    const w = clamp(I.x, -1, 1); if (I.dx) F.side = clamp(F.side - I.dx * 3, -1, 1); if (w) F.side = clamp(F.side - w * dt * 5.2, -1, 1); else if (!I.held) F.side *= Math.exp(-dt * .55); // her arm gets tired
+    F.ease = (F.outs || 0) > 3 ? .6 : 1; // screen left is up the street
+    const up = Math.sign(F.w) || 1, cover = clamp(F.side * up, 0, 1), bare = Math.abs(F.w) * F.ease * (1 - cover * .92); F.lean = damp(F.lean, F.w * (1 - cover * .85), 9, dt);
+    if (F.k > 0) { F.k = clamp(F.k + (bare > .3 ? -(bare - .2) * .8 : .4) * dt, 0, 1); if (F.k <= 0) { F.dead = G.t; F.outs = (F.outs || 0) + 1; F.prog = Math.max(0, F.prog - .25); REC.sfx('mw-puff') || SFX.ui(); if (!queue.length) say(S(['Nobody saw that.', 'That one was me. I breathed.', 'Take your time. It\'s only everybody.'][(F.outs - 1) % 3])); } } else if (G.t - F.dead > 1.3) { F.k = .75; F.push = 0; F.next = 0; F.gt = 1.6; REC.sfx('mw-lantern', .5); }
+    if (F.bt && G.t - F.bt > .9 && s.blow && !s.said) { s.said = 1; say(...s.blow); }
+    const near = F.k > .45; F.up = damp(F.up || 0, near && F.t > .8 ? 1 : 0, 2.4, dt); if (F.k > 0 && F.up > .75) F.prog = Math.min(1, F.prog + dt / s.need * clamp(F.k * 1.2, .3, 1)); if (F.prog >= 1) { F.wait = 1; F.t = 0; F.up = 0; REC.sfx('mw-lantern') || SFX.ui(); queue.length = 0; say(...s.lit); if (F.st) { if (F.who && F.who.lamp) F.who.lamp.material = litM; } else { MWS.lanternMat.emissiveIntensity = 1.2; F.hoist = 1; } }
+    draw(dt); }
+  function draw(dt) { const z = FZ - (F.up || 0) * (F.st ? .27 : .16), Y = FY + (F.st ? 0 : (F.up || 0) * .2), k = F.k, f = 1 + .09 * Math.sin(G.t * 23) + .06 * Math.sin(G.t * 37); taper.position.set(FX, Y, z); taper.rotation.set(-.12, 0, -.2); const h = (.05 + .06 * k) * f; fire.visible = k > 0; fire.position.set(FX, Y - .004, z); fire.rotation.x = -clamp(F.lean, -1, 1) * 1.15; out.scale.set(.03 + .012 * k, h, .03 + .012 * k); inn.scale.set(.015 + .006 * k, h * .55, .015 + .006 * k); halo.visible = k > 0; halo.position.set(FX, Y + .04, z); halo.scale.setScalar((.3 + .5 * k) * f); pl.position.set(FX + .12, Y + .1, z); pl.intensity = k * .8 * f;
+    for (const b of bits) { b.z += -F.vis * b.s * dt * 1.7; if (b.z < -1.2) b.z += 2.4; if (b.z > 1.2) b.z -= 2.4; const a = Math.min(1, Math.abs(F.vis) * 1.5); b.m.visible = F.on && a > .12; b.m.material.opacity = a * .9; b.m.position.set(FX + b.x, FY + b.y + Math.sin(G.t * 3 + b.r) * .05, FZ + b.z); b.m.rotation.set(G.t * 4 * b.s + b.r, b.r, G.t * 3); }
+    SIDE.arc(0); SIDE.card(F.st || F.prog < 1 ? `<b>${ST[F.st].cap}</b><span style="display:block;height:7px;background:#2c241833;border-radius:2px"><span style="display:block;height:7px;width:${(F.prog * 100).toFixed(0)}%;background:#d8702a;border-radius:2px"></span></span>` : ''); }
+  function begin() { const s = ST[F.st]; F.prog = 0; F.up = 0; F.k = Math.max(F.k, .8); F.gt = 1.4; F.push = 0; F.next = 0; F.last = 1; if (F.st) come(F.st); say(...s.open); }
+  function start() { F.on = true; F.st = 0; F.prog = 0; F.t = 0; objective(''); taper.visible = true; player.x = PX; player.z = PZ; MWS.samiS.x = -.75; MWS.samiS.z = -8.1; MWS.samiS.goal = null; REC.sfx('mw-lantern', .5); begin();
+    SIDE.start({ keep: true, ease: 1, labels: {}, help: () => 'Drag, or left and right: move your hand round the flame', cam, her, tick, stop() { REC.loop('mw-gale', 0, 1.5, .3); fire.visible = halo.visible = false; pl.intensity = 0; for (const b of bits) b.m.visible = false; } }); hint(COARSE ? 'Stick or drag · keep your hand on the side the wind comes from' : 'Left and right · keep your hand on the side the wind comes from', 8); }
+  function last() { G.input = false; F.st = 3; const t = tall(), s = MWS.samiS; go(); s.x = 1.35; s.z = -6.9; s.yaw = -PI / 2 + .5; taper.visible = true; SIDE.frame([FX + (t ? 1.7 : 1.5), 1.62, FZ + (t ? 2.4 : 1.75)], [FX - .1, 1.3, FZ - .02], t ? 56 : 44, { cut: true }); SIDE.on.her = her; F.side = .7; F.up = 0; F.gust = 0; fire.visible = halo.visible = true; F.lean = .3; F.k = .7; F.idle = 1;
+    say('There\'s about an inch of taper left. It\'s bad luck to blow it out, so somebody has to have it.', { fn: () => choose('The last of the flame.', [
+      { text: 'Sami. He hasn\'t got one.', fn: () => fin('sami', [S('I\'m going on shift. We\'re not supposed to have a flame by the fans.'), T('Is that a rule?'), S('It\'s a really good rule.'), 'He takes it anyway. He carries it like an egg.']) },
+      { text: 'Nadia\'s other lantern. For her brother.', fn: () => fin('nadia', [L('NADIA', 'I\'ll take it over to him after the hour. He\'ll say he forgot. He never forgets.')]) },
+      { text: 'Keep it. Dad used to let me hold the last bit.', fn: () => fin('dad', ['It\'s lighter than I remember. I suppose my hands were smaller.', S('You all right, Commander?'), T('It\'s only smoke.')]) } ]) }); }
+  function fin(k, lines) { SAVE.light = k; saveGame(); if (k === 'sami') { handLantern(MWS.sami, litM); } if (k !== 'dad') { taper.visible = false; F.k = 0; } say(...lines, { fn: () => { SIDE.stop(); F.on = false; F.idle = 0; taper.visible = fire.visible = halo.visible = false; pl.intensity = 0; home(); player.x = 0; player.z = -5.4; player.yaw = PI; mwLightLantern(); } }); }
+  // the lantern comes down on its cord to be lit, and goes up again after
+  let ly = 3.2; setTimeout(() => TICKS.push(dt => { const low = F.on && F.st === 0 && !F.hoist; ly = damp(ly, low ? 1.98 : 3.2, low ? 3 : 1.6, dt); MWS.lantern.position.y = ly; cord.visible = ly < 3.15; cord.scale.y = Math.max(.01, 3.44 - ly - .3); cord.position.y = 3.44 - cord.scale.y / 2; if (F.on && F.hoist) { MWS.lanternLight.position.y = ly; MWS.lanternLight.intensity = damp(MWS.lanternLight.intensity, 14, 1.5, dt); } if (F.idle) { F.t += dt; draw(dt); SIDE.card(''); } }), 0);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, 1, 5), new THREE.MeshStandardMaterial({ color: 0x4a3a24, roughness: 1 })); cord.position.set(.8, 3, -7); cord.visible = false; level.add(cord);
+  F.start = start;
 }

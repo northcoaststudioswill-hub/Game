@@ -3473,6 +3473,11 @@ const PEOPLE = {
     L: { skin: '#b98056', iris: ['#1a0f0a', '#4a2c18', '#94602e'], T: 33, low: 23, len: 142, ir: 31, tilt: 15, lt: 9, wing: 10, lash: .8, soc: .4, bi: 312, bp: 280, bo: 284, bt: 22, bg: 70, bl: 166, bc: '#17100e', brag: 1, nx: 24, ny: 494, mw: 66, my: 594, lip: 11, cheeks: .22, blush: '#c85a3c', freck: 0, rest: { bi: 5, mc: 2 }, marks(g, CX, K) { chSmudge(g, CX + 176, 520, 30, 9, -.5, .34); chSmudge(g, CX - 66, 214, 24, 7, .2, .22); g.fillStyle = '#d8b060'; g.beginPath(); g.arc(CX + 38, 482, 4.4, 0, 7); g.fill(); } },
     hair(k) { CHS.braid(k, { len: .27, tie: 0xe07a2a }); chBand(k, { c: 0x2f7a74, w: .026, t: .845, off: .021, drop: .22 }); if (!k.lite) for (const s of [-1, 1]) k.lock([k.at(s * 50, .8, false, .014), k.at(s * 66, .62, false, .02), k.at(s * 72, .4, false, .015), k.at(s * 66, .24, false, .017)], .006, { flat: .8, tp: 2 }); chEarring(k, 0xc8a050, .0045); },
     wear(T) { T.trousers(0x2f6a6a, { fit: 'baggy', cargo: 2, knees: 0x1c4242, fly: false }); T.boots(0x3a2c22); T.top(0xcdc4b0, { collar: 'crew', g: .003, tuck: true }); T.sleeves(0xcdc4b0, 'none'); T.tied(0x2f6a6a); T.harness(0x2a2420, { metal: 0xb8a878 }); T.belt(0x2a2420, { y: .165, h: .026 }); T.pouch(0x5a4430, .1, { w: .06 }); T.tool(0xd06a2a, -.35); T.gloves(0x4a3a2a); } },
+  HALA: { col: 0x1c1618, HL: 'full', build: 'slim', D: { m: 0, bust: .5 }, stripe: 0xe0a030, // Noor's cousin, though Tender never asks: the same eyebrows, laughing. Sells lamp oil. The red shoes are borrowed
+    S: { long: .98, wide: 1.02, jaw: -.02, chinW: -.06, chinOut: .001, cheek: .017, nose: { out: .015, w: .0044, bridge: .002, tip: .37, wing: .0018 }, lips: .0016, ear: { s: .95 } },
+    L: { skin: '#b57c52', iris: ['#1a0f0a', '#4a2c18', '#94602e'], T: 31, low: 24, len: 138, ir: 29, tilt: 13, lt: 9, wing: 8, lash: .8, soc: .4, bi: 306, bp: 276, bo: 284, bt: 21, bg: 72, bl: 164, bc: '#17100e', brag: .8, nx: 25, ny: 494, mw: 74, my: 592, mc: 7, lip: 11, cheeks: .28, blush: '#c85a3c', freck: 0, rest: { bi: -2, mc: 7 }, marks(g, CX, K) { chSmudge(g, CX - 150, 540, 26, 9, .4, .3); } },
+    hair(k) { CHS.braid(k, { len: .2, tie: 0xd8a030 }); chBand(k, { c: 0xd8a030, w: .05, t: .83, off: .02, drop: .2 }); chEarring(k, 0xc8a050, .007); },
+    wear(T) { T.trousers(0x3a5a5a, { fit: 'wide' }); T.shoes(0xc02a20); T.top(0xd8b070, { collar: 'crew', g: .004, hem: .06 }); T.sleeves(0xd8b070, 'roll', { g: .005 }); T.apron(0x5a4a34, { len: .4 }); T.scarf(0x2f7a74, { r: .013, knot: true }); } },
   RUSLAN: { col: 0x2a231e, HL: 'man', build: 'broad', D: { m: 1, arm: 1.16, belly: .008 }, stripe: 0xa8472c, neck: 1.3, // a wall with opinions: head shaved, nose broken twice, ink up the neck
     S: { wide: 1.07, long: 1.02, jaw: .1, chinW: .36, chinOut: .003, cheek: .02, brow: .0045, jowl: .02, sq: 1.08, nose: { out: .019, w: .0062, bridge: .0055, hump: .0022, tip: .365, wing: .002 }, ear: { s: .92, out: .3 } },
     L: { skin: '#cf9f7c', iris: ['#1a2a2a', '#48706a', '#8ab4a2'], T: 19, low: 16, len: 124, ir: 23, tilt: 6, lt: 8, hood: .6, soc: .85, bi: 322, bp: 298, bo: 300, bt: 22, bg: 70, bl: 158, bc: '#241c18', bags: .35, crow: .3, fold: .55, knit: .8, nside: .8, nwing: .8, nx: 28, mw: 84, my: 598, mc: 3, lip: 5, stub: .42, stubc: '#2a221e', cheeks: .14, hairRag: 4, rest: { bi: 6, bp: 3 },
@@ -3762,6 +3767,7 @@ const CM_ROW = {
   RUTH: { hold: ['clasp', 'back'], say: 'small', fid: ['chest', 'sleeve', 'look'], tilt: 0, f: .02, gait: { step: [.28, .15], sway: .5, stoop: -.03, toe: .06 } },
   QUILL: { hold: ['stiff'], say: 'quick', fid: ['ear', 'hem', 'look', 'over', 'shift'], tilt: 0, f: 0 },
   LEDGER: { hold: ['belt', 'back'], say: 'nod', fid: ['beard', 'look', 'roll', 'sigh'], tilt: 0, f: .03 },
+  HALA: { hold: ['hips', 'hip1'], say: 'grand', fid: ['braid', 'drum', 'look', 'nose'], tilt: .1, f: .02, rest: 'smile' },
   TOBIAS: { hold: ['lapel', 'back'], say: 'open', fid: ['beard', 'chest', 'look'], tilt: .1, f: .03, gait: { step: [.29, .15], sway: .8, stoop: .05, toe: .14, swing: .5 } },
   MARGUERITE: { hold: ['breast'], say: 'flick', fid: ['coif', 'sleeve', 'look', 'throat'], tilt: -.08, f: .02, gait: { step: [.24, .12], sway: .4, stoop: .02, swing: .25, bounce: .3 } },
   OKAFOR: { hold: ['steeple', 'back'], say: 'point', fid: ['specs', 'sleeve', 'wrist'], tilt: 0, f: .025 },
@@ -4436,9 +4442,9 @@ const STRIKE_RANGE = 3.7, HOLD_HEAVY = .3, HEAVY_READY = .25, BUF_T = .3;
 function strikeTarget() {
   const P = player; let best = 1e9, t = null;
   for (const e of enemies) { if (!e.alive || e.fled) continue; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); if (d > STRIKE_RANGE || d < .01) continue;
-    let s = d; if ((P.wishM || 0) > .3) { const al = (dx * P.wishX + dz * P.wishZ) / d; if (al < -.25) s += 3; else s -= al * 1.8; }
+    let s = d; const aim = (P.wishM || 0) > .3; if (aim) s = d * .6 + Math.acos(clamp((dx * P.wishX + dz * P.wishZ) / (d * (Math.hypot(P.wishX, P.wishZ) || 1)), -1, 1)) * 1.8; /* pointing at somebody counts for more than who's nearer: the fight camera turns, so the stick is seldom dead on */
     else if (Math.abs(angDiff(P.yaw, Math.atan2(dx, dz))) > 1.9) s += 2;
-    if (e === P.face) s -= .5; /* the one she's already squared up to (08b), so the choice doesn't flicker between two at the same distance */
+    if (e === P.face) s -= aim ? .25 : .5; /* the one she's already squared up to (08b), so the choice doesn't flicker between two at the same distance */
     if (s < best) { best = s; t = e; } }
   return t;
 }
@@ -5268,7 +5274,7 @@ function mwBreach() {
   MWS.pinCrate = crate(MWS.pinned.x + .1, MWS.pinned.z - .2, 1.1);
   $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'LOWMARKET AIR';
   objective('Get them behind Bulkhead Eight'); flushStale(0); // the hour's lines stop where the hour does
-  say('The floor of the yard opens like a mouth.',
+  say('The floor of the yard opens like a mouth.', ...(SAVE.cups ? ['It goes along the cups. First to last.'] : []), // lowmarket.js
     L('IDRIS~', 'Tender! Section Eight\'s gone, the whole yard\'s open to space—'),
     L('TENDER', 'I can see it. Everyone toward me. Behind the Eight!'),
     'The air goes past me toward the stars like it has somewhere better to be.');
@@ -5287,6 +5293,7 @@ function mwSealDone() {
     'Sixty-one on the far side. I make myself see every face I can remember. I can remember too many.',
     L('IDRIS~', '...'),
     'Idris doesn\'t say anything. He doesn\'t say anything for a long time.',
+    ...(SAVE.light ? [{ sami: 'There\'s a lantern on the far side. Somebody\'s holding it up, quite high, so it can be seen.', nadia: (MWS.saved || []).includes('Nadia') ? 'Nadia\'s standing in the square with a lantern in each hand. They\'re both lit. Nobody\'s told her she can put one down.' : 'There are two lanterns on the ground by the Eight, side by side. They\'re both still lit.', dad: 'I\'ve still got the taper in my hand. It\'s burned down to the brass and I haven\'t noticed.' }[SAVE.light]] : []), // the last of the flame (midwatch.js)
     ...(SAVE.lantern ? ['The first lantern\'s still lit. It\'s got a ' + SAVE.lantern + ' on it.'] : []), // the one he let her choose (lowmarket.js)
     'Three hundred and forty, by morning.',
     'Through the port in the bulkhead I can see the edge of the hole. The plates are bent down. Out. Toward space.',
@@ -5617,6 +5624,7 @@ function stStrike() {
     'Speaker Gauge calls for the Drop. Tobias Lindqvist says nothing at all. Sentence: the Drop, for life.']),
     'They let me watch them strike me from the Roll. That\'s a courtesy.',
     L('RUTH', 'Tender. Commander, the Cordon. Stood her watch at the blockade and the bearing.'),
+    ...({ mine: ['It\'s the same graver. I know the dent in the handle.', 'Two plates up, there\'s an L that leans. She left that one alone.'], straight: ['It\'s the same graver. I know the dent in the handle.'], mother: ['It\'s the same graver. I know the dent in the handle. Two plates up, somebody\'s full stop.'] }[SAVE.cut] || []), // the last letter (berth.js)
     { fn: () => { STS.cutT = G.t; SFX.clang(); shake(.2); } },
     L('RUTH', 'Struck.'),
     'Being struck from the Roll is nothing, legally. Socially, it is death. My mother is very good at her job.',
@@ -6577,8 +6585,12 @@ function bhMarguerite() {
 function bhRoll() {
   G.input = false; G.cut = true; flushStale(0); const R = BHS.roll; R[0].talk = G.t + 14;
   say(L('RUTH', 'Quill. Trooper of the Cordon. Nineteen years. His first boarding.'), L('RUTH', 'He stood his watch.'),
-    'My mother has a voice for the Roll. She has never once used it on me.',
-    { fn: () => { BHS.newPlate.material.color.set(0xf0e4c0); SFX.bell && SFX.bell(); BHS.read = true; } }, { fn: () => after(() => REC.sfx('bh-hand'), 900) },
+    { fn: () => { BHS.newPlate.material.color.set(0xb8ae94); } }, 'My mother has a voice for the Roll. She has never once used it on me.',
+    { fn: () => BHS.cut(bhRead) }); // the last letter is hers to cut (game/levels/berth.js)
+}
+function bhRead() { const R = BHS.roll;
+  G.input = false; R[0].x = 60.9; R[0].z = -12.6; R[0].yaw = Math.PI; player.x = 60; player.z = -11.4;
+  say({ fn: () => { BHS.newPlate.material.color.set(0xf0e4c0); SFX.bell && SFX.bell(); BHS.read = true; } }, { fn: () => after(() => REC.sfx('bh-hand'), 900) },
     'Quill\'s mother puts her hand flat on the new plate. Then his father. Then Ledger. Then me. The steel\'s still warm from the engraver.',
     ...(SAVE.quillNotebook ? ['I give his mother the notebook. She opens it to the first page and laughs, once, like it hurt.', L('QUILL\'S MOTHER', 'Check your line. That\'s you, isn\'t it. He wrote down everything you said.'), L('TENDER', 'He was doing it properly.')] : []),
     { fn: () => { R[0].talk = G.t + 8; } },
@@ -6656,7 +6668,7 @@ function askLoyalty(name) {
   const L_ = LOYAL_Q[name]; if (!L_ || SAVE.asked[name]) return false;
   choose(L_.q, L_.opts.map(([text, d, who, reply]) => ({ text, fn: () => {
     SAVE.asked[name] = 1; SAVE.loyal[L_.key] = (SAVE.loyal[L_.key] || 0) + d; saveGame();
-    say(L(who, reply)); hint(`${name[0] + name.slice(1).toLowerCase()} · trust ${'●'.repeat(Math.max(0, loyal(L_.key)))}${'○'.repeat(Math.max(0, 2 - loyal(L_.key)))}`, 4);
+    say(L(who, reply), ...(name === 'NOOR' && d === 2 && SAVE.cups ? [L('TENDER', '...She had your good shoes on.'), L('NOOR', 'I knew it. I knew it. I looked for those for a month.'), 'She laughs, and then it stops being laughing. I stay where I am until it\'s finished.'] : [])); hint(`${name[0] + name.slice(1).toLowerCase()} · trust ${'●'.repeat(Math.max(0, loyal(L_.key)))}${'○'.repeat(Math.max(0, 2 - loyal(L_.key)))}`, 4);
   } })));
   return true;
 }
@@ -6686,6 +6698,7 @@ function tgCrate() {
     'Anand. Three years of my life. He knew, and he was talked into silence, and he put it in a crate and sent it to the one person who can\'t do anything about it.',
     ...({ asked: ['I asked him if it was safe. He cleaned his glasses.'], joked: ['A very stable cup of tea, he said. I laughed.'], kind: ['He asked me not to be nice to him. I thought he meant the job.'] }[SAVE.anand] || []), // Records (vaults.js)
     ...({ said: ['That piece of dish had been on a shelf. I said so, and he had an answer, and I let him have it.'], asked: ['All of Structure\'s engineers, he told the inquiry. Not this one.'], quiet: ['I had that piece of dish in my hands. I handed it back.'] }[SAVE.frag] || []), // the inquiry (struck.js)
+    ...(SAVE.cups === 'structure' ? ['And the back of a receipt book. Seven circles and a line, and my name, printed. Somebody\'s stamped it RECEIVED.'] : []), // Lowmarket by day (lowmarket.js)
     'Clipped to the back, an older page. WY 291. A Section Eight survey, the rigger\'s countersignature line empty. A note: Rigger Tender declined to sign.',
     'Twenty-two days later his certified safety line failed.',
     'My father didn\'t fall. He said no.',
@@ -8810,6 +8823,11 @@ const SIDE = (() => {
   S.frame = (p, l, fov = 40, o = {}) => { if (S.on && S.on.shot) { from.p.copy(camera.position); camera.getWorldDirection(from.l).multiplyScalar(4).add(camera.position); from.fov = camera.fov; S.kIn = o.cut ? 1 : 0; S.on.shot = { p, l, fov }; } else { if (S.on) S.stop(); const q = { keep: true, still: true, cut: o.cut, ease: o.ease || 1.1, shot: { p, l, fov }, cam: () => q.shot, tick() { } }; S.start(q); } if (o.face) player.yaw = Math.atan2(o.face[0] - player.x, o.face[1] - player.z); };
   S.lookBy = (dx, dy) => { S.I.dx += dx * .006 * SET.sens; S.I.dy += (SET.invertY ? -dy : dy) * .006 * SET.sens; };
   return S; })();
+// a hand put where a thing is: the arm's own arithmetic (cmArm, 09j), corrected each frame by how far out it was. s: 1 her left, -1 her right; w: in the world; el: where the elbow points
+const _hV = new THREE.Vector3(), _hA3 = [0, 0, 0], _hF3 = [0, 0, 0];
+function handTo(h, P, s, w, el = [1, -.9, -.1], grip = [.8, .1, .8]) { const k = s > 0 ? 'lArm' : 'rArm', fo = s > 0 ? 'lFore' : 'rFore', R = h.reach || (h.reach = {}), r = R[s] || (R[s] = [s * .08, .02, .3]), y = h.root.rotation.y, sc = 1 / (h.scale || h.root.scale.x || 1);
+  _hV.set(0, -(FIG.fore + .06), 0); h.parts[fo].localToWorld(_hV); const dx = w[0] - _hV.x, dy = w[1] - _hV.y, dz = w[2] - _hV.z, c = Math.cos(y), n = Math.sin(y); r[0] = clamp(r[0] + (dx * c - dz * n) * sc * .3, -.4, .4); r[1] = clamp(r[1] + dy * sc * .3, -.3, .7); r[2] = clamp(r[2] + (dx * n + dz * c) * sc * .3, .06, .6);
+  cmArm(s, FIG.shX * (h.wide || 1), r, el, _hA3, _hF3); P[k] = _hA3.slice(); P[fo] = _hF3.slice(); P[s > 0 ? 'lGrip' : 'rGrip'] = grip; }
 // in the middle of something: tips, small talk and overheard conversations hold off till it's done
 function inAGame() { return !!SIDE.on || !!G.bout || !!ORB.race; }
 // ---------------------------------------------------------------- world animation
@@ -8874,6 +8892,8 @@ function walker(o, path, opt = {}) {
 }
 const _hl = (h, x, z, yaw, k = 1) => { const a = angDiff(yaw, Math.atan2(player.x - x, player.z - z)); h.parts.head.rotation.y += clamp(a, -1.1, 1.1) * k; };
 const behindCam = (x, z) => { const e = camera.matrixWorld.elements, dx = x - camera.position.x, dz = z - camera.position.z; return dx * e[8] + dz * e[10] > 3; }; // well behind the lens
+// a scene with its own camera: nobody strolls between the lens and what it's looking at. Steps them aside, or skips them if they're right up against the glass
+const _sh = [0, 0]; function inShot(x, z) { const r = G.ride; if (!SIDE.on || !r || !r.p || !r.l) return 0; const ax = r.l[0] - r.p[0], az = r.l[2] - r.p[2], q = ax * ax + az * az || 1, u = clamp(((x - r.p[0]) * ax + (z - r.p[2]) * az) / q, -.1, 1), dx = x - r.p[0] - ax * u, dz = z - r.p[2] - az * u, d = Math.hypot(dx, dz); if (d > 1.5) return 0; const n = Math.sqrt(q), s = Math.sign(dx * -az + dz * ax) || 1; _sh[0] = -az / n * s; _sh[1] = ax / n * s; return Math.hypot(x - r.p[0], z - r.p[2]) < .95 ? 2 : 1; }
 function walkersTick(dt) {
   for (const w of WALKERS) {
     if (w.gone) continue;
@@ -8887,6 +8907,7 @@ function walkersTick(dt) {
     if (pd < 1.2 && !fleeing) { const ax = (w.x - player.x) / (pd || 1), az = (w.z - player.z) / (pd || 1); vx = vx * .3 + ax * 1.2; vz = vz * .3 + az * 1.2; } // make room for her
     if (player.sprinting && pd < 2.6 && w.flinch <= 0 && !fleeing) w.flinch = .55;
     if (w.h.cls !== 'berthed' && w.h.cls !== 'escort' && !fleeing) for (const o of WALKERS) if (o.h.cls === 'berthed' && !o.gone) { const ox = w.x - o.x, oz = w.z - o.z, od = Math.hypot(ox, oz); if (od < 2.4 && od > .01) { vx += ox / od * 1.6 * (1 - od / 2.4); vz += oz / od * 1.6 * (1 - od / 2.4); } } // everyone makes room for the Berthed
+    { const k = fleeing ? 0 : inShot(w.x, w.z); if (k) { vx = _sh[0] * 1.9; vz = _sh[1] * 1.9; } if (k === 2) { w.h.root.visible = false; w.shot = 1; } else if (w.shot) { w.shot = 0; w.h.root.visible = true; } }
     w.speed = damp(w.speed, Math.hypot(vx, vz), 6, dt); w.x += vx * dt; w.z += vz * dt;
     if (Math.hypot(vx, vz) > .2) w.yaw = w.yaw + angDiff(w.yaw, Math.atan2(vx, vz)) * Math.min(1, dt * 6);
     w.ph += dt * strideRate(w.speed * 1.3); w.h.root.position.set(w.x, 0, w.z); w.h.root.rotation.y = w.yaw;
@@ -9444,7 +9465,14 @@ const cityMats = () => { const PI = Math.PI;
   const vc = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), mats = { paint: vc({ map: cleanT, roughness: .55, metalness: .08 }), stone: vc({ map: stoneT, roughness: .32, metalness: .12 }), names: vc({ map: nameT, roughness: .42, metalness: .2 }), rug: vc({ map: rugT, roughness: 1, metalness: 0 }), enamel: vc({ roughness: .36, metalness: .06 }), cloth: vc({ roughness: 1, metalness: 0, side: THREE.DoubleSide }), gold: vc({ roughness: .3, metalness: .35 }) };
   return { mats, rr }; };
 const cityFloor = (K, key, kind, t, cut) => { const { put, at } = K, PI = Math.PI, r = ROOMS[key], w = r.x1 - r.x0, d = r.z1 - r.z0, g = new THREE.PlaneGeometry(w, d, Math.ceil(w / cut), Math.ceil(d / cut)); at(g, (r.x0 + r.x1) / 2, .002, (r.z0 + r.z1) / 2, -PI / 2); const P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) / 2, P.getZ(i) / 2); put(kind, g, t); };
-const rollRoom = (K, rr) => { const PI = Math.PI, C = CITY, out = {}; const { put, bar, rod, ring, strut, line, at, plate, sign, glow, T } = K, V2 = (a, b) => new THREE.Vector2(a, b), lathe = (p, n, ...a) => at(new THREE.LatheGeometry(p.map(q => V2(...q)), n), ...a), ball = (r, ...a) => at(new THREE.SphereGeometry(r, 10, 7), ...a), bx = (w, h, d, ...a) => at(boxGeo(w, h, d, 2, 0), ...a);
+// Quill's plate. The last letter is whatever Tender made of it (game/levels/berth.js): SAVE.cutP is the way the graver went, down and then across,
+// in letter heights; SAVE.cut is what was done about it after. Drawn at 512 x 192, on a canvas twice that
+const QL = { h: 57, w: 15, at(g) { g.font = '700 92px "Barlow Condensed", serif'; const a = g.measureText('QUILL').width, b = g.measureText('QUIL').width; return 256 - a / 2 + b + 12; } };
+function quillL(g, P, x, s = 1, y = 31) { g.lineWidth = QL.w * s; g.lineJoin = 'round'; g.lineCap = 'butt'; g.beginPath(); P.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](x + a * QL.h * s, y + b * QL.h * s)); g.stroke(); }
+function quillPlate(g, back, rr, blank) { g.save(); g.scale(2, 2); const w = 512, h = 192; g.fillStyle = back; g.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${rr() < .5 ? '90,80,60' : '255,255,255'},${rr(.03, .1)})`; g.fillRect(rr(0, w), rr(0, h), rr(30, 200), 1); }
+  const x = QL.at(g), own = SAVE.cutP && SAVE.cut !== 'straight'; g.fillStyle = g.strokeStyle = '#2a2216'; g.textAlign = 'left'; g.fillText(blank || own ? 'QUIL' : 'QUILL', 256 - g.measureText('QUILL').width / 2, 96); if (own && !blank) quillL(g, SAVE.cutP, x); if (SAVE.cut === 'mother' && !blank) g.fillRect(x + 37, 86, 10, 10);
+  g.textAlign = 'center'; g.font = '600 34px "Barlow Condensed", serif'; g.fillText('TROOPER OF THE CORDON', w / 2, 140); g.fillText('HE STOOD HIS WATCH', w / 2, 176); g.restore(); }
+const rollRoom = (K, rr, o = {}) => { const PI = Math.PI, C = CITY, out = { blank: o.blank }; const { put, bar, rod, ring, strut, line, at, plate, sign, glow, T } = K, V2 = (a, b) => new THREE.Vector2(a, b), lathe = (p, n, ...a) => at(new THREE.LatheGeometry(p.map(q => V2(...q)), n), ...a), ball = (r, ...a) => at(new THREE.SphereGeometry(r, 10, 7), ...a), bx = (w, h, d, ...a) => at(boxGeo(w, h, d, 2, 0), ...a);
   // ================================ the Vaults: the Roll
   { K.room('roll'); cityFloor(K, 'roll', 'stone', [.36, .34, .32], .3); const vault = x => 5 - 1.15 * ((x - 60) / 6) ** 2;
     { const g = new THREE.PlaneGeometry(12, 14, 26, 26); at(g, 60, 0, -7, PI / 2); const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, vault(P.getX(i)) - .02); g.computeVertexNormals(); put('paint', g, C.dark); } for (let k = 0; k < 6; k++) { const z = -.12 - k * 2.752; for (let i = 0; i < 12; i++) put('paint', strut(54 + i, vault(54 + i) - .08, z, 55 + i, vault(55 + i) - .08, z, .22), C.bronze); for (const s of [-1, 1]) { const x = 60 + s * 5.86; put('paint', bx(.26, 3.8, .24, x, 1.9, z), C.bronze); put('gold', bx(.34, .1, .32, x, 3.82, z), C.gold); } }
@@ -9454,8 +9482,8 @@ const rollRoom = (K, rr) => { const PI = Math.PI, C = CITY, out = {}; const { pu
       put('gold', at(boxGeo(w * .5, .05, .05, 2, 0), x + n[0] * 3.4, 3.98, z + n[1] * 3.4, 0, ry), C.gold); glow(at(boxGeo(w * .46, .015, .03, 2, 0), x + n[0] * 3.4, 3.95, z + n[1] * 3.4, 0, ry), 0xffc878, 1.7); };
     for (let i = 0; i < 7; i++) slab(1.7, 60 + (i - 3) * 1.7, -13.98, 0, i === 3); for (const [x, ry] of [[54.02, PI / 2], [65.98, -PI / 2]]) for (let b = 0; b < 5; b++) for (const q of [-.62, .62]) slab(1.22, x, -1.5 - b * 2.752 + q, ry);
     // the new one, still bright
-    const plateT = canvasTex(512, 192, (g, w, h) => { g.fillStyle = '#cfc8b4'; g.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${rr() < .5 ? '90,80,60' : '255,255,255'},${rr(.03, .1)})`; g.fillRect(rr(0, w), rr(0, h), rr(30, 200), 1); } g.textAlign = 'center'; g.fillStyle = '#2a2216'; g.font = '700 92px "Barlow Condensed", serif'; g.fillText('QUILL', w / 2, 96); g.font = '600 34px "Barlow Condensed", serif'; g.fillText('TROOPER OF THE CORDON', w / 2, 140); g.fillText('HE STOOD HIS WATCH', w / 2, 176); }, false);
-    out.newPlate = new THREE.Mesh(new THREE.BoxGeometry(1.3, .49, .05), new THREE.MeshStandardMaterial({ map: plateT, color: 0x8a8272, roughness: .3, metalness: .15 })); out.newPlate.position.set(60, 1.75, -13.83); level.add(out.newPlate); for (const [x, y] of [[-.6, .2], [.6, .2], [-.6, -.2], [.6, -.2]]) put('gold', at(new THREE.SphereGeometry(.022, 8, 6), 60 + x, 1.75 + y, -13.8), C.gold);
+    const plateT = canvasTex(1024, 384, g => quillPlate(g, '#cfc8b4', rr, out.blank), false);
+    out.newPlate = new THREE.Mesh(new THREE.BoxGeometry(1.3, .49, .05), new THREE.MeshStandardMaterial({ map: plateT, color: 0x8a8272, roughness: .3, metalness: .15 })); out.redraw = b => { quillPlate(plateT.image.getContext('2d'), '#cfc8b4', rr, b); plateT.needsUpdate = true; }; out.newPlate.position.set(60, 1.75, -13.83); level.add(out.newPlate); for (const [x, y] of [[-.6, .2], [.6, .2], [-.6, -.2], [.6, -.2]]) put('gold', at(new THREE.SphereGeometry(.022, 8, 6), 60 + x, 1.75 + y, -13.8), C.gold);
     // a step along the foot of it, and what people have left there
     put('stone', bar(11.6, .2, .36, 60, .1, -13.8), C.stone); for (const s of [-1, 1]) put('stone', bar(.3, .2, 13, 60 + s * 5.84, .1, -7), C.stone);
     const lantern = (x, y, z, r = 1) => { put('gold', rod(.07 * r, .03, x, y + .015, z), C.gold); put('gold', lathe([[.075 * r, 0], [.05 * r, .05], [.015, .07]], 8, x, y + .22, z), C.gold); for (let i = 0; i < 4; i++) put('gold', bx(.01, .2, .01, x + Math.cos(i * 1.57 + .78) * .06 * r, y + .12, z + Math.sin(i * 1.57 + .78) * .06 * r), C.gold); glow(at(new THREE.SphereGeometry(.034, 8, 6).scale(1, 1.5, 1), x, y + .11, z), 0xffb050, 2.3); };
@@ -10291,7 +10319,7 @@ function vaultsTick(dt) {
   for (const f of XS.frost) if ((f.t -= dt) <= 0 && Math.abs(f.z - player.z) < 20) { f.t = wr(1.5, 3.5); puff(f.x, 1.1, f.z, 0xd8e8f0, 1, .7, 3.5, .1); const p = PUFFS[PUFFS.length - 1]; if (p) p.o0 = .12; }
   if (!XS.seen.structure && player.z < -4) { XS.seen.structure = 1; say('Structure. Engineering offices in the old Constancy section. Lindqvist territory.', 'Every frame in the drum is drawn on a sheet in here. Somebody has been drawing circles on Section Eight.'); }
   if (!XS.seen.records && player.z < -31) { XS.seen.records = 1; say('Records. Every section of the drum, in drawers. Section Eight\'s drawer sticks.', 'My father was a hull rigger. He knew which drawers stick.'); }
-  if (!XS.seen.vaults && player.z < -60) { XS.seen.vaults = 1; say('The Vaults. Two hundred and fourteen years of sleep in these pods, every one empty now.', 'Tenders turned them, fed them, cleaned them, eight generations. My mother keeps the Roll on the walls.', 'Quill\'s name is the newest. The cut is still bright.'); }
+  if (!XS.seen.vaults && player.z < -60) { XS.seen.vaults = 1; say('The Vaults. Two hundred and fourteen years of sleep in these pods, every one empty now.', 'Tenders turned them, fed them, cleaned them, eight generations. My mother keeps the Roll on the walls.', 'Quill\'s name is the newest. The cut is still bright.', ...({ mine: ['You can tell which letter\'s mine from here.'], straight: ['You can\'t tell which letter was mine. That was the idea.'], mother: ['There\'s a full stop after it. It\'s the only one on the whole Roll.'] }[SAVE.cut] || [])); }
   xsObjective([['structure', 'Structure'], ['records', 'Records'], ['vaults', 'The Vaults']], SAVE.row ? 'Walk the Vaults · the Roll is on every wall' : 'The Roll is on every wall · Ruth is at the beds');
 }
 
@@ -12074,6 +12102,7 @@ const QB_CTX = {
   get TG() { return TG; },
   get SP() { return SP; },
   get OR() { return OR; },
+  get OX() { return OX; },
   get ST() { return ST; },
   get MD() { return MD; },
   get SPINC() { return SPINC; },
@@ -12139,6 +12168,7 @@ const QB_CTX = {
   get harborAir() { return harborAir; },
   get ZERO() { return ZERO; },
   get strideRate() { return strideRate; },
+  get blow() { return blow; },
   get ENV() { return ENV; },
   get HUMS() { return HUMS; },
   get poseFor() { return poseFor; },
@@ -12245,6 +12275,7 @@ const QB_CTX = {
   get moveCircle() { return moveCircle; },
   get ZG() { return ZG; },
   get SIDE() { return SIDE; },
+  get handTo() { return handTo; },
   get WRNG() { return WRNG; },
   get wr() { return wr; },
   get mergeGeos() { return mergeGeos; },
@@ -12259,12 +12290,16 @@ const QB_CTX = {
   get TERRA() { return TERRA; },
   get SPACE() { return SPACE; },
   get SUN_DIR() { return SUN_DIR; },
+  get smoke() { return smoke; },
   get glazeTex() { return glazeTex; },
   get plankTex() { return plankTex; },
   get makeLook() { return makeLook; },
   get CITY() { return CITY; },
   get cityMats() { return cityMats; },
   get cityFloor() { return cityFloor; },
+  get QL() { return QL; },
+  get quillL() { return quillL; },
+  get quillPlate() { return quillPlate; },
   get rollRoom() { return rollRoom; },
   get MER() { return MER; },
   get LMK() { return LMK; },
@@ -12292,6 +12327,7 @@ const QB_CTX = {
   get TICKS() { return TICKS; },
   get last() { return last; }, set last(v) { last = v; },
   get frame() { return frame; },
+  get SET() { return SET; },
   get buzz() { return buzz; },
   get tip() { return tip; },
   get openPanel() { return openPanel; },

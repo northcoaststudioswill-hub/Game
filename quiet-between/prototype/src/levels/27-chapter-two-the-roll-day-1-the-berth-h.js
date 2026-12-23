@@ -17,8 +17,12 @@ function bhMarguerite() {
 function bhRoll() {
   G.input = false; G.cut = true; flushStale(0); const R = BHS.roll; R[0].talk = G.t + 14;
   say(L('RUTH', 'Quill. Trooper of the Cordon. Nineteen years. His first boarding.'), L('RUTH', 'He stood his watch.'),
-    'My mother has a voice for the Roll. She has never once used it on me.',
-    { fn: () => { BHS.newPlate.material.color.set(0xf0e4c0); SFX.bell && SFX.bell(); BHS.read = true; } }, { fn: () => after(() => REC.sfx('bh-hand'), 900) },
+    { fn: () => { BHS.newPlate.material.color.set(0xb8ae94); } }, 'My mother has a voice for the Roll. She has never once used it on me.',
+    { fn: () => BHS.cut(bhRead) }); // the last letter is hers to cut (game/levels/berth.js)
+}
+function bhRead() { const R = BHS.roll;
+  G.input = false; R[0].x = 60.9; R[0].z = -12.6; R[0].yaw = Math.PI; player.x = 60; player.z = -11.4;
+  say({ fn: () => { BHS.newPlate.material.color.set(0xf0e4c0); SFX.bell && SFX.bell(); BHS.read = true; } }, { fn: () => after(() => REC.sfx('bh-hand'), 900) },
     'Quill\'s mother puts her hand flat on the new plate. Then his father. Then Ledger. Then me. The steel\'s still warm from the engraver.',
     ...(SAVE.quillNotebook ? ['I give his mother the notebook. She opens it to the first page and laughs, once, like it hurt.', L('QUILL\'S MOTHER', 'Check your line. That\'s you, isn\'t it. He wrote down everything you said.'), L('TENDER', 'He was doing it properly.')] : []),
     { fn: () => { R[0].talk = G.t + 8; } },

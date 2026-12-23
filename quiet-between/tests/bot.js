@@ -97,7 +97,7 @@ window.BOT = (() => {
   const STORY = {
     ox: () => any('engineer', 'quill-notebook', 'evalock', 'aftlock') || (QB.G.onHull ? walk(44, -60.3, 1, 'the aft lock') : walk(0, -71, 1, 'aft')),
     harbor: () => { const F = QB.XS.flt, S = QB.stick; if (F && F.on) { note('flying the log'); if (F.state === 'fly') { QB.G.atkHeld = F.vy < -1.2 && F.y < 26 || F.y < 12 && F.vy < 1.5; S.x = .55; } else { QB.G.atkHeld = false; S.x = 0; } return true; } return X() ? PAD() : loot() || any('core') || walk(0, -47, 1.5, 'the back of the site'); },
-    midwatch: () => { const S = QB.MWS, p = QB.player, fol = S.civs.filter(c => c.state === 'follow');
+    midwatch: () => { const S = QB.MWS, p = QB.player, F = S.flame; if (F && F.on) { note('a hand round the flame'); QB.stick.y = 0; QB.stick.x = Math.max(-1, Math.min(1, (F.side - (Math.sign(F.w) || 1)) * 3)); return true; } const fol = S.civs.filter(c => c.state === 'follow');
       if (S.phase === 'festival' && !S.samiMet) return walk(S.samiS.x, S.samiS.z, 1.6, 'Sami'); if (any('lantern')) return true; if (S.phase === 'silent' || S.phase === 'festival' || S.phase === 'sealed') return halt(), true;
       const wait = S.civs.filter(c => c.rescue && c.state === 'wait'), tight = S.air < .3; if (S.phase === 'seal' && (S.air < .17 || !wait.length)) return use('seal') || walk(4.6, -12.6, 1, 'the panel');
       const n = wait.map(c => [c, Math.hypot(c.x - p.x, c.z - p.z)]).sort((a, b) => a[1] - b[1])[0];
@@ -108,7 +108,7 @@ window.BOT = (() => {
     struck: () => { const Q = QB.STS.inq, S = QB.stick; if (QB.STS.phase !== 'inquiry') return any('bell') || walk(QB.STS.ruthS.x, QB.STS.ruthS.z, 1.6, 'Ruth'); if (!Q.day) return walk(100, -6.6, .6, 'the dock');
       if (Q.hold) { const g = Q.got || {}, t = !g.cut ? [Math.PI / 2, 0] : !g.stencil ? [Math.PI, 0] : [Math.PI + .25, -.81], c = v => Math.max(-1, Math.min(1, v * 2.5)); note('turning the fragment over'); if (g.tag) { halt(); if (now() > nextUse) { QB.press('dodge'); nextUse = now() + 1; } return true; } S.x = c(t[0] - Q.hold.yaw); S.y = c(Q.hold.pit - t[1]); return true; }
       halt(); note('the inquiry'); if (Q.names && now() > nextUse) { QB.press('atk'); nextUse = now() + .8; } return true; },
-    berth: () => any('b-roll', 'b-marg', 'b-tobias') || walk(1.4, -21, 1.5, 'Tobias'),
+    berth: () => { const c = QB.XS.cut, S = QB.stick; if (c && c.on && !c.fin) { note('cutting the letter'); const p = c.P[c.P.length - 1], q = v => Math.max(-1, Math.min(1, v)); S.x = c.leg ? 0 : q((-p[0] * 6 - c.a) * 4); S.y = c.leg ? q(((p[1] - 1) * 6 - c.a) * 4) : 0; if (now() > nextUse) { QB.press('atk'); nextUse = now() + .45; } return true; } return any('b-roll', 'b-marg', 'b-tobias') || walk(1.4, -21, 1.5, 'Tobias'); },
     landing: () => { const A = QB.LDS && QB.LDS.lamp || QB.XS.lds && QB.XS.lds.lamp, S = QB.stick; if (A && A.swing) { note('swinging the lamp'); S.x = A.down ? 0 : Math.sign(A.om) || 1; S.y = 0; return true; } if (A && A.on) return U('l-lamp') ? use('l-lamp') : U('l-swing') ? use('l-swing') : walk(0, -46, 1.5, 'the forecourt'); return X() ? PAD() : loot() || any('charter') || (QB.enc.archive && QB.enc.archive.done ? PAD() : walk(0, -62, 1.5, 'the archive')); },
     terra: () => { const A = QB.XS.air, S = QB.stick; if (A && A.on && !A.done) { const d = A.i < 4 ? A.d[A.i] : 0; note('the four levers'); S.x = Math.abs(d) > .12 ? Math.max(-1, Math.min(1, -d * 1.5)) : 0; return true; } if (A && A.done && !A.__s) { A.__s = 1; S.x = 0; }
       return X() ? (A && !A.done && U('tf-air') ? use('tf-air') : PAD()) : loot() || any('relay', 't-core') || walk(0, -45, 1.5, 'the hall'); },
@@ -133,7 +133,7 @@ window.BOT = (() => {
       if (!/\u2713 The hub window/.test(o)) return at(-9, 9, -12); if (!/\u2713 The Cordon docks/.test(o)) return via([[0, 7, -36], [0, 7, -48]]); return via([[0, 7, -88], [0, 7, -100]]); },
     vaults: () => tour([['Structure', 0, -8], ['Records', 0, -34], ['The Vaults', 0, -64]], 'go-floor'),
     hull: () => tour([['Watch Harbor', 4, -7], ['The Litter', 0, -33], ['The Listening', 0, -58]], 'go-floor'),
-    lowmarket: () => tour([['Sami', 'talk-sami'], ['Idris', 'talk-idris'], ['the yard floor', 0, -35]], 'go-floor'),
+    lowmarket: () => { const C = QB.XS.cups, S = QB.stick; if (C && C.on && C.i < 7) { note('the cups'); const d = C.RX(C.i) - C.x; S.x = Math.max(-1, Math.min(1, d * 4)); if (Math.abs(d) < .08 && C.hum > .8 && now() > nextUse) { QB.press('atk'); nextUse = now() + .5; } return true; } return !QB.SAVE.cups && QB.LMS.seen.yard && U('cups') ? use('cups') : tour([['Sami', 'talk-sami'], ['Idris', 'talk-idris'], ['the yard floor', 0, -35]], 'go-floor'); },
     meridian: () => { const s = QB.MER.seen; if (!s.statue) return walk(-24, -146, 1.5, 'the Gardens'); if (!s.ball) return walk(4.5, -72, 1.5, 'the kids with the ball'); if (!s.spoke) return walk(0, -430, 1.5, 'Spoke Seven'); if (!/is yours/.test(lastObj)) return walk(0, -430, 1.5, 'Spoke Seven'); return use('go-spine') || true; },
     run: contract, daily: contract, outworks: contract };
   // the flash-forwards: a filter, the thing worth carrying, whoever wants it, back to the skiff
@@ -175,7 +175,7 @@ window.BOT = (() => {
     if (G.phase !== 'play' || G.paused) { halt(); return; }
     if ($('panel') && !$('panel').hidden) return panel();
     if (M === 'orbit' && !G.travelling) return orbit();
-    if (!G.input || G.cut) { halt(); if (M === 'midwatch' && QB.MWS.sealCut) G.useHeld = true; last.t = now(); return; }
+    if (!G.input || G.cut && !(QB.XS.cut && QB.XS.cut.on)) { halt(); if (M === 'midwatch' && QB.MWS.sealCut) G.useHeld = true; last.t = now(); return; }
     // no headway for 2 s while pushing the stick: mark the spot, back off, try another way
     if (now() - last.t > 2) { const m = Math.hypot(p.x - last.x, p.z - last.z), push = Math.abs(QB.stick.y) + Math.abs(QB.stick.x) > .5; if (m < .35 && push && p.state !== 'pant') { stuckN++; side = -side; unstick = now() + .7; bad.push({ x: p.x + (QB.stick.x || 0) * .5, z: p.z - (QB.stick.y || 0) * .5, until: now() + 25 }); plan = null; if (stuckN < 40) log(`  no headway at ${p.x.toFixed(1)},${p.z.toFixed(1)} (${p.state}) while ${goalNote} · doors ${QB.doors ? Object.entries(QB.doors).map(([k, d]) => k + (d.open ? '+' : '-')).join(' ') : ''}`); } last = { t: now(), x: p.x, z: p.z }; }
     const running = window.COS && COS.run && COS.run.on; if (running) { const n = QB.enemies.find(e => e.alive && Math.hypot(e.x - p.x, e.z - p.z) < 1.7); if (n && now() > nextAtk) { nextAtk = now() + .6; QB.press('shove'); } return walk(0, -1, 1, 'the skiff, with the wall behind'); }

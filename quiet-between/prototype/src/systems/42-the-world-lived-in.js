@@ -27,6 +27,8 @@ function walker(o, path, opt = {}) {
 }
 const _hl = (h, x, z, yaw, k = 1) => { const a = angDiff(yaw, Math.atan2(player.x - x, player.z - z)); h.parts.head.rotation.y += clamp(a, -1.1, 1.1) * k; };
 const behindCam = (x, z) => { const e = camera.matrixWorld.elements, dx = x - camera.position.x, dz = z - camera.position.z; return dx * e[8] + dz * e[10] > 3; }; // well behind the lens
+// a scene with its own camera: nobody strolls between the lens and what it's looking at. Steps them aside, or skips them if they're right up against the glass
+const _sh = [0, 0]; function inShot(x, z) { const r = G.ride; if (!SIDE.on || !r || !r.p || !r.l) return 0; const ax = r.l[0] - r.p[0], az = r.l[2] - r.p[2], q = ax * ax + az * az || 1, u = clamp(((x - r.p[0]) * ax + (z - r.p[2]) * az) / q, -.1, 1), dx = x - r.p[0] - ax * u, dz = z - r.p[2] - az * u, d = Math.hypot(dx, dz); if (d > 1.5) return 0; const n = Math.sqrt(q), s = Math.sign(dx * -az + dz * ax) || 1; _sh[0] = -az / n * s; _sh[1] = ax / n * s; return Math.hypot(x - r.p[0], z - r.p[2]) < .95 ? 2 : 1; }
 function walkersTick(dt) {
   for (const w of WALKERS) {
     if (w.gone) continue;
@@ -40,6 +42,7 @@ function walkersTick(dt) {
     if (pd < 1.2 && !fleeing) { const ax = (w.x - player.x) / (pd || 1), az = (w.z - player.z) / (pd || 1); vx = vx * .3 + ax * 1.2; vz = vz * .3 + az * 1.2; } // make room for her
     if (player.sprinting && pd < 2.6 && w.flinch <= 0 && !fleeing) w.flinch = .55;
     if (w.h.cls !== 'berthed' && w.h.cls !== 'escort' && !fleeing) for (const o of WALKERS) if (o.h.cls === 'berthed' && !o.gone) { const ox = w.x - o.x, oz = w.z - o.z, od = Math.hypot(ox, oz); if (od < 2.4 && od > .01) { vx += ox / od * 1.6 * (1 - od / 2.4); vz += oz / od * 1.6 * (1 - od / 2.4); } } // everyone makes room for the Berthed
+    { const k = fleeing ? 0 : inShot(w.x, w.z); if (k) { vx = _sh[0] * 1.9; vz = _sh[1] * 1.9; } if (k === 2) { w.h.root.visible = false; w.shot = 1; } else if (w.shot) { w.shot = 0; w.h.root.visible = true; } }
     w.speed = damp(w.speed, Math.hypot(vx, vz), 6, dt); w.x += vx * dt; w.z += vz * dt;
     if (Math.hypot(vx, vz) > .2) w.yaw = w.yaw + angDiff(w.yaw, Math.atan2(vx, vz)) * Math.min(1, dt * 6);
     w.ph += dt * strideRate(w.speed * 1.3); w.h.root.position.set(w.x, 0, w.z); w.h.root.rotation.y = w.yaw;
