@@ -4,9 +4,18 @@ import * as THREE from 'three';
 import { makeMaterial } from '../render/materials.js';
 
 const W = 13, Hn = 19, SU = 6, SV = 2, PLEATS = 5;
-const cr = (a, b, c, d, t) => 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
 
 const _v = new THREE.Vector3();
+// one thread between two points, drawn back toward its length (ka, kb: where they start in the list)
+function link(p, ka, kb, L, pinA, stiff) {
+  const dx = p[kb] - p[ka], dy = p[kb + 1] - p[ka + 1], dz = p[kb + 2] - p[ka + 2];
+  const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, diff = (d - L) / d * stiff, wa = pinA ? 0 : 0.5, wb = pinA ? 1 : 0.5;
+  p[ka] += dx * diff * wa; p[ka + 1] += dy * diff * wa; p[ka + 2] += dz * diff * wa;
+  p[kb] -= dx * diff * wb; p[kb + 1] -= dy * diff * wb; p[kb + 2] -= dz * diff * wb;
+}
+// the four weights of the smoothing curve at t: the same few values of t come round for every row, so they are worked out once
+const wt = (n, S) => { const o = new Float64Array((n + 1) * 4); for (let i = 0; i <= n; i++) { const m = Math.floor(n / S), i1 = Math.min(m - 1, i / S | 0), t = i / S - i1, t2 = t * t, t3 = t2 * t; o[i * 4] = 0.5 * (-t + 2 * t2 - t3); o[i * 4 + 1] = 0.5 * (2 - 5 * t2 + 3 * t3); o[i * 4 + 2] = 0.5 * (t + 4 * t2 - 3 * t3); o[i * 4 + 3] = 0.5 * (t3 - t2); } return o; };
+const WX = wt((W - 1) * SU, SU), WY = wt((Hn - 1) * SV, SV);
 
 export class Cape {
   constructor(char, scene) {
@@ -125,18 +134,31 @@ export class Cape {
       }
       // pin the top row to the shoulders
       for (let i = 0; i < W; i++) { const { x, y, z } = this.anchors[i]; p[i * 3] = M[0] * x + M[4] * y + M[8] * z + M[12]; p[i * 3 + 1] = M[1] * x + M[5] * y + M[9] * z + M[13]; p[i * 3 + 2] = M[2] * x + M[6] * y + M[10] * z + M[14]; }
+      // which parts of the body each point could meet this step: most are nowhere near most of it, and were asked thirteen times over,
+      // six times a step, all the same (a hand's breadth of slack: the cloth moves less than that while it settles)
+      const near = this._near || (this._near = new Uint8Array(W * Hn * 14));
+      for (let v = W; v < W * Hn; v++) {
+        const k = v * 3, x = p[k], y = p[k + 1], z = p[k + 2]; let o = v * 14;
+        for (let c = 0; c < cn; c += 8) {
+          const abx = caps[c + 3], aby = caps[c + 4], abz = caps[c + 5], rr = caps[c + 7] + 0.12; let t = ((x - caps[c]) * abx + (y - caps[c + 1]) * aby + (z - caps[c + 2]) * abz) * caps[c + 6]; t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const ex = x - caps[c] - abx * t, ey = y - caps[c + 1] - aby * t, ez = z - caps[c + 2] - abz * t; if (ex * ex + ey * ey + ez * ez < rr * rr) near[o++] = c;
+        }
+        near[o] = 255;
+      }
+      const H = this.rest.h, rowLen = this.rowLen;
       for (let it = 0; it < 6; it++) {
         // structural constraints
-        for (let j = 0; j < Hn; j++) for (let i = 0; i < W; i++) {
-          const v = j * W + i;
-          if (i < W - 1 && j > 0) this.link(v, v + 1, this.rowLen[j], false);
-          if (j < Hn - 1) this.link(v, v + W, this.rest.h, j === 0);
-          if (j < Hn - 2 && it % 2 === 0) this.link(v, v + 2 * W, this.rest.h * 2, j === 0, 0.3); // bending
-        }
+        for (let j = 0; j < Hn; j++) { const pin = j === 0, L = rowLen[j], down = j < Hn - 1, bend = j < Hn - 2 && it % 2 === 0;
+          for (let i = 0; i < W; i++) {
+            const v = j * W + i;
+            if (i < W - 1 && !pin) link(p, v * 3, v * 3 + 3, L, false, 1);
+            if (down) link(p, v * 3, (v + W) * 3, H, pin, 1);
+            if (bend) link(p, v * 3, (v + 2 * W) * 3, H * 2, pin, 0.3);
+          } }
         // collide with the body
         for (let v = W; v < W * Hn; v++) {
           const k = v * 3; let x = p[k], y = p[k + 1], z = p[k + 2];
-          for (let c = 0; c < cn; c += 8) {
+          for (let o = v * 14, c = near[o]; c !== 255; c = near[++o]) {
             const abx = caps[c + 3], aby = caps[c + 4], abz = caps[c + 5], rr = caps[c + 7]; let t = ((x - caps[c]) * abx + (y - caps[c + 1]) * aby + (z - caps[c + 2]) * abz) * caps[c + 6]; t = t < 0 ? 0 : t > 1 ? 1 : t;
             const px = caps[c] + abx * t, py = caps[c + 1] + aby * t, pz = caps[c + 2] + abz * t, ex = x - px, ey = y - py, ez = z - pz, d2 = ex * ex + ey * ey + ez * ez;
             if (d2 < rr * rr && d2 > 1e-12) { const m = rr / Math.sqrt(d2); x = px + ex * m; y = py + ey * m; z = pz + ez * m; }
@@ -155,48 +177,39 @@ export class Cape {
     const p = this.p, r = this.r, B = this.rowBuf, base = this.base, RW = this.RW, RH = this.RH;
     const cl = (v, n) => v < 0 ? 0 : v > n ? n : v;
     for (let j = 0; j < Hn; j++) for (let i = 0; i < RW; i++) {
-      const f = i / SU, i1 = Math.min(W - 2, f | 0), t = f - i1, o = (j * RW + i) * 3;
+      const i1 = Math.min(W - 2, i / SU | 0), o = (j * RW + i) * 3, q = i * 4, a0 = WX[q], a1 = WX[q + 1], a2 = WX[q + 2], a3 = WX[q + 3];
       const k0 = (j * W + cl(i1 - 1, W - 1)) * 3, k1 = (j * W + i1) * 3, k2 = (j * W + i1 + 1) * 3, k3 = (j * W + cl(i1 + 2, W - 1)) * 3;
-      for (let a = 0; a < 3; a++) B[o + a] = cr(p[k0 + a], p[k1 + a], p[k2 + a], p[k3 + a], t);
+      for (let a = 0; a < 3; a++) B[o + a] = p[k0 + a] * a0 + p[k1 + a] * a1 + p[k2 + a] * a2 + p[k3 + a] * a3;
     }
     for (let j = 0; j < RH; j++) {
-      const f = j / SV, j1 = Math.min(Hn - 2, f | 0), t = f - j1;
-      const r0 = cl(j1 - 1, Hn - 1) * RW, r1 = j1 * RW, r2 = (j1 + 1) * RW, r3 = cl(j1 + 2, Hn - 1) * RW;
-      for (let i = 0; i < RW; i++) {
-        const o = (j * RW + i) * 3;
-        for (let a = 0; a < 3; a++) base[o + a] = cr(B[(r0 + i) * 3 + a], B[(r1 + i) * 3 + a], B[(r2 + i) * 3 + a], B[(r3 + i) * 3 + a], t);
-      }
+      const j1 = Math.min(Hn - 2, j / SV | 0), q = j * 4, a0 = WY[q], a1 = WY[q + 1], a2 = WY[q + 2], a3 = WY[q + 3];
+      const r0 = cl(j1 - 1, Hn - 1) * RW * 3, r1 = j1 * RW * 3, r2 = (j1 + 1) * RW * 3, r3 = cl(j1 + 2, Hn - 1) * RW * 3, o = j * RW * 3;
+      for (let i = 0; i < RW * 3; i++) base[o + i] = B[r0 + i] * a0 + B[r1 + i] * a1 + B[r2 + i] * a2 + B[r3 + i] * a3;
     }
     // pleats stand out from the cloth's own surface, away from the wearer
     const bone = this.c.bones[this.spec.bone], bp = bone.getWorldPosition(_v);
     const sc = this.scale;
-    for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) {
-      const o = (j * RW + i) * 3, il = (j * RW + Math.max(0, i - 1)) * 3, ir = (j * RW + Math.min(RW - 1, i + 1)) * 3, ju = (Math.max(0, j - 1) * RW + i) * 3, jd = (Math.min(RH - 1, j + 1) * RW + i) * 3;
-      const ax = base[ir] - base[il], ay = base[ir + 1] - base[il + 1], az = base[ir + 2] - base[il + 2];
-      const bx = base[jd] - base[ju], by = base[jd + 1] - base[ju + 1], bz = base[jd + 2] - base[ju + 2];
-      let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
-      const l = Math.hypot(nx, ny, nz) || 1;
-      const sgn = (nx * (base[o] - bp.x) + ny * (base[o + 1] - bp.y) * 0 + nz * (base[o + 2] - bp.z)) < 0 ? -1 : 1;
-      const d = this.pleat[j * RW + i] * sc * sgn / l;
-      r[o] = base[o] + nx * d; r[o + 1] = base[o + 1] + ny * d; r[o + 2] = base[o + 2] + nz * d;
-    }
+    const pleat = this.pleat, bpx = bp.x, bpz = bp.z, N = RW * 3;
+    for (let j = 0; j < RH; j++) { const up = j ? -N : 0, dn = j < RH - 1 ? N : 0;
+      for (let i = 0; i < RW; i++) {
+        const o = j * N + i * 3, il = i ? o - 3 : o, ir = i < RW - 1 ? o + 3 : o, ju = o + up, jd = o + dn;
+        const ax = base[ir] - base[il], ay = base[ir + 1] - base[il + 1], az = base[ir + 2] - base[il + 2], bx = base[jd] - base[ju], by = base[jd + 1] - base[ju + 1], bz = base[jd + 2] - base[ju + 2];
+        const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, x = base[o], z = base[o + 2], l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        const d = (nx * (x - bpx) + nz * (z - bpz) < 0 ? -1 : 1) * pleat[j * RW + i] * sc / l;
+        r[o] = x + nx * d; r[o + 1] = base[o + 1] + ny * d; r[o + 2] = z + nz * d;
+      } }
     this.geo.attributes.position.needsUpdate = true;
     this.normals();
   }
   // each vertex's normal from the faces round it, by their size, as three does it but on the bare numbers. (The cape is never culled, so no sphere is kept.)
   normals() {
-    const r = this.r, I = this.geo.index.array, at = this.geo.attributes.normal || (this.geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(r.length), 3)), this.geo.attributes.normal), n = at.array; n.fill(0);
-    for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, bx = r[b], by = r[b + 1], bz = r[b + 2], cx = r[c] - bx, cy = r[c + 1] - by, cz = r[c + 2] - bz, ax = r[a] - bx, ay = r[a + 1] - by, az = r[a + 2] - bz, x = cy * az - cz * ay, y = cz * ax - cx * az, z = cx * ay - cy * ax;
-      n[a] += x; n[a + 1] += y; n[a + 2] += z; n[b] += x; n[b + 1] += y; n[b + 2] += z; n[c] += x; n[c + 1] += y; n[c + 2] += z; }
+    const r = this.r, at = this.geo.attributes.normal || (this.geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(r.length), 3)), this.geo.attributes.normal), n = at.array, N = this.RW * 3, M = this.RH; n.fill(0);
+    // square by square: a b over c d, cut a-c-b and b-c-d; its four corners are read once for the two faces
+    for (let j = 0; j < M - 1; j++) for (let a = j * N, e = a + N - 3; a < e; a += 3) { const b = a + 3, c = a + N, d = c + 3, bx = r[b], by = r[b + 1], bz = r[b + 2], cx = r[c], cy = r[c + 1], cz = r[c + 2], ux = bx - cx, uy = by - cy, uz = bz - cz;
+      let px = r[a] - cx, py = r[a + 1] - cy, pz = r[a + 2] - cz; const x = uy * pz - uz * py, y = uz * px - ux * pz, z = ux * py - uy * px;
+      px = r[d] - cx; py = r[d + 1] - cy; pz = r[d + 2] - cz; const X = py * uz - pz * uy, Y = pz * ux - px * uz, Z = px * uy - py * ux, sx = x + X, sy = y + Y, sz = z + Z;
+      n[a] += x; n[a + 1] += y; n[a + 2] += z; n[b] += sx; n[b + 1] += sy; n[b + 2] += sz; n[c] += sx; n[c + 1] += sy; n[c + 2] += sz; n[d] += X; n[d + 1] += Y; n[d + 2] += Z; }
     for (let i = 0; i < n.length; i += 3) { const l = 1 / (Math.sqrt(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2]) || 1); n[i] *= l; n[i + 1] *= l; n[i + 2] *= l; }
     at.needsUpdate = true;
-  }
-  link(a, b, L, pinA, stiff = 1) {
-    const p = this.p, ka = a * 3, kb = b * 3;
-    const dx = p[kb] - p[ka], dy = p[kb + 1] - p[ka + 1], dz = p[kb + 2] - p[ka + 2];
-    const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, diff = (d - L) / d * stiff;
-    const wa = pinA ? 0 : 0.5, wb = pinA ? 1 : 0.5;
-    p[ka] += dx * diff * wa; p[ka + 1] += dy * diff * wa; p[ka + 2] += dz * diff * wa;
-    p[kb] -= dx * diff * wb; p[kb + 1] -= dy * diff * wb; p[kb + 2] -= dz * diff * wb;
   }
 }

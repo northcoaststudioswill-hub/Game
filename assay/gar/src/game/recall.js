@@ -17,6 +17,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { buildCharacterAsync } from '../char/builder.js';
 import { join, cloneCharacter } from '../char/crowd.js';
 import { Animator } from '../anim/animator.js';
+import { walking, WALKING } from '../anim/gait.js';
 import { BEFORE } from '../char/before.js';
 import { guardPose } from '../anim/moves.js';
 import { buildSquare, buildBay, buildPumpRoom, buildK7 } from '../world/before.js';
@@ -414,7 +415,8 @@ export function makeRecall(renderer, ui, opts = {}) {
     const spike = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.32, 8), st); spike.position.y = 1.45; inner.add(spike);
     g.traverse(o => { o.castShadow = true; }); scene.add(g); a.halberd = g; a.hInner = inner; a.tilt = 0; a.tiltWant = 0;
   }
-  const _v = new THREE.Vector3();
+  const HALBERD_WALK = walking({ R: true });   // the hand on the shaft does not swing
+const _v = new THREE.Vector3();
   function holdHalberd(a, dt) {
     const g = a.halberd; g.visible = a.c.root.visible && !a.noHalberd; if (!g.visible) return;
     a.c.sockets.gripR.getWorldPosition(_v);
@@ -571,13 +573,18 @@ export function makeRecall(renderer, ui, opts = {}) {
   const _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
   // lens: a share of the base field of view. Shot and reverse shot are on a longer lens, so the face being spoken to
   // fills more of the frame and the near shoulder less of it (OURS)
+  // a camera that goes with whoever the player is walking: the same way of looking all the way (so the stick means the same thing),
+  // kept inside the walls, a little ahead of them toward where they are bound (less ahead on a narrow screen)
+  function trail(id, off, ahead, box) { trailTo(actors[id].pos, { off, ahead, box }); shot([_tp.x, _tp.y, _tp.z], [_ta.x, _ta.y, _ta.z]); cam.trail = { id, off, ahead, box }; }
+  let slowT = 1; const _tp = new THREE.Vector3(), _ta = new THREE.Vector3(), cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  function trailTo(q, { off, ahead, box }) { const k = Math.min(1, camera.aspect / 1.6); _tp.set(cl(q.x + off[0], box[0], box[2]), off[1], cl(q.z + off[2], box[1], box[3])); _ta.set(q.x + ahead[0] * k, ahead[1], q.z + ahead[2] * k); }
   function shot(p, at, dur = 0, drift = 0.04, lens = 1) {
-    cam.lens = lens;
+    cam.lens = lens; cam.trail = null;
     // a quick move across a long way flies through whatever stands between: cut instead (a slow push-in still glides)
     if (dur && dur < 3 && cam.p.distanceTo(V(p)) > 5.5) dur = 0;
     // and so does a quick swing of the view: half way round, the camera looks at whatever lies between (a crowd at the waist)
     if (dur && dur < 3) { const d0 = cam.a.clone().sub(cam.p).normalize(), d1 = V(at).sub(V(p)).normalize(); if (d0.angleTo(d1) > 1.05) dur = 0; }
-    if (!dur) { cam.p.set(...p); cam.a.set(...at); cam.to = null; }
+    if (!dur) { slowT = 1; cam.p.set(...p); cam.a.set(...at); cam.to = null; }
     else { cam.from = [cam.p.clone(), cam.a.clone()]; cam.to = [V(p), V(at)]; cam.u = 0; cam.dur = dur; }
     cam.drift = drift;
   }
@@ -1250,7 +1257,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       await cast([['kael', 'kael', -8.6, 4.5, Math.PI / 2], ['tally', 'tallyman', -3.6, 6.4, Math.PI / 2], ['seren', 'seren', -8.9, 5.6, Math.PI / 2]]);
       lantern(actors.tally); stay('tally', 'lamp', 0.01);
       actors.kael.face = 'set';
-      shot([-4.0, 4.6, 9.3], [-3.0, 0.6, 1.6]);   /* inside the south wall (z 10): from outside it the wall filled the frame */
+      shot([-9.6, 3.0, 9.2], [-6.1, 0.9, 4.4], 0, 0.02, 1.15);   /* the two of them at the door, and the lamp they have to get past; inside the south wall (z 10) */
       await card('Bay Three · Second bell', `Stay out of the lamplight. Cut the relay (east wall, hold ${ui.keys('{strike}')}), then reach Bank Seven.`, 4.5);
       veil(false);
       await sneak();
@@ -1495,7 +1502,9 @@ export function makeRecall(renderer, ui, opts = {}) {
   async function useSet(name) {
     where = { square: 'square', bay: 'furnace', k7: 'room', pump: 'room' }[name] || 'furnace'; Audio.quiet(1);
     for (const k in sets) sets[k].group.visible = false;
-    if (!sets[name]) { sets[name] = SETS[name](); scene.add(sets[name].group); }
+    if (!sets[name]) { sets[name] = SETS[name](); scene.add(sets[name].group);
+      // a lamp that shines every way draws its shadows six times over. The people it falls on are drawn twelve times a second: so are its shadows (and at once on a cut)
+      sets[name].slow = []; sets[name].group.traverse(o => { if (o.isPointLight && o.castShadow) { o.shadow.autoUpdate = false; o.shadow.needsUpdate = true; sets[name].slow.push(o); } }); }
     set = sets[name]; set.group.visible = true; set.reset?.();
     scene.fog = name === 'square' ? new THREE.Fog('#0a0810', 18, 44) : name === 'bay' ? new THREE.Fog('#0c0606', 12, 30) : name === 'k7' ? new THREE.Fog('#06050a', 7, 14) : new THREE.Fog('#060506', 8, 18);
     glimK = { square: 2.3, bay: 2.3, k7: 1.6, pump: 1.6 }[name] ?? 1; glim.color.set('#ffdcb8');
@@ -1541,7 +1550,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     try { for (let i = 1; stealth; i = (i + 1) % ROUND.length) { await walk('tally', ...ROUND[i], 0.85); if (!stealth) break; await wait(0.9); } } catch (e) { if (!(e instanceof Skip)) throw e; }
   }
   async function sneak() {
-    const K = actors.kael, DOOR = [-8.6, 4.5];
+    const K = actors.kael, DOOR = [-8.6, 4.5], BAY = [-9.4, -5.6, 7.4, 9.4];   /* (inside the walls, and clear of the gantry down the east side) */
     stealth = { caught: false, n: 0 }; patrol();
     const caught = async () => {
       stealth.n++; ui.flash(); snd('heart', 1); K.face = 'hurt'; ui.taunt('THE LAMP FINDS YOU', 1.6); await wait(1.2);
@@ -1550,7 +1559,7 @@ export function makeRecall(renderer, ui, opts = {}) {
     try {
       // the relay first: east wall, the grey box with the red lamp
       for (;;) {
-        shot([-3.2, 5.0, 8.4], [5.6, 0.7, 0.6], 1.2, 0);   /* inside the south wall (from z 11.5 the wall hid the walk), lower and turned on the east wall, so the relay and its red lamp are in the frame */
+        trail('kael', [-1.6, 5.4, 5.2], [2.4, 0.5, -0.7], BAY);   /* (from one place on the south side he set off outside the frame, and was four seconds walking into it) */
         if (await control('kael', [9.25, 1.0], 0.6, 'Walk to the relay on the east wall. Keep out of the lamplight.') === 'caught') { await caught(); continue; }
         // hold to cut it, in the open
         turn('kael', Math.PI / 2); look('kael', [9.9, 1.6, 1.0]); pose('kael', 'reach');
@@ -1564,7 +1573,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       }
       // then the bank, along the north wall
       for (;;) {
-        shot([1.0, 7.5, 8.0], [-1.5, 0, -1.5], 1.2, 0);
+        trail('kael', [1.5, 5.4, 5.6], [-2.4, 0.5, -0.9], BAY);
         if (await control('kael', [-5.6, -4.85], 0.7, 'Walk to Valve Bank Seven, on the north wall.') === 'caught') { await caught(); continue; }
         break;
       }
@@ -1721,7 +1730,7 @@ export function makeRecall(renderer, ui, opts = {}) {
         const K = actors.kael, T = actors.tally, px = T.pos.x + Math.sin(T.facing) * POOL_AHEAD, pz = T.pos.z + Math.cos(T.facing) * POOL_AHEAD;
         if (Math.hypot(K.pos.x - px, K.pos.z - pz) < POOL_R - 0.15 || Math.hypot(K.pos.x - T.pos.x, K.pos.z - T.pos.z) < 1.1) { stealth.caught = true; ctl?.res?.('caught'); }
       }
-      for (const f of live) f(dt); set?.update(dt); if (marker.visible) marker.material.opacity = 0.45 + Math.sin(t * 4) * 0.25;
+      for (const f of live) f(dt); set?.update(dt); slowT += dt; if (slowT > 1 / 13) { slowT = 0; for (const L of set?.slow || []) L.shadow.needsUpdate = true; } if (marker.visible) marker.material.opacity = 0.45 + Math.sin(t * 4) * 0.25;
       for (const k in actors) {
         const a = actors[k]; if (!a.c.root.visible) continue;
         let vx = 0, vz = 0;
@@ -1744,7 +1753,9 @@ export function makeRecall(renderer, ui, opts = {}) {
           }
           const s2 = Math.hypot(vx, vz); if (s2 > sp) { vx *= sp / s2; vz *= sp / s2; }
           const x0 = a.pos.x, z0 = a.pos.z;
-          a.pos.x += vx * dt; a.pos.z += vz * dt; a.turnTo = Math.atan2(vx, vz);
+          // he turns, and then he goes: nobody walks sideways into their first step
+          a.turnTo = Math.atan2(vx, vz); { const k = Math.max(0.2, Math.min(1, 0.25 + Math.cos(a.turnTo - a.facing))); vx *= k; vz *= k; }
+          a.pos.x += vx * dt; a.pos.z += vz * dt;
           // and never through anyone, or anything
           for (const k2 in actors) {
             const b = actors[k2]; if (b === a || !b.c.root.visible) continue;
@@ -1753,13 +1764,14 @@ export function makeRecall(renderer, ui, opts = {}) {
           }
           for (const r of set?.blocks || []) pushOut(a.pos, r, BODY);
           // blocked for good (a wall, a crowd): stop there rather than walk on the spot
-          if (a.walkTo) { a.stuck = Math.hypot(a.pos.x - x0, a.pos.z - z0) < sp * dt * 0.25 ? (a.stuck || 0) + dt : 0; if (a.stuck > 1.6) { a.stuck = 0; a.walkTo = null; a.arrive?.(); a.arrive = null; } }
+          if (a.walkTo) { a.stuck = Math.hypot(a.pos.x - x0, a.pos.z - z0) < Math.min(sp, Math.hypot(vx, vz)) * dt * 0.25 ? (a.stuck || 0) + dt : 0; if (a.stuck > 1.6) { a.stuck = 0; a.walkTo = null; a.arrive?.(); a.arrive = null; } }
         }
         if (!a.fixedY) { const gy = ground(a.pos.x, a.pos.z); a.pos.y += (gy - a.pos.y) * Math.min(1, dt * 12); }
         if (a.halberd) holdHalberd(a, dt);
         if (a.lantern) holdLantern(a);
         if (a.paper?.visible) { a.c.sockets.gripL.getWorldPosition(a.paper.position); a.paper.rotation.set(Math.sin(t * 1.3 + a.pos.x) * 0.06, 0, Math.sin(t * 1.7 + a.pos.z) * 0.07); }
-        a.an.walk = a.an.walk || new THREE.Vector3(); a.an.walk.set(vx, 0, vz); a.an.speed = Math.hypot(vx, vz);
+        a.an.walk = a.an.walk || new THREE.Vector3(); a.an.walk.set(vx, 0, vz); { const v = Math.hypot(vx, vz), u = a.an.speed || 0; a.an.speed = v >= u ? v : v < 0.02 && u < 0.06 ? 0 : u + (v - u) * Math.min(1, dt * 10); }   /* the last step is finished, not cut off */
+        a.an.gait = !a.an.override && ((a.an.guard?.hips?.[1]) ?? 0) > -0.09 ? (a.halberd && !a.noHalberd ? HALBERD_WALK : WALKING) : null;   /* on their feet they walk; crouched, they step as they did */
         if (a.turnTo != null) { let d = a.turnTo - a.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); a.facing += d * Math.min(1, dt * 7); a.c.root.rotation.y = a.facing; if (Math.abs(d) < 0.01) a.turnTo = null; }
         const lf = life(a, dt);
         a.an.look = lf.look;
@@ -1768,6 +1780,7 @@ export function makeRecall(renderer, ui, opts = {}) {
       }
       // camera: eased moves between shots, a slow drift, a shake that dies away
       if (cam.to) { cam.u = Math.min(1, cam.u + dt / cam.dur); const e = ease(cam.u); cam.p.lerpVectors(cam.from[0], cam.to[0], e); cam.a.lerpVectors(cam.from[1], cam.to[1], e); if (cam.u >= 1) cam.to = null; }
+      if (cam.trail) { trailTo(actors[cam.trail.id].pos, cam.trail); const k = _tp.distanceTo(cam.p) > 5 ? 1 : 1 - Math.exp(-dt * 3.2); cam.p.lerp(_tp, k); cam.a.lerp(_ta, k); }
       camera.position.copy(cam.p); camera.position.x += Math.sin(t * 0.23) * cam.drift; camera.position.y += Math.sin(t * 0.31) * cam.drift * 0.4;
       shake = Math.max(0, shake - dt * 1.6);
       if (shake > 0) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * shake * 0.06, (Math.random() - 0.5) * shake * 0.06, 0));

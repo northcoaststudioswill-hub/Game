@@ -21,6 +21,7 @@ import { posesFor, hipsUp } from './recall.js';
 import { CLERK } from '../char/defs.js';
 import { faceFor } from '../char/expression.js';
 import { Animator } from '../anim/animator.js';
+import { WALKING } from '../anim/gait.js';
 import { watcherTex } from '../world/before.js';
 import { masonry } from '../world/surfaces.js';
 import { nightMaterial, archTexture, floorMaterial, mirror, glowTexture, glow, paneTexture, shaftTexture, quad, plaster as limePlaster, carpetTexture, wood as waxed, grain } from '../world/spire.js';
@@ -464,28 +465,7 @@ export function buildHub(renderer, opts = {}) {
     const s = Math.sin(swingPh) * swingA;
     for (const [k, sg] of [['R', 1], ['L', -1]]) { const a = WALK[k].p, o = ARM0[k], v = s * sg; a[0] = o[0]; a[1] = o[1] + Math.abs(v) * 0.035; a[2] = o[2] + v * 0.15; }
   };
-  // His walk. The fighters' stance shuffles on stepping feet below a run, which at a walking pace on a long ring read
-  // as something not human. This is a plain walk: heel down ahead, the foot still on the floor while the body passes
-  // over it, toe off behind; the pelvis turns with the leading leg, the shoulders against it, the arms with the
-  // opposite leg; the body rides highest over the standing foot.
-  an.gait = {
-    stride: (sp) => 0.46 + 0.13 * Math.min(2.2, sp),
-    cycle(sp) { return 2 * this.stride(sp); },
-    pose(def, ph, sp, guard) {
-      const k = Math.min(1, sp / 1.2), st = this.stride(sp) * k, c = Math.cos(ph * Math.PI * 2);
-      const foot = (p0, side) => {
-        const u = ((p0 % 1) + 1) % 1; let z, lift = 0, pitch = 0, toe = 0;
-        if (u < 0.5) { const q = u / 0.5; z = st / 2 - st * q; if (q < 0.14) pitch = -(1 - q / 0.14) * 9 * k; if (q > 0.72) toe = (q - 0.72) / 0.28 * 20 * k; }
-        else { const q = (u - 0.5) / 0.5, e = q * q * (3 - 2 * q); z = -st / 2 + st * e; lift = Math.sin(Math.PI * q) * 0.045 * k; pitch = (q < 0.5 ? 10 : -9) * Math.sin(Math.PI * q) * k; }
-        return { p: [side * 0.095, 0.086 + lift, z + 0.015], yaw: side * 5, pitch, toe };
-      };
-      const arm = (g, sg) => ({ ...g, p: [g.p[0], g.p[1] + Math.abs(c) * 0.018 * k, g.p[2] + sg * c * 0.13 * k] });
-      return { ...guard,
-        hips: [-Math.sin(ph * Math.PI * 2) * 0.012 * k, -0.012 - Math.cos(ph * Math.PI * 4) * 0.011 * k, 0], hipRot: [0, c * 4 * k, 0],
-        spine: [2.5, -c * 6 * k, 0], neck: [0, c * 2 * k, 0], head: [0, c * 1.5 * k, 0],
-        fR: foot(ph, -1), fL: foot(ph + 0.5, 1), R: arm(guard.R, -1), L: arm(guard.L, 1) };
-    },
-  };
+  an.gait = WALKING;   // a plain walk (src/anim/gait.js): the same for everyone on the ring, and in the memories
   an.guard = DESK; an.pose = DESK;
   const pageAt = new THREE.Vector3(-0.1, 1.16, 0.5), away = new THREE.Vector3(-0.95, 1.9, -2.4);
   an.look = pageAt.clone();

@@ -10,6 +10,7 @@ import { Cape } from './cloth.js';
 const D2R = Math.PI / 180;
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const ZERO3 = [0, 0, 0];
 const ZERO = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 
@@ -65,7 +66,7 @@ export class Animator {
     const cad = (def.move?.cadence ?? 1) * (1.1 + Math.min(this.speed, 6) * 0.2);
     // a gait of its own (the clerk on the ring): a walk cycle whose phase follows the ground covered, so the feet do not slide
     const gait = this.gait;
-    const runW = gait ? sstep(0.12, 0.5, this.speed) : sstep(1.9, 3.3, this.speed);
+    const runW = gait ? sstep(0.05, 0.3, this.speed) : sstep(1.9, 3.3, this.speed);
     if (gait) this.phase = (this.phase + dt * this.speed / gait.cycle(this.speed)) % 1;
     else if (runW > 0) this.phase = (this.phase + dt * cad * 0.85) % 1;
     // when to draw a new pose, and of which moment
@@ -121,6 +122,10 @@ export class Animator {
     this.pose = pose;
     const clip = this.action?.clip;
     const free = !this.footwork || !!this.override || (clip && clip.pin === false);
+    // a plain walk's legs are worked out afresh every frame, over the held body: a foot on the floor is then passed over, and not
+    // carried along with the held pose and dropped back at the next one
+    if (gait && runW > 0 && !free && !a && this.pose === this.held) { const g = gait.pose(def, this.phase, this.speed, this.guard), k = runW, mix = (A, B) => A && B ? lerpPose(A, B, k) : B || A, G = this.altCur && this.altW > 0.01 ? lerpPose(this.guard, { ...this.guard, ...this.altCur }, this.altW) : this.guard;
+      pose = { ...pose, fR: mix(G.fR, g.fR), fL: mix(G.fL, g.fL), hips: (G.hips || ZERO3).map((v, i) => v + (g.hips[i] - v) * k) }; }
     const shown = free ? pose : this.feet(pose, dt, runW, clip, draw);
     this.rig.apply(shown);
     this.watch(dt, clip);

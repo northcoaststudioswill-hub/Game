@@ -674,7 +674,10 @@ export function buildPumpRoom() {
   bend(0); blade.add(mesh(curl, hotM, 0.63, 0, 0));
   // the quenching trough, by the anvil
   forge.add(box(0.9, 0.36, 0.4, wood, 2.2, 0.18, -1.15)); const water = mesh(new THREE.PlaneGeometry(0.82, 0.32), std('#14242c', { roughness: 0.08, metalness: 0.4 }), 2.2, 0.34, -1.15, false); water.rotation.x = -Math.PI / 2; forge.add(water);
-  const fireF = new THREE.PointLight('#ff7a30', 0, 7, 1.5); fireF.position.set(2.95, 1.25, 0.6); fireF.castShadow = true; fireF.shadow.mapSize.set(512, 512); fireF.shadow.bias = -0.002; fireF.shadow.normalBias = 0.03; forge.add(fireF);
+  // the fire looks one way, out into the room, and throws its shadows there (as a light that looks every way it drew the whole forge six times over,
+  // more than all the rest of the scene); the brick and the hood behind it have a small light of their own
+  const fireF = new THREE.SpotLight('#ff7a30', 0, 7, 1.22, 0.35, 1.5); fireF.position.set(3.0, 1.25, 0.6); fireF.target.position.set(0, 0.85, 0.1); fireF.castShadow = true; fireF.shadow.mapSize.set(1024, 1024); fireF.shadow.camera.near = 0.2; fireF.shadow.bias = -0.0008; fireF.shadow.normalBias = 0.05; fireF.shadow.radius = 2; forge.add(fireF, fireF.target);
+  const hearth = new THREE.PointLight('#ff7a30', 0, 1.7, 1.5); hearth.position.set(2.8, 1.2, 0.6); forge.add(hearth);
   // sparks off the strike, and the steam off the trough
   const SP = 40, spG = new THREE.BufferGeometry(), spP = new Float32Array(SP * 3), spV = new Float32Array(SP * 3), spL = new Float32Array(SP);
   spG.setAttribute('position', new THREE.BufferAttribute(spP, 3));
@@ -708,7 +711,7 @@ export function buildPumpRoom() {
       dust.tick(dt);
       if (forge.visible) {
         const ff = 1 + Math.sin(t * 11) * 0.08 + Math.sin(t * 27) * 0.05;
-        fireF.intensity = 8 * ff; stoke(ff, t);
+        fireF.intensity = 8 * ff; hearth.intensity = 5 * ff; stoke(ff, t);
         hotM.emissiveIntensity = heat * 2.2 * ff;
         for (let i = 0; i < SP; i++) { if (spL[i] <= 0) continue; spL[i] -= dt; spV[i * 3 + 1] -= 9.8 * dt; for (let k = 0; k < 3; k++) spP[i * 3 + k] += spV[i * 3 + k] * dt; if (spP[i * 3 + 1] < 0.02 || spL[i] <= 0) { spL[i] = 0; spP[i * 3 + 1] = -99; } }
         spG.attributes.position.needsUpdate = true;
