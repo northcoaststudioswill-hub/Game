@@ -291,7 +291,7 @@ export function inClearing(x, z) {
   return e < 1 || inGlade(x, z);
 }
 
-export function buildForest(opts = {}) {
+export async function buildForest(opts = {}, breathe = () => {}) {
   const q = opts.quality ?? 1, rnd = rng(1913);
   const group = new THREE.Group(), SOWN = RIVER.sown, sownDist = (x, z) => Math.abs(z - SOWN.center(x));
   const lit = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, ...o });
@@ -330,6 +330,7 @@ export function buildForest(opts = {}) {
     }
     im.count = made; const ms = im.into(group); if (sp.lo) for (const m of ms) lods.push({ m, hi: sp.geo, lo: sp.lo, c: m.boundingSphere.center.clone(), r: m.boundingSphere.radius });
   }
+  await breathe();
   // stones: on the banks and in the ford
   {
     const geo = stone(rnd), mat = patch(lit({ roughness: 0.75 }), { fade: false });
@@ -346,6 +347,7 @@ export function buildForest(opts = {}) {
     }
     im.count = made; im.into(group);
   }
+  await breathe();
   // grass
   {
     const geo = blade(), geoFar = blade(true), mat = patch(lit({ side: THREE.DoubleSide, roughness: 0.9 }), { grass: true, fade: false });
@@ -366,6 +368,7 @@ export function buildForest(opts = {}) {
     }
     im.count = made; for (const m of im.into(group)) grassCells.push({ m, c: m.boundingSphere.center.clone(), r: m.boundingSphere.radius, hi: geo, lo: geoFar });
   }
+  await breathe();
   // What grows between: reeds standing in the shallows (canon: the reeds by the ford), ferns under the trees, small flowers in the
   // open grass, and a few trees that have come down. None of it stands where the fights are but the flowers, which are short.
   {
@@ -396,6 +399,7 @@ export function buildForest(opts = {}) {
       return [x, z, (o < 0.35 ? 1.15 : 0.62) * (0.7 + r3() * 0.6) * (1 - w), undefined, -0.02, tuft.setHSL(0.2 + (r3() - 0.5) * 0.05, 0.3, 0.45 + r3() * 0.12).multiplyScalar(1.9).clone()]; }, true);
     k.sow(k.reed, k.stalk, Math.round(170 * q), 14, 40, () => { const a = r3() * 6.283, x = ISLE.x + Math.cos(a) * 14.6, z = ISLE.z + Math.sin(a) * 8.6, e = isleAt(x, z); if (e < 4.75 || e > 5.75 || fbm(x * 0.3 + 11, z * 0.3) < 0.47 || (z > ISLE.z && Math.abs(x - ISLE.ford[2]) < 2.6)) return null; return [x + (r3() - 0.5) * 0.8, z + (r3() - 0.5) * 0.8, 0.7 + r3() * 0.5, undefined, -0.05]; }, false);
   }
+  await breathe();
   // far off, past the last trees: one ring of painted cards, a fir or a broadleaf on each, turned to the camera in the
   // vertex shader. A few hundred quads stand in for a forest that would cost a million triangles.
   const cards = farCards(rnd); group.add(cards);

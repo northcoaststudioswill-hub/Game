@@ -377,25 +377,25 @@ async function boot() {
     }
     p.y = Math.max(p.y, G.world.ground(p.x, p.z) + 0.24, RIVER.level + 0.16);   /* nor under the hill he is fighting on, nor in the river */
   };
-  ui.progress(0.6, 'the valley'); await yieldFrame();
-  // the room's shaders are set going, and the valley is built while the machine works through them: neither waits on the other
-  mark('misc'); warmAll(G.hub.scene, G.hub.camera); mark('compile'); await yieldFrame(); buildValley(); ui.progress(0.85, 'the lamps'); await yieldFrame(); btl = performance.now(); await linked(); mark('linked'); ui.progress(1, 'ready');
+  // the desk first. The valley is not wanted there, so it is built behind it, a part at a time (it kept the desk waiting two seconds and more)
+  ui.progress(0.6, 'the lamps'); await yieldFrame();
+  mark('misc'); warmAll(G.hub.scene, G.hub.camera); mark('compile'); await linked(); mark('linked'); ui.progress(1, 'ready');
   ui.loaded(); if (Q.get('prof')) console.log('boot', JSON.stringify(bootT), Math.round(performance.now() - bt0));
   Object.assign(G, { victory, secondWind, lost, resetFight, practice, startRun, enterHub, enterRoom, carry, openBook, endRun, startEleven, impact });
   window.GAME.ready = true;
   requestAnimationFrame(loop);
   const m = Q.get('mode');
   G.waiting = !!(m || Q.get('skip'));   // a dev start mode waits on the cast: build it flat out
-  G.castReady = buildCast();
+  G.castReady = (async () => { await yieldFrame(); await yieldFrame(); await buildValley(); await buildCast(); })();
   G.poolReady = G.castReady.then(() => buildPool());
   if (m === 'melee') { await G.castReady; await practice('melee'); }
   else if (m === 'duel' || Q.get('skip')) { await G.castReady; await practice('duel'); }
   else if (m === 'run') { await G.castReady; await startRun(); }
   else { enterHub(); if (Q.get('welcome') === '1' || (!navigator.webdriver && Q.get('welcome') !== '0')) openWelcome(false); }
 }
-// the valley: nothing at the desk needs it, so it is built while the desk's shaders are made
-function buildValley() {
-  const world = buildFord(renderer, scene, { world: P.world, shadow: P.shadow, shadowSize: 12 });
+// the valley: nothing at the desk needs it. Two pictures between one part of it and the next, and none of it while he is walking about the room
+async function buildValley() {
+  btl = performance.now(); const world = await buildFord(renderer, scene, { world: P.world, shadow: P.shadow, shadowSize: 12 }, async () => { do await yieldFrame(); while (SLICE() < 0); if (!G.waiting) await yieldFrame(); });
   G.world = world; mark('world');
   const fx = new FX(scene, { max: qName === 'high' ? 900 : 500 }); fx.ground = (x, z) => Math.max(world.height(x, z), -0.32);
   G.fx = fx;
@@ -721,7 +721,8 @@ function hideVant() { const V = G.vant; V.c.root.visible = false; V.state = 'cin
 function clearFoes() {
   for (const f of [...G.pool, ...G.vpool]) { f.c.root.visible = false; f.trail.on = false; f.hp = 0; f.ai?.drop(); f._att = null; }
   hideBosses(); if (GUARDS && !G.walk) for (const f of GUARDS) { f.c.root.visible = false; f.trail.on = false; }
-  G.foes = []; G.ais = []; G.allies = []; lampCrowd(false);
+  for (const f of G.pool) if (f.gaveUp) rise(f);
+  G.foes = []; G.ais = []; G.allies = []; lampCrowd(false); if (G.ring) G.ring.day = null;
   for (const R of [G.ring, G.vring]) { R.token = null; R.all = []; R.tokens.clear(); R.max = 1; }
   if (G.kael) G.kael._att = null;
 }
@@ -960,6 +961,8 @@ function edge(A, ang, back = 0.7) {
   const rx = (A.rx || A.r) - back, rz = (A.rz || A.r) - back;
   return [A.c[0] + Math.sin(ang) * rx, A.c[1] + Math.cos(ang) * rz];
 }
+// one who put his blade down is given it back, and is on his feet again
+function rise(f) { f.gaveUp = false; mend(f); f.anim.override = null; f.state = 'idle'; G.cue.delete(f); }
 function spawnFoe(ty, k = 0, n = 1) {
   const K = G.kael, R = G.room, A = ARENAS[R.arena];
   // the body that has lain longest
@@ -971,7 +974,7 @@ function spawnFoe(ty, k = 0, n = 1) {
   f.pos.set(x, 0, z); f.facing = Math.atan2(K.pos.x - x, K.pos.z - z);
   if (R.set === 'valley') f.second = R.spawned >= R.roster.length * 0.5;   /* the first House, and then the other */
   if (G.house) housePool(G.house);
-  f.kind = ty; dress(f, o); f.c.root.visible = true;
+  f.kind = ty; dress(f, o); f.c.root.visible = true; if (f.gaveUp) rise(f);
   fresh(f); freshWear(f); f.place();
   f.ai?.drop();
   f.ai = new CadetAI(f, () => [K, ...G.allies], G.ring, R.spawned, o);
@@ -1094,6 +1097,27 @@ async function enterRoom(i, resumed = false) {
   else if (room.kind === 'stack') stackRoom(room);
   else fordRoom();
 }
+// Each kind of day fought in its own way, as he says of them in it (OURS). A patrol darts in and out, and the last of it puts his blade down: 'the last one always
+// looks behind him'. A line keeps its line and strikes by twos until half of it is down, and then it goes: 'they will run for the same reason'. A trained
+// blade is left to it by the ones standing near him, and when he is down they have to find out what they are without him
+function dayTick(dt) {
+  const R = G.room, K = G.kael; if (R.set || !R.type) { G.ring.day = null; return; }
+  let D = G.ring.day; if (!D || D.room !== R) D = G.ring.day = { room: R, type: R.type, broke: false, lead: null, shy: 0, end: 0 };
+  D.shy = Math.max(0, D.shy - dt);
+  if (D.type === 'battle' && !D.broke) {
+    let x = 0, z = 0, n = 0; for (const f of G.foes) if (f.hp > 0) { x += f.pos.x; z += f.pos.z; n++; }
+    if (n) { x /= n; z /= n; const l = Math.hypot(K.pos.x - x, K.pos.z - z) || 1; D.c = { x, z }; D.ax = { x: (K.pos.x - x) / l, z: (K.pos.z - z) / l }; }
+    if (R.spawned - standing() >= R.roster.length * 0.5) { D.broke = true; D.shy = 1.7; G.ring.max = 1; Audio.play('horn', 3); G.cam.shake(0.18); K.fury = Math.min(100, K.fury + 20); ui.foe('House Teal', 'The line is broken', 'Still standing'); for (const a of G.allies) if (a.ai) a.ai.cool = 0; }
+  } else if (D.type === 'blade') {
+    if (!D.lead) D.lead = G.foes.find(f => f.kind === 'd' && f.hp > 0) || null; else if (D.lead.hp <= 0 && !D.end) { D.end = 1; D.shy = 1.9; }
+  } else if (D.type === 'skirmish' && R.spawned >= R.roster.length && R.roster.length > 3) {
+    const f = G.foes.find(q => q.hp > 0); if (standing() !== 1 || f.kind !== 'c' || f.state === 'down') { D.end = 0; return; }
+    D.shy = 0.2; D.end += dt; const at = f.pos, dx = at.x - K.pos.x, dz = at.z - K.pos.z;
+    cue(f, D.end < 0.95 ? { face: 'aghast', look: () => new THREE.Vector3(at.x + dx * 3, at.y + 1.4, at.z + dz * 3) } : { face: 'aghast', look: () => K.headPos() });   /* behind him; and there is nobody there */
+    if (D.end > 1.5 && (f.state === 'idle' || f.state === 'move') && (K.state !== 'action' || Math.hypot(dx, dz) > 2.6)) {
+      f.ai?.drop(); f.gaveUp = true; const yaw = Math.atan2(-dx, -dz), fx = Math.sin(yaw), fz = Math.cos(yaw); onKnees(f, f.pos.clone(), yaw); layBlade(f, at.x + fx * 0.62 + fz * 0.1, at.z + fz * 0.62 - fx * 0.1, yaw + 1.4); G.time.slow = Math.max(G.time.slow, 0.35); }
+  }
+}
 // the day goes on: Teal keeps coming until its file is spent
 function roomTick(dt) {
   const R = G.room; if (!R || R.done) return;
@@ -1105,7 +1129,7 @@ function roomTick(dt) {
     const B = BOSSES[R.set]; think(B.voice.at.map(v => v[1]), 1 - (R.spawned - G.foes.filter(f => f.hp > 0).length) / Math.max(1, R.roster.length), { gap: 3.6 });
     if (B.voice.wave && !R.waved && R.spawned >= R.roster.length * 0.5) { R.waved = true; if (R.set === 'valley') { Audio.play('horn', 3); twoHouses('second'); } say(B.voice.wave, 3.2); G.kael.fury = 100; }   // canon: the second wave fills the reserve
   }
-  warTick();
+  warTick(); dayTick(dt);
   for (const c of [...G.foes, ...G.allies]) if (c.state === 'down' && c.hp > 0 && c.t > 1.1) c.getUp();
   const up = standing(), left = R.roster.length - R.spawned;
   if (left > 0) {
@@ -1154,6 +1178,8 @@ async function aftermath(R, A) {
   G.mode = 'intro';
   const felled = Math.max(0, run.felled - (R.felled0 ?? run.felled)), secs = Math.max(1, G.t - (R.began ?? G.t)), lost = Math.max(0, Math.round((R.hp0 ?? K.hp) - K.hp));
   const yaw = A.cam, bx = Math.sin(yaw), bz = Math.cos(yaw), gy = G.world.height(K.pos.x, K.pos.z), cy = G.world.height(A.c[0], A.c[1]);
+  { const f = G.foes.find(q => q.gaveUp);   /* the last of a patrol, on his knees with the blade down in front of him: from low, and Kael's length of ground behind the lens */
+    if (f) { cue(f, { face: 'aghast', look: () => camera.position }); const y = f.pos.y, u = f.forward(), at = (d, w, h) => [f.pos.x + u.x * d + u.z * w, y + h, f.pos.z + u.z * d - u.x * w]; G.cam.cut([at(2.5, 0.8, 0.62), at(0.2, 0, 0.72)], [at(2.1, 0.55, 0.7), at(0.1, 0, 0.78)], 1.9); await wait(1.7); } }
   G.cam.cut(closeUp(K, 2.5, 0.9, -0.62), closeUp(K, 2.1, 0.6, -0.5), 2.2);
   if (R.time === 'thunder') G.world.lightning({ near: false });
   await wait(1.5);
@@ -2850,7 +2876,7 @@ async function stackRoom(room) {
   const K = G.kael, S = STACKDAY, [ix, iz] = G.world.island.at;
   room.stage = 0; room.done = true; room.roster = []; room.spawned = 0; G.enc = 'room';
   ui.place(...S.place);
-  stackSet(room);
+  stackSet(room); G.world.stack.level(1); warmAll();   /* the turns of the stair dressed, and their shaders made, behind the dark */
   G.mode = 'intro';
   G.cam.cut([[ix + 1.6, 2.6, iz + 22], [ix, 6.6, iz]], [[ix + 1.0, 2.3, iz + 19], [ix, 7.6, iz]], 14);   /* the whole of it, from the far end of the island */
   await wait(0.25); ui.setVeil(false); ui.card(S.card[0], S.card[1], 2.8, ui.cal(room.day)); await wait(3.0);
@@ -2939,10 +2965,20 @@ function stackSights(s) {
   const was = W.after1; W.after1 = () => { was?.(); home(); };
 }
 // up the keeper's stair to the next turn of it
+// on the stair itself, walked: a point to be at, and how fast (OURS). The platform is flat; the steps are under him where the stair is (world/stack.js, step)
+async function stairWalk(pts, v = 0.5, most = 4) {
+  const K = G.kael, e = G.t + most, me = K.going = {}; for (const [x, z] of pts) for (;;) { const dx = STACK.x + x - K.pos.x, dz = STACK.z + z - K.pos.z, d = Math.hypot(dx, dz); if (d < 0.14 || G.t > e || K.going !== me) break; K.move.set(dx / d * v, dz / d * v); await yieldFrame(); }
+  if (K.going === me) { K.going = null; K.move.set(0, 0); }
+}
 async function stackClimb() {
   const R = G.room, K = G.kael;
-  G.mode = 'cine'; ui.where(null); ui.hubPrompt(null); K.move.set(0, 0);
-  ui.setVeil(true); await wait(0.6);
+  G.mode = 'cine'; ui.where(null); ui.hubPrompt(null); K.move.set(0, 0); ui.hud(false);
+  if (R.stage === 1 || R.stage === 2) {   /* he goes up it, seen from the platform he is leaving */
+    G.world.arena = null; K.pos.set(STACK.x + 4.75, 0, STACK.z + 2.6); K.facing = Math.PI; K.place(); K.anim.replant(); K.anim.cape?.teleport();
+    const at = (x, y, z) => [STACK.x + x, y, STACK.z + z]; G.cam.cut([at(1.6, 0.95, 3.7), at(5.0, 1.5, 0.6)], [at(1.9, 1.05, 3.5), at(5.05, 2.7, -0.6)], 2.6);
+    stairWalk([[5.05, 2.0], [5.05, -3.0]], 0.55, 2.8); await wait(1.7);
+  }
+  ui.setVeil(true); await wait(0.6); K.going = null; K.move.set(0, 0);
   campDone(); clearFoes();
   R.stage++; const S = STACKDAY.stages[R.stage], A = ARENAS[S.arena]; R.arena = S.arena;
   G.world.setInterior('stack'); G.world.stack.level(R.stage); G.world.island.lamps(true);
@@ -2959,12 +2995,18 @@ async function stackClimb() {
   }
   if (S.waves.includes('W')) { ui.card(S.name.toUpperCase(), 'Calling them up', 0); await nightGuards(1); ui.hideCard(); }
   stackSet(R);
+  { const at = (x, y, z) => [STACK.x + x, y, STACK.z + z], end = [A.at[0], A.at[1] + 0.3];   /* up the last of the stair on to it, the valley under him; and then who is there */
+    G.world.arena = null; K.pos.set(STACK.x - 5.05, 0, STACK.z - 1.7); K.facing = 0; K.place(); K.anim.replant(); K.anim.cape?.teleport(); for (const f of G.foes) f.c.root.visible = f.kind === 'W';
+    G.cam.cut([at(-7.9, -0.9, 3.9), at(-5.0, -1.7, -0.6)], [at(-7.9, 1.5, 5.6), at(-4.6, 0.8, 2.0)], 2.7);
+    await wait(0.3); ui.setVeil(false); ui.card(S.name.toUpperCase(), R.stage === 1 ? 'Twelve metres.' : 'Twenty-four metres.', 2.2);
+    await Promise.all([stairWalk([[-5.05, 2.35], [-4.0, 2.45]], 0.55, 3.4), wait(2.6)]);
+    K.going = null; K.move.set(0, 0); K.vel.set(0, 0, 0); K.pos.set(A.c[0] + end[0], 0, A.c[1] + end[1] - 0.3); K.place(); for (const f of G.foes) f.c.root.visible = true; G.world.arena = { x: A.c[0], z: A.c[1], r: A.r };
+    const [fx, fz] = edge(A, A.from[0]); K.facing = Math.atan2(fx - K.pos.x, fz - K.pos.z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); }
   { let fx = 0, fz = 0; for (const f of G.foes) { fx += f.pos.x; fz += f.pos.z; } const n = G.foes.length || 1; fx /= n; fz /= n;
     let dx = fx - K.pos.x, dz = fz - K.pos.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
     const at = (b, sd, h) => [K.pos.x - dx * b - dz * sd, h, K.pos.z - dz * b + dx * sd], look = [K.pos.x + dx * l * 0.6, 1.25, K.pos.z + dz * l * 0.6];
     G.cam.cut([at(4.6, -2.2, 2.4), look], [at(3.8, -1.8, 2.05), look], 3.0); }
-  await wait(0.3); ui.setVeil(false); ui.card(S.name.toUpperCase(), R.stage === 1 ? 'Twelve metres.' : 'Twenty-four metres.', 2.2);
-  await wait(2.5);
+  await wait(1.9);
   startFight(); stackSay(S.fight, 3.8);
 }
 // the collar: the dead boots, and his own weight on them
@@ -4239,7 +4281,7 @@ function loop(now) {
     for (const ai of G.ais) ai.update(dt * ts);
     if (G.lastMode !== input.mode) { G.lastMode = input.mode; ui.hint(input.mode); input.showTouch(input.mode === 'touch' || (input.touch && input.mode !== 'pad' && touchy)); }
   } else if (G.room?.fly) K.hover = true;   /* off the crown of the stack: the boots carry him, and nobody is holding a button */
-  else { K.hover = false; if (G.mode !== 'intro') K.move.set(0, 0); }
+  else { K.hover = false; if (G.mode !== 'intro' && !K.going) K.move.set(0, 0); }
   if (G.mode === 'intro' && K.move.lengthSq() > 0) { K.facing = Math.PI; }
   // with nothing in front of him he stands as a man stands: in the camp, on the nights he walks, in the opening (OURS)
   K.atEase = !!G.ease || (G.enc === 'walk' && !G.walk?.foe);

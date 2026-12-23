@@ -207,7 +207,10 @@ export class CadetAI {
     if (foe.player) { const R = this.ring; if (!R.tokens) R.tokens = new Set(); for (const a of R.tokens) if (!a.me.alive() || a.held !== foe) R.tokens.delete(a); return R.tokens.size < (R.max || 1); }
     const a = foe._att; return !a || a === this || !a.me.alive() || a.held !== foe;
   }
-  take(foe) { if (foe.player) { (this.ring.tokens || (this.ring.tokens = new Set())).add(this); this.ring.token = this; } else foe._att = this; this.held = foe; }
+  // what kind of day it is, and what that makes of him (ring.day, set by main.js: dayTick). skirmish: in, one blow, and out again. battle: he keeps his place
+  // in the line and they strike by twos, until it breaks. blade: while the one who was taught is up, the rest stand off and let him
+  take(foe) { if (foe.player && this.ring.day?.type === 'battle' && !this.ring.day.broke) for (const b of this.ring.all) if (b !== this && b.foe === foe && b.me.alive() && b.cool < 1.1 && b.me.pos.distanceTo(foe.pos) < 3.3) { b.cool = Math.min(b.cool, 0.07); break; }
+    if (foe.player) { (this.ring.tokens || (this.ring.tokens = new Set())).add(this); this.ring.token = this; } else foe._att = this; this.held = foe; }
   choose() {
     const me = this.me; let best = null, bs = 1e9;
     for (const c of this.pick()) {
@@ -244,15 +247,18 @@ export class CadetAI {
       if (Math.random() < o.parry) { me.act('parry'); me.move.set(0, 0); return; }
     }
     const reachOut = o.long ? 0.75 : 0;
-    const want = 1.9 + reachOut + (this.i % 3) * 0.35 + (this.cool > 0.6 && foe.player ? 0.5 : 0);
+    const D = foe.player ? ring.day : null, loose = D?.type === 'skirmish', off = D?.type === 'blade' && D.lead?.alive() && D.lead !== me, shy = !!D && D.shy > 0 && me !== D.lead;
+    const want = 1.9 + reachOut + (this.i % 3) * 0.35 + (this.cool > 0.6 && foe.player ? 0.5 : 0) + (loose && this.cool > 0.4 ? 0.9 : 0) + (off ? 2.1 : 0) + (shy ? 2.4 : 0);
     const mv = new THREE.Vector3();
     if (d > want + 0.25) mv.add(toFoe);
     else if (d < want - 0.4) mv.addScaledVector(toFoe, -0.8);
-    else mv.addScaledVector(side, this.circle * 0.6);
+    else mv.addScaledVector(side, this.circle * (loose ? 0.95 : off ? 0.35 : 0.6));
+    if (D?.type === 'battle' && !D.broke && D.ax && d > 3.2) { const p = (me.pos.x - D.c.x) * D.ax.x + (me.pos.z - D.c.z) * D.ax.z; mv.multiplyScalar(p > 0.35 ? 0.3 : p < -0.6 ? 1 : 0.66); }   /* nobody gets out in front of it */
     // keep off each other
-    for (const b of ring.all) { if (b === this || !b.me.alive()) continue; const off = me.pos.clone().sub(b.me.pos).setY(0), od = off.length(); if (od < 1.5 && od > 0.01) mv.addScaledVector(off, 0.9 / od); }
+    for (const b of ring.all) { if (b === this || !b.me.alive()) continue; const by = me.pos.clone().sub(b.me.pos).setY(0), od = by.length(); if (od < 1.5 && od > 0.01) mv.addScaledVector(by, 0.9 / od); }
     const l = mv.length(); if (l > 1) mv.multiplyScalar(1 / l);
-    me.move.set(mv.x, mv.z).multiplyScalar(d > 4 ? 1 : 0.62);
+    me.move.set(mv.x, mv.z).multiplyScalar(d > 4 ? 1 : loose || shy ? 0.88 : 0.62);
+    if (shy || (off && d > 2.3)) return;
     if (d < 2.6 + reachOut && this.cool <= 0 && foe.alive() && foe.state !== 'down' && this.free(foe)) {
       this.take(foe);
       const r = Math.random();

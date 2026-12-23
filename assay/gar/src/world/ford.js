@@ -13,9 +13,11 @@ import { buildStackSet, STACK } from './stack.js';
 import { BOUNCE } from './surfaces.js';
 import { farKeep, cloudSea, crag, KEEP_AT, HAZE, HAZE_SH } from './country.js';
 
-export function buildFord(renderer, scene, q = {}) {
+// breathe: awaited between one part and the next, so that whoever is at the desk while it is built gets a picture in between (main.js, boot)
+export async function buildFord(renderer, scene, q = {}, breathe = () => {}) {
   const quality = q.world ?? 1;
   const light = makeDaylight(renderer, scene, { sun: [0.42, 0.72, 0.55], shadowSize: q.shadowSize ?? 13, shadowMap: q.shadow ?? 2048, fogNear: 28, fogFar: 120, sunIntensity: 3.0, hemi: 0.3 });
+  await breathe();
   // The hour. The valley is built once; the light moves through the day.
   // Canon gives two skies for the Assay. The valley by day: deep blue overhead, pale at the horizon, a
   // warm white sun, cool air and white cloud. The Ford on day nineteen: late, the sky gone violet over
@@ -145,14 +147,14 @@ export function buildFord(renderer, scene, q = {}) {
     for (const r of ridges) { r.material.uniforms.uTop.value.lerp(fog, 1 - k); r.material.uniforms.uBase.value.lerp(fog, 1 - k); r.visible = k > 0.02 && (!inside || !!vista); }
     keepFar.userData.hour(t, light.sunDir, k, night); keepFar.visible = k > 0.3 && !inside;
   }
-  const terrain = buildTerrain({ res: quality < 1 ? 0.8 : 0.55 });
-  scene.add(terrain);
+  await breathe(); const terrain = buildTerrain({ res: quality < 1 ? 0.8 : 0.55 });
+  scene.add(terrain); await breathe();
   water = buildWater({ seg: quality < 1 ? 160 : 300 });
   water.setSun(light.sunDir);
   scene.add(water.mesh);
-  const forest = buildForest({ quality });
+  await breathe(); const forest = await buildForest({ quality }, breathe);
   scene.add(forest.group); still(forest.group);
-  const props = buildProps();
+  await breathe(); const props = buildProps(); await breathe();
   scene.add(props.group);
   // What is in the air. Canon: petals in the valley by day (blossom white, gold, new leaf), falling;
   // embers at the Ford and at any fire, rising. A few during a fight, more when the camera comes in.
@@ -302,8 +304,8 @@ export function buildFord(renderer, scene, q = {}) {
 
   const blockers = [...forest.trees, ...props.blockers];
   // Indoors: the sealed room of the Pairing. While he is in it the valley is put away and the ground is the room's floor.
-  const chamber = buildChamber(); scene.add(chamber.group);
-  const keep = buildKeep(); scene.add(keep.group);
+  await breathe(); const chamber = buildChamber(); scene.add(chamber.group); await breathe();
+  const keep = buildKeep(); scene.add(keep.group); await breathe();
   const stack = buildStackSet(); scene.add(stack.group);   /* the vent stack, climbed (day thirty-one) */
   let inside = false;   // false | 'pairing' (the sealed room) | 'keep' (the top of the keep, under the sky)
   const outdoor = [terrain, water.mesh, forest.group, props.group, light.sky, air, ...smoke, ...ridges, birds, keepFar];
@@ -350,7 +352,7 @@ export function buildFord(renderer, scene, q = {}) {
     chamber, keep, stack, setInterior, get inside() { return inside; },
     light, water, terrain, forest, props,
     ground: height,
-    height: (x, z) => (inside ? 0 : height(x, z)),
+    height: (x, z) => (inside ? (inside === 'stack' ? stack.step(x, z) : 0) : height(x, z)),
     waterDepth: (x, z) => (inside ? 0 : waterDepth(x, z)),
     riverDist: (x, z) => (inside ? 99 : riverDist(x, z)), inFord,
     // where a fighter may stand: not in the deep channel, not in the trees
@@ -359,7 +361,7 @@ export function buildFord(renderer, scene, q = {}) {
     campFire(state) { props.camp.fire(state || 'kept'); campLit = state === 'lit' ? (hourName === 'night' ? 13 : 9) : state ? 0 : null; smokeOn = !state || state === 'lit' ? 1 : 0; },
     camp: props.camp, island: props.island, moon(k = 1) { if (moonK === k) return; moonK = k; if (hourName === 'night' && !inside) setTime('night'); },
     walkable(x, z) {
-      if (inside === 'stack') { const a = this.arena; return !!a && Math.hypot(x - a.x, z - a.z) < a.r; }
+      if (inside === 'stack') { const a = this.arena; return !a || Math.hypot(x - a.x, z - a.z) < a.r; }
       if (inside === 'keep') return Math.abs(x - KEEP.x) < KEEP.hw && Math.abs(z - KEEP.z) < KEEP.hd;
       if (inside) return Math.hypot(x - CHAMBER.x, z - CHAMBER.z) < CHAMBER.r;
       if (waterDepth(x, z) > 0.45) return false;
