@@ -15,7 +15,7 @@
 
 import * as THREE from 'three';
 import { clamp, clamp01, lerp, angleDiff, easeInOutCubic, makeRng, TAU } from '../../../core/math.js';
-import { ROW, mergeSed } from '../../../world/strata.js';
+import { ROW } from '../../../world/strata.js';
 import { prism, circle, revolve } from '../../../world/sedgen.js';
 import { paint, mergeGeos } from '../../../meru/life/shapes.js';
 import { Puffs } from '../../../descent/life/puffs.js';
@@ -28,6 +28,22 @@ import * as V from './voices.js';
 const C5 = CH[5], CX = wx(C5.s, 0), CZ = wz(C5.s, 0), FY = C5.f, AIR = { air: 1, climb: 1, hang: 1, plunge: 1 };
 const DAMP = [-0.4, 0.4].map((th) => { const q = onEll(C5, th, 1.0); return { th, s: q.s, p: q.p, x: wx(q.s, q.p), z: wz(q.s, q.p), yaw: Math.atan2(wx(q.s, q.p) - CX, wz(q.s, q.p) - CZ) }; });
 const COALS = 12;
+
+/** What stands of it: brick into `br`, dressed stone into `dr` (build.js merges them with the rest), and their colliders. */
+export function hearthParts(world, br, dr) {
+  const S = world.strata, C = world.collision, tag = 'low-kiln';
+  // what stands: the hearth's ring, the post in it, the flue's two mouths with the slots over them, two stacks of billets
+  br.push(revolve(S, { x: CX, y: 0, z: CZ, row: ROW.WOOD, nu: 40, nv: 6, profile: (v) => [[2.12, FY - 0.2], [2.1, FY + 0.3], [2.06, FY + 0.68], [1.95, FY + 0.78], [1.8, FY + 0.72], [1.74, FY + 0.5], [1.7, FY + 0.2]][Math.round(v * 6)], coord: (p) => brickH(p.y * 0.6 + 0.2), amp: 0.05, erosion: 0.04 }));
+  br.push(prism(S, { row: ROW.WOOD, outline: circle(CX, CZ, 0.62, 14), y0: FY, y1: FY + 1.7, rowH: 0.14, amp: 0.05, scale: (v) => 1.25 - v * 0.32, coord: (p) => brickH(p.y * 0.8) }));
+  dr.push(prism(S, { row: ROW.ARCH, outline: circle(CX, CZ, 0.66, 14), y0: FY + 1.66, y1: FY + 1.95, rowH: 0.14, amp: 0.02, coord: (p) => p.y * 1.2 }));
+  C.addCylinder({ x: CX, z: CZ, r: 2.1, y0: FY - 1, y1: FY + 0.95, walkable: false, climbable: false, blocksCamera: false, tag }); C.addCylinder({ x: CX, z: CZ, r: 0.7, y0: FY - 1, y1: FY + 2.2, walkable: false, climbable: false, blocksCamera: false, tag });
+  for (const D of DAMP) {
+    const s = D.s, p = D.p, g = 0.95;
+    for (const sd of [-1, 1]) { dr.push(block(S, s - 0.35, s + 1.1, p + sd * g - 0.24, p + sd * g + 0.24, FY - 0.3, FY + 4.1, { c0: sd })); C.addBox({ x: wx(s + 0.35, p + sd * g), z: wz(s + 0.35, p + sd * g), hx: 0.75, hz: 0.26, yaw: 0.216, y0: FY - 1, y1: FY + 4.1, walkable: false, climbable: false, blocksCamera: false, tag }); }
+    dr.push(block(S, s - 0.42, s + 0.9, p - g - 0.42, p + g + 0.42, FY + 4.05, FY + 4.55, { c0: 2 }));
+    C.addBox({ x: wx(s + 0.5, p), z: wz(s + 0.5, p), hx: 0.5, hz: 0.8, yaw: 0.216, y0: FY - 1, y1: FY + 4.3, walkable: false, climbable: false, tag });
+  }
+}
 
 export class Stoker {
   constructor(site) {
@@ -71,20 +87,6 @@ export class Stoker {
   }
 
   build(group) {
-    const S = this.site.world.strata, M = this.site.M, at = (s, p, y) => new THREE.Vector3(wx(s, p), y, wz(s, p));
-    // what stands: the hearth's ring, the post in it, the flue's two mouths with the slots over them, two stacks of billets
-    const br = [], dr = [], C = this.site.world.collision, tag = 'low-kiln';
-    br.push(revolve(S, { x: CX, y: 0, z: CZ, row: ROW.WOOD, nu: 40, nv: 6, profile: (v) => [[2.12, FY - 0.2], [2.1, FY + 0.3], [2.06, FY + 0.68], [1.95, FY + 0.78], [1.8, FY + 0.72], [1.74, FY + 0.5], [1.7, FY + 0.2]][Math.round(v * 6)], coord: (p) => brickH(p.y * 0.6 + 0.2), amp: 0.05, erosion: 0.04 }));
-    br.push(prism(S, { row: ROW.WOOD, outline: circle(CX, CZ, 0.62, 14), y0: FY, y1: FY + 1.7, rowH: 0.14, amp: 0.05, scale: (v) => 1.25 - v * 0.32, coord: (p) => brickH(p.y * 0.8) }));
-    dr.push(prism(S, { row: ROW.ARCH, outline: circle(CX, CZ, 0.66, 14), y0: FY + 1.66, y1: FY + 1.95, rowH: 0.14, amp: 0.02, coord: (p) => p.y * 1.2 }));
-    C.addCylinder({ x: CX, z: CZ, r: 2.1, y0: FY - 1, y1: FY + 0.95, walkable: false, climbable: false, blocksCamera: false, tag }); C.addCylinder({ x: CX, z: CZ, r: 0.7, y0: FY - 1, y1: FY + 2.2, walkable: false, climbable: false, blocksCamera: false, tag });
-    for (const D of DAMP) {
-      const s = D.s, p = D.p, g = 0.95;
-      for (const sd of [-1, 1]) { dr.push(block(S, s - 0.35, s + 1.1, p + sd * g - 0.24, p + sd * g + 0.24, FY - 0.3, FY + 4.1, { c0: sd })); C.addBox({ x: wx(s + 0.35, p + sd * g), z: wz(s + 0.35, p + sd * g), hx: 0.75, hz: 0.26, yaw: 0.216, y0: FY - 1, y1: FY + 4.1, walkable: false, climbable: false, blocksCamera: false, tag }); }
-      dr.push(block(S, s - 0.42, s + 0.9, p - g - 0.42, p + g + 0.42, FY + 4.05, FY + 4.55, { c0: 2 }));
-      C.addBox({ x: wx(s + 0.5, p), z: wz(s + 0.5, p), hx: 0.5, hz: 0.8, yaw: 0.216, y0: FY - 1, y1: FY + 4.3, walkable: false, climbable: false, tag });
-    }
-    this.site.mesh(mergeSed(br), M.brick, { parent: group, name: 'low-stoker-hearth' }); this.site.mesh(mergeSed(dr), M.dressed, { parent: group, name: 'low-stoker-flues' }); void at;
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }); this.matW = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: '#ffb27a', emissiveIntensity: 0 });
 
     // the pole and its fork, along +z from the pivot, in the arm's own frame
@@ -109,7 +111,7 @@ export class Stoker {
     const rope = new THREE.CylinderGeometry(0.045, 0.045, 1, 6); rope.translate(0, -0.5, 0); this.rope = new THREE.Mesh(paint(rope, '#cbb28a', 0.15, 4), mat); this.rope.name = 'low-stoker-rope';
     // the slabs in the flue's mouths
     const sl = mergeGeos([paint(new THREE.BoxGeometry(0.22, 2.6, 1.42).translate(0, 1.3, 0), '#9c5a42', 0.1, 6), paint(new THREE.BoxGeometry(0.26, 0.24, 1.5).translate(-0.02, 1.35, 0), '#4f978d', 0.06, 7), paint(new THREE.TorusGeometry(0.2, 0.05, 5, 12).rotateY(Math.PI / 2).translate(-0.18, 0.75, 0), '#cbb28a', 0.1, 8)]);
-    this.slabs = this.damp.map((D) => { const m = new THREE.Mesh(sl, mat); m.position.set(D.x, FY + 1.05, D.z); m.rotation.y = 0.216; m.castShadow = true; m.name = 'low-damper'; group.add(m); return m; });
+    this.slabs = new THREE.InstancedMesh(sl, mat, 2); this.slabs.castShadow = true; this.slabs.frustumCulled = false; this.slabs.name = 'low-dampers'; group.add(this.slabs);
     // the heat thrown out along the floor
     this.ringM = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 48, 1, true).translate(0, 0.5, 0), new THREE.ShaderMaterial({ uniforms: { uT: this.site.world.shared.uTime, uA: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -287,7 +289,7 @@ export class Stoker {
     this.bob.position.copy(this.weight); this.bob.rotation.set(this._bob * 0.3, this.yaw, lag * 0.5); const W = this.weight, d = Math.hypot(ex - W.x, ey - W.y - 0.72, ez - W.z); this.rope.position.set(ex, ey, ez); this._q.set(W.x - ex, W.y + 0.72 - ey, W.z - ez).normalize(); this.rope.quaternion.setFromUnitVectors(DOWN, this._q); this.rope.scale.set(1, Math.max(0.05, d), 1);
     this.matW.emissiveIntensity = this.flash * 0.9 + (this.alive && this.grounded && (this.state === 'choke' || this.state === 'turned') ? 0.18 + 0.1 * Math.sin(this.t * 7) : 0);
     this.loadS = (this.loadS || 0) + ((this.loadK || 0) - (this.loadS || 0)) * Math.min(1, dt * 10); this.load.scale.setScalar(Math.max(0.001, this.loadS)); this.load.visible = this.loadS > 0.02;
-    for (let i = 0; i < 2; i++) this.slabs[i].position.y = FY + 1.25 - this.damp[i].y * 1.25;
+    const y0 = this.damp[0].y + this.damp[1].y * 3; if (y0 !== this._sy) { this._sy = y0; const O = this._o; for (const D of this.damp) { O.position.set(D.x, FY + 1.25 - D.y * 1.25, D.z); O.rotation.set(0, 0.216, 0); O.scale.setScalar(1); O.updateMatrix(); this.slabs.setMatrixAt(D.i, O.matrix); } this.slabs.instanceMatrix.needsUpdate = true; }
     const R = this.ring, m = this.ringM; m.visible = !!R; if (R) { m.scale.set(R.r, 1.25, R.r); m.material.uniforms.uA.value = clamp01((R.max - R.r) / 1.2) * 0.9; }
   }
 }

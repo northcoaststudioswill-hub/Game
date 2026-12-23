@@ -75,16 +75,16 @@ export function groundH(x, z, base) {
     if (q > 13) h = lerp(h, Math.min(base, y), k);
   } else {
     const W = terrW(s), d = q - W;
+    const e = s > 101 ? Math.hypot(Math.max(0, s - 101) / 13, p / 17) * 15 - 15 : d, laid = s < LAID;
+    const out = Math.min(base, Math.max(YARD - 0.5, lin(s) - 0.5 * Math.max(0, e - 1)) + n * 1.6);
     if (s < 114 && d < 0) {
-      // (the terraces are laid floors, and the chambers' floors are their own: the ground keeps well under both)
-      h = terrY(s) - (s < LAID ? 0.7 : 0);
+      // (the terraces are laid floors, and the chambers' floors are their own: the ground keeps well under both, and
+      // falls away before their outer edge, so there is nothing to scramble up by)
+      h = terrY(s) - (laid ? 0.7 : 0);
       for (const C of CH) if (ellR(C, s, p) < 0.93) h = Math.min(h, C.f - 0.7);
       if (inNotch(s, p)) h = NOTCH.y - 0.7;
-    } else {
-      const e = s > 101 ? Math.hypot(Math.max(0, s - 101) / 13, p / 17) * 15 - 15 : d;
-      const out = Math.max(YARD - 0.5, lin(s) - 0.5 * Math.max(0, e - 1)) + n * 1.6;
-      h = Math.min(base, lerp(terrY(Math.min(s, 113)) - 0.7, out, smoothstep(0, 1.3, e)));
-    }
+      if (laid) h = lerp(h, Math.min(h, out), smoothstep(-2.2, -0.9, e));
+    } else h = laid ? out : lerp(terrY(Math.min(s, 113)) - 0.7, out, smoothstep(0, 1.3, e));
   }
   // (at the brow the land's own top is a little lower at the back: carried out level)
   return lerp(base, h, end);

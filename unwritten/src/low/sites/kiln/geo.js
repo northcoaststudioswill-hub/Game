@@ -166,6 +166,6 @@ export function pavers(s0, s1, p0, p1, y, { l = 1.25, w = 0.8, inside = () => tr
 /** A block in the kiln's frame (dressed courses), its corners worn. */
 export function block(strata, s0, s1, p0, p1, y0, y1, o = {}) {
   const s = (s0 + s1) / 2, p = (p0 + p1) / 2;
-  return prism(strata, { row: ROW.ARCH, outline: rect(wx(s, p), wz(s, p), (s1 - s0) / 2, (p1 - p0) / 2, YAW + (o.turn || 0)), y0, y1, rowH: 0.3, maxSeg: 0.9, amp: 0.03, erosion: 0.04, fracture: 0.04, chamfer: 0.07, coord: (q) => q.y * 0.55 + (o.c0 || 0), ...o });
+  return prism(strata, { row: ROW.ARCH, outline: rect(wx(s, p), wz(s, p), (s1 - s0) / 2, (p1 - p0) / 2, YAW + (o.turn || 0)), y0, y1, rowH: 0.42, maxSeg: 1.5, amp: 0.03, erosion: 0.04, fracture: 0.04, chamfer: 0.07, coord: (q) => q.y * 0.55 + (o.c0 || 0), ...o });
 }
 void clamp;

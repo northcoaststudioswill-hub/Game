@@ -10,6 +10,8 @@ import { paint, mergeGeos, saggarGeo } from '../../../meru/life/shapes.js';
 import { CH, TERR, STEPS, DOORS, PIT, STOKES, STACKS, BAGS, BAG, CRACK, FLIGHT, FLUE, FLUEUP, STACK, ROCK, DOOR, YARD, BROW, YAW, NOTCH, UX, UZ, terrW, terrY, ellR, wx, wz, onEll, profH } from './plan.js';
 import { shell, rib, arch, face, sheet, pavers, block, brickH } from './geo.js';
 import { slabs } from './collide.js';
+import { hearthParts } from './stoker.js';
+import { seatParts, potParts } from './rest.js';
 
 const n3 = (s, p, y, k = 0.8) => noise3(s * k, y * k, p * k) - 0.5;
 const door = (id) => DOORS.find((d) => d.id === id);
@@ -68,7 +70,7 @@ export function* build(site, group) {
   const brick = [], arches = [], fired = [];
   for (let k = 0; k < 6; k++) {
     const C = CH[k], big = k === 5;
-    brick.push(shell(S, C, { hole: holeOf(k), yBot: k ? CH[k - 1].f - 0.6 : YARD - 0.8, seg: big ? 80 : k ? 64 : 48, rows: big ? 26 : 22, seed: k * 7 + 1, c0: k * 0.37, amp: 0.08 }));
+    brick.push(shell(S, C, { hole: holeOf(k), yBot: k ? CH[k - 1].f - 0.6 : YARD - 0.8, seg: big ? 66 : k ? 54 : 44, rows: big ? 21 : 18, seed: k * 7 + 1, c0: k * 0.37, amp: 0.08 }));
     yield;
     const hole = holeOf(k), hr = (ds, dp, y) => hole(ds, dp, y - 0.05);
     for (const ds of k === 0 ? [-3.2, -0.6] : big ? [-7.6, -5.2, 5.4, 7.8] : [-4.3, -1.5, 3.1]) {
@@ -118,9 +120,9 @@ export function* build(site, group) {
   for (let k = 1; k < 6; k++) for (const sd of [-1, 1]) for (const ds of k === 5 ? [-4.5, 1.2, 6.2] : [0.6]) {
     const C = CH[k]; if ((k === 1 || k === 2) && sd > 0) continue; if (k === 3 && sd < 0) continue; if (k === 4 && sd < 0) continue; if (k === 5 && sd > 0 && ds < 6 && ds > 0) continue; if (k === 5 && sd > 0 && ds > 6) continue;
     const e = Math.sqrt(1 - (ds / C.a) ** 2) * C.b, s0 = C.s + ds - 0.75, s1 = C.s + ds + 0.75;
-    [[1.9, 2.6], [1.15, 4.6], [0.5, 6.2]].forEach(([o, h], i) => { const q0 = sd > 0 ? e - C.t + 0.15 : -e - o, q1 = sd > 0 ? e + o : -e + C.t - 0.15; fired.push(block(S, s0 + i * 0.12, s1 - i * 0.12, q0, q1, C.f - 0.8, C.f + h - 0.3, { row: ROW.WOOD, rowH: 0.36, coord: (q) => brickH(0.1 + k * 0.3 + q.y * 0.16), amp: 0.07 })); arches.push(block(S, s0 + i * 0.12 - 0.1, s1 - i * 0.12 + 0.1, sd > 0 ? q0 : q0 - 0.1, sd > 0 ? q1 + 0.1 : q1, C.f + h - 0.32, C.f + h, { c0: i * 0.7 + k, rowH: 0.16 })); });
+    [[1.9, 2.6], [1.15, 4.6], [0.5, 6.2]].forEach(([o, h], i) => { const q0 = sd > 0 ? e - C.t + 0.15 : -e - o, q1 = sd > 0 ? e + o : -e + C.t - 0.15; fired.push(block(S, s0 + i * 0.12, s1 - i * 0.12, q0, q1, C.f - 0.8, C.f + h - 0.3, { row: ROW.WOOD, rowH: 0.8, maxSeg: 1.7, coord: (q) => brickH(0.1 + k * 0.3 + q.y * 0.16), amp: 0.07 })); arches.push(block(S, s0 + i * 0.12 - 0.1, s1 - i * 0.12 + 0.1, sd > 0 ? q0 : q0 - 0.1, sd > 0 ? q1 + 0.1 : q1, C.f + h - 0.32, C.f + h, { c0: i * 0.7 + k, rowH: 0.3 })); });
+    if (sd > 0) yield;
   }
-  yield;
   { const F = FLIGHT, n = F.n; for (let i = 0; i < n; i++) arches.push(block(S, lerp(F.s0, F.s1, i / n), lerp(F.s0, F.s1, (i + 1) / n) + 0.1, F.p0, F.p1, F.y0 - 0.6, lerp(F.y0, F.y1, (i + 1) / n), { rowH: 0.9, maxSeg: 1.4, coord: (q) => q.y * 0.8 })); }
   for (const sd of [1, -1]) { const F = FLUEUP, n = F.n, q = (i) => sd * lerp(F.p0, F.p1, i / n); for (let i = 0; i < n; i++) arches.push(block(S, F.s0, F.s1, Math.min(q(i), q(i + 1)) - 0.05, Math.max(q(i), q(i + 1)) + 0.05, BROW - 0.6, lerp(F.y0, F.y1, (i + 1) / n), { rowH: 0.9, maxSeg: 1.4, coord: (q) => q.y * 0.8 })); }
   // the flue: a covered way of brick from 5's back to the stack, a rib over it every so often
@@ -138,9 +140,10 @@ export function* build(site, group) {
       const ins = (g) => (s, p) => !(i < 5 && ellR(CH[i + 1], s, p) < g) && !(i < 4 && ellR(CH[i + 2], s, p) < g);
       laid.push(sheet(S, s0, s1, p0, p1, y - 0.05, { seg: 1.6, inside: ins(0.9), coord: () => 3.1, cav: () => 0.25 }));
       laid.push(pavers(s0, s1, p0, p1, y, { inside: ins(0.96), seed: i * 3 + (sd > 0 ? 1 : 2), coord: (s, p, r) => (r > 0.82 ? 1.72 : r < 0.3 ? 3.55 : 3.3) + r * 0.2 }));
+      yield;
       if (edge && !notch) {
         stone.push(face(S, [[s0, out], [s1, out]], y - (i === 0 ? 5 : 6.4), y, 0, sd, { world: true, amp: 0.12, batter: 0.35, seg: 1.1, rowH: 0.45, seed: i }));
-        for (let s = s0; s < s1 - 0.4; s += 2.1) { const e = Math.min(s1, s + 2.0), up = noise2(s * 0.8, sd * 3) > 0.32 ? 0.16 : -0.1; arches.push(block(S, s, e, out - sd * 0.55 - 0.45, out - sd * 0.55 + 0.45, y - 0.5, y + up * 0.7, { rowH: 0.3, maxSeg: 1.2, c0: s * 0.2, turn: (noise2(s, 7) - 0.5) * 0.04 })); }
+        for (let s = s0; s < s1 - 0.4; s += 2.1) { const e = Math.min(s1, s + 2.0), up = noise2(s * 0.8, sd * 3) > 0.32 ? 0.16 : -0.1; arches.push(block(S, s, e, out - sd * 0.55 - 0.45, out - sd * 0.55 + 0.45, y - 0.5, y + up * 0.7, { rowH: 0.6, maxSeg: 2.4, c0: s * 0.2, turn: (noise2(s, 7) - 0.5) * 0.04 })); }
       }
     }
     // the front, facing down the hill, with a coping along its top
@@ -148,7 +151,7 @@ export function* build(site, group) {
     const spans = i === 5 ? [[-W, FLIGHT.p0], [FLIGHT.p1, W]] : [[-W, -3.6], [3.6, W]];
     for (const [a, b] of spans) {
       stone.push(face(S, [[sf, a], [sf, b]], low - 0.6, T.y, -1, 0, { world: true, amp: 0.12, batter: 0.25, seg: 1.1, rowH: 0.45, seed: i + 20 }));
-      for (let p = a; p < b - 0.4; p += 1.9) { const e = Math.min(b, p + 1.82); if (i < 5 && (ellR(CH[Math.min(5, i + 1)], sf + 0.3, (p + e) / 2) < 1.0 || (i && ellR(CH[i], sf + 0.3, (p + e) / 2) < 1))) continue; arches.push(block(S, sf - 0.12, sf + 0.75, p, e, T.y - 0.42, T.y + 0.02, { rowH: 0.3, maxSeg: 1.2, c0: p * 0.3 })); }
+      for (let p = a; p < b - 0.4; p += 1.9) { const e = Math.min(b, p + 1.82); if (i < 5 && (ellR(CH[Math.min(5, i + 1)], sf + 0.3, (p + e) / 2) < 1.0 || (i && ellR(CH[i], sf + 0.3, (p + e) / 2) < 1))) continue; arches.push(block(S, sf - 0.12, sf + 0.75, p, e, T.y - 0.42, T.y + 0.02, { rowH: 0.5, maxSeg: 2.4, c0: p * 0.3 })); }
     }
     yield;
   }
@@ -175,9 +178,10 @@ export function* build(site, group) {
   // ---- the stack
   brickStack(S, arches, fired); yield;
 
-  add([...brick, ...fired], M.brick, 'shells'); yield;
   // ---- the rock on the brow and its door
   rockAndDoor(site, S, stone, arches, group); yield;
+  hearthParts(world, fired, arches); yield; seatParts(world, arches); yield;
+  add([...brick, ...fired], M.brick, 'shells'); yield;
   add(arches, M.dressed, 'dressed'); yield;
   add(stone, M.stone, 'stone'); yield;
   yield* furniture(site, group, rng);
@@ -186,9 +190,9 @@ export function* build(site, group) {
 function brickStack(S, out, fired) {
   const x = wx(STACK.s, 0), z = wz(STACK.s, 0), H = STACK.H, y = STACK.y0;
   const prof = (v) => { const h = v * H; let r = lerp(STACK.r, STACK.r1, Math.pow(v, 0.8)); if (h < 1.6) r += 0.55; else if (h < 2.2) r += 0.3; for (const b of [7.2, 13.4, 19]) if (Math.abs(h - b) < 0.36) r += 0.26; if (v > 0.93) r += (v - 0.93) * 9; return [r, y + h]; };
-  const g = revolve(S, { x, y, z, row: ROW.WOOD, nu: 28, nv: 68, profile: prof, coord: (p) => { const h = p.y - y; for (const b of [7.2, 13.4, 19]) if (Math.abs(h - b) < 0.4) return b === 13.4 ? 3.68 : 2.72; return h > H * 0.93 ? 3.68 : brickH(h * 0.09 + 0.1); }, amp: 0.09, erosion: 0.07, fracture: 0.05, fullH: true });
+  const g = revolve(S, { x, y, z, row: ROW.WOOD, nu: 22, nv: 46, profile: prof, coord: (p) => { const h = p.y - y; for (const b of [7.2, 13.4, 19]) if (Math.abs(h - b) < 0.4) return b === 13.4 ? 3.68 : 2.72; return h > H * 0.93 ? 3.68 : brickH(h * 0.09 + 0.1); }, amp: 0.09, erosion: 0.07, fracture: 0.05, fullH: true });
   fired.push(g);
-  fired.push(revolve(S, { x, y, z, row: ROW.WOOD, nu: 24, nv: 4, inside: true, profile: (v) => [lerp(STACK.r1 + 0.32, STACK.r1 - 0.35, v), y + H * lerp(1, 0.86, v)], coord: (p) => p.y * 0.5, amp: 0, erosion: 0 }));
+  fired.push(revolve(S, { x, y, z, row: ROW.WOOD, nu: 16, nv: 3, inside: true, profile: (v) => [lerp(STACK.r1 + 0.32, STACK.r1 - 0.35, v), y + H * lerp(1, 0.86, v)], coord: (p) => p.y * 0.5, amp: 0, erosion: 0 }));
   // eight feet round it, on the brow
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.39, s = STACK.s + Math.cos(a) * 3.9, p = Math.sin(a) * 3.9; if (Math.abs(p) < 1.7 && s < STACK.s) continue; out.push(block(S, s - 0.5, s + 0.5, p - 0.5, p + 0.5, BROW - 0.6, BROW + 2.6, { turn: -a, c0: i, scale: (v) => 1 - v * 0.3 })); }
 }
@@ -196,8 +200,8 @@ function brickStack(S, out, fired) {
 function rockAndDoor(site, S, stone, dressed, group) {
   const x = wx(ROCK.s, ROCK.p), z = wz(ROCK.s, ROCK.p), co = (p) => p.y + S.warp(p.x, p.y, p.z), D = DOOR, zf = D.z, fw = 2.5, fh = 7.2, pale = () => 0.12;
   // the hill's last rock: a leaning mass and a lower one behind it
-  stone.push(butte(S, { x: x + 0.6, z: z + 1.0, y0: BROW - 3, height: 15.5, radius: 6.0, sx: 1.25, sz: 0.98, seed: 43, leanZ: 0.06, leanX: 0.05, profile: [[0, 1.14], [0.22, 1.04], [0.5, 1.0], [0.72, 0.84], [0.88, 0.74], [1, 0.42]], lobes: 0.34, lobeFreq: 1.7, amp: 0.42, erosion: 0.3, fracture: 0.34, rowH: 0.36, segLen: 0.6 }));
-  stone.push(butte(S, { x: x + 6.4, z: z + 3.2, y0: BROW - 5, height: 10.5, radius: 4.0, sx: 1.1, sz: 1.2, seed: 12, profile: [[0, 1.2], [0.6, 1.0], [1, 0.5]], lobes: 0.36, amp: 0.36, erosion: 0.26, fracture: 0.3, rowH: 0.4, segLen: 0.7 }));
+  stone.push(butte(S, { x: x + 0.6, z: z + 1.0, y0: BROW - 3, height: 15.5, radius: 6.0, sx: 1.25, sz: 0.98, seed: 43, leanZ: 0.06, leanX: 0.05, profile: [[0, 1.14], [0.22, 1.04], [0.5, 1.0], [0.72, 0.84], [0.88, 0.74], [1, 0.42]], lobes: 0.34, lobeFreq: 1.7, amp: 0.42, erosion: 0.3, fracture: 0.34, rowH: 0.5, segLen: 0.85 }));
+  stone.push(butte(S, { x: x + 6.4, z: z + 3.2, y0: BROW - 5, height: 10.5, radius: 4.0, sx: 1.1, sz: 1.2, seed: 12, profile: [[0, 1.2], [0.6, 1.0], [1, 0.5]], lobes: 0.36, amp: 0.36, erosion: 0.26, fracture: 0.3, rowH: 0.55, segLen: 0.9 }));
   // the face cut back flat in it, of one pale bed, with the doorway let into that: straight jambs, a straight head
   const box = (x0, x1, y0, y1, z0, z1, o = {}) => dressed.push(prism(S, { row: ROW.ARCH, outline: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y0, y1, rowH: 0.7, maxSeg: 1.0, amp: 0, erosion: 0.004, chamfer: 0.05, coord: pale, ...o }));
   const hw = D.w / 2, g = 0.07;
@@ -207,7 +211,7 @@ function rockAndDoor(site, S, stone, dressed, group) {
   // the slab: one leaf, its face an arm's length in, a plain margin worked round it; the seam is heat.js's light
   const leaf = new THREE.BoxGeometry(D.w, D.h, 0.4, 1, 1, 1); leaf.translate(D.x, BROW + D.h / 2 + 0.01, zf + 0.62);
   const pan = new THREE.BoxGeometry(D.w - 0.5, D.h - 0.5, 0.06); pan.translate(D.x, BROW + D.h / 2 + 0.01, zf + 0.4);
-  site.mesh(mergeGeos([paint(leaf, '#bdb3a0', 0.02, 3), paint(pan, '#cbc2b0', 0.02, 4)]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), { name: 'low-kiln-door', parent: group });
+  site.mesh(mergeGeos([paint(leaf, '#bdb3a0', 0.02, 3), paint(pan, '#cbc2b0', 0.02, 4), ...potParts(site.world)]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 }), { name: 'low-kiln-plain', parent: group });
   for (const [i, d] of [[0, 1.1], [1, 2.2]]) dressed.push(prism(S, { row: ROW.ARCH, outline: [[D.x - 1.8 - i * 0.5, zf - d], [D.x + 1.8 + i * 0.5, zf - d], [D.x + 1.8 + i * 0.5, zf + 0.6], [D.x - 1.8 - i * 0.5, zf + 0.6]], y0: BROW - 0.6, y1: BROW + 0.09 - i * 0.05, rowH: 0.3, amp: 0, erosion: 0.004, coord: () => 0.12 + i * 1.7 }));
   void co;
 }
