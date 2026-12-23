@@ -27,7 +27,7 @@ export class Lake {
     const [px, pz] = worksAt(0, WORKS.hz + 1.6);
     const U = this.U = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       uTime: { value: 0 }, uLevel: { value: this.level }, uZen: { value: new THREE.Color('#7fb2b6') }, uMid: { value: new THREE.Color('#bcd6cf') }, uHor: { value: new THREE.Color('#e4dcc4') }, uSun: { value: new THREE.Color('#fff0d1') }, uSunDir: { value: new THREE.Vector3(0.3, 0.8, 0.2) },
-      uDay: { value: 1 }, uPlayer: { value: new THREE.Vector4(0, 0, 0, 0) }, uFoe: { value: new THREE.Vector4(0, 0, 0, 0) }, uPull: { value: new THREE.Vector4(px, pz, 0, 0) }, uSurge: { value: new THREE.Vector4(0, 0, 0, 0) }, uSurgeP: { value: new THREE.Vector4(0, 0, 0, 0) }, uCast: { value: new THREE.Vector4(0, 0, 1, 9) },
+      uDay: { value: 1 }, uPlayer: { value: new THREE.Vector4(0, 0, 0, 0) }, uFoe: { value: new THREE.Vector4(0, 0, 0, 0) }, uPull: { value: new THREE.Vector4(px, pz, 0, 0) }, uSurge: { value: new THREE.Vector4(0, 0, 0, 0) }, uSurgeP: { value: new THREE.Vector4(0, 0, 0, 0) }, uCast: { value: new THREE.Vector4(0, 0, 1, 9) }, uMark: { value: new THREE.Vector4(0, 0, 0, 0) }, uMarkB: { value: new THREE.Vector4(0, 0, 0, 0) },
     }]);
     if (sun) U.uSunDir.value = sun;
     const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, fog: true,
@@ -36,7 +36,7 @@ export class Lake {
         void main() { vW = vec3(position.x, uLevel, position.z); vDepth = uLevel - aFloor; vec4 mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
         }`,
-      fragmentShader: `uniform float uTime, uDay, uLevel; uniform vec3 uZen, uMid, uHor, uSun, uSunDir; uniform vec4 uPlayer, uFoe, uPull, uSurge, uSurgeP, uCast; varying float vDepth; varying vec3 vW;
+      fragmentShader: `uniform float uTime, uDay, uLevel; uniform vec3 uZen, uMid, uHor, uSun, uSunDir; uniform vec4 uPlayer, uFoe, uPull, uSurge, uSurgeP, uCast, uMark, uMarkB; varying float vDepth; varying vec3 vW;
         #include <common>
         #include <fog_pars_fragment>
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -52,6 +52,14 @@ export class Lake {
           vec2 df = p - uFoe.xz; float fd = length(df) + 0.01, rf = sin(fd * 6.0 - uTime * 6.0) * exp(-fd * 0.55) * uFoe.w; dn += df / fd * rf * 0.22;
           // a net's weights come down on it in a ring (net.js; uCast: where, how wide, how long ago)
           float ca = 0.0; if (uCast.w < 2.6) { vec2 dc = p - uCast.xy; float a0 = floor(atan(dc.y, dc.x) / 0.392699 + 0.5) * 0.392699; vec2 cw = dc - vec2(cos(a0), sin(a0)) * uCast.z; float wd = length(cw) + 0.01, cr = wd - uCast.w * 0.62, cs = sin(cr * 30.0) * exp(-cr * cr * 60.0) * exp(-uCast.w * 1.5); dn += cw / wd * cs * 0.34; ca = abs(cs) * 0.5 + smoothstep(0.17, 0.02, wd) * exp(-uCast.w * 7.0) * 2.2; }
+          // where the keeper is about to come down, the water shivers first (uMark: from, along, how hard, and over 1 when it has let go;
+          // uMarkB: x 0 a strip: half its width, from, to. x 1 or -1 a round: which way, from r, to r, how far round)
+          float mk = 0.0; if (uMark.w > 0.01) { vec2 mp = p - uMark.xy, md = vec2(sin(uMark.z), cos(uMark.z)); float al = dot(mp, md), ac = dot(mp, vec2(md.y, -md.x)), in1;
+            if (uMarkB.x == 0.0) in1 = min(uMarkB.y - abs(ac), min(al - uMarkB.z, uMarkB.w - al)); else { float mr = length(mp), ma = atan(ac, al) * uMarkB.x; if (ma < -0.3) ma += 6.28318; in1 = min(min(mr - uMarkB.y, uMarkB.z - mr), (uMarkB.w - ma) * 1.5); }
+            float go = clamp(uMark.w - 1.0, 0.0, 1.0), kk = min(uMark.w, 1.0), ins = smoothstep(0.0, 0.10, in1), rim = ins * (1.0 - smoothstep(0.06, 0.34, in1));
+            in1 += (vn(p * 3.1 + uTime * 0.7) - 0.5) * 0.34; ins = smoothstep(0.0, 0.16, in1); rim = ins * (1.0 - smoothstep(0.05, 0.42, in1)) * (0.25 + 0.95 * vn(p * 7.0 - uTime * 1.9));
+            vec2 q = p * 5.5, qi = floor(q); vec2 qo = q - qi - 0.5 - (vec2(hash(qi), hash(qi + 7.7)) - 0.5) * 0.5; float ql = length(qo) + 0.01, qr = sin(ql * 24.0 - uTime * 34.0 - hash(qi) * 6.0) * smoothstep(0.5, 0.1, ql);
+            dn += qo / ql * qr * ins * kk * 0.42; mk = (max(qr, 0.0) * 0.45 * ins + rim * (0.22 + 0.50 * go)) * kk + ins * go * 0.10; }
           // the pull of the gate: the water going down round one place
           vec2 dq = p - uPull.xy; float qd = length(dq) + 0.01, sw = 0.0;
           if (uPull.z > 0.01) { float an = atan(dq.y, dq.x); sw = (0.5 + 0.5 * sin(an * 3.0 + log(qd) * 7.0 + uTime * 5.0)) * exp(-qd * 0.13) * uPull.z; dn += vec2(-dq.y, dq.x) / qd * sw * 0.22; }
@@ -73,7 +81,7 @@ export class Lake {
           vec3 deep = mix(vec3(0.060, 0.155, 0.135), vec3(0.020, 0.070, 0.070), smoothstep(0.5, 6.0, depth)) * (0.08 + 0.92 * uDay);
           vec3 body = mix(vec3(0.17, 0.27, 0.22) * (0.10 + 0.90 * uDay), deep, smoothstep(0.0, 1.6, depth));
           vec3 col = mix(body, sky, fres); float edge = 1.0 - smoothstep(0.0, 0.07, depth + (w2 - 0.5) * 0.03);
-          float foam = edge * 0.35 + ca + abs(ring) * 0.10 + abs(rf) * 0.12 + sw * smoothstep(0.55, 0.9, w2 * 0.6 + sw * 0.6) * 1.2 + smoothstep(0.35, 1.0, bank + (w2 - 0.5) * 0.5) * 1.1;
+          float foam = edge * 0.35 + ca + mk + abs(ring) * 0.10 + abs(rf) * 0.12 + sw * smoothstep(0.55, 0.9, w2 * 0.6 + sw * 0.6) * 1.2 + smoothstep(0.35, 1.0, bank + (w2 - 0.5) * 0.5) * 1.1;
           col += uHor * foam * (0.12 + 0.5 * uDay) + uSun * glint * uDay;
           float alpha = clamp(mix(0.13, 0.68, smoothstep(0.0, 2.3, depth)) + fres * 0.85 + foam * 0.5 + glint, 0.0, 0.97) * smoothstep(0.0, 0.03, depth);
           gl_FragColor = vec4(col, alpha);
@@ -168,6 +176,8 @@ export class Lake {
     U.uCast.value.w += dt;
     P.set(p.x, p.y, p.z, P.w + (w - P.w) * (1 - Math.exp(-5 * dt)));
   }
+  /** The keeper's stroke, before it lands. k 0..1 as it winds up, to 2 once it has let go. */
+  mark(x, z, yaw, k, kind = 0, a = 0, b = 0, c = 0) { this.U.uMark.value.set(x, z, yaw, k); this.U.uMarkB.value.set(kind, a, b, c); }
   /** A ring of sixteen small splashes round (x, z), r out. */
   cast(x, z, r) { this.U.uCast.value.set(x, z, r, 0); }
   /** The keeper's surge, drawn: from (x, z) going (fx, fz), `s` metres on, half as wide as `hw`, `k` strong. */

@@ -65,8 +65,12 @@ export class Keeper {
   *build(group, col) {
     const part = () => { const B = new Blocks(), spans = []; return { B, add(c, f) { const a = B.pos.length / 3; f(B); spans.push([a, B.pos.length / 3, new THREE.Color(c)]); return this; }, build() {
       const n = B.pos.length / 3, c = new Float32Array(n * 3), sed = B.sed, pos = B.pos; for (const [a, b, q] of spans) for (let i = a; i < b; i++) { const k = 0.62 + 0.5 * sed[i * 3 + 1] + 0.05 * Math.sin(pos[i * 3 + 1] * 23 + pos[i * 3] * 9); c[i * 3] = q.r * k; c[i * 3 + 1] = q.g * k; c[i * 3 + 2] = q.b * k; }
-      const g = B.build(); g.deleteAttribute('aSed'); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; } }; };
+      const g = B.build(); g.deleteAttribute('aSed'); { const h = new Float32Array(n), H = B.hang || []; for (const [a, b, y, l] of H) for (let i = a; i < b; i++) h[i] = clamp01((y - pos[i * 3 + 1]) / l); g.setAttribute('aHang', new THREE.BufferAttribute(h, 1)); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; } }; };
     const mat = this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, emissive: '#ffe2bc', emissiveIntensity: 0, side: THREE.DoubleSide });
+    this.hang = { value: new V3() }; mat.onBeforeCompile = (sh) => { sh.uniforms.uHang = this.hang; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHang; uniform vec3 uHang;').replace('#include <begin_vertex>', 'vec3 transformed = position; { float hk = aHang * aHang, hp = position.x * 5.0; transformed += (uHang * (0.8 + 0.4 * sin(hp)) + vec3(0.02 * sin(hp * 2.1), 0.0, 0.0)) * hk; }');
+      // (its posts are not to fill the view when it stands between: thinned right before the eye)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        { float nk = smoothstep(1.0, 2.6, length(vViewPosition)); vec2 q = floor(mod(gl_FragCoord.xy, 4.0)); float b = (mod(q.x * 2.0 + q.y * 3.0 + floor(q.x * 0.5) + floor(q.y * 0.5) * 2.0, 4.0) * 4.0 + mod(q.x + q.y * 2.0, 4.0) + 0.5) / 16.0; if (b > nk + 0.02) discard; }`); };
     const M = (p, name, parent) => { const m = new THREE.Mesh(p.build(), mat); m.name = 'low-town-keeper-' + name; m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
     const root = this.root = new THREE.Group(), body = this.body = new THREE.Group(); root.name = 'low-town-keeper'; root.add(body); group.add(root);
     { const p = part(), W = K.W; const r = makeRng(12);
@@ -86,7 +90,10 @@ export class Keeper {
       for (let i = 0; i < 9; i++) p.add(i % 3 ? COL.stone : COL.slab2, (B) => B.box(-0.78 + (i % 5) * 0.38 + (i > 4 ? 0.2 : 0), -0.63 + r.range(-0.08, 0.08), 0.15 + r() * 0.05, 0.13, r() * 3, 0.86, 1.18 + (i > 4 ? 0.2 : 0) + r() * 0.08, { ch: 0.07 }));
       p.add(COL.wheel, (B) => { B.box(0.46, -0.44, 0.045, 0.045, 0, 1.42, 3.4, { ch: 0.01, bottom: true }); B.box(0.46, -0.44, 0.12, 0.06, 0, 1.3, 1.44, { ch: 0.03, bottom: true }); });
       // what has grown on it hangs in strings from the beam
-      for (let i = 0; i < 13; i++) { const x = -1.35 + i * 0.226, l = 0.18 + r() * 0.55, z = i % 2 ? 0.335 : -0.335; if (Math.abs(x) < 0.12) continue; p.add(COL.weed, (B) => B.quad([x - 0.035, 3.26, z], [x + 0.035, 3.26, z], [x + 0.012, 3.26 - l, z * 1.03], [x - 0.012, 3.26 - l, z * 1.03], [0, 0, Math.sign(z)], 0, 0, 0, 0, 0.7)); }
+      const str = (x, y, z, l, w, c, n = 3) => p.add(c, (B) => { const a = B.pos.length / 3; for (let j = 0; j < n; j++) { const y0 = y - l * j / n, y1 = y - l * (j + 1) / n, w0 = w * (1 - 0.6 * j / n), w1 = w * (1 - 0.6 * (j + 1) / n); B.quad([x - w0, y0, z], [x + w0, y0, z], [x + w1, y1, z], [x - w1, y1, z], [0, 0, Math.sign(z) || 1], 0, 0, 0, 0, 0.7); } (B.hang || (B.hang = [])).push([a, B.pos.length / 3, y, 1.0]); });
+      for (let i = 0; i < 26; i++) { const x = -1.42 + i * 0.114, l = 0.22 + r() * (i % 3 ? 0.5 : 1.0), z = i % 2 ? 0.335 : -0.335; if (Math.abs(x) < 0.12) continue; str(x, 3.26, z, l, 0.034, COL.weed); }
+      // and two ends of the ropes it was hauled about by, knotted, off its corners
+      for (const s of [-1, 1]) { str(s * 1.5, 3.3, 0.12 * s, 1.35, 0.03, '#a58a5e', 5); str(s * 1.47, 3.3, -0.1 * s, 0.95, 0.03, '#a58a5e', 4); }
       this.frame = M(p, 'frame', body); } yield;
     { // the slab, its foot shod, ribbed; and the toothed bar it hangs on
       const p = part(), w = K.W - 0.24; for (let i = 0; i < 4; i++) p.add(i & 1 ? COL.slab : COL.slab2, (B) => B.box(0, 0.12, w, 0.12, 0, 0.16 + i * 0.4, 0.55 + i * 0.4, { ch: 0.018, k: 0.76 })); p.add(COL.shoe, (B) => B.box(0, 0.12, w + 0.01, 0.15, 0, 0, 0.17, { ch: 0.045, bottom: true }));
@@ -104,8 +111,8 @@ export class Keeper {
       this.cracks = M(p, 'cracks', this.slab); this.cracks.castShadow = false; this.cracks.visible = false; }
     yield;
     // the bank of water it shoves: a long low curl, foam at its head
-    { const nu = 16, nv = 7, pos = [], colr = [], idx = [], prof = [[-2.6, 0, 0.0], [-1.7, 0.11, 0.0], [-0.9, 0.31, 0.05], [-0.4, 0.5, 0.2], [-0.06, 0.6, 1], [0.12, 0.52, 0.9], [0.17, 0.3, 0.1], [0.24, 0.1, 0.15], [0.5, 0, 0.8]], A = new THREE.Color('#33594f'), F = new THREE.Color('#d3dccb'), c = new THREE.Color(); void nv;
-      for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, e = Math.sqrt(Math.max(0, 1 - u * u * u * u)); for (const [z, y, f] of prof) { const q = 0.5 + 0.5 * Math.sin(i * 2.4 + z * 5); pos.push(u * K.surge.half, y * e * (0.94 + 0.08 * Math.sin(i * 1.1)), z - 0.7 * u * u); c.copy(A).lerp(F, clamp01(f * (0.35 + 0.5 * q))); colr.push(c.r, c.g, c.b); } }
+    { const nu = 26, nv = 7, pos = [], colr = [], idx = [], prof = [[-2.6, 0, 0.0], [-1.7, 0.11, 0.0], [-0.9, 0.31, 0.05], [-0.4, 0.5, 0.2], [-0.06, 0.6, 1], [0.12, 0.52, 0.9], [0.17, 0.3, 0.1], [0.24, 0.1, 0.15], [0.5, 0, 0.8]], A = new THREE.Color('#33594f'), F = new THREE.Color('#d3dccb'), c = new THREE.Color(); void nv;
+      for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, e = Math.sqrt(Math.max(0, 1 - u * u * u * u)); for (const [z, y, f] of prof) { const q = 0.5 + 0.5 * Math.sin(i * 2.4 + z * 5) * Math.cos(i * 1.3); pos.push(u * K.surge.half, y * e * (0.94 + 0.08 * Math.sin(i * 1.1) + (y > 0.4 ? 0.06 * Math.sin(i * 2.9 + z * 7) : 0)), z - 0.7 * u * u); c.copy(A).lerp(F, clamp01(f * (0.55 + 0.55 * q))); colr.push(c.r, c.g, c.b); } }
       const w = prof.length; for (let i = 0; i < nu; i++) for (let j = 0; j < w - 1; j++) { const a = i * w + j, b = a + w; idx.push(a, a + 1, b, b, a + 1, b + 1); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.setIndex(idx); g.computeVertexNormals();
       const m = this.waveMesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, transparent: true, opacity: 0.88, side: THREE.DoubleSide })); m.name = 'low-town-surge'; m.visible = false; m.renderOrder = 6; group.add(m); }
@@ -183,7 +190,7 @@ export class Keeper {
       case 'gateGo': this._slab(0.7, dt, 1); if (this._walk(dt, GATE_AT.x, GATE_AT.z, 0.8, 1.15) || this.t > 9) this.enter('gateShut'); break;
       case 'gateShut': this._gateShut(dt); break;
       case 'dragged': this._dragged(dt); break;
-      case 'recover': this.pitchTo = 0; this.rollTo = 0; this._slab(0.12, dt, 1.6); if (this.t > this.rec) this._next(K.pause * this.k); break;
+      case 'recover': this.pitchTo = 0.05 * Math.exp(-this.t * 4) * Math.sin(this.t * 13); this.rollTo = 0; this._slab(0.12, dt, 1.6); if (this.t > this.rec) this._next(K.pause * this.k); break;
     }
     this._pose(dt);
   }
@@ -200,7 +207,7 @@ export class Keeper {
     }
     Q.t += dt; if (Q.t < 0) return false; const u = clamp01(Q.t / Q.T), e = u * u * (3 - 2 * u); this.yaw = Q.a0 + Q.da * e; F.x = Q.px - Q.s * K.W * Math.cos(this.yaw); F.z = Q.pz + Q.s * K.W * Math.sin(this.yaw); this._keep();
     this.rollTo = -Q.s * 0.085 * Math.sin(Math.PI * u); this.pitchTo = 0.05 * Math.sin(Math.PI * u);
-    if (u >= 1) { this.stepS = null; const fx = F.x - Q.s * K.W * Math.cos(this.yaw), fz = F.z + Q.s * K.W * Math.sin(this.yaw); S.foot(this._snd(), this._p.set(fx, COURT, fz)); this._splash(fx, fz, 0.8); this.rollTo = 0; this.pitchV += 0.25; const G = this.link.game, P = this.ctx.pos; if (G && G.cam && Math.hypot(P.x - F.x, P.z - F.z) < 7) G.cam.shake = Math.max(G.cam.shake, 0.012); }
+    if (u >= 1) { this.stepS = null; const fx = F.x - Q.s * K.W * Math.cos(this.yaw), fz = F.z + Q.s * K.W * Math.sin(this.yaw); S.foot(this._snd(), this._p.set(fx, COURT, fz)); this._splash(fx, fz, 0.8); this.rollTo = Q.s * 0.022; this.pitchV += 0.45; const G = this.link.game, P = this.ctx.pos; if (G && G.cam && Math.hypot(P.x - F.x, P.z - F.z) < 7) G.cam.shake = Math.max(G.cam.shake, 0.012); }
     return false;
   }
   _keep() {
@@ -242,7 +249,7 @@ export class Keeper {
 
   // ---- the drop
   _dropWind(dt, P) {
-    const W = K.drop.wind * this.k, D = K.drop; this.pitchTo = -0.10 * clamp01(this.t / (W - D.tell));
+    const W = K.drop.wind * this.k, D = K.drop; { const u = clamp01(this.t / (W - D.tell)); this.pitchTo = this.told ? -0.19 : -0.13 * u * u; }
     if (this.t < W - D.tell) { this._turn(dt, P, 1.5); this.lift = Math.max(this.lift, lerp(0.3, 1.98, Math.ceil(this.t / (W - D.tell) * 7) / 7)); this._ticks(); }
     else if (!this.told) { this.told = true; this.toldAt = this.link.clock; this.lift = 1.98; this.flash = 0.7; S.letgo(this._snd(), this.F); }
     if (this.t >= W) { const o = this.toldAt; this.enter('drop'); this.told = true; this.toldAt = o; this.hitD = false; this.x0 = this.F.x; this.z0 = this.F.z; }
@@ -253,7 +260,7 @@ export class Keeper {
     this.lift = 0; const rx = P.x - this.x0, rz = P.z - this.z0, lz = rx * fx + rz * fz, lx = rx * fz - rz * fx, up = P.y - COURT;
     if (lz > 0.25 && lz < D.reach + 0.3 && Math.abs(lx) < D.half + 0.2 && up < 2.2) { const r = this.link.hurt(this._p.set(this.F.x, COURT + 1, this.F.z), D.dmg, D.push, null); if (r === 'hit') { this.stats.dropHits++; } }
     const ix = this.x0 + fx * 1.5, iz = this.z0 + fz * 1.5, jam = BLOCKS.some((b) => Math.hypot(b.x - ix, b.z - iz) < 1.5); S.slam(this._snd(), this._p.set(ix, COURT, iz)); this._splash(ix, iz, 1.8); const G = this.link.game; if (G && G.cam && Math.hypot(P.x - ix, P.z - iz) < 12) G.cam.shake = Math.max(G.cam.shake, 0.09); if (G && G.input) G.input.rumble(0.5, 0.3, 140);
-    this.stuckFor = jam ? D.jam : D.stuck * this.k; this.enter('stuck'); if (jam && this.onToast) this.onToast('jam');
+    this.pitchV -= 3.4; this.jolt = 1; this.bounce = 1; this._splash(ix + fz * 0.9, iz - fx * 0.9, 1.1); this._splash(ix - fz * 0.9, iz + fx * 0.9, 1.1); this.stuckFor = jam ? D.jam : D.stuck * this.k; this.enter('stuck'); if (jam && this.onToast) this.onToast('jam');
   }
   _stuck(dt) {
     const T = this.stuckFor, u = this.t / T; this.pitchTo = u < 0.72 ? 0.3 + 0.02 * Math.sin(this.t * 14) * (u > 0.35 ? 1 : 0.2) : 0; if (u > 0.72) this._slab(0.12, dt, 1.2);
@@ -262,9 +269,9 @@ export class Keeper {
 
   // ---- the swing
   _swingWind(dt) {
-    const Q = this.sw, W = K.swing.wind * this.k; this._slab(0.12, dt, 2); this.rollTo = -Q.s * 0.3 * clamp01(this.t / (W * 0.7));
+    const Q = this.sw, W = K.swing.wind * this.k; this._slab(0.12, dt, 2); this.rollTo = -Q.s * (this.told ? 0.38 : 0.3 * clamp01(this.t / (W * 0.6)) ** 2);
     // (it draws back a little the other way before it goes)
-    this.yaw = Q.a0 - Q.dir * 0.28 * smoothstep(0, W * 0.8, this.t); this._pivot(Q);
+    this.yaw = Q.a0 - Q.dir * 0.36 * smoothstep(0, W * 0.85, this.t); this._pivot(Q);
     if (!this.told && this.t > W - K.swing.tell) { this.told = true; this.toldAt = this.link.clock; this.flash = 0.6; S.letgo(this._snd(), this.F, 0.6); }
     if (this.t >= W) { const o = this.toldAt; this.enter('swing'); this.told = true; this.toldAt = o; Q.a1 = this.yaw; S.surge(this._snd(), this.F, 0.45); }
   }
@@ -278,7 +285,7 @@ export class Keeper {
         Q.hit = true; const at = this._p.set(P.x - Math.cos(b) * Q.dir * 0.9, COURT + 1, P.z + Math.sin(b) * Q.dir * 0.9), r = this.link.hurt(at, N.dmg, N.push, at.clone(), this.toldAt); if (r === 'hit') this.stats.swingHits++; else if (r === 'parried') { this._turned(); return; }
       }
     }
-    if (u >= 1) { this.F.y = COURT; const fx = Q.px - 2 * Q.s * K.W * Math.cos(this.yaw), fz = Q.pz + 2 * Q.s * K.W * Math.sin(this.yaw); S.foot(this._snd(), this._p.set(fx, COURT, fz), 1.4); this._splash(fx, fz, 1.4); this.sw = null; this._keep(); this.rec = N.rec * this.k; this.enter('recover'); }
+    if (u >= 1) { this.F.y = COURT; const fx = Q.px - 2 * Q.s * K.W * Math.cos(this.yaw), fz = Q.pz + 2 * Q.s * K.W * Math.sin(this.yaw); S.foot(this._snd(), this._p.set(fx, COURT, fz), 1.4); this._splash(fx, fz, 1.4); this.roll = -Q.s * 0.05; this.pitchV += 1.1; this.jolt = 0.7; this.sw = null; this._keep(); this.rec = N.rec * this.k; this.enter('recover'); }
   }
   _turned() { this.stats.turned++; this.link.parryFeel(this._p.set(this.F.x, COURT + 1.2, this.F.z)); if (this.stats.turned === 1 && this.onToast) this.onToast('turned'); this.sw = null; this._keep(); this.enter('reel'); this.pitchV -= 2.2; this.jolt = 1; }
 
@@ -342,14 +349,30 @@ export class Keeper {
   _pose(dt) {
     // (its lean is a weight on a spring: it goes past, and comes back)
     if (dt > 0) { this.pitchV += ((this.pitchTo - this.pitch) * 130 - this.pitchV * 13) * dt; this.pitch += this.pitchV * dt; this.roll += (this.rollTo - this.roll) * Math.min(1, dt * 11); }
+    // what hangs on it comes after: the beam's own movement, felt late
+    { const V = this.hv || (this.hv = { x: 0, z: 0, vx: 0, vz: 0, px: null, pz: 0, bx: 0, bz: 0 }), c = Math.cos(this.yaw), s = Math.sin(this.yaw), bx = this.F.x + s * Math.sin(this.pitch) * 3.3 - c * Math.sin(this.roll) * 3.3, bz = this.F.z + c * Math.sin(this.pitch) * 3.3 + s * Math.sin(this.roll) * 3.3;
+      if (dt > 0) { if (V.px === null) { V.px = bx; V.pz = bz; } const mx = clamp((bx - V.px) / dt, -9, 9), mz = clamp((bz - V.pz) / dt, -9, 9); V.px = bx; V.pz = bz; V.vx += (-mx * 0.16 - V.x) * 60 * dt - V.vx * 3.2 * dt; V.vz += (-mz * 0.16 - V.z) * 60 * dt - V.vz * 3.2 * dt; V.x = clamp(V.x + V.vx * dt, -0.9, 0.9); V.z = clamp(V.z + V.vz * dt, -0.9, 0.9); }
+      const lx = V.x * c - V.z * s, lz = V.x * s + V.z * c; if (this.hang) this.hang.value.set(lx - Math.sin(this.roll) * -0.9, 0.35 * Math.hypot(lx, lz), lz - Math.sin(this.pitch) * 0.9); }
+    this._marks();
     const F = this.F, j = this.jolt * 0.03 * Math.sin((this.ctx ? this.ctx.time || 0 : 0) * 61), W = K.W, b = this.body, r = this.root; r.position.set(F.x, COURT, F.z); r.rotation.y = this.yaw;
     // leaning, it turns on the foot (or the toes) it leans over
     const zp = this.pitch > 0 ? 0.55 : -0.55, xp = this.roll > 0 ? -W - 0.3 : W + 0.3, sr = Math.sin(this.roll), cr = Math.cos(this.roll), sp = Math.sin(this.pitch), cp = Math.cos(this.pitch); b.rotation.set(this.pitch, 0, this.roll + j, 'XYZ'); b.position.set(xp - xp * cr, -xp * sr + zp * sp, zp - zp * cp);
-    this.slab.position.y = this.lift + (this.state === 'stuck' ? -0.05 : 0); this.wheel.rotation.x = -this.lift * 3.6; this.mat.emissiveIntensity = this.flash * 0.22 + 0.05 * (this.ctx ? this.ctx.night || 0 : 0);
+    if (dt > 0) this.bounce = (this.bounce || 0) * Math.exp(-dt * 7);
+    this.slab.position.y = this.lift + (this.state === 'stuck' ? -0.05 + 0.13 * this.bounce * Math.abs(Math.sin(this.t * 21)) : (this.state === 'dropWind' && this.told ? 0.05 * Math.sin(this.t * 55) * clamp01((W0(this) - this.t) * 6) : 0)); this.wheel.rotation.x = -this.lift * 3.6; this.mat.emissiveIntensity = this.flash * 0.22 + 0.05 * (this.ctx ? this.ctx.night || 0 : 0);
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw), X = this.shapes, put = (q, lx, lz, y0) => { const x = F.x + lx * c + lz * s, z = F.z - lx * s + lz * c; if (q.x !== x) q.x = x; if (q.z !== z) q.z = z; q.y0 = y0; };
     put(X[0], -W, 0, COURT); put(X[1], W, 0, COURT); const y = COURT + (this.lift > 1.7 ? 2.4 : this.lift); put(X[2], -0.55, 0.1, y); put(X[3], 0, 0.1, y); put(X[4], 0.55, 0.1, y);
+  }
+  /** Where the stroke it is winding up will land, shown in the water on the floor (lake.js mark). */
+  _marks() {
+    const L = this.site.lake; if (!L.U) return; const s = this.state, go = this.told ? 1 + clamp01((this.link.clock - this.toldAt) * 5) : 0; let k = 0;
+    if (s === 'dropWind' || s === 'drop') { const D = K.drop; k = this.told ? go : clamp01(this.t / (D.wind * this.k - D.tell)) * 0.85; const x = s === 'drop' ? this.x0 : this.F.x, z = s === 'drop' ? this.z0 : this.F.z; L.mark(x, z, this.yaw, k, 0, D.half + 0.2, 0.55, D.reach + 0.3); }
+    else if ((s === 'swingWind' || s === 'swing') && this.sw) { const Q = this.sw, N = K.swing, far = Math.atan2(-Q.s * Math.cos(this.yaw), Q.s * Math.sin(this.yaw)), left = s === 'swing' ? N.arc * (1 - smoothstep(0, 1, this.t / (N.go * this.k))) : N.arc; k = this.told ? go : clamp01(this.t / (N.wind * this.k - N.tell)) * 0.85; L.mark(Q.px, Q.pz, far, k, Q.dir, N.r0, N.r1, left); }
+    else if (s === 'surgeWind') { const N = K.surge; k = this.told ? go : clamp01(this.t / (N.wind * this.k - N.tell)) * 0.7; L.mark(this.F.x, this.F.z, this.yaw, k, 0, N.half * 0.92, 0.8, Math.min(N.reach, 1.5 + 9 * clamp01(this.t / (N.wind * this.k)))); }
+    else if (L.U.uMark.value.w > 0) L.U.uMark.value.w = 0;
   }
   /** For the lake: the rings round its feet. */
   get ripple() { return this._foeW; }
   probe() { return { state: this.state, hp: +this.hp.toFixed(2), awake: this.awake, settled: this.settled, told: this.told, x: this.F.x, z: this.F.z, yaw: this.yaw, lift: this.lift, gate: this.gate.state, k: this.gate.k, stats: { ...this.stats } }; }
 }
+/** How long it winds up a drop, now. */
+const W0 = (q) => K.drop.wind * q.k;
