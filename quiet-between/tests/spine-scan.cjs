@@ -6,14 +6,17 @@
 // a surface there is one she flies straight through. They come out in clumps, biggest first, with where they are.   MIN=6 the smallest clump listed
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const SIM = fs.readFileSync(path.join(__dirname, 'fast-sim.js'), 'utf8'), [port, ...want] = process.argv.slice(2), MIN = +process.env.MIN || 6;
-const LEGS = { fore: [-130, 6], yard: [-256, -128], ride: [-312, -250], lock: [-345, -286], out: [-470, -300] };
+const LEGS = { fore: [-130, 6], yard: [-256, -128, 0, 26, -150], ride: [-301, -250, 9, 9, -262], lock: [-341, -299, 9, 9, -320], out: [-470, -341, 9, 10, -360] };
 async function one(b, leg) {
   const p = await (await b.newContext({ viewport: { width: 320, height: 200 } })).newPage(); p.on('pageerror', e => console.log(leg, 'ERR', e.message)); await p.addInitScript(SIM);
   await p.addInitScript(() => localStorage.setItem('qb-save', JSON.stringify({ coldOpen: 1, onboarded: 1, tutDone: 1, weekDone: 1, hours: 300 })));
   await p.goto(`http://localhost:${port}/index.html?nocine&gfx=low#spine`); await p.waitForFunction(() => window.QB && !document.getElementById('start').disabled, null, { timeout: 200000 });
-  const r = await p.evaluate(([leg, [z0, z1], MIN]) => {
-    QBSIM.takeOver(1); document.getElementById('start').click(); QBSIM.run(() => QB.G.phase === 'play', 20000); const t0 = QB.G.t;
-    if (leg !== 'fore') QB_AFT.at(leg); else QB.XS.ride = QB.XS.rideDur - .01; QBSIM.run(() => { QB.capSkip(); QB.player.hp = 100; return QB.G.t - t0 > 2 && QB.ZG && QB.ZG.on; }, 30000);
+  await p.evaluate(() => { QBSIM.takeOver(1); document.getElementById('start').click(); }); for (let i = 0; i < 40; i++) if (await p.evaluate(() => { QBSIM.run(() => QB.G.phase === 'play', 300); return QB.G.phase === 'play'; })) break;
+  const r = await p.evaluate(([leg, [z0, z1, ...at], MIN]) => {
+    let t0 = QB.G.t;
+    for (const k of ["lift", "lift2"]) QB_AFT.enc[k].started = QB_AFT.enc[k].done = true; QB.XS.ride = QB.XS.rideDur - .01; QBSIM.run(() => QB.G.t - t0 > 1 && QB.ZG.on, 20000); if (leg !== 'fore') { QB_AFT.at(leg, 3000); const P = QB.player; [P.x, P.fy, P.z] = at; P.vx = P.vz = 0; } // where she is decides what's drawn
+    t0 = QB.G.t; QBSIM.run(() => { QB.capSkip(); QB.player.hp = 100; return QB.G.t - t0 > 1; }, 20000);
+    if (!QB.ZG.on || !QB.ZG.rooms) throw Error('not flying yet');
     const Z = QB.ZG, R = 5, occ = new Set(), K = (x, y, z) => (Math.round(x * R) + 2000) * 4e8 + (Math.round(y * R) + 2000) * 1e5 + Math.round(z * R) + 50000, V = new QB.camera.position.constructor(); QB.scene.updateMatrixWorld(true);
     const figs = new Set(); for (const f of QB.FACES) if (f.h) { figs.add(f.h.root); if (f.h.rdMesh) figs.add(f.h.rdMesh); } figs.add(QB.player.h.root); for (const e of QB.enemies) figs.add(e.h.root);
     (function walk(o) { if (figs.has(o) || !o.visible || o.userData.soft) return; for (const c of o.children) walk(c); if (!o.isMesh || o.isSkinnedMesh) return; const m = [].concat(o.material)[0]; if (!m || m.transparent && (m.opacity < .6 || !m.depthWrite) || m.blending === 2) return;

@@ -5194,7 +5194,6 @@ window.QB_TALK = { talk, say: talkSay, TALK, IDS: TALK_ID }; /* for the test scr
 // ---- the channel up here, when nobody's fighting: people at work, with nothing to do with her
 const SPINE_AIR = {
   any: [[SC('Barge Constancy, you\'re a metre off the line.'), L('BARGE~', 'Which way?'), SC('The way with the wall in it.')],
-    [SC('All traffic. Somebody\'s lost a sandwich in lane two. Treat it as a hazard.')],
     [L('FOUNDRY~', 'Pouring in ten. If you\'re floating near the big one, don\'t be.')],
     [SC('Note for new hands. If you let go of it, it didn\'t drop. Go and get it.')],
     [L('BARGE~', 'Control, is it evening yet?'), SC('Look out of your window.'), L('BARGE~', '...It\'s evening.')],

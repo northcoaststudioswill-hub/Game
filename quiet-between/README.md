@@ -838,3 +838,13 @@ Every level gone over for things that pass through each other. Before: about 700
 - **Camera:** no longer ends up inside shelf tops, banners or awnings.
 - **Harbor's guide cords** hang slack between their posts, so she steps over them.
 - **Test:** `tests/clip-scan.cjs 8765 [chapters]` lists what's left. It covers everything on foot except the opening and the short jobs; the Spine has to be flown.
+
+### Her weight goes on the way up (23 Dec)
+The lift ride up Spoke Seven starts at the Floor's nine tenths of a g and ends at nothing. Now her body shows it.
+- **Light gravity** (`engine/37d-light-gravity.js`): a level turns it on with `G.lite = true` and moves `G.gravity`; only the Spoke Seven ride does. Standing, her heels come up, then she's on her toes, then a breath lifts her. Walking turns into bounds she can't steer in the air. A blow that lands pushes her back; one that misses carries her round. The same goes for whoever she's fighting.
+- **Two who didn't clip on:** two Outworkers ride up with her. She fights the first at about half weight. The second says he's never met him, waits for the weight to go, and then lets go of his strap. The car holds short of the top until he's down.
+- **The car:** a joint in the rail every few seconds, loose things that bounce higher each time and then stop coming down, and a weight readout by the door.
+- **The aft Spine is solid:** the ribs, the freight lift's cage and car, the hoops, the signs, the foundry's end, every frame in the line car and the lock, the suits on their rack, the crane arms and the cutter's engines. Thin ropes and guy wires still aren't. About 33,000 places she could fly through a surface, now about 1,600.
+- **The line car's windscreen** has two leaves in the middle that run back when it clamps to the cap. She used to leave through the glass.
+- **Lane two:** the lost sandwich Spine Control keeps mentioning turns up.
+- **Tests:** `tests/spine-scan.cjs 8765 [fore yard ride lock out]` lists what's drawn but not solid. The autopilot no longer waits for ever just short of the foundry door.

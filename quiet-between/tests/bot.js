@@ -129,7 +129,7 @@ window.BOT = (() => {
       if (U('cutter-home')) return use('cutter-home'); if (/is yours \u00b7 fly/.test(o)) return halt(), true;
       if (p.z < -340 || /Out to the mast/.test(o)) return via([[9, 12, -345], [9, 24, -376], [-4, 28, -398]]); if (p.z < -300 || /aft cap \u00b7 into the lock/.test(o)) return via([[9, 9, -302], [9, 9, -322]]);
       if (/line car \u00b7 [\d.]+ km|coming up the line/.test(o)) return at(9, 9, -280, 4); if (p.z < -131) return U('linecar') ? use('linecar') : via([[-9, 6.5, -145], [-14, 13, -168], [-8, 31, -186], [4, 34, -208], [9, 20, -234], [9, 5, -252], [9, 3, -258]]);
-      if (/back door/.test(o)) return via([[0, 7, -94], [-11, 7, -104], [-10.8, 7, -118], [-8.8, 6.5, -127], [-8.8, 6.5, -136]]); if (/foundry$/.test(o) && !/hub window/.test(o)) return p.z > -90 ? via([[0, 8, -60], [0, 7, -90]]) : at(0, 7, -99.5);
+      if (/back door/.test(o)) return via([[0, 7, -94], [-11, 7, -104], [-10.8, 7, -118], [-8.8, 6.5, -127], [-8.8, 6.5, -136]]); if (/foundry$/.test(o) && !/hub window/.test(o)) return p.z > -86 ? via([[0, 8, -60], [0, 7, -90]]) : at(0, 7, -99.5);
       if (!/\u2713 The hub window/.test(o)) return at(-9, 9, -12); if (!/\u2713 The Cordon docks/.test(o)) return via([[0, 7, -36], [0, 7, -48]]); return via([[0, 7, -88], [0, 7, -100]]); },
     vaults: () => tour([['Structure', 0, -8], ['Records', 0, -34], ['The Vaults', 0, -64]], 'go-floor'),
     hull: () => tour([['Watch Harbor', 4, -7], ['The Litter', 0, -33], ['The Listening', 0, -58]], 'go-floor'),
