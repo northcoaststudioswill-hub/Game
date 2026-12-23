@@ -69,7 +69,7 @@ export class Groves {
   }
   water(p, t) {
     const g = this.game, day = g.state.day; if (t.stage >= MATURE || t.wat[p.slot] === day) return;
-    t.wat[p.slot] = day; p.anim.play('pour', 1.4); if (p.holdFor) p.holdFor('wateringCan', 1.4); g.audio.sfx('splash', p.pos);
+    t.wat[p.slot] = day; p.anim.play('pour', 1.4); if (g.notice) g.notice.gardening(p); if (p.holdFor) p.holdFor('wateringCan', 1.4); g.audio.sfx('splash', p.pos);
     const q = g.partnerOf(p), both = q && t.wat[q.slot] === day;
     if (both) {
       g.toast(null, `💧 Watered by you both today. The ${KINDS[t.k].name} will grow twice as fast tonight.`);

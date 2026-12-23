@@ -226,8 +226,9 @@ export class Reactions {
         const tod = h < 5 || h >= 22 ? 'late' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening';
         let line;
         const heard = g.lives && g.lives.heardLine(n, p); // word gets round
-        const mem = !heard && g.memory && (g.memory.hello(n, p) || (two && g.memory.hello(n, two)));
-        if (heard) line = heard; else if (mem) line = mem;
+        const seen = !heard && g.notice && g.notice.hello(n, p, two);
+        const mem = !heard && !seen && g.memory && (g.memory.hello(n, p) || (two && g.memory.hello(n, two)));
+        if (heard) line = heard; else if (seen) line = seen; else if (mem) line = mem;
         else if (two && g.together) line = g.together.pairHello(n, p, two);
         else if (two) line = pick(['Hello, you two!', `Hi ${p.name}, hi ${two.name}!`]);
         else if (tod === 'late') line = pick(['Up late, aren\'t you?', 'Can\'t sleep either?', 'Lovely night for it.']);

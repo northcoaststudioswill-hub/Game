@@ -16,8 +16,10 @@ export class Paths {
     if (this.loc !== 'world') { const x = i * CELL, z = j * CELL, C = this.world.col, q = this.q || (this.q = { x: 0, z: 0 }); q.x = x; q.z = z; v = C.resolve(q, 0.27, 0, 1.6, this.loc) || C.topAt(x, z, 0.9, this.loc) > 0.3 ? null : 0; this.seen.set(k, v); return v; }
     const W = this.world, x = i * CELL, z = j * CELL, h = W.height(x, z), y = Math.max(h, W.col.topAt(x, z, Math.max(h, 0) + 0.9, 'world'));
     const q = this.q || (this.q = { x: 0, z: 0 }); q.x = x; q.z = z;
-    v = y < 0.15 || (h > 0.2 && y - h > 0.45) || W.col.resolve(q, 0.36, y, 1.6, 'world') ? null : y; this.seen.set(k, v); return v;
+    v = y < 0.15 || (h > 0.2 && y - h > 0.45 && !this.deck(x, z)) || W.col.resolve(q, 0.36, y, 1.6, 'world') ? null : y; this.seen.set(k, v); return v;
   }
+  /** On a long walkway (the pier, where it runs out over the sand): that's ground, not furniture. */
+  deck(x, z) { return this.world.col.near(x, z, 1, 'world', this.near1 || (this.near1 = [])).some((c) => c.walkable && c.type !== 'circle' && Math.max(c.hx, c.hz) >= 8 && Math.min(c.hx, c.hz) >= 1.2 && Math.abs((x - c.x) * c.cos - (z - c.z) * c.sin) <= c.hx && Math.abs((x - c.x) * c.sin + (z - c.z) * c.cos) <= c.hz); }
   /** Straight there, nothing in the way? */
   clear(ax, az, bx, bz) {
     const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.4); let py = null;

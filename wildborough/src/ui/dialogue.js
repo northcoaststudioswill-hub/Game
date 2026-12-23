@@ -128,7 +128,7 @@ export class Dialogue {
     const o = [];
     o.push({ label: 'Chat', fn: () => this.chat(p) });
     if (g.memory) o.push(...g.memory.options(p, n, () => this.npcOptions(p)));
-    const own = g.workdays && g.workdays.option(p, n); if (own) o.push(own);
+    const own = g.workdays && g.workdays.option(p, n); if (own) o.push(own); const hob = g.habits && g.habits.option(p, n); if (hob) o.push(hob);
     const ask = g.asks && g.asks.option(p, n, () => this.npcOptions(p)); if (ask) { const fn0 = ask.fn; ask.fn = () => { if (g.tutorial) g.tutorial.done(p, 'request'); fn0(); }; o.unshift(ask); }
     if (g.squabbles) o.unshift(...g.squabbles.options(p, n, () => this.npcOptions(p)));
     if (g.moods) o.unshift(...g.moods.options(p, n, () => this.npcOptions(p)));

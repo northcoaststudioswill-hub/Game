@@ -64,6 +64,7 @@ export class NPCs {
     if (emp && h >= 8 && h < 17) return [8, 'business:' + emp, 'work'];
     const ev = this.game.gatherings && this.game.gatherings.entry(n, h); if (ev) return ev; // something's on in town
     const off = this.game.workdays && this.game.workdays.entry(n, h); if (off) return off; // early closing
+    const hob = this.game.habits && this.game.habits.entry(n, h); if (hob) return hob; // something they've taken up
     let cur = sch[sch.length - 1];
     for (const e of sch) if (h >= e[0]) cur = e;
     if (h < sch[0][0]) cur = sch[sch.length - 1];
@@ -74,6 +75,7 @@ export class NPCs {
     if (place.startsWith('business:')) return g.economy.workSpot(place.slice(9), n);
     if (act === 'gather' && g.gatherings) return g.gatherings.dest(n);
     if (act === 'leisure' && g.workdays) return g.workdays.dest();
+    if (act === 'hobby' && g.habits) { const d = g.habits.dest(n); if (d) return d; }
     const pl = g.world.places[place];
     if (!pl) return { x: 6, z: 10, loc: 'world' };
     if (act === 'sleep' && pl.door) return { x: pl.door.x, z: pl.door.z, loc: 'world', hide: true };

@@ -1130,3 +1130,17 @@ under 0.34, so nobody had ever seen them. (`src/sim/moods.js`, words in `src/dat
 * **Stories grow.** Each time one's passed on it gets a line bigger, until it reaches whoever it's about. Overhear one and you can ask them for the truth.
 * **They look at each other's work.** Neighbours stop at whatever someone's making, and the owner comes over to be proud of it.
 * Tests: `t58.mjs`.
+
+## Round 58: noticing the two of you, and new habits (Dec 2026)
+
+Words for both are in `src/data/notice.js`.
+
+* **Known for something** (`src/sim/notice.js`). Each of you gets a name for what you do most, separately: the fast one, the kind one, the one with the
+  fish (ten in all). Residents greet you by it, and some give you a little something. It fades if you stop.
+* **What you're doing.** Passers-by comment, and people who like you fetch a rod, a watering can or a hammer and join in until you stop.
+* **The two of you.** Race, muck about, dance, hug or pick each other up, and two neighbours will stand and discuss it. On your own, they ask after the other.
+* **What's new.** Each resident notices new clothes once, and remarks on your pet, car and house.
+* **New habits** (`src/sim/habits.js`). Every few days a resident takes something up, every other day at a set time and place. They start out hopeless and
+  improve, talk a neighbour they hardly know into it, and become friends. Some hobbies are seasonal. You can join in once a day each.
+* **Fixed:** residents couldn't find a way onto the pier on foot (since at least round 54); somebody low no longer skips an afternoon off with a friend.
+* Tests: `t59.mjs`.

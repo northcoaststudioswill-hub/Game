@@ -218,7 +218,7 @@ export class Workdays {
   can(n) {
     if (n.loc !== 'world') return !!this.game.homelife && this.game.homelife.can(n);
     const g = this.game, a = n.entry && n.entry[2];
-    return n.visible && n.loc === 'world' && n.lod === 0 && !n.away && !n.companion && !n.eventDest && !n.poi && !n.errand && !n.chore && !n.greet && !n.escort && !n.umb && (a === 'work' || a === 'eat' || a === 'leisure' || a === 'gather') && !g.npcs.rec(n.id).employer;
+    return n.visible && n.loc === 'world' && n.lod === 0 && !n.away && !n.companion && !n.eventDest && !n.poi && !n.errand && !n.chore && !n.greet && !n.escort && !n.umb && (a === 'work' || a === 'eat' || a === 'leisure' || a === 'gather' || a === 'hobby') && !g.npcs.rec(n.id).employer;
   }
   /** What there is to do at whatever's on (sim/gatherings.js), for as long as they have the same part in it. */
   events(n) {
@@ -226,8 +226,8 @@ export class Workdays {
     if (n.partKey !== k) { n.partKey = k; n.partJobs = G.jobs(n).filter((s) => this.settle(s)); } return n.partJobs;
   }
   choose(n) {
-    const low = n.loc === 'world' && (n.entry[2] !== 'gather' || !this.game.gatherings.busy(n) || (this.game.gatherings.part(n) || {}).role === 'audience') && this.game.moods && this.game.moods.isBlue(n.id) ? this.game.moods.jobs(n) : null; // a bad day: never mind work, find a bench
-    const all = low && low.length ? low : n.loc !== 'world' ? this.game.homelife.jobs(n) : n.entry[2] === 'gather' ? this.events(n) : this.game.works ? [...this.jobs(n, n.entry[1], n.entry[2]), ...this.game.works.jobs(n)] : this.jobs(n, n.entry[1], n.entry[2]), ok = [], wet = n.loc === 'world' && this.game.weather && this.game.weather.now.rain > 0.2; if (wet) return null;
+    const low = n.loc === 'world' && n.entry[2] !== 'leisure' && (n.entry[2] !== 'gather' || !this.game.gatherings.busy(n) || (this.game.gatherings.part(n) || {}).role === 'audience') && this.game.moods && this.game.moods.isBlue(n.id) ? this.game.moods.jobs(n) : null; // a bad day: never mind work, find a bench
+    const all = low && low.length ? low : n.loc !== 'world' ? this.game.homelife.jobs(n) : n.entry[2] === 'gather' ? this.events(n) : n.entry[2] === 'hobby' ? this.game.habits.jobs(n) : this.game.works ? [...this.jobs(n, n.entry[1], n.entry[2]), ...this.game.works.jobs(n)] : this.jobs(n, n.entry[1], n.entry[2]), ok = [], wet = n.loc === 'world' && this.game.weather && this.game.weather.now.rain > 0.2; if (wet) return null;
     for (const s of all) {
       if ((s.bad || 0) >= 2 || (s === n.lastJob && all.length > 1)) continue; const at = s.live ? s.live() : s; if (!at) continue;
       if (this.busy(at, n)) continue; for (let k = 0; k < (s.w || 1) * (s.last ? 1 : 3); k++) ok.push([s, at]);
@@ -331,7 +331,7 @@ export class Workdays {
     if (scan) this.welcome();
     this.fly(dt);
   }
-  load() { for (const n of this.game.npcs.list) this.end(n); this.flight = null; this.cache = {}; this.showMarks(); if (this.game.works) this.game.works.load(); }
+  load() { for (const n of this.game.npcs.list) this.end(n); this.flight = null; this.cache = {}; this.showMarks(); if (this.game.works) this.game.works.load(); if (this.game.habits) this.game.habits.load(); if (this.game.notice) this.game.notice.load(); }
 }
 
 // ------------------------------------------------------------------ the things that grow

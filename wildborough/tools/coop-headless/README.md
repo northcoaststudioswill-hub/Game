@@ -258,3 +258,7 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 ## Round 57: moods
 
 - `t58.mjs`: bad days, friends coming over, cheering people up, good news, stories that grow, neighbours admiring each other's work.
+
+## Round 58: noticing you, and habits
+
+- `t59.mjs`: reputations, new clothes, joining in with what you're doing, being talked about, every hobby done by two people, the way onto the pier.

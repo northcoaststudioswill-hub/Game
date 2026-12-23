@@ -62,7 +62,7 @@ export class Garden {
       p.anim.play('interact', 0.6); g.audio.sfx('coin', p.pos);
       g.toast(p, `🌱 Harvested ${n} ${ITEMS[c.item].name}.`);
     } else if (!b.water) {
-      b.water = true; p.anim.play('interact', 0.8); g.audio.sfx('splash', p.pos);
+      b.water = true; if (g.notice) g.notice.gardening(p); p.anim.play('interact', 0.8); g.audio.sfx('splash', p.pos);
       g.tools.ring(p, '#8FB8C9', 2.5);
       g.toast(p, `💧 Watered. The ${c.name} will grow overnight.`);
     } else g.toast(p, `The ${c.name} ${c.days - b.grown > 1 ? `needs ${c.days - b.grown} more mornings` : 'will be ripe tomorrow morning'}.`);
@@ -85,7 +85,7 @@ export class Garden {
     for (const [k, n] of Object.entries(c.cost)) p.give(k, -n);
     if (c.price) g.state.funds -= c.price;
     Object.assign(b, { crop: id, grown: 0, water: g.weather.raining() });
-    g.dialogue.close(p); p.anim.play('interact', 0.8); g.audio.sfx('thunk', p.pos);
+    g.dialogue.close(p); if (g.notice) g.notice.gardening(p); p.anim.play('interact', 0.8); g.audio.sfx('thunk', p.pos);
     g.toast(p, `Planted ${c.name}.${c.note ? ' ' + c.note : ''}${b.water ? ' The rain waters it.' : ' Give it some water.'}`);
     this.refresh();
   }
