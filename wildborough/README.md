@@ -1159,3 +1159,20 @@ The gait in `src/anim/animator.js` (`locomotion`) was written again from the fee
 * **Footsteps** sound when a foot really lands.
 * Tools: `tools/checks/gait.mjs [character]` measures a gait; `?mode=anim` has `WB_INSPECTOR.strip({ who, speed, yaw })`, a stride laid out frame by frame.
 * Tests: `t60.mjs`, all sixteen people at four speeds.
+
+## Round 60: bug fixes and playtest prep (Dec 2026)
+
+Nothing new to play with; everything here came out of measuring, bots and an error hunt.
+
+* **The shared camera lost people.** With a building between two players it aimed at the point halfway, inside the building, and showed a wall: at nearly
+  every building in town. The screen now splits when something comes between you, or if either of you drops out of view (`ViewManager.lose`).
+* **Porches** no longer squash the camera against the back of your head; if it's still jammed and you're standing still, it steps round to the side.
+* **Carrying furniture together** failed half the time: go either side of a corner and it fell. Now nobody can outrun it: whoever's nearer the door leads.
+* **Walking scared every shy animal** on a keyboard (walking is 4.7 m/s, they fled at 4.2). Only running does now.
+* **The Burrowling and Glasshorn clues** were dead ends for a newcomer. Each step now says what to do next, and marks the nearest real animal.
+* **The mailbox** by the front door says to look indoors until the letter's been read; the Research Desk goal changes once it's being built.
+* **Phones:** the prompt no longer covers the X button.
+* **Checked:** saves from rounds 54 and 55; eight button-mashing sessions (three phone-sized) without an error; every outdoor thing can be reached;
+  the game's thinking is about 2 ms a frame.
+* New tools: `mv.mjs` (furniture trips), `reachaudit.mjs`, `saveaudit.mjs old.json`, `framecost.mjs`. The bots (`tools/coop-bots.mjs`) now find their way round corners.
+* `PLAYTEST.md` is up to date. Tests: `t61.mjs`.

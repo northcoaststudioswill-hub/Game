@@ -40,7 +40,7 @@ const T = g.townLife; T.update(0.016); for (const p of P) S.place(p.slot, 0, 0, 
 const bs = T.spots.find((q) => q.kind === 'bench' && q.b && Math.abs(q.b.x - 23.5) < 0.01 && Math.abs(q.b.z - 106) < 0.01);
 const n = g.npcs.list.find((q) => q.visible && q.loc === 'world' && !g.npcs.rec(q.id).employer) || g.npcs.list[0];
 n.visible = true; n.loc = 'world'; n.away = false; n.companion = null; n.eventDest = null; n.talkingTo = null; n.chatWith = null; n.pos.set(bs.x, H(bs.x, bs.z), bs.z); n.dest = null;
-T.start(n, bs); let sat = false; for (let f = 0; f < 60 * 40 && !sat; f++) { S.step(1); sat = n.poi && n.poi.phase === 'do'; }
+let sat = false; for (let go = 0; go < 4 && !sat; go++) { /* (called away? ask again) */ if (n.job) g.workdays.end(n); n.eventDest = n.errand = n.chatWith = null; n.visible = true; n.loc = 'world'; n.pos.set(bs.x, H(bs.x, bs.z), bs.z); n.dest = null; T.start(n, bs); for (let f = 0; f < 60 * 12 && !sat && n.poi && n.poi.s === bs; f++) { S.step(1); sat = !!n.poi && n.poi.s === bs && n.poi.phase === 'do' && n.activity === 'sit'; } }
 ck(sat && Math.abs(n.pos.y - bs.b.y) < 0.02, `${n.def.name.split(' ')[0]} sits on the sloped pier-side bench at its height (${n.pos.y.toFixed(2)} vs ${bs.b.y.toFixed(2)})`);
 T.stop(n); S.step(5);
 ck(err() === e0, 'no errors');

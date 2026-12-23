@@ -472,3 +472,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A47; tou
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent); }
 .dev-tabs::-webkit-scrollbar { display: none; }
 .dev-tab { flex: none; }
+/* touch, held upright: what the button does goes above the buttons, not on top of the one you're about to press */
+@media (pointer: coarse) and (orientation: portrait) { .hud.tall .hud-prompt { bottom: 236px; } }

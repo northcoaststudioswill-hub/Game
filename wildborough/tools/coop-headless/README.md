@@ -266,3 +266,9 @@ each: the other player gets no seat prompt and takes the next chair. Checked wit
 ## Round 59: walking and running
 
 - `t60.mjs`: no sliding feet, sunken shoes, crossed knees or snapping joints, for everyone at four speeds, and setting off and stopping.
+
+## Round 60: playtest prep
+
+- `t61.mjs`: both players visible either side of every building, the opening goals and mailbox, befriending a Burrowling start to finish.
+- `mv.mjs`, `reachaudit.mjs`, `saveaudit.mjs`, `framecost.mjs`: see the top of each.
+- Known flake: `t42` (about 1 in 12: whoever's asked to sit on the pier-side bench has other plans).

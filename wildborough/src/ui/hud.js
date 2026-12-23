@@ -35,7 +35,7 @@ export class HUD {
     const s = this.el.style;
     if (sharedSide !== undefined) { s.left = '0px'; s.top = '0px'; s.width = '100%'; s.height = '100%'; this.el.classList.toggle('shared-right', sharedSide === 1); this.el.classList.add('shared'); }
     else { s.left = rect.x + 'px'; s.top = (H - rect.y - rect.h) + 'px'; s.width = rect.w + 'px'; s.height = rect.h + 'px'; this.el.classList.remove('shared', 'shared-right'); }
-    this.el.classList.toggle('narrow', rect.w < 560);
+    this.el.classList.toggle('narrow', rect.w < 560); this.el.classList.toggle('tall', rect.h > 560);
   }
   update(game) {
     // the text parts are rebuilt every other frame (staggered per player): building them each frame was string churn on phones
