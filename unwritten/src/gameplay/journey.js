@@ -57,7 +57,17 @@ export const ACTS = [
       { id: 'fire', text: 'Rest at the fire at the foot of the stair', hint: 'All the way down the Makers’ stair. Kolu rested there every spring: touch his song-stone by the ring of kiln brick.', test: (g) => flag(g, 'koluFire') },
     ],
   },
+  {
+    id: 'low', n: 'V', title: 'The Low Country', sub: 'where the roads go on', card: false,      // (low/index.js shows its card, when he comes out onto the land)
+    steps: [
+      { id: 'lowroad', text: 'Go on, past Ahn-Meru', hint: 'Down through the lower hollow, and round the Makers\u2019 clay pit. The road goes further than either of them.', test: (g) => flag(g, 'lowReached') },
+      { id: 'lowroof', text: 'Follow the road to the roof over the crossing', hint: 'You can see it from where the road comes out: something takes the sun on top of it.', test: (g) => flag(g, 'lowHouse') },
+      { id: 'lowends', text: 'See what the roads go to', hint: 'The floor under the roof is a picture of the country. A tall post stands by each road; strike it as you come to it.', test: (g) => LOW_ENDS.every((f) => flag(g, f)), count: (g) => `${LOW_ENDS.filter((f) => flag(g, f)).length} / ${LOW_ENDS.length}` },
+      { id: 'lowsit', text: 'Go back to the roof, and sit down', hint: 'Stand on the floor a while first, and let it show you. Then rest by the hearth.', test: (g) => flag(g, 'lowClosed') },
+    ],
+  },
 ];
+const LOW_ENDS = ['lowRows', 'lowTown', 'lowKiln', 'lowBlank'];
 
 /** One for each thing the game can do: the journal lists them, ticked as they happen. */
 export const TRY = [
@@ -148,7 +158,7 @@ export class Journey {
     if (W.i !== this.curAct) {
       const first = this.curAct < 0;
       this.curAct = W.i;
-      if (!this.off && !g.cine && (!first || W.i === 0 && !this.done.size)) setTimeout(() => hud.actCard(ACTS[W.i].n, ACTS[W.i].title, ACTS[W.i].sub), first ? 3800 : 1600);
+      if (!this.off && !g.cine && ACTS[W.i].card !== false && (!first || W.i === 0 && !this.done.size)) setTimeout(() => hud.actCard(ACTS[W.i].n, ACTS[W.i].title, ACTS[W.i].sub), first ? 3800 : 1600);
     }
     if (W.step !== this.cur) { this.cur = W.step; this.stepT = 0; }
     if (this.off || g.cine) { hud.setThread(null); return; }
@@ -187,7 +197,7 @@ export class Journey {
       }
       h += '</ul>';
     });
-    if (this.finished) h += `<p class="jn-more">${this.done.has('down') ? 'The First Stratum is written, and you have seen the way down out of it. Ahn-Meru is not written yet.' : 'The First Stratum is written. The rest of it is still yours to walk.'}</p>`;
+    if (this.finished) h += `<p class="jn-more">${this.done.has('down') ? 'The First Stratum is written, and the road goes on out of it.' : 'The First Stratum is written. The rest of it is still yours to walk.'}</p>`;
     h += `<div class="jn-sec uw-label">Things to try · ${this.tried.size} of ${TRY.length}</div><ul class="jn-mem jn-way">`;
     for (const t of TRY) { const how = typeof t.how === 'string' ? t.how : (t.how[device] || t.how.keyboard); h += `<li class="${this.tried.has(t.id) ? 'done' : ''}">${esc(t.text)}<small>${esc(how)}</small></li>`; }
     return h + '</ul>';
