@@ -63,10 +63,10 @@ export function bellHead(body, mat) { const m = use(cutThing('grey:bell', (k) =>
 
 const atk = (name, clip, reach, arc, dmg, o = {}) => ({ name, clip, reach, arc, dmg, parry: true, ...o });
 export const GREY = {
-  patient: { grey: true, name: 'The one who waits', stance: 'wait', arms: [], hp: 15, speed: 2.7, dist: 1.2, guard: 0, attacks: [atk('hand', 'foeGesture', 1.7, 40, 1.5, { parry: false, sure: true, dash: 0.6, after: 0.5 })], trick: 'It only moves when you aren’t looking.' },
+  patient: { grey: true, name: 'The one who waits', stance: 'wait', arms: [], hp: 15, speed: 2.7, dist: 1.2, guard: 0, attacks: [atk('hand', 'foeGesture', 1.7, 40, 1.25, { parry: false, sure: true, dash: 0.6, after: 0.5 })], trick: 'It only moves when you aren’t looking.' },
   echo: { grey: true, name: 'The one who was you', stance: 'ilse', arms: ['keyblade'], hp: 12, speed: 2.3, dist: 2.5, guard: 1, attacks: [], trick: 'It does what you did, a moment later. Do something, and don’t be there.' },
   door: { grey: true, name: 'Somebody’s front door', stance: 'hold', arms: ['door'], hp: 17, speed: 1.25, dist: 1.9, guard: 1, shield: true, firm: true, wide: 82, cool: 0.75, weight: 0.4, attacks: [atk('reach', 'foeOpenDoor', 1.75, 30, 1, { parry: false, sure: true, dash: 0.7, after: 0.35, w: 1.4 }), atk('slam', 'foeSlam', 1.5, 45, 1, { dash: 1.0, push: 5 })], trick: 'Nothing gets through a shut door. Watch the handle.' },
-  toller: { grey: true, name: 'The bell that isn’t rung', stance: 'toll', arms: ['maul'], hp: 20, speed: 1.0, dist: 3.4, guard: 0, armor: true, cool: 0.95, weight: 0.2, stands: 9, attacks: [atk('toll', 'foeToll', 4.2, 0, 1, { parry: false, harmless: true, toll: true, w: 1.6 }), atk('sweep', 'foeSide', 2.0, 85, 1.25, { dash: 0.3 })], trick: 'Go through the ring as it reaches you. Then it’s only a tired man with a bell.' },
+  toller: { grey: true, name: 'The bell that isn’t rung', stance: 'toll', arms: ['maul'], hp: 20, speed: 1.0, dist: 3.4, guard: 0, armor: true, cool: 0.95, weight: 0.2, stands: 9, attacks: [atk('toll', 'foeToll', 4.2, 0, 1, { parry: false, harmless: true, toll: true, w: 1.6 }), atk('sweep', 'foeSide', 2.0, 85, 1, { dash: 0.3 })], trick: 'Go through the ring as it reaches you. Then it’s only a tired man with a bell.' },
   file: { grey: true, name: 'The queue', stance: 'file', arms: [], hp: 1, speed: 1.5, dist: 1.15, guard: 0, cool: 1.4, attacks: [atk('press', 'foePress', 1.35, 50, 0.75, { dash: 0.3, slow: 1.35 })], trick: 'One at a time, they only close up. Wind up, and take all of them.' },
 };
 class Grey extends Foe {
@@ -105,7 +105,7 @@ class Echo extends Grey {
   heard(x) { const w = this.level > 2 ? 0.72 : 0.92; this.line.push({ name: x.name, at: this.F.time + w * this.F.kind.tell }); if (this.line.length > 3) this.line.shift(); this.calm = 3.2; }
   wards() { return !this.opened; }
   _stance(dt) { const F = this.F, q = this.line[0]; this.calm -= dt; if (q && F.time > q.at - 0.42 && F.free(this)) { this.line.shift(); return this.answer(q.name); } if (this.calm < 0 && F.turn(this)) { this.calm = 2.6; return this.answer('cut1'); } this.cool = 1; super._stance(dt); }
-  answer(name) { const H = HERS[name] || HERS.cut1, C = CLIPS[H.clip]; if (!C.tell) C.tell = C.hit[0] - 0.02; this.name_ = name; this.attack(atk('as you were', H.clip, H.reach + 0.05, H.arc, name === 'cut3' || H.heavy ? 1.5 : 1, { dash: H.go[2] * 0.9, slow: 0.42 / C.tell, after: 0.95, round: H.round })); if (this.F.stats.answers === undefined) this.F.stats.answers = 0; this.F.stats.answers++; }
+  answer(name) { const H = HERS[name] || HERS.cut1, C = CLIPS[H.clip]; if (!C.tell) C.tell = C.hit[0] - 0.02; this.name_ = name; this.attack(atk('as you were', H.clip, H.reach + 0.05, H.arc, name === 'cut3' || H.heavy ? 1.25 : 1, { dash: H.go[2] * 0.9, slow: 0.42 / C.tell, after: 0.95, round: H.round })); if (this.F.stats.answers === undefined) this.F.stats.answers = 0; this.F.stats.answers++; }
   _attack(dt) { if (this.a.round) { const u = clamp((this.t - this.tHit) / 0.4, 0, 1); if (u > 0 && u < 1) this.body.yaw += dt * Math.PI * 2 / 0.4; } super._attack(dt); }
 }
 class Door extends Grey {
