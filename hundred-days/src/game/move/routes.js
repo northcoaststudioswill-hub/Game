@@ -185,7 +185,12 @@ function span(k, R, a, b, kind, to, len, dip = 0) {
     }
   }, -Math.atan2(rise, L));
 }
+/** A rope and its two posts. The whole of it gives way when it crosses the lens (world.js, `over`). */
 function line(k, r) {
+  const m = [0, 0.25, 0.5, 0.75, 1].map((t) => onRope(r, t, V()).toArray()), prop = k.over ? k.over(m.slice(1).map((q, i) => [...m[i], ...q, 0.1])) : 0;
+  k.with({ prop }, () => lineOf(k, r));
+}
+function lineOf(k, r) {
   const p = [], n = r.len > 20 ? 16 : 10; for (let i = 0; i <= n; i++) { const v = onRope(r, i / n, V()); p.push([v.x, v.y, v.z]); }
   k.with({ chunk: r.len > 20 ? 'mid' : null, cast: false }, () => {
     k.use(tint(F.cloth, '#8f754c')); k.tube(p, 0.0165, 4, { twist: 0.09 }); // three-strand hemp: the weave runs aslant

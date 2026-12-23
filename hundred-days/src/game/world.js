@@ -125,6 +125,7 @@ export class District {
     this.time = 0; this.age = -1;
     this.focus = new THREE.Vector3(0, 0, 99);
     this.k = new Kit(); this.k.rng = makeRng(seed * 7 + 1); this.k.smokes = [];
+    this.k.over = (caps) => { const id = this._prop(caps); this.props[id].over = true; return id; }; // bunting and ropes overhead: they give way early, and in a fight sooner still
     this.k.leaves = this.leaves = new Leaves(seed);
     this.movers = new Movers();
     this._mats();
@@ -854,6 +855,7 @@ export class District {
       }
       // Rest only on whole numbers of samples (half, a quarter ...): anything between them shows as a grain that stays
       // for as long as the camera stands still. A little reluctance keeps it from hopping between two of them.
+      if (p.over) { let near = 99; for (const c of p.caps) near = Math.min(near, segDist(cam.x, cam.y, cam.z, 0, 0, 0, c), segDist(cam.x, cam.y, cam.z, dx, dy, dz, c) + 0.8); want = smooth(this.clear ? 3.4 : 0.9, this.clear ? 5.2 : 1.7, near); }
       const L = this.fadeLevels; if (want > 0 && want < 1) { if (p.aim === undefined || Math.abs(want - p.aim) > 0.68 / L) p.aim = Math.round(want * L) / L; want = p.aim; } else p.aim = want;
       if (want !== p.fade) {
         p.fade = snap ? want : p.fade + (want - p.fade) * (want < p.fade ? out : back);

@@ -8,8 +8,8 @@ import * as THREE from 'three';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = (r, dt) => 1 - Math.exp(-r * dt);
 export class FightCam {
   constructor(F) { this.F = F; this.idle = 9; this.off = 0.34; this.side = 1; this.d = 4.4; this.p = 0.26; }
-  begin() { const C = this.F.G.cam; this.was = { dist: C.dist, pitch: C.pitch }; this.idle = 9; this.w = 0; this.d = Math.min(4.6, C.dist); this.p = C.pitch; }
-  end() { const C = this.F.G.cam; if (this.was) { C.dist = this.was.dist; C.pitch = clamp(this.was.pitch, 0.1, 0.4); this.was = null; } }
+  begin() { const C = this.F.G.cam; this.F.G.world.clear = true; this.was = { dist: C.dist, pitch: C.pitch }; this.idle = 9; this.w = 0; this.d = Math.min(4.6, C.dist); this.p = C.pitch; }
+  end() { const C = this.F.G.cam; this.F.G.world.clear = false; if (this.was) { C.dist = this.was.dist; C.pitch = clamp(this.was.pitch, 0.1, 0.4); this.was = null; } }
   view(dt, focus, I) {
     const F = this.F, C = F.G.cam, T = F.target, me = F.ilse.pos, hold = F.hands.guard, look = Math.abs(I.look.x) + Math.abs(I.look.y) > 1e-4; if (hold && look && Math.abs(I.look.x) > 0) I.look.x *= 0.25; this.idle = look && !hold ? 0 : this.idle + dt;
     const f = T && (T.live || F.asking) ? T : null, auto = f && (hold || (F.G.input.settings.lock !== 'off' && this.idle > (F.G.input.settings.lock === 'lots' ? 0.3 : 0.8) && !(f.kind === 'patient' && !f.opened))), big = f?.kind === 'lamplighter';
