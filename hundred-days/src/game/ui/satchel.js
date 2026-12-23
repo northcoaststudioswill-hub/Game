@@ -58,7 +58,7 @@ export class Satchel {
   /** What the buttons do here, along the bottom, for hands that have buttons; for a finger, only the way out. */
   footing(force) {
     const I = this.G.input, P = this.pages[this.page], touch = I.mode === 'touch', back = P.back?.() || (this.alone ? 'Back to the menu' : 'Back to the street'), l = touch ? [] : P.foot(), key = l.map((x) => x.join()).join('|') + back + I.mode + I.bindings.rev; if (key === this._foot && !force) return; this._foot = key;
-    $('#satchelBack').innerHTML = `${ic('back', 16)}<b>${back}</b>`; this.foot.innerHTML = touch ? '' : `<span class="out" data-close>${I.glyph('back')}<b>${back}</b></span>${l.map(([g, t]) => `<span data-word="${WORD[g] || ''}">${I.glyph(g)}<b>${t}</b></span>`).join('')}`;
+    $('#satchelBack').innerHTML = `${touch ? ic('back', 16) : I.glyph('back')}<b>${back}</b>`; this.foot.innerHTML = touch ? '' : `${l.map(([g, t]) => `<span data-word="${WORD[g] || ''}">${I.glyph(g)}<b>${t}</b></span>`).join('')}`;
   }
 
   update(dt, I) {

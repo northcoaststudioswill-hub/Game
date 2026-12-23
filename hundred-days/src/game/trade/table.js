@@ -1,11 +1,12 @@
 /**
- * The sorting table by the door of her room, and what is on it. A screen of its own over the game: the post on
- * the left, the bag in the order she means to walk it in the middle, and on the right whatever she is holding,
- * who it is for and where they are likely to be, and the round drawn out on a plan of the plaza.
+ * The sorting table by the door of her room, and what is on it: the real table, looked down on, with the morning's post lying where
+ * it was put. A touch sends a thing across into the bag, another brings it back; it can be carried there under a finger as well, and
+ * the ones in the bag moved about into the order she means to walk them. What she had hold of last is told about in the middle.
  *
  * A puts a thing in the bag or takes it out · LB / RB move it earlier or later · X takes it to the bench ·
  * Y gives it to Tamsin · B shoulders the bag. The crate of dead letters is the same table turned round.
  */
+import * as THREE from 'three';
 import { drawPost, lookOf } from './paper.js';
 import { SACK, EMPTY, POST } from './words.js';
 import { DEAD } from './dead.js';
@@ -13,48 +14,57 @@ import { Mend } from './mend.js';
 import { KEY_OF } from '../cast.js';
 import { describe, parseActivity } from '../schedule.js';
 import { navigate, setFocus, follow } from '../ui/nav.js';
-import { iconURL } from '../ui/icons.js';
-import { ic } from '../ui/kit.js';
+import { ic, KEY } from '../ui/kit.js';
+import { skin } from '../ui/skin.js';
+import { oclock } from '../ui/rows.js';
+import { calm } from '../ui/prefs.js';
 import { clock as hhmm } from '../wait.js';
 import { clock, the, COOL } from './round.js';
 
-const $ = (s, r) => r.querySelector(s);
+const $ = (s, r) => r.querySelector(s), $$ = (s, r) => [...r.querySelectorAll(s)], cap = (t) => t[0].toUpperCase() + t.slice(1), plain = (t) => t.replace(/<[^>]*>/g, '');
 const PACE = 52; // metres of plaza to a game hour, stopping at doors: what she can really do, taking the walking with the running
-const CSS = `
-#desk{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#120b0799;color:var(--ink);animation:fade .2s}
-#desk .top{width:min(88rem,calc(100vw - 2rem));height:min(50rem,calc(100dvh - 2rem));display:grid;grid-template:"h h h" auto "l b c" minmax(0,1fr) "f f f" auto/minmax(0,1fr) minmax(0,1fr) minmax(0,1.18fr);gap:.5rem 1.3rem;padding:1.3rem 1.6rem .9rem;border:1px solid transparent;border-image:var(--parF) 22 fill/1.4rem/0 stretch;filter:drop-shadow(0 .6rem 2rem #000a)}
-#desk header{grid-area:h;display:flex;align-items:baseline;gap:.4rem 1.2rem;flex-wrap:wrap;border-bottom:1.5px solid #b08a4c;padding-bottom:.45rem}
-#desk h2{margin:0;font:600 var(--t-xl)/1.1 var(--serif)}#desk header p{margin:0;color:var(--umber)}
-#desk .pins{display:inline-flex;gap:.22rem;margin-left:auto;align-items:center;font:600 var(--t-s) var(--sans);color:var(--umber)}#desk .pins i{width:.85rem;height:1.05rem;border:1.5px solid #8a6433;border-radius:.12rem;background:#e2d1ae}#desk .pins i.on{background:var(--brass2)}#desk .pins i.red{background:#e2a08c;border-color:#a83d26}
-#desk .note{grid-area:h;font:italic 500 var(--t-s)/1.35 var(--serif);flex-basis:100%;color:#4a3522}#desk .note b{font:600 var(--t-s) var(--sans);color:var(--rust);margin-right:.5rem;font-style:normal}
-#desk section{min-height:0;display:flex;flex-direction:column}#desk .L{grid-area:l}#desk .B{grid-area:b}#desk .C{grid-area:c;overflow-x:hidden;border-left:1px solid #cdb27c;padding-left:1.2rem;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b08a4c transparent}
-#desk h3{margin:.1rem 0 .35rem;font:600 var(--t-s)/1.2 var(--serif);color:var(--rust);display:flex;justify-content:space-between;gap:.6rem}#desk h3 small{font:500 var(--t-s) var(--sans);color:var(--umber)}
-#desk .list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:.28rem;padding:.2rem;scrollbar-width:thin;scrollbar-color:#b08a4c transparent}
-#desk .it{display:grid;grid-template-columns:1.9rem 1fr auto;gap:.1rem .55rem;align-items:center;padding:.36rem .55rem .42rem .4rem;border-radius:.25rem;background:#f8f0de;box-shadow:0 0 0 1px #d2ba86;text-align:left}
-#desk .it b{font:650 var(--t-s)/1.18 var(--sans);display:block}#desk .it span{font:500 var(--t-s)/1.25 var(--sans);color:var(--umber);display:block}#desk .it .n{display:grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:50%;background:var(--brass2);color:#fff6df;font:700 var(--t-s) var(--sans)}
-#desk .it .sq{display:flex;gap:.1rem;flex-wrap:wrap;width:1.8rem;justify-content:center}#desk .it .sq i{width:.62rem;height:.8rem;border:1.4px solid #8a6433;background:#e2c78e;border-radius:.08rem}
-#desk .it em{font:600 var(--t-s)/1.2 var(--sans);font-style:normal;color:#6b4a20;text-align:right;white-space:nowrap}#desk .it em.bad{color:#a83d26}
-#desk .it.padfocus{background:var(--ink);color:#fff3d8;box-shadow:0 0 0 2.5px var(--brass)}#desk .it.padfocus span,#desk .it.padfocus em{color:#e6d1a2}#desk .it.padfocus em.bad{color:#ffb39c}
-#desk .also{margin:.4rem 0 0;padding:.45rem .3rem 0;border-top:1px solid #d9c394;font:500 var(--t-s)/1.35 var(--sans);color:var(--umber)}#desk .none{font:italic 500 var(--t-s)/1.4 var(--serif);color:var(--umber);margin:.6rem .3rem}
-#desk .pic{width:100%;height:8.6rem;display:block;flex:none}#desk .C h4{margin:.2rem 0 .1rem;font:600 1.34rem/1.15 var(--serif)}#desk .C p{margin:.3rem 0;line-height:1.35}#desk .hand{font:italic 500 var(--t-s)/1.35 var(--serif);color:#3a2c20}
-#desk .rule{display:flex;gap:.6rem;align-items:center;padding:.3rem 0;border-top:1px solid #d9c394;font:500 var(--t-s)/1.3 var(--sans)}#desk .rule .ic{width:1.8rem;height:1.8rem}
-#desk .map{width:100%;flex:1 1 13rem;min-height:9.5rem;max-height:17rem;margin-top:auto}#desk .acts{display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0}
-#desk .acts button,#desk footer button{display:inline-flex;gap:.45rem;align-items:center;padding:.28rem .7rem .34rem .45rem;border:1.5px solid #a9824a;border-radius:.25rem;font:600 var(--t-s)/1.2 var(--sans)}#desk .acts button:hover,#desk footer button:hover{background:#fdf6e6}
-#desk footer{grid-area:f;display:flex;gap:.5rem 1rem;align-items:center;flex-wrap:wrap;border-top:1px solid #cdb27c;padding-top:.5rem;font:500 var(--t-s)/1.2 var(--sans);color:var(--umber)}#desk footer .go{margin-left:auto;background:var(--ink);color:#fff3d8;border-color:var(--ink);font-size:var(--t-s);padding-right:1rem}#desk footer .go:hover{background:#4a3522}
-#desk footer .gl,#desk .acts .gl{height:1.9rem;margin-right:.15rem}
-#desk .clues{list-style:none;margin:.3rem 0;padding:0}#desk .clues li{padding:.34rem 0 .34rem 1.2rem;border-top:1px solid #d9c394;position:relative;font:500 var(--t-s)/1.35 var(--sans)}#desk .clues li::before{content:'';position:absolute;left:.2rem;top:.72rem;width:.42rem;height:.42rem;transform:rotate(45deg);background:var(--brass)}#desk .clues .think{font:italic 500 var(--t-s)/1.35 var(--serif);color:#7a2b1e}
-#desk.dead .top{grid-template:"h h" auto "l c" minmax(0,1fr) "f f" auto/minmax(0,.8fr) minmax(0,1.6fr)}#desk.dead .B{display:none}#desk.dead .pic{height:15rem}
-body.touch #desk footer>:not(.go){display:none}body.touch #desk .go,body.touch #desk .acts button{min-height:44px;padding-inline:1rem}@media (max-height:480px){#desk .top{padding:.7rem 1rem .5rem;width:calc(100vw - 2*max(.8rem,env(safe-area-inset-left)));height:calc(100dvh - .8rem)}#desk .note{display:none}}@media (orientation:portrait){#desk .top{grid-template:"h" auto "l" minmax(6rem,1fr) "b" minmax(6rem,1fr) "c" minmax(8rem,1.1fr) "f" auto/1fr;padding:1rem}#desk.dead .top{grid-template:"h" auto "l" minmax(6rem,.7fr) "c" minmax(8rem,1.4fr) "f" auto/1fr}#desk .C{border:0;border-top:1px solid #cdb27c;padding:.4rem 0 0}#desk .map{display:none}#desk .pic{height:8rem}}
-@media (max-height:700px) and (orientation:landscape){#desk .pic{height:7.5rem}#desk .map{min-height:7rem}#desk.dead .pic{height:10rem}}
-`;
+skin(`
+#desk { position: fixed; inset: 0; z-index: 5; color: #fff; font: 450 var(--f4)/1.4 var(--sans); display: flex; flex-direction: column; padding: max(5.2rem, calc(env(safe-area-inset-top) + 4.4rem)) 0 max(1.6rem, env(safe-area-inset-bottom)); background: linear-gradient(#0b141c99 0, #0b141c26 22%, #0b141c1f 44%, #0b141cd9 70%, #0b141cf0 100%); animation: fade .24s; } #desk[hidden] { display: none; } #desk.busy > :not(#mend) { visibility: hidden; }
+#desk .bk { position: absolute; left: calc(1.6rem + env(safe-area-inset-left)); top: max(.6rem, env(safe-area-inset-top)); height: 4.4rem; padding: 0 1.4rem 0 .6rem; display: flex; align-items: center; gap: .3rem; font: 500 var(--f2)/1 var(--sans); opacity: .85; text-shadow: var(--sh); } #desk .bk .gl { height: 2.1rem; margin-right: .4rem; }
+#desk header { padding: 0 2.8rem; flex: none; } #desk h1 { margin: 0; font: 600 3.8rem/1 var(--serif); letter-spacing: -.01em; text-shadow: var(--sh); } #desk header .aside { margin-top: .8rem; text-shadow: var(--sh); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } #desk header .aside i { opacity: .8; }
+#desk .T { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); align-content: center; justify-items: center; gap: 1.2rem .6rem; padding: 1rem 1.6rem; } #desk .it { position: relative; touch-action: none; display: flex; flex-direction: column; align-items: center; width: 100%; text-align: center; } #desk .it canvas { display: block; pointer-events: none; transition: transform .18s var(--ease), filter .18s; filter: drop-shadow(0 .4rem .6rem #0008); } #desk .T canvas { width: 100%; height: var(--ph, 10rem); transform: rotate(var(--r, 0deg)); }
+#desk .it b { display: block; max-width: 100%; font: 600 1.3rem/1.2 var(--sans); text-shadow: 0 1px 3px #000c, 0 0 1rem #000a; text-wrap: balance; } #desk .it small { display: block; margin-top: .1rem; font: 450 1.15rem/1.3 var(--sans); opacity: .85; text-shadow: 0 1px 3px #000c; } #desk .it small.care { color: var(--care); opacity: 1; } #desk .it .ky { display: none; } body:not(.touch) #desk .it.padfocus canvas { transform: translateY(-.5rem) scale(1.07); filter: drop-shadow(0 1rem 1.2rem #000a); } body:not(.touch) #desk .it.padfocus .ky { display: block; position: absolute; left: 50%; top: -1rem; margin-left: -2rem; z-index: 1; } #desk .it.sel canvas { filter: drop-shadow(0 .4rem .6rem #0008) brightness(1.06); } #desk .it.up { z-index: 9; } #desk .it.up canvas { transform: scale(1.1); filter: drop-shadow(0 1.4rem 1.6rem #000a); transition: none; } #desk .none { grid-column: 1 / -1; font: italic 500 var(--f5)/1.4 var(--serif); text-shadow: var(--sh); max-width: 28rem; text-align: center; }
+#desk .C { flex: 0 0 auto; margin: 0 1.4rem; border-radius: 2.4rem; padding: 1.4rem 1.8rem 1.5rem; max-height: 23rem; overflow-y: auto; scrollbar-width: none; } #desk .C:empty { display: none; } #desk .C::-webkit-scrollbar { display: none; } #desk .C h3 { margin: 0; font: 600 var(--h3)/1.1 var(--serif); } #desk .C p { margin: .4rem 0 0; font-size: 1.3rem; line-height: 1.45; opacity: .92; } #desk .C .hand { font: italic 500 1.5rem/1.35 var(--serif); } #desk .C .rule { padding-top: .6rem; font-size: 1.25rem; line-height: 1.4; } #desk .C .acts { margin-top: 1rem; } #desk .C .map { display: none; }
+#desk .B { flex: none; padding: 1.4rem 0 0; } #desk .B .lab { display: flex; align-items: center; gap: .45rem; padding: 0 2.8rem; font: 500 var(--f2)/1.4 var(--sans); } #desk .lab b { margin-right: .8rem; font: italic 500 1.7rem/1.2 var(--serif); } #desk .lab i { flex: none; width: 3px; height: 1.3rem; border-radius: 2px; background: #fff; opacity: .3; } #desk .lab i.on { opacity: 1; } #desk .lab span { margin-left: auto; opacity: .8; }
+#desk .B .l { display: flex; gap: .4rem; padding: .8rem 1.8rem .6rem; min-height: 9rem; } #desk .B .it { flex: 1 1 0; min-width: 0; max-width: 9rem; } #desk .B canvas { width: 100%; height: 5.4rem; } #desk .B .it b { font-size: 1.1rem; font-weight: 550; } #desk .B .it small { font-size: 1.05rem; } #desk .B .none { margin: 1.4rem 1rem; text-align: left; } #desk .B.over { background: radial-gradient(ellipse at 50% 60%, #ffffff30, #ffffff00 70%); }
+#desk .F { flex: none; display: flex; align-items: center; gap: 1.8rem; padding: .8rem 2.8rem 0; min-height: 4.8rem; font: 500 var(--f2)/1.2 var(--sans); } #desk .F span { display: inline-flex; align-items: center; gap: .6rem; } #desk .F .gl { height: 2.1rem; } #desk .F .go { margin-left: auto; } body.touch #desk .F span { display: none; } body.touch #desk .F .go { flex: 1; justify-content: center; min-height: 4.6rem; border-radius: 2.4rem; font-size: 1.45rem; }
+#desk .rest .clues { margin-top: .4rem; } #desk.dead .T { display: block; flex: 0 1 auto; padding: 1.4rem 2.8rem 0; } #desk.dead .T canvas.pic { display: block; width: 100%; height: 22rem; } #desk.dead .C { flex: 1 1 auto; max-height: none; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; margin: 0; padding: .6rem 2.8rem 1rem; -webkit-mask-image: linear-gradient(#000 calc(100% - 3rem), transparent); mask-image: linear-gradient(#000 calc(100% - 3rem), transparent); } #desk.dead .B .it.sel b { font-weight: 650; } #desk.dead .B .it.sel::after { content: ''; width: 1.6rem; height: 2px; margin-top: .5rem; border-radius: 2px; background: var(--you); } #desk.dead .B .l { overflow-x: auto; scrollbar-width: none; } #desk.dead .B .it { flex: 0 0 8.4rem; touch-action: pan-x; }
+@media (min-aspect-ratio: 1.2) {
+  #desk { --px: max(6vw, 4rem, env(safe-area-inset-left)); display: grid; grid-template: "h t b" auto "c t b" minmax(0, 1fr) "f f f" auto / 30rem minmax(0, 1fr) minmax(24rem, 30rem); gap: 0 3.4rem; padding: 7rem var(--px) max(2rem, env(safe-area-inset-bottom)); background: linear-gradient(90deg, #0b141cd9 0, #0b141c8c 30%, #0b141c1a 48%, #0b141c1a 56%, #0b141cb8 78%, #0b141ce0 100%), linear-gradient(#0b141c40, #0b141c00 30%, #0b141c00 70%, #0b141ca0); } #desk .bk { left: calc(var(--px) - .7rem); top: max(2rem, env(safe-area-inset-top)); }
+  #desk header { grid-area: h; padding: 0; } #desk .T { grid-area: t; padding: 0; gap: 2.4rem 1.6rem; } #desk .C { grid-area: c; margin: 2.4rem 0 0; align-self: start; max-height: 100%; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0 0 2rem; } #desk .B { grid-area: b; padding: 0; min-height: 0; display: flex; flex-direction: column; } #desk .B .lab { padding: 0; flex-wrap: wrap; } #desk .B .l { flex-direction: column; gap: .6rem; padding: 1.4rem 0; min-height: 0; overflow-y: auto; scrollbar-width: none; } #desk .B .it { flex: 0 1 auto; max-width: none; display: grid; grid-template-columns: 7.4rem 1fr auto; gap: 0 1.2rem; align-items: center; text-align: left; } #desk .B .it canvas { grid-row: 1 / 3; height: 4.8rem; } #desk .B .it b { align-self: end; font-size: 1.35rem; } #desk .B .it small { align-self: start; font-size: 1.15rem; } #desk .B .it em { grid-column: 3; grid-row: 1 / 3; } body:not(.touch) #desk .B .it.padfocus canvas { transform: scale(1.12); } body:not(.touch) #desk .B .it.padfocus .ky { left: -4.6rem; top: 50%; margin: -.8rem 0 0; } #desk .B .none { margin: 1rem 0; }
+  #desk .F { grid-area: f; padding: 1rem 0 0; } #desk .C .map { display: block; width: 100%; height: 17rem; margin-top: 1.4rem; } #desk .C .hand { font-size: 1.6rem; }
+  #desk.dead { grid-template: "h t b" auto "c t b" minmax(0, 1fr) "f f f" auto / 40rem minmax(0, 1fr) minmax(22rem, 28rem); } #desk.dead .T { display: grid; align-content: center; padding: 0; } #desk.dead .T canvas.pic { height: min(34rem, 44vh); } #desk.dead .C { padding: 0 0 3rem; margin-top: 1.6rem; } #desk.dead .B .it { flex: 0 0 auto; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 1.2) { #desk { padding-top: 4.2rem; padding-bottom: max(.6rem, env(safe-area-inset-bottom)); grid-template-columns: 25rem minmax(0, 1fr) 22rem; gap: 0 2rem; } #desk .bk { top: 0; } #desk h1 { font-size: 2.6rem; } #desk header .aside { font-size: 1.4rem; margin-top: .3rem; -webkit-line-clamp: 2; } #desk .C { margin-top: 1rem; } #desk .C .map { display: none; } #desk .T { gap: .8rem; } #desk .B .it { grid-template-columns: 5.4rem 1fr auto; } #desk .B .it canvas { height: 3.5rem; } #desk .B .l { gap: .3rem; padding: .6rem 0; } #desk .F { padding-top: .2rem; min-height: 4.4rem; } body.touch #desk .F .go { flex: 0 1 26rem; min-height: 4.4rem; } #desk.dead { grid-template-columns: 34rem minmax(0, 1fr) 20rem; } #desk.dead .T canvas.pic { height: 20rem; } }
+`);
 
 export class Table {
   constructor(game, courier) {
     this.G = game; this.J = courier; this.mode = 'post'; this.sel = null; this.mend = new Mend(game);
-    const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
     const el = this.el = document.createElement('div'); el.id = 'desk'; el.hidden = true; document.querySelector('#dialog').after(el); follow(el);
-    el.addEventListener('click', (e) => { const a = e.target.closest('[data-act]'); if (a) { this.act(a.dataset.act); return; } const b = e.target.closest('[data-id]'); if (b) this._press(b); });
-    el.addEventListener('focusin', (e) => { const b = e.target.closest('[data-id]'); if (b && b.dataset.id !== this.sel) { this.sel = b.dataset.id; this._card(); } });
+    el.addEventListener('click', (e) => { const a = e.target.closest('[data-act]'); if (a) { this.act(a.dataset.act); return; } const b = e.target.closest('[data-id]'); if (b && !this.carried) this._press(b); this.carried = false; });
+    el.addEventListener('focusin', (e) => { const b = e.target.closest('[data-id]'); if (b && b.dataset.id !== this.sel && this.G.input.mode !== 'touch') { this.sel = b.dataset.id; this._card(); } }); this._hands(el); addEventListener('resize', () => { if (this.open && !this.mend.run) this.draw(); });
+  }
+  /** Things can be carried across: a finger, or the mouse, lifts one and puts it down in the bag, on the table, or between two others. */
+  _hands(el) {
+    let d = null; const zone = (x, y) => { const b = $('.B', el)?.getBoundingClientRect(); return b && y > b.top - 24 && x > b.left - 24 ? 'bag' : 'table'; };
+    el.addEventListener('pointerdown', (e) => { const b = e.target.closest('.it'); if (!b || this.mode === 'dead' || b.dataset.id === 'crate' || e.button) return; d = { b, x: e.clientX, y: e.clientY, id: e.pointerId, on: false }; });
+    el.addEventListener('pointermove', (e) => { if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (!d.on) { if (Math.hypot(dx, dy) < 9) return; d.on = true; d.b.classList.add('up'); d.b.setPointerCapture?.(d.id); this.G.sound.fx?.('paper', { gain: 0.18 }); } d.b.style.transform = `translate(${dx}px, ${dy}px)`; $('.B', el).classList.toggle('over', zone(e.clientX, e.clientY) === 'bag'); });
+    const drop = (e) => {
+      if (!d || e.pointerId !== d.id) return; const was = d; d = null; if (!was.on) return; this.carried = true; setTimeout(() => (this.carried = false), 60); $('.B', el)?.classList.remove('over'); const J = this.J, j = J.jobs.find((x) => x.id === was.b.dataset.id), to = e.type === 'pointerup' ? zone(e.clientX, e.clientY) : null, from = was.b.querySelector('canvas').getBoundingClientRect(); this.from = { [was.b.dataset.id]: from }; if (!j || !to) { this.draw(); return; }
+      if (to === 'table') { if (j.state === 'carrying') { J.unpack(j); this.G.sound.fx?.('paper', { gain: 0.2 }); } } else { if (j.state === 'table' && !this._pack(j)) { this.draw(); this.say = null; return; } const l = $$('.B .it', el).filter((q) => q !== was.b), wide = innerWidth > innerHeight, at = l.filter((q) => { const r = q.getBoundingClientRect(); return wide ? e.clientY > r.top + r.height / 2 : e.clientX > r.left + r.width / 2; }).length, bag = J.carrying().filter((x) => x !== j); bag.splice(at, 0, j); bag.forEach((x, n) => (x.ord = n + 1)); } this.sel = j.id; this.draw();
+    }; el.addEventListener('pointerup', drop); el.addEventListener('pointercancel', drop);
+  }
+  _pack(j) { const J = this.J; if (J.accept(j)) { this.G.sound.fx?.('satchel', { gain: 0.35 }); return true; } this.say = `No room for ${the(j.item)}. It takes ${this.places(J.size(j))}, and there’s ${J.cap - J.used ? `only ${this.places(J.cap - J.used)}` : 'nothing'} left.`; this.G.sound.ui?.('back'); return false; }
+  /** The table from over her shoulder, with the drawn post put away; what's on it is ours to draw. */
+  _shot() {
+    const G = this.G, R = G.rooms.home, o = R.space.o, V = (x, y, z) => new THREE.Vector3(o.x + x, y, o.z + z), tall = innerHeight > innerWidth, dead = this.mode === 'dead', away = () => { const ids = (R.parts.key || '').split(',').filter((k) => !/^p[lp]\d|^pw$/.test(k)); R.parts.show(ids); return () => { R.parts.key = null; R.refresh(); }; };
+    return dead ? { key: 'crate', pos: V(-0.5, 1.5, -1.5), at: V(-0.55, 0.35, -2.3), fov: tall ? 46 : 34, room: R, her: false, blur: 2.5, prepare: away } : { key: 'desk', pos: V(-0.36, tall ? 1.95 : 1.8, tall ? -2.12 : -2.2), at: V(-0.36, 0.8, tall ? -2.36 : -2.47), fov: tall ? 50 : 34, room: R, her: false, blur: 1.4, prepare: away };
   }
   get open() { return !this.el.hidden; }
 
@@ -71,11 +81,11 @@ export class Table {
   /* ------------------------------------------------------------ the screen */
 
   show(mode) {
-    const G = this.G; this.mode = mode; this.sel = null; this.el.hidden = false; this.el.className = mode === 'dead' ? 'dead' : '';
+    const G = this.G; this.mode = mode; this.sel = null; this.el.hidden = false; this.el.className = mode === 'dead' ? 'dead' : ''; G.ui.stage.open('desk'); G.ui.stage.show(this._shot());
     G.dialog = { panel: true, screen: this, opts: [] }; G.player.state = 'chat'; this.started = G.hour; if (mode === 'dead' && !this.J.dead.S.opened) this.J.dead.S.opened = G.day;
     this.J.told.table ||= G.day; G.sound.ui?.('page'); this.draw();
   }
-  closed() { this.el.hidden = true; this.mend.cancel(); }
+  closed() { this.el.hidden = true; this.mend.cancel(); this.G.ui.stage.close('desk'); }
   leave() { const G = this.G, J = this.J; if (this.mode === 'dead') { this.show('post'); return; } if (J.carrying().length) { J.told.packed = G.day; for (const j of J.carrying()) if (j.hot && j.day === G.day && !j.left) { j.left = true; j.hotTo = G.hour + COOL; } } G.closeDialog(); G.sound.fx?.('satchel', { gain: 0.4 }); G.save(); }
   input(I) {
     if (this.mend.run) { this.mend.input(I); return; }
@@ -86,18 +96,20 @@ export class Table {
   }
   update(dt) { this.mend.update(dt); }
   _press(b) {
-    const J = this.J;
-    if (this.mode === 'dead') { if (J.dead.known.find((d) => d.id === b.dataset.id)?.last) { this._openLast(); return; } J.dead.take(b.dataset.id); this.G.sound.fx?.('satchel', { gain: 0.3 }); if (this.open) this.draw(); return; }
-    if (b.dataset.id === 'crate') { this.show('dead'); return; }
-    const j = J.jobs.find((x) => x.id === b.dataset.id); if (!j) return; const list = b.parentElement, i = [...list.children].indexOf(b);
-    if (j.state === 'table') { if (!J.accept(j)) { this.say = `No room for ${the(j.item)}. It takes ${this.places(J.size(j))}, and there’s ${J.cap - J.used ? `only ${this.places(J.cap - J.used)}` : 'nothing'} left.`; this.G.sound.ui?.('back'); this.draw(); this.say = null; return; } this.G.sound.fx?.('satchel', { gain: 0.35 }); } else { J.unpack(j); this.G.sound.fx?.('paper', { gain: 0.2 }); }
-    // the next thing in the same pile, so that A, A, A packs the bag
-    const nx = list.children[i + 1] || list.children[i - 1]; this.sel = nx?.dataset?.id || j.id; this.draw();
+    const J = this.J, touch = this.G.input.mode === 'touch', id = b.dataset.id;
+    if (this.mode === 'dead') { if (touch && this.sel !== id) { this.sel = id; this.draw(); this.G.sound.ui?.('move'); return; } this.take(); return; }
+    if (id === 'crate') { this.show('dead'); return; }
+    const j = J.jobs.find((x) => x.id === id); if (!j) return; const list = b.parentElement, i = [...list.children].indexOf(b);
+    if (j.state === 'table') { if (!this._pack(j)) { this.sel = j.id; this.draw(); this.say = null; return; } } else { J.unpack(j); this.G.sound.fx?.('paper', { gain: 0.2 }); }
+    // with buttons, on to the next thing in the same pile, so that A, A, A packs the bag; a finger keeps hold of what it touched
+    const nx = list.children[i + 1] || list.children[i - 1]; this.sel = touch ? j.id : nx?.dataset?.id || j.id; this.draw();
   }
+  /** A dead letter into her coat, or back in the crate. */
+  take() { const D = this.J.dead, d = D.known.find((x) => x.id === this.sel); if (!d) return; if (d.last) { this._openLast(); return; } D.take(d.id); this.G.sound.fx?.('satchel', { gain: 0.3 }); if (this.open) this.draw(); }
   places(n) { return n === 1 ? 'one place' : `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n]} places`; }
   act(what) {
     const J = this.J, G = this.G, j = J.jobs.find((x) => x.id === this.sel);
-    if (what === 'go') return this.leave(); if (what === 'crate') return this.show('dead');
+    if (what === 'go') return this.leave(); if (what === 'crate') return this.show('dead'); if (what === 'take') return this.take();
     if (!j || this.mode === 'dead') return;
     if (what === 'earlier' || what === 'later') { const bag = J.carrying(), i = bag.indexOf(j), k = i + (what === 'later' ? 1 : -1); if (i < 0 || !bag[k]) return; [bag[i], bag[k]] = [bag[k], bag[i]]; bag.forEach((x, n) => (x.ord = n + 1)); G.sound.ui?.('move'); this.draw(); }
     if (what === 'bench' && this.wants(j)) { const was = j.stopped ? 'stopped' : 'cracked'; this.el.classList.add('busy'); this.mend.start(j, was, (score) => { this.el.classList.remove('busy'); if (score !== null) { j.mended = true; j.crack = 0; j.joined = score; G.hour = Math.min(23, G.hour + 0.35); G.save(); } this.draw(); }); }
@@ -143,27 +155,31 @@ export class Table {
   /* ------------------------------------------------------------ drawing it */
 
   draw() {
-    if (this.mode === 'dead') return this._drawDead();
-    const G = this.G, J = this.J, tab = J.table(), bag = J.carrying(), plan = this.plan(), note = SACK[G.day], D = J.dead;
-    const pins = Array.from({ length: J.cap }, (_, i) => `<i class="${i < J.used ? 'on' : ''}"></i>`).join('');
-    const row = (j, i) => { const c = J.byId(j.to), st = J.state(j), e = plan.find((x) => x.j === j), late = e && ((j.by && e.h > j.by) || (j.hot && e.h > (j.left ? j.hotTo : G.hour + 0.1 + COOL)));
-      return `<button type="button" class="it" data-id="${j.id}">${i === undefined ? `<div class="sq">${'<i></i>'.repeat(J.size(j))}</div>` : `<div class="n">${i + 1}</div>`}<div><b>${j.item[0].toUpperCase()}${j.item.slice(1)}</b><span>${j.anon ? `“${j.label}”` : `${c.name}${st ? ` · ${st}` : ''}`}</span></div><em class="${late || (j.due <= G.day && i === undefined) ? (late ? 'bad' : '') : ''}">${e ? hhmm(e.h) : i === undefined ? (j.due <= G.day ? 'today' : j.due === G.day + 1 ? 'by tomorrow' : '') : ''}</em></button>`; };
-    const crate = G.day >= 6 && D.left.length ? `<button type="button" class="it" data-id="crate"><i class="ic" style="width:1.8rem;height:1.8rem;background-image:url(${iconURL('quest')})"></i><div><b>The crate of dead letters</b><span>${D.inBag ? 'one of them in your coat' : `${D.left.length} still looking for somebody`}</span></div><em></em></button>` : '';
-    this.el.innerHTML = `<div class="top"><header><h2>The sorting table</h2><p>Day ${G.day}, ${hhmm(G.hour)}</p><div class="pins">${J.used} of ${J.cap} ${pins}</div>${this.say ? `<p class="note"><b>—</b>${this.say}</p>` : note && tab.length ? `<p class="note"><b>${note[0]}</b>${note[1]}</p>` : ''}</header>
-<section class="L"><h3>On the table<small>${tab.filter((j) => j.due <= G.day).length ? `${tab.filter((j) => j.due <= G.day).length} wanted today` : ''}</small></h3><div class="list">${tab.map((j) => row(j)).join('') || `<p class="none">${bag.length ? 'All of it’s in the bag.' : EMPTY[G.day % EMPTY.length]}</p>`}${crate}</div></section>
-<section class="B"><h3>In the bag, in order<small>${plan.length ? `back by about ${hhmm(plan[plan.length - 1].h)}` : ''}</small></h3><div class="list">${bag.map((j, i) => row(j, i)).join('') || '<p class="none">Nothing yet. It won’t all go in, and it needn’t.</p>'}</div>${this._also()}</section>
-<section class="C"></section><footer>${this._keys()}<button type="button" class="go" data-act="go">${G.input.glyph('back')}${bag.length ? 'Shoulder the bag' : 'Leave it for now'}</button></footer></div>`;
-    this._focus();
+    const was = this.from || {}; this.from = null; for (const e of $$('.it', this.el)) was[e.dataset.id] ||= $('canvas', e)?.getBoundingClientRect(); if (this.mode === 'dead') return this._drawDead();
+    const G = this.G, J = this.J, tab = J.table(), bag = J.carrying(), plan = this.plan(), note = SACK[G.day], D = J.dead, touch = G.input.mode === 'touch', crate = G.day >= 6 && D.left.length, n = tab.length + (crate ? 1 : 0), wide = innerWidth > innerHeight, cols = n > 4 || wide && n > 2 ? 3 : n === 1 ? 1 : 2;
+    const small = (j, e) => { const c = J.byId(j.to), late = e && ((j.by && e.h > j.by) || (j.hot && e.h > (j.left ? j.hotTo : G.hour + 0.1 + COOL))); return j.anon ? '<small>No name on it</small>' : `<small class="${late ? 'care' : ''}">${c.name.split(' ')[0]}${late ? ', too late' : j.by ? `, by ${oclock(j.by)}` : j.glass ? '. Glass' : j.hot ? '. Hot' : j.size >= 4 ? '. Four places' : j.stopped && !j.mended ? '. Stopped' : e === undefined && j.due === G.day + 1 ? ', by tomorrow' : ''}</small>`; };
+    const it = (j, i) => { const e = i === undefined ? undefined : plan.find((x) => x.j === j) || null; return `<button type="button" class="it ${this.sel === j.id ? 'sel' : ''}" data-id="${j.id}" style="--r:${(([...j.id].reduce((a, c) => a * 7 + c.charCodeAt(0), 3) % 9) - 4) * 1.1}deg" aria-label="${plain(cap(j.item))}${i === undefined ? '' : ', in the bag'}">${KEY}<canvas></canvas><b>${i === undefined ? '' : `${i + 1}. `}${cap(j.item)}</b>${small(j, e)}</button>`; };
+    const pins = Array.from({ length: J.cap }, (_, i) => `<i class="${i < J.used ? 'on' : ''}"></i>`).join(''), back = `${bag.length ? 'Shoulder the bag' : 'Leave it for now'}`;
+    this.el.style.setProperty('--n', cols); this.el.style.setProperty('--ph', wide ? (n > 6 ? '9rem' : '13rem') : n > 6 ? '7.4rem' : n > 4 ? '8.6rem' : n > 2 ? '10.4rem' : '14rem');
+    this.el.innerHTML = `<button type="button" class="bk" data-act="go" data-skip>${touch ? ic('back', 16) : G.input.glyph('back')}<b style="font-weight:500">${back}</b></button><header><h1>The sorting table</h1><p class="aside">${this.say || (note && tab.length ? note[1] : tab.length ? this._morning() : '')}</p></header>
+<section class="T">${tab.map((j) => it(j)).join('')}${crate ? `<button type="button" class="it" data-id="crate" style="--r:2deg" aria-label="The crate of dead letters">${KEY}<canvas></canvas><b>The crate</b><small>${D.inBag ? 'One of them in your coat' : `${D.left.length} dead letters`}</small></button>` : ''}${!tab.length ? `<p class="none">${bag.length ? 'All of it’s in the bag.' : EMPTY[G.day % EMPTY.length]}</p>` : ''}</section>
+<section class="C glass"></section>
+<section class="B"><div class="lab"><b>In the bag</b>${pins}<span>${plan.length ? `Back by about ${oclock(plan[plan.length - 1].h)}` : ''}</span></div><div class="l">${bag.map((j, i) => it(j, i)).join('') || `<p class="none">${touch ? 'Touch a thing, and it goes in. It won’t all go.' : 'Nothing yet. It won’t all go in, and it needn’t.'}</p>`}</div>${this._also()}</section>
+<footer class="F">${this._keys()}<button type="button" class="go pill" data-act="go" data-skip>${touch ? '' : G.input.glyph('back')}${back}</button></footer>`;
+    for (const e of $$('.it', this.el)) { const j = J.jobs.find((x) => x.id === e.dataset.id), cv = $('canvas', e); if (j) this.pictureOf(cv, j); else drawPost(cv, D.left[0].look); }
+    this._slide(was); this._focus();
   }
+  /** Everything goes to its new place from where it was, as if it had been pushed across. */
+  _slide(was) { if (calm()) return; for (const e of $$('.it', this.el)) { const a = was[e.dataset.id], c = $('canvas', e), b = a && c.getBoundingClientRect(); if (!a || !b.width || Math.hypot(a.left - b.left, a.top - b.top) < 3) continue; e.style.zIndex = 3; c.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width})` }, { transform: getComputedStyle(c).transform === 'none' ? 'none' : getComputedStyle(c).transform }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => (e.style.zIndex = ''); } }
+  _morning() { const t = this.J.table(), n = t.filter((j) => j.due <= this.G.day).length; return n ? `${n === t.length ? (n === 1 ? 'One thing, wanted today.' : 'All of it wanted today.') : `${n === 1 ? 'One of these is' : 'Some of these are'} wanted today. The rest will keep.`}` : 'None of it’s in a hurry. It never says so.'; }
   /** What else the day is asking for: the crank and the lamps are part of the round. */
   _also() {
     const G = this.G, A = G.action, out = []; if (A.enabled && A.rhythm.open && G.hour < 18) out.push('The public crank wants a pair of hands. You come away from it in step.'); if (A.enabled && A.lamprun.due?.(G.day)) out.push('Rosamund’s short of a runner for the lamps, at half past six.'); if (G.events.isRitualDay(G.day) && G.hour < 12) out.push('Everybody will be at the Heartwell at noon. That’s a good place to find people.');
-    return out.length ? `<p class="also">${out.join('<br>')}</p>` : '';
+    return out.length ? `<p class="also dim" style="padding:0 2.8rem">${out[0]}</p>` : '';
   }
-  _keys() { const k = (a, t) => `<span>${this.G.input.glyph(a)} ${t}</span>`; return this.mode === 'dead' ? k('confirm', 'take it with you, or put it back') : `${k('confirm', 'in, or out')} ${k('tabL', 'sooner')} ${k('tabR', 'later')}`; }
+  _keys() { const k = (a, t) => `<span>${this.G.input.glyph(a)}${t}</span>`, I = this.G.input; if (I.mode === 'touch') return ''; return this.mode === 'dead' ? k('confirm', 'Take it with you, or put it back') : `${k('confirm', 'In, or out')}${k('tabL', 'Sooner')}${k('tabR', 'Later')}`; }
   _focus() {
-    const b = (this.sel && this.el.querySelector(`[data-id="${CSS_escape(this.sel)}"]`)) || this.el.querySelector('.it'); this.el.querySelectorAll('footer button,.acts button').forEach((x) => x.setAttribute('data-skip', ''));
-    if (b) { this.sel = b.dataset.id; setFocus(this.el, b); } else { this.sel = null; const g = this.el.querySelector('.go'); g.removeAttribute('data-skip'); setFocus(this.el, g); } this._card();
+    const touch = this.G.input.mode === 'touch', b = (this.sel && $$('.it', this.el).find((e) => e.dataset.id === this.sel)) || (touch && this.mode !== 'dead' ? null : $('.it', this.el)); if (b) { this.sel = b.dataset.id; setFocus(this.el, b); } else { this.sel = null; if (!touch) { const g = $('.go', this.el); g.removeAttribute('data-skip'); setFocus(this.el, g); } } this._card();
   }
   _rules(j) {
     const J = this.J, G = this.G, out = [], IC = { quest: 'ask', deliver: 'parcel', offer: 'post', shut: 'eye', goal: 'map' }, add = (n, t) => out.push(`<div class="rule">${ic(IC[n] || n, 18)}<span>${t}</span></div>`);
@@ -182,41 +198,34 @@ export class Table {
     return out.join('');
   }
   _card() {
-    if (this.mode === 'dead') return this._cardDead();
-    const J = this.J, G = this.G, box = $('.C', this.el), j = J.jobs.find((x) => x.id === this.sel); if (!box) return;
-    if (!j) { box.innerHTML = this.sel === 'crate' ? '<h4>The crate</h4><p class="hand">Letters nobody could deliver. You don’t open them. You look at the outside, and you ask.</p>' : `<p class="none">${J.gains.hints().join(' ') || 'A clear table, and a whole day.'}</p>`; return; }
-    const c = J.byId(j.to), f = j.from && J.byId(j.from), k = f && KEY_OF[f.dna.id], own = j.note || (k && POST[k].note[(j.item.length + j.day) % 3]), acts = [];
-    if (this.wants(j)) acts.push(`<button type="button" data-act="bench">${G.input.glyph('alt1')}Put it right at the bench</button>`);
-    if (G.input.mode === 'touch' && j.state === 'carrying' && J.carrying().length > 1) acts.push('<button type="button" data-act="earlier">Sooner</button>', '<button type="button" data-act="later">Later</button>');
-    if (J.canSend(j)) acts.push(`<button type="button" data-act="send">${G.input.glyph('alt2')}Let Tamsin take it</button>`);
-    box.innerHTML = `<canvas class="pic"></canvas><h4>${j.item[0].toUpperCase()}${j.item.slice(1)}</h4>${own && !j.anon ? `<p class="hand">${j.note || !f ? '' : `${f.name.split(' ')[0]}: `}“${own}”</p>` : ''}${j.anon ? '' : `<p><b>${c.name}.</b> ${J.through(j) && c.home ? `${c.home.name}.` : this.day(c)}</p>`}${this._rules(j)}${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}<canvas class="map"></canvas>`;
-    box.querySelectorAll('.acts button').forEach((x) => x.setAttribute('data-skip', '')); drawPost($('.pic', box), lookOf(j, f, c, (x) => KEY_OF[x?.dna.id] || 'none')); this._map($('.map', box), j); box.scrollTop = 0;
+    for (const e of $$('.it', this.el)) e.classList.toggle('sel', e.dataset.id === this.sel); if (this.mode === 'dead') return this._cardDead();
+    const J = this.J, G = this.G, box = $('.C', this.el), j = J.jobs.find((x) => x.id === this.sel), touch = G.input.mode === 'touch', B = (a, g, t, line) => `<button type="button" class="pill ${line ? 'line' : ''}" data-act="${a}" data-skip>${touch ? '' : G.input.glyph(g)}${t}</button>`; if (!box) return;
+    if (!j) { const h = J.gains.hints().join(' '); box.innerHTML = this.sel === 'crate' ? '<h3>The crate</h3><p class="hand">Letters nobody could deliver. You don’t open them. You look at the outside, and you ask.</p>' : !touch && h ? `<p class="hand">${h}</p>` : ''; return; }
+    const c = J.byId(j.to), f = j.from && J.byId(j.from), k = f && KEY_OF[f.dna.id], own = j.note || (k && POST[k].note[(j.item.length + j.day) % 3]), acts = [], bag = J.carrying(), i = bag.indexOf(j);
+    if (this.wants(j)) acts.push(B('bench', 'alt1', 'Put it right', false)); if (touch && i > 0) acts.push(B('earlier', '', 'Sooner', true)); if (touch && i >= 0 && i < bag.length - 1) acts.push(B('later', '', 'Later', true)); if (J.canSend(j)) acts.push(B('send', 'alt2', 'Let Tamsin take it', true));
+    box.innerHTML = `<h3>${cap(j.item)}</h3>${own && !j.anon ? `<p class="hand">${j.note || !f ? '' : `${f.name.split(' ')[0]}: `}“${own}”</p>` : ''}${j.anon ? '' : `<p>For <b>${c.name}</b>. ${J.through(j) && c.home ? `${c.home.name}.` : this.day(c)}</p>`}${this._rules(j)}${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}<canvas class="map"></canvas>`; box.scrollTop = 0; this._map($('.map', box), j);
   }
-  /** The plaza from above, with the round on it. */
+  /** The round, as a line on a sketch of the plaza. */
   _map(cv, sel) {
-    const G = this.G, W = G.world, w = cv.clientWidth || 340, h = cv.clientHeight || 210; if (!w || !h) return; const dpr = Math.min(2.5, devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr); g.translate(w / 2, h / 2); const k = Math.min(w / 66, h / 56);
-    const over = (p) => p.x < -40, X = (p) => Math.max(-31, p.x) * k, Z = (p) => (over(p) ? p.z * 0.4 : p.z) * k; // the Low Water is off the edge of it
-    g.strokeStyle = '#c9b07c'; g.fillStyle = '#f3e8cd'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 19 * k, 0, 7); g.fill(); g.stroke();
-    for (const [x, z, a, b] of [[17, -3, 12, 6], [-29, -3, 12, 6], [-3, 17, 6, 8], [-3, -25, 6, 8]]) { g.fillRect(x * k, z * k, a * k, b * k); }
-    g.font = `600 ${Math.max(parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.15, k * 2.6)}px "Alegreya Sans", "Avenir Next", "Segoe UI", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const bag = this.J.carrying(), home = sel.anon ? null : this.J.byId(sel.to)?.home, at = new Set([G.home, ...bag.filter((j) => !j.anon).map((j) => this.J.byId(j.to)?.home)]);
-    for (const b of W.buildings) { if (!b.name) continue; g.save(); g.translate(X(b.pos), Z(b.pos)); g.rotate(-b.yaw); g.fillStyle = b === G.home ? '#d8a08c' : at.has(b) ? '#d9b46a' : '#dccba2'; g.strokeStyle = '#a98a56'; g.fillRect((-b.width / 2 + 0.3) * k, -5 * k, (b.width - 0.6) * k, 5 * k); g.strokeRect((-b.width / 2 + 0.3) * k, -5 * k, (b.width - 0.6) * k, 5 * k); g.restore(); if (at.has(b) || b === home) { const l = Math.hypot(b.pos.x, b.pos.z), q = 1 + 6.6 / l; g.textAlign = b.pos.x > 6 ? 'left' : b.pos.x < -6 ? 'right' : 'center'; g.fillStyle = b === G.home ? '#8c3b2a' : '#4a3522'; g.fillText(b === G.home ? 'home' : b.name, b.pos.x * q * k, b.pos.z * q * k); g.textAlign = 'center'; } }
-    if (bag.some((j) => this.J.byId(j.to)?.low)) { g.fillStyle = '#4a3522'; g.fillText('over the canal', -27 * k, -6 * k); }
-    g.fillStyle = '#c1934c'; g.beginPath(); g.arc(0, 0, 3 * k, 0, 7); g.fill(); g.fillStyle = '#f6ead2'; g.beginPath(); g.arc(0, 0, 1.4 * k, 0, 7); g.fill();
-    const plan = this.plan(), start = G.home.door.outside; g.strokeStyle = '#8c3b2a'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(X(start), Z(start)); let p = start; for (const s of plan) { const mx = (p.x + s.pos.x) / 2, mz = (p.z + s.pos.z) / 2, m = Math.hypot(mx, mz) || 1, out = m < 7 ? 8.5 / m : 1; g.quadraticCurveTo((2 * mx * out - mx) * k, (2 * mz * out - mz) * k, X(s.pos), Z(s.pos)); p = s.pos; } g.stroke(); g.setLineDash([]);
-    const who = !sel.anon && !plan.some((s) => s.j === sel) ? (this.J.through(sel) ? this.J.whereTo(sel) : this.at(this.J.byId(sel.to), Math.max(6.5, G.hour + 0.4)).pos) : null, dot = (q, c, t, r) => { g.fillStyle = '#fff6df'; g.beginPath(); g.arc(X(q), Z(q), r + 1.5, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(X(q), Z(q), r, 0, 7); g.fill(); g.fillStyle = '#fff6df'; if (t) { g.font = `700 ${r * 1.25}px sans-serif`; g.fillText(t, X(q), Z(q) + 0.5); } };
-    const used = []; plan.forEach((s, i) => { let q = s.pos; const n = used.filter((u) => u.distanceTo(q) < 2.4).length; if (n) q = q.clone().add({ x: n * 2.3, y: 0, z: n * 0.8 }); used.push(s.pos); dot(q, s.j === sel ? '#2a1d13' : '#8c3b2a', String(i + 1), 8); }); if (who) dot(who, '#2f6f74', '', 6);
+    const G = this.G, W = G.world, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const dpr = Math.min(2.5, devicePixelRatio || 1), rem = parseFloat(getComputedStyle(document.documentElement).fontSize); cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr); g.translate(w / 2, h / 2); const k = Math.min(w / 62, h / 56);
+    const over = (p) => p.x < -40, X = (p) => Math.max(-29, p.x) * k, Z = (p) => (over(p) ? p.z * 0.4 : p.z) * k; g.lineCap = 'round'; // the Low Water is off the edge of it
+    g.strokeStyle = '#ffffff50'; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 17 * k, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, 2.6 * k, 0, 7); g.stroke(); const bag = this.J.carrying(), at = new Set([G.home, ...bag.filter((j) => !j.anon).map((j) => this.J.byId(j.to)?.home)]);
+    for (const b of W.buildings) { if (!b.name) continue; g.save(); g.translate(X(b.pos), Z(b.pos)); g.rotate(-b.yaw); g.strokeStyle = at.has(b) ? '#ffffffd0' : '#ffffff40'; g.strokeRect((-b.width / 2 + 0.3) * k, -5 * k, (b.width - 0.6) * k, 5 * k); g.restore(); }
+    const plan = this.plan(), start = G.home.door.outside; g.strokeStyle = '#ff7d61'; g.lineWidth = 1.8; g.setLineDash([0.1, 5]); g.beginPath(); g.moveTo(X(start), Z(start)); let p = start; for (const s of plan) { const mx = (p.x + s.pos.x) / 2, mz = (p.z + s.pos.z) / 2, m = Math.hypot(mx, mz) || 1, out = m < 7 ? 8.5 / m : 1; g.quadraticCurveTo((2 * mx * out - mx) * k, (2 * mz * out - mz) * k, X(s.pos), Z(s.pos)); p = s.pos; } g.stroke(); g.setLineDash([]);
+    const who = !sel.anon && !plan.some((s) => s.j === sel) ? (this.J.through(sel) ? this.J.whereTo(sel) : this.at(this.J.byId(sel.to), Math.max(6.5, G.hour + 0.4)).pos) : null, dot = (q, t, on) => { const r = 0.85 * rem; g.beginPath(); g.arc(X(q), Z(q), t ? r : 4, 0, 7); g.fillStyle = on ? '#fff' : '#17232d'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.4; g.stroke(); if (t) { g.fillStyle = on ? '#14202a' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `650 ${1.05 * rem}px Figtree, sans-serif`; g.fillText(t, X(q), Z(q) + 0.5); } };
+    g.beginPath(); g.arc(X(start), Z(start), 4.5, 0, 7); g.fillStyle = '#ff7d61'; g.fill(); const used = []; plan.forEach((s, i) => { let q = s.pos; const n = used.filter((u) => u.distanceTo(q) < 2.4).length; if (n) q = q.clone().add({ x: n * 4, y: 0, z: n * 1.2 }); used.push(s.pos); dot(q, String(i + 1), s.j === sel); }); if (who) dot(who, '', true);
   }
 
   _drawDead() {
-    const G = this.G, D = this.J.dead, list = D.left, n = D.placed.length, note = n || G.day > D.S.opened ? null : SACK.crate;
-    const row = (d) => `<button type="button" class="it" data-id="${d.id}"><i class="ic" style="width:1.8rem;height:1.8rem;background-image:url(${iconURL(d.last ? 'star' : 'quest')})"></i><div><b>${d.title}</b><span>${d.last ? 'It was at the very bottom' : `${Object.keys(D.st(d.id).asked).length ? `${D.notes(d).length} thing${D.notes(d).length === 1 ? '' : 's'} written down` : 'Not asked about yet'}`}</span></div><em>${D.st(d.id).at === 'bag' ? 'in your coat' : ''}</em></button>`;
-    this.el.innerHTML = `<div class="top"><header><h2>Dead letters</h2><p>${n ? `${n} delivered` : 'From the back of the top shelf'}</p>${this.say ? `<p class="note">${this.say}</p>` : note ? `<p class="note"><b>${note[0]}</b>${note[1]}</p>` : ''}</header>
-<section class="L"><h3>In the crate<small>one at a time</small></h3><div class="list">${list.map(row).join('') || `<p class="none">${n >= 10 ? 'It’s empty. You turn it over and tap the bottom.' : 'That’s all there is in this layer. There’s lining paper under it, and something under that. It can wait.'}</p>`}</div></section><section class="B"></section><section class="C"></section>
-<footer>${this._keys()}<button type="button" class="go" data-act="go">${G.input.glyph('back')}Back to the table</button></footer></div>`; this._focus();
+    const G = this.G, D = this.J.dead, list = D.left, n = D.placed.length, touch = G.input.mode === 'touch', note = n || G.day > D.S.opened ? null : SACK.crate; if (!list.some((d) => d.id === this.sel)) this.sel = (D.inBag && list.includes(D.inBag) ? D.inBag : list[0])?.id ?? null;
+    this.el.innerHTML = `<button type="button" class="bk" data-act="go" data-skip>${touch ? ic('back', 16) : G.input.glyph('back')}<b style="font-weight:500">Back to the table</b></button><header><h1>Dead letters</h1><p class="aside">${note ? note[1] : n ? `${n === 1 ? 'One' : n} delivered, after all this time.` : 'You don’t open other people’s letters. You look at the outside, and you ask.'}</p></header>
+<section class="T">${list.length ? '<canvas class="pic"></canvas>' : `<p class="none">${n >= 10 ? 'It’s empty. You turn it over and tap the bottom.' : 'That’s all there is in this layer. There’s lining paper under it, and something under that. It can wait.'}</p>`}</section><section class="C"></section>
+<section class="B"><div class="lab"><b>In the crate</b><span>One at a time</span></div><div class="l">${list.map((d) => `<button type="button" class="it" data-id="${d.id}" aria-label="${plain(d.title)}">${KEY}<canvas></canvas><b>${d.title}</b>${D.st(d.id).at === 'bag' ? '<small>In your coat</small>' : ''}</button>`).join('')}</div></section><footer class="F">${this._keys()}${list.length ? '<button type="button" class="go pill" data-act="take" data-skip></button>' : ''}</footer>`;
+    for (const e of $$('.it', this.el)) drawPost($('canvas', e), DEAD.find((d) => d.id === e.dataset.id).look); this._focus();
   }
   _cardDead() {
-    const D = this.J.dead, box = $('.C', this.el), d = DEAD.find((x) => x.id === this.sel); if (!box) return; if (!d) { box.innerHTML = '<p class="none">You don’t open other people’s letters. You look at the outside, and you ask.</p>'; return; }
-    box.innerHTML = `<canvas class="pic"></canvas>${this.clues(d)}${d.last ? '<p><b>It’s for you.</b></p>' : `<p class="hand">Take it with you, show it to people, and when you think you know whose it is, tell them so.</p>`}`; drawPost($('.pic', box), d.look);
+    const D = this.J.dead, box = $('.C', this.el), d = DEAD.find((x) => x.id === this.sel), go = $('.go', this.el); if (!box || !d) { if (box) box.innerHTML = ''; return; } const pic = $('.pic', this.el); if (pic) drawPost(pic, d.look);
+    box.innerHTML = `<h3>${d.title}</h3>${this.clues(d)}<p class="hand">${d.last ? 'It’s for you.' : 'Show it to people, and when you think you know whose it is, tell them so.'}</p>`; box.scrollTop = 0; if (go) go.innerHTML = `${this.G.input.mode === 'touch' ? '' : this.G.input.glyph('confirm')}${d.last ? 'Open it' : D.st(d.id).at === 'bag' ? 'Put it back in the crate' : 'Take it with you'}`;
   }
   /** What a thing in the bag looks like, for the satchel. */
   pictureOf(cv, j) { const J = this.J, f = j.from && J.byId(j.from); drawPost(cv, lookOf(j, f, J.byId(j.to), (x) => KEY_OF[x?.dna.id] || 'none')); }

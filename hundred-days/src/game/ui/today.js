@@ -10,7 +10,7 @@ import { describe, parseActivity } from '../schedule.js';
 const $ = (s, r) => r.querySelector(s);
 const hm = (h) => (Math.abs(h - Math.round(h)) < 0.02 ? `${Math.round(h) % 24}` : `${Math.floor(h)}:${String(Math.floor((h % 1) * 60 + 0.01)).padStart(2, '0')}`);
 skin(`
-.scroll { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding: 6.2rem 0 13rem; -webkit-mask-image: linear-gradient(transparent 2rem, #000 7rem, #000 calc(100% - 15rem), transparent calc(100% - 9.5rem)); mask-image: linear-gradient(transparent 2rem, #000 7rem, #000 calc(100% - 15rem), transparent calc(100% - 9.5rem)); } .scroll::-webkit-scrollbar { display: none; }
+.scroll { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding: var(--pt) 0 calc(var(--bar) + 5rem); -webkit-mask-image: linear-gradient(transparent 2rem, #000 7rem, #000 calc(100% - 15rem), transparent calc(100% - 9.5rem)); mask-image: linear-gradient(transparent 2rem, #000 7rem, #000 calc(100% - 15rem), transparent calc(100% - 9.5rem)); } .scroll::-webkit-scrollbar { display: none; }
 .p-tasks .head { position: relative; padding: 0 9rem 0 2.8rem; } .p-tasks .head .aside { margin-top: 1.1rem; } .p-tasks .day { position: absolute; right: 1.8rem; top: -1.6rem; width: 5rem; height: 5rem; } .day b { position: absolute; inset: 0 0 1px; display: grid; place-content: center; font: 600 1.9rem/1 var(--serif); }
 .tape { position: relative; margin-top: 8rem; } .tape svg.tk { position: absolute; left: 6.4rem; top: 0; width: 2.6rem; overflow: visible; } .tape .hr { position: absolute; left: 1.6rem; width: 4.4rem; text-align: right; font: 600 1.5rem/1 var(--serif); opacity: .92; } .tape .nowline { position: absolute; left: 6.2rem; width: 3rem; height: 2px; border-radius: 2px; background: var(--you); }
 .p-tasks .ln { padding: 0 2.6rem 0 10.4rem; margin-top: 3rem; } .p-tasks h2 { margin: 4.6rem 2.8rem -1rem 10.4rem; font: italic 500 1.9rem/1.2 var(--serif); }
@@ -18,12 +18,14 @@ skin(`
 .ln .k { width: 0; overflow: hidden; margin-right: -.8rem; opacity: 0; transition: width .2s var(--ease), opacity .2s, margin .2s; } .ln.open .k { width: 4rem; margin: 0 .2rem 0 0; opacity: 1; }
 .ln em { font: 650 1.05rem/1 var(--sans); font-style: normal; padding: .35rem .8rem .4rem; border-radius: .95rem; border: 1px solid #ffffff90; white-space: nowrap; } .ln em.care { border-color: var(--care); color: var(--care); } .ln.now .nm { color: #ffb4a3; } .ln.like > button { opacity: .74; } .ln.like.open > button { opacity: 1; }
 .ln .more:not(:empty) { padding-top: .8rem; animation: fade .24s; } .ln .full { font-size: 1.35rem; line-height: 1.5; opacity: .9; text-wrap: pretty; } .ln .full p { margin: .5rem 0; } .ln.open.says .dim { display: none; } .acts { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.2rem; } .acts .pill { min-height: 3.6rem; font-size: 1.25rem; }
+@media (min-aspect-ratio: 1.2) { .p-tasks .head { padding-left: var(--px); padding-right: calc(var(--px) + 7rem); } .p-tasks .head .day { right: var(--px); top: 0; } .p-tasks .cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 6rem; padding: 0 var(--px); align-items: start; } .p-tasks .tape { margin-top: 5.4rem; margin-left: -1.6rem; } .p-tasks .rest { margin-top: 5.6rem; } .p-tasks .rest .ln, .p-tasks .rest h2 { padding-left: 0; margin-left: 0; margin-right: 0; } .p-tasks .rest h2:first-child { margin-top: 0; } .p-tasks .tape .ln { padding-right: 0; } }
+@media (max-height: 520px) and (min-aspect-ratio: 1.2) { .p-tasks .tape, .p-tasks .rest { margin-top: 3.4rem; } .scroll { -webkit-mask-image: linear-gradient(transparent 1.6rem, #000 5rem, #000 calc(100% - 9rem), transparent calc(100% - 5.4rem)); mask-image: linear-gradient(transparent 1.6rem, #000 5rem, #000 calc(100% - 9rem), transparent calc(100% - 5.4rem)); } }
 `);
 /** How people came to be on a place that is about to go. */
 const LEFT = { wheel: ', and so has everyone on it', house: ', and so has everyone in it', street: ', and so has anybody standing in it' };
 
 export class TodayPage extends RowPage {
-  html() { return '<div class="scroll"><header class="head"><h1>Today</h1><p class="aside"></p><div class="day"></div></header><div class="tape"><svg class="tk"></svg><div class="hrs"></div><i class="nowline"></i><div class="ls"></div></div><div class="rest"></div></div>'; }
+  html() { return '<div class="scroll"><header class="head"><h1>Today</h1><p class="aside"></p><div class="day"></div></header><div class="cols"><div class="tape"><svg class="tk"></svg><div class="hrs"></div><i class="nowline"></i><div class="ls"></div></div><div class="rest"></div></div></div>'; }
   shot() { return { blur: 7 }; }
   mount(root) { this.root = root; this.scroller = $('.scroll', root); this.pad = [90, 150]; this.listen(root); this.sel = this.G.input.mode === 'touch' ? null : this.sel ?? null; this.fill(); this.ro = new ResizeObserver(() => this.ticks()); this.ro.observe($('.ls', root)); }
   unmount() { this.ro.disconnect(); super.unmount(); }
@@ -32,7 +34,7 @@ export class TodayPage extends RowPage {
   aside() {
     const G = this.G, n = G.still?.next(), day = cap(words(G.day)), D = this.ui.dangers()[0]; if (G.day === 1) return 'Day one. A hundred days of wind, and most of a morning.'; if (G.day >= 100) return 'The hundredth day. There isn’t a page after this one.';
     const place = n && G.still.by[n.id], kind = n?.id === 'wheel' ? 'wheel' : place?.house ? 'house' : /street/.test(n?.name || '') ? 'street' : '';
-    return `Day ${words(G.day)}. ${n && n.days <= 12 ? `${cap(n.name)} has ${n.days <= 1 ? 'until tomorrow' : `${words(n.days)} days left`}${LEFT[kind] || ''}.` : D ? `${first(D.c)} has ${D.until <= G.day ? 'until tonight' : `${words(D.until - G.day + 1)} days`}, and you have a good pair of boots.` : `${cap(words(100 - G.day))} to go, and the kettle’s on.`}`; void day;
+    return `Day ${words(G.day)}. ${n && n.days <= 12 ? `${cap(n.name)} ${/(roofs|stacks|quays|streets|stalls|ends|benches)$/.test(n.name) ? 'have' : 'has'} ${n.days <= 1 ? 'until tomorrow' : `${words(n.days)} days left`}${LEFT[kind] || ''}.` : D ? `${first(D.c)} has ${D.until <= G.day ? 'until tonight' : `${words(D.until - G.day + 1)} days`}, and you have a good pair of boots.` : `${cap(words(100 - G.day))} to go, and the kettle’s on.`}`; void day;
   }
   /** Who or where a line is about, from its words: the person or place she knows of that is named in it. */
   locate(t) {

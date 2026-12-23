@@ -7,12 +7,13 @@ import { cap, words } from './rows.js';
 import { skin } from './skin.js';
 const $ = (s, r) => r.querySelector(s);
 skin(`
-.p-lives .scroll { padding-left: 2.8rem; padding-right: 2.8rem; } .p-lives .aside { margin-top: 1.1rem; max-width: 30rem; } .p-lives .threads { margin: 3.4rem 0 0; } .threads svg { display: block; overflow: visible; } .threads text { fill: #fff; stroke: none; } .threads .d { font: 500 1.05rem var(--sans); fill-opacity: .65; } .threads .t { font: 600 1.55rem var(--serif); } .threads .life { cursor: pointer; transition: opacity .2s; }
+.p-lives .scroll { padding-left: var(--px); padding-right: var(--px); } .p-lives .aside { margin-top: 1.1rem; max-width: 30rem; } .p-lives .threads { margin: 3.4rem 0 0; } .threads svg { display: block; overflow: visible; } .threads text { fill: #fff; stroke: none; } .threads .d { font: 500 1.05rem var(--sans); fill-opacity: .65; } .threads .t { font: 600 1.55rem var(--serif); } .threads .life { cursor: pointer; transition: opacity .2s; }
 .p-lives .of { margin-top: 3.4rem; } .p-lives .of h2 { margin: 0; font: 600 var(--h2)/1.02 var(--serif); text-wrap: balance; } .p-lives .of .dim { margin-top: .5rem; } .p-lives h3 { margin: 3.4rem 0 1rem; font: italic 500 1.9rem/1.2 var(--serif); } .turns { list-style: none; margin: 2rem 0 0; padding: 0; } .turns li { display: flex; gap: 1.4rem; margin-top: 1.4rem; font-size: 1.4rem; line-height: 1.45; } .turns li > b { flex: none; width: 3.2rem; text-align: right; font: 600 1.7rem/1.2 var(--serif); } .turns span { text-wrap: pretty; } .turns i { display: block; font: italic 500 1.45rem/1.35 var(--serif); opacity: .8; }
+@media (min-aspect-ratio: 1.2) { .p-lives .two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 7rem; align-items: start; } .p-lives .aside { max-width: 60rem; } .p-lives .of { margin-top: 3rem; } }
 `);
 export class LivesView {
   constructor(game, satchel) { this.G = game; this.bag = satchel; this.P = new LivesPage(game); }
-  html() { return '<div class="scroll"><h1>Lives</h1><p class="aside"></p><div class="threads"></div><div class="of"></div></div>'; }
+  html() { return '<div class="scroll"><h1>Lives</h1><p class="aside"></p><div class="two"><div class="threads"></div><div class="of"></div></div></div>'; }
   shot() { return this.bag.ui.shots.heart(); }
   mount(root) { this.root = root; this.box = $('.scroll', root); this.redraw(true); this.ro = new ResizeObserver(() => this.lines()); this.ro.observe(this.box); root.onclick = (e) => { const l = e.target.closest('[data-life]'); if (l && +l.dataset.life !== this.P.at) { this.P.at = +l.dataset.life; this.redraw(); } }; }
   unmount() { this.ro.disconnect(); this.root.onclick = null; this.root = null; }
