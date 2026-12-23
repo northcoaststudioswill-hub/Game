@@ -40,7 +40,7 @@ export const WATCH_BEATS = [
         ['I am.', [['corra', 'Good. I can’t stand it when they say “the Watch”, as if it was weather.']], { slip3: 'owned' }, { stand: { watch: 1 } }],
         ['Take the band off to talk to her.', [['corra', 'Don’t do that. Put it back. I’d sooner know which one I’m talking to.']], { slip3: 'off' }, { trust: { corra: 1 } }],
       ] },
-    ]],
+    ], { main: false, eve: true, until: 59 }],
   ]),
   /* ---------------------------------------------------------- job: reading people */
   {
@@ -68,7 +68,7 @@ export const WATCH_BEATS = [
   },
   /* ---------------------------------------------------------- job: climbing. The rival */
   {
-    id: 'w_stamp', day: 50, main: true, until: 59, after: ['w_forger'], when: (S, C) => watch(S) && !S.missed?.w_forger && alive(C, 'perrin'), who: 'vesna', spot: 'watch', hours: [6.5, 19], label: 'Where’s Perrin’s press?',
+    id: 'w_stamp', day: 50, eve: true, until: 59, after: ['w_forger'], when: (S, C) => watch(S) && !S.missed?.w_forger && alive(C, 'perrin'), who: 'vesna', spot: 'watch', hours: [6.5, 19], label: 'Where’s Perrin’s press?',
     goal: 'Vesna knows where Perrin is printing. She’d like it to be you who goes. The Watch House.',
     scene: [
       ['vesna', 'There’s a light on the leads at Copperleaf, by the big chimney. You can’t get a ladder up there without the whole street coming to hold it. Fallow knows that. Fallow’s the last name on the List, you know. Seventeenth of seventeen. And they’re up there making eighteens.', 'I’ll go'],
@@ -87,7 +87,7 @@ export const WATCH_BEATS = [
             ['Raise it. “Hand over the stamp.”', [
               ['perrin', 'Take it! Take it, it’s yours. …Do you know, I had two large friends coming up to help me carry. I’d have been so embarrassed if they’d got here first.', '…'],
               ['-', 'They’re a bit late. They’re waiting for you at the bottom of the ladder.'],
-              { fight: { foes: [{ kind: 'hired', n: 2 }], place: 'copperleaf:2', can: { spare: true, yield: true, flee: true } },
+              { fight: { foes: [{ kind: 'cudgel', n: 2 }], place: 'copperleaf:2', can: { spare: true, yield: true, flee: true } },
                 won: [['-', 'They weren’t paid for this. One of them says so, sitting down. You’ve got the stamp. It’s a potato. It’s a beautifully cut potato.']],
                 lost: [['-', 'When you’ve got your breath back they’ve gone, and so has the stamp. They’ve put your scarf straight. It’s that sort of district.'], { set: { stamp: 'left' } }],
                 talk: [['-', 'They look at the key, and at each other, and remember they’re wanted at home. You’ve got the stamp. It’s a potato. It’s a beautifully cut potato.']] },

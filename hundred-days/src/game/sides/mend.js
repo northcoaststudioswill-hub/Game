@@ -41,7 +41,7 @@ export const MEND_BEATS = [
         ['Do them for her. Sit down.', [['-', 'It takes a while. They shake, and then they shake less. Neither of you says anything about it. There’s a whole row of Ione’s bells hanging over the bench, and one of them has started to hum.', '…'], ['ione', 'That’s D. …They don’t belong to anybody else, these hands. I forget that. Tell Fen I said it was the right sock.']], { oil1: 'sat' }, { trust: { ione: 3 }, stand: { mend: 1 }, hours: 0.3 }],
         ['Leave it on the bench.', [['ione', 'On the bench. Good. I’ll do it when I’ve finished this. …I’ll do it now.']], { oil1: 'left' }, { trust: { ione: 1 } }],
       ] },
-    ]],
+    ], { main: false, eve: true }],
     ['kesh', 'benches:5', 'Fen sent you this', [
       { do: 'give' },
       ['kesh', 'Take it back. There’s somebody on a floor somewhere who needs it.', 'There’s always somebody on a floor.'],

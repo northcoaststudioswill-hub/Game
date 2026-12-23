@@ -140,6 +140,7 @@ export class Campaign {
     if (typeof b === 'string') b = BEATS.find((x) => x.id === b);
     if (S.done[b.id] || S.missed[b.id] || day < (S.early?.[b.id] ?? b.day) || day > lastDay(b)) return false; // (early: she knew; loop/uses.js)
     if (this.away?.b === b) return false;
+    if (b.eve && !b.after?.some((id) => S.done[id] === day) && BEATS.reduce((n, x) => n + (x.eve && S.done[x.id] === day ? 1 : 0), 0) >= 2) return false; // a day has room for two things nobody insists on; there are other days, and other lives
     if (b.who) { const c = this.c(this.whoKey(b)); if (!c || c.stopped) return false; } // nobody there to talk to any more: it lapses, and the world goes on
     return (!b.after || b.after.every((id) => S.done[id] || S.missed[id])) && (!b.when || !!b.when(S, this));
   }

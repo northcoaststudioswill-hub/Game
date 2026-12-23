@@ -118,6 +118,7 @@ export class High {
 
   update(dt, ctx) {
     const G = this.G; if (this._owed && !G.dialog && !G.fadeTo) this._all();
+    if (this.at_work) G.hour = Math.min(G.hour, 23.85); // midnight waits for whoever is on a roof
     if (this.run && !G.dialog) { if (!G.fadeTo) this.run.update?.(dt, ctx); } else if (!this.run) this._bird(dt, ctx);
     const r = this.run; const m = r?.mark; this.mark.visible = !!m; if (m) { this.mark.position.copy(m).setY(m.y + 1.5 + 0.06 * Math.sin(this.t * 3)); G.arrows.put('high', 'goal', this.mark.position, r.name || ''); }
   }

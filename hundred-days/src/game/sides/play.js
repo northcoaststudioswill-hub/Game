@@ -162,6 +162,7 @@ export const play = {
   async _fight(n, back) {
     const G = this.G, F = G.fight; let how = null;
     if (F?.start) { try { how = await F.start({ music: true, ...n.fight }); } catch (e) { console.warn('fight', e); } }
+    if (how === 'lost' && F.last?.mortal && F.last.verdict === 'stands') { this.away = null; return; } // that was this life (loop/)
     if (how) { this.S.fights = (this.S.fights || 0) + 1; }
     back(!how ? n.talk || n.won : n[how] || (how === 'lost' || how === 'fled' ? n.lost : n.won));
   },
