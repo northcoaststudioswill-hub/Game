@@ -9,12 +9,12 @@ const V = () => new THREE.Vector3(), _v = V(), _m = new THREE.Matrix4(), _q = ne
 
 // Plate has an inside as well as an outside, and gathered up together the two come through each other. So the inside is left out:
 // what faces in toward the bone it hangs on. Fewer triangles, and the ones there are go to the side that is seen.
-function outward(o) {
+function outward(o, soles = false) {   /* soles: the undersides of the feet are seen (somebody lying down), and what is in there is kept */
   const S = o.isSkinnedMesh && o.skeleton, g = o.geometry, P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight; if (!S || !J) return null;
   const at = S.boneInverses.map(m => V().setFromMatrixPosition(_m.copy(m).invert())), ax = S.bones.map((b, i) => { const k = b.children.map(c => S.bones.indexOf(c)).find(j => j >= 0 && at[j].distanceTo(at[i]) > 0.05); return k === undefined ? null : at[k].clone().sub(at[i]); });
   const A = V(), B = V(), C = V(), N = V(), R = V();
   return (a, b, c) => {
-    let j = J.getX(a), w = W.getX(a); if (W.getY(a) > w) { w = W.getY(a); j = J.getY(a); } if (W.getZ(a) > w) { w = W.getZ(a); j = J.getZ(a); } if (W.getW(a) > w) j = J.getW(a);
+    let j = J.getX(a), w = W.getX(a); if (W.getY(a) > w) { w = W.getY(a); j = J.getY(a); } if (W.getZ(a) > w) { w = W.getZ(a); j = J.getZ(a); } if (W.getW(a) > w) j = J.getW(a); if (soles && /^(foot|toe)/.test(S.bones[j].name)) return true;
     A.fromBufferAttribute(P, a); B.fromBufferAttribute(P, b); C.fromBufferAttribute(P, c); N.crossVectors(_v.subVectors(B, A), _p.subVectors(C, A)); const L = N.length(); if (L < 1e-9) return false;
     R.copy(A).add(B).add(C).divideScalar(3).sub(at[j]); if (ax[j]) R.addScaledVector(ax[j], -Math.max(0, Math.min(1, R.dot(ax[j]) / ax[j].lengthSq()))); return N.dot(R) > -0.25 * L * R.length();
   };
@@ -33,20 +33,22 @@ const EYE = [   /* what a face is at ten steps: [colour, how far in front, corne
   ['#2a1b15', 0.0042, [[-0.0052, -0.0044], [0.0052, -0.0044], [0.0062, 0.001], [0.0042, 0.006], [-0.0042, 0.006], [-0.0062, 0.001]]],
   ['#1b1210', 0.0048, [[-0.0155, 0.0008], [-0.005, 0.0054], [0.006, 0.006], [0.017, 0.0032], [0.0072, 0.0088], [-0.005, 0.0082]]],
   ['#3a271d', 0.0045, [[-0.015, 0.0148], [0.004, 0.0186], [0.0185, 0.0166], [0.004, 0.0216], [-0.0145, 0.0184]]]];
+const SHUT = [['#2a1b15', 0.0044, [[-0.0155, -0.0006], [-0.0058, -0.005], [0.0058, -0.0052], [0.0168, -0.0004], [0.006, -0.0036], [-0.0056, -0.0034]]], ['#4a3427', 0.0045, [[-0.0145, 0.0154], [0.004, 0.0186], [0.018, 0.0168], [0.004, 0.0206], [-0.014, 0.0175]]]];
 const LIPS = ['#a05a4c', 0.0035, [[-0.0135, 0.0004], [0, -0.0022], [0.0135, 0.0004], [0, 0.0016]]];
 export function toneOf(o, mat) { const tone = _c.copy(mat.color), kind = mat.userData.kind; if (TINT[kind]) tone.lerp(...TINT[kind]); else if (/^tabard/.test(o.name)) tone.lerp(CHALK, 0.2); return tone; }
-export function sift(c, { skip = null, cell = 0.034, iris = null, hood = false, only = null } = {}) {   /* iris: a colour the eyes are lit in, whatever the light (an Assayer's) */
-  const parts = [], EY = iris ? [['#8a6a34', ...EYE[0].slice(1)], [iris, ...EYE[1].slice(1)], ...EYE.slice(2)] : EYE;
+export function sift(c, { skip = null, cell = 0.034, iris = null, hood = false, only = null, fine = false, shut = false, flat = null } = {}) {   /* flat: a thing so thin that its two faces have to be kept apart */    /* fine: seen from close by: small cells where a plate ends and at the hands, larger ones across the plain of it; iris: a colour the eyes are lit in, whatever the light (an Assayer's) */
+  const parts = [], EY = iris ? [['#8a6a34', ...EYE[0].slice(1)], [iris, ...EYE[1].slice(1)], ...EYE.slice(2)] : shut ? SHUT : EYE;
   c.root.traverse(o => {
     if (!o.isMesh || !o.visible || (only && o !== only)) return; for (let q = o; q && q !== c.root; q = q.parent) if (q === skip || !q.visible) return;
     if (hood && /^(hair|scalp|trouser|body)/.test(o.name)) return;   /* nothing of what is under a robe and a hood is ever seen */
     const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, E = g.attributes.tw, J = o.isSkinnedMesh && g.attributes.skinIndex, W = J && g.attributes.skinWeight, I = g.index, n = g.userData.lod ? g.userData.lod.full : I ? I.count : P.count, mats = [].concat(o.material);
-    const face = o.name === 'head', hand = /^hand/.test(o.name), body = o.name === 'body', w = (face ? 0.42 : hand ? 0.72 : o.name === 'hair' ? 1.05 : hood && /^(hood|stole)/.test(o.name) ? 0.55 : body ? 0.9 : !J ? 0.6 : 1) * cell, groups = Array.isArray(o.material) && g.groups.length ? g.groups : [{ start: 0, count: n, materialIndex: 0 }];
+    const face = o.name === 'head', hand = /^hand/.test(o.name), body = o.name === 'body', w = (face ? 0.42 : hand ? (fine ? 0.34 : 0.72) : o.name === 'hair' ? 1.05 : hood && /^(hood|stole)/.test(o.name) ? 0.55 : body ? 0.9 : !J ? 0.6 : 1) * cell, groups = Array.isArray(o.material) && g.groups.length ? g.groups : [{ start: 0, count: n, materialIndex: 0 }];
     const bone = (i) => { let b = J.getX(i), v = W.getX(i); if (W.getY(i) > v) { v = W.getY(i); b = J.getY(i); } if (W.getZ(i) > v) { v = W.getZ(i); b = J.getZ(i); } if (W.getW(i) > v) b = J.getW(i); return b; };
     for (const G of groups) {
       const mat = mats[G.materialIndex] || mats[0], kind = mat.userData.kind, t = toneOf(o, mat).clone();
-      const out = o.name === 'hood' ? outside(g) : J && !face && !hand && !body ? outward(o) : null, cells = new Map(), list = [], tri = [], at = (i) => {
-        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = (((Math.round(x / w) + 512) * 1024 + Math.round(y / w) + 512) * 1024 + Math.round(z / w) + 512) * 256 + (J ? bone(i) : 0);
+      const out = o.name === 'hood' ? outside(g) : J && !face && !hand && !body ? outward(o, shut) : null, cells = new Map(), list = [], tri = [], at = (i) => {
+        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), rim = fine && E && E.getZ(i) > 0.5 ? (E.getX(i) < 0.35 ? 1 : E.getX(i) < 2.6 ? 2 : 3) : 0, u = rim === 1 || rim === 2 ? w * 0.5 : rim === 3 ? w * 1.2 : w;
+        const k = (((((Math.round(x / u) + 1024) * 2048 + Math.round(y / u) + 1024) * 2048 + Math.round(z / u) + 1024) * 256 + (J ? bone(i) : 0)) * 4 + rim) * 8 + (flat ? (N.getX(i) > 0 ? 1 : 0) + (N.getY(i) > 0 ? 2 : 0) + (N.getZ(i) > 0 ? 4 : 0) : 0);
         let r = cells.get(k); if (!r) { r = { i, id: list.length, n: 0, p: [0, 0, 0], v: [0, 0, 0], c: [0, 0, 0], e: 0, m: 0, q: [0, 0, 0] }; cells.set(k, r); list.push(r); }
         const e = E && E.getZ(i) > 0.5 ? Math.max(0, Math.min(8, E.getX(i))) : 8; r.n++; r.e += e;
         r.p[0] += x; r.p[1] += y; r.p[2] += z; r.v[0] += N.getX(i); r.v[1] += N.getY(i); r.v[2] += N.getZ(i); r.c[0] += C ? C.getX(i) : 1; r.c[1] += C ? C.getY(i) : 1; r.c[2] += C ? C.getZ(i) : 1;
@@ -104,14 +106,19 @@ function shadeMap() {
   g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = false; return t;
 }
 // what a gathered figure is painted with
-export function edgeMat(gilt = '0.56, 0.33, 0.08') {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.8, side: THREE.DoubleSide });
+export function edgeMat(gilt = '0.56, 0.33, 0.08', sky = 0.8) {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.02, envMapIntensity: sky, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {   /* the gilt band along the edge of a plate, and the line cut beside it */
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float edge; attribute vec3 posB; attribute vec3 posC; attribute vec2 idle; varying float vEdge;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEdge = edge; if (idle.x + idle.y > 0.001) transformed += (posB - position) * idle.x + (posC - position) * idle.y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vEdge;').replace('#include <color_fragment>', `#include <color_fragment>
       { float aa = max(fwidth(vEdge), 0.05), b = 1.0 - smoothstep(1.0 - aa * 0.5, 1.0 + aa * 0.5, vEdge); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.3 * (1.0 - smoothstep(1.2, 1.5 + aa, vEdge))), vec3(${gilt}), b); }`);
+    if (sky > 1) sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{ float lit = clamp(dot(outgoingLight, vec3(0.3, 0.55, 0.15)) / max(0.02, dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))) * 2.0, 0.0, 1.0);
+      #if NUM_DIR_LIGHTS > 0
+        outgoingLight += diffuseColor.rgb * mix(vec3(0.8, 0.9, 1.15), vec3(1.0), 0.3) * (1.0 - lit) * 0.16 * min(1.0, dot(directionalLights[0].color, vec3(0.33)));
+      #endif
+      }\n#include <opaque_fragment>`);   /* the side turned from the light keeps some of its colour, as it does on the bodies that move */
   };
-  mat.customProgramCacheKey = () => 'ranks edge ' + gilt;
+  mat.customProgramCacheKey = () => 'ranks edge ' + gilt + sky;
   return mat;
 }
 // Everybody at once. people: [{ k: which figure, x, z, yaw, s: height, shade, ph, lift, to: [x, z, metres a second, seconds late] }]

@@ -1034,6 +1034,7 @@ function edge(A, ang, back = 0.7) {
 let FALLEN = null; const dropped = (f) => (G.flung || []).filter(q => q.f === f && q.o.visible).map(q => q.o);
 function fallenTick() {   /* one copy at a time, once he has come to rest, before anybody wants the body */
   if (!FALLEN || G.mode !== 'fight' || !G.room || !(G.room.spawned < G.room.roster?.length) || G.t < (FALLEN.next || 0)) return;
+  { const f = G.foes.find(q => FALLEN.owed(q)); if (f) { FALLEN.rest(FALLEN.owed(f), dropped(f)); FALLEN.next = G.t + 0.12; return; } }
   const f = G.foes.filter(q => q.hp <= 0 && q.c.root.visible && q.state === 'down' && q.t > 1.9 && !FALLEN.has(q) && !(G.flung || []).some(s => s.f === q && s.o.visible && s.s !== 0)).sort((a, b) => b.t - a.t)[0]; if (!f) return;
   FALLEN.copy(f, dropped(f)); FALLEN.next = G.t + 0.12;
 }
@@ -1215,7 +1216,7 @@ function dayTick(dt) {
   if (D.type === 'battle' && !D.broke) {
     let x = 0, z = 0, n = 0; for (const f of G.foes) if (f.hp > 0 && !f.coming) { x += f.pos.x; z += f.pos.z; n++; }
     if (n) { x /= n; z /= n; const l = Math.hypot(K.pos.x - x, K.pos.z - z) || 1; D.c = { x, z }; D.ax = { x: (K.pos.x - x) / l, z: (K.pos.z - z) / l }; }
-    if (R.spawned - standing() >= R.roster.length * 0.5) { D.broke = true; D.shy = 1.7; G.ring.max = 1; Audio.play('horn', 3); G.cam.shake(0.18); K.fury = Math.min(100, K.fury + 20); ui.foe('House Teal', 'The line is broken', 'Still standing'); for (const a of G.allies) if (a.ai) a.ai.cool = 0.9; D.bt = 0;   /* his own see it too, and then they go in after them */ G.time.slow = Math.max(G.time.slow, 0.45); G.foes.filter(f => f.hp > 0 && f.ai && !f.coming).forEach((f, i) => { shaken(f); f.ai.breaks(K, i); }); }
+    if (R.spawned - standing() >= R.roster.length * 0.5) { D.broke = true; D.shy = 1.7; G.ring.max = 1; Audio.play('horn', 3); G.cam.shake(0.18); K.fury = Math.min(100, K.fury + 20); ui.foe('House Teal', 'The line is broken', 'Still standing'); G.allies.filter(a => a.hp > 0 && a.ai).forEach((a, i) => { a.ai.lifts(K, i); if (a.faces) a.faces = ['stern', 'strain']; }); D.bt = 0;   /* his own see it too, and then they go in after them */ G.time.slow = Math.max(G.time.slow, 0.45); G.foes.filter(f => f.hp > 0 && f.ai && !f.coming).forEach((f, i) => { shaken(f); f.ai.breaks(K, i); }); }
   } else if (D.bt < 2.4) { D.bt += dt; G.cam.zoom = 1.14 + 0.16 * Math.sin(Math.PI * Math.min(1, D.bt / 2.4)) ** 2; }   /* and the lens gives them room to do it in */
   else if (D.type === 'blade') {
     if (!D.lead) D.lead = G.foes.find(f => f.kind === 'd' && f.hp > 0) || null; else if (D.lead.hp <= 0 && !D.end) { D.end = 1; D.shy = 1.9; }
@@ -4519,7 +4520,7 @@ function loop(now) {
   { const on = G.cam.shot ? 1 : 0, k = G.key; k.intensity += (on * 1.5 - k.intensity) * Math.min(1, dt * 4);
     if (on) { const f = G.cam.focus, c = camera.position, side = new THREE.Vector3(c.z - f.z, 0, f.x - c.x).normalize(); k.position.copy(c).addScaledVector(side, 1.5).add(new THREE.Vector3(0, 2.5, 0)); k.target.position.copy(f); } }
   G.world.focus(camera.position, other ? K.pos.clone().lerp(other, 0.3) : K.pos);
-  G.world.update(G.t, dt); if (!G.world.inside) { treadAll(dt); treadTick(dt); } RANKS?.tick(G.t); crowdTick(dt);
+  G.world.update(G.t, dt); if (!G.world.inside) { treadAll(dt); treadTick(dt); } FALLEN?.see(camera.position); RANKS?.tick(G.t); crowdTick(dt);
   if (COURT && G.world.inside === 'keep') { const K = G.kael; for (const q of COURT) { q.an.look = K.pos.clone().setY(K.pos.y + 1.5); q.c.expr?.update(dt, q.face || q.c.def.rest || 'mask', false); q.an.update(dt); } }
   G.world.airy(G.mode !== 'fight');
   if (G.mode === 'fight' && input.mode !== ui.mode) ui.hint(input.mode);
