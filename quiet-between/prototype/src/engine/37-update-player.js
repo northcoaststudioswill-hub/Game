@@ -75,7 +75,7 @@ function updatePlayer(dt) {
     const near = (r, pred) => { let b = null, bd = r; for (const e of enemies) { if (!e.alive || !pred(e)) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < bd) { bd = d; b = e; } } return b; };
     const counterT = pressed.has('dodge') && !busy ? near(2.6 * 1.1, e => e.state === 'windup' && e.st > e.T.windup * .4) : null;
     const throwT = pressed.has('shove') && !busy ? near(1.7, e => e.y < .3 && ((e.state === 'stagger' && (!e.T.poise || e.hp < e.T.hp * .4)) || (!e.T.poise && e.state !== 'windup'))) : null;
-    const finishT = pressed.has('atk') && !busy ? near(2.1, finishable) : null;
+    const finishT = pressed.has('atk') && !busy ? near(2.4, finishable) : null;
     // three moves that ride on the same buttons, picked by what's in front of her (close, fast, never fair):
     // a charging boss + DODGE = reversal; a shove at someone with a wall behind them = wall slam; a counter on an armed one = disarm
     const revT = pressed.has('dodge') && !busy ? near(REV.reach, chargeAtHer) : null;

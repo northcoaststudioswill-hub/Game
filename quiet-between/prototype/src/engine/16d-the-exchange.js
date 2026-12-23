@@ -14,7 +14,7 @@ function stringPick(p) { let n; const first = G.t - (p.comboT || -9) > 6, d = (t
 const s0far = i => STRINGS[i][0] === 'lowkick'; // that one needs him near
 const inString = p => !!p.string && p.string[p.link] === p.state;
 // the next blow, or null at the end of the string. A man who's reeling and nearly done gets finished instead
-function stringNext(p) { const t = p.lungeTo && p.lungeTo.alive ? p.lungeTo : strikeTarget(); if (finishable(t) && Math.hypot(t.x - p.x, t.z - p.z) < 2.1) { finish(p, t); return true; }
+function stringNext(p) { const t = p.lungeTo && p.lungeTo.alive ? p.lungeTo : strikeTarget(); if (finishable(t) && Math.hypot(t.x - p.x, t.z - p.z) < 2.4) { finish(p, t); return true; }
   if (!p.string || p.link >= p.string.length - 1) return false; p.link++; startAction(p.string[p.link]); return true; }
 // ---- finishing: any one of them who's reeling with little left, or a big one whose balance has gone
 const finishable = e => !!e && e.alive && e.y < .4 && e.state === 'stagger' && (e.hp <= FINISH_HP || e.open > G.t) && !e.T.noFlinch;

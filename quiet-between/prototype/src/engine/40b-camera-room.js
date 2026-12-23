@@ -55,6 +55,9 @@ function fightView(p, dt, m, inCombat) { const C = CROOM; let foe = null;
   // the side: the one she's already on, unless there's a wall there
   C.sideT -= dt; if (!C.side || C.sideT <= 0) { C.sideT = .6; const want = CAMR.fightDist, a = camReach(p.x, 1.5, p.z, line + CAMR.off, .15, want), b = camReach(p.x, 1.5, p.z, line - CAMR.off, .15, want), s = off >= 0 ? 1 : -1; C.side = s > 0 ? (b > a + .9 ? -1 : 1) : (a > b + .9 ? 1 : -1); C.room = Math.max(a, b); }
   const close = d < 3.4 && C.room > 1.8, goal = acting || m < .3 ? CAMR.off : CAMR.offWalk /* on the move the stick should still mean roughly what it did */, lim = close ? CAMR.offMax : .95, lo = close ? goal - .28 : 0, x = off * C.side; let to = null; if (x < lo) to = goal; else if (x > lim) to = goal + .1;
+  // one of them standing between the lens and her: step round him, whichever way is shorter
+  let bw = 0; for (const e of enemies) { if (!e.alive || e === foe) continue; const ed = Math.hypot(e.x - p.x, e.z - p.z); if (ed < .5 || ed > C.len + .3) continue; const a = angDiff(viewYaw(), Math.atan2(e.x - p.x, e.z - p.z)), lim2 = Math.min(.75, .5 / ed + .22); if (Math.abs(a) < lim2 && lim2 - Math.abs(a) > Math.abs(bw)) bw = -(Math.sign(a) || 1) * (lim2 - Math.abs(a)); }
+  if (bw) { camYaw += bw * (1 - Math.exp(-6 * dt)) + Math.sign(bw) * .5 * dt; camPitch = damp(camPitch, CAMR.fightPitch + .16, 2, dt); return; }
   if (C.threat && C.threat !== foe) { const t = C.threat, to2 = angDiff(camYaw, Math.atan2(-(t.x - p.x), -(t.z - p.z))); if (Math.abs(to2) > .85) { camYaw += Math.sign(to2) * (Math.abs(to2) - .7) * (1 - Math.exp(-4 * dt)); return; } } // someone else is about to hit her: he has to be in the picture
   if (to !== null) camYaw += angDiff(camYaw, line + C.side * to) * (1 - Math.exp(-rate * dt));
   camPitch = damp(camPitch, CAMR.fightPitch, 1.6, dt); }
