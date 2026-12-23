@@ -71,7 +71,7 @@ if (HB) {
   HBS.skFlame = new THREE.Mesh(new THREE.ConeGeometry(1, 3.2, 10), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: .8 })); HBS.skFlame.rotation.x = Math.PI; HBS.skFlame.position.y = -1.2; skiff.add(HBS.skFlame);
   box(3.2, 1.4, 4.4, mat(TEX.hull, 0xb0aa8c, .7, .5), 0, 1.2, 0, skiff); box(2.6, .3, 3.6, M.hazard, 0, 2.05, 0, skiff, .6);
   for (const [x, z] of [[-1.3, -1.8], [1.3, -1.8], [-1.3, 1.8], [1.3, 1.8]]) box(.2, .7, .2, M.beam, x, .35, z, skiff);
-  blockers.push({ x0: -10.2, x1: -6.8, z0: .7, z1: 5.3 });
+  blockers.push({ x0: -10.2, x1: -6.8, z0: .7, z1: 5.3 }, { x0: -10.95, x1: -10.1, z0: 1.05, z1: 4.2, y1: 1.6 }, { x0: -6.9, x1: -6.05, z0: 1.05, z1: 4.2, y1: 1.6 }); // the body, and an engine either side
   const padRing = new THREE.Mesh(new THREE.RingGeometry(3.3, 3.6, 40), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: .55 })); padRing.rotation.x = -Math.PI / 2; padRing.position.set(0, .03, -1); scene.add(padRing); HBS.padRing = padRing;
   $('fuel').style.display = 'block'; $('fuel').querySelector('.lbl').textContent = 'SUIT FILTER';
   HBS.insideZ = TF ? -28 : OP ? -30 : ES || FF ? -999 : LD ? -50 : RN ? -44 : -34;

@@ -123,7 +123,7 @@ function present() {
   POST.hurt = Math.max(POST.hurt * .9, since < 1.2 ? Math.exp(-since * 2.6) * (.55 + (100 - player.hp) / 160) : 0);
   U.t.value = POST.rt.texture; U.bl.value = POST.a.texture; U.time.value = G.t; U.hurt.value = Math.min(1, POST.hurt);
   U.acid.value = Math.min(1, ((player.h.reg && player.h.reg.acid) || 0) * 2.2 + (G.inAcid ? .5 : 0)); U.low.value = G.phase === 'play' ? clamp((38 - player.hp) / 38, 0, 1) : 0;
-  U.sat.value = POST.sat; U.vig.value = POST.vig; U.grain.value = POST.grain; U.str.value = POST.str;
+  U.sat.value = POST.sat; U.vig.value = POST.vig; U.grain.value = POST.grain; U.str.value = POST.str; U.ink.value = TOON.on ? POST.ink ?? 1 : 0;
   U.drops.value = typeof DROPS !== 'undefined' ? DROPS : null; U.rain.value = POST.rain || 0; U.aspect.value = POST.w / POST.h;
   U.opx.value.set(1 / Math.max(1, POST.rt.width), 1 / Math.max(1, POST.rt.height)); U.sc.value = POST.c.texture; U.dep.value = POST.rt.depthTexture; U.near.value = camera.near; U.far.value = camera.far; U.skyKeep.value = (typeof SPACE !== 'undefined' && SPACE.on) || HU || SP ? 1 : 0;
   U.focus.value = camera.position.distanceTo(_pf.set(player.x, 1.2, player.z)); U.dof.value = G.phase === 'title' ? .5 : .45 + .5 * (typeof CAMF !== 'undefined' ? CAMF.cut : 0);

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export function build(ctx) {
-  const { $, SAVE, COARSE, LMK, MER, handLantern, handTo,  G, KEY, L, M, MD, MH, MWS, NUM, SFX, TEX, USES, angDiff, bigCount, blockers, box, canvasTex, cap1, clamp, crates, damp, facingVec, flushStale, hemi, hint, humanoid, hurtPlayer, keyLight, lerp, level, mat, moveCircle, mwLightLantern, mwPinned, mwSealDone, objective, player, poseFor, rnd, say, scene, shake, spark, strideRate, tone } = ctx;
+  const { $, SAVE, COARSE, LMK, MER, handLantern, handTo,  G, KEY, L, M, MD, MH, MWS, NUM, SFX, TEX, USES, angDiff, bigCount, blockers, box, canvasTex, cap1, clamp, crates, damp, facingVec, flushStale, hemi, hint, humanoid, hurtPlayer, inWalk, keyLight, lerp, level, mat, moveCircle, mwLightLantern, mwPinned, mwSealDone, objective, player, poseFor, rnd, say, scene, shake, spark, strideRate, tone } = ctx;
   // from prototype/src/levels/19-chapter-three-midwatch-day-41-lowmarke.js
   {
   scene.background.set(0x05070c); scene.fog.color.set(0x080b12); scene.fog.near = 60; scene.fog.far = 1500;
@@ -143,9 +143,14 @@ MH.update = dt => {
     }
     // people: cling, follow, cross the line
     const fol = S.civs.filter(c => c.state === 'follow');
+    // they walk where she walked. They used to make straight for her back, and a stall in between held them there until the air ran out
+    const TR = S.trail || (S.trail = []); { const l = TR[TR.length - 1]; if (!l || Math.hypot(p.x - l[0], p.z - l[1]) > .35) { TR.push([p.x, p.z]); if (TR.length > 400) { TR.splice(0, 100); for (const c of fol) c.at = Math.max(0, (c.at ?? 0) - 100); } } }
     fol.forEach((c, i) => {
-      const f = facingVec(p.yaw), tx = p.x - f[0] * (1 + i * .85), tz = p.z - f[1] * (1 + i * .85), d = Math.hypot(tx - c.x, tz - c.z);
-      if (d > .2) { const a = Math.atan2(tx - c.x, tz - c.z); c.speed = Math.min(5.4, d * 3.2); c.yaw += angDiff(c.yaw, a) * Math.min(1, dt * 8); moveCircle(c, Math.sin(a) * c.speed * dt, Math.cos(a) * c.speed * dt, .3); } else c.speed = 0;
+      if (c.at === undefined) c.at = Math.max(0, TR.length - 1); c.at = Math.min(c.at, TR.length - 1); const home = p.z > -13.2; let gap = Math.hypot(p.x - TR[TR.length - 1][0], p.z - TR[TR.length - 1][1]); for (let k = TR.length - 1; k > c.at; k--) gap += Math.hypot(TR[k][0] - TR[k - 1][0], TR[k][1] - TR[k - 1][1]);
+      const n = TR[c.at], d = Math.hypot(n[0] - c.x, n[1] - c.z), keep = home ? .5 : 1 + i * .85, go = gap + d > keep; if (d < .28 && c.at < TR.length - 1 && go) c.at++;
+      if (go && d > .06) { const a = Math.atan2(n[0] - c.x, n[1] - c.z); c.speed = clamp((gap + d - keep) * 3.2, 1.6, 5.4); c.yaw += angDiff(c.yaw, a) * Math.min(1, dt * 8); const st = Math.min(d, c.speed * dt); if (c.over) { c.x += Math.sin(a) * st; c.z += Math.cos(a) * st; c.over += st; if (c.over > .4 && inWalk(c.x, c.z, .3)) c.over = 0; } else moveCircle(c, Math.sin(a) * st, Math.cos(a) * st, .3);
+        if (c.n !== n || d < c.near - .03) { c.n = n; c.near = d; c.stuck = 0; } else c.stuck += dt; if (c.stuck > .7) { c.over = .01; c.stuck = 0; } /* no nearer for most of a second (a crate the wind has moved, or sliding to and fro along a stall): over it, and all the way over, till there's clear floor */ } else c.speed = damp(c.speed, 0, 10, dt);
+      if (!c.over) for (const o of fol) if (o !== c) { const x = c.x - o.x, z = c.z - o.z, q = Math.hypot(x, z); if (q < .5) moveCircle(c, (q > .01 ? x / q : i - 1) * dt * .9, (q > .01 ? z / q : .5) * dt * .9, .3); }
       if (c.z > -13.2) { c.state = 'safe'; c.goal = { x: rnd(-7, 7), z: rnd(-9, -3) }; S.rescued++; G.count = S.rescued; bigCount(S.rescued);
         S.saved.push(c.name); say([`${c.name}. You're through.`, `I've got you, ${c.name}.`, `${c.name}. Keep walking. Don't look back.`, `That's ${c.name}. Go.`][(S.rescued - 1) % 4]); }
     });

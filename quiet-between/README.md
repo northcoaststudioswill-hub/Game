@@ -848,3 +848,15 @@ The lift ride up Spoke Seven starts at the Floor's nine tenths of a g and ends a
 - **The line car's windscreen** has two leaves in the middle that run back when it clamps to the cap. She used to leave through the glass.
 - **Lane two:** the lost sandwich Spine Control keeps mentioning turns up.
 - **Tests:** `tests/spine-scan.cjs 8765 [fore yard ride lock out]` lists what's drawn but not solid. The autopilot no longer waits for ever just short of the foundry door.
+
+### Rough spots, gone over (23 Dec)
+- **Getting off Harbor:** the skiff used to leave into blank sky. Now it goes up through the cloud and comes out above it, with the Second Opinion waiting (`22k-the-way-up.js`, shared by every drop but the opening and the storm).
+- **Midwatch, the people she leads out:** they walk where she walked. They used to make straight for her back, and a stall in the way held them until the air ran out. Test: `tests/follow.cjs 8765`.
+- **Invisible posts:** `tools/solid-map.cjs` didn't notice things that move inside an `InstancedMesh`, so Midwatch's drifting lanterns were frozen into the ground map wherever they'd got to. It does now, and every chapter's map was drawn again.
+- **Random drops:** the step in `05b` that joins up ground the scenery cuts off never ran (it had ended up behind a `//`). Test: `tests/reach.cjs 8765 [first] [how many]` opens a run of contracts and lists what she can't get to.
+- **The camera** checks it can see her, not only that its arm is clear, and on a random drop it knows the height of a sloping side. Test: `tests/cam-watch.cjs 8765 [chapters]` (`CHECK=1` hangs a plate in front of the lens, to prove it's looking).
+- **The rival skiff** picks a clear patch, flies in, and lets its crew out down the ramp. It's solid, and so are the engines on ours.
+- **The cargo net** is a net. It's lobbed at where she is; from more than five metres it used to go over her head.
+- **Scenes given a camera:** Tobias at the round window (`bhShot`), and the Charter, up to Miriam (`ldShot`). A shot held with `SIDE.frame` now leans in slowly (`{ still: true }` stops it).
+- **Rebuilt:** the public in the inquiry's gallery, the suits on their hooks (`suit` in `06b`), the piers in the storm, the sleeper's bed inside the chamber, the big rock in the Litter.
+- **On screen:** nothing from the drop shows behind the end card or half under the film bars. In a narrow window the objective keeps clear of the panels.

@@ -390,12 +390,22 @@ body:has(#choice:not([hidden])) #roomCard{opacity:0!important}
 #roomCard{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:calc(var(--vh) * 22);z-index:24;pointer-events:none;opacity:0;padding-left:14px;border-left:2px solid var(--lantern,#f0a63c)}
 #roomCard b{display:block;font:700 clamp(18px,calc(var(--vw) * 2.6),28px)/1.1 var(--sign,sans-serif);letter-spacing:.22em;text-transform:uppercase;color:var(--cream,#eee);text-shadow:0 2px 10px #000}
 #roomCard span{display:block;margin-top:5px;font:500 clamp(10px,calc(var(--vw) * 1.2),12px) var(--mono,monospace);letter-spacing:.2em;text-transform:uppercase;color:#b9c0c6;text-shadow:0 1px 6px #000}
+/* a short window: the place name sits above the subtitles, not in them */
+@media (max-height:620px){#roomCard{bottom:calc(var(--vh) * 40)}}
+@media (max-width:1080px){#cap.on~#roomCard,#roomCard{max-width:40vw}}
+/* a narrow window: the objective stays between the two panels at the top */
+@media (pointer:fine) and (max-width:1100px){#obj{max-width:calc(calc(var(--vw) * 100) - 540px)}#hint{max-width:calc(calc(var(--vw) * 100) - 540px);white-space:normal;text-align:center}}
+@media (pointer:fine) and (max-width:780px){#obj{max-width:calc(var(--vw) * 40);font-size:12px;letter-spacing:.06em}#hint{max-width:max(230px,calc(var(--vw) * 40))}}
+@media (pointer:fine) and (max-width:560px){#hint{top:calc(max(14px,env(safe-area-inset-top)) + 118px)}}
 #roomCard.on{animation:roomCard 5s ease both}
 @keyframes roomCard{0%{opacity:0;transform:translateX(-14px)}12%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0}}
 body::before,body::after{content:"";position:fixed;left:0;right:0;height:0;background:#000;z-index:23;pointer-events:none;transition:height .7s ease}
 body::before{top:0}body::after{bottom:0}
-body.cutting::before,body.cutting::after{height:8.5vh}
-body.finale::before,body.finale::after{height:8.5vh}body.finale #hp,body.finale #obj,body.finale #hint,body.finale #edge{opacity:0}body.finale #count{margin-top:8.5vh}
+body.cutting::before,body.cutting::after{height:8.5vh}body.cutting #hp,body.cutting #obj,body.cutting #tip{opacity:0!important}body.cutting #count{margin-top:8.5vh}body.cutting #hint{margin-top:6vh}
+/* the end card is on its own: nothing from the drop behind it */
+body:has(#end:not([hidden])) :is(#hp,#obj,#hint,#count,#edge,#tip,#haul,#cap,#roomCard){opacity:0!important}
+
+body.finale::before,body.finale::after{height:8.5vh}body.finale #hp,body.finale #obj,body.finale #hint,body.finale #edge{opacity:0}body.finale #count{margin-top:8.5vh}body.finale #tip{opacity:0!important}body.finale #cap{bottom:calc(8.5vh + 14px)!important}
 #hp,#count,#obj,#haul,#fuel{transition:opacity 1.6s ease}
 body.quiet #hp,body.quiet #count,body.quiet #obj,body.quiet #haul,body.quiet #fuel{opacity:.12}
 @media (prefers-reduced-motion:reduce){#roomCard.on{animation-duration:.01s;opacity:1}}

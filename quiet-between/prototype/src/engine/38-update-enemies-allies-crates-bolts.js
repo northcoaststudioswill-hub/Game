@@ -182,11 +182,11 @@ function updateCrates(dt) {
 }
 function updateBolts(dt) {
   for (let i = bolts.length - 1; i >= 0; i--) {
-    const b = bolts[i]; b.life -= dt; b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt;
+    const b = bolts[i]; b.life -= dt; if (b.g) b.vy -= b.g * dt; b.m.position.x += b.vx * dt; b.m.position.y += b.vy * dt; b.m.position.z += b.vz * dt;
     const p = b.m.position; let dead = b.life <= 0 || (ZG.on ? !ZG.free(p.x, p.y, p.z, .04) : !inWalk(p.x, p.z, 0) || p.y < 0);
     if (ZG.on) { if (ZG.onHer(p, .18) && hurtPlayer(b.dmg || 9, b.vx / 15, b.vz / 15)) { dead = true; b.hitP = true; ZG.hurt(b.vx / 15, b.vz / 15); } if (dead) { if (b.life > 0) spark(p.x, p.y, p.z, 0xff6a4a, 5, 3); scene.remove(b.m); bolts.splice(i, 1); } continue; }
     if (!b.scripted && Math.hypot(p.x - player.x, p.z - player.z) < .45 && p.y > .2 && p.y < 1.9) {
-      if (b.net) { if (player.state !== 'dodge') { dead = true; b.hitP = true; hurtPlayer(4, b.vx / 30, b.vz / 30); player.netT = G.t + 2.4; if (!player.netM) { player.netM = new THREE.Mesh(new THREE.SphereGeometry(.7, 10, 8), new THREE.MeshStandardMaterial({ color: 0x8a7a5a, roughness: 1, wireframe: true })); scene.add(player.netM); } if (!G.netQuip) { G.netQuip = true; say('A cargo net. It doesn\'t hurt. It\'s just humiliating.'); hint(`Netted: you're slow for a moment · ${KEY.dg} dodges the next one`, 4); } } }
+      if (b.net) { if (player.state !== 'dodge') { dead = true; b.hitP = true; hurtPlayer(4, b.vx / 30, b.vz / 30); player.netT = G.t + 2.4; if (!player.netM) { player.netM = netDrape(); scene.add(player.netM); } if (!G.netQuip) { G.netQuip = true; say('A cargo net. It doesn\'t hurt. It\'s just humiliating.'); hint(`Netted: you're slow for a moment · ${KEY.dg} dodges the next one`, 4); } } }
       else if (hurtPlayer(12, b.vx / 15, b.vz / 15)) { dead = true; b.hitP = true; } else if (player.state === 'dodge' && !G.dodgeQuip) { G.dodgeQuip = true; say('The trick to being shot at is being somewhere else.'); }
     }
     if (b.scripted) { const q = b.target || allies.find(a => a.name === 'QUILL'); if (q && Math.hypot(p.x - q.x, p.z - q.z) < .5) { dead = true; spark(q.x, 1.3, q.z, 0xff6a4a, 12, 3); } }

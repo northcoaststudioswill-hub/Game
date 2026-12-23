@@ -22,6 +22,9 @@ function camReach(px, py, pz, yaw, pitch, want) { const cp = Math.cos(pitch), dx
 // what the arm hangs from, eased off a wall she's standing against: an arm that starts inside the wall's margin can't go anywhere
 const ROOT_OUT = [.12, .24, .36, .5]; function camRoot(x, y, z, o) { o.x = x; o.z = z; if (camFree(x, y, z, CAMR.r + .14)) return o; for (const d of ROOT_OUT) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, nx = x + Math.sin(a) * d, nz = z + Math.cos(a) * d; if (camFree(nx, y, nz, CAMR.r + .14)) { o.x = nx; o.z = nz; return o; } } return o; }
 const _cr = { x: 0, z: 0 };
+// can it see her from there? The arm hangs from beside her shoulder, so a door frame can come between her and the lens and the arm not know
+function camSees(x, y, z) { const hx = player.x - x, hy = 1.45 + (SP ? player.fy || 0 : 0) - y, hz = player.z - z, d = Math.hypot(hx, hy, hz), n = Math.ceil(d / .16); for (let i = 1; i < n; i++) { const t = i / n; if (d * (1 - t) < .42) break; if (!camFree(x + hx * t, y + hy * t, z + hz * t, .03)) return false; } return true; }
+function camSeesArm(px, py, pz, yaw, pitch, L) { const cp = Math.cos(pitch) * L; return camSees(px + Math.sin(yaw) * cp, py + Math.sin(pitch) * L, pz + Math.cos(yaw) * cp); }
 // the yaw the picture is really taken from: what "up" on the stick means
 function viewYaw() { return camYaw + CROOM.oy; }
 // the arm: px,py,pz is what it hangs from. Leaves the camera placed; returns how close it had to come (0 far, 1 on her shoulder)
@@ -29,7 +32,7 @@ function camArm(px, py, pz, want, dt) { camRoot(px, py, pz, _cr); px = _cr.x; pz
   let nx = lerp(C.px, px, f), ny = lerp(C.py, py, f), nz = lerp(C.pz, pz, f); if (!camFree(nx, ny, nz, .12)) { nx = px; ny = py; nz = pz; } C.px = nx; C.py = ny; C.pz = nz;
   // a better arm, looked for a few times a second and only when the straight one is short
   C.pick -= dt; if (C.pick <= 0 || jump) { C.pick = .12; const straight = camReach(px, py, pz, camYaw, camPitch, want); let best = -9, by = 0, bp = 0; const good = Math.min(want, CAMR.good);
-    if (straight < good) for (const p of CAMR.pitch) for (const y of CAMR.yaw) { const pt = Math.min(1.15, camPitch + p), r = camReach(px, py, pz, camYaw + y, pt, want), s = Math.min(r, good + .3) - Math.max(0, 1.25 - r) * 2.2 /* too short to have her in the picture at all */ - Math.abs(y) * CAMR.yawCost - p * CAMR.pitchCost + (y === C.ty && p === C.tp ? .25 : 0); if (s > best + .02) { best = s; by = y; bp = p; } }
+    const seen = camSeesArm(px, py, pz, camYaw, camPitch, straight); if (straight < good || !seen) for (const p of CAMR.pitch) for (const y of CAMR.yaw) { const pt = Math.min(1.15, camPitch + p), r = camReach(px, py, pz, camYaw + y, pt, want), s = Math.min(r, good + .3) - Math.max(0, 1.25 - r) * 2.2 /* too short to have her in the picture at all */ - Math.abs(y) * CAMR.yawCost - p * CAMR.pitchCost + (y === C.ty && p === C.tp ? .25 : 0) - (r > .5 && !(y || p ? camSeesArm(px, py, pz, camYaw + y, pt, r) : seen) ? 2 : 0); if (s > best + .02) { best = s; by = y; bp = p; } }
     C.ty = by; C.tp = bp; }
   C.oy = jump ? C.ty : damp(C.oy, C.ty, C.len < 1 ? 7 : 4, dt); C.op = jump ? C.tp : damp(C.op, C.tp, 4, dt);
   const yaw = camYaw + C.oy, pitch = Math.min(1.2, camPitch + C.op), hard = camReach(nx, ny, nz, yaw, pitch, want), soft = Math.min(hard, camReach(nx, ny, nz, yaw + .14, pitch, want) + .35, camReach(nx, ny, nz, yaw - .14, pitch, want) + .35); // feelers either side: it starts coming in before the wall arrives

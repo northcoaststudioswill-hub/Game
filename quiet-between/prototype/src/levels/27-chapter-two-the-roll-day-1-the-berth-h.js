@@ -36,28 +36,32 @@ function bhNext(step) {
     if (step === 'tobias') { objective('Tobias Lindqvist, at the window'); hint('Walk to the round window · Tobias is waiting', 5); }
     if (step === 'ask') { objective('Ask Tobias about Lowmarket'); hint(`${KEY.use} on Tobias`, 5); } }, 1500);
 }
+// at the round window: the two of them against Harbor, him, her, and the room that's watching
+const BH_AT = [.1, -19.9], bhFace = () => Math.atan2(BHS.npcs.TOBIAS.x - BH_AT[0], BHS.npcs.TOBIAS.z - BH_AT[1]);
+const bhShot = k => ({ fn: () => { const t = innerWidth < innerHeight, V = { both: [[-1.5, 1.72, -17.2], [.95, 1.6, -21.4], 44, 60], tob: [[.72, 1.6, -19.15], [1.34, 1.53, -21], 34, 46], her: [[.92, 1.56, -21.75], [.06, 1.5, -19.9], 36, 48], hall: [[.75, 2.55, -22.2], [-.1, 1.25, -14], 58, 74] }[k];
+  player.x = BH_AT[0]; player.z = BH_AT[1]; player.yaw = bhFace(); player.vx = player.vz = 0; SIDE.frame(V[0], V[1], V[t ? 3 : 2], { cut: true }); } }), bhBack = { fn: () => { SIDE.stop(); player.yaw = bhFace(); } };
 function bhSteward() {
   BHS.step = 'wait'; BHS.npcs.TOBIAS.talk = G.t + 14; BHS.quiet = 1; /* the room stops talking to listen to him */ flushStale(0);
-  say('Harbor hangs in the window, blue and white and perfectly still. The rich get the still view. Everyone else gets it in flashes.',
-    L('TOBIAS', 'Friends. Berth-holders. Steward. Our Commander boarded a stolen hauler yesterday and brought it home.'),
+  say(bhShot('both'), 'Harbor hangs in the window, blue and white and perfectly still. The rich get the still view. Everyone else gets it in flashes.',
+    bhShot('tob'), L('TOBIAS', 'Friends. Berth-holders. Steward. Our Commander boarded a stolen hauler yesterday and brought it home.'),
     L('TOBIAS', 'When the Steward\'s seat is next empty, I intend to propose her for it. If she will make the Asking.'),
-    'Ninety hereditary seats turn to look at me, the way you look at a clever animal.',
-    { fn: () => choose('Tobias Lindqvist has just proposed you for Steward, in front of the Council.', [
-      { text: 'Thank him, graciously.', fn: () => { BHS.flags.thanked = 1; say(L('TENDER', 'Thank you, Berth Lindqvist. I\'ll try to deserve it.'), L('TOBIAS', 'You already do. That\'s why I asked.')); bhNext('ask'); } },
-      { text: '"I\'m a soldier, not a Steward."', fn: () => { say(L('TENDER', 'I\'m a soldier, Berth Lindqvist. Not a Steward.'), L('TOBIAS', 'Every good Steward says that. The good ones mean it.')); bhNext('ask'); } },
-      { text: '"Do I get a statue with the right chin?"', fn: () => { BHS.flags.clever = (BHS.flags.clever || 0) + 1; say(L('TENDER', 'Do I get a new statue? The last one got my chin wrong.'), { fn: () => { BHS.quiet = 0; REC.sfx('bh-laugh'); } }, 'The Hall laughs. Tobias laughs warmest of all. It doesn\'t feel like winning.'); bhNext('ask'); } } ]) });
+    bhShot('hall'), 'Ninety hereditary seats turn to look at me, the way you look at a clever animal.',
+    { fn: () => bhShot('her').fn() || choose('Tobias Lindqvist has just proposed you for Steward, in front of the Council.', [
+      { text: 'Thank him, graciously.', fn: () => { BHS.flags.thanked = 1; say(L('TENDER', 'Thank you, Berth Lindqvist. I\'ll try to deserve it.'), bhShot('tob'), L('TOBIAS', 'You already do. That\'s why I asked.'), bhBack); bhNext('ask'); } },
+      { text: '"I\'m a soldier, not a Steward."', fn: () => { say(L('TENDER', 'I\'m a soldier, Berth Lindqvist. Not a Steward.'), bhShot('tob'), L('TOBIAS', 'Every good Steward says that. The good ones mean it.'), bhBack); bhNext('ask'); } },
+      { text: '"Do I get a statue with the right chin?"', fn: () => { BHS.flags.clever = (BHS.flags.clever || 0) + 1; say(L('TENDER', 'Do I get a new statue? The last one got my chin wrong.'), { fn: () => { BHS.quiet = 0; REC.sfx('bh-laugh'); } }, bhShot('hall'), 'The Hall laughs. Tobias laughs warmest of all. It doesn\'t feel like winning.', bhBack); bhNext('ask'); } } ]) });
 }
 function bhAsk() {
   BHS.step = 'wait'; BHS.npcs.TOBIAS.talk = G.t + 12; BHS.quiet = 0; flushStale(0);
-  say(L('TENDER', 'The hijacker said something. She said to ask what\'s happening under Lowmarket.'),
-    L('TOBIAS', 'Section Eight. It\'s old, Commander. So am I. Structure surveys it every year, and I read every report myself.'),
+  say(bhShot('her'), L('TENDER', 'The hijacker said something. She said to ask what\'s happening under Lowmarket.'),
+    bhShot('tob'), L('TOBIAS', 'Section Eight. It\'s old, Commander. So am I. Structure surveys it every year, and I read every report myself.'),
     L('TOBIAS', 'If there were something to fix, I\'d have it fixed by morning.'),
     { fn: () => choose('He has an answer for everything. It\'s a very good answer.', [
-      { text: 'Let it go.', fn: () => { BHS.flags.letgo = 1; say('I let it go. I will think about that choice for the rest of my life.'); bhRest(); } },
-      { text: 'Press him: "Then why would she ask?"', fn: () => { BHS.flags.pressed = 1; say(L('TENDER', 'Then why would she risk a life sentence to make me ask?'),
-          L('TOBIAS', 'Because the Outworks want votes, and a frightened district is a good way to get them. You know that better than anyone. You broke their blockade.'),
+      { text: 'Let it go.', fn: () => { BHS.flags.letgo = 1; say(bhShot('both'), 'I let it go. I will think about that choice for the rest of my life.', bhBack); bhRest(); } },
+      { text: 'Press him: "Then why would she ask?"', fn: () => { BHS.flags.pressed = 1; say(bhShot('her'), L('TENDER', 'Then why would she risk a life sentence to make me ask?'),
+          bhShot('tob'), L('TOBIAS', 'Because the Outworks want votes, and a frightened district is a good way to get them. You know that better than anyone. You broke their blockade.'),
           L('MARGUERITE', 'Tobias, our soldier is talking politics. Someone fetch her a drink.'),
-          'He handles me beautifully. I let it go anyway. I will think about that for the rest of my life.'); bhRest(); } } ]) });
+          bhShot('both'), 'He handles me beautifully. I let it go anyway. I will think about that for the rest of my life.', bhBack); bhRest(); } } ]) });
 }
 function bhRest() {
   if (BHS.flags.pressed) standAdd('shift', 1); if (BHS.flags.thanked || BHS.flags.gracious) standAdd('council', 1);

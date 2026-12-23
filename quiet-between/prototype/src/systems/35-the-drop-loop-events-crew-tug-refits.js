@@ -53,26 +53,37 @@ if (RN) {
   E({ id: 'event', trigger: () => EVS.go, cp: { x: 0, z: -20 },
     spawn() {
       const ev = C.event, sc = 1 + .15 * (C.tier - 1), S2 = (t, x, z) => { const e = spawnEnemy(t, x, z); e.T = { ...e.T, hp: Math.round(e.T.hp * sc) }; e.hp = e.T.hp; return e; };
-      if (ev === 'skiff') { const [x, z] = [10 + Math.random() * 4, -24]; EVS.ship.position.set(x, 0, z); for (let i = 0; i < 2 + Math.floor(C.tier / 2); i++) S2(i ? 'rival' : 'rivalGun', x - 2 + i, z + 2); }
+      if (ev === 'skiff') { const [x, z] = EVS.spot, n = 2 + Math.floor(C.tier / 2); for (let i = 0; i < n; i++) { const e = S2(i ? 'rival' : 'rivalGun', x + (i % 2 ? .45 : -.45), z + 4 + i * .55); e.wake = .3 + i * .5; } } // down their own ramp, the gun first
       if (ev === 'patrol') { const side = Math.random() < .5 ? -1 : 1; for (let i = 0; i < 2 + Math.floor(C.tier / 2); i++) { const [x, z] = edgeAt(side); S2(i === 1 ? 'wardenGun' : 'warden', x, z + i); } }
       if (ev === 'machine') { const a = Math.random() * 6.28, x = clamp(player.x + Math.sin(a) * 5, -15, 15), z = clamp(player.z + Math.cos(a) * 5, -42, -10); EVS.buried = S2('buried', x, z); spark(x, .2, z, 0xcfc49a, 30, 6); shake(.8); SFX.rumble(2); }
     },
     start() {
       G.musicForce = 'fight';
       const ev = C.event;
-      if (ev === 'skiff') { objective('A rival skiff, landing on your site'); say(L('NOOR~', 'Contact. Another skiff, coming down on your site. They\'re not here to share.')); }
+      if (ev === 'skiff') objective('A rival crew, on your site');
       if (ev === 'patrol') { objective('Lindqvist wardens, sweeping the site'); say(L('WARDEN!', 'Concession patrol. This site is closed for inspection. Drop what you\'re carrying.'), 'I\'ve been inspected before. It went worse for the inspectors.'); }
       if (ev === 'machine') { objective('Something under the site is awake'); say('The ground under my boots heaves, and something that has been asleep since before the Deferral climbs out of it.'); }
     },
     clear() { G.musicForce = null; say(countLine(this.c0, G.count)); objective(RNS.core.taken || HBS.extract ? 'Back to the pad' : RNS.core.x < 150 ? 'The core · it\'s on the ground out here' : 'The bunker · the site\'s data core'); } });
-  if (C.event === 'skiff') { EVS.ship = new THREE.Group(); EVS.ship.visible = false; scene.add(EVS.ship); }
+  if (C.event === 'skiff') { EVS.ship = new THREE.Group(); EVS.ship.visible = false; EVS.ship.rotation.y = Math.PI; scene.add(EVS.ship); }
+  // another crew's skiff. It comes in low over the site, finds itself a clear patch, and lets its ramp down toward her; nobody's
+  // on the ground until it is. (It used to drop out of the sky onto its own crew, and then you could walk through it.)
+  const SHIP_T = 5.2;
+  function shipSpot() { let best = null, bs = 1e9; for (let x = -13; x <= 13; x += 1) for (let z = -31; z <= -11; z += 1) { const pd = Math.hypot(x - player.x, z - player.z); if (pd < 7.5) continue; let n = 0; for (let a = -2.8; a <= 2.8; a += .4) for (let b = -2.8; b <= 6; b += .4) if (!inWalk(x + a, z + b, .3)) n += Math.abs(a) < 2.6 && b < 2.8 ? 3 : 1;
+      for (const u of USES) if (Math.abs(u.x - x) < 3 && u.z > z - 3.4 && u.z < z + 4) n += 60; for (const i of HBS.items || []) if (!i.taken && Math.abs(i.x - x) < 3 && i.z > z - 3.4 && i.z < z + 4) n += 60; const s = n * 3 + Math.abs(pd - 12) + Math.random(); if (s < bs) { bs = s; best = [x, z]; } } return best || [12, -24]; }
+  function shipTick(dt) { const g = EVS.ship, [x, z] = EVS.spot, was = EVS.shipT; EVS.shipT += dt; const k = Math.min(1, EVS.shipT / SHIP_T), w = 1 - k, far = w * w, side = x < 0 ? -1 : 1;
+    g.position.set(x + side * 46 * far, 34 * far * (.35 + .65 * w) + .9 * w * (1 - far), z - 30 * far); g.rotation.set(-.16 * w * k * 4, Math.PI - side * 1.1 * far, side * .22 * w); for (const q of EVS.shipO.skGlow || []) q.scale.setScalar((k < 1 ? 1.5 : .5) + Math.random() * .25);
+    if (k < 1) { shake(.05 * k); if (g.position.y < 9) { EVS.wash = (EVS.wash || 0) - dt; if (EVS.wash <= 0) { EVS.wash = .05; const a = rnd(0, 6.28); puff(g.position.x + Math.cos(a) * 1.6, .15, g.position.z + Math.sin(a) * 1.6, DUST, 2, 1.1, 1.3, .5); const p = PUFFS[PUFFS.length - 1]; if (p) { p.vx = Math.cos(a) * 9; p.vz = Math.sin(a) * 9; } }
+      for (const o of [player, EVS.ally, EVS.ally2, ...enemies]) { if (!o) continue; const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz) || .01; if (d < 4.2) moveCircle(o, dx / d * 5 * dt, dz / d * 5 * dt, .38); } } } // the wash off it shoves everyone clear
+    else if (was < SHIP_T) { g.position.set(x, 0, z); g.rotation.set(0, Math.PI, 0); SFX.clang(); SFX.rumble(1.2); shake(.35); spark(x, .2, z, 0xcfc49a, 20, 5);
+      blockers.push({ x0: x - 1.6, x1: x + 1.6, z0: z - 2.4, z1: z + 2.4, y1: 2.3 }, { x0: x - 2.42, x1: x - 1.6, z0: z - 1.2, z1: z + 2, y1: 1.6 }, { x0: x + 1.6, x1: x + 2.42, z0: z - 1.2, z1: z + 2, y1: 1.6 }, { x0: x - .84, x1: x + .84, z0: z + 2.4, z1: z + 3.45, y1: .7 }); for (const o of [player, EVS.ally, EVS.ally2, ...enemies]) if (o) stepClear(o); EVS.go = true; } }
   const baseUpdate = MH.update;
   MH.update = dt => {
     baseUpdate(dt);
     const p = player, S = HBS;
-    if (EVS.ally && S.landed && !EVS.ally.h.root.visible) { EVS.ally.h.root.visible = true; EVS.ally.x = -6.4; EVS.ally.z = 2.4; }
+    if (EVS.ally && S.landed && !EVS.ally.h.root.visible) { EVS.ally.h.root.visible = true; EVS.ally.x = -8; EVS.ally.z = -1.3; } /* off the end of the ramp */
     if (EVS.ally && S.liftT > .5) EVS.ally.h.root.visible = false;
-    if (EVS.ally2 && S.landed && !EVS.ally2.h.root.visible && !EVS.ally2.down) { EVS.ally2.h.root.visible = true; EVS.ally2.x = -5.4; EVS.ally2.z = 2.4; }
+    if (EVS.ally2 && S.landed && !EVS.ally2.h.root.visible && !EVS.ally2.down) { EVS.ally2.h.root.visible = true; EVS.ally2.x = -9; EVS.ally2.z = -1.9; }
     if (EVS.ally2 && S.liftT > .5) EVS.ally2.h.root.visible = false;
     if (RN && RNS.c && RNS.c.arc && !RNS.arcDone) { const ai = HBS.items.find(i => i.id === 'arc'); if (ai && ai.taken) arcScene(RNS.c); }
     // Noor swaps a filter once
@@ -81,9 +92,10 @@ if (RN) {
     if (!EVS.fired && S.landed && G.t - (S.landT || 0) > EVS.at && !S.done) {
       EVS.fired = true;
       if (RNS.c.event === 'storm') { EVS.stormT = 45; say(L('NOOR~', 'Storm wall inbound. Forty seconds of it. Get under a roof or watch your filter.'), 'The horizon goes black and comes toward me at the speed of a bad decision.'); SFX.thunder(); hint('Storm wall · shelter in the bunker or your filter burns', 6); }
-      else if (RNS.c.event) { EVS.go = true; /* the Outworks camp has none: an event with nobody in it never ended, and the pad waited on it */ if (RNS.c.event === 'skiff') { EVS.ship.visible = true; EVS.shipT = 0; SFX.rumble(3); } }
+      else if (RNS.c.event === 'skiff') { EVS.spot = shipSpot(); EVS.ship.visible = true; EVS.shipT = 0; SFX.rumble(4); say(L('NOOR~', 'Contact. Another skiff, coming down on your site. They\'re not here to share.')); }
+      else if (RNS.c.event) EVS.go = true; /* the Outworks camp has none: an event with nobody in it never ended, and the pad waited on it */
     }
-    if (EVS.ship && EVS.shipT !== undefined && EVS.shipT < 4) { EVS.shipT += dt; EVS.ship.position.y = Math.max(0, 30 * (1 - EVS.shipT / 4)); }
+    if (EVS.ship && EVS.shipT !== undefined && EVS.shipT < SHIP_T) shipTick(dt);
     if (EVS.stormT > 0) {
       EVS.stormT -= dt; const inside = p.z < S.insideZ; S.drainMul = (RNS.c.weather === 'storm' ? 1.35 : 1) * (inside ? 1 : 2.4);
       scene.fog.near = damp(scene.fog.near, 4, 1, dt); scene.fog.far = damp(scene.fog.far, 30, 1, dt); if (Math.random() < dt * .4) { S.flash = .3; after(() => SFX.thunder(), 600); }
