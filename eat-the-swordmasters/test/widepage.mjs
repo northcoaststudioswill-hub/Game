@@ -152,9 +152,12 @@ for (const [w, h] of [
     R.wide.riv = [{ id: 'nettle', f: 0 }];
     G.redo();
     adv(60);
-    G.sim.enemies.length = 0;
     let n = 0;
-    while (G.mode !== 'intro' && n++ < 300) adv(1, 0, false);
+    // whoever else is in the room goes, however many times more of them come in
+    while (G.mode !== 'intro' && n++ < 1500) {
+      if (n % 60 === 1 && G.mode === 'fight') G.sim.enemies = G.sim.enemies.filter((e) => e.k === 'nettle');
+      adv(1, 0, false);
+    }
     const who = G.sim.enemies.map((e) => e.k);
     adv(200);
     const line = document.body.innerText.includes('Nettle');
@@ -242,5 +245,29 @@ for (const [w, h] of [
   await p.waitForTimeout(300);
   const o = await go();
   ok('a hunt from before this carries on in the middle of its floor', o.f === 1 && o.r === 2, o);
+}
+// ---- a set piece done badly. Every one of them, because the ways of failing are what bots with good hands never see
+{
+  const p = await open(b, { save: led() });
+  await p.evaluate(`(${init})()`);
+  const r = await p.evaluate(() => {
+    const out = {};
+    for (const [f, id] of [[0, 'ferry'], [0, 'wind'], [1, 'soup'], [1, 'vespers'], [2, 'mirror'], [2, 'pairs'], [3, 'chains'], [3, 'wicks'], [4, 'seats'], [4, 'flight']])
+      for (const n of id === 'wind' ? [0, 2] : [0]) {
+        const G = __ets;
+        G.setLed({ blades: ['drowned'], wide: { seen: { [id]: n } } });
+        G.wide.got = null;
+        LONG(f, f > 3 ? 0 : 2);
+        G.run.wide.pc[f] = id;
+        G.run.door = 'p_' + id;
+        G.redo();
+        adv(70);
+        G.sim.emit('wpiece', { id, clean: false });
+        adv(3);
+        out[id + n] = G.wide.got || 0;
+      }
+    return out;
+  }); // prettier-ignore
+  ok('doing one badly is only doing it badly, and keeping at the wind earns its sword', Object.entries(r).every(([k, v]) => (k === 'wind2' ? v === 'reply' : !v)), r); // prettier-ignore
 }
 await done(b);

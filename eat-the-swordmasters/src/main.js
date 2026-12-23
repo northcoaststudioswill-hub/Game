@@ -1598,7 +1598,8 @@ function endIntro() {
   show(null);
   const M = sim.enemies.find((e) => e.master);
   if (M) M.cool = Math.max(M.cool, 0.8);
-  A.music((M || sim.enemies[0]).k, 2);
+  const who = M || sim.enemies[0];
+  if (who) A.music(who.k, 2);
 }
 function onClear() {
   const p = sim.p;

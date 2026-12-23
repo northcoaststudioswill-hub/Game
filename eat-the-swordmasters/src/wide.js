@@ -325,7 +325,7 @@ export class Wide {
           if (this.sk === 'ferry') this.earned('oar');
           if (this.sk === 'vespers') this.earned('clapper');
           if (this.sk === 'wind') this.earned('reply');
-        } else if (v.k === 'wpiece' && this.sk === 'wind' && ((this.L.seen || {}).p_wind || 0) >= 3) this.earned('reply'); // or for keeping at it
+        } else if (v.k === 'wpiece' && this.sk === 'wind' && ((this.led.seen || {}).wind || 0) >= 2) this.earned('reply'); // or for keeping at it
         break;
       case 'wgust':
         A.play('glint');
