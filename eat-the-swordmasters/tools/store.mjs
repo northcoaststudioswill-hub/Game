@@ -362,7 +362,14 @@ if (what === 'trailer') {
     },
   );
   await p.exposeFunction('shoot', async (n) => {
-    await p.screenshot({ path: `${dir}/${String(n).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 93 });
+    // on a busy machine one of two thousand is bound to be slow
+    for (let k = 0; ; k++)
+      try {
+        await p.screenshot({ path: `${dir}/${String(n).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 93, timeout: 90000 });
+        break;
+      } catch (e) {
+        if (k > 4) throw e;
+      }
     if (n % 60 === 0) console.log(n / FPS + 's');
   });
   await p.addStyleTag({
