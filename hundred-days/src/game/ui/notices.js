@@ -44,7 +44,7 @@ export class Notices {
     c.querySelector('h2').textContent = title; c.querySelector('p').textContent = sub; c.querySelector('small').textContent = note; c.querySelector('b').textContent = number;
     this.cardO = { frac, number, t: 0, hold: hold + note.length * 0.03 };
     const f = $('#fade'); if (!f.classList.contains('on')) { f.style.transition = 'none'; f.classList.add('on'); f.offsetWidth; f.style.transition = ''; } // straight to black
-    this._dial();
+    this._dial(); f.offsetWidth; document.body.classList.add('carded');
     this.game.sound?.ui?.('page');
   }
   _dial() {
@@ -54,7 +54,7 @@ export class Notices {
   get holding() { return !!this.cardO; }
   /** Called when a fade would lift: the card keeps it down until it has been read. */
   release() { if (!this.cardO) $('#fade').classList.remove('on'); }
-  _endCard() { this.cardO = null; this.card.classList.add('off'); $('#fade').classList.remove('on'); setTimeout(() => { if (!this.cardO) this.card.hidden = true; }, 700); }
+  _endCard() { this.cardO = null; document.body.classList.remove('carded'); this.card.classList.add('off'); $('#fade').classList.remove('on'); setTimeout(() => { if (!this.cardO) this.card.hidden = true; }, 700); }
 
   update(dt, I) {
     if (this.cardO) {
@@ -63,7 +63,7 @@ export class Notices {
       return;
     }
     // a page is open, or a fight on: whatever there is to say waits until it is over
-    const G = this.game, wait = G.paused || (G.dialog && (!G.dialog.c || innerHeight < 480)) || G.fight?.busy; // (on a phone there is no room beside a face)
+    const G = this.game, wait = G.paused || (G.dialog && (!G.dialog.c || innerHeight < 480)) || G.fight?.busy || G.action?.rhythm?.busy; // (on a phone there is no room beside a face)
     if (wait) { if (this.el.classList.contains('on')) this.el.classList.remove('on'); return; } if (this.now && !this.el.classList.contains('on')) this.el.classList.add('on');
     if (this.now) {
       this.left -= dt * (this.queue.length && !this.grave?.has(this.now) ? 1.5 : 1);

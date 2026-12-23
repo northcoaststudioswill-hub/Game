@@ -1,7 +1,8 @@
 // Pictures of everything the player reads, reached with the pad only, on a clock driven by hand.
 //   node tools/screens.cjs outdir [--set title,first,walk,talk,desk,bed,pages,pause,fight,end] [--sizes 1280x720,1920x1080] [--text normal|large|largest]
 //        [--mode pad|keyboard|touch] [--page game.html] [--json report.json]
-// Every shot is also measured: text under the smallest size allowed, plates that lie over each other, and text cut off.
+// Every shot is also measured against docs/LOOK.md: type that isn't one of its sizes (in the drawn pixels: 1rem is 10), words that lie over
+// each other, and words cut off.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
 const out = path.resolve(process.argv[2] || 'screens'), sizes = arg('--sizes', '1280x720,1920x1080').split(',').map((s) => s.split('x').map(Number));
@@ -11,18 +12,18 @@ fs.mkdirSync(out, { recursive: true });
 
 /** What is on the screen, measured. */
 const measure = () => {
-  const px = innerHeight / 1080, seen = (e) => { const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none') return 0; let o = 1; for (let n = e; n && n !== document.body; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
+  const px = parseFloat(document.documentElement.style.fontSize) / 10, seen = (e) => { const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none') return 0; let o = 1; for (let n = e; n && n !== document.body; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
   const small = {}, cut = [], W = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = W.nextNode());) {
     const t = n.textContent.trim(), e = n.parentElement; if (!t || !e.offsetParent && getComputedStyle(e).position !== 'fixed' || /SCRIPT|STYLE/.test(e.tagName) || e.closest('.sr, #debug, svg, #loading, .ghost')) continue;
     const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); if (!b.width || b.bottom < 0 || b.top > innerHeight || seen(e) < 0.3) continue;
-    const f = parseFloat(getComputedStyle(e).fontSize) / px; if (f < 23.5) { const k = `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : e.className ? '.' + String(e.className).split(' ')[0] : ''}`; const s = (small[k] ||= [f, t.slice(0, 24)]); s[0] = Math.min(s[0], f); }
+    const f = parseFloat(getComputedStyle(e).fontSize) / px; if (f < 10.8 || f > 67) { const k = `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : e.className ? '.' + String(e.className).split(' ')[0] : ''}`; const s = (small[k] ||= [f, t.slice(0, 24)]); s[0] = Math.min(s[0], f); }
     if (b.right > innerWidth + 1 || b.left < -1) cut.push(t.slice(0, 40));
   }
-  const ids = ['#top', '#toast', '#guide', '#actionHud', '#prompt', '#leapHint', '#dialog', '#hSpring', '#hGoal', '#hBag', '#hDoom', '#hActs', '#news', '#hTimer', '#runBadge'], box = [];
+  const ids = ['#toast', '#actionHud', '#hLate', '#hDanger', '#prompt', '#leapHint', '#dlgHead', '#dlgText', '#dlgOpts', '#hSpring', '#hGoal', '#hBag', '#hDoom', '#hActs', '#runBadge', '#menuBtn', '#fSay', '#fAsk', '#fFoe', '.tt', '#mMain', '.foot1'], box = [];
   for (const id of ids) { const e = document.querySelector(id); if (!e || seen(e) < 0.25) continue; const b = e.getBoundingClientRect(); if (b.width > 4 && b.height > 4) box.push([id, b]); }
   const over = []; for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) { const [a, p] = box[i], [b, q] = box[j]; const w = Math.min(p.right, q.right) - Math.max(p.left, q.left), h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top); if (w > 3 && h > 3 && !document.querySelector(a).contains(document.querySelector(b)) && !document.querySelector(b).contains(document.querySelector(a))) over.push(`${a} over ${b}`); }
-  const off = []; for (const b of document.querySelectorAll('button, [data-a], [data-close]')) { const r = b.getBoundingClientRect(); if (!r.width || seen(b) < 0.3) continue; const x = r.x + r.width / 2, y = r.y + r.height / 2; let roll = false; for (let n = b.parentElement; n; n = n.parentElement) { const o = getComputedStyle(n).overflowY; if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight + 2) roll = true; } if (roll && y > 0 && y < innerHeight * 1.6) continue; const t = document.elementFromPoint(x, y); if (y > innerHeight - 4 || y < 4 || x > innerWidth || x < 0) off.push(`${b.id || b.className || b.dataset.act || ''} “${b.innerText.trim().slice(0, 24)}”`); else if (document.body.classList.contains('touch') && r.height < 40 && !b.closest('#dlgHead')) off.push(`thin ${Math.round(r.height)}: ${b.id || b.className} “${b.innerText.trim().slice(0, 24)}”`); void t; }
+  const off = []; for (const b of document.querySelectorAll('button, [data-a], [data-close]')) { const r = b.getBoundingClientRect(); if (!r.width || seen(b) < 0.3) continue; const x = r.x + r.width / 2, y = r.y + r.height / 2; let roll = false; for (let n = b.parentElement; n; n = n.parentElement) { const o = getComputedStyle(n).overflowY; if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight + 2) roll = true; } if (roll && y > 0 && y < innerHeight * 1.6) continue; const t = document.elementFromPoint(x, y); if (y > innerHeight - 4 || y < 4 || x > innerWidth || x < 0) off.push(`${b.id || b.className || b.dataset.act || ''} “${b.innerText.trim().slice(0, 24)}”`); else if (document.body.classList.contains('touch') && r.height < 43 && !b.closest('#dlgHead, .sheet:not(#menu):not(#ending)')) off.push(`thin ${Math.round(r.height)}: ${b.id || b.className} “${b.innerText.trim().slice(0, 24)}”`); void t; }
   return { off, small: Object.entries(small).map(([k, [f, t]]) => `${k} ${f.toFixed(1)} “${t}”`), over, cut };
 };
 

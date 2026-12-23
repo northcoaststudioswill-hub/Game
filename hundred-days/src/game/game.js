@@ -673,7 +673,7 @@ function ask(topic) {
 function closeDialog() {
   const d = G.dialog;
   G.campaign?.closed();
-  $('#dialog').hidden = true; document.body.classList.remove('reading');
+  $('#dialog').hidden = true; document.body.classList.remove('reading'); G.ui.stage.close('read');
   if (!d) return;
   G.dialog = null; d.screen?.closed();
   if (d.c) { d.c.endChat(); }
@@ -985,7 +985,7 @@ function tick(now) {
 
 /** A menu has the picture (ui/stage.js): nothing of the game goes on but the sound and the buttons, and nothing is drawn twice. */
 function offstage(dt, I, gap) {
-  const S = G.dialog?.screen; if (S && !G.paused) { S.update(dt); if (G.dialog?.screen === S) S.input(I); }
+  const S = G.dialog?.screen; if (S && !G.paused) { S.update(dt); if (G.dialog?.screen === S) S.input(I); } else if (G.dialog && !G.paused && !S) G.ui.dialogue.input(I, closeDialog);
   G.ui.stage.frame(dt); G.ui.frame(dt, camera); if (I.pressed.has('fullscreen')) toggleFullscreen();
   G.sound.update(dt, { game: G, listener: G.player.pos, listenerYaw: G.cam.yaw + Math.PI, heart: G.rooms.heard(G.world.heart.pos), reserve: reserve(), night: G.sky.night, talkers: 0, paused: true, rain: G.weather.snowing ? 0 : G.weather.level, music: null });
   autoQuality(gap, 0, true); if (++G.frame % 6 === 0) updateHud(null); if (G.frame % 600 === 0) save(); I.endFrame();

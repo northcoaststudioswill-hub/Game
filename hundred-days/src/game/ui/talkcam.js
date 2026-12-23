@@ -65,7 +65,7 @@ export class TalkCam {
     const lying = !talkTo && c.c.state === 'bed'; // somebody in a cot is looked down at
     const over = c.shot !== 'single', fov = over ? (tall ? 44 : 32) : tall ? 38 : 27, free = this.free.bottom - this.free.top;
     // how much of the free height the face takes decides the distance
-    let dist = (head * 1.15) / (2 * Math.tan((fov * Math.PI) / 360) * free * (over ? 0.29 : wide ? 0.36 : 0.52));
+    let dist = (head * 1.15) / (2 * Math.tan((fov * Math.PI) / 360) * free * (over ? 0.29 : wide ? 0.41 : 0.52));
     dist = lying ? 1.45 : over ? Math.max(gap + 0.55, Math.min(dist, gap + 1.15)) : Math.max(0.95, Math.min(dist, 1.9));
     const angles = over ? [0.3, 0.38, 0.24, 0.5, 0.7] : [0.42, 0.55, 0.3, 0.75, 0.18];
     const sides = c.side ? [c.side] : [1, -1]; let best = null;
@@ -73,7 +73,7 @@ export class TalkCam {
     for (const s of sides) for (const [i, a] of [...angles, ...swung].entries()) {
       // on the answer the same side of the line is the other hand
       const yaw = toO + (i < angles.length ? a * s * (talkTo ? -1 : 1) : a);
-      const pitch = lying ? 0.72 : Math.max(-0.35, Math.min(0.45, Math.atan2(dy * (over ? 0.8 : 0.35), gap) + (over ? 0.1 : 0.02)));
+      const pitch = lying ? 0.72 : Math.max(-0.35, Math.min(0.45, Math.atan2(dy * (over ? 0.8 : 0.35), gap) + (over ? 0.08 : -0.03)));
       const r = this._score(S, yaw, pitch, dist, [subject, other]); r.pen += (wide && s * (talkTo ? -1 : 1) > 0 ? 0.3 : 0) + Math.min(i, 5) * 0.06 + Math.max(0, Math.abs(wrap(yaw - faceYaw)) - 0.6) * 1.6 + (s === 1 ? 0 : 0.02);
       if (!best || r.pen < best.pen) best = { ...r, yaw, pitch, s, a, dist };
     }
