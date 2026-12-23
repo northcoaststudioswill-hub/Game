@@ -51,7 +51,7 @@ const ACTS = {
 };
 const HIT = { sweep: { name: 'sweep', dmg: 1.25, parry: false, sure: true, push: 6, down: true }, slam: { name: 'slam', dmg: 1.75, parry: false, sure: true, push: 6, down: true }, stab: { name: 'stab', dmg: 1.25, parry: false, sure: true, push: 5 }, ring: { name: 'ring', dmg: 1, parry: false, harmless: true } };
 
-export const GIANT = { grey: true, name: 'The last lamplighter', stance: 'wait', arms: [], hp: 40, speed: 1.1, dist: 3.8, guard: 0, attacks: [], trick: 'It’s putting the lamps out. When its hand comes down, stay near it.' };
+export const GIANT = { grey: true, name: 'The last lamplighter', stance: 'wait', arms: [], hp: 36, speed: 1.1, dist: 3.8, guard: 0, attacks: [], trick: 'It’s putting the lamps out. When its hand comes down, stay near it.' };
 export class Lamplighter extends Foe {
   constructor(F, KD, o) {
     super(F, KD, { ...o, body: { pos: o.at.clone(), yaw: 0, H: 5.2, dna: null, visible: true, char: null, anim: { speed: 1, base: { name: '', t: 0 }, look: {} }, setVisible() {} } });
@@ -113,8 +113,8 @@ export class Lamplighter extends Foe {
   /** Kneeling, with its chest open. Whoever has the key knows what to do about that. */
   _yielding(dt) { void dt; }
   winding(real) {
-    const F = this.F, I = F.ilse, t = (F.windT += real), S = this.spring.position; if (t < 1.6) return; if (!this.wound) { this.wound = 1; F.target = this; F.hands.reset(); F.board.say('{strike} Wind it.', 60); this.weakAt.copy(S); }
-    if (this.wound === 1) { F.board.sayT = 1; if (F.hands.take('strike') || F.assist === 'story' || t > 14) { this.wound = 2; this.wT = 0; F.board.sayT = 0; if (I.unarmed) F.pickUp2(); I.enter('finish'); I._play('fgWind', 0.2); I.h = 0; } return; }
+    const F = this.F, I = F.ilse, t = (F.windT += real), S = this.spring.position; if (t < 1.6) return; if (!this.turned) { this.turned = 1; F.target = this; F.hands.reset(); F.board.say('{strike} Wind it.', 60); this.weakAt.copy(S); }
+    if (this.turned === 1) { F.board.sayT = 1; if (F.hands.take('strike') || F.assist === 'story' || t > 14) { this.turned = 2; this.wT = 0; F.board.sayT = 0; if (I.unarmed) F.pickUp2(); I.enter('finish'); I._play('fgWind', 0.2); I.h = 0; } return; }
     this.wT += real; const dx = S.x - I.pos.x, dz = S.z - I.pos.z, d = Math.hypot(dx, dz) || 1; I.B.yaw += wrap(Math.atan2(dx, dz) - I.B.yaw) * Math.min(1, real * 8); if (this.wT < 0.8 && Math.abs(d - 1.35) > 0.05) { const v = clamp((d - 1.35) * 5, -5, 5) * real; I.pos.x += (dx / d) * v; I.pos.z += (dz / d) * v; }
     const n = Math.floor((this.wT - 0.75) / 0.4); if (this.wT > 0.75 && n < 3 && n !== this.wn) { this.wn = n; F.sfx('ratchet', { gain: 0.9, rate: 0.7 + n * 0.12 }); F.G.rumble(0.5, 0.6, 180); }
     if (this.wT > 2.1 && !this.shone) { this.shone = true; F.sfx('fFull', { gain: 0.9, rate: 0.75 }); F.G.sound.kindle?.(3); F.tune = 'fightWon'; F.fx.sparks(_a.copy(this.p.head.position).setY(this.p.head.position.y + 0.4), 30, { v: 3, life: 0.9 }); }
@@ -140,7 +140,7 @@ export class Lamplighter extends Foe {
     }
     P.pole.position.copy(P.handR.position); _a.copy(C.tip).applyAxisAngle(UP, yaw).normalize(); P.pole.quaternion.setFromUnitVectors(UP, _a);
     // the lamp: cold while it looks, warm once it has been wound
-    const L = this.lit; this.flame.material.color.setRGB(0.28 + 0.9 * this.cold + 2.6 * L, 0.32 + 1.0 * this.cold + 1.5 * L, 0.34 + 1.15 * this.cold + 0.55 * L); this.spring.material.emissiveIntensity = 0.35 + (this.weak && a?.n === 'gaze' ? 2.2 : 0) + 2 * L + (this.wound === 1 ? 1.4 + Math.sin(tm * 6) * 0.6 : 0);
+    const L = this.lit; this.flame.material.color.setRGB(0.28 + 0.9 * this.cold + 2.6 * L, 0.32 + 1.0 * this.cold + 1.5 * L, 0.34 + 1.15 * this.cold + 0.55 * L); this.spring.material.emissiveIntensity = 0.35 + (this.weak && a?.n === 'gaze' ? 2.2 : 0) + 2 * L + (this.turned === 1 ? 1.4 + Math.sin(tm * 6) * 0.6 : 0);
     if (this.cold && this.gz) { const b = this.beam; b.visible = true; b.position.copy(this.flame.position); _a.subVectors(this.spot, b.position); const l = _a.length(); b.scale.set(1.15, l, 1.15); b.quaternion.setFromUnitVectors(_b.set(0, -1, 0), _a.normalize()); } else this.beam.visible = false;
     this.g.updateMatrixWorld(true); void W; void _m;
   }

@@ -318,8 +318,7 @@ export const BEATS = [
   {
     id: 'grating', day: 22, main: true, until: 29, place: 'copperleaf', hours: [6, 21], label: 'Listen at the cellar grating', goal: 'Ulric’s map: something is drawing wind under Copperleaf, on the north side. Go and listen.', miss: { line: 'lost' }, title: 'Copperleaf',
     scene: [
-      ['-', 'Copperleaf is shut up for the winter, except that it isn’t. There’s a pipe going in by the cellar. It’s new brass, and somebody has painted it to look like old iron.', 'Put your ear to it'],
-      ['-', 'Ticking. Not a clock. Slow, and even, and looked after.<br><br>Behind you, someone says “Oh.”', 'Turn round'],
+      ['-', 'There’s a pipe going in by the cellar. It’s new brass, and somebody has painted it to look like old iron. You put your ear to it. Ticking: slow, and even, and looked after.<br><br>Behind you, someone says “Oh.”', 'Turn round'],
     ],
   },
   {
@@ -346,7 +345,6 @@ export const BEATS = [
       ['casimir', 'Three motions. I move the List: the people the city can’t run without, first; and the rest, as far as the wind goes.'],
       ['ulric', 'The same for everyone. I’ve seen the figures. It’s the only one of the three that I could read out to the person it was about.', '…'],
       ['fen', 'Need. Give me the tap. I’m due back in ten minutes.', '…'],
-      ['vesna', 'The Watch hasn’t got a vote. The Watch does it, afterwards. Whichever it is. I thought I’d mention that.'],
       LOW_COUNCIL,
       ['casimir', 'Then it’s one, and one, and one. And the Post.'],
       VOTES,
@@ -492,9 +490,8 @@ export const BEATS = [
     goal: 'Take the clutch to Brann, at Gearwright Hall, on the south-east side.',
     scene: [
       { do: 'give' },
-      ['brann', '“Don’t put it on the boy.” He wrote that? Old Hale?', 'He wrote that.'],
-      ['brann', 'I was fourteen. I was thin. He said fetch it out, and I fetched it out, and I filed the ends so you’d never know there’d been anything there. I was proud of that. I showed my mum.', 'You didn’t know.'],
-      ['brann', 'Not then. I worked it out when I was twenty. I’ve been working it out ever since. …It’ll go back in. It’s a morning’s work. It’s been a morning’s work for forty years.'],
+      ['brann', '“Don’t put it on the boy.” …I was fourteen. He said fetch it out, and I fetched it out, and I filed the ends so you’d never know there’d been anything there. I was proud of that. I showed my mum.', 'You didn’t know.'],
+      ['brann', 'I worked it out when I was twenty. I’ve been working it out ever since. …It’ll go back in. It’s a morning’s work. It’s been a morning’s work for forty years.'],
       ['brann', 'They’ll want to know where it’s been, though. And it’s the lanterns tonight. Everybody’ll be stood there.'],
       (S, C) => ({ choose: [
         ['You should tell them, Brann.', C.trust('brann') >= 4 ? [['brann', '…Will you stand where I can see you?', 'I will.'], ['brann', 'Then I’ll do it. I’ll be sick first. But I’ll do it.']] : [['brann', 'I can’t. I’d get as far as “I”. You do it, if it’s to be done. Leave my name in.']], { plan: C.trust('brann') >= 4 ? 'brann' : 'ilse' }, { trust: { brann: 2 } }],

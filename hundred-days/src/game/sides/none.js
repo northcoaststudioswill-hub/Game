@@ -32,7 +32,7 @@ export const NONE_BEATS = [
     ], { main: false, eve: true }],
   ]),
   {
-    id: 'n_corner', day: 50, main: true, until: 59, when: none, who: (S, C) => C.firstOf('rosamund', 'corra', 'vesna'), spot: 'post', hours: [6.5, 19.5], label: 'You’re walking people home',
+    id: 'n_corner', day: 50, eve: true, until: 59, when: none, who: (S, C) => C.firstOf('rosamund', 'corra', 'vesna'), spot: 'post', hours: [6.5, 19.5], label: 'You’re walking people home',
     goal: 'Somebody on the north street is being stopped after dark, and relieved of their share. They’d like it to be somebody who isn’t on a side who goes. By the Watch House.',
     scene: [
       [null, 'There’s a corner where the lamp’s out. Two of them. They say it’s for the common good. They don’t say which common, so it’s nobody’s business: the Watch says ask Ulric, and Ulric says ask Fen, and Fen says hold this. I thought, who’s nobody’s? And I thought of you. I mean it nicely.', 'Walk up there'],

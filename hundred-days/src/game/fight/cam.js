@@ -19,9 +19,9 @@ export class FightCam {
       if (auto && d > 0.4) {
         // over whichever shoulder is nearer already
         const back = Math.atan2(-dx, -dz), r = wrap(C.yaw - back); if (Math.abs(r) > 0.06) this.side = Math.abs(r) < 2.6 ? Math.sign(r) : this.side; const want = back + this.side * this.off * clamp(1.5 - d * 0.12, 0.55, 1.15), q = wrap(want - C.yaw); C.yaw += clamp(q * ease(hold ? 6.5 : 3.2, dt), -4.2 * dt, 4.2 * dt);
-        this.p += ((big ? 0.02 : F.foes.filter((x) => x.live).length > 1 ? 0.33 : 0.24) - this.p) * ease(3, dt); C.pitch += (this.p - C.pitch) * ease(3, dt);
+        this.p += ((F.phase === 'verdict' ? 0.16 : big ? 0.02 : F.foes.filter((x) => x.live).length > 1 ? 0.33 : 0.24) - this.p) * ease(3, dt); C.pitch += (this.p - C.pitch) * ease(3, dt);
       }
-      let far = d; for (const o of F.foes) if (o.live) far = Math.max(far, Math.min(7, F.reach(o) * 0.8)); const want = big ? 7.4 : clamp(3.3 + far * 0.42, 3.7, 6.2); this.d += (want - this.d) * ease(2.4, dt);
+      let far = d; for (const o of F.foes) if (o.live) far = Math.max(far, Math.min(7, F.reach(o) * 0.8)); const ask = F.phase === 'verdict'; if (ask) { focus.y -= 0.35; C.pitch += (0.16 - C.pitch) * ease(3, dt); this.off += (0.95 - this.off) * ease(3, dt); } else this.off = 0.34; const want = ask ? 3.4 : big ? 7.4 : clamp(3.3 + far * 0.42, 3.7, 6.2); this.d += (want - this.d) * ease(2.4, dt);
     }
     C.dist = this.d; C.idle = 0.5; I.zoom = 0; return { moving: 0, yaw: F.ilse.B.yaw, near: 0, fall: 0.6 };
   }

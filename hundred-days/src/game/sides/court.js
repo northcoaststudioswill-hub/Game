@@ -52,8 +52,7 @@ export const COURT_BEATS = [
     scene: [
       ['ulric', 'I’ve done the sum on all three. I can’t tell you which is best. I can tell you how each of them fails.', 'Go on.'],
       ['ulric', 'The List fails whoever’s below the line, at once, and nobody else till the end. Need fails Fen. The same for everyone fails everyone, a little sooner each day.', 'That’s not much of a pitch.'],
-      ['ulric', 'No. But it’s the only one of the three I could read out to the person it was about. I tried it on the others. I tried it in a mirror.', '…'],
-      ['ulric', 'I can count it. I can’t carry it. And people don’t like being told they’re equal by somebody with a ledger. They’d take it from the Post.'],
+      ['ulric', 'No. But it’s the only one I could read out to the person it was about. I tried it on the others, in a mirror. …I can count it. I can’t carry it. People don’t like being told they’re equal by somebody with a ledger. They’d take it from the Post.'],
       ANSWER('share', [['corra', 'You’re sure? You’ll get what I get. You’ve not seen what I get.', '…'], ['ulric', 'Thank you. I’ve entered you as “one”. It’s what everybody’s entered as.']], [['ulric', 'Eight days. I’ll put a query. I don’t mind a query. It’s an honest sort of mark.']], [['ulric', 'I see. I’d hoped the mirror was wrong.']]),
     ],
   },
