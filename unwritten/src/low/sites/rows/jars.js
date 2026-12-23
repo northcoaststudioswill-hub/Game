@@ -14,7 +14,7 @@ import { F, NROWS, PLACES, THUMB, FAULTS, dish, make } from './field.js';
 
 // the profile: [radius in metres, height 0..1 of the jar], foot to rim and a little way down inside
 const PROF = [[0, 0.004], [0.205, 0.0], [0.228, 0.02], [0.262, 0.07], [0.342, 0.2], [0.425, 0.36], [0.478, 0.52], [0.488, 0.62], [0.455, 0.725], [0.37, 0.81], [0.262, 0.865], [0.198, 0.895], [0.184, 0.925], [0.2, 0.952], [0.238, 0.972], [0.244, 0.988], [0.226, 1.0], [0.194, 0.99], [0.166, 0.95], [0.168, 0.9], [0.25, 0.85], [0.3, 0.79], [0, 0.72]];
-const HI = PROF.map((_, i) => i), MID = [0, 1, 4, 6, 7, 8, 9, 11, 12, 14, 16, 18, 20, 22], LO = [1, 4, 6, 7, 8, 11, 14, 16, 18, 22];
+const HI = PROF.map((_, i) => i), MID = [0, 1, 4, 6, 7, 8, 9, 11, 12, 14, 16, 18, 20, 22], LO = [1, 4, 6, 8, 9, 11, 14, 16, 20];
 export const RIM = 0.985;
 
 function lathe(rows, nu, lug) {
@@ -81,7 +81,7 @@ export function glazeMaterial(shared) {
         // the stamp: a square pressed in a dab of slip under the band, and three strokes in it
         vec2 st = vec2(an * rr, (y - 0.625) * H); float dab = 1.0 - smoothstep(0.085, 0.097, length(st * vec2(1.0, 0.92)) + (nf.r - 0.5) * 0.02);
         vec2 q = abs(st); float sq = max(q.x, q.y), mk = (1.0 - smoothstep(0.004, 0.009, abs(sq - 0.048))) + step(q.x, 0.03) * (1.0 - smoothstep(0.004, 0.008, abs(fract((st.y + 0.0475) / 0.025) - 0.5) * 0.025));
-        dab *= step(rr, 1.0) * (1.0 - vJ.w);
+        dab *= step(0.5, H) * (1.0 - vJ.w);
         band = clamp(band * (1.0 - vJ.w), 0.0, 1.0);
         gl = mix(gl, uSlip * (0.86 + 0.2 * nf.g), max(band * 0.92, dab)); gl *= 1.0 - 0.6 * dab * clamp(mk, 0.0, 1.0);
         vec3 col = mix(body, gl, gz);
@@ -91,7 +91,7 @@ export function glazeMaterial(shared) {
         col *= mix(0.55, 1.0, smoothstep(0.0, 0.07, y));
         float deep = vJ.w * smoothstep(1.0, 0.86, y); col *= 1.0 - 0.8 * deep;
         jarRough = mix(mix(0.92, 0.3 + 0.2 * nf.g, gz), 0.95, max(du, deep));
-        float lum = vD.x * mix(4.4, 2.6, uNight), rim = smoothstep(0.945, 0.985, y);
+        float lum = vD.x * mix(2.8, 2.2, uNight), rim = smoothstep(0.945, 0.985, y);
         jarGlow = mix(uCool, uWarm, vD.z) * lum * (vJ.w * (0.35 + 1.1 * smoothstep(0.72, 0.95, y)) + 0.6 * rim * (1.0 - vJ.w) + 0.42 * max(band, 0.6 * dab) + (0.12 + 0.3 * vD.x) * smoothstep(0.3, 0.9, y));
         diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = jarRough;')
@@ -111,11 +111,15 @@ export const GLAZE = ['#d3d3b2', '#a8c4aa', '#74aa9b', '#b9c7a6', '#5c9b93', '#8
 export const N = PLACES.length, NT = THUMB.length;
 export class Jars {
   constructor(group, shared) {
-    const M = this.make = make(), T = N + NT;
+    const T = N + NT; this.make = make();
     this.n = N; this.count = T; this.x = new Float32Array(T); this.z = new Float32Array(T); this.y = new Float32Array(T); this.h = new Float32Array(T); this.yaw = new Float32Array(T); this.off = new Uint8Array(T);
     this.tilt = new Float32Array(T); this.over = new Float32Array(NT); this.dyn = new Float32Array(T * 4); this.A = new Float32Array(T * 4); this.B = new Float32Array(T * 4); this.mat4 = new Float32Array(T * 16); this.dust0 = new Float32Array(T);
-    const c = new THREE.Color(), hsl = {};
-    for (let i = 0; i < N; i++) {
+    this._shared = shared; this._group = group;
+  }
+  /** The rest of the making, in pieces. */
+  *build() {
+    const M = this.make, T = this.count, group = this._group, shared = this._shared, c = new THREE.Color(), hsl = {};
+    for (let i = 0; i < N; i++) { if (i % 120 === 119) yield;
       const p = PLACES[i], m = M[i]; this.x[i] = p.x; this.z[i] = p.z; this.y[i] = p.y + 0.07 - m.sunk * 0.5; this.h[i] = m.h; this.tilt[i] = m.tilt;
       this.yaw[i] = Math.atan2(F.x - p.x, F.z - p.z) + m.yaw; if (p.fault && p.fault.kind === 'gap') this.off[i] = 1;
       this.A.set([m.h, m.g, m.sh, m.be], i * 4); c.copy(GLAZE[p.row]).getHSL(hsl); c.setHSL(hsl.h + m.hue * 0.036, clamp(hsl.s * (1 + m.be * 0.3), 0, 1), clamp(hsl.l * (1 + m.sh * 0.17), 0, 1)); this.B.set([c.r, c.g, c.b, m.seed], i * 4);
@@ -124,10 +128,12 @@ export class Jars {
     // the small row: pressed out with a thumb, set the same way
     THUMB.forEach((p, k) => { const i = N + k, h = 0.15 + 0.012 * Math.sin(k * 2.3); this.x[i] = p.x; this.z[i] = p.z; this.y[i] = dish(79.2) - 0.012; this.h[i] = h; this.yaw[i] = Math.atan2(F.x - p.x, F.z - p.z) + Math.sin(k * 5) * 0.2; this.tilt[i] = 0.06 * Math.sin(k * 3.1); this.over[k] = k === 6 ? Math.PI : 0;
       this.A.set([h, 0.155 + 0.01 * Math.sin(k * 1.7), Math.sin(k), Math.cos(k * 2)], i * 4); c.set('#b98d68').multiplyScalar(0.9 + 0.15 * Math.sin(k * 4)); this.B.set([c.r, c.g, c.b, k * 3.3], i * 4); this.dust0[i] = 0.5; this.dyn[i * 4 + 1] = 0.5; });
-    for (let i = 0; i < T; i++) this.place(i, true);
+    yield; for (let i = 0; i < T; i++) this.place(i, true);
+    yield;
     const mat = this.mat = glazeMaterial(shared), dm = depthMaterial();
     const cx = 580, cz = 104, sphere = new THREE.Sphere(new THREE.Vector3(cx, dish(50), cz), 54);
-    this.lod = [[lathe(HI, 22, [7, 6]), 34, 7.6, true], [lathe(MID, 12, [3, 4]), 128, 17.5, true], [lathe(LO, 10, null), T, 1e9, false]].map(([g, cap, r, cast], q) => {
+    const geo = []; for (const a of [[HI, 20, [6, 5]], [MID, 11, [3, 3]], [LO, 9, null]]) { geo.push(lathe(...a)); yield; }
+    this.lod = [[geo[0], 20, 5.8, true], [geo[1], 84, 14.5, true], [geo[2], T, 1e9, false]].map(([g, cap, r, cast], q) => {
       const im = new THREE.InstancedMesh(g, mat, cap); im.name = 'rows-jars-' + q; im.count = 0; im.castShadow = cast; im.receiveShadow = q < 2; im.customDepthMaterial = dm; im.boundingSphere = sphere;
       const at = (n, d) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); if (d) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; };
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(im);

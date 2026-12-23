@@ -46,10 +46,10 @@ export class Rows extends Site {
   *build(g) {
     const C = this.world.collision, shared = { uNight: { value: 0 }, uNoise: this.world.shared.uNoise };
     this.uNight = shared.uNight; this.stone = yield* buildStone(this); yield;
-    this.jars = new Jars(g, shared); yield;
-    for (const p of PLACES) { if (p.fault && p.fault.kind === 'gap') continue; const J = this.jars, i = p.id; C.addCylinder({ x: p.x, z: p.z, r: 0.44, y0: J.y[i] - 0.2, y1: J.y[i] + J.h[i], walkable: true, climbable: false, blocksCamera: false, tag: 'rows' }); if (i % 160 === 159) yield; }
-    this.halos = new Halos(g); this.dust = new Dust(g, this.jars); yield;
-    this.voices = new Voices(); this.song = new Song(this); this.keepers = new Keepers(this);
+    this.jars = new Jars(g, shared); yield; yield* this.jars.build(); yield;
+    for (const p of PLACES) { if (p.fault && p.fault.kind === 'gap') continue; const J = this.jars, i = p.id; C.addCylinder({ x: p.x, z: p.z, r: 0.44, y0: J.y[i] - 0.2, y1: J.y[i] + J.h[i], walkable: true, climbable: false, blocksCamera: false, tag: 'rows' }); if (i % 100 === 99) yield; }
+    this.halos = new Halos(g); yield; this.dust = new Dust(g, this.jars); yield;
+    this.voices = new Voices(); this.song = new Song(this); this.keepers = new Keepers(this); yield;
     // the worn ring where no jar stands: it takes the light when the note is waiting beside it, and keeps some after
     const gp = this.gapAt = jarAt(GAP.row, GAP.k);
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.33, 40, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { uA: { value: 0 }, uC: { value: new THREE.Color('#ffd08a') } },
@@ -67,7 +67,7 @@ export class Rows extends Site {
   }
 
   register(I, game) {
-    this.game = game; registerNotes(); this.done = this.has(FLAGS.rows);
+    this.game = game; this.rowInfo = ROWS; registerNotes(); this.done = this.has(FLAGS.rows);
     if (this.done) { for (const f of FAULTS) this.saved[f.id] = 1; for (const i of SILENT) this.saved['row' + i] = 1; for (const f of TURNS) this.offs[f.id] = 0; }
     this.rest.register(I, game);
     const J = this.jars, V = (j, dy = 1) => new THREE.Vector3(j.x, j.y + dy, j.z), use = (o) => I.add(o), hands = (j, y, s, fn) => game.controller.startInteract(V(j, y), s, fn);

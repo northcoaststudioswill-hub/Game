@@ -35,14 +35,14 @@ function dividers() {
   }
   const pin = new THREE.CylinderGeometry(0.052, 0.052, 0.085, 12).rotateX(Math.PI / 2).translate(0, H - 0.015, 0); L.push(paint(pin, (x, y, z, k) => k.copy(Math.hypot(x, y - H + 0.015) < 0.03 ? pale : teal)));
   // the bow that holds the span: an arc between the legs, notched
-  const bow = new THREE.TorusGeometry(0.2, 0.009, 5, 10, 1.7).rotateZ(Math.PI / 2 + 0.72 + 0.0).translate(0, 0.34, 0); bow.rotateY(0); L.push(paint(bow, (x, y, z, k) => k.copy(teal).lerp(dark, (Math.floor(x * 70) & 1) * 0.35)));
+  const bow = new THREE.TorusGeometry(0.2, 0.009, 5, 10, 2.0).rotateZ(Math.PI / 2 - 1).translate(0, 0.19, 0); L.push(paint(bow, (x, y, z, k) => k.copy(teal).lerp(dark, (Math.floor(x * 70) & 1) * 0.35)));
   return join(L);
 }
 function whisk() {
   const straw = new THREE.Color('#d9b876'), tip = new THREE.Color('#8d6a3f'), cord = new THREE.Color('#8c4a34'), L = [], r = makeRng(9);
-  for (let i = 0; i < 17; i++) {
-    const a = i / 17 * TAU * 2.62, q = Math.sqrt((i + 0.5) / 17), bx = Math.cos(a) * q * 0.105, bz = Math.sin(a) * q * 0.105, h = 0.36 + r() * 0.06;
-    const g = new THREE.CylinderGeometry(0.008, 0.013, 1, 4, 3), p = g.attributes.position;
+  for (let i = 0; i < 15; i++) {
+    const a = i / 15 * TAU * 2.62, q = Math.sqrt((i + 0.5) / 15), bx = Math.cos(a) * q * 0.105, bz = Math.sin(a) * q * 0.105, h = 0.36 + r() * 0.06;
+    const g = new THREE.CylinderGeometry(0.009, 0.014, 1, 4, 2), p = g.attributes.position;
     for (let v = 0; v < p.count; v++) { const y = p.getY(v) + 0.5, k = y < 0.55 ? 1 - smoothstep(0, 0.55, y) * 0.72 : 0.28 + (y - 0.55) * 0.5; p.setXYZ(v, p.getX(v) + bx * k, y * h, p.getZ(v) + bz * k); }
     g.computeVertexNormals(); L.push(paint(g, (x, y, z, k) => k.copy(tip).lerp(straw, smoothstep(0, 0.1, y)).multiplyScalar(0.85 + 0.3 * ((i * 7) % 5) / 5)));
   }
