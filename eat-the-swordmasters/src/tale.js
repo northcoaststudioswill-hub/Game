@@ -10,6 +10,7 @@ import { CLUES, NEED } from './below.js';
 import { READY } from './kid.js';
 import { PAGES, SAND, HALF, HELP, WAS, LAST } from './taletalk.js';
 import * as P from './talepeople.js';
+import { wanted } from './liverules.js';
 const has = Object.hasOwn,
   obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}),
   nums = (o) => Object.fromEntries(Object.entries(obj(o)).filter(([, v]) => Number.isFinite(v))),
@@ -151,6 +152,8 @@ export function facts(o) {
     },
     tide: { best: t.best || 0, set: t.set || 0, done: t.done || 0, out: is('tides') },
     above: !!ABOVE.here(),
+    // what the light on the rocks is waiting for, if there is one (liverules.js)
+    light: is('llight') && led.live && led.live.light && !led.live.light.up ? (wanted(led.live) || { id: null }).id : null,
   };
   c.rank = T.open ? rank(T) : 0;
   c.day = o.day ?? 0;
@@ -256,6 +259,7 @@ export const FREE = [
   { id: 'f_step', at: 'understep', if: (c) => c.step.open && !c.step.done },
   { id: 'f_arc', at: (c, T) => P.anyone(T, c), if: (c, T) => !!P.anyone(T, c) },
   { id: 'f_bag', at: 'stair', if: (c, T) => T.bag.length > 0 },
+  { id: 'f_light', at: (c) => (c.light === 'lit' ? 'light' : 'stair'), if: (c) => c.light != null },
   { id: 'f_tide', at: 'water', if: (c) => c.tide.out && c.tide.best > c.tide.done && c.tide.done < MAXTIDE },
   { id: 'f_school', at: 'stair', if: (c) => !c.ends.school },
   { id: 'f_eater', at: 'stair', if: (c) => !c.ends.eater },

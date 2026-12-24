@@ -1,10 +1,10 @@
 // What an hour and a weather look like: other inks for every place, where the sun is, shadows that get long, light on the floor in the shape of
 // whatever it came through, rain that rings, fog that lies along the edge and never over anybody. world.js asks for all of it through AIRS.
 import * as THREE from 'three';
-import { C, G, TAU, clamp, damp } from './gfx.js';
-import { AIRS, PAL } from './world.js';
-import { Kit, LIFE, WX, poly, disc, ribbon, weather } from './kit.js';
-const { sin, cos, PI, max, min, abs, random } = Math;
+import { C, G, TAU } from './gfx.js';
+import { AIRS } from './world.js';
+import { Kit, WX, poly, disc, ribbon, weather } from './kit.js';
+const { sin, cos, PI, max, abs, random } = Math;
 const mix = (a, b, k) => C(a).lerp(C(b), k).getHex();
 
 // ---------------------------------------------------------------- inks. Day is how each place was drawn to begin with
@@ -233,9 +233,11 @@ function wisps(W, P, air) {
   }
 } // prettier-ignore
 
+let last = null;
 // ---------------------------------------------------------------- how the light falls. G.uLs is only for shadows, so nobody's face is ever in the dark
 const LS = { dawn: (a) => [0.75 * a, 0.62, 0.2], day: () => [-0.5, 0.95, 0.42], dusk: (a) => [0.42 * a, 0.52, -0.62], night: (a) => [0.42 * a, 0.95, -0.2] }; // prettier-ignore
 export function shine(air) {
+  last = air;
   const h = air ? air.h : 'day',
     a = (air && air.a) || 1,
     wet = air && air.w === 'rain';
@@ -251,7 +253,6 @@ export function shine(air) {
     h === 'night' ? 0.42 : 0,
   );
 }
-let last = null;
 const hue = { dawn: 0xc8a8d8, day: 0xa8b0dc, dusk: 0xb87a9c, night: 0x8f94d6 };
 
 // ---------------------------------------------------------------- rain on a mark: it is drawn a second time, in splashes
@@ -313,7 +314,6 @@ Object.assign(AIRS, {
   // the last thing before the skyline is made. Everything that hangs about in the air, too
   build(W, f, R, P, id, air, D) {
     shine(air);
-    last = air;
     U.uAirC.value.set(air ? hue[air.h] : 0xffffff);
     if (!air) return;
     above(f, R, P, id, air, D);
@@ -324,10 +324,70 @@ Object.assign(AIRS, {
   // grass leans further when there is something to lean on
   wind: (t) => (last && last.w === 'wind' ? 1.9 + 0.9 * sin(t * 0.7) : last && last.w === 'fog' ? 0.35 : 1),
 }); // prettier-ignore
-export const look = () => last;
-void damp;
-void clamp;
-void min;
-void PAL;
-void LIFE;
-export const lightFor = (P) => P;
+
+// ---------------------------------------------------------------- the shore. LIGHT is shore.js's three; there is a fourth, and each of them can be rained on
+const DAWN = { sky: 0xffd9c8, sky2: 0xe6b8d8, sea: 0x5aa4b8, sea2: 0x4a90ac, wave: 0xfff0dc, shal: 0x9ad8cc, sand: 0xfff0e0, line: 0xf4cdb4, wet: 0xdcae98, foam: 0xffffff, sun: 0xff8a5c, sh: 0x6a4a78, out: 0x1b0d2b, dark: 0x2a6a78, wood: 0xb86a50 }; // prettier-ignore
+export function lightFor(LIGHT, air) {
+  const P = { ...{ dawn: DAWN, day: LIGHT[1], dusk: LIGHT[0], night: LIGHT[2] }[air.h] },
+    n = air.h === 'night',
+    to = (k, c, u) => (P[k] = mix(P[k], c, u));
+  P.night = n;
+  if (air.w === 'rain') {
+    const g = n ? 0x2a2a6c : { dawn: 0x9a90b8, day: 0x5f98a8, dusk: 0xa0688c }[air.h];
+    for (const k of ['sky', 'sky2']) to(k, g, 0.6);
+    for (const k of ['sea', 'sea2', 'shal']) to(k, g, 0.3);
+    to('sand', g, 0.16);
+    to('line', g, 0.18);
+    to('sun', P.sky, 0.6);
+  } else if (air.w === 'fog') {
+    const g = n ? 0x9a94d8 : 0xf6f0ee;
+    for (const k of ['sky', 'sky2']) to(k, g, 0.55);
+    for (const k of ['sea', 'sea2', 'wave']) to(k, g, 0.34);
+    to('sun', P.sky, 0.55);
+  }
+  if (air.storm) {
+    for (const k of ['sky', 'sky2', 'sea', 'sea2']) to(k, 0x15103c, 0.45);
+    to('sand', 0x6a6ab8, 0.35);
+  }
+  return P;
+}
+// everything that hangs over it. far: how far away the sea stops
+export function overShore(S, P, air) {
+  const far = S.L.far,
+    f = new Kit(),
+    run = [],
+    add = (k, fn, z = 0) => {
+      const o = k.flat();
+      o.renderOrder = -0.5;
+      o.position.z = z;
+      S.g.add(o);
+      if (fn) run.push((t) => fn(o, t));
+    };
+  let s = 91;
+  const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  if (air.h === 'night' && air.w !== 'rain')
+    for (let i = 0; i < 60; i++) f.add(poly([[0, 1], [0.24, 0.24], [1, 0], [0.24, -0.24], [0, -1], [-0.24, -0.24], [-1, 0], [-0.24, 0.24]]), mix(P.sky, 0xffffff, 0.8), { p: [(R() - 0.5) * 80, 1.2 + R() * 24, far + 0.12], s: 0.07 + 0.15 * R() * R(), haze: -9 }); // prettier-ignore
+  if (air.w === 'rain')
+    for (let i = 0; i < 8; i++) {
+      const w = 5 + R() * 5;
+      f.add(poly([[-w, 0], [-w * 1.1, 1.6, -w * 0.6, 1.7], [-w * 0.3, 3, w * 0.2, 2.4], [w * 0.9, 2.6, w * 0.9, 1.1], [w * 1.2, 0.5, w, 0]]), mix(P.sky, i % 2 ? 0x1c2450 : 0xffffff, i % 2 ? 0.22 : 0.14), { p: [-32 + i * 9 + R() * 4, 5.4 + (i % 3) * 2, far + 0.14 + i * 0.01], haze: -9 }); // prettier-ignore
+    }
+  if (f.I.length) add(f);
+  if (air.w === 'fog')
+    for (const [z, y, h, u, v] of [[far + 0.6, -0.6, 2.6, 0.35, 0.35], [-S.L.rz * 1.42, -0.5, 1.3, 0.6, -0.5]]) {
+      const k = new Kit();
+      for (let i = -7; i < 14; i++) k.add(poly([[-4, -1], [-4, h * 0.4], [-2.6, h * (0.85 + 0.2 * sin(i * 2.7)), 0, h * (0.9 + 0.2 * sin(i * 2.7))], [3, h * 0.95, 4, h * 0.4], [4, -1]]), mix(P.sky, 0xffffff, u), { p: [i * 6.2, 0, 0.004 * (i % 2)], haze: -9 }); // prettier-ignore
+      add(k, (o, t) => o.position.set((((t * v) % 43.4) + 43.4) % 43.4 - 21.7, y + 0.08 * sin(t * 0.5), z)); // prettier-ignore
+    }
+  // somebody going past, a long way out
+  const b = new Kit(),
+    c = mix(P.sky, P.dark, 0.6);
+  b.add(poly([[-1.6, 0.55], [-1.2, 0], [1.2, 0], [1.7, 0.6]]), c, { haze: -9 }).add(poly([[0, 0.7], [0, 2.7], [1.3, 0.9]]), mix(P.sky, 0xffffff, 0.7), { haze: -9 }).add(poly([[-0.12, 0.6], [-0.12, 2.4], [-1.1, 0.85]]), mix(P.sky, P.sun, 0.7), { haze: -9 }); // prettier-ignore
+  if (air.h === 'night') b.add(disc(10), 0xffe27a, { p: [0.1, 2.85, 0.02], s: 0.16, haze: -9 });
+  add(b, (o, t) => (o.position.set(((t * 0.35 + 9) % 60) - 30, -0.1 + 0.07 * sin(t), far + 0.4), (o.rotation.z = 0.04 * sin(t * 0.8))));
+  if (!S.calm) {
+    const w = { rain: ['pour', 0xffffff], wind: ['leaf', 0xffffff] }[air.w] || (air.h === 'night' && ['fly', 0xfff2a0]);
+    if (w) S.g.add(weather(w[0] === 'leaf' && air.a > 0 ? 'leaf2' : w[0], w[1]));
+  }
+  return run;
+} // prettier-ignore

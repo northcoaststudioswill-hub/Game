@@ -36,6 +36,10 @@ export const STEPS = [
   { id: 'wgrow', at: 'grow', since: 3, when: (c) => c.homes >= 5 && c.has('kin') && c.muts >= 2 }, // stranger things to grow
   { id: 'werrands', at: 'door', since: 3, when: (c) => c.homes >= 5 && c.has('stranger') }, // stops where nobody fights
   { id: 'wfolk2', at: 'room', since: 3, when: (c) => c.homes >= 6 && c.has('wfolk') && c.floor >= 1 },
+  { id: 'ltide', at: 'home', since: 3, when: (c) => c.homes >= 3 }, // something different on the sand each day (live*.js)
+  { id: 'leve', at: 'home', since: 3, when: (c) => c.homes >= 4 }, // evenings
+  { id: 'ltin', at: 'home', since: 3, when: (c) => Object.keys(((c.led || {}).live || {}).pins || {}).length > 0 }, // only for somebody who has found something
+  { id: 'llight', at: 'home', since: 3, when: (c) => !!((c.led || {}).tale || {}).top }, // after the last ending: somewhere to put a light
   { id: 'wswords', at: 'home', since: 3, when: (c) => c.homes >= 5 && c.has('sword') }, // empty places on the log, and how each is filled
   { id: 'marks', at: 'home', since: 3, when: (c) => c.homes >= 5 }, // somebody has been counting (ship.js)
   // what the weather does, and slates on the stair (live*.js). The weather itself is there from the second hunt, and is only weather

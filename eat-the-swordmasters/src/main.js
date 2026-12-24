@@ -582,7 +582,7 @@ const shore = new Shore({
     saveOpt();
     diffUI();
   },
-  extra: (S) => (depths.build(S), ring.build(S), coast.build(S), kid.build(S), upper.build(S), story.build(S)),
+  extra: (S) => (depths.build(S), ring.build(S), coast.build(S), kid.build(S), upper.build(S), live.build(S), story.build(S)),
   kidHere: () => kid.instead,
   kidName: (old) => (old ? kid.K.last(kid.k).name : kid.name),
   up(k, asked) {
@@ -975,6 +975,9 @@ const live = new Live({
     return run;
   },
 }); // prettier-ignore
+shore.sky = (L, S) => live.light(L, S);
+shore.air0 = (S) => live.side.air(S);
+shore.asks = (k) => live.side.asks(k);
 shore.story = story;
 tale.finale = () => story.finale(); // for whoever makes the last ending. See DESIGN.md
 // the front of the game (ship.js). It is told: title, over, event, home, tick, back
@@ -3595,6 +3598,7 @@ function sims(dt) {
       if (mode === 'shore') depths.shoreStep(E, dt);
       if (mode === 'shore') kid.shoreStep(E, dt);
       if (mode === 'shore') story.step(E);
+      if (mode === 'shore') live.shoreStep(E, dt);
     }
     return;
   }

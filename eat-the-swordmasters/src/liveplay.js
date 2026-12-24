@@ -184,6 +184,7 @@ export class Live {
     L.slate[B.q.id] = (L.slate[B.q.id] || 0) + 1;
     run.live.owe.push('charge');
     this.save();
+    c.ring.set({ chalk: Object.keys(L.slate).length });
     // each of them is one end of something that is hanging by the ring
     const nx = R.SLATES.find((s) => !L.slate[s.id]);
     c.banner('Chalked', first && nx ? `On the back it says: ${nx.say.toLowerCase()}` : 'An art charge, next door');
@@ -346,6 +347,7 @@ export class Live {
     return lightFor(P, air);
   }
   build(S) {
+    S.calm = this.c.still();
     this.side.build(S);
   }
   shoreStep(E, dt) {
@@ -358,6 +360,7 @@ export class Live {
       run = c.run,
       sim = c.sim(),
       on = c.shore().on;
+    if (on !== this.was) ((this.was = on), on || shine(W.air));
     if (on) return this.side.draw(dt);
     const f = c.fighting();
     if (f && run && !run.kidL) {

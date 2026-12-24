@@ -39,7 +39,9 @@ export function plan(run, rnd, open, seen = {}) {
   const met = seen.riv || {};
   who.sort((a, b) => (met[a] || 0) - (met[b] || 0));
   const first = who.splice(rnd() < 0.7 ? 0 : (rnd() * who.length) | 0, 1)[0],
-    second = pick(rnd, who),
+    // somebody who is part way through what they have to say is more likely to have come to say it
+    begun = who.filter((k) => met[k] > 0 && met[k] < 4),
+    second = begun.length && rnd() < 0.75 ? pick(rnd, begun) : pick(rnd, who),
     a = F.splice((rnd() * Math.min(2, F.length)) | 0, 1)[0],
     b = F[F.length - 1 - ((rnd() * Math.min(2, F.length)) | 0)];
   riv.push({ id: first, f: Math.min(a, b) }, { id: second, f: Math.max(a, b) });

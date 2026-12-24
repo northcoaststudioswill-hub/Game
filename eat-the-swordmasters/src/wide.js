@@ -265,7 +265,7 @@ export class Wide {
     run.wide.mem[k] = m;
     this.set({ riv: { ...(this.led.riv || {}), [k]: m } });
     if (k === 'nettle' && m.n > RIVALS.nettle.meet.length) sim.heal(25);
-    if (k === 'nettle' && m.n >= 3 && m.kind >= 2) this.earned('after');
+    if (k === 'nettle' && m.n >= 3 && (m.kind >= 2 || m.n >= 4)) this.earned('after');
   }
   // they have a question. P: { name, who, ask }
   ask(P, then) {
@@ -284,7 +284,7 @@ export class Wide {
         m = remember(run.wide.mem[k], { kind });
       run.wide.mem[k] = m;
       this.set({ riv: { ...(this.led.riv || {}), [k]: m } });
-      if (k === 'nettle' && m.n >= 3 && m.kind >= 2) this.earned('after');
+      if (k === 'nettle' && m.n >= 3 && (m.kind >= 2 || m.n >= 4)) this.earned('after');
       c.cards([o.then || more, o.then ? more : null].filter(Boolean), () => (c.endMeet(), c.cine(null), then()), P.name, k);
     });
   }
@@ -323,9 +323,11 @@ export class Wide {
         if (!own) break;
         if (v.k === 'wpiece' && v.clean) {
           if (this.sk === 'ferry') this.earned('oar');
-          if (this.sk === 'vespers') this.earned('clapper');
           if (this.sk === 'wind') this.earned('reply');
-        } else if (v.k === 'wpiece' && this.sk === 'wind' && ((this.led.seen || {}).wind || 0) >= 2) this.earned('reply'); // or for keeping at it
+        }
+        // rung right through without a wrong one, or for having stood there and rung them twice
+        if (this.sk === 'vespers' && (v.clean || ((this.led.seen || {}).vespers || 0) >= 1)) this.earned('clapper');
+        if (!v.clean && this.sk === 'wind' && ((this.led.seen || {}).wind || 0) >= 2) this.earned('reply'); // or for keeping at it
         break;
       case 'wgust':
         A.play('glint');
