@@ -248,10 +248,10 @@ body[data-still] #title .word {
   [data-screen='credits'],
   [data-screen='news']
 ) {
-  :is(#mn-h, #mn-b, #mn-f) {
+  :is(#mn-h, #mn-tabs, #mn-b, #mn-f) {
     zoom: var(--ts, 1);
   }
-  :is(#mn-h, #mn-b) {
+  :is(#mn-h, #mn-tabs, #mn-b) {
     padding-right: calc((var(--cut) + 12px) / var(--ts, 1));
     padding-left: calc(var(--pad) / var(--ts, 1));
   }
