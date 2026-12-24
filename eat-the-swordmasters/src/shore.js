@@ -288,8 +288,8 @@ export class Shore {
     d.append(document.createElement('u'), document.createElement('u'), document.createElement('u'));
     this.marks.append(d);
     this.dots.push({ t: A.thing, d });
-    this.bake();
-    this.fresh();
+    if (A.thing.new()) d.className = 'on';
+    if (!this.late.length) this.bake();
   }
   fresh() {
     this.c = this.ctx();
@@ -1883,7 +1883,12 @@ gl_FragColor=vec4(q,1.);}`,
       A.born = 1;
     }
     if (this.babes.length) this.babes = this.babes.slice(2);
-    else if (this.late.length) this.tardy();
+    // on a machine that minds, not until the picture has come down to you, and then well apart
+    else if (
+      this.late.length &&
+      (this.wait0 = (this.wait0 || 0) + 1) > (this.slowly && this.slowly() ? (this.high > 0 ? 1e9 : 10) : 2)
+    )
+      ((this.wait0 = 0), this.tardy());
     let lo = 0;
     for (const q of this.trace) if (hypot(q.x - p.x, q.z - p.z) < 2.3) lo = 0.34;
     this.low = damp(this.low, lo, 4, dt);
