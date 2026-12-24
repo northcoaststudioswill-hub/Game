@@ -13,8 +13,7 @@ import { bill, box, hatChair, hatFinger, hatNail, mitre, round, seatA, seatB, st
 const PITCH = [-0.6, 13.6], BOX = [-1.9, 1.5], CHAIR = [-0.35, 0.35];
 /** Up on the box, near enough. */
 const up = { do: (T, r) => { const c = r.c('dmitri'); if (c) c.env.surfaceY = 0.28; } };
-const TELL = 'So there’s this bishop. He gets up to tell them the meaning of it all. They’ve come from miles. Up goes one finger. “The meaning of it all,” he says, “is —”';
-const stopped = [{ clip: 'dmitri', name: 'stSermon', on: true, freeze: 6.4, hold: true }, { say: 'dmitri', text: TELL, loud: true }];
+const stopped = [{ clip: 'dmitri', name: 'talk', on: true, t: 3.6 }, { say: 'dmitri', text: 'So there’s this bishop. He gets up to tell them the meaning of it all.', loud: true }, { clip: 'dmitri', name: 'stSermon', on: true, freeze: 3, hold: true }, { say: 'dmitri', text: 'Up goes one finger. “The meaning of it all,” he says, “is —”' }];
 const wake = { do: (T, r) => { const c = r.c('dmitri'); if (c) { c.body.anim.base.speed = 1; c.body.play('stFinger', { fade: 0.3 }); } } };
 const wind = [{ go: 'kesh', to: [-1.15, 0.95], face: 'dmitri' }, { clip: 'kesh', name: 'windClock', on: true, t: 3.2 }, { sound: 'ratchet', at: 'dmitri', wait: 0.7 }, { say: 'kesh', text: 'Four. Five. And over.' }, { sound: 'ratchet', at: 'dmitri', wait: 0.5 }, wake];
 const crowd = (T) => T.S.tickets === 'out';
@@ -37,9 +36,9 @@ export default {
   moments: [
     {
       id: 'chair', day: 10, hours: [13, 14.6], at: PITCH, say: 'rehearsing',
-      cast: { dmitri: { at: [-1.2, 0.8], face: 'seat' }, kesh: [2.6, -1.4] }, props: { seat: [hatChair, CHAIR, -62] },
+      cast: { dmitri: { at: [-1.2, 0.8], face: 'seat' }, kesh: [1.7, -0.7] }, props: { seat: [hatChair, CHAIR, -62] },
       play: [
-        { clip: 'dmitri', name: 'stSermon', on: true, freeze: 6.4, hold: true }, { go: 'kesh', to: [1.1, -0.3], face: 'dmitri', on: true }, { say: 'dmitri', text: 'So the bishop puts up one finger. “The meaning of it all,” he says, “is —”' }, { wait: 2.6 },
+        { clip: 'dmitri', name: 'stSermon', on: true, freeze: 3, hold: true }, { go: 'kesh', to: [1.1, -0.3], face: 'dmitri', on: true }, { say: 'dmitri', text: 'So the bishop puts up one finger. “The meaning of it all,” he says, “is —”' }, { wait: 2.6 },
         { say: 'kesh', text: 'Well?' }, { do: (T, r) => { const c = r.c('dmitri'); if (c) c.body.anim.base.speed = 1; } }, { stop: 'dmitri' }, { say: 'dmitri', text: 'That’s where I stop.' }, { say: 'kesh', text: 'It’s where you’ve always stopped.' }, { look: 'dmitri', at: 'seat' }, { say: 'dmitri', text: 'You never minded, did you?' },
       ],
       seen: 'Dmitri told the one about the bishop to a chair with a hat on it. They got as far as the finger.',
@@ -54,7 +53,7 @@ export default {
     },
     {
       id: 'bill', day: 60, hours: [9, 11.4], at: 'board', say: 'putting up a bill',
-      cast: { dmitri: [0.15, 0.2], kesh: [1.25, 0.75] }, props: { bill: [bill, 'dmitri', { hand: 'B', lift: [0, 1.15, 0.34] }] },
+      cast: { dmitri: [0.15, 0.2], kesh: [1.25, 0.75] }, props: { bill: [bill, 'dmitri', { hand: 'B', lift: [0, 1.0, 0.36] }] },
       play: [
         { say: 'dmitri', text: 'There. “All of it”, it says.' }, { say: 'kesh', text: 'I can read. Who’s coming?' }, { say: 'dmitri', text: 'I’ve told the chair.' }, { wait: 2 },
       ],
@@ -75,15 +74,15 @@ export default {
     },
     {
       id: 'show', day: 70, hours: [20.8, 22.4], at: PITCH, max: 170, say: 'at the show',
-      cast: (T) => ({ dmitri: { at: BOX, face: 'seat' }, kesh: crowd(T) ? [2.4, 1.5] : { at: [0.75, 0.75], sit: 0.46, face: 'dmitri' }, ...(crowd(T) ? Object.fromEntries(Object.entries(CROWD).map(([k, p]) => [k, { at: [p[0], p[1]], sit: 0.46, face: 'dmitri', maybe: true }])) : {}) }),
+      cast: (T) => ({ dmitri: { at: BOX, face: 'seat' }, kesh: crowd(T) ? [-0.2, 1.9] : { at: [0.75, 0.75], sit: 0.46, face: 'dmitri' }, ...(crowd(T) ? Object.fromEntries(Object.entries(CROWD).map(([k, p]) => [k, { at: [p[0], p[1]], sit: 0.46, face: 'dmitri', maybe: true }])) : {}) }),
       props: (T) => ({ box: [box, BOX, -58], seat: [hatChair, CHAIR, -62], bare: [round, null, -62], mitre: [mitre], hat: [hatFinger], ...(crowd(T) ? Object.fromEntries(Object.entries(CROWD).map(([k, p], i) => [`s${i}`, [[seatA, stool, seatB][i % 3], [p[0], p[1]], -62]])) : { s0: [seatA, [0.75, 0.75], -62] }) }),
       play: (T) => [
         up, { do: (T, r) => r.wear('mitre', 'dmitri', 'head', [0, 0.1, 0]) }, ...(crowd(T) ? [{ sound: 'mug', at: 'perrin', rate: 1.7, wait: 0.25 }, { sound: 'mug', at: 'perrin', rate: 1.7, wait: 0.6 }] : []), ...stopped, { sound: 'fSpring', at: 'dmitri', gain: 0.3 }, { wait: 1.6 },
-        ...(crowd(T) ? [...everyone((k, i) => ({ clip: k, name: i % 2 ? 'laugh' : 'clap', t: 2.6 })), { wait: 1.4 }, { say: 'ione', text: 'Oh, that’s good.' }, { say: 'perrin', text: 'That’s very good, friend. That’s very still.' }, { go: 'kesh', to: [0.2, 1.55], face: 'dmitri' }, { say: 'kesh', text: 'That isn’t the act.' }, { wait: 2 }] : [{ wait: 1.2 }, ...alone]),
+        ...(crowd(T) ? [...everyone((k, i) => ({ clip: k, name: i % 2 ? 'laugh' : 'clap', t: 2.6 })), { wait: 1.2 }, { say: 'ione', text: 'Oh, that’s good.' }, { say: 'perrin', text: 'That’s very good, friend. That’s very still.' }, { say: 'kesh', text: 'That isn’t the act.' }, { wait: 2 }] : [{ wait: 1.2 }, ...alone]),
         ...(crowd(T) ? clapped : []),
       ],
       hinge: {
-        when: crowd, from: 13, label: 'Go up to Dmitri', pos: 'dmitri', wait: 40, title: 'The one about the bishop', with: null,
+        when: crowd, from: 20, label: 'Go up to Dmitri', pos: 'dmitri', wait: 40, title: 'The one about the bishop', with: null,
         scene: (T) => [
           ['-', 'One finger up, and not a tick out of them. Everybody’s leaning in.'],
           { choose: [
@@ -114,7 +113,7 @@ export default {
   lost: { line: 'There’s a chair outside The Slack Spring, with a hat on it. Nobody likes to move it.', epilogue: 'Nobody ever did hear the end of the one about the bishop.' },
   after: (T) => {
     const d = T.G.day; if (T.S.show === 'hat') { T.leave('hat', hatNail, ['The Slack Spring', 1.35, 0], 0, { pos: [1.35, 1.75, 0.05] }); return; }
-    if (d >= 61 && d <= 71 && T.here('dmitri')) T.leave('bill', bill, 'board', 0, { pos: [0, 0] });
+    if (d >= 61 && d <= 71 && T.here('dmitri')) { const b = T.G.world.noticeBoard, s = Math.sin(b.yaw), c = Math.cos(b.yaw); T.leave('bill', bill, [b.pos.x + s * 0.05 + c * 0.3, 1.5, b.pos.z + c * 0.05 - s * 0.3], b.yaw); }
     if (T.S.show === 'alone') { T.leave('seat', hatChair, PITCH, -62 * Math.PI / 180, { pos: CHAIR, block: 0.3 }); T.leave('s0', seatA, PITCH, -62 * Math.PI / 180, { pos: [0.75, 0.75], block: 0.3 }); }
   },
 };

@@ -53,27 +53,27 @@ export const shears = (k) => { k.use(F.steel); for (const s of [-1, 1]) k.at(0, 
 
 /* ------------------------------------------------------------ the one about the bishop */
 
-const hatAt = (k, y, c = '#46352a') => { k.use(cloth(c)); k.at(0, y, 0, 0, () => k.lathe([[0.02, 0.006], [0.165, 0], [0.172, 0.012], [0.105, 0.022], [0.1, 0.12], [0.07, 0.135], [0, 0.125]], 20)); k.use(cloth('#7d2430')); k.at(0, y, 0, 0, () => k.lathe([[0.1065, 0.024], [0.104, 0.055]], 20)); };
+const hatAt = (k, y, c = '#dccb9f') => { k.use(cloth(c)); k.at(0, y, 0, 0, () => k.lathe([[0.02, 0.006], [0.165, 0], [0.172, 0.012], [0.105, 0.022], [0.1, 0.12], [0.07, 0.135], [0, 0.125]], 20)); k.use(cloth('#7d2430')); k.at(0, y, 0, 0, () => k.lathe([[0.1065, 0.024], [0.104, 0.055]], 20)); };
 export const hat = (k) => hatAt(k, 0);
 /** Hung on one finger: in the hand's own frame, where the fingertips are down. */
 export const hatFinger = (k) => k.at(0, -0.085, 0.02, 0, () => hatAt(k, 0), Math.PI);
 /** Table Three. A chair, and what was left on it. */
-export const hatChair = (k) => { chair(k, 'round', '#8a4a34'); hatAt(k, 0.465); };
+export const hatChair = (k) => { chair(k, 'round', '#8a4a34'); k.at(0, 0.9, -0.235, 0, () => hatAt(k, 0), -0.18, 0, 1.12); };
 export const seatA = (k) => chair(k, 'ladder', '#7a5033'), seatB = (k) => chair(k, 'round', '#5f6d58'), stool = (k) => chair(k, 'stool', '#8a6240'), round = (k) => chair(k, 'round', '#8a4a34');
 export const box = (k) => { k.use(tint(F.wood, '#96704a')); k.rbox(0, 0.14, 0, 0.92, 0.28, 0.72, 0.012, true); k.use(tint(F.wood, '#6b4c33')); for (const z of [-0.365, 0.365]) for (const y of [0.07, 0.21]) k.rbox(0, y, z, 0.94, 0.05, 0.02, 0.006, true); k.use(PAPER); k.box(0, 0.14, 0.378, 0.4, 0.1, 0.004); k.use(INK); for (let i = 0; i < 5; i++) k.box(-0.14 + i * 0.07, 0.14, 0.381, 0.035, 0.05, 0.003); };
 /** A mitre, out of the old lining of a good coat. Sits on the head bone. */
 export const mitre = (k) => { k.use(LINING); k.at(0, 0, 0, 0, () => k.lathe([[0.1, 0], [0.125, 0.12], [0.1, 0.22], [0.0, 0.34]], 14), 0, 0, [1.05, 1, 0.9]); k.use(paint('#d8b46a', 0.4)); k.at(0, 0, 0, 0, () => k.lathe([[0.107, 0], [0.114, 0.035]], 16), 0, 0, [1.06, 1, 0.92]); k.box(0, 0.17, 0.108, 0.022, 0.26, 0.01); k.box(0, 0.2, 0.111, 0.11, 0.022, 0.01); };
 /** ONE NIGHT ONLY. That's meant to be a bishop. */
-export const bill = (k) => { k.use(PAPER); k.box(0, 0, 0.006, 0.42, 0.58, 0.006); k.use(INK); k.box(0, 0.23, 0.012, 0.3, 0.045, 0.003); k.box(0, 0.165, 0.012, 0.22, 0.022, 0.003); k.box(0, -0.2, 0.012, 0.32, 0.022, 0.003); k.box(0, -0.24, 0.012, 0.2, 0.018, 0.003); k.use(paint('#7d2430')); k.at(0, -0.02, 0.012, 0, () => { k.tri3([-0.07, 0, 0.002], [0.07, 0, 0.002], [0, 0.13, 0.002]); k.quad([-0.055, -0.06, 0.002], [0.055, -0.06, 0.002], [0.07, 0, 0.002], [-0.07, 0, 0.002]); }); k.use(INK); k.box(0.1, 0.03, 0.013, 0.014, 0.12, 0.003); };
+export const bill = (k) => { k.use(PAPER); k.box(0, 0, 0.003, 0.42, 0.58, 0.006); k.use(INK); k.box(0, 0.23, 0.012, 0.3, 0.045, 0.003); k.box(0, 0.165, 0.012, 0.22, 0.022, 0.003); k.box(0, -0.2, 0.012, 0.32, 0.022, 0.003); k.box(0, -0.24, 0.012, 0.2, 0.018, 0.003); k.use(paint('#7d2430')); k.at(0, -0.02, 0.012, 0, () => { k.tri3([-0.07, 0, 0.002], [0.07, 0, 0.002], [0, 0.13, 0.002]); k.quad([-0.055, -0.06, 0.002], [0.055, -0.06, 0.002], [0.07, 0, 0.002], [-0.07, 0, 0.002]); }); k.use(INK); k.box(0.1, 0.03, 0.013, 0.014, 0.12, 0.003); };
 /** The hat, on a nail, with a card: WHOSE? */
 export const hatNail = (k) => { k.use(F.iron); k.tube([[0, 0.05, 0], [0, 0.05, 0.12]], 0.008, 5); k.at(0, 0.02, 0.1, 0, () => hatAt(k, -0.02), 1.2); k.use(PAPER); k.at(0.02, -0.2, 0.02, 0, () => { k.box(0, 0, 0, 0.2, 0.09, 0.004); k.use(INK); for (let i = 0; i < 5; i++) k.box(-0.07 + i * 0.035, 0, 0.004, 0.018, 0.045, 0.003); }, 0, 0.08); };
 
 /* ------------------------------------------------------------ what is left by the crates */
 
 const tinAt = (k, x, y, z, a = 0, s = 1) => k.at(x, y, z, a, () => { k.use(tint(F.steel, '#9aa39e')); k.lathe([[0.062, 0], [0.066, 0.006], [0.066, 0.15], [0.05, 0.17], [0.018, 0.18], [0.016, 0.21], [0, 0.21]], 14); k.use(paint('#2f6f86', 0.45)); k.lathe([[0.0672, 0.03], [0.0672, 0.115]], 14); k.use(PAPER); k.box(0, 0.075, 0.066, 0.05, 0.04, 0.005); }, 0, 0, s);
-export const tin = (k) => tinAt(k, 0, 0, 0, 0, 1.25);
+export const tin = (k) => tinAt(k, 0, 0, 0, 0, 1.6);
 /** With a name on it. */
-export const tinSigned = (k) => { tin(k); k.use(PAPER); k.at(0, 0.16, 0.1, 0, () => { k.box(0, 0, 0, 0.17, 0.1, 0.004); k.use(INK); k.box(0, 0.012, 0.004, 0.12, 0.018, 0.003); k.box(0.01, -0.02, 0.004, 0.07, 0.01, 0.003); }, -0.15, 0.1); };
+export const tinSigned = (k) => { tin(k); k.use(PAPER); k.at(0, 0.18, 0.13, 0, () => { k.box(0, 0, 0, 0.22, 0.13, 0.004); k.use(INK); k.box(0, 0.012, 0.004, 0.12, 0.018, 0.003); k.box(0.01, -0.02, 0.004, 0.07, 0.01, 0.003); }, -0.15, 0.1); };
 /** Washed, every one. */
 export const tins = (k) => { [[-0.2, 0, 0], [-0.03, 0, 0.04], [0.15, 0, -0.01], [-0.11, 0.2, 0.02], [0.06, 0.2, 0.02], [-0.02, 0.4, 0.02]].forEach(([x, y, z], i) => tinAt(k, x, y, z, i * 0.7)); };
 export const crateTwo = (k) => { k.use(tint(F.wood, '#8f6a45')); k.rbox(0, 0.2, 0, 0.6, 0.4, 0.46, 0.012, true); k.use(tint(F.wood, '#6b4c33')); for (const z of [-0.235, 0.235]) for (const y of [0.09, 0.31]) k.rbox(0, y, z, 0.62, 0.07, 0.02, 0.006, true); k.use(cloth('#4d6a52')); k.rbox(0, 0.415, 0, 0.5, 0.04, 0.38, 0.016, true); };

@@ -12,9 +12,9 @@ const SEAT = { seat: 1, 'thigh_*': [-86, 0, 6], 'shin_*': [86, 0, 0], spine1: [0
 const LAPEL = { L: [0.08, 1.22, 0.19] };
 Object.assign(CLIPS, {
   // one finger up, one hand on the lapel, and the meaning of it all is
-  stSermon: once(9, { ...EASY, hR: 'point', hL: 'fist', aim: { L: [0, 0.8, -0.3], R: [-0.6, 0, 0.7] }, fing: { L: [-0.8, 0.3, 0.1], R: [0, 1, 0.05] }, face: 'joy' }, [
-    [0, { at: { L: LAPEL.L, R: [-0.2, 1.2, 0.34] }, fing: { L: [-0.8, 0.3, 0.1], R: [0.1, 0.5, 0.8] }, hR: 'open' }], [1.2, { at: { L: LAPEL.L, R: [-0.34, 1.28, 0.32] }, fing: { L: [-0.8, 0.3, 0.1], R: [-0.4, 0.4, 0.8] }, hR: 'open', head: [0, 14, 0] }], [2.4, { at: { L: LAPEL.L, R: [-0.16, 1.24, 0.36] }, fing: { L: [-0.8, 0.3, 0.1], R: [0.1, 0.5, 0.8] }, hR: 'open', head: [2, -12, 0] }],
-    [3.2, { at: { L: LAPEL.L, R: [-0.25, 1.83, 0.14] }, neck: [-3, 0, 0], head: [-5, 0, 0], chest: [-3, 0, 0], face: 'surprise' }, 'out'], [9, { at: { L: LAPEL.L, R: [-0.25, 1.835, 0.14] }, neck: [-3, 0, 0], head: [-5, 0, 0], chest: [-3, 0, 0], face: 'surprise' }]]),
+  stSermon: once(6, { ...EASY, hR: 'point', hL: 'fist', aim: { L: [0, 0.8, -0.3], R: [-0.6, 0, 0.7] }, fing: { L: [-0.8, 0.3, 0.1], R: [0, 1, 0.05] }, face: 'joy' }, [
+    [0, { at: { L: LAPEL.L, R: [-0.2, 1.2, 0.34] }, fing: { L: [-0.8, 0.3, 0.1], R: [0.1, 0.5, 0.8] }, hR: 'open' }],
+    [0.9, { at: { L: LAPEL.L, R: [-0.25, 1.83, 0.14] }, neck: [-3, 0, 0], head: [-5, 0, 0], chest: [-3, 0, 0], face: 'surprise' }, 'out'], [6, { at: { L: LAPEL.L, R: [-0.25, 1.835, 0.14] }, neck: [-3, 0, 0], head: [-5, 0, 0], chest: [-3, 0, 0], face: 'surprise' }]]),
   // the same finger, for as long as it takes
   stFinger: loop(4, { ...EASY, hR: 'point', hL: 'fist', at: { L: LAPEL.L, R: [-0.25, 1.835, 0.14] }, aim: { L: [0, 0.8, -0.3], R: [-0.6, 0, 0.7] }, fing: { L: [-0.8, 0.3, 0.1], R: [0, 1, 0.05] }, neck: [-3, 0, 0], head: [-5, 0, 0], chest: [-3, 0, 0], face: 'surprise' }, [[0, {}]]),
   // up to a hook a little over head height, with both hands, and off it again
