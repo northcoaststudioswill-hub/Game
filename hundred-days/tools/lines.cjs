@@ -48,7 +48,7 @@ const inPage = () => {
         [G.day, G.hour] = S.hold; const p = P.pos, cur = M.mode ? -1 : A.findIndex((q) => Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < q.r + 0.14 && Math.abs(q.pos.y - p.y) < 0.28); if (cur > S.on || (cur >= 0 && cur < S.on - 1)) { S.on = cur; S.landed = S.t; }
         if (S.on > 0 && !M.mode && cur < 0 && (!f.low || G.world.quarter.plan.room(p.x, p.z) > 0) && p.y < G.world.floor(p.x, p.z) + 0.3) S.on = -1; // came off: from the beginning
         const n = S.on < A.length - 1 ? A[S.on + 1].pos : f.find.roof ? top() : f.low ? { x: -79.6, z: 17 } : { x: p.x * 1.2, z: p.z * 1.2 }; H.go(Math.atan2(n.x - p.x, n.z - p.z), 1); for (let i = 0; i < A.length; i++) H.when(S.on === i && cur === i && i < A.length - (f.find.roof ? 0 : 1), 'press'); if (S.on < 0) for (let i = 0; i < 30; i++) S.did.delete(i + 1);
-      }, won: () => (f.find.roof ? !M.mode && Math.hypot(top().x - P.pos.x, top().z - P.pos.z) < 2.6 && Math.abs(P.pos.y - top().y) < 1.2 : S.on === A.length - 1) };
+      }, won: () => (f.find.roof ? !M.mode && Math.hypot(top().x - P.pos.x, top().z - P.pos.z) < 2.6 && Math.abs(P.pos.y - top().y) < 1.2 : S.on === A.length - 1 || (!f.low && S.on >= A.length - 3 && !M.mode && P.pos.y > 5.6)) }; // (or on the roof from the last but one)
   }
   S.lines = Object.keys(L); S.flights = G.still.path.flights.map((f) => 'air:' + f.id);
 };
