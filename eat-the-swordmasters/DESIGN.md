@@ -45,7 +45,7 @@ Replays: a fight is its start and what was pressed.
 - Anything that lasts and changes a fight goes in `KEEP`, `SIDE` or `RUN` in `src/replay.js`. New foes must pass `mendStart` there. Add a case to `test/replay.mjs`.
 - Ground is `sim.A`, never `ARENA`. New ground goes in `LAND` in `src/roadsim.js` or the same shape.
 
-`node test/all.mjs` must pass before you finish: about 1240 checks today. The page must stay under 3.9 MB, and under 1.25 MB sent.
+`node test/all.mjs` must pass before you finish: about 1330 checks today. The page must stay under 3.9 MB, and under 1.25 MB sent.
 
 ## The shape of the whole, and `tale.finale()`
 `src/tale.js` holds one table, `CHAPTERS`: what the player is wondering, when it opens, when it is answered, what it changes on the shore and
@@ -146,6 +146,12 @@ text in the middle of a dimmed screen. That is over. What replaces it is one sys
   `PLACES` (`frontplaces.js`); if it wants a sword or a depth choosing first, send it to `menu.open('hunt', { k })`. To leave a page for a fight or the shore, go through
   `front.leave(f)`: the page stays up until the screen is covered and nothing on it can be pressed. If the rules of a fight change, run `node tools/attract.mjs`.
 - Round whoever is standing there: `set: { g, tick(dt, t) }` in what `view` returns (`frontset.js` has water, company, and a sword going through its real blows).
+- The larder is `menularder*.js`, and its top comment says which file is which. A part of it is `X.part(id, { name, count, body, view, on })`. Everything in it is
+  worked out from the tables: a new master, small one, sword, growth, art or stranger is there at once, and its blows have a name and an answer
+  (`menularderwords.js`). What it does need: a line in `SMALL`, `TUNES` or `PLACES` (`menulardersay.js`), and a size in `menulardersize.js`. `test/larder.mjs` says which is missing.
+- To show a fight in a menu use the `Yard` (`menularderyard.js`): a real `Sim`, the real bodies and marks, slowed or held as you like, and nothing of the hunt touched.
+  `menulardershow.js` is what the hero does in it, as lists of presses. To show a place or a scene, borrow the inks first and give them back: `lend()` in `world.js`.
+- `led.lard` is the larder's own notes (`menulardernote.js`): falls to each of them, the quickest, how much of them you have seen, tunes, places, scenes. A save from before has none, and everything that can be worked out without it is.
 - `panel` is 'menu' for all of them. A press by a script (`el.click()`) skips the cutting, so tests stay quick.
 
 ## The shore has a map: ask it for a place

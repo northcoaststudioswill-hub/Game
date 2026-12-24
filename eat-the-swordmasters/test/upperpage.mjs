@@ -198,9 +198,7 @@ const resume = async (p) => {
     if (G.panel === 'came') (G.grow.skip(), adv(30), G.grow.skip(), adv(30));
     for (let i = 0; i < 30 && G.panel === 'talk'; i++) (G.shore.next(), adv(12));
     const L = G.shore.things.map((t) => t.id);
-    G.larder();
-    const T = document.querySelector('#larder').textContent;
-    document.querySelector('#b-lback').click();
+    const T = larderText();
     return {
       mode: G.mode,
       L: L.filter((k) => ['joiner', 'backstair', 'made0'].includes(k)),

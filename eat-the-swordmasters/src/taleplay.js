@@ -1,5 +1,5 @@
 // The story on the page. main.js makes one of these and calls it at a few named moments: due, page, back, build, hint, heard, room, pause, step,
-// away, fought, wear, larder. The rules are in tale.js, the people in talepeople.js, the words in taletalk.js, the pictures in talescenes.js.
+// away, fought, wear. The rules are in tale.js, the people in talepeople.js, the words in taletalk.js, the pictures in talescenes.js.
 import * as T from './tale.js';
 import * as P from './talepeople.js';
 import { HELP } from './taletalk.js';
@@ -477,12 +477,6 @@ export class Story {
     d.className = 'pzt';
     d.append(h, ...L.map((l) => Object.assign(document.createElement('p'), { textContent: l })));
     to.prepend(d);
-  }
-  larder(sec) {
-    const t = this.t,
-      L = T.CHAPTERS.filter((s) => t.open[s.id] != null && s.id !== 'bite');
-    if (L.length)
-      sec('What was written', L.map((s) => [s.name, t.shut[s.id] != null || s.id === 'after' ? 'You know now.' : s.q, 1])); // prettier-ignore
   }
   // what the shore plays, by how far along things are
   tune() {

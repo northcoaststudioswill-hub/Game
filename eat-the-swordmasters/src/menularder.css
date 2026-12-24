@@ -1,0 +1,239 @@
+/* the larder (menularder*.js). Only what menu.css has no word for */
+.lardw {
+  font-size: clamp(24px, calc(5.1vh / var(--ts, 1)), 50px);
+}
+.lardw i {
+  font:
+    600 16px/1 Familjen,
+    sans-serif;
+  margin-left: 14px;
+  vertical-align: 0.22em;
+  opacity: 0.8;
+}
+.lardgo {
+  min-height: 44px;
+  font-size: clamp(25px, 4.6vh, 42px);
+}
+/* a list with a small drawing at the front of each */
+.lardrow {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+/* what is coming, as a bar: grey is the wind-up, white the glint, and the colour is when it lands */
+#lardnow {
+  position: sticky;
+  top: -14px;
+  z-index: 2;
+  margin: -14px 0 0;
+  padding: 14px 0 12px;
+  background: var(--paper);
+  display: grid;
+  gap: 8px;
+  border-bottom: 4px solid var(--ink);
+}
+#lardnow h3 {
+  margin: 0;
+  font-size: clamp(20px, 3.4vh, 28px);
+}
+#lardnow p {
+  font-weight: 600;
+  font-size: 17px;
+}
+.lardbar {
+  display: flex;
+  gap: 5px;
+  height: 34px;
+}
+.lardbar span {
+  flex: var(--w) 1 0;
+  min-width: 26px;
+  position: relative;
+  display: flex;
+  background: color-mix(in srgb, var(--ink) 15%, transparent);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+.lardbar span b {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 34%;
+  min-width: 15px;
+  background: var(--gold);
+  box-shadow: inset 4px 0 0 #fff;
+}
+.lardbar span.red b {
+  background: repeating-linear-gradient(115deg, var(--red) 0 7px, #7a1020 7px 11px);
+}
+.lardbar span.none b {
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+  box-shadow: none;
+}
+.lardbar span u {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: scaleX(var(--u, 0));
+  transform-origin: 0;
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+}
+.lardbar span.hit {
+  outline: 3px solid var(--ink);
+}
+.lardblow {
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+}
+.lardblow > b {
+  font:
+    400 20px/1 Dela,
+    Impact;
+}
+.lardpips {
+  display: flex;
+  gap: 3px;
+}
+.lardpips i {
+  width: 12px;
+  height: 20px;
+  background: var(--gold);
+  box-shadow: inset 0 0 0 2px var(--ink);
+  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
+.lardpips i.red {
+  background: var(--red);
+}
+.lardpips i.none {
+  background: none;
+}
+button.mrow:is(:hover, :focus-visible, [aria-current='true']) .lardpips i {
+  box-shadow: inset 0 0 0 2px var(--cream);
+}
+.lardsay {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.4;
+  padding-left: 16px;
+  border-left: 6px solid var(--red);
+}
+.lardpick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lardpick button {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-weight: 700;
+  font-size: 16px;
+  background: color-mix(in srgb, var(--ink) 10%, var(--paper));
+}
+.lardpick button:is(:hover, :focus-visible, [aria-pressed='true']) {
+  background: var(--ink);
+  color: var(--cream);
+  outline: 0;
+}
+.lardpick button:focus-visible {
+  box-shadow: inset 0 -6px 0 var(--red);
+}
+.lardgauge {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 16px;
+  align-items: center;
+  font-weight: 600;
+  max-width: 460px;
+}
+/* words along the bottom of a scene */
+#menu[data-leaf='none'][data-screen='lardscene'] #mn-leaf {
+  inset: auto 0 50px 0;
+  width: auto;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 86%, transparent) 46%);
+  color: var(--cream);
+  padding: 74px 0 14px;
+  animation: none;
+}
+#lardline {
+  font-size: clamp(19px, 3.1vh, 26px);
+  font-weight: 600;
+  line-height: 1.35;
+  min-height: 2.7em;
+}
+#lardnext {
+  justify-self: start;
+}
+[data-screen='lardscene'] #mn-tabs {
+  border: 0;
+  padding: 0;
+}
+[data-screen='lardscene'] #mn-b {
+  padding-top: 6px;
+}
+[data-screen='lardscene'] #mn-t {
+  font-size: clamp(22px, 3.6vh, 34px);
+  color: var(--gold);
+}
+.lardplay {
+  display: grid;
+  gap: 8px;
+}
+@media (max-aspect-ratio: 9/10) {
+  .lardw {
+    font-size: min(calc(7.2vw / var(--ts, 1)), 34px);
+    white-space: nowrap;
+    min-height: 44px;
+  }
+  .lardw i {
+    font-size: calc(15px / var(--ts, 1));
+    margin-left: 8px;
+  }
+  .lardgo {
+    font-size: min(calc(6.9vw / var(--ts, 1)), 34px);
+    white-space: nowrap;
+  }
+  .lardpick {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 calc(-1 * var(--pad));
+    padding: 0 var(--pad);
+    scrollbar-width: none;
+  }
+  .lardpick button {
+    flex: none;
+  }
+  .lardhome .words {
+    gap: 0;
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .lardpick {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .lardpick button {
+    flex: none;
+  }
+  .lardhome .words {
+    grid-template-columns: auto auto;
+    column-gap: 20px;
+  }
+  .lardw {
+    white-space: nowrap;
+    min-height: 44px;
+    font-size: 21px;
+  }
+  .lardw i {
+    font-size: 14px;
+    margin-left: 8px;
+  }
+  body[data-big] .lardhome .words {
+    grid-template-columns: auto;
+  }
+  #lardnow h3 {
+    font-size: 18px;
+  }
+  #lardnow p {
+    font-size: 14px;
+  }
+  .lardbar {
+    height: 22px;
+  }
+}

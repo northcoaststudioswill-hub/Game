@@ -402,7 +402,7 @@ if (part('pads')) {
     const shut = __ets.panel;
     return [o.join(), shut, I.device];
   });
-  ok('four pads plugged in: the one in your hands is the one that counts, by its own names', r[0] === 'Left button Bottom button,Square Cross,Y A,X A' && r[1] !== 'larder' && r[2] === 'pad', r.join(' | ')); // prettier-ignore
+  ok('four pads plugged in: the one in your hands is the one that counts, by its own names', r[0] === 'Left button Bottom button,Square Cross,Y A,X A' && r[1] !== 'menu' && r[2] === 'pad', r.join(' | ')); // prettier-ignore
   const h = await p.evaluate(() => {
     P[2].hum = P[3].hum = 0;
     __ets.goto(0, 1);

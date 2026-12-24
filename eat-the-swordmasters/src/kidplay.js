@@ -1525,16 +1525,6 @@ export class Kid {
     d.append(b, s);
     box.append(d);
   }
-  larder(sec) {
-    const k = this.k;
-    if (k.st === 'away' && !k.past.length) return;
-    const AGE = ['small', 'mostly legs', 'nearly your height', 'grown'],
-      W = { seat: 'has a seat on the stair', own: 'went up by itself', road: 'went to see what was over the hill', school: 'teaches the small ones', garden: 'grows tomatoes', eaten: 'you ate it' }; // prettier-ignore
-    sec('Students', [
-      ...k.past.map((q) => [q.name, `${W[q.way]}. ${T.SWORDS[q.sword].name}. “${q.cut}”`, 1]),
-      ...(k.st === 'here' ? [[this.name, `${AGE[k.age]}. ${T.WAYNAME[K.styleOf(k)]}${k.cut ? ` “${k.cut}”` : ''}`, 1]] : []),
-    ]);
-  }
   // for tests
   get K() {
     return K;

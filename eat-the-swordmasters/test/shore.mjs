@@ -222,15 +222,15 @@ if (part('day')) {
   await p.walk(...(await p.at('larder')), 1.9);
   await p.t(20);
   await p.key('Enter');
-  ok('the larder opens', (await p.st()).panel === 'larder');
+  ok('the larder opens', (await p.st()).panel === 'menu' && /The larder/.test(await p.textContent('#mn-t')));
   await p.key('Escape');
   s = await p.st();
   ok('and closes back to the shore', !s.panel && s.on);
   await p.key('Escape');
   await p.click('#sm-bl');
   await p.t(2);
-  ok('sword menu still reachable', (await p.st()).panel === 'blades');
-  await p.click('#bl-g button:nth-child(1)');
+  ok('sword menu still reachable', (await p.st()).panel === 'menu' && /sword/i.test(await p.textContent('#mn-t')));
+  await p.click('#mn-b .mrow:nth-child(1)');
   await p.t(2);
   ok('and works', (await p.kv()).led.blade === 'drowned' && !(await p.st()).panel);
 

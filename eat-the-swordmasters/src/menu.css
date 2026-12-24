@@ -72,6 +72,20 @@ body[data-panel='menu'] :is(#shore, #sh-go, #touch, #floats) {
     translate: -28vw 0;
   }
 }
+/* text size (options.js): the words get bigger, and the paper stays where it was */
+#mn-tabs,
+#mn-b,
+#mn-f,
+#mn-ask > div {
+  zoom: var(--ts, 1);
+}
+#mn-h {
+  zoom: calc(1 + (var(--ts, 1) - 1) * 0.6);
+}
+body[data-big] #menu.on {
+  display: block;
+  overflow: hidden;
+}
 /* the head */
 #mn-h {
   padding: 0 calc(var(--cut) + 12px) 0 var(--pad);
@@ -168,6 +182,7 @@ body[data-panel='menu'] :is(#shore, #sh-go, #touch, #floats) {
 }
 /* along the bottom: what the buttons do, for whatever is in your hands */
 #mn-f {
+  opacity: 0.999; /* or a browser that is being clever about what is hidden behind it leaves out the wrong end of the picture */
   position: absolute;
   inset: auto 0 0;
   min-height: 50px;
@@ -529,6 +544,15 @@ button.mtile:focus-visible {
   }
   #mn-t {
     font-size: 32px;
+  }
+  #mn-f {
+    gap: 4px 14px;
+    zoom: min(var(--ts, 1), 1.15);
+    line-height: 1.15;
+    text-align: left;
+  }
+  #mn-f kbd {
+    display: none;
   }
   @keyframes mnleaf {
     from {

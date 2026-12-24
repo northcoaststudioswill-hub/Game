@@ -53,7 +53,8 @@ import { NOSTEP } from './taletalk.js';
 import { Story } from './taleplay.js'; // the shape of the whole, and what is worth doing now
 import { Menu } from './menu.js'; // every full screen that is not the game: DESIGN.md, "Menus"
 import { Front } from './menufront.js'; // the title, setting out, saves, the first minute, credits
-import { larderScreen } from './menularder.js';
+import { OPENING } from './data.js';
+import { larder as larderOf } from './menularder.js'; // everybody you have met: menularder*.js
 import { Ship } from './ship.js'; // the title, saves, marks, credits. What it keeps is made before any of this: shipshell.js
 import { Upper, CAM } from './upperplay.js'; // above the chair
 import { Live } from './liveplay.js'; // weather, hours, what is hidden, evenings, the light: live*.js
@@ -502,38 +503,20 @@ const F = () =>
       : { ...FLOORS[run.floor], master: (run.seats || FLOORS.map((f) => f.master))[run.floor] };
 // the room we are in decides what it looks like; the last one is the master's own
 const place = () => world.set(F().id, run.room, run.room >= rooms(run) ? F().master : null, wide.under(sim));
-let rushNext = false,
-  bladePicked = null;
+let rushNext = false;
+// which sword to take. The page is in menularderswords.js. then: what to do instead of setting out
 function pickBlade(rush, then) {
   rushNext = rush;
-  bladePicked = then;
-  const L = led();
-  if (L.blades.length < 2 && !then) return go();
-  $('bl-g').replaceChildren(
-    ...Object.keys(BLADES)
-      .filter((k) => wide.shows(k))
-      .map((k) => {
-        const B = BLADES[k],
-          has = L.blades.includes(k),
-          b = el('button', 'pick blade');
-        b.disabled = !has;
-        if (k === L.blade) b.dataset.first = 1;
-        b.append(
-          glyph('b_' + k),
-          el('b', '', has ? B.name : 'Not yet'),
-          el('span', '', has ? B.desc : B.how || `Beat the master of ${SEATN[B.from]}.`),
-        );
-        b.onclick = () => {
-          setLed({ blade: k });
-          A.play('ok');
-          bladePicked ? bladePicked(k) : go();
-        };
-        return GU.bladeCard(b, k, has);
-      }),
-  );
-  show('blades');
+  if (led().blades.length < 2 && !then) return go();
+  menu.open('swords', {
+    rush,
+    then(k) {
+      setLed({ blade: k });
+      menu.shut(null);
+      then ? then(k) : go();
+    },
+  });
 }
-const SEATN = { reed: 'the Reed Flats', abbot: 'the Shell Abbey', thread: 'the Thread Weir', lamp: 'the Lantern Deep' };
 const go = () => (rushNext ? beginRush() : begin());
 function beginRush() {
   A.start();
@@ -576,15 +559,7 @@ function begin() {
     sim.clearField();
     stage.start('opening');
     A.music('tide', 0);
-    cards(
-      [
-        'You were a thing in the tide.',
-        "A swordmaster drowned in you. It was nobody's fault. You ate them.",
-        'Now you know one cut, and that they had teachers.',
-        'You have never been hungry like this before.',
-      ],
-      () => wipe(startTut),
-    );
+    cards(OPENING, () => wipe(startTut));
   });
 }
 const sv2 = () => store.get();
@@ -2426,7 +2401,24 @@ const front = new Front(menu, {
   swing: () => stage.strike(),
   uncover: () => (wiping++, ($('wipe').className = '')),
 }); // prettier-ignore
-menu.add('larder', larderScreen(menu.c));
+// the larder and the swords: menularder*.js
+const lard = larderOf(
+  menu,
+  Object.assign(Object.create(menu.c), {
+    setLed: (p) => setLed(p),
+    coast,
+    upper,
+    depths,
+    kid,
+    shore,
+    story,
+    live,
+    pell,
+    world,
+    title,
+    carry,
+  }),
+);
 // whoever this is, wearing whatever they had on
 function dressAs(q, L, r) {
   const eaten = r ? r.eaten : (L.lastHunt || {}).eaten || [];
@@ -2543,6 +2535,7 @@ function onEvent(v) {
     D.tally(run.deeds, v, sim.p);
     grow.event(v);
     studied(v);
+    lard.notes.event(v, sim);
   }
   if (!shore.on) hits.event(v); // before the rest: it finds out where on them it was
   FF.event(v, sim);
@@ -3730,6 +3723,7 @@ function step(dt, rest = false) {
   if (i.any) woke();
   front.frame(dt, i);
   menu.frame(dt, i);
+  lard.tick(world.id);
   if (window.__etsBot && mode === 'fight' && !panel) Object.assign(i, window.__etsBot(sim));
   if (ring.keys(i, dt));
   else if (i.pause && run && mode === 'fight' && !paused) {
@@ -3760,7 +3754,6 @@ function step(dt, rest = false) {
     if (panel === 'minfo' && cine && cine.t > 0.5 && i.any) endIntro();
     if (panel === 'opts' && i.back) optBack();
     if (i.back || i.pause) (ship.back(), pell.shut());
-    if ((panel === 'larder' || panel === 'blades') && i.back) goUp();
     if (panel === 'tides' && i.back) depths.back();
     if (panel === 'upage' && i.back) upper.shut();
     if (panel === 'pack' && (i.back || i.pause)) coast.back();
@@ -3854,53 +3847,7 @@ function optBack() {
   show(optFrom);
 }
 function larder() {
-  const L = led(),
-    s = store.get(),
-    G0 = [];
-  const sec = (t, rows) => {
-    const d = el('div');
-    d.append(el('h3', '', t));
-    rows.forEach(([a, b, on]) => {
-      const r = el('p', on ? '' : 'off');
-      r.append(el('b', '', a), el('span', '', b));
-      d.append(r);
-    });
-    G0.push(d);
-  };
-  sec(
-    'Masters',
-    Object.keys(MASTERS)
-      .filter((k) => !isCoast(k) || L.m[k])
-      .map((k) => {
-        const r = L.m[k];
-        return r ? [MASTERS[k].name, `eaten ${r.ate}, spared ${r.spared}`, 1] : ['Someone', 'not met', 0];
-      }),
-  );
-  sec(
-    'Swords',
-    Object.keys(BLADES).map((k) =>
-      L.blades.includes(k)
-        ? [BLADES[k].name, `${BLADES[k].desc} ${Fg.tell(L.mast, k)}`, 1]
-        : ['A sword', BLADES[k].how || `found on ${SEATN[BLADES[k].from]}`, 0],
-    ),
-  );
-  Object.values(GU.shelves()).forEach((q) => sec(...q));
-  sec(
-    'Endings',
-    Object.keys(ENDINGS)
-      .map((k) => (s.ends && s.ends[k] ? [ENDINGS[k].title, 'found', 1] : ['An ending', 'not found', 0]))
-      .concat(depths.larder(), upper.larder(), s.ends && s.ends.tide ? [['There and Back', 'found', 1]] : []),
-  );
-  sec('Best times', [
-    ['A full hunt', L.best ? clockS(L.best) : 'none yet', !!L.best],
-    ['Five courses', L.rush ? clockS(L.rush) : 'none yet', !!L.rush],
-    ...depths.tideRow(),
-  ]);
-  story.larder(sec);
-  grow.larder(sec);
-  kid.larder(sec);
-  $('lard-g').replaceChildren(...G0);
-  show('larder');
+  menu.open('larder');
 }
 function diffUI() {
   document.querySelectorAll('[data-diff]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.diff === opt.diff));
@@ -3923,11 +3870,9 @@ const on = (id, f) => {
     e.currentTarget && e.currentTarget.blur && e.currentTarget.blur();
   };
 };
-on('b-lard', () => menu.open('larder'));
-on('b-lback', goUp);
+on('b-lard', larder);
 on('b-marks', () => ship.marks());
 on('sm-ma', () => ship.marks());
-on('b-bback', goUp);
 on('b-opt', opts);
 on('b-popt', opts);
 on('b-res', unpause);
@@ -3955,15 +3900,16 @@ function shoreMenu() {
   show('shmenu');
 }
 on('sm-back', () => show(null));
-on('sm-bl', () =>
-  pickBlade(false, (k) => {
-    sim.p.blade = k;
-    you.setBlade(k);
-    Fg.arm(sim.p, led().mast);
-    show(null);
-    shore.build();
-  }),
-);
+on('sm-bl', () => pickBlade(false, (k) => (carry(k), show(null))));
+// from now on it is this one, and if you are on the shore it is in your hand
+function carry(k) {
+  setLed({ blade: k });
+  if (mode !== 'shore') return;
+  sim.p.blade = k;
+  you.setBlade(k);
+  Fg.arm(sim.p, led().mast);
+  shore.build();
+}
 on('sm-wa', () => grow.showWants());
 on('sm-we', () => grow.showWear());
 on('sm-la', larder);
@@ -4050,6 +3996,7 @@ function self0() {
 window.__ets = {
   menu,
   front,
+  lard,
   wide,
   live,
   first,

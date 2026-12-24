@@ -397,6 +397,30 @@ export const AIRS = { of: null, u: {}, gl: null };
 const airGL = (id) => (AIRS.gl ? AIRS.gl(id) : ''),
   airOn = (s) => (AIRS.gl ? s : '');
 const _p = new THREE.Vector3();
+// There is one lot of inks for every World there is, and the lights are everybody's. Whoever wants another one for a while (the larder: menularderplace.js)
+// asks for the loan of them, and calls what comes back when it is done: then they are all as they were
+export function lend() {
+  const L = [],
+    air = AIRS.last,
+    of = AIRS.of,
+    live = AIRS.live,
+    keep = (u) => {
+      const v = u.value;
+      L.push([u, v && v.clone ? v.clone() : Array.isArray(v) ? v.map((q) => q.clone()) : v]);
+    };
+  for (const m of Object.values(mats)) m.uniforms ? Object.values(m.uniforms).forEach(keep) : keep({ value: m.color });
+  [G, LIFE, FLOCK, AIRS.u].forEach((o) => Object.values(o).forEach(keep));
+  keep(WPH);
+  return () => {
+    if (AIRS.shine) AIRS.shine(air);
+    Object.assign(AIRS, { of, live });
+    for (const [u, v] of L) {
+      if (Array.isArray(v)) v.forEach((q, i) => u.value[i].copy(q));
+      else if (v && v.copy && u.value.copy) u.value.copy(v);
+      else u.value = v;
+    }
+  };
+}
 // roadlands.js puts its way of laying other shapes of ground here
 export const OWN = { base: null, sea: { reeds: 'back', abbey: 'back', weir: 'deck', deep: 'open' } };
 export class World {

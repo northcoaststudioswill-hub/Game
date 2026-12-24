@@ -11,8 +11,7 @@ if (part('before')) {
     G.home({ from: 'new' });
     adv(90);
     const raft = G.shore.things.some((t) => t.id === 'raft');
-    G.larder();
-    const L = document.querySelector('#larder').textContent;
+    const L = larderText();
     return { raft, L };
   });
   ok(
@@ -181,8 +180,7 @@ if (part('end')) {
     G.shore.up('new', 1);
     adv(80);
     const f = [!!G.run.cavalry, !!G.run.letters, !!G.run.lodging, G.coast.door('pool').name];
-    G.larder();
-    return { f, L: /The Cavalry/.test(document.querySelector('#larder').textContent) };
+    return { f, L: /The Cavalry/.test(larderText()) };
   });
   ok('whoever you spared on the coast turns up on the stair', s.f.join() === 'true,true,true,A room to let' && s.L, s);
 }

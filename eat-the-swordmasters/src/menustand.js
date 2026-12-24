@@ -5,6 +5,7 @@ import { C, G, damp, clamp } from './gfx.js';
 import { RIGS, Squid } from './rigs.js';
 import { TALL } from './see.js';
 import { ENEMIES, MASTERS } from './data.js';
+import { gather } from './batch.js';
 const { sin, cos, tan, max, min, PI } = Math;
 // a sky, a sun and a floor for each colour a screen can be
 export const FIELDS = {
@@ -24,6 +25,7 @@ export class Stand {
     this.c = c;
     this.scene = new THREE.Scene();
     this.scene.background = C(0x8ae3cf);
+    this.scene.onBeforeRender = gather;
     this.cam = new THREE.PerspectiveCamera(30, 1, 0.5, 120);
     this.sun = new THREE.Mesh(new THREE.CircleGeometry(1, 64), flat(0xff5a3c));
     this.floor = new THREE.Mesh(new THREE.CircleGeometry(4.6, 72).rotateX(-PI / 2), flat(0xf3d9a4));
@@ -51,7 +53,8 @@ export class Stand {
     this.ringM.color.copy(C(line));
     this.sky = C(sky);
   }
-  // v: a master, a small one, 'you', or { who, blade, h (how tall), yaw, up, wide, make(group) -> { update(dt, t), dispose() }, tick(o, t, dt, rig), set: what is round them }. Nothing: an empty floor
+  // v: a master, a small one, 'you', or { who, blade, h (how tall), yaw, up, wide, set: what is round them, wait (longer, for something that takes some making), sil (only the shape of them: a colour), tick(o, t, dt, rig),
+  // make(group, stand) -> { update(dt, t), dispose(), after(w, h, dt): once the camera is where it would be, air(): lights and haze of its own } }. Nothing: an empty floor
   look(v) {
     if (typeof v === 'string') v = { who: v };
     const key = v ? [v.who, v.blade, v.key, v.make ? 1 : 0].join() : '';
@@ -67,7 +70,7 @@ export class Stand {
     this.key = key;
     // nobody is here at all yet: at once, so that there is never an empty floor to look at
     if (!this.was) return this.put(v);
-    this.late = 0.07; // somebody running down a list does not want every one of them made
+    this.late = (v && v.wait) || 0.07; // somebody running down a list does not want every one of them made
     this.next = v;
   }
   put(v) {
@@ -78,8 +81,10 @@ export class Stand {
     if (v.make) {
       const g = new THREE.Group();
       this.scene.add(g);
-      const m = v.make(g) || {};
+      const m = v.make(g, this) || {};
       this.r = {
+        after: m.after,
+        air: m.air,
         update: (o, dt) => m.update && m.update(dt, this.t),
         dispose: () => (m.dispose && m.dispose(), this.scene.remove(g)),
       };
@@ -146,19 +151,24 @@ export class Stand {
     this.sun.quaternion.copy(this.cam.quaternion);
     this.sun.scale.setScalar(((S.d + f) / S.d) * H * 0.52);
     this.cam.updateMatrixWorld();
+    if (this.r && this.r.after) (this.r.after(w, h, dt), this.cam.updateMatrixWorld());
   }
   // the lights and the haze are shared with the world, so they are borrowed and put back
   render(R) {
     const g = [G.uFog.value, G.uOut.value, G.uShCol.value],
       was = g.map((q) => q.clone()),
       mid = G.uMid.value.clone(),
+      sil = this.v && this.v.sil,
       see = G.uSee.value.map((q) => q.w);
     G.uFog.value.copy(this.sky);
     G.uOut.value.copy(C(0x160c26));
     G.uShCol.value.copy(C(0x2a1440));
     G.uMid.value.set(0, 0);
     G.uSee.value.forEach((q) => (q.w = 0));
+    if (sil != null) G.uSil.value.set(...C(sil).toArray(), 1);
+    if (this.r && this.r.air) this.r.air(); // somewhere with a sky of its own
     R.render(this.scene, this.cam);
+    if (sil != null) G.uSil.value.w = 0;
     g.forEach((q, i) => q.copy(was[i]));
     G.uMid.value.copy(mid);
     G.uSee.value.forEach((q, i) => (q.w = see[i]));

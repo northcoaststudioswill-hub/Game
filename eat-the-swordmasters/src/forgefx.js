@@ -97,9 +97,9 @@ class Pool {
     if (!o) {
       o = this.make();
       o.traverse((q) => (q.frustumCulled = false));
-      H.scene.add(o);
       this.L.push(o);
     }
+    if (o.parent !== H.scene) H.scene.add(o); // it may have been lent (menularderyard.js)
     this.n++;
     o.visible = true;
     return o;
@@ -147,8 +147,11 @@ let spikes = [],
   rootT = 0,
   coralUp = false,
   ghost = null;
+// says who had it before, so that it can be given back
 export function mount(h) {
+  const was = H;
   H = h;
+  return was;
 }
 export function wipe() {
   spikes = [];

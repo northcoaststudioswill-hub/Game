@@ -151,15 +151,6 @@ const dots = (lv) => {
   return d;
 };
 // under a sword on the card you pick it from. Returns the card in a wrapper, with a choice of form once it has two
-export function bladeCard(b, k, has) {
-  const w = el('div', 'bw'),
-    q = has && H.teaches() && F.mastery(H.led().mast, k);
-  w.append(b);
-  if (!q) return w;
-  b.append(dots(q.lv), el('span', 'teach', F.tell(H.led().mast, k)));
-  if (q.second) w.append(formB(k));
-  return w;
-}
 function formB(k) {
   const b = el('button', 'formb'),
     f = () => {
@@ -220,29 +211,3 @@ export const mutRows = (p, kin = true) =>
       const k = !kin || F.spent(p, m.id) ? '' : F.kinship({ ...p, mut: { ...p.mut, [m.id]: 0 } }, m.id).goes;
       return row(m.name, m.desc + (k ? ` Would go with ${k}.` : ''));
     });
-// what the larder says about all this
-export function shelves() {
-  const d = deeds(),
-    n = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five' },
-    got = F.FUSIONS.filter((f) => D.get(d, 'fuse_' + f.id)),
-    left = Object.keys(F.STYLES)
-      .map((s) => [s, F.FUSIONS.filter((f) => f.style === s && !got.includes(f)).length])
-      .filter(([, c]) => c),
-    du = F.DUETS.filter((q) => D.get(d, 'duet_' + q.id));
-  return {
-    grown: [
-      `What you have grown into: ${got.length} of ${F.FUSIONS.length}`,
-      [
-        ...got.map((f) => [f.name, `${f.of.map((m) => F.mutation(m).name).join(' and ')}. ${f.desc}`, 1]),
-        ...left.map(([s, c]) => [`${n[c] || c} more`, F.STYLES[s].toLowerCase(), 0]),
-      ],
-    ],
-    duets: [
-      'One art after another',
-      [
-        ...du.map((q) => [q.name, `${q.of.map((k) => TECHS[k].name).join(' and ')}. ${q.desc}`, 1]),
-        ...(du.length < F.DUETS.length ? [[`${F.DUETS.length - du.length} more`, du.length ? 'some arts know each other' : 'nobody has mentioned it', 0]] : []), // prettier-ignore
-      ],
-    ],
-  };
-}
