@@ -18,6 +18,7 @@ import { PLACES, HOUSE } from './places.js';
 import { Show } from './show.js';
 import { People } from './people.js';
 import { Walkers } from './walkers.js';
+import { StillPath } from '../move/still-path.js';
 import { shared } from '../city/surfaces.js';
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -35,6 +36,7 @@ export class Still {
     this.places.sort((a, b) => b.m - a.m); this.by = Object.fromEntries(this.places.map((p) => [p.id, p]));
     this.listeners = {}; this.took = new Set(); this.e = 400; this.true = 400; this.me = 0; this.inT = 0; this.hush = 0; this.quiet = true;
     this.show = new Show(this); this.people = new People(this); this.walkers = new Walkers(this);
+    this.path = new StillPath(this); // what was falling (move/still-path.js)
   }
   edge(R) { return edge(R); }
   metres(p) { return p.x > 500 ? 0 : this.field.metres(p.x, p.z); }
@@ -89,7 +91,7 @@ export class Still {
     this._inside(dt, ctx);
     this.hush = G.room ? 0 : clamp01(1 - (this.near(P.pos) + 0.6) / 11);
     this.show.update(dt, camera, ctx);
-    this.people.update(dt, ctx); this.walkers.update(dt, ctx);
+    this.people.update(dt, ctx); this.walkers.update(dt, ctx); this.path.update(dt);
   }
 
   /** She can go in. Something of the plaza goes with her, and it doesn't last. */
@@ -131,11 +133,11 @@ export class Still {
 
   /* ------------------------------------------------------------ the rest of the game */
 
-  interactables(offer, score) { this.people.interactables(offer, score); this.walkers.interactables(offer, score); }
+  interactables(offer, score) { this.people.interactables(offer, score); this.walkers.interactables(offer, score); const it = this.path.prompt(this.G.player.pos); if (it) offer(1.2, it); }
   options(c, ui) { return this.people.options(c, ui); }
   journal() { return this.people.journal(); }
   newDay() { this.sync(); }
-  reset() { this.took.clear(); this.R = undefined; this.inT = 0; this.me = 0; this._warned = false; this.stuck = false; this.people.reset(); this.sync(true); }
+  reset() { this.took.clear(); this.R = undefined; this.inT = 0; this.me = 0; this._warned = false; this.stuck = false; this.people.reset(); this.path.reset(); this.sync(true); }
   save() { return this.people.save(); }
   load(s) { this.people.load(s); }
 }

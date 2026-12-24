@@ -71,7 +71,7 @@ export class High {
   /** What she can do with A while she is up there. */
   prompt(P) {
     const p = P.pos, i = this.plates.findIndex((q, k) => !this.S.plates.includes(k) && q.pos.distanceTo(p) < 1.5); let it = null;
-    const run = this.run?.prompt?.(p); if (run) return run;
+    const run = this.run?.prompt?.(p) || this.G.still.path.prompt(p); if (run) return run;
     if (i >= 0) it = { label: 'Wind the plate', act: () => this._wind(i) };
     else { const k = this.plates.findIndex((q) => q.pos.distanceTo(p) < 1.3); if (k >= 0) it = { label: 'Read the plate again', act: () => this._read(k) }; }
     if (!it && this.hatches.some((h) => h.distanceTo(p) < 2.3)) it = { label: 'Knock at the skylight', act: () => { const L = LINES.skylight; this.G.sound.fx?.('knock', { gain: 0.4 }); this._down(); this.G.toast(this.G.day > 72 ? L[3] : L[(this._sky = (this._sky || 0) + 1) % 3]); } };

@@ -16,7 +16,7 @@ import { LEAVE, OPINION, ASK, TALK, ALONE } from './lines.js';
 
 const STUBBORN = new Set(['hollis', 'odile']);
 const POSE = { bastien: ['wave', 0.9], penwick: ['read', 1.2], dmitri: ['laugh', 0.8], hollis: ['read', 0.6], odile: ['talk', 0.7], lunet: ['whisper', 0.7] };
-const fresh = () => ({ caught: [], moved: {}, told: {}, out: 0, news: [], asked: {}, warned: {} });
+const fresh = () => ({ caught: [], moved: {}, told: {}, out: 0, news: [], asked: {}, warned: {}, finds: {} });
 const first = (c) => c.name.split(' ')[0];
 
 export class People {
