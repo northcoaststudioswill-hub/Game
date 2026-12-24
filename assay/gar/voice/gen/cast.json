@@ -267,6 +267,11 @@
    "t": "My father owes them.",
    "src": "BOSSES.lamp.taunt.2",
    "shout": true
+  },
+  {
+   "t": "It is not a betrayal. One wishes you would stop looking at it as one. A debt was called. One paid it with what one had. You were what one had.",
+   "src": "rest",
+   "shout": false
   }
  ],
  "Cadets of House Violet": [

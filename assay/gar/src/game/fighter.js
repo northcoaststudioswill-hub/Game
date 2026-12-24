@@ -425,7 +425,7 @@ export class Fighter {
     if (this.state === 'down') this.settle(sdt);
     // integrate and keep to the walkable ground
     const nx = this.pos.x + this.vel.x * sdt, nz = this.pos.z + this.vel.z * sdt;
-    if (this.coming ? W.waterDepth(nx, nz) < 0.5 : W.walkable(nx, nz)) { this.pos.x = nx; this.pos.z = nz; }
+    if (this.coming && !(this.coming.in && W.walkable(this.pos.x, this.pos.z)) ? W.waterDepth(nx, nz) < 0.5 || W.waterDepth(this.pos.x + this.move.x * 0.5, this.pos.z + this.move.y * 0.5) < 0.42 : W.walkable(nx, nz)) { this.pos.x = nx; this.pos.z = nz; }
     else if (this.air && this.boots && W.walkable(this.pos.x, this.pos.z) && this.edgeSkim(sdt)) { /* flying into the edge: he turns along it and keeps his speed */ }
     else { this.vel.multiplyScalar(0.3); if (!this.coming && !W.walkable(this.pos.x, this.pos.z)) { /* pushed in by a hit: back out toward the ford */ const ar = W.arena; if (ar) { this.pos.x += (ar.x - this.pos.x) * 0.02; this.pos.z += (ar.z - this.pos.z) * 0.02; } else if (W.inside === 'keep') { this.pos.x *= 0.98; this.pos.z += (-90 - this.pos.z) * 0.02; } else this.pos.x *= 0.98; } }
     if (!this.perch && !this.holding) for (const [bx, bz, br] of W.blockers) {   /* one sat on a thing, or with his hands on it, is not pushed off it */

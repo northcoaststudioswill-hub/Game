@@ -3572,5 +3572,944 @@
 "part": 14
 }
 ]
+},
+{
+"scene": "The second wind",
+"lines": [
+{
+"id": "T439",
+"src": "rest_lines.json up",
+"t": "They opened my bones so that I could stand here. So I stand.",
+"orig": "They opened my bones so that I could stand here. So I stand.",
+"tag": "breathing hard, getting up",
+"part": 15
+}
+]
+},
+{
+"scene": "The roar and the ram",
+"lines": [
+{
+"id": "T440",
+"src": "rest_lines.json fight",
+"t": "They taught me to kneel quietly. I unlearned it.",
+"orig": "THEY TAUGHT ME TO KNEEL QUIETLY. I UNLEARNED IT.",
+"tag": "clipped, low",
+"part": 15
+},
+{
+"id": "T441",
+"src": "rest_lines.json fight",
+"t": "A valve ram. It was built to move iron. People are easier.",
+"orig": "A VALVE RAM. IT WAS BUILT TO MOVE IRON. PEOPLE ARE EASIER.",
+"tag": "clipped, low",
+"part": 15
+}
+]
+},
+{
+"scene": "After the Lamp",
+"lines": [
+{
+"id": "T442",
+"src": "rest_lines.json lamp",
+"t": "It took the three of them down to do it, and it was up on the ridge in the dark, where nobody saw. That is what the wrong name cost: nobody saw.",
+"orig": "It took the three of them down to do it, and it was up on the ridge in the dark, where nobody saw. That is what the wrong name cost: nobody saw.",
+"tag": "quiet, ashamed of it",
+"part": 15
+},
+{
+"id": "T443",
+"src": "rest_lines.json lamp",
+"t": "In front of all of them, at their own fire. That is what the right name bought.",
+"orig": "In front of all of them, at their own fire. That is what the right name bought.",
+"tag": "quiet, ashamed of it",
+"part": 15
+},
+{
+"id": "T444",
+"src": "rest_lines.json lamp",
+"t": "He is on his knees in the wet with his blade a yard from his hand. Nobody has moved. Forty of them, and the fire, and the rain starting.",
+"orig": "He is on his knees in the wet with his blade a yard from his hand. Nobody has moved. Forty of them, and the fire, and the rain starting.",
+"tag": "quiet, ashamed of it",
+"part": 15
+},
+{
+"id": "T445",
+"src": "rest_lines.json lamp",
+"t": "It is the most honest thing an Accredited has said to me. That is what I am going to be to all of them. What they had.",
+"orig": "It is the most honest thing an Accredited has said to me. That is what I am going to be to all of them. What they had.",
+"tag": "quiet, ashamed of it",
+"part": 15
+},
+{
+"id": "T446",
+"src": "rest_lines.json lamp",
+"t": "I gave him back his slate and told him what to write on it. Three false picket counts, three more nights. He wrote them in his neat hand. He was grateful. That was the worst of it.",
+"orig": "I gave him back his slate and told him what to write on it. Three false picket counts, three more nights. He wrote them in his neat hand. He was grateful. That was the worst of it.",
+"tag": "quiet, ashamed of it",
+"part": 15
+},
+{
+"id": "T447",
+"src": "rest_lines.json lamp",
+"t": "It is what Celestine would have done. I noticed that, and did it anyway.",
+"orig": "It is what Celestine would have done. I noticed that, and did it anyway.",
+"tag": "quiet, ashamed of it",
+"part": 15
+},
+{
+"id": "T448",
+"src": "rest_lines.json lamp",
+"t": "I could not keep him to write lies for me. Forty people had watched me name the wrong man; nobody would have believed a lamp I vouched for.",
+"orig": "I could not keep him to write lies for me. Forty people had watched me name the wrong man; nobody would have believed a lamp I vouched for.",
+"tag": "quiet, ashamed of it",
+"part": 15
+},
+{
+"id": "T449",
+"src": "rest_lines.json lamp",
+"t": "I took his boots and sent him up the ridge path he liked so well. A cadet who leaves the valley is struck from the Assay. His father's debt will stand. I did not ask what that means for his father.",
+"orig": "I took his boots and sent him up the ridge path he liked so well. A cadet who leaves the valley is struck from the Assay. His father's debt will stand. I did not ask what that means for his father.",
+"tag": "quiet, ashamed of it",
+"part": 15
+},
+{
+"id": "T450",
+"src": "rest_lines.json lamp",
+"t": "I had named the wrong one first. Nobody has said so since. They only looked at each other, that night, a little longer than they used to.",
+"orig": "I had named the wrong one first. Nobody has said so since. They only looked at each other, that night, a little longer than they used to.",
+"tag": "quiet, ashamed of it",
+"part": 15
+}
+]
+},
+{
+"scene": "The vent stack",
+"lines": [
+{
+"id": "T451",
+"src": "rest_lines.json stack",
+"t": "A Teal picket, down on the island: \"Voss said the Violets would be asleep. Voss is not answering.\"",
+"orig": "A TEAL PICKET, DOWN ON THE ISLAND: \"VOSS SAID THE VIOLETS WOULD BE ASLEEP. VOSS IS NOT ANSWERING.\"",
+"tag": "repeating what was shouted",
+"part": 15
+}
+]
+},
+{
+"scene": "The ring, what changed",
+"lines": [
+{
+"id": "T452",
+"src": "rest_lines.json ring",
+"t": "The paint is worn off the riser beside her door at the height of a hand. There is a second worn place now, a little higher. That one is mine.",
+"orig": "The paint is worn off the riser beside her door at the height of a hand. There is a second worn place now, a little higher. That one is mine.",
+"tag": "close, private",
+"part": 15
+},
+{
+"id": "T453",
+"src": "rest_lines.json ring",
+"t": "The paint is worn off the riser beside her door at the height of a hand. I have never put mine there. I have wanted to every night for a year.",
+"orig": "The paint is worn off the riser beside her door at the height of a hand. I have never put mine there. I have wanted to every night for a year.",
+"tag": "close, private",
+"part": 15
+},
+{
+"id": "T454",
+"src": "rest_lines.json ring",
+"t": "On the other they call me Brennick, very quietly.",
+"orig": "On the other they call me Brennick, very quietly.",
+"tag": "close, private",
+"part": 15
+},
+{
+"id": "T455",
+"src": "rest_lines.json ring",
+"t": "On the other they know exactly what I am, and have told nobody. I have never been so safe as I was on the wrong side of that paint.",
+"orig": "On the other they know exactly what I am, and have told nobody. I have never been so safe as I was on the wrong side of that paint.",
+"tag": "close, private",
+"part": 15
+}
+]
+},
+{
+"scene": "Lucan, before the Keep",
+"lines": [
+{
+"id": "T456",
+"src": "rest_lines.json lucan",
+"t": "You fight like you are angry at someone, cadet.",
+"orig": "YOU FIGHT LIKE YOU ARE ANGRY AT SOMEONE, CADET.",
+"tag": "curious, cool",
+"part": 15
+}
+]
+},
+{
+"scene": "Memory: the Table",
+"lines": [
+{
+"id": "T457",
+"src": "rest_lines.json table",
+"t": "Half a year after the furnace. Pump room seven, under Tier Six. Sealed by the count for thirty years.",
+"orig": "HALF A YEAR AFTER THE FURNACE. PUMP ROOM SEVEN, UNDER TIER SIX. SEALED BY THE COUNT FOR THIRTY YEARS.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T458",
+"src": "rest_lines.json table",
+"t": "She had carried it down a piece at a time. A table. A lamp. Everything they use on their own children at twelve.",
+"orig": "SHE HAD CARRIED IT DOWN A PIECE AT A TIME. A TABLE. A LAMP. EVERYTHING THEY USE ON THEIR OWN CHILDREN AT TWELVE.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T459",
+"src": "rest_lines.json table",
+"t": "Gold wire, finer than packing thread. That spool would buy Tier Six its air for a year. She had stolen it for my shins.",
+"orig": "GOLD WIRE, FINER THAN PACKING THREAD. THAT SPOOL WOULD BUY TIER SIX ITS AIR FOR A YEAR. SHE HAD STOLEN IT FOR MY SHINS.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T460",
+"src": "rest_lines.json table",
+"t": "The straps are not for the pain.",
+"orig": "THE STRAPS ARE NOT FOR THE PAIN.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T461",
+"src": "rest_lines.json table",
+"t": "\"They are for the growing. A bone that is being lengthened will try to go back to what it was. So will you.\"",
+"orig": "\"THEY ARE FOR THE GROWING. A BONE THAT IS BEING LENGTHENED WILL TRY TO GO BACK TO WHAT IT WAS. SO WILL YOU.\"",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T462",
+"src": "rest_lines.json table",
+"t": "First the bones.",
+"orig": "FIRST THE BONES.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T463",
+"src": "rest_lines.json table",
+"t": "A child's bones are soft and take the wire. Mine had to be opened. I counted the places. Of course I counted.",
+"orig": "A CHILD'S BONES ARE SOFT AND TAKE THE WIRE. MINE HAD TO BE OPENED. I COUNTED THE PLACES. OF COURSE I COUNTED.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T464",
+"src": "rest_lines.json table",
+"t": "A finger's width a day. The wire does not stretch the bone. It gives the bone something to climb.",
+"orig": "A FINGER'S WIDTH A DAY. THE WIRE DOES NOT STRETCH THE BONE. IT GIVES THE BONE SOMETHING TO CLIMB.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T465",
+"src": "rest_lines.json table",
+"t": "There were more than eleven, and I had to start again. That was the first month.",
+"orig": "THERE WERE MORE THAN ELEVEN, AND I HAD TO START AGAIN. THAT WAS THE FIRST MONTH.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T466",
+"src": "rest_lines.json table",
+"t": "Then the throat.",
+"orig": "THEN THE THROAT.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T467",
+"src": "rest_lines.json table",
+"t": "Twenty years of furnace air comes out of it in black thread.",
+"orig": "TWENTY YEARS OF FURNACE AIR COMES OUT OF IT IN BLACK THREAD.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T468",
+"src": "rest_lines.json table",
+"t": "I had not known that was why everybody on my tier sounded alike. I had thought it was only how people sound.",
+"orig": "I HAD NOT KNOWN THAT WAS WHY EVERYBODY ON MY TIER SOUNDED ALIKE. I HAD THOUGHT IT WAS ONLY HOW PEOPLE SOUND.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T469",
+"src": "rest_lines.json table",
+"t": "Then she turned my hands over under the lamp.",
+"orig": "THEN SHE TURNED MY HANDS OVER UNDER THE LAMP.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T470",
+"src": "rest_lines.json table",
+"t": "\"An heir has no burns on his palms. He has never held anything hot.\"",
+"orig": "\"AN HEIR HAS NO BURNS ON HIS PALMS. HE HAS NEVER HELD ANYTHING HOT.\"",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T471",
+"src": "rest_lines.json table",
+"t": "No. \"They will see them.\"",
+"orig": "NO. \"THEY WILL SEE THEM.\"",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T472",
+"src": "rest_lines.json table",
+"t": "\"Then they'll see them. Those are Bank Seven. Those are the night I kept forty beds breathing. Take the rest. Not those.\"",
+"orig": "\"THEN THEY'LL SEE THEM. THOSE ARE BANK SEVEN. THOSE ARE THE NIGHT I KEPT FORTY BEDS BREATHING. TAKE THE REST. NOT THOSE.\"",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T473",
+"src": "rest_lines.json table",
+"t": "Last, the eyes. It is the only part done awake.",
+"orig": "LAST, THE EYES. IT IS THE ONLY PART DONE AWAKE.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T474",
+"src": "rest_lines.json table",
+"t": "Gold leaf, laid behind the lens, so the sun cannot burn what it was never meant to reach.",
+"orig": "GOLD LEAF, LAID BEHIND THE LENS, SO THE SUN CANNOT BURN WHAT IT WAS NEVER MEANT TO REACH.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T475",
+"src": "rest_lines.json table",
+"t": "Then a month under wrappings with the lamp out, growing. I was not in that room for most of it.",
+"orig": "THEN A MONTH UNDER WRAPPINGS WITH THE LAMP OUT, GROWING. I WAS NOT IN THAT ROOM FOR MOST OF IT.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T476",
+"src": "rest_lines.json table",
+"t": "When the wrappings came off she was holding a bare lamp a hand from my face.",
+"orig": "WHEN THE WRAPPINGS CAME OFF SHE WAS HOLDING A BARE LAMP A HAND FROM MY FACE.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T477",
+"src": "rest_lines.json table",
+"t": "It did not hurt. Nothing bright has hurt since. I have never forgiven how easy that was to give us.",
+"orig": "IT DID NOT HURT. NOTHING BRIGHT HAS HURT SINCE. I HAVE NEVER FORGIVEN HOW EASY THAT WAS TO GIVE US.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T478",
+"src": "rest_lines.json table",
+"t": "Nine months. Fifteen months after the furnace, I stood up.",
+"orig": "NINE MONTHS. FIFTEEN MONTHS AFTER THE FURNACE, I STOOD UP.",
+"tag": "low, exact, remembering pain",
+"part": 16
+},
+{
+"id": "T479",
+"src": "rest_lines.json table",
+"t": "The floor was further away than I had left it. The wire had taken years off me, the way it keeps them young. My own boots were under the cot. They would never fit again.",
+"orig": "THE FLOOR WAS FURTHER AWAY THAN I HAD LEFT IT. THE WIRE HAD TAKEN YEARS OFF ME, THE WAY IT KEEPS THEM YOUNG. MY OWN BOOTS WERE UNDER THE COT. THEY WOULD NEVER FIT AGAIN.",
+"tag": "low, exact, remembering pain",
+"part": 16
+}
+]
+},
+{
+"scene": "Memory: No Gloves",
+"lines": [
+{
+"id": "T480",
+"src": "rest_lines.json gloves",
+"t": "The second year. I could walk. I could say \"granted\" without tasting it. I still wore the gloves.",
+"orig": "The second year. I could walk. I could say \"granted\" without tasting it. I still wore the gloves.",
+"tag": "low, remembering",
+"part": 16
+},
+{
+"id": "T481",
+"src": "rest_lines.json gloves",
+"t": "He looked at my palms afterwards, the way a man looks at a tool he sold once. He knew what a valve burn was. He had stood guard over the people who got them.",
+"orig": "He looked at my palms afterwards, the way a man looks at a tool he sold once. He knew what a valve burn was. He had stood guard over the people who got them.",
+"tag": "low, remembering",
+"part": 16
+}
+]
+},
+{
+"scene": "Memory: the Seat Knife",
+"lines": [
+{
+"id": "T482",
+"src": "rest_lines.json knife",
+"t": "Last bell. Every valve hand on the tier walks their knife back to the board before they walk anywhere else.",
+"orig": "Last bell. Every valve hand on the tier walks their knife back to the board before they walk anywhere else.",
+"tag": "low, careful with it",
+"part": 16
+},
+{
+"id": "T483",
+"src": "rest_lines.json knife",
+"t": "She calls it in the same voice at every number. I have listened for the place where it changes. It does not change. That is how I know what it costs her.",
+"orig": "She calls it in the same voice at every number. I have listened for the place where it changes. It does not change. That is how I know what it costs her.",
+"tag": "low, careful with it",
+"part": 16
+},
+{
+"id": "T484",
+"src": "rest_lines.json knife",
+"t": "He hangs it and his eyes go one row down and four along, and come away again. Everybody on the crew does it. Nobody on the crew has said so.",
+"orig": "He hangs it and his eyes go one row down and four along, and come away again. Everybody on the crew does it. Nobody on the crew has said so.",
+"tag": "low, careful with it",
+"part": 16
+},
+{
+"id": "T485",
+"src": "rest_lines.json knife",
+"t": "He does not tell me. He never has, to anybody, and it is the kindest thing about him.",
+"orig": "He does not tell me. He never has, to anybody, and it is the kindest thing about him.",
+"tag": "low, careful with it",
+"part": 16
+},
+{
+"id": "T486",
+"src": "rest_lines.json knife",
+"t": "He has the sheet and a stub of pencil. He does not look at faces. He looks at hooks. An empty one at first bell is a line struck by morning, and he would be the one to strike it.",
+"orig": "He has the sheet and a stub of pencil. He does not look at faces. He looks at hooks. An empty one at first bell is a line struck by morning, and he would be the one to strike it.",
+"tag": "low, careful with it",
+"part": 16
+},
+{
+"id": "T487",
+"src": "rest_lines.json knife",
+"t": "Three hundred and six. Nobody has hung anything on it. Nobody has taken the hook down either.",
+"orig": "Three hundred and six. Nobody has hung anything on it. Nobody has taken the hook down either.",
+"tag": "low, careful with it",
+"part": 16
+},
+{
+"id": "T488",
+"src": "rest_lines.json knife",
+"t": "Mine is the next one along. I hang it. It swings a little and touches nothing.",
+"orig": "Mine is the next one along. I hang it. It swings a little and touches nothing.",
+"tag": "low, careful with it",
+"part": 16
+},
+{
+"id": "T489",
+"src": "rest_lines.json knife",
+"t": "He says it of a board of knives. Forty-two days ago, in this bay, somebody said it of her.",
+"orig": "He says it of a board of knives. Forty-two days ago, in this bay, somebody said it of her.",
+"tag": "low, careful with it",
+"part": 16
+},
+{
+"id": "T490",
+"src": "rest_lines.json knife",
+"t": "The night before I went up as Edric Sorrel, Brand took the blade the High Auditor had pinned on me with the sun, and put the last hand of it in a forge.",
+"orig": "The night before I went up as Edric Sorrel, Brand took the blade the High Auditor had pinned on me with the sun, and put the last hand of it in a forge.",
+"tag": "low, careful with it",
+"part": 16
+},
+{
+"id": "T491",
+"src": "rest_lines.json knife",
+"t": "It is the only edge soot are allowed. They are numbered. At last bell the knives are counted back onto a board, and a hook left empty on that board is a line struck by morning.",
+"orig": "It is the only edge soot are allowed. They are numbered. At last bell the knives are counted back onto a board, and a hook left empty on that board is a line struck by morning.",
+"tag": "low, careful with it",
+"part": 16
+},
+{
+"id": "T492",
+"src": "rest_lines.json knife",
+"t": "Seren's was taken off her the night they walked her. I saw it afterwards, in the Warden's tray. Number three hundred and six. Somebody had cleaned it. Nobody hung it back.",
+"orig": "Seren's was taken off her the night they walked her. I saw it afterwards, in the Warden's tray. Number three hundred and six. Somebody had cleaned it. Nobody hung it back.",
+"tag": "low, careful with it",
+"part": 16
+},
+{
+"id": "T493",
+"src": "rest_lines.json knife",
+"t": "He drew the point out and turned it over the horn until their blade ended in our hook. It took most of the night. He did not speak again until it was in the water.",
+"orig": "He drew the point out and turned it over the horn until their blade ended in our hook. It took most of the night. He did not speak again until it was in the water.",
+"tag": "low, careful with it",
+"part": 16
+},
+{
+"id": "T494",
+"src": "rest_lines.json knife",
+"t": "I called it the bank hook, because nobody up there would know what a bank was. I carried it five years. It is the blade she broke.",
+"orig": "I called it the bank hook, because nobody up there would know what a bank was. I carried it five years. It is the blade she broke.",
+"tag": "low, careful with it",
+"part": 16
+}
+]
+},
+{
+"scene": "Memory: Seren and the Line, the end",
+"lines": [
+{
+"id": "T495",
+"src": "rest_lines.json orin",
+"t": "Orin told me once that she had come asking about that line, weeks before I ever touched it. I thought he meant she was curious.",
+"orig": "Orin told me once that she had come asking about that line, weeks before I ever touched it. I thought he meant she was curious.",
+"tag": "understanding it too late",
+"part": 17
+},
+{
+"id": "T496",
+"src": "rest_lines.json orin",
+"t": "She was not curious. She was choosing.",
+"orig": "She was not curious. She was choosing.",
+"tag": "understanding it too late",
+"part": 17
+}
+]
+},
+{
+"scene": "Memory: the First Fire",
+"lines": [
+{
+"id": "T497",
+"src": "rest_lines.json fire",
+"t": "Once a year, Cinderwell lights paper lanterns and pretends the Lumen Pillar is the sun. It is the only night anyone stays out past last bell.",
+"orig": "Once a year, Cinderwell lights paper lanterns and pretends the Lumen Pillar is the sun. It is the only night anyone stays out past last bell.",
+"tag": "warm, telling it to himself",
+"part": 17
+},
+{
+"id": "T498",
+"src": "rest_lines.json fire",
+"t": "You have been carrying it in your pocket for three weeks. A brass washer from Bank Seven, filed smooth on your lunch breaks until it shines like something that matters.",
+"orig": "You have been carrying it in your pocket for three weeks. A brass washer from Bank Seven, filed smooth on your lunch breaks until it shines like something that matters.",
+"tag": "warm, telling it to himself",
+"part": 17
+},
+{
+"id": "T499",
+"src": "rest_lines.json fire",
+"t": "Mara binds you at the Pillar, in front of the whole crew, with chalk on your hands and Ivo crying louder than anyone.",
+"orig": "Mara binds you at the Pillar, in front of the whole crew, with chalk on your hands and Ivo crying louder than anyone.",
+"tag": "warm, telling it to himself",
+"part": 17
+},
+{
+"id": "T500",
+"src": "rest_lines.json fire",
+"t": "Seren draws the last ray of her sun on your wrist with her finger. \"There,\" she says. \"Now you've seen it.\"",
+"orig": "Seren draws the last ray of her sun on your wrist with her finger. \"There,\" she says. \"Now you've seen it.\"",
+"tag": "warm, telling it to himself",
+"part": 17
+}
+]
+},
+{
+"scene": "Memory: the Line",
+"lines": [
+{
+"id": "T501",
+"src": "rest_lines.json line",
+"t": "You have seen the ward. Six cots to a row. You can hear a room full of children working for every breath, and once you have heard it you cannot stop.",
+"orig": "You have seen the ward. Six cots to a row. You can hear a room full of children working for every breath, and once you have heard it you cannot stop.",
+"tag": "low, close, telling it to himself",
+"part": 17
+},
+{
+"id": "T502",
+"src": "rest_lines.json line",
+"t": "Stealing air is the one crime the Authority never forgives. They do not fine you for it. They do not jail you. They commit you to the Array, and the Array runs on fire.",
+"orig": "Stealing air is the one crime the Authority never forgives. They do not fine you for it. They do not jail you. They commit you to the Array, and the Array runs on fire.",
+"tag": "low, close, telling it to himself",
+"part": 17
+},
+{
+"id": "T503",
+"src": "rest_lines.json line",
+"t": "The forbidden line shudders. A sliver of the Authority's air bleeds sideways, into the clinic line, and runs downhill toward forty sleeping children.",
+"orig": "The forbidden line shudders. A sliver of the Authority's air bleeds sideways, into the clinic line, and runs downhill toward forty sleeping children.",
+"tag": "low, close, telling it to himself",
+"part": 17
+},
+{
+"id": "T504",
+"src": "rest_lines.json line",
+"t": "Far off, through the vents: the clinic fans spinning up. Then a cheer, thin and tired, from a ward full of children who can suddenly breathe.",
+"orig": "Far off, through the vents: the clinic fans spinning up. Then a cheer, thin and tired, from a ward full of children who can suddenly breathe.",
+"tag": "low, close, telling it to himself",
+"part": 17
+},
+{
+"id": "T505",
+"src": "rest_lines.json line",
+"t": "She pulls you close by the collar. For a moment, Cinderwell is warm for the right reasons.",
+"orig": "She pulls you close by the collar. For a moment, Cinderwell is warm for the right reasons.",
+"tag": "low, close, telling it to himself",
+"part": 17
+}
+]
+},
+{
+"scene": "Memory: Seren and the Line",
+"lines": [
+{
+"id": "T506",
+"src": "rest_lines.json seren",
+"t": "Last bell is an hour gone and the bay is hers. She has told Kael she is checking a gauge. It is nearly true.",
+"orig": "Last bell is an hour gone and the bay is hers. She has told Kael she is checking a gauge. It is nearly true.",
+"tag": "soft, following her",
+"part": 17
+},
+{
+"id": "T507",
+"src": "rest_lines.json seren",
+"t": "Her palm flat on the pipe, first. Then her ear. It is telling her something it has never told the gauge.",
+"orig": "Her palm flat on the pipe, first. Then her ear. It is telling her something it has never told the gauge.",
+"tag": "soft, following her",
+"part": 17
+},
+{
+"id": "T508",
+"src": "rest_lines.json seren",
+"t": "There is more going into this bank than comes out of it at the rack. Not much. A breath in every forty.",
+"orig": "There is more going into this bank than comes out of it at the rack. Not much. A breath in every forty.",
+"tag": "soft, following her",
+"part": 17
+},
+{
+"id": "T509",
+"src": "rest_lines.json seren",
+"t": "She follows it with her hand, under the grating, to where the main splits. A blind tee, capped, with a wheel nobody has painted a number on.",
+"orig": "She follows it with her hand, under the grating, to where the main splits. A blind tee, capped, with a wheel nobody has painted a number on.",
+"tag": "soft, following her",
+"part": 17
+},
+{
+"id": "T510",
+"src": "rest_lines.json seren",
+"t": "Somebody built a way round the meter into Bank Seven when the bank was built. Nobody on Crew Three has ever said so. Everybody on Crew Three walks round this grating.",
+"orig": "Somebody built a way round the meter into Bank Seven when the bank was built. Nobody on Crew Three has ever said so. Everybody on Crew Three walks round this grating.",
+"tag": "soft, following her",
+"part": 17
+},
+{
+"id": "T511",
+"src": "rest_lines.json seren",
+"t": "He does not look at her while he says it. He looks at the board, and the hooks.",
+"orig": "He does not look at her while he says it. He looks at the board, and the hooks.",
+"tag": "soft, following her",
+"part": 17
+},
+{
+"id": "T512",
+"src": "rest_lines.json seren",
+"t": "Her knife is on its hook. Three hundred and six. His is on the next one along.",
+"orig": "Her knife is on its hook. Three hundred and six. His is on the next one along.",
+"tag": "soft, following her",
+"part": 17
+},
+{
+"id": "T513",
+"src": "rest_lines.json seren",
+"t": "She touches his with one finger, so that it swings, and stops it again.",
+"orig": "She touches his with one finger, so that it swings, and stops it again.",
+"tag": "soft, following her",
+"part": 17
+},
+{
+"id": "T514",
+"src": "rest_lines.json seren",
+"t": "She does not open it. There is nobody in the ward tonight.",
+"orig": "She does not open it. There is nobody in the ward tonight.",
+"tag": "soft, following her",
+"part": 17
+},
+{
+"id": "T515",
+"src": "rest_lines.json seren",
+"t": "But she knows where it is now, and what it costs. And that on the day somebody opens it, there will have to be a name.",
+"orig": "But she knows where it is now, and what it costs. And that on the day somebody opens it, there will have to be a name.",
+"tag": "soft, following her",
+"part": 17
+}
+]
+},
+{
+"scene": "Memory: Lift Zero",
+"lines": [
+{
+"id": "T516",
+"src": "rest_lines.json lift",
+"t": "The whole tier was summoned to Ashgate. Nobody was told why. Nobody needed to be.",
+"orig": "The whole tier was summoned to Ashgate. Nobody was told why. Nobody needed to be.",
+"tag": "held down, telling it to himself",
+"part": 18
+},
+{
+"id": "T517",
+"src": "rest_lines.json lift",
+"t": "Lift Zero opened for the first time in eleven years.",
+"orig": "Lift Zero opened for the first time in eleven years.",
+"tag": "held down, telling it to himself",
+"part": 18
+},
+{
+"id": "T518",
+"src": "rest_lines.json lift",
+"t": "Light came out of it like water out of a broken main. Real light. Not Pillar light. It had a color none of you had a word for.",
+"orig": "Light came out of it like water out of a broken main. Real light. Not Pillar light. It had a color none of you had a word for.",
+"tag": "held down, telling it to himself",
+"part": 18
+},
+{
+"id": "T519",
+"src": "rest_lines.json lift",
+"t": "They came down in light. Tall and unhurried, robed in white that had never known a smudge. Their skin had never known soot. Their voices had never needed to be raised.",
+"orig": "They came down in light. Tall and unhurried, robed in white that had never known a smudge. Their skin had never known soot. Their voices had never needed to be raised.",
+"tag": "held down, telling it to himself",
+"part": 18
+},
+{
+"id": "T520",
+"src": "rest_lines.json lift",
+"t": "Standing near them felt like standing near the sun Seren painted. You could not look straight at them. You could not look away.",
+"orig": "Standing near them felt like standing near the sun Seren painted. You could not look straight at them. You could not look away.",
+"tag": "held down, telling it to himself",
+"part": 18
+},
+{
+"id": "T521",
+"src": "rest_lines.json lift",
+"t": "Cinderwell kneels. It is very good at kneeling.",
+"orig": "Cinderwell kneels. It is very good at kneeling.",
+"tag": "held down, telling it to himself",
+"part": 18
+},
+{
+"id": "T522",
+"src": "rest_lines.json lift",
+"t": "Your heart is a hammer. Your weight shifts to your feet. Mara feels it before you do.",
+"orig": "Your heart is a hammer. Your weight shifts to your feet. Mara feels it before you do.",
+"tag": "held down, telling it to himself",
+"part": 18
+},
+{
+"id": "T523",
+"src": "rest_lines.json lift",
+"t": "Every head in the square turns. She does not look at you. She is very, very careful not to look at you.",
+"orig": "Every head in the square turns. She does not look at you. She is very, very careful not to look at you.",
+"tag": "held down, telling it to himself",
+"part": 18
+},
+{
+"id": "T524",
+"src": "rest_lines.json lift",
+"t": "You get one knee off the ground. Mara's hand closes on your collar like a vise. Ivo throws his whole weight on your other arm.",
+"orig": "You get one knee off the ground. Mara's hand closes on your collar like a vise. Ivo throws his whole weight on your other arm.",
+"tag": "held down, telling it to himself",
+"part": 18
+},
+{
+"id": "T525",
+"src": "rest_lines.json lift",
+"t": "You stay down. It is the hardest thing you have ever done. You will do it again in your sleep, every night after.",
+"orig": "You stay down. It is the hardest thing you have ever done. You will do it again in your sleep, every night after.",
+"tag": "held down, telling it to himself",
+"part": 18
+},
+{
+"id": "T526",
+"src": "rest_lines.json lift",
+"t": "At the last moment, she does. And she smiles at you, like you just told her a terrible joke at a funeral.",
+"orig": "At the last moment, she does. And she smiles at you, like you just told her a terrible joke at a funeral.",
+"tag": "held down, telling it to himself",
+"part": 18
+}
+]
+},
+{
+"scene": "Memory: Last Bell",
+"lines": [
+{
+"id": "T527",
+"src": "rest_lines.json bell",
+"t": "They did not do it in the dark. The Authority believes in witnesses. All of Crew Three, front row. Tavi too. Especially Tavi.",
+"orig": "They did not do it in the dark. The Authority believes in witnesses. All of Crew Three, front row. Tavi too. Especially Tavi.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T528",
+"src": "rest_lines.json bell",
+"t": "Somewhere in the back row, someone starts to hum the shift song. Then another. Then all of Crew Three, low, through closed teeth.",
+"orig": "Somewhere in the back row, someone starts to hum the shift song. Then another. Then all of Crew Three, low, through closed teeth.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T529",
+"src": "rest_lines.json bell",
+"t": "A Warden drives a halberd butt into Hollis the welder. He folds without a sound. The humming stops. The silence after is worse.",
+"orig": "A Warden drives a halberd butt into Hollis the welder. He folds without a sound. The humming stops. The silence after is worse.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T530",
+"src": "rest_lines.json bell",
+"t": "The Wardens haul the furnace doors open. The heat hits the back row like a slap. The whole bay turns the color of a wound.",
+"orig": "The Wardens haul the furnace doors open. The heat hits the back row like a slap. The whole bay turns the color of a wound.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T531",
+"src": "rest_lines.json bell",
+"t": "Her boots scrape on the grating. She is not crying. You will hate yourself, later, for being proud of that.",
+"orig": "Her boots scrape on the grating. She is not crying. You will hate yourself, later, for being proud of that.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T532",
+"src": "rest_lines.json bell",
+"t": "She lifts her hand so you can see the brass washer on her finger, catching the fire.",
+"orig": "She lifts her hand so you can see the brass washer on her finger, catching the fire.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T533",
+"src": "rest_lines.json bell",
+"t": "You scream her name until something in your throat tears and the sound turns to nothing. Mara's forearm locks across your chest. She is crying too. You will never forgive her for that. You will never forgive anyone for anything.",
+"orig": "You scream her name until something in your throat tears and the sound turns to nothing. Mara's forearm locks across your chest. She is crying too. You will never forgive her for that. You will never forgive anyone for anything.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T534",
+"src": "rest_lines.json bell",
+"t": "Three steps. You make it three steps. A Warden's halberd takes you across the ribs and the grating comes up to meet your face. You taste iron. You crawl. Ivo lands on your back, sobbing, holding you down, saying sorry, sorry, sorry.",
+"orig": "Three steps. You make it three steps. A Warden's halberd takes you across the ribs and the grating comes up to meet your face. You taste iron. You crawl. Ivo lands on your back, sobbing, holding you down, saying sorry, sorry, sorry.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T535",
+"src": "rest_lines.json bell",
+"t": "You hold her eyes. You do not look away. Not for one second of what comes next. Whatever it costs. You owe her that. You owe her everything.",
+"orig": "You hold her eyes. You do not look away. Not for one second of what comes next. Whatever it costs. You owe her that. You owe her everything.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T536",
+"src": "rest_lines.json bell",
+"t": "She walks the last of it herself. They do not have to push her. She would not give them that.",
+"orig": "She walks the last of it herself. They do not have to push her. She would not give them that.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T537",
+"src": "rest_lines.json bell",
+"t": "The doors close.",
+"orig": "The doors close.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T538",
+"src": "rest_lines.json bell",
+"t": "Ash sifts down from the furnace vents. It lands in your hair. On your hands. You do not brush it off. You will never brush it off.",
+"orig": "Ash sifts down from the furnace vents. It lands in your hair. On your hands. You do not brush it off. You will never brush it off.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T539",
+"src": "rest_lines.json bell",
+"t": "The Warden is faster than thought. You are on the floor again. Your ear is ringing.",
+"orig": "The Warden is faster than thought. You are on the floor again. Your ear is ringing.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T540",
+"src": "rest_lines.json bell",
+"t": "You memorize her. The exact gold of her eyes. The tiny scar at her hairline, the only flaw on her. The way she smells, like rain you have never felt.",
+"orig": "You memorize her. The exact gold of her eyes. The tiny scar at her hairline, the only flaw on her. The way she smells, like rain you have never felt.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T541",
+"src": "rest_lines.json bell",
+"t": "Something in you goes quiet, and stays quiet.",
+"orig": "Something in you goes quiet, and stays quiet.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T542",
+"src": "rest_lines.json bell",
+"t": "Something else wakes up, and does not go back to sleep.",
+"orig": "Something else wakes up, and does not go back to sleep.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T543",
+"src": "rest_lines.json bell",
+"t": "Two days later, a tin arrives at your door. Authority grey, with a little sun stamped on the lid.",
+"orig": "Two days later, a tin arrives at your door. Authority grey, with a little sun stamped on the lid.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T544",
+"src": "rest_lines.json bell",
+"t": "Inside: a cup of ash. Less than you would think. And a brass washer, blackened, still round.",
+"orig": "Inside: a cup of ash. Less than you would think. And a brass washer, blackened, still round.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T545",
+"src": "rest_lines.json bell",
+"t": "And an invoice. Commitment fuel. Fourteen scrip, deducted from future wages. Gratitude is breath.",
+"orig": "And an invoice. COMMITMENT FUEL — 14 SCRIP, deducted from future wages. GRATITUDE IS BREATH.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+},
+{
+"id": "T546",
+"src": "rest_lines.json bell",
+"t": "They returned the ring. They kept the girl. And they sent you the bill for the fire.",
+"orig": "They returned the ring. They kept the girl. And they sent you the bill for the fire.",
+"tag": "barely holding, telling it to himself",
+"part": 18
+}
+]
 }
 ]

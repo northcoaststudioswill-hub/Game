@@ -131,3 +131,7 @@
 [shouting in battle] Hold there! Hold!
 
 [shouting in battle] On your feet!
+
+[flat, decided] Keep him.
+
+[flat, decided] Turn him out of the valley.

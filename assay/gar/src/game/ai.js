@@ -293,8 +293,24 @@ export class CadetAI {
   // a file coming on while the fight is going: at a run, together, from out of the picture, and he is nobody's to fight until he is on the ground
   arrive(dt) {
     const me = this.me, q = me.coming, dx = q.x - me.pos.x, dz = q.z - me.pos.z, l = Math.hypot(dx, dz) || 1; q.t += dt; me.guarding = false; me.lockFace = null; me.c.wear.uTele.value = 0;
-    if (l < 0.5 || q.t > 6 || (q.near() < 2 && me.world.walkable(me.pos.x, me.pos.z))) { me.coming = null; me.speedMax = q.speed; this.rethink = 0; this.cool = Math.max(this.cool, 0.5); return; }
-    if (me.busy()) me.move.set(0, 0); else me.move.set(dx / l, dz / l);
+    if (q.halt == null && q.on && !q.in && l < 0.6) { q.in = q.t; }   /* on to the ground: and he does not stop at the edge of it, where nobody can see him */
+    if (q.in) return this.pullUp(dt, q);
+    if (l < 0.5 || q.t > 6 || (q.near() < 2 && me.world.walkable(me.pos.x, me.pos.z))) { this.arrived(q); return; }
+    if (me.busy()) { me.move.set(0, 0); return; }
+    let mx = dx / l, mz = dz / l; for (const w of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) { const c = Math.cos(w), n = Math.sin(w), x = (dx * c - dz * n) / l, z = (dx * n + dz * c) / l; if (Math.max(me.world.waterDepth(me.pos.x + x * 0.35, me.pos.z + z * 0.35), me.world.waterDepth(me.pos.x + x * 0.7, me.pos.z + z * 0.7)) < 0.46) { mx = x; mz = z; break; } }   /* round a hole in the river, not against the side of it */
+    me.move.set(mx, mz);
+  }
+  arrived(q) { const me = this.me; me.coming = null; me.guarding = false; me.speedMax = q.speed; this.rethink = 0; this.cool = Math.max(this.cool, 0.5); }
+  // on an ordinary day (OURS): the file runs on in to where he can be seen, pulls up together a few paces off, and the blades come up. Then it is a fight
+  pullUp(dt, q) {
+    const me = this.me; if (me.state === 'down' || me.state === 'hit' || me.state === 'stagger') return this.arrived(q);   /* somebody has got to him first */
+    let foe = null, d = 1e9; for (const c of this.pick ? this.pick() : []) if (c.alive() && !c.coming) { const l = c.pos.distanceTo(me.pos); if (l < d) { d = l; foe = c; } }
+    if (!foe) return this.arrived(q); const x = (foe.pos.x - me.pos.x) / (d || 1), z = (foe.pos.z - me.pos.z) / (d || 1);
+    if (q.halt == null) {
+      if (d > 4.6 && q.t - q.in < 2.6) { let mx = x, mz = z; for (const b of this.ring.all) if (b !== this && b.me.alive()) { const ox = me.pos.x - b.me.pos.x, oz = me.pos.z - b.me.pos.z, l = Math.hypot(ox, oz); if (l < 1.3 && l > 0.01) { mx += ox / l * 0.7; mz += oz / l * 0.7; } } const l = Math.hypot(mx, mz) || 1; me.move.set(mx / l, mz / l); return; }
+      q.halt = 0; }
+    q.halt += dt; me.move.set(0, 0); me.lockFace = foe.pos; me.speedMax = q.speed; me.guarding = q.halt > 0.12 + (this.i % 3) * 0.07;
+    if (q.halt > 0.62 || d < 2.2) this.arrived(q);
   }
   update(dt) {
     const me = this.me, ring = this.ring, o = this.o;
@@ -334,8 +350,12 @@ export class CadetAI {
     const reachOut = o.long ? 0.75 : 0;
     const D = foe.player ? ring.day : null, loose = D?.type === 'skirmish', off = D?.type === 'blade' && D.lead?.alive() && D.lead !== me, shy = (!!D && D.shy > 0 && me !== D.lead) || this.scare > 0;
     const early = this.way === 'early' && !this.led(), lead = this.way === 'lead' && ring.all.some(b => b !== this && b.me.alive());   /* one who has been told when does not go early */
-    const want = 1.9 + reachOut + (this.i % 3) * 0.35 + (this.cool > 0.6 && foe.player ? 0.5 : 0) + (loose && this.cool > 0.4 ? 0.9 : 0) + (off ? 2.1 : 0) + (shy ? 2.4 : 0) + (early ? 1.3 : 0) + (lead ? 2.2 : 0) + (this.way === 'wait' ? 0.45 : 0);
+    // the one who has stood ready longest goes next: the others leave it to him. (Whoever stood nearest used to take every turn, and one of them could stand a whole fight out)
+    const after = D && D.type !== 'blade' && this.cool <= 0 && ring.all.some(b => b !== this && b.cool < -2.5 && b.cool > -6.5 && b.cool < this.cool - 1 && b.foe === foe && b.way !== 'lead' && !(b.scare > 0) && b.me.alive() && !b.me.coming && !b.me.busy() && b.me.pos.distanceTo(foe.pos) < 3.5);
+    const his = !after && this.cool <= 0 && !shy && !off && !lead && foe.alive() && foe.state !== 'down' && this.free(foe);   /* it is his turn: he steps in to where he can reach. (He used to walk round at arm's length and a bit for good) */
+    const want = his ? Math.min(2.3, 1.9 + (this.i % 3) * 0.2) + reachOut : 1.9 + reachOut + (this.i % 3) * 0.35 + (this.cool > 0.6 && foe.player ? 0.5 : 0) + (loose && this.cool > 0.4 ? 0.9 : 0) + (off ? 2.1 : 0) + (shy ? 2.4 : 0) + (early ? 1.3 : 0) + (lead ? 2.2 : 0) + (this.way === 'wait' ? 0.45 : 0);
     if (early && (this.jig -= dt) < 0) { this.jig = 0.35 + Math.random() * 0.6; if (Math.random() < 0.6) this.circle *= -1; }   /* he cannot keep his feet still */
+    if (Math.abs(d - want) < 0.5 && !me.world.walkable(me.pos.x + side.x * this.circle * 0.9, me.pos.z + side.z * this.circle * 0.9)) this.circle *= -1;   /* the edge of the ground: round the other way */
     const mv = new THREE.Vector3();
     if (d > want + 0.25) mv.add(toFoe);
     else if (d < want - 0.4) mv.addScaledVector(toFoe, -0.8);
@@ -347,6 +367,7 @@ export class CadetAI {
     me.move.set(mv.x, mv.z).multiplyScalar(d > 4 ? 1 : loose || shy ? 0.88 : 0.62);
     if (shy || (off && d > 2.3)) return;
     if (lead && d > 2.3) return;
+    if (after) return;
     if (d < 2.6 + reachOut + (early ? 1.35 : 0) && this.cool <= 0 && foe.alive() && foe.state !== 'down' && this.free(foe)) {
       this.take(foe);
       const r = Math.random();

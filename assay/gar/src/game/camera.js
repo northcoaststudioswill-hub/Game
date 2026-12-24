@@ -23,9 +23,9 @@ export class FightCamera {
       const t = new THREE.Vector3().lerpVectors(new THREE.Vector3(...s.from[1]), new THREE.Vector3(...s.to[1]), e);
       this.cam.position.copy(p); this.solid?.(this.cam.position, t); this.cam.lookAt(t); this.focus.copy(t);   /* a shot never starts inside a tent, a tree or a shoulder */
     } else {
-      const want = a.clone().lerp(b || a, b ? 0.5 : 0); want.y += 0.7;
+      const want = a.clone().lerp(b || a, b ? 0.5 : 0); want.y += 0.7; if (this.lean) want.add(this.lean);   /* toward something he has not been looking at */
       const sep = b ? a.distanceTo(b) : 0;
-      const z = THREE.MathUtils.clamp(0.85 + sep * 0.05, 0.85, 1.35) * this.zoom;
+      const z = THREE.MathUtils.clamp(0.85 + sep * 0.05, 0.85, 1.35) * this.zoom * (this.wide || 1);
       this.focus.lerp(want, this.snap ? 1 : Math.min(1, dt * 4)); this.snap = false;
       const d = this.dist * z;
       const off = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)).multiplyScalar(d);

@@ -1184,7 +1184,7 @@ function spawnFoe(ty, k = 0, n = 1) {
   if (G.house) housePool(G.house);
   f.kind = ty; dress(f, o); f.c.root.visible = true; if (f.gaveUp) rise(f);
   fresh(f); freshWear(f); f.place(); f.anim.replant(); f.anim.cape?.teleport();
-  if (W) { f.coming = { x: to[0], z: to[1], t: 0, speed: f.speedMax, near: () => f.pos.distanceTo(K.pos) }; f.speedMax = Math.max(4.7, f.speedMax); }
+  if (W) { f.coming = { x: to[0], z: to[1], t: 0, speed: f.speedMax, on: !R.set, near: () => f.pos.distanceTo(K.pos) }; f.speedMax = Math.max(4.7, f.speedMax); }
   f.ai?.drop();
   f.ai = new CadetAI(f, () => [K, ...G.allies], G.ring, R.spawned, o);
   if (G.ring.day?.broke && G.ring.day.room === R) shaken(f);   /* he has seen what he is running into */
@@ -1455,6 +1455,25 @@ function dayTick(dt) {
       f.ai?.drop(); f.gaveUp = true; const yaw = Math.atan2(-dx, -dz), fx = Math.sin(yaw), fz = Math.cos(yaw); onKnees(f, f.pos.clone(), yaw); layBlade(f, at.x + fx * 0.62 + fz * 0.1, at.z + fz * 0.62 - fx * 0.1, yaw + 1.4); G.time.slow = Math.max(G.time.slow, 0.35); }
   }
 }
+// More of them (OURS). They are heard running before they are seen. Whoever is still up looks round, and gives ground to them so as not to be the only one;
+// one of his own sees it, and then another; he looks; and the picture leans that way, far enough to have them in it, and comes back when they are in
+function moreOf(R) {
+  const who = G.foes.filter(f => f.coming && f.hp > 0); if (!who.length) return; const K = G.kael, D = G.ring.day, on = G.more = { room: R, who, t: 0, foot: 0, u: G.more?.u || 0 };
+  if (D && !D.broke) D.shy = Math.max(D.shy, 1.5);
+  G.foes.filter(f => f.hp > 0 && !f.coming && f.ai).forEach((f, i) => { f.glance = { at: who[i % who.length], from: G.t + 0.12 + i * 0.16, until: G.t + 0.95 + i * 0.16 }; });
+  const at = who[0].pos; G.allies.filter(a => a.alive() && a.state !== 'down').sort((a, b) => a.pos.distanceTo(at) - b.pos.distanceTo(at)).slice(0, 2).forEach((a, i) => { a.glance = { at: who[i % who.length], from: G.t + 0.2 + i * 0.35, until: G.t + 1.25 + i * 0.35 }; a.sayF = { face: i ? 'stern' : 'worry', until: G.t + 1.6 + i * 0.35 }; });
+  on.eye = K.pos.distanceTo(at) < 26;
+}
+const _lean = new THREE.Vector3();
+const moreOver = () => { G.more = null; G.cam.lean = null; G.cam.wide = 1; };
+function moreTick(dt) {
+  const M = G.more; if (!M) return; const K = G.kael, up = M.who.filter(f => f.hp > 0); M.t += dt;
+  if (!up.length && !M.in) M.in = M.t;
+  const run = up.filter(f => f.coming && f.coming.halt == null); if (run.length) M.foot -= dt; if (run.length && M.foot <= 0) { M.foot = 0.29 / run.length + Math.random() * 0.03; const d = Math.min(...run.map(f => f.pos.distanceTo(K.pos))); if (d < 18) Audio.play('step', 0.85 * (1 - d / 20)); }
+  if (!run.length && !M.in) M.in = M.t; M.u += ((M.in && M.t > M.in + 0.15 || M.t > 4.5 ? 0 : 1) - M.u) * Math.min(1, dt * 4); const u = M.u; if (u < 0.01 && M.in) return moreOver(); if (!up.length) { G.cam.lean?.multiplyScalar(Math.max(0, 1 - dt * 4)); G.cam.wide = 1 + 0.13 * u; return; }
+  _lean.set(0, 0, 0); for (const f of up) _lean.add(f.pos); _lean.multiplyScalar(1 / up.length).sub(K.pos).setY(0); const l = _lean.length() || 1; G.cam.lean = _lean.multiplyScalar(Math.min(2.4, l * 0.3) / l * u); G.cam.wide = 1 + 0.13 * u;
+}
+function seesMore(K) { const M = G.more; if (!M?.eye || M.t < 0.3 || M.t > 1.2 || !K.composed()) return null; const f = M.who.find(q => q.hp > 0); return f ? _seen.copy(f.headPos()) : null; }
 // the day goes on: Teal keeps coming until its file is spent
 function roomTick(dt) {
   const R = G.room; if (!R || R.done) return;
@@ -1466,16 +1485,16 @@ function roomTick(dt) {
     const B = BOSSES[R.set]; think(B.voice.at.map(v => v[1]), 1 - (R.spawned - G.foes.filter(f => f.hp > 0).length) / Math.max(1, R.roster.length), { gap: 3.6 });
     if (B.voice.wave && !R.waved && R.spawned >= R.roster.length * 0.5) { R.waved = true; if (R.set === 'valley') { Audio.play('horn', 3); twoHouses('second'); } say(B.voice.wave, 3.2); G.kael.fury = 100; }   // canon: the second wave fills the reserve
   }
-  warTick(); dayTick(dt);
+  warTick(); dayTick(dt); moreTick(dt);
   for (const c of [...G.foes, ...G.allies]) if (c.state === 'down' && c.hp > 0 && c.t > 1.1) c.getUp();
   const up = standing(), left = R.roster.length - R.spawned;
   if (left > 0) {
     R.next -= dt;
     const cap = Math.min(R.field, G.pool.length);
     if (cap - up >= Math.min(R.type === 'battle' ? 2 : R.group, left) && (R.next <= 0 || up === 0)) {
-      const n = Math.min(R.group, left, cap - up); let made = 0;
+      const n = Math.min(R.group, left, cap - up), was = R.spawned; let made = 0;
       for (let k = 0; k < n; k++) if (spawnFoe(R.roster[R.spawned], k, n)) made++;
-      if (made) { R.side++; R.next = (R.type === 'battle' ? 1.1 : 1.8) + Math.random() * 1.2; } else R.next = 0.4;
+      if (made) { if (was && !R.set) moreOf(R); R.side++; R.next = (R.type === 'battle' ? 1.1 : 1.8) + Math.random() * 1.2; } else R.next = 0.4;
     }
     R.gap = 0; return;
   }
@@ -4831,7 +4850,7 @@ G.renderer = renderer; G.scene = scene;
 // the graphics card can drop the page (memory, a tab in the background): say so instead of freezing on a black screen
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); let d = document.getElementById('gllost'); if (!d) { d = document.body.appendChild(document.createElement('div')); d.id = 'gllost'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;padding:12px 16px;background:#5a1a12;color:#f2ead6;font:14px/1.5 monospace;z-index:999;text-align:center'; } d.textContent = 'The graphics were lost (the device ran short of memory). Waiting for them to come back; if they do not, reload the page. Progress is saved.'; });
 renderer.domElement.addEventListener('webglcontextrestored', () => document.getElementById('gllost')?.remove());
-G.dev = { crowd: () => CROWD, crowdTick, tempers: TEMPERS, fallen: () => FALLEN, kind: (f, k) => { f.kind = k; dress(f, FOES[k]); }, ally: (f, k, day) => dress(f, allyOf(k, 3, day)), wood: woodScene, bread, remembers, offer: () => offer(G.run, G.ledger), LOD, closeUp, muster, ranks: () => RANKS, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
+G.dev = { voice: Voice, crowd: () => CROWD, crowdTick, tempers: TEMPERS, fallen: () => FALLEN, kind: (f, k) => { f.kind = k; dress(f, FOES[k]); }, ally: (f, k, day) => dress(f, allyOf(k, 3, day)), wood: woodScene, bread, remembers, offer: () => offer(G.run, G.ledger), LOD, closeUp, muster, ranks: () => RANKS, folk: folkFighter, boss: bossFighter, goRoom: (i) => enterRoom(i), climb: () => stackClimb(), startRun, eleven: () => doAction('eleven'), bosses: BOSSF, recall: (id) => recall(id, null) };
 G.dbg = { kill() { const K = G.kael; for (const f of G.foes) if (f.hp > 0) { f.hp = 0; f.fall(K.pos.clone().sub(f.pos).setY(0).normalize(), false, 3); putDown(f, null); } } };
 // dev: a crude sparring partner plays Kael (?bot=1), for soak tests
 G.bot = !!Q.get('bot');
@@ -5005,7 +5024,7 @@ function loop(now) {
   K.atEase = !!G.ease || !!G.trek || (G.enc === 'walk' && !G.walk?.foe);
   // eyes: Kael on the nearest man, every man on Kael
   const near = G.mode === 'fight' ? pickTarget(9) : null;
-  K.anim.look = (G.mode === 'fight' && (seesOurs(K) || watched(K))) || (near ? near.headPos() : null); lyingTick(dt * ts);
+  K.anim.look = (G.mode === 'fight' && (seesOurs(K) || watched(K) || seesMore(K))) || (near ? near.headPos() : null); lyingTick(dt * ts);
   K.c.expr?.update(dt * ts, (G.mode !== 'fight' && cueOf(K)?.face) || kaelFace(), talking(K));
   if (G.mode === 'fight') { for (const f of G.foes) if (f === G.vant || f === G.dorian) carriage(f); }
   else for (const f of [G.vant, G.dorian]) if (f?.c.root.visible) f.c.wear.uTele.value *= Math.exp(-dt * 9);   /* a scene can stop him in the middle of a wind-up: the glow of it does not stay on him */
@@ -5013,8 +5032,8 @@ function loop(now) {
   if (G.dorian?.c.expr && G.dorian.c.root.visible) G.dorian.c.expr.update(dt * ts, cueOf(G.dorian)?.face || foeFace(G.dorian, 'worry', 'fear'), talking(G.dorian));
   for (const f of [...G.foes, ...G.allies]) if (f.faces && f.c.expr && f.c.root.visible) f.c.expr.update(dt * ts, cueOf(f)?.face || foeFace(f, f.faces[0], f.faces[1]), talking(f));
   if (G.walk) for (const o of G.walk.folk) if (o.f.c.expr && o.f.c.root.visible && !G.foes.includes(o.f)) o.f.c.expr.update(dt * ts, cueOf(o.f)?.face || o.bizFace || o.face1 || 'mask', talking(o.f) || (!!o.mutter && G.mouth() === null));   /* the camp: each face at rest in its own way, and the one speaking moves its mouth */
-  for (const f of G.foes) { const at = f.ai?.foe && f.ai.foe !== K && f.ai.foe.alive() ? f.ai.foe : K; f.anim.look = f.glance && f.glance.until > G.t ? f.glance.at.headPos() : G.mode === 'fight' || G.mode === 'intro' ? at.headPos() : null; }
-  for (const f of G.allies) f.anim.look = G.mode === 'fight' && f.ai?.foe?.alive() ? f.ai.foe.headPos() : null;
+  for (const f of G.foes) { const at = f.ai?.foe && f.ai.foe !== K && f.ai.foe.alive() ? f.ai.foe : K; f.anim.look = f.glance && f.glance.until > G.t && !(f.glance.from > G.t) ? f.glance.at.headPos() : G.mode === 'fight' || G.mode === 'intro' ? at.headPos() : null; }
+  for (const f of G.allies) f.anim.look = G.mode === 'fight' && f.glance?.until > G.t && f.glance.from <= G.t && !f.ai?.tend ? f.glance.at.headPos() : G.mode === 'fight' && f.ai?.foe?.alive() ? f.ai.foe.headPos() : null;
   // out of a fight each of the ones who fight stands about like the rest of the House, and looks round at who is speaking, late or soon
   { const sp = G.mode !== 'fight' && heard(); for (const L of [G.foes, G.allies]) for (const f of L) { const w = f.anim.waits; if (!w) continue; w.on = G.mode !== 'fight' && f.state === 'idle' && !f.guarding; if (sp && L === G.allies && HEARD.f !== f && G.t - HEARD.t > 0.2 + w.ph * 0.9) f.anim.look = sp; } }
   if (G.walk && G.mode === 'cine') for (const o of G.walk.folk) { if (o.guard || o.f === G.walk.foe || !o.f.c.root.visible) continue; const sp = G.talkSp && G.talkSp !== o.f ? G.talkSp : K; if (o.f.pos.distanceTo(K.pos) < 4.5 || G.talkSp === o.f) o.f.anim.look = nodAt(sp, o.f); }   /* in a scene, the camp turns to whoever is talking */
@@ -5067,6 +5086,7 @@ function loop(now) {
   // the camera holds Kael and whoever he is fighting
   let other = null;
   if (G.mode === 'fight') { const t = pickTarget(12); other = t ? (t.lift ? t.pos.clone().setY(t.pos.y + t.lift * 0.75) : t.pos) : null; }   /* a man in the air is framed where he is */
+  if (G.more && (G.mode !== 'fight' || G.room !== G.more.room || G.more.t > 7)) moreOver();
   G.cam.update(dt, K.lift ? K.pos.clone().setY(K.pos.y + K.lift * 0.75) : K.pos, other);
   { const on = G.cam.shot ? 1 : 0, k = G.key; k.intensity += (on * 1.5 - k.intensity) * Math.min(1, dt * 4);
     if (on) { const f = G.cam.focus, c = camera.position, side = new THREE.Vector3(c.z - f.z, 0, f.x - c.x).normalize(); k.position.copy(c).addScaledVector(side, 1.5).add(new THREE.Vector3(0, 2.5, 0)); k.target.position.copy(f); } }
