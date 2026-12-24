@@ -30,7 +30,7 @@ const JAR = [[0, 0], [0.09, 0.01], [0.19, 0.1], [0.23, 0.22], [0.2, 0.35], [0.11
 function jarGeo(h, seed, size = 1) {
   const out = JAR.filter(([, y]) => y < h - 0.02); let r = 0.13;
   for (let i = 1; i < JAR.length; i++) if (JAR[i][1] >= h - 0.02) { const [a, b] = [JAR[i - 1], JAR[i]], t = Math.min(1, (h - a[1]) / (b[1] - a[1])); r = a[0] + (b[0] - a[0]) * t; break; }
-  const n = out.length, pts = [...out, [r, h], [r - 0.016, h], ...out.slice(1).reverse().map(([a, y]) => [Math.max(0.001, a - 0.018), y + 0.015]), [0, 0.02]], seg = 14;
+  const n = out.length, pts = [...out, [r, h], [r - 0.016, h], ...out.slice(1).reverse().map(([a, y]) => [Math.max(0.001, a - 0.018), y + 0.015]), [0, 0.02]], seg = 11;
   const g = new THREE.LatheGeometry(pts.map(([a, y]) => new THREE.Vector2(a * size + 1e-4, y * size)), seg), P = g.attributes.position, m = pts.length;
   if (h < 0.49) { for (let s = 0; s <= seg; s++) { const d = (hash((s % seg) * 5.7 + seed) - 0.45) * 0.15 * size; for (const j of [n, n + 1]) { const k = s * m + j; P.setY(k, Math.max(0.03, P.getY(k) + d)); } } g.computeVertexNormals(); }
   return g;
@@ -84,7 +84,7 @@ export class DescentDetail {
   /** A ring worn or cut in a flat top: a dark groove round a paler middle. */
   _ring(M, x, y, z, r, a, seed) {
     M.spot(x, y, z, r * 0.9, r * 0.9, PALE, 0.35, { soft: 0.4, seg: 10 });
-    const q = []; for (let i = 0; i <= 14; i++) { const t = i / 14 * Math.PI * 2; q.push([x + Math.cos(t) * r * (1 + 0.04 * (hash(seed + i % 14) - 0.5)), y, z + Math.sin(t) * r]); }
+    const q = []; for (let i = 0; i <= 10; i++) { const t = i / 10 * Math.PI * 2; q.push([x + Math.cos(t) * r * (1 + 0.04 * (hash(seed + i % 10) - 0.5)), y, z + Math.sin(t) * r]); }
     M.strip(q, 0.045, SCORE, a, { ends: false });
   }
 

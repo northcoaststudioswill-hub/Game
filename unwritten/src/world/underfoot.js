@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { TAU, clamp01, makeRng, noise2, smoothstep } from '../core/math.js';
 import { ROW } from './strata.js';
-import { lowMats, looseMat } from '../low/ground/mat.js';
+import { lowMats, looseMat, detail } from '../low/ground/mat.js';
 import { fillTiles } from '../low/ground/tex.js';
 import * as S from '../low/ground/shapes.js';
 import { bed, grassGeo, headGeo, reedGeo, bushGeo, tintGrowth } from '../low/wild/shapes.js';
@@ -34,6 +34,30 @@ export function grounded(geo, floorD, pan = 1) {
   geo.setAttribute('aGrd', new THREE.BufferAttribute(a, 4, true)); return geo;
 }
 export const nearMats = lowMats;
+
+/** The valley's own ground (firstStratum.js) with the same near detail: its last line in the north and the mica in its sand,
+ *  both of which the Low Country's version puts out, stay as they are. */
+export function valleyGround(mat) {
+  detail(mat); const base = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  mat.onBeforeCompile = (sh, r) => {
+    base.call(mat, sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace(/float lineZ = [^;]*;/, 'float lineZ = -41.6 + sin(vWPos.x * 0.21) * 0.22 + (nB.r - 0.5) * 0.06;').replace('float cut = 0.0 * dl; float cut0 = 1.0 -', 'float cut = 1.0 -').replace('* fg * 0.0;', '* fg * 6.5;');
+  };
+  mat.customProgramCacheKey = () => key + '+valley'; return mat;
+}
+/** aGrd for it: stones where the land steepens and off the trodden paths, dried clay where water has stood and gone.
+ *  path(x, z): metres from a path; water(x, z): metres from the stream's edge; lived(x, z): 0..1, where people
+ *  live and the ground is swept and trodden. */
+export function groundedValley(geo, path, water, lived) {
+  const P = geo.attributes.position, N = geo.attributes.normal, n = P.count, a = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const x = P.getX(i), z = P.getZ(i), ny = N.getY(i), p = path(x, z), w = water(x, z), b = noise2(x * 0.31 - 3, z * 0.31 + 19), c = noise2(x * 0.11 + 31, z * 0.11 - 7);
+    const flat = smoothstep(0.93, 0.985, ny), dry = Math.max(smoothstep(0.59, 0.7, c * 0.75 + b * 0.25), smoothstep(1.2, 2.2, w) * smoothstep(5.5, 3.4, w) * smoothstep(0.4, 0.62, c));
+    const L = lived(x, z), pan = dry * flat * smoothstep(1.6, 2.8, p) * smoothstep(0.6, 1.6, w) * (1 - L);
+    a[i * 4] = pan * 255; a[i * 4 + 1] = clamp01(0.05 + 0.5 * (1 - flat) * (0.4 + b) + 0.42 * smoothstep(0.44, 0.28, c) * smoothstep(1, 3, p) + 0.3 * smoothstep(3.2, 0.4, w) * b) * (1 - pan) * (1 - 0.5 * L) * 255;
+  }
+  geo.setAttribute('aGrd', new THREE.BufferAttribute(a, 4, true)); return geo;
+}
 
 let _kit = null;
 function kit(world) {

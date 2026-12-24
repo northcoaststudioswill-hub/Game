@@ -33,7 +33,7 @@ export function stairWorks(strata) {
     for (const s of [-1, 1]) {
       const n = hash(i * 2.3 + s * 7), low = i / S.N; if (n > 0.34 + 0.5 * low || SET.some(([t, q]) => q === s && Math.abs(t - i) < 1)) continue;
       const y = treadY(i), rz = 0.4 + 0.75 * hash(i * 5.1 + s) * (0.5 + low);
-      sand.push(mound((X, Z) => (Math.abs(Z - S.z) > 2.12 ? y - 0.8 : y), coord, { x: treadX(i) + 0.05, z: S.z + s * 1.98, rx: 0.44 + 0.16 * hash(i + s * 3), rz, h: 0.05 + 0.1 * n + 0.05 * low, seed: i + s * 40, mask: 0.7, ns: 12 }));
+      sand.push(mound((X, Z) => (Math.abs(Z - S.z) > 2.12 ? y - 0.8 : y), coord, { x: treadX(i) + 0.05, z: S.z + s * 1.98, rx: 0.44 + 0.16 * hash(i + s * 3), rz, h: 0.05 + 0.1 * n + 0.05 * low, seed: i + s * 40, mask: 0.7, ns: 9 }));
     }
   }
   return { geos, sand, boxes, stones };
@@ -53,7 +53,7 @@ export function roundWorks(strata) {
   const NF = 40, RF = 8.75;
   for (let i = 0; i < NF; i++) {
     const a = (i + 0.5) / NF * TAU, keep = noise2(Math.sin(a) * 2.1 + 4, Math.cos(a) * 2.1 + 9); if (keep < 0.44) continue;
-    if (hash(i * 2.9) < 0.6) sand.push(mound(groundAt, () => 44.8, { x: A.x + Math.sin(a + 0.06) * (RF - 1 + 1.6 * hash(i * 6.1)), z: A.z + Math.cos(a + 0.06) * (RF - 1 + 1.6 * hash(i * 6.1)), rx: 0.6 + 0.6 * hash(i), rz: 0.35 + 0.3 * hash(i * 3), h: 0.07, yaw: a + 0.3, seed: i + 200, ns: 12, mask: 0.7 }));
+    if (hash(i * 2.9) < 0.6) sand.push(mound(groundAt, () => 44.8, { x: A.x + Math.sin(a + 0.06) * (RF - 1 + 1.6 * hash(i * 6.1)), z: A.z + Math.cos(a + 0.06) * (RF - 1 + 1.6 * hash(i * 6.1)), rx: 0.6 + 0.6 * hash(i), rz: 0.35 + 0.3 * hash(i * 3), h: 0.07, yaw: a + 0.3, seed: i + 200, ns: 9, mask: 0.7 }));
     for (const [r, w] of [[RF, 0.5], [RF - 0.98, 0.42]]) {
       if (r < RF && keep < 0.56) continue;
       const x = A.x + Math.sin(a) * r, z = A.z + Math.cos(a) * r, hx = r * TAU / NF / 2 - 0.035;
