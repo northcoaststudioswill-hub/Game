@@ -5,6 +5,8 @@
 //   node tools/strands.cjs --shot coat.step out.jpg [--size 390x760] [--frames 8] [--cols 4] [--how took:0] [--from x,z] [--state '{"coat":"in"}'] [--hour h] [--quality high] [--nobridge]
 //   node tools/strands.cjs --life left|all [--log f]    a whole life past them, or after every one of them: see the head of `life`
 //   node tools/strands.cjs --breaks                     everything that can interrupt a moment
+//   node tools/strands.cjs --pages [--touch|--keys] the line of days and the rows on Today, by hand; hints; the page at bed; another life
+//   node tools/strands.cjs --saves old.html            saves made by an older build
 //   node tools/strands.cjs --cost                       draws, triangles and time
 // `example` can be named anywhere; it is put in for the occasion. PAGE=dist/game.html for the release build (build it first: sh tools/gb.sh).
 const path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process'), root = path.resolve(__dirname, '..');
@@ -98,6 +100,26 @@ const press = async (page, b) => page.evaluate((b) => { const p = window.__pad; 
       if (more === 'offer') { await ev(() => window.S.step(12)); await snap(); await ev((key) => { window.S.run(key).take(); window.S.step(20); }, key); } if (more === 'page') { await ev(() => window.S.step(25)); await snap(); await ev((p) => { const { G } = window.__api, o = G.dialog?.opts; if (o?.length) G.ui.dialogue.pick(o.length > 1 && !/Go on|Leave/.test(o.map((q) => q[0]).join()) ? p : o.length - 1); window.S.step(8); }, picks[pi] ?? 0); if (/\?/.test('?')) pi += 0; } if (more === 'over') { await snap(); break; } }
     execFileSync('montage', [...files.slice(0, 16), '-tile', `${arg('--cols', w > h ? 2 : 4)}x`, '-geometry', '+3+3', '-background', '#222', '-quality', '86', out]); console.log(`${out}: ${files.length} pictures, ${len.toFixed(0)} s, from ${s.at}`, (await ev(() => window.S.log.filter((l) => l[0] !== '('))).join('\n   ')); if (errors.length) console.log('ERRORS', [...new Set(errors)].slice(0, 6).join('\n')); await browser.close();
   }
+  if (has('--pages')) {
+    const touch = has('--touch'), keys = has('--keys'), { browser, page, errors, ev } = await open({ touch, w: touch ? 390 : 1280, h: touch ? 760 : 720 }); let bad = 0; const ok = (n, v, m) => { if (!v) bad++; console.log(`${v ? 'ok    ' : 'NOT ok'} ${n}${m !== undefined ? `  ${JSON.stringify(m)}` : ''}`); };
+    const key = async (b, k) => { if (keys) { await page.keyboard.down(k); await ev(() => window.S.step(3)); await page.keyboard.up(k); await ev(() => window.S.step(3)); } else await press(page, b); }, P = (id, f) => ev(([id, f]) => new Function('P', 'G', `return (${f})(P, G)`)(window.__api.G.ui.satchel.pages[id], window.__api.G), [id, f]);
+    // told of it, in ordinary talk
+    const h = await ev(() => { const { G, openChat } = window.__api, S = window.S, X = G.strands; X.defs = []; S.want('example'); S.go(6, 9); const c = G.campaign.c('ione'); c.trust = 2; c.talkedDay = 6; openChat(c); const t = G.dialog.text; G.closeDialog(); openChat(c); const t2 = G.dialog.text; G.closeDialog(); return { t, t2, D: X.D.heard }; }); ok('Ione says so, once', /coat/.test(h.t) && !/coat/.test(h.t2) && !!h.D['example.step'], h);
+    // seen, and then another life
+    await ev(() => { const { G } = window.__api, S = window.S, X = G.strands; S.go(10, 16.2, ['lunet', 'rosamund']); S.stand(X.place('home:rosamund').pos, 6); let n = 0; while (!X.D.m['example.step'] && n++ < 3000) S.step(); G.campaign.c('lunet').trust = 3; });
+    const d1 = await ev(() => { const { G } = window.__api, X = G.strands, c = G.campaign.c('lunet'); return X.days(c).map((k) => [k.day, k.how, X.say(k)]); }); ok('one notch, in her words, and no word of the others', d1.length === 1 && d1[0][1] === 'seen' && /knocked, and ran/.test(d1[0][2]), d1);
+    await ev(() => { const { G } = window.__api, L = G.loop; G.strands._learn('example:left'); L.D.seen['example.back'] = 1; L.D.told['example.back'] = 'Rosamund brought the coat back, and neither of them would say so.'; L.close('still', { id: 'still', title: '' }); G.nextLife(); G.campaign.muted = true; G.closeDialog(); window.S.step(5); });
+    const bed = await ev(() => { const { G } = window.__api, S = window.S; S.go(6, 21); G.campaign.S.done.table = 6; return G.strands.between(6, 14); }); ok('at bed, in the next life: what she’d be letting go by', bed.length === 1 && /day ten/.test(bed[0]), bed);
+    const t = await ev(() => { const { G } = window.__api; window.S.go(14, 9); G.campaign.c('lunet').trust = 3; return G.strands.rows().map((r) => [r.name, r.sub, r.full]); }); ok('on its day, Today has it', t.length === 1 && /Lunet and Rosamund/.test(t[0][0]), t);
+    await ev(() => { window.__api.openSatchel('tasks'); window.S.step(20); }); const id = 'sexample.back';
+    if (touch) { const b = page.locator(`[data-id="${id}"]`); await b.scrollIntoViewIfNeeded(); await b.tap(); await ev(() => window.S.step(10)); await page.locator(`[data-row="${id}"] [data-do=mark]`).tap(); } else { for (let i = 0; i < 40 && (await P('tasks', '(P) => P.sel')) !== id; i++) await key(13, 'ArrowDown'); await key(0, 'Enter'); }
+    await ev(() => window.S.step(6)); ok('Guide me, to the place', await ev(() => { const M = window.__api.G.ui.marker.at; return !!M && Math.hypot(M.pos.x - 6.5, M.pos.z - 7.5) < 2.5; }), await ev(() => { const { G } = window.__api, M = G.ui.marker.at, P = G.ui.satchel.pages.tasks; return [P.sel, P.row?.mark, M && [M.pos.x, M.pos.z, M.label]]; }));
+    await ev(() => { const { G } = window.__api; G.ui.satchel.turn('people'); window.S.step(20); G.ui.satchel.pages.people.pick(G.campaign.c('lunet').dna.id); window.S.step(10); }); const n0 = await P('people', '(P) => P.notch');
+    if (touch) { const b = await page.locator('[data-days] svg').boundingBox(), x = (await P('people', '(P) => P.notch')) === 'example.step' ? 14 : 10; await page.touchscreen.tap(b.x + b.width * x / 100, b.y + b.height / 2); } else await key(13, 'ArrowDown'); await ev(() => window.S.step(6)); const n1 = await P('people', '(P) => P.notch'), who = await P('people', '(P) => P.c?.name'); ok('from notch to notch, and still the same person', n0 !== n1 && who === 'Lunet Sallow', [n0, n1, who]);
+    if (touch) await page.locator('.p-people [data-do=more]').tap(); else await key(3, 't'); await ev(() => window.S.step(6)); ok('and all of them under More', await ev(() => /Days of their own/.test(document.querySelector('.p-people .all').textContent)));
+    if (errors.length) { bad++; console.log('ERRORS', [...new Set(errors)].slice(0, 6).join('\n')); } console.log(bad ? `${bad} not ok` : 'all ok'); process.exitCode = bad ? 1 : 0; await browser.close();
+  }
+
   if (has('--cost')) { // in the plaza, with everything the strands can leave about: with them and without, from four places
     const { browser, errors, ev } = await open({ w: 844, h: 390, q: '&quality=balanced' }); const r = await ev(() => {
       const { G, THREE } = window.__api, S = window.S, X = G.strands, out = { views: [] }, I = G.renderer.info; S.go(92, 11); G.hour = 11; S.step(20);
