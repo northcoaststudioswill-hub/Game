@@ -358,7 +358,7 @@ if (part('page')) {
 if (part('floor')) {
   const p = await open(b, { every: 1, viewport: { width: 390, height: 844 }, save: { tutDone: 1 } });
   await p.evaluate(`(() => { ${field} })()`);
-  await p.evaluate(() => {
+  await p.evaluate(async () => {
     const G = __ets;
     window.brawl = (n, draw) => {
       for (let i = 0; i < n; i++) {
@@ -374,7 +374,10 @@ if (part('floor')) {
         adv(1, null, draw);
       }
     };
-    brawl(420, true); // long enough for everything that is drawn under the floor to have been drawn (warm.js)
+    brawl(420, true);
+    // and until the last of them has: on a busy machine that is later (warm.js)
+    for (let i = 0; i < 40 && G.scene && G.scene.children.some((o) => o.position.y === -60); i++)
+      (await new Promise((f) => setTimeout(f, 50)), brawl(6, true)); // long enough for everything that is drawn under the floor to have been drawn (warm.js)
   });
   const c = await p.context().newCDPSession(p);
   await c.send('HeapProfiler.enable');
