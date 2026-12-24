@@ -366,7 +366,8 @@ export class FX {
     }
     this.i = 0;
     scene.add(this.im);
-    // ink splats that stay on the floor
+    // ink that stays on the floor for a while: the last sixty bits of it, thin enough to see the boards through. More of it, or thicker, and somebody
+    // red looks as if they were bleeding, and nobody in this does
     const sg = new THREE.CircleGeometry(1, 28);
     {
       const p = sg.attributes.position;
@@ -377,10 +378,10 @@ export class FX {
       }
       sg.rotateX(-Math.PI / 2);
     }
-    this.SN = 160;
+    this.SN = 60;
     this.sp = new THREE.InstancedMesh(
       sg,
-      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }),
       this.SN,
     );
     this.sp.frustumCulled = false;

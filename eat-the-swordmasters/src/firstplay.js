@@ -201,8 +201,9 @@ export class First {
     h.t += dt;
     if (this.c.panel() || this.c.mode() !== 'fight' || p.st === 'dead' || !this.fits(sim)) return this.end();
     const q = this.c.proj(p.x, 2.5, p.z),
-      n = $('now');
-    n.style.transform = `translate(${clamp(q[0], 110, innerWidth - 110).toFixed(0)}px,${clamp(q[1] - 14, 60, innerHeight).toFixed(0)}px)`;
+      n = $('now'),
+      half = Math.min(innerWidth / 2, (h.half ||= n.firstElementChild.offsetWidth / 2) + 12);
+    n.style.transform = `translate(${clamp(q[0], half, innerWidth - half).toFixed(0)}px,${clamp(q[1] - 14, 60, innerHeight).toFixed(0)}px)`;
     if (i[ACT[h.k]]) {
       this.done = h.id;
       return this.end();
