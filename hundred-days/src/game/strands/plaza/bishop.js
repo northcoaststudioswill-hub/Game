@@ -29,13 +29,13 @@ const clapped = [...everyone((k) => ({ clip: k, name: 'clap', t: 4.6 })), { wait
 export default {
   id: 'bishop', name: 'The one about the bishop', who: ['dmitri', 'kesh'],
   hint: [
-    { from: 'hollis', day: [6, 9], of: 'chair', line: 'Dmitri Lattimer’s been talking to a hat. On a chair, on the market side, after dinner. I asked. I was told that it was a rehearsal, and it wasn’t my turn.' },
+    { from: 'hollis', day: [6, 9], of: 'chair', line: 'Dmitri Lattimer’s been talking to a hat. On a chair, by the draughts board, after dinner. I asked. I was told that it was a rehearsal, and it wasn’t my turn.' },
     { from: 'quill', day: [40, 59], of: 'bill', line: 'Dmitri asked me how you spell “only”. For “one night only”. They’re putting it up on the sixtieth, in the morning. I said, why only one?' },
-    { from: 'perrin', day: [60, 69], of: 'show', line: 'The bishop, friend! The whole bishop! The seventieth, by The Slack Spring, just before nine. I’ve been asked to bring a spoon. In a professional capacity.' },
+    { from: 'perrin', day: [60, 69], of: 'show', line: 'The bishop, friend! The whole bishop! The seventieth, by The Slack Spring, half past eight or so. I’ve been asked to bring a spoon. In a professional capacity.' },
   ],
   moments: [
     {
-      id: 'chair', day: 10, hours: [13.4, 15.8], where: 'outside The Slack Spring', at: PITCH, say: 'rehearsing',
+      id: 'chair', day: 10, hours: [13.4, 16.4], where: 'by the draughts board', at: [-9.2, 6.8], say: 'rehearsing',
       cast: { dmitri: { at: [-1.2, 0.8], face: 'seat' }, kesh: [1.7, -0.7] }, props: { seat: [hatChair, CHAIR, -62] },
       play: [
         { clip: 'dmitri', name: 'stSermon', on: true, freeze: 3, hold: true }, { go: 'kesh', to: [1.1, -0.3], face: 'dmitri', on: true }, { say: 'dmitri', text: 'So the bishop puts up one finger. “The meaning of it all,” he says, “is —”' }, { wait: 2.6 },
