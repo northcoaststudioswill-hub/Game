@@ -156,7 +156,7 @@ const W = [
 // ---------------------------------------------------------------- stopped, and exactly as it was
 for (const [name, L] of [
   ['stop', W.slice(0, 9)],
-  ['stop2', W.slice(9)],
+  ['stop2', W.slice(9).filter((w) => w !== 'practice')], // the yard stops on a page of its own: test/set.mjs, yard
 ])
   // prettier-ignore
   if (part(name)) {

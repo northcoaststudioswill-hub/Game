@@ -497,12 +497,16 @@ if (part('choose')) {
       at('pair').click();
       go(3);
       o.blade = G.store.get().led.blade;
+      G.held.shore();
+      go(2);
       document.getElementById('sm-bl').click();
       go(3);
       at('wick').click();
       go(3);
       o.then = [G.store.get().led.blade, G.sim.p.blade, G.you.bl, G.panel, G.mode];
       // and out again without choosing
+      G.held.shore();
+      go(2);
       document.getElementById('sm-bl').click();
       go(3);
       M.back();
