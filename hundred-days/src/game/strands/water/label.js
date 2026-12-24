@@ -86,7 +86,7 @@ export default {
     kept: { line: 'Dob Farrow has got a cargo that’s expected at the other end. They’ve told everybody.', epilogue: (T) => (T.here('dob') && T.here('fen') ? 'On the last night Dob Farrow brought a parcel up from the canal, on foot, all the way. Fen still wasn’t ready. They didn’t open it together.' : 'On a hook in a boat there was a parcel, dry, with two names on the label.') },
   },
   after: (T) => {
-    const p = T.S.parcel; if (p === 'open') T.leave('towel', towelRail, 'mender', 0, { pos: [-0.6, 1.9] });
+    const p = T.S.parcel; if (p === 'open') T.leave('towel', towelRail, 'mender', 1.96, { pos: [-0.6, 1.9] });
     if (!T.low || !p || p === 'open') return; if (T.G.day >= 80) return void T.leave('shop', crateShop(p === 'kept'), [-60.35, 3.35], Math.PI / 2, { block: 0.4 }); // (the grey has the quay by then)
     if (p === 'kept') T.leave('shelf', shelfParcel, [-81.75, -1.7, -6.8], 0.15); else T.leave('hook', hookParcel, [-81.35, -0.75, -6.62], 0);
   },
