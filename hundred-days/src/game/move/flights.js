@@ -16,9 +16,9 @@ const fond = (G, k, n) => { const c = G.campaign.c(k); if (c && !c.stopped) G.bo
 const wind = (G, n) => { G.player.energy = Math.min(G.player.cap(G.reserveNow()), G.player.energy + n); };
 /** Post that was on its way when it stopped being on its way. */
 function post(G, list) {
-  const J = G.courier, live = list.filter(([a, b]) => J.who(a) && J.who(b) && !J.who(b).stopped); let n = 0;
-  for (const [a, b, item] of live) { const j = J._add({ id: `air-${G.day}-${n++}`, from: J.who(a).dna.id, to: J.who(b).dna.id, item, size: 1, state: 'table', day: G.day, due: G.day + 9, air: 1 }); J.accept(j); }
-  return live.length ? `${['', 'One of them is', 'Two of them are', 'Three of them are'][live.length]} for somebody you know: ${live.map(([, b]) => first(G, b)).join(', ').replace(/, ([^,]*)$/, ' and $1')}. In the bag they go.` : 'There’s nobody left to take them to. You put them back, as near as you can remember.';
+  const J = G.courier, live = list.filter(([a, b]) => J.who(a) && J.who(b) && !J.who(b).stopped); let n = 0, over = 0;
+  for (const [a, b, item] of live) { const j = J._add({ id: `air-${G.day}-${n++}`, from: J.who(a).dna.id, to: J.who(b).dna.id, item, size: 1, state: 'table', day: G.day, due: G.day + 9, air: 1 }); if (!J.accept(j)) over++; }
+  return live.length ? `${['', 'One of them is', 'Two of them are', 'Three of them are'][live.length]} for somebody you know: ${live.map(([, b]) => first(G, b)).join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${over ? 'There’s no room in the bag for all of it; the rest you take up to the sorting table.' : 'In the bag they go.'}` : 'There’s nobody left to take them to. You put them back, as near as you can remember.';
 }
 
 export const FLIGHTS = [

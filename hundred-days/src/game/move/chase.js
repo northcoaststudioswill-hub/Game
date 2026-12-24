@@ -50,7 +50,7 @@ export class Chase {
     const gone = (how) => { this._gone(j, how); C.flag('chase', { ['chase_' + side]: how }); this._over(c); };
     const talk = () => { const ok = c.trust >= 3 || st >= 0 || G.loop?.knows?.('chase:' + side); if (ok) { G.panel(n, 'On the slates, out of breath', `<p>${W.yes}</p>`, [['Tuck it in the bag', () => { G.closeDialog(); G.bond(c, 2, 'scene'); C.stand(side, 1); G.loop?.learn?.('chase:' + side, `${c.name} will give a letter back, if you ask them whose it is.`, true); back('talked'); }]]); } else G.panel(n, 'On the slates, out of breath', `<p>${W.no}</p>`, [['Take it off them', () => tussle()], ['Let them keep it', () => { G.closeDialog(); gone('kept'); }]]); };
     const tussle = () => {
-      G.closeDialog(); if (!G.fight?.armed && !G.fight) return back('tussled'); const was = G.player.move.high;
+      G.closeDialog(); j.state = 'carrying'; if (!G.fight) return back('tussled'); const was = G.player.move.high;
       this.H.run = null; this.H.hud(null); this._drop?.(true); this._drop = null; c.busy = false;
       const go = () => { G.fight.start({ foes: [k], can: { spare: true, still: true, yield: true, flee: true }, words: 'Over a letter. It isn’t to the death. It’s hardly to the knees.' }).then((r) => { const won = r === 'won' || r === 'spared' || r === 'stilled'; C.stand(side, -1); if (won) { back('tussled'); G.toast(`${mine ? 'It’s still in the bag' : 'It’s back in the bag'}, with a boot print on it.`); } else gone('tussle lost'); G.save(); }); };
       if (was) { G.fadeOut(() => { const p = G.player.pos, a = V(p.x, 0, p.z); G.player.state = 'free'; G.player.move.reset(); G.world.resolve(a, 0.5); G.player.body.pos.copy(a); G.cam.cur = null; c.body.pos.copy(a).add(V(1.4, 0, 0)); G.world.resolve(c.body.pos, 0.4); c.state = 'idle'; G.later(300, go); }); } else go();
@@ -61,19 +61,19 @@ export class Chase {
   }
   /** It comes back, in the morning, opened. */
   _gone(j, how) { const G = this.G, J = G.courier, from = j.from && J.byId(j.from); j.state = 'lapsed'; if (from && !from.stopped) G.sour(from, 0.5); G.remember(from || J.byId(j.to), { kind: 'lapsed', item: j.item }); G.toast(how === 'given' || how === 'kept' ? 'It’ll be back on your step in the morning, opened, with a note that says sorry.' : 'It’s gone. It’ll be back on your step in the morning, opened, with a note that says sorry.'); }
-  _over(c) { const G = this.G; this.H.run = null; G.player.move.prey = null; this.H.hud(null); this._drop?.(!G.player.move.high && c.body.pos.y < 0.3); this._drop = null; if (!c.stopped && c.busy) c.release(); G.save(); }
+  _over(c) { const G = this.G; this.H.run = null; G.player.move.prey = null; this.H.hud(null); const d = this._drop, up = c.body.pos.y > 0.3; this._drop = null; if (up && d && c.pos.distanceTo(G.player.pos) < 14) G.fadeOut(() => d(false)); else { d?.(!up); if (!c.stopped && c.busy) c.release(); } G.save(); }
 
   /* ------------------------------------------------------------ after them */
 
   thief(side, k) {
     const G = this.G, H = this.H, P = G.player, c = this.c(k), j = this._letter(), n = c.name.split(' ')[0], F = H.F; const foot = (K) => H.R.climbs.find((q) => q.id === K.legs[0][3]), K = [...COURSES].sort((a, b) => flat(foot(a).foot, P.pos) - flat(foot(b).foot, P.pos))[0], L = foot(K);
-    const a = P.pos.clone().add(V(Math.cos(G.cam.yaw) * 1.1, 0, -Math.sin(G.cam.yaw) * 1.1)); G.world.resolve(a, 0.35); const drop = (this._drop = H._lift(c, a, 0)); c.env.surfaceY = 0; j.state = 'taken'; // by the elbow, going past
-    const way = G.world.path(a.clone(), L.foot.clone().addScaledVector(L.f, -0.3).setY(0)).map((q) => [q.x, q.z, 0, 0]), T = H._track([...way, ...K.legs], a); void F; let u = 0, away = 0, near = 0, t = 0; G.rumble(0.5, 0.4, 260); G.sound.fx?.('cloth', { gain: 0.6 }); H._ready();
-    G.toast(`<b>${n} has ${j.item.replace(/^an? /, 'the ')} out of your bag</b>, and is making for the ladder at ${{ rookery: 'Rookery Row', 'south-row': 'the south street', lantern: 'Lantern House' }[K.legs[0][3]]}.`, { urgent: true });
-    P.move.prey = { pos: c.pos, struck: () => { if (H.run?.chase === k && H.run.update) this._meet(side, k, j, false, true); } };
+    const back = V(Math.sin(G.cam.yaw), 0, Math.cos(G.cam.yaw)), a = P.pos.clone().addScaledVector(back, 8), by = P.pos.clone().add(V(Math.cos(G.cam.yaw) * 0.75, 0, -Math.sin(G.cam.yaw) * 0.75)); G.world.resolve(a, 0.35); G.world.resolve(by, 0.35); const drop = (this._drop = H._lift(c, a, G.cam.yaw + Math.PI)); c.env.surfaceY = 0; // up from behind, and by her elbow, going past
+    const way = [...G.world.path(a.clone(), by), ...G.world.path(by.clone(), L.foot.clone().addScaledVector(L.f, -0.3).setY(0))].map((q) => [q.x, q.z, 0, 0]), T = H._track([...way, ...K.legs], a), pass = T.seg.find((s) => s.b.distanceTo(by) < 0.05)?.t0 + 2 || 2; void F; let u = 0, away = 0, near = 0, t = 0, got = false; H._ready();
+    const grab = () => { got = true; t = 0; j.state = 'taken'; G.rumble(0.5, 0.4, 260); G.sound.fx?.('cloth', { gain: 0.6 }); P.move.prey = { pos: c.pos, struck: () => { if (H.run?.chase === k && H.run.update) this._meet(side, k, j, false, true); } }; H.run.mark = c.pos; G.toast(`<b>${n} has ${j.item.replace(/^an? /, 'the ')} out of your bag</b>, and is making for the ladder at ${{ rookery: 'Rookery Row', 'south-row': 'the south street', lantern: 'Lantern House' }[K.legs[0][3]]}.`, { urgent: true }); };
     H.run = {
-      name: n, mark: c.pos, task: `Catch ${n}, who has ${j.item.replace(/^an? /, 'the ')}, over the roofs.`, chase: k,
+      name: n, mark: null, task: `Catch ${n}, who has ${j.item.replace(/^an? /, 'the ')}, over the roofs.`, chase: k,
       update: (dt, ctx) => {
+        if (!got) { u += dt * 1.15; H._follow(c, T, u); if (c.pos.distanceTo(P.pos) < 1.6) grab(); else if (u > pass + 1.2) { this.S.thief = 0; this.S.day = 0; H.run = null; drop(); if (this._drop === drop) this._drop = null; } return; } // she had gone: another time
         t += dt; G.hour -= ctx.gameDt * 0.6; const d = c.pos.distanceTo(P.pos), help = { off: 1.04, some: 0.94, lots: 0.8 }[P.move.help] || 0.94, pace = help * (d < 5 ? 1 : d < 11 ? 0.9 : d < 18 ? 0.62 : 0.34); u += dt * pace; H._follow(c, T, u); if (d > 13 && c.body.anim.base.name === 'run') c.body.anim.base.speed = 0.8;
         near = d < 1.75 && t > 1.6 ? near + dt : 0; away = d > 30 ? away + dt : Math.max(0, away - dt); const left = clamp(1 - u / T.time, 0, 1); H.hud({ title: `After ${n}`, text: d < 5 ? 'Nearly a hand on them' : d > 18 ? 'They’ve stopped to look back for you' : `${Math.round(d)} m ahead`, frac: left, tone: left < 0.2 || away > 3 ? 'warn' : null });
         if (near > 0.12 || (u >= T.time && d < 14)) { this._meet(side, k, j, false); return; }
