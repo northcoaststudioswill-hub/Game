@@ -149,7 +149,7 @@ export class Strands {
 
   /** A moment is over, one way or another. */
   settle(e, how) {
-    const D = this.D, { d, m, key } = e, T = this.T(d); if (D.m[key]) return; if (how !== 'saw' && how !== 'took' && this._lostOne(d)) return this._end(d, true); D.m[key] = how;
+    const D = this.D, { d, m, key } = e, T = this.T(d); if (D.m[key]) return; if (how !== 'saw' && how !== 'took' && this._lostOne(d, m.day)) return this._end(d, true); D.m[key] = how;
     if (how === 'saw' || how === 'took') { const L = this.G.loop; if (L && !L.D.seen[key]) L.D.seen[key] = L.life; }
     if (how === 'missed' || (how === 'saw' && m.hinge)) { const x = m.missed; if (x) this._try(d, () => { Object.assign(T.S, val(x.state, T)); x.do?.(T); }); }
     else if (how === 'saw' && m.saw) this._try(d, () => { Object.assign(T.S, val(m.saw.state, T)); m.saw.do?.(T); });
@@ -167,10 +167,10 @@ export class Strands {
   }
   /** Has she had anything to do with it, or with them? What nobody has told her of isn't told her in the morning. */
   _met(d) { const D = this.D; return d.moments.some((m) => ['saw', 'took'].includes(D.m[`${d.id}.${m.id}`]) || D.heard[`${d.id}.${m.id}`]) || d.who.some((k) => this.G.campaign.trust(k) >= 2) || !!this.T(d).knows(d.id); }
-  _lostOne(d) { return !this.D.end[d.id] && d.who.some((k) => { const c = this.G.campaign.c(k); return c?.stopped && !c.caught; }); }
+  _lostOne(d, by = this.G.day) { return !this.D.end[d.id] && d.who.some((k) => { const c = this.G.campaign.c(k); return c?.stopped && !c.caught && (this.G.events.stopped.find((q) => q.id === c.dna.id)?.day ?? 0) <= by; }); }
 
   /** Its hour has gone by without her. */
-  _past(e) { if (this._lostOne(e.d)) this._end(e.d, true); else this.settle(e, this._try(e.d, () => !e.m.when || e.m.when(this.T(e.d)), false) ? 'missed' : 'off'); }
+  _past(e) { if (this._lostOne(e.d, e.m.day)) this._end(e.d, true); else this.settle(e, this._try(e.d, () => !e.m.when || e.m.when(this.T(e.d)), false) ? 'missed' : 'off'); }
   /** The day has begun, or everybody has just been put where the clock says (game.js startDay). */
   newDay() { if (this.day !== this.G.day) this._day(); else this.cancel(); }
   /** Another day, however it was come to: whatever was yesterday's, and nobody saw, has happened without her. */
