@@ -316,7 +316,7 @@
     parts.forEach((q, k) => { const c = cols[k] === 'a' ? CA : cols[k] === 'b' ? CB : CC; P3.set(q.pos, off * 3); U2.set(q.uv, off * 2); for (let i = 0; i < q.pos.length / 3; i++) C3.set([c.r / CA.r, c.g / CA.g, c.b / CA.b], (off + i) * 3); for (const i of q.ix) IX.push(i + off); off += q.pos.length / 3; });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U2, 2)); g.setAttribute('color', new THREE.BufferAttribute(C3, 3)); g.setIndex(IX); g.computeVertexNormals();
     const m = mat(colA).clone(); m.vertexColors = true; const clumps = new THREE.Mesh(g, m); S.gfx.ink(clumps, 0.3); root.add(clumps);
-    return { scalp, clumps, tie: root2.clone().multiplyScalar(r * 1.0).add(V(0, r * 0.95, 0)) };
+    return { tie: root2.clone().multiplyScalar(r * 1.0).add(V(0, r * 0.95, 0)) };
   };
   // ---- the neck: a real one, longer and slimmer, wider where it meets the shoulders, a soft throat in front and the
   // two long muscles from behind the ears down to the notch between the collarbones; it rises into the head under the jaw

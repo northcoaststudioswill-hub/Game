@@ -57,7 +57,6 @@
   // trees and rock (the edge you can see); the headland's footpath up to the lighthouse, the cove under the east
   // cliffs, and Halcyon behind its wall. The sea is wadeable for a couple of strides; past that it drops away.
   const WATER = -0.25;   // the sea's surface
-  Td.WATER = WATER;
   const angOf = (lx, z) => Math.atan2(z - 10, lx);
   const edgeOf = (lx, z) => Math.hypot(lx, z - 10) - shoreR(angOf(lx, z));
   const back = a => 30 + Math.sin(a * 3 + 0.5) * 6 + Math.sin(a * 7) * 3 - 12 * Math.pow(Math.max(0, Math.cos(a)), 2);   // how far the land runs before the hills (narrow under the east cliffs)
@@ -67,7 +66,6 @@
     east: shoreline(-1.62, 0.1, 7, 16).concat([[139, 24]]),
     north: [[-122, 64], [-118, 78]].concat(shoreline(2.5, 1.76, 7, 8)).concat([[-19, 140], [-17, 150], [-16, 157]]) };
   const pathDist = (lx, z) => { let d = 1e9; for (const k in Td.PATHS) { const P = Td.PATHS[k]; for (let i = 0; i + 1 < P.length; i++) d = Math.min(d, segDist(lx, z, P[i], P[i + 1])); } return d; };
-  Td.pathDist = (x, z) => pathDist(x - TX, z);
   const HEAD = { x: -14, z: 160, r: 22 }, COVE = { x: 142, z: 30, r: 15 };
   const SKIRT = { x0: -190, x1: -100, z0: -96, z1: 96 };   // the land round the city's walls
   const inZone = (lx, z) => inR(CITY, lx, z, 1) || inR(SKIRT, lx, z) || Math.hypot(lx - HEAD.x, z - HEAD.z) < HEAD.r || Math.hypot(lx - COVE.x, z - COVE.z) < COVE.r || (z > 110 && pathDist(lx, z) < 4.5);
@@ -78,7 +76,6 @@
     d = Math.min(d, Math.hypot(lx - BAR.x, z - BAR.z) - BAR.r); for (const s of SHOALS) d = Math.min(d, Math.hypot(lx - s[0], z - s[1]) - 3.4);
     return d;
   }
-  Td.seaDepth = (x, z) => seaDepth(x - TX, z);
   const WADE = 2.2;
   const noise = (x, z) => Math.sin(x * 0.06) * Math.cos(z * 0.05) + 0.5 * Math.sin(x * 0.13 + 1.3) * Math.sin(z * 0.11 + 0.7);
   Td.height = function (x, z) {
@@ -176,7 +173,7 @@
   };
   // the palace's face to the water: a row of columns under a terrace, tall round-headed windows, stone rings on the towers, steps, a rail
   Td.palaceFront = function (Q) {
-    const P = S.decor.painter(), G = S.decor.painter(), y = 0.6, W = '#fffaf0', st = '#e2d6c6', bl = '#4a90c8', gold = '#e0b860', hw = Q.hw, hd = Q.hd;
+    const P = S.decor.painter(), G = S.decor.painter(), y = 0.6, W = '#fffaf0', st = '#e2d6c6', gold = '#e0b860', hw = Q.hw, hd = Q.hd;
     for (const [w, d, ry] of [[hd * 2, hw, Math.PI / 2], [hd * 2, hw, -Math.PI / 2], [hw * 2, hd, 0], [hw * 2, hd, Math.PI]]) { P.at(TX + Q.x, y, Q.z, ry); G.at(TX + Q.x, y, Q.z, ry); P.box(st, w + 0.4, 0.9, 0.4, 0, 0.45, d); P.box(st, w + 0.5, 0.3, 0.6, 0, 5.2, d); P.box(st, w + 0.7, 0.5, 0.8, 0, 9.9, d); P.box(gold, w + 0.72, 0.1, 0.82, 0, 10.2, d); for (let x = -w / 2 + 0.6; x <= w / 2 - 0.5; x += 0.55) P.cyl(W, 0.09, 0.13, 0.7, 6, x, 10.55, d); P.box(st, w + 0.6, 0.16, 0.5, 0, 10.96, d);
       const n = Math.max(2, Math.round(w / 3.4)); for (let k = 0; k < n; k++) { const x = (k + 0.5) / n * w - w / 2; for (const [h0, hh] of [[2.3, 2], [7, 2.2]]) { if (ry === Math.PI / 2 && Math.abs(x) < 2.6 && h0 < 5 || ry === Math.PI / 2 && Math.abs(Math.abs(x) - 3) < 1.2 && h0 > 5) continue; P.box(st, 1.6, hh + 0.2, 0.2, x, h0, d); P.add(new THREE.CircleGeometry(0.8, 12, 0, Math.PI), st, x, h0 + hh / 2 + 0.1, d + 0.101); P.box('#5a7aa8', 1.2, hh, 0.24, x, h0, d); P.add(new THREE.CircleGeometry(0.6, 12, 0, Math.PI), '#5a7aa8', x, h0 + hh / 2, d + 0.122); if ((k + Math.round(h0)) % 2) G.box('#ffd890', 1.1, hh * 0.94, 0.02, x, h0, d + 0.13); P.box(st, 0.07, hh + 0.5, 0.04, x, h0 + 0.2, d + 0.15); P.box(st, 1.9, 0.14, 0.44, x, h0 - hh / 2 - 0.1, d); } } }
     P.at(TX + Q.x, y, Q.z, Math.PI / 2); for (const x of [-hd + 0.7, -5, -2.4, 2.4, 5, hd - 0.7]) { if (Math.abs(x) > hd) continue; P.cyl(W, 0.3, 0.36, 4.4, 10, x, 2.4, hw + 1.5); P.cyl(gold, 0.42, 0.34, 0.3, 10, x, 4.66, hw + 1.5); P.box(st, 0.9, 0.3, 0.9, x, 0.15, hw + 1.5); } P.box(st, hd * 2, 0.4, 2.4, 0, 5, hw + 1); for (let x = -hd + 0.3; x < hd; x += 0.5) P.cyl(W, 0.07, 0.1, 0.6, 6, x, 5.5, hw + 2.05); P.box(st, hd * 2, 0.14, 0.34, 0, 5.86, hw + 2.05);
@@ -218,7 +215,7 @@
       m.position.set(TX, WATER, 0); scene.add(m); Td.sea = m;
       Td.glints = []; for (let i = 0; i < 46; i++) { const s = S.gfx.glowSprite('#fff4dc', 1.3, 0.3); const a = i * 2.4, r = 14 + (i * 37) % 100; s.position.set(TX + Math.cos(a) * r, WATER + 0.15, 10 + Math.sin(a) * r); scene.add(s); Td.glints.push(s); } }
     // Halcyon: white houses with blue roofs along the canals; the palace on the water; its pier
-    { const wall = S.gfx.texMat('#f4ece0', 'plaster', 2, 2), roofs = ['#3a7ab8', '#2a6aa8', '#4a8ac8', '#e0a050'];
+    { const wall = S.gfx.texMat('#f4ece0', 'plaster', 2, 2);
       Td.houses = []; const homes = [[], [], [], []];
       for (let row = 0; row < 7; row++) for (let i = 0; i < 8; i++) { const lx = -184 + i * 9.5, z = -55 + row * 18; const clear = q => CANALS.some(c => inR(c, q[0], q[1], 1.5)) || Td.CITY_BRIDGES.some(c => inR(c, q[0], q[1], 2));
         if ([[lx - 3, z - 3], [lx + 3, z + 3], [lx - 3, z + 3], [lx + 3, z - 3], [lx, z]].some(clear)) continue;
@@ -281,8 +278,7 @@
       // little boats in the canals, each with its pole
       for (const [x, z, r] of [[-140, -13.5, Math.PI / 2], [-168, 24.5, Math.PI / 2], [-150.5, -30, 0], [-150.5, 30, 0], [-118, 24.5, Math.PI / 2]]) { const g = Td.boat(['#3a7ab8', '#e8e0d0', '#c8603a'][Math.abs(Math.round(x + z)) % 3]); put(g, x, z, WATER - 0.5, r); Td.bobs = (Td.bobs || []).concat(g); const pl = M(new THREE.CylinderGeometry(0.04, 0.04, 3.4, 5), '#6a4a32', { ink: false }); pl.position.set(0.3, 1.2, 1.2); pl.rotation.x = 0.4; g.add(pl); }
       // the old sea-gate at the canal's mouth, grown over with black glass until she burns it off
-      { const gate = M(new THREE.BoxGeometry(0.4, 2.2, 5), '#5a4a3a', { inkW: 0.6 }); put(gate, -116, -13.5, 0.4); const gl = M(new THREE.BoxGeometry(0.6, 2.4, 5.2), '#14101e', { inkW: 0.4 }); put(gl, -116, -13.5, 0.5); Td.sluiceGlass = gl; Td.sluiceGate = gate;
-        Td.sluiceLook = () => { const on = flag('burned', 'sluice'); gl.visible = !on; gate.rotation.y = on ? 1.2 : 0; }; Td.sluiceLook(); }
+      { const gate = M(new THREE.BoxGeometry(0.4, 2.2, 5), '#5a4a3a', { inkW: 0.6 }); put(gate, -116, -13.5, 0.4); const gl = M(new THREE.BoxGeometry(0.6, 2.4, 5.2), '#14101e', { inkW: 0.4 }); put(gl, -116, -13.5, 0.5);         Td.sluiceLook = () => { const on = flag('burned', 'sluice'); gl.visible = !on; gate.rotation.y = on ? 1.2 : 0; }; Td.sluiceLook(); }
       // gulls over the bay (the real kind), wheeling
       Td.birds = []; for (let i = 0; i < 9; i++) { const g = new THREE.Group(); for (const sd of [-1, 1]) { const wg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.22), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide })); wg.position.x = sd * 0.42; g.add(wg); g.userData[sd] = wg; }
         scene.add(g); Td.birds.push({ g, cx: TX - 100 + (i % 3) * 70, cz: -40 + Math.floor(i / 3) * 40, r: 10 + (i * 7) % 14, y: 12 + (i * 5) % 10, sp: 0.25 + (i % 4) * 0.07, ph: i * 1.7 }); } }
@@ -335,7 +331,7 @@
           const net = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), nm); net.position.set(TX + x, y + 1.2, z); scene.add(net); Td.nets = (Td.nets || []).concat(net); } }
       { const y = Td.height(TX - 4, -144), fire = S.gfx.glowSprite('#ffa050', 2.4, 0.7); fire.position.set(TX - 4, y + 0.5, -144); scene.add(fire); Td.fire = fire; for (let k = 0; k < 6; k++) { const st = M(new THREE.DodecahedronGeometry(0.25, 0), '#7a7068', { ink: false }); st.position.set(TX - 4 + Math.cos(k) * 0.8, y + 0.1, -144 + Math.sin(k) * 0.8); scene.add(st); } }
       // the old shrine of the Tide on the north shore: a ring of broken columns round a bowl of sea-light
-      { const sa = 2.12, sr = shoreR(sa) + 15, x = Math.cos(sa) * sr, z = 10 + Math.sin(sa) * sr, y = Td.height(TX + x, z); Td.SHRINE = [x, z];
+      { const sa = 2.12, sr = shoreR(sa) + 15, x = Math.cos(sa) * sr, z = 10 + Math.sin(sa) * sr, y = Td.height(TX + x, z);
         const base = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.6, 0.4, 24), S.gfx.texMat('#e8e0d0', 'paving', 2, 2)); base.position.set(TX + x, y + 0.1, z); scene.add(base);
         for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, hgt = [3.6, 1.4, 3.6, 2.2, 3.6, 0.8, 2.8][k], co = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, hgt, 10), S.gfx.texMat('#f0e8d8', 'stone', 1, 2)); S.gfx.ink(co, 0.6); co.position.set(TX + x + Math.cos(a) * 4.2, y + 0.3 + hgt / 2, z + Math.sin(a) * 4.2); scene.add(co); S.world.circle(TX + x + Math.cos(a) * 4.2, z + Math.sin(a) * 4.2, 0.45, hgt); }
         const bowl = M(new THREE.CylinderGeometry(1.1, 0.7, 0.8, 16), '#d8ccb8', { inkW: 0.5 }); bowl.position.set(TX + x, y + 0.7, z); scene.add(bowl); S.world.circle(TX + x, z, 1.1, 1);

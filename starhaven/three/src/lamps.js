@@ -126,7 +126,7 @@
     const lamp = S.star.lamps[li], a = A(), X = SX();
     for (let k = 0; k < 2; k++) { const [look, over] = FOLK[(li + k) % 4], sd = k ? 1 : -1, hz = lamp.z + (k ? 3.6 : -3.2), id = 'lit' + li + k, tx = X + sd * (2.9 + k * 0.5), tz = hz + 0.4;
       let n = a.npcs.find(q => q.id === id); if (!n) n = a.addNpc(id, look, X + sd * 5.0, hz, sd > 0 ? -Math.PI / 2 : Math.PI / 2, { over, talk: null });
-      Object.assign(n, { hidden: false, fixed: false, pose: null, patrol: null, walkSpeed: 1.2 }); n.fig.anim.storyExpr = 'joy'; n.lookUp = lamp;
+      Object.assign(n, { hidden: false, fixed: false, pose: null, patrol: null, walkSpeed: 1.2 }); n.fig.anim.storyExpr = 'joy';
       if (now) { n.pos.set(tx, H(tx, tz), tz); n.walkTo = null; } else { n.pos.set(X + sd * 5.0, H(X + sd * 5.0, hz), hz); n.walkTo = { x: tx, z: tz }; }
       n.yaw = n.home = Math.atan2(lamp.x - tx, lamp.z - tz); }
   };

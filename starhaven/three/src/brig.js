@@ -21,7 +21,7 @@
   Rig.prototype.add = function (name, parentName, x, y, z) { const p = typeof parentName === 'string' ? this.J[parentName].g : parentName; const j = joint(name, p, x, y, z); this.J[name] = j; this.list.push(j); return j.g; };
   Rig.prototype.rest = function (name, x, y, z) { const j = this.J[name]; j.rest.set(x, y, z); j.tgt.copy(j.rest); j.g.rotation.set(x, y, z); return this; };
   Rig.prototype.stiff = function (name, k, c) { const j = this.J[name]; j.k = k; j.c = c; return this; };
-  Rig.prototype.begin = function () { for (const j of this.list) { j.tgt.copy(j.rest); j.owned = false; } this.rootY = 0; this.rootZ = 0; this.rootX = 0; this.lean = 0; this.twist = 0; this.speedK = null; };
+  Rig.prototype.begin = function () { for (const j of this.list) { j.tgt.copy(j.rest); j.owned = false; } this.rootY = 0; this.rootZ = 0; this.rootX = 0; this.lean = 0; };
   // set a joint's target for this frame (an absolute pose; leave a value null to keep the rest one)
   Rig.prototype.set = function (name, x, y, z) { const j = this.J[name]; if (!j) return this; if (x != null) j.tgt.x = x; if (y != null) j.tgt.y = y; if (z != null) j.tgt.z = z; j.owned = true; return this; };
   Rig.prototype.addTo = function (name, x, y, z) { const j = this.J[name]; if (!j) return this; j.tgt.x += x || 0; j.tgt.y += y || 0; j.tgt.z += z || 0; return this; };

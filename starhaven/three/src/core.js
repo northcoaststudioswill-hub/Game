@@ -40,10 +40,10 @@ window.SH = window.SH || {};
   S.T = {
     walk: 2.2, run: 5.2, accel: 7, accelLin: 6, decel: 6, decelLin: 8, turn: 9,   // metres a second; how hard she pushes off and pulls up (m/s² per m/s short, plus a steady part), and turns to face it
     rollSpeed: 8.2, rollTime: 0.46, rollCool: 0.18,     // the dodge roll
-    gravity: 22, stepUp: 0.55,                          // she walks up anything shorter than a step and slides off steeper
+    gravity: 22,                          // she walks up anything shorter than a step and slides off steeper
     hearts: 5,
     camDist: 4.8, camDistCombat: 6.2, camPitch: 0.28, camFov: 56,
-    attackReach: 1.7, attackArc: 1.35,                  // a dagger cut: how far, how wide (radians)
+    attackReach: 1.7,                  // a dagger cut: how far, how wide (radians)
     arrowSpeed: 38, trueShot: 0.35, bowDraw: 0.75, arrowGrav: 9.8, nock: 0.35, inkMax: 3, wardScale: 1, emberArrows: false,   // a real arrow: its speed at full draw, seconds to a full draw, its fall, and the moment to take the next from the quiver
   };
   // the story's memory: what has happened. The choices she makes are kept in the save too, so a later part (after the

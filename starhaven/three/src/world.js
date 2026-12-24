@@ -12,7 +12,6 @@
   W.zMax = x => Z1 + (NZ - Z1) * cl01((x - 54) / 10) * cl01((142 - x) / 8);
   W.TARN = { x: 100, z: 94, rx: 24, rz: 17, y: -0.9 }; W.ISLE = { x: 105, z: 91, r: 4.2 }; W.HUT = { x: 72, z: 74 }; W.RIDGE = { x: 126, z: 115, r: 15, h: 7.5 };
   W.tarnD = (x, z) => Math.hypot((x - W.TARN.x) / W.TARN.rx, (z - W.TARN.z) / W.TARN.rz);
-  W.onTarn = (x, z) => W.tarnD(x, z) < 1 && Math.hypot(x - W.ISLE.x, z - W.ISLE.z) > W.ISLE.r * 0.8;
   // the ways through the north wood: up from the road to the hut, on to the tarn's shore, round it and up the ridge
   W.NPATHS = [[[84, -2], [85, 14], [83, 30], [84, 46], [82, 58], [80, 68], [80, 77], [84, 84]], [[80, 77], [73.5, 78]], [[84, 84], [79, 100], [85, 113], [92, 120], [110, 120], [118, 110], [124, 110], [126, 115]]];
   W.npathD = (x, z) => { let b = 1e9; for (const P of W.NPATHS) for (let i = 0; i + 1 < P.length; i++) { const ax = P[i][0], az = P[i][1], vx = P[i + 1][0] - ax, vz = P[i + 1][1] - az, t = S.clamp(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz), 0, 1), d = Math.hypot(x - ax - vx * t, z - az - vz * t); if (d < b) b = d; } return b; };

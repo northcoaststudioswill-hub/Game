@@ -76,7 +76,7 @@
     tide: ['THE TIDE\'S BAY', 'The sea, at last. It isn\'t blue. Nobody ever told me it isn\'t blue.'],
     vault: ['THE HANGING VAULT', 'Drawn standing in water to my ankles. My hand shook. The Vault didn\'t mind; I think it likes being looked at.']
   };
-  Wr.PAGES = PAGES; Wr.ARRIVE = ARRIVE;
+  Wr.PAGES = PAGES;
   Wr.order = Object.keys(PAGES);
 
   // the place she is in, as the pages and thoughts know it
@@ -163,7 +163,6 @@
       if (k < 1 || !img.complete) requestAnimationFrame(step); };
     requestAnimationFrame(step); return pr;
   }
-  Wr.showPage = showPage;
   Wr.sketch = async function () {
     const key = Wr.placeKey(); if (!key || !PAGES[key] || Wr.pages[key]) return;
     const p = A().player, a = p.fig.anim; Wr.hideOffer();

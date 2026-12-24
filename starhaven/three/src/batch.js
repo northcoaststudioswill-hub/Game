@@ -84,7 +84,7 @@
     const p = S.actors.player.pos, c = S.gfx.camera.position, lim = Math.max(240, S.gfx.scene.fog ? S.gfx.scene.fog.far * 1.2 : 400), who = new Set([S.gfx.sky, S.actors.player.fig.group]); for (const n of S.actors.npcs) who.add(n.fig.group); for (const w of S.actors.wolves) if (w.g) who.add(w.g);
     for (const r of S.gfx.scene.children) { if (who.has(r) || r.isLight || r.userData.isInk || !r.visible && !gone.has(r)) continue; const q = span(r); if (!q) continue; const e = r.matrixWorld.elements, x = e[12] + q[0], z = e[14] + q[1], far = Math.min(Math.hypot(x - p.x, z - p.z), Math.hypot(x - c.x, z - c.z)) - q[2] > lim;
       if (far && !gone.has(r)) { gone.add(r); hideAll(r); } else if (!far && gone.has(r)) showAll(r); } }
-  B.elsewhere = r => r ? [gone.has(r), span(r)] : gone.size; B.lookAgain = () => { elseT = 0; };
+  B.elsewhere = r => r ? [gone.has(r), span(r)] : gone.size;
   // the small parts of someone far off (an eyelash, a buckle, a ring): once a part would not cover a pixel or so, it is left out
   B.small = function (fig, d) {
     const step = d < 14 ? 0 : Math.round(d / 6); if (fig.smallAt === step) return; fig.smallAt = step;

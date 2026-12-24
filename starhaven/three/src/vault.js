@@ -455,7 +455,7 @@
     // its guard: the shield up before it, the sword held low and ready
     R.rest('shL', -0.5, 0.2, -0.15).rest('elL', -1.25, 0, 0).rest('wrL', -0.25, 0, 0).rest('shR', -0.25, 0, 0.18).rest('elR', -0.55, 0, 0).rest('wrR', -0.75, 0, 0).rest('chest', 0.06, 0, 0);
     R.begin(); R.update(0.016, {}); if (big) g.scale.setScalar(1.45);
-    g.userData = { body: R.body, arm: J.shR.g, shield, legs: [J.thL.g, J.thR.g], visor, belly, R }; return g;
+    g.userData = { body: R.body, arm: J.shR.g, shield, legs: [J.thL.g, J.thR.g], visor, R }; return g;
   }
   // ---- the Tidecaller: the first Lord of the Tide, two hundred years drowned. Tall and gaunt in the rags of a court robe,
   // a breastplate gone green, a heart of seawater, a beard and hair of weed that float as if he were still under, the
@@ -503,7 +503,7 @@
     const sh = S.gfx.blob(0.6); sh.position.y = 0.03; g.add(sh);
     R.rest('shR', -0.3, 0, 0.12).rest('elR', -1.0, 0, 0).rest('wrR', 0.95, 0, 0).rest('shL', 0.05, 0, -0.2).rest('elL', -0.4, 0, 0).rest('chest', 0.1, 0, 0).rest('head', 0.12, 0, 0);
     R.begin(); R.update(0.016, {}); g.scale.setScalar(2.0);
-    g.userData = { body: R.body, arm: J.shR.g, legs: [J.thL.g, J.thR.g], visor, belly, gems, bubble: bub, orb, trident: tri, R }; return g;
+    g.userData = { body: R.body, arm: J.shR.g, legs: [J.thL.g, J.thR.g], visor, gems, bubble: bub, orb, trident: tri, R }; return g;
   }
   Vt.callerModel = callerModel;
   function spawn(kind, x, z) {

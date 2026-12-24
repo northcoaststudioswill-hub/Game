@@ -177,7 +177,7 @@
     await lines([k === 0 ? ['narr', 'A small stone, leaning, almost buried. Letters cut into it, worn nearly smooth. Wren can read them anyway.'] : ['narr', 'Another of the leaning stones. Another name, worn nearly smooth.'], ['narr', name + '.'], ['wren', said, ex]]);
     if (St.names === LOST.length) {
       await lines([['wren', 'Tove. Halden. Ilka. Oskar. Maren.'], ['narr', 'She says them all, once, out loud, to the trees. Something in her chest that was cold is not cold any more.'], ['narr', 'Wren feels stronger. (One more wing.)']]);
-      S.T.hearts++; A().player.hp = S.T.hearts; S.ui.wings(); S.audio.sfx('chime'); F.allNames = 1;
+      S.T.hearts++; A().player.hp = S.T.hearts; S.ui.wings(); S.audio.sfx('chime');
     } else S.ui.toast(St.names + ' of ' + LOST.length + ' lost names');
   }
   async function lookNail(t) { t.done = true; await lines([['narr', 'The nail by the door where Mother\'s mirror used to hang. The pawn ticket is tucked behind it, so nobody has to look at it.'], ['wren', 'One star\'s heart would buy back everything on that ticket, and the winter too.']]); }
@@ -378,7 +378,6 @@
   function faceShot(n, d, side, fov, up, wide) {
     if (!n) return; const h = (n.fig && n.fig.H ? n.fig.H : 1.62) * 0.93, y = n.pos.y + h, f = [Math.sin(n.yaw), Math.cos(n.yaw)], at = k => v3(n.pos.x + f[0] * d * k + f[1] * side * k, y - (up || 0.05), n.pos.z + f[1] * d * k - f[0] * side * k), look = v3(n.pos.x, y - (wide ? 0.44 : 0.3), n.pos.z);
     S.cam.move(at(1.12), look, at(1), look.clone(), 7, fov || 32); }
-  St.faceShot = faceShot;
   async function dawn() {
     St.step = 'dawn'; S.gfx.setHour('dawnless'); const a = A(), p = a.player;
     // everyone comes out into the square; nobody can say anybody's name
@@ -874,8 +873,8 @@
     S.star.build(); const X = S.star.SX, H = S.star.height;
     await S.ui.page('THE FLIGHT', null, 'They fall upward, two comets, one gold-white and one violet, out of the Dawnhold\'s endless morning and through the top of the sky, where it turns, all at once, to night. Below them, a city with its lights out.');
     // and the flight itself, played: steering through the sky, out of the morning and over the top of it, down to the city
-    { S.ui.cine(false); const f = document.getElementById('fade'); const go = S.flight.play(); S.ui.syncTalk(); setTimeout(() => f.classList.remove('on'), 300); const got = await go; await S.ui.fade(true); S.ui.syncTalk();
-      if (got >= 12) F.flightStars = 1; }
+    { S.ui.cine(false); const f = document.getElementById('fade'); const go = S.flight.play(); S.ui.syncTalk(); setTimeout(() => f.classList.remove('on'), 300); await go; await S.ui.fade(true); S.ui.syncTalk();
+      }
     // two comets come down the sky over Starhaven, and land on the Lamp Road
     S.gfx.setHour('starhaven'); St.hourNow = 'starhaven'; St.hourK = 1; St.seen.starhaven = 1;
     p.pos.set(X, H(X, -38), -38); p.yaw = 0; p.hidden = true; p.fig.group.visible = false;
@@ -1014,7 +1013,7 @@
         p.pos.set(X - 1.6, base, fz - 2.5); S.cam.move(v3(X, base + 2, fz - 14), v3(X, base + 4, fz), v3(X, base + 1.4, fz - 16), v3(X, base + 22, fz + 30), 4.2, 56);
         const sky = new THREE.Group(); scene.add(sky); const all = [...starObjs, ...marks, line]; all.forEach(o => { scene.remove(o); sky.add(o); });
         for (let k = 0; k <= 90; k++) { const u = S.smooth(k / 90); sky.position.set(0, u * 30, u * 60); sky.scale.setScalar(1 + u * 2.2); if (k % 10 === 0) S.fx.burst(v3(X, base + 3 + u * 30, fz + u * 60), ['#fff0c8', '#c8a8ff'], 6, 2, 0.3, { life: 0.8 }); await wait(0.035); }
-        starObjs.forEach(s => s.scale.setScalar(1.2)); S.fx.shockwave(v3(X, base + 33, fz + 60), '#fff0c8', 30, 2, true); S.audio.sfx('stair'); S.star.skyMural = sky;
+        starObjs.forEach(s => s.scale.setScalar(1.2)); S.fx.shockwave(v3(X, base + 33, fz + 60), '#fff0c8', 30, 2, true); S.audio.sfx('stair');
         scene.remove(ladder); await wait(0.6); res(done.slice());
       };
       const rc = new THREE.Raycaster(); rc.layers.enableAll(); const ndc = new THREE.Vector2();
@@ -1241,7 +1240,6 @@
   const cpFor = part => { const c = S.save.get().cp; return c && c.part === part ? c : null; };
   const cpPut = (part, data) => S.save.put('cp', Object.assign({ part }, data || {}));
   const cpClear = () => S.save.put('cp', null);
-  St.cpClear = cpClear;
 
   // ---------------------------------------------------------------- Chapter 3 · the Hanging Vault (being built)
   // At night she paints her way up from the Tide's harbour into the Vault hung in the clouds, with the one of the Five
@@ -1306,12 +1304,11 @@
     const spiral = u => { const ang = u * Math.PI * 2.6 - 0.6, r = 26 + 12 * u; return new THREE.Vector3(TX + Math.cos(ang) * r, 82 - 76 * u, 10 + Math.sin(ang) * r); };
     const end = new THREE.Vector3(TX - 76, 1.4, 0), path = u => u < 0.78 ? spiral(u) : spiral(0.78).lerp(end, S.smooth((u - 0.78) / 0.22));
     const y0 = Td.vaultY(); S.ui.cine(false); await S.ui.fade(false);
-    const rings = await S.flight.play({ len: 900, speed: 22, path, rings: 14, clouds: 18, rockCol: '#5a6478', ringCol: '#9fe8ff', ringName: 'Sea-light', mateCol: { caelum: '#a888ff', garrick: '#ffb060', iris: '#c8a8ff', thane: '#ffe8a8', vesper: '#6a5a8a' }[who] || '#a888ff', music: 'tidefight', noSheet: true,
+    await S.flight.play({ len: 900, speed: 22, path, rings: 14, clouds: 18, rockCol: '#5a6478', ringCol: '#9fe8ff', ringName: 'Sea-light', mateCol: { caelum: '#a888ff', garrick: '#ffb060', iris: '#c8a8ff', thane: '#ffe8a8', vesper: '#6a5a8a' }[who] || '#a888ff', music: 'tidefight', noSheet: true,
       tip: 'Ride the sea down! Steer with {move}; through the rings of sea-light, round the falling stone. {dodge} for speed.',
       hours: u => { if (Td.vaultG) { Td.vaultG.position.y = y0 - u * (y0 + 30); Td.vaultG.rotation.z = u * 0.4; } return 'starhaven'; },
       says: [['f1', (S.ui.NAMES[who] || who) + ': Don\'t look at it. Look at the water. Follow the water!', 0.12], ['f2', 'The Vault comes apart above her, slowly, the way a cloud does, and the sea it held pours past her in long glittering ropes.', 0.4], ['f3', (S.ui.NAMES[who] || who) + ': The pier! Aim for the lamps!', 0.8]] });
     if (Td.vaultG) Td.vaultG.visible = false; for (const k in Td.chains || {}) Td.chains[k].visible = false; S.fx.shockwave(new THREE.Vector3(TX, 0, 10), '#9fe8ff', 60, 2.5, true); S.audio.sfx('rumble'); S.cam.shake(1);
-    if (rings >= 10) F.fallStars = 1;
     await tideFound(who);
   }
   // found out: the Lord of the Tide on his pier, at night, with the sea still settling
@@ -1436,7 +1433,6 @@
     S.cam.snapBehind(); tideThings(); S.ui.goal(tideGoal());
   }
   function tideGoal() { const Td = TT(), n = Td.freedCount(); if (Td.after) { const l = S.vault.chestsLeft().length; return 'The ship sails at noon: board it at the end of the pier' + (l ? ' · ' + l + ' chest' + (l > 1 ? 's' : '') + ' on the sunken Vault' : ''); } if (n >= 3) return 'The end of the pier: paint the way up into the Vault'; return 'Free the Vault\'s three chains · ' + n + ' of 3'; }
-  St.tideGoal = tideGoal;
   // the things she can use out on the bay: bridges, the chains, the lamp, the glass on the anchor, sea-glass, the bell
   function tideThings() {
     const Td = TT(), TX = Td.TX; St.things = St.things.filter(t => !/^t-/.test(t.id || ''));
@@ -1456,7 +1452,6 @@
     else if (Td.freedCount() >= 3) St.things.push({ id: 't-up', x: TX - 80, z: 0, r: 2.8, label: 'PAINT the way up into the Vault', fn: tideUp });
     S.ui.goal(tideGoal());
   }
-  St.tideThings = tideThings;
   async function tideBridge(b) { if (!F.canPaint) return; TT().setFlag('bridged', b.id); TT().bridgeLook(); S.audio.sfx('ward'); const m = TT().bridgeMesh[b.id]; S.fx.burst(m.plank.position.clone().setY(0.6), ['#fff0c0', '#ffd27a', '#c8a8ff'], 24, 3, 0.25, { life: 0.8 }); tideThings();
     if (b.id === 'b0' && !F.tideBridgeSaid) { F.tideBridgeSaid = 1; await lines([['wren', 'From one shallow to the next. If I don\'t look down, it\'s just a very long walk.']]); } }
   async function tideLamp() { const Td = TT(), s = Td.SITES.lighthouse; Td.setFlag('lit', 'lamp'); S.audio.sfx('word'); S.fx.shockwave(v3(Td.TX + s.at[0], Td.height(Td.TX + s.at[0], s.at[1] + 8) + 21, s.at[1] + 8), '#ffe8a8', 14, 1.2);
@@ -1608,8 +1603,7 @@
   function libDoor() { const w = PUZ.lib.where(), g = new THREE.Group(); g.position.set(w.x, w.y, w.z); g.rotation.y = w.face; S.gfx.scene.add(g);
     const fr = S.gfx.mesh(new THREE.BoxGeometry(1.5, 2.5, 0.12), '#3a2418', { inkW: 0.6 }); fr.position.set(0, 1.25, -0.02); g.add(fr); const dk = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.2), new THREE.MeshBasicMaterial({ color: '#ffd890' })); dk.position.set(0, 1.12, 0.05); g.add(dk);
     const dr = S.gfx.mesh(new THREE.BoxGeometry(1.15, 2.2, 0.08), '#7a4a2a', { inkW: 0.5 }); dr.position.set(-0.55, 1.12, 0.55); dr.rotation.y = -1.3; g.add(dr); }
-  St.puzTick = puzTick; St.puzSetup = puzSetup;
-
+  
   // ---------------------------------------------------------------- her borrowed light, waking
   // When she died in the Umbra every House's Lord gave her a little of their light (Thane tells her so in the Library).
   // It is asleep, mostly. It wakes as she lives: every curious look, every kindness, every hour with the Five, every
@@ -1737,7 +1731,7 @@
     const X = S.star.SX, a = A(), q = hubQ(), k = ORDER2.indexOf(next);
     St.things = St.things.filter(t => t.id !== 'sabine-shutter');
     if (next === 'jumpTether' && !q.letter) { let h = a.npcs.find(n => n.id === 'herald'); if (!h) h = a.addNpc('herald', 'guard', X + 1.6, -38, 0, { talk: null });
-      Object.assign(h, { hidden: false, fixed: true, talk: heraldTalk }); h.pos.set(X + 1.6, 0, -38.5); h.yaw = 0; h.talkR = 2.4; S.ui.goal(HUB.jumpTether.goal); St.heraldUp = true; }
+      Object.assign(h, { hidden: false, fixed: true, talk: heraldTalk }); h.pos.set(X + 1.6, 0, -38.5); h.yaw = 0; h.talkR = 2.4; S.ui.goal(HUB.jumpTether.goal); }
     if (k >= 3 && q.sabine !== 2) { const n = a.npcs.find(m => m.id === 'hf6'); if (n) { n.patrol = null; n.talk = sabineTalk; }
       if (q.sabine === 1) St.things.push({ id: 'sabine-shutter', x: X - 4.6, z: 30.5, r: 1.8, label: 'PAINT Sabine\'s shutters', fn: sabinePaint }); }
   }

@@ -143,7 +143,7 @@
       for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) { const rb = seam(0.42); rb.rotation.z = sd * (0.9 - i * 0.12); rb.position.set(sd * (0.25 + i * 0.05), 0.2 + i * 0.17, 0.43 - i * 0.03); J.chest.g.add(rb); R.glow(rb, { hot: '#ffffff', pulse: 0.3 }); }
       const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), S.gfx.glow('#c8a8ff')); core.position.set(0, 0.42, 0.5); J.chest.g.add(core); R.glow(core, { hot: '#ffffff', scale: 0.5, pulse: 0.4 });
       const cg = S.gfx.glowSprite('#b48aff', 1.6, 0.55); core.add(cg); R.glow(cg, { scale: 0.6, pulse: 0.5 });
-      R.core = core; R.coreGlow = cg;
+      R.core = core;
       // the gorget, round the neck
       const gor = facet(new THREE.CylinderGeometry(0.3, 0.42, 0.2, 6), 1, 1, 0.9); gor.position.y = 0.76; J.chest.g.add(gor); }
     // the head: a tall helm, a slit of light, a crown of shards that grows out of it
@@ -167,7 +167,7 @@
       // sabatons: long, pointed
       const ft = facet(new THREE.ConeGeometry(0.15, 0.68, 4), 1, 1, 0.55); ft.rotation.x = Math.PI / 2; ft.position.set(0, -0.08, 0.2); J['an' + sd].g.add(ft); }
     // the blade, out of the right forearm where a hand would be: long, flat, an edge of light
-    { const bg = new THREE.Group(); J.wrR.g.add(bg); R.bladeG = bg;
+    { const bg = new THREE.Group(); J.wrR.g.add(bg);
       const bl = M(new THREE.ConeGeometry(0.17, 2.6, 4), '#1a1230', { mat: S.gfx.mat('#2a1a4a', { emissive: '#6a3ac8', ei: 0.9 }), inkCol: '#f0e0ff', inkW: 1.2 }); bl.rotation.x = Math.PI; bl.scale.z = 0.3; bl.position.y = -1.3; bg.add(bl);
       const edge = new THREE.Mesh(new THREE.BoxGeometry(0.02, 2.4, 0.02), S.gfx.glow('#f0e0ff')); edge.position.set(0, -1.25, 0.055); bg.add(edge); R.glow(edge, { hot: '#ffffff', scale: 0.6 });
       const gd = facet(new THREE.OctahedronGeometry(0.16, 0), 1.6, 0.6, 1); bg.add(gd); R.blade = bl; R.edge = edge; }
@@ -186,7 +186,6 @@
     R.begin(); R.update(0.016, {});
     g.userData = { body: R.body, core: R.core, soft, visor: R.visor, R }; return g;
   }
-  Sg.heraldModel = heraldModel;   // (the studio can show it on its own)
   Sg.spawnHerald = function () {
     const X = SX(), g = heraldModel(); S.gfx.scene.add(g); const z = -45;
     const w = { id: 'w' + A().wolves.length, kind: 'herald', mod: Sg, g, pos: V(X, H(X, z), z), yaw: 0, hp: 30, maxHp: 30, state: 'enter', t: 0, st: 0, aggro: true, aimY: 2.4, h: 4, size: 1.6, boss: true, name: 'THE GLASS HERALD', soft: 0, next: 0 };
@@ -225,7 +224,7 @@
       if (f < 0.5 && !w.sum1) { w.sum1 = true; go('summon'); }
       else if (f < 0.25 && !w.sum2) { w.sum2 = true; go('summon'); }
       else if (el > 1.2 && d < 4.4 && !A().wolves.some(q => q.kind === 'glassling' && A().attacking(q))) { go('windup'); S.fx.warn(w, wind); S.audio.sfx('draw'); w.ph = (w.ph || 0) + 1; }
-      else if (el > 1.8 && d >= 3.6 && d < 7.5 && (w.ph || 0) % 2 === 1) { go('slam'); w.slammed = false; w.ph = (w.ph || 0) + 1; w.slamYaw = face; S.audio.sfx('draw'); }
+      else if (el > 1.8 && d >= 3.6 && d < 7.5 && (w.ph || 0) % 2 === 1) { go('slam'); w.slammed = false; w.ph = (w.ph || 0) + 1; S.audio.sfx('draw'); }
       else if (el > 2.6 && (d >= 4.4 || (w.ph || 0) % 3 === 2)) { go('rain'); w.rained = false; w.ph = (w.ph || 0) + 1; } }
     else if (w.state === 'windup') {   // coiling: weight down and back, the body turned away, the blade drawn high and wide behind, the empty hand out to aim
       w.yaw = S.dampAng(w.yaw, face, 6, dt); const k = B.ease.anticip(el / wind); tell = k * (el > wind - 0.3 ? 1 : 0.6);

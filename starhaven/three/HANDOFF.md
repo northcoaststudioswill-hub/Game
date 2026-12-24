@@ -148,7 +148,7 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
   Ash Yard dressed with what people left (a shrine of candles, stalls, a trunk, the fountain) and the quarter beyond; the
   Training Ring with raked sand, strung lanterns, the house's timbers, ivy and balcony, and the city's roofs.
 
-- **Prologue detail:** the scene at the foot of the Stair and Rowan's welcome reshot, a shot per speaker (`St.faceShot`);
+- **Prologue detail:** the scene at the foot of the Stair and Rowan's welcome reshot, a shot per speaker;
   the star's clear line; lock-on moves to the next foe and stands off to one side; the pavilion dome painted inside;
   readable thoughts and hints. `tests/film.js outDir wolves|star|dawn` photographs these stretches for looking at.
 

@@ -86,7 +86,7 @@
     { const [x, z] = polar(9.6, Math.PI * 0.75); const lec = M(new THREE.BoxGeometry(0.6, 1.1, 0.4), '#4a3020', { inkW: 0.6 }); put(lec, x, z, L.LVY[1] + 0.55, Math.PI * 0.75); const bk = M(new THREE.BoxGeometry(0.62, 0.05, 0.42), '#e8dcc0', { inkW: 0.3 }); put(bk, x, z, L.LVY[1] + 1.14, Math.PI * 0.75); L.BOOK = { x: LX + x, z, lvl: 1 }; }
     { const [x, z] = polar(9.0, 0); const desk = M(new THREE.BoxGeometry(2.6, 0.9, 1.1), '#3a2618', { inkW: 0.8 }); put(desk, x, z, L.LVY[2] + 0.45);
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), S.gfx.glow('#9ad8ff')); put(lamp, x - 0.8, z, L.LVY[2] + 1.1); if (S.gfx.glowSprite) put(S.gfx.glowSprite('#9ad8ff', 2, 0.5), x - 0.8, z, L.LVY[2] + 1.1);
-      for (let i = 0; i < 5; i++) { const pile = M(new THREE.BoxGeometry(0.4, 0.06 * (i + 2), 0.3), ['#6a2a2e', '#2e4a6a', '#5a4a2a', '#3a5a3a', '#7a5a3a'][i], { inkW: 0.3 }); put(pile, x + 0.2 + i * 0.25 - 0.6, z - 0.1, L.LVY[2] + 0.9 + 0.03 * (i + 2), i * 0.3); } L.DESK = { x: LX + x, z: z - 1.4 }; }
+      for (let i = 0; i < 5; i++) { const pile = M(new THREE.BoxGeometry(0.4, 0.06 * (i + 2), 0.3), ['#6a2a2e', '#2e4a6a', '#5a4a2a', '#3a5a3a', '#7a5a3a'][i], { inkW: 0.3 }); put(pile, x + 0.2 + i * 0.25 - 0.6, z - 0.1, L.LVY[2] + 0.9 + 0.03 * (i + 2), i * 0.3); } }
     L.furnish();
   };
 

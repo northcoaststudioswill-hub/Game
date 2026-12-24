@@ -263,7 +263,7 @@
       fragmentShader: 'uniform vec3 col; uniform float k; varying float vA; void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d); float a = smoothstep(0.5, 0.0, r); float st = max(1.0 - abs(d.x) * 9.0, 0.0) * smoothstep(0.5, 0.0, abs(d.y)) + max(1.0 - abs(d.y) * 9.0, 0.0) * smoothstep(0.5, 0.0, abs(d.x)); gl_FragColor = vec4(col, (a * 0.6 + st * 0.6) * vA * k); }',
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     });
-    const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.userData = { spread, hgt, drift }; S.gfx.scene.add(pts); return pts;
+    const pts = new THREE.Points(g, mat); pts.frustumCulled = false; pts.userData = { spread, drift }; S.gfx.scene.add(pts); return pts;
   }
   function wrapAround(pts, c, dt, groundY) {
     const a = pts.geometry.attributes.position.array, s = pts.userData.spread, ph = pts.geometry.attributes.ph.array;

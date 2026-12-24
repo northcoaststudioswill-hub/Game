@@ -187,7 +187,7 @@
       for (const sd of [-1, 1]) { const wall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 12, R.PIT.z1 - R.PIT.z0 + 4), S.gfx.texMat('#3a3050', 'stone', 2, 6)); S.gfx.ink(wall, 1); put(wall, sd * 6, (R.PIT.z0 + R.PIT.z1) / 2, 0, -4);
         for (let z = R.PIT.z0; z < R.PIT.z1; z += 6) { const lm = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), S.gfx.glow('#9ad8ff')); put(lm, sd * 5.6, z, 0, 1.6); } }
       const glassM = S.gfx.mat('#2a2a5a', { emissive: '#3a3a9a', ei: 0.6 });
-      R.slabMeshes = R.SLABS.map(([sx, sz, r, top]) => { const g = new THREE.Group(); put(g, sx, sz, 0, top);
+      R.SLABS.map(([sx, sz, r, top]) => { const g = new THREE.Group(); put(g, sx, sz, 0, top);
         const t = M(new THREE.CylinderGeometry(r, r * 0.92, 0.36, 8), '#2a2a5a', { mat: glassM, inkCol: '#9ad8ff', inkW: 1.3 }); t.position.y = -0.18; t.receiveShadow = true; g.add(t);
         const sh = M(new THREE.ConeGeometry(r * 0.9, 2.4, 8), '#14122e', { mat: S.gfx.mat('#14122e', { flat: true }), inkCol: '#4a4a9a' }); sh.rotation.x = Math.PI; sh.position.y = -1.56; g.add(sh); return g; });
       const far = new THREE.Mesh(new THREE.BoxGeometry(8, 0.4, 8), S.gfx.texMat('#5a5070', 'stone', 2, 2)); far.receiveShadow = true; S.gfx.ink(far, 0.8); put(far, 0, R.PIT.z1 + 4, 0, -0.2);

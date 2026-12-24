@@ -9,7 +9,7 @@
   const shapes = {}, slots = {};   // slots: where the windows are on each kind, so that each can be lit or dark
   // a roof with two slopes: ridge along z, eaves either side
   const gable = (w, h, d) => { const g = new THREE.BufferGeometry(), a = w / 2, b = d / 2; g.setAttribute('position', new THREE.Float32BufferAttribute([-a, 0, b, a, 0, b, 0, h, b, a, 0, -b, -a, 0, -b, 0, h, -b, a, 0, b, a, 0, -b, 0, h, -b, a, 0, b, 0, h, -b, 0, h, b, -a, 0, -b, -a, 0, b, 0, h, b, -a, 0, -b, 0, h, b, 0, h, -b, -a, 0, -b, a, 0, -b, a, 0, b, -a, 0, -b, a, 0, b, -a, 0, b], 3)); g.computeVertexNormals(); return g; };
-  const WALL = '#ffffff', TRIM = '#e6dcf0', ROOF = '#5b62a6', RIDGE = '#474c8c', DARK = '#3a3654', WOOD = '#6e5a68', PANE = '#4a4a78', SHUT = '#7480b8';
+  const WALL = '#ffffff', TRIM = '#e6dcf0', ROOF = '#5b62a6', RIDGE = '#474c8c', WOOD = '#6e5a68', PANE = '#4a4a78', SHUT = '#7480b8';
   function kind(id) {
     if (shapes[id]) return shapes[id]; const P = S.decor.painter(), at = slots[id] = [];
     // one window: a frame, a dark pane, a sill, sometimes shutters; and its place kept, for a light behind it

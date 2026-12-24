@@ -22,7 +22,7 @@
     { id: 'quay', x0: 59.4, x1: 71, z0: -82, z1: -30, h: () => QY },
     { id: 'garden', x0: 92, x1: 118, z0: -78, z1: -28, h: garden }];
   const ROAD = { id: 'road', x0: -13, x1: 13, z0: -44, z1: 52 };
-  L.RECTS = RECTS; L.QY = QY; L.TREE = TREE; L.WELL = WELL; L.BELL = BELL;
+  L.QY = QY; L.TREE = TREE; L.WELL = WELL; L.BELL = BELL;
   L.rectAt = (lx, z, m) => { m = m || 0; for (const r of RECTS) if (lx >= r.x0 - m && lx <= r.x1 + m && z >= r.z0 - m && z <= r.z1 + m) return r; return null; };
   L.height = (lx, z) => { if (lx < 12.4 || z > -28) return null; const r = L.rectAt(lx, z) || L.rectAt(lx, z, 0.7); return r ? r.h(lx, z) : null; };
   L.clamp = function (x, z) {
@@ -238,7 +238,7 @@
       D.inst(new THREE.IcosahedronGeometry(1, 1), '#ffffff', leaf, { mat: new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }) });
       for (let i = 0; i < 26; i++) { const a = S.rnd(i * 3) * Math.PI * 2, r = 1.6 + S.rnd(i * 7) * 3.6, y = g.position.y + 3.6 + S.rnd(i * 11) * 1.6; lan.push({ x: X + TREE[0] + Math.sin(a) * r, y, z: TREE[1] + Math.cos(a) * r, s: 0.7 + S.rnd(i) * 0.5, c: ['#ffd080', '#ffb0a0', '#fff0c0', '#c8b0ff'][i % 4] }); }
       for (let i = 0; i < 40; i++) { const a = S.rnd(i * 5 + 1) * Math.PI * 2, r = 1.2 + S.rnd(i * 13) * 4, y = g.position.y + 3.0 + S.rnd(i * 17) * 1.8; wish.push({ x: X + TREE[0] + Math.sin(a) * r, y, z: TREE[1] + Math.cos(a) * r, ry: a, rz: (S.rnd(i) - 0.5) * 0.5 }); }
-      L.treeLights = D.inst(new THREE.SphereGeometry(0.16, 8, 6), '#ffffff', lan, { ink: false, cast: false, mat: new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }) });
+      D.inst(new THREE.SphereGeometry(0.16, 8, 6), '#ffffff', lan, { ink: false, cast: false, mat: new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }) });
       D.inst(new THREE.PlaneGeometry(0.1, 0.34), '#f4ecdc', wish, { ink: false, cast: false, mat: new THREE.MeshBasicMaterial({ color: '#f4ecdc', side: THREE.DoubleSide }) });
       L.treeGlow = glowS('#c8b0ff', 16, 0.3, TREE[0], g.position.y + 6.5, TREE[1]); W.circle(X + TREE[0], TREE[1], 1.1, 6);
       // stone lanterns round the path, benches, a pond with lights on it, small blossom trees along the edges, a shrine
@@ -254,7 +254,6 @@
       const pond = new THREE.Mesh(new THREE.CircleGeometry(4, 28), new THREE.MeshBasicMaterial({ color: '#1a2a5e' })); pond.rotation.x = -Math.PI / 2; put(pond, 100, -36.5, 0, QY + 0.03);
       const rim = M(new THREE.TorusGeometry(4.05, 0.16, 6, 28), '#8a8aa0', { ink: false }); rim.rotation.x = Math.PI / 2; put(rim, 100, -36.5, 0, QY + 0.08);
       L.lilies = []; for (let i = 0; i < 6; i++) { const a = i * 1.05, r = 1 + (i % 3) * 0.9, s = glowS(['#ffd080', '#ffb0c8', '#c8b0ff'][i % 3], 0.9, 0.85, 100 + Math.sin(a) * r, QY + 0.16, -36.5 + Math.cos(a) * r); L.lilies.push({ s, a, r }); }
-      L.pondHit = (lx, z) => Math.hypot(lx - 100, z + 36.5) < 4.2;
       const sh = new THREE.Group(); put(sh, 112.5, -72.5, -0.5, QY); const sb = M(new THREE.BoxGeometry(1.5, 0.5, 1.0), '#8a8aa0'); sb.position.y = 0.25; sh.add(sb);
       const sn = M(new THREE.BoxGeometry(1.1, 1.3, 0.7), '#2a2440'); sn.position.y = 1.15; sh.add(sn); const sr = M(new THREE.ConeGeometry(1.1, 0.7, 4), '#2c3a72'); sr.position.y = 2.15; sr.rotation.y = Math.PI / 4; sh.add(sr);
       for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), S.gfx.glow('#ffc060')); f.position.set(-0.36 + i * 0.24, 0.62, 0.42); sh.add(f); } W.box(X + 112.5, -72.5, 0.9, 0.7, -0.5, 2.5); }

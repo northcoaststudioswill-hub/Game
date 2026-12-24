@@ -153,7 +153,7 @@
       // and by the gate, what the people who lived here have done since: a shelf of names, candles that somebody keeps lit,
       // and the first green thing to come up through the ash
       { const g = new THREE.Group(); put(g, 7.4, -19.4, -Math.PI / 2); for (let k = 0; k < 3; k++) { const s = M(new THREE.BoxGeometry(2.6 - k * 0.5, 0.16, 0.34), '#6a6474', { inkW: 0.5 }); s.position.set(0, 0.16 + k * 0.3, -k * 0.24); g.add(s); }
-        const wx = [], fl = []; for (let k = 0; k < 22; k++) { const t = k % 3, x = (rnd(k + 40) - 0.5) * (2.3 - t * 0.5), h = 0.08 + rnd(k + 41) * 0.14, c = M(new THREE.CylinderGeometry(0.035, 0.04, h, 7), ['#f4ead0', '#e8d8f0', '#f0d8c8'][k % 3], { ink: false }); c.position.set(x, 0.24 + t * 0.3 + h / 2, -t * 0.24 + (rnd(k + 42) - 0.5) * 0.18); g.add(c); const f = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), S.gfx.glow('#ffd890')); f.scale.y = 1.7; f.position.set(c.position.x, c.position.y + h / 2 + 0.035, c.position.z); g.add(f); }
+        for (let k = 0; k < 22; k++) { const t = k % 3, x = (rnd(k + 40) - 0.5) * (2.3 - t * 0.5), h = 0.08 + rnd(k + 41) * 0.14, c = M(new THREE.CylinderGeometry(0.035, 0.04, h, 7), ['#f4ead0', '#e8d8f0', '#f0d8c8'][k % 3], { ink: false }); c.position.set(x, 0.24 + t * 0.3 + h / 2, -t * 0.24 + (rnd(k + 42) - 0.5) * 0.18); g.add(c); const f = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), S.gfx.glow('#ffd890')); f.scale.y = 1.7; f.position.set(c.position.x, c.position.y + h / 2 + 0.035, c.position.z); g.add(f); }
         for (const x of [-0.7, 0.1, 0.8]) { const q = S.gfx.glowSprite('#ffb860', 1.3, 0.4); q.position.set(x, 0.7, 0); g.add(q); }
         for (let k = 0; k < 7; k++) { const p = M(new THREE.PlaneGeometry(0.22, 0.28), '#e8dcc0', { ink: false, side: THREE.DoubleSide }); p.position.set(-1.0 + k * 0.33, 1.25 + (k % 3) * 0.2, -0.62); p.rotation.z = (rnd(k + 70) - 0.5) * 0.3; g.add(p); }
         const back = M(new THREE.BoxGeometry(2.7, 1.7, 0.1), '#3a302c', { inkW: 0.6 }); back.position.set(0, 0.95, -0.7); g.add(back); }
@@ -263,7 +263,7 @@
     R.rest('chest', 0.22, 0, 0).rest('head', -0.2, 0, 0).rest('shL', -0.1, 0, -0.25).rest('shR', -0.1, 0, 0.25).rest('elL', -0.35, 0, 0).rest('elR', -0.35, 0, 0);
     R.stiff('shL', 60, 10).stiff('shR', 60, 10).stiff('elL', 60, 10).stiff('elR', 60, 10);
     R.begin(); R.update(0.016, {});
-    g.userData = { body: R.body, head, eyes, cracks, armL: J.shL.g, armR: J.shR.g, legs: [J.thL.g, J.thR.g], shield, cape, R, shellAt: J.chest.g }; return g;
+    g.userData = { body: R.body, head, eyes, cracks, armR: J.shR.g, legs: [J.thL.g, J.thR.g], shield, cape, R, shellAt: J.chest.g }; return g;
   }
   // a foe out of the ash: it rises out of the ground where it stood
   Ash.spawn = function (kind, lx, z, o) {

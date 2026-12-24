@@ -82,46 +82,12 @@
     const m = loft([[0, r0 * 0.9], [r0 * 0.75, r0 * 0.55], [r0, 0], [rm, -len * 0.33], [(rm + r1) / 2, -len * 0.7], [r1, -len], [r1 * 0.7, -len - r1 * 0.55], [0, -len - r1 * 0.85]], col, o);
     if (o && o.flat) m.scale.z = o.flat; j.add(m); return m;
   }
-  // the head. Cute (the girls and children): a round crown, full cheeks, a lower face that narrows to a small soft
-  // chin, the front a little flattened where the face is drawn. Plain (the men): a squarer jaw.
-  // Every face is drawn the anime way; three builds of head. Cute (the girls and children): full cheeks, a small
-  // soft chin. Pretty (the young men, Rowan): a narrower, longer lower face coming to a clean pointed chin. Elder
-  // (Corvin, Tam, old Mara): rounder and shorter, soft jowls.
-  const STY = {
-    cute:   { jaw: 0.36, fwd: 0.22, len: 0.19, cheek: 1.06, sx: 0.97, sz: 0.94 },   // round soft cheeks, a gentle jaw, a small chin
-    pretty: { jaw: 0.66, fwd: 0.2, len: 0.32, cheek: 0.99, sx: 0.9, sz: 0.95 },
-    elder:  { jaw: 0.2, fwd: 0.14, len: 0.14, cheek: 1.07, sx: 0.99, sz: 0.95 },
-    heroine: { jaw: 0.46, fwd: 0.18, len: 0.3, cheek: 0.98, sx: 0.87, sz: 0.97, bone: 1, tall: 1.06, soft: 1 },   // the grown women: a slimmer face, high soft cheekbones, a narrow chin
-  };
-  function shapeHead(geo, r, P) {
-    const p = geo.attributes.position, v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i); const nx = v.x / r, ny = v.y / r, nz = v.z / r;
-      if (ny < 0) {   // a longer lower face that narrows into a real chin, a little forward
-        const k = Math.pow(-ny, 1.4), pt = ny < -0.5 ? (-ny - 0.5) / 0.5 : 0;
-        v.x *= 1 - 0.2 * k - P.jaw * (P.soft ? Math.pow(pt, 1.6) * (1 - 0.35 * pt * pt) : pt * pt);   // the jaw keeps its width, then turns in to the chin (a softer, rounder one on the heroines)
-        v.y *= 1 + P.len * -ny;
-        if (nz > 0) v.z *= 1 - 0.06 * -ny;
-        const mid = S.clamp(1 - Math.abs(nx) / 0.55, 0, 1);
-        if (nz > -0.1) v.z += r * P.fwd * pt * mid;                          // the chin comes forward, as a person's does
-        if (ny < -0.75) v.z += r * 0.1 * pt;                                 // and the line under the jaw runs back to the neck
-      }
-      if (ny > -0.55 && ny < 0.05 && Math.abs(nx) > 0.35) v.x *= P.cheek;     // cheeks
-      if (P.bone && ny > -0.42 && ny < -0.08 && Math.abs(nx) > 0.45 && nz > 0.1) v.x *= 1 + 0.035 * Math.sin((ny + 0.42) / 0.34 * Math.PI);   // a cheekbone, high and soft
-      if (P.bone && ny < -0.35 && ny > -0.8 && Math.abs(nx) > 0.3) v.x *= 0.97;   // and the cheek hollows a touch below it
-      if (nz > 0.6) v.z = r * 0.6 + (v.z - r * 0.6) * 0.86;                  // a slightly flatter face to draw on
-      if (ny > 0.1) v.multiplyScalar(1.03);                                     // a rounder crown
-      p.setXYZ(i, v.x * P.sx, v.y * (P.tall || 1), v.z * P.sz);
-    }
-    geo.computeVertexNormals(); return geo;
-  }
-
   // looks changed in the character builder and saved to the game, kept in this browser
   R.saved = id => { try { return (JSON.parse(localStorage.getItem('starhaven3d.looks') || '{}'))[id] || {}; } catch (e) { return {}; } };
   R.build = function (id, over) {
     const L = Object.assign({}, R.LOOKS[id], R.saved(id), over || {}), H = L.h, B = L.build || 0, fem = !!L.fem, young = !!L.young;
     const root = new THREE.Group(), J = {}, sims = [];
-    const style = L.face || (young ? 'cute' : fem ? 'heroine' : 'pretty'), P = STY[style], cute = style === 'cute';
+    const style = L.face || (young ? 'cute' : fem ? 'heroine' : 'pretty'), cute = style === 'cute';
     const headR = H * (young ? 0.098 : style === 'heroine' ? 0.077 : fem ? 0.084 : style === 'elder' ? 0.082 : 0.079), legLen = H * (young ? 0.45 : fem ? 0.505 : 0.495), thigh = legLen * 0.5, shin = legLen * 0.47, torsoLen = H * 0.28;
     const hipW = H * (fem ? 0.078 : 0.07 + B * 0.02), waist = H * (fem ? (L.sculpt ? 0.055 : 0.048) : 0.058 + B * 0.03), shW = H * (fem ? 0.1 : 0.115 + B * 0.035);
     const legR = H * (0.03 + B * 0.01), armR = H * (fem ? 0.0205 : 0.025 + B * 0.008);
@@ -145,7 +111,7 @@
       kn.add(M(new THREE.SphereGeometry(H * 0.012, 8, 6), L.scarf, { ink: false }));
       for (const [rz, l] of [[0.35, 0.075], [-0.15, 0.06]]) { const t = M(new THREE.ConeGeometry(H * 0.014, H * l, 6), L.scarf, { inkW: 0.5 }); t.scale.z = 0.4; t.rotation.set(0.25, 0, Math.PI + rz); t.position.set(Math.sin(rz) * H * l * 0.5, -H * l * 0.5, H * 0.004); kn.add(t); } }
     if (L.quiver) {   // a quiver on her back, slanted, three grey-goose fletchings showing over her shoulder
-      const qz = -H * (L.cloak ? 0.12 : 0.07), q = new THREE.Group(); q.position.set(-H * 0.045, torsoLen * 0.6, qz); q.rotation.set(-0.12, 0, 0.42); J.spine.add(q); J.quiverTop = V(-H * 0.045 - 0.41 * H * 0.2, torsoLen * 0.6 + 0.91 * H * 0.2, qz); J.back.segs.push({ ax: -H * 0.045 + 0.41 * H * 0.13, ay: torsoLen * 0.6 - 0.91 * H * 0.13, bx: -H * 0.045 - 0.41 * H * 0.2, by: torsoLen * 0.6 + 0.91 * H * 0.2, z: qz, w: H * 0.032 });
+      const qz = -H * (L.cloak ? 0.12 : 0.07), q = new THREE.Group(); q.position.set(-H * 0.045, torsoLen * 0.6, qz); q.rotation.set(-0.12, 0, 0.42); J.spine.add(q); J.back.segs.push({ ax: -H * 0.045 + 0.41 * H * 0.13, ay: torsoLen * 0.6 - 0.91 * H * 0.13, bx: -H * 0.045 - 0.41 * H * 0.2, by: torsoLen * 0.6 + 0.91 * H * 0.2, z: qz, w: H * 0.032 });
       q.add(M(new THREE.CylinderGeometry(H * 0.026, H * 0.02, H * 0.27, 10), L.quiver, { inkW: 0.7 }));
       const qb = M(new THREE.TorusGeometry(H * 0.026, H * 0.005, 4, 12), L.trim, { ink: false }); qb.rotation.x = Math.PI / 2; qb.position.y = H * 0.12; q.add(qb);
       // three arrows standing in it, point down as a real quiver holds them: a little shaft, two crossed feather vanes and a nock showing over her shoulder
@@ -235,7 +201,7 @@
     if (L.sculpt && !SK) { S.head.neck(J, L, H, H * 0.08); S.head.shoulders(J, L, H, shW, torsoLen); }   // a real neck, the slope of the shoulders, collarbones where the neckline is open
     else { const neckM = loft([[H * 0.024 * (1 + B * 0.3), -H * 0.01], [H * 0.021 * (1 + B * 0.3), H * 0.03], [H * 0.02, H * 0.055]], L.skin, { ink: false, skin: true }); J.neck.add(neckM); }
     J.headR = headR;
-    J.headRig = S.head.build(J, L, headR, style); J.headM = J.headRig.head;   // a sculpted head on face bones, cut to who they are (src/head.js)
+    J.headRig = S.head.build(J, L, headR, style);   // a sculpted head on face bones, cut to who they are (src/head.js)
     // a drawing of the same face, for the little portraits in the talking box
     const fc = document.createElement('canvas'); fc.width = fc.height = 512; const ftex = new THREE.CanvasTexture(fc);
     J.face = { canvas: fc, tex: ftex, key: '', cute, style };
@@ -650,7 +616,6 @@
       }
     }
   }
-  R.compact = compact;
   // the plait, written each frame along the simulated lock: three strands a third of a turn apart, swelling where
   // each crosses over the others
   const _pa = V(), _pb = V(), _pc = V(), _pt = V(), _pn = V(), _pB = V();
@@ -797,7 +762,7 @@
       clothMat(col); const fc = foldTex.image, c = document.createElement('canvas'), tall = pat === 'stars' ? 16 : 1; c.width = 128 * (tall > 1 ? 2 : 1); c.height = 128 * tall; const g = c.getContext('2d'); if (tall > 1) g.scale(2, tall);
       g.fillStyle = col; g.fillRect(0, 0, 128, 128); if (trim) { g.fillStyle = trim; g.fillRect(0, 114, 128, 14); g.fillStyle = 'rgba(20,14,36,0.55)'; g.fillRect(0, 112, 128, 2); }
       if (pat === 'stars') {   // embroidered: a night sky of small stars, thicker toward the hem, a few joined up into constellations
-        const W = 256, Hh = 128 * tall; g.setTransform(1, 0, 0, 1, 0, 0); const pts = []; for (let i = 0; i < 40; i++) pts.push([(i * 97 + 31) % 244 + 6, 60 + Math.pow(((i * 29) % 41) / 41, 0.72) * (Hh - 190)]);
+        const Hh = 128 * tall; g.setTransform(1, 0, 0, 1, 0, 0); const pts = []; for (let i = 0; i < 40; i++) pts.push([(i * 97 + 31) % 244 + 6, 60 + Math.pow(((i * 29) % 41) / 41, 0.72) * (Hh - 190)]);
         g.strokeStyle = 'rgba(214,206,255,0.55)'; g.lineWidth = 3; for (let i = 0; i < 40; i++) { let b = -1, bd = 190; for (let k = i + 1; k < 40; k++) { const q = Math.hypot(pts[i][0] - pts[k][0], pts[i][1] - pts[k][1]); if (q < bd) { bd = q; b = k; } } if (b > 0 && i % 3 === 0) { g.beginPath(); g.moveTo(...pts[i]); g.lineTo(...pts[b]); g.stroke(); } }
         pts.forEach(([x, y], i) => { const r = i % 4 ? 5 : 20; g.fillStyle = i % 4 ? 'rgba(236,232,255,0.95)' : '#ffffff'; g.beginPath(); if (i % 4) g.arc(x, y, r, 0, 6.3); else for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283, q = k % 2 ? r * 0.3 : r; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } g.fill(); }); g.scale(2, tall);
       } else if (pat && trim) {   // panels: a seam down each with fine stitching, and a band of diamonds in the trim colour above the hem, as on a festival tunic

@@ -103,16 +103,16 @@
       St.lamps.push({ g, glass, glow, lx, z, x: SX + lx, lit: false });
     }
     // the city beyond: towers against the stars, and the Dusk palace on its crag
-    { const T = S.town, gy = (x, z) => { const lx = Math.abs(x - SX), d = Math.max(0, lx - 14, -45 - z, z - 53); return d < 0.5 ? H(SX, S.clamp(z, -46, 54)) - 0.3 : H(SX, S.clamp(z, -46, 54)) - 0.15 + (S.noise2(x * 0.04, z * 0.04) - 0.5) * Math.min(3, d * 0.15) - Math.min(7, Math.max(0, lx - 22) * 0.07); }, X = SX, east = x => x > X;
+    { const T = S.town, gy = (x, z) => { const lx = Math.abs(x - SX), d = Math.max(0, lx - 14, -45 - z, z - 53); return d < 0.5 ? H(SX, S.clamp(z, -46, 54)) - 0.3 : H(SX, S.clamp(z, -46, 54)) - 0.15 + (S.noise2(x * 0.04, z * 0.04) - 0.5) * Math.min(3, d * 0.15) - Math.min(7, Math.max(0, lx - 22) * 0.07); }, X = SX;
       // the Low Town lies east of the road's foot, on its own ground: this side of the city stands there only until it is opened
       const pal = ['#5c5a7e', '#6a6690', '#50547a', '#666284'], far = (x, z) => Math.abs(x - X) > 46 || z > 84 || z < -72, side = (w, x0, x1, z0, z1, seed) => { const hs = T.rows(x0, x1, z0, z1, { y: gy, step: 9.4, street: 18, seed, pal, far, lit: 0.4, keep: (x, z) => !(Math.abs(x - X) < 18.5 && z > -52 && z < 60) && !(Math.abs(x - X - 4) < 26 && z > 88) }); return T.houses(hs, { seed, glow: ['#ffcf8a', '#ffc070', '#ffe0a8'] }); };
-      T.land(X - 64, 10, gy, 100, 200, { a: '#4e4e70', b: '#38385a' }); T.land(X, 85, gy, 36, 64, { a: '#4e4e70', b: '#38385a' }); T.land(X + 64, 42, gy, 100, 136, { a: '#4e4e70', b: '#38385a' }); const foot = T.land(X, -71, gy, 36, 52, { a: '#4e4e70', b: '#38385a' }), e2 = T.land(X + 64, -58, gy, 100, 64, { a: '#4e4e70', b: '#38385a' });
+      T.land(X - 64, 10, gy, 100, 200, { a: '#4e4e70', b: '#38385a' }); T.land(X, 85, gy, 36, 64, { a: '#4e4e70', b: '#38385a' }); T.land(X + 64, 42, gy, 100, 136, { a: '#4e4e70', b: '#38385a' }); T.land(X, -71, gy, 36, 52, { a: '#4e4e70', b: '#38385a' }); const e2 = T.land(X + 64, -58, gy, 100, 64, { a: '#4e4e70', b: '#38385a' });
       St.far = [side('w', X - 88, X - 12, -82, 84, 21), side('e', X + 20, X + 88, -18, 84, 33)]; const low = side('se', X - 4, X + 88, -82, -26, 45); St.far.push(low); St.farLow = [e2, ...low.meshes, low.windows]; for (const f of St.far) f.lit(false);
       St.farLit = () => { const on = St.lamps.filter(l => l.lit).length >= 2; for (const f of St.far) f.lit(on); if (S.low && S.low.open) for (const m of St.farLow) if (m) m.visible = false; }; }
     { const crag = M(new THREE.ConeGeometry(18, 30, 9), '#1a1a30', { flat: true, ink: false }); crag.position.set(SX + 4, 2, 110); scene.add(crag);
       for (const [dx, h, r] of [[0, 26, 3], [-6, 18, 2], [6, 20, 2.2], [-2, 34, 1.6]]) { const t = M(new THREE.CylinderGeometry(r, r * 1.15, h, 9), '#24244a', { ink: false }); t.position.set(SX + 4 + dx, 14 + h / 2, 108); scene.add(t);
         const rf = M(new THREE.ConeGeometry(r * 1.4, r * 3, 9), '#3a3a8a', { ink: false }); rf.position.set(SX + 4 + dx, 14 + h + r * 1.5, 108); scene.add(rf); }
-      const star = S.gfx.glowSprite('#c8b8ff', 10, 0.5); star.position.set(SX + 2, 52, 108); scene.add(star); St.palaceStar = star; }
+      const star = S.gfx.glowSprite('#c8b8ff', 10, 0.5); star.position.set(SX + 2, 52, 108); scene.add(star); }
     // washing strung high across the road between upper windows, stiff with cold; and a cart by the square
     { const cols = ['#e8e0d0', '#6a8ad8', '#c86a7a', '#d8c8a0', '#8aa8c8']; const cl = [];
       for (const z of [-24, -4.5, 18.5]) { const y = H(SX, z) + 5.6, pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push(V(SX - 5.3 + u * 10.6, y - Math.sin(u * Math.PI) * 0.6, z)); }

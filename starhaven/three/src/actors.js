@@ -274,7 +274,6 @@
     { stop: 0.065, shake: 0.26, kick: 0.09, punch: 0.55, rum: [0.4, 80], kb: 5, stag: 0.38, sparks: 11 },
     { stop: 0.1, shake: 0.5, kick: 0.16, punch: 0.9, rum: [0.7, 120], kb: 7.5, stag: 0.55, sparks: 18 },
     { stop: 0.12, shake: 0.62, kick: 0.2, punch: 1.1, rum: [0.85, 140], kb: 8.5, stag: 0.62, sparks: 22 } ];
-  A.WEIGHT = WEIGHT;
   // the blow lands: time catches on it, the camera takes it along the line of the blow, the foe shudders
   function feel(w, lvl, dx, dz, killed) {
     const F = WEIGHT[Math.min(3, lvl + (killed ? 1 : 0))];
@@ -286,7 +285,7 @@
   A.feel = feel;
   // what a thing is made of: what it sounds like under the blade, and what flies off it
   const MADE = { glassling: 'glass', hound: 'glass', herald: 'glass', lampglass: 'glass', lampheart: 'glass', cocoon: 'glass', wisp: 'ash', brute: 'ash', walker: 'ash', warden: 'ash', drowned: 'iron', captain: 'iron', tidecaller: 'iron', spar: 'body' };
-  const madeOf = A.madeOf = w => w.kind ? MADE[w.kind] || 'body' : 'fur';
+  const madeOf = w => w.kind ? MADE[w.kind] || 'body' : 'fur';
   const floorAt = w => w.g && w.kind !== 'wisp' ? w.pos.y || 0 : (w.pos.y || 0) - 1;
   // thrown by a blow, it goes where the blow sent it, and a wall is a wall: at speed it slams into it and is longer getting
   // up; and if another of them is in the way, that one takes some of it, and loses whatever it was winding up to do.
@@ -509,7 +508,7 @@
   };
   function loose(p) {
     const J = p.fig.J, full = p.draw >= 1, tru = full && (p.fullT || 0) <= S.T.trueShot, spF = S.T.arrowSpeed, sp0 = spF * (0.55 + p.draw * 0.45);
-    S.audio.sfx('loose'); S.audio.sfx('twang'); p.releaseT = 0.38; p.lastLoose = p.t;   /* the follow-through */
+    S.audio.sfx('loose'); S.audio.sfx('twang'); p.releaseT = 0.38;   /* the follow-through */
     S.cam.punch = 0.2 + p.draw * 0.3; S.input.rumble(0.15 + p.draw * 0.3, 60 + p.draw * 40);   // the string snaps forward; the camera and the hands feel it
     // it leaves from where it lay: on the string at her cheek, across the rest of the bow
     const from = J.nocked && J.nocked.visible ? v3().setFromMatrixPosition(J.nocked.matrixWorld) : v3(p.pos.x + Math.sin(p.yaw) * 0.3 - Math.cos(p.yaw) * 0.08, p.pos.y + 1.42, p.pos.z + Math.cos(p.yaw) * 0.3 + Math.sin(p.yaw) * 0.08);
@@ -759,7 +758,6 @@
     else { w.state = 'hurt'; w.st = w.t; S.audio.sfx('yelp'); }
   };
   function wakeBoss(w) { w.aggro = true; w.state = 'roar'; w.st = w.t; S.audio.sfx('howl'); S.cam.shake(0.7); S.ui.boss(w); S.cam.lock = w; S.story.event('bossWake', w); }   // the camera turns to it
-  A.wakeBoss = wakeBoss;
   // every foe readable against the dark: a glow along its edges in its own colour (the ash ember-orange, the glass violet,
   // the wolves a cold grey-blue), a soft ring of warning on the ground under it, and the smaller ones a little bigger
   const FOE_COL = { wisp: '#ff9a40', brute: '#ff6a2a', warden: '#ff8a3a', glassling: '#b48aff', hound: '#c8a0ff', spar: null };
@@ -783,7 +781,6 @@
     if (k === 'pair') { const m = A.wolves.find(o => o !== w && !o.dead && !o.gone && !o.kind && !o.boss && o.aggro && o.state === 'circle' && Math.hypot(o.pos.x - p.pos.x, o.pos.z - p.pos.z) < 11); if (m) { w.state = 'call'; w.mate = m; m.mate = w; m.state = 'flank'; m.st = m.t; m.lead = false; m.wu = m.cr = 0; return; } k = 'spring'; }
     w.state = k === 'feint' ? 'feint' : 'crouch'; if (k !== 'feint') S.audio.sfx('growl');
   }
-  A.wolfTurn = wolfTurn;
   function falter(w) { S.fx.unwarn(w); w.warned = false; w.state = 'circle'; w.st = w.t + 0.4; w.mate = null; w.wu = w.cr = 0; A.faltered = (A.faltered || 0) + 1; }   // the one it was hunting with went down: it thinks better of it
   function handOver(a, b, col) { for (let i = 0; i <= 12; i++) { const k = i / 12; S.fx.burst(v3(S.lerp(a.pos.x, b.pos.x, k), S.lerp(a.pos.y, b.pos.y, k) + 0.35, S.lerp(a.pos.z, b.pos.z, k)), col, 1, 0.1, 0.26, { life: 0.25 + k * 0.4, drag: 1 }); } S.fx.shockwave(v3(b.pos.x, b.pos.y + 0.08, b.pos.z), col, 1.8, 0.5); }   // a thread of light along the snow, from the one whose turn it was to the one whose turn it is
   A.updateWolves = function (dt) {

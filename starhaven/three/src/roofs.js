@@ -213,7 +213,7 @@
     U.legs.forEach((l, i) => { l.rotation.z = (w.state === 'stalk' && d > 1.9) ? Math.sin(w.t * 14 + i * Math.PI) * 0.4 : 0; });
   };
   const WHIRL = 2.35, SPENT = 1.0, unfold = U => { U.body.position.y = 0; U.body.rotation.set(0, 0, 0); U.arms.forEach((a, i) => { const sd = i ? 1 : -1; a.rotation.set(-0.6, 0, sd * 0.3); a.position.x = sd * 0.45; }); };
-  Rf.WHIRL = WHIRL; Rf.turnN = 0;
+  Rf.turnN = 0;
   // which of the two it is: one she has cut and let live always spins; else every third turn, whichever of them has it
   function whirls(w) { if (w.sore) return true; if (w.next) { const n = w.next; w.next = null; return n === 'whirl'; } return ++Rf.turnN % 3 === 0; }
   function goneForGood(w) { w.state = 'dead'; w.dead = true; w.st = w.t; w.shards.forEach(s => { S.fx.burst(s.m.position, ['#c8a8ff', '#ffffff', '#ffe8a0'], 10, 2, 0.15, { life: 0.5 }); S.gfx.scene.remove(s.m); }); S.audio.sfx('crumble'); S.story.event('glassDead', w); }

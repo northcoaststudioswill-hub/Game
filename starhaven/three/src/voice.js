@@ -4,7 +4,7 @@
 // has no recording, or a game that cannot reach its packs, is silent, as it always was. Casting: VOICES.md.
 (function (S) {
   const X = S.VOICE || { at: {}, first: {}, packs: 0 }, V = S.voice = { on: () => X.packs > 0 && (location.protocol !== 'file:' || V.force) && S.settings.voice > 0 && !(S.test && S.test.fast), log: null }, packs = {}, HELD = 24, PATIENCE = 7;   // how long, in seconds, a line on the screen waits for a voice still on its way
-  let bus = null, far = null, now = null, after = 0;
+  let bus = null, far = null, now = null;
   // the same sum as h53 in tools/voice_pack.py
   V.key = function (s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
   V.find = (who, text) => X.at[V.key(who + '|' + text)] || null;

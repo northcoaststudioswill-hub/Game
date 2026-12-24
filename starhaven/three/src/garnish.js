@@ -4,7 +4,7 @@
 // snow on them; shells. All of it instanced (a whole lawn is one draw), none of it solid, less of it on the lower
 // graphics levels.
 (function (S) {
-  const Gn = S.garnish = { t: { value: 0 }, w: { value: 0.4 } }, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), rnd = S.rnd;
+  const Gn = S.garnish = { t: { value: 0 }, w: { value: 0.4 } }, rnd = S.rnd;
   // a tuft: n thin blades fanned out from one root, each bent over at the tip
   const geos = {};
   function tuft(n, h, spread, wide) {
