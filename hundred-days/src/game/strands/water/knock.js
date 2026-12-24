@@ -80,9 +80,9 @@ export default {
     },
     {
       id: 'speak', day: 70, hours: [15.4, 17.4], where: (T) => (both(T) ? 'by the wall of Gearwright Hall' : 'in the foundry yard, over the canal'), at: (T) => (both(T) ? HALL : YARD), when: (T) => T.low && T.here('osric') && !!T.S.pipe,
-      cast: (T) => (both(T) ? { brann: [0, 0], osric: [-1.1, -0.1] } : { osric: [0, 0] }),
+      cast: (T) => (both(T) ? { osric: [0, 0], brann: [0.42, -1.05] } : { osric: [0, 0] }),
       play: (T) => (both(T) ? [
-        { turn: 'osric', at: [-1.1, -6] }, { turn: 'brann', at: [0, -6] }, { clip: 'brann', name: 'folded', hold: true }, { clip: 'osric', name: 'folded', hold: true }, { wait: 4 }, { say: 'osric', text: 'WHAT?', loud: true }, { say: 'brann', text: 'I never said anything.' }, { wait: 0.8 }, { say: 'osric', text: 'NO. GOOD.', loud: true }, { wait: 3 },
+        { turn: 'osric', at: [-5.5, -2.3] }, { turn: 'brann', at: [-5.1, -3.35] }, { clip: 'brann', name: 'folded', hold: true }, { clip: 'osric', name: 'folded', hold: true }, { wait: 4 }, { say: 'osric', text: 'WHAT?', loud: true }, { say: 'brann', text: 'I never said anything.' }, { wait: 0.8 }, { say: 'osric', text: 'NO. GOOD.', loud: true }, { wait: 3 },
         ...knock(2), { wait: 0.4 }, { say: 'osric', text: 'That was my elbow.' }, { wait: 0.8 }, { say: 'brann', text: 'I know.' }, { all: [{ clip: 'brann', name: 'nod' }, { clip: 'osric', name: 'laugh', hold: 2 }] },
       ] : T.S.pipe === 'kept' && T.here('brann') ? [
         { turn: 'osric', at: PIPE2 }, { clip: 'osric', name: 'leanWall', hold: true }, { say: 'osric', text: 'THEY’RE LATE, THE EELS.', loud: true }, { wait: 2 }, ...far(2), { say: 'osric', text: 'THERE they are.', loud: true }, { clip: 'osric', name: 'repair', hold: 1.6 }, ...knock(2), { wait: 0.6 }, { say: 'osric', text: 'I’d worry, you know. If they didn’t.' },
