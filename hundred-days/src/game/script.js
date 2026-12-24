@@ -808,7 +808,8 @@ export function ending(S, C) {
   const helped = (G.events.helped || 0) + (S.helped || 0), carried = G.courier.delivered + (S.carried || 0), lastPost = Object.values(S.last).filter((v) => v === 'sent').length;
   const here = (k) => !C.c(k).stopped;
   const out = [], side = sac ? null : sideEnding(S, C, days, turned);
-  if (side?.out) return side;
+  const own = (G.strands?.endings() || []).slice(0, 5).join(' '); // days of their own: hers first (strands/)
+  if (side?.out) { if (own) side.paras.splice(-2, 0, own); return side; }
   let title, id;
   if (side) { id = side.id; title = side.title; out.push(...side.paras); }
   else if (turned && hands >= MANY && S.truth !== 'hushed') { id = 'hands'; title = 'Many hands'; out.push(`Midnight came, and the Heartwell didn’t stop. ${days} more days, said the needle. It was joined on now. In the morning ${here('kesh') ? 'Kesh' : 'Quill'} stood on the step and called one, and people put down whatever they were holding and came. They’ve done it every tenth day since. It adds a little less than it takes. Ulric has shown them the sum. They keep coming.`); }
@@ -853,7 +854,8 @@ export function ending(S, C) {
   if (S.beacons === 'all') bits.push('There were four lights on the roofs, and somebody had been up to trim them.');
   if ((G.high?.S.plates.length || 0) >= 9) bits.push('If you stood on the ridge of Rookery Row, with the wind right, you could hear nine brass plates, not quite together.');
   if (bits.length) out.push(bits.join(' '));
+  if (own) out.push(own);
   const vow = { carry: 'You’d told Dmitri you would deliver the letters.', mend: 'You’d told Dmitri you would find someone who could mend it.', unsure: 'You’d told Dmitri you didn’t know what you’d do with a hundred days.', again: 'You’d told Dmitri you would do something else, this time.' }[S.vow];
   out.push(`${vow ? `${vow} ` : ''}You carried ${carried} parcel${carried === 1 ? '' : 's'}${helped ? `, gave away a turn of your own wind ${helped === 1 ? 'once' : `${helped} times`}` : ''}${lastPost ? `, and brought in the last post, ${lastPost} letter${lastPost === 1 ? '' : 's'}, all of ${lastPost === 1 ? 'it' : 'them'} delivered` : ''}. ${id === 'nobody' ? 'You never lost one. You never asked what was in one, either.' : 'You never lost one.'}${S.kesh === 'unsent' ? ' You only kept it.' : ''}`);
-  return { id, title, paras: out };
+  return { id, title, paras: out, own };
 }

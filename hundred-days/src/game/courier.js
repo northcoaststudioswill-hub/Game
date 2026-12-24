@@ -366,7 +366,7 @@ export class Courier {
       let m = this.markers.get(id);
       if (!m || m.userData.icon !== kind) { if (m) this.group.remove(m); m = iconSprite(kind); this.group.add(m); this.markers.set(id, m); }
       const at = kind === 'deliver' && (c.stopped || this.through(j) || !c.awake) ? this.whereTo(j) : null;
-      m.visible = eye ? c.awake && c.pos.distanceTo(G.player.pos) < 24 : !!at || c.awake;
+      m.visible = c.doing?.strand && !at ? false : eye ? c.awake && c.pos.distanceTo(G.player.pos) < 24 : !!at || c.awake;
       if (at && (c.home || at !== c.pos)) m.position.copy(at).setY((c.home ? c.home.door.outside.y : c.low ? at.y : 0) + 2 + Math.sin(t * 2.5 + id.length) * 0.03);
       else if (c.awake) m.position.copy(c.pos).setY(c.pos.y + c.body.H * (c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2.5 + id.length) * 0.03);
       if (kind === 'deliver') { m.userData.dim = j === nx ? 1 : 0.7; if (j === nx) G.arrows.put('next-door', 'deliver', m.position, c.name.split(' ')[0]); }

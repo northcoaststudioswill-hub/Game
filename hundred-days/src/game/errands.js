@@ -433,7 +433,7 @@ export class Errands {
       }
       if (w.kind === 'bubble') {
         s.position.copy(w.c.pos).setY(w.c.pos.y + w.c.body.H * (w.c.state === 'seated' ? 0.82 : 1.08) + 0.14 + Math.sin(t * 2 + id.length) * 0.03);
-        s.visible = w.c.awake;
+        s.visible = w.c.awake && !w.c.doing?.strand;
       } else if (w.kind === 'quarrel') {
         s.position.copy(w.p).setY(w.p.y + 2.05 + Math.sin(t * 7) * 0.02);
       } else {

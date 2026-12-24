@@ -150,7 +150,7 @@ export class Manner {
   /* ------------------------------------------------------------ breath, and an arm */
 
   _breath(c, dt, ctx) {
-    if (c.body.anim.base.name !== 'walk' || c.doing?.trip?.over || !c.path?.length) return;
+    if (c.doing?.strand || c.body.anim.base.name !== 'walk' || c.doing?.trip?.over || !c.path?.length) return;
     const e = c.dna.condition.energy, need = c.arch === 'elder' ? 0.06 + (1 - e) * 0.05 : e < 0.45 ? (0.45 - e) * 0.16 : 0; if (!need) return;
     c.puff = (c.puff ?? c.rng.next() * 0.6) + dt * need; if (c.puff < 1) return; c.puff = 0;
     c.state = 'rest'; c.timer = c.rng.range(2.4, 4) + (1 - e) * 1.5; c.body.overlay(null); c.body.play('breather', { fade: 0.4 });
