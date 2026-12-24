@@ -2533,6 +2533,7 @@ const sets = new Sets(menu, {
       world.set(...k.world);
       A.music(k.tune.id, k.tune.l);
       A.hush(true);
+      heldUI.still(k.from);
       then();
     });
   },

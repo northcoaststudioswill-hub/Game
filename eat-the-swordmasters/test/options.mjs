@@ -140,9 +140,11 @@ if (part('keys')) {
   const p = await open(b, { still: false });
   const at = () => p.evaluate(() => document.activeElement.id || document.activeElement.textContent.slice(0, 20));
   await p.waitForFunction(() => document.activeElement.id === 'b-new' && __ets.stage.t > 0.3);
-  // along the words on the title, or down them, until it is the one
-  for (let i = 0; i < 9 && (await at()) !== 'b-opt'; i++)
-    (await p.keyboard.press(i % 2 ? 'ArrowDown' : 'ArrowRight'), await p.waitForTimeout(120));
+  // down the words on the title until it is the one. A slow machine may take a while to move
+  for (let i = 0, was; i < 6 && (was = await at()) !== 'b-opt'; i++) {
+    await p.keyboard.press('ArrowDown');
+    await until(p, (was) => (document.activeElement.id || document.activeElement.textContent.slice(0, 20)) !== was, 15000, was);
+  }
   await p.keyboard.press('Space');
   ok('Space cuts Options in two, and opens it', await until(p, () => __ets.panel === 'menu' && __ets.menu.top.id === 'options'), await at()); // prettier-ignore
   await p.waitForTimeout(200);

@@ -100,6 +100,11 @@ export class Held {
     this.x.freeze(false);
     this.x.gulp();
   }
+  // back from the practice yard to a hunt that had been stopped, and still is
+  still(at) {
+    this.on = true;
+    this.at = at;
+  }
   resume() {
     if (!this.on) return;
     this.menu.shut(this.at);

@@ -415,6 +415,34 @@ if (part('yard')) {
   ok(`everybody there is to ask, ${list.length} of them, does something and hurts nobody`, list.length > 40 && !bad.length, bad.slice(0, 6)); // prettier-ignore
   const after = await p.evaluate(() => [localStorage.getItem('eat-the-swordmasters.v1'), localStorage.getItem('eat-the-swordmasters.book'), !!__ets.ring.last]); // prettier-ignore
   ok('and nothing of it is written down: no save, no book, no fight to watch', after[0] === before && !after[1] && !after[2], after.slice(1)); // prettier-ignore
+  // stopped in front of a master, off to practise against them, and back to the same moment. Then it goes on
+  const h = await get({ save: FULL });
+  const w = await h.evaluate(() => {
+    const G = __ets,
+      esc = () => (window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })), adv(20, null, false)),
+      snap = () => JSON.stringify([G.sim.t, G.sim.p.x, G.sim.p.z, G.sim.p.hp, G.sim.enemies.map((e) => [e.k, e.x, e.z, e.hp, e.st]), G.run.floor, G.run.room]); // prettier-ignore
+    G.goto(0, 3, [], ['reed', 'toad', 'thread', 'lamp', 'first']);
+    adv(60, null, false);
+    G.endIntro();
+    adv(120, null, false);
+    const was = snap(),
+      o = [];
+    esc();
+    $('#menu [data-k=yard]').click();
+    adv(5, null, false);
+    $('#yd-go').click();
+    adv(120, null, false);
+    o.push(G.ring.on && G.ring.on.k, G.sim.enemies[0].k);
+    esc();
+    $('#yd-out').click();
+    adv(160, null, false);
+    o.push(G.at, snap() === was);
+    $('#b-res').click();
+    adv(30, null, false);
+    o.push(G.at, snap() !== was);
+    return o;
+  });
+  ok('stop, practise against whoever it is, come back to the same moment, and go on', JSON.stringify(w) === '["drill","reed","held",true,null,true]', w); // prettier-ignore
 }
 if (part('ways')) {
   const p = await get({ save: FULL, every: 5 });
