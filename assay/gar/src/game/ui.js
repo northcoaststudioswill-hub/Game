@@ -40,7 +40,7 @@ export class UI {
       .pop{position:fixed;transform:translate(-50%,-50%);color:#fff6dc;font:700 18px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-shadow:0 1px 0 #000,0 0 6px rgba(0,0,0,.8);pointer-events:none;z-index:9;animation:pop .7s ease-out forwards;white-space:nowrap}
       .pop.big{font-size:30px;color:#ffd77a}.pop.gold{font-size:20px;color:#ffcf6a;letter-spacing:.2em}.pop.dim{font-size:13px;color:#cfd6da;letter-spacing:.2em}.pop.hurt{color:#ff7a66;font-size:22px}
       @keyframes pop{0%{opacity:0;margin-top:6px;scale:1.5}12%{opacity:1;scale:1}70%{opacity:1}100%{opacity:0;margin-top:-46px}}
-      #bloom{inset:0;background:linear-gradient(0deg,rgba(255,110,40,.75),rgba(255,110,40,0) 70%);opacity:0;transition:opacity .8s}
+      #bloom{inset:0;background:radial-gradient(ellipse 95% 75% at 50% 112%,rgba(255,112,40,.62),rgba(255,96,30,.2) 55%,rgba(255,96,30,0) 100%);opacity:0;transition:opacity .5s;mix-blend-mode:screen}
       #bloom.show{opacity:1}
       /* the controls, down the left side, as the buttons themselves */
       #hint{left:16px;top:168px;display:flex;flex-direction:column;gap:3px;color:#efe6cf;font:500 13px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.9)}

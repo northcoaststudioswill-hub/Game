@@ -37,3 +37,4 @@ A list for any session working on the game to pick up from. Newest at the top.
 
 ## Not about the game
 - Why voice mode can send work in this cloud session but not in others: look it up later, when usage allows.
+- **Record one line in Kael's inner voice** (canon, 61 letters): "They opened my bones so that I could stand here. So I stand." Breathing hard, getting up. The ElevenLabs account had 5 credits left when it was tried and it needs 26. Then: `voice/kael/T439.mp3`, a line in `voice/gen/thoughts.json`, `levels.py`, `gen_voice.py`.

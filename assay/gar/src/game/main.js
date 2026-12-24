@@ -80,7 +80,7 @@ const TEXT = {
   hurt: 'HE HITS LIKE A TALLYMAN. I HAVE BEEN HIT BY TALLYMEN.',
   fury: 'I DO NOT SPEND IT UP HERE. I BROUGHT IT UP THE LIFT WITH ME, AND I BANK IT.',
   half: 'HE IS AFRAID NOW. NOBODY EVER TAUGHT THEM WHAT TO DO WITH THAT.',
-  second: 'Every breath I take is hers. So I get up.',
+  second: 'Every breath I take is hers. So I get up.', second2: 'They opened my bones so that I could stand here. So I stand.',
   fin: ['THE CROSSING', 'ELEVEN STEPS ACROSS A RIVER', 'I NEVER LEARNED TO SWIM'],
   win: 'THE FORD IS OURS',
   outro: [[null, 'THEY ALL HAVE HER EYES. I CHECK. EVERY TIME.'], [null, 'ON THE RIDGE, SOMEONE IS WATCHING.'], [null, 'LUCAN AUREL. THE HIGH AUDITOR HAD A SON.'], ['NOT YET.', null]],
@@ -165,7 +165,7 @@ const LINE_FACE = {
   'HE HITS LIKE A TALLYMAN. I HAVE BEEN HIT BY TALLYMEN.': 'smirk',
   'I DO NOT SPEND IT UP HERE. I BROUGHT IT UP THE LIFT WITH ME, AND I BANK IT.': 'fury',
   'HE IS AFRAID NOW. NOBODY EVER TAUGHT THEM WHAT TO DO WITH THAT.': 'set',
-  'Every breath I take is hers. So I get up.': 'grief',
+  'Every breath I take is hers. So I get up.': 'grief', 'They opened my bones so that I could stand here. So I stand.': 'strain',
   'THEY ALL HAVE HER EYES. I CHECK. EVERY TIME.': 'grief',
   'ON THE RIDGE, SOMEONE IS WATCHING.': 'set',
   'LUCAN AUREL. THE HIGH AUDITOR HAD A SON.': 'set',
@@ -186,7 +186,7 @@ const TURN = {
   'NEITHER HAVE I. I HAVE ONLY EVER LOST ONE THING.': [['', 'smirk'], ['I HAVE ONLY', 'mask'], ['LOST ONE', 'grief']],
   'MARA USED TO SAY: AIM IT UP, NOT SIDEWAYS. I AM AIMING, MARA.': [['', 'smirk'], ['I AM AIMING', 'set']],
   'I DO NOT SPEND IT UP HERE. I BROUGHT IT UP THE LIFT WITH ME, AND I BANK IT.': [['', 'set'], ['I BROUGHT', 'fury']],
-  'Every breath I take is hers. So I get up.': [['', 'shut'], ['is hers', 'grief'], ['So I get', 'set']],
+  'Every breath I take is hers. So I get up.': [['', 'shut'], ['So I get', 'set']], 'They opened my bones so that I could stand here. So I stand.': [['', 'shut'], ['So I', 'set']],
   'THEY ALL HAVE HER EYES. I CHECK. EVERY TIME.': [['', 'grief'], ['EVERY TIME', 'mask']],
 };
 // when a line comes to a word of it, in seconds from its start: by the recording's length where there is one
@@ -622,36 +622,58 @@ function downShot(F) {
 }
 // whoever was about to strike when it stopped: the light that warns of it goes off him
 const unlit = () => { for (const f of [...G.foes, ...G.allies]) { if (f.ai) f.ai.tele = 0; f.c.wear.uTele.value = 0; } };
+// until he is on the ground, however he went down
+async function tillDown(least) { const K = G.kael; await wait(least); for (let i = 0; i < 12 && (K.air || head(K).y - G.world.height(K.pos.x, K.pos.z) > 0.62); i++) await wait(0.1); }
+// He thinks it is over (OURS: staging only). Each of them turns away from him in his own way; what is given back turns them round again as he comes up
+function thinksOver(O) {
+  const { K, W, n, set, kind, foes, ours, boss, at, beats, put, off } = O, first = foes[0], away = (f, a = 2.4, d = 4) => { const q = at(a, d, 0); f.lockFace = new THREE.Vector3(q[0], 0, q[2]); cue(f, { look: null }); }, back = [];
+  const round = (f, face, pose = null) => back.push(() => { f.move.set(0, 0); f.vel.set(0, 0, 0); f.atEase = false; f.pose = pose; f.lockFace = K.pos.clone(); f.anim.force = true; cue(f, { look: () => head(K), face }); });
+  if (kind === 'pairing' && G.dorian) { put(G.dorian, 0.75, 1.5, { face: 'grief' }); beats.push([0.7, () => away(G.dorian, 3)]); round(G.dorian, 'worry', 'shrink'); }   /* he cannot stand there and look at it */
+  else if (boss && first) {
+    if (set === 'standard') { const [A, B] = foes; put(A, 1.05, 1.5); round(A, 'set'); if (B) { put(B, 0.3, 1.6); round(B, 'shaken'); beats.push([0.45, () => { cue(A, { look: () => head(B) }); cue(B, { look: () => head(A) }); }]); } beats.push([0.95, () => off(foes.slice(0, 2), 0.8)]); }
+    else if (set === 'lamp') { put(first, 0.75, 1.7, { pose: 'hug', face: 'grief' }); beats.push([0.6, () => away(first)]); round(first, 'aghast'); }
+    else if (set === 'keep') { const her = W.keep?.court, chair = her && new THREE.Vector3(her.seat[0], her.y + 1.25, her.seat[1]); put(first, 0.75, 1.5); if (chair) beats.push([0.5, () => cue(first, { look: () => chair, face: null })]); round(first, 'worry'); }
+    else if (set === 'pinning') { put(first, 0.75, 1.6, { pose: 'easy', face: 'mask' }); round(first, 'mask'); }   /* the only one of them who never took his eyes off him */
+    else { put(first, 0.75, 1.5, { pose: set ? null : 'easy' }); beats.push([0.5, () => off([first], 0.8)]); round(first, set === 'assayer' ? 'aghast' : 'shaken'); } }
+  else { const go = foes.slice(0, 3); go.forEach((f, i) => { put(f, [0.9, 0.2, 1.7][i], [1.8, 2.7, 2.6][i]); round(f, i ? 'worry' : 'shaken'); }); if (go.length) beats.push([0.55, () => off(go, 0.9)]); }
+  const show = O.rest(); if (ours) cue(ours, { look: () => head(K), face: 'grief' });
+  return { turn: () => { for (const f of back) f(); if (ours) cue(ours, { face: 'fury' }); }, show };
+}
+// Beaten down, and he gets up. What he sees is Seren in the furnace doors (canon: the bible, v0.54). The second time in a run it is the Table (canon: v0.56 takes them in turn)
 async function secondWind() {
-  G.mode = 'cine'; unlit();
+  G.mode = 'cine'; unlit(); G.time.slow = 0;
   if (G.run) G.run.winds--; else G.winds--;
   showCarried();
-  const K = G.kael, V = G.vant;
-  ui.hud(false); input.showTouch(false);
-  for (const f of [...G.foes, ...G.allies]) { f.move.set(0, 0); if (f === V) { f.anim.stop(0.2); f.state = 'cine'; f.pose = 'easy'; cue(V, { look: () => head(K), face: 'cool' }); } }   /* he thinks it is over */
-  G.time.slow = 0;
+  const K = G.kael, W = G.world, hers = !G.run || !((G.run.ups = (G.run.ups || 0) + 1) % 2 === 0), line = hers ? TEXT.second : TEXT.second2, arena = W.arena, two = hers && ui.has('lastbell');
+  ui.hud(false); input.showTouch(false); ui.sub(null); vq.length = 0; vBusy = 0; ui.voiceEl.classList.remove('show'); Voice.stop('bark'); ui.loadPlates(hers ? ['furnace', 'too'] : ['table']); cue(K, { face: 'shut' });
+  for (const f of [...G.foes, ...G.allies]) f.move.set(0, 0);
+  await tillDown(0.6);
+  for (const f of [...G.foes, ...G.allies]) { if (!f.alive() || f.state === 'down' || f.state === 'idle') continue; f.action = null; f.state = 'idle'; f.t = 0; f.move.set(0, 0); f.anim.override = null; f.anim.stop(0.2); }
   { /* if he fell against the edge of the ground, draw him in so his head is not in the wall */
-    const a = G.world.arena, h = head(K);
+    const a = W.arena, h = head(K);
     if (a) { const rx = (a.rx || a.r) - 0.9, rz = (a.rz || a.r) - 0.9, dx = h.x - a.x, dz = h.z - a.z, n = Math.hypot(dx / rx, dz / rz);
       if (n > 1) { K.pos.x -= dx * (1 - 1 / n); K.pos.z -= dz * (1 - 1 / n); K.place(); K.c.root.updateMatrixWorld(true); } } }
-  { const d = downShot(K); G.cam.cut([d.from, d.look], [d.to, d.look], 4.6); K.windShot = [d.to, d.hp, d.gy]; }
-  await wait(1.2);
-  ui.setBloom(true); Audio.play('heart');
-  await capW(TEXT.second, 3.6, 3.2);
+  // the same low place the losing is seen from: it looks like the end of it, to them and to whoever is playing
+  const O = overShot(), T = thinksOver(O), { v, n, gy, hp, cam, see } = O, wide = [[cam[0], cam[1], cam[2]], see];
+  G.cam.cut(wide, [[cam[0] + n[0] * 0.22, cam[1], cam[2] + n[1] * 0.22], see], 2.0);
+  await hold(1.5, ...O.beats);
+  // what he sees, on the words; and on the last of them his own face, and his eyes open
+  Audio.play('heart'); cue(K, null);
+  const L = Voice.len(null, line) || 3.6, up = onWord(line, 'So I', L), t0 = G.t; ui.caption(line, L + 0.3);
+  ui.glimpse(hers ? 'furnace' : 'table', 90);   /* gone again on the cut */
+  await hold(up, [0.5, () => { G.mode = 'intro'; G.skipShot = false; for (const f of O.cast) f.move.set(0, 0); }], ...(two ? [[onWord(line, 'is hers', L), () => ui.glimpse('too', 90)]] : []));
+  { const f = K.lying === 'front', p = (a, s, h) => [hp.x + v[0] * a - n[0] * s, gy + h, hp.z + v[1] * a - n[1] * s], l = [hp.x, hp.y - 0.06, hp.z]; ui.forget(); ui.setBloom(hers); G.mode = 'intro'; if (!W.inside) for (const a of [-0.5, 0.1, 0.7]) { const q = p(a, 0.35, 0); tread(q[0], q[2], 1.1, 1, 0.3); }
+    G.cam.cut([f ? p(0.95, 0.75, 0.42) : p(0.02, 0.72, 1.0), l], [f ? p(0.8, 0.62, 0.4) : p(-0.02, 0.58, 0.86), l], 1.8); }
+  await wait(Math.max(0.9, L + 0.15 - (G.t - t0))); if (G.t - t0 < L) ui.clearCaption();   /* pressed past */
   ui.setBloom(false);
-  if (G.enc === 'duel') { V.pose = null; cue(V, { face: 'shaken' }); }   /* nobody has ever got up in front of him */
-  K.hp = K.maxHp * (G.mods.windFull ? 1 : 0.55); K.fury = 100; K.getUp(); K.invuln = Math.max(K.invuln, 1.6);
-  // he gets up into a crowd: whoever is standing over him is thrown back a step
-  if (G.enc === 'room') for (const f of G.foes) { const d = f.pos.clone().sub(K.pos).setY(0), l = d.length(); if (f.alive() && f.state !== 'down' && l < 3.2) f.stagger(d.normalize().negate(), 2.4); }
+  // and up, with them past him: they hear it, and turn round
+  K.hp = K.maxHp * (G.mods.windFull ? 1 : 0.55); K.fury = 100; K.getUp(); K.invuln = Math.max(K.invuln, 1.6); cue(K, { face: 'set' });
   if (G.enc === 'duel') { say(TEXT.fury, 3.4); G.said.add('fury'); }
-  { /* and up: the same place, drawn back, rising with him */
-    const [c, h0, gy] = K.windShot, back = (k, h) => { const x = h0[0] + (c[0] - h0[0]) * k, z = h0[2] + (c[2] - h0[2]) * k; return [x, Math.max(gy, G.world.height(x, z)) + h, z]; };
-    G.cam.cut([back(1.2, 1.85), [K.pos.x, gy + 0.9, K.pos.z]], [back(1.5, 2.0), [K.pos.x, gy + 1.35, K.pos.z]], 1.3);
-  }
-  await wait(1.0);
-  if (G.enc === 'duel') V.state = 'idle';
-  cue(V, null);
-  G.cam.release(); ui.hud(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
+  const eye = [cam[0] - n[0] * 0.3 + v[0] * 0.25, cam[1] + 0.2, cam[2] - n[1] * 0.3 + v[1] * 0.25]; G.cam.cut([eye, see], [[eye[0], eye[1] + 0.35, eye[2]], [see[0], gy + 1.12, see[2]]], 1.5);
+  await hold(1.8, [0.3, T.turn], [1.1, () => { if (O.cast[0]) K.lockFace = O.cast[0].pos.clone(); }], [1.3, () => { /* into a crowd: whoever is standing nearest is thrown back a step */
+    if (G.enc === 'room' && !O.boss) for (const f of G.foes) { const d = f.pos.clone().sub(K.pos).setY(0), l = d.length(); if (f.alive() && f.state !== 'down' && l < 3.2) f.stagger(d.normalize().negate(), 2.4); } }]);
+  T.show(); W.arena = arena; K.lockFace = null; for (const f of [...G.foes, ...G.allies, G.dorian, G.vant]) if (f) { f.move.set(0, 0); f.atEase = false; f.lockFace = null; f.pose = null; if (f.state === 'cine' && f.hp > 0 && f.c.root.visible) f.state = 'idle'; cue(f, null); } cue(K, null);
+  K.invuln = Math.max(K.invuln, 0.9); G.cam.release(); ui.hud(true); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy));
   G.mode = 'fight';
 }
 // the duel alone, lost twice: it is reset a little easier
@@ -668,7 +690,7 @@ async function lost() {
 // Lost: what the one who put him down does about it (OURS: staging only, not a word in it). He lies across the front of the shot, and past him is whoever is left
 // standing. Vant goes home; the Sisters turn together; Corin cannot look; the Assayer does not trouble to; her son looks past him, to her. Dorian comes down to him,
 // and in the war one of his own does. Nobody cheers
-function overHim() {
+function overShot() {
   const K = G.kael, W = G.world, hp = head(K), set = G.room?.set, kind = G.room?.kind, up = (f) => f && f.c.root.visible && f.hp > 0 && f.state !== 'down';
   let v = [hp.x - K.pos.x, hp.z - K.pos.z], l = Math.hypot(...v); v = l > 0.1 ? [v[0] / l, v[1] / l] : [Math.sin(K.facing), Math.cos(K.facing)];
   const near = (L) => L.filter(up).sort((a, b) => a.pos.distanceTo(K.pos) - b.pos.distanceTo(K.pos)), foes = near(G.foes), ours = near(G.allies)[0], boss = !!set && !BOSSES[set].battle || kind === 'pairing' || kind === 'ford';
@@ -678,13 +700,23 @@ function overHim() {
     const n = [v[1] * s, -v[0] * s], c = [m[0] - n[0] * d + v[0] * k, 0, m[1] - n[1] * d + v[1] * k], q = [m[0] + n[0] * 1.15, m[1] + n[1] * 1.15], gy = W.height(m[0], m[1]);
     const e = Math.min(1, seen(c, q)) * 2 - Math.abs(W.height(c[0], c[2]) - gy) - Math.abs(W.height(q[0], q[1]) - gy) - W.waterDepth(c[0], c[2]) * 0.6 - W.waterDepth(q[0], q[1]) - inA(c[0], c[2]) - inA(q[0], q[1]) + (d - 2) * 0.35 - (W.lying || []).filter(o => Math.hypot(o.x - q[0], o.z - q[1]) < 0.9).length * 0.5;
     if (e > bs) { bs = e; best = { n, c, gy }; } }
-  const { n, c, gy } = best, at = (f, s, h = 0) => [m[0] + v[0] * f + n[0] * s, gy + h, m[1] + v[1] * f + n[1] * s], cast = [], beats = [], cam = [c[0], Math.max(gy, W.height(c[0], c[2])) + 0.7, c[2]], sy = Math.max(gy, W.height(m[0] + n[0] * 1.25, m[1] + n[1] * 1.25)), see = [m[0] + n[0] * 0.7, gy + 0.82 + (sy - gy) * 0.5 + (set === 'assayer' ? 0.08 : 0), m[1] + n[1] * 0.7];
+  const { n, c, gy } = best, at = (f, s, h = 0) => [m[0] + v[0] * f + n[0] * s, gy + h, m[1] + v[1] * f + n[1] * s], cast = [], beats = [], cam = [c[0], Math.max(gy, W.height(c[0], c[2])) + 0.7, c[2]], sy = Math.max(gy, W.height(m[0] + n[0] * 1.25, m[1] + n[1] * 1.25)), see = [m[0] + n[0] * 0.7, gy + 0.82 + (sy - gy) * 0.5 + (set === 'assayer' ? 0.24 : 0), m[1] + n[1] * 0.7];
   const put = (f, a, s, o = {}) => { const q = at(a, s); f.action = null; f.air = f.hover = f.hovering = false; f.lift = 0; f.vy = f.spin = f.tiltP = f.tiltR = 0; f.state = 'idle'; f.t = 0; f.guarding = false; f.sit = f.kneel = false; f.move.set(0, 0); f.vel.set(0, 0, 0); f.anim.override = null; f.anim.stop(0.01); f.pos.set(q[0], 0, q[2]); f.pose = o.pose || null; f.atEase = !o.pose; f.lockFace = null; turnedTo(f, ...(o.to || m)); f.c.root.visible = true; cue(f, { look: o.look === undefined ? () => head(K) : o.look, face: o.face || 'cool' }); cast.push(f); };
   // off: away from him, the way they came in, wherever there is ground to go on
   const off = (L, v0 = 1.05) => { const a0 = Math.atan2(n[0], n[1]); let way = a0, top = -9; for (const t of [0.35, -0.35, 0.75, -0.75, 0, 1.2, -1.2]) { const r = wayOut(L[0].pos.x, L[0].pos.z, a0 + t, 5, false) - Math.abs(t) * 0.4; if (r > top) { top = r; way = a0 + t; } } for (const f of L) { cue(f, { look: null }); f.pose = null; } if (top > 0.8) { W.arena = OPEN; strollers(L, [Math.sin(way), Math.cos(way)], v0); } };
   // down on one knee beside him, a hand on the plate over his heart
   const kneelBy = (f, a, face) => { put(f, a, 0.5, { face }); f.poses = f.poses || posesFor(f.c); f.state = 'cine'; f.atEase = false; const g = f.c.sockets.blade?.group, b = at(a - 0.75, 0.95); if (g?.visible) layBlade(f, b[0], b[2], Math.atan2(v[0], v[1])); const sh = f.kit?.shield(); if (sh) putBy(f, sh, -0.7, -0.4);
     const down = { ...f.poses.bowed1, spine: [50, 0, 0], neck: [2, 0, 0], head: [2, 0, 0] }; f.anim.override = down; f.anim.force = true; const P = new THREE.Vector3(); G.drive = () => { K.c.bones.chest.getWorldPosition(P); P.y = Math.max(P.y, gy + 0.2) + 0.13; const q = f.c.bones.chest.worldToLocal(P.clone()), k = Math.hypot(q.x, q.y, q.z), r = Math.min(1, 0.62 / k); f.anim.override = { ...down, R: handAt([q.x * r, q.y * r, q.z * r], [0.1, -0.5, 0.85], [0, 0.85, 0.5], [-0.8, -0.2, -0.3]), gripR: 0.05 }; }; };
+  // whoever is left stands where he was, if that is not in front of the lens
+  const rest = () => { const hid = []; for (const f of [...G.foes, ...G.allies]) { if (cast.includes(f) || !up(f)) continue; f.pose = null; f.guarding = false; cue(f, { look: () => head(K), face: 'cool' }); if (offLine(f.pos.x, f.pos.z, [c[0], c[2]], [m[0], m[1]]) < 0.9 || cast.some(o => o.pos.distanceTo(f.pos) < 0.8)) { f.c.root.visible = false; hid.push(f); } }
+    if (!W.inside) for (const [x, z, r] of [[c[0], c[2], 1.2], [(c[0] * 2 + m[0]) / 3, (c[2] * 2 + m[1]) / 3, 1.2], [(c[0] + m[0] * 2) / 3, (c[2] + m[1] * 2) / 3, 1.2], [hp.x, hp.z, 0.9], [...at(-0.7, 0).filter((_, i) => i !== 1), 0.9]]) tread(x, z, r, 1, 0.3);   /* the grass down in front of him */
+    const crowd = CROWD ? [...CROWD.v, ...CROWD.t].filter(q => q.c.root.visible) : [], ranks = RANKS?.on ? RANKS.who() : null;
+    partCrowd(at(1.5, 0), at(-1.5, 0), at(0, 0), 1.0); partCrowd([c[0], 0, c[2]], [m[0] - n[0] * 5, 0, m[1] - n[1] * 5], [m[0] + n[0] * 1.2, 0, m[1] + n[1] * 1.2], 1.25);
+    return () => { for (const f of hid) f.c.root.visible = true; for (const q of crowd) q.c.root.visible = true; if (ranks) RANKS.set(ranks, G.t); }; };
+  return { K, W, hp, v, m, n, c, gy, set, kind, foes, ours, boss, at, cast, beats, cam, see, put, off, kneelBy, rest };
+}
+function overHim() {
+  const { W, v, m, n, c, gy, set, kind, foes, ours, boss, at, beats, cam, see, put, off, kneelBy, rest } = overShot();
   if (kind === 'pairing' && G.dorian) kneelBy(G.dorian, 0.5, 'grief');   /* he did not want to win it either */
   else if (boss && foes.length) { const [F, F2] = foes;
     if (set === 'standard') { put(F, 0.42, 1.2); if (F2) put(F2, -0.42, 1.25); beats.push([1.5, () => off(foes.slice(0, 2))]); }   /* on the one breath */
@@ -694,10 +726,7 @@ function overHim() {
     else if (set === 'pinning') put(F, 0.1, 1.35, { pose: 'easy', face: 'mask' });
     else { put(F, 0.1, 1.25, { pose: 'easy' }); beats.push([1.35, () => off([F])]); } }
   else { const go = foes.slice(0, 3); go.forEach((f, i) => put(f, [-0.5, 0.75, 0.1][i], [1.9, 2.3, 3.1][i])); if (go.length) beats.push([0.9, () => off(go, 1.2)]); if (ours) { kneelBy(ours, 0.42, 'grief'); } }
-  // whoever is left stands where he was, if that is not in front of the lens
-  for (const f of [...G.foes, ...G.allies]) { if (cast.includes(f) || !up(f)) continue; f.pose = null; f.guarding = false; cue(f, { look: () => head(K), face: 'cool' }); if (offLine(f.pos.x, f.pos.z, [c[0], c[2]], [m[0], m[1]]) < 0.9 || cast.some(o => o.pos.distanceTo(f.pos) < 0.8)) f.c.root.visible = false; }
-  if (!W.inside) for (const [x, z, r] of [[c[0], c[2], 1.2], [(c[0] * 2 + m[0]) / 3, (c[2] * 2 + m[1]) / 3, 1.2], [(c[0] + m[0] * 2) / 3, (c[2] + m[1] * 2) / 3, 1.2], [hp.x, hp.z, 0.9], [...at(-0.7, 0).filter((_, i) => i !== 1), 0.9]]) tread(x, z, r, 1, 0.3);   /* the grass down in front of him */
-  partCrowd(at(1.5, 0), at(-1.5, 0), at(0, 0), 1.0); partCrowd([c[0], 0, c[2]], [m[0] - n[0] * 5, 0, m[1] - n[1] * 5], [m[0] + n[0] * 1.2, 0, m[1] + n[1] * 1.2], 1.25);
+  rest();
   const far = [m[0] + (c[0] - m[0]) * 1.9, gy + 4.9, m[1] + (c[2] - m[1]) * 2.0], in1 = [cam[0] + n[0] * 0.18, cam[1] + 0.06, cam[2] + n[1] * 0.18];
   return { cam, in1, see, far, low: [m[0] + n[0] * 0.9, gy + 0.35, m[1] + n[1] * 0.9], beats };
 }
@@ -707,14 +736,14 @@ function overDone() {
 }
 // in a memory there is no reset: it breaks, and he is back at the desk. A press goes past any of it
 async function memoryBreaks() {
-  Audio.play('lose'); G.mode = 'intro'; G.skipShot = false; ui.hud(false); input.showTouch(false); ui.sub(null); vq.length = 0; vBusy = 0; G.time.slow = 1.2;   /* and nothing said over it that was waiting its turn */
-  const K = G.kael, fallen = () => head(K).y - G.world.height(K.pos.x, K.pos.z) < 0.62; cue(K, { face: 'shut' });
+  Audio.play('lose'); G.mode = 'cine'; ui.hud(false); input.showTouch(false); ui.sub(null); vq.length = 0; vBusy = 0; G.time.slow = 1.2;   /* and nothing said over it that was waiting its turn */
+  const K = G.kael; cue(K, { face: 'shut' });
   for (const f of [...G.foes, ...G.allies]) { if (!f.alive() || f.state === 'down') continue; f.move.set(0, 0); cue(f, { look: head(K), face: 'cool' }); }
-  unlit(); await wait(0.8); for (let i = 0; i < 12 && !(fallen() && !K.air); i++) await wait(0.1);
+  unlit(); await tillDown(0.8);
   // under the cut, any swing still in the air is let go: they stand, blades down
   for (const f of [...G.foes, ...G.allies]) { if (!f.alive() || f.state === 'down' || f.state === 'idle') continue; f.action = null; f.state = 'idle'; f.t = 0; f.move.set(0, 0); if (f.anim) { f.anim.override = null; f.anim.stop(0.35); } }
   G.time.slow = 0; ui.clearCaption(); ui.voiceEl.classList.remove('show'); Voice.stop('bark'); const o = overHim();
-  G.cam.cut([o.cam, o.see], [o.in1, o.see], 2.4); await hold(2.2, ...o.beats, [1.0, () => ui.drain(true)]);
+  G.cam.cut([o.cam, o.see], [o.in1, o.see], 2.4); await hold(2.2, ...o.beats, [0.6, () => { G.mode = 'intro'; G.skipShot = false; }], [1.0, () => ui.drain(true)]);
   // then up and away from him, the colour going out of it: the memory letting go
   G.cam.cut([o.in1, o.see], [o.far, o.low], 3.6);
   await wait(2.0); ui.setVeil(true); await wait(0.9); G.mode = 'cine'; overDone();

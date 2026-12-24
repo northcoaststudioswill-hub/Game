@@ -27,7 +27,7 @@ export class Fighter {
     this.style = this.anim.style;
     if (this.anim.cape) this.anim.cape.ground = (x, z) => this.world.height(x, z);
     this.anim.rig.ground = (x, z) => this.world.height(x, z) + this.lift + this.tiltDY + this.bob + (this.treads() ? heightOver(this.world.lying, x, z) : 0);   // in the air the feet go with him
-    char.root.rotation.order = 'YXZ'; this.tiltP = 0; this.tiltR = 0; this.tiltDY = 0; this.bob = 0; this.peak = 0; this.landPeak = 0; this.turnRate = 0;
+    char.root.rotation.order = 'YXZ'; this.tiltP = 0; this.tiltR = 0; this.tiltDY = 0; this.lieW = 0; this.lain = false; this.bob = 0; this.peak = 0; this.landPeak = 0; this.turnRate = 0;
     this.anim.walk = new THREE.Vector3();
     this.anim.clear = (x, z, out) => this.treads() ? beside(this.world.lying, x, z, out) : null;   /* nobody puts a foot down in somebody */
     this.anim.onStep = (s, x, z, h) => this.footfall(x, z, h);
@@ -85,8 +85,13 @@ export class Fighter {
       const hp = 0.95 * (this.def.height ?? 1.86) / 1.86, sf = Math.sin(this.facing), cf = Math.cos(this.facing);
       const dz = -hp * Math.sin(p), dx = hp * Math.sin(r), dy = hp * (2 - Math.cos(p) - Math.cos(r));
       this.c.root.position.x += sf * dz + cf * dx; this.c.root.position.z += cf * dz - sf * dx; this.c.root.position.y += dy;
-      this.tiltDY = dy; this.c.root.rotation.x = p; this.c.root.rotation.z = r;
-    } else if (this.tiltDY) { this.tiltDY = 0; this.c.root.rotation.x = 0; this.c.root.rotation.z = 0; }
+      this.tiltDY = dy; this.lain = false; this.c.root.rotation.x = p; this.c.root.rotation.z = r;
+    } else if (this.lieW > 0.01 && (this.state === 'down' || this.state === 'getup')) {   // lying along the slope of the ground, not level in the air over it or level inside it
+      const W = this.world, x = this.pos.x, z = this.pos.z, sf = Math.sin(this.facing), cf = Math.cos(this.facing), e = this.lying === 'front' ? 1.4 : -1.4, mx = x + sf * e * 0.6, mz = z + cf * e * 0.6;
+      const cl = (v) => Math.max(-0.45, Math.min(0.45, v)), a = cl((W.height(x + sf * e, z + cf * e) - this.pos.y) / e), b = cl((W.height(mx + cf * 0.35, mz - sf * 0.35) - W.height(mx - cf * 0.35, mz + sf * 0.35)) / 0.7);
+      this.c.root.rotation.x = -Math.atan(a) * this.lieW; this.c.root.rotation.z = Math.atan(b) * this.lieW; this.lain = true; this.tiltDY = 0;
+    } else if (this.tiltDY || this.lain) { this.tiltDY = 0; this.lain = false; this.c.root.rotation.x = 0; this.c.root.rotation.z = 0; }
+    if (this.lain || this.lainFlat) this.anim.rig.flat = this.lainFlat = this.lain && this.lieW > 0.5;
     this.c.root.position.y += this.bob;
   }
   // what he looks like in the air between blows: the jump, or with the boots burning, hanging or flying
@@ -331,6 +336,7 @@ export class Fighter {
     if (this.skid > 0) { this.skid -= sdt; if (Math.hypot(this.vel.x, this.vel.z) > 2 && Math.random() < sdt * 40) this.fx.dust(this.pos.clone().setY(this.pos.y + 0.05), 2); }
     this.anim.alt = this.guarding && this.composed() ? this.anim.moves.stances.guardHigh || null : this.sit ? this.anim.moves.stances[this.sitAs] || this.anim.moves.stances.sit || null : this.kneel ? this.anim.moves.stances[this.kneel] || this.anim.moves.stances.kneel || null : this.pose && this.anim.moves.stances[this.pose] ? this.anim.moves.stances[this.pose] : this.atEase ? this.anim.moves.stances.ease || null : null;
 
+    this.lieW += ((this.state === 'down' && !this.air ? 1 : 0) - this.lieW) * Math.min(1, sdt * (this.state === 'down' ? 7 : 5));
     this.invuln = Math.max(0, this.invuln - sdt); this.steadyT = Math.max(0, this.steadyT - sdt);
     this.comboT -= sdt; if (this.comboT <= 0) this.combo = 0;
     this.struckT -= sdt; if (this.struckT <= 0) this.struck = 0;

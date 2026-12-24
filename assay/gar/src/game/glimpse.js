@@ -16,7 +16,7 @@ export const GLIMPSES = [
   ['heswingslikebrand', 'brand', 'nogloves', 1.8], ['thesamenoteasariserbelow', 'serenpipe', 'serenline', 2.0], ['iwasraisedontiersix', 'home', null, 1.6],
   ['serenlittleember', 'auditor', null, 1.7], ['betoomuchforthem', 'too', 'lastbell', 1.8], ['rounderthanshepaintedit', 'sun', 'firstfire', 2.0], ['onecandlehourseren', 'seren', null, 1.9],
   ['shehaditatthefurnace', 'auditor2', null, 1.7], ['wherethewirewentin', 'table', null, 1.6], ['thefaceilsemade', 'ilse', 'table', 1.6], ['bythewomanwhoburned', 'furnace', null, 1.8],
-  ['everybreathitakeishers', 'too', 'lastbell', 1.6], ['ihavebeenhitbytallymen', 'warden', 'lastbell', 1.5], ['iknowtheline', 'wheel', 'theline', 1.8], ['myhandisflatonthepipe', 'serenpipe', 'serenline', 1.9], ['whereweputhands', 'board', 'seatknife', 1.7],
+  ['ihavebeenhitbytallymen', 'warden', 'lastbell', 1.5], ['iknowtheline', 'wheel', 'theline', 1.8], ['myhandisflatonthepipe', 'serenpipe', 'serenline', 1.9], ['whereweputhands', 'board', 'seatknife', 1.7],
   ['ihaveheardtheword', 'auditor2', null, 1.7], ['heldmedownwhilethedoors', 'held', 'lastbell', 2.2], ['igrewupundertheirboots', 'warden', 'lastbell', 1.6], ['iknowwrenches', 'wheel', 'theline', 1.6], ['whatisunderitdoesnot', 'palms', 'table', 1.6], ['nottheoneiwasbornwith', 'kael', null, 1.6],
   // the ring
   ['lookedatmyhandsuntil', 'palms', 'table', 1.9], ['somebodyelsehasalwaysturned', 'wheel', 'theline', 1.7],
