@@ -374,7 +374,7 @@ if (part('floor')) {
         adv(1, null, draw);
       }
     };
-    brawl(240, true);
+    brawl(420, true); // long enough for everything that is drawn under the floor to have been drawn (warm.js)
   });
   const c = await p.context().newCDPSession(p);
   await c.send('HeapProfiler.enable');
