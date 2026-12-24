@@ -86,7 +86,7 @@ the Mason's Arm, the last line, coming apart, the wave of light, watching one of
 | Look / zoom | Mouse / wheel | Right stick / D-pad up (with LB: out) | Right thumb / pinch |
 | Sprint | Shift | LB or L3 | (stick past the ring) |
 | Jump, ledge climb | Space | A | Jump |
-| Dodge (safe for its first third of a second; press again late in one for the next) | Q or right mouse | B | Dodge (straight left of Strike) |
+| Dodge (safe for its first third of a second; press again late in one for the next) | Q | B | Dodge (straight left of Strike) |
 | Crouch | C | R3 | Crouch |
 | Strike (3-hit chain; turns to and lunges at the best Draft ahead) | Left mouse or J | X (RB too, until the plumb is his) | Strike |
 | Heavy (hold to charge, release: a two-handed blow that breaks the ground in front) | K, or keep holding Strike | RT, or keep holding X | keep holding Strike |

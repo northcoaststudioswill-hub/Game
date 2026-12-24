@@ -520,7 +520,7 @@ class Game {
     });
     // quiet narrative volumes: the same registry will carry encounters and choices later
     const O = w.site.overlook;
-    I.add({ id: 'overlook', position: new THREE.Vector3(O.x, O.y, O.z), radius: 5, onEnter: () => { if (!P.progress.flags.sawMonument) { P.setFlag('sawMonument'); this.hud.toast('The First Stratum ends here', 'Everything beyond is still unwritten.', 7); } } });
+    I.add({ id: 'overlook', position: new THREE.Vector3(O.x, O.y, O.z), radius: 5, onEnter: () => { if (!P.progress.flags.sawMonument) { P.setFlag('sawMonument'); this.hud.toast('The First Stratum ends here', 'North of here, everything is still unwritten.', 7); } } });
   }
 
   // ------------------------------------------------------------------ configuration
@@ -665,7 +665,7 @@ class Game {
       hud.toast(A.title, `<i>${B.lead[0].toUpperCase() + B.lead.slice(1)} is about to begin. Stay near, and watch.</i>`, 5);
     } else if (k === 'sb-mason') { this.player.activate('masons-arm'); if (this.fragment) { this.fragment.target = 0; } }
     else if (k === 'sb-mend') this.player.heal(this.player.health.max);
-    else if (k === 'sb-keeps') { this.keeps.give(v === 'all'); if (v === 'all') hud.toast('What stays with him', '<small>Turn a stroke or dodge just as it lands: it rings out. The heavy and the plunge break more ground. The third blow of a chain throws heat ahead. Four written lines at once.</small>', 9); }
+    else if (k === 'sb-keeps') { this.keeps.give(v === 'all'); if (v === 'all') hud.toast('What stays with you', '<small>Turn a stroke or dodge just as it lands: it rings out. The heavy and the plunge break more ground. The third blow of a chain throws heat ahead. Four written lines at once.</small>', 9); }
     else if (k === 'sb-new') this._sandboxNew(v);
     else if (k === 'sb-ending' && V) {
       // everyone out to the Mouth, and him with them
