@@ -106,7 +106,7 @@
     400 var(--h2) / 1.15 Dela,
     Impact;
 }
-:is(#reward, #doors, #blades, #larder, #pause, #opts, #dead, #wants, #shask, #shmenu, #tides) {
+:is(#reward, #doors, #blades, #larder, #pause, #dead, #wants, #shask, #shmenu, #tides) {
   background: var(--scrim);
 }
 #reward,

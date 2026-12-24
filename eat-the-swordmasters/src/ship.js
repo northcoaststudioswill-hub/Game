@@ -33,15 +33,9 @@ export const ago = (t, now = Date.now()) => {
 const CSS = `
 #t-foot button{min-height:44px;padding:4px;font-size:15px;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}#t-foot button:is(:hover,:focus-visible){color:var(--cream);background:var(--ink);text-decoration:none}#t-foot i{font-style:normal;background:var(--gold);padding:1px 7px;margin-left:7px;display:inline-block;color:var(--ink)}
 #t-note{background:var(--gold);font-weight:600;font-size:15px;line-height:1.35;padding:9px 14px 10px;max-width:460px;display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;outline:2px solid var(--ink)}#t-note span{flex:1 1 200px}#t-note button{font-weight:700;min-height:44px;padding:4px 12px;background:var(--ink);color:var(--cream)}
-#marks.panel{align-items:center;justify-content:center;background:var(--scrim)}.sheet .top{position:sticky;top:0;z-index:2;background:var(--cream);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 0 10px}.sheet>.top::before{content:'';position:absolute;top:4px;height:2px;left:calc(4px - var(--pad));right:calc(4px - var(--pad));background:var(--ink)}#marks .sheet{padding-top:0;width:min(980px,100%)}
-/* marks */
-#mk-n{font-weight:700;font-size:17px;margin-right:auto;padding-top:6px}.mkg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#marks h3{margin:10px 0 0}.mkt{display:grid;grid-template-columns:58px minmax(0,1fr);background:#fff;box-shadow:inset 0 0 0 2.5px var(--ink);min-height:62px;align-items:center}.mkt svg{width:58px;height:100%;min-height:62px;padding:9px;background:var(--gold);fill:none;stroke:var(--ink);stroke-width:4;stroke-linejoin:round;stroke-linecap:round;border-right:2.5px solid var(--ink)}.mkt svg .mis{stroke:#fff;stroke-width:4.4;transform:translate(1.8px,1.5px)}.mkt div{padding:7px 12px 8px}.mkt b{display:block;font-size:16px;line-height:1.2;text-wrap:balance}.mkt span{font-size:14px;line-height:1.3;display:block}.mkt u{display:block;height:7px;margin-top:5px;background:color-mix(in srgb,var(--ink) 16%,#fff);text-decoration:none;max-width:200px}.mkt u i{display:block;height:100%;background:var(--ink)}
-.mkt.no{background:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 45%,var(--cream))}.mkt.no svg{background:color-mix(in srgb,var(--ink) 9%,var(--cream));stroke:color-mix(in srgb,var(--ink) 50%,var(--cream));border-color:color-mix(in srgb,var(--ink) 45%,var(--cream))}.mkt.no svg .mis{display:none}.mkt.new{animation:stampd .3s cubic-bezier(.2,1.5,.4,1) both}@keyframes stampd{from{transform:scale(1.25) rotate(-3deg);opacity:0}}
 /* one of them, as it happens */
-#mk{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));z-index:30;pointer-events:none;width:max-content;max-width:min(420px,calc(100vw - 24px));transform:translate(-50%,-140%);opacity:0;transition:transform .3s cubic-bezier(.2,1.3,.4,1),opacity .2s}#mk.on{transform:translate(-50%,0);opacity:1}#mk .mkt{outline:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}#mk small{display:block;font-size:13px;font-weight:700}body[data-still] #mk{transform:translate(-50%,0)}
-@media(max-width:760px){.mkg{grid-template-columns:minmax(0,1fr)}#mk{top:max(8px,env(safe-area-inset-top))}}
-@media(max-height:480px){#marks .sheet{max-height:calc(96vh/var(--ts,1))}.sheet .top{padding:12px 0 6px}#marks .top{padding:9px 0 4px}}
-@media(prefers-reduced-motion:reduce){.mkt.new{animation:none}}`;
+#mk{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));z-index:30;pointer-events:none;width:max-content;max-width:min(420px,calc(100vw - 24px));transform:translate(-50%,-140%);opacity:0;transition:transform .3s cubic-bezier(.2,1.3,.4,1),opacity .2s}#mk.on{transform:translate(-50%,0);opacity:1}#mk .mkt{display:grid;grid-template-columns:74px minmax(0,1fr);align-items:center;gap:2px;background:var(--cream);padding:4px 26px 5px 8px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}#mk svg{width:74px;height:74px;rotate:-5deg}#mk b{display:block;font:400 19px/1.12 Dela,Impact;text-wrap:balance}#mk small{display:block;font-size:14px;font-weight:700;color:var(--red)}body[data-still] #mk{transform:translate(-50%,0)}
+@media(max-width:760px){#mk{top:max(8px,env(safe-area-inset-top))}}`;
 
 export class Ship {
   // c: store, led, setLed, show, panel, device, glyph, screen(id, arg): menu.open, wipe, A, say, still, has, run, busy() (is a fight on?)
@@ -52,18 +46,6 @@ export class Ship {
     this.queue = [];
     this.t = 0; // seconds since they were last written down
     document.head.append(el('style', '', CSS));
-    const box = (id, h, more = '') => {
-      const e = el('section', 'panel');
-      e.id = id;
-      e.innerHTML = `<div class="sheet"><div class="top"><h2 id="${id}-t">${h}</h2>${more}<button class="btn" id="${id}-b">Back</button></div></div>`;
-      e.setAttribute('role', 'dialog');
-      e.setAttribute('aria-modal', 'true');
-      e.setAttribute('aria-labelledby', id + '-t');
-      document.body.append(e);
-      $(id + '-b').onclick = () => this.back();
-      return e.firstChild;
-    };
-    box('marks', 'Marks', '<span id="mk-n"></span>').insertAdjacentHTML('beforeend', '<div id="mk-l"></div>');
     const toast = el('div', '');
     toast.id = 'mk';
     toast.setAttribute('aria-hidden', 'true');
@@ -117,19 +99,6 @@ export class Ship {
       tell('There is no room left on this machine, so the last of it is not kept. Taking down a few pictures would do it.', 'Copy my save', () => this.saves('out')); // prettier-ignore
     else tell('');
   }
-  open(id, first) {
-    if (this.c.panel() !== id) this.from = this.c.panel();
-    this.c.show(id, first);
-  }
-  // Escape, B, and the button. True if it was one of ours
-  back() {
-    const p = this.c.panel();
-    if (p !== 'marks') return false;
-    this.c.A.play('ui');
-    this.c.show(this.from || null);
-    if (this.from === 'title') this.title(this.c.store.get());
-    return true;
-  }
   // ------------------------------------------------------------ saves are menusaves.js. mode: null | 'out' | 'in'. n: which of them
   saves(mode = null, n = this.s.slot) {
     this.c.screen('saves', { mode, n });
@@ -164,7 +133,7 @@ export class Ship {
       t = el('div');
     if (how) t.append(el('small', '', how));
     t.append(el('b', '', m.name));
-    d.append(this.c.glyph(m.pic), t);
+    d.append(this.stamp(m), t);
     return d;
   }
   nudge() {
@@ -184,45 +153,6 @@ export class Ship {
       },
       () => (e.className = ''),
     );
-  }
-  marks() {
-    const c = this.ctx(),
-      S = this.led,
-      fresh = new Set(S.show),
-      has = (m) => S.marks[m.id] != null,
-      line = (m) => {
-        const got = has(m),
-          [a, b] = M.far(c, m),
-          d = this.tile(got || !m.hush ? m : { pic: null, name: 'Something else' }),
-          t = d.lastChild;
-        d.classList.toggle('no', !got);
-        d.classList.toggle('new', got && fresh.has(m.id));
-        t.append(el('span', '', got || !m.hush ? m.how : 'You will know when you have done it.'));
-        if (!got && !m.hush && b > 1) {
-          const u = el('u'),
-            i = el('i');
-          i.style.width = (a / b) * 100 + '%';
-          u.append(i);
-          u.setAttribute('role', 'img');
-          u.setAttribute('aria-label', `${Math.floor(a)} of ${b}`);
-          t.append(u);
-        }
-        return d;
-      };
-    $('mk-n').textContent = `${M.MARKS.filter(has).length} of ${M.MARKS.length}`;
-    $('mk-l').replaceChildren(
-      ...M.ROWS.flatMap((r, i) => {
-        const g = el('div', 'mkg'),
-          L = M.MARKS.filter((m) => m.row === i);
-        // what you have, then what you could be doing, then what nobody will tell you about
-        L.sort((a, b) => has(b) - has(a) || (a.hush || 0) - (b.hush || 0));
-        g.append(...L.map(line));
-        return [el('h3', '', r.name), g];
-      }),
-    );
-    if (S.show.length) this.set({ show: [] });
-    this.open('marks');
-    $('marks').querySelector('.sheet').scrollTop = 0;
   }
   // ------------------------------------------------------------ what main.js tells it
   // every frame. dt: real seconds. playing: is there anybody there

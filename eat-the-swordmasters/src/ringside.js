@@ -121,7 +121,7 @@ export class Ringside {
     }
     const f = this.on;
     if (f.k !== 'watch' && f.k !== 'two') f.hunt.on(v);
-    if (f.coach) f.coach.on(v);
+    if (f.coach) (f.coach.on(v), this.yard && this.yard.event(v));
     if (v.k === 'sword') this.c.setBlade(v.blade);
     if (v.k === 'say') this.ui.bubble(v.e, this.line(v.e.k, 'say', v.n));
     if (v.k === 'left') {
@@ -243,7 +243,7 @@ export class Ringside {
     if (f.k === 'drill') {
       f.coach = new Coach(o.sim);
       f.speed = f.speed || 1;
-      this.ui.drill(f);
+      this.yard.strip(f);
     }
     if (f.best && f.ghosted !== false) this.haunt(f);
     c.go('fight');
@@ -299,6 +299,7 @@ export class Ringside {
     if (!f) return false;
     if (f.k === 'watch' || f.k === 'two' || f.done) return true;
     f.done = 1;
+    if (f.k === 'drill') return (this.yard.fell(f), true); // nothing is won or lost here
     c.go('wait', true);
     const sim = c.sim(),
       // a trial may still say no to somebody who has just won, but not until the step is over
@@ -368,8 +369,12 @@ export class Ringside {
       s: { k: 'r', foes: o.foes, f: Math.max(0, match(p) + [-1, 0, 1.4][o.hard ?? 1]), seed: (Math.random() * 2e9) | 0, diff: this.c.opt.diff, p, tw: o.foes.length > 1 ? { turns: o.rude ? 0 : 1 } : {} },
     }); // prettier-ignore
   }
+  // practice (menuyard.js). o: str, speed, ph, still, mortal, p (your body)
   drillWith(k, o = {}) {
-    this.begin({ k: 'drill', name: nameOf(k), who: k, str: o.str ?? 0, speed: o.speed || 1, ph: o.ph || 1, s: { k: 'r', foes: [k], f: 0, seed: (Math.random() * 2e9) | 0, diff: this.c.opt.diff, p: o.p || plainBody({ blade: this.c.led().blade }), tw: { drill: 1, str: o.str ?? 0, ph: o.ph || 1 } } }); // prettier-ignore
+    this.begin(this.drillOf(k, o));
+  }
+  drillOf(k, o = {}) {
+    return { k: 'drill', name: nameOf(k), who: k, str: o.str ?? 0, speed: o.speed || 1, ph: o.ph || 1, s: { k: 'r', foes: [k], f: 0, seed: (Math.random() * 2e9) | 0, diff: this.c.opt.diff, p: o.p || plainBody({ blade: this.c.led().blade }), tw: { drill: 1, str: o.str ?? 0, ph: o.ph || 1, still: o.still ? 1 : 0, mortal: o.mortal ? 1 : 0, red: o.red ? 1 : 0 } } }; // prettier-ignore
   }
   trial(id) {
     const c = this.book.best[id],
@@ -499,6 +504,7 @@ export class Ringside {
   }
   // home again
   leave() {
+    if (this.on && this.on.k === 'drill') return this.yard.leave();
     this.close();
     this.show.shut();
     this.c.home({ from: 'ring' });
@@ -506,6 +512,7 @@ export class Ringside {
   // somebody pressed pause. True: it has been dealt with
   hold() {
     if (this.on && this.on.k === 'watch') return (this.show.frozen || this.show.halt(true), true);
+    if (this.on && this.on.k === 'drill') return (this.yard.hold(), true);
     return false;
   }
   camera(dt, cam) {
@@ -543,7 +550,7 @@ export class Ringside {
     }
     if (this.album.on) return this.album.keys(i, dt);
     if (this.on && this.on.k === 'watch') return this.show.keys(i, dt);
-    if (this.on && this.on.k === 'drill') this.ui.drillKeys(i);
+    if (this.on && this.on.k === 'drill') this.yard.keys(i);
     return false;
   }
   diffName() {

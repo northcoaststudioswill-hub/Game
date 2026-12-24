@@ -401,8 +401,9 @@ if (part('buttons')) {
     G.home({ from: 'left' });
     go(90, 1 / 60);
     G.ring.ui.open('drill');
-    btn('rg', 'Half');
-    btn('rg', 'Ask');
+    G.menu.to('blow'); // the page of the yard that says what they do (menuyard.js)
+    btn('menu', 'Half');
+    btn('menu', 'Step in');
     go(60, 1 / 60, () => G.mode === 'fight');
     const C = G.ring.on.coach,
       m = C.mark,
@@ -421,7 +422,7 @@ if (part('buttons')) {
     btn('dril', '›');
     out.str = G.sim.R.str;
     window.__etsBot = null;
-    btn('dril', 'Done');
+    btn('dril', 'Leave');
     go(90, 1 / 60);
     out.clean = !document.getElementById('coach') && G.mode === 'shore';
     return out;

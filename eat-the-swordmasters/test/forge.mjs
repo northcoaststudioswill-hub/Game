@@ -50,6 +50,7 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
   });
   await p.waitForTimeout(400);
   await p.click('#rw .pick:nth-child(2)');
+  await p.evaluate(() => adv(20)); // it is cut in two first
   ok(
     'an art used enough becomes one of two',
     f.panel === 'reward' &&

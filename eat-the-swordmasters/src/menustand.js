@@ -55,6 +55,7 @@ export class Stand {
   }
   // v: a master, a small one, 'you', or { who, blade, h (how tall), yaw, up, wide, set: what is round them, wait (longer, for something that takes some making), sil (only the shape of them: a colour), tick(o, t, dt, rig),
   // make(group, stand) -> { update(dt, t), dispose(), after(w, h, dt): once the camera is where it would be, air(): lights and haze of its own } }. Nothing: an empty floor
+  // orbit: 1 walks the camera round them instead of turning them (menubout.js, where a whole fight is going on). near: how close it may come
   look(v) {
     if (typeof v === 'string') v = { who: v };
     const key = v ? [v.who, v.blade, v.key, v.make ? 1 : 0].join() : '';
@@ -75,6 +76,7 @@ export class Stand {
   }
   put(v) {
     this.drop();
+    this.sil = v ? v.sil : null;
     if (!v) return;
     this.t = 0;
     if (v.yaw != null) this.yaw = v.yaw;
@@ -124,7 +126,7 @@ export class Stand {
       o.t += dt;
       if (o.spawnT > 0) o.spawnT -= dt;
       o.a = this.yaw + (this.c.still() ? 0 : 0.06 * sin(this.t * 0.7));
-      if (this.g) this.g.rotation.y = this.yaw;
+      if (this.g && !v.orbit) this.g.rotation.y = this.yaw;
       if (v.tick) v.tick(o, this.t, dt, this.r);
       this.r.update(o, dt, 0.28);
     }
@@ -140,14 +142,24 @@ export class Stand {
     this.was = 1;
     S.x = damp(S.x, mx, k, dt);
     S.y = damp(S.y, my, k, dt);
-    S.d = damp(S.d, max(d, 5), k, dt);
+    S.d = damp(S.d, max(d, v.near || 5), k, dt);
     this.cam.aspect = w / h;
-    this.cam.position.set(0, H * 0.5 + S.d * 0.2 + (v.up || 0), S.d * 0.98);
+    const way = v.orbit ? -this.yaw : 0,
+      ex = sin(way),
+      ez = cos(way),
+      out = S.d * 0.98;
+    this.cam.position.set(ex * out, H * 0.5 + S.d * 0.2 + (v.up || 0), ez * out);
+    if (this.jolt > 0) {
+      this.jolt = max(0, this.jolt - dt * 2.4);
+      const q = this.jolt * this.jolt * 0.9;
+      this.cam.position.x += (Math.random() - 0.5) * q;
+      this.cam.position.y += (Math.random() - 0.5) * q;
+    }
     this.cam.lookAt(0, H * 0.47, 0);
     this.cam.setViewOffset(w, h, (0.5 - S.x) * w, (0.5 - S.y) * h, w, h); // and it puts them where the room is
     // a sun behind them, always the same size on the screen
     const f = 40;
-    this.sun.position.set(S.d * 0.04, H * 0.62, -f);
+    this.sun.position.set(-ex * f + ez * S.d * 0.04, H * 0.62, -ez * f - ex * S.d * 0.04);
     this.sun.quaternion.copy(this.cam.quaternion);
     this.sun.scale.setScalar(((S.d + f) / S.d) * H * 0.52);
     this.cam.updateMatrixWorld();
@@ -158,7 +170,7 @@ export class Stand {
     const g = [G.uFog.value, G.uOut.value, G.uShCol.value],
       was = g.map((q) => q.clone()),
       mid = G.uMid.value.clone(),
-      sil = this.v && this.v.sil,
+      sil = this.sil,
       see = G.uSee.value.map((q) => q.w);
     G.uFog.value.copy(this.sky);
     G.uOut.value.copy(C(0x160c26));
@@ -178,10 +190,9 @@ export class Stand {
     if (this.set) this.scene.remove(this.set.g);
     this.set = null;
     this.key = '';
-    this.next = this.v = null;
+    this.sil = this.next = this.v = null;
     this.late = 0;
     this.was = 0;
   }
 }
-void cos;
 void min;

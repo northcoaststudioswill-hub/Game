@@ -233,12 +233,14 @@ function live(cfg) {
       return O.length ? pick(O) : (G.shore.next(), 1);
     },
     pause: () => click($('#b-res')),
-    // a sword to choose, or the way back
-    menu: () => (document.getElementById('menu').dataset.screen === 'swords' ? pick(vis('#mn-b .mrow:not(.no)')) : click($('#mn-f button'))),
-    opts: () => click($('#b-oback')),
-    marks: () => click($('#marks-b')),
-    // setting out, from the title; or something that wants to be sure
-    menu: () => ($('#mn-ask').hidden ? click($('#fr-go')) || (G.menu.back(), 1) : pick(vis('#mn-ask button'))),
+    // any of the pages: a sword to choose, somewhere to set out to, something that wants to be sure; or look at a few things on it, and go back
+    menu: () => {
+      if (!$('#mn-ask').hidden) return pick(vis('#mn-ask button'));
+      if ($('#menu').dataset.screen === 'swords') return pick(vis('#mn-b .mrow:not(.no)'));
+      if (vis('#fr-go').length) return click($('#fr-go'));
+      if (same < 3 && R() < 0.6 && pick(vis('#mn-b button').filter((b) => !/undo|^all$|^go$/.test(b.dataset.k || '')))) return 1;
+      return (G.menu.back(), 1);
+    },
     shmenu: () => click($('#sm-back')),
     ending: () => (plan(), click($('#b-end'))),
     // the ring: a trial or two, a duel, and out again. Not the one for two people
