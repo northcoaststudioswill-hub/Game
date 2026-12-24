@@ -2115,6 +2115,19 @@ const CHECKS = [
       const o = J({ snap: +snap.toFixed(1), back: +back.toFixed(2), d: [L[0].d.toFixed(2), L[L.length - 1].d.toFixed(2)], kinds: [...new Set(L.map((r) => r.kind))] });
       if (snap > 8) fails.push('Noor ' + nm + ': her body snaps ' + o); if (back > 0.35) fails.push('Noor ' + nm + ': she walks back the way she came ' + o); if (!L.some((r) => r.kind === 'wade')) fails.push('Noor ' + nm + ': she does not wade with Ila ' + o); }
     await p.evaluate(() => window.__ezra.free()); if (p.errs.length) fails.push(p.errs[0]); return fails.length ? fails.slice(0, 5).join(' | ') : true;
+  }],
+  ['the phone picture: he stands clear of the text, buttons that do nothing are gone, messages keep off the panels, doors lie back out of the passages, the deckheads are lit and go red with the power', async (b) => {
+    const p = await page(b, 'flood-test.html#touch', { viewport: { width: 844, height: 390 } }); await FLOOD.start(p); await wait(p, 1500); const J = JSON.stringify, fails = [];
+    if (!(await p.evaluate(() => document.body.classList.contains('touchui')))) return 'the page did not come up with its touch controls';
+    await FLOOD.tp(p, 36, 9, 'B'); await p.evaluate(() => { const t = document.getElementById('thought'), m = document.getElementById('toast'); t.innerHTML = '<b>EZRA</b> Someone is under there. There is air in that room. Hold your breath and go.'; m.innerHTML = '<em>Below</em>Shouting from the stairwells. Everyone is rushing the grand staircase.'; t.style.opacity = m.style.opacity = 1; }); await wait(p, 300);
+    const r = await p.evaluate(() => { const R = (q) => { const e = document.querySelector(q), b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); }, hit = (a, b) => a[0] < b[2] - 3 && a[2] > b[0] + 3 && a[1] < b[3] - 3 && a[3] > b[1] + 3; const th = R('#thought'), ms = R('#toast'), me = [360, 130, 500, 330];
+      const dim = [...document.querySelectorAll('#pads button.dim')].map((e) => [e.dataset.k, +getComputedStyle(e).opacity, getComputedStyle(e).pointerEvents]); return { th, ms, onHim: hit(th, me) || hit(ms, me), tl: hit(ms, R('.hud.tl')), bar: hit(ms, R('#tbar')), stick: hit(th, R('#stick')), act: hit(th, R('#pads .act')), dim }; });
+    if (r.onHim) fails.push('text is written across him ' + J([r.th, r.ms])); if (r.tl || r.bar) fails.push('the message lies over a panel ' + J(r)); if (r.stick || r.act) fails.push('his thought is under a thumb ' + J(r.th)); if (!r.dim.length || r.dim.some((d) => d[1] > 0.05 || d[2] !== 'none')) fails.push('buttons that do nothing are still there ' + J(r.dim));
+    const d = await p.evaluate(() => { let n = 0, out = 0; for (const k of ['B', 'C', 'D', 'E']) { const D = window.__DECKS[k]; (D.openLeaves || []).forEach((l) => { n++; const x = l[2], z = l[3]; if (D.cors.some((c) => x > c[0] + 0.25 && x < c[0] + c[2] - 0.25 && z > c[1] + 0.25 && z < c[1] + c[3] - 0.25)) out++; }); } return [n, out]; });
+    if (!(d[0] > 5) || d[1] > d[0] * 0.2) fails.push('open doors stand out into the passages ' + J(d));
+    const c = await p.evaluate(() => { const D = window.__DECKS.B, step = (n) => { for (let i = 0; i < n; i++) window.__ezra.step(1 / 30, 1, true); }; step(12); const a = window.__deckhead('B'), was = D.powerOut; D.powerOut = true; step(12); const q = window.__deckhead('B'); D.powerOut = was; step(12); window.__ezra.free(); return [a, q]; });
+    if (!(c[0] && c[0].on && c[0].r > 0.2 && c[1].r < c[0].r && c[1].r / c[1].b > c[0].r / c[0].b * 1.2)) fails.push('the deckhead is dark, or does not change with the power ' + J(c));
+    if (p.errs.length) fails.push(p.errs[0]); return fails.length ? fails.join(' | ') : true;
   }]
 ];
 
