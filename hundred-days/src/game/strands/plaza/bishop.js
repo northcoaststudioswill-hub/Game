@@ -116,6 +116,8 @@ export default {
   after: (T) => {
     const d = T.G.day; if (T.S.show === 'hat') { T.leave('hat', hatNail, ['The Slack Spring', 1.35, 0], 0, { pos: [1.35, 1.75, 0.05] }); return; }
     if (d >= 61 && d <= 71 && T.here('dmitri')) { const b = T.G.world.noticeBoard, s = Math.sin(b.yaw), c = Math.cos(b.yaw); T.leave('bill', bill, [b.pos.x + s * 0.05 + c * 0.3, 1.5, b.pos.z + c * 0.05 - s * 0.3], b.yaw); }
+    // the last rehearsal, on the spot (and so neither of them is late for it, at their pace)
+    if (d === 70 && !T.S.show) { if (T.here('dmitri')) T.habit('dmitri', [15, 20.6], [-2.3, 14.0], { face: [-1.3, 15.4], clip: 'stFinger' }); if (T.here('kesh')) T.habit('kesh', [15, 20.6], [-1.3, 15.4], { face: [-2.3, 14.0] }); }
     if (T.S.show === 'alone') { T.leave('seat', hatChair, PITCH, -62 * Math.PI / 180, { pos: CHAIR, block: 0.3 }); T.leave('s0', seatA, PITCH, -62 * Math.PI / 180, { pos: [0.75, 0.75], block: 0.3 }); }
   },
 };

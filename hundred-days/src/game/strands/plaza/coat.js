@@ -65,7 +65,7 @@ export default {
         { say: 'lunet', text: 'I’ll give it to both of us, if I have to.' }, { over: 'rosamund', name: 'folded' }, { wait: 2 },
       ],
       hinge: {
-        from: 4, label: 'Take down the good coat', pos: [L + 0.1, 1.1], r: 2, title: 'The good coat', with: 'lunet',
+        from: 4, label: 'Take down the good coat', pos: [L + 0.35, 1.45], r: 2.6, title: 'The good coat', with: 'lunet',
         scene: [
           ['-', 'It’s heavier than it looks. It’s full of paper. In the left pocket it’s all Lunet’s hand: “Collar done. Wear it.” “Lined it. WEAR IT.” In the right it’s all Rosamund’s. “You feel the cold more. You always did.”', 'Haven’t you read these?'],
           ['lunet', 'When we shared it, for school, the left was mine and the right was Rosamund’s. You don’t go in somebody’s pocket.', '…'],
