@@ -1,0 +1,40 @@
+# Parkour (binding; target: playtest 8, C.3)
+
+The player asked for a more physical game (climbing, jumping, rooftop shortcuts, chases), and now for more parkour. They play **on a phone first**, then with
+an Xbox controller. What exists: `move/` (leap, vault, ledge, ladder, pipe, rope line, slide, roll; roof routes; six set pieces). It works one move at a time.
+This round makes it flow, and gives it a place no other city has.
+
+## 1. Flow
+- **One button and the stick.** No new button. Jump, held a little longer, holds on. The game reads what she's plainly going for; generous windows; the help
+  setting (`help`) widens them. With a thumb on glass it must feel as sure as with a controller.
+- **New moves**, each with its own readable animation, sound and rumble: wall run (along a wall at a run, 1.2-1.8 s), wall kick (off one wall to the other or
+  up to a ledge), hang on a ledge and shimmy along it, swing from a bar (signs, lamp arms, scaffolds, hoists: let go to fly), slide down poles and lamp posts,
+  bounce off an awning, run along a beam or a wall top, drop and catch, leap from height with a roll that keeps her speed.
+- **`flow`** 0..1: every move that follows cleanly on the last raises it; standing still, a stumble or a fall lets it go. It makes her a little faster and surer,
+  opens the camera a touch, puts a second line into the music on the beat, and lifts her scarf. Shown by the scarf and the sound, never by a meter or numbers.
+- Moves chain without a dead frame: every landing, catch and swing has a cancel into the next. Falls are forgiving and quick to come back from.
+- The camera leads: it looks where she's going, never into a wall, and never makes a phone player fight it.
+
+## 2. Places
+- **Lines through the city**: at least eight good lines in the plaza, streets and Low Water that use the new moves, fast for somebody who sees them, always with
+  an easy way beside the hard one. Edges, bars and awnings that can be used look it (worn, brass, a scrap of cloth), without glowing paint.
+- **The Stillness is a playground nobody else has.** Where it has been, everything that was falling, flying or flapping has stopped in the air and can be
+  stood on: birds, a dropped tray, washing, a cart mid-tumble, a burst sack of post, spray from the pump. Her little circle of time wakes a thing as she nears:
+  it starts to fall, slowly, so she has a second and a half. Paths of stopped things lead to roofs, to people who were caught, and to things worth having.
+
+## 3. Reasons
+- **Outrun it:** once or twice in a life the Stillness surges and she has to run for it over the roofs, with somebody's life or post at stake. Announced fairly;
+  losing costs something and never ends a life by itself.
+- **Herself:** her own best run of each line, from this life or the last, runs beside her as a pale courier. Beating it is the race; no ranking, no stars.
+- **The high post:** some parcels go to a window, a roof or a belfry, and are quicker over the top. Real chases with people from the sides who have her post,
+  or want it, across the lines, ending in a talk, a tussle or a clean getaway.
+- Tamsin teaches: one short optional run introduces wall run, bar and awning by doing.
+
+## Contracts
+- `W.routes` gains `bars: [{ a, b, kind }]` (level, 2.2-4 m over somewhere to land), `poles: [{ x, z, y0, y1, r }]`, `bounces: [{ x, z, hw, hd, yaw, y, up }]`,
+  `beams` (as spans, narrow), and `stopped: [{ id, pos, half, taken(), wake() }]`: platforms that exist only where the Stillness is. Walls need nothing.
+- `G.player.move`: `flow`, `on('move', fn)` with `{ kind, at, clean }`, `stats`, `lines` (a recorder and player of runs: `rec.start(id)`, `rec.stop()`, `ghost(id)`).
+- **feel** owns `move/mover.js`, `move/field.js`, `animation/clips-climb.js`, the camera's roof and parkour behaviour, input reading, sound and `flow`.
+  **lines** owns `move/routes.js`, `move/high*.js`, new `move/still-path.js`, `move/runs.js`, world pieces, surges, chases, high post, ghosts, Tamsin's run.
+  feel's first commit is working stubs of the contract and one bar, one pole and one awning in the plaza to test with.
+- Interface follows `LOOK.md`: few words, no boxes, no meters. Nothing here blocks the story. Plaza draw cost may rise at most 3%.
