@@ -24,7 +24,9 @@ const _q = new THREE.Quaternion(),
   _a = V(),
   _b = V(),
   _n = V(),
-  UP = V(0, 1, 0);
+  UP = V(0, 1, 0),
+  _m = new THREE.Matrix4(),
+  F3 = new Float64Array(3);
 // ---- the box of bits: what falls off when nothing of theirs is loose. All flat enough to lie down
 const small = (g) => (g.index || g.setIndex([...Array(g.attributes.position.count).keys()]), g.computeVertexNormals(), g);
 const plate = (P, t) => {
@@ -223,26 +225,19 @@ export class Litter {
     const P = this.A.position.array,
       N = this.A.normal.array,
       j = s.i * NV * 3,
-      { x, y, z, w } = s.q,
-      k = s.s,
-      // the turn, as nine numbers: there may be a hundred corners
-      a = 1 - 2 * (y * y + z * z), b = 2 * (x * y - z * w), c = 2 * (x * z + y * w),
-      d = 2 * (x * y + z * w), e = 1 - 2 * (x * x + z * z), f = 2 * (y * z - x * w),
-      g = 2 * (x * z - y * w), h = 2 * (y * z + x * w), l = 1 - 2 * (x * x + y * y); // prettier-ignore
-    for (let i = 0; i < s.n * 3; i += 3) {
-      const X = s.P[i] * k,
-        Y = s.P[i + 1] * k,
-        Z = s.P[i + 2] * k,
-        A = s.N[i],
-        B = s.N[i + 1],
-        D = s.N[i + 2];
-      P[j + i] = a * X + b * Y + c * Z + s.p.x;
-      P[j + i + 1] = d * X + e * Y + f * Z + s.p.y;
-      P[j + i + 2] = g * X + h * Y + l * Z + s.p.z;
-      N[j + i] = a * A + b * B + c * D;
-      N[j + i + 1] = d * A + e * B + f * D;
-      N[j + i + 2] = g * A + h * B + l * D;
-    }
+      M = _m.makeRotationFromQuaternion(s.q).elements,
+      sp = s.P,
+      sn = s.N,
+      n = s.n * 3;
+    F3[0] = s.p.x;
+    F3[1] = s.p.y;
+    F3[2] = s.p.z;
+    // straight into the row of numbers: there may be a hundred corners, and nothing is to be made on the way
+    for (let c = 0; c < 3; c++)
+      for (let i = 0; i < n; i += 3) {
+        P[j + i + c] = (M[c] * sp[i] + M[c + 4] * sp[i + 1] + M[c + 8] * sp[i + 2]) * s.s + F3[c];
+        N[j + i + c] = M[c] * sn[i] + M[c + 4] * sn[i + 1] + M[c + 8] * sn[i + 2];
+      }
   }
   // you: whoever walks through it
   update(dt, you) {
