@@ -32,6 +32,7 @@ export class Rig {
     this.sqv = 0;
     this.lean = V();
     this.re = null; // hitbody.js
+    this.W = new Float64Array(13);
     this.tall = 1;
     this.hilt = V(0.6, 0.8, 0.4);
     this.dir = V(0, 1, 0);
@@ -60,12 +61,31 @@ export class Rig {
   vis(v) {
     this.g.visible = this.w.visible = v;
   }
-  // local (x right, y up, z forward) to world
+  // local (x right, y up, z forward) to world: facing, leaning, squashed, and whatever hitbody.js says has been done to them. base()
+  // works all of that out once, because there are hundreds of these in a frame
   L(x, y, z, o = V()) {
-    const s = sin(this.a),
-      c = cos(this.a);
-    o.set(this.px + x * c + z * s + this.lean.x * y, this.py + y * this.tall, this.pz - x * s + z * c + this.lean.z * y);
-    return this.re ? this.re.move(o) : o;
+    const W = this.W,
+      h = W[1] * x + W[4] * y + W[7] * z + W[10];
+    return o.set(W[0] * x + W[3] * y + W[6] * z + W[9], h < W[12] ? W[12] : h, W[2] * x + W[5] * y + W[8] * z + W[11]);
+  }
+  fold() {
+    const W = this.W,
+      R = this.re,
+      M = R ? R.M : ONE,
+      s = sin(this.a),
+      c = cos(this.a),
+      col = (k, x, y, z) => {
+        W[k] = M[0] * x + M[4] * y + M[8] * z;
+        W[k + 1] = M[1] * x + M[5] * y + M[9] * z;
+        W[k + 2] = M[2] * x + M[6] * y + M[10] * z;
+      };
+    col(0, c, 0, -s);
+    col(3, this.lean.x, this.tall, this.lean.z);
+    col(6, s, 0, c);
+    W[9] = this.px + (R ? R.T.x : 0);
+    W[10] = this.py + (R ? R.T.y : 0);
+    W[11] = this.pz + (R ? R.T.z : 0);
+    W[12] = R && this.py > -0.05 ? 0.03 : -99; // nobody goes through the floor by leaning
   }
   base(x, y, z, a, dt, flash) {
     this.t += dt;
@@ -109,6 +129,7 @@ export class Rig {
       this.g.quaternion.premultiply(R.Q);
       this.g.position.add(R.T);
     }
+    this.fold();
     for (const m of this.mats) m.uniforms.uFlash.value = flash;
   }
   kick(v) {
@@ -143,7 +164,8 @@ export class Rig {
     }
   }
 }
-const _q0 = new THREE.Quaternion();
+const _q0 = new THREE.Quaternion(),
+  ONE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const GO = 0.8;
 // where a weapon is, in body space, for any attack: h = hilt, d = blade direction
 export function pose(e, R, h, d, t, glintT) {

@@ -279,7 +279,8 @@ export class Strands {
     this.geo.attributes.position.needsUpdate = this.geo.attributes.normal.needsUpdate = true;
   }
 }
-const _p = V(),
+const _k = C(0),
+  _p = V(),
   _q = V(),
   _r = V(),
   _t = V(),
@@ -298,9 +299,11 @@ export class Feet {
     const s = Math.sin(a),
       c = Math.cos(a),
       O = this.o;
-    let mv = this.f.filter((f) => f.t < 1).length;
+    let mv = 0;
+    for (let i = 0; i < this.f.length; i++) if (this.f[i].t < 1) mv++;
     this.f.forEach((f, i) => {
-      const [ox, oz] = this.off[i],
+      const ox = this.off[i][0],
+        oz = this.off[i][1],
         rx = x + ox * c + oz * s + vx * O.lead,
         rz = z - ox * s + oz * c + vz * O.lead;
       // off their feet (hitbody.js): then a foot goes where the rest goes
@@ -420,7 +423,7 @@ export class FX {
     p.g = g;
     p.spl = spl;
     p.col = col;
-    this.im.setColorAt(this.i, C(col));
+    this.im.setColorAt(this.i, _k.set(col));
     this.im.instanceColor.needsUpdate = true;
     this.i = (this.i + 1) % this.N;
   }
@@ -445,10 +448,10 @@ export class FX {
   }
   splat(x, z, r, col) {
     if (this.off ? this.off(x, z) : Math.hypot(x / 11.4, z / 8) > 0.97) return; // no ink on the water
-    this.q.setFromAxisAngle(V(0, 1, 0), Math.random() * TAU);
-    this.m4.compose(V(x, 0.012 + (this.si % 40) * 0.0002, z), this.q, V(r, 1, r * (0.7 + Math.random() * 0.5)));
+    this.q.setFromAxisAngle(UP, Math.random() * TAU);
+    this.m4.compose(_p.set(x, 0.012 + (this.si % 40) * 0.0002, z), this.q, _q.set(r, 1, r * (0.7 + Math.random() * 0.5)));
     this.sp.setMatrixAt(this.si, this.m4);
-    this.sp.setColorAt(this.si, C(col));
+    this.sp.setColorAt(this.si, _k.set(col));
     this.si = (this.si + 1) % this.SN;
     this.sp.instanceMatrix.needsUpdate = this.sp.instanceColor.needsUpdate = true;
   }

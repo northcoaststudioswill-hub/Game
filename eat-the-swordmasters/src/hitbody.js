@@ -202,6 +202,7 @@ export class React {
     this.armv = V();
     this.o = { x: 0, z: 0, tw: 0, y: 0, sq: 0, h: [0, 0, 0], d: [0, 0, 0], dd: null, k: 0 };
     this.white = this.fl = 0;
+    this.wake = 0; // seconds until all of that is over
     this.sq = 0; // added to how tall they are
     this.p = random() * 50; // nobody keeps time with anybody
     this.tm = random() * 9;
@@ -239,6 +240,7 @@ export class React {
       W = this.w,
       S = this.s;
     if (!W) return;
+    this.wake = 2.5;
     const boss = this.e && this.e.master ? 0.75 : 1,
       far = hard * S.give * (1 - 0.55 * W.w) * boss,
       sx = sin(a),
@@ -278,6 +280,7 @@ export class React {
   }
   // pushed, and nothing went in: a blade that met theirs, a wall, somebody else
   shove(a, k, up = 0) {
+    this.wake = 2.5;
     this.tv.x += sin(a) * k * 9;
     this.tv.z += cos(a) * k * 9;
     this.t.x += sin(a) * k * 0.3;
@@ -381,6 +384,10 @@ export class React {
   }
   // more of them than there are pictures, or a slow phone would shake people to bits. K: how stiff. D: how soon it is over
   springs(dt, K, D) {
+    if (this.yv > 0 || this.y > 0) this.fall1(dt);
+    // nobody has touched them for a while: there is nothing to work out
+    if (this.wake <= 0) return;
+    this.wake -= dt;
     const n = max(1, Math.ceil(dt / 0.0175)),
       h = dt / n,
       F = SP;
@@ -401,16 +408,18 @@ export class React {
     F[13] = this.armv.x;
     F[14] = this.armv.y;
     F[15] = this.armv.z;
-    // nobody has touched them for a while: there is nothing to work out
-    let busy = 0;
-    for (let i = 0; i < 16; i++) if (F[i] > 0.002 || F[i] < -0.002) busy = 1;
-    if (busy) {
+    {
       for (let i = 0; i < 8; i++) {
         SK[i] = i < 2 ? K : i < 3 ? K * 0.8 : i < 5 ? K * 1.9 : 190;
         SD[i] = i < 3 ? D : i < 5 ? D * 0.7 : 13;
       }
       for (let k = 0; k < n; k++)
         for (let i = 0; i < 8; i++) {
+          if (F[i] === 0 && F[i + 8] === 0) continue;
+          if (abs(F[i]) < 0.0015 && abs(F[i + 8]) < 0.02) {
+            F[i] = F[i + 8] = 0; // as good as still
+            continue;
+          }
           F[i + 8] += (-F[i] * SK[i] - F[i + 8] * SD[i]) * h;
           F[i] += F[i + 8] * h;
         }
@@ -427,13 +436,14 @@ export class React {
       this.tw = clamp(F[2], -1.7, 1.7);
       this.twv = F[10];
     }
-    if (this.yv > 0 || this.y > 0) {
-      this.y += this.yv * dt;
-      this.yv -= 24 * dt;
-      if (this.y <= 0) {
-        this.y = this.yv = 0;
-        this.rig.kick && this.rig.kick(-3.5);
-      }
+  }
+  // off the floor, and down again
+  fall1(dt) {
+    this.y += this.yv * dt;
+    this.yv -= 24 * dt;
+    if (this.y <= 0) {
+      this.y = this.yv = 0;
+      this.rig.kick && this.rig.kick(-3.5);
     }
   }
   // stopping short: the top goes on for a bit
@@ -444,7 +454,8 @@ export class React {
       gx = clamp((v.x - this.pv.x) * q, -70, 70),
       gz = clamp((v.z - this.pv.z) * q, -70, 70);
     this.pv.copy(v);
-    if (off || abs(gx) + abs(gz) < 0.4) return;
+    if (off || abs(gx) + abs(gz) < 5) return; // only a real stop, or a real start
+    this.wake = max(this.wake, 0.9);
     this.tv.x -= gx * 0.5 * give * dt;
     this.tv.z -= gz * 0.5 * give * dt;
     this.bv.x -= gx * 0.27 * dt;
