@@ -71,7 +71,8 @@ export class Body {
   setVisible(v) { this.visible = v; this.cur.char.group.visible = v; }
   play(name, opts) { this.anim.play(name, opts); }
   /** cover: what the arms do when nothing else is asked of them (an umbrella in the rain; life/manner.js). */
-  overlay(name, fade = 0.4) { if (!name && this.cover) name = this.cover; if (this.lying) name = name === 'talk' ? 'murmur' : null; if ((this.anim.overlay?.name || null) !== name || (name && this.anim.overlay.target === 0)) this.anim.setOverlay(name, fade); }
+  /** grip: how they hold what they are carrying (strands/); it stays, whoever they talk to, unless `sure`. */
+  overlay(name, fade = 0.4, sure = false) { if (this.grip && !sure) name = this.grip; if (!name && this.cover) name = this.cover; if (this.lying) name = name === 'talk' ? 'murmur' : null; if ((this.anim.overlay?.name || null) !== name || (name && this.anim.overlay.target === 0)) this.anim.setOverlay(name, fade); }
   sync() { if (this.env.floor) this.pos.y = this.env.floor(this.pos.x, this.pos.z); const g = this.cur.char.group; g.position.copy(this.pos); g.rotation.y = this.yaw; }
   update(dt) {
     this.sync();
