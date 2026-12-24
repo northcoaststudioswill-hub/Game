@@ -469,10 +469,22 @@ body:not([data-big]) .heldgrid .heldwords .word {
   .heldst {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* what there is to know stays at the top, and the floors go by under it */
   .heldst .heldfloor {
     order: -1;
-    min-height: 210px;
+    position: sticky;
+    top: -14px;
+    z-index: 2;
+    background: var(--paper);
+    border-bottom: 3px solid var(--ink);
+    height: calc(27vh / var(--ts, 1));
+    margin: -14px 0 0 -12px;
+    padding: 12px 0 8px 12px;
+    overflow: auto;
     align-content: start;
+  }
+  .heldst .mrow {
+    scroll-margin-top: calc(28vh / var(--ts, 1));
   }
 }
 @media (max-height: 480px) {

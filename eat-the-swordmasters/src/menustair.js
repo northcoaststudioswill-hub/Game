@@ -190,7 +190,9 @@ export function stairScreen(H) {
     sub: () => {
       const q = D0 || floors(x),
         f = q.F.find((o) => o.key === q.here);
-      return f ? (x.run() ? `You are at ${f.name.replace(/^The /, 'the ')}` : `Your place is kept at ${f.name.replace(/^The /, 'the ')}`) : ''; // prettier-ignore
+      if (!f) return '';
+      const at = f.key === 9 ? 'under the bottom step' : `at ${f.name.replace(/^The /, 'the ')}`;
+      return x.run() ? `You are ${at}` : `Your place is kept ${at}`;
     },
     field: () => 'sea',
     out: () => ((T = null), (D0 = null)),
