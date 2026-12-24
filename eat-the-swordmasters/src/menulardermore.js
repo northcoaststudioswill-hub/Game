@@ -8,9 +8,9 @@ import { ARCS, of, still as pending } from './talepeople.js';
 import { RIVALS } from './widerivals.js';
 import { KidRig } from './kidrig.js';
 import { SWORDS as KIDSWORDS } from './kidtalk.js';
-import { FINDS, WEAR } from './wants.js';
+import { FINDS, WEAR, WANTS } from './wants.js';
 import { findMesh, wear } from './keepsakes.js';
-import { parts } from './growth.js';
+import { parts, opened } from './growth.js';
 import { PINS, TUNE, pitch } from './liverules.js';
 import { THINGS, SHAPE } from './liveplaces.js';
 import { PAL } from './world.js';
@@ -197,6 +197,8 @@ export function more(X) {
         );
       if (W.length)
         box.append(m.h('To wear'), m.rows(...W.map((k) => m.row('w_' + k, WEAR[k] ? WEAR[k].name : `Something of ${X.nameOf(k).replace(/^The /, 'the ')}’s`, WEAR[k] ? WEAR[k].desc : null, null, () => {})))); // prettier-ignore
+      const H = WANTS.filter((w) => (grow().met || {})[w.id] != null);
+      if (H.length) box.append(m.h('Wanted, and had'), m.rows(...H.map((w) => m.row('none', w.was || w.t, opened(w.open).name))));
     },
     view(k) {
       if (!k) return;

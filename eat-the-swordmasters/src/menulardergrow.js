@@ -91,7 +91,7 @@ export function growing(X) {
     field: 'dusk',
     count: () => [total().filter((q) => q.ok).length, total().length],
     sub: () => few(total().filter((q) => q.ok).length, 'thing') + ', so far',
-    on: () => all('hunt') > 1 || Object.keys(notes.L.grown).length > 0,
+    on: () => all('hunt') > 1 || total().some((q) => q.ok && q.art !== 'cut'),
     face: () => {
       const L = [...list('fus'), ...list('mut')].filter((q) => q.ok);
       return L.length ? view(L[0]) : 'you';

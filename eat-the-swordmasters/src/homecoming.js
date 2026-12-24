@@ -1,6 +1,6 @@
 // The screens for what lasts: coming home, what you want, what you wear, and the moment something you wanted happens.
 // The rules are in growth.js, the words in wants.js and longtalk.js, the shapes in keepsakes.js. main.js calls in at a dozen places,
-// all of them named here: ready, arm, event, tick, gate, look, over, back, arrived, pause, larder.
+// all of them named here: ready, arm, event, tick, gate, look, over, back, arrived, pause.
 import * as Grow from './growth.js';
 import * as Keep from './keepsakes.js';
 import * as D from './deeds.js';
@@ -534,20 +534,6 @@ export class Home {
       d.append(p);
     });
     to.prepend(d);
-  }
-  larder(sec) {
-    const g = this.g,
-      M = WANTS.filter((w) => g.met[w.id] != null);
-    sec(`Wanted, and had (${M.length} of ${WANTS.length})`, M.length ? M.map((w) => [w.was || w.t, Grow.opened(w.open).name, 1]) : [['Nothing yet', 'it is early', 0]]); // prettier-ignore
-    const S = this.shore().S;
-    sec(
-      `From the sea (${g.finds.length} of ${FINDS.length})`,
-      g.finds.length
-        ? FINDS.filter((f) => g.finds.includes(f.id)).map((f) => [f.name, S.mem['gave_' + f.id] != null ? `You gave it to ${MASTERS[f.to].name.replace(/^The /, 'the ')}.` : f.note, 1])
-        : [['Nothing yet', 'the sea is thinking', 0]],
-    ); // prettier-ignore
-    void PLACES;
-    void context;
   }
 }
 const WATCH = new Set([

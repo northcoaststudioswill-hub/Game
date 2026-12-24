@@ -673,12 +673,6 @@ export class Upper {
     c.setRun(null);
     this.x.short();
   }
-  // what the ledger says
-  larder() {
-    const L = this.L;
-    if (!L.up) return [];
-    return U.ENDS.map((k) => (L.ends[k] ? [T.ENDTEXT[k].title, 'found', 1] : ['The top of the stair', 'not found', 0]));
-  }
   // for whoever shows people what to do next (goals): where this player is with all of this
   state() {
     const L = this.L;

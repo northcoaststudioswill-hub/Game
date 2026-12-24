@@ -56,10 +56,7 @@ const kv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('eat-the-swor
       f.n === 2 &&
       (await p.evaluate(() => went() && G.sim.p.fork.cut === 'three' && !G.forge.ripe(G.sim.p))),
   );
-  const w = await p.evaluate(() => {
-    G.larder();
-    return document.querySelector('#lard-g').innerText;
-  });
+  const w = await p.evaluate(() => larderText());
   ok('the larder keeps what you grew into', w.includes(m.name) && /1 of 40/.test(w));
   const l = await p.evaluate(() => {
     G.goto(0, 0);

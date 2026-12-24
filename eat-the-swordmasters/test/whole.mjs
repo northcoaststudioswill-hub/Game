@@ -233,7 +233,8 @@ function live(cfg) {
       return O.length ? pick(O) : (G.shore.next(), 1);
     },
     pause: () => click($('#b-res')),
-    larder: () => click($('#b-lback')),
+    // a sword to choose, or the way back
+    menu: () => (document.getElementById('menu').dataset.screen === 'swords' ? pick(vis('#mn-b .mrow:not(.no)')) : click($('#mn-f button'))),
     opts: () => click($('#b-oback')),
     marks: () => click($('#marks-b')),
     saves: () => click($('#saves-b')),

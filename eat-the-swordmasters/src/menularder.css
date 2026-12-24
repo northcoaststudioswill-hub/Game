@@ -201,7 +201,7 @@ button.mrow:is(:hover, :focus-visible, [aria-current='true']) .lardpips i {
     gap: 0;
   }
 }
-@media (max-height: 480px) {
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   .lardpick {
     flex-wrap: nowrap;
     overflow-x: auto;

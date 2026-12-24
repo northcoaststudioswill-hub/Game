@@ -972,10 +972,6 @@ export class Depths {
   dispose() {
     this.undress();
   }
-  larder() {
-    const s = this.ends();
-    return s.supper ? [[B.SUPPER.title, 'found', 1]] : [];
-  }
   tideRow() {
     const T = this.T;
     return this.after()

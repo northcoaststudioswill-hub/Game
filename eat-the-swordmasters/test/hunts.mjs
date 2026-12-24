@@ -59,7 +59,7 @@ const L = await p.evaluate(
       }
       if (P === 'doors')
         document.querySelectorAll('#dr .pick').forEach((b) => log('door ' + b.querySelector('b').textContent, b.innerText));
-      if (P === 'reward' || P === 'blades')
+      if (P === 'reward' || (P === 'menu' && $('#menu').dataset.screen === 'swords'))
         for (const [c, n] of [
           ['.kin', 'card: goes with'],
           ['.sty', 'card: a style'],
@@ -132,7 +132,7 @@ const L = await p.evaluate(
       else if (P === 'fuse') click('#fu-b');
       else if (P === 'meet') pick('#mt-o button');
       else if (P === 'choice') click(Math.random() < 0.5 ? '#ch-eat' : '#ch-sp');
-      else if (P === 'blades') pick('#bl-g button:not([disabled])');
+      else if (P === 'menu') pick('#mn-b .mrow:not(.no)');
       else if (P === 'tides') click('#td-go');
       else if (P === 'came') {
         click('#cm-go');

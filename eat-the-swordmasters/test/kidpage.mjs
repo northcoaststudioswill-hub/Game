@@ -533,7 +533,7 @@ if (part('saves')) {
         mode: G.mode,
         st: G.kid.k.st,
         name,
-        larder: (G.larder(), document.getElementById('lard-g').textContent.length > 100),
+        larder: larderText().length > 100,
       };
     });
     ok(n, r.mode === 'shore' && r.larder, r);

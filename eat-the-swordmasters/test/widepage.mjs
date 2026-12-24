@@ -34,6 +34,7 @@ const init = () => {
   // small print and small buttons
   window.small = (sel) => {
     const out = [];
+    document.querySelector('#menu')?.classList.remove('in'); // where the paper comes to rest, not where it slides in from
     document.querySelectorAll(sel + ' *').forEach((q) => {
       const r = q.getBoundingClientRect();
       if (!r.width || !q.childNodes.length) return;
@@ -140,7 +141,7 @@ for (const [w, h] of [
     adv(40);
   });
   await p.waitForTimeout(400);
-  const g = await p.evaluate(() => ({ n: document.querySelectorAll('#bl-g .blade').length, small: small('#blades') }));
+  const g = await p.evaluate(() => ({ n: document.querySelectorAll('#mn-b .mrow:not(.no)').length, small: small('#menu') }));
   ok(at + 'eleven swords on the panel, all of them readable', g.n === 11 && !g.small.length, g);
 }
 {

@@ -63,8 +63,7 @@ if (part('before')) {
     G.goto(1, 1);
     G.doors();
     o.doors = [...document.querySelectorAll('#dr .door')].map((e) => e.className);
-    G.larder();
-    o.larder = $$('#lard-g').textContent;
+    o.larder = larderText();
     return o;
   });
   ok(
@@ -74,7 +73,7 @@ if (part('before')) {
   );
   ok(
     'and the larder does not give it away',
-    !/Alone|water/i.test(r.larder) && !r.doors.some((c) => /hold|ward|stake|dark|chase|feast|shut/.test(c)),
+    !/Alone|the water|bottom step|Under the|Nobody eats/i.test(r.larder) && !r.doors.some((c) => /hold|ward|stake|dark|chase|feast|shut/.test(c)),
   );
 }
 // ---- down, and back up

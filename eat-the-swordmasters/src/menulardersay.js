@@ -69,7 +69,7 @@ export const ARTS = {
 };
 // and for each of the places
 export const PLACES = {
-  tide: 'Where it happened. The water is very warm.',
+  tide: 'Where it happened. It is very warm.',
   reeds: 'Everything here is a sword, if you hold it right.',
   abbey: 'They ring for supper, and they ring for you.',
   weir: 'Somebody is holding the other end of all of it.',

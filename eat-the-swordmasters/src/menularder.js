@@ -78,8 +78,8 @@ export function larder(menu, c) {
       X.seen = id;
       X.song = c.A.now().id;
       if (!c.led().deeds.hunt) return;
-      if (id) notes.put('place', id, 1);
-      if (X.song !== 'other') notes.put('tune', X.song, 1);
+      if (id) notes.note('place', id);
+      if (X.song !== 'other') notes.note('tune', X.song);
     },
     part: (id, d) => X.parts.push({ id, ...d }),
     // a list that remembers where you were, with an arrow key held down going on by itself

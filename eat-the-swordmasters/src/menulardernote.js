@@ -14,22 +14,34 @@ export class Notes {
   constructor(c) {
     this.c = c;
     this.now = null;
+    this.q = {}; // seen, and not written down yet
   }
   get L() {
-    const l = obj(this.c.led().lard);
-    return { v: 1, met: obj(l.met), fell: obj(l.fell), quick: obj(l.quick), ph: obj(l.ph), tune: obj(l.tune), seen: obj(l.seen), grown: obj(l.grown), place: obj(l.place), old: l.old }; // prettier-ignore
+    const l = obj(this.c.led().lard),
+      L = { v: 1, old: l.old };
+    for (const k of ['met', 'fell', 'quick', 'ph', 'tune', 'seen', 'grown', 'place']) L[k] = { ...obj(l[k]), ...this.q[k] };
+    return L;
+  }
+  // something small, that can wait until there is something else to write down
+  note(k, id) {
+    if (!this.L[k][id]) (this.q[k] = this.q[k] || {})[id] = 1;
   }
   put(k, id, v) {
     const L = this.L;
-    if (L[k][id] === v) return;
-    L[k] = { ...L[k], [id]: v };
+    if (L[k][id] === v && !Object.keys(this.q).length) return;
+    L[k][id] = v;
     // how many hunts there had been before anybody was writing this down
     L.old ??= D.get(this.c.led().deeds, 'hunt');
+    this.q = {};
     this.c.setLed({ lard: L });
   }
   // everything that happens in a hunt of your own (main.js)
   event(v, sim) {
-    if (v.k === 'clear' || v.k === 'spawn' || v.k === 'dead') for (const k in sim.p.mut) if (sim.p.mut[k] && !this.L.grown[k]) this.put('grown', k, 1); // prettier-ignore
+    if (v.k === 'clear' || v.k === 'spawn' || v.k === 'dead') {
+      for (const k in sim.p.mut) if (sim.p.mut[k]) this.note('grown', k);
+      const [k] = Object.keys(this.q);
+      if (k && v.k !== 'spawn') this.put(k, Object.keys(this.q[k])[0], 1);
+    }
     const e = v.e,
       k = e && e.k;
     if (v.k === 'spawn') {
@@ -52,7 +64,7 @@ export class Notes {
   // ---- what is known. All of these are true for a save from before there was a larder worth the name
   get all() {
     const d = this.c.led().deeds,
-      r = obj(this.c.store.get().run),
+      r = obj((this.c.run && this.c.run()) || this.c.store.get().run),
       q = obj(r.deeds);
     return (k) => (D.isMax(k) ? Math.max(D.get(d, k), D.get(q, k)) : D.get(d, k) + (r.over ? 0 : D.get(q, k)));
   }

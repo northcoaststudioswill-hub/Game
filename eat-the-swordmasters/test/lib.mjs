@@ -37,6 +37,28 @@ export async function open(b, { still = true, save, init, keep = false, raw = fa
   p.on('pageerror', (e) => errs.push((e.stack || String(e)).slice(0, 400)));
   p.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 300)));
   if (init) await p.addInitScript(init);
+  // every word there is in the larder, by way of the same button as anybody would press. It leaves it shut
+  await p.addInitScript(() => {
+    window.larderText = () => {
+      const G = window.__ets,
+        out = [];
+      G.larder();
+      const box = document.getElementById('menu'),
+        parts = [...box.querySelectorAll('#mn-b .word')].map((b) => b.dataset.k);
+      out.push(box.textContent);
+      for (const k of parts) {
+        G.menu.open('larder', null, k);
+        out.push(document.getElementById('mn-b').textContent);
+        for (const g of [...document.querySelectorAll('#mn-b .lardpick [data-k^=g_]')].map((b) => b.dataset.k)) {
+          document.querySelector(`#mn-b [data-k="${g}"]`).click();
+          out.push(document.getElementById('mn-b').textContent);
+        }
+        G.menu.back();
+      }
+      G.menu.back();
+      return out.join('\n');
+    };
+  });
   // the save is put there from an empty page next door, so the game is only started once. (A script that runs before the page can find its
   // storage empty and leave it so.)
   if (save != null) {

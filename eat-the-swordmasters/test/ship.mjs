@@ -394,7 +394,7 @@ if (part('pads')) {
     const shut = __ets.panel;
     return [o.join(), shut, I.device];
   });
-  ok('four pads plugged in: the one in your hands is the one that counts, by its own names', r[0] === 'Left button Bottom button,Square Cross,Y A,X A' && r[1] !== 'larder' && r[2] === 'pad', r.join(' | ')); // prettier-ignore
+  ok('four pads plugged in: the one in your hands is the one that counts, by its own names', r[0] === 'Left button Bottom button,Square Cross,Y A,X A' && r[1] !== 'menu' && r[2] === 'pad', r.join(' | ')); // prettier-ignore
   const h = await p.evaluate(() => {
     P[2].hum = P[3].hum = 0;
     __ets.goto(0, 1);
@@ -460,11 +460,12 @@ if (part('sizes')) {
       adv(2, null, false);
       for (const [a, z] of [[null, 'title'], ['b-saves', 'saves'], ['b-marks', 'marks'], ['b-about', 'about'], ['b-opt', 'opts'], ['b-lard', 'larder']]) {
         if (a) document.getElementById(a).click();
-        const P = document.getElementById(z), first = P.querySelector('button:not([hidden])'), r = first.getBoundingClientRect();
+        document.getElementById('menu').classList.remove('in'); // where the paper comes to rest, and not where it slides in from
+        const P = document.getElementById(z === 'larder' ? 'menu' : z), first = P.querySelector('button:not([hidden])'), r = first.getBoundingClientRect();
         if (r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1) o.push(`${w}x${h} ${z} ${first.id || first.textContent} at ${Math.round(r.left)},${Math.round(r.top)}`);
         for (const e of P.querySelectorAll('button')) { const q = e.getBoundingClientRect(); if (e.offsetParent && (q.left < -2 || q.right > innerWidth + 2)) o.push(`${w}x${h} ${z} ${e.id} wide`); }
         if (z === 'title') { const last = document.getElementById('b-saves').getBoundingClientRect(); if (last.bottom > innerHeight + 1) o.push(`${w}x${h} title goes off the bottom`); }
-        if (a) __ets.panel === 'opts' ? document.getElementById('b-oback').click() : document.getElementById(z === 'larder' ? 'b-lback' : z + '-b').click();
+        if (a) __ets.panel === 'opts' ? document.getElementById('b-oback').click() : z === 'larder' ? __ets.menu.back() : document.getElementById(z + '-b').click();
       }
       return o;
     }, [w, h])));
