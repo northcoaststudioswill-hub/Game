@@ -32,7 +32,7 @@ document.querySelector('#count .lbl').hidden = $('cnt').hidden = !MW && !TG; // 
 if (TG) $('cnt').textContent = SAVE.hours;
 $('tkick').textContent = (() => { try { const f = sessionStorage.getItem('qb-from-flash'); if (f) { sessionStorage.removeItem('qb-from-flash'); return (f === 'coldopen' ? 'Fifty days earlier · ' : 'Back to before · ') + MD.kicker; } } catch (e) { } return MD.kicker; })(); $('tsub').textContent = MD.sub; $('tblurb').textContent = MD.blurb;
 // the chapter select is a tram map: three lines, each place a stop
-$('chapters').innerHTML = [['H', 'The Hero', 'Act One', '#b5483a', 'coldopen ox berth ff2 medals midwatch struck'], ['E', 'The Exile', 'Act Two · Harbor', '#d9a441', 'harbor terra outpost landing escape'], ['R', 'The Return', 'Act Three', '#7f6aa8', 'paper'],
+$('chapters').innerHTML = [['H', 'The Hero', 'Act One', '#b5483a', 'coldopen ox berth ff2 medals midwatch struck'], ['E', 'The Exile', 'Act Two · Harbor', '#d9a441', 'harbor terra outpost landing escape'], ['R', 'The Return', 'Act Three', '#7f6aa8', 'paper files'],
   ['F', 'The Floor', 'Meridian', '#3f8f8a', 'meridian lowmarket spine hull vaults'], ['S', 'Side work', 'The tug and contracts', '#7d8a8f', 'tug orbit depot run daily outworks']].map(([b, name, sub, c, ks]) =>
   `<div class="tline" style="--lc:${c}"><div class="tname"><i>${b}</i><div>${name}<small>${sub}</small></div></div><div class="stops">` +
   ks.split(' ').map(k => {

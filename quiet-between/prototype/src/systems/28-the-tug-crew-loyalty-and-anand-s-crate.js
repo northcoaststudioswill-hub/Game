@@ -44,7 +44,7 @@ if (TG) {
   if (SAVE.crateRead) landingBoard();
   // the Return: Yusuf's boat, once they're all officially dead (game/levels/paper.js)
   if (SAVE.reportedKilled) { box(.5, 1, .6, M.dark, 5, .5, -18.9, level); blockers.push({ x0: 4.7, x1: 5.5, z0: -19.2, z1: -18.6 }); box(.06, .4, .4, M.stripAmber, 4.73, 1.1, -18.9, level);
-    USES.push({ id: 'go-paper', x: 4.3, z: -18.9, r: 1, label: () => `${KEY.use}: Yusuf's boat · Meridian, as somebody else${SAVE.paper ? '' : ' · the story'}`, can: () => true, use: () => { G.input = false; say(L('NOOR', 'Hold still. That\'s real gold, that trim. Sealer cried.'), L('SEALER', 'Captain Sealer had a speck in both eyes.'), L('NOOR', '...You look like one of them.'), L('TENDER', 'That\'s the idea.'), L('NOOR', 'I know. I just didn\'t think it\'d work.')); SFX.rumble(1.5); after(() => { location.hash = 'paper'; }, 9000); } }); }
+    USES.push({ id: 'go-paper', x: 4.3, z: -18.9, r: 1, label: () => `${KEY.use}: Yusuf's boat · Meridian, as somebody else${SAVE.files ? '' : ' · the story'}`, can: () => true, use: () => { G.input = false; say(...(SAVE.paper ? [L('NOOR', 'Collar.')] : [L('NOOR', 'Hold still. That\'s real gold, that trim. Sealer cried.'), L('SEALER', 'Captain Sealer had a speck in both eyes.'), L('NOOR', '...You look like one of them.'), L('TENDER', 'That\'s the idea.'), L('NOOR', 'I know. I just didn\'t think it\'d work.')])); SFX.rumble(1.5); after(() => { location.hash = SAVE.paper && !SAVE.files ? 'files' : 'paper'; }, SAVE.paper ? 2500 : 9000); } }); }
 }
 // the Landing is on the board once she knows why it matters: the moment she's read it, not the next time the tug loads (the objective
 // sent her to a terminal that wasn't there)

@@ -909,3 +909,14 @@ Act Three's first chapter (`game/levels/paper.js`, `#paper`), in the Berth Hall,
 - **Made up for this**: Ilse Varga (the Bible had "name TBD"), Berth Adeyemi, the relief being paid for in borrowed hours.
 - **Voice**: none of Tender's lines here are recorded yet (no credits).
 - **Tests**: `tests/paper.cjs` (16); the bot plays it in `chapter-finish.cjs`.
+
+### His Own Files (24 Dec)
+The Return's second chapter (`game/levels/files.js`, `#files`): Structure and Records after hours, in the rooms `vaults.js` builds.
+
+- **Why she can walk in**: whoever holds a third of a concession's debt may inspect its books. The clerk has had the form ready for thirty-one years.
+- **The hunt**: seven drawers, three that matter. It pays off the inquiry, where the fragment had one straight edge and the corner of a yellow tag. The tag says it came in on Day 2; the slip says Okafor signed it out on Day 43 and back in on Day 50, with thanks. The marker only appears if she's been stuck for more than a minute.
+- **Why he did it**: the Bible says he was protecting his father. His father passed Section Eight in WY 311 with no survey made, and Tobias kept the paper.
+- **The dark**: red drawers ring. Three wardens, and the pool of light in front of each is what they can see (`clear()` checks the stacks and the walls). A good look turns that warden into an ordinary fight. Being put down puts everybody back on their rounds.
+- **The choice**: whether the father's file goes in the envelope. `SAVE.files = { dad, fought }`.
+- **Made up for this**: Chidi Okafor's first name and job, the right of inspection, the coloured tags.
+- **Tests**: `tests/files.cjs` (16); the bot plays it in `chapter-finish.cjs`.

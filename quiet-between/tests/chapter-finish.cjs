@@ -1,6 +1,6 @@
 // The Quiet Between: plays chapters to the end with the autopilot (tests/bot.js) and says, for each, whether it finished.
 //   cd quiet-between/prototype && python3 -m http.server 8765
-//   node ../tests/chapter-finish.cjs 8765                       (all 24; the clock runs ~20x with drawing off, see tests/fast-sim.js)
+//   node ../tests/chapter-finish.cjs 8765                       (all 25; the clock runs ~20x with drawing off, see tests/fast-sim.js)
 //   node ../tests/chapter-finish.cjs 8765 harbor terra          (just these)
 //   LOG=1 prints the autopilot's whole log · REAL=1 plays at normal speed with drawing on · SEED=7 · CHOICE=last|0|1 · SHOT=dir keeps
 //   a picture of the last frame · SAVE='{"tug":{}}' adds to the starting save · MAX=1500 game seconds before giving up
@@ -11,7 +11,7 @@
 // "finished" means the end card came up (or, in chapters with none, the hand-over to the next chapter, or every place on the
 // list seen and the way out used). Nothing is teleported or set by hand: anything else is reported as stopped, with where and why.
 const { chromium } = require('playwright'); const fs = require('fs'); const E = process.env, PORT = process.argv[2] || '8765';
-const ALL = 'coldopen ox berth ff2 medals midwatch struck harbor terra outpost landing escape paper meridian lowmarket spine hull vaults tug orbit depot run daily outworks'.split(' ');
+const ALL = 'coldopen ox berth ff2 medals midwatch struck harbor terra outpost landing escape paper files meridian lowmarket spine hull vaults tug orbit depot run daily outworks'.split(' ');
 const hs = process.argv.length > 3 ? process.argv.slice(3) : ALL, bot = fs.readFileSync(__dirname + '/bot.js', 'utf8'), sim = fs.readFileSync(__dirname + '/fast-sim.js', 'utf8'), MAX = +E.MAX || 1500, SEED = +E.SEED || 1, QUIET = +E.IDLE || 150;
 const mmss = t => { const s = Math.round(t); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 (async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let failed = 0, carry = null, links = 0;

@@ -25,10 +25,10 @@ export function build(ctx) {
   blockers.push({ x0: -.65, x1: .65, z0: R2.z0 + 3.5, z1: R2.z0 + 4.5 });
   XS.frost = []; for (let i = 0; i < 20; i++) XS.frost.push({ x: wr(R2.x0 + 2, R2.x1 - 2), z: wr(R2.z0 + 6, R2.z1 - 4), t: wr(0, 3) });
   // people at work in Structure
-  for (const [x, z] of [[-5, -7.2], [5, -12.8], [0, -5.4]]) { const h = humanoid({ suit: 0x4a4a52, trim: 0x22222a, visor: 0x2a1c10, kind: 'civ' }); h.root.position.set(x, 0, z); h.root.rotation.y = Math.PI; const P = ZERO(); P.spine[0] = .35; P.head[0] = .4; P.lArm = [-.6, 0, .2]; P.rArm = [-.7, 0, -.2]; P.lFore[0] = -.8; P.rFore[0] = -.9; h.pose(P, 99, 1); LOOKERS.push({ h, x, z, yaw: Math.PI }); }
+  if (ctx.MISSION !== 'files') for (const [x, z] of [[-5, -7.2], [5, -12.8], [0, -5.4]]) { const h = humanoid({ suit: 0x4a4a52, trim: 0x22222a, visor: 0x2a1c10, kind: 'civ' }); h.root.position.set(x, 0, z); h.root.rotation.y = Math.PI; const P = ZERO(); P.spine[0] = .35; P.head[0] = .4; P.lArm = [-.6, 0, .2]; P.rArm = [-.7, 0, -.2]; P.lFore[0] = -.8; P.rFore[0] = -.9; h.pose(P, 99, 1); LOOKERS.push({ h, x, z, yaw: Math.PI }); }
   // and one person who's come to see a name
   { const h = humanoid({ suit: 0x3a3026, trim: 0x8a6a3a, visor: 0x2a1c10, kind: 'civ' }); h.root.position.set(10.9, 0, -78.2); h.root.rotation.y = Math.PI / 2; const P = ZERO(); P.head[0] = .3; P.rArm = [-1.5, 0, -.1]; P.lArm = [-.15, 0, .1]; h.pose(P, 99, 1); }
-  look(ctx, paper, drafts); tracing(ctx); row(ctx);
+  look(ctx, paper, drafts); if (ctx.MISSION === 'files') return; /* files.js: the same rooms, after hours */ tracing(ctx); row(ctx);
 
   }
   // from prototype/src/levels/47-structure-and-the-vaults.js
