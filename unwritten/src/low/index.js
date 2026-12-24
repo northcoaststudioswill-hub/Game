@@ -79,6 +79,7 @@ export class LowCountry {
     if (c.state === 'held' && c.release) c.release();
     if (game.phase && game.phase.reset) game.phase.reset(game.character, c);
     for (const s of this.sites) if (s.state === 2) s.reset('collapse');
+    if (this.wild.built) this.wild.screeds.reset();
     let R = this.rests.find((r) => r.id === this.lastRest && r.lit);
     if (!R) { let bd = 1e9; for (const r of this.rests) if (r.lit) { const d = Math.hypot(r.at.x - p.x, r.at.z - p.z); if (d < bd) { bd = d; R = r; } } }
     if (!R && this.lastRest) { const s = this.site(this.lastRest); if (s) { this._finish(s); R = this.rests.find((r) => r.id === this.lastRest && r.lit); } }
