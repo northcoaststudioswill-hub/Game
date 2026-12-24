@@ -1622,8 +1622,9 @@ button.setbar:focus-visible {
   background: var(--gold);
 }
 #choice .three .big .d.d {
-  font-size: clamp(30px, 6vh, 72px) !important;
+  font-size: min(6vh, 3vw) !important;
   line-height: 0.98;
+  white-space: normal;
 }
 #choice .big.big.big:is(:hover, :focus-visible) {
   flex-grow: 1.42;
@@ -1705,17 +1706,13 @@ button.setbar:focus-visible {
   }
   #choice .in.three .two {
     flex-direction: column;
-    height: 52vh;
+    height: 54vh;
   }
-  #choice .three .big.big.big {
-    margin: 0 !important;
-    padding: 6px 20px;
-    clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
-    justify-content: center;
+  #choice .three #ch-sp {
+    clip-path: polygon(0 7vw, 100% 0, 100% calc(100% - 7vw), 0 100%);
   }
   #choice .three .big .d.d {
-    font-size: 26px !important;
-    padding-top: 0;
+    font-size: min(4.4vh, 8.4vw) !important;
   }
 }
 @media (max-height: 480px) {

@@ -215,6 +215,27 @@ if (part('opts')) {
   p = await get({ save: { ...MID, opt: { setAim: 9, setHud: 'big', setGlass: ['atk', 'atk'], buzz: 1, setFps: 12, music: 0.3 } } }); // prettier-ignore
   const m = await p.evaluate(() => (__ets.menu.open('options'), __ets.menu.to('fight'), $('#o-parry').children[1].click(), __ets.store.get().opt)); // prettier-ignore
   ok('a spoilt setting is put right and the rest are kept', m.setAim === 1 && m.setHud === 1 && !m.setGlass && m.setFps === 60 && m.music === 0.3 && m.buzz === 1, m); // prettier-ignore
+  // a pad alone: along to the next page, down to something that slides, and slide it
+  const q = await p.evaluate(async () => {
+    const G = __ets,
+      wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    pads();
+    G.menu.back();
+    G.menu.open('options');
+    tap(5);
+    const at = [G.menu.tab];
+    for (let i = 0; i < 12 && document.activeElement.id !== 'o-shake'; i++) (tap(13), await wait(20));
+    const a = document.activeElement,
+      v = +a.value;
+    tap(14);
+    await wait(20);
+    tap(14);
+    at.push(a.id, v, G.store.get().opt.shake, G.I.device);
+    tap(1);
+    return [...at, G.panel];
+  });
+  ok('a pad alone: the next page, down to a slider, and along it', q[0] === 'picture' && q[1] === 'o-shake' && Math.abs(q[2] - q[3] - 0.2) < 0.01 && q[4] === 'pad' && q[5] === 'title', q); // prettier-ignore
+  await p.evaluate(() => ((gp.connected = false), __ets.menu.open('options')));
   // everything back, but not without being asked
   const all = await p.evaluate(() => {
     const G = __ets;

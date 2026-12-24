@@ -93,6 +93,15 @@ export class How {
       leaf: () => (innerWidth / innerHeight < 0.9 ? 'half' : 'slim'),
       tabs: () => this.pages().map(({ id, name }) => ({ id, name })),
       body: (box, tab) => this.page(box, tab),
+      foot: (tab) => {
+        const L = this.pages(),
+          i = L.findIndex((q) => q.id === tab),
+          y = L[i] && L[i].yard;
+        return [
+          ...(y && c.able() ? [['tech', 'Try it', () => c.yard.show(y)]] : []),
+          ...(L[i + 1] ? [['swap', `Next: ${L[i + 1].name.toLowerCase()}`, () => menu.to(L[i + 1].id, true)]] : []),
+        ];
+      },
       view: (k, tab) => bout(menu, 'how' + tab, PAGES.find((q) => q.id === tab).show(c)),
     });
   }

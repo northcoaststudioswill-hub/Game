@@ -80,6 +80,8 @@ export class Options {
       back: () => (O.busy() ? (O.cancelAsk(), true) : false),
       out: () => this.out(),
     });
+    // Escape leaves the whole screen without asking anybody
+    document.addEventListener('fullscreenchange', () => menu.on && menu.d.id === 'options' && this.sync());
     // something was changed, here or on another pad
     O.onChange((k) => {
       if (!menu.on || !menu.d || menu.d.id !== 'options') return;
@@ -386,7 +388,9 @@ const every = (n, f) => (i, b) => b.n % n === 0 && f(i, b),
   cut = every(26, (i) => (i.atk = true)),
   answer = (i, b) => b.left < 0.08 && (b.red ? (i.dash = true) : (i.guardP = true)),
   // which way the marks and the hurt are shown: they swing, and you stand there
-  take = { foe: 'skit', steps: GOLD, ...NEAR };
+  take = { foe: 'skit', steps: GOLD, ...NEAR },
+  // somebody you know already, to do the talking
+  friend = (q) => (((q.c.led().m || {}).reed || {}).spared || ((q.c.led().m || {}).reed || {}).ate ? 'reed' : 'skit');
 let duo = 0;
 const SHOW = {
   music: (q) => [
@@ -403,7 +407,7 @@ const SHOW = {
     },
   ],
   sfx: (q) => ['Two swords, as loud as this.', bout(q.m, 'sfx', { foe: 'skit', steps: GOLD, ...NEAR, hand: answer, loud: 1 })],
-  voice: () => ['', { who: 'reed', yaw: 0.35 }],
+  voice: (q) => ['', { who: friend(q), yaw: 0.35 }],
   setMono: (q) => [q.o.setMono ? 'Left and right: both, in both ears.' : 'Left, and then right.', bout(q.m, 'mono', { foe: 'skit', steps: [], hand: every(50, (i, b) => (b.m.c.A.play('parry', { x: (duo ^= 1) ? 9 : -9, w: 'drowned' }), (i.atk = true))), ...NEAR })],
   see: (q) => [q.o.see ? '' : 'You would have to hear it.', bout(q.m, 'see' + q.o.see, { foe: 'skit', steps: RED, ...NEAR, hand: answer, frame: q.o.see ? cue : null, on: (v, b) => void (v.k === 'red' || (v.k === 'glint' && (b.cueT = b.t), 0)) })],
   hear: (q) => [q.o.hear ? 'Listen: a knock, and then a tick.' : 'You would have to look.', bout(q.m, 'hear' + q.o.hear, { foe: 'skit', steps: RED, ...NEAR, hand: answer, frame: q.o.hear ? knock(q) : null })],
@@ -412,8 +416,8 @@ const SHOW = {
   flash: (q) => ['', bout(q.m, 'flash', take)],
   setHud: (q) => ['', hud(q)],
   setHudOn: (q) => ['', hud(q)],
-  setSharp: () => ['Look at the edges.', { who: 'thread', yaw: 0.35 }],
-  setFps: () => ['Watch the sword.', undefined],
+  setSharp: () => ['Look at the edges.', { who: 'you', yaw: 0.35 }],
+  setFps: (q) => ['Watch the sword.', bout(q.m, 'atk', { ...dummy, hand: cut })],
   full: () => ['', { who: 'you', yaw: 0.35 }],
   diff: (q) => ['', bout(q.m, 'diff' + q.o.diff, { foe: 'skit', steps: GOLD, ...NEAR, hand: answer, start: (b) => (b.sim.diff = DIFFS[q.o.diff]) })],
   parry: (q) => ['', bout(q.m, 'parry' + q.o.parry, { foe: 'skit', steps: GOLD, ...NEAR, win: q.o.parry, rate: 0.5, hand: window_(q), frame: strip })],
@@ -423,8 +427,8 @@ const SHOW = {
   setDmg: (q) => ['', bout(q.m, 'dmg', { ...dummy, hand: cut, on: (v, b) => void (v.k === 'hit' && q.o.setDmg && b.float(v.dmg, v.x, 2.2, v.z)) })],
   setLeave: () => ['', { who: 'you', yaw: 2.6 }],
   marks: (q) => ['', bout(q.m, 'marks', { foe: 'skit', steps: [GOLD[0], { ...RED[0], pre: 0.9 }], ...NEAR, hand: answer })],
-  text: () => ['“Sit down,” she says. “You must be full.”', { who: 'reed', yaw: 0.35 }],
-  said: () => [null, { who: 'reed', yaw: 0.35 }],
+  text: (q) => ['“Sit down. You must be full.”', { who: friend(q), yaw: 0.35 }],
+  said: (q) => [null, { who: friend(q), yaw: 0.35 }],
   copy: () => ['', { who: 'you', yaw: 0.35 }],
   keys: (q) => ['', bout(q.m, 'walk', WALK)],
   hand: (q) => ['', bout(q.m, 'walk', WALK)],
@@ -545,7 +549,7 @@ const loud = (k, o) => (q) => q.c.A.play(k, o),
     const e = q.cap(' ');
     q.sayer = 1;
     q.tell.plain = !q.o.said;
-    q.tell.tell([{ el: e, who: 'reed', text: '“You are holding it like a spoon. Most people do.”', all: true }], () => q.m.stand.r && q.m.stand.r.kick && q.m.stand.r.kick(0.9)); // prettier-ignore
+    q.tell.tell([{ el: e, who: friend(q), text: '“You are holding it like a spoon. Most people do.”', all: true }], () => q.m.stand.r && q.m.stand.r.kick && q.m.stand.r.kick(0.9)); // prettier-ignore
   };
 const DID = {
   sfx: loud('parry', { w: 'drowned', n: 1 }),
