@@ -15,6 +15,8 @@ export class Notes {
     this.c = c;
     this.now = null;
     this.q = {}; // seen, and not written down yet
+    this.have = new Set(); // small ones that have been looked up already
+    this.n = 0;
   }
   get L() {
     const l = obj(this.c.led().lard),
@@ -37,16 +39,19 @@ export class Notes {
   }
   // everything that happens in a hunt of your own (main.js)
   event(v, sim) {
-    if (v.k === 'clear' || v.k === 'spawn' || v.k === 'dead') {
+    // to look at the save is to read all of it, so in a fight it is only looked at when there is something new
+    if ((v.k === 'clear' || v.k === 'dead') && (Object.keys(sim.p.mut).length !== this.n || Object.keys(this.q).length)) {
       const have = this.L.grown;
+      this.n = Object.keys(sim.p.mut).length;
       for (const k in sim.p.mut) if (sim.p.mut[k] && !have[k]) (this.q.grown = this.q.grown || {})[k] = 1;
       const [k] = Object.keys(this.q);
-      if (k && v.k !== 'spawn') this.put(k, Object.keys(this.q[k])[0], 1);
+      if (k) this.put(k, Object.keys(this.q[k])[0], 1);
     }
     const e = v.e,
       k = e && e.k;
     if (v.k === 'spawn') {
-      if (e.shade || !k) return;
+      if (e.shade || !k || (!e.master && this.have.has(k))) return;
+      this.have.add(k);
       const n = this.L.met[k] || 0;
       if (e.master) (this.put('met', k, n + 1), (this.now = { k, t: sim.gt, id: e.id }));
       else if (!n) this.put('met', k, 1);

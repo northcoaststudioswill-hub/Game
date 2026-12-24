@@ -86,9 +86,11 @@ export function larder(menu, base) {
     slim: () => (innerWidth / innerHeight < 0.9 ? 'half' : 'slim'),
     // where you are and what is playing, written down the first time (main.js, once a frame)
     tick(id) {
-      if (menu.on || (id === X.seen && X.song === c.A.now().id)) return;
+      if (menu.on || (X.n = ((X.n || 0) + 1) % 20)) return; // there is no hurry
+      const song = c.A.now().id;
+      if (id === X.seen && X.song === song) return;
       X.seen = id;
-      X.song = c.A.now().id;
+      X.song = song;
       if (!c.led().deeds.hunt) return;
       if (id) notes.note('place', id);
       if (X.song !== 'other') notes.note('tune', X.song);
