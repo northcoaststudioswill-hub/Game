@@ -19,7 +19,7 @@ and what to say. This file is binding for the round. Where it disagrees with the
 3. **A hinge** is a moment with an ordinary prompt on the ordinary button ("Give Rosamund the coat"). It may open the usual talk page with at most 3 choices. It says
    what it is by what people are doing, never by a label such as "important".
 4. **Short.** A moment lasts 12 to 30 seconds and has at most 60 spoken words. A hinge has at most 110. A strand has at most 480 words in all. A whole life
-   that chases all of them gains at most 12 minutes; one that ignores them gains none.
+   that chases all of them gets at most about 14 minutes longer; one that ignores them gets no longer.
 5. **Nobody can be everywhere.** At least four pairs of moments share a day and an hour at opposite ends of town. Never let a clash hide a *hinge* behind a
    main goal's only window.
 6. **Things show.** Each ending leaves something to see or hear for the rest of the life: a coat on a hook, two chairs at one table, a bell in tune, a lit window. At
@@ -126,8 +126,8 @@ Lint clean; every ending reached by the tool; every moment seen as a strip, on a
 
 ## As built: the machinery
 - **When.** A moment's people are sent for up to 2.4 hours before its window (sooner the further they have to walk), and are simply there if she can't see them or the place. It begins when she is
-  within 16 m with no house between, at any time in the window; if she is about but not near, at the last moment it can. One at a time within 24 m. While it plays near her the day's clock goes at a quarter
-  of its pace (`game.js`), the plaza's own small talk and small events wait, and tokens over the heads of those in it are put away.
+  within 16 m with no house between, at any time in the window; if she is about but not near, at the last moment it can. One at a time within 24 m. While she has stopped to watch it, or has stepped in,
+  the day's clock goes at half its pace (`game.js`; not for somebody hurrying by), the plaza's own small talk and small events wait, and tokens over the heads of those in it are put away.
 - **Letting go.** They are held the way `life/` holds people (`c.doing`, with `c.doing.strand`), and `events.override` is asked every time with the soft reasons (rain, curfew, habit) left out: the story, the winding, the cart, a fall
   or the Stillness takes anybody at once. If she had seen less than half and there is time, it is begun again; otherwise it is settled. Talk pages, the satchel, fades and fights hold it still. A day that ends settles what was in play.
   Whoever a moment wants today isn't picked to run down by chance (`events.fallen`, `courier._flagging`).

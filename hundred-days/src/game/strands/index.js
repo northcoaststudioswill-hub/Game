@@ -183,8 +183,10 @@ export class Strands {
   /** Let go of everybody (a new day, a jump, a new life). */
   cancel() { for (const r of this.runs) r.stop(); this.runs = []; for (const e of this.linger) this._drop(e); this.linger = []; }
 
-  /** Is a moment being played where she can see it? The plaza's own small talk waits for it, and the clock goes at a quarter of its pace (game.js). */
+  /** Is a moment being played where she can see it? The plaza's own small talk waits for it. */
   get on() { return this.runs.some((r) => r.phase === 'play' && r.close); }
+  /** Has she stopped to watch one, or taken a hand in it? The clock goes at half its pace then (game.js), and not for somebody hurrying by. */
+  get kept() { return this.runs.some((r) => r.phase === 'play' && r.close && (r.taken || r.still > 0.8)); }
   /** Is this person at one? Rain, curfew and habit don't send them home; the story does. */
   holds(c) { return !!c.doing?.strand; }
   /** Whoever a moment wants today doesn't run down by chance. */

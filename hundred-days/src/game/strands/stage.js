@@ -277,6 +277,7 @@ export class Run {
       this.phase = ready ? 'wait' : 'call'; if (ready && !this.set && !seen(G, this.B.pos)) { this.set = true; this._setThings(); }
       if (ready && h >= h0 && !turn && ((this.close && !G.action.busy) || (!this.fast && this.d < 45 && h > h1 - this.len / 13))) this._begin(); return;
     }
+    const P = G.player.pos, w = (this.was ||= P.clone()); this.still = flat(P, w) < dt * 1.8 ? (this.still || 0) + dt : 0; w.copy(P);
     this.time += dt; if (this.close) this.watched += dt; if (ctx.fast >= 10) { if (!this.near) return this.finish(); G.wait.stop(); }
     for (const E of this.cast.values()) if (E.on && !E.going && !this.has(E.k)) { if (E.q.maybe) { E.on = false; continue; } return this.broken(); }
     if (this.mine?.carries && G.player.state === 'free' && !G.player.move.high && !G.player.body.anim.overlay?.target) G.player.body.overlay(this.mine.carries.over, 0.3);

@@ -17,7 +17,7 @@ export default {
   ],
   moments: [
     {
-      id: 'ropes', day: 30, hours: [7, 9], where: 'at Bridge Foot, over the canal', at: [-57.4, 0.4], when: (T) => T.low && T.here('dob') && T.here('marrow'),
+      id: 'ropes', day: 30, hours: [7, 8.5], where: 'at Bridge Foot, over the canal', at: [-57.4, 0.4], when: (T) => T.low && T.here('dob') && T.here('marrow'),
       cast: { dob: [-4.6, 1.6], marrow: [-1.0, 2.1] }, props: { parcel: [parcel, 'dob'] },
       play: [
         { turn: 'marrow', at: [0.8, 0] }, { go: 'dob', to: [0.7, -0.2], face: [9, -0.4] }, { wait: 1.8 }, { say: 'marrow', text: 'Where are you off to?' }, { say: 'dob', text: 'Checking the ropes.' }, { wait: 0.8 }, { say: 'marrow', text: 'There’s no ropes on a bridge.' }, { wait: 1.2 }, { say: 'dob', text: 'That’s what I’m checking.' },

@@ -54,7 +54,7 @@ export default {
       seen: 'Dmitri has eleven endings to the one about the bishop. They’re all fish. Kesh says there’s a real one.',
     },
     {
-      id: 'bill', day: 60, hours: [9.2, 10.8], where: 'the notice board', at: 'board', say: 'putting up a bill',
+      id: 'bill', day: 60, hours: [9, 10.2], where: 'the notice board', at: 'board', say: 'putting up a bill',
       cast: { dmitri: [0.15, 0.2], kesh: [1.25, 0.75] }, props: { bill: [bill, 'dmitri', { hand: 'B', lift: [0, 1.0, 0.36] }] },
       play: [
         { say: 'dmitri', text: 'There. “All of it”, it says.' }, { say: 'kesh', text: 'I can read. Who’s coming?' }, { say: 'dmitri', text: 'I’ve told the chair.' }, { wait: 2 },

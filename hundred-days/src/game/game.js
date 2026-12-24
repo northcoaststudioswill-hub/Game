@@ -842,7 +842,7 @@ function tick(now) {
   const dt = paused && !title ? 0 : rawDt;
   G.wait.update(I);
   const fast = G.wait.on ? G.wait.rate(rawDt) : I.fastHeld ? 30 : G.speed;
-  const gameDt = paused || G.dialog || G.fight.busy ? 0 : (rawDt * fast) / (G.hour > 6 && G.hour < 17.5 ? 12 : SECONDS_PER_HOUR) * (G.strands?.on && fast < 2 ? 0.25 : 1); // (half a minute of somebody else's business isn't half the afternoon)
+  const gameDt = paused || G.dialog || G.fight.busy ? 0 : (rawDt * fast) / (G.hour > 6 && G.hour < 17.5 ? 12 : SECONDS_PER_HOUR) * (G.strands?.kept && fast < 2 ? 0.5 : 1); // (half a minute of somebody else's business isn't half the afternoon)
   if (!paused) {
     G.hour += gameDt;
     if (G.hour >= 24) {

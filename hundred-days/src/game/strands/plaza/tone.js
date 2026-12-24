@@ -32,7 +32,7 @@ export default {
       seen: 'Vesna rang six. Ione cast that bell, and it’s a quarter tone flat, and Ione stands under it and says nothing.',
     },
     {
-      id: 'file', day: 30, hours: [9, 11], where: 'just along from Rookery Row', at: [13.0, 7.3], say: 'practising on a small bell',
+      id: 'file', day: 30, hours: [9, 10.8], where: 'just along from Rookery Row', at: [13.0, 7.3], say: 'practising on a small bell',
       cast: { ione: { at: [-0.3, 0.75], sit: 0.46, clip: 'stWrist', face: [0.35, -0.1] }, vesna: { at: [-2.7, -0.7], maybe: true } }, props: { bell: [littleBell, [0.35, 0.05]], stool: [stool, [-0.3, 0.75]], file: [dropped] },
       play: [
         { say: 'ione', text: 'Three strokes. That’s all it wants. A child could do it.' }, { wait: 1.2 }, { sound: 'fParry', at: 'bell', gain: 0.25, rate: 1.3 }, { stop: 'ione' }, { put: 'file', at: [-0.95, 0.35] }, { sound: 'fClang', at: 'file', gain: 0.35, wait: 0.7 },
