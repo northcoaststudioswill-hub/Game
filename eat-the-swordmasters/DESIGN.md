@@ -14,24 +14,20 @@ what it is; make it deeper, richer and better made. He plays on a computer and i
 7. One self-contained `dist/index.html`: no external requests, no alert/confirm/prompt, audio and fullscreen only after a click, localStorage in try/catch. Old saves (`eat-the-swordmasters.v1`) must keep loading: add fields, never rename.
 8. Everything works with keyboard and mouse, gamepad, and touch, at 390x844, 740x360 and 1280x720. Tap targets 44px, no text under 13px.
 
-## This round: after 1.0
-Version 1.0 is out to its owner: eight floors, eleven swords, seventeen masters, a story in ten chapters. He said "keep going". What he has said before outranks anything below:
+## Where it is: 1.1
+Eight floors, eleven swords, seventeen masters, a story in ten chapters, and since 1.1 a second game inside it. The owner has said "keep going" throughout. What he has said before outranks anything below:
 - What he loves most is "the swords and how they hit". Never dull it.
 - The hero should be "really slimy", and is. Any new limb, on anybody, has to be as good as the hero's: he hates amateur bodies, arms and shoulders above all.
 - He has asked more than once for more animation: strikes, blocks, hits, reactions, everybody.
 - He hated a game that was hard to control, and not knowing what to do.
 - "Take risks." "Deeper and more rewarding." "Bigger, longer." He likes this game as it is: grow it, do not replace it.
-- Nobody has played 1.0 yet, only bots. So do not build on the belief that any of it feels right.
+- Only bots have played it. So do not build on the belief that any of it feels right.
 
-What whole simulated lives said (`test/whole.mjs`): ordinary players see the last ending after 3 to 6 hours and still meet new things after 8. People who are poor at
-it fall about ten times each to the cook, the lamp, the puppet and the one in the chair. Trials are hardly ever tried. The shore is crowded. The clapper and
-Afterwards are hardly ever found, the strangers huff, angler and nurse never.
-
-Four pieces, each in its own branch. Stay inside yours: the names in brackets are who owns what when it could be either.
-- **hit**: how it feels to cut, parry, be cut and fall, for every sword and every body. Files `hit*.js`. (Owns blows, reactions, stance breaks, finishing blows, hit sounds.)
-- **pell**: play as Pell. A second way through the whole game, from the other side. Files `pell*.js`, saves `led.pellrun`, `run.pellrun`. (Owns everything while you are Pell.)
-- **first**: the first two hours, for people who are not good at this, on a phone; and a shore you can see across. Files `first*.js`, `led.first`. (Owns teaching, difficulty numbers, controls, HUD, the shore's layout, speed.)
-- **live**: places and people that are alive: weather, hours of the day, secrets, stories for the five from above the chair, reasons to come back. Files `live*.js`, `led.live`. (Owns scenery, the people on the shore and what they say, strangers, trials.)
+1.1 came in four pieces, and their files are still named for them. These are who owns what:
+- `hit*.js`: how it feels to cut, parry, be cut and fall, for every sword and every body.
+- `pell*.js`: being Pell. `led.pellrun` is everything about it; `sim.pellrun` and `pell.on` say that it is happening. Nothing of the ordinary hunt may be touched by it.
+- `first*.js`: teaching, helping, one voice, touch, and the map of the shore.
+- `live*.js`: weather, hours, what is hidden, slates on the stair, evenings, the light. Pell walks through the same weather, as scenery only (`pellDay` in `liveplay.js`).
 
 What went wrong when four branches met before, so do not repeat it:
 - The same name used for two things on a shared object, every round (`squid.worn`, `grow`, `sim.look`, two creatures both called `pod`, a bot writing `atk.key`). Prefix every field you add to `sim`, `sim.p`, `run`, a rig or `led` with your branch's name.
@@ -40,6 +36,8 @@ What went wrong when four branches met before, so do not repeat it:
 - Bots with good hands never fail at anything, so failing crashed the game and 960 checks did not notice. Test every way of doing badly.
 - Turning a thing off in the test helper (`story.mute`) and forgetting that it is off. If you test with the story, pass `story: true`.
 - Tests that glance once for something that shows for a moment. Test outcomes, in loops.
+- Anything put on the shore by its own numbers was in the sea, or behind somebody, as soon as the shore changed shape. Use `S.plot` or `spot`, and `S.rim` for the edge.
+- Whoever stands about must not stand on something you can look at. `test/first.mjs` walks to every single thing: run it after adding one.
 - `src/main.js` is where everything collides. Hook in with one object made once (see `depths`, `coast`, `ring`, `kid`) and one-line calls.
 
 Replays: a fight is its start and what was pressed.
@@ -47,7 +45,7 @@ Replays: a fight is its start and what was pressed.
 - Anything that lasts and changes a fight goes in `KEEP`, `SIDE` or `RUN` in `src/replay.js`. New foes must pass `mendStart` there. Add a case to `test/replay.mjs`.
 - Ground is `sim.A`, never `ARENA`. New ground goes in `LAND` in `src/roadsim.js` or the same shape.
 
-`node test/all.mjs` must pass before you finish: 960 checks today. The page must stay under 3.4 MB, and under 1.1 MB sent.
+`node test/all.mjs` must pass before you finish: about 1240 checks today. The page must stay under 3.4 MB, and under 1.1 MB sent.
 
 ## The shape of the whole, and `tale.finale()`
 `src/tale.js` holds one table, `CHAPTERS`: what the player is wondering, when it opens, when it is answered, what it changes on the shore and

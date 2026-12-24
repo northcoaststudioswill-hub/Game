@@ -9,6 +9,7 @@ import { MASTERS, SEATS, BLADES } from './data.js';
 import { FINDS, WAYS } from './wants.js';
 import { TRIALS, total } from './trials.js';
 import * as D from './deeds.js';
+import { PINS, SLATES, LIGHT } from './liverules.js';
 const EIGHT = SEATS.slice(0, 4).flat(),
   keys = (o) => Object.keys(o || {}),
   sum = (c, L) => L.reduce((a, k) => a + (c.all(k) > 0 ? 1 : 0), 0),
@@ -76,6 +77,13 @@ export const MARKS = [
   { id: 'slates', row: 3, pic: 'law', name: 'Shows its working', how: 'Leave thirty chalk marks on the slates by the ring.', of: 30, hush: 1, n: (c) => total((c.led.ring || {}).got) },
   { id: 'slates2', row: 3, pic: 'law', name: 'Somebody can do these', how: 'Get through every trial on the slates.', of: TRIALS.length, hush: 1, n: (c) => Object.values((c.led.ring || {}).got || {}).filter((m) => Array.isArray(m) && m[0]).length },
   { id: 'table', row: 3, pic: 'hunger', name: 'Is there any more?', how: 'Stay at the long table for ten courses.', of: 10, hush: 1, n: (c) => ((c.led.ring || {}).table || {}).best || 0 },
+  { id: 'tune', row: 3, pic: 'memory', name: 'Now it is stuck in your head', how: 'Find every small thing that somebody hid.', of: PINS.length, n: (c) => PINS.filter((q) => ((c.led.live || {}).pins || {})[q.id]).length },
+  { id: 'chalk', row: 3, pic: 'law', name: 'As requested', how: 'Do what it says on every slate that hangs on the stair.', of: SLATES.length, n: (c) => SLATES.filter((q) => ((c.led.live || {}).slate || {})[q.id]).length },
+  { id: 'lamp', row: 3, pic: 'elite', name: 'So people know where we are', how: 'Put a light where a light would go.', hush: 1, n: (c) => (((c.led.live || {}).light || {}).i || 0) >= LIGHT.length },
+  { id: 'evening', row: 2, pic: 'hearts', name: 'You never sit down', how: 'Stay for five different evenings.', of: 5, n: (c) => new Set(keys((c.led.live || {}).eve).map((k) => k.replace(/_\d+$/, ''))).size },
+  { id: 'knock', row: 2, pic: 'long', name: 'Room for one more', how: 'Knock three times, and be let in.', hush: 1, n: (c) => ((c.led.pellrun || {}).n || 0) > 0 },
+  { id: 'other', row: 3, pic: 'splinter', name: 'It looked different from in there', how: 'Go all the way up on somebody else’s one leg.', hush: 1, n: (c) => ((c.led.pellrun || {}).won || 0) > 0 },
+  { id: 'rack', row: 0, pic: 'whet', name: 'Lost property', how: 'Catch thirty different blades, and give back what you can.', of: 30, hush: 1, n: (c) => keys((c.led.pellrun || {}).caught).length },
   // ---- not on purpose
   { id: 'died', row: 4, pic: 'pool', name: 'The tide takes you back', how: 'It always does.', n: (c) => c.all('died') },
   { id: 'regular', row: 4, pic: 'pool', name: 'The usual, is it?', how: 'Be taken back by the tide fifty times.', of: 50, hush: 1, n: (c) => c.all('died') },

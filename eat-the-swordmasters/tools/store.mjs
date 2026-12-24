@@ -32,7 +32,7 @@ const LIFE = (o = {}) => ({
     deeds: { hunt: 16, won: 3, kill: 700, eat: 420, parry: 500, floor: 5 },
     m: { reed: { ate: 1, spared: 3 }, toad: { ate: 0, spared: 2 }, cook: { ate: 1, spared: 2 }, lamp: { ate: 0, spared: 2 }, moth: { ate: 0, spared: 1 }, puppet: { ate: 1, spared: 2 }, thread: { ate: 1, spared: 0 }, abbot: { ate: 1, spared: 0 } },
     pace: { v: 1, rooms: 200, homes: 16, open: {}, all: 9, last: -1 },
-    ship: { v: 1, t: 30000, at: 1, marks: {}, show: [], seen: '1.0' },
+    ship: { v: 1, t: 30000, at: 1, marks: {}, show: [], seen: '1.1' },
     grow: { v: 1, n: 16, want: [], met: {}, open: { 'wear:hat': 1 }, finds: ['ladle'], worn: [] },
     ...o.led,
   },

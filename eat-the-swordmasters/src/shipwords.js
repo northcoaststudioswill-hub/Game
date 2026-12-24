@@ -1,9 +1,25 @@
 // What the front of the game says. Everything here has to be true.
-export const VERSION = '1.0';
+export const VERSION = '1.1';
 // ---- THE MAKER'S NAME GOES BETWEEN THESE QUOTES. While there is nothing there, the game says nothing about it.
 export const MAKER = '';
 // newest first. what: short lines, one thing each
 export const NEWS = [
+  {
+    v: '1.1',
+    name: 'It has weather now',
+    what: [
+      'Every blow of every sword is new, and so is everybody it lands on. Hats come off. Cuts stay cut.',
+      'Five last blows for each sword. It depends how you got there.',
+      'Two heavy blows can meet. Press once, as the ring closes.',
+      'It rains. It gets dark. There are things to find that nobody is going to tell you about.',
+      'The shore is an island, with quarters and paths, and it grows as people move in. Go to takes you to anybody.',
+      'The five from above the chair have a good deal to say. Some evenings, everybody does.',
+      'It waits for you the first time, and it notices if you keep getting something wrong.',
+      'One thumb is enough. It is in Options.',
+      'Somewhere to put a light, for people who have finished.',
+      'And if anybody ever puts a scabbard out to air: knock.',
+    ],
+  },
   {
     v: '1.0',
     name: 'The whole of it',
