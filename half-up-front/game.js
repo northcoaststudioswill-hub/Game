@@ -597,8 +597,8 @@ const HUF = (() => {
     }
     // solid things
     for (const s of S.slots) if (s.type === 'stn' && s.piece) push(c, s.x, s.z, 1.12);
-    if (S.brick && !(S.brick.away > 0) && S.brick.stun <= 0) push(c, S.brick.x, S.brick.z, .86); push(c, TILL.x, TILL.z - .9, .95); if (S.prop) push(c, S.prop.x, S.prop.z - .5, .95);
-    for (const o of crew) if (o !== c) push(c, o.x, o.z, .55, .5);
+    if (S.brick && !(S.brick.away > 0) && S.brick.stun <= 0) push(c, S.brick.x, S.brick.z, .86, c.work > 0 ? .06 : 1); push(c, TILL.x, TILL.z - .9, .95); if (S.prop) push(c, S.prop.x, S.prop.z - .5, .95);
+    for (const o of crew) if (o !== c) push(c, o.x, o.z, .55, c.work > 0 && isHuman(c) ? .08 : .5);
     for (const s of [-1, 1]) if (c.z < GAP && Math.abs(c.x - s * SIDE) < .5) { const w = S.slots.find(q => q.type === 'wall' && Math.abs(q.x - s * SIDE) < .1 && Math.abs(q.z - c.z) < 1.3); if (w && w.piece) c.x = c.x > s * SIDE ? s * SIDE + .5 : s * SIDE - .5; }
     c.x = clamp(c.x, -10, 10); c.z = clamp(c.z, -3.15, 5.2);
     for (const b of S.bills) if (!b.gone && b.y < .4 && c.stun <= 0 && Math.hypot(b.x - c.x, b.z - c.z) < .95) { b.gone = 1; c.cash += b.v; Sound.fx('cash'); float(c.x, 2.3, c.z, '+$' + b.v, '#8affa0'); }
