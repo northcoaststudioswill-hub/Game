@@ -36,17 +36,17 @@ export const EVENINGS = [
   {
     id: 'play', air: { h: 'dusk', w: 'clear' }, who: 'moth', n: 3, name: 'The theatre is open', left: 'seats',
     say: (q) => [
-      ['', 'There are seats out. There is a line in the sand, and on the other side of it is somewhere else.'],
+      ['', 'There is a line in the sand, and on the other side of it is somewhere else.'],
       ['moth', 'Places. We open in one minute. *She sees you.* You are in it.'],
       ask(
         ['Be the sea', [['', 'You lie down and go in and out. At the end of the second act somebody drowns in you.'], ['moth', 'Too much. *She is writing it down.* Do it exactly like that tomorrow.']]],
-        ['Be the door', [['', 'You stand there with your arms out and are shut. In the last scene they all want to come through you at once.'], ['puppet', 'You are a very good DOOR! I forgot you were PEOPLE!']]],
-        ['Sit at the front', [['', 'You sit down at the front. She looks at the empty line where you would have been, and she does all of it to that.']]],
+        ['Be the door', [['', 'You stand there and are shut. In the last scene they all want to come through you at once.'], ['puppet', 'You are a very good DOOR! I forgot you were PEOPLE!']]],
+        ['Sit at the front', [['', 'She looks at the place where you would have been, and she does all of it to that.']]],
       ),
       ['toad', 'Has it started?'],
       ['', 'It has been over for some time.', 'toad'],
       ['onion', 'It was a COMEDY? *He is soaked.*'],
-      ['clock', 'It ran eleven minutes over. I did not say anything. I was enjoying it.'],
+      ['clock', 'It ran eleven minutes over. I did not say anything.'],
       ['', 'Nobody is sure that it has finished. Then somebody claps, with a great many arms.'],
       void q,
     ],
@@ -54,12 +54,12 @@ export const EVENINGS = [
   {
     id: 'supper', air: { h: 'night', w: 'clear' }, who: 'cook', n: 4, name: 'Everybody is sitting down', left: 'plates',
     say: (q) => [
-      ['', 'It has gone dark, and there is one long cloth, and everybody is round it. There is a space.'],
+      ['', 'There is one long cloth, and everybody is round it. There is a space.'],
       ['cook', 'You are late. It is hot. Sit.'],
       ask(
-        ['Sit next to whoever has said least', [['', `It is ${q.name(q.quiet)}. You do not say anything either. Half way through, something is put on your plate, off theirs.`]]],
+        ['Sit next to whoever has said least', [['', `It is ${q.name(q.quiet)}. Half way through, something is put on your plate, off theirs.`]]],
         ['Sit in the middle', [['', 'Everything goes past you. It is some time before you notice that you are holding eight dishes and nobody has once had to reach.']]],
-        ['Help to bring it out', [['cook', 'Not that one. That one is for show.'], ['', 'She gives you the ladle to hold. She does not say anything about it. The talking stops, for a moment, and goes on again.']]],
+        ['Help to bring it out', [['cook', 'Not that one. That one is for show.'], ['', 'She gives you the ladle to hold. The talking stops, for a moment, and goes on again.']]],
       ),
       ['first', '*It has pushed its bowl away. There is some in it.* I am going to see if I want it later.'],
       ['toad', 'I second that.'],
@@ -80,9 +80,9 @@ export const EVENINGS = [
         [B, `It is ${b}.`],
         ['', 'They both look at you.'],
         ask(
-          [`“It is ${a}.”`, [[A, 'Thank you.'], [B, 'Well!'], ['', 'By the time that it is dark they have found something wrong with you, and they are getting on beautifully.']], 'sideA'],
+          [`“It is ${a}.”`, [[A, 'Thank you.'], [B, 'Well!'], ['', 'By dark they have found something wrong with you, and they are getting on beautifully.']], 'sideA'],
           [`“It is ${b}.”`, [[B, 'THERE.'], [A, 'I see.'], ['', 'One of them does not speak to you until supper. Then they ask if you would like the crust.']], 'sideB'],
-          ['“It is neither.”', [['', third], [A, 'Oh.'], [B, 'I was going to say that.'], [A, 'You were not!'], ['', 'It is a completely different quarrel. They are enjoying it a great deal more.']], 'sideC'],
+          ['“It is neither.”', [['', third], [A, 'Oh.'], [B, 'I was going to say that.'], [A, 'You were not!'], ['', 'It is a different quarrel. They are enjoying it a great deal more.']], 'sideC'],
         ),
       ];
     },
@@ -92,7 +92,7 @@ export const EVENINGS = [
     say: (q) => [
       ['', 'Somebody has found a small candle. There is a cake under it now.'],
       ['', 'Nobody knows whose birthday it is. They are all looking at you.'],
-      ask(...q.three.map((k) => [`“It is ${q.name(k)}’s.”`, [...BDAY[k].map((l) => (l.startsWith('2:') ? [k + '2', l.slice(2)] : l[0] === '*' && l.slice(1).indexOf('*') === l.length - 2 ? ['', l.slice(1, -1)] : [k, l])), ['', 'It is written down, so that it will be the same day next year. Nobody has said which day that was.']], 'bday_' + k])),
+      ask(...q.three.map((k) => [`“It is ${q.name(k)}’s.”`, [...BDAY[k].map((l) => (l.startsWith('2:') ? [k + '2', l.slice(2)] : l[0] === '*' && l.slice(1).indexOf('*') === l.length - 2 ? ['', l.slice(1, -1)] : [k, l])), ['', 'It is written down, for next year. Nobody has said which day it is.']], 'bday_' + k])),
     ],
   },
   {
@@ -102,12 +102,12 @@ export const EVENINGS = [
       ['horse', 'It is an EMERGENCY! *She is crying with joy.* It is a REAL one!'],
       ['joiner', 'Mine are holding. *He has his arms round four of them.* They are HOLDING!'],
       ask(
-        ['Hold the fire', [['', 'You put yourself over the top of it, all of you, and you hiss. It is still alight in the morning. So are you, a bit.']], 'fire'],
-        [q.here('lamp') ? 'Hold the light' : 'Hold the stair', q.here('lamp') ? [['lamp', 'I can manage. *They cannot.* Oh. Thank you. I have only ever been the one that does that.']] : [['', 'You take hold of the bottom of the stair. It would not have gone anywhere. It is good for it to know.']], 'light'],
+        ['Hold the fire', [['', 'You put yourself over the top of it, and you hiss. It is still alight in the morning. So are you, a bit.']], 'fire'],
+        [q.here('lamp') ? 'Hold the light' : 'Hold the stair', q.here('lamp') ? [['lamp', 'Oh. Thank you. I have only ever been the one that does that.']] : [['', 'You take hold of the bottom of the stair. It would not have gone anywhere. It is good for it to know.']], 'light'],
         ['Hold everybody', [['', 'You have eight arms. It is the first time that it has come out exactly right.'], ['', 'Nobody lets go, for quite a while after it has stopped.']], 'all'],
       ),
       ['abbot', 'It is only arriving. *He is humming it, as it comes.* I have known this one all my life.'],
-      ['', 'By the morning the whole beach has been moved about a foot to the left. Everybody agrees that it is better.'],
+      ['', 'By the morning the whole beach has moved a foot to the left. Everybody agrees that it is better.'],
     ],
   },
   {
@@ -119,8 +119,8 @@ export const EVENINGS = [
       [q.any[2], 'And nobody said anything. *It has gone very quiet.* So they opened it.'],
       ['', 'It has got round to you.'],
       ask(
-        ['“It was you.”', [['', 'Somebody shrieks. It is a while before it can be worked out who.'], [q.any[0], 'I knew it was going to be that. I was only making the noise to be polite.']]],
-        ['“It was the sea. It wanted to come in.”', [[q.any[1], 'But it was already'], ['', 'There is a pause, in which you can hear it. It is about twelve feet away. It has stopped to listen.']]],
+        ['“It was you.”', [['', 'Somebody shrieks. Nobody will say who.'], [q.any[0], 'I knew it was going to be that. I was only being polite.']]],
+        ['“It was the sea. It wanted to come in.”', [[q.any[1], 'But it was already'], ['', 'You can hear it. It is about twelve feet away. It has stopped to listen.']]],
         ['“They had left something on the stove.”', [['', 'They talk about what it might have been until they are too hungry to be frightened.']]],
       ),
       ['toad', 'Who IS there?'],
@@ -134,8 +134,8 @@ export const EVENINGS = [
       ['cook', 'It is FREEZING. Come in. It is lovely.'],
       ['onion', 'I have only ever been wet from this side!'],
       ask(
-        ['Go right under', [['', 'You had forgotten. It is quite dark, and you can hear all of their feet. You stay down there and look up at them, one at a time.'], ['', 'When you come up, there is somebody wading out to look for you.']]],
-        ['Let them hold on to you', [['puppet', 'I am SWIMMING! *He is on your head.*'], ['', 'By the end you have six of them. You go round the rock, very slowly, like a ferry.']]],
+        ['Go right under', [['', 'It is quite dark. You stay down there and look up at all of their feet.'], ['', 'When you come up, there is somebody wading out to look for you.']]],
+        ['Let them hold on to you', [['puppet', 'I am SWIMMING! *He is on your head.*'], ['', 'By the end you have six of them. You go round the rock, like a ferry.']]],
         ['Mind the clothes', [['', 'You sit there with nine coats and a lid. Everybody waves at you, every single time that they come up.']]],
       ),
       ['reed', 'I shall just stand. *She is in up to the feathers. She has gone the furthest out of anybody.*'],
@@ -146,15 +146,15 @@ export const EVENINGS = [
   {
     id: 'band', air: { h: 'dusk', w: 'rain' }, n: 4, name: 'There is a sort of music', left: null, tune: 1,
     say: (q) => [
-      ['', 'It has been raining into the pans, and somebody noticed that it was nearly in time.'],
+      ['', 'It is raining into the pans, and it is nearly in time.'],
       ['cook', 'I have got the lids.'],
       ['clock', 'One. Two. Three. *She is trembling.* I am allowed to do this ALL NIGHT?'],
       ['abbot', 'Hm.'],
       ['', 'You are looked at.'],
       ask(
         [q.pins > 2 ? 'Wind the tin' : 'Play the spoons', q.pins > 2 ? [['', 'You wind it. There are holes in the tune, and every time that it comes to one, somebody puts something in.'], ['', 'It has never been the same twice, and it has never sounded so nearly right.']] : [['', 'You have eight spoons and no idea. By the second verse the idea has turned up.']], 'tune'],
-        ['Hold one note', [['', 'It is a low one. You find it at the bottom of yourself. Everybody else goes up and down on it like people on a stair.']], 'note'],
-        ['Dance', [['', 'You had not known that you could. It is all from the middle. The rain comes down and does not know where to land.'], ['moth', 'I am going to be sick with envy. Do not STOP.']], 'dance'],
+        ['Hold one note', [['', 'You find it at the bottom of yourself. Everybody else goes up and down on it like people on a stair.']], 'note'],
+        ['Dance', [['', 'It is all from the middle. The rain does not know where to land.'], ['moth', 'I am going to be sick with envy. Do not STOP.']], 'dance'],
       ),
       ['', 'Nobody can remember how it went. For weeks you hear people trying to, when they think that they are alone.'],
     ],
@@ -163,9 +163,9 @@ export const EVENINGS = [
     id: 'race', air: { h: 'day', w: 'clear' }, n: 3, name: 'There is a race on', left: 'boats',
     say: (q) => {
       const w = q.i % 3,
-        r = (i) => i === w ? [['', 'It wins. It does not know that it has. It goes on, over the horizon, and it is still winning.']] : [['', ['The walnut gets half way, and somebody inside it asks the way.', 'The shoe goes round and round. It is having a lovely time. It comes last, and gets the biggest cheer.', 'The cup fills up, very slowly, and goes down with its handle in the air. There is a silence. Hats are taken off.'][i]]]; // prettier-ignore
+        r = (i) => i === w ? [['', 'It wins. It goes on, over the horizon, and it is still winning.']] : [['', ['The walnut gets half way, and somebody inside it asks the way.', 'The shoe goes round and round. It comes last, and gets the biggest cheer.', 'The cup goes down, very slowly, with its handle in the air. Hats are taken off.'][i]]]; // prettier-ignore
       return [
-        ['', 'There are three boats on the water, each about as long as your eye: a walnut, a shoe, and a cup. Everybody has put a button on it.'],
+        ['', 'There are three boats on the water: a walnut, a shoe, and a cup. Everybody has put a button on it.'],
         ask(['The walnut', r(0)], ['The shoe', r(1)], ['The cup', r(2)]),
         ['horse', 'I got there first!'],
         ['pen', 'You were not in it.', 'horse'],
@@ -180,9 +180,9 @@ export const EVENINGS = [
       ['', 'Everybody is lying on their backs. Nobody has thought of anything.'],
       ask(
         ['Lie down as well', [['', 'You lie down. It takes some of you longer than others.']]],
-        ['Ask what is going on', [['', '“Nothing,” somebody says. They say it as though it were a very good seat, and they had been keeping it for you.']]],
+        ['Ask what is going on', [['', '“Nothing,” somebody says, as though it were a very good seat, and they had been keeping it for you.']]],
       ),
-      ['', 'One of them says a number. After a bit somebody else says the next one. You all get as far as four hundred and nineteen.'],
+      ['', 'Somebody says a number. After a bit somebody else says the next one. You get as far as four hundred and nineteen.'],
       ['', 'Nobody knows what it was that you were counting.'],
     ],
   },

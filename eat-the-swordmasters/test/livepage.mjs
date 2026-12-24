@@ -1,5 +1,5 @@
 // Weather, hidden things, slates, evenings, the tin and the light, in the real page: done properly, then done badly and in the wrong order.
-//   PART=sky | hidden | shore | badly node test/livepage.mjs
+//   PART=sky | hidden | shore | evening | light | badly node test/livepage.mjs
 import { launch, open, ok, done, part } from './lib.mjs';
 const b = await launch();
 const K = ['reed', 'toad', 'abbot', 'cook', 'thread', 'puppet', 'lamp', 'moth', 'first'],
@@ -391,7 +391,7 @@ if (part('shore')) {
     o.next = !!T.thing('tidething') && G.live.L.tide.i === i + 1;
     // the tin, with most of it missing
     const n = [];
-    G.audio.vol; // eslint-disable-line
+    G.audio.vol;  
     o.tin = [T.use('tin').length, T.use('tin'), G.live.side.wound > 0];
     void n;
     return o;
@@ -443,6 +443,10 @@ if (part('shore')) {
   });
   ok('six things are hidden on the shore, and each can be found', h.star && h.round && h.skim && h.crab && h.bird && h.corner, h);
   ok('only by getting it right', h.wrong && h.leftOut && h.sings, h);
+}
+// ================================================================ every evening
+if (part('evening')) {
+  const p = await page(save({ pins: { frog: 1, sock: 1, egg: 1, pencil: 1 } }), { viewport: { width: 1280, height: 720 } });
   // every evening, with every answer
   const e = await p.evaluate(() => {
     const G = __ets,
@@ -474,6 +478,10 @@ if (part('shore')) {
   });
   ok('ten evenings, three ways each', e.n === 30 && !e.bad.length, e);
   ok('with everybody round the fire, in under 300 calls', e.calls < 300, e.calls);
+}
+// ================================================================ the light, the one that takes everything, and the ring
+if (part('light')) {
+  const p = await page(save({ pins: { frog: 1, sock: 1, egg: 1, pencil: 1 } }), { viewport: { width: 1280, height: 720 } });
   // the light, from the first stone to the last of the people it brings
   const l = await p.evaluate(() => {
     const G = __ets,
