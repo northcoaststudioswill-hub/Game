@@ -38,10 +38,13 @@ export function plan(run, rnd, open, seen = {}) {
     riv = [];
   const met = seen.riv || {};
   who.sort((a, b) => (met[a] || 0) - (met[b] || 0));
-  const first = who.splice(rnd() < 0.7 ? 0 : (rnd() * who.length) | 0, 1)[0],
-    // somebody who is part way through what they have to say is more likely to have come to say it
-    begun = who.filter((k) => met[k] > 0 && met[k] < 4),
-    second = begun.length && rnd() < 0.75 ? pick(rnd, begun) : pick(rnd, who),
+  // Somebody part way through what they have to say has come back to say it, and stands lower down, where you will get to them. All three of
+  // them have something to say three times, and one of them has something to give you after that (wide.js)
+  const begun = who
+      .filter((k) => met[k] > 0 && met[k] < 3)
+      .sort((a, b) => (b === 'nettle') - (a === 'nettle') || met[b] - met[a]),
+    first = who.splice(begun.length && rnd() < 0.75 ? who.indexOf(begun[0]) : rnd() < 0.7 ? 0 : (rnd() * who.length) | 0, 1)[0],
+    second = pick(rnd, who),
     a = F.splice((rnd() * Math.min(2, F.length)) | 0, 1)[0],
     b = F[F.length - 1 - ((rnd() * Math.min(2, F.length)) | 0)];
   riv.push({ id: first, f: Math.min(a, b) }, { id: second, f: Math.max(a, b) });

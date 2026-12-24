@@ -255,7 +255,7 @@ if (part('hidden')) {
   const w = await p.evaluate(() => {
     const G = __ets;
     T.at(0, 2, null, {});
-    T.near(G.live.places.thing, 2.5);
+    T.near(G.live.places.thing, 2.2);
     adv(3);
     G.sim.enemies[0].st = 'dead';
     adv(150);
@@ -391,7 +391,7 @@ if (part('shore')) {
     o.next = !!T.thing('tidething') && G.live.L.tide.i === i + 1;
     // the tin, with most of it missing
     const n = [];
-    G.audio.vol;  
+    G.audio.vol;
     o.tin = [T.use('tin').length, T.use('tin'), G.live.side.wound > 0];
     void n;
     return o;
@@ -540,6 +540,7 @@ if (part('light')) {
     const who = () => {
       for (const k of G.shore.c.home) {
         const n = G.live.side.asks(k);
+        o.nth = o.nth || (n && G.shore.c.home.indexOf(k) + 1);
         if (n) return k;
       }
     };
@@ -550,6 +551,10 @@ if (part('light')) {
     T.hear(1);
     o.no = [G.mode, !!G.ring.on];
     o.twice = who();
+    o.soon = [91, 92, 93, 94].map((d) => ((G.shore.S.day = d), G.live.side.asks('reed'), !!G.live.side.asks('toad')));
+    T.hear(1);
+    G.shore.S.day = 90;
+    G.live.side.heard = 0;
     G.live.L.said.asked = -1;
     who();
     T.hear(0);
@@ -570,7 +575,12 @@ if (part('light')) {
     o.home = G.mode;
     return o;
   });
-  ok('somebody holds up a slate, once a day, and you can say no', t.who && t.no[0] === 'shore' && !t.no[1] && !t.twice, t);
+  ok(
+    'the second person you speak to holds up a slate, and you can say no',
+    t.who && t.nth === 2 && t.no[0] === 'shore' && !t.no[1] && !t.twice,
+    t,
+  );
+  ok('and then nobody asks again for four days', t.soon.join() === 'false,false,false,true', t.soon);
   ok('or have a go, and then the next one', t.yes[1] === 'trial' && t.on && t.home === 'shore', t);
 }
 // ================================================================ badly, and in the wrong order

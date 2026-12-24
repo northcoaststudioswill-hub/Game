@@ -192,7 +192,7 @@ export const EVENINGS = [
 export function evening(L, home, day) {
   const E = L.eve;
   if (E.day === day) return EVENINGS.find((e) => e.id === EVENINGS[E.at | 0].id) || null;
-  if (day - (E.day || -9) < 4) return null;
+  if (day - (E.day || -9) < 3) return null;
   const done = EVENINGS.filter((e) => E[e.id]).length,
     can = EVENINGS.filter((e) => home.length >= e.n && (!e.who || home.includes(e.who)) && done >= (e.late || 0) && (E[e.id] == null || (done >= 8 && day - E[e.id] >= 12))),
     nu = can.filter((e) => E[e.id] == null),

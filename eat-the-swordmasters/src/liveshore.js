@@ -636,17 +636,20 @@ export class Shoreside {
     }
   }
   // ------------------------------------------------------------ somebody with a slate
-  // one person a day would like to see you do one of the ones that are hanging by the ring. Returns true if they are asking
+  // now and then the second person you speak to has one of the slates from beside the ring with them, and would like to see it done. Never the first,
+  // who may have something of their own to say. Not two days running, and not for four if you said no. Returns true if they are asking
   asks(k) {
     const { c } = this,
       S = this.S,
-      g = c.ring;
-    if (!g.has('trials') || !c.has('lslate') || this.L.said.asked === S.S.day) return false;
-    const H = this.home(S),
-      by = H[floor(R.hash(this.L.s, S.S.day, 'ask') * H.length)],
-      t = g.nextTrial(null, Object.keys(this.L.slate));
-    if (k !== by || !t || !S.steps(k)) return false;
-    this.L.said.asked = S.S.day;
+      g = c.ring,
+      Q = this.L.said,
+      day = S.S.day;
+    if (this.heard !== day) ((this.heard = day), (this.nth = 0));
+    if (++this.nth < 2 || !g.has('trials') || !c.has('lslate') || day < (Q.asked ?? -9) + (Q.no ? 4 : 2)) return false;
+    const t = g.nextTrial(null, Object.keys(this.L.slate));
+    if (!t || !S.steps(k)) return false;
+    Q.asked = day;
+    Q.no = 0;
     this.live.save();
     const A = S.who(k),
       up = this.L.slate[t.id];
@@ -655,7 +658,7 @@ export class Shoreside {
       [
         { w: null, t: up ? 'They are holding a slate. It is the other half of one that you did upstairs.' : 'They are holding a slate. There is no tick on it.' },
         { w: null, t: `“${t.name}. ${t.say}”` },
-        { ask: [['Have a go', [], null, () => (this.pick = t.id)], ['Not today', [{ w: null, t: 'It is hung up again, where you will see it.' }]]] },
+        { ask: [['Have a go', [], null, () => (this.pick = t.id)], ['Not today', [{ w: null, t: 'It is hung up again, where you will see it.' }], null, () => ((Q.no = 1), this.live.save())]] },
       ],
       A,
       k,
