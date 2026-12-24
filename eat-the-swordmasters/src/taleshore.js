@@ -151,7 +151,7 @@ export function left(S, T, CH, c) {
 
 // ---------------------------------------------------------------- how somebody's own story ends. A: them, or nothing if they are not here any more
 Object.assign(LIKES, { pell0: [0.2, 0.72, 0.8] });
-const sign = (S, x, y, z, w, h, text, a = 0, col = '#fff1d8', inkc = '#1b0d2b') => {
+export const sign = (S, x, y, z, w, h, text, a = 0, col = '#fff1d8', inkc = '#1b0d2b') => {
   const cv = document.createElement('canvas');
   cv.width = 256;
   cv.height = Math.round((256 * h) / w);

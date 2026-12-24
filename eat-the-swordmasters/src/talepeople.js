@@ -7,6 +7,7 @@
 //          end     how it stays: a word, or a function of the words that were kept. taleshore.js builds what is left standing
 // One part a day between everybody, two once the water has risen. Pell does not wait its turn on the last night.
 import { MASTERS } from './data.js';
+import { LIVEARCS } from './livearcs.js'; // the five from above the chair
 const has = Object.hasOwn;
 
 // what each of them saw go by, the first time you ask. One for each seat on the stair
@@ -573,6 +574,7 @@ export const ARCS = {
       end: 'novac',
     },
   ],
+  ...LIVEARCS,
   // ------------------------------------------------------------ Pell, who lived in the scabbard, and was nearest
   pell: [
     {
