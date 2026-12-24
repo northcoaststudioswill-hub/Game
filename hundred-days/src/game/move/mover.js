@@ -22,6 +22,7 @@ import { onClimb, onRope } from './routes.js';
 import { WATER } from '../quarter/plan.js';
 import { Lines } from './recorder.js';
 import { Tricks } from './tricks.js';
+import { Splash } from './splash.js';
 
 const V = () => new THREE.Vector3(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const GRAV = 13, UPV = 4.65; // a leap: 0.83 m high, 0.72 s on the level
@@ -80,7 +81,7 @@ export class Mover {
     if (this.mode) this[this.mode === 'act' ? '_act' : '_' + this.mode](dt, input);
     if (this.high) this.stats.high += dt; this.still = P.moving || this.mode ? 0 : (this.still || 0) + dt; this._flowing(dt);
   }
-  end(dt) { this.W.aloft = this.owns && this.up > 0.8; (this.last ||= V()).copy(this.pos); this.lines.tick(dt); }
+  end(dt) { this.W.aloft = this.owns && this.up > 0.8; (this.last ||= V()).copy(this.pos); this.lines.tick(dt); this.splash?.update(dt); }
   /** on('move', fn): fn({ kind, at, clean }) for everything she does. Returns the way to stop listening. */
   on(what, fn) { const e = [what, fn]; this.ears.push(e); return () => { this.ears = this.ears.filter((q) => q !== e); }; }
   tell(kind, clean = true, more) { const o = { kind, at: this.pos.clone(), clean, ...more }; for (const [w, fn] of this.ears) if (w === 'move') fn(o); }
@@ -378,9 +379,9 @@ export class Mover {
   /** In the water, or as good as: she comes up at the nearest edge of a quay, wet, and not pleased. */
   _ashore() {
     const p = this.pos, W = this.W, F = this.F; let q = null; for (let r = 0.3; r < 16 && !q; r += 0.3) for (let a = 0; a < 24; a++) { const x = p.x + Math.sin(a * 0.2618) * r, z = p.z + Math.cos(a * 0.2618) * r; if (F.ground(x, z) && W.inWalkable(x, z, 0.3) && !F.wall(x, z, F.base(x, z))) { q = { x, z, r, yaw: a * 0.2618 }; break; } } if (!q) return false;
-    const top = F.base(q.x, q.z), s = Math.sin(q.yaw), c = Math.cos(q.yaw), x0 = p.x, z0 = p.z, y0 = p.y, x1 = q.x - s * 0.75, z1 = q.z - c * 0.75, y1 = top - 1.94, H = this.hands; this.stats.falls++; this.P.energy = Math.max(Math.min(this.P.energy, 0.08), this.P.energy - 0.03); this.did('slip', false); this.goal = null; for (const [n, o] of [['lap', { gain: 0.9, rate: 0.8 }], ['drip', { gain: 0.6 }], ['stepWet', { gain: 0.7 }]]) this.P.game.sound?.fx?.(n, { pri: 1, ...o }); this.P.game.rumble?.(0.5, 0.4, 260, 'steps');
+    const top = F.base(q.x, q.z), s = Math.sin(q.yaw), c = Math.cos(q.yaw), x0 = p.x, z0 = p.z, y0 = p.y, x1 = q.x - s * 0.75, z1 = q.z - c * 0.75, y1 = top - 1.94, H = this.hands, wet = this._water(x0, z0); (this.splash ||= new Splash(this.P.game.scene)).go(x0, wet, z0); this.stats.falls++; this.P.energy = Math.max(Math.min(this.P.energy, 0.08), this.P.energy - 0.03); this.did('slip', false); this.goal = null; for (const [n, o] of [['lap', { gain: 0.9, rate: 0.8 }], ['drip', { gain: 0.6 }], ['stepWet', { gain: 0.7 }]]) this.P.game.sound?.fx?.(n, { pri: 1, ...o }); this.P.game.rumble?.(0.5, 0.4, 260, 'steps');
     H.L.set(q.x - s * 0.4 + c * 0.22, top + 0.02, q.z - c * 0.4 - s * 0.22); H.R.set(q.x - s * 0.4 - c * 0.22, top + 0.02, q.z - c * 0.4 + s * 0.22);
-    this._do({ clip: 'hang', T: 0.75 + q.r * 0.13, yaw: q.yaw, fade: 0.2, at: (u, o) => { const k = smooth(0.12, 0.85, u); o.x = x0 + (x1 - x0) * k; o.z = z0 + (z1 - z0) * k; o.y = Math.min(y0, y1) - 0.5 * Math.sin(Math.min(1, u * 1.6) * Math.PI) * (u < 0.62 ? 1 : 0) + (y1 - Math.min(y0, y1)) * smooth(0.6, 1, u); }, hold: (u, R) => { const w = smooth(0.8, 0.95, u); R.hand_L = { p: H.L, w }; R.hand_R = { p: H.R, w }; }, then: () => { this._up(x1, z1, y1, q.yaw, 0.35, top, top, 1, true); this.slow = 2.4; } }); return true;
+    this._do({ clip: 'hang', T: 0.75 + q.r * 0.13, yaw: q.yaw, fade: 0.2, at: (u, o) => { const k = smooth(0.12, 0.85, u); o.x = x0 + (x1 - x0) * k; o.z = z0 + (z1 - z0) * k; const deep = wet - 1.08 + 0.07 * Math.sin(u * 16); o.y = y0 + (deep - y0) * smooth(0, 0.16, u); o.y += (y1 - o.y) * smooth(0.7, 1, u); }, hold: (u, R) => { const w = smooth(0.8, 0.95, u); R.hand_L = { p: H.L, w }; R.hand_R = { p: H.R, w }; }, then: () => { this._up(x1, z1, y1, q.yaw, 0.35, top, top, 1, true); this.slow = 2.4; } }); return true;
   }
   _scramble(most = 5) {
     const p = this.pos, F = this.F; let best = null, bs = 1e9;
