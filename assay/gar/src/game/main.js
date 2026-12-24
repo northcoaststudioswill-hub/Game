@@ -879,7 +879,8 @@ function knowTick() {
   S['met_' + f.kind] = 1; G.knowAt = G.t + 9; saveLedger(G.ledger); ENV.pop(f.kindName.toUpperCase(), head(f), 'gold'); const r = G.room; ui.sub(null, KNOW[f.kind], { hint: true }); setTimeout(() => { if (G.room === r && G.mode === 'fight') ui.sub(null); }, 4600);
 }
 function clearFoes() {
-  for (const f of [...G.pool, ...G.vpool]) { f.c.root.visible = false; f.trail.on = false; f.hp = 0; f.ai?.drop(); f._att = null; }
+  if (G.unlook) { const u = G.unlook; G.unlook = null; u(); }
+  for (const f of [...G.pool, ...G.vpool]) { f.c.root.visible = false; f.trail.on = false; f.hp = 0; f.ai?.drop(); f._att = null; cue(f, null); }
   hideBosses(); if (GUARDS && !G.walk) for (const f of GUARDS) { f.c.root.visible = false; f.trail.on = false; }
   for (const f of G.pool) if (f.gaveUp) rise(f); roundOver();
   for (const f of [...G.pool, ...G.vpool]) if (f.kit) plain(f); if (G.flung) for (const s of G.flung) s.o.visible = false;
@@ -1840,25 +1841,49 @@ function waiting(room, A) {
   let shot = null, most = -99; for (const [b, s] of [[6.6, 3.2], [5.6, 2.8], [6.2, 2.2], [4.6, 2.4], [5.2, 1.6]]) for (const k of [1, -1]) { const m = open(k, b, s); if (m > most + 0.25) { most = m; shot = [k, b, s]; } }
   const side = shot[0]; { const [x, z] = place(0.2, 1.35, side)[0] || at(0.2, 0); K.pos.set(x, 0, z); K.place(); K.anim.replant(); K.anim.cape?.teleport(); }   /* clear of the slips */
   // the full bodies, stood there: nobody thinks and nobody is hit until the day has begun
-  const real = (f, o, x, z, yaw, L) => { dress(f, o); fresh(f); freshWear(f); f.c.root.visible = true; f.pos.set(x, 0, z); f.facing = yaw; f.place(); f.anim.replant(); f.anim.cape?.teleport(); L.push(f); };
+  const real = (f, o, x, z, yaw, L, kind) => { if (kind) f.kind = kind; dress(f, o); fresh(f); freshWear(f); f.c.root.visible = true; f.pos.set(x, 0, z); f.facing = yaw; f.place(); f.anim.replant(); f.anim.cape?.teleport(); L.push(f); };
   const kinds = [...room.roster]; if (room.type === 'blade' && kinds.includes('d')) { kinds.splice(kinds.indexOf('d'), 1); kinds.unshift('d'); }
   buildRanks(); if (RANKS) {
     const wide = room.type === 'battle' ? 7 : 4, gap = room.type === 'battle' ? 1.15 : 1.75;
     for (let i = 0, k = 0; k < n && i < n * 3; i++) {
       const lead = room.type === 'blade' && !k, r = Math.floor(i / wide), c = i % wide, h = Math.sin(i * 12.9 + room.day * 7.1) * 43758.5, j = h - Math.floor(h), loose = room.type === 'battle' ? 0.2 : 0.95;
       const [x, z] = lead ? at(far - 2.0, 0) : at(far + r * (gap + 0.1) + (j - 0.5) * loose, (c - (wide - 1) / 2) * gap + (r % 2) * gap * 0.4 + (((j * 7) % 1) - 0.5) * loose); if (!lead && !free(x, z)) continue; k++;
-      if (G.pool[k - 1] && FOES[kinds[k - 1]]) { real(G.pool[k - 1], FOES[kinds[k - 1]], x, z, yaw + (j - 0.5) * 0.3, G.foes); continue; }
+      if (G.pool[k - 1] && FOES[kinds[k - 1]]) { real(G.pool[k - 1], FOES[kinds[k - 1]], x, z, yaw + (j - 0.5) * 0.3, G.foes, kinds[k - 1]); continue; }
       out.push({ ...rankOf('t', k), x, z, yaw: yaw + (j - 0.5) * 0.3 }); }
     for (let i = 0; i < (room.allies || 0); i++) { const [q] = place(...[[2.0, 1.0], [3.7, 3.0], [5.2, 1.5]][i % 3], side); if (!q) continue; const [x, z] = q; if (G.vpool[i]) real(G.vpool[i], allyOf(i, Math.min(room.allies, G.vpool.length), room.day || 0), x, z, K.facing, G.allies); else out.push({ ...rankOf('v', i + 2), x, z, yaw: K.facing }); }
     for (const q of [...CROWD.v, ...CROWD.t]) q.c.root.visible = false; RANKS.set(out, G.t);
+    atTheirEase(room, [sx, sz], free);
   }
   const k = side; let [lx, lz] = at(far, 1.1 * k);
   {   /* turned as far his way as it takes to have the whole of him in it */
     const p = cam(k, shot[1] - 0.7, shot[2], 2.9), aK = Math.atan2(K.pos.x - p[0], K.pos.z - p[2]), aF = Math.atan2(lx - p[0], lz - p[2]), d = Math.atan2(Math.sin(aK - aF), Math.cos(aK - aF)), L = Math.hypot(lx - p[0], lz - p[2]);
     if (Math.abs(d) > 0.44) { const a = aK - Math.sign(d) * 0.44; lx = p[0] + Math.sin(a) * L; lz = p[2] + Math.cos(a) * L; } }
+  if (G.unlook) {   /* they are where the thing is, not where a line would stand: back until both ends of it are in, and between the two */
+    const turn = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), ends = (b) => { const p = cam(k, b, shot[2], 2.9), to = (q) => Math.atan2(q.x - p[0], q.z - p[2]), aK = to(K.pos), D = G.foes.slice(0, 3).map(f => turn(to(f.pos), aK)); return [p, aK, Math.min(0, ...D), Math.max(0, ...D)]; };
+    const b0 = shot[1], was = open(k, b0, shot[2]); let e = ends(b0 - 0.7); for (let b = 0.7; e[3] - e[2] > 0.92 && b < 3; b += 0.7) { const n = ends(b0 - 0.7 + b); if (n[3] - n[2] >= e[3] - e[2] || open(k, b0 + b, shot[2]) < Math.min(was, 0) - 0.3) break; shot[1] = b0 + b; e = n; }
+    const [p, aK, lo, hi] = e, now = turn(Math.atan2(lx - p[0], lz - p[2]), aK), a = aK + Math.max(hi - 0.47, Math.min(lo + 0.47, now)), L = Math.hypot(lx - p[0], lz - p[2]), mid = hi - 0.47 > lo + 0.47 ? aK + (lo + hi) / 2 : a; lx = p[0] + Math.sin(mid) * L; lz = p[2] + Math.cos(mid) * L; }
   const look = [lx, H(...at(far, 1.1 * k)) - 1.1, lz];
   const [, b, s] = shot; for (const e of [0, 0.7]) { const p = cam(k, b - e, s, 0); for (const u of [0.9, 2.1]) { const l2 = Math.hypot(lx - p[0], lz - p[2]); tread(p[0] + (lx - p[0]) / l2 * u, p[2] + (lz - p[2]) / l2 * u, 1.1, 1, 0.2); } }   /* no grass up against the glass */
   G.cam.cut([cam(k, b, s, 2.9), look], [cam(k, b - 0.7, s, 2.6), look], 10);
+}
+// Nobody in the picture behind the slips knows he is being looked at (OURS: staging, no words). A patrol, or a blade and his file, is at whatever that ground has them
+// at (AT_IT); a line stands easy with somebody walking up and down in front of it; and Kael and his own only look. He has the blade down: it has not happened yet
+function atTheirEase(room, s, free) {
+  const K = G.kael, big = room.type === 'battle', all = G.foes; G.ease = true; K.pose = null; K.anim.altRate = 0; const eyes = all.length ? [all[0], all[Math.min(all.length - 1, 2)]] : [];
+  if (eyes.length) cue(K, { face: 'mask', look: () => head(eyes[Math.floor(G.t / 3.4) % 2]) });
+  G.allies.forEach((f, i) => { f.atEase = true; f.pose = f.after === 'spent' ? 'ease' : f.after || null; /* (nobody is out of breath yet) */ settled(f); cue(f, { look: i % 2 ? () => head(K) : eyes.length ? () => head(eyes[0]) : null }); });
+  let found = null; if (!big && !AT_IT[room.arena]?.file && all.length > 1) { G.foes = all.slice(0, 3); try { found = foundAt(room); } finally { G.foes = all; } if (found) G.unlook = found.back; }
+  const rest = found ? all.slice(3) : all, OWN = { l: 'leanPole', d: 'easy' }, HOW = [null, 'lowered', 'ease', null, 'slump', 'ease'];
+  rest.forEach((f, i) => { f.atEase = true; f.guarding = false; const n = rest[i + 1] || rest[i - 1], q = Math.floor(i / 2) % 2 ? null : n; f.pose = OWN[f.kind] ?? HOW[(i * 5 + room.day) % 6]; if (!big && q) f.facing += Math.sign(Math.atan2(Math.sin(Math.atan2(q.pos.x - f.pos.x, q.pos.z - f.pos.z) - f.facing), Math.cos(Math.atan2(q.pos.x - f.pos.x, q.pos.z - f.pos.z) - f.facing))) * 0.7;
+    f.place(); settled(f); f.anim.replant(); f.anim.cape?.teleport(); cue(f, { look: q ? () => head(q) : null }); });
+  if (!big || rest.length < 4) return;
+  // up and down in front of them
+  const f = rest[0], yaw = f.facing, dx = Math.sin(yaw), dz = Math.cos(yaw), X = f.pos.x + dx * 1.5, Z = f.pos.z + dz * 1.5, ok = (u) => free(X + s[0] * u, Z + s[1] * u) && firm(X + s[0] * u, Z + s[1] * u, 0.3); let a = 0, b = 0; while (a > -3 && ok(a - 0.4)) a -= 0.4; while (b < 6 && ok(b + 0.4)) b += 0.4; if (b - a < 2.4) return;
+  { const m = rest.map(q => (q.pos.x - X) * s[0] + (q.pos.z - Z) * s[1]); a = Math.max(a, Math.min(...m)); b = Math.min(b, Math.max(...m)); } if (b - a < 2.4) return;
+  f.pos.set(X, 0, Z); f.pose = null; f.place(); settled(f); f.anim.replant(); f.anim.cape?.teleport(); cue(f, { look: null }); let way = Math.abs(b) > Math.abs(a) ? 1 : -1, hold = G.t + 0.8;
+  const step = () => { if (G.preview !== room) { if (G.drive === step) G.drive = null; f.move.set(0, 0); f.atEase = false; return; }
+    const u = (f.pos.x - X) * s[0] + (f.pos.z - Z) * s[1]; if (G.t < hold) { f.move.set(0, 0); return; } if (way > 0 ? u >= b : u <= a) { way = -way; hold = G.t + 1.1; f.move.set(0, 0); f.anim.force = true; return; } strollers([f], [s[0] * way, s[1] * way], 0.85); };
+  G.drive = step;
 }
 // two doors: each one shown as it would be, the ground and the hour, while it is looked at
 function preview(room) {
@@ -5041,7 +5066,7 @@ function loop(now) {
   if (G.mode === 'choice') {
     if (input.mode !== ui.mode) { ui.mode = input.mode; if (ui.mode === 'pad' && ui.choiceI < 0) ui.choiceSel(0); }
     const mx = input.move.x;
-    if (Math.abs(mx) > 0.5) { if (!navHeld) { navHeld = true; ui.choiceSel(ui.choiceI < 0 ? 0 : ui.choiceI + (mx > 0 ? 1 : -1)); } } else navHeld = false;
+    if (Math.abs(mx) > 0.5) { if (!navHeld) { navHeld = true; ui.choiceSel(ui.choiceI < 0 ? (G.preview && mx > 0 ? 1 : 0) : ui.choiceI + (mx > 0 ? 1 : -1)); } } else navHeld = false;   /* (the first of two days is on show already: right is the other one) */
     if ((pressed.has('confirm') || pressed.has('dodge')) && ui.choiceI >= 0) ui.choicePick(ui.choiceI);
   }
   // time: hitstop freezes the fighters, slow-motion eases out
