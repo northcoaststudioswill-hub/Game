@@ -5,6 +5,7 @@ It climbs a stair of five floors, beats a master on each, and eats or spares the
 what it is; make it deeper, richer and better made. He plays on a computer and in the Claude app on a phone.
 
 ## Rules that never bend
+
 1. Every attack glints, then lands `sim.glint` seconds later, exactly on its ground mark. Gold can be parried, red must be dodged.
 2. The camera is never the player's job.
 3. Nothing has a human skeleton. Bodies are tentacle, shell, stilt, bell, string. Movement is planted feet, strands and springs.
@@ -15,7 +16,9 @@ what it is; make it deeper, richer and better made. He plays on a computer and i
 8. Everything works with keyboard and mouse, gamepad, and touch, at 390x844, 740x360 and 1280x720. Tap targets 44px, no text under 13px.
 
 ## Where it is: 1.1
+
 Eight floors, eleven swords, seventeen masters, a story in ten chapters, and since 1.1 a second game inside it. The owner has said "keep going" throughout. What he has said before outranks anything below:
+
 - What he loves most is "the swords and how they hit". Never dull it.
 - The hero should be "really slimy", and is. Any new limb, on anybody, has to be as good as the hero's: he hates amateur bodies, arms and shoulders above all.
 - He has asked more than once for more animation: strikes, blocks, hits, reactions, everybody.
@@ -24,12 +27,14 @@ Eight floors, eleven swords, seventeen masters, a story in ten chapters, and sin
 - Only bots have played it. So do not build on the belief that any of it feels right.
 
 1.1 came in four pieces, and their files are still named for them. These are who owns what:
+
 - `hit*.js`: how it feels to cut, parry, be cut and fall, for every sword and every body.
 - `pell*.js`: being Pell. `led.pellrun` is everything about it; `sim.pellrun` and `pell.on` say that it is happening. Nothing of the ordinary hunt may be touched by it.
 - `first*.js`: teaching, helping, one voice, touch, and the map of the shore.
 - `live*.js`: weather, hours, what is hidden, slates on the stair, evenings, the light. Pell walks through the same weather, as scenery only (`pellDay` in `liveplay.js`).
 
 What went wrong when four branches met before, so do not repeat it:
+
 - The same name used for two things on a shared object, every round (`squid.worn`, `grow`, `sim.look`, two creatures both called `pod`, a bot writing `atk.key`). Prefix every field you add to `sim`, `sim.p`, `run`, a rig or `led` with your branch's name.
 - Two pieces both showing something new on the same day. Everything new goes through `unfold`, one thing a visit.
 - A shared number changed for one mode broke another. If you must change one, run `test/bot.mjs`, `test/deep.mjs`, `test/road.mjs` and say so.
@@ -41,6 +46,7 @@ What went wrong when four branches met before, so do not repeat it:
 - `src/main.js` is where everything collides. Hook in with one object made once (see `depths`, `coast`, `ring`, `kid`) and one-line calls.
 
 Replays: a fight is its start and what was pressed.
+
 - Files that decide a fight import `{ Exact as Math }` from `./exact.js`, and never use `Math.random`, `Date` or `performance`.
 - Anything that lasts and changes a fight goes in `KEEP`, `SIDE` or `RUN` in `src/replay.js`. New foes must pass `mendStart` there. Add a case to `test/replay.mjs`.
 - Ground is `sim.A`, never `ARENA`. New ground goes in `LAND` in `src/roadsim.js` or the same shape.
@@ -48,6 +54,7 @@ Replays: a fight is its start and what was pressed.
 `node test/all.mjs` must pass before you finish: about 1240 checks today. The page must stay under 3.9 MB, and under 1.25 MB sent.
 
 ## The shape of the whole, and `tale.finale()`
+
 `src/tale.js` holds one table, `CHAPTERS`: what the player is wondering, when it opens, when it is answered, what it changes on the shore and
 on the stair. `src/taletalk.js` has its words, `src/talepeople.js` the stories of the people who live here, `src/taleplay.js` puts it on the page.
 The story: the one you ate was on her way up the stair to find another student, who had a whistle and was frightened of a door. Your arm
@@ -55,6 +62,7 @@ writes at night, in her hand, in the sand at the foot of the stair. That writing
 The one with the whistle was eaten by The One Who Ate First. She never got through the door. It is behind the chair.
 
 Whoever makes the last ending has one hook, `tale.finale()` (on the `tale` that already exists in `main.js`, and on `__ets.tale`). It returns plain data:
+
 ```
 { ready,        // the last chapter is open: the way behind the chair may be opened
   brings: { scarf, words, pupil },  // what you carry up: the scarf from the coast, five words from under the step, somebody to follow you
@@ -69,7 +77,9 @@ Whoever makes the last ending has one hook, `tale.finale()` (on the `tale` that 
   tune,         // 'uplast'
   done(how) }   // call it once, when the last scene is over. how: any short id. It opens the epilogue, which plays at the next homecoming
 ```
+
 ### The order, what next, and people
+
 - Chapters: one line each in `CHAPTERS`. Down the middle: `bite` `student` `chair` `water` `night` `door` `after`. At the side, any order: `raft` `step` `kid`.
   The night comes when all three are answered, or when two are and you have been home three more times. Every one but the first has a page (`PAGES`) with a picture for
   each line (`src/talescenes.js`), told as you come home, through `unfold` (`t_student`, `t_chair` ...), so a page is the one new thing that day.
@@ -81,6 +91,7 @@ Whoever makes the last ending has one hook, `tale.finale()` (on the `tale` that 
 - Tests that come home and are not about the story: `open()` in `test/lib.mjs` turns the pages off (`story.mute`). Pass `story: true` to have them.
 
 ### Music and sound
+
 - A theme plays its form three times, arranged differently each time (`compile` in `src/score.js`), with eight bars worked out from its own first line. Write only `A` and `B`.
   `over` is a second tune on top. `modes` is a mode for each time round. `at: 1` is a place, and changes the air as well as the tune.
 - `A.follow(sim, dt)` works out how hot the fight is. Drums, bass and tune lean in and out by themselves; nothing else has to be told.
@@ -96,17 +107,20 @@ Until then it never points at the door, and ends without it. Tunes for the new f
 To give one to a master or a place: `MAP.yourid = 'upm1'`. Its ambience is `AIR.yourid = 'heights'`.
 
 ## When things turn up
+
 `src/unfold.js` is the one table of what a player meets and in what order. Nothing new shows before its turn, one idea at a time, and a save
 from before never loses what it had. To add a feature:
+
 1. One line in `STEPS`: `{ id: 'road', at: 'home', when: (c) => c.homes >= 5, since: 2 }`. `at` is where it can first turn up: `room`, `grow`,
    `door` or `home`. Put it where it belongs in the order: when two are ready, the higher one goes first and the other waits a beat.
 2. Ask `unfold.has('road')` in `main.js` (or pass `has: (k) => unfold.has(k)` to your object) before you show anything of it.
    `unfold.fresh('road')` is true at the moment it opens, so put it in front of them then. An id that is not in the table is always on.
-Then run `node test/unfold.mjs`, and `node test/hunts.mjs new` to read the log of what a new player meets, hunt by hunt.
-Give anything new this round `since: 3` and leave `ROUND` alone, so that people with older saves meet it one thing at a time too. Test that.
-Aim for nothing at all in the first two hunts, and at most two new things in any later one.
+   Then run `node test/unfold.mjs`, and `node test/hunts.mjs new` to read the log of what a new player meets, hunt by hunt.
+   Give anything new this round `since: 3` and leave `ROUND` alone, so that people with older saves meet it one thing at a time too. Test that.
+   Aim for nothing at all in the first two hunts, and at most two new things in any later one.
 
 ## Weather, hours, and what lives there (`live*.js`)
+
 - Where you are has an hour and a weather: `airOf(run)` on the stair, `shoreAir(day)` at home, `{ h, w }`. A hunt starts at some hour and each floor is one later.
   How they look is `INKS`, `THROUGH` and `FALL` in `src/livesky.js`, and comes into `world.js` only through `AIRS`. A new floor gets a passable set by itself;
   give it a line in each for a good one, then run `node test/colour.mjs`, which looks at every floor in all sixteen.
@@ -122,6 +136,7 @@ Aim for nothing at all in the first two hunts, and at most two new things in any
 - An evening is one entry in `src/liveevenings.js`. A slate on the stair is one line in `SLATES`, and is named after the trial it leads to.
 
 ## Panels and bodies
+
 - `src/ui.css` comes last and wins. A new panel is a `.panel` holding `.in` or `.sheet`, with `.pick`, `.opt` or `.big` to choose from, one `.btn`
   for what you most likely want and `.btn.alt` for the rest. Leave sizes, edges, shadows and focus to it. No inline colours on buttons.
 - Any `Squid` is slime. `you.goo.shove(x, y, z)` pushes the soft part, `goo.string(A, B)` ties a string between two moving places,
@@ -129,8 +144,10 @@ Aim for nothing at all in the first two hunts, and at most two new things in any
 - On a dark floor marks have a pale edge. After changing any floor or body colour run `node test/colour.mjs`.
 
 ## Menus (`menu*.js`)
+
 The owner looked at 1.1 and said: "We need this full game menus and everything built out." The fighting had been given everything and the menus were cream boxes full of
 text in the middle of a dimmed screen. That is over. What replaces it is one system, and everything that is not the fight goes into it.
+
 - **You cut what you choose.** `menu.word()` is a big word; the one you are on is on a red slab, and the one you pick is cut in two along the line of the sword (`menu.cut`).
   Big words are for deciding where to go. Inside a page, use rows, tiles and buttons, which are quick.
 - **Paper, cut at the angle of the sword, right across the screen.** Never a box in the middle, never a dimmed game behind text. `leaf`: slim, half, wide, full, none.
@@ -142,11 +159,22 @@ text in the middle of a dimmed screen. That is over. What replaces it is one sys
 - Words: sentence case, short, in the game's voice, but a menu says plainly what a button does. "Leave the hunt", never a riddle. Numbers mean something or are not shown.
 - Still true: nothing is shown before its turn (`c.has(id)`); what is locked may be a shape with a hint only if the thing it hints at has been met. A new player sees few things.
 - Must work with mouse, keys only, pad only and one thumb; at 1280x720, 1920x1080, 740x360, 390x844 and with the text size at its largest; with movement off. 44 px to touch.
+- **A fight in the gap** is `bout(menu, 'its name', { foe, steps, hand, on ... })` (`menubout.js`): the real rules and the real bodies going round by themselves. `menu.look()` it.
+  Use it to show anything about fighting. Its blows are written the way `data.js` writes them, and `hand(i, b)` is what is pressed.
+- Options: a line in `ROWS` and something in `SHOW` (`menuopts.js`), a line in `DEF` and a check in `clean()` (`options.js`). Nothing may be there that does nothing,
+  and `test/set.mjs` moves every one of them.
+- Practice is `sets.yard` (`menuyard.js`): `yard.show({ who, str, still, red })` goes straight in, laid out like that, and comes back to the page it was called from.
+  While `yard.on`, nothing is counted: no deeds, no marks, no time, no tape. Keep it so.
+- The cards in a hunt keep their ids and are paper too (`menucards.js`, `menuset.css`). A button there with `data-k` is shown: a growth on your own body, a door by
+  what is behind it (`GLIMPSE`). A new sort of door wants a line there, or it is only a lit doorway.
+- What nobody else writes down for the records is `led.setrec` (`menurecords.js`).
 - `panel` is 'menu' for all of them. A press by a script (`el.click()`) skips the cutting, so tests stay quick.
 
 ## The shore has a map: ask it for a place
+
 `src/firstplots.js` is where everything on the shore stands. It is a long island now, the camera goes with you, and it is only as big as the people on it.
 It has quarters, each round something you can see from far off: `foot` (of the stair) `fire` `school` `front` `stage` `loom` `harbour` `terrace`.
+
 - To put something down, in any `build(S)` or `HERE[id]`: `const [x, z] = S.plot('kettle', { in: 'fire', r: 0.6 })`. `r` is how much room it takes. You get a clear
   bit of sand in that quarter, off the paths and not in front of anybody's face, and whatever asks later goes round it. `at: [x, z]` asks for as near as it can get to
   there, `from: 'abbot'` for beside somebody. Then `S.put` and `S.thing` as before. Please do not write coordinates down anywhere else.
@@ -157,10 +185,12 @@ It has quarters, each round something you can see from far off: `foot` (of the s
 - People out of the picture are not updated: `act` still runs, the rig does not.
 
 ## One voice
+
 Words over a fight go through one queue, `first.air` (`src/firstplay.js`): `banner(a, b)` as ever, or `air.put(kind, key, seconds, on, off, pri)`. They wait for each other, and
 for whatever is being taught. A banner that cannot wait (a master's second lesson) has `pri` 2. Never show and hide a message of your own.
 
 ## Helping without saying so
+
 - `src/firsthand.js`: `sim.firstH`, 0 to 1, is how much quiet help a fight is given. It comes from falls in this room and from what earlier rooms said (`led.first.carry`), it is fixed before
   the fight starts, and it is on the tape. It makes the glint longer (a blow still lands exactly at `sim.glint`), and gives time in a few other places: one table, `GIVE`. At 0 nothing is different.
   New blows get it for free if they use `sim.glint`. Bots have it too: `ease(sim, fell, parry, carry)`.
@@ -168,11 +198,14 @@ for whatever is being taught. A banner that cannot wait (a master's second lesso
 - The first hunt of all has rooms of its own (`ROOMS` in `firsthand.js`, `run.firstW`), and starts with Mother Reed. Nothing new in the first two floors.
 
 ## Voice
+
 Dry, brief, tender. Things are strange and nobody remarks on it. Jokes come from people being themselves, never from winking.
 Short sentences. No exposition, no lore names to memorise, no em dashes. Read `HEARD`, `POOLS` and `STRANGERS` in `src/data.js` for the pitch.
 
 ## Testing
+
 You cannot play it in real time, so prove things:
+
 - `node build.mjs`, then `node test/shots.mjs 'tag:js'` for screenshots (they land in `out/`). `G` is `window.__ets`; `adv(n)` steps n frames. **Look at the pictures** with the Read tool. A thing you have not looked at is not done.
 - `node test/bot.mjs 24` for balance: better skill must do better, every difficulty finishes, `new @ swim` dies about 1 to 3 times a run.
 - `node test/play.mjs eat|spare|rush good swim 55` plays the real page; `FROM=3` starts at floor 4. `node test/input.mjs`, `node test/audio.mjs`.
@@ -180,6 +213,7 @@ You cannot play it in real time, so prove things:
 - Never delete with a variable in the path (`rm $X/*`). Write to a new folder instead.
 
 ## Sharing the code
+
 Work only in your own worktree and branch. Commit often with plain messages. Do not push, do not merge, do not publish, do not touch other folders.
 Do not commit `dist/`: leave it as it was (`git checkout -- dist` before you commit). Run `npx prettier --write` on files you changed.
 Prefer new files over growing shared ones, and keep edits to `src/main.js` and `src/index.html` small and grouped, because all four branches get merged.

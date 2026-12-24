@@ -1369,6 +1369,9 @@ button.setbar:focus-visible {
     opacity 0.16s !important;
 }
 .panel > .halfword.halfword.halfword {
+  position: fixed !important;
+  margin: 0 !important;
+  min-height: 0 !important;
   max-height: none;
   z-index: 40;
   transition: none;
@@ -1378,14 +1381,14 @@ button.setbar:focus-visible {
 .panel > .pick.halfword.a.a.a,
 .panel > .opt.halfword.a.a.a,
 .panel > .big.halfword.a.a.a {
-  clip-path: polygon(0 0, 100% 0, 100% 38%, 0 66%);
-  animation: hwa 0.3s cubic-bezier(0.1, 0.7, 0.4, 1) forwards;
+  clip-path: polygon(0 0, 100% 0, 100% 38%, 0 66%) !important;
+  animation: hwa 0.34s cubic-bezier(0.1, 0.7, 0.4, 1) forwards !important;
 }
 .panel > .pick.halfword.b.b.b,
 .panel > .opt.halfword.b.b.b,
 .panel > .big.halfword.b.b.b {
-  clip-path: polygon(0 66%, 100% 38%, 100% 100%, 0 100%);
-  animation: hwb 0.3s cubic-bezier(0.1, 0.7, 0.4, 1) forwards;
+  clip-path: polygon(0 66%, 100% 38%, 100% 100%, 0 100%) !important;
+  animation: hwb 0.34s cubic-bezier(0.1, 0.7, 0.4, 1) forwards !important;
 }
 .panel > .halfword::before {
   display: none;

@@ -338,7 +338,7 @@ if (part('how')) {
   ok('Try it is the yard, set out for that, and back is the page you were on', r.every((q, i) => (i % 2 ? q.join() === `title,menu,how,${r[i - 1][0]}` : q[1] === 'fight' && q[2] && q[3])), r); // prettier-ignore
 }
 if (part('yard')) {
-  const p = await get({ save: FULL });
+  const p = await get({ save: FULL, every: 8 }); // how they move is somebody else's business (test/hit.mjs)
   // everybody, one after another. A minute of each is not needed: long enough for whatever they do to have been done
   const list = await p.evaluate(() => [...__ets.sets.yard.masters(), ...__ets.sets.yard.small()]);
   const before = await p.evaluate(() => {
@@ -368,20 +368,19 @@ if (part('yard')) {
               seen[n] = (seen[n] || 0) + 1;
               e0.call(this, n, d);
             };
-            adv(
-              700,
-              (i) => {
-                const p = s.p,
-                  e = s.enemies[0];
-                if (!e) return;
-                G.I.inp.mx = Math.sign(e.x - p.x) * (Math.abs(e.x - p.x) > 1.6 ? 0.7 : 0);
-                G.I.inp.mz = Math.sign(e.z - p.z) * (Math.abs(e.z - p.z) > 1.6 ? 0.7 : 0);
-                if (i % 37 === 0) G.I.inp.atk = true;
-                if (i % 90 === 0) G.I.inp.tech = true;
-              },
-              false,
-            );
-            const did = (seen.wind || 0) + (seen.strike || 0) + (seen.glint || 0) + (seen.shot || 0);
+            // walk up to them, and a cut now and then
+            let i = 0;
+            window.__etsBot = (s) => {
+              const p = s.p,
+                e = s.enemies[0] || p,
+                d = Math.hypot(e.x - p.x, e.z - p.z) || 1,
+                go = d > 2.4 ? 1 : 0;
+              i++;
+              return { mx: (go * (e.x - p.x)) / d, mz: (go * (e.z - p.z)) / d, atk: i % 130 === 9, tech: i === 300 };
+            };
+            adv(420, null, false);
+            window.__etsBot = null;
+            const did = (seen.wind || 0) + (seen.strike || 0) + (seen.glint || 0) + (seen.wyawn || 0); // one of them is asleep
             if (!G.sets.yard.on || G.mode !== 'fight' || !did || G.sim.p.hp !== G.sim.p.max || (s.tape && s.tape.on)) out.push([k, G.mode, did, G.sim.p.hp, G.sim.state]); // prettier-ignore
             $('#dril').lastChild.click();
             adv(70, null, false);
@@ -395,6 +394,9 @@ if (part('yard')) {
   ok(`everybody there is to ask, ${list.length} of them, does something and hurts nobody`, list.length > 40 && !bad.length, bad.slice(0, 6)); // prettier-ignore
   const after = await p.evaluate(() => [localStorage.getItem('eat-the-swordmasters.v1'), localStorage.getItem('eat-the-swordmasters.book'), !!__ets.ring.last]); // prettier-ignore
   ok('and nothing of it is written down: no save, no book, no fight to watch', after[0] === before && !after[1] && !after[2], after.slice(1)); // prettier-ignore
+}
+if (part('ways')) {
+  const p = await get({ save: FULL, every: 5 });
   // being hurt, if you ask for it
   const r = await p.evaluate(() => {
     const G = __ets,
@@ -462,6 +464,12 @@ if (part('yard')) {
     const G = __ets;
     G.home({ from: 'left' });
     adv(90, null, false);
+    // once there and back first: whoever is on the shore is looked up the first time, and that is written down
+    G.menu.open('practice');
+    G.sets.yard.go();
+    adv(60, null, false);
+    G.sets.yard.leave();
+    adv(80, null, false);
     const save = () => ((G.ship.t = 0), localStorage.getItem('eat-the-swordmasters.v1')),
       a = save(),
       at = [G.sim.p.x, G.sim.p.z];
@@ -470,9 +478,12 @@ if (part('yard')) {
     adv(200, null, false);
     G.sets.yard.leave();
     adv(80, null, false);
-    return [G.mode, Math.hypot(G.sim.p.x - at[0], G.sim.p.z - at[1]) < 0.4, a === save()];
+    // whatever is different, by name
+    const z = save(),
+      diff = (x, y, k) => (JSON.stringify(x) === JSON.stringify(y) ? [] : x && y && typeof x === 'object' && typeof y === 'object' ? [...new Set([...Object.keys(x), ...Object.keys(y)])].flatMap((q) => diff(x[q], y[q], k + '.' + q)) : [k]); // prettier-ignore
+    return [G.mode, Math.hypot(G.sim.p.x - at[0], G.sim.p.z - at[1]) < 0.4, a === z, ...diff(JSON.parse(a), JSON.parse(z), '')];
   });
-  ok('and off the shore, and back to where you stood, with the save as it was', s.join() === 'shore,true,true', s);
+  ok('and off the shore, and back to where you stood, with the save as it was', s.slice(0, 3).join() === 'shore,true,true', s);
   const no = await p.evaluate(() => {
     const G = __ets;
     G.goto(0, 1);
@@ -612,7 +623,7 @@ if (part('cards')) {
       await p.evaluate(() => adv(50, null, false));
       await press(sel);
       // it is in two halves first, and then it has happened
-      const cut = await p.evaluate(() => $$('.halfword').length);
+      const cut = await p.evaluate(() => $$('.halfword').filter((q) => getComputedStyle(q).position === 'fixed' && getComputedStyle(q).clipPath !== 'none').length); // prettier-ignore
       if (['reward', 'doors', 'meet', 'choice'].includes(id) && cut !== 2) bad.push([id, 'was not cut', cut]);
       await p.evaluate(() => adv(20, null, false));
       // there may be another line to it

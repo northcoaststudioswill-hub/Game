@@ -97,9 +97,13 @@ export class Options {
   page(box, tab) {
     this.draws = [];
     this.tab = tab;
+    // while everything is held still the music is in the next room (audio.js hush). Not while you are asking how loud it is
+    this.c.A.hush(tab !== 'sound' && this.c.paused());
     if (tab === 'keys') return this.keys(box);
     if (tab === 'copy') return this.copy(box);
     box.append(...ROWS[tab].filter((R) => !R.at || R.at(this.c.I.device)).map((R) => this.row(R)), this.undo(tab));
+    // somewhere to feel the difference
+    if (tab === 'fight') box.lastChild.append(this.m.btn('yard', 'Try it in the practice yard', () => this.m.open('practice'), { id: 'o-yard' })); // prettier-ignore
     // the way in is what it is set to, and not whatever button comes first
     const f = box.querySelector('input,[aria-pressed=true]');
     if (f) f.dataset.first = 1;
@@ -231,6 +235,7 @@ export class Options {
     }
     art.append(picture(d, { I, opt: this.o, press: (a) => list.querySelector(`[data-bind="${d}.${a}"]`)?.click() }));
     box.append(seg, art, say, list, ...(d === 'kb' ? [] : ROWS[d === 'pad' ? 'pad' : 'glass'].map((R) => this.row(R))), this.undo('keys')); // prettier-ignore
+    box.lastChild.append(m.btn('how', 'What they are for', () => m.open('how'), { id: 'o-how' }));
   }
   // the next thing pressed is for this
   ask(d, a) {
@@ -364,6 +369,7 @@ export class Options {
     this.dev = this.pick = this.k = null;
     this.msg = '';
     $('setcap')?.remove();
+    this.c.A.hush(this.c.paused());
     this.c.gone();
   }
 }

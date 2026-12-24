@@ -2441,6 +2441,7 @@ const sets = new Sets(menu, {
   sim: () => sim,
   run: () => run,
   try: tryOn,
+  paused: () => paused,
   has: (k) => unfold.has(k),
   title: () => diffUI(),
   go: (k) => (menu.S[k] ? menu.open(k) : ship[k]()), // whatever has not become a page yet
@@ -2452,7 +2453,7 @@ const sets = new Sets(menu, {
   stop: (v) => ((paused = v), A.hush(v)),
   out() {
     const p = sim.p,
-      k = { mode, from: menu.from, at: [p.x, p.z, p.a], live: mode === 'fight' && run ? ring.freezeFrame() : null, world: world.args, tune: A.now(), clock }; // prettier-ignore
+      k = { mode, from: menu.from, at: [p.x, p.z, p.a], live: mode === 'fight' && run ? ring.c.freezeFrame() : null, world: world.args, tune: A.now(), clock }; // prettier-ignore
     paused = false;
     A.hush(false);
     menu.shut(null);
@@ -2463,7 +2464,7 @@ const sets = new Sets(menu, {
     if (!k || k.mode === 'shore') return home({ from: 'ring', yard: k ? k.at : null, then });
     wipe(() => {
       if (!k.live) return (run = null), title(), then(); // prettier-ignore
-      ring.thaw({ ...k.live, on: null, panel: k.from });
+      ring.c.thaw({ ...k.live, on: null, panel: k.from });
       world.set(...k.world);
       A.music(k.tune.id, k.tune.l);
       A.hush(true);

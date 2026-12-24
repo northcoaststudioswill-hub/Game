@@ -301,7 +301,10 @@ export class RingSim extends Sim {
     const { str, ph, still } = this.R;
     this.p.meter = Math.max(this.p.meter, 1);
     // somebody small has been eaten. There is another
-    if (!this.enemies.some((e) => e.st !== 'dead') && this.endT > 0.5) ((this.endT = 0), this.stand(this.from.foes));
+    if (this.endT > 0.5) {
+      this.endT = 0; // and it is never over, however fast asleep they are
+      if (!this.enemies.some((e) => e.st !== 'dead')) this.stand(this.from.foes);
+    }
     for (const e of this.enemies) {
       if (still) e.cool = 1;
       if (!this.alive(e) && e.st !== 'broken') continue;

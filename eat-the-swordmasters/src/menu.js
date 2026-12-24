@@ -281,10 +281,15 @@ export class Menu {
       L = ['a', 'b'].map((c) => {
         const q = b.cloneNode(true);
         q.className += ' halfword ' + c;
+        // what it was wearing may have been its own, by name
+        if (home !== document.body)
+          ((q.style.background = st.backgroundColor),
+            q.style.setProperty('--pc', st.getPropertyValue('--pc')),
+            q.style.setProperty('color', st.color, 'important'));
         q.removeAttribute('id');
         q.tabIndex = -1;
         q.setAttribute('aria-hidden', 'true');
-        q.style.cssText = `left:${r.x / z}px;top:${r.y / z}px;width:${r.width / z}px;height:${r.height / z}px;font:${st.font};padding:${st.padding};zoom:${z}`; // prettier-ignore
+        q.style.cssText += `;left:${r.x / z}px;top:${r.y / z}px;width:${r.width / z}px;height:${r.height / z}px;font:${st.font};padding:${st.padding};zoom:${z}`; // prettier-ignore
         return q;
       }),
       s = el('i', 'slashline');

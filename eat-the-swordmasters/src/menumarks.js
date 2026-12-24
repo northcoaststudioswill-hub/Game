@@ -52,6 +52,7 @@ export class Marks {
       leaf: () => 'wide',
       body: (box) => this.wall(box),
       view: (k) => this.hold(k),
+      foot: () => [['tech', 'Records', () => menu.open('records')]],
       out: () => ((this.fresh = null), $('setbig')?.remove()),
     });
   }
