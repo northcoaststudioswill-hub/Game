@@ -187,6 +187,8 @@ export class Strands {
   get on() { return this.runs.some((r) => r.phase === 'play' && r.close); }
   /** Has she stopped to watch one, or taken a hand in it? The clock goes at half its pace then (game.js), and not for somebody hurrying by. */
   get kept() { return this.runs.some((r) => r.phase === 'play' && r.close && (r.taken || r.still > 0.8)); }
+  /** Where the people in it are, for the camera to lean towards while she stands and watches. */
+  get view() { const r = this.kept && !this.G.player.move.high && this.runs.find((q) => q.phase === 'play' && q.close && q.still > 0.8); return r ? r.middle(this.mid ||= new THREE.Vector3()) : null; }
   /** Is this person at one? Rain, curfew and habit don't send them home; the story does. */
   holds(c) { return !!c.doing?.strand; }
   /** Whoever a moment wants today doesn't run down by chance. */

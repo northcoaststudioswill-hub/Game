@@ -951,7 +951,7 @@ function tick(now) {
   if (P.state === 'seated' || P.state === 'sitdown') focus.y += 0.15;
   G.cam.quiet = !!G.dialog?.c || title; // someone else decides what fades
   const FV = G.fight.view(paused ? 0 : rawDt, focus, I); // a fight has a camera of its own, through the same rig (fight/cam.js)
-  G.cam.update(rawDt, focus, I, FV ? FV : P.move.owns && !G.dialog ? P.move.view(P.moving) : { moving: G.dialog || P.state !== 'free' ? 0 : P.moving, yaw: P.body.yaw, flow: G.dialog ? 0 : P.move.flow });
+  G.cam.update(rawDt, focus, I, FV ? FV : P.move.owns && !G.dialog ? P.move.view(P.moving) : { moving: G.dialog || P.state !== 'free' ? 0 : P.moving, yaw: P.body.yaw, flow: G.dialog ? 0 : P.move.flow, watch: G.dialog || G.fight.busy ? null : G.strands.view });
   G.fight.after(camera, paused ? 0 : rawDt);
   if (title) G.ui.menu.camera(G.unpolished.length ? 0 : rawDt, /* holds still until the faces are done */ camera, G.world, !G._title); else G.ui.talkcam.update(rawDt, camera);
   if (G._title !== title) { G._title = title; if (!title) G.cam.cur = null; }

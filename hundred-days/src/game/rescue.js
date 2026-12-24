@@ -67,8 +67,8 @@ export class RescueSprint {
       if (c.state !== 'rundown') continue;
       if (!this.waiting.has(c)) this.waiting.set(c, 0);
       const w = this.waiting.get(c);
-      // time spent on someone else's rescue doesn't count against them
-      if (w !== null && !this.cur) this.waiting.set(c, w > MAX_WAIT ? null : w + ctx.gameDt);
+      // time spent on someone else's rescue, or on watching a little story, doesn't count against them
+      if (w !== null && !this.cur && !this.game.strands?.kept) this.waiting.set(c, w > MAX_WAIT ? null : w + ctx.gameDt);
     }
   }
 
@@ -85,7 +85,7 @@ export class RescueSprint {
     const G = this.game, P = G.player;
     // a rescue the game was saved in the middle of goes on from there
     const was = this._was; if (was && ctx.day === was.day) { this._was = null; const c = G.citizens.find((q) => q.dna.id === was.id); if (c?.state === 'rundown') { this.waiting.set(c, null); this.cur = { c, limit: was.limit, left: was.left, wind: was.wind, tick: 0 }; (this.cart ||= new Cart(G)).come(c.pos); return; } }
-    if (!this.waiting.size || ctx.fast >= HURRY || G.dialog || G.fadeTo || G.action.owner || G.action.busy || G.errands.race || ctx.hour >= 19.8) return;
+    if (!this.waiting.size || ctx.fast >= HURRY || G.dialog || G.fadeTo || G.action.owner || G.action.busy || G.errands.race || G.strands?.kept || ctx.hour >= 19.8) return;
     if ((P.state !== 'free' && P.state !== 'seated') || P.energy < 0.25) return;
     let best = null, bt = Infinity;
     for (const [c, w] of this.waiting) if (w !== null) { const t = this._runTime(c); if (t < bt) { bt = t; best = c; } }

@@ -197,6 +197,10 @@ export class FollowCam {
     const tall = this.camera.aspect < 0.8 ? 1 : 0, dist = Math.min(this.zoomed * (1 + 0.14 * this.run + 0.16 * this.up + 0.75 * this.far + (0.14 + 0.1 * tall) * this.wide + 0.06 * this.flow), room ? room.camDist : auto?.near || 99);
     const lead = (this.lead ||= new THREE.Vector3()), on = this.up * (auto?.moving ? 1 : 0.25) * 1.15; if (auto) lead.x += (Math.sin(auto.yaw) * on - lead.x) * ease(2.2, dt), lead.z += (Math.cos(auto.yaw) * on - lead.z) * ease(2.2, dt);
     if (this.up > 0.01) { const n = Math.hypot(lead.x, lead.z), f = n > 0.05 ? Math.min(1, Math.max(0, this.world.rayLimit(focus, lead.x / n, 0, lead.z / n, n + 0.4, 0.1) - 0.4) / n) : 0; this.room = (this.room ?? 1) + (f - (this.room ?? 1)) * ease(f < (this.room ?? 1) ? 16 : 2, dt); this._focus.copy(focus).addScaledVector(lead, this.room); } else this._focus.copy(focus);
+    // she has stopped to watch something: the camera stays where it is, turns a little towards them, and looks closer. It lets go as soon as she moves or looks elsewhere
+    const at = !room && !snap && auto?.watch, wx = at ? at.x - focus.x : 0, wz = at ? at.z - focus.z : 0, wd = Math.hypot(wx, wz), ahead = wd > 1.5 && wd < 15 && -(wx * Math.sin(this.yaw) + wz * Math.cos(this.yaw)) / wd > 0.35;
+    const look = (this.look ||= new THREE.Vector3()); this.watch = snap ? 0 : (this.watch || 0) + ((ahead ? 1 : 0) - (this.watch || 0)) * ease(ahead ? 1 : 2.4, dt);
+    if (ahead) look.lerp(this._p.set(wx, 0, wz).multiplyScalar(Math.min(0.55, 4 / wd)), ease(3, dt)); if (this.watch < 0.005) this.watch = 0;
     if (this.idle > 1.1 && auto && !room) { const want = auto.pitch ?? null; if (want !== null) { this.pitch += (want - this.pitch) * ease(auto.quick ? 2.6 * auto.quick : 0.9, dt); this.tipped = true; } else if (this.tipped) { this.pitch += (0.23 - this.pitch) * ease(1.2, dt); if (Math.abs(this.pitch - 0.23) < 0.02) this.tipped = false; } } else if (this.idle < 0.05 && !up) this.tipped = false;
     const side = this.camera.aspect > 1 ? 0.2 + 0.075 * Math.min(dist, 6) : 0; // portrait screens keep her centred
     this.fall = auto?.fall || 0; this._place(dt, this._focus, this.yaw, this.pitch, dist, 0.3, side, snap);
@@ -239,8 +243,8 @@ export class FollowCam {
     const cam = this.camera;
     cam.position.set(p.x + dx * this.curDist, p.y + dy * this.curDist, p.z + dz * this.curDist);
     cam.position.y = Math.max(W.floor(cam.position.x, cam.position.z) + 0.25, cam.position.y);
-    cam.lookAt(p);
-    const fov = (cam.userData.fov || 50) + 3.5 * this.run + 4.5 * (this.flow || 0);
+    if (this.watch) p.addScaledVector(this.look, this.watch); cam.lookAt(p);
+    const fov = (cam.userData.fov || 50) + 3.5 * this.run + 4.5 * (this.flow || 0) - (cam.aspect < 0.8 ? 11 : 8) * (this.watch || 0);
     if (Math.abs(fov - cam.fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix(); }
     if (!this.quiet) W.updateFades(dt, cam.position, this._p.set(c.x, c.y - 0.1, c.z), snap);
   }
