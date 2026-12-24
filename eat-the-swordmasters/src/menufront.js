@@ -156,7 +156,7 @@ export class Front {
     this.c.A.start();
     this.c.A.play('ok');
     this.slide();
-    this.hush = performance.now() + 220; // and that press was only that
+    this.hush = 0.22; // and that press was only that
     return true;
   }
   skip() {
@@ -222,7 +222,7 @@ export class Front {
       f();
     }
     if (menu.cutting && p === 'title') this.quiet(i); // one word at a time
-    if (this.hush > performance.now()) this.quiet(i);
+    if (this.hush > 0) ((this.hush -= dt), this.quiet(i));
     if (i.any && this.c.I.device === 'pad' && (this.att || this.waiting) && this.touched()) this.quiet(i);
     if (this.att) return this.attract(dt);
     if (menu.on && menu.d.frame && $('mn-ask').hidden && !menu.going) menu.d.frame(i);
@@ -341,6 +341,6 @@ export class Front {
     c.uncover();
     c.title();
     this.slide();
-    this.hush = performance.now() + 220;
+    this.hush = 0.22;
   }
 }
