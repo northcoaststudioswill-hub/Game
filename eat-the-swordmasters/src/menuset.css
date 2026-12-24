@@ -1899,6 +1899,16 @@ body[data-panel='doors'] #floats {
 #mn-f button {
   flex: none;
 }
+/* held upright there is room for two lines of small words, and none for sliding */
+@media (max-aspect-ratio: 9/10) {
+  #mn-f {
+    white-space: normal;
+    overflow: visible;
+  }
+  #mn-f button {
+    flex: 0 1 auto;
+  }
+}
 #mn-b .word {
   min-height: 44px;
 }

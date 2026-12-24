@@ -230,7 +230,7 @@ body[data-attract] :is(#hud, #touch, #tape, #floats, #ban, #tip, #prog, #caps, #
   #title .word small {
     display: none;
   }
-  #title#title:has(#t-note:not([hidden])) h1 {
+  #title#title:is(:has(#t-note:not([hidden])), :has(#t-more:not([hidden]))) h1 {
     display: none;
   }
 }

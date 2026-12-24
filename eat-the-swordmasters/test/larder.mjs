@@ -467,11 +467,11 @@ if (part('swords')) {
   ok('the last lesson can be used, and put away again; and it can be carried from its own page', f.on === 1 && f.off === 0 && f.c.join() === 'oar,false', f); // prettier-ignore
 }
 if (part('choose')) {
-  // from Five courses, on the title
+  // for five courses in a row
   const p = await start(FULL),
     r = await p.evaluate(() => {
       const o = {};
-      document.getElementById('b-rush').click();
+      G.pickBlade(true);
       go(4);
       o.a = [M.top.id, document.getElementById('mn-t').textContent, document.activeElement.dataset.k];
       at('penance').click();

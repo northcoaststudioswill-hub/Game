@@ -583,9 +583,10 @@ if (part('books')) {
     // it is added up when the next one begins
     G.toTitle();
     adv(60, null, false);
-    $('#b-rush').click();
+    $('#b-new').click();
     adv(30, null, false);
-    $('.blade:not(:disabled)')?.click();
+    $('#fr-go').click();
+    $('#mn-ask').hidden || [...$$('#mn-ask button')].pop().click(); // yes, leave that one
     adv(60, null, false);
     return [by && by.by, G.store.get().led.setrec];
   });
