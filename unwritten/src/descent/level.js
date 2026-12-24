@@ -213,8 +213,8 @@ export class DescentLevel {
   }
 
   update(dt, ctx) {
-    // only once he is out past the Low Gate is any of this worth a draw
-    const on = ctx.pos.x > 40;
+    // none of this is worth a draw until he is near the lip: from further back up the Way the edge of the land hides it all
+    const on = ctx.pos.x > 104;
     if (this.group.visible !== on) this.group.visible = on;
     if (!on) return;
     this.under.update(dt, ctx.pos);
