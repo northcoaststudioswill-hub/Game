@@ -58,7 +58,7 @@ const T = [
   ['upper', ['test/upper.mjs', '9'], 60],
   ['uppage', ['test/upperpage.mjs'], 60],
   ['pell', ['test/pell.mjs', '6'], { 'tables,hands,things': 14, 'blades,badly': 24, tapes: 16, climbs: 60 }],
-  ['pellpage', ['test/pellpage.mjs'], { find: 16, climb: 60, badly: 60, 'leave,home': 40, phone: 20 }],
+  ['pellpage', ['test/pellpage.mjs'], { find: 16, climb: 60, badly: 60, 'leave,home': 40, 'again,phone': 34 }],
   ['ship', ['test/ship.mjs'], { 'saves,front': 14, 'trouble,sizes': 18, pads: 6 }],
   ['release', ['test/release.mjs'], 14],
 ]; // prettier-ignore
