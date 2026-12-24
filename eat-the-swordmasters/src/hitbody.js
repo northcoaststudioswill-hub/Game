@@ -321,7 +321,8 @@ export class React {
       if (!this.end) this.die('fall', this.a ?? e.a + PI, this.side || 1);
       ({ loose, flat } = this.dying(e, dt, o));
     } else if (st === 'stag') loose = this.stagger(e, o);
-    else if (st === 'kneel' && this.fall) this.fall(this, e.t, o, this.fallS || 1);
+    else if (st === 'kneel' && this.fall)
+      this.fall(this, (this.fallT = (this.fallT || 0) + dt0), o, this.fallS || 1); // by the clock on the wall, like everything else about it (payoff.js)
     else if (down) this.broken(e, o, t);
     else {
       // breath, weight, and whatever they are like

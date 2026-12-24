@@ -47,6 +47,7 @@ const T = [
   ['ring', ['test/ring.mjs'], { first: 5, 'buttons,two': 14, trials: 10, same: 26, 'book,pictures,again': 13, phone: 10 }],
   ['road', ['test/road.mjs', '6'], 10],
   ['coast', ['test/coast.mjs'], { before: 7, map: 9, end: 9 }],
+  ['hit', ['test/hit.mjs'], { duels: 40, page: 60, floor: 20, sound: 12 }],
   ['kid', ['test/kid.mjs'], 6],
   ['kidpage', ['test/kidpage.mjs'], { home: 13, last: 11, saves: 9, phone: 9 }],
   ['wide', ['test/wide.mjs', '4'], 40],
