@@ -132,8 +132,9 @@ if (part('keys')) {
   const p = await open(b, { still: false });
   const at = () => p.evaluate(() => document.activeElement.id || document.activeElement.textContent.slice(0, 20));
   await p.waitForFunction(() => document.activeElement.id === 'b-new' && __ets.stage.t > 0.3);
-  // down the words on the title until it is the one
-  for (let i = 0; i < 9 && (await at()) !== 'b-opt'; i++) (await p.keyboard.press('ArrowDown'), await p.waitForTimeout(120));
+  // along the words on the title, or down them, until it is the one
+  for (let i = 0; i < 9 && (await at()) !== 'b-opt'; i++)
+    (await p.keyboard.press(i % 2 ? 'ArrowDown' : 'ArrowRight'), await p.waitForTimeout(120));
   await p.keyboard.press('Space');
   await p.waitForFunction(() => __ets.panel === 'opts', null, { timeout: 5000 }).catch(() => 0); // it is cut in two first
   await p.waitForTimeout(100);
