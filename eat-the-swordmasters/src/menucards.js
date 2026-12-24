@@ -39,7 +39,7 @@ export class Cards {
     const { c } = this,
       P = c.panel();
     if (P !== this.was) this.turn(P);
-    if (P !== 'reward' && P !== 'doors') return;
+    if ((P !== 'reward' && P !== 'doors') || !c.run()) return; // they may be on their way out, with nobody left to try it on
     this.t += dt;
     const box = $(P),
       L = [...box.querySelectorAll('.pick')],

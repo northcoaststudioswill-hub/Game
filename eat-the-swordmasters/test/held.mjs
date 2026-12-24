@@ -384,7 +384,7 @@ if (part('hands')) {
 // ---------------------------------------------------------------- leaving, from everywhere
 for (const [name, L] of [
   ['leave', W.slice(0, 9)],
-  ['leave2', W.slice(9)],
+  ['leave2', W.slice(9).filter((w) => w !== 'practice')],
 ])
   // prettier-ignore
   if (part(name)) {
