@@ -23,7 +23,7 @@ export default {
   ],
   moments: [
     {
-      id: 'six', day: 10, hours: [17.4, 18.6], at: WATCH, say: 'listening to a bell',
+      id: 'six', day: 10, hours: [17.4, 18.6], where: 'under the bell, at the Watch House', at: WATCH, say: 'listening to a bell',
       cast: { vesna: { at: PULL, face: 180 }, ione: [-0.75, 2.5] }, props: {},
       play: [
         { wait: 1.2 }, { clip: 'vesna', name: 'stBell', on: true, t: 5 }, { wait: 0.4 }, six, { wait: 0.4 }, { clip: 'ione', name: 'fear', on: true, t: 1.2 }, { wait: 4.4 }, { look: 'vesna', at: 'ione' }, { say: 'vesna', text: 'There. Six. Clean as you like. …Something wrong with it?' },
@@ -32,7 +32,7 @@ export default {
       seen: 'Vesna rang six. Ione cast that bell, and it’s a quarter tone flat, and Ione stands under it and says nothing.',
     },
     {
-      id: 'file', day: 30, hours: [9, 11], at: [13.0, 7.3], say: 'practising on a small bell',
+      id: 'file', day: 30, hours: [9, 11], where: 'just along from Rookery Row', at: [13.0, 7.3], say: 'practising on a small bell',
       cast: { ione: { at: [-0.3, 0.75], sit: 0.46, clip: 'stWrist', face: [0.35, -0.1] }, vesna: { at: [-2.7, -0.7], maybe: true } }, props: { bell: [littleBell, [0.35, 0.05]], stool: [stool, [-0.3, 0.75]], file: [dropped] },
       play: [
         { say: 'ione', text: 'Three strokes. That’s all it wants. A child could do it.' }, { wait: 1.2 }, { sound: 'fParry', at: 'bell', gain: 0.25, rate: 1.3 }, { stop: 'ione' }, { put: 'file', at: [-0.95, 0.35] }, { sound: 'fClang', at: 'file', gain: 0.35, wait: 0.7 },
@@ -41,7 +41,7 @@ export default {
       seen: 'Ione’s practising with a file, on a small bell. It wants three strokes. They dropped it on Vesna’s foot.',
     },
     {
-      id: 'belfry', day: 50, hours: [16.8, 18.1], at: TOP, near: 26, max: 150, say: 'up with the bell', arrive: 'You look out over the roofs for a while. When you look round, Ione’s there, on a stool, holding a file.',
+      id: 'belfry', day: 50, hours: [16.8, 18.1], where: 'up with the bell, on the Watch House', at: TOP, near: 26, max: 150, say: 'up with the bell', arrive: 'You look out over the roofs for a while. When you look round, Ione’s there, on a stool, holding a file.',
       cast: { ione: { at: [0.1, 0, 1.18], sit: 0.42, clip: 'stWrist', face: 180 }, vesna: { at: [-1.52, -11.25, 2.2], face: 180, maybe: true } }, props: { stool: [stool, [0.1, 0, 1.18]], file: [dropped] },
       play: [
         { say: 'ione', text: 'Three strokes. Three.' }, { say: 'vesna', text: 'Ione’s up there with the bell. I haven’t seen them. There’d be a form.', if: (T) => T.G.player.pos.y < 6 }, { look: 'vesna', at: 'you', on: true }, { until: (T) => T.G.player.pos.y > 9 && T.near('ilse', TOP, 7), max: 45 }, { wait: 1 }, // (it's a climb)
@@ -68,7 +68,7 @@ export default {
       saw: { state: (T) => ({ bell: T.S.bell || 'nicked' }) }, missed: { state: (T) => ({ bell: T.S.bell || 'nicked' }) },
     },
     {
-      id: 'dusk', day: 60, hours: [17.6, 18.6], at: WATCH, say: 'ringing the bell',
+      id: 'dusk', day: 60, hours: [17.6, 18.6], where: 'under the bell, at the Watch House', at: WATCH, say: 'ringing the bell',
       cast: { vesna: { at: PULL, face: 180 }, ione: [-0.7, 2.3] }, props: {},
       play: (T) => [
         { wait: 1 }, { clip: 'vesna', name: 'stBell', on: true, t: 5 }, { wait: 0.4 }, six, { wait: 5.2 }, { look: 'vesna', at: 'ione' },
