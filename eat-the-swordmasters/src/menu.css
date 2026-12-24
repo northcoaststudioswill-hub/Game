@@ -72,6 +72,13 @@
 :is(#mn-h, #mn-tabs, #mn-b, #mn-f, #mn-ask > div) {
   zoom: var(--ts, 1);
 }
+/* what is big already does not need to be bigger */
+body[data-big] :is(#mn-t, .word) {
+  zoom: calc(1 / var(--ts, 1));
+}
+body[data-big] .word small {
+  zoom: var(--ts, 1);
+}
 /* the head */
 #mn-h {
   padding: 0 calc(var(--cut) + 12px) 0 var(--pad);

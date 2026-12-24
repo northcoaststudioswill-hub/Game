@@ -1106,7 +1106,7 @@ export class PellPlay {
       sub: T.FLOORNAME[run.floor],
       field: 'rose',
       strip: this.c.held().strip({ f: run.floor, r: Math.min(run.room, PR.rooms(run)), n: PR.rooms(run), all: 5, rooms: (f) => PR.ROOMS[f], sub: T.FLOORNAME[run.floor] }), // prettier-ignore
-      big: [[got.buttons, got.buttons === 1 ? 'button' : 'buttons', 'They go in the tin'], [run.eaten.length, 'kept'], [run.spared.length, 'given back']], // prettier-ignore
+      big: [[got.buttons, got.buttons === 1 ? 'button' : 'buttons', got.buttons ? 'They go in the tin' : ''], [run.eaten.length, 'kept'], [run.spared.length, 'given back']], // prettier-ignore
       news: got.blades.slice(0, 4).map((k) => ({ head: 'Never been in there before', name: DRAWS[k] ? DRAWS[k].name : 'Somebody’s', more: DRAWS[k] ? DRAWS[k].d : '', svg: this.c.held().mark(kindGlyph(k)) })), // prettier-ignore
       rest: [['The climb', [['Time', `${m}:${String(s).padStart(2, '0')}`], ['Falls', run.deaths], ['Caught', Object.values(run.caught || {}).reduce((a, b) => a + b, 0)], ['Found', Object.keys(p.has).length], ['Folded together', Object.keys(p.fold).length]].filter(([, n]) => n !== 0)]], // prettier-ignore
       go: [['on', 'Home', () => gone++ || then(), { id: 'b-on' }]],

@@ -1,6 +1,7 @@
 // When it is over: falling (`dead`), how a hunt went (`results`, and the same page for the ring, the long table and Pell), and the endings (`ending`).
 // Falling happens hundreds of times, so that page asks for one press, takes it at once, and says something new only in small.
 // Nothing on any of them waits: whatever moves is done moving in about a second, and a press does not wait for that either.
+import * as THREE from 'three';
 import { el } from './menu.js';
 import { MASTERS, ENEMIES, HUNTER, BLADES, TECHS, LESSONS, FLOORS } from './data.js';
 import { RINGTALK } from './ringtalk.js';
@@ -77,16 +78,22 @@ export function overScreens(H) {
   const over = (k, pell) => ({
     key: 'over' + k + (pell ? 1 : 0), who: k, h: k && MASTERS[k] ? 3.5 : 2.6, wide: k ? Math.max(4.4, them(k).wide || 0) : 3.6, yaw: 0.12,
     make: (g) => {
-      const R = k === 'slimy' ? new Squid(g) : RIGS[k] && RIGS[k](g),
-        e = { k, x: -0.75, z: -0.55, y: 0, a: 0.35, st: k === 'slimy' ? 'free' : 'idle', t: 0, combo: 0, flash: 0, spawnT: 0, d: MASTERS[k] || ENEMIES[k] || {}, r: 0.7, hp: 1, max: 1, post: 0, postMax: 1, eyes: 1, low: 0, master: MASTERS[k] ? 1 : 0 },
+      const G = new THREE.Group(), // a small one is brought nearer, so that it is the one standing over you
+        big = MASTERS[k] || k === 'slimy' ? 1.08 : 1.5,
+        R = k === 'slimy' ? new Squid(G) : RIGS[k] && RIGS[k](G),
+        e = { k, x: 0, z: 0, y: 0, a: 0.35, st: k === 'slimy' ? 'free' : 'idle', t: 0, combo: 0, flash: 0, spawnT: 0, d: MASTERS[k] || ENEMIES[k] || {}, r: 0.7, hp: 1, max: 1, post: 0, postMax: 1, eyes: 1, low: 0, master: MASTERS[k] ? 1 : 0 },
         Y = pell ? new PellRig(g) : new Squid(g),
-        y = { k: 'you', x: R ? 1.05 : 0, z: 0.95, y: 0, a: 0.5, st: 'dead', t: 0.2, flash: 0, spawnT: 0, d: {}, hp: 0, max: 1, r: 0.6 };
+        y = { k: 'you', x: R ? (pell ? 0.85 : 1.15) : 0, z: 1.5, y: 0, a: 0.5, st: 'dead', t: 0.2, flash: 0, spawnT: 0, d: {}, hp: 0, max: 1, r: 0.6 };
+      G.scale.setScalar(big);
+      G.position.set(-0.7, 0, -0.5);
+      g.add(G);
       if (pell) (Y.pl = () => ({ b: null, seams: [] }), (Y.worn = () => x.sim().p.pell), (Y.seams = () => false));
       else Y.setBlade(x.sim().p.blade);
       return {
         update(dt) {
           e.t += dt;
           y.t += dt;
+          y.low = Math.min(0.9, y.t * 3);
           if (R) R.update(e, dt, 0.28);
           Y.update(y, dt, 0.28);
         },
@@ -159,6 +166,7 @@ export function overScreens(H) {
   const results = {
     name: (a) => a.name,
     sub: (t, a) => a.sub || '',
+    esc: 'Go on',
     world: (t, a) => !!a.world,
     field: (t, a) => a.field || 'gold',
     hold: 1,

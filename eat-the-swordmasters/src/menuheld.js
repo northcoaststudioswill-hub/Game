@@ -209,7 +209,7 @@ export class Held {
         past = !one && f < w.f,
         step = here ? big : small,
         n = w.n;
-      h += `<path class="${past ? 'past' : here ? 'here' : 'yet'}" d="M${X + 1} ${y + 8}h${step - 2}v${base + 14 - y - 8}h${-(step - 2)}z"/>`;
+      h += `<path class="${past ? 'past' : here ? 'here' : 'yet'}" d="M${X + 1} ${y + 8}h${step - 2}v${base + 14 - y}h${-(step - 2)}z"/>`;
       if (here) {
         const k = (step - 10) / Math.max(1, n + (one ? 0 : 1) - 0.4);
         for (let i = 0; i < n + (one ? 0 : 1); i++) {
@@ -223,7 +223,8 @@ export class Held {
         }
       }
     }
-    const s = svg(`0 0 ${W} ${base + 16}`, h, 'heldstrip');
+    const top = Math.min(28, base - (one ? 0 : w.f) * up - 20);
+    const s = svg(`0 ${top} ${W} ${base + 24 - top}`, h, 'heldstrip');
     s.setAttribute('aria-hidden', 'false');
     s.setAttribute('role', 'img');
     s.setAttribute('aria-label', `${one ? '' : `Floor ${w.f + 1} of ${w.all}. `}${w.sub}`);
@@ -476,7 +477,7 @@ export class Held {
         return q;
       };
     return {
-      name: () => (x.pell.on ? 'You, and what is in you' : 'You'),
+      name: 'You',
       sub: () => {
         const p = x.sim().p;
         return `${Math.ceil(p.hp)} of ${p.max} health`;

@@ -2444,8 +2444,8 @@ const menu = new Menu({
       e = sim.enemies.filter((q) => q.st !== 'dead' && !q.off).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0] || p; // prettier-ignore
     if (cam.view && cam.view.enabled) cam.clearViewOffset();
     cam.updateMatrixWorld();
-    _pv.set(p.x * 0.5 + e.x * 0.5, 1.1, p.z * 0.5 + e.z * 0.5).project(cam);
-    return [clamp(_pv.x * 0.5 + 0.5, 0, 1), clamp(0.5 - _pv.y * 0.5, 0.2, 0.95)];
+    const q = [p, e].map((o) => (_pv.set(o.x, 1.1, o.z).project(cam), [_pv.x * 0.5 + 0.5, 0.5 - _pv.y * 0.5]));
+    return [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2, Math.abs(q[0][0] - q[1][0]), Math.abs(q[0][1] - q[1][1])];
   },
   dress: (q, v) => heldUI.dress(q, v) || dressAs(q, led(), run),
 }); // prettier-ignore

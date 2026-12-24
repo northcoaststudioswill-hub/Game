@@ -1,5 +1,5 @@
 /* stopping, yourself, the stair, the shore, falling and coming home (menuheld.js and the three beside it). Everything here is .held something */
-body[data-panel='menu'] :is(#hud, #shore, #floats, #touch) {
+body[data-panel='menu'] :is(#hud, #shore, #floats, #touch, #ouch) {
   display: none !important;
 }
 .heldgrid {
@@ -22,6 +22,10 @@ body[data-panel='menu'] #mk {
 .heldwords .word,
 .heldbig .word {
   font-size: clamp(24px, 4.9vh, 50px);
+}
+.heldgrid .heldwords .word {
+  max-width: none;
+  white-space: nowrap;
 }
 .heldwords .word small {
   font-size: 14px;
@@ -664,8 +668,23 @@ body[data-panel='menu'] #mk {
 .heldbig {
   margin: 2px 0;
 }
+#menu:is([data-screen='dead'], [data-screen='ending']) .heldbig .word {
+  font-size: clamp(30px, 7.4vh, 74px);
+}
+/* what to press is always there, however much there is to read */
+#menu[data-screen='results'] .heldbig {
+  position: sticky;
+  bottom: -26px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  padding: 6px 0 24px 0.4em;
+  margin: 0 0 -24px -0.4em;
+  background: var(--paper);
+  z-index: 1;
+}
 #menu:is([data-screen='dead'], [data-screen='ending'], [data-screen='results']) #mn-t {
-  font-size: clamp(36px, 8vh, 84px);
+  font-size: clamp(36px, min(8vh, 11vw), 84px);
 }
 .heldfar {
   max-width: 330px;
@@ -863,6 +882,9 @@ body[data-still] #menu .heldin {
   .heldnums {
     gap: 8px 22px;
   }
+  #menu:is([data-screen='dead'], [data-screen='ending']) .heldbig .word {
+    font-size: min(7.4vh, 8.4vw);
+  }
   .heldnums .mfact b {
     font-size: 40px;
   }
@@ -887,6 +909,24 @@ body[data-still] #menu .heldin {
   }
   .heldfar {
     max-width: 190px;
+  }
+  #menu[data-screen='results'] #mn-b {
+    grid-template-columns: 170px minmax(0, 1fr);
+    gap: 8px 18px;
+    padding-top: 8px;
+  }
+  #menu[data-screen='results'] #mn-b > * {
+    grid-column: 1/3;
+  }
+  #menu[data-screen='results'] #mn-b > .heldstrip {
+    grid-column: 1;
+    align-self: center;
+  }
+  #menu[data-screen='results'] #mn-b > .heldstrip + * {
+    grid-column: 2;
+  }
+  .heldnums .mfact b {
+    font-size: 30px;
   }
   .heldbig .word {
     font-size: 24px;

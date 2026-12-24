@@ -8,6 +8,7 @@
 //   foot    f(tab, arg) => [['tech', 'Turn the page', fn], ...]: more than the usual, along the bottom. tech and swap are buttons on everything
 //   out     f(): it has been closed (not only covered)          back    f() => true if it dealt with back itself
 //   world   true, or f(tab, arg): the clear part shows the game as it is, moved over to where there is room, and nobody has to stand in for anybody
+//   esc     what going back is called on this one, if it is not back
 //   stay    true: there is no going back from it, only on
 //   hold    true: for a third of a second it does not listen, because whoever is there was in the middle of hitting something
 // Buttons in a body: give each a data-k that is its own name. Use word(), row(), tile(), fact(), bar(), btn() here before making anything new.
@@ -183,7 +184,7 @@ export class Menu {
       L = I.LABEL[dev],
       more = (this.more = val(this.d.foot, this.tab, this.top.arg) || []);
     f.replaceChildren(
-      ...(this.d.stay ? [] : [key(dev === 'kb' ? 'Esc' : dev === 'pad' ? L.back : '', this.stack.length > 1 || this.from ? 'Back' : 'Close', () => this.back())]), // prettier-ignore
+      ...(this.d.stay ? [] : [key(dev === 'kb' ? 'Esc' : dev === 'pad' ? L.back : '', this.d.esc || (this.stack.length > 1 || this.from ? 'Back' : 'Close'), () => this.back())]), // prettier-ignore
       ...(dev !== 'touch' && this.tabs().length > 1
         ? [key(dev === 'kb' ? '[ ]' : I.TURN(), 'Turn the page', () => this.turn(1))]
         : []),
@@ -240,8 +241,8 @@ export class Menu {
     const w = innerWidth,
       h = innerHeight,
       [x, y, ww, wh] = this.stand.win,
-      z = Math.max(1, Math.min(1.6, Math.max(0.6 / ww, 0.5 / wh))),
-      [ax, ay] = (this.c.aim && this.c.aim()) || [0.5, 0.5]; // where on the screen it would have been, if there were no paper
+      [ax, ay, dx, dy] = (this.c.aim && this.c.aim()) || [0.5, 0.5, 0, 0], // where on the screen it would have been, if there were no paper, and how big
+      z = Math.max(1, Math.min(1.6, Math.max(0.6 / ww, 0.5 / wh)), Math.min(2, Math.max(dx / ww / 0.66, dy / wh / 0.56)));
     cam.setViewOffset(w * z, h * z, (ax * z - x) * w, (ay * z - y) * h, w, h);
   }
   // quiet: how long nobody has touched anything. They hold still in the end, and then there is nothing to draw
