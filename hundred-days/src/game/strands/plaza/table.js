@@ -48,7 +48,7 @@ export default {
         [toast('casimir'), toast('penwick')], { wait: 4 },
       ],
       hinge: {
-        from: 6, wait: 40, label: 'Is this chair taken?', pos: 'colonel', with: 'casimir',
+        from: 6, label: 'Is this chair taken?', pos: 'colonel', with: 'casimir',
         scene: [
           ['casimir', 'By the Colonel. By … It’s a coat, courier. One lays for two because Penwick can see. Penwick has company every night of the week, and one doesn’t care to be pitied across a public street.'],
           { choose: [

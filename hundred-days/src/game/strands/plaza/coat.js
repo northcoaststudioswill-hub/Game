@@ -13,9 +13,17 @@ const boot = { sound: 'fThud', at: [0.5, 0.2], gain: 0.7, wait: 0.5 };
 /** Hung up out of somebody's arms; `what` is how it looks on the hook. */
 const hang = (who, x, fold = 'fold', what = 'coat') => [{ go: who, to: [x * 1.02, 0.98], face: 180 }, { clip: who, name: 'stHook', on: true }, { wait: 0.6 }, { hide: fold }, { put: what, at: on(x) }, { wait: 0.7 }];
 const unhook = (who, x, fold = 'fold', what = 'coat') => [{ go: who, to: [x * 1.02, 0.98], face: 180 }, { clip: who, name: 'stHook', on: true }, { wait: 0.6 }, { hide: what }, { wait: 0.7 }, { put: fold, in: who }];
-/** Two people in one coat: Lunet goes wherever Rosamund goes, on the left of them. */
-const inStep = (t) => { let was = 0, left = 0; return { until: (T, r) => { const a = r.c('rosamund'), b = r.c('lunet'); if (!a || !b || !r.has('lunet')) return true; if (T.G.frame !== was + 1) left = 0; was = T.G.frame; left += r.dt; const y = a.body.yaw; b.path = []; b.state = 'station'; if (b.body.anim.base.name !== a.body.anim.base.name) b.body.play(a.body.anim.base.name, { fade: 0.2 }); b.body.pos.set(a.pos.x - Math.cos(y) * 0.35, a.pos.y, a.pos.z + Math.sin(y) * 0.35); b.body.yaw = y; return t ? left > t : a.state === 'station'; }, max: t || 12 }; };
-const both = (to) => [{ go: 'rosamund', to, slow: 0.6, on: true }, inStep(0)];
+/** Two people in one coat: straight ahead, or on the spot for t seconds, Lunet on the left. They'd shuffle round each other if they were let. */
+const inStep = (to, t = 0) => {
+  let run = null, left = 0, goal = null;
+  return { until: (T, r) => {
+    const a = r.c('rosamund'), b = r.c('lunet'); if (!a || !b || !r.has('lunet') || !r.has('rosamund')) return true;
+    if (run !== r) { run = r; left = t; goal = to ? r.X.offset(r.B, to) : null; for (const c of [a, b]) { c.path = []; c.state = 'station'; c.body.play(goal ? 'walk' : 'idle', { fade: 0.25 }); } }
+    let over; if (goal) { const dx = goal.x - a.pos.x, dz = goal.z - a.pos.z, d = Math.hypot(dx, dz), k = Math.min(d, r.dt * 0.95), y = Math.atan2(dx, dz); if (d > 0.05) { a.pos.x += dx / d * k; a.pos.z += dz / d * k; a.body.yaw += Math.atan2(Math.sin(y - a.body.yaw), Math.cos(y - a.body.yaw)) * Math.min(1, r.dt * 5); } over = d < 0.08; } else over = (left -= r.dt) <= 0;
+    b.state = 'station'; b.path = []; const y = a.body.yaw; b.body.pos.set(a.pos.x + Math.cos(y) * 0.34, a.pos.y, a.pos.z - Math.sin(y) * 0.34); b.body.yaw = y;
+    if (over) { run = null; if (goal) for (const c of [a, b]) c.body.play('idle', { fade: 0.3 }); } return over;
+  }, max: t + 9 };
+};
 const crossed = (T) => T.S.pockets === 'crossed';
 
 export default {
@@ -104,7 +112,7 @@ export default {
           ] },
         ],
         then: (T) => (T.S.coat === 'buttoned' ? [
-          { hide: 'halfA' }, { hide: 'halfB' }, [{ go: 'lunet', to: [0.23, 1.75], face: 0 }, { go: 'rosamund', to: [0.6, 1.75], face: 0 }], { do: (T, r) => r.wear('two', 'rosamund', 'chest', [-0.17, 0, -0.01]) }, inStep(1.2), { say: 'lunet', text: 'Left.', on: true }, inStep(1.4), ...both([3.0, 1.95]), { say: 'rosamund', text: 'That IS my left.', on: true }, inStep(1.8), ...both([5.4, 2.6]),
+          { hide: 'halfA' }, { hide: 'halfB' }, [{ go: 'lunet', to: [0.5, 1.75], face: 0 }, { go: 'rosamund', to: [-0.1, 1.75], face: 0 }], { do: (T, r) => r.wear('two', 'rosamund', 'chest', [0.17, 0, -0.01]) }, inStep(null, 1.1), { say: 'lunet', text: 'Left.', on: true }, inStep(null, 1.4), inStep([2.9, 2.2]), { say: 'rosamund', text: 'That IS my left.', on: true }, inStep(null, 1.9), inStep([5.6, 3.0]),
         ] : [{ say: 'rosamund', text: 'It was a kind thought.' }, [{ in: 'lunet' }, { wait: 1 }], { in: 'rosamund' }]),
       },
       seen: (T) => (T.S.coat === 'buttoned' ? 'I buttoned the two halves together, with a Sallow in each.' : 'They each offered the other half a coat, and they were both very cold.'),

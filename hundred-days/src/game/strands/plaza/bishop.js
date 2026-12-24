@@ -24,7 +24,7 @@ const everyone = (o) => Object.keys(CROWD).map((k, i) => ({ ...o(k, i), on: true
 const tells = [{ say: 'kesh', text: 'That isn’t how it ends. There was a hat on that finger, the night they stopped. They came round, and they said the best thing I ever heard. I’ve never told them so.' }];
 const home = [{ say: 'dmitri', text: 'How was it?' }];
 const alone = [...wind, { stop: 'dmitri' }, ...home, { say: 'kesh', text: 'Full house.' }, { say: 'dmitri', text: 'There were two of you. One of you was a hat.' }, { say: 'kesh', text: 'It felt full.' }];
-const clapped = [...everyone((k) => ({ clip: k, name: 'clap', t: 4.6 })), { wait: 3.4 }, ...Object.keys(CROWD).map((k, i) => ({ go: k, to: [i * 0.9 - 1.6, -4.6 - (i % 2)], on: true })), { wait: 1 }, ...wind, { stop: 'dmitri' }, ...home, { say: 'kesh', text: 'They loved it. You stopped.' }, { say: 'dmitri', text: 'Again?' }, { go: 'kesh', to: 'you', short: 1.4 }, { say: 'kesh', text: 'There was a hat on that finger, the first time. It’s better with the hat. I’ve never told them.' }];
+const clapped = [...everyone((k) => ({ clip: k, name: 'clap', t: 4.6 })), { wait: 3.4 }, ...Object.keys(CROWD).map((k, i) => ({ go: k, to: [i * 0.9 - 1.9, -3.4 - (i % 2) * 0.8], on: true })), { wait: 1 }, ...wind, { stop: 'dmitri' }, ...home, { say: 'kesh', text: 'They loved it. You stopped.' }, { say: 'dmitri', text: 'Again?' }, { go: 'kesh', to: 'you', short: 1.4 }, { say: 'kesh', text: 'There was a hat on that finger, the first time. It’s better with the hat. I’ve never told them.' }];
 
 export default {
   id: 'bishop', name: 'The one about the bishop', who: ['dmitri', 'kesh'],
@@ -52,7 +52,7 @@ export default {
       seen: 'Dmitri has eleven endings to the one about the bishop. They’re all fish. Kesh says there’s a real one.',
     },
     {
-      id: 'bill', day: 60, hours: [9, 11.4], at: 'board', say: 'putting up a bill',
+      id: 'bill', day: 60, hours: [9, 10.8], at: 'board', say: 'putting up a bill',
       cast: { dmitri: [0.15, 0.2], kesh: [1.25, 0.75] }, props: { bill: [bill, 'dmitri', { hand: 'B', lift: [0, 1.0, 0.36] }] },
       play: [
         { say: 'dmitri', text: 'There. “All of it”, it says.' }, { say: 'kesh', text: 'I can read. Who’s coming?' }, { say: 'dmitri', text: 'I’ve told the chair.' }, { wait: 2 },
@@ -73,7 +73,7 @@ export default {
       missed: { state: { tickets: 'kept' } },
     },
     {
-      id: 'show', day: 70, hours: [20.8, 22.4], at: PITCH, max: 170, say: 'at the show',
+      id: 'show', day: 70, hours: [20.6, 21.8], at: PITCH, max: 170, say: 'at the show',
       cast: (T) => ({ dmitri: { at: BOX, face: 'seat' }, kesh: crowd(T) ? [-0.2, 1.9] : { at: [0.75, 0.75], sit: 0.46, face: 'dmitri' }, ...(crowd(T) ? Object.fromEntries(Object.entries(CROWD).map(([k, p]) => [k, { at: [p[0], p[1]], sit: 0.46, face: 'dmitri', maybe: true }])) : {}) }),
       props: (T) => ({ box: [box, BOX, -58], seat: [hatChair, CHAIR, -62], bare: [round, null, -62], mitre: [mitre], hat: [hatFinger], ...(crowd(T) ? Object.fromEntries(Object.entries(CROWD).map(([k, p], i) => [`s${i}`, [[seatA, stool, seatB][i % 3], [p[0], p[1]], -62]])) : { s0: [seatA, [0.75, 0.75], -62] }) }),
       play: (T) => [
@@ -82,7 +82,7 @@ export default {
         ...(crowd(T) ? clapped : []),
       ],
       hinge: {
-        when: crowd, from: 20, label: 'Go up to Dmitri', pos: 'dmitri', wait: 40, title: 'The one about the bishop', with: 'kesh',
+        when: crowd, from: 20, label: 'Go up to Dmitri', pos: 'dmitri', wait: 30, title: 'The one about the bishop', with: 'kesh',
         scene: (T) => [
           ['-', 'One finger up, and not a tick out of them. Everybody’s leaning in.'],
           { choose: [

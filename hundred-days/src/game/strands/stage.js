@@ -112,7 +112,7 @@ export class Run {
     }
     if (E.far === undefined || (this.ck2 = (this.ck2 || 0) + 1) % 40 === 0) { let a = c.pos, n = 0; for (const p of away && far ? [] : this.G.world.path(c.pos.clone(), M.pos.clone())) { n += flat(a, p); a = p; } E.far = n; } // (over the canal the way round is half as long again)
     const slow = c.arch === 'elder', lead = away && far ? 0.35 : Math.min(2.4, E.far / (slow ? 6.5 : 8) + 0.3), late = !slow && (E.far > 15 || h > this.m.hours[0]); if (h < this.m.hours[0] - lead) return false;
-    if (M.high || (far && away)) { if (!far || !away) return false; if (c.state === 'inside') c.body.setVisible(true); this._start(E.k, M, {}, true); E.on = true; return false; }
+    if (M.high || (far && away)) { if (!far || !away) { if (M.high && h >= this.m.hours[0] && !this.faded && G.player.state === 'free' && G.player.pos.distanceTo(M.pos) < 9) { this.faded = true; G.fadeOut(() => { if (!this._free(c, G.hour)) return; if (c.state === 'inside') c.body.setVisible(true); this._start(E.k, M, {}, true); E.on = true; if (this.m.arrive) G.toast(val(this.m.arrive, this.T)); }); } return false; } if (c.state === 'inside') c.body.setVisible(true); this._start(E.k, M, {}, true); E.on = true; return false; }
     if (c.state === 'inside') { if (c.home && seen(G, c.home.door.outside)) { c._exitHome(); E.up = true; } else { c.body.setVisible(true); if (c.home) c.body.pos.copy(c.home.door.outside); c.state = 'idle'; c.timer = 9; } return false; }
     if (c.state === 'seated') { c._release(); c.state = 'standup'; c.body.play('standUp', { fade: 0.25 }); E.up = true; return false; }
     this._start(E.k, M, { run: late ? 0.5 : 0 }); E.on = true; return false;

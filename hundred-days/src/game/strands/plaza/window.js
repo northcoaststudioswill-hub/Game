@@ -59,7 +59,7 @@ export default {
         { put: 'lean', at: [0.95, 0.1], yaw: 100, t: 0.7 }, { put: 'bits', at: [0.95, 0.2] }, { hide: 'lean' }, ...smash('bits'), { stop: 'bastien' }, { wait: 1.2 }, { say: 'tamsin', text: 'That’s three.' }, { say: 'bastien', text: 'I didn’t even DO anything.' }, { go: 'bastien', to: [5.5, -2.5] },
       ],
       hinge: {
-        from: 5, wait: 35, label: 'Sit down on the kerb', pos: 'bastien',
+        from: 5, label: 'Sit down on the kerb', pos: 'bastien',
         scene: (T) => [
           ['bastien', 'I kicked a ball through it. I said it was a pigeon. She never told me off. She just put a card in the hole. And then she stopped, and I’d never said sorry. …It’s the last bit of glass there is.'],
           { choose: [

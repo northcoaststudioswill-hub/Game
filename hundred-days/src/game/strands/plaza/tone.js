@@ -41,17 +41,17 @@ export default {
       seen: 'Ione’s practising with a file, on a small bell. It wants three strokes. They dropped it on Vesna’s foot.',
     },
     {
-      id: 'belfry', day: 50, hours: [16.8, 18.1], at: TOP, near: 26, max: 150, say: 'up with the bell',
+      id: 'belfry', day: 50, hours: [16.8, 18.1], at: TOP, near: 26, max: 150, say: 'up with the bell', arrive: 'You look out over the roofs for a while. When you look round, Ione’s there, on a stool, holding a file.',
       cast: { ione: { at: [0.1, 0, 1.18], sit: 0.42, clip: 'stWrist', face: 180 }, vesna: { at: [-1.52, -11.25, 2.2], face: 180, maybe: true } }, props: { stool: [stool, [0.1, 0, 1.18]], file: [dropped] },
       play: [
-        { say: 'ione', text: 'Three strokes. Three.' }, { wait: 4 },
+        { say: 'ione', text: 'Three strokes. Three.' }, { say: 'vesna', text: 'Ione’s up there with the bell. I haven’t seen them. There’d be a form.', if: (T) => T.G.player.pos.y < 6 }, { look: 'vesna', at: 'you', on: true }, { until: (T) => T.G.player.pos.y > 9 && T.near('ilse', TOP, 7), max: 45 }, { wait: 1 }, // (it's a climb)
         { stop: 'ione' }, { sound: 'fClang', at: 'ione', gain: 0.8 }, { put: 'file', at: [0.5, 0.02, 1.35] }, { do: (T) => { T.S.bell = 'nicked'; tune(T); } }, { say: 'ione', text: 'No. No, no, no.' }, { wait: 1 }, six, { wait: 5 }, { say: 'ione', text: '…It’s got a buzz on it.' },
       ],
       hinge: {
-        from: 0, to: 1, wait: 60, label: 'Sit down by Ione', pos: 'ione', r: 2.6,
+        from: 4, to: 4, wait: 45, label: 'Sit down by Ione', pos: 'ione', r: 2.6,
         scene: [
           ['ione', 'Mind the rail. I put that in. …Three strokes would do it. I’ve been up here since four, holding my own wrist.', '…'],
-          ['ione', 'It goes at six, right in your ear. I’d like to be done by then. I’d like it to be right the once, while there’s somebody to ring it.'],
+          ['ione', 'It goes at six, right in your ear. I’d like it to be right the once, while there’s somebody to ring it.'],
           { choose: [
             ['I’ll hold the wrist. You hold the file.', [['-', 'You do it between you. Three strokes. It’s a very small noise, for forty years.']], { bell: 'filed' }, { trust: { ione: 2 } }],
             ['It’s nearly six. Hear it once more first.', [['ione', 'From HERE? …Go on, then. Fingers in your ears. No. Don’t.']], { bell: 'heard' }, { trust: { ione: 2, vesna: 1 } }],
@@ -61,7 +61,7 @@ export default {
         then: (T) => (T.S.bell === 'nicked' ? [{ stop: 'ione' }, { sound: 'fClang', at: 'ione', gain: 0.8 }, { put: 'file', at: [0.5, 0.02, 1.35] }, { do: tune }, { say: 'ione', text: 'No. No, no, no.' }, { wait: 0.6 }, six, { wait: 5 }, { say: 'ione', text: '…It’s got a buzz on it.' }] : [
           { do: tune }, { stop: 'ione' }, { wait: 1.6 }, six, { clip: 'ione', name: 'listen', on: true, t: 5 }, { wait: 5.2 },
           ...(T.S.bell === 'filed' ? [{ say: 'ione', text: 'That’s it. That’s a D. That’s the first time I’ve ever …' }, { wait: 1.2 }, { say: 'ione', text: 'What’s the matter with it?' }, { wait: 1.6 }, { say: 'ione', text: 'It’s the only one.' }]
-            : [{ say: 'ione', text: '…That isn’t flat.' }, { wait: 1.4 }, { say: 'ione', text: 'It’s the same as her. Listen. She’s come down to it. The whole Heartwell’s come down to it.' }, { wait: 1 }, { clip: 'ione', name: 'laugh', on: true, t: 2.4 }, { say: 'ione', text: 'It never was flat. It was early.' }]),
+            : [{ say: 'ione', text: '…That isn’t flat.' }, { wait: 1.4 }, { say: 'ione', text: 'It’s the same as her. Listen. She’s come down to it.' }, { wait: 0.8 }, { say: 'ione', text: 'The whole Heartwell’s come down to it.' }, { wait: 1 }, { clip: 'ione', name: 'laugh', on: true, t: 2.4 }, { say: 'ione', text: 'It never was flat. It was early.' }]),
         ]),
       },
       seen: (T) => ({ filed: 'I held Ione’s wrist, and we filed the bell true. It’s a perfect D. The Heartwell isn’t, any more.', heard: 'Ione never filed the bell. The Heartwell had come down a quarter tone to meet it. “It never was flat,” said Ione. “It was early.”' }[T.S.bell] || 'Ione went up to file the bell, and the file slipped. It’s got a buzz on it now.'),
