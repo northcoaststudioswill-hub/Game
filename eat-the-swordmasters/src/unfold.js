@@ -32,6 +32,7 @@ export const STEPS = [
   { id: 'wlands', at: 'room', since: 3, when: (c) => c.homes >= 3 && c.room >= 1 }, // places that change how you fight in them
   { id: 'wfolk', at: 'room', since: 3, when: (c) => c.homes >= 3 && c.floor >= 1 }, // small ones nobody has met
   { id: 'wlong', at: 'room', since: 3, when: (c) => c.homes >= 4 && c.has('wpiece') && c.room >= 1 }, // two more stops a floor
+  { id: 'hitclash', at: 'room', since: 3, when: (c) => c.homes >= 3 && c.has('sword') && c.room >= 1 }, // two heavy blows can meet (hitclash.js)
   { id: 'wrivals', at: 'room', since: 3, when: (c) => c.homes >= 4 && c.has('pell') && c.floor >= 1 && c.room >= 1 }, // more people who come back
   { id: 'wgrow', at: 'grow', since: 3, when: (c) => c.homes >= 5 && c.has('kin') && c.muts >= 2 }, // stranger things to grow
   { id: 'werrands', at: 'door', since: 3, when: (c) => c.homes >= 5 && c.has('stranger') }, // stops where nobody fights

@@ -303,6 +303,15 @@ export class Feet {
       const [ox, oz] = this.off[i],
         rx = x + ox * c + oz * s + vx * O.lead,
         rz = z - ox * s + oz * c + vz * O.lead;
+      // off their feet (hitbody.js): then a foot goes where the rest goes
+      if (this.loose) {
+        _p.set(x + ox * c + oz * s, 0, z - ox * s + oz * c);
+        this.loose.move(_p);
+        if (this.loose.loose >= 1) f.p.copy(_p);
+        else f.p.lerp(_p, this.loose.loose);
+        f.t = 1;
+        return;
+      }
       if (!this.init || Math.hypot(f.p.x - rx, f.p.z - rz) > 4) {
         f.p.set(rx, 0, rz);
         f.t = 1;
@@ -322,13 +331,6 @@ export class Feet {
         f.p.lerpVectors(f.a, f.b, u);
         f.p.y = Math.sin(f.t * Math.PI) * O.lift;
       } else f.p.y = 0;
-      // off their feet (hitbody.js): then a foot goes where the rest goes
-      if (this.loose) {
-        _p.set(x + ox * c + oz * s, 0, z - ox * s + oz * c);
-        this.loose.move(_p);
-        f.p.lerp(_p, this.loose.loose);
-        f.t = 1;
-      }
     });
     this.init = true;
   }

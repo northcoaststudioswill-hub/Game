@@ -29,7 +29,7 @@ const REST = {
 }; // prettier-ignore
 // the parts of a hunt that change what happens in a fight (growth.js)
 const RUN = ['way', 'rush', 'student', 'fell', 'diff', 'floor', 'hunt'];
-const SIDE = ['assist', 'mercy', 'bare', 'T', 'helpers', 'hunter', 'kid', 'kidIs', 'wriv'];
+const SIDE = ['assist', 'mercy', 'bare', 'T', 'helpers', 'hunter', 'kid', 'kidIs', 'wriv', 'hitduels'];
 // a promise can hold one of a master's own strings; write down which, not what
 const packBond = (B) => {
     if (!B) return null;
@@ -613,7 +613,7 @@ export function mendStart(s) {
     if (g && g.pool && !(Array.isArray(g.pool) && g.pool.length && g.pool.every(small))) return null;
     o.a = [a[0].map((w) => w.slice()), num(a[1], 0, 0, 40), typeof a[2] === 'string' || Array.isArray(a[2]) ? plain(a[2]) : null, g];
   } else return null;
-  for (const f of SIDE) if (s[f] !== undefined) o[f] = f === 'bare' ? !!s[f] : f === 'assist' ? num(s[f], 1, 0.5, 3) : f === 'mercy' ? num(s[f], 1, 0.2, 1) : plain(s[f]); // prettier-ignore
+  for (const f of SIDE) if (s[f] !== undefined) o[f] = f === 'bare' ? !!s[f] : f === 'hitduels' ? (s[f] ? 1 : 0) : f === 'assist' ? num(s[f], 1, 0.5, 3) : f === 'mercy' ? num(s[f], 1, 0.2, 1) : plain(s[f]); // prettier-ignore
   if (o.wriv) o.wriv = mendRivals(o.wriv);
   o.T = obj(o.T);
   if (o.T.other && !has(MASTERS, o.T.other)) return null;

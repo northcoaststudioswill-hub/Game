@@ -101,7 +101,8 @@ export class Rig {
       )
       .multiply(_q0.setFromAxisAngle(UPV, this.a));
     const s = (this.tall = max(0.16, 1 + this.sq + (this.re ? this.re.sq : 0)));
-    this.g.scale.set(1 / Math.sqrt(s), s, 1 / Math.sqrt(s));
+    const fat = min(1.5, 1 / Math.sqrt(s));
+    this.g.scale.set(fat, s, fat);
     const R = this.re;
     if (R) {
       R.P0.set(x, y, z);

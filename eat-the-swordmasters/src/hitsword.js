@@ -434,8 +434,13 @@ export class Hand {
     const u = w.t / w.T;
     if (
       u >= 1 ||
-      !(q.st === 'free' || (q.st === 'atk' && w.over && q.t > q.c.pre + q.c.act) || (w.how === 'give' && q.st === 'guard')) ||
-      (w.how !== 'parry' && w.how !== 'give' && hypot(this.rig.v.x, this.rig.v.z) > 2.5 && u > 0.1)
+      !(
+        q.st === 'free' ||
+        (q.st === 'atk' && w.over && q.t > q.c.pre + q.c.act) ||
+        (w.how === 'give' && q.st === 'guard') ||
+        w.how === 'lock'
+      ) ||
+      (w.how !== 'parry' && w.how !== 'give' && w.how !== 'lock' && hypot(this.rig.v.x, this.rig.v.z) > 2.5 && u > 0.1)
     )
       return void (this.bow = null);
     const k = ease(min(u, 1 - u) * 5);
@@ -458,6 +463,21 @@ export class Hand {
       o.y += w.neat && !HB.calm ? 0.1 * sin(clamp((u - 0.25) / 0.4, 0, 1) * PI) : 0;
       this.off = 'out';
       this.k = u < 0.28 ? 110 : 44;
+      return true;
+    }
+    if (w.how === 'lock') {
+      // both hands, and everything you have
+      const a = q.a,
+        dx = w.x - q.x,
+        dz = w.z - q.z,
+        lz = clamp(dx * sin(a) + dz * cos(a), 0.6, 1.3),
+        s = HB.calm ? 0 : 0.03 * sin(w.t * 90);
+      this.h.set(0.5 + s, w.y - 0.45, lz * 0.72);
+      this.d.set(-0.62, 0.72 + s, 0.42);
+      o.z += 0.3;
+      o.sq -= 0.13 + s;
+      this.off = 'hilt';
+      this.k = 70;
       return true;
     }
     if (w.how === 'give') {

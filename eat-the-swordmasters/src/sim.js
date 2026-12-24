@@ -14,6 +14,7 @@ import { isRival, shape as shapeRival } from './widerivals.js';
 import * as U from './uppersim.js'; // above the chair: more ground, and what people do on it
 import * as Kid from './kidfight.js';
 import { foeDef } from './kid.js';
+import * as Hc from './hitclash.js'; // two heavy blows that meet
 export const DT = 1 / 60,
   ARENA = { x: 11, z: 7.6 };
 const TAU = Math.PI * 2,
@@ -69,6 +70,7 @@ export class Sim {
     this.risen = []; // things that are about to get up again
     this.kid = undefined; // the student, if it came: kidfight.js
     this.kidIs = undefined; // and who it is, if it is the one being fought: a sum() from kid.js
+    this.hitduel = null; // hitclash.js. sim.hitduels says whether there are any
     this.uid = 1;
     this.stats = { parry: 0, hurt: 0, eaten: 0, slips: 0, red: 0, gold: 0, early: 0 }; // the last three: what got you, for the words afterwards
     this.floor = 0;
@@ -160,6 +162,7 @@ export class Sim {
     return this.bare ? BARE : BLADES[this.p.blade];
   }
   clearField() {
+    this.hitduel = null;
     this.enemies = [];
     this.shots = [];
     this.rings = [];
@@ -461,8 +464,10 @@ export class Sim {
       this.stop -= DT;
       return;
     }
+    if (this.hitduel) return Hc.hold(this, inp, DT);
     this.gt += DT;
     this.stepPlayer(inp);
+    if (this.hitduel) return; // this very moment, and not one step later
     if (!U.held(this)) {
       for (const e of this.enemies) this.stepEnemy(e);
       if (this.kid) Kid.step(this);
@@ -867,6 +872,7 @@ export class Sim {
       if (seg && this.nearSeg(seg, p.x, p.z) < Math.min(reach, 2.6))
         this.emit('tongue', { e, x: p.x + Math.sin(p.a), z: p.z + Math.cos(p.a) });
       else if (d - e.r > reach || (d > e.r + 0.4 && Math.abs(wrap(ang(dx, dz) - p.a)) > c.a / 2 + e.r / d)) continue;
+      if (Hc.catches(this, e, c)) return;
       p.hits.add(e);
       let k = this.dmgK() * F.bite(this, e, c);
       if (p.lastCut && p.mut.barbs) k *= 1.6;
@@ -1584,8 +1590,8 @@ export class Sim {
         e.t = 0;
         e.y = 0;
         e.off = false;
-        A.res = false;
-        A.safe = false;
+        A.res = A.safe = !!A.hitoff; // undone on the way: hitclash.js
+        A.hitoff = 0;
         e.poise = 0;
         if (A.i === A.str.steps.length - 1) e.ward = 0;
         this.fire(e);

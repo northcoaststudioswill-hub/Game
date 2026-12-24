@@ -13,6 +13,7 @@ import { Smears, HANDS } from './hitsmear.js';
 import { pick } from './hitsword.js';
 import { lastOf, DOWN, FALLS } from './hitends.js';
 import { halves } from './batch.js';
+import { DUEL } from './hitclash.js';
 const { sin, cos, PI, abs, max, min, hypot, atan2, random } = Math;
 const wrap = (a) => atan2(sin(a), cos(a));
 const _a = V(),
@@ -58,7 +59,7 @@ export class Hits {
     this.smears.clear();
     this.q.length = 0;
     this.lastParry = -9;
-    this.lock = null;
+    this.unlock();
     HB.foe = null;
   }
   body(e) {
@@ -75,7 +76,7 @@ export class Hits {
     this.t += dt;
     for (let i = 0; i < this.q.length; i++) if (this.q[i].t <= this.t) this.q.splice(i--, 1)[0].f();
     HB.calm = this.still() ? 1 : 0;
-    HB.slow = on && S.stop > 0 ? 0.13 : 1;
+    HB.slow = on && S.stop > 0 ? 0.13 : on && S.hitduel ? 0.5 : 1;
     HB.you = on ? p : null;
     HB.still = on ? 0 : 1;
     // who you are keeping an eye on: whoever is about to do something, and after that whoever is nearest
@@ -455,6 +456,100 @@ export class Hits {
         }, i * 10);
       if (n >= 4) fx.burst(p.x, 0.08, p.z, m, a + PI, 1.6, 4, 0xfff4dc, { up: 2, s: 0.1, T: 0.35 });
     }
+  }
+  // ================================================================ two heavy ones that meet (hitclash.js)
+  // the rules hold everybody still. Here the two of them lean on each other, and a ring closes on the place where it is happening
+  on_hitlock(v, p, e) {
+    const P = V(v.x, 1.15, v.z),
+      hs = this.you().hs,
+      b = this.body(e);
+    if (this.cross(e, _w)) P.lerp(_w, hypot(_w.x - v.x, _w.z - v.z) < 1.2 ? 0.8 : 0);
+    P.y = clamp(P.y, 0.9, 1.7);
+    const ring = (r, w, col) => {
+      const m = this.fx.ring(P.x, P.z, r, 3, 9, col, w, P.y);
+      m.userData.live = 1;
+      m.renderOrder = 13;
+      return m;
+    };
+    this.unlock();
+    this.lock = { e, b, P, t: 0, a: v.a, near: ring(0.5, 0.06, 0xffe45c), far: ring(3, 0.1, 0xffffff) };
+    if (hs) hs.bow = { how: 'lock', t: 0, T: 9, x: P.x, y: P.y, z: P.z };
+    this.A.play('hitlock');
+    this.fx.star(P.x, P.y, P.z, 1.7, 0xfff4dc, 0, 0, this.cam);
+    this.pay.pull = { x: P.x, z: P.z, t: 0, T: DUEL.T + 0.35, k: 0.3 };
+    this.told = (this.told || 0) + 1;
+    if (this.told < 4) this.float('cut, as it closes', p.x, p.z, 'good');
+  }
+  locked(L, dt) {
+    const S = this.sim(),
+      D = S.hitduel;
+    if (!D) return this.unlock();
+    const u = D.t / DUEL.at,
+      p = S.p,
+      k = this.still() ? 0 : 1,
+      s = sin(D.t * 52) * 0.5 + sin(D.t * 31) * 0.5;
+    L.t += dt;
+    // it closes evenly, so that it can be judged, and goes on through
+    L.far.material.uniforms.uR.value = max(0.05, 0.5 + 2.4 * (1 - u));
+    L.far.material.uniforms.uC.value.set(abs(D.t - DUEL.at) <= DUEL.win ? 0xffc400 : 0xffffff);
+    L.near.material.uniforms.uW.value = 0.06 + 0.03 * k * sin(D.t * 40);
+    const push = 0.16 * k * s;
+    if (L.b && L.b.re) L.b.re.fix.set(-sin(L.a) * (0.16 - push), 0, -cos(L.a) * (0.16 - push));
+    this.you().re.fix.set(sin(L.a) * (0.16 + push), 0, cos(L.a) * (0.16 + push));
+    if (k && random() < 0.8) {
+      const g = L.a + PI / 2 + (random() < 0.5 ? PI : 0) + (random() - 0.5);
+      this.fx.p(
+        L.P.x,
+        L.P.y,
+        L.P.z,
+        sin(g) * 6,
+        3 * random() + 1,
+        cos(g) * 6,
+        random() < 0.5 ? 0xffffff : 0xffe45c,
+        0.08,
+        0.3,
+        9,
+      );
+      if (random() < 0.4)
+        this.fx.p(p.x - sin(L.a) * 0.5, 0.08, p.z - cos(L.a) * 0.5, -sin(L.a) * 3, 1.5, -cos(L.a) * 3, 0xfff4dc, 0.1, 0.3, 8);
+    }
+  }
+  unlock() {
+    if (!this.lock) return;
+    this.lock.near.userData.dead = this.lock.far.userData.dead = 1;
+    this.lock = null;
+    const hs = this.you() && this.you().hs;
+    if (hs && hs.bow && hs.bow.how === 'lock') hs.bow = null;
+  }
+  on_hitdone(v, p, e) {
+    const P = this.lock ? this.lock.P : _w.set(p.x, 1.1, p.z),
+      b = this.body(e),
+      y = this.you(),
+      a = v.a;
+    if (v.how) {
+      this.fx.burst(P.x, P.y, P.z, v.won ? 24 : 8, 0, TAU, v.won ? 11 : 6, v.won ? 0xffe45c : 0xffffff, {
+        up: 4,
+        s: 0.09,
+        T: 0.4,
+      });
+      this.A.play(v.won ? 'hitwon' : 'hitlost');
+    }
+    if (v.won) {
+      const q = a + PI / 2;
+      this.fx.star(P.x, P.y, P.z, 2.1, 0xffc400, 0, 0, this.cam);
+      this.fx.ring(P.x, P.z, 0.4, 3.4, 0.36, 0xfff4dc, 0.16, P.y);
+      this.pay.through(P.x, P.z, q, 9, 0xffffff, P.y, 0.4, 0.34);
+      this.sh(0.35);
+      if (b && b.re && b.re.w) {
+        b.re.shove(a, 1.3 * (1 - 0.4 * b.re.w.w), 1.4 * (1 - b.re.w.w));
+        b.re.armv.y += 12;
+        b.re.armv.z -= 9;
+      }
+      y.re.shove(a + PI, 0.6);
+      this.float('neither', p.x, p.z, 'good');
+    }
+    this.unlock();
+    if (v.won && y.hs) y.hs.bow = { how: 'parry', t: 0.1, T: 0.5, s: 1, n: 4, neat: 1, x: P.x, y: P.y, z: P.z };
   }
   // held up too soon: it stops it, and it costs you a step. Again, and it is nearly out of your hand
   on_block(v, p) {

@@ -164,6 +164,8 @@ const hits = new Hits({
   still,
   later: (f, ms) => later(f, ms),
   focus: () => focus,
+  sh: (v) => sh(v),
+  float: (...a) => float(...a),
   off: (x, z) => (fx.off ? !!fx.off(x, z) : Math.hypot(x / 11.6, z / 8.2) > 1),
 });
 const timers = [];
@@ -421,6 +423,7 @@ const led = () => mendLedger(store.get().led),
   setLed = (p) => store.set({ led: { ...led(), ...p } });
 function load() {
   sim = new Sim({ seed: (Math.random() * 1e9) | 0, diff: run.diff });
+  if (!run.kidL && unfold.has('hitclash')) sim.hitduels = 1;
   ring.tape(sim);
   if (run.below) depths.load();
   if (run.p) Object.assign(sim.p, JSON.parse(JSON.stringify(run.p)));
@@ -2634,7 +2637,7 @@ function onEvent(v) {
       fx.burst(v.x, v.y ?? 1.1, v.z, 18, v.a, 2.8, 12, 0xffe45c, { s: 0.09, T: 0.35, g: 6 });
       fx.burst(v.x, v.y ?? 1.1, v.z, 8, v.a, 6, 7, 0xffffff, { s: 0.08, T: 0.2, g: 0 });
       fx.star(v.x, v.y ?? 1.2, v.z, 1.35, 0xffc400, 0, 0, cam);
-      fx.ring(v.x, v.z, 0.2, 1.9, 0.26, 0xffffff, 0.28, v.y ?? 1.0);
+      fx.ring(v.x, v.z, 0.5, 2.0, 0.26, 0xffffff, 0.1, v.y ?? 1.0);
       sh(0.3);
       you.kick(-4);
       kick.set(Math.sin(v.a), 0, Math.cos(v.a)).multiplyScalar(-0.25);
