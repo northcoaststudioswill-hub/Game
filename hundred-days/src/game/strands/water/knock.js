@@ -19,7 +19,7 @@ export default {
   hint: [
     { from: 'ione', day: [6, 13], line: 'Brann talks to a pipe, of an evening, by the workshop wall. I don’t mean that he swears at it. He does that to all of them. I mean that he waits for it to answer.' },
     { from: 'nettle', day: [22, 29], line: 'Osric’s got eels in the pipe. Up at the foundry. They knock. I’ve been an eel person all my life, and I’ve never known one to knock.', of: 'eels' },
-    { from: 'ione', day: [60, 69], line: 'Brann says he’s going to see to that knock in the wall, on the seventieth, first thing. It’s been there as long as I have. I’ve half a mind to hide his spanner.', of: 'mend' },
+    { from: 'ione', day: [60, 69], line: 'Brann says he’s going to see to that knock in the wall, on the seventieth, after the winding. It’s been there as long as I have. I’ve half a mind to hide his spanner.', of: 'mend' },
   ],
   moments: [
     {
@@ -52,7 +52,7 @@ export default {
       missed: { state: { counted: true } }, saw: { state: { counted: true } },
     },
     {
-      id: 'mend', day: 70, hours: [7.5, 10], where: 'by the wall of Gearwright Hall', at: HALL, when: (T) => T.here('brann'),
+      id: 'mend', day: 70, hours: [12.7, 14.7], where: 'by the wall of Gearwright Hall', at: HALL, when: (T) => T.here('brann'),
       cast: { brann: [0, 0] }, props: { sack: [sacking, [-0.55, 0, 0.35], 23] },
       play: [
         { turn: 'brann', at: PIPE }, { clip: 'brann', name: 'inspect', hold: 3 }, { say: 'brann', text: 'Forty years, that’s wanted doing.' }, { wait: 1 }, { clip: 'brann', name: 'gather', hold: 2.4 }, { say: 'brann', text: 'Bit of packing. Never hear it again.' }, { hinge: true },
@@ -76,7 +76,7 @@ export default {
       missed: { state: { pipe: 'packed' } },
     },
     {
-      id: 'speak', day: 70, hours: [15, 17.4], where: 'in the foundry yard, over the canal', at: YARD, when: (T) => T.low && T.here('osric'),
+      id: 'speak', day: 70, hours: [15.6, 17.2], where: 'in the foundry yard, over the canal', at: YARD, when: (T) => T.low && T.here('osric') && !!T.S.pipe,
       cast: (T) => (T.S.pipe === 'told' && T.here('brann') ? { osric: [0, 0], brann: [1.1, 0] } : { osric: [0, 0] }),
       play: (T) => (T.S.pipe === 'told' && T.here('brann') ? [
         { turn: 'osric', at: [0, -6] }, { turn: 'brann', at: [1.1, -6] }, { clip: 'brann', name: 'folded', hold: true }, { clip: 'osric', name: 'folded', hold: true }, { wait: 4 }, { say: 'osric', text: 'WHAT?', loud: true }, { say: 'brann', text: 'I never said anything.' }, { wait: 0.8 }, { say: 'osric', text: 'NO. GOOD.', loud: true }, { wait: 3 },

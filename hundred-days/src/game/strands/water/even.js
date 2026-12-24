@@ -47,7 +47,7 @@ export default {
       seen: (T) => (T.S.aged ? 'Quill asked the light over the canal how old it was. It was eleven. So is Quill.' : 'Quill was at the end of the west street with a lantern, sending somebody a number over the canal. Somebody sent one back.'),
     },
     {
-      id: 'hat', day: 50, hours: [7.8, 9.3], where: 'at Bridge Foot, over the canal', at: [-59.6, -1.2], when: (T) => T.low && T.here('jory') && T.here('quill'),
+      id: 'hat', day: 50, hours: [14.5, 15.6], where: 'at Bridge Foot, over the canal', at: [-59.6, -1.2], when: (T) => T.low && T.here('jory') && T.here('quill'),
       cast: { jory: [0, 0], marrow: [-2.4, 2.4] }, props: (T) => (T.S.aged ? {} : { cap: [cap, null] }),
       play: (T) => (T.S.aged ? [
         { clip: 'jory', name: 'celebrate', hold: 2 }, { say: 'jory', text: 'They’re ELEVEN, Gran! There’s been another one! This whole time!', loud: true }, { go: 'marrow', to: [-1.1, 0.7], face: 'jory' },
@@ -97,7 +97,7 @@ export default {
       missed: { state: (T) => (T.S.aged ? { met: 'aged' } : { passed: true }) },
     },
     {
-      id: 'sum', day: 80, hours: [15, 17], at: (T) => (T.low ? [-51.2, 0] : 'canal'), when: (T) => T.here('quill') && (!T.low || T.here('jory')),
+      id: 'sum', day: 70, hours: [14.7, 16.2], at: (T) => (T.low ? [-51.2, 0] : 'canal'), when: (T) => T.here('quill') && (!T.low || T.here('jory')),
       cast: (T) => (T.low && T.S.met ? { quill: [0.35, 1.05], jory: [-0.5, 1.05] } : { quill: T.low ? [5.6, 0.5] : [-0.2, 0.9] }),
       props: (T) => (T.low && T.S.met ? {} : { light: [glow, WINDOW.map((v, i) => v - (T.low ? [-51.2, 0, 0] : [-45.1, 0, 0.7])[i])], lamp: LAMP }),
       play: (T) => (T.low && T.S.met ? [

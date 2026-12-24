@@ -35,7 +35,7 @@ export default {
       seen: 'Hollis asked what was on the line. Ulric said that it was extremely well ruled, and looked as if they had toothache.',
     },
     {
-      id: 'ink', day: 30, hours: [20.3, 22], where: 'on the steps of the Hall of Records', at: AT,
+      id: 'ink', day: 30, hours: [20, 21.3], where: 'on the steps of the Hall of Records', at: AT,
       cast: { ulric: out(-0.35, -1.9) }, props: { table: [table, out(0.4, -1.9), 45, { block: 0.55 }], book: [registerOpen, [out(0.4, -1.9)[0], 0.74, out(0.4, -1.9)[1]], 225], lamp: [inkLamp, [out(0.35, -2.32)[0], 0.74, out(0.35, -2.32)[1]], 0] },
       play: [
         { turn: 'ulric', at: out(3, -1.9) }, { clip: 'ulric', name: 'accounts', hold: true }, { say: 'ulric', text: '“Hollis Quarry. Wound…”' }, { wait: 1.8 }, { say: 'ulric', text: 'Well, yes. Evidently.' }, { wait: 1.4 },
@@ -81,7 +81,7 @@ export default {
       seen: (T) => ({ forged: 'The register says that Hollis was wound on a wet Tuesday, and looked surprised. The ink wasn’t dry. Hollis said they remembered it perfectly.', told: 'Ulric told Hollis there was nothing on the page. Hollis looked at it for a bit, and then asked for a pen.', present: 'Ulric has been taking the register every morning. There’s one name in it. Hollis was there.' }[T.S.line] || 'Hollis has had an answer from the Records. It’s a true copy of an empty line. It’s been stamped.'),
     },
     {
-      id: 'last', day: 90, hours: [9, 11], where: 'on the steps of the Hall of Records', at: AT,
+      id: 'last', day: 90, hours: [8, 10], where: 'on the steps of the Hall of Records', at: AT,
       cast: { ulric: out(-0.3, -2.1), hollis: out(1.1, -1.4) },
       play: (T) => [{ turn: 'ulric', at: 'hollis' }, { turn: 'hollis', at: 'ulric' }, ...({
         copied: [{ clip: 'hollis', name: 'readAloud', hold: 4 }, { say: 'hollis', text: 'I’ve put it at the back. After the index.' }, { wait: 1 }, { say: 'ulric', text: 'I ought to have said something.' }, { say: 'hollis', text: 'You did. You stamped it.' }, { wait: 1.4 }, { clip: 'ulric', name: 'nod' }],

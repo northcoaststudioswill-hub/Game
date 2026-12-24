@@ -26,7 +26,7 @@ export default {
       seen: 'Dob Farrow walked as far as the bridge, with a parcel, and looked at it, and walked back. They said they were checking the ropes.',
     },
     {
-      id: 'bank', day: 40, hours: [7, 9], where: 'on the west bridge', at: [-46.2, 0.9], when: (T) => T.low && T.here('dob') && T.here('tamsin') && T.here('fen'),
+      id: 'bank', day: 40, hours: [6.3, 7.9], where: 'on the west bridge', at: [-46.2, 0.9], when: (T) => T.low && T.here('dob') && T.here('tamsin') && T.here('fen'),
       cast: { dob: [-8.0, -0.6], tamsin: [11, -0.6] }, props: { parcel: [parcel, 'dob'] },
       play: [
         { go: 'dob', to: [0.1, 0.1], face: [4, 0] }, { clip: 'dob', name: 'setDown', hold: 1.4 }, { put: 'parcel', at: [0.75, 0, 0.1], yaw: 20 }, { wait: 0.6 }, { all: [{ go: 'dob', to: [-10.6, 1.9], run: true, face: [0, 0] }, { go: 'tamsin', to: [1.7, 0.1], face: 'parcel' }] }, { say: 'tamsin', text: 'That’s a PARCEL.', loud: true }, { clip: 'tamsin', name: 'gather', hold: 1.6 },
@@ -67,7 +67,7 @@ export default {
       missed: { state: { parcel: 'back' } },
     },
     {
-      id: 'hands', day: 90, hours: [7.2, 9.2], at: (T) => (T.S?.parcel === 'open' ? 'mender' : [-61.2, 3.2]), when: (T) => !!T.S.parcel && T.here(T.S.parcel === 'open' ? 'fen' : 'dob') && (T.S.parcel === 'open' || T.low),
+      id: 'hands', day: 90, hours: [6.4, 8], at: (T) => (T.S?.parcel === 'open' ? 'mender' : [-61.2, 3.2]), when: (T) => !!T.S.parcel && T.here(T.S.parcel === 'open' ? 'fen' : 'dob') && (T.S.parcel === 'open' || T.low),
       cast: (T) => (T.S.parcel === 'open' ? { fen: [0.2, 0.5] } : T.S.parcel === 'kept' ? { dob: [0, 0], nettle: [1.9, 0.3] } : { dob: [0, 0], mina: [1.8, 0.3] }),
       props: (T) => (T.S.parcel === 'open' ? {} : { shop: [crateShop(T.S.parcel === 'kept'), [0.85, 0, 0.15], 0, { block: 0.4 }] }),
       play: (T) => ({
