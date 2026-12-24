@@ -173,3 +173,5 @@ Each suite runs as `node starhaven/three/tests/<name>.js OUT_DIR` and needs Play
 - **Cleanup and bots:** dead code removed across about 30 files; blind-bot playtests; 17 findings fixed (`BLINDBOTS.md`).
 - **Bosses:** every boss rebuilt on a real skeleton (the Herald, the Hound, the wardens, the Tidecaller, the Ash Warden, the Pale Alpha).
 - **Chapter 4:** the Night of Glass and the Lamplighter.
+- **Phones:** lines go on only by a tap (`U.touch` in `ui.js`); `tests/phone.js` holds a phone both ways round. Wide ground and crowds of one thing are cut up by place so what is behind her is not drawn (`G.tiles`, `G.cells` in `gfx.js`; the bay fell from about a million triangles to half that). More pieces means more draws: worth it for the bay's pines, not for the village's.
+- **Sound and music:** waiting on ElevenLabs credits. Samples go to the user first, then the full set.

@@ -376,6 +376,12 @@ body:has(#dialog.narr.show) #menu-btn { opacity: .28; } body.cine #menu-btn { tr
 body:has(#dialog.narr.show) #toast { opacity: 0 !important; }
 /* a passing remark on a phone: the words go up out of the way, and the buttons stay under her thumbs */
 body.touch.remark #dialog { top: calc(max(10px, env(safe-area-inset-top)) + 64px); bottom: auto; max-height: 30vh; }
+/* a phone held upright: a new goal grows where it is, never off the edge; and a tip is wide and low, over the sky, not over her */
+@media (orientation: portrait) { #goal.new { transform: scale(1.04) !important; transform-origin: 0 50%; }
+  #toast { left: 12px; right: 12px; translate: none; margin: 0 auto; width: fit-content; max-width: none; top: calc(max(16px, env(safe-area-inset-top)) + 180px); bottom: auto; border-radius: 18px; } }
+@media (orientation: landscape) and (max-height: 500px) { #hint { top: calc(max(12px, env(safe-area-inset-top)) + 126px); } }
+/* the title: when the chapters are open and there is more than the screen holds, a finger (or the wheel) goes down it */
+#title { overflow-y: auto; align-items: safe center; padding: 14px 0 calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; -webkit-overflow-scrolling: touch; }
 </style>
 </head>
 <body class="titling">

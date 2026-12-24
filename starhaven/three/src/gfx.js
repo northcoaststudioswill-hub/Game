@@ -215,6 +215,22 @@
   G.inkMany = function (im, w, col, soft) {
     if (!G.q.ink) return im; const o = new THREE.InstancedMesh(im.geometry, inkMat(w || 1, col || (G.post && G.post.on ? '#22162c' : '#3a2840'), soft || 0.5), im.count); o.instanceMatrix = im.instanceMatrix; o.raycast = () => {}; o.frustumCulled = false; im.add(o); return im;
   };
+  // a wide sheet of ground, or a crowd of one thing, cut up by where its pieces are, so that what is behind her is not drawn.
+  // The same shapes in the same places: a tile shares the sheet's own points, a copy keeps its placement, tint and outline
+  G.tiles = function (mesh, n) {
+    const g = mesh.geometry, P = g.attributes.position, I = g.index; g.computeBoundingBox(); const b = g.boundingBox, w = (b.max.x - b.min.x) / n || 1, d = (b.max.z - b.min.z) / n || 1, bins = Array.from({ length: n * n }, () => []), root = new THREE.Group(), box = new THREE.Box3(), v = new THREE.Vector3();
+    for (let i = 0; i < I.count; i += 3) { const a = I.getX(i), q = I.getX(i + 1), c = I.getX(i + 2), x = (P.getX(a) + P.getX(q) + P.getX(c)) / 3, z = (P.getZ(a) + P.getZ(q) + P.getZ(c)) / 3; bins[Math.min(n - 1, Math.floor((x - b.min.x) / w)) * n + Math.min(n - 1, Math.floor((z - b.min.z) / d))].push(a, q, c); }
+    for (const t of bins) { if (!t.length) continue; const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(P.count > 65535 ? new THREE.BufferAttribute(new Uint32Array(t), 1) : new THREE.BufferAttribute(new Uint16Array(t), 1)); box.makeEmpty(); for (const i of t) box.expandByPoint(v.fromBufferAttribute(P, i)); h.boundingBox = box.clone(); h.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      const m = new THREE.Mesh(h, mesh.material); m.receiveShadow = mesh.receiveShadow; m.castShadow = mesh.castShadow; root.add(m); }
+    return root;
+  };
+  G.cells = function (im, size) {
+    const at = new Map(), m = new THREE.Matrix4(), c = new THREE.Color(), up = im.parent; for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); const k = Math.floor(m.elements[12] / size) + ',' + Math.floor(m.elements[14] / size); if (!at.has(k)) at.set(k, []); at.get(k).push(i); }
+    const ink = im.children.find(q => q.isInstancedMesh), root = new THREE.Group(), snug = q => { q.frustumCulled = true; q.computeBoundingSphere(); q.boundingSphere.radius += 1.5; };
+    for (const list of at.values()) { const q = new THREE.InstancedMesh(im.geometry, im.material, list.length); list.forEach((i, j) => { im.getMatrixAt(i, m); q.setMatrixAt(j, m); if (im.instanceColor) { im.getColorAt(i, c); q.setColorAt(j, c); } }); q.castShadow = im.castShadow; q.receiveShadow = im.receiveShadow; snug(q);
+      if (ink) { const o = new THREE.InstancedMesh(ink.geometry, ink.material, list.length); o.instanceMatrix = q.instanceMatrix; o.raycast = () => {}; snug(o); q.add(o); } root.add(q); }
+    if (up) { up.remove(im); up.add(root); } im.dispose(); return root;
+  };
   G.syncInkFog = function () { const f = G.scene.fog; for (const k in inks) { const u = inks[k].uniforms; u.fogColor.value.copy(f.color); u.fogNear.value = f.near; u.fogFar.value = f.far; } };
 
   // a mesh with its material and ink in one call

@@ -179,7 +179,7 @@
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-    const ground = new THREE.Mesh(geo, S.gfx.texMat('#ffffff', 'snow', 40, 32, { vc: true }));   /* painted snow over the vertex colours */ ground.receiveShadow = true; scene.add(ground); W.ground = ground;
+    const ground = new THREE.Mesh(geo, S.gfx.texMat('#ffffff', 'snow', 40, 32, { vc: true }));   /* painted snow over the vertex colours */ ground.receiveShadow = true; scene.add(S.gfx.tiles(ground, 5)); W.ground = ground;   // (drawn in tiles that share its points; kept whole for whoever paints on it later)
 
     const put = (obj, x, z, rot) => { obj.position.set(x, W.height(x, z), z); if (rot) obj.rotation.y = rot; scene.add(obj); return obj; };
     W.put = put;
