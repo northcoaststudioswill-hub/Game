@@ -24,7 +24,7 @@ const BUSY = ['rundown', 'bed', 'door-in', 'enter', 'exit', 'door-out', 'standup
 /** Might she see this spot just now? */
 export function seen(G, p) {
   const P = G.player.pos; if ((p.x > 500) !== (P.x > 500) || G.fadeTo) return false;
-  v.set(p.x, (p.y || 0) + 1.1, p.z); if (v.distanceTo(G.camera.position) > 46) return false;
+  v.set(p.x, (p.y || 0) + 1.1, p.z); if (v.distanceTo(G.camera.position) > 34) return false;
   v.project(G.camera); return v.z < 1 && Math.abs(v.x) < 1.12 && Math.abs(v.y) < 1.2;
 }
 /** Seconds a list of steps takes, near enough: for the tool, and for how late one can begin. */
@@ -97,15 +97,15 @@ export class Run {
   _down(c) { const w = this.up.get(c); if (w) [c.env.floor, c.env.ground] = w; this.up.delete(c); }
   /** Late, and nobody is watching: as far along the way as she can't see. */
   _hurry(c) {
-    const G = this.G; if (seen(G, c.pos)) return; const at = c.pos.clone(), p = new THREE.Vector3(); let n = 0;
-    for (; n < c.path.length; n++) { const q = c.path[n], d = flat(at, q); if (q.portal) return; let ok = true; for (let i = 1, k = Math.ceil(d); i <= k; i++) { p.set(at.x + (q.x - at.x) * i / k, 0, at.z + (q.z - at.z) * i / k); p.y = G.world.floor(p.x, p.z); if (seen(G, p)) { ok = false; break; } c.body.pos.copy(p); } if (!ok) break; at.copy(q); }
+    const G = this.G; if (this.fast) { c.body.pos.copy(c.path.at(-1)); c.path.splice(0, c.path.length - 1); return; } if (seen(G, c.pos)) return; const at = c.pos.clone(), p = new THREE.Vector3(); let n = 0;
+    for (; n < c.path.length; n++) { const q = c.path[n], d = flat(at, q); if (q.portal) { if (seen(G, q.portal)) break; at.copy(q.portal); c.body.pos.copy(at); continue; } let ok = true; for (let i = 1, k = Math.ceil(d); i <= k; i++) { p.set(at.x + (q.x - at.x) * i / k, 0, at.z + (q.z - at.z) * i / k); p.y = G.world.floor(p.x, p.z); if (seen(G, p)) { ok = false; break; } c.body.pos.copy(p); } if (!ok) break; at.copy(q); }
     c.path.splice(0, Math.min(n, c.path.length - 1));
   }
   /** Somebody is sent for. True once they are where they should be. */
   _call(E, h) {
     const c = this.c(E.k), G = this.G; if (!c) return false; const M = (E.mark ||= E.inside ? { pos: c.home?.door.outside, yaw: 0 } : this._mark(E)); if (!M?.pos) return false;
-    if (E.on && this.has(E.k)) { if (c.state === 'walk' && c.path?.length && h > this.m.hours[0] - 0.2) this._hurry(c); if (E.inside && c.state === 'station') this._enter(c); return E.inside ? c.state === 'inside' : c.state === 'station'; }
-    E.on = false; if (['standup', 'door-out', 'exit'].includes(c.state)) return false; E.up = false; if (!this._free(c, h)) return false; const far = !seen(G, M.pos), away = c.state === 'inside' || !seen(G, c.pos);
+    if (E.on && this.has(E.k)) { if (c.state === 'walk' && c.path?.length && (this.fast || h > this.m.hours[0] - 0.2)) this._hurry(c); if (E.inside && c.state === 'station') this._enter(c); return E.inside ? c.state === 'inside' : c.state === 'station'; }
+    E.on = false; if (['standup', 'door-out', 'exit'].includes(c.state)) return false; E.up = false; if (!this._free(c, h)) return false; const far = this.fast || !seen(G, M.pos), away = this.fast || c.state === 'inside' || !seen(G, c.pos); // (while time is hurried by, everybody simply is where they should be)
     if (E.inside) {
       if (c.state === 'inside' || away) { if (c.state !== 'inside') c._goInside(true); this._within(c); E.on = true; return true; }
       this._start(E.k, { pos: c.home.door.stand, yaw: c.home.door.yaw }); E.on = true; return false;
@@ -262,14 +262,14 @@ export class Run {
     if (this.scene?.act && G.player.state !== 'chat') this.scene = null;
     if (G.dialog || G.fadeTo || G.fight?.busy) return;
     if (this.phase !== 'play') {
-      if (h >= h1) return this.finish(); if (ctx.fast >= 10) { if (this.near && this.phase === 'wait' && h >= h0) G.wait.stop(); return; }
+      if (h >= h1) return this.finish(); this.fast = ctx.fast >= 10; if (this.fast && this.near && this.phase === 'wait' && h >= h0) G.wait.stop();
       if ((this.ck = (this.ck || 0) - dt) > 0 && ![...this.cast.values()].some((E) => E.up)) return; this.ck = 0.2; // (whoever is getting up is met before they sit down again)
       let ready = true;
       for (const E of [...this.cast.values()]) { const c = this.c(E.k), maybe = E.q.maybe && h > h0 && !E.on; if (!E.posed || maybe) { if (!maybe && (!c || c.stopped)) ready = false; } else if (!this._call(E, h)) ready = false; }
       this.phase = ready ? 'wait' : 'call'; if (ready && !this.set && !seen(G, this.B.pos)) { this.set = true; this._setThings(); }
-      if (ready && h >= h0 && ((this.close && !G.action.busy) || (this.d < 45 && h > h1 - this.len / 13))) this._begin(); return;
+      if (ready && h >= h0 && ((this.close && !G.action.busy) || (!this.fast && this.d < 45 && h > h1 - this.len / 13))) this._begin(); return;
     }
-    this.time += dt; if (this.close) this.watched += dt; if (ctx.fast >= 10 && this.near) G.wait.stop();
+    this.time += dt; if (this.close) this.watched += dt; if (ctx.fast >= 10) { if (!this.near) return this.finish(); G.wait.stop(); }
     for (const E of this.cast.values()) if (E.on && !E.going && !this.has(E.k)) { if (E.q.maybe) { E.on = false; continue; } return this.broken(); }
     if (this.mine?.carries && G.player.state === 'free' && !G.player.move.high && !G.player.body.anim.overlay?.target) G.player.body.overlay(this.mine.carries.over, 0.3);
     if (this.back.length) this.back = this.back.filter((f) => !f()); if (this.scene || this._waits(dt)) return;
