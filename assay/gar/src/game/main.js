@@ -620,8 +620,10 @@ function downShot(F) {
   let best = opts[0], bs = clear(opts[0]) + 0.3; for (const o of opts.slice(1)) { const c = clear(o); if (c > bs) { best = o; bs = c; } }
   return { from: best[0], to: best[1], look, hp: hp.toArray(), gy };
 }
+// whoever was about to strike when it stopped: the light that warns of it goes off him
+const unlit = () => { for (const f of [...G.foes, ...G.allies]) { if (f.ai) f.ai.tele = 0; f.c.wear.uTele.value = 0; } };
 async function secondWind() {
-  G.mode = 'cine';
+  G.mode = 'cine'; unlit();
   if (G.run) G.run.winds--; else G.winds--;
   showCarried();
   const K = G.kael, V = G.vant;
@@ -663,22 +665,61 @@ async function lost() {
   if (G.room?.spar) { fresh(G.kael); sparSet(); } else { G.ease = Math.min(2, G.ease + 1); resetFight(); } ui.setVeil(false);
   startFight();
 }
-// in a memory there is no reset: it breaks, and he is back at the desk
+// Lost: what the one who put him down does about it (OURS: staging only, not a word in it). He lies across the front of the shot, and past him is whoever is left
+// standing. Vant goes home; the Sisters turn together; Corin cannot look; the Assayer does not trouble to; her son looks past him, to her. Dorian comes down to him,
+// and in the war one of his own does. Nobody cheers
+function overHim() {
+  const K = G.kael, W = G.world, hp = head(K), set = G.room?.set, kind = G.room?.kind, up = (f) => f && f.c.root.visible && f.hp > 0 && f.state !== 'down';
+  let v = [hp.x - K.pos.x, hp.z - K.pos.z], l = Math.hypot(...v); v = l > 0.1 ? [v[0] / l, v[1] / l] : [Math.sin(K.facing), Math.cos(K.facing)];
+  const near = (L) => L.filter(up).sort((a, b) => a.pos.distanceTo(K.pos) - b.pos.distanceTo(K.pos)), foes = near(G.foes), ours = near(G.allies)[0], boss = !!set && !BOSSES[set].battle || kind === 'pairing' || kind === 'ford';
+  const m = [hp.x - v[0] * 0.8, hp.z - v[1] * 0.8], A = W.arena, inA = (x, z) => !A || !W.inside && A.r > 50 ? 0 : Math.max(0, Math.hypot((x - A.x) / ((A.rx || A.r) + 0.6), (z - A.z) / ((A.rz || A.r) + 0.6)) - 1) * (W.inside ? 9 : 1.5);
+  // which side of him they stand on, and the lens on the other: the clearer of the two, and how far round toward his head it looks from
+  let best = null, bs = -99; for (const s of [1, -1]) for (const k of [0.5, 0.05, 0.95]) for (const d of set === 'assayer' ? [3.7, 3.0] : [3.0, 2.4]) {
+    const n = [v[1] * s, -v[0] * s], c = [m[0] - n[0] * d + v[0] * k, 0, m[1] - n[1] * d + v[1] * k], q = [m[0] + n[0] * 1.15, m[1] + n[1] * 1.15], gy = W.height(m[0], m[1]);
+    const e = Math.min(1, seen(c, q)) * 2 - Math.abs(W.height(c[0], c[2]) - gy) - Math.abs(W.height(q[0], q[1]) - gy) - W.waterDepth(c[0], c[2]) * 0.6 - W.waterDepth(q[0], q[1]) - inA(c[0], c[2]) - inA(q[0], q[1]) + (d - 2) * 0.35 - (W.lying || []).filter(o => Math.hypot(o.x - q[0], o.z - q[1]) < 0.9).length * 0.5;
+    if (e > bs) { bs = e; best = { n, c, gy }; } }
+  const { n, c, gy } = best, at = (f, s, h = 0) => [m[0] + v[0] * f + n[0] * s, gy + h, m[1] + v[1] * f + n[1] * s], cast = [], beats = [], cam = [c[0], Math.max(gy, W.height(c[0], c[2])) + 0.7, c[2]], sy = Math.max(gy, W.height(m[0] + n[0] * 1.25, m[1] + n[1] * 1.25)), see = [m[0] + n[0] * 0.7, gy + 0.82 + (sy - gy) * 0.5 + (set === 'assayer' ? 0.08 : 0), m[1] + n[1] * 0.7];
+  const put = (f, a, s, o = {}) => { const q = at(a, s); f.action = null; f.air = f.hover = f.hovering = false; f.lift = 0; f.vy = f.spin = f.tiltP = f.tiltR = 0; f.state = 'idle'; f.t = 0; f.guarding = false; f.sit = f.kneel = false; f.move.set(0, 0); f.vel.set(0, 0, 0); f.anim.override = null; f.anim.stop(0.01); f.pos.set(q[0], 0, q[2]); f.pose = o.pose || null; f.atEase = !o.pose; f.lockFace = null; turnedTo(f, ...(o.to || m)); f.c.root.visible = true; cue(f, { look: o.look === undefined ? () => head(K) : o.look, face: o.face || 'cool' }); cast.push(f); };
+  // off: away from him, the way they came in, wherever there is ground to go on
+  const off = (L, v0 = 1.05) => { const a0 = Math.atan2(n[0], n[1]); let way = a0, top = -9; for (const t of [0.35, -0.35, 0.75, -0.75, 0, 1.2, -1.2]) { const r = wayOut(L[0].pos.x, L[0].pos.z, a0 + t, 5, false) - Math.abs(t) * 0.4; if (r > top) { top = r; way = a0 + t; } } for (const f of L) { cue(f, { look: null }); f.pose = null; } if (top > 0.8) { W.arena = OPEN; strollers(L, [Math.sin(way), Math.cos(way)], v0); } };
+  // down on one knee beside him, a hand on the plate over his heart
+  const kneelBy = (f, a, face) => { put(f, a, 0.5, { face }); f.poses = f.poses || posesFor(f.c); f.state = 'cine'; f.atEase = false; const g = f.c.sockets.blade?.group, b = at(a - 0.75, 0.95); if (g?.visible) layBlade(f, b[0], b[2], Math.atan2(v[0], v[1])); const sh = f.kit?.shield(); if (sh) putBy(f, sh, -0.7, -0.4);
+    const down = { ...f.poses.bowed1, spine: [50, 0, 0], neck: [2, 0, 0], head: [2, 0, 0] }; f.anim.override = down; f.anim.force = true; const P = new THREE.Vector3(); G.drive = () => { K.c.bones.chest.getWorldPosition(P); P.y = Math.max(P.y, gy + 0.2) + 0.13; const q = f.c.bones.chest.worldToLocal(P.clone()), k = Math.hypot(q.x, q.y, q.z), r = Math.min(1, 0.62 / k); f.anim.override = { ...down, R: handAt([q.x * r, q.y * r, q.z * r], [0.1, -0.5, 0.85], [0, 0.85, 0.5], [-0.8, -0.2, -0.3]), gripR: 0.05 }; }; };
+  if (kind === 'pairing' && G.dorian) kneelBy(G.dorian, 0.5, 'grief');   /* he did not want to win it either */
+  else if (boss && foes.length) { const [F, F2] = foes;
+    if (set === 'standard') { put(F, 0.42, 1.2); if (F2) put(F2, -0.42, 1.25); beats.push([1.5, () => off(foes.slice(0, 2))]); }   /* on the one breath */
+    else if (set === 'lamp') { put(F, -0.1, 1.5, { pose: 'hug', face: 'grief', look: null, to: at(2.2, 3.4).filter((_, i) => i !== 1) }); const b = at(-0.95, 1.0); layBlade(F, b[0], b[2], Math.atan2(v[0], v[1]) + 0.4); }
+    else if (set === 'assayer') { { const q = at(6, 5, 1.7), away = new THREE.Vector3(...q); put(F, 0.1, 1.3, { look: () => away, face: 'mask', to: at(3, 1.6).filter((_, i) => i !== 1) }); } beats.push([1.3, () => off([F], 0.9)]); }
+    else if (set === 'keep') { const her = W.keep?.court, chair = her && new THREE.Vector3(her.seat[0], her.y + 1.25, her.seat[1]); put(F, 0.1, 1.25); if (chair) beats.push([1.25, () => cue(F, { look: () => chair, face: 'worry' })]); }
+    else if (set === 'pinning') put(F, 0.1, 1.35, { pose: 'easy', face: 'mask' });
+    else { put(F, 0.1, 1.25, { pose: 'easy' }); beats.push([1.35, () => off([F])]); } }
+  else { const go = foes.slice(0, 3); go.forEach((f, i) => put(f, [-0.5, 0.75, 0.1][i], [1.9, 2.3, 3.1][i])); if (go.length) beats.push([0.9, () => off(go, 1.2)]); if (ours) { kneelBy(ours, 0.42, 'grief'); } }
+  // whoever is left stands where he was, if that is not in front of the lens
+  for (const f of [...G.foes, ...G.allies]) { if (cast.includes(f) || !up(f)) continue; f.pose = null; f.guarding = false; cue(f, { look: () => head(K), face: 'cool' }); if (offLine(f.pos.x, f.pos.z, [c[0], c[2]], [m[0], m[1]]) < 0.9 || cast.some(o => o.pos.distanceTo(f.pos) < 0.8)) f.c.root.visible = false; }
+  if (!W.inside) for (const [x, z, r] of [[c[0], c[2], 1.2], [(c[0] * 2 + m[0]) / 3, (c[2] * 2 + m[1]) / 3, 1.2], [(c[0] + m[0] * 2) / 3, (c[2] + m[1] * 2) / 3, 1.2], [hp.x, hp.z, 0.9], [...at(-0.7, 0).filter((_, i) => i !== 1), 0.9]]) tread(x, z, r, 1, 0.3);   /* the grass down in front of him */
+  partCrowd(at(1.5, 0), at(-1.5, 0), at(0, 0), 1.0); partCrowd([c[0], 0, c[2]], [m[0] - n[0] * 5, 0, m[1] - n[1] * 5], [m[0] + n[0] * 1.2, 0, m[1] + n[1] * 1.2], 1.25);
+  const far = [m[0] + (c[0] - m[0]) * 1.9, gy + 4.9, m[1] + (c[2] - m[1]) * 2.0], in1 = [cam[0] + n[0] * 0.18, cam[1] + 0.06, cam[2] + n[1] * 0.18];
+  return { cam, in1, see, far, low: [m[0] + n[0] * 0.9, gy + 0.35, m[1] + n[1] * 0.9], beats };
+}
+// everybody as he was found, once it is dark: the next run takes them up again
+function overDone() {
+  const K = G.kael; G.drive = null; for (const f of [K, ...G.foes, ...G.allies, G.dorian, G.vant]) { if (!f) continue; mend(f); if (f.kit) f.kit.show(); f.kneel = false; f.atEase = false; f.pose = null; f.move.set(0, 0); f.vel.set(0, 0, 0); if (f !== K) f.anim.override = null; cue(f, null); }
+}
+// in a memory there is no reset: it breaks, and he is back at the desk. A press goes past any of it
 async function memoryBreaks() {
-  Audio.play('lose'); G.mode = 'cine'; ui.hud(false); input.showTouch(false); G.time.slow = 1.2;
-  // the men stop where they are and look at him: nobody cheers in the Assay (OURS: staging)
-  const K = G.kael; cue(K, { face: 'shut' });
-  for (const f of [...G.foes, ...G.allies]) { if (!f.alive() || f.state === 'down') continue; f.move.set(0, 0); cue(f, { look: head(K), face: f === G.dorian ? 'grief' : 'cool' }); if (f === G.dorian) f.pose = 'shrink'; if (f === G.vant) f.pose = null; }   /* Dorian did not want to win it either */
-  await wait(0.8);
+  Audio.play('lose'); G.mode = 'intro'; G.skipShot = false; ui.hud(false); input.showTouch(false); ui.sub(null); vq.length = 0; vBusy = 0; G.time.slow = 1.2;   /* and nothing said over it that was waiting its turn */
+  const K = G.kael, fallen = () => head(K).y - G.world.height(K.pos.x, K.pos.z) < 0.62; cue(K, { face: 'shut' });
+  for (const f of [...G.foes, ...G.allies]) { if (!f.alive() || f.state === 'down') continue; f.move.set(0, 0); cue(f, { look: head(K), face: 'cool' }); }
+  unlit(); await wait(0.8); for (let i = 0; i < 12 && !(fallen() && !K.air); i++) await wait(0.1);
   // under the cut, any swing still in the air is let go: they stand, blades down
   for (const f of [...G.foes, ...G.allies]) { if (!f.alive() || f.state === 'down' || f.state === 'idle') continue; f.action = null; f.state = 'idle'; f.t = 0; f.move.set(0, 0); if (f.anim) { f.anim.override = null; f.anim.stop(0.35); } }
-  // on him where he fell, then up and away from him, the colour going out of it: the memory letting go
-  { const d = downShot(K), h = d.hp, far = [h[0] + (d.from[0] - h[0]) * 2.1, d.gy + 5.8, h[2] + (d.from[2] - h[2]) * 2.1];
-    G.cam.cut([d.to, d.look], [far, d.look], 5.2); }
-  ui.drain(true);
-  await wait(2.9); ui.setVeil(true); await wait(0.9);
+  G.time.slow = 0; ui.clearCaption(); ui.voiceEl.classList.remove('show'); Voice.stop('bark'); const o = overHim();
+  G.cam.cut([o.cam, o.see], [o.in1, o.see], 2.4); await hold(2.2, ...o.beats, [1.0, () => ui.drain(true)]);
+  // then up and away from him, the colour going out of it: the memory letting go
+  G.cam.cut([o.in1, o.see], [o.far, o.low], 3.6);
+  await wait(2.0); ui.setVeil(true); await wait(0.9); G.mode = 'cine'; overDone();
   ui.card('THE MEMORY BREAKS', 'He is back at the desk. The thread is lost for now.', 0, ui.life(5));
-  await wait(2.8); ui.hideCard();
+  await wait(2.6); ui.hideCard(); G.woke = true;
   endRun('broken');
 }
 async function victory() {
@@ -828,7 +869,7 @@ function enterHub() {
   G.mode = 'hub'; ui.sub(null); G.run = null; G.room = null; G.enc = null; G.melee = false; G.mods = newMods(); G.paused = false;
   clearFoes(); housePool(null); cloak(false); if (G.world) { G.world.arena = null; G.world.setInterior(false); G.world.storm(false); courtShow(false); } if (G.kael) G.kael.boots = false; if (G.dorian) { G.dorian.c.root.visible = false; G.dorian.trail.on = false; } G.tut = null; ui.lesson(null);
   ui.hud(false); input.showTouch(false); ui.hideCard(); ui.clearCaption(); ui.strip(null); ui.carried([], 0); ui.pause(false); ui.drain(false);
-  G.view = 'hub'; G.hubT = G.t; G.hub.enter(G.hubAt); G.hubAt = null; G.bookOpen = false; G.hub.lean(false); ui.grade('spire');
+  G.view = 'hub'; G.hubT = G.t; G.hub.enter(G.hubAt); G.hubAt = null; G.bookOpen = false; G.hub.lean(false); ui.grade('spire'); if (G.woke) { G.woke = false; G.hub.wake(); Audio.play('breath', 0.7); }
   ui.setVeil(false); if (touchy && input.touch) input.mode = 'touch'; ui.mode = input.mode; G.hubRoom = undefined; ui.desk(true, false); input.showTouch(!!input.touch && (input.mode === 'touch' || touchy), true);
 }
 // the playtest note, before the desk takes any input: what this is, what is in it, what is broken, what is next
@@ -3095,7 +3136,7 @@ function crossing(n = 30) {
 // nobody of the crowd in the way of a lens that goes from a to b looking at c
 function partCrowd(a, b, c, r = 0.75) {
   const near = (x, z) => [a, b].some(p => { const dx = c[0] - p[0], dz = c[2] - p[2], L = dx * dx + dz * dz, u = Math.max(-0.1, Math.min(0.8, ((x - p[0]) * dx + (z - p[2]) * dz) / L)); return Math.hypot(x - p[0] - dx * u, z - p[2] - dz * u) < r; });
-  for (const q of [...CROWD.v, ...CROWD.t]) if (q.c.root.visible && near(q.c.root.position.x, q.c.root.position.z)) q.c.root.visible = false;
+  if (CROWD) for (const q of [...CROWD.v, ...CROWD.t]) if (q.c.root.visible && near(q.c.root.position.x, q.c.root.position.z)) q.c.root.visible = false;
   if (RANKS?.on) RANKS.set(RANKS.who().filter(q => !near(q.x, q.z)), G.t);
 }
 function lampCrowd(on, ring) {
@@ -4735,6 +4776,7 @@ function loop(now) {
   // the desk is its own room: nothing of the valley runs while he stands at it
   if (G.view === 'hub') {
     G.t += dt; tick(dt);
+    { const w = G.hub.waking ? '0' : ''; if (ui.deskEl.style.opacity !== w) ui.deskEl.style.opacity = w; }   /* nothing written across his face as he wakes */
     // a press that closed a memory does not open the next thing
     if (G.t - (G.hubT || 0) < 0.6) { if (pressed.size) G.hubT = G.t; pressed.clear(); }   // and tapping on through the last line does not start the next night
     if (G.mode === 'accounts' && G.acc) {

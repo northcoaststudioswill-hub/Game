@@ -514,7 +514,7 @@ export function buildHub(renderer, opts = {}) {
   const book0 = [[0.95, 1.6, 1.75], [-0.1, 1.3, 0.3]];
   const camPos = new THREE.Vector3(1.3, 2.7, 4.4), camAt = new THREE.Vector3(0, 1.0, 0);
   const pos = c.root.position, vel = new THREE.Vector3();
-  let facing = 0, mode = 'desk', lean = 0, want = 0, t = 0, glance = 6, near = null, seen = new Set(opts.seen || []);
+  let woke = 9, facing = 0, mode = 'desk', lean = 0, want = 0, t = 0, glance = 6, near = null, seen = new Set(opts.seen || []);
   const wantCam = (p, a) => {
     if (mode === 'book' || mode === 'desk') { p.set(...(lean > 0.5 ? book0[0] : [1.85, 1.6, 3.1])); a.set(...(lean > 0.5 ? book0[1] : [-0.15, 1.3, 0.15])); return; }
     const inR = pos.x > xR + 0.15;
@@ -706,6 +706,9 @@ export function buildHub(renderer, opts = {}) {
       wantCam(camPos, camAt); camera.position.copy(camPos); camera.lookAt(camAt);
     },
     lean(v) { want = v ? 1 : 0; if (v) { near = null; mode = 'book'; pos.set(0, 0, 0); facing = 0; c.root.rotation.y = 0; an.guard = DESK; an.look = pageAt.clone(); an.replant(); } else if (mode === 'book') mode = 'desk'; },
+    // back at the desk, after a memory has broken: close on him with his eyes shut, and they open on the page. It is over in three seconds, and never holds him there
+    wake() { woke = 0; },
+    get waking() { return mode === 'desk' && woke < 1.9; },
     // step off from the desk and walk
     walk(m, dt) {
       if (mode === 'book') return;
@@ -786,12 +789,12 @@ export function buildHub(renderer, opts = {}) {
     update(dt) {
       t += dt; lean += (want - lean) * Math.min(1, dt * 2.2);
       if (mode === 'book' || mode === 'desk') {
-        const e = lean * lean * (3 - 2 * lean), a = [[1.5, 1.52, 2.55], [-0.12, 1.28, 0.2]], b = book0;
+        const e = lean * lean * (3 - 2 * lean), k = woke < 3.4 ? Math.max(0, Math.min(1, (woke - 1.3) / 2.1)) : 1, w = k * k * (3 - 2 * k), mx = (p, q) => p.map((x, i) => x + (q[i] - x) * w), a = [mx([0.74, 1.5, 1.2], [1.5, 1.52, 2.55]), mx([-0.02, 1.52, 0.12], [-0.12, 1.28, 0.2])], b = book0; woke += dt;
         camera.position.set(a[0][0] + (b[0][0] - a[0][0]) * e + Math.sin(t * 0.21) * 0.035, a[0][1] + (b[0][1] - a[0][1]) * e + Math.sin(t * 0.33) * 0.015, a[0][2] + (b[0][2] - a[0][2]) * e);
         camAt.set(a[1][0] + (b[1][0] - a[1][0]) * e, a[1][1] + (b[1][1] - a[1][1]) * e, a[1][2] + (b[1][2] - a[1][2]) * e); camera.lookAt(camAt);
         camPos.copy(camera.position);
         glance -= dt; if (glance < -2.6) glance = 7 + Math.random() * 9;
-        an.look = (glance < 0 ? away : pageAt);
+        an.look = (glance < 0 && woke > 3.4 ? away : pageAt);
       } else {
         wantCam(tmpP, tmpA); const k = Math.min(1, dt * 3.2);
         if (wallF) wallF.visible = !(pos.x > xR - 0.45 && pos.x < x0 + 0.8);   // in his doorway the wall beside it would hide him from both cameras
@@ -804,7 +807,7 @@ export function buildHub(renderer, opts = {}) {
       if (G_RING) { carry(me, dt); const u = t - me.dirT, l = at(me.dir.look, u); an.look = l ? place(me, l, me.eye) : null; }
       an.update(dt);
       if (G_RING) { const i = at(me.dir.iris, t - me.dirT); irises(me, i ? place(me, i, _hd) : an.look, dt); clerkFace = at(me.dir.f, t - me.dirT); } else irises(me, null, dt);
-      c.expr?.update(dt, clerkFace || (bowed ? 'lowered' : 'mask'), clerkTalk);
+      c.expr?.update(dt, clerkFace || (mode === 'desk' && woke < 2.3 ? (woke < 0.7 ? 'shut' : 'strain') : bowed ? 'lowered' : 'mask'), clerkTalk);
       for (const q of people) if (q.on) {
         carry(q, dt); const u = t - q.dirT, l = q.dir.look != null ? at(q.dir.look, u) : null;
         q.an.look = q.dir.look != null ? (l ? place(q, l, q.eye) : null) : ringEyes(q, t);
