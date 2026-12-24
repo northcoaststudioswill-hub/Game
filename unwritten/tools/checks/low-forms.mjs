@@ -114,7 +114,8 @@ export default async ({ ev, page, assert }) => {
   assert(k.sown === sown && sown !== '4,0,3,5,1,4,2,6,0,3,4,3', 'the pebbles are not as he left them: ' + sown + ' / ' + k.sown);
   assert(k.n === 10 && k.open === 1 && !k.sherd, 'not as he left it: ' + JSON.stringify(k)); assert(k.through < 1, 'the split stone does not let him through: ' + JSON.stringify(k));
   // nothing of the far country (world/distant.js) stands over ground he can walk: a mesa's foot once lay across the north-west
-  const far = await ev(() => { const g = __game, L = g.low.land, v = g.controller.pos.clone(), bad = []; g.scene.traverse((o) => { if (!o.isMesh || o.name !== 'distance' && !(o.parent && o.parent.name === 'distance')) return; const P = o.geometry.attributes.position; o.updateWorldMatrix(true, false);
-    for (let i = 0; i < P.count && bad.length < 4; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); if (v.x > 497 && v.x < 923 && v.z > -184 && v.z < 243 && v.y > L.groundAt(v.x, v.z) + 0.5) bad.push([v.x | 0, v.y | 0, v.z | 0].join()); } }); return bad; });
+  // (only what is drawn: the sheets keep the unused corners of the hole cut in them)
+  const far = await ev(() => { const g = __game, L = g.low.land, v = g.controller.pos.clone(), bad = []; g.scene.traverse((o) => { if (!o.isMesh || o.name !== 'distance' && !(o.parent && o.parent.name === 'distance')) return; const P = o.geometry.attributes.position, I = o.geometry.index.array, D = o.geometry.drawRange, n = Math.min(I.length, D.start + D.count); o.updateWorldMatrix(true, false);
+    for (let i = D.start; i < n && bad.length < 4; i++) { v.fromBufferAttribute(P, I[i]).applyMatrix4(o.matrixWorld); if (v.x > 497 && v.x < 923 && v.z > -184 && v.z < 243 && v.y > L.groundAt(v.x, v.z) + 0.5) bad.push([v.x | 0, v.y | 0, v.z | 0].join()); } }); return bad; });
   assert(!far.length, 'the far country stands over the ground at ' + far.join('  '));
 };
