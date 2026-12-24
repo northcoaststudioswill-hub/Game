@@ -2045,6 +2045,13 @@ const CHECKS = [
       if (snap > 9) fails.push(nm + ': his body snaps ' + o); if (df > 0.06) fails.push(nm + ': his head jumps ' + o); if (dc > 0.2) fails.push(nm + ': the boom jumps ' + o); if (low < -0.02) fails.push(nm + ': his face goes under ' + o); if (slow < 0.4) fails.push(nm + ': he stalls at the edge ' + o); };
     await put(0.3); const a = await run(0, 78); judge(a, 'in'); const e = a.filter((r) => r.a && r.sp > 1).sort((x, y) => y.tilt - x.tilt)[0] || a[a.length - 1]; if (!(e.a && e.tilt > 60 && e.tilt < 88)) fails.push('he does not end up lying along the water ' + J(e)); if (!(e.wake.on && e.wake.n > 6 && e.wake.ok) ) fails.push('no wake behind a swimmer ' + J(e.wake));
     await put(2.6); await p.evaluate(() => { for (let i = 0; i < 50; i++) window.__ezra.step(1 / 30, 1, true); }); const c = await run(Math.PI, 90); judge(c, 'out');
+    // the last flight up to a boat deck too steep to stand on: the slope takes hold on the deck, not on the stair
+    await p.keyboard.down('w'); const st = await p.evaluate(() => { const G = window.__G(), E = G.ezra, A = window.__api, D = window.__DECKS, w = window.__swim.wells().find((q) => q.id === 'S-A');
+      window.__flood.pin(false); A.RUN().sink = 'roll'; G.t = 385; window.__flood.snap(); E.m.root.parent.remove(E.m.root); E.deck = 'A'; D.A.group.add(E.m.root); A.showDeck('A'); G.trail.length = 0;
+      E.sw = null; E.sy = 0; E.x = w.xn + w.dir * 0.15; E.z = (w.zc + w.z1) / 2; A.CAM.yaw = Math.atan2(w.dir, 0); window.__ezra.step(1 / 30, 1, true); /* (on the top tread, so the game itself puts him on the flight) */ E.x = w.xn + w.dir * w.run * 0.8; E.z = (w.zc + w.z1) / 2; window.__ezra.step(1 / 30, 1, true); if (E.deck !== 'A') { E.x = w.xn + w.dir * w.run * 0.7; window.__ezra.step(1 / 30, 1, true); } let mz = 0, cam = 0, out = 0; const z0 = E.z;
+      for (let i = 0; i < 70; i++) { G.breath = 1; G.lurchT = 99; G.slipCd = 99; G.pleaT = 999; const tx = w.xn - w.dir * 0.6; A.CAM.yaw = Math.atan2(tx - E.x, z0 - E.z); window.__ezra.step(1 / 30, 1, true); if (E.sw) { mz = Math.max(mz, Math.abs(E.z - z0)); if (G.setCam) cam++; } else if (E.deck === 'A') { out = 1; break; } }
+      return { mz: +mz.toFixed(2), cam, out, list: +window.__tilt.state().list.toFixed(1) }; }); await p.keyboard.up('w');
+    if (!(st.out && st.mz < 0.35 && !st.cam)) fails.push('the steep deck takes him while he is still on the stair ' + J(st));
     await p.evaluate(() => window.__ezra.free()); if (p.errs.length) fails.push(p.errs[0]);
     return fails.length ? fails.slice(0, 5).join(' | ') : true;
   }]
