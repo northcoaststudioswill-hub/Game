@@ -67,7 +67,8 @@ MH.update = dt => {
   for (const g of Object.values(BHS.npcs)) {
     g.ph += dt; if (g.talk > G.t || speaks(g)) g.yaw += angDiff(g.yaw, Math.atan2(player.x - g.x, player.z - g.z)) * dt * 4;
     g.h.root.position.set(g.x, 0, g.z); g.h.root.rotation.y = g.yaw;
-    g.h.pose(poseFor({ state: speaks(g) ? 'talk' : 'idle', t: G.t + g.x, phase: g.ph, speed: 0 }), 6, dt);
+    if (g.bark && speaks(g)) { const c = g.h.chat = g.h.chat || {}; c.x = player.x; c.z = player.z; c.say = true; g.told = true; } else if (g.told) { g.told = false; g.h.chat = null; } // a word for her, and back to whoever they were with
+    g.h.pose(poseFor({ state: 'idle', t: G.t + g.x, phase: g.ph, speed: 0, h: g.h }), 6, dt);
   }
   if (BHS.step === 'tobias' && player.z < -17 && !BHS.flags.atWindow) { BHS.flags.atWindow = 1; bhSteward(); }
 };
