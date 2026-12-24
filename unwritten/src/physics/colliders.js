@@ -18,7 +18,7 @@ const GRID_MAX_BR = 40;         // a shape wider than this is looked at by every
 const GRID_FAR = 1e5;           // and so is one out past here (moved out of the way, say)
 const MARGIN = 1.0;             // resolve: how far he may be pushed before the nearby set is looked for again
 
-class Shape {
+export class Shape {
   constructor(o) {
     this._x = 0; this._z = 0; this._br = 0; this._cw = null; this._i = -1; this._always = false;
     this.y0 = o.y0 ?? -BIG; this.y1 = o.y1 ?? 0;
@@ -320,6 +320,7 @@ export class CollisionWorld {
     return false;
   }
   _blocks(s, x, y, z, r, all) {
+    if (s.hits) return s.hits(x, y, z, r);                    // (something that moves and leans: it knows its own shape. low/hod/shape.js)
     // (a flight's treads stand up to a whole step over the line its ground is: the camera keeps over them)
     if (all && !s.blocksCamera && FADES.test(s.tag)) return false;
     if (!s.blocksCamera && !all && !(s.steps && s.yEnd !== null)) return false;

@@ -87,6 +87,10 @@ const LOW = [
   ['lowTown', 'The Drowned Town', 'You have walked in its streets with the water gone down. What kept the gate has gone back to it, and stands still.'],
   ['lowKiln', 'The Climbing Kiln', 'You went up it from the lowest chamber to the top of the hill.'],
   ['lowBlank', 'The Blank', 'Pale ground, level to the edge of sight. You have been out on it, and come back.'],
+  ['hodSeen', 'The Hod', 'A hill that walks, in the empty ground north of the kiln road, round and round a plot somebody pegged out. The Makers made it to carry beds of land and lay them. It has one left.'],
+  ['plumb', 'The plumb', 'A mason\u2019s bob, hung up on three sticks. It goes where you send it and stays till you call, and it is as glad of your hand as anything is of being used.'],
+  ['hodUp', 'On its back', 'It is warm up there, and grass has seeded on it. The bed is held down by three pins. It walks more evenly than you would think.'],
+  ['hodLaid', 'What it carried', 'You broke the pins out and it laid its bed where the cords said, and lay down by it. Things are growing on the bed. It has not got up.'],
   ['lowDoor', 'A shut door', 'At the top of the kiln\u2019s hill, above the last chamber, there is a door. It is shut.'],
   ['lowClosed', 'Under the roof', 'You sat down by the hearth, and for a while every place on the benches was taken. Then they went, by all five roads.'],
 ];

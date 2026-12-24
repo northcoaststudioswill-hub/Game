@@ -47,6 +47,7 @@ export const TOUCH = {
     write:    { label: 'Write', icon: 'write', size: 50, ang: 0, rad: 190 },
     interact: { label: 'Reach', icon: 'reach', size: 62, ang: 90, rad: 168 },
     focus:    { label: 'Focus', icon: 'focus', size: 46, ang: 128, rad: 82 },
+    plumb:    { label: 'Plumb', icon: 'plumb', size: 52, ang: 39, rad: 232 },
   },
 };
 
@@ -100,6 +101,7 @@ export class TouchControls {
     // Focus: hold to lock onto the nearest Draft (shown only with one about)
     this.bFocus = btn('focus', () => { input.touch.focus = true; }, () => { input.touch.focus = false; });
     this.bFocus.classList.add('hidden');
+    this.bPlumb = btn('plumb', () => input.pressAction('plumb')); this.bPlumb.classList.add('hidden');   // shown once it is his
     this.bInteract.classList.add('hidden', 'glow');
     this._armed = null;
 
@@ -150,6 +152,7 @@ export class TouchControls {
 
   /** Focus shows while a Draft is about; lit while held. */
   setFocus(avail, on) { this.bFocus.classList.toggle('hidden', !avail && !on); this.bFocus.classList.toggle('on', !!on); }
+  setPlumb(has, out) { if (has !== this._plumb) { this._plumb = has; this.bPlumb.classList.toggle('hidden', !has); } if (out !== this._plumbOut) { this._plumbOut = out; this.bPlumb.classList.toggle('on', out); } }
   setInteract(on) { this.bInteract.classList.toggle('hidden', !on); }
   setVisible(on) { this.root.style.display = on ? '' : 'none'; }
   /** 'play' | 'talk' (choices on screen: actions step back) | 'off' (menus). */

@@ -59,6 +59,7 @@ import { DAY } from './hollowfolk/village.js';
 import { PLACES } from './world/places.js';
 import { fallY } from './world/layout.js';
 import { installSaves } from './core/saves.js';
+import { Plumb } from './gameplay/plumb.js';
 import { Keeps } from './gameplay/keeps.js';
 import { Writing } from './gameplay/writing.js';
 import { Score } from './core/score.js';
@@ -149,6 +150,7 @@ class Game {
     this.score = new Score(this.sound);
     this.phase = new Waveform(); this.scene.add(this.phase.group); this.phase.prints = this.contact.prints;
     this.ray = new RayArm(); this.scene.add(this.ray.group);
+    this.plumb = new Plumb(this);                 // his once he has found it (gameplay/plumb.js)
     this.phase.onPhase = (p) => this.sound.shift(this.phase.anchor.lengthSq() ? this.phase.anchor : this.controller.pos, p);
     this.contact.prints.onStep = (x, y, z, surface) => { this._sp3 = this._sp3 || new THREE.Vector3(); if (surface !== 'wet' && this.way && this.way.isGlass(x, z)) surface = 'glass'; else if (this.way && this.way.stairSand(x, y, z)) surface = 'sand'; this.sound.step(this._sp3.set(x, y, z), surface, this.controller.speed); };
     // the water only lies in the valley (water.js): the low ground down Kolu's Way is dry
@@ -673,6 +675,10 @@ class Game {
       midday(); this.teleportTo(-12.5, -39.5, Math.PI); this.cam.pitch = -0.45;
       if (D) { D.calmUntil = D.time + 45; D.alarm = 0; for (const s of D.list) if (s.alive && Math.hypot(s.pos.x + 12.5, s.pos.z + 45) < 16) s.enter('unsketch'); }
       hud.toast('The high sherd', 'It sits on the pillar ahead. Raise the writing hand, look up at the top of the pillar, and strike: the line climbs. Walk up it.', 8);
+    } else if (v === 'hod' || v === 'plumb') {
+      this.plumb.give();
+      if (v === 'hod') { this.teleportTo(792, -94, Math.PI); this.low.hod.again(); hud.toast('The hill that walks', 'Its joints light as it lifts each leg. Look at a lit one and throw: V, RB, or the Plumb button. It kneels: jump at its flank and climb. Hold Interact when it shakes, and break the three pins.', 11); }
+      else { this.teleportTo(-3, -42.5, Math.PI); wake(-3, -48); hud.toast('The plumb', 'V, RB or the Plumb button throws it. The same again calls it back: it strikes going and coming.', 8); }
     } else if (v === 'gesture') {
       midday(); this.teleportTo(-7.5, -42.5, Math.PI); wake(-7.5, -49, ['gesture']);
       hud.toast('A Gesture', 'The quick one is waking. Watch its hand: it flickers just before it strikes. Strike back then, facing it, to turn the blow.', 8);
@@ -704,6 +710,7 @@ class Game {
 
   /** Put him down at (x, z), on the ground, the camera behind him. */
   teleportTo(x, z, yaw) {
+    if (this.low && this.low.hod) this.low.hod.rider.off(this.controller); if (this.plumb && this.plumb.has) this.plumb.home();
     if (this.low) this.low.ready(x, z);            // (its land and places are built as he comes: low/index.js)
     const c = this.controller, W = this.world.collision, y = W.groundHeight(x, z, 60);
     this.phase.reset(this.character, c);
@@ -876,6 +883,7 @@ class Game {
       if (c.armed) this.character.surge(REGION.ARM_R, 1.4, 1.5);
     }
     c.canPose = !!this.player.progress.flags.pose && !(item && item.prompt && !item.letPose) && !(Wr && Wr.aiming) && !this.phase.active && !this.cine && !c.armed;
+    if (this.low) { this.low.before(dt); if (this.low.hod.rider.aboard) c.canPose = false; }
     c.update(dt, input, this.cam.yaw, this.cam.pitch);
     this.character.group.position.copy(c.pos);
     this.character.group.rotation.y = c.yaw;
@@ -910,6 +918,7 @@ class Game {
     this.character.update(dt, this.time, this.camera, this.renderer);
     this.phase.update(dt, this.character, c, this.world.collision);
     this.shootRay(dt);
+    if (this.plumb) { if (input.plumbPressed) this.plumb.press(); this.plumb.update(dt); }
     if (this.writing) this.writing.update(dt);
     this.player.update(dt);
     if (this.fragment) this.fragment.update(dt, this.time, this.animator.handWorld[1]);
@@ -959,7 +968,7 @@ class Game {
     if (this.touch) {
       if (input.lastDevice === 'touch') this.touch.setVisible(true);
       this.touch.setInteract(!!(item && item.prompt) || (c.canPose && (!!this.targeting.foeNear || c.posing))); this.touch.setArmed(!!c.armed, !!(this.writing && this.writing.aiming));
-      this.touch.setWrite(!!(this.writing && this.writing.learned));
+      this.touch.setWrite(!!(this.writing && this.writing.learned)); this.touch.setPlumb(!!(this.plumb && this.plumb.has), !!this.plumb && this.plumb.state !== 'home');
       this.touch.setFocus(!!this.targeting.foeNear, !!c.lockTarget);
       if (!this.menu.isOpen) this.touch.setMode(this.encounters && this.encounters.dlg.choosing ? 'talk' : 'play');
     }
@@ -968,9 +977,10 @@ class Game {
     if (this.journalNew && !this.menu.isOpen) hud.bJournal.classList.add('new');
     const Wa = this.writing && this.writing.aiming;
     if (Wa && !this.menu.isOpen) hud.setPrompt(this.writing.plan.ok ? 'Lay the line' : this.writing.plan.short ? 'Not enough light' : 'No room to write there', 'attack');
-    else hud.setPrompt(item && item.prompt && c.state === 'ground' && !this.cine && !this.menu.isOpen ? item.prompt : '');
+    else hud.setPrompt(item && item.prompt && c.state === 'ground' && !this.cine && !this.menu.isOpen ? item.prompt : this.low && this.low.hod.prompt && !this.menu.isOpen ? this.low.hod.prompt : '');
     const arm = this.player.abilities.get('masons-arm');
-    if (arm && arm.active) hud.setStatus(arm.name, arm.remaining / arm.duration);
+    if (this.low && this.low.hod.on && this.low.hod.rider.show) hud.setStatus('Grip', this.low.hod.rider.grip);
+    else if (arm && arm.active) hud.setStatus(arm.name, arm.remaining / arm.duration);
     else if (this.writing && this.writing.learned && (Wa || this.writing.light < 0.995)) hud.setStatus('Light to write', this.writing.light);
     else hud.setStatus('', 0);
     hud.setHealth(this.player.health.current / this.player.health.max);
@@ -1277,7 +1287,7 @@ class Game {
   /** Debug: force a single animation layer / parameters and a fixed orbit camera (used by tools/poses.mjs). */
   debugPose(o) {
     const A = this.animator, c = this.controller;
-    const layers = ['ground', 'air', 'dodge', 'climb', 'interact', 'attack'];
+    const layers = ['ground', 'air', 'dodge', 'climb', 'interact', 'attack', 'cling'];
     A.weights = layers.map((l) => (l === (o.layer || 'ground') ? 1 : 0));
     c.state = o.layer || 'ground'; c.speed = o.speed || 0; c.stateT = o.t || 0; c.attackIndex = o.index || 0;
     c.crouchAmt = o.crouch || 0; c.vel.set(0, o.vy || 0, c.speed); c.airTime = 0.3; c.anticip = o.anticip || 0;

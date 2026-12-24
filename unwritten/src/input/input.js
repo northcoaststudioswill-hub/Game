@@ -61,6 +61,7 @@ export class Input {
         case 'KeyR': press('wave'); break;
         case 'KeyG': press('arm'); break;
         case 'KeyT': press('write'); break;
+        case 'KeyV': press('plumb'); break;
         case 'Escape': press('menu'); break;
         case 'Digit1': case 'Digit2': case 'Digit3': case 'Digit4': case 'Numpad1': case 'Numpad2': case 'Numpad3': case 'Numpad4': press('choice' + e.code.slice(-1)); break;
       }
@@ -94,7 +95,7 @@ export class Input {
     canvas.addEventListener('wheel', (e) => { this._wheel += Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120) / 120; e.preventDefault(); }, { passive: false });
   }
 
-  _gameKey(code) { return /^(Space|Arrow|Key[WASDQECFJKXRGTZ]|Shift|Alt|Tab|Digit[1-4])/.test(code); }
+  _gameKey(code) { return /^(Space|Arrow|Key[WASDQECFJKXRGTZV]|Shift|Alt|Tab|Digit[1-4])/.test(code); }
 
   requestLock() {
     if (!this._lockSupported || this.locked) return;
@@ -156,7 +157,8 @@ export class Input {
       } else {
         if (edge(0)) P.add('jump');           // A
         if (edge(1)) P.add('dodge');          // B
-        if (edge(2) || edge(5)) P.add('attack');   // X / RB
+        if (edge(2) || (edge(5) && !this.plumbOn)) P.add('attack');   // X / RB
+        if (edge(5) && this.plumbOn) P.add('plumb');   // RB, once the plumb is his: throw it, call it (gameplay/plumb.js)
         if (edge(7)) P.add('heavy');                // RT: the heavy (hold to charge)
         if (edge(3)) P.add('interact');       // Y
       }
@@ -166,7 +168,7 @@ export class Input {
       if (edge(15)) P.add('arm');           // d-pad right
       sprint = sprint || b(10) || b(4);                      // left stick click / LB
       focus = focus || b(6);
-      if (!this.choiceMode) { held = held || b(2) || b(5); heavyHeld = heavyHeld || b(7); iHeld = iHeld || b(3); }                                 // LT: Focus (lock on)
+      if (!this.choiceMode) { held = held || b(2) || (b(5) && !this.plumbOn); heavyHeld = heavyHeld || b(7); iHeld = iHeld || b(3); }                                 // LT: Focus (lock on)
       jumpHeld = jumpHeld || b(0);
       if (b(12)) zoom += (b(4) ? 3 : -3) * dt;           // d-pad up: zoom in; with LB held, out
       if (edge(13)) P.add('write');         // d-pad down: the writing hand
@@ -193,7 +195,7 @@ export class Input {
     const en = this.enabled;
     this.jumpPressed = en && P.has('jump'); this.dodgePressed = en && P.has('dodge'); this.crouchPressed = en && P.has('crouch');
     this.attackPressed = en && P.has('attack'); this.heavyPressed = en && P.has('heavy'); this.interactPressed = en && P.has('interact'); this.walkTogglePressed = en && P.has('walk');
-    this.wavePressed = en && P.has('wave'); this.armPressed = en && P.has('arm'); this.writePressed = en && P.has('write');
+    this.wavePressed = en && P.has('wave'); this.armPressed = en && P.has('arm'); this.writePressed = en && P.has('write'); this.plumbPressed = en && P.has('plumb');
     this.menuPressed = P.has('menu');
     this.choicePressed = 0; for (let i = 1; i <= 4; i++) if (P.has('choice' + i)) this.choicePressed = i;
     P.clear();

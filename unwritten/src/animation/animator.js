@@ -12,7 +12,7 @@ import { Motions, gaitTiming, ATTACK_DEFS } from './motions.js';
 import { REGION } from '../character/anatomy.js';
 import { damp, clamp, clamp01, smoothstep, lerp } from '../core/math.js';
 
-const LAYERS = ['ground', 'air', 'dodge', 'climb', 'interact', 'attack'];
+const LAYERS = ['ground', 'air', 'dodge', 'climb', 'interact', 'attack', 'cling'];
 const _v = new THREE.Vector3();
 
 export class Animator {
@@ -95,6 +95,21 @@ export class Animator {
     }
   }
 
+  /** Throwing the plumb, a hand out for it as it comes, and it coming into the hand (gameplay/plumb.js): laid over whatever he is doing. */
+  _plumb(c, v, M) {
+    const o = O.armR, r = M.armLen, to = (x, y, z, px, py, pz, curl, k) => { const T = [x, y, z], P = [px, py, pz]; for (let i = 0; i < 3; i++) { v[o + A.hand + i] += (T[i] - v[o + A.hand + i]) * k; v[o + A.pole + i] += (P[i] - v[o + A.pole + i]) * k; v[o + A.wrist + i] *= 1 - k; } v[o + A.curl] += (curl - v[o + A.curl]) * k; v[o + A.lock] *= 1 - k; };
+    if (c.toss >= 0) {
+      // back over the shoulder, then the whole of him goes after the hand: hips, trunk, shoulder, arm
+      const t = c.toss, wind = smoothstep(0, 0.12, t) * (1 - smoothstep(0.13, 0.19, t)), go = smoothstep(0.13, 0.2, t) * (1 - smoothstep(0.26, 0.44, t)), k = smoothstep(0, 0.07, t) * (1 - smoothstep(0.32, 0.44, t));
+      to(lerp(-0.2, 0.16, go), lerp(0.24, lerp(0.16, -0.1, smoothstep(0.18, 0.3, t)), go), lerp(-0.34, r * 0.94, go), -1, lerp(0.5, -0.4, go), -0.6, lerp(0.9, 0.12, go), k);
+      v[O.pelvisRot + 1] += -0.3 * wind + 0.24 * go; v[O.spine + 1] += -0.62 * wind + 0.5 * go; v[O.spine] += -0.16 * wind + 0.24 * go; v[O.head + 1] += 0.55 * wind - 0.4 * go; v[O.pelvis + 2] += -0.05 * wind + 0.09 * go; v[O.clav + 1] += 0.22 * wind + 0.1 * go;
+      v[O.armL + A.hand + 1] += 0.2 * wind; v[O.armL + A.hand + 2] += 0.4 * wind - 0.2 * go;
+    } else if (c.call > 0.01 || c.caught > 0.01) {
+      const k = Math.max(c.call, c.caught), h = c.caught; to(-0.1 - 0.06 * h, -0.08 - 0.1 * h, r * (0.86 - 0.5 * h), -1, -0.7, -0.2, h > 0.15 ? 0.95 : 0.04, k);
+      v[O.spine + 1] += (0.2 - 0.42 * h) * k; v[O.spine] -= 0.1 * h; v[O.head + 1] -= 0.14 * k; v[O.clav + 1] += 0.08 * k;
+    }
+  }
+
   /** Call after the character is rebuilt (proportions / density changed). */
   rebind() { this.rig.bind(this.character); this.motions.setMetrics(this.character.def.metrics); }
 
@@ -105,8 +120,8 @@ export class Animator {
     const mot = this.motions;
 
     // ---- layer weights
-    const target = c.state === 'air' || c.state === 'held' ? 1 : c.state === 'dodge' ? 2 : c.state === 'climb' ? 3 : c.state === 'interact' ? 4 : c.state === 'attack' ? 5 : 0;
-    const rate = target === 5 ? 26 : target === 3 ? 20 : target === 1 ? 13 : target === 2 ? 22 : target === 0 ? (this.weights[1] > 0.3 ? 20 : 11) : 10;
+    const target = c.state === 'air' || c.state === 'held' ? 1 : c.state === 'dodge' ? 2 : c.state === 'climb' ? 3 : c.state === 'interact' ? 4 : c.state === 'attack' ? 5 : c.state === 'cling' ? 6 : 0;
+    const rate = target === 5 ? 26 : target === 3 ? 20 : target === 6 ? 15 : target === 1 ? 13 : target === 2 ? 22 : target === 0 ? (this.weights[1] > 0.3 ? 20 : 11) : 10;
     let sum = 0;
     for (let i = 0; i < LAYERS.length; i++) {
       this.weights[i] = damp(this.weights[i], i === target ? 1 : 0, rate, dt);
@@ -143,10 +158,11 @@ export class Animator {
     if (W[4] > 0) mot.interact(this.poses[4], { t: c.stateT, time: this.time, target: c.interactLocal });
     this._guard(dt, c, speed, W[0]);
     if (W[5] > 0) this._strike(dt, c, W[5]);
+    if (W[6] > 0 && c.wall) mot.cling(this.poses[6], { at: c.wall.local, flat: c.state === 'cling' ? (this.clungFlat = c.wall.flat) : !!this.clungFlat, time: this.time, shake: c.wall.H.shake, grip: c.wall.grip });
     const f = blendPoses(this.final, this.poses, W), v = f.v;
 
     // ---- secondary motion
-    const grounded = c.state !== 'air' && c.state !== 'climb' && c.state !== 'held';
+    const grounded = c.state !== 'air' && c.state !== 'climb' && c.state !== 'held' && c.state !== 'cling';
     this.lean = damp(this.lean, clamp(-c.turnRate * speed * 0.03, -0.32, 0.32), 7, dt);
     this.pitchLean = damp(this.pitchLean, clamp(c.accelFwd * 0.011, -0.16, 0.16), 6, dt);
     v[O.pelvisRot + 2] += this.lean * 0.55; v[O.spine + 2] += this.lean * 0.55; v[O.head + 2] -= this.lean * 0.6;
@@ -302,7 +318,7 @@ export class Animator {
     ch.eye.lid = damp(ch.eye.lid, W[5] > 0.3 || W[2] > 0.3 ? 0.7 : speed > 5.5 ? 0.35 : Math.min(0.5, (this.brSquint || 0) * 0.6), 10, dt);
     // face: effort draws the brows down and together and sets the mouth
     // the same strokes run the other way for alarm and wonder: brows lift and part, the mouth opens
-    const effort = Math.max(W[5], W[3] * 0.8, W[2] * 0.6, smoothstep(5.0, 7.5, speed) * 0.55);
+    const effort = Math.max(W[5], W[3] * 0.8, W[6] * (0.45 + 0.55 * (1 - (c.wall ? c.wall.grip : 1))), W[2] * 0.6, smoothstep(5.0, 7.5, speed) * 0.55);
     const alarm = Math.max(W[1] * smoothstep(-2.5, -7.0, c.vel.y) * 0.7, smoothstep(0.15, 0.6, ch.flash) * 0.55);
     const face = effort > 0.05 ? effort : -alarm;
     ch.expr = damp(ch.expr, face, Math.abs(face) > Math.abs(ch.expr) ? 14 : 4, dt);
@@ -321,6 +337,8 @@ export class Animator {
       v[O.spine + 1] += (0.14 + 0.05 * rc) * k; v[O.head + 1] -= 0.12 * k;
       v[O.spine] -= 0.04 * rc * k;
     }
+
+    this._plumb(c, v, M);
 
     // ---- silent gestures: he answers with the body, never in words (encounters set c.gesture = { name, w })
     const gs = c.gesture;

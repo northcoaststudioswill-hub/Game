@@ -593,6 +593,9 @@ No Ouren live here. Drafts keep to the Blank.
 - **What moves out there** (`notes/low-wild.md`): the Makers' gear, woken, doing what it was for. Drays go their round with
   nothing on them, and carry him; whisks sweep the roads; riddles sift the sand; screeds keep level beds nobody is laying, and
   he stands up out of them. Dust comes over from the west, and all of them know what to do.
+- **The Hod** (`notes/low-hod.md`): a hill that walks, east of the Blank, round and round a plot pegged out for the bed of land
+  on its back. Three pins hold the bed there, so it cannot lay it. He brings it to its knee with a mason's bob, climbs it, and
+  breaks them out; it lays the bed and folds up beside it. It never does anything to him that is meant.
 - **The land between** (`notes/low-forms.md`): the arch, the dry wash, the slots, the balanced rocks, the brow over the
   Rows, and ten small things off the roads.
 
@@ -622,7 +625,8 @@ has been mended in whatever brick there was; a load of wood is tied on its sled 
 along the Way-House floor as a light, afterwards, is not said.
 
 Shown here and never explained: why these jars were left whole, what stopped the work on the Blank, why the town was left or
-whether its lake was meant, who loaded the drays last, and what is behind the shut door at the top of the kiln's hill.
+whether its lake was meant, who loaded the drays last, who pinned the
+Hod's bed to it and whether it is glad to be rid of it, and what is behind the shut door at the top of the kiln's hill.
 
 ### If he comes apart
 

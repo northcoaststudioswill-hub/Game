@@ -42,6 +42,7 @@ export const PLACES = [
   { id: 'lowtown', low: 1, title: 'The Drowned Town', sub: 'roofs, under the water', x: 738, z: 162, r: 64, go: [-22, -53] },
   { id: 'lowkiln', low: 1, title: 'The Climbing Kiln', sub: 'built up the side of a hill', x: 850, z: 2, r: 66, go: [-52, 10] },
   { id: 'lowblank', low: 1, title: 'The Blank', sub: 'the page they never wrote', x: 706, z: -138, r: 62, go: [-9, 53] },
+  { id: 'hod', low: 1, title: 'The Round', sub: 'worn by one pair after another of very large feet', x: 800, z: -131, r: 40, go: [-10, 39] },
   { id: 'low', low: 1, title: 'The Low Country', sub: 'where the roads go on', x: 710, z: 30, r: 300, go: [-220, -10] },
   { id: 'waydown', title: 'The Way Down', sub: 'a stair to the low country', theirs: ['Meru-Tann, the Stair to Ahn-Meru', 0.64], x: 119.6, z: 4.4, r: 6 },
   { id: 'kolu', title: 'Kolu\'s Way', sub: 'the dry bed that goes down the valley', theirs: ['Kolu-Meru, where Kolu went down', 0.6], x: 84, z: -1.5, r: 30 },

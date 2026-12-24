@@ -56,6 +56,7 @@ export function style(css) {
 
 /** Line icons on a 24 grid: drawn like the character, with strokes not fills. */
 const P = {
+  plumb: '<path d="M12 3 v7"/><path d="M9 10 h6 l-0.6 4 L12 21 L9.6 14 Z"/><path d="M9.4 12.4 h5.2"/>',
   strike: '<path d="M5 19 L15 9"/><path d="M12 5 l7 7"/><path d="M15 9 l4 -4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>',
   fire: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
   jump: '<path d="M6 13 l6 -6 l6 6"/><path d="M8 18 l4 -4 l4 4"/>',

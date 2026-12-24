@@ -88,7 +88,7 @@ the Mason's Arm, the last line, coming apart, the wave of light, watching one of
 | Jump, ledge climb | Space | A | Jump |
 | Dodge (safe for its first third of a second; press again late in one for the next) | Q or right mouse | B | Dodge (straight left of Strike) |
 | Crouch | C | R3 | Crouch |
-| Strike (3-hit chain; turns to and lunges at the best Draft ahead) | Left mouse or J | X or RB | Strike |
+| Strike (3-hit chain; turns to and lunges at the best Draft ahead) | Left mouse or J | X (RB too, until the plumb is his) | Strike |
 | Heavy (hold to charge, release: a two-handed blow that breaks the ground in front) | K, or keep holding Strike | RT, or keep holding X | keep holding Strike |
 | Focus: lock on (hold; flick look to switch) | Z or middle mouse | LT | Focus (appears with a Draft about) |
 | Hold a pose (once remembered, with nothing to reach) | hold E | hold Y | hold Reach |
@@ -97,6 +97,8 @@ the Mason's Arm, the last line, coming apart, the wave of light, watching one of
 | Become a wave of light / return | R | Back or D-pad left | Wave |
 | Ray arm on / off (strike then fires) | G | D-pad right | Ray |
 | Writing hand (past the Mouth; strike lays the line) | T | D-pad down | Write |
+| The plumb: throw, and call it back (once found, in the Low Country) | V | RB | Plumb |
+| Climb what moves: jump at its flank, push up; hold on when it shakes | Space, W; hold E | A, left stick; hold Y | Jump, left thumb; hold Reach |
 | Pause (controls, settings, laboratory) | Esc | Start | ❚❚ (top right) |
 | Journal | Tab | Start → Journal | ▤ (top right) |
 | Laboratory | L or ` (or from the pause menu) | pause menu | pause menu |
@@ -427,6 +429,7 @@ src/
     standingStones.js (Hiv's fallen pierced stones, raised and joined to the wind's whistling)
     waveform.js (phase shift: light climbs through him, he becomes a steerable waveform and back)
     rayArm.js (the forearm assembles into a light projector, blueprint first; beam, aim assist)
+    plumb.js (a mason's bob on a line of his light: thrown, lodged, called back)
     lightLines.js (camera-facing light strokes shared by the waveform, the ray arm and the echoes)
     echoes.js (figures of the people who lived here, drawn in light rings where they once stood)
     sherds.js (pieces of the Makers' listening jars, with their stamps; carried and shown to the Hollowfolk)

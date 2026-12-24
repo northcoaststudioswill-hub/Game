@@ -280,6 +280,26 @@ export class Motions {
     return p;
   }
 
+  // ------------------------------------------------------------------ hanging on to something that moves (low/hod/rider.js)
+  // s: at [left hand, right hand, left foot, right foot] in character space, flat (down on its back), shake, grip
+  cling(p, s) {
+    const M = this.M, v = this.neutral(p).v, H = s.at, b = Math.sin(s.time * 2.1), q = s.shake || 0, tired = 1 - (s.grip ?? 1), tr = (0.006 + 0.03 * q) * Math.sin(s.time * 37) + 0.008 * tired * Math.sin(s.time * 23);
+    if (s.flat) {
+      p.set3(O.pelvis, tr, 0.47 + 0.01 * b, -0.2); p.set3(O.pelvisRot, 0.95, 0, 0.06 * q * Math.sin(s.time * 11)); p.set3(O.spine, 0.42, 0, 0); p.set3(O.head, -0.75, 0.1 * b, 0);
+    } else {
+      // hips in to the wall, his weight going over whichever foot is higher; the trunk turned with the reaching arm
+      const mx = (H[2].x + H[3].x) / 2, df = H[2].y - H[3].y, dh = H[0].y - H[1].y;
+      p.set3(O.pelvis, mx * 0.5 - 0.05 * clamp(df * 3, -1, 1) + tr, Math.min(M.pelvisY - 0.05, Math.min(H[2].y, H[3].y) + M.pelvisY - 0.2) + 0.008 * b, -0.03); p.set3(O.pelvisRot, -0.05, -0.12 * clamp(df * 3, -1, 1), 0.16 * clamp(df * 3, -1, 1));
+      p.set3(O.spine, 0.04 + 0.14 * q, 0.2 * clamp(dh * 3, -1, 1), -0.2 * clamp(dh * 3, -1, 1)); p.set3(O.head, -0.42 + 0.5 * q + 0.3 * tired, 0.1 * clamp(dh * 3, -1, 1), 0);
+    }
+    for (let i = 0; i < 2; i++) {
+      const sg = i ? -1 : 1, ar = i ? O.armR : O.armL, lg = i ? O.legR : O.legL, h = H[i], f = H[2 + i];
+      v[ar + A.lock] = 1; p.set3(ar + A.lockPos, h.x, h.y, h.z); p.set3(ar + A.hand, sg * 0.12, s.flat ? -0.4 : 0.42, 0.3); p.set3(ar + A.pole, sg * 1, -0.7, -0.35); v[ar + A.curl] = 0.72; v[ar + A.wrist] = s.flat ? -1.0 : -0.35; v[O.clav + i] = s.flat ? 0.05 : 0.34;
+      p.set3(lg + L.foot, f.x, f.y + M.ankleY * 0.7, f.z - (s.flat ? 0 : 0.13)); v[lg + L.plant] = 0; v[lg + L.knee] = s.flat ? 0.25 : 0.75; v[lg + L.yaw] = sg * (s.flat ? 0.1 : 0.3); v[lg + L.pitch] = s.flat ? 0.75 : -0.2;
+    }
+    return p;
+  }
+
   // ------------------------------------------------------------------ reach / interact
   // s: t 0..1, target (character space), base pose is blended by the animator
   interact(p, s) {

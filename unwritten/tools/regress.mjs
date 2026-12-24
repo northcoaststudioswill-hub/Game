@@ -149,8 +149,9 @@ check('sandbox-new', async ({ ev }) => {
     return out;
   });
   const keys = Object.keys(r);
-  assert(keys.length === 9, `expected 9 shortcuts, got ${keys.join(', ')}`);
+  assert(keys.length === 11, `expected 11 shortcuts, got ${keys.join(', ')}`);
   assert(r['sb-new:ladder'][1] < -38 && r['sb-new:finish'][1] < -40, `shortcuts did not move him past the Mouth: ${JSON.stringify(r)}`);
+  assert(Math.hypot(r['sb-new:hod'][0] - 792, r['sb-new:hod'][1] + 94) < 8 && r['sb-new:plumb'][1] < -38, `the walking hill's or the plumb's shortcut: ${JSON.stringify(r)}`);
 });
 
 check('gamepad', async ({ ev, page }) => {

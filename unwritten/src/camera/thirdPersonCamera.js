@@ -14,6 +14,7 @@ export class ThirdPersonCamera {
     this.idleLook = 0;
     this.shake = 0;
     this.kickV = new THREE.Vector3(); this.kickP = new THREE.Vector3(); this.fovPunch = 0;
+    this.wide = 0; this.wideTo = 0;              // so much further off than he has set it: up on something very large (low/hod/rider.js)
     this.shoulder = 0;                           // 0 centred .. 1 over the right shoulder (aiming the ray arm)
     this._init = false;
   }
@@ -35,6 +36,10 @@ export class ThirdPersonCamera {
       if (Math.abs(d) < 2.4) this.yaw += d * (1 - Math.exp(-this.autoAlign * dt * Math.min(1, ctrl.speed / 4)));
     }
 
+    // hanging on to a wall of it: round behind him, a little to one side and below, so the way up shows
+    if (ctrl.state === 'cling' && this.idleLook > 0.7) { this.yaw += angleDiff(this.yaw, ctrl.yaw + 0.38) * (1 - Math.exp(-1.7 * dt)); this.pitch = damp(this.pitch, -0.02, 1.1, dt); }
+    this.wide = damp(this.wide, this.wideTo, 1.3, dt);
+
     // Focus (lockOn: the target held): swing round behind him to keep it framed, a touch higher
     const L = this.lockOn;
     this.lockW = damp(this.lockW || 0, L ? 1 : 0, 6, dt);
@@ -44,6 +49,9 @@ export class ThirdPersonCamera {
       this.pitch = damp(this.pitch, clamp(0.34 - d * 0.02, 0.18, 0.34), 3, dt);
       this.idleLook = 0;
     }
+
+    // Focus on something very large (targeting.js watch): the view kept on it, up to where it is, and he goes where he likes
+    const Q = this.watch; if (Q && ctrl.state !== 'cling') { const dx = Q.x - ctrl.pos.x, dz = Q.z - ctrl.pos.z, d = Math.hypot(dx, dz); if (d > 3) this.yaw += angleDiff(this.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-6 * dt)); this.pitch = damp(this.pitch, clamp(-0.72 * Math.atan2(Q.y - ctrl.pos.y - 1.4, d + 3), -0.42, 0.3), 4, dt); this.idleLook = 0; }
 
     // in conversation (frame: the one speaking), unless the player is steering the camera: swing round
     // over his shoulder so the speaker is in view, and settle the pitch
@@ -58,6 +66,9 @@ export class ThirdPersonCamera {
       const l = Math.hypot(fdx, fdz), k = Math.min(1, 1.1 / Math.max(l, 0.01)) * 0.45 * this.frameW;
       fdx *= k; fdz *= k;
     }
+
+    // on a wall of something (low/hod): looked at a little behind his back, clear of what leans out over him
+    if (ctrl.state === 'cling' && ctrl.wall && !ctrl.wall.flat) { fdx -= Math.sin(ctrl.yaw) * 0.85; fdz -= Math.cos(ctrl.yaw) * 0.85; }
 
     // look-at point: upper chest, lower when crouched
     const h = 1.42 - 0.42 * ctrl.crouchAmt;
@@ -79,7 +90,7 @@ export class ThirdPersonCamera {
     // going up, a little the other way
     const want = onGround && ctrl.speed > 0.8 ? 0.2 * smoothstep(0.4, 2.4, -gvy) - 0.06 * smoothstep(0.4, 2.0, gvy) : 0;
     this.tilt = damp(this.tilt || 0, want * (this.idleLook > 0.8 ? 1 : 0.35), 1.6, dt);
-    const dist = this.distance * (1 - 0.28 * this.shoulder) * (1 - 0.25 * (this.frameW || 0)), W = this.world, T = this.target, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+    const dist = this.distance * (1 + this.wide) * (1 - 0.28 * this.shoulder) * (1 - 0.25 * (this.frameW || 0)), W = this.world, T = this.target, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
     const cast = (q) => (W ? W.cameraCast(T.x, T.y, T.z, T.x - sy * Math.cos(q) * dist, T.y + Math.sin(q) * dist, T.z - cy * Math.cos(q) * dist, 0.24) : 1);
     // A wall close behind him (an alley, a bank): rather than be driven up against his back the view climbs, if there is more
     // room higher up, and looks down over his head. Looked into only while there is a wall, four times a second.

@@ -1,6 +1,6 @@
 // Third-person character controller (kinematic).
 // Owns position/velocity/facing and the high-level action state machine:
-//   ground | air | dodge | climb | interact | attack | wave | held
+//   ground | air | dodge | climb | interact | attack | wave | held | cling
 // It knows nothing about rendering; the Animator reads its public fields.
 
 import * as THREE from 'three';
@@ -61,6 +61,8 @@ export class CharacterController {
     this.events = [];
     this.hardLand = 0;
     this.locked = false;                     // a scripted moment (changing form): no input reaches the body
+    this.wall = null;                        // [the Hod] what he can take hold of that is not a ledge: { grab(c), step(c, dt, input, mag) }
+    this.toss = -1; this.call = 0; this.caught = 0;   // [the plumb] throwing it (seconds in, -1 not), a hand out for it, and it coming into the hand (gameplay/plumb.js)
     this.armed = false; this.aim = 0; this.aimPitch = 0; this.recoil = 0; this.fireCd = 0; this.camYaw = 0;   // the ray arm
   }
 
@@ -124,6 +126,7 @@ export class CharacterController {
       case 'attack': this._attack(dt, input, mag, wishYaw); break;
       case 'wave': this._wave(dt, input, mag, wishYaw); break;
       case 'held': this._held(dt, input); break;
+      case 'cling': if (this.wall) this.wall.step(this, dt, input, mag); else this.setState('air'); break;   // [the Hod] on something that moves (low/hod/rider.js)
     }
 
     // derived values for animation
@@ -137,7 +140,7 @@ export class CharacterController {
     this.poseAmt = damp(this.poseAmt, this.posing ? 1 : 0, this.posing ? 4 : 9, dt);
     if (this.ambushT > 0) this.ambushT -= dt;
     this.lookYaw = angleDiff(this.yaw, camYaw); this.lookPitch = camPitch;
-    this.grounded = this.state !== 'air' && this.state !== 'climb' && this.state !== 'held';
+    this.grounded = this.state !== 'air' && this.state !== 'climb' && this.state !== 'held' && this.state !== 'cling';
     this.invulnerable = this.state === 'dodge' && this.stateTime < P.dodgeIFrames;
     this.dodgePhase = this.state !== 'dodge' ? '' : this.invulnerable ? 'iframes' : 'recovery';
     this.recovery = this.state === 'dodge' ? (this.invulnerable ? 0 : Math.max(0, P.dodgeTime * P.dodgeCancel - this.stateTime)) : this.hardLand;
@@ -279,7 +282,11 @@ export class CharacterController {
   _tryClimb(minH, maxH) {
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
     const L = this.world.findLedge(this.pos, fx, fz, MOVE.radius, minH, maxH);
-    if (!L) return false;
+    if (!L) return this.wall ? this.wall.grab(this) : false;
+    return this.climbTo(L);
+  }
+  /** Up over an edge: { top, x, z, nx, nz } (findLedge's). */
+  climbTo(L, seconds = 0) {
     const c = this.climb, h = L.top - this.pos.y;
     this.yaw = Math.atan2(-L.nx, -L.nz);
     c.from.copy(this.pos);
@@ -292,7 +299,7 @@ export class CharacterController {
     // make sure hand 0 is the character's left
     const lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw);
     if ((c.handsWorld[0].x - L.x) * lx + (c.handsWorld[0].z - L.z) * lz < 0) { const t = c.handsWorld[0]; c.handsWorld[0] = c.handsWorld[1]; c.handsWorld[1] = t; }
-    c.duration = 0.62 + 0.36 * clamp01((h - 0.5) / 1.6);
+    c.duration = seconds || 0.62 + 0.36 * clamp01((h - 0.5) / 1.6);
     c.top = L.top;
     this.vel.set(0, 0, 0); this.crouching = false;
     this.setState('climb');

@@ -4,6 +4,7 @@
 //   Focus: hold LT (Z on a keyboard, the middle mouse button, the Focus button on touch) to lock
 //   onto a target. The camera keeps it framed, he faces it while standing, every strike and ray
 //   shot goes to it, and a flick of the right stick (or the mouse) moves Focus to the next one.
+//   With nothing to hold, and something very large about (app.watch: the Hod), it keeps the view on that instead.
 
 import * as THREE from 'three';
 import { angleDiff } from '../core/math.js';
@@ -131,11 +132,12 @@ export class Targeting {
       input.lookX = 0;
       if (this.lock) input.lookY *= 0.3;
     } else { this.lock = null; this._flick = 0; }
+    cam.watch = held && !this.lock && a.watch && a.watch.live ? a.watch : null;
 
     // is there a Draft about? (the touch Focus button shows then)
     this._nearT = (this._nearT || 0) - dt;
     if (this._nearT <= 0) {
-      this._nearT = 0.25; this.foeNear = false;
+      this._nearT = 0.25; this.foeNear = !!(a.watch && a.watch.live);
       if (a.drafts) for (const t of a.drafts.targets) if (t.alive && Math.hypot(t.x - c.pos.x, t.z - c.pos.z) < 14) { this.foeNear = true; break; }
       // ...and is anything awake after him? (then he keeps his guard up: animator.js)
       c.threat = (this.foeNear && a.drafts.alarm > 0.25) || (a.cairns || []).some((t) => t.alive === true && Math.hypot(t.x - c.pos.x, t.z - c.pos.z) < 13);
