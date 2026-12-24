@@ -21,20 +21,23 @@ const inPage = () => {
     round: { at: [21.6, 6.4, 11.4, PI], steps: [{ p: [21.6, 3.2], r: 0.8 }, { p: [21.6, -4.6], r: 0.8 }, { p: [20.6, -7.4], r: 1 }, { p: [16, -10.6], r: 1.2 }, { p: [14.6, -12.6], do: 'press', r: 1 }, { p: [13, -15], r: 1 }, { p: [12.1, -16.4], do: 'press', r: 0.8 }, { p: [9.6, -17.4], r: 1.1 }, { p: [9.0, -16.2], do: 'press', r: 1.2 }], to: [2.2, 13.6, 0, 3.2], t: 26 },
     long: { at: [6.4, 38.6, 15.4, 2.3], steps: [{ p: [6.2, 38.6], do: 'press', r: 1.6 }, { p: [38.4, 6.4], r: 5 }, { p: [37.5, 4.0], do: 'press', r: 0.8 }], to: [44.2, 0, 0, 3], t: 22 },
     stalls: { at: [-91.0, -12.2, 2.2, 0.4], steps: [{ p: [-90.3, -10.4], do: 'press', r: 0.45 }, { p: [-88.8, -8.5], r: 0.7 }, { p: [-86.9, -8.2], do: 'press', r: 0.5 }, { p: [-82.7, -6.5], any: 1, r: 1.1 }, { p: [-79, -6.45], any: 1, r: 1.1 }, { p: [-75, -6.45], any: 1, r: 1.1 }], to: [-72.8, -3.4, -2.6, 2.8], t: 14 },
-    gulls: { at: [-95.4, -10.2, 2.2, 0.6], steps: [{ p: [-93.2, -6.8], r: 0.7 }, { p: [-93.1, 2.4], r: 0.5 }, { p: [-93.2, 3.6], do: 'hold' }, { p: [-95, 6], q: null }, { p: [-95.7, 5.4], do: 'hold', r: 0.8 }, { p: [-96.5, 10], s: 0.4 }], to: [-97.4, 9.0, -2.6, 3], t: 16 },
+    gulls: { at: [-95.4, -10.2, 2.2, 0.6], steps: [{ p: [-93.2, -6.8], r: 0.7 }, { p: [-93.1, 2.4], r: 0.5 }, { p: [-93.2, 3.6], do: 'hold' }, { p: [-94.4, 7.4], q: null }, { p: [-94.5, 7.7], do: 'hold', r: 0.6 }, { p: [-97, 11.4], s: 0.4 }], to: [-97.0, 11.4, -2.6, 2.6], t: 16 },
   };
   const play = (l) => (H) => {
     const steps = l.steps, m = M.mode; if (S.k === undefined || S.lineOf !== S.t0) { S.k = 0; S.lineOf = S.t0; S.rode = false; }
     const s = steps[S.k], to = s ? s.p : l.to; H.go(Math.atan2(to[0] - P.pos.x, to[1] - P.pos.z), 1); if (m === 'pole') S.rode = true;
+    for (const th of [0.4, 0.55, 0.7]) H.when(S.k >= steps.length && m === 'swing' && M.w.om > 0 && M.w.th > th, 'press'); // left hanging
     steps.forEach((q, j) => {
       const on = S.k === j; let c = false; if (on) { if (q.s !== undefined) c = m === 'swing' && M.w.om > 0 && M.w.th > q.s; else if (q.w !== undefined) c = m === 'wall' && M.w.t > q.w; else if ('q' in q) c = q.q === null ? S.rode && m !== 'pole' : m === 'pole' && M.w.t > q.q; else c = sc(q.p, q.r || 0.5) && (q.any || !m); }
-      const act = q.do || (q.s !== undefined || q.w !== undefined || typeof q.q === 'number' ? 'let' : null); if (act) H.when(c, act); if (c) { S.k++; S.rode = false; S.kt = S.t; }
+      const act = q.do || (q.s !== undefined || q.w !== undefined || typeof q.q === 'number' ? 'let' : null); if (act) H.when(c, act); H.when(!!q.do && S.k === j + 1 && !m && P.move.stats.leaps === S.lp && S.t - S.kt > 650, 'press'); // nothing came of it: again
+      if (c) S.lp = P.move.stats.leaps; if (c) { S.k++; S.rode = false; S.kt = S.t; }
+      H.when(q.q === null && S.k === j + 1 && !m, 'let'); // off the pole: a hand free again
       const n = steps[j + 1]; H.when(S.k === j + 1 && !!n && !q.do && (n.s !== undefined || 'q' in n) && act === 'let' && m === 'air' && M.airT > 0.2, 'hold'); // on for the next
     });
   };
   for (const [id, l] of Object.entries(L)) S.moves[id] = { at: l.at, t: l.t, put: () => { G.world.quarter.setBridge(1); if (S.bonus) { G.day = 12; G.still.sync(true); S.bonus = 0; } S.t0 = Math.random(); }, play: play(l), won: () => S.k >= l.steps.length && !M.mode && Math.hypot(l.to[0] - P.pos.x, l.to[1] - P.pos.z) < l.to[3] && Math.abs(P.pos.y - l.to[2]) < 1.4 };
   // up a flight: on each, look at the next, and off
-  const DAY = { sack: 62, cart: 80, sparks: 78, net: 84, birds: 89, pump: 93, washing: 94, tray: 86, umbrellas: 98.6, lanterns: 100.95 };
+  const DAY = { sack: 62, cart: 80, sparks: 78, net: 84, birds: 89, pump: 93, washing: 94, tray: 86, umbrellas: 99.7, lanterns: 100.95 };
   for (const f of G.still.path.flights) {
     const A = f.list, a = A[0].at, b = A[1].at, yaw = Math.atan2(b.x - a.x, b.z - a.z), hx = a.x - Math.sin(yaw) * 2.6, hz = a.z - Math.cos(yaw) * 2.6, top = () => G.still.path.where(f);
     S.moves['air:' + f.id] = { at: f.id === 'tray' ? [-3.6, 32.2, 6.6, 0.4] : [hx, hz, f.low ? -2.6 : 0, yaw], t: 16, put: () => { const d = DAY[f.id]; G.day = Math.floor(d); G.hour = (d % 1) * 24 || 10; S.bonus = 1; S.hold = [G.day, G.hour]; G.still.sync(true); G.still.path._rest(); G.still.inT = 0; G.world.quarter.setBridge(1); S.on = -1; S.t0 = Math.random(); },

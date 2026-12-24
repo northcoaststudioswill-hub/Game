@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { makeRng } from '../../core/rng.js';
 import { UNIFORMS } from '../still/glsl.js';
+import { DITHER } from '../city/surfaces.js';
 import { FLIGHTS, HALF, onStreet } from './flights.js';
 import { SHAPES } from './still-shapes.js';
 
@@ -23,14 +24,15 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a, b)
 const BEARS = { off: 1.3, some: 1.7, lots: 2.7 }, SINK = 0.42, LENT = 1.7;
 
 const HEAD = /* glsl */`attribute vec3 aAt; attribute vec2 aI; uniform sampler2D uStillMap, uFall; uniform vec4 uStill;
-vec4 fA, fB; mat3 fR;
+vec4 fA, fB; mat3 fR; varying float vLens;
 void fall() { fA = texelFetch(uFall, ivec2(int(aI.x + 0.5), 0), 0); fB = texelFetch(uFall, ivec2(int(aI.x + 0.5), 1), 0);
   float c = cos(fA.w), s = sin(fA.w), a = aI.x * 2.4, x = cos(a), z = sin(a), k = 1.0 - c; fR = mat3(x * x * k + c, z * s, x * z * k, -z * s, c, x * s, x * z * k, -x * s, z * z * k + c); }
 bool there() { return uStill.w > 0.5 && textureLod(uStillMap, aAt.xz * uStill.y + 0.5, 0.0).r > uStill.x + 0.2; }`;
-const PLACE = /* glsl */`{ vec3 q = transformed - aAt; q.y += abs(aI.y) * sin(fB.x); transformed = there() ? aAt + fA.xyz + fR * q : vec3(0.0, -60.0, 0.0); }`;
+const PLACE = /* glsl */`{ vec3 q = transformed - aAt; q.y += abs(aI.y) * sin(fB.x); transformed = there() ? aAt + fA.xyz + fR * q : vec3(0.0, -60.0, 0.0); vLens = smoothstep(1.3, 3.1, distance(cameraPosition, aAt + fA.xyz)); }`;
 function hang(m, tex, depth) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, UNIFORMS, { uFall: { value: tex } }); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${HEAD}`).replace('#include <begin_vertex>', `${depth ? 'fall();' : ''}\n#include <begin_vertex>\n${PLACE}`);
+    if (!depth) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLens;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n if (vLens < 0.995 && ${DITHER} >= vLens) discard;`); // gives way to the lens
     if (!depth) sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n fall(); objectNormal = fR * objectNormal;');
   };
   m.customProgramCacheKey = () => (depth ? 'hangD' : 'hang'); return m;
@@ -38,7 +40,7 @@ function hang(m, tex, depth) {
 
 export class StillPath {
   constructor(still) {
-    this.still = still; const G = (this.G = still.G), W = (this.W = G.world); this.group = new THREE.Group(); this.group.name = 'stopped things'; W.group.add(this.group);
+    this.still = still; const G = (this.G = still.G), W = (this.W = G.world); this.group = new THREE.Group(); this.group.name = 'stopped things'; W.group.add(this.group); this.far = new THREE.Group(); this.far.name = 'stopped things: low'; W.quarter.group.add(this.far); // (each bank is drawn only from where it can be seen)
     this.things = []; this.flights = FLIGHTS.map((f) => ({ ...f, list: [] }));
     for (const f of this.flights) f.things.forEach(([a, b, y, kind, o = {}], i) => {
       const [x, z] = f.low ? [-a, b] : onStreet(f.street, a, b), h = o.half || HALF[kind], t = { id: `${f.id}${i}`, f, i, n: this.things.length, kind, r: h, half: { x: h, y: 0, z: h }, at: V(x, y, z), pos: V(x, y, z), st: 0, t: 0, away: 0, yaw: 0, turn: o.yaw ?? (i * 2.1) % 6.28, m: still.field.metres(x, z), lent: false, spin: 0, flap: 0, o };
@@ -47,7 +49,7 @@ export class StillPath {
     W.routes.stopped.push(...this.things); for (const f of this.flights) f.m = Math.max(...f.list.map((t) => t.m));
     const n = this.things.length; this.data = new Float32Array(n * 8); this.tex = new THREE.DataTexture(this.data, n, 2, THREE.RGBAFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true;
     const mat = hang(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }), this.tex), dep = hang(new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }), this.tex, true);
-    for (const f of this.flights) { const m = (f.mesh = new THREE.Mesh(this._geometry(f), mat)); m.name = 'flight:' + f.id; m.customDepthMaterial = dep; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; this.group.add(m); }
+    for (const f of this.flights) { const m = (f.mesh = new THREE.Mesh(this._geometry(f), mat)); m.name = 'flight:' + f.id; m.customDepthMaterial = dep; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; (f.low ? this.far : this.group).add(m); }
     this.live = new Set(); this.told = 0; this.near = null;
   }
   get bears() { return BEARS[this.G.player?.move?.help] || BEARS.some; }
