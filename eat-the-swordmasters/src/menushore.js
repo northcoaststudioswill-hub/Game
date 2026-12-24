@@ -2,15 +2,15 @@
 // firstshore.js knows what there is to walk to, homecoming.js what you want and what you have on. This only shows them.
 import { el } from './menu.js';
 import { MASTERS } from './data.js';
-import { WANTS, WEAR } from './wants.js';
+import { WANTS } from './wants.js';
 import { INKCOL, RIGS } from './rigs.js';
-import { homes, placeName } from './shoretalk.js';
+import { homes } from './shoretalk.js';
 import * as Grow from './growth.js';
 import * as Keep from './keepsakes.js';
-import { rim, N } from './firstplots.js';
+import { rim } from './firstplots.js';
 import { svg, hex, few, cap, face, them } from './menuheld.js';
 import { towerView } from './menustair.js';
-const { hypot, PI, sin, cos } = Math;
+const { hypot, PI } = Math;
 const WG = {
   hat: 'M4 34q20 8 40 0-8-4-10-6-2-14-10-14t-10 14q-2 2-10 6z',
   any: 'M24 6l5 12 13 1-10 8 3 13-11-7-11 7 3-13L6 19l13-1z',
@@ -24,7 +24,7 @@ export function shoreScreens(H) {
       const g = x.grow.g;
       return Grow.wearing(g, x.led(), x.grow.eaten).map((k) => k + ((g.turn || {})[k] || 0)).join() + x.led().blade; // prettier-ignore
     },
-    pose = (act, spin) => ({ ...mine(), tick: (o, t, dt) => ((o.st = act || 'free'), spin && m.stand.turn(dt * 2.2), void t) });
+    pose = (act, spin) => ({ ...mine(), tick: (o, t, dt) => ((o.st = act || 'free'), spin && m.stand.turn(dt * 2.2)) });
   // ------------------------------------------------------------ where everybody is
   let dots = {};
   const body = (t) => t.talk && (INKCOL[t.id] != null || RIGS[t.id] || ['student', 'kid'].includes(t.id));
@@ -67,7 +67,6 @@ export function shoreScreens(H) {
     });
     return e;
   };
-  void N;
   const go = {
     name: 'Go to',
     sub: 'Pick somebody, and you walk there',
@@ -199,7 +198,6 @@ export function shoreScreens(H) {
           m.btn('auto', 'Whoever I ate last', () => set(null)),
         ),
       );
-      void WEAR;
     },
   };
   // ------------------------------------------------------------ the first page
@@ -259,8 +257,5 @@ export function shoreScreens(H) {
       box.append(W, L);
     },
   };
-  void placeName;
-  void sin;
-  void cos;
   return { shoremenu: menu, heldgo: go, heldwants: wants, heldwear: wear };
 }

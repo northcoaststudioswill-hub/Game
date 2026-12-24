@@ -2,7 +2,8 @@
 // look at (menustair.js), everything on the shore (menushore.js), and falling, results and endings (menuover.js).
 // main.js makes one Held and tells it: pause, resume, shore, fell, end, results, began. Everything it may touch is x, where it is made.
 // Whatever it keeps in a hunt is run.held*, and what lasts is counted in the deeds, under held*.
-import { el, $ } from './menu.js';
+import * as THREE from 'three';
+import { el } from './menu.js';
 import CSS from './menuheld.css';
 import * as GU from './growui.js';
 import * as Fg from './forge.js';
@@ -13,10 +14,9 @@ import * as K from './kid.js';
 import { dress } from './grow.js';
 import { wear } from './growths.js';
 import { WAYS } from './wants.js';
-import { BLADES, TECHS, LESSONS, MASTERS, MUTATIONS, DEEP, FLOORS, DIFFS } from './data.js';
+import { BLADES, LESSONS, MASTERS, MUTATIONS, DEEP } from './data.js';
 import { DOORS, rooms } from './run.js';
 import { REGION, name as roadName, node } from './road.js';
-import { UPFLOORS } from './upper.js';
 import { LEVELS } from './below.js';
 import { TRIAL } from './trials.js';
 import { DRAWS, MODES, MENDS, FOLD, FIND } from './pelldata.js';
@@ -50,7 +50,6 @@ export const face = (k) =>
 // somebody standing in the clear part, with enough room for whatever shape they are
 const WIDE = { pen: 7, horse: 6.6, house: 5.2, abbot: 4.6, cook: 4.2, clay: 4.4, clock: 4.6, joiner: 5, toad: 4.6 };
 export const them = (k, o) => ({ who: k, yaw: 0.35, ...(WIDE[k] ? { wide: WIDE[k] } : {}), ...o });
-const MUT = Object.fromEntries([...MUTATIONS, ...DEEP].map((m) => [m.id, m]));
 const PG = {
   blade: 'M8 42l6-6M11 33l6 6M16 34Q34 28 42 6 40 26 20 38z',
   mend: 'M10 38L34 10M34 10a4 4 0 1 1 5 5M10 38q8-2 10-10t12-6 10-8',
@@ -108,6 +107,27 @@ export class Held {
   }
   shore() {
     this.menu.open('shoremenu');
+  }
+  // on the sand by the foot of the stair, once you have been up it a time or two: a board, with all of it drawn on
+  build(S) {
+    if (!this.x.has('wants')) return;
+    const [sx, sz] = S.L.stair,
+      [X, z] = S.plot('stairmap', { in: 'foot', at: [sx + 2.1, sz + 2.3], r: 0.6 }),
+      M = S.M;
+    for (const k of [-0.62, 0.62]) S.put(new THREE.CylinderGeometry(0.06, 0.08, 1.7, 7), M.wood, X + k, 0.85, z);
+    S.put(new THREE.BoxGeometry(1.6, 1.15, 0.09), M.cream, X, 1.45, z);
+    [M.stone, M.red, M.blue, M.teal, M.gold].forEach((c, i) =>
+      S.put(new THREE.BoxGeometry(0.25, 0.17 * (i + 1), 0.05), c, X - 0.52 + i * 0.26, 0.98 + 0.085 * (i + 1), z + 0.07, {
+        sh: false,
+      }),
+    );
+    S.thing({
+      id: 'stairmap', x: X, z, r: 0.6, reach: 1.7, h: 2.4,
+      name: () => 'All of the stair',
+      desc: () => 'Somebody has drawn it on a board',
+      verb: () => 'Look at',
+      use: () => this.menu.open('stairmap'),
+    }); // prettier-ignore
   }
   // ------------------------------------------------------------ what is written down on the way
   // a room begins: what sort it is, so that the map can say afterwards
@@ -554,10 +574,9 @@ export class Held {
     return {
       who: 'you', yaw: 0.35, p, run,
       key: [p.blade, ...run.eaten, ...Object.keys(p.mut), ...Object.keys(p.fus)].join(),
-      tick: (o, t) => {
+      tick: (o) => {
         const w = act === 'wind' ? 'wind' : act;
         if (o.st !== (w || 'free')) ((o.st = w || 'free'), (o.t = 0));
-        void t;
       },
     }; // prettier-ignore
   }
@@ -582,9 +601,3 @@ export class Held {
   }
 }
 const R1 = (x) => ((x.ring.on || {}).T ? x.ring.on.T.n + 1 : 1);
-void FLOORS;
-void DIFFS;
-void TECHS;
-void UPFLOORS;
-void MUT;
-void $;

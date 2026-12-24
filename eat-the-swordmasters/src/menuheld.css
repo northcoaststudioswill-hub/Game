@@ -263,9 +263,16 @@ body:not([data-big]) .heldgrid .heldwords .word {
     font-size: 15px;
   }
   .heldwords {
-    grid-template-columns: max-content max-content;
+    grid-template-columns: minmax(0, max-content) minmax(0, max-content);
     column-gap: 26px;
     margin-top: 6px;
+  }
+  /* large words on a small screen: what there is to press comes first */
+  body[data-big] .heldgrid {
+    grid-template-areas: 'w' 'n' 'm';
+  }
+  body[data-big] .heldsays {
+    order: 1;
   }
   #mn-b:has(.heldgrid) {
     padding-top: 6px;

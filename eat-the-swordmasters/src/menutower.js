@@ -167,7 +167,7 @@ export function tower(g, F, o) {
         k.add(sword(), 0xf2fdff, { p: [q[0] - 0.22, q[1], q[2]], s: 0.42, r: [0.2, 0.5, 0.25] });
       }
     }
-    at[f.key + '.' + f.n] = [0, y + 0.06, 1.1];
+    at[f.key + '.' + f.n] = [-1.75, y + 0.06, 1.75];
     const n = f.fell[f.n] || 0;
     if (n) {
       k.add(orb(12, 6), YOU, { p: [1.35, y + 0.09, 1.7], s: [min(0.95, 0.35 + n * 0.06), 0.1, min(0.62, 0.24 + n * 0.05)] });
@@ -245,4 +245,3 @@ export function tower(g, F, o) {
     },
   };
 }
-void cos;

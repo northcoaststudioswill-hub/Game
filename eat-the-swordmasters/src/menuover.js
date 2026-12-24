@@ -11,12 +11,11 @@ import { NAME } from './pellslime.js';
 import { rooms } from './run.js';
 import { UPFLOORS } from './upper.js';
 import { MARK } from './shipmarks.js';
-import { WANTS } from './wants.js';
 import { name as roadName } from './road.js';
 import * as Fg from './forge.js';
 import * as D from './deeds.js';
 import * as GU from './growui.js';
-import { few, mmss, mid, cap, face, them, svg } from './menuheld.js';
+import { few, mmss, cap, face, them, svg } from './menuheld.js';
 // what they say, standing over you. The masters below the chair already have something to say about it (ringtalk.js)
 const SAYS = {
   skit: ['I did that! Was that me?', 'It stopped moving. Is it allowed to stop moving?'],
@@ -227,7 +226,7 @@ export function overScreens(H) {
       }
       if (a.news && a.news.length) {
         const d = el('div', 'heldnews');
-        a.news.slice(0, 4).forEach((q) => {
+        a.news.slice(0, a.first || 4).forEach((q) => {
           const e = el('div'),
             s = el('div');
           s.append(el('small', '', q.head), el('b', '', q.name));
@@ -314,20 +313,20 @@ export function reckon(H, r, back, then) {
     },
     muts = Object.keys(p.mut || {}).filter((k) => Fg.mutation(k));
   const rest = [
+    ['New', news.map((q) => [q.name, q.head, q.more])],
     ['Where', [[place, r.road ? 'on the coast' : r.below ? '' : f < 8 ? `floor ${f + 1}` : ''], ['Time', mmss(time)], ['Falls', fallen(r)]]],
     ['What you did', [['Parried', get('parry')], ['Longest run of them', streak], ['Slipped through', get('slip')], ['Knocked off their feet', get('break')], ['Eaten standing up', get('eat')], ['Went down in front of you', get('kill')], ['Arts used', get('tech')], ['Hurt for', Math.round(get('hurt'))]].filter(([, n]) => n)],
     ['Learned', [...(p.techs || []).filter((k) => k !== 'cut' && TECHS[k]).map((k) => tile('t' + k, Fg.artName(p, k), x.glyph(k), 'an art')), ...Object.keys(p.lesson || {}).filter((k) => LESSONS[k]).map((k) => tile('l' + k, LESSONS[k].name, x.glyph(k), 'a lesson'))]],
     ['Grew', [...fus.map((q) => tile('f' + q.id, q.name, GU.both(...q.of), 'two in one')), ...muts.map((k) => tile('m' + k, Fg.mutation(k).name, x.glyph(k)))]],
     ['Carried', [tile('blade', BLADES[p.blade || 'drowned'].name, x.glyph('b_' + (p.blade || 'drowned')), p.whet > 0 ? `+${12 * p.whet}%` : '')]],
   ]; // prettier-ignore
-  void WANTS;
   return {
     name, sub: place, people, big, news, rest,
     strip: w && H.strip(w),
     field: won ? 'gold' : fell ? 'dusk' : 'sun',
     view: H.body(null, p, r),
     go: [['on', 'Home', then, { id: 'b-on' }]],
-    more: news.length > 4 ? [['rest', `And ${few(news.length - 4, 'more thing')}`, () => m.to('rest', 1)]] : [],
+    first: 2,
+    more: news.length > 2 ? [['rest', `And ${few(news.length - 2, 'more thing')}`, () => m.to('rest', 1)]] : [],
   }; // prettier-ignore
 }
-void mid;

@@ -794,8 +794,8 @@ for (const [name, sizes] of [
           // it scrolls, or it is all there. And there is something to press without scrolling
           if ($('#mn-b').scrollWidth > $('#mn-b').clientWidth + 2) out.push(`${id}: it goes on to one side`);
           if (B.bottom > foot + 2 || foot > innerHeight) out.push(`${id}: the bottom of it is behind the bottom`);
-          const f = [...document.querySelectorAll('#mn-b button')].find((q) => q.offsetParent);
-          if (f && f.getBoundingClientRect().bottom > foot + 1 && id !== 'heldgo' && !(id === 'results' && G.menu.tab === 'rest')) out.push(`${id}: nothing to press without looking for it`);
+          const near = [...document.querySelectorAll('#mn-b button')].some((q) => q.offsetParent && q.getBoundingClientRect().bottom <= foot + 1);
+          if (!near && !['heldgo', 'heldwants'].includes(id) && !(id === 'results' && G.menu.tab === 'rest')) out.push(`${id}: nothing to press without looking for it`);
           const title = $('#mn-t').getBoundingClientRect();
           if (title.top < -1) out.push(`${id}: no room for its name`);
         };

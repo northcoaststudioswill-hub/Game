@@ -632,7 +632,8 @@ const shore = new Shore({
     upper.build(S),
     live.build(S),
     story.build(S),
-    pell.build(S)
+    pell.build(S),
+    heldUI.build(S)
   ),
   kidHere: () => kid.instead,
   kidName: (old) => (old ? kid.K.last(kid.k).name : kid.name),
