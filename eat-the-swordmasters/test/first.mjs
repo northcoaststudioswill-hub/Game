@@ -15,7 +15,8 @@
 import { launch, open, ok, done, part } from './lib.mjs';
 import { Sim } from '../src/sim.js';
 import { ease } from '../src/run.js';
-import { help, learn, TOP, ROOMS } from '../src/firsthand.js';
+import { help, learn, remember, TOP, ROOMS } from '../src/firsthand.js';
+import { run } from './bot.mjs';
 import { Watch, NOTES } from '../src/firstcoach.js';
 import * as P from '../src/firstplots.js';
 import { ENEMIES, MASTERS } from '../src/data.js';
@@ -25,12 +26,31 @@ if (part('help')) {
   let c = 0;
   for (let i = 0; i < 12; i++) c = learn(c, 4, 0.5, i % 4 === 3);
   const hard = c;
-  for (let i = 0; i < 16; i++) c = learn(c, 0, 0.9, i % 4 === 3);
+  for (let i = 0; i < 24; i++) c = learn(c, 0, 0.9, i % 4 === 3);
   ok('what is learned about somebody is kept, has a limit, and is given back', hard === TOP && c === 0, [hard, c]);
   ok(
     'rubbish is somebody new',
     [NaN, 'x', -4, null].every((v) => learn(v, 0, 1) === 0),
   );
+  ok('whoever sent you home is remembered, and forgotten again one good day at a time', remember(0, 4, 'left') === 4 && remember(4, 0, 'won', 0.9) === 3 && remember(3, 0, 'won', 0.2) === 3 && remember(0, 0, 'won') === 0 && remember('x', 0, 'left') === 0);
+  // whole lives, everything remembered: nobody gets the better of a clumsy person ten times any more
+  const LIFE = { poor: [4, 5], first: [3, 7] },
+    out = {};
+  for (const sk in LIFE) {
+    const most = [];
+    for (let i = 0; i < 3; i++) {
+      const by = {}, F = {};
+      let carry = 0;
+      for (let h = 0; h < 6; h++) {
+        const r = run(sk, 'swim', 900 + i * 50 + h, { fed: LIFE[sk][0], carry, by });
+        carry = r.st.carry || 0;
+        r.log.forEach((l) => !l.win && MASTERS[l.rm] && l.rm !== 'pell' && (F[l.rm] = (F[l.rm] || 0) + 1));
+      }
+      most.push(Math.max(0, ...Object.values(F)));
+    }
+    out[sk] = most;
+  }
+  ok('in six hunts, no one master gets the better of them more than a few times', Object.keys(LIFE).every((sk) => out[sk].reduce((a, b) => a + b, 0) / 3 <= LIFE[sk][1]), out);
   // the blow lands exactly when the glint ends, however much help there is
   let late = 0,
     n = 0;
