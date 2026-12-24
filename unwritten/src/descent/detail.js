@@ -82,9 +82,9 @@ export class DescentDetail {
   }
 
   /** A ring worn or cut in a flat top: a dark groove round a paler middle. */
-  _ring(M, x, y, z, r, a, seed) {
+  _ring(M, x, y, z, r, a, seed, n = 11) {
     M.spot(x, y, z, r * 0.9, r * 0.9, PALE, 0.35, { soft: 0.4, seg: 10 });
-    const q = []; for (let i = 0; i <= 10; i++) { const t = i / 10 * Math.PI * 2; q.push([x + Math.cos(t) * r * (1 + 0.04 * (hash(seed + i % 10) - 0.5)), y, z + Math.sin(t) * r]); }
+    const q = []; for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2; q.push([x + Math.cos(t) * r * (1 + 0.04 * (hash(seed + i % n) - 0.5)), y, z + Math.sin(t) * r]); }
     M.strip(q, 0.045, SCORE, a, { ends: false });
   }
 
@@ -101,7 +101,7 @@ export class DescentDetail {
   /** The stair: a ring worn in each setting-down stone, the last of a jar in one, and dust along the feet of the risers. */
   _steps(B, M) {
     const L = this.level.steps.stones;
-    for (const S of L) { this._ring(M, S.x, S.y, S.z, 0.16, 0.8, S.x); if (S.jar) B.add(jarGeo(0.16, 9, 1), CLAYD, S.x, S.y - 0.015, S.z, { seed: 9, vary: 0.14 }); }
+    for (const S of L) { this._ring(M, S.x, S.y, S.z, 0.16, 0.8, S.x, 18); if (S.jar) B.add(jarGeo(0.16, 9, 1), CLAYD, S.x, S.y - 0.015, S.z, { seed: 9, vary: 0.14 }); }
     this.setdown = [L[1], L[2]].map((S) => new THREE.Vector3(S.x, S.y + 0.1, S.z));
     for (let i = 1; i < STAIR.N; i++) {
       if (i >= MID.fall0 && i <= MID.fall1 + 1) continue;
