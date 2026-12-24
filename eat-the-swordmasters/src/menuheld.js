@@ -346,7 +346,7 @@ export class Held {
           } else now.append(...say.map((t) => el('p', 'lead', t)));
         }
         if (sand) more.append(m.h(sand.head), ...sand.lines.map((t) => el('p', 'heldsand', t)));
-        if (run.way && run.way !== 'plain' && WAYS[run.way] && !x.ring.on) more.append(m.h(WAYS[run.way].name), m.p(WAYS[run.way].desc)); // prettier-ignore
+        if (run.way && run.way !== 'plain' && WAYS[run.way] && !x.ring.on) more.append(m.h(WAYS[run.way].name), el('p', '', WAYS[run.way].desc)); // prettier-ignore
         if (want.length) more.append(m.h('You want'), ...want.map((q) => this.wantRow(q)));
         const g = this.going();
         if (g) more.append(g);
@@ -569,7 +569,7 @@ export class Held {
     return true;
   }
 }
-const R1 = (x) => (x.ring.on.T ? x.ring.on.T.n + 1 : 1);
+const R1 = (x) => ((x.ring.on || {}).T ? x.ring.on.T.n + 1 : 1);
 void FLOORS;
 void DIFFS;
 void TECHS;

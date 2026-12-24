@@ -152,7 +152,7 @@ const open = async (save, o = {}) => {
   };
   p.at = (id) => p.g((id) => (({ x, z }) => [x, z])(__ets.shore.things.find((q) => q.id === id)), id);
   p.near = () => p.g(() => __ets.shore.near && __ets.shore.near.id);
-  p.st = () => p.g(() => ({ mode: __ets.mode, panel: __ets.panel, run: !!__ets.run, on: __ets.shore.on }));
+  p.st = () => p.g(() => ({ mode: __ets.mode, panel: __ets.at, run: !!__ets.run, on: __ets.shore.on }));
   p.kv = () => p.g(() => JSON.parse(localStorage.getItem('eat-the-swordmasters.v1') || '{}'));
   return p;
 };
@@ -187,6 +187,8 @@ if (part('day')) {
   ok('a hunt began, with the blade carried', await p.g(() => __ets.run.floor === 0 && __ets.sim.p.blade === 'needle'));
   await p.key('Escape');
   await p.click('#b-quit');
+  await p.t(20);
+  await p.click('#mn-ask .yes');
   await p.t(80);
   let s = await p.st();
   ok('leave comes home', s.on && s.mode === 'shore' && !s.panel);
@@ -225,8 +227,9 @@ if (part('day')) {
   s = await p.st();
   ok('and closes back to the shore', !s.panel && s.on);
   await p.key('Escape');
-  await p.click('#sm-bl');
   await p.t(2);
+  await p.click('#sm-bl');
+  await p.t(20); // it is cut in two first
   ok('sword menu still reachable', (await p.st()).panel === 'blades');
   await p.click('#bl-g button:nth-child(1)');
   await p.t(2);
@@ -400,7 +403,7 @@ if (part('pad')) {
   await btn(1);
   await p.t(25);
   await btn(9);
-  ok('gamepad: menu', (await p.st()).panel === 'shmenu');
+  ok('gamepad: menu', (await p.st()).panel === 'shoremenu');
   await btn(1);
   ok('gamepad: back', !(await p.st()).panel);
 }

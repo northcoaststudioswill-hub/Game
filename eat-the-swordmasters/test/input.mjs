@@ -56,7 +56,7 @@ if (part('keys')) {
   ok('mouse cut and parry', s2.swing > s.swing && s2.guard > s.guard);
   await p.keyboard.press('Escape');
   await p.waitForTimeout(400);
-  ok('pause opens', await p.evaluate(() => __ets.panel === 'pause'));
+  ok('pause opens', await p.evaluate(() => __ets.at === 'held'));
   await p.keyboard.press('Escape');
   await p.waitForTimeout(400);
   ok('pause closes', await p.evaluate(() => !__ets.panel));
@@ -82,7 +82,7 @@ if (part('touch')) {
   ok('touch buttons ' + JSON.stringify(s), s.swing && s.guard && s.dash && s.tech);
   await p.tap('#t-pause');
   await p.waitForTimeout(400);
-  ok('touch pause', await p.evaluate(() => __ets.panel === 'pause'));
+  ok('touch pause', await p.evaluate(() => __ets.at === 'held'));
 }
 if (part('pad')) {
   const p = await open({});

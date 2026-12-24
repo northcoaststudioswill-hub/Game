@@ -22,6 +22,7 @@ body[data-panel='menu'] #mk {
 .heldwords .word,
 .heldbig .word {
   font-size: clamp(24px, 4.9vh, 50px);
+  min-height: 44px;
 }
 .heldgrid .heldwords .word {
   max-width: none;

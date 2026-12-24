@@ -164,7 +164,7 @@ const q = await p.evaluate(async () => {
     G.sim.p.st = 'dead';
     G.sim.emit('dead', {});
     adv(120);
-    return [G.panel, shown('#dead-p'), shown('#b-easy')];
+    return [G.at, shown('#dead-p'), shown('#b-easy')];
   };
   adv(60);
   r.d1 = die();
@@ -173,6 +173,7 @@ const q = await p.evaluate(async () => {
   adv(60);
   r.diff = G.run.diff;
   G.home({ from: 'left' });
+  r.went = pastResults();
   adv(90);
   r.shore = G.shore.things.filter((t) => !t.talk).map((t) => t.id);
   r.hint = $('#sh-s').textContent;
@@ -182,6 +183,7 @@ ok('the first title asks one thing', q.title.join() === 'b-new,b-opt,b-saves,b-a
 ok('after the first room there is nothing to choose but what to grow', q.after1[0] !== 'doors' && q.after1[2] === 1, q.after1);
 ok('and the cards say only what they do', !q.kin && q.words < 75, q.words);
 ok('after the second, two ways on', q.after2.join() === 'doors,2', q.after2);
+ok('and a hunt says how it went before you are home', q.went);
 ok('dying explains itself once', q.d1.join() === 'dead,true,false', q.d1);
 ok('and offers a hand the third time', q.d3.join() === 'dead,true,true' && q.diff === 'tide', [q.d3, q.diff]);
 ok('the first shore is only a shore', !q.shore.some((k) => /wants|pool|plank|gong|water|understep/.test(k)), q.shore);

@@ -232,12 +232,12 @@ if (part('home')) {
     G.kid.lesson('hit');
     until(() => G.kid.L && G.mode === 'fight', 200);
     document.getElementById('t-pause').click();
-    const q = G.panel;
-    document.getElementById('b-quit').click();
+    const q = G.at;
+    leaveIt();
     const c = until(() => G.mode === 'shore' && !G.kid.L, 300);
     return { a, q, c, skip: document.getElementById('skip').hidden, run: G.store.get().run || null };
   });
-  ok('you can walk out of one, twice over', r.a && r.q === 'pause' && r.c && r.skip && !r.run, r);
+  ok('you can walk out of one, twice over', r.a && r.q === 'held' && r.c && r.skip && !r.run, r);
   // ------------------------------------------------------------ up the stair together
   r = await p.evaluate(() => {
     grown(1, { style: 'quick' });
@@ -277,7 +277,7 @@ if (part('home')) {
     G.sim.kid.tie = 1;
     let rooms = 0;
     for (let i = 0; i < 7; i++) {
-      if (!until(() => G.panel && G.panel !== 'pause', 60 * 150)) break;
+      if (!until(() => G.at && G.at !== 'held', 60 * 150)) break;
       if (G.panel === 'reward') rooms++;
       if (G.panel === 'doors') G.run.kidWas = 1;
       const q = document.querySelector('#' + G.panel + ' button');
@@ -344,7 +344,7 @@ if (part('home')) {
     G.sim.strike(50, true, null, 0, 0);
     G.sim.p.inv = 0;
     G.sim.strike(50, true, null, 0, 0);
-    until(() => G.panel === 'dead', 400);
+    until(() => G.at === 'dead', 400);
     document.getElementById('b-retry').click();
     const again = until(() => G.mode === 'fight', 300);
     until(() => false, 90);
@@ -393,7 +393,7 @@ if (part('last')) {
       until(() => false, 60);
       const B = [...document.querySelectorAll('#mt-o button')],
         fit = B.every((q) => q.getBoundingClientRect().bottom <= innerHeight + 1),
-        dead = document.getElementById('dead').classList.contains('on');
+        dead = G.at === 'dead';
       B[i].click();
       const cards = until(() => G.panel === 'cards', 200);
       for (let j = 0; j < 14 && G.panel === 'cards'; j++) (document.getElementById('card-b').click(), until(() => false, 30));

@@ -614,8 +614,8 @@ if (part('light')) {
     G.sim.won = 1;
     G.ring.result(G.ring.on, true);
     adv(3);
-    o.next = [...document.querySelectorAll('#ro .r button')].map((b) => b.textContent);
-    document.querySelector('#ro .r button').click();
+    o.next = [...document.querySelectorAll('#mn-b .word')].map((b) => b.textContent);
+    document.querySelector('#mn-b .word').click();
     adv(120);
     o.on = G.ring.on && G.ring.on.id !== id;
     G.ring.leave();
@@ -657,7 +657,7 @@ if (part('badly')) {
     adv(3);
     G.sim.damage(9999, 0, false);
     adv(200);
-    o.dead = G.panel;
+    o.dead = G.at;
     document.querySelector('#b-retry').click();
     adv(150);
     o.again = [G.mode, !!G.live.places.thing];
@@ -669,6 +669,7 @@ if (part('badly')) {
     adv(150);
     o.wait = !!G.live.wait;
     G.home({ from: 'left' });
+    pastResults();
     adv(200);
     o.home = [G.mode, G.panel === 'reward'];
     // pausing in it
@@ -676,7 +677,7 @@ if (part('badly')) {
     adv(120);
     G.I.inp.pause = true;
     adv(1);
-    o.paused = G.panel;
+    o.paused = G.at;
     adv(60);
     document.querySelector('#b-res').click();
     adv(10);
@@ -691,7 +692,7 @@ if (part('badly')) {
     r,
   );
   ok('a room that is waiting does not follow you home', r.wait && r.home[0] === 'shore' && !r.home[1], r);
-  ok('and it can all be paused', r.paused === 'pause' && r.on === 'fight', r);
+  ok('and it can all be paused', r.paused === 'held' && r.on === 'fight', r);
   // saves that somebody has been at
   for (const [n, s] of [
     ['a ruined record', save({ pins: 'x', slate: 4, light: { i: 'z' }, tide: [], eve: 'n', word: null, said: 7, owe: { a: 1 } })],

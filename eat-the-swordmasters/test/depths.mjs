@@ -142,7 +142,7 @@ if (part('down')) {
         };
       look(20);
       if (G.mode === 'fight' && G.sim.p.hp < 40) G.sim.p.hp = 60; // the bot is here to see the place, not to win it: test/deep.mjs does that
-      const c = { cards: '#card-b', meet: '#mt-o button', dead: '#b-retry' }[G.panel];
+      const c = { cards: '#card-b', meet: '#mt-o button', dead: '#b-retry' }[G.at];
       look(24);
       if (c) click(c);
       if (G.panel === 'choice') {
@@ -153,13 +153,13 @@ if (part('down')) {
       }
       return {
         mode: G.mode,
-        panel: G.panel,
+        panel: G.at,
         lev: G.run && G.run.level,
         kept: !!G.store.get().run,
         bare: G.sim.bare,
         labels: [...labels],
         third: !$$('#ch-3').hidden,
-        title: $$('#en-t').textContent,
+        title: $$('#mn-t').textContent,
       };
     });
     if (s.lev !== lev) ((lev = s.lev), seen.push(s.lev));
@@ -182,6 +182,7 @@ if (part('down')) {
   r = await p.evaluate(() => {
     const G = __ets;
     $$('#b-end').click();
+    const went = pastResults();
     fwd(90);
     const T = G.store.get().led.tide,
       ids = G.shore.things.map((t) => t.id);
@@ -199,6 +200,7 @@ if (part('down')) {
       mode: G.mode,
       ids,
       below: T.below,
+      went,
       freed: T.freed,
       said,
       ask,

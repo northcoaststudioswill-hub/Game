@@ -92,7 +92,7 @@ if (part('set')) {
     o.speed = (s.t - t0) / (100 / 60);
     o.win = s.parryWin / (0.17 * s.diff.parry);
     o.still = document.body.dataset.still;
-    o.zoom = getComputedStyle(document.querySelector('#pause .sheet')).zoom;
+    o.zoom = getComputedStyle(document.querySelector('#mn-b')).zoom;
     o.b = document.getElementById('t-atk').getAttribute('style');
     // shake must not move the picture at all
     s.enemies.length = 0;
@@ -227,10 +227,10 @@ if (part('pad')) {
   });
   st.push(await p.evaluate(() => __ets.mode));
   await go(9);
-  st.push(await p.evaluate(() => __ets.panel));
+  st.push(await p.evaluate(() => __ets.at));
   await go(1);
   st.push(await p.evaluate(() => String(__ets.panel)));
-  ok('pad alone: home, up the stair, fight, pause, resume', st.join() === 'shore,fight,pause,null', st.join());
+  ok('pad alone: home, up the stair, fight, pause, resume', st.join() === 'shore,fight,held,null', st.join());
 }
 for (const hand of ['right', 'left'].filter(part)) {
   const p = await open(b, {

@@ -122,7 +122,7 @@ export function shoreScreens(H) {
     body: (box) => {
       const L = x.grow.wants(x.grow.c(null));
       if (!L.length)
-        return box.append(m.p('Nothing. You look for it, out of habit, and it is not there. You feel tall.', 'lead'));
+        return box.append(el('p', 'lead', 'Nothing. You look for it, out of habit, and it is not there. You feel tall.'));
       L.forEach((q, i) => {
         const e = el('div', 'wn'),
           t = el('div');
@@ -161,7 +161,7 @@ export function shoreScreens(H) {
         P = G.parts(),
         on = Grow.wearing(g, x.led(), G.eaten);
       if (!P.length) {
-        box.append(m.p('Two eyes, eight arms, and a scarf that was somebody else’s.', 'lead'), m.p('Anybody you eat leaves something behind. It will be here.')); // prettier-ignore
+        box.append(el('p', 'lead', 'Two eyes, eight arms, and a scarf that was somebody else’s.'), el('p', '', 'Anybody you eat leaves something behind. It will be here.')); // prettier-ignore
         return;
       }
       const set = (L) => {

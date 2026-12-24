@@ -78,6 +78,18 @@ export async function freeze(p, every = 5) {
         G.R.render = r;
       }
     };
+    // out of whatever this is, from the page you stop it on: Leave, and yes. Then home, or to the page that says how it went
+    window.leaveIt = () => {
+      document.querySelector('#b-quit').click();
+      document.querySelector('#mn-ask .yes').click();
+    };
+    // past the page that says how a hunt went, if there is one. Looks for it for so many frames
+    window.pastResults = (n = 200) => {
+      for (let i = 0; i < n && !document.querySelector('#menu.on #b-on'); i += 5) adv(5);
+      const b = document.querySelector('#menu.on #b-on');
+      if (b) b.click();
+      return !!b;
+    };
     window.key = (c, up) =>
       document.body.dispatchEvent(new KeyboardEvent(up ? 'keyup' : 'keydown', { code: c, bubbles: true, cancelable: true }));
   }, every);
