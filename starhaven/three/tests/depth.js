@@ -44,7 +44,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await hub({ hub: { next: 'jumpLib', from: 'ring' }, sparks: { a: 1, b: 1, c: 1, d: 1, e: 1, f: 1 }, reached: { jumpHub: 1 } });
   check('Six sparks in the save: the Tide\'s gift, six hearts', await ev(() => SH.T.hearts === 6 && SH.actors.player.hp === 6));
   // ---- a real arrow: it falls; the next one has to be nocked
-  const arrow = await ev(() => { const p = SH.actors.player; p.state = 'free'; p.nockT = 0; SH.test.frozen = true; SH.input.held.bow = true; SH.test.step(80, 1 / 60); const drew = p.state === 'bow' && p.draw >= 1; SH.input.held.bow = false; SH.test.step(1, 1 / 60);
+  const arrow = await ev(() => { const p = SH.actors.player, X = SH.star.SX; for (const n of SH.actors.npcs) n.hidden = true; p.pos.set(X, SH.world.height(X, 30), 30); p.yaw = Math.PI; SH.cam.snapBehind(); SH.test.step(6, 1 / 60);   /* down the open road: there are houses where she begins */ p.state = 'free'; p.nockT = 0; SH.test.frozen = true; SH.input.held.bow = true; SH.test.step(80, 1 / 60); const drew = p.state === 'bow' && p.draw >= 1; SH.input.held.bow = false; SH.test.step(1, 1 / 60);
     const a = SH.actors.arrows[SH.actors.arrows.length - 1]; if (!a) return { drew }; const y0 = a.pos.y, vy0 = a.vel.y;
     SH.input.held.bow = true; SH.test.step(2, 1 / 60); const blocked = p.state !== 'bow'; SH.input.held.bow = false; SH.test.step(28, 1 / 60); const fell = (y0 + vy0 * 0.5) - a.pos.y;   // straight after the loose: no new draw yet
     SH.input.held.bow = true; SH.test.step(2, 1 / 60); const after = p.state === 'bow'; SH.input.held.bow = false; SH.test.step(2, 1 / 60); SH.test.frozen = false; return { drew, fell: +fell.toFixed(2), blocked, after }; });
