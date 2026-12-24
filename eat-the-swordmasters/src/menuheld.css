@@ -982,3 +982,26 @@ body[data-still] #menu .heldin {
     font-size: 24px;
   }
 }
+/* the largest words on the smallest screens: the pictures give way, not the words */
+@media (max-aspect-ratio: 9/10) {
+  body[data-big] .heldread {
+    max-height: calc(17vh / var(--ts, 1));
+  }
+}
+@media (max-height: 480px) {
+  body[data-big] :is(.heldg, .wr) .mtile {
+    min-height: 60px;
+    padding: 4px;
+  }
+  body[data-big] :is(.heldg, .wr) .mtile svg {
+    width: 28px;
+    height: 28px;
+  }
+  body[data-big] .heldg h3 {
+    font-size: 14px;
+    margin: 0 0 3px;
+  }
+  body[data-big] #menu:is([data-screen='heldyou'], [data-screen='heldwear']) #mn-b {
+    padding-top: 6px;
+  }
+}
