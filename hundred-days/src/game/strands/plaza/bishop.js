@@ -36,7 +36,7 @@ export default {
   moments: [
     {
       id: 'chair', day: 10, hours: [13.4, 16.4], where: 'by the draughts board', at: [-9.2, 6.8], say: 'rehearsing',
-      cast: { dmitri: { at: [-1.2, 0.8], face: 'seat' }, kesh: [1.7, -0.7] }, props: { seat: [hatChair, CHAIR, -62] },
+      cast: { dmitri: { at: [-1.2, 0.8], face: CHAIR }, kesh: [1.7, -0.7] }, props: { seat: [hatChair, CHAIR, -62] },
       play: [
         { clip: 'dmitri', name: 'stSermon', on: true, freeze: 3, hold: true }, { go: 'kesh', to: [1.1, -0.3], face: 'dmitri', on: true }, { say: 'dmitri', text: 'So the bishop puts up one finger. “The meaning of it all,” he says, “is —”' }, { wait: 2.6 },
         { say: 'kesh', text: 'Well?' }, { do: (T, r) => { const c = r.c('dmitri'); if (c) c.body.anim.base.speed = 1; } }, { stop: 'dmitri' }, { say: 'dmitri', text: 'That’s where I stop.' }, { say: 'kesh', text: 'It’s where you’ve always stopped.' }, { look: 'dmitri', at: 'seat' }, { say: 'dmitri', text: 'You never minded, did you?' },
@@ -76,7 +76,7 @@ export default {
     },
     {
       id: 'show', day: 70, hours: [20.6, 21.8], where: 'outside The Slack Spring', at: PITCH, max: 170, say: 'at the show',
-      cast: (T) => ({ dmitri: { at: BOX, face: 'seat' }, kesh: crowd(T) ? [-0.2, 1.9] : { at: [0.75, 0.75], sit: 0.46, face: 'dmitri' }, ...(crowd(T) ? Object.fromEntries(Object.entries(CROWD).map(([k, p]) => [k, { at: [p[0], p[1]], sit: 0.46, face: 'dmitri', maybe: true }])) : {}) }),
+      cast: (T) => ({ dmitri: { at: BOX, face: CHAIR }, kesh: crowd(T) ? { at: [-0.2, 1.9], face: BOX } : { at: [0.75, 0.75], sit: 0.46, face: BOX }, ...(crowd(T) ? Object.fromEntries(Object.entries(CROWD).map(([k, p]) => [k, { at: [p[0], p[1]], sit: 0.46, face: BOX, maybe: true }])) : {}) }),
       props: (T) => ({ box: [box, BOX, -58], seat: [hatChair, CHAIR, -62], bare: [round, null, -62], mitre: [mitre], hat: [hatFinger], ...(crowd(T) ? Object.fromEntries(Object.entries(CROWD).map(([k, p], i) => [`s${i}`, [[seatA, stool, seatB][i % 3], [p[0], p[1]], -62]])) : { s0: [seatA, [0.75, 0.75], -62] }) }),
       play: (T) => [
         up, { do: (T, r) => r.wear('mitre', 'dmitri', 'head', [0, 0.1, 0]) }, ...(crowd(T) ? [{ sound: 'mug', at: 'perrin', rate: 1.7, wait: 0.25 }, { sound: 'mug', at: 'perrin', rate: 1.7, wait: 0.6 }] : []), ...stopped, { sound: 'fSpring', at: 'dmitri', gain: 0.3 }, { wait: 1.6 },

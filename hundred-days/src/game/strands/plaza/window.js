@@ -79,7 +79,7 @@ export default {
     },
     {
       id: 'card', day: 60, hours: [13, 14.8], where: 'outside Clockmaker Court', at: COURT, say: 'up a ladder',
-      cast: (T) => (T.S.window === 'broken' ? { bastien: [2.6, 3.6], tamsin: [3.6, 3.2] } : T.S.window === 'post' ? { bastien: [2.2, 2.6], tamsin: [4.6, 3.4] } : { bastien: { at: [2.75, 1.35], face: 180 }, tamsin: { at: [3.5, 1.5], face: 'bastien' } }),
+      cast: (T) => (T.S.window === 'broken' ? { bastien: [2.6, 3.6], tamsin: [3.6, 3.2] } : T.S.window === 'post' ? { bastien: [2.2, 2.6], tamsin: [4.6, 3.4] } : { bastien: { at: [2.75, 1.35], face: 180 }, tamsin: { at: [3.5, 1.5], face: [2.75, 1.35] } }),
       props: (T) => ({ ...(T.S.window === 'broken' ? { card: [card, SILL] } : T.S.window === 'post' ? { neat: [paneNeat, SILL], loose: [cardLoose, 'tamsin', { hand: 'B', lift: [0, 1.08, 0.36] }] } : { card: [card, SILL], ladder: [ladder, [2.75, 0, 0]], glass: [paneIn], turned: [cardTurned] }) }),
       play: (T, up = [climb('bastien'), { go: 'tamsin', to: [2.75, 1.6], face: 180 }, { clip: 'tamsin', name: 'stFoot', on: true, t: 60 }]) => ({
         mended: [...up, { say: 'bastien', text: 'It isn’t the maker’s name. It’s Mum’s writing.', loud: true }, { say: 'tamsin', text: 'What does it say?' }, { wait: 0.7 }, { say: 'bastien', text: '“TOOK YOU LONG ENOUGH.”' }, { wait: 1.8 }, { say: 'bastien', text: '“MIND THE EDGES.”' }, { wait: 0.7 }, { say: 'bastien', text: '…I’ve just cut my finger.' }, { wait: 0.8 }, { swap: 'card', to: 'glass' }, { say: 'bastien', text: 'Sorry, Mum.', low: true }],

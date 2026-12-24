@@ -86,6 +86,11 @@ export class Run {
     this.G.life.start(c, { name: 'strand', a: { say: val(this.m.say, this.T) || 'busy with something', trip: [], clip: 'held' }, run: o.run === true ? 0.8 : o.run, slow: o.slow, over, stops: [{ pos: stop.pos, yaw: stop.yaw, t: 1e9, clip: stop.clip || undefined, over: stop.over || E.carries?.over || undefined }] }, instant);
     this._claim(c); c.env.surfaceY = 0; E.clip = stop.clip || null; if (stop.sit) c.env.seatY = stop.pos.y + stop.sit; if (instant) { c.path = []; c.body.setVisible(true); } if (stop.high) { this._raise(c, stop.pos.y); if (c.path) c.path = instant ? [] : [stop.pos.clone()]; } this._hands(k);
   }
+  /** Somebody who can't get by (a row of chairs with people on them) goes sideways through the gap there must have been. */
+  _squeeze(E, c, to) {
+    if (c.state !== 'walk') { E.stuck = 0; return; } const d = flat(c.pos, to); E.stuck = E.was !== undefined && E.was - d < 0.02 ? (E.stuck || 0) + 1 : 0; E.was = d;
+    if (E.stuck > 7 && d < 7) { const k = Math.min(d, 0.14); c.body.pos.x += (to.x - c.pos.x) / (d || 1) * k; c.body.pos.z += (to.z - c.pos.z) / (d || 1) * k; if (d < 0.5) c.path = [to.clone()]; E.was = d - k; }
+  }
   /** Indoors, and staying in. */
   _within(c) { c.doing = { name: 'strand', a: { say: '', trip: [] }, trip: { name: 'strand', a: { trip: [] }, stops: [] }, i: 0, t: 1e9, age: 0, phase: 'in' }; this._claim(c); }
   _enter(c) { const D = c.doing; c._enterHome(); c.doing = D; D.phase = 'in'; } // (going in lets go of whatever they were at)
@@ -104,7 +109,7 @@ export class Run {
   /** Somebody is sent for. True once they are where they should be. */
   _call(E, h) {
     const c = this.c(E.k), G = this.G; if (!c) return false; const M = (E.mark ||= E.inside ? { pos: c.home?.door.outside, yaw: 0 } : this._mark(E)); if (!M?.pos) return false;
-    if (E.on && this.has(E.k)) { if (c.state === 'walk' && c.path?.length && (this.fast || h > this.m.hours[0] - 0.2)) { this._hurry(c); if (!E.late && !E.inside && h > this.m.hours[0] + 0.1 && c.arch !== 'elder' && c.path.length && flat(c.pos, M.pos) > 3) { E.late = true; this._start(E.k, M, { run: 0.55 }); return false; } } if (E.inside && c.state === 'station') this._enter(c); return E.inside ? c.state === 'inside' : c.state === 'station'; }
+    if (E.on && this.has(E.k)) { this._squeeze(E, c, M.pos); if (c.state === 'walk' && c.path?.length && (this.fast || h > this.m.hours[0] - 0.2)) { this._hurry(c); if (!E.late && !E.inside && h > this.m.hours[0] + 0.1 && c.arch !== 'elder' && c.path.length && flat(c.pos, M.pos) > 3) { E.late = true; this._start(E.k, M, { run: 0.55 }); return false; } } if (E.inside && c.state === 'station') this._enter(c); return E.inside ? c.state === 'inside' : c.state === 'station'; }
     E.on = false; if (['standup', 'door-out', 'exit'].includes(c.state)) return false; E.up = false; if (!this._free(c, h)) return false; const far = this.fast || !seen(G, M.pos), away = this.fast || c.state === 'inside' || !seen(G, c.pos); // (while time is hurried by, everybody simply is where they should be)
     if (E.inside) {
       if (c.state === 'inside' || away) { if (c.state !== 'inside') c._goInside(true); this._within(c); E.on = true; return true; }
