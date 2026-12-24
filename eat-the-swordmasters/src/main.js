@@ -2002,7 +2002,7 @@ function studied(v) {
   sim.p.len = len;
   A.sting('chain2');
   fx.star(you.sword.position.x, 1.6, you.sword.position.z, 1.4, 0xffc400, 0, 0.7, cam);
-  banner(q ? q.name : M.form.name, q ? Fg.ON[q.on] : 'A second form. Choose it from the pause sheet', 1);
+  banner(q ? q.name : M.form.name, q ? Fg.ON[q.on] : 'A second form. Stop, and look at You, to choose it', 1);
 }
 
 // small drawn marks for each mutation

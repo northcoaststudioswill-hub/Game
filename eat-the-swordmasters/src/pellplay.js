@@ -1711,7 +1711,6 @@ export class PellPlay {
       el('i', (i < r.room ? 'done' : i === r.room ? 'now' : '') + (i === PR.rooms(r) ? ' m' : '')),
     );
   }
-  // what you have, on the pause sheet
   // the front of the game, for somebody who has found this
   titled(row) {
     if (this.on) this.off();
